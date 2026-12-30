@@ -33,7 +33,8 @@ export const createFinish = (renderer, { samples = 4, shade = true, over = false
     main, last,
     /** Lighter or fuller: how many tries at each edge, and whether corners are shaded. */
     set({ samples: many = samples, shade: now = shade }) { samples = many; shade = now; last.uniforms.shaded.value = shade ? 1 : 0; main.samples = many; main.dispose(); },
-    render(scene, camera, open = 1) {
+    // (`behind`: draws what lies behind it, just before this is laid over that; it gets this picture, to know where it hides all.)
+    render(scene, camera, open = 1, behind = null) {
       renderer.getDrawingBufferSize(size); const { x: W, y: H } = size;
       if (main.width !== W || main.height !== H) { main.setSize(W, H); for (const t of dim) t.setSize(W, H); glow.forEach((t, n) => t.setSize(Math.max(2, W >> (n + 1)), Math.max(2, H >> (n + 1)))); px.value.set(1 / W, 1 / H); }
       const t = Math.tan((camera.fov * Math.PI) / 360) / camera.zoom; Object.assign(lens.value, { x: camera.near, y: camera.far, z: t * camera.aspect, w: t }); last.uniforms.open.value = open;
@@ -41,7 +42,7 @@ export const createFinish = (renderer, { samples = 4, shade = true, over = false
       if (shade) { draw(corners, dim[0]); smooth_.uniforms.from.value = dim[0].texture; smooth_.uniforms.way.value.set(1, 0); draw(smooth_, dim[1]); smooth_.uniforms.from.value = dim[1].texture; smooth_.uniforms.way.value.set(0, 1); draw(smooth_, dim[0]); }
       glow.forEach((to, n) => { const from = n ? glow[n - 1] : main; down.uniforms.from.value = from.texture; down.uniforms.px.value.set(0.5 / from.width, 0.5 / from.height); down.uniforms.first.value = n ? 0 : 1; draw(down, to); });
       for (let n = glow.length - 1; n > 0; n -= 1) { up.uniforms.from.value = glow[n].texture; up.uniforms.px.value.set(1 / glow[n].width, 1 / glow[n].height); draw(up, glow[n - 1]); }
-      draw(last, null); renderer.autoClear = own_;
+      if (behind) { renderer.setRenderTarget(null); behind(main.texture); } draw(last, null); renderer.autoClear = own_;
     },
     /** Settles once the graphics card has ready what these steps are drawn with. It makes that beside the game. */
     async ready() {

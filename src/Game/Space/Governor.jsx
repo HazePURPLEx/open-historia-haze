@@ -11,7 +11,7 @@ import { didAt, didLines, lookOf } from "../../runtime/space/age/did.js";
 import { nameBy } from "../../runtime/space/age/named.js";
 import { lastLook, looked } from "./looks.js";
 import { PersonRow } from "./people/People.jsx";
-import { daySaid, moneySaid } from "./spaceView.js";
+import { creditSaid, daySaid } from "./spaceView.js";
 import "./colony.css";
 import "./governor.css";
 
@@ -51,10 +51,10 @@ export function Governor({ world, player, post, when, said, write = said.write, 
       {own.ai ? <p>{`Steady, and never unhappy. It takes ${DIALS.aiPower}% more power, and people have ${DIALS.aiFewer}% fewer children.`}</p> : <>
         <p>{goodAtSaid(own.good)}.{own.keen ? " Wants to rise." : ""}</p>
         <div className="oh-space-line"><span>{loyalSaid(own.loyal)}</span><b className="oh-governor-loyal" data-low={own.loyal < DIALS.unhappy ? "" : undefined} role="img" aria-label={`Loyalty ${Math.round(own.loyal)} of 100`}><i style={{ width: `${own.loyal}%` }} /></b></div>
-        <div className="oh-space-line"><span>Paid</span><b>{moneySaid(DIALS.pay[rank])} a month</b></div>
+        <div className="oh-space-line"><span>Paid</span><b>{creditSaid(DIALS.pay[rank])} a month</b></div>
         {present && <>
           <p className={forgotten ? "oh-space-no" : "oh-space-under"}>{forgotten ? "They feel forgotten, and grow less loyal every month. In the end those they govern stand behind them." : "Governing so far away, they want to hear from you now and then: a visit, a present, or a yes to what they ask."} {mine.seen ? "They last had something of you on" : "They have been there since"} <span data-no-translate="">{daySaid(quietSince(mine))}</span>.</p>
-          <button type="button" className="oh-space-go" data-quiet="" disabled={said.busy || Boolean(present.from)} onClick={() => act((was) => withPresent(was, player, post, when))}>Send them a present, {moneySaid(present.costs)}</button>
+          <button type="button" className="oh-space-go" data-quiet="" disabled={said.busy || Boolean(present.from)} onClick={() => act((was) => withPresent(was, player, post, when))}>Send them a present, {creditSaid(present.costs)}</button>
           {present.from && <p className="oh-space-under">{`They can have another from ${daySaid(present.from)}.`}</p>}
         </>}
         {onUp && over && served >= DIALS.served && !holderOfPost(world, over) && <button type="button" className="oh-win-quiet" onClick={() => onUp(over)}>{`Promote them to govern ${postName(world, over)}`}</button>}
@@ -74,11 +74,11 @@ export function Governor({ world, player, post, when, said, write = said.write, 
       <p className="oh-space-under">{MODES.find(({ key }) => key === rule.mode).says}{rule.mode !== "hand" ? " You are asked before a world is made green or a new star is settled, until you have answered that for good." : ""}{rule.at.mode && rule.at.mode !== post ? ` ${fromSaid(world, rule.at.mode)}.` : ""}</p>
       {rule.mode !== "hand" && <>
         <label className="oh-space-line"><span>Working towards</span><select value={rule.goal} disabled={said.busy} onChange={(event) => sets("goal", event.target.value)}>{GOALS.map((one) => <option key={one.key} value={one.key}>{one.name}</option>)}</select></label>
-        <label className="oh-space-line"><span>Spends at most</span><select value={rule.spend ?? ""} disabled={said.busy} onChange={(event) => sets("spend", event.target.value === "" ? null : Number(event.target.value))}><option value="">No limit</option><option value="0">Nothing</option>{[...new Set([...SPEND, ...(rule.spend ? [rule.spend] : [])])].sort((a, b) => a - b).map((one) => <option key={one} value={one}>{`${moneySaid(one)} a month`}</option>)}</select></label>
+        <label className="oh-space-line"><span>Spends at most</span><select value={rule.spend ?? ""} disabled={said.busy} onChange={(event) => sets("spend", event.target.value === "" ? null : Number(event.target.value))}><option value="">No limit</option><option value="0">Nothing</option>{[...new Set([...SPEND, ...(rule.spend ? [rule.spend] : [])])].sort((a, b) => a - b).map((one) => <option key={one} value={one}>{`${creditSaid(one)} a month`}</option>)}</select></label>
         <label className="oh-space-line"><span>New colonies</span><select value={rule.more ?? ""} disabled={said.busy} onChange={(event) => sets("more", event.target.value === "" ? null : Number(event.target.value))}><option value="">As there is room</option><option value="0">None</option>{[...new Set([...MORE, ...(rule.more ? [rule.more] : [])])].sort((a, b) => a - b).map((one) => <option key={one} value={one}>{`Up to ${one} more`}</option>)}</select></label>
         {own && rank !== "world" && <label className="oh-space-line"><span>Great works</span><select value={mine.works ? "1" : ""} disabled={said.busy} onChange={(event) => sets("works", event.target.value === "1")}><option value="">Leave them to me</option><option value="1">Begin them by themselves</option></select></label>}
         {["goal", "spend", "more"].some((part) => rule.at[part] && rule.at[part] !== post) && <p className="oh-space-under">{up(`${postName(world, ["goal", "spend", "more"].map((part) => rule.at[part]).find((key) => key && key !== post))} is set so, and this follows it until you choose here.`)}</p>}
-        {rule.at.spend && postOf(world, rule.at.spend).spent > 0 && <p className="oh-space-under">{`${moneySaid(postOf(world, rule.at.spend).spent)} of it is spent this month.`}</p>}
+        {rule.at.spend && postOf(world, rule.at.spend).spent > 0 && <p className="oh-space-under">{`${creditSaid(postOf(world, rule.at.spend).spent)} of it is spent this month.`}</p>}
       </>}
     </>}
     {said.error && <p role="alert" className="oh-space-no">{said.error}</p>}

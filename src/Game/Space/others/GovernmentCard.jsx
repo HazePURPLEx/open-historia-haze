@@ -8,7 +8,7 @@ import { POWERS } from "../../../runtime/space/age/others.js";
 import { ruleNumber } from "../../../runtime/rules/numbers.js";
 import { placeName } from "../../../runtime/space/places.js";
 import { FaceToFace } from "../races/FaceToFace.jsx";
-import { daySaid, moneySaid } from "../spaceView.js";
+import { creditSaid, daySaid } from "../spaceView.js";
 import { moodWord, pointsSaid, WHY } from "./peopleSaid.js";
 import { PowerLife } from "./PowerLife.jsx";
 import { Voice } from "./Voices.jsx";
@@ -19,7 +19,7 @@ function Deed({ id, deed, player, when, said }) {
   const [some, setSome] = useState(1), much = deed.most === undefined ? 1 : Math.min(some, Math.max(1, deed.most)), price = deed.price?.(much) || 0, none = deed.most === 0;
   return <div>
     {deed.most !== undefined && <label className="oh-space-line"><span>How many</span><input type="number" min="1" max={Math.max(1, deed.most)} value={much} disabled={said.busy || none} onChange={(event) => setSome(Math.max(1, Math.min(deed.most, Math.floor(Number(event.target.value)) || 1)))} /></label>}
-    <button type="button" className="oh-space-go" data-quiet="" disabled={said.busy || none || Boolean(deed.no)} onClick={() => void said.write((was) => withDeed(was, player, id, deed.id, { voice: deed.voice || "", some: much }, when))}>{deed.label}{price ? <>, {moneySaid(price)}</> : null}</button>
+    <button type="button" className="oh-space-go" data-quiet="" disabled={said.busy || none || Boolean(deed.no)} onClick={() => void said.write((was) => withDeed(was, player, id, deed.id, { voice: deed.voice || "", some: much }, when))}>{deed.label}{price ? <>, {creditSaid(price)}</> : null}</button>
     <p className="oh-space-under">{none ? "There are none left." : deed.no?.from ? `You can from ${daySaid(deed.no.from)}.` : deed.no || deed.says}</p>
   </div>;
 }
@@ -34,7 +34,7 @@ function Treaty({ world, player, when, said, now }) {
   return <article>
     <small>A treaty</small>
     <p>{now.today ? "Asked today, they would say yes." : "Asked today, they would say no."} {now.way === "seen" || now.way === "gifts" ? "" : now.price ? "They sign with whoever pays." : now.bars && now.id !== "velune" ? "" : `It takes ${now.from} of 100.`}</p>
-    <button type="button" className="oh-space-go" disabled={said.busy || Boolean(now.asked || now.again)} onClick={() => void said.write((was) => withAsked(was, player, now.id, when))}>Ask them for it{now.price ? <>, {moneySaid(now.price)}</> : null}</button>
+    <button type="button" className="oh-space-go" disabled={said.busy || Boolean(now.asked || now.again)} onClick={() => void said.write((was) => withAsked(was, player, now.id, when))}>Ask them for it{now.price ? <>, {creditSaid(now.price)}</> : null}</button>
     <p className="oh-space-under">{now.asked ? `You have asked. They answer on ${daySaid(now.asked.due)}.` : now.again ? `They said no. You can ask again from ${daySaid(now.again)}.` : days > 1 ? `They answer after ${days} days, by how things stand then.` : days ? "They answer the next day." : "They answer at once."}</p>
   </article>;
 }

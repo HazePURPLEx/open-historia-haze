@@ -3,7 +3,7 @@
 // triangles they were laying when they fell asleep. In metres: the axis of the ring along z, up; its middle at 0. Its street, lifts, spokes and harbours are where the wheel's are (look.js HARBOURS, wheel.js SPOKES). The front is +x.
 import { createGrown, cross, eased, less, mix, plus, unit } from "./grown.js";
 import { armAt, at, RIGHT, stood, TAU } from "./rings.js";
-import { createSlabs, little, slabsLit } from "./slabs.js";
+import { byLevel, createSlabs, little, slabsLit } from "./slabs.js";
 import { shellCart, shellHall, shellMouth, shellSeen } from "./shellHall.js";
 import { DREAMWORK, shellStreet } from "./shellStreet.js";
 import { SPOKES } from "./wheel.js";
@@ -32,11 +32,10 @@ export const SLEEPING = {
   wall: "#ded6d2", foot: "#8c84a0", dark: "#2a2738", frame: "#c49a50", rib: "#6d6683", line: "#c49a50", deck: "#7f7b8c", grate: "#6d6a7c", end: "#d8cfd0", shaft: "#e6ded8", pipes: ["#c49a50", "#a79cd0", "#d8cfd0", "#8c84a0"], pool: [1.95, 1.62, 1.36], fill: [0.36, 0.32, 0.33], fire: [0.62, 0.46, 1], tint: [1, 0.96, 1.08], lamps: [WHITE, VIOLET],
   paints: { mark: { paint: [0.58, 0.37, 0.13], metal: 0.6 }, rib: { paint: [0.17, 0.155, 0.22] }, deck: { paint: [0.30, 0.285, 0.33] }, inside: { paint: [0.52, 0.48, 0.50] }, shaft: { paint: [0.62, 0.57, 0.56] }, shade: { paint: [0.30, 0.275, 0.29] }, pipe: { paint: [0.5, 0.34, 0.14] }, strip: { paint: [0.8, 0.75, 1], glows: [1.25, 1.1, 1.75] }, plume: { paint: [0.46, 0.43, 0.44] }, pod: { paint: [0.10, 0.075, 0.2], glows: [0.16, 0.12, 0.34] }, star: { paint: [0.2, 0.05, 0.01], glows: [1.7, 0.50, 0.09] } },
 };
-let made = null;
 /** For LOOKS of look.js: worked out once. */
-export const DREAM = { size: "wheel", harbour: SLEEPING, parts: () => (made ??= dreamParts()), paints: Object.fromEntries(Object.entries(PAINTS).map(([name, one]) => [`slab-${name}`, one])) };
+export const DREAM = { size: "wheel", harbour: SLEEPING, parts: byLevel((levels) => dreamParts(levels)), paints: Object.fromEntries(Object.entries(PAINTS).map(([name, one]) => [`slab-${name}`, one])) };
 /** Its parts, as wheelParts of wheel.js gives them. */
-export const dreamParts = () => [0, 1].map((level) => { const how = { seed: 29, fine: !level }, b = createSlabs(how), g = createGrown(how), lamps = []; halo(g, lamps); for (const way of SPOKES) arm(g, way * RIGHT); heart(g, lamps); buds(g); star(b, g, lamps); return { level, turns: false, shapes: [...b.done(), ...g.done()], lamps }; });
+export const dreamParts = (levels = [0, 1]) => levels.map((level) => { const how = { seed: 29, fine: !level }, b = createSlabs(how), g = createGrown(how), lamps = []; halo(g, lamps); for (const way of SPOKES) arm(g, way * RIGHT); heart(g, lamps); buds(g); star(b, g, lamps); return { level, turns: false, shapes: [...b.done(), ...g.done()], lamps }; });
 
 // --- What it is put together from.
 const circle = (r, z, many, wave = () => 0) => Array.from({ length: many + 1 }, (_, n) => at(r + wave(n / many), (n / many) * TAU, z)), LINE = (points, g, fine, far) => eased(points, g.fine ? fine : far);

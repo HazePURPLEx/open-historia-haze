@@ -1,0 +1,3 @@
+/*! Open Historia — what he mines, on the screen. AGPL-3.0-or-later. */
+.oh-mine.oh-job-task { bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px)); top: auto; width: 17rem; }
+.oh-mine .oh-mine-says { color: #d3d8dc; font-size: .95rem; font-weight: 500; }

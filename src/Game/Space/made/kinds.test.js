@@ -13,6 +13,8 @@ const HEX = /^#[0-9a-f]{6}$/, NETS = { low: 32, mid: 64, tall: 128 };
 // (Three planets of each, beginning with the nearest. The green kinds and two of the seas have none near the Sun, so a few farther stars follow.)
 const planets = {}; for (const star of [...STARS.map((one) => one.key), ...Array.from({ length: 110 }, (_, n) => `r${150 + Math.floor(n / 10)}-${1 + (n % 10)}`)]) for (const one of worldsRound(star) || []) { const say = madeOf(one.key); if (say) (planets[knownOf(one.key).kind] ||= []).push([one.key, say]); }
 
+for (const place of ["moon", "mercury", "venus", "mars", "ceres", "jupiter", "saturn", "uranus", "neptune", "pluto"]) (planets[knownOf(place).kind] ||= []).push([place, madeOf(place)]);
+
 test("every kind has a planet to show it", () => { for (const kind of Object.keys(KINDS)) assert.ok(planets[kind]?.length, kind); });
 test("he sees the giant from its moon where he arrives, and no hill before it", () => {
   const moons = STARS.flatMap(({ key }) => worldsRound(key)).filter((one) => one.kind === "giant").map((one) => [one.key, madeOf(one.key)]).filter(([, say]) => say); assert.ok(moons.length > 25);

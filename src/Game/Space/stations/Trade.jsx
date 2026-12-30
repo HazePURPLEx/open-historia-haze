@@ -2,12 +2,11 @@
 // The same in the window he opens at the counter (StationWalk.jsx, wide) and on the card of a small station or a colony (StationsHere.jsx, narrow): it goes by the room it has.
 // It only shows and presses what runtime/space/age/buying.js does. Nothing here asks an AI.
 import React, { useEffect, useRef, useState } from "react";
-import { fortuneOf } from "../../../runtime/space/purse.js";
-import { bringsOf, costOf, marketAt, mostOf, wantedAt, withBought, withChanged, withSold } from "../../../runtime/space/age/buying.js";
-import { creditsOf, creditsSaid, creditWorth } from "../../../runtime/space/age/credits.js";
+import { bringsOf, costOf, marketAt, mostOf, wantedAt, withBought, withSold } from "../../../runtime/space/age/buying.js";
+import { creditsOf, creditsSaid } from "../../../runtime/space/age/credits.js";
 import { goodBy } from "../../../runtime/space/age/goods.js";
 import { holdOf, holdRoom, holdUsed } from "../../../runtime/space/age/hold.js";
-import { moneySaid } from "../spaceView.js";
+import { ChangeMoney } from "../ChangeMoney.jsx";
 import "./trade.css";
 
 const loadsSaid = (many) => (many === 1 ? "1 load" : `${many} loads`);
@@ -58,19 +57,6 @@ function Deal({ one, world, when, station, said }) {
 // (Scrolled to where it can be read.)
 function Under({ children }) { const box = useRef(null); useEffect(() => { box.current?.scrollIntoView({ block: "nearest" }); }, []); return <div className="oh-trade-under" ref={box}>{children}</div>; }
 
-function Change({ world, player, when, station, said }) {
-  const [back, setBack] = useState(false), [text, setText] = useState("5000"), worth = creditWorth(world), holds = fortuneOf(world, player), counted = Number.isFinite(holds) && holds !== null;
-  const most = back ? creditsOf(world) : counted ? Math.floor(holds / worth) : Infinity, many = Math.floor(Number(text.replace(/[,\s]/g, "")) || 0), fits = many > 0 && many <= most;
-  return <article className="oh-trade-change">
-    <small>Change money</small>
-    <div className="oh-space-line"><span>Rate</span><b>1,000 cr is {moneySaid(1000 * worth)}</b></div>
-    <div className="oh-trade-ways"><div role="group" aria-label="Which way"><button type="button" aria-pressed={!back} onClick={() => setBack(false)}>Into credits</button><button type="button" aria-pressed={back} onClick={() => setBack(true)}>Out of credits</button></div></div>
-    <label className="oh-space-line"><span>How many credits</span><input inputMode="numeric" value={text} maxLength={15} onChange={(event) => setText(event.target.value)} /></label>
-    {counted && <div className="oh-space-line"><span>Your money at home</span><b>{moneySaid(holds)}</b></div>}
-    <button type="button" className="oh-space-go" data-quiet="" disabled={said.busy || !fits} onClick={() => void said.write((was) => withChanged(was, player, { at: station.id, many, back }, when))}>{back ? `Change ${creditsSaid(many)} into ${moneySaid(many * worth)}` : `Change ${moneySaid(many * worth)} into ${creditsSaid(many)}`}</button>
-  </article>;
-}
-
 export function Trade({ world, player, when, said, station }) {
   const { date } = when, rows = marketAt(world, station.id, date), room = holdRoom(world), used = holdUsed(world), jobs = holdOf(world).filter(({ job }) => job).reduce((sum, { many }) => sum + many, 0);
   const sold = rows.filter((one) => one.sells), wants = rows.filter((one) => !one.sells && one.dear), rest = rows.filter((one) => !one.sells && !one.dear), [pick, setPick] = useState(""), picked = rows.find((one) => one.key === pick) || [...wants].sort((a, b) => b.brings * b.has - a.brings * a.has).find((one) => one.has) || sold[0], choose = (key) => { said.clear(); setPick(key); };
@@ -82,6 +68,6 @@ export function Trade({ world, player, when, said, station }) {
       <div><small>In your ship</small><b>{Number.isFinite(room) ? `${used} of ${used + room} loads` : loadsSaid(used)}</b>{Number.isFinite(room) && <i className="oh-trade-hold" aria-hidden="true"><u style={{ width: `${(used / Math.max(1, used + room)) * 100}%` }} /></i>}{jobs > 0 && <em>{loadsSaid(jobs)} for jobs</em>}</div>
     </div>
     <div className="oh-trade-lists">{List({ name: "They sell", all: sold })}<div>{List({ name: "They want", all: wants, selling: true })}{List({ name: "Also in your ship", all: rest, selling: true })}</div></div></div>
-    <div className="oh-trade-side">{picked && <div className="oh-trade-beside"><Deal key={picked.key} {...{ one: picked, world, when, station, said }} /></div>}<Change {...{ world, player, when, station, said }} /></div>
+    <div className="oh-trade-side">{picked && <div className="oh-trade-beside"><Deal key={picked.key} {...{ one: picked, world, when, station, said }} /></div>}<article><small>Change money</small><ChangeMoney {...{ world, player, when, said }} /></article></div>
   </div></div>;
 }

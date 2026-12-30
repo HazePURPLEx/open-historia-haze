@@ -10,7 +10,7 @@ import { placesNow } from "../../runtime/space/age/law.js";
 import { partyOf, YOU } from "../../runtime/space/age/parties.js";
 import { fliesRound, flownShip } from "../../runtime/space/age/pilot.js";
 import { pricesOn, withPricePaid } from "../../runtime/space/age/wanted.js";
-import { daySaid, moneySaid } from "./spaceView.js";
+import { creditSaid, daySaid } from "./spaceView.js";
 import "./jobBoard.css";
 
 const EARTH = "earth", kindSaid = (job) => (job.law ? `${JOB_KINDS[job.kind].name}, against the law` : JOB_KINDS[job.kind].name);
@@ -21,7 +21,7 @@ export const boardsOn = (world, { colony, place, spot, level }, date) => { if (c
 
 function Row({ job, world, date, children }) {
   const { title, says } = jobSaid(world, job, date);
-  return <li><small data-law={job.law ? "" : undefined}>{kindSaid(job)}</small><b>{title}</b><strong>{moneySaid(job.pays.money)}</strong><p>{says} {daysSaid(job, date)}</p>{children}</li>;
+  return <li><small data-law={job.law ? "" : undefined}>{kindSaid(job)}</small><b>{title}</b><strong>{creditSaid(job.pays.money)}</strong><p>{says} {daysSaid(job, date)}</p>{children}</li>;
 }
 
 // `at`: the id of a place, or "earth". `folded`: on a card with much else on it, only how many there are until he opens it. `named`: its row says whose it is.
@@ -63,10 +63,10 @@ export function PricesOnYou({ world, player, when, said }) {
   return <article className="oh-jobs" data-form="prices">
     <small>A price on your head</small>
     <ul>{all.map((one) => <li key={one.id}>
-      <b data-no-translate="">{partyOf(world, one.from)?.name}</b><strong>{moneySaid(one.pays.money)}</strong>
+      <b data-no-translate="">{partyOf(world, one.from)?.name}</b><strong>{creditSaid(one.pays.money)}</strong>
       <p>{WHY[one.why.what]} Their stations won&apos;t let you in till it is paid.</p>
       {one.until < "9999" && <p>They forget it on <span data-no-translate="">{daySaid(one.until)}</span>.</p>}
-      <button type="button" className="oh-space-go" disabled={said.busy} onClick={() => void said.write((was) => withPricePaid(was, player, one.from, when), undefined, { stay: true })}>Pay it, {moneySaid(one.pays.money)}</button>
+      <button type="button" className="oh-space-go" disabled={said.busy} onClick={() => void said.write((was) => withPricePaid(was, player, one.from, when), undefined, { stay: true })}>Pay it, {creditSaid(one.pays.money)}</button>
     </li>)}</ul>
     {said.error && <p role="alert" className="oh-space-no">{said.error}</p>}
   </article>;

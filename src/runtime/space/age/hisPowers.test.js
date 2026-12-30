@@ -35,7 +35,7 @@ const world = ({ has = [], off = false, rules = {}, him = null, been = { moon: "
   person: { home: "United Kingdom", stats: [{ key: "fortune", label: "Fortune", kind: "currency", decimals: 2, minimum: 0 }], values: { fortune: 1e9 } }, circle: { people: [] },
   character: normalizeCharacter({ settings: { fortuneStat: "fortune" }, identities: [{ id: "id-1", name: "Sam Grey" }], wearing, powers: has.map((kind) => ({ id: kind, ...POWERS[kind], settings: "Off, Low, Full", setting: off ? "Off" : setting || "Full" })) }), builtInRules: { "j-adrift": "", "j-search": "1", ...rules },
   science: { discoveries: ["Rocketry", "Reusable Rockets", "Life Support", "Nuclear Engine", "Fusion Engine"].map((name) => ({ name, date: "2020-01-01" })) },
-  hisSpace: { on: DAY, bases: [], age: {
+  hisSpace: { on: DAY, bases: [], age: { credits: 1e9 / 1000,
     on: DAY, tree: { found: ["Living off the Land", "Orbital Dock", "Lift Engine", "Fusion Engine"].map((name) => ({ name, on: "2050-01-01" })) }, others: { carriers: { kind: "firm", name: "The Ring Company" } }, laws: { [RING]: ["weed"] },
     stations: [station("s1", "Redwater", RING, "mars"), station("s4", "Low Harbour", "you", "mars")], been, him, pilot, ...age,
   } },

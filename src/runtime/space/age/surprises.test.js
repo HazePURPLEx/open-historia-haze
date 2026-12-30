@@ -1,7 +1,7 @@
 /*! Open Historia — what nobody planned, up there: tests © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { fortuneOf } from "../../character.js";
+import { spaceHolds } from "./credits.js";
 import { addGameDays, diffGameDays } from "../../gameDates.js";
 import { settleSpace } from "../program.js";
 import { choicesOf, choiceSaid, withChoice } from "./choices.js";
@@ -20,7 +20,7 @@ const colony = (n, place, people, ...what) => ({ id: `colony-${n}`, name: `Home 
 const world = ({ money = 1e13, ...age } = {}) => ({
   person: { home: "United Kingdom", stats: [{ key: "fortune", label: "Fortune", kind: "currency", decimals: 2, minimum: 0 }], values: { fortune: money } }, character: { settings: { fortuneStat: "fortune" } },
   science: { discoveries: ["Rocketry", "Reusable Rockets", "Life Support", "Living off the Land", "Nuclear Engine", "Fusion Engine"].map((name) => ({ name, date: "2020-01-01" })) },
-  hisSpace: { on: DAY, site: { name: "Unst", lng: 0, lat: 60, own: true }, bases: [], age: { on: DAY, colonies: [colony(1, "moon", 6e4, "mine", "mine", "farm", "power"), colony(2, "mars", 2000, "farm", "farm", "homes")], goods: { sun: { people: 1e5 } }, tree: { found: ["Orbital Dock", "Torch"].map((name) => ({ name, on: "2050-01-01" })) }, ...age } },
+  hisSpace: { on: DAY, site: { name: "Unst", lng: 0, lat: 60, own: true }, bases: [], age: { credits: money / 1000, on: DAY, colonies: [colony(1, "moon", 6e4, "mine", "mine", "farm", "power"), colony(2, "mars", 2000, "farm", "farm", "homes")], goods: { sun: { people: 1e5 } }, tree: { found: ["Orbital Dock", "Torch"].map((name) => ({ name, on: "2050-01-01" })) }, ...age } },
 });
 const run = (from, start, days, step = days) => { let next = from, at = start; for (let done = 0; done < days; done += step) { const to = addGameDays(at, Math.min(step, days - done)); next = JSON.parse(JSON.stringify(settleSpace(next, HIM, at, to).world)); at = to; } return next; };
 const freighter = { id: "fleet-1", name: "Fleet 1", ships: { freighter: 2 }, at: "earth", order: { do: "trade", from: "earth", to: "colony-1" } };
@@ -55,13 +55,13 @@ test("a harvest that fails takes some of the store, and half a year of food is a
 test("a rich find is his to give: to the one, to the other or to both, and it always brings him its money", () => {
   const one = { id: "rich:2060-02-01", kind: "rich", on: "2060-02-01", about: "colony-2", name: "Home 2", other: { id: "colony-1", name: "Home 1" }, find: "platinum" }, now = run(world({ choices: { open: [one] } }), DAY, 32), { date } = { date: ageOf(now).on }, when = { date, round: 1 }, { money } = richBrings(now, one);
   assert.equal(choicesOf(now).open.filter(({ kind }) => kind === "rich").length, 1); assert.match(choiceSaid(one), /^People of Home 1 found something precious at Home 2/); assert.ok(money > 0);
-  const people = (all) => ["colony-2", "colony-1"].map((id) => colonyBy(all, id).people), was = people(now), after = (answer) => { const done = withChoice(now, HIM, one.id, answer, when); assert.ok(!done.problem, done.problem); assert.ok(fortuneOf(done.world, HIM) > fortuneOf(now, HIM)); assert.ok(!choicesOf(done.world).open.some(({ id }) => id === one.id)); return people(done.world).map((many, n) => many - was[n]); };
+  const people = (all) => ["colony-2", "colony-1"].map((id) => colonyBy(all, id).people), was = people(now), after = (answer) => { const done = withChoice(now, HIM, one.id, answer, when); assert.ok(!done.problem, done.problem); assert.ok(spaceHolds(done.world, HIM) > spaceHolds(now, HIM)); assert.ok(!choicesOf(done.world).open.some(({ id }) => id === one.id)); return people(done.world).map((many, n) => many - was[n]); };
   const a = after("colony-2"), b = after("colony-1"), both = after("share"); assert.ok(a[0] > 0 && a[1] === 0 && b[0] === 0 && b[1] > 0 && both[0] > 0 && both[1] > 0 && both[0] < a[0]);
   assert.ok(withChoice(now, HIM, one.id, "nobody", when).problem);
 });
 
 test("a long skip and a day at a time come to the same, whatever comes about", () => {
-  const at = world({ fleets: [freighter] }), whole = run(at, DAY, 1500), daily = run(at, DAY, 1500, 1); assert.ok(ageOf(whole).surprise.last); assert.deepEqual(daily.hisSpace, whole.hisSpace); assert.equal(fortuneOf(daily, HIM), fortuneOf(whole, HIM));
+  const at = world({ fleets: [freighter] }), whole = run(at, DAY, 1500), daily = run(at, DAY, 1500, 1); assert.ok(ageOf(whole).surprise.last); assert.deepEqual(daily.hisSpace, whole.hisSpace); assert.equal(spaceHolds(daily, HIM), spaceHolds(whole, HIM));
 });
 
 test("the AI is told none of it", () => {

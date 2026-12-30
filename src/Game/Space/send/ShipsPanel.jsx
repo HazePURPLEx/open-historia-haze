@@ -28,6 +28,7 @@ const Name = ({ ship }) => <b data-no-translate={ship.own && ship.kind === OWN_D
 function Where({ world, ship, date }) {
   if (ship.own && !ship.here) return <span>{shipSaid(world, date)}</span>;
   if (!ship.at) return <span><span>{`On its way to ${whereSaid(world, ship.to)}`}</span>, <span className="oh-ships-day"><span>there on</span> <span data-no-translate="">{daySaid(ship.due)}</span></span></span>;
+  if (ship.dock) return <span><span>In the station:</span> <span data-no-translate="">{ship.dock}</span></span>;
   const it = whereSaid(world, ship.at); return <span>{ship.landed ? `On the ground: ${it}` : ship.at === "earth" ? "Over the Earth" : `At ${it}`}</span>;
 }
 

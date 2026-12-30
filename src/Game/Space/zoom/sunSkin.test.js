@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import test from "node:test";
 import { createOddSuns, ODD_SUNS } from "./oddSuns.js";
-import { createCoat, WORN } from "./sunCoat.js";
+import { drawnOnce, createCoat, WORN } from "./sunCoat.js";
 import { fireOf, LIGHT } from "./sky.js";
-import { BOILS, skinNumbers, SUN_KINDS, sunTile, wholeTile } from "./sunSkin.js";
+import { BOILS, skinNumbers, SUN_KINDS, sunTile, tileThere, wholeTile } from "./sunSkin.js";
 import { createSun } from "../fly/system/sun.js";
 
 test("every kind of star has a skin of its own", () => { for (const look of Object.keys(LIGHT)) assert.ok(SUN_KINDS[look], look); for (const look of Object.keys(ODD_SUNS)) assert.ok(SUN_KINDS[look], look); });
@@ -25,4 +25,7 @@ test("a star's skin is drawn once, a piece at a time, and again only for another
   assert.equal(pictures(1, 100), 6); assert.ok(coat.uniforms.coat.value); assert.equal(coat.uniforms.face.value, 64); assert.equal(pictures(6, 100), 6); assert.equal(coat.uniforms.face.value, 256); assert.deepEqual(drawn.map((one) => one[2]), [false, false, false, false, false, true]); assert.equal(pictures(9, 100), 0);
   assert.equal(pictures(1, 900), 1); assert.equal(coat.uniforms.face.value, 256); assert.equal(pictures(40, 900), 23); assert.equal(coat.uniforms.face.value, 1024); assert.ok(drawn.every(([, dots]) => dots <= 512 * 512)); assert.equal(pictures(9, 400), 0); assert.equal(pictures(9, 20), 6); assert.equal(coat.uniforms.face.value, 128);
   skin.wear("giant", 4); assert.equal(pictures(1, 20), 6); assert.equal(to, null); assert.equal(renderer.autoClear, true); coat.dispose();
+  // (For a picture that is drawn only once all of it is laid down at once.)
+  const fresh = createCoat(skin); drawnOnce(() => { fresh.dress(renderer, 400); }); assert.equal(fresh.uniforms.face.value, 1024); fresh.dispose();
 });
+test("whoever draws a star only once can wait for its picture", async () => { await tileThere(); assert.equal(sunTile().value.image.width, 512); });

@@ -1,7 +1,7 @@
 /*! Open Historia — the great works: tests © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { fortuneOf } from "../../character.js";
+import { spaceHolds } from "./credits.js";
 import { addGameDays } from "../../gameDates.js";
 import { settleSpace } from "../program.js";
 import { WORK_DIALS as DIALS } from "./dials.js";
@@ -28,7 +28,7 @@ const HOUSE = { id: "colony-1", name: "Home", place: "moon", site: "", spot: { l
 const world = ({ money = 1e13, regions = SEVEN, more = {} } = {}) => ({
   person: { home: "United Kingdom", stats: [{ key: "fortune", label: "Fortune", kind: "currency", decimals: 2, minimum: 0 }], values: { fortune: money } }, character: { settings: { fortuneStat: "fortune" } },
   science: { discoveries: ["Rocketry", "Reusable Rockets", "Life Support", "Nuclear Engine", "Fusion Engine"].map((name) => ({ name, date: "2020-01-01" })) },
-  hisSpace: { on: DAY, site: { name: "Unst", lng: 0, lat: 60, own: true }, bases: [], age: { on: DAY, colonies: [HOUSE], regions: Object.fromEntries(regions), galaxy: { grown: 9e6 }, tree: { found: ["Orbital Dock", "Cruisers", "Antimatter Engine", "Warp One", "First Wormhole", "The Far Door"].map((name) => ({ name, on: "2030-01-01" })) }, ...more } },
+  hisSpace: { on: DAY, site: { name: "Unst", lng: 0, lat: 60, own: true }, bases: [], age: { credits: money / 1000, on: DAY, colonies: [HOUSE], regions: Object.fromEntries(regions), galaxy: { grown: 9e6 }, tree: { found: ["Orbital Dock", "Cruisers", "Antimatter Engine", "Warp One", "First Wormhole", "The Far Door"].map((name) => ({ name, on: "2030-01-01" })) }, ...more } },
 });
 const run = (from, start, days, step = days) => { let next = from, at = start; for (let done = 0; done < days; done += step) { const to = addGameDays(at, Math.min(step, days - done)); next = JSON.parse(JSON.stringify(settleSpace(next, HIM, at, to).world)); at = to; } return next; };
 const on = (now) => ageOf(now).on, told = (now, what) => ageOf(now).told.filter((row) => row.what === what), start = (now, key, where) => { const done = withWork(now, key, where, { date: on(now) }); assert.ok(!done.problem, done.problem); return done.world; };
@@ -53,12 +53,12 @@ test("he pays a part each month, it is finished once, and in all he has paid its
   const at = world(), now = start(at, "lighthouse", `r${ONE}`), { months, price } = worksAt(now, `r${ONE}`)[0]; assert.equal(months, DIALS.steps[0].months); assert.ok(withWork(now, "lighthouse", `r${TWO}`, { date: DAY }).problem);
   const built = run(now, DAY, 5 * YEAR), none = run(at, DAY, 5 * YEAR); assert.equal(told(built, "work").length, 1); assert.match(told(built, "work")[0].says, /^The Lighthouse is finished, at /); assert.equal(workDone(built, "lighthouse").on, "2064-01-01");
   // (What pirates took meanwhile is theirs, and the same in both till it shines.)
-  assert.ok(Math.abs(fortuneOf(none, HIM) - fortuneOf(built, HIM) - price) < 5e9, fortuneOf(none, HIM) - fortuneOf(built, HIM));
+  assert.ok(Math.abs(spaceHolds(none, HIM) - spaceHolds(built, HIM) - price) < 5e9, spaceHolds(none, HIM) - spaceHolds(built, HIM));
 });
 
 test("with too little money it stands still, and goes on where it was once he has it", () => {
-  const now = run(start(world({ money: 1e9 }), "lighthouse", `r${ONE}`), DAY, 2 * YEAR), row = worksAt(now, `r${ONE}`)[0]; assert.ok((row.paid || 0) < 24); assert.ok(fortuneOf(now, HIM) >= 0);
-  const rich = { ...now, person: { ...now.person, values: { fortune: 1e13 } } }, later = worksAt(run(rich, on(now), YEAR), `r${ONE}`)[0]; assert.equal(later.still, undefined); assert.equal(later.paid, (row.paid || 0) + 12);
+  const now = run(start(world({ money: 1e9 }), "lighthouse", `r${ONE}`), DAY, 2 * YEAR), row = worksAt(now, `r${ONE}`)[0]; assert.ok((row.paid || 0) < 24); assert.ok(spaceHolds(now, HIM) >= 0);
+  const rich = withAge(now, () => ({ credits: 1e10 })), later = worksAt(run(rich, on(now), YEAR), `r${ONE}`)[0]; assert.equal(later.still, undefined); assert.equal(later.paid, (row.paid || 0) + 12);
 });
 
 test("no pirates where the Lighthouse shines, and those who were there are gone", () => {
@@ -68,7 +68,7 @@ test("no pirates where the Lighthouse shines, and those who were there are gone"
 
 test("a long skip and a day at a time come to the same, and the AI is told nothing", () => {
   const at = start(world({ more: { galaxy: { grown: 9e6, brings: 3e9 } } }), "lighthouse", `r${ONE}`), late = withAge(at, ({ works }) => ({ works: { lighthouse: { ...works.lighthouse, paid: 36 } } })), whole = run(late, DAY, 500), daily = run(late, DAY, 500, 1);
-  assert.deepEqual(daily.hisSpace, whole.hisSpace); assert.equal(fortuneOf(daily, HIM), fortuneOf(whole, HIM)); assert.ok(workDone(whole, "lighthouse")); assert.doesNotMatch(spaceLine(whole, HIM, { from: DAY, date: on(whole) }), /ighthouse/);
+  assert.deepEqual(daily.hisSpace, whole.hisSpace); assert.equal(spaceHolds(daily, HIM), spaceHolds(whole, HIM)); assert.ok(workDone(whole, "lighthouse")); assert.doesNotMatch(spaceLine(whole, HIM, { from: DAY, date: on(whole) }), /ighthouse/);
 });
 
 test("one that is finished is told before any city, and the galaxy's Advisor hears nothing of it", () => {
@@ -119,10 +119,9 @@ test("the Great Library finishes one thing each New Year's Day: what he chose, o
   const line = LINES[0], step = stepName(line, 1), only = stood(tree(world(), [{ name: step, since: "2059-01-01", done: 1 }]), "library", TAU, { steps: 2059 }); assert.deepEqual(readingOf(only, "2061-01-01"), []); assert.equal(readingOf(only, "2062-01-01")[0].name, step);
 });
 
-test("what a work costs by the month is one line of his money for the whole skip, and another for the next", () => {
-  const lines = (now) => now.character.ledger.filter(({ text }) => text === "Building the Ring"), at = withWork(world(), "ring", "sun", { date: DAY, player: HIM }).world, year = settleSpace(at, HIM, DAY, "2061-01-01").world, more = settleSpace(year, HIM, "2061-01-01", "2061-03-02").world, month = workPrice(at, WORKS.find(({ key }) => key === "ring"), DAY) / 48;
-  assert.deepEqual(lines(year).map(({ amount, date }) => [Math.round(amount / 1e6), date]), [[Math.round((-12 * month) / 1e6), "2061-01-01"]]);
-  assert.deepEqual(lines(more).map(({ date }) => date), ["2061-01-01", "2061-03-01"]); assert.ok(Math.abs(lines(more)[1].amount + 2 * month) < 10);
+test("what a work costs is paid in credits, month by month, and nothing of it out of his money at home", () => {
+  const at = withWork(world(), "ring", "sun", { date: DAY, player: HIM }).world, ends = (now, to) => settleSpace(now, HIM, DAY, to).world, month = workPrice(at, WORKS.find(({ key }) => key === "ring"), DAY) / 48;
+  for (const [to, months] of [["2061-01-01", 12], ["2061-03-02", 14]]) { const built = ends(at, to), plain = ends(world(), to); assert.ok(Math.abs(spaceHolds(plain, HIM) - spaceHolds(built, HIM) - months * month) < 1e6, to); assert.equal(built.person.values.fortune, plain.person.values.fortune); }
 });
 
 test("the Mother Yard begins a colony every other year, at a star of his regions where he had none, and it can live", () => {

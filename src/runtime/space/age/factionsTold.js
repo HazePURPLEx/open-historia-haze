@@ -1,7 +1,7 @@
 /*! Open Historia — what the AI is told of the factions © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Switched on (dials.js TOLD.factions) by the owner, who has seen the words and their size (docs/integration/space-age/next/told.md). There are two places for it: a piece in the one line of facts (spaceLine.js), and a line in the galaxy Advisor's count with one order (galaxyAdvisor.js, orders.js).
 // Facts only, as the game keeps them. i18n-ignore: model instructions. Pure.
-import { coined } from "../coins.js";
+import { creditsShort } from "../coins.js";
 import { answersOf, factionName, factionsOf, giftFor, monthOfFaction, thingSaid, winBack } from "./factions.js";
 import { TOLD } from "./dials.js";
 import { regionName } from "./galaxy.js";
@@ -28,8 +28,7 @@ const asManyAs = (rows, most, line) => { for (let many = rows.length; many > 0; 
 export const factionsPiece = (world, date, { from = date, on = TOLD.factions } = {}) => (on ? asManyAs(inOrder(world, date, from), PIECE_MOST, (shown, more) => `People up there who speak for themselves (only the game says when they ask, strike, go or come back; they never fight): ${shown.map((one) => `${short(nameOf(world, one))}, ${stateOf(world, one, date)}`).join("; ")}${more ? `; ${more} more` : ""}. `) : "");
 
 // For the galaxy Advisor's count: with what each answer costs or brings, so that it can tell him.
-const pounds = coined((value) => { const [size, letter] = [[1e12, "tn"], [1e9, "bn"], [1e6, "m"], [1, ""]].find(([each]) => value >= each) || [1, ""]; return `${Number((value / size).toPrecision(3))}${letter}`; });
-const askOf = (world, one, date) => { const { give, trade } = answersOf(world, one, one.wants, date); return `${one.wants === "go" ? `going on ${dayIn(one.goes)}` : `ask for ${thingSaid(world, one, one.wants, date)}`} (give: ${one.wants === "go" ? "they rule themselves and stay" : give.costs ? `costs ${pounds(give.costs)}` : "free"}; trade: ${trade.costs ? `costs ${pounds(trade.costs)}` : trade.gets ? `pays him ${pounds(trade.gets)}` : "free"})`; };
-const countOf = (world, one, date) => (one.left ? `${nameOf(world, one)}, on their own${winBack(world, one, date).from ? "" : `, back for ${pounds(winBack(world, one, date).costs)}`}` : `${nameOf(world, one)}, ${moodOf(one)}, ${onStrike(one, date) ? `on strike until ${dayIn(one.strike)}` : `${pounds(monthOfFaction(world, one, date))} a month`}${one.wants ? `, ${askOf(world, one, date)}` : giftFor(world, one, date).from ? "" : `, present ${pounds(giftFor(world, one, date).costs)}`}`);
+const askOf = (world, one, date) => { const { give, trade } = answersOf(world, one, one.wants, date); return `${one.wants === "go" ? `going on ${dayIn(one.goes)}` : `ask for ${thingSaid(world, one, one.wants, date)}`} (give: ${one.wants === "go" ? "they rule themselves and stay" : give.costs ? `costs ${creditsShort(give.costs)}` : "free"}; trade: ${trade.costs ? `costs ${creditsShort(trade.costs)}` : trade.gets ? `pays him ${creditsShort(trade.gets)}` : "free"})`; };
+const countOf = (world, one, date) => (one.left ? `${nameOf(world, one)}, on their own${winBack(world, one, date).from ? "" : `, back for ${creditsShort(winBack(world, one, date).costs)}`}` : `${nameOf(world, one)}, ${moodOf(one)}, ${onStrike(one, date) ? `on strike until ${dayIn(one.strike)}` : `${creditsShort(monthOfFaction(world, one, date))} a month`}${one.wants ? `, ${askOf(world, one, date)}` : giftFor(world, one, date).from ? "" : `, present ${creditsShort(giftFor(world, one, date).costs)}`}`);
 export const factionsCount = (world, date, { on = TOLD.factions, most = COUNT_MOST } = {}) => (on ? asManyAs(inOrder(world, date), most, (shown, more) => `Factions: ${shown.map((one) => countOf(world, one, date)).join("; ")}${more ? `; ${more} more` : ""}.`) : "");
 export const FACTION_ORDER = "[SPACE] faction | name: <faction> | do: give, trade, refuse, present or win back";

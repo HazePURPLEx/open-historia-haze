@@ -98,3 +98,15 @@ test("the rocks don't lie in the same spots wherever he comes down", () => {
   const near = (seed) => { const { fields } = createStrewn({ height: () => 0, bars: { air: 0.1, warmth: 0.5, water: 0, life: 0 }, seed }); fields.middle.work(0, 0, Infinity, () => 0); return new Set(fields.middle.round(0, 0, 200).map(({ x, z }) => `${x.toFixed(1)} ${z.toFixed(1)}`)); };
   const [a, b] = [near(seeds[0]), near(seeds[9])]; assert.ok(a.size > 10 && b.size > 10); assert.ok([...a].filter((one) => b.has(one)).length < a.size * 0.5);
 });
+test("where a finer piece of ground takes the place of a coarser one nothing jumps, neither the shape of the land nor the light on it", () => {
+  for (const place of EACH) {
+    const { maps, look, radius, airless, up, bars } = ground(place, landsOn(place)[0]), heights = createHeights({ maps, look, radius, airless, bars }), spot = faceAt(...up, radius, [0, 0, 0], true), row = SIDE + 1, far = (piece, n) => Math.hypot(...[0, 1, 2].map((a) => piece.position[n * 3 + a] + piece.middle[a]));
+    for (const cut of [10, 13]) {
+      const many = 2 ** cut, [i, j] = [spot[1], spot[2]].map((v) => Math.floor(((v / radius / (Math.PI / 4) + 1) / 2) * many)), coarse = makePiece(heights, nameOf(spot[0], cut, i, j)), fine = makePiece(heights, nameOf(spot[0], cut + 1, i * 2 + 1, j * 2));
+      for (let y = 0; y <= SIDE; y += 1) for (let x = 0; x <= SIDE; x += 1) {
+        const o = y * row + x, was = [0, 1, 2].map((a) => fine.was[o * 4 + a] / 32767); assert.ok(was.every(Number.isFinite) && Math.hypot(...was) > 0.3 && Math.hypot(...was) < 1.001); if (x % 2 || y % 2) continue;
+        const n = (y / 2) * row + x / 2 + SIDE / 2; assert.ok(Math.abs(far(fine, o) - fine.low[o * 2] - far(coarse, n)) < 0.01, `${place} ${cut} ${x} ${y}`); assert.ok(was.every((v, a) => Math.abs(v - coarse.normal[n * 3 + a]) < 1e-3), `${place} ${cut} ${x} ${y}: ${was}`);
+      }
+    }
+  }
+});

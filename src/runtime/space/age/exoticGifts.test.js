@@ -35,7 +35,7 @@ test("each of the eight stands near the Sun, on a world of a kind that suits it,
   }
   assert.equal(exoticCard({}, "mars"), null); assert.equal(exoticAt("moon"), "");
   // (A deleted rule is not told of either.)
-  assert.deepEqual(exoticCard(his({ "x-diamond-each": "" }), DIAMOND).says, []); assert.match(exoticCard(his({ "x-diamond-each": "7" }), DIAMOND).says[0], /£7 million/);
+  assert.deepEqual(exoticCard(his({ "x-diamond-each": "" }), DIAMOND).says, []); assert.match(exoticCard(his({ "x-diamond-each": "7" }), DIAMOND).says[0], /7,000 cr/);
 });
 test("an eye world grows three times the food, and draws twice the people", () => {
   const food = (now) => flowOf(now, first(now), DAY).people.made, come = (now) => asksFor(now, first(now), DAY);

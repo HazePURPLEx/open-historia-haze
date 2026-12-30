@@ -3,7 +3,7 @@
 import { districtOf } from "../../runtime/space/age/districts.js";
 import { landGround } from "../../runtime/space/age/lands.js";
 import { GOODS } from "../../runtime/space/age/spots.js";
-import { moneySaid } from "./spaceView.js";
+import { creditSaid } from "./spaceView.js";
 
 const count = (value) => Math.round(value).toLocaleString("en-GB");
 // (From ten million in words: a homeworld's are ten figures long.)
@@ -11,13 +11,13 @@ export const manySaid = (n) => (n >= 1e9 ? `${(Math.floor(n / 1e7) / 100).toLoca
 export const peopleSaid = (n) => (n === 1 ? "1 person" : `${manySaid(n)} people`);
 export const lowerName = (what) => districtOf(what)?.name.toLowerCase() || "";
 // The metal something he builds takes (economy.js metalFor): what is in store, and what the rest of it costs.
-export const metalSaid = ({ loads, has, price }) => (!loads ? "None: it digs its own" : has >= loads - 0.05 ? `${count(loads)} ${loads < 1.5 ? "load" : "loads"}, all in store` : has >= 0.5 ? `${count(loads)} loads: ${count(has)} in store, the rest from the Earth for ${moneySaid(price)} of that` : `${count(Math.max(1, loads))} ${loads < 1.5 ? "load" : "loads"} from the Earth, ${moneySaid(price)} of that`);
+export const metalSaid = ({ loads, has, price }) => (!loads ? "None: it digs its own" : has >= loads - 0.05 ? `${count(loads)} ${loads < 1.5 ? "load" : "loads"}, all in store` : has >= 0.5 ? `${count(loads)} loads: ${count(has)} in store, the rest from the Earth for ${creditSaid(price)} of that` : `${count(Math.max(1, loads))} ${loads < 1.5 ? "load" : "loads"} from the Earth, ${creditSaid(price)} of that`);
 // Each of what it brings, the most telling first; or what it is for, where there is nobody there yet for it to tell.
 export const gainSaid = (gain, what) => {
   const all = [], some = Math.round(gain.come), more = Math.round(gain.born);
   if (gain.room > 0) all.push(`Room for ${count(gain.room)} more people`);
-  if (gain.makes > 500) all.push(`Makes ${moneySaid(gain.makes)} more a month`);
-  if (gain.costs < -500) all.push(`Costs ${moneySaid(-gain.costs)} less a month from the Earth`);
+  if (gain.makes > 500) all.push(`Makes ${creditSaid(gain.makes)} more a month`);
+  if (gain.costs < -500) all.push(`Costs ${creditSaid(-gain.costs)} less a month from the Earth`);
   for (const { good, more: loads } of gain.goods || []) all.push(`${loads < 10 ? Math.round(loads * 10) / 10 : count(loads)} more ${good.toLowerCase()} a month`);
   if (some > 0) all.push(`${some === 1 ? "1 more person comes" : `${count(some)} more people come`} each month`);
   if (more > 0) all.push(`${more === 1 ? "1 more child" : `${count(more)} more children`} each month`);

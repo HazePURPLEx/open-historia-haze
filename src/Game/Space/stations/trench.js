@@ -64,7 +64,7 @@ const sixth = (low) => {
   return { shapes: [flesh.done(KIND.limb, W), b.done()], lamps };
 };
 /** Its parts, as wheel.js gives them: for each kind one net, with where each point lies (`spot`) for its paint. */
-export const trenchParts = () => [0, 1].map((level) => {
+export const trenchParts = (levels = [0, 1]) => levels.map((level) => {
   const low = Boolean(level), lamps = [], { take, shapes } = gather(KIND);
   tree(low, lamps).forEach(take); const arm = sleeve(low); take(arm.clone().rotateY(Math.PI)); take(arm); aroundSpokes(sixth(low), take, lamps); return { level, turns: false, lamps, shapes: shapes() };
 });

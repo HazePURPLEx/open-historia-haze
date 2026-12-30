@@ -1,7 +1,7 @@
 /*! Open Historia — tests: a ship's crew as the game keeps it © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { fortuneOf } from "../../character.js";
+import { spaceHolds } from "./credits.js";
 import { normalizeCircle } from "../../circle.js";
 import { addGameDays, diffGameDays } from "../../gameDates.js";
 import { settleSpace, spaceMoved } from "../program.js";
@@ -17,7 +17,7 @@ const HIM = "Zed Smith", DAY = "2036-01-02", when = (date) => ({ date, round: 1 
 const game = (rules = {}, fortune = 4e8) => ({
   person: { home: "United Kingdom", stats: [{ key: "fortune", label: "Fortune", kind: "currency", decimals: 2, minimum: 0 }], values: { fortune } },
   character: { settings: { fortuneStat: "fortune" }, born: "1990-01-01" }, builtInRules: rules, circle: { people: [] },
-  hisSpace: { on: DAY, site: { name: "Unst", lng: 0, lat: 60, own: true }, bases: [], age: { on: DAY, pilot: { ships: [{ id: "own-1", kind: "bastion", on: DAY }, { id: "own-2", kind: "kestrel", on: DAY }], flies: "own-1" } } },
+  hisSpace: { on: DAY, site: { name: "Unst", lng: 0, lat: 60, own: true }, bases: [], age: { credits: fortune / 1000, on: DAY, pilot: { ships: [{ id: "own-1", kind: "bastion", on: DAY }, { id: "own-2", kind: "kestrel", on: DAY }], flies: "own-1" } } },
 });
 const run = (from, start, end, step = 9999) => { let next = from, at = start; while (at < end) { const day = addGameDays(at, Math.min(step, diffGameDays(at, end))); next = settleSpace(next, HIM, at, day).world; at = day; } return next; };
 const manned = (world = game(), many = 4, ship = "own-1") => forHire(world, "earth", DAY, { many }).reduce((next, one) => withHired(next, ship, one, when(DAY)).world, world);
@@ -25,15 +25,15 @@ const think = (world, loyal, more = {}) => withAge(world, (age) => ({ names: age
 const fight = (world, row) => withAge(world, (age) => ({ battles: [...age.battles, { id: `battle-${age.battles.length + 1}`, on: DAY, sides: [{ party: "you", vessels: ["own-1"] }, { party: "other:band" }], won: "you", how: "won", flew: true, hit: { hard: 0, where: [] }, ...row }] }));
 
 test("anybody can be hired, as many as he likes, for nothing but their wages, and they aren't offered twice", () => {
-  const world = manned(game(), 12); assert.equal(crewOf(world, "own-1").length, 12); assert.equal(fortuneOf(world, HIM), 4e8); assert.equal(crewOf(world, "own-1").filter(({ job }) => job === "pilot").length, 3); assert.ok(helpOf(world, "own-1").turn > 1); assert.deepEqual(helpOf(world, "own-2"), { turn: 1, aim: 1, mend: 1, heal: 1 });
+  const world = manned(game(), 12); assert.equal(crewOf(world, "own-1").length, 12); assert.equal(spaceHolds(world, HIM), 4e8); assert.equal(crewOf(world, "own-1").filter(({ job }) => job === "pilot").length, 3); assert.ok(helpOf(world, "own-1").turn > 1); assert.deepEqual(helpOf(world, "own-2"), { turn: 1, aim: 1, mend: 1, heal: 1 });
   assert.equal(forHire(world, "earth", DAY, { many: 12 }).length, 0); assert.ok(forHire(world, "earth", DAY, { from: 12 }).length >= 3); assert.ok(withHired(world, "own-9", forHire(world, "earth", DAY, { from: 12 })[0], when(DAY)).problem); assert.ok(forHire(world, "earth", DAY, { from: 12 }).every(({ drawn, born, from }) => ["her", "him"].includes(drawn) && born && from));
 });
 test("they are no admirals: they take none of their room, ask for nothing, and the AI's line of facts hasn't them", () => { const world = manned(game(), 12); assert.equal(everNamed(world).length, 0); assert.equal(noRoom(world, DAY), ""); assert.equal(asksOfNames(world, HIM, "2046-02-10").length, 0); assert.equal(namesNow(world).length, 0); const later = run(think(world, 100), DAY, "2036-06-01"); for (const { name } of hisCrew(later)) assert.ok(!spaceLine(later, later, { from: DAY, to: "2036-06-01" })?.includes?.(name)); });
 test("wages are paid on the 1st, and who can't be paid thinks the worse of him", () => {
-  const world = think(manned(), 60), later = run(world, DAY, "2036-02-01"); assert.equal(fortuneOf(world, HIM) - fortuneOf(later, HIM), wagesOf(world)); assert.ok(hisCrew(later).every(({ loyal }) => loyal === 60));
-  const poor = run(think(manned(game({}, 100)), 100), DAY, "2036-02-01"); assert.ok(hisCrew(poor).every(({ loyal, why }) => loyal === 85 && why.at(-1).key === "unpaid")); assert.equal(fortuneOf(poor, HIM), 100);
+  const world = think(manned(), 60), later = run(world, DAY, "2036-02-01"); assert.equal(spaceHolds(world, HIM) - spaceHolds(later, HIM), wagesOf(world)); assert.ok(hisCrew(later).every(({ loyal }) => loyal === 60));
+  const poor = run(think(manned(game({}, 100)), 100), DAY, "2036-02-01"); assert.ok(hisCrew(poor).every(({ loyal, why }) => loyal === 85 && why.at(-1).key === "unpaid")); assert.equal(spaceHolds(poor, HIM), 100);
 });
-test("two years are the same in one skip and in many", () => { const world = manned(game({}, 9e5), 8), a = run(world, DAY, "2038-01-02"), b = run(world, DAY, "2038-01-02", 7), c = run(world, DAY, "2038-01-02", 1); for (const other of [b, c]) { assert.deepEqual(ageOf(other).names, ageOf(a).names); assert.deepEqual(ageOf(other).pilot, ageOf(a).pilot); assert.equal(fortuneOf(other, HIM), fortuneOf(a, HIM)); } });
+test("two years are the same in one skip and in many", () => { const world = manned(game({}, 9e5), 8), a = run(world, DAY, "2038-01-02"), b = run(world, DAY, "2038-01-02", 7), c = run(world, DAY, "2038-01-02", 1); for (const other of [b, c]) { assert.deepEqual(ageOf(other).names, ageOf(a).names); assert.deepEqual(ageOf(other).pilot, ageOf(a).pilot); assert.equal(spaceHolds(other, HIM), spaceHolds(a, HIM)); } });
 test("a fight is gone through once, by those who were there", () => {
   const world = fight(withCrewMoved(manned(), hisCrew(manned())[0].id, "own-2", when(DAY)).world, {}), now = withCrewUpToDate(world, DAY).world; assert.equal(crewOf(now, "own-1").length, 3); assert.ok(crewOf(now, "own-1").every(({ why }) => why[0].key === "wins")); assert.equal(crewOf(now, "own-2")[0].why.length, 0);
   assert.deepEqual(ageOf(withCrewUpToDate(now, DAY).world).names, ageOf(now).names); assert.deepEqual(ageOf(run(world, DAY, "2036-01-05")).names, ageOf(run(now, DAY, "2036-01-05")).names); assert.equal(hisCrew(withHired(now, "own-1", forHire(now, "mars", DAY)[0], when(DAY)).world).at(-1).why.length, 0);

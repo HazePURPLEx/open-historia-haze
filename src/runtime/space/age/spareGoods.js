@@ -61,7 +61,7 @@ export const sparePart = Object.freeze({
   key: "spare",
   nextDay: (age, from) => (Object.keys(age.fuels).length ? first(addGameDays(first(from), 32)) : ""),
   onDay: (world, day) => ({ world: day === first(day) && Object.keys(ageOf(world).fuels).length ? sendOut(world, day) : world, happened: [] }),
-  month: (world, date) => fuelBuyers(world, date).filter(({ sent }) => sent).map(({ country }) => ({ key: `fuel:${country}`, name: `Starlight fuel for ${withThe(country)}`, amount: fuelPays(world) })),
+  month: (world, date) => fuelBuyers(world, date).filter(({ sent }) => sent).map(({ country }) => ({ key: `fuel:${country}`, name: `Starlight fuel for ${withThe(country)}`, amount: fuelPays(world), home: true })),
   moved: (was, now) => [...Object.keys(MADE_OF).flatMap((key) => { const more = near((now.wares[key] || 0) - (was.wares[key] || 0)); return more > 0 ? [`${WARES[key].name}: ${loadsSaid(more)} made`] : []; }),
     ...Object.keys(now.fuels).filter((one) => !was.fuels[one]).map((one) => `Starlight fuel for ${withThe(one)}`), ...Object.keys(was.fuels).filter((one) => !now.fuels[one]).map((one) => `No longer: starlight fuel for ${withThe(one)}`)],
 });

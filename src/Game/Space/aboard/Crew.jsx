@@ -2,7 +2,7 @@
 // Every ship of his with who works on it and what they add; one that is pressed says all there is to know of somebody, and what he can do; and those who are for hire where he is.
 // All of it is runtime/space/age/crewed.js, every number is on the Rules & AI page, and each press has its Undo. `pick`: "" the ships, a person's id, or "hire/" and a ship's id.
 import React, { useState } from "react";
-import { fortuneOf } from "../../../runtime/space/purse.js";
+import { spaceHolds } from "../../../runtime/space/age/credits.js";
 import { ruleNumber } from "../../../runtime/rules/numbers.js";
 import { addsAlone, JOBS, riskOf, TASTES, thinks, turnsOf } from "../../../runtime/space/age/crew.js";
 import { ageNow, crewBy, crewGone, crewOf, forHire, helpOf, hiresAt, hisCrew, shipCalled, wagesOf, canHeal, himAboard, withCrewHealed, withCrewLetGo, withCrewMoved, withHired } from "../../../runtime/space/age/crewed.js";
@@ -11,7 +11,7 @@ import { wordsFor } from "../../../runtime/space/age/names.js";
 import { flownShip, OWN_DESIGN, ownShips } from "../../../runtime/space/age/pilot.js";
 import { Bar, signed, up } from "../people/bars.jsx";
 import { PersonFace } from "../people/PersonFace.jsx";
-import { daySaid, moneySaid } from "../spaceView.js";
+import { creditSaid, daySaid } from "../spaceView.js";
 import { TalkAboard } from "./TalkAboard.jsx";
 import { shipWithHim } from "../../../runtime/space/age/shipStays.js";
 import { canWalkIn } from "./ofShip.js";
@@ -56,7 +56,7 @@ export function ForHire({ at, ship = "", world, player, when, said, onHired }) {
       <PersonFace one={one} date={date} />
       <div><h4 data-no-translate="">{one.name}</h4><p>{`${JOBS[one.job].name}, ${one.age}`}, from <span data-no-translate="">{one.from}</span></p></div>
       <div><Bar says={`Skill ${one.skill}`} value={one.skill} kind="skill" /><p>{ADDS[JOBS[one.job].adds](part(addsAlone(world, one)))}</p><Tastes one={one} />
-        <button type="button" className="oh-space-go" disabled={said.busy} onClick={() => void said.write((was) => withHired(was, aboard, one, when), () => onHired?.(one))}>Hire for {moneySaid(one.pay)} a month</button></div>
+        <button type="button" className="oh-space-go" disabled={said.busy} onClick={() => void said.write((was) => withHired(was, aboard, one, when), () => onHired?.(one))}>Hire for {creditSaid(one.pay)} a month</button></div>
     </section>)}</div>
     <button type="button" className="oh-win-quiet" onClick={() => setFrom(from + 4)}>See somebody else</button>
   </>;
@@ -90,7 +90,7 @@ function Computer({ world, when, said }) {
 
 // (The ship he flies first: its part stands open.)
 export function CrewCard({ world, player, when, said, pick, onPick, map }) {
-  const { date } = when, one = crewBy(world, pick), flown = flownShip(world), his = [...ownShips(world)].sort((a, b) => (b.id === flown.id) - (a.id === flown.id)), gone = crewGone(world), idle = hisCrew(world).filter(({ ship }) => !ship), wages = wagesOf(world), holds = fortuneOf(world, player), wrong = said.error && <p role="alert" className="oh-space-no">{said.error}</p>;
+  const { date } = when, one = crewBy(world, pick), flown = flownShip(world), his = [...ownShips(world)].sort((a, b) => (b.id === flown.id) - (a.id === flown.id)), gone = crewGone(world), idle = hisCrew(world).filter(({ ship }) => !ship), wages = wagesOf(world), holds = spaceHolds(world, player), wrong = said.error && <p role="alert" className="oh-space-no">{said.error}</p>;
   if (one) return <CrewPerson key={one.id} {...{ one, world, when, said, onPick }} />;
   if (pick.startsWith(HIRE_PICK) && his.length) { const ship = pick.slice(HIRE_PICK.length); return <article><button type="button" className="oh-win-quiet" onClick={() => onPick("")}>‹ Your crew</button><small>For hire here</small><ForHire at={hiresAt(world, date)} ship={ship} {...{ world, player, when, said }} onHired={() => onPick("")} />{wrong}</article>; }
   return <>
@@ -98,7 +98,7 @@ export function CrewCard({ world, player, when, said, pick, onPick, map }) {
     {his.map((ship) => <Ship key={ship.id} {...{ ship, world, when, said, onPick, map }} />)}
     {his.some(({ kind }) => canWalkIn(world, kind)) && <Computer key={computerNamed(world)} {...{ world, when, said }} />}
     {idle.length > 0 && <article><small>Without a ship</small><Rows all={idle} {...{ world, when, said, onPick }} /></article>}
-    {wages > 0 && <article><small>Wages</small><div className="oh-space-line"><span>On the 1st of each month</span><b>{moneySaid(wages)}</b></div>{Number.isFinite(holds) && holds !== null && holds < wages && <p className="oh-space-no">{`You have ${moneySaid(holds)}. Not everybody can be paid.`}</p>}</article>}
+    {wages > 0 && <article><small>Wages</small><div className="oh-space-line"><span>On the 1st of each month</span><b>{creditSaid(wages)}</b></div>{Number.isFinite(holds) && holds !== null && holds < wages && <p className="oh-space-no">{`You have ${creditSaid(holds)}. Not everybody can be paid.`}</p>}</article>}
     {gone.length > 0 && <article><small>No longer with you</small>{gone.map((each) => <div className="oh-space-line" key={each.id}><span data-no-translate="">{each.name}</span><b>{GONE[each.left.how] || "Left you"}, <span data-no-translate="">{monthSaid(each.left.on)}</span></b></div>)}</article>}
     {wrong}
   </>;
@@ -111,7 +111,7 @@ function CrewPerson({ one, world, when, said, onPick }) {
       <button type="button" className="oh-win-quiet" onClick={() => onPick("")}>‹ Your crew</button>
       <div className="oh-aloft-head"><PersonFace one={one} date={date} big /><div><h3 data-no-translate="">{one.name}</h3><p>{ageNow(one, date)}, from <span data-no-translate="">{one.from}</span></p><p>{`${JOBS[one.job].name}, with you since`} <span data-no-translate="">{monthSaid(one.since)}</span></p>{one.ship && <p>Aboard: <Named world={world} ship={one.ship} /></p>}</div></div>
       <CrewFacts one={one} world={world} />
-      <div className="oh-space-line"><span>Wages</span><b>{moneySaid(one.pay)} a month</b></div>
+      <div className="oh-space-line"><span>Wages</span><b>{creditSaid(one.pay)} a month</b></div>
     </article>
     <article>
       {one.ship && <button type="button" className="oh-space-go" onClick={() => setTalks(true)}>Talk to {words.ob}</button>}

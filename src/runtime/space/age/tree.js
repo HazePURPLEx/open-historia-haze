@@ -10,8 +10,9 @@
 //
 // Nothing found is ever lost, and one put aside keeps what is done. Pure.
 import { yearlyLettings } from "../../character.js";
-import { fortuneOf } from "../purse.js";
 import { diffGameDays, addGameDays } from "../../gameDates.js";
+import { fortuneOf } from "../purse.js";
+import { spaceHolds } from "./credits.js";
 import { galaxyLearns } from "./galaxy.js";
 import { wondersSeen } from "./starMap.js";
 import { FUNDING, hisPace } from "../../science.js";
@@ -21,7 +22,7 @@ import { foundOn, knows, normalizeTree, stepsBy, TREE_FUNDING, treeEmpty, treeOf
 import { DEED_TECHS, deedLacking, deedSaid } from "./deeds.js";
 import { RESEARCH } from "./dials.js";
 import { gainOf } from "./gains.js";
-import { spaceAYear } from "../program.js";
+import { allSpaceAYear } from "../program.js";
 import { ageOf, told, withAge, withAgeOn } from "./record.js";
 import { leftWith } from "./theirs.js";
 import { costsOf, daysOf, EARTH_LINES, FAR, isLate, leastOf, LINES, needsOf, sideOf, stepName, techNamed, techsOf, TREE } from "./techs.js";
@@ -99,7 +100,7 @@ const deedWaits = (world, name, date) => !treeOf(world).going.some((row) => row.
 // What a late one would cost a year if it were begun on a day, with standard money, to three figures (dials.js RESEARCH.late). It is settled there and then and
 // kept with it, so that what a day costs changes only when something is found or taken up.
 const LATE = RESEARCH.late;
-const lateCosts = (world, tech, date = "") => { const { in: brings } = spaceAYear(world, date); return Math.max(costsOf(tech), Number((LATE[tech.side] * brings * (brings / (brings + LATE.half) || 0)).toPrecision(3))); };
+const lateCosts = (world, tech, date = "") => { const { in: brings } = allSpaceAYear(world, date); return Math.max(costsOf(tech), Number((LATE[tech.side] * brings * (brings / (brings + LATE.half) || 0)).toPrecision(3))); };
 const started = (world, tech, date) => ({ name: tech.name, since: date, done: 0, ...(isLate(tech) ? { costs: lateCosts(world, tech, date) } : {}) });
 // What one costs a month while it is under way; one that isn't begun, as it would if it were now.
 export const costOf = (world, name, funding = treeOf(world).funding) => {
@@ -187,19 +188,21 @@ export const withFound = (world, names, date) => {
 
 // --- A skip's days (settle.js) ------------------------------------------------------------------------------------------------------------------------
 const FAR_AHEAD = 40000;
-// What a day of all that is under way costs, and what he holds (null where the game keeps no fortune of his).
-export const purseOf = (world, player) => { const tree = treeOf(world), has = fortuneOf(world, player); return { day: (active(tree).reduce((sum, one) => sum + costOf(world, one.name, tree.funding), 0) * 12) / 365, has: Number.isFinite(has) && has !== null ? Math.max(0, has) : null }; };
+// What is found in space is paid in credits, and what is found on the Earth at home.
+const purseFor = (name) => (techNamed(name)?.side === "earth" ? "home" : "space"), SINCE = Object.freeze({ space: "unpaid", home: "unpaidHome" });
+// What a day of all that is under way on one side costs, and what he holds for it (null where the game keeps no fortune of his).
+export const purseOf = (world, player, side = "space") => { const tree = treeOf(world), has = (side === "home" ? fortuneOf : spaceHolds)(world, player); return { day: (active(tree).filter((one) => purseFor(one.name) === side).reduce((sum, one) => sum + costOf(world, one.name, tree.funding), 0) * 12) / 365, has: Number.isFinite(has) && has !== null ? Math.max(0, has) : null }; };
 /** Research he takes up on a day without the money for one day of it stands still from that day on (settle.js): `was` before he pressed, `now` after. */
-export const withHeldUp = (was, now, player, date) => { if (was === now || ageOf(now).unpaid || purseOf(was, player).day) return now; const { day, has } = purseOf(now, player); return day && has !== null && has < day ? withAgeOn(now, date, () => ({ unpaid: date })) : now; };
-// Why nothing goes on, where that is for want of money: { day, has }, or null.
-export const standsStill = (world, player) => { const { day, has } = purseOf(world, player); return day && ((has !== null && has < day) || (ageOf(world).unpaid && ageOf(world).unpaid !== normalizeSpace(world?.hisSpace).on)) ? { day, has: has || 0 } : null; };
+export const withHeldUp = (was, now, player, date) => (was === now ? now : Object.keys(SINCE).reduce((next, side) => { if (ageOf(now)[SINCE[side]] || purseOf(was, player, side).day) return next; const { day, has } = purseOf(now, player, side); return day && has !== null && has < day ? withAgeOn(next, date, () => ({ [SINCE[side]]: date })) : next; }, now));
+// Why nothing goes on where `name` is found, where that is for want of money: { day, has }, or null.
+export const standsStill = (world, player, name = "") => { const side = purseFor(name), since = ageOf(world)[SINCE[side]], { day, has } = purseOf(world, player, side); return day && ((has !== null && has < day) || (since && since !== normalizeSpace(world?.hisSpace).on)) ? { day, has: has || 0 } : null; };
 const active = (tree) => (tree.funding === "paused" ? [] : tree.going.filter((one) => !one.rests));
-// What each has done by a day, from what it had on the last day worked out: for the days that were paid for (settle.js).
+// What each has done by a day, from what it had on the last day worked out: for the days that were paid for (settle.js), so many or { space, home }.
 const moved = (world, player, from, day, paid = Math.max(0, diffGameDays(from, day) || 0), known = null) => {
-  const tree = treeOf(world), days = paid, on = new Set(active(tree).map((one) => one.name));
+  const tree = treeOf(world), days = (name) => (typeof paid === "number" ? paid : paid[purseFor(name)]), on = new Set(active(tree).map((one) => one.name));
   if (!on.size) return tree.going;
   const paces = known || pacesOn(world, player, from);
-  return tree.going.map((one) => (on.has(one.name) ? { ...one, done: Math.min(100, Math.round(one.done * MILLION + days * Math.round(perDay(world, paces, techNamed(one.name), tree.funding) * MILLION)) / MILLION) } : one));
+  return tree.going.map((one) => (on.has(one.name) ? { ...one, done: Math.min(100, Math.round(one.done * MILLION + days(one.name) * Math.round(perDay(world, paces, techNamed(one.name), tree.funding) * MILLION)) / MILLION) } : one));
 };
 /** All that is under way so many days further, at the pace it goes at: what a find brings (lifeFound.js, young.js). Nothing is finished by it: that is the next day's. */
 export const withStudy = (world, player, days, date) => (days > 0 && active(treeOf(world)).length ? put(world, () => ({ going: moved(world, player, date, date, days).map((one, n) => { const had = treeOf(world).going[n].done; return one.done === had ? one : { ...one, done: Math.max(had, Math.min(99.9, one.done)) }; }) })) : world);
@@ -216,13 +219,12 @@ const opensNext = (world, tree, from, still = false) => {
   if (!still && deeds().some(waits)) days.push(nextFirst(from));
   return days.filter(Boolean).sort()[0] || "";
 };
-const researchCalled = (rows) => { const here = rows.filter((one) => techNamed(one.name).side === "earth").length; return !here ? "Space research" : here === rows.length ? "Research on Earth" : "Research, on Earth and in space"; };
 // So many days of research done at once in all that is under way (the crystals of wares.js), and how many bring the first of it: 0 where nothing is.
 export const daysToFirst = (world, player, date) => { const tree = treeOf(world), paces = pacesOn(world, player, date), all = active(tree).map((one) => daysTo(one.done, perDay(world, paces, techNamed(one.name), tree.funding))).filter(Boolean); return all.length ? Math.min(...all) : 0; };
 export const withDaysFound = (world, player, days, date) => { const going = moved(world, player, date, date, days), next = put(world, () => ({ going })); return withFound(next, going.filter((one) => one.done >= 100 && !one.rests).map((one) => one.name), date); };
 // The rent his homes bring beyond what is agreed for them (dials.js `rent`): by the day, as the rest of this is, so that it begins the day it is found.
 const lettings = keptBy("rent", (world) => [world.character], (world) => yearlyLettings(world.character));
-const moreRent = (world, date) => { const by = gainOf(world, "rent", date), rent = by && world.character ? lettings(world, date) : 0; return rent ? [{ key: "rent", name: "More rent from your homes", amount: (rent * by) / 12 }] : []; };
+const moreRent = (world, date) => { const by = gainOf(world, "rent", date), rent = by && world.character ? lettings(world, date) : 0; return rent ? [{ key: "rent", name: "More rent from your homes", amount: (rent * by) / 12, home: true }] : []; };
 export const treePart = {
   key: "tree",
   begin: (world, player, from) => ({ world, player, from }),
@@ -242,7 +244,7 @@ export const treePart = {
     const next = put(world, () => ({ going }));
     return done.length ? withFound(next, done, day) : { world: takeUp(next, day, day.endsWith("-01")), happened: [] };
   },
-  month: (world, date) => { const tree = treeOf(world), rows = active(tree), amount = rows.reduce((sum, one) => sum + costOf(world, one.name, tree.funding), 0); return [...(amount ? [{ key: "tree", name: researchCalled(rows), amount: -amount, waits: true }] : []), ...moreRent(world, date)]; },
+  month: (world, date) => { const tree = treeOf(world), rows = Object.keys(SINCE).flatMap((side) => { const amount = active(tree).filter((one) => purseFor(one.name) === side).reduce((sum, one) => sum + costOf(world, one.name, tree.funding), 0); return amount ? [{ key: side === "home" ? "tree-earth" : "tree", name: side === "home" ? "Research on Earth" : "Space research", amount: -amount, waits: true, ...(side === "home" ? { home: true } : {}) }] : []; }); return [...rows, ...moreRent(world, date)]; },
   moved: (was, now) => {
     const before = normalizeTree(was?.tree), after = normalizeTree(now?.tree), had = new Set(before.found.map((one) => one.name)), stepped = (tree) => Object.entries(tree.steps || {}).flatMap(([line, { n }]) => (n > (before.steps?.[line]?.n || 0) ? [stepName(line, n)] : [])), on = (tree) => new Map(tree.going.filter((one) => !one.rests).map((one) => [one.name, one])), then = on(before), rows = [];
     // (One line for the research itself, however much of it moved: an order for a far goal begins several at once.)
