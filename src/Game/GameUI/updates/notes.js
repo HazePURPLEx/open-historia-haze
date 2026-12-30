@@ -53,6 +53,20 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // The Editor's ridged horns, everywhere but on the temples (SceneMaker/js/parts/parts.js BACK).
+  {
+    id: "2027-01-horns-sit-right",
+    kind: "minor",
+    date: "2027-01-04",
+    banners: [{
+      title: "Ridged horns sit right",
+      items: [
+        "Two ridged horns on the forehead no longer cross and cover the eyes. They stand above the brows and curl back over the head.",
+        "On the top of the head, the ears, the cheeks, the chin, the back of the neck and the upper back they curl back or up too, and no longer into each other or into the head.",
+        "On the temples and everywhere else they are as they were. If you had turned a pair by hand in one of those places, look at it once more.",
+      ],
+    }],
+  },
   // Game/Space/world/lightning.js.
   {
     id: "2026-12-space-opens-smoothly",
