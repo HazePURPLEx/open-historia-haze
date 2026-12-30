@@ -2,8 +2,8 @@
 // The whole head is one piece: it blinks and smiles, its mouth opens (mouth.js), and its eyes, which are painted on, look aside by the picture `sight`.
 import { scaleColours, scalesOff } from "./scales.js";
 import { ShaderChunk, BufferGeometry, BufferAttribute, DataTexture, RepeatWrapping, MeshStandardMaterial, SRGBColorSpace, Texture, Vector2, Vector3, Vector4, Color, LinearFilter, RGFormat, LinearMipmapLinearFilter } from "three";
-import { bitmapOf } from "./data.js"; import { mouthed } from "./opened.js"; import { opened } from "./opening.js"; import { WHOLE_HEADS } from "./heads-list.js"; import { neckOf } from "./fit.js"; import { across } from "./build.js"; import { EYE_COLOURS, LID_COLOURS, LIP_COLOURS, SKINS } from "./names.js"; import { THROAT_AT, THROAT_BY, HIDE_AT, shadowMaterials } from "./materials.js"; import { BEND, HIDE, JAW } from "./mouth.js";
-export { WHOLE_HEADS }; export { fitHead, jawOf } from "./fit.js";
+import { atOnce } from "./steps.js"; import { bitmapOf } from "./data.js"; import { mouthed } from "./opened.js"; import { opened } from "./opening.js"; import { WHOLE_HEADS } from "./heads-list.js"; import { neckOf } from "./fit.js"; import { across } from "./build.js"; import { EYE_COLOURS, LID_COLOURS, LIP_COLOURS, SKINS } from "./names.js"; import { THROAT_AT, THROAT_BY, HIDE_AT, shadowMaterials } from "./materials.js"; import { BEND, HIDE, JAW } from "./mouth.js";
+export { WHOLE_HEADS }; export { fitHead, fitting, jawOf } from "./fit.js";
 
 // Heads of a people of the game's own (`apart` in tools/scene-maker-heads/heads.json): nobody is offered them, and only whoever asks for one by its key has it.
 const lent = new Map();
@@ -183,7 +183,9 @@ const arc = (y, x) => { const a = Math.abs(y), b = Math.abs(x), t = a < b ? a / 
 
 /** A bald head wears our hair, which was made round our own skull: `seat(figure, fit, head, was)` (`was`: an earlier one, whose `skull` is kept) gives (positions of hair) => moved in place so that every lock stands as far from this skull as it stood from ours,
     and hangs as it hung; and `tint(edge)`: how much of the hair's colour is on the skin of each corner of the head, as the style has it on ours. */
-export const seat = (f, fit, { data: H }, was = null) => {
+export const seat = (...of) => atOnce(seating(...of));
+/** The same a little at a time: next() until it is done. */
+export const seating = function* (f, fit, { data: H }, was = null) {
   const ROWS = 60, ROUND = 120, D = f.data, h = D.meta.bones.indexOf("head") * 6, hy = f.joints[h + 1], hz = f.joints[h + 2], ours = [], theirs = [], n = fit.pos.length / 3, own = H.skull?.I ?? H.I; for (const v of D.headV) if (f.pos[v * 3 + 1] > hy - .03) ours.push(v); for (let i = 0; i < (H.skull?.many ?? n); i++) if (fit.pos[i * 3 + 1] > hy - .03) theirs.push(i);
   // the middle of each skull: a little above the eyes, halfway from the forehead to the back of the head
   const mid = (P, ids, eye) => { let a = -9, b = 9; for (const i of ids) if (Math.abs(P[i * 3 + 1] - eye - .045) < .012 && Math.abs(P[i * 3]) < .03) { a = Math.max(a, P[i * 3 + 2]); b = Math.min(b, P[i * 3 + 2]); } return [eye + .03, (a + b) / 2]; }, [y0, z0] = mid(f.pos, ours, hy + f.eyes.left[1]), [y1, z1] = mid(fit.pos, theirs, hy + fit.lies.eye[1]);
@@ -209,8 +211,8 @@ export const seat = (f, fit, { data: H }, was = null) => {
     for (let go = 0; go < 60; go++) { let holes = 0; const was = out.slice(); for (let r = 0; r < ROWS; r++) for (let g = 0; g < ROUND; g++) if (!was[r * ROUND + g]) { let s = 0, m = 0; for (const [a, b] of [[r - 1, g], [r + 1, g], [r, g - 1], [r, g + 1]]) if (a >= 0 && a < ROWS) { const v = was[a * ROUND + (b + ROUND) % ROUND]; if (v) { s += v; m++; } } if (m) out[r * ROUND + g] = s / m; else holes++; } if (!holes) break; } return out; };
   const blur = (A, times) => { let a = A; for (let go = 0; go < times; go++) { const b = new Float32Array(a.length); for (let r = 0; r < ROWS; r++) for (let g = 0; g < ROUND; g++) { let s = 0, w = 0; for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) { const q = r + i; if (q < 0 || q >= ROWS) continue; const k = (2 - Math.abs(i)) * (2 - Math.abs(j)); s += k * a[q * ROUND + (g + j + ROUND) % ROUND]; w += k; } b[r * ROUND + g] = s / w; } a = b; } return a; };
   const read = (A, r, g) => { const a = Math.min(ROWS - 2, Math.floor(r)), b = Math.floor(g) % ROUND, u = r - a, v = g - Math.floor(g), c = (b + 1) % ROUND; return (A[a * ROUND + b] * (1 - v) + A[a * ROUND + c] * v) * (1 - u) + (A[(a + 1) * ROUND + b] * (1 - v) + A[(a + 1) * ROUND + c] * v) * u; };
-  const O = blur(round(f.pos, D.headI, D.headV, y0, z0), 1), M = was?.skull ?? blur(round(fit.pos, own, null, y1, z1), 1), far = blur(M.map((v, i) => v - O[i]), 14), near = M.map((v, i) => v - O[i]);
-  const back = BACK * Math.PI / 180, C = Math.cos(back), S_ = Math.sin(back);
+  const O = blur(round(f.pos, D.headI, D.headV, y0, z0), 1); yield; const M = was?.skull ?? blur(round(fit.pos, own, null, y1, z1), 1); yield; const far = blur(M.map((v, i) => v - O[i]), 14), near = M.map((v, i) => v - O[i]);
+  yield; const back = BACK * Math.PI / 180, C = Math.cos(back), S_ = Math.sin(back);
   // what runs inside our neck, unseen, stays in it: the neck is ours, whoever's head is on it, and only the hair round the skull goes along with the skull
   // (not what is near the nape: the hair over that goes along with the skull, and what stayed behind came out through it, as black patches at her shoulders)
   const neck = D.neckTri && neckOf(f.pos, D.neckTri, hy - .135, hy - .05, 0, fit.z0), inNeck = (x, y, z) => (neck && y < hy - .055 && y > hy - .16 ? (1 - soft(.001, .006, Math.hypot(x, z - fit.z0) - neck(Math.atan2(x, z - fit.z0), y))) * (1 - soft(hy - .075, hy - .055, y)) * soft(-.04, -.02, z - fit.z0) : 0);
@@ -229,7 +231,7 @@ export const seat = (f, fit, { data: H }, was = null) => {
     const Y = y * C + z * S_, Z = z * C - y * S_, [r1, g1, d1] = at(x, Y, Z), up = (read(skins[1], r1, g1) + rise) / d1, over = (skins[3](a, P[i + 1]) + rise) / wide;
     return [x * (over + (up - over) * b), P[i + 1] + (Y * up + y1 - P[i + 1]) * b, z * over + z1 + (Z * up - z * over) * b, k]; };
   // Ears that stand out further than anybody's (put on by ears.js) have the hair behind them: seen from the side, no lock lies further out than the back of the ear there, and round it that goes over softly. Null where they don't. Hair that hangs over the whole ear (`over`: it lies on the lower half too) stays as it falls, and only the tip comes through it.
-  const WILD = .020, CELL = .0015, WIDE = 100, behind = !H.skull ? null : [1, -1].map((s) => {
+  yield; const WILD = .020, CELL = .0015, WIDE = 100, behind = !H.skull ? null : [1, -1].map((s) => {
     const back = new Float32Array(WIDE * WIDE).fill(9), from = H.skull.many, y2 = hy + fit.lies.lobe[1] - .03, z2 = hz + fit.lies.lobe[2] - .09, off = (i) => { const [r, g, d] = at(fit.pos[i * 3], fit.pos[i * 3 + 1] - y1, fit.pos[i * 3 + 2] - z1); return d - read(M, r, g); }; let most = 0;
     for (let t = 0; t < H.I.length; t += 3) { const c = [H.I[t], H.I[t + 1], H.I[t + 2]]; if (c.some((i) => i < from || H.skull.far[i - from] !== 0 || fit.pos[i * 3] * s < 0)) continue; most = Math.max(most, Math.min(...c.map(off))); for (let a = 0; a < 4; a++) for (let b = 0; b < 4 - a; b++) { const w = [a / 3, b / 3, 1 - (a + b) / 3], [x, y, z] = [0, 1, 2].map((k) => w.reduce((sum, v, j) => sum + v * fit.pos[c[j] * 3 + k], 0)), q = Math.round((y - y2) / CELL), e = Math.round((z - z2) / CELL); if (q >= 0 && q < WIDE && e >= 0 && e < WIDE) back[q * WIDE + e] = Math.min(back[q * WIDE + e], x * s); } }
     if (most < WILD) return null; const rows = [], low = new Set(), spot = (q, e) => (q / 3 | 0) * WIDE + (e / 3 | 0); back.forEach((v, i) => { if (v < 9) rows.push(i / WIDE | 0); }); const half = rows[0] + (rows.at(-1) - rows[0]) * .4; back.forEach((v, i) => { if (v < 9 && i / WIDE < half) low.add(spot(i / WIDE | 0, i % WIDE)); }); const skin = back.slice();

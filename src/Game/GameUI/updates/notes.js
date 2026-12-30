@@ -53,6 +53,20 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // SceneMaker/js/move/mover.js, move/pair.js, people/people.js, people/steps.js, page/page.js.
+  {
+    id: "2027-01-dressed-smoothly",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "People get dressed without holding up the game",
+      items: [
+        "In Make a scene, the page no longer catches while the small pictures of Talk, Hug, Dance and Kiss are drawn of the two of you.",
+        "Wherever people appear, in the Editor, on a station or in a town, their clothes, hair and faces are put on in smaller steps, so that the game goes on meanwhile.",
+        "Everybody looks as they did.",
+      ],
+    }],
+  },
   {
     id: "2026-12-called-by-any-name",
     kind: "minor",
