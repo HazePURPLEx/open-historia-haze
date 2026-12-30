@@ -1,7 +1,7 @@
 /*! Open Historia — asks for a colony's ground to be worked out © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // The numbers of a ground (numbers.js) from a worker, so that nothing he sees stops for them; where there is no worker, or it fails, from here, a few
 // thousandths of a second at a time between two pictures.
-import { groundNumbers } from "./numbers.js";
+import { workOf } from "./numbers.js";
 
 const breathe = () => new Promise((done) => { setTimeout(done); });
 export const between = async (work, ms = 8) => { let last = performance.now(); for (;;) { const now = work.next(); if (now.done) return now.value; if (performance.now() - last > ms) { await breathe(); last = performance.now(); } } };
@@ -15,6 +15,8 @@ const hire = () => {
   worker.onerror = (event) => { event.preventDefault?.(); console.warn("ground", event.message); giveUp(); };
   return worker;
 };
-const inWorker = (what) => { const here = () => between(groundNumbers(what)), its = hire(); return its ? new Promise((done, fail) => { const id = (asked += 1); waiting.set(id, { done, fail }); its.postMessage({ id, what }); }).catch(here) : here(); };
+const inWorker = (what) => { const here = () => between(workOf(what)), its = hire(); return its ? new Promise((done, fail) => { const id = (asked += 1); waiting.set(id, { done, fail }); its.postMessage({ id, what }); }).catch(here) : here(); };
+/** The picture of a ground from straight above: flatRows' own { net, bars, place, w, h, near, seed, home } → { w, h, data }. */
+export const flatDrawn = (flat) => inWorker({ flat });
 /** `what`: groundNumbers' own. One at a time: whoever has gone on by the time it is their turn (`wanted()` says no) gets null, and nobody waits for them. */
 export const laidOut = (what, wanted = () => true) => { const mine = last.then(() => (wanted() ? inWorker(what) : null)); last = mine.catch(() => {}); return mine; };

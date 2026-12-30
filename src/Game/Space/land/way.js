@@ -130,5 +130,7 @@ export const step = (state, input, lie, dt, least = -Infinity) => {
   if (state.stage === "air" && state.high > site.top * 1.05 && way.dot(upAt(site, at)) > 0 && V(0, 0, -1).applyQuaternion(turn).dot(upAt(site, at)) > 0) state.stage = "out";
   return state;
 };
+/** Setting down and taking off it flies by itself, and goes on with that for `seconds` more, in small steps, as long as that lasts: otherwise it takes minutes where few pictures are drawn (fly/pace.js). Gives how many it took. */
+export const byItself = (state, lie, seconds) => { let went = 0; while (seconds - went > 1e-6 && (state.stage === "landing" || state.stage === "rising")) { const by = Math.min(0.05, seconds - went); step(state, { x: 0, y: 0 }, lie, by); went += by; } return went; };
 /** From fly/'s flight into this one: whether he is on his way down into the air of `ball` now, however flat he comes in and wherever it is. (Straight down fly/ has stopped him there, so that his engine counts too.) */
 export const goesDown = (flight, ball) => { if (!flight.low) return false; const at = V(...(ball.at || [0, 0, 0])), up = flight.at.clone().sub(at), front = V(0, 0, -1).applyQuaternion(flight.turn); return up.length() < ball.r + ball.low + 1 && front.dot(up.normalize()) < 0 && (flight.way.dot(front) > 1 || flight.burn > 0.3); };
