@@ -114,6 +114,25 @@ const NEW_UPDATES = [
       },
     ],
   },
+  // GameUI/power/WarsTab.jsx, WarGlance.jsx, WarPart.jsx; runtime/warGlance.js; PoliticalMap/warScene.js, WarBox.jsx
+  {
+    id: "2027-01-wars-at-one-look",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Wars you can read at one look",
+        items: [
+          "The Wars page in Power says who is stronger, what each side is doing and why ground changes hands or doesn't.",
+          "It tells you your best move and why. Press \"Do it\" and the order is given.",
+          "Attack, Hold, Fall back and Send help are four plain buttons. Every other order is still there under \"More orders\".",
+          "On the map, an orange line shows where the two sides meet. Its teeth point the way an attack goes.",
+          "After you pass time, the war says what changed since then, and at its end who won and what they hold.",
+          "From a country at war on the map, \"Give orders\" takes you straight to the war.",
+        ],
+      },
+    ],
+  },
   // Game/AI/main.jsx (withoutFiledNote); PoliticalMap/paint.js; useEscape.js, time.jsx.
   {
     id: "2026-12-a-clean-start",
