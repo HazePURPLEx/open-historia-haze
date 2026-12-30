@@ -53,6 +53,21 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  {
+    id: "2026-12-starting-and-editing-a-game",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Starting and editing a game",
+        items: [
+          "Going back from the difficulty while you start a new game keeps your name, colour and everything you wrote about who you are. Before, it was all gone.",
+          "When you edit a saved game, the button says \"Saved ✓\" once everything is saved, and its words can be read on every colour.",
+          "Escape closes the game editor, and asks first when something isn't saved.",
+        ],
+      },
+    ],
+  },
   // window/ReadFirst.jsx, power/PowerScreen.jsx, power/AreaPart.jsx, character.jsx, YourWeek.jsx.
   {
     id: "2027-01-way-to-the-events",
