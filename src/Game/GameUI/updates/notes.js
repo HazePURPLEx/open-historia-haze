@@ -53,6 +53,23 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  {
+    id: "2026-12-clothes-hang-well",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Clothes that hang as they should",
+        items: [
+          "Shirts, jumpers and short jackets keep an even hem while somebody walks. The leg in front no longer pulls it down to a point.",
+          "Knees, calves and boots stay under skirts and dresses in every step, and under the hem when somebody sits.",
+          "Satin has a soft sheen in its own colour, and crepe is matt. Neither looks like latex any more.",
+          "Skirts fall smoothly from the hips.",
+          "A coat that is shut to the chin hides the collar and the straps beneath it.",
+        ],
+      },
+    ],
+  },
   // Game/Space/world/lightning.js.
   {
     id: "2026-12-space-opens-smoothly",
