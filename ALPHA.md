@@ -115,9 +115,10 @@ Say what is out, what you looked at and what you didn't. Then the top of [BOARD.
 ## 11. Where things stand
 *30 December, 12:58, London.*
 
-**Sent last:** Windows 0.0.55, `0f29dd962` on `test-client` (pull request 333, the content of `try/editor` `96892e6f0`), at 16:36. Its build is run 52793263857; look whether it went through, and whether 0.0.54 updates to it (0.0.54 built without a fault, and 0.0.53 updates to it). **Every notice in it has shipped:** add no lines to them, write new ones.
+**Sent last:** Windows 0.0.56, `bbbccab13` on `test-client` (pull request 345, the content of `try/editor` `b439b1f4f`), at 17:08. Its build is run 52799005601; look whether it went through, and whether 0.0.55 updates to it (0.0.55 built without a fault, and 0.0.54 updates to it). **Every notice in it has shipped:** add no lines to them, write new ones.
 
 **What went into each version:**
+- **0.0.56** (`bbbccab13`, `b439b1f4f`): 309 to 313, 315 to 318, 320 to 323, 329, 331 (new space combat, the looks of the pirates' and alien ships, the log of freezes, solid trunks). Full tests: 17,501 and 2,428 pass, only the 26 known failures. Played: a fight at the pirates' base, an evening, the Hurn's city. Not tested: a real Windows PC, a fight to its end by hand.
 - **0.0.55** (`0f29dd962`, `96892e6f0`): 208, 251, 284, 291, 297, 301, 303, 304, 305, 307, 308 (the Naiun's world, the eight story women, politics of other countries). Full tests: 17,519 and 2,428 pass, only the 26 known failures.
 - **0.0.54** (`ba5238226`, `163672cf0`): 290, 292, 293, 294, 295, 296, 299, 300 (no more stops on stations and in colonies). Full tests: 17,496 and 2,428 pass, only the 26 known failures.
 - **0.0.53** (`d674f8b8a`, `73599f7f3`): 273 (the later part), 278, 279, 280, 283, 285, 286, 288. Full tests: 17,490 and 2,428 pass, only the 26 known failures.
@@ -136,7 +137,7 @@ Say what is out, what you looked at and what you didn't. Then the top of [BOARD.
 
 **The owner's yes, 30 December, 11:47:** 69, 102, 106, 153, 198, 222, the six changed sentences for the AI (exactly as shown), a search in the list of heads, and one tested version for all players (`release`). **`release` is not sent yet:** the owner is being told first that every installed copy updates itself, that Mac and Linux were never tried, and how far the step is. Playing as a country is not part of Fate.
 
-**Next, 0.0.56, on `claude/alpha-join-29`:** 309 to 313, 315 to 318, 320 (new space combat, the owner's yes of 15:12), 321, 322, 323, 329 (the owner's yes of 16:28), 331. Build and full tests run since 16:34; then play a space fight in the running game, an evening and the Hurn's city. Tell the coordinator when 310 is in (report 162 is closed then). After it: 332 (the card of Mars). 319, 324 and 330 are drafts: they wait for the owner's yes. The version for all players (`release`) waits until the owner has tried a new one.
+**Next, 0.0.57, on `claude/alpha-join-30`:** 324 and 335 (the owner's yes of 16:41), 332, 334 (yes of 16:58), 336, 338 (yes of 16:28), 339, 340, 341. Built; full tests run since 17:00; then play jobs, homes, the Fate button, the Wars page and Achernar. **After it, 0.0.58, on `claude/alpha-join-31`:** 342 (market, yes of 17:02), 337 and 343 (weapons, armor, loot, yes of 14:56), joined, not built; play one won pirate battle to its end with the loot. 319 and 330 are drafts and 328 (children take after both parents) says itself that the owner has not said yes to the finished thing: they wait for the owner's yes. The version for all players (`release`) waits until the owner has tried a new one.
 
 **After it:** 280 (the regions beside the Scythe). **251 waits for the owner:** one sentence the AI reads, in the news of America's election of 2016: "... stays President".
 
