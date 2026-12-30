@@ -64,5 +64,5 @@ button.oh-flight-keys:is(:hover, :focus-visible) { opacity: 1; }
 .oh-flight-met button { padding: .4rem 1rem; }
 .oh-flight-met button[data-quiet] { background: none; border: 1px solid #3f4a55; color: var(--ink); font-weight: 600; }
 
-@media (max-width: 760px) { .oh-flight-speed { flex-direction: column; font-size: .85rem; gap: .1rem; max-width: 42vw; } }
+@media (max-width: 760px) { .oh-flight-speed { flex-direction: column; font-size: .85rem; gap: .1rem; max-width: 42vw; } .oh-flight-time { top: calc(5.6rem + env(safe-area-inset-top, 0px)); } }
 @media (prefers-reduced-motion: reduce) { .oh-flight-veil { transition: none; } }
