@@ -67,6 +67,12 @@ test("deep under a lake the ground has the water's colour, and by the shore and 
   assert.ok(deep > 100 && dry > 100, `${deep} deep, ${dry} by the shore or dry`);
 });
 
+test("from high up a world of ice has the craters it shows from space, as light and shade only, and close by it has none", () => {
+  const place = EACH.find((one) => ordinaryOf(one).ice && ordinaryOf(one).forms.smooth), [land] = landsOn(place), { at: _, ...rest } = ground(place, land), heights = createHeights(rest), plain = createHeights({ ...rest, look: { ...rest.look, forms: { ...rest.look.forms, ice: false } } }); let seen = 0;
+  for (const cut of [5, 6, 7]) for (const [i, j] of [[3, 5], [9, 11], [14, 20]]) { const name = nameOf(0, cut, i, j), [one, was] = [heights, plain].map((its) => makePiece(its, name)); assert.deepEqual(one.position, was.position); if (one.normal.some((v, n) => Math.abs(v - was.normal[n]) > 0.02)) seen += 1; }
+  assert.ok(seen > 5, `${seen} of 9`); for (let n = 0; n < 200; n += 1) { const a = n * 0.1, b = Math.sin(n) * 1.4, up = [Math.sin(a) * Math.cos(b), Math.sin(b), Math.cos(a) * Math.cos(b)]; assert.equal(heights.at(...up, 25, true).dent, 0); }
+});
+
 test("where nothing lives the ground's grass, snow and woods are written in as numbers, and where something lives they are not", () => {
   const look = (place) => lookOf(soilOf(place), barsOf(place), -9999, () => 100), dead = "p:tau-ceti:2", still = stillOf(ordinaryOf(dead), look(dead));
   for (const name of ["life=0.;", "snow=9999.;", "vec4 beds=", "vec4 worn=", "vec4 woodsAt="]) assert.ok(still.includes(name), `${name} in ${still}`);

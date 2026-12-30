@@ -53,6 +53,19 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Game/Space/open/height.js, open/tiles.js, open/glacier.js.
+  {
+    id: "2027-01-ice-from-high",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Ice planets keep their craters as you fly down",
+      items: [
+        "Coming down to an ice planet, you see the same craters close by that you saw from space, and its snow stays as white. They used to vanish at about 14 km.",
+        "No more thin dotted lines across lakes when you look down on them from high up.",
+      ],
+    }],
+  },
   // docs/integration/humanoids/PROGRESS.md
   {
     id: "2027-01-nineteen-bold-faces",
