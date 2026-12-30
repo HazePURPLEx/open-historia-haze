@@ -30,6 +30,7 @@ export const SPOTS = [["crown", "Top of the head", true], ["forehead", "Forehead
 export const SLIDERS = [["size", "Size", .3, 3, 1], ["long", "Length", .3, 3, 1], ["wide", "Width", .3, 3, 1], ["curve", "Curve", -1, 1, 0], ["lean", "Lean", -90, 90, 0], ["turn", "Turn", -180, 180, 0], ["up", "Up and down", -1, 1, 0], ["round", "Round", -1, 1, 0]].map(([key, label, min, max, start]) => ({ key, label, min, max, default: start }));
 export const FAR = 5;   // (how far from where it stands a drawn one can reach, in metres)
 
+const BACK = Object.fromEntries(["crown", "forehead", "ears", "cheeks", "chin", "nape", "upperback"].map((k) => [k, -110]));   // (a horn cut to stand on the temples curls to the side: here it is turned to curl back or up, or a pair would cross, before the eyes or in the skull)
 const REAL = new Set(KINDS.filter((k) => k.real).map((k) => k.key));
 const num = (v, lo, hi, or) => (typeof v === "number" && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : or), hex = (v, or) => (v === "skin" || v === "hair" || /^#[0-9a-f]{6}$/i.test(v || "") ? v : or);
 // Where he pressed: a point of the skin (`mesh`, `v`); or of a limb that was put on (`on`: which, `m`: which of its skins, `p`: the point), and then `mesh`
@@ -142,7 +143,7 @@ const placeOf = (person, r, side) => {
   if (r.to && person[r.to.mesh]?.geometry) return onSkin(person, r.to, side);
   const skinAt = (x, y, faces) => nearestSkin(person, (a, b) => (a - x) ** 2 + (b - y) ** 2, faces), high = (b, or) => rest(b)?.head[1] ?? or, front = (nx, ny, nz) => nz > .35;
   switch (r.place) {
-    case "forehead": { const x = side ? (.026 + w * .022) * s : w * .05; return head([x, brow[1] + k * .035, brow[2] - Math.abs(x) * .35 - .004], [x * 3, .75, .75]); }
+    case "forehead": { const cut = REAL.has(r.kind), x = side ? ((cut ? .034 : .026) + w * .022) * s : w * .05; return head([x, brow[1] + (cut ? .016 : 0) + k * .035, brow[2] - Math.abs(x) * .35 - .004], [x * 3, .75, .75]); }
     case "temples": { const a = .95 + w * .5; return head([Math.sin(a) * .066 * s, mid[1] + half * ((REAL.has(r.kind) ? .41 : .55) + k * .3), mid[2] + Math.cos(a) * .052], [.72 * s, .72, .12]); }
     case "ears": return head([.070 * s, eye[1] - .012 + k * .03, eye[2] - .088 + w * .03], [.62 * s, .62, -.42]);
     case "cheeks": return head([(.048 + w * .012) * s, mix(eye[1], chin[1], .45 - k * .25), eye[2] - .012], [.55 * s, .1, .8]);
@@ -178,7 +179,7 @@ export const createExtras = (person, { skin: skin_ = () => "#c99b7d", hair = () 
     return m; };
   // One cut off a finished model: set on the skin where it stands, as deep in it as its whole foot needs. (On a limb that was put on, or where there is no skin to ask, it stands at the place itself.)
   const real = (r, side, spot, group, hinge, out) => {
-    const got = person.lib?.partNow?.(r.kind); if (!got) return null; const { data } = got, { up } = data.meta, flip = over(spot, side), usual = r.place === "temples" && !r.to; q.setFromUnitVectors(V(0, 1, 0), out); hinge.quaternion.copy(q); if (!usual) hinge.quaternion.multiply(q.setFromUnitVectors(V(flip ? -up[0] : up[0], up[1], up[2]), V(0, 1, 0))); hinge.rotateY(r.turn * rad * (flip ? -1 : 1)); hinge.rotateX(r.lean * rad);
+    const got = person.lib?.partNow?.(r.kind); if (!got) return null; const { data } = got, { up } = data.meta, flip = over(spot, side), usual = r.place === "temples" && !r.to; q.setFromUnitVectors(V(0, 1, 0), out); hinge.quaternion.copy(q); if (!usual) hinge.quaternion.multiply(q.setFromUnitVectors(V(flip ? -up[0] : up[0], up[1], up[2]), V(0, 1, 0))); hinge.rotateY((r.turn + (!r.to && BACK[r.place] || 0)) * rad * (flip ? -1 : 1)); hinge.rotateX(r.lean * rad);
     // (another colour alone, or being put on once more, changes nothing of how it stands)
     const id = JSON.stringify([r.id, r.kind, r.place, r.to, side, ...SLIDERS.map((x) => r[x.key]), person.version, person.nudged, person.whole?.mesh.uuid, Boolean(person.worn?.hair)]), set = stood.get(id) ?? standing(r, spot, hinge, data, flip, usual); stood.set(id, set); if (stood.size > 24) stood.delete(stood.keys().next().value);
     group.position.set(...set.at); const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(set.pos, 3)); g.setAttribute("normal", new THREE.BufferAttribute(set.nor, 3)); g.setAttribute("uv", new THREE.BufferAttribute(set.uv, 2)); g.setAttribute("over", new THREE.BufferAttribute(set.high, 1)); g.setIndex(new THREE.BufferAttribute(data.I, 1));

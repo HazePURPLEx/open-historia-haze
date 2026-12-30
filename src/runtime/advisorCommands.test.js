@@ -241,7 +241,7 @@ test("natural wording, thousands separators, job titles and context queries", ()
   assert.match(run(scheduled,"Who's the CEO of Astra?").text,/vacant.*2027-01-01.*Maya/);
   assert.match(run(skip(scheduled),"Who is CEO at Astra?").text,/CEO — Maya/);
   assert.equal(run(seed(),"Buy 100 Northstar shares for no more than £10 each").world.advisorOrders.holdings[0].units,100);
-  assert.match(run(seed(),"What's my balance?").text,/2000/);
+  assert.match(run(seed(),"What's my balance?").text,/£2,000/);
 });
 
 test("ordinary questions, ambiguous amounts, qualifications and dependent sentences", () => {

@@ -16,6 +16,7 @@ const ICONS = {
   Power: <><path d="M4 9.500 12 4l8 5.500" /><path d="M5 20h14M7 17v-6M12 17v-6M17 17v-6" /></>,
   Science: <><path d="M9.500 4h5M10.500 4v6L5.300 18.600A1 1 0 0 0 6.200 20h11.600a1 1 0 0 0 .9-1.400L13.500 10V4" /><path d="M8.200 15h7.600" /></>,
   Actions: <><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M4 10h16M8 3v4M16 3v4M8 14h3M13 14h3" /></>,
+  Ships: <><path d="M12 3c3 4 4 8 4 12H8c0-4 1-8 4-12" /><path d="M8 12l-4 5h4M16 12l4 5h-4M11 18v3M13 18v3" /></>,
 };
 // `count`: how many are new, on its corner.
 export function BarButton({ name, open, onPress, count = 0 }) {

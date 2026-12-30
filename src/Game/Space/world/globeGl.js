@@ -7,13 +7,14 @@ import { oddParts } from "./exoticGl.js";
 import { growsOf } from "./worldLook.js";
 
 export const NOISE = `
+uniform highp int still;
 float hs(ivec3 p){uint n=uint(p.x)*374761393u+uint(p.y)*668265263u+uint(p.z)*2246822519u;n=(n^(n>>13))*1274126177u;return float((n^(n>>16))&0xffffffu)/16777216.;}
 float n3(vec3 p){ivec3 i=ivec3(floor(p));vec3 f=fract(p);f=f*f*f*(f*(f*6.-15.)+10.);
 return mix(mix(mix(hs(i),hs(i+ivec3(1,0,0)),f.x),mix(hs(i+ivec3(0,1,0)),hs(i+ivec3(1,1,0)),f.x),f.y),mix(mix(hs(i+ivec3(0,0,1)),hs(i+ivec3(1,0,1)),f.x),mix(hs(i+ivec3(0,1,1)),hs(i+ivec3(1,1,1)),f.x),f.y),f.z);}
-float fbm(vec3 p,int o){float s=0.,a=.5,t=0.;for(int i=0;i<o;i++){s+=a*n3(p);t+=a;a*=.5;p=vec3(p.x*1.6+p.y*1.2+7.1,-p.x*1.2+p.y*1.6+3.3,p.z*2.01+1.7);}return s/t;}`;
+float fbm(vec3 p,int o){float s=0.,a=.5,t=0.;for(int i=0;i<o+still;i++){s+=a*n3(p);t+=a;a*=.5;p=vec3(p.x*1.6+p.y*1.2+7.1,-p.x*1.2+p.y*1.6+3.3,p.z*2.01+1.7);}return s/t;}`;
 const fragmentOf = (odd) => `#version 300 es
 precision highp float;precision highp int;
-uniform sampler2D heights,rivers,clouds,base,lamps;uniform float lamped;uniform vec2 size,middle;uniform float R,lon,tilt,air,warm,wat,life,drift,sea,merc,veil,torn,iced,roof,mud;uniform vec3 veilColour,seaTint,grows[4],tinge;uniform float grain,frost;uniform vec4 pits[16];uniform int pitCount;uniform vec3 before;uniform vec4 towns[8];uniform int townCount;out vec4 done;
+uniform sampler2D heights,rivers,clouds,base,lamps;uniform float lamped;uniform vec2 size,middle;uniform float R,lon,tilt,air,warm,wat,life,drift,sea,merc,veil,torn,iced,roof,mud,brine;uniform vec3 veilColour,seaTint,grows[4],tinge;uniform float grain,frost;uniform vec4 pits[16];uniform int pitCount;uniform vec3 before;uniform vec4 towns[8];uniform int townCount;out vec4 done;
 const float PI=3.14159265,EYE=1e9;uniform vec3 SUN;
 #define st(a,b,v) smoothstep(a,b,v)
 ${NOISE}
@@ -31,14 +32,14 @@ void main(){
   if(r<1.){
     float ct=cos(tilt),sn=sin(tilt),z=sqrt(1.-r2);vec3 n=vec3(p,z);float y1=p.y*ct+z*sn,z1=-p.y*sn+z*ct,la=asin(clamp(y1,-1.,1.)),turn=atan(p.x,z1),lo=turn+lon,cla=max(.08,cos(la)),lad=degrees(la);
     vec2 uv=vec2(lo/(2.*PI)+.5,.5-la/PI);vec3 wp=vec3(cos(la)*cos(lo),y1,cos(la)*sin(lo));
-    vec2 e=1./vec2(textureSize(heights,0));float hh=high(uv),dx=high(uv+vec2(e.x/cla,0.))-high(uv-vec2(e.x/cla,0.)),dy=high(uv-vec2(0.,e.y))-high(uv+vec2(0.,e.y));
+    vec2 e=1./vec2(textureSize(heights,0));float hh=high(uv),wide_=fwidth(hh),dx=high(uv+vec2(e.x/cla,0.))-high(uv-vec2(e.x/cla,0.)),dy=high(uv-vec2(0.,e.y))-high(uv+vec2(0.,e.y));
     // (Coarser maps are stretched over more ground: their slopes are as steep all the same.)
     float fine=2048.*e.x;dx/=fine;dy/=fine;
     float n1=fbm(wp*60.,4),n2=fbm(vec3(wp.x*14.+9.,wp.y*14.,wp.z*14.+2.),4),lk=textureLod(heights,uv,0.).b*2550.;vec2 rw=textureLod(rivers,uv,0.).rg;float rv=rw.x,ws=rw.y;
     float lkOn=st(.30,.65,wat);bool isSea=hh<sea,isLake=!isSea&&lkOn>.02&&lk>mix(1700.,430.,lkOn);
     float temp=mix(-52.,15.,warm)+30.*(cos(la)*cos(la)-.45)-(isSea?0.:max(0.,(hh+2000.)/1000.)*3.4*st(.1,.8,air))+(n2-.5)*9.;
     // The ground, and how it comes to life.
-    float v=merc>.5?clamp(.5-log(tan(PI/4.+clamp(la,-1.4748,1.4748)/2.))/(2.*PI),.0003,.9997):uv.y;vec4 own=textureLod(base,vec2(uv.x,v),0.);vec3 col=lin(own.rgb)*vec3(.92,.98,1.06);float glow=(1.-own.a)*1.275*mix(1.,veil,torn),cold=iced*(1.-torn*min(1.,veil*1.05));
+    float v=merc>.5?clamp(.5-log(tan(PI/4.+clamp(la,-1.4748,1.4748)/2.))/(2.*PI),.0003,.9997):uv.y;/* (Seen small, as fine as there are points to show it: rivers of lava broke up into squares.) */vec4 own=textureLod(base,vec2(uv.x,v),max(0.,log2(float(textureSize(base,0).x)/(2.*PI*R*max(z,.25)))));vec3 col=lin(own.rgb)*vec3(.92,.98,1.06);float glow=(1.-own.a)*1.275*mix(1.,veil,torn),cold=iced*(1.-torn*min(1.,veil*1.05));
     // (A made world's map is a coarse one: close to, its ground has a grain of its own.)
     if(grain>0.)col*=1.+grain*((fbm(wp*140.,4)-.5)*1.1+(n1-.5)*.7);
     float moist=clamp(ws*1.5+.44*(n2-.5)+.10*wat+.62*mud,0.,1.);col*=mix(1.,.66,st(.25,.8,moist)*st(.2,.6,wat));
@@ -52,7 +53,7 @@ void main(){
     // (Without its star all of it is under frost, thinnest where the ground is steep.)
     if(frost>0.)col=mix(col,mix(vec3(.60,.71,.80),vec3(.86,.91,.95),n1),frost*(.90-.45*st(.35,.75,n2)-.5*min(1.,abs(dx+dy)/2600.)));
     float ex=5.5,shine=0.;
-    if(isSea||isLake){float d=isSea?sea-hh:lk;vec3 wc=mix(mix(hex(0x3c9a9e),hex(0x0f5478),st(20.,520.,d)),hex(0x062a4e),st(420.,2600.,d))*seaTint*(.86+.28*n2);float ice=down(-5.,-13.,temp+(n1-.5)*13.)*iced;col=mix(wc,mix(vec3(.62,.76,.84),vec3(.88,.92,.95),n1),ice);shine=1.-ice;ex=.12+ice*.8;}
+    vec3 dry_=mix(col,grows_(3,0xc9b083),.55*step(.15,wat));if(isSea||isLake){float d=isSea?sea-hh:lk;vec3 wc=mix(mix(hex(0x3c9a9e),hex(0x0f5478),st(20.,520.,d)),hex(0x062a4e),st(420.,2600.,d))*seaTint*(.86+.28*n2);float ice=down(-5.,-13.,temp+(n1-.5)*13.)*iced;col=mix(wc,mix(vec3(.62,.76,.84),vec3(.88,.92,.95),n1),ice);shine=1.-ice;ex=.12+ice*.8;if(brine>.5){float in_=st(0.,clamp(wide_*1.6,45.,90.),d);col=mix(dry_,col,in_);shine*=in_;}}
     else if(hh<sea+110.&&wat>.15)col=mix(col,grows_(3,0xc9b083),.55*(1.-(hh-sea)/110.));
     float cap=mix(80.5,84.5,warm)+(n2-.5)*7.,k=st(cap,cap+1.6,abs(lad));col=mix(col,vec3(.88,.91,.94),k*(1.-.9*st(.55,.95,warm)-.1*step(.995,warm))*cold);
     ${odd.ground}
@@ -89,7 +90,7 @@ void main(){
   vec3 c=tone(o);done=vec4(c,max(whole*clamp((1.-r)*R+.5,0.,1.),max(c.r,max(c.g,c.b))));
 }`;
 const VERTEX = "#version 300 es\nin vec2 at;void main(){gl_Position=vec4(at,0.,1.);}";
-const PLAIN = ["R", "lon", "tilt", "air", "warm", "wat", "life", "drift", "sea", "merc", "veil", "torn", "iced", "roof", "grain", "frost", "mud"];
+const PLAIN = ["R", "lon", "tilt", "air", "warm", "wat", "life", "drift", "sea", "merc", "veil", "torn", "iced", "roof", "grain", "frost", "mud", "brine"];
 
 const LIT = [-.62, .34, .71].map((v) => v / Math.hypot(.62, .34, .71));
 
@@ -115,7 +116,7 @@ export const createGlobe = (canvas) => {
       MAPS.forEach((name, n) => {
         const { w, h, data } = maps[name]; gl.activeTexture(gl.TEXTURE0 + n); if (worn[n]) gl.deleteTexture(worn[n]); worn[n] = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, worn[n]); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(data.buffer, data.byteOffset, data.byteLength));
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); if (name === "base") gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, name === "base" ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
       });
       merc = maps.base.merc ? 1 : 0;
       // (Only the Earth is lit all over: zoom/earthMaps.js `lights`.)
