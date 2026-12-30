@@ -35,7 +35,7 @@ export const standsOnGreen = (at) => {
   return [...TOWERS.map(([kind, x, z, w, d, floors], n) => put(kind, x, z, w, d, floors + Math.floor(hash(at, n, 143) * 3), n)), glassy ? put("glasshouse", -14, 31.5, 8.5, 8.5, 1, 2) : put("hall", -15, 31, 8.4, 5.2, 1, 2), ...LOW.map(([x, z, w, d], n) => put("villa", x, z, w, d, hash(at, n, 144) < 0.3 ? 3 : 2, n + 3))];
 };
 /** How far a spot is from the nearest line of a kind, less how wide that is there. */
-export const besideLine = (rows, x, z, wide = 0) => { let best = Infinity; for (const [a, c, r = wide] of rows) best = Math.min(best, Math.hypot(x - a, z - c) - r); return best; };
+export const besideLine = (rows, x, z, wide = 0) => { let best = Infinity; for (const row of rows) { const a = x - row[0], c = z - row[1], r = row[2] ?? wide, reach = best + r; if (a < reach && -a < reach && c < reach && -c < reach) best = Math.min(best, Math.hypot(a, c) - r); } return best; };
 /** Whether something `r` wide can stand at x, z, and what that is worked out by: { edge, house, path, clear(x, z, r) }, each how far off that is (`path`, `house`: under 0 on it). */
 export const roomOnGreen = (at) => {
   const { stream, paths, free } = linesOn(at), homes = standsOnGreen(at), house = (x, z) => Math.min(...homes.map((one) => Math.hypot(Math.max(0, Math.abs(x - one.x) - one.w), Math.max(0, Math.abs(z - one.z) - one.d)))), edge = (x, z) => Math.min(EDGE - Math.abs(z), EDGE - (Math.abs(x) * 0.866 + Math.abs(z) * 0.5)), path = (x, z) => Math.min(...paths.map((row) => besideLine(row, x, z, PATH)));
