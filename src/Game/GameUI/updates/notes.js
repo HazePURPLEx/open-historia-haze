@@ -53,6 +53,23 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // runtime/wars.js, runtime/warsTold.js, Game/Space/near/nearSaid.js, Game/Space/weapons/AtWork.jsx.
+  {
+    id: "2027-01-fleets-attack-again",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "More about your fleets at war",
+      items: [
+        "A fleet that was too weak to take ground attacks again once you send more ships or tell it again to fight. It used to stay where it was for good.",
+        "The Wars page says which countries came in on the other side, and when the Hush keeps an army still.",
+        "A world that has left you says that its people rule themselves, and how many they are. It said that nobody lived there.",
+        "The card of the Falling Legion says whom it fights against. It named the enemy as the side it fought for.",
+        "When you wake somewhere else after a battle in your own ship, the picture stays dark until you are there.",
+        "The card of a fleet shows all eight of its colours, and your own army no longer stands among the countries you can send it to.",
+      ],
+    }],
+  },
   // runtime/space/age/fleets.js, runtime/warsTold.js, Game/Space/weapons/Picked.jsx.
   {
     id: "2026-12-wars-from-above",
