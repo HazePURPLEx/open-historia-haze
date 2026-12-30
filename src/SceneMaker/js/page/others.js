@@ -2,7 +2,7 @@
 // pose); every other pair is beside it, in `more`, under its own number: scene.more[id] = { people }, pose.more[id] = { both, him, her, links, act }.
 // `scene.on` says which one is in front. Whoever isn't there is `away`; `as: [id, who]` makes them stand for somebody of another pair.
 import { keptOf, mostOf } from "../../../runtime/rules/numbers.js";
-import { WHO, copy } from "./scene.js";
+import { sitUpright } from "../move/ready.js"; import { WHO, copy } from "./scene.js";
 export const KEYS = ["both", "him", "her", "links", "act"];
 const pick = (o) => Object.fromEntries(KEYS.map((k) => [k, o?.[k] ?? (k === "links" ? [] : null)])), posesOf = (s) => s.moves.flatMap((m) => m.poses);
 export const frontOf = (s) => s.on || "1", idsOf = (s) => [frontOf(s), ...Object.keys(s.more || {})].sort(), peopleOf = (s, id) => (id === frontOf(s) ? s.people : s.more?.[id]?.people), poseOf = (s, pose, id) => (id === frontOf(s) ? pose : pose.more?.[id]);
@@ -72,8 +72,17 @@ export const soundMore = (o, person, pose) => { const out = {}; for (const [id, 
 
 // A scene his game plays with more women in it than the move was made for: those it has take the places in turn, and whoever is left stands near by.
 // `others`: [{ shape, look }], the women besides the one in front. Changes the scene and gives it back.
-export const joinedBy = (s, others, blank, free = () => true) => {
-  const places = everybody(s).filter((o) => o.w === "her" && !(o.id === "1")); (others || []).forEach((who, i) => { const at = places[i]; if (at) { if (who) Object.assign(at.p, copy(who)); } else addOne(s, "her", who, blank, free); });
+// (`seats`: where somebody can sit there, stage.js spots. Where the two of the move are sitting down, whoever joins them sits too, on the nearest seat that is free, turned to them; and they stand each in a way of their own.)
+const HOLD = [["ownhands", "handL", "handR"], ["ownarm", "handL", "handR"], ["ownhip", "handR"]];
+const settled = (s, id, w, n, seats) => {
+  const first = s.moves[0].poses[0], pair = WHO.filter((v) => !s.people[v].away), sits = pair.length && pair.every((v) => first[v].hips.up < .3 && Math.abs(first[v].hips.lean) < 45), there = everybody(s).filter((o) => o.id !== id).map((o) => inRoom(poseOf(s, first, o.id), o.w)), mid = [0, 1].map((i) => there.reduce((a, t) => a + t[i], 0) / there.length);
+  const seat = sits ? seats.filter((o) => o.kind === "seat" && there.every((t) => Math.hypot(t[0] - o.at[0], t[1] - o.at[2]) > .8)).map((o) => ({ o, far: Math.hypot(mid[0] - o.at[0], mid[1] - o.at[2]) })).filter((o) => o.far < 3.2).sort((a, b) => a.far - b.far)[0]?.o : null, near = (d, most) => Math.max(-most, Math.min(most, ((d % 360) + 540) % 360 - 180));
+  for (const p of posesOf(s)) { const q = p.more?.[id]; if (!q) continue; const me = q[w];
+    if (seat) { const to = Math.atan2(mid[0] - seat.at[0], mid[1] - seat.at[2]) / RAD, turn_ = near(to - seat.yaw, 24); q.both = { x: seat.at[0], z: seat.at[2], yaw: 0 }; Object.assign(me.hips, { x: 0, z: 0, up: 0, yaw: seat.yaw + turn_ }); sitUpright(me); const rest = near(to - seat.yaw - turn_, 70); Object.assign(me.chest, { turn: rest * .3 }); Object.assign(me.head, { turn: rest * .6 }); }
+    const [key, ...hands] = seat ? ["ownhands", "handL", "handR"] : HOLD[n % HOLD.length]; q.links = hands.map((part) => ({ key, who: w, part, ...(key === "ownhands" ? {} : { side: (part === "handL") === (key === "ownarm") ? "R" : key === "ownarm" ? "L" : "R" }), at: [0, 0], give: .5 })); if (key === "ownhands") for (const part of hands) me[part].shape = "curled"; me.face = { key: n % 2 ? "smile" : "warm", much: 1 }; }
+};
+export const joinedBy = (s, others, blank, free = () => true, seats = []) => {
+  const places = everybody(s).filter((o) => o.w === "her" && !(o.id === "1")); (others || []).forEach((who, i) => { const at = places[i]; if (at) { if (who) Object.assign(at.p, copy(who)); } else { const id = addOne(s, "her", who, blank, free); if (id) settled(s, id, "her", i - places.length, seats); } });
   // (Said who the others are, a woman the move was made with who isn't one of them isn't there.)
   if (Array.isArray(others)) for (const at of places.slice(others.length).reverse()) takeOut(s, at.id, at.w); return s;
 };
