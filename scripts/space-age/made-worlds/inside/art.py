@@ -7,7 +7,7 @@ from PIL import Image
 SIZE = 2048
 # [from left, from top, wide, high] of the whole sheet.
 PLACES = dict(floor=(0, 0, .25, .25), marble=(.25, 0, .25, .25), tide=(.5, 0, .5, .25), label0=(0, .25, .125, .0625), label1=(.125, .25, .125, .0625), label2=(.25, .25, .125, .0625), label3=(.375, .25, .125, .0625), label4=(0, .3125, .125, .0625), label5=(.125, .3125, .125, .0625), label6=(.25, .3125, .125, .0625), label7=(.375, .3125, .125, .0625),
-              till=(.5, .25, .125, .125), menu=(.625, .25, .125, .25), menu2=(.75, .25, .125, .25), card=(.875, .25, .125, .0625), paper=(.875, .3125, .125, .125), weave=(0, .375, .125, .125), fish=(.125, .375, .25, .125), hanging=(.375, .375, .125, .25), hanging2=(.5, .375, .125, .25), mat=(0, .5, .25, .125), scales=(.25, .5, .125, .125), panel=(.625, .5, .25, .25), floor2=(0, .625, .25, .25), shells=(.25, .625, .375, .25), cloth0=(0, .875, .125, .125), cloth1=(.125, .875, .125, .125), cloth2=(.25, .875, .125, .125), cloth3=(.375, .875, .125, .125), cloth4=(.5, .875, .125, .125))
+              till=(.5, .25, .125, .125), menu=(.625, .25, .125, .25), menu2=(.75, .25, .125, .25), card=(.875, .25, .125, .0625), paper=(.875, .3125, .125, .125), weave=(0, .375, .125, .125), fish=(.125, .375, .25, .125), hanging=(.375, .375, .125, .25), hanging2=(.5, .375, .125, .25), mat=(0, .5, .25, .125), scales=(.25, .5, .125, .125), panel=(.625, .5, .25, .25), floor2=(0, .625, .25, .25), shells=(.25, .625, .375, .25), cloth0=(0, .875, .125, .125), cloth1=(.125, .875, .125, .125), cloth2=(.25, .875, .125, .125), cloth3=(.375, .875, .125, .125), cloth4=(.5, .875, .125, .125), line=(.625, .75, .375, .0625))
 
 
 def place(name, inset=0.0012):
@@ -117,6 +117,11 @@ def make(out):
     s.draw("cloth3", lambda x, y, px: (mix(mix(hexed("#e9efe8"), hexed("#4fb3b1"), soft(.0, .6, y)), hexed("#0f4a57"), soft(.5, 1, y + .05 * np.sin(x * 12))) * thread(x, y), np.zeros_like(x)))
     def cloth4(x, y, px): a = np.abs(np.modf(x * 7)[0] - .5); w = np.sin(y * 26) * .16; m = np.maximum(line(a - .25 - w * .5, .035, px * 7), line(a - .25 + w * .5, .035, px * 7)); return mix(np.broadcast_to(hexed("#e0744f"), (*x.shape, 3)) * (.9 + .15 * noise(x * 6, y * 6, 31))[..., None], hexed("#f6e2bd"), m) * thread(x, y), np.zeros_like(x)
     s.draw("cloth4", cloth4)
+    def stops(x, y, px):
+        """The train's line: a bow through its stops, the next one lit in gold, a word at each."""
+        way = .36 + .10 * np.sin(x * 1.05); c = np.broadcast_to(hexed("#06262c"), (*x.shape, 3)) * (.8 + .5 * y)[..., None]; c = mix(c, hexed("#6ff0e4"), line(y - way, .022, px)); n = np.clip(np.round((x - .55) / .98), 0, 5); X = .55 + n * .98; r = np.hypot(x - X, y - .36 - .10 * np.sin(X * 1.05)); here = n == 2
+        c = mix(c, hexed("#06262c"), 1 - soft(.10, .10 + px * 2, r)); c = np.where(here[..., None], mix(c, hexed("#ffd27a"), 1 - soft(.085, .085 + px * 2, r)), mix(c, hexed("#c9fff6"), line(r - .066, .020, px))); w = glyphs((x - X + .34) / .17, (y - .66) / .17, px / .17, 5) * (np.abs(x - X) < .33); return mix(c, np.where(here[..., None], hexed("#ffd27a"), hexed("#dffaf4")), w), np.zeros_like(x)
+    s.draw("line", stops)
     rgba = np.dstack([s.c, 1 - s.m]); Image.fromarray((np.clip(rgba, 0, 1) * 255 + .5).astype("uint8"), "RGBA").save(out, quality=90, alpha_quality=90, exact=True, method=4); return s
 
 

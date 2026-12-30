@@ -6,10 +6,10 @@ import numpy as np
 TURN = np.pi * 2
 SKINS = ["sand", "grass", "rock", "gravel", "stone", "plaster", "wood", "bark", "cloth", "snow", "ice", "salt", "plates", "crust", "slate"]
 WIDE = dict(sand=2.6, grass=2.0, rock=5.5, gravel=2.8, stone=2.4, plaster=3.2, wood=1.5, bark=1.4, cloth=0.9, snow=7, ice=8, salt=7, plates=6, crust=9, slate=5)
-PLAIN, GLOW, ART, CLEAR = 0, 1, 2, 3
+PLAIN, GLOW, ART, CLEAR, HOLO = 0, 1, 2, 3, 4
 # What something is made of: how rough (0 to 1), how much metal, which surface lies on it (net.js SKINS), how strongly, and how it is drawn.
 MATS = dict(
-    pearl=(0.30, 0, None, 0, PLAIN), shell=(0.42, 0, "plaster", 0.12, PLAIN), gold=(0.24, 1, None, 0, PLAIN), bronze=(0.36, 1, "stone", 0.25, PLAIN), steel=(0.30, 1, None, 0, PLAIN), stone=(0.12, 0, "stone", 0.6, PLAIN), rough=(0.7, 0, "stone", 1.0, PLAIN), lacquer=(0.10, 0, None, 0, PLAIN), wood=(0.45, 0, "wood", 1.0, PLAIN), cloth=(0.95, 0, "cloth", 1.0, PLAIN), silk=(0.38, 0, "cloth", 0.35, PLAIN), velvet=(0.85, 0, "cloth", 0.5, PLAIN), mirror=(0.02, 1, None, 0, PLAIN), matte=(0.75, 0, None, 0, PLAIN),
+    pearl=(0.30, 0, None, 0, PLAIN), shell=(0.42, 0, "plaster", 0.12, PLAIN), gold=(0.24, 1, None, 0, PLAIN), bronze=(0.36, 1, "stone", 0.25, PLAIN), steel=(0.30, 1, None, 0, PLAIN), stone=(0.12, 0, "stone", 0.6, PLAIN), rough=(0.7, 0, "stone", 1.0, PLAIN), lacquer=(0.10, 0, None, 0, PLAIN), wood=(0.45, 0, "wood", 1.0, PLAIN), cloth=(0.95, 0, "cloth", 1.0, PLAIN), silk=(0.38, 0, "cloth", 0.35, PLAIN), velvet=(0.85, 0, "cloth", 0.5, PLAIN), mirror=(0.02, 1, None, 0, PLAIN), shoal=(0.18, 0, None, 0.3, ART), holo=(1, 0, None, 0, HOLO), holoart=(1, 0, None, 1, HOLO), matte=(0.75, 0, None, 0, PLAIN),
     crust=(0.62, 0, "sand", 0.8, PLAIN), skin=(0.30, 0, None, 0, PLAIN), wet=(0.14, 0, None, 0, PLAIN), leaf=(0.45, 0, None, 0, PLAIN), glaze=(0.12, 0, None, 0, PLAIN), ice=(0.18, 0, "salt", 0.9, PLAIN), glow=(1, 0, None, 0, GLOW), art=(0.22, 0, None, 0, ART), print=(0.6, 0, None, 0, ART), screen=(1, 0, None, 1, ART), glass=(0.05, 0, None, 0, CLEAR), water=(0.05, 0, None, 0, CLEAR))
 
 
@@ -32,7 +32,7 @@ def move(at=(0, 0, 0), turn=0.0, k=1.0, lean=0.0, roll=0.0):
 
 
 class Clay:
-    def __init__(self): self.sheets = []; self.stack = [(np.eye(3), np.zeros(3))]; self.fine = 1.0; self.part = "room"
+    def __init__(self): self.sheets = []; self.stack = [(np.eye(3), np.zeros(3))]; self.fine = 1.0; self.part = "room"; self.moves = []; self.move = 0
 
     # (`with clay.at(...)`: what is made inside stands there.)
     def at(self, *a, **k):
@@ -40,6 +40,14 @@ class Clay:
         class In:
             def __enter__(_): M, T = own.stack[-1]; own.stack.append((M @ m, M @ t + T))
             def __exit__(_, *e): own.stack.pop()
+        return In()
+
+    # (`with clay.moving(...)`: what is made inside turns round the spot it stands on, `speed` in turns a minute, and floats up and down by `bob` metres. `turn`: (which, of how many): it takes turns with others, each shown for some seconds.)
+    def moving(self, speed=0.0, bob=0.0, turn=(0, 0)):
+        own = self; x, _, z = own.stack[-1][1]; own.moves.append([-float(x), float(z), -speed * TURN / 60, bob, len(own.moves) * 2.4, turn[0], turn[1], 0])
+        class In:
+            def __enter__(_): _.was = own.move; own.move = len(own.moves)
+            def __exit__(_, *e): own.move = _.was
         return In()
 
     # (`with clay.finely(.5)`: half as many points in what is round.)
@@ -72,7 +80,7 @@ class Clay:
         if np.linalg.det(M) < 0: q = q[:, ::-1]
         c = dye(u, v) if callable(dye) else np.broadcast_to(lin(dye) if isinstance(dye, str) else np.asarray(dye, float), (len(u), 3)); rough, metal, skin, much, how = MATS[mat]
         s = np.stack(uv(u, v), -1) if uv else np.stack([u * wide / (WIDE[skin] if skin else 1) + luck(len(self.sheets), 3), v * tall / (WIDE[skin] if skin else 1) + luck(len(self.sheets), 7)], -1)
-        self.sheets.append(dict(p=p2, n=n2, q=q, dye=np.array(c), part=self.part, uv=s, u=u, v=v, wide=wide, tall=tall, mat=mat, small=(wide * tall < 0.05 or min(wide, tall) < 0.035) if small is None else small)); return self
+        self.sheets.append(dict(p=p2, n=n2, q=q, dye=np.array(c), part=self.part, move=self.move, uv=s, u=u, v=v, wide=wide, tall=tall, mat=mat, small=(wide * tall < 0.05 or min(wide, tall) < 0.035) if small is None else small)); return self
 
     # Shapes made of sheets.
     def flat(self, a, b, c, mat, dye="#ffffff", out=None, nu=1, nv=1, **k):
@@ -128,7 +136,7 @@ class Clay:
     # Everything as lists of points.
     def laid(self, size=1024, pad=2):
         """Finds room for every large sheet in the picture of light; gives how many dots a metre gets."""
-        big = [s for s in self.sheets if not s["small"] and MATS[s["mat"]][4] not in (GLOW, CLEAR)]; dots = 160.0
+        big = [s for s in self.sheets if not s["small"] and MATS[s["mat"]][4] not in (GLOW, CLEAR, HOLO)]; dots = 160.0
         while True:
             for s in big: s["w"] = int(np.clip(np.ceil(s["wide"] * dots), 3, size - 8)); s["h"] = int(np.clip(np.ceil(s["tall"] * dots), 3, size - 8)); s["way"] = s["h"] > s["w"]
             x = y = row = 0; fits = True
@@ -142,9 +150,9 @@ class Clay:
 
     def joined(self, only=lambda s: True):
         """(Shaped with x to the right as one looks in; given with x to the left, as net.js has a house that looks to -z.)"""
-        p, n, d, uv, lm, how, q = [], [], [], [], [], [], []; o = 0
+        p, n, d, uv, lm, how, q, go = [], [], [], [], [], [], [], []; o = 0
         for s in self.sheets:
             if not only(s): continue
-            m = len(s["p"]); rough, metal, skin, much, kind = MATS[s["mat"]]; p.append(s["p"]); n.append(s["n"]); d.append(s["dye"]); uv.append(s["uv"]); lm.append(s.get("lm", np.full((m, 2), -1.0))); how.append(np.tile([rough, metal, (SKINS.index(skin) if skin else -1), much, kind], (m, 1))); q.append(s["q"] + o); o += m
+            m = len(s["p"]); rough, metal, skin, much, kind = MATS[s["mat"]]; p.append(s["p"]); n.append(s["n"]); d.append(s["dye"]); uv.append(s["uv"]); lm.append(s.get("lm", np.full((m, 2), -1.0))); how.append(np.tile([rough, metal, (SKINS.index(skin) if skin else -1), much, kind], (m, 1))); go.append(np.full(m, s["move"])); q.append(s["q"] + o); o += m
         if not p: return None
-        p, q = np.concatenate(p) * [-1, 1, 1], np.concatenate(q)[:, ::-1]; t = np.concatenate([q[:, [0, 1, 2]], q[:, [0, 2, 3]]]); area = np.linalg.norm(np.cross(p[t[:, 1]] - p[t[:, 0]], p[t[:, 2]] - p[t[:, 0]]), axis=1); return dict(p=p, n=np.concatenate(n) * [-1, 1, 1], dye=np.concatenate(d), uv=np.concatenate(uv), lm=np.concatenate(lm), how=np.concatenate(how), t=t[area > 1e-9])
+        p, q = np.concatenate(p) * [-1, 1, 1], np.concatenate(q)[:, ::-1]; t = np.concatenate([q[:, [0, 1, 2]], q[:, [0, 2, 3]]]); area = np.linalg.norm(np.cross(p[t[:, 1]] - p[t[:, 0]], p[t[:, 2]] - p[t[:, 0]]), axis=1); return dict(p=p, n=np.concatenate(n) * [-1, 1, 1], dye=np.concatenate(d), uv=np.concatenate(uv), lm=np.concatenate(lm), how=np.concatenate(how), go=np.concatenate(go), t=t[area > 1e-9])

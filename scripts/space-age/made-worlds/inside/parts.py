@@ -40,9 +40,9 @@ def niche(k, x, y0, y1, z, wide, deep=0.34, shelves=3, back=TEAL, wall=PEARL, li
     k.sheet(lambda u, v: (x + edge(.32 + .36 * u)[0] * .93, edge(.32 + .36 * u)[1] - .02, z + 0.03 + 0.02 * v), 18, 1, "glow", lin(lit, 5.0), out=(0, -1, 0))
 
 
-def lamp_bubble(k, at, high, r=0.15, dye="#ffdca4", strong=7.0):
-    """A lamp of blown glass on a thin rod from the ceiling."""
-    x, y, z = at; k.tube([(x, y + r * 1.2, z), (x, high, z)], .006, "gold", BRONZE, 4, 1)
+def lamp_bubble(k, at, r=0.15, dye="#ffdca4", strong=7.0):
+    """A lamp of blown glass that floats by itself, a cap of gold on it."""
+    x, y, z = at
     with k.at((x, 0, z)):
         k.lathe([[y + r * .78, r * .33], [y + r * .98, r * .30], [y + r * 1.22, r * .10], [y + r * 1.24, 0]], "gold", GOLD, 14); k.ball((0, y + .02, 0), r * .42, "glow", lin(dye, strong), 12, 8); k.sheet(lambda u, v: (np.cos(u * TURN) * np.sin(v * np.pi * .9 + .001) * r, y - np.cos(v * np.pi * .9) * r, np.sin(u * TURN) * np.sin(v * np.pi * .9 + .001) * r), k.less(22, 8), k.less(11, 5), "glass", "#fff2dc", away=(0, y, 0))
 
@@ -101,12 +101,15 @@ def bunch(k, long=.22, r=.014, dye="#2f8f86", tip="#c5eadb", seed=1, many=30):
     for n in range(many): t = (n + .5) / many; g = n * 2.39996 + seed; w = (.055 * np.sin(np.pi * (.12 + .80 * t)) ** .8); q = r * (.8 + .45 * luck(n, seed)); m = luck(n, seed, 5); k.ball((np.cos(g) * w, -long * t, np.sin(g) * w), q, "wet", lambda u, v, m=m: a + (b - a) * np.clip(.15 + .55 * m + .4 * v, 0, 1)[:, None], 5, 3)
 
 
-def fish(k, l=.34, dye=(1, 1, 1), bend=.12, seed=0):
-    """Whole, with scales, lying on its side along x: its head at -x."""
+def fish(k, l=.34, dye=(1, 1, 1), bend=.12, seed=0, light=False):
+    """Whole, with scales, lying on its side along x: its head at -x. `light`: only a picture of light."""
+    first = len(k.sheets)
     w = lambda t: np.interp(t, [0, .06, .18, .38, .60, .80, .90, .93], [.012, .075, .125, .150, .115, .050, .030, .028]) * l; mid = lambda t: bend * l * np.sin(t * 3.0) * .5
     k.sheet(lambda u, v: ((v * .93 - .5) * l, w(v * .93) * .42 * (1 + np.sin(u * TURN)), mid(v) + np.cos(u * TURN) * w(v * .93)), k.less(14, 8), k.less(20, 8), "wet", dye, away=(0, .02, 0), small=True); s = k.sheets[-1]; s["mat"] = "art"; s["dye"] = np.broadcast_to(np.asarray(dye, float), s["p"].shape).copy(); s["uv"] = np.stack(place("fish")(s["v"], .5 + .5 * np.cos(s["u"] * TURN)), -1)
     f = blend([[0, "#2b6d76"], [1, "#d9b468"]]); fin = lambda p, q, a, b: k.sheet(lambda u, v: tuple(np.array(p)[j] * (1 - u) * (1 - v) + np.array(q)[j] * u * (1 - v) + np.array(a)[j] * (1 - u) * v + np.array(b)[j] * u * v for j in range(3)), k.less(6, 2), 3, "wet", lambda u, v: f(np.clip(v * .8 + .25 * (np.sin(u * 40) > 0), 0, 1)), out=(0, 1, 0))
     x = .42 * l; h = .022; fin((x, h, mid(1) - .03 * l), (x, h, mid(1) + .03 * l), (x + .17 * l, h * .5, mid(1) - .17 * l), (x + .15 * l, h * .5, mid(1) + .15 * l)); fin((-.20 * l, h * 1.4, .13 * l), (.16 * l, h * 1.4, .11 * l), (-.05 * l, h, .24 * l), (.22 * l, h, .17 * l)); fin((-.08 * l, .13 * l, -.02 * l), (-.03 * l, .13 * l, .03 * l), (.10 * l, .10 * l, -.07 * l), (.12 * l, .10 * l, .0)); k.ball((-.425 * l, w(.075) * .83, .012 * l), .017 * l, "wet", "#0a1012", 8, 5); k.ball((-.425 * l, w(.075) * .80, .012 * l), (.026 * l, .012 * l, .026 * l), "gold", GOLD, 10, 4)
+    if light:
+        for s in k.sheets[first:]: s["mat"] = "holo"; s["dye"] = np.broadcast_to(lin("#8ff5ea", 1.6), s["p"].shape).copy()
 
 
 def crab(k, r=.10, dye="#c2512f"):
@@ -178,7 +181,7 @@ COAT = dict(long=1.08, wide=[(0, .07), (.03, .17), (.07, .215), (.20, .195), (.5
 TUNIC = dict(long=.76, wide=[(0, .07), (.05, .16), (.10, .205), (.30, .18), (.60, .155), (1, .20)], deep=[(0, .05), (.10, .06), (.4, .105), (.62, .09), (1, .12)], belt=.62, folds=6)
 
 
-def garment(k, cut, dye=PEARL, trim=GOLD, mat="silk", print_=None, sleeve=.52, flat=1.0, seed=0, open_=False):
+def garment(k, cut, dye=PEARL, trim=GOLD, mat="silk", print_=None, sleeve=.52, flat=1.0, seed=0, open_=False, bare=False):
     """A gown, coat or tunic that hangs from its shoulders at 0: cloth that falls in folds to a hem with a woven edge. `flat`: how deep it is (on a hanger under 1, on somebody 1)."""
     at = lambda rows, v: np.interp(v, *zip(*rows)); L = cut["long"]; nf = cut["folds"]
     def fn(u, v): a = u * TURN; f = np.clip((v - cut["belt"]) / (1 - cut["belt"]), 0, 1); w = .5 + .5 * np.sin(a * nf + seed + np.sin(a * 2 + seed) * 1.2); g = f ** .8 * (.55 * w - .25) + .05 * np.sin(a * 5 + v * 9 + seed) * (v > .08) * (1 - f) * .5; return np.cos(a) * at(cut["wide"], v) * (1 + g * .45), -v * L + .014 * f * np.sin(a * nf + seed), np.sin(a) * at(cut["deep"], v) * flat * (1 + g * 1.2)
@@ -186,25 +189,28 @@ def garment(k, cut, dye=PEARL, trim=GOLD, mat="silk", print_=None, sleeve=.52, f
     def hue(u, v): c = np.broadcast_to(base, (len(u), 3)) * (.90 + .16 * np.sin(u * TURN * nf + seed)[:, None] * np.clip((v - cut["belt"]) * 2, 0, 1)[:, None]); s = (np.abs(v - cut["belt"]) < .016) | (v < .035) | (open_ & (np.abs(u - .75) < .017)); return np.where(s[:, None], edge, c)
     rows = k.less(26, 9); plain = dict(uv=lambda u, v: place(print_, .004)(np.abs(2 * ((u + .25) % 1) - 1), 1 - v)) if print_ else {}
     k.sheet(fn, k.less(nf * 7, 18), rows, "print" if print_ else mat, "#ffffff" if print_ else hue, away=(0, -L / 2, 0), small=True, **plain)
-    for v0, v1, r in ((.975, .995, 1.012), (cut["belt"] - .012, cut["belt"] + .012, 1.03)): k.sheet(lambda u, v, v0=v0, v1=v1, r=r: (lambda p: (p[0] * r, p[1], p[2] * r))(fn(u, v0 + (v1 - v0) * v)), k.less(nf * 7, 18), 1, "gold", trim, away=(0, -L / 2, 0), small=True)
+    for v0, v1, r in () if bare else ((.975, .995, 1.012), (cut["belt"] - .012, cut["belt"] + .012, 1.03)): k.sheet(lambda u, v, v0=v0, v1=v1, r=r: (lambda p: (p[0] * r, p[1], p[2] * r))(fn(u, v0 + (v1 - v0) * v)), k.less(nf * 7, 18), 1, "gold", trim, away=(0, -L / 2, 0), small=True)
     if sleeve:
         for s in (-1, 1): k.tube([(s * .14, -.05, 0), (s * .205, -.12, .0), (s * .235, -.12 - sleeve * .5, -.012 * flat), (s * .225, -.12 - sleeve, -.03 * flat)], lambda t: .036 + .030 * t + .008 * np.sin(t * 24 + seed), "matte" if print_ else mat, base if not print_ else lin(dye), 8, 9, flat=.62 + .3 * flat, small=True)
 
 
-def hanger(k): k.tube([(-.17, -.055, 0), (-.08, -.012, 0), (0, .012, 0), (.08, -.012, 0), (.17, -.055, 0)], .009, "gold", GOLD, 5, 10); k.tube([(0, .01, 0), (0, .05, 0), (.018, .075, 0), (0, .095, 0), (-.016, .082, 0)], .0035, "gold", GOLD, 4, 8)
-
-
-def rail(k, x0, x1, y, z, what, many):
-    """A bar of gold with garments on hangers, seen from the side they hang on: `what(k, n)` makes the n-th."""
-    k.tube([(x0, y, z), (x1, y, z)], .013, "gold", GOLD, 7, 1); k.ball((x0, y, z), .022, "gold", GOLD, 8, 6); k.ball((x1, y, z), .022, "gold", GOLD, 8, 6)
+def rail(k, x0, x1, y, z, what, many, lit="#bdf5ee"):
+    """A bar of light with clothes that hang from it by nothing: `what(k, n)` makes the n-th."""
+    k.tube([(x0, y, z), (x1, y, z)], .010, "glow", lin(lit, 5.0), 7, 1)
+    for x in (x0, x1): k.ball((x, y, z), .022, "gold", GOLD, 9, 6)
     for n in range(many):
-        with k.at((x0 + (x1 - x0) * (n + .6) / (many + .2), y - .085, z), .95 + .25 * luck(n, x0, y)): hanger(k); what(k, n)
+        with k.at((x0 + (x1 - x0) * (n + .6) / (many + .2), y - .045, z), .95 + .25 * luck(n, x0, y)): what(k, n)
 
 
-def figure(k, high=1.44, skin="#efe9dc"):
-    """A form to show clothes on: a torso of pale lacquer with a cap of gold, on a rod and a round foot. The clothes hang from `high`."""
-    k.lathe([[0, .17], [.012, .175], [.022, .16], [.03, .03], [high - .56, .014]], "gold", GOLD, 26)
-    rows = [(-.60, .135, .085), (-.46, .148, .10), (-.36, .125, .085), (-.20, .16, .10), (-.08, .178, .085), (-.03, .13, .06), (0, .058, .05), (.05, .047, .047), (.10, .046, .046)]; y, w, d = (np.array(c) for c in zip(*rows)); k.sheet(lambda u, v: (np.cos(u * TURN) * np.interp(v * 8, range(9), w), high + np.interp(v * 8, range(9), y), np.sin(u * TURN) * np.interp(v * 8, range(9), d)), k.less(24, 10), 16, "glaze", skin, away=(0, high - .25, 0), small=True); k.lathe([[high + .10, .048], [high + .115, .05], [high + .135, .03], [high + .165, .014], [high + .18, .018], [high + .19, 0]], "gold", GOLD, 18)
+def ring(k, r=.34, lit="#a8f4ec", beam=0.0):
+    """A ring of light set into what one stands on, for whatever hovers over it; `beam`: how high its light can be seen."""
+    k.lathe([[0, r + .05], [.012, r + .045], [.016, r + .012]], "gold", GOLD, 36, small=True); k.lathe([[.012, r + .012], [.018, r - .012]], "glow", lin(lit, 5.0), 36); k.lathe([[.010, r - .012], [.011, 0]], "lacquer", "#0d2a2e", 30, small=True)
+    if beam: b = lin(lit, .34); k.sheet(lambda u, v: (np.cos(u * TURN) * r * (1 + .10 * v), .02 + beam * v, np.sin(u * TURN) * r * (1 + .10 * v)), 36, 6, "holo", lambda u, v: b * ((1 - v) ** 2.2)[:, None], away=(0, beam / 2, 0))
+
+
+def disc(k, r=.7, y=.78, thick=.055, top="marble", lit="#a8f4ec"):
+    """A table without legs: a round stone that floats, light under its edge."""
+    k.lathe([[y - thick - .05, 0], [y - thick - .045, r * .45], [y - thick, r * .90], [y - thick + .008, r * .97]], "pearl", PEARL, 48, soft=2, small=False); k.lathe([[y - thick + .006, r * .93], [y - thick + .016, r * .985]], "glow", lin(lit, 5.0), 48); k.lathe([[y - thick + .016, r * .985], [y - .012, r * 1.004], [y, r]], "gold", GOLD, 48, small=False); k.sheet(lambda u, v: (np.cos(u * TURN) * r * v, y + 0 * u, np.sin(u * TURN) * r * v), 40, 4, "art", "#ffffff", out=(0, 1, 0), small=False, uv=lambda u, v: place(top, .004)(.5 + .42 * np.cos(u * TURN) * v, .5 + .42 * np.sin(u * TURN) * v))
 
 
 def folded(k, many=5, w=.30, d=.24, dyes=(PEARL, TEAL), h=.034, seed=0, print_=None):
@@ -225,10 +231,13 @@ def bag(k, dye=TEAL, w=.26, h=.18):
 def hat(k, r=.20, dye="#efe4cc", band=TEAL): k.lathe([[.004, r], [.012, r * .99], [.022, r * .62], [.034, r * .46], [.10, r * .43], [.125, r * .34], [.132, 0]], "crust", dye, 32, ruffle=lambda a, v: 1 + .03 * np.sin(a * 2) * (v < .3), soft=2); k.lathe([[.036, r * .475], [.062, r * .455]], "silk", band, 28)
 
 
-def mirror(k, w=.95, h=2.1, y0=.14):
-    """A tall glass under a bow in a frame of gold. It stands at z 0 and looks to -z."""
+def mirror(k, w=.95, h=2.1, y0=.14, show=()):
+    """A tall dark glass under a bow in a frame of gold. It stands at z 0 and looks to -z. `show`: what is seen in it by turns as pictures of light, each (k) -> ."""
     e = lambda t: (np.where(t < .3, -w / 2, np.where(t > .7, w / 2, -w / 2 * np.cos((np.clip(t, .3, .7) - .3) / .4 * np.pi))), np.where(t < .3, y0 + (h - w / 2 - y0) * t / .3, np.where(t > .7, y0 + (h - w / 2 - y0) * (1 - t) / .3, h - w / 2 + w / 2 * np.sin((np.clip(t, .3, .7) - .3) / .4 * np.pi))))
-    k.sheet(lambda u, v: (e(u)[0] * v, y0 + (e(u)[1] - y0) * v, -.012 + 0 * u), 40, 1, "mirror", "#dfe8e6", out=(0, 0, -1), small=True); k.tube([(a, b, -.01) for a, b in zip(*e(arc(49)))], .028, "gold", GOLD, 9, 48); k.tube([(-w / 2, y0, -.01), (w / 2, y0, -.01)], .028, "gold", GOLD, 9, 1); k.tube([(a * 1.13, y0 + (b - y0) * 1.055, -.004) for a, b in zip(*e(arc(49)))], .009, "gold", GOLD, 6, 48)
+    k.sheet(lambda u, v: (e(u)[0] * v, y0 + (e(u)[1] - y0) * v, -.012 + 0 * u), 40, 1, "mirror", "#7fa3a5", out=(0, 0, -1), small=True); k.tube([(a, b, -.01) for a, b in zip(*e(arc(49)))], .028, "gold", GOLD, 9, 48); k.tube([(-w / 2, y0, -.01), (w / 2, y0, -.01)], .028, "gold", GOLD, 9, 1); k.tube([(a * 1.13, y0 + (b - y0) * 1.055, -.004) for a, b in zip(*e(arc(49)))], .009, "gold", GOLD, 6, 48)
+    for n, one in enumerate(show):
+        with k.at((0, 0, -.16)), k.moving(3.0, 0, (n, len(show))): one(k)
+    k.lathe([[y0 - .12, w * .42], [y0 - .09, w * .44], [y0 - .07, w * .40]], "gold", GOLD, 30); k.lathe([[y0 - .068, w * .36], [y0 - .066, w * .33]], "glow", lin("#a8f4ec", 5.0), 30)
 
 
 def curtain(k, x0, x1, y0, y1, z, dye=TEAL, folds=9, mat="velvet", part=0.0, bow=0.0):
@@ -243,6 +252,6 @@ def pouf(k, r=.42, h=.42, dye=TEAL):
     k.lathe([[0, r * .82], [.05, r * .84], [.055, r * .80]], "gold", GOLD, 32); b = lin(dye); k.lathe([[.055, r * .86], [.09, r * .97], [h * .55, r], [h * .88, r * .95], [h, r * .72], [h * .985, r * .3], [h * .95, .02], [h * .95, 0]], "velvet", lambda u, v: b * (.7 + .45 * np.abs(np.cos(u * TURN * 9)))[:, None], 54, ruffle=lambda a, v: 1 + .035 * (np.abs(np.cos(a * 9)) - .6) * np.clip(v * 6, 0, 1), soft=2, small=False); k.ball((0, h * .955, 0), (.03, .012, .03), "gold", GOLD, 10, 5)
 
 
-def hoop(k, at, high, r=.55, dye="#ffe0b0", strong=5.0):
-    """A ring of light in a hoop of gold, hung from three threads."""
-    x, y, z = at; k.sheet(lambda u, v: (x + np.cos(u * TURN) * (r + .028 * np.cos(v * np.pi)), y - .006 - .022 * np.sin(v * np.pi), z + np.sin(u * TURN) * (r + .028 * np.cos(v * np.pi))), 48, 4, "glow", lin(dye, strong), out=(0, -1, 0)); k.sheet(lambda u, v: (x + np.cos(u * TURN) * (r + np.interp(v * 4, range(5), [-.036, -.036, 0, .036, .036])), y + np.interp(v * 4, range(5), [-.012, .02, .034, .02, -.012]), z + np.sin(u * TURN) * (r + np.interp(v * 4, range(5), [-.036, -.036, 0, .036, .036]))), 48, 4, "gold", GOLD, out=(0, 1, 0)); [k.tube([(x + np.cos(a) * r, y + .03, z + np.sin(a) * r), (x, y + r * 1.1, z)], .003, "gold", GOLD, 3, 1) for a in (.3, 2.4, 4.5)]; k.tube([(x, y + r * 1.1, z), (x, high, z)], .006, "gold", GOLD, 4, 1)
+def hoop(k, at, r=.55, dye="#ffe0b0", strong=5.0):
+    """A ring of light in a hoop of gold that floats; it turns with whatever moves it."""
+    x, y, z = at; k.sheet(lambda u, v: (x + np.cos(u * TURN) * (r + .028 * np.cos(v * np.pi)), y - .006 - .022 * np.sin(v * np.pi), z + np.sin(u * TURN) * (r + .028 * np.cos(v * np.pi))), 48, 4, "glow", lin(dye, strong), out=(0, -1, 0)); k.sheet(lambda u, v: (x + np.cos(u * TURN) * (r + np.interp(v * 4, range(5), [-.036, -.036, 0, .036, .036])), y + np.interp(v * 4, range(5), [-.012, .02, .034, .02, -.012]), z + np.sin(u * TURN) * (r + np.interp(v * 4, range(5), [-.036, -.036, 0, .036, .036]))), 48, 4, "gold", GOLD, out=(0, 1, 0))
