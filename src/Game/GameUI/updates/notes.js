@@ -53,6 +53,22 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // runtime/space/age/races.js and greatCities.js.
+  {
+    id: "2027-01-three-more-to-meet",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "Three more people to meet",
+      items: [
+        "Talvenne builds the boats of the Liss. You find her beside a pool in the first street of the Celestial Ring.",
+        "Orsithe builds with coral. She stands beside the road into the city of the Naiun, on the floor of their sea.",
+        "Sorvane is a healer of the violet Liss. She stands beside a warm stone in the first street of the Bazaar.",
+        "Stop beside any of them and press E, and she talks to you. Each has something else to say when you ask again.",
+        "The hair of Ysrene in the Bazaar no longer shows black and white specks when you stand close to her.",
+      ],
+    }],
+  },
   {
     id: "2026-12-clothes-hang-well",
     kind: "minor",
