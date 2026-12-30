@@ -251,6 +251,7 @@ const NEW_UPDATES = [
         "Lipstick follows the edges of her lips.",
         "Whoever you give her mouth to has it right as well.",
         "People you have already made are mended too.",
+        "Tiny dark specks under the lower lip of a few other faces are gone too.",
       ],
     }],
   },
