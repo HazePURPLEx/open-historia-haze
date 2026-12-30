@@ -34,7 +34,7 @@ const createPools = (scene, rows, grain) => {
   return { set much(now) { much.value = now; mesh.visible = now > 0; }, dispose() { mesh.removeFromParent(); mesh.dispose(); flat.dispose(); stuff.dispose(); } };
 };
 
-/** `walk`: walk/scene.js createWalk with `sun: sunAt(hour)`; `lamps`: [{ x, y, z }] of the streets, whose light goes along with him; `own`: false where somebody else moves the sun (land/), who says with `dark` how far it is night; `turn(lamps, on, gone)`: who lets the lamps shine or go out, once that can be done without a stop (zoom/madeReady.js lampsReady). */
+/** `walk`: walk/scene.js createWalk with `sun: sunAt(hour)`; `lamps`: [{ x, y, z }] of the streets, whose light goes along with him; `own`: false where somebody else moves the sun (land/), who says with `dark` how far it is night; `turn(lamps, on, gone)`: who lets the lamps shine or go out, once that can be done without a stop (zoom/madeReady.js lampsReady). `walk.putsOut(lamps)`: who takes them away in the same way, where the place goes on without him (land/scene.js). */
 export const createNight = (walk, { hour, lamps, own = true, turn: turn_ = null }) => {
   let shine = false, gone = false; const { all, light, dim, scene, heavens } = walk, lit = [], sources = [...lamps, /** (Those round a landing pad, whose ground lies a little higher: some lie on the ground, and theirs is taken from a little over it; the others hang on masts.) */ ...(walk.lights || []).map(([x, y, z]) => (y > 2 ? { x, y, z, tint: "#ffe9cf", power: 620, reach: 60, pool: 52, bright: 0.5, up: 0.1 } : { x, y: 1.6, z, tint: "#ffd9a0", power: 26, reach: 20, pool: 7, bright: 0.2, up: 0.1 }))].map((one) => ({ tint: "#ffcf94", power: 70, reach: 17, ...one })), pools = createPools(scene, sources.map(({ x, z, tint: own_, power, pool = 9, bright = 0.0024 * power, up }) => ({ x, z, wide: pool, tint: own_, bright, up })), all.grain), base = {}, tint = new Color(); let look = LOOK.day, stars = null;
   const starsOut = () => {
@@ -57,10 +57,10 @@ export const createNight = (walk, { hour, lamps, own = true, turn: turn_ = null 
     add(more) { sources.push(...more); }, /** The lights that go along with him: all of them shine, or by day none. */ lights: lit,
     /** He stands at x, z and looks along `turn`: the lights nearest to him, those ahead before those behind, are the ones that shine. */
     follow(x, z, turn = 0) {
-      if (stars) stars.position.set(x, 0, z); pools.much = look.throws; if (shine !== look.throws > 0) { shine = look.throws > 0; if (turn_) turn_(lit, shine, () => gone); else for (const one of lit) one.visible = shine; } if (!look.throws) { for (const one of lit) one.intensity = 0; return; } // (By day they cost nothing.)
+      if (stars) stars.position.set(x, 0, z); pools.much = look.throws; const wanted = look.throws > 0 && sources.length > 0; if (shine !== wanted) { shine = wanted; if (turn_) turn_(lit, shine, () => gone); else for (const one of lit) one.visible = shine; } if (!look.throws) { for (const one of lit) one.intensity = 0; return; } // (By day they cost nothing.)
       const s = Math.sin(turn), c = -Math.cos(turn), near = sources.map((one) => { const dx = one.x - x, dz = one.z - z, far = Math.hypot(dx, dz); return { one, far, by: far - (dx * s + dz * c) * 0.35 }; }).filter((row) => row.far < FAR_OFF).sort((a, b) => a.by - b.by);
       lit.forEach((shines, n) => { const row = near[n]; if (!row) { shines.intensity = 0; return; } const { one, far } = row; shines.position.set(one.x, one.y, one.z); shines.color.set(one.tint); shines.distance = one.reach; shines.intensity = one.power * look.throws * (1 - step(NEAR, FAR_OFF, far)); });
     },
-    dispose() { gone = true; pools.dispose(); for (const one of lit) one.removeFromParent(); if (stars) { stars.removeFromParent(); stars.geometry.dispose(); stars.material.dispose(); } },
+    dispose() { gone = true; pools.dispose(); for (const one of lit) one.intensity = 0; if (walk.putsOut && lit[0].visible) walk.putsOut(lit); else for (const one of lit) one.removeFromParent(); if (stars) { stars.removeFromParent(); stars.geometry.dispose(); stars.material.dispose(); } },
   };
 };

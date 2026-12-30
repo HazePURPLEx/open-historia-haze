@@ -108,7 +108,7 @@ export const blobStuff = () => new ShaderMaterial({ transparent: true, depthWrit
 /** `all`: what the rest of the picture is drawn with (walk/scene.js); `place`: which world; `bars`: its four, 0 to 1. Put `group` in the scene; it fills as the files come, and `ready` says when it has them all. */
 export const createWild = ({ all, place, bars, turn = null }) => {
   let shines = false;
-  const its = wildOn(place), dye = its.dye ? dyeOf({ ...its.dye, light: its.light }) : null, firs = firsOn(place, bars), group = new Group(), night = { value: 0 }, salt = saltOf(place), held = [], lit = [], plants = [], beasts = [], round = its.beasts.some(({ key }) => BEASTS[key].sits) ? SITS : ROUND, sooner = new Map(), rises = new Map(), rings = new Map(), lush = place === SWAMP ? 0.08 : 0, thick = lush ? 1.5 : THICK[starWorld(place)?.kind] ?? 1; // (A swamp is overgrown.)
+  const its = wildOn(place), dye = its.dye ? dyeOf({ ...its.dye, light: its.light }) : null, firs = firsOn(place, bars), group = new Group(), lights = new Group(), night = { value: 0 }, salt = saltOf(place), held = [], lit = [], plants = [], beasts = [], round = its.beasts.some(({ key }) => BEASTS[key].sits) ? SITS : ROUND, sooner = new Map(), rises = new Map(), rings = new Map(), lush = place === SWAMP ? 0.08 : 0, thick = lush ? 1.5 : THICK[starWorld(place)?.kind] ?? 1; // (A swamp is overgrown.)
   // (In a drowned land some of the trees stand in the pools, and the animals wade; nobody comes nearer to lava than this.)
   const bog = themeOf(place, bars)?.bog, wades = bog ? (bog.lava ? 0.6 : -0.3) : 0; let ready = false, gone = false, wood = null, blobs = null;
   let high = 0; let land = { height: () => 0, sea: () => -1e9, keepOff: () => 1e9, green: null, seed: 0 }, hole = null, last = null, busy = true, seconds = 0, looks = 0; const him = { x: 0, z: 0 };
@@ -313,14 +313,16 @@ export const createWild = ({ all, place, bars, turn = null }) => {
       beasts.push(one);
     }
     if (firs && sheet && trees.every(Boolean)) { const stuff = trees.map((it) => wildStuff(all, it, { night, wind: 0.012, glows: 0, dull: true })), shape = flatShape(), leaf = flatStuff(all, sheet), flat_ = setDown(shape, leaf, MOST_FLAT, false), cell = new InstancedBufferAttribute(new Float32Array(MOST_FLAT * 2), 2); shape.setAttribute("cell", cell); wood = { kinds, wide: trees.map(({ low, high }) => Math.max(high.x - low.x, high.z - low.z) / (high.y - low.y)), trees: trees.map((it, n) => ({ it, set: setDown(it.fine[0], stuff[n], 40, true) })), flat: flat_, cell }; group.add(flat_.mesh, ...wood.trees.map(({ set }) => set.mesh)); held.push(...stuff, shape, leaf, flat_.mesh, ...wood.trees.map(({ set }) => set.mesh)); }
-    if (plants.some(({ name }) => SHINES[name])) for (let n = 0; n < LIGHTS; n += 1) { const light = new PointLight("#ffffff", 0, 1, 2); light.visible = false; group.add(light); lit.push({ light, on: null, much: 0 }); }
+    if (plants.some(({ name }) => SHINES[name])) for (let n = 0; n < LIGHTS; n += 1) { const light = new PointLight("#ffffff", 0, 1, 2); light.visible = false; lights.add(light); lit.push({ light, on: null, much: 0 }); }
     if (beasts.length) { const round = new CircleGeometry(1, 24); round.rotateX(-Math.PI / 2); blobs = new InstancedMesh(round, blobStuff(), its.beasts.length * POOL * 3 + 120); blobs.frustumCulled = false; blobs.count = 0; blobs.renderOrder = 2; group.add(blobs); held.push(round, blobs.material, blobs); } if (dye) held.push(dye.map);
     for (const one of beasts.filter(({ how }) => (how.hunts || how.stalks) && !beasts.some(({ name }) => name === (how.hunts || how.stalks)))) beasts.splice(beasts.indexOf(one), 1);
     placed();
   };
   const any = its.plants.length || its.beasts.length || firs > 0, comes = any ? bring().catch((error) => { console.warn("[wild]", error); }).then(() => { ready = true; }) : Promise.resolve(); if (!any) ready = true;
   return {
-    group, get ready() { return ready; }, comes, /** Whether this world has any of them. */ any: Boolean(any), its,
+    group, /** The light of those that glow. Never hidden with them: everything there is drawn with something made for so many lamps and no other number (zoom/madeReady.js lampsReady). */ lights,
+    /** Whether he is near enough to see any of them. */ set seen(is) { group.visible = is; if (!is) for (const { light } of lit) light.intensity = 0; },
+    get ready() { return ready; }, comes, /** Whether this world has any of them. */ any: Boolean(any), its,
     /** Whose ground they stand on, counted from where he is now: { height(x, z), sea, keepOff(x, z), green(x, z) or null, seed }, as walk/strewn.js has it, and stones(x, z, r): that place moved out of the stones there. */
     from(where_) { land = { ...land, ...where_ }; if (ready) placed(); },
     /** One animal of each kind is seen while the graphics card gets everything (land/scene.js): or it would get their colours only when the first of them comes into sight, and the picture would stand still for that. */
@@ -346,6 +348,6 @@ export const createWild = ({ all, place, bars, turn = null }) => {
 /** The same round a city on foot whose land walk/scene.js draws itself: what it needs of `walk` and gives back to it, so that nobody walks through a trunk there either. `edge`: nothing stands beyond it. */
 export const wildRound = (walk, { place, bars, seed }) => {
   const wild = createWild({ all: walk.all, place, bars, turn: (lamps, on, gone) => { void lampsReady(walk.renderer, walk.scene, walk.camera, lamps, on, { gone }); } }), { solid, edge } = walk; if (!wild.any) return wild;
-  wild.from({ height: (x, z) => walk.ground(x, z), sea: walk.sea, seed, keepOff: (x, z) => (Math.max(Math.abs(x), Math.abs(z)) > edge - 20 ? 0 : walk.land.beside(x, z)) }); walk.scene.add(wild.group);
+  wild.from({ height: (x, z) => walk.ground(x, z), sea: walk.sea, seed, keepOff: (x, z) => (Math.max(Math.abs(x), Math.abs(z)) > edge - 20 ? 0 : walk.land.beside(x, z)) }); walk.scene.add(wild.group, wild.lights);
   walk.solid = () => { const its = solid(); return { ...its, clear(x, z, r, ...how) { const a = its.clear(x, z, r, ...how), b = wild.clear(a.x, a.z, r); return b.x === a.x && b.z === a.z ? a : its.clear(b.x, b.z, r, ...how); } }; }; return wild;
 };
