@@ -53,6 +53,18 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // docs/integration/humanoids/PROGRESS.md
+  {
+    id: "2027-01-thirty-six-faces",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Many more people in the Editor",
+      items: [
+        "Thirty-four women and two men, from 29 to 56, are new in the Editor: Aaliyah, Achara, Adwoa, Anneliese, Annika, Brenna, Clarissa, Claudia, Dominic, Haruka, Henrietta, Hyejin, Ivana, Kanya, Lakshmi, Latoya, Marisela, Meiling, Mireille, Morag, Ngozi, Nisha, Oluchi, Parisa, Patience, Patrice, Rosario, Rosemary, Samira, Sylvie, Tamar, Theodora, Veronica, Vikram, Xiulan and Yoshiko. Their features can be mixed with those of the others.",
+      ],
+    }],
+  },
   {
     id: "2026-12-map-on-narrow-phones",
     kind: "minor",
