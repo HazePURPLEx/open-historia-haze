@@ -11,9 +11,9 @@ export const COIL = Object.freeze({ grows: 1.78, high: 0.2, ends: 1500, off: 268
 const FLOOR = 0.6, it = { high: 0, behind: 0, crest: 0 }, FOLD = 1000, fold = (v) => Math.abs((((v % (2 * FOLD)) + 2 * FOLD) % (2 * FOLD)) - FOLD); // (Metres along a cliff, there and back again, so that the numbers stay small and nothing jumps.)
 // How much of a bump so wide is left where the ground is asked for every `fine` metres only: with too few points on each it would come out as a pattern.
 const seen = (wide, fine) => smooth(wide * 0.33, wide * 0.18, fine);
-/** One whorl: `t` of the way from its crest to the next, which is `wide` metres off and `high` high; `rib`: where between two ribs. How high it is there. */
-const whorl = (t, wide, high, next, rib, fine) => {
-  const cliff = clamp((next * 0.34 + fine) / wide, 0.01, 0.3), up = smooth(1 - cliff, 1, t), slope = t < FLOOR ? 0.5 + 0.5 * Math.cos((Math.PI * t) / FLOOR) : 0, ribs = Math.cos(rib * Math.PI) ** 4 * smooth(0.02, 0.2, t) * smooth(FLOOR * 0.98, FLOOR * 0.45, t);
+/** One whorl: `t` of the way from its crest to the next, which is `wide` metres off and `high` high; `rib`: where between two ribs, `ribWide`: how wide the narrow part of one is, in metres. How high it is there. */
+const whorl = (t, wide, high, next, rib, fine, ribWide = 60) => {
+  const cliff = clamp((next * 0.34 + fine) / wide, 0.01, 0.3), up = smooth(1 - cliff, 1, t), slope = t < FLOOR ? 0.5 + 0.5 * Math.cos((Math.PI * t) / FLOOR) : 0, ribs = Math.cos(rib * Math.PI) ** 4 * smooth(0.02, 0.2, t) * smooth(FLOOR * 0.98, FLOOR * 0.45, t) * seen(ribWide, fine);
   return high * (slope + 0.07 * ribs) + next * up;
 };
 /** Where ships come down. `places`: [lng, lat]; `at(x, y, z)`: { e, s, first } of the nearest, in metres, the same object each time, or null further off than 2,600. */
@@ -30,7 +30,7 @@ export const wound = (ripple, x, y, z, radius, land, fine, { high }, near) => {
   let along = a * 2 * Math.PI * radius * Math.sin(d), up = whorl(cut(t, wide), wide, tall, tall, a * 60000 + t * 0.7, fine), behind = t * wide, crest = tall, cliff = faceAt(cut(t, wide), wide, tall); const floor = land * 0.5;
   if (near?.first) {
     const e = near.e + COIL.off, s = near.s, r = Math.max(6, Math.hypot(e, s)), turn = Math.atan2(s, e) / (2 * Math.PI), k = 1 / Math.log(COIL.grows), q = turn + k * Math.log(r / COIL.off) + COIL.stands, t1 = part(q), r0 = r * COIL.grows ** -t1, r1 = r0 * COIL.grows, h0 = Math.min(r0, 900) * COIL.high * smooth(9, 30, r0), h1 = Math.min(r1, 900) * COIL.high * smooth(9, 30, r1) * (1 - smooth(COIL.ends * 0.8, COIL.ends, r1)), last = 1 - smooth(COIL.ends * 0.8, COIL.ends, r0);
-    const one = whorl(cut(t1, r1 - r0), r1 - r0, h0 * last, h1, q * 21 + t1 * 0.9, fine), much = 1 - smooth(1500, 2250, r); up = mix(up, one, much); if (much > 0.5) { behind = r - r0; crest = h0; along = turn * 2 * FOLD * Math.max(1, Math.round((Math.PI * (t1 < 0.5 ? r0 : r1)) / FOLD)); cliff = h1 > 1 ? faceAt(cut(t1, r1 - r0), r1 - r0, h1) : 0; }
+    const one = whorl(cut(t1, r1 - r0), r1 - r0, h0 * last, h1, q * 21 + t1 * 0.9, fine, (r * 2 * Math.PI) / 100), much = 1 - smooth(1500, 2250, r); up = mix(up, one, much); if (much > 0.5) { behind = r - r0; crest = h0; along = turn * 2 * FOLD * Math.max(1, Math.round((Math.PI * (t1 < 0.5 ? r0 : r1)) / FOLD)); cliff = h1 > 1 ? faceAt(cut(t1, r1 - r0), r1 - r0, h1) : 0; }
   } else if (near) { const level = smooth(40, 190, Math.hypot(near.e, near.s)); up *= level; cliff *= level; }
   if (fine < 14) up += ripple(X / 41, Y / 41, Z / 41) * 1.1 * seen(41, fine) * (1 - smooth(FLOOR, 0.5, t) * 0.4) + ripple(X / 11, Y / 11, Z / 11 + 3) * 0.22 * seen(11, fine);
   it.high = floor + up; it.behind = cliff > 0.02 ? fold(along) : behind; it.crest = cliff; return it;
@@ -42,14 +42,14 @@ float bed_(float v,float px,float s){return (texture2D(grain,vec2(v/s,.37)).r-.5
 // (What broken ice is made of: pieces of many sizes and shapes, each a flat face turned its own way. x: a number of the piece, y: another, z: how light its face is there, w: how far off its nearest edge is.)
 vec4 piece_(vec2 p){vec2 i=floor(p),f=p-i,its=vec2(0.),from=vec2(0.);float a=9.,b=9.;for(int m=0;m<9;m++){vec2 o=vec2(float(m%3)-1.,float(m/3)-1.),q=mod(i+o,512.),h=fract(sin(vec2(dot(q,vec2(127.1,311.7)),dot(q,vec2(269.5,183.3))))*43758.5453),r=o+h-f;float d=dot(r,r);if(d<a){b=a;a=d;its=h;from=r;}else if(d<b)b=d;}float w=6.2832*fract(its.x*7.3+its.y*3.1);return vec4(its,clamp(.5+.55*(its.x-.5)+.75*dot(from,vec2(cos(w),sin(w))),0.,1.),sqrt(b)-sqrt(a));}`;
 export const WHORLS = `{vec3 look_=normalize(vAt-cameraPosition),up_=normalize(vAt+vec3(0.,globe,0.)),lies_=normalize(vOut);float wide_=max(length(gx),length(gy)),near_=smoothstep(.14,.03,wide_),slope_=1.-dot(lies_,up_);
-  float back_=vOwn.x+3.4*(lump_(g/23.)-.5)+1.6*(lump_(g/7.3+3.)-.5),px_=max(wide_,.002),cliff_=smoothstep(.30,.62,vOwn.y+.2*(fine.g-.5))*smoothstep(.04,.16,slope_),top_=clamp((vOwn.y-.6)/.4,0.,1.),floor_=smoothstep(.030,.006,slope_)*(1.-cliff_),round_=(1.-floor_)*(1.-cliff_);
+  float back_=vOwn.x+3.4*(lump_(g/23.)-.5)+1.6*(lump_(g/7.3+3.)-.5),px_=max(wide_,.002),cliff_=smoothstep(.30,.62,vOwn.y+.2*(fine.g-.5))*smoothstep(.11,.24,slope_),top_=clamp((vOwn.y-.6)/.4,0.,1.),floor_=smoothstep(.030,.006,slope_)*(1.-cliff_),round_=(1.-floor_)*(1.-cliff_);
   // (The lines it grew by: broad bands, and finer ones on them, as far off as they can be told apart.)
   float grew_=bed_(back_,px_,190.)*1.1+bed_(back_+31.,px_,52.)*.9+bed_(back_+7.,px_,11.)*.55+bed_(back_,px_,2.6)*.35;
   float turn_=clamp(-dot(look_,lies_),0.,1.),sheen_=pow(1.-turn_,3.);vec3 pearl_=.5+.5*cos(6.2832*(vec3(.02,.36,.68)+turn_*1.15+grew_*.55+.3*lump_(g/170.)));
   vec3 white_=mix(vec3(.60,.70,.76),vec3(.86,.89,.90),smoothstep(-.35,.35,grew_+.6*(lump_(g/31.+5.)-.5)));white_=mix(white_,white_*mix(vec3(.62),pearl_*1.25,.8),.12*round_);white_=mix(white_,vec3(.36,.60,.68),smoothstep(.12,.42,-grew_)*.55*round_);
   // (Snow that the wind has packed lies on the floors, with old clear ice looking through.)
   float bare_=smoothstep(.56,.66,lump_(g/34.)*.55+lump_(g/11.)*.3+fine.r*.15);vec3 snow_=vec3(.86,.89,.92)*(.80+.16*fine.r+.12*(tiny.r-.5)*some)*mix(1.,grit.z,.35),old_=mix(vec3(.09,.30,.38),vec3(.26,.52,.60),smoothstep(.3,.7,fine.g*.5+mid.b*.5));old_=mix(old_,vec3(.75,.86,.88),smoothstep(.03,.0,abs(fract(lump_(g/5.)*3.+lump_(g/1.7))-.5))*.6*near_);
-  white_=mix(white_,vec3(.86,.89,.91),smoothstep(.0,.15,vOwn.y));vec3 c_=mix(white_*(.84+.2*mix(.5,fine.r,smoothstep(420.,120.,off))),mix(snow_,old_,bare_*.85),floor_);
+  white_=mix(white_,vec3(.86,.89,.91),max(smoothstep(.0,.15,vOwn.y),smoothstep(95.,40.,vOwn.x)*smoothstep(150.,450.,off)));vec3 c_=mix(white_*(.84+.2*mix(.5,fine.r,smoothstep(420.,120.,off))),mix(snow_,old_,bare_*.85),floor_);
   // A cliff: old blue ice that broke off in pieces. Beds of snow from many winters go through it, bent and moved where it cracked; here and there it is as clear as deep water; gullies run down it, and clefts come in from above.
   float h_=vAt.y+dot(vAt.xz,vAt.xz)/(2.*globe)+zero,beds_=0.,cleft_=0.,facet_=.5,clear_=0.,gully_=.5;
   if(cliff_>.004){vec2 w_=vec2(vOwn.x,h_);w_+=vec2(lump_(w_/17.),lump_(w_/23.+7.))*9.-4.5;w_+=vec2(lump_(w_/4.3+3.),lump_(w_/5.1+11.))*2.4-1.2;float sees_=smoothstep(1.2,.2,px_),sees2_=smoothstep(.35,.06,px_);
