@@ -318,11 +318,12 @@ class Person {
     for (let i = 0; i < P.length / 3; i++) if (free[i >> 3] & (1 << (i & 7))) { const b = [0, 0, 0], n = [0, 0, 0]; for (let j = start[i]; j < start[i + 1]; j++) for (let c = 0; c < 3; c++) { b[c] += B[ix[j] * 3 + c] * we[j]; n[c] += N[ix[j] * 3 + c] * we[j]; } const l = Math.hypot(...n) || 1, off = ((P[i * 3] - b[0]) * n[0] + (P[i * 3 + 1] - b[1]) * n[1] + (P[i * 3 + 2] - b[2]) * n[2]) / l - .005; if (off > 0) for (let c = 0; c < 3; c++) P[i * 3 + c] -= n[c] / l * Math.min(off, .05) * (1 - ease((R[i * 3 + 2] - .03) / .04) * ease((.085 - Math.abs(R[i * 3])) / .03)); }
   }
   /** And with any other jacket or coat over it a hood lies on that, on her back, and a wide collar under it (layers.js, `placesOn`). */
-  #outside(top, side, calm, under) {
+  #outside(top, side, calm, under, whole) {
     const { over } = this.worn, p = top?.data.free && over && !over.through && !top.through && !over.data.meta.hood && !over.data.meta.sleeveless && top.beneath?.[over.key]; if (!p) return;
     const { hood } = top.data; if (!hood && over.data.meta.lined) return; const { tie } = side(top), { pos: made, nor, rims: edge } = under(over), now = calm(over), n = top.data.pos.length / 3, { free } = top.data;
     const on = (top.data.places ??= {})[over.key] ??= placesOn(hood || Array.from({ length: n }, (_, i) => i).filter((i) => free[i >> 3] & (1 << (i & 7)) && !tie?.[i]), top.data.pos, made, nor, edge, !hood);
-    if (hood) for (const i of hood) p.draw[i] = 0; if (hood ? movedOut(on, top.pos, now.pos, now.nor, now === over ? undefined : .016) : movedOut(on, top.pos, now.pos, now.nor, .015, -1)) { top.pressed = true; this.#turned(top); this.#fill(top.mesh, top.pos, top.nor); }
+    if (hood) for (const i of hood) { p.draw[i] = 0; if (whole) for (let c = i * 3; c < i * 3 + 3; c++) top.pos[c] = whole[c]; }   /* (from where it was before the top was pressed in: going with that it had dents) */
+    if (hood ? movedOut(on, top.pos, now.pos, now.nor, now === over ? undefined : .016) : movedOut(on, top.pos, now.pos, now.nor, .015, -1)) { top.pressed = true; this.#turned(top); this.#fill(top.mesh, top.pos, top.nor); }
   }
   /** The bones a garment moves with: its own, or those it has under a jacket. */
   #bones(w, led = null) { if (w.led === led) return; w.led = led; const { I, W } = led ?? w.sk, g = w.mesh.geometry.attributes; spread(I, w.data.V, 4, g.skinIndex.array); spread(W, w.data.V, 4, g.skinWeight.array); g.skinIndex.needsUpdate = g.skinWeight.needsUpdate = true; }
@@ -332,7 +333,7 @@ class Person {
     const pairs = this.#pairs(), side = (w) => (w.side ??= { ...this.#side(w), arm: onArms(w) }); const calm = (by) => (by === this.worn.over && by.data.meta.lined ? calmed(by.pos, by.nor, side(by)) : by), under = (by) => { const s = side(by); return by === this.worn.over && by.data.meta.lined ? (s.calm ??= { ...s, ...calmed(s.pos, s.nor, s), loose: true }) : s; };
     const paired = (w, by, how) => { const p = (w.data.pairs ??= {})[by.key] ??= pairUp(side(w), how(by)); return { ...p, sure: p.sure.slice(), draw: p.draw.slice() }; };   // (worked out once for the two garments, whoever wears them: it takes a tenth of a second. How much is drawn in is changed by how each is built, and is their own)
     if (again) for (const w of Object.values(this.worn)) { if (w.pressed) { w.pressed = false; w.waist = null; this.#fit(w); } if (w.led) this.#bones(w); }
-    const waist = this.#withJacket();
+    const waist = this.#withJacket(), whole = this.worn.top?.data.meta.hooded && !this.worn.top.pressed && this.worn.top.pos.slice();
     { const { top, over } = this.worn; if (over?.data.meta.hood && !over.through && top?.data.meta.capped) { const names = this.figure.meta.bones, at = (n) => Array.from(this.figure.joints.subarray(names.indexOf(n) * 6, names.indexOf(n) * 6 + 3)), { I, W } = top.sk, share = ["L", "R"].map((q) => { const o = new Float32Array(top.pos.length / 3); for (let i = 0; i < o.length; i++) { let s = 0, all = 0; for (let c = 0; c < 4; c++) { const w = W[i * 4 + c]; all += w; if (/^(upper|lower)arm/.test(names[I[i * 4 + c]]) && names[I[i * 4 + c]].endsWith(q)) s += w; } o[i] = Math.min(1, 2 * s / (all || 1)); } return o; });   /* (a sleeve that ends high goes half with the shoulder) */
       weighed(top.pos, share, ["L", "R"].map((q) => [at("upperarm01." + q), at("lowerarm01." + q)])); top.pressed = true; Tie.follow(top.data, top.pos, 3, top.data.pos); normals(top.pos, top.tri, top.nor, top.few); this.#fill(top.mesh, top.pos, top.nor); } }
     if (this.#overTrousers()) for (const w of [this.worn.top, this.worn.bottom.data.meta.belted && this.worn.over]) if (w && !(w === this.worn.top && this.#tucks()) && overBelt(w.pos, this.worn.bottom.pos, this.figure.joints[this.figure.meta.bones.indexOf("spine04") * 6 + 2] + .012, side(w).arm, .003, this.worn.bottom.data.meta.straps ?? .20)) { w.pressed = true; Tie.follow(w.data, w.pos, 3, w.data.pos); this.#turned(w); this.#fill(w.mesh, w.pos, w.nor); }
@@ -344,7 +345,7 @@ class Person {
     if (this.small.belt) if (onepiece) draw(onepiece, null); else if (bottom && !bottom.through) { if (bottom.lap) draw(bottom, null, true); draw(top, bottom.pos); }
     if (!this.small.belt && top?.data.meta.falls && bottom && !bottom.through && (bottom.lap || top.data.meta.tucks)) draw(top, bottom.pos);   // (a loose top that is tucked in, as all are to a skirt, is drawn in to the waistband, or it would end in the air round it)
     { const over = this.worn.over; if (over?.data.meta.lined && !over.data.meta.sleeveless && !over.data.meta.hood && !over.through && top?.data.free && !top.data.hood && !top.through) { this.#underCollar(top); normals(top.pos, top.tri, top.nor, top.few); this.#fill(top.mesh, top.pos, top.nor); } }   // (last of all: a collar goes with the cloth under it whenever that is moved)
-    this.#outside(top, side, calm, under);
+    this.#outside(top, side, calm, under, whole);
     if (top) top.inSkirt = null; if (top?.data.meta.falls && !top.through && bottom?.lap && !bottom.through) this.#inSkirt(top, bottom, still(top), J("spine04")[2] + .012);
   }
   /** A loose top moves as the skirt it goes in to, from the waistband down. */

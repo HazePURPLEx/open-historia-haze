@@ -193,7 +193,9 @@ def finish(who,key,V,F_,lab,up=None,target=9000,light=3000,size=1024,fabric='cot
     if shade is not None and isinstance(r,tuple): sx=sx+r[1]; sy=sy+r[2]
     M=np.stack([np.clip(sx/3+.5,0,1),np.clip(sy/3+.5,0,1),ao,sh],2); M[~ok]=(.5,.5,1,.5)
     for e in flats:   # their own light and dark: how open they are, and what was painted on them (sh, one number a point)
-        Ne=normals(e['V'],e['F']); ae=np.clip(occlusion(e['V'],Ne,[(V,F_),body_low(who)]+[(q['V'],q['F']) for q in extra_parts])/np.quantile(a,.93),0,1); r_,h_=raster(e['uv'],e['F'],np.c_[ae,e.get('sh',np.zeros(len(ae)))+.5],size); k_=(h_>=0)&~ok; M[k_,0]=M[k_,1]=.5; M[k_,2]=r_[k_,0]; M[k_,3]=r_[k_,1]; ok=ok|k_
+        Ne=normals(e['V'],e['F']); ae=np.clip(occlusion(e['V'],Ne,[(V,F_),body_low(who)]+[(q['V'],q['F']) for q in extra_parts])/np.quantile(a,.93),0,1); r_,h_=raster(e['uv'],e['F'],np.c_[ae,e.get('sh',np.zeros(len(ae)))+.5],size); k_=(h_>=0)&~ok; M[k_,0]=M[k_,1]=.5; M[k_,2]=r_[k_,0]; M[k_,3]=r_[k_,1]
+        if e.get('paint'): q_=raster(e['uv'],e['F'],e['flat'],size)[0][k_]; a_,b_,c_=e['paint'](q_[:,0],q_[:,1]); M[k_,3]=np.clip(M[k_,3]+a_,0,1); M[k_,0]=np.clip(.5+b_,0,1); M[k_,1]=np.clip(.5+c_,0,1)
+        ok=ok|k_
     M=grow(M,ok,12)
     M=M[::1]; mn=f'{who}.{key}.webp'; nb_=quads([M[...,i] for i in range(4)],OUT+mn,q) if save else 0
     # hems: the edge is turned in, so cloth has a thickness
