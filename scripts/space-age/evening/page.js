@@ -7,6 +7,7 @@ import { foundReady } from "../../../src/Game/Space/fly/found.js";
 import { craftOf, createFly } from "../../../src/Game/Space/fly/scene.js";
 import { createDown } from "../../../src/Game/Space/land/inGame.js";
 import { cityOf } from "../../../src/Game/Space/walk/plan.js";
+import { skyAhead } from "../../../src/Game/Space/walk/skySkins.js";
 import { createZoom } from "../../../src/Game/Space/zoom/zoomView.js";
 import { earthMaps } from "../../../src/Game/Space/zoom/earthMaps.js";
 import { AGES } from "../walk-test/cast.js";
@@ -18,10 +19,10 @@ const placed = ({ place, bars, lng, lat, home = "", dock = "" }) => placeToFly({
 /** To a world, in the ship he sits in or a new one, down to its ground, out for a walk, and up again. Gives how long each part took, in milliseconds. */
 const visit = async (world) => {
   const said = (what) => { if (window.tells) console.log(`tells ${Math.round(performance.now())} ${what}`); };
-  town = world.town ? cityOf({ ...AGES[2066], bars: world.bars }) : null; const t0 = performance.now(), made = await placed(world), t1 = performance.now();
+  town = world.town ? cityOf({ ...AGES[2066], bars: world.bars }) : null; const t0 = performance.now(), made = await placed(world), tm = performance.now(); await skyAhead(made, 24); const t1 = performance.now();
   if (!fly) { seat(); await foundReady([ship]); down = createDown({ canvas, city: () => ({ city: town, seed: 0, near: "" }), folk: "scene-maker/assets/", start: () => new Worker("ground-worker.js", { type: "module" }) }); const under = down.dress(made); fly = createFly(canvas, { place: made, craft: craftOf(ship), calm: false }); down.arrive(fly, craftOf(ship), under); fly.size(W, H, 1); down.size(W, H, 1); fly.begin(); }
   else { const under = down.dress(made); await fly.arrive(made); down.arrive(fly, craftOf(ship), under); down.size(W, H, 1); }
-  said("in space"); const t2 = performance.now(), it = { maps: t1 - t0, space: t2 - t1 }, ball = made.balls[0]; for (let n = 0; n < 3; n += 1) { down.frame(0.03, {}, { x: 0, y: 0 }); await rest(); } it.first = performance.now() - t2; if (world.only) return it;
+  said("in space"); const t2 = performance.now(), it = { maps: tm - t0, sky: t1 - tm, space: t2 - t1 }, ball = made.balls[0]; for (let n = 0; n < 3; n += 1) { down.frame(0.03, {}, { x: 0, y: 0 }); await rest(); } it.first = performance.now() - t2; if (world.only) return it;
   // (Straight down at the place of his, as soon as its ground is made.)
   said("pictures"); const t3 = performance.now(), up = ballAt(world.lng, world.lat); let its = 0; while (!down.on && its < 3000) { its += 1; fly.state.at.copy(up).multiplyScalar(ball.r + (down.landing?.ready ? ball.low * 0.9 : ball.low + 30)); fly.state.turn.setFromRotationMatrix(new THREE.Matrix4().lookAt(up, new THREE.Vector3(), new THREE.Vector3(0, 1, 0.01))); fly.state.way.copy(up).multiplyScalar(down.landing?.ready ? -3 : 0); if (down.landing && !down.landing.ready) down.landing.prepare(30); down.frame(0.03, { ahead: Boolean(down.landing?.ready) }, { x: 0, y: 0 }); await rest(); } it.ground = performance.now() - t3; if (!down.on) throw new Error(`never came down at ${world.place}: ${JSON.stringify({ n: its, ready: down.landing?.ready, low: fly.state.low, high: fly.state.at.length() - ball.r, ball: ball.low, busy: down.busy })}`);
   said("down"); const { landing } = down, t4 = performance.now(); for (let n = 0; n < 60 && landing.state.stage !== "landed"; n += 1) { const w = n * 2.4, r = 0.00022 * Math.sqrt(n); landing.stand({ lng: world.lng + 0.02 + r * Math.cos(w), lat: world.lat + r * Math.sin(w), turn: 0 }); }
