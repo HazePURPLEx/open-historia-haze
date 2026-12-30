@@ -19,7 +19,7 @@ const shapeIn = (data, { many, at, count, order }) => { const g = new BufferGeom
 /** Settles with { moves: { name: { picture, bones, many, clips, neck, chest, hand, wrist } }, looks: [{ name, kind, nth, drawn, tall, top, moves, sheet, levels }], dispose }. `data`: the file. */
 export const readPack = async (data) => {
   const long = new DataView(data).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(data, 4, long))), body = data.slice(4 + long), moves = {}, held = [];
-  for (const [name, one] of Object.entries(head.moves)) { const picture = movesIn(body, one); held.push(picture); moves[name] = { ...one, name, picture, wide: one.bones * 3 }; }
+  for (const [name, one] of Object.entries(head.moves)) { const picture = movesIn(body, one); held.push(picture); moves[name] = { ...one, name, picture, wide: one.bones * 3, turns: new Int16Array(body, one.at, one.many * one.bones * 7) }; }
   const looks = await Promise.all(head.looks.map(async (one) => {
     const image = await createImageBitmap(new Blob([new Uint8Array(body, one.picture.at, one.picture.long)], { type: "image/webp" })), sheet = new Texture(image); sheet.colorSpace = SRGBColorSpace; sheet.flipY = false; sheet.generateMipmaps = true; sheet.minFilter = LinearMipmapLinearFilter; sheet.magFilter = LinearFilter; sheet.anisotropy = 4; sheet.needsUpdate = true; const levels = one.levels.map((level) => shapeIn(body, level)); held.push(sheet, ...levels); return { ...one, moves: moves[one.moves], sheet, levels };
   }));
