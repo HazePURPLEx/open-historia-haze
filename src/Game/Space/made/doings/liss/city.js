@@ -1,0 +1,20 @@
+/*! Open Historia — made worlds: the Liss' city, with everything one can do in it, for doings/cityWalk.js © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+import say from "../../worlds/liss-city.js";
+import { lissDoings, lissRooms } from "./doings.js";
+import { CARRIAGE, carriageRoom } from "./rooms.js";
+import { HOUSES, inside, VENUE_SOLIDS } from "./venues.js";
+
+const { marks } = say.city, stand = (house, a, b, look) => { const [x, z, turn] = inside(HOUSES[house])(a, b, look); return { at: [x, z], turn }; }, wide = { stall: 1.3, kelp0: 0.9, ctree0: 0.6, orrery: 7 };
+// (Somebody drawn by arms/people.js looks south at 0 and turns the other way.)
+const keeper = (name, drawn, nth, house, a, b, look) => { const { at, turn } = stand(house, a, b, look); return { row: { kind: "liss", drawn, nth, name, age: 40, lit: 1 }, at, turn: Math.PI - turn }; };
+const feet = marks.flatMap(({ shape, at: [x, z], turn, wide: w }) => (/^house/.test(shape) ? [[x - Math.sin(turn) * 11, z + Math.cos(turn) * 11, 10, 11, turn]] : shape === "clubfront" ? [[x - Math.sin(turn) * 11, z + Math.cos(turn) * 11, 30, 11, turn]] : /^(round|slab|bullet)/.test(shape) ? [[x, z, w]] : []));
+export default {
+  say, doings: lissDoings(), rooms: lissRooms(), solids: VENUE_SOLIDS, club: "club", door: HOUSES.club.at, seat: stand("food", -7.25, 5.6, Math.PI - 0.42), carriage: { ...CARRIAGE, build: carriageRoom },
+  keepers: [keeper("Naerith", "her", 5, "arms", 0, 15.0, 0), keeper("Ilmaren", "him", 6, "food", 0, 14.9, 0), keeper("Sorael", "her", 9, "club", -15.4, 10, Math.PI / 2)],
+  box: [-260, 280, -1340, 200], houses: feet, stands: marks.flatMap(({ shape, at: [x, z], wide: w }) => { const r = wide[shape] || (shape === "pool" ? 1 : 0); return r ? [[x, z, r * w]] : []; }), pools: marks.filter(({ shape }) => shape === "pool").map(({ at: [x, z], wide: w }) => [x, z, w]),
+};
+/** Its people (crowd/), for cityWalk.js `crowd`: `file`: their pack, `residents(made)`: the game's own whole models for whoever is close, or null. */
+export const lissCrowd = ({ file, residents = null, whole = 6, most = 1200 }) => async ({ made, clear, hour }) => {
+  const [{ createCrowd }, { placeOfCityBy }, { default: people }] = await Promise.all([import("../../crowd/crowd.js"), import("../../crowd/ofCity.js"), import("../../crowd/peoples/liss.js")]), [place, pack, folk] = await Promise.all([placeOfCityBy({ city: say.city, besides: made.land.besides, clear, near: { x: 0, z: -500, r: 760 } }), file(people.pack), residents ? residents(made, people.dressed) : null]);
+  return createCrowd({ made, place, people, file: pack, most, hour, whole: folk ? whole : 0, folk });
+};

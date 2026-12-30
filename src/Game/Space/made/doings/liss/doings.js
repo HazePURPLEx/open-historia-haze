@@ -13,11 +13,11 @@ export const lissDoings = (houses = HOUSES) => {
   const beam = (id, name, x, z) => ({ id: `beam-${id}`, kind: "beam", name, at: [x, z], turn: 0, reach: 2.2, says: "Step in, choose another one, and you are there. It costs nothing." });
   const train = (id, name, z) => ({ id: `train-${id}`, kind: "train", name, at: [24.6, z], turn: -Math.PI / 2, spots: [-6, 0, 6].map((k) => [24.6, z + k, -Math.PI / 2]), reach: 3.4, says: "A train comes every few seconds. Riding costs nothing." });
   return [
-    { id: "arms", kind: "arms", name: "The Pearl Guard", at: p(gun(0, 14)), turn: gun(0, 0)[2] + BACK, reach: 3, open: [7, 23], who: "liss", says: "The weapons of the Liss. Nobody else sells them.",
+    { id: "arms", kind: "arms", name: "The Pearl Guard", at: p(gun(0, 12.5)), turn: gun(0, 0)[2] + BACK, reach: 2.6, open: [7, 23], who: "liss", says: "The weapons of the Liss. Nobody else sells them.",
       keeper: { name: "Naerith", who: "sells what the guard carries", says: ["Pick it up. It should feel like less than it is.", "We have not needed most of these for a long time. We keep them ready all the same.", "The gold on it is not for show. It carries the light."] } },
-    { id: "food", kind: "food", name: "The Seventh Plate", at: p(eat(0, 13)), turn: eat(0, 0)[2] + BACK, reach: 2, open: [6, 2], who: "liss", says: "Food and drink of the Liss, and what they say at the next table.",
+    { id: "food", kind: "food", name: "The Seventh Plate", at: p(eat(0, 12.2)), turn: eat(0, 0)[2] + BACK, reach: 2.6, open: [6, 2], who: "liss", says: "Food and drink of the Liss, and what they say at the next table.",
       keeper: { name: "Ilmaren", who: "cooks", says: ["Sit. Guests drink first.", "Everything on it was swimming or growing this morning.", "Eat slowly. We have time, and so do you."] } },
-    { id: "club", kind: "club", name: "The Low Tide", at: p(dance(0, 17)), turn: dance(0, 0)[2] + BACK, reach: 2.6, open: [18, 5], who: "liss", menu: ["moon-foam", "gold-tide", "first-water"], says: "Music, light and drinks from evening until morning. Crews look for work at the bar.",
+    { id: "club", kind: "club", name: "The Low Tide", at: p(dance(-12.6, 10)), turn: dance(0, 0, -Math.PI / 2)[2], reach: 2.4, open: [18, 5], who: "liss", menu: ["moon-foam", "gold-tide", "first-water"], says: "Music, light and drinks from evening until morning. Crews look for work at the bar.",
       keeper: { name: "Sorael", who: "keeps the bar", says: ["The floor listens. Dance badly, it doesn't mind.", "Half the crews on the ring drink here. The better half.", "They sing until the sun is up. Then they sing for the sun."] } },
     { id: "market", kind: "market", name: "The market hall", at: [-150, -388], turn: 0, reach: 5, says: "Buy and sell by the load, at the prices of the station above." },
     { id: "jobs", kind: "jobs", name: "The job board", at: [JOBS.at[0] - Math.sin(JOBS.turn) * 1.5, JOBS.at[1] + Math.cos(JOBS.turn) * 1.5], turn: JOBS.turn, says: "The same board as up on the station." },
@@ -28,4 +28,4 @@ export const lissDoings = (houses = HOUSES) => {
 };
 
 /** The insides of their houses, for doings/rooms.js. */
-export const lissRooms = () => [{ id: "arms", size: [9, 19], house: HOUSES.arms, build: () => ({ ...armsRoom(), fill: fillArms("liss", ARMS_SHOWN) }) }, { id: "food", size: [9, 19], house: HOUSES.food, build: foodRoom }, { id: "club", size: [19, 21], house: HOUSES.club, build: clubRoom }];
+export const lissRooms = () => [{ id: "arms", size: [9, 19], house: HOUSES.arms, build: () => ({ ...armsRoom(), fill: fillArms("liss", ARMS_SHOWN, [0, 1.85, 14.2]) }) }, { id: "food", size: [9, 19], house: HOUSES.food, build: foodRoom }, { id: "club", size: [19, 21], house: HOUSES.club, build: clubRoom }];
