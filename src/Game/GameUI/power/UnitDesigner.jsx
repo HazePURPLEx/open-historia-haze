@@ -70,7 +70,7 @@ export function UnitDesigner({ world, date, player, round, onDone }) {
         <Preview unit={unit} many={many} />
         <div className="oh-unit-sums">
           <div><span>Each is worth</span><b data-no-translate>{soldiers(terms.each)}</b></div>
-          <div><span>All together</span><b data-no-translate>{`${count(Math.round(terms.each * many))} soldiers`}</b></div>
+          <div><span>All together</span><b data-no-translate>{`${count(Math.round(terms.each * many))} soldier${Math.round(terms.each * many) === 1 ? "" : "s"}`}</b></div>
           <div><span>To make them</span><b data-no-translate>{pounds(terms.price)}</b></div>
           <div><span>To keep them</span><b data-no-translate>{`${pounds(terms.keep * keepPart(world))} a month`}</b></div>
           <div><span>Ready on</span><b data-no-translate>{formatGameDateReadable(ready, "D MMMM YYYY") || ready}</b></div>
