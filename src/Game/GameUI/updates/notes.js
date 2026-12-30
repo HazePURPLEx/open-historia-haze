@@ -117,6 +117,13 @@ const NEW_UPDATES = [
         "Woods stand only on the tops of the hills.",
       ],
     }, {
+      title: "Inside the shell of ice",
+      items: [
+        "Once you have met the Hrogarn, the ice of their world is wound into one great shell, ridge upon ridge, and you see it from space.",
+        "You land inside a coil of ice three kilometres wide. Walk along its floor, between a round white slope and a cliff of old blue ice.",
+        "Fine ice in the air draws a ring of light round the sun.",
+      ],
+    }, {
       title: "The rose salt lakes",
       items: [
         "Ross 154 III was one more blue sea. Now it is drying up: lakes of rose brine lie between plains of white salt, from pole to pole.",
@@ -134,9 +141,9 @@ const NEW_UPDATES = [
       ],
     }],
   },
-  // Clothes made from found models, and a head.
+  // Clothes made from found models.
   {
-    id: "2027-01-dress-leathers-and-zadie",
+    id: "2027-01-dress-and-leathers",
     kind: "minor",
     date: "2027-01-03",
     banners: [{
@@ -152,11 +159,6 @@ const NEW_UPDATES = [
         "Black leather riding trousers, open at the front and back over dark blue jeans, with a double buckle and guards from the knee down.",
         "You find them under Clothes, with the trousers. The leathers and the jeans are one piece, and any boots go under them.",
         "They come in their own colours and are for women. Only you put them on somebody: people the game dresses by itself never wear them.",
-      ],
-    }, {
-      title: "A new face: Zadie",
-      items: [
-        "Zadie, 28, with brown eyes, arched brows and full lips, is a new face for women. Her features can be mixed with those of the other women, and new people you meet can have her face.",
       ],
     }],
   },

@@ -2,7 +2,7 @@
 // Whatever is drawn of a world with a theme takes its colours from here, so that sky, light, haze, ground, water, plants, animals and the ball from space belong together.
 // themeOf(place, bars): its row, or null for a world that has none yet (that one looks as it always did), and for one that has cooled past its `until`, how warm it is of 1 (green.js; `bars` 0 to 1), or whose air is thinner than its `least`: the home of a people has the air it is drawn with (exotic.js HOME_LOOKS) only once he has met them, and until then it is a world like any other. The same with `most`, for a home without air. Data only: no AI, no clock, nothing kept in a save.
 //   colours  main, second, light (the only one that glows), dark, pale: what plants and animals are recoloured to (Game/Space/life/wild/)
-//   sky      low and high: the air near the ground and overhead; sun: its light; lit and dim: the two sides of a cloud; cover: how much cloud, 0 to 1; haze: how much thicker than ours; mist: how much of it lies on the ground (walk/mist.js); blown: how much dust the wind drives over it (walk/dust.js), where there is no mist; through: how plainly one sees through it what hangs there; halo: the light round the sun, where the air is thin; glow: what a low sun leaves along the horizon there; dusk: its light as the sun goes down, gold where nothing is said; thin: so even where there is hardly any air; stars: its night: the two colours of the gas behind the stars, and what the band of the galaxy is tinted; veils: its clouds are long and thin; soot: what its clouds are of, seen from near by, where that isn't water; near: how many times as wide its sun looks, for a world so close to it that it never cools; stands: on a world whose sun does not move, how high it stands over the first landing place, and which way, in degrees from the north round by the east; gas: the two colours of the cloud of gas among its stars
+//   sky      low and high: the air near the ground and overhead; sun: its light; lit and dim: the two sides of a cloud; cover: how much cloud, 0 to 1; haze: how much thicker than ours; mist: how much of it lies on the ground (walk/mist.js); blown: how much dust the wind drives over it (walk/dust.js), where there is no mist; through: how plainly one sees through it what hangs there; halo: the light round the sun, where the air is thin; glow: what a low sun leaves along the horizon there; ring: how plain the ring is that ice in the air makes round it; dusk: its light as the sun goes down, gold where nothing is said; thin: so even where there is hardly any air; stars: its night: the two colours of the gas behind the stars, and what the band of the galaxy is tinted; veils: its clouds are long and thin; soot: what its clouds are of, seen from near by, where that isn't water; near: how many times as wide its sun looks, for a world so close to it that it never cools; stands: on a world whose sun does not move, how high it stands over the first landing place, and which way, in degrees from the north round by the east; gas: the two colours of the cloud of gas among its stars
 //   over     what hangs there: [skin, half its width in degrees, how far up, its rings or null, its tint, a picture of its own (in public/), whose middle is the side it turns to its world, how far round from the first]
 //   soil     the ground (Game/Space/ground/soils.js); grows: what covers it from space: dry, open, thick, shore; tinge: its clouds and the rim of its air from up there; paint: its bare ground there; sea: its sea against ours; air: the colour of its thin air from a ship (red, green, blue, 0 to 1), dust where nothing is said; ice: how much there is of the snow and ice that its cold would bring, 1 where nothing is said
 //   soon     from how far off its ground begins to have the colour it has from space, and where it has it, in metres: where what grows is not green, and stands too far apart to colour the land by itself
@@ -14,6 +14,7 @@
 //   skerries a shore cut flat by the sea (Game/Space/open/skerries.js); surf: the sea breaks on it, and how clear it is: how far down one sees, in metres; lilies: the giants that stand in it (Game/Space/walk/lilies.js)
 //   glass    its ground is glass that one sees down into, and what stands on it are blades of it (Game/Space/walk/glass.js, world/glassGl.js); no stones lie there
 //   steps    hills cut into level fields with water on them (Game/Space/open/steps.js): how high one step is, and how high the hills are, in metres
+//   whorls   ice wound like a shell (Game/Space/open/whorls.js): how high its ridges are, in metres
 //   canyons  a tableland of flat layers of rock with canyons cut into it (Game/Space/open/canyons.js): how far apart the great ones lie about, and how deep they are, in metres
 //   brine    a sea that is drying up: still rose brine a hand deep between rims of salt, and towers of salt (Game/Space/open/brine.js, walk/brine.js, walk/saltTowers.js)
 //   dunes    seas of sand on a hard pale floor (Game/Space/open/dunes.js): how far apart the great dunes are about, and how high, in metres
@@ -34,7 +35,7 @@ import { MOLTEN } from "./moltenWorld.js";
 import { RED_SEA } from "./redSea.js";
 import { KESSARI_HOME } from "./kessariHome.js";
 import { REEF } from "./reefWorld.js";
-import { STEPPED_HILLS } from "./youngGrounds.js";
+import { STEPPED_HILLS, WOUND_ICE } from "./youngGrounds.js";
 import { ORDIN_HOME } from "./ordinHome.js";
 import { OURANTH_HOME } from "./ouranthHome.js";
 import { HURN_HOME } from "./hurnHome.js";
@@ -193,6 +194,18 @@ const THEMES = new Map([
     soil: { dust: "#5f5b56", sand: "#837e77", rust: "#3a424c", cliff: "#3a424c", moss: "#5f5b56", olive: "#5f5b56", leaf: "#5f5b56", beach: "#3a424c", shoal: "#3a424c", deep: "#14181d", airless: true },
     grows: null, tinge: null, ice: 0, paint: ["#14181d", "#3a424c", "#5c6670", "#ffa040"], sea: [1, 1, 1],
     water: { shallow: "#3a424c", deep: "#14181d", film: "#14181d" }, shell: { deep: 70 }, masts: true, stones: false,
+    blades: null, woods: 0, bushes: 0,
+    plants: [], beasts: [],
+  })],
+  // One idea: the inside of a shell, made of ice. Everything is white, pearl or the blue of old ice, in long lines that all run round one middle, under a pale cold sky.
+  [WOUND_ICE, deep({
+    key: "whorls", least: 0.4,
+    colours: { main: "#cfdde4", second: "#e6d3d6", light: "#bfe9f2", dark: "#2b5668", pale: "#f2f5f6" },
+    sky: { low: "#e6e9ee", high: "#74a6c8", sun: [1, 0.93, 0.86], lit: "#ffffff", dim: "#a3b4c4", cover: 0.3, haze: 0.9, mist: 0, blown: 0.35, through: 1, halo: "#ffe9dc", dusk: [1, 0.66, 0.62], veils: true, ring: 1 },
+    over: [],
+    soil: { dust: "#c3d2da", sand: "#e4ebee", rust: "#9fb9c6", cliff: "#5e8ca0", moss: "#c3d2da", olive: "#c3d2da", leaf: "#c3d2da", beach: "#dbe5e9", shoal: "#3f8aa0", deep: "#0f3a4c" },
+    grows: null, tinge: null, ice: 0, paint: ["#b9ccd6", "#d8e2e7", "#f2f5f6", "#8fb4c4"], sea: [0.8, 1, 1.1], air: [0.8, 0.86, 0.92],
+    whorls: { high: 150 }, stones: false,
     blades: null, woods: 0, bushes: 0,
     plants: [], beasts: [],
   })],
