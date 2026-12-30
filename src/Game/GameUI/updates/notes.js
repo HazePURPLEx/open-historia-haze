@@ -53,6 +53,42 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Game/Space/fly/battle/wits.js, readings.js
+  {
+    id: "2027-01-pirates-that-fight-back",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Pirates put up a real fight",
+      items: [
+        "Pirates fly better: they take turns, come from the side, swerve out of your sights, cover each other, and fall back when they are badly hit.",
+        "One ship is always your target. T takes the next one, and a gold ring shows where to aim to hit it.",
+        "Dodge with C, or press A or D twice. Your ship rolls aside, and missiles lose you.",
+        "Your shield and hull stand round your ship, arcs show where each hit came from, and red arrows show who is after you.",
+        "Your own fighters go first for whoever is after you. A band of small ships no longer runs when its first ship is shot down.",
+        "On a phone or tablet you fly a battle with your thumbs: a stick to steer, and buttons to fire, dodge and choose a target.",
+      ],
+    }],
+  },
+  // Game/Space/fly/battle/battle.js, Game/Space/fly/design.js
+  {
+    id: "2027-01-fairer-space-fights",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Fairer fights in space",
+        items: [
+          "A ship of your own design now fights with the hull and the shield you gave it. Before, every design held only as much as a Kestrel.",
+          "Beams stop at the ground, and your aim no longer goes to a ship that is hidden behind a world.",
+          "You can't fly through a gunboat or a larger ship any more, however fast you go.",
+          "Ships that you tell to hold stay where they are. Some of them flew back to where the fight began.",
+          "Once the last enemy is gone, nothing that still flies about can bring you down.",
+          "A key that you let go is always let go. Your ship could fly on by itself after Ctrl or Alt was pressed too.",
+        ],
+      },
+    ],
+  },
   // Game/Space/zoom/zoomView.js roomFor, watches
   {
     id: "2027-01-a-world-breaks-in-full-view",
