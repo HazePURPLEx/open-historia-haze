@@ -1,4 +1,5 @@
 // One person's body: the sliders moved into one shape, once, whenever they change. Then plain skinning.
+import { atOnce } from "./steps.js";
 import { shapesOf } from "./names.js"; import { nape, slimmer } from "./nape.js"; import { BUILD, grow, taller } from "./build.js";
 
 /** Smooth outward direction at every point, from the triangles round it. */
@@ -152,7 +153,10 @@ export const groundOf = (figure) => {
 
 /** Ties a garment (or hair) to the body: every point follows the body points near it that face the same way, softly, so cloth spans hollows. */
 export class Tie {
-  constructor(figure, pos, nor, { reach = .035, facing = .15, keep = 14 } = {}) {
+  constructor(figure, pos, nor, how) { atOnce(this.finding(figure, pos, nor, how)); }
+  /** One made a little at a time: next() until it is done, which gives it. */
+  static *slowly(figure, pos, nor, how) { const tie = Object.create(Tie.prototype); yield* tie.finding(figure, pos, nor, how); return tie; }
+  *finding(figure, pos, nor, { reach = .035, facing = .15, keep = 14 } = {}) {
     this.chest = figure.data.joints[figure.data.meta.bones.indexOf("neck01") * 6 + 1] - .13;
     const B = figure.data.pos, n = pos.length / 3, m = B.length / 3, cell = CELL;
     const near_ = groundOf(figure);
@@ -172,7 +176,7 @@ export class Tie {
       return best;
     };
     for (let i = 0; i < n; i++) {
-      let sum = 0, best = 9; many = 0;
+      if (i % 16 === 15) yield; let sum = 0, best = 9; many = 0;
       for (let R = 2; R <= 14 && !many || R === 2; R += 3) best = round(i, R, facing);
       // a turned-in hem faces the other way: it follows the skin beside it, never a hand that happens to face it from afar
       if (!many || best > any + .04) for (let R = Math.max(2, Math.ceil(any / cell)); R <= 14; R += 3) { best = round(i, R, -2); if (many) break; }
@@ -365,7 +369,9 @@ export class Tie {
   }
   /** The bones each point follows: those of its body points, put right by `rule`, then evened out along the cloth itself (`tri`), so that threads side by side go
       the same way and nothing tears. The four strongest are kept. */
-  bones(figure, rule, tri = null, times = 14) {
+  bones(...how) { return atOnce(this.boning(...how)); }
+  /** The same a little at a time. */
+  *boning(figure, rule, tri = null, times = 14) {
     const { si, sw } = figure.data, nb = figure.meta.bones.length, n = this.n, I = new Uint8Array(n * 4), W = new Uint8Array(n * 4); let all = new Float32Array(n * nb);
     for (let i = 0; i < n; i++) {
       const sum = all.subarray(i * nb, (i + 1) * nb);
@@ -376,14 +382,14 @@ export class Tie {
       const many = new Uint16Array(n), on = Array.from({ length: nb }, (_, b) => { for (let i = b; i < all.length; i += nb) if (all[i]) return b; return -1; }).filter((b) => b >= 0); for (let t = 0; t < tri.length; t++) many[tri[t]] += 2;
       let next = new Float32Array(n * nb); const arms = on.filter((b) => /arm|shoulder|clavicle|wrist/.test(figure.meta.bones[b]));   // (most of it where a sleeve meets the trunk; a hem stays with the legs it lies on)
       for (let k = 0; k < times; k++) {
-        next.fill(0);
+        yield; next.fill(0);
         for (let t = 0; t < tri.length; t += 3) { const a = tri[t] * nb, b = tri[t + 1] * nb, c = tri[t + 2] * nb; for (const q of on) { const x = all[a + q], y = all[b + q], z = all[c + q]; if (x || y || z) { next[a + q] += y + z; next[b + q] += x + z; next[c + q] += x + y; } } }
         for (let i = 0; i < n; i++) { let much = k < 3 ? 1 : 0; if (!much) for (const q of arms) much += all[i * nb + q] / 255 * 8; if (!(much > .02)) { for (const q of on) next[i * nb + q] = all[i * nb + q]; continue; } for (const q of on) { const o = i * nb + q; next[o] = many[i] ? all[o] * .4 + next[o] / many[i] * .6 : all[o]; } }
         [all, next] = [next, all];
       }
     }
     for (let i = 0; i < n; i++) {
-      const sum = all.subarray(i * nb, (i + 1) * nb); let left = 255; const top = [];
+      if (i % 512 === 0) yield; const sum = all.subarray(i * nb, (i + 1) * nb); let left = 255; const top = [];
       for (let k = 0; k < 4; k++) { let b = 0; for (let q = 1; q < nb; q++) if (sum[q] > sum[b]) b = q; top.push([b, sum[b]]); sum[b] = -1; }
       const t = top.reduce((a, q) => a + Math.max(0, q[1]), 0) || 1;
       top.forEach(([b, v], k) => { const w = k ? Math.round(Math.max(0, v) / t * 255) : 0; I[i * 4 + k] = b; W[i * 4 + k] = w; left -= w; }); W[i * 4] = left;

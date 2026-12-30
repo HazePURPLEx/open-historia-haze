@@ -1,4 +1,17 @@
-import test from "node:test"; import assert from "node:assert/strict"; import { outline } from "./extras.js";
+import test from "node:test"; import assert from "node:assert/strict"; import { createExtrasPanel, outline } from "./extras.js"; import { el } from "./ui.js";
 test("a line drawn round becomes a few corners, standing on the bottom edge", () => { const raw = Array.from({ length: 200 }, (_, i) => { const a = i / 200 * 6.2; return [Math.cos(a) * .4, .6 + Math.sin(a) * .4]; }), o = outline(raw); assert.ok(o.length >= 8 && o.length <= 28, String(o.length)); assert.ok(Math.abs(Math.min(...o.map((p) => p[1]))) < 1e-9); assert.ok(Math.max(...o.map((p) => p[1])) > .75); });
 test("a press, a dot or a straight line isn't a shape", () => { assert.equal(outline([]), null); assert.equal(outline([[0, 0]]), null); assert.equal(outline([[0, .1], [0, .1], [0, .1]]), null); assert.equal(outline(Array.from({ length: 50 }, (_, i) => [i / 50 - .5, .3])), null); });
 test("a scribble never ends up with endless corners", () => { let s = 7; const R = () => (s = (s * 16807) % 2147483647) / 2147483647; const o = outline(Array.from({ length: 900 }, () => [R() - .5, R()])); assert.ok(o === null || o.length <= 200); });
+// A page of nothing but nodes, enough to press the panel's own buttons.
+const page = () => { const was = globalThis.document, node = (tag) => ({ tag, kids: [], on: {}, set: {}, append(...k) { this.kids.push(...k); }, replaceChildren(...k) { this.kids = k; }, addEventListener(n, f) { this.on[n] = f; }, setAttribute(k, v) { this.set[k] = v; } }); globalThis.document = { createElement: node, createElementNS: (_, tag) => node(tag) }; return () => { globalThis.document = was; }; };
+const wordsOf = (n) => (typeof n === "string" ? n : (n?.kids || []).map(wordsOf).join("")), buttonIn = (n, words) => (!n || typeof n === "string" ? null : n.tag === "button" && wordsOf(n) === words ? n : [n].flat().flatMap((x) => (Array.isArray(x) ? x : x.kids || [])).reduce((had, x) => had || buttonIn(x, words), null));
+test("a part is kept and copied as it is now, not as it was when the page was drawn (report 281)", async () => {
+  const back = page();
+  try {
+    const look = {}, saved = [], picks = {}, app = { who: "him", scene: { people: { him: { look } } }, over: { ask: async () => "Crown top", say() {} }, EXTRAS: [{ key: "drawn", label: "Draw your own", place: "crown", colour: "skin" }], EXTRA_SPOTS: [{ key: "crown", label: "Crown" }], EXTRA_SLIDERS: [], EXTRAS_MOST: 6, FREE_MOST: 6, mendExtras: (l) => l, edit: (f) => f(), reshape() {}, aim() {}, skinHex: () => "#aa8866", hairHex: () => "#221100", toggle: () => null, shelf: { list: () => [], save: async (id, set, what) => { saved.push(what.part); } } };
+    let shown; const panel = createExtrasPanel(app), show = () => { shown = panel.view({ both: () => null, group: (title, ...kids) => el("div", {}, ...kids), chips: () => null, slide: () => null, colours: (label, list, get, pick) => { picks[label] = pick; return null; }, show, sheet: null }); }, press = (words) => buttonIn({ kids: shown }, words).on.click();
+    show(); press("Draw your own"); picks.Colour("hair"); look.extras = [{ ...look.extras[0], shape: [[0, 0], [.5, .9], [.4, 0]] }]; // (He pulls a corner: pad() writes it like this.)
+    await press("Keep it"); assert.deepEqual([saved[0].colour, saved[0].shape, saved[0].name, "id" in saved[0]], ["hair", [[0, 0], [.5, .9], [.4, 0]], "Crown top", false]);
+    picks.Colour("#ff0000"); press("Copy"); assert.deepEqual(look.extras.map((x) => x.colour), ["#ff0000", "#ff0000"]); assert.notEqual(look.extras[0].id, look.extras[1].id);
+  } finally { back(); }
+});
