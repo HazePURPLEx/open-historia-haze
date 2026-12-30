@@ -66,7 +66,7 @@ import { getWorldPlaceIndex, subscribeWorldPlaceIndex } from "../../runtime/plac
 import { nearestTown } from "../../runtime/placeProperty.js";
 import { playerIsPerson } from "../../runtime/groups.js";
 import { markersOf } from "../../runtime/ownMarkers.js";
-import { isThere } from "../../runtime/townPlaces.js";
+import { thereOf } from "../../runtime/townPlaces.js";
 import { inTown } from "./places/inTown.js";
 import { MarkersCard } from "./places/MarkersCard.jsx";
 import { PlacesList } from "./places/PlacesList.jsx";
@@ -294,7 +294,7 @@ export function PoliticalMap({ shapes, game = "", net = false, covered = false, 
   useEffect(() => { if (!plots) setPlot(null); }, [plots]);
   // The bars, banks and shops of the town he is in (places/inTown.js), close up on the Atlas; and his own markers, on every map of the Earth.
   const personal = Boolean(world) && playerIsPerson(world, player), cities = useSyncExternalStore(subscribeWorldPlaceIndex, getWorldPlaceIndex, getWorldPlaceIndex).cities;
-  const near = useMemo(() => (plots && personal && where && tiles ? inTown(tiles, cities, where) : NO_PLACES), [plots, personal, where, tiles, cities]), at = useMemo(() => near.list.find((one) => isThere(worldNow, one, near.town, dateNow))?.id || "", [near, worldNow, dateNow]);
+  const near = useMemo(() => (plots && personal && where && tiles ? inTown(tiles, cities, where) : NO_PLACES), [plots, personal, where, tiles, cities]), at = useMemo(() => thereOf(worldNow, near.list, near.town, dateNow)?.id || "", [near, worldNow, dateNow]);
   const spot = side?.card === "spot" ? near.list.find((one) => one.id === side.spot.id) || side.spot : null, markers = useMemo(() => markersOf(worldNow).map((one) => ({ ...one, town: nearestTown(cities, one) })), [worldNow?.ownMarkers, cities]); // eslint-disable-line react-hooks/exhaustive-deps -- only his markers of the whole world
   const pins = useMemo(() => [...markers.filter((one) => one.id !== draft?.id), ...(draft ? [draft] : [])].map((one) => { const [x, y] = placeOf(one.lng, one.lat); return { ...one, x, y }; }), [markers, draft]);
   const spots = useMemo(() => ({ list: near.list, open: spot?.id || "", here: at, keep: [...(him && !at ? [[him.x, him.y]] : []), ...[...life, ...pins].map(({ x, y, name }) => [x, y, name.length])] }), [near, spot?.id, at, him, life, pins]);

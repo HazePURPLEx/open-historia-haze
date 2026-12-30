@@ -53,6 +53,21 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // runtime/phoneLife.js memoriesIn, runtime/townPlaces.js thereOf, runtime/rostraPeople.js normalizeMessage.
+  {
+    id: "2026-12-full-life-no-stops",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "A full life runs smoother",
+      items: [
+        "Memories opens at once, on your phone and in Love life, however many people you know. With 150 of them it used to stop the game for seconds.",
+        "Skipping time is quicker when you have thousands of texts.",
+        "With Places open on the map, a skip no longer stops the game for seconds.",
+        "The Games page, opened from Settings, shows the day your game is at now.",
+      ],
+    }],
+  },
   // Space/world/mapsBeside.js, Space/zoom/madeReady.js picturesReady, Space/walk/solid.js.
   {
     id: "2026-12-flying-off-smoothly",
