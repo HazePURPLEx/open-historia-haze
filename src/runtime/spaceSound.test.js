@@ -3,7 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { createSpaceSound, IN_TURN, MUSIC, ROUNDS } from "./spaceSound.js";
+import { ARMS, ARMS_CHARGE, createSpaceSound, IN_TURN, MUSIC, ROUNDS } from "./spaceSound.js";
 import { createMusicDirector } from "./ambientMusic.js";
 import { effectsVolumeOf } from "./vaultSounds.js";
 
@@ -22,7 +22,7 @@ const stand = ({ music = 0.25, effects = 1 } = {}) => {
 };
 
 test("every file it plays is there, and nothing is there that it doesn't play", () => {
-  const once = ["hyperdrive", "way-begins", "way-ends", "beam-opens", "bolt-1", "bolt-2", "bolt-3", "slug", "missile-1", "missile-2", "hit", "bump", "burst-1", "burst-2"];
+  const once = ["hyperdrive", "way-begins", "way-ends", "beam-opens", "bolt-1", "bolt-2", "bolt-3", "slug", "missile-1", "missile-2", "hit", "bump", "burst-1", "burst-2", ARMS_CHARGE, ...Object.values(ARMS).map(([name]) => name).filter((name) => name.startsWith("arms-"))];
   assert.deepEqual(fs.readdirSync(new URL("../../public/audio/space/", import.meta.url)).sort(), ["CREDITS.txt", ...[...Object.keys(MUSIC), ...Object.keys(ROUNDS), ...once].map((name) => `${name}.mp3`)].sort());
 });
 

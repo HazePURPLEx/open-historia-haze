@@ -14,8 +14,8 @@ const arrow = (pen, [x, y], said, tint, w, h) => { const far = Math.hypot(x, y) 
 /** Wipes it, and sets the letters. */
 export const clearMarks = (pen, w, h, large = 14) => { pen.clearRect(0, 0, w, h); pen.font = `600 ${large}px Figtree, system-ui, sans-serif`; pen.textAlign = "center"; };
 
-/** While he flies. `slug`: his gun is one that takes a moment to load again. */
-export const markFlying = (pen, { marks, ready, from }, { pointer, w, h, slug = false }) => {
+/** While he flies. `slug`: his gun is one that takes a moment to load again; `arms`: his fitted weapons (../arsenal/inBattle.js weaponsTold). */
+export const markFlying = (pen, { marks, ready, from }, { pointer, w, h, slug = false, arms = null }) => {
   const foes = marks.filter((one) => one.foe && !one.leaves), near = new Set(foes.filter((one) => !one.big).sort((a, b) => a.far - b.far).slice(0, 8).map((one) => one.id)); let aimed = null;
   for (const one of marks) {
     if (!one.front || one.x < -50 || one.x > w + 50 || one.y < -50 || one.y > h + 50) continue; const r = Math.min(220, Math.max(one.big ? 14 : 9, one.wide * 1.1));
@@ -30,6 +30,9 @@ export const markFlying = (pen, { marks, ready, from }, { pointer, w, h, slug = 
   // (Whoever hits him: an arc round the middle, on that side.)
   if (from) { const a = Math.atan2(from[1], from[0]); pen.strokeStyle = RED; pen.lineWidth = 5; pen.beginPath(); pen.arc(w / 2, h / 2, Math.min(w, h) * 0.2, a - 0.35, a + 0.35); pen.stroke(); }
   const x = ((pointer.x + 1) / 2) * w, y = ((1 - pointer.y) / 2) * h, on = marks.some((one) => one.aimed), ring = () => { pen.beginPath(); pen.arc(x, y, 11, 0, Math.PI * 2); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { pen.moveTo(x + a * 11, y + b * 11); pen.lineTo(x + a * 17, y + b * 17); } pen.stroke(); }; pen.strokeStyle = "rgb(0 0 0 / 55%)"; pen.lineWidth = 4; ring(); pen.strokeStyle = on ? GOLD : INK; pen.lineWidth = 1.75; ring(); pen.fillStyle = on ? GOLD : INK; pen.beginPath(); pen.arc(x, y, 1.75, 0, Math.PI * 2); pen.fill();
+  // (Whoever has a missile of the swarm coming: a turned square round it; and how far the rail gun is charged, round the pointer.)
+  if (arms?.marks.length) for (const one of marks) { if (!one.front || !arms.marks.includes(one.id)) continue; const r = Math.min(120, Math.max(16, one.wide * 1.3)); pen.strokeStyle = GOLD; pen.lineWidth = 2; pen.beginPath(); pen.moveTo(one.x, one.y - r); pen.lineTo(one.x + r, one.y); pen.lineTo(one.x, one.y + r); pen.lineTo(one.x - r, one.y); pen.closePath(); pen.stroke(); }
+  if (arms?.charge > 0) { pen.strokeStyle = arms.charge >= 1 ? GOLD : "#8fbfff"; pen.lineWidth = 3; pen.beginPath(); pen.arc(x, y, 29, -Math.PI / 2, -Math.PI / 2 + arms.charge * Math.PI * 2); pen.stroke(); }
   if (slug && ready < 1) { pen.strokeStyle = "#8fbfff"; pen.lineWidth = 3; pen.beginPath(); pen.arc(x, y, 23, -Math.PI / 2, -Math.PI / 2 + ready * Math.PI * 2); pen.stroke(); }
 };
 /** From above. `picked`: the ids of those he has picked; `box`: { x, y, to } while he drags one. */
