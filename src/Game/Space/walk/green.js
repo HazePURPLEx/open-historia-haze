@@ -65,7 +65,7 @@ export const many = (shape, material, room, { shade = true, tone = 1, plain = fa
 };
 
 // The same for what stands all over a city: a mesh to each square of it, so that those behind him are left out. `all`: every one there can be, by where it stands. Whatever is drawn looks as it does with `many`.
-const SQUARE = 128, squareOf = ({ x, z }) => `${Math.floor(x / SQUARE)},${Math.floor(z / SQUARE)}`;
+const SQUARE = 256, squareOf = ({ x, z }) => `${Math.floor(x / SQUARE)},${Math.floor(z / SQUARE)}`;
 export const manyWide = (shape, material, all, how) => {
   const rooms = new Map(); for (const one of all) { const key = squareOf(one); rooms.set(key, (rooms.get(key) || 0) + 1); }
   const squares = [...rooms].map(([key, room]) => { const own = many(shape, material, room, how); own.mesh.frustumCulled = true; own.mesh.count = 0; own.mesh.visible = false; return { key, ...own }; });
