@@ -63,7 +63,7 @@ export const BRINE = `{float px=max(max(length(gx),length(gy)),1e-4),up_=smooths
   // Rose where brine has stood and dried: along the water, and in old lines further off.
   float shore_=dry_*(1.-.65*smoothstep(500.,2200.,off))*smoothstep(-.34,-.02,vOwn.x-.16*(s1.r-.5)-.12*(mid.r-.5));its=mix(its,vec3(.80,.43,.40),shore_*(.45+.35*s1.b));float old_=smoothstep(.55,.63,net2.g*.45+net3.b*.35+mid.r*.2);its=mix(its,vec3(.84,.60,.55),old_*dry_*.45);
   // Hills of old salt, in layers, weathered brown.
-  float wall_=hill_*smoothstep(.06,.24,steep+.08*(mid.r-.5));its=mix(its,mix(vec3(.50,.39,.35),vec3(.84,.78,.74),smoothstep(.38,.62,bands*.7+net3.r*.3))*(.75+.5*fine.r),max(wall_*.85,hill_*.35));
+  float wall_=hill_*smoothstep(.06,.24,steep+.08*(mid.r-.5));its=mix(its,mix(vec3(.50,.39,.35),vec3(.84,.78,.74),smoothstep(.38,.62,layers(vAt,mid.r)*.7+net3.r*.3))*(.75+.5*fine.r),max(wall_*.85,hill_*.35));
   // Under brine: clear, so the salt shows pale through a hand of it; what is alive in it takes the green and the blue away, the more the deeper it is.
   if(deep_>0.){float path=lies_*(1./cos_+1.15);its=its*exp(-vec3(.26,1.36,.80)*path)+mix(vec3(.245,.056,.112),vec3(.155,.038,.074),smoothstep(.4,2.6,deep_))*(1.-exp(-vec3(.5,.7,.7)*max(0.,path-.35)));own_lean*=.5;
     }
