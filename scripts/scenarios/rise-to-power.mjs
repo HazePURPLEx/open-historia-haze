@@ -128,6 +128,20 @@ Object.assign(ring, { slot: "fingers", secret: true });
 // Under Reiner Gamma, the pale swirl on the Moon's near side that nobody has explained.
 world.hisSpace = { age: { vault: { place: "moon", lng: -59, lat: 7.5, key: "Vault Ring" } } };
 
+// --- Any year, not 2016 ---
+// What is told of a husband or a power without an age or a year that only holds on the first day (his yes to the six changes, 2026-12-30).
+for (const name of ["Julian Marchbank, 54", "Edmund Harcastle, 62"]) {
+  const wife = people.find((one) => String(one.partner || "").startsWith(name)); if (!wife) throw new Error(`Nobody is married to ${name}.`);
+  wife.partner = once(wife.partner, name, name.replace(/, \d+$/, ""));
+}
+const harcastle = world.household.mirrors.find((one) => /^62, shipping/.test(one.husband?.about || "")); if (!harcastle) throw new Error("6.7's Mirrors have changed.");
+harcastle.husband.about = once(harcastle.husband.about, "62, ", "");
+world.chatRules = once(world.chatRules, "Husband: Edmund Harcastle, 62, shipping", "Husband: Edmund Harcastle, shipping");
+for (const [now, instead] of [["They cut through anything made in 2016.", "They cut through anything made in his day."], ["is one that still holds in 2016.", "is one that still holds today."]]) {
+  const one = him.powers.find((entry) => String(entry.does || "").includes(now)); if (!one) throw new Error(`No power says: ${now}`);
+  one.does = once(one.does, now, instead);
+}
+
 // --- The start form ---
 const before = world.startForm.fields.find((field) => field.id === "start").options[0].lines;
 // (His date of birth is a question of its own here, filled in as the story has it: "Yes to all 3", 2026-12-25, B-126.)

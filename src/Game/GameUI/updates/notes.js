@@ -53,6 +53,23 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Words for the AI: ages by the day in texts, groups and Rostra (AI/gameplay.js, runtime/phoneTexts.js cardLineOf), and the scenario's rules without fixed ages or 2016.
+  {
+    id: "2026-12-the-ai-knows-the-year",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "The AI knows how old everybody is",
+        items: [
+          "People you text or write to in a group know their own age and yours, as the years go by.",
+          "Somebody you know who answers you on Rostra now knows who they are to you, as they do on the phone.",
+          "In a new game of Rise to Power you grow older in the rules too, and two husbands no longer keep their age of 2016.",
+          "In a new game of Rise to Power the rest of the world has the technology of the current year, not of 2016.",
+        ],
+      },
+    ],
+  },
   // The search over the list of heads in the Editor (SceneMaker/js/page/tools.js findable)
   {
     id: "2026-12-editor-head-search",

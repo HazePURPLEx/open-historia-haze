@@ -13,6 +13,7 @@ import { normalizeRostra, threadPromptLines, threadWith, withDirectMessage, with
 import { CHIEF_ADVISOR_THREAD, advisorMessagesFor } from "./advisorThreads.js";
 import { cardRoleOf, kinCardIndex } from "./people.js";
 import { neverMet } from "./circle.js";
+import { ageNow } from "./ages.js";
 import { normalizeMirrors } from "./mirrorsRecords.js";
 import { robotNamed, robotTexting, SHIP_COMPUTER } from "./robotPeople.js";
 import { datingMatch, groupsThisRound, normalizeDating, normalizeGroups } from "./phoneGroups.js";
@@ -249,10 +250,11 @@ export const pastWithHimLine = (world, name) => [
   "Your past with him is only what your card, your texts below and the events tell. Never claim a meeting, a conversation, a promise or a shared memory they do not show. Where they do not show that you know each other and he says so, he is right: never insist.",
 ].filter(Boolean).join(" ");
 // Who `name` is to him, from his cards: a line, or "".
-export const cardLineOf = (world, name) => {
+// `date`: with their age that day, where their birthday is known (ages.js).
+export const cardLineOf = (world, name, { date = "" } = {}) => {
   const person = peopleOfHisLife(world).find((entry) => fold(entry.name) === fold(name));
-  const partner = (Array.isArray(world?.circle?.people) ? world.circle.people : []).find((entry) => fold(entry?.name) === fold(name))?.partner;
-  return person ? `${person.name}${person.role ? `: ${person.role}` : ""}${partner ? `. Their own relationship: with ${partner}` : ""}${person.notes ? `. ${person.notes}` : ""}` : "";
+  const card = list(world?.circle?.people).find((entry) => fold(entry?.name) === fold(name)), partner = card?.partner, age = date && card ? ageNow(card, date) : null;
+  return person ? `${person.name}${age === null ? "" : `, ${age}`}${person.role ? `: ${person.role}` : ""}${partner ? `. Their own relationship: with ${partner}` : ""}${person.notes ? `. ${person.notes}` : ""}` : "";
 };
 
 // --- What the AI is told --------------------------------------------------------------------------
