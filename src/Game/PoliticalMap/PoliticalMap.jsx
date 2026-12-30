@@ -489,8 +489,10 @@ export function PoliticalMap({ shapes, game = "", net = false, covered = false, 
   // How much of the other's land whoever attacks has, on the day shown.
   const own = (name) => PALETTE[model.colour(name)] || PALETTE[6];
   const boxes = pick ? NO_WARS : fought.map((war) => {
-    const [side, home] = war.about === war.leads[0] ? [1, 0] : [0, 1], areas = [...model.holderOf].filter(([area, who]) => (world.regionSovereigntyOverrides?.[area] || who) === war.about);
-    return { war: { ...war, home }, held: { who: war.leads[side], taken: areas.filter(([area, who]) => war.ours[side].has(taken.get(area) ?? who)).length, of: areas.length, colour: side ? own(war.leads[1]) : coloursOf(own(war.leads[0]), own(war.leads[1]))[0] } };
+    const [side, home] = war.about === war.leads[0] ? [1, 0] : [0, 1], ofIts = (whose) => [...model.holderOf].filter(([area, who]) => (world.regionSovereigntyOverrides?.[area] || who) === whose);
+    const holds = (at, areas) => ({ who: war.leads[at], taken: areas.filter(([area, who]) => war.ours[at].has(taken.get(area) ?? who)).length, of: areas.length, colour: at ? own(war.leads[1]) : coloursOf(own(war.leads[0]), own(war.leads[1]))[0] });
+    // (And what the attacked have taken of the other's own land, once they have any.)
+    return { war: { ...war, home }, held: [holds(side, ofIts(war.about)), ...[holds(home, ofIts(war.leads[side]))].filter((one) => one.taken > 0)] };
   });
   // (On a phone the country's card would have half the city under it.)
   const showCard = Boolean(view) && !net && !(phone && (covered || (turf && !pick))), plotIn = plot ? provinceAt(model, (plot.box[0] + plot.box[2]) / 2, (plot.box[1] + plot.box[3]) / 2, NEAR_KM) : null;
