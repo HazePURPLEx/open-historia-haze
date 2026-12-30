@@ -65,6 +65,7 @@ const NEW_UPDATES = [
         "Red giants have great soft cells of hot gas. Suns like ours have fine grain, dark spots and small arches of fire at the edge.",
         "Two stars that touch now share one bright neck, and their light runs together.",
         "Blue and white stars no longer look grey or greenish when you fly up to them.",
+        "On the map, lava on a small planet no longer breaks up into squares, and a planet has one rim instead of two.",
       ],
     }],
   },
