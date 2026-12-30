@@ -302,6 +302,19 @@ const ButtonIcon = ({ kind, size = 15, strokeWidth = 1.9 }) => {
           <path d="m9 7 8 5-8 5z" fill="currentColor" stroke="none" />
         </svg>
       );
+    case "deleted":
+      return (
+        <svg aria-hidden="true" {...common}>
+          <path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l.9 12.5h9.2L17.5 7M10.2 10.8v5M13.8 10.8v5" />
+        </svg>
+      );
+    case "recent":
+      return (
+        <svg aria-hidden="true" {...common}>
+          <circle cx="12" cy="12" r="8" />
+          <path d="M12 7.5V12l3 2" />
+        </svg>
+      );
     case "archive":
       return (
         <svg aria-hidden="true" {...common}>
@@ -520,6 +533,7 @@ const inputStyle = {
 
 const textareaStyle = {
   ...inputStyle,
+  fontFamily: "inherit",
   minHeight: "8rem",
   resize: "vertical",
 };
@@ -1249,10 +1263,11 @@ const GameCard = ({ active, busy, game, onActivate, onArchive, onClone, onDelete
                   style={touchFit({
                     ...themeButtonStyle,
                     background: "rgba(255,255,255,0.06)",
-                    flex: 1,
+                    flex: "1 0 auto",
                     fontSize: "0.78rem",
                     minHeight: "2rem",
                     padding: "0 0.6rem",
+                    whiteSpace: "nowrap",
                   }, touch)}
                   title={"Move back into your library"}
                   type="button"
@@ -1269,10 +1284,11 @@ const GameCard = ({ active, busy, game, onActivate, onArchive, onClone, onDelete
                       background: "rgba(127,29,29,0.34)",
                       borderColor: "rgba(248,113,113,0.28)",
                       color: "#fecaca",
-                      flex: 1,
+                      flex: "1 0 auto",
                       fontSize: "0.78rem",
                       minHeight: "2rem",
                       padding: "0 0.6rem",
+                    whiteSpace: "nowrap",
                     }, touch)}
                     type="button"
                   >
@@ -1345,7 +1361,7 @@ const DeletedCard = ({ busy, entry, onRestore, touch }) => (
   <div
     style={{
       ...themeSurfaceStyle,
-      borderRadius: "24px",
+      borderRadius: "8px",
       display: "flex",
       flex: `0 0 ${SHELF_CARD_WIDTH}`,
       flexDirection: "column",
@@ -1441,7 +1457,7 @@ const RecentlyDeletedRow = ({ kind, onChanged, trash }) => {
           </button>
         )}
         description={confirmEmpty ? question : description}
-        icon="🗑️"
+        icon={<ButtonIcon kind="deleted" />}
         title="Recently deleted"
       >
         {entries.map((entry) => (
@@ -5122,7 +5138,7 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
             ) : (
               <>
                 {recentScenarios.length > 0 && (
-                  <MenuRow description="The scenarios behind your latest games and edits." icon="🕐" title="Recently Used" layout="recent">
+                  <MenuRow description="The scenarios behind your latest games and edits." icon={<ButtonIcon kind="recent" />} title="Recently Used" layout="recent">
                     {recentScenarios.slice(0,3).map((scenario) => (
                       <ScenarioCard
                         compact
