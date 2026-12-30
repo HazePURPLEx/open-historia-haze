@@ -26,7 +26,7 @@ import { mirrorNamed, mirrorsOf } from "./mirrors.js";
 import { saidUnderAge, underAges } from "./sceneGate.js";
 import { followersYear } from "./religions/says.js";
 import { normalizePhone, strangerToHim, textThreadWith, withText } from "./phoneTexts.js";
-import { GROWING_STAGES, VENTURE_KINDS, boostOf, stageNow, hisOwnBusinesses, capacityOf, expectedMonthly, isClientWork, isPlace, monthlyIncome, normalizeVentures, payerOf, priceOver, reachOf, routinesOf, shareOf, staffCover, staffNeeded, unitOf, venturesOwners, withAiStaff } from "./ventures.js";
+import { GROWING_STAGES, VENTURE_KINDS, boostOf, stageNow, hisOwnBusinesses, capacityOf, expectedMonthly, isClientWork, isPlace, monthInAll, normalizeVentures, payerOf, priceOver, reachOf, routinesOf, shareOf, staffCover, staffNeeded, unitOf, venturesOwners, withAiStaff } from "./ventures.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const clean = (value, most = 400) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, most);
@@ -212,7 +212,7 @@ export const businessesOf = (world, player = "") => {
     const boost = boostOf(venture, owners);
     const share = shareOf(venture, owners);
     const payer = payerOf(venture, owners);
-    const month = (monthlyIncome(venture, boost) - venture.costs * boost.costs) * share;
+    const month = monthInAll(venture, boost) * share;
     const growing = GROWING_STAGES.includes(venture.stage) || venture.stage === "fading";
     const grows = growing ? expectedMonthly(venture, { boost, routines }) : 0;
     const needed = staffNeeded(venture, boost);

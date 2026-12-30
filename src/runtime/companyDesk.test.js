@@ -120,7 +120,7 @@ test("the chief sets a company's policy and approves a waiting decision in plain
   const { executeAdvisorCommand } = await import("./advisorCommands.js");
   const ctx = { player: "P1", date, round: 1, chief: true };
   const set = executeAdvisorCommand(controlled(), "Set Aldwych Holdings to delegate with £25k protected and a £50k ceiling", { ...ctx, id: "pol" });
-  assert.match(set.text, /runs on delegate: £25000 protected, up to £50000 per review/);
+  assert.match(set.text, /runs on delegate: £25,000 protected, up to £50,000 per review/);
   const waiting = proposeProject(set.world, "P1", "Aldwych Holdings", { id: "line", what: "A second production line", cost: 60000 }, { date });
   assert.equal(waiting.status, "approval");
   const approved = executeAdvisorCommand(waiting.world, "Approve the second production line", { ...ctx, id: "ok" });
