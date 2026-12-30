@@ -113,18 +113,23 @@ Look first whether the owner's own commits lie in between: those stay. Mend or `
 Say what is out, what you looked at and what you didn't. Then the top of [BOARD.md](BOARD.md), the line in [HANDOVER.md](HANDOVER.md) and section 11 here.
 
 ## 11. Where things stand
-*30 December, 01:55, London.*
+*30 December, 02:26, London.*
 
-**Out:** Windows 0.0.38, `d90494658` on `test-client` (the content of `try/editor` `29c335abc`), sent at 00:42. It updates from 0.0.37 and its server starts; not tried on a real PC by us. **Every notice in `29c335abc` has shipped:** add no lines to them.
+**Out:** Windows 0.0.39, `587797330` on `test-client` (the content of `try/editor` `4a8820224`), sent at 02:24. **Every notice in it has shipped:** add no lines to them. The version before it, 0.0.38, is `d90494658`: go back to that if 0.0.39 has to be taken back.
 
-**Next, on the branch `claude/alpha-join-5` (`4a8820224`), not yet in `try/editor`:** 57, 59, 60, 62, 63, 66, 68, 70, 71 (these nine passed the full tests by themselves, `claude/alpha-join-4` `78bf6b3ac`), and 75, 76, 77, 78, 79, 82, 84, 85, 86.
-- Under way since 01:55: its build and its full tests. If only the 26 known failures are there: a short look at the built game, then push it to `try/editor`, open the pull request into `test-client` and merge it.
-- If they fail: find the one that causes it, or push `claude/alpha-join-4` alone, which is tested.
-- Played on the nine: a saved game, the zoom to the galaxy, flying, getting out on the rose lakes and on the Berrotur's fields, a month's skip, Undo (the save is exactly as before).
-- Mended on the way (`db903cf7c`): 59 gave the air a uniform named `glow`, which the guns in his hands have too, so no gun was drawn on any world. A new uniform in `walk/air.js` needs a name nobody else has.
+**In 0.0.39 (group A):** 57, 59, 60, 62, 63, 66, 68, 70, 71, 75, 76, 77, 78, 79, 82, 84, 85, 86. The full tests ran on exactly this commit: only the 26 known failures. (One test file, weaponsSix, was stopped by mistake in that run and passed when run again alone.)
+- The list of everything the AI is told (`node scripts/rules/build.mjs`) comes out the same from 0.0.38 and from this one. Compare it for each group: the test "no secret rules" fails anyway, so by itself it would hide something new.
+- Not looked at in the built game: walking on the Hrogarn's and the Ordin's worlds, the Ouranth's gate, meeting the Liss.
+- A new uniform in `walk/air.js` needs a name nobody else has: 59 had one named `glow`, as the guns in his hands do, and no gun was drawn on any world (mended in `db903cf7c`).
 - Notices: a new one must have the day 2027-01-03 or later, or it stands under those that have gone out and nobody is shown it.
 
-**After them:** the ships button and what the bug threads send, then 83 (its thread says when it is ready), 65 (heavy in memory: 441 MB of ground), 50. The owner wants everything that passes sent out through the night of 30 December, until about 13:30; reports on GitHub are mended by the thread "Fix bugs reported on GitHub".
+**Its Windows build is run 52662588818**, started 02:24, about 14 minutes; not checked yet when this was written. Then: does it update from 0.0.38, and does its server start.
+
+**Next, group B, on the branch `claude/alpha-join-7` (`11f42c0d3`), not yet in `try/editor`:** 87, 88, 89, 90, 92, 94, 95, 96, 97, 98, 99, 100, 101, 103, and the newer commit of 78. Joined, the notice, colour and word list tests pass. Still to do: build, full tests, playing. Then the same way: push to `try/editor`, a pull request into `test-client`, merge.
+
+**After them:** 105 (Juno's mouth), 83 (new land for ordinary planets), 65 (heavy in memory), 50, and what comes in. The owner wants everything that passes sent out through the night of 30 December, until about 13:30, and wants the list of open pull requests looked at before each group.
+
+**102 waits for the owner:** its limit is "In the towns of the green Liss and the Velune one can no longer jump over the rails at the edge."
 
 **Left out:** 69 (the Kessari woman), until the owner has read one line of its text about who never gets her face by chance.
 
@@ -135,7 +140,7 @@ Say what is out, what you looked at and what you didn't. Then the top of [BOARD.
 **Open pull requests** (trial merges against `29c335abc`):
 | Number | What | What it needs |
 |---|---|---|
-| 65 | Black basalt coast | after 59, and after its thread says it is lighter |
+| 65 | Black basalt coast | 59 is in; its thread says it is lighter (323 MB). In the group after B |
 | 69 | A Kessari woman and her skin | the owner's answer to one line. Small clash with 70 in the two head lists: keep both |
 | 50 | People move like people | the owner's yes to all five moves. Clashes with 21 in `src/SceneMaker/js/move/rig.js`: heels, and rolling over the toes. Merge the two, then look at people walking in heels |
 | 3, 4 | Rover, water terraces | drafts |
