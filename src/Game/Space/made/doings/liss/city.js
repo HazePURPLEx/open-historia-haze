@@ -16,7 +16,7 @@ export default {
   box: [-260, 280, -1380, 200], part: [-250, 270, -1370, 190], houses: feet, stands: marks.flatMap(({ shape, at: [x, z], wide: w }) => { const r = wide[shape] || (shape === "pool" ? 1 : 0); return r ? [[x, z, r * w]] : []; }), pools: marks.filter(({ shape }) => shape === "pool").map(({ at: [x, z], wide: w }) => [x, z, w]),
 };
 /** Its people (crowd/), for cityWalk.js `crowd`: `file`: their pack, `residents(made)`: the game's own whole models for whoever is close, or null. */
-export const lissCrowd = ({ file, residents = null, whole = 6, most = 1200 }) => async ({ made, clear, hour }) => {
+export const lissCrowd = ({ file, residents = null, whole = 4, kept = 6, most = 1200 }) => async ({ made, clear, hour }) => {
   const [{ createCrowd }, { placeOfCityBy }, { default: people }] = await Promise.all([import("../../crowd/crowd.js"), import("../../crowd/ofCity.js"), import("../../crowd/peoples/liss.js")]), [place, pack, folk] = await Promise.all([placeOfCityBy({ city: say.city, besides: made.land.besides, clear, near: { x: 0, z: -500, r: 760 } }), file(people.pack), residents ? residents(made, people.dressed) : null]);
-  return createCrowd({ made, place, people, file: pack, most, hour, whole: folk ? whole : 0, folk });
+  return createCrowd({ made, place, people, file: pack, most, hour, whole: folk ? whole : 0, kept, folk });
 };

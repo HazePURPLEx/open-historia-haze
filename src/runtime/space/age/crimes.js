@@ -36,8 +36,9 @@ export const cityRules = (world) => Object.freeze({
 });
 
 const DID = Object.freeze({ 1: "fired a weapon", 2: "hurt somebody", 3: "killed somebody", 4: "killed a guard", 5: "attacked" });
+/* (In the middle of a sentence.) */ const within = (name) => (/^The\s/.test(name) ? `the${name.slice(3)}` : name);
 const saidOf = ({ step, killed, guards, attacked, died }, people) => {
-  const what = died.length ? `killed ${died.map(({ name }) => name).join(" and ")}` : step === 5 ? `${DID[5]} ${attacked || "one of their high people"}` : guards ? `killed ${many(guards, "guard", "guards")}` : killed > 1 ? `killed ${killed} people` : DID[Math.min(3, step)];
+  const what = died.length ? `killed ${died.map(({ name }) => within(name)).join(" and ")}` : step === 5 ? `${DID[5]} ${within(attacked) || "one of their high people"}` : guards ? `killed ${many(guards, "guard", "guards")}` : killed > 1 ? `killed ${killed} people` : DID[Math.min(3, step)];
   return `You ${what} ${inCity(people)}`;
 };
 /**

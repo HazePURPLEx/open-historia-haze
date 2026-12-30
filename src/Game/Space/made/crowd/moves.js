@@ -17,7 +17,7 @@ const stands = (x, t, { stand, wide }, { on = 1, sway = 1, deep = 1 } = {}) => {
 const head = (x, turn, nod = 0, tip = 0) => { x[NT] = turn * RAD; x[NN] = nod * RAD; x[NK] = tip * RAD; };
 const mixHand = (x, k, to, much, more) => { const i = ARM[k], was = [x[i + AO], x[i + AU], x[i + AF], x[i + ELB], x[i + PALM], x[i + BEND], ...HANDS.relaxed.map((_, n) => x[i + FING + n])]; hand(x, k, to, more); [AO, AU, AF, ELB, PALM, BEND, ...HANDS.relaxed.map((_, n) => FING + n)].forEach((o, n) => { x[i + o] = was[n] + (x[i + o] - was[n]) * much; }); };
 
-const gait = (speed, more = () => {}, seconds = 1) => ({ many: 24, speed, stride: strideOf(speed), goes: true, row(x, t, build) { goes(x, { speed, step: t, seconds, luck: 0.31 }, build); more(x, t, build); } });
+const gait = (speed, more = () => {}, seconds = 1) => ({ many: 24, speed, stride: strideOf(speed), goes: true, row(x, t, build) { /* (always as with free legs: in a long skirt gait.js takes three steps where others take two, and what goes round and round would begin each round on the other foot) */ goes(x, { speed, step: t, seconds, luck: 0.31 }, build.hem ? { ...build, hem: false } : build); more(x, t, build); } });
 const still = (seconds, row, more = {}) => ({ many: Math.round(seconds * 7), seconds, row, ...more });
 const behind = (x, t) => { for (const k of [0, 1]) hand(x, k, [-0.24 + 0.05 * k, -0.79, -0.27], { elbow: 28, bend: 0, palm: -40, shape: "clasp" }); void t; };
 const holds = (x, bob = 0) => { for (const k of [0, 1]) hand(x, k, [-0.02, -0.6 + bob, 0.56], { elbow: 14, bend: 4, palm: 62, shape: "hold" }); x[CL] -= 3 * RAD; };
@@ -47,6 +47,8 @@ export const clipsFor = (drawn) => {
     easy: gait(1.05, swings(hips)), brisk: gait(1.55, (x) => { swings(hips * 0.9)(x); x[LEAN] += 1.5 * RAD; }), proud: gait(1.15, (x) => { swings(her ? 1.8 : 1.0)(x); x[CL] -= 4 * RAD; x[NN] -= 2 * RAD; }), loose: gait(1.25, (x, t) => { swings(her ? 1.1 : 1.25)(x); x[CL] += 4 * RAD; x[NN] += 1 * RAD; x[CS] += 2 * s_(t, 1, 0.1) * RAD; }),
     stroll: gait(0.8, (x, t) => { swings(hips)(x); behind(x, t); x[CL] -= 1 * RAD; x[NN] += 4 * RAD; }), reads: gait(0.95, (x, t) => { swings(hips * 0.8)(x); pane(x, t); x[NN] += 19 * RAD; x[CL] += 3 * RAD; x[NT] = 0; }),
     carries: gait(0.98, (x, t) => { swings(hips * 0.6)(x); holds(x, 0.012 * s_(t, 2)); x[LEAN] -= 2.5 * RAD; }), bag: gait(1.2, (x, t) => { swings(hips)(x); hand(x, 1, [-0.10, 0.02 + 0.01 * s_(t, 2), 0.24], { elbow: 14, bend: -10, palm: 20, shape: "curled" }); }), runs: gait(2.9, swings(her ? 1.1 : 0.8)),
+    // The first and the last step, and turning round where one stands: small ones.
+    treads: { ...gait(0.38, swings(hips)), stride: 0.7 },
     // Standing.
     stand: still(9, (x, t, b) => { stands(x, t, b, { on: 1 }); head(x, 16 * s_(t, 1) + 7 * s_(t, 2, 0.2), 2 * s_(t, 2)); }), waits: still(9, (x, t, b) => { stands(x, t, b, { on: -1, deep: 1.25 }); mixHand(x, 0, [-0.2, -0.52, 0.34], 1, { elbow: 22, bend: 4, palm: 20, shape: "clasp" }); mixHand(x, 1, [-0.26, -0.56, 0.34], 1, { elbow: 22, bend: 4, palm: 20, shape: "clasp" }); head(x, 24 * soft(0.5 + s_(t, 1)) - 6, 1 + 2 * s_(t, 1, 0.3)); }),
     folds: still(9, (x, t, b) => { stands(x, t, b, { on: 1, deep: 1.1 }); for (let k = 0; k < 2; k += 1) hand(x, k, k ? [-0.36, -0.4, 0.4] : [-0.3, -0.48, 0.34], { elbow: 30, bend: 0, palm: 30 }); head(x, 14 * s_(t, 1, 0.3), 1 + 2 * s_(t, 2)); }), behind: still(9, (x, t, b) => { stands(x, t, b, { on: 1, deep: 0.5 }); behind(x, t); x[CL] -= 2 * RAD; head(x, 13 * s_(t, 1), -3 + 2 * s_(t, 1, 0.2)); }),

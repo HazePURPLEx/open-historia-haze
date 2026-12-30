@@ -8,6 +8,7 @@ import { createRockets, harmAt } from "../../arms/rockets.js";
 import { createShooter, swept, waysOf } from "../../arms/shooter.js";
 import { createSounds } from "../../arms/sounds.js";
 import { createSparks } from "../../arms/sparks.js";
+import { fitted } from "../look.js";
 import { lit } from "./shown.js";
 
 const BIG = { pistol: 0.7, shotgun: 0.5, rifle: 0.9, long: 1.8, coil: 1.8 }, HARD = { head: 3, body: 1, legs: 0.6 };
@@ -15,7 +16,7 @@ const BIG = { pistol: 0.7, shotgun: 0.5, rifle: 0.9, long: 1.8, coil: 1.8 }, HAR
 export const createGun = ({ made, walker, solid, meets, hurts, near, fired = () => {}, struck = () => {}, dust = "#b9c4c4", dice = Math.random, calm = false }) => {
   // (All of it hangs under one group, which is where lit() looks for what still needs its last step.)
   const root = new Group(); made.scene.add(root); const { camera, all: here } = made, { me } = walker, all = { ...airOf({ air: 0.9, water: 0, life: 0, light: 1 }, { dust, sand: dust }), grain: here.grain, seconds: here.seconds }; all.toSun.value = here.toSun.value; const night = here.lamps?.value > 0; all.sunTint.value.set(night ? "#5f7f8c" : "#ffe9cf");
-  const ground = (x, z) => made.ground(x, z, me.y + 1), hold = createHold({ scene: root, camera, all }), sparks = createSparks(root, { ground, light: all.sunTint.value.clone().multiplyScalar(1.5), caseStuff: hold.stuff }), blasts = createBlasts(root, { all, stuff: hold.stuff, ground }), sounds = createSounds(), guns = new Map(); let gun = null, id = "", back = 0, marked = 0, awake = false; lit(root); hold.away();
+  const ground = (x, z) => made.ground(x, z, me.y + 1), hold = createHold({ scene: root, camera, all }), sparks = createSparks(root, { ground, light: all.sunTint.value.clone().multiplyScalar(1.5), caseStuff: hold.stuff }), blasts = createBlasts(root, { all, stuff: hold.stuff, ground }), sounds = createSounds(), guns = new Map(); let gun = null, id = "", back = 0, marked = 0, awake = false; const rack = new Group(); rack.visible = false; root.add(rack); fitted(hold.stuff, here); lit(root); hold.away();
   const eye = () => [camera.position.x, camera.position.y, camera.position.z], look = () => { const up = Math.cos(me.up); return [Math.sin(me.turn) * up, Math.sin(me.up), -Math.cos(me.turn) * up]; }, pan = (x, z) => { const dx = x - me.x, dz = z - me.z, l = Math.hypot(dx, dz) || 1; return Math.max(-0.9, Math.min(0.9, (dx * Math.cos(me.turn) + dz * Math.sin(me.turn)) / l)); };
   /** The wall or the ground in the way: { far, wall }, or null within `most`. */
   const stops = (from, way, most) => { let last = 0; const at = (t) => from.map((v, k) => v + way[k] * t), in_ = (t) => { const p = at(t); return p[1] < ground(p[0], p[2]) ? 1 : solid(p[0], p[1], p[2]) ? 2 : 0; }; for (let t = 0.4; t < Math.min(most, 420); t += 0.35 + t * 0.006) { const what = in_(t); if (what) { let a = last, b = t; for (let n = 0; n < 8; n += 1) { const m = (a + b) / 2; if (in_(m)) b = m; else a = m; } return { far: b, wall: what === 2 }; } last = t; } return null; };
@@ -43,6 +44,8 @@ export const createGun = ({ made, walker, solid, meets, hurts, near, fired = () 
   const quiet = () => { if (awake) sounds.beam(false); };
   return {
     sounds, sparks, blasts, hold, get gun() { return gun; }, get id() { return id; }, /** That he has just hit somebody, 0 to 1. */ get marked() { return marked / 0.14; },
+    /** Those he may take later, [{ arm, look }]: made now, and in the scene where nobody sees them, so that nothing stops the picture when he draws one. */
+    async readies(list) { for (const { arm, look } of list) { try { rack.add(await hold.makes(arm, look)); } catch (error) { console.warn("[city law] a weapon could not be made ready", error); } } lit(root); },
     /** Takes that thing of his in his hands: { id, arm, look }, or puts away what he holds (null). */
     take(one) { quiet(); if (!one) { gun = null; id = ""; hold.away(); return; } if (id !== one.id) { if (!guns.has(one.id)) guns.set(one.id, createShooter({ kind: one.arm })); gun = guns.get(one.id); id = one.id; Object.assign(gun, { draw: 0, aim: 0, loading: false, load: 0 }); } hold.take(one.arm, one.look); lit(root); },
     /** So that sound may be made: a key or the mouse was pressed. */ wake() { sounds.wake?.(); awake = true; },
