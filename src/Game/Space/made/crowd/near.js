@@ -6,6 +6,7 @@ import { NT as TURNS, SIZE } from "../../../../SceneMaker/js/move/rig.js";
 import { fitted } from "../look.js";
 import { thinned } from "../thinner.js";
 import { clipsFor } from "./moves.js";
+import { glowed } from "./figures.js";
 
 const NEAR = 5, LEAVES = 6.5, WANTS = 22, SOFT = 0.35;
 /** `folk`: arms/people.js createPeople's; `all`: made/scene.js's, for this world's air and light; `pack`: pack.js's; `most`: how many whole models at once; `kept`: so many looks have theirs made by `ready`, before he walks, and none is made later (making one stops the page); without it they are made as he goes; `rowOf(look)`: what `folk.fill` needs to know of somebody of that look, or null if there is no whole model. */
@@ -16,7 +17,7 @@ export const createNear = ({ folk, all, pack, most = 8, kept = 0, rowOf }) => {
   const poses = (body) => (x) => { const { who } = body; if (!who) return; const own = clips[body.drawn], { view } = body.one; own[names.get(who.clip)].row(x, who.phase - Math.floor(who.phase), view); if (who.mix > 0 && who.clipB) { own[names.get(who.clipB)].row(other, who.phaseB - Math.floor(who.phaseB), view); const k = who.mix * who.mix * (3 - 2 * who.mix); for (let n = 0; n < SIZE; n += 1) x[n] += (other[n] - x[n]) * k; } x[TURNS] += who.look; };
   const make = (which, body) => {
     making = true; const row = { ...rowOf(pack.looks[which]), stays: true, x: 0, z: 0, turn: 0 }; if (body) { leaves(body); folk.leave(body.row); bodies.splice(bodies.indexOf(body), 1); } const it = { which, drawn: pack.looks[which].drawn, row, one: null, who: null, idle: 0 }; row.acts = { step() {}, pose: poses(it) }; bodies.push(it);
-    return folk.fill([row], () => {}, { awaits: true }).then(() => { if (gone) return; it.one = row.body; it.one.view.person.root.traverse((mesh) => { mesh.castShadow = false; for (const material of [mesh.material].flat()) fitted(material, all); mesh.userData.clear = true; /* (their shadow is the double's: figures.js) */ }); thins.push(thinned(it.one.view.person.root).then((thin) => { it.thin = thin; })); }).finally(() => { making = false; });
+    return folk.fill([row], () => {}, { awaits: true }).then(() => { if (gone) return; it.one = row.body; it.one.view.person.root.traverse((mesh) => { mesh.castShadow = false; for (const material of [mesh.material].flat()) { glowed(material); fitted(material, all); } mesh.userData.clear = true; /* (their shadow is the double's: figures.js) */ }); thins.push(thinned(it.one.view.person.root).then((thin) => { it.thin = thin; })); }).finally(() => { making = false; });
   };
   return {
     bodies, /** Makes those who are near where he begins, before he sees them, or with `kept` the first so many looks, all at once. `tell`: how far it is, 0 to 1. */
