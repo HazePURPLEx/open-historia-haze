@@ -3,6 +3,7 @@
 import { BufferAttribute, BufferGeometry, Color, IcosahedronGeometry, InstancedMesh, Matrix4, Quaternion, Vector3 } from "three";
 import { mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { hash, step } from "../ground/land.js";
+import { coarse } from "./coarse.js";
 import { createBroad, createGrassShape, createTreeShapes, many, slim } from "./green.js";
 import { driftStuff, rockStuff } from "./groundLook.js";
 import { loadScans } from "./scans.js";
@@ -30,7 +31,7 @@ export const MOST_GRASS = 14000;
 /** Grass gets thinner and lower towards the edge of what is drawn round x, z, so that it has no edge. */
 export const thinned = (x, z) => (one) => { const k = 1 - step(12, 34, Math.hypot(one.x - x, one.z - z)); return hash(one.id, 9, 88) > k * 1.15 ? null : k > 0.95 ? one : { ...one, tall: one.tall * (0.35 + 0.65 * k), r: one.r * (0.6 + 0.4 * k) }; };
 /** What strewn.js is told of a world with a theme of its own (runtime/space/age/worldThemes.js). */
-export const themed = (theme) => (theme ? { woods: theme.woods, shrubs: theme.bushes, reeds: Boolean(theme.bog && !theme.bog.lava && !theme.bog.ice), molten: Boolean(theme.bog?.lava), bare: Boolean(theme.lost || theme.glass || theme.springs), stones: theme.stones ?? true, grassy: !theme.meadow } : {});
+export const themed = (theme) => (theme ? { woods: theme.woods, shrubs: theme.bushes, reeds: Boolean(theme.bog && !theme.bog.lava && !theme.bog.ice), molten: Boolean(theme.bog?.lava), bare: Boolean(theme.lost || theme.glass || theme.springs), stones: theme.stones ?? true, grassy: !theme.meadow && !theme.steps } : {});
 const split = (rows, n) => { const out = Array.from({ length: n }, () => []); for (const one of rows) out[one.id % n].push(one); return out; };
 
 /**
@@ -42,9 +43,9 @@ export const createOutdoors = ({ all, stuff, look, height, sea, bars, seed = 0, 
   const how = themed(theme), ice = Boolean(theme?.bog?.ice);
   let strewn = createStrewn({ height, sea, bars, seed, keepOff, green: grows, ...how }), { fields } = strewn; const rocky = rockStuff(all, look, ice, theme?.rock || null), held = [rocky], meshes = [], keep = (one) => { held.push(one.mesh); meshes.push(one.mesh); return one; };
   const whole = [1, 2, 3, 4].map((n) => rock(n, 4)), plain = [1, 2, 3, 4].map((n) => rock(n, 1)); held.push(...whole, ...plain);
-  const close = whole.map((shape) => keep(stones(shape, rocky, 160, true))), away = plain.map((shape) => keep(stones(shape, rocky, 1400, false))), tiny = plain.map((shape) => keep(stones(shape, rocky, 1200, true))), chips = whole.map((shape) => keep(stones(shape, rocky, 260, true))), pebbles = plain.map((shape) => keep(stones(shape, rocky, 500, false)));
+  const close = whole.map((shape) => keep(stones(shape, rocky, 160, true))), less = whole.map((shape) => keep(stones(shape, rocky, 160, true))), away = plain.map((shape) => keep(stones(shape, rocky, 1400, false))), tiny = plain.map((shape) => keep(stones(shape, rocky, 1200, true))), chips = whole.map((shape) => keep(stones(shape, rocky, 260, true))), pebbles = plain.map((shape) => keep(stones(shape, rocky, 500, false)));
   const bank = drift(), blown = new InstancedMesh(bank, driftStuff(all, look, ice), 90), way = new Vector3(); blown.receiveShadow = true; blown.frustumCulled = false; blown.count = 0; blown.renderOrder = -4; held.push(bank, blown.material, blown); meshes.push(blown); blown.setColorAt(0, hue.setRGB(1, 1, 1)); let gone = false, high = height, toned = tone;
-  loadScans().then((real) => { if (!real || gone) return; close.forEach((one, n) => one.shape(real[n].whole)); chips.forEach((one, n) => one.shape(real[n].whole)); for (const set of [away, tiny, pebbles]) set.forEach((one, n) => one.shape(real[n].plain)); last = fine = null; });
+  loadScans().then((real) => { if (!real || gone) return; close.forEach((one, n) => one.shape(real[n].whole)); const simple = real.map((one) => coarse([one.whole], 0.13)); held.push(...simple); for (const set of [less, chips]) set.forEach((one, n) => one.shape(simple[n])); for (const set of [away, tiny, pebbles]) set.forEach((one, n) => one.shape(real[n].plain)); last = fine = null; });
   // What broke off a stone lies round it.
   const pieces = (rows) => rows.flatMap(({ x, z, r, id }) => (r > 6 ? [] : Array.from({ length: 2 + Math.floor(hash(id, 11, 88) * 5) }, (_, n) => { const a = hash(id, 20 + n, 88) * 6.283, out = r * (1.15 + 1.1 * hash(id, 30 + n, 88)), at = x + Math.cos(a) * out, to = z + Math.sin(a) * out; return { x: at, z: to, y: high(at, to) + 0.09 * r * step(1.8, 1.1, out / r), r: Math.min(0.42, r * (0.10 + 0.24 * hash(id, 40 + n, 88) ** 2)), id: (id ^ Math.imul(n + 1, 0x2545f49)) & 0x7ffffff }; })));
   // (The bank lies as the ground does there.)
@@ -58,7 +59,7 @@ export const createOutdoors = ({ all, stuff, look, height, sea, bars, seed = 0, 
   const woods = createWoods(look); held.push(woods); woods.begin(strewn.thick);
   let last = null, busy = true, fine = null, hole = null; const from = (rows, x, z, reach) => { mossy(rows); const near = [], far = []; for (const one of rows) (Math.hypot(one.x - x, one.z - z) < reach ? near : far).push(one); return [near, far]; };
   const draw = (x, z) => {
-    const [near, far] = from([...fields.middle.round(x, z), ...fields.big.round(x, z)], x, z, 70); split(near, 4).forEach((rows, k) => close[k].fill(rows)); banks(near.filter((one) => one.r > 0.45)); split(far, 4).forEach((rows, k) => away[k].fill(rows));
+    const [near, far] = from([...fields.middle.round(x, z), ...fields.big.round(x, z)], x, z, 70); /* (A stone he sees from more than eighteen times its size off has less than half as many corners: the eye can't tell.) */ const big_ = near.filter((one) => Math.hypot(one.x - x, one.z - z) < one.r * 18 + 9); split(big_, 4).forEach((rows, k) => close[k].fill(rows)); split(near.filter((one) => !big_.includes(one)), 4).forEach((rows, k) => less[k].fill(rows)); banks(near.filter((one) => one.r > 0.45)); split(far, 4).forEach((rows, k) => away[k].fill(rows));
     if (green) { const stout = [], [there, off] = from(fields.trees.round(x, z), x, z, 105); const others = full ? there.filter((one) => { const as = broadly(one); if (as) stout.push({ ...one, r: as.r * 0.8, y: one.y - 0.2, tall: as.tall }); return !as; }) : there; if (full) split(stout, 3).forEach((rows, k) => { full[k].wood.fill(rows.slice(0, 260)); full[k].leaves.fill(rows.slice(0, 260)); }); split(others, 3).forEach((rows, k) => { const set = rows.map((one) => ({ ...one, r: one.r * 0.8, y: one.y - 0.2, tall: theme ? slim(one.id) : 1 })); wood[k].wood.fill(set.slice(0, 260)); wood[k].leaves.fill(set.slice(0, 260)); }); balls.fill(off.slice(0, 9000).map((one) => { const as = broadly(one); return as ? { ...one, r: as.r * 0.92, y: one.y + as.r * as.tall * 1.1, tall: as.tall * 1.05 } : { ...one, y: one.y + one.r * 0.75, tall: 1.15 }; })); low.fill(fields.bushes.round(x, z).slice(0, 1500).map((one) => ({ ...one, y: one.y + one.r * 0.5 }))); }
   };
   const drawFine = (x, z) => { split(mossy(fields.pebbles.round(x, z)), 4).forEach((rows, k) => pebbles[k].fill(rows)); const [near, far] = from(fields.small.round(x, z), x, z, 12); split(far, 4).forEach((rows, k) => tiny[k].fill(rows)); split([...near, ...mossy(pieces(fields.middle.round(x, z, 40)))], 4).forEach((rows, k) => chips[k].fill(rows)); grass?.fill(fields.grass.round(x, z).slice(0, MOST_GRASS).map(thinned(x, z)).filter(Boolean)); };

@@ -23,6 +23,7 @@ import { decodeCompleteJumpEventArray, decodeSpilledJumpEnvelope, extractJsonArr
 import { PLACE_FEED_MAX_TRENDS } from "../../runtime/placeFeed.js";
 import { AIR_ROLES, OPERATION_APPROACHES, WAR_ROOM_ORDERS, WAR_ROOM_STANCES } from "../../runtime/fronts/constants.js";
 import { FRONT_ORDERS_FIELD } from "./nativeFrontLedger.js";
+import { answerInShape } from "./answerShape.js";
 import { SEAT_ADVICE_ANSWER_SCHEMA, SEAT_ADVICE_FIELD } from "./seatAdvice.js";
 import { PARTY_ROLES } from "../../runtime/politics.js";
 import { POLITICAL_SYSTEM_TYPES } from "../../runtime/politicalActors.js";
@@ -6251,7 +6252,11 @@ const looksLikeBareEvent = (entry) => isPlainRecord(entry)
   && [entry.title, entry.headline].some((text) => typeof text === "string" && text.trim())
   && [entry.description, entry.summary, entry.date].some((text) => typeof text === "string" && text.trim());
 
+// The answers of one small form each, read in the shape they were asked in (answerShape.js). The others have readers of their own, below.
+const SMALL_FORMS = new Set(["phoneText", "phoneGroup", "rostraMessage", "datingProfiles", "newPerson", "makerPerson", "actions", "descriptionToAction"]);
+
 export const normalizeGameplayPayload = (taskKey, value) => {
+  if (SMALL_FORMS.has(taskKey)) value = answerInShape(GAMEPLAY_SCHEMAS[taskKey], value);
   if (taskKey === "chatActions") return normalizeChatActionsShape(value);
   if (taskKey === "pregameHistory") return normalizePregameHistoryShape(value);
   if (taskKey === "idleDiplomacy") return normalizeIdleDiplomacyShape(value);
@@ -6431,13 +6436,16 @@ const PHONE_TEXT_EMPTY = Object.freeze({
   role: "", more: [], style: "", planAction: "none", planWhat: "", planDate: "", planTime: "", planWhere: "",
   feeling: "same", feelingWhy: "", memory: "", photo: "", heat: 0, endsCall: false, records: [],
 });
-export const withPhoneTextDefaults = (value) => {
+const withEmpties = (value, empties) => {
   if (!value || typeof value !== "object" || Array.isArray(value)) return value;
-  for (const [key, empty] of Object.entries(PHONE_TEXT_EMPTY)) {
+  for (const [key, empty] of Object.entries(empties)) {
     if (!Object.hasOwn(value, key) || value[key] === null) value[key] = Array.isArray(empty) ? [] : empty;
   }
   return value;
 };
+export const withPhoneTextDefaults = (value) => withEmpties(value, PHONE_TEXT_EMPTY);
+// The same for a group chat's plan, which most answers haven't got.
+const PHONE_GROUP_EMPTY = Object.freeze({ planAction: "none", planWhat: "", planWith: "", planDate: "", planTime: "", planWhere: "" });
 
 // A time-skip event the model wrote without a title, though its description says what happened: the title is the
 // description's first sentence, cut to a headline (owner's call, 2026-12-21: with reasoning off, DeepSeek left event 5's
@@ -6467,6 +6475,7 @@ export const withEventTitles = (value) => {
 
 export const validateGameplayPayload = (taskKey, value, { customTurnRows = null } = {}) => {
   if (taskKey === "phoneText") withPhoneTextDefaults(value);
+  if (taskKey === "phoneGroup") withEmpties(value, PHONE_GROUP_EMPTY);
   if (taskKey === "jumpForward" || taskKey === "autoJumpForward") withEventTitles(value);
   const baseSchema = GAMEPLAY_SCHEMAS[taskKey];
   const schema = baseSchema && customTurnTask(taskKey) && Array.isArray(customTurnRows) ? checkedCustomTurnSchema(baseSchema,customTurnRows) : baseSchema;

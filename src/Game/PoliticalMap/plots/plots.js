@@ -9,7 +9,7 @@ import { TILE_KM } from "./findPlots.js";
 // As near as this, plots can be pressed: from here on the streets are far enough apart.
 export const PLOTS_FROM = scaleOfZoom(14.5);
 // Further than the edge of the screen, in tiles: a plot is found once all of it is in what is looked at. And how long till tiles that didn't come are asked for again.
-const NONE = Object.freeze([]), BEYOND = 0.5, AGAIN_MS = 20_000;
+const NONE = Object.freeze([]), BEYOND = 0.5, AGAIN_MS = 20_000, ADDRESS_MS = 700;
 
 // The tiles round a view: { from: [x, y], wide, high }.
 export const tilesFor = ({ x, y, k, width, height }) => {
@@ -20,25 +20,27 @@ export const plotUnder = (plots, x, y) => plots.find(({ box, rings }) => { const
 
 // `address()`: where the street map's tiles are, "" while it has none. `onFound()`: there are other plots than before.
 export const createPlots = ({ address, onFound, make = () => new Worker(new URL("./plotWorker.js", import.meta.url), { type: "module", name: "openhistoria-plots" }) }) => {
-  let left = {}, worker = null, broken = false, ask = 0, asked = "", plots = [], again = 0;
+  let left = {}, worker = null, broken = false, ask = 0, asked = "", plots = [], places = null, again = 0;
   const forget = () => { asked = ""; };
   const start = () => {
     try { worker = make(); } catch (error) { broken = true; console.warn("[plots] the plots can't be found on this machine.", error); return; }
     worker.onmessage = ({ data }) => {
       if (data.ask !== ask) return;
-      plots = data.plots;
+      plots = data.plots; places = data.missing && !data.places?.length ? places : data.places || NONE;
       clearTimeout(again);
       if (data.missing) again = setTimeout(() => { forget(); onFound(); }, AGAIN_MS);
       onFound();
     };
-    worker.onerror = (event) => { event.preventDefault?.(); broken = true; plots = []; worker?.terminate(); worker = null; console.warn("[plots] finding the plots failed.", event.message); };
+    worker.onerror = (event) => { event.preventDefault?.(); broken = true; plots = []; places = NONE; worker?.terminate(); worker = null; console.warn("[plots] finding the plots failed.", event.message); };
   };
   return {
     // Told each view as it is drawn: asks for what it needs, once.
     look: (view) => {
       if (broken || view.k < PLOTS_FROM) return;
       const where = address(), tiles = where && tilesFor(view), key = where && `${where}|${tiles.from}|${tiles.wide}|${tiles.high}`;
-      if (!where || key === asked) return;
+      // (The street map says where its tiles are a moment after it is put on, and nothing else has this drawn again then.)
+      if (!where) { clearTimeout(again); again = setTimeout(onFound, ADDRESS_MS); return; }
+      if (key === asked) return;
       if (!worker) start();
       if (!worker) return;
       asked = key;
@@ -55,7 +57,9 @@ export const createPlots = ({ address, onFound, make = () => new Worker(new URL(
       const rest = left.of.get(plot.id);
       return rest && plotUnder([rest], x, y);
     },
-    destroy: () => { clearTimeout(again); worker?.terminate(); worker = null; broken = true; plots = []; },
+    // The bars, banks and shops on the same tiles (places/placesIn.js): the same list till there is another, null till there is one.
+    places: () => places,
+    destroy: () => { clearTimeout(again); worker?.terminate(); worker = null; broken = true; plots = []; places = NONE; },
   };
 };
 

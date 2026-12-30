@@ -1,0 +1,70 @@
+/*! Open Historia — his ships, beside Actions (ShipsPanel.jsx). AGPL-3.0-or-later. */
+.oh-ships { background: #0d1117; border-radius: 10px; bottom: calc(4.4rem + var(--oh-bars-up, 0px) + env(safe-area-inset-bottom, 0px)); box-shadow: 0 10px 30px rgba(0, 0, 0, .45); box-sizing: border-box; color: #f4f5f6; display: flex; flex-direction: column; font-family: Figtree, "Inter", system-ui, sans-serif; font-size: 1rem; left: calc(1.4rem + env(safe-area-inset-left, 0px)); line-height: 1.35; max-height: min(42rem, calc(100vh - 10.2rem - var(--oh-bars-up, 0px))); padding: .9rem 0 .7rem; position: fixed; width: 24rem; z-index: 10000; }
+.oh-ships button, .oh-ships input { font: inherit; }
+.oh-ships button { background: none; border: 0; border-radius: 7px; color: inherit; cursor: pointer; }
+.oh-ships :is(button, input):focus-visible { outline: 2px solid #f0b63d; outline-offset: -2px; }
+.oh-ships:focus { outline: none; }
+.oh-ships p { margin: 0; }
+.oh-ships header { align-items: center; display: flex; flex: none; gap: .7rem; padding: 0 .9rem .6rem; }
+.oh-ships header p { display: grid; flex: 1; min-width: 0; }
+.oh-ships header p > b { font-size: 1.2rem; font-weight: 700; line-height: 1.2; }
+.oh-ships header p > span { color: #c5cad0; }
+.oh-ships header > button { color: #aab1b8; flex: none; font-size: 1.5rem; height: 2.2rem; line-height: 1; padding: 0; width: 2.2rem; }
+.oh-ships header > button:first-child { margin-left: -.5rem; margin-right: -.3rem; }
+.oh-ships header > button:hover { background: #ffffff1a; color: #fff; }
+.oh-ships-day { white-space: nowrap; }
+.oh-ships-face { border-radius: 6px; display: block; flex: none; height: 2.6rem; object-fit: cover; overflow: hidden; width: 4.6rem; }
+.oh-ships-dot { --fleet: #d6a54b; align-items: center; display: flex; flex: none; height: 2.6rem; justify-content: center; width: 1.6rem; }
+.oh-ships-dot::before { background: var(--fleet); border-radius: 50%; box-shadow: 0 0 0 1px rgba(244, 241, 234, .25); content: ""; height: .85rem; width: .85rem; }
+.oh-ships-dot[data-colour=red] { --fleet: #d2473d; }
+.oh-ships-dot[data-colour=blue] { --fleet: #4c8fd6; }
+.oh-ships-dot[data-colour=green] { --fleet: #56a868; }
+.oh-ships-dot[data-colour=white] { --fleet: #f0ede4; }
+.oh-ships-dot[data-colour=orange] { --fleet: #e07b34; }
+.oh-ships-dot[data-colour=teal] { --fleet: #3fa9a3; }
+.oh-ships-dot[data-colour=brown] { --fleet: #91694a; }
+.oh-ships input { background: #1a2028; border: 1px solid #ffffff2e; border-radius: 8px; box-sizing: border-box; color: #f4f5f6; flex: none; margin: 0 .9rem .3rem; min-height: 2.5rem; padding: 0 .75rem; }
+.oh-ships input::-webkit-search-cancel-button { cursor: pointer; filter: grayscale(1) brightness(1.7); }
+.oh-ships input::placeholder { color: #a9b0b7; opacity: 1; }
+.oh-ships-list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 .5rem; scrollbar-width: thin; }
+.oh-ships h3 { color: #a9b0b7; font-size: .93rem; font-weight: 500; margin: 0; padding: .6rem .5rem .2rem; }
+.oh-ships section > p, .oh-ships-none { color: #c5cad0; padding: .2rem .5rem .5rem; }
+.oh-ships-none { padding: .2rem .9rem .6rem; }
+.oh-ships section > p b { color: #f4f5f6; font-weight: 600; }
+
+.oh-ships-one { align-items: center; display: flex; gap: .7rem; padding: .45rem .5rem; position: relative; text-align: left; width: 100%; }
+.oh-ships-one:hover, .oh-ships-place > button:hover { background: #ffffff17; }
+.oh-ships-one > p { display: grid; flex: 1; min-width: 0; }
+.oh-ships-one > p > b { font-weight: 600; }
+.oh-ships-one > p > span { color: #c5cad0; font-size: .93rem; }
+.oh-ships-one > em { color: #a9b0b7; font-size: .93rem; font-style: normal; max-width: 8rem; text-align: right; }
+.oh-ships-one > i:last-child { background: #ffffff1f; bottom: .15rem; height: 2px; left: 2.8rem; position: absolute; right: .5rem; }
+.oh-ships-one > i:last-child > b { background: #f0b63d; display: block; height: 100%; }
+
+.oh-ships-place > button { align-items: center; display: flex; gap: .8rem; justify-content: space-between; min-height: 2.3rem; padding: .25rem .5rem; text-align: left; width: 100%; }
+.oh-ships-place > button i { color: #a9b0b7; display: inline; font-size: .93rem; font-style: normal; margin-left: .5rem; }
+.oh-ships-place > button em { color: #c5cad0; flex: none; font-style: normal; font-variant-numeric: tabular-nums; }
+.oh-ships-place[data-open] { background: #ffffff12; border-radius: 9px; margin: .15rem 0; }
+.oh-ships-place[data-open] > button { font-weight: 600; }
+.oh-ships-place > div { color: #c5cad0; padding: 0 .5rem .6rem; }
+.oh-ships-place > div b { color: #f4f5f6; font-weight: 600; }
+.oh-ships-worlds { display: flex; flex-wrap: wrap; gap: .3rem; padding: .15rem 0 .5rem; }
+.oh-ships-worlds button { border: 1px solid #ffffff2e; border-radius: 99px; min-height: 2rem; padding: 0 .7rem; }
+.oh-ships-worlds button:hover { background: #ffffff17; }
+.oh-ships-worlds button[aria-pressed=true] { border-color: #f0b63d; color: #fff; }
+.oh-ships .oh-ships-go { background: #fff; color: #11151b; display: block; font-weight: 600; margin-top: .55rem; min-height: 2.5rem; width: 100%; }
+.oh-ships .oh-ships-go:hover { background: #e4e7ea; }
+.oh-ships > .oh-ships-go { margin: 0 .9rem .3rem; width: auto; }
+.oh-ships .oh-ships-all { color: #c5cad0; min-height: 2.2rem; padding: 0 .5rem; text-decoration: underline; text-underline-offset: .2em; }
+.oh-ships .oh-ships-all:hover { color: #fff; }
+.oh-ships footer { border-top: 1px solid #ffffff1f; flex: none; margin: .4rem .9rem 0; padding-top: .5rem; }
+.oh-ships footer button { min-height: 2.3rem; width: 100%; }
+.oh-ships footer button:hover { background: #ffffff17; }
+
+/* On a phone: from side to side, over the bar. */
+@media (max-width: 700px) {
+  .oh-ships { border-radius: 16px 16px 0 0; bottom: calc(4rem + env(safe-area-inset-bottom, 0px)); left: 0; max-height: min(34rem, calc(100dvh - 8rem)); padding-bottom: .4rem; right: 0; width: auto; }
+  .oh-ships input { font-size: 16px; min-height: 2.75rem; }
+  .oh-ships-place > button { min-height: 2.75rem; }
+  .oh-ships-worlds button { min-height: 2.5rem; }
+}

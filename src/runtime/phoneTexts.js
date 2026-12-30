@@ -13,6 +13,7 @@ import { normalizeRostra, threadPromptLines, threadWith, withDirectMessage, with
 import { CHIEF_ADVISOR_THREAD, advisorMessagesFor } from "./advisorThreads.js";
 import { cardRoleOf, kinCardIndex } from "./people.js";
 import { neverMet } from "./circle.js";
+import { normalizeMirrors } from "./mirrorsRecords.js";
 import { robotNamed, robotTexting, SHIP_COMPUTER } from "./robotPeople.js";
 import { datingMatch, groupsThisRound, normalizeDating, normalizeGroups } from "./phoneGroups.js";
 import { beatWithoutScene, sceneRun } from "./scene.js";
@@ -150,6 +151,18 @@ export const peopleOfHisLife = (world) => {
   // Those he has texted with, whoever they are; a country's conversation (phoneChats.js, `country`) is no person.
   for (const thread of normalizePhone(world?.phone).threads) if (!thread.country && !thread.robot) add(thread.author, thread.role);
   return people.slice(0, PEOPLE_MOST);
+};
+// The same as somebody who writes with him is told it: without his secret agents and a girlfriend he keeps secret, whom nobody else knows of
+// (circle.js), and one of the women of his past lives by what the world knows her as (mirrors.js), not by which of his lives she is from.
+// `to`, who always knows of themselves.
+export const peopleOthersKnow = (world, to = "") => {
+  const cards = new Map(list(world?.circle?.people).map((person) => [fold(person?.name), person])), mirrors = new Set(normalizeMirrors(world?.household?.mirrors).map((mirror) => fold(mirror.name)));
+  return peopleOfHisLife(world).flatMap((person) => {
+    const key = fold(person.name), card = cards.get(key);
+    if (key === fold(to)) return [person];
+    if (card?.group === "secret" || card?.hush) return [];
+    return [mirrors.has(key) && card ? { ...person, role: clip(card.role, 120) } : person];
+  });
 };
 // Where he studies and works, where a boss, a colleague or a classmate can text from; and where he studies nowhere
 // now, what he finished, so nobody takes a young man for a student ("sigh mother still things im styding?",

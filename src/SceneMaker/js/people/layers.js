@@ -114,10 +114,10 @@ export const above = (pair, pos, P, N, gap = .004) => {
   for (let k = 0; k < n; k++) { let m = 0, x = 0, y = 0, z = 0; for (const e of near[k]) { const q = over[e * 2 + 1] * 3; m += most[e]; x += N[q]; y += N[q + 1]; z += N[q + 2]; } if (!m) continue; m /= near[k].length * (Math.hypot(x, y, z) || 1); const o = over[k * 2] * 3; pos[o] += x * m; pos[o + 1] += y * m; pos[o + 2] += z * m; }
   return true;
 };
-/** A wide skirt hangs from the waist: standing and walking it goes only partly with the thighs in it, or its hem would jump up over the one in front and hang in points beside it. `part`: how much of the way its hem goes with them; `sat` (0 to 1): how far they sit, when it goes all the way. `legs`: which bones are a leg's; `root`: the bone of the hips, which has the rest. */
-export const hanging = ({ I, W }, legs, root, part, sat) => {
+/** A wide skirt hangs from the waist: standing and walking it goes only partly with the thighs in it, or its hem would jump up over the one in front and hang in points beside it. `part`: how much of the way its hem goes with them; `sat` (0 to 1): how far they sit, when it goes all the way. `legs`: which bones are a leg's; `root`: the bone of the hips, which has the rest. `whole`: a little of a leg gives way as much as all of it (a top, whose front has only a share of them). */
+export const hanging = ({ I, W }, legs, root, part, sat, whole = false) => {
   const J = I.slice(), V = W.slice();
-  for (let o = 0; o < J.length; o += 4) { let leg = 0, all = 0; for (let c = 0; c < 4; c++) { all += W[o + c]; if (legs[I[o + c]]) leg += W[o + c]; } if (!leg) continue; const share = leg / all, k = 1 - (1 - part) * (1 - sat) * share * share; let free = all; for (let c = 0; c < 4; c++) if (legs[I[o + c]]) { V[o + c] = Math.round(W[o + c] * k); free -= V[o + c]; } else free -= W[o + c]; let to = -1; for (let c = 0; c < 4; c++) if (W[o + c] && I[o + c] === root) to = c; if (to < 0) for (let c = 0; c < 4; c++) if (!W[o + c]) { to = c; J[o + c] = root; V[o + c] = 0; break; } if (to < 0) for (let c = 0; c < 4; c++) if (!legs[I[o + c]]) to = c; if (to >= 0) V[o + to] += free; }
+  for (let o = 0; o < J.length; o += 4) { let leg = 0, all = 0; for (let c = 0; c < 4; c++) { all += W[o + c]; if (legs[I[o + c]]) leg += W[o + c]; } if (!leg) continue; const share = leg / all, k = 1 - (1 - part) * (1 - sat) * (whole ? 1 : share * share); let free = all; for (let c = 0; c < 4; c++) if (legs[I[o + c]]) { V[o + c] = Math.round(W[o + c] * k); free -= V[o + c]; } else free -= W[o + c]; let to = -1; for (let c = 0; c < 4; c++) if (W[o + c] && I[o + c] === root) to = c; if (to < 0) for (let c = 0; c < 4; c++) if (!W[o + c]) { to = c; J[o + c] = root; V[o + c] = 0; break; } if (to < 0) for (let c = 0; c < 4; c++) if (!legs[I[o + c]]) to = c; if (to >= 0) V[o + to] += free; }
   return { I: J, W: V };
 };
 /** The weight of a cape on wide short sleeves: they lie closer round the arms (from `a` to `b`, left and right), by `much` of what they stand off. `share`: how far each point is the left and the right arm's (0 to 1), so that nothing breaks at the shoulder. */
@@ -197,9 +197,9 @@ export const slanting = (from, to, hip, hang) => {
   for (let i = 0; i < n; i++) { const k = soft((from[i * 3 + 1] - low) / .08); for (let c = i * 3; c < i * 3 + 3; c++) to[c] = own[c] + (to[c] - own[c]) * k; }
 };
 /** Trousers with a belt, a buckle and a chain of their own (`belted` in their file) are never pressed in under what is worn over them: that crumpled the metal. What is over them goes out instead, over one smooth
- *  round shape that holds all of it. `P`: the trousers' points now, `pos`: the other's, changed in place; `z0`: the middle of the hips, from the back to the front; `skip`: its sleeves. */
-export const overBelt = (pos, P, z0, skip = null, gap = .003) => {
-  const NA = 120, step = .005; let top = -9; for (let i = 1; i < P.length; i += 3) if (P[i] > top) top = P[i]; const low = top - .20, NY = Math.ceil((top + .02 - low) / step) + 1, at = (B, a, y) => (y < 0 || y >= NY ? 0 : B[y * NA + (a + NA) % NA]);
+ *  round shape that holds all of it. `P`: the trousers' points now, `pos`: the other's, changed in place; `z0`: the middle of the hips, from the back to the front; `skip`: its sleeves; `reach`: how far down from the belt there is something to go out over. */
+export const overBelt = (pos, P, z0, skip = null, gap = .003, reach = .20) => {
+  const NA = 120, step = .005; let top = -9; for (let i = 1; i < P.length; i += 3) if (P[i] > top) top = P[i]; const low = top - reach, NY = Math.ceil((top + .02 - low) / step) + 1, at = (B, a, y) => (y < 0 || y >= NY ? 0 : B[y * NA + (a + NA) % NA]);
   let G = new Float32Array(NA * NY); for (let i = 0; i < P.length; i += 3) { const y = Math.round((P[i + 1] - low) / step); if (y < 0 || y >= NY) continue; const x = P[i], z = P[i + 2] - z0, k = y * NA + (Math.round(Math.atan2(x, z) / (2 * Math.PI) * NA) + NA) % NA, r = Math.hypot(x, z); if (r > G[k]) G[k] = r; }
   const each = (f) => { const B = new Float32Array(G.length); for (let y = 0; y < NY; y++) for (let a = 0; a < NA; a++) B[y * NA + a] = f(a, y); G = B; };
   for (let k = 0; k < 2; k++) each((a, y) => { let m = 0; for (let e = -1; e < 2; e++) for (let b = -1; b < 2; b++) m = Math.max(m, at(G, a + b, y + e)); return m; });

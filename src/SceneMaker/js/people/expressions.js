@@ -1,6 +1,7 @@
 // What a face can do besides what came with the body (`x_…` in {who}.bin): cheeks that rise, lips that lift off the teeth, corners that sink, inner brows that draw up, one brow alone,
 // a lower lip under the teeth, half a smile. Each is worked out once from where this body's eyes, lips and teeth are, point by point of its skin, so it goes with every face made
 // of it. What the lids do is worked out for each face by itself (lids.js). `whole` says what goes with what. Pure numbers, no three.js.
+import { normals, spread } from "./figure.js";
 const soft = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, bell = (d, r) => Math.exp(-((d / r) ** 2)), hold = (v) => Math.min(1, Math.max(0, v || 0));
 /** The ones made here, after those of the body itself. `narrow` and `stare` are the lids'. */
 export const MORE = ["cheek", "lift", "down", "browIn", "browL", "tuck", "smirk", "teeth", "narrow", "stare"], OF_LIDS = ["narrow", "stare"];
@@ -50,6 +51,20 @@ export const expressions = (data, nor) => {
   // a lash goes with the skin it grows from
   if (data.lashOn) { const first = n - data.lashOn.length; for (const k of MORE) data.lashOn.forEach((r, j) => { for (let c = 0; c < 3; c++) out[k][(first + j) * 3 + c] = out[k][r * 3 + c]; }); }
   return data.more = out;
+};
+
+/** Everything this body's face can do, for each drawn corner of its head and its lashes: { names, head: [[how far it goes, how its facing changes], ...], lash }. Worked out once for each body, from the triangles round what moves (`tri`: all of them). */
+export const facesOf = (data, tri) => {
+  if (data.faced) return data.faced; const { meta } = data, n = data.pos.length / 3, base = normals(data.pos, tri, new Float32Array(n * 3)), more = expressions(data, base), far = [...meta.expr, ...MORE].map((k) => {
+    const full = more[k] ? Float32Array.from(more[k]) : new Float32Array(n * 3), ix = data[`x_${k}i`] ?? [], d = data[`x_${k}d`]; for (let i = 0; i < ix.length; i++) for (let c = 0; c < 3; c++) full[ix[i] * 3 + c] = d[i * 3 + c] * 5e-5; return [k, full]; });
+  const goes = new Uint8Array(n), turns = new Uint8Array(n), near = []; for (const [, full] of far) for (let i = 0; i < full.length; i++) if (full[i]) goes[(i / 3) | 0] = 1;
+  for (let t = 0; t < tri.length; t += 3) if (goes[tri[t]] || goes[tri[t + 1]] || goes[tri[t + 2]]) turns[tri[t]] = turns[tri[t + 1]] = turns[tri[t + 2]] = 1; for (let t = 0; t < tri.length; t += 3) if (turns[tri[t]] || turns[tri[t + 1]] || turns[tri[t + 2]]) near.push(tri[t], tri[t + 1], tri[t + 2]);
+  const round = Uint32Array.from(near), moved = new Float32Array(n * 3), nor = new Float32Array(n * 3), turn = new Float32Array(n * 3), out = { names: far.map(([k]) => k), head: [], lash: [] };
+  for (const [, full] of far) {
+    for (let i = 0; i < full.length; i++) moved[i] = data.pos[i] + full[i]; normals(moved, round, nor); for (let i = 0; i < n; i++) for (let c = i * 3; c < i * 3 + 3; c++) turn[c] = turns[i] ? nor[c] - base[c] : 0;
+    for (const [list, V] of [[out.head, data.headV], [out.lash, data.lashV]]) list.push([full, turn].map((of) => spread(of, V, 3, new Float32Array(V.length * 3))));
+  }
+  return data.faced = out;
 };
 
 /** A face as it was asked for, with what goes with it: a smile is in the cheeks and the lids too, lids go with the eyes, teeth show once the lips part. Everything in `f` stays what it is; `to` is filled and given back. */
