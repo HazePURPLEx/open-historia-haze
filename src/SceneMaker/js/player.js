@@ -18,11 +18,11 @@ import { DEFAULT_LOOK, loadPeople } from "./people/people.js"; import { headed }
 import { createStage } from "./stage/stage.js"; import { roomHere } from "./stage/away.js"; import { createBedding } from "./stage/bedding.js";
 
 // How long the most that is waited for till a place, and those in it, can be drawn (ms).
-const READY = 20000, pause = () => new Promise((on) => setTimeout(on, 0));
+const READY = 20000, SETTLE = .3, SETTLED = 2.6, pause = () => new Promise((on) => setTimeout(on, 0));
 const weak = () => (globalThis.navigator?.deviceMemory || 8) < 4 || (globalThis.navigator?.hardwareConcurrency || 8) < 4;
 export const openPlayer = async (root, { base = "assets/", light = weak(), quality = "auto", still = false, onProgress = null } = {}) => {
   const canvas = document.createElement("canvas"); Object.assign(canvas.style, { width: "100%", height: "100%", display: "block" }); root.append(canvas);
-  let gone = false, stage = null, cast = null, crew = null, bedding = null, scene = null, raf = 0, last = 0, seen = true, gap = 0, away = false, doing = false, framed = "", asked = 0, newest = null, getting = 0;
+  let gone = false, stage = null, cast = null, crew = null, bedding = null, scene = null, raf = 0, last = 0, seen = true, gap = 0, away = false, doing = false, framed = "", asked = 0, newest = null, getting = 0, follow = null;
   const dispose = () => { gone = true; cancelAnimationFrame(raf); eye?.disconnect(); document.removeEventListener("visibilitychange", wake); bedding?.dispose(); crew?.dispose(); cast?.dispose(); stage?.dispose(); canvas.remove(); };
   const wake = () => { if (!gone && !raf && seen && !document.hidden) { last = 0; raf = requestAnimationFrame(tick); } };
   const eye = globalThis.IntersectionObserver ? new IntersectionObserver(([e]) => { seen = e.isIntersecting; wake(); }) : null;
@@ -31,7 +31,7 @@ export const openPlayer = async (root, { base = "assets/", light = weak(), quali
   // At most sixty pictures a second, thirty where the machine is slow: two in a row later than that halve it.
   const tick = (ms) => {
     raf = 0; if (gone || !seen || document.hidden || getting) return; const dt = last ? Math.min(.05, (ms - last) / 1000) : 1 / 60; if (gap && last && ms - last < gap - 4) { raf = requestAnimationFrame(tick); return; } last = ms;
-    let moved = false; if (!away) for (const c of pairs()) moved = c.mover.update(dt) || moved; const swung = !away && loose(dt); bedding.set(away ? null : scene?.covers || null); const cloth = !away && bedding.tick(dt); stage.setLively(moved || away); const eased = stage.render(dt); stage.every = gap = stage.level === "low" ? 33 : 0; if (moved || swung || cloth || eased || (away && !still)) raf = requestAnimationFrame(tick); else stage.rest();
+    let moved = false; if (!away) for (const c of pairs()) moved = c.mover.update(dt) || moved; if (moved) keepUp(dt); const swung = !away && loose(dt); bedding.set(away ? null : scene?.covers || null); const cloth = !away && bedding.tick(dt); stage.setLively(moved || away); const eased = stage.render(dt); stage.every = gap = stage.level === "low" ? 33 : 0; if (moved || swung || cloth || eased || (away && !still)) raf = requestAnimationFrame(tick); else stage.rest();
   };
   try {
     [stage, cast] = await Promise.all([createStage(canvas, { base, quality }), loadPeople({ light, base, onProgress })]); if (gone) { stage.dispose(); cast.dispose(); return null; }
@@ -40,7 +40,9 @@ export const openPlayer = async (root, { base = "assets/", light = weak(), quali
   // The first go at a move is the slow one: got over with now, a little at a time, before anything is asked for.
   await new Promise((yes) => { const on = () => { if (gone || crew.get("1").mover.warm?.(4) !== false) yes(); else setTimeout(on, 0); }; on(); }); if (gone) return null;
   document.addEventListener("visibilitychange", wake); eye?.observe(root);
-  const frame = (soon) => { const at = !away && (scene?.view || (scene?.covers && bedding.view())); if (at) stage.lookAt(...at); else stage.fit(12, 5); if (soon) stage.snap(); wake(); };
+  const frame = (soon) => { const at = !away && (scene?.view || (scene?.covers && bedding.view())); if (at) stage.lookAt(...at); else stage.compose(soon ? { turn: "anew" } : undefined); follow = at || away ? null : { t: 0, next: SETTLE }; if (soon) stage.snap(); wake(); };
+  // Where they go, the camera goes, without haste: from wherever is best while they get up, sit down or come to each other, and from then on from that side.
+  const keepUp = (dt) => { if (!follow || still) return; follow.t += dt; if (follow.t < follow.next) return; follow.next += SETTLE; stage.compose({ turn: follow.t < SETTLED, soft: follow.t < SETTLED ? 3 : 1.2 }); };
   // Nobody is seen before the covers are over them.
   const lay = () => { bedding.set(away ? null : scene?.covers || null); if (scene?.covers && !away) bedding.now(); };
   // Whoever is to be seen, dressed: only what is another than it was. Whoever nobody sees yet is made at once as they will be, a little at a time.
@@ -54,7 +56,7 @@ export const openPlayer = async (root, { base = "assets/", light = weak(), quali
   const shows = async ({ place: kept = "living", stay = false, furniture = null, people = {}, more = null, on = "1", moves = null, others = null, covers = null, view = null }, over) => {
     const place = stay ? kept : roomHere(kept), instead = async () => { if (!gone) await newest; return false; };   // (a home or a bar is the one of where he is, unless he picked just that one)
     await stage.goTo(place, READY); if (over()) return instead(); stage.furniture(Array.isArray(furniture) && furniture.length ? furniture : null);
-    scene = standIns(joinedBy(asKept(soundScene({ place, ...(stay ? { stay } : {}), people, covers, view, ...(more ? { more, on } : {}), moves: moves || [{ poses: blankAnimation().poses }] })), others, blankPose(), (x, z) => stage.free(x, z))); crew.turn("1"); for (const c of crew.all()) if (!ids().includes(c.id)) crew.drop(c.id);
+    scene = standIns(joinedBy(asKept(soundScene({ place, ...(stay ? { stay } : {}), people, covers, view, ...(more ? { more, on } : {}), moves: moves || [{ poses: blankAnimation().poses }] })), others, blankPose(), (x, z) => stage.free(x, z), stage.spots)); crew.turn("1"); for (const c of crew.all()) if (!ids().includes(c.id)) crew.drop(c.id);
     const anew = await Promise.all(ids().flatMap((id) => WHO.map((w) => { const there = peopleOf(scene, id)[w]; return dress(crew.get(id), w, there.away ? there : headed(w, there, there.npc || there.name)); }))); if (over()) return instead();
     if (!doing) { const [p] = scene.moves[0].poses; for (const c of pairs()) { c.mover.pose(poseAlone(p, c.id, scene)); await pause(); if (over()) return instead(); } loose(0); } seenNow(); lay(); if (framed !== place) { framed = place; frame(true); } else if (scene.covers || scene.view) frame(false);
     if (anew.includes(true)) { await pause(); await stage.readied(READY); if (over()) return instead(); } return true;

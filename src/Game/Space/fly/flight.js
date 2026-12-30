@@ -5,6 +5,7 @@
 import * as THREE from "three";
 import { sameDice } from "../../../runtime/space/age/galaxyShape.js";
 import { OWN_SHIPS } from "../../../runtime/space/age/ownShips.js";
+import { muzzleAt } from "./shots.js";
 
 export const EARTH = 1000, KM = 6371 / EARTH, LOWEST = EARTH + 28;
 const V = () => new THREE.Vector3(), clamp = (v, low, high) => Math.max(low, Math.min(high, v)), ease = (rate, dt) => 1 - Math.exp(-rate * dt);
@@ -109,7 +110,7 @@ export const step = (state, input, dt) => {
 
   // Shooting. What leaves the ship goes to what the pointer is on, and to where that will be.
   const { on, off } = lookFor(state, input.aim), spot = input.aim.from.clone().addScaledVector(input.aim.way, off); state.goal = on ? on.at.clone() : spot; state.aimed = shot.kind === "missile" ? nearestTo(state, input.aim) : on; state.cool = Math.max(0, state.cool - dt); state.beam = null;
-  const muzzle = (n) => input.muzzles[n % input.muzzles.length].clone().applyQuaternion(turn).add(at);
+  const muzzle = (n) => muzzleAt(input.muzzles[n % input.muzzles.length], state);
   if (shot.kind === "beam") {
     state.open = clamp(state.open + (input.fire ? 3.4 : -2) * dt, 0, 1); state.charge += ((input.fire ? 0.35 + 0.65 * state.open : 0) - state.charge) * ease(7, dt);
     if (input.fire && state.open > 0.8) {

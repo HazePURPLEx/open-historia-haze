@@ -1,0 +1,17 @@
+/*! Open Historia — the weapons and the armor of the ship you fly, on its card. AGPL-3.0-or-later. */
+.oh-ship-gear { border-top: 1px solid #2c343d; display: grid; gap: .5rem; margin: .8rem 0; padding-top: .7rem; }
+.oh-ship-gear p { margin: 0; }
+.oh-gear-places { display: grid; gap: .4rem; grid-template-columns: 1fr 1fr; }
+.oh-ship-gear button { background: #171c22; border: 1px solid #35404c; border-radius: 8px; color: #d3d8dc; cursor: pointer; font: inherit; min-height: 2.75rem; }
+.oh-ship-gear button:hover:not(:disabled) { border-color: #6b7884; }
+.oh-gear-places button { align-items: center; border-inline-start: 3px solid var(--grade, #35404c); display: flex; gap: .5rem; padding: .35rem .55rem; text-align: start; }
+.oh-gear-places button[aria-expanded=true] { background: #2b2517; border-color: var(--gold); }
+.oh-gear-places button:not([style]) { border-style: dashed; color: #98a3ad; }
+.oh-ship-gear svg { color: var(--grade); flex: none; }
+.oh-ship-gear b { color: var(--ink); display: block; font-size: .92rem; font-weight: 600; line-height: 1.2; }
+.oh-ship-gear i { color: var(--grade); display: block; font-size: .8rem; font-style: normal; }
+.oh-gear-list { display: grid; gap: .4rem; max-height: 22rem; overflow-y: auto; }
+.oh-gear-one { align-items: center; background: #11161b; border: 1px solid #2c343d; border-inline-start: 3px solid var(--grade); border-radius: 8px; display: grid; gap: .3rem .6rem; grid-template-columns: auto 1fr auto; padding: .5rem .6rem; }
+.oh-gear-one p { color: #aeb7bf; font-size: .82rem; line-height: 1.35; margin-top: .2rem; }
+.oh-gear-one button { padding: .3rem .8rem; white-space: nowrap; }
+@media (max-width: 420px) { .oh-gear-one { grid-template-columns: auto 1fr; } .oh-gear-one button { grid-column: 1 / -1; } }

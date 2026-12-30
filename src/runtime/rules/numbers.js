@@ -343,6 +343,8 @@ export const SPACE_BATTLES = Object.freeze([
   part("b-power", 50, "Power put into engines, guns or shield makes that one {n}% stronger:"),
   part("b-less", 15, "and the other two {n}% weaker."),
   part("b-bastion", 35, "Your ships that are near you shoot {n}% faster while you fly a Bastion."),
+  part("b-fitted", 3, "Your own ship takes {n} weapons beside its own gun, and one armor.", { none: 5, high: 5 }),
+  part("b-mines", 5, "Of the mines you drop, {n} can be out at once. One more, and the oldest is gone.", { none: 40, high: 40 }),
   part("b-fighters", 3, "Each Cruiser of yours brings {n} fighters to a battle.", { high: 20 }),
   part("b-lances", 50, "Once you have Star Lances, the guns of your fleet do {n}% more harm."),
   part("b-shields", 50, "Once you have Shields, the shields of your ships hold {n}% more."),
@@ -366,6 +368,8 @@ export const SPACE_BATTLES = Object.freeze([
   part("b-drone-holds", 26, "and one is destroyed after {n} of harm.", { none: 1, high: 99999 }),
   part("b-hunted", 2, "A ship you are paid to bring down is a gunboat, with {n} small ships beside it.", { none: 0, high: 99 }),
   part("b-hurt", 12, "Ships of theirs that you brought down are missing for {n} months."),
+  part("b-loot", 100, "Pirate ships that you bring down leave containers behind: {n}% of what is usual.", { high: 999 }),
+  part("b-share", 50, "Fleets of yours that beat pirates without you bring {n}% of it home."),
 ]);
 // Rare goods in space (runtime/space/age/wares.js). A deleted one is that nothing of it happens.
 export const SPACE_GOODS = Object.freeze([
