@@ -23,6 +23,7 @@ import { NOISE, REACH, spotRows, WIDE } from "./numbers.js";
 import { claysOf, pavingOf } from "../human/tones.js";
 import { soilOf } from "./soils.js";
 import { bandsPicture, GLASS_PLAN } from "../walk/glass.js";
+import { createLevel, FROM_ABOVE, seenThere } from "../made/join/fromAbove.js";
 
 const rgb = (hex) => new Color(hex);
 // (Bare ground of a strong colour is held back a little, so that from up here it looks as it does to somebody standing on it: walk/groundLook.js. A world with a theme of its own has its colours just as they should be.)
@@ -110,11 +111,11 @@ const crown = () => {
   return new BufferGeometry().setAttribute("position", new BufferAttribute(Float32Array.from(at), 3)).setAttribute("normal", new BufferAttribute(Float32Array.from(out), 3)).setAttribute("color", new BufferAttribute(Float32Array.from(c), 3));
 };
 
-/** `place`: whose soil it is (soils.js), with `home` as it is as the home of some people; `seed`: which piece of it; `near`: what lies beside it (near.js); `rings`: how many rings of plots it is levelled for (land.js ringsOf); `shore`: one of the three of Nova Prime (novaLand.js), with nothing to build; `still()`: Reduce motion; `onPick(at)`: a plot pressed, free or built on; `onPace({ fps, … })`: once a second, and with fps 0 when nothing moves and so nothing is drawn; `onSlow()`: this computer can't; `wanted()`: no once he has gone on,
+/** `place`: whose soil it is (soils.js), with `home` as it is as the home of some people; `seed`: which piece of it; `near`: what lies beside it (near.js); `rings`: how many rings of plots it is levelled for (land.js ringsOf); `shore`: one of the three of Nova Prime (novaLand.js), with nothing to build; `still()`: Reduce motion; `onPick(at)`: a plot pressed, free or built on; `onPace({ fps, … })`: once a second, and with fps 0 when nothing moves and so nothing is drawn; `onSlow()`: this computer can't; `made`: { place, bars, lng, lat } where its world is made from a description (made/join/which.js), and null elsewhere; `wanted()`: no once he has gone on,
     and then it gives null.
     Rejects where the browser has no WebGL 2. */
-export const createGround = async (canvas, { place = "mars", seed = 0, near = "", still = () => false, onPick, onPace, onSlow, fine = true, shore = "", rings = 2, home = "", wanted = () => true } = {}) => {
-  const net = await laidOut({ many: fine ? 512 : 320, place, seed, near, shore, rings, noise: !grainOf }, wanted); if (!net || !wanted()) return null; if (net.noise) grainOf = net.noise;
+export const createGround = async (canvas, { place = "mars", seed = 0, near = "", still = () => false, onPick, onPace, onSlow, fine = true, shore = "", rings = 2, home = "", made = null, wanted = () => true } = {}) => {
+  const there = made && (await seenThere(made)); if (!wanted()) return null; const net = await laidOut({ ...(there ? { made: { ...there, place } } : {}), many: fine ? 512 : 320, place, seed, near, shore, rings, noise: !grainOf }, wanted); if (!net || !wanted()) return null; if (net.noise) grainOf = net.noise;
   const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" }); renderer.toneMapping = CustomToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.autoUpdate = false; renderer.shadowMap.type = PCFShadowMap; renderer.info.autoReset = false;
   let gone = false, resting = false, drawn = false; const breathe = () => new Promise((done) => { setTimeout(done); });
   await breathe();
@@ -135,8 +136,9 @@ export const createGround = async (canvas, { place = "mars", seed = 0, near = ""
   const side = net.many + 1, own = net.height, { pos } = net;
   await breathe();
   const landShape = new BufferGeometry(); landShape.setAttribute("position", new BufferAttribute(pos, 3).setUsage(DynamicDrawUsage)); landShape.setAttribute("normal", new BufferAttribute(net.normal, 3)); landShape.setAttribute("hollow", new BufferAttribute(net.hollow, 1)); landShape.setAttribute("frost", new BufferAttribute(net.frost, 1)); landShape.setIndex(new BufferAttribute(net.index, 1));
+  const its = net.made || null, level = its && createLevel(net, landShape); if (its) landShape.setAttribute("dye", new BufferAttribute(its.dye, 4, true));
   let bands = null; if (themeOf(place)?.glass) await new Promise((done) => { bands = bandsPicture(done); }); // (A world of glass has it as its land.)
-  const land = new Mesh(landShape, material(u, { key: bands ? "land-glass" : "land", vertex: "attribute float hollow,frost;varying float vHollow,vFrost;", place: "vHollow=hollow;vFrost=frost;", head: bands ? SOIL + GLASS_PLAN.head : SOIL, colour: bands ? LAND.replace("c*=mix(1.,.62,near*", `${GLASS_PLAN.colour}c*=mix(1.,.62,near*`) : LAND, own: bands ? { bands: { value: bands } } : {} })); land.castShadow = land.receiveShadow = true; scene.add(land);
+  const land = new Mesh(landShape, material(u, { key: its ? "land-made" : bands ? "land-glass" : "land", vertex: `attribute float hollow,frost;varying float vHollow,vFrost;${its ? "attribute vec4 dye;varying vec3 vDye;" : ""}`, place: `vHollow=hollow;vFrost=frost;${its ? "vDye=dye.rgb;" : ""}`, head: bands ? SOIL + GLASS_PLAN.head : its ? `${SOIL}varying vec3 vDye;uniform vec3 hueThere,toneThere;` : SOIL, colour: its ? FROM_ABOVE : bands ? LAND.replace("c*=mix(1.,.62,near*", `${GLASS_PLAN.colour}c*=mix(1.,.62,near*`) : LAND, own: its ? { hueThere: { value: new Vector3(...its.hue) }, toneThere: { value: new Vector3(...its.tone) } } : bands ? { bands: { value: bands } } : {} })); land.castShadow = land.receiveShadow = true; scene.add(land);
   await breathe();
 
   // --- The sea
@@ -174,14 +176,14 @@ export const createGround = async (canvas, { place = "mars", seed = 0, near = ""
     for (const one of shown.plots) if (one.what === "park" && built.get(one.at)?.up) { const mid = spotOf(one.at); for (const [x, z, r] of parkTrees(one.at)) put(mid.x + x * SIZE, PAD + r * SIZE * 0.8, mid.z + z * SIZE, r * SIZE, r * SIZE * 1.1, hash(one.at, Math.round(x * 90), 4), hash(one.at, Math.round(z * 90), 5)); }
     woods.count = n; woods.instanceMatrix.needsUpdate = true; woods.instanceColor.needsUpdate = true;
   };
-  const strew = () => { const sea = seaOf(bars), left = iceLeft(coldAt(place, bars)), taken = new Set(shown.plots.map((one) => one.at)); let n = 0; for (const one of bands ? [] : rocks) { if (one.ground < sea - 0.05 || one.ice * left > 0.4 || one.luck < bars.life * 0.7 || taken.has(plotNear(one.x - MIDDLE.x, one.y - MIDDLE.y, SIZE))) continue; matrix.compose(where.set(one.x, one.ground + one.r * 0.15, one.y), turn.setFromAxisAngle(UP, one.turn), big.set(one.r * one.wide, one.r * 0.75, one.r)); stones.setMatrixAt(n, matrix); n += 1; } stones.count = n; stones.instanceMatrix.needsUpdate = true; };
+  const strew = () => { const sea = seaOf(bars), left = iceLeft(coldAt(place, bars)), taken = new Set(shown.plots.map((one) => one.at)); let n = 0; for (const one of bands ? [] : rocks) { if (level) one.ground = heightOn(net, one.x, one.y); if (one.ground < sea - 0.05 || one.ice * left > 0.4 || one.luck < bars.life * 0.7 || taken.has(plotNear(one.x - MIDDLE.x, one.y - MIDDLE.y, SIZE))) continue; matrix.compose(where.set(one.x, one.ground + one.r * 0.15, one.y), turn.setFromAxisAngle(UP, one.turn), big.set(one.r * one.wide, one.r * 0.75, one.r)); stones.setMatrixAt(n, matrix); n += 1; } stones.count = n; stones.instanceMatrix.needsUpdate = true; };
   const glaze = () => {
     const left = domeOf(bars); let n = 0; if (left > 0.01) for (const one of shown.plots) { const it = built.get(one.at); if (!DOMED.includes(one.what) || !it) continue; const mid = spotOf(one.at), k = left * it.size; if (k < 0.02) continue; matrix.compose(where.set(mid.x, PAD - 0.01, mid.z), turn.identity(), big.set(SIZE * 0.8, SIZE * 0.66 * k, SIZE * 0.8)); glass.setMatrixAt(n, matrix); n += 1; }
     glass.count = n; glass.instanceMatrix.needsUpdate = true;
   };
   // The land makes way under a pit and under a pool.
   const dig = () => {
-    const open = new Set(shown.plots.filter((one) => DUG.includes(one.what)).map((one) => one.at)); let any = false;
+    level?.(shown.plots); const open = new Set(shown.plots.filter((one) => DUG.includes(one.what)).map((one) => one.at)); let any = false;
     for (let j = 0; j < side; j += 1) { const z = net.line[j]; if (Math.abs(z) > 7) continue; for (let i = 0; i < side; i += 1) { const x = net.line[i]; if (Math.abs(x) > 7) continue; const n = j * side + i, at = plotNear(x - MIDDLE.x, z - MIDDLE.y, SIZE); let to = own[n]; if (open.has(at)) { const mid = spotOf(at); if (Math.hypot(x - mid.x, z - mid.z) < SIZE * 0.8) to = -0.5; } if (pos[n * 3 + 1] !== to) { pos[n * 3 + 1] = to; any = true; } } }
     if (any) landShape.attributes.position.needsUpdate = true;
   };

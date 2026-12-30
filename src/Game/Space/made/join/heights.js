@@ -9,7 +9,9 @@ import { wildIn } from "../spread.js";
 import { chartsOf } from "./charts.js";
 
 // The world's own land is asked for as if its points lay so far apart, in metres, which leaves out all it has of its own that is smaller; a shape of a description counts if it is no wider than WIDEST; and round what is paved none of it lies.
-const COARSE = 100, WIDEST = 120, CLEAR = [30, 260], PAINTED = 90, SAMPLES = 500;
+const COARSE = 100, WIDEST = 120, PAINTED = 90, SAMPLES = 500;
+/** From how far off what is paved to how far its small shapes rise, in metres. */
+export const CLEAR = [30, 260];
 const across = (one) => one.wide, largest = (one) => one.wide[1];
 const NARROW = { rolling: across, ridges: across, dunes: across, craters: largest, stacks: largest, cones: largest, blisters: largest, flows: across, pieces: across, downs: across, blades: across, yardangs: across, crevasses: across, veins: (one) => one.half * 5 };
 /** Which shapes of a description lie on a real world: [shape, what is said of it, its own seed, how wide it is]. */

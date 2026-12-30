@@ -8,10 +8,10 @@ import { FAR, SKY } from "../../walk/air.js";
 import { SCANNED } from "../../walk/groundLook.js";
 import { scans } from "../../walk/scans.js";
 import { LAID, sharedOf } from "../look.js";
+import { BRIGHT, OWN } from "./colours.js";
 import { madeGrain, madeSkins } from "./surfaces.js";
 
-// (How bright the picture from space is, against its map; and how much of a description's own colour comes through where the map says otherwise.)
-const BRIGHT = [1.24, 1.27, 1.31], OWN = 0.25, NEAR = 1.3;
+const NEAR = 1.3;
 // (Each surface is a hair wider or narrower than it was made, so that a whole number of them goes into the stretch after which the ground's grain begins anew: open/tiles.js PERIOD.)
 export const evenly = (wide) => PERIOD / (Math.max(1, Math.round(PERIOD / wide / 100)) * 100);
 /** `all`: what the picture of a place shares (walk/scene.js); `made`: made/join/heights.js madeOver; `globe`: { value: half across the world }. */
