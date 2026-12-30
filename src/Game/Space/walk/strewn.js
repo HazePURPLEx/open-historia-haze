@@ -24,6 +24,12 @@ export const createField = ({ cell, reach, make, seed = 0 }) => {
   };
 };
 
+/** The far trees round x, z where there are more than `most`: all of those within `whole` metres, and of the others so many that it fits, evenly all round, each as much wider, so that the wood is as thick as before. */
+export const evenly = (rows, x, z, most, whole = 350) => {
+  if (rows.length <= most) return rows; const near = [], far = []; for (const one of rows) (Math.hypot(one.x - x, one.z - z) < whole ? near : far).push(one);
+  const share = Math.max(0, most - near.length) / Math.max(1, far.length), wide = Math.min(2.2, 1 / Math.sqrt(Math.max(share, 0.01))); for (const one of far) if (hash(one.id, 17, 77) < share) near.push({ ...one, wide }); return near.slice(0, most);
+};
+
 export const BLOCKS = 0.45; // (How big a stone is that he can't step over.)
 /**
  * What strews one world. `height(x, z)`: its ground; `sea`: how high its water stands, or sea(x, z); `green(x, z)`: how well anything grows there, 0 to 1; `kinds(x, z)`: which trees stand there, where that goes by how warm and wet it is ({ trees, firs, hot, wet } of open/real.js; without it they thin out some way above the water, and on slopes); `bars`: the four of the world, 0 to 1; `keepOff(x, z)`: how far it is
