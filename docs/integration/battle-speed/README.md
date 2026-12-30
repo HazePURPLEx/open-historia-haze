@@ -7,7 +7,7 @@ No graphics card was at hand: these are counts, and the time our own code takes.
 | | before | now |
 |---|---|---|
 | Triangles as it begins, the picture and the Sun's view together | 3,874,000 | 471,000 |
-| Triangles, looking at his own fleet close by | 3,298,000 | 635,000 |
+| Triangles, looking at his own fleet close by | 3,298,000 | 835,000 |
 | Triangles in the thick of it | 1,302,000 | 168,000 |
 | Our own code in the thick of it | 2.8 ms | 1.35 ms |
 | Memory thrown away in the thick of it | 1,300 KB | 725 KB |
