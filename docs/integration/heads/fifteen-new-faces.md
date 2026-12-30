@@ -1,6 +1,6 @@
 # Heads: fifteen new faces out of the ones there are
 
-**30 December 2026 · Claude Code · `claude/project-thread-uiar3i`.** Built on `try/editor` `24f5623a6`.
+**30 December 2026 · Claude Code · `claude/project-thread-uiar3i`.** Built on `try/editor` `98799971c`.
 
 ## For the owner
 There are fifteen new faces in the Editor: seven women and eight men, from 25 to 58, each with a character of their own. They are put together from the faces the game already has, moved well away from them, with skin, eyes, brows, freckles and lines of their own. None is taken from a photo or from anybody real. The men had only eight faces; now they have sixteen.
@@ -37,7 +37,7 @@ And in `newcomer.test.js` a woman of sixty was expected to be Vivian, and a man 
 All fifteen, in the game's own drawing: front, turned, side, back, eyes shut, mouth open, a smile with teeth, round glasses, a cap, and with a hairstyle of their own. Four mixed faces, new ones on old ones and the other way round. Nothing broke. How far each is from the nearest other face is measured by `blend/near.py`: the women .096 to .166 (those that came from files: .107 in the middle, .088 at the least), the men .12 to .17 (.219 and .151).
 
 ## Tests
-288 tests of the Editor outside the people, the notices, gradients and catalogue: all pass. 888 tests of the people: 886 passed; the other two (Caio's eyes looking aside, Aigerim's open mouth) were mended in their faces, and every test that names the two passes now, with the nostril test for all heads. The notices, gradients and catalogue were run again after the last join with `try/editor` (24 pass).
+288 tests of the Editor outside the people, the notices, gradients and catalogue: all pass. 888 tests of the people: 886 passed; the other two (Caio's eyes looking aside, Aigerim's open mouth) were mended in their faces, and every test that names the two passes now, with the nostril test for all heads. After the last join with `try/editor` the fifteen heads' own tests, whose face it is, extras, notices, gradients and catalogue ran again: all pass.
 
 AI requests: unchanged. The list of heads is not in anything the AI is sent.
 
@@ -48,5 +48,5 @@ The notice `2027-01-fifteen-new-faces`. The pictures were shown in the chat and 
 - **Not looked at:** the Editor's own pages with the fifteen in the list, talk, kiss and hug, eyes looking aside, the widest mouth from both sides, other hats, make-up, the Windows client.
 - Round glasses stand a little off the temples on Obinna and Lachlan, as on other men.
 - The men lie nearer to the eight there were than those lie to each other, as they are made of them.
-- **People in a running game** may get another face when new heads are added, as with every new head. `worlds/fix-faces-kept` cures that: join it before this, or together with it.
-- **It touches the same lists** as the pull requests with new women that are still open (157, 159, 163): `heads.json`, `heads-list.js`, the notices. Names and numbers don't repeat. Whoever joins the second of them keeps both sides of `heads.json` and runs `python3 tools/scene-maker-heads/many.py`.
+- **People in a running game** may get another face when new heads are added, as with every new head. `worlds/fix-faces-kept` cures that: this waits for it, like the women of 157, 159 and 163.
+- **It touches the same lists** as the women that wait (157, 159, 163) and 187: `heads.json`, `heads-list.js`, the notices. Names and numbers don't repeat. Whoever joins the second of them keeps both sides of `heads.json` and runs `python3 tools/scene-maker-heads/many.py`.
