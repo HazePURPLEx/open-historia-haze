@@ -3109,7 +3109,7 @@ const SettingsWorkspace = ({
                         background: selected ? "var(--oh-ui-active, rgba(59,130,246,0.12))" : "transparent",
                         border: `1px solid ${selected ? "var(--oh-ui-glass-active-line, rgba(96,165,250,0.3))" : "transparent"}`,
                         borderRadius: "10px",
-                        color: selected ? "var(--oh-ui-text, #ffffff)" : "rgba(255,255,255,0.6)",
+                        color: selected ? "var(--oh-ui-text, #ffffff)" : "rgba(255,255,255,0.84)",
                         cursor: "pointer",
                         display: "flex",
                         flex: isMobile ? "1 1 0" : "none",
@@ -3126,7 +3126,7 @@ const SettingsWorkspace = ({
                         <span aria-hidden="true" style={{ alignItems: "center", background: selected ? "var(--oh-ui-active, rgba(59,130,246,0.24))" : "rgba(255,255,255,0.04)", border: `1px solid ${selected ? "var(--oh-ui-glass-active-line, rgba(96,165,250,0.4))" : "transparent"}`, borderRadius: "8px", color: selected ? "var(--oh-ui-accent, #60a5fa)" : "rgba(255,255,255,0.7)", display: "inline-flex", flexShrink: 0, fontSize: "0.94rem", fontWeight: 700, height: "1.9rem", justifyContent: "center", width: "1.9rem", transition: "all 140ms ease" }}>{section.icon}</span>
                         <span>
                             <span style={{ display: "block", fontSize: "0.9rem", fontWeight: selected ? 750 : 600, color: selected ? "var(--oh-ui-accent, #bfdbfe)" : "inherit" }}>{section.label}</span>
-                            {!isMobile && <span style={{ color: selected ? "rgba(191,219,254,0.65)" : "rgba(255,255,255,0.32)", display: "block", fontSize: "0.82rem", lineHeight: 1.35, marginTop: "0.12rem" }}>{section.description}</span>}
+                            {!isMobile && <span style={{ color: "var(--oh-ui-muted, rgba(255,255,255,0.62))", display: "block", fontSize: "0.82rem", lineHeight: 1.35, marginTop: "0.12rem" }}>{section.description}</span>}
                         </span>
                     </button>
                 );
@@ -3453,7 +3453,7 @@ const QuickMenuTabButton = ({ label, selected, onClick, fill = false }) => (
         background: selected ? "var(--oh-ui-active, rgba(0,0,0,0.42))" : "transparent",
         border: `1px solid ${selected ? "var(--oh-ui-accent, rgba(255,255,255,0.28))" : "transparent"}`,
         borderRadius: "8px",
-        color: selected ? "#f4f4f5" : "rgba(255,255,255,0.56)",
+        color: selected ? "#f4f4f5" : "rgba(255,255,255,0.78)",
         cursor: "pointer",
         fontFamily: "inherit",
         fontSize: "0.84rem",
