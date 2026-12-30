@@ -86,7 +86,7 @@ import { getLibraryState, saveGame, useLibraryState } from "../../runtime/librar
 import { mutateGameData, readGameData } from "../../runtime/gameState.js";
 import { refreshRuntimeState } from "../../runtime/runtimeStore.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
-import { formatGameDateReadable } from "../../runtime/gameDates.js";
+import { formatGameDateReadable, formatRealDay } from "../../runtime/gameDates.js";
 import { usesPhoneForChats } from "./hudDock.js";
 import { ECONOMIC_DISPLAY_CURRENCIES, getActiveEconomicDisplayCurrency, normalizeEconomicDisplayCurrency, setActiveEconomicDisplayCurrency, subscribeEconomicDisplayCurrency } from "../../runtime/economicDisplayCurrency.js";
 import { DISCORD_URL, REDDIT_URL } from "../../runtime/communityLinks.js";
@@ -980,7 +980,7 @@ const formatAgo = (ms, at) => {
     if (minutes < 1) return "just now";
     if (minutes < 60) return `${minutes} min ago`;
     const hours = Math.round(minutes / 60);
-    return hours < 24 ? `${hours} h ago` : new Date(ms).toLocaleDateString();
+    return hours < 24 ? `${hours} h ago` : formatRealDay(ms);
 };
 
 const STATUS_COLORS = {
@@ -991,6 +991,7 @@ const STATUS_COLORS = {
 };
 
 const describeRowStatus = (status, at) => {
+    if (status.status === "spent" && status.reason) return "No credit left";
     if (status.status === "spent") return `Spent until ${formatResetTime(status.until)}`;
     if (status.status === "unusable") return `Unusable: ${status.reason}`;
     // Not a skip: the next call still starts here (fallbackRunner.js). It says

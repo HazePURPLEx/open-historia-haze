@@ -4,7 +4,7 @@ import { Group } from "three";
 import { Body, LEG, FY, N, SIZE } from "../../../SceneMaker/js/move/rig.js";
 import { v3 } from "../../../SceneMaker/js/move/math.js";
 import { newcomer } from "../../../SceneMaker/js/people/newcomer.js";
-import { loadPeople } from "../../../SceneMaker/js/people/people.js";
+import { createCast } from "../people/castOf.js";
 import { plotMiddle } from "../walk/plan.js";
 import { airIn } from "../walk/solid.js";
 import { createOne, createWays, hears, hurtOne, stepOne } from "./folk.js";
@@ -29,7 +29,7 @@ const OPEN = Object.freeze({ domes: [{ open: [] }], ways: [], airAt: () => 1, ch
 /** `rows`: [{ name, age, drawn: "him" | "her", x, z, turn, stays }], all of them grown up: talk/town.js `folk`, whose `turn` 0 looks south. `built`: a robot, which runs from nothing and doesn't bleed. Whoever has a `suit` on is outside, where there is no air. Whoever `stays` has a place there (behind the bar, in the alley) and leaves it only when there is shooting; `acts`: what they do there meanwhile ({ step(one, dt, whoever sees them), pose(row, one) }, as stations/hands.js has it).
     Each row gets `body`, the one who moves, and a body that has `talks` ({ x, z }) stands still and looks there. `city`: walk/plan.js; `air`: leak.js; `solid`: walk/solid.js; `looks(row)`: { shape, look } of somebody he has made, or null; with `dress(person)` where something is laid over them once they stand there; or { found() } where they are a body of their own (races/found.js); `toSun`: { value } the way to the Sun. */
 export const createPeople = ({ scene, base, city, air, solid, looks = () => null, ground = 0.02, toSun = null, airy = null }) => {
-  const all = [], parts = new Map(), inside = airIn(city); let gone = false, from = null;
+  const all = [], parts = new Map(), inside = airIn(city); let gone = false; const cast = createCast(base);
   // (Whoever has a suit on goes about outside, where the domes let nobody else.)
   const walls = (x, z) => solid.clear(x, z), clear = (x, z) => { const to = solid.clear(x, z); if (!inside) return to; const in_ = inside(to.x, to.z); return Math.hypot(in_.x - to.x, in_.z - to.z) > 1e-6 ? solid.clear(in_.x, in_.z) : to; }, free = (x, z) => { const got = solid.clear(x, z, 0.4); return Math.hypot(got.x - x, got.z - z) < 1e-6; };
   // The piece of the city somebody goes about in: the dome they are under, or as much of the open town round the plot they stand on.
@@ -46,7 +46,7 @@ export const createPeople = ({ scene, base, city, air, solid, looks = () => null
     all,
     /** `awaits`: they are made, and not there yet: whoever asked says when (`row.body.awaits`). */
     async fill(rows, each = () => {}, { awaits = false } = {}) {
-      from ??= await loadPeople({ base, light: false });
+      const from = await cast.open(); if (gone) return;
       for (const row of rows) {
         const own = (await looks(row)) || newcomer(row.drawn, row.name, { age: row.age, family: row.family || "" }), found = own.found ? await own.found() : null, person = found?.person || from.create(row.drawn, own); if (!found) { person.strides = true; await person.settled; if (!gone) await own.dress?.(person); } if (gone) { person.dispose(); return; }
         const group = new Group(), body = found || new Body(row.drawn).attach(person), part = partOf(row.x, row.z), at = row.stays || !part.ways.spots.length ? [row.x, row.z] : part.ways.spots.reduce((a, b) => (Math.hypot(b[0] - row.x, b[1] - row.z) < Math.hypot(a[0] - row.x, a[1] - row.z) ? b : a)); group.add(person.root); scene.add(group);
@@ -73,7 +73,7 @@ export const createPeople = ({ scene, base, city, air, solid, looks = () => null
     step(dt, { threat, camera, reach = 90 }) { const e = camera.matrixWorld.elements, lost = []; for (const one of all) { const was = one.health > 0; if (one.row.acts && was && !one.afraid) one.row.acts.step(one, dt, { x: e[12], z: e[14] }); else stepOne(one, dt, { ...one.part, threat, clear: one.row.suit ? walls : clear, others: [...(threat ? [threat] : []), ...all.filter((other) => other !== one && other.health > 0 && !other.awaits)] }); if (was && one.health <= 0) lost.push(one); const { group, person } = one.view, dx = one.x - e[12], dz = one.z - e[14], far = one.view.far = Math.hypot(dx, dz); group.visible = !one.awaits && far < reach && (far < 6 || -(dx * e[8] + dz * e[10]) > -4); if (one.view.near !== far < 32) { one.view.near = far < 32; person.root.traverse((mesh) => { if (mesh.isMesh) mesh.castShadow = one.view.near && !mesh.userData.clear; }); } person.seenFrom?.(far); if (one.dead > 1.4 && one.view.still) continue; if (Boolean(one.talks) !== Boolean(one.view.talks)) { one.view.talks = Boolean(one.talks); if (one.health > 0 && !one.view.scared) person.setFace({ smile: one.talks ? 0.35 : 0.1, browUp: one.talks ? 0.15 : 0 }); } one.view.still = one.dead > 1.4; if (group.visible || one.view.still) show(one, dt); if (was && one.afraid > 0 && !one.view.scared) { one.view.scared = true; person.setFace({ smile: 0, browUp: 0.8, browIn: 0.7, stare: 0.6, open: 0.3 }); } } return lost; },
     /** Everybody whole again and where they began. */
     clear() { for (const one of all) { const { view, start, id, luck } = one; Object.assign(one, createOne({ id, luck, ...start }), { view, start, name: one.row.name, goal: null, choked: false, talks: null }); Object.assign(view, { down: null, from: null, still: false, scared: false }); view.person.setFace({ smile: 0.1, browUp: 0, browIn: 0, stare: 0, open: 0, blinkL: 0, blinkR: 0 }); show(one, 0); } },
-    dispose() { gone = true; for (const one of all) { one.view.group.removeFromParent(); one.view.person.dispose(); } all.length = 0; },
+    dispose() { gone = true; for (const one of all) { one.view.group.removeFromParent(); one.view.person.dispose(); } all.length = 0; cast.dispose(); },
   };
 };
 // Where a line first comes within r of a rod from a to b; null if never.

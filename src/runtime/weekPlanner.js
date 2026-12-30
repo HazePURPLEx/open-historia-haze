@@ -30,6 +30,8 @@ export const planSuggestions = (world, { date = "" } = {}) => {
   const circle = normalizeCircle(world?.circle);
   const household = normalizeHousehold(world?.household);
   const schedule = normalizeSchedule(world?.schedule);
+  // (A business that is a venture of his too is offered once, among the ventures.)
+  const ventures = ventureSuggestions(world?.ventures), offered = new Set(ventures.map((what) => what.toLowerCase()));
   const groups = [
     ["Studies and work", [
       ...list(character.studies).filter((study) => !["finished", "dropped out"].includes(study.status)).flatMap((study) => [
@@ -37,10 +39,10 @@ export const planSuggestions = (world, { date = "" } = {}) => {
         { what: `Study ${study.subject || "for my course"}`, kind: "study", where: study.name },
       ]),
       ...list(character.jobs).filter((job) => !["left", "fired"].includes(job.status)).map((job) => ({ what: `Shift at ${job.name}${job.role ? ` (${job.role})` : ""}`, kind: "work", where: job.name })),
-      ...list(character.businesses).filter((business) => !["closed", "sold"].includes(business.status)).map((business) => ({ what: `Work on ${business.name}`, kind: "project" })),
+      ...list(character.businesses).filter((business) => !["closed", "sold"].includes(business.status)).map((business) => ({ what: `Work on ${business.name}`, kind: "project" })).filter(({ what }) => !offered.has(what.toLowerCase())),
     ]],
     // His ventures (runtime/ventures.js): a plan named for one is work on it, and its audience grows by it.
-    ["Ventures", ventureSuggestions(world?.ventures).map((what) => ({ what, kind: "project" }))],
+    ["Ventures", ventures.map((what) => ({ what, kind: "project" }))],
     ["Routines", schedule.entries.filter((entry) => entry.active && entry.kind === "routine").map((entry) => ({ what: entry.what, kind: "training", where: entry.where, with: entry.with }))],
     ["People", circle.people.filter((person) => person.status !== "dead" && person.status !== "missing" && person.status !== "captured" && person.group !== "secret" && !isStranger(person))
       .map((person) => ({ what: PLAN_WITH.see(person.name), kind: "social", with: person.name }))],

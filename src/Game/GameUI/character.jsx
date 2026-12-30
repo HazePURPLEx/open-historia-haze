@@ -28,7 +28,7 @@ import { ArchitectWomen, ParagonWomen, WarlordWomen } from "./threeForms.jsx";
 import { ShadowLedgerTab } from "./shadowLedgerTab.jsx";
 import { ParagonsLedgerTab } from "./paragonsLedgerTab.jsx";
 import { homeBeforeUnread, homeOf, personStatRow } from "../../runtime/person.js";
-import { compareGameDatesNewestFirst, formatGameDateReadable } from "../../runtime/gameDates.js";
+import { formatGameDateReadable } from "../../runtime/gameDates.js";
 import { DateInput } from "./dateInput.jsx";
 import { IdentitiesTab } from "./identityTab.jsx";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
@@ -69,7 +69,7 @@ import {
   PROPERTY_USES, taxRates,
 } from "../../runtime/character.js";
 import { BodyAndLooks } from "./you/BodyAndLooks.jsx";
-import { POWER_ACTS, settingsOf, withPowerSetting } from "../../runtime/character.js";
+import { newestFirst, POWER_ACTS, settingsOf, withPowerSetting } from "../../runtime/character.js";
 import { canUse, seenText } from "../../runtime/powersInPlay.js";
 import { POWER_SPACE, powerInSpace } from "../../runtime/powerSpace.js";
 import { getLibraryState } from "../../runtime/library.js";
@@ -591,8 +591,7 @@ export const SheetScreen = ({ which, onClose }) => {
           <RecordList collection="regular" records={sheet.regular} empty="Nothing regular yet. Money that comes in or goes out on its own (a student loan, an allowance, rent, bills, living costs) is paid and charged by every time skip. Add it here, or tell the Advisor." defaults={{ kind: "cost", every: "month" }} {...common} />
           {heading("Money in and out")}
           {sheet.ledger.length === 0 && <div style={soft}>Nothing yet.</div>}
-          {/* (A skip writes what it paid by kind and not by day: put in the order of the days here.) */}
-          {[...sheet.ledger].reverse().sort((a, b) => compareGameDatesNewestFirst(a.date, b.date)).slice(0, 60).map((line, index) => {
+          {newestFirst(sheet.ledger).slice(0, 60).map((line, index) => {
             // A cash line moved a wallet, not the bank: shown as cash.
             const sum = line.cash ? line.cash : line.amount;
             return (
