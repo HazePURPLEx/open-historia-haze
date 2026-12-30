@@ -15259,8 +15259,10 @@ export const answerRostraMessage = async ({ person, text, signal, again = false 
   const office = playerIsPerson(world, country) ? publicOffice(world, countryName, leader)?.role || "" : "";
   const who = [
     `${author}${now.role ? `, ${now.role}` : ""}${now.country ? ` (${now.country})` : ""}.`,
+    // (As the phone tells it of whoever texts him: their own card.)
+    cardLineOf(world, author, { date }),
     profile?.posts.length ? `Your latest posts on Rostra:\n${profile.posts.slice(0, office ? ROSTRA_PROFILE_POSTS - 1 : ROSTRA_PROFILE_POSTS).map((post) => `- ${post.date}: ${post.text}`).join("\n")}` : "You have not posted on Rostra lately.",
-  ].join("\n");
+  ].filter(Boolean).join("\n");
   // Someone writing to him knows of his private life only what they were there for (runtime/lifeEvents.js).
   const variables = await buildTemplateVariables(bundle, { taskKey: "rostraMessage", eventsKnownBy: author });
   const { payload } = await runJsonTask("rostraMessage", {
@@ -15356,7 +15358,7 @@ const phoneVariables = async (bundle, { author = "", role = "", thread = null, a
     first ? "" : herWebText(world, author, { date: normalizeString(bundle.game?.gameDate), list: "records" }),
     kept,
   ] : [];
-  const card = computer ? own.join("") : author ? [cardLineOf(world, author), ...own, pastWithHimLine(world, author), robotTexting(world, author) ? "" : hisLooksLine(world, author, { date: normalizeString(bundle.game?.gameDate) }), herRecordBlock(world.household, author, { date: normalizeString(bundle.game?.gameDate), leader: him, bedroom: false, adult: !saidUnderAge(world, author, normalizeString(bundle.game?.gameDate)), wants: wantsLine(world, author, { date: normalizeString(bundle.game?.gameDate), leader: him }) }), plansWithBlock(world, author, normalizeString(bundle.game?.gameDate), { leader: him }), runs || delegated].filter(Boolean).join("\n\n") : "";
+  const card = computer ? own.join("") : author ? [cardLineOf(world, author, { date: normalizeString(bundle.game?.gameDate) }), ...own, pastWithHimLine(world, author), robotTexting(world, author) ? "" : hisLooksLine(world, author, { date: normalizeString(bundle.game?.gameDate) }), herRecordBlock(world.household, author, { date: normalizeString(bundle.game?.gameDate), leader: him, bedroom: false, adult: !saidUnderAge(world, author, normalizeString(bundle.game?.gameDate)), wants: wantsLine(world, author, { date: normalizeString(bundle.game?.gameDate), leader: him }) }), plansWithBlock(world, author, normalizeString(bundle.game?.gameDate), { leader: him }), runs || delegated].filter(Boolean).join("\n\n") : "";
   // Only the part of those rules about them (runtime/rulesAbout.js): a text needs JAX's section, not how the GM narrates.
   // (Its markers taken off, every section whole: runtime/ruleSections.js.)
   const rules = author ? rulesOfPerson(world, author, "The game's rules for you and his people (they hold over anything else):") : "";
@@ -15364,6 +15366,7 @@ const phoneVariables = async (bundle, { author = "", role = "", thread = null, a
   // (Up in space, that is where he is: the one place in this line, not another beside it. space/age/him.js.)
   const home = upThereSaid(world, normalizeString(bundle.game?.gameDate)) || homeOf(world), lives = upThereSaid(world, normalizeString(bundle.game?.gameDate)) ? "is at" : "lives in";
   // (Whoever keeps his records, and the text nobody has written yet, are told of everybody: the first knows, the second is one of them.)
+  const hisAge = ageNow(world.character, normalizeString(bundle.game?.gameDate));
   const people = author && !keeps ? peopleOthersKnow(world, author) : peopleOfHisLife(world);
   // Whoever texts him knows of his private life only what they were there for (runtime/lifeEvents.js).
   const variables = await buildTemplateVariables(bundle, { taskKey: "phoneText", eventsKnownBy: author });
@@ -15388,7 +15391,7 @@ const phoneVariables = async (bundle, { author = "", role = "", thread = null, a
       phoneTextCard: [card || (author ? `${author}${role ? `, ${role}` : ""}. Nothing more is on his cards about you: be who that makes you.` : "You are whichever of his people writes (below)."), author ? dealsWithText(world.deals, author) : ""].filter(Boolean).join("\n\n"),
       phoneTextThread: thread?.messages?.length ? textThreadLines(thread, { player: him }) : "No texts between you yet.",
       phoneTextLife: [
-        `${him}${home ? `, who ${lives} ${home}${togetherSaid(world, normalizeString(bundle.game?.gameDate), author)}` : ""}${places.length ? `; he ${places.join("; ")}` : ""}.`,
+        `${him}${hisAge === null ? "" : `, ${hisAge}`}${home ? `, who ${lives} ${home}${togetherSaid(world, normalizeString(bundle.game?.gameDate), author)}` : ""}${places.length ? `; he ${places.join("; ")}` : ""}.`,
         people.length && !here?.stranger && !here?.dealer ? `The people in his life: ${people.map((person) => `${person.name}${person.role ? ` (${person.role})` : ""}`).join("; ")}.` : "",
       ].filter(Boolean).join("\n"),
       phoneTextRecent: [
@@ -15519,7 +15522,7 @@ export const answerPhoneGroup = async ({ id, text, signal, again = false } = {})
       ...variables,
       phoneTextCard: members.map((name) => [
         `## ${name}`,
-        cardLineOf(world, name), pastWithHimLine(world, name), plansWithBlock(world, name, date, { leader: him }),
+        cardLineOf(world, name, { date }), pastWithHimLine(world, name), plansWithBlock(world, name, date, { leader: him }),
         textThreadWith(world.phone, name)?.style ? `How they text: ${textThreadWith(world.phone, name).style}` : "",
       ].filter(Boolean).join("\n")).join("\n\n"),
       phoneTextThread: groupLines(group, { player: him }),
