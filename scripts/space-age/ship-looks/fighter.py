@@ -105,5 +105,5 @@ if __name__ == "__main__":
     all_of_it(); b.FAR = True; b.dice = np.random.default_rng(7); all_of_it(); b.FAR = False
     allv = np.concatenate([m[0] for m in b.made]); print("from", allv.min(0).round(2), "to", allv.max(0).round(2)); print("near", sum(len(m[2]) for m in b.made if m[4] == "rest"), "far", sum(len(m[2]) for m in b.made if m[4] == "far"))
     there = lambda x, y, z: [round(v / b.METRES, 4) for v in (x, z, -y)]
-    TABLE = {"long": round(14 / b.METRES, 4), "soot": [0, 0], "glow": 0, "bare": True, "engines": [{"at": there(s * 1.62, -4.95, -.10), "r": .0562, "long": 1.2, "tint": [.45, .72, 1]} for s in (-1, 1)]}
+    TABLE = {"long": round(14 / b.METRES, 4), "soot": [0, 0], "glow": 0, "bare": True, "blades": True, "engines": [{"at": there(s * 1.62, -4.95, -.10), "r": .0562, "long": 1.2, "tint": [.45, .72, 1]} for s in (-1, 1)]}
     b.save("navy-fighter", sys.argv[1], TABLE, "quick" in sys.argv, 1.2)

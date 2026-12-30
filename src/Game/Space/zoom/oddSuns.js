@@ -1,5 +1,5 @@
 /*! Open Historia — the stars like no other, close to © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// Eight kinds of star that aren't a plain round one (runtime/space/age/oddStars.js says which star is which). Each is worked out as the solid thing it is, in
+// Nine kinds of star that aren't a plain round one (runtime/space/age/oddStars.js says which star is which). Each is worked out as the solid thing it is, in
 // the frame of who looks at it (x right, y up, z towards him), so that what turns goes behind and comes before. All of them boil as the plain ones do (sunSkin.js),
 // each in its own way. Nothing flashes, and nothing goes round faster than the eye follows. One GL program for each kind, made the first time he is there.
 import * as THREE from "three";
@@ -23,17 +23,6 @@ const HEAD = `precision highp float; uniform float seconds, much, reach, pix; un
   vec3 round_(vec3 tint, float r, float near, float far) { float o = max(0., r - 1.); return tint * (near * exp(-o * 2.2) + far / (1. + o * o * .8)) * smoothstep(reach, reach * .3, r); }
 `;
 const END = "col += (dice(vec3(gl_FragCoord.xy, 3.)) - .5) / 255. * step(.004, col.r + col.b); gl_FragColor = vec4(max(col, 0.) * much, clamp(solid, 0., 1.) * much); }";
-// Two that touch, and share one skin. What holds them is worked out as it is: their weight, and how fast they go round. Where they join it is as bright as the rest, and so is the light round both.
-// `skin`: the colour of a spot that is `along` the line between them (+ is the smaller one), `it` what lies there; `halo`: the colour of the light round them.
-const touched = (skin, halo) => `const float LESS = .72, APART = 2.3, SKIN = 1.25; vec3 one, two, axis;
-    // (How hard they pull there, all in all, and which way: w and xyz.)
-    vec4 hold(vec3 v) { vec3 a = v - one, b = v - two, off = v - axis * dot(v, axis); float a2 = dot(a, a), b2 = dot(b, b), a1 = inversesqrt(a2), b1 = inversesqrt(b2), k = (1. + LESS) / (APART * APART * APART), far = dot(off, off); return vec4(-a * a1 / a2 - b * b1 / b2 * LESS + off * k * .6 * step(far, 12.), a1 + LESS * b1 + .3 * k * min(12., far)); }
-    void main() { vec2 q = p * reach; if (length(q) > reach) discard; axis = ${UP}; vec3 way = spun(normalize(cross(axis, vec3(0., 0., 1.))), axis, seconds * .11); one = way * APART * LESS / (1. + LESS); two = -way * APART / (1. + LESS);
-      float o1 = length(q - one.xy) - 1.12, o2 = length(q - two.xy) - .98, o = max(0., -log(exp(-4. * o1) + exp(-4. * o2)) / 4.), solid = 0.; vec3 col = vec3(0.);
-      if (o < .5) { vec3 v = vec3(q, 2.9); vec4 h = vec4(0.); float least = 9.; bool hit = false; for (int k = 0; k < 40 + still; k += 1) { h = hold(v); float s = (SKIN - h.w) / max(.35, length(h.xyz)); least = min(least, s); if (s < .002) { hit = true; break; } v.z -= min(s * .9, .5); if (v.z < -2.9) break; }
-        solid = hit ? 1. : 1. - smoothstep(0., pix * 1.5, least); if (solid > 0.) { vec3 n = -normalize(h.xyz); n.z = max(n.z, 0.); float foot = pix / sqrt(max(n.z, .12)), along = dot(v, way) + .1, at = smoothstep(.28, .72, abs(along)); vec3 it = vec3(0.); /* (Each wears its own, and the neck one that is laid round its middle: from the middle of a star it would be drawn out there.) */ if (at < 1.) it += worn(turn * (v + way * .1).yzx, foot, seconds + 5.) * (1. - at); if (at > 0.) it += (along > 0. ? worn(turn * (v - one).zxy, foot, seconds + 9.) : worn(turn * (v - two), foot, seconds)) * at; col = ${skin} * mix(.92, 1.06, n.z) * solid; } }
-      if (solid < 1.) col += ${halo} * (.36 * exp(-o * 4.) + .36 * exp(-o * 1.5) * (.7 + .6 * smoke(q * .5 + seconds * .002, .30).x) + .10 / (1. + o * o)) * smoothstep(reach, reach * .3, length(q)) * (1. - solid);`;
-const WARM = "glows(mix(1.18, 1.18 * rimmed(n.z), .80) + (it.y - .5) * .22 + (it.x - .5) * deep * 1.4 + it.z * .12)";
 // `turns`: what it goes round on, and how fast. `size`: how wide it is against a star like the Sun, on the map. `reach`: how far its light goes, in its own half widths. `tint`: its light, on its worlds and as a dot.
 export const ODD_SUNS = Object.freeze({
   // A failed star: never lit, only warm. Dark cloud in torn bands, with the glow of the inside between them.
@@ -64,8 +53,15 @@ export const ODD_SUNS = Object.freeze({
     float lead = smoothstep(1., .90, at) * smoothstep(.10, .93, at); if (lead > .04 && far > 1.2) s2 = smoke(dust_ + (s1.x - .5) * 1.6, .19); float thin = -.12 + 1.75 * s2.x + .14 * s2.y + 1.1 * (s1.x - .5), dust = lead * lead * max(thin, 0.) * smoothstep(1.2, 2.6, far) * exp(-far * .17) * smoothstep(reach, reach * .6, far);
     vec3 col = (mix(vec3(1., .74, .4), vec3(.86, .26, .09), smoothstep(2., 10., far)) * dust * 1.9 + vec3(.5, .17, .06) * exp(-far * .34) * .3 * (.4 + 1.2 * s1.x)) * (1. - solid); col += round_(vec3(.62, .88, 1.), r, .62, .18) * (1. - solid);
     if (r < 1. + pix) { vec3 n = vec3(q, sqrt(max(0., 1. - r * r))); vec3 it = boiled(n); col += glows(rimmed(n.z) * 1.12 + (it.x - .5) * deep * 1.4) * solid; }` },
-  // Two that touch, and share one skin.
-  touching: { size: 0.86, reach: 5.2, tint: [1, 0.84, 0.56], turns: [[0, S, C], -0.11], pair: true, main: touched(WARM, "vec3(1., .62, .28)") },
+  // Two that touch, and share one skin. What holds them is worked out as it is: their weight, and how fast they go round. Where they join it is as bright as the rest, and so is the light round both.
+  touching: { size: 0.86, reach: 5.2, tint: [1, 0.84, 0.56], turns: [[0, S, C], -0.11], pair: true, main: `const float LESS = .72, APART = 2.3, SKIN = 1.25; vec3 one, two, axis;
+    // (How hard they pull there, all in all, and which way: w and xyz.)
+    vec4 hold(vec3 v) { vec3 a = v - one, b = v - two, off = v - axis * dot(v, axis); float a2 = dot(a, a), b2 = dot(b, b), a1 = inversesqrt(a2), b1 = inversesqrt(b2), k = (1. + LESS) / (APART * APART * APART), far = dot(off, off); return vec4(-a * a1 / a2 - b * b1 / b2 * LESS + off * k * .6 * step(far, 12.), a1 + LESS * b1 + .3 * k * min(12., far)); }
+    void main() { vec2 q = p * reach; if (length(q) > reach) discard; axis = ${UP}; vec3 way = spun(normalize(cross(axis, vec3(0., 0., 1.))), axis, seconds * .11); one = way * APART * LESS / (1. + LESS); two = -way * APART / (1. + LESS);
+      float o1 = length(q - one.xy) - 1.12, o2 = length(q - two.xy) - .98, o = max(0., -log(exp(-4. * o1) + exp(-4. * o2)) / 4.), solid = 0.; vec3 col = vec3(0.);
+      if (o < .5) { vec3 v = vec3(q, 2.9); vec4 h = vec4(0.); float least = 9.; bool hit = false; for (int k = 0; k < 40 + still; k += 1) { h = hold(v); float s = (SKIN - h.w) / max(.35, length(h.xyz)); least = min(least, s); if (s < .002) { hit = true; break; } v.z -= min(s * .9, .5); if (v.z < -2.9) break; }
+        solid = hit ? 1. : 1. - smoothstep(0., pix * 1.5, least); if (solid > 0.) { vec3 n = -normalize(h.xyz); n.z = max(n.z, 0.); float foot = pix / sqrt(max(n.z, .12)), along = dot(v, way) + .1, at = smoothstep(.28, .72, abs(along)); vec3 it = vec3(0.); /* (Each wears its own, and the neck one that is laid round its middle: from the middle of a star it would be drawn out there.) */ if (at < 1.) it += worn(turn * (v + way * .1).yzx, foot, seconds + 5.) * (1. - at); if (at > 0.) it += (along > 0. ? worn(turn * (v - one).zxy, foot, seconds + 9.) : worn(turn * (v - two), foot, seconds)) * at; col = glows(mix(1.18, 1.18 * rimmed(n.z), .80) + (it.y - .5) * .22 + (it.x - .5) * deep * 1.4 + it.z * .12) * mix(.92, 1.06, n.z) * solid; } }
+      if (solid < 1.) col += vec3(1., .62, .28) * (.36 * exp(-o * 4.) + .36 * exp(-o * 1.5) * (.7 + .6 * smoke(q * .5 + seconds * .002, .30).x) + .10 / (1. + o * o)) * smoothstep(reach, reach * .3, length(q)) * (1. - solid);` },
   // The star of the Liss: two that stand apart and go round each other, the one green, the other blue. As far apart as they are, there is dark between them from wherever he looks, also while one goes by before the other.
   jewel: { size: 0.86, reach: 6.4, tint: [0.62, 0.95, 0.95], turns: [[0, S, C], -0.11], pair: true, main: `const float LESS = .72, APART = 3.7, GREEN = .98, BLUE = .82;
     vec3 dyed(float heat, float side) { vec3 a = mix(mix(vec3(.01, .06, .36) * smoothstep(-.3, .1, heat), vec3(.06, .36, 1.), smoothstep(0., .62, heat)), vec3(.62, .90, 1.), smoothstep(.55, 1.42, heat)), b = mix(mix(vec3(0., .16, .09) * smoothstep(-.3, .1, heat), vec3(.04, .78, .40), smoothstep(0., .62, heat)), vec3(.74, 1., .72), smoothstep(.55, 1.42, heat)); return mix(a, b, side); }

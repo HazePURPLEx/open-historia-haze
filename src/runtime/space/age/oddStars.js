@@ -1,6 +1,6 @@
 /*! Open Historia — the stars like no other © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// Eight kinds of star that aren't a plain round one (drawn by Game/Space/zoom/oddSuns.js). One real star of each stands where it really stands, and some of the
-// made ones are of a kind too: always the same ones. A look only: worlds, prices and ships go by `bright` and `heavy`, as with any star. Pure.
+// Nine kinds of star that aren't a plain round one (drawn by Game/Space/zoom/oddSuns.js). One real star of each stands where it really stands, and some of the
+// made ones are of a kind too: always the same ones. (`jewel` is no real one's, and only the Liss have it.) A look only: worlds, prices and ships go by `bright` and `heavy`, as with any star. Pure.
 //   look: { name, from: which plain looks a made star of it is among, few: how many of those are of it }
 // (What is said of a real one is `says` and not `wonder`: a star with a `wonder` makes his research faster, and these are to look at.)
 export const ODD_STARS = Object.freeze({
@@ -11,6 +11,7 @@ export const ODD_STARS = Object.freeze({
   blue: { name: "blue supergiant", from: ["white"], few: 0.08 },
   spiral: { name: "star in a spiral of dust", from: ["white"], few: 0.03 },
   touching: { name: "two stars that touch", from: ["yellow", "orange"], few: 0.04 },
+  // (The star of the Liss alone: farStars.js.)
   jewel: { name: "a blue star and a green one that go round each other", from: [], few: 0 },
   flat_: { name: "flattened star", from: ["white"], few: 0.08 },
 });
