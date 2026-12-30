@@ -53,6 +53,22 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // The Rules & AI page: reports 124, 127, 128, 129; and the words of the Naiun's world, 140.
+  {
+    id: "2027-01-rules-page-mends",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "Your own numbers on the Rules & AI page stay",
+      items: [
+        "A number a rule can't have no longer throws away the one you had set: the page tells you which numbers will do, and yours stays until you keep another.",
+        "Find a rule also finds the words with the number in them, just as you read them on the page.",
+        "Exit focus mode stays in sight when you go to Built into the game, and Escape works there too.",
+        "Settings no longer says there is no local server when your computer only won't list its network addresses.",
+        "The card of the Naiun's home world no longer says it has no shore: there are a few islands in its sea.",
+      ],
+    }],
+  },
   // Row of spikes: each on the skin or cloth at its own height.
   {
     id: "2027-01-row-of-spikes",
