@@ -10,7 +10,7 @@ A game was filled up to see what gets slow: 150 people, 40 businesses, 1,500 eve
 - `townPlaces.js`: `thereOf` works out where he is once for all the places of a town; it was worked out for each of them, at every change of the world.
 - `rostraPeople.js`: each text is tidied once and remembered. One skip asked for the same texts hundreds of times.
 - `libraryBar.jsx`: the Games page asks for its list anew when it is opened from Settings, as Exit game does already.
-- Settings, Tools: a line written for the makers ("High-frequency in-game tools should stay one click away") now says what is there. The day at the top of Settings is said in words, as everywhere else.
+- The day at the top of Settings is said in words, as everywhere else.
 
 ## Measured (without a graphics card, on a slow machine)
 | | before | after |

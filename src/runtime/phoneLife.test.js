@@ -3,7 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { birthdaysAhead, businessesOf, calendarOf, companyAccounts, memoriesIn, memoriesOf, nextUp, placesOf, sendGift, sendMoney, storiesAboutHim } from "./phoneLife.js";
-import { reachOf } from "./ventures.js";
+import { hisOwnBusinesses, reachOf, settleVentures } from "./ventures.js";
 import { fortuneOf } from "./character.js";
 import { textThreadLines, textThreadWith } from "./phoneTexts.js";
 import { withPlan, withScheduleEntry } from "./schedule.js";
@@ -115,4 +115,15 @@ test("a place full to its room isn't told as shrinking; one that is losing peopl
   const dear = cafe(Math.round(reach * 0.8), { sale: 60, quality: 10, momentum: "falling" });
   assert.ok(dear.alerts.includes("It's shrinking."));
   assert.equal(dear.stage, "shrinking");
+});
+
+test("a business that isn't open yet but pays its staff shows what that takes, on the phone and in his year", () => {
+  const cafe = { id: "v", name: "Corner Coffee", kind: "cafe", stage: "building", staff: 6, wage: 18250, sites: 1, siteRent: 3500, costs: 100 };
+  const at = (more) => world({ ventures: { ventures: [{ ...cafe, ...more }] } });
+  assert.equal(businessesOf(at({}), "Zandar")[0].month, -9100, "thirty days of six wages, and its running costs");
+  assert.equal(hisOwnBusinesses(at({}), "Zandar", { date: DAY }).out, 109200);
+  assert.equal(businessesOf(at({ staff: 0, costs: 0 }), "Zandar")[0].month, 0);
+  // Its books take the same for thirty days.
+  const books = settleVentures(at({}).ventures, "2016-02-06", "2016-03-07");
+  assert.deepEqual(books.costs.map((entry) => entry.amount), [9100]);
 });

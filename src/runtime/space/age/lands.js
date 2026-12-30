@@ -5,6 +5,7 @@
 //   edge    [[lng, lat], …], its border, which goes on from the last point to the first and has its land on the left, looked at from above (so one round a
 //           pole can't be taken for the rest of the world). Two lands beside each other have the same points between them. All of them together are the
 //           whole world. Null here where they are cut as he looks at the world, from the heights it is drawn with (Game/Space/zoom/cutLands.js)
+//   was     [lng, lat], on one that was moved: where it was before (homeLandings.js)
 //   beside  the ids of those it has a border with, where they were cut beforehand
 // Mars and the Moon were (landsMars.js, landsMoon.js, from their measured heights by scripts/space-age/make-lands.mjs), for countries have bases there, each
 // where it really is. How many a world has: dials.js LAND_DIALS.
@@ -44,10 +45,15 @@ export const landWhere = (place, lng, lat) => {
 };
 /** One by its id or its name, also the one it had before another was given to it; with nothing said, where a ship comes down by itself. Null for any other. */
 export const landAt = (place, said = "") => { const all = landsOn(place); return (said ? all.find((one) => one.id === said || one.name === said) || all.find((one) => one.id === slug(said)) : all[0]) || null; };
+/** A point of a world as it is now, for one kept from before its landing places were moved out of its sea (homeLandings.js): beside where such a place was, the same way and as far from where that is today. Else the point itself. */
+export const whereNow = (place, at) => {
+  const land = at && landsOn(place).find(({ was }) => was && apart(onBall(at.lng, at.lat), onBall(...was)) < 0.002); if (!land) return at;
+  return { ...at, lng: land.lng + ((at.lng - land.was[0]) * Math.cos(land.was[1] * RAD)) / Math.cos(land.lat * RAD), lat: land.lat + at.lat - land.was[1] };
+};
 const known = (at) => Boolean(at) && Number.isFinite(at.lng) && Number.isFinite(at.lat) && (at.lng !== 0 || at.lat !== 0);
 /** Where a base or a colony of his stands: { land, lng, lat }, `land` null where it is in none. One from before there were lands is found by where it is, or by the name of its site; `at`: where the story put it. */
 export const standsAt = (one, at = null) => {
-  const own = one.land && landAt(one.place, one.land), site = SPACE_SITES[one.place]?.find(({ name }) => name === one.site), where = at || (known(one.spot) ? one.spot : site), land = own || (where ? landWhere(one.place, where.lng, where.lat) : landAt(one.place, one.site === placeAt(one.place)?.lands ? "" : one.site || ""));
+  const own = one.land && landAt(one.place, one.land), site = SPACE_SITES[one.place]?.find(({ name }) => name === one.site), where = at || (known(one.spot) ? whereNow(one.place, one.spot) : site), land = own || (where ? landWhere(one.place, where.lng, where.lat) : landAt(one.place, one.site === placeAt(one.place)?.lands ? "" : one.site || ""));
   return { land, lng: (where || land)?.lng ?? 0, lat: (where || land)?.lat ?? 0 };
 };
 /** Which piece of ground a land is (Game/Space/ground/land.js), a number of its own; and that with what lies beside it, for whoever draws it. */

@@ -886,7 +886,7 @@ export default {"headings":[["simulationRules","How the AI lays out its answers"
 ["8fdbe66d9c",31,"mortgage: {owed} owed, {payment} a month (paid by the game){…}"],
 ["b45d637021",31,"(its upkeep{…} paid from {name}'s account)"],
 ["5fae8443be",31,"let{…} for {let} a year (paid in by the game)"],
-["61bd976de4",31,"Fortune (his bank): {fortune}; cash on him: {cash}{…}; business income {yearlyIncome} a year;{… 2} living costs and upkeep {c} a year (paid by the game as time passes)."],
+["c6bdbefa8b",31,"Fortune (his bank): {fortune}; cash on him: {cash}{…}{… 2};{… 3} living costs and upkeep {c} a year (paid by the game as time passes)."],
 ["8848791a21",31,"Tax (paid by the game every time skip): {company}% of his companies' profits, {personal}% of what he earns; cash is never taxed."],
 ["7a556367e6",31,"Worth in all: {total} (bank {fortune}, cash {cash}, businesses {businesses}{…}, possessions {possessions})."],
 ["463d38a254",31,": unpaid, so it does nothing yet"],
