@@ -86,7 +86,7 @@ test("plans are undoable and told in the history of changes", () => {
   const after = { schedule: withPlan({}, { date: "2016-01-12", part: "evening", what: "Dinner with Callum" }) };
   const { notes, sections } = describeRecordChanges(before, after);
   assert.deepEqual(sections, ["schedule"]);
-  assert.deepEqual(notes, ["Plan: + Dinner with Callum (2016-01-12 evening)"]);
+  assert.deepEqual(notes, ["Plan: + Dinner with Callum (12 Jan 2016 evening)"]);
 });
 
 test("the dock shows Plan, with the week on it, wherever the personal screens are", () => {
