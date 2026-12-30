@@ -33,8 +33,6 @@ export const createFinish = (renderer, { samples = 4, shade = true, over = false
     main, last,
     /** Lighter or fuller: how many tries at each edge, and whether corners are shaded. */
     set({ samples: many = samples, shade: now = shade }) { samples = many; shade = now; last.uniforms.shaded.value = shade ? 1 : 0; main.samples = many; main.dispose(); },
-    /** Settles once the graphics card has what these last steps are drawn with. */
-    ready() { const was = renderer.getRenderTarget(), made = [[corners, dim[0]], [smooth_, dim[0]], [down, glow[0]], [up, glow[0]], [last, null]].map(([material, to]) => { quad.material = material; renderer.setRenderTarget(to); return renderer.compileAsync(own, flat); }); renderer.setRenderTarget(was); return Promise.all(made); },
     // (`behind`: draws what lies behind it, just before this is laid over that; it gets this picture, to know where it hides all.)
     render(scene, camera, open = 1, behind = null) {
       renderer.getDrawingBufferSize(size); const { x: W, y: H } = size;
