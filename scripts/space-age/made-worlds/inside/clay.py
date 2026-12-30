@@ -9,7 +9,7 @@ WIDE = dict(sand=2.6, grass=2.0, rock=5.5, gravel=2.8, stone=2.4, plaster=3.2, w
 PLAIN, GLOW, ART, CLEAR = 0, 1, 2, 3
 # What something is made of: how rough (0 to 1), how much metal, which surface lies on it (net.js SKINS), how strongly, and how it is drawn.
 MATS = dict(
-    pearl=(0.30, 0, None, 0, PLAIN), shell=(0.42, 0, "plaster", 0.12, PLAIN), gold=(0.24, 1, None, 0, PLAIN), bronze=(0.36, 1, "stone", 0.25, PLAIN), steel=(0.30, 1, None, 0, PLAIN), stone=(0.12, 0, "stone", 0.6, PLAIN), rough=(0.7, 0, "stone", 1.0, PLAIN), lacquer=(0.10, 0, None, 0, PLAIN), wood=(0.45, 0, "wood", 1.0, PLAIN), cloth=(0.95, 0, "cloth", 1.0, PLAIN), silk=(0.38, 0, "cloth", 0.35, PLAIN), matte=(0.75, 0, None, 0, PLAIN),
+    pearl=(0.30, 0, None, 0, PLAIN), shell=(0.42, 0, "plaster", 0.12, PLAIN), gold=(0.24, 1, None, 0, PLAIN), bronze=(0.36, 1, "stone", 0.25, PLAIN), steel=(0.30, 1, None, 0, PLAIN), stone=(0.12, 0, "stone", 0.6, PLAIN), rough=(0.7, 0, "stone", 1.0, PLAIN), lacquer=(0.10, 0, None, 0, PLAIN), wood=(0.45, 0, "wood", 1.0, PLAIN), cloth=(0.95, 0, "cloth", 1.0, PLAIN), silk=(0.38, 0, "cloth", 0.35, PLAIN), velvet=(0.85, 0, "cloth", 0.5, PLAIN), mirror=(0.02, 1, None, 0, PLAIN), matte=(0.75, 0, None, 0, PLAIN),
     crust=(0.62, 0, "sand", 0.8, PLAIN), skin=(0.30, 0, None, 0, PLAIN), wet=(0.14, 0, None, 0, PLAIN), leaf=(0.45, 0, None, 0, PLAIN), glaze=(0.12, 0, None, 0, PLAIN), ice=(0.18, 0, "salt", 0.9, PLAIN), glow=(1, 0, None, 0, GLOW), art=(0.22, 0, None, 0, ART), print=(0.6, 0, None, 0, ART), screen=(1, 0, None, 1, ART), glass=(0.05, 0, None, 0, CLEAR), water=(0.05, 0, None, 0, CLEAR))
 
 

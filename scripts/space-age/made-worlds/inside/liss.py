@@ -225,7 +225,87 @@ def food(k):
         with k.at((3.95, .0 + i * .055, 5.6), i * .1): P.basket(k, .20, .16)
 
 
-SHOPS = dict(food=dict(make=food, counter=dict(at=(0.6, 6.75), turn=0.0), lamps=[dict(at=(-2.35, 2.62, 6.95), power=26), dict(at=(-.45, 2.58, 6.95), power=30), dict(at=(1.45, 2.64, 6.95), power=26), dict(at=(-2.55, 2.85, 4.15), power=34), dict(at=(.35, 2.78, 4.35), power=34)]))
+def clothes(k):
+    """A tailor by the sea: gowns and coats on forms in the window, rails and folded cloth in lit arches, a tall glass with a seat before it, two places to change behind velvet, silk under the ceiling."""
+    room(k, wall="#ebe4d8", base="#1c5f63", floor="floor2", sides=False); front(k, sign=11)
+    silks = ["#f1ede2", "#1d7f84", "#0f4552", "#8ed0c8", "#d9b26a", "#e08a62", "#c9ddd6", "#28566f"]; cuts = [P.GOWN, P.COAT, P.TUNIC]
+    def hung(which):
+        def one(k_, n):
+            q = (n * 3 + which) % 8; cut = cuts[(which + n // 5) % 3]
+            with k.finely(.42): P.garment(k, cut, silks[q], GOLD if q != 4 else TEAL, print_=[None, None, None, "cloth0", None, "cloth1", None, None][(n + which) % 8], sleeve=(.5, .52, .40)[cuts.index(cut)], flat=.62, seed=n + which)
+        return lambda n, x0, x1, y, z: P.rail(k, x0 + .06, x1 - .06, y + 1.50, z, one, 9)
+    def laid(which):
+        def fill(n, x0, x1, y, z):
+            for i in range(5 if n else 4):
+                w = (x1 - x0) / (5 if n else 4); q = luck(i, n, which)
+                with k.finely(.5), k.at((x0 + (i + .5) * w, y, z), (q - .5) * .1):
+                    if n == 3: P.hat(k, .15, ["#efe4cc", "#d9c39a", "#f4f1e8"][i % 3], silks[(i + which + 1) % 8])
+                    elif not n: P.bag(k, silks[(i * 3 + which + 1) % 8], .25, .17)
+                    elif (i + n + which) % 4 == 3: [shoe_(e, i) for e in (-.05, .05)]
+                    else: P.folded(k, 4 + int(q * 4), .29, .22, [silks[(i + n + which) % 8], silks[(i * 2 + which) % 8]], seed=i + n * 7 + which)
+        def shoe_(e, i):
+            with k.at((e, 0, 0), e * 2): P.shoe(k, silks[(i * 5 + which) % 8])
+        return fill
+    for e in (-1, 1):
+        for q, z in enumerate((3.3, 5.9, 8.62)):
+            n = q * 2 + (e > 0)
+            with k.at((e * X, 0, z), e * np.pi / 2): P.niche(k, 0, .98, 2.76, 0, 1.98, .36, 1 if n % 2 == 0 or n == 5 else 4, None, fill=hung(n) if n % 2 == 0 or n == 5 else laid(n), field=(-1.31, 1.31, .92, SPRING))
+    # The back: a wall of great shells between two rooms to change in.
+    k.box((-1.85, 1.30, Z1 - .02), (2.25, 3.66, Z1 - .06), "gold", GOLD, r=.02, small=False); k.flat((-1.80, 1.35, Z1 - .064), (2.20, 1.35, Z1 - .064), (-1.80, 3.61, Z1 - .064), "art", "#ffffff", out=(0, 0, -1), nu=6, nv=3, uv=place("shells"), small=False)
+    for x0, x1 in ((-4.42, -2.25), (2.65, 4.42)):
+        k.box((x0, 2.66, 8.30), (x1, 2.86, 8.44), "pearl", PEARL, r=.03, small=False); k.box((x0, 2.67, 8.285), (x1, 2.70, 8.30), "gold", GOLD, r=.004, small=False); k.box((x0 if x0 > 0 else x1 - .10, 0, 8.32), (x0 + .10 if x0 > 0 else x1, 2.66, Z1), "pearl", PEARL, r=.02, small=False); c = (x0 + x1) / 2
+        P.curtain(k, x0 + .12, x1 - .12, .05, 2.60, 8.36, "#1c6c70", 11, part=.42); k.flat((c - .35, 2.655, 9.0), (c + .35, 2.655, 9.0), (c - .35, 2.655, 9.35), "glow", lin("#ffe2b0", 5.0), out=(0, -1, 0))
+    k.box((-1.75, 0, Z1 - .46), (2.15, .92, Z1 - .02), "wood", "#7a5230", r=.01, small=False); k.box((-1.79, .92, Z1 - .50), (2.19, .96, Z1), "stone", PEARL, r=.01, small=False); [k.box((x - .004, .08, Z1 - .468), (x + .004, .88, Z1 - .455), "gold", GOLD, r=.002, small=True) for x in np.arange(-1.1, 2.0, .65)]
+    for i in range(6):
+        with k.finely(.55), k.at((-1.42 + i * .66, .96, Z1 - .25), .06 * (-1) ** i): P.folded(k, 5 + i % 3, .36, .26, [silks[i], silks[(i + 3) % 8]], seed=i + 40) if i % 3 != 2 else P.hat(k, .19, "#f4f1e8", silks[i])
+    # The counter: cloth on a roll, ribbons, a slate of light, a parcel that waits.
+    zc = 7.05; counter(k, -1.5, 1.7, zc, .78); y = 1.05
+    for i, (x, d) in enumerate(((-1.05, "#1d7f84"), (-.80, "#f1ede2"), (-.55, "#e08a62"))):
+        with k.at((x, y + .055, zc + .42), 0, 1, np.pi / 2): k.lathe([[-.30, .012], [-.30, .052], [.30, .052], [.30, .012]], "silk", d, 20, small=True); k.lathe([[-.34, 0], [-.34, .014], [.34, .014], [.34, 0]], "gold", GOLD, 10)
+    k.sheet(lambda u, v: (-.42 + .62 * u, y + .004 + .010 * np.sin(u * 9 + v * 4) ** 2, zc + .08 + .52 * v), 14, 10, "silk", "#e08a62", out=(0, 1, 0), small=True)
+    with k.at((.55, y, zc + .34), .3): P.folded(k, 3, .34, .26, ["#f1ede2", "#1d7f84"], seed=3)
+    with k.at((.98, y, zc + .40), .25): P.till(k)
+    with k.at((1.38, y, zc + .36), -.3): P.parcel(k)
+    for i in range(5):
+        with k.at((.20 + .085 * i * .5, y, zc + .60 - .06 * (i % 2)), i): k.lathe([[0, .030], [.004, .034], [.026, .034], [.030, .030]], "silk", silks[(i * 3) % 8], 14)
+    # In the middle: a round step with three in their best, and a table with shoes and bags.
+    with k.at((-2.0, 0, 5.0)): k.lathe([[0, .98], [.10, 1.0], [.13, .98], [.13, 0]], "stone", PEARL, 48, small=False); k.lathe([[.03, 1.004], [.05, 1.004]], "glow", lin("#ffd9a0", 4.0), 48)
+    def shown(x, z, turn, cut, dye, trim=GOLD, y=0.0, **o):
+        with k.finely(.8), k.at((x, y, z), turn): 
+            P.figure(k, 1.44)
+            with k.at((0, 1.43, 0)): P.garment(k, cut, dye, trim, flat=1.12, **o)
+    for i, (cut, dye, o) in enumerate(((P.GOWN, "#1d7f84", dict(sleeve=.5, seed=1)), (P.COAT, "#f1ede2", dict(seed=2, open_=True)), (P.GOWN, "#e08a62", dict(print_="cloth2", sleeve=0, seed=5)))): a = i * TURN / 3 + 1.9; shown(-2.0 + np.cos(a) * .52, 5.0 + np.sin(a) * .52, -a - np.pi / 2, cut, dye, y=.13, **o)
+    with k.finely(.55), k.at((1.35, 0, 4.75), .6):
+        with k.finely(1.7): island(k, .68, .74)
+        for q in range(6):
+            a = q * TURN / 6
+            with k.at((np.cos(a) * .46, .74, np.sin(a) * .46), -a - np.pi / 2):
+                if q % 2: P.bag(k, silks[(q * 3 + 1) % 8], .24, .17)
+                else:
+                    for e in (-.055, .055):
+                        with k.at((e, 0, 0), e * 2.5): P.shoe(k, silks[(q + 2) % 8])
+        with k.at((0, 1.106, 0)): P.hat(k, .19, "#efe4cc", "#1d7f84")
+    # The glass, and a seat before it.
+    with k.at((3.55, 0, 6.95), -.55): P.mirror(k)
+    with k.at((3.45, 0, 5.55)): P.pouf(k, .36, .40, "#d98a66")
+    with k.at((-3.75, 0, 7.05)): P.pouf(k, .34, .40, "#1c6c70")
+    # The window: three on white steps, and shoes at their feet.
+    k.box((-4.25, 0, 2.12), (1.55, .30, 2.98), "pearl", PEARL, r=.02, small=False); k.box((-4.28, .30, 2.09), (1.58, .335, 3.01), "stone", PEARL, r=.01, small=False)
+    for x, turn, cut, dye, o in ((-3.35, .25, P.COAT, "#0f4552", dict(seed=3, open_=True)), (-1.95, -.1, P.GOWN, "#f4f1e8", dict(sleeve=.5, seed=7)), (-.45, .15, P.GOWN, "#8ed0c8", dict(print_="cloth3", sleeve=0, seed=4)), (.85, -.3, P.COAT, "#d9b26a", dict(seed=8, print_="cloth1"))): shown(x, 2.56, turn, cut, dye, y=.335, **o)
+    for i, x in enumerate((-2.65, -1.2, .2)):
+        with k.finely(.6), k.at((x, .335, 2.40), .2 * (-1) ** i):
+            if i == 1: P.bag(k, "#e08a62", .30, .21)
+            else:
+                for e in (-.06, .06):
+                    with k.at((e, 0, 0), e * 2): P.shoe(k, silks[(i + 1) % 8])
+    # Overhead: hoops of light, and long lengths of silk that hang from rib to rib.
+    for x, y_, z, r in ((-2.0, 3.12, 5.0, .62), (-2.0, 3.38, 5.0, .38), (1.35, 3.05, 4.75, .48), (.10, 2.78, 7.3, .40)): P.hoop(k, (x, y_, z), 4.3, r)
+    for n, (z0, dye) in enumerate(((2.35, "#8ed0c8"), (7.65, "#8ed0c8"))):
+        for q, x in enumerate((-3.0, -1.0, 1.0, 3.0)): b = lin([dye, "#f1ede2"][q % 2]); k.sheet(lambda u, v, x=x: (x + (u - .5) * 1.0, 3.95 - .22 * (np.abs(x) > 2) - .34 * np.sin(np.pi * v) ** .8 + .03 * np.sin(u * TURN * 4), z0 + 2.0 * v), 26, 12, "silk", lambda u, v, b=b: b * (.8 + .25 * np.sin(u * TURN * 4))[:, None], out=(0, -1, 0), small=False)
+
+
+SHOPS = dict(food=dict(make=food, counter=dict(at=(0.6, 6.75), turn=0.0), lamps=[dict(at=(-2.35, 2.62, 6.95), power=26), dict(at=(-.45, 2.58, 6.95), power=30), dict(at=(1.45, 2.64, 6.95), power=26), dict(at=(-2.55, 2.85, 4.15), power=34), dict(at=(.35, 2.78, 4.35), power=34)]),
+    clothes=dict(make=clothes, counter=dict(at=(.1, 7.05), turn=0.0), lamps=[dict(at=(-2.0, 2.95, 5.0), power=60, size=.4), dict(at=(1.35, 2.9, 4.75), power=48, size=.35), dict(at=(.10, 2.66, 7.3), power=36, size=.3), dict(at=(-1.4, 3.2, 2.5), power=36, size=.3), dict(at=(-3.3, 2.5, 9.2), power=10), dict(at=(3.5, 2.5, 9.2), power=10)]))
 
 
 def build(name): k = Clay(); SHOPS[name]["make"](k); street(k); return k
