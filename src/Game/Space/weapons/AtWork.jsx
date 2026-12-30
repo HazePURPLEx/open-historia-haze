@@ -59,13 +59,15 @@ const flareSaid = (world, one) => { const row = ageOf(world).told.findLast(({ on
 const REST = { comets: "Press a world here to bring comets down on it.", thief: "Press a world here to take its heart.", stone: "Press a world here, and then one of its regions, to throw it.", shore: "No pirate and no storm gets past it.", scythe: "Press a world here, and then one of its regions, to burn a trench through it.", knell: "Press a world here to flatten everything on it.", grasp: "Press a world here to take its moon." };
 const listed = (all) => (all.length > 1 ? `${all.slice(0, -1).join(", ")} and ${all.at(-1)}` : all[0] || "");
 const trenchSaid = (world, place, land) => listed(trenchFrom(world, place, land).map(landSaid));
+// (Whether one of its moons is left: then the words go on after a comma.)
+const isKept = (place) => Boolean(moonOf(place) || placeAt(place)?.kind === "giant");
 const moonsSaid = (place) => (moonOf(place) ? `the moons of ${placeSaid(place)}, all but ${moonOf(place)}` : placeAt(place)?.kind === "giant" ? `the moons of ${placeSaid(place)}, all but the one where ships land` : `the moons of ${placeSaid(place)}`);
 // What one is doing now, and till when.
 const workSaid = (world, { kind, at, work: { place = "", land, how, ends } }) => {
   const day = daySaid(ends), stones = place && (!placeAt(place) || place === "ceres" || isGone(world, place));
   return kind === "comets" ? `Comets come down on ${placeSaid(place)} until ${day}.` : kind === "thief" ? `It has the heart of ${placeSaid(place)} on ${day}.` : kind === "stone" ? `It strikes ${landSaid(landAt(place, land))}, on ${placeSaid(place)}, on ${day}.`
     : kind === "scythe" ? `It burns a trench through ${trenchSaid(world, place, land)}, on ${groundName(place)}, on ${day}.` : kind === "knell" ? `It flattens everything on ${groundName(place)} on ${day}.` : kind === "grasp" ? (how === "drop" ? `It drops the moon of ${placeSaid(place)} on ${day}.` : `It carries the moon of ${placeSaid(place)} off on ${day}.`)
-      : !place ? `It eats the pirates at ${starSaid(at)} until ${day}.` : `It eats ${stones ? (isGone(world, place) ? `the field that ${placeSaid(place)} left` : place === "ceres" ? "the asteroid belt" : atSaid(place)) : moonsSaid(place)} until ${day}.`;
+      : !place ? `It eats the pirates at ${starSaid(at)} until ${day}.` : `It eats ${stones ? (isGone(world, place) ? `the field that ${placeSaid(place)} left` : place === "ceres" ? "the asteroid belt" : atSaid(place)) : `${moonsSaid(place)}${isKept(place) ? "," : ""}`} until ${day}.`;
 };
 // The Maw where it lies: the pirates of its star, found or not.
 function Meals({ one, world, player, when, said }) {
