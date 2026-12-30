@@ -71,9 +71,9 @@ export const payLevel = (country) => {
   const made = COUNTRY_FACTS[country]?.made, base = COUNTRY_FACTS["United Kingdom"].made;
   return made > 0 ? Math.min(1.4, Math.max(0.1, (made / base) ** 0.75)) : 1;
 };
-const rounded = (sum) => { const step = sum >= 5000 ? 100 : sum >= 500 ? 10 : 1; return Math.max(1, Math.round(sum / step) * step); };
-const countryOf = (world) => String(world?.person?.home ?? "").trim();
-const placeOf = (world) => String(world?.schedule?.settings?.home ?? "").trim() || countryOf(world);
+export const rounded = (sum) => { const step = sum >= 5000 ? 100 : sum >= 500 ? 10 : 1; return Math.max(1, Math.round(sum / step) * step); };
+export const countryOf = (world) => String(world?.person?.home ?? "").trim();
+export const placeOf = (world) => String(world?.schedule?.settings?.home ?? "").trim() || countryOf(world);
 // 0 to 1, the same for the same words.
 const lot = (words) => { let h = 2166136261; for (const letter of words) h = Math.imul(h ^ letter.charCodeAt(0), 16777619); h ^= h >>> 13; h = Math.imul(h, 1540483477); return ((h ^ (h >>> 15)) >>> 0) / 4294967296; };
 

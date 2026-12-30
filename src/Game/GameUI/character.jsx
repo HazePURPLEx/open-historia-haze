@@ -71,6 +71,7 @@ import {
 } from "../../runtime/character.js";
 import { BodyAndLooks } from "./you/BodyAndLooks.jsx";
 import { MoneyLasts } from "./moneyLasts.jsx";
+import { HomesNear } from "./you/HomesNear.jsx";
 import { WorkAndStudy } from "./you/WorkAndStudy.jsx";
 import { newestFirst, POWER_ACTS, settingsOf, withPowerSetting } from "../../runtime/character.js";
 import { canUse, seenText } from "../../runtime/powersInPlay.js";
@@ -632,7 +633,7 @@ export const SheetScreen = ({ which, onClose }) => {
           {/* His suits, a Workshop build in each slot (suits.jsx). */}
           <SuitsPanel sheet={sheet} locked={locked} busy={busy} write={write} />
         </>)}
-        {tab === "properties" && <PropertiesTab sheet={sheet} locked={locked} busy={busy} write={write} fmt={fmt} RecordForm={RecordForm} fortune={fortune} onPlace={(what) => { placeProperty(what); onClose(); }} />}
+        {tab === "properties" && <PropertiesTab sheet={sheet} locked={locked} busy={busy} write={write} fmt={fmt} RecordForm={RecordForm} fortune={fortune} near={<HomesNear game={game} fmt={fmt} locked={locked} busy={busy} writeWorld={writeWorld} />} onPlace={(what) => { placeProperty(what); onClose(); }} />}
         {tab === "body" && (<>
           <BornSetting key={`born-${sheet.born}`} born={sheet.born} stopped={sheet.stopped} date={game?.gameDate || ""} locked={locked} busy={busy} onSave={(born) => write((c) => withCharacterFields(c, { born }))} />
           <BodyAndLooks name={game?.country || ""} date={game?.gameDate || ""} edit={editOwn} sheet={sheet} locked={locked} busy={busy} write={write} figure={canEditOwnLook(sheet.born, game?.gameDate).ready ? game.country : ""} />
