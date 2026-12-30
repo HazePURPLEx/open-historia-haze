@@ -157,8 +157,6 @@ const monthsGrown = (after, from, to, bills) => monthsIn(from, to).flatMap((date
     ...(bills && whole(unpaid) ? [{ what: "monthPaid", date, why: "Your own bills paid, a month" }, { form: PUTS_ON_FORM.monthPaid, date }] : []),
     ...(running(after).some((one) => whole(one.bought || one.started)) ? [{ what: "companyMonth", date, why: "Your companies, a month" }] : []),
     ...(led ? [{ what: "leadingMonth", size: led, date, why: "Leading your people, a month" }] : []),
-    // (A job he took on Work and study: workAndStudy.js.)
-    ...workedMonths(after, begun, date),
   ];
 });
 
@@ -169,7 +167,7 @@ export const grown = (before, after, options) => withSameMap(() => grownNow(befo
 const grownNow = (before, after, { from = "", to = "", player = "", bills = false, wars = true, away = false } = {}) => {
   if (!hasYourStats(after) || !isGameDate(to)) return { world: after, grew: [], most: {} };
   const had = after.person.yours.most || mostGrown(before, {}, to).most, { facts, most } = mostGrown(after, had, to);
-  const all = [...mirrorsGrown(before, after), ...businessGrown(before, after), ...streetsGrown(before, after), ...politicsGrown(before, after, player, wars), ...nameGrown(before, after), ...lifeGrown(before, after), ...formGrown(before, after, { from, to }), ...facts, ...(isGameDate(from) ? monthsGrown(after, from, to, bills) : [])]
+  const all = [...mirrorsGrown(before, after), ...businessGrown(before, after), ...streetsGrown(before, after), ...politicsGrown(before, after, player, wars), ...nameGrown(before, after), ...lifeGrown(before, after), ...formGrown(before, after, { from, to }), ...facts, ...(isGameDate(from) ? [...monthsGrown(after, from, to, bills), ...workedMonths(after, from, to)] : [])]
     .map(({ fame, times = 1, ...fact }) => (fame ? { ...fact, stat: "publicProfile", by: ruleNumber(after, fame) * times } : fact)).map((fact) => ({ ...fact, date: isGameDate(fact.date) && compareGameDates(fact.date, to) <= 0 ? fact.date : to })).sort((a, b) => compareGameDates(a.date, b.date) || Boolean(a.form) - Boolean(b.form));
   const changed = Object.keys(most).filter((key) => most[key] !== had[key]);
   const last = (world) => (isGameDate(from) ? withEased(world, { from, to, player, away }) : world);

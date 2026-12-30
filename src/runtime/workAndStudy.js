@@ -3,7 +3,7 @@
 // (character.js): its wages, its last day and what the AI is told of it are as they were for one written by hand. What it is known by is its id.
 // The jobs change on the first of each month and are the same however often he looks: which they are goes by the month and the place he lives in. Pure.
 import { normalizeCharacter, purseOf, withCharacterRecord, withMoneyOut } from "./character.js";
-import { addGameDays, compareGameDates, diffGameDays, isGameDate } from "./gameDates.js";
+import { addGameDays, addGameMonths, compareGameDates, diffGameDays, isGameDate } from "./gameDates.js";
 import { COUNTRY_FACTS } from "./regions/countryFacts.js";
 import { barValue, BUILDS, hasYourStats } from "./yourStats.js";
 
@@ -49,16 +49,22 @@ const list = (value) => (Array.isArray(value) ? value : []);
 const JOB_ID = "going-", COURSE_ID = "course-";
 const known = (rows, start, record) => { const id = String(record?.id ?? ""); return id.startsWith(start) ? rows.find((row) => id.startsWith(`${start}${row.key}-`)) || null : null; };
 // Which of these a record of his is, or null for one he or the story wrote.
+const working = (world) => list(world?.character?.jobs).filter((record) => record?.status === "working");
 export const jobOf = (record) => known(JOBS, JOB_ID, record);
 export const courseOf = (record) => known(COURSES, COURSE_ID, record);
 
 // What a month in a job from here builds its bar by; and what a course that is finished is counted as (growing.js, growingLife.js).
 export const byAMonth = (one) => BUILDS.jobMonth[one.builds] / (one.part ? 2 : 1);
-export const byACourse = (one) => BUILDS.courseTaken[one.builds];
-export const workedMonths = (world, begun, date) => normalizeCharacter(world?.character).jobs.flatMap((record) => {
-  const one = jobOf(record);
-  return one && record.status === "working" && isGameDate(record.started) && compareGameDates(record.started, begun) <= 0 ? [{ stat: one.builds, by: byAMonth(one), date, why: `A month at ${record.name}` }] : [];
+export const byACourse = (one) => BUILDS.courseTaken[one.builds] || BUILDS.course[one.builds];
+// (Counted from the day he began, so that the first comes a month after it, and the same however the days are cut.)
+export const workedMonths = (world, from, to) => working(world).flatMap((record) => {
+  const one = jobOf(record), done = [];
+  if (!one || !isGameDate(record.started)) return done;
+  for (let months = 1; months < 1200; months += 1) { const date = addGameMonths(record.started, months); if (!date || compareGameDates(date, to) > 0) break; if (compareGameDates(date, from) > 0) done.push({ stat: one.builds, by: byAMonth(one), date, why: `A month at ${record.name}` }); }
+  return done;
 });
+/** Whether a job from here keeps that bar up. */
+export const worksAt = (world, stat) => working(world).some((record) => jobOf(record)?.builds === stat);
 
 // What people are paid where he lives, against Britain: by what each person there makes a year (countryFacts.js), a little evened out.
 export const payLevel = (country) => {
@@ -79,7 +85,6 @@ export const lacks = (world, one) => ({
 });
 const fits = (world, one) => { const { stats, degree } = lacks(world, one); return !stats.length && !degree; };
 
-const working = (world) => list(world?.character?.jobs).filter((record) => record?.status === "working");
 /** The one he would leave for it: he has one full-time job and one beside it at most, of those taken here. */
 export const leavesFor = (world, one) => working(world).find((record) => jobOf(record)?.part === one.part) || null;
 

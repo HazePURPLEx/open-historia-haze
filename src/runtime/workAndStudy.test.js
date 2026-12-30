@@ -3,8 +3,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { wagesFor, settleCharacterPeriod } from "./character.js";
+import { addGameDays } from "./gameDates.js";
 import { grown } from "./growing.js";
-import { COURSES, coursesGoing, howFar, JOBS, jobOf, jobsGoing, nextJobs, payLevel, withCourseStarted, withJobLeft, withJobTaken } from "./workAndStudy.js";
+import { COURSES, coursesGoing, howFar, JOBS, jobOf, jobsGoing, nextJobs, payLevel, withCourseStarted, withJobLeft, withJobTaken, workedMonths } from "./workAndStudy.js";
 import { barValue, BARS, withYourStatsBegun, yourStatRows } from "./yourStats.js";
 
 const DAY = "2016-01-15";
@@ -44,6 +45,8 @@ test("a job taken pays its wages, builds its bar a month at a time, and one full
   const end = nextJobs(nextJobs(date)), before = barValue(hired, "fitness"), after = grown(hired, hired, { from: date, to: end });
   assert.ok(after.grew.some((row) => row.stat === "fitness" && /A month at/.test(row.why)), "a month at work counts");
   assert.ok(barValue(after.world, "fitness") >= before + 2);
+  // (The same in one skip as in many.)
+  const count = (from, to) => workedMonths(hired, from, to).length; assert.equal(count(date, "2017-01-20"), count(date, "2016-11-03") + count("2016-11-03", "2017-01-20")); assert.equal(count(date, addGameDays(date, 27)), 0);
   const next = jobsGoing(hired, end).find((one) => one.fits && !one.part), moved = withJobTaken(hired, next.key, end);
   assert.equal(moved.left, mine.name); assert.deepEqual(moved.world.character.jobs.map((one) => one.status), ["left", "working"]);
   const beside = jobsGoing(moved.world, end).find((one) => one.fits && one.part), both = withJobTaken(moved.world, beside.key, end);

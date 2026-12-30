@@ -67,7 +67,7 @@ export const toNextLevel = (value) => { const next = LEVELS[levelOf(value)]; ret
 // takes 6 month ti max"; pace.py of the plan counts it). Three figures are for a small, a middling and a large one.
 export const BUILDS = Object.freeze({
   // (A job and a course from the page Work and study each build one bar of these: workAndStudy.js. A job beside another builds it by half.)
-  jobMonth: { fitness: 2, intellect: 2, charm: 2, connections: 2, business: 2, leadership: 2, politicalInfluence: 2 }, courseTaken: { fitness: 5, intellect: 5, charm: 5, connections: 5, business: 5, leadership: 5, politicalInfluence: 5 },
+  jobMonth: { fitness: 2, intellect: 2, charm: 2, connections: 2, business: 2, leadership: 2, politicalInfluence: 2 }, courseTaken: { fitness: 5, charm: 5, connections: 5, business: 5, leadership: 5, politicalInfluence: 5 },
   training: { fitness: 1.3 }, fightWon: { fitness: 4, warlord: 2 },
   study: { intellect: 1.3 }, course: { intellect: 5 }, research: { intellect: 5 }, built: { intellect: [2, 4, 8] },
   met: { charm: 1 }, dateKept: { charm: 1.5 }, grownClose: { charm: 4 },

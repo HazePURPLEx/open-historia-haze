@@ -70,6 +70,7 @@ import {
   PROPERTY_USES, taxRates,
 } from "../../runtime/character.js";
 import { BodyAndLooks } from "./you/BodyAndLooks.jsx";
+import { WorkAndStudy } from "./you/WorkAndStudy.jsx";
 import { newestFirst, POWER_ACTS, settingsOf, withPowerSetting } from "../../runtime/character.js";
 import { canUse, seenText } from "../../runtime/powersInPlay.js";
 import { POWER_SPACE, powerInSpace } from "../../runtime/powerSpace.js";
@@ -248,7 +249,7 @@ export const RecordForm = ({ collection, initial, categories, busy, onSave, onCa
 // The lists of short cards, which stand side by side where there is room.
 const GRID = ["powers", "regular", "injuries", "studies", "jobs"];
 // `extra(record)`: more of a record's card, below its line (a company's own account: companyAccount.jsx).
-const RecordList = ({ collection, records, categories, locked, busy, write, empty, defaults = null, date = "", fmt = money, identities = [], extra = null, context = {} }) => {
+const RecordList = ({ collection, records, categories, locked, busy, write, empty, defaults = null, date = "", fmt = money, identities = [], extra = null, context = {}, addLabel = "Add" }) => {
   const [editing, setEditing] = useState(null);
   const [sure, setSure] = useState("");
   return (
@@ -257,7 +258,7 @@ const RecordList = ({ collection, records, categories, locked, busy, write, empt
         <RecordForm key={editing === "new" ? "new" : editing.id} fresh={editing === "new"} collection={collection} initial={editing === "new" ? defaults : editing} categories={categories} identities={identities} busy={busy} onCancel={() => setEditing(null)}
           onSave={async (values) => { if (await write((c) => withCharacterRecord(c, collection, values))) setEditing(null); }} />
       ) : !locked ? (
-        <button type="button" onClick={() => setEditing("new")} style={{ ...pill(false), marginBottom: "0.6rem" }}>Add</button>
+        <button type="button" onClick={() => setEditing("new")} style={{ ...pill(false), marginBottom: "0.6rem" }}>{addLabel}</button>
       ) : null}
       {records.length === 0 && <div style={{ ...soft, marginBottom: "0.5rem" }}>{empty}</div>}
       <div className={GRID.includes(collection) ? "oh-sheet-grid" : undefined}>{records.map((record) => (
@@ -639,12 +640,8 @@ export const SheetScreen = ({ which, onClose }) => {
           {heading("Injuries")}
           <RecordList collection="injuries" records={sheet.health.injuries} empty="No injuries. One heals by itself when a time skip passes its date." {...common} />
         </>)}
-        {tab === "work" && (<>
-          {heading("Studies")}
-          <RecordList collection="studies" records={sheet.studies} empty="Not studying. A school, college, university, course or apprenticeship shows here when you start one." defaults={{ kind: "university", status: "attending" }} {...common} />
-          {heading("Work")}
-          <RecordList collection="jobs" records={sheet.jobs} empty="No job. One you work pays its wages into your Fortune each time skip." defaults={{ status: "working" }} {...common} />
-        </>)}
+        {tab === "work" && <WorkAndStudy game={game} sheet={sheet} fmt={fmt} locked={locked} busy={busy} writeWorld={writeWorld} List={RecordList} common={common} />}
+
         {tab === "powers" && (<>
           {!ownPage && heading("Powers")}
           <ReadyPowers powers={sheet.powers} locked={locked} busy={busy} write={write} />
