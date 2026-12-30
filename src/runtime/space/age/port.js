@@ -15,4 +15,7 @@ export const portOf = (world) => {
   return read.get(raw);
 };
 // The country it stands in today, or "" where that is no more.
-export const landOfPort = (world) => { const port = portOf(world); return port ? (port.province && provincesOf(world).find(({ id }) => id === port.province)?.country) || countryNow(world, port.country) : ""; };
+// (Asked for every country of every day of a skip: looked for among the provinces once, for as long as they are the same ones.)
+let found = { all: null, id: "", country: "" };
+const provinceIn = (world, id) => { const all = provincesOf(world); if (found.all !== all || found.id !== id) found = { all, id, country: all.find((one) => one.id === id)?.country || "" }; return found.country; };
+export const landOfPort = (world) => { const port = portOf(world); return port ? (port.province && provinceIn(world, port.province)) || countryNow(world, port.country) : ""; };
