@@ -18,6 +18,12 @@ export const createNet = () => {
     const far = (tell) => { let sum = 0, up = 0, last = tell(0); for (let n = 1; n <= 10; n += 1) { const p = tell(n / 10); sum += Math.hypot(p[0] - last[0], p[1] - last[1], p[2] - last[2]); up += Math.abs(p[1] - last[1]); last = p; } return [sum, up / (sum || 1)]; }, [wide] = [0.2, 0.5, 0.8].map((v) => far((u) => at(u, v))).sort((a, b) => b[0] - a[0])[0], [tall, up] = far((v) => at(0.31, v)), a = at(0, 0.5), b = at(1, 0.5), meets = Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < 1e-3, own = WIDE[skin];
     return (u, v) => [u, v, (meets ? -1 : 1) * (wide / own), tall / own, SKINS.indexOf(skin) + (skin === as ? faint : kind === OF.shell ? 0.25 : 0), up];
   };
+  // A line of light: each of its points knows how far it lies from the middle of the line, so that look.js can keep it a point of the screen wide however far off it is. (`laid` is free: light is covered with nothing. Its last number: 1 and 3 on the two edges of a flat line, 0.75 round a bar.)
+  const thin = (at, nu, nv, first) => {
+    const long = (tell) => { let sum = 0, last = tell(0); for (let n = 1; n <= 12; n += 1) { const p = tell(n / 12); sum += Math.hypot(p[0] - last[0], p[1] - last[1], p[2] - last[2]); last = p; } return sum; }, u_ = long((t) => at(t, 0.5)), v_ = long((t) => at(0.5, t)); if (Math.min(u_, v_) > 0.25 * Math.max(u_, v_)) return;
+    const middle = (tell) => { const sum = [0, 0, 0]; for (let n = 0; n < 8; n += 1) tell((n + 0.5) / 8).forEach((c, k) => { sum[k] += c / 8; }); return sum; }, across = u_ < v_, ends = across ? [at(0, 0.5), at(1, 0.5)] : [at(0.5, 0), at(0.5, 1)], round = Math.hypot(...ends[0].map((c, k) => c - ends[1][k])) < 1e-4, mids = Array.from({ length: (across ? nv : nu) + 1 }, (_, n) => middle((t) => (across ? at(t, n / nv) : at(n / nu, t))));
+    for (let j = 0; j <= nv; j += 1) for (let i = 0; i <= nu; i += 1) { const k = first + j * (nu + 1) + i, mid = mids[across ? j : i]; laid[k * 4] = pos[k * 3] - mid[0]; laid[k * 4 + 1] = pos[k * 3 + 1] - mid[1]; laid[k * 4 + 2] = pos[k * 3 + 2] - mid[2]; laid[k * 4 + 3] = (across ? nu : nv) === 1 && !round ? 1 + 2 * (across ? i : j) : 0.75; }
+  };
   const net = {
     /** What the next plain sheets are made of: a name of SKINS, or null for bare; `light`: only a breath of it, as on paint. */
     as(skin, light = false) { as = skin; faint = light ? 0.25 : 0; return net; },
@@ -28,6 +34,7 @@ export const createNet = () => {
         const u = i / nu, v = j / nv, p = at(u, v), a = at(Math.min(1, u + e), v), b = at(Math.max(0, u - e), v), c = at(u, Math.min(1, v + e)), d = at(u, Math.max(0, v - e)), s = [a[0] - b[0], a[1] - b[1], a[2] - b[2]], t = [c[0] - d[0], c[1] - d[1], c[2] - d[2]]; let n = [s[1] * t[2] - s[2] * t[1], s[2] * t[0] - s[0] * t[2], s[0] * t[1] - s[1] * t[0]], l = Math.hypot(...n);
         if (l < 1e-12) { n = [0, v > 0.5 ? 1 : -1, 0]; l = 1; } const k = (flip ? -1 : 1) / l; point(p, face ? face(u, v) : [n[0] * k, n[1] * k, n[2] * k], dye(u, v), kind, skin ? skin(u, v)[0] : u, skin ? skin(u, v)[1] : v, sway ? sway(u, v) : 0, lay(u, v));
       }
+      if (kind === OF.light) thin(at, nu, nv, first);
       const row = nu + 1; for (let j = 0; j < nv; j += 1) for (let i = 0; i < nu; i += 1) { const a = first + j * row + i, b = a + 1, c = a + row, d = c + 1; if (flip) index.push(a, c, b, b, c, d); else index.push(a, b, c, b, d, c); }
       return net;
     },
