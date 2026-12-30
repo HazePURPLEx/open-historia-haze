@@ -38,7 +38,7 @@ const three = (list) => `vec3(${list.map((v) => v.toFixed(4)).join(",")})`, N = 
 /** `its`: the layers, as thick as LAYERS has them, in colours of their own. */
 export const strataOf = (its) => `{float h_=vAt.y+dot(vAt.xz,vAt.xz)/(2.*globe)+zero,wob=(mid.r-.5)*2.6+(fine.r-.5)*.8,at_=mod(h_+wob,${ALL.toFixed(1)}),low_=0.;vec3 soft_=vec3(0.),hard_=vec3(0.);float share=0.,thick_=1.;
   const vec4 how[${N}]=vec4[${N}](${its.map(([thick, soft]) => `vec4(${thick.toFixed(1)},${soft.toFixed(2)},0.,0.)`).join(",")});const vec3 softs[${N}]=vec3[${N}](${its.map((one) => three(one[2])).join(",")}),hards[${N}]=vec3[${N}](${its.map((one) => three(one[3])).join(",")});
-  for(int n=0;n<${N};n++){if(at_<low_+how[n].x){thick_=how[n].x;share=how[n].y;soft_=softs[n];hard_=hards[n];break;}low_+=how[n].x;}
+  int k_=0;for(int n=0;n<${N - 1};n++){float up_=low_+how[n].x;if(k_==n&&at_>=up_){low_=up_;k_=n+1;}}thick_=how[k_].x;share=how[k_].y;soft_=softs[k_];hard_=hards[k_];
   float px=max(fwidth(h_),.02),t_=(at_-low_)/thick_,edge_=max(.02,px/thick_),cliff_=smoothstep(share-edge_,share+edge_,t_)*smoothstep(1.+edge_*.4,1.-edge_,t_),wall_=smoothstep(.07,.22,steep);
   // (Thin beds in it, each a little lighter or darker, and gone where they are finer than a point.)
   float beds=(texture2D(grain,vec2(h_*.021,.37)).r-.5)*smoothstep(9.,2.,px)+(texture2D(grain,vec2(h_*.11,.71)).g-.5)*smoothstep(1.8,.4,px)+.8*(texture2D(grain,vec2(h_*.52,.13)).r-.5)*smoothstep(.4,.08,px);
