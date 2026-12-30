@@ -19,7 +19,7 @@ import { card, field, pill as kitPill, soft } from "./window/kit.js";
 import { FromResearch } from "../Space/WorthNow.jsx";
 
 const button = kitPill();
-const main = { ...button, background: "#fbbf24", border: 0, color: "#1a1405" };
+const main = { ...button, background: "#d6a54b", border: 0, color: "#14100a" };
 // Words put into a record line: a bar would end the field.
 const said = (text) => String(text ?? "").replace(/[|\n]+/g, " ").trim();
 
