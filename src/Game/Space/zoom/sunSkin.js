@@ -36,12 +36,15 @@ const pictureOf = (data, side) => { const t = new DataTexture(data, side, side, 
 /** All of it at once: a quarter of a second of work, so not while he plays. */
 export const wholeTile = () => { const data = new Uint8Array(SIDE * SIDE * 4); for (const _ of drawn(data)); return data; };
 // (Worked out a few thousandths of a second at a time, so that nothing stands still for it. Till it is there a star is smooth.)
-const MOST = 5, SMOOTH = [137, 127, 46, 104]; let made = null;
+const MOST = 5, SMOOTH = [137, 127, 46, 104]; let made = null, there = null;
 /** The one picture, begun the first time it is asked for: { value: a texture }, one for all. */
 export const sunTile = () => {
-  if (made) return made; made = { value: pictureOf(new Uint8Array(SMOOTH), 1) }; const data = new Uint8Array(SIDE * SIDE * 4), work = drawn(data);
-  const on = () => { const till = performance.now() + MOST; do { if (work.next().done) { made.value.dispose(); made.value = pictureOf(data, SIDE); return; } } while (performance.now() < till); wait(); }, wait = () => { setTimeout(on, 0)?.unref?.(); }; wait(); return made;
+  if (made) return made; made = { value: pictureOf(new Uint8Array(SMOOTH), 1) }; const data = new Uint8Array(SIDE * SIDE * 4), work = drawn(data); let done = null; there = new Promise((so) => { done = so; });
+  const on = () => { const till = performance.now() + MOST; do { if (work.next().done) { made.value.dispose(); made.value = pictureOf(data, SIDE); done(); return; } } while (performance.now() < till); wait(); }, wait = () => { setTimeout(on, 0)?.unref?.(); }; wait(); return made;
 };
+
+/** For a picture that is drawn only once: done when it is there. */
+export const tileThere = () => { sunTile(); return there; };
 
 /** What each kind is like. `cells`: how often the picture goes over half the ball's width; `deep`: how much darker it is where cells meet; `great`: 1 for the great soft cells of a giant; `spots`: how many of its dark spots there are; `fire`: how much stands at its edge; `low`, `mid`, `high`: its colour in the dark places and at the rim, over most of it, and where it is hottest. */
 export const SUN_KINDS = Object.freeze({

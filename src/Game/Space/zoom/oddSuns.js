@@ -54,7 +54,7 @@ export const ODD_SUNS = Object.freeze({
     vec3 col = (mix(vec3(1., .74, .4), vec3(.86, .26, .09), smoothstep(2., 10., far)) * dust * 1.9 + vec3(.5, .17, .06) * exp(-far * .34) * .3 * (.4 + 1.2 * s1.x)) * (1. - solid); col += round_(vec3(.62, .88, 1.), r, .62, .18) * (1. - solid);
     if (r < 1. + pix) { vec3 n = vec3(q, sqrt(max(0., 1. - r * r))); vec3 it = boiled(n); col += glows(rimmed(n.z) * 1.12 + (it.x - .5) * deep * 1.4) * solid; }` },
   // Two that touch, and share one skin. What holds them is worked out as it is: their weight, and how fast they go round. Where they join it is as bright as the rest, and so is the light round both.
-  touching: { size: 0.86, reach: 5.2, tint: [1, 0.84, 0.56], turns: [[0, S, C], -0.11], main: `const float LESS = .72, APART = 2.3, SKIN = 1.25; vec3 one, two, axis;
+  touching: { size: 0.86, reach: 5.2, tint: [1, 0.84, 0.56], turns: [[0, S, C], -0.11], pair: true, main: `const float LESS = .72, APART = 2.3, SKIN = 1.25; vec3 one, two, axis;
     // (How hard they pull there, all in all, and which way: w and xyz.)
     vec4 hold(vec3 v) { vec3 a = v - one, b = v - two, off = v - axis * dot(v, axis); float a2 = dot(a, a), b2 = dot(b, b), a1 = inversesqrt(a2), b1 = inversesqrt(b2), k = (1. + LESS) / (APART * APART * APART), far = dot(off, off); return vec4(-a * a1 / a2 - b * b1 / b2 * LESS + off * k * .6 * step(far, 12.), a1 + LESS * b1 + .3 * k * min(12., far)); }
     void main() { vec2 q = p * reach; if (length(q) > reach) discard; axis = ${UP}; vec3 way = spun(normalize(cross(axis, vec3(0., 0., 1.))), axis, seconds * .11); one = way * APART * LESS / (1. + LESS); two = -way * APART / (1. + LESS);
