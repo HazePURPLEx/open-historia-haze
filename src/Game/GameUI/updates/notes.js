@@ -53,6 +53,19 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Reports 346 and 347: GameUI/tabInside.js, settings.jsx Toggle.
+  {
+    id: "2027-01-settings-by-keyboard",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Settings by keyboard",
+      items: [
+        "Tab stays inside Settings now. It used to go on to the buttons of the game behind it, and could open the Phone or your own page.",
+        "A screen reader is told whether each switch in Settings is on or off.",
+      ],
+    }],
+  },
   // Game/Space/fly/found.js LIVED, battle/models.js
   {
     id: "2027-01-ships-that-have-flown",
