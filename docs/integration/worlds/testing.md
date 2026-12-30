@@ -69,6 +69,13 @@ Played again with one change: what is found is mended at once, in small pull req
 - **84** (2) A child told as six years old, or with only a year of birth, was written down as born that day. PR 279.
 - **85** (2) "The United States", "the UK" or "Holland" in a record line was no country: an army sent there by an Action stayed at home, laws and numbers of the country didn't move. "The Labour Party" founded a second Labour Party. "The North East" was no region. PR 285.
 - **86** (2) "secret: Yes." with a full stop made what he did in secret known to all; "size: Large." wasn't read. PR 285.
+- **87** (2) After France's election of 2017 its governing party was on no ballot, and nobody could win the parliament for it. PR 291 (on hold with 88, for the owner's yes).
+- **88** (2) A president of America, France or Brazil whose two terms are over is chosen a third time in the elections the game counts after the calendar's end. PR 291: a limit, so it waits for the owner.
+- **89** (3) "Conservatives come first" was said of a party with a majority of the seats, and "Republican Party wins". PR 291.
+- **90** (2) Whoever stood for "the Liberal Party" in Canada stood against the Liberals and couldn't lead them. PR 297.
+- **91** (2) A party of the player's own was never on the ballot where seven bigger ones stand (the Netherlands), though the game said he leads it into the election. PR 297.
+- **92** (2) Years into a game the Power page still had Theresa May as Home Secretary, Manuel Valls as Prime Minister of France and Jeremy Corbyn as Leader of the Opposition; on the network Barack Obama was no "Former" president from about 2018. PR 301.
+- **93** (2) Nine countries abroad had the wrong leader once the other office changed hands: North Korea without Kim Jong Un from 2019, Portugal, Thailand, Mongolia, East Timor, Romania and São Tomé led by their head of state, Uzbekistan by its Prime Minister, Vietnam by each president. PR 303.
 
 **Seen again and mended:** 33 (the bank's year and the skip agree, in four games).
 
@@ -87,8 +94,13 @@ Played again with one change: what is found is mended at once, in small pull req
 - In the browser, in the fullest games: 2,700 random presses, at computer and phone width; 280 different buttons pressed once each, none dead; no cut-off word; no label with nothing beside it; every page opens within 0.3 s; windows, maps and the Editor give their memory back; opening a game changes nothing in it; Undo after a month is exact; the same game in two tabs keeps in step.
 - 875 random presses more and weeks of play on `34e37fb5e` with PRs 251 to 279 joined: no error.
 - About 180 different record lines as an AI may write them (buying, selling, work, study, health, companies, people, deals, press, science, texts, trips, a death): after PR 273 each does what it says or is named under "What the game changed".
+- Lives in politics without a browser: council, parliament, party, country, calling an election and resigning, in 17 countries. Lives left alone to 2046 in Britain, America and Germany: no month over a second, no odd figure, every leader of 200 countries compared.
 
 **For the owner to say (nothing was changed)**
+- In 156 of the 179 countries that vote, the record has no day for the next election (Sweden, Italy, Spain, Poland, Norway). Nobody can stand to lead them until the story gives one a day.
+- 23 smaller parties have no support on the record (the National Party of Australia, Shiv Sena). Whoever leads one is told that he leads it into the election, and it isn't on the ballot.
+- The ministers on the Power page stand still in 2016 (George Osborne is Chancellor in 2030 and wants the books in the black by 2020). New ones would have to be written.
+- America's Democrats have nobody newer than Hillary Clinton on the record, so left alone she becomes President in 2040, at 93.
 - The Advisor is told no way to sell one of his businesses: there are only the offers on the Investors page.
 - A company taken over whole goes on paying dividends on its shares out of nowhere (about £6.4m a quarter in this game), also after it is sold again.
 - A purchase told in the story for more than he has gives him the thing in full, and his money stops at £0.
