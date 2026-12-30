@@ -68,6 +68,21 @@ const NEW_UPDATES = [
       },
     ],
   },
+  {
+    id: "2026-12-events-have-their-place",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Events in Moscow, Rome and Kyiv",
+        items: [
+          "An event in Moscow, Rome, Vienna, Kyiv, Washington or Birmingham now names the town on its card.",
+          "The map goes there when the event is shown, and when you press the town's name.",
+          "Before, the game did not find these and many other towns.",
+        ],
+      },
+    ],
+  },
   // Game/Space/open/height.js, open/tiles.js, open/glacier.js.
   {
     id: "2027-01-ice-from-high",
