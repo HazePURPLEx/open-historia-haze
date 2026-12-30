@@ -128,3 +128,5 @@ export const stepArsenal = (ars, input, field, dt) => {
   if (ars.things.some((one) => one.gone)) ars.things = ars.things.filter((one) => !one.gone);
   return ars;
 };
+/** The trigger of them, for a screen whose pictures may come further apart than a quick press lasts: `held` is what the picture is told, whose `second` stays on till one has seen it (`seen`, after each). */
+export const createTrigger = () => { let fresh = false, over = false; return { down: (held) => { held.second = true; fresh = true; over = false; }, up: (held) => { if (fresh) over = true; else held.second = false; }, seen: (held) => { fresh = false; if (over) { over = false; held.second = false; } } }; };

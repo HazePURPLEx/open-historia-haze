@@ -2,10 +2,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import * as THREE from "three";
-import { armorNow, ARMORS, fittedOf, gearByChance, gearOf, gearPrice, gearSaid, GRADES, isFitted, SLOTS, weaponNow, WEAPONS, withGear, withGearFitted, withGearOff, withoutGear } from "../../../../runtime/space/age/gear.js";
+import { armorNow, ARMORS, fittedOf, gearByChance, gearOf, gearPrice, gearSaid, GRADES, isFitted, slotsOf, weaponNow, WEAPONS, withGear, withGearFitted, withGearOff, withoutGear } from "../../../../runtime/space/age/gear.js";
 import { SHIPS } from "../flight.js";
 import { createBattle, stepBattle, there } from "../battle/battle.js";
-import { choose } from "./fire.js";
+import { choose, createTrigger } from "./fire.js";
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), STEP = 1 / 60;
 // A battle with nothing round it, that no one else shoots in: he looks at whatever he puts before himself.
@@ -53,8 +53,13 @@ test("armor: more hull, more shield, less of what it is made against, and mendin
 });
 test("what he finds is kept, fitted, taken off and sold", () => {
   const when = { date: "2030-01-01" }, start = { hisSpace: { age: { pilot: { ships: [{ id: "own-1", kind: "kestrel", on: "2029-01-01" }], flies: "own-1" } } } }; let world = start; assert.ok(withGear({ hisSpace: { age: {} } }, { item: "rail" }, when).problem);
-  const had = []; for (const item of ["rail", "swarm", "mines", "torpedo", "plate"]) { const next = withGear(world, { item, grade: "rare", from: "a pirate" }, when); assert.ok(!next.problem); ({ world } = next); had.push(next.one); } assert.equal(gearOf(world).length, 5); assert.equal(gearSaid(had[0]), "Rare rail gun"); assert.equal(fittedOf(world).weapons.length, SLOTS); assert.equal(fittedOf(world).armor.id, had[4].id);
+  const had = []; for (const item of ["rail", "swarm", "mines", "torpedo", "plate"]) { const next = withGear(world, { item, grade: "rare", from: "a pirate" }, when); assert.ok(!next.problem); ({ world } = next); had.push(next.one); } assert.equal(gearOf(world).length, 5); assert.equal(gearSaid(had[0]), "Rare rail gun"); assert.equal(fittedOf(world).weapons.length, slotsOf(world)); assert.equal(slotsOf(world), 3); assert.equal(fittedOf(world).armor.id, had[4].id);
   assert.ok(withGearFitted(world, had[3].id, when).problem); world = withGearFitted(world, had[3].id, when, had[0].id).world; assert.ok(isFitted(world, had[3].id) && !isFitted(world, had[0].id)); world = withGearOff(world, had[4].id, when).world; assert.equal(fittedOf(world).armor, null); world = withoutGear(world, had[3].id, when).world; assert.equal(gearOf(world).length, 4); assert.equal(fittedOf(world).weapons.length, 2);
   world = withoutGear(world, had[4].id, when).world; assert.notEqual(withGear(world, { item: "well" }, when).one.id, had[4].id); assert.ok(gearPrice(had[0]) > gearPrice({ item: "rail", grade: "common" }));
 });
 test("chance gives mostly common ones, and every item and grade in time", () => { let n = 1; const dice = () => (n = (n * 16807) % 2147483647) / 2147483647, all = Array.from({ length: 4000 }, () => gearByChance(dice)), many = (grade) => all.filter((one) => one.grade === grade).length; assert.ok(many("common") > 2200 && many("fabled") > 60 && many("fabled") < 200); assert.equal(new Set(all.map(({ item }) => item)).size, Object.keys(WEAPONS).length + Object.keys(ARMORS).length); assert.equal(Object.keys(GRADES).length, 4); });
+
+test("a press shorter than one picture still fires", () => {
+  const held = {}, trigger = createTrigger(); trigger.down(held); trigger.up(held); assert.equal(held.second, true); trigger.seen(held); assert.equal(held.second, false);
+  trigger.down(held); trigger.seen(held); assert.equal(held.second, true); trigger.up(held); assert.equal(held.second, false);
+});

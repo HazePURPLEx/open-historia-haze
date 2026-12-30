@@ -22,7 +22,7 @@ const TORPEDO = (the) => {
 const DART = (the) => { the.add(tube(0, 0, -0.5, 0.45, 0.085, 0.085, 10), "missile"); the.add(tube(0, 0, -0.78, -0.5, 0.085, 0.012, 10), "orange"); for (let n = 0; n < 4; n += 1) { const fin = box(0, 0.15, 0.34, 0.02, 0.16, 0.2); fin.rotateZ((n * Math.PI) / 2); the.add(fin, "dark"); } };
 /** For createHulls: what each is made from, and how many of it there can be. */
 export const SHAPES = Object.freeze({ mine: { make: MINE }, torpedo: { make: TORPEDO }, dart: { make: DART } });
-export const ROOMS = Object.freeze({ mine: 12, torpedo: 4, dart: 32 });
+export const ROOMS = Object.freeze({ mine: 44, torpedo: 4, dart: 32 });
 
 // --- Lines: a rail gun's (`kind` 0), lightning (1) and a piece of a trail (2: hot where it is new, then smoke), each always turned to whoever looks, and never thinner than can be seen.
 const createLines = (all, most = 560) => {
