@@ -4,9 +4,9 @@ import React, { useEffect, useState } from "react";
 
 const STAYS = 20_000;
 
-export default function FlightKeys({ drives, weapon = false }) {
+export default function FlightKeys({ drives, mines = false, weapon = false }) {
   const [shown, setShown] = useState(true);
   useEffect(() => { if (!shown) return undefined; const clock = window.setTimeout(() => setShown(false), STAYS); return () => window.clearTimeout(clock); }, [shown]);
   if (!shown) return <button type="button" className="oh-flight-keys" onClick={() => setShown(true)}>Keys</button>;
-  return <p className="oh-flight-keys"><kbd>W</kbd> forward <kbd>S</kbd> back <kbd>A</kbd> <kbd>D</kbd> sideways <kbd>Shift</kbd> faster {drives && <><kbd>Space</kbd> hyperdrive </>}<kbd>V</kbd> first person <span>{weapon ? "The mouse steers. Hold its left button to fire at the world before you, and the right one to look round" : "The mouse steers, its left button shoots. Hold the right one to look and shoot any way"}</span></p>;
+  return <p className="oh-flight-keys"><kbd>W</kbd> forward <kbd>S</kbd> back <kbd>A</kbd> <kbd>D</kbd> sideways <kbd>Shift</kbd> faster {drives && <><kbd>Space</kbd> hyperdrive </>}<kbd>V</kbd> first person {mines && <><kbd>G</kbd> mine </>}<span>{weapon ? "The mouse steers. Hold its left button to fire at the world before you, and the right one to look round" : "The mouse steers, its left button shoots. Hold the right one to look and shoot any way"}</span></p>;
 }

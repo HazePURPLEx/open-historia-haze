@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
   dayPlan, fileScheduleReply, keepsSchedule, normalizeSchedule, pastPlans, plansOfWeek, settleSchedule, skipScheduleBlock, advisorScheduleBlock,
-  withLastWeekCopied, withPlan, withoutPlan,
+  endsBeforeItStarts, withLastWeekCopied, withPlan, withoutPlan,
 } from "./schedule.js";
 import { planSuggestions } from "./weekPlanner.js";
 import { describeRecordChanges } from "./recordChanges.js";
@@ -281,4 +281,24 @@ test("nobody under 18 by the records is offered as a date", () => {
   const lovers = ["Grown Woman", "Turned Seventeen", "No Age"].map((name, at) => ({ id: `l-${at}`, name, status: "ongoing" }));
   const world = { household: { lovers }, circle: { people: [{ id: "1", name: "Grown Woman", born: "1988-02-02", stage: "dating" }, { id: "2", name: "Turned Seventeen", born: "1999-06-01", stage: "dating" }] } };
   assert.deepEqual(planSuggestions(world, { date: "2016-12-11" }).find(({ group }) => group === "Dates").plans.map(({ with: who }) => who), ["Grown Woman", "No Age"]);
+});
+
+test("Copy my last week keeps each plan's own time, and every plan of a morning", () => {
+  let s = {};
+  for (const [time, what] of [["09:15", "Breakfast"], ["11:45", "Coffee"]]) s = withPlan(s, { date: "2016-01-07", time, what });
+  for (const what of ["Read", "Write letters"]) s = withPlan(s, { date: "2016-01-05", part: "evening", what });
+  const week = (kept) => plansOfWeek(kept, "2016-01-08").map((plan) => [plan.date, plan.time || plan.part, plan.what]);
+  const copied = withLastWeekCopied(s, "2016-01-08");
+  assert.deepEqual(week(copied), [["2016-01-12", "evening", "Read"], ["2016-01-12", "evening", "Write letters"], ["2016-01-14", "09:15", "Breakfast"], ["2016-01-14", "11:45", "Coffee"]]);
+  // Pressed again, nothing comes twice.
+  assert.deepEqual(week(withLastWeekCopied(copied, "2016-01-08")), week(copied));
+  // What this week already has at that time stays, and only that one is left out.
+  const busy = withLastWeekCopied(withPlan(s, { date: "2016-01-14", time: "11:45", what: "Dentist" }), "2016-01-08");
+  assert.deepEqual(week(busy).slice(2), [["2016-01-14", "09:15", "Breakfast"], ["2016-01-14", "11:45", "Dentist"]]);
+});
+
+test("a form whose Until is before its From holds no day", () => {
+  assert.equal(endsBeforeItStarts({ from: "2016-01-09", until: "2016-01-02" }), true);
+  assert.equal(endsBeforeItStarts({ date: "2016-01-09", until: "2016-01-02" }), true);
+  for (const fine of [{}, { from: "2016-01-09" }, { until: "2016-01-02" }, { from: "2016-01-09", until: "2016-01-09" }, { from: "2016-01-09", until: "2016-02-01" }]) assert.equal(endsBeforeItStarts(fine), false);
 });

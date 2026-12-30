@@ -21,7 +21,7 @@ import { placeOf } from "./roads.js";
 const list = (value) => (Array.isArray(value) ? value : []);
 
 // --- The ships and the orders ------------------------------------------------------------------------------------------------------------------
-// `days`: how long one takes to build, one after another. `keep`: pounds a month.
+// `days`: how long one takes to build, one after another. `keep`: thousandths of a credit a month.
 const ship = (label, many, price, days, tech, does) => Object.freeze({ label, many, price, days, keep: price * 0.004, tech, does });
 export const SHIPS = Object.freeze({
   scout: ship("Scout", "Scouts", 5e7, 10, "Orbital Dock", "Finds what is there, and is the first to any star."),

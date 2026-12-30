@@ -2,7 +2,7 @@
 // It has a chat of its own, from the day his galaxy is open (galaxy.js galaxyOpen), and is told three things and nothing else: these rules, the game's own
 // count of what is his up there on the day he asks (never longer than SHEET_MOST), and what the two of them have said. The Advisor he has knows nothing of
 // it, and has not a word more for it. What it writes in its lines is done by orders.js. Pure. i18n-ignore: model instructions.
-import { coined } from "../coins.js";
+import { coined, creditsShort, creditsWhole } from "../coins.js";
 import { fortuneOf } from "../purse.js";
 import { clean, fold } from "../atWork.js";
 import { diffGameDays } from "../../gameDates.js";
@@ -10,6 +10,7 @@ import { AGE_ENGINES, ENGINES } from "../orbits.js";
 import { placeAt, placeName, placeSaid } from "../places.js";
 import { choicesOf, choiceSaid, FINDS } from "./choices.js";
 import { CALLINGS, coloniesOf, freePlots } from "./colony.js";
+import { creditWorth, spaceHolds } from "./credits.js";
 import { TOLD } from "./dials.js";
 import { COUNT_MOST, FACTION_ORDER, factionsCount } from "./factionsTold.js";
 import { lissCount, LISS_ORDER } from "./lissTold.js";
@@ -34,7 +35,7 @@ import { FIRST } from "./techs.js";
 import { vaultSince } from "./vault.js";
 import { bigFirst, OF_BATTLES, OF_CREW, OF_FACTIONS, OF_OTHERS, OF_FOOT, OF_WEAPONS, OF_WORKS } from "./whatHappened.js";
 
-export const SHEET_MOST = 1300, ABOUT_MOST = 600;
+export const SHEET_MOST = 1370, ABOUT_MOST = 600;
 
 // --- Its rules ----------------------------------------------------------------------------------------------------------------------------------
 // `name`: whoever is his Advisor in this game.
@@ -103,11 +104,11 @@ const SIZES = Object.freeze([
 // (What a fleet brought home of what pirates left behind, loot.js, stands at the end of its row: never to any AI, until he has seen what that comes to.)
 const untold = ({ says, brought = "" }) => (brought && says.endsWith(brought) ? says.slice(0, -brought.length) : says);
 export const sheetOf = (world, player, date, { factions = TOLD.factions, room = Infinity } = {}) => {
-  const him = himOn(world, date), engine = bestEngine(world, date), holds = fortuneOf(world, player), month = monthOfAge(world, date), sum = (sign) => month.filter((row) => row.amount * sign > 0).reduce((all, row) => all + row.amount, 0);
-  const people = coloniesOf(world, date).filter((one) => !one.moon).reduce((all, one) => all + one.people, 0), yards = ageOf(world).yards, prices = SHIP_KEYS.filter((key) => key !== "flagship" && knows(world, "Orbital Dock", date) && knows(world, SHIPS[key].tech, date)).map((key) => `${SHIPS[key].label} ${pounds(priceOfShip(world, key, date))}`);
+  const him = himOn(world, date), engine = bestEngine(world, date), holds = fortuneOf(world, player), has = spaceHolds(world, player), month = monthOfAge(world, date).filter((row) => !row.home), sum = (sign) => month.filter((row) => row.amount * sign > 0).reduce((all, row) => all + row.amount, 0);
+  const people = coloniesOf(world, date).filter((one) => !one.moon).reduce((all, one) => all + one.people, 0), yards = ageOf(world).yards, prices = SHIP_KEYS.filter((key) => key !== "flagship" && knows(world, "Orbital Dock", date) && knows(world, SHIPS[key].tech, date)).map((key) => `${SHIPS[key].label} ${creditsShort(priceOfShip(world, key, date))}`);
   const waits = waitingSaid(world), last = bigFirst(world, { from: "", to: date }).filter((row) => row.on && !OF_FACTIONS.includes(row.what) && !OF_WORKS.includes(row.what) && !OF_FOOT.includes(row.what) && !OF_CREW.includes(row.what) && !OF_WEAPONS.includes(row.what) && !OF_BATTLES.includes(row.what) && !OF_OTHERS.includes(row.what) && diffGameDays(row.on, date) <= 120), where = !him ? "on the Earth" : `${him.state === "there" ? "at" : him.state === "coming" ? "on his way home from" : "going to"} ${him.where}${him.with.length ? `, with ${and(him.with.map((one) => one.name))}` : ""}`;
   const sheet = (size) => [
-    `[The game's count, ${dayIn(date)}] He is ${where}.${Number.isFinite(holds) && holds !== null ? ` He has ${pounds(holds)}.` : ""} Space brings ${pounds(sum(1))} a month and costs ${pounds(sum(-1))}. People off the Earth: ${short(people)}.`,
+    `[The game's count, ${dayIn(date)}] He is ${where}.${Number.isFinite(holds) && holds !== null ? ` He has ${pounds(holds)} at home and ${has < 1e9 ? creditsWhole(has) : creditsShort(has)}.` : ""} Space brings ${creditsShort(sum(1))} a month and costs ${creditsShort(-sum(-1))}. Prices in space are in credits (cr): 1,000 cr is worth ${pounds(1000 * creditWorth(world))}. People off the Earth: ${short(people)}.`,
     `Fastest: ${(AGE_ENGINES[engine] || ENGINES[engine]).label}. ${researchSaid(world, player, date, size)}`,
     coloniesSaid(world, date, size, factions), fleetsSaid(world, date, size),
     yards.length ? `Being built: ${few(yards.map((one) => `${short(one.count)} ${one.count === 1 ? SHIPS[one.what].label : SHIPS[one.what].many}`), 3)}.` : "", prices.length ? `Ships cost: ${prices.join(", ")}.` : "",
