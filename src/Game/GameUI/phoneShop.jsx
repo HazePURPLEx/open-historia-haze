@@ -49,7 +49,7 @@ export const ShopApp = ({ world, date, fmt, fortune, cash = 0, purse = null, as 
   const turn = (next) => { setBehind(next); setDone(""); setError(""); setOffering(""); setTaking(false); };
   const buy = async (goods) => {
     setDone("");
-    if (await write((now, at) => { const out = buyFrom(now, at.player, { id: goods.id, date: at.date }); return out.problem ? out : out.world; })) setDone(goods.drug ? `Bought: ${goods.name}.` : as ? `Bought: ${goods.name}. It's with ${as}'s gear, in Who you are.` : `Bought: ${goods.name}. It's with your things on the You screen.`);
+    if (await write((now, at) => { const out = buyFrom(now, at.player, { id: goods.id, date: at.date }); return out.problem ? out : out.world; })) setDone(goods.drug ? `Bought: ${goods.name}.` : as ? `Bought: ${goods.name}. It's with ${as}'s gear, in Who you are.` : `Bought: ${goods.name}. It's with your equipment on the You screen.`);
   };
   const take = async (drug) => {
     setDone("");

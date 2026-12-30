@@ -5,10 +5,10 @@ import { createDown } from "../land/inGame.js";
 import { createFly } from "../fly/scene.js";
 
 const LONGEST = 45000, rest = () => new Promise((go) => { window.setTimeout(go); });
-/** `place`: fly/places.js placeToFly's, with a ship that `stands` there; `craft`: the ship; `city(mark)` and `hour()`: as createDown's; `size`: how many points each picture has across; `stops()`: he has left.
+/** `place`: fly/places.js placeToFly's, with a ship that `stands` there; `craft`: the ship; `city(mark)`, `ports()` and `hour()`: as createDown's; `size`: how many points each picture has across; `stops()`: he has left.
     Gives [{ turn, picture (a canvas) }] as the ship lies, or null where there is no ground to draw. */
-export const groundRound = async ({ place, craft, city, hour, calm = false, size = 1400, stops = () => false }) => {
-  const canvas = document.createElement("canvas"), down = createDown({ canvas, calm, city, hour }), dressed = down.dress(place); let fly = null;
+export const groundRound = async ({ place, craft, city, hour, ports = undefined, calm = false, size = 1400, stops = () => false }) => {
+  const canvas = document.createElement("canvas"), down = createDown({ canvas, calm, city, hour, ...(ports ? { ports } : {}) }), dressed = down.dress(place); let fly = null;
   try {
     if (!dressed.first) return null; fly = createFly(canvas, { place, calm, craft }); down.arrive(fly, craft, dressed); fly.size(64, 64, 1); down.size(64, 64, 1);
     const until = performance.now() + LONGEST; let told = down.frame(0, {}, { x: 0, y: 0 });
