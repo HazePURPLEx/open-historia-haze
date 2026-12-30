@@ -1,17 +1,60 @@
 # Landing on the Earth: choose a space port and be in it
 
-Branch `worlds/earth-ports`. The owner's decision: nobody flies down to the Earth. Near it the game asks where to land, and one is loaded straight into the port that was chosen. The Earth's ground isn't drawn. Other worlds stay as they are.
+**30 December 2026 · Worlds team · branch `worlds/earth-ports`.** Built on `try/editor` `38a1ddb79`. It holds `worlds/lighter-port` (pull request 71) as well: join that one first, or this one alone.
 
-## State
+## For the owner
 
-- **A first example only, shown to the owner. Not in the game yet.** To be built in full after a yes.
-- Done: `src/Game/Space/port/plain.js`, the land round a port. It fetches and measures nothing. The field is level, the land open, with hills, mountains or the sea on the horizon. Its colour comes from the Earth's picture the game has already. `open/real.js groundOfWorld` takes it when a world has `plain`, and `land/scene.js` then sends no maps to the workers and starts one of them.
-- Seen on the test page (`build({ ..., plain: { port, sea } })`): Cape Canaveral, Andøya, Baikonur. Made in 9 to 16 seconds without a graphics card, nothing fetched.
+Near the Earth the game asks where you want to land. You press a number or click, the screen goes dark with the port's name on it, and your ship stands in that port. You get out and walk about as before. When you lift off you are back in space over that port. The ports are your own, Cape Canaveral, Kourou, Andøya and Baikonur, and your launch site if it stands somewhere else. The Earth's ground is no longer drawn, and nothing of it is fetched.
 
-## To build after a yes
+## What changed
 
-1. The list of ports: his own (`age/port.js`), his launch site, and four of `PADS` (`runtime/space/places.js`): Cape Canaveral, Kourou, Andøya, Baikonur. If his launch site is at one of the four, it is that entry.
-2. The choice near the Earth in `fly/Flight.jsx`, a component of its own; keys 1 to 5 or a click. `land/inGame.js` never takes him down over the Earth.
-3. Arrival: `createDown` begins with `stand()` in the chosen port, behind the dark veil of `stage "down"`. Lift-off goes straight up to space over that port.
-4. Saves: `shipAt` with `landed` anywhere on the Earth stands in the nearest port of the list. `landedAt` keeps writing "home" for the Earth.
-5. All of the port is let go as he leaves it. Cost before and after, tests, notice, report. The notices `2027-01-earth-port` and `2027-01-earth-launch-site` speak of flying down and need new words.
+- **The list:** `port/list.js` says which ports there are, which one is nearest to a place, and where the ship stands in each. The four real ones are taken out of `PADS` (`runtime/space/places.js`). A launch site at one of the four is that port.
+- **The land round a port:** `port/plain.js`. A level field, open land, and hills, mountains or the sea on the horizon, as it suits the place. Its colour is taken from the picture of the Earth the game has already. `open/real.js` uses it when a world has `plain`; `land/scene.js` then sends no maps to the workers and starts one of them.
+- **The choice:** `fly/PortChoice.jsx`, shown by `fly/Flight.jsx` under 1,000 km over the Earth while the ship doesn't fly away from it. Keys 1 to 9 while it is there, or a click.
+- **Arrival and lift-off:** `land/inGame.js`, the part "The Earth". The port is made behind the dark screen, its people too, so nothing stops while he looks round. Lifted off 45 metres, he is in space over the port and all of it is let go.
+- **Views from inside a ship** that stands on the Earth: the same port (`aboard/ground.js`).
+- **Other worlds** go on as they were. The real ground of the Earth (`open/real.js` with maps) is still in the code, and only the test page uses it.
+
+## Tells the AI, blocks or limits
+
+- Tells the AI: nothing new.
+- Blocks or limits (the owner has said yes to it): on the Earth one lands only at these ports and can't fly over its ground. A ship left elsewhere on the Earth stands in the nearest port.
+
+## Tests
+
+- New: `port/list.test.js`, six tests of the list, the nearest port, where the ship stands, and the land.
+- The whole suite, once, at `14881c3cc`: 18,149 tests, 27 failures. 23 are the known ones (22 language packs, institution translations). Three fail on `try/editor` as well: "no secret rules" and "only the four that are always on are fixed", and "the skip is told the line only where there is someone it could be for". One was ours (`multiplayer/host/projection.test.js` took `world.plain` for something in a save); it is mended, and that file and all the tests of the ports, the ground and the notices were run again: 111 pass.
+- Played in the built game, in Chromium without a graphics card: see below.
+
+| Played | Seen |
+| --- | --- |
+| A ship that had been left in London | stands at the nearest port, his own launch site in Scotland |
+| Lifting off there | in space, 460 km up |
+| The list near the Earth | six ports, his own and his launch site marked |
+| A click on his own port (a desert) | dark screen with its name, then the port |
+| Getting out, walking, climbing in | as before |
+| Leaving the ship there | written down at that port |
+| Inside a larger ship at Andøya | the snowy port through its windows |
+| A new flight, key 4 | Andøya, by dusk |
+| The Moon, for comparison | no list; one flies down and sets down on it as before |
+
+## What it costs
+
+At the same spot, the field of Andøya, counted on the test page:
+
+| | `try/editor` | now |
+| --- | --- | --- |
+| Triangles in a picture | 2,950,000 | 864,000 |
+| Map files fetched | 339 | 0 |
+| Until the ship stands there, without a graphics card | 34 s | 15 s |
+
+Nearly all of the triangles saved are the lighter port (with pull request 71 alone: 945,000). What this change saves is the rest of the Earth: nothing is fetched, no heights and streets are measured, and nothing is made while he flies, because he doesn't. (The seconds were timed side by side while tests ran: take them only one against the other.)
+
+## Players see
+
+The notices `2027-01-earth-port` and `2027-01-earth-launch-site`, which have not reached players yet, have new words: they spoke of flying down. No new notice.
+
+## Open
+
+- Not tried on a computer with a graphics card, nor in the Windows client. How long the dark screen lasts there isn't known. Here it lasted 45 to 70 seconds, with the processor doing the drawing.
+- The four real ports are our own space port in the style of each place, not copies of the real ones.
