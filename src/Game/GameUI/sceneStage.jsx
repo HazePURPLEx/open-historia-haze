@@ -3,6 +3,7 @@
 // move of his to show, draws nothing while nothing moves, and is given back whole when the screen shuts. Where it can't run (an old phone, no
 // 3D), the screen is as it was without it. When the night goes further than dancing, kissing and holding, the picture goes to the window.
 import React from "react";
+import { useDoing } from "../../runtime/useDoing.js";
 import { createPortal } from "react-dom";
 import { useEscape } from "./useEscape.js";
 import { roomsReady } from "./sceneRooms.js";
@@ -26,6 +27,7 @@ const VEIL = 320;
 export const SceneStage = ({ move = null, shown = true, him = null, her = null, others = [], place = "living", dark = false }) => {
   const box = React.useRef(null), player = React.useRef(null), last = React.useRef("");
   const [state, setState] = React.useState("loading"), [there, setThere] = React.useState(false);
+  useDoing("a scene of two"); useDoing(there ? "" : "opening it");
   React.useEffect(() => {
     let gone = false; const shut = sceneOpened();
     (async () => {
@@ -86,6 +88,7 @@ const makerFiles = () => Promise.all([import("../../SceneMaker/js/main.js"), imp
 // look and nothing else, before a scene; "portrait" for a real politician of Power, who is in no scene.
 export const SceneMakerWindow = ({ you = "", here = null, only = "", checked = [], scene = "", onClose }) => {
   // (Escape is the maker's own: it shuts what is open in there. The window he opened it from stays, or it would close with all he has changed in here.)
+  useDoing(only ? "the Editor of people" : "Make a scene");
   useEscape(() => {});
   const box = React.useRef(null), close = React.useRef(onClose), begins = React.useRef({ here, only }), first = React.useRef(scene), asked = React.useRef(checked), [failed, setFailed] = React.useState(false); close.current = onClose;
   React.useEffect(() => {

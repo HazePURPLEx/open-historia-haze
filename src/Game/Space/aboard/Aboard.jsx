@@ -2,6 +2,7 @@
 // The whole screen round scene.js (the ship), about.js (what everybody does) and people.js (how they look): keys, the mouse, and what is written over the picture. Who works there is
 // read from the save, and as it changes while his menus are open, they come and go. Walking about makes no request and passes no time; talking is TalkAboard.jsx.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useDoing } from "../../../runtime/useDoing.js";
 import { createPortal } from "react-dom";
 import { hasOwnLook } from "../../../runtime/lookAlone.js";
 import { madeLists } from "../../../runtime/makerKeep.js";
@@ -50,6 +51,7 @@ const VESPER = "vesper", SAYS = 4200, mood = ({ hurt, loyal }) => (hurt ? "hurt"
 /** `ship`: the id of a ship of his with an inside (ofShip.js); `bars(place)`: how green a world is; `onEnd()`: back to its page. */
 export default function Aboard({ ship: id, bars, onEnd }) {
   const [stage, setStage] = useState("wait"), [near, setNear] = useState(null), [talk, setTalk] = useState(null), [things, setThings] = useState(false), [free, setFree] = useState(false), [report, setReport] = useState([]), says = report[0] || "";
+  useDoing("on foot in his ship"); useDoing(stage === "wait" ? "opening it" : "");
   const canvas = useRef(null), it = useRef(null), held = useRef({}), latest = useRef({}), left = useRef({}), tells = useRef(null); useEffect(() => { left.current = { onEnd, bars }; });
   const world = useRuntimeState("world", (value) => value), date = useRuntimeState("game", (value) => String(value?.gameDate ?? "").slice(0, 10)), kind = ownShips(world).find((one) => one.id === id)?.kind || "", name = shipCalled(world, id), crew = useMemo(() => crewOf(world, id), [world, id]);
   const mode = useSeat({ kind: "foot", can: !talk && !things && stage !== "wait", onEsc: () => left.current.onEnd() }), plays = stage === "walk" && mode === "in" && !talk && !things;

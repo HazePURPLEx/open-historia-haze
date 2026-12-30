@@ -16,6 +16,7 @@ import { useStartFormWaiting } from "./startFormWaiting.js";
 import { holdSeatsLeftBehind } from "../../runtime/seatsLeftBehind.js";
 import { useActiveFeatures, activeWars } from "../../runtime/gameFeatures.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
+import { useDoing } from "../../runtime/useDoing.js";
 import { brushedMetalUrl } from "./brushedMetal.js";
 import { fightingIn, playerFrontsKey } from "./warRoomData.js";
 import { musicSceneOf, noteGameDrawn, reopensDrawnGame, setMusicScene } from "../../runtime/ambientMusic.js";
@@ -501,6 +502,9 @@ const Main = ({
   // remounted per game, so it starts over with every game opened).
   const gameLoading = useGameLoading();
   const showGameLoading = awaitingGame || (gameLoading.active && Boolean(activeGame?.id));
+  // What a freeze is told by in the log (runtime/freezeLog.js): only these words and the panels' own keys.
+  useDoing(mainMenuOpen ? "the main menu" : flat.shown ? `the ${flat.globe ? "Globe" : flat.net ? "Net" : flat.ground ? "Atlas" : "Political map"}` : "the map"); useDoing(showGameLoading ? "loading a game" : "");
+  useDoing(activeBottomPanel ? `window ${activeBottomPanel}` : ""); useDoing(isSettingsOpen ? "Settings" : ""); useDoing(isAdvisorOpen ? "the Advisor" : "");
   const [apiPromptAnsweredFor, setApiPromptAnsweredFor] = useState(() => {
     try { return sessionStorage.getItem("oh:api-setup-answered") || ""; } catch { return ""; }
   });
