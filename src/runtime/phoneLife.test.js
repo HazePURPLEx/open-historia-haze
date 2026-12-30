@@ -105,6 +105,20 @@ test("research going on is in what a year costs him, and none of it once it is p
   assert.equal(out(w([work], "strategicReserves")), out(w([])));
 });
 
+test("royalties, a lover's allowance and a trading AI are in the year's sum, but for what goes to an identity (report 249)", async () => {
+  const { moneyAYear } = await import("./phoneLife.js"), { aiTakings, aisOf, withAi, withNewAi } = await import("./ais.js"), { normalizeCharacter } = await import("./character.js");
+  const year = (character = {}, more = {}) => moneyAYear(world({ character: { settings: { taxPersonal: 30 }, identities: [{ name: "The Emperor", status: "active" }], ...character }, ...more }), "Zandar", { date: "2016-01-04" }), none = year();
+  const gift = { name: "Night Light", kind: "invention", release: "licensed", royalty: 1800, per: "month", status: "released" }, gifts = (more) => year({ gifts: [{ ...gift, ...more }] });
+  assert.equal(gifts({}).in - none.in, 21600);
+  assert.equal(gifts({}).tax, none.tax, "it isn't taxed when it is paid");
+  assert.deepEqual([gifts({ status: "made" }), gifts({ release: "free" }), gifts({ credit: "The Emperor" })], [none, none, none]);
+  const loves = (more) => year({}, { household: { lovers: [{ id: "l", name: "Ivy", status: "ongoing", allowance: 100, allowanceEvery: "week", ...more }] } }).in - none.in;
+  assert.deepEqual([loves({}), loves({ status: "ended" }), loves({ allowanceTo: "The Emperor" })], [5214.29, 0, 0]);
+  const made = withNewAi(normalizeCharacter({ settings: { taxPersonal: 30 } }), { name: "Desk" }), desk = withAi(made, aisOf(made)[0].id, { tier: "advanced", count: 1, job: { kind: "trading" } }), earns = aiTakings(desk, 365)[0].amount, trades = year(desk);
+  assert.ok(earns > 0);
+  assert.deepEqual([trades.in - none.in, Math.round(trades.tax - none.tax)], [earns, Math.round(earns * 0.3)]);
+});
+
 test("a job not begun and regular money not begun or over are in no year's sum until their day (report 228)", async () => {
   const { moneyAYear } = await import("./phoneLife.js");
   const year = (character, date) => moneyAYear(world({ character: { settings: { taxPersonal: 30 }, ...character } }), "Zandar", { date });
