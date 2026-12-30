@@ -91,7 +91,8 @@ import { useAsLastSeen } from "../Map/unhurried.js";
 import { cityById, cityIn } from "../../runtime/turf/areas.js";
 import { cityGround, gangsOf } from "../../runtime/turf/ground.js";
 import { AreaPart } from "../GameUI/power/AreaPart.jsx";
-import { partsOf } from "../../runtime/hisPart.js";
+import { partsOf, saysIn } from "../../runtime/hisPart.js";
+import { leadsOf } from "../../runtime/wars.js";
 import { readingWorld } from "../../runtime/worldLookups.js";
 import { coloursOf } from "./warScene.js";
 import "./politicalMap.css";
@@ -553,7 +554,7 @@ export function PoliticalMap({ shapes, game = "", net = false, covered = false, 
     {showCard && !plot && !showSide && <aside className="oh-flat-card" ref={card} aria-live="polite" key={pick || land} data-folded={folded ? "" : undefined}>
       {folded ? <><FoldedStrip name={names(view.name)} /><button type="button" className="oh-flat-close" onClick={back} aria-label={pick ? "Close province" : "Back to the world"}>✕</button></> : <>{!phone && <FoldButton />}<PlaceCard view={past ? { ...view, warzones: [], damage: null } : view} within={pick ? [] : within} back={pick ? land : ""} by={layer?.key || ""} first={layer?.key === "religion" ? "religion" : ""} since={pick ? keptOf(world, pick).line.on : ""} onOpen={openRow} names={names} onPick={(id) => choose({ pick: id })} onBack={() => choose({ pick: null })} onClose={back}
         get={pick && !watch && !past && <GetHere key={pick} view={view} by={open.by} him={him} within={Boolean(him) && provinceAt(model, him.x, him.y, NEAR_KM)?.id === pick} world={worldNow} date={dateNow} player={player} round={round} />}
-        top={boxes.map(({ war, held }) => { const whole = watch ? null : wholeWar(world, war.id); return <WarBox key={war.id} war={war} held={held} names={names} yours={watch ? "" : partsOf(world, { war: war.id }).map((one) => one.what).join(", ")} onWatch={whole && (() => showWar(whole))} />; })}>
+        top={boxes.map(({ war, held }) => { const whole = watch ? null : wholeWar(world, war.id); return <WarBox key={war.id} war={war} held={held} names={names} yours={watch ? "" : partsOf(world, { war: war.id }).map((one) => one.what).join(", ")} onWatch={whole && (() => showWar(whole))} onOrders={onBar && !watch && !past && !war.over ? () => openPower({ tab: "wars" }) : null} his={onBar && leadsOf((world?.wars || []).find((one) => one.id === war.id)).some((who) => who && saysIn(world, who, { date, player }).how)} />; })}>
         {!pick && !watch && <FromAbove world={world} country={land} date={date} />}
         {!pick && !watch && <BackHere key={`back:${land}`} world={worldNow} country={land} date={dateNow} player={player} round={round} />}
         {layer?.key === "religion" && !watch && <ReligionHere key={`religion:${pick || land}`} world={worldNow} id={pick || ""} country={land} when={{ ...when, date: dateNow }} player={player} round={round} />}
