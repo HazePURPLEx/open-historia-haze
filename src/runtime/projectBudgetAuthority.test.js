@@ -29,6 +29,9 @@ test("budget input uses canonical cents and distinguishes zero from absent",()=>
  assert.equal(parseProjectBudgetInput("50000000","EUR"),5832000000);
  assert.equal(projectBudgetInputValue(5832000000,"EUR"),"50000000.00");
  assert.equal(projectBudgetInputValue(Number.MAX_SAFE_INTEGER,"USD"),"90071992547409.91");
+ assert.equal(parseProjectBudgetInput("300 thousand"),parseProjectBudgetInput("300000"));
+ assert.equal(parseProjectBudgetInput("1.25bn"),parseProjectBudgetInput("1250000000"));
+ for(const bad of ["1,5 million","300 EUR","1.0000001 thousand"])assert.throws(()=>parseProjectBudgetInput(bad));
  for(const bad of ["-1","1e7","1,000","1.001","Infinity","999999999999999999999999999999"])assert.throws(()=>parseProjectBudgetInput(bad));
  assert.throws(()=>parseProjectBudgetInput("50","XYZ"));
 });

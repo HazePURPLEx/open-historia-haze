@@ -65,7 +65,7 @@ import { onWantedSpace, takeWantedSpace, wantedSpace } from "./openSpace.js";
 import { LastFight } from "./Battles.jsx";
 import { NextUp } from "./NextUp.jsx";
 import { OverviewCard } from "./OverviewCard.jsx";
-import { createSeen, roadFrom } from "./theirWay.js";
+import { createSeen, roadFrom, whereFleet } from "./theirWay.js";
 import { ActFilm } from "./weapons/ActFilm.jsx";
 import { WorkIt } from "./weapons/AtWork.jsx";
 import { OWN_SHIP } from "../../runtime/space/age/ownWay.js";
@@ -130,6 +130,8 @@ const LEVELS = ["Ground", "Planet", "Its star", "Near stars", "Galaxy"], PAGES =
 // (Whoever is up there with him is for a game about one person; and in a shared game a country only looks.)
 const pageFor = (key, { person, runs }) => person || (runs && key !== "people") || TO_LOOK.has(key);
 const NOTHING = () => {};
+// The bars of the game that lie over the map too (GameUI/menu/Menu.jsx, time.jsx): no name is written under them.
+const BARS = ["oh-menu-button", "oh-along", "oh-clear-date", "oh-live-buttons"].map((one) => `.${one}`).join();
 // A way of his own of more days than this goes by a month a second, and a shorter one a day a second.
 const AT_ONCE = 30;
 const NOWHERE = Object.freeze({ level: 1, region: 0, star: "sun", place: "orbit", spot: "", colony: "", page: "", pick: "", form: "", stay: false, among: null });
@@ -182,7 +184,7 @@ export function SpaceMap({ game = "", onClose, onReady, drawer = 0, events = fal
     atEarth = clear && !unread && !at.page && !pressed && at.level < 2 && at.place === "orbit" && !at.spot && !at.colony, whole = atEarth ? "earth" : about, more = opened.about === whole && opened.more, large = atEarth && more, hidden = clear && !at.page && (shut === about || large), setMore = useCallback((on) => setOpened({ about: whole, more: on }), [whole]);
   useEffect(() => { if (at.place !== "orbit" || at.level > 1) setOpened((was) => (was.about === "earth" ? { about: "", more: false } : was)); }, [at.place, at.level]);
   const parts = useRef(null), line = useRef(null), table = at.page === "countries" || (at.page === "research" && (playerIsPerson(world, player) || (Boolean(player) && !inSharedGame()))), dock = !clear ? "" : at.page && !pressed ? "right" : pressed ? ((nearFleet || nearShip) && !wide ? "strip" : "") : at.level > 1 ? "left" : at.level === 0 ? "right" : "", [, openRow] = useRows(parts, { on: clear && !table && !at.colony, about: `${about}|${at.page ? at.pick : ""}`, first: Boolean(at.page) });
-  useBeside({ card, line, zoom, box, head, on: clear && !dock && !hidden, what: pressed, right: drawer });
+  useBeside({ card, line, zoom, box, head, on: clear && !dock && !hidden, what: pressed, right: drawer, looks: seen.now });
   useStepsAside(card, clear && Boolean(over));
   // (`asked`: asked for the same again, it opens again.)
   useEffect(() => { if (clear && at.form) { setMore(true); openRow(at.form); } }, [clear, at.form, at.asked, setMore, openRow]);
@@ -210,7 +212,7 @@ export function SpaceMap({ game = "", onClose, onReady, drawer = 0, events = fal
   // --- The map itself
   useEffect(() => {
     let own = null; const root = document.documentElement; root.classList.add("oh-space-on");
-    const covered = () => { const mine = box.current?.getBoundingClientRect(); return mine ? [head, rail, card].map((one) => one.current?.getBoundingClientRect()).filter(Boolean).map((one) => [one.left - mine.left - 6, one.top - mine.top - 6, one.right - mine.left + 6, one.bottom - mine.top + 6]) : []; };
+    const covered = () => { const mine = box.current?.getBoundingClientRect(); return mine ? [...[head, rail, card].map((one) => one.current), ...document.querySelectorAll(BARS)].map((one) => one?.getBoundingClientRect()).filter((one) => one?.width).map((one) => [one.left - mine.left - 6, one.top - mine.top - 6, one.right - mine.left + 6, one.bottom - mine.top + 6]) : []; };
     const onTell = ({ l, level, star, world: on, spot, region, near, waiting, flying, scale }) => {
       spaceSound().hole(star.hole ? nearHole(Math.exp(l)) : 0);
       if (dot.current) dot.current.style.top = `${((4 - scale) / 4) * 100}%`; if (flying) return;
@@ -239,13 +241,23 @@ export function SpaceMap({ game = "", onClose, onReady, drawer = 0, events = fal
     setActs(null); setAim(null); if (one.open) { go(one.open); return; } const own = mover?.kind === "own", ship = own || mover?.kind === "fleet";
     if (one.home) { if (one.first) await said.write(one.first); const why = await pressSpaceTime({ what: "home" }).catch((caught) => String(caught?.message || caught)); if (why) void said.write((was) => ({ world: was, problem: why })); return; }
     if (own && seatNow()) { map.leave(); await new Promise((done) => { window.setTimeout(done, 120); }); }
-    const { key } = mover, road = ship && its?.plan, out = road && (wide || !zoom.current?.placed(key)) ? { ...roadFrom(road.from, road.to), place: "", region: 0, ...sending } : wide && ship && to.place ? { place: to.place, level: 1, ...sending } : null; if (!ship) { void said.write(one.change); return; } setOff({ of: key, its });
+    const { key } = mover, road = ship && its?.plan, out = road && (wide || !zoom.current?.placed(key)) ? { ...roadFrom(road.from, road.to), place: "", region: 0, ...sending } : wide && ship && to.place ? { place: to.place, level: 1, ...sending } : null; if (!ship) { void said.write(one.change); return; } setOff({ of: key, its }); far.current = road && out && out.level > 2 ? { key, level: out.level, star: out.star, goal: starOf(road.to) || "sun" } : null;
     // (Tried once more on the day it has come to by then.)
     let days = 0; await sendOff(async () => {
       await new Promise((done) => { window.setTimeout(done, 30); }); const { world: now, date: today, said: { write } } = latest.current, fresh = moverOf(now, player, sending, { date: today, round })?.sees(to), same = fresh?.acts?.find((each) => each.key === one.key); let due = "";
       await write(same ? same.change : (was) => ({ world: was, problem: fresh?.problem || "" }), () => { if (out) go(out); ({ days } = fresh); if (days > 0) ({ due } = fresh); }); return due;
     }, () => (own && days > AT_ONCE ? "fast" : "play")).finally(() => setOff(null));
   };
+  // (To another star the map stands at the one it left, and the end of a long way is past the edge of the picture. Once the ship is there and can't be seen, the map goes after it; not if he has gone somewhere else meanwhile, or picked another.)
+  const far = useRef(null);
+  useEffect(() => {
+    const one = far.current; if (!one || off || aloft[one.key]) return undefined;
+    const later = window.setTimeout(() => {
+      far.current = null; const { world: its, date: day_, at: is } = latest.current, lies = one.key === OWN_SHIP ? fliesRound(its, day_) : whereFleet(its, one.key, day_).place, seen_ = zoom.current?.placed(one.key), { width = 0, height = 0 } = document.querySelector(".oh-space-box")?.getBoundingClientRect() || {};
+      if (!lies || (starOf(lies) || "sun") !== one.goal || is.level !== one.level || is.star !== one.star || is.pick !== one.key || (seen_ && seen_.x > 0 && seen_.y > 0 && seen_.x < width && seen_.y < height)) return;
+      go({ level: 2, star: one.goal, place: "", region: 0, ...sending });
+    }, 900); return () => window.clearTimeout(later);
+  }, [aloft, off]); // eslint-disable-line react-hooks/exhaustive-deps
   const turnBack = () => { const mine = card.current?.getBoundingClientRect(), box = document.querySelector(".oh-space-box")?.getBoundingClientRect(); send(turns, [(mine?.left || 0) - free.left, (mine?.bottom || 0) - (box?.top || 0) + 70]); };
   const send = (to, [x, y]) => { if (said.busy) return true; const its = mover?.sees(to); setActs(null); if (!its || its.state === "there") return false; if (its.state === "goes") { if (its.acts.length > 1 || its.asks) setActs({ of: mover.key, name: its.name, all: its.acts, to, its, x: x + free.left, y }); else void act(its.acts[0], to, its); } return true; };
   useEffect(() => { setActs(null); }, [mover?.key, at.level, at.star, at.place]);

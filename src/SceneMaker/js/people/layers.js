@@ -1,5 +1,7 @@
 // One garment under another: a shirt under a jacket, trousers under a coat, a shirt's tails in the trousers. Where the outer one lies over it, the inner one is kept
 // inside it, drawn in a little, and what is well under it is not drawn at all. Pure sums, at rest; which point is under which is worked out once for each pair.
+import { atOnce } from "./steps.js";
+
 const CELL = .03, FAR = .075, key = (x, y, z) => (x + 512) * 1048576 + (y + 512) * 1024 + (z + 512), c = (v) => Math.floor(v / CELL);
 const soft = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
 
@@ -22,12 +24,14 @@ export const calmed = (pos, nor, side, rounds = 14) => {
   return { pos: out, nor: N };
 };
 /** For each point of the inner garment, the point of the outer one it lies under, how surely (0..1), and how far in from that one's edge (metres). */
-export const pairUp = (inner, outer) => {
+export const pairUp = (inner, outer) => atOnce(pairing(inner, outer));
+/** The same a little at a time: next() until it is done. */
+export const pairing = function* (inner, outer) {
   const { pos, nor, free, tri } = inner, P = outer.pos, N = outer.nor, R = outer.rims, n = pos.length / 3, grid = new Map(), to = new Int32Array(n).fill(-1), sure = new Float32Array(n), draw = new Float32Array(n), deep = new Float32Array(n);
   for (let j = 0; j < P.length / 3; j++) { if (R[j] < 0) continue; const k = key(c(P[j * 3]), c(P[j * 3 + 1]), c(P[j * 3 + 2])), l = grid.get(k); if (l) l.push(j); else grid.set(k, [j]); }
   const reach = Math.ceil(FAR / CELL); let over = null;
   for (let i = 0; i < n; i++) {
-    const apart = (free && (!outer.loose || inner.hood) && free[i >> 3] & (1 << (i & 7))) || (outer.sleeveless && inner.arm?.[i]); const o = i * 3, x = pos[o], y = pos[o + 1], z = pos[o + 2], X = c(x), Y = c(y), Z = c(z); let best = 9, at = -1;
+    if (i % 128 === 127) yield; const apart = (free && (!outer.loose || inner.hood) && free[i >> 3] & (1 << (i & 7))) || (outer.sleeveless && inner.arm?.[i]); const o = i * 3, x = pos[o], y = pos[o + 1], z = pos[o + 2], X = c(x), Y = c(y), Z = c(z); let best = 9, at = -1;
     for (let a = X - reach; a <= X + reach; a++) for (let b = Y - reach; b <= Y + reach; b++) for (let e = Z - reach; e <= Z + reach; e++) for (const j of grid.get(key(a, b, e)) ?? []) {
       const q = j * 3, dx = x - P[q], dy = y - P[q + 1], dz = z - P[q + 2], face = nor[o] * N[q] + nor[o + 1] * N[q + 1] + nor[o + 2] * N[q + 2]; if (face < (outer.loose && !inner.arm?.[i] ? .6 : .1)) continue;   // (a jacket's front edge faces across: gone by, it would push the shirt sideways)
       const along = dx * N[q] + dy * N[q + 1] + dz * N[q + 2], side = Math.sqrt(Math.max(0, dx * dx + dy * dy + dz * dz - along * along)); if (Math.abs(along) > FAR || side > (outer.loose ? .06 : .035)) continue; const d = side * 1.6 + Math.abs(along) * .5 + (1 - face) * .01; if (d < best) { best = d; at = j; }
@@ -37,7 +41,7 @@ export const pairUp = (inner, outer) => {
     draw[i] = sure[i] * (free && free[i >> 3] & (1 << (i & 7)) ? (inner.tie?.[i] ? 1 : .12) : 1 - (outer.loose ? 1 : .75) * soft((-along - .004) / .008));   // (a collar drawn in as far as the shirt is would sink into the shirt, but a tie goes in under a waistcoat; what already lies well inside needs little, or a cuff sinks into the wrist; under a jacket that stands off, `loose`, nothing: one looks in there)
   }
   // in an armpit cloth folds every way: a point with nearly all its neighbours well under is under too
-  if (tri && !outer.sleeveless) { const many = new Uint16Array(n), under = new Uint16Array(n), sum = new Float32Array(n); for (let k = 0; k < 6; k++) { many.fill(0); under.fill(0); sum.fill(0); for (let t = 0; t < tri.length; t += 3) for (let e = 0; e < 3; e++) { const a = tri[t + e]; for (const b of [tri[t + (e + 1) % 3], tri[t + (e + 2) % 3]]) { many[a]++; if (deep[b] > .02) { under[a]++; sum[a] += deep[b]; } } } let any = false; for (let i = 0; i < n; i++) if (deep[i] <= .02 && many[i] && under[i] >= many[i] * .55 && !(free && free[i >> 3] & (1 << (i & 7)))) { deep[i] = sum[i] / under[i]; sure[i] = 1; if (!outer.loose) draw[i] = 1; any = true; } if (!any) break; } }
+  if (tri && !outer.sleeveless) { const many = new Uint16Array(n), under = new Uint16Array(n), sum = new Float32Array(n); for (let k = 0; k < 6; k++) { yield; many.fill(0); under.fill(0); sum.fill(0); for (let t = 0; t < tri.length; t += 3) for (let e = 0; e < 3; e++) { const a = tri[t + e]; for (const b of [tri[t + (e + 1) % 3], tri[t + (e + 2) % 3]]) { many[a]++; if (deep[b] > .02) { under[a]++; sum[a] += deep[b]; } } } let any = false; for (let i = 0; i < n; i++) if (deep[i] <= .02 && many[i] && under[i] >= many[i] * .55 && !(free && free[i >> 3] & (1 << (i & 7)))) { deep[i] = sum[i] / under[i]; sure[i] = 1; if (!outer.loose) draw[i] = 1; any = true; } if (!any) break; } }
   // a cuff or a hem that looks out from under the outer one keeps its edge: drawn in there, it would pass the strip folded under it, and that would show
   if (inner.rims) for (let i = 0; i < n; i++) if (deep[i] < .02 && inner.rims[i] >= 0) draw[i] *= soft((inner.rims[i] - .016) / .014);
   // the shirt under a tie goes in as far as the tie does, or it would show through it where the two go in under a waistcoat
@@ -103,6 +107,19 @@ export const intoSkirt = (pos, skip, P, edge, far = .075, many = 4) => {
   }
   return out;
 };
+/** A close top goes in to a skirt whose waistband is as thick as cloth is (`lined`): at the height of the band it lies `gap` inside the band's inner side, all the way round, and against it, where the band stands off the waist too; and from the band up it comes out again to where it was, evenly.
+ *  (It lay before the band in some places and behind it in others: the edge was jagged, and the inside of the band showed.) `z0`: the middle of the waist, `high`: how high the band ends. `pos` is changed in place. */
+export const intoBand = (pos, skip, P, z0, high, gap = .009, deep = .05, far = .06, n = 72) => {
+  const angle = (x, z) => ((Math.atan2(x, z - z0) / 6.2831853 + 1) % 1) * n; let inner = new Float32Array(n).fill(9);
+  for (let i = 0; i < P.length; i += 3) { if (P[i + 1] < high - deep) continue; const a = Math.round(angle(P[i], P[i + 2])) % n; inner[a] = Math.min(inner[a], Math.hypot(P[i], P[i + 2] - z0)); }
+  for (let k = 0; k < n && inner.some((v) => v > 8); k++) inner = inner.map((v, i) => (v > 8 ? Math.min(inner[(i + 1) % n], inner[(i + n - 1) % n]) : v)); if (inner[0] > 8) return false;
+  for (let k = 0; k < 2; k++) inner = inner.map((v, i) => Math.min(v, inner[(i + 1) % n], inner[(i + n - 1) % n])); for (let k = 0; k < 8; k++) inner = inner.map((v, i) => (inner[(i + 1) % n] + v * 2 + inner[(i + n - 1) % n]) / 4); let moved = false;
+  for (let i = 0; i < pos.length; i += 3) {
+    const y = pos[i + 1]; if (skip?.[i / 3] || y < high - .16 || y > high + far) continue; const x = pos[i], z = pos[i + 2] - z0, r = Math.hypot(x, z), a = angle(x, pos[i + 2]), q = Math.floor(a), to = inner[q % n] + (inner[(q + 1) % n] - inner[q % n]) * (a - q) - gap; if (Math.abs(r - to) < .0005) continue;
+    const k = 1 - (r - to) / r * (1 - soft((y - high - .004) / (r > to ? far : far * .6))); pos[i] = x * k; pos[i + 2] = z0 + z * k; moved = true;
+  }
+  return moved;
+};
 /** The same on a lap (`to`, `skirt`: four numbers for each point; `to` is changed in place). */
 export const skirtLap = (to, skirt, list) => { for (const [i, from, of] of list) { const own = 1 - of.reduce((m, v) => m + v, 0); for (let c = 0; c < 4; c++) { let v = to[i * 4 + c] * own; from.forEach((j, k) => { v += skirt[j * 4 + c] * of[k]; }); to[i * 4 + c] = v; } } };
 /** A shirt's collar lies on a waistcoat, not in it: where any of it isn't `gap` metres over it, all the layers of it there come up together, less where the waistcoat ends. */
@@ -118,16 +135,17 @@ export const above = (pair, pos, P, N, gap = .004) => {
  *  together, evenly, so that it keeps its shape; in front, where it goes in at the neck, it stays. `P0`, `N0`: the outer garment as it was made, by which each point finds its place on it once (`list`: [point, the
  *  outer one's point, how much of the way it goes]), and near which others it is. `pos` is changed in place.
  *  The other way about (`under`, `way` -1) a wide collar goes in under a jacket, whose shoulders it came through, but for its edge along the jacket's own, which one sees. */
-const HOOD = .30, SPREAD = .035;   // (metres: only a hood is that wide, a collar is not; how far round it a lift is evened out)
-export const hoodOf = ({ pos, free }) => { if (!free) return null; const own = []; let a = 9, b = -9; for (let i = 0; i < pos.length / 3; i++) if (free[i >> 3] & (1 << (i & 7))) { own.push(i); a = Math.min(a, pos[i * 3]); b = Math.max(b, pos[i * 3]); } return b - a > HOOD ? own : null; };
+const SPREAD = .05;   // (metres: how far round it a lift is evened out)
+export const hoodOf = ({ pos, free, meta }) => (meta?.hooded && free ? Array.from({ length: pos.length / 3 }, (_, i) => i).filter((i) => free[i >> 3] & (1 << (i & 7))) : null);   // (`hooded`: its file says so; what else is sewn on at a neck is a collar)
 export const placesOn = (own, R, P0, N0, rims, under = false) => {
   const grid = new Map(), out = []; for (let j = 0; j < P0.length / 3; j++) { if (rims[j] < 0) continue; const k = key(c(P0[j * 3]), c(P0[j * 3 + 1]), c(P0[j * 3 + 2])), l = grid.get(k); if (l) l.push(j); else grid.set(k, [j]); }
-  for (const i of own) { const o = i * 3, X = c(R[o]), Y = c(R[o + 1]), Z = c(R[o + 2]); let best = 9, at = -1; for (let a = X - 2; a <= X + 2; a++) for (let b = Y - 2; b <= Y + 2; b++) for (let e = Z - 2; e <= Z + 2; e++) for (const j of grid.get(key(a, b, e)) ?? []) { const q = j * 3, d = Math.hypot(R[o] - P0[q], R[o + 1] - P0[q + 1], R[o + 2] - P0[q + 2]); if (d < best && (under || N0[q + 2] < .5)) { best = d; at = j; } } if (at >= 0) out.push([i, at, under ? soft((rims[at] - .003) / .012) : 1 - soft((R[o + 2] - .04) / .05)]); }
+  for (const i of own) { const o = i * 3, X = c(R[o]), Y = c(R[o + 1]), Z = c(R[o + 2]); let best = 9, at = -1; for (let a = X - 2; a <= X + 2; a++) for (let b = Y - 2; b <= Y + 2; b++) for (let e = Z - 2; e <= Z + 2; e++) for (const j of grid.get(key(a, b, e)) ?? []) { const q = j * 3, d = Math.hypot(R[o] - P0[q], R[o + 1] - P0[q + 1], R[o + 2] - P0[q + 2]); if (d < best && (under || N0[q + 2] < .5)) { best = d; at = j; } } if (at >= 0) out.push([i, at, under ? soft((rims[at] - .003) / .012) : 1 - soft((R[o + 2] + .03) / .05)]); }
   const near = out.map(([i]) => { const l = []; out.forEach(([j], e) => { if (Math.hypot(R[i * 3] - R[j * 3], R[i * 3 + 1] - R[j * 3 + 1], R[i * 3 + 2] - R[j * 3 + 2]) < SPREAD) l.push(e); }); return Uint16Array.from(l); }); return { list: out, near };
 };
 export const movedOut = ({ list, near }, pos, P, N, gap = .005, way = 1) => {
   const lift = list.map(([i, j, share]) => { const o = i * 3, q = j * 3; return share * Math.min(.05, Math.max(0, gap - way * ((pos[o] - P[q]) * N[q] + (pos[o + 1] - P[q + 1]) * N[q + 1] + (pos[o + 2] - P[q + 2]) * N[q + 2]))); }), most = near.map((l) => l.reduce((m, e) => Math.max(m, lift[e]), 0)); if (!lift.some((v) => v > 0)) return false;
-  list.forEach(([i], k) => { let m = 0, x = 0, y = 0, z = 0; for (const e of near[k]) { const q = list[e][1] * 3; m += most[e]; x += N[q]; y += N[q + 1]; z += N[q + 2]; } m *= way / near[k].length / (Math.hypot(x, y, z) || 1); pos[i * 3] += x * m; pos[i * 3 + 1] += y * m; pos[i * 3 + 2] += z * m; }); return true;
+  const go = list.map((_, k) => { let m = 0, x = 0, y = 0, z = 0; for (const e of near[k]) { const q = list[e][1] * 3; m += most[e]; x += N[q]; y += N[q + 1]; z += N[q + 2]; } m *= way / near[k].length / (Math.hypot(x, y, z) || 1); return [x * m, y * m, z * m]; });
+  list.forEach(([i], k) => { for (let c = 0; c < 3; c++) pos[i * 3 + c] += near[k].reduce((t, e) => t + go[e][c], 0) / near[k].length; }); return true;
 };
 /** A wide skirt hangs from the waist: standing and walking it goes only partly with the thighs in it, or its hem would jump up over the one in front and hang in points beside it. `part`: how much of the way its hem goes with them; `sat` (0 to 1): how far they sit, when it goes all the way. `legs`: which bones are a leg's; `root`: the bone of the hips, which has the rest. `whole`: a little of a leg gives way as much as all of it (a top, whose front has only a share of them). */
 export const hanging = ({ I, W }, legs, root, part, sat, whole = false) => {
@@ -197,6 +215,16 @@ export const hidden = (pair, V, I, well = .030) => {
   const inner = new Float32Array(V.length), gone = new Uint8Array(I.length / 3), { draw, deep } = pair; for (let v = 0; v < V.length; v++) inner[v] = draw[V[v]];
   for (let t = 0; t < I.length; t += 3) gone[t / 3] = Math.min(deep[V[I[t]]], deep[V[I[t + 1]]], deep[V[I[t + 2]]]) > (typeof well === "function" ? well(V[I[t]]) : well) ? 1 : 0; return { inner, gone };
 };
+/** Beside the open edge of a jacket that stands off what is under it goes in unevenly, one point far and the next not at all: a hoodie had dents there, and the edge of its pocket was torn. What isn't surely under the jacket goes in as
+ *  far as the cloth round it does, all layers alike. `was`, `pos`: before and after; `nor`, `arm`: only with what faces the same way, and never a sleeve with the body. `pos` is changed in place. */
+export const evenly = (pair, was, pos, nor, arm, r = .055) => {
+  const n = pos.length / 3, { sure } = pair, at = (v) => Math.floor(v / r), grid = new Map(), by = new Float32Array(n * 3); let any = false; for (let i = 0; i < n * 3; i++) { by[i] = pos[i] - was[i]; if (by[i]) any = true; } if (!any) return;
+  for (let i = 0; i < n; i++) { const k = key(at(was[i * 3]), at(was[i * 3 + 1]), at(was[i * 3 + 2])), l = grid.get(k); if (l) l.push(i); else grid.set(k, [i]); }
+  for (let turn = 0; turn < 2; turn++) { const from = by.slice(); for (let i = 0; i < n; i++) { const keep = soft((sure[i] - .75) / .25); if (keep >= 1) continue; const o = i * 3, X = at(was[o]), Y = at(was[o + 1]), Z = at(was[o + 2]); let sum = 0, x = 0, y = 0, z = 0;
+    for (let a = X - 1; a <= X + 1; a++) for (let b = Y - 1; b <= Y + 1; b++) for (let e = Z - 1; e <= Z + 1; e++) for (const j of grid.get(key(a, b, e)) ?? []) { const q = j * 3; if (arm && !arm[i] !== !arm[j]) continue; const d = Math.hypot(was[o] - was[q], was[o + 1] - was[q + 1], was[o + 2] - was[q + 2]); if (d >= r || nor[o] * nor[q] + nor[o + 1] * nor[q + 1] + nor[o + 2] * nor[q + 2] < .4) continue; const w = (1 - d / r) ** 2; sum += w; x += from[q] * w; y += from[q + 1] * w; z += from[q + 2] * w; }
+    if (!sum) continue; by[o] = from[o] * keep + x / sum * (1 - keep); by[o + 1] = from[o + 1] * keep + y / sum * (1 - keep); by[o + 2] = from[o + 2] * keep + z / sum * (1 - keep); } }
+  for (let i = 0; i < n * 3; i++) pos[i] = was[i] + by[i];
+};
 /** The bows and the buckle of something worn next to the skin (`pieces` in its file: each hangs from one place of the cloth) stand off it, and came through what is worn over it: each is there whole, or left out
  *  whole where the place it hangs from is well under. `gone`: a flag for every triangle, changed in place. */
 export const wholePieces = (gone, deep, behind, W, V, I, well = .008) => {
@@ -235,17 +263,34 @@ export const closer = (pos, cut, tie, { pos: B, nor: N }, hem, gap = .002, far =
     if (off > gap) for (let c = 0; c < 3; c++) pos[i * 3 + c] -= n[c] / long * (off - gap) * .9 * much;
   }
 };
-/** The slit at the front of a long coat stood open in an arch, more so on wide hips, and one looked in through a hole between the legs. Here its two edges are brought together: the left one, in front, to just past the middle (`EDGE`), where it runs straight down from the seam above, and the other `PAST` it, where nobody sees it
- *  (whoever stands has the legs a little apart, and that opens it again), and the front goes along less and less towards the side. The legs still part it in a step. `rest`: as it was made, pos: as it is now, moved in place; `kept`: the edges, found once for each coat. */
-const PAST = .075, EDGE = .008, AHEAD = .009, STEP = .02, OVER = .07, DOWN = .14, HANGS = .06;
-export const slitShut = (rest, pos, mid, hip, kept = {}) => {
-  const e = kept.edges ??= (() => { let low = 9; for (let i = 1; i < rest.length; i += 3) low = Math.min(low, rest[i]); const all = Math.ceil((hip - low) / STEP) + 1, at = [new Int32Array(all).fill(-1), new Int32Array(all).fill(-1)];
-    for (let i = 0; i < rest.length; i += 3) { if (rest[i + 1] > hip || rest[i + 2] < mid + .02) continue; const r = Math.round((rest[i + 1] - low) / STEP), s = rest[i] >= 0 ? 0 : 1, b = at[s][r]; if (b < 0 || Math.abs(rest[i]) < Math.abs(rest[b])) at[s][r] = i; }
-    let rows = 0; while (rows < all && at.every((l) => l[rows] >= 0 && Math.abs(rest[l[rows]]) > .006)) rows++; return { low, rows, at }; })();   // (`rows`: as far up as it is open)
-  const { low, rows, at } = e; if (rows < 4) return; const open = at.map((ids) => Array.from({ length: rows + 1 }, (_, r) => (r < rows ? Math.abs(pos[ids[r]]) : 0))), wide = [new Float32Array(rows + 1), new Float32Array(rows + 1)];
-  const row = (y) => Math.min(rows - .001, Math.max(0, (y - low) / STEP)), of = (l, q) => { const r = Math.floor(q); return l[r] + (l[r + 1] - l[r]) * (q - r); }, top = low + rows * STEP; for (let i = 0; i < rest.length; i += 3) if (rest[i + 1] < top) { const s = rest[i] >= 0 ? 0 : 1, r = Math.round(row(rest[i + 1])); wide[s][r] = Math.max(wide[s][r], Math.abs(pos[i])); }
-  for (const l of open) l[rows] = l[rows - 1];   // (its top is round, not pointed: the cloth just over it is drawn together too)
-  // (and from there down its front hangs, no further out than it is at the top of the slit, and drawn in a little to the hem: seen from the side it stood out before them like a tent)
+/** Below its buttons a long coat is open in front, so that it goes along with a step: a narrow slit, straight on down from the edge of the side that laps over (`laps`: how far to their left that is, as it was made, and `slit` how high up it ends: the left side lies on the right one).
+ *  Here the edge that laps over is laid in one straight line from there to the hem (`LEAN`, and `MORE` below: from the hip down as much further over as their legs, a little apart when they stand, take it back, the outer one of the two furthest; the line above the slit goes along), a little proud of the other, and the other goes on in under it, `PAST` it at the most, so that whoever stands with their legs apart shows no gap. What is further to
+ *  the side goes along less and less. And its front hangs: seen from the side it stood out before them like a tent. `rest`: as it was made, pos: as it is now, moved in place; `kept`: the edges, found once for each coat. */
+const PAST = .065, AHEAD = .007, STEP = .02, OVER = .015, DOWN = .08, LEAN = .026, MORE = .018, HANGS = .02, REACH = .14;
+export const slitShut = (rest, pos, mid, hip, { laps, slit }, kept = {}) => {
+  const e = kept.edges ??= (() => { let low = 9; for (let i = 1; i < rest.length; i += 3) low = Math.min(low, rest[i]); const all = Math.floor((slit - low) / STEP), at = [new Int32Array(all).fill(-1), new Int32Array(all).fill(-1)];
+    for (let i = 0; i < rest.length; i += 3) { const r = Math.round((rest[i + 1] - low) / STEP); if (r >= all || rest[i + 2] < mid + .02) continue; const x = rest[i] - laps, s = x >= 0 ? 0 : 1, b = at[s][r]; if (b < 0 || Math.abs(x) < Math.abs(rest[b] - laps)) at[s][r] = i; }
+    let rows = 0; while (rows < all && at.every((l) => l[rows] >= 0)) rows++; return { low, rows, at }; })();
+  const { low, rows, at } = e; if (rows < 4) return; const top = slit, line = (pos[at[0][rows - 1]] + pos[at[1][rows - 1]]) / 2, off = at.map((ids, s) => Array.from({ length: rows + 1 }, (_, r) => (s ? -1 : 1) * (pos[ids[Math.min(r, rows - 1)]] - line)));
+  const of = (l, y) => { const q = Math.min(rows - .001, Math.max(0, (y - low) / STEP)), r = Math.floor(q); return l[r] + (l[r + 1] - l[r]) * (q - r); };
   { const far = (r) => Math.max(...at.map((l) => pos[l[r] + 2])), z0 = far(rows - 1), out = Math.max(0, far(1) - z0) / ((rows - 2) * STEP); for (let i = 0; i < rest.length; i += 3) { const y = top - rest[i + 1]; if (y <= 0 || rest[i + 2] < mid) continue; pos[i + 2] -= (out + HANGS) * y * soft((pos[i + 2] - mid) / Math.max(.05, z0 + out * y - mid)); } }   // (evenly, and as much for its inside as for its outside)
-  for (let i = 0; i < rest.length; i += 3) { if (rest[i + 1] > top + OVER || rest[i + 2] < mid - .02) continue; const s = rest[i] >= 0 ? 0 : 1, q = row(rest[i + 1]), gap = of(open[s], q), by = gap - Math.min(gap, .0005 - (rest[i + 1] < top + STEP ? s ? PAST * Math.min(1, .4 + (top + STEP - rest[i + 1]) / DOWN) : EDGE : 0)); if (by <= 0) continue; const x = Math.abs(pos[i]), in_ = Math.min(1, x / gap * (rest[i + 1] < top + STEP ? 1.6 : 1)), way = in_ * soft((top + OVER - rest[i + 1]) / OVER) * soft((rest[i + 2] - mid + .02) / .05), k = Math.max(0, x - gap) / Math.max(.05, of(wide[s], Math.min(q, rows - 1.01)) - gap); pos[i] -= (s ? -1 : 1) * by * (1 - soft(k)) * way; if (!s) pos[i + 2] += AHEAD * (1 - soft((x - gap) / .09)) * way * soft((top + STEP - rest[i + 1]) / .05); }
+  const lean = (y) => LEAN * soft((hip + .01 - y) / Math.max(.05, hip + .01 - slit)) + MORE * (laps < 0 ? 1 : .3) * soft((slit - y) / .16);
+  for (let i = 0; i < rest.length; i += 3) {
+    const y = rest[i + 1]; if (y > Math.max(top + OVER, hip) || rest[i + 2] < mid - .02) continue; const s = rest[i] >= laps ? 0 : 1, sign = s ? -1 : 1, gap = of(off[s], y), d = sign * (pos[i] - line), below = Math.max(0, top - y), up = soft((top + OVER - y) / OVER), way = soft((rest[i + 2] - mid + .02) / .05);
+    const by = gap + (s ? PAST * Math.min(1, below / DOWN) : 0), most = (1 - soft((d - gap) / REACH)) * way; pos[i] -= sign * by * most * (y > top ? up * Math.min(1, Math.max(0, d) / Math.max(.004, gap)) : 1); pos[i] -= lean(y) * most * (s ? 1 - Math.min(1, below / DOWN) : 1); pos[i + 2] += (s ? -1 : 1) * AHEAD * (1 - soft((d - gap - (s ? 0 : PAST)) / .08)) * way * soft(below / .05);
+  }
+  // (and under it the other side keeps to its shape: where the front goes round to the side it came out through it)
+  const cols = 24, WIDE = .012, fore = new Float32Array((rows + 2) * cols).fill(9), cell = (i) => { const c = Math.floor((pos[i] - line) / WIDE) + 8, r = Math.floor((rest[i + 1] - low) / STEP); return c < 0 || c >= cols || r < 0 || r > rows + 1 ? -1 : r * cols + c; };
+  for (let i = 0; i < rest.length; i += 3) if (rest[i] >= laps && rest[i + 2] > mid + .02) { const k = cell(i); if (k >= 0) fore[k] = Math.min(fore[k], pos[i + 2]); }
+  for (let k = 0; k < 3; k++) { const was = fore.slice(); for (let r = 0; r < rows + 2; r++) for (let c = 0; c < cols; c++) if (was[r * cols + c] > 8) for (const q of [c - 1, c + 1]) if (q >= 0 && q < cols) fore[r * cols + c] = Math.min(fore[r * cols + c], was[r * cols + q]); }
+  for (let i = 0; i < rest.length; i += 3) if (rest[i] < laps && rest[i + 1] < top && rest[i + 2] > mid) { const k = cell(i); if (k >= 0 && fore[k] < 8 && pos[i] > line - LEAN - MORE) pos[i + 2] -= Math.max(0, pos[i + 2] - fore[k] + .004) * (pos[i] > line + .002 ? 1 : soft((top - rest[i + 1]) / .03)); }
+};
+/** Which corners of a long coat (`V`: the point each is at) are drawn behind the rest of it (0 to 255, `inner` in materials.js): the edge that goes in under the other. */
+export const slitUnder = (rest, V, mid, { laps, slit }) => Uint8Array.from(V, (v) => rest[v * 3] >= laps || rest[v * 3 + 2] < mid ? 0 : 255 * soft((slit - rest[v * 3 + 1] - .04) / .05) * (1 - soft((laps - rest[v * 3] - (laps > 0 ? .12 : .05)) / .06)));
+/** And when they sit: a long coat lies on the lap as it is cut (`apart`: from where `slitShut` put it back to there), but for the side under the slit, which still goes a little way on in below the other, or the lap showed between the two. `to`: Tie.onLap's, four numbers a point. */
+export const slitSat = (rest, to, apart, mid, { laps, slit }) => {
+  for (let i = 0; i < rest.length; i += 3) {
+    const below = slit - rest[i + 1], o = i / 3 * 4, under = rest[i] < laps; for (let e = 0; e < 3; e++) to[o + e] += apart[i + e]; if (below < 0 || rest[i + 2] < mid) continue; const deep = soft(below / .03) * (1 - soft(Math.abs(rest[i] - laps) / (laps > 0 ? .06 : .09)));
+    if (under) to[o] -= apart[i] * (1 - (laps > 0 ? .9 * soft(below / .20) : .85 * soft(below / .14))); to[o + 2] += (under ? -.003 : laps > 0 ? .008 : .022) * deep;
+  }
 };

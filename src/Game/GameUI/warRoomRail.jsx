@@ -23,8 +23,9 @@ import { BONE, BONE_FAINT, BONE_SOFT, BRASS, RED, RED_BRIGHT, STEEL, STENCIL, li
 // The most formations one dispatch of a transporter carries (runtime/fronts/transports.js TRANSPORT_LOAD_MOST).
 const LOAD_MOST = 40;
 // The rail is as wide as one key and its lip.
-export const RAIL_WIDTH = "3.75rem";
-const KEY_SIZE = "3.05rem";
+// (As wide as "Transport" and "Withdraw" need where no narrow face is on the computer.)
+export const RAIL_WIDTH = "4.95rem";
+const KEY_SIZE = "3.05rem", KEY_WIDTH = "4.25rem";
 
 const Icon = ({ children, dashed = false }) => (
   <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" strokeDasharray={dashed ? "3.2 3.4" : undefined} aria-hidden="true">{children}</svg>
@@ -96,12 +97,13 @@ const keyLook = (on, disabled) => ({
   gap: "0.16rem",
   height: KEY_SIZE,
   justifyContent: "center",
-  letterSpacing: "0.05em",
+  fontStretch: "condensed",
+  letterSpacing: 0,
   lineHeight: 1,
   opacity: disabled ? 0.5 : 1,
   padding: "0.2rem 0.05rem",
   textTransform: "uppercase",
-  width: KEY_SIZE,
+  width: KEY_WIDTH,
 });
 
 // `on` is given for a tool, which is in hand or not; an order is a key that is only pressed.
@@ -231,7 +233,7 @@ const WarRoomRail = ({ shown, top, isMobile, tool, selected, locked, turnRunning
           title="Troops picked out"
           style={{
             alignItems: "center", background: none ? "rgba(0,0,0,0.45)" : BRASS, border: `1px solid ${BRASS}`, borderRadius: "2px", boxSizing: "border-box", color: none ? BRASS : "#1c1608",
-            display: "flex", flex: "0 0 auto", fontFamily: STENCIL, fontSize: "0.86rem", fontWeight: 700, height: "1.45rem", justifyContent: "center", width: KEY_SIZE,
+            display: "flex", flex: "0 0 auto", fontFamily: STENCIL, fontSize: "0.86rem", fontWeight: 700, height: "1.45rem", justifyContent: "center", width: KEY_WIDTH,
           }}
         >{selected.length}</div>
         <RailKey label="Select" title="Select troops: drag a box round them on the map" on={tool === "select"} disabled={locked} onClick={() => onTool("select")}><SelectIcon /></RailKey>

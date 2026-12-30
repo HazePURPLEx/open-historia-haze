@@ -1,4 +1,5 @@
 // One person's body: the sliders moved into one shape, once, whenever they change. Then plain skinning.
+import { atOnce } from "./steps.js";
 import { shapesOf } from "./names.js"; import { nape, slimmer } from "./nape.js"; import { BUILD, grow, taller } from "./build.js";
 
 /** Smooth outward direction at every point, from the triangles round it. */
@@ -152,7 +153,10 @@ export const groundOf = (figure) => {
 
 /** Ties a garment (or hair) to the body: every point follows the body points near it that face the same way, softly, so cloth spans hollows. */
 export class Tie {
-  constructor(figure, pos, nor, { reach = .035, facing = .15, keep = 14 } = {}) {
+  constructor(figure, pos, nor, how) { atOnce(this.finding(figure, pos, nor, how)); }
+  /** One made a little at a time: next() until it is done, which gives it. */
+  static *slowly(figure, pos, nor, how) { const tie = Object.create(Tie.prototype); yield* tie.finding(figure, pos, nor, how); return tie; }
+  *finding(figure, pos, nor, { reach = .035, facing = .15, keep = 14 } = {}) {
     this.chest = figure.data.joints[figure.data.meta.bones.indexOf("neck01") * 6 + 1] - .13;
     const B = figure.data.pos, n = pos.length / 3, m = B.length / 3, cell = CELL;
     const near_ = groundOf(figure);
@@ -172,7 +176,7 @@ export class Tie {
       return best;
     };
     for (let i = 0; i < n; i++) {
-      let sum = 0, best = 9; many = 0;
+      if (i % 16 === 15) yield; let sum = 0, best = 9; many = 0;
       for (let R = 2; R <= 14 && !many || R === 2; R += 3) best = round(i, R, facing);
       // a turned-in hem faces the other way: it follows the skin beside it, never a hand that happens to face it from afar
       if (!many || best > any + .04) for (let R = Math.max(2, Math.ceil(any / cell)); R <= 14; R += 3) { best = round(i, R, -2); if (many) break; }
@@ -299,7 +303,7 @@ export class Tie {
       const u = x / r0, v = z / r0, f = Math.min(ROWS - 1.001, Math.max(0, y / H - .5)), q = Math.floor(f), t = f - q; let r = 9; for (let a = 0; a < A; a++) { const c = u * si[a] + v * co[a]; if (c < .15) continue; const h = far[q * A + a] * (1 - t) + far[(q + 1) * A + a] * t; if (h > -8) r = Math.min(r, h / c); }
       if (r > 8) continue; const fold = r0 - Math.hypot(flat[o], flat[o + 2] - mid), at = r + (under ? .018 : LAP) + lift + .010 * ahead * Math.exp(-(((y - knee - .02) / .07) ** 2)), free = .10 + .50 * Math.min(1, Math.max(0, (knee + .02 - y) / .14)), calm = skirt || split ? 1 : 1 - .8 * smooth((v - .1) / .5) * smooth((y - knee + .05) / .05), most = Math.min(r0, at + calm * (.25 * fold + free * Math.max(0, r0 - at))), to = most;   // (from the knees down it hangs, as wide as it is cut; over the lap its folds lie nearly flat, or its hem would be ragged there)
       // in front it goes straight back on to the legs, and hardly inwards: its threads follow the one leg or the other by where they were, and must not pass each other
-      const s = Math.min(1, Math.max(0, (v - .3) / .4)), deep = wide === pos ? 0 : lift ? 1 : Math.max(Math.min(1, pleat[o] * 2.5), smooth((.09 - Math.abs(x)) / .04)), X = (x + (wide[o] - x) * s * deep) * (.12 * to / r0 + .88), k = skirt && !split ? 0 : s * s * (3 - 2 * s); let Z = 9; if (k) for (let a = 0; a < A; a++) { if (co[a] < .2) continue; const h = far[q * A + a] * (1 - t) + far[(q + 1) * A + a] * t; if (h > -8) Z = Math.min(Z, (h - X * si[a]) / co[a]); } if (k) { const c = Math.min(C - 1.001, Math.max(0, X / W + (C - 1) / 2)), d = Math.floor(c), e = c - d, on = (r) => top[r * C + d] * (1 - e) + top[r * C + d + 1] * e, lie = Math.max(-9, on(q) * (1 - t) + on(q + 1) * t); if (split) { const b = Math.min(ROWS - 1, Math.floor((knee + .02) / H)), near = Math.min(1, Math.max(0, 1 - Math.abs(X) / .05)); Z = (y < knee + .02 ? Math.max(lie, on(b)) : lie) + .010 + .014 * Math.min(1, Math.max(0, (y - from + .20) / .12)) - .016 * near * near; } /* (an open coat: each side lies on its own leg, and its edge falls between them) */ else Z = Math.max(lie + (under ? .004 : .002), Z - SAG * Math.min(1, Math.max(0, (y - knee) / .10)) * Math.min(1, Math.max(0, (from - .06 - y) / .16))); }   // (it sinks a little between the thighs, and lies on them where a hand would)
+      const s = Math.min(1, Math.max(0, (v - .3) / .4)), deep = wide === pos ? 0 : lift ? 1 : Math.max(Math.min(1, pleat[o] * 2.5), smooth((.09 - Math.abs(x)) / .04)), X = (x + (wide[o] - x) * s * deep) * (.12 * to / r0 + .88), k = skirt && !split ? 0 : s * s * (3 - 2 * s); let Z = 9; if (k) for (let a = 0; a < A; a++) { if (co[a] < .2) continue; const h = far[q * A + a] * (1 - t) + far[(q + 1) * A + a] * t; if (h > -8) Z = Math.min(Z, (h - X * si[a]) / co[a]); } if (k) { const c = Math.min(C - 1.001, Math.max(0, X / W + (C - 1) / 2)), d = Math.floor(c), e = c - d, on = (r) => top[r * C + d] * (1 - e) + top[r * C + d + 1] * e, lie = Math.max(-9, on(q) * (1 - t) + on(q + 1) * t); if (split) { const b = Math.min(ROWS - 1, Math.floor((knee + .02) / H)), near = Math.min(1, Math.max(0, 1 - Math.abs(X) / .05)); Z = (y < knee + .02 ? Math.max(lie, on(b)) : lie) + .010 + .024 * Math.min(1, Math.max(0, (y - from + .24) / .16)) - .016 * near * near; } /* (an open coat: each side lies on its own leg, and its edge falls between them) */ else Z = Math.max(lie + (under ? .004 : .002), Z - SAG * Math.min(1, Math.max(0, (y - knee) / .10)) * Math.min(1, Math.max(0, (from - .06 - y) / .16))); }   // (it sinks a little between the thighs, and lies on them where a hand would)
       Z = Math.max(v * to * .55, Math.min(z + Math.max(0, wide[o + 2] - mid - z) * deep, Z + (to - r) * (split ? .15 : 1))) + lift;   // (the bottom of a pleat comes up on to the lap too)
       out[i * 4] = ((X - x) * k + u * (to - r0) * (1 - k)) * g; out[i * 4 + 2] = ((Z - z) * k + v * (to - r0) * (1 - k)) * g;
       if (short && v < 0) { const b = Math.floor((knee + .05) / H), h = q < b ? far[b * A + A / 2] : far[q * A + A / 2] * (1 - t) + far[(q + 1) * A + A / 2] * t; if (h > -8) out[i * 4 + 2] += (-h - (under ? .032 : .010) + (under ? .03 : .12) * (z - flat[o + 2] + mid) - z - out[i * 4 + 2]) * short * smooth(-v * 2 - .4) * smooth((.32 - Math.abs(x)) / .07) * smooth((from - .10 - y) / .12); }   // (between the thighs its folds lie flat on the seat, one beside the other)
@@ -365,7 +369,9 @@ export class Tie {
   }
   /** The bones each point follows: those of its body points, put right by `rule`, then evened out along the cloth itself (`tri`), so that threads side by side go
       the same way and nothing tears. The four strongest are kept. */
-  bones(figure, rule, tri = null, times = 14) {
+  bones(...how) { return atOnce(this.boning(...how)); }
+  /** The same a little at a time. */
+  *boning(figure, rule, tri = null, times = 14) {
     const { si, sw } = figure.data, nb = figure.meta.bones.length, n = this.n, I = new Uint8Array(n * 4), W = new Uint8Array(n * 4); let all = new Float32Array(n * nb);
     for (let i = 0; i < n; i++) {
       const sum = all.subarray(i * nb, (i + 1) * nb);
@@ -376,14 +382,14 @@ export class Tie {
       const many = new Uint16Array(n), on = Array.from({ length: nb }, (_, b) => { for (let i = b; i < all.length; i += nb) if (all[i]) return b; return -1; }).filter((b) => b >= 0); for (let t = 0; t < tri.length; t++) many[tri[t]] += 2;
       let next = new Float32Array(n * nb); const arms = on.filter((b) => /arm|shoulder|clavicle|wrist/.test(figure.meta.bones[b]));   // (most of it where a sleeve meets the trunk; a hem stays with the legs it lies on)
       for (let k = 0; k < times; k++) {
-        next.fill(0);
+        yield; next.fill(0);
         for (let t = 0; t < tri.length; t += 3) { const a = tri[t] * nb, b = tri[t + 1] * nb, c = tri[t + 2] * nb; for (const q of on) { const x = all[a + q], y = all[b + q], z = all[c + q]; if (x || y || z) { next[a + q] += y + z; next[b + q] += x + z; next[c + q] += x + y; } } }
         for (let i = 0; i < n; i++) { let much = k < 3 ? 1 : 0; if (!much) for (const q of arms) much += all[i * nb + q] / 255 * 8; if (!(much > .02)) { for (const q of on) next[i * nb + q] = all[i * nb + q]; continue; } for (const q of on) { const o = i * nb + q; next[o] = many[i] ? all[o] * .4 + next[o] / many[i] * .6 : all[o]; } }
         [all, next] = [next, all];
       }
     }
     for (let i = 0; i < n; i++) {
-      const sum = all.subarray(i * nb, (i + 1) * nb); let left = 255; const top = [];
+      if (i % 512 === 0) yield; const sum = all.subarray(i * nb, (i + 1) * nb); let left = 255; const top = [];
       for (let k = 0; k < 4; k++) { let b = 0; for (let q = 1; q < nb; q++) if (sum[q] > sum[b]) b = q; top.push([b, sum[b]]); sum[b] = -1; }
       const t = top.reduce((a, q) => a + Math.max(0, q[1]), 0) || 1;
       top.forEach(([b, v], k) => { const w = k ? Math.round(Math.max(0, v) / t * 255) : 0; I[i * 4 + k] = b; W[i * 4 + k] = w; left -= w; }); W[i * 4] = left;

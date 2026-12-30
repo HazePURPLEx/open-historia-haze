@@ -6,7 +6,8 @@
 import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { formatGameDateReadable, isGameDate } from "../../../runtime/gameDates.js";
 import { LYING, placed } from "../../../runtime/family/layout.js";
-import { YOU, childrenIn, familyOf, isToYou, lineTo, otherFamilies, parentsIn, partnersIn, wholeFamily, yearsSaid } from "../../../runtime/family/tree.js";
+import { YOU, childKind, childrenIn, familyOf, isToYou, lineTo, otherFamilies, parentsIn, partnersIn, wholeFamily, yearsSaid } from "../../../runtime/family/tree.js";
+import { saidSex } from "../../../runtime/expectingRecords.js";
 import { OneWindow } from "../window/OneWindow.jsx";
 import { OwnFaceOr, PhotoOr } from "./FacePhoto.jsx";
 import { initials } from "./PersonPage.jsx";
@@ -27,10 +28,10 @@ const Rounds = ({ one, big = false }) => <span className="ft-face" data-big={big
   {one.coming ? "…" : one.key === YOU ? <OwnFaceOr name={one.name}>{initials(one.name) || "You"}</OwnFaceOr> : <PhotoOr name={one.name}>{initials(one.name) || "?"}</PhotoOr>}
 </span>;
 const Named = ({ one }) => (one.coming ? "On the way" : one.name ? <span data-no-translate>{one.name}</span> : one.key === YOU ? "You" : "Not yet named");
-const linesOf = (one, card) => {
+const linesOf = (one, card, focus) => {
   const two = card.two ? twoSaid(card.two, card.of === YOU, true) : "";
   if (one.coming) return isGameDate(one.coming) ? `Due ${formatGameDateReadable(one.coming, "MMMM YYYY")}` : "";
-  return [one.key === YOU ? "You" : "", yearsSaid(one), one.adopted ? "Adopted" : "", two].filter(Boolean).join(" · ");
+  return [one.key === YOU ? "You" : "", yearsSaid(one), one.adopted ? "Adopted" : "", one.step === focus ? saidSex(one.sex, "Stepdaughter", "Stepson", "Stepchild") : "", two].filter(Boolean).join(" · ");
 };
 const HERE = ["", "children", "grandchildren", "great-grandchildren"];
 const rowSaid = (far, mine) => (far < 0 ? (mine ? "Your parents" : "Parents") : far === 0 ? (mine ? "You" : "") : far > 3 ? `${far} generations on` : mine ? `Your ${HERE[far]}` : HERE[far][0].toUpperCase() + HERE[far].slice(1));
@@ -80,7 +81,7 @@ export function FamilyTree({ world, date, player, who = "", pages, onWho, onOpen
           {drawn && <>
             <svg width={room} height={drawn.high} aria-hidden="true">{drawn.lines.map((line, index) => <path key={index} d={line.d} data-kind={line.kind} />)}</svg>
             {drawn.cards.map((card, index) => {
-              const each = tree.people.get(card.key), said = linesOf(each, card), upright = drawn.upright;
+              const each = tree.people.get(card.key), said = linesOf(each, card, focus), upright = drawn.upright;
               return <React.Fragment key={`${card.key}:${index}`}>
                 <button type="button" className={upright ? "ft-up" : "ft-lie"} aria-pressed={card.key === one.key} data-love={card.love ? "" : undefined} data-dead={each.dead ? "" : undefined} data-you={each.key === YOU ? "" : undefined} data-oh-tree={each.name}
                   style={upright ? { left: card.x - drawn.column / 2, top: card.y, width: drawn.column } : { left: card.x, top: card.y, width: Math.min(LYING.wide, room) }} onClick={() => setChosen(card.key)}>
@@ -94,7 +95,7 @@ export function FamilyTree({ world, date, player, who = "", pages, onWho, onOpen
         </div>
       </div>
       <Beside tree={tree} one={one} family={family} mine={mine} world={world} date={date} page={one.key !== YOU && pages.has(fold(one.name))} show={show} onOpen={onOpen} onWho={one.key !== focus && !one.coming && one.name ? () => onWho(one.key === YOU ? "" : nameOf(one.key)) : null} />
-      <div className="ft-legend">{[["together", "Together"], ["apart", "Apart"], ["child", "Child"], ["adopted", "Adopted"]].map(([kind, label]) => <span key={kind}><svg width="34" height="8" aria-hidden="true"><path d="M0 4H34" data-kind={kind} /></svg>{label}</span>)}<span><i aria-hidden="true" />Passed away</span></div>
+      <div className="ft-legend">{[["together", "Together"], ["apart", "Apart"], ["child", "Child"], ["adopted", "Adopted"], ...(drawn?.lines.some((line) => line.kind === "step") ? [["step", "Stepchild"]] : [])].map(([kind, label]) => <span key={kind}><svg width="34" height="8" aria-hidden="true"><path d="M0 4H34" data-kind={kind} /></svg>{label}</span>)}<span><i aria-hidden="true" />Passed away</span></div>
     </div>
   </OneWindow>;
 }
@@ -105,7 +106,7 @@ const Line = ({ label, children }) => <div className="pol-line"><span>{label}</s
 function Beside({ tree, one, family, mine, world, date, page, show, onOpen, onWho }) {
   const parents = parentsIn(tree, one.key), kids = childrenIn(tree, one.key), two = partnersIn(tree, one.key), line = lineTo(tree, one.key), tie = isToYou(tree, one.key);
   const beside = [...new Set(parents.flatMap((parent) => childrenIn(tree, parent)))].filter((key) => key !== one.key), lately = [...(one.card?.deeds || [])].slice(-3).reverse(), record = one.record || {};
-  const parentSaid = (key) => ({ girl: "Mother", boy: "Father" })[tree.people.get(key).sex] || (tree.people.get(key).key === YOU ? "Father" : "Parent");
+  const parentSaid = (key) => (one.step === key ? saidSex(tree.people.get(key).sex, "Stepmother", "Stepfather", "Stepparent") : ({ girl: "Mother", boy: "Father" })[tree.people.get(key).sex] || (tree.people.get(key).key === YOU ? "Father" : "Parent"));
   const facts = one.born || one.died || parents.length || kids.length || two.length || record.raisedBy;
   return <aside className="ft-side" aria-label={one.name || "On the way"}>
     <article className="ohc-card ft-hero"><Rounds one={one} big /><h3><Named one={one} /></h3>{tie && <p className="ft-tie">{tie}</p>}{one.does && <p data-no-translate>{one.does}</p>}
@@ -119,7 +120,7 @@ function Beside({ tree, one, family, mine, world, date, page, show, onOpen, onWh
       {record.raisedBy && <Line label="Raised by"><span data-no-translate>{record.raisedBy}</span></Line>}
       {two.map((each) => <Line key={each.with} label={each.how === "together" ? "With" : each.how === "apart" ? "Was with" : "Has a child with"}><Who tree={tree} keys={[each.with]} show={show} />{each.how && twoSaid(each, one.key === YOU) !== "Together" && <em>{twoSaid(each, one.key === YOU)}</em>}</Line>)}
       {beside.length > 0 && <Line label="Brothers and sisters"><Who tree={tree} keys={beside} show={show} /></Line>}
-      {kids.length > 0 && <Line label="Children"><Who tree={tree} keys={kids} show={show} /></Line>}
+      {[["Children", (kid) => childKind(tree, kid, one.key) !== "step"], ["Stepchildren", (kid) => childKind(tree, kid, one.key) === "step"]].map(([label, theirs]) => [label, kids.filter(theirs)]).map(([label, keys]) => keys.length > 0 && <Line key={label} label={label}><Who tree={tree} keys={keys} show={show} /></Line>)}
     </article>}
     {lately.length > 0 && <article className="ohc-card"><small>Lately</small>{lately.map((deed, at) => <div className="oh-person-lately" key={at} data-no-translate><time>{isGameDate(deed.date) ? formatGameDateReadable(deed.date, "MMM YYYY") : ""}</time><span>{deed.text}</span></div>)}</article>}
     {mine && one.key === YOU && <Today tree={tree} family={family} world={world} date={date} show={show} />}

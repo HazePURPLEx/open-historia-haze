@@ -17,6 +17,7 @@ import { reduceMotionEnabled } from "../../runtime/mapSettings.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { shieldedOf } from "../../runtime/warSettings.js";
 import { getFrontTargets, subscribeFronts } from "./frontsController.js";
+import { restedSteps } from "./restedSteps.js";
 import { useLayerOrder } from "./useLayerOrder.js";
 import { shieldHitFeatures, shieldRegionFilter } from "./shieldFeatures.js";
 
@@ -62,10 +63,9 @@ const ShieldLayers = ({ visible = true }) => {
   // time, and made it slow to load. A flash changes its own source's data, which the map takes in its stride.)
   useEffect(() => {
     if (!struck || still) return undefined;
-    const timer = setInterval(() => {
+    return restedSteps(() => {
       if (globalThis.document?.visibilityState !== "hidden") setSeconds(performance.now() / 1000);
     }, STEP_MS);
-    return () => clearInterval(timer);
   }, [struck, still]);
   const hits = useMemo(() => (struck ? shieldHitFeatures(targets, still ? null : seconds) : EMPTY), [struck, targets, still, seconds]);
 

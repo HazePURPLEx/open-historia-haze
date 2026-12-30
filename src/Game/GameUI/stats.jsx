@@ -9,6 +9,7 @@ import { JSON_URLS, getNationFlags, getNationTags, getPrimedScenarioRegionCatalo
 import { useActiveFeatures } from "../../runtime/gameFeatures.js";
 import { groupsOnTerritory, isPersonGroup, normalizeGroups, playerGroupKey, playerIsPerson } from "../../runtime/groups.js";
 import { homeCountriesOf, normalizePerson } from "../../runtime/person.js";
+import { isContactNotCountry } from "../../runtime/contacts.js";
 import { moveHome } from "./moveHome.js";
 import { feelingOf, sumsOf } from "../../runtime/countrySums.js";
 import { CountryTab } from "./power/CountryTab.jsx";
@@ -34,7 +35,8 @@ import { EffectList } from "./treatyCards.jsx";
 import { relationBetween } from "../../runtime/groupParties.js";
 import { toCountryName } from "../../runtime/ownerNames.js";
 import { relationBandForScore } from "../../runtime/diplomaticStance.js";
-import { RELATION_CATEGORY_LABELS } from "../../runtime/diplomaticViews.js";
+import { AGREEMENT_TYPE_LABELS, RELATION_CATEGORY_LABELS } from "../../runtime/diplomaticViews.js";
+import { EscapeCloses } from "./useEscape.js";
 import { warSaid } from "../../runtime/withThe.js";
 import { assessPoliticalLandscape, ensureCountryAssessed, ensureIntelligenceRated, ensureMilitaryFigures, generateCountryStatSheet, pendingCountryStatSheet, readOpenedIntercepts } from "../AI/gameplayLazy.js";
 import { wantsRating } from "../AI/militaryRating.js";
@@ -118,7 +120,10 @@ const MAX_LOCAL_CACHE_COMPONENTS = 64;
 // they belong to or past Android asking for memory back.
 const MAX_MEMORY_SHEETS = 24;
 const memoryCache = new Map();
+// The sheets that failed, and why: the page then says so and waits for Try again, and asks the AI no second time by being opened again.
+const failedSheets = new Map();
 const rememberSheet = (key, entry) => {
+    failedSheets.delete(key);
     memoryCache.delete(key);
     memoryCache.set(key, entry);
     while (memoryCache.size > MAX_MEMORY_SHEETS) memoryCache.delete(memoryCache.keys().next().value);
@@ -748,7 +753,7 @@ const PersonOverview = ({ world, name }) => {
     const groups = normalizeGroups(world?.groups);
     const description = groups[playerGroupKey(world, name)]?.description || "";
     const person = normalizePerson(world?.person);
-    const homes = homeCountriesOf(world).filter((country) => country.toLowerCase() !== String(name).toLowerCase());
+    const homes = homeCountriesOf(world).filter((country) => country.toLowerCase() !== String(name).toLowerCase() && !isContactNotCountry(world, country));
     const [moving, setMoving] = useState(false);
     const [choice, setChoice] = useState("");
     const [busy, setBusy] = useState(false);
@@ -1160,7 +1165,7 @@ const DiplomacySection = ({ world, identity, targetCountry, viewerPolity, onPick
                 <input
                     type="search"
                     aria-label="Search bilateral relations"
-                    placeholder="Find country or relation…"
+                    placeholder="Country or relation…"
                     value={relationSearch}
                     onChange={(event) => setRelationSearch(event.target.value)}
                     style={{ background: "rgba(0,0,0,0.2)", border: "1px solid rgba(255,255,255,0.13)", borderRadius: "7px", color: "#f4f4f5", flex: 1, fontSize: "0.68rem", minHeight: "2rem", minWidth: 0, padding: "0.35rem 0.55rem" }}
@@ -1211,11 +1216,11 @@ const DiplomacySection = ({ world, identity, targetCountry, viewerPolity, onPick
                 <div style={{ minWidth: 0 }}>
                 <div style={{ color: "rgba(255,255,255,0.86)", fontSize: "0.72rem", fontWeight: 750 }}>{agreement.title || "Untitled agreement"}</div>
                 <div style={{ color: "rgba(255,255,255,0.38)", fontSize: "0.61rem", marginTop: "0.14rem" }}>
-                {prettyToken(agreement.type || "other")} · {counterpartText}
+                {AGREEMENT_TYPE_LABELS[agreement.type] || prettyToken(agreement.type || "other")} · {counterpartText}
                 </div>
                 {agreement.lastUpdatedDate && (
                     <div style={{ color: "rgba(255,255,255,0.28)", fontSize: "0.58rem", marginTop: "0.12rem" }}>
-                    Updated {agreement.lastUpdatedDate}
+                    Updated {formatGameDateReadable(agreement.lastUpdatedDate)}
                     </div>
                 )}
                 {/* What it does, as the AI that made it wrote it (treatyCards.jsx). */}
@@ -1227,7 +1232,7 @@ const DiplomacySection = ({ world, identity, targetCountry, viewerPolity, onPick
             );
         }) : (
             <div style={{ color: "rgba(255,255,255,0.4)", fontSize: "0.68rem", padding: "0.7rem 0.15rem" }}>
-            No formal agreements with this country.
+            No formal agreements.
             </div>
         )}
         </section>
@@ -1247,7 +1252,7 @@ const DiplomacySection = ({ world, identity, targetCountry, viewerPolity, onPick
                 vs {war.opponents.length ? war.opponents.join(" · ") : "Unknown opponent"}
                 </div>
                 <div style={{ color: "rgba(255,255,255,0.38)", fontSize: "0.61rem", marginTop: "0.14rem" }}>
-                {title || "Canonical conflict"}{startedDate ? ` · since ${startedDate}` : ""}
+                {title || "War"}{startedDate ? ` · since ${startedDate}` : ""}
                 </div>
                 {war.allies.length ? (
                     <div style={{ color: "rgba(255,255,255,0.58)", fontSize: "0.61rem", marginTop: "0.14rem" }}>
@@ -1280,7 +1285,7 @@ const DiplomacySection = ({ world, identity, targetCountry, viewerPolity, onPick
             );
         }) : (
             <div style={{ color: "rgba(255,255,255,0.4)", fontSize: "0.68rem", padding: "0.7rem 0.15rem" }}>
-            No wars or ceasefires with this country.
+            No wars or ceasefires.
             </div>
         )}
         </section>
@@ -1930,7 +1935,7 @@ const RankingSection = ({ world, definition, index, playerCode, targetCountry, o
 
 // `requestedTarget`: a polity to show instead of the player's own (a map card's
 // Stats button); `onConsumeTarget` is called once it has been taken.
-const StatsPaneBody = ({ active, mapRef, requestedTarget = "", onConsumeTarget }) => {
+const StatsPaneBody = ({ active, mapRef, requestedTarget = "", onConsumeTarget, onClose = null }) => {
     const { activeGameId, runtimeScenario, token: libraryToken } = useLibraryState();
     const displayCurrency = useSyncExternalStore(subscribeEconomicDisplayCurrency, getActiveEconomicDisplayCurrency);
     // In a shared game a sheet once written stands, for everyone: its figures
@@ -2234,7 +2239,12 @@ const StatsPaneBody = ({ active, mapRef, requestedTarget = "", onConsumeTarget }
                 setState({ status: "idle", sheet: null, error: "" });
                 return;
             }
+            if (failedSheets.has(cacheKey)) {
+                setState({ status: "error", sheet: null, error: failedSheets.get(cacheKey) });
+                return;
+            }
         }
+        failedSheets.delete(cacheKey);
         statsLoadRef.current.controller?.abort?.(
             new DOMException("Superseded by another country selection.", "AbortError")
         );
@@ -2314,6 +2324,7 @@ const StatsPaneBody = ({ active, mapRef, requestedTarget = "", onConsumeTarget }
             return;
         } catch (error) {
             if (controller.signal.aborted || error?.name === "AbortError") return;
+            failedSheets.set(cacheKey, error?.message || "The stat sheet failed.");
             if (statsLoadRef.current.sequence !== sequence) return;
             setState((current) =>
                 targetCountry === code
@@ -3154,7 +3165,7 @@ const StatsPaneBody = ({ active, mapRef, requestedTarget = "", onConsumeTarget }
                 </div>
                 {sheet.economy?.currency && (
                     <div style={{ color: "rgba(255,255,255,0.35)", fontSize: "0.66rem", marginTop: "0.45rem" }}>
-                    Domestic currency: <span data-no-translate>{sheet.economy.currency}</span> · GDP display: {economicDisplayUnitLabel(displayCurrency)}. Canonical calculations remain in USD.
+                    Domestic currency: <span data-no-translate>{sheet.economy.currency}</span> · GDP display: {economicDisplayUnitLabel(displayCurrency)}. Worked out in US dollars.
                     </div>
                 )}
 
@@ -3214,6 +3225,7 @@ const StatsPaneBody = ({ active, mapRef, requestedTarget = "", onConsumeTarget }
             </>
         )}
         </div>
+        {active && !advancedOpen && onClose && <EscapeCloses onClose={onClose} />}
         {advancedOpen && (
             <AdvancedStatsModal
             open
@@ -3333,11 +3345,11 @@ const reportStatsRender = (id, phase, actualDuration) => {
     reportPerfOperation(`React ${id} ${phase}`, Number(actualDuration) || 0, { warnAt: 30 });
 };
 
-const StatsPane = memo(function StatsPane({ active, mapRef, requestedTarget, onConsumeTarget }) {
+const StatsPane = memo(function StatsPane({ active, mapRef, requestedTarget, onConsumeTarget, onClose = null }) {
     if (!active) return null;
     return (
         <React.Profiler id="StatsPane" onRender={reportStatsRender}>
-            <StatsPaneBody active mapRef={mapRef} requestedTarget={requestedTarget} onConsumeTarget={onConsumeTarget} />
+            <StatsPaneBody active mapRef={mapRef} requestedTarget={requestedTarget} onConsumeTarget={onConsumeTarget} onClose={onClose} />
         </React.Profiler>
     );
 });

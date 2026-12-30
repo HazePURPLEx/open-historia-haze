@@ -22,7 +22,7 @@ import { DARK_SKY, withTidemarks } from "./skerries.js";
 import { PLATED, TRODDEN, YARDS } from "./lost/ground.js";
 import { veinsOf } from "./veins.js";
 import { CLOSE } from "./columnShapes.js";
-import { choose, finestOf, leftBehind, netOf, REACH, sheetOf } from "./tiles.js";
+import { choose, finestOf, lacking, leftBehind, netOf, REACH, sheetOf } from "./tiles.js";
 
 const KEEP = 900, HEAVY = 220; // (So many pieces at most, and so many of those that are heavy: whose columns are drawn one by one.)
 // The ground itself is walk/groundLook.js, as he sees it close up. Here it is told where on the globe each point lies (so that its grain stays where it is, whatever everything is counted from),
@@ -101,6 +101,7 @@ export const createOpen = ({ crew, radius, all, look, seaTint = [1, 1, 1], theme
     const one = { name: made.name, middle: made.middle, meshes, heavy: Boolean(made.columns), most: made.most, used: count }; for (const mesh of meshes) { mesh.matrixAutoUpdate = false; mesh.visible = false; group.add(mesh); } pieces.set(made.name, one); if (site) set(one);
   };
   const drop = (one) => { for (const mesh of one.meshes) { if (mesh.geometry.index === net || mesh.geometry.index === sheet) mesh.geometry.index = null; mesh.geometry.dispose(); group.remove(mesh); } pieces.delete(one.name); mirrored = mirrored.filter((it) => it !== one); };
+  const from_ = (at, over) => ({ eye: [at.x, at.y, at.z], over: Math.max(0, over), radius, cuts, close: theme?.columns ? CLOSE : [], has: (name) => pieces.has(name) });
   return {
     group, radius, stuff, wet,
     /** Everything is counted from here now: `site` of land/way.js, and how high its zero lies over the world's own. */
@@ -110,7 +111,7 @@ export const createOpen = ({ crew, radius, all, look, seaTint = [1, 1, 1], theme
       let fresh = 0; for (let one; fresh < most && (one = crew.take()); fresh += 1) take(one);
       if (lost) { lost = false; last = null; for (const one of [...pieces.values()]) drop(one); }
       if (!fresh && last && Math.hypot(eye.x - last.x, eye.z - last.z) < 0.6 + over * 0.02 && Math.abs(over - last.over) < 0.3 + over * 0.03) return still;
-      last = { x: eye.x, z: eye.z, over }; count += 1; const at = level.set(eye.x, eye.y + base + radius, eye.z).applyQuaternion(site.turn), { show, want, under } = choose({ eye: [at.x, at.y, at.z], over: Math.max(0, over), radius, cuts, close: theme?.columns ? CLOSE : [], has: (name) => pieces.has(name) });
+      last = { x: eye.x, z: eye.z, over }; count += 1; const at = level.set(eye.x, eye.y + base + radius, eye.z).applyQuaternion(site.turn), { show, want, under } = choose(from_(at, over));
       for (const one of pieces.values()) for (const mesh of one.meshes) mesh.visible = false; for (const name of under) pieces.get(name).used = count; for (const name of show) { const one = pieces.get(name); one.used = count; for (const mesh of one.meshes) mesh.visible = true; }
       if (mirror && theme?.columns) mirrored = choose({ eye: [at.x, at.y, at.z], over: Math.max(0, over), radius, cuts, reach: REACH / 2, close: CLOSE.map((v) => v / 2), has: (name) => pieces.has(name) }).show.map((name) => pieces.get(name));
       want.sort((a, b) => b[1] - a[1]); crew.ask(want.map(([name]) => name)); still = want.length;
@@ -118,6 +119,8 @@ export const createOpen = ({ crew, radius, all, look, seaTint = [1, 1, 1], theme
       const heavy = [...pieces.values()].filter((one) => one.heavy); if (heavy.length > HEAVY) for (const one of heavy.filter((it) => count - it.used > 20).sort((a, b) => a.used - b.used).slice(0, heavy.length - HEAVY)) drop(one);
       return still;
     },
+    /** How many pieces are missing until all the ground is there that is to be seen from `eye`, as fine as it gets. */
+    lacks: (eye, over) => lacking(from_(level.set(eye.x, eye.y + base + radius, eye.z).applyQuaternion(site.turn), over)),
     /** For the picture in the water, which is small and never quite still: coarser pieces are enough there, and what lies wholly under it isn't in it. `level`: how high it stands, counted as `eye`. Gives what sets all back. */
     asMirrored(level) { const was = []; for (const one of pieces.values()) if (one.meshes[0].visible) { was.push(one); for (const mesh of one.meshes) mesh.visible = false; } for (const one of mirrored) if (one.most - base > level - 2) for (const mesh of one.meshes) mesh.visible = mesh.material !== wet; return () => { for (const one of mirrored) for (const mesh of one.meshes) mesh.visible = false; for (const one of was) for (const mesh of one.meshes) mesh.visible = true; }; },
     get size() { return pieces.size; }, get wanted() { return still; }, up,

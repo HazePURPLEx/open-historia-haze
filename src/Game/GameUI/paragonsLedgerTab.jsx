@@ -172,7 +172,7 @@ const ParagonCard = ({ kind, record, sheet, world, discoveries, date, fmt, locke
         <>
           <Line label="Does" value={record.does} />
           <Line label="Name on it" value={credit} />
-          <Line label="Released" value={`${RELEASE_LABEL[record.release]}${paying ? `, paying ${fmt(record.royalty)} a ${record.per}${live ? "" : " (once it is out)"}` : ""}`} />
+          <Line label={record.status === "made" ? "To be released" : "Released"} value={`${RELEASE_LABEL[record.release]}${paying ? `, paying ${fmt(record.royalty)} a ${record.per}${live ? "" : " (once it is out)"}` : ""}`} />
           <Line label="From" value={record.from} />
           <Line label="Taken up by" value={record.adoptedBy.join(", ")} />
           <Line label="Received" value={record.reception} />

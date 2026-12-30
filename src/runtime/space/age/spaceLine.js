@@ -8,7 +8,8 @@
 import { diffGameDays, isGameDate } from "../../gameDates.js";
 import { baseOn, handedOver, hasSpace, normalizeSpace, satellitesOn } from "../atWork.js";
 import { placeSaid } from "../places.js";
-import { settleSpace } from "../program.js";
+import { withSameMap } from "../../polityIdentity.js";
+import { spaceDays } from "../program.js";
 import { isCountrys } from "../purse.js";
 import { fleetsOf } from "./aloft.js";
 import { TOLD as MAY } from "./dials.js";
@@ -38,14 +39,16 @@ const fit = (parts) => { for (const one of parts()) if (one.length <= LINE_MOST)
 // (Medicine from his colonies is left out until the owner has seen what the AI would be told of it.)
 const UNTOLD = "medicine";
 // `to`: the days until then are still to come (a skip); without it the line looks back to `from`, the day the last one began.
-export const spaceLine = (world, player, { date = "", from = date, to = "", factions = MAY.factions, names = MAY.names, legend = MAY.legend } = {}) => {
+export const spaceLine = (...of) => withSameMap(() => { const steps = spaceLineSteps(...of); let at = steps.next(); while (!at.done) at = steps.next(); return at.value; });
+// The same, a stretch of days at a time, for a skip that lets the page go on meanwhile.
+export const spaceLineSteps = function* (world, player, { date = "", from = date, to = "", factions = MAY.factions, names = MAY.names, legend = MAY.legend } = {}) {
   // (What a country has up there isn't told: these words are of one person, and no others are agreed.)
   if (!hasSpace(world) || !isGameDate(date) || isCountrys(world, player)) return "";
   // (Nothing is told of the Errant Moon, weapons.js.)
   const homes = [...coloniesOf(world, date).filter((one) => !one.moon && (!factions || !leftWith(world, one.id))).map((one) => ({ name: one.name, place: one.place, people: one.people, run: governorSaid(world, one.place) })), ...normalizeSpace(world.hisSpace).bases.filter((base) => !handedOver(base, date)).map((base) => ({ name: base.name, place: base.place, people: baseOn(base, date)?.people || 0 })).filter(({ people }) => people)].sort((a, b) => b.people - a.people);
   const fleets = fleetsOf(world).length, craft = Object.values(satellitesOn(world, date)).reduce((sum, one) => sum + one, 0);
   let after = world, since = from, until = date;
-  if (isGameDate(to) && diffGameDays(date, to) > 0) { try { after = settleSpace(world, player, date, to).world; } catch { after = world; } since = from; until = to; }
+  if (isGameDate(to) && diffGameDays(date, to) > 0) { try { after = (yield* spaceDays(world, player, date, to)).world; } catch { after = world; } since = from; until = to; }
   const big = since < until ? bigFirst(after, { from: since, to: until }).filter((row) => TOLD.has(row.what)) : [];
   const regions = Object.keys(ageOf(world).regions || {}).filter((n) => !factions || !leftWith(world, `r${n}`)).length;
   const piece = `${factionsPiece(after, until, { from: since, on: factions })}${namesPiece(after, { on: names })}${legendPiece(after, { on: legend })}`;

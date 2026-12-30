@@ -2,6 +2,7 @@
 // Like walk/shapes.js (the same net of points, for the same material), but everything is put down in a frame of its own: x to the right, y up, z out towards whoever stands before it. `within` sets one
 // thing into another: a window into a wall, a wall into a house, a house onto its ledge. Metres.
 import { BufferAttribute, BufferGeometry, Color } from "three";
+import { atOnce } from "../ground/laidOut.js";
 
 const colours = new Map(), rgb = (hex) => { if (!colours.has(hex)) colours.set(hex, new Color(hex)); return colours.get(hex); };
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], minus = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], long = (a) => Math.hypot(a[0], a[1], a[2]), unit = (a) => { const l = long(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
@@ -43,7 +44,9 @@ export const createWorks = () => {
     /** A cable or a rope that hangs through. */
     hang(a, b, sag, r, kind, hex, { steps = 8, sides = 4 } = {}) { let last = a; for (let n = 1; n <= steps; n += 1) { const t = n / steps, p = [0, 1, 2].map((k) => a[k] + (b[k] - a[k]) * t - (k === 1 ? sag * 4 * t * (1 - t) : 0)); make.bar(last, p, r, kind, hex, { sides }); last = p; } return make; },
     get many() { return index.length / 3; },
-    done() { const g = new BufferGeometry(), set = (name, rows, size) => g.setAttribute(name, new BufferAttribute(Float32Array.from(rows), size)); set("position", pos, 3); set("normal", nor, 3); set("tint", tint, 3); set("stuff", stuff, 4); g.setIndex(new BufferAttribute(Uint32Array.from(index), 1)); return g; },
+    done: () => atOnce(make.finish()),
+    /** The same, a little at a time. */
+    *finish() { const g = new BufferGeometry(), set = (name, rows, size) => g.setAttribute(name, new BufferAttribute(new Float32Array(rows), size)); set("position", pos, 3); yield; set("normal", nor, 3); yield; set("tint", tint, 3); yield; set("stuff", stuff, 4); yield; g.setIndex(new BufferAttribute(new Uint32Array(index), 1)); return g; },
   };
   return make;
 };

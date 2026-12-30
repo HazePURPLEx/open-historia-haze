@@ -22,6 +22,7 @@ She needs a line in `../heads.json` too (`name`, `who`, `family`, `skins`, and `
 | `tone` | The colour of her skin |
 | `shape` | Reshaping on top: `[x, y, z, how wide, how far x, y, z]`, in halves of the distance between the eyes, from the middle between them, both sides alike. With `x` 0, the first of how far is how much broader it gets there. The eyes themselves never move |
 | `neck` | `[from how high down, how much]` the neck is the shared one's, which fits our body: `[-3.3, 0.6]` if not set. Higher and more where a broad jaw goes over into it with a step |
+| `lines` | How much is left of the lines under the eyes, 0 to 1. For skin with deep ones on fuller cheeks, where they look cut in |
 | `jawline` | For a full jaw that makes a step at the sides of the neck (`nape.test.js`): it is held in low down, in one smooth curve. 0, or how much further in, up to 0.2 |
 | `iris` | The colour of her eyes, as light and dark in their detail as they were |
 | `lips`, `brows`, `freckles`, `moles` | Lips times a colour; brows `[how strong, red, green, blue]`; freckles `[how many, how dark]`; moles `[x, y, how large]` |
