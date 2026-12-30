@@ -15,7 +15,7 @@ import { FactionFlag } from "./FactionFlag.jsx";
 import { everNamed } from "../../runtime/space/age/named.js";
 import { PersonFace } from "./people/PersonFace.jsx";
 import { peopleSaid } from "./colonySaid.js";
-import { daySaid, moneySaid } from "./spaceView.js";
+import { creditSaid, daySaid } from "./spaceView.js";
 import "./factions.css";
 
 const big = (value) => (value >= 1e9 ? `${Number((value / 1e9).toPrecision(2))} billion` : value >= 1e6 ? `${Number((value / 1e6).toPrecision(2))} million` : Math.round(value).toLocaleString("en-GB")), and = (rows) => (rows.length > 1 ? `${rows.slice(0, -1).join(", ")} and ${rows.at(-1)}` : rows[0] || "");
@@ -28,7 +28,7 @@ const whoSaid = (world, one) => {
   return [people ? peopleSaid(people) : "", worlds ? `${big(worlds)} ${worlds === 1 ? "world" : "worlds"}` : ""].filter(Boolean).join(" and ") + (one.of.length === 1 && home && home.place !== "orbit" ? `, on ${placeSaid(home.place)}` : "");
 };
 const Mood = ({ one }) => <span className="oh-faction-mood" data-mood={level(one) || undefined}><b>{moodSaid(one)}</b><i><u style={{ width: `${one.mood}%` }} /></i></span>;
-const bringsSaid = (world, one, date) => { const month = monthOfFaction(world, one, date); return onStrike(one, date) ? `Not at work until ${daySaid(one.strike)}` : month >= 1 ? `${moneySaid(month)} a month${one.left ? ", in trade" : ""}` : "Nothing yet"; };
+const bringsSaid = (world, one, date) => { const month = monthOfFaction(world, one, date); return onStrike(one, date) ? `Not at work until ${daySaid(one.strike)}` : month >= 1 ? `${creditSaid(month)} a month${one.left ? ", in trade" : ""}` : "Nothing yet"; };
 const nowSaid = (world, one, date) => (one.goes ? `Leaving on ${daySaid(one.goes)}` : one.wants ? `They ${asksSaid(world, one, one.wants, date)}` : onStrike(one, date) ? bringsSaid(world, one, date) : one.left ? "" : "Asks for nothing now");
 
 // Those who left with somebody have the face of whoever they followed, and no flag.
@@ -44,7 +44,7 @@ const TO_COME = [
 
 // What they ask for, with its three answers, and what each does. (On the solar system's card as well: Choices.jsx.)
 export function FactionAsk({ one, world, said, date, answer }) {
-  const go = one.wants === "go", how = answersOf(world, one, one.wants, date), { goods, cut } = WANTS[one.kind][one.wants], money = ({ costs, gets }) => (costs ? moneySaid(costs) : gets ? `You get ${moneySaid(gets)}` : "");
+  const go = one.wants === "go", how = answersOf(world, one, one.wants, date), { goods, cut } = WANTS[one.kind][one.wants], money = ({ costs, gets }) => (costs ? creditSaid(costs) : gets ? `You get ${creditSaid(gets)}` : "");
   const names = go ? { give: ["city", "stars", "governor"].includes(one.kind) ? "Let them rule themselves" : "Let them go their own way with you", trade: "Pay them to stay", no: "Say no" } : { give: goods ? "Send it to them" : "Give it to them", trade: goods ? "Sell it to them" : cut || how.trade.gets ? "Trade it" : "Let them build it", no: "Refuse" };
   return <>
     {go && one.goes && <p>They go on <b data-no-translate="">{daySaid(one.goes)}</b> with what is theirs, unless you win them round.</p>}
@@ -91,7 +91,7 @@ function FactionCard({ one, world, player, when, said, onPick, go }) {
     {back && <article>
       <small>Winning them back</small>
       <p>What was theirs stands where it stood. They come back to you as they were, and forget what you refused them.{who && <> <span data-no-translate="">{who.name}</span> comes back with them.</>}</p>
-      <button type="button" className="oh-space-go" disabled={said.busy || Boolean(back.from)} onClick={() => void said.write((was) => withWonBack(was, player, one.id, when))}>{back.costs ? <>Win them back, {moneySaid(back.costs)}</> : "Ask them back"}</button>
+      <button type="button" className="oh-space-go" disabled={said.busy || Boolean(back.from)} onClick={() => void said.write((was) => withWonBack(was, player, one.id, when))}>{back.costs ? <>Win them back, {creditSaid(back.costs)}</> : "Ask them back"}</button>
       {back.from && <p className="oh-space-under">They will talk to you from {daySaid(back.from)}.</p>}
     </article>}
     <article>
@@ -106,7 +106,7 @@ function FactionCard({ one, world, player, when, said, onPick, go }) {
     </article>
     {!one.left && <article>
       <small>What you can do</small>
-      <button type="button" className="oh-space-go" data-quiet="" disabled={said.busy || Boolean(gift.from)} onClick={() => void said.write((was) => withGift(was, player, one.id, when))}>Send them a present, {moneySaid(gift.costs)}</button>
+      <button type="button" className="oh-space-go" data-quiet="" disabled={said.busy || Boolean(gift.from)} onClick={() => void said.write((was) => withGift(was, player, one.id, when))}>Send them a present, {creditSaid(gift.costs)}</button>
       <p className="oh-space-under">{gift.from ? `They can have another from ${daySaid(gift.from)}.` : "They like you better at once. Once a year."}</p>
       <FeastFor {...{ id: one.id, world, when, said }} />
       {one.kind !== "countries" && <p>Go and see them, and they remember it for five years.</p>}

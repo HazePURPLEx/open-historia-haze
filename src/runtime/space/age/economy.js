@@ -6,9 +6,9 @@
 // `age.goods`: { <star, or a store several share>: { <line>: loads in store, buys: { <line>: loads a month from the Earth }, short: { <line>: hundredths of its need it goes without }, slow: { <line>: the same, of what goes to fleets and to worlds being made green } } }
 // `age.routes`: [{ id, from, to, line, on }], stars; `on` the day the first of it is there.
 // Both change only on the first of a month, so a year in one skip and in 365 is the same. What it means in numbers is dials.js. Nothing is told to the AI. Pure.
-import { fortuneOf } from "../purse.js";
 import { addGameDays, diffGameDays } from "../../gameDates.js";
 import { backedPeople, backedPull } from "./backing.js";
+import { spaceHolds } from "./credits.js";
 import { luxuryPull } from "./luxuries.js";
 import { ECONOMY_DIALS as DIALS, GOVERNOR_DIALS, PEOPLE_DIALS } from "./dials.js";
 import { barsOf, giftsAt, greensOf, stageOfWorld, worksOn } from "./green.js";
@@ -314,7 +314,7 @@ export const goodsMonth = (world, day, player) => {
     // (What pirates take is gone from the one, and never comes to the other: raids.js.)
     if (goes >= 0.05 && raidOn(world, route, day)) raided = { id, line, goes }; else taker.has[line] += goes;
   }
-  const holds = fortuneOf(world, player), purse = Number.isFinite(holds) && holds !== null ? Math.max(0, holds) : Infinity, sun = storeKey(world, SUN, day), goods = {};
+  const holds = spaceHolds(world, player), purse = Number.isFinite(holds) && holds !== null ? Math.max(0, holds) : Infinity, sun = storeKey(world, SUN, day), goods = {};
   let left = purse;
   for (const [store, { flows, has, green }] of stores) {
     const row = {}, buys = {}, short = {}, slow = {}, hundredths = (lack, need) => Math.min(100, Math.round((100 * lack) / (need || 1)));

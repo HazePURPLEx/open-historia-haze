@@ -12,7 +12,7 @@ const colony = (n, place, people, ...what) => ({ id: `colony-${n}`, name: `Home 
 const world = (colonies, engines = []) => ({
   person: { home: "United Kingdom", stats: [{ key: "fortune", label: "Fortune", kind: "currency", decimals: 2, minimum: 0 }], values: { fortune: 1e10 } }, character: { settings: { fortuneStat: "fortune" } },
   science: { discoveries: ["Rocketry", "Reusable Rockets", "Life Support", "Living off the Land", ...engines].map((name) => ({ name, date: "2020-01-01" })) },
-  hisSpace: { on: DAY, site, bases: [], age: { on: DAY, colonies, goods: { sun: { people: 1 } } } },
+  hisSpace: { on: DAY, site, bases: [], age: { credits: 1e10 / 1000, on: DAY, colonies, goods: { sun: { people: 1 } } } },
 });
 const moon = colony(1, "moon", 40, "homes", "homes", "homes", "homes"), mars = colony(2, "mars", 40, "homes", "homes", "homes", "homes");
 

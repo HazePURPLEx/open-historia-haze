@@ -12,14 +12,14 @@
 // stands on its plots, so a save keeps no figure that could go wrong. Nothing is ever lost by itself, breaks, or is worse for where it stands. Only where there is no food do people leave (economy.js),
 // and only what he does there on foot himself takes a life, or a dome its air for a while (onFoot.js).
 // Its money was played over twenty years: docs/integration/space-age/numbers.md. Nothing of it is told to the AI. Pure.
-import { fortuneOf } from "../purse.js";
 import { addGameDays, isGameDate } from "../../gameDates.js";
 import { ruleNumber } from "../../rules/numbers.js";
 import { clean, normalizeSpace } from "../atWork.js";
 import { groundName } from "../places.js";
-import { knows, lift, makes, pay, priceOf, two, VISITORS, VISITORS_FAR, waysTo, WORKS } from "../program.js";
+import { knows, lift, makes, priceOf, two, VISITORS, VISITORS_FAR, waysTo, WORKS } from "../program.js";
 import { canCarry, readyToCarry, withCarried, seedsOf } from "./carry.js";
 import { backedPrice } from "./backing.js";
+import { payCredits, spaceHolds } from "./credits.js";
 import { DISTRICT_KEYS, DISTRICTS, districtOf } from "./districts.js";
 import { byColonies, keptBy } from "./kept.js";
 import { GOVERNOR_DIALS, PEOPLE_DIALS, PLOT_DIALS } from "./dials.js";
@@ -113,7 +113,7 @@ export const withKind = (world, what, date) => {
 
 // --- Building --------------------------------------------------------------------------------------------------------------------------------------
 const PRICE = Object.freeze({ homes: 15e6, farm: 10e6, water: 12e6, power: 12e6, mine: 15e6, works: 20e6, lab: 10e6, shipyard: 30e6, port: 20e6, garrison: 20e6, park: 25e6, air: 20e6 });
-// (In pounds, and the metal it takes that isn't in store: economy.js.)
+// (In thousandths of a credit, and the metal it takes that isn't in store: economy.js.)
 export const metalOfDistrict = (world, colony, what, date) => metalFor(world, starAt(colony.place), districtMetal(world, colony, what, date), date);
 export const priceOfDistrict = (world, colony, what, date) => two(bareOf(world, colony, what, date) + metalOfDistrict(world, colony, what, date).price);
 const bareOf = (world, colony, what, date) => {
@@ -139,7 +139,7 @@ export const withDistrict = (world, player, { colony: id = "", at = 0, what = ""
   if (!isPlot(at) || at >= plotsOf(carried.world, colony, when.date)) return { world, problem: "There is no plot there yet." };
   if (old?.on > when.date) return { world, problem: `${districtOf(old.what).name} is being ${old.lost ? "mended" : "built"} there.` };
   if (old?.what === what) return { world, problem: "It stands there already." };
-  const cost = priceOfDistrict(carried.world, colony, what, when.date), paid = pay(carried.world, player, cost, `${colony.name}: ${districtOf(what).name.toLowerCase()}`, when.date);
+  const cost = priceOfDistrict(carried.world, colony, what, when.date), paid = payCredits(carried.world, player, cost, `${colony.name}: ${districtOf(what).name.toLowerCase()}`, when.date);
   if (paid.problem && !wait) return { world, problem: paid.problem };
   if (paid.problem) return { world: withRow(carried.world, colony.id, ({ next }) => ({ next: [...next.filter((one) => one.at !== at), { at, what }] }), when.date), id: colony.id, waits: true };
   const on = readyOn(carried.world, colony, when.date);
@@ -211,7 +211,7 @@ export const withSettlers = (world, player, { colony: id = "", many = 10 } = {},
   const colony = colonyBy(world, id), number = Math.max(1, Math.min(SHIPLOAD, Math.floor(Number(many)) || 1)), go = colony && waysTo(world, colony.place, when.date, { people: true })[0];
   if (!go) return { world, problem: colony ? "Nothing you have can reach it." : NOBODY };
   if (heldBack(world, id)) return { world, problem: heldBack(world, id) };
-  const cost = priceOf.people(world, colony.place, number, when.date), paid = pay(world, player, cost, `${colony.name}: ${count(number)} more people`, when.date);
+  const cost = priceOf.people(world, colony.place, number, when.date), paid = payCredits(world, player, cost, `${colony.name}: ${count(number)} more people`, when.date);
   return paid.problem ? { world, problem: paid.problem } : { world: withRow(paid.world, id, ({ coming }) => ({ coming: [...coming, { people: number, on: go.arrives > when.date ? go.arrives : addGameDays(when.date, 1) }] }), when.date), on: go.arrives, cost };
 };
 // How many the Earth should send to a colony before it can grow by itself (a town does), a shipload at the most: 0 where some are on their way, where there
@@ -233,16 +233,16 @@ const monthOver = (world, id, day, moves) => {
   return withRow(world, id, () => ({ people: Math.max(0, was.people + more - gone), bit: left > more ? all - more * 1000 : 0, hungry }));
 };
 const hungers = (was, now, on) => (now.hungry === PEOPLE_DIALS.leaves + 1 ? { on, what: "hungry", id: now.id, says: `People are leaving ${now.name}: there isn't enough food` } : now.hungry === PEOPLE_DIALS.dies + 1 ? { on, what: "hungry", id: now.id, says: `People are dying of hunger in ${now.name}` } : null);
-// The dearest thing whoever governs a place may begin by themselves, of what he holds; and what is left this month of the limit he set. `spent`: a post → pounds, since that was last written down.
+// The dearest thing whoever governs a place may begin by themselves, of what he holds; and what is left this month of the limit he set. `spent`: a post → its sum, since that was last written down.
 export const mostFor = ({ mode, may }, holds) => (mode === "auto" ? (holds * GOVERNOR_DIALS.big) / 100 : mode === "help" ? Math.max((holds * GOVERNOR_DIALS.small) / 100, Math.min(may, (holds * GOVERNOR_DIALS.big) / 100)) : 0);
 export const leftOf = (world, { spend, at }, spent = new Map()) => (spend === null ? Infinity : spend - (postOf(world, at.spend).spent || 0) - (spent.get(at.spend) || 0));
 export const withCostSpent = (world, key, cost, day) => (key ? withPost(world, key, ({ spent = 0 }) => ({ spent: Math.round(spent + cost) }), day) : world);
 // (What he holds that day: settle.js. `bill`, `many`: what governors have built of it, paid for all together.)
-const purseOf = (world, player) => { const holds = fortuneOf(world, player); return { left: Number.isFinite(holds) && holds !== null ? holds : Infinity, bill: 0, many: 0 }; };
+const purseOf = (world, player) => { const holds = spaceHolds(world, player); return { left: Number.isFinite(holds) && holds !== null ? holds : Infinity, bill: 0, many: 0 }; };
 // (`did`: what governors did, for their cards: did.js.)
 const building = (world, id, day, player, spent, purse, did) => {
   let next = world;
-  const begin = (one, price = null) => { const own = price === null, now = colonyBy(next, id), cost = own ? priceOfDistrict(next, now, one.what, day) : price; if (cost > purse.left) return false; const paid = own ? pay(next, player, cost, `${now.name}: ${districtOf(one.what).name.toLowerCase()}`, day) : { world: next }; if (paid.problem) return false; purse.left -= cost; if (!own) { purse.bill += cost; purse.many += 1; } next = withRow(withMetal(paid.world, starAt(now.place), districtMetal(next, now, one.what, day), day), id, (row) => begun(row, one, day, readyOn(next, now, day))); return true; };
+  const begin = (one, price = null) => { const own = price === null, now = colonyBy(next, id), cost = own ? priceOfDistrict(next, now, one.what, day) : price; if (cost > purse.left) return false; const paid = own ? payCredits(next, player, cost, `${now.name}: ${districtOf(one.what).name.toLowerCase()}`, day) : { world: next }; if (paid.problem) return false; purse.left -= cost; if (!own) { purse.bill += cost; purse.many += 1; } next = withRow(withMetal(paid.world, starAt(now.place), districtMetal(next, now, one.what, day), day), id, (row) => begun(row, one, day, readyOn(next, now, day))); return true; };
   for (const one of colonyBy(next, id).next) if (!begin(one)) break;
   const now = colonyBy(next, id);
   // (Whoever governs there builds one a month in a camp and more as it grows, each no dearer than their switch allows and all of them within the limit he set: governed.js.)
@@ -287,8 +287,8 @@ export const COLONIES = Object.freeze({
       // (Since when it has been a town: whoever comes from there does so from the next five years on, officers.js.)
       if (first && !was.town && mayChoose(colonyBy(next, id))) next = withRow(next, id, () => ({ town: day }));
     }
-    if (purse.bill) next = pay(next, player, purse.bill, `Built by your governors: ${count(purse.many)} ${purse.many === 1 ? "district" : "districts"}`, day).world || next;
-    for (const [key, pounds] of spent) next = withCostSpent(next, key, pounds, day);
+    if (purse.bill) next = payCredits(next, player, purse.bill, `Built by your governors: ${count(purse.many)} ${purse.many === 1 ? "district" : "districts"}`, day).world || next;
+    for (const [key, sum] of spent) next = withCostSpent(next, key, sum, day);
     next = withDid(next, did, day, world, from);
     return { world: next, happened };
   },

@@ -1,7 +1,7 @@
 /*! Open Historia — pirates in the far regions of the galaxy: tests © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { fortuneOf } from "../../character.js";
+import { spaceHolds } from "./credits.js";
 import { addGameDays, diffGameDays } from "../../gameDates.js";
 import { settleSpace } from "../program.js";
 import { PIRATE_DIALS as DIALS } from "./dials.js";
@@ -24,7 +24,7 @@ const HOUSE = { id: "colony-1", name: "Home", place: "moon", site: "", spot: { l
 const world = ({ money = 1e13, regions = [begun(HOME, "ark"), begun(ONE, "door"), begun(TWO)], fleets = [] } = {}) => ({
   person: { home: "United Kingdom", stats: [{ key: "fortune", label: "Fortune", kind: "currency", decimals: 2, minimum: 0 }], values: { fortune: money } }, character: { settings: { fortuneStat: "fortune" } },
   science: { discoveries: ["Rocketry", "Reusable Rockets", "Life Support", "Nuclear Engine", "Fusion Engine"].map((name) => ({ name, date: "2020-01-01" })) },
-  hisSpace: { on: DAY, site: { name: "Unst", lng: 0, lat: 60, own: true }, bases: [], age: { on: DAY, colonies: [HOUSE], fleets, regions: Object.fromEntries(regions), galaxy: { grown: 9e6 }, tree: { found: ["Orbital Dock", "Cruisers", "Antimatter Engine", "Warp One", "First Wormhole", "The Far Door"].map((name) => ({ name, on: "2050-01-01" })) } } },
+  hisSpace: { on: DAY, site: { name: "Unst", lng: 0, lat: 60, own: true }, bases: [], age: { credits: money / 1000, on: DAY, colonies: [HOUSE], fleets, regions: Object.fromEntries(regions), galaxy: { grown: 9e6 }, tree: { found: ["Orbital Dock", "Cruisers", "Antimatter Engine", "Warp One", "First Wormhole", "The Far Door"].map((name) => ({ name, on: "2050-01-01" })) } } },
 });
 const run = (from, start, days, step = days) => { let next = from, at = start; for (let done = 0; done < days; done += step) { const to = addGameDays(at, Math.min(step, days - done)); next = JSON.parse(JSON.stringify(settleSpace(next, HIM, at, to).world)); at = to; } return next; };
 const said = (now) => ageOf(now).told.filter(({ what }) => what === "pirates"), robbed = (now) => said(now).filter(({ says }) => says.startsWith("Pirates took a load"));
@@ -54,12 +54,12 @@ test("a Cruiser at any star of the region keeps it safe, and enough of them at t
   let now = run(world({ fleets: [cruiser("earth")] }), DAY, 260); const { region, base } = ageOf(now).farPirates, other = starsIn(region).find(({ key }) => key !== base).key;
   const safe = run(send(now, other), ageOf(now).on, 10 * YEAR); assert.equal(robbed(safe).length, 0); assert.equal(said(safe).filter(({ says }) => says.includes("turned back")).length, 1); assert.ok(farPiratesOn(safe, ageOf(safe).on).guard && farPiratesOn(safe, ageOf(safe).on).base);
   now = run(now, ageOf(now).on, 2 * YEAR); const haul = haulOf(ageOf(now).farPirates.took), left = run(now, ageOf(now).on, 3), done = run(send(now, base), ageOf(now).on, 3);
-  assert.match(said(done).at(-1).says, /^Red Sails took the pirates' base at /); assert.ok(Math.abs(fortuneOf(done, HIM) - fortuneOf(left, HIM) - haul - ageOf(done).battles[0].money) < 1e6); assert.equal(farPiratesOn(done, ageOf(done).on), null);
+  assert.match(said(done).at(-1).says, /^Red Sails took the pirates' base at /); assert.ok(Math.abs(spaceHolds(done, HIM) - spaceHolds(left, HIM) - haul - ageOf(done).battles[0].money - (ageOf(done).battles[0].share?.credits || 0) * 1000) < 1e6); assert.equal(farPiratesOn(done, ageOf(done).on), null);
   const quiet = run(done, ageOf(done).on, (DIALS.quiet - 1) * 30); assert.equal(said(quiet).length, said(done).length); assert.ok(said(run(quiet, ageOf(quiet).on, 2 * YEAR)).length > said(done).length);
 });
 
 test("a long skip and a day at a time come to the same; he never pays more than he has; the AI is told nothing", () => {
-  const at = world({ fleets: [cruiser("earth")] }), whole = run(at, DAY, 800); const daily = run(at, DAY, 800, 1); assert.deepEqual(daily.hisSpace, whole.hisSpace); assert.equal(fortuneOf(daily, HIM), fortuneOf(whole, HIM)); assert.ok(robbed(whole).length);
+  const at = world({ fleets: [cruiser("earth")] }), whole = run(at, DAY, 800); const daily = run(at, DAY, 800, 1); assert.deepEqual(daily.hisSpace, whole.hisSpace); assert.equal(spaceHolds(daily, HIM), spaceHolds(whole, HIM)); assert.ok(robbed(whole).length);
   const sent = send(whole, ageOf(whole).farPirates.base); assert.deepEqual(run(sent, ageOf(whole).on, 90, 1).hisSpace, run(sent, ageOf(whole).on, 90).hisSpace);
-  assert.ok(fortuneOf(run(world({ money: 0 }), DAY, 2 * YEAR), HIM) >= 0); assert.doesNotMatch(spaceLine(whole, HIM, { from: DAY, date: ageOf(whole).on }), /irate/);
+  assert.ok(spaceHolds(run(world({ money: 0 }), DAY, 2 * YEAR), HIM) >= 0); assert.doesNotMatch(spaceLine(whole, HIM, { from: DAY, date: ageOf(whole).on }), /irate/);
 });

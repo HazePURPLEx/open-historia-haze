@@ -1,7 +1,7 @@
 /*! Open Historia — his great days up there, and what he makes of them © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { fortuneOf } from "../../character.js";
+import { spaceHolds } from "./credits.js";
 import { addGameDays, diffGameDays } from "../../gameDates.js";
 import { undoRecordChange, withRecordChange } from "../../recordChanges.js";
 import { settleSpace } from "../program.js";
@@ -24,7 +24,7 @@ const game = (rules = {}, age = {}) => ({
   person: { home: "United Kingdom", stats: [{ key: "fortune", label: "Fortune", kind: "currency", decimals: 2, minimum: 0 }], values: { fortune: 4e11 } },
   character: { settings: { fortuneStat: "fortune" }, born: "1990-01-01" }, science: { discoveries: ["Rocketry", "Reusable Rockets", "Life Support", "Living off the Land"].map((name) => ({ name, date: "2020-01-01" })) },
   builtInRules: rules, circle: { people: [] },
-  hisSpace: { on: DAY, site: { name: "Unst", lng: 0, lat: 60, own: true }, craft: [], bases: [{ id: "base-1", name: "First Light", place: "mars", since: "2034-05-06", people: 40 }], age: { on: DAY, tree: { found, going: [] }, been: { moon: "2033-03-04" }, stars: { sun: {}, "tau-ceti": { seen: "2035-07-08" } }, worlds: { mars: { first: { green: "2035-09-10" } } }, fleets: [{ id: "fleet-1", name: "Home Guard", colour: "gold", ships: { cruiser: 4 }, at: "earth" }], ...age } },
+  hisSpace: { on: DAY, site: { name: "Unst", lng: 0, lat: 60, own: true }, craft: [], bases: [{ id: "base-1", name: "First Light", place: "mars", since: "2034-05-06", people: 40 }], age: { credits: 4e11 / 1000, on: DAY, tree: { found, going: [] }, been: { moon: "2033-03-04" }, stars: { sun: {}, "tau-ceti": { seen: "2035-07-08" } }, worlds: { mars: { first: { green: "2035-09-10" } } }, fleets: [{ id: "fleet-1", name: "Home Guard", colour: "gold", ships: { cruiser: 4 }, at: "earth" }], ...age } },
 });
 const run = (from, start, end, step = 9999) => { let next = from, at = start; while (at < end) { const day = addGameDays(at, Math.min(step, diffGameDays(at, end))); next = settleSpace(next, HIM, at, day).world; at = day; } return next; };
 const LATER = "2036-02-20", later = (more = {}, age = {}) => run(game(more, age), DAY, LATER), ids = (world) => legendOf(world).map(({ id }) => id);
@@ -45,13 +45,13 @@ test("what they call him comes of his greatest day, and how well he is known of 
 test("a monument is paid for, stands where it happened, once, and Undo takes all of it back", () => {
   const world = later(), one = greatDay(world, "first:mars"), [spot] = spotsFor(world, one, LATER); assert.equal(spot.name, "First Light");
   const did = withStone(world, HIM, "first:mars", { kind: "arch", of: "you" }, when(LATER)), done = withRecordChange(world, did.world, { source: "You (Space)", date: LATER, round: 1, player: HIM }); assert.ok(!did.problem);
-  const back = undoRecordChange(done, done.recordChanges.at(-1).id).world; assert.deepEqual(json(ageOf(back)), json(ageOf(world))); assert.equal(fortuneOf(back), fortuneOf(world));
-  assert.equal(fortuneOf(world) - fortuneOf(done), 1e7); assert.equal(stoneSaid(done, greatDay(done, "first:mars")), "An arch for you"); assert.equal(homeNamed(done, greatDay(done, "first:mars").stone.at, LATER), "First Light");
+  const back = undoRecordChange(done, done.recordChanges.at(-1).id).world; assert.deepEqual(json(ageOf(back)), json(ageOf(world))); assert.equal(spaceHolds(back), spaceHolds(world));
+  assert.equal(spaceHolds(world) - spaceHolds(done), 1e7); assert.equal(stoneSaid(done, greatDay(done, "first:mars")), "An arch for you"); assert.equal(homeNamed(done, greatDay(done, "first:mars").stone.at, LATER), "First Light");
   assert.equal(hisRenown(done).value - hisRenown(world).value, 6); assert.ok(withStone(done, HIM, "first:mars", {}, when(LATER)).problem); assert.ok(!withStone(done, HIM, "green:mars", {}, when(LATER)).problem);
 });
 test("without the money nothing is put up, and at a price of nothing it costs nothing", () => {
-  const poor = later(); const none = { ...poor, person: { ...poor.person, values: { fortune: 5 } } }; const tried = withStone(none, HIM, "first:mars", {}, when(LATER)); assert.ok(tried.problem); assert.equal(tried.world, none);
-  const free = later({ "l-stone": "" }); assert.equal(fortuneOf(withStone(free, HIM, "first:mars", {}, when(LATER)).world), fortuneOf(free));
+  const poor = later(); const none = withAge(poor, () => ({ credits: 5 })); const tried = withStone(none, HIM, "first:mars", {}, when(LATER)); assert.ok(tried.problem); assert.equal(tried.world, none);
+  const free = later({ "l-stone": "" }); assert.equal(spaceHolds(withStone(free, HIM, "first:mars", {}, when(LATER)).world), spaceHolds(free));
 });
 test("one of whoever did it makes them more loyal and better known; one of himself is remembered", () => {
   const [one] = officersFor(game(), "fleet-1", DAY), led = withOfficer(game(), HIM, "fleet-1", one.id, when(DAY)).world, world = run(withAge(led, () => ({ stars: { sun: {} } })), DAY, LATER);

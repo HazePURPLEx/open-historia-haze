@@ -15,7 +15,7 @@ import { factionsOf } from "../../../runtime/space/age/factions.js";
 import { choicesOf } from "../../../runtime/space/age/waits.js";
 import { ruleNumber } from "../../../runtime/rules/numbers.js";
 import { openTextsWith } from "../../GameUI/personOpen.js";
-import { daySaid, moneySaid } from "../spaceView.js";
+import { creditSaid, daySaid } from "../spaceView.js";
 import { DAY_PICK, DayCard, LEGEND_PICK, LegendCard, LegendPart } from "./Legend.jsx";
 import { PersonFace } from "./PersonFace.jsx";
 import { StandAsk, StandHead, standSaid } from "./Stands.jsx";
@@ -37,7 +37,7 @@ const Why = ({ rows }) => rows.map((row, n) => <div className="oh-space-line" ke
 export function PersonAsk({ one, world, player, date, said, answer }) {
   const how = answersTo(world, player, one, date);
   if (!how) return <><p>That can&apos;t be done any more, and is forgotten.</p><button type="button" className="oh-faction-answer" disabled={said.busy} onClick={() => answer("no")}><b>All right</b></button></>;
-  return <>{["give", "trade", "no"].filter((key) => how[key]).map((key) => <button type="button" className="oh-faction-answer" key={key} disabled={said.busy} onClick={() => answer(key)}><b>{how[key].name}</b><em>{how[key].costs ? moneySaid(how[key].costs) : ""}</em><span>{how[key].does}.</span></button>)}</>;
+  return <>{["give", "trade", "no"].filter((key) => how[key]).map((key) => <button type="button" className="oh-faction-answer" key={key} disabled={said.busy} onClick={() => answer(key)}><b>{how[key].name}</b><em>{how[key].costs ? creditSaid(how[key].costs) : ""}</em><span>{how[key].does}.</span></button>)}</>;
 }
 
 // --- The three who offer to lead a fleet. (In a fleet's own card and on the solar system's as well.) --------------------------------------------------------

@@ -24,7 +24,7 @@ const colony = (n, place, people, what = HOMES) => ({ id: `colony-${n}`, name: `
 const world = (colonies, { money = 4e12, finds = ["Domes"], ...age } = {}) => ({
   person: { home: "United Kingdom", stats: [{ key: "fortune", label: "Fortune", kind: "currency", decimals: 2, minimum: 0 }], values: { fortune: money } }, character: { settings: { fortuneStat: "fortune" } },
   science: { discoveries: ["Rocketry", "Life Support", "Living off the Land", "Fusion Engine", ...finds.filter((name) => spaceTechNamed(name))].map((name) => ({ name, date: "2020-01-01" })) },
-  hisSpace: { on: DAY, site: { name: "Unst", lng: 0, lat: 60, own: true }, bases: [], age: { on: DAY, colonies, tree: { found: finds.filter((name) => !spaceTechNamed(name)).map((name) => ({ name, on: "2021-01-01" })) }, ...age } },
+  hisSpace: { on: DAY, site: { name: "Unst", lng: 0, lat: 60, own: true }, bases: [], age: { credits: money / 1000, on: DAY, colonies, tree: { found: finds.filter((name) => !spaceTechNamed(name)).map((name) => ({ name, on: "2021-01-01" })) }, ...age } },
 });
 const json = (value) => JSON.parse(JSON.stringify(value)), ok = (done) => { assert.equal(done.problem, undefined); return done.world; };
 const run = (from, end, step = 366) => { let next = from, at = from.hisSpace.on; while (at < end) { const day = addGameDays(at, Math.min(step, diffGameDays(at, end))); next = json(settleSpace(next, HIM, at, day).world); at = day; } return next; };

@@ -1,7 +1,6 @@
 /*! Open Historia — what the exotic worlds give him © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Each of the eight kinds (exotic.js) does one thing for whoever has people there, on top of what any world of its kind does. Every number is on the scenario's
 // Rules & AI page (runtime/rules/numbers.js SPACE_EXOTIC); a deleted one is that nothing of it happens. Nothing of it is kept, and nothing is told to the AI. Pure.
-import { coined } from "../coins.js";
 import { ruleHolds, ruleNumber } from "../../rules/numbers.js";
 import { exoticKey, EXOTICS } from "./exotic.js";
 import { ageOf } from "./record.js";
@@ -45,10 +44,10 @@ export const fillsUp = (world, places, date) => (places.some((place) => near(wor
 export const exoticSaid = (world, date) => { const stars = starsWith(world, date); return stars.size ? JSON.stringify([...stars]) : ""; };
 
 // --- In words, for its card ------------------------------------------------------------------------------------------------------------------------------------
-const number = (n) => n.toLocaleString("en-GB"), millionsSaid = coined((n) => `${number(Math.round(n * 100) / 100)} million`);
+const number = (n) => n.toLocaleString("en-GB"), thousandsSaid = (n) => `${number(Math.round(n * 1e3))} cr`;
 const SAYS = Object.freeze({
   eye: [["x-eye-food", (n) => `Food grows there all year: farms make ${n} times as much.`], ["x-eye-come", (n) => `${n}% more people want to move there.`]],
-  diamond: [["x-diamond-each", (n) => `Every Mine there also digs diamonds, worth ${millionsSaid(n)} a month on Earth.`]],
+  diamond: [["x-diamond-each", (n) => `Every Mine there also digs diamonds, worth ${thousandsSaid(n)} a month.`]],
   living: [["x-living-seeds", (n) => `Once people of yours live there it gives living seeds, on the 1st of each month: ${n}.`]],
   broken: [["x-broken-metal", (n) => `Metal lies open there: mines dig ${n} times as much.`], ["x-broken-build", (n) => `Building there costs ${n}% less.`]],
   aurora: [["x-aurora-power", (n) => `Once people of yours live there it gives everything round its star ${n}% of the power it is short of.`]],

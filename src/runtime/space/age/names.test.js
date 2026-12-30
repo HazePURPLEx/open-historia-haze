@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { ageOn } from "../../ages.js";
 import { normalizeCircle } from "../../circle.js";
-import { fortuneOf } from "../../character.js";
+import { spaceHolds } from "./credits.js";
 import { addGameDays, diffGameDays } from "../../gameDates.js";
 import { undoRecordChange, withRecordChange } from "../../recordChanges.js";
 import { settleSpace, spaceMoved } from "../program.js";
@@ -29,7 +29,7 @@ const game = (rules = {}) => ({
   person: { home: "United Kingdom", stats: [{ key: "fortune", label: "Fortune", kind: "currency", decimals: 2, minimum: 0 }], values: { fortune: 4e11 } },
   character: { settings: { fortuneStat: "fortune" }, born: "1990-01-01" }, science: { discoveries: ["Rocketry", "Reusable Rockets", "Life Support", "Living off the Land"].map((name) => ({ name, date: "2020-01-01" })) },
   builtInRules: rules, circle: { people: [] },
-  hisSpace: { on: DAY, site: { name: "Unst", lng: 0, lat: 60, own: true }, bases: [], age: { on: DAY, tree: { found, going: [] }, fleets: [{ id: "fleet-1", name: "Home Guard", colour: "gold", ships: { cruiser: 4, freighter: 2 }, at: "earth" }] } },
+  hisSpace: { on: DAY, site: { name: "Unst", lng: 0, lat: 60, own: true }, bases: [], age: { credits: 4e11 / 1000, on: DAY, tree: { found, going: [] }, fleets: [{ id: "fleet-1", name: "Home Guard", colour: "gold", ships: { cruiser: 4, freighter: 2 }, at: "earth" }] } },
 });
 const run = (from, start, end, step = 9999) => { let next = from, at = start; while (at < end) { const day = addGameDays(at, Math.min(step, diffGameDays(at, end))); next = settleSpace(next, HIM, at, day).world; at = day; } return next; };
 const trio = (world, date = DAY) => officersFor(world, "fleet-1", date);
@@ -81,9 +81,9 @@ test("a governor who lives there becomes one of them once there is room", () => 
 
 test("they ask for what they want every few years: given, traded and refused each do what they say", () => {
   const { world, id } = led({ wants: "money", loyal: 60, came: 60 }), before = run(world, DAY, "2038-12-20"); assert.equal(asks(before, "person").length, 0);
-  const later = run(world, DAY, "2039-02-01"), [ask] = asks(later, "person"), at = when("2039-02-01"), one = nameBy(later, id), had = fortuneOf(later, HIM); assert.ok(ask);
-  const give = withChoice(later, HIM, ask.id, "give", at).world; assert.equal(nameBy(give, id).loyal, Math.min(100, one.loyal + 12)); assert.equal(had - fortuneOf(give, HIM), 5e6); assert.equal(asks(give, "person").length, 0);
-  const no = withChoice(later, HIM, ask.id, "no", at).world; assert.equal(nameBy(no, id).loyal, one.loyal - 8); assert.equal(fortuneOf(no, HIM), had);
+  const later = run(world, DAY, "2039-02-01"), [ask] = asks(later, "person"), at = when("2039-02-01"), one = nameBy(later, id), had = spaceHolds(later, HIM); assert.ok(ask);
+  const give = withChoice(later, HIM, ask.id, "give", at).world; assert.equal(nameBy(give, id).loyal, Math.min(100, one.loyal + 12)); assert.equal(had - spaceHolds(give, HIM), 5e6); assert.equal(asks(give, "person").length, 0);
+  const no = withChoice(later, HIM, ask.id, "no", at).world; assert.equal(nameBy(no, id).loyal, one.loyal - 8); assert.equal(spaceHolds(no, HIM), had);
   assert.equal(answersTo(later, HIM, one, at.date).trade, null); const learning = withAge(later, (age) => ({ tree: { ...age.tree, going: [{ name: "Shields", since: DAY, done: 10 }] } })), trade = withChoice(learning, HIM, ask.id, "trade", at).world; assert.equal(ageOf(trade).tree.going[0].done, 13); assert.equal(nameBy(trade, id).loyal, one.loyal + 5);
   for (const next of [give, no]) { const row = nameBy(next, id); assert.equal(Math.round(loyalWhy(row).reduce((sum, { by }) => sum + by, 0) * 10) / 10, row.loyal); }
   assert.equal(asks(run(no, at.date, "2041-12-20"), "person").length, 0); assert.equal(asks(run(no, at.date, "2042-03-01"), "person").length, 1);

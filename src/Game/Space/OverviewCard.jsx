@@ -10,6 +10,7 @@ import { ageOf } from "../../runtime/space/age/record.js";
 import { galaxySum, goneRegions, REGION_COUNT } from "../../runtime/space/age/galaxy.js";
 import { coloniesOf } from "../../runtime/space/age/standing.js";
 import { ageTechs, costFor, daysLeft, standsStill, withResearch } from "../../runtime/space/age/tree.js";
+import { techNamed } from "../../runtime/space/age/techs.js";
 import { craftOn, happened, knows, monthOn, saidOf, withHomeward } from "../../runtime/space/program.js";
 import { leftWith } from "../../runtime/space/age/theirs.js";
 import { Choices, StandingAnswers } from "./Choices.jsx";
@@ -29,7 +30,8 @@ import { SalesCard } from "./Sales.jsx";
 import { ChartsCard, FuelCard, RelicsCard, WaresCard } from "./Wares.jsx";
 import { roadOn } from "../../runtime/space/age/roads.js";
 import { Gate } from "./stars/Gate.jsx";
-import { daySaid, moneySaid, onTheWay, spanSaid, waySaid } from "./spaceView.js";
+import { YourCredits } from "./ChangeMoney.jsx";
+import { creditSaid, daySaid, moneySaid, onTheWay, spanSaid, waySaid } from "./spaceView.js";
 
 // (A rocket hired for one trip never has the engines of the tree that only ships have: so beside its day, how soon a fleet of his could be there.)
 export const FleetsFaster = ({ world, place, date, than }) => { const road = than && fleetsOf(world).length ? roadOn(world, "earth", place, date) : null; return road && road.arrives < than ? <p className="oh-space-under">Your fleets are faster: one could be there on <span data-no-translate="">{daySaid(road.arrives)}</span>.</p> : null; };
@@ -38,7 +40,7 @@ export const FleetsFaster = ({ world, place, date, than }) => { const road = tha
 const HOMES_FIRST = 8;
 export function OverviewCard({ world, player, when, said, at, go, map, onTree, onOthers, onFactions, onPeople }) {
   const { date } = when, { pick } = at, onPick = (id) => go({ pick: id }), space = normalizeSpace(world?.hisSpace), sats = satellitesOn(world, date), many = Object.values(sats).reduce((sum, one) => sum + one, 0) + storySpace(world, player).filter((one) => one.place === "orbit" && !one.station && !space.jobs[one.marker.id || one.marker.name]).length;
-  const going = onTheWay(world, date), there = space.craft.filter((one) => one.kind !== "satellites" && craftOn(one, date).state === "there"), colonies = coloniesOf(world, date), bases = space.bases.filter((base) => baseOn(base, date) && !colonies.some((one) => one.base === base.id)), months = monthOn(world, date), made = months.reduce((sum, row) => sum + row.amount, 0), nothing = !many && !going.length && !there.length && !bases.length && !colonies.length && !fleetsOf(world).length;
+  const going = onTheWay(world, date), there = space.craft.filter((one) => one.kind !== "satellites" && craftOn(one, date).state === "there"), colonies = coloniesOf(world, date), bases = space.bases.filter((base) => baseOn(base, date) && !colonies.some((one) => one.base === base.id)), months = monthOn(world, date), inAll = (home) => months.reduce((sum, row) => sum + (Boolean(row.home) === home ? row.amount : 0), 0), made = inAll(false), atHome = inAll(true), nothing = !many && !going.length && !there.length && !bases.length && !colonies.length && !fleetsOf(world).length;
   const back = happened(world, "", date).filter((row) => row.what !== "back").concat(ageOf(world).told.filter((row) => row.says && row.on <= date).map((row) => ({ ...row, date: row.on }))).reverse().sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0)), [all, setAll] = useState(false), [every, setEvery] = useState(false);
   // (Where people of his go hungry, what to do about it comes before all that can wait.)
   const hungry = colonies.some((one) => one.hungry > 0), next = <NextUp {...{ world, player, when, go, onTree }} />;
@@ -47,6 +49,7 @@ export function OverviewCard({ world, player, when, said, at, go, map, onTree, o
     <EarthStopped world={world} date={date} />
     <Storm world={world} date={date} star="sun" />
     {hungry && next}
+    <YourCredits {...{ world, player, when, said }} />
     <Choices {...{ world, player, when, said, onFactions, onPeople, onOthers }} onWorld={(place) => go({ place })} onColony={(colony) => go({ colony })} />
     {!hungry && next}
     <GreatDay {...{ world, when, said, onPeople }} />
@@ -59,7 +62,8 @@ export function OverviewCard({ world, player, when, said, at, go, map, onTree, o
       {there.map((one) => <button type="button" className="oh-win-row" key={one.id} onClick={() => go({ place: one.to, pick: one.id })}><span data-no-translate="">{one.name}</span><em>At {placeSaid(one.to)}</em></button>)}
       <FleetsRow world={world} go={go} />
       {galaxySum(world).begun > 0 && <button type="button" className="oh-win-row" onClick={() => go({ level: 4 })}><span>The galaxy</span><em>{`${galaxySum(world).begun - goneRegions(world)} of ${REGION_COUNT} regions`}</em></button>}
-      {months.length > 0 && <p className="oh-power-sum">{made >= 0 ? <>It brings you <b>{moneySaid(made)}</b> a month, before tax.</> : <>It costs you <b>{moneySaid(made)}</b> a month.</>}</p>}
+      {Math.round(made) !== 0 && <p className="oh-power-sum">{made > 0 ? <>It brings you <b>{creditSaid(made)}</b> a month.</> : <>It costs you <b>{creditSaid(-made)}</b> a month.</>}</p>}
+      {Math.round(atHome) !== 0 && <p className="oh-power-sum">{atHome > 0 ? <>On the Earth it brings you <b>{moneySaid(atHome)}</b> a month, before tax.</> : <>On the Earth it costs you <b>{moneySaid(-atHome)}</b> a month.</>}</p>}
     </article>}
     <NotOfTheEarth world={world} date={date} onPeople={(who) => go({ page: "peoples", pick: who })} />
     {going.length > 0 && <article>
@@ -99,11 +103,11 @@ export function Trip({ world, id, date, said, when }) {
 
 // The finds that something here needs (`only`), and the way to each.
 export function Further({ world, player, when, said, onTree, only, form }) {
-  const shown = ageTechs(world).filter((one) => one.status !== "found" && only.includes(one.name)), still = standsStill(world, player); if (!shown.length) return null;
+  const shown = ageTechs(world).filter((one) => one.status !== "found" && only.includes(one.name)), still = (name) => standsStill(world, player, name); if (!shown.length) return null;
   return <article data-form={form}>
     <small>What it needs</small>
     {shown.map((one) => { const days = !one.science && one.status !== "locked" ? daysLeft(world, player, one.name, when.date) : null; return <div className="oh-space-tech" key={one.name} data-state={one.status}>
-      <div><b>{one.name}</b><p>{one.gives}</p>{one.status === "going" && <p className="oh-space-under">{Math.floor(one.done)}% done{!days ? "" : still ? ", waits for money" : `, ${spanSaid(days)} to go`}</p>}{one.status === "open" && days && <p className="oh-space-under">{spanSaid(days)}, {moneySaid(costFor(world, one.name, days))} in all</p>}{one.status === "locked" && <p className="oh-space-under">After {one.missing.join(" and ")}</p>}</div>
+      <div><b>{one.name}</b><p>{one.gives}</p>{one.status === "going" && <p className="oh-space-under">{Math.floor(one.done)}% done{!days ? "" : still(one.name) ? ", waits for money" : `, ${spanSaid(days)} to go`}</p>}{one.status === "open" && days && <p className="oh-space-under">{spanSaid(days)}, {(techNamed(one.name)?.side === "earth" ? moneySaid : creditSaid)(costFor(world, one.name, days))} in all</p>}{one.status === "locked" && <p className="oh-space-under">After {one.missing.join(" and ")}</p>}</div>
       {["open", "rests", "locked"].includes(one.status) ? <button type="button" disabled={said.busy} onClick={() => void said.write((was) => withResearch(was, one.name, when))}>{one.status === "locked" ? "Go after it" : "Research it"}</button> : <span>{one.status === "going" ? "Under way" : one.status === "next" ? "Next" : ""}</span>}
     </div>; })}
     {onTree && <button type="button" className="oh-space-go" data-quiet="" onClick={() => onTree(only.length === 1 ? only[0] : "")}>See all of space research</button>}

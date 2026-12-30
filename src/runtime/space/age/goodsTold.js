@@ -1,7 +1,7 @@
 /*! Open Historia — his rare goods, as the galaxy Advisor is told of them © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // The owner's yes of 28 December 2026 to these words. For the galaxy Advisor's own chat and nobody else (galaxyAdvisor.js): what each good does and the orders
 // for them (done in orders.js), and what he has of them today, never longer than GOODS_MOST. Pure. i18n-ignore: model instructions.
-import { coined } from "../coins.js";
+import { coined, creditsShort } from "../coins.js";
 import { bidsFor, chartPrice, nextChart, relicsOf, showrooms } from "./relics.js";
 import { canMake, fuelBuyers, MADE_OF } from "./spareGoods.js";
 import { crystalPrice, hasOf, holesNear, loadsSaid, WARES } from "./wares.js";
@@ -28,8 +28,8 @@ export const goodsCount = (world, date) => {
   const relics = relicsOf(world).map((one) => { const home = rooms.find(({ id }) => id === one.home), bid = home ? null : bidsFor(world, one.id, date)[0]; return `${one.name}${home ? `, on show in ${home.name}` : bid ? `, best bid ${pounds(bid.amount)} from ${bid.who}` : ""}`; });
   const said = (most) => [
     has.length ? `${and(has)}.` : "", make.length ? `He can make ${and(make)}.` : "",
-    works.length || could.length ? `Crystal works: ${[works.length ? few(works, most) : "none", could.length ? `could be built at ${few(could, most)} for ${pounds(crystalPrice(world))}` : ""].filter(Boolean).join("; ")}.` : "",
-    nextChart(world, date) ? `Next star chart ${pounds(chartPrice(world))}.` : "", relics.length ? `Relics: ${few(relics, most, "; ")}.` : "", buys.length ? `Buying starlight fuel: ${few(buys, most)}.` : "",
+    works.length || could.length ? `Crystal works: ${[works.length ? few(works, most) : "none", could.length ? `could be built at ${few(could, most)} for ${creditsShort(crystalPrice(world))}` : ""].filter(Boolean).join("; ")}.` : "",
+    nextChart(world, date) ? `Next star chart ${creditsShort(chartPrice(world))}.` : "", relics.length ? `Relics: ${few(relics, most, "; ")}.` : "", buys.length ? `Buying starlight fuel: ${few(buys, most)}.` : "",
   ].filter(Boolean).join(" ");
   for (let most = 5; most >= 0; most -= 1) { const text = said(most); if (!text) return ""; if (text.length + 12 <= GOODS_MOST || !most) return `Rare goods: ${text}`; }
   return "";
