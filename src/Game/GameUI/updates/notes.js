@@ -53,6 +53,22 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Game/Space/fly/flight.css .oh-flight-corner, fly/jobs/jobs.css, walk/walk.css.
+  {
+    id: "2027-01-clear-in-a-small-window",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "In a small window you can read your speed and the time",
+        items: [
+          "When you fly your own ship or a fleet, the time always stands below your speed. It used to be hidden behind it.",
+          "When you fly a job, the panel with your task keeps clear of the middle, where you aim.",
+          "What your ship's computer says no longer lies over the row that says what the keys do.",
+        ],
+      },
+    ],
+  },
   // Game/Space/fly/Met.jsx, fly/Flight.jsx, fly/flight.css.
   {
     id: "2027-01-read-about-them",
