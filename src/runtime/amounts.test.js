@@ -50,6 +50,38 @@ test("part of a company sold leaves him the rest of it, and its bank", () => {
   }
 });
 
+test("a share or a whole company sold or bought by an update is paid for", () => {
+  const from = world({ businesses: [{ id: "co", name: "Orion Ltd", stake: 60, account: true, bank: 5000 }] });
+  for (const [line, stake, status, sum] of [
+    ["stake: 50 | price: 20000", 50, "running", 21000], ["stake: 80 | price: 400 | status: growing", 80, "growing", 600],
+    ["status: sold | price: 20000", 60, "sold", 21000], ["stake: 0 | price: 20000", 0, "sold", 21000],
+    ["stake: 60 | price: 20000", 60, "running", 1000], ["stake: 50", 50, "running", 1000],
+  ]) {
+    const next = filed(`[CHARACTER] business update | name: Orion Ltd | ${line}`, from).world, [firm] = next.character.businesses;
+    assert.deepEqual([firm.stake, firm.status, firm.bank, fortune(next)], [stake, status, 5000, sum], line);
+  }
+  const sold = filed("[CHARACTER] business update | name: Orion Ltd | status: sold | price: 20000", from).world;
+  assert.equal(fortune(filed("[CHARACTER] business update | name: Orion Ltd | status: sold | price: 20000", sold).world), 21000, "told again, it is paid once");
+});
+
+test("a thing sold, or none of it left, told by an update is gone", () => {
+  const from = world({ possessions: [{ name: "Rolex", value: 5000 }, { name: "Cigar", quantity: 3 }] });
+  const sold = filed("[CHARACTER] item update | name: Rolex | status: sold | price: 6500", from).world;
+  assert.deepEqual([sold.character.possessions.map((item) => item.name), fortune(sold)], [["Cigar"], 7500]);
+  assert.deepEqual(filed("[CHARACTER] item update | name: Cigar | quantity: 0", from).world.character.possessions.map((item) => item.name), ["Rolex"]);
+  assert.equal(filed("[CHARACTER] item update | name: Cigar | quantity: 1", from).world.character.possessions[1].quantity, 1);
+});
+
+test("a company's, a job's or a study's state in other words is that state, and one nobody knows changes nothing", () => {
+  const from = world({ businesses: [{ name: "Orion Ltd", status: "struggling" }], jobs: [{ name: "Tesco", status: "working" }], studies: [{ name: "Leeds", status: "attending" }] });
+  const after = (kind, name, status) => filed(`[CHARACTER] ${kind} update | name: ${name} | status: ${status}`, from);
+  for (const [kind, name, said, status] of [["business", "Orion Ltd", "bankrupt", "closed"], ["business", "Orion Ltd", "growing fast", "growing"], ["job", "Tesco", "resigned", "left"], ["job", "Tesco", "made redundant", "fired"], ["study", "Leeds", "graduated", "finished"]])
+    assert.equal(after(kind, name, said).world.character[{ business: "businesses", job: "jobs", study: "studies" }[kind]][0].status, status, said);
+  const odd = after("business", "Orion Ltd", "in talks");
+  assert.equal(odd.world.character.businesses[0].status, "struggling");
+  assert.ok(odd.notes.some((note) => note.includes("in talks")), "and it is said");
+});
+
 test("a deal's millions and billions are millions and billions, and its month is a month", () => {
   const offered = (said) => applyDealOps({}, readDealLines(["[DEAL] add | with: Beta Ltd | about: a licence", `[DEAL] offer | with: Beta Ltd | from: them | ${said}`].join("\n")), { date: DATE }).deals.deals[0].offers.theirs;
   assert.equal(offered("once: £1.2 million").once, 1200000);
