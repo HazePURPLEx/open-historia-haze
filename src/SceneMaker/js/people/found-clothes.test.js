@@ -73,3 +73,15 @@ test("a bow under other clothes is there whole or not at all, and a lining is le
   const V = Uint16Array.from({ length: 14 }, (_, i) => i), I = [0, 1, 2, 3, 4, 5, 6, 7, 8, 11, 12, 13], deep = new Float32Array(14), run = (well, gone) => { deep.fill(well, 0, 3); return [...wholePieces(Uint8Array.from(gone), deep, behind, W, V, I)]; };
   assert.deepEqual(run(.02, [0, 0, 1, 0]), [0, 1, 1, 0]); assert.deepEqual(run(0, [0, 0, 1, 1]), [0, 0, 0, 1]);
 });
+test("the hem of a top goes a quarter of the way with a leg, however little of it hangs from that, and all the way when they sit", () => {
+  // Bone 0 is the hips, 1 a thigh. Three points: half, a quarter and none of it the leg's.
+  const sk = { I: Uint8Array.from([0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0]), W: Uint8Array.from([127, 128, 0, 0, 191, 64, 0, 0, 255, 0, 0, 0]) }, legs = [false, true], leg = ({ I, W }, p) => [0, 1, 2, 3].reduce((m, c) => m + (I[p * 4 + c] === 1 ? W[p * 4 + c] : 0), 0);
+  const walk = hanging(sk, legs, 0, .25, 0, true), sat = hanging(sk, legs, 0, .25, 1, true); assert.deepEqual([0, 1, 2].map((p) => leg(walk, p)), [32, 16, 0]); assert.deepEqual([0, 1, 2].map((p) => leg(sat, p)), [128, 64, 0]);
+  for (const { W } of [walk, sat]) for (let p = 0; p < 3; p += 1) assert.equal(W[p * 4] + W[p * 4 + 1] + W[p * 4 + 2] + W[p * 4 + 3], 255);
+});
+test("the edge of a belly does not draw itself on the skirt that hangs over it, and the skirt's own folds and hem stay", () => {
+  const rows = 60, round = 48, y = (k) => .3 + k * .01, pos = tube(rows, round, (k, a) => [Math.sin(a) * .15, y(k), Math.cos(a) * .15]), n = pos.length / 3, tri = []; for (let k = 0; k + 1 < rows; k += 1) for (let j = 0; j < round; j += 1) { const a = k * round + j, b = k * round + (j + 1) % round; tri.push(a, b, a + round, b, b + round, a + round); }
+  const out = tube(rows, round, (k, a) => { const b = a + .3 * Math.sin(a * 12); return [Math.sin(b), 0, Math.cos(b)]; }), nor = out.slice(), crease = 30 * round; for (let i = crease; i < crease + round; i += 1) { nor[i * 3 + 1] = -.7; for (const e of [0, 2]) nor[i * 3 + e] *= .714; }
+  const calm = (plain) => { const N = nor.slice(); Tie.prototype.calm.call({ n }, pos, N, out, Uint32Array.from(tri), .85, plain); return N; }, folded = calm(false), smooth = calm(true), across = (N, k) => { let m = 0; for (let j = 0; j < round; j += 1) { const a = j / round * 2 * Math.PI, o = (k * round + j) * 3; m = Math.max(m, Math.abs(N[o] * Math.cos(a) - N[o + 2] * Math.sin(a))); } return m; };
+  assert.ok(Math.abs(folded[crease * 3 + 1]) < .2, "the crease is gone"); assert.ok(across(folded, 20) > .25, "its folds are not"); assert.ok(across(smooth, 20) < .12, "but a plain one has none"); for (let i = 0; i < round * 3; i += 1) assert.equal(folded[i], nor[i]); for (let i = (rows - 3) * round * 3; i < n * 3; i += 1) assert.equal(folded[i], nor[i]);
+});

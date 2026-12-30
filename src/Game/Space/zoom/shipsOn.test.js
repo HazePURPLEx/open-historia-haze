@@ -5,7 +5,7 @@ import { moonPlace } from "../../../runtime/space/age/stars.js";
 import { planetAt } from "../../../runtime/space/orbits.js";
 import { NEAR_STARS, REACH, THE_SUN } from "./levels.js";
 import { outOf } from "./levels.js";
-import { cut, roadOver, together, whereIn } from "./shipsOn.js";
+import { cut, roadOver, together, toRim, whereIn } from "./shipsOn.js";
 
 const sun = THE_SUN, near = (a, b, by) => assert.ok(Math.hypot(a.x - b.x, a.y - b.y) < by, `${JSON.stringify(a)} is not at ${JSON.stringify(b)}`);
 const ground = (key, date) => { const at = planetAt(key, date), out = outOf(at.r); return { x: sun.x + out * Math.cos(at.angle), y: sun.y + out * Math.sin(at.angle) }; };
@@ -45,4 +45,8 @@ test("a superweapon under way from one star to another has a road there, the Sun
 test("a fleet at rest is found by its ship on the map and not by its name, so that its card stands beside it", () => {
   const hits = [{ box: [90, 40, 160, 56], what: { fleet: "a" } }, { x: 80, y: 50, r: 15, what: { fleet: "a" } }, { box: [1, 1, 9, 9], what: { fleets: ["b", "c"] } }, { x: 5, y: 6, r: 15, what: { fleets: ["b", "c"] } }];
   assert.deepEqual(whereIn(hits, "a"), { x: 80, y: 50, r: 15, ships: null }); assert.deepEqual(whereIn(hits, "c"), { x: 5, y: 6, r: 15, ships: null }); assert.equal(whereIn(hits, "d"), null);
+});
+test("his own ship behind a world is at its edge, on the side it is on, and nowhere jumps there", () => {
+  for (let turn = 0; turn < 6.28; turn += 0.1) for (const far of [0.01, 0.4, 0.99]) { const at = toRim(Math.cos(turn) * far, Math.sin(turn) * far, 1); near(at, { x: Math.cos(turn), y: Math.sin(turn) }, 1e-9); }
+  assert.deepEqual(toRim(3, 4, 5), { x: 3, y: 4 }); assert.deepEqual(toRim(6, 8, 5), { x: 6, y: 8 }); assert.deepEqual(toRim(0, 0, 5), { x: 0, y: -5 });
 });

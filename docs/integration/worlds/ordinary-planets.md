@@ -37,7 +37,7 @@ Each new ground in Windows' own shader compiler (`d3dcompiler_47.dll`), with not
 
 Timed again on `try/editor` 4a8820224: red desert 1.05 s where the build before took 0.97 s beside it. The 0.08 s are the new lines of the shared sky, not this ground. Once a player has greened such a planet its ground needs all of its lines again: 1.2 s on a red desert (0.7 s without this branch), 0.9 s on black rock, 1.0 s on salt.
 
-Tested: the whole suite in parts, before `try/editor` 4a8820224 was merged in; after that all tests of the space part (1,430). Its only failures are the 23 of the language packs and 3 in `rules.test.js` and `skipNights.test.js`; those 3 fail on a clean `try/editor` 29c335abc too. In the built game, a ship that stands on Groombridge 34 II: the bay, its rocks and the waves are there. The update notice, wide and at phone width.
+Tested: the whole suite in parts, before `try/editor` 4a8820224 was merged in; after that all tests of the space part, and again with b311299ec (1,469). Its only failures are the 23 of the language packs and 3 in `rules.test.js` and `skipNights.test.js`; those 3 fail on a clean `try/editor` 29c335abc too. In the built game, a ship that stands on Groombridge 34 II: the bay, its rocks and the waves are there. The update notice, wide and at phone width.
 
 Not tested: a real graphics card and so the real speed, a phone, a whole flight down in the built game, walking about in the built game, a settlers' town looked at on such a world (that it stands dry is tested by numbers).
 
