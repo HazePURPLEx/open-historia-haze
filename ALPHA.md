@@ -113,21 +113,22 @@ Look first whether the owner's own commits lie in between: those stay. Mend or `
 Say what is out, what you looked at and what you didn't. Then the top of [BOARD.md](BOARD.md), the line in [HANDOVER.md](HANDOVER.md) and section 11 here.
 
 ## 11. Where things stand
-*30 December, 07:16, London.*
+*30 December, 07:50, London.*
 
-**Sent last:** Windows 0.0.43, `7b834c746` on `test-client` (pull request 174, the content of `try/editor` `24f5623a6`), at 06:54. Its build (run 52698402792) passed GitHub's Windows check at 07:12, and here 0.0.42 updates to it. **Every notice in it has shipped:** add no lines to them, write new ones.
+**Sent last:** Windows 0.0.44, `30ab2db7c` on `test-client` (pull request 194, the content of `try/editor` `98799971c`), at 07:46. Its build is run 52705740545; look whether it went through, and whether it updates from 0.0.43. **Every notice in it has shipped:** add no lines to them, write new ones.
 
 **What went into each version:**
+- **0.0.44:** 149, 164, 165, 166, 168, 169, 171, 172, 173, and the ear for glasses found under a wide skull (`extras.js`). Full tests: only the 26 known failures.
 - **0.0.43:** 123, 125, 126, 131, 132, 135, 136, 137, 141 to 148, 150. Full tests: 18,420 passed, the 26 known failures, and one more in the twelve new heads, mended after the run (`nostrils.py`) and tested again.
 - **0.0.42** (`fbadd058e`, `try/editor` `711e4acb7`): 50, 65, 83, 104, 105, 108 to 114, 116, 117, 120, 122. Passed GitHub's Windows check; updates from 0.0.40. There is no 0.0.41: it held 28 ready-made people the owner hadn't seen, and Alpha stopped its build.
 - **0.0.40** (`24680246a`, `b311299ec`): 87 to 90, 92, 94 to 101, 103. **0.0.39** (`587797330`, `4a8820224`): 57, 59, 60, 62, 63, 66, 68, 70, 71, 75 to 79, 82, 84 to 86. **0.0.38** is `d90494658`.
 
-**Next, on `claude/alpha-join-11` (`252827a77`):** 149, 157, 159, 163, 164, 165, 166, 168, 169, 171, 172, 173. Joined; build and full tests run since 06:58. To do before it is sent: play it (into an alien city, walking in a colony, a copy of a game, a renamed friend, a superweapon's card), and measure whether the Editor opens as quickly as before with 54 more heads. If not, the heads stay out and the mends go.
+**Next, on `claude/alpha-join-12` (`c55d5f3fe`):** 170, 175 to 186, 188 to 191. Joined; build and full tests run since 07:43. To play before it is sent: how smoothly the Velune's thick meadow runs (184), windows and bars on a phone (182, 183), the Timeline (175), Escape (185, 186), the main menu (191).
 
-**After it, on `claude/alpha-join-12` (`05829ebbc`, on top of 11):** 175, 176, 177, 178, 179, 180, 181. Joined, nothing built or tested yet.
+**New faces wait:** 157, 159, 163 (54 women) and 187. A woman in a running game whose look nobody chose gets her face from her name, out of all the faces there are: with 54 more, 85 of 200 names got another face. "Fix bugs in people and Editor" makes a rule for it. The three are joined and tested on `claude/alpha-faces`; on `try/editor` they are taken out by `98799971c`: to bring them back, revert that commit and take the notice from `claude/alpha-faces`.
 
 **Good to know:**
-- Compare the list of everything the AI is told (`node scripts/rules/build.mjs`) for each group: the test "no secret rules" fails anyway, so by itself it would hide something new. It has been the same (4,767 rules) from 0.0.38 to the group on `alpha-join-11`, but for one line that got shorter in 0.0.42.
+- Compare the list of everything the AI is told (`node scripts/rules/build.mjs`) for each group: the test "no secret rules" fails anyway, so by itself it would hide something new. It has been the same (4,767 rules) from 0.0.38 to 0.0.44, but for one line that got shorter in 0.0.42.
 - Read each pull request's text and label again just before every join and before every send.
 - New blended heads need `tools/scene-maker-heads/nostrils.py` if they were made from the shared head as it was before 116; `heads.test.js` tells.
 - A new uniform in `walk/air.js` needs a name nobody else has. A new notice must have the day 2027-01-03 or later, or nobody is shown it.
