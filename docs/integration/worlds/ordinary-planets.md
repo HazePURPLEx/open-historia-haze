@@ -1,68 +1,53 @@
 # Ordinary planets
 
-Branch `worlds/ordinary-planets`, from `try/editor` at 737a37053. State on 2026-12-29: **a trial, to be looked at. No pull request. The owner has seen no "after" picture yet; nothing more is built before a yes.**
+Branch `worlds/ordinary-planets`, holds `try/editor` at 29c335abc. The owner said yes to the look for all ordinary planets on 2026-12-30. State: built; see "Still to do".
 
 ## Why they looked alike
 
-`open/height.js` laid the same hills 2 to 4 km round every landing place, even where nothing is built. So every world without a theme had the same hill, crater and stones, only in another colour. Near the Sun 11 of 176 worlds have a theme.
+`open/height.js` laid the same hills 2 to 4 km round every landing place, even where nothing is built. So every world without a theme had the same hill, crater and stones, only in another colour.
 
-## Done
+## What there is now
 
-- `open/ordinary.js`: `ordinaryOf(place)` gives an ordinary world its land (table mountains, pillars, canyons, dunes), the colours of its rock and two things that stand on it. Its kind (`world/worldTypes.js`) says what is possible, its own name chooses. Null for a world with a theme, a people's home, a giant's moon and all round our Sun. Nothing is saved.
-- `withLand` (same file) puts that land into the look, for the ground alone (`fly/places.js`).
-- `walk/scatter.js`: the things, in three finenesses, each drawn in one go, in the colour of the ground. `open/glacier.js`: snow, swept blue ice and ice walls.
-- Three new light models in `public/space-age/wild/`: `darkrock`, `spires`, `icefall` (0.8 to 1 MB each). A world fetches only its own two.
+An ordinary world is one without a theme, that is nobody's home, no giant's moon and not round our Sun. Its kind (`world/worldTypes.js`) says what land is possible, its own name chooses. Nothing is saved.
 
-## What it costs, standing on the ground
+| Kind | Land |
+|---|---|
+| Ice | uneven peaks, broken ridges, crevasses, swept blue ice |
+| Salt | flat plates with raised rims, low ridges, pools |
+| Lava | crater lakes, rivers of lava, lobes with broken walls, glowing cracks |
+| Black rock | dark volcanoes, set lava, glowing spires |
+| Iron | sharp red peaks |
+| Slate | blades and ravines |
+| Sea | bays, cliffs and rocks in the water, the sea in sight from the landing place |
+| Green | valleys with a stream, outcrops, trees that aren't the Earth's |
+| Deserts, copper, layered canyons | table mountains, pillars, canyons, dunes |
 
-Chromium without a graphics card: numbers of draws and triangles, **not** speed.
+- `open/ordinary.js`: `ordinaryOf(place)`, which land, colours and things a world has. `withLand` puts it into the look, for flights and landings alone (`fly/places.js`).
+- `open/landforms.js`: the shapes. Each landing place has a landmark on one side (`way`) and clear ground right where one comes down.
+- `open/embers.js`, `open/saltpan.js`, `open/glacier.js`: the ground of lava and black rock, salt, and ice. `ownGround.js` chooses.
+- `open/scene.js`, `swell`: waves and surf on the sea of such worlds only.
+- `walk/scatter.js`: the things that stand about. Three new light models in `public/space-age/wild/`: `darkrock`, `spires`, `icefall`.
+- `open/ordinary.test.js`: only the right worlds, no two alike, dry and level landings, sea and lava near by, dry towns, no water over the land.
 
-| World | Draws before, after | Triangles before, after (millions) |
-|---|---|---|
-| Red desert, Tau Ceti II | 269, 274 | 1.29, 1.37 |
-| Layered canyons, Groombridge 34 b | 273, 275 | 1.30, 1.37 |
-| Black basalt, Vega III | 268, 275 | 1.29, 1.55 |
-| Slate, Luyten's Star b | 222, 229 | 1.19, 1.04 |
-| Salt flats, Delta Pavonis II | 286, 289 | 1.33, 1.53 |
-| Blue glaciers, YZ Ceti V | 272, 278 | 1.30, 1.48 |
-| Sea, Groombridge 34 II | 301, 254 | 1.36, 1.73 |
-| Copper hills, Kapteyn's Star III | 244, 242 | 1.23, 1.43 |
-| Rivers of fire, Procyon I | 274, 273 | 1.31, 1.45 |
-| Green, Daamar III | 354, 308 | 1.51, 1.69 |
+## Costs and tests
 
-Pictures in the card's memory: 22 before, 26 after. Sea and copper were counted on the newest build, the others on the two before it.
+Counted in Chromium without a graphics card, standing on the ground: 1.1 to 1.8 million triangles on most worlds and about 2.1 million in a green wood, where it was 1.2 to 1.5 million before. That is not speed: the real speed is not measured.
 
-## Tested
+Tested: the server's tests (none fails), the tests of `ordinary.test.js`, the linter.
 
-- Every one of the ten worlds, and 40 Eridani II, landed at the first try.
-- Tests of the space game that reach the changed files pass, and the linter. The trial first broke four in `world/turning.test.js`: `worldLook.js` read the list of homes and so pulled 470 files into the view of a world from space. Hence `withLand`.
-- Two slow groups of other space tests (74 files) ran out of time. One of them reaches a changed file, `greatCities.test.js`; it was run by itself.
-
-**Not tested:** the built game, a real graphics card (so the real speed), the whole suite, settlers' towns on ordinary worlds, a phone.
-
-## Next, after a yes
-
-1. Weak: black basalt and lava are too dark, and lava is hardly seen from the ground; dark rocks stand about singly like chess pieces; green worlds hardly changed and need plants not of the Earth. The dull grey sky is the same on most dry worlds.
-2. Each kind needs a shape of land of its own. Now nearly all of them get striped table mountains in another colour, so the sameness could come back in a new form. Proposed (nothing of it is built):
-   - ice: broken ridges, spires and crevasses, no table mountains;
-   - salt: flat pans with low ridges and pools;
-   - lava: cones, flows and glowing cracks, in brighter light;
-   - green: valleys, outcrops of rock and other plants;
-   - sea: the sea in sight from the landing place (landing places keep their number, names, ids and uses);
-   - table mountains and canyons stay with the deserts, copper hills and layered canyons.
-3. Models that are missing: basalt columns, salt towers, rock arches, rocks of a sea shore, a tree and a few plants for green worlds.
-4. Towns on ordinary worlds, the built game, tests for `ordinary.js`, then an update notice and a pull request.
+Still to do: the whole suite on the final state, compile times of the final grounds in Windows' own compiler on a quiet machine (an earlier state took 0.5 to 0.7 s), a landing in the built game, the pull request. Not tested: a real graphics card, a phone, a settlers' town looked at on such a world.
 
 ## Traps
 
 - Landing places keep their number, names, ids and uses: only the land round them is new.
-- Don't read `ordinary.js` from `world/worldLook.js` (see Tested).
+- Don't read `ordinary.js` from `world/worldLook.js`: that pulls 470 files into the view of a world from space and breaks `world/turning.test.js`.
+- Dark splinters in the sky of a picture: the camera was set down inside a large stone. The walker himself is kept out of it (tried from eight sides).
 - `spires` needs `skin` 0.0045 in `light.py`, or its far shapes stay as heavy as the near one.
-- A picture on foot can stand right against a cliff (canyons, glaciers): choose another spot or the view from the air.
+- Compile times taken while other things run come out several times too high.
 
 ## Not asked for
 
 Tells the AI: none.
-Blocks or limits: nobody walks through the big rocks and pieces of ice (`solid` in `walk/scatter.js`). Whether the new cliffs can be climbed was not tried.
+Blocks or limits: nobody walks through the big rocks, the pieces of ice and the trunks of the new trees (`solid` in `walk/scatter.js`).
 
-Added beyond "assets": land of its own in place of the shared hills, the ground of ice worlds, and loose stones in the planet's own colour.
+Added beyond "assets": land of its own in place of the shared hills, new ground for ice, salt, lava and black rock, waves on the seas of these worlds, loose stones in the planet's own colour, and trees from other worlds on green ones.

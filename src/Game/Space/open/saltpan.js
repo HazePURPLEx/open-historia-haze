@@ -7,9 +7,9 @@ vec4 cake_(vec2 p){vec2 i=floor(p),f=fract(p),va=vec2(9.),vb=vec2(9.);float a=99
 /** `low`, `mid`, `high`, `patch`: the colours it is painted with, as light. */
 export const saltOf = ([low, mid, high, patch]) => { const white = mix(high, [0.86, 0.86, 0.84], 0.4), wet = mix(low, mid, 0.35); return `{float px_=max(length(gx),length(gy)),wet_s=smoothstep(.2,.95,vOwn.x+.35*(mid.r-.5)+.12*(fine.r-.5)),wall_=smoothstep(.12,.34,steep+.06*(mid.r-.5));vec2 at_=g+.55*(mid.rg-.5)+.1*(fine.rg-.5)+9.*(wide.rg-.5);float thin_=.06;vec4 one=vec4(1.,0.,0.,.5),big=cake_(g*.035+.4*(mid.rg-.5));
   // (Some of the plates have broken into smaller ones.)
-  if(px_<.9){one=cake_(at_*.27);if(one.w>.52){vec4 two=cake_(at_*.71+5.);if(two.x*.38<one.x){one=vec4(two.x*.38,two.yzw);thin_=.034;}}}
+  if(px_<.9){one=cake_(at_*.27);if(one.w>.52){vec4 two=cake_(at_*.71+5.);if(two.x*.38<one.x){one=vec4(two.x*.38,two.yzw);thin_=.02;}}}
   float w_=thin_+px_*.2,rim_=(one.x/w_)*exp(1.-one.x*one.x/(w_*w_)),near_=smoothstep(.7,.12,px_),tall_=(.55+.9*mid.a)*near_,edge_=smoothstep(w_*1.5,w_*.4,one.x)*smoothstep(.9,.2,px_),gap_=smoothstep(w_*.28,w_*.08,one.x)*near_,line_=smoothstep(.05+px_*.035,.0,big.x)*smoothstep(14.,3.,px_),stain_=smoothstep(.50,.70,wide.r*.42+vast.g*.36+mid.b*.22)*.75;
   vec3 crust_=mix(${three(mix(white, mid, 0.16))},${three(mix(mid, patch, 0.35))},stain_*(1.-.7*edge_))*(.86+.12*fine.r+.08*(tiny.r-.5)*some)*(.94+.1*one.w);crust_=mix(crust_,${three(white)},max(edge_*.8,line_*.6));// (The rim throws a small shadow on the plate behind it, and the crack in its middle is dark.)
-  float shade_=max(0.,dot(one.yz,normalize(toSun.xz+1e-4)))*smoothstep(w_*2.5,w_*1.5,one.x)*(1.-smoothstep(.55,.95,toSun.y))*tall_;crust_*=(1.-.42*shade_)*(1.-.5*gap_);
+  float shade_=max(0.,dot(one.yz,normalize(toSun.xz+1e-4)))*smoothstep(w_*2.1,w_*1.3,one.x)*(1.-smoothstep(.55,.95,toSun.y))*tall_;crust_*=(1.-.42*shade_)*(1.-.5*gap_);
   crust_=mix(crust_,mix(${three(wet)},${three(white)},.30+.4*edge_)*(.75+.2*fine.g),wet_s*.8);vec3 hill_=mix(${three(mix(white, mid, 0.35))},${three(mix(mid, patch, 0.25))},smoothstep(.34,.66,mid.r*.4+fine.r*.25+wide.g*.35))*(.82+.3*mid.g);
   c=mix(crust_,hill_,max(wall_,smoothstep(.2,.8,vOwn.y))*.9);rough_=mix(.86,.30,wet_s*(1.-wall_));flat_=mix(.3,.15,wet_s);lies+=(1.-wall_)*(edge_*(tiny.ba-.5)*1.2+one.yz*rim_*1.15*tall_);}`; };
