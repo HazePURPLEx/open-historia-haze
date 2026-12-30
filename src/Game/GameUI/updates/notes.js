@@ -68,6 +68,192 @@ const NEW_UPDATES = [
       ],
     }],
   },
+  {
+    id: "2026-12-clothes-hang-well",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [
+      {
+        title: "Clothes that hang as they should",
+        items: [
+          "Shirts, jumpers and short jackets keep an even hem while somebody walks. The leg in front no longer pulls it down to a point.",
+          "Knees, calves and boots stay under skirts and dresses in every step, and under the hem when somebody sits.",
+          "Satin has a soft sheen in its own colour, and crepe is matt. Neither looks like latex any more.",
+          "Skirts fall smoothly from the hips.",
+          "A coat that is shut to the chin hides the collar and the straps beneath it.",
+        ],
+      },
+    ],
+  },
+  // Game/Space/send/ShipsPanel.jsx.
+  {
+    id: "2026-12-ships-on-the-bar",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "Your ships, one press away",
+      items: [
+        "Once you have a ship, there is a Ships button on the bar at the bottom. It shows all your ships and fleets, and where each of them is.",
+        "Pick one, then pick where it goes: any planet, your own bases and colonies, stations, and the stars. You see how long it takes and the day it arrives.",
+        "Or write its name. Every star with a name is found as well, however far off.",
+        "Press Fly there, and the map opens to show your ship setting off. You can still pick the place on the map if you like.",
+      ],
+    }],
+  },
+  // Game/GameUI/phoneKit.jsx PickPerson, phonePeople.jsx.
+  {
+    id: "2027-01-phone-says-who",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "Your phone says who",
+      items: [
+        "A gift you send from somebody's contact card shows their name before you pay. It said \"Pick someone\" for people you hadn't met yet.",
+        "Contacts no longer calls another man's wife yours. Your father's card says \"his wife\" again.",
+      ],
+    }],
+  },
+  // runtime/recordChanges.js, runtime/assets.js, runtime/space/age/backers.js.
+  {
+    id: "2026-12-lighter-long-games",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "Long games run lighter",
+      items: [
+        "In a long game every small change, such as a tick in a window, made the game stop for up to a second. It is now hardly felt.",
+        "A long game's save is up to half the size. It gets smaller by itself with the next thing you change.",
+        "Every change that could be undone still can be.",
+      ],
+    }],
+  },
+  // The brushes where his trunks stand in for his skin (SceneMaker/js/people/clay.js).
+  {
+    id: "2027-01-shape-his-hips",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "The Shape brushes work on his hips",
+      items: [
+        "In the Editor, the Shape brushes did nothing on a man’s hips while he had clothes on. Now they pull, swell, shrink, smooth and flatten there as everywhere else.",
+        "His shirt, trousers and coat follow what you shape.",
+      ],
+    }],
+  },
+  // SceneMaker/js/people/opening.js, fit.js.
+  {
+    id: "2026-12-people-without-a-hitch",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "People appear without a hitch",
+      items: [
+        "The game no longer stutters for seconds each time somebody is made: in towns and streets, aboard your ship, on the Aliens page and in scenes.",
+        "They get ready beside the game now, and are there sooner.",
+        "They look the same as before.",
+      ],
+    }],
+  },
+  // One skin for every star (Game/Space/zoom/sunSkin.js, docs/integration/worlds/suns.md).
+  {
+    id: "2026-12-suns-of-boiling-gas",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "The suns look real",
+      items: [
+        "Every kind of sun is drawn anew, on the map and from your ship: boiling gas with a darker rim, in the colours that kind of star has.",
+        "Red giants have great soft cells of hot gas. Suns like ours have fine grain, dark spots and small arches of fire at the edge.",
+        "Two stars that touch now share one bright neck, and their light runs together.",
+        "Blue and white stars no longer look grey or greenish when you fly up to them.",
+        "On the map, lava on a small planet no longer breaks up into squares, and a planet has one rim instead of two.",
+      ],
+    }],
+  },
+  // Game/Space/walk/stuff.js and around.js, cities/inCity.js, walk/hold/guests.js.
+  {
+    id: "2027-01-cities-open-sooner",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "The alien cities open sooner",
+      items: [
+        "The seven alien cities open much sooner on Windows, and the game no longer stands still while they do. They look the same as before.",
+        "The canyon city of the Hurn opens at all speeds: it used to keep you waiting for a minute or more. Its red tree and the two glowing stones by the landing can no longer be walked through.",
+        "On foot in a city or in one of your colonies, the picture no longer catches every few seconds as the sun moves on.",
+      ],
+    }],
+  },
+  // Game/Space/walk/scene.js, stuff.js and green.js, world/homesGl.js.
+  {
+    id: "2027-01-lighter-landings",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "Planets get ready faster",
+      items: [
+        "Landing on a planet no longer keeps you waiting so long on Windows. The game used to get houses and trees ready even where there are none.",
+        "The worlds of the Hurn and the Velune get ready faster on Windows too, and look the same as before.",
+        "Those two worlds also ask less of your graphics card while you walk about on them.",
+      ],
+    }],
+  },
+  // Game/Space/zoom/zoomView.js, zoom/shipsOn.js, near/ShipNear.jsx.
+  {
+    id: "2026-12-your-ship-stays-in-sight",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "Your ship stays in sight",
+      items: [
+        "Your ship no longer disappears from the space map. Behind a world it stays at the world's edge, and on its way to the Moon it is there from any distance.",
+        "In a space station it has its gold ring too when you pick it, and its name moves over when a card lies on it.",
+        "Its card says which station it is in, and says that it is on the ground only when it has landed.",
+      ],
+    }],
+  },
+  // Game/GameUI/menu/ownPages.js.
+  {
+    id: "2026-12-second-bar",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "A second bar, and Love life",
+      items: [
+        "On a computer a second bar stands above the first at the bottom left, with Powers, Your legend, The Mirrors and Your three lives. Each opens straight away, in a window of its own.",
+        "Love life is a window of its own, with Home and family, Memories, Lust, The bedroom and Make a scene. It is on the second bar, and in the menu under People.",
+        "The lists in You and People are shorter for it. On a phone everything is where it was.",
+        "The settings in People that are only for your love life have moved there too.",
+      ],
+    }],
+  },
+  // Game/Space/fly/pace.js, Game/Space/spaceView.js farSaid.
+  {
+    id: "2027-01-docking-in-seconds",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "Docking and distances, mended",
+      items: [
+        "Docking at a station no longer takes minutes on a slow computer. Your ship is in the harbour within seconds, even where the picture stutters.",
+        "The light on the way to another world passes just as quickly there.",
+        "Lists of stars show how far the near ones really are. Luhman 16 was given as 0 light years away, and it is 6.5.",
+      ],
+    }],
+  },
+  // runtime/space/age/fields.js, Game/Space/ships/formation.js.
+  {
+    id: "2026-12-twin-worlds-no-crash",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "Far stars with twin worlds open again",
+      items: [
+        "Going to one of 25 far stars, where two worlds go round each other, no longer breaks the space map.",
+        "Before, the worlds of that star never came, and your ship and fleets were shown at the wrong star until you went somewhere else.",
+      ],
+    }],
+  },
   // Game/GameUI/menu/ (Menu.jsx, UnderPath.jsx), Game/GameUI/characterTabs.js.
   {
     id: "2026-12-more-on-the-bars",

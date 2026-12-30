@@ -41,7 +41,7 @@ export const ensureScreenStyles = () => {
   const style = document.createElement("style");
   style.id = STYLE_ID;
   style.textContent = `
-  .ohc-screen { background: #0f1318; border: 1px solid rgba(244,241,234,0.1); border-radius: 16px; box-shadow: 0 24px 64px rgba(0,0,0,0.55); color: ${INK}; display: flex; flex-direction: column; left: calc(0.5rem + var(--moved-x, 0px) + min(3.6rem, max(var(--oh-right-drawer-safe-offset, 0px), (78.125rem - 100vw) * 99))); margin: 0 auto; max-width: 1120px; position: fixed; right: calc(0.5rem + var(--oh-right-drawer-safe-offset, 0px) - var(--moved-x, 0px)); top: calc(var(--window-top, 0.75rem) + var(--moved-y, 0px)); bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px)); z-index: 9998; overflow: hidden; }
+  .ohc-screen { background: #0f1318; border: 1px solid rgba(244,241,234,0.1); border-radius: 16px; box-shadow: 0 24px 64px rgba(0,0,0,0.55); color: ${INK}; display: flex; flex-direction: column; left: calc(0.5rem + var(--moved-x, 0px) + min(3.6rem, max(var(--oh-right-drawer-safe-offset, 0px), (78.125rem - 100vw) * 99))); margin: 0 auto; max-width: 1120px; position: fixed; right: calc(0.5rem + var(--oh-right-drawer-safe-offset, 0px) - var(--moved-x, 0px)); top: calc(var(--window-top, 0.75rem) + var(--moved-y, 0px)); bottom: calc(4.75rem + var(--oh-bars-up, 0px) + env(safe-area-inset-bottom, 0px)); z-index: 9998; overflow: hidden; }
   .ohc-header { align-items: center; border-bottom: 1px solid ${LINE}; display: flex; gap: 1rem; padding: 1rem 1.25rem; }
   .ohc-body { display: grid; flex: 1; grid-template-columns: 12.5rem minmax(0, 1fr); min-height: 0; }
   .ohc-nav { border-right: 1px solid ${LINE}; display: flex; flex-direction: column; gap: 0.2rem; overflow-y: auto; padding: 0.8rem 0.6rem; }

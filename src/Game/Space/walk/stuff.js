@@ -46,8 +46,10 @@ c+=tint*.45*smoothstep(d,0.,abs(p.y-low));}
 else{for(int n=0;n<5;n++){float k=float(n),y=tall*(.22+.14*k)+.05*tall*sin(p.x*(5.+k)+seconds*(.25+.07*k)+k*1.7);c+=mix(tint,other*1.6,k*.25)*smoothstep(.020,.0,abs(p.y-y))+mix(tint,other,k*.25)*.16*step(p.y,y);}}
 return c;}
 `;
+// Kinds 103 and 116 are 3 and 16 as offices have them, and 16 is a pane (3) with a coat on it.
+const OFFICES = "office=step(abs(k-103.),.5)+step(abs(k-116.),.5);k-=100.*office;", COATS = "float coat=step(abs(k-16.),.5);if(coat>.5)k=3.;";
 const BODY = (more, chips = 1) => `
-float k=floor(vStuff.x+.5),office=step(abs(k-103.),.5)+step(abs(k-116.),.5);k-=100.*office;float coat=step(abs(k-16.),.5);if(coat>.5)k=3.;float luck=floor(vStuff.y*4096.+.5)/4096.;vec2 q=vStuff.zw;vec3 N=normalize(vOut);if(!gl_FrontFacing)N=-N;vec3 look=vAt-cameraPosition;float off=length(look);look/=off;
+float k=floor(vStuff.x+.5);float ${OFFICES}${COATS}float luck=floor(vStuff.y*4096.+.5)/4096.;vec2 q=vStuff.zw;vec3 N=normalize(vOut);if(!gl_FrontFacing)N=-N;vec3 look=vAt-cameraPosition;float off=length(look);look/=off;
 vec3 an=abs(N);vec2 g=an.y>max(an.x,an.z)?vAt.xz:an.x>an.z?vec2(vAt.z,vAt.y):vec2(vAt.x,vAt.y);vec3 gu=an.y>max(an.x,an.z)?vec3(1.,0.,0.):an.x>an.z?vec3(0.,0.,1.):vec3(1.,0.,0.),gv=an.y>max(an.x,an.z)?vec3(0.,0.,1.):vec3(0.,1.,0.);
 vec4 fine=texture2D(grain,g*.55),mid=texture2D(grain,g*.085+.37),wide=texture2D(grain,g*.013+.11);
 vec3 c=vTint;float rough_=.8,metal_=0.,glass_=0.,bump_=.0;vec2 lean=vec2(0.);vec3 glow=vec3(0.);float close=smoothstep(60.,8.,off);
@@ -104,21 +106,25 @@ export const OPEN = `varying vec3 vFrom;varying float vWays;void opened(){float 
 // Land and water that end softly, so that what lies behind shows there: `rim` is where they begin to go and where they are gone, in metres from the middle.
 export const RIM = "uniform vec2 rim;float within(vec3 at){return 1.-smoothstep(rim.x,rim.y,length(at.xz));}";
 export const OVER = { blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor, premultipliedAlpha: true };
-/** `extra`: another world's own kinds: { key, head (GLSL before main), kinds (GLSL that goes on after the last kind), seen (what stands in for seenFar), chips (how much of its paint has come off: 1 as out in the street) }. */
+// All kinds together, with the rooms behind their windows and the adverts, take Windows' compiler twenty to forty seconds. What nobody asks for is therefore left out: then it is one to four, and looks the same.
+const ALL = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 40, 103, 116], WINDOWS = [3, 4, 11, 16, 17, 103, 116], usesOf = (extra) => extra?.uses || (extra?.plain ? ALL.filter((kind) => !WINDOWS.includes(kind)) : ALL);
+const only = (body, uses) => { const has = (...kinds) => kinds.some((kind) => uses.includes(kind)); let text = body.replace(/\bk==(\d+)\.(?!\d)/g, (was, kind) => (has(Number(kind)) ? was : "false")); if (!has(103, 116)) text = text.replace(`float ${OFFICES}`, "").replaceAll("office>.5", "false"); if (!has(16, 116)) text = text.replace(COATS, "const float coat=0.;"); return text; };
+/** `extra`: another world's own kinds: { key, head (GLSL before main), kinds (GLSL that goes on after the last kind), seen (what stands in for seenFar), chips (how much of its paint has come off: 1 as out in the street), uses: which of the kinds here its nets have as well as its own, [] for none, all of them where it is left out; plain: true for all but WINDOWS }. */
 export const createStuff = (all, { both = false, open = false, extra = null, rim = null } = {}) => {
-  surfacesReady(); homeRoomsReady(); const m = new MeshStandardMaterial({ side: both ? DoubleSide : FrontSide, ...(rim ? OVER : {}) });
+  surfacesReady(); homeRoomsReady(); const uses = usesOf(extra), m = new MeshStandardMaterial({ side: both ? DoubleSide : FrontSide, ...(rim ? OVER : {}) });
+  const thrown = uses.some((kind) => WINDOWS.includes(kind)) ? "if(mirrors>.5){vec3 off_=reflect(look,normalize(N-(gu*lean.x+gv*lean.y)*.3));totalEmissiveRadiance+=mirrored(off_,vAt,N)*(.24+.76*fr)*(1.-.55*min(1.,lamps))*mix(vec3(1.),vTint*1.7,coat);}" : "";
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, all, surfaces, homeRooms);
     s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute vec3 tint;attribute vec4 stuff;varying vec3 vAt;varying vec3 vOut;varying vec4 vStuff;varying vec3 vTint;")
       .replace("#include <project_vertex>", "#include <project_vertex>\n{vec4 q=vec4(transformed,1.);vec3 n=objectNormal;\n#ifdef USE_INSTANCING\nq=instanceMatrix*q;n=mat3(instanceMatrix)*n;\n#endif\nvAt=(modelMatrix*q).xyz;vOut=normalize(mat3(modelMatrix)*n);vStuff=stuff;vTint=tint;\n#ifdef USE_INSTANCING_COLOR\nvTint*=instanceColor;\n#endif\n}");
-    s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\n${HEAD}${extra?.head || ""}`).replace("#include <color_fragment>", BODY(extra?.kinds || "", extra?.chips))
+    s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\n${HEAD}${extra?.head || ""}`).replace("#include <color_fragment>", only(BODY("@more", extra?.chips), uses).replace("@more", () => extra?.kinds || ""))
       .replace("#include <roughnessmap_fragment>", "float roughnessFactor=rough_;").replace("#include <metalnessmap_fragment>", "float metalnessFactor=metal_;")
       .replace("#include <normal_fragment_maps>", "normal=normalize(normal+leans);")
       .replace("#include <emissivemap_fragment>", "totalEmissiveRadiance+=glow;")
-      .replace("#include <lights_physical_fragment>", "#include <lights_physical_fragment>\nif(glass_>.9){material.specularColor=mix(vec3(.10,.125,.13)*(mirrors>.5?.35:1.)*(1.-.62*min(1.,lamps*1.4)),vTint*.55,coat);material.specularColorBlended=material.specularColor;float fr=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),5.);totalEmissiveRadiance*=.86*(1.-fr);if(mirrors>.5){vec3 off_=reflect(look,normalize(N-(gu*lean.x+gv*lean.y)*.3));totalEmissiveRadiance+=mirrored(off_,vAt,N)*(.24+.76*fr)*(1.-.55*min(1.,lamps))*mix(vec3(1.),vTint*1.7,coat);}}")
+      .replace("#include <lights_physical_fragment>", `#include <lights_physical_fragment>\nif(glass_>.9){material.specularColor=mix(vec3(.10,.125,.13)*(mirrors>.5?.35:1.)*(1.-.62*min(1.,lamps*1.4)),vTint*.55,coat);material.specularColorBlended=material.specularColor;float fr=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),5.);totalEmissiveRadiance*=.86*(1.-fr);${thrown}}`)
       .replace("#include <opaque_fragment>", "if(any(isnan(outgoingLight))||any(isinf(outgoingLight)))outgoingLight=vec3(.1);outgoingLight=SEEN(outgoingLight,vAt,cameraPosition);\n#include <opaque_fragment>".replace("SEEN", extra?.seen || "seenFar"));
     if (rim) { s.uniforms.rim = rim; s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\n${RIM}`).replace("#include <opaque_fragment>", "diffuseColor.a=within(vAt);\n#include <opaque_fragment>"); }
     if (open) { s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute float ways;varying vec3 vFrom;varying float vWays;").replace("#include <project_vertex>", "#include <project_vertex>\nvFrom=transformed;vWays=ways;"); s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\n${OPEN}`).replace("#include <clipping_planes_fragment>", "opened();\n#include <clipping_planes_fragment>"); }
   };
-  m.customProgramCacheKey = () => `walk-stuff${open ? "-open" : ""}${extra ? `-${extra.key}` : ""}${rim ? "-rim" : ""}`; return m;
+  m.customProgramCacheKey = () => `walk-stuff${open ? "-open" : ""}${extra ? `-${extra.key}${extra.uses ? `-${extra.uses.join(".")}` : ""}` : ""}${rim ? "-rim" : ""}`; return m;
 };
