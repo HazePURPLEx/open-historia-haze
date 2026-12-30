@@ -30,3 +30,10 @@
 .oh-going-far > div { background: rgba(244, 241, 234, .14); border-radius: 999px; flex: 1; height: .45rem; overflow: hidden; }
 .oh-going-far i { background: #60a5fa; border-radius: 999px; display: block; height: 100%; }
 .oh-going-far small { color: #bfc5cb; font-size: .84rem; white-space: nowrap; }
+/* You, Properties: homes near him. */
+.oh-homes { margin-bottom: 1rem; }
+.oh-homes button.oh-going-leave { margin-top: 0; }
+.oh-home-left { color: #bfc5cb; font-size: .9rem; }
+.oh-home-left b { color: #86efac; }
+.oh-home-left[data-under="true"] b { color: #f28b82; }
+.oh-going-one button.oh-home-no { background: transparent; border-color: rgba(244, 241, 234, .3); color: #f4f1ea; }
