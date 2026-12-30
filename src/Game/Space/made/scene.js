@@ -137,7 +137,7 @@ export const createMade = ({ canvas, say: given_, hour = "day", worker = beside,
     /** Settles once all that is seen from here is there, and the graphics card has ready what it is drawn with. */
     async ready() { await skinned; await heavens?.ready; await settled(); await renderer.compileAsync(scene, camera); },
     /** All that stands in the scene, seen or not, is made ready for the graphics card: programs, pictures and shapes (made/prepare.js), so that nothing stops the page when it is first seen. Again after `graphics`. `tell`: how far it is, 0 to 1. */
-    prepare: (tell) => prepared({ renderer, scene, camera, screen: !film, gone: () => gone, tell }).then(() => { fresh = true; }),
+    prepare: (tell) => prepared({ renderer, scene, camera, screen: !film, first: () => { fresh = true; moment(); shine(eye.x, eye.z, true); draw(); }, gone: () => gone, tell }).then(() => { fresh = true; }),
     render() { renderer.info.reset(); moment(); if (fresh) shine(eye.x, eye.z, left.has("shadows") ? "no" : true); sky.position.copy(eye); draw(); const { calls, triangles } = renderer.info.render, { geometries: shapes, textures: pictures } = renderer.info.memory; return { calls, triangles, land: [...squares.values()].reduce((n, it) => n + (it.mesh?.visible ? it.g.index.count / 3 : 0), 0), shapes, pictures, squares: squares.size, cells: cells.size }; },
     dispose() { gone = true; graphics("light"); asker.dispose(); for (const it of squares.values()) it.g?.dispose(); for (const one of held) one.dispose(); if (!given) { renderer.dispose(); renderer.forceContextLoss(); } },
   };
