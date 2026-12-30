@@ -53,6 +53,22 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // The whole way down: Game/Space/open/glacier.js, fly/planet.js, land/scene.js, walk/air.js.
+  {
+    id: "2027-01-the-whole-way-down",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Smoother on the way down to a planet",
+      items: [
+        "Flying down to an ice planet, the ground changes colour slowly. It used to jump from white to grey in one go at about 14 km.",
+        "The last blue of the sky fades as you come down to a planet with hardly any air, and no longer goes out like a lamp.",
+        "Snow in low sun is no longer bright blue.",
+        "From high up, craters full of lava no longer show as single orange diamonds.",
+        "Diving into the air of a planet before its ground is ready no longer stops your flight with an error.",
+      ],
+    }],
+  },
   {
     id: "2026-12-taps-and-presidents",
     kind: "minor",
