@@ -133,6 +133,7 @@ const NEW_UPDATES = [
         "Eighteen more women, from 28 to 52, are in the Editor: Akiko, Beatrice, Bianca, Dagny, Elodie, Fiona, Frances, Irena, Johanna, Katrin, Keiko, Liesel, Linh, Maeve, Margaret, Solveig, Sujin and Tamsin. Many of them are past 35.",
         "Twenty more women, from 28 to 55, are in the Editor: Anjali, Beatriz, Delia, Dewi, Esperanza, Eugenie, Golnaz, Ifeoma, Inaya, Josephine, Lihua, Makena, Michiko, Minji, Paola, Rania, Tiana, Yara, Yuna and Zahra.",
         "Sixteen more women, from 34 to 53, are in the Editor: Bernadette, Bernice, Bridget, Claudine, Consuelo, Fatima, Fumiko, Graciela, Gwendolyn, Hedda, Lorna, Marjorie, Maryam, Nomvula, Renelle and Siti. They have fuller, rounder faces.",
+        "Twenty more women, from 29 to 56, are in the Editor: Achara, Adwoa, Annika, Brenna, Clarissa, Claudia, Dominic, Haruka, Ivana, Latoya, Marisela, Meiling, Ngozi, Parisa, Rosemary, Sylvie, Tamar, Theodora, Veronica and Vikram. Two of them are men.",
       ],
     }],
   },
