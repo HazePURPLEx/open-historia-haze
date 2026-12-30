@@ -228,3 +228,19 @@ test("a vote he stood in is in his own summary, won or lost, and one he had no h
   assert.equal(votesRecap(stood, turned)[0].his, result.side === race.mine ? "lost" : "won");
   assert.deepEqual(votesRecap(game(), runDays(game(), { from: "2020-05-01", to: "2020-05-07", beats }).world), []);
 });
+
+// A country with `count` parties of its own, biggest first, and an election with a day.
+const crowded = (count) => { const world = game(), row = world.politicalActors.byPolity[GB]; row.parties = Array.from({ length: count }, (_, at) => ({ id: `p${at}`, name: `Party ${at + 1}`, shortName: `P${at + 1}`, support: { percent: 20 - at * 2 } })); row.government = { ...row.government, rulingPartyIds: ["p0"], coalitionPartyIds: ["p0"] }; return world; };
+test("a party he founded is on the ballot however many bigger ones there are, and stays in the save", () => {
+  const plain = electionOf(crowded(8), GB).race.sides; assert.ok(!plain.some((side) => side.name === "Party 8"), "one nobody of his leads is among the others, as before");
+  const founded = withStand(crowded(8), { for: "party", party: "New Dawn" }, at).world, sides = electionOf(founded, GB).race.sides, his = sides.find((side) => side.name === "New Dawn");
+  assert.ok(his?.start > 0); assert.equal(sides.filter((side) => !side.rest).length, 8); assert.ok(Math.abs(sides.reduce((sum, side) => sum + side.start, 0) - 100) < 0.5);
+  const pushed = fileVoteReply(founded, "[PUSH] vote: general election | side: New Dawn | size: small | what: a rally", at).world, kept = JSON.parse(JSON.stringify({ votes: normalizeVotes(pushed.votes) }));
+  assert.deepEqual(kept.votes.at(-1).race.sides.map((side) => side.name), sides.map((side) => side.name));
+});
+test("standing for a party said without its country's name joins it and founds no second one", () => {
+  const world = game(), row = world.politicalActors.byPolity[GB]; row.parties = row.parties.map((party) => (party.id === "labour-party" ? { ...party, name: "Labour Party of the United Kingdom" } : party));
+  const seat = withStand(world, { for: "council", in: "Leeds", party: "Labour Party" }, at).world.votes.at(-1).race; assert.equal(seat.party, "Labour Party of the United Kingdom"); assert.ok(!seat.sides.some((side) => side.name === seat.party), "he stands for it, not beside it");
+  const led = withStand(world, { for: "party", party: "Labour Party" }, at).world.votes.at(-1).race; assert.ok(!led.own); assert.equal(led.party, seat.party);
+  assert.equal(fileVoteReply(world, "[PUSH] vote: general election | side: Labour Party | size: small | what: a rally", at).world.votes?.at(-1).pushes[0]?.side, seat.party);
+});
