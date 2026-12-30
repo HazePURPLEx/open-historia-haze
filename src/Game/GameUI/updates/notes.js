@@ -53,6 +53,24 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Game/Space/stations/Trade.jsx; runtime/space/age/goods.js, credits.js, buying.js
+  {
+    id: "2027-01-markets-in-space",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Buy cheap, fly far, sell dear",
+        items: [
+          "The market on a space station has a new window, with fourteen new goods: ores, ice, crystal, helium-3, medicine, electronics and more, each with its picture.",
+          "Every station sells what comes from near it and pays well for what it lacks. The market tells you where else they pay well for a thing.",
+          "Prices move as you trade: what you buy gets dearer there, what you sell gets cheaper, and it wears off with time.",
+          "Markets use credits. You can change money into credits and back at any market, at the same rate both ways.",
+          "Your ship carries 20 loads. The market shows how many you have on board and what you paid for them.",
+        ],
+      },
+    ],
+  },
   // Game/Space/fly/found.js LIVED, battle/models.js
   {
     id: "2027-01-ships-that-have-flown",
