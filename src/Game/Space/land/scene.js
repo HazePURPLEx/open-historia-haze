@@ -54,6 +54,7 @@ import { createWalker, EYE } from "../walk/walker.js";
 import { pullAt } from "../../../runtime/space/pull.js";
 import { makeWalk } from "../walk/scene.js";
 import { createClouds, makeHeaps } from "./clouds.js";
+import { inSteps } from "../fly/pace.js";
 import { createEyes } from "../fly/firstPerson.js";
 import { createGazing } from "../fly/gaze.js";
 import { createGlow } from "./glow.js";
@@ -270,7 +271,7 @@ export const createLanding = ({ fly, on: renderer, canvas, place, mark, city, cr
     leave() { offFoot(); fly.rise({ at: site.there(state.at), turn: site.turnThere(state.turn), way: site.wayThere(state.way), eyes: site.turnThere(look), burn: state.burn, boost: state.boost }); mode = "none"; }, get gazing() { return gazing; },
     land: () => mode === "ship" && ready && finest && setDown(state, lie), rise: () => { if (mode === "ship") liftOff(state); }, goOut, goIn,
     look: (right, up) => { if (mode === "foot") walker.look(right, up); },
-    /** One picture. `held`: { ahead, back, left, right, boost, fire, jump, eyes (fly/gaze.js) }; `pointer`: { x, y }, -1 to 1 from the middle, y up; `alone`: how long it is for what goes by itself (fly/pace.js): setting down, taking off, and his way out of the ship and in again. */
+    /** One picture. `held`: { ahead, back, left, right, boost, fire, jump, eyes (fly/gaze.js) }; `pointer`: { x, y }, -1 to 1 from the middle, y up; `alone`: how long it is for what goes by itself (fly/pace.js): setting down, taking off, his way out of the ship and in again, and how far he walks. */
     frame(dt, held, pointer, alone = dt) {
       const mid = 0.07, soft = (v) => { const a = Math.max(0, Math.abs(v) - mid) / (1 - mid); return Math.sign(v) * a ** 1.35; }, none = { stands: () => 0, ground: () => 0, wet: () => false, pads: [] };
       if (ready) { follow(); if (havens) nearPort(upAt(site, mode === "foot" && walker ? V(walker.me.x, walker.me.y, walker.me.z) : state.at).applyQuaternion(site.turn), 5); if (state.stage !== "landed" || !finest) looked(); }
@@ -281,8 +282,8 @@ export const createLanding = ({ fly, on: renderer, canvas, place, mark, city, cr
         if (state.stage === "crashed") { if (was !== "crashed") { gone = LOST; guns.lost(state.at, upAt(site, state.at)); } gone -= dt; if (gone <= 0) { const up = upAt(site, state.at).applyQuaternion(site.turn), east = V(up.z, 0, -up.x).normalize(), turn = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(V(), east, up)); guns.clear(); mode = "none"; fly.rise({ at: up.clone().multiplyScalar(ball.r + ball.low + 60), turn, way: V(), eyes: turn, burn: 0.3 }); return { mode, out: true, lost: true }; } }
         if (state.stage === "out") { this.leave(); return { mode, out: true }; }
         fov += ((calm ? LENS : LENS + (state.boost ? 13 : 0)) - fov) * ease(3, dt); sits(); const { eye, turn } = chase(went); draw(dt, eye, turn, fov); drawShip(dt, fov);
-      } else if (mode === "foot" && afoot) { if (!feet.moves()) return told; paced = dt; feet.turn(dt, height * ratio); }
-      else if (mode === "foot") { dressed(dt); walker.step(dt, { ...held, fast: held.boost }); fov = ON_FOOT; const { eye, turn } = eyes(); draw(dt, eye, turn, fov); }
+      } else if (mode === "foot" && afoot) { if (!feet.moves()) return told; paced = dt; feet.turn(alone, height * ratio); }
+      else if (mode === "foot") { dressed(dt); inSteps(alone, (by) => walker.step(by, { ...held, fast: held.boost })); fov = ON_FOOT; const { eye, turn } = eyes(); draw(dt, eye, turn, fov); }
       else if (mode === "out" || mode === "in") {
         step(state, {}, lie, dt); glide.t = Math.min(1, glide.t + alone / (calm ? 0.6 : GLIDE)); const k = smoothStep(0, 1, glide.t), to = mode === "out" ? { ...eyes(), fov: ON_FOOT } : { ...chase(0), fov: LENS }, near_ = mode === "out" ? to.eye : glide.from.eye, eye = arc(glide.from.eye, to.eye, near_, k);
         fov = glide.from.fov + (to.fov - glide.from.fov) * k; dressed(0); suit *= mode === "out" ? smooth(0.7, 1, k) : 0; draw(dt, eye, glide.from.turn.clone().slerp(to.turn, k), fov); drawShip(dt, fov); if (glide.t >= 1) { mode = mode === "out" ? "foot" : "ship"; glide = null; if (mode === "ship") offFoot(); }
