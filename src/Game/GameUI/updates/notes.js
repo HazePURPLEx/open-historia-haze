@@ -53,6 +53,23 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Game/Space/life/wild/.
+  {
+    id: "2027-01-animals-stand-firm",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "Animals that stand on the ground",
+      items: [
+        "Animals walk without sliding. A foot stays where it is set down until it takes its next step, on hills and stones too.",
+        "In the sun every animal throws a shadow in its own shape.",
+        "Herds no longer stand inside each other, and animals walk round stones and trees.",
+        "Snow and sand drifts no longer swallow their feet.",
+        "The game no longer stops for a moment when a kind of animal first comes into sight, and none springs up out of nothing.",
+        "The Rimehorn has the creased hide of a real rhinoceros.",
+      ],
+    }],
+  },
   {
     id: "2026-12-clothes-hang-well",
     kind: "minor",
