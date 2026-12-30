@@ -1,5 +1,6 @@
 /*! Open Historia — what the Naiun build with, and how things look through dark water © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // More kinds for ../stuff.js (its `extra`). Deep blue, mauve and sea blue; the only light is light blue and comes from inside. Water stands between everything: red goes first, blue last.
+import { KIND } from "../shapes.js";
 import { HEART } from "./plan.js";
 
 /** `skin`: grown limbs with rows of small lights; `veil`: thin and lit from behind; `dome`: a clear shell with a room in it; `ribs`: light between dark ribs; `ice`; `coral`; `polyp`: its lit ends; `silt`; `scales`: the paving; `rock`; `weed`; `wing`: rays and fish. */
@@ -47,4 +48,4 @@ else if(k==81.){c*=.55+.7*mid.r+.25*(fine.g-.5);c*=1.-.4*smoothstep(.5,.8,wide.r
 else if(k==82.){c*=.55+.5*mid.r+.5*smoothstep(0.,14.,q.y);c*=1.-.35*smoothstep(.06,.0,abs(q.x));glow=c*(.10+.10*day);rough_=.45;}
 else if(k==83.){float e=abs(q.x);c=mix(vec3(.012,.018,.035),vec3(.05,.045,.10),mid.r)*(1.+.6*step(0.,-N.y));float dots=smoothstep(.10,.05,length(vec2(fract(q.y*7.)-.5,(e-.32-.3*q.y*(1.-q.y))*6.)));glow=${LIT}*(dots*.9+.35*smoothstep(.965,1.,e))*step(.02,luck)+(vec3(.012,.055,.085)+vec3(.02,.012,.04)*mid.r)*max(N.y,0.)*(.6+.6*e);rough_=.35;}
 `;
-export const NAIUN = Object.freeze({ key: "deep", head: WATER, kinds: KINDS, seen: "seenDeep", chips: 0 });
+export const NAIUN = Object.freeze({ key: "deep", uses: [KIND.lamp], head: WATER, kinds: KINDS, seen: "seenDeep", chips: 0 });

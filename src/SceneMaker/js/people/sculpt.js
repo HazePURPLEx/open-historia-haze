@@ -39,11 +39,11 @@ export const finder = (pos, only = null) => {
 };
 /** near: which points each is joined to; faces: which triangles are round it; rim: it is on an edge of the skin; twin: the point across the middle (itself in the
     middle, -1 where there's none); across: whose twin each is; riders: loose bits (lashes, teeth) as { i, on, w }, which go wherever the skin round them goes. */
-export const knit = (pos, tri) => {
+export const knit = (pos, tri, own = pos.length / 3) => {
   const n = pos.length / 3, seen = new Map(), pairs = [], face = []; for (let t = 0; t < tri.length; t += 3) for (let c = 0; c < 3; c += 1) { const a = tri[t + c], b = tri[t + (c + 1) % 3], k = Math.min(a, b) * 1048576 + Math.max(a, b); face.push(a, t / 3); seen.set(k, (seen.get(k) || 0) + 1); }
   const rim = new Uint8Array(n); for (const [k, times] of seen) { const a = Math.floor(k / 1048576), b = k % 1048576; pairs.push(a, b, b, a); if (times === 1) rim[a] = rim[b] = 1; }
   let near = lists(n, pairs); const part = new Int32Array(n).fill(-1), size = []; for (let i = 0; i < n; i += 1) { if (part[i] >= 0) continue; const go = [i], me = size.length; part[i] = me; let many = 0; while (go.length) { const a = go.pop(); many += 1; for (let j = near.start[a]; j < near.start[a + 1]; j += 1) { const b = near.of[j]; if (part[b] < 0) { part[b] = me; go.push(b); } } } size.push(many); }
-  const most = Math.max(...size), loose = (i) => size[part[i]] < Math.min(300, most), riders = [], main = finder(pos, (i) => !loose(i));
+  const most = Math.max(...size), loose = (i) => i < own && size[part[i]] < Math.min(300, most), riders = [], main = finder(pos, (i) => !loose(i));
   for (let i = 0; i < n; i += 1) if (loose(i)) { const l = []; for (let r = .012; r < .2 && l.length < 3; r *= 2) { l.length = 0; main(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2], r, (j, d) => l.push([d, j])); } if (!l.length) continue; l.sort((a, b) => a[0] - b[0]); l.length = Math.min(l.length, 8); const w = l.map(([d]) => 1 / (d + 4e-6)), all = w.reduce((a, b) => a + b, 0); riders.push({ i, on: l.map(([, j]) => j), w: w.map((v) => v / all) }); }
   // Two large pieces that only lie edge to edge count as joined there.
   const edge = finder(pos, (i) => rim[i] && !loose(i)); for (let i = 0; i < n; i += 1) if (rim[i] && !loose(i)) { let best = -1, far = 9; edge(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2], .03, (j, d) => { if (part[j] !== part[i] && d < far) { far = d; best = j; } }); if (best >= 0) pairs.push(i, best, best, i); } near = lists(n, pairs);

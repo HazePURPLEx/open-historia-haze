@@ -31,9 +31,9 @@ export const createPavements = ({ edges, nodes }, off) => {
 export const createStrollers = ({ scene, base, many = 13, load = () => loadPeople({ base, light: false }), named = "Passer", dress = (_, its) => its }) => {
   const all = []; let from = null, begun = false, gone = false, net = null, paves = null, near = [], was = null, seed = 1;
   const luck = () => hash((seed += 1), 7, 57), length = (line) => { let sum = 0; for (let n = 3; n < line.length; n += 3) sum += Math.hypot(line[n] - line[n - 3], line[n + 1] - line[n - 2]); return sum; };
-  const come = async () => {
-    try { from ??= await load(); } catch { return; }
-    for (let n = 0; n < many && !gone; n += 1) { const who = BOTH[n % 2], person = from.create(who), its = dress(who, newcomer(who, `${named} ${n * 7 + 3}`, { age: 21 + Math.floor(hash(n, 3, 58) * 46) })); await person.settled; person.setShape(its.shape); await person.setLook(its.look); await person.settled; if (gone) { person.dispose(); return; } const group = new Group(), body = new Body(who).attach(person); group.add(person.root); group.visible = false; scene.add(group); const one = { person, group, body, x: new Float64Array(SIZE), stand: body.stand, wide: Math.abs(body.l[0].wide), speed: 0, step: hash(n, 1, 58), seconds: n * 3, luck: (n * 0.37 + 0.13) % 1, line: null }; hangFree(person); one.rough = roughly(person.root, 0.035); all.push(one); await new Promise((go) => { setTimeout(go, 0); }); }
+  let there = false; const come = async () => {
+    try { from ??= await load(); } catch { there = true; return; }
+    for (let n = 0; n < many && !gone; n += 1) { const who = BOTH[n % 2], its = dress(who, newcomer(who, `${named} ${n * 7 + 3}`, { age: 21 + Math.floor(hash(n, 3, 58) * 46) })), person = from.create(who, its); await person.settled; if (gone) { person.dispose(); return; } const group = new Group(), body = new Body(who).attach(person); group.add(person.root); group.visible = false; scene.add(group); const one = { person, group, body, x: new Float64Array(SIZE), stand: body.stand, wide: Math.abs(body.l[0].wide), speed: 0, step: hash(n, 1, 58), seconds: n * 3, luck: (n * 0.37 + 0.13) % 1, line: null }; hangFree(person); one.rough = roughly(person.root, 0.035); all.push(one); await new Promise((go) => { setTimeout(go, 0); }); } there = true;
   };
   const start = (one, line, road, s = 0) => { one.line = line; one.road = road; one.long = length(line); one.s = s; one.at = 0; one.gone = 0; };
   const place = (one, him, far0, far1) => { for (let n = 0; n < 24 && near.length; n += 1) { const id = near[Math.floor(luck() * near.length)], on = luck() < 0.5 ? 1 : -1, side = luck() < 0.5 ? 1 : -1, line = paves.line(id, on, side); if (!line) continue; start(one, line, [id, on, side]); one.s = luck() * one.long; walk(one, 0); const d = Math.hypot(one.px - him[0], one.pz - him[1]); if (d < far0 || d > far1 || all.some((other) => other !== one && other.line && Math.hypot(other.px - one.px, other.pz - one.pz) < 3)) { one.line = null; continue; } return; } };
@@ -43,7 +43,7 @@ export const createStrollers = ({ scene, base, many = 13, load = () => loadPeopl
   };
   const back = (one) => { const [id, on, side] = one.road, line = paves.line(id, -on, -side); if (!line) { one.line = null; return; } let best = 0, least = Infinity; for (let n = 0; n < line.length; n += 3) { const d = Math.hypot(line[n] - one.px, line[n + 1] - one.pz); if (d < least) { least = d; best = n; } } const rest = line.slice(Math.min(best + 3, line.length - 3)); start(one, [one.px, one.pz, one.py, ...rest], [id, -on, -side]); };
   return {
-    all, get many() { return all.filter(({ line }) => line).length; },
+    all, /** They are fetched and dressed now, not when he first comes near. Gives whether all of them are there. */ come() { if (!begun) { begun = true; void come(); } return there; }, get many() { return all.filter(({ line }) => line).length; },
     /** The streets they have: a net, and how far the nearest house is from a spot. */
     over(next, off) { net = next; paves = net ? createPavements(net, off) : null; was = null; near = []; for (const one of all) { one.line = null; one.group.visible = false; } },
     /** `him`: [x, z] on the net's map; `foot`: he stands there; `here(x, z, y, out)`: where that is in the picture. */

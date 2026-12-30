@@ -20,6 +20,10 @@ In the Editor, under Extras, there is a new kind: **Ridged horn**. It is cut off
 - On the body and on the plain face without a head of its own the skin does not rise; there less of the foot is skin.
 - Its picture holds only how light each point is beside the rest. The colour is the one chosen, so black, bone and red all keep their grooves.
 
+## Which way it curls
+
+It was cut from a temple, so by itself it curls to the side. On the forehead, the crown, the ears, the cheeks, the chin, the nape and the upper back it is turned by 110 degrees first (`BACK` in `parts.js`), so that a pair curls back or up. Before that, a pair on the forehead crossed before the eyes and one on the crown curled into the skull. On the forehead its foot also stands 16 mm higher and 8 mm further out, as it is wider than the other horns. Where somebody pressed a place themselves nothing is turned.
+
 ## Tried
 
 - `real.test.js`: the files; bending at both ends of every slider; on a woman's and a man's head each foot wholly in the skin and the rest out of it; the skin back as it was; eyes and mouth unmoved; every place; fetched late, not at all, or after the person has gone.
