@@ -53,20 +53,6 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
-  // Game/Space/people/castOf.js.
-  {
-    id: "2027-01-in-and-out-of-your-ship",
-    kind: "minor",
-    date: "2026-12-30",
-    banners: [{
-      title: "In and out of your ship",
-      items: [
-        "As you climb back into your ship in a colony, the graphics card gets back at once what the people outside needed: their skins, hair and clothes. It used to happen some time later.",
-        "The same goes for the people of a town on Earth and of a space port, once you leave.",
-        "Everybody looks as they did.",
-      ],
-    }],
-  },
   // The underside of the chin is no longer faded out with the neck
   {
     id: "2027-01-no-hole-under-the-chin",
