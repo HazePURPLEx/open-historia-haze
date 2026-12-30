@@ -14,22 +14,25 @@ export const sinks = (flat, step) => Math.max(0, 0.95 - flat) * step * 1.5;
 export const evens = (fine) => smooth(40, 110, fine);
 /** What it looks like from up there: how high it lies over its water in patches of some kilometres, wet ones under 0. [how far apart, how much] */
 export const PATCHES = Object.freeze([[7300, 1.5], [2900, 1.1], [1150, 0.8], [470, 0.4]]);
-/** The edges of a crust don't follow the slope as those of a swamp do: how much higher or lower they lie here, in metres. `ripple`: height.js. */
-export const wander = (ripple, X, Y, Z) => ripple(X / 170, Y / 170 + 3, Z / 170) * 9 + ripple(X / 37, Y / 37 + 5, Z / 37) * 3;
 /** Rivers of lava between plates of crust: how far apart the lines they follow lie, and half how wide they are, in metres. */
 export const RIVERS = Object.freeze([[5200, 42], [950, 11], [310, 4], [120, 1.3]]);
-/** In place of humps: how high a place lies over the lava beside it, before it is rounded off. `heat`: how much of the world's own map glows there, 0 to 1: there the rivers are wide, and the plates islands. */
+/** How far the land round a wide river, or a lake, goes down to it: in metres, and in half its width. */
+const DALE = [120, 1.1];
+/** In place of humps: how high a place lies over the lava beside it, before it is rounded off. `heat`: how much of the world's own map glows there, 0 to 1: there the rivers are wide, and the plates islands.
+    Gives { up, dale: how much it lies in the dale of a wide river, 0 to 1: there the land has no hills, however far apart its points are }, the same object each time. */
+const bed = { up: 0, dale: 0 };
 export const cracked = (ripple, X, Y, Z, fine, heat = 0) => {
-  let up = 5; for (const [apart, narrow] of RIVERS) {
-    const half = narrow + (apart * 0.17 - narrow) * heat; if (half < fine * 1.2) continue; // (Its bed would be all corners, or a row of holes: there it is only drawn on the ground, lines.js.)
-    const off = (ripple(X / apart + 31, Y / apart, Z / apart + 7) + 0.09 * ripple((X / apart) * 4.7, (Y / apart) * 4.7 + 9, (Z / apart) * 4.7)) * apart * 0.6; up = Math.min(up, (Math.abs(off) - half) * 0.55);
-  } return Math.max(-3, up);
+  let up = 5, dale = 0; for (const [apart, narrow] of RIVERS) {
+    const half = narrow + (apart * 0.17 - narrow) * heat, wide = smooth(30, 110, half); if (half < fine * 1.2 && !wide) continue; // (Its bed would be all corners, or a row of holes: there it is only drawn on the ground, lines.js.)
+    const off = (ripple(X / apart + 31, Y / apart, Z / apart + 7) + 0.09 * ripple((X / apart) * 4.7, (Y / apart) * 4.7 + 9, (Z / apart) * 4.7)) * apart * 0.6, beside = Math.abs(off) - half; if (wide) dale = Math.max(dale, wide * (1 - smooth(0, DALE[0] + DALE[1] * half, beside))); if (half >= fine * 1.2) up = Math.min(up, beside * 0.55);
+  } bed.up = Math.max(-3, up); bed.dale = dale; return bed;
 };
-/** `h`: how high the land would lie; `hump`: the sum of HUMPS there, about 0; `bog`: worldThemes.js; `fine`: how far apart the ground's points lie, in metres. Gives { high, water }, the same object each time. */
-export const bogged = (h, hump, { step, dry, deep, lava = false }, fine = 0) => {
-  const level = Math.round(h / step) * step, t = (h - level) / step, up = dry + hump, top = lava ? 2.2 : TOP, floor = up > 0 ? top * (1 - Math.exp(-up * 0.8 / top)) : -deep * (1 - Math.exp(up * 1.6 / deep)); let high = floor;
-  // (A bank that is narrower than the points lie apart would come out as a row of teeth, so further off those of a crust are wider.)
-  const bank = lava ? Math.min(0.5, 0.18 + Math.max(0, fine - 1.4) * 0.1) : BANK;
-  if (t > 0.5 - bank) high += (step + LIP - floor) * smooth(0.5 - bank, 0.5, t); else if (t < bank / 2 - 0.5) high += (LIP - floor) * smooth(bank / 2 - 0.5, -0.5, t);
+/** `h`: how high the land would lie; `hump`: the sum of HUMPS there, about 0; `bog`: worldThemes.js. Gives { high, water }, the same object each time. */
+export const bogged = (h, hump, { step, dry, deep, lava = false }) => {
+  const up = dry + hump, top = lava ? 2.2 : TOP, floor = up > 0 ? top * (1 - Math.exp(-up * 0.8 / top)) : -deep * (1 - Math.exp(up * 1.6 / deep));
+  // (Lava runs: it lies on the land's own slope and has no steps. Those could only be seen from close by, and would grow out of a smooth lake as he comes down to it.)
+  if (lava) { it.high = h + floor; it.water = h; return it; }
+  const level = Math.round(h / step) * step, t = (h - level) / step; let high = floor;
+  if (t > 0.5 - BANK) high += (step + LIP - floor) * smooth(0.5 - BANK, 0.5, t); else if (t < BANK / 2 - 0.5) high += (LIP - floor) * smooth(BANK / 2 - 0.5, -0.5, t);
   it.high = level + high; it.water = level; return it;
 };
