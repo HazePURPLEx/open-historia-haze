@@ -53,6 +53,18 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // docs/integration/humanoids/PROGRESS.md
+  {
+    id: "2027-01-nineteen-bold-faces",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Many more people in the Editor",
+      items: [
+        "Nineteen more women, from 33 to 57, are in the Editor: Aoife, Edith, Esther, Giselle, Hoshiko, Hyunjoo, Layla, Ludmila, Monique, Octavia, Padma, Philomena, Ratna, Roxana, Sarita, Suling, Ursula, Wanjiru and Yolanda. They have bolder features: strong noses, long or square jaws, high cheekbones.",
+      ],
+    }],
+  },
   // SceneMaker/js/page/page.js, move/starts.js, stage/stage.js.
   {
     id: "2027-01-scenes-smoothly",
