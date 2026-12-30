@@ -6,6 +6,9 @@
 // Pure, and runs in bare node.
 
 import { spaceAYear } from "./space/program.js";
+import { allowancesFor } from "./affairs.js";
+import { aiTakings } from "./ais.js";
+import { giftRoyaltiesFor } from "./paragonsLedger.js";
 import { ageOn, bornFromAge, hasStopped, isAgeless, normalizeBorn } from "./ages.js";
 import { CIRCLE_MOST, STAGES, isStranger, knowsAge, normalizeCircle, withPerson } from "./circle.js";
 import { researchAYear } from "./science.js";
@@ -98,10 +101,15 @@ const streetsAYear = (world, date) => {
   const to = isGameDate(date) ? addGameDays(date, 365) : "";
   return Math.round((to ? turfPaymentsFor(world?.character, date, to).filter((one) => !one.to).reduce((sum, one) => sum + one.amount, 0) : 0) + tradeMonth(world, "", { his: true }) * 12);
 };
+// What comes in untaxed and by the day, for him and not for one of his identities: royalties on his gifts and what a lover pays him (GitHub report 249).
+const paidByTheDay = (world, date) => {
+  const to = isGameDate(date) ? addGameDays(date, 365) : "";
+  return to ? [...giftRoyaltiesFor(world?.character, date, to), ...allowancesFor(world?.household, date, to)].filter((one) => !one.to).reduce((sum, one) => sum + one.amount, 0) : 0;
+};
 // What a year brings him and costs him, by the whole of his records: { in, out, tax, own }. The one sum for the Overview, the Wealth page and
 // the phone's Bank, which each left something else out (BUGS.md B-64).
 export const moneyAYear = (world, player = "", { date = "" } = {}) => {
-  const own = hisOwnBusinesses(world, player, { date }), streets = streetsAYear(world, date), sums = yearlyMoney(world?.character, player, { press: pressOfficerOf(world)?.salary || 0, units: keepAYear(world?.hisUnits, date, keepPart(world)), own, space: spaceAYear(world, date), seats: seatsAYear(world, date), given: followersYear(world, date), date });
+  const own = hisOwnBusinesses(world, player, { date }), streets = streetsAYear(world, date), sums = yearlyMoney(world?.character, player, { press: pressOfficerOf(world)?.salary || 0, units: keepAYear(world?.hisUnits, date, keepPart(world)), own, space: spaceAYear(world, date), seats: seatsAYear(world, date), given: followersYear(world, date) + paidByTheDay(world, date), trading: aiTakings(world?.character, 365).reduce((sum, one) => sum + one.amount, 0), date });
   const research = researchAYear(world?.science, normalizeCharacter(world?.character).settings.fortuneStat);
   return { ...sums, in: sums.in + streets, out: sums.out + research, own, streets, research };
 };
