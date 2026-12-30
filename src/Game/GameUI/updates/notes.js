@@ -57,7 +57,7 @@ const NEW_UPDATES = [
   {
     id: "2026-12-ships-on-the-bar",
     kind: "minor",
-    date: "2026-12-30",
+    date: "2027-01-03",
     banners: [{
       title: "Your ships, one press away",
       items: [
