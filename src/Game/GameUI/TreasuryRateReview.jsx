@@ -1,5 +1,6 @@
 /*! Open Historia - explicit source-backed future Treasury rate review. AGPL-3.0-or-later. */
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { shownGameDate } from "../../runtime/gameDates.js";
 import { JSON_URLS } from "../../runtime/assets.js";
 import { captureTreasuryRateReview, previewCapturedTreasuryRateAmendment, commitTreasuryRateReview } from "../../runtime/nationalTreasuryReview.js";
 import { CONFIRM_FUTURE_FISCAL_RATES } from "../../runtime/nationalTreasuryWorld.js";
@@ -134,11 +135,11 @@ export default function TreasuryRateReview({ target, owner, onClose }) {
           <label>{uiString("Recorded government event")}
             <select value={form.sourceId} disabled={blocked} onChange={e => change("sourceId", e.target.value)}>
               <option value="">{uiString("Select an event")}</option>
-              {capture.events.map(row => <option key={row.id} value={row.id}>{row.date} — {row.title || row.id}</option>)}
+              {capture.events.map(row => <option key={row.id} value={row.id}>{shownGameDate(row.date)} — {row.title || row.id}</option>)}
             </select>
           </label>
-          {event && <div className="oh-treasury-source" data-no-translate><strong>{event.title}</strong><div>{event.date}</div><p>{event.description}</p></div>}
-          <p className="oh-treasury-muted">{uiString("Effective date must be later than the latest recorded policy or current game date.")} <span data-no-translate>{afterDate}</span></p>
+          {event && <div className="oh-treasury-source" data-no-translate><strong>{event.title}</strong><div>{shownGameDate(event.date)}</div><p>{event.description}</p></div>}
+          <p className="oh-treasury-muted">{uiString("Effective date must be later than the latest recorded policy or current game date.")} <span data-no-translate>{shownGameDate(afterDate)}</span></p>
           <label>{uiString("Effective date")}<input type="text" value={form.effectiveDate} placeholder="YYYY-MM-DD" disabled={blocked} onChange={e => change("effectiveDate",e.target.value)} /></label>
           <p className="oh-treasury-muted">{uiString("Enter exact amounts in 2026 USD per 30 game days. Ordinary expenditure excludes Project payments and loan service.")}</p>
           <label>{uiString("Revenue per 30 days")}<input inputMode="decimal" value={form.revenue} disabled={blocked} onChange={e => change("revenue",e.target.value)} /></label>
@@ -147,7 +148,7 @@ export default function TreasuryRateReview({ target, owner, onClose }) {
           {entry && <div className="oh-treasury-source">
             <strong>{uiString("Review exact future fiscal rates")}</strong>
             <dl className="oh-treasury-rows">
-              <dt>{uiString("Effective date")}</dt><dd data-no-translate>{entry.effectiveDate}</dd>
+              <dt>{uiString("Effective date")}</dt><dd data-no-translate>{shownGameDate(entry.effectiveDate)}</dd>
               <dt>{uiString("Revenue per 30 days")}</dt><dd data-no-translate>{formatTreasuryMinor(entry.monthlyCashFlows.revenueMinor)}</dd>
               <dt>{uiString("Ordinary expenditure per 30 days")}</dt><dd data-no-translate>{formatTreasuryMinor(entry.monthlyCashFlows.ordinaryExpenditureMinor)}</dd>
             </dl>

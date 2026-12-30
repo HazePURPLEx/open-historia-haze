@@ -3,7 +3,9 @@ import React,{useEffect,useState} from "react";
 import { previewMarketLoan } from "../../runtime/projectFinanceWorld.js";
 import { canonicalMinorFromModeledMoney,economicDisplayUnitLabel } from "../../runtime/economicDisplayCurrency.js";
 import { parseFinanceMillions } from "../../runtime/recordedLoanDraft.js";
-import { formatTreasuryMinor } from "../../runtime/nationalTreasuryView.js";
+import { formatTreasuryMinor, parseTreasuryMajorInput } from "../../runtime/nationalTreasuryView.js";
+import { digitsOfSum } from "../../runtime/amounts.js";
+import { shownGameDate } from "../../runtime/gameDates.js";
 import { uiString } from "../../runtime/translator.js";
 
 export function MarketBorrowingPanel({review,displayCurrency,mayEdit,onAccept,onBack,styles}){
@@ -14,7 +16,9 @@ export function MarketBorrowingPanel({review,displayCurrency,mayEdit,onAccept,on
   const change=(setter,value)=>{setter(value);setQuote(null);setError("");};
   const requestOffer=()=>{
     try{
-      const amountMinor=canonicalMinorFromModeledMoney(parseFinanceMillions(amount),2,displayCurrency);
+      // A bare number is millions, as the field says; a sum with its size in words ("20 billion") is that sum.
+      const sum=digitsOfSum(amount),typedMinor=sum===amount.trim()?parseFinanceMillions(amount):parseTreasuryMajorInput(sum);
+      const amountMinor=canonicalMinorFromModeledMoney(typedMinor,2,displayCurrency);
       if(!Number.isSafeInteger(amountMinor)||amountMinor<=0)throw Error(uiString("Enter a positive amount in millions."));
       setQuote(previewMarketLoan({world:review.world,game:review.game,request:{market,amountMinor,years:Number(years)}}));setError("");
     }catch(error){setQuote(null);setError(String(error?.message||error));}
@@ -41,7 +45,7 @@ export function MarketBorrowingPanel({review,displayCurrency,mayEdit,onAccept,on
         <div style={gridStyle}>
           <div><small style={mutedStyle}>{uiString("Annual interest rate")}</small><strong style={{display:"block"}} data-no-translate>{(offer.annualRateBps/100).toFixed(2)}%</strong></div>
           <div><small style={mutedStyle}>{uiString("Annual interest:")}</small><strong style={{display:"block"}} data-no-translate>{format(offer.annualInterestMinor)}</strong></div>
-          <div><small style={mutedStyle}>{uiString("Maturity")}</small><strong style={{display:"block"}} data-no-translate>{offer.maturity}</strong></div>
+          <div><small style={mutedStyle}>{uiString("Maturity")}</small><strong style={{display:"block"}} data-no-translate>{shownGameDate(offer.maturity)}</strong></div>
           <div><small style={mutedStyle}>{uiString("Repayment term")}</small><strong style={{display:"block"}}>{offer.years} {uiString(offer.years===1?"year":"years")}</strong></div>
         </div>
         <span style={mutedStyle}>{uiString("Interest is due every 365 game days; principal and remaining interest at maturity. Unpaid amounts become arrears.")}</span>

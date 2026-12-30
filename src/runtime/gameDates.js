@@ -185,6 +185,9 @@ export const formatGameDateReadable = (value, pattern = "D MMMM YYYY") => {
   return String(pattern).replace(/YYYY|MMMM|MMM|MM|M|DD|Do|D/g, (token) => tokens[token]);
 };
 
+// A record's day as the screens write it; words that are no date stay as they are.
+export const shownGameDate = (value) => formatGameDateReadable(value) || String(value ?? "");
+
 // A short date in a player's language ("1 janv. 2016", "2016年1月1日"), its
 // order and month names the browser's own. Years before AD 1, and a language
 // the browser does not know, keep the English form ("D MMM YYYY"), the one the

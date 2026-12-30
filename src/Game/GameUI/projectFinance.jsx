@@ -15,7 +15,7 @@ import { projectOwnerOf, ownerMeans, projectFundingProjection } from "../../runt
 import { isProjectOpen, isBelief } from "../../runtime/projects.js";
 import { canonicalMinorFromModeledMoney, economicDisplayUnitLabel, formatEconomicDisplayValue } from "../../runtime/economicDisplayCurrency.js";
 import { parseFinanceMillions } from "../../runtime/recordedLoanDraft.js";
-import { compareGameDates, addGameDays } from "../../runtime/gameDates.js";
+import { compareGameDates, addGameDays, shownGameDate } from "../../runtime/gameDates.js";
 import { reviewRecordedLoan } from "../AI/projectFinanceReview.js";
 import { uiString } from "../../runtime/translator.js";
 
@@ -160,12 +160,19 @@ export const ProjectFinancePanel = ({ displayCurrency, onClose, onOpenProject, o
     };
   }, []);
 
+  // With nothing drafted there is nothing to confirm: the page reads the changed record again by itself. A draft
+  // keeps waiting for its author, who is told that the campaign changed under it.
+  const modeRef = useRef(mode);
+  useEffect(() => { modeRef.current = mode; }, [mode]);
   useEffect(() => {
+    let reading = 0;
     const invalidate = () => {
       if (!committingRef.current) {
         setStale(true);
         setConfirmed(false);
         abortRef.current?.abort();
+        window.clearTimeout(reading);
+        reading = window.setTimeout(() => { if (modeRef.current === "list" && !committingRef.current) void refresh(); }, 250);
       }
     };
     const close = () => onClose();
@@ -173,6 +180,7 @@ export const ProjectFinancePanel = ({ displayCurrency, onClose, onOpenProject, o
     for (const eventName of events) window.addEventListener(eventName, invalidate);
     window.addEventListener("oh:active-game-changed", close);
     return () => {
+      window.clearTimeout(reading);
       for (const eventName of events) window.removeEventListener(eventName, invalidate);
       window.removeEventListener("oh:active-game-changed", close);
     };
@@ -519,7 +527,7 @@ export const ProjectFinancePanel = ({ displayCurrency, onClose, onOpenProject, o
             {status}
           </div>
         )}
-        {stale && (
+        {stale && mode !== "list" && (
           <div style={cardStyle}>
             <strong>Campaign changed</strong>
             <span style={mutedStyle}>Refresh before confirming any financial record.</span>
@@ -538,9 +546,10 @@ export const ProjectFinancePanel = ({ displayCurrency, onClose, onOpenProject, o
         {review && mode === "list" && tab === "overview" && (
           <>
             <div style={gridStyle}>
-              <button type="button" style={{...buttonStyle,color:"var(--oh-ui-accent, #54b9db)"}} disabled={!mayEdit||treasuryView?.status!=="settled"} onClick={()=>setMode("market")}>{uiString("Borrow money")}</button>
-              <button type="button" style={buttonStyle} disabled={!mayEdit||treasuryView?.status!=="settled"} onClick={()=>{setStatus("");setMode("recorded");}}>{uiString("Review recorded loan")}</button>
+              <button type="button" style={{...buttonStyle,color:"var(--oh-ui-accent, #54b9db)",opacity:!stale&&treasuryView?.status!=="settled"?.45:1}} disabled={!mayEdit||treasuryView?.status!=="settled"} onClick={()=>setMode("market")}>{uiString("Borrow money")}</button>
+              <button type="button" style={{...buttonStyle,opacity:!stale&&treasuryView?.status!=="settled"?.45:1}} disabled={!mayEdit||treasuryView?.status!=="settled"} onClick={()=>{setStatus("");setMode("recorded");}}>{uiString("Review recorded loan")}</button>
             </div>
+            {treasuryView?.openingAvailable&&<div style={mutedStyle}>{uiString("Loans are paid into the Treasury: assess its opening first.")}</div>}
             <NationalTreasuryCard target={review.actor} shared={false} own financeOverview />
             {runway&&<div style={cardStyle}><small style={mutedStyle}>{uiString("Projected monthly cash flow")}</small><strong data-no-translate>{formatFiscalMinor(runway.monthlyNetMinor,displayCurrency)}</strong>
               {runway.warning&&<strong role="status" style={{color:"#fbbf24"}}>{runway.exhausted?uiString("Treasury cash exhausted"):runway.arrears?uiString("Outstanding ordinary arrears"):uiString("Estimated cash runway: {{days}} days",{days:runway.days})}</strong>}
@@ -560,7 +569,7 @@ export const ProjectFinancePanel = ({ displayCurrency, onClose, onOpenProject, o
                 {[[uiString("Outstanding loans"),totalDisplay(entry=>entry.outstandingMinor)],[uiString("Restricted project funds"),totalDisplay(entry=>entry.remainingMinor)],[uiString("Undrawn credit"),totalDisplay(entry=>entry.undrawnMinor)],[uiString("Overdue debt payments"),totalDisplay(entry=>BigInt(entry.arrearsPrincipalMinor)+BigInt(entry.arrearsInterestMinor))]].map(([label,value])=><div key={label}><div style={mutedStyle}>{label}</div><strong data-no-translate>{value}</strong></div>)}
               </div>
             </details>}
-            {nextMaturity && <div style={cardStyle}><span style={mutedStyle}>{uiString("Next recorded maturity")}</span><strong>{lenderLabelOf(nextMaturity.terms)}</strong><span data-no-translate>{nextMaturity.terms.maturity} · {amountDisplay(nextMaturity.outstandingMinor)} {economicDisplayUnitLabel(displayCurrency)}</span><span style={mutedStyle}>{uiString("Outstanding principal, excluding future accrued interest")}</span></div>}
+            {nextMaturity && <div style={cardStyle}><span style={mutedStyle}>{uiString("Next recorded maturity")}</span><strong>{lenderLabelOf(nextMaturity.terms)}</strong><span data-no-translate>{shownGameDate(nextMaturity.terms.maturity)} · {amountDisplay(nextMaturity.outstandingMinor)} {economicDisplayUnitLabel(displayCurrency)}</span><span style={mutedStyle}>{uiString("Outstanding principal, excluding future accrued interest")}</span></div>}
             <button style={buttonStyle} onClick={() => setTab("agreements")}>{uiString("View agreements")}</button>
             <details style={mutedStyle}>
               <summary>{uiString("How funding works")}</summary>
@@ -577,7 +586,7 @@ export const ProjectFinancePanel = ({ displayCurrency, onClose, onOpenProject, o
                   <span style={mutedStyle}>{facility.drawnMinor ? "Disbursed" : "Signed, undrawn"}</span>
                 </div>
                 <div>
-                  <strong data-no-translate>{formatMajorUnits(facility.terms.originalLimitMinor, facility.terms.minorDigits)} {facility.terms.currency}</strong>
+                  <strong data-no-translate>{formatMajorUnits(facility.terms.originalLimitMinor, facility.terms.minorDigits).replace(/^\d+/, (digits) => digits.replace(/\B(?=(\d{3})+$)/g, ","))} {facility.terms.currency}</strong>
                   <div style={mutedStyle}>Original contractual denomination</div>
                 </div>
                 <div style={gridStyle}>
@@ -592,7 +601,7 @@ export const ProjectFinancePanel = ({ displayCurrency, onClose, onOpenProject, o
                     ["Principal repaid", amountDisplay(facility.principalPaidMinor)],
                     ["Interest paid", amountDisplay(facility.interestPaidMinor)],
                     ["Principal and interest arrears", amountDisplay(facility.arrearsPrincipalMinor + facility.arrearsInterestMinor)],
-                    ["Maturity", facility.terms.maturity],
+                    ["Maturity", shownGameDate(facility.terms.maturity)],
                   ].map(([label, value]) => (
                     <div key={label}>
                       <div style={mutedStyle}>{label}</div>
@@ -604,7 +613,7 @@ export const ProjectFinancePanel = ({ displayCurrency, onClose, onOpenProject, o
                   {facility.terms.repaymentSource==="treasury"?<>{uiString("Annual interest:")} {facility.terms.annualRateBps/100}% / {uiString("Annual coupon; principal at maturity")}</>:<>Annual interest: {facility.terms.annualRateBps / 100}% · Actual/365 · Single maturity. Source: {review.events.find((event) => event.id === facility.terms.sourceEventId)?.title || facility.terms.sourceEventId}</>}
                 </div>
                 {facility.terms.repaymentSource==="treasury"&&!facility.terms.earmark?<div style={mutedStyle}>{uiString("Unrestricted government borrowing")}</div>:<div style={mutedStyle}>Eligible projects: {facility.terms.projectIds.map(projectName).join(", ")}</div>}
-                {facility.terms.contractDate&&<div style={mutedStyle}><span data-no-translate>{facility.terms.contractDate}</span> · {review.events.find(event=>event.id===facility.terms.sourceEventId)?.title||facility.terms.sourceEventId}{facility.terms.earmark&&<p data-no-translate>{facility.terms.earmark}</p>}</div>}
+                {facility.terms.contractDate&&<div style={mutedStyle}><span data-no-translate>{shownGameDate(facility.terms.contractDate)}</span> · {review.events.find(event=>event.id===facility.terms.sourceEventId)?.title||facility.terms.sourceEventId}{facility.terms.earmark&&<p data-no-translate>{facility.terms.earmark}</p>}</div>}
                 {facility.terms.earmark&&projects.some(p=>!facility.terms.projectIds.includes(p.id))&&<button style={buttonStyle} disabled={!mayEdit} onClick={()=>switchMode("extendEligibility",facility)}>{uiString("Add eligible Project")}</button>}
                 {facility.buckets.filter((bucket) => bucket.remainingMinor > 0).map((bucket) => (
                   <div key={bucket.id} style={{ ...cardStyle, padding: "0.6rem" }}>
@@ -648,7 +657,7 @@ export const ProjectFinancePanel = ({ displayCurrency, onClose, onOpenProject, o
                     .slice(-30)
                     .map((receipt) => (
                       <div key={receipt.id} data-no-translate>
-                        {receipt.date} · {receipt.type} · {receipt.amountMinor
+                        {shownGameDate(receipt.date)} · {receipt.type} · {receipt.amountMinor
                           ? canonicalDisplay(receipt.amountMinor)
                           : receipt.type === "service"
                             ? canonicalDisplay(receipt.interestMinor + receipt.principalMinor)
@@ -685,11 +694,11 @@ export const ProjectFinancePanel = ({ displayCurrency, onClose, onOpenProject, o
                   <strong>{uiString(historyLabels[row.kind]||row.kind)}</strong>
                   {row.amountMinor!==null&&<strong data-no-translate>{formatFiscalMinor(row.amountMinor,displayCurrency)}</strong>}
                 </div>
-                <span data-no-translate style={mutedStyle}>{row.fromDate?row.fromDate+" - ":""}{row.date}{name?" ? "+name:""}</span>
+                <span data-no-translate style={mutedStyle}>{row.fromDate?shownGameDate(row.fromDate)+" - ":""}{shownGameDate(row.date)}{name?" · "+name:""}</span>
                 {row.expensePurpose&&<span style={mutedStyle} data-no-translate>{row.expensePurpose}</span>}
                 {row.modeledForeignFunding&&<span style={mutedStyle}>{uiString("Modeled foreign debt funding")}</span>}
                 {row.scope==="financing"&&<span style={mutedStyle}>{uiString("Financing record; not a recorded Treasury cash movement.")}</span>}
-                {row.restrictedMinor&&BigInt(row.restrictedMinor)>0n&&<span style={mutedStyle}>{uiString("Restricted loan-funded portion")}: <span data-no-translate>{formatFiscalMinor(row.restrictedMinor,displayCurrency)}</span> ? {uiString("Change in liquid cash")}: <span data-no-translate>{formatFiscalMinor(row.cashDeltaMinor,displayCurrency)}</span></span>}
+                {row.restrictedMinor&&BigInt(row.restrictedMinor)>0n&&<span style={mutedStyle}>{uiString("Restricted loan-funded portion")}: <span data-no-translate>{formatFiscalMinor(row.restrictedMinor,displayCurrency)}</span> · {uiString("Change in liquid cash")}: <span data-no-translate>{formatFiscalMinor(row.cashDeltaMinor,displayCurrency)}</span></span>}
                 <div style={flexStyle}>
                   {projectExists&&onOpenProject&&<button style={buttonStyle} onClick={()=>onOpenProject(row.projectId)}>{uiString("View project")}</button>}
                   {row.facilityIds?.map(id=>{
@@ -739,9 +748,9 @@ export const ProjectFinancePanel = ({ displayCurrency, onClose, onOpenProject, o
                     "sourceId",
                     [
                       ...(sourceEvent && !sourceRows.some((event) => event.id === sourceEvent.id)
-                        ? [[sourceEvent.id, `${sourceEvent.date} - ${sourceEvent.title}`]]
+                        ? [[sourceEvent.id, `${shownGameDate(sourceEvent.date)} - ${sourceEvent.title}`]]
                         : []),
-                      ...sourceRows.map((event) => [event.id, `${event.date} - ${event.title}`]),
+                      ...sourceRows.map((event) => [event.id, `${shownGameDate(event.date)} - ${event.title}`]),
                     ],
                     "Select source event",
                   )}

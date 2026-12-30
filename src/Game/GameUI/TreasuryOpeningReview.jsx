@@ -1,5 +1,6 @@
 /*! Open Historia - explicit review of a proposed Treasury opening. AGPL-3.0-or-later. */
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { shownGameDate } from "../../runtime/gameDates.js";
 import { JSON_URLS } from "../../runtime/assets.js";
 import { captureTreasuryOpeningReview, commitTreasuryOpeningReview } from "../../runtime/nationalTreasuryReview.js";
 import { CONFIRM_TREASURY_OPENING } from "../../runtime/nationalTreasuryOpening.js";
@@ -127,7 +128,7 @@ export default function TreasuryOpeningReview({ owner, onClose }) {
     {(stale || (!capture && !busy)) && <button type="button" disabled={busy} onClick={load}>{uiString("Refresh record")}</button>}
     {capture && !stale && <>
       <p className="oh-treasury-muted">{uiString("The Stats model can propose an estimated opening balance and ordinary fiscal rates. Nothing is recorded until you approve the exact estimate.")}</p>
-      <p data-no-translate>{owner} · {capture.game.gameDate} · USD 2026</p>
+      <p data-no-translate>{owner} · {shownGameDate(capture.game.gameDate)} · USD 2026</p>
       {!busy && <button type="button" disabled={blocked} onClick={() => assess(capture)}>{uiString("Request Treasury estimate")}</button>}
       {reason && !account && <p data-no-translate role="status">{reason}</p>}
       {account && assessment && <div className="oh-treasury-proposal">
@@ -151,7 +152,7 @@ export default function TreasuryOpeningReview({ owner, onClose }) {
         {assessment.evidence.length===0 && <p>{uiString("No recorded source cited. This is an estimate.")}</p>}
         {assessment.evidence.map(source=>{
           const [id,date,title,description]=JSON.parse(source);
-          return <details key={id}><summary data-no-translate>{date} · {title || id}</summary><p data-no-translate>{description}</p></details>;
+          return <details key={id}><summary data-no-translate>{shownGameDate(date)} · {title || id}</summary><p data-no-translate>{description}</p></details>;
         })}
         </details>
         <p className="oh-treasury-muted">{uiString("Accepting activates native cash settlement from the current game date. Ordinary expenditure excludes Project payments and loan service. This is not an audited historical balance.")}</p>

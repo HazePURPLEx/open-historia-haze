@@ -78,7 +78,7 @@ import { spyOperationOps } from "../../runtime/projects.js";
 import Markdown, { MarkdownStyleInjector } from "./markdown.jsx";
 import { chatTextDirection } from "../../runtime/i18n.js";
 import { uiString } from "../../runtime/translator.js";
-import { compareGameDates, formatGameDateReadable, normalizeGameDate, parseGameDate } from "../../runtime/gameDates.js";
+import { compareGameDates, formatGameDateReadable, normalizeGameDate, parseGameDate, shownGameDate } from "../../runtime/gameDates.js";
 import { getRuntimeSlice, refreshRuntimeState, subscribeRuntime } from "../../runtime/runtimeStore.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { hasActorControl, playerChatsFor, playerWriteOptions, mergeActorChatSnapshot } from "../../runtime/playerControlActions.js";
@@ -3363,7 +3363,7 @@ const InterceptView = ({ target, exchange, clarity, seal, onBack }) => {
         <button className="oh-tap" onClick={onBack} aria-label="Back" style={{ background: "none", border: "none", color: "rgba(255,255,255,0.6)", cursor: "pointer", padding: "0.2rem", display: "flex" }}><BackIcon /></button>
         <div style={{ minWidth: 0, flex: 1 }}>
         <div style={{ fontWeight: 700, fontSize: "0.9rem", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>🕵 {target} ↔ {exchange.counterpart}</div>
-        <div style={{ fontSize: "0.7rem", color: "rgba(255,255,255,0.5)" }}>{exchange.subject}{exchange.date ? " · " + readableDate(exchange.date) : ""}</div>
+        <div style={{ fontSize: "0.7rem", color: "rgba(255,255,255,0.5)" }}>{exchange.subject}{exchange.date ? " · " + shownGameDate(exchange.date) : ""}</div>
         </div>
         </div>
         <div style={{ padding: "0.6rem 1rem 0.2rem", flexShrink: 0 }}><ClarityMeter clarity={clarity} /></div>
@@ -3396,9 +3396,6 @@ const intelCard = ({ tone = "neutral" } = {}) => {
     };
     return tones[tone] || tones.neutral;
 };
-
-// A record's day as the rest of the game writes it; words that are no date stay as they are.
-const readableDate = (value) => formatGameDateReadable(value) || String(value ?? "");
 
 const IntelligenceStatCard = ({ label, value, hint = "", tone = "neutral" }) => {
     const colors = intelCard({ tone });
@@ -3502,7 +3499,7 @@ const IntelligenceAssessmentPanel = ({ assessment }) => {
             {assessment.summary && <div>{assessment.summary}</div>}
             {(assessment.confidence || assessment.source || assessment.gatheredAt) && (
                 <div style={{ marginTop: ".35rem", color: "rgba(255,255,255,.42)", fontSize: ".61rem" }}>
-                    {[assessment.confidence && `${assessment.confidence} confidence`, assessment.source, readableDate(assessment.gatheredAt)].filter(Boolean).join(" · ")}
+                    {[assessment.confidence && `${assessment.confidence} confidence`, assessment.source, shownGameDate(assessment.gatheredAt)].filter(Boolean).join(" · ")}
                 </div>
             )}
             {Array.isArray(assessment.findings) && assessment.findings.length > 0 && (
@@ -3841,7 +3838,7 @@ const SpyView = ({ playerCountry, gameDate, countries, loadingCountries, panelOp
                 <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ fontSize: ".77rem", fontWeight: 750 }}>{spy.status === "discovered" ? "🕵️ " : "🎭 "}{spy.owner}</div>
                     <div style={{ marginTop: ".12rem", fontSize: ".6rem", color: "rgba(255,255,255,.4)" }}>
-                        {spy.status === "discovered" ? "agent in custody — decide what to do" : `double agent since ${readableDate(spy.turnedAt) || "capture"} — ${spy.owner} still trusts them`}
+                        {spy.status === "discovered" ? "agent in custody — decide what to do" : `double agent since ${shownGameDate(spy.turnedAt) || "capture"} — ${spy.owner} still trusts them`}
                     </div>
                 </div>
                 {spy.status === "discovered" && <button className="oh-tap-row" onClick={() => handleExpel(spy)} style={spyBtn(false)}>Expel</button>}
@@ -3892,7 +3889,7 @@ const SpyView = ({ playerCountry, gameDate, countries, loadingCountries, panelOp
                             <div style={{ marginTop: ".45rem", display: "flex", flexDirection: "column", gap: ".38rem" }}>
                                 {recentItems.length ? recentItems.slice(0, 4).map((item, index) => (
                                     <button key={`${item.kind}-${item.title}-${index}`} className="oh-tap-row" onClick={() => { if (item.kind === "intercept") setOpen({ target: item.target, exchange: item.exchange }); else if (item.kind === "assessment") { setSelectedCountry(item.target); setSection("countries"); } else if (item.kind === "operation") setSection("operations"); else { setExpandedReport(item.report?.id || ""); setSection("reports"); } }} style={{ padding: ".42rem .5rem", borderRadius: 7, border: "1px solid rgba(255,255,255,.06)", background: "rgba(255,255,255,.02)", color: "white", cursor: "pointer", textAlign: "left", fontFamily: "sans-serif" }}>
-                                        <div style={{ display: "flex", gap: ".45rem", alignItems: "baseline" }}><strong style={{ fontSize: ".65rem", flex: 1 }}>{item.title}</strong>{item.meta && <span style={{ fontSize: ".55rem", color: "rgba(255,255,255,.3)" }}>{readableDate(item.meta)}</span>}</div>
+                                        <div style={{ display: "flex", gap: ".45rem", alignItems: "baseline" }}><strong style={{ fontSize: ".65rem", flex: 1 }}>{item.title}</strong>{item.meta && <span style={{ fontSize: ".55rem", color: "rgba(255,255,255,.3)" }}>{shownGameDate(item.meta)}</span>}</div>
                                         <div style={{ marginTop: ".15rem", fontSize: ".59rem", color: "rgba(255,255,255,.4)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{item.text}</div>
                                     </button>
                                 )) : <div style={{ fontSize: ".65rem", color: "rgba(255,255,255,.34)" }}>No private reporting has been collected yet. Deploy a network to begin receiving intelligence.</div>}
@@ -3920,7 +3917,7 @@ const SpyView = ({ playerCountry, gameDate, countries, loadingCountries, panelOp
                         </div>
                     </div>
                     <div style={{ ...panel, minHeight: 0, padding: ".8rem", overflowY: "auto", scrollbarWidth: "none" }}>
-                        <IntelligenceCountryHeader country={selectedCountryRecord} subtitle={selectedSpy ? `Active network · since ${readableDate(selectedSpy.deployedAt) || "an earlier date"}` : "No active network · public sources only"} />
+                        <IntelligenceCountryHeader country={selectedCountryRecord} subtitle={selectedSpy ? `Active network · since ${shownGameDate(selectedSpy.deployedAt) || "an earlier date"}` : "No active network · public sources only"} />
                         <div style={{ display: "grid", gridTemplateColumns: isMobile ? "repeat(2, minmax(0, 1fr))" : "repeat(4, minmax(0, 1fr))", gap: ".45rem", marginTop: ".75rem" }}>
                             <IntelligenceStatCard label="Network" value={selectedNetworkLabel} tone="neutral" />
                             <IntelligenceStatCard label="Political" value={selectedPoliticalLabel} tone="neutral" />
@@ -3961,7 +3958,7 @@ const SpyView = ({ playerCountry, gameDate, countries, loadingCountries, panelOp
                     {spies.length === 0 ? <div style={{ fontSize: ".68rem", color: "rgba(255,255,255,.34)", padding: ".25rem" }}>No networks are currently in the field.</div> : spies.map((spy) => (
                         <div key={spy.id} style={{ ...panel, padding: ".55rem .7rem" }}>
                             <div style={{ display: "flex", alignItems: "center", gap: ".5rem" }}>
-                                <div style={{ flex: 1, minWidth: 0 }}><div style={{ fontSize: ".76rem", fontWeight: 750 }}>{spy.target}</div><div style={{ marginTop: ".12rem", fontSize: ".59rem", color: "rgba(255,255,255,.4)" }}>since {readableDate(spy.deployedAt) || "an earlier date"} · network {networkQualityLabel(signalClarity(myIntel, intelligenceOf(world, spy.target)), true).toLowerCase()}{spy.suspected ? " · source integrity concern" : ""}</div></div>
+                                <div style={{ flex: 1, minWidth: 0 }}><div style={{ fontSize: ".76rem", fontWeight: 750 }}>{spy.target}</div><div style={{ marginTop: ".12rem", fontSize: ".59rem", color: "rgba(255,255,255,.4)" }}>since {shownGameDate(spy.deployedAt) || "an earlier date"} · network {networkQualityLabel(signalClarity(myIntel, intelligenceOf(world, spy.target)), true).toLowerCase()}{spy.suspected ? " · source integrity concern" : ""}</div></div>
                                 <button className="oh-tap-row" onClick={() => { setSelectedCountry(spy.target); setSection("countries"); }} style={spyBtn(false)}>Dossier</button>
                                 <button className="oh-tap-row" onClick={() => handleRecall(spy)} style={spyBtn(false)}>Recall</button>
                             </div>
@@ -3983,8 +3980,8 @@ const SpyView = ({ playerCountry, gameDate, countries, loadingCountries, panelOp
                             {history.map((spy) => (
                                 <div key={spy.id}>
                                     {spy.status === "dead"
-                                        ? `Agent lost in ${spy.target}${spy.exposedAt ? ` on ${readableDate(spy.exposedAt)}` : ""}: caught, and died in custody without giving you away`
-                                        : `Agent expelled by ${spy.target}${spy.exposedAt ? ` on ${readableDate(spy.exposedAt)}` : ""}`}
+                                        ? `Agent lost in ${spy.target}${spy.exposedAt ? ` on ${shownGameDate(spy.exposedAt)}` : ""}: caught, and died in custody without giving you away`
+                                        : `Agent expelled by ${spy.target}${spy.exposedAt ? ` on ${shownGameDate(spy.exposedAt)}` : ""}`}
                                 </div>
                             ))}
                         </div>
@@ -3994,7 +3991,7 @@ const SpyView = ({ playerCountry, gameDate, countries, loadingCountries, panelOp
                         <div key={`${record.spyId}-${record.id}-${record.round}`} style={{ ...panel, padding: ".5rem .65rem" }}>
                             <div style={{ display: "flex", gap: ".5rem", alignItems: "baseline" }}>
                                 <strong style={{ flex: 1, minWidth: 0, fontSize: ".66rem" }}>{OPERATION_LABELS[record.kind]} · {record.target}</strong>
-                                {record.date && <span style={{ fontSize: ".55rem", color: "rgba(255,255,255,.3)" }}>{readableDate(record.date)}</span>}
+                                {record.date && <span style={{ fontSize: ".55rem", color: "rgba(255,255,255,.3)" }}>{shownGameDate(record.date)}</span>}
                             </div>
                             {record.instructions && <div data-no-translate style={{ marginTop: ".12rem", fontSize: ".6rem", color: "rgba(255,255,255,.45)" }}>{record.instructions}</div>}
                             <div style={{ marginTop: ".18rem", fontSize: ".6rem", color: operationTone(record) }}>{operationOutcomeText(record)}</div>
@@ -4004,7 +4001,7 @@ const SpyView = ({ playerCountry, gameDate, countries, loadingCountries, panelOp
                     {visibleForeign.length ? visibleForeign.map(renderCounterintelCase) : <div style={{ ...panel, padding: ".7rem", fontSize: ".66rem", color: "rgba(255,255,255,.34)" }}>No detected foreign agents currently require action.</div>}
                     {caughtUnknown.map((spy) => (
                         <div key={spy.id} style={{ fontSize: ".61rem", color: "rgba(255,255,255,.34)", fontStyle: "italic" }}>
-                            {`A foreign agent caught${spy.exposedAt ? ` on ${readableDate(spy.exposedAt)}` : ""} died under interrogation. Who sent them was never learned.`}
+                            {`A foreign agent caught${spy.exposedAt ? ` on ${shownGameDate(spy.exposedAt)}` : ""} died under interrogation. Who sent them was never learned.`}
                         </div>
                     ))}
                     {error && <div style={{ fontSize: ".66rem", color: "#fca5a5" }}>{error}</div>}
@@ -4017,7 +4014,7 @@ const SpyView = ({ playerCountry, gameDate, countries, loadingCountries, panelOp
                     <div style={subhead}>Political assessments</div>
                     {assessedEntries.length ? assessedEntries.map(([target, entry]) => (
                         <button key={`assessment-${target}`} className="oh-tap-row" onClick={() => { setSelectedCountry(target); setSection("countries"); }} style={{ ...panel, padding: ".6rem .7rem", color: "white", textAlign: "left", cursor: "pointer", fontFamily: "sans-serif" }}>
-                            <div style={{ display: "flex", gap: ".5rem", alignItems: "baseline" }}><strong style={{ flex: 1, fontSize: ".7rem" }}>{target}</strong><span style={{ fontSize: ".57rem", color: "rgba(255,255,255,.3)" }}>{readableDate(entry.politicalAssessment?.gatheredAt || entry.gatheredAt)}</span></div>
+                            <div style={{ display: "flex", gap: ".5rem", alignItems: "baseline" }}><strong style={{ flex: 1, fontSize: ".7rem" }}>{target}</strong><span style={{ fontSize: ".57rem", color: "rgba(255,255,255,.3)" }}>{shownGameDate(entry.politicalAssessment?.gatheredAt || entry.gatheredAt)}</span></div>
                             <div style={{ marginTop: ".2rem", fontSize: ".62rem", color: "rgba(255,255,255,.47)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{entry.politicalAssessment?.summary || "Political assessment on file"}</div>
                         </button>
                     )) : <div style={{ fontSize: ".65rem", color: "rgba(255,255,255,.34)" }}>No private political assessments are currently on file.</div>}
@@ -4026,7 +4023,7 @@ const SpyView = ({ playerCountry, gameDate, countries, loadingCountries, panelOp
                     {Object.values(intercepts).some((entry) => (entry?.exchanges || []).some((exchange) => !isDocumentExchange(exchange))) ? Object.entries(intercepts).flatMap(([target, entry]) => (entry.exchanges || []).filter((exchange) => !isDocumentExchange(exchange)).map((exchange) => (
                         <button key={`${target}-${exchange.id}`} className="oh-tap-row" onClick={() => { setOpen({ target, exchange }); void ensureCountryAssessed(target, { reason: "intercept read" }); }} style={{ ...panel, padding: ".58rem .7rem", display: "flex", alignItems: "center", gap: ".55rem", color: "white", cursor: "pointer", textAlign: "left", fontFamily: "sans-serif" }}>
                             <span aria-hidden="true" style={{ fontSize: ".9rem" }}>{isDocumentExchange(exchange) ? "📄" : "📡"}</span>
-                            <span style={{ flex: 1, minWidth: 0 }}><strong style={{ display: "block", fontSize: ".69rem", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{target} ↔ {exchange.counterpart}</strong><span style={{ display: "block", marginTop: ".1rem", fontSize: ".59rem", color: "rgba(255,255,255,.4)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{exchange.subject}{exchange.date ? ` · ${readableDate(exchange.date)}` : ""}</span></span>
+                            <span style={{ flex: 1, minWidth: 0 }}><strong style={{ display: "block", fontSize: ".69rem", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{target} ↔ {exchange.counterpart}</strong><span style={{ display: "block", marginTop: ".1rem", fontSize: ".59rem", color: "rgba(255,255,255,.4)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{exchange.subject}{exchange.date ? ` · ${shownGameDate(exchange.date)}` : ""}</span></span>
                         </button>
                     ))) : <div style={{ fontSize: ".65rem", color: "rgba(255,255,255,.34)" }}>No intercepted diplomatic traffic is on file.</div>}
 
@@ -4035,7 +4032,7 @@ const SpyView = ({ playerCountry, gameDate, countries, loadingCountries, panelOp
                         const openReport = expandedReport === report.id;
                         return (
                             <button key={report.id} className="oh-tap-row" onClick={() => setExpandedReport(openReport ? "" : report.id)} style={{ ...panel, padding: ".6rem .7rem", color: "white", cursor: "pointer", textAlign: "left", fontFamily: "sans-serif" }}>
-                                <div style={{ display: "flex", gap: ".5rem", alignItems: "baseline" }}><strong style={{ flex: 1, fontSize: ".69rem" }}>{report.title}</strong><span style={{ fontSize: ".57rem", color: "rgba(255,255,255,.3)" }}>{report.dateline || readableDate(report.createdDate)}</span></div>
+                                <div style={{ display: "flex", gap: ".5rem", alignItems: "baseline" }}><strong style={{ flex: 1, fontSize: ".69rem" }}>{report.title}</strong><span style={{ fontSize: ".57rem", color: "rgba(255,255,255,.3)" }}>{report.dateline || shownGameDate(report.createdDate)}</span></div>
                                 <div style={{ marginTop: ".15rem", fontSize: ".59rem", color: "rgba(255,255,255,.4)" }}>{report.from ? `From ${report.from} · ` : ""}{report.visibleTo === null ? "published" : report.interceptedBy?.some((name) => sameCountry(name, playerCountry)) && !report.visibleTo?.some((name) => sameCountry(name, playerCountry)) ? "intercepted copy" : "held by your government"}</div>
                                 {openReport && <div style={{ marginTop: ".5rem", paddingTop: ".45rem", borderTop: "1px solid rgba(255,255,255,.06)", fontSize: ".64rem", lineHeight: 1.55, color: "rgba(255,255,255,.62)", whiteSpace: "pre-wrap" }}>{report.body}</div>}
                             </button>

@@ -1,5 +1,6 @@
 /*! Open Historia - native government budget composition and recorded cash flows. */
 import React,{useCallback,useEffect,useRef,useState} from "react";
+import { shownGameDate } from "../../runtime/gameDates.js";
 import {uiString} from "../../runtime/translator.js";
 import {formatFiscalMinor,fiscalCashBreakdown} from "../../runtime/nationalTreasuryFiscalView.js";
 import {captureTreasuryBudgetReview,commitTreasuryBudgetReview} from "../../runtime/nationalTreasuryReview.js";
@@ -44,14 +45,14 @@ function Composition({breakdown,displayCurrency}){
       <BudgetSide title="Ordinary expenditure per 30 days" side={breakdown.expenditure} displayCurrency={displayCurrency}/>
     </div>
     {breakdown.assessment&&<details>
-      <summary>{uiString("Assessment basis")} <span data-no-translate>{breakdown.assessment.asOfDate}</span></summary>
+      <summary>{uiString("Assessment basis")} <span data-no-translate>{shownGameDate(breakdown.assessment.asOfDate)}</span></summary>
       <p className="oh-treasury-muted">{uiString(breakdown.assessment.kind==="scenario"?"Scenario-authored":"Reviewed estimate")}</p>
       <p className="oh-treasury-muted" data-no-translate>{breakdown.assessment.basis}</p>
       <strong>{uiString("Uncertainty")}</strong><p className="oh-treasury-muted" data-no-translate>{breakdown.assessment.uncertainty}</p>
       {breakdown.assessment.evidence.length>0&&<details><summary>{uiString("Recorded evidence")}</summary>
         {breakdown.assessment.evidence.map(source=>{
           const [id,date,title,description]=JSON.parse(source);
-          return <details key={id}><summary data-no-translate>{date} {title||id}</summary><p data-no-translate>{description}</p></details>;
+          return <details key={id}><summary data-no-translate>{shownGameDate(date)} {title||id}</summary><p data-no-translate>{description}</p></details>;
         })}
       </details>}
     </details>}
@@ -147,13 +148,13 @@ export default function GovernmentBudgetPanel({view,fiscal,displayCurrency}){
     <section className="oh-budget-section">
       <header><strong>{uiString("Budget composition")}</strong></header>
       <p className="oh-treasury-muted">{uiString("Composition of assessed 30-day rates; not actual payments.")}</p>
-      {breakdown.assessment&&<p className="oh-treasury-muted">{uiString(breakdown.assessment.kind==="scenario"?"Scenario-authored":"Reviewed estimate")} <span data-no-translate>{breakdown.assessment.asOfDate}</span></p>}
+      {breakdown.assessment&&<p className="oh-treasury-muted">{uiString(breakdown.assessment.kind==="scenario"?"Scenario-authored":"Reviewed estimate")} <span data-no-translate>{shownGameDate(breakdown.assessment.asOfDate)}</span></p>}
       {!reviewing?<><Composition breakdown={breakdown} displayCurrency={displayCurrency}/>
         {view.status==="settled"&&<button className="oh-treasury-review-launch" type="button" onClick={()=>setReviewing(true)}>{uiString("Review budget estimate")}</button>}</>:
         <BudgetReview owner={view.owner} displayCurrency={displayCurrency} onClose={close}/>}
     </section>
     {actual&&<section className="oh-budget-section">
-      <header><strong>{uiString("Recorded cash flows")}</strong><span className="oh-treasury-muted" data-no-translate>{actual.fromDate} – {actual.toDate}</span></header>
+      <header><strong>{uiString("Recorded cash flows")}</strong><span className="oh-treasury-muted" data-no-translate>{shownGameDate(actual.fromDate)} – {shownGameDate(actual.toDate)}</span></header>
       <p className="oh-treasury-muted">{uiString("Partial coverage; not the annual national budget balance.")}</p>
       <div className="oh-budget-grid">
         <CashSide title="Cash inflows" total={actual.incomeMinor} rows={actual.income} displayCurrency={displayCurrency}/>
@@ -165,7 +166,7 @@ export default function GovernmentBudgetPanel({view,fiscal,displayCurrency}){
       </dl>
     </section>}
     {view.agreementBoundaryTotals&&<section className="oh-budget-section">
-      <header><strong>{uiString("Agreement payments outside fiscal interval")}</strong><span data-no-translate>{view.agreementBoundaryTotals.date}</span></header>
+      <header><strong>{uiString("Agreement payments outside fiscal interval")}</strong><span data-no-translate>{shownGameDate(view.agreementBoundaryTotals.date)}</span></header>
       <dl className="oh-treasury-rows">
         <dt>{uiString("Agreement payments received")}</dt><dd data-no-translate>{amount(view.agreementBoundaryTotals.incomeMinor,displayCurrency)}</dd>
         <dt>{uiString("Agreement payments paid")}</dt><dd data-no-translate>{amount(view.agreementBoundaryTotals.expenditureMinor,displayCurrency)}</dd>

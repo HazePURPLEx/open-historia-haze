@@ -1885,7 +1885,7 @@ const ProjectsBoard = ({ isOpen, onOpenAdvisor, mapRef, financeRequest }) => {
                   <div className="oh-portfolio-value" data-no-translate>{treasuryView.status === "settled" || treasuryView.status === "opening" || treasuryView.status === "clock-mismatch" ? formatTreasuryMinor(treasuryView.liquidCashMinor, displayCurrency) : "—"}</div>
                   <div style={{fontSize:"0.78rem",color:"var(--oh-ui-muted, rgba(255,255,255,0.6))"}}>
                     {treasuryView.status === "settled" ? uiString("Settled cash") : treasuryView.status === "opening" ? uiString("Opening balance only") : treasuryView.status === "clock-mismatch" ? uiString("Last settled balance") : uiString("Not assessed")}
-                    {treasuryView.asOfDate && <span data-no-translate> · {treasuryView.asOfDate} · {economicDisplayUnitLabel(displayCurrency)}</span>}
+                    {treasuryView.asOfDate && <span data-no-translate> · {readableDate(treasuryView.asOfDate)} · {economicDisplayUnitLabel(displayCurrency)}</span>}
                   </div>
                 </div>
                 <div>

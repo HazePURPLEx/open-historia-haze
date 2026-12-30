@@ -2,6 +2,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import TreasuryRateReview from "./TreasuryRateReview.jsx";
 import GovernmentBudgetPanel from "./GovernmentBudgetPanel.jsx";
+import { shownGameDate } from "../../runtime/gameDates.js";
 import { useBackToClose } from "../../runtime/backToClose.js";
 import StatsFinanceSummary from "./StatsFinanceSummary.jsx";
 import TreasuryOpeningReview from "./TreasuryOpeningReview.jsx";
@@ -104,7 +105,7 @@ export default function NationalTreasuryCard({ target, shared, own, financeWidge
         {inlineDetails && !reviewing && <button type="button" className="oh-swg-finance-review" onClick={onCloseDetails}>{uiString("Close")}</button>}
       </header>
       <div className="oh-portfolio-value" data-no-translate style={widget ? { color: widget.color || "inherit", overflowWrap: "anywhere" } : undefined}>{widget ? formatTreasuryWidgetValue(widget, view.liquidCashMinor, displayCurrency) : formatTreasuryMinor(view.liquidCashMinor, displayCurrency)}</div>
-      {view.asOfDate && <div className="oh-treasury-muted" data-no-translate>{view.asOfDate} · {economicDisplayUnitLabel(displayCurrency)}</div>}
+      {view.asOfDate && <div className="oh-treasury-muted" data-no-translate>{shownGameDate(view.asOfDate)} · {economicDisplayUnitLabel(displayCurrency)}</div>}
       {financeOverview && view.status==="settled" && ordinaryNet!==null && <div className="oh-treasury-source">
         <strong data-no-translate>{formatFiscalMinor(ordinaryNet,displayCurrency)}</strong> <span>{uiString("Ordinary balance per 30 days")}</span>
         <div className="oh-treasury-muted">{BigInt(ordinaryNet)<0n?uiString("Government spending exceeds revenue."):BigInt(ordinaryNet)>0n?uiString("Government revenue exceeds ordinary spending."):uiString("Ordinary revenue and spending are balanced.")}</div>
@@ -112,7 +113,7 @@ export default function NationalTreasuryCard({ target, shared, own, financeWidge
       </div>}
       {!widget && view.ordinaryArrearsMinor !== undefined && (!financeOverview||BigInt(view.ordinaryArrearsMinor)>0n) && <div className="oh-treasury-source">
         <strong>{uiString("Outstanding ordinary arrears")}: <span data-no-translate>{formatTreasuryMinor(view.ordinaryArrearsMinor, displayCurrency)}</span></strong>
-        <div className="oh-treasury-muted">{uiString("Tracked since {{date}}; earlier liabilities are not assessed.", { date: view.ordinaryArrearsSince })}</div>
+        <div className="oh-treasury-muted">{uiString("Tracked since {{date}}; earlier liabilities are not assessed.", { date: shownGameDate(view.ordinaryArrearsSince) })}</div>
       </div>}
       {!widget && view.reparationObligations?.some(row=>BigInt(row.arrearsMinor)>0n) && <div className="oh-treasury-source">
         {view.reparationObligations.filter(row=>BigInt(row.arrearsMinor)>0n).map(row=><div key={row.id}>
@@ -148,14 +149,14 @@ export default function NationalTreasuryCard({ target, shared, own, financeWidge
         {view.pendingRates?.length > 0 && <div>
           <strong>{uiString("Scheduled fiscal rates")}</strong>
           {view.pendingRates.map(rate => <section className="oh-treasury-receipt" key={rate.sourceEventId}>
-            <strong data-no-translate>{rate.effectiveDate}</strong>
+            <strong data-no-translate>{shownGameDate(rate.effectiveDate)}</strong>
             <RateRows rates={rate.monthlyCashFlows} displayCurrency={displayCurrency} />
             <span className="oh-treasury-muted" data-no-translate>{rate.sourceEventId}</span>
           </section>)}
         </div>}
         {fiscal && <section className="oh-treasury-receipt">
           <strong>{uiString("Latest modeled fiscal result")}</strong>
-          <div className="oh-treasury-muted" data-no-translate>{fiscal.fromDate} - {fiscal.toDate} / {economicDisplayUnitLabel(displayCurrency)}</div>
+          <div className="oh-treasury-muted" data-no-translate>{shownGameDate(fiscal.fromDate)} - {shownGameDate(fiscal.toDate)} / {economicDisplayUnitLabel(displayCurrency)}</div>
           <p className="oh-treasury-muted">{uiString("Partial coverage; not the annual national budget balance.")}</p>
           <dl className="oh-treasury-rows">
             <dt>{uiString("Revenue")}</dt><dd data-no-translate>{formatFiscalMinor(fiscal.revenueMinor, displayCurrency)}</dd>
@@ -188,7 +189,7 @@ export default function NationalTreasuryCard({ target, shared, own, financeWidge
         {view.receipts?.length > 0 && <div>
           <strong>{uiString("Recent fiscal settlements")}</strong>
           {view.receipts.map(receipt => <section className="oh-treasury-receipt" key={receipt.id}>
-            <strong data-no-translate>{receipt.fromDate} → {receipt.toDate}</strong>
+            <strong data-no-translate>{shownGameDate(receipt.fromDate)} → {shownGameDate(receipt.toDate)}</strong>
             <dl className="oh-treasury-rows">
               <dt>{uiString("Revenue")}</dt><dd data-no-translate>{formatTreasuryMinor(receipt.revenueMinor, displayCurrency)}</dd>
               {receipt.ordinaryDueMinor !== undefined && <><dt>{uiString("Ordinary obligations incurred")}</dt><dd data-no-translate>{formatTreasuryMinor(receipt.ordinaryDueMinor, displayCurrency)}</dd></>}

@@ -5,7 +5,7 @@ import {projectFinanceSnapshot} from "../../runtime/projectFinance.js";
 import {draftRecordedLoan,inspectRecordedLoanForm,reviewedLoanEquivalenceBasis} from "../../runtime/recordedLoanDraft.js";
 import {validEconomicDisplayCurrency,economicDisplayUnitLabel} from "../../runtime/economicDisplayCurrency.js";
 import {formatTreasuryMinor,nationalTreasuryView} from "../../runtime/nationalTreasuryView.js";
-import {compareGameDates} from "../../runtime/gameDates.js";
+import {compareGameDates,shownGameDate} from "../../runtime/gameDates.js";
 import {uiString} from "../../runtime/translator.js";
 
 const empty=()=>({sourceId:"",sourceEvidence:"",lenderKey:"",currency:"",minorDigits:"2",amount:"",equivalent:"",valuation:"",rate:"",contractDate:"",maturity:"",proceedsScope:"",earmark:"",projectIds:[],debtTreatment:"",fullUnspentOutstanding:false,annualCouponConfirmed:false});
@@ -76,8 +76,8 @@ export function RecordedLoanPanel({review,displayCurrency,mayEdit,blockedReason,
         <label style={{display:"grid",gap:4}}>{uiString("Find recorded source")}<input style={fieldStyle} disabled={!mayEdit} value={query} onChange={event=>setQuery(event.target.value)} placeholder={uiString("Search recorded event titles or text...")}/></label>
         <label style={{display:"grid",gap:4}}>{uiString("Source event")}<select style={inputStyle("sourceId")} disabled={!mayEdit} value={form.sourceId} onChange={event=>selectSource(event.target.value)} {...invalidProps("sourceId")}>
           <option value="">{uiString("Select source event")}</option>
-          {source&&!rows.some(e=>e.id===source.id)&&<option value={source.id}>{source.date} - {source.title}</option>}
-          {rows.map(event=><option key={event.id} value={event.id}>{event.date} - {event.title}</option>)}
+          {source&&!rows.some(e=>e.id===source.id)&&<option value={source.id}>{shownGameDate(source.date)} - {source.title}</option>}
+          {rows.map(event=><option key={event.id} value={event.id}>{shownGameDate(event.date)} - {event.title}</option>)}
         </select>{hint("sourceId")}</label>
         {!source&&blocked}
         {source&&<><div style={{...mutedStyle,maxHeight:"11rem",overflow:"auto",whiteSpace:"pre-wrap"}} data-no-translate>{source.description}</div>
@@ -131,7 +131,7 @@ export function RecordedLoanPanel({review,displayCurrency,mayEdit,blockedReason,
         <div><small style={mutedStyle}>{uiString("Restricted project funds")}</small><strong style={{display:"block"}} data-no-translate>{format(preview.loan.remainingMinor)}</strong></div>
         <div><small style={mutedStyle}>{uiString("Accrued interest")}</small><strong style={{display:"block"}} data-no-translate>{format(preview.loan.interestDueMinor)}</strong></div>
         <div><small style={mutedStyle}>{uiString("Public debt")}</small><strong style={{display:"block"}} data-no-translate>{preview.debtBefore.toFixed(2)}% → {preview.debtAfter.toFixed(2)}%</strong></div>
-        <div><small style={mutedStyle}>{uiString("Maturity")}</small><strong style={{display:"block"}} data-no-translate>{preview.loan.terms.maturity}</strong></div>
+        <div><small style={mutedStyle}>{uiString("Maturity")}</small><strong style={{display:"block"}} data-no-translate>{shownGameDate(preview.loan.terms.maturity)}</strong></div>
       </div>
       {preview.loan.terms.earmark&&<div style={mutedStyle} data-no-translate>{preview.loan.terms.earmark}</div>}
       <span style={mutedStyle}>{uiString("Interest is due every 365 game days; principal and remaining interest at maturity. Unpaid amounts become arrears.")}</span>
