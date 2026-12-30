@@ -22,7 +22,7 @@ export const lissDoings = (houses = HOUSES) => {
     { id: "market", kind: "market", name: "The market hall", at: [-150, -388], turn: 0, reach: 5, says: "Buy and sell by the load, at the prices of the station above." },
     { id: "jobs", kind: "jobs", name: "The job board", at: [JOBS.at[0] - Math.sin(JOBS.turn) * 1.5, JOBS.at[1] + Math.cos(JOBS.turn) * 1.5], turn: JOBS.turn, says: "The same board as up on the station." },
     { id: "port", kind: "port", name: "The space port", at: [0, 100], turn: Math.PI, reach: 6, says: "Back up to the station." },
-    { id: "pools", kind: "sight", name: "The garden of pools", at: [165, -700], says: "At noon everybody lies in the shallows." }, { id: "seven", kind: "sight", name: "The house of the seven", at: [0, -1130], says: "The seven Tidemothers meet here." },
+    { id: "pools", kind: "sight", name: "The garden of pools", at: [165, -692], says: "At noon everybody lies in the shallows." }, { id: "seven", kind: "sight", name: "The house of the seven", at: [0, -1110], says: "The seven Tidemothers meet here." },
     ...BEAMS.map(([id, name, x, z]) => beam(id, name, x, z)), ...HALTS.map(([id, name, z]) => train(id, name, z)),
   ];
 };
