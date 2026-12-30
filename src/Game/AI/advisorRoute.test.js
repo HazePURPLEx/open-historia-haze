@@ -1,3 +1,4 @@
+import { startFormFiledNote, withoutFiledNote } from "../../runtime/startForm.js";
 import { recordLinesOf, withoutAsked } from "../../runtime/advisorProposals.js";
 import { acceptsPoliticalReview, politicalReview } from "../../runtime/domesticPoliticsChat.js";
 import { commitDomesticDecision } from "../../runtime/domesticPoliticsIntegration.js";
@@ -68,7 +69,7 @@ function route(over = {}) {
     },
     // Filing as the Advisor's records are (householdFiling.js), in the campaign asked in: what is filed is kept on
     // x.filed, and its record lines come out of the text.
-    TYPED_LINES_FILED:new Set(), recordLinesOf, withoutAsked, campaignIdentity:()=>x.id, idleForFiling:async()=>true, autoRecordCheckOn:()=>false, checkChangeId:id=>id?id+"-check":"",
+    TYPED_LINES_FILED:new Set(), withoutFiledNote, recordLinesOf, withoutAsked, campaignIdentity:()=>x.id, idleForFiling:async()=>true, autoRecordCheckOn:()=>false, checkChangeId:id=>id?id+"-check":"",
     mayFileReply:(campaign)=>!x.busy && campaign===x.id,
     fileHouseholdReply:async (text,opts)=>{ (x.filed ||= []).push({text,opts}); return String(text).split("\n").filter(line=>!filing.hasRecordLines(line)).join("\n"); },
     ...over,
@@ -695,6 +696,14 @@ test("where his records are kept, every message's records are filed, orders incl
   assert.match(main, /filesRecords: keepsRecords,/);
 });
 
+test("what the first form filed is not filed again as typed by him; a line of his own above it is", async () => {
+  const note=startFormFiledNote(["[CHARACTER] cash set | amount: 60"]), x=route({answer:"Good morning."});
+  await x.send("[NEW LIFE]\nThe ring wakes."+note,{recordChangeId:"start"});
+  assert.deepEqual((x.filed||[]).filter(({opts})=>/typed/.test(opts.source||"")),[]);
+  await x.send("[NEW LIFE]\nThe ring wakes.\n"+item+note,{recordChangeId:"other"});
+  const typed=x.filed.filter(({opts})=>/typed/.test(opts.source||""));
+  assert.equal(typed.length,1); assert.match(typed[0].text,/Navy suit/); assert.doesNotMatch(typed[0].text,/cash set/);
+});
 test("record lines he types himself are filed once per message, under its saved entry, and not in a turn", async () => {
   const x = route({ advisorRecipientType: () => "minister", buildAdvisorSystemPrompt: async () => ({ systemPrompt: "", filesRecords: true, actionContext: null }) });
   x.answer = "Noted.";

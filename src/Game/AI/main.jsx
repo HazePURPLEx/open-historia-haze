@@ -172,6 +172,7 @@ import { militaryPower } from "../../runtime/militaryPower.js";
 import { militaryReadinessOf } from "../../runtime/militaryStats.js";
 import { describeCountryStatsForAdvisor, normalizeCountryStatsHistory } from "../../runtime/countryStats.js";
 import { describeWorldLedgersForAdvisor, polityEntry } from "./advisorLedgers.js";
+import { withoutFiledNote } from "../../runtime/startForm.js";
 import { flattenStatSheetRows, loadStatSheetDefinition } from "../../runtime/statsSheet.js";
 import { EFFECTS_MOST, YIELDS_MOST, describeProjectStatTargets } from "../../runtime/projectEngine.js";
 import { renderReminders } from "../../runtime/gmChanges.js";
@@ -5129,12 +5130,14 @@ async function sendCurrentMessage(userMessage, options, epoch) {
         const entry = opts.recordChangeId ? `${opts.recordChangeId}-typed` : "";
         const key = `${threadId}\u0001${said}`;
         if (!character && !typed && hasRecordLines(said) && mayFileReply(campaignIdentity(), said, "Advisor")) typedLines = recordLinesOf(said);
-        if (typedLines.length && (entry || !TYPED_LINES_FILED.has(key))) {
+        // (What the first form filed stands under his message as a note for the Advisor: it is filed already, and only what he wrote himself is filed here.)
+        const own = withoutFiledNote(said);
+        if (typedLines.length && hasRecordLines(own) && (entry || !TYPED_LINES_FILED.has(key))) {
             if (!entry) {
                 TYPED_LINES_FILED.add(key);
                 if (TYPED_LINES_FILED.size > 50) TYPED_LINES_FILED.delete(TYPED_LINES_FILED.values().next().value);
             }
-            await fileHouseholdReply(said, { advisor: true, source: "You (typed in the chat)", journalId: entry }).catch((error) => logDebugEvent("advisor", "His typed record lines could not be filed.", String(error?.message || error)));
+            await fileHouseholdReply(own, { advisor: true, source: "You (typed in the chat)", journalId: entry }).catch((error) => logDebugEvent("advisor", "His typed record lines could not be filed.", String(error?.message || error)));
         }
     }
     // Both halves of the exchange, in full, in detailed mode. The question is
