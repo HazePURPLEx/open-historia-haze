@@ -55,7 +55,7 @@ import { withThe } from "./withThe.js";
 
 export { EFFORT, normalizeFight };
 
-const HOME = 1.5;          // defending your own ground
+export const HOME = 1.5;   // defending your own ground
 const PACE_KM = 4;         // a day, for each 1 the attacker is ahead by, up to 3
 const THRUSTS = 3;         // places attacked at once
 const LOSS = 0.35;         // condition a day in a hard, even fight
@@ -63,7 +63,7 @@ const MEND = 0.15;         // condition a day got back
 const CALL_UP = 0.00004;   // of its people a day, once its own land is being taken, up to one in a hundred
 const CALL_UP_MOST = 0.01;
 const RAW = 0.25;          // what somebody just called up counts for, beside an ordinary soldier's 1
-const WORN_OUT = 30;       // an army this worn stops attacking till it has mended
+export const WORN_OUT = 30;       // an army this worn stops attacking till it has mended
 export const LATELY = 60;  // ground taken in this many days says who is winning
 export const QUIET = 180;  // days with no ground taken: it costs nobody anything till it wakes
 const TALKS = 30;          // days from asking for peace to having it

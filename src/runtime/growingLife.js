@@ -29,6 +29,7 @@ import { EARNING_STAGES } from "./ventures.js";
 import { withThe } from "./withThe.js";
 import { ruleHolds, ruleNumber } from "./rules/numbers.js";
 import { barValue, eased, EASES_A_WEEK } from "./yourStats.js";
+import { byACourse, courseOf, worksAt } from "./workAndStudy.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const clean = (value, most = 80) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, most);
@@ -70,7 +71,7 @@ export const lifeGrown = (before, after) => {
     }
   }
   const studies = were(before?.character?.studies);
-  for (const study of list(after?.character?.studies)) if (study?.status === "finished" && studies.get(idOf(study))?.status !== "finished") facts.push({ what: "course", date: study.ends, why: `${study.name}, finished` });
+  for (const study of list(after?.character?.studies)) if (study?.status === "finished" && studies.get(idOf(study))?.status !== "finished") { const taken = courseOf(study); facts.push({ ...(taken ? { stat: taken.builds, by: byACourse(taken) } : { what: "course" }), date: study.ends, why: `${taken ? taken.subject : study.name}, finished` }); }
   const found = were(before?.science?.discoveries, (one) => fold(one.name));
   if (before?.science !== after?.science) for (const one of list(after?.science?.discoveries)) if (!one?.known && !found.has(fold(one?.name))) facts.push({ what: "research", date: one.date, why: `${one.name}, found` });
   // (And what he found in the space tree: space/age/tree.js.)
@@ -154,7 +155,7 @@ const STANDS = {
   architect: (world) => secretAffairs(world).length > 0 || childrenByLedger(world?.household).shadow.children.length > 0,
   paragon: (world) => movementsOf(world).length > 0 || list(world?.character?.gifts).some((gift) => RISING.has(gift?.status)) || childrenByLedger(world?.household).legitimate.children.length > 0 || secretAffairs(world).length > 0 || list(world?.household?.cults).some((cult) => cult?.secret),
 };
-export const standsBehind = (world, key, { from = "", player = "" } = {}) => routineFor(world, key) || Boolean(STANDS[key]?.(world, { from, player }));
+export const standsBehind = (world, key, { from = "", player = "" } = {}) => routineFor(world, key) || worksAt(world, key) || Boolean(STANDS[key]?.(world, { from, player }));
 
 // A skip's end: whatever has something of his behind it is as good as built today; anything else, left alone past its days, eases by the week,
 // never under where he began, and the same however the days are cut. (`away`: the Earth was stopped for these days, and nothing of his was left alone.)

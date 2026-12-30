@@ -1,20 +1,18 @@
 /*! Open Historia — the pages of You and People that have a button of their own © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // "Have another action bar at the bottom and move mirrors, your three lives, powers and your legend there"; "Can we also create love life? and move bedroom, make a scene, lust, memories, family
-// there" (the owner, 30 December 2026). In a game played as one person these stand on the second bar and open as windows of their own, out of the lists of You and People: on a computer it is always there (Menu.jsx), and on a phone
-// while You, People or one of them is open (OwnBar.jsx). They are the same pages, kept where they were: a link finds them by the names it always had.
+// there" (the owner, 30 December 2026), and the same day: "Powers / mirrors and your 3 lives should be under 1 thing called "Fate" and this should be next to business", "move everything to the same
+// line". In a game played as one person Fate and Love life stand on the one bar after Business (Menu.jsx; on a phone chat.jsx's) and open as windows of their own, out of the lists of You and People. They
+// are the same pages, kept where they were: a link finds them by the names it always had.
 import { WINDOWS, openCharacterTab } from "../characterTabs.js";
 import { openPeople } from "../personOpen.js";
 import { onHisOwn } from "../window/trail.js";
 
-const sheet = (page) => WINDOWS.you[1].find(([key]) => key === page);
-const [powers, legend, mirrors, ledgers] = ["powers", "legend", "mirrors", "ledgers"].map(sheet);
+// The pages of Fate, by the You window's own keys, in their order.
+const FATE = ["powers", "mirrors", "ledgers", "legend"], sheet = (page) => WINDOWS.you[1].find(([key]) => key === page);
 export const LOVE_TABS = Object.freeze([["home", "Home and family"], ["memories", "Memories"], ["log", "Lust"], ["bedroom", "The bedroom"], ["scenes", "Make a scene"], ["records", "Settings"]]);
-// { key, icon, name, panel, tabs, there }: `panel`: the window it was in; `tabs`: its pages, the first first; `there`: whether this game has it at all.
+// { key, icon, name, panel, tabs, pages }: `panel`: the window it was in; `tabs`: its pages, the first first; `pages`: what of the You window's list is in it.
 export const OWN_PAGES = Object.freeze([
-  { key: "powers", icon: "bolt", name: powers[1], panel: "you", tabs: powers[2] },
-  { key: "legend", icon: "star", name: legend[1], panel: "you", tabs: legend[2] },
-  { key: "mirrors", icon: "mirror", name: mirrors[1], panel: "you", tabs: mirrors[2], there: (world) => Array.isArray(world?.household?.mirrors) && world.household.mirrors.length > 0 },
-  { key: "ledgers", icon: "masks", name: ledgers[1], panel: "you", tabs: ledgers[2] },
+  { key: "fate", icon: "ring", name: "Fate", panel: "you", pages: FATE, tabs: FATE.flatMap((page) => sheet(page)[2]) },
   // ("tree": the family tree, opened from Home and family.)
   { key: "love", icon: "heart", name: "Love life", panel: "people", tabs: [...LOVE_TABS.map(([key]) => key), "tree"] },
 ]);
