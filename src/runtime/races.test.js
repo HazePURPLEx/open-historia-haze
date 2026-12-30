@@ -165,13 +165,15 @@ test("a vote is for the office it fills: a president beside a chancellor, and a 
   const country = (type, kind, leader, government) => ({ politicalSystem: { type, representation: "electoral" }, parties: two, leader, government: { ...government, rulingPartyIds: ["a"], coalitionPartyIds: ["a"], nextElection: { status: "scheduled", kind, earliestDate: "2016-09-18", latestDate: "2016-09-18" } } });
   const world = game({ politicalActors: { byPolity: { ...game().politicalActors.byPolity,
     Austria: country("parliamentary_republic", "head-of-state", { name: "Werner Faymann", title: "Chancellor", office: "headOfGovernment" }, { headOfState: "Heinz Fischer", headOfGovernment: "Werner Faymann" }),
+    Brazil: country("presidential_republic", "head-of-state", "Dilma Rousseff", { headOfState: "Dilma Rousseff", headOfGovernment: "Dilma Rousseff" }),
     Russia: country("semi_presidential_republic", "legislative", { name: "Vladimir Putin", title: "President", office: "headOfState" }, { headOfState: "Vladimir Putin", headOfGovernment: "Dmitry Medvedev" }),
   } } });
   const top = (place) => ladderOf(world, place, at).at(-1), days = { from: "2016-09-17", to: "2016-09-19", beats }, held = (now) => now.politicalActors.byPolity.Austria.government;
-  assert.equal(top("Austria").name, "President"); assert.equal(top("Russia").name, "General election");
+  assert.equal(top("Austria").name, "President"); assert.equal(top("Brazil").name, "President"); assert.equal(top("Russia").name, "General election");
   const his = runDays(withStand(world, { for: "country", country: "Austria", size: "wins" }, { ...at, date: "2016-09-16", mayWin: true }).world, days);
   assert.match(his.events.map((event) => event.description).join(" "), new RegExp(`${player} becomes President`));
   assert.equal(held(his.world).headOfState.name, player); assert.equal(leaderOf(his.world, "Austria").name, "Werner Faymann");
+  const brazil = runDays(withStand(world, { for: "country", country: "Brazil", size: "wins" }, { ...at, date: "2016-09-16", mayWin: true }).world, days).world; assert.equal(leaderOf(brazil, "Brazil").name, player); assert.equal(leaderOf(brazil, "Brazil").title, "President");
   // Won by somebody else's candidate, the Chancellor and his government stay as they were.
   const pushed = fileVoteReply(world, "[PUSH] vote: Presidential election | side: Social Democrats | size: large | what: leaflets", { ...at, country: "Austria" }).world, other = runDays(pushed, days);
   assert.doesNotMatch(other.events.map((event) => event.description).join(" "), /Chancellor/); assert.deepEqual(held(other.world).rulingPartyIds, ["a"]);
