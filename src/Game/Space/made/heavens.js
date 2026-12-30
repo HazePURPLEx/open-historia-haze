@@ -26,8 +26,8 @@ const skinned = async (ask, { skin, wide, tint = [1, 1, 1] }) => {
   for (const [n, { rows: { data } }] of got.entries()) for (let k = 0, o = ((n * h) / PIECES) * w * 4; k < data.length; k += 3, o += 4) { for (let c = 0; c < 3; c += 1) all[o + c] = Math.min(255, data[k + c] * tint[c]); all[o + 3] = 255; }
   const t = new DataTexture(all, w, h, RGBAFormat); t.colorSpace = SRGBColorSpace; t.wrapS = RepeatWrapping; t.magFilter = LinearFilter; t.minFilter = LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
 };
-// (Softer than over the other worlds: where day turns to night on them, and the edge of their shadow on the rings.)
-const softer = (code) => code.replaceAll("day=smoothstep(-.06,.22,up)*(.22+.78*max(up,0.))", "day=smoothstep(-.10,.42,up)*(.05+.95*max(up,0.))").replaceAll("shade=s<0.&&length(q-toSun*s)<1.?.04:1.", "shade=s<0.?mix(.05,1.,smoothstep(.95,1.05,length(q-toSun*s))):1.");
+// (A sun that stands large is seen as a glowing disc, darker to its rim, not as a white hole. Softer than over the other worlds: where day turns to night on them, and the edge of their shadow on the rings.)
+const softer = (code) => code.replace("c+=ball*skSunC[n]*(disc*mix(30.,9.,smoothstep(.008,.05,r))+glow*(1.-disc));", "float big_=smoothstep(.03,.07,r);c*=1.-.88*disc*big_;c+=ball*skSunC[n]*(1.-big_*disc*(1.-skSunC[n]*vec3(1.,.86,.66)))*(disc*mix(mix(30.,9.,smoothstep(.008,.05,r)),2.6,big_)+glow*(1.-disc)*mix(1.,.62,big_));").replaceAll("day=smoothstep(-.06,.22,up)*(.22+.78*max(up,0.))", "day=smoothstep(-.10,.42,up)*(.05+.95*max(up,0.))").replaceAll("shade=s<0.&&length(q-toSun*s)<1.?.04:1.", "shade=s<0.?mix(.05,1.,smoothstep(.95,1.05,length(q-toSun*s))):1.");
 /** The sky's own numbers and its piece of shader. `space`: how dark it is behind them, 0 to 1; `through`: how plainly worlds are seen through air by day. */
 export const heavensOn = (sky, ask) => {
   const rows = sky.heavens.bodies || [], pictures = Object.fromEntries(rows.map(({ skin }) => [skin, skinOf(skin, { w: 32, h: 16 })])), painted = paintHeavens(heavensFrom(sky), { pictures }), held = [];
