@@ -58,7 +58,7 @@ export const createAboard = ({ canvas, size, look = "", does, craft = null, beyo
   // Those who are about there. In the street each stands in a box of their own that is turned to where it bends.
   const peopled = (it) => {
     const domes = it.mids.map((x) => ({ x, z: 0, open: [] })), nearest = (x) => domes.reduce((best, one, n) => (Math.abs(one.x - x) < Math.abs(domes[best].x - x) ? n : best), 0), air = { domes, ways: [], under: (x) => nearest(x), airAt: () => 1, chokes: () => 0, pull: () => [0, 0], stopped: (_, x, z) => ({ x, z }) };
-    const scene = { add: (group) => { const box = new Group(); box.add(group); it.draw.scene.add(box); } }; it.people = createPeople({ scene, base, city: { domes: [], ways: [], plots: [] }, air, solid: it.kept || it.solid, looks: (row) => (row.works === undefined || row.race ? looks(row) : atWork(looks(row) || newcomer(row.drawn, row.name, { age: row.age }), row.works)) }); 
+    const scene = { add: (group) => { const box = new Group(); box.add(group); it.draw.scene.add(box); } }; it.people = createPeople({ scene, base, city: { domes: [], ways: [], plots: [] }, air, solid: it.kept || it.solid, ready: it.draw.joins || null, looks: (row) => (row.works === undefined || row.race ? looks(row) : atWork(looks(row) || newcomer(row.drawn, row.name, { age: row.age }), row.works)) }); 
     // (Whoever works in the harbour comes once all that stands about is there, and so is in their way.)
     const guarded = async () => { const made = await it.officers?.().catch((e) => { console.warn("The police of the harbour:", e); return null; }); if (gone) { made?.dispose(); return; } it.guards = made; it.draw.fresh(); };
     // (They are made one after the other: whoever has a place of their own near the lift comes first.)

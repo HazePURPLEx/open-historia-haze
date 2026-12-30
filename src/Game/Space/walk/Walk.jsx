@@ -18,7 +18,7 @@ import { useSeat } from "../seat/useSeat.js";
 import { createSharpness } from "../sharpness.js";
 import { wildRound } from "../life/wild/scene.js";
 import { sunAt, sunWay } from "../talk/night.js";
-import { createAfoot } from "./afoot.js";
+import { makeAfoot } from "./afoot.js";
 import { goesOn, hourNow, looksIn, peopleAt, today } from "./company.js";
 import { FootScreen } from "./FootScreen.jsx";
 import { loadGiantSkin } from "../world/worldMaps.js";
@@ -59,9 +59,9 @@ export default function Walk({ colony: id, onEnd }) {
       const made = (await madeLists.load("people").catch(() => null)) || []; await breath(); if (gone) return;
       const hour = hourNow(), stands = cityThere(its.world, colony, now.date), city = cityOf(stands), sky = heavensOf(stands.place, stands.bars), earth = sky.bodies.some((one) => (one.skin || one.key) === "earth") ? await earthNow().catch(() => null) : null, giant = sky.bodies[0]?.skin, clouds = giant ? await loadGiantSkin(giant).catch(() => null) : null; if (gone) return; painted = paintHeavens(sky, { pictures: { ...(earth ? { earth } : {}), ...(clouds ? { [giant]: clouds } : {}) } });
       // (A step at a time, so that the page goes on meanwhile. Whoever has left by then is not there to see it.)
-      const built = await between(makeWalk({ canvas: box, city, painted, place: stands.place, seed: stands.seed, near: stands.near, sun: sunAt(hour) })), solid = built.solid(true); await between(solid.work()); await between(readyHands()); if (gone) { built.dispose(); painted.dispose(); return; } walk = built;
-      wild = wildRound(walk, { place: stands.place, bars: city.bars, seed: stands.seed }); turf = createTurf(walk, { bars: overgrown(stands.place, city.bars), seed: stands.seed }); if (walk.theme?.sky.mist) { mist = createMist(walk.all, walk.theme); mist.from({ height: (x, z) => walk.ground(x, z), sea: walk.sea, seed: stands.seed }); walk.scene.add(mist.group); }
-      const afoot = createAfoot({ walk, solid, city, place: stands.place, people: peopleAt(id, hour), made, guards: colony.people > 0, looks: looksIn(made, now), base: MAKER_BASE, hour, rules: leakRules(its.world, LEAK), airless: airlessIn(colony, now.date), calm, tell: own.tell }); his = afoot.walker.me; own.begin(afoot, { colony: its.id, box }); pass = goesOn(afoot, id, hour);
+      const built = await between(makeWalk({ canvas: box, city, painted, place: stands.place, seed: stands.seed, near: stands.near, sun: sunAt(hour) })), solid = await between(built.solidly()); await between(solid.work()); await between(readyHands()); if (gone) { built.dispose(); painted.dispose(); return; } walk = built;
+      wild = wildRound(walk, { place: stands.place, bars: city.bars, seed: stands.seed }); await breath(); if (gone) return; turf = createTurf(walk, { bars: overgrown(stands.place, city.bars), seed: stands.seed }); if (walk.theme?.sky.mist) { mist = createMist(walk.all, walk.theme); mist.from({ height: (x, z) => walk.ground(x, z), sea: walk.sea, seed: stands.seed }); walk.scene.add(mist.group); } await breath(); if (gone) return;
+      const afoot = await between(makeAfoot({ walk, solid, city, place: stands.place, people: peopleAt(id, hour), made, guards: colony.people > 0, looks: looksIn(made, now), base: MAKER_BASE, hour, rules: leakRules(its.world, LEAK), airless: airlessIn(colony, now.date), calm, tell: own.tell })); if (gone) { afoot.dispose(); return; } his = afoot.walker.me; own.begin(afoot, { colony: its.id, box }); pass = goesOn(afoot, id, hour);
       // (What draws it all, and its pictures, are in the graphics card before it is first drawn.)
       size(); afoot.step(0, {}); await sceneReady(walk.renderer, walk.scene, walk.camera, { gone: () => gone }); if (gone) return;
       afoot.draw(); await afoot.fill().catch((error) => console.warn("[walk] the people could not be fetched", error)); await wild.comes; if (gone) return; grows(0.001, true);
