@@ -4,11 +4,13 @@
 // and `pieces` here are that pair's, whichever it is.
 import { createMover } from "./move/move.js"; import { createExtras, joinExtras } from "./parts/parts.js"; import { createPieces } from "./parts/pieces.js";
 const WHO = ["him", "her"];
-export const createCrew = ({ cast, stage, insides = null }) => {
+/** The first two, made one after the other, so that the page can go on between them: createCrew has them as `first`. */
+export const firstTwo = async (cast) => { const first = {}; for (const w of WHO) { first[w] = cast.create(w); await new Promise((done) => { setTimeout(done); }); } return first; };
+export const createCrew = ({ cast, stage, insides = null, first = null }) => {
   const pairs = new Map(); let on = "1", inside = null;
   const key = (id, w) => (id === "1" ? w : `${id}:${w}`);
   const make = (id) => {
-    const people = { him: cast.create("him"), her: cast.create("her") }; for (const w of WHO) { stage.setPerson(key(id, w), people[w]); people[w].root.visible = false; }
+    const people = first ?? { him: cast.create("him"), her: cast.create("her") }; first = null; for (const w of WHO) { stage.setPerson(key(id, w), people[w]); people[w].root.visible = false; }
     const mover = createMover({ ground: stage.ground, places: () => stage.places }); for (const w of WHO) mover.attach(w, people[w]);
     const worn = (p) => createExtras(p, { skin: () => p.skinHex || "#c99b7d", hair: () => p.hairHex || "#4a3022" });
     return { id, people, mover, extras: { him: worn(people.him), her: worn(people.her) }, pieces: createPieces(people), worn: { him: "", her: "" }, posed: "", clip: null, seen: null };
