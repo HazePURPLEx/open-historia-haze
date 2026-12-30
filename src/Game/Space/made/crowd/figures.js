@@ -26,12 +26,19 @@ const DOTS = "float dot_(){return fract(52.9829189*fract(dot(gl_FragCoord.xy,vec
 const base = (s, uniforms) => { Object.assign(s.uniforms, uniforms); s.vertexShader = s.vertexShader.replace("#include <common>", `#include <common>\n${HEAD}\nattribute vec4 dyed;attribute vec2 onto;varying vec2 vOnto;varying vec3 vDyed;varying float vFade;`); };
 /** What comes from the sky comes from above and from where the Sun stands, as on the game's own people (arms/people.js). */
 const SIDED = "{vec3 side_=normalize((viewMatrix*vec4(normalize(skySide*vec3(1.,.35,1.)+vec3(0.,.75,0.)),0.)).xyz);float k_=dot(normal,side_)*.5+.5;k_=mix(.62,1.95,k_*k_*(3.-2.*k_));reflectedLight.indirectDiffuse*=k_;reflectedLight.indirectDiffuse+=(.8-.72*night_)*diffuseColor.rgb*vec3(1.,.95,.87)*(.10+.12*max(0.,dot(normal,(viewMatrix*vec4(0.,1.,0.,0.)).xyz)*.7+normal.z*.5));}";
+// By night the lamps are warm and the skins are blue: turned from the moon a face was black. What a lit city throws back from all sides, most to where one looks from, and little where the moon falls. By day it does nothing.
+const GLOW = (dye) => `\nif(mw_lamps>0.){float g_=(.50+.50*max(normal.z,0.))*mix(1.,.30,max(0.,dot(normal,(viewMatrix*vec4(mw_toSun,0.)).xyz)));reflectedLight.indirectDiffuse+=mw_lamps*g_*vec3(.98,1.16,1.24)*(${dye}+.012)*GLOWS;}`.replace("GLOWS", "0.17");
+/** The same light on one of the game's whole models. To call before look.js's fitted. */
+export const glowed = (material) => {
+  if (!(material?.isMeshStandardMaterial || material?.isMeshLambertMaterial) || material.userData.fitted) return; const was = material.onBeforeCompile, key = material.customProgramCacheKey(), dye = material.isMeshStandardMaterial ? "material.diffuseColor" : "diffuseColor.rgb";
+  material.onBeforeCompile = (s, r) => { was.call(material, s, r); s.fragmentShader = s.fragmentShader.replace("#include <lights_fragment_end>", `#include <lights_fragment_end>${GLOW(dye)}`); }; material.customProgramCacheKey = () => `${key}-glowed`;
+};
 const skinOf = (all, look, bones) => {
   const m = new MeshLambertMaterial(), { moves } = look, own = { moves: { value: moves.picture }, movesIn: { value: [1 / moves.wide, 1 / moves.many] }, neck: { value: moves.neck }, chest: { value: moves.chest }, sheet: { value: look.sheet }, skySide: all.toSun, night_: all.lamps }; m.defines = { BONES: bones };
   m.onBeforeCompile = (s) => {
     base(s, own); s.vertexShader = s.vertexShader.replace("#include <beginnormal_vertex>", "vec3 at_=position.xyz/8192.,objectNormal=normal;posed_(at_,objectNormal);").replace("#include <begin_vertex>", "vec3 transformed=at_+aAt.xyz;vOnto=onto;vDyed=dyed.rgb*dyed.rgb;vFade=aHow.w;");
     s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\nuniform sampler2D sheet;uniform vec3 skySide;uniform float night_;varying vec2 vOnto;varying vec3 vDyed;varying float vFade;${DOTS}`)
-      .replace("#include <map_fragment>", "if(vFade<1.){float d_=dot_();if(vFade>0.?d_>vFade:d_<=-vFade)discard;}diffuseColor.rgb=vOnto.x>.999?vDyed:texture2D(sheet,vOnto*1.0000153).rgb;").replace("#include <lights_fragment_end>", `#include <lights_fragment_end>\n${SIDED}`);
+      .replace("#include <map_fragment>", "if(vFade<1.){float d_=dot_();if(vFade>0.?d_>vFade:d_<=-vFade)discard;}diffuseColor.rgb=vOnto.x>.999?vDyed:texture2D(sheet,vOnto*1.0000153).rgb;").replace("#include <lights_fragment_end>", `#include <lights_fragment_end>\n${SIDED}${GLOW("diffuseColor.rgb")}`);
   };
   m.customProgramCacheKey = () => `crowd-${bones}`; fitted(m, all); return m;
 };
