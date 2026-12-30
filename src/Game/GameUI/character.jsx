@@ -12,7 +12,7 @@ import { EditLook } from "./editLook.jsx";
 import { canEditOwnLook } from "../../runtime/lookAlone.js";
 import { ageNow, hasStopped } from "../../runtime/ages.js";
 import { CharacterHeader, OverviewTab, PossessionsTab, PropertiesTab, moneyWith, shortMoneyWith } from "./characterScreen.jsx";
-import { useClear } from "./menu/clear.js";
+import { useClear, useOwnPages } from "./menu/clear.js";
 import { lastPage, leftOn, ownPageOf } from "./menu/ownPages.js";
 import { FromResearch } from "../Space/WorthNow.jsx";
 import { WarlordsLedgerTab } from "./warlordsLedgerTab.jsx";
@@ -409,10 +409,10 @@ export const SheetScreen = ({ which, onClose }) => {
   const returning = resume && campaign && resume.campaign === campaign && resume.player === game.country;
   // (A page asked for that is on the other window waits for that one: it is opening.)
   // `one`: the company whose page is open, by its key (business/model.js).
-  const clear = useClear();
-  const [at, setAt] = useState(() => takeWantedTab(which) || (returning && placeOfTab(resume.tab).screen === which ? { tab: resume.tab, one: "" } : clear && which === "you" ? { tab: lastPage("you"), one: "" } : kept[which]));
-  // (On a computer some pages have a button of their own, and are a window of their own: menu/ownPages.js.)
-  const ownPage = clear ? ownPageOf(which, at.tab) : null;
+  const clear = useClear(), apart = useOwnPages();
+  const [at, setAt] = useState(() => takeWantedTab(which) || (returning && placeOfTab(resume.tab).screen === which ? { tab: resume.tab, one: "" } : apart && which === "you" ? { tab: lastPage("you"), one: "" } : kept[which]));
+  // (Some pages have a button of their own, and are a window of their own: menu/ownPages.js.)
+  const ownPage = apart ? ownPageOf(which, at.tab) : null;
   const { tab, one } = at, setTab = (key) => setAt({ tab: key, one: "" }), openOne = (key) => setAt({ tab: "corporation", one: key });
   useEffect(() => { asked = null; }, []);
   useEffect(() => onWantedTab(() => { const wanted = takeWantedTab(which); if (wanted) setAt(wanted); }), [which]);
@@ -435,7 +435,7 @@ export const SheetScreen = ({ which, onClose }) => {
   useEffect(() => { if (tab === "years" && remembers === false) setAt({ tab: "ledger", one: "" }); }, [tab, remembers]);
   // A page of the other window opens that one, with a Back to this.
   // (spotOfTab: the workshop and the robots are on Science now, his days on Plan.)
-  const openTab = (key) => { const spot = spotOfTab(key); if (spot.screen === which && !(clear && ownPageOf(which, key) !== ownPage)) setTab(key); else goTo({ ...spot, one: "" }); };
+  const openTab = (key) => { const spot = spotOfTab(key); if (spot.screen === which && !(apart && ownPageOf(which, key) !== ownPage)) setTab(key); else goTo({ ...spot, one: "" }); };
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(""), hush = useRef(null);
   const locked = inSharedGame();
@@ -515,7 +515,7 @@ export const SheetScreen = ({ which, onClose }) => {
   const form = mirrorFormOf;
   const has = (key) => (key === "mirrors" ? hasMirrors : form(key) ? Boolean(hers[form(key)]) : key === "book" ? Boolean(hisVoice) : key === "years" ? remembers : placeOfTab(key).page !== "politics" || canBrowsePolitics);
   const nameOf = (key) => (form(key) ? hers[form(key)] : key === "book" ? hisVoice : TABS.find(([one]) => one === key)?.[1] || "");
-  const [listName, all] = WINDOWS[which], windowName = ownPage ? ownPage.name : listName, pages = all.filter(([key]) => !clear || ownPage || !ownPageOf(which, WINDOWS[which][1].find(([each]) => each === key)[2][0])).map(([page, name, keys]) => [page, name, keys.filter(has)]).filter(([, , keys]) => keys.length);
+  const [listName, all] = WINDOWS[which], windowName = ownPage ? ownPage.name : listName, pages = all.filter(([key]) => !apart || ownPage || !ownPageOf(which, WINDOWS[which][1].find(([each]) => each === key)[2][0])).map(([page, name, keys]) => [page, name, keys.filter(has)]).filter(([, , keys]) => keys.length);
   const { page } = placeOfTab(tab), along = pages.find(([one]) => one === page)?.[2] || [];
   // (Each page of more than one opens where he was on it.)
   const [lastOn, setLastOn] = useState({});
