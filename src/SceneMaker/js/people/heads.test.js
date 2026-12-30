@@ -75,6 +75,10 @@ test("a neck and a weight at their most: our own neck stays under the head's, ho
     assert.ok(seen > 5 && most < 1e-4, `${JSON.stringify(shape)} ${seen} ${most}`);
   }
 });
+test("a head on the shared mesh has its triangles and picture places from there, and a copy of its own of them", async () => {
+  let some = 0; for (const h of WHOLE_HEADS) { const { meta, uv, I, pos } = await openPack(`${h.key}.head.bin`); assert.equal(uv?.length / 2, pos.length / 3, h.name); assert.ok(I?.length > 1000, h.name); if (!meta.mesh) continue; some++; const S = await openPack(`${meta.mesh}.bin`), again = await openPack(`${h.key}.head.bin`); assert.equal(meta.mesh, `shared.${h.who}`); assert.ok(uv.every((v, i) => v === S.uv[i]) && I.every((v, i) => v === S.I[i]), h.name); assert.notEqual(again.I.buffer, I.buffer); }
+  assert.ok(some > 0);
+});
 test("nothing pale stands in a nostril: no lump of skin with dark all round it", async () => {
   for (const h of WHOLE_HEADS) {
     const { dark: D, pos: P, I, meta } = await openPack(`${h.key}.head.bin`); if (!D) continue; const nose = meta.at.nose, near = (i) => Math.abs(P[i * 3]) < .6 && Math.abs(P[i * 3 + 1] - nose[1]) < .6 && P[i * 3 + 2] > nose[2] - 1.5, one = new Map(), same = new Map(), to = [];

@@ -13,6 +13,7 @@ import { setActiveFeatures } from "./gameFeatures.js";
 import { enqueueContentStrings } from "./translator.js";
 import { withScenarioLicense } from "./scenarioLicense.js";
 import { bindControlSession } from "./playerControlSession.js";
+import { NOW as FACES_NOW } from "../SceneMaker/js/people/joined.js";
 
 const LIBRARY_API_ROOT = "/api/library";
 const SCENARIOS_API_ROOT = "/api/scenarios";
@@ -631,8 +632,9 @@ const isStandInGame = (gameId) => (Array.isArray(lastCatalog?.games) ? lastCatal
 export const createGame = async (payload, { forSharedGame = false } = {}) => {
   assertNoSharedGame({ forSharedGame });
   announceGameOpening(payload?.scenarioId ?? payload?.id ?? "");
+  // A new game keeps how many faces there are as it begins (SceneMaker/js/people/joined.js); a copy of one keeps what that has.
   const details = await requestJson(GAMES_API_ROOT, {
-    body: payload,
+    body: payload && !payload.seedGameId ? { ...payload, gamePatch: { ...payload.gamePatch, faces: FACES_NOW } } : payload,
     method: "POST",
   });
   logDebugEvent("game", `New game created: "${payload?.name || details?.id || "untitled"}".`, {

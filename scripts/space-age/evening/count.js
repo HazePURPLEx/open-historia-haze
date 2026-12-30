@@ -1,7 +1,10 @@
 /*! Open Historia — counts what a page holds on the graphics card © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Put before the page's own code (run.mjs). `gl.now()`: megabytes of pictures, shapes and drawing surfaces that are held, in contexts that are still alive, and how many of each there are.
 (() => {
-  const P = WebGL2RenderingContext.prototype, all = [], known = new WeakMap(), of = (gl) => { let one = known.get(gl); if (!one) { one = { tex: new Map(), buf: new Map(), rb: new Map(), progs: 0, links: 0, gone: false, bound: {}, unit: 0, alive: new WeakRef(gl) }; known.set(gl, one); all.push(one); } return one; };
+  // (Whoever is held by nobody any more is given back by the browser itself: only what the page still holds is counted, so nothing here may hold it.)
+  class Held { constructor() { this.by = new WeakMap(); this.all = new Set(); } set(o, v) { v.ref = new WeakRef(o); this.by.set(o, v); this.all.add(v); } get(o) { return o ? this.by.get(o) : undefined; } delete(o) { if (!o) return; const v = this.by.get(o); if (v) this.all.delete(v); this.by.delete(o); } values() { for (const v of [...this.all]) if (!v.ref.deref()) this.all.delete(v); return this.all; } get size() { return this.values().size; } }
+  const weak = () => new Proxy({}, { set: (t, k, v) => { t[k] = v && typeof v === "object" ? new WeakRef(v) : v; return true; }, get: (t, k) => (t[k] instanceof WeakRef ? t[k].deref() : t[k]) });
+  const P = WebGL2RenderingContext.prototype, all = [], known = new WeakMap(), of = (gl) => { let one = known.get(gl); if (!one) { one = { tex: new Held(), buf: new Held(), rb: new Held(), progs: 0, links: 0, gone: false, bound: weak(), unit: 0, alive: new WeakRef(gl) }; known.set(gl, one); all.push(one); } return one; };
   const wrap = (name, f) => { const was = P[name]; P[name] = function (...a) { return f.call(this, was, a, of(this)); }; };
   const cube = (t) => (t >= 0x8515 && t <= 0x851a ? 0x8513 : t), per = (f) => ({ 0x881a: 8, 0x8814: 16, 0x8229: 1, 0x822b: 2, 0x822d: 2, 0x81a5: 2, 0x8cad: 8, 0x8051: 3, 0x8c41: 3, 0x881b: 6, 0x8815: 12, 0x1903: 1 })[f] || 4;
   const many = (levels, w, h) => { let n = 0; for (let l = 0; l < levels; l += 1) n += Math.max(1, w >> l) * Math.max(1, h >> l); return n; }, tex = (its, t) => its.tex.get(its.bound[`${its.unit}:${cube(t)}`]);
