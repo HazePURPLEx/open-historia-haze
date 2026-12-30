@@ -44,7 +44,7 @@ function OverCountry({ one, world, when, said }) {
   if (one.at !== "sun") return <p>{its.far}</p>;
   if (other) return <p>{`${other.name} hangs over ${nameOf(other.drop.country)}. Only one of them works on the Earth at a time.`}</p>;
   if (!wars.length) return <p>{one.kind === "hush" ? "No country on the Earth is in a war now with an army it could stop." : "There is no war on the Earth now that it can fight in."}</p>;
-  return <><label className="oh-space-line"><span>{its.on}</span><select value={to} disabled={said.busy} onChange={(event) => { said.clear(); setTo(event.target.value); }}><option value="">Choose a country at war</option>{wars.map(({ country, his }) => <option key={country} value={country}>{his ? `${nameOf(country)}, at war with you` : nameOf(country)}</option>)}</select></label>
+  return <><label className="oh-space-line"><span>{its.on}</span><select value={to} disabled={said.busy} onChange={(event) => { said.clear(); setTo(event.target.value); }}><option value="">Choose a country</option>{wars.map(({ country, his }) => <option key={country} value={country}>{his ? `${nameOf(country)}, at war with you` : nameOf(country)}</option>)}</select></label>
     {wars.find(({ country }) => country === to)?.told && <p className="oh-space-under">{its.ends}</p>}
     {to && <button type="button" className="oh-space-go" disabled={said.busy} onClick={() => void said.write((was) => withDrop(was, one.id, to, when), () => setTo(""))}>{its.go}</button>}</>;
 }
