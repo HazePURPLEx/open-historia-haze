@@ -17,12 +17,12 @@ const LIST = Object.values(KINDS), BIG = { rifle: 0.9, shotgun: 0.5, launcher: 1
 export const THROUGH = Object.freeze({ rifle: 3, shotgun: 3 }), WIDER = 1.45;
 
 /** `it`: made/scene.js; `all`: what the weapons are lit by; `spots`: { holes, edges: [[x, z]…] } where they come from; `tell(what, more)`: "hurt", "hit", "died", "wave", "pause", "over". */
-export const createBattle = ({ it, all, walker, field, swarm, crowd, dust, sounds, skitter, spots, tell = () => {}, dice = Math.random, calm = false }) => {
+export const createBattle = ({ it, all, walker, field, swarm, crowd, dust, sounds, skitter, spots, turrets = null, tell = () => {}, dice = Math.random, calm = false }) => {
   const { scene, camera } = it, { me } = walker, ground = (x, z) => (Math.abs(x - field.midX) < REACH - 2 && Math.abs(z - field.midZ) < REACH - 2 ? field.at(x, z) : it.land.height(x, z)), hold = createHold({ scene, camera, all }), sparks = createSparks(scene, { ground, light: all.sunTint.value.clone().multiplyScalar(1.5), caseStuff: hold.stuff }), blasts = createBlasts(scene, { all, stuff: hold.stuff, ground }), guns = Object.fromEntries(CARRIES.map((kind) => [kind, createShooter({ kind })]));
   let gun = null, back = 0, strode = 0, shrieks = 0, cracks = 0, unhurt = 9, now = null, count = 0; const one = swarm.one;
   const eye = () => [camera.position.x, camera.position.y, camera.position.z], look = () => { const up = Math.cos(me.up); return [Math.sin(me.turn) * up, Math.sin(me.up), -Math.cos(me.turn) * up]; }, pan = (x, z) => { const dx = x - me.x, dz = z - me.z, l = Math.hypot(dx, dz) || 1; return Math.max(-0.9, Math.min(0.9, (dx * Math.cos(me.turn) + dz * Math.sin(me.turn)) / l)); };
   const toGround = (from, way, most) => {
-    let last = 0, far = Infinity; for (const stone of field.stones) { const x = stone.x - from[0], y = stone.top - stone.tall * 0.55 - from[1], z = stone.z - from[2], along = x * way[0] + y * way[1] + z * way[2]; if (along < 0 || along > most) continue; const r = Math.min(stone.r, stone.tall), off = x * x + y * y + z * z - along * along; if (off < r * r) far = Math.min(far, along - Math.sqrt(r * r - off)); }
+    let last = 0, far = Infinity; for (const stone of field.stones) { const x = stone.x - from[0], y = stone.top - stone.tall * 0.55 - from[1], z = stone.z - from[2], along = x * way[0] + y * way[1] + z * way[2]; if (along < 0 || along > most) continue; const r = Math.min(stone.r, stone.tall), full = x * x + y * y + z * z, off = full - along * along; if (full > r * r && off < r * r) far = Math.min(far, along - Math.sqrt(r * r - off)); }
     for (let t = 0.6; t < Math.min(most, far); t += 0.6 + t * 0.012) { if (from[1] + way[1] * t < ground(from[0] + way[0] * t, from[2] + way[2] * t)) { let a = last, b = t; for (let n = 0; n < 9; n += 1) { const m = (a + b) / 2; if (from[1] + way[1] * m < ground(from[0] + way[0] * m, from[2] + way[2] * m)) b = m; else a = m; } return { far: b, stone: false }; } last = t; } return far < most ? { far, stone: true } : null;
   };
   const leansAt = (p) => { const e = 0.3, n = [ground(p[0] - e, p[2]) - ground(p[0] + e, p[2]), 2 * e, ground(p[0], p[2] - e) - ground(p[0], p[2] + e)], l = Math.hypot(...n); return n.map((v) => v / l); };
@@ -47,6 +47,12 @@ export const createBattle = ({ it, all, walker, field, swarm, crowd, dust, sound
     sounds.shot(gun.kind); sparks.smoke(tip, way, gun.kind === "launcher" ? 5 : gun.kind === "shotgun" ? 2.4 : 1); const port = hold.port(); if (port) { const r = [Math.cos(me.turn), 0, Math.sin(me.turn)]; sparks.eject(port.toArray(), r.map((v, k) => v * (1.6 + dice()) + (k === 1 ? 1.9 + dice() : 0) - way[k] * 0.4 + (k === 0 ? me.vx : k === 2 ? me.vz : 0)), me.turn, { rifle: 1.4, shotgun: 2.2 }[gun.kind] || 1); }
     const kick = (arm.kick * (1 - gun.aim * 0.3) * Math.PI) / 180; walker.look((dice() - 0.5) * kick * 0.6, kick); back += kick * 0.85;
   };
+  // A turret beside him fires: the same balls, a little weaker, that go through one of them.
+  const beside = (own, from, way, harm) => {
+    const land = toGround(from, way, 75), far = land?.far ?? 75, past = []; let end = from.map((v, k) => v + way[k] * far), met = null; while (past.length < 2 && (met = swarm.meets(from, way, far, past, past.length ? 0 : 1.2))) { past.push(met.i); const p = from.map((v, k) => v + way[k] * met.far); sparks.burst("flesh", p, way.map((v) => -v), 0.7); swarm.hurt(met.i, harm, way, 0.9); if (one.kind[met.i] === 2) { end = p; break; } } if (!past.length && land && dice() < 0.5) sparks.burst("ground", end, [0, 1, 0], 0.5);
+    const l = Math.hypot(...end.map((v, k) => v - from[k])) || 1, a = Math.min(0.4, (dice() * 6) / l), b = Math.min(1, a + 26 / l); sparks.trail(from.map((v, k) => v + (end[k] - v) * a), from.map((v, k) => v + (end[k] - v) * b), { life: 0.05, wide: 0.008, color: [5, 3, 1.1] }); if (dice() < 0.3) sparks.smoke(from, way, 0.4); skitter.gun(Math.hypot(own.x - me.x, own.z - me.z), pan(own.x, own.z));
+  };
+  const open = (from, way, far) => { const land = toGround(from, way, far); return !land || land.far > far - 0.6; };
   // Where a wave comes from: out of the holes, and over two or three stretches of the edge, in packs.
   const begin = (n) => { const { part, giants: [some, each] } = WAVES[n], all_ = Math.max(1, Math.round(count * part)), giants = some ? some + Math.floor(count / each) : 0, starts = Math.floor(dice() * spots.edges.length), many = 3; now.wave = n; now.left = all_; now.whole = all_; now.giants = giants; now.come = 0; now.stage = "fight"; now.sides = Array.from({ length: many }, (_, k) => spots.edges[(starts + Math.floor((k * spots.edges.length) / many) + Math.floor(dice() * 3)) % spots.edges.length]); tell("wave", { n, whole: all_, giants }); skitter.call(70, 118); };
   const comes = (dt) => {
@@ -56,7 +62,7 @@ export const createBattle = ({ it, all, walker, field, swarm, crowd, dust, sound
     }
   };
   return {
-    hold, sparks, blasts, guns, get gun() { return gun; }, get now() { return now; }, get unhurt() { return unhurt; },
+    hold, sparks, blasts, guns, turrets, get gun() { return gun; }, get now() { return now; }, get unhurt() { return unhurt; },
     draw(kind) { if (gun?.kind === kind) return; gun = guns[kind]; Object.assign(gun, { draw: 0, aim: 0, loading: false, load: 0 }); hold.take(kind); },
     /** `many`: how many the last wave has. */
     start(many) { count = many; swarm.clear(); crowd.clear(); sparks.clear(); blasts.clear(); rockets.clear(); unhurt = 9; now = { stage: "pause", wave: -1, next: 4, health: HEALTH, killed: 0, shots: 0, seconds: 0, most: 0 }; tell("pause", { n: 0, first: true }); },
@@ -69,7 +75,7 @@ export const createBattle = ({ it, all, walker, field, swarm, crowd, dust, sound
       const over = !now || now.stage === "over";
       if (gun) for (const event of gun.step(dt, over ? {} : held)) { hold.saw(event); if (event.type === "shot") shoot(); else if (event.type === "loading") sounds.loading(gun.kind, gun.arm.reload); else if (event.type === "in" && gun.kind === "shotgun") sounds.shell(); }
       if (back > 0) { const by = back * (1 - Math.exp(-dt * 7)); back -= by; walker.look(0, -by); }
-      rockets.step(dt);
+      rockets.step(dt); turrets?.step(dt, { swarm, fights: !over, open, fire: beside });
       field.toward(me.x, me.z, 2500); field.calm(dt); const said = swarm.step(dt, me); let near = 0;
       for (const event of said) {
         if (event.type === "died") { if (now) now.killed += 1; const far = Math.hypot(event.x - me.x, event.z - me.z); if (shrieks < 2) { shrieks += 1; sounds.shriek(far, pan(event.x, event.z)); } if (event.how === "torn" && event.kind !== 2) { crowd.tears(one, event.i, event.way, Math.min(9, 2 + event.hard + one.burnt[event.i] * 6)); sparks.burst("flesh", [event.x, event.y + event.size * 0.4, event.z], [0, 1, 0], 1.6); swarm.tears(event.i); } else if (event.kind === 2) for (let n = 0; n < 5; n += 1) dust.puff(event.x + (dice() - 0.5) * 4, event.y + 0.5, event.z + (dice() - 0.5) * 4, 2.4, 0.5); tell("died", event); }

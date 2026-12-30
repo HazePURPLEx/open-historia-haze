@@ -25,6 +25,12 @@ export const whole = (page, one) => page.evaluate(({ many, walks }) => {
   }
   ms.sort((a, b) => a - b); return { many, won: battle.now.won, wave: battle.now.wave + 1, killed: battle.now.killed, seconds: Math.round(battle.now.seconds), most: battle.now.most, began: waves, ms: [0.5, 0.95, 0.99, 1].map((p) => +ms[Math.min(ms.length - 1, Math.floor(ms.length * p))].toFixed(1)) };
 }, one);
+/** What so many cost while all of them are about him: the thinking for one picture (middle, and the worst of a hundred), and what of the picture is the swarm. */
+export const measure = (page, many) => page.evaluate((all) => {
+  const { it, battle, walker, crowd, swarm, step, fight } = window.trial; fight(all); battle.now.wave = 1; battle.now.next = 0; const go = (seconds, ms) => { for (let n = 0; n < seconds * 60; n += 1) { battle.now.health = 100; walker.me.turn += 0.004; const t0 = performance.now(); step(1 / 60); ms?.push(performance.now() - t0); } }; go(14); const alive = swarm.alive, ms = []; go(8, ms); ms.sort((a, b) => a - b);
+  let most = { triangles: 0 }; for (let n = 0; n < 6; n += 1) { walker.me.turn += 1.05; walker.me.up = -0.05; step(1 / 60); const whole = it.render(), was = swarm.top; crowd.show(swarm.one, 0, 0); const without = it.render(); if (whole.triangles - without.triangles > most.triangles) most = { triangles: whole.triangles - without.triangles, pieces: whole.calls - without.calls, whole: whole.triangles, wholePieces: whole.calls }; crowd.show(swarm.one, was, 0); }
+  return { many: all, alive, middle: +ms[ms.length >> 1].toFixed(2), worst: +ms[Math.floor(ms.length * 0.99)].toFixed(2), ...most };
+}, many);
 /** One scene, in the page. */
 export const scene = (page, one) => page.evaluate(async (s) => {
   const { it, battle, walker, swarm, crowd, held, step, fight, tellAll } = window.trial, { me } = walker; document.getElementById("hud").hidden = Boolean(s.bare); document.getElementById("begin").hidden = true; document.getElementById("told").hidden = Boolean(s.quiet);
@@ -36,6 +42,6 @@ export const scene = (page, one) => page.evaluate(async (s) => {
 }, one);
 if (process.argv[1]?.endsWith("shoot.mjs")) {
   const [, , out, what, wide = "1280", high = "720"] = process.argv, scenes = what.endsWith(".json") ? JSON.parse(fs.readFileSync(what, "utf8")) : [JSON.parse(what)].flat(), tmp = fs.mkdtempSync(path.join(os.tmpdir(), "swarm-")); fs.mkdirSync(out, { recursive: true }); await make(tmp, true); const t0 = Date.now(), { page, close } = await open(tmp, { wide: Number(wide), high: Number(high) }); console.log(`ready in ${((Date.now() - t0) / 1000).toFixed(1)} s`);
-  for (const one of scenes) { const from = Date.now(); if (one.whole) { console.log(JSON.stringify(await whole(page, one)), `${((Date.now() - from) / 1000).toFixed(1)} s`); continue; } const said = await scene(page, one); await page.screenshot({ path: path.join(out, `${one.name}.jpg`), quality: 88, type: "jpeg" }); console.log(one.name, JSON.stringify(said), `${((Date.now() - from) / 1000).toFixed(1)} s`); }
+  for (const one of scenes) { const from = Date.now(); if (one.measure) { console.log(JSON.stringify(await measure(page, one.measure)), `${((Date.now() - from) / 1000).toFixed(1)} s`); continue; } if (one.whole) { console.log(JSON.stringify(await whole(page, one)), `${((Date.now() - from) / 1000).toFixed(1)} s`); continue; } const said = await scene(page, one); await page.screenshot({ path: path.join(out, `${one.name}.jpg`), quality: 88, type: "jpeg" }); console.log(one.name, JSON.stringify(said), `${((Date.now() - from) / 1000).toFixed(1)} s`); }
   await close(); fs.rmSync(tmp, { recursive: true, force: true });
 }
