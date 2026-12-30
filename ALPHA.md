@@ -113,12 +113,13 @@ Look first whether the owner's own commits lie in between: those stay. Mend or `
 Say what is out, what you looked at and what you didn't. Then the top of [BOARD.md](BOARD.md), the line in [HANDOVER.md](HANDOVER.md) and section 11 here.
 
 ## 11. Where things stand
-*30 December, 12:15, London.*
+*30 December, 12:58, London.*
 
-**Sent last:** Windows 0.0.50, `8dce90c69` on `test-client` (pull request 271, the content of `try/editor` `34e37fb5e`), at 12:12. Its build is run 52747023648; look whether it went through, and whether 0.0.49 updates to it. **Every notice in it has shipped:** add no lines to them, write new ones.
+**Sent last:** Windows 0.0.51, `9503bd651` on `test-client` (pull request 282, the content of `try/editor` `2246bc9d0`), at 12:56. Its build is run 52754390036; look whether it went through, and whether 0.0.50 updates to it. **Every notice in it has shipped:** add no lines to them, write new ones.
 
 **What went into each version:**
-- **0.0.50** (`8dce90c69`, `34e37fb5e`): the last commits of 242 and 243, 237 (Veronica, Xiulan, Rukmini; Haruka and Achara stay as 241 made them), 252, 253, 254, 255 (its first part), 256 (12 faces, the same as 268). Full tests: 17,446 and 2,180 pass, only the 26 known failures.
+- **0.0.51** (`9503bd651`, `2246bc9d0`): 69, 102, 106, 153, 222 with 198, 258, 259, 261, 262, 264, 265, 266, and 255 but its last commit; a tuft of a beard on the nose of two new men mended here. Full tests: 17,461 and 2,425 pass, only the 26 known failures.
+- **0.0.50** (`8dce90c69`, `34e37fb5e`): the last commits of 242 and 243, 237 (Veronica, Xiulan, Rukmini; Haruka and Achara stay as 241 made them), 252, 253, 254, 255 (its first part), 256 (12 faces, the same as 268). Full tests: 17,446 and 2,180 pass, only the 26 known failures. Passed the Windows check; updates from 0.0.49 (118 MB).
 - **0.0.49** (`23ad491a2`, `fec47658b`): 234, 236, 237 (four faces), 239, 241 (19 faces), 242 and 243 (but their last commits), 244, 245, 246 with the last mend of 232. Full tests: 17,444 and 2,084 pass, only the 26 known failures. Passed the Windows check; updates from 0.0.48 (154 MB).
 - **0.0.48** (`34ef1e8c6`, `54119e3c1`): 224, 225, the 19 faces of 229, 231, 232 (but its last mend), 235, the later mends of 216 and 220. Full tests: only the 26 known failures. Passed the Windows check; updates from 0.0.47 (123 MB).
 - **0.0.47** (`b6582d4df`, `bb257e9c2`): 167, 195 (its later count), 201, 206, 211, 213, 214, 216, 217, 218, 220, 221, 226. Full tests: only the 26 known failures. Passed the Windows check; updates from 0.0.46 (269 MB).
@@ -131,9 +132,9 @@ Say what is out, what you looked at and what you didn't. Then the top of [BOARD.
 
 **The owner's yes, 30 December, 11:47:** 69, 102, 106, 153, 198, 222, the six changed sentences for the AI (exactly as shown), a search in the list of heads, and one tested version for all players (`release`). **`release` is not sent yet:** the owner is being told first that every installed copy updates itself, that Mac and Linux were never tried, and how far the step is. Playing as a country is not part of Fate.
 
-**Next, 0.0.51, on `claude/alpha-join-20`** (`895599a4d`): the last commit of 255, 258, 259, 261, 262, 264, 265, 266, 102, 106, 153, 69, 222 (198 is in it). The list for the AI is the same (4,767 rules). 106 adds one stricter line to `sceneGate.js`: it can only add "under 18". Built; full tests run since 11:53. Still to do: play it (family tree in a new game, Sezhira and the ready-made people in the Editor, faces by day and in a room at night, a skip of a year), send it, close those.
+**Next, 0.0.52, on `claude/alpha-join-22`:** 255 (the rest), 269, 270, 272, 273, 274, 275 (the six changed sentences for the AI; compared word for word with those the owner said yes to), 276, 277. The scenario Rise to Power was built again from 106 and 275 together, then the Community list: its commit has to stay in the history, so no squash. The list for the AI is the same (4,767 rules). Build and full tests run since 12:44. Still to do: play it (Undo in a long game, the search over the heads, Look back, the map of space with small windows), send it, close those.
 
-**After it:** 269 (names on the map of space), 270 (search in the heads; the owner's yes). 268 is 256 again: close it, it is in. **251 waits for the owner:** one sentence the AI reads, in the news of America's election of 2016: "... stays President".
+**After it:** 280 (the regions beside the Scythe). **251 waits for the owner:** one sentence the AI reads, in the news of America's election of 2016: "... stays President".
 
 **If a version for all players turned out bad:** section 8, on `release`. The version of 26 December (`7ed45791f`) opens games the new one saved, but forgets who has died, who the parents are, and the marks and dates of growing up that the age checks rest on. So mend forward; go back only as a last resort. The last three builds for all players had their Mac part cancelled.
 
