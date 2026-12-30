@@ -173,6 +173,7 @@ export const weaponOrders = (world, id, { star, place = "", land = "" }, date) =
   if (at !== "sun" && !devModeOn(world) && at !== one.at && !seenOn(world, at, date)) return { no: "Nobody of yours has been to that star yet.", orders: [] };
   if (one.kind === "moon" && moonIn(world, at, id)) return { no: "There is an Errant Moon at that star already.", orders: [] };
   const road = roadFor(world, one, to, date), there = one.at === at && (!place || field || BESIDE.has(one.kind) || one.by === near(place)); if (!road && !there) return { no: "Nothing you have can reach it.", orders: [] };
+  if (there && one.work && (one.work.place || "") === place && (one.work.land || "") === land) return { no: "It is at work already.", orders: [] };
   const not = one.kind === "sunderer" ? (place ? spared(world, place, date) : "-") : one.kind === "winter" ? (place ? unshaded(world, place, date) : "-") : LONG[one.kind] ? (place || one.kind === "maw" ? untouched(world, one.kind, place, date, { star: at }) || (CUTS.has(one.kind) && !land ? "-" : "") : "-") : one.kind === "seed" ? unfolded(world, at) : one.kind === "flare" && !place ? "" : "-";
   // (The Grasp has two things to do with a moon; the second is the world's to bear.)
   const drops = one.kind === "grasp" && !not && !groundless(place), orders = [...(not ? [] : [{ key: "do", says: doesSaid(world, one, place), due: road?.due || date }]), ...(drops ? [{ key: "drop", says: "Drop its moon on it", due: road?.due || date }] : []), ...(road ? [{ key: "go", says: "Only fly there", due: road.due }] : [])];

@@ -73,7 +73,7 @@ function Meals({ one, world, player, when, said }) {
 }
 export function StarPart(shared) {
   const { one, world, player, when, said } = shared; if (one.leg) return null;
-  if (one.work) return <><p>{workSaid(world, one)}</p><Quiet said={said} change={(was) => withWorkOff(was, one.id, when)}>Call it off</Quiet></>;
+  if (one.work) return <><p className="oh-space-says">{workSaid(world, one)}</p><Quiet said={said} change={(was) => withWorkOff(was, one.id, when)}>Call it off</Quiet></>;
   if (OVER[one.kind]) return <OverCountry {...shared} />;
   if (one.kind === "maw") return <Meals {...shared} />;
   if (one.kind === "seed") return <Seed {...shared} />;

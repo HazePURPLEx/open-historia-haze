@@ -27,6 +27,7 @@
 /* (The card is a narrow one: a long line in it goes on under itself, and its number is never cut off.) */
 .oh-space-map[data-clear] > aside .oh-space-line > span:has(+ b) { flex: 0 1 auto; max-width: 62%; min-width: 0; }
 .oh-space-map[data-clear] > aside .oh-space-line > span + b { flex: 1 1 0; }
+.oh-space-map[data-clear] > aside > p + h2 { margin-top: 12px; }
 .oh-space-map[data-clear] .oh-near-says { color: #c5cad0; font-size: 1rem; line-height: 1.4; margin: .15rem 0 0; }
 .oh-space-map[data-clear] .oh-near-brings { color: #ffb0a3; font-size: 1rem; line-height: 1.4; margin: 0; }
 .oh-space-map[data-clear] .oh-near-brings[data-good] { color: #8fe0a2; }
