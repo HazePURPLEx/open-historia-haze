@@ -11,7 +11,7 @@ How it was measured: the built game with drawing switched off, on a computer wit
 
 | Where | stops together | the longest | before the mends | state |
 |---|---|---|---|---|
-| "Fly home" or "Fly" from the map: the start of a flight above the Earth, with a station there | 2.1 s | 0.26 s, first picture 0.11 s, no program waited for | 0.95 s, first picture 0.34 s, 36 programs waited for | mended, PR 376 (after 366) |
+| "Fly home" or "Fly" from the map: the start of a flight above the Earth, with a station there | 2.1 s | 0.26 s, first picture 0.11 s, no program waited for | 0.95 s, first picture 0.34 s, 36 programs waited for | mended, PR 376, in try/editor |
 | Coming down to Venus, touching down, getting out of the ship | drawing programs waited for: 0 | 0.08 s for saving | 23 programs, nine of them large / 0.15 s for saving | 366 |
 | Skipping a year | 3.5 s | 0.26 s | 7.2 s / 2.2 s | in |
 | Skipping a month | 3.4 s | 0.27 s | 7.5 s / 1.4 s | in |
