@@ -45,7 +45,7 @@ export const openMaker = async (root, { base = "assets/", ask = null, you = "", 
       if (!canvas) { canvas = document.createElement("canvas"); root.prepend(canvas); }
       [stage, cast] = await Promise.all([createStage(canvas, { base, quality }).then((s) => { part.room = 1; tell(); return s; }), loadPeople({ light, base, onProgress: (k) => { part.people = k; tell(); } })]);
       crew = createCrew({ first: await firstTwo(cast), cast, stage, insides: () => loadInside({ base }) }); await stage.ready(); }   // (what draws them is made ready while the bar still shows, not in one long stop after it)
-    page = startPage({ root, canvas, stage, crew, base, lists, ask, you, known, portraits, races, here, only, wearing, back, photos, real, barred, portrait, xray: only !== "portrait", ...(reach ? { reach } : {}) }); loading.done(); setTimeout(() => stage?.getOthersReady(cast.textures), 600);
+    page = startPage({ root, canvas, stage, crew, base, lists, ask, you, known, portraits, races, here, only, wearing, back, photos, real, barred, portrait, xray: only !== "portrait", ...(reach ? { reach, use: reach } : {}) }); loading.done(); setTimeout(() => stage?.getOthersReady(cast.textures), 600);
   } catch (e) { console.error(e); dispose(); loading.failed(/webgl/i.test(String(e?.message)) ? "This browser can't show 3D. Try Chrome, Edge or Safari." : "Something didn't load. Check your connection and try again.", () => location.reload()); return null; }
   return { dispose, stage, get mover() { return crew?.mover; }, crew, get people() { return cast; }, page };
 };
