@@ -105,5 +105,21 @@
   "woman-46-black-256": {"name": "Josephine", "who": "her", "family": "african", "skins": ["#90634b", "#7e553d", "#714c36"], "age": 46},
   "woman-29-black-257": {"name": "Tiana", "who": "her", "family": "african", "skins": ["#825641", "#724a35", "#66422f"]},
   "woman-38-black-258": {"name": "Ifeoma", "who": "her", "family": "african", "skins": ["#5d3e32", "#523528", "#493024"], "age": 38},
-  "woman-35-black-259": {"name": "Delia", "who": "her", "family": "african", "skins": ["#a47859", "#906748", "#805c40"], "age": 35}
+  "woman-35-black-259": {"name": "Delia", "who": "her", "family": "african", "skins": ["#a47859", "#906748", "#805c40"], "age": 35},
+  "woman-46-white-260": {"name": "Bernadette", "who": "her", "family": "white", "skins": ["#d9ad9c", "#be957e", "#aa8570"], "age": 46},
+  "woman-52-white-261": {"name": "Gwendolyn", "who": "her", "family": "white", "skins": ["#d2a796", "#b89079", "#a4806b"], "age": 52},
+  "woman-38-white-262": {"name": "Hedda", "who": "her", "family": "white", "skins": ["#ddb6a6", "#c29d86", "#ad8c77"], "age": 38},
+  "woman-41-white-263": {"name": "Marjorie", "who": "her", "family": "white", "skins": ["#d5a996", "#bb9279", "#a7826b"], "age": 41},
+  "woman-35-white-264": {"name": "Bridget", "who": "her", "family": "white", "skins": ["#e1bbad", "#c5a18c", "#b08f7c"], "age": 35},
+  "woman-44-white-265": {"name": "Lorna", "who": "her", "family": "white", "skins": ["#cea18b", "#b58b70", "#a17b64"], "age": 44},
+  "woman-43-middle-eastern-266": {"name": "Fatima", "who": "her", "family": "mideast", "skins": ["#c79a7c", "#af8564", "#9c7659"], "age": 43},
+  "woman-50-latina-267": {"name": "Consuelo", "who": "her", "family": "mideast", "skins": ["#b8896a", "#a17656", "#90694c"], "age": 50},
+  "woman-37-latina-268": {"name": "Graciela", "who": "her", "family": "mideast", "skins": ["#ad7e5e", "#986c4c", "#876143"], "age": 37},
+  "woman-34-middle-eastern-270": {"name": "Maryam", "who": "her", "family": "mideast", "skins": ["#d2a889", "#b8916f", "#a48162"], "age": 34},
+  "woman-53-black-271": {"name": "Bernice", "who": "her", "family": "african", "skins": ["#77503d", "#684531", "#5d3d2c"], "age": 53},
+  "woman-40-black-272": {"name": "Nomvula", "who": "her", "family": "african", "skins": ["#593b2f", "#4e3326", "#462d22"], "age": 40},
+  "woman-34-black-273": {"name": "Renelle", "who": "her", "family": "african", "skins": ["#8f624b", "#7d543d", "#704b36"], "age": 34},
+  "woman-48-black-274": {"name": "Claudine", "who": "her", "family": "african", "skins": ["#644435", "#583b2b", "#4e3426"], "age": 48},
+  "woman-52-east-asian-275": {"name": "Fumiko", "who": "her", "family": "eastasian", "skins": ["#d3b09b", "#b9987d", "#a5876f"], "age": 52},
+  "woman-36-east-asian-276": {"name": "Siti", "who": "her", "family": "eastasian", "skins": ["#a37656", "#8f6646", "#7f5b3e"], "age": 36}
 }
