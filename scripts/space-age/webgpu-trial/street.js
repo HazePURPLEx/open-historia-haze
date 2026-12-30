@@ -10,7 +10,7 @@ export const rolls = (seed) => { let a = seed >>> 0; return () => { a = (a + 0x6
 
 export class Net {
   constructor() { this.p = []; this.n = []; this.w = []; this.d = []; this.u = []; this.i = []; }
-  v(p, n, w, d, u = null) { this.p.push(...p); this.n.push(...n); this.w.push(...w); this.d.push(...d); if (u) this.u.push(...u); return this.p.length / 3 - 1; }
+  v(p, n, w, d, u = null) { this.p.push(...p); this.n.push(...n); this.w.push(w[0], w[1], Math.round(w[2] * 200) / 200, w[3]); this.d.push(...d); if (u) this.u.push(...u); return this.p.length / 3 - 1; }
   quad(a, b, c, d) { this.i.push(a, b, c, a, c, d); }
   get empty() { return !this.i.length; }
   geometry() { const g = new BufferGeometry(); g.setAttribute("position", new BufferAttribute(new Float32Array(this.p), 3)); g.setAttribute("normal", new BufferAttribute(new Float32Array(this.n), 3)); g.setAttribute("wall", new BufferAttribute(new Float32Array(this.w), 4)); g.setAttribute("dye", new BufferAttribute(new Float32Array(this.d), 4)); if (this.u.length) g.setAttribute("uv", new BufferAttribute(new Float32Array(this.u), 2)); g.setIndex(new BufferAttribute(new Uint32Array(this.i), 1)); g.computeBoundingSphere(); return g; }

@@ -19,22 +19,26 @@ export const createLooks = ({ mirror, wet = false }) => {
   const wall = attribute("wall", "vec4"), dye = attribute("dye", "vec4"), out = normalize(positionWorld.sub(cameraPosition));
 
   // Glass. Behind each pane is a room with floor, ceiling, lamps and a back wall; how many are lit is `dye.w`. Without polygons: the look is followed into the wall.
-  const rooms = Fn(([q, d, own, lit]) => {
+  const rooms = Fn(([q, d, own, lit, shop]) => {
     const id = floor(q).toVar(), p = fract(q).toVar(), n = id2(id, own).toVar(), m = fract(n.mul(71.7)).toVar(), deep = m.mul(0.9).add(0.8).toVar(), row = id2(vec2(floor(id.x.div(5)), id.y), own.add(0.31)).toVar();
-    const tx = step(0, d.x).sub(p.x).div(mix(d.x, float(0.0001), step(abs(d.x), 0.0001))), ty = step(0, d.y).sub(p.y).div(mix(d.y, float(0.0001), step(abs(d.y), 0.0001))), tz = deep.div(max(d.z, 0.02)), k = min(tx, min(ty, tz)).toVar(), h = vec3(p, 0).add(d.mul(k)).toVar();
+    const tx = mix(p.x, p.x.oneMinus(), step(0, d.x)).div(max(abs(d.x), 0.0001)), ty = mix(p.y, p.y.oneMinus(), step(0, d.y)).div(max(abs(d.y), 0.0001)), tz = deep.div(max(d.z, 0.02)), k = min(tx, min(ty, tz)).toVar(), h = vec3(p, 0).add(d.mul(k)).toVar();
     const isY = step(ty, min(tx, tz)), isZ = step(tz, min(tx, ty)).mul(isY.oneMinus()), on = step(float(1).sub(lit), n.mul(0.45).add(row.mul(0.55))).toVar();
     const hue = mix(vec3(1.0, 0.63, 0.30), vec3(0.40, 0.93, 1.0), step(0.70, fract(own.mul(7.3).add(row.mul(1.7))))), wallC = mix(vec3(0.50, 0.46, 0.40), vec3(0.22, 0.34, 0.36), step(0.6, fract(n.mul(13)))).toVar();
     const lampC = step(abs(fract(h.x.mul(2)).sub(0.5)), 0.20).mul(step(abs(fract(h.z.mul(2)).sub(0.5)), 0.32)), ceiling = wallC.mul(0.5).add(lampC.mul(3.2)), floorC = vec3(0.16, 0.14, 0.12), yC = mix(floorC, ceiling, step(0, d.y));
-    const desk = step(h.y, 0.30).mul(step(0.35, fract(h.x.mul(1.5).add(n)))), shelf = step(abs(h.x.sub(0.25).sub(m.mul(0.5))), 0.12).mul(step(h.y, 0.68)), zC = wallC.mul(float(1).sub(desk.mul(0.65))).mul(float(1).sub(shelf.mul(0.55))), xC = wallC.mul(0.78);
-    const c = mix(mix(xC, zC, isZ), yC, isY), soft = float(1).sub(h.z.div(deep).mul(0.35)).mul(smoothstep(0.0, 0.12, min(h.y, h.y.oneMinus())).mul(0.5).add(0.5)), blind = step(float(1).sub(fract(n.mul(23)).mul(0.8).mul(step(0.62, fract(n.mul(5))))), p.y);
+    const desk = step(h.y, 0.30).mul(step(0.35, fract(h.x.mul(1.5).add(n)))), shelf = step(abs(h.x.sub(0.25).sub(m.mul(0.5))), 0.12).mul(step(h.y, 0.68)), plain = wallC.mul(float(1).sub(desk.mul(0.65))).mul(float(1).sub(shelf.mul(0.55)));
+    // (A shop: goods on boards along the wall, a counter before them, and a picture that shines.)
+    const goodsOn = (along) => { const g = vec2(along.mul(13), h.y.mul(9)), gi = floor(g), gf = fract(g), one = id2(gi, own.add(id.x.mul(0.013))), two = fract(one.mul(37.7)), goods = step(gf.y, one.mul(0.45).add(0.30)).mul(step(0.10, gf.x)).mul(step(0.16, one)), hueG = mix(mix(vec3(0.75, 0.30, 0.16), vec3(0.16, 0.55, 0.60), step(0.35, two)), vec3(0.85, 0.80, 0.70), step(0.70, two)); return mix(wallC.mul(0.45), hueG.mul(0.95), goods).mul(step(h.y, 0.78)).add(wallC.mul(step(0.78, h.y))); };
+    const counter = step(h.y, 0.24).mul(step(abs(h.x.sub(0.5)), 0.34)), screen = step(abs(h.x.sub(0.5)), 0.20).mul(step(abs(h.y.sub(0.60)), 0.13)).mul(step(0.55, m)), goodsC = mix(mix(goodsOn(h.x), vec3(0.62, 0.60, 0.55), counter), vec3(0.15, 1.3, 1.5).mul(m), screen);
+    const zC = mix(plain, goodsC, shop), xC = mix(wallC.mul(0.78), goodsOn(h.z).mul(0.85), shop.mul(step(0.35, fract(id.x.mul(0.5)).add(0.1))));
+    const c = mix(mix(xC, zC, isZ), yC, isY), soft = float(1).sub(h.z.div(deep).mul(0.35)).mul(smoothstep(0.0, 0.12, min(h.y, h.y.oneMinus())).mul(0.5).add(0.5)), blind = step(float(1).sub(fract(n.mul(23)).mul(0.8).mul(step(0.62, fract(n.mul(5)))).mul(shop.oneMinus())), p.y.sub(0.0001));
     return mix(c.mul(soft), wallC.mul(0.75).mul(step(0.4, fract(p.y.mul(16))).mul(0.35).add(0.65)), blind.mul(0.9)).mul(hue).mul(on.mul(m.mul(0.75).add(0.45)).add(0.012));
   });
   const glass = aired(new MeshStandardNodeMaterial());
   {
-    const own = floor(wall.z.mul(255).add(0.5)).div(255), kind = floor(wall.w.add(0.5)), is = (k) => step(abs(kind.sub(k)), 0.4), shop = is(2), train = is(3), shell = is(4), all = is(1);
+    const own = floor(wall.z.mul(200).add(0.5)).div(200), kind = floor(wall.w.add(0.5)), is = (k) => step(abs(kind.sub(k)), 0.4), shop = is(2), train = is(3), shell = is(4), all = is(1);
     const N = normalWorld, T = vec3(N.z.negate(), 0, N.x), wide = mix(mix(float(4.5), float(5.6), shop), float(1.75), train), high = mix(mix(float(3.9), float(5.0), shop), float(1.2), train), u = wall.x.div(wide), v = wall.y.sub(mix(float(0), float(1.15), train)).div(high), q = vec2(u, v), px = max(fwidth(u), 0.0001).toVar(), py = max(fwidth(v), 0.0001).toVar();
     const d = normalize(vec3(dot(out, T).div(wide), out.y.div(high), dot(out, N).negate().div(5.5))), near = smoothstep(0.55, 0.18, max(px, py)).toVar();
-    const seen = rooms(q, vec3(d.x, d.y, max(d.z, 0.02)), own, dye.w).mul(mix(1.0, 1.55, shop)), even = mix(vec3(0.26, 0.17, 0.085), vec3(0.10, 0.23, 0.25), step(0.62, fract(own.mul(7.3)))).mul(dye.w).mul(id2(vec2(floor(u.div(5)), floor(v)), own.add(0.31)).mul(0.9).add(0.35));
+    const seen = rooms(q, vec3(d.x, d.y, max(d.z, 0.02)), own, dye.w, shop).mul(mix(1.0, 1.25, shop)), even = mix(vec3(0.26, 0.17, 0.085), vec3(0.10, 0.23, 0.25), step(0.62, fract(own.mul(7.3)))).mul(dye.w).mul(id2(vec2(floor(u.div(5)), floor(v)), own.add(0.31)).mul(0.9).add(0.35));
     const bars = mix(float(3), float(2), shop), t = fract(u.mul(bars)), bx = min(t, t.oneMinus()), px3 = px.mul(bars), bar = smoothstep(float(0.022).add(px3), float(0.022), bx).mul(smoothstep(0.9, 0.2, px3)), f = fract(v), sill = mix(mix(float(0.26), float(0.09), all), float(0.05), max(shop, train)), slab = smoothstep(sill.add(py), sill, f).mul(smoothstep(1.2, 0.3, py)), frame = max(bar, slab).toVar();
     const door = train.mul(smoothstep(0.03, 0.0, abs(fract(wall.x.div(7)).sub(0.5)).sub(0.10))), led = slab.mul(step(0.86, id2(vec2(floor(v), 3), own))).mul(step(0.72, f.div(max(sill, 0.01)))).mul(all).mul(1.6);
     const ns = max(dot(out, N).negate(), 0), fres = pow(ns.oneMinus(), 5).mul(0.9).add(0.10).toVar();
