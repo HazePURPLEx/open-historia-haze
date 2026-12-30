@@ -52,7 +52,7 @@ A simple hand that stands still and shoots at the nearest wins at 100, falls in 
 3. The outcome must be kept in the save, and the main Advisor must know of it. New words for the AI need the owner's yes.
 4. Drawing: the game's walks end in `walk/finish.js` as light, made worlds in colours. `look.js` takes the air and the last step of a made world; for a walk it needs the walk's (`SKY`, `FAR`), and `shown.js` is not needed there. The renderer needs a stencil for the shadows.
 5. `field.js` takes any `height(x, z)` and stones, so other grounds work. Houses would have to be put in as stones or marked.
-6. The hunters of the hive (`arms/hive.js`) could be moved over to it.
+6. The hunters of the hive (`arms/foes.js`) could be moved over to it.
 
 ## Traps
 
