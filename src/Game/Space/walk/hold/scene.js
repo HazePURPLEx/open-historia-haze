@@ -50,8 +50,8 @@ export const createHold = async ({ canvas, sun = [31, 192], samples = 4 }) => {
     solid() { const nets = walls.map((shape) => [shape.attributes.position.array, shape.index.array]); for (const [net, at] of guests.walls) { const own = net.clone().applyMatrix4(at); nets.push([pointsOf(own), own.index.array]); own.dispose(); } return inSteps(waySteps(nets, rock.near.map(([shape]) => shape.attributes.position.array))); },
     set({ full }) { finish.set({ samples: full ? 4 : 0, shade: full }); for (const one of [light, wide]) { one.shadow.mapSize.setScalar(full ? 4096 : 2048); one.shadow.map?.dispose(); one.shadow.map = null; one.shadow.needsUpdate = true; } reach = full ? 90 : 60; last = null; },
     size(w, h, ratio = 1) { renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); },
-    sunAt, ground: groundOf, sea: -Infinity, edge: EDGE, lamps, lights: [], /** Those that are out in the evening. */ fires: near_, renderer, scene, camera, light, dim, all, stuff, finish,
-    render(open = 1) { renderer.info.reset(); for (const one of near_) one.visible = all.lamps.value < 0.55; sky.mesh.position.copy(camera.position); many.look(camera); finish.render(scene, camera, open); return { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles }; },
+    sunAt, ground: groundOf, sea: -Infinity, edge: EDGE, lamps, lights: [], /** Those that are out in the evening (cities/inCity.js puts them out). */ fires: near_, renderer, scene, camera, light, dim, all, stuff, finish,
+    render(open = 1) { renderer.info.reset(); sky.mesh.position.copy(camera.position); many.look(camera); finish.render(scene, camera, open); return { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles }; },
     dispose() { many.dispose(); guests.dispose(); for (const one of held) one.dispose(); sky.dispose(); env?.dispose(); grain.value.dispose(); finish.dispose(); renderer.dispose(); renderer.forceContextLoss(); },
   };
 };
