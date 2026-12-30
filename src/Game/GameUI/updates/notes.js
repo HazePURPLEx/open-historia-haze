@@ -53,6 +53,22 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // The cards on the map of space: Space/near/ (cardPlace.js, NearCard.jsx), Space/Fleets.jsx
+  {
+    id: "2026-12-cards-you-can-move",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Move and stretch the cards in Space",
+      items: [
+        "Take a card on the map of space by its name and put it where you like. Drag one of its two lower corners to make it larger or smaller.",
+        "The next card opens where you left the last one, as large as you made it. The arrow at its top puts it back.",
+        "Opened, a card is wide and low now, with what is on it side by side, instead of one long column. The line at its top folds it away.",
+        "A fleet’s card shows every order once, with a picture. What its ships can’t do is one small line under them.",
+        "On a phone, what you press on a fleet’s card opens right under it, and the card can be folded from anywhere on it.",
+      ],
+    }],
+  },
   // Game/Space/fly/shots.js
   {
     id: "2027-01-shots-from-the-guns",
