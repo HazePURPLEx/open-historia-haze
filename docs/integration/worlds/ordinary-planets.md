@@ -71,7 +71,11 @@ Found and mended:
 - **A planet found without air kept a black sky by day once it was given air**, unless that air was ours. `createHeavens` in `walk/heavensOn.js` went by how much *our* sky it was. This holds for every such world, not only ordinary ones. Ordinary worlds of ice get a clear blue sky then (`COLD` in `walk/heavens.js`): under a pale one of another colour their snow had no shadows.
 - **Patches of bare ice lay in rows from high up.** One of the four noises in `open/glacier.js` is turned now.
 
-No fault after all: a see-through ship and a notch in the horizon below 400 m. The pictures were taken before the ground had faded in; give it 0.9 s first.
+- **On planets without air the sky turned grey-blue as soon as the ship lifted off, with a white line or a notch along the horizon.** The world as it is drawn from space showed behind the ground: its thin rim of air filled the sky, and its ball stood out over the edge. `bared` in `fly/planet.js` takes both away low down (set in `land/scene.js`).
+
+Walked in the built game too: 61 Cygni III at night (getting out, walking), Lacaille 9352 V by day (getting out, walking, lifting off). No errors.
+
+No fault after all: a see-through ship below 400 m. The pictures were taken before the ground had faded in; give it 0.9 s first.
 
 Windows' compiler, whole ground shader: grey-blue slate 0.68 s, dirty ice 0.56 s.
 
