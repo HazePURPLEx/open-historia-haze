@@ -437,7 +437,6 @@
  ". Your ships attack it in the next time skip, and from then on you are at war with it.",
  ". {{count}} came over from it so far.",
  "... plus {{value}} additional accounts covered by this decision.",
- ".oh-menu-button, .oh-along, .oh-clear-date, .oh-live-buttons",
  ".oh-suit-grid{display:grid;gap:0.5rem;grid-template-columns:1fr 1.1fr 1fr;grid-template-areas:\"helmet fig back\" \"larm fig rarm\" \"chest fig core\" \"hands fig legs\"} @media (max-width:560px){.oh-suit-grid{grid-template-columns:1fr 1fr;grid-template-areas:\"fig fig\" \"helmet back\" \"larm rarm\" \"chest core\" \"hands legs\"}}",
  ".zip",
  "/ 30 days",

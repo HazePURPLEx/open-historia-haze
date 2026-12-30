@@ -131,7 +131,7 @@ const LEVELS = ["Ground", "Planet", "Its star", "Near stars", "Galaxy"], PAGES =
 const pageFor = (key, { person, runs }) => person || (runs && key !== "people") || TO_LOOK.has(key);
 const NOTHING = () => {};
 // The bars of the game that lie over the map too (GameUI/menu/Menu.jsx, time.jsx): no name is written under them.
-const BARS = ".oh-menu-button, .oh-along, .oh-clear-date, .oh-live-buttons";
+const BARS = ["oh-menu-button", "oh-along", "oh-clear-date", "oh-live-buttons"].map((one) => `.${one}`).join();
 // A way of his own of more days than this goes by a month a second, and a shorter one a day a second.
 const AT_ONCE = 30;
 const NOWHERE = Object.freeze({ level: 1, region: 0, star: "sun", place: "orbit", spot: "", colony: "", page: "", pick: "", form: "", stay: false, among: null });
