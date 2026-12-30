@@ -214,7 +214,7 @@ export function SpaceMap({ game = "", onClose, onReady, drawer = 0, events = fal
   // --- The map itself
   useEffect(() => {
     let own = null; const root = document.documentElement; root.classList.add("oh-space-on");
-    const covered = () => { const mine = box.current?.getBoundingClientRect(); return mine ? [...[head, rail, card].map((one) => one.current), ...document.querySelectorAll(BARS)].map((one) => one?.getBoundingClientRect()).filter((one) => one?.width).map((one) => [one.left - mine.left - 6, one.top - mine.top - 6, one.right - mine.left + 6, one.bottom - mine.top + 6]) : []; };
+    const covered = () => { const mine = box.current?.getBoundingClientRect(); return mine ? [...[head, rail, card].map((one) => one.current), ...document.querySelectorAll(BARS)].map((one) => [one?.getBoundingClientRect(), one === card.current && latest.current.clear && !one?.dataset.dock]).filter(([one]) => one?.width).map(([one, goes]) => [one.left - mine.left - 6, one.top - mine.top - 6, one.right - mine.left + 6, one.bottom - mine.top + 6, goes]) : []; };
     const onTell = ({ l, level, star, world: on, spot, region, near, waiting, flying, scale }) => {
       spaceSound().hole(star.hole ? nearHole(Math.exp(l)) : 0);
       if (dot.current) dot.current.style.top = `${((4 - scale) / 4) * 100}%`; if (flying) return;
