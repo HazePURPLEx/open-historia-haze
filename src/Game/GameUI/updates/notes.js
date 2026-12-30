@@ -62,6 +62,7 @@ const NEW_UPDATES = [
       title: "Save keeps how they look",
       items: [
         "Open somebody from your game with Edit how they look and press Save: they are kept as they stand there, and their picture shows in your game, even if you changed nothing. Before, it said everybody was saved and kept nothing.",
+        "Press Save while they are still being dressed, and the picture waits for them. Before, it could be a picture of an empty room.",
         "On a tablet the buttons Front, Back and Faces are no longer cut off at the edge.",
       ],
     }],
