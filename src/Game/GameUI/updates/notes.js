@@ -53,6 +53,21 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Game/Space/walk/outdoors.js, walk/strewn.js, open/tiles.js levelAt, open/glacier.js, runtime/space/age/homeLandings.js.
+  {
+    id: "2027-01-stones-and-shores",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Stones, seas and ice sit right on other planets",
+      items: [
+        "Stones on slopes lie in the ground. Before, many of them stuck out with one side in the air.",
+        "Worlds with one great sea: every landing place is on dry land now. Some lay under water, and your ship hung over the waves there. A colony or ship you had at such a place moves with it.",
+        "The sea no longer climbs the foot of steep cliffs in bright green patches.",
+        "On steep ice the bare ice ends raggedly in the snow, not in dark teeth and diamonds.",
+      ],
+    }],
+  },
   // The stand-in of the Editor made ready beforehand is not seen
   {
     id: "2026-12-no-stranger-in-the-editor",
