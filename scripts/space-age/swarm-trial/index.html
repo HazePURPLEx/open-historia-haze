@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Fate: the swarm</title>
+<meta name="claude:search" content="A playable trial of a battle on foot against a swarm of giant insects on a red desert planet. Choose 100 to 1500 insects, fight them with a rifle, a shotgun and a rocket launcher in three waves, and see how many pictures a second the machine makes.">
+<style>
+:root{color-scheme:dark;--ink:#f4ebdd;--dim:#cbb8a0;--back:#1c120d;--line:#6b4a35;--hot:#f0a24a}
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#120b08;color:var(--ink);font:16px/1.45 "Segoe UI",system-ui,sans-serif}[hidden]{display:none!important}
+#c,#play{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none}
+h1{font-size:26px;line-height:1.15;margin:0 0 8px;font-weight:650;letter-spacing:.2px}p{margin:0 0 14px;color:var(--dim)}
+button{font:inherit;font-weight:600;color:#24130a;background:var(--hot);border:0;padding:10px 20px;min-height:44px;cursor:pointer}button:hover{background:#ffbd6e}button:focus-visible,label:focus-within{outline:3px solid #fff;outline-offset:2px}button[disabled]{background:#54402f;color:var(--dim);cursor:default}
+.panel{position:fixed;z-index:4;left:max(20px,4vw);bottom:max(24px,6vh);max-width:min(460px,calc(100vw - 40px));max-height:calc(100vh - 48px);overflow:auto;background:var(--back);border:1px solid var(--line);padding:20px 22px}
+fieldset{border:0;padding:0;margin:0 0 16px;display:flex;flex-wrap:wrap;gap:6px}legend{padding:0;margin-bottom:6px;font-size:14px;color:var(--dim)}fieldset label{position:relative;border:1px solid var(--line);padding:8px 14px;cursor:pointer;min-width:58px;text-align:center;font-variant-numeric:tabular-nums}fieldset input{position:absolute;opacity:0;inset:0}fieldset label:has(input:checked){background:var(--ink);color:#24130a;border-color:var(--ink);font-weight:650}
+dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0 0 16px;font-size:14px}dt{color:var(--ink);font-weight:600}dd{margin:0;color:var(--dim)}
+#told{position:fixed;left:calc(14px + env(safe-area-inset-left));top:calc(12px + env(safe-area-inset-top));z-index:2;font-size:13px;line-height:1.4;font-variant-numeric:tabular-nums;color:var(--ink);background:#1c120dcc;padding:6px 10px;pointer-events:none;white-space:pre}
+#say{position:fixed;left:0;right:0;top:15%;z-index:2;text-align:center;font-size:30px;font-weight:650;text-shadow:0 1px 3px #000,0 0 12px #0008;pointer-events:none}#say small{display:block;font-size:16px;font-weight:500;color:var(--ink)}
+#me{position:fixed;left:calc(18px + env(safe-area-inset-left));bottom:calc(18px + env(safe-area-inset-bottom));z-index:2;width:210px;pointer-events:none;font-size:13px;text-shadow:0 1px 2px #000}#bar{height:10px;background:#1c120dcc;border:1px solid #f4ebdd66;margin-top:4px}#bar i{display:block;height:100%;width:100%;background:var(--ink)}#bar.low i{background:#e0482c}
+#gun{position:fixed;right:calc(20px + env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));z-index:2;text-align:right;pointer-events:none;text-shadow:0 1px 2px #000;font-size:13px}#gun b{display:block;font-size:34px;line-height:1.05;font-variant-numeric:tabular-nums}#gun span{color:var(--ink);opacity:.8;margin-left:10px}#gun span.on{opacity:1;font-weight:700;border-bottom:2px solid var(--hot)}
+#cross{position:fixed;left:50%;top:50%;z-index:2;width:0;height:0;pointer-events:none}#cross i{position:absolute;background:#fff;box-shadow:0 0 2px #000}#cross .h{width:8px;height:2px;top:-1px}#cross .v{height:8px;width:2px;left:-1px}
+#hit{position:fixed;left:50%;top:50%;width:26px;height:26px;margin:-13px;z-index:2;pointer-events:none;opacity:0}#hit path{stroke:#fff;stroke-width:2.4;fill:none}#hit.dead path{stroke:#ff6a3a}
+#hurt{position:fixed;left:50%;top:50%;width:0;height:0;z-index:2;pointer-events:none}#hurt i{position:absolute;left:-46px;top:-150px;width:92px;height:12px;background:#e0482c;opacity:0;transform-origin:46px 150px;clip-path:polygon(0 100%,50% 0,100% 100%,50% 62%)}
+#red{position:fixed;inset:0;z-index:1;pointer-events:none;box-shadow:inset 0 0 110px 8px #a3200c;opacity:0}
+#touch button{position:fixed;z-index:3;background:#1c120dcc;color:var(--ink);border:1px solid #f4ebdd66;padding:0;width:64px;height:64px;border-radius:50%;font-size:13px;touch-action:none}#touch .fire{width:84px;height:84px;right:calc(22px + env(safe-area-inset-right));bottom:calc(96px + env(safe-area-inset-bottom))}#touch .aim{right:calc(118px + env(safe-area-inset-right));bottom:calc(92px + env(safe-area-inset-bottom))}#touch .load{right:calc(26px + env(safe-area-inset-right));bottom:calc(192px + env(safe-area-inset-bottom))}#touch .next{right:calc(100px + env(safe-area-inset-right));bottom:calc(168px + env(safe-area-inset-bottom))}#touch .stop{right:calc(14px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));width:64px;height:40px;border-radius:0}
+@media(max-height:480px){.panel{bottom:10px;padding:14px 18px;max-height:calc(100vh - 20px)}h1{font-size:20px;margin-bottom:4px}#lead{margin-bottom:8px}fieldset,dl{margin-bottom:10px}}
+@media(max-width:640px){#gun b{font-size:26px}#me{width:150px}#say{font-size:22px}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="play" hidden></div>
+<div id="hud" hidden>
+  <div id="red"></div><div id="told"></div><div id="say" role="status"></div>
+  <div id="cross"><i class="h"></i><i class="h"></i><i class="v"></i><i class="v"></i></div><svg id="hit" viewBox="0 0 26 26"><path d="M3 3l6 6M23 3l-6 6M3 23l6-6M23 23l-6-6"/></svg><div id="hurt"><i></i><i></i><i></i><i></i></div>
+  <div id="me"><span id="healthSaid">Health</span><div id="bar"><i></i></div></div>
+  <div id="gun"><b id="rounds"></b><div id="arms"></div></div>
+  <div id="touch" hidden><button class="stop">Pause</button><button class="fire">Fire</button><button class="aim">Aim</button><button class="load">Load</button><button class="next">Weapon</button></div>
+</div>
+<section id="begin" class="panel">
+  <h1>The swarm</h1>
+  <p id="lead">Three waves come over the dunes, down the cliffs and out of the ground. The last one is as large as you choose here.</p>
+  <fieldset id="many"><legend>How many in the last wave</legend>
+    <label><input type="radio" name="many" value="100">100</label><label><input type="radio" name="many" value="300" checked>300</label><label><input type="radio" name="many" value="600">600</label><label><input type="radio" name="many" value="1000">1000</label><label><input type="radio" name="many" value="1500">1500</label>
+  </fieldset>
+  <dl id="keys"><dt>W A S D, Shift, Space</dt><dd>walk, run, jump</dd><dt>Mouse</dt><dd>look, left fires, right aims</dd><dt>1 2 3 or the wheel</dt><dd>rifle, shotgun, rockets</dd><dt>R</dt><dd>load</dd><dt>Esc</dt><dd>pause</dd></dl>
+  <dl id="thumbs" hidden><dt>Left side</dt><dd>drag to walk, further to run</dd><dt>Right side</dt><dd>drag to look</dd><dt>Buttons</dt><dd>fire, aim, load, change weapon</dd></dl>
+  <button id="go" disabled>Getting the desert ready</button>
+</section>
+<section id="halt" class="panel" hidden><h1>Paused</h1><p>The swarm waits.</p><button id="on">Go on</button> <button id="leave">Start again</button></section>
+<!--CODE-->
+</body>
+</html>
