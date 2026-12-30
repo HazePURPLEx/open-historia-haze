@@ -15,7 +15,7 @@ const HIM = "Zed Smith", DAY = "2040-01-01", json = (value) => JSON.parse(JSON.s
 const world = ({ techs = BAR_TECHS, place = "mars", air = 4, builders = 4, bars = null } = {}) => ({
   person: { home: "United Kingdom", stats: [{ key: "fortune", label: "Fortune", kind: "currency", decimals: 2, minimum: 0 }], values: { fortune: 1e12 } }, character: { settings: { fortuneStat: "fortune" } },
   science: { discoveries: ["Rocketry", "Reusable Rockets", "Life Support", "Living off the Land", "Fusion Engine"].map((name) => ({ name, date: "2030-01-01" })) },
-  hisSpace: { on: DAY, site: { name: "Unst", lng: 0, lat: 60, own: true }, age: {
+  hisSpace: { on: DAY, site: { name: "Unst", lng: 0, lat: 60, own: true }, age: { credits: 1e12 / 1000,
     tree: { found: ["Domes", ...techs].map((name) => ({ name, on: "2035-01-01" })) }, ...(bars ? { worlds: { [place]: { bars } } } : {}),
     colonies: [{ id: "colony-1", name: "Ares", place, site: "", spot: { lng: 0, lat: 0 }, since: "2036-01-01", base: "", calling: "", people: 500, next: [], plots: [0, 7, 9, 11, 13, 15, 17].slice(0, air).map((at) => ({ at, what: "air", since: "2036-01-01", on: "2036-06-01" })) }],
     ...(builders ? { fleets: [{ id: "fleet-1", name: "First Fleet", colour: "gold", lead: "", ships: { builder: builders }, at: place, order: { do: "green", to: place }, leg: null, aboard: 0 }] } : {}),
@@ -94,7 +94,7 @@ test("only a world with soil or a thick sky can be made green, one begun in an o
 test("each bar takes its line, and waits without it: power on that world, the rest from its star, after what people live on", () => {
   const now = world(), { takes, shares, pace } = greenOn(now, "mars", DAY); assert.ok(takes[0] > 0 && takes[1] === takes[0]); assert.ok(Math.abs((takes[0] * 12) / GREEN_DIALS.takes - pace[1]) < 0.01);
   assert.ok(shares[0] >= 0.5 && shares[0] < 1, "Builders have power of their own"); assert.ok(pace[0] < pace[1]); assert.equal(barsAt(now, "mars", DAY).find(({ key }) => key === "building").need > barsAt(now, "colony-1", DAY).find(({ key }) => key === "building").need, true);
-  const poor = JSON.parse(JSON.stringify(now)); poor.person.values.fortune = 0; const after = run(poor, DAY, addGameDays(DAY, 100), 100).world, stuck = greenOn(after, "mars", addGameDays(DAY, 100)); assert.equal(stuck.pace[1], 0); assert.ok(stuck.pace[0] > 0, "power is not bought"); assert.equal(ageOf(after).goods.sun.slow.building, 100); assert.ok(!(ageOf(after).goods.sun.short?.building > 0), "his people have their year in store");
+  const poor = JSON.parse(JSON.stringify(now)); poor.hisSpace.age.credits = 0; const after = run(poor, DAY, addGameDays(DAY, 100), 100).world, stuck = greenOn(after, "mars", addGameDays(DAY, 100)); assert.equal(stuck.pace[1], 0); assert.ok(stuck.pace[0] > 0, "power is not bought"); assert.equal(ageOf(after).goods.sun.slow.building, 100); assert.ok(!(ageOf(after).goods.sun.short?.building > 0), "his people have their year in store");
   const bill = monthOn(run(now, DAY, addGameDays(DAY, 40), 40).world, addGameDays(DAY, 40)).find((row) => row.key === "green:mars"); assert.ok(bill?.amount < 0); assert.match(bill.name, /Mars/);
 });
 

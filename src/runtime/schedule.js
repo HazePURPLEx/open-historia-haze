@@ -192,6 +192,8 @@ export const normalizeRecap = (raw) => {
     money: money && (money.in || money.out || money.unpaid || money.lines.length || money.earlier) ? money : null,
     // How many lines of its last day his ledger had when it was written (recap.js betweenSkips).
     ...(Number.isFinite(raw.seen) ? { seen: Math.max(0, Math.trunc(raw.seen)) } : {}),
+    // How many credits he has more or less than when it began.
+    ...(num(raw.credits) ? { credits: Math.trunc(num(raw.credits)) } : {}),
     // The votes counted that he had a hand in: [{ name, won, by, his: "won" | "lost", stood }].
     ...(votes.length ? { votes } : {}),
     people: rows(raw.people, 12, (name) => oneLine(name, 80) || null),

@@ -13,7 +13,7 @@ import { HURN } from "../../../runtime/space/age/throneHurn.js";
 import { youngMet } from "../../../runtime/space/age/young.js";
 import { placeName } from "../../../runtime/space/places.js";
 import { YoungRow } from "../life/LifePage.jsx";
-import { daySaid, moneySaid } from "../spaceView.js";
+import { creditSaid, daySaid } from "../spaceView.js";
 import { Council } from "./Council.jsx";
 import { GovernmentCard } from "./GovernmentCard.jsx";
 import { HurnCard } from "./HurnCard.jsx";
@@ -35,7 +35,7 @@ function Trade({ world, player, when, said, now }) {
     <small>Trade</small>
     <label className="oh-space-line"><span>They bring you</span><select value={want} disabled={said.busy} onChange={pick(setWant, give, setGive, want)}>{goods.map((one) => <option key={one.key} value={one.key}>{one.name}</option>)}</select></label>
     <label className="oh-space-line"><span>You give them</span><select value={give} disabled={said.busy} onChange={pick(setGive, want, setWant, give)}>{goods.map((one) => <option key={one.key} value={one.key}>{one.name}</option>)}</select></label>
-    <p>{`${many(trade.gets)} loads of ${name(want)}, brought to ${starSaid(trade.to)}, ${trade.gives ? `for ${many(trade.gives)} loads of ${name(give)}` : "for nothing"}.`} {!trade.gives ? "" : trade.has >= trade.gives ? "Yours come out of what you have in store." : trade.has >= 1 ? `${many(trade.has)} of yours come out of what you have in store, and the rest from the Earth for ${moneySaid(trade.price)}.` : `Yours come from the Earth, for ${moneySaid(trade.price)}.`}</p>
+    <p>{`${many(trade.gets)} loads of ${name(want)}, brought to ${starSaid(trade.to)}, ${trade.gives ? `for ${many(trade.gives)} loads of ${name(give)}` : "for nothing"}.`} {!trade.gives ? "" : trade.has >= trade.gives ? "Yours come out of what you have in store." : trade.has >= 1 ? `${many(trade.has)} of yours come out of what you have in store, and the rest from the Earth for ${creditSaid(trade.price)}.` : `Yours come from the Earth, for ${creditSaid(trade.price)}.`}</p>
     <button type="button" className="oh-space-go" disabled={said.busy || Boolean(now.tradeFrom)} onClick={() => void said.write((was) => withLissTrade(was, player, { want, give }, when))}>Trade</button>
     <p className="oh-space-under">{now.tradeFrom ? `They come again from ${daySaid(now.tradeFrom)}.` : `They think better of you for ${rule("trade-years")} years: ${rule("trade-mood")} points. They come every ${rule(now.treaty ? "trade-treaty" : "trade")} months.`}</p>
   </article>;
@@ -88,7 +88,7 @@ function LissCard({ world, player, when, said, go, onLife }) {
     <Trade {...{ world, player, when, said, now }} />
     <article>
       <small>A present</small>
-      <button type="button" className="oh-space-go" data-quiet="" disabled={said.busy || Boolean(now.giftFrom)} onClick={() => void said.write((was) => withLissPresent(was, player, when))}>Send them a present, {moneySaid(lissPresent(world))}</button>
+      <button type="button" className="oh-space-go" data-quiet="" disabled={said.busy || Boolean(now.giftFrom)} onClick={() => void said.write((was) => withLissPresent(was, player, when))}>Send them a present, {creditSaid(lissPresent(world))}</button>
       <p className="oh-space-under">{now.giftFrom ? `They can have another from ${daySaid(now.giftFrom)}.` : `They think better of you for ${lissRule(world, "gift-years")} years: ${lissRule(world, "gift-mood")} points. You can send one every ${lissRule(world, "gift-every")} months.`}</p>
     </article>
     {/* (In the middle of the three things to press, not under all they have told.) */}

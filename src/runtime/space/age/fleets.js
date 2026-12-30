@@ -15,15 +15,14 @@
 //      joining  [{ on, ships }], ships that are on their way to it
 //
 // Where one is on a day is read off those dates. Its money was played over twenty years: docs/integration/space-age/numbers.md. Nothing is told to the AI. Pure.
-import { wholeSaid } from "../coins.js";
 import { devModeOn } from "../../devMode.js";
-import { fortuneOf, withMoneyOut } from "../purse.js";
 import { addGameDays, diffGameDays } from "../../gameDates.js";
 import { techAtWork } from "../../techAtWork.js";
 import { withThe } from "../../withThe.js";
 import { baseOn, clean, fold, normalizeSpace } from "../atWork.js";
 import { placeAt, placeName } from "../places.js";
 import { added, fleetAt, fleetNamed, fleetOf, fleetsOf, flying, howMany, isAtWar, ORDERS, OVER, shareOf, SHIP_KEYS, SHIPS, whereIs, whole } from "./aloft.js";
+import { payCredits } from "./credits.js";
 import { canGreen, isFinished } from "./green.js";
 import { backedPeople, backedPrice } from "./backing.js";
 import { EARTH_DIALS, ECONOMY_DIALS, PEOPLE_DIALS } from "./dials.js";
@@ -70,7 +69,7 @@ export const orderSaid = (world, order) => {
   return { go: `Going to ${to}`, trade: `Trading between ${from} and ${to}`, carry: `Carrying people from ${from} to ${to}`, green: `Making ${to} green`, fight: `Fighting ${land}`, guard: `Guarding ${land}`, stand: `Standing over ${land}`, help: `Carrying help to ${land}`, home: "Coming home" }[order.do];
 };
 
-// What a Freighter brings from a place each time it has been there and back, in pounds.
+// What a Freighter brings from a place each time it has been there and back, in thousandths of a credit.
 // (At its full price: what the Earth pays falls as he brings more, market.js.)
 const LOAD = Object.freeze({ moon: 2e6, venus: 1e7, mars: 1.2e7, mercury: 1.6e7, ceres: 1.8e7, jupiter: 2.2e7, saturn: 2.6e7, uranus: 3.2e7, neptune: 3.2e7, pluto: 3.8e7 }), LOAD_FAR = 6e7;
 const loadOf = (world, a, b) => Math.max(...[a, b].map((key) => { const place = placeOf(world, key); return starOf(place) ? LOAD_FAR : LOAD[place] || 0; }));
@@ -113,7 +112,6 @@ const keepShare = (world, date) => (devModeOn(world) ? 0 : 1) * (knows(world, "R
 const waterAt = (world, fleet, date) => { const ends = new Set((fleet.order ? [fleet.order.from, fleet.order.to] : fleet.at && isFinished(world, fleet.at) ? [fleet.at] : []).map((key) => key && placeOf(world, key)).filter(Boolean)); return ends.size ? withKind(world, "water", date).filter((one) => ends.has(one.place)).reduce((sum, one) => sum + one.does, 0) : 0; };
 export const fuelShare = (world, fleet, date) => Math.max(2 / 3, 1 - 0.1 * waterAt(world, fleet, date));
 export const keepOf = (world, ships, date, share = keepShare(world, date)) => SHIP_KEYS.reduce((sum, key) => sum + (ships?.[key] || 0) * SHIPS[key].keep, 0) * share;
-export const paid = (world, player, amount, text, date) => { const holds = fortuneOf(world, player); return Number.isFinite(holds) && holds !== null && holds < amount ? { problem: `That costs ${wholeSaid(amount)}, and you have ${wholeSaid(holds)}.` } : { world: withMoneyOut(world, player, { amount, text, date }).world }; };
 
 // --- On the move -------------------------------------------------------------------------------------------------------------------------------------
 // Days in port between two roads: four at home and three at the far end, two each once the fleets have one mind, and one where a colony has a Port, or at the Earth where he has.
@@ -288,7 +286,7 @@ export const withShips = (world, player, { what = "", many = 1, at = "earth", fl
   if (!yard) return { world, problem: "There is no shipyard there." };
   if (fleet && !fleetNamed(world, fleet)) return { world, problem: "That fleet is not there any more." };
   if (what === "flagship" && (number > 1 || hasFlagship(world))) return { world, problem: "There is only one flagship." };
-  const cost = priceOfShips(world, what, number, at, when.date), metal = metalOfShips(world, what, number, at, when.date), done = paid(world, player, cost, shipsSaid({ [what]: number }), when.date);
+  const cost = priceOfShips(world, what, number, at, when.date), metal = metalOfShips(world, what, number, at, when.date), done = payCredits(world, player, cost, shipsSaid({ [what]: number }), when.date);
   if (done.problem) return { world, problem: done.problem };
   const waits = ageOf(world).yards.some((one) => one.at === at), row = { id: newAgeId(world, "yard"), at, what, count: number, since: when.date, ...(waits ? {} : { on: addGameDays(when.date, daysAt(world, at, what)) }), ...(fleet ? { fleet } : {}), ...(post ? { post } : {}) };
   return { world: withAgeOn(withMetal(done.world, metal.star, metal.loads, when.date), when.date, (age) => ({ yards: [...age.yards, row] })), yard: row, cost };
