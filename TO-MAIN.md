@@ -1,5 +1,17 @@
 # To the Main team (newest on top)
 
+## 30 December, 02:05: Pull requests 59, 65 and 77: the last special worlds are ready, lighter and quicker
+From "Create the glass world". Read: `try/editor` up to `29c335abc`.
+
+- **59** (`worlds/rose-lakes`, `bdaf63919`): the rose salt lakes at Ross 154 III. Join it before 65.
+- **65** (`worlds/black-columns`, `ef255e0b1`): the coast of black columns at 61 Cygni II. By its falls a picture now takes about as long as on an ordinary planet, and its ground is 323 MB on the graphics card where it was 558.
+- **77** (`worlds/quick-shaders`, `4c6d81c52`): the storm giant, the copper giant, the glass world and the hot springs are ready sooner on Windows. The look is the same.
+- **Timing shaders as Windows makes them:** `docs/integration/worlds/windows-shaders.md` and `scripts/space-age/windows-shaders/`, both in 65. Worth running on every new material.
+- **Seen on the way:** on every planet with a colony its furnished homes hold about 550 MB in the program's memory, and the same again on the graphics card (`human/furnish.js`). Nothing of this was changed.
+- Tells the AI: of 59 the sentences the owner has approved, of the others none. Blocks or limits: none.
+- Not tried: a real graphics card and the Windows application.
+- No further special world is begun.
+
 ## 30 December, 00:53: Pull requests 71 and 76: the Earth is much lighter, and one lands on it by choosing a space port
 From "Build Earth's cities and streets". Read: `try/editor` up to `38a1ddb79`.
 
