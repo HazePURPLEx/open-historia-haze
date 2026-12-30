@@ -193,8 +193,8 @@ export default function Flight({ said, player, go, bars, onEnd, aboard, city: vi
   }, []);
   // (What he picks up once it is over, each as he has it: the world as it is then, or null where it couldn't be written down.)
   const looted = useCallback(async (does) => { const { when } = today(); let came = null, kept = false; await latest.current.said.write((is) => (came = does(is, when)), () => { kept = true; }, { stay: true }); return kept && came?.world ? came.world : null; }, []);
-  // (Where he woke somewhere else, that is made ready behind the dark: he isn't seen at the old place meanwhile.)
-  const afterFight = useCallback(() => { const { world, when } = today(), moved = fliesRound(world, when.date) !== stood.current.place, on = () => setStage((was) => (was === "down" ? "fly" : was)); setFight(null); setHeads(null); setStage(moved ? "down" : "fly"); again().then(on).catch((error) => { console.warn("[flight]", error); latest.current.onEnd(); }); }, [again]);
+  // (Where he woke somewhere else, that is made ready behind the dark, as when he first gets in: he isn't seen at the old place meanwhile.)
+  const afterFight = useCallback(() => { const { world, when } = today(), moved = fliesRound(world, when.date) !== stood.current.place, on = () => setStage((was) => (was === "wait" ? "fly" : was)); setFight(null); setStage(moved ? "wait" : "fly"); again().then(on).catch((error) => { console.warn("[flight]", error); latest.current.onEnd(); }); }, [again]);
   const was = useRef(mode);
   useEffect(() => {
     if (stage !== "fly") return; const wishes = wish?.to && wished.current !== wish.n, had = was.current; was.current = mode; held.current = {};
