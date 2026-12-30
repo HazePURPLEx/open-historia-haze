@@ -55,10 +55,11 @@ const TextButton = ({ name, onClick }) => (
     <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h16v10H10l-4.5 3.5V15.5H4z" fill="currentColor" /></svg>
   </button>
 );
-const Told = ({ label, children }) => (children ? (
+// `theirs`: words about them alone, where "his" is somebody else's than the player's.
+const Told = ({ label, theirs = false, children }) => (children ? (
   <div style={{ borderBottom: `1px solid ${LINE}`, padding: "0.55rem 0.95rem" }}>
     <div style={{ color: INK_FAINT, fontSize: "0.75rem" }}>{label}</div>
-    <div data-no-translate style={{ color: INK, fontSize: "0.8rem", lineHeight: 1.45, marginTop: "0.1rem" }}>{toYou(children)}</div>
+    <div data-no-translate style={{ color: INK, fontSize: "0.8rem", lineHeight: 1.45, marginTop: "0.1rem" }}>{theirs ? children : toYou(children)}</div>
   </div>
 ) : null);
 const planText = (plan, today) => [plan.what, [dayWord(plan.date, today) || formatGameDateReadable(plan.date, "D MMM"), whenInDay(plan)].filter(Boolean).join(", "), plan.where && !plan.what.toLowerCase().includes(plan.where.toLowerCase()) ? plan.where : ""].filter(Boolean).join(" · ");
@@ -98,8 +99,8 @@ const ContactCard = ({ person, world, today, onBack, onMessage, onCall, onGift, 
         <Told label="Next plan together">{next ? planText(next, today) : ""}</Told>
         <Told label="How they see you">{person.feels}</Told>
         <Told label="How you met">{person.met}</Told>
-        <Told label="Who they're with">{person.partner}</Told>
-        <Told label="Appearance">{profile.looks}</Told>
+        <Told label="Who they're with" theirs>{person.partner}</Told>
+        <Told label="Appearance" theirs>{profile.looks}</Told>
         {fullPage && person.id && <div style={{ padding: "0.8rem 0.95rem", textAlign: "center" }}><Act quiet onClick={() => openPersonPage(person.name)}>Open their full page</Act></div>}
       </Scroll>
     </>
