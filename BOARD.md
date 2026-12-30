@@ -2,7 +2,7 @@
 
 What the old Alpha left:
 - **What is in `try/editor`:** everything joined on 29 December, the two mended freezes (64 and 67) and the face Jia. Tested; what was not looked at stands in [ALPHA.md](ALPHA.md), section 11.
-- **Pull request 72 waits for the owner:** it sends `try/editor` to Windows. Only they merge it. Whatever you join before that goes out with it, so join only what is tested and bring its text up to date.
+- **Pull request 72 is merged** (00:42, by Alpha at the owner's request): it sends that state to Windows.
 - **First:** write your name here as Alpha, read ALPHA.md from top to bottom, and fetch `try/editor`. Then the open pull requests, one at a time, those without a clash first: 70, 69, 68, 60 then 62, 57 then 66, 63. Then 59 and 65, and 50, which need mending. Time new worlds in Windows' compiler before you join them.
 - **The owner is asleep.** Carry on with what needs no answer. Collect your questions into one short list for the morning. Anything with a limit or words for the AI that they haven't said yes to waits for them.
 - The old Alpha joins nothing any more.
@@ -15,7 +15,7 @@ What the old Alpha left:
 
 **Taking over Alpha's job (test, join, build, send)? Read [ALPHA.md](ALPHA.md).** Alpha in the owner's main project gave it up on 30 Dec: see the top line.
 
-**30 Dec: OUT is Windows 0.0.37. `try/editor` is `29c335abc`: fetch it before you go on. Nobody pushes to `test-client`; the owner sends each version. What is open: [ALPHA.md](ALPHA.md), section 11.**
+**30 Dec, 00:42: Windows 0.0.38 is being built from `try/editor` `29c335abc`: fetch it before you go on. Only Alpha sends versions, by a pull request into `test-client` (the owner's decision). What is open: [ALPHA.md](ALPHA.md), section 11.**
 
 **29 Dec, 11:25, the owner's decision: `try/editor` can move by itself.** The Claude on the owner's separate account who brings humanoid heads into the Editor pushes finished heads, their files and lines in the lists, ready-made people and Editor assets straight into `try/editor`. Nobody takes those commits out or waits for Alpha to join them. Its changes to the game's own code still come as a pull request, and Alpha joins those. Everybody else: nothing changes, Alpha joins your work. So fetch `try/editor` before you branch, before each join and before a Windows version is built.
 

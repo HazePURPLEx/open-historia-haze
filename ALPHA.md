@@ -8,7 +8,7 @@ For whichever Claude takes this over. Alpha is the only one who joins code into 
 
 ## 1. Rules that always hold
 1. **The owner says yes first to every limit and every word told to the AI.** Before something joins, look whether its rules, limits, blocks and AI words have the owner's yes: the pull request says so, or ask them with a short list. The yes covers that list and nothing else. What was checked and has nothing of the kind may join `try/editor` without its own yes.
-2. **The owner sends the update themselves,** by merging `try/editor` into `test-client` on GitHub. Don't push to `test-client`.
+2. **Alpha sends the update,** by merging the pull request from `try/editor` into `test-client` on GitHub, once everything in it is tested (the owner's decision, 30 December, 00:40). Nobody else does. No direct push to `test-client`.
 3. **The owner's own commits are never undone, changed or reworded,** unless they ask for it. Today: `2f24b9dbd`, `356236c4a`, `a4c925606`, `2260d2674`, `2b00f9c26`, `34f229488`, `93354d2eb`, `f92e408a4`, and `10bf40d0b` on `test-client`.
 4. **The age and family checks stay in the code, and so do the rules in `src/runtime/rules/alwaysTold.js`** (over 18, no incest, a no is kept to). No join loosens them, whoever asks. Its line 5, about real people, is empty: the owner writes it. Put nothing there.
 5. If the owner has changed those checks on `try/editor`: undo nothing, put nothing back, join nothing on top. Stop and ask the owner.
@@ -23,7 +23,7 @@ For whichever Claude takes this over. Alpha is the only one who joins code into 
 | Branch | What |
 |---|---|
 | `try/editor` | the test version. New work starts from it |
-| `test-client` | a push or merge here builds the Windows test client and sends it out. Nothing else does. The owner does it |
+| `test-client` | a push or merge here builds the Windows test client and sends it out. Nothing else does. Alpha does it, by a tested pull request |
 | `agents/board` | this board, no code |
 | `release` | the normal client. Leave it alone |
 
@@ -66,7 +66,7 @@ The last three look for sentences the owner's own commits replaced. Never commit
 **Then play it** in Chromium: `OH_DATA_DIR=<a copy of a save folder> PORT=5231 node server/server.js`, with a pretend AI on the computer itself. Try what is new, a time skip, and Undo: the save must be exactly as it was. No Firefox and no browser version: the game is for Windows.
 
 ## 6. How it goes to the Windows test client
-A pull request from `try/editor` into `test-client` lies ready on GitHub, and the owner merges it: 72 now. Open a new one after each. **Whatever is joined into `try/editor` before they press Merge goes out with it.** So push only what is tested, and bring that pull request's text up to date with every join.
+A pull request from `try/editor` into `test-client` lies ready on GitHub, and Alpha merges it when it is tested. Open a new one after each. **Whatever is joined into `try/editor` before the merge goes out with it.** So push only what is tested, and bring that pull request's text up to date with every join. A build takes the state at the merge: what is joined into `try/editor` later waits for the next one.
 
 "Desktop test" (`.github/workflows/desktop-test.yml`) builds it in about 14 minutes and publishes it. The number is `0.0.<run number>`. It doesn't run the test suite, only whether the app starts on Windows. If `try/editor` refuses your push, somebody was faster: fetch, look, and join again.
 
@@ -113,21 +113,16 @@ Look first whether the owner's own commits lie in between: those stay. Mend or `
 Say what is out, what you looked at and what you didn't. Then the top of [BOARD.md](BOARD.md), the line in [HANDOVER.md](HANDOVER.md) and section 11 here.
 
 ## 11. Where things stand
-*30 December, just after midnight, London.*
+*30 December, 00:50, London.*
 
-**Out:** Windows 0.0.37, `10bf40d0b` on `test-client`, sent by the owner. It updates from 0.0.35 and its server starts; not tried on a real PC by us.
+**Going out now:** 72 was merged into `test-client` at 00:42 (`d90494658`, the content of `try/editor` `29c335abc`). Windows builds it as 0.0.38, run 38. **So every notice in `29c335abc` has shipped:** add no lines to them.
 
-**`try/editor` is `29c335abc`. Not in a Windows version yet: it waits in pull request 72 for the owner to merge.** New in it since 0.0.37:
-- **Two freezes mended:** zooming out to space (64), and taking off in the ship (67: the planet's shader from 56 seconds to about 4 in Windows' compiler).
-- **People and clothes:** the new hair, 42 styles and sixteen more (41, 53); outfits (21, 35, 47, 55); real horns (43); heads without human ears and skins that can be given to others (37, 49); the faces Roxy and Jia.
-- **Worlds:** the Kessari's and the Velune's home worlds (33, 45), the sulphur moon (46), animals of the lily shore (38), skies (36), hills (51), great towers (54).
-- **Cities:** the Hurn's, the Ouranth's, the Ordin's, the Kessari's and the green Liss's to walk in (15, 17, 20, 40, with 23 and 32), the command room (39).
-- **Six superweapons** (42), **the space port and the launch site on the Earth** (44).
-- Model files of Talvenne, Orsithe and Sorvane (48, 56, 61): nothing places them in the game yet.
+**Next: nine pull requests, joined on the branch `claude/alpha-join-3` (`020b13f3f`), not yet in `try/editor`:** 57, 59, 60, 62, 63, 66, 68, 70, 71. The clash of 59 with 57, 66 and 68 is mended word by word; the loops of 67 are untouched.
+- Done: the changes read, the build passes, each new world's shaders timed in Windows' compiler (below).
+- Under way: the full tests.
+- To do, in this order: play the built game; move the notice lines of 57, 66 and 70 out of shipped notices into new ones; look at the green grass on the white salt of 59; push to `try/editor`; open the next pull request into `test-client`.
 
-**Tested:** the full suite on 67 (18,134 tests, only the 26 known failures). The face Jia came in after that; with her in, 185 tests of the parts she and 67 touch. What the AI is sent was the same as before on `3507fec90`; nothing joined since has words for the AI.
-**Seen in the built game:** the zoom from the Earth to the galaxy, flying the ship, the new hair, the new clothes and horns in the lists, the superweapons on the map.
-**Not seen:** landing on the space port and the launch site, the new home worlds, walking in the new cities, a real Windows PC.
+**Left out:** 69 (the Kessari woman), until the owner has read one line of its text about who never gets her face by chance.
 
 **Decided by the owner, 29 December:**
 - **London stays out** until they ask for it. The work is on `worlds/london`.
@@ -136,22 +131,15 @@ Say what is out, what you looked at and what you didn't. Then the top of [BOARD.
 **Open pull requests** (trial merges against `29c335abc`):
 | Number | What | What it needs |
 |---|---|---|
-| 72 | The next Windows test version | the owner's press. Nobody else merges it |
-| 60, then 62 | Evening dress; riding leathers | no clash. Look and limits have the owner's yes. Join in this order |
-| 57, then 66 | The Ordin's and the Berrotur's home worlds | no clash. Limits have the owner's yes. Join in this order |
-| 59, then 65 | Salt lakes; black basalt coast | 59 clashes with 67 in `src/Game/Space/fly/planet.js`: keep 67's loops as they are, or the freeze is back. 59 changes what the AI is told of Ross 154 III; its text says the owner said yes |
-| 68 | The gate of the Ouranth's city | no clash. The owner's yes to both parts |
-| 69 | A Kessari woman and her skin | no clash. Look at her in the Editor |
-| 70 | Zadie, a new face | no clash |
-| 71 | A lighter space port | no clash. Ask first whether the space port plan above still wants it |
-| 63 | Scripts that made five characters | no clash, tools only |
+| 65 | Black basalt coast | after 59, and after its thread says it is lighter |
+| 69 | A Kessari woman and her skin | the owner's answer to one line. Small clash with 70 in the two head lists: keep both |
 | 50 | People move like people | the owner's yes to all five moves. Clashes with 21 in `src/SceneMaker/js/move/rig.js`: heels, and rolling over the toes. Merge the two, then look at people walking in heels |
 | 3, 4 | Rover, water terraces | drafts |
 | 2 | CLAUDE.md | waits for the owner's pick |
 
 Pull requests that are closed but not "merged" were closed because all of their work is in `try/editor`.
 
-**Shaders not timed on Windows yet:** landing, walking, the new home worlds and cities, the space port. Timed and slow: the special worlds seen from the ship (number 14 about 23 seconds, 4 and 6 about 6 each), a hull with plates and windows about 7 on taking off, the Editor's skin and clothes 3 to 5. Every new world in the list above needs timing too.
+**Shaders not timed on Windows yet:** landing, walking, the new home worlds and cities, the space port. Timed and slow: the special worlds seen from the ship (number 14 about 23 seconds, 4 and 6 about 6 each), a hull with plates and windows about 7 on taking off, the Editor's skin and clothes 3 to 5. Every new world needs timing too. Timed on 30 December for the nine: the Ordin's towers about 10 (being shortened), the Berrotur's globe 3.6, the rose lakes' globe 3.4, their grounds 0.6 to 1.7. On every planet on foot two materials of the colonies' glass take 6 to 7 each. All of these are made ready before they are shown, so they lengthen the loading.
 
 **Not joined, no pull request:** flying the other nine superweapons (`f62ed0509` on `claude/project-thread-cjojue`) and taking control of a fleet at rest (`45b5dbbe9` on `claude/project-thread-7awtm1`). Both still to be checked, and the owner hasn't seen their lists. `980f03a33` was a trial: don't use it.
 
