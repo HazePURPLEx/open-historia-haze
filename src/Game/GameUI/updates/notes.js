@@ -53,22 +53,6 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
-  // earth.css, bedroom.jsx Stages, phoneApps.jsx MapsApp, YourWeek.jsx moneyLines, character.jsx's money book.
-  {
-    id: "2027-01-windows-on-a-phone",
-    kind: "minor",
-    date: "2026-12-30",
-    banners: [{
-      title: "The windows on a phone",
-      items: [
-        "Science: the research on Earth has room for its words again. Slide it sideways to see the later steps.",
-        "Maps on your phone shows you in Space when you are on another world or on your way to one. It looked for you on the Earth.",
-        "What a time skip brought and cost: money that came in stands under In, and what went out under Out.",
-        "Money in and out is in the order of the days, newest first, in Business and in the Bank.",
-        "The names of the stages in The bedroom are no longer cut off.",
-      ],
-    }],
-  },
   // The underside of the chin is no longer faded out with the neck
   {
     id: "2027-01-no-hole-under-the-chin",
