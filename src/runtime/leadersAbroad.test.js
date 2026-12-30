@@ -6,8 +6,9 @@ import { electionObligationOf } from "./electionSchedule.js";
 import { isGameDate } from "./gameDates.js";
 import { normalizeWorldState } from "./gameState.js";
 import { ABROAD, VOTES_ABROAD, abroadDay } from "./leadersAbroad.js";
+import { BY_PARTY } from "./leadersAbroadRows.js";
 import { getPoliticalProfile } from "./politicalActors.js";
-import { samePerson } from "./leadersChanged.js";
+import { leaderOf, samePerson } from "./leadersChanged.js";
 import { LATER_COUNTRIES } from "./votesLater.js";
 
 const BEATS = [{ id: "cal-2017-02-22", date: "2017-02-22", title: "Seven worlds" }];
@@ -103,3 +104,31 @@ test("the table is in order, and has none of the countries whose votes the game 
   assert.equal(new Set(ABROAD.map(({ country, office }) => `${country}|${office}`)).size, ABROAD.length);
   for (const row of VOTES_ABROAD) assert.ok(isGameDate(row.date) && (row.held || ABROAD.some(({ country }) => country === row.country)), row.country);
 });
+
+// A country led by whoever `leader` names, of a system where that isn't said by its offices alone.
+const ledBy = (name, leader, title, state, head, type = "semi_presidential_republic") => ({ ...actor(name, state, head), politicalSystem: { type, representation: "electoral" }, leader: { name: leader, title } });
+const leads = (now, country) => { const { name, title } = leaderOf(now, country); return [name, title]; };
+test("whoever leads a country by one office goes on leading it when somebody new takes the other", () => {
+  const start = world({ Portugal: ledBy("Portugal", "António Costa", "Prime Minister", "Aníbal Cavaco Silva", "António Costa"), Uzbekistan: ledBy("Uzbekistan", "Islam Karimov", "President", "Islam Karimov", "Shavkat Mirziyoyev", "presidential_republic") });
+  const now = run(start, "2016-01-01", "2016-12-31");
+  assert.deepEqual([who(now, "Portugal", "headOfState"), ...leads(now, "Portugal")], ["Marcelo Rebelo de Sousa", "António Costa", "Prime Minister"]);
+  assert.deepEqual([who(now, "Uzbekistan"), ...leads(now, "Uzbekistan")], ["Abdulla Aripov", "Shavkat Mirziyoyev", "President"]);
+  assert.notEqual(getPoliticalProfile(now, "Uzbekistan").government.headOfGovernment.title, "President", "the title stays with the office it is of");
+  // The one who leads is followed in it as before, and is remembered by the title they had.
+  const later = run(now, "2024-04-01", "2026-03-10");
+  assert.deepEqual([who(later, "Portugal", "headOfState"), ...leads(later, "Portugal")], ["António José Seguro", "Luís Montenegro", "Prime Minister"]);
+  assert.deepEqual(later.rostra.left.filter((one) => one.country === "Portugal"), [{ name: "António Costa", title: "Prime Minister", country: "Portugal" }]);
+});
+
+test("a party's leader leads North Korea and Vietnam, whoever is head of state, until somebody follows them in the party", () => {
+  const start = world({ "North Korea": ledBy("North Korea", "Kim Jong Un", "Supreme Leader", "Kim Yong-nam", "Pak Pong-ju", "one_party_state"), Vietnam: ledBy("Vietnam", "Nguyen Phu Trong", "General Secretary", "Truong Tan Sang", "Nguyen Tan Dung", "one_party_state") });
+  const now = run(start, "2016-01-01", "2024-08-02");
+  assert.deepEqual([who(now, "North Korea", "headOfState"), ...leads(now, "North Korea")], ["Choe Ryong-hae", "Kim Jong Un", "Supreme Leader"]);
+  assert.deepEqual([who(now, "Vietnam", "headOfState"), ...leads(now, "Vietnam")], ["To Lam", "Nguyen Phu Trong", "General Secretary"]);
+  assert.deepEqual(leads(run(now, "2024-08-02", "2024-11-01"), "Vietnam"), ["To Lam", "General Secretary"]);
+  // Somebody else leads there in this game: the party's next leader is not theirs.
+  const other = world({ Vietnam: ledBy("Vietnam", "Carla Bianchi", "General Secretary", "Carla Bianchi", "Nguyen Tan Dung", "one_party_state") });
+  assert.equal(leads(run(other, "2024-08-02", "2024-08-04"), "Vietnam")[0], "Carla Bianchi");
+  for (const rows of Object.values(BY_PARTY)) rows.forEach(([day, name], at) => assert.ok(isGameDate(day) && name && (!at || day > rows[at - 1][0])));
+});
+
