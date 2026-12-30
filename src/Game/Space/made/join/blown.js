@@ -26,8 +26,8 @@ export const createBlown = (all, say, { calm = false } = {}) => {
     group,
     /** Whose ground it is now. */
     from({ height, seed = 0 }) { last = null; busy = true; if (tall) field = createField({ cell: CELL, reach: REACH, seed: 740 + (seed % 97), make: (x, z, i, j) => (hash(i, j, 741 + (seed % 97)) > SOME ? null : { x, z, y: height(x, z) - 4, high: 150 + 230 * hash(i, j, 742), wide: 18 + 16 * hash(i, j, 743), up: (whirl.up ?? 0.05) * (0.9 + 0.5 * hash(i, j, 744)), spin: whirl.spin * (0.8 + 0.4 * hash(i, j, 745)) }) }); },
-    /** He is at x, z. `now`: everything at once. */
-    near(x, z, now = false) { if (!field) return; const was = busy, until = now ? Infinity : performance.now() + 1; busy = !field.work(x, z, until, () => performance.now()); if (now || !last || (was && !busy) || Math.hypot(x - last.x, z - last.z) > 200) { last = { x, z }; stand(x, z); } },
+    /** He is at x, z. `now`: everything at once. (By night they are not seen.) */
+    near(x, z, now = false) { if (!field) return; own.meshes.at(-1).visible = all.toSun.value.y > -0.09; const was = busy, until = now ? Infinity : performance.now() + 1; busy = !field.work(x, z, until, () => performance.now()); if (now || !last || (was && !busy) || Math.hypot(x - last.x, z - last.z) > 200) { last = { x, z }; stand(x, z); } },
     dispose() { own.dispose(); },
   };
 };

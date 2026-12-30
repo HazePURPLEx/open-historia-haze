@@ -46,5 +46,7 @@ export const madeOver = (under, say, { towns = [], cuts }) => {
     for (const [name, list] of Object.entries(found)) { for (let n = 0; n < list.length; n += 10) { charts.back(id, list[n], list[n + 2], p); const up = list[n + 1], l = radius + rest + up; if (up > high) high = up; if (up < low) low = up; for (let k = 0; k < 3; k += 1) list[n + k] = p[k] * l - m[k]; } rows[name] = new Float32Array(list); }
     const { east, south } = charts.chart(id); return { middle: [...m], east: [...east], south: [...south], rows, high, low };
   };
-  return Object.assign(Object.create(under), { at, paint, things, charts, tone, made: say });
+  // (How high it lies on the whole, which is where a town of his is paved and what his height is counted from: on land that is all the description's, that one's own.)
+  const level = (x, y, z) => { const { high, water } = under.at(x, y, z, coarse, false, true); return Math.max(high, water); };
+  return Object.assign(Object.create(under), { at, ...(say.whole ? { level } : {}), paint, things, charts, tone, made: say });
 };

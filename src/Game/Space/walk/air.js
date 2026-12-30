@@ -10,7 +10,7 @@ import { BANDS, EVENING } from "./evening.js";
 export const SKY = `uniform vec3 dustLow,dustHigh,toSun,sunTint,halo,rimGlow;uniform vec4 airy;uniform float seconds;uniform vec3 thins;uniform float late,town,veils,ring,hung;
 ${EVENING}
 vec3 skyBare(vec3 d){vec3 c=vec3(0.);if(evening.x>0.)c=eveningTo(d);else{float up=clamp(d.y,0.,1.),s=clamp(dot(d,toSun),0.,1.),low=pow(1.-up,5.);
-vec3 dusty=mix(dustHigh,dustLow,low)*(.72+.35*s)+halo*(pow(s,18.)*.32+pow(s,120.)*.7);if(hung>0.)dusty=mix(dusty,mix(dustLow,dustHigh,1.-exp(-up*3.4))+halo*(pow(s,6.)*.22+pow(s,48.)*.35)*(1.-.55*up),hung);
+vec3 dusty=mix(dustHigh,dustLow,low)*(.72+.35*s)+halo*(pow(s,18.)*.32+pow(s,120.)*.7);if(hung>0.)dusty=mix(dusty,mix(dustLow,dustHigh,1.-exp(-up*3.4))+halo*(pow(s,6.)*.22+pow(s,48.)*.35)*(1.-.55*up),hung)*(1.+.40*hung*smoothstep(.22,.70,toSun.y));
 vec3 blue=mix(vec3(.10,.235,.56),vec3(.50,.66,.86),pow(1.-up,3.2))+vec3(.85,.88,.9)*pow(1.-up,14.)*.30;blue+=vec3(1.,.86,.66)*(pow(s,8.)*.14+pow(s,90.)*.5);
 // (Half way it is neither brown nor blue but pale.)
 c=mix(dusty,blue,airy.x);c=mix(c,dot(c,vec3(.3,.5,.2))*vec3(1.02,1.02,1.03),2.9*airy.x*(1.-airy.x));// (Towards evening it gets darker, and where our own air is thick the Sun leaves its colour low in the west.)
