@@ -5,9 +5,9 @@ import { hash } from "../ground/land.js";
 import { KEEPER } from "./shopRoom.js";
 
 const COMES = 32, GOES = 44, MOST = 2, FREE = { clear: (x, z) => ({ x, z }) }, OPEN = { under: () => -1, domes: [], ways: [] };
-/** `shops`: city.js's; `scene`, `base`, `toSun`: as createPeople has them. { step(dt, me, camera), dispose() }. */
-export const createKeepers = ({ shops, scene, base, city, toSun, airy }) => {
-  const people = createPeople({ scene, base, city: { ...city, domes: [], ways: [] }, air: OPEN, solid: FREE, ground: 0.03, toSun, airy }), there = new Map(); let busy = false;
+/** `shops`: city.js's; `scene`, `base`, `toSun`, `ready`: as createPeople has them. { step(dt, me, camera), dispose() }. */
+export const createKeepers = ({ shops, scene, base, city, toSun, airy, ready }) => {
+  const people = createPeople({ scene, base, city: { ...city, domes: [], ways: [] }, air: OPEN, solid: FREE, ground: 0.03, toSun, airy, ready }), there = new Map(); let busy = false;
   const rowOf = (shop) => { const own = hash(Math.round(shop.x), Math.round(shop.z), 91), c = Math.cos(shop.turn), s = Math.sin(shop.turn); return { name: `shop ${Math.round(shop.x)} ${Math.round(shop.z)}`, age: 28 + Math.floor(own * 34), drawn: hash(Math.round(shop.x), Math.round(shop.z), 92) < 0.5 ? "her" : "him", x: shop.x + KEEPER.x * c + KEEPER.z * s, z: shop.z - KEEPER.x * s + KEEPER.z * c, turn: shop.turn + KEEPER.turn, stays: true }; };
   return {
     step(dt, me, camera) {
