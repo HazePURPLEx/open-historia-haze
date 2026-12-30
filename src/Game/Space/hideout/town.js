@@ -1,6 +1,7 @@
 /*! Open Historia — the pirates' town in the hollow of their asteroid: which ledge is where, what stands on it, and every way from one to the next © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Ledges are cut into the rock (cave.js) at uneven heights, a floor of beams and plates goes out over their edge and is held from below; homes.js fills them. The one at height 0 on his right as he comes in
 // is the long terrace he can walk along: it begins at the deck where he lands. The same town every time.
+import { atOnce } from "../ground/laidOut.js";
 import { HALL } from "./cave.js";
 import { createHomes, PAINT } from "./homes.js";
 import { OF } from "./made.js";
@@ -9,14 +10,16 @@ export const DECK = Object.freeze({ x0: 128, x1: 200, z0: -58, z1: 62, y: 0 });
 const dicer = (seed) => { let s = seed; return () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 const STEEL = "#4b4e51", DARK = "#2a2c2e", RUST = "#5a4636";
 
-export const createTown = ({ cave, works: w }) => {
+export const createTown = (what) => atOnce(townSteps(what));
+/** The same, a little at a time (ground/laidOut.js between). */
+export function* townSteps({ cave, works: w }) {
   const luck = dicer(20770412), lamps = [], parts = [], smoke = [], ledges = [], folk = [], arms = [], h = createHomes(w, luck, { lamps, parts, smoke }), { span, pick, maybe } = h;
   const spot = (y, turn) => { const c = Math.cos(turn), s = Math.sin(turn), d = cave.reach(4, y, 0, [c, 0, s], 330); return { x: 4 + c * d, z: s * d, d }; };
   // Round the hall from each side of the way out to behind the deck; `side` -1 is his right as he looks out.
   const row = (side, level, y0, { from = 0.42, to = 2.75, main = false } = {}) => { let a = from + (main ? 0 : span(0, 0.12)); while (a < to) { const wide = main ? 34 : span(19, 44), y = main ? 0 : y0 + span(-2.6, 2.6), turn = Math.PI + side * -a, at = spot(y + 3, turn), n = cave.way(at.x, y + 3, at.z, 7), l = Math.hypot(n[0], n[2]) || 1, ry = Math.atan2(n[0] / l, n[2] / l), over = Math.abs(Math.cos(turn) * n[0] + Math.sin(turn) * n[2]) / l, step = (wide + (main ? 3 : span(4, 17))) / Math.max(60, at.d) / Math.max(0.55, over); a += step / 2; const by = at.x < HALL.gate.x + 80 && Math.hypot(y + 4 - HALL.gate.y, at.z) < HALL.gate.r + 12 + wide * 0.5; if (at.d < 320 && !by && (main || maybe(0.93))) { const again = spot(y + 3, Math.PI + side * -a), one = { side, level, a, wide, x: again.x, y, z: again.z, ry, main, deep: main ? 13 : span(6, 13), over: main ? 6.5 : span(2.6, 6), high: main ? 8.6 : span(7, 10.5) }; ledges.push(one); } a += step / 2; } };
   row(-1, 3, 0, { main: true, from: 0.55, to: 2.42 });
   for (const [side, level, y, more] of [[-1, 0, -33, { from: 0.5 }], [-1, 1, -21.5, {}], [-1, 2, -11, {}], [-1, 4, 12.5, {}], [-1, 5, 25, {}], [-1, 6, 37.5, { from: 0.7 }], [-1, 7, 50, { from: 0.9 }], [1, 0, -33, { from: 0.5 }], [1, 1, -22, {}], [1, 2, -10.5, {}], [1, 3, 1.5, { to: 2.5 }], [1, 4, 13.5, {}], [1, 5, 26, {}], [1, 6, 38, { from: 0.7 }], [1, 7, 50, { from: 0.9 }]]) row(side, level, y, more);
-  for (const one of ledges) cave.cut({ x: one.x, y: one.y, z: one.z, turn: Math.PI / 2 - one.ry, wide: one.wide, deep: one.deep, high: one.high });
+  for (const one of ledges) { cave.cut({ x: one.x, y: one.y, z: one.z, turn: Math.PI / 2 - one.ry, wide: one.wide, deep: one.deep, high: one.high }); yield; }
 
   const inHall = (one, x, y, z) => { const c = Math.cos(one.ry), s = Math.sin(one.ry); return [one.x + x * c + z * s, one.y + y, one.z - x * s + z * c]; };
   const floor = (wide, z0, z1, gaps = []) => { // its plates, the beams under them, struts down to the rock, a rail along its edge
@@ -62,10 +65,10 @@ export const createTown = ({ cave, works: w }) => {
     const next = rows[n + 1]; if (next) { const s = side, ends = [inHall(one, s * (one.wide / 2 - 0.2) * 1, 0, one.over - 1.6), inHall(next, -s * (next.wide / 2 - 0.2), 0, next.over - 1.6)], d = Math.hypot(ends[0][0] - ends[1][0], ends[0][2] - ends[1][2]); if (d < 34 && Math.abs(one.y - next.y) < d * 0.42 && !one.main) w.within({}, () => bridge(...ends)); }
     const over = ledges.filter((two) => two.side === side && two.level === level + 1).map((two) => { const c = Math.cos(one.ry), z = Math.sin(one.ry), at = (q) => { const p = inHall(two, q, 0, two.over), dx = p[0] - one.x, dz = p[2] - one.z; return [dx * c - dz * z, dx * z + dz * c]; }, l = at(-two.wide / 2 + 3), r = at(two.wide / 2 - 3); return { two, from: Math.max(-one.wide / 2 + 4, Math.min(l[0], r[0])), to: Math.min(one.wide / 2 - 4, Math.max(l[0], r[0])), z: (l[1] + r[1]) / 2 }; }).filter((it) => it.to - it.from > 1).sort((p, q) => q.to - q.from - (p.to - p.from))[0];
     if (over && maybe(0.8)) { const x = maybe(0.5) ? over.from + 1 : over.to - 1, up = over.two.y - one.y; if (Math.abs(over.z - one.over) < 5.5) { if (maybe(0.72)) flights(one, x, up); else lift(one, x, up); gapIn(one, x - 0.5, x + 4); } }
-  }); }
+  }); yield; }
   // How he gets on from the deck to his right, on foot: two bridges of steel, one to each of the two nearest long ledges. Each from where to where, [x, z].
   const [far, first] = ledges.filter((one) => one.main).slice(-2), foot = (one, x) => { const p = inHall(one, x, 0, one.over - 0.4); return [p[0], p[2]]; }, end = (one, x, z) => { const p = inHall(one, x, 0, z); return [p[0], p[2]]; }, bridges = [{ a: [foot(first, 3)[0], DECK.z0 + 0.3], b: foot(first, 3) }, { a: [DECK.x0 + 0.3, -44], b: end(far, 16.2, 3.9) }]; gapIn(first, 0, 6);
-  for (const one of ledges) w.within({ x: one.x, y: one.y, z: one.z, turn: one.ry }, () => { floor(one.wide, -one.deep + 0.6, one.over, ways.get(one) || []); homes(one); });
+  for (const one of ledges) { yield; w.within({ x: one.x, y: one.y, z: one.z, turn: one.ry }, () => { floor(one.wide, -one.deep + 0.6, one.over, ways.get(one) || []); homes(one); }); }
   return { lamps, parts, smoke, ledges, folk, arms, bridges, terraces: [first, far], h, luck, inHall, floor, body };
-};
+}
 export { HALL, PAINT };
