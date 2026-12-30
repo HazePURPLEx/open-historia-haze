@@ -6,7 +6,7 @@ import { getRuntimeValue } from "../../../../runtime/runtimeStore.js";
 import { ruleHolds, ruleNumber } from "../../../../runtime/rules/numbers.js";
 import { goodBy } from "../../../../runtime/space/age/goods.js";
 import { holdUsed } from "../../../../runtime/space/age/hold.js";
-import { dugOf, PIECES, roomFor, skims, withMined } from "../../../../runtime/space/age/ores.js";
+import { dugOf, loadIs, paceOf, rocksOf, roomFor, skims, withMined } from "../../../../runtime/space/age/ores.js";
 import { farSaid } from "../../land/over.js";
 import { METRES } from "../../../../runtime/space/shipSizes.js";
 import { DIG } from "../../walk/dig/dig.js";
@@ -29,15 +29,15 @@ export const useMining = ({ where, shows }) => {
     };
     // (Asked for once a second: it is looked up in the whole record.) Out between the worlds the rocks are those of the belt.
     const here = () => { if (performance.now() - asked > 1000) { asked = performance.now(); place = at.current() || "ceres"; } return place; };
-    return { here, write, room: (good) => roomFor(world(), good) - (got[good] || 0), took: (good) => { got[good] = (got[good] || 0) + 1; if (!clock) clock = window.setTimeout(write, WRITES); }, hold: () => { const is = world(), most = ruleHolds(is, "n-hold") ? ruleNumber(is, "n-hold") : 0; return { used: holdUsed(is), most }; }, more: (good) => (dugOf(world(), good) + (got[good] || 0)) % PIECES };
+    return { here, write, room: (good) => roomFor(world(), good) - (got[good] || 0), took: (good) => { got[good] = (got[good] || 0) + 1; if (!clock) clock = window.setTimeout(write, WRITES); }, hold: () => { const is = world(), most = ruleHolds(is, "n-hold") ? ruleNumber(is, "n-hold") : 0; return { used: holdUsed(is), most }; }, pace: () => paceOf(world()), rocks: () => rocksOf(world()), more: (good) => { const per = loadIs(world()); return { per, more: (dugOf(world(), good) + (got[good] || 0)) % per }; } };
   }, []);
   useEffect(() => () => void own.write(), [own]);
   // (Ten times a second is enough for what is written there.)
   useEffect(() => { if (!shows) return undefined; const clock = window.setInterval(() => { const it = performance.now() < until.current ? now.current : null; setSeen((had) => (!had && !it ? had : it && { ...it })); }, 100); return () => { window.clearInterval(clock); setSeen(null); }; }, [shows]);
-  const says = useCallback((it) => { now.current = { ...it, ...own.hold(), more: own.more(it.good) }; until.current = performance.now() + STAYS; }, [own]);
+  const says = useCallback((it) => { now.current = { ...it, ...own.hold(), ...own.more(it.good) }; until.current = performance.now() + STAYS; }, [own]);
   return {
-    /** His flight has begun. */ made: useCallback((fly) => { fly.mine = createMine({ place: own.here, skims: () => skims(own.here()), room: own.room, took: own.took }); }, [own]),
-    /** For whoever goes about on foot there (afoot.js `mines`), or null where nothing is mined. */ onFoot: useCallback((place) => (place && place !== "earth" ? { room: own.room, took: own.took } : null), [own]),
+    /** His flight has begun. */ made: useCallback((fly) => { fly.mine = createMine({ place: own.here, skims: () => skims(own.here()), room: own.room, took: own.took, pace: own.pace }); }, [own]),
+    /** For whoever goes about on foot there (afoot.js `mines`), or null where nothing is mined. */ onFoot: useCallback((place) => (place && place !== "earth" ? { room: own.room, took: own.took, pace: own.pace(), many: own.rocks() } : null), [own]),
     /** After each picture of the flight: `told`: scene.js frame's. */
     flown: useCallback((pen, { mined }, mine) => {
       if (mine.skim) { says({ good: "helium3", done: mine.skim.done, full: mine.full, works: true, clouds: true }); return; } if (!mined?.rock.ore) return; const { ore } = mined.rock, { good } = ore, near = mined.metres < MINE.reach * METRES;
@@ -54,9 +54,9 @@ export const useMining = ({ where, shows }) => {
 };
 
 const SAYS = { ship: <>Hold <kbd>G</kbd> to mine it</>, closer: "Fly closer to mine it", take: <>Press <kbd>G</kbd> for your cutter</>, nearer: "Walk up to the rock", point: "Point at the rock", cut: "Hold the left mouse button to cut" };
-const MinePanel = ({ good, left, all, done, used, most, more, full, works, does, empty, clouds }) => <div className="oh-job-task oh-mine">
+const MinePanel = ({ good, left, all, done, used, most, more, per, full, works, does, empty, clouds }) => <div className="oh-job-task oh-mine">
   <p>{nameOf(good)}</p>
   {!empty && <div><span>{clouds ? "Out of the clouds" : "Next piece"}</span><b>{clouds ? "" : `${left} of ${all} pieces left`}</b><i style={{ "--much": done, "--tint": "#dba94c" }} /></div>}
-  <div><span>Your hold</span><b>{most ? `${used} of ${most} loads` : `${used} loads`}</b><i style={{ "--much": most ? Math.min(1, (used + more / PIECES) / most) : 0, "--tint": full ? "#ff7a5c" : "#8fc1a9" }} /></div>
-  <p className="oh-mine-says" role="status">{full ? "Your hold is full. Sell some of it at a station." : empty ? "Nothing is left in this rock" : works ? (more ? `${more} of ${PIECES} pieces for the next load` : `${PIECES} pieces make a load`) : SAYS[does]}</p>
+  <div><span>Your hold</span><b>{most ? `${used} of ${most} loads` : `${used} loads`}</b><i style={{ "--much": most ? Math.min(1, (used + more / per) / most) : 0, "--tint": full ? "#ff7a5c" : "#8fc1a9" }} /></div>
+  <p className="oh-mine-says" role="status">{full ? "Your hold is full. Sell some of it at a station." : empty ? "Nothing is left in this rock" : works ? (more ? `${more} of ${per} pieces for the next load` : per > 1 ? `${per} pieces make a load` : "Each piece is a load") : SAYS[does]}</p>
 </div>;

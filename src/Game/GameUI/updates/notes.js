@@ -53,6 +53,24 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Game/Space/fly/mine/, Game/Space/walk/dig/; runtime/space/age/ores.js
+  {
+    id: "2027-01-mining-by-hand",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Dig for ore yourself",
+        items: [
+          "Some of the asteroids you fly among have veins of ore in them. Fly up close and hold G: a beam from your ship breaks pieces loose and draws them aboard.",
+          "Where you land and get out, a few rocks with ore lie near your ship. Press G for your cutter, and hold the left mouse button to cut.",
+          "You find what that world is made of: ice, iron, copper, titanium, rare earth, crystal or platinum. Over Jupiter, Saturn and other giant planets the beam draws helium-3 out of the clouds.",
+          "Four pieces make a load in your ship, and a market on a space station buys it. The rarer an ore is, the longer it takes and the more it brings.",
+          "How quickly you dig, how many rocks lie where you land and how many pieces make a load can be changed on the Rules & AI page.",
+        ],
+      },
+    ],
+  },
   // Game/Space/stations/Trade.jsx; runtime/space/age/goods.js, credits.js, buying.js
   {
     id: "2027-01-markets-in-space",
@@ -70,6 +88,20 @@ const NEW_UPDATES = [
         ],
       },
     ],
+  },
+  // scripts/scenarios/testing-mode.mjs
+  {
+    id: "2027-01-testing-mode",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "A scenario for testers",
+      items: [
+        "Fate 1.2 testing mode is on the Community page, for anybody who looks for bugs. It starts like Fate: Rise to Power 1.2.",
+        "Dev mode is on from the first day, and a ship of your own is ready.",
+        "You have met every alien people already, so you can fly to all of their worlds.",
+      ],
+    }],
   },
   // Game/Space/fly/found.js LIVED, battle/models.js
   {

@@ -22,7 +22,7 @@ const LEAST = 3, MOST = 16;
 
 // `place()`: the place he is at; `room(good)`: how many pieces of it still fit; `dice`: 0 to 1; `took(good)`: a piece is aboard.
 // `skims()`: whether he is at a giant, whose clouds hold helium-3: the beam on them brings it up without a rock.
-export const createMine = ({ place, room, took = () => {}, skims = () => false, dice = Math.random }) => {
+export const createMine = ({ place, room, took = () => {}, skims = () => false, pace = () => 1, dice = Math.random }) => {
   const own = { pieces: [], beam: null, on: null, full: false, skim: null }; let drawn = 0; let last = 0;
   const known = (state) => { const at = place(), part = partAt(at); for (const one of state.targets) if (one.kind === "rock" && one.ore === undefined) { const good = !one.piece && dice() < part ? oreBy(at, dice()) : "", all = good && piecesIn(good, (one.r - LEAST) / (MOST - LEAST)); one.ore = good ? { good, left: all, all, done: 0, hot: V(), heat: 0 } : null; } };
   // The rock the pointer is on, a little larger than it looks: { on, at (where the line meets it) }.
@@ -39,9 +39,9 @@ export const createMine = ({ place, room, took = () => {}, skims = () => false, 
       if (held) {
         const rock = own.on, near = rock && rock.at.distanceTo(state.at) - rock.r < MINE.reach, seen = near ? stoneAt(rock, aim.from, aim.way)?.at || rock.at : null, to = near ? seen.clone() : aim.from.clone().addScaledVector(aim.way, MINE.reach), way = to.sub(muzzle).normalize(), hits = near ? stoneAt(rock, muzzle, way) || stoneAt(rock, muzzle, rock.at.clone().sub(muzzle).normalize()) : null, off = near ? hits?.off ?? rock.at.distanceTo(muzzle) : Math.min(MINE.reach, groundAt(state, muzzle, way) ?? MINE.reach);
         own.beam = { from: muzzle.clone(), to: hits?.at || muzzle.clone().addScaledVector(way, off), rock: near ? rock : null };
-        if (!near && skims()) { const down = groundAt(state, muzzle, way); if (down !== null && down <= MINE.skims) { own.beam.to = muzzle.clone().addScaledVector(way, down); own.full = room("helium3") <= 0; if (!own.full) drawn += dt / HARD.helium3.ship; if (drawn >= 1) { drawn = 0; took("helium3"); } own.skim = { done: drawn }; } }
+        if (!near && skims()) { const down = groundAt(state, muzzle, way); if (down !== null && down <= MINE.skims) { own.beam.to = muzzle.clone().addScaledVector(way, down); own.full = room("helium3") <= 0; if (!own.full) drawn += (dt * pace()) / HARD.helium3.ship; if (drawn >= 1) { drawn = 0; took("helium3"); } own.skim = { done: drawn }; } }
         // (The beam holds it as well: it stops turning and drifting under it.)
-        if (near) { rock.spin *= Math.exp(-dt * 1.6); rock.way.multiplyScalar(Math.exp(-dt * 0.8)); const { ore } = rock; if (ore) { const hit = hits?.way || own.beam.to.clone().sub(rock.at).normalize().applyQuaternion(back.copy(rock.turn).invert()); if (ore.heat < 0.02) ore.hot.copy(hit); else ore.hot.lerp(hit, ease(2.2, dt)).normalize(); ore.heat += (1 - ore.heat) * ease(1.1, dt); if (!own.full) { ore.done += dt / HARD[ore.good].ship; if (ore.done >= 1) loose(state, rock); } } }
+        if (near) { rock.spin *= Math.exp(-dt * 1.6); rock.way.multiplyScalar(Math.exp(-dt * 0.8)); const { ore } = rock; if (ore) { const hit = hits?.way || own.beam.to.clone().sub(rock.at).normalize().applyQuaternion(back.copy(rock.turn).invert()); if (ore.heat < 0.02) ore.hot.copy(hit); else ore.hot.lerp(hit, ease(2.2, dt)).normalize(); ore.heat += (1 - ore.heat) * ease(1.1, dt); if (!own.full) { ore.done += (dt * pace()) / HARD[ore.good].ship; if (ore.done >= 1) loose(state, rock); } } }
       }
       for (const one of state.targets) if (one.ore && !(own.beam?.rock === one)) one.ore.heat *= Math.exp(-dt * 0.45);
       for (const one of [...own.pieces]) {

@@ -4,9 +4,9 @@ import { test } from "node:test";
 import { GOODS } from "./goods.js";
 import { holdOf, holdUsed } from "./hold.js";
 import { sortOf } from "./lines.js";
-import { dugOf, HARD, oreBy, oresAt, PIECES, piecesIn, roomFor, skims, withMined } from "./ores.js";
+import { dugOf, HARD, oreBy, oresAt, loadIs, piecesIn, roomFor, skims, withMined } from "./ores.js";
 
-const MINED = Object.values(GOODS).filter((one) => one.kind === "mined").map((one) => one.id), PLACES = ["moon", "mercury", "ceres", "mars", "venus", "jupiter", "saturn", "uranus", "neptune", "pluto"];
+const PIECES = loadIs({}), MINED = Object.values(GOODS).filter((one) => one.kind === "mined").map((one) => one.id), PLACES = ["moon", "mercury", "ceres", "mars", "venus", "jupiter", "saturn", "uranus", "neptune", "pluto"];
 
 // (A hold is that of a ship he flies himself.)
 const flies = () => ({ hisSpace: { age: { pilot: { ships: [{ id: "own-1", kind: "kestrel", on: "2026-01-01" }] } } } });
@@ -21,7 +21,7 @@ test("a throw always gives an ore of that place, the common ones more often", ()
   const many = {}; for (let n = 0; n < 1000; n += 1) { const good = oreBy("moon", n / 1000); many[good] = (many[good] || 0) + 1; } assert.deepEqual(Object.keys(many).sort(), oresAt("moon").map(([good]) => good).sort()); assert.ok(many["ore-iron"] > many["ore-platinum"] * 4); assert.ok(oreBy("moon", 1));
 });
 test("a dearer ore takes longer, has fewer pieces, and earns no less in a minute", () => {
-  const rows = MINED.filter((id) => id !== "helium3").sort((a, b) => GOODS[a].price - GOODS[b].price), pays = (id) => GOODS[id].price / (HARD[id].ship * PIECES);
+  const rows = MINED.filter((id) => id !== "helium3").sort((a, b) => GOODS[a].price - GOODS[b].price), pays = (id) => GOODS[id].price / HARD[id].ship;
   rows.slice(1).forEach((id, n) => { assert.ok(HARD[id].ship > HARD[rows[n]].ship); assert.ok(HARD[id].most <= HARD[rows[n]].most); assert.ok(pays(id) >= pays(rows[n])); }); assert.equal(piecesIn("ore-platinum", 0), 2); assert.equal(piecesIn("ore-iron", 1), 12);
 });
 test("four pieces make a load of a tonne, and what is over waits for the next", () => {
