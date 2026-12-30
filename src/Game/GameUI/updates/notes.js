@@ -53,6 +53,20 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Game/Space/zoom/zoomView.js, zoom/shipsOn.js, near/ShipNear.jsx.
+  {
+    id: "2026-12-your-ship-stays-in-sight",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "Your ship stays in sight",
+      items: [
+        "Your ship no longer disappears from the space map. Behind a world it stays at the world's edge, and on its way to the Moon it is there from any distance.",
+        "In a space station it has its gold ring too when you pick it, and its name moves over when a card lies on it.",
+        "Its card says which station it is in, and says that it is on the ground only when it has landed.",
+      ],
+    }],
+  },
   // runtime/space/age/fields.js, Game/Space/ships/formation.js.
   {
     id: "2026-12-twin-worlds-no-crash",
