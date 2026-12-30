@@ -1,14 +1,14 @@
 // The people: him and her. See CONTRACT.md for what each call does.
-import { BackSide, Color, Group, Bone, SkinnedMesh, Mesh, MeshBasicMaterial, MeshStandardMaterial, BufferGeometry, BufferAttribute, SphereGeometry, Matrix4, Vector2, Vector3, Quaternion, RepeatWrapping } from "three";
+import { BackSide, DoubleSide, Color, Group, Bone, SkinnedMesh, Mesh, MeshBasicMaterial, MeshStandardMaterial, BufferGeometry, BufferAttribute, SphereGeometry, Matrix4, Vector2, Vector3, Quaternion, RepeatWrapping } from "three";
 import { openPack, openQuads, withFaces } from "./data.js"; import { besideNeck, collarDown, rollDown, shorter, layDown, lieOn, strapsUp, without } from "./nape.js";
 import { DIP, Figure, Tie, normals, onPoints, spread, seatOf } from "./figure.js";
 import { lids, lowLashes } from "./lids.js"; import { lining, MORE, OF_LIDS, apart, expressions, whole } from "./expressions.js";
 import { PeopleSkeleton } from "./skeleton.js";
 import { alongJaw, beardGeometry, beardLength, faceBeard, fitBeard, fitWhole, stubbleOn, tuftsOn, wholeBeard } from "./beard.js";
 import { skinMaterial, HIDES, clothMaterial, eyeMaterial, lashMaterial, hairMaterial, metalMaterial, glassMaterial, hairShadow, clothShadow, shadowMaterials, underSkirt, picture, flat, FABRICS, PATTERNS } from "./materials.js";
-import { glasses, faceOf, earrings, clasp } from "./extras.js"; import { edgeOf, tuckedAway, gathered, IN_CODE, METALS, SMALL, made, skullOf, underHat, underHood } from "./wear.js";
+import { glasses, faceOf, earrings, clasp } from "./extras.js"; import { jewels } from "./jewels.js"; import { edgeOf, tuckedAway, gathered, IN_CODE, METALS, SMALL, made, skullOf, underHat, underHood } from "./wear.js";
 import { createPress, pressOn } from "../move/press.js"; import { openPart } from "../parts/real.js";
-import { aside, atNape, throughNeck } from "./drape.js"; import { beside, laying, readyBeside } from "./laying.js"; import { closer, overBelt, slanting, above, belowCuff, easeOut, endAt, hidden, inside, intoBoot, intoCuff, hanging, intoSkirt, laidWith, movesWith, calmed, pairUp, rims, sharing, skirtLap, weighed } from "./layers.js";
+import { aside, atNape, throughNeck } from "./drape.js"; import { beside, laying, readyBeside } from "./laying.js"; import { closer, overBelt, slanting, above, belowCuff, easeOut, endAt, hidden, inside, intoBoot, intoCuff, hanging, intoSkirt, laidWith, movesWith, calmed, pairUp, rims, sharing, skirtLap, weighed, wholePieces } from "./layers.js";
 import { unpackSculpt } from "./sculpt.js"; import { between, plainFar, rounded } from "./round.js"; import { Clay, patchOf } from "./clay.js";
 import { layMix, onPillow } from "./pillow.js"; import { pictured, WHOLE_HEADS, soundHead, openHead, headFrom, jawOf, fitHead, underHead, slimOn, hatOn, headGeometry, headMaterial, headShadow, openMouth, lookOf, paintHead, seat } from "./heads.js"; import { mixName, mixOf, wornMix } from "./mixed.js"; import { createMixing } from "./mixing.js"; import { jawFor } from "./mouth.js"; import { again, spare } from "./spare.js";
 import { bandsOn, dyeOf, dyeOn, limbsOf, mendStrips, newBands, packBands } from "./strips.js";
@@ -19,6 +19,7 @@ export { SHAPES, WARDROBE, COLOURS, SKINS, HAIR_COLOURS, EYE_COLOURS, LIP_COLOUR
 
 const { abs } = Math, OWN = new URL("../../assets/people/", import.meta.url).href;
 const hexOf = (list, v, d) => (v?.[0] === "#" ? v : (list.find((c) => c.key === v) ?? list.find((c) => c.key === d) ?? list[0]).hex);
+const JEWEL = { gem: { color: "#5b8df0", roughness: .06, metalness: .45, emissive: "#1c3f96", emissiveIntensity: .30, flatShading: true, side: DoubleSide }, silk: { color: "#b9cbf0", roughness: .42, side: DoubleSide }, green: { color: "#2f9a5c", roughness: .06, metalness: .4, emissive: "#0c4a28", emissiveIntensity: .35, flatShading: true }, leaf: { color: "#5f7d2c", roughness: .55, side: DoubleSide }, twig: { color: "#4d3b24", roughness: .8 }, bloom: { color: "#f2e9df", roughness: .5, side: DoubleSide } };   // (stones and ribbons in hair: jewels.js)
 const FADED = "hair-fade";   // (his only style cut so that it thins out down the skin: its colour there goes over the whole of that, not over the last finger of it)
 const attr = (a, k, norm) => new BufferAttribute(a, k, norm);
 
@@ -288,8 +289,8 @@ class Person {
   /** Hair under a hat lies flat, and what is well inside the hat is not drawn; without one it is whole again. */
   #underHat(w) {
     const g = w.mesh.geometry, a = g.attributes.ha, own = w.sway ?? w.data.ha, hood = this.#hood(), on = this.small.hat || hood; if (!on && !w.capped) return; const all = w.whole ??= g.index.array;
-    if (!on) { w.capped = false; a.array.set(own); a.needsUpdate = true; g.setIndex(attr(all, 1)); return; }
-    const J = (n) => { const k = this.figure.meta.bones.indexOf(n) * 6; return this.figure.joints.subarray(k, k + 3); }, [x, y, z] = J("head"), gone = hood ? underHood(hood.pos, [x, y + .085, z + .012], J("neck01")[1] + .03, g.attributes.position.array, a.array, own) : underHat(this.#skulled(), g.attributes.position.array, a.array, own, /^hair-(ponytail|tied)$/.test(w.key)); w.capped = true; g.attributes.position.needsUpdate = a.needsUpdate = true; g.setIndex(attr(all.filter((_, i) => { const k = i - i % 3; const m = gone[all[k]] + gone[all[k + 1]] + gone[all[k + 2]]; return hood ? !m : m < 3; }), 1));
+    if (!on) { w.capped = false; w.under = null; a.array.set(own); a.needsUpdate = true; g.setIndex(attr(all, 1)); if (w.data.meta.jewels) this.#extras(); return; }
+    const J = (n) => { const k = this.figure.meta.bones.indexOf(n) * 6; return this.figure.joints.subarray(k, k + 3); }, [x, y, z] = J("head"), gone = hood ? underHood(hood.pos, [x, y + .085, z + .012], J("neck01")[1] + .03, g.attributes.position.array, a.array, own) : underHat(this.#skulled(), g.attributes.position.array, a.array, own, /^hair-(ponytail|tied)$/.test(w.key)); w.capped = true; w.under = gone; g.attributes.position.needsUpdate = a.needsUpdate = true; g.setIndex(attr(all.filter((_, i) => { const k = i - i % 3; const m = gone[all[k]] + gone[all[k + 1]] + gone[all[k + 2]]; return hood ? !m : m < 3; }), 1)); if (w.data.meta.jewels) this.#extras();
   }
   /** Whether trousers go inside their boots: into some all do, into others with a long leg only those that are as narrow as that (the rest hang over them). */
   #overLegs() {
@@ -345,9 +346,10 @@ class Person {
       for each two. Where shoulders are bare (`bare`) nothing of it shows on them. */
   #under(under, w) {
     if (w === under || w.hair || w.metal || w === this.worn.shoes) return null; const D = under.data, known = (w === this.worn.bottom && !w.lap && under.key === "boxers" ? null : w.data["u_" + under.key]) ?? w.data.under?.[under.key]; if (known) return known;   // (loose shorts hang lower than trousers are cut: of them nothing shows under trousers but what is by the waist)
-    const { gone } = hidden(pairUp(this.#side(under), this.#side(w)), D.V, D.I, .008), low = (g) => g.data.meta.low ?? 0, in_ = w === this.worn.bottom && !w.lap && low(w) < low(under) + .02 ? tuckedAway(D.pos, D.V, D.I, w.data.pos) : null, out = new Uint8Array((gone.length + 7) >> 3), body = this.figure.data, bare = w.data.bare, on = bare && new Uint8Array(this.figure.n);
+    const pair = pairUp(this.#side(under), this.#side(w)), { gone } = hidden(pair, D.V, D.I, .008), low = (g) => g.data.meta.low ?? 0, in_ = w === this.worn.bottom && !w.lap && low(w) < low(under) + .02 ? tuckedAway(D.pos, D.V, D.I, w.data.pos) : null, out = new Uint8Array((gone.length + 7) >> 3), body = this.figure.data, bare = w.data.bare, on = bare && new Uint8Array(this.figure.n);
     if (bare) for (let i = 0; i < body.bodyI.length; i++) { const t = (i / 6) | 0; if (bare[t >> 3] & (1 << (t & 7))) on[body.bodyV[body.bodyI[i]]] = 1; }
-    for (let t = 0; t < gone.length; t++) if (gone[t] || in_?.[t] || (bare && [0, 1, 2].some((k) => on[under.tie.ix[under.tie.start[D.V[D.I[t * 3 + k]]]]]))) out[t >> 3] |= 1 << (t & 7);
+    for (let t = 0; t < gone.length; t++) if (gone[t] || in_?.[t] || (bare && [0, 1, 2].some((k) => on[under.tie.ix[under.tie.start[D.V[D.I[t * 3 + k]]]]]))) gone[t] = 1;
+    if (D.meta.pieces) wholePieces(gone, pair.deep, D.behind, D.behindW, D.V, D.I); for (let t = 0; t < gone.length; t++) if (gone[t]) out[t >> 3] |= 1 << (t & 7);
     return (w.data.under ??= {})[under.key] = out;
   }
   /** Make-up: `look.makeup` is one amount for all of it; `look.paint` sets any kind apart: liner, shadow, lashes, lips, cheeks (0..1), lipColour, shadowColour. */
@@ -409,7 +411,7 @@ class Person {
     const thin = this.lib.light ? d.I.filter((_, i) => d.ha[d.I[i - i % 3] * 4 + 2] < 130) : d.I;
     geo.setIndex(attr(Uint16Array.from(thin), 1)); geo.setAttribute("position", attr(new Float32Array(n * 3), 3)); geo.setAttribute("normal", attr(i8(d.nor), 3, true)); geo.setAttribute("tan", attr(i8(d.tan), 3, true));
     geo.setAttribute("uv", attr(f32(d.uv, 1 / 32767), 2)); geo.setAttribute("ha", attr(Uint8Array.from(d.ha), 4, true)); geo.setAttribute("skinIndex", attr(Uint8Array.from(d.si), 4)); geo.setAttribute("skinWeight", attr(Uint8Array.from(d.sw), 4, true));
-    const mat = hairMaterial(this.lib.strips, this.press), mesh = this.#add(geo, mat, null); mesh.customDepthMaterial = this.hairShade; mat.userData.u.solid.value = d.meta.solid || 0; if (d.short && !d.meta.solid && !d.meta.close) { let base = 0; while (base < n && d.ha[base * 4 + 2] === d.ha[2] && !d.ha[base * 4]) base++; if (base > 600) mat.userData.u.rooted.value.set(.22, base); } if (d.plain) plainFar(mesh, d.plain);
+    const from = d.meta.fine ? this.lib.fine : this.lib.strips, mat = hairMaterial(from, this.press), mesh = this.#add(geo, mat, null); mesh.customDepthMaterial = d.meta.fine ? this.fineShade ??= hairShadow(from, this.press) : this.hairShade; mat.userData.u.solid.value = d.meta.solid || 0; if (d.meta.glow) { const [colour, how, much] = d.meta.glow, u = mat.userData.u; u.glow.value.set(colour).multiplyScalar(much); u.glowHow.value = how; } if (d.short && !d.meta.solid && !d.meta.close) { let base = 0; while (base < n && d.ha[base * 4 + 2] === d.ha[2] && !d.ha[base * 4]) base++; if (base > 600) mat.userData.u.rooted.value.set(.22, base); } if (d.plain) plainFar(mesh, d.plain);
     const w = this.worn[slot] = { key, data: d, mat, tie, mesh, hair: true }; this.#edge(d.edge, d.meta); this.#fit(w);
   }
   /** How much beard a look has, 0 to 1: kept with the head it was chosen for (look.heads), as its skin and eyes are; without one, look.beard. */
@@ -495,11 +497,12 @@ class Person {
     if (g && g !== "none") { const s = glasses({ ...at, face: this.#skinAt() }, g); put(s.frame, g === "round" || g === "aviator" ? metalMaterial("#b89a62", true) : new MeshStandardMaterial({ color: "#1b1512", roughness: .35 })); put(s.lens, glassMaterial(g === "aviator" || g === "shades")); }
     if (e && e !== "none") for (const [geo, way] of earrings(at, e)) put(geo, way === "pearl" ? new MeshStandardMaterial({ color: "#e9e1d3", roughness: .24 }) : metalMaterial(this.#metalOf("earrings"), true));
     const pin = this.worn.hair?.data.meta.clasp; if (pin && !this.headless) put(clasp({ at: this.#onHair(this.worn.hair, pin).map((v) => v / large), out: pin.out }), metalMaterial(METALS.gold, true));
+    const own = !this.headless && !this.#hood() && this.worn.hair?.data.meta.jewels; if (own) { const h = this.worn.hair, on = (at) => this.#onHair(h, { at }).map((v) => v / large), out = (j) => { on(j.at); return !h.under || h.data.near.get(j.at.join()).filter((i) => h.under[i / 3]).length < 4; }; for (const [geo, what] of jewels(own.filter(out).map((j) => ({ ...j, at: on(j.at), ...(j.to && { to: on(j.to) }) })))) put(geo, what === "gold" ? metalMaterial(METALS.gold, true) : new MeshStandardMaterial(JEWEL[what])); }   // (what a style carries that is no hair keeps a colour of its own; under a hat it isn't seen, nor under a hood that is up)
   }
   /** Where a place on the hair as it was made (`at`) is on the head they have, in that head's own space. */
   #onHair(h, { at }) {
-    const P = h.data.pos, Q = h.mesh.geometry.attributes.position.array, n = 24; h.near ??= Array.from({ length: P.length / 3 }, (_, i) => [Math.hypot(P[i * 3] - at[0], P[i * 3 + 1] - at[1], P[i * 3 + 2] - at[2]), i * 3]).sort((a, b) => a[0] - b[0]).slice(0, n).map((q) => q[1]);
-    return this.figure.own.head.map((o, c) => at[c] + h.near.reduce((s, i) => s + Q[i + c] - P[i + c], 0) / n - o);
+    const P = h.data.pos, Q = h.mesh.geometry.attributes.position.array, n = 24, all = h.data.near ??= new Map(), name = at.join(), near = all.get(name) ?? Array.from({ length: P.length / 3 }, (_, i) => [Math.hypot(P[i * 3] - at[0], P[i * 3 + 1] - at[1], P[i * 3 + 2] - at[2]), i * 3]).sort((a, b) => a[0] - b[0]).slice(0, n).map((q) => q[1]); all.set(name, near);
+    return this.figure.own.head.map((o, c) => at[c] + near.reduce((s, i) => s + Q[i + c] - P[i + c], 0) / n - o);
   }
   #metal(slot, key, g) {
     const f = this.figure, d = g.data, n = d.pos.length / 3, geo = new BufferGeometry(), nor = normals(d.pos, d.I, new Float32Array(n * 3)), tie = g.tie ??= new Tie(f, d.pos, nor, d.meta.tie), sk = g.bones ??= tie.bones(f);
@@ -752,6 +755,7 @@ class People {
     this.packs.set(n, (async () => {
       let data = await openPack(`${this.at}${n}.bin`, (b) => { this.bytes += b; }); if (data.meta.kind === "hair" && !this.light) data = rounded(data);
       let map = this.plain ??= this.#tex(flat(128, 128, 255, 128));
+      if (data.meta.fine) await (this.fineStrands ??= openQuads(this.at + "hair-fine.webp", (b) => { this.bytes += b; }).then((q) => { this.fine = this.#tex(picture(q.data, q.size)); }));   // (hair of many thin layers has a picture of single hairs of its own: fetched with the first such style)
       if (data.meta.map) { const q = await openQuads(this.at + data.meta.map, (b) => { this.bytes += b; }); map = this.#tex(picture(q.data, q.size)); }
       let own = null; if (data.meta.colours) { const res = await fetch(this.at + data.meta.colours); if (!res.ok) throw new Error(`${data.meta.colours}: ${res.status}`); const blob = await res.blob(); this.bytes += blob.size; own = this.#tex(await pictured(blob, true)); }   // (made from a finished model: it has a picture of its own colours)
       this.here.add(n); if (this.packs.has(n)) this.#sparePacks(); return { data, map, own };
