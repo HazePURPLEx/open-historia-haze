@@ -47,6 +47,6 @@ test("the skip passes management controls to forecast and settlement and carries
   const days = readFileSync(new URL("./businessDays.js", import.meta.url), "utf8");
   assert.match(days, /settleVentures\(next\.ventures[^;]+controls: plan\.controls/);
   assert.match(days, /addWindowResults\(totals, settled\.ventures\)/);
-  assert.equal(code.split("settleBusiness(").length, 3, "the forecast and the settlement");
+  assert.equal(code.split("businessSteps(").length, 3, "the forecast and the settlement");
   assert.match(code, /buildRecap\(\{[^}]+ventureTotals/);
 });
