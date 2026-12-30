@@ -53,6 +53,18 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Game/Space/walk/kept/scene.js and look.js.
+  {
+    id: "2027-01-still-wet-streets",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "Calm light on the Ordin's wet streets",
+      items: [
+        "The lamps mirrored in the wet streets of the Ordin's city no longer flash on and off while you look round or walk.",
+      ],
+    }],
+  },
   {
     id: "2026-12-liss-ring-whole",
     kind: "minor",
