@@ -71,6 +71,147 @@ const NEW_UPDATES = [
       },
     ],
   },
+  // Game/Space/fly/found.js LIVED, battle/models.js
+  {
+    id: "2027-01-ships-that-have-flown",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Your ships have flown a few miles",
+        items: [
+          "Your own ships and your fleet no longer look fresh out of the box: their paint is faded, streaked with dust and chipped down to the metal at its edges.",
+          "You see it from the pilot's seat, in battle, and when your ship stands on the ground.",
+          "Your fighters have real engines, with blades around a hot heart.",
+        ],
+      },
+    ],
+  },
+  // In a narrow window the buttons at the top lay over the speed, and the box of a job over the clock.
+  {
+    id: "2027-01-flying-on-a-phone",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Flying on a phone: nothing lies over the speed",
+        items: [
+          "In a narrow window or on a phone, the Map button no longer covers how fast and how high you fly.",
+          "The box with a job begins below the clock now, so the pause button is free.",
+          "On a touch screen the buttons at the top no longer name keys, which leaves more of the picture to see.",
+        ],
+      },
+    ],
+  },
+  // GameUI/power/WarsTab.jsx, WarGlance.jsx, WarPart.jsx; runtime/warGlance.js; PoliticalMap/warScene.js, WarBox.jsx
+  {
+    id: "2027-01-wars-at-one-look",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Wars you can read at one look",
+        items: [
+          "The Wars page in Power says who is stronger, what each side is doing and why ground changes hands or doesn't.",
+          "It tells you your best move and why. Press \"Do it\" and the order is given.",
+          "Attack, Hold, Fall back and Send help are four plain buttons. Every other order is still there under \"More orders\".",
+          "On the map, an orange line shows where the two sides meet. Its teeth point the way an attack goes.",
+          "After you pass time, the war says what changed since then, and at its end who won and what they hold.",
+          "From a country at war on the map, \"Give orders\" takes you straight to the war.",
+        ],
+      },
+    ],
+  },
+  // GameUI/menu/ownPages.js, Menu.jsx, chat.jsx's bar.
+  {
+    id: "2026-12-fate-on-the-bar",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Fate, on the bar",
+        items: [
+          "All your buttons stand on one line at the bottom now. The second line is gone.",
+          "Fate is new, right after Business: your Powers, The Mirrors, Your three lives and Your legend are in it. Love life stands beside it.",
+          "On a phone they are on the same bar. Push it sideways to reach them.",
+          "In a narrower window the maps turn into pictures first, so that your own pages keep their names.",
+        ],
+      },
+    ],
+  },
+  // SceneMaker/js/small/index.js, stage/stage.js readyRoom.
+  {
+    id: "2027-01-last-picture-without-stops",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "The end of a scene, without the long stop",
+      items: [
+        "The moving picture at the end of a scene no longer holds the game up while the two of you get dressed and the room is drawn.",
+        "The picture itself looks as it did.",
+      ],
+    }],
+  },
+  // Game/GameUI/you/HomesNear.jsx; runtime/homesNear.js, homeRise.js.
+  {
+    id: "2026-12-homes-near-you",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "A home between the room and the warehouse",
+      items: [
+        "You, Properties has homes near you: a studio, a one-bedroom flat or a terraced house, to rent or to buy.",
+        "Each says what it costs and what you would have left over each month, living there.",
+        "A better home holds bigger parties. In a house, your staff get a little more done.",
+        "Move out of a home you rent and it is given up. One you bought stays yours.",
+      ],
+    }],
+  },
+  // Game/GameUI/you/WorkAndStudy.jsx, plan/WeekPage.jsx, moneyLasts.jsx; runtime/workAndStudy.js.
+  {
+    id: "2026-12-work-near-you",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Find a job, take a course",
+      items: [
+        "You, Work and study lists jobs going near you, full-time and part-time, with the pay, the hours and what each asks of you. New ones come every month.",
+        "A month in a job makes you a little better at what it takes: warehouse work builds Fitness, sales work Business.",
+        "Seven evening courses, from boxing to programming. Pay the fee and see how far you are; you gain when you finish.",
+        "Planning your week, put the same thing on several days at once, and on every week from now.",
+        "When your money is running out, the month's report and Business, Money say how long it lasts, and take you to the jobs.",
+      ],
+    }],
+  },
+  // Game/Space/zoom/oddSuns.js flat_, touching
+  {
+    id: "2027-01-flattened-stars-among-their-worlds",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Flattened stars sit right among their worlds",
+      items: [
+        "Achernar and the other stars that spin themselves flat are blue-white now, as stars that hot are. Most of one used to be orange.",
+        "Such a star and its ring of gas lie the same way as the paths of its worlds. They used to lean across them.",
+        "Two stars that touch go round each other the same way as their worlds go round them.",
+      ],
+    }],
+  },
+  // On a slow computer the way to a world took up to a minute, and its card waited for the end of it (report 298).
+  {
+    id: "2027-01-card-comes-soon",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Slow computers reach a world sooner",
+        items: [
+          "On a slow computer, the way to a world or a star in space no longer drags on for up to a minute.",
+          "The card of the world, with everything you can do there, comes as soon as on a quick computer.",
+        ],
+      },
+    ],
+  },
   // Game/Space/fly/battle/models.js MIRRORED, THROAT, spun
   {
     id: "2027-01-alien-ships-out-of-the-dark",

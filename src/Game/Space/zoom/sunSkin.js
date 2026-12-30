@@ -50,7 +50,7 @@ export const SUN_KINDS = Object.freeze({
   dead: { cells: 1.1, deep: 0.2, great: 0, spots: 0, fire: 0, low: [0.44, 0.66, 0.98], mid: [0.68, 0.85, 1], high: [1, 1, 1] }, giant: { cells: 0.62, deep: 0.95, great: 1, spots: 0, fire: 0, low: [0.34, 0.03, 0.005], mid: [0.96, 0.29, 0.07], high: [1, 0.74, 0.36] },
   ember: { cells: 1.2, deep: 0.3, great: 1, spots: 0, fire: 0, low: [0.1, 0.014, 0.006], mid: [0.72, 0.15, 0.04], high: [1, 0.56, 0.22] }, hyper: { cells: 0.44, deep: 0.8, great: 1, spots: 0, fire: 0, low: [0.27, 0.016, 0.003], mid: [0.9, 0.2, 0.035], high: [1, 0.63, 0.25] },
   blue: { cells: 1.7, deep: 0.3, great: 0, spots: 0, fire: 0, low: [0.2, 0.46, 0.96], mid: [0.38, 0.67, 1], high: [0.95, 0.985, 1] }, touching: { cells: 1.05, deep: 0.42, great: 0, spots: 0, fire: 0, low: [0.6, 0.2, 0.025], mid: [1, 0.66, 0.28], high: [1, 0.95, 0.79] },
-  flat_: { cells: 1.7, deep: 0.26, great: 0, spots: 0, fire: 0, low: [0.92, 0.56, 0.27], mid: [1, 0.8, 0.54], high: [0.86, 0.94, 1] }, spiral: { cells: 1.4, deep: 0.24, great: 0, spots: 0, fire: 0, low: [0.42, 0.7, 0.98], mid: [0.6, 0.86, 1], high: [1, 1, 1] },
+  flat_: { cells: 1.7, deep: 0.28, great: 0, spots: 0, fire: 0, low: [0.26, 0.5, 0.96], mid: [0.5, 0.74, 1], high: [0.96, 0.985, 1] }, spiral: { cells: 1.4, deep: 0.24, great: 0, spots: 0, fire: 0, low: [0.42, 0.7, 0.98], mid: [0.6, 0.86, 1], high: [1, 1, 1] },
   pulsar: { cells: 0.9, deep: 0.2, great: 0, spots: 0, fire: 0, low: [0.5, 0.74, 1], mid: [0.7, 0.88, 1], high: [1, 1, 1] }, magnet: { cells: 0.8, deep: 0.5, great: 1, spots: 0, fire: 0, low: [0.1, 0.5, 0.52], mid: [0.26, 0.84, 0.8], high: [0.86, 1, 0.98] },
 });
 export const kindOf = (look) => SUN_KINDS[look] || SUN_KINDS.yellow;
