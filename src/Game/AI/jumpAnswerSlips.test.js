@@ -44,3 +44,8 @@ test("one record line that is no line costs itself alone, and an answer without 
   assert.equal(moved.some((one) => one.field === "characterUpdates"), true);
   assert.equal(whole({}, { summary: null, clearActions: "true", scienceUpdates: null }).answer.summary, "A vote");
 });
+
+test("his records' lines come without what set them off, as text or as a list", () => {
+  assert.equal(whole({}, { characterUpdates: "- night | with: Ann Bell\n**away** | date: 2023-05-09 | where: Paris" }).answer.characterUpdates, "night | with: Ann Bell\naway | date: 2023-05-09 | where: Paris");
+  assert.deepEqual(whole({}, { characterUpdates: ["| night | with: Ann Bell |"] }).answer.characterUpdates, ["night | with: Ann Bell"]);
+});

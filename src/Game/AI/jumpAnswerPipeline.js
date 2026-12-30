@@ -9,6 +9,7 @@ import { reshelveJumpAnswer } from "./jumpAnswerShelves.js";
 import { completeFixedJumpMetadata } from "./timelineDates.js";
 import { placesAsWritten } from "./eventPlaces.js";
 import { decodeTaskFixedCompositions } from "./customStatsAssessment.js";
+import { plainLine } from "../../runtime/recordLine.js";
 
 export const prepareJumpAnswer = (taskKey, value, {fixedJumpWindow=null,customTurnRows=null,statSheetDefinition=null}={}) => {
   // A single slip in how a part is written ("Others" for others, one name where a list was asked, lines as a list) cost
@@ -45,6 +46,12 @@ export const prepareJumpAnswer = (taskKey, value, {fixedJumpWindow=null,customTu
   const nested=shelved.moved.length?normalizeGameplayPayload(taskKey,shelved.payload):shelved.payload;
   const readings=rehomeCustomTurnReadings(shelved.moved.length?inShape(nested):nested,customTurnRows);
   const placed=placesAsWritten(readings.payload);
+  // His records' lines, each without its bullet, bold or table bars: some readers took such a line for none, and a text to him was lost.
+  for(const key of PLAYER_RECORD_LIST_KEYS){
+    const lines=placed.payload?.[key];
+    if(typeof lines==="string")placed.payload[key]=lines.split("\n").map(plainLine).join("\n");
+    else if(Array.isArray(lines))placed.payload[key]=lines.map((line)=>typeof line==="string"?line.split("\n").map(plainLine).join("\n"):line);
+  }
   if(statSheetDefinition)decodeTaskFixedCompositions(taskKey,placed.payload,statSheetDefinition);
   return {payload:placed.payload,moved:[...shelved.moved,...readings.moved,...narrative,...unread],completedMetadata:completed!==shaped,rewrittenPlaces:placed.rewritten};
 };
