@@ -93,3 +93,16 @@ The riding leathers (`ridingleathers`, slot bottom), `leathers_1` and `leathers_
 - The licence is what the owner saw where it was picked (CC0); we have no picture as proof.
 
 Not looked at for the riding leathers: a real graphics card, the built game, other people's hands on them.
+
+## All clothes gone over, 30 December 2026
+
+Sixty outfits, hers and his, on five adult builds each, standing, walking and sitting. Branch `worlds/clothes-refined`, on top of the leathers. What was wrong and how it was mended:
+- Hems of tops and short jackets were drawn down to a point by the leg in front: they go a quarter of the way with it now, and all the way when somebody sits (`HEM`, `#part`, `#hangs` in `people.js`; `hanging` with `whole`, `layers.js`).
+- Knees, calves and boots came through skirts and dresses in a step: below a hem that ends under the hands, the cloth is drawn up to 7.5 cm nearer than it lies (`low`, `setLook`).
+- A thigh came up through the hem that lies on it: seated, legs are drawn 3 cm further off from that hem up (`skirted`; never the arms).
+- A coat shut to the chin (`#shut`): what is worn under it is left out between the waist and its collar. In the slit of a long coat the legs are drawn.
+- Rags under a dressing gown on a seat: its back is left out a little further to the sides.
+- Narrow skirts showed the belly and thighs under them in light and shade: a skirt's normals are evened out (`Tie.calm`, `#turned`).
+- Satin and crepe looked like latex: duller, more fuzz at the edge, and satin's shine has the cloth's own colour (`silk`, `materials.js`). Garments with their own colours are as they were.
+
+Still to do: leggings are torn at the top of ankle boots; a gap at the wrist of the laced gloves; nibbled cuffs of the blouse; the waistband of the denim skirt stands off a slim waist; a bag at the belt still shows beside a long coat.

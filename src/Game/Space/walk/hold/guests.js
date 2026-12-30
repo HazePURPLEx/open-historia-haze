@@ -25,6 +25,8 @@ const dressed = (all, skin, close, { leaves = false } = {}) => {
     if (leaves) s.fragmentShader = s.fragmentShader.replace("#include <normal_fragment_begin>", "vec3 normal=normalize(vNormal),nonPerturbedNormal=normal;");
   }; m.customProgramCacheKey = () => `hold-guest-${close.length}-${leaves}`; return m;
 };
+/** The points of a net, three numbers each. (In a fetched model they lie among its other numbers, and are asked for one by one.) */
+export const pointsOf = ({ attributes: { position } }) => Float32Array.from({ length: position.count * 3 }, (_, n) => position.getComponent(Math.floor(n / 3), n % 3));
 const put = ({ x, y = 0, z, turn = 0, s = 1, tall = 1 }) => new Matrix4().makeRotationY(-turn).scale(new Vector3(s, s * tall, s)).setPosition(x, y, z);
 /** Adds them to the scene, if they have come: { floor: whether the ring has its floor, walls: [[net, matrix]] to walk against, dispose() }. */
 export const addGuests = (scene, all) => {
