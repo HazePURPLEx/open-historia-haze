@@ -53,6 +53,19 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Reports 247, 249: runtime/phoneLife.js paidByTheDay, paragonsLedgerTab.jsx.
+  {
+    id: "2027-01-gifts-and-royalties",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Your Bank counts your royalties",
+      items: [
+        "What you make a year, and how long your money lasts, now count the royalties on what you gave the world, what a lover pays you and what your trading AIs earn. The money itself always came in.",
+        "As the Paragon, an invention that isn't out yet no longer says it was given away. It says how it is to be released.",
+      ],
+    }],
+  },
   // Game/Space/land/scene.js stand, send/whereTo.js, age/him.js moved, near/near.css.
   {
     id: "2027-01-where-your-ship-stands",
