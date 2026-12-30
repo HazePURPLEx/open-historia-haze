@@ -43,6 +43,7 @@ Not tested: a real graphics card and so the real speed, a phone, a whole flight 
 
 ## Traps
 
+- A planet the player has greened: the new ground is painted last, so it has to let the green through (`grownOver` in `ownGround.js`), and it stays bare only on running lava and round pools of brine. And what `stony` gives as a theme has no `colours`. Both were wrong at first, because every picture had been taken of planets where nothing lives. Look at both.
 - Landing places keep their number, names, ids and uses: only the land round them is new.
 - Don't read `ordinary.js` from `world/worldLook.js`: that pulls 470 files into the view of a world from space and breaks `world/turning.test.js`.
 - Dark splinters in the sky of a picture: the camera was set down inside a large stone. The walker himself is kept out of it (tried from eight sides).
