@@ -54,6 +54,20 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    id: "2027-01-off-without-stops",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Taking the helm, without the stop",
+      items: [
+        "Pressing \"Fly home\" or \"Fly\" no longer holds the whole game up while your ship is made ready.",
+        "The first moments above a world run smoothly, also with a large space station there.",
+        "The same goes for steering one of your fleets.",
+        "Everything looks as it did.",
+      ],
+    }],
+  },
+  {
     id: "2027-01-landing-without-stops",
     kind: "minor",
     date: "2026-12-30",
