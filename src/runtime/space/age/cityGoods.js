@@ -12,7 +12,7 @@ import { payCredits } from "./credits.js";
 import { jobSaid, jobsAt } from "./jobs.js";
 
 const LISS_ARMS = Object.freeze({
-  winged: { name: "Winged sword", says: "Pearl, with wings of gold. Their guards carry it, and it is grown, not forged." },
+  winged: { name: "Winged sword", says: "Pearl, with wings of gold. Their guards carry it, and it weighs next to nothing." },
   reef: { name: "Reef rifle", says: "Pearl over a quick, steady rifle. Light enough to swim with." },
   current: { name: "Current rifle", says: "Throws a dart with magnets, through everything in its way." },
   tide: { name: "Tide rifle", says: "A beam as steady as the tide. It burns whatever you hold it on." },

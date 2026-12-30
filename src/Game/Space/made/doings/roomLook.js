@@ -1,12 +1,12 @@
 /*! Open Historia — made worlds: how the inside of a house is drawn © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// The sun and the sky of the world don't reach in here: a room has lamps of its own, up to ten, worked out at every point, so that they can be moved and coloured while he watches and cost the same everywhere.
+// The sun and the sky of the world don't reach in here: a room has lamps of its own, up to fourteen, worked out at every point, so that they can be moved and coloured while he watches and cost the same everywhere.
 // What is polished throws the lamps back; the floor shows the whole room once more, upside down (rooms.js). One program for all rooms of all worlds.
 import { DoubleSide, ShaderMaterial, Vector3, Vector4 } from "three";
 import { rgb } from "../noise.js";
 
 /** What something is made of, as a room draws it (given to net.js as its kind). */
 export const MADE = Object.freeze({ stone: 20, pearl: 21, gold: 22, cloth: 23, light: 24, pulse: 25, glass: 26, floor: 27, dance: 28, dark: 29, water: 30, sea: 31, ray: 32, lacquer: 33 });
-export const LAMPS = 10;
+export const LAMPS = 14;
 const HEAD = `precision highp float;varying vec3 vIn;varying vec3 vAt;varying vec3 vUp;varying vec3 vDye;varying vec3 vHow;`;
 const VERTEX = `attribute vec3 dye;attribute vec4 stuff;${HEAD.replace("precision highp float;", "")}
 void main(){vIn=position;vDye=dye*dye;vHow=stuff.xyz;vUp=normal;vec4 at=modelMatrix*vec4(position,1.);vAt=at.xyz;gl_Position=projectionMatrix*viewMatrix*at;}`;

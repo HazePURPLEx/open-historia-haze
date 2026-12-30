@@ -4,7 +4,7 @@
 import { lineOf } from "../city.js";
 import { BOW, bow } from "../kitCanal.js";
 import liss from "./liss.js";
-import { VENUE_LIGHTS, VENUE_MARKS, VENUE_PLACES, VENUE_WAYS } from "./liss-venues.js";
+import { VENUE_LIGHTS, VENUE_MARKS, VENUE_PLACES, VENUE_WAYS } from "../doings/liss/venues.js";
 
 
 const TURN = Math.PI * 2, SEA = -40, FOOT = -66, RING = -1500, HOUSE = -1212, WHITES = ["#ffffff", "#ffffff", "#f3f8f8", "#fbf6ec", "#e6f2f3"], BLADES = [["blade0", 5.4], ["blade1", 6.2], ["blade2", 5.0]];
