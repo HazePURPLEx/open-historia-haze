@@ -537,7 +537,8 @@ export const withElectionCalled = (world, country, { date = "" } = {}) => {
   const due = electionObligationOf(getPoliticalProfile(world, country)?.government);
   if (!due || !isGameDate(date)) return { world, problem: `No election has a day in ${withThe(country)} yet.` };
   const day = addGameDays(date, CALLED);
-  if (compareGameDates(due.latestDate, day) <= 0) return { world, problem: "It's as good as here already." };
+  // (One whose day has gone by without it is called for a new day.)
+  if (compareGameDates(due.latestDate, date) >= 0 && compareGameDates(due.latestDate, day) <= 0) return { world, problem: "It's as good as here already." };
   return { world: withGovernment(world, country, { nextElection: { status: "scheduled", kind: due.kind, earliestDate: day, latestDate: day } }), note: `General election called for ${formatGameDateReadable(day)} (${country})` };
 };
 

@@ -60,8 +60,10 @@ const leaderIn = (actor, country = "") => {
 export const PLAIN = { headOfGovernment: "Head of government", headOfState: "Head of state" };
 // i18n-ignore: the same for whoever heads a government that answers to a parliament, where that is no Prime Minister. Titles, kept with the save.
 export const HEADS = Object.freeze({ Germany: "Chancellor", Austria: "Chancellor" });
+// i18n-ignore: and in a republic with a president who governs, or shares it with a Prime Minister, by the kind of its system.
+const REPUBLIC = Object.freeze({ presidential_republic: { headOfState: "President" }, semi_presidential_republic: { headOfState: "President", headOfGovernment: "Prime Minister" } });
 const titleIn = (actor, name, office, country) => clean(government(actor, office)?.title) || (samePerson(nameOf(actor?.leader), name) ? clean(actor.leader?.title) : "")
-  || (office === "headOfGovernment" && isParliamentarySystem(actor?.politicalSystem) ? HEADS[country] || "Prime Minister" : PLAIN[office]);
+  || (office === "headOfGovernment" && isParliamentarySystem(actor?.politicalSystem) ? HEADS[country] || "Prime Minister" : REPUBLIC[actor?.politicalSystem?.type]?.[office] || PLAIN[office]);
 const government = (actor, office) => (actor?.government?.[office] && typeof actor.government[office] === "object" ? actor.government[office] : null);
 export const leaderOf = (world, country) => leaderIn(getPoliticalProfile(world, country), country);
 
