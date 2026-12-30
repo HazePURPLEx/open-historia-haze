@@ -1,10 +1,11 @@
 /*! Open Historia — the town of the green Liss in the branches, drawn to walk through © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Opened by Game/Space/cities/. It gives what ../scene.js createWalk gives. Under the crowns it is never bright: `hourAt` goes from a gold afternoon to a night of small lamps.
-import { AmbientLight, Color, DirectionalLight, DoubleSide, FrontSide, Matrix4, Mesh, MeshDepthMaterial, PCFShadowMap, PerspectiveCamera, PlaneGeometry, PMREMGenerator, RGBADepthPacking, Scene, ShaderChunk, Vector3, WebGLRenderer } from "three";
+import { AmbientLight, Color, DirectionalLight, DoubleSide, FrontSide, Matrix4, Mesh, MeshDepthMaterial, PCFShadowMap, PerspectiveCamera, PlaneGeometry, RGBADepthPacking, Scene, ShaderChunk, Vector3, WebGLRenderer } from "three";
 import { hash } from "../../ground/land.js";
 import { lookOf } from "../../talk/night.js";
 import { airOf } from "../air.js";
 import { createCrowd } from "../deep/crowd.js";
+import { createAround } from "../around.js";
 import { createFinish } from "../finish.js";
 import { builder } from "../shapes.js";
 import { createSolid } from "../solid.js";
@@ -28,7 +29,7 @@ export const createGreen = ({ canvas, samples = 4, sun = [318, 34] }) => {
   // (Leaves throw the shadow of leaves, not of the cards they are drawn on.)
   const cast = new MeshDepthMaterial({ depthPacking: RGBADepthPacking }); cast.onBeforeCompile = (s) => { s.uniforms.grain = grain; s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute vec4 stuff;varying vec4 vStuff;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvStuff=stuff;"); s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nuniform sampler2D grain;varying vec4 vStuff;").replace("#include <map_fragment>", "float luck=floor(vStuff.y*4096.+.5)/4096.,half_=floor(luck)*.25,own=fract(luck);vec2 q=vStuff.zw;float edge_=.55*texture2D(grain,q*.075+own*7.).r+.45*texture2D(grain,q*.21+own*3.).g;if(length(q)/half_>.52+.95*edge_||texture2D(grain,q*.62+own*5.).r>.56)discard;"); }; held.push(cast);
   light.castShadow = true; light.shadow.mapSize.set(4096, 4096); light.shadow.bias = -0.0004; const side = new Vector3(0, 1, 0).cross(to).normalize(), over = to.clone().cross(side), middle = new Vector3(); let reach = 105, last = null, near = null, env = null, asked = -1;
-  const hourAt = (hour) => { const much = 1 - Math.min(1, lookOf(hour).sky * 1.1); if (Math.abs(much - asked) < 0.01) return; asked = much; all.dusk.value = much; all.lamps.value = 0.4 + 0.5 * much; light.intensity = 6.4 * (1 - much) + 0.10; light.color.setRGB(1, 0.76 + 0.1 * much, 0.42 + 0.58 * much); dim.intensity = 0.62 * (1 - 0.8 * much); scene.environmentIntensity = 1.7; const only = new Scene(), pm = new PMREMGenerator(renderer); beyond.far.uniforms.ball.value = 0; only.add(beyond.mesh); env?.dispose(); env = pm.fromScene(only, 0.02, 0.1, 10); pm.dispose(); beyond.far.uniforms.ball.value = 1; scene.add(beyond.mesh); scene.environment = env.texture; }; hourAt(15);
+  const shed = createAround(), hourAt = (hour) => { const much = 1 - Math.min(1, lookOf(hour).sky * 1.1); if (Math.abs(much - asked) < 0.01) return; asked = much; all.dusk.value = much; all.lamps.value = 0.4 + 0.5 * much; light.intensity = 6.4 * (1 - much) + 0.10; light.color.setRGB(1, 0.76 + 0.1 * much, 0.42 + 0.58 * much); dim.intensity = 0.62 * (1 - 0.8 * much); scene.environmentIntensity = 1.7; beyond.far.uniforms.ball.value = 0; env?.dispose(); env = shed.of(renderer, beyond.mesh, 0.02); beyond.far.uniforms.ball.value = 1; scene.environment = env.texture; }; hourAt(15);
   const { shapes, lights, tops, hangs, lamps, plants } = townParts(), walls = [...shapes]; for (const shape of shapes) { const mesh = new Mesh(shape, stuff); mesh.castShadow = mesh.receiveShadow = true; scene.add(mesh); held.push(shape); }
   const crowd = createCrowd(scene), leaves = tops.map(([x, y, z, s, a]) => ({ x, y, z, s, a }));
   HOUSES.forEach((one, n) => { const made = house(n, one.R, one.h); for (const shape of made.shapes) { const mesh = new Mesh(shape.applyMatrix4(put(one)), stuff); mesh.castShadow = mesh.receiveShadow = true; scene.add(mesh); held.push(shape); walls.push(shape); } lights.push(...made.lights.map((each) => lit(each, one))); for (const [x, y, z, s, a] of made.tops) { const [px, py, pz] = moved([x, y, z], one); leaves.push({ x: px, y: py, z: pz, s, a: a - one.turn }); } for (const [which, x, y, z, s, a] of made.plants) { const [px, py, pz] = moved([x, y, z], one); plants.push([which, px, py, pz, s, a]); } });
@@ -59,6 +60,6 @@ export const createGreen = ({ canvas, samples = 4, sun = [318, 34] }) => {
     size(w, h, ratio = 1) { renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); shine.tall = h * ratio; },
     hourAt, ground: groundOf, sea: -Infinity, edge: 190, lamps: shines, lights: [], renderer, scene, camera, light, dim, all, stuff, finish,
     render(open = 1) { renderer.info.reset(); beyond.mesh.position.copy(camera.position); finish.render(scene, camera, open); return { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles }; },
-    dispose() { shine.dispose(); crowd.dispose(); for (const one of held) one.dispose(); barks.held.value.dispose(); env?.dispose(); finish.dispose(); renderer.dispose(); renderer.forceContextLoss(); },
+    dispose() { shine.dispose(); crowd.dispose(); for (const one of held) one.dispose(); barks.held.value.dispose(); env?.dispose(); shed.dispose(); finish.dispose(); renderer.dispose(); renderer.forceContextLoss(); },
   };
 };

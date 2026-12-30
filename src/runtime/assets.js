@@ -1203,7 +1203,6 @@ export const writeJson = async (
   url,
   data,
   {
-    pretty = false,
     cloneResult = true,
     emitEvents = true,
     emitDerivedEvents = emitEvents,
@@ -1245,7 +1244,8 @@ export const writeJson = async (
   const requestUrl = expectedActor === undefined ? gameUrl
     : `${gameUrl}&expectedActor=${encodeURIComponent(JSON.stringify(expectedActor))}`;
   const stringifyStartedAt = perfNow();
-  const payload = JSON.stringify(wire === undefined ? data : wire, null, pretty ? 2 : 0);
+  // Never indented: every store parses it and keeps it in its own form, and the spaces were more than half of what a long game's world sent.
+  const payload = JSON.stringify(wire === undefined ? data : wire);
   warnSlowJson("stringify", url, stringifyStartedAt, `${Math.round(payload.length / 1024)} KiB`);
   const startedAt = Date.now();
   const response = await fetch(controlSessionUrl(requestUrl), {
@@ -1255,7 +1255,7 @@ export const writeJson = async (
   });
 
   if (!response.ok && wire !== undefined) {
-    return writeJson(url, data, { pretty, cloneResult, emitEvents, emitDerivedEvents, cacheClone, echo, normalized, expectedGameId, expectedActor });
+    return writeJson(url, data, { cloneResult, emitEvents, emitDerivedEvents, cacheClone, echo, normalized, expectedGameId, expectedActor });
   }
   if (!response.ok) {
     // This is THE save path: world.json, game.json, actions, events and chats
