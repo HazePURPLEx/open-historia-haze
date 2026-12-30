@@ -28,7 +28,8 @@ import { gangsOf, menWithHim } from "./turf/ground.js";
 import { EARNING_STAGES } from "./ventures.js";
 import { withThe } from "./withThe.js";
 import { ruleHolds, ruleNumber } from "./rules/numbers.js";
-import { barValue, eased, EASES_A_WEEK } from "./yourStats.js";
+import { barValue, BUILDS, eased, EASES_A_WEEK } from "./yourStats.js";
+import { courseOf } from "./workAndStudy.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const clean = (value, most = 80) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, most);
@@ -70,7 +71,7 @@ export const lifeGrown = (before, after) => {
     }
   }
   const studies = were(before?.character?.studies);
-  for (const study of list(after?.character?.studies)) if (study?.status === "finished" && studies.get(idOf(study))?.status !== "finished") facts.push({ what: "course", date: study.ends, why: `${study.name}, finished` });
+  for (const study of list(after?.character?.studies)) if (study?.status === "finished" && studies.get(idOf(study))?.status !== "finished") { const taken = courseOf(study); facts.push({ ...(taken ? { stat: taken.builds, by: BUILDS.courseTaken[taken.builds] } : { what: "course" }), date: study.ends, why: `${study.name}, finished` }); }
   const found = were(before?.science?.discoveries, (one) => fold(one.name));
   if (before?.science !== after?.science) for (const one of list(after?.science?.discoveries)) if (!one?.known && !found.has(fold(one?.name))) facts.push({ what: "research", date: one.date, why: `${one.name}, found` });
   // (And what he found in the space tree: space/age/tree.js.)

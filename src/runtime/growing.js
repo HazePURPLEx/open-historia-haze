@@ -24,6 +24,7 @@ import { religionsOf } from "./religions/kept.js";
 import { ruleNumber } from "./rules/numbers.js";
 import { withSameMap } from "./polityIdentity.js";
 import { counted, hasYourStats, onForm, withMost, withNameKnown } from "./yourStats.js";
+import { workedMonths } from "./workAndStudy.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const clean = (value, most = 80) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, most);
@@ -156,6 +157,8 @@ const monthsGrown = (after, from, to, bills) => monthsIn(from, to).flatMap((date
     ...(bills && whole(unpaid) ? [{ what: "monthPaid", date, why: "Your own bills paid, a month" }, { form: PUTS_ON_FORM.monthPaid, date }] : []),
     ...(running(after).some((one) => whole(one.bought || one.started)) ? [{ what: "companyMonth", date, why: "Your companies, a month" }] : []),
     ...(led ? [{ what: "leadingMonth", size: led, date, why: "Leading your people, a month" }] : []),
+    // (A job he took on Work and study: workAndStudy.js.)
+    ...workedMonths(after, begun, date),
   ];
 });
 
