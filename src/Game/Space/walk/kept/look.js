@@ -40,7 +40,7 @@ if(k==223.){
  // (It has rained, and in the hollows the water still stands.)
  float pud=smoothstep(.44,.62,texture2D(grain,vAt.xz*.0093+.2).r*.65+texture2D(grain,vAt.xz*.047).r*.35+.05*(1.-l1)),wet=.35+.65*pud;vec4 on=mirrorAt*vec4(vAt,1.);vec2 uv=on.xy/on.w,rip=((texture2D(deckBumps,vAt.xz/4.1).rg-.5)*.010*(1.-pud)+(texture2D(grain,vAt.xz*.37).ba-.5)*.010*(1.-pud*.8))*(1.-gone);
  vec3 sharp,soft_=vec3(0.);if(mirrored_>.5){sharp=textureLod(mirrorIn,uv+rip*.3,.6).rgb;for(int n=0;n<9;n++){float a=(float(n)-4.)/4.;soft_+=textureLod(mirrorIn,uv+vec2(0.,a*.050)+rip,2.6).rgb*(1.-.7*abs(a));}soft_/=5.5;}else sharp=soft_=airTo(normalize(vec3(look.x+rip.x*8.,abs(look.y),look.z+rip.y*8.)))*(1.-.8*inTower(vAt));float fr=.04+.96*pow(1.-clamp(-look.y,0.,1.),4.);
- rough_=.9;metal_=0.;c*=1.-.45*wet;glow=vec3(.80,.92,1.)*3.4*lit+mix(soft_*.80,sharp,pud*.85)*fr*wet*(.75+.35*l1*.5);bump_=0.;}
+ rough_=.9;metal_=0.;c*=1.-.45*wet;vec3 back_=mix(soft_*.80,sharp,pud*.85);back_*=1.+.6*smoothstep(.25,1.2,back_.g);glow=vec3(.80,.92,1.)*3.4*lit+back_*fr*wet*(.75+.35*l1*.5);bump_=0.;}
 else if(k==222.){glow=vTint*(luck>.8?7.5:4.6);c=vTint*.3;rough_=.3;}
 else if(k==260.){
  // Behind a gate a long black hall: lines of light down its walls, one along its ceiling, a wet floor that shows them again.
