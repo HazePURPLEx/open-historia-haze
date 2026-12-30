@@ -19,3 +19,4 @@ test("whoever has the throne of the Hurn is before the fire of their Great Hold,
   const at = (world) => folkInCity("hurn", DAY, world).filter(({ stands }) => stands).map(({ name, x, z }) => [name, x, z]), now = at(met("hurn")), hers = at(withRule(met("hurn"), "hurn", () => ({ who: "ovrane" })));
   assert.deepEqual(now.map(([name]) => name), ["Vharenne", "Tharsika", "Orskhane"]); assert.deepEqual(hers[2], now[2]); assert.deepEqual(hers[1].slice(1), now[0].slice(1)); assert.notDeepEqual(hers[0].slice(1), now[0].slice(1)); assert.notDeepEqual(now[1].slice(1), now[0].slice(1));
 });
+test("Orsithe, who builds with coral, has a place of her own beside the road into the city of the Naiun", () => { assert.deepEqual(folkInCity("naiun", DAY).filter(({ stands }) => stands).map(({ name, body }) => [name, body]), [["Orsithe", "orsithe"]]); });
