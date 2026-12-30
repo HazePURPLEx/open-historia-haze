@@ -68,6 +68,132 @@ const NEW_UPDATES = [
       },
     ],
   },
+  // Game/Space/open/height.js, open/tiles.js, open/glacier.js.
+  {
+    id: "2027-01-ice-from-high",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Ice planets keep their craters as you fly down",
+      items: [
+        "Coming down to an ice planet, you see the same craters close by that you saw from space, and its snow stays as white. They used to vanish at about 14 km.",
+        "No more thin dotted lines across lakes when you look down on them from high up.",
+      ],
+    }],
+  },
+  // docs/integration/humanoids/PROGRESS.md
+  {
+    id: "2027-01-nineteen-bold-faces",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Many more people in the Editor",
+      items: [
+        "Nineteen more women, from 33 to 57, are in the Editor: Aoife, Edith, Esther, Giselle, Hoshiko, Hyunjoo, Layla, Ludmila, Monique, Octavia, Padma, Philomena, Ratna, Roxana, Sarita, Suling, Ursula, Wanjiru and Yolanda. They have bolder features: strong noses, long or square jaws, high cheekbones.",
+      ],
+    }],
+  },
+  // SceneMaker/js/page/page.js, move/starts.js, stage/stage.js.
+  {
+    id: "2027-01-scenes-smoothly",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Make a scene without the stops",
+      items: [
+        "In Make a scene, the page no longer stands still for a second or more while the scenes to begin with are drawn for you.",
+        "When you begin one, such as Kiss or Asleep, the page goes on while the two are dressed, laid down and covered.",
+        "Rooms and people look as they did.",
+      ],
+    }],
+  },
+  {
+    id: "2026-12-the-date-in-the-menu",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "The date in the menu",
+        items: [
+          "The game menu and Settings say the date of your game again, beside who you play. It was blank.",
+          "The list of countries to live in no longer offers JAX, who is no country.",
+          "Nothing in your game changes with this: only what these pages show.",
+        ],
+      },
+    ],
+  },
+  // Game/Map/restedSteps.js, GameUI/warRoomRail.jsx, afterAction.jsx, useEscape.js, chat.jsx, stats.jsx.
+  {
+    id: "2026-12-a-country-game-mended",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Playing as a country, mended",
+      items: [
+        "The war room opens on a slow computer too. It could stay empty there. The keys for your troops show their whole words.",
+        "When a front ends in the middle of a long time skip, its report now opens by itself.",
+        "Escape closes Diplomacy, Actions, Laws, Government, the notifications and the country's page.",
+        "On a phone, a conversation shows what it is about, and no round button lies over a country's card.",
+        "Plainer words on the country's page, \"Regions held\" in the ranking, and a flag for Macedonia.",
+      ],
+    }],
+  },
+  // Game/Space/SpaceMap.jsx far, near/useBeside.js looks, zoom/shipsOn.js plan.
+  {
+    id: "2027-01-the-end-of-the-way",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "The map of space shows where your ships arrive",
+      items: [
+        "Send a ship to a star far off, and the map goes after it once it is there. It used to stay at the star the ship had left.",
+        "\"See the way there\" on the card of a world shows the road, and the card stays beside it with the way back. It used to vanish.",
+        "\"More\" on the card of a ship that is far from what the map shows opens the card. It used to vanish as well.",
+        "Beside Jupiter and other giants no golden ring with a date hangs in space any more.",
+      ],
+    }],
+  },
+  // tools/scene-maker-heads/made/recipes.json: woman-36-east-asian-243, 242, 244, woman-43-white-230.
+  {
+    id: "2027-01-four-faces-mended",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Four faces in the Editor are mended",
+      items: [
+        "Minji, Dewi and Lihua no longer have a small dark crack beside the nose, and Irena no longer has two dents in her neck. They are still themselves, with a slightly different nose, and Irena a slightly different jaw.",
+      ],
+    }],
+  },
+  // The ship is shown once the ground under it stands.
+  {
+    id: "2026-12-ship-on-its-ground",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Your ship stands on the ground",
+      items: [
+        "When you step into your ship where it stands on another world, the ground is all there before you see it. Your ship and the stones around it no longer hang in the air for the first seconds, and the hills are there at once.",
+        "Getting your ship ready can take a few seconds longer for that.",
+      ],
+    }],
+  },
+  // docs/integration/worlds/clothes.md, fifth part
+  {
+    id: "2027-01-hoods-zips-coats",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Hoods, zips and long coats",
+      items: [
+        "A hoodie's hood is smaller and looks like cloth: it has an opening, folds and a hem.",
+        "The bomber jacket closes with a straight zip, with teeth and a pull.",
+        "Long coats close beside their buttons. They stay shut when somebody stands or walks, and lie over the lap when they sit.",
+        "A top goes neatly into the denim skirt, and a shirt's collar stays inside a blazer.",
+        "A hoodie under the open denim jacket has a clean edge, and its hem is level all round.",
+      ],
+    }],
+  },
   // Game/Space/land/scene.js stand, send/whereTo.js, age/him.js moved, near/near.css.
   {
     id: "2027-01-where-your-ship-stands",
