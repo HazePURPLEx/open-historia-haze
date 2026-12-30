@@ -122,14 +122,14 @@
 .oh-space.oh-space-map[data-clear] > aside[data-moved] { bottom: auto !important; left: var(--card-x, 0) !important; max-height: var(--card-room, 80vh); right: auto !important; top: var(--card-y, 0) !important; transform: none !important; }
 
 /* Open, it is wide and low, and as large as he made it by its corners: never a long column. What is on it stands side by side where there is room. */
-.oh-space.oh-space-map[data-clear] > aside[data-opens]:not([hidden]) { --card-fits: calc(100vh - 8.6rem - var(--oh-bars-up, 0px)); container: oh-card / inline-size; max-height: min(var(--card-h, 32rem), var(--card-room, var(--card-fits))); width: var(--card-w, clamp(21.5rem, 31vw, 38rem)); }
+.oh-space.oh-space-map[data-clear] > aside[data-opens]:not([hidden]) { --card-fits: calc(100vh - 8.6rem - var(--oh-bars-up, 0px)); container: oh-card / inline-size; max-height: min(var(--card-h, 36rem), var(--card-room, var(--card-fits))); width: var(--card-w, clamp(21.5rem, 31vw, 38rem)); }
 .oh-space.oh-space-map[data-clear] > aside[data-opens=""][data-page]:not([hidden]) { max-height: min(var(--card-h, 38rem), var(--card-room, var(--card-fits))); }
 .oh-space.oh-space-map[data-clear] > aside[data-opens=fleet]:not([hidden]) { width: var(--card-w, clamp(21.5rem, 42vw, 42rem)); }
 .oh-space.oh-space-map[data-clear] > aside[data-opens=table]:not([hidden]) { max-height: min(var(--card-h, 100vh), var(--card-room, var(--card-fits))); width: var(--card-w, 23rem); }
 .oh-space-map[data-clear] > aside[data-opens=fleet] > .oh-near-says { display: inline-block; margin: .2rem .9rem 0 0; }
 .oh-space.oh-space-map[data-clear] > aside > .oh-near-ship { float: left; margin: .1rem .9rem 0 0; }
 .oh-space-map[data-clear] > aside[data-opens] > .oh-near-acts { grid-template-columns: repeat(auto-fill, minmax(5rem, 1fr)); }
-@container oh-card (min-width: 29rem) {
+@container oh-card (min-width: 26rem) {
   .oh-rows:not([hidden]) { column-gap: 1.6rem; display: grid; grid-auto-flow: dense; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .oh-rows > * { grid-column: 1 / -1; min-width: 0; }
   .oh-rows > [data-row=shut] { grid-column: auto; }

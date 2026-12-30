@@ -29,6 +29,7 @@ import { Icon } from "../GameUI/menu/icons.jsx";
 import { ShipPicture } from "./ships/ShipPicture.jsx";
 import { FromResearch } from "./WorthNow.jsx";
 import { LastBattles } from "./Battles.jsx";
+import { ORDER_PICTURES } from "./orderPictures.js";
 import { OnePerson } from "./OnePerson.jsx";
 import { YourShip } from "./YourShip.jsx";
 import "./fleets.css";
@@ -107,12 +108,11 @@ function Yard({ world, player, when, said, fleets, onTree, wants }) {
 // --- One fleet ------------------------------------------------------------------------------------------------------------------------------------
 // Every order once, with a small picture; what these ships can't do is one quiet line under them. What he presses opens beside what the fleet is doing, or under it where there is no room.
 // `begin`: an order he pressed already ("fight"), its form open. `first`: what stands before the orders ({ key, icon, label, on }), and `onFirst(key)`.
-const PICTURES = { go: "compass", trade: "goods", carry: "people", green: "leaf", fight: "fight", guard: "shield", stand: "flag", help: "heart", home: "home" };
 const lacksOf = (world, fleet, one, date) => (one.needs && !fleet.ships[one.needs] ? `No ${SHIPS[one.needs].label} in it` : one.tech && !devModeOn(world) && !knows(world, one.tech, date) ? `Needs ${one.tech}` : "");
 function Orders({ fleet, world, date, busy, first, onFirst, picked, onPick }) {
   const all = Object.entries(ORDERS).map(([key, one]) => ({ key, label: one.label, lacks: lacksOf(world, fleet, one, date) })), cant = [...new Set(all.map((one) => one.lacks))].filter(Boolean), many = first.length + all.filter((one) => !one.lacks).length;
   return <>
-    <div className="oh-fleet-dos" style={{ "--across": many > 6 ? Math.ceil(many / 2) : many }}>{first.map((one) => <button type="button" key={one.key} disabled={busy} aria-pressed={one.on} onClick={() => onFirst(one.key)}><Icon name={one.icon} /><b>{one.label}</b></button>)}{all.filter((one) => !one.lacks).map(({ key, label }) => <button type="button" key={key} disabled={busy} aria-pressed={picked === key} onClick={() => onPick(key)}><Icon name={PICTURES[key]} /><b>{label}</b></button>)}</div>
+    <div className="oh-fleet-dos" style={{ "--across": many > 6 ? Math.ceil(many / 2) : many }}>{first.map((one) => <button type="button" key={one.key} disabled={busy} aria-pressed={one.on} onClick={() => onFirst(one.key)}><Icon name={one.icon} /><b>{one.label}</b></button>)}{all.filter((one) => !one.lacks).map(({ key, label }) => <button type="button" key={key} disabled={busy} aria-pressed={picked === key} onClick={() => onPick(key)}><Icon name={ORDER_PICTURES[key]} /><b>{label}</b></button>)}</div>
     {cant.length > 0 && <div className="oh-fleet-cant">{cant.map((why) => <p key={why}><em>{why}:</em>{all.filter((one) => one.lacks === why).map((one) => <span key={one.key}>{one.label}</span>)}</p>)}</div>}
   </>;
 }
