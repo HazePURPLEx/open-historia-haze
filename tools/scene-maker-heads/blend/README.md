@@ -21,6 +21,7 @@ The first run learns what each measure does to a face, from the women in `from`,
 | `skin` | Whose pores, brows and lips for each part, and `low`: whose evenness of colour, with shares |
 | `tone`, `lips`, `iris`, `brows` | Colours. `brows`: `tone`, and `much` (how strong) |
 | `freckles`, `moles`, `cheeks` | `much`, `many`, `size`, `wide`, `seed`; each mole `[x, y, size]`; how red the cheeks are |
+| `wet` | How much more the eyes shine (0 to 1). Dark eyes painted dull look grey in the light |
 | `lines` | The fine lines of an older head laid over: `[whose, how dark, how deep]` |
 
 `from` is what the mean is taken of. It stays as it is when heads are added, or the faces made before would come out different.

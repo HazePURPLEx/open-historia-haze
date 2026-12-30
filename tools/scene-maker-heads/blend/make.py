@@ -58,7 +58,7 @@ def make(lb,L_,r,key):
     if r.get('cheeks'): v=r['cheeks']; d=np.exp(-(((abs(x)-1.5)/.62)**2+((y+1.0)/.45)**2))*front*v; C=C*(1-(d[:,None]*np.array([.05,.30,.26])))
     if r.get('lid'): c,v=r['lid']; d=np.exp(-(((abs(x)-1.12)/.58)**2+((y-.26)/.17)**2))*front*v*(1-ball)*(1-soft(.1,.5,dark)); C=C*(1-d[:,None])+C*srgb(c)/want*d[:,None]*1.2
     img=np.zeros((SIZE,SIZE,3),np.uint8); img[b.on]=np.clip(back(C),0,255).round()[:, ::-1]; img=img[b.pad[0],b.pad[1]]
-    sl=np.zeros((SIZE,SIZE,3),np.uint8); s_=S.copy(); s_[:,1:]=127.5+(s_[:,1:]-127.5)*r.get('relief',1); s_[:,0]*=r.get('gloss',1); sl[b.on]=s_.clip(0,255).round(); sl=sl[b.pad[0],b.pad[1]]
+    sl=np.zeros((SIZE,SIZE,3),np.uint8); s_=S.copy(); s_[:,1:]=127.5+(s_[:,1:]-127.5)*r.get('relief',1); s_[:,0]*=r.get('gloss',1)*(1-ball*r.get('wet',0)); sl[b.on]=s_.clip(0,255).round(); sl=sl[b.pad[0],b.pad[1]]
     cv2.imwrite(P+key+'.head-c.webp',img,[cv2.IMWRITE_WEBP_QUALITY,90]); cv2.imwrite(P+key+'.head-n.webp',sl,[cv2.IMWRITE_WEBP_QUALITY,90])
     me=G(own)['meta']; mk=lambda f:(lambda v0:[round(float(v),3) for v in v0])
     ids=b.meta['marks']; at={}
@@ -66,7 +66,8 @@ def make(lb,L_,r,key):
     fr=lambda x0,y0,wx=.25:next(float(v.max()) for e in(1,1.5,2,3,5) if len(v:=P_[(abs(P_[:,0]-x0)<wx*e)&(abs(P_[:,1]-y0)<.1*e)&(P_[:,2]>0),2])); f_=np.where((abs(P_[:,0])<.3)&(P_[:,1]<0)&(P_[:,1]>-2))[0]; tip=P_[f_[P_[f_,2].argmax()]]; mL,mR=P_[lb.at['mL']],P_[lb.at['mR']]; cx=(mL[0]-mR[0])/2; cy=(mL[1]+mR[1])/2; ly=float(P_[lb.at['lipMid']][1]); chin=float(P_[lb.at['chin']][1])+.25; rd=lambda *v:[round(float(q),3) for q in v]
     k=Pack(); k.meta=dict(key=key,who=b.who,size=round(sum(a*G(h)['meta']['size'] for h,a in base.items())*r.get('size',1),3),bald=True,skin=bodyTone(r['tone']),corner=rd(cx,ly),low=me['low'],at=dict(lips=rd(0,ly,fr(0,ly)),chin=rd(0,chin,fr(0,chin)),nose=rd(*tip),forehead=rd(0,1.25,fr(0,1.25)),crown=rd(0,P_[:,1].max(),0),lobe=rd(*at['lobe']),eye=rd(1,0,fr(1,0))),slopes=b.meta['slopes'],lashes=1,iris=[*[round((iris[0][i]+iris[1][i])/2,3) for i in range(3)],round(float(np.median(lum(srgb(r['iris'])))) if r.get('iris') else q['meta']['iris'][3],4)],eyes=r.get('iris',q['meta'].get('eyes')),sides=.15)
     p3=P_[b.w]; k.add('dark',b.dark); k.add('pos',p3,'q16',4e-4); k.add('nor',np.round(N[b.w]*127).astype(np.int8)); k.add('uv',b.uv16); k.add('I',b.I,'tri'); k.add('lie',lids_lie(p3,b.uv,b.I,img)); k.add('shut',shut_eyes(p3,b.uv,b.I,img)); k.add('ring',ring(p3,b.uv,b.I,img,k.meta['low']-(.4 if b.who=='him' else 0))); n=k.save(P+key+'.head.bin')
-    RI.hintOf=lambda q:r.get('lipsAt'); RI.add(key); SI.add(key); nostrils.finished(key)
+    was=SI.irisOf; SI.irisOf=lambda *v:(lambda g:g if g[1][1]<=.106 else was(*v[:-1],(v[-1][0],.055,v[-1][2])))(was(*v))   # (no higher than the irises of the other heads are looked for)
+    RI.hintOf=lambda q:r.get('lipsAt'); RI.add(key); SI.add(key); SI.irisOf=was; nostrils.finished(key)
     # as it is mixed with others: it lies on the shared mesh already
     s=lb.shared=getattr(lb,'shared',None) or shared.Shared(b.who); was=shared.rebuilt; shared.rebuilt=lambda *_:dict(X=P_,nor=N[b.w],C=img,S=sl); s.head(key); shared.rebuilt=was; print(key,n,'bytes, the head')
 def eared(b,X,size=1,out=0,turn=0,lobe=0):
