@@ -11,6 +11,7 @@
 // written while a turn is being worked out, nor in a shared game (the host's world).
 
 import { formatGameDateReadable } from "../../runtime/gameDates.js";
+import { EscapeCloses } from "./useEscape.js";
 import React, { useMemo, useState } from "react";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
@@ -272,6 +273,7 @@ export const LawsPanel = ({ onClose = null, inPage = false, place = "" }) => {
       }}
     >
       <header style={{ alignItems: "center", borderBottom: "1px solid rgba(255,255,255,0.08)", display: "flex", gap: "0.6rem", padding: "0.9rem 1.1rem" }}>
+        <EscapeCloses onClose={onClose} />
         <LawsDockIcon />
         <div style={{ flex: 1 }}>
           <div style={{ fontSize: "1.05rem", fontWeight: 700 }}>Laws</div>
