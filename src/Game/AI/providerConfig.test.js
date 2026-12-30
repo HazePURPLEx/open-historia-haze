@@ -380,6 +380,15 @@ test("switching a Connection to another provider leaves its key behind", () => {
   assert.equal(config.getConnections().find((candidate) => candidate.id === local).apiKey, "sk-openai", "the same provider again is no switch");
 });
 
+test("an entry without its key or its server's address says so before the first call", () => {
+  assert.equal(config.entrySetupMissing({ provider: "gemini", apiKey: " " }), "no API key");
+  assert.equal(config.entrySetupMissing({ provider: "gemini", apiKey: "AIzaKEY" }), "");
+  assert.equal(config.entrySetupMissing({ provider: "openai-compatible", apiKey: "", endpoint: "" }), "no endpoint set");
+  assert.equal(config.entrySetupMissing({ provider: "openai-compatible", apiKey: "", endpoint: "http://localhost:11434/v1" }), "");
+  assert.equal(config.entrySetupMissing({ provider: "agent" }), "", "the player's own Agent needs neither");
+  assert.equal(config.entrySetupMissing(null), "");
+});
+
 test("editing an Unusable entry or its Connection clears the mark, so the fix is tried at once", () => {
   store.set("gemini_api_key", "AIzaBADKEY12345678901234");
   const [entry] = config.getFallbackList();

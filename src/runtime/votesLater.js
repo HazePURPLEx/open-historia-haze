@@ -40,12 +40,12 @@ const AMERICAN = { country: "United States", name: "US presidential election", h
 
 // `takes`: the day whoever won takes over, if they don't lead it already; `with`: who governs beside whoever came first, by party id; `called`: what its government is called.
 // `known`: from when it is on the map for one who has had no hand in it. `runoff`: how a last round of two was voted says nothing of
-// how their parties stand. `early`: only where that person still leads; otherwise on the day the law has it.
+// how their parties stand: its `first` round does, in whole percent, by the names on the record. `early`: only where that person still leads; otherwise on the day the law has it.
 export const LATER_VOTES = Object.freeze([
-  { ...FRENCH, id: "fr-president-2017", date: "2017-05-07", known: "2017-04-23", real: EM[1], sides: [side(EM, 66.1, "Emmanuel Macron"), side(FN, 33.9, "Marine Le Pen")],
+  { ...FRENCH, id: "fr-president-2017", date: "2017-05-07", known: "2017-04-23", real: EM[1], sides: [side(EM, 66.1, "Emmanuel Macron"), side(FN, 33.9, "Marine Le Pen")], first: { [EM[1]]: 24, [FN[1]]: 21, "The Republicans": 20, "Left Front": 20, "Socialist Party": 6 },
     takes: "2017-05-14", from: "François Hollande", acting: ["Gérard Larcher"], next: { ...on("2022-04-24"), kind: "head-of-state" } },
   // (Shares of the whole United Kingdom, the House of Commons Library. Seats by region: regions/votesHere.js. Nobody had more than half of them.)
-  { ...BRITISH, id: "gb-general-2017", date: "2017-06-08", real: CON[1], won: (who) => `${who} come first in the general election`, sides: [side(CON, 42.3, "Theresa May"), side(LAB, 40, "Jeremy Corbyn"), side(LIB, 7.4, "Tim Farron"), side(SNP, 3, "Nicola Sturgeon"), side(UKIP, 1.8, "Paul Nuttall")],
+  { ...BRITISH, id: "gb-general-2017", date: "2017-06-08", real: CON[1], won: (who, half) => `${who} ${half ? "win" : "come first in"} the general election`, sides: [side(CON, 42.3, "Theresa May"), side(LAB, 40, "Jeremy Corbyn"), side(LIB, 7.4, "Tim Farron"), side(SNP, 3, "Nicola Sturgeon"), side(UKIP, 1.8, "Paul Nuttall")],
     takes: "2017-06-09", from: "Theresa May", next: { ...on("2022-05-05"), kind: "legislative" } },
   { ...GERMAN, id: "de-bundestag-2017", date: "2017-09-24", real: UNION[1], sides: [side(UNION, 32.9, "Angela Merkel"), side(SPD, 20.5, "Martin Schulz"), side(AFD, 12.6, "Alice Weidel"), side(FDP, 10.7, "Christian Lindner"), side(LEFT, 9.2, "Sahra Wagenknecht"), side(GREENS, 8.9, "Cem Özdemir")],
     takes: "2018-03-14", from: "Angela Merkel", next: { ...on("2021-09-26"), kind: "legislative" } },
@@ -55,7 +55,7 @@ export const LATER_VOTES = Object.freeze([
     takes: "2021-01-20", from: "Donald Trump", acting: ["Mike Pence"], next: { ...on("2024-11-05"), kind: "head-of-state" } },
   { ...GERMAN, id: "de-bundestag-2021", date: "2021-09-26", real: SPD[1], sides: [side(SPD, 25.7, "Olaf Scholz"), side(UNION, 24.1, "Armin Laschet", { instead: "Angela Merkel" }), side(GREENS, 14.8, "Annalena Baerbock"), side(FDP, 11.5, "Christian Lindner"), side(AFD, 10.3, "Alice Weidel"), side(LEFT, 4.9, "Dietmar Bartsch")],
     takes: "2021-12-08", from: "Angela Merkel", with: { spd: ["greens", "fdp"] }, next: { status: "scheduled", earliestDate: "2025-02-23", latestDate: "2025-09-28", kind: "legislative" } },
-  { ...FRENCH, id: "fr-president-2022", date: "2022-04-24", known: "2022-04-10", real: EM[1], sides: [side(EM, 58.5, "Emmanuel Macron"), side(FN, 41.5, "Marine Le Pen")],
+  { ...FRENCH, id: "fr-president-2022", date: "2022-04-24", known: "2022-04-10", real: EM[1], sides: [side(EM, 58.5, "Emmanuel Macron"), side(FN, 41.5, "Marine Le Pen")], first: { [EM[1]]: 28, [FN[1]]: 23, "Left Front": 22, "The Republicans": 5, "Socialist Party": 2 },
     takes: "2022-05-14", from: "Emmanuel Macron", acting: ["Gérard Larcher"], next: { status: "scheduled", earliestDate: "2027-04-01", latestDate: "2027-05-31", kind: "head-of-state" } },
   { ...BRITISH, id: "gb-general-2024", date: "2024-07-04", real: LAB[1], sides: [side(LAB, 33.7, "Keir Starmer"), side(CON, 23.7, "Rishi Sunak"), side(REFORM, 14.3, "Nigel Farage"), side(LIB, 12.2, "Ed Davey"), side(SNP, 2.5, "John Swinney")],
     takes: "2024-07-05", from: "Rishi Sunak", next: { status: "scheduled", earliestDate: "2029-06-01", latestDate: "2029-08-15", kind: "legislative" } },
@@ -78,10 +78,11 @@ const partyIn = (world, country, { id, party }) => list(getPoliticalProfile(worl
 // How often somebody has been voted President here, by what this game itself settled.
 const timesWon = (world, row, name) => list(world?.votes).filter((entry) => {
   const won = entry?.result?.side, later = laterVote(entry?.race?.later);
+  if (won && !later && entry.race?.president && entry.race.country === row.country) return samePerson(list(entry.race.sides).find((one) => one.name === won)?.lead, name);
   return won && later && later.country === row.country && later.president ? samePerson(list(entry.race.sides).find((one) => one.name === won)?.short, name) : row.country === "United States" && entry?.id === "us-president-2016" && samePerson(won, name);
 }).length;
-// Whether whoever is President of one of these countries has won it as often as anybody can: their next vote is somebody else's.
-export const termsSpent = (world, country, name) => { const row = LATER_VOTES.find((each) => each.country === country && each.president); return Boolean(row && name) && timesWon(world, row, name) >= TERMS_MOST; };
+// Whether whoever is President of one of these countries has won it as often as anybody can: their next vote is somebody else's. (Never him, or whoever he put up.)
+export const termsSpent = (world, country, name) => { if (list(world?.votes).some(({ race } = {}) => race && [race.who, race.front].some((who) => who && samePerson(who, name)))) return false; const row = LATER_VOTES.find((each) => each.country === country && each.president); return Boolean(row && name) && timesWon(world, row, name) >= TERMS_MOST; };
 // Whether somebody can still be put up: alive, about, and with a term left.
 const canStand = (world, row, country, name) => Boolean(name) && !list(getPoliticalProfile(world, country)?.died).some((other) => samePerson(other, name))
   && !list(world?.circle?.people).some((card) => GONE.has(card?.status) && samePerson(card.name, name)) && !(row.president && timesWon(world, row, name) >= TERMS_MOST);
@@ -128,7 +129,7 @@ export const laterElection = (world, country, from, due) => {
 export const takesOver = (row, date) => (isGameDate(date) && date !== row.date ? addGameDays(date, diffGameDays(row.date, row.takes)) : row.takes);
 // The parties of one that the record hasn't: each as an operation would found it.
 export const partiesMissing = (world, country, row, shares = {}) => row.sides.filter((one) => Object.hasOwn(shares, one.party) && !partyIn(world, country, one)).map((one) => ({
-  id: one.id, name: one.party, ...(one.short ? { shortName: one.short } : {}), color: one.colour, role: "opposition", ...(row.runoff ? {} : { support: { percent: Math.round(shares[one.party] ?? one.start), basis: "generated-estimate" } }),
+  id: one.id, name: one.party, ...(one.short ? { shortName: one.short } : {}), color: one.colour, role: "opposition", support: { percent: Math.round(row.first?.[one.party] ?? shares[one.party] ?? one.start), basis: "generated-estimate" },
 }));
 export const laterParty = (world, country, row, name) => { const one = row.sides.find((each) => each.party === name); return one ? partyIn(world, country, one) : null; };
 // Who really led one of these countries after each: [{ on, from, to }], only where it changed hands (historyChanged.js).
