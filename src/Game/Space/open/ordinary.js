@@ -58,7 +58,7 @@ const toneOf = ([low, mid]) => { const c = mix(light(low), light(mid), 0.4), all
 // `paint`: the colours of its rock and stones, where those it has from space are the ones of its sea.
 const HOMES = Object.freeze({ "p:r165-3:3": { home: "liss", kind: "the home of the Liss", paint: ["#8f8468", "#aca184", "#d8d2b0", "#5a8a5c"] } });
 let homes = null; const kept = new Map();
-/** What an ordinary world is like, or null for one with a look of its own, somebody's home, a giant's moon and those round our Sun: { key, marks: its landing places (landforms.js), layers, tables, canyons, dunes, forms: how its land is shaped (open/height.js), ice, embers, salt: the colours of its ground where that is of ice (glacier.js), of lava (embers.js) or of salt (saltpan.js), or null, stony: what its loose stones are of (walk/outdoors.js), things: [{ name, much, big }] (walk/scatter.js) }. */
+/** What an ordinary world is like, or null for one with a look of its own, somebody's home, a giant's moon and those round our Sun: { key, marks: its landing places (landforms.js), layers, tables, canyons, dunes, forms: how its land is shaped (open/height.js), ice, embers, salt: the colours of its ground where that is of ice (glacier.js), of lava (embers.js) or of salt (saltpan.js), or null, stony: what its loose stones are of (walk/outdoors.js), things: [{ name, much, big }] (walk/scatter.js), strews({ lng, lat }): a number of its own for each place he comes down at, so that the same rocks don't lie there in the same spots on every world }. */
 export const ordinaryOf = (place) => {
   if (kept.has(place)) return kept.get(place); const one = placeAt(place); homes ||= new Set(homeWorlds()); let its = null;
   if (one?.star && one.kind && one.kind !== "giant" && !one.moonship && place.startsWith("p:") && !themeOf(place) && (!homes.has(place) || HOMES[place])) {
@@ -68,7 +68,7 @@ export const ordinaryOf = (place) => {
     const marks = marksOf(landsOn(place), landsOn(place).map(() => dice()));
     if (land.forms) Object.assign(land.forms, { calm: Math.min(...shapes.map((shape) => CALM[shape] ?? 1)), smooth: !land.forms.tors || one.kind === "green" || one.kind === "sea", hot: one.kind === "lava", marks });
     const things = kind.things.map((name, n) => ({ name: Array.isArray(name) ? name[Math.floor(dice() * name.length)] : name, much: (n ? 0.45 : 1) * span(dice, [0.55, 1.15]), big: span(dice, [0.8, 1.35]) })); if (dice() < 0.35) things.reverse();
-    its = Object.freeze({ key: place, marks, layers: layersOf(type.paint, dice), ...land, ice: one.kind === "ice" ? type.paint.map(light) : null, embers: land.forms?.flows || (land.forms?.cones && one.kind !== "ice") ? type.paint.map(light) : null, salt: land.forms?.pan ? type.paint.map(light) : null, stony: one.kind === "ice" ? { bog: { ice: true } } : one.kind === "green" ? null : { rock: toneOf(type.paint) }, things });
+    its = Object.freeze({ key: place, marks, layers: layersOf(type.paint, dice), ...land, ice: one.kind === "ice" ? type.paint.map(light) : null, embers: land.forms?.flows || (land.forms?.cones && one.kind !== "ice") ? type.paint.map(light) : null, salt: land.forms?.pan ? type.paint.map(light) : null, stony: one.kind === "ice" ? { bog: { ice: true } } : one.kind === "green" ? null : { rock: toneOf(type.paint) }, things, strews: ({ lng, lat }) => 1 + (seedOf(`${place}/${lng.toFixed(2)}/${lat.toFixed(2)}`) & 0xffff) });
   }
   if (kept.size > 400) kept.clear(); kept.set(place, its); return its;
 };
