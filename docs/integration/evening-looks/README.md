@@ -13,7 +13,7 @@ The pictures of "Spend the evening" look like people in a room instead of figure
 - `Game/GameUI/evening/eveningMoves.js`: three ways to stand and talk, resting hands, a skirt or dress sits with both feet on the floor, a hug's hands on the back.
 
 ## Players see
-Notice `2027-01-an-evening-looks-like-one`. Pictures are in the pull request.
+Notice `2027-01-an-evening-looks-like-one`. Before and after pictures are in the thread of this work, not in the repository.
 
 ## Open
 - Not seen on a real graphics card or in the Windows program: pictures were drawn without one. The far room is drawn a second time in these pictures; at the lowest quality step it is not.
