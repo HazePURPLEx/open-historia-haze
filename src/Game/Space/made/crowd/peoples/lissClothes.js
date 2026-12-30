@@ -1,4 +1,4 @@
-/*! Open Historia — a crowd: what ordinary Liss wear in the streets © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+/*! Open Historia — made worlds, crowds: what ordinary Liss wear in the streets © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // The owner's choice of 30 December 2026: more clothes, of those the game has, in white, gold, turquoise and deep blue. Each: what is worn and in which colour; `drape`: with the cloth over the
 // shoulder; `gold`: which pieces have the thin gold edge their other clothes have. Whoever has long sleeves has no bronze on the arms.
 const WHITE = "#e9e6de", SAND = "#cdb98c", GOLD = "#a8833f", TEAL = "#125468", AQUA = "#4f9a9b", BLUE = "#173a5e", NIGHT = "#10233a";
@@ -41,7 +41,7 @@ const edged = (trim, piece, open) => {
 };
 /** The look (as races/looks.js gives it) of the Liss `row` in number `which` of these. */
 export const dressed = async ({ drawn, name, nth }, which = Math.floor(nth / 2)) => {
-  const { dressAsLiss, lissLook, trim } = await import("../../../src/Game/Space/races/liss.js"), as = lissLook(drawn, name, nth), it = WARDROBE[drawn][which % WARDROBE[drawn].length], sleeves = it.wear.over || it.wear.top;
+  const { dressAsLiss, lissLook, trim } = await import("../../../races/liss.js"), as = lissLook(drawn, name, nth), it = WARDROBE[drawn][which % WARDROBE[drawn].length], sleeves = it.wear.over || it.wear.top;
   as.look.wear = { ...as.look.wear, ...NONE, ...it.wear }; as.look.colours = { ...it.colours }; as.drape = it.drape || "";
   return { shape: as.shape, look: as.look, dress: (person) => { dressAsLiss(person, as); for (const key of it.gold || []) edged(trim, person.worn[key], it.wear[key] === "coat"); if (sleeves) for (const mesh of [...person.root.children]) if (mesh.material?.customProgramCacheKey().startsWith("bronze-")) mesh.visible = false; } };
 };
