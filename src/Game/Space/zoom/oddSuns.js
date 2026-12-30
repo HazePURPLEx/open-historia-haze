@@ -16,7 +16,7 @@ const HEAD = `precision highp float; uniform float seconds, much, reach, pix; un
   // Smoke, as wide and as fine as asked for: x, soft; y, threads in it.
   vec2 smoke(vec2 at, float by) { return textureLod(tile, at * by, log2(max(pix * by * 512., 1.))).gb; }
   // How much of a pixel a ball covers, and the light round it: near and bright, and far and faint. The rim of a ball is duller than its middle.
-  float inside(float r) { return 1. - smoothstep(1. - pix, 1. + pix, r); } float rimmed(float z) { float e = 1. - z; return 1. - .60 * e - .24 * e * e * e; }
+  float inside(float r) { return 1. - smoothstep(1. - pix, 1. + pix, r); } float rimmed(float z) { float e = 1. - z; return 1. - .54 * e - .16 * e * e * e; }
   vec3 round_(vec3 tint, float r, float near, float far) { float o = max(0., r - 1.); return tint * (near * exp(-o * 2.2) + far / (1. + o * o * .8)) * smoothstep(reach, reach * .3, r); }
 `;
 const END = "col += (dice(vec3(gl_FragCoord.xy, 3.)) - .5) / 255. * step(.004, col.r + col.b); gl_FragColor = vec4(max(col, 0.) * much, clamp(solid, 0., 1.) * much); }";
@@ -56,8 +56,8 @@ export const ODD_SUNS = Object.freeze({
     void main() { vec2 q = p * reach; axis = ${vec([0.12, 0.93, 0.36])}; vec3 way = spun(normalize(cross(axis, vec3(0., 0., 1.))), axis, seconds * .11); one = way * APART * LESS / (1. + LESS); two = -way * APART / (1. + LESS);
       float o1 = length(q - one.xy) - 1.12, o2 = length(q - two.xy) - .98, o = max(0., -log(exp(-4. * o1) + exp(-4. * o2)) / 4.), solid = 0.; vec3 col = vec3(0.);
       if (o < .5) { vec3 v = vec3(q, 2.9); vec4 h = vec4(0.); float least = 9.; bool hit = false; for (int k = 0; k < 40 + still; k += 1) { h = hold(v); float s = (SKIN - h.w) / max(.35, length(h.xyz)); least = min(least, s); if (s < .002) { hit = true; break; } v.z -= min(s * .9, .5); if (v.z < -2.9) break; }
-        solid = hit ? 1. : 1. - smoothstep(0., pix * 1.5, least); if (solid > 0.) { vec3 n = -normalize(h.xyz); n.z = max(n.z, 0.); vec4 it = boiled(v, n, turned(axis, -seconds * .11), pix, seconds); col = glows(mix(1., rimmed(n.z), .72) + (it.y - .5) * .24 + (it.x - .5) * deep * 1.8 + it.z * .12) * mix(.88, 1.05, n.z) * solid; } }
-      vec2 lies = smoke(q * .5 + seconds * .002, .30); col += vec3(1., .62, .28) * (.34 * exp(-o * 4.) + .30 * exp(-o * 1.5) * (.7 + .6 * lies.x) + .10 / (1. + o * o)) * smoothstep(reach, reach * .3, length(q)) * (1. - solid);` },
+        solid = hit ? 1. : 1. - smoothstep(0., pix * 1.5, least); if (solid > 0.) { vec3 n = -normalize(h.xyz); n.z = max(n.z, 0.); vec4 it = boiled(v, n, turned(axis, -seconds * .11), pix, seconds); col = glows(mix(1.18, 1.18 * rimmed(n.z), .80) + (it.y - .5) * .22 + (it.x - .5) * deep * 1.4 + it.z * .12) * mix(.92, 1.06, n.z) * solid; } }
+      vec2 lies = smoke(q * .5 + seconds * .002, .30); col += vec3(1., .62, .28) * (.36 * exp(-o * 4.) + .36 * exp(-o * 1.5) * (.7 + .6 * lies.x) + .10 / (1. + o * o)) * smoothstep(reach, reach * .3, length(q)) * (1. - solid);` },
   // One that goes round so fast that it is far wider than it is high: white at its ends, gold round its middle, and it loses gas from there.
   flat_: { size: 1.75, reach: 5.4, tint: [0.86, 0.93, 1], main: `void main() { vec2 q = p * reach; float r = length(q); vec3 up = ${vec([0.36, 0.86, 0.36])}, eye = vec3(0., 0., 1.); const float LOW = .64; float k = 1. / (LOW * LOW) - 1.;
       vec3 o = vec3(q, 0.); float ou = dot(o, up), eu = dot(eye, up), a = 1. + k * eu * eu, b = k * ou * eu, c = r * r + k * ou * ou - 1., h = b * b - a * c, edge = max(fwidth(h), .0001), solid = smoothstep(-edge, edge, h), z = (-b + sqrt(max(0., h))) / a; vec3 v = o + eye * z, n = normalize(v + up * k * dot(v, up)); vec3 col = vec3(0.);
