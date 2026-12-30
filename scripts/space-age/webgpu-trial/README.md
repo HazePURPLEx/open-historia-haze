@@ -19,13 +19,14 @@ Advice: stay with WebGL.
 
 - The processor needs the same for each thing drawn, 8 to 9 microseconds: WebGPU in the night street 9 to 10 ms for about 1,100 things, the Liss' street in WebGL 6 to 8 ms for about 830.
 - The card needs at most 7 to 8 ms with WebGPU and probably 8.4 to 9.4 ms with WebGL for the same picture. The difference isn't proven.
-- The Liss' street at maximum needs 11 to 12 ms of the card. Four samples for smooth edges are about 6 of them, shadows thrown anew 1.3, the water's mirror 1.1, everything else under 0.7. Two samples cost nearly as much as four. The likely cause is the stencil of the film's target: Direct3D 11 can't resolve one on the card, so it was fetched back for every picture. `resolveStencilBuffer: false` in `made/film.js` stops that; its effect is not measured on a real card yet.
+- The Liss' street at maximum needs 11 to 12 ms of the card. Four samples for smooth edges are about 6 of them, shadows thrown anew 1.3, the water's mirror 1.1, everything else under 0.7. Two samples cost nearly as much as four. The likely cause is the stencil of the film's target: Direct3D 11 can't resolve one on the card, so it was fetched back for every picture. `resolveStencilBuffer: false` in `made/film.js` stops that. Measured afterwards on the same PC: maximum 119 to 135 pictures per second instead of 59 to 66, the card 6.2 to 6.8 ms, the four samples 1.2 to 1.6. (The night street was measured before that and uses the same film in WebGL, so its card time of 8.4 to 9.4 ms is too high as well.)
 - WebGPU doesn't help against stops at the start. They come from what is made and compiled after he can already walk.
 
 What would open the question again: the Liss' street still needs over 10 ms of the card once its edges are cheaper, or a wish for hundreds of real lamps or many thousands of people moved by the card. Then compare one real street in both ways, with the WebGL side written by hand.
 
 ## Traps
 
+- Never let a render target with samples resolve its stencil (`resolveStencilBuffer: false`). On Windows that alone took half of the picture's time.
 - The night street's WebGL is still not a fair measure of the processor. With the crowd it sends about 2,600 small updates of its values in each picture, the Liss' street about 110. Don't quote its pictures per second.
 - "Processor" is the time spent in drawing calls. It also holds any wait for the browser's graphics process, so a long time there needn't be work of ours. Count the WebGL calls before believing it.
 - Without a graphics card only counts and errors mean something, never speeds.
@@ -43,3 +44,7 @@ Let a page's `make` return `pieces` ({ id: what it is }) and `piece(id, on)`, as
 To try it without a graphics card: start Electron on the made folder with `--soft`. Its speeds then say nothing: WebGL and WebGPU are drawn by two different programs. `shoot.mjs` photographs single views.
 
 To add a page: a folder under `app/pages` with an `index.html`, and a line in `trials.json`. Any page gets its pictures per second; one that calls `startTrial` gets the buttons and the full test too.
+
+## Next: the playable city
+
+Asked for once its stops at the start are cured (nothing built yet). A page of its own like `liss.js`, but made from `src/Game/Space/made/doings/cityWalk.js` with shops, club and trains; places inside the gun shop, the restaurant, the club and beside a train as `views`; and a line in `trials.json`. It should also write down every picture that took over 30 ms with the place where it happened: `trial.js` has each picture's time in `step` (`whole`) and the place in `him.eye`. Build it alone with the page's name behind `build.mjs`.
