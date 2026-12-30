@@ -4,6 +4,7 @@ import {
   advisorCharacterBlock, applyCharacterOps, characterSheetText, characterUpdatesRule, emptyCharacter, fileCharacterReply,
   fortuneOf, incomeFor, keepsCharacter, normalizeCharacter, parseAmount, readCharacterLines, settleCharacterPeriod,
   skipCharacterBlock, withCharacterFields, withCharacterRecord, withoutCharacterLines, withoutCharacterRecord, yearlyIncome,
+  newestFirst,
 } from "./character.js";
 
 const P = "New Republica";
@@ -1035,4 +1036,10 @@ test("a job written with its name and its employer is that role there, in either
   }
   const [plain] = readCharacterLines("[CHARACTER] job add | name: Birkbeck | employer: Birkbeck | role: Tutor");
   assert.deepEqual([plain.fields.name, plain.fields.role], ["Birkbeck", "Tutor"]);
+});
+
+test("his money's lines are read newest day first, and within a day the last written first", () => {
+  const lines = [["2016-02-15", "rent"], ["2016-02-21", "groceries"], ["2016-02-15", "shop, a week"], ["2016-02-21", "tax"], ["", "undated"]].map(([date, text]) => ({ date, text }));
+  assert.deepEqual(newestFirst(lines.slice(0, 4)).map((one) => one.text), ["tax", "groceries", "shop, a week", "rent"]);
+  assert.equal(newestFirst(lines).length, 5); assert.deepEqual(newestFirst(undefined), []);
 });

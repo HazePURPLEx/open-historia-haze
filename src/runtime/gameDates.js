@@ -204,6 +204,12 @@ export const formatGameDateShort = (value, language = "en") => {
   }
   return formatGameDateReadable(value, "D MMM YYYY");
 };
+// A day of the player's own calendar, from a time (when a map was copied, a post was written), as the game writes its dates: "8 Jan 2026" whatever the browser's
+// country, so the translator can put it into the player's language (localDates.js). "" where there is none.
+export const formatRealDay = (time) => {
+  const date = new Date(time);
+  return Number.isFinite(date.getTime()) ? formatGameDateReadable(`${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`, "D MMM YYYY") : "";
+};
 // "7 days", "1 day": how long a line of his statement covers.
 export const daysSaid = (days) => `${days} day${Number(days) === 1 ? "" : "s"}`;
 // The same for what is counted a week at a time (a business's books): "3 weeks", so that nobody holds it against the days of the skip itself.
