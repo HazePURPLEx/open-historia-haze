@@ -53,6 +53,22 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // What an open route can bring is reckoned before it is told (GitHub report 368).
+  {
+    id: "2027-01-routes-say-what-comes",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Supply routes say what really comes",
+        items: [
+          "A colony that is short of something keeps its warning when you open a supply route from a star that has nothing to spare.",
+          "It says that goods come every month only where the other star can send all that is missing.",
+          "A route that has nothing to send says so in the list of routes.",
+        ],
+      },
+    ],
+  },
   // scripts/scenarios/testing-mode.mjs
   {
     id: "2027-01-testing-mode",

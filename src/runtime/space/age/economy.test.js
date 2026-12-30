@@ -6,7 +6,7 @@ import { settleSpace } from "../program.js";
 import { colonyBy, colonyOn, coloniesOf, metalOfDistrict, priceOfDistrict, withDistrict } from "./colony.js";
 import { fleetPart, priceOfShips, withShips } from "./fleets.js";
 import { ECONOMY_DIALS as DIALS, PEOPLE_DIALS } from "./dials.js";
-import { coverAt, earthBill, earthPrice, ECONOMY, flowOf, flowsAt, fromEarth, goodsMonth, heldBy, lineStage, metalFor, movesOn, powerOf, routesOf, storeAt, withoutRoute, withRoute } from "./economy.js";
+import { broughtTo, coverAt, earthBill, earthPrice, ECONOMY, flowOf, flowsAt, fromEarth, givesOn, goodsMonth, heldBy, lineStage, metalFor, movesOn, powerOf, routesOf, storeAt, withoutRoute, withRoute } from "./economy.js";
 import { barsAt, goodAt, LINES } from "./lines.js";
 import { ageOf, withAge } from "./record.js";
 import { NOVA } from "./novaWorld.js";
@@ -71,6 +71,17 @@ test("a route takes what one star has to spare to another, from the day the firs
   const steel = goodAt(LINES.find(({ key }) => key === "building"), lineStage(open.world, LINES.find(({ key }) => key === "building"), DAY)); assert.deepEqual(ECONOMY.moved(ageOf(now), ageOf(open.world), open.world), [`A route opened: ${steel} from the Sun to ${starNamed(nova).name}`]); assert.deepEqual(ECONOMY.moved(ageOf(open.world), ageOf(now), now), [`A route closed: ${steel} from the Sun to ${starNamed(nova).name}`]);
   // Through a wormhole goods need no route: the two stars have one store.
   const joined = goodsMonth(world(ageOf(now).colonies, { finds: [...finds, "First Wormhole"], money: 1e9, goods: { sun: { building: 500 } } }), DAY, HIM); assert.equal(coverAt(joined, nova, "building", DAY), 1); assert.deepEqual(storeAt(joined, nova, DAY), storeAt(joined, "sun", DAY));
+});
+
+test("an open route brings nothing where its other end has nothing to send, and what it can't cover stays short (GitHub report 368)", () => {
+  const nova = starOf(NOVA), finds = ["Antimatter Engine", "Warp One"], got = (row) => ({ ...row, got: 1 }), route = { id: "route-1", from: "sun", to: nova, line: "building", on: DAY }, lack = flowsAt(world([colony(2, NOVA, 1500)], { finds }), nova, DAY).building.need;
+  const sent = (here, goods = {}, more = {}) => { const now = world([got(colony(1, "moon", 1500, ...here)), got(colony(2, NOVA, 1500))], { finds, money: 0, goods, routes: [{ ...route, ...more }] }); return [givesOn(now, routesOf(now)[0], DAY) > 0, broughtTo(now, nova, DAY), coverAt(goodsMonth(now, DAY, HIM), nova, "building", DAY)]; };
+  assert.deepEqual(sent([]), [false, {}, 0]);
+  assert.deepEqual(sent(["mine", "mine"]), [true, { building: "sun" }, 1]); assert.deepEqual(sent([], { sun: { building: 500 } }), [true, { building: "sun" }, 1]);
+  // (Some, but not enough: what the next month says is the same.)
+  const some = sent([], { sun: { building: lack + lack / 2 } }); assert.deepEqual(some.slice(0, 2), [true, {}]); assert.ok(some[2] > 0 && some[2] < 1);
+  assert.deepEqual(sent([], { sun: { building: lack + lack / 2 }, [nova]: { building: lack / 2 } }), [true, { building: "sun" }, 1]);
+  assert.deepEqual(sent(["mine", "mine"], {}, { on: "2040-05-01" }).slice(1), [{}, 0]);
 });
 
 test("nobody comes from nowhere: who arrives left the Earth or a city of his, and the smallest place is filled first", () => {
