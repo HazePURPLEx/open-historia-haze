@@ -67,3 +67,10 @@ test("a son called as his dead grandfather was: two people, and the son lives", 
   assert.ok(father && son && father !== son); assert.equal(both.people.get(father).dead, true); assert.equal(both.people.get(son).dead, false); assert.equal(isToYou(both, father), "Your father"); assert.equal(isToYou(both, son), "Your son");
   assert.deepEqual(partnersIn(both, father).map((two) => both.people.get(two.with).name), ["Lorraine Marsh"]); assert.equal(both.key(father), father); assert.equal(now.household.children.find((one) => one.id === "m2").died || "", "");
 });
+test("a friend who goes by his very name is somebody else, with a family of their own", () => {
+  const friends = (born) => ({ character: { born: "1997-03-19" }, circle: { people: [card("a", "Martin Marsh", { title: "His father", born: "1963-06-11" }), card("p", "Robin Fox", { stage: "friend", born: "1960-03-12" }), card("q", "Rowan Marsh", { stage: "friend", born, parents: "Robin Fox" })] } });
+  const both = familyOf(friends("1988-10-09"), "2016-01-01");
+  assert.deepEqual(childrenIn(both, both.key("Robin Fox")), ["c:q"]); assert.deepEqual(names(parentsIn(both, YOU)), ["Martin Marsh"]); assert.equal(both.key("Rowan Marsh"), YOU);
+  assert.deepEqual(otherFamilies(both).map(({ name }) => name), ["Robin Fox", "Rowan Marsh"]);
+  assert.equal(familyOf(friends("1997-03-19"), "2016-01-01").people.has("c:q"), false, "a card of his own is him");
+});
