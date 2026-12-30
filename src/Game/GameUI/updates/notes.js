@@ -53,6 +53,23 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // SceneMaker/js/people/ (layers.js, materials.js, people.js).
+  {
+    id: "2027-01-sleeves-keep-their-cuffs",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [
+      {
+        title: "Sleeves keep their cuffs",
+        items: [
+          "Long sleeves are whole down to the cuff when somebody also wears a skirt with a high waistband. Their ends used to be cut off.",
+          "Long coats hang straight down in front, with a clean edge from the last button to the hem.",
+          "A hand beside the pleated denim skirt shows whole, and the hem behind it stays in shape.",
+          "A top under the open denim jacket no longer has torn holes at its sides.",
+        ],
+      },
+    ],
+  },
   // Reports 154, 155, 156, 158, 160, 161: people, the family tree, plans and Rostra.
   {
     id: "2027-01-people-by-name",
