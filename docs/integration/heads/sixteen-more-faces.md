@@ -7,7 +7,7 @@ Sixteen more faces in the Editor. Four of the women are past 45, which there wer
 
 | | Women | | Men |
 | --- | --- | --- | --- |
-| Samira | 29, Moroccan | Quang | 28, Vietnamese |
+| Naima | 29, Moroccan | Quang | 28, Vietnamese |
 | Nawal | 40, Egyptian | Dawit | 31, Ethiopian |
 | Oksana | 44, Ukrainian | Bayu | 36, Javanese |
 | Ligaya | 46, Filipino | Gennaro | 36, Neapolitan |

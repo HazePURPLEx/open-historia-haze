@@ -61,7 +61,7 @@ const NEW_UPDATES = [
     banners: [{
       title: "Sixteen more faces, some of them older",
       items: [
-        "Seven more women are in the Editor, from 29 to 60: Doreen, Ligaya, Nawal, Oksana, Revathi, Samira and Setsuko.",
+        "Seven more women are in the Editor, from 29 to 60: Doreen, Ligaya, Naima, Nawal, Oksana, Revathi and Setsuko.",
         "Nine more men, from 28 to 56, some with softer and rounder faces: Bayu, Dawit, Eusebio, Gennaro, Harbir, Quang, Tarek, Tomasz and Winston.",
         "They talk, smile, wear every hairstyle, hat and pair of glasses, and can be mixed with all the others.",
       ],
