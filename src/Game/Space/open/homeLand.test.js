@@ -12,7 +12,7 @@ import { createHeights } from "./height.js";
 import { townOn } from "./town.js";
 
 const done = (work) => { let now; do now = work.next(); while (!now.done); return now.value; }, RAD = Math.PI / 180;
-for (const [place, home] of [["p:r212-3:3", "hurn"], ["p:r416-7:3", "ouranth"], ["p:r258-3:3", "kessari"], ["p:r356-9:4", "velune"], ["p:r235-8:3", "kept"], ["p:r110-1:4", "y1"], ["p:r166-1:6", "y2"]]) {
+for (const [place, home] of [["p:r212-3:3", "hurn"], ["p:r416-7:3", "ouranth"], ["p:r258-3:3", "kessari"], ["p:r356-9:4", "velune"], ["p:r235-8:3", "kept"], ["p:r373-6:3", "naiun"], ["p:r110-1:4", "y1"], ["p:r166-1:6", "y2"]]) {
   const it = placeAt(place), bars = homeBars(home).near, maps = done(madeMaps({ key: it.key, kind: it.kind, home }, 256, 128)), radius = 6371e3 * Math.cbrt(it.heavy), look = worldLook(place, bars), [land] = landsOn(place);
   const a = land.lng * RAD, b = land.lat * RAD, up = [Math.sin(a) * Math.cos(b), Math.sin(b), Math.cos(a) * Math.cos(b)], east = [Math.cos(a), 0, -Math.sin(a)], south = [Math.sin(a) * Math.sin(b), -Math.cos(b), Math.cos(a) * Math.sin(b)];
   const at = (heights, x, z) => { const to = up.map((v, n) => v + (east[n] * x + south[n] * z) / radius), far = Math.hypot(...to); const { high, water } = heights.at(...to.map((v) => v / far), 2); return [high, water]; };
