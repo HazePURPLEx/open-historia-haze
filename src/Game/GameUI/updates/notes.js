@@ -63,6 +63,7 @@ const NEW_UPDATES = [
         items: [
           "The game menu and Settings say the date of your game again, beside who you play. It was blank.",
           "The list of countries to live in no longer offers JAX, who is no country.",
+          "Long names of your jobs, studies, powers, clothes and injuries on You are shown in full. They were cut off with dots.",
           "Nothing in your game changes with this: only what these pages show.",
         ],
       },
