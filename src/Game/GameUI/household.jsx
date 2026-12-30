@@ -561,7 +561,8 @@ export const LogTable = ({ household, locked, write, today, onOpen = null }) => 
 
 // A line the records write of him ("Nights with him", "she holds his black card"), as the player reads it ("Nights with
 // you", "your black card"), but a partner who "believes it his" still believes it his: "the wording neutral … instead of he" (HazePURPLEx, 2026-12-10).
-export const toYou = (line) => String(line ?? "").replace(/(?<!\bit )\b(H|h)is\b/g, (_, h) => (h === "H" ? "Your" : "your")).replace(/\b(H|h)im\b/g, (_, h) => (h === "H" ? "You" : "you"));
+// ("he is dating them" is the game's own word for it: people.js cardRoleOf.)
+export const toYou = (line) => String(line ?? "").replace(/\bhe is dating them\b/g, "you're dating").replace(/(?<!\bit )\b(H|h)is\b/g, (_, h) => (h === "H" ? "Your" : "your")).replace(/\b(H|h)im\b/g, (_, h) => (h === "H" ? "You" : "you"));
 
 // Her time with him and her own words in bed, on her card ("Her intimate record", HazePURPLEx, 2026-12-11): what the
 // log counts of her, and her profile's likes and what she won't do, the two her scenes and her own chat keep to.
