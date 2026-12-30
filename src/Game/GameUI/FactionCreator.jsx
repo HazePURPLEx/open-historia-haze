@@ -32,7 +32,7 @@ const field = {
   border: "1px solid rgba(255,255,255,0.16)",
   borderRadius: 8,
   color: "#fff",
-  fontFamily: "sans-serif",
+  fontFamily: "inherit",
   fontSize: "0.85rem",
   outline: "none",
   padding: "0.55rem 0.7rem",
@@ -221,7 +221,7 @@ const FactionCreator = ({ regionsGeojson, ownerOverrides = null, customBackgroun
       <div style={{ display: "flex", gap: "0.5rem", marginTop: "0.2rem" }}>
         <button
           type="button"
-          className="oh-tap-row"
+          className="oh-tap-row oh-menu-primary"
           onClick={submit}
           disabled={!canCreate}
           style={{

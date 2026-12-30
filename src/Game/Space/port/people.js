@@ -2,7 +2,7 @@
 // Travellers before the hall and between their cars, and those who work there round the ships, all in the same clothes. They walk as people do in a real town (streets/strollers.js), only near him.
 // Nobody of them is in the save and nothing is remembered of them.
 import { Group } from "three";
-import { loadPeople } from "../../../SceneMaker/js/people/people.js";
+import { createCast } from "../people/castOf.js";
 import { createStrollers } from "../streets/strollers.js";
 import { netOf } from "../streets/ways.js";
 import { BUS, COURT, GATE, HOUSE, MAIN, PAD, TALL } from "./launchPlan.js";
@@ -32,9 +32,8 @@ export const dressedFor = (who, { shape, look }, works, cold) => {
 };
 /** `base`: where the scene maker's files are; `stands`: stands.js; `ships`: how many lie there, `launch`: it is his launch site, `kind`: plan.js builtOf; `out(x, z, y)`: where a spot of the port is in the picture. */
 export const createPortPeople = ({ base, stands, ships, kind, out, launch = false }) => {
-  const group = new Group(), cold = kind === "cold", walks = launch ? LAUNCH_WALKS : walksOf(ships), floor = (x, z) => (launch ? 0.03 : stands.floor(x, z, () => 0) - 0.09), off = (x, z) => { const to = stands.solid.clear(x, z, 0.5, 0.1); return to.x === x && to.z === z ? 9 : 0; }, here = (x, z, y) => out(x, z, y); let from = null, late = 0;
-  const load = () => (from ??= loadPeople({ base, light: false }));
-  const crews = (launch ? [["hall", 5, false], ["shops", 4, true], ["pad", 3, true]] : [["hall", ships ? 8 : 4, false], ["field", ships ? 5 : 2, true]]).map(([key, many, works]) => { const all = createStrollers({ scene: group, base, many, load, named: `Port ${key}`, dress: (who, its) => dressedFor(who, its, works, cold) }); all.over(netAt(walks[key], floor), off); const lines = walks[key].flatMap(([, ...line]) => line), at = [0, 1].map((k) => [Math.min(...lines.map((p) => p[k])), Math.max(...lines.map((p) => p[k]))]); return { all, at }; });
+  const group = new Group(), cold = kind === "cold", walks = launch ? LAUNCH_WALKS : walksOf(ships), floor = (x, z) => (launch ? 0.03 : stands.floor(x, z, () => 0) - 0.09), off = (x, z) => { const to = stands.solid.clear(x, z, 0.5, 0.1); return to.x === x && to.z === z ? 9 : 0; }, here = (x, z, y) => out(x, z, y), cast = createCast(base); let late = 0;
+  const crews = (launch ? [["hall", 5, false], ["shops", 4, true], ["pad", 3, true]] : [["hall", ships ? 8 : 4, false], ["field", ships ? 5 : 2, true]]).map(([key, many, works]) => { const all = createStrollers({ scene: group, base, many, cast, named: `Port ${key}`, dress: (who, its) => dressedFor(who, its, works, cold) }); all.over(netAt(walks[key], floor), off); const lines = walks[key].flatMap(([, ...line]) => line), at = [0, 1].map((k) => [Math.min(...lines.map((p) => p[k])), Math.max(...lines.map((p) => p[k]))]); return { all, at }; });
   return {
     group, crews: crews.map(({ all }) => all),
     /** He looks from x, z of the port, so many metres over the ground; `foot`: he stands there. Gives whether what throws a shadow has moved. */
@@ -44,6 +43,6 @@ export const createPortPeople = ({ base, stands, ships, kind, out, launch = fals
     },
     /** They are fetched and dressed now, before he sees any of this. Gives whether all of them are there. */ come: () => crews.map(({ all }) => all.come()).every(Boolean),
     clear(x, z, r) { for (const { all } of crews) [x, z] = all.clear(x, z, r); return { x, z }; },
-    dispose() { for (const { all } of crews) all.dispose(); group.removeFromParent(); },
+    dispose() { for (const { all } of crews) all.dispose(); cast.dispose(); group.removeFromParent(); },
   };
 };
