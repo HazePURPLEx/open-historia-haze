@@ -25,7 +25,7 @@ import { gripOf } from "./grip.js";
 import { holdOf } from "./theHouse.js";
 import { castOf } from "./inPower/index.js";
 import { withThe } from "./hisOffice.js";
-import { countriesHeLeads, frontedFor, HEADS, hisOffices, leaderOf, samePerson, withOfficeGivenUp } from "./leadersChanged.js";
+import { countriesHeLeads, frontedFor, HEADS, hisOffices, leaderOf, PLAIN, samePerson, withOfficeGivenUp } from "./leadersChanged.js";
 import { movementsNow } from "./movements.js";
 import { personStatValue } from "./person.js";
 import { getPoliticalProfile, getPoliticalProfileKey, isParliamentarySystem } from "./politicalActors.js";
@@ -242,8 +242,9 @@ export const partyLeader = (world, country, name, date = "") => {
 // What whoever leads a country is called, also while nobody does.
 const headTitle = (world, country) => leaderOf(world, country).title || (picks(world, country, "legislative") ? HEADS[country] || "Prime Minister" : "President");
 // Where a head of government leads the country, a vote for its president is for the other office (Austria's Chancellor, Portugal's Prime Minister).
+// Where the record has no title for whoever is president, he isn't elected "Head of state" (Brazil, Kenya).
 const besideHead = (world, country) => leaderOf(world, country).office === "headOfGovernment";
-const presidentTitle = (world, country) => (besideHead(world, country) ? "President" : headTitle(world, country));
+const presidentTitle = (world, country) => (besideHead(world, country) || headTitle(world, country) === PLAIN.headOfState ? "President" : headTitle(world, country));
 
 // --- Standing ---------------------------------------------------------------------------------------------------------------
 // How far a name carries by itself: how known he is, and how much of a say he has there. Of somebody he puts up, how much they count.
@@ -451,7 +452,7 @@ export const afterRace = (world, vote) => {
   const { race, result, country } = vote;
   // (Nobody sits for two places at once.)
   if (race.kind === "council" || race.kind === "parliament") return { world: result.side !== race.who ? world : { ...world, votes: list(world.votes).map((entry) => (entry?.id !== vote.id && entry?.result?.side === race.who && entry.race?.kind === race.kind && entry.race.who === race.who && entry.race.country === race.country && !entry.race.left ? { ...entry, race: { ...entry.race, left: result.date } } : entry)) }, then: "" };
-  const beside = Boolean(race.kind === "country" && race.president && besideHead(world, country)), title = beside ? presidentTitle(world, country) : headTitle(world, country);
+  const beside = Boolean(race.kind === "country" && race.president && besideHead(world, country)), title = race.kind === "country" && race.president ? presidentTitle(world, country) : headTitle(world, country);
   if (race.kind === "rule") {
     if (result.side !== race.who) return { world, then: "" };
     // (Whoever holds the offices of a country that nobody votes in rules it: its old titles were theirs.)
