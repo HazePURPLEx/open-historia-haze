@@ -17,11 +17,11 @@ const vec = (hex, k = 1) => new Vector3(...rgb(hex).map((v) => v * k));
 /** What every shader of a world shares, from its description. */
 export const sharedOf = (say, grain) => {
   const { sky, sea } = say, dir = ([high, way]) => { const h = (high * Math.PI) / 180, w = (way * Math.PI) / 180; return new Vector3(Math.cos(h) * Math.sin(w), Math.sin(h), -Math.cos(h) * Math.cos(w)); }, two = sky.suns[1] || sky.suns[0];
-  return { seconds: { value: 0 }, eye: { value: new Vector3() }, toSun: { value: dir(sky.light.from) }, sunA: { value: dir(sky.suns[0].from) }, sunB: { value: dir(two.from) }, glowA: { value: vec(sky.suns[0].colour) }, glowB: { value: vec(two.colour, sky.suns[1] ? 1 : 0) }, wideOf: { value: new Vector3(sky.suns[0].wide, two.wide, sky.airless ? 1 : 0) }, top: { value: vec(sky.top) }, rim: { value: vec(sky.rim) }, warm: { value: vec(sky.warm) }, thick: { value: new Vector3(1 / sky.far, 1 / sky.deep, sky.show ?? 1) }, grain: { value: grain }, skins: { value: null }, art: { value: null }, laidAs: { value: (say.skins || ["sand", "grass", "rock", "gravel"]).map((one) => SKINS.indexOf(one)) }, wideAs: { value: (say.skins || ["sand", "grass", "rock", "gravel"]).map((one) => WIDE[one]) }, ripples: { value: say.sky.ripples ?? 0 }, room: { value: 1 }, waterAt: { value: sea ? sea.at : -1e4 }, lowest: { value: sea ? sea.at : say.base }, drink: { value: sea ? new Vector3(...sea.drink) : new Vector3() }, milk: { value: vec(sea ? sea.colour : "#000000") }, foam: { value: vec(sea ? sea.foam || "#ffffff" : "#ffffff") }, wind: { value: sky.wind ?? 1 }, sunlit: { value: vec(sky.light.colour, sky.light.dim ?? 1) }, lamps: { value: sky.lamps ?? 0 }, film: { value: 0 }, ...fineOf() };
+  return { seconds: { value: 0 }, eye: { value: new Vector3() }, toSun: { value: dir(sky.light.from) }, sunA: { value: dir(sky.suns[0].from) }, sunB: { value: dir(two.from) }, glowA: { value: vec(sky.suns[0].colour) }, glowB: { value: vec(two.colour, sky.suns[1] ? 1 : 0) }, wideOf: { value: new Vector3(sky.suns[0].wide, two.wide, sky.airless ? 1 : 0) }, top: { value: vec(sky.top) }, rim: { value: vec(sky.rim) }, warm: { value: vec(sky.warm) }, thick: { value: new Vector3(1 / sky.far, 1 / sky.deep, sky.show ?? 1) }, grain: { value: grain }, skins: { value: null }, art: { value: null }, laidAs: { value: (say.skins || ["sand", "grass", "rock", "gravel"]).map((one) => SKINS.indexOf(one)) }, wideAs: { value: (say.skins || ["sand", "grass", "rock", "gravel"]).map((one) => WIDE[one]) }, ripples: { value: say.sky.ripples ?? 0 }, room: { value: 1 }, waterAt: { value: sea ? sea.at : -1e4 }, lowest: { value: sea ? sea.at : say.base }, drink: { value: sea ? new Vector3(...sea.drink) : new Vector3() }, milk: { value: vec(sea ? sea.colour : "#000000") }, foam: { value: vec(sea ? sea.foam || "#ffffff" : "#ffffff") }, wind: { value: sky.wind ?? 1 }, fall: { value: sky.fall ?? 3.4 }, sunlit: { value: vec(sky.light.colour, sky.light.dim ?? 1) }, lamps: { value: sky.lamps ?? 0 }, film: { value: 0 }, ...fineOf() };
 };
 // The sky without its clouds, the air between, water before something, and how light becomes what a screen shows.
-export const AIR = `uniform float seconds,waterAt,lowest,wind;uniform vec3 eye,toSun,sunA,sunB,glowA,glowB,wideOf,top,rim,warm,thick,drink,milk,foam,sunlit;uniform sampler2D grain;uniform highp sampler2DArray skins;uniform float film,lamps;
-vec3 skyAt(vec3 w){float y=max(w.y,0.);vec3 c=mix(rim,top,1.-exp(-y*3.4));float s=max(dot(w,toSun),0.);c+=warm*(pow(s,6.)*.22+pow(s,48.)*.35)*(1.-.55*y);return c;}
+export const AIR = `uniform float seconds,waterAt,lowest,wind,fall;uniform vec3 eye,toSun,sunA,sunB,glowA,glowB,wideOf,top,rim,warm,thick,drink,milk,foam,sunlit;uniform sampler2D grain;uniform highp sampler2DArray skins;uniform float film,lamps;
+vec3 skyAt(vec3 w){float y=max(w.y,0.);vec3 c=mix(rim,top,1.-exp(-y*fall));float s=max(dot(w,toSun),0.);c+=warm*(pow(s,6.)*.22+pow(s,48.)*.35)*(1.-.55*y);return c;}
 vec3 hazed(vec3 c,vec3 at){vec3 v=at-eye;float off=length(v),low=exp(-max(0.,min(at.y,eye.y)-lowest)*thick.y*.6);vec3 w=v/max(off,.001);float k=max(1.-exp(-pow(off*thick.x,1.35)*low),smoothstep(5000.,8100.,length(v.xz))*(1.-wideOf.z));return mix(c,skyAt(vec3(w.x,abs(w.y)*.35,w.z)),k);}
 float netted(vec2 p){float a=texture2D(grain,p).r,b=texture2D(grain,p*1.31+.41).g;return pow(clamp(1.-abs(a-b)*4.2,0.,1.),6.);}
 vec3 wetted(vec3 c,vec3 at){if(at.y>=waterAt||eye.y<=waterAt)return c;vec3 v=at-eye;float down=waterAt-at.y,run=down*(1.+.75*(1.-abs(v.y)/length(v)));float net=netted(at.xz*.045+vec2(seconds*.010,-seconds*.007))+.6*netted(at.xz*.021-vec2(seconds*.005,seconds*.006));c*=1.+net*1.1*smoothstep(0.,.8,down)*exp(-down*.16)*smoothstep(220.,40.,length(v));c*=exp(-drink*run*1.3);return mix(c,milk*(1.-.30*smoothstep(4.,16.,down)),1.-exp(-.036*run));}
@@ -48,9 +48,16 @@ vec4 one_(vec2 a,vec2 dx,vec2 dy,float as_,float wide,float far_){vec2 p=a/wide,
 vec4 laid(vec2 a,vec2 b,float steep,vec4 much,float off){float far_=smoothstep(18.,110.,off),all_=0.;vec2 ax_=dFdx(a),ay_=dFdy(a),bx_=dFdx(b),by_=dFdy(b);bool up=steep<.5;vec2 p_=up?a:b,dx_=up?ax_:bx_,dy_=up?ay_:by_;vec4 sum=vec4(0.);
 if(much.x>.02){vec4 s=one_(p_,dx_,dy_,laidAs[0],wideAs[0],far_);float w=much.x*much.x*(.15+s.a);sum+=s*w;all_+=w;}if(much.y>.02){vec4 s=one_(p_,dx_,dy_,laidAs[1],wideAs[1],far_);float w=much.y*much.y*(.15+s.a);sum+=s*w;all_+=w;}
 if(much.z>.02){vec4 s=one_(p_,dx_,dy_,laidAs[2],wideAs[2],far_);float w=much.z*much.z*(.15+s.a);sum+=s*w;all_+=w;}if(much.w>.02){vec4 s=one_(p_,dx_,dy_,laidAs[3],wideAs[3],far_);float w=much.w*much.w*(.15+s.a);sum+=s*w;all_+=w;}
-sum/=max(all_,1e-4);sum.b*=mix(2.3,1.3,smoothstep(60.,1200.,off));sum.rg*=smoothstep(700.,40.,off);return sum;}`;
+sum/=max(all_,1e-4);sum.b*=mix(2.3,1.3,smoothstep(60.,1200.,off));sum.rg*=smoothstep(700.,40.,off);return sum;}
+#ifdef FINE
+// (The ground has depth close by: what lies in front hides what lies behind, and every grain and crack throws the shade a low sun gives it. By the height of the surface there is most of.)
+float high_(vec2 p,float as_,float wide,vec2 dx,vec2 dy){return textureGrad(skins,vec3(p/wide,as_),dx/wide,dy/wide).a;}
+vec2 sunk(inout vec2 a,vec3 v,vec4 much,float off){float most=max(max(much.x,much.y),max(much.z,much.w));int n=much.x>=most?0:much.y>=most?1:much.z>=most?2:3;float as_=laidAs[n],wide=wideAs[n],tall=wide*.022,near=smoothstep(42.,16.,off);vec2 dx=dFdx(a),dy=dFdy(a),way=v.xz/max(-v.y,.22);float h=high_(a,as_,wide,dx,dy);a-=way*(.5-h)*tall*-1.*near;h=high_(a,as_,wide,dx,dy);
+float flat_=max(length(toSun.xz),.05),up=toSun.y/flat_,dark=0.;vec2 to=toSun.xz/flat_;for(int k=1;k<5;k++){float d=wide*.007*float(k)*float(k)*.6+wide*.004;dark=max(dark,(high_(a+to*d,as_,wide,dx,dy)-h)*tall-d*up);}return vec2(smoothstep(0.,tall*.42,dark)*near,smoothstep(.5,.2,h)*near);}
+#endif
+`;
 // (The same under names of its own, for shaders that have others by these.)
-const OURS = AIR.replace(/\b(seconds|waterAt|lowest|wind|eye|toSun|sunA|sunB|glowA|glowB|wideOf|top|rim|warm|thick|drink|milk|foam|sunlit|film|lamps|grain|skins|skyAt|hazed|netted|wetted|shown)\b/g, "mw_$1"), OUR = [...new Set(OURS.match(/mw_\w+/g))];
+const OURS = AIR.replace(/\b(seconds|waterAt|lowest|wind|fall|eye|toSun|sunA|sunB|glowA|glowB|wideOf|top|rim|warm|thick|drink|milk|foam|sunlit|film|lamps|grain|skins|skyAt|hazed|netted|wetted|shown)\b/g, "mw_$1"), OUR = [...new Set(OURS.match(/mw_\w+/g))];
 /** Somebody or something that is drawn with a material of its own, seen through this world's air and with this world's light turned into colours. To call before it is first drawn. */
 export const fitted = (material, all) => {
   if (!(material?.isMeshStandardMaterial || material?.isMeshLambertMaterial) || material.userData.fitted) return; material.userData.fitted = true; material.toneMapped = false; const was = material.onBeforeCompile, key = material.customProgramCacheKey();
@@ -71,8 +78,16 @@ export const landLook = (all, own = null) => patched(Object.assign(new MeshLambe
 if(vAt.y<mfOver)discard;
 #endif
 vec4 wide_=texture2D(grain,vAt.xz*.011),near_=texture2D(grain,vAt.xz*.19);float close=smoothstep(90.,14.,off),mid_=smoothstep(520.,60.,off);vec3 up_=normalize(vUp);float steep_=smoothstep(.80,.55,up_.y),shore=vAt.y-waterAt;
-    vec2 flat_=vAt.xz,side_=abs(up_.x)>abs(up_.z)?vec2(vAt.z,-vAt.y):vec2(vAt.x,-vAt.y);vec4 got=laid(flat_,side_,steep_,vSkin,off);vec3 c=vDye*(1.+.20*(wide_.r-.5)+.18*(near_.r-.5)*mid_)*(1.+got.b);
-    c*=1.-.34*smoothstep(.55,.0,shore+.3*(near_.r-.5))*step(0.,shore);if(ripples>0.){float r_=vSkin.x*(1.-steep_)*close*ripples;vec2 g_=vAt.xz+vec2(1.6,1.1)*(wide_.r*9.+near_.r*1.1);float w_=sin(dot(g_,vec2(3.6,2.2)));got.rg+=vec2(.85,.52)*cos(dot(g_,vec2(3.6,2.2)))*.30*r_;c*=1.+.07*w_*r_;}${own?.colour || ""}diffuseColor.rgb=c;`, normal: "normal=normalize(normal+(viewMatrix*vec4(mix(vec3(got.r,0.,got.g),abs(up_.x)>abs(up_.z)?vec3(0.,-got.g,got.r):vec3(got.r,-got.g,0.),steep_)+vec3(near_.b-.5,0.,near_.a-.5)*-.35*mid_,0.)).xyz);" },
+    vec2 flat_=vAt.xz,side_=abs(up_.x)>abs(up_.z)?vec2(vAt.z,-vAt.y):vec2(vAt.x,-vAt.y);
+#ifdef FINE
+vec2 sunk_=vec2(0.);if(off<42.&&steep_<.5)sunk_=sunk(flat_,(vAt-eye)/off,vSkin,off);
+#endif
+vec4 got=laid(flat_,side_,steep_,vSkin,off);vec3 c=vDye*(1.+.20*(wide_.r-.5)+.18*(near_.r-.5)*mid_)*(1.+got.b);
+    c*=1.-.34*smoothstep(.55,.0,shore+.3*(near_.r-.5))*step(0.,shore);if(ripples>0.){float r_=vSkin.x*(1.-steep_)*close*ripples;vec2 g_=vAt.xz+vec2(1.6,1.1)*(wide_.r*9.+near_.r*1.1);float w_=sin(dot(g_,vec2(3.6,2.2)));got.rg+=vec2(.85,.52)*cos(dot(g_,vec2(3.6,2.2)))*.30*r_;c*=1.+.07*w_*r_;}${own?.colour || ""}
+#ifdef FINE
+got.rg*=mix(.5,1.,smoothstep(.10,.42,toSun.y));c*=(1.-.44*sunk_.x)*(1.-.12*sunk_.y);
+#endif
+diffuseColor.rgb=c;`, normal: "normal=normalize(normal+(viewMatrix*vec4(mix(vec3(got.r,0.,got.g),abs(up_.x)>abs(up_.z)?vec3(0.,-got.g,got.r):vec3(got.r,-got.g,0.),steep_)+vec3(near_.b-.5,0.,near_.a-.5)*-.35*mid_,0.)).xyz);" },
 });
 
 const SET = `attribute vec4 dyeAt;attribute vec2 sizes;attribute vec4 dyes;`;
@@ -154,7 +169,7 @@ vec3 h=normalize(toSun-v);float glint=pow(max(dot(n,h),0.),mix(420.,130.,smooths
 export const skyLook = (all, hangs = "", own = null) => new ShaderMaterial({
   uniforms: own ? { ...all, ...own } : all, side: 2, depthWrite: false, depthTest: true, vertexShader: "varying vec3 vWay;void main(){vWay=position;vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.);gl_Position=p.xyww;}",
   fragmentShader: `precision highp float;varying vec3 vWay;${AIR}${hangs || "vec3 hangs(vec3 c,vec3 w){return c;}"}
-  vec3 sun_(vec3 c,vec3 w,vec3 to,vec3 hue,float wide){float d=acos(clamp(dot(w,to),-1.,1.))/wide,e=fwidth(d);c+=hue*(1.5*exp(-d*.75)+.16*exp(-d*.10));return mix(c,hue*1.4+4.5,smoothstep(1.12+e,.72-e,d));}
+  vec3 sun_(vec3 c,vec3 w,vec3 to,vec3 hue,float wide){float d=acos(clamp(dot(w,to),-1.,1.))/wide,e=fwidth(d);c+=hue*(1.5*exp(-d*.75)+.16*exp(-d*.10));float big=smoothstep(.03,.07,wide);vec3 face=mix(hue*1.4+4.5,hue*hue*vec3(2.7,1.75,1.0)*(.34+.66*sqrt(max(0.,1.-d*d*.94)))*(.93+.14*texture2D(grain,vec2(dot(w,vec3(1.,.3,.2)),w.y)*1.7).r),big);return mix(c,face,smoothstep(mix(1.12,1.015,big)+e,mix(.72,.985,big)-e,d));}
   void main(){vec3 w=normalize(vWay),c=skyAt(vec3(w.x,w.y<0.?-w.y*.35:w.y,w.z));if(w.y>-.02-.3*wideOf.z){c=hangs(c,w);${own ? "" : "c=sun_(c,w,sunA,glowA,wideOf.x);if(glowB.r+glowB.g+glowB.b>0.)c=sun_(c,w,sunB,glowB,wideOf.y);"}}gl_FragColor=vec4(shown(c),1.);\n#include <colorspace_fragment>\n}`,
 });
 /** Heaped clouds: how thick one is at a place, and again a little nearer to the sun, says how light it is there. */
