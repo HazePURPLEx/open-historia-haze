@@ -53,27 +53,27 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
-  // The south end of the Ouranth's city and its sky (Game/Space/walk/shell/end.js, heaven.js).
+  // The Ordin's and the Berrotur's home worlds, the drying sea of Ross 154 III, the south end of the Ouranth's city.
   {
-    id: "2027-01-gate-of-the-ouranth",
+    id: "2027-01-worlds-of-stone-and-salt",
     kind: "minor",
     date: "2027-01-03",
     banners: [{
-      title: "The gate of the Ouranth",
+      title: "One city from pole to pole",
       items: [
-        "Turn round as you come into the city of the Ouranth: a great gate now closes the valley behind you, two folded wings of pearl between two horns that hold a small star.",
-        "The gate stays shut. On both sides of it a wall full of lit windows climbs with the terraces, with round towers under feathers.",
-        "The clouds over the city are gone. You see the same black sky, stars and white sun as on the shell outside, and the great ribs of the shell rise behind the wall.",
+        "Once you have met the Ordin, their world is one black city from pole to pole, with lights that never go out.",
+        "Land on one of its great squares and walk between the towers. The largest of them stand 1,400 metres high.",
+        "From space you see hair-thin avenues, and the light gathered round the great towers.",
       ],
-      button: "Close",
-    }],
-  },
-  // The drying sea of Ross 154 III (Game/Space/open/brine.js, walk/brine.js, walk/saltTowers.js).
-  {
-    id: "2027-01-rose-lakes",
-    kind: "minor",
-    date: "2026-12-29",
-    banners: [{
+    }, {
+      title: "Land among the stepped hills of the Berrotur",
+      items: [
+        "Once you have met the Berrotur, the hills of their world are cut into level fields from the water to the top, with stone walls between them.",
+        "Still water stands on many of the fields and shows the sky. On others there are young shoots, ripe grain or grass.",
+        "You land on a field above a bay. Paths lead up and down the hill from there.",
+        "Woods stand only on the tops of the hills.",
+      ],
+    }, {
       title: "The rose salt lakes",
       items: [
         "Ross 154 III was one more blue sea. Now it is drying up: lakes of rose brine lie between plains of white salt, from pole to pole.",
@@ -81,6 +81,39 @@ const NEW_UPDATES = [
         "Look down: the water is clear, rims of white salt run through it, and cubes of salt grow under your feet.",
         "Towers of salt stand in the lakes, some as high as fifty floors. Fly between them, or walk up to one.",
         "There are eight places to come down on. Found a colony there, walk out of it, and you come to the brine.",
+      ],
+    }, {
+      title: "The gate of the Ouranth",
+      items: [
+        "Turn round as you come into the city of the Ouranth: a great gate now closes the valley behind you, two folded wings of pearl between two horns that hold a small star.",
+        "The gate stays shut. On both sides of it a wall full of lit windows climbs with the terraces, with round towers under feathers.",
+        "The clouds over the city are gone. You see the same black sky, stars and white sun as on the shell outside, and the great ribs of the shell rise behind the wall.",
+      ],
+    }],
+  },
+  // Clothes made from found models, and a head.
+  {
+    id: "2027-01-dress-leathers-and-zadie",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "A black evening dress with silver chains",
+      items: [
+        "A short black satin dress in two parts, a draped top and a wrapped skirt, both hung with strands of silver.",
+        "You find it under Clothes, with the dresses. It is put on whole: the top and the skirt can't be worn apart.",
+        "It comes in its own colours and is for women. Only you put it on somebody: people the game dresses by itself never wear it.",
+      ],
+    }, {
+      title: "Black riding leathers over blue jeans",
+      items: [
+        "Black leather riding trousers, open at the front and back over dark blue jeans, with a double buckle and guards from the knee down.",
+        "You find them under Clothes, with the trousers. The leathers and the jeans are one piece, and any boots go under them.",
+        "They come in their own colours and are for women. Only you put them on somebody: people the game dresses by itself never wear them.",
+      ],
+    }, {
+      title: "A new face: Zadie",
+      items: [
+        "Zadie, 28, with brown eyes, arched brows and full lips, is a new face for women. Her features can be mixed with those of the other women, and new people you meet can have her face.",
       ],
     }],
   },
@@ -230,21 +263,6 @@ const NEW_UPDATES = [
         "Trees with long pale flowers grow along the shore. Silver grass and flowers cover the meadows behind it.",
       ],
     }, {
-      title: "One city from pole to pole",
-      items: [
-        "Once you have met the Ordin, their world is one black city from pole to pole, with lights that never go out.",
-        "Land on one of its great squares and walk between the towers. The largest of them stand 1,400 metres high.",
-        "From space you see hair-thin avenues, and the light gathered round the great towers.",
-      ],
-    }, {
-      title: "Land among the stepped hills of the Berrotur",
-      items: [
-        "Once you have met the Berrotur, the hills of their world are cut into level fields from the water to the top, with stone walls between them.",
-        "Still water stands on many of the fields and shows the sky. On others there are young shoots, ripe grain or grass.",
-        "You land on a field above a bay. Paths lead up and down the hill from there.",
-        "Woods stand only on the tops of the hills.",
-      ],
-    }, {
       title: "The command room over the doors",
       items: [
         "Look up at the great window of your government: behind it there is a command room now, in place of the empty seats.",
@@ -329,32 +347,6 @@ const NEW_UPDATES = [
   },
   // docs/integration/worlds/clothes.md: clothes made from found models, one entry for each set.
   {
-    id: "2026-12-riding-leathers",
-    kind: "minor",
-    date: "2026-12-29",
-    banners: [{
-      title: "Black riding leathers over blue jeans",
-      items: [
-        "Black leather riding trousers, open at the front and back over dark blue jeans, with a double buckle and guards from the knee down.",
-        "You find them under Clothes, with the trousers. The leathers and the jeans are one piece, and any boots go under them.",
-        "They come in their own colours and are for women. Only you put them on somebody: people the game dresses by itself never wear them.",
-      ],
-    }],
-  },
-  {
-    id: "2026-12-black-evening-dress",
-    kind: "minor",
-    date: "2026-12-29",
-    banners: [{
-      title: "A black evening dress with silver chains",
-      items: [
-        "A short black satin dress in two parts, a draped top and a wrapped skirt, both hung with strands of silver.",
-        "You find it under Clothes, with the dresses. It is put on whole: the top and the skirt can't be worn apart.",
-        "It comes in its own colours and is for women. Only you put it on somebody: people the game dresses by itself never wear it.",
-      ],
-    }],
-  },
-  {
     id: "2026-12-blue-halter-swimsuit",
     kind: "minor",
     date: "2026-12-29",
@@ -422,7 +414,6 @@ const NEW_UPDATES = [
       items: [
         "Roxy, 26, with grey-green eyes, long lashes and full lips, is a new face for women. Her features can be mixed with those of the other women, and new people you meet can have her face.",
         "Jia, 25, with dark brown eyes, long lashes and full rosy lips, is a new face for women. Her features can be mixed with those of the other women, and new people you meet can have her face.",
-        "Zadie, 28, with brown eyes, arched brows and full lips, is a new face for women. Her features can be mixed with those of the other women, and new people you meet can have her face.",
       ],
     }],
   },
