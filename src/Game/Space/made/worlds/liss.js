@@ -15,12 +15,12 @@ export default {
   ],
   ground: [
     { colours: ["#e2cfa4", "#f3e6c8"], wide: 40 },
-    { colours: ["#2f6f62", "#4a7f5c"], below: [-1.2, -2.6], patch: [34, 0.52, 0.60], much: 0.8 },
-    { colours: ["#4c7a3c", "#8fa65a"], above: [1.4, 2.6], wide: 22 },
-    { colours: ["#35663a", "#5b8848"], above: [1.8, 5], patch: [60, 0.42, 0.56], much: 0.8 },
+    { skin: "gravel", colours: ["#2f6f62", "#4a7f5c"], below: [-1.2, -2.6], patch: [34, 0.52, 0.60], much: 0.8 },
+    { skin: "grass", colours: ["#4c7a3c", "#8fa65a"], above: [1.4, 2.6], wide: 22 },
+    { skin: "grass", colours: ["#35663a", "#5b8848"], above: [1.8, 5], patch: [60, 0.42, 0.56], much: 0.8 },
     { colours: ["#a8977a", "#efe2c4"], steep: [0.24, 0.40], bands: 2.6 },
-    { colours: ["#47794a", "#7f9f5a"], above: [14, 26], steep: [0.42, 0.30], much: 0.9 },
-    { colours: ["#5c7a5a", "#7d9a68"], below: [2.2, 0.4], steep: [0.3, 0.4] },
+    { skin: "grass", colours: ["#47794a", "#7f9f5a"], above: [14, 26], steep: [0.42, 0.30], much: 0.9 },
+    { skin: "rock", colours: ["#5c7a5a", "#7d9a68"], below: [2.2, 0.4], steep: [0.3, 0.4] },
   ],
   dyes: { leaf: ["#2f6b3a", "#8db356"], grass: ["#466f36", "#a3b866"], bark: ["#8a6a4a", "#c3a27a"], fan: ["#c2503a", "#f58a55", "#ffd9a0"], accent: ["#e08a3a"], flower: ["#ff7a5c", "#fff1c9", "#ffc13d"], weed: ["#2f7f5c", "#8fcf7a"], reef: ["#c96a5c", "#f2b79a"], soil: ["#4a3524"], shell: ["#fff4e4", "#ecd0b8", "#ff9f86", "#f0705c"], glass: ["#1f8f97"], metal: ["#9a6638", "#d9a566"], wood: ["#a87e56", "#c9a176"], stone: ["#cdbb9c", "#eee0c4"], tile: ["#2f9c98", "#e58a5a"], pool: ["#2fc0c0"], lamp: ["#ffd79a"], fruit: ["#e2532f", "#f2b134", "#7fae3c", "#f3e3c0", "#a83232"] },
   grows: [

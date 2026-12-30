@@ -12,8 +12,8 @@ export default {
   ],
   ground: [
     { colours: ["#cf9a68", "#ecc894"], wide: 70 },
-    { colours: ["#a8563a", "#c67a50"], patch: [520, 0.46, 0.62], much: 0.85 },
-    { colours: ["#7f7d4c", "#a59a60"], patch: [330, 0.55, 0.68], flat: [0.10, 0.03], much: 0.6 },
+    { skin: "gravel", colours: ["#a8563a", "#c67a50"], patch: [520, 0.46, 0.62], much: 0.85 },
+    { skin: "gravel", colours: ["#7f7d4c", "#a59a60"], patch: [330, 0.55, 0.68], flat: [0.10, 0.03], much: 0.6 },
     { colours: ["#8a3a2a", "#dba27c"], steep: [0.14, 0.28], bands: 6.5 },
   ],
   dyes: { leaf: ["#6f7a3e", "#b9b063"], grass: ["#9a7f42", "#dcc27a"], bark: ["#5e4232", "#94694a"], accent: ["#cfa24e"], flower: ["#f2d05c", "#fff0c0", "#d2542f"], crystal: ["#a8402c", "#ffb48a"] },

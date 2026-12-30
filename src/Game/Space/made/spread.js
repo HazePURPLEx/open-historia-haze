@@ -1,6 +1,6 @@
 /*! Open Historia — made worlds: what stands where, square by square © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Pure. Everything that stands on a made world is one of a few shapes (kit.js), put down many times: { shape: [x, y, z, turn, wide, tall, r, g, b, luck, …] }, ROW numbers for each.
-import { clamp, cloudy, hash, mix, rgb } from "./noise.js";
+import { clamp, cloudy, hash, mix, rgb, soft } from "./noise.js";
 
 export const ROW = 10;
 const TURN = Math.PI * 2;
@@ -18,9 +18,28 @@ export const wildIn = (land, rows, ci, cj, size) => {
       let much = one.chance ?? 1; if (one.patch) { const [wide, from, to] = one.patch; much *= clamp((cloudy(x / wide, z / wide, seed + 3, 3) - from) / (to - from)); } if (hash(i, j, seed + 4) >= much) continue;
       const y = land.height(x, z), tall = y - base; if (tall < low || tall > high) continue;
       if (one.level !== undefined || one.steep !== undefined) { const lean = Math.hypot(land.height(x + 1.2, z) - y, land.height(x, z + 1.2) - y) / 1.2; if (one.level !== undefined && lean > one.level) continue; if (one.steep !== undefined && lean < one.steep) continue; }
-      if (land.besides(x, z) < (one.clear ?? 1)) continue;
+      if (land.besides(x, z) < (one.clear ?? 1) || (one.size[1] > 0.4 && land.taken(x, z))) continue;
       const s = mix(one.size[0], one.size[1], luck ** 1.6), tint = one.tints ? tintOf(one.tints[Math.floor(hash(i, j, seed + 5) * one.tints.length)]) : WHITE, k = 0.86 + 0.28 * hash(i, j, seed + 6);
       put(one.shape + (one.kinds ? Math.floor(hash(i, j, seed + 8) * one.kinds) : ""), x, y - (one.sink ?? 0) * s, z, hash(i, j, seed + 7) * TURN, s, s * (0.86 + 0.3 * hash(i, j, seed + 9)), [tint[0] * k, tint[1] * k, tint[2] * k], luck);
+    }
+  }
+  return packed(out);
+};
+
+/** What a description puts down at certain places: `finds` [{ shape, at: [x, z], turn, size, tall, tint, sink }] and `trails` [{ shape, along: [[x, z], …], every, aside, sides, loose, size, tint, soil }], the same thing again and again along a line (`sides`: left and right in turn, 2: both each time; `soil`: in the ground's own colour, so much lighter or darker). */
+export const foundIn = (land) => {
+  const { out, put } = lists(), { finds = [], trails = [] } = land.say, dye = [0, 0, 0];
+  for (const [n, one] of finds.entries()) { const [x, z] = one.at, s = one.size ?? 1; put(one.shape, x, land.height(x, z) - (one.sink ?? 0), z, ((one.turn ?? 0) * Math.PI) / 180, s, s * (one.tall ?? 1), one.tint ? tintOf(one.tint) : WHITE, hash(n, 5, land.seed)); }
+  for (const [n, one] of trails.entries()) {
+    let left = 0, k = 0; for (let m = 1; m < one.along.length; m += 1) {
+      const [ax, az] = one.along[m - 1], [bx, bz] = one.along[m], l = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / l, uz = (bz - az) / l;
+      for (; left < l; left += one.every * (one.loose ? 0.6 + 0.8 * hash(k, n, land.seed + 6) : 1)) {
+        const bend = Math.sin((left / l) * Math.PI) * (soft((left + m * 60) / 16, n + 0.5, land.seed + 8) - 0.5) * (one.bend ?? 5);
+        for (const side of one.sides === 2 ? [-1, 1] : one.sides === 1 ? [k % 2 ? 1 : -1] : [0]) {
+          const v = bend + side * (one.aside ?? 0) + (one.loose ? (hash(k, n, land.seed + 7) - 0.5) * 2 * one.loose : 0), x = ax + ux * left - uz * v, z = az + uz * left + ux * v, s = one.size ? mix(...one.size, hash(k, n, land.seed + 9) ** 1.6) : 1, y = land.height(x, z); if (one.soil) land.paint(x, z, y, 1, dye); const tint = one.soil ? dye.map((c) => c * one.soil) : one.tints ? tintOf(one.tints[Math.floor(hash(k, n, land.seed + 10) * one.tints.length)]) : WHITE;
+          put(one.shape + (one.kinds ? Math.floor(hash(k, n, land.seed + 11) * one.kinds) : ""), x, y - (one.sink ?? 0) * s, z, one.loose ? hash(k, n, land.seed + 12) * TURN : Math.atan2(ux, -uz) + 0.12 * (hash(k, n, land.seed + 13) - 0.5), s, s, tint, hash(k, n, land.seed + 14));
+        } k += 1;
+      } left -= l;
     }
   }
   return packed(out);
