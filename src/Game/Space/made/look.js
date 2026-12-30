@@ -30,8 +30,10 @@ const DITHER = "float dither_(){return fract(52.9829189*fract(dot(gl_FragCoord.x
 // (three.js turns its few looks into the shadow picture differently at every point, which shows as dots on plain surfaces. Here all are turned the same way.)
 const SHADOWS = ShaderChunk.shadowmap_pars_fragment.replaceAll("interleavedGradientNoise( gl_FragCoord.xy ) * PI2", "0.7");
 /** Whatever a world is drawn with: scene.js gives all of it the high graphics or takes them away. */
-const looksOf = new WeakMap(), noted = (material, all) => { if (!looksOf.has(all)) looksOf.set(all, new Set()); looksOf.get(all).add(material); material.addEventListener("dispose", () => looksOf.get(all).delete(material)); if (all.film.value > 0.5) material.defines = { ...material.defines, FINE: 1 }; return material; };
-export const refine = (all, on) => { all.film.value = on ? 1 : 0; for (const m of looksOf.get(all) || []) { m.defines = { ...m.defines }; if (on) m.defines.FINE = 1; else delete m.defines.FINE; m.needsUpdate = true; } };
+const looksOf = new WeakMap(), noted = (material, all) => { if (!looksOf.has(all)) looksOf.set(all, new Set()); looksOf.get(all).add(material); material.addEventListener("dispose", () => looksOf.get(all).delete(material)); material.userData.plainly = { ...material.defines }; defines_(material, all); return material; };
+const without = new WeakMap(), defines_ = (m, all) => { m.defines = { ...m.userData.plainly }; if (all.film.value > 0.5) { m.defines.FINE = 1; for (const one of without.get(all) || []) m.defines[one] = 1; } m.needsUpdate = true; };
+/** `leave`: names of pieces that are left out while high graphics are on (fine.js: NO_…), to measure what each costs. */
+export const refine = (all, on, leave = null) => { all.film.value = on ? 1 : 0; if (leave) without.set(all, leave); for (const m of looksOf.get(all) || []) defines_(m, all); };
 const patched = (material, all, key, { vertexHead, normal = "", place, head = "", colour, last = "" }) => {
   material.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, all, material.userData.own || {});
