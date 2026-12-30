@@ -21087,7 +21087,7 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state, d
   // skip's phases (skipPhases.js) carry it to the panel; a retry of a held
   // segment brings its own, since the panel that started the skip may be gone.
   if (!state.phases) state.phases = createSkipPhases({ requestsUsed: () => state.requests?.used ?? 0, onChange: onProgress });
-  const writingLabel = `Writing ${formatDurationLabel(safeDays)} of events`;
+  const writingLabel = `Writing ${formatDurationLabel(context.told)} of events`;
   // The whole round so far for the panel: the committed segments, which are
   // validated, plus the raw events the running segment has written. Preview
   // only; nothing here reaches the world.
@@ -21149,6 +21149,8 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state, d
     for (; segmentIndex < segmentCount; segmentIndex += 1) {
       const isFinalSegment = segmentIndex === segmentCount - 1;
       const spanDays = segmentDays[segmentIndex];
+      const partsTold = segmentCount > 1 ? planJumpSegments(context.told) : [context.told];
+      const spanTold = partsTold.length === segmentCount ? partsTold[segmentIndex] : spanDays;
       // The final segment always lands exactly on the requested date, so rounding
       // across segments can never leave the round short of where it was asked to go.
       const segmentTarget = isFinalSegment
@@ -21626,8 +21628,8 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state, d
           segmentCount,
           minEvents,
           maxEvents,
-          durationLabel: formatDurationLabel(safeDays),
-          segmentDurationLabel: formatDurationLabel(spanDays),
+          durationLabel: formatDurationLabel(context.told),
+          segmentDurationLabel: formatDurationLabel(spanTold),
           originDate,
           targetDate,
           segmentTargetDate: segmentTarget,
@@ -21700,7 +21702,7 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state, d
             noteReceipt(
               draft,
               "short",
-              `You wrote ${eventCount} event${eventCount === 1 ? "" : "s"} for ${formatDurationLabel(spanDays)} that called for ${minEvents} to ${maxEvents}. `
+              `You wrote ${eventCount} event${eventCount === 1 ? "" : "s"} for ${formatDurationLabel(spanTold)} that called for ${minEvents} to ${maxEvents}. `
                 + (eventCount < minEvents
                   ? "A period that long holds more than that: cover the wider world as well as the player's own front."
                   : "Fewer, weightier events serve a period better than a long list of small ones."),
@@ -23245,7 +23247,8 @@ const yearsAway = async (read, { phases, signal, fly = false }) => {
 // shared game's host passes false (the owner, 2026-11-15: "never a canned
 // turn"): its round fails instead, says why on every screen, and is tried
 // again (multiplayer/host/round.js).
-export const simulateTimelineJump = async ({ days, mode = "jump", onEvents, onProgress, signal, retryDirective = "", cannedTurn = false, home = false } = {}) => {
+// `told`: the length in days as the AI is told it, where that isn't `days` (runtime/jumpDates.js jumpDaysTold).
+export const simulateTimelineJump = async ({ days, told = days, mode = "jump", onEvents, onProgress, signal, retryDirective = "", cannedTurn = false, home = false } = {}) => {
   // Starting a fresh turn abandons any jump still held on a failed segment. Its
   // state was captured against a world snapshot this one is about to re-read, so
   // applying it later would write a turn built on stale ground.
@@ -23411,6 +23414,7 @@ export const simulateTimelineJump = async ({ days, mode = "jump", onEvents, onPr
     plannedActionCount,
     plannedActionShare,
     safeDays,
+    told: !away && told > 0 && safeDays === days ? told : safeDays,
     segmentDays,
     targetDate,
     variables: withLifeValues({ ...variables, projectsForecast, ...(frontsForecast ? { frontsForecast } : {}) }, variables),
@@ -23574,6 +23578,7 @@ export const heldSkipToRerun = () => {
   const { context, failures } = held;
   return {
     days: context.safeDays,
+    told: context.told,
     mode: context.mode,
     failures,
     directive: buildPlayerEventRetryDirective(failures, { wholeSkip: true }),

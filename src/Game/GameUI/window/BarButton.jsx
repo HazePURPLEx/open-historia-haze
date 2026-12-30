@@ -1,5 +1,5 @@
 /*! Open Historia — the bar's buttons, in a game played as one person © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// (Their order since is the owner's of 30 December 2026: You · People · Actions · Power · Science · Business.)
+// (Their order since is the owner's of 30 December 2026: You · People · Actions · Power · Science · Business · Fate · Love life. On a phone they go sideways under a finger.)
 // "Six buttons, not a row of odd ones: You · People · Business · Power · Science · Plan. The Advisor and the phone keep their own"
 // (docs/integration/one-look/plan.md; HazePURPLEx: "thats perfect", 2026-12-23). Each has its name, and is gold while it is open. On a wide
 // screen they are one bar at the bottom left, the Advisor and the phone first; on a phone the six are along the bottom, and those two over
@@ -17,6 +17,8 @@ const ICONS = {
   Power: <><path d="M4 9.500 12 4l8 5.500" /><path d="M5 20h14M7 17v-6M12 17v-6M17 17v-6" /></>,
   Science: <><path d="M9.500 4h5M10.500 4v6L5.300 18.600A1 1 0 0 0 6.200 20h11.600a1 1 0 0 0 .9-1.400L13.500 10V4" /><path d="M8.200 15h7.600" /></>,
   Actions: <><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M4 10h16M8 3v4M16 3v4M8 14h3M13 14h3" /></>,
+  Fate: <><circle cx="12" cy="14.800" r="6.200" /><path d="M8.600 5.600 10.300 3h3.400l1.700 2.600L12 8.600ZM8.600 5.600h6.800" /></>,
+  "Love life": <path d="M12 20.300 4.600 12.800a4.600 4.600 0 0 1 6.500-6.500l.9.9.9-.9a4.600 4.600 0 0 1 6.500 6.500Z" />,
   Ships: <><path d="M12 3c3 4 4 8 4 12H8c0-4 1-8 4-12" /><path d="M8 12l-4 5h4M16 12l4 5h-4M11 18v3M13 18v3" /></>,
 };
 // `count`: how many are new, on its corner.

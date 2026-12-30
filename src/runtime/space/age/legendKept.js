@@ -5,7 +5,7 @@
 //   id      what it was and where: "first:moon", "star:tau-ceti", so that none is told twice
 //   on      the day itself                 what   one of GREAT
 //   place   a key of places.js, or a star's key for "star" and "saved"; nothing where people left, or where he spoke with somebody at no place of his
-//   says    one sentence without its full stop           home   what was lost, or who was met, by name ("lost", "met")          mine   he was the first of all there
+//   says    one sentence without its full stop           home   what was lost, or who was met, by name ("lost", "met")          mine   he was the first of all there          over   he has only flown there ("you")
 //   who     [ids]: who did it, of those who matter (named.js) or of those he knows
 //   stone   the monument: { kind, of, at, on }     kind: one of STONES     of: "you", "people" (those who live there) or an id     at: the base or colony it stands in     on: the day it was put up
 //   name    what the holiday is called
@@ -24,7 +24,7 @@ const starSaid = (key) => starNamed(key)?.name || "a star", hardOf = (key) => pl
 // Each kind of great day. `size`: which is the greatest. `title`: what they call him for it. `told`: how the AI is told of it.
 export const GREAT = Object.freeze({
   first: { size: (row) => (row.mine ? 60 : 50) + hardOf(row.place), title: (row) => (row.mine ? `The first on ${placeSaid(row.place)}` : `The one who sent people to ${placeSaid(row.place)}`), told: (row) => `first on ${placeSaid(row.place)}` },
-  you: { size: (row) => 45 + hardOf(row.place) / 2, title: (row) => `The one who stood on ${placeSaid(row.place)}`, told: (row) => `he stood on ${placeSaid(row.place)}` },
+  you: { size: (row) => 45 + hardOf(row.place) / 2, title: (row) => `The one who ${row.over ? "reached" : "stood on"} ${placeSaid(row.place)}`, told: (row) => `he ${row.over ? "reached" : "stood on"} ${placeSaid(row.place)}` },
   star: { size: (row) => (row.mine ? 90 : 40), title: (row) => (row.mine ? "The one who reached the stars" : `The one who reached ${starSaid(row.place)}`), told: (row) => `first at ${starSaid(row.place)}` },
   green: { size: () => 80, title: (row) => `The one who made ${placeSaid(row.place)} green`, told: (row) => `${placeSaid(row.place)} turned green` },
   earth: { size: () => 100, title: () => "The one who made a second Earth", told: (row) => `${placeSaid(row.place)} became a second Earth` },
