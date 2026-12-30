@@ -36,7 +36,9 @@ def mine(A,V,T,wa):
     print('ear places',int(ear.sum()),'nostril places',int(m.sum())); return soften(m,3).clip(0,1),e_*e_*(3-2*e_)
 def lift(q,V,N):
     """Marks of the picture straight ahead, put on the head."""
-    f=N[:,2]>.05; t=cKDTree(V[f][:,:2]); d,j=t.query(q,k=8); z=V[f][j][...,2]; w=1/(d+.01); front=z.max(1,keepdims=True); w=w*(z>front-.25); return np.c_[q,(z*w).sum(1)/w.sum(1)]
+    f=N[:,2]>.05; t=cKDTree(V[f][:,:2]); d,j=t.query(q,k=8); D,K=t.query(q,k=60); far=V[f][K][...,2]; low=far.max(1)-V[f][j][...,2].max(1)>1
+    for i in np.where(low)[0]: o=np.where(far[i]>far[i].max()-.25)[0][np.r_[0:8]%max(1,(far[i]>far[i].max()-.25).sum())]; d[i],j[i]=D[i][o],K[i][o]   # (over a chin with few places: not the neck behind it)
+    z=V[f][j][...,2]; w=1/(d+.01); front=z.max(1,keepdims=True); w=w*(z>front-.25); return np.c_[q,(z*w).sum(1)/w.sum(1)]
 def dressed(V,T,w,B,by=.3):
     """Which places of a head are a collar or the like that Meshy made with the neck, and what is close to it: another colour than the skin, below the ears, and all the way down to where the neck is cut. None on a bare neck."""
     from scipy.sparse.csgraph import connected_components,dijkstra; from ears import web; first=np.unique(w,return_index=True)[1]; at=(B['uv'][first]*2048-.5).round().astype(int).clip(0,2047); lin=lambda c:(c/255.)**2.2; c=lin(cv2.blur(B['C'],(5,5))[at[:,1],at[:,0]].astype(float)); x,y,z=abs(V[:,0]),V[:,1],V[:,2]

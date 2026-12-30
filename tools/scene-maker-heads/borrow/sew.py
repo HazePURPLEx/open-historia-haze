@@ -31,14 +31,18 @@ def clip(P,A,I,d):
     return np.r_[P,np.array(newP).reshape(-1,3)],np.r_[A,np.array(newA).reshape(-1,A.shape[1])],np.r_[I[whole],np.array(add,int).reshape(-1,3)],np.r_[d,np.zeros(len(newP))]
 def rims(P,I,d):
     """The places along the cut, in order: the longest line first, then those round what was taken out inside it."""
-    f,w=weld(P); J=w[I]; J=J[(J[:,0]!=J[:,1])&(J[:,1]!=J[:,2])&(J[:,0]!=J[:,2])]; S=set(map(tuple,np.r_[J[:,[0,1]],J[:,[1,2]],J[:,[2,0]]])); on=d[f]==0; nx={}; seen=set(); out=[]
+    f,w=weld(P); J=w[I]; J=J[(J[:,0]!=J[:,1])&(J[:,1]!=J[:,2])&(J[:,0]!=J[:,2])]; S=set(map(tuple,np.r_[J[:,[0,1]],J[:,[1,2]],J[:,[2,0]]])); on=d[f]==0; nx={}; out=[]
     for a,b in S:
         if (b,a) not in S and on[a] and on[b]: nx.setdefault(a,[]).append(b)
     for a in list(nx):
-        if a in seen: continue
-        c=[a]; seen.add(a)
-        while (z:=[b for b in nx.get(c[-1],[]) if b not in seen]): c.append(z[0]); seen.add(z[0])
-        if len(c)>9 and a in nx.get(c[-1],[]): out.append(f[np.array(c)])
+        while nx[a]:   # (where a line touches itself, the loop closed there is taken off as one of its own)
+            c=[a]; at_={a:0}
+            while nx.get(c[-1]):
+                b=nx[c[-1]].pop()
+                if b in at_:
+                    k=at_[b]; loop=c[k:]; [at_.pop(v) for v in loop[1:]]; c=c[:k+1]
+                    if len(loop)>3: out.append(f[np.array(loop)])
+                else: at_[b]=len(c); c.append(b)
     out.sort(key=len,reverse=True); print('edges of',[len(c) for c in out],'places' if out else 'NOT CLOSED: move the cut'); return out
 def scraps(A,I,few=40):
     """Which triangles lie in tiny pieces of Meshy's picture: the dark round such a piece runs into it when the picture is made smaller."""
