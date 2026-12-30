@@ -65,7 +65,7 @@ Found and mended:
 
 - **Feet up to 1.4 m in the ground in narrow gullies.** The walker went by points 1.5 m apart and the ground is drawn by points about 1.3 m apart. He now goes by the very triangles that are drawn (`netUnder` in `open/tiles.js`, used by `land/lie.js`), on every world but those with columns, which keep the old net.
 - **Stones hanging over the lip of a cliff by up to 60 cm.** `edge` in `walk/strewn.js` looks to all four sides. Worst since: 21 cm.
-- **The same rocks in the same spots at every landing place of every ordinary planet.** The seed was 0 for all. It now comes from the world and the place (`strews` in `open/ordinary.js`). Themed worlds, homes and our Sun's keep 0, so theirs lie as before.
+- **The same rocks in the same spots at every landing place of every ordinary planet.** The seed was 0 for all. It now comes from the world and the place (`strews` in `open/ordinary.js`). Colonies and landing places of other worlds have seeds of their own by now.
 - **Nearly every thin sky the same grey, and dark planets lost in haze.** `airOf(bars, soil, own)` in `walk/air.js`: over an ordinary world the dust has the world's colour, and is thinner over dark ground.
 - **Snow under a red sun looked like sand, blue slate looked brown.** `whiteOf` in `walk/air.js`: what the eye takes for white goes by the sunlight as well there.
 - **A planet found without air kept a black sky by day once it was given air**, unless that air was ours. `createHeavens` in `walk/heavensOn.js` went by how much *our* sky it was. This holds for every such world, not only ordinary ones. Ordinary worlds of ice get a clear blue sky then (`COLD` in `walk/heavens.js`): under a pale one of another colour their snow had no shadows.
@@ -80,3 +80,22 @@ No fault after all: a see-through ship below 400 m. The pictures were taken befo
 Windows' compiler, whole ground shader: grey-blue slate 0.68 s, dirty ice 0.56 s.
 
 Tools, in the project's own files under `ordinary-planets/tools/play/`: `probe.mjs` (measures), `kinds.mjs` (one planet of each kind), `down.mjs` (a way down with pictures; `HIGH=-20` for night, `PLOTS=2028` for a colony), `ab.py` and `grid.py` (sheets).
+
+## The whole way down, 30 Dec
+
+Branch `worlds/ordinary-planets-flights`. Eleven kinds were flown down to from 590 km in the test page, every picture kept and compared with the one before, the ground's mean colour by height.
+
+Found and mended:
+
+- **On ice the ground jumped from white to grey in 0.3 s at about 14 km**, where the world as drawn from space gives way to the ground itself. The two colour ice by different means. From high up `open/glacier.js` now takes the colours of the map, and goes over to its own between 14 and 1.5 km. In `land/scene.js` the ground is also laid over more slowly high up (1.8 s, near the ground 0.6 s as before; this holds for every world).
+- **The last blue of a thin sky went out in one picture at about 10 km.** That came with `bared`: `fly/planet.js` left off drawing the rim too early.
+- **Snow in low sun was bright blue.** `whiteOf` went by the sun's own red all evening. It now goes over to plain white as the sun sinks from 12 degrees to 0 (`walk/scene.js`).
+- **An error stopped the flight if he reached the air at the moment the ground was half made.** `counted` in `land/scene.js` asked for things that weren't there yet. This holds for every world. Tried by coming down after every single step of making the ground: 2 of 482 steps failed before, none of 443 since.
+
+- **Craters full of lava stood out as single orange diamonds from 8 to 12 km up.** One point of the coarse ground lay in a crater and glowed on its own. In `open/landforms.js` a crater glows once the ground is fine enough to show its shape.
+
+No fault after all: rivers of lava that seemed to appear in one go below 1 km. The recorder flew faster than the ground could be made. With as many pieces as the game takes in at 60 pictures a second they come in smoothly.
+
+Left as it is, shared by every world: the ground of a moon without air is darker than the moon from space (18 to 12 km), and a cloud ends within a tenth of a second at full speed.
+
+Tools, beside the others: `flight2.mjs` (records a flight), `jumps.py` (the greatest sudden changes, with pictures), `seam.py` (the ground's colour by height), `early.mjs` (comes down before the ground is made).
