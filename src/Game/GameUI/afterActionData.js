@@ -49,12 +49,20 @@ export const turningPointsOf = (chronicle, { most = 10 } = {}) => {
     .sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : a.order - b.order));
 };
 
-// What each side came to: the towns it took (largest first), the troops of its it lost cut off, the walls it broke.
+// The side a moment is told of first, whose colour it has: of troops surrounded or shut in, the enemy who did it.
+export const actorOf = (moment) => (moment?.k === "pocket" || moment?.k === "siege" ? 1 - moment.s : moment?.s);
+
+// What each side came to: the towns it took (largest first), those it lost and did not get back, the troops of its it lost cut
+// off, the walls it broke.
 export const talliesOf = (chronicle) => [0, 1].map((side) => {
   const moments = Array.isArray(chronicle?.moments) ? chronicle.moments : [];
-  const towns = moments.filter((moment) => moment.k === "city" && moment.s === side).sort((a, b) => (Number(b.size) || 0) - (Number(a.size) || 0));
+  const cities = moments.filter((moment) => moment.k === "city");
+  const towns = cities.filter((moment) => moment.s === side).sort((a, b) => (Number(b.size) || 0) - (Number(a.size) || 0));
+  // (A town is only ever taken from the other side: day.js settleRegions.)
+  const lost = cities.filter((moment, at) => moment.s === 1 - side && !cities.slice(at + 1).some((later) => later.at === moment.at));
   return {
     towns: towns.map((moment) => ({ at: moment.at, size: Number(moment.size) || 0, capital: moment.capital === true })),
+    lost: lost.map((moment) => ({ at: moment.at })),
     surrendered: moments.filter((moment) => moment.k === "pocket" && moment.s === side).length,
     breached: moments.filter((moment) => moment.k === "breached" && moment.s === side).length,
   };
