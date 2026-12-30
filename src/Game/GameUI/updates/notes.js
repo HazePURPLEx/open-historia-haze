@@ -53,6 +53,39 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  {
+    // projectBudgetControls.jsx, projects.jsx, advisor.jsx, advisorTypedRequests.jsx: a person's limit in his own money
+    id: "2026-12-your-projects-in-your-money",
+    date: "2026-12-30",
+    kind: "minor",
+    banners: [
+      {
+        title: "Your projects, in your own money",
+        items: [
+          "The most a project of yours may cost a month is now asked for and shown in your own money, like its cost. Before, it was in dollars.",
+          "You can write it in words too, such as \"300 thousand\".",
+        ],
+      },
+    ],
+  },
+  {
+    // PoliticalMap/timeline.js, PoliticalMap.jsx, paint.js, GameUI/shortDay.js, GameUI/settings.jsx, Map/World.jsx, regions/stats.js
+    id: "2026-12-map-and-days-mended",
+    date: "2026-12-30",
+    kind: "minor",
+    banners: [
+      {
+        title: "The map and its days, mended",
+        items: [
+          "Look back shows the wars that were going on at the time. Before, they all vanished while it played.",
+          "Escape closes Look back, and so does Back on a phone.",
+          "Things from other years say their year, in a town's card, your messages, politicians' pages and more.",
+          "Settings, Map: Hide country labels works, and the basemap you pick is the one the Atlas shows. What did nothing there is gone.",
+          "The map's money colours say a small sum in full, not £0k.",
+        ],
+      },
+    ],
+  },
   // Game/Space/fly/flight.css .oh-flight-corner, fly/jobs/jobs.css, walk/walk.css.
   {
     id: "2027-01-clear-in-a-small-window",
