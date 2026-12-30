@@ -291,7 +291,9 @@ export const warsChanged = (before, after) => {
       : ground.length ? `${said}: ${ground.length} place${ground.length > 1 ? "s" : ""} changed hands. ${held || "Nobody holds the other's land"}.`
       // (An army of his own that gets nowhere says so: BUGS.md B-582.)
       : own ? stuck({ ...war, fight }) || `${said}: ${fight.gained[0] ? "no ground changed hands" : "no ground taken yet"}.` : "";
-    const text = [back, news].filter(Boolean).join(" ");
+    // (Who has come into a war of his own: twenty-six countries against him stood on the Wars page only.)
+    const came = !own || war.status === "ended" ? "" : [0, 1].map((side) => rows.filter((one) => one.did === "joined" && one.side === side).map(({ who }) => who)).map((names, side) => (names.length ? `${some(names, after)} came in on ${leadsOf(war)[side]}'s side.` : "")).filter(Boolean).join(" ");
+    const text = [back, news, came].filter(Boolean).join(" ");
     return text ? [{ text, rank: (back || own || (home && sideIn(war, home) >= 0) ? 0 : 10) + (war.status === "ended" ? 0 : !was ? 1 : 2) }] : [];
   }).sort((a, b) => a.rank - b.rank).map(({ text }) => text.trim());
 };
