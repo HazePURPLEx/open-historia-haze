@@ -113,29 +113,25 @@ Look first whether the owner's own commits lie in between: those stay. Mend or `
 Say what is out, what you looked at and what you didn't. Then the top of [BOARD.md](BOARD.md), the line in [HANDOVER.md](HANDOVER.md) and section 11 here.
 
 ## 11. Where things stand
-*30 December, 03:59, London. Alpha rests until the usage comes back at 06:20.*
+*30 December, 07:00, London.*
 
-**Sent last:** Windows 0.0.42, `fbadd058e` on `test-client` (pull request 152, the content of `try/editor` `711e4acb7`), at 03:58. Its build is run 52675174221; **look first whether it went through**, and whether it updates from 0.0.40. All its notices have shipped then. 0.0.41 was never built.
+**Sent last:** Windows 0.0.43, `7b834c746` on `test-client` (pull request 174, the content of `try/editor` `24f5623a6`), at 06:54. Its build is run 52698402792; look whether it went through, and whether it updates from 0.0.42. **Every notice in it has shipped:** add no lines to them, write new ones.
 
-**What comes next:** 1. full tests of group D on `claude/alpha-join-9`. 2. Play it: walk in long coats and leather (146), meet Talvenne, Orsithe and Sorvane (137), fly off and land (131), the maps at phone width (142), Save in the Editor (143). 3. Send it. 4. Group E.
+**What went into each version:**
+- **0.0.43:** 123, 125, 126, 131, 132, 135, 136, 137, 141 to 148, 150. Full tests: 18,420 passed, the 26 known failures, and one more in the twelve new heads, mended after the run (`nostrils.py`) and tested again.
+- **0.0.42** (`fbadd058e`, `try/editor` `711e4acb7`): 50, 65, 83, 104, 105, 108 to 114, 116, 117, 120, 122. Passed GitHub's Windows check; updates from 0.0.40. There is no 0.0.41: it held 28 ready-made people the owner hadn't seen, and Alpha stopped its build.
+- **0.0.40** (`24680246a`, `b311299ec`): 87 to 90, 92, 94 to 101, 103. **0.0.39** (`587797330`, `4a8820224`): 57, 59, 60, 62, 63, 66, 68, 70, 71, 75 to 79, 82, 84 to 86. **0.0.38** is `d90494658`.
 
-**Out before it:** Windows 0.0.40, `24680246a` on `test-client` (pull request 121, the content of `try/editor` `b311299ec`), sent at 03:01. Its Windows build is run 52667576855: it installs and opens on GitHub's own Windows machine, and here it updates from 0.0.39. **Every notice in it has shipped:** add no lines to them. The versions before it: 0.0.39 is `587797330` (`try/editor` `4a8820224`), 0.0.38 is `d90494658`.
+**Next, on `claude/alpha-join-11` (`252827a77`):** 149, 157, 159, 163, 164, 165, 166, 168, 169, 171, 172, 173. Joined; build and full tests run since 06:58. To do before it is sent: play it (into an alien city, walking in a colony, a copy of a game, a renamed friend, a superweapon's card), and measure whether the Editor opens as quickly as before with 54 more heads. If not, the heads stay out and the mends go.
 
-**In 0.0.40 (group B):** 87, 88, 89, 90, 92, 94, 95, 96, 97, 98, 99, 100, 101, 103, and the newer commit of 78. Full tests on exactly this commit: 18,251 passed, only the 26 known failures.
-**In 0.0.39 (group A):** 57, 59, 60, 62, 63, 66, 68, 70, 71, 75, 76, 77, 78, 79, 82, 84, 85, 86. Installed and opened by GitHub's own check on Windows; here it updates from 0.0.38.
-
-- The list of everything the AI is told (`node scripts/rules/build.mjs`) comes out the same for 0.0.38, 0.0.39 and 0.0.40. Compare it for each group: the test "no secret rules" fails anyway, so by itself it would hide something new.
-- Not looked at in the built game: walking on the Hrogarn's and the Ordin's worlds, the Ouranth's gate, meeting the Liss, walking in the alien cities, docking.
+**Good to know:**
+- Compare the list of everything the AI is told (`node scripts/rules/build.mjs`) for each group: the test "no secret rules" fails anyway, so by itself it would hide something new. It has been the same (4,767 rules) from 0.0.38 to the group on `alpha-join-11`, but for one line that got shorter in 0.0.42.
+- Read each pull request's text and label again just before every join and before every send.
+- New blended heads need `tools/scene-maker-heads/nostrils.py` if they were made from the shared head as it was before 116; `heads.test.js` tells.
 - A new uniform in `walk/air.js` needs a name nobody else has. A new notice must have the day 2027-01-03 or later, or nobody is shown it.
+- Not looked at in the built game: the Hrogarn's and the Ordin's worlds on foot, the Ouranth's gate, meeting the Liss, the alien cities, docking, animals close up, Talvenne, Orsithe and Sorvane.
 
-**Group C, on `claude/alpha-join-8` (`711e4acb7`):** 50, 65, 83, 90's last line, 104, 105, 108 to 114, 116, 117, 120, 122, the newer 78, and Alpha's mends (the bar of his ship lay over Exit game; Harper's mouth). It went into `try/editor` at 03:35 as `f2b170efc`, together with 115, 118 and 119. **That was a mistake of Alpha's:** those three had lost their label at 03:14 and wait for the owner. Their Windows build (0.0.41) was stopped at its first step, so nobody got it. `711e4acb7` takes the 28 people out again; its full tests passed as well (18,303, only the 26 known failures), and it is in `try/editor` and in 0.0.42. `f2b170efc` itself passed: 18,303, only the 26 known failures. **To join those three again later, first undo `711e4acb7`,** or git thinks they are in already.
-What it changes in what the AI is told: one line leaves out the business income of somebody without a business.
-
-**Group D, on `claude/alpha-join-9` (`ba1a08165`), built, NOT tested or played yet:** 79's last line, 83's notes, 123, 125, 126, 131, 132, 135, 136, 137, 141, 142, 143, 144, 145, 146. The AI is told nothing new (compared before 142 to 146 were joined: compare again).
-
-**Group E, on `claude/alpha-join-10` (`ff78f4086`, on top of D):** 147 and 148 are joined, nothing is built or tested. 150 (five testers' reports) comes next. 149 waits until its thread says that the Moon on foot looks the same as before.
-
-**Waiting for the owner's look:** the ready-made people of 115, 118, 119, 130, 133 and 138. Read each pull request's text and label again just before every join.
+**153 (79 ready-made people) waits for the owner's look.** It takes the place of 115, 118, 119, 130, 133, 138 and 151.
 
 **After them:** what comes in. The owner wants everything that passes sent out through the night of 30 December, until about 13:30, and wants the list of open pull requests looked at before each group.
 
