@@ -53,6 +53,21 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Game/GameUI/menu/ (Menu.jsx, UnderPath.jsx), Game/GameUI/characterTabs.js.
+  {
+    id: "2026-12-more-on-the-bars",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "More within reach",
+      items: [
+        "The bar at the bottom left has You, Power, Science and Business again, beside Phone, People and Actions.",
+        "The Net stands with the other maps at the bottom right.",
+        "Settings and Exit game are at the top left of every map, right under the line that says where you are.",
+        "In the You window, Things is now called Equipment, and Properties has a page of its own above it.",
+      ],
+    }],
+  },
   // The Editor's ridged horns, everywhere but on the temples (SceneMaker/js/parts/parts.js BACK).
   {
     id: "2027-01-horns-sit-right",

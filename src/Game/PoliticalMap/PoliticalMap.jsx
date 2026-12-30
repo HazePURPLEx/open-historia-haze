@@ -17,6 +17,7 @@ import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { changedSince, countryView2, hisRobots, mapLayers, provincesOf, provinceView } from "../../runtime/regions/index.js";
 import { hisMarks } from "../../runtime/regions/view.js";
 import { useTopRow } from "./topRow.js";
+import { UnderPath } from "../GameUI/menu/UnderPath.jsx";
 import { keptOf, regionsOf } from "../../runtime/regions/kept.js";
 import { tableProvince } from "../../runtime/regions/provinces.js";
 import { useUnseenEventIds } from "../GameUI/useUnseenEvents.js";
@@ -495,6 +496,7 @@ export function PoliticalMap({ shapes, game = "", net = false, covered = false, 
         {wayBack && !watch && <button type="button" className="oh-flat-back" aria-label="Back" onClick={wayBack.go}><span aria-hidden="true">‹ </span><span data-no-translate>{wayBack.said}</span></button>}</div>
       {!phone && world && <div className="oh-flat-where" data-oh-top={clear ? "left" : undefined}>
         <nav aria-label="Where you are"><button type="button" onClick={() => openSpace({ place: "orbit" })}>Space</button><button type="button" onClick={() => map.current?.goHome()}>Earth</button>{looking.land && <button type="button" data-no-translate="" onClick={() => map.current?.flyTo(model.country.get(looking.land).main, 0.92, INTO_K)}>{names(looking.land)}</button>}{looking.pick && <button type="button" data-no-translate="" onClick={() => map.current?.flyTo(model.province.get(looking.pick).shape.box, 0.92, INTO_K)}>{model.province.get(looking.pick).name}</button>}</nav>
+        <UnderPath />
         {looking.away && !net && <p><span data-no-translate="">{pick ? model.province.get(pick).name : names(land)}</span> <span>is open, and off the screen</span> <button type="button" onClick={showOpen}>Show it</button></p>}
       </div>}
       {net && <><NetViews rowRef={coloursRef} risk={risk} onRisk={setRisk} /><NetKey risk={risk} /></>}
