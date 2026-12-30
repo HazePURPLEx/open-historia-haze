@@ -35,8 +35,8 @@ const CLOUDS = `uniform sampler2D grain;uniform float broad;uniform vec3 cloudLi
  */
 export const whiteOf = (all, soil, own = false) => {
   const toGrey = ({ r, g, b }) => { const even = r * 0.3 + g * 0.5 + b * 0.2; return new Vector3(even / r, even / g, even / b); }, none = new Vector3(1, 1, 1), sunny = all.sunTint.value; if (own && all.airy.value.y < 0.1) return toGrey(sunny).lerp(none, 0.3);
-  const x = all.airy.value.x, white = toGrey(all.dustHigh.value.clone().lerp(all.dustLow.value, 0.5)).lerp(none, own ? 0.7 + 0.3 * x : 0.45 + 0.55 * x), strong = Math.max(white.x, white.y, white.z) - 1; if (strong > 0.35) white.lerp(none, 1 - 0.35 / strong); if (!own) return white;
-  const { r, g, b } = new Color(soil.sand); return white.multiply(toGrey(sunny).lerp(none, 0.55)).multiplyScalar(1 + 0.6 * Math.max(0, 1 - (r * 0.3 + g * 0.5 + b * 0.2) / 0.2));
+  const x = all.airy.value.x, white = toGrey(all.dustHigh.value.clone().lerp(all.dustLow.value, 0.5)).lerp(none, own ? 0.88 + 0.12 * x : 0.45 + 0.55 * x), strong = Math.max(white.x, white.y, white.z) - 1; if (strong > 0.35) white.lerp(none, 1 - 0.35 / strong); if (!own) return white;
+  const { r, g, b } = new Color(soil.sand); return white.multiply(toGrey(sunny).lerp(none, 0.6)).multiplyScalar(1 + 0.6 * Math.max(0, 1 - (r * 0.3 + g * 0.5 + b * 0.2) / 0.2));
 };
 export const airOf = (bars, soil, own = false) => {
   // (Dust hanging in the air is paler than dust on the ground.)
