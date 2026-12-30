@@ -68,7 +68,7 @@ Found and mended:
 - **The same rocks in the same spots at every landing place of every ordinary planet.** The seed was 0 for all. It now comes from the world and the place (`strews` in `open/ordinary.js`). Themed worlds, homes and our Sun's keep 0, so theirs lie as before.
 - **Nearly every thin sky the same grey, and dark planets lost in haze.** `airOf(bars, soil, own)` in `walk/air.js`: over an ordinary world the dust has the world's colour, and is thinner over dark ground.
 - **Snow under a red sun looked like sand, blue slate looked brown.** `whiteOf` in `walk/air.js`: what the eye takes for white goes by the sunlight as well there.
-- **A planet found without air kept a black sky by day once it was given air**, unless that air was ours. `createHeavens` in `walk/heavensOn.js` went by how much *our* sky it was. This holds for every such world, not only ordinary ones.
+- **A planet found without air kept a black sky by day once it was given air**, unless that air was ours. `createHeavens` in `walk/heavensOn.js` went by how much *our* sky it was. This holds for every such world, not only ordinary ones. Ordinary worlds of ice get a clear blue sky then (`COLD` in `walk/heavens.js`): under a pale one of another colour their snow had no shadows.
 - **Patches of bare ice lay in rows from high up.** One of the four noises in `open/glacier.js` is turned now.
 
 No fault after all: a see-through ship and a notch in the horizon below 400 m. The pictures were taken before the ground had faded in; give it 0.9 s first.

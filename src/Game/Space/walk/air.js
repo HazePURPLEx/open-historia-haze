@@ -31,12 +31,12 @@ float size=log2(clamp(sqrt(length(gx)*length(gy))*1.7,.3,400.)),k=floor(size),n=
 const CLOUDS = `uniform sampler2D grain;uniform float broad;uniform vec3 cloudLit,cloudDim;float bank(vec2 p){p=mix(p,vec2(.8*p.x+.6*p.y,1.9*(.8*p.y-.6*p.x))*vec2(.5,1.),veils);vec2 w=vec2(seconds*.0016,seconds*.0007);float a=texture2D(grain,p*.21+w).r*.55+texture2D(grain,p*.47+w*1.6+.3).r*.27+texture2D(grain,p*1.1+w*2.+.7).g*.13+texture2D(grain,p*2.9+w*3.).g*.07;return a;}`;
 /**
  * What an eye that has been there for a while takes for white, as three factors for what it sees. `all`: airOf()'s, as the heavens over it have left them; `own`: an ordinary world (open/ordinary.js).
- * There it goes by the sunlight as well, or snow under a red sun looks like sand and blue slate is brown; and on dark ground it opens wider.
+ * There it goes by the sunlight as well, or snow under a red sun looks like sand and blue slate is brown; and on dark ground it opens wider, on snow and salt less.
  */
 export const whiteOf = (all, soil, own = false) => {
   const toGrey = ({ r, g, b }) => { const even = r * 0.3 + g * 0.5 + b * 0.2; return new Vector3(even / r, even / g, even / b); }, none = new Vector3(1, 1, 1), sunny = all.sunTint.value; if (own && all.airy.value.y < 0.1) return toGrey(sunny).lerp(none, 0.3);
   const x = all.airy.value.x, white = toGrey(all.dustHigh.value.clone().lerp(all.dustLow.value, 0.5)).lerp(none, own ? 0.88 + 0.12 * x : 0.45 + 0.55 * x), strong = Math.max(white.x, white.y, white.z) - 1; if (strong > 0.35) white.lerp(none, 1 - 0.35 / strong); if (!own) return white;
-  const { r, g, b } = new Color(soil.sand); return white.multiply(toGrey(sunny).lerp(none, 0.6)).multiplyScalar(1 + 0.6 * Math.max(0, 1 - (r * 0.3 + g * 0.5 + b * 0.2) / 0.2));
+  const { r, g, b } = new Color(soil.sand); const pale = r * 0.3 + g * 0.5 + b * 0.2; return white.multiply(toGrey(sunny).lerp(none, 0.6)).multiplyScalar(1 + 0.6 * Math.max(0, 1 - pale / 0.2) - 0.22 * Math.min(1, Math.max(0, (pale - 0.4) / 0.3)));
 };
 export const airOf = (bars, soil, own = false) => {
   // (Dust hanging in the air is paler than dust on the ground.)

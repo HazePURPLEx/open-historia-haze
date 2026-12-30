@@ -4,6 +4,7 @@ import { test } from "node:test";
 import { Color } from "three";
 import { soilOf } from "../ground/soils.js";
 import { airOf, whiteOf } from "./air.js";
+import { heavensOf } from "./heavens.js";
 import { createHeavens } from "./heavensOn.js";
 
 const THIN = { air: 0.06, warmth: 0.4, water: 0.06, life: 0 }, light = ({ r, g, b }) => r * 0.3 + g * 0.5 + b * 0.2, redness = ({ r, b }) => r / b;
@@ -21,4 +22,7 @@ test("snow under a red sun is nearly white to him, on an ordinary world", () => 
 test("a world that was found without air has a sky once it is given air, whatever colour that has", () => {
   const under = (air) => { const all = airOf({ ...THIN, air }, sand("#e0e8f0", { airless: true })); all.ring = { value: 0 }; createHeavens(all, { heavens: { suns: [{ tint: [1, 1, 1] }], air: air >= 0.1 ? { low: "#d8d0c0", high: "#8090a0", ours: 0 } : null, bare: true }, own: {}, code: () => "" }); return all.airy.value; };
   assert.ok(under(0.03).y < 0.02); assert.ok(under(0.03).z < 1e-8); assert.ok(under(0.96).y > 0.99); assert.ok(under(0.96).z > 1e-4);
+});
+test("an ordinary world of ice that is given air has a clear blue sky", () => {
+  const { air } = heavensOf("p:lacaille-9352:5", { air: 0.96, warmth: 0.85, water: 0.7, life: 0.8 }), { r, b } = new Color(air.high); assert.ok(b > 2 * r); assert.ok(air.ours > 0.5); assert.equal(heavensOf("p:lacaille-9352:5", { air: 0.03, warmth: 0.06, water: 0.6, life: 0 }).air, null);
 });
