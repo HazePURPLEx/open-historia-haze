@@ -1526,7 +1526,7 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
       } else throughBank(holder, -sum, line);
       notes.push(`${holder ? `${holder.name} ` : ""}${kind === "spend" ? "spent" : "earned"} ${money(sum)}${inCash && !byCard ? " in cash" : ""}${what ? ` (${what})` : ""}`);
       // ("spend | amount: 20 | on: four pints | drinks: 4": drunk where they were bought.)
-      const drinks = kind === "spend" ? Math.trunc(Number(fields.drinks)) || 0 : 0;
+      const drinks = kind === "spend" ? Math.trunc(countSaid(fields.drinks)) || 0 : 0;
       if (drinks > 0) { took.push({ what: "drink", amount: drinks, date: tookOn(fields) }); notes.push(`${drinks} ${drinks === 1 ? "drink" : "drinks"}`); }
       continue;
     }

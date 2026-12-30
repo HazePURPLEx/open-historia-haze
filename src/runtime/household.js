@@ -17,7 +17,7 @@
 // appear. Pure, and runs in bare node.
 
 import { keptOf, mostOf, noneTooMany } from "./rules/numbers.js";
-import { parseAmount, sumEvery, sumPer } from "./amounts.js";
+import { parseAmount, scoreSaid, sumEvery, sumPer } from "./amounts.js";
 import { keepLive } from "./keepLive.js";
 import { ageNumber, ageOn, statedAges } from "./ages.js";
 import { personalRecords, appearanceRecords, careFields, routineProgress } from "./personalRecords.js";
@@ -976,6 +976,8 @@ const keyOf = (raw) => {
   const flat = String(raw || "").toLowerCase().replace(/[^a-z]/g, "");
   return KEY_ALIASES[flat] || flat;
 };
+// Out of 100, as the record itself is told ("suspicion 40/100"): "55/100" and "55%" were read as none at all. undefined for no number.
+const suspicionSaid = (fields) => scoreSaid(fields.level ?? fields.suspicion, 100) ?? undefined;
 const RECORD_KINDS = new Set(["bride", "girlfriend", "lover", "pregnancy", "child", "chronicle", "night", "suspicion", "sister", "member", "cult", "contact", "arrangement", "profile", "spoke"]);
 
 const upsert = (records, match, make, update) => {
@@ -1046,7 +1048,7 @@ const applyOne = (household, { kind, op, fields: written, soft = false, resolved
     if (op === "remove") return h.girlfriends.some(match) ? { household: { ...h, girlfriends: h.girlfriends.filter((girlfriend) => !match(girlfriend)) }, notes: [`${name} is no longer his girlfriend`] } : { household: h, notes };
     // Already his Bride: she is more than that.
     if (h.brides.some((bride) => same(bride.name, name))) return { household: h, notes };
-    const given = pick({ ...fields, since: fields.since ? when(fields.since) : undefined, foundOut: fields.foundOut ? when(fields.foundOut) : undefined, suspicion: fields.suspicion ?? fields.level }, ["age", "job", "looks", "since", "notes", "secret", "deceiving", "cover", "suspicion", "foundOut", "foundBy"]);
+    const given = pick({ ...fields, since: fields.since ? when(fields.since) : undefined, foundOut: fields.foundOut ? when(fields.foundOut) : undefined, suspicion: suspicionSaid(fields) }, ["age", "job", "looks", "since", "notes", "secret", "deceiving", "cover", "suspicion", "foundOut", "foundBy"]);
     const existed = h.girlfriends.some(match);
     const girlfriends = upsert(h.girlfriends, match, () => normalizeGirlfriend({ name, since: date, ...given }), (girlfriend) => normalizeGirlfriend({ ...girlfriend, ...given, ...(fields.newName ? { name: fields.newName } : {}) }));
     const next = { ...h, girlfriends };
@@ -1118,7 +1120,7 @@ const applyOne = (household, { kind, op, fields: written, soft = false, resolved
     })();
     const label = name || `${mother}'s child`;
     if (op === "remove") return at >= 0 ? { household: { ...h, children: h.children.filter((_, index) => index !== at) }, notes: [`${label} off the ledger`] } : { household: h, notes };
-    const given = pick({ ...fields, born: fields.born ? when(fields.born) : undefined, secret: fields.secret !== undefined ? yes(fields.secret) : undefined, suspicion: fields.suspicion !== undefined ? Number(fields.suspicion) : undefined, adopted: fields.adopted !== undefined ? yes(fields.adopted) : undefined }, ["name", "born", "mother", "father", "adopted", "secret", "raisedBy", "suspicion", "notes", "path"]);
+    const given = pick({ ...fields, born: fields.born ? when(fields.born) : undefined, secret: fields.secret !== undefined ? yes(fields.secret) : undefined, suspicion: suspicionSaid({ suspicion: fields.suspicion }), adopted: fields.adopted !== undefined ? yes(fields.adopted) : undefined }, ["name", "born", "mother", "father", "adopted", "secret", "raisedBy", "suspicion", "notes", "path"]);
     const existed = at >= 0;
     const pregnancy = mother ? h.pregnancies.find((entry) => same(entry.mother, mother)) : null;
     // An update naming the child of a mother still pregnant, with no born date and no "born": the name is kept on the
@@ -1150,7 +1152,8 @@ const applyOne = (household, { kind, op, fields: written, soft = false, resolved
   if (kind === "suspicion") {
     const name = oneLine(fields.child || fields.name, 80);
     const mother = oneLine(fields.mother, 80);
-    const level = Math.max(0, Math.min(100, Math.trunc(Number(fields.level ?? fields.suspicion) || 0)));
+    const level = suspicionSaid(fields);
+    if (level === undefined) return { household: h, notes };
     // By its name (of that mother, when she is given), or by its mother alone: her unnamed child, else her only one
     // (review, 2026-12-10: an unnamed child could not be reached).
     let at = name ? h.children.findIndex((child) => same(child.name, name) && (!mother || same(child.mother, mother))) : -1;
