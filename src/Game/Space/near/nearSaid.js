@@ -34,8 +34,6 @@ const brings = (credits, home = 0) => {
   const all = [[credits, creditSaid], [home, moneySaid]].filter(([amount]) => Math.round(amount) !== 0), some = (sign) => all.filter(([amount]) => Math.sign(amount) === sign).map(([amount, say]) => say(Math.abs(amount))).join(" and "), more = some(1), less = some(-1);
   return all.length ? { text: [more && `Brings you ${more} a month`, less && `${more ? "costs" : "Costs"} you ${less} a month`].filter(Boolean).join(", "), good: credits + home > 0 } : null;
 };
-// (His credits, with changing money: ChangeMoney.jsx.)
-const CREDITS = (world, player) => ({ key: "credits", icon: "coin", label: creditSaid(spaceHolds(world, player)) });
 // The bases there that are no colony, by the month's rows.
 const bases = (world, homes, date) => { const ids = new Set(homes.filter((one) => !one.colony).map((one) => one.id)); return sum(monthOn(world, date).filter((row) => ids.has(row.base)), (row) => row.amount); };
 const SEND = { key: "send", icon: "fight", label: "Send a fleet" }, BUILD = { key: "base", icon: "dome", label: "Build" }, CITY = (into) => ({ key: "city", icon: "walk", label: into }), GOVERNOR = { key: "governor", icon: "you", label: "Governor" }, down = (id) => ({ ...BUILD, key: `down:${id}` });
@@ -48,7 +46,7 @@ const tooSoon = (world, player, place, date) => needsFor(world, place, { people:
 // What he is asked, on the full card of the Earth and of the solar system (Choices.jsx).
 const waiting = (world) => choicesOf(world).open.length + asksOf(world).length;
 
-/** `at`: where the map is and what is picked on it; `seat`: what he is in, with the map open over it. Gives { says, brings: { text, good } | null, acts: [{ key, icon, label }], waits? }: how many things under More want his answer. */
+/** `at`: where the map is and what is picked on it; `seat`: what he is in, with the map open over it. Gives { says, brings: { text, good } | null, acts: [{ key, icon, label }], waits?, credits? }: how many things under More want his answer, and what he has in credits, which leads to changing money (ChangeMoney.jsx). */
 export function nearSaid(world, player, { level, star, place, spot, colony, region, pick }, date, { seat = "" } = {}) {
   const station = place && !spot && !colony ? stationNear(world, player, pick, date, { seat }) : null; if (station) return station;
   const fleets = fleetsOf(world).length > 0;
@@ -69,7 +67,7 @@ export function nearSaid(world, player, { level, star, place, spot, colony, regi
   if (level === 4 || (level === 3 && region)) { const rows = regionsOf(world); return { says: region ? (rows.some((one) => one.n === region) ? "One of your regions" : "") : rows.length ? (rows.length === 1 ? "1 region is yours" : `${rows.length} regions are yours`) : "", brings: null, acts: [] }; }
   if (level === 3) { const n = new Set(stillHis(world, date).map((one) => starOf(one.place) || "sun")).size; return { says: n > 1 ? `People of yours live at ${n} of them` : "", brings: null, acts: [] }; }
   const sun = star === "sun", all = coloniesOf(world, date).filter((one) => (starOf(one.place) || "sun") === star), his = all.filter((one) => !leftWith(world, one.id)), worlds = sun ? Object.keys(PLACES).length - 1 : worldsRound(star).length, people = sum(his, (one) => one.people), gone = all.length > his.length && !his.length;
-  return { waits: sun ? waiting(world) : 0, says: [people ? `${peopleSaid(people)} of yours` : gone ? ruleThemselves(sum(all, (one) => one.people)) : "", !sun && worlds ? (worlds === 1 ? "1 world" : `${worlds} worlds`) : ""].filter(Boolean).join(", "), brings: sun ? brings(...[false, true].map((home) => sum(monthOn(world, date), (row) => (Boolean(row.home) === home ? row.amount : 0)))) : brings(inAll(world, all, date)), acts: sun && hasTwoPurses(world, player) ? [CREDITS(world, player)] : [] };
+  return { waits: sun ? waiting(world) : 0, says: [people ? `${peopleSaid(people)} of yours` : gone ? ruleThemselves(sum(all, (one) => one.people)) : "", !sun && worlds ? (worlds === 1 ? "1 world" : `${worlds} worlds`) : ""].filter(Boolean).join(", "), brings: sun ? brings(...[false, true].map((home) => sum(monthOn(world, date), (row) => (Boolean(row.home) === home ? row.amount : 0)))) : brings(inAll(world, all, date)), credits: sun && hasTwoPurses(world, player) ? creditSaid(spaceHolds(world, player)) : "", acts: [] };
 }
 // (What he does in a colony is its own card's three pages: ColonyCard.jsx.)
 const BUILD_THERE = { key: "colony:build", icon: "dome", label: "Build" }, THERE = [{ key: "colony:people", icon: "people", label: "People" }, { key: "colony:green", icon: "leaf", label: "Green" }];
