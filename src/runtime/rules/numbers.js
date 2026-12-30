@@ -702,7 +702,7 @@ export const SPACE_JOBS = Object.freeze([
 ]);
 // How the cities of other peoples answer to what he does there (runtime/space/age/crimes.js, Game/Space/made/law). The five steps: a shot, somebody hurt, somebody killed, a guard or three people killed, a high one attacked.
 export const CITY_LAW = Object.freeze([
-  part("city-warn", 10, "In a city of another people a guard asks you to put your weapon away. You have {n} seconds.", { none: Infinity, high: 9999 }),
+  part("city-warn", 10, "In a city of another people a guard asks you to put your weapon away. You have {n} seconds. In their weapon shop nobody minds.", { none: Infinity, high: 9999 }),
   part("city-sees", 40, "Somebody who can see you from less than {n} metres is a witness.", { high: 9999 }),
   part("city-hears", 90, "A shot is heard {n} metres away.", { high: 9999 }),
   part("city-found", 60, "Where nobody saw it, a dead body is found after {n} seconds, and only then do they look for whoever did it. Deleted, it never is.", { ...never, high: 9999 }),
