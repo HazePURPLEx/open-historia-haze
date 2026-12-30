@@ -39,3 +39,8 @@ test("how far it has come: nothing before it leaves, the same as his record on t
   assert.equal(shareOn(leg, "2024-03-06"), 0.5);
   assert.equal(shareOn({ ...leg, on: "2024-03-06", had: 0.8 }, "2024-03-06"), 0.8);
 });
+test("a road from or to somewhere nobody knows is no road, and nothing breaks", () => {
+  const leg = { left: "2024-03-01", due: "2024-03-11", engine: "torch" };
+  for (const ends of [{ from: "earth", to: "nowhere" }, { from: "sun", to: "mars" }, { from: "sun", to: "p:tau-ceti:2" }]) assert.equal(wayOf({ ...leg, ...ends }), null);
+  assert.ok(wayOf({ ...leg, from: "sun", to: "mars", by: [1, 0] })(0.5));
+});

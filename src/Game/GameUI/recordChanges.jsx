@@ -19,7 +19,7 @@ import { checkChangeId, recordCheckRunning, subscribeRecordChecks } from "../AI/
 import { DEFAULT_HOUSEHOLD_SETTINGS, applyOps, mentionOf, newPeopleIn, normalizeHousehold } from "../../runtime/household.js";
 import { isActiveFeatureEnabled } from "../../runtime/gameFeatures.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
-import { soft } from "./window/kit.js";
+import { dayOf, soft } from "./window/kit.js";
 
 const linkButton = (tone = "plain") => ({
   background: "transparent",
@@ -317,7 +317,7 @@ export const RecordChangeLine = ({ msg, question = "", latest = false }) => {
 
 // Every record the history keeps (runtime/recordChanges.js RECORD_SECTIONS): one without a label was shown as an empty
 // name, a stray " · ," after the round (HazePURPLEx, 2026-12-11).
-const SECTION_LABELS = { lifeThreads: "Storylines", gangs: "Your streets", plots: "Your plots", taken: "Who is on something", votes: "Votes", countrySums: "Your country", regions: "The map", religions: "Religion", warOrders: "Your part in a war", hisUnits: "Your units", hisFormations: "Your formations", hisSpace: "Space", net: "The Net", web: "Your web", house: "The House", offices: "Who holds office", paths: "Standing orders", advisorOrders: "Advisor orders", household: "Home and family", character: "You and your things", science: "Science", schedule: "Schedule", circle: "People", government: "Government", domesticPolitics: "Political life", domesticEligibility: "Political eligibility", laws: "Laws", person: "Own stats", ventures: "Ventures", deals: "Deals", sceneNights: "Scene memories", sceneDrive: "Drive", sceneKeeps: "After a night", phone: "Contact state" };
+const SECTION_LABELS = { lifeThreads: "Storylines", gangs: "Your streets", plots: "Your plots", ownMarkers: "Your markers", taken: "Who is on something", votes: "Votes", countrySums: "Your country", regions: "The map", religions: "Religion", warOrders: "Your part in a war", hisUnits: "Your units", hisFormations: "Your formations", hisSpace: "Space", net: "The Net", web: "Your web", house: "The House", offices: "Who holds office", paths: "Standing orders", advisorOrders: "Advisor orders", household: "Home and family", character: "You and your things", science: "Science", schedule: "Schedule", circle: "People", government: "Government", domesticPolitics: "Political life", domesticEligibility: "Political eligibility", laws: "Laws", person: "Own stats", ventures: "Ventures", deals: "Deals", sceneNights: "Scene memories", sceneDrive: "Drive", sceneKeeps: "After a night", phone: "Contact state" };
 
 // The history: newest first. `sections`: the records this panel keeps, shown first; "All" shows every one. `every`: opened on "All", where somebody looks
 // for an order that no panel keeps, such as standing for a seat, a trading mandate or an order in space (BUGS.md B-591).
@@ -346,7 +346,7 @@ export const RecordChangesList = ({ sections = [], every = false }) => {
           <div style={{ display: "flex", justifyContent: "space-between", gap: "0.5rem", flexWrap: "wrap" }}>
             <span style={{ fontSize: "0.92rem", fontWeight: 700, color: "#f4f1ea" }} data-no-translate="">{entry.source}</span>
             <span style={soft}>
-              {[entry.date, entry.round ? `round ${entry.round}` : "", entry.sections.map((key) => SECTION_LABELS[key]).filter(Boolean).join(", ")].filter(Boolean).join(" · ")}
+              {[entry.date ? dayOf(entry.date) : "", entry.round ? `round ${entry.round}` : "", entry.sections.map((key) => SECTION_LABELS[key]).filter(Boolean).join(", ")].filter(Boolean).join(" · ")}
             </span>
           </div>
           <div style={{ ...soft, color: "rgba(244,241,234,0.75)", marginTop: "0.2rem" }}><Notes notes={entry.notes} /><Unsaved entry={entry} /></div>

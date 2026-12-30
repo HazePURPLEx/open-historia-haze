@@ -41,10 +41,16 @@ const field = (D, m, e, n) => {
   for (let i = 0; i < n; i++) if (same[i] !== i) for (let c = 0; c < 3; c++) go[i * 3 + c] = go[same[i] * 3 + c]; m.fields.set(e, go); return go;
 };
 
+/** How far each end of our face's sliders is pulled, beside where it is when nothing is set (some sliders have their middle elsewhere): [[which end, how far], ...], those that are. */
+const pulled = (D, shape) => { const pull = (e, v) => Math.max(0, (v - (e.from || 0)) * e.s / (e.per || 1)); return D.meta.ends.map((e, i) => { const v = CARRIED.includes(e.k) ? +(shape?.[e.k] ?? 0) : 0; return [i, v && Number.isFinite(v) ? pull(e, Math.min(1, Math.max(-1, v))) - pull(e, 0) : 0]; }).filter(([, c]) => Math.abs(c) > 1e-4); };
+/** The ends that these sliders pull and that aren't worked out yet for this head: the longest part of `reshape` for a head that was not here before, and done ahead of it (opened.js). */
+export const toLay = (D, H, shape) => pulled(D, shape).map(([e]) => e).filter((e) => !H.over?.fields.has(e));
+/** They are worked out: on the head as it lies on this body (`fit`), or as it was laid already (`over`). Gives what `reshape` keeps with the head (`H.over`), with these ends alone in `fields`. */
+export const laid = (D, H, { pos, lies }, hd, ends, over = null) => { const m = over ? { ...over, fields: new Map() } : laidOver(D, H, pos, lies, hd); for (const e of ends) field(D, m, e, pos.length / 3); return m; };
+
 /** Moves the corners of the head (`pos`, in place) as these sliders say. `size`: how large the head is beside one of its usual height. Gives how each corner faces then, or null if nothing moved. */
 export const reshape = (D, H, shape, pos, lies, hd, size = 1) => {
-  // how far each end is pulled, beside where it is when nothing is set (some sliders have their middle elsewhere)
-  const pull = (e, v) => Math.max(0, (v - (e.from || 0)) * e.s / (e.per || 1)), ends = D.meta.ends.map((e, i) => { const v = CARRIED.includes(e.k) ? +(shape?.[e.k] ?? 0) : 0; return [i, v && Number.isFinite(v) ? pull(e, Math.min(1, Math.max(-1, v))) - pull(e, 0) : 0]; }).filter(([, c]) => Math.abs(c) > 1e-4); if (!ends.length) return null;
+  const ends = pulled(D, shape); if (!ends.length) return null;
   const n = pos.length / 3, m = H.over ??= laidOver(D, H, pos, lies, hd), was = normals(pos, m.tri, new Float32Array(n * 3)), near = Object.entries(lies).map(([k, p]) => { let b = 0, far = 9; for (let i = 0; i < n; i++) { const d = Math.hypot(pos[i * 3] - hd[0] - p[0], pos[i * 3 + 1] - hd[1] - p[1], pos[i * 3 + 2] - hd[2] - p[2]); if (d < far) { far = d; b = i; } } return [k, b]; });
   for (const [e, c] of ends) { const go = field(D, m, e, n), q = c * size; for (let i = 0; i < go.length; i++) pos[i] += go[i] * q; for (const [k, i] of near) lies[k] = lies[k].map((v, a) => v + go[i * 3 + a] * q); }
   const now = normals(pos, m.tri, new Float32Array(n * 3)), out = new Int8Array(n * 3); for (let i = 0; i < n; i++) { const s = m.same[i] * 3, v = [0, 1, 2].map((c) => H.nor[i * 3 + c] / 127 + now[s + c] - was[s + c]), l = Math.hypot(...v) || 1; for (let c = 0; c < 3; c++) out[i * 3 + c] = Math.round(v[c] / l * 127); } return out;

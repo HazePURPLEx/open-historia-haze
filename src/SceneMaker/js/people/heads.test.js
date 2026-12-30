@@ -75,3 +75,11 @@ test("a neck and a weight at their most: our own neck stays under the head's, ho
     assert.ok(seen > 5 && most < 1e-4, `${JSON.stringify(shape)} ${seen} ${most}`);
   }
 });
+test("nothing pale stands in a nostril: no lump of skin with dark all round it", async () => {
+  for (const h of WHOLE_HEADS) {
+    const { dark: D, pos: P, I, meta } = await openPack(`${h.key}.head.bin`); if (!D) continue; const nose = meta.at.nose, near = (i) => Math.abs(P[i * 3]) < .6 && Math.abs(P[i * 3 + 1] - nose[1]) < .6 && P[i * 3 + 2] > nose[2] - 1.5, one = new Map(), same = new Map(), to = [];
+    const place = (i) => { if (!same.has(i)) { const k = [0, 1, 2].map((o) => Math.round(P[i * 3 + o] * 1e4)).join(); if (!one.has(k)) { one.set(k, to.length); to.push({ up: to.length, many: 1, out: !near(i) }); } same.set(i, one.get(k)); } return same.get(i); }, top = (a) => { while (to[a].up !== a) a = to[a].up; return a; };
+    for (let t = 0; t < I.length; t += 3) { const T = [I[t], I[t + 1], I[t + 2]]; if (!T.some(near)) continue; const l = T.filter((i) => D[i] < 90).map(place); for (let k = 1; k < l.length; k++) { const a = top(l[0]), b = top(l[k]); if (a !== b) { to[b].up = a; to[a].many += to[b].many; to[a].out ||= to[b].out; } } }
+    const lump = Math.max(0, ...to.filter((v, k) => v.up === k && !v.out).map((v) => v.many)); assert.ok(lump < 40, `${h.name}: a pale lump of ${lump} corners in a nostril`);
+  }
+});

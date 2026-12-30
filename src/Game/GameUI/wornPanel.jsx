@@ -208,7 +208,7 @@ export const WornPanel = ({ sheet, schedule, date, locked, busy, write, writeWor
           {held && <div className="oh-things-home" data-oh-drop="home" data-over={over === "home" ? "" : undefined}>Leave it at home</div>}
         </div>
         <div className="oh-things-list" ref={list}>
-          {!open && <><h3>{unsorted.length ? "Needs a place" : "Your things"}</h3>
+          {!open && <><h3>{unsorted.length ? "Needs a place" : "Your equipment"}</h3>
             <p>{unsorted.length ? "Say where on you each goes: drag it there, or pick a place." : locked ? "Press a place to see what's in it." : "Press a place to change what's in it, or drag a thing from one to another."}</p>
             {unsorted.map((item) => (
               <div key={item.id} className="oh-things-row" data-oh-thing={item.id}>

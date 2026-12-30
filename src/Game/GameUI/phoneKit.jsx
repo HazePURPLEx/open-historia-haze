@@ -193,10 +193,12 @@ export const Act = ({ children, onClick = undefined, type = "button", tone = "#2
 export const Problem = ({ children }) => (children ? <div role="alert" style={{ color: "#fca5a5", fontSize: "0.75rem", lineHeight: 1.4 }}>{children}</div> : null);
 export const Form = ({ onSubmit, children }) => <form onSubmit={(event) => { event.preventDefault(); onSubmit(); }} style={{ background: "#14171d", border: `1px solid ${LINE}`, borderRadius: "0.9rem", display: "grid", gap: "0.55rem", margin: "0.6rem 0.8rem", padding: "0.75rem" }}>{children}</form>;
 export const Buttons = ({ children }) => <div style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem", justifyContent: "flex-end" }}>{children}</div>;
+// (Somebody he came from the card of may not be among `people` yet, whom he hasn't met: they are named all the same, or he would send it without seeing to whom.)
 export const PickPerson = ({ people, value, onChange, label = "Who" }) => (
   <Labelled label={label}>
     <select value={value} onChange={(event) => onChange(event.target.value)} style={INPUT}>
       <option value="">Pick someone</option>
+      {value && !people.some((person) => person.name === value) && <option value={value} data-no-translate>{value}</option>}
       {people.map((person) => <option key={person.name} value={person.name} data-no-translate>{person.name}</option>)}
     </select>
   </Labelled>
