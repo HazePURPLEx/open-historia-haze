@@ -313,6 +313,8 @@ export const createWild = ({ all, place, bars }) => {
     group, get ready() { return ready; }, comes, /** Whether this world has any of them. */ any: Boolean(any), its,
     /** Whose ground they stand on, counted from where he is now: { height(x, z), sea, keepOff(x, z), green(x, z) or null, seed }, as walk/strewn.js has it, and stones(x, z, r): that place moved out of the stones there. */
     from(where_) { land = { ...land, ...where_ }; if (ready) placed(); },
+    /** One animal of each kind is seen while the graphics card gets everything (land/scene.js): or it would get their colours only when the first of them comes into sight, and the picture would stand still for that. */
+    shown(is) { for (const { actors } of beasts) if (!actors[0].row) actors[0].holds.visible = is; },
     hole(where_) { if (where_ === hole || (where_ && hole && Math.hypot(where_.x - hole.x, where_.z - hole.z) < 0.01)) return; hole = where_; last = null; },
     ahead(x, z, ms) { if (busy && ready) { const until = performance.now() + ms; for (const one of fields()) if (!one.work(x, z, until, () => performance.now())) return; } },
     /** He is at x, z, `over` metres above the ground. `now`: everything at once. Says whether what casts a shadow has changed. */
