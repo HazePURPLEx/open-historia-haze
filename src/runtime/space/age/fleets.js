@@ -157,7 +157,7 @@ const setOff = (world, fleet, day, out = null) => {
   if (fleet.order.do === "carry" && atHome && !fleet.aboard) { const { people, id, took } = boards(world, fleet, day); taken = { aboard: people, ...(took ? { took } : {}) }; if (id && people) out?.left.push({ id, people }); }
   return { ...fleet, leg: { from: fleet.at, to, left: road.leaves, due: road.arrives, engine: road.engine }, round, ...taken };
 };
-const joined = (fleet, day) => { const here = list(fleet.joining).filter((one) => one.on <= day); return here.length ? { ...fleet, ships: here.reduce((ships, one) => added(ships, one.ships), fleet.ships), joining: fleet.joining.filter((one) => one.on > day) } : fleet; };
+const joined = (fleet, day) => { const here = list(fleet.joining).filter((one) => one.on <= day); return here.length ? { ...fleet, ships: here.reduce((ships, one) => added(ships, one.ships), fleet.ships), aboard: here.reduce((sum, one) => sum + (one.aboard || 0), fleet.aboard || 0), joining: fleet.joining.filter((one) => one.on > day) } : fleet; };
 // The colony its people go to: the one in the land he chose, else the one he named, or the first on that world. None yet: they found it.
 const theirs = (world, { to, land = "" }) => (land ? ageOf(world).colonies.find((one) => one.id === homeAt(world, to, land)?.id) : colonyAt(world, to)) || null;
 // Come into port. What it says of itself, only where he would want to know: an order carried out, and the first round of one that goes on.
@@ -174,7 +174,11 @@ const comeIn = (world, fleet, day, out) => {
     return { ...next, brought: (next.brought || 0) + next.aboard, aboard: 0 };
   }
   if (home && next.round) { if (!next.trips) say("traded", `${fleet.name} came back with its first load`); return { ...next, trips: (next.trips || 0) + 1 }; }
-  if (home && order.do === "carry") return { ...next, trips: next.brought ? (next.trips || 0) + 1 : 0, aboard: 0 };
+  // (Whoever is still aboard where it loads gets off there: at the Earth they are among those who wait to go, at a colony of his they live there from then on.)
+  if (home && order.do === "carry") {
+    const colony = at === "earth" || !next.aboard ? null : colonyAt(world, order.from); if (colony) out.landed.push({ id: colony.id, people: next.aboard });
+    return { ...next, trips: next.brought ? (next.trips || 0) + 1 : 0, aboard: 0 };
+  }
   return next;
 };
 // A better engine found since it was last looked over: every ship has it from its next port, and one on the way is fetched on by a faster one.
@@ -362,9 +366,11 @@ export const withFleet = (world, player, { id = "", from = "", ships = null, ...
   if (howMany(taken) === howMany(old.ships)) return { world, problem: "Leave at least one ship in the old fleet." };
   const { id: _id, name: _name, colour: _colour, lead: _lead, joining: _joining, aboard: _aboard, order: _order, round: _round, trips: _trips, brought: _brought, ...where } = old, made = set(newFleet(world, { ...where, leg: flying(old, when.date) ? old.leg : null, ships: taken }, when.date), fleets);
   const left = Object.fromEntries(SHIP_KEYS.map((key) => [key, (old.ships[key] || 0) - (taken[key] || 0)]).filter(([, many]) => many));
-  return { world: withAgeOn(world, when.date, () => ({ fleets: tidied([...fleets.map((one) => (one.id === from ? { ...one, ships: left } : one)), made]) })), id: made.id };
+  // (Whoever is aboard goes with the last of its Arks; and an order that needs a kind of ship is over once it has none of them.)
+  const goes = old.aboard && taken.ark && !left.ark ? { aboard: old.aboard } : null, needs = old.order && ORDERS[old.order.do].needs, ends = taken[needs] && !left[needs] && !list(old.joining).some((one) => one.ships?.[needs]) ? { order: null, round: 0, ...(flying(old, when.date) ? {} : { leg: null }) } : null;
+  return { world: withAgeOn(world, when.date, () => ({ fleets: tidied([...fleets.map((one) => (one.id === from ? { ...one, ships: left, ...(goes ? { aboard: 0 } : {}), ...ends } : one)), goes ? { ...made, ...goes } : made]) })), id: made.id };
 };
-// One fleet put into another: its ships fly to it from wherever they are, and it is gone.
+// One fleet put into another: its ships fly to it from wherever they are, with whoever is aboard, and it is gone.
 export const withJoined = (world, player, { id = "", into = "" } = {}, when) => {
   const one = fleetNamed(world, id), other = fleetNamed(world, into), { date } = when;
   if (!one || !other || id === into) return { world, problem: "Choose two fleets." };
@@ -372,7 +378,7 @@ export const withJoined = (world, player, { id = "", into = "" } = {}, when) => 
   const goes = flying(other, date) ? other.leg.to : other.at, on = goes === place ? free : roadOn(world, place, goes, free)?.arrives;
   if (!on) return { world, problem: "Nothing you have can reach it." };
   return { world: withAgeOn(world, date, (age) => ({
-    fleets: tidied(fleetsOf(world).filter((each) => each !== one).map((each) => (each !== other ? each : tidy(same ? { ...other, ships: added(other.ships, one.ships), joining: [...list(other.joining), ...list(one.joining)] } : { ...other, joining: [...list(other.joining), { on, ships: one.ships }, ...list(one.joining).map((row) => (row.on > on ? row : { ...row, on }))] })))),
+    fleets: tidied(fleetsOf(world).filter((each) => each !== one).map((each) => (each !== other ? each : tidy(same ? { ...other, ships: added(other.ships, one.ships), aboard: (other.aboard || 0) + (one.aboard || 0), joining: [...list(other.joining), ...list(one.joining)] } : { ...other, joining: [...list(other.joining), { on, ships: one.ships, ...(one.aboard ? { aboard: one.aboard } : {}) }, ...list(one.joining).map((row) => (row.on > on ? row : { ...row, on }))] })))),
     yards: age.yards.map((row) => (row.fleet === id ? { ...row, fleet: into } : row)),
   })), id: into };
 };

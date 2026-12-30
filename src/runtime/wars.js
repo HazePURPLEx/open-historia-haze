@@ -18,6 +18,7 @@
 //     news   [{ date, side, did, who, place, id }]   what happened, for the story, the Wars page and what changed
 //     held   [{ lost, of }, …]  how much of each leader's own land the other side holds
 //     why    [{ side, what }]   what tips it, the most first
+//     aims[0].dug     his own army dug in by itself, for want of strength: it goes on once there is enough
 //     woke, chooses   something changed in a war that had gone quiet, and its governments decide again
 //     on     the last day worked out }
 //
@@ -34,7 +35,7 @@
 // two leaders' standing from the country's own sums (countrySums.js) and moves it there: it keeps none of its own.
 //
 // Pure.
-import { fleetsOver, foughtFromAbove, isAtWar, isHushed, isTold } from "./space/age/aloft.js";
+import { fleetsOver, foughtFromAbove, isAtWar, isHushed, isTold, toldToFightOn } from "./space/age/aloft.js";
 import { techArms, techAtWork, techInWar } from "./techAtWork.js";
 import { statsAtWork } from "./yourStats.js";
 import { compareGameDates, diffGameDays, addGameDays, isGameDate } from "./gameDates.js";
@@ -346,6 +347,13 @@ export const warDay = (world, land, war, date) => {
     const { chooses: _done, ...rest } = fight, w = strengthOf(world, land, { ...war, fight }, date, { lost, touches });
     fight = { ...rest, aims: fight.aims.map((aim, side) => (aim.do === "hold" && (side === 0 || lost[side].lost > 0) && w[side].go > w[1 - side].stay * HOME * 1.1 ? { ...aim, do: "attack" } : aim)) };
   }
+  // His own that dug in for want of strength attack again the day what he has above them is enough, by more ships or a new order: nobody
+  // told them to hold. (Those on the ground wake it as they come: withOrder.)
+  if (war.own && fight.aims[0].do === "hold" && isQuiet({ ...war, fight }, date) && fromAbove(world, war, date).some((one) => one.side === 0 && !one.guards)
+    && (fight.aims[0].dug || leadsOf(war).slice(1).some((who) => compareGameDates(toldToFightOn(world, who), addGameDays(lastMoved(war, fight), QUIET)) > 0))) {
+    const w = strengthOf(world, land, { ...war, fight }, date, { lost, touches }), { dug: _dug, ...aim } = fight.aims[0];
+    if (w[0].go > w[1].stay * HOME * 1.1) fight = { ...fight, woke: date, aims: [{ ...aim, do: "attack" }, fight.aims[1]] };
+  }
   // Those of his told to wait go in the day their side isn't going forward at full speed without them, or isn't safe where it holds, or
   // those in front of them are worn: so nobody in reserve is ever a war lost for want of them.
   const waiting = fight.help.filter((one) => isThere(one, date) && waits(one));
@@ -424,7 +432,7 @@ export const warDay = (world, land, war, date) => {
   war = { ...war, fight };
   world = mended(world, war, date);
   // A war that has gone nowhere for six months: whoever was attacking digs in.
-  if (fight.aims.some((aim) => aim.do === "attack") && isQuiet(war, date)) war = { ...war, fight: { ...fight, aims: fight.aims.map((aim) => (aim.do === "attack" ? { ...aim, do: "hold" } : aim)), going: {} } };
+  if (fight.aims.some((aim) => aim.do === "attack") && isQuiet(war, date)) war = { ...war, fight: { ...fight, aims: fight.aims.map((aim) => (aim.do === "attack" ? { ...aim, do: "hold", ...(war.own ? { dug: true } : {}) } : aim)), going: {} } };
   const now = landLost(world, land, war), days = diffGameDays(war.startedDate, date);
   war = { ...war, fight: { ...war.fight, held: now } };
   if (days > 0 && days % 30 === 0) for (const side of [0, 1]) world = withSumsAt(world, leads[side], date, monthOf(world, war, side, now[side], date));
@@ -476,7 +484,7 @@ const withOrder = (world, land, op, date) => {
   if (!war?.fight) return world;
   if (["join", "talk", "home"].includes(op.do)) return withHisWord(world, war, op, date);
   const fight = op.do === "help" ? { ...woken(war, war.fight, date), help: [...war.fight.help, { side: op.side, by: op.by, what: op.what, thousands: op.thousands, from: date, ...(op.his ? { his: true } : {}), ...(op.force ? { force: op.force, condition: op.condition ?? 100 } : {}) }] }
-    : { ...war.fight, aims: war.fight.aims.map((aim, side) => (side === op.side ? { ...aim, ...op.aim } : aim)), woke: date, ...(op.aim.do === "attack" && war.fight.asked ? { asked: undefined } : {}) };
+    : { ...war.fight, aims: war.fight.aims.map((aim, side) => (side === op.side ? { ...aim, dug: undefined, ...op.aim } : aim)), woke: date, ...(op.aim.do === "attack" && war.fight.asked ? { asked: undefined } : {}) };
   return { ...world, wars: world.wars.map((one, index) => (index === at ? { ...war, fight: normalizeFight(fight) } : one)) };
 };
 // How long nobody finds an army of his, by how well each part of it hides and how much of it that is.
@@ -582,7 +590,7 @@ const tookIn = (world, land, war, op, date) => {
   return { ...war, fight: noted({ ...war.fight, going, gained: war.fight.gained.map((day, side) => (side === to ? date : day)), woke: date }, { date, side: to, did: freed ? "freed" : "took", who: op.holder, place: land.at(op.id)?.name || op.id, id: op.id, ...(capital ? { capital } : {}) }) };
 };
 // What it is called: as he says, or as the last one was, or after him.
-export const armyName = (world, player = "", said = "") => clean(said).slice(0, 80) || hisArmies(world).at(-1) || `${clean(player) || clean(world?.person?.name) || "His"}'s army`;
+export const armyName = (world, player = "", said = "") => clean(said).slice(0, 80) || hisArmies(world).at(-1) || (((name) => (name ? `${name}'s army` : "His own army"))(clean(player) || clean(world?.person?.name)));
 const slug = (value) => fold(value).replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-+|-+$/g, "");
 // The war it is, or would be: { id, title, as, live }.
 export const ownWar = (world, country, { date = "", player = "", as = "" } = {}) => {

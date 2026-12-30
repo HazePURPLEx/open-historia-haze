@@ -8,6 +8,8 @@
 
 import React, { useMemo, useState } from "react";
 import { DateInput } from "./dateInput.jsx";
+import { EscapeCloses } from "./useEscape.js";
+import { useIsMobile } from "../../runtime/useIsMobile.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
@@ -176,6 +178,7 @@ const InstitutionCard = ({ entry, locked, onEdit, onRemove, onTalk }) => {
 };
 
 export const GovernmentPanel = ({ onClose = null, inPage = false, place = "" }) => {
+  const mobile = useIsMobile();
   const game = useRuntimeState("game", selectGame);
   const world = useRuntimeState("world", (value) => value);
   const hand = useMemo(() => governmentHand(world, game.country), [world, game.country]);
@@ -271,14 +274,18 @@ export const GovernmentPanel = ({ onClose = null, inPage = false, place = "" }) 
         zIndex: 9998,
       }}
     >
-      <header style={{ alignItems: "center", borderBottom: "1px solid rgba(255,255,255,0.08)", display: "flex", gap: "0.6rem", padding: "0.85rem 1.1rem" }}>
+      <header style={{ alignItems: "center", borderBottom: "1px solid rgba(255,255,255,0.08)", display: "flex", flexWrap: mobile ? "wrap" : "nowrap", gap: "0.6rem", padding: "0.85rem 1.1rem" }}>
+        <EscapeCloses onClose={onClose} />
         <GovernmentDockIcon />
         <div style={{ flex: 1 }}>
           <div style={{ fontSize: "1.05rem", fontWeight: 700 }}>Government</div>
           <div style={soft}>Your state's institutions, kept by the game. Each active one acts on its own in every time skip, within what its card says it may do.</div>
         </div>
-        <button type="button" onClick={() => setTab("institutions")} aria-pressed={tab === "institutions"} style={pill(tab === "institutions")}>Institutions</button>
-        <button type="button" onClick={() => setTab("changes")} aria-pressed={tab === "changes"} style={pill(tab === "changes")}>Changes</button>
+        {/* (On a phone under the words beside them, which have the whole width.) */}
+        <div style={{ display: "flex", gap: "0.6rem", ...(mobile && { flexBasis: "100%", order: 1 }) }}>
+          <button type="button" onClick={() => setTab("institutions")} aria-pressed={tab === "institutions"} style={pill(tab === "institutions")}>Institutions</button>
+          <button type="button" onClick={() => setTab("changes")} aria-pressed={tab === "changes"} style={pill(tab === "changes")}>Changes</button>
+        </div>
         <button type="button" aria-label="Close" onClick={onClose} style={{ ...action(), fontSize: "1rem" }}>✕</button>
       </header>
       <div style={{ overflowY: "auto", padding: "0.6rem 1.1rem 1.1rem" }}>{page}</div>

@@ -5,7 +5,8 @@ import { addGameDays } from "../../../runtime/gameDates.js";
 import { himOn } from "../../../runtime/space/age/him.js";
 import { OWN_SHIP } from "../../../runtime/space/age/ownWay.js";
 import { withEarthStopped } from "../../../runtime/space/age/stopped.js";
-import { boundFor, fliesRound, flownShip } from "../../../runtime/space/age/pilot.js";
+import { boundFor, fliesRound, flownShip, withShipAt } from "../../../runtime/space/age/pilot.js";
+import { settleSpace } from "../../../runtime/space/program.js";
 import { hasShips } from "../waiting.js";
 import { sentBy } from "./fleet.js";
 import { ownSent } from "./ownShip.js";
@@ -27,6 +28,11 @@ test("the button is there once he has a ship or a fleet, and not before", () => 
 test("the one he flies stands first, then his others, then his fleets, each with where it is", () => {
   const all = shipsHad(world(), DAY); assert.deepEqual(all.map(({ key }) => key), ["own-2", "own-1", "fleet-1"]); assert.deepEqual(all.map(({ at }) => at), ["earth", "earth", "earth"]); assert.deepEqual(all.map(pickOf), [OWN_SHIP, OWN_SHIP, "fleet-1"]);
   const off = sent(world(), all[0], { place: "mars" }), now = shipsHad(off.world, DAY); assert.deepEqual([now[0].at, now[0].to, now[0].due], ["", "mars", off.its.due]); assert.equal(shipsHad(off.world, off.its.due)[0].at, "mars");
+});
+test("it is on the ground only where it stands on the ground: at the end of its way it still flies round the world", () => {
+  const off = sent(world(), shipsHad(world(), DAY)[0], { place: "mars" }), { due } = off.its, there = settleSpace(off.world, HIM, DAY, due).world; assert.equal(himOn(there, due).state, "there");
+  assert.deepEqual([shipsHad(there, due)[0].at, shipsHad(there, due)[0].landed], ["mars", false]);
+  const down = withShipAt(there, { place: "mars", lng: 10, lat: 20, landed: true }, { date: due, round: 4 }); assert.equal(shipsHad(down, due)[0].landed, true);
 });
 test("every place asked from the list is answered as a press on the map is", () => {
   const start = world(), [own, , fleet] = shipsHad(start, DAY), groups = placesFor(start, own, DAY), short = ({ state, due, days, problem }) => ({ state, due, days, problem });

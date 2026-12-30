@@ -223,7 +223,7 @@ export const DiplomaticLegend = memo(function DiplomaticLegend({ isMobile = fals
         display: "flex",
         flexDirection: "column",
         gap: "0.4rem",
-        width: isMobile ? "min(19rem, calc(100vw - 1rem))" : "20rem",
+        width: isMobile ? "min(19rem, calc(100vw - 1rem))" : "22.5rem",
         maxHeight: isMobile ? "min(46vh, 22rem)" : "min(62vh, 30rem)",
         boxSizing: "border-box",
       }}

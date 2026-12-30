@@ -20,7 +20,7 @@ import { nationalTreasuryView } from "../../runtime/nationalTreasuryView.js";
 import { unseenEvents } from "../../runtime/unseenEvents.js";
 import { applyProjectOpsToWorld, mutatePlayerActionsState, mutatePlayerAdvisorState, mutateWorldState, normalizeActionEntry, readActionsState, readPlayerAdvisorMessages as readAdvisorMessages, readWorldStateView, viewAsSeen } from "../../runtime/gameState.js";
 import { WornIdentityBanner } from "./identityCards.jsx";
-import { ADVISOR_RECIPIENT_TYPES, CHIEF_ADVISOR_THREAD, advisorContacts, identityChatOf, advisorGroupForReply, advisorGroups, advisorMessagesFor, advisorOfficeStatus, advisorRecipientType, archiveAdvisorContact, archiveAdvisorGroup, createAdvisorGroup, reviseAdvisorGroup, chiefAdvisorProfile, createAdvisorContact, politicalAdvisorOffices, reorderAdvisorContact, replaceAdvisorThread, resetChiefAdvisorProfile, reviseAdvisorContact, saveChiefAdvisorProfile, withSavedActionReceipts } from "../../runtime/advisorThreads.js";
+import { ADVISOR_RECIPIENT_TYPES, CHIEF_ADVISOR_THREAD, advisorContacts, identityChatOf, advisorGroupForReply, advisorGroups, advisorMessagesFor, advisorOfficeStatus, advisorRecipientType, archiveAdvisorContact, archiveAdvisorGroup, createAdvisorGroup, reviseAdvisorGroup, chiefAdvisorProfile, createAdvisorContact, politicalAdvisorOffices, reorderAdvisorContact, replaceAdvisorThread, resetChiefAdvisorProfile, reviseAdvisorContact, saveChiefAdvisorProfile, withIdentityNames, withSavedActionReceipts } from "../../runtime/advisorThreads.js";
 import { getPoliticalProfile } from "../../runtime/politicalActors.js";
 import StorageProblemNotice from "./storageProblemNotice.jsx";
 import { londonForm, installKit, missingKit, finishKit, advisorRequest } from "../../runtime/advisorSetup.js";
@@ -50,7 +50,7 @@ import { PublicStatementCard } from "./publicStatement.jsx";
 import { AdvisorTypedProjectCard, AdvisorRequestToolbar, advisorModeLabel } from "./advisorTypedRequests.jsx";
 import { normalizeAdvisorRequestMode, permitsTypedAdvisorRequest, routeAdvisorRequest } from "../AI/advisorRequestModes.js";
 import { reviewAdvisorBudgetRecommendation } from "../AI/advisorProjectBudgetRecommendation.js";
-import { ProjectBudgetInput } from "./projectBudgetControls.jsx";
+import { AskedCeiling, ProjectBudgetInput, useHisMoney } from "./projectBudgetControls.jsx";
 import { parseProjectBudgetInput } from "../../runtime/projectBudgetAuthority.js";
 import { completeAdvisorActionReply } from "./advisorActionCompleteness.js";
 import { prepareAdvisorGroupMemberReply, stageAdvisorGroupBatch } from "./advisorGroupOrders.js";
@@ -865,7 +865,7 @@ const buildAdvisorCatchUp = async (messages, moment, { publicOnly = false } = {}
 // dated the day before — and a BC date not at all.
 const formatAdvisorDate = (dateStr) => {
     if (!dateStr) return "";
-    return formatGameDateReadable(dateStr, "MMM D, YYYY") || String(dateStr);
+    return formatGameDateReadable(dateStr, "D MMM YYYY") || String(dateStr);
 };
 
 // One chat bubble, memoized. AdvisorPanel's `input` (the composer text) used to
@@ -916,7 +916,7 @@ const AdvisorMessageRow = React.memo(({ msg, msgIndex, question = "", latest = f
         )}
         {/* Player-typed text stays verbatim under UI translation. */}
         <div className="oh-advisor-message-body" data-role={msg.role} data-no-translate={msg.role === "user" || asWritten ? "" : undefined} dir={asWritten ? chatDir : undefined}>
-        {msg.role === "user" && msg.requestMode && msg.requestMode !== "chat" && <div className="oh-advisor-request-label">{advisorModeLabel(msg.requestMode)}{msg.monthlyCeilingMinor !== undefined ? " · " + uiString("Maximum monthly expenditure") + ": " + formatEconomicDisplayMinor(msg.monthlyCeilingMinor,getActiveEconomicDisplayCurrency()) : ""}</div>}
+        {msg.role === "user" && msg.requestMode && msg.requestMode !== "chat" && <div className="oh-advisor-request-label">{advisorModeLabel(msg.requestMode)}{msg.monthlyCeilingMinor !== undefined && <AskedCeiling minor={msg.monthlyCeilingMinor} />}</div>}
         {msg.role === "user" ? text : (
             <AdvisorReplyBody
             text={withoutCountLines(text)}
@@ -1160,6 +1160,8 @@ const selectMoments = (world) => (world?.scene ? null : world?.moments ?? null);
 const selectCharacterNow = (world) => world?.character ?? null;
 // Whether he keeps a Bedroom (its rules for scenes), and the women he knows, for the scene picker.
 const selectBedroomKept = (world) => keepsBedroom(world?.household?.bedroom);
+// What each of his identities is called now, for the chats played as them.
+const identitiesNamed = (world) => JSON.stringify((world?.character?.identities || []).map((one) => ({ id: one?.id, name: one?.name })));
 const selectWomen = (world) => knownWomen(world?.household).join("\u0000");
 // Who the Start a scene screen offers: the women of his Household, and those he is seeing who are on their card alone, and the Mirrors who know him.
 const SEEING = ["talking", "dating", "girlfriend", "wife", "ex"];
@@ -1180,7 +1182,8 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
     const [powerHeld, setPowerHeld] = useState("");
     const [typed, setTyped]         = useState(false);
     const [isLoading, setIsLoading] = useState(false);
-    const [contacts, setContacts] = useState([]);
+    const [savedContacts, setContacts] = useState([]);
+    const hisIdentities = useRuntimeState("world", identitiesNamed), contacts = React.useMemo(() => withIdentityNames(savedContacts, JSON.parse(hisIdentities)), [savedContacts, hisIdentities]);
     const [groups, setGroups] = useState([]);
     const [chiefProfile, setChiefProfile] = useState(null);
     const [activeThreadId, setActiveThreadId] = useState(CHIEF_ADVISOR_THREAD);
@@ -1325,6 +1328,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
     const player = useRuntimeState("game", (game) => game?.country) || "", hasGalaxy = useRuntimeState("world", (world) => galaxyOpen(world) && !isCountrys(world, player)) === true && !sharedSession, [galaxyPicked, setGalaxyPicked] = useState(false), inGalaxy = hasGalaxy && galaxyPicked;
     const canUseTypedModes = !recipientLocked && permitsTypedAdvisorRequest(activeThreadId, selectedContact, { sharedGame: sharedSession, meetingMode: Boolean(selectedGroup) });
     const fundingMode=useRuntimeState("world",world=>world?.projectFundingMode);
+    const hisMoney=useHisMoney(playerPolity);
     useEffect(() => { setRequestMode("chat"); setBudgetAmount(""); setBudgetError(""); }, [activeThreadId, canUseTypedModes]);
     // On a touch screen the bin sits a thumb's width from the ✕, and one stray
     // tap would wipe the whole conversation, so there the first tap only asks
@@ -2174,7 +2178,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
         const { mode, text: routedText } = routeAdvisorRequest(text, requestMode, { allowed: canUseTypedModes });
         let monthlyCeilingMinor;
         try {
-            monthlyCeilingMinor=mode==="project" && fundingMode!=="nonmonetary" ? parseProjectBudgetInput(budgetAmount,budgetCurrency) : undefined;
+            monthlyCeilingMinor=mode==="project" && fundingMode!=="nonmonetary" ? parseProjectBudgetInput(budgetAmount,hisMoney?"USD":budgetCurrency) : undefined;
         }catch(error){setBudgetError(String(error.message||error));return;}
         setInput("");
         setPowerHeld("");
@@ -3113,7 +3117,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
         {/* Input: mode is a per-message request, never execution authority. */}
         {canUseTypedModes && <AdvisorRequestToolbar mode={requestMode} onChange={setRequestMode}
             disabled={isLoading || recipientLocked || !hasBootstrapped || loadFailed || saveFailed || sideEffectsBusy || contactsBusy} />}
-        {canUseTypedModes && requestMode==="project" && fundingMode!=="nonmonetary" && <ProjectBudgetInput amount={budgetAmount} onAmount={value=>{setBudgetAmount(value);setBudgetError("");}} currency={budgetCurrency} onCurrency={value=>{setBudgetCurrency(value);setBudgetError("");}} compact disabled={isLoading}/>}
+        {canUseTypedModes && requestMode==="project" && fundingMode!=="nonmonetary" && <ProjectBudgetInput amount={budgetAmount} onAmount={value=>{setBudgetAmount(value);setBudgetError("");}} currency={budgetCurrency} onCurrency={value=>{setBudgetCurrency(value);setBudgetError("");}} hisMoney={hisMoney} compact disabled={isLoading}/>}
         {!scene && <EarthWaits kind="advisor" style={{ color: "#fcd9a8", fontSize: ".82rem", lineHeight: 1.45, margin: 0, padding: ".5rem 1rem" }} />}
         {budgetError && <div role="alert" className="oh-advisor-typed-error">{budgetError}</div>}
         {powerHeld && <div role="alert" className="oh-advisor-typed-error">{powerHeld}</div>}

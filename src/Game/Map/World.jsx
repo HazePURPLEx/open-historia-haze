@@ -803,7 +803,8 @@ function World({ mapRef, terrainEnabled, onInitialIdle }) {
   ]);
 
   const atlasOwner = useAtlasChoice({ globe: isGlobe, background: worldBackground || effectiveBgDeclared,
-    builtin: shownMap.kind === "builtin" && !natGeoDarkActive });
+    // (Another map picked in Settings is shown as it is: the Living Atlas is drawn over the starting one only.)
+    builtin: shownMap.kind === "builtin" && (shownMap.starting || !under) && !natGeoDarkActive });
   const worldStyle = useMemo(() => {
     if (natGeoDarkActive) {
       return natGeoDarkStyle ?? buildWorldStyle(
@@ -1375,7 +1376,8 @@ function World({ mapRef, terrainEnabled, onInitialIdle }) {
       {loading && !basemapTransition.active && (
         <div style={{
           position: "absolute",
-          bottom: 20,
+          // Over the bars at the foot of the screen, not under Search beside them.
+          bottom: "calc(5.5rem + env(safe-area-inset-bottom, 0px))",
           left: "50%",
           transform: "translateX(-50%)",
           zIndex: 5,

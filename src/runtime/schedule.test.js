@@ -360,3 +360,13 @@ test("a plan for a day the planner can't read says so, and is not dropped in sil
   const move = fileScheduleReply(kept.world, "[SCHEDULE] plan update | date: whenever | what: Dinner with Marta", { date: "2016-01-01" });
   assert.deepEqual([move.changed, move.warnings.length], [false, 1]);
 });
+
+test("a routine that begins next Monday begins then", () => {
+  const filed = (line) => fileScheduleReply({}, `[SCHEDULE] routine add | what: Judo | every: every morning | ${line}`, { date: "2019-05-13" });
+  const { from, until } = filed("from: next Monday | until: 30 June").world.schedule.entries[0];
+  assert.deepEqual([from, until], ["2019-05-20", "2019-06-30"]);
+  assert.deepEqual([filed("from: September | until: none").world.schedule.entries[0].from, filed("until: none").warnings], ["2019-09-01", []]);
+  const odd = filed("until: he is bored of it");
+  assert.equal(odd.world.schedule.entries[0].until, "");
+  assert.ok(odd.warnings.some((warning) => warning.includes("he is bored of it")));
+});

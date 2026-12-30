@@ -1,6 +1,6 @@
 /*! Player-owned Project spending authority, with a separate review step. */
-import React, { useState, useRef, useLayoutEffect } from "react";
-import { ECONOMIC_DISPLAY_CURRENCIES, formatEconomicDisplayMinor, formatEconomicDisplayValue } from "../../runtime/economicDisplayCurrency.js";
+import React, { useMemo, useState, useRef, useLayoutEffect } from "react";
+import { ECONOMIC_DISPLAY_CURRENCIES, getActiveEconomicDisplayCurrency, formatEconomicDisplayMinor, formatEconomicDisplayValue } from "../../runtime/economicDisplayCurrency.js";
 import { parseProjectBudgetInput, projectBudgetInputValue, prepareProjectBudgetAmendment, applyProjectBudgetAmendment } from "../../runtime/projectBudgetAuthority.js";
 import { readGameData, readWorldState, mutateWorldState } from "../../runtime/gameState.js";
 import { loadStatSheetDefinition } from "../../runtime/statsSheet.js";
@@ -11,10 +11,13 @@ import { unseenEvents } from "../../runtime/unseenEvents.js";
 import { isSimulationBusy, enterSimulation, endSimulation } from "../AI/simulationStatus.js";
 import { isSharedMultiplayerSession } from "../../multiplayer/client/sharedGameBridge.js";
 import { PROJECT_BENEFIT_VERSION } from "../../runtime/projectEngine.js";
+import { moneyWith } from "./characterScreen.jsx";
+import { personMoneyOf } from "../../runtime/personFunds.js";
+import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { uiString } from "../../runtime/translator.js";
 
-const field={background:"var(--oh-ui-surface, #192b3b)",border:"1px solid var(--oh-ui-line, rgba(255,255,255,.2))",borderRadius:5,color:"inherit",padding:".35rem .45rem",font:"inherit",minWidth:0};
-const label={display:"flex",flexDirection:"column",gap:".3rem",fontSize:".72rem"};
+const field={background:"var(--oh-ui-surface, #192b3b)",border:"1px solid var(--oh-ui-line, rgba(255,255,255,.2))",borderRadius:9,color:"inherit",padding:".45rem .6rem",font:"inherit",minWidth:0};
+const label={display:"flex",flexDirection:"column",gap:".3rem",fontSize:".85rem"};
 const line={display:"flex",alignItems:"center",justifyContent:"space-between",gap:".5rem",flexWrap:"wrap"};
 // Group only the displayed integer part. Keep the underlying decimal text
 // unchanged so exact-cent parsing and the existing approval path stay intact.
@@ -56,28 +59,43 @@ const BudgetAmountInput = ({value,onChange,...props}) => {
     }}/>;
 };
 
-export const ProjectBudgetInput = ({amount,onAmount,currency,onCurrency,disabled=false,amendment=false,compact=false,inputChrome=field}) => (
+// (One person's project is priced in his own money, `hisMoney`: its sign stands before the sum, and there is no currency to choose. The sum is kept
+// as typed: turned from pounds into dollars it would have been a limit other than his.)
+export const ProjectBudgetInput = ({amount,onAmount,currency,onCurrency,hisMoney=null,disabled=false,amendment=false,compact=false,inputChrome=field}) => (
   <div style={{...label, ...(compact?{padding:".35rem .82rem",background:"var(--oh-ui-header, #101a26)"}:{})}}>
     <label style={line}>
-      <span>{uiString("Maximum monthly expenditure")}</span>
-      <span style={{display:"flex",gap:".3rem",flex:"1 1 11rem"}}>
+      <span>{uiString("The most it may cost a month")}</span>
+      <span style={{display:"flex",alignItems:"center",gap:".3rem",flex:"1 1 11rem"}}>
+        {hisMoney?.prefix&&<span data-no-translate>{hisMoney.prefix}</span>}
         <BudgetAmountInput style={{...inputChrome,flex:1,width:"100%",minWidth:0}} value={amount} onChange={onAmount}
-          disabled={disabled} aria-label={uiString("Maximum monthly expenditure")} placeholder={uiString("Optional")}/>
-        <select aria-label={uiString("Currency")} style={{...inputChrome,width:"auto",minWidth:0}} value={currency} disabled={disabled} onChange={e=>onCurrency(e.target.value)}>
+          disabled={disabled} aria-label={uiString("The most it may cost a month")} placeholder={uiString("Optional")}/>
+        {hisMoney?.suffix&&<span data-no-translate>{hisMoney.suffix}</span>}
+        {!hisMoney&&<select aria-label={uiString("Currency")} style={{...inputChrome,width:"auto",minWidth:0}} value={currency} disabled={disabled} onChange={e=>onCurrency(e.target.value)}>
           {ECONOMIC_DISPLAY_CURRENCIES.map(row=><option key={row.code} value={row.code}>{row.code}</option>)}
-        </select>
+        </select>}
       </span>
     </label>
-    <span style={{opacity:.7,fontSize:".66rem"}}>{amendment?uiString("Blank removes the ceiling after approval."):uiString("Optional 30-day ceiling, including overruns and financing.")}</span>
+    <span style={{opacity:.75,fontSize:".78rem"}}>{amendment?uiString("Blank removes the ceiling after approval."):uiString("Leave it empty for no limit. Overruns and loans count towards it.")}</span>
   </div>
 );
 
-const shownCeiling=(plan,currency)=>plan?.monthlyCeilingMinor===undefined?uiString("No ceiling"):formatEconomicDisplayMinor(plan.monthlyCeilingMinor,currency);
-export const ProjectBudgetReviewFacts = ({draft,currency}) => <div style={{display:"flex",flexDirection:"column",gap:".35rem",fontSize:".72rem"}}>
-  <div style={line}><span>{uiString("Current monthly commitment")}</span><strong>{formatEconomicDisplayValue(draft.previousCommitment,currency)}</strong></div>
-  <div style={line}><span>{uiString("Proposed monthly commitment")}</span><strong>{formatEconomicDisplayValue(draft.proposedCommitment,currency)}</strong></div>
-  <div style={line}><span>{uiString("Maximum monthly expenditure")}</span><strong>{shownCeiling(draft.previousPlan,currency)} → {shownCeiling(draft.plan,currency)}</strong></div>
-  <div style={line}><span>{uiString("Base monthly cost")}</span><strong>{formatEconomicDisplayValue(draft.previousPlan.monthlyCost,currency)} → {formatEconomicDisplayValue(draft.plan.monthlyCost,currency)}</strong></div>
+// How `owner`'s own money is written where he is one person whose Fortune pays his projects; null for a country.
+export const useHisMoney = (owner) => {
+  const said = useRuntimeState("world", (world) => JSON.stringify(personMoneyOf(world, owner)), owner);
+  return useMemo(() => JSON.parse(said ?? "null"), [said]);
+};
+export const shownCeilingSum = (minor, currency, hisMoney) => hisMoney ? moneyWith(hisMoney)(minor / 100, { pence: true }) : formatEconomicDisplayMinor(minor, currency);
+// The limit he asked a project within, beside his own message to the Advisor.
+export const AskedCeiling = ({ minor }) => {
+  const game = useRuntimeState("game"), hisMoney = useHisMoney(String(game?.country || ""));
+  return <> · {uiString("The most it may cost a month")}: <span data-no-translate>{shownCeilingSum(minor, getActiveEconomicDisplayCurrency(), hisMoney)}</span></>;
+};
+const shownCeiling=(plan,currency,hisMoney)=>plan?.monthlyCeilingMinor===undefined?uiString("No ceiling"):shownCeilingSum(plan.monthlyCeilingMinor,currency,hisMoney);
+export const ProjectBudgetReviewFacts = ({draft,currency,hisMoney=null,shown=value=>hisMoney?moneyWith(hisMoney)(value,{pence:true}):formatEconomicDisplayValue(value,currency)}) => <div style={{display:"flex",flexDirection:"column",gap:".35rem",fontSize:".72rem"}}>
+  <div style={line}><span>{uiString("Current monthly commitment")}</span><strong>{shown(draft.previousCommitment)}</strong></div>
+  <div style={line}><span>{uiString("Proposed monthly commitment")}</span><strong>{shown(draft.proposedCommitment)}</strong></div>
+  <div style={line}><span>{uiString("The most it may cost a month")}</span><strong>{shownCeiling(draft.previousPlan,currency,hisMoney)} → {shownCeiling(draft.plan,currency,hisMoney)}</strong></div>
+  <div style={line}><span>{uiString("Base monthly cost")}</span><strong>{shown(draft.previousPlan.monthlyCost)} → {shown(draft.plan.monthlyCost)}</strong></div>
   <div style={line}><span>{uiString("Days of work")}</span><strong>{draft.previousPlan.durationDays} → {draft.plan.durationDays}</strong></div>
   <span style={{opacity:.75}}>{uiString("Completed work and historical payments are preserved. Lower funding may slow work or reduce recurring benefits.")}</span>
 </div>;
@@ -106,7 +124,9 @@ export const commitManualBudgetAmendment = async ({draft,campaign}) => {
   }finally{endSimulation();}
 };
 
-export const ProjectBudgetEditor = ({project,displayCurrency,disabled=false,chrome,Chevron}) => {
+export const ProjectBudgetEditor = ({project,displayCurrency:chosenCurrency,hisMoney=null,disabled=false,chrome,Chevron}) => {
+  // (His own money is counted as it stands, which for these sums is what "USD" does.)
+  const displayCurrency=hisMoney?"USD":chosenCurrency;
   const {ghostButtonStyle,accentButtonStyle,inputStyle,smallLabel}=chrome;
   const [open,setOpen]=useState(false);
   const [amount,setAmount]=useState("");
@@ -156,8 +176,8 @@ export const ProjectBudgetEditor = ({project,displayCurrency,disabled=false,chro
   return <section style={{marginTop:".6rem",paddingTop:".55rem",borderTop:"1px solid rgba(255,255,255,0.07)",minWidth:0}}>
     <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:".5rem"}}>
       <div style={{minWidth:0,display:"flex",flexDirection:"column",gap:".2rem"}}>
-        <span style={smallLabel}>{uiString("Maximum monthly expenditure")}</span>
-        <span style={{fontSize:".75rem",fontWeight:600,overflowWrap:"anywhere"}}>{shownCeiling(project.plan,displayCurrency)}</span>
+        <span style={smallLabel}>{uiString("The most it may cost a month")}</span>
+        <span style={{fontSize:".75rem",fontWeight:600,overflowWrap:"anywhere"}}>{shownCeiling(project.plan,displayCurrency,hisMoney)}</span>
       </div>
       <button className="oh-tap-row" style={{...ghostButtonStyle,display:"inline-flex",alignItems:"center",gap:".35rem",flexShrink:0,opacity:disabled||busy ? .5 : 1}}
         type="button" aria-expanded={open} aria-label={uiString("Edit Project budget")} disabled={disabled||busy} onClick={toggle}>
@@ -165,16 +185,16 @@ export const ProjectBudgetEditor = ({project,displayCurrency,disabled=false,chro
       </button>
     </div>
     {open&&<div style={{display:"flex",flexDirection:"column",gap:".5rem",marginTop:".55rem",padding:".65rem",border:"1px solid var(--oh-ui-line, rgba(255,255,255,0.12))",borderRadius:"8px",background:"rgba(255,255,255,0.025)"}}>
-      <ProjectBudgetInput amount={amount} onAmount={change(setAmount)} currency={currency} onCurrency={change(setCurrency)} amendment disabled={busy} inputChrome={inputStyle}/>
+      <ProjectBudgetInput amount={amount} onAmount={change(setAmount)} currency={currency} onCurrency={change(setCurrency)} hisMoney={hisMoney} amendment disabled={busy} inputChrome={inputStyle}/>
       {project.plan.benefitVersion===PROJECT_BENEFIT_VERSION&&<>
-        <label style={label}>{uiString("New base monthly cost (optional)")} ({currency})
+        <label style={label}>{uiString("New base monthly cost (optional)")}{!hisMoney&&` (${currency})`}
           <BudgetAmountInput style={inputStyle} value={cost} onChange={change(setCost)} disabled={busy}/>
         </label>
         {!project.established&&<label style={label}>{uiString("New duration in days (optional)")}
           <input style={inputStyle} inputMode="numeric" maxLength={4} value={duration} onChange={e=>change(setDuration)(e.target.value)} disabled={busy}/>
         </label>}
       </>}
-      {review&&<ProjectBudgetReviewFacts draft={review.draft} currency={currency}/>}
+      {review&&<ProjectBudgetReviewFacts draft={review.draft} currency={currency} hisMoney={hisMoney}/>}
       {error&&<div role="alert" style={{color:"#fca5a5"}}>{error}</div>}
       <div style={{display:"flex",justifyContent:"flex-end"}}>
         <button className="oh-tap-row" style={{...accentButtonStyle,opacity:disabled||busy ? .5 : 1}} type="button" disabled={disabled||busy}

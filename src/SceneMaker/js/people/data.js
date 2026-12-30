@@ -2,6 +2,14 @@
 const T = { u8: Uint8Array, i8: Int8Array, u16: Uint16Array, f32: Float32Array };
 const un = (z) => (z >>> 1) ^ -(z & 1);
 
+// A head made on the shared mesh (tools/scene-maker-heads/blend, made) has its triangles and its places on the picture in common with every other one of them: they are in the file of that mesh alone (`meta.mesh`), and each head gets its own copy.
+const COMMON = ["uv", "I"], meshes = new Map();
+const meshOf = (url, name, onBytes) => {
+  const at = String(url).replace(/[^/]*$/, `${name}.bin`);
+  if (!meshes.has(at)) meshes.set(at, openPack(at, onBytes).then((S) => Object.fromEntries(COMMON.map((k) => [k, S[k]]))).catch((e) => { meshes.delete(at); throw e; }));
+  return meshes.get(at);
+};
+
 export const openPack = async (url, onBytes) => {
   const res = await fetch(url);
   if (!res.ok) throw new Error(`${url}: ${res.status}`);
@@ -26,6 +34,7 @@ export const openPack = async (url, onBytes) => {
     for (let c = 0, p = 0; c < k; c++) for (let i = 0, v = 0; i < rows; i++, p++) { v += un(b[p] | (b[p + count] << 8)); a[i * k + c] = v * s; }
     out[e.n] = a;
   }
+  if (head.meta?.mesh) { const S = await meshOf(url, head.meta.mesh, onBytes); for (const k of COMMON) out[k] ??= S[k].slice(); }
   return out;
 };
 

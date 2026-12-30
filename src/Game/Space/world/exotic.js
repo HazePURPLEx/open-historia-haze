@@ -27,7 +27,7 @@ export const HOME_LOOKS = Object.freeze({
   forge: ball(12, ["#0c0a0a", "#1c1817", "#332a26", "#ff7a22"], { side: [-0.7, 0.4, 0.45], air: [0, 40, 0, 0], style: "strata" }),
   mind: ball(13, ["#0e1114", "#1c2126", "#30383f", "#8fd0e4"], { wide: 1.1, side: [-0.75, 0.42, 0.45], air: [0, 40, 0, 0], style: "cracks" }),
   hurn: ball(14, ["#5c2312", "#a04a24", "#c27a48", "#6e2c18"], { side: [-0.8, 0.3, 0.3], air: [14, 55, 3, 0], style: "dunes" }),
-  liss: ball(15, ["#1f7f86", "#48b0a8", "#d8d2b0", "#5a8a5c"], { wide: 1.35, side: [-0.62, 0.4, 0.62], air: [80, 75, 95, 40], sea: [1, 2, 1.7], water: 84, haze: 60 }),
+  liss: ball(15, ["#1f7f86", "#48b0a8", "#d8d2b0", "#5a8a5c"], { wide: 1.35, side: [-0.62, 0.4, 0.62], air: [80, 75, 95, 62], sea: [1, 2, 1.7], water: 84, haze: 60 }),
   kessari: ball(0, ["#7a5228", "#c08a4a", "#e2bd82", "#4d3420"], { side: [-0.78, 0.36, 0.4], air: [40, 78, 4, 4], style: "dunes" }),
   green: ball(0, ["#21401f", "#3d6b30", "#7f9a4e", "#2c5247"], { side: [-0.7, 0.4, 0.5], air: [84, 66, 62, 90], sea: [0.55, 1.15, 1.05], water: 48, haze: 40 }),
   naiun: ball(0, ["#0e1c33", "#1d4468", "#2f6fa8", "#3a3a5c"], { side: [-0.7, 0.42, 0.5], air: [82, 70, 60, 20], sea: [0.35, 0.8, 1.4], water: 96, haze: 50 }),

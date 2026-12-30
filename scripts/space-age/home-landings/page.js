@@ -12,8 +12,9 @@ import { placeAt } from "../../../src/runtime/space/places.js";
 
 const renderer = new THREE.WebGLRenderer(), RAD = Math.PI / 180, up = ({ lng, lat }) => [Math.sin(lng * RAD) * Math.cos(lat * RAD), Math.sin(lat * RAD), Math.cos(lng * RAD) * Math.cos(lat * RAD)];
 const off = (a, b) => { const p = up(a), q = up(b); return Math.acos(Math.min(1, p[0] * q[0] + p[1] * q[1] + p[2] * q[2])) / RAD; };
+// (Among hills in steps a field is raised at each landing place, in the middle of the sea too: they are left out here, but for the first, which has a bay cut for it.)
 /** How far over the water the ground lies, in metres, as he sees it from his ship; `home`: "" for the world as it is before its people are met. */
-const groundFor = async (place, home) => { const made = await placeToFly({ place, bars: barsNow(placeAt(place).bars), home, marks: [] }), { maps, look } = groundOf(made.world, renderer), [ball] = made.balls, radius = ball.r * ball.km * 1000, heights = createHeights({ maps, look, radius }); return { radius, at: (one, fine = 2) => { const { high, water } = heights.at(...up(one), fine); return high - Math.max(water, look.sea); } }; };
+const groundFor = async (place, home) => { const made = await placeToFly({ place, bars: barsNow(placeAt(place).bars), home, marks: [] }), { maps, look } = groundOf(made.world, renderer), [ball] = made.balls, radius = ball.r * ball.km * 1000, heights = createHeights({ maps, look: look.steps ? { ...look, steps: { ...look.steps, places: look.steps.places.slice(0, 1) } } : look, radius }); return { radius, at: (one, fine = 2) => { const { high, water } = heights.at(...up(one), fine); return high - Math.max(water, look.sea); } }; };
 window.homes = () => homeWorlds().map((place) => [place, GREAT_HOMES[place]?.look || `y${peopleOn(place)?.n}`]);
 /** Those of a world's landing places that lie in water: [[id, metres]]. */
 window.wet = async (place, home) => { const { at } = await groundFor(place, home); return landsOn(place).map((one) => [one.id, Math.round(at(one))]).filter(([, high]) => high <= 1); };

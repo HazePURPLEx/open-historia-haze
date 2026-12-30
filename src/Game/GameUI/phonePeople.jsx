@@ -1,6 +1,6 @@
 /*! Open Historia — his phone's Contacts and Memories © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Everyone on his cards by what they are to him, each opening a card of their own: how they get on, how they met, their
-// next plan together, and what he can do from there. Memories is him and one person over time (phoneLife.js memoriesOf).
+// next plan together, and what he can do from there. Memories is him and one person over time (phoneLife.js memoriesIn).
 // Their full page is the Inner Circle's (circle.jsx), which changes it.
 import React, { useEffect, useMemo, useState } from "react";
 import { expectingOf } from "../../runtime/expecting.js";
@@ -9,9 +9,10 @@ import { atLeast } from "../../runtime/ages.js";
 import { markLabel } from "../../runtime/marks.js";
 import { useRace } from "./raceTag.jsx";
 import { formatGameDateReadable } from "../../runtime/gameDates.js";
+import { shortDay } from "./shortDay.js";
 import { doesOf, findPerson } from "../../runtime/circle.js";
 import { plansWith } from "../../runtime/phoneReplies.js";
-import { dayWord, memoriesOf, noNumberOf } from "../../runtime/phoneLife.js";
+import { dayWord, memoriesIn, noNumberOf } from "../../runtime/phoneLife.js";
 import { robotTexting, roleOfRobot } from "../../runtime/robotPeople.js";
 import { jobText, talkersOf } from "../../runtime/workers.js";
 import { whenInDay } from "../../runtime/schedule.js";
@@ -62,7 +63,7 @@ const Told = ({ label, theirs = false, children }) => (children ? (
     <div data-no-translate style={{ color: INK, fontSize: "0.8rem", lineHeight: 1.45, marginTop: "0.1rem" }}>{theirs ? children : toYou(children)}</div>
   </div>
 ) : null);
-const planText = (plan, today) => [plan.what, [dayWord(plan.date, today) || formatGameDateReadable(plan.date, "D MMM"), whenInDay(plan)].filter(Boolean).join(", "), plan.where && !plan.what.toLowerCase().includes(plan.where.toLowerCase()) ? plan.where : ""].filter(Boolean).join(" · ");
+const planText = (plan, today) => [plan.what, [dayWord(plan.date, today) || shortDay(plan.date), whenInDay(plan)].filter(Boolean).join(", "), plan.where && !plan.what.toLowerCase().includes(plan.where.toLowerCase()) ? plan.where : ""].filter(Boolean).join(" · ");
 
 const ContactCard = ({ person, world, today, onBack, onMessage, onCall, onGift, onMemories, fullPage }) => {
   const alive = person.status !== "dead";
@@ -137,7 +138,10 @@ const KIND_TONE = { met: "#86efac", stage: "#f9a8d4", gift: "#fbbf24", plan: "#6
 export const MemoriesApp = ({ world, circle, start = "", onHome, onReading = null }) => {
   const [open, setOpen] = useState(start);
   useEffect(() => { onReading?.(open || ""); }, [open, onReading]);
-  const kept = circle.people.map((person) => ({ person, rows: memoriesOf(world, person.name) })).filter(({ person, rows }) => rows.length && (person.stage || person.group !== "people"));
+  const kept = useMemo(() => {
+    const rowsOf = memoriesIn(world);
+    return circle.people.map((person) => ({ person, rows: rowsOf(person.name) })).filter(({ person, rows }) => rows.length && (person.stage || person.group !== "people"));
+  }, [world, circle]);
   const chosen = open ? kept.find(({ person }) => person.name === open) : null;
   if (open) {
     return (

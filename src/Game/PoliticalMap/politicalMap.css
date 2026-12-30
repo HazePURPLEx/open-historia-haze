@@ -53,6 +53,8 @@
 @media (min-width: 761px) { .oh-flat-player { bottom: calc(5rem + var(--oh-bars-up, 0px) + env(safe-area-inset-bottom, 0px)); left: calc(15.4rem + env(safe-area-inset-left, 0px)); position: fixed; }
   /* (As wide as the card at the right leaves it: 5.25rem and its 23.2rem.) */
   .oh-flat[data-card] .oh-flat-player { max-width: max(15rem, calc(100vw - 44.6rem - var(--oh-right-drawer-safe-offset, 0px))); } }
+/* (Beside the phone while that is out: phone.jsx has its size.) */
+@media (min-width: 761px) { body:has([data-oh-phone=beside]) .oh-flat:not([data-events]) .oh-flat-player { left: calc(1.25rem + max(17.5rem, min(46rem, 100vh - 9rem - 1.4 * var(--oh-bars-up, 0px)) * 9 / 19)); } }
 .oh-flat-player { background: var(--card); border: 1px solid var(--rule); border-radius: 14px; box-sizing: border-box; display: grid; gap: 8px; max-width: 100%; padding: 10px 12px; pointer-events: auto; width: 29rem; }
 .oh-flat-player-row { align-items: center; display: flex; gap: 8px; }
 .oh-flat-player-row input { accent-color: var(--you); cursor: pointer; flex: 1; height: 44px; margin: 0; min-width: 4rem; }
@@ -185,10 +187,15 @@
   .oh-flat-top .oh-flat-watch { border-radius: 22px; white-space: normal; }
   .oh-flat-layers { flex-wrap: nowrap; overflow-x: auto; padding: 3px; scrollbar-width: none; width: 100%; }
   .oh-flat-layers button { flex: none; }
+  .oh-space-words { -webkit-box-orient: vertical; display: -webkit-box; -webkit-line-clamp: 3; overflow: hidden; }
+  .oh-space-words[data-whole] { -webkit-line-clamp: none; }
   .oh-flat-zoom { bottom: calc(5.9rem + env(safe-area-inset-bottom, 0px)); flex-wrap: wrap-reverse; left: 14px; max-width: 15rem; }
   .oh-flat[data-card] .oh-flat-zoom { display: none; }
   /* (Over the bar of six, whose own two buttons are to its right: GameUI/window/bar.css.) */
-  .oh-flat[data-bar] .oh-flat-zoom { bottom: calc(5.1rem + env(safe-area-inset-bottom, 0px)); max-width: min(15rem, calc(100vw - 9.6rem - 14px)); }
+  /* (Those beside "Whole world" stand over the switch between the maps, which lay across the end of "Look back". The map is pressed between them.) */
+  .oh-flat[data-bar] .oh-flat-zoom { bottom: calc(5.1rem + env(safe-area-inset-bottom, 0px)); max-width: calc(100vw - 28px); pointer-events: none; row-gap: 4.6rem; }
+  .oh-flat[data-bar] .oh-flat-zoom button { pointer-events: auto; }
+  .oh-flat[data-bar] .oh-flat-zoom > button:nth-child(3) { margin-right: calc(100vw - 14rem - 28px); }
   .oh-flat-player { width: 100%; }
   .oh-flat-player-row button { padding: 8px 12px; }
   .oh-flat-said { left: 50%; bottom: calc(9rem + env(safe-area-inset-bottom, 0px)); max-width: calc(100vw - 3rem); }
@@ -199,5 +206,10 @@
   .oh-flat-card h2 { font-size: 23px; }
   .oh-flat-card dl { margin-top: 8px; }
   .oh-flat-card dl > div { padding: 7px 0; }
+}
+/* (The narrower phones: the three have to end before the button Phone, and those over them before the one that finds him.) */
+@media (max-width: 400px) {
+  .oh-flat[data-bar] .oh-flat-zoom { column-gap: 5px; left: 10px; }
+  .oh-flat[data-bar] .oh-flat-zoom button { padding-inline: 8px; }
 }
 

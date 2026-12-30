@@ -8,6 +8,7 @@ import { readShips } from "../ships/pictures.js";
 import { coarseSlowly } from "../streets/coarse.js";
 import { createBroad, createTreeShapes, many as manyOf } from "../walk/green.js";
 import { createVehicles } from "../walk/vehicles.js";
+import { kindsIn, parted } from "./apart.js";
 import { freighterParts, makePort, TREES } from "./build.js";
 import { makeLaunch } from "./launch.js";
 import { launchTrees } from "./launchGround.js";
@@ -17,7 +18,7 @@ import { BUILT } from "./places.js";
 import { createPortPeople } from "./people.js";
 import { BERTHS, builtOf, fieldOf, HALL, offField, PARKED, portAxes, ROAD_LONG } from "./plan.js";
 import { createStands } from "./stands.js";
-import { portStuff } from "./stuff.js";
+import { isGround, portStuff } from "./stuff.js";
 import { createVapour } from "./vapour.js";
 
 const FILE = `${import.meta.env?.BASE_URL || "/"}space-age/ships.bin`, V = (v) => new Vector3(...v);
@@ -55,14 +56,16 @@ export const makePortScene = function* ({ all, heights, port, shadows = true, fo
   const { radius } = heights, axes = portAxes(port), up = V(axes.up), east = V(axes.east), south = V(axes.south), group = new Group(), turn = new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(east, up, south)), high = port.high, many = Math.min(BERTHS.length, port.freighters || 0), p = new Vector3();
   const on = (x, z) => p.copy(up).multiplyScalar(radius).addScaledVector(east, x).addScaledVector(south, z).normalize(), own = new Matrix4();
   const said = [heights.warm(...up.toArray()), heights.lushAt(...up.toArray())], kind = builtOf(...said), its = BUILT[kind], stuff = portStuff(all, { lies: its.lies, wet: its.wet, wall: its.wall[1], ships: many, plan: port.launch ? "launch" : "port" }), field = fieldOf(many); yield; const ground = (x, z) => { const { x: a, y: b, z: c } = on(x, z); return heights.at(a, b, c, 1.3).high - high; }; const parts = yield* (port.launch ? makeLaunch({ kind, ground, lands: port.launch === "lands" }) : makePort({ kind, ground, freighters: many, busy: port.busy ?? 1 })), all_ = parts.map(([name, shape]) => ({ name, shape }));
-  const add = (shape, x = 0, z = 0) => { const mesh = new Mesh(shape, stuff); mesh.position.set(x, 0, z); mesh.castShadow = mesh.receiveShadow = shadows; group.add(mesh); return mesh; }; for (const [name, shape] of parts) { const mesh = add(shape); if (name === "field") mesh.castShadow = false; yield; }
-  if (many) { let had = null; fetch(FILE).then((one) => one.arrayBuffer()).then((buffer) => { had = readShips(buffer); }).catch((error) => { console.warn("[port]", error); had = false; }); while (had === null) yield "wait"; if (had) { const shape = yield* freighterParts(had.ships.freighter, had.paint, SHIP_METRES.freighter); for (let n = 0; n < many; n += 1) { add(shape, ...BERTHS[n]); all_.push({ name: "ship", shape, x: BERTHS[n][0], z: BERTHS[n][1] }); } } }
+  // (Each shape in two, its concrete and the rest; what they are drawn by is made once all of them are there.)
+  const built = [], add = function* (name, shape, spots = [[0, 0]]) { const two = yield* parted(shape, name === "field" ? () => true : isGround); two.forEach((its, n) => { if (its) built.push({ shape: its, of: n, spots, casts: name !== "field" }); }); }; for (const [name, shape] of parts) { yield* add(name, shape); yield; }
+  if (many) { let had = null; fetch(FILE).then((one) => one.arrayBuffer()).then((buffer) => { had = readShips(buffer); }).catch((error) => { console.warn("[port]", error); had = false; }); while (had === null) yield "wait"; if (had) { const shape = yield* freighterParts(had.ships.freighter, had.paint, SHIP_METRES.freighter); yield* add("ship", shape, BERTHS.slice(0, many)); for (let n = 0; n < many; n += 1) all_.push({ name: "ship", shape, x: BERTHS[n][0], z: BERTHS[n][1] }); } }
+  const both = [0, 1].map((n) => { const uses = kindsIn(built.filter((one) => one.of === n).map((one) => one.shape)); return uses.length ? stuff.of(uses) : null; }), ours = new Set(both); for (const { shape, of, spots, casts } of built) for (const [x, z] of spots) { const mesh = new Mesh(shape, both[of]); mesh.position.set(x, 0, z); mesh.receiveShadow = shadows; mesh.castShadow = shadows && casts; group.add(mesh); } yield;
   const steam = port.launch ? createVapour(all, OFF_IT) : many ? createVapour(all, BERTHS.slice(0, many).flatMap(([bx, bz]) => STEAM.map(([x, y, z, ...more]) => [bx + x, y, bz + z, ...more]))) : null; if (steam) group.add(steam.mesh); const glows = createGlows(all, port.launch ? launchLamps() : lampsOf(many)); group.add(glows.points);
-  const fleet = createVehicles({ sharp: 512 }); yield; const { own: own_, seen, spots: cars } = yield* parked(fleet, group, shadows, port.launch ? 0.7 : 0.15 + 0.4 * (port.busy ?? 1), !!port.launch); yield; const trees = port.launch ? launchTrees(kind) : its.trees ? TREES : [], wood = trees.length ? planted(all, group, shadows, trees) : null; yield; const stands = yield* createStands({ parts: all_, freighters: many, trees, cars, launch: !!port.launch }); let zero = 0, lit = 0;
+  const fleet = createVehicles({ sharp: 512, parked: true }); yield; const { own: own_, seen, spots: cars } = yield* parked(fleet, group, shadows, port.launch ? 0.7 : 0.15 + 0.4 * (port.busy ?? 1), !!port.launch); yield; const trees = port.launch ? launchTrees(kind) : its.trees ? TREES : [], wood = trees.length ? planted(all, group, shadows, trees) : null; yield; const stands = yield* createStands({ parts: all_, freighters: many, trees, cars, launch: !!port.launch }); let zero = 0, lit = 0;
   // (From here to the port's own metres, and how high here a height of its own is.)
   const into = (x, z) => p.set(x, zero, z).applyMatrix4(own), up_ = (x, y, z) => { const { elements: e } = group.matrixWorld; return e[1] * x + e[5] * y + e[9] * z + e[13]; };
   // (What stands there, as it is drawn from afar. Three ships are one shape.)
-  const afar = [], made_ = new Map(); for (const mesh of group.children) { const { geometry: shape } = mesh; if (mesh.material !== stuff || (shape.index?.count ?? shape.attributes.position.count) / 3 < LARGE) continue; if (!made_.has(shape)) { const its = yield* coarseSlowly(shape, ROUGH, true); if (its !== shape) own_.push(its); made_.set(shape, its); yield; } afar.push([mesh, shape, made_.get(shape)]); }
+  const afar = [], made_ = new Map(); for (const mesh of group.children) { const { geometry: shape } = mesh; if (!ours.has(mesh.material) || (shape.index?.count ?? shape.attributes.position.count) / 3 < LARGE) continue; if (!made_.has(shape)) { const its = yield* coarseSlowly(shape, ROUGH, true); if (its !== shape) own_.push(its); made_.set(shape, its); yield; } afar.push([mesh, shape, made_.get(shape)]); }
   let rough = false; const roughly_ = (is) => { if (is === rough) return false; rough = is; for (const [mesh, fine, less] of afar) mesh.geometry = is ? less : fine; return true; };
   const people = folk ? createPortPeople({ base: folk, stands, ships: many, kind, launch: !!port.launch, out: (x, z, y) => { p.set(x, y, z).applyMatrix4(group.matrixWorld); return [p.x, p.y, p.z]; } }) : null;
   return {

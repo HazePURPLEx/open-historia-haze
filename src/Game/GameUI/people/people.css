@@ -32,7 +32,7 @@
 .oh-people-screen .oh-person-want { font-size: 1.1rem; font-weight: 700; }
 .oh-people-screen .oh-person-page .pol-line { border-top: 1px solid var(--line); font-size: .98rem; padding: .5rem 0; }
 .oh-people-screen .oh-person-page small + .pol-line { border-top: none; }
-.oh-people-screen .oh-person-page .pol-line > :is(span, label) { color: var(--soft); flex: 0 1 44%; max-width: none; }
+.oh-people-screen .oh-person-page .pol-line > :is(span, label) { color: var(--soft); flex: 0 1 auto; max-width: 62%; }
 .oh-people-screen .pol-line > b { flex: 1; }
 .oh-person-two, .oh-person-two > div { align-content: start; display: grid; gap: .8rem; }
 .oh-person-two { align-items: start; grid-template-columns: repeat(2, minmax(0, 1fr)); }

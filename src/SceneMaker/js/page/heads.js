@@ -2,6 +2,9 @@
 import { soundHead } from "../people/heads.js"; import { LOOKS_LIKE } from "../move/face.js"; import { beardWhole, canMix, mixOf } from "../people/mixed.js";
 
 export const headsFor = (heads, who) => (heads || []).filter((h) => h.who === who);
+const plain = (t) => String(t || "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
+/** Is that this head's name, or a part of it? Capitals and accents don't matter; with nothing written, every head is. */
+export const named = (head, words) => plain(head.name).includes(plain(words));
 /** Puts a head on a look. */
 export const putHead = (look, who, key) => { const head = soundHead(who, key); if (head) look.head = head; else delete look.head; return look; };
 /** Does this work on her with that head on? (`head`: its line in WHOLE_HEADS, or null for our own face, on which everything works.)
@@ -27,8 +30,8 @@ export const describedOn = (look, head, got, shapes) => setOnHead(look, head, (r
   if (can(head, "face")) rec.shape = Object.fromEntries(shapes.filter((s) => s.group === "Face" && moves(head, s) && typeof got.shape?.[s.key] === "number" && got.shape[s.key] !== s.default).map((s) => [s.key, got.shape[s.key]])); for (const k of ["skin", "eyes", "makeup"]) if (can(head, k) && got.look?.[k] !== undefined) rec[k] = got.look[k];
 });
 const said = (list) => (list.length > 1 ? `${list.slice(0, -1).join(", ")} and ${list.at(-1)}` : list[0] || ""), big = (t) => t.charAt(0).toUpperCase() + t.slice(1);
-/** A face that such a head can make: it smiles and shuts its eyes, and nothing else. */
-export const canMake = (key) => { const f = LOOKS_LIKE[key] || {}; return key === "calm" || ["smile", "smirk", "blink", "blinkL", "blinkR"].some((k) => f[k] > .1); };
+/** A face that such a head can make: it smiles, shuts its eyes, moves its brows and lets the corners of its mouth hang. */
+export const canMake = (key) => { const f = LOOKS_LIKE[key] || {}; return key === "calm" || ["smile", "smirk", "blink", "blinkL", "blinkR", "browUp", "browIn", "browL", "frown", "down"].some((k) => f[k] > .1); };
 const NAMES = [["hair", "hair"], ["skin", "skin colour"], ["eyes", "eye colour"], ["makeup", "make-up"]];
 export const headWords = (W, head) => {
   const off = NAMES.filter(([k]) => !can(head, k)).map(([, l]) => l), own = [...(can(head, "face") ? [] : ["face"]), ...off];

@@ -18,6 +18,17 @@
 .oh-walk-keys { background: rgba(15, 19, 24, .7); border-radius: 12px; color: #d3d8dc; font-size: .9rem; left: calc(1rem + env(safe-area-inset-left, 0px)); padding: .45rem .9rem; pointer-events: none; position: absolute; top: calc(1rem + env(safe-area-inset-top, 0px)); }
 .oh-walk-keys kbd:not(:first-child) { margin-left: .5rem; }
 .oh-walk-keys kbd:nth-child(-n + 4) { margin-left: 0; }
+/* In a narrow window the keys go under the buttons at the top right, and the time up into their place. */
+@media (max-width: 48rem) {
+  .oh-walk-time { top: calc(1rem + env(safe-area-inset-top, 0px)); }
+  .oh-walk-keys { top: calc(4.25rem + env(safe-area-inset-top, 0px)); }
+  .oh-walk-over > :is(.oh-walk-said, .oh-aboard-says) { top: 8rem; }
+}
+@media (max-width: 42rem) {
+  .oh-walk-time { top: calc(4.25rem + env(safe-area-inset-top, 0px)); }
+  .oh-walk-time ~ .oh-walk-keys { top: calc(7.25rem + env(safe-area-inset-top, 0px)); }
+  .oh-walk-over > .oh-walk-said { top: 11rem; }
+}
 
 .oh-walk-said, .oh-walk-how { background: var(--back); border-radius: 12px; font-weight: 600; left: 50%; padding: .6rem 1rem; position: absolute; top: 5rem; transform: translateX(-50%); }
 .oh-walk-how { bottom: 8rem; font-weight: 500; top: auto; }

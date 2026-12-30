@@ -26,6 +26,8 @@
 .oh-space-line input, .oh-space-line select { background: rgba(0, 0, 0, .3); border: 1px solid rgba(244, 241, 234, .2); border-radius: 9px; box-sizing: border-box; color: var(--ink); font-family: inherit; font-size: .92rem; font-weight: 600; min-height: 2.3rem; min-width: 0; padding: .3rem .65rem; width: 12.5rem; }
 .oh-space-line select option { background: #171b20; }
 .oh-space-line:has(select), .oh-space-line:has(input) { padding: .2rem 0; }
+.oh-space-line.is-under { align-items: stretch; flex-direction: column; gap: .25rem; }
+.oh-space-line.is-under select { width: 100%; }
 .oh-space-line > div { display: flex; gap: .35rem; }
 .oh-space-line > div button { background: transparent; border: 1px solid rgba(244, 241, 234, .2); border-radius: 999px; color: var(--soft); cursor: pointer; font-family: inherit; font-size: .88rem; font-weight: 700; min-height: 2.2rem; min-width: 2.8rem; padding: .2rem .7rem; }
 .oh-space-line > div button[aria-pressed=true] { background: rgba(214, 165, 75, .14); border-color: var(--gold); color: var(--ink); }

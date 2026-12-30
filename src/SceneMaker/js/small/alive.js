@@ -32,11 +32,11 @@ const reach = (h, by) => {
   wrist.parent.getWorldQuaternion(q2); wrist.quaternion.copy(q2.invert().multiply(lay)); wrist.updateMatrixWorld(true);
 };
 const mid = (p, w, o) => { p[w].eyeL.getWorldPosition(o); p[w].eyeR.getWorldPosition(A); return o.add(A).multiplyScalar(.5); }, seen = V(), from = V();
-export const tell = ({ long, states = {}, score, late = {}, slides = [], breathe = 1, then = null, each = null }) => {
+export const tell = ({ long, states = {}, score, late = {}, slides = [], breathe = 1, then = null, each = null, done = null }) => {
   const list = Object.fromEntries(WHO.map((w) => [w, beats(score, states, w, late[w] || 0)])), I = Object.fromEntries(KEYS.map((k, i) => [k, i + 6])); let people = null, all = null;
   const start = (o) => { people = o.people; for (const w of WHO) people[w].root.updateMatrixWorld(true); all = hands(people); for (const h of all) { const s = slides.find((x) => x.who === h.w && x.k === h.k); h.slide = null; if (!s) continue; if (s.on === null) { h.on = null; h.m = h.chain[2].matrixWorld.clone(); } h.slide = s.by ? V().set(...s.by) : null; if (s.to) { const you = people[other(h.w)].bones; h.slide = V().setFromMatrixPosition(you[s.to[1]].matrixWorld).sub(V().setFromMatrixPosition(you[s.to[0]].matrixWorld)).multiplyScalar(s.to[2]); } } then?.(o); };
   const move = ({ t, add, face, breath }) => {
-    const v = Object.fromEntries(WHO.map((w) => [w, now(list[w], t, long)])), laid = t === 0; if (laid) people = null;
+    const v = Object.fromEntries(WHO.map((w) => [w, now(list[w], t, long)])), laid = t === 0; if (laid) people = all = null;
     for (const w of WHO) { const o = v[w], a = w === "him" ? 0 : 1.7, hold = o[I.hold], air = (breath[w] * .8 * (1 - hold) + hold * 1.1) * breathe, laugh = o[I.laugh] * (Math.sin(t * 17 + a) * .5 + Math.sin(t * 11.3 + a) * .5) * (.6 + .4 * Math.sin(t * 1.9 + a)), free = 1 - o[I.kiss], drift = [Math.sin(t * .47 + a) * .9, Math.sin(t * .33 + a * 2) * 1.1, Math.sin(t * .39 + a * 3) * .9];
       if (!laid) bend(add, w, { neck: [0, 1, 2].map((i) => o[i] + free * drift[i] + (i ? 0 : air * 1.1 + laugh * .9)), body: [o[3] - air * 1.1 + laugh * .8, o[4], o[5]] });
       const k = o[I.kiss], beat = .5 + .5 * Math.sin(t * 1.45 + a), said = { open: k * (.05 + .1 * beat) + o[I.laugh] * .28, round: k * (.24 + .16 * (1 - beat)), press: k * .3 * (1 - beat), smile: Math.min(1, o[I.smile] + o[I.laugh] * .35), browUp: o[I.brow] + (1 - o[I.shut]) * .05, shut: Math.max(o[I.shut], o[I.laugh] * .5) }; face(w, said); }
@@ -46,5 +46,7 @@ export const tell = ({ long, states = {}, score, late = {}, slides = [], breathe
     each?.(Object.fromEntries(WHO.map((w) => [w, Object.fromEntries(KEYS.map((k) => [k, v[w][I[k]]]))])));
     for (const w of WHO) { const y = other(w), b = people[w].bones.head; G.copy(b.matrixWorld).invert(); mid(people, y, seen); T.set(...people[y].mouth.lips).applyMatrix4(people[y].bones.head.matrixWorld); seen.lerp(T, Math.min(1, Math.max(0, v[w][I.eyes]))).applyMatrix4(G); mid(people, w, from).applyMatrix4(G); seen.sub(from); people[w].setFace({ lookX: Math.min(1.25, Math.max(-1.25, Math.atan2(seen.x, Math.max(.02, seen.z)) / .5)), lookY: Math.min(1.1, Math.max(-1.1, Math.atan2(seen.y, Math.hypot(seen.x, seen.z)) / .38)) }); }
   };
-  return { move, start };
+  // Once these two are gone: a scene is there as long as the page is, and would hold on to the last two it was shown with, and to all their pictures. (Where it is shown with two others by now, it is theirs.)
+  const forget = (whose) => { if (whose !== people) return; people = all = null; done?.(); };
+  return { move, start, forget };
 };

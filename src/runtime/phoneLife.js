@@ -6,6 +6,9 @@
 // Pure, and runs in bare node.
 
 import { spaceAYear } from "./space/program.js";
+import { allowancesFor } from "./affairs.js";
+import { aiTakings } from "./ais.js";
+import { giftRoyaltiesFor } from "./paragonsLedger.js";
 import { ageOn, bornFromAge, hasStopped, isAgeless, normalizeBorn } from "./ages.js";
 import { CIRCLE_MOST, STAGES, isStranger, knowsAge, normalizeCircle, withPerson } from "./circle.js";
 import { researchAYear } from "./science.js";
@@ -98,10 +101,15 @@ const streetsAYear = (world, date) => {
   const to = isGameDate(date) ? addGameDays(date, 365) : "";
   return Math.round((to ? turfPaymentsFor(world?.character, date, to).filter((one) => !one.to).reduce((sum, one) => sum + one.amount, 0) : 0) + tradeMonth(world, "", { his: true }) * 12);
 };
+// What comes in untaxed and by the day, for him and not for one of his identities: royalties on his gifts and what a lover pays him (GitHub report 249).
+const paidByTheDay = (world, date) => {
+  const to = isGameDate(date) ? addGameDays(date, 365) : "";
+  return to ? [...giftRoyaltiesFor(world?.character, date, to), ...allowancesFor(world?.household, date, to)].filter((one) => !one.to).reduce((sum, one) => sum + one.amount, 0) : 0;
+};
 // What a year brings him and costs him, by the whole of his records: { in, out, tax, own }. The one sum for the Overview, the Wealth page and
 // the phone's Bank, which each left something else out (BUGS.md B-64).
 export const moneyAYear = (world, player = "", { date = "" } = {}) => {
-  const own = hisOwnBusinesses(world, player, { date }), streets = streetsAYear(world, date), sums = yearlyMoney(world?.character, player, { press: pressOfficerOf(world)?.salary || 0, units: keepAYear(world?.hisUnits, date, keepPart(world)), own, space: spaceAYear(world, date), seats: seatsAYear(world, date), given: followersYear(world, date) });
+  const own = hisOwnBusinesses(world, player, { date }), streets = streetsAYear(world, date), sums = yearlyMoney(world?.character, player, { press: pressOfficerOf(world)?.salary || 0, units: keepAYear(world?.hisUnits, date, keepPart(world)), own, space: spaceAYear(world, date), seats: seatsAYear(world, date), given: followersYear(world, date) + paidByTheDay(world, date), trading: aiTakings(world?.character, 365).reduce((sum, one) => sum + one.amount, 0), date });
   const research = researchAYear(world?.science, normalizeCharacter(world?.character).settings.fortuneStat);
   return { ...sums, in: sums.in + streets, out: sums.out + research, own, streets, research };
 };
@@ -224,7 +232,10 @@ export const businessesOf = (world, player = "") => {
     if (growing && month < 0) alerts.push(firmSays(venture, { owners, routines, held: holds })?.says || "It's losing money.");
     const short = needed > 0 && staffCover(venture, boost) < 1 ? `Short of staff: it has ${Number(venture.staff) || 0} and needs ${needed}.` : "";
     if (short) alerts.push(short);
-    if (growing && venture.quality < 40) alerts.push("Its quality is low, so people are leaving.");
+    // (One that grows past what its people can look after stops there, and falls back, month after month: said before it does.)
+    const soon = grows > 0 && !short ? staffNeeded({ ...venture, audience: venture.audience + grows }, boost) : 0;
+    if (soon > (Number(venture.staff) || 0)) alerts.push(`It's about to outgrow its people. With ${soon} on its staff it would keep growing.`);
+    if (growing && venture.quality < 40) alerts.push(grows > 0 ? "Its quality is low, so fewer people stay." : "Its quality is low, so people are leaving.");
     if ((isPlace(venture) || isClientWork(venture)) && priceOver(venture) > 1.05) alerts.push("It charges more than people think it's worth.");
     // (One this full gains and loses a few from count to count, with no room for more: that is not shrinking.)
     const full = (isPlace(venture) || isClientWork(venture)) && venture.audience >= reachOf(venture) * 0.95;
@@ -249,10 +260,16 @@ export const companyAccounts = (world) => normalizeCharacter(world?.character).b
 // what has happened (their card's deeds), gifts, plans that came off, and the household's chronicle where it names her.
 // [{ date, kind, text }]; what has no day stands first.
 const STAGE_MEMORY = { met: "You met", known: "You got to know each other", talking: "You started talking", dating: "You started dating", girlfriend: "She became your girlfriend", wife: "You married", ex: "It ended", friend: "You became friends", family: "" };
-export const memoriesOf = (world, name) => {
-  const card = normalizeCircle(world?.circle).people.find((person) => fold(person.name) === fold(name));
+// (`memoriesIn` reads the world once for everyone asked about: the phone asks for all of them together.)
+export const memoriesIn = (world) => {
+  const { people } = normalizeCircle(world?.circle), h = normalizeHousehold(world?.household), { threads } = normalizePhone(world?.phone);
+  const done = normalizeSchedule(world?.schedule).plans.filter((plan) => plan.status === "done");
+  const chronicle = h.chronicle.map((entry) => ({ ...entry, folded: ` ${fold(entry.text)} ` }));
+  return (name) => memoriesWith({ card: people.find((person) => fold(person.name) === fold(name)), h, threads, done, chronicle }, name);
+};
+export const memoriesOf = (world, name) => memoriesIn(world)(name);
+const memoriesWith = ({ card, h, threads, done, chronicle }, name) => {
   if (!card) return [];
-  const h = normalizeHousehold(world?.household);
   const rows = [];
   const add = (date, kind, text) => { const said = clean(text, 600); if (said && !rows.some((row) => row.text === said && row.date === date)) rows.push({ date: isGameDate(date) ? date : "", kind, text: said }); };
   if (card.met) add(card.since, "met", `You met: ${card.met}`);
@@ -260,9 +277,9 @@ export const memoriesOf = (world, name) => {
   const gifts = list(h.profiles.find((profile) => fold(profile.name) === fold(name))?.gifts);
   for (const gift of gifts) add(gift.date, "gift", `You gave them ${gift.quantity > 1 ? `${gift.quantity}× ` : ""}${gift.item}`);
   for (const deed of card.deeds) if (!/^was sent a gift: /.test(deed.text) || !gifts.some((gift) => deed.text === `was sent a gift: ${gift.item}`)) add(deed.date, "deed", `${card.name.split(/\s+/)[0]} ${deed.text}`);
-  for (const plan of normalizeSchedule(world?.schedule).plans) if (plan.status === "done" && plan.with.split(/\s*(?:,|&|\band\b)\s*/i).some((who) => fold(who) === fold(name))) add(plan.date, "plan", plan.outcome ? `${plan.what}: ${plan.outcome}` : plan.what);
-  for (const entry of h.chronicle) if (` ${fold(entry.text)} `.includes(` ${fold(name)}`) && !/^he gave /i.test(entry.text)) add(entry.date, "chronicle", entry.text);
-  const first = list(textThreadWith(world?.phone, name)?.messages).find((message) => isGameDate(message.date));
+  for (const plan of done) if (plan.with.split(/\s*(?:,|&|\band\b)\s*/i).some((who) => fold(who) === fold(name))) add(plan.date, "plan", plan.outcome ? `${plan.what}: ${plan.outcome}` : plan.what);
+  for (const entry of chronicle) if (entry.folded.includes(` ${fold(name)}`) && !/^he gave /i.test(entry.text)) add(entry.date, "chronicle", entry.text);
+  const first = list(threads.find((thread) => fold(thread.author) === fold(name))?.messages).find((message) => isGameDate(message.date));
   if (first) add(first.date, "text", "Your first texts");
   return rows.map((row, index) => ({ ...row, index })).sort((a, b) => (a.date && b.date ? diffGameDays(b.date, a.date) : a.date ? 1 : b.date ? -1 : 0) || a.index - b.index).map(({ index: _index, ...row }) => row);
 };

@@ -89,7 +89,7 @@ export const GalaxyAdvisor = ({ hidden = false, called = "", onClose }) => {
       // Done in the world as it stands now, and only on the day he said it.
       const changeId = newId("change"), now = await gameNow(); if (left()) return;
       let answers = [];
-      const order = (on) => withOrders(on, player, reply, { date, round }, { countries: landsFor(on, "guard", LANDS) });
+      const order = (on) => withOrders(on, player, reply, { date, round }, { countries: landsFor(on, LANDS) });
       if (now.date !== date || now.round !== round || now.player !== player || isSimulationBusy()) answers = order(getRuntimeValue("world")).answers.map((one) => ({ ...one, done: false, says: MOVED_ON }));
       else if (order(getRuntimeValue("world")).answers.length) await mutateWorldState((on) => { if (left()) return null; const next = order(on); answers = next.answers; return next.world === on ? null : withRecordChange(on, next.world, { id: changeId, source: "Advisor (Galaxy)", date, round, player }); }, options);
       if (left()) return;

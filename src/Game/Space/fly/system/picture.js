@@ -14,6 +14,7 @@ import { LIGHT } from "../../zoom/sky.js";
 import { bodiesRound } from "./farWorlds.js";
 import { createWorlds } from "./worlds.js";
 import { sunWay } from "../../talk/night.js";
+import { skyAhead } from "../../walk/skySkins.js";
 import { siteOn } from "../../land/way.js";
 import { createSun } from "./sun.js";
 
@@ -49,6 +50,7 @@ export const createSystem = ({ star = "", heavens = null, own: ownLooks = {}, to
     if (star && !its.turns && !giant) ball.one.sunOn = () => V(...its.sun);
     // (Where his places are the Sun stands as their clock says, but over the Earth, where the clock is London's, it stands where it truly does; those marks are read afresh, for he may have built one since.)
     if (its.turns && hour && place !== "earth") ball.one.sunOn = (part) => { const marks = lookOf(place).marks.filter((one) => !one.dock), mark = marks.find(({ key }) => key !== place) || marks[0] || { lng: 0, lat: 0 }; return sunWay(part * 24).applyQuaternion(siteOn({ lng: mark.lng, lat: mark.lat, ...ball }).turn); };
+    await skyAhead(its);
   };
   // (A world that was destroyed is not drawn: scene.js has what is left of it. The other of a moon and its giant goes with it.)
   const breaks = (ball, gone, left = 0.04) => { for (const one of ballsOf(ball.one.place)) if (one) { one.gone = gone; one.r = gone ? one.whole * left : one.whole; if (!gone) one.was = false; } };

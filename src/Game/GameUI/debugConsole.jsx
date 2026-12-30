@@ -28,6 +28,7 @@ import { groupGenerationRows } from "../AI/groupTelemetry.js";
 import { copyToClipboard } from "../../runtime/clipboard.js";
 import { SAFE_BOTTOM, SAFE_LEFT, SAFE_RIGHT, SAFE_TOP, useTouchPrimary } from "../../runtime/mobileUi.js";
 import { useIsMobile } from "../../runtime/useIsMobile.js";
+import { formatRealDay } from "../../runtime/gameDates.js";
 
 const COLORS = {
     bg: "var(--oh-ui-bg, #0a0e11)",
@@ -56,7 +57,7 @@ const fmtMs = (value) => (Number.isFinite(Number(value)) && value !== null ? `${
 const fmtTime = (ms) => {
     if (!Number.isFinite(ms)) return "—";
     const date = new Date(ms);
-    return `${date.toLocaleDateString()} ${date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
+    return `${formatRealDay(ms)} ${date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
 };
 const stableKey = (value) => String(value ?? "");
 

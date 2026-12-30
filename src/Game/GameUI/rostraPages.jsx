@@ -133,7 +133,7 @@ export const StoryViewer = ({ stories, flags, onSeen, onClose, onProfile, onRepl
 // --- Profiles -----------------------------------------------------------------------------------------
 const PROFILE_TABS = [["posts", "Posts"], ["replies", "Replies"], ["photos", "Photos"]];
 const partOf = (posts, part) => (part === "replies" ? posts.filter((post) => post.reply) : part === "photos" ? posts.filter((post) => post.photo && !post.story) : mainPosts(posts));
-const Figure = ({ value, text }) => <span><strong data-no-translate style={{ color: INK }}>{compactCount(value)}</strong> <span>{text}</span></span>;
+const Figure = ({ value, text, one = text }) => <span><strong data-no-translate style={{ color: INK }}>{compactCount(value)}</strong> <span>{value === 1 ? one : text}</span></span>;
 const followedLine = (names) => (names.length > 3 ? `${names.slice(0, 3).join(", ")} +${names.length - 3}` : names.join(", "));
 
 // A person's page: who they are, how many follow them, whether they follow him, Follow and Message, and their posts.
@@ -157,8 +157,8 @@ export const ProfileView = ({ person, posts, rostra, accounts = [], flags, onBac
             <div data-no-translate style={{ color: INK, fontSize: "1rem", fontWeight: 900, overflowWrap: "anywhere" }}><Link to={{ kind: "person", name: person.author, country }}>{person.author}</Link></div>
             {(role || country) && <div data-no-translate style={{ color: INK_FAINT, fontSize: "0.8rem", marginTop: "0.1rem" }}>{[role, country && country !== person.author ? country : ""].filter(Boolean).join(" · ")}</div>}
             <div style={{ color: INK_SOFT, display: "flex", flexWrap: "wrap", fontSize: "0.8rem", gap: "0.15rem 0.8rem", marginTop: "0.4rem" }}>
-              {profile && <Figure value={profile.followers} text="Followers" />}
-              <Figure value={profile?.posts.filter((post) => !post.story).length ?? 0} text="Posts" />
+              {profile && <Figure value={profile.followers} text="Followers" one="Follower" />}
+              <Figure value={profile?.posts.filter((post) => !post.story).length ?? 0} text="Posts" one="Post" />
             </div>
             {follows.length > 0 && <div style={{ background: WASH, borderRadius: "5px", color: INK_SOFT, display: "inline-block", fontSize: "0.76rem", marginTop: "0.4rem", padding: "0.12rem 0.4rem" }}>{follows.some((account) => !account.key) ? "Follows you" : <><span>Follows</span> <span data-no-translate>{follows[0].name}</span></>}</div>}
           </div>
@@ -225,9 +225,9 @@ export const MyProfile = ({ accounts, account, onAccount, posts, isMine, rostra,
                 </form>
               )}
             <div style={{ color: INK_SOFT, display: "flex", flexWrap: "wrap", fontSize: "0.8rem", gap: "0.15rem 0.8rem", marginTop: "0.5rem" }}>
-              <Figure value={account.followers} text="Followers" />
+              <Figure value={account.followers} text="Followers" one="Follower" />
               {!account.key && <Figure value={follows.length} text="Following" />}
-              <Figure value={own.filter((post) => !post.story).length} text="Posts" />
+              <Figure value={own.filter((post) => !post.story).length} text="Posts" one="Post" />
             </div>
             {account.fans.length > 0 && <div style={{ color: INK_FAINT, fontSize: "0.8rem", marginTop: "0.4rem" }}><span>Followed by</span> <span data-no-translate style={{ color: INK_SOFT }}>{followedLine([...account.fans].reverse())}</span></div>}
           </div>
@@ -290,7 +290,7 @@ export const ExplorePage = ({ posts, rostra, people, flags, canAct, onPerson, on
               <span data-no-translate style={{ color: INK_FAINT, flexShrink: 0, fontSize: "0.84rem", fontWeight: 800, width: "1rem" }}>{index + 1}</span>
               <span style={{ minWidth: 0 }}>
                 <span data-no-translate style={{ color: INK, display: "block", fontSize: "0.9rem", fontWeight: 800, overflowWrap: "anywhere" }}>{trend.topic}</span>
-                <span style={{ color: INK_FAINT, display: "block", fontSize: "0.78rem" }}>{trend.about && <span data-no-translate>{trend.about}</span>}{trend.about && trend.posts > 0 ? " · " : ""}{trend.posts > 0 ? `${compactCount(trend.posts)} posts` : ""}</span>
+                <span style={{ color: INK_FAINT, display: "block", fontSize: "0.78rem" }}>{trend.about && <span data-no-translate>{trend.about}</span>}{trend.about && trend.posts > 0 ? " · " : ""}{trend.posts > 0 ? `${compactCount(trend.posts)} post${trend.posts === 1 ? "" : "s"}` : ""}</span>
               </span>
             </button>
           )) : <p style={quiet}>What people are talking about shows here after the next time skip.</p>}
@@ -313,7 +313,7 @@ const NoteWords = ({ note, to }) => {
   if (note.kind === "reply") return <>{who} <span>replied</span>{account}</>;
   if (note.kind === "quote") return <>{who} <span>quoted your post</span></>;
   if (note.kind === "mention") return <>{who} <span>mentioned you</span></>;
-  if (note.kind === "gain") return <><span>{`${compactCount(note.count)} new followers`}</span>{to ? <> <span>for</span> <strong data-no-translate>{to}</strong></> : null}</>;
+  if (note.kind === "gain") return <><span>{note.count === 1 ? "1 new follower" : `${compactCount(note.count)} new followers`}</span>{to ? <> <span>for</span> <strong data-no-translate>{to}</strong></> : null}</>;
   return <span>{note.kind === "viral" ? `Your post went viral: ${compactCount(note.count)} views` : note.kind === "big" ? `Your post took off: ${compactCount(note.count)} views` : `People turned on your post: ${compactCount(note.count)} views`}</span>;
 };
 export const NotificationsPage = ({ notes, seen, posts, accounts, onOpen, onPerson }) => {
@@ -327,15 +327,17 @@ export const NotificationsPage = ({ notes, seen, posts, accounts, onOpen, onPers
         const Icon = NOTE_ICONS[note.kind] || BellIcon;
         const post = byId.get(note.post);
         const strong = ["viral", "big"].includes(note.kind);
+        // (How many follow him now is only told: there is nothing to open.)
+        const leads = Boolean(post || note.who), Row = leads ? "button" : "div";
         return (
-          <button key={`${note.n}:${note.kind}`} type="button" className="oh-tap-row" onClick={() => (post ? onOpen(post) : note.who ? onPerson({ author: note.who, role: "", country: "" }) : null)} style={{ ...personButton, background: note.n > from ? ACCENT_SOFT : "none", borderBottom: `1px solid ${LINE}`, boxSizing: "border-box", display: "flex", gap: "0.7rem", padding: "0.65rem 1rem", width: "100%" }}>
+          <Row key={`${note.n}:${note.kind}`} {...(leads ? { type: "button", className: "oh-tap-row", onClick: () => (post ? onOpen(post) : onPerson({ author: note.who, role: "", country: "" })) } : {})} style={{ ...personButton, cursor: leads ? "pointer" : "default", background: note.n > from ? ACCENT_SOFT : "none", borderBottom: `1px solid ${LINE}`, boxSizing: "border-box", display: "flex", gap: "0.7rem", padding: "0.65rem 1rem", width: "100%" }}>
             <span style={{ color: strong || note.kind === "like" ? ACCENT : INK_SOFT, flexShrink: 0, paddingTop: "0.1rem" }}><Icon filled={note.kind === "like"} /></span>
             <span style={{ flex: 1, minWidth: 0 }}>
               <span style={{ color: INK, display: "block", fontSize: "0.86rem", lineHeight: 1.4 }}><NoteWords note={note} to={note.account ? accounts.find((account) => account.key === note.account)?.name || "" : ""} /></span>
               {post && <span data-no-translate style={{ color: INK_FAINT, display: "-webkit-box", fontSize: "0.8rem", lineHeight: 1.4, marginTop: "0.12rem", overflow: "hidden", WebkitBoxOrient: "vertical", WebkitLineClamp: 2 }}>{post.text || post.photo}</span>}
             </span>
             <span style={{ color: INK_FAINT, flexShrink: 0, fontSize: "0.76rem" }}>{postDate(note.date)}</span>
-          </button>
+          </Row>
         );
       })}
     </div>

@@ -32,3 +32,7 @@ test("a colony and a ship kept from before stand where the landing place is now,
   }
   assert.deepEqual(whereNow(place, { lng: 10, lat: 5 }), { lng: 10, lat: 5 }); assert.deepEqual(whereNow("mars", { lng: 10, lat: 5 }), { lng: 10, lat: 5 }); assert.equal(whereNow(place, null), null);
 });
+// (With the fields left out that are raised at each landing place among hills in steps: under them lay the sea.)
+test("the landing places among the stepped hills lie on land without their fields, but for the first, which has a bay of its own", () => {
+  const place = "p:r110-1:4", moved = Object.keys(HOME_LANDINGS[place]), all = landsOn(place); assert.equal(moved.length, 14); assert.ok(!moved.includes(all[0].id)); for (const one of all.filter(({ id }) => moved.includes(id))) assert.ok(one.was, one.id);
+});

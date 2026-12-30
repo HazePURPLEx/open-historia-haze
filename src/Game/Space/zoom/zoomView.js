@@ -19,7 +19,7 @@ import { createGlobe } from "../world/globeGl.js";
 import { toldTo } from "./standing.js";
 import { barsNow, onBall, rimOf, sameBars, townOf, worldLook } from "../world/worldLook.js";
 import { loadGiant, loadMaps, loadSkin, SKIN_FOR } from "../world/worldMaps.js";
-import { worldSkin } from "../world/worldSkin.js";
+import { skinning } from "../world/worldSkin.js";
 import { homeBars, typeOf } from "../world/worldTypes.js";
 import { plotsWithin } from "../../../runtime/space/age/plots.js";
 import { discSeen } from "./bend.js";
@@ -130,11 +130,11 @@ export const createZoom = (box, { still = () => false, onTell = () => {}, onPick
   const someWork = (ms) => { const until = performance.now() + ms; while (jobs.length && performance.now() < until) { const next = jobs[0].work.next(); if (next.done) jobs.shift().done(next.value); } };
   const dress = async (one) => {
     if (one.ship) { maps.set(one.key, await loadMaps("moon")); return null; }
-    if (one.earth) { const all = await earthMaps(await cloudsOf()); maps.set(one.key, all); return worldSkin(all, "earth", one.bars, 768, 384); }
+    if (one.earth) { const all = await earthMaps(await cloudsOf()); maps.set(one.key, all); return run(skinning(all, "earth", one.bars, 768, 384)); }
     if (!one.solid) return (one.globe && await loadGiant(one.globe)) || run(skinOfGiant(one.globe || one.key));
     // (Its own maps where the game has them. Any other of the Sun's, and every moon he can land on, has those made from its skin.)
-    if (star.sun || (one.of && !one.twin) || one.key === NOVA) { const all = await (one.of && one.skin ? loadSkin(one.skin) : loadMaps(one.place)); maps.set(one.key, all); painted.set(one.key, one.bars); await new Promise((r) => { setTimeout(r); }); return one.key === "mars" && sameBars(one.bars, barsNow(START.mars)) ? pictureSkin("mars") : one.key === "moon" && sameBars(one.bars, barsNow(START.moon)) ? pictureSkin("moon") : one.of || one.key === NOVA || one.key === "venus" || !sameBars(one.bars, barsNow(START[one.key])) ? worldSkin(all, one.place, one.bars, 512, 256) : run(plainSkin(one.key)); }
-    const made = await finished(one.key, await run(one.twin ? madeMaps(one, 1024, 512) : madeMaps(one))), all = { ...made, clouds: await cloudsOf() }; maps.set(one.key, all); await new Promise((r) => { setTimeout(r); }); painted.set(one.key, one.bars); return one.twin ? worldSkin(all, one.place, one.bars, 1024, 512) : worldSkin(all, one.place, one.worn?.far || one.bars, 384, 192, one.home);
+    if (star.sun || (one.of && !one.twin) || one.key === NOVA) { const all = await (one.of && one.skin ? loadSkin(one.skin) : loadMaps(one.place)); maps.set(one.key, all); painted.set(one.key, one.bars); await new Promise((r) => { setTimeout(r); }); return one.key === "mars" && sameBars(one.bars, barsNow(START.mars)) ? pictureSkin("mars") : one.key === "moon" && sameBars(one.bars, barsNow(START.moon)) ? pictureSkin("moon") : one.of || one.key === NOVA || one.key === "venus" || !sameBars(one.bars, barsNow(START[one.key])) ? run(skinning(all, one.place, one.bars, 512, 256)) : run(plainSkin(one.key)); }
+    const made = await finished(one.key, await run(one.twin ? madeMaps(one, 1024, 512) : madeMaps(one))), all = { ...made, clouds: await cloudsOf() }; maps.set(one.key, all); await new Promise((r) => { setTimeout(r); }); painted.set(one.key, one.bars); return one.twin ? run(skinning(all, one.place, one.bars, 1024, 512)) : run(skinning(all, one.place, one.worn?.far || one.bars, 384, 192, one.home));
   };
   const dressAll = async () => {
     if (busy) return; busy = true;

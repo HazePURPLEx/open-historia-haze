@@ -35,10 +35,10 @@ const placed = (P, ids, S) => { const at = new Map(), key = (a, b, c) => (a + 64
 /** The corners of the head's skin a beard can stand on, to be found by where they are; and the nearest of them to a place: [which, how far (squared)]. */
 const jawline = (H) => { const P = H.pos, ids = [], back = H.meta.at.lobe[2] - 1; for (let i = 0; i < (H.skinned ?? P.length / 3); i++) if (P[i * 3 + 1] < 1 && P[i * 3 + 2] > back) ids.push(i); return { ids, near: placed(P, ids, .25) }; };
 const nearest = (near, p) => { let best = [-1, 9]; for (const reach of [.25, .7, 1.6]) { near(...p, reach, (i, d) => { if (d < best[1]) best = [i, d]; }); if (best[0] >= 0) break; } return best; };
-/** How thick a beard stands at a place of the head's skin, 0 to 1: full on jaw, chin and lip; it thins out to nothing along a line that curves from in front of the ear down to the corner of the mouth, and behind the jaw. Up in front of the ear it runs on into the hair, and right under the nostrils there is none. */
+/** How thick a beard stands at a place of the head's skin, 0 to 1: full on jaw, chin and lip; it thins out to nothing along a line that curves from in front of the ear down to the corner of the mouth, and behind the jaw. Up in front of the ear it runs on into the hair, and right under the nostrils there is none: from there the edge over the lip falls away to both corners of the mouth, as a moustache does. */
 export const thickOn = ({ meta: { at, corner } }) => {
   const front = at.lobe[2] + .5, end = at.lips[2] - .55, low = corner[1] + .45, top = .45, bend = 2.3;
-  return (x, y, z) => { const s = Math.min(1, Math.max(0, (z - front) / (end - front))), line = low + (top - low) * (1 - s) ** bend, steep = (top - low) * bend * (1 - s) ** (bend - 1) / (end - front), cheek = soft(-.05, .85, (line - y) / Math.hypot(1, steep)), back = soft(-.25, .75, z - at.lobe[2] - .1 + Math.max(0, at.lobe[1] - y) * .12); const nose = soft(at.nose[1] - .30, at.nose[1] - .62, y); return mix(nose, 1, soft(.55, .8, Math.abs(x))) * mix(1, cheek, soft(.85, 1.35, Math.abs(x))) * mix(1, back, soft(1.2, 1.8, Math.abs(x))); };
+  return (x, y, z) => { const s = Math.min(1, Math.max(0, (z - front) / (end - front))), line = low + (top - low) * (1 - s) ** bend, steep = (top - low) * bend * (1 - s) ** (bend - 1) / (end - front), cheek = soft(-.05, .85, (line - y) / Math.hypot(1, steep)), back = soft(-.25, .75, z - at.lobe[2] - .1 + Math.max(0, at.lobe[1] - y) * .12); const over = mix(at.nose[1] - .30, corner[1] + .30, soft(.15, 1.25, Math.abs(x))), lip = soft(over, over - .36, y); return mix(lip, 1, soft(1.05, 1.5, Math.abs(x))) * mix(1, cheek, soft(.85, 1.35, Math.abs(x))) * mix(1, back, soft(1.2, 1.8, Math.abs(x))); };
 };
 /** Which corner of that head each tuft is rooted in, and how many corners a tuft has. */
 export const tuftsOn = (d, D, H) => {
@@ -48,6 +48,8 @@ export const tuftsOn = (d, D, H) => {
   for (let t = 0; t < T; t++) if (by[t] < 11 && P[at[t] * 3 + 1] < low) at[t] = thick.reduce((best, b) => (far(at[t], b) < far(at[t], best) ? b : best));
   // Towards its edge they are fewer, and shorter.
   const dense = thickOn(H), much = Float32Array.from(at, (a, t) => { const k = dense(P[a * 3], P[a * 3 + 1], P[a * 3 + 2]), luck = Math.abs(Math.sin(t * 12.9898) * 43758.5453) % 1; return k < .12 + luck * .5 ? 0 : mix(.4, 1, soft(.2, .95, k)); });
+  // On a few noses the nearest skin of a tuft over the lip is the nose's own: nothing grows there, and its root goes to where hair is.
+  const nose = H.meta.at.nose[1] - .25; for (let t = 0; t < T; t++) if (!much[t] && Math.abs(P[at[t] * 3]) < .5 && P[at[t] * 3 + 1] > nose) at[t] = thick.reduce((best, b) => (P[b * 3 + 1] <= nose && far(at[t], b) < far(at[t], best) ? b : best));
   return { at, much, each: d.off.length / d.on.length };
 };
 /** How much stubble each corner of the head has (0 to 255): where the tufts are rooted (`at`, as tuftsOn has it) and up into the sideburns, as thick as thickOn says; it goes on further down the throat than up the cheek. */

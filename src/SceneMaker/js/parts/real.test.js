@@ -47,3 +47,12 @@ for (const [key, who] of [["woman-27-white-1", "her"], ["man-28-latino-1", "him"
   const back = -.30, g = new THREE.PlaneGeometry(1, 2.4, 4, 4).rotateY(Math.PI).translate(0, 1, back), n = g.attributes.position.count; g.setAttribute("skinIndex", new THREE.BufferAttribute(new Uint16Array(n * 4), 4)); g.setAttribute("skinWeight", new THREE.BufferAttribute(new Float32Array(n * 4).fill(.25), 4));
   p.worn.top = { mesh: new THREE.Mesh(g) }; p.version += 1; x.update(); for (const s of row()) assert.ok(Math.abs(foot(s).z - back) < .02, "on the cloth"); delete p.worn.top; p.nudged = 1; x.set(x.list); x.dispose(); assert.equal(p.root.children.length, 0);
 });
+for (const [key, who] of [["woman-27-white-1", "her"], ["man-28-latino-1", "him"]]) test(`${who}: every spike of a row on the head has its foot in the skin and stands out of it, one behind the other over the skull`, async () => {
+  const p = await someone(key, who); p.root = new THREE.Group(); p.skeleton = new THREE.Skeleton(Object.values(p.bones)); const x = createExtras(p), foot = (s) => { const c = new THREE.Vector3(); for (const v of s.slice(0, 11)) c.add(v); return c.divideScalar(11); }, out = (v) => depth(p.whole.mesh.geometry, [0, 0, 0], v), mid = new THREE.Vector3(...p.rest.head.head).add(new THREE.Vector3(0, .10, 0));
+  for (const place of ["crown", "forehead"]) for (const size of [.5, 1, 2]) {
+    x.set([{ kind: "spikes", place, size }]); const l = []; p.root.traverse((o) => { if (o.isMesh) l.push(o); }); assert.equal(l.length, 1); const P = l[0].geometry.attributes.position, n = P.count / 9, row = Array.from({ length: 9 }, (_, i) => Array.from({ length: n }, (_, k) => new THREE.Vector3().fromBufferAttribute(P, i * n + k)));
+    row.forEach((s, i) => { const d = out(foot(s)); assert.ok(d < .003 && d > -.02, `${place}, size ${size}, spike ${i}: its foot is ${d.toFixed(3)} from the skin`); assert.ok(Math.max(...s.map(out)) > .015 * size, `${place}, size ${size}, spike ${i} stands out`); });
+    const turn = row.map((s) => { const v = foot(s).sub(mid); return Math.atan2(-v.z, v.y); }); for (let i = 1; i < 9; i += 1) assert.ok(turn[i] > turn[i - 1] + .03, `${place}, size ${size}: spike ${i} is behind the one before`);
+  }
+  x.dispose(); assert.equal(p.root.children.length, 0);
+});

@@ -54,7 +54,7 @@ const WhatChanged = ({ parts }) => {
 // "While you were away": all that went on on Earth while it was stopped for him, on the turn he came home by (runtime/space/age/homecoming.js awayPage).
 export const WhileYouWereAway = ({ page }) => page?.parts?.length > 0 && <section className="oh-events-changed" aria-label="While you were away" data-oh-while-away="">
   <h3>While you were away</h3>
-  <p>{formatGameDateReadable(page.since, "MMMM Do, YYYY")} to {formatGameDateReadable(page.to, "MMMM Do, YYYY")}</p>
+  <p>{formatGameDateReadable(page.since, "D MMMM YYYY")} to {formatGameDateReadable(page.to, "D MMMM YYYY")}</p>
   <div>
     {page.parts.map(({ title, lines }) => <div key={title}>
       <small>{title}</small>

@@ -6,6 +6,7 @@ import { ageNow, hasStopped, isAgeless } from "../ages.js";
 import { doesOf, kinOf, knowsAge, normalizeCircle, parentsOf } from "../circle.js";
 import { saidSex } from "../expectingRecords.js";
 import { foldName, normalizeHousehold } from "../household.js";
+import { OVER, PARTNERS, RELATIONS, doesNow, relativesIn } from "./relatives.js";
 import { isTheirs, partnerSaid } from "./said.js";
 
 export const YOU = "you";
@@ -66,6 +67,8 @@ export const familyOf = (world, date, player = "") => {
   for (const row of rows) { const card = cardBy.get(foldName(row.name)); add(rowKey(row), row.name, { born: row.born, died: row.died, sex: row.sex || row.life?.sex, job: row.job, stopped: row.stopped, adopted: row.adopted, record: row, his: h.children.includes(row) }, card && isTheirs(card, row.born) ? card : null); }
   // (Somebody with a card, and the very name of one of his family.)
   for (const row of rows) { const card = cardBy.get(foldName(row.name)); if (card && !people.has(`c:${card.id}`) && list(keys.get(foldName(card.name))).every((one) => people.get(one).card !== card)) add(`c:${card.id}`, card.name, { born: card.born, died: card.died }, card); }
+  // (Somebody else who goes by his very name, by the day each was born.)
+  for (const card of cards) if (sheet.born && card.born && foldName(card.name) === foldName(player) && yearOf(card.born) !== yearOf(sheet.born) && !people.has(`c:${card.id}`)) add(`c:${card.id}`, card.name, { born: card.born, died: card.died }, card);
   const cardKey = (card, facts = {}) => { const own = `c:${card.id}`; return people.has(own) ? add(own, card.name, facts, card) : named(card.name, { born: card.born, ...facts }); };
   for (const row of rows) {
     const me = rowKey(row);
@@ -95,6 +98,29 @@ export const familyOf = (world, date, player = "") => {
     const partner = partnerSaid(world, card);
     if (partner) join(who, named(partner, {}, { born: card.born }), { how: "together" });
   }
+  // The family a card names (relatives.js): their parents first, whom their brothers and sisters are then the children of too.
+  for (const card of cards) {
+    const rows = relativesIn(card).filter((row) => !row.born || !date || row.born <= date), who = rows.length ? named(card.name) : "";
+    // (`kin`: somebody only named here, with no family of their own to choose from the list.)
+    const add = (row) => { const isNew = !key(row.name), one = named(row.name, { born: row.born, died: row.died, sex: RELATIONS[row.is], job: doesNow(row, date) }, { born: row.born || card.born }); if (isNew && !people.get(one).card) people.get(one).kin = true; return one; };
+    const [parentsOfTheirs, others] = [rows.filter((row) => row.is === "mother" || row.is === "father"), rows.filter((row) => row.is !== "mother" && row.is !== "father")];
+    const over = parentsOfTheirs.map(add);
+    for (const one of over) link(who, one);
+    if (over.length > 1) join(over[0], over[1], { how: "together" });
+    for (const row of others) {
+      // (Whom they are with is the card's own to say; here is only what is known of that one.)
+      if (PARTNERS.includes(row.is)) { if (key(row.name)) add(row); continue; }
+      if (row.to) named(card.name, { sex: OVER[row.to] });
+      const one = add(row), other = row.with ? named(row.with, {}, { born: row.born, older: true }) : "";
+      if (row.is === "sister" || row.is === "brother") for (const parent of list(parents.get(who))) link(one, parent);
+      else if (!row.is.startsWith("step")) { link(one, who); link(one, other); }
+      else if (other) {
+        link(one, other);
+        // (A stepchild for as long as the two of them are together.)
+        if (list(unions.get(who)).some((two) => two.with === other && two.how === "together")) { link(one, who); people.get(one).step = who; }
+      }
+    }
+  }
   for (const who of mine.sibling) if (!parents.has(who)) for (const parent of list(parents.get(YOU))) link(who, parent);
   for (const row of h.lovers) if (row.cheatingOn) { const partner = partnerSaid(world, { name: row.name, partner: row.cheatingOn }); if (partner) join(named(row.name), named(partner), { how: "together" }); }
   // Two who have a child and nothing said of the two of them: no more than that.
@@ -121,6 +147,8 @@ export const familyOf = (world, date, player = "") => {
 export const childrenIn = (tree, who) => list(tree.kids.get(who));
 export const parentsIn = (tree, who) => list(tree.parents.get(who));
 export const partnersIn = (tree, who) => list(tree.unions.get(who));
+// How somebody is drawn under one of those over them.
+export const childKind = (tree, kid, over = "") => { const one = tree.people.get(kid); return one.adopted ? "adopted" : over && one.step === over ? "step" : "child"; };
 // Everybody who comes after somebody, once each.
 export const afterThem = (tree, who, seen = new Set()) => { for (const next of childrenIn(tree, who)) if (!seen.has(next)) { seen.add(next); afterThem(tree, next, seen); } return seen; };
 // Everybody of somebody's family: them, their parents, brothers and sisters, whoever comes after them, and whom each of those is or was with.
@@ -154,7 +182,7 @@ export const isToYou = (tree, who) => {
 // Whose family there is anything to draw of, besides his: [{ key, name }], by name.
 export const otherFamilies = (tree) => {
   const mine = wholeFamily(tree, YOU);
-  return [...tree.people.values()].filter((one) => one.name && one.key !== YOU && (!mine.has(one.key) || parentsIn(tree, one.key).some((parent) => !mine.has(parent))) && (parentsIn(tree, one.key).length || childrenIn(tree, one.key).length || partnersIn(tree, one.key).some((two) => two.with !== YOU)))
+  return [...tree.people.values()].filter((one) => one.name && !one.kin && one.key !== YOU && (!mine.has(one.key) || parentsIn(tree, one.key).some((parent) => !mine.has(parent))) && (parentsIn(tree, one.key).length || childrenIn(tree, one.key).length || partnersIn(tree, one.key).some((two) => two.with !== YOU)))
     .map(({ key, name }) => ({ key, name })).sort((a, b) => a.name.localeCompare(b.name));
 };
 // Under a name: how old they are, or the years they lived.

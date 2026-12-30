@@ -10,6 +10,7 @@ import { warshipsAt } from "../../runtime/space/age/raids.js";
 import { himOn } from "../../runtime/space/age/him.js";
 import { flownShip } from "../../runtime/space/age/pilot.js";
 import { ageOf } from "../../runtime/space/age/record.js";
+import { isAtWar } from "../../runtime/space/age/aloft.js";
 import { hisAt } from "../../runtime/space/age/battles.js";
 import { shipStays, shipWithHim } from "../../runtime/space/age/shipStays.js";
 import { fleetAt, fleetsOf, orderSaid } from "../../runtime/space/age/fleets.js";
@@ -49,8 +50,10 @@ export const skyOf = (world, player, date) => {
 };
 // (A warship at the star the pirates live at has it the day after: pirates.js, farPirates.js. Said once their star is known.)
 const atPirates = (world, fleet, date) => { const { pirates, farPirates } = ageOf(world); return [pirates, farPirates].some((one) => one?.found && one.base && warshipsAt(world, one.base, date).some(({ id }) => id === fleet.id)); };
+// Told to fight a country, and the war there has ended since: it said "Fighting Cuba" when Cuba was his.
+const warOver = (world, { order }) => order?.do === "fight" && !isAtWar(world, order.to, { fought: true }) && (world?.wars || []).some(({ status, sideA, sideB, endedDate }) => status === "ended" && (endedDate || "") >= (order.on || "") && [...(sideA || []), ...(sideB || [])].includes(order.to));
 // What a fleet is told to do, in words. One that has got where it was sent, or is home, waits for him.
-export const doingSaid = (world, fleet, date) => (atPirates(world, fleet, date) ? ([ageOf(world).pirates, ageOf(world).farPirates].some((one) => one?.base && hisAt(world, one.base, date) && warshipsAt(world, one.base, date).some(({ id }) => id === fleet.id)) ? "Waiting to fight beside you" : "Taking the pirates' base") : ["go", "home"].includes(fleet.order?.do) && fleetAt(world, fleet.id, date).state === "port" ? "Waiting for you" : orderSaid(world, fleet.order));
+export const doingSaid = (world, fleet, date) => (warOver(world, fleet) ? `Over ${withThe(fleet.order.to)}, where the war has ended` : atPirates(world, fleet, date) ? ([ageOf(world).pirates, ageOf(world).farPirates].some((one) => one?.base && hisAt(world, one.base, date) && warshipsAt(world, one.base, date).some(({ id }) => id === fleet.id)) ? "Waiting to fight beside you" : "Taking the pirates' base") : ["go", "home"].includes(fleet.order?.do) && fleetAt(world, fleet.id, date).state === "port" ? "Waiting for you" : orderSaid(world, fleet.order));
 // His fleets, for the same view: [{ id, name, colour, ships, leg, at, flying, says }]. `says`: the line under its name.
 export const fleetLine = (world, fleet, date) => {
   const now = fleetAt(world, fleet.id, date), days = now.due ? Math.max(0, diffGameDays(date, now.due)) : 0;

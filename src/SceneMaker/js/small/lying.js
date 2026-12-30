@@ -70,7 +70,7 @@ export const LYING = [
   ]), -1.755, [[-.42, .78, -1.94], 1.35, -58, 32]),
   scene("over", "Under the covers", hidden, lead("over", 19.2, { him: .3 }, [
     [0, "look", 1.8, { both: { laugh: .5, smile: .6 } }], [3.0, "nose", 1.3, { both: { laugh: .8, shut: .5, smile: .6 }, her: { slide: .3 } }], [6.0, "look>nose>.5", 1.4, { as: "look", her: { slide: 1, laugh: .4 } }], [8.6, "look", 1.5, { her: { slide: 1 } }], [10.6, "kiss>look>.2", 1.3, { her: { slide: 1 } }], [12.2, "kiss", .8, { her: { slide: 1 } }], [14.2, "nose", 1.4, { both: { laugh: 1, shut: .6, smile: .7 }, her: { slide: .6 } }], [16.8, "look", 1.6, { both: { laugh: .3, smile: .6 }, her: { slide: .1 } }],
-  ], { then: hem.find, each: (v) => { if (hem.mesh) hem.mesh.position.z = -.022 * v.her.slide; } }), -1.815, [[-.38, .76, -2.02], 1.2, 4, 68]),
+  ], { then: hem.find, each: (v) => { if (hem.mesh) hem.mesh.position.z = -.022 * v.her.slide; }, done: () => { hem.mesh = null; } }), -1.815, [[-.38, .76, -2.02], 1.2, 4, 68]),
   scene("fingers", "Fingers together", facing([link("hold", "him", "handL", { side: "R", style: "palm", mid: [.04, -.08, -.24] })], { gap: .54 }), lead("fingers", 20, { her: .5 }, [
     [0, "look", 2.2], [3.6, "look>rest>.6", 1.8, { him: { grip: .7, smile: .5 }, her: { late: .3 } }], [5.4, "rest", 1.4, { her: { grip: .8, smile: .6, late: .4 } }], [8.6, "rest>look>-.35", 2, { both: { shut: .5, smile: .4 }, him: { grip: .3 } }], [12.0, "rest", 1.6, { both: { eyes: 1 } }], [14.4, "look", 1.8, { her: { grip: .7 } }], [17.2, "look", 1, { him: { grip: .8, smile: .55 }, her: { smile: .5 } }],
   ]), -1.80, [[-.37, .71, -2.01], .9, 0, 62]),

@@ -19,7 +19,7 @@ export function VentureRival({ world, game, venture, stuck, fmt, locked, busy, o
   return <section className="ohc-card" aria-label="A rival for sale" style={{ order: 7 }}><small>A rival for sale</small><div style={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: "0.35rem 0.8rem" }}>
     <div style={{ flex: "1 1 15rem", minWidth: 0 }}>
       <div data-no-translate style={{ fontSize: "1rem", fontWeight: 700 }}>{firm.name}</div>
-      <div style={soft}><span data-no-translate>{isPlace(firm) ? `${count(firm.sites)} ${firm.sites === 1 ? "place" : "places"}` : `${count(firm.audience)} ${unitOf(firm)}`}, {count(firm.staff)} {Number(firm.staff) === 1 ? "person" : "people"}, {fmt(makes, { signed: true })} a month. {fmt(price)}{rival.cheap ? ", half what it's worth" : ""}.</span></div>
+      <div style={soft}><span data-no-translate>{isPlace(firm) ? `${count(firm.sites)} ${firm.sites === 1 ? "place" : "places"}` : `${count(firm.audience)} ${unitOf(firm)}`}, {count(firm.staff)} {Number(firm.staff) === 1 ? "person" : "people"}, {fmt(makes, { signed: true })} a month. Yours for {fmt(price)}{rival.cheap ? ", half what it's worth" : ""}.</span></div>
       <div style={soft}>
         <span data-no-translate>{then > now ? `With it you'd be ${standingWord(then)} in ${there}.` : now > 0 ? `You're ${standingWord(now)} in ${there}.` : ""}</span>
         {hold > 0 && <> <span style={{ color: "#fcd34d" }}>{`They'd need you more: +${hold} to your standing there.`}</span></>}

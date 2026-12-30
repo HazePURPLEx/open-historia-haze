@@ -256,4 +256,5 @@ test("the next election in words, as a reader says it",()=>{
     ["7 May 2020","May 2020","April or May 2017","August to October 2017","2020","November 2016 to February 2017"]);
   assert.match(electionWhen({nextElection:{status:"none",kind:"legislative",reason:"An absolute monarchy"}}),/absolute monarchy/);
   assert.equal(electionWhen({}),"");
+  assert.equal(electionWhen({nextElection:{status:"unknown",kind:"unspecified",reason:"Next election schedule was not established by this result."}}),"");
 });

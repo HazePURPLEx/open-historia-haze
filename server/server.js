@@ -216,8 +216,18 @@ let rebindTimer = null;
 // The addresses a phone or another computer would actually type in. Doing this
 // here is the difference between "enable LAN play" being a setting and being a
 // chore: the player never has to go and find their own IP.
+// Some systems refuse to list their network (seen on a locked down Linux): then
+// there is no address to show, and everything else goes on working.
+const networkOfThisMachine = () => {
+  try {
+    return os.networkInterfaces();
+  } catch (error) {
+    console.warn(`[server] This system does not list its network addresses: ${error.message}`);
+    return {};
+  }
+};
 const lanAddresses = () =>
-  Object.entries(os.networkInterfaces()).flatMap(([name, addresses]) =>
+  Object.entries(networkOfThisMachine()).flatMap(([name, addresses]) =>
     (addresses ?? [])
       .filter((address) => address.family === "IPv4" && !address.internal)
       .map((address) => ({ interface: name, url: `http://${address.address}:${PORT}` })),

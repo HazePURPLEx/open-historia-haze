@@ -1,5 +1,6 @@
 /*! Open Historia — draws the things that stand about in a street of people's © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // They come out of the files of parts/parts.js once a street is there. All that one plot has of one set is one thing to draw, and only plots near him are drawn. `boxes` stands in for them in solid.js, from the first moment.
+import { breathe } from "../ground/laidOut.js";
 import { Mesh } from "three";
 import { heap, partsOf } from "../parts/parts.js";
 import { letGo } from "../walk/letGo.js";
@@ -26,7 +27,8 @@ export const createThings = (town, things, { light = (one) => one, then = () => 
     const own = (which) => things.flatMap(({ rows }) => rows.filter(({ set }) => set === which)), suits = own(SUITS), stand = own(VEHICLES), coming = (made, what) => made.then((one) => { if (gone) { one.dispose(); return; } finely.push(one); town.add(...one.meshes); near(); then(); }).catch((error) => console.warn(`${what} didn't come`, error));
     const fine = [...(suits.length ? [coming(hanging(BASE, suits, { light, dust }), "The suits")] : []), ...[...new Set(stand.map(({ name }) => name))].map((kind) => coming(vehicles(BASE, kind, stand.filter(({ name }) => name === kind), { light, dust }), "The vehicles"))];
     const names = [...new Set(things.flatMap(({ rows }) => rows.map(({ set }) => set)))].filter((name) => name !== SUITS && name !== VEHICLES), sets = await Promise.all(names.map((name) => partsOf(name))); if (gone) return;
-    names.forEach((name, n) => { const stuff = light(sets[n].stuff()); held.push(stuff); for (const { x, z, rows } of things) { const own = rows.filter(({ set, name: which }) => set === name && sets[n].get(which)); if (!own.length) continue; const put = () => letGo(heap(own.map(({ name: which, ...row }) => ({ ...row, part: sets[n].get(which) }))), { lost: () => { if (gone) return; mesh.geometry.dispose(); mesh.geometry = put(); then(); } }), mesh = new Mesh(put(), stuff); mesh.castShadow = mesh.receiveShadow = true; groups.push({ mesh, x, z }); town.add(mesh); } }); near(); then(); await Promise.all(fine);
+    // (One heap after the other, with a breath between: each is some tens of thousands of points.)
+    for (const [n, name] of names.entries()) { const stuff = light(sets[n].stuff()); held.push(stuff); for (const { x, z, rows } of things) { const own = rows.filter(({ set, name: which }) => set === name && sets[n].get(which)); if (!own.length) continue; await breathe(); if (gone) return; const put = () => letGo(heap(own.map(({ name: which, ...row }) => ({ ...row, part: sets[n].get(which) }))), { lost: () => { if (gone) return; mesh.geometry.dispose(); mesh.geometry = put(); then(); } }), mesh = new Mesh(put(), stuff); mesh.castShadow = mesh.receiveShadow = true; groups.push({ mesh, x, z }); town.add(mesh); } } near(); then(); await Promise.all(fine);
   })().catch((error) => console.warn("The things in the street didn't come", error)) : Promise.resolve();
   return { ready, near(x, z) { here = { x, z }; near(); }, dispose() { gone = true; for (const one of finely) one.dispose(); for (const { mesh } of groups) { mesh.removeFromParent(); mesh.geometry.dispose(); } for (const one of held) one.dispose(); } };
 };

@@ -8,11 +8,12 @@ import { starWorld } from "../../../runtime/space/age/stars.js";
 
 const into = (to, rgb, part) => { if (part <= 0) return; for (let n = 0; n < 3; n += 1) to[n] += (rgb[n] - to[n]) * part; };
 const OLIVE = [133, 122, 66], GRASS = [118, 135, 70], FOREST = [55, 86, 47], DEEP = [8, 44, 80], SHOAL = [44, 126, 138], ICE = [226, 234, 240], SNOW = [236, 240, 244], WHITE = [246, 248, 250];
-export const worldSkin = (maps, place, bars, w = 768, h = 384, home = "") => {
+// (A few rows at a time, for whoever has other things to do meanwhile; `worldSkin` does it at once.)
+export const skinning = function* (maps, place, bars, w = 768, h = 384, home = "") {
   const out = new Uint8ClampedArray(w * h * 3), { heights, rivers, clouds, base } = maps, { sea, veil, veilColour, torn, iced, mud, grows } = worldLook(place, bars), cold = iced * (1 - torn * Math.min(1, veil * 1.05)), [olive, grass, forest] = grows ? [grows.dry, grows.open, grows.thick].map((text) => [1, 3, 5].map((at) => parseInt(text.slice(at, at + 2), 16))) : [OLIVE, GRASS, FOREST], { air, warmth, water, life, frost: rime = 0 } = bars, lakes = smooth(0.3, 0.65, water), frost = 84 - 44 * clamp((air - 0.01) / 0.15, 0, 1) ** 0.6, cover = smooth(0.1, 0.85, air) * smooth(0.05, 0.55, water), thin = 0.8 - 0.265 * cover, rgb = [0, 0, 0], hazy = veilColour.map((one) => (torn ? one ** 0.6 : one) * 255), own = starWorld(place), tint = (own && typeOf({ ...own, home }).sea) || [1, 1, 1], deepest = DEEP.map((one, n) => Math.min(255, one * tint[n])), shoal = SHOAL.map((one, n) => Math.min(255, one * tint[n]));
   const point = (map, x, y) => (Math.min(map.h - 1, Math.floor(y * map.h)) * map.w + Math.min(map.w - 1, Math.floor(x * map.w))) * 4;
   for (let row = 0; row < h; row += 1) {
-    const y = (row + 0.5) / h, la = (0.5 - y) * Math.PI, lat = (la * 180) / Math.PI, cos = Math.cos(la), baseY = base.merc ? clamp(0.5 - Math.log(Math.tan(Math.PI / 4 + clamp(la, -1.4748, 1.4748) / 2)) / (2 * Math.PI), 0, 0.9999) : y;
+    if (row % 8 === 7) yield; const y = (row + 0.5) / h, la = (0.5 - y) * Math.PI, lat = (la * 180) / Math.PI, cos = Math.cos(la), baseY = base.merc ? clamp(0.5 - Math.log(Math.tan(Math.PI / 4 + clamp(la, -1.4748, 1.4748) / 2)) / (2 * Math.PI), 0, 0.9999) : y;
     for (let col = 0; col < w; col += 1) {
       const x = (col + 0.5) / w, at = point(heights, x, y), a = heights.data, high = heightAt(a[at], a[at + 1]), next = point(heights, (x + 1 / w) % 1, y), slope = high - heightAt(a[next], a[next + 1]), lake = a[at + 2] * 10, r = point(rivers, x, y), river = rivers.data[r] / 255, damp = rivers.data[r + 1] / 255, c = point(clouds, x, y), cloud = clouds.data[c] / 255, grain = clouds.data[c + 1] / 255 - 0.5, b = point(base, x, baseY);
       const isSea = high < sea, isLake = !isSea && lakes > 0.02 && lake > 1700 - 1270 * lakes, temp = -52 + 67 * warmth + 30 * (cos * cos - 0.45) - (isSea ? 0 : Math.max(0, (high + 2000) / 1000) * 3.4 * smooth(0.1, 0.8, air)) + grain * 14;
@@ -31,3 +32,4 @@ export const worldSkin = (maps, place, bars, w = 768, h = 384, home = "") => {
   }
   return { w, h, data: out };
 };
+export const worldSkin = (...its) => { const work = skinning(...its); for (;;) { const now = work.next(); if (now.done) return now.value; } };

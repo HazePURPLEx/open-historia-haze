@@ -10,7 +10,7 @@ import { ORDER_MAX_CHARS } from "../../../multiplayer/game/messages.js";
 import { EarthWaits } from "../../Space/EarthWaits.jsx";
 import { TURN_RUNNING_NOTE } from "../../AI/simulationStatus.js";
 import { onWantedPlan, takeDraft } from "./plan.js";
-import { ActionEditor, AiFailureNote, StandingGoal, aiFailureIncident } from "../actions.jsx";
+import { ActionEditor, AiFailureNote, StandingGoal, aiFailureIncident, genericSuggestionsSaid } from "../actions.jsx";
 
 const LONG = 260;
 function Order({ row, at, refusal, shared, onEdit, onRemove }) {
@@ -68,7 +68,7 @@ export function ActionsPage(panel) {
       </div>
       {suggestionError && !isSuggesting && <AiFailureNote incident={aiFailureIncident("suggestions-error", "AI suggestions failed", { reason: suggestionError })}>{`The AI suggestions could not be generated: ${suggestionError}`}</AiFailureNote>}
       {!suggestionError && hasRequestedSuggestions && !isSuggesting && suggestions.length === 0 && <p>No AI suggestions generated yet.</p>}
-      {fellBack && !isSuggesting && <AiFailureNote incident={suggestionFallback ? aiFailureIncident("suggestions-fallback", "AI suggestions fell back", suggestionFallback) : null}>The AI gave no usable suggestions, so these are generic ones.</AiFailureNote>}
+      {fellBack && !isSuggesting && <AiFailureNote incident={suggestionFallback ? aiFailureIncident("suggestions-fallback", "AI suggestions fell back", suggestionFallback) : null}>{genericSuggestionsSaid(suggestionFallback)}</AiFailureNote>}
       {suggestions.map((topic) => <article key={topic.id} className="ohc-card" data-no-translate>
         <h3>{topic.title}</h3>{topic.description && <p>{topic.description}</p>}
         {topic.actions.map((action) => { const has = queued?.has(action.id), title = action.title && action.title !== action.text ? action.title : "";

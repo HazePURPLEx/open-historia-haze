@@ -16,19 +16,19 @@ const sideOf = (kind) => {
   });
   return { rows: rows.sort((a, b) => b[2] - a[2]), low, high };
 };
-const draw = (pen, { rows, low, high }, x, y, wide, tall, tint) => {
-  const much = Math.min(wide / (high[0] - low[0]), tall / (high[1] - low[1])), left = x + (wide - (high[0] - low[0]) * much) / 2, top = y + (tall - (high[1] - low[1]) * much) / 2;
-  for (const [spots, light] of rows) { pen.fillStyle = pen.strokeStyle = `rgb(${tint.map((v) => Math.round(v * light)).join()})`; pen.beginPath(); for (const [f, up] of spots) pen.lineTo(left + (f - low[0]) * much, top + (high[1] - up) * much); pen.closePath(); pen.fill(); pen.stroke(); }
+const draw = function* (pen, { rows, low, high }, x, y, wide, tall, tint) {
+  const much = Math.min(wide / (high[0] - low[0]), tall / (high[1] - low[1])), left = x + (wide - (high[0] - low[0]) * much) / 2, top = y + (tall - (high[1] - low[1]) * much) / 2; let many = 0;
+  for (const [spots, light] of rows) { if ((many += 1) % 300 === 0) yield; pen.fillStyle = pen.strokeStyle = `rgb(${tint.map((v) => Math.round(v * light)).join()})`; pen.beginPath(); for (const [f, up] of spots) pen.lineTo(left + (f - low[0]) * much, top + (high[1] - up) * much); pen.closePath(); pen.fill(); pen.stroke(); }
 };
 
-/** { mesh, dispose() }: `mesh` belongs into the bench's own group. */
-export const createBenchScreen = () => {
+/** { mesh, dispose() }: `mesh` belongs into the bench's own group. A step at a time (ground/laidOut.js `between`). */
+export const makeBenchScreen = function* () {
   const canvas = document.createElement("canvas"), pen = canvas.getContext("2d"); canvas.width = W; canvas.height = H;
   pen.beginPath(); pen.moveTo(46, 0); pen.lineTo(W - 46, 0); pen.lineTo(W, 46); pen.lineTo(W, H - 46); pen.lineTo(W - 46, H); pen.lineTo(46, H); pen.lineTo(0, H - 46); pen.lineTo(0, 46); pen.closePath(); pen.clip(); pen.fillStyle = BACK; pen.fillRect(0, 0, W, H);
   pen.strokeStyle = "#0f2533"; pen.lineWidth = 1; for (let x = 40; x < W; x += 40) { pen.beginPath(); pen.moveTo(x, 0); pen.lineTo(x, H); pen.stroke(); } for (let y = 40; y < H; y += 40) { pen.beginPath(); pen.moveTo(0, y); pen.lineTo(W, y); pen.stroke(); }
-  const box = (W - 84) / ARM_KINDS.length - 16, say = (text, x, y, size, tint, bold, mid) => { pen.font = `${bold ? 700 : 500} ${size}px ${FONT}`; pen.fillStyle = tint; pen.textAlign = mid ? "center" : "left"; pen.fillText(text, x, y, mid ? box - 6 : W - 120); }, all = Object.fromEntries(ARM_KINDS.map((kind) => [kind, sideOf(kind)]));
-  ARM_KINDS.forEach((kind, n) => { const x = 50 + n * (box + 16), on = kind === SHOWN; pen.strokeStyle = on ? BLUE : "#1d4a63"; pen.lineWidth = on ? 4 : 2; pen.strokeRect(x, 34, box, 132); pen.lineWidth = 0.6; draw(pen, all[kind], x + 14, 48, box - 28, 64, on ? [150, 215, 255] : [90, 150, 185]); say(ARMS[kind].name, x + box / 2, 152, 23, on ? PALE : DIM, on, true); });
-  pen.lineWidth = 0.8; draw(pen, all[SHOWN], 110, 205, W - 220, 300, [150, 215, 255]); say(ARMS[SHOWN].name, 60, 570, 44, BLUE, true); say(ARMS[SHOWN].says, 60, 612, 29, DIM);
+  const box = (W - 84) / ARM_KINDS.length - 16, say = (text, x, y, size, tint, bold, mid) => { pen.font = `${bold ? 700 : 500} ${size}px ${FONT}`; pen.fillStyle = tint; pen.textAlign = mid ? "center" : "left"; pen.fillText(text, x, y, mid ? box - 6 : W - 120); }, all = {}; for (const kind of ARM_KINDS) { all[kind] = sideOf(kind); yield; }
+  for (const [n, kind] of ARM_KINDS.entries()) { const x = 50 + n * (box + 16), on = kind === SHOWN; pen.strokeStyle = on ? BLUE : "#1d4a63"; pen.lineWidth = on ? 4 : 2; pen.strokeRect(x, 34, box, 132); pen.lineWidth = 0.6; yield* draw(pen, all[kind], x + 14, 48, box - 28, 64, on ? [150, 215, 255] : [90, 150, 185]); say(ARMS[kind].name, x + box / 2, 152, 23, on ? PALE : DIM, on, true); }
+  pen.lineWidth = 0.8; yield* draw(pen, all[SHOWN], 110, 205, W - 220, 300, [150, 215, 255]); say(ARMS[SHOWN].name, 60, 570, 44, BLUE, true); say(ARMS[SHOWN].says, 60, 612, 29, DIM);
   const picture = new CanvasTexture(canvas); picture.colorSpace = SRGBColorSpace; picture.anisotropy = 8; const stuff = new MeshBasicMaterial({ map: picture, color: new Color(1.4, 1.4, 1.4), alphaTest: 0.5 }), shape = new PlaneGeometry(GLASS.wide, GLASS.high), mesh = new Mesh(shape, stuff); mesh.position.set(GLASS.x, GLASS.y, GLASS.z);
   return { mesh, dispose() { picture.dispose(); stuff.dispose(); shape.dispose(); } };
 };

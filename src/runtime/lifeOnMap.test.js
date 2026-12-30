@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { applyCharacterOps, normalizeCharacter, readCharacterLines } from "./character.js";
 import { LIFE_RING_SLOTS, hisRingSlot, lifeFeatures, lifeOnMap, placeFinder, ringOffsetOf, ringSlot, unplacedBlock } from "./lifeOnMap.js";
-import { buildCityPlaceEntries } from "./placeSearch.js";
+import { buildCityPlaceEntries, normalizePlaceText } from "./placeSearch.js";
 
 const cities = [
   { name: "London", lng: -0.12, lat: 51.5, tier: 3, capital: true, population: 8_000_000 },
@@ -263,4 +263,28 @@ test("only what is at his door is set round him; the rest stand where they are, 
   const { readFile } = await import("node:fs/promises");
   const order = await readFile(new URL("../Game/Map/mapLayerOrder.js", import.meta.url), "utf8");
   for (const layer of LIFE_LAYERS) { assert.ok(lifeSources(data)[layer.source], layer.id); assert.ok(order.includes(`"${layer.id}"`), layer.id); }
+});
+
+test("a town with its country is that town in that country, also where the map's own list has it under another name or only elsewhere", () => {
+  const city = (name, lng, lat) => ({ aliases: [normalizePlaceText(name)], name, lng, lat, weight: 2, source: "city" }), country = (name, lng, lat) => ({ aliases: [normalizePlaceText(name)], name, lng, lat, weight: 1, source: "polity" });
+  const entries = [city("Moskva", 37.6, 55.8), city("Cambridge", 0.12, 52.2), city("Leeds", -1.5, 53.8), country("Russia", 103.3, 65.7), country("United States", -96.3, 39.6), country("United Kingdom", -2.4, 55)];
+  const regions = [["Russia", 27, 50, 60, 70], ["United States", -125, 25, -67, 49], ["United States", -179.9, 51, 179.9, 55], ["United Kingdom", -6, 50, 2, 59]].map(([owner, w, s, e, n]) => ({ name: "", country: owner, bounds: [[w, s], [e, n]] }));
+  const asked = [], map = { Moscow: [[-117, 46.7], [37.62, 55.75]], Cambridge: [[0.12, 52.2], [-71.11, 42.37]], Leeds: [[-1.54, 53.8]] };
+  const towns = (name) => { asked.push(name); return map[name] ?? []; };
+  const find = placeFinder({ entries, regions, towns }), at = (said) => { const found = find(said); return found && [found.lng, found.lat]; };
+  assert.deepEqual(at("Moscow, Russia"), [37.62, 55.75]);
+  assert.deepEqual(at("The Annexe, Cambridge, United States"), [-71.11, 42.37]);
+  assert.deepEqual(at("Cambridge, United Kingdom"), [0.12, 52.2]);
+  // What the map's own list has there is taken from it, and nothing else is asked for.
+  asked.length = 0;
+  assert.deepEqual(at("Rosehaven garage, Leeds, United Kingdom"), [-1.5, 53.8]);
+  assert.deepEqual(at("Rosehaven garage, Leeds"), [-1.5, 53.8]);
+  assert.equal(at("Moscow"), null);
+  assert.deepEqual(asked, []);
+  // A town nobody knows: its country, as before; and so without the list.
+  assert.deepEqual(at("Nowhereville, Russia"), [103.3, 65.7]);
+  assert.deepEqual([placeFinder({ entries, regions })("Moscow, Russia").lng, placeFinder({ entries, regions })("Cambridge, United States").lng], [103.3, 0.12]);
+  // The Advisor's own pin of a home there is believed: it is near the town it names.
+  const pinned = placeFinder({ entries, regions, towns, remembered: [{ name: "the flat on Arbat", near: "Moscow, Russia", lng: 37.59, lat: 55.75 }] })("the flat on Arbat");
+  assert.deepEqual([pinned.lng, pinned.lat, pinned.spot], [37.59, 55.75, true]);
 });

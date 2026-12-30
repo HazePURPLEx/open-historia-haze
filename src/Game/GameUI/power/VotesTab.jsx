@@ -30,7 +30,7 @@ export function VotesTab({ world, place, names, cards, later, leaning, carriers,
         <button type="submit" disabled={!said}>Tell your Advisor</button>
       </form>
     </article>
-    {own ? <article className="ohc-card oh-win-wide"><small>The law book</small><LawsPanel inPage /></article>
+    {own ? <article className="ohc-card oh-win-wide"><small>The law book</small><LawsPanel key={place} inPage place={place} /></article>
       : <article className="ohc-card"><small>Laws in force</small>{inForce.length ? inForce.map((one) => <div key={one.id}><b data-no-translate>{one.title}</b><p data-no-translate>{one.summary}</p></div>) : <p>None passed since the game began that you know of.</p>}</article>}
   </div>;
 }

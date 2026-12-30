@@ -18,8 +18,9 @@ import { NOTICE_Z, formatUpdateDate, noticeDate, useStill, motion } from "./upda
 import { UpdateNotice, chromeOf } from "./UpdateNotice.jsx";
 
 const INK = "#f4f4f5";
-const SOFT = "rgba(244,244,245,0.66)";
-const FAINT = "rgba(244,244,245,0.42)";
+const SOFT = "rgba(244,244,245,0.74)";
+const FAINT = "rgba(244,244,245,0.6)";
+const GOLD = "#d6a54b";
 const LINE = "rgba(255,255,255,0.12)";
 const HISTORY = withoutTakenOut(UPDATES);
 // The month an update falls in, as the timeline heads it: "October 2026" (in the player's language).
@@ -31,7 +32,7 @@ const UpdateCard = ({ update, onView, delay }) => {
   const major = update.kind === "major" || release;
   const first = release ? { title: update.title, subtitle: update.subtitle, lead: update.lead } : update.banners?.[0] ?? {};
   const chrome = chromeOf({ update, banner: first });
-  const accent = release ? "#d9a441" : major ? chrome.dot.on : "rgba(244,244,245,0.5)";
+  const accent = release ? "#d9a441" : major ? chrome.dot.on : "rgba(214,165,75,0.6)";
   return (
     <li style={{ listStyle: "none", margin: "0 0 0.9rem", paddingLeft: "2.4rem", position: "relative", ...motion(still, "ohUpdRise", 500, delay) }}>
       <span
@@ -58,23 +59,23 @@ const UpdateCard = ({ update, onView, delay }) => {
         }}
       >
         <div style={{ alignItems: "baseline", display: "flex", flexWrap: "wrap", gap: "0.5rem" }}>
-          <span style={{ color: major ? accent : FAINT, fontSize: "0.66rem", fontWeight: 800, letterSpacing: "0.12em", textTransform: "uppercase" }}>{release ? <>Version <span data-no-translate>{update.version}</span></> : major ? <>Major update</> : <>Minor update</>}</span>
-          <span style={{ color: FAINT, fontSize: "0.72rem" }}>{noticeDate(update.date)}</span>
-          {update.channel === "beta" && <span style={{ border: `1px solid ${LINE}`, borderRadius: "999px", color: FAINT, fontSize: "0.64rem", padding: "0 0.4rem" }}>First on the beta</span>}
-          {update.channel === "alpha" && <span style={{ border: `1px solid ${LINE}`, borderRadius: "999px", color: FAINT, fontSize: "0.64rem", padding: "0 0.4rem" }}>First on the alpha</span>}
+          <span style={{ color: major ? accent : FAINT, fontSize: "0.78rem", fontWeight: 700 }}>{release ? <>Version <span data-no-translate>{update.version}</span></> : major ? <>Major update</> : <>Minor update</>}</span>
+          <span style={{ color: FAINT, fontSize: "0.78rem" }}>{noticeDate(update.date)}</span>
+          {update.channel === "beta" && <span style={{ border: `1px solid ${LINE}`, borderRadius: "999px", color: FAINT, fontSize: "0.74rem", padding: "0 0.5rem" }}>First on the beta</span>}
+          {update.channel === "alpha" && <span style={{ border: `1px solid ${LINE}`, borderRadius: "999px", color: FAINT, fontSize: "0.74rem", padding: "0 0.5rem" }}>First on the alpha</span>}
         </div>
-        <div style={{ color: INK, fontSize: major ? "1.15rem" : "0.92rem", fontWeight: 800, marginTop: "0.2rem" }}>
+        <div style={{ color: INK, fontSize: major ? "1.2rem" : "1rem", fontWeight: 700, marginTop: "0.2rem" }}>
           {first.title}
           {major && first.subtitle && <span style={{ color: SOFT, fontWeight: 600 }}> · {first.subtitle}</span>}
         </div>
-        {major && first.lead && <p style={{ color: SOFT, fontSize: "0.84rem", lineHeight: 1.5, margin: "0.35rem 0 0" }}>{first.lead}</p>}
+        {major && first.lead && <p style={{ color: SOFT, fontSize: "0.9rem", lineHeight: 1.5, margin: "0.35rem 0 0" }}>{first.lead}</p>}
         {major && !release && update.banners.length > 1 && (
-          <div style={{ color: FAINT, fontSize: "0.76rem", marginTop: "0.4rem" }}>
+          <div style={{ color: FAINT, fontSize: "0.8rem", marginTop: "0.4rem" }}>
             {update.banners.map((banner) => banner.title).join(" · ")}
           </div>
         )}
         {!major && (
-          <ul style={{ color: SOFT, fontSize: "0.8rem", lineHeight: 1.5, margin: "0.35rem 0 0", paddingLeft: "1.05rem" }}>
+          <ul style={{ color: SOFT, fontSize: "0.88rem", lineHeight: 1.5, margin: "0.35rem 0 0", paddingLeft: "1.05rem" }}>
             {update.banners.flatMap((banner) => banner.items ?? []).map((item) => <li key={item}>{item}</li>)}
           </ul>
         )}
@@ -123,16 +124,16 @@ export const UpdateHistory = ({ onClose, updates = HISTORY }) => {
       <div
         aria-label="Update history"
         aria-modal="true"
-        className="oh-upd-anim"
+        className="oh-upd-anim oh-menu-face"
         data-oh-no-motion={still ? "" : undefined}
         role="dialog"
-        style={{ background: "#0b0c0f", color: INK, display: "flex", flexDirection: "column", fontFamily: "sans-serif", inset: 0, position: "fixed", zIndex: NOTICE_Z - 10, ...motion(still, "ohUpdFade", 250) }}
+        style={{ background: "#0b0c0f", color: INK, display: "flex", flexDirection: "column", inset: 0, position: "fixed", zIndex: NOTICE_Z - 10, ...motion(still, "ohUpdFade", 250) }}
       >
         <div style={{ alignItems: "center", borderBottom: `1px solid ${LINE}`, display: "flex", flexShrink: 0, gap: "0.8rem", padding: `calc(0.8rem + ${SAFE_TOP}) calc(1rem + ${SAFE_RIGHT}) 0.8rem calc(1rem + ${SAFE_LEFT})` }}>
           <img alt="" src="/logo.png" style={{ height: "2.2rem", width: "2.2rem" }} />
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: "1.05rem", fontWeight: 850 }}>Update history</div>
-            <div style={{ color: FAINT, fontSize: "0.74rem" }}>Every update to Fate, newest first.</div>
+            <div style={{ fontSize: "1.2rem", fontWeight: 700 }}>Update history</div>
+            <div style={{ color: FAINT, fontSize: "0.85rem" }}>Every update to Fate, newest first.</div>
           </div>
           <button
             aria-label="Close"
@@ -149,7 +150,7 @@ export const UpdateHistory = ({ onClose, updates = HISTORY }) => {
             <span aria-hidden="true" style={{ background: LINE, bottom: 0, left: "1.06rem", position: "absolute", top: "0.4rem", width: "2px" }} />
             {months.map((group) => (
               <section key={group.month}>
-                <div style={{ background: "#0b0c0f", color: FAINT, fontSize: "0.72rem", fontWeight: 800, letterSpacing: "0.14em", margin: "0.4rem 0 0.8rem", paddingLeft: "2.4rem", position: "relative", textTransform: "uppercase" }}>{group.month}</div>
+                <div style={{ background: "#0b0c0f", color: GOLD, fontSize: "0.95rem", fontWeight: 700, margin: "0.4rem 0 0.8rem", paddingLeft: "2.4rem", position: "relative" }}>{group.month}</div>
                 <ul style={{ margin: 0, padding: 0 }}>
                   {group.updates.map((update) => {
                     order += 1;

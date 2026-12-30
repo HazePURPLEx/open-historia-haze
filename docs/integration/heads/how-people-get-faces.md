@@ -51,7 +51,7 @@ What a head is and can do stands in `tools/scene-maker-heads/heads.json`. `many.
 ## How a name becomes a face
 
 1. The country on the card gives the family of faces, the name picks within it, and the age decides between younger and older heads.
-2. Every head has a number of its own with each name; the highest is theirs. So a head added later moves only the people who go to it.
+2. Every head has a number of its own with each name; the highest is theirs. So a head added later moves only the people who go to it. And in a running game it moves nobody who is there already (`joined.js`): the game's record keeps how many heads there were when it began (`faces`), and the card of somebody whom the story adds later how many there were by then. A game that says nothing is from before this and counts as 68 (`BEFORE`, the heads of version 0.0.43): never change that number, and only ever add heads at the end of the list. Faces chosen in the Editor are not touched by it.
 3. For eyes, nose, mouth and jaw, seven times in ten another head gives the part. The first 36 heads give and take (`FIRST`). A later one only takes, or everybody would change with each new head. Raise `FIRST` only before a version has reached players.
 4. Men also get their own build of face (`linesOf`), as there are only seven of their heads.
 5. About one man in three from 25 up has stubble or a beard. Fair and red-haired people get brows to match.

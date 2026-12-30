@@ -27,7 +27,7 @@ test("what a reply changed is told in plain words, with who changed it", () => {
   assert.deepEqual(entry.notes, [
     "Jess: given your black card",
     "Nights: Mia +1",
-    "Chronicle (2016-01-02): Dinner with Mia at the pier",
+    "Chronicle (2 Jan 2016): Dinner with Mia at the pier",
     "Possessions: + Rolex (Wardrobe)",
     "Possessions: Black cards 10 → 9",
     "Fortune: −$40k",
@@ -148,7 +148,7 @@ test("a gift and a power's use are told as such in the history", async () => {
   const after = { household: withGifts(before.household, done.gifts, { date: "2016-01-02" }).household, character: done.character };
   assert.deepEqual(describeRecordChanges(before, after).notes, [
     "Gift to Mia: Rolex",
-    "Chronicle (2016-01-02): He gave Mia Rolex.",
+    "Chronicle (2 Jan 2016): He gave Mia Rolex.",
     "Possessions: − Rolex",
     "Power used: Heart Sight (read her mood)",
   ]);

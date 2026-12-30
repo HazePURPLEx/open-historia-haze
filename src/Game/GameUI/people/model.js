@@ -6,13 +6,13 @@
 import { affairsOf } from "../../../runtime/affairs.js";
 import { ageNow, atLeast } from "../../../runtime/ages.js";
 import { atWork, doesOf, findPerson, neverMet, normalizeCircle, saysStage, stageSince, worksForHim } from "../../../runtime/circle.js";
-import { formatGameDateReadable } from "../../../runtime/gameDates.js";
+import { shortDay } from "../shortDay.js";
 import { togetherDays } from "../../../runtime/people.js";
 import { canRateLooks, cultsOf, foldName, normalizeHousehold } from "../../../runtime/household.js";
 import { COUNTRIES_WITH_A_CAST, castOf } from "../../../runtime/inPower/index.js";
 import { seenColour } from "../../../runtime/partyColour.js";
 import { plansWith } from "../../../runtime/phoneReplies.js";
-import { memoriesOf } from "../../../runtime/phoneLife.js";
+import { memoriesIn } from "../../../runtime/phoneLife.js";
 import { lifeOf } from "../../../runtime/personalLife.js";
 import { whenInDay } from "../../../runtime/schedule.js";
 import { thereWithHim } from "../../../runtime/space/age/together.js";
@@ -134,7 +134,7 @@ export const everybody = (world, date = "") => {
 
 // What a list can be narrowed to, each offered only while somebody is in it. (His black card's holders too: household.js.)
 const NARROW = [
-  ["works", "Works for you", (one) => Boolean(one.card) && worksForHim(one.card) && one.card.group !== "secret"],
+  ["works", "Works for you", (one) => Boolean(one.card) && !one.gone && worksForHim(one.card) && one.card.group !== "secret"],
   ["secret", "Secret agents", (one) => one.card?.group === "secret"],
   ["talking", "Talking to", (one) => one.stage === "talking"], ["dating", "Dating", (one) => one.stage === "dating"], ["girlfriend", "Girlfriends", (one) => one.stage === "girlfriend"],
   ["wife", "Wives", (one) => one.stage === "wife"], ["ex", "Exes", (one) => one.stage === "ex"], ["friends", "Friends and family", (one) => one.stage === "friend" || one.stage === "family"],
@@ -153,9 +153,10 @@ export const midLine = (said) => { const text = clean(said), word = text.split("
 
 // What happened with them, newest first: what the phone's Memories tells (how they met, what they have been to each other, what they did,
 // gifts, plans, the chronicle) and the afternoons kept in the household, which it leaves out. [{ date, text }].
-export const pastWith = (world, one) => {
+// (`rowsOf`: memoriesIn(world), where several are asked about, so that the world is read once.)
+export const pastWith = (world, one, rowsOf = null) => {
   const h = normalizeHousehold(world?.household), key = ` ${foldName(one.name)} `;
-  const told = one.card ? memoriesOf(world, one.name) : h.chronicle.filter((entry) => ` ${foldName(entry.text)} `.includes(key)).map(({ date, text }) => ({ date, text }));
+  const told = one.card ? (rowsOf || memoriesIn(world))(one.name) : h.chronicle.filter((entry) => ` ${foldName(entry.text)} `.includes(key)).map(({ date, text }) => ({ date, text }));
   const kept = one.card ? lifeOf(h, one.card).memories : [];
   return [...told, ...kept.filter((entry) => !told.some((row) => row.text === entry.text)).map(({ date, text }) => ({ date: clean(date), text: clean(text) }))]
     .map((row, index) => ({ ...row, index })).sort((a, b) => String(b.date).localeCompare(String(a.date)) || b.index - a.index).map(({ date, text }) => ({ date, text }));
@@ -183,7 +184,7 @@ export const leadsTo = (world, one, { date = "", at = null } = {}) => {
   for (const { cult } of cultsOf(h, one.name)) put("Follows", cult.name, { kind: "cult", id: cult.id });
   const mirror = list(h.mirrors).find((each) => fold(each.name) === fold(one.name));
   if (mirror?.form) put("Her own page", "The Mirrors", { kind: "mirror", id: mirror.form });
-  for (const plan of plansWith(world?.schedule, one.name, date).slice(0, 3)) put("Seeing them", plan.what, { kind: "plan", id: plan.id }, [formatGameDateReadable(plan.date, "D MMM") || plan.date, whenInDay(plan)].filter(Boolean).join(", "));
+  for (const plan of plansWith(world?.schedule, one.name, date).slice(0, 3)) put("Seeing them", plan.what, { kind: "plan", id: plan.id }, [shortDay(plan.date) || plan.date, whenInDay(plan)].filter(Boolean).join(", "));
   const enemy = list(world?.character?.rivals).find((each) => fold(each?.name) === fold(one.name) && ENEMY[each.status || "crossed"]);
   if (enemy) put("On your Blood Roll", ENEMY[enemy.status || "crossed"], { kind: "enemy", id: enemy.id, name: enemy.name }, clean(enemy.wronged));
   const children = h.children.filter((child) => fold(child.mother) === fold(one.name));

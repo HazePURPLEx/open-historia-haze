@@ -1,4 +1,4 @@
-import test from "node:test"; import assert from "node:assert/strict"; import fs from "node:fs"; import { fileURLToPath } from "node:url"; import { openPack, openRims } from "./data.js"; import { Figure } from "./figure.js"; import { WHOLE_HEADS, fitHead, headMaterial, lookOf, hatOn, paintHead, seat, soundHead, underHead } from "./heads.js"; import { skullOf } from "./wear.js";
+import test from "node:test"; import assert from "node:assert/strict"; import fs from "node:fs"; import { fileURLToPath } from "node:url"; import { wornData } from "./worn.checks.js"; import { openPack, openRims } from "./data.js"; import { Figure } from "./figure.js"; import { WHOLE_HEADS, fitHead, headMaterial, lookOf, hatOn, paintHead, seat, soundHead, underHead } from "./heads.js"; import { skullOf } from "./wear.js";
 const dir = fileURLToPath(new URL("../../../../public/scene-maker/assets/people/", import.meta.url)); globalThis.fetch = async (f) => new Response(fs.readFileSync(dir + f));
 // A head made up here (a ball on a tube, in halves of the distance between the eyes): his own change, this one doesn't.
 const made = (who) => { const pos = [], at = (y, r) => { for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2; pos.push(Math.sin(a) * r, y, Math.cos(a) * r); } }; for (let y = -4.5; y <= -2.6; y += .1) at(y, 1.9); for (let y = -1.4; y <= 4; y += .3) at(y, 3); const I = []; for (let v = 0; v + 48 <= pos.length / 3; v += 24) for (let i = 0; i < 24; i++) { const j = (i + 1) % 24; I.push(v + i, v + j, v + 24 + i, v + j, v + 24 + j, v + 24 + i); } return { data: { pos: Float32Array.from(pos), I: Uint32Array.from(I), meta: { who, at: { lips: [0, -2, 4], chin: [0, -2.8, 3.6], eye: [1, 0, 3.5], lobe: [2.2, -1.1, .7] } } } }; };
@@ -33,9 +33,9 @@ test("the skull our hair is set on is the one that asking every point of it give
 });
 test("a hat sits over the brows of every head, clear of the eyes, and nothing of the skull comes through it", async () => {
   const bodies = {}; for (const who of ["her", "him"]) (bodies[who] = new Figure(await openPack(`${who}.bin`))).set({});
-  for (const { key, who, bald } of WHOLE_HEADS) {
-    const f = bodies[who], B = f.data.meta.bones, at = (n) => Array.from(f.joints.subarray(B.indexOf(n) * 6, B.indexOf(n) * 6 + 3)), fit = fitHead(f, { data: await openPack(`${key}.head.bin`) }), on = hatOn(fit, at("head"), bald), s = skullOf({ figure: on, headPoints: () => on.ids, at, bone: (n) => B.indexOf(n) });
-    const [, y, z] = on.mouth.forehead, up = y - fit.lies.eye[1]; assert.ok(up > .035 && up < .060, `${key} ${up}`); assert.ok(z > fit.lies.eye[2] - .010 && s.top > .05 && s.top < .16, `${key} ${z} ${s.top}`);
+  for (const h of WHOLE_HEADS) {
+    const { key, who, bald } = h, f = bodies[who], B = f.data.meta.bones, at = (n) => Array.from(f.joints.subarray(B.indexOf(n) * 6, B.indexOf(n) * 6 + 3)), fit = fitHead(f, { data: await wornData(h) }), on = hatOn(fit, at("head"), bald), s = skullOf({ figure: on, headPoints: () => on.ids, at, bone: (n) => B.indexOf(n) });
+    const [, y, z] = on.mouth.forehead, up = y - fit.lies.eye[1]; assert.ok(up > .035 && up < (h.scaly ? .065 : .060), `${key} ${up}`); assert.ok(z > fit.lies.eye[2] - (h.scaly ? .025 : .010) && s.top > .05 && s.top < .16, `${key} ${z} ${s.top}`);
     let out = -9; for (const i of on.ids) { const [u, v, k] = s.inn(on.pos[i * 3], on.pos[i * 3 + 1], on.pos[i * 3 + 2]), r = Math.hypot(u, v, k); if (k > .012) out = Math.max(out, r - s.reach(Math.atan2(u, v), Math.asin(k / r))); } assert.ok(out < (bald ? .0045 : .0095), `${key} ${out}`);   // (a cap is a centimetre off the skull there; hair of its own may use most of that)
   }
 });
@@ -54,8 +54,9 @@ for (const h of WHOLE_HEADS) test(`${h.name}: make-up has the edges of the eyes 
   const lips = row(2), on = lips.map((v, i) => [v, i]).filter(([v]) => v[3] > 0), at = (v) => v / 255 * 1.4 - .7, half = (on.at(-1)[1] - on[0][1]) / 47 * 1.25; assert.ok(half > .55 && half < 1, `half as wide: ${half}`); for (const [[u, l, m]] of on) assert.ok(u >= m - 2 && m >= l - 2); const [u, l, m] = lips[24].map(at); assert.ok(u - m > .08 && u - m < .5 && m - l > .1 && m - l < .55, `${u} ${m} ${l}`); assert.ok(Math.abs(m) < .3); assert.ok(meta.at.lips);
 });
 for (const h of WHOLE_HEADS) test(`${h.name}: the eyes can look aside: two whole irises, alike, and white where they were`, async () => {
-  const { sight: S, irises } = await openRims("", h.key), at = (x, y) => Array.from(S.subarray((y * 96 + x) * 4, (y * 96 + x) * 4 + 4)); assert.equal(S.length, 96 * 144 * 4); for (const [x, y, r] of irises) assert.ok(Math.abs(x - 1) < .06 && y > 0 && y < .11 && r > .155 && r < .22, String([x, y, r])); assert.ok(irises[0].every((v, i) => Math.abs(v - irises[1][i]) < .045), String(irises));
-  irises.forEach(([x, y], i) => { const white = at(Math.round((x - .42) / 1.16 * 96), i * 48 + Math.round((y - .02 + .26) / .58 * 48)), middle = at(i * 48 + 24, 96 + 24), corner = at(i * 48 + 1, 96 + 1), light = (c) => c[0] + c[1] + c[2]; assert.ok(white[3] > 250 && light(white) > 330, `white ${white}`); assert.ok(middle[3] === 255 && light(middle) < 260 && light(middle) < light(white) * .6, `middle ${middle}`); assert.equal(corner[3], 0); });
+  const { sight: S, irises } = await openRims("", h.key), at = (x, y) => Array.from(S.subarray((y * 96 + x) * 4, (y * 96 + x) * 4 + 4)); assert.equal(S.length, 96 * 144 * 4); for (const [x, y, r] of irises) assert.ok(Math.abs(x - 1) < .06 && y > 0 && y < .11 && r > .155 && r < (h.scaly ? .24 : .22), String([x, y, r])); assert.ok(irises[0].every((v, i) => Math.abs(v - irises[1][i]) < .045), String(irises));
+  // (a lizard's eye has no white, and a light in the middle of it)
+  irises.forEach(([x, y], i) => { const white = at(Math.round((x - .42) / 1.16 * 96), i * 48 + Math.round((y - .02 + .26) / .58 * 48)), middle = at(i * 48 + 24, 96 + 24), corner = at(i * 48 + 1, 96 + 1), light = (c) => c[0] + c[1] + c[2]; assert.ok(white[3] > 250 && (h.scaly || light(white) > 330), `white ${white}`); assert.ok(middle[3] === 255 && (h.scaly || (light(middle) < 260 && light(middle) < light(white) * .6)), `middle ${middle}`); assert.equal(corner[3], 0); });
   const { sight: _, irises: __, ...old } = await openRims("", h.key), m = headMaterial({ data: { ...await openPack(`${h.key}.head.bin`), ...old }, map: null, slopes: null }); assert.equal(m.userData.u.irisL.value.z, 0);   // (a head without that picture looks ahead, as before)
 });
 test("where they look: nowhere but ahead at rest, as far to one side as to the other, never out of the eye, and in towards what is near", () => {
@@ -74,6 +75,10 @@ test("a neck and a weight at their most: our own neck stays under the head's, ho
     D.bodyV.forEach((v, i) => { const x = to[i * 3], y = f.pos[v * 3 + 1], z = to[i * 3 + 2] - t.z0; if (y < t.cut + t.fade * .5 || y > t.cut + t.fade || Math.abs(f.pos[v * 3]) > t.half + .005) return; seen++; most = Math.max(most, Math.hypot(x, z) - t.round(Math.atan2(x, z), y)); });
     assert.ok(seen > 5 && most < 1e-4, `${JSON.stringify(shape)} ${seen} ${most}`);
   }
+});
+test("a head on the shared mesh has its triangles and picture places from there, and a copy of its own of them", async () => {
+  let some = 0; for (const h of WHOLE_HEADS) { const { meta, uv, I, pos } = await openPack(`${h.key}.head.bin`); assert.equal(uv?.length / 2, pos.length / 3, h.name); assert.ok(I?.length > 1000, h.name); if (!meta.mesh) continue; some++; const S = await openPack(`${meta.mesh}.bin`), again = await openPack(`${h.key}.head.bin`); assert.equal(meta.mesh, `shared.${h.who}`); assert.ok(uv.every((v, i) => v === S.uv[i]) && I.every((v, i) => v === S.I[i]), h.name); assert.notEqual(again.I.buffer, I.buffer); }
+  assert.ok(some > 0);
 });
 test("nothing pale stands in a nostril: no lump of skin with dark all round it", async () => {
   for (const h of WHOLE_HEADS) {

@@ -11,6 +11,7 @@
 // written while a turn is being worked out, nor in a shared game (the host's world).
 
 import { formatGameDateReadable } from "../../runtime/gameDates.js";
+import { EscapeCloses } from "./useEscape.js";
 import React, { useMemo, useState } from "react";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
@@ -146,7 +147,8 @@ const LawCard = ({ law, locked, onAmend, onRepeal, onStrike }) => {
   );
 };
 
-export const LawsPanel = ({ onClose = null, inPage = false }) => {
+// `place`: the country whose page this stands on (power/VotesTab.jsx); without one, the one he plays or leads.
+export const LawsPanel = ({ onClose = null, inPage = false, place = "" }) => {
   const game = useRuntimeState("game", selectGame);
   const all = useRuntimeState("world", selectLaws);
   const shared = inSharedGame();
@@ -155,9 +157,9 @@ export const LawsPanel = ({ onClose = null, inPage = false }) => {
   const [mine, home] = useRuntimeState("world", world =>
     [directLawCountries(world, [game.country], shared), domesticHome(world, game.country)],
     JSON.stringify([game.country, shared]));
-  const personal = mine.length === 0;
+  const personal = place ? !mine.includes(place) : mine.length === 0;
   const [picked, setPicked] = useState("");
-  const jurisdiction = personal ? home : mine.find((country) => country === picked) || mine[0];
+  const jurisdiction = place ? place : personal ? home : mine.find((country) => country === picked) || mine[0];
   const asLeader = !personal && jurisdiction !== game.country;
   const laws = useMemo(() => jurisdiction ? lawsOf(all, jurisdiction) : [], [all, jurisdiction]);
   const legacy = useMemo(() => personal || asLeader ? lawsOf(all, game.country) : [], [personal, asLeader, all, game.country]);
@@ -210,7 +212,7 @@ export const LawsPanel = ({ onClose = null, inPage = false }) => {
         <div style={{ ...soft, marginBottom: "0.75rem" }}>The laws your country has passed in play. Everyone in the world knows those in force, and the next time skip shows a new, amended or repealed law at work. Laws you agree in a chat, or that the story has your government pass, are filed here too.</div>
         {shared ? <div style={{ ...soft, marginBottom: "0.75rem" }}>In a shared game the host keeps the laws.</div> : null}
         {personal && <div style={{ ...soft, marginBottom: "0.75rem" }}>You can ask your Advisor about laws at home. Only a government can change them.</div>}
-        {asLeader && mine.length > 1 && !editing && (
+        {asLeader && !place && mine.length > 1 && !editing && (
           <div role="group" aria-label="Country" style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem", marginBottom: "0.75rem" }}>
             {mine.map((country) => <button key={country} type="button" aria-pressed={country === jurisdiction} onClick={() => setPicked(country)} style={pill(country === jurisdiction)}><span data-no-translate>{country}</span></button>)}
           </div>
@@ -271,6 +273,7 @@ export const LawsPanel = ({ onClose = null, inPage = false }) => {
       }}
     >
       <header style={{ alignItems: "center", borderBottom: "1px solid rgba(255,255,255,0.08)", display: "flex", gap: "0.6rem", padding: "0.9rem 1.1rem" }}>
+        <EscapeCloses onClose={onClose} />
         <LawsDockIcon />
         <div style={{ flex: 1 }}>
           <div style={{ fontSize: "1.05rem", fontWeight: 700 }}>Laws</div>

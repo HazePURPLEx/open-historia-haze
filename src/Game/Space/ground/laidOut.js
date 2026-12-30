@@ -3,7 +3,9 @@
 // thousandths of a second at a time between two pictures.
 import { workOf } from "./numbers.js";
 
-const breathe = () => new Promise((done) => { setTimeout(done); });
+export const breathe = () => new Promise((done) => { setTimeout(done); });
+/** What such a work gives, all of it in one go. */
+export const atOnce = (work) => { let now; do now = work.next(); while (!now.done); return now.value; };
 export const between = async (work, ms = 8) => { let last = performance.now(); for (;;) { const now = work.next(); if (now.done) return now.value; if (performance.now() - last > ms) { await breathe(); last = performance.now(); } } };
 
 let worker, asked = 0, last = Promise.resolve(); const waiting = new Map();

@@ -10,7 +10,8 @@
 import Panel from "./Panel.jsx";
 import Icon from "./Icon.jsx";
 import { pillButton } from "./editorStyles.js";
-import { describeClipboard, formatCopiedDay } from "./regionClipboard.js";
+import { formatRealDay } from "../runtime/gameDates.js";
+import { describeClipboard } from "./regionClipboard.js";
 import { WorkspaceEmpty, WorkspaceHeading, WorkspaceStats, workspaceCard, workspaceMuted } from "./EditorWorkspaceControls.jsx";
 import { confirmDialog } from "../runtime/uiDialog.js";
 
@@ -24,7 +25,7 @@ const ago = (iso) => {
   if (minutes < 60) return `${minutes} min ago`;
   const hours = Math.round(minutes / 60);
   if (hours < 24) return `${plural(hours, "hour")} ago`;
-  return formatCopiedDay(then);
+  return formatRealDay(then);
 };
 
 const ClipboardPanel = ({ clipboard, selectionCount = 0, result = null, simplify = true, onSimplifyChange, onCopySelection, onPaste, onClear, onClose }) => {

@@ -86,7 +86,7 @@ import { getLibraryState, saveGame, useLibraryState } from "../../runtime/librar
 import { mutateGameData, readGameData } from "../../runtime/gameState.js";
 import { refreshRuntimeState } from "../../runtime/runtimeStore.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
-import { formatGameDateReadable } from "../../runtime/gameDates.js";
+import { formatGameDateReadable, formatRealDay } from "../../runtime/gameDates.js";
 import { usesPhoneForChats } from "./hudDock.js";
 import { ECONOMIC_DISPLAY_CURRENCIES, getActiveEconomicDisplayCurrency, normalizeEconomicDisplayCurrency, setActiveEconomicDisplayCurrency, subscribeEconomicDisplayCurrency } from "../../runtime/economicDisplayCurrency.js";
 import { DISCORD_URL, REDDIT_URL } from "../../runtime/communityLinks.js";
@@ -980,7 +980,7 @@ const formatAgo = (ms, at) => {
     if (minutes < 1) return "just now";
     if (minutes < 60) return `${minutes} min ago`;
     const hours = Math.round(minutes / 60);
-    return hours < 24 ? `${hours} h ago` : new Date(ms).toLocaleDateString();
+    return hours < 24 ? `${hours} h ago` : formatRealDay(ms);
 };
 
 const STATUS_COLORS = {
@@ -991,6 +991,7 @@ const STATUS_COLORS = {
 };
 
 const describeRowStatus = (status, at) => {
+    if (status.status === "spent" && status.reason) return "No credit left";
     if (status.status === "spent") return `Spent until ${formatResetTime(status.until)}`;
     if (status.status === "unusable") return `Unusable: ${status.reason}`;
     // Not a skip: the next call still starts here (fallbackRunner.js). It says
@@ -1817,6 +1818,10 @@ const SettingsButton = ({ onToggle, topOffset = "0.5rem", hidden = false, expand
     );
 };
 
+// Said where the server answered that it could not find something out, which is
+// not the same as a build with no server.
+const SERVER_COULD_NOT_SAY = "The game's own server could not find this out. Close Settings and open it again to ask it once more.";
+
 // --- Network: let other devices connect -------------------------------------
 // The server binds loopback by default, which is right for the desktop app and
 // wrong for the two setups this game has always supported: the Android client
@@ -1830,6 +1835,7 @@ const SettingsButton = ({ onToggle, topOffset = "0.5rem", hidden = false, expand
 // Rendered inside its card in the Advanced section, which owns the heading.
 const NetworkSharing = () => {
     const [state, setState] = useState(null);   // null until we know there is a server
+    const [failed, setFailed] = useState(false);   // there is a server, and it could not say
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");
 
@@ -1839,7 +1845,7 @@ const NetworkSharing = () => {
         (async () => {
             try {
                 const response = await fetch("/api/server/network");
-                if (!response.ok) return;
+                if (!response.ok) { if (!cancelled) setFailed(response.status >= 500); return; }
                 const data = await response.json();
                 if (!cancelled) setState(data);
             } catch {
@@ -1852,7 +1858,7 @@ const NetworkSharing = () => {
     if (!state) {
         return (
             <div style={{ ...helperStyle, marginTop: 0 }}>
-            No local server is behind this build, so there is nothing to share.
+            {failed ? SERVER_COULD_NOT_SAY : "No local server is behind this build, so there is nothing to share."}
             </div>
         );
     }
@@ -1985,6 +1991,7 @@ const formatCacheSize = (bytes) => (bytes < 1024 * 1024
 
 const DownloadCache = () => {
     const [usage, setUsage] = useState(null);   // null until we know there is a server
+    const [failed, setFailed] = useState(false);   // there is a server, and it could not say
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");
 
@@ -1994,7 +2001,7 @@ const DownloadCache = () => {
         (async () => {
             try {
                 const response = await fetch("/api/hub/cache", { cache: "no-store" });
-                if (!response.ok) return;
+                if (!response.ok) { if (!cancelled) setFailed(response.status >= 500); return; }
                 const data = await response.json();
                 if (!cancelled) setUsage(data);
             } catch {
@@ -2007,7 +2014,7 @@ const DownloadCache = () => {
     if (!usage) {
         return (
             <div style={{ ...helperStyle, marginTop: 0 }}>
-            No local server is behind this build, so nothing is stored here.
+            {failed ? SERVER_COULD_NOT_SAY : "No local server is behind this build, so nothing is stored here."}
             </div>
         );
     }
@@ -3072,6 +3079,8 @@ const SettingsWorkspace = ({
     const [basemapsOpen, setBasemapsOpen] = useState(false);
     const mapMode = useMapSettingValue(MAP_SETTING_KEYS.mapMode, "political");
     const flatMap = useFlatMap();
+    // (The map of a person's game, PoliticalMap/, writes its names its own way and is flat: what only the other map has is left out.)
+    const ownMap = scope !== "app" && flatMap.can;
     const updateMapMode = (value) => setMapSettingValue(MAP_SETTING_KEYS.mapMode, value);
     // The system asks for reduced motion: the motion switches are on whatever
     // is stored, so they show on and stay put (mapSettings.js).
@@ -3219,7 +3228,7 @@ const SettingsWorkspace = ({
                             onChange={(event) => updateMapMode(event.target.value)}
                         >
                             <option value="political">Political (Countries and borders)</option>
-                            {flatMap.can && <option value="world">World (The sea, the hills and the streets)</option>}
+                            {flatMap.can && <option value="world">Atlas (The sea, the hills and the streets)</option>}
                             {flatMap.can && <option value="globe">Globe (The Earth as a ball)</option>}
                             {flatMap.can && <option value="net">The Net (Every country's systems)</option>}
                             {!flatMap.can && <option value="diplomatic">Diplomatic (Allies, enemies, trade partners)</option>}
@@ -3230,8 +3239,9 @@ const SettingsWorkspace = ({
                 {/* In a game, this game's own pick among the scenario's maps
                     (detailed maps among them); in the main menu, what every
                     game starts on (Map/useBasemapPick.js). */}
-                <SettingsSection title="Basemap" description="The flat map drawn under the countries.">
+                <SettingsSection title="Basemap" description={ownMap ? "What the Atlas is drawn on." : "The flat map drawn under the countries."}>
                     {forGame ? <GameBasemapField /> : <DefaultBasemapField />}
+                    {ownMap && <div style={helperStyle}>Only the starting map has the streets, close up.</div>}
                 </SettingsSection>
                 <SettingsSection title="Detailed maps" description="Large terrain maps, sharp when zoomed in. A scenario offers them among its maps, each drawn over one of its drawn maps.">
                     {!forGame && (
@@ -3257,12 +3267,12 @@ const SettingsWorkspace = ({
                         )}
                     </div>
                 </SettingsSection>
-                <SettingsSection title="Labels" description="Which political labels are shown, and in what font.">
+                <SettingsSection title="Labels" description={ownMap ? "Which names are shown." : "Which political labels are shown, and in what font."}>
                     {/* Labels rasterize from the player's LOCAL fonts (the style
                         has no glyph server), so any installed family works - the
                         list only suggests common safe ones. Empty = whatever the
                         scenario set, which itself defaults to Georgia. */}
-                    <div style={fieldGroupStyle}>
+                    {!ownMap && <div style={fieldGroupStyle}>
                         <label style={labelStyle} htmlFor="game-label-font">Country label font</label>
                         <input
                         id="game-label-font"
@@ -3277,9 +3287,9 @@ const SettingsWorkspace = ({
                             {LABEL_FONT_SUGGESTIONS.map((font) => <option key={font} value={font} />)}
                         </datalist>
                         <div style={helperStyle}>Empty uses the font the scenario author chose. Any font installed on this computer works; overrides apply immediately.</div>
-                    </div>
+                    </div>}
                     <Toggle label="Hide country labels" enabled={mapSettings.hideCountryLabels} onToggle={() => updateMapSetting("hideCountryLabels", MAP_SETTING_KEYS.hideCountryLabels, !mapSettings.hideCountryLabels)} />
-                    <PolityLabelVisibilitySetting hidden={mapSettings.hideCountryLabels} />
+                    {!ownMap && <PolityLabelVisibilitySetting hidden={mapSettings.hideCountryLabels} />}
                     <Toggle label="Seasons and weather" enabled={mapSettings.seasonsWeather} onToggle={() => updateMapSetting("seasonsWeather", MAP_SETTING_KEYS.seasonsWeather, !mapSettings.seasonsWeather)} />
                     <div style={settingsHelper}>
                     On (default): the map is tinted by the season and shows its weather. Frozen water is drawn as ice either way.
@@ -3294,10 +3304,10 @@ const SettingsWorkspace = ({
                     )}
                     <PerformanceModeSetting />
                 </SettingsSection>
-                <SettingsSection title="3D map" description="How the land is drawn. It does not change world state.">
+                {!ownMap && <SettingsSection title="3D map" description="How the land is drawn. It does not change world state.">
                     <ExperimentalPill />
                     <Toggle label="3D Terrain" enabled={isTerrainEnabled} onToggle={onToggleTerrain} />
-                </SettingsSection>
+                </SettingsSection>}
                 <SettingsSection title="Camera behavior" description="Fine-grained controls for automatic map movement.">
                     <Toggle label="Disable camera movement during events" enabled={systemReducedMotion || mapSettings.disableEventCamera} disabled={systemReducedMotion} onToggle={() => updateMapSetting("disableEventCamera", MAP_SETTING_KEYS.disableEventCamera, !mapSettings.disableEventCamera)} />
                     {systemReducedMotion && <div style={{ ...helperStyle, marginTop: "-0.6rem", marginBottom: "0.6rem" }}>On, following your system setting for reduced motion.</div>}
@@ -3408,7 +3418,7 @@ const SettingsWorkspace = ({
     // ✕ or the bottom of the page.
     return createPortal(
         <div role="dialog" aria-modal="true" aria-label="Game settings" className={leaving ? "oh-fade-out" : closing ? "oh-fade-out-slow" : fromRect ? undefined : "oh-fade-in"} style={{ alignItems: "center", background: "rgba(8,9,11,0.75)", display: "flex", inset: 0, justifyContent: "center", padding: isMobile ? `calc(0.45rem + ${SAFE_TOP}) calc(0.45rem + ${SAFE_RIGHT}) calc(0.45rem + ${SAFE_BOTTOM}) calc(0.45rem + ${SAFE_LEFT})` : "clamp(0.8rem, 2vw, 1.6rem)", position: "fixed", zIndex: 2147483000, contain: "strict" }}>
-            <div ref={cardRef} className="oh-ws-card" data-one-look={oneLook ? "" : undefined} style={{ background: "var(--oh-ui-bg, rgba(20,21,24,0.97))", border: "1px solid var(--oh-ui-line, rgba(255,255,255,0.08))", borderRadius: isMobile ? "12px" : "18px", boxShadow: "0 24px 60px rgba(0,0,0,0.55), 0 0 0 1px rgba(255,255,255,0.04)", color: "white", display: "flex", flexDirection: "column", fontFamily: "sans-serif", height: isMobile ? `calc(${APP_HEIGHT} - 0.9rem - ${SAFE_TOP} - ${SAFE_BOTTOM})` : `min(800px, calc(${APP_HEIGHT} - 2.4rem))`, maxWidth: "1120px", overflow: "hidden", width: isMobile ? `calc(100vw - 0.9rem - ${SAFE_LEFT} - ${SAFE_RIGHT})` : "min(94vw, 1120px)" }}>
+            <div ref={cardRef} className="oh-ws-card oh-menu-face" data-one-look={oneLook ? "" : undefined} style={{ background: "var(--oh-ui-bg, rgba(20,21,24,0.97))", border: "1px solid var(--oh-ui-line, rgba(255,255,255,0.08))", borderRadius: isMobile ? "12px" : "18px", boxShadow: "0 24px 60px rgba(0,0,0,0.55), 0 0 0 1px rgba(255,255,255,0.04)", color: "white", display: "flex", flexDirection: "column", height: isMobile ? `calc(${APP_HEIGHT} - 0.9rem - ${SAFE_TOP} - ${SAFE_BOTTOM})` : `min(800px, calc(${APP_HEIGHT} - 2.4rem))`, maxWidth: "1120px", overflow: "hidden", width: isMobile ? `calc(100vw - 0.9rem - ${SAFE_LEFT} - ${SAFE_RIGHT})` : "min(94vw, 1120px)" }}>
                 <div style={{ alignItems: "center", borderBottom: "1px solid rgba(255,255,255,0.07)", display: "flex", gap: "0.75rem", padding: "0.85rem 1.1rem" }}>
                     <button type="button" className="oh-tap" onClick={onBack} aria-label="Back to game menu" title="Back to game menu" style={{ alignItems: "center", background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: "8px", color: "rgba(255,255,255,0.7)", cursor: "pointer", display: "flex", fontSize: "1rem", height: "2.1rem", justifyContent: "center", width: "2.1rem", transition: "background-color 140ms ease, color 140ms ease" }}>←</button>
                     <div style={{ flex: 1, minWidth: 0 }}>

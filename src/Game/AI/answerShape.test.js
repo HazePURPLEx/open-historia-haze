@@ -42,3 +42,18 @@ test("a right answer comes through as it is, for every small form", () => {
   assert.deepEqual(answerInShape(GAMEPLAY_SCHEMAS.actions, topics), topics);
   for (const value of [null, "words", [ann], 3]) assert.equal(answerInShape(GAMEPLAY_SCHEMAS.newPerson, value), value);
 });
+
+test("the longer answers are read the same way: Rostra's posts, a goal, a plan", () => {
+  const post = { author: "Ann Bell", text: "Good morning." };
+  const feed = read("rostraFeed", { posts: [{ ...post, photo: null, mentions: "Bo Dale", offTopic: "false" }, null], trends: { topic: "Rain" }, thought: "short" });
+  assert.deepEqual([feed.valid, feed.payload.posts.length, feed.payload.posts[0].mentions, feed.payload.posts[0].offTopic, feed.payload.trends.length], [true, 1, ["Bo Dale"], false, 1]);
+  // Its own reader still knows the posts by the skip's name.
+  assert.equal(read("rostraFeed", { socialPosts: [post] }).payload.posts.length, 1);
+  const goal = read("goalProgress", { result: { progress: "40", summary: "On its way.", achieved: "A first step", obstacles: "[]", nextSteps: ["One", "Two"] } });
+  assert.deepEqual(goal.payload, { progress: 40, summary: "On its way.", achieved: ["A first step"], obstacles: [], nextSteps: ["One", "Two"] });
+  assert.equal(read("goalProgress", { progress: "well on its way", summary: "On its way.", achieved: [], obstacles: [], nextSteps: [] }).valid, false);
+});
+
+test("what writes a country's record is taken as strictly as before", () => {
+  assert.equal(read("territoryDirector", { regionControlOps: "[]" }).valid, false);
+});

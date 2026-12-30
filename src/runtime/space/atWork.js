@@ -26,7 +26,14 @@ import { GOODS } from "./age/spots.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
 export const clean = (value, most = 80) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, most).trim();
-export const fold = (value) => clean(value, 200).toLowerCase();
+// (The same few hundred names over and over, for every country of every day of a skip: each is folded once.)
+const folded = new Map();
+export const fold = (value) => {
+  if (typeof value !== "string") return clean(value, 200).toLowerCase();
+  let said = folded.get(value);
+  if (said === undefined) { if (folded.size > 5000) folded.clear(); folded.set(value, (said = clean(value, 200).toLowerCase())); }
+  return said;
+};
 const day = (value) => (isGameDate(value) ? value : "");
 const whole = (value, most) => Math.max(0, Math.min(most, Math.floor(Number(value)) || 0));
 const spot = (raw) => (raw && Number.isFinite(Number(raw.lng)) && Number.isFinite(Number(raw.lat)) && raw.lng !== null && raw.lat !== null ? { name: clean(raw.name), lng: Math.round(Number(raw.lng) * 1e4) / 1e4, lat: Math.round(Number(raw.lat) * 1e4) / 1e4, ...(raw.own ? { own: true } : {}) } : null);

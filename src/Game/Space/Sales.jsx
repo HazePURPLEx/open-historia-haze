@@ -16,7 +16,7 @@ const capital = (text) => text.slice(0, 1).toUpperCase() + text.slice(1);
 export const canSell = (world, date) => KINDS.some((key) => knows(world, SALES[key].tech, date)) || ageOf(world).sells.length > 0;
 
 function Country({ world, label, value, onPick, disabled = false, none = "Choose" }) {
-  return <label className="oh-space-line"><span>{label}</span><select value={value} disabled={disabled} onChange={(event) => onPick(event.target.value)}><option value="">{none}</option>{landsFor(world, "", LANDS).map(([key, name]) => <option key={key} value={key} data-no-translate="">{name}</option>)}</select></label>;
+  return <label className="oh-space-line"><span>{label}</span><select value={value} disabled={disabled} onChange={(event) => onPick(event.target.value)}><option value="">{none}</option>{landsFor(world, LANDS).map(([key, name]) => <option key={key} value={key} data-no-translate="">{name}</option>)}</select></label>;
 }
 const SHOWN = 5;
 export function SalesCard({ world, player, when, said, sent = "" }) {

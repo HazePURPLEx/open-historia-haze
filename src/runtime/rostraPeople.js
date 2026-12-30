@@ -55,7 +55,14 @@ const normalizeFollow = (raw) => {
   const author = clip(raw?.author ?? raw, 60);
   return author ? { author, country: clip(raw?.country, 80) } : null;
 };
+// (A phone holds thousands of them and one skip asks for them hundreds of times over: each is read once. Nothing changes a message in place.)
+const read = new WeakMap();
 const normalizeMessage = (raw) => {
+  if (!raw || typeof raw !== "object") return null;
+  if (!read.has(raw)) { const message = readMessage(raw); read.set(raw, message); if (message) read.set(message, message); }
+  return read.get(raw);
+};
+const readMessage = (raw) => {
   const text = messageText(raw?.text, raw?.from === "player" ? DM_MAX_CHARS : REPLY_LIMIT);
   if (!text) return null;
   return {

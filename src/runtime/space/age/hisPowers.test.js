@@ -13,7 +13,7 @@ import { settleSpace } from "../program.js";
 import { bySum, forceOf } from "./battles.js";
 import { withBought } from "./buying.js";
 import { canHeal, crewBy, crewOf, forHire, helpOf, himAboard, withCrewHealed, withHired } from "./crewed.js";
-import { himOn, wayFor, withHim, withHimHome } from "./him.js";
+import { himOn, himPart, wayFor, withHim, withHimHome } from "./him.js";
 import { holdOf, withLoaded } from "./hold.js";
 import { homeOf } from "./homes.js";
 import { moodOf } from "./others.js";
@@ -140,4 +140,10 @@ test("one skip is as many short ones, and Undo gives everything back", () => {
 test("the game's own scenario says what its powers do up there", () => {
   const find = (one) => (!one || typeof one !== "object" ? null : Array.isArray(one.powers) && one.powers[0]?.does ? one.powers : Object.values(one).reduce((had, each) => had || find(each), null)), read = (name) => new Map(find(JSON.parse(fs.readFileSync(new URL(`../../../../server/seed/bundled/${name}/scenario.json`, import.meta.url), "utf8"))).map((one) => [one.name, powerInSpace(one)]));
   const his = read("rise-to-power"); assert.deepEqual(["Teleportation", "Mend", "New Face", "Kinetic Engine", "Master Roboticist", "Past Lives", "Fortune Thread", "Magnetism"].map((name) => his.get(name)), ["go", "heal", "face", "fly", "mend", "lead", "luck", "liked"]); assert.equal([...his.values()].filter((kind) => kind !== "none").length, 8);
+});
+
+test("the change says where he is: home after a power took him there from his way out, and still on the Earth where a journey was only planned", () => {
+  const now = world({ has: ["go"] }), off = withHim(now, { to: "mars", stay: "open" }, when), next = { date: addGameDays(DAY, 1), round: 2 }; assert.equal(off.problem, undefined); assert.equal(himOn(off.world, next.date).state, "going");
+  const home = withTeleport(off.world, { to: "earth" }, next, ME); assert.equal(home.problem, undefined); assert.deepEqual(himPart.moved(ageOf(off.world), ageOf(home.world)), ["You are home on the Earth"]);
+  assert.deepEqual(himPart.moved(ageOf(off.world), ageOf(withAge(off.world, () => ({ him: null })))), ["You stay on the Earth"]);
 });

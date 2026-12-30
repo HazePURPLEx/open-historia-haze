@@ -166,7 +166,7 @@ const nearestOn = (p, a, b, c) => { // the nearest point of a triangle, as share
   const va = d3 * d6 - d5 * d4; if (va <= 0 && d4 - d3 >= 0 && d5 - d6 >= 0) { const w = (d4 - d3) / (d4 - d3 + d5 - d6); return [0, 1 - w, w]; } const m = 1 / (va + vb + vc); return [1 - (vb + vc) * m, vb * m, vc * m];
 };
 export const collarDown = (data, tri) => {
-  if (!data.free || data.lowered || data.meta.slot !== "top") return; data.lowered = true;
+  if (!data.free || data.lowered || data.meta.slot !== "top" || data.meta.hooded) return; data.lowered = true;
   const { pos: P, free } = data, n = P.length / 3, own = (i) => free[i >> 3] & (1 << (i & 7)), tie = new Uint8Array(n), at = (i) => [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]], key = (a, b) => (a < b ? a * n + b : b * n + a); if (data.part) for (let v = 0; v < data.V.length; v++) if (data.part[v] === 1) tie[data.V[v]] = 1;
   const mine = [], sides = new Map(); let low = 9; for (let t = 0; t < tri.length; t += 3) { const T = [tri[t], tri[t + 1], tri[t + 2]]; if (!T.every((i) => own(i) && !tie[i])) continue; mine.push(T); for (let e = 0; e < 3; e++) { const k = key(T[e], T[(e + 1) % 3]); sides.set(k, (sides.get(k) ?? 0) + 1); low = Math.min(low, P[T[e] * 3 + 1]); } }
   const shirt = []; for (let t = 0; t < tri.length; t += 3) { const T = [tri[t], tri[t + 1], tri[t + 2]]; if (T.some((i) => own(i)) || P[T[0] * 3 + 1] < low - .05) continue; const C = T.map(at), m = [0, 1, 2].map((c) => (C[0][c] + C[1][c] + C[2][c]) / 3); shirt.push({ C, m, r: Math.max(...C.map((p) => Math.hypot(p[0] - m[0], p[1] - m[1], p[2] - m[2]))) }); }

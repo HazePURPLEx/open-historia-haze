@@ -4,7 +4,8 @@
 //   headed(who, { shape, look }, name) -> the same person with one of the heads on: whoever has one already is left as they are, and a look from before there were heads gets the one nearest to it by family, age and skin, always the same
 // "Can you remove all the old stuff and just use the new textures?" (his word, 27 December): there are no other faces.
 // Which head: every head of the family has a number of its own with this name, and the highest is theirs. So a head that is added later takes only those who go to it, and everybody else keeps the face they have.
-import { WHOLE_HEADS } from "./heads-list.js"; import { anybody, chance, familyOf, named } from "./anybody.js"; import { GLOW, OFTEN, underHead, headsToPick, matesOf, yearsOf } from "./anyhead.js"; import { FEATURES as PARTS, canMix, mixOf } from "./mixes.js"; import { FAMILIES, SHAPES, SKINS } from "./names.js";
+// And it takes nobody who is in a running game already: `faces`, how many heads from the first of the list are theirs to have (joined.js).
+import { WHOLE_HEADS } from "./heads-list.js"; import { anybody, chance, familyOf, named } from "./anybody.js"; import { GLOW, OFTEN, underHead, headsToPick, matesOf, yearsOf } from "./anyhead.js"; import { FEATURES as PARTS, canMix, mixOf } from "./mixes.js"; import { FAMILIES, SHAPES, SKINS } from "./names.js"; import { BEFORE, facesFor } from "./joined.js";
 
 // A face made by hand for somebody of fifty is for those near it and older; the rest are for everybody younger. Nobody of twenty has the face of a man of forty.
 const OLD = 45, NEARLY = 6, YOUNGER = 15;
@@ -35,8 +36,8 @@ const menFor = (head, part, { family, age, hairColour }) => headsToPick("him").f
 });
 
 /** The heads that somebody of this family and age may have, the first of them their own. */
-export const headsFor = (who, name, { family = "", age = 29 } = {}) => {
-  const all = headsToPick(who), theirs = all.filter((h) => isOf(h, family)), of = theirs.length ? theirs : all, old = of.filter((h) => yearsOf(h) >= OLD && age >= yearsOf(h) - NEARLY), young = of.filter((h) => yearsOf(h) < OLD || shaven(h, age)), near = young.filter((h) => age >= yearsOf(h) - YOUNGER);
+export const headsFor = (who, name, { family = "", age = 29, faces = facesFor(name) } = {}) => {
+  const all = headsToPick(who).filter((h) => placeOf(h.key) < faces), theirs = all.filter((h) => isOf(h, family)), of = theirs.length ? theirs : all, old = of.filter((h) => yearsOf(h) >= OLD && age >= yearsOf(h) - NEARLY), young = of.filter((h) => yearsOf(h) < OLD || shaven(h, age)), near = young.filter((h) => age >= yearsOf(h) - YOUNGER);
   // (Several of fifty in one room are soon more than there are such heads: then the younger ones of the family, before the same head twice.)
   const number = (h) => numberOf(who, name, h.key); return old.length ? [...ranked(old, number), ...ranked(young, number)] : ranked(near.length ? near : young.length ? young : of, number);
 };
@@ -64,7 +65,7 @@ const wornBy = (who, name, head, look, { family = head.family, age = yearsOf(hea
 const theirOwn = (head, { family, age, weight = 0 }) => ({ age, weight, family: isOf(head, family) ? family : head.family });
 const put = ({ shape, look }, head, on) => { const next = { ...look, head: head.key }; if (on.eyes) next.eyes = on.eyes; if (Object.keys(on).length) next.heads = { [head.key]: on }; return { shape: underHead(shape, head.who), look: next }; };
 
-export const newcomer = (who, name, { age = null, from = "", family = "" } = {}) => { const made = anybody(who, name, { age, from, family }), of = { family: family || familyOf(who, name, { from }), age: made.shape.age, weight: made.shape.weight }, [head] = headsFor(who, name, of); return head ? put(made, head, wornBy(who, name, head, made.look, theirOwn(head, of))) : made; };
+export const newcomer = (who, name, { age = null, from = "", family = "", faces = facesFor(name) } = {}) => { const made = anybody(who, name, { age, from, family }), of = { family: family || familyOf(who, name, { from }), age: made.shape.age, weight: made.shape.weight }, [head] = headsFor(who, name, { ...of, faces }); return head ? put(made, head, wornBy(who, name, head, made.look, theirOwn(head, of))) : made; };
 
 const FEATURES = (on) => PARTS.map((p) => on.mix?.[p] || ""), unlike = (a, b) => FEATURES(a).filter((k, i) => k !== FEATURES(b)[i]).length;
 /** Several who are seen together. Whoever would have a head that is there already has the next one of their own; where all that suit them are taken, the same one with other features. Nobody has the hair of somebody there already. */
@@ -109,8 +110,9 @@ export const headed = (who, person, name = "") => {
   const { shape = {}, look = {}, ...rest } = person || {}, now = without({ shape, look }); if (WHOLE_HEADS.some((h) => h.key === look.head && h.who === who)) return { ...rest, ...now };
   if (nobodyYet(person) && !name) return { ...rest, shape, look: { ...STARTING[who] } };
   // (A face kept the family it was of at the front of its key; one from before those has only its skin to go by.)
+  // (Every look without a head is from before there were heads: it keeps the one it has had since.)
   const seed = name || JSON.stringify([look.face ?? "", look.skin ?? "", look.eyes ?? "", look.hair ?? "", look.hairColour ?? ""]), age = Number.isFinite(shape.age) ? shape.age : 29, skins = look.skin ? familiesWith(look.skin) : ["white"], of = FAMILIES.find((f) => String(look.face ?? "").startsWith(f.key))?.key;
-  const family = of && (!skins.length || skins.includes(of)) ? of : familyOf(who, seed, { among: skins.length ? familiesLike({ skin: look.skin || "fair", eyes: look.eyes, hairColour: look.hairColour }) : ["white"] }), all = headsFor(who, seed, { family, age }), hex = SKINS.find((s) => s.key === look.skin)?.hex, far = (h) => { const skins = h.family === family ? h.skins : h.also?.[family]; return hex && skins?.length ? Math.min(...skins.map((s) => apart(s, hex))) : 0; }, least = Math.min(...all.map(far)), [head] = all.filter((h) => far(h) <= least + 900);
+  const family = of && (!skins.length || skins.includes(of)) ? of : familyOf(who, seed, { among: skins.length ? familiesLike({ skin: look.skin || "fair", eyes: look.eyes, hairColour: look.hairColour }) : ["white"] }), all = headsFor(who, seed, { family, age, faces: nobodyYet(person) ? facesFor(name) : BEFORE }), hex = SKINS.find((s) => s.key === look.skin)?.hex, far = (h) => { const skins = h.family === family ? h.skins : h.also?.[family]; return hex && skins?.length ? Math.min(...skins.map((s) => apart(s, hex))) : 0; }, least = Math.min(...all.map(far)), [head] = all.filter((h) => far(h) <= least + 900);
   const { eyes, skin, ...on } = wornBy(who, seed, head, look, theirOwn(head, { family, age, weight: shape.weight })); if (look.paint) on.paint = look.paint; if (look.makeup > 0) on.makeup = look.makeup;
   return { ...rest, shape: now.shape, look: chosenOn({ ...now.look, head: head.key, ...(Object.keys(on).length ? { heads: { [head.key]: on } } : {}) }, { eyes: look.eyes, skin: look.skin }) };
 };

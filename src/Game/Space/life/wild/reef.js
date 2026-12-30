@@ -38,16 +38,17 @@ const tableAfar = () => { const g = grower(); g.tube([V(0, -0.06, 0), V(0, 0.4, 
 // --- A fan: one net of branches that fork and fork, all in one sheet, and a smaller one across it. It grows as real ones do: towards wherever there is room.
 const net = (seed, many, step_) => {
   const outline = (a) => 0.5 * (1 + 0.12 * Math.sin(a * 3 + seed) + 0.08 * Math.sin(a * 7 + seed * 2)), free = []; for (let q = 0; free.length < many && q < many * 9; q += 1) { const x = (hash(q, seed, 21) - 0.5) * 1.3, y = hash(q, seed, 22) * 1.04, a = Math.atan2(x, y - 0.48), d = Math.hypot(x / 1.12, y - 0.52); if (d < outline(a) && y > 0.07) free.push([x, y]); }
-  const nodes = [[0, 0, -1], [0, step_, 0], [0, step_ * 2, 1]]; let left = free; const reach = 0.42, kill = step_ * 1.05;
+  const nodes = [[0, 0, -1], [0, step_, 0], [0, step_ * 2, 1]]; const reach = 0.42, kill = step_ * 1.05; let left = free.map(([x, y]) => [x, y, reach, -1]), asked = 0;
   for (let turn = 0; turn < 220 && left.length; turn += 1) {
-    const pull = new Map(); for (const [x, y] of left) { let best = reach, who = -1; for (let n = 0; n < nodes.length; n += 1) { const d = Math.hypot(nodes[n][0] - x, nodes[n][1] - y); if (d < best) { best = d; who = n; } } if (who >= 0) { const one = pull.get(who) || [0, 0]; one[0] += (x - nodes[who][0]) / best; one[1] += (y - nodes[who][1]) / best; pull.set(who, one); } }
+    // (Each place knows which branch is nearest to it, and only asks those that have grown since.)
+    const pull = new Map(); for (const it of left) { const [x, y] = it; let [, , best, who] = it; for (let n = asked; n < nodes.length; n += 1) { const d = Math.hypot(nodes[n][0] - x, nodes[n][1] - y); if (d < best) { best = d; who = n; } } it[2] = best; it[3] = who; if (who >= 0) { const one = pull.get(who) || [0, 0]; one[0] += (x - nodes[who][0]) / best; one[1] += (y - nodes[who][1]) / best; pull.set(who, one); } } asked = nodes.length;
     if (!pull.size) break; const fresh = []; for (const [who, [dx, dy]] of pull) { const l = Math.hypot(dx, dy) || 1, x = nodes[who][0] + (dx / l) * step_, y = nodes[who][1] + (dy / l) * step_; if (nodes.some(([a, b]) => Math.hypot(a - x, b - y) < step_ * 0.35)) continue; fresh.push([x, y, who]); } if (!fresh.length) break; nodes.push(...fresh); left = left.filter(([x, y]) => !fresh.some(([a, b]) => Math.hypot(a - x, b - y) < kill));
   }
   const load = nodes.map(() => 0), kids = nodes.map(() => []); for (let n = nodes.length - 1; n > 0; n -= 1) { if (!load[n]) load[n] = 1; load[nodes[n][2]] += load[n]; kids[nodes[n][2]].push(n); } return { nodes, load, kids, step: step_ };
 };
-const NETS = [net(1, 2300, 0.0145), net(4, 520, 0.026)];
+let nets = null;
 const fan = (n) => {
-  const g = grower(); NETS.forEach(({ nodes, load, kids, step }, k) => {
+  const g = grower(); (nets ||= [net(1, 2300, 0.0145), net(4, 520, 0.026)]).forEach(({ nodes, load, kids, step }, k) => {
     const size = k ? 0.62 : 1, turned = k ? 1.05 : 0, most = load[0], cut = [0, 1, 3][n], cup = (x, y) => (k ? -1 : 1) * (0.30 * x * x + 0.05 * Math.sin(y * 5 + x * 4)), at = (m) => { const [x, y] = nodes[m], z = cup(x, y); return V((x * Math.cos(turned) - z * Math.sin(turned)) * size + (k ? 0.05 : 0), y * size - 0.03, (x * Math.sin(turned) + z * Math.cos(turned)) * size + (k ? 0.06 : 0)); }, wide = (m) => (0.0027 + 0.021 * Math.sqrt(load[m] / most)) * [1, 1.25, 2][n] * (k ? 0.85 : 1);
     // (Each branch is one tube from where it forks off to its end: at a fork the thickest goes on.)
     const run = (start, first) => { const line = [at(start)], rows = [first]; let now = first; line.push(at(first)); while (kids[now].length) { const next = [...kids[now]].sort((a, b) => load[b] - load[a]); for (const other of next.slice(1)) if (load[other] > cut) run(now, other); if (load[next[0]] <= cut && n) break; now = next[0]; line.push(at(now)); rows.push(now); } const thin = n === 2 ? line.filter((_, q) => q % 2 === 0 || q === line.length - 1) : line; if (thin.length < 2) return; const a = wide(first), b = wide(now); g.tube(thin, (t) => { const m = rows[Math.min(rows.length - 1, Math.round(t * (rows.length - 1)))]; return Math.max(b, Math.min(a, wide(m))); }, { sides: [6, 4, 3][n], v: [mix(0.95, 0, Math.sqrt(load[first] / most)), 1] }); };

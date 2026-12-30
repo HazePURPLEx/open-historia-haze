@@ -437,7 +437,8 @@ const Search = memo(({ mapRef, besideWarRoom = false, panel = "", clear = false 
         cursor: expanded ? "default" : "pointer",
         display: clear && !expanded ? "none" : "flex",
         alignItems: "center",
-        zIndex: 9999,
+        // (On a phone it lies on the map, as the map's own buttons do: an open panel such as the Timeline goes over it.)
+        zIndex: onBar && !expanded ? 9990 : 9999,
         borderRadius: hasSuggestions ? "0 0 12px 12px" : "12px",
         // The theme's glass, as the dock beside it (chat.jsx Toolbar).
         backgroundColor: "var(--oh-ui-glass-pill, var(--oh-hud-bg))",

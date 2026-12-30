@@ -2,7 +2,7 @@
 // Millimetres from where the web of the thumb lies on the grip (models.js): x right, y up, z back. The right hand is the same on every weapon, as they all have
 // the same grip; the left one holds from below, or wraps round the right.
 import { Group, Mesh } from "three";
-import { grow, limb, melt } from "./grown.js";
+import { growing, limb, melt } from "./grown.js";
 import { builder, KIND } from "./kit.js";
 
 const P = (x, y, f) => [x, y, -f];
@@ -29,10 +29,10 @@ const BOTH = {
 };
 const lin = (hex) => [1, 3, 5].map((k) => (parseInt(hex.slice(k, k + 2), 16) / 255) ** 2.2), GLOVE = lin("#454a50"), PALM = lin("#1b1c1e"), mixed = (a, b, t) => a.map((v, k) => v + (b[k] - v) * t);
 const SLEEVE = { color: "#8f8d85", rough: 0.92, metal: 0, kind: KIND.cloth, wear: 0 }, BAND = { color: "#a4542a", rough: 0.7, metal: 0, kind: KIND.polymer, wear: 0.3 };
-const gloveOf = ({ fingers, palm, wrist, back }) => {
+const gloveOf = function* ({ fingers, palm, wrist, back }) {
   const wrists = limb(...wrist, 25, 25), far = (x, y, z) => { let d = 1e3; for (const one of palm) d = melt(d, one(x, y, z), 14); let f = 1e3; for (const one of fingers) f = melt(f, one(x, y, z), 1.6); return melt(melt(d, f, 7), wrists(x, y, z), 16); };
   const dress = (x, y, z, n) => { const t = Math.max(0, Math.min(1, (n[0] * back[0] + n[1] * back[1] + n[2] * back[2] + 0.35) / 0.3)); return { tint: mixed(PALM, GLOVE, t), stuff: [0.84, 0, t > 0.5 ? KIND.cloth : KIND.polymer, 0] }; };
-  const lo = [0, 1, 2].map((k) => Math.min([-50, -104, -44][k], ...wrist.map((p) => p[k] - 28))), hi = [0, 1, 2].map((k) => Math.max([50, 44, 60][k], ...wrist.map((p) => p[k] + 28))); return grow(far, lo, hi, 2.6, dress, 0.001);
+  const lo = [0, 1, 2].map((k) => Math.min([-50, -104, -44][k], ...wrist.map((p) => p[k] - 28))), hi = [0, 1, 2].map((k) => Math.max([50, 44, 60][k], ...wrist.map((p) => p[k] + 28))); return yield* growing(far, lo, hi, 2.6, dress, 0.001);
 };
 // The sleeve of the suit, in soft folds, and the ring where the glove locks on to it.
 const sleeveOf = ({ arm }) => {
@@ -44,9 +44,9 @@ const sleeveOf = ({ arm }) => {
 };
 /** { right, left: { under, both } }: each a group to hang on the weapon. */
 // (To shape them takes a while, so it is done once: they are the same hands wherever he goes.)
-const shaped = new Map(), shapesOf = (row) => { if (!shaped.has(row)) shaped.set(row, [gloveOf(row), sleeveOf(row)]); return shaped.get(row); };
+const shaped = new Map(), shaping = function* (row) { if (shaped.has(row)) return; const glove = yield* gloveOf(row); yield; shaped.set(row, [glove, sleeveOf(row)]); }, shapesOf = (row) => { for (const work = shaping(row); !work.next().done;); return shaped.get(row); };
 /** Shapes them ahead of time, one after the other, for whoever has a moment for it before he is on foot. */
-export const readyHands = function* () { for (const row of [RIGHT, UNDER, BOTH]) { shapesOf(row); yield; } };
+export const readyHands = function* () { for (const row of [RIGHT, UNDER, BOTH]) { yield* shaping(row); yield; } };
 /** Where the right sleeve begins, and the way it runs from there, in metres: for whoever bends the wrist. */
 export const WRIST = Object.freeze({ at: RIGHT.arm[0].map((v) => v / 1000), way: RIGHT.arm[1].map((v, k) => v - RIGHT.arm[0][k]) });
 export const createHands = (stuff) => {

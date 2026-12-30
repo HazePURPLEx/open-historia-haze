@@ -262,7 +262,7 @@ export const formatUpdateDate = (date, parts = { day: "numeric", month: "long", 
   const [year, month, day] = String(date || "").split("-").map(Number);
   if (!year || !month) return "";
   try {
-    return new Intl.DateTimeFormat(getStoredLanguage() || undefined, { ...parts, timeZone: "UTC" }).format(Date.UTC(year, month - 1, day || 1));
+    return new Intl.DateTimeFormat((getStoredLanguage() || "en").replace(/^en$/, "en-GB"), { ...parts, timeZone: "UTC" }).format(Date.UTC(year, month - 1, day || 1));
   } catch {
     return String(date);
   }

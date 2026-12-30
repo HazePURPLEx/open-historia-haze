@@ -2,6 +2,7 @@
 // His own account and his companies' (runtime/character.js), money sent to someone, gifts ordered and paid for, and how
 // his ventures are doing (runtime/ventures.js, as the Ventures screen works it out). What each changes is
 // runtime/phoneLife.js's; only a gift's answer asks the AI, one request, as a text does.
+import { newestFirst } from "../../runtime/character.js";
 import React, { useMemo, useState } from "react";
 import { formatGameDateReadable } from "../../runtime/gameDates.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
@@ -76,8 +77,8 @@ export const BankApp = ({ purse = null, world, fortune, sheet, fmt, currency, on
   const { in: income, out: costs, tax } = useMemo(() => JSON.parse(yearKept), [yearKept]);
   const monthly = (income - costs) / 12;
   const lasts = fortune !== null && monthly < 0 ? (fortune + (sheet.cash || 0)) / -monthly : null; // (His cash pays what the bank can't.)
-  const runway = fortune === null ? "" : monthly >= 0 ? "Money in covers money out." : lasts <= 0 ? "You have no money left to pay your bills." : lasts < 1 ? "At this rate your money runs out within a month." : `At this rate your money lasts about ${Math.floor(lasts)} month${Math.floor(lasts) === 1 ? "" : "s"}.`;
-  const statement = [...sheet.ledger].filter(onHisBank).reverse();
+  const runway = fortune === null ? "" : monthly >= 0 ? "Money in covers money out." : lasts <= 0 ? "You have no money left to pay your bills." : lasts < 1 ? "At this rate your money runs out within a month." : `At this rate your money lasts about ${Math.floor(lasts).toLocaleString("en-GB")} month${Math.floor(lasts) === 1 ? "" : "s"}.`;
+  const statement = newestFirst(sheet.ledger.filter(onHisBank));
   return (
     <>
       <AppBar title="Bank" onHome={onHome} />

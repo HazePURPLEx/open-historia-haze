@@ -25,6 +25,12 @@ test("training a power is not training his body, and a plan for the gym on a gym
   assert.equal(count(world({ plans: [plan("p1", "2016-02-02", "Train Magnetism")] }, { powers: [{ name: "Magnetism" }] })), 0);
   assert.equal(count(world({ entries: [GYM], plans: [plan("p1", "2016-02-03", "The gym"), plan("p2", "2016-02-04", "The gym")] })), 7);
 });
+test("a planned session made weekly counts for his body each time, and a plan for it on its own day no more", () => {
+  const weekly = { id: "w", kind: "routine", what: "Gym session", every: "Tue", trains: "training" };
+  assert.equal(count(world({ entries: [weekly] })), 2);
+  assert.equal(count(world({ entries: [weekly], plans: [plan("p1", "2016-02-02", "Gym session"), plan("p2", "2016-02-04", "Gym session")] })), 3);
+  assert.equal(count(world({ entries: [{ ...weekly, trains: "study", what: "Study on my own" }, { ...weekly, id: "m", what: "Train Magnetism" }] }, { powers: [{ name: "Magnetism" }] })), 0);
+});
 test("no days passed, nothing counted", () => {
   const w = settleSchedule(world({ entries: [GYM] }), FROM, TO).world;
   assert.equal(count(w, { from: TO, to: TO }), 0);

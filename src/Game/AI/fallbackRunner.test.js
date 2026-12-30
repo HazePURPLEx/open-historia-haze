@@ -652,3 +652,32 @@ test("N018: an unavailable configured connection is not masked by missing backup
  const accepted=await runWithFallback({entries,store:createMemoryStateStore(),attempt:scripted({Commandcode:transport,Gemini:"answer"}).attempt});
  assert.equal(accepted.result,"answer");
 });
+
+test("a key with no credit left is asked again as soon as the player tries again, and says so until it answers", async () => {
+    const store = createMemoryStateStore();
+    const entries = [entry("oai", "openai")];
+    const broke = Object.assign(fail("spent", { reason: "no credit left", noCredit: true }), { message: "There is no credit left on your key." });
+    const error = await runWithFallback({ entries, store, now: () => 0, attempt: scripted({ oai: broke }).attempt }).catch((caught) => caught);
+    assert.equal(error.message, "There is no credit left on your key.");
+    assert.deepEqual([entryStatus(store.get("oai"), 1).status, entryStatus(store.get("oai"), 1).reason], ["spent", "no credit left"]);
+    // Credit added a minute later: the time-skip gate lets it through, and the answer clears the mark.
+    assert.equal(fallbackAvailability({ entries, store, now: () => 60_000 }).canAnswer, true);
+    const { result } = await runWithFallback({ entries, store, now: () => 60_000, attempt: scripted({}).attempt });
+    assert.equal(result, "answer from oai");
+    assert.equal(entryStatus(store.get("oai"), 60_001).status, "ready");
+});
+
+test("with a backup, a key with no credit waits behind it, and a backup never set up does not hide the reason", async () => {
+    const store = createMemoryStateStore();
+    const broke = Object.assign(fail("spent", { noCredit: true }), { message: "No credit." });
+    const first = scripted({ a: broke });
+    await runWithFallback({ entries: [entry("a", "openai"), entry("b")], store, now: () => 0, attempt: first.attempt });
+    const second = scripted({});
+    await runWithFallback({ entries: [entry("a", "openai"), entry("b")], store, now: () => 60_000, attempt: second.attempt });
+    assert.deepEqual([first.tried, second.tried], [["a", "b"], ["b"]]);
+    const error = await runWithFallback({
+        entries: [entry("a", "openai"), entry("b")], store: createMemoryStateStore(), now: () => 0,
+        attempt: scripted({ a: broke, b: fail("unusable", { reason: "no API key" }) }).attempt,
+    }).catch((caught) => caught);
+    assert.equal(error.message, "No credit.");
+});

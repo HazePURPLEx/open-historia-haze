@@ -34,6 +34,8 @@ export const levelFor = (port, radius) => {
   const { up, east, south } = portAxes(port), field = fieldOf(port.freighters), far = Math.cos((field.w + field.d + field.out) / radius), it = { even: 0, low: 0 };
   return (x, y, z, fine = 0) => { it.even = it.low = 0; if (x * up[0] + y * up[1] + z * up[2] < far) return it; const off = offField((x * east[0] + y * east[1] + z * east[2]) * radius, (x * south[0] + y * south[1] + z * south[2]) * radius, field); it.even = 1 - smooth(4, field.out, off); it.low = port.launch ? Math.min(PIT.deep + 3, fine * fine * 0.002) - 0.35 : (PIT.deep + 3) * smooth(-14, -44, off); return it; };
 };
+/** The colour, in light, of the sand that lies on the field of a dry port and on the land round it. */
+export const BLOWN = Object.freeze([0.42, 0.25, 0.125]);
 /** What a place gives to build with, by how warm it is there over the year, in degrees, and how well things grow (0 to 1): the walls, the roof and what lies on it all. */
 export const builtOf = (warm, grows) => (warm < 3 ? "cold" : grows < 0.25 ? "dry" : "mild");
 /** Twenty-five spots over all of its field, as places on the globe, one after the other: those on the side of its road come last. */

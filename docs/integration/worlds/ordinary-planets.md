@@ -35,12 +35,15 @@ Counted in Chromium without a graphics card, standing on the ground: 1.1 to 1.8 
 
 Each new ground in Windows' own shader compiler (`d3dcompiler_47.dll`), with nothing else running: 0.5 to 0.8 s, red deserts with dunes 0.9 s (1.2 s before it was made lighter). The water of the seas 0.2 s. What made it lighter, with the same picture: where nothing lives, what is known not to change is written in as numbers (`stillOf` in `ownGround.js`), so the compiler leaves out grass, snow and woods; which way a slope faces is worked out once (`ways` in `walk/groundLook.js`); both sizes of clay plates come out of one loop (`dunes.js`).
 
-Tested: the whole suite in parts. Its only failures are the 23 of the language packs and 3 in `rules.test.js` and `skipNights.test.js`; those 3 fail on a clean `try/editor` 29c335abc too. In the built game, a ship that stands on Groombridge 34 II: the bay, its rocks and the waves are there. The update notice, wide and at phone width.
+Timed again on `try/editor` 4a8820224: red desert 1.05 s where the build before took 0.97 s beside it. The 0.08 s are the new lines of the shared sky, not this ground. Once a player has greened such a planet its ground needs all of its lines again: 1.2 s on a red desert (0.7 s without this branch), 0.9 s on black rock, 1.0 s on salt.
+
+Tested: the whole suite in parts, before `try/editor` 4a8820224 was merged in; after that all tests of the space part, and again with b311299ec (1,469). Its only failures are the 23 of the language packs and 3 in `rules.test.js` and `skipNights.test.js`; those 3 fail on a clean `try/editor` 29c335abc too. In the built game, a ship that stands on Groombridge 34 II: the bay, its rocks and the waves are there. The update notice, wide and at phone width.
 
 Not tested: a real graphics card and so the real speed, a phone, a whole flight down in the built game, walking about in the built game, a settlers' town looked at on such a world (that it stands dry is tested by numbers).
 
 ## Traps
 
+- A planet the player has greened: the new ground is painted last, so it has to let the green through (`grownOver` in `ownGround.js`), and it stays bare only on running lava and round pools of brine. And what `stony` gives as a theme has no `colours`. Both were wrong at first, because every picture had been taken of planets where nothing lives. Look at both.
 - Landing places keep their number, names, ids and uses: only the land round them is new.
 - Don't read `ordinary.js` from `world/worldLook.js`: that pulls 470 files into the view of a world from space and breaks `world/turning.test.js`.
 - Dark splinters in the sky of a picture: the camera was set down inside a large stone. The walker himself is kept out of it (tried from eight sides).
@@ -53,3 +56,65 @@ Tells the AI: none.
 Blocks or limits: nobody walks through the big rocks and the pieces of ice (`solid` in `walk/scatter.js`). People walk through the trunks of the new trees until the owner has said what they want: one switch, `TRUNKS`, in the same file.
 
 Added beyond "assets": land of its own in place of the shared hills, new ground for ice, salt, lava and black rock, waves on the seas of these worlds, loose stones in the planet's own colour, and trees from other worlds on green ones.
+
+## Played through, 30 Dec
+
+Branch `worlds/ordinary-planets-mends`. Every kind of planet was walked over in the test page, bare and greened, with feet, rocks and stones measured against the drawn ground. Fourteen kinds were then flown down to by day, two by night, five greened, two with a colony, with pictures at four heights and on foot.
+
+Found and mended:
+
+- **Feet up to 1.4 m in the ground in narrow gullies.** The walker went by points 1.5 m apart and the ground is drawn by points about 1.3 m apart. He now goes by the very triangles that are drawn (`netUnder` in `open/tiles.js`, used by `land/lie.js`), on every world but those with columns, which keep the old net.
+- **Stones hanging over the lip of a cliff by up to 60 cm.** `edge` in `walk/strewn.js` looks to all four sides. Worst since: 21 cm.
+- **The same rocks in the same spots at every landing place of every ordinary planet.** The seed was 0 for all. It now comes from the world and the place (`strews` in `open/ordinary.js`). Colonies and landing places of other worlds have seeds of their own by now.
+- **Nearly every thin sky the same grey, and dark planets lost in haze.** `airOf(bars, soil, own)` in `walk/air.js`: over an ordinary world the dust has the world's colour, and is thinner over dark ground.
+- **Snow under a red sun looked like sand, blue slate looked brown.** `whiteOf` in `walk/air.js`: what the eye takes for white goes by the sunlight as well there.
+- **A planet found without air kept a black sky by day once it was given air**, unless that air was ours. `createHeavens` in `walk/heavensOn.js` went by how much *our* sky it was. This holds for every such world, not only ordinary ones. Ordinary worlds of ice get a clear blue sky then (`COLD` in `walk/heavens.js`): under a pale one of another colour their snow had no shadows.
+- **Patches of bare ice lay in rows from high up.** One of the four noises in `open/glacier.js` is turned now.
+
+- **On planets without air the sky turned grey-blue as soon as the ship lifted off, with a white line or a notch along the horizon.** The world as it is drawn from space showed behind the ground: its thin rim of air filled the sky, and its ball stood out over the edge. `bared` in `fly/planet.js` takes both away low down (set in `land/scene.js`).
+
+Walked in the built game too: 61 Cygni III at night (getting out, walking), Lacaille 9352 V by day (getting out, walking, lifting off). No errors.
+
+No fault after all: a see-through ship below 400 m. The pictures were taken before the ground had faded in; give it 0.9 s first.
+
+Windows' compiler, whole ground shader: grey-blue slate 0.68 s, dirty ice 0.56 s.
+
+Tools, in the project's own files under `ordinary-planets/tools/play/`: `probe.mjs` (measures), `kinds.mjs` (one planet of each kind), `down.mjs` (a way down with pictures; `HIGH=-20` for night, `PLOTS=2028` for a colony), `ab.py` and `grid.py` (sheets).
+
+## The whole way down, 30 Dec
+
+Branch `worlds/ordinary-planets-flights`. Eleven kinds were flown down to from 590 km in the test page, every picture kept and compared with the one before, the ground's mean colour by height.
+
+Found and mended:
+
+- **On ice the ground jumped from white to grey in 0.3 s at about 14 km**, where the world as drawn from space gives way to the ground itself. The two colour ice by different means. From high up `open/glacier.js` now takes the colours of the map, and goes over to its own between 14 and 1.5 km. In `land/scene.js` the ground is also laid over more slowly high up (1.8 s, near the ground 0.6 s as before; this holds for every world).
+- **The last blue of a thin sky went out in one picture at about 10 km.** That came with `bared`: `fly/planet.js` left off drawing the rim too early.
+- **Snow in low sun was bright blue.** `whiteOf` went by the sun's own red all evening. It now goes over to plain white as the sun sinks from 12 degrees to 0 (`walk/scene.js`).
+- **An error stopped the flight if he reached the air at the moment the ground was half made.** `counted` in `land/scene.js` asked for things that weren't there yet. This holds for every world. Tried by coming down after every single step of making the ground: 2 of 482 steps failed before, none of 443 since.
+
+- **Craters full of lava stood out as single orange diamonds from 8 to 12 km up.** One point of the coarse ground lay in a crater and glowed on its own. In `open/landforms.js` a crater glows once the ground is fine enough to show its shape.
+
+- **Straight lines of light dots across lakes from 10 to 5 km up.** Where two pieces of the ground meet, the pale lake bed showed between their waters. On ordinary worlds the bed now has the water's own colour where it lies deeper than 4 to 9 m and not beside a shore (`makePiece` in `open/tiles.js`).
+
+No fault after all: rivers of lava that seemed to appear in one go below 1 km. The recorder flew faster than the ground could be made. With as many pieces as the game takes in at 60 pictures a second they come in smoothly.
+
+No fault either: square shores and white squares on lakes in the built game without a graphics card. The ground is late there; once it is there the shores are round.
+
+In the built game, without a graphics card, each from about 600 km down to the ground: a planet of lava (landed, got out, walked), snow, water and canyons (landed, got out, climbed back in, took off). No errors. The lines on lakes were mended after that and looked at in the test page.
+
+Left as it is, shared by every world: the ground of a moon without air is darker than the moon from space (18 to 12 km), and a cloud ends within a tenth of a second at full speed.
+
+Tools, beside the others: `flight2.mjs` (records a flight), `jumps.py` (the greatest sudden changes, with pictures), `seam.py` (the ground's colour by height), `early.mjs` (comes down before the ground is made).
+
+## Craters and white of ice from high up, 30 Dec
+
+Branch `worlds/ice-from-high`, on top of the one above. On a planet of ice the ground turned flat and warm grey between 16 and 12 km, and the craters seen from space were gone.
+
+- **The craters.** The land of ice planets is level and has none (`smooth` in `open/ordinary.js`), and still has none for landing and walking. From high up its pieces now take the light as if the very craters of the picture from space were there, by the same sums, and their colour too (`dent` in `open/height.js`, the normals in `open/tiles.js`). All of it where the points lie 110 m apart or more (about 12 km up), nothing below 25 m (about 3 km). No point of the ground is moved.
+- **The white.** `open/glacier.js` capped the colour from high up at 1, so snow could not be as light as from space. The cap is gone.
+
+The snow planet's mean colour by height, before: 230 at 24 km, 189 at 12 km, 178 at 2 km. Now: 229, 216, 178.
+
+Cost: a piece of ice ground seen from high up takes about 2 ms longer to make, in the worker, not in the picture. No change to the shader but the cap.
+
+The moon that is darker from close by has another cause: its ground has its craters already. Left as it is.

@@ -16,7 +16,10 @@ export const faceOf = (each, { left: L, lobeL, lobeR }) => {
   each((x, y, z) => { if (y < low || y > L[1] + .065) return; if (z > L[2] - .03 && Math.abs(x) < .07) keep(near, x, y, z); if (Math.abs(x) < .035 || z < lobeL[2] - .045) return; const s = x > 0 ? 1 : -1, a = Math.abs(x); keep(out[s], y, z, a); if (y > lobeL[1] + .022 && y < lobeL[1] + .072 && z < lobeL[2] + .012 && z > lobeL[2] - .036) by[s].push([a, y, z]); });
   const front = (x, y, r = CELL) => most(near, x, y, r), side = (s, y, z, r = .006) => most(out[s], y, z, r), ears = {};
   const ear = (s) => ears[s] ??= (() => {   // (the ear is what stands out from the head just before it; its top is the highest of that)
-    const lobe = s > 0 ? lobeL : lobeR, l = by[s].sort((p, q) => q[1] - p[1]); let head = 0; const top = l.find((p) => { head = side(s, p[1], lobe[2] + .024, .008); return head > 0 && p[0] > head + .0055; });
+    const lobe = s > 0 ? lobeL : lobeR, l = by[s].sort((p, q) => q[1] - p[1]); let head = 0; const stands = (p) => { head = side(s, p[1], lobe[2] + .024, .008); return head > 0 && p[0] > head + .0055; };
+    const high = l.find(stands); if (high && high[1] > L[1] + .045) return [side(s, L[1] + .014, lobe[2] + .022, .005), L[1] + .014, lobe[2] + .012];   // (no ear stands so high over the eyes: a crest or spikes of a head that isn't human. The arms go level along its side, and in behind the fin)
+    // (a wide skull over the ear stands out from the temple too: an ear also stands out from the skin just above it)
+    const top = l.find((p) => { if (!stands(p)) return false; const over = side(s, p[1] + .009, p[2], .008); return over > 0 && p[0] > over + .002; }) ?? l.find(stands);
     if (!top || top[1] < lobe[1] + .036) return [top ? head : Math.abs(lobe[0]) - .004, lobe[1] + .046, lobe[2] - .004];   // (under hair of its own)
     return [head, top[1], l.reduce((z, p) => (p[1] > top[1] - .008 && p[0] > head + .003 ? Math.max(z, p[2]) : z), top[2])];
   })();

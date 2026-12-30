@@ -446,3 +446,9 @@ test("an identity's chat wears him and is told it is the game played as him; the
   assert.match(body, /const identity = playedAs \? `\[This Chat — Played as/);
   assert.match(body, /you are not a person he is messaging/);
 });
+test("an identity's own chat goes by the name that man has now (issue 209)", async () => {
+  const { withIdentityNames } = await import("./advisorThreads.js");
+  const contacts = [{ id: "a", name: "The Emperor", identityId: "i1" }, { id: "b", name: "Mara Fenwick" }, { id: "c", name: "The Tailor", identityId: "gone" }];
+  assert.deepEqual(withIdentityNames(contacts, [{ id: "i1", name: "The Regent" }]).map((one) => one.name), ["The Regent", "Mara Fenwick", "The Tailor"]);
+  assert.equal(contacts[0].name, "The Emperor"); assert.deepEqual(withIdentityNames(contacts, undefined), contacts);
+});

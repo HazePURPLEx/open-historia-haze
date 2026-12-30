@@ -4,7 +4,7 @@ import { Group } from "three";
 import { v3 } from "../../../SceneMaker/js/move/math.js";
 import { Body, FY, LEG, SIZE } from "../../../SceneMaker/js/move/rig.js";
 import { newcomer } from "../../../SceneMaker/js/people/newcomer.js";
-import { loadPeople } from "../../../SceneMaker/js/people/people.js";
+import { createCast } from "../people/castOf.js";
 import { between, buildOf, falls, goes, lies } from "../arms/gait.js";
 import { INSIDES, spotBy as spotIn } from "./plan.js";
 import { eases, folds, liesDown, sits, works } from "./poses.js";
@@ -25,7 +25,7 @@ const FACES = { fine: { smile: 0.25, browIn: 0, frown: 0 }, glad: { smile: 0.75,
 
 /** `inside`: as about.js has it. */
 export const createCrew = ({ scene, base, inside = INSIDES.bastion }) => {
-  const spotBy = (key) => spotIn(inside, key), all = new Map(); let from = null, gone = false;
+  const spotBy = (key) => spotIn(inside, key), all = new Map(), cast = createCast(base); let gone = false;
   // The row for what somebody does where they are.
   const rowOf = (one, view, x) => {
     const at = one.spot && !one.way.length ? spotBy(one.spot) : null; if (one.dead) return x; if (one.talks && !one.way.length && at?.how !== "sit" && at?.how !== "bench" && at?.how !== "lie") return folds(x, view, one); if (!at || at.how === "stand") return at && one.luck > 0.4 ? folds(x, view, one) : goes(x, one, view);
@@ -35,7 +35,7 @@ export const createCrew = ({ scene, base, inside = INSIDES.bastion }) => {
     all,
     /** Somebody comes aboard: { id, name, who: "her" | "him", age, from, job, own: how he made them himself, if he did: { shape, look } }. */
     async add(row_) {
-      from ??= await loadPeople({ base, light: false }); const { who, name, age, from: born = "", job, own = null } = row_, made = own || newcomer(who, name, { age, from: born }), person = from.create(who, { shape: made.shape, look: own ? made.look : wearsFor(made.look, job) }); person.strides = true; await person.settled; if (gone) { person.dispose(); return null; }
+      const from = await cast.open(); if (gone) return null; const { who, name, age, from: born = "", job, own = null } = row_, made = own || newcomer(who, name, { age, from: born }), person = from.create(who, { shape: made.shape, look: own ? made.look : wearsFor(made.look, job) }); person.strides = true; await person.settled; if (gone) { person.dispose(); return null; }
       const group = new Group(), body = new Body(who).attach(person); group.add(person.root); scene.add(group); const view = { person, group, body, x: row(), next: row(), was: row(), part: 1, how: "", ...buildOf(body), eyes: 1.6 }; all.set(row_.id, view); view.first = true;
       // (The maker takes legs that lie level for legs that sit, and lays a loose hem out over the lap. Whoever lies flat has none, and it hangs as when they stand.)
       const before = person.skeleton.before; person.skeleton.before = () => { before(); if (view.how.endsWith("sickbed") || view.how === "dead") for (const { lap } of [person.worn.top, person.worn.over].filter(Boolean)) lap?.value.setScalar(0); };
@@ -53,6 +53,6 @@ export const createCrew = ({ scene, base, inside = INSIDES.bastion }) => {
         const head = person.bones?.head; if (head) { const e = head.matrixWorld.elements; view.head = [e[12], e[13], e[14]]; view.eyes = e[13] + 0.07; }
       }
     },
-    dispose() { gone = true; for (const id of [...all.keys()]) this.remove(id); },
+    dispose() { gone = true; for (const id of [...all.keys()]) this.remove(id); cast.dispose(); },
   };
 };

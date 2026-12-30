@@ -1,0 +1,53 @@
+/*! Open Historia — the Timeline in the one look © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+/* In a game played as one person the choices of a skip have the face and the colours of the other windows (window/window.css): one line for each, its length on the left and
+   the day it lands on at the right, along a thread of days. In every other game they keep the interface's own theme. (Its parts have their own styles in time.jsx and
+   Space/SpaceTime.jsx: hence the !important.) */
+.oh-timeline { background: #0f1318 !important; color: var(--ink) !important; font-family: Figtree, Inter, system-ui, sans-serif !important; }
+.oh-timeline :is(button, input, select) { font-family: inherit !important; }
+.oh-timeline .oh-events-heading { min-height: 4.2rem; padding-block: .5rem; }
+
+.oh-tl-steps { --thread: .55rem; }
+.oh-timeline .oh-tl-steps { align-items: stretch !important; gap: .25rem !important; padding-left: calc(var(--thread) + 1.1rem); position: relative; }
+.oh-timeline .oh-tl-steps::before { background: rgba(244, 241, 234, .18); bottom: 1.4rem; content: ""; left: var(--thread); position: absolute; top: 1.4rem; width: 2px; }
+.oh-timeline .oh-tl-steps > * { box-sizing: border-box; width: auto !important; }
+.oh-timeline .oh-tl-join { display: none; }
+
+.oh-timeline .oh-tl-step { background: transparent !important; border: 1px solid transparent !important; border-radius: 9px !important; color: var(--ink) !important; min-height: 2.75rem; padding: .45rem .8rem !important; position: relative; text-align: left !important; }
+.oh-timeline .oh-tl-step:hover:not(:disabled), .oh-timeline .oh-tl-step:focus-visible { background: rgba(244, 241, 234, .07) !important; border-color: rgba(214, 165, 75, .6) !important; }
+.oh-timeline .oh-tl-step::before { background: #0f1318; border: 2px solid var(--soft); border-radius: 50%; content: ""; height: .5rem; left: calc(-1.1rem - 5px); position: absolute; top: calc(50% - 6px); width: .5rem; }
+.oh-timeline .oh-tl-step:hover:not(:disabled)::before { border-color: var(--gold); }
+.oh-timeline .oh-tl-step > div { color: var(--soft) !important; font-size: .88rem !important; line-height: 1.4; margin: 0 !important; }
+.oh-timeline .oh-tl-step > div:first-child { color: var(--ink) !important; font-size: 1rem !important; font-weight: 700 !important; }
+
+.oh-timeline .oh-tl-skip { align-items: center; display: flex; flex-direction: row-reverse; gap: 1rem; justify-content: space-between; }
+.oh-timeline .oh-tl-skip > div:first-child { color: var(--soft) !important; font-size: .95rem !important; font-variant-numeric: tabular-nums; font-weight: 500 !important; }
+.oh-timeline .oh-tl-skip > div:last-child { color: var(--ink) !important; font-size: 1rem !important; font-weight: 700 !important; }
+.oh-timeline .oh-tl-best { background: rgba(214, 165, 75, .14) !important; border-color: rgba(214, 165, 75, .6) !important; }
+
+/* It goes back, not on: apart from the skips, and in amber, so that nobody takes it for one of them. */
+.oh-timeline .oh-tl-undo, .oh-timeline .oh-tl-undo:hover:not(:disabled) { background: rgba(180, 83, 9, .2) !important; border-color: rgba(245, 158, 11, .5) !important; margin-bottom: .9rem; }
+.oh-timeline .oh-tl-undo::before, .oh-timeline .oh-tl-undo:hover:not(:disabled)::before { border-color: #f59e0b; }
+.oh-timeline .oh-tl-undo > div:first-child { color: #fcd9a8 !important; }
+
+.oh-timeline .oh-tl-now { background: transparent !important; border: none !important; color: #f0cd8b !important; font-size: 1rem !important; font-weight: 800 !important; letter-spacing: 0 !important; padding: .45rem .8rem !important; position: relative; text-align: left !important; }
+.oh-timeline .oh-tl-now::before { background: var(--gold); border-radius: 50%; content: ""; height: .9rem; left: calc(-1.1rem - 6px); position: absolute; top: calc(50% - .45rem); width: .9rem; }
+
+.oh-timeline .oh-tl-own { background: transparent !important; border: none !important; gap: .5rem !important; padding: .3rem 0 .3rem .8rem !important; }
+.oh-timeline .oh-tl-own :is(input, select) { background: #1a2027 !important; border: 1px solid rgba(244, 241, 234, .2) !important; border-radius: 9px !important; color: var(--ink) !important; flex: 1 1 0 !important; font-size: .95rem !important; min-height: 2.6rem; padding: .3rem .7rem !important; }
+.oh-timeline .oh-tl-own :is(input, select):focus-visible { border-color: var(--gold) !important; }
+.oh-timeline .oh-tl-own input::placeholder { color: var(--soft); }
+.oh-timeline .oh-tl-own option { background: #171b20; color: var(--ink) !important; }
+.oh-timeline .oh-tl-own button { background: var(--gold) !important; border: none !important; border-radius: 999px !important; color: #14181d !important; flex: none; font-size: .95rem !important; font-weight: 800 !important; min-height: 2.6rem; padding: .3rem 1.2rem !important; }
+.oh-timeline .oh-tl-own button:disabled { background: rgba(244, 241, 234, .1) !important; color: var(--soft) !important; opacity: 1 !important; }
+
+.oh-timeline .oh-tl-note { font-size: .88rem !important; margin: 0 !important; max-width: none !important; padding: .1rem .8rem .3rem; text-align: left !important; }
+.oh-timeline .oh-tl-count { background: #0f1318; border-top: 1px solid var(--line); margin: .5rem 0 0 calc(-1.1rem - var(--thread)) !important; padding: .7rem .2rem 0; position: relative; }
+.oh-timeline .oh-tl-count[style*="0.42"] { color: var(--soft) !important; }
+
+.oh-timeline .oh-tl-plan { background: rgba(214, 165, 75, .1) !important; border-color: rgba(214, 165, 75, .5) !important; color: var(--ink) !important; font-size: .92rem !important; gap: .5rem !important; padding: .8rem !important; text-align: left !important; }
+.oh-timeline .oh-tl-plan > div:first-child { color: #f0cd8b; font-size: 1rem; }
+.oh-timeline .oh-tl-plan button { border-radius: 999px !important; font-size: .92rem !important; font-weight: 700 !important; min-height: 2.6rem; }
+.oh-timeline [role=alert] :is(div, button) { font-size: .92rem !important; }
+.oh-timeline [role=alert] button { font-weight: 700; min-height: 2.6rem; }
+
+@media (max-width: 700px) { .oh-timeline .oh-events-heading h2 { font-size: 1.3rem; } }

@@ -77,10 +77,10 @@ export const electionScheduleLabel=value=>{
   return `${{suspended:"Suspended",none:"No election scheduled by the constitution",unknown:"Next election date unknown"}[s.status]}: ${s.reason}`;
 };
 // The same for a reader: "7 May 2020", "May 2020", "April or May 2017", "August to October 2017", "2020"; the record's own words where
-// it has no date.
+// it has no date, and nothing where nobody knows one: the reason kept with that is a note, not news (Taiwan's page said it).
 export const electionWhen=government=>{
   const due=electionObligationOf(government);
-  if(!due)return electionScheduleLabel(government?.nextElection);
+  if(!due)return normalizeElectionSchedule(government?.nextElection)?.status==="unknown"?"":electionScheduleLabel(government?.nextElection);
   const a=parseGameDate(due.earliestDate),b=parseGameDate(due.latestDate),say=(date,pattern)=>formatGameDateReadable(date,pattern);
   if(due.earliestDate===due.latestDate)return say(due.earliestDate);
   if(a.year!==b.year)return `${say(due.earliestDate,"MMMM YYYY")} to ${say(due.latestDate,"MMMM YYYY")}`;

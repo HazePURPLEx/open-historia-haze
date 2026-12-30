@@ -18,13 +18,15 @@ export const createFolk = (app) => {
   // Somebody new altogether, a grown-up like everybody here: another at each press, and one Undo brings back who was there.
   const surprise = (w) => { const was = app.scene.people[w], game = was.npc, { shape, look } = anyhead(w, newId("p") + Math.random(), { last: was.look?.head });   // (somebody of his game keeps their name, and only looks another way)
     app.edit(() => { app.scene.people[w] = { ...(game ? { name: was.name, npc: was.npc, ...(was.id ? { id: was.id } : {}) } : {}), shape, look }; }, { people: w }); delete own[keyOf(w)]; app.showTool(); over.say(game ? `A new look for ${was.name || game}. Press again for another.` : `Somebody new is in. Press again for another, or give ${wordsFor(w).him} a name and save ${wordsFor(w).him}.`, { label: "Undo", act: app.undo }); };
+  let waiting = false;
   const save = async (w, name, npc) => {
+    if (waiting) return false; waiting = true; const from = app.front(); let there; try { there = await app.clothed(); } finally { waiting = false; } if (app.closed || app.front() !== from) return false;   // (their picture is taken here)
     if (!name) { over.say(`Give ${wordsFor(w).him} a name first.`); return false; } const barred = app.real(npc) || app.real(name) ? "" : app.barred(npc) || app.barred(name); if (barred) { over.say(`${npc || name} can't be in a scene. ${barred}`, { long: 9000 }); return false; } const now = app.scene.people[w], was = mine(w), same = keep.list().find((p) => p.what.who === w && p.name.toLowerCase() === name.toLowerCase()), id = same?.id || newId("p"), key = keyOf(w), at = app.front(), pic = own[key] || same?.what.own || (was?.what.own ?? "");
     const what = round({ who: w, shape: now.shape, look: now.look, name, ...(npc ? { npc } : {}) }); if (pic) what.own = pic;
     // (The face of whoever is in his game, close, for wherever the game shows them small: runtime/personPhotos.js.)
     if (w === "him" && app.wearing?.mark && app.you && (npc || name).trim().toLowerCase() === app.you.trim().toLowerCase()) what.worn = app.wearing.mark;   // (the clothes he has picked in here are his till he changes in his game: scene.js wearsNow)
-    if (npc || (w === "him" && app.you && name.trim().toLowerCase() === app.you.trim().toLowerCase())) { const face = app.portrait(w, .56); if (face) what.face = face; }
-    const picture = pic || app.portrait(w), why = await keep.save(id, { name, picture }, what); if (why) { over.say(why, { long: 9000 }); return false; }
+    if (npc || (w === "him" && app.you && name.trim().toLowerCase() === app.you.trim().toLowerCase())) { const face = there && app.portrait(w, .56); if (face) what.face = face; }
+    const picture = pic || (there ? app.portrait(w) : ""), why = await keep.save(id, { name, picture }, what); if (why) { over.say(why, { long: 9000 }); return false; }
     if (own[key] && app.photos) await app.photos.keep(npc || name, own[key]).catch(() => {});   // (still on the card here)
     if (app.closed) return false; if (peopleOf(app.scene, at)?.[w]) app.edit(() => { const p = peopleOf(app.scene, at)?.[w]; if (!p) return; Object.assign(p, { name, id }); if (npc) p.npc = npc; else delete p.npc; }); delete own[key]; delete typed[key]; over.say(same ? `${name} is saved.` : `${name} is one of your people now.`); return true;
   };

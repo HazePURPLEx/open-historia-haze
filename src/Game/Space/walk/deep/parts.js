@@ -54,11 +54,11 @@ const tree = ({ roots, foot, hall, waist, tall, thick, homes, seed, cell, soft =
   return { flesh, b, lights };
 };
 /** The three trees that stand round the court, and further out: { shapes, lights }. `fine`: how large the cells are. */
-export const smallTrees = (cell, low = false) => [
+export const smallTrees = (cell, low = false, only = null) => [
   { roots: 5, foot: 8.6, hall: 7.0, waist: 2.5, tall: 27, thick: 0.74, seed: 3, homes: [[0.3, 10.2, 13.5, 5.4], [2.6, 8.8, 20.5, 4.2], [4.4, 9.6, 10.2, 4.4]] },
   { roots: 4, foot: 7.6, hall: 6.4, waist: 2.2, tall: 21, thick: 0.70, seed: 5, homes: [[1.0, 9.4, 11.0, 5.0], [4.1, 8.6, 15.8, 4.4]] },
   { roots: 6, foot: 9.2, hall: 8.0, waist: 2.8, tall: 35, thick: 0.80, seed: 8, homes: [[0.0, 10.4, 15.0, 5.0], [2.1, 9.6, 23.0, 4.6], [4.2, 10.8, 18.4, 5.6], [5.4, 8.4, 28.0, 3.6]] },
-].map((one) => { const { flesh, b, lights } = tree({ ...one, cell, low, soft: 0.5 }); return { shapes: [flesh.done(skin, MAUVE), b.done()], lights }; });
+].filter((_, n) => only === null || n === only).map((one) => { const { flesh, b, lights } = tree({ ...one, cell, low, soft: 0.5 }); return { shapes: [flesh.done(skin, MAUVE), b.done()], lights }; });
 /** A home on the ground: a ring of ribs with the clear shell on it, roots that hold it, and a door of veil that looks to the north. */
 export const groundHome = (cell, low = false) => {
   const R = 4.7, y = 2.5, b = builder(), lights = [], flesh = grow({ min: [-8.4, -1.2, -9.4], max: [8.4, 12.5, 8.4], cell, soft: 0.55 }); saucer(flesh, b, lights, [0, y, 0], R, 0, 0.6, true, low);

@@ -23,15 +23,18 @@ const INK = "#f4f4f5";
 const SOFT = "rgba(244,244,245,0.72)";
 const FAINT = "rgba(244,244,245,0.5)";
 
+// The plain ones are in the game's own look: its gold, and the menu's letters (mainMenuV2.css oh-menu-face).
+const GOLD = "#d6a54b";
+const PLAIN = { background: "#12171d", border: "1px solid rgba(244,241,234,0.14)", borderRadius: "14px", padding: "1.3rem 1.4rem" };
 // A minor update's banner: a plain card, a title and a few lines.
 export const MinorBanner = ({ banner, update }) => (
-  <Plate surface={{ background: "#1c1e22", borderRadius: "14px", padding: "1.2rem 1.3rem" }}>
-    <div style={{ color: FAINT, fontSize: "var(--oh-small-print, 0.68rem)", fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase" }}>
+  <Plate surface={PLAIN}>
+    <div style={{ color: GOLD, fontSize: "0.8rem", fontWeight: 600 }}>
       Update{update.date ? <> · {noticeDate(update.date)}</> : null}
     </div>
-    <div style={{ color: INK, fontSize: "1.05rem", fontWeight: 800, marginTop: "0.3rem" }}>{banner.title}</div>
+    <div style={{ color: INK, fontSize: "1.25rem", fontWeight: 700, marginTop: "0.3rem" }}>{banner.title}</div>
     {(banner.items ?? []).length > 0 && (
-      <ul style={{ color: SOFT, fontSize: "0.82rem", lineHeight: 1.5, margin: "0.6rem 0 0", paddingLeft: "1.1rem" }}>
+      <ul style={{ color: SOFT, fontSize: "0.88rem", lineHeight: 1.5, margin: "0.6rem 0 0", paddingLeft: "1.1rem" }}>
         {banner.items.map((item) => <li key={item}>{item}</li>)}
       </ul>
     )}
@@ -41,20 +44,19 @@ export const MinorBanner = ({ banner, update }) => (
 // Several minor updates shown together (updateNotices.js noticePages): one plain card, a changelog of them, newest
 // first, each its date in the accent, then its banners' titles and lines. A long one scrolls in the notice.
 export const ChangelogBanner = ({ banner, updates = [] }) => (
-  <Plate surface={{ background: "#1c1e22", borderRadius: "14px", padding: "1.2rem 1.3rem" }}>
-    <div style={{ color: FAINT, fontSize: "var(--oh-small-print, 0.68rem)", fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase" }}>Updates</div>
-    <div style={{ color: INK, fontSize: "1.05rem", fontWeight: 800, marginTop: "0.3rem" }}>{banner.title}</div>
+  <Plate surface={PLAIN}>
+    <div style={{ color: INK, fontSize: "1.25rem", fontWeight: 700, marginTop: "0.3rem" }}>{banner.title}</div>
     <ol style={{ listStyle: "none", margin: "0.4rem 0 0", padding: 0 }}>
       {updates.map((update, at) => (
-        <li key={update.id} style={{ borderTop: at === 0 ? "none" : "1px solid rgba(255,255,255,0.08)", padding: "0.75rem 0 0.1rem" }}>
+        <li key={update.id} style={{ borderTop: at === 0 ? "none" : "1px solid rgba(255,255,255,0.08)", padding: at === 0 ? "0.5rem 0 1rem" : "0.9rem 0 1rem" }}>
           {update.date && (
-            <div style={{ color: ACCENT, fontSize: "var(--oh-small-print, 0.68rem)", fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase" }}>{noticeDate(update.date)}</div>
+            <div style={{ color: GOLD, fontSize: "0.8rem", fontWeight: 600 }}>{noticeDate(update.date)}</div>
           )}
           {(update.banners ?? []).map((entry, index) => (
             <div key={`${update.id}#${index}`} style={{ marginTop: index === 0 ? "0.15rem" : "0.55rem" }}>
-              <div style={{ color: INK, fontSize: "0.92rem", fontWeight: 800 }}>{entry.title}</div>
+              <div style={{ color: INK, fontSize: "1rem", fontWeight: 700 }}>{entry.title}</div>
               {(entry.items ?? []).length > 0 && (
-                <ul style={{ color: SOFT, fontSize: "0.82rem", lineHeight: 1.5, margin: "0.35rem 0 0", paddingLeft: "1.1rem" }}>
+                <ul style={{ color: SOFT, fontSize: "0.88rem", lineHeight: 1.5, margin: "0.35rem 0 0", paddingLeft: "1.1rem" }}>
                   {entry.items.map((item) => <li key={item}>{item}</li>)}
                 </ul>
               )}
@@ -117,9 +119,9 @@ export const chromeOf = (page) => {
   const { banner, update } = page;
   if (update.kind !== "major") {
     return {
-      button: { background: "rgba(255,255,255,0.1)", border: "1px solid rgba(255,255,255,0.16)", color: INK },
+      button: { background: GOLD, border: `1px solid ${GOLD}`, borderRadius: "999px", color: "#17130a" },
       arrow: {},
-      dot: { on: "rgba(244,244,245,0.85)", off: "rgba(255,255,255,0.22)" },
+      dot: { on: GOLD, off: "rgba(255,255,255,0.22)" },
       skip: {},
     };
   }
@@ -180,12 +182,12 @@ const NoticePages = ({ updates = [], onClose }) => {
     <div
       aria-label={page.banner.title}
       aria-modal="true"
-      className="oh-upd-anim"
+      className={minor ? ["oh-upd-anim", "oh-menu-face"].join(" ") : "oh-upd-anim"}
       data-oh-no-motion={still ? "" : undefined}
       role="dialog"
       style={{
         alignItems: "center",
-        background: "rgba(4, 6, 9, 0.84)",
+        background: "rgba(4, 6, 9, 0.94)",
         boxSizing: "border-box",
         display: "flex",
         inset: 0,
@@ -196,7 +198,7 @@ const NoticePages = ({ updates = [], onClose }) => {
         ...motion(still, "ohUpdFade", 400),
       }}
     >
-      <div style={{ display: "flex", flexDirection: "column", gap: "0.7rem", maxHeight: "100%", maxWidth: minor ? "28rem" : "62rem", width: "100%" }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: "0.7rem", maxHeight: "100%", maxWidth: minor ? "32rem" : "62rem", width: "100%" }}>
         <div className="oh-upd-scroll" key={page.key} style={{ minHeight: 0, overflowY: "auto" }}>
           <BannerView page={page} />
         </div>

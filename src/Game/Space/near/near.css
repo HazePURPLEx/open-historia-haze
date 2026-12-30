@@ -22,6 +22,12 @@
 .oh-space.oh-space-map[data-clear] > aside[data-page] { width: 23rem; }
 .oh-near-line { background: #ffffffd9; height: 1px; left: 0; pointer-events: none; position: fixed; top: 0; z-index: 9989; }
 .oh-space-map[data-clear] > aside > h2 { font-size: 1.43rem; font-weight: 700; line-height: 1.15; margin: 0; padding-right: 1.6rem; }
+/* (What he has picked on the map is named at the top of the card: no line above it.) */
+.oh-space-map[data-clear] > aside > .oh-works:has(> h2) { border-top: 0; padding-top: 0; }
+/* (The card is a narrow one: a long line in it goes on under itself, and its number is never cut off.) */
+.oh-space-map[data-clear] > aside .oh-space-line > span:has(+ b) { flex: 0 1 auto; max-width: 62%; min-width: 0; }
+.oh-space-map[data-clear] > aside .oh-space-line > span + b { flex: 1 1 0; }
+.oh-space-map[data-clear] > aside > p + h2 { margin-top: 12px; }
 .oh-space-map[data-clear] .oh-near-says { color: #c5cad0; font-size: 1rem; line-height: 1.4; margin: .15rem 0 0; }
 .oh-space-map[data-clear] .oh-near-brings { color: #ffb0a3; font-size: 1rem; line-height: 1.4; margin: 0; }
 .oh-space-map[data-clear] .oh-near-brings[data-good] { color: #8fe0a2; }
@@ -74,11 +80,15 @@
 .oh-space-map[data-clear] .oh-space-over > * { bottom: calc(4.6rem + var(--oh-bars-up, 0px)); right: calc(26rem + var(--oh-right-drawer-safe-offset, 0px)); top: 1.2rem; }
 
 /* A ship or a fleet he has picked: a strip under the date, so that the map is free for where it is to go. Its card is there with More. */
-.oh-space.oh-space-map[data-clear] > aside[data-dock=strip] { align-items: center; column-gap: .9rem; display: flex; flex-wrap: wrap; left: calc((100vw - var(--oh-right-drawer-safe-offset, 0px)) / 2); max-width: calc(100vw - var(--oh-right-drawer-safe-offset, 0px) - 3rem); padding: .55rem 2.7rem .55rem 1rem; row-gap: .1rem; top: 3.6rem; transform: translateX(-50%); width: max-content; }
+.oh-space.oh-space-map[data-clear] > aside[data-dock=strip] { align-items: center; column-gap: .9rem; display: flex; flex-wrap: wrap; left: calc((100vw + var(--beside, 0px) - var(--oh-right-drawer-safe-offset, 0px)) / 2); max-width: calc(100vw - var(--beside, 0px) - var(--oh-right-drawer-safe-offset, 0px) - 3rem); padding: .55rem 2.7rem .55rem 1rem; row-gap: .1rem; top: 3.6rem; transform: translateX(-50%); width: max-content; }
 .oh-space.oh-space-map[data-clear] > aside[data-dock=strip][hidden] { display: none; }
 /* (Under Settings and Exit game, where they stand under the path: GameUI/menu/UnderPath.jsx.) */
 .oh-space.oh-space-map[data-clear]:has(.oh-under-path) > aside[data-dock=left] { max-height: calc(100vh - 10.7rem - var(--oh-bars-up, 0px)); top: 5.5rem; }
 .oh-space.oh-space-map[data-clear]:has(.oh-under-path) > aside[data-dock=strip] { top: 5.5rem; }
+/* (In a narrow window the way back to his seat stands lower, menu/menu.css: the strip under it.) */
+@media (min-width: 701px) and (max-width: 900px) { body:has(.oh-seat-back) .oh-space.oh-space-map[data-clear] > aside[data-dock=strip] { top: 7.6rem; } }
+/* (Beside the list of his ships where that would lie over it, send/shipsPanel.css.) */
+@media (min-width: 701px) and (max-width: 1290px) { body:has(.oh-ships) .oh-space.oh-space-map[data-clear] > aside[data-dock=strip] { left: calc(26.4rem + env(safe-area-inset-left, 0px)); max-width: calc(100vw - 27.8rem - var(--oh-right-drawer-safe-offset, 0px)); transform: none; } }
 .oh-space-map[data-clear] > aside[data-dock=strip] > h2 { font-size: 1.1rem; padding: 0; }
 .oh-space-map[data-clear] > aside[data-dock=strip] > .oh-near-says { font-size: .93rem; margin: 0; }
 .oh-space-map[data-clear] > aside[data-dock=strip] > .oh-near-send { color: #f0cd8b; font-weight: 600; min-width: 100%; order: 2; width: 0; }

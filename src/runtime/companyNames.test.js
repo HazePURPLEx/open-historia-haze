@@ -2,6 +2,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { fileCharacterReply, normalizeCharacter, withCharacterRecord } from "./character.js";
+import { withOwnChange } from "./ownChange.js";
+import { identityHoldings, wornIdentity } from "./character.js";
 import { nameTaken, withNameFollowed, withNamesFollowed } from "./companyNames.js";
 import { companyTree } from "./corporation.js";
 import { floatOf, giftsOf } from "./investors.js";
@@ -74,4 +76,33 @@ test("two of one name: each keeps its own, and what could mean either stays with
   assert.equal(withNameFollowed(null, { kind: "company", from: "A", to: "B" }), null);
   const empty = {};
   assert.deepEqual(withNamesFollowed(empty, {}), {});
+});
+
+const masked = () => ({
+  person: { name: "Rowan Vale", home: "United Kingdom" },
+  character: {
+    wearing: "i1", identities: [{ id: "i1", name: "The Emperor", fortune: 500, cash: 20, status: "active" }, { id: "i2", name: "The Tailor", status: "active" }],
+    possessions: [{ id: "o1", name: "Boots", category: "Clothes", value: 130, heldBy: "The Emperor", notes: "The Emperor's own." }, { id: "o2", name: "Cane", category: "Other", value: 5, heldBy: "The Tailor" }, { id: "o3", name: "Watch", category: "Other", value: 9 }],
+    businesses: [{ id: "b1", name: "Nightline", status: "running", heldBy: "the emperor" }], turf: [{ id: "t1", name: "Dock Road", runBy: "The Emperor", status: "held" }],
+    gifts: [{ id: "g1", name: "Cold lamp", credit: "The Emperor" }], movements: [{ id: "m1", name: "The Quiet", face: "The Emperor" }],
+  },
+  ventures: { ventures: [{ id: "v1", name: "Wave", kind: "app", stage: "launched", owner: "The Emperor" }] },
+  socialFeed: [{ id: "s1", author: "The Emperor", as: "The Emperor", asId: "i1", text: "The Emperor was here." }, { id: "s2", author: "The Emperor", text: "Another man of that name." }],
+});
+test("an identity under a new name keeps all that is his, and the next man of the old name gets none of it (issue 202)", () => {
+  const renamed = withOwnChange(masked(), (c) => withCharacterRecord(c, "identities", { id: "i1", name: "The Regent" })), him = wornIdentity(renamed.character), held = identityHoldings(renamed.character, him);
+  assert.equal(him.name, "The Regent"); assert.deepEqual([held.possessions.map((one) => one.name), held.businesses.map((one) => one.name)], [["Boots"], ["Nightline"]]);
+  const { character: c } = renamed; assert.deepEqual([c.turf[0].runBy, c.gifts[0].credit, c.movements[0].face, renamed.ventures.ventures[0].owner], ["The Regent", "The Regent", "The Regent", "The Regent"]);
+  assert.deepEqual([c.possessions[0].notes, c.possessions[1].heldBy, c.possessions[2].heldBy || ""], ["The Emperor's own.", "The Tailor", ""]);
+  assert.deepEqual(renamed.socialFeed.map((post) => post.author), ["The Regent", "The Emperor"]); assert.equal(renamed.socialFeed[0].text, "The Emperor was here.");
+  const again = withOwnChange(renamed, (c_) => withCharacterRecord(c_, "identities", { name: "The Emperor", status: "active" })), next = again.character.identities.find((one) => one.name === "The Emperor");
+  assert.ok(next); assert.equal(identityHoldings(again.character, next).possessions.length, 0);
+});
+test("where two of them have one name, what is held stays with the one that keeps it", () => {
+  const world = masked(); world.character.identities[1].name = "The Emperor";
+  assert.equal(withOwnChange(world, (c) => withCharacterRecord(c, "identities", { id: "i2", name: "The Baker" })).character.possessions[0].heldBy, "The Emperor");
+});
+test("the Advisor's own renaming takes it along as well", () => {
+  const { world, warnings } = fileCharacterReply(masked(), "[CHARACTER] identity edit | name: The Emperor | newname: The Regent", { player: "Rowan Vale", date: "2016-06-01" });
+  assert.ok(world.character.identities.some((one) => one.name === "The Regent"), JSON.stringify(warnings)); assert.equal(world.character.possessions[0].heldBy, "The Regent");
 });

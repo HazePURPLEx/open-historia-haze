@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { TABS, WINDOWS } from "../characterTabs.js";
 import { TABS as PEOPLE } from "../people/model.js";
-import { LOVE_TABS, OWN_PAGES, lastPage, leftOn, ownPageOf } from "./ownPages.js";
+import { LOVE_TABS, OWN_PAGES, lastPage, leftOn, ownOpen, ownPageOf } from "./ownPages.js";
 
 test("every page with a button of its own is still one its old window has, by the same name", () => {
   const sheet = WINDOWS.you[1];
@@ -33,4 +33,11 @@ test("the Mirrors have a button only in a game that has them", () => {
   assert.equal(there({ household: { mirrors: [] } }), false);
   assert.equal(there({ household: { mirrors: [{ name: "A" }] } }), true);
   assert.equal(there(null), false);
+});
+
+test("the one that is open is the one he is at, and only while its window is", () => {
+  assert.equal(ownOpen("people", { screen: "people", tab: "memories" }).key, "love");
+  assert.equal(ownOpen("people", { screen: "people", tab: "circle" }), null);
+  assert.equal(ownOpen("you", { screen: "people", tab: "memories" }), null);
+  assert.equal(ownOpen(null, { screen: "people", tab: "memories" }), null);
 });

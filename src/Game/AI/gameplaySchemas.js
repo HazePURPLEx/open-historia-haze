@@ -24,6 +24,7 @@ import { PLACE_FEED_MAX_TRENDS } from "../../runtime/placeFeed.js";
 import { AIR_ROLES, OPERATION_APPROACHES, WAR_ROOM_ORDERS, WAR_ROOM_STANCES } from "../../runtime/fronts/constants.js";
 import { FRONT_ORDERS_FIELD } from "./nativeFrontLedger.js";
 import { answerInShape } from "./answerShape.js";
+import { dateWritten } from "../../runtime/storyDate.js";
 import { SEAT_ADVICE_ANSWER_SCHEMA, SEAT_ADVICE_FIELD } from "./seatAdvice.js";
 import { PARTY_ROLES } from "../../runtime/politics.js";
 import { POLITICAL_SYSTEM_TYPES } from "../../runtime/politicalActors.js";
@@ -6252,11 +6253,16 @@ const looksLikeBareEvent = (entry) => isPlainRecord(entry)
   && [entry.title, entry.headline].some((text) => typeof text === "string" && text.trim())
   && [entry.description, entry.summary, entry.date].some((text) => typeof text === "string" && text.trim());
 
-// The answers of one small form each, read in the shape they were asked in (answerShape.js). The others have readers of their own, below.
-const SMALL_FORMS = new Set(["phoneText", "phoneGroup", "rostraMessage", "datingProfiles", "newPerson", "makerPerson", "actions", "descriptionToAction"]);
+// Whose answers are not read in the shape they were asked in (answerShape.js) here: a time skip's goes through a reader of its own
+// (jumpAnswerPipeline.js), and those that write a country's or the world's record, or a government's word, are taken as strictly as before.
+const STRICT_FORMS = new Set(["jumpForward", "autoJumpForward", "gameMaster", "pregameHistory", "countryStatSheet", "chatActions", "idleDiplomacy", "unitDirector", "structureDirector", "territoryDirector", "worldMotionRepair"]);
 
+// Read in shape, by the readers of its own below, and what nobody asked for left out last, as one of those may know it by another name.
 export const normalizeGameplayPayload = (taskKey, value) => {
-  if (SMALL_FORMS.has(taskKey)) value = answerInShape(GAMEPLAY_SCHEMAS[taskKey], value);
+  const schema = STRICT_FORMS.has(taskKey) ? null : GAMEPLAY_SCHEMAS[taskKey];
+  return schema ? answerInShape(schema, normalizeOwnShape(taskKey, answerInShape(schema, value, { keep: true }))) : normalizeOwnShape(taskKey, value);
+};
+const normalizeOwnShape = (taskKey, value) => {
   if (taskKey === "chatActions") return normalizeChatActionsShape(value);
   if (taskKey === "pregameHistory") return normalizePregameHistoryShape(value);
   if (taskKey === "idleDiplomacy") return normalizeIdleDiplomacyShape(value);
@@ -6279,7 +6285,7 @@ export const normalizeGameplayPayload = (taskKey, value) => {
   if (taskKey === "rostraFeed") {
     // A post's words as a list of lines (DeepSeek, 2026-12-18: "$.posts[1].text must be string; received array", a second
     // request each time): the lines, one under another.
-    const joined = (posts) => (Array.isArray(posts) ? posts.map((post) => (isPlainRecord(post) && Array.isArray(post.text) ? { ...post, text: post.text.map((line) => String(line ?? "")).join("\n") } : post)) : posts);
+    const joined = (posts) => (Array.isArray(posts) ? posts.map((post) => (typeof post?.date === "string" && dateWritten(post.date) ? { ...post, date: dateWritten(post.date) } : post)).map((post) => (isPlainRecord(post) && Array.isArray(post.text) ? { ...post, text: post.text.map((line) => String(line ?? "")).join("\n") } : post)) : posts);
     if (Array.isArray(value)) return { posts: joined(value) };
     if (isPlainRecord(value) && !Array.isArray(value.posts) && Array.isArray(value.socialPosts)) return { posts: joined(value.socialPosts) };
     return isPlainRecord(value) ? { ...value, ...(Array.isArray(value.posts) ? { posts: joined(value.posts) } : {}), ...(Array.isArray(value.managerPosts) ? { managerPosts: joined(value.managerPosts) } : {}) } : value;

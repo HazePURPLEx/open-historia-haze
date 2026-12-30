@@ -187,12 +187,13 @@ export const formatGameDateReadable = (value, pattern = "D MMMM YYYY") => {
 
 // A short date in a player's language ("1 janv. 2016", "2016年1月1日"), its
 // order and month names the browser's own. Years before AD 1, and a language
-// the browser does not know, keep the English form ("D MMM YYYY").
+// the browser does not know, keep the English form ("D MMM YYYY"), the one the
+// rest of the game writes.
 export const formatGameDateShort = (value, language = "en") => {
   const parts = parseGameDate(value);
   if (!parts) return "";
   const { year, month, day } = parts;
-  if (year >= 1) {
+  if (year >= 1 && language !== "en") {
     try {
       const date = new Date(0);
       date.setUTCFullYear(year, month - 1, day);
@@ -202,6 +203,12 @@ export const formatGameDateShort = (value, language = "en") => {
     }
   }
   return formatGameDateReadable(value, "D MMM YYYY");
+};
+// A day of the player's own calendar, from a time (when a map was copied, a post was written), as the game writes its dates: "8 Jan 2026" whatever the browser's
+// country, so the translator can put it into the player's language (localDates.js). "" where there is none.
+export const formatRealDay = (time) => {
+  const date = new Date(time);
+  return Number.isFinite(date.getTime()) ? formatGameDateReadable(`${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`, "D MMM YYYY") : "";
 };
 // "7 days", "1 day": how long a line of his statement covers.
 export const daysSaid = (days) => `${days} day${Number(days) === 1 ? "" : "s"}`;

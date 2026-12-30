@@ -13,3 +13,13 @@ export const taggedLine = (tag, flags = "i") => new RegExp(`^${BEFORE}\\[${tag}\
 export const wordLine = (word, flags = "i") => new RegExp(`^${BEFORE}${word}\\b[ \\t]*(.*)$`, flags);
 // What follows the tag, without what closed the line around it (a backtick, emphasis, a closing quote mark).
 export const lineBody = (body) => String(body ?? "").replace(/[ \t]*[`*_"”]+[ \t]*$/, "").trim();
+// A line of a skip's own field, whole, without what set it off: a bullet, a number, emphasis or backticks round the line or its first words, the bars
+// of a table row, a full-width bar, and "[CHARACTER]", which those lines are of anyway. Only a line in parts; any other is left as it is.
+const SET_OFF = new RegExp(`^${BEFORE}`), ROUND = /^(\*\*|__|[*_`])([^|]*?)\1(?=\s*\|)/;
+export const plainLine = (line) => {
+  const said = String(line ?? "").replace(/｜/g, "|").trim();
+  if (!said.includes("|")) return line;
+  const row = said.startsWith("|") ? said.replace(/^\|\s*/, "").replace(/\s*\|$/, "") : said;
+  const bare = row.replace(/^(?:[•-]|\d{1,3}[.)]|>)[ \t]+/, "").replace(ROUND, "$2").replace(/^\[CHARACTER\]\s*(?=\S)/i, "");
+  return SET_OFF.exec(bare)[0] ? lineBody(bare.replace(SET_OFF, "")) : bare;
+};

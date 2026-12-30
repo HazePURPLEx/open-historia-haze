@@ -12,6 +12,7 @@ import {
   readInterceptsState,
   readWorldState,
 } from "./gameState.js";
+import { openGame, openWorld } from "../SceneMaker/js/people/joined.js";
 
 // One store for every runtime document, one notification per slice.
 //
@@ -118,6 +119,12 @@ const notifyOne = (sub, value) => {
   sub.notify(slice);
 };
 
+// Who may have which of the faces goes by the game that is open (SceneMaker/js/people/joined.js).
+const noteFaces = (key, value) => {
+  if (key === "game") openGame(value);
+  if (key === "world") openWorld(value);
+};
+
 // `text` is the JSON a write applied as it is was parsed from (writeJson's
 // echo). Comparing it with the text the held document came from answers
 // "changed or not" without walking the document: deepEqual over a long
@@ -155,6 +162,7 @@ const applyValue = (key, raw, { normalize = true, text = null } = {}) => {
   entry.value = next;
   entry.text = nextText;
   entry.loaded = true;
+  noteFaces(key, next);
   for (const sub of [...entry.subscribers]) notifyOne(sub, next);
   return true;
 };
@@ -277,6 +285,7 @@ const onActiveGameChanged = () => {
   for (const [key, entry] of entries) {
     entry.value = SOURCES[key].empty;
     entry.loaded = false;
+    noteFaces(key, null);
     entry.stale = false;
     entry.canonicalAt = 0;
     entry.text = null;
@@ -375,6 +384,7 @@ export const __resetRuntimeStoreForTests = () => {
   for (const [key, entry] of entries) {
     entry.value = SOURCES[key].empty;
     entry.loaded = false;
+    noteFaces(key, null);
     entry.stale = false;
     entry.canonicalAt = 0;
     entry.text = null;

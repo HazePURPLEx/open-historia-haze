@@ -2,7 +2,8 @@
 // The Political map (FleetsOver.jsx) and the globe (Map/SpaceLayer.jsx) both ask here which they are. On the globe they are the same ship pictures, small,
 // on the canvas the satellites are on. Pure but for the canvas it is given.
 import { polityDisplayName } from "../../../runtime/polityNames.js";
-import { fleetAt, fleetsOf, orderSaid } from "../../../runtime/space/age/fleets.js";
+import { fleetAt, fleetsOf } from "../../../runtime/space/age/fleets.js";
+import { doingSaid } from "../spaceView.js";
 import { drawFleet, inkOf } from "./drawFleet.js";
 import { fewOf, inFormation } from "./formation.js";
 
@@ -17,7 +18,7 @@ export const fleetsAbove = (world, date, model) => {
     const over = fleetAt(world, one.id, date)?.over, country = over && model.countries.find(({ name }) => fold(name) === fold(over) || fold(polityDisplayName(name)) === fold(over));
     if (!country) return [];
     const nth = many.get(country.name) || 0; many.set(country.name, nth + 1);
-    return [{ id: one.id, name: one.name, colour: one.colour, does: orderSaid(world, one.order), few: fewOf(one.ships), all: inFormation(shorter(one.ships)), spot: country.shape.name, box: country.main, nth }];
+    return [{ id: one.id, name: one.name, colour: one.colour, does: doingSaid(world, one, date), few: fewOf(one.ships), all: inFormation(shorter(one.ships)), spot: country.shape.name, box: country.main, nth }];
   });
 };
 // The same for the globe, whose countries are where it writes their names (runtime/placeSearch.js: [{ owner, lng, lat }]). `spot` is [lng, lat].

@@ -37,7 +37,7 @@ export const EmpireCard = ({ empire, fmt }) => (
       <Stat label="Your part" value={fmt(empire.yours)} colour="#f5c451" />
       <Stat label="Makes a year" value={fmt(empire.year, { signed: true })} colour={empire.year < 0 ? "#f28b82" : "#86efac"} />
       <Stat label="In their accounts" value={fmt(empire.bank)} />
-      <Stat label="Staff" value={String(empire.staff)} />
+      <Stat label="Staff" value={Number(empire.staff).toLocaleString("en-GB")} />
       <Stat label="Products" value={String(empire.products)} />
     </div>
     {empire.listed.map((one) => (

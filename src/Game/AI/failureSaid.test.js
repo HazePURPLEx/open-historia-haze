@@ -24,5 +24,7 @@ test("any other error, and a scene's own, is as it was", () => {
   const scene = failed({ aiTask: "sceneBeat", unusable: true });
   assert.equal(forTheScreen(scene), scene);
   assert.match(scene.message, /^AI task/);
+  // Nothing answered at all: what to do about it is said, on the scene screen too.
+  assert.equal(forTheScreen(failed({ aiTask: "sceneBeat", unusable: false, reason: "No API key. Put one in." })).message, "No API key. Put one in.");
   assert.equal(failureClause(null), "the AI returned no usable answer");
 });

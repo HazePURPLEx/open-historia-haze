@@ -39,6 +39,7 @@ import { normalizeFormations } from "./formations.js";
 import { normalizeUnits } from "./units.js";
 import { normalizeSpace } from "./space/atWork.js";
 import { spaceMoved, withLaunchesBack } from "./space/program.js";
+import { formatGameDateReadable } from "./gameDates.js";
 import { netBack, netMoved, netSaid, normalizeNet } from "./net/kept.js";
 import { takenKept, takenMoved } from "./taking.js";
 import { gangsKept, gangsMoved } from "./turf/trade.js";
@@ -54,6 +55,9 @@ import { PRESS_VERDICTS, pressTitle } from "./press.js";
 import { withNoneWaiting } from "./rostraPeople.js";
 import { houseMoved, normalizeHouse } from "./theHouse.js";
 import { normalizeWeb, webMoved } from "./theWeb.js";
+
+// A day as it is read on the record of changes.
+const dayOf = (date) => formatGameDateReadable(date, "D MMM YYYY") || date;
 
 export const RECORD_SECTIONS = Object.freeze(["household", "character", "science", "schedule", "circle", "government", "person", "ventures", "deals", "sceneNights", "sceneDrive", "sceneKeeps", "phone", "advisorOrders", "paths", "domesticPolitics", "domesticEligibility", "laws", "lifeThreads", "votes", "countrySums", "regions", "warOrders", "hisUnits", "hisFormations", "hisSpace", "net", "offices", "gangs", "taken", "web", "house", "religions", "plots", "ownMarkers"]);
 export const RECORD_CHANGES_MOST = 200;
@@ -357,7 +361,7 @@ const householdNotes = (beforeRaw, afterRaw) => {
   for (const row of [...own.added, ...own.removed, ...own.changed.map(([, now]) => now)]) notes.push(`Log record updated: ${text(row.name, 60)}`);
   if (told) notes.splice(told);
   const chronicle = compare(b.chronicle, a.chronicle, (r) => fold(r.id || `${r.date} ${r.text}`));
-  for (const r of chronicle.added.slice(0, 3)) notes.push(`Chronicle${r.date ? ` (${r.date})` : ""}: ${clip(r.text, 90)}`);
+  for (const r of chronicle.added.slice(0, 3)) notes.push(`Chronicle${r.date ? ` (${dayOf(r.date)})` : ""}: ${clip(r.text, 90)}`);
   if (chronicle.added.length > 3) notes.push(`Chronicle: ${chronicle.added.length - 3} more entries`);
   if (chronicle.removed.length) notes.push(`Chronicle: ${chronicle.removed.length} entr${chronicle.removed.length === 1 ? "y" : "ies"} removed`);
   if (chronicle.changed.length) notes.push(`Chronicle: ${chronicle.changed.length} entr${chronicle.changed.length === 1 ? "y" : "ies"} edited`);
@@ -519,15 +523,15 @@ const scheduleNotes = (beforeRaw, afterRaw) => {
   for (const r of entries.removed) notes.push(`Schedule: − ${r.kind} ${text(r.what, 60)}`);
   for (const [was, now] of entries.changed) notes.push(`Schedule: ${now.kind} ${text(now.what, 60)}${was.active && !now.active ? " paused" : !was.active && now.active ? " resumed" : " updated"}`);
   const away = compare(b.away, a.away, (r) => `${r.date} ${fold(r.where)}`);
-  for (const r of away.added) notes.push(`Away ${r.date}${r.until ? ` to ${r.until}` : ""}${r.where ? `: ${text(r.where, 50)}` : ""}`);
-  for (const r of away.removed) notes.push(`Away on ${r.date} cancelled`);
-  for (const [, r] of away.changed) notes.push(`Away on ${r.date} updated`);
+  for (const r of away.added) notes.push(`Away ${dayOf(r.date)}${r.until ? ` to ${dayOf(r.until)}` : ""}${r.where ? `: ${text(r.where, 50)}` : ""}`);
+  for (const r of away.removed) notes.push(`Away on ${dayOf(r.date)} cancelled`);
+  for (const [, r] of away.changed) notes.push(`Away on ${dayOf(r.date)} updated`);
   if (b.settings.home !== a.settings.home) notes.push(`Home: ${text(a.settings.home, 60) || "none"}`);
   // His Week Planner's plans (schedule.js): made, dropped, and what a time skip said came of them.
   const plans = compare(b.plans || [], a.plans || [], (r) => r.id);
-  for (const r of plans.added) notes.push(`Plan: + ${text(r.what, 60)} (${r.date}${r.part ? ` ${r.part}` : ""})`);
-  for (const r of plans.removed) if (r.status === "planned") notes.push(`Plan: − ${text(r.what, 60)} (${r.date})`);
-  for (const [was, now] of plans.changed) notes.push(was.status !== now.status ? `${text(now.what, 60)} (${now.date}): ${now.status}${now.outcome ? `, ${text(now.outcome, 80)}` : ""}` : `Plan: ${text(now.what, 60)} (${now.date}) updated`);
+  for (const r of plans.added) notes.push(`Plan: + ${text(r.what, 60)} (${dayOf(r.date)}${r.part ? ` ${r.part}` : ""})`);
+  for (const r of plans.removed) if (r.status === "planned") notes.push(`Plan: − ${text(r.what, 60)} (${dayOf(r.date)})`);
+  for (const [was, now] of plans.changed) notes.push(was.status !== now.status ? `${text(now.what, 60)} (${dayOf(now.date)}): ${now.status}${now.outcome ? `, ${text(now.outcome, 80)}` : ""}` : `Plan: ${text(now.what, 60)} (${dayOf(now.date)}) updated`);
   return notes;
 };
 // The inner circle and friends (runtime/circle.js): who joined or left, a new deed, and what else changed on a card.

@@ -270,16 +270,19 @@ const AdvisorButton = ({ isAdvisorOpen, isMobile, dockStyle, onToggle }) => (
     title="Advisor"
     aria-label="Advisor"
     data-oh-theme-hud=""
+    // (On a phone it makes way for a card of the map: window/bar.css.)
+    data-oh-over-map=""
     onClick={onToggle}
     style={{
       ...baseStyle,
       ...dockStyle,
       // Above the map switch at the foot of the stack (MapModeSelector.jsx).
-      bottom: `calc(${isMobile ? "3.6rem" : "3rem"} + ${SAFE_BOTTOM})`,
+      bottom: `calc(${isMobile ? "4.2rem" : "3rem"} + ${SAFE_BOTTOM})`,
       // Rides beside the advisor drawer, so a wide drawer carries it over the
       // Actions/Projects/chat panels (9998); an open panel stays on top.
       zIndex: 9997,
-      height: isMobile ? "3.2rem" : "4rem",
+      // (On a phone between Search and the map switch.)
+      height: isMobile ? "2.9rem" : "4rem",
       width: isMobile ? "3.2rem" : "4rem",
       cursor: "pointer",
       fontSize: isMobile ? "1.25rem" : "1.5rem",
@@ -326,6 +329,7 @@ const WarRoomButton = ({ open, isMobile, onToggle }) => {
     aria-label="War room"
     aria-pressed={open}
     data-oh-war-room-button=""
+    data-oh-over-map={open ? undefined : ""}
     onClick={onToggle}
     style={{
       ...baseStyle,
@@ -961,6 +965,7 @@ const Main = ({
   // The scene maker is got ready while he plays, so that it opens sooner (makerReady.js).
   const makerWanted = gameEntered && !mainMenuOpen && !hasNoGames;
   useEffect(() => (makerWanted ? keepMakerReady() : undefined), [makerWanted]);
+  const closeCountry = useCallback(() => setIsCountryOpen(false), []);
   const toggleAdvisor = useCallback(() => { setIsWarRoomOpen(false); setIsCountryOpen(false); setIsAdvisorOpen((open) => !open); }, []);
   // What he opens or shuts himself begins his way back afresh (window/trail.js).
   useEffect(() => { panelIs(activeBottomPanel); }, [activeBottomPanel]);
@@ -1109,7 +1114,7 @@ const Main = ({
         {shouldLoadCountry && (
           <LazyCountryPanel
             open={isCountryOpen}
-            onClose={() => setIsCountryOpen(false)}
+            onClose={closeCountry}
             requestedTarget={pendingCountryTarget}
             onConsumeTarget={consumeCountryTarget}
             width={advisorCssWidth}
@@ -1194,7 +1199,7 @@ const Main = ({
             gameName: activeGame?.name || "",
             scenarioName: runtimeScenario?.name || "",
             countryName: activeCountryName || activeGame?.country || "",
-            // (As it is now: the library's own entry is not refreshed every turn, and stayed a skip behind.)
+            // (As it is now: the library's own entry is not refreshed every turn, and stayed a skip behind. The plain date: Settings puts it in words.)
             date: liveGameDate || activeGame?.currentDate || "",
           }}
           initialSection={settingsInitialSection}

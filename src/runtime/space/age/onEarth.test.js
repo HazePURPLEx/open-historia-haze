@@ -18,7 +18,7 @@ import { normalizeWarRecords } from "../../warRecord.js";
 import { normalizeForces } from "../../warForces.js";
 import { landOf } from "../../warLand.js";
 import { fromAbove, leadsOf, strengthOf, takenByHim } from "../../wars.js";
-import { skipWarsBlock } from "../../warsTold.js";
+import { ownSaid, skipWarsBlock, warCards } from "../../warsTold.js";
 import { withYourStatsBegun, yourStatRows } from "../../yourStats.js";
 import { monthOn, settleSpace } from "../program.js";
 import { againstHim, fleetsOver, helpCarried, inGarrisons, needsFromSpace } from "./aloft.js";
@@ -64,9 +64,23 @@ test("in a war: Cruisers told to fight a country count for whoever it is at war 
   assert.deepEqual(of({ cruiser: 40 }, { do: "stand", to: "Big" }).all, without); assert.deepEqual(fights.now.wars[0].fight.help, []);
 });
 
+test("a fleet too weak for its war digs in, says so, and attacks again once it is strong enough", () => {
+  const more = (w, cruiser) => ({ ...w, hisSpace: { ...w.hisSpace, age: { ...w.hisSpace.age, fleets: w.hisSpace.age.fleets.map((one) => ({ ...one, ships: { cruiser } })) } } }), aim = (w) => w.wars[0].fight.aims[0].do;
+  const quiet = play(told(world({ ships: { cruiser: 2 } }), { do: "fight", to: "Big", war: true }), [270]), then = addGameDays(DAY, 270), last = (w) => skip(w, then, 60);
+  assert.equal(aim(quiet), "hold"); assert.equal(held(quiet, "Big"), 15); assert.match(warCards(quiet)[0].how, /has taken no ground: Big is too strong for it/);
+  // As weak as before it stays where it is; with more ships it goes on, with no other word from him.
+  assert.equal(aim(last(quiet)), "hold"); assert.equal(held(last(more(quiet, 800)), "Big") < 15, true);
+  // In a save from before that was kept, it takes a new order; and one he told to hold holds.
+  const { dug: _dug, ...old } = quiet.wars[0].fight.aims[0], with_ = (w, first) => ({ ...w, wars: [{ ...w.wars[0], fight: { ...w.wars[0].fight, aims: [first, w.wars[0].fight.aims[1]] } }] }), before = with_(more(quiet, 800), old);
+  assert.equal(aim(last(before)), "hold"); assert.equal(aim(last(ok(withOrder(before, ME, "fleet-1", { do: "fight", to: "Big" }, { date: then, round: 9 })))), "attack");
+});
+
 test("in a war of his own, a fleet that guards a country which comes in against him counts for nobody", () => {
   const own = { ...WAR, id: "o", title: "His army in Big", own: true, sideA: [`${ME}'s army`], sideB: ["Big", "Small"] }, there = told(world({ ships: { cruiser: 40 }, wars: [own] }), { do: "guard", to: "Small" });
   assert.equal(fleetsOver(there, "Small", DAY).length, 1); assert.deepEqual(fromAbove(there, own, DAY), []); assert.equal(againstHim(there, "Small"), true);
+  // The Wars page says who fights for his army, where only a fleet does (it said that nobody did).
+  const says = (w) => ownSaid(w, { size: 0 }, "Big", DAY);
+  assert.equal(says(told(world({ ships: { cruiser: 40 }, wars: [own] }), { do: "fight", to: "Big" })), "Yours. Red Sails fights for it, worth about 20,000 soldiers."); assert.equal(says(there), "Yours. Nobody is fighting for it now.");
   // Told to fight it, they count for him; and in a war that isn't his they guard it as ever.
   assert.deepEqual(fromAbove(told(there, { do: "fight", to: "Small" }), own, DAY).map((one) => one.side), [0]);
   const theirs = told(world({ ships: { cruiser: 40 }, wars: [WAR] }), { do: "guard", to: "Small" }); assert.deepEqual(fromAbove(theirs, WAR, DAY).map((one) => one.side), [1]); assert.equal(againstHim(theirs, "Small"), false);

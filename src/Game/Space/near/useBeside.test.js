@@ -18,6 +18,9 @@ test("a fleet's card stands away from the world the fleet lies beside, or under 
   assert.ok(far.left + 250 < 460); assert.ok(far.line.long < 0); assert.ok(under.left + 250 < 710); assert.ok(under.top > 660);
   const all = besideOf({ x: 460, y: 540, r: 90, ships: [290, 460, 650, 680] }, SIZE, SCREEN, { world }); assert.ok(all.top > 680); assert.ok(all.left + 250 < 710);
 });
+test("the line to the card is never drawn through the words beside a fleet", () => {
+  const { left, line } = besideOf({ x: 960, y: 540, r: 12, name: [975, 525, 1040, 545] }, SIZE, SCREEN); assert.ok(line.x > 1040, `${line.x}`); assert.equal(Math.round(line.x + line.long), Math.round(left));
+});
 test("a flying fleet's card stands clear of the fleet's own name, on either side of it and under it", () => {
   const name = [850, 560, 1070, 600], right = besideOf({ x: 960, y: 540, r: 20, name }, SIZE, SCREEN), left = besideOf({ x: 1750, y: 540, r: 20, name: [1640, 560, 1860, 600] }, SIZE, SCREEN);
   assert.ok(right.left > 1070 && right.line.long > 0); assert.ok(left.left + 250 < 1640 && left.line.long < 0);

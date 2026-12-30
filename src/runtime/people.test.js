@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { cardRoleOf, peopleListsOf, syncPeople } from "./people.js";
+import { cardRoleOf, peopleListsOf, syncPeople, withRenamed } from "./people.js";
 import { normalizeCircle, withPerson, withoutPerson } from "./circle.js";
 import { normalizeHousehold } from "./household.js";
 import { normalizeWorldState } from "./gameState.js";
@@ -264,4 +264,14 @@ test("\"not met yet\" goes from her notes too, once her card says where they met
   const card = (met) => syncPeople({ circle: { people: [{ name: "Harriet Penrose", group: "people", notes: "Rows at Putney. Seen on the Thames at dawn; not met yet.", met }] } }).circle.people[0].notes;
   assert.equal(card("At a gallery"), "Rows at Putney. Seen on the Thames at dawn.");
   assert.equal(card(""), "Rows at Putney. Seen on the Thames at dawn; not met yet.");
+});
+test("somebody renamed keeps what was planned with them, and nobody new by the old name gets it", () => {
+  const card = (id, name) => ({ id, name, group: "friend", stage: "friend", status: "active" });
+  const plan = (id, what, who) => ({ id, date: "2016-01-02", part: "afternoon", what, with: who, kind: "social" });
+  const world = { circle: { people: [card("a", "Casey Dale"), card("b", "Robin Fox")] }, schedule: { plans: [plan("1", "See Casey Dale", "Casey Dale"), plan("2", "Casey Dale's film night", "Robin Fox and Casey Dale"), plan("3", "See Robin Fox", "Robin Fox")], entries: [{ id: "r", kind: "routine", what: "Tennis", with: "Casey Dale" }], there: [{ date: "2016-02-01", where: "Mars", with: ["Casey Dale", "Robin Fox"] }] } };
+  const { plans, entries, there } = withRenamed(world, "Casey Dale", "Casey Stone").schedule;
+  assert.deepEqual(plans.map(({ what, with: who }) => [what, who]), [["See Casey Stone", "Casey Stone"], ["Casey Dale's film night", "Robin Fox and Casey Stone"], ["See Robin Fox", "Robin Fox"]], "his own words stay");
+  assert.equal(entries[0].with, "Casey Stone"); assert.deepEqual(there[0].with, ["Casey Stone", "Robin Fox"]);
+  assert.equal(withRenamed(world, "Nobody Here", "Somebody Else").schedule, world.schedule);
+  assert.equal("schedule" in withRenamed({ circle: world.circle }, "Casey Dale", "Casey Stone"), false);
 });

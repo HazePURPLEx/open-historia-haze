@@ -1,6 +1,7 @@
 /*! Open Historia — one area's streets, or a whole gang: whose, and taking them © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // The same on the map (PoliticalMap/PoliticalMap.jsx) and on the Underworld page: everything a press would do is said before it is pressed.
 import React, { useMemo, useState } from "react";
+import { ReadFirst } from "../window/ReadFirst.jsx";
 import { purseOf } from "../../../runtime/character.js";
 import { personStatRow } from "../../../runtime/person.js";
 import { buyGround, callOff, fightPlan, gangsOf, joinWith, partWays, priceOf, startFight } from "../../../runtime/turf/ground.js";
@@ -49,7 +50,7 @@ export function TakeIt({ world, date, player, round, area = null, gang = null })
 // `unread`: he hasn't read the latest events to the end: what came of them isn't said yet, and nothing can be done on top of it.
 export function AreaPart({ area, onOpen = null, unread = false, ...rest }) {
   const fmt = useMoney(rest.world);
-  if (unread) return <div className="oh-area"><b data-no-translate>{area.name}</b><p>Finish reading the latest events first. This page has what came of them.</p></div>;
+  if (unread) return <div className="oh-area"><b data-no-translate>{area.name}</b><ReadFirst /></div>;
   return <div className="oh-area">
     <b data-no-translate>{area.name}</b>
     <p>{area.his ? (area.contested ? <><span>Yours, but fought over by</span> <span data-no-translate>{area.piece.contestedBy || "somebody"}</span></> : "Yours") : area.gang ? <span data-no-translate>{`${area.gang.name}, ${area.gang.boss}'s gang`}</span> : "Nobody holds it"}</p>

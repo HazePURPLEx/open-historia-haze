@@ -9,7 +9,7 @@ import { AIR, airOf, ballOf, LEAN, SKIN_KEYS, skinOf } from "./globes.js";
 import { homeBars, typeOf } from "./world/worldTypes.js";
 import { barsNow, rimOf } from "./world/worldLook.js";
 import { FILES, loadGiantSkin, loadMaps } from "./world/worldMaps.js";
-import { worldSkin } from "./world/worldSkin.js";
+import { skinning } from "./world/worldSkin.js";
 import { earthMaps } from "./zoom/earthMaps.js";
 import { finished } from "./world/moltenMaps.js";
 import { madeMaps } from "./zoom/madeMaps.js";
@@ -20,10 +20,10 @@ function* skinSlowly(key) { let given = null; const w = 1024, h = 512; for (let 
 // { skin, air, lean } of a world as it looks now. `bars`: 0 to 100, or null for a world nobody can change.
 const looks = async (place, bars, home) => {
   const it = placeAt(place), key = place;
-  if (place === "earth") { const maps = await earthMaps((await loadMaps("mars")).clouds); return { skin: worldSkin(maps, "earth", barsNow([100, 100, 100, 100]), 768, 384), air: AIR.earth, lean: LEAN.earth }; }
+  if (place === "earth") { const maps = await earthMaps((await loadMaps("mars")).clouds); return { skin: await between(skinning(maps, "earth", barsNow([100, 100, 100, 100]), 768, 384)), air: AIR.earth, lean: LEAN.earth }; }
   if (it?.star && it.kind === "giant") { const { globe } = typeOf(it); return { skin: await loadGiantSkin(globe) || await between(skinSlowly(globe)), air: airOf(globe), lean: -12 }; }
-  if (it?.star) { const { clouds } = await loadMaps("mars"), maps = await finished(it.key, await between(madeMaps({ ...it, home }, 512, 256))), now = homeBars(home)?.far || barsNow(bars || it.bars); return { skin: worldSkin({ ...maps, clouds }, place, now, 768, 384, home), air: rimOf(now), lean: -12 }; }
-  if (FILES[place] && bars) return { skin: worldSkin(await loadMaps(place), place, barsNow(bars), 768, 384), air: rimOf(barsNow(bars)), lean: LEAN[place] ?? -12 };
+  if (it?.star) { const { clouds } = await loadMaps("mars"), maps = await finished(it.key, await between(madeMaps({ ...it, home }, 512, 256))), now = homeBars(home)?.far || barsNow(bars || it.bars); return { skin: await between(skinning({ ...maps, clouds }, place, now, 768, 384, home)), air: rimOf(now), lean: -12 }; }
+  if (FILES[place] && bars) return { skin: await between(skinning(await loadMaps(place), place, barsNow(bars), 768, 384)), air: rimOf(barsNow(bars)), lean: LEAN[place] ?? -12 };
   return { skin: await between(skinSlowly(SKIN_KEYS.includes(key) ? key : "ice")), air: AIR[key] || null, lean: LEAN[key] ?? -12 };
 };
 /** `place`: the world out there ("" for none), `bars`: how green it is, `home`: how it looks as the home of a people he has met, `far`: true where it is a long way off yet. Gives { image, wide, rim }. */

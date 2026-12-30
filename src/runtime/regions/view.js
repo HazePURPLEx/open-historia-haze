@@ -30,7 +30,7 @@ import { normalizeFight } from "../warFight.js";
 import { armyOf, armyText } from "../warForces.js";
 import { hisArmies, leadsOf, liveWars, ownArmy, sideIn } from "../wars.js";
 import { coloursOf, nextElectionOf } from "../votes.js";
-import { ownText, warCards } from "../warsTold.js";
+import { ownSaid, warCards } from "../warsTold.js";
 import { warSaid } from "../withThe.js";
 import { countryNowOf, dayOf, figuresOf } from "./figures.js";
 import { friendWord, friendsOf, sameCountry, tiesOf } from "./friends.js";
@@ -243,7 +243,7 @@ const viewOf = (world, country, { date = "", beats = [] } = {}) => {
       return [{ key: "withHome", name: home, say: tie ? [tie.word, tie.why].filter(Boolean).join(": ") : "" }, { key: "friends", name: "Friends", say: names(friends), all: friends.map((one) => ({ name: one.name, say: [one.word, one.why].filter(Boolean).join(": ") })) }, { key: "enemies", name: "Enemies", say: names(enemies), all: enemies.map((one) => ({ name: one.name, say: [one.word, one.why].filter(Boolean).join(": ") })) }];
     })(),
     ...(() => { const found = mine.length ? sharesIn(world, country, on) : null, law = found && lawOf(world, country); return found ? [...religionRow(world, found.shares, from && countryNowOf(world, from) === country ? `${from}|` : ""), { key: "religionLaw", name: "Law on religion", say: LAW_SAYS[law.law](law.of) }] : []; })(),
-    { key: "army", name: "Armed forces", say: his ? ownText(ownArmy(normalizeFight(liveWars(world).find((war) => war.own && leadsOf(war)[0] === country)?.fight), on)) : armyText(armyOf(world, country)) },
+    { key: "army", name: "Armed forces", say: his ? (() => { const war = liveWars(world).find((one) => one.own && leadsOf(one)[0] === country); return ownSaid(world, ownArmy(normalizeFight(war?.fight), on), war ? leadsOf(war)[1] : "", on); })() : armyText(armyOf(world, country)) },
     { key: "holds", name: his ? "Holds" : "Holds abroad", say: held.map((one) => one.name).slice(0, 6).join(", ") },
     { key: "lost", name: "Held by others", say: mine.filter((one) => one.holder !== country).map((one) => `${one.name} (${one.holder})`).slice(0, 6).join(", ") },
   ].filter((row) => clean(row.say)).map((row) => ({ change: "", ...row }));

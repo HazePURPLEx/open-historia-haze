@@ -1,7 +1,7 @@
 /*! Open Historia — the pages of You and People that have a button of their own © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // "Have another action bar at the bottom and move mirrors, your three lives, powers and your legend there"; "Can we also create love life? and move bedroom, make a scene, lust, memories, family
-// there" (the owner, 30 December 2026). On a computer, in a game played as one person (clear.js), these stand on the second bar and open as windows of their own, out of the lists of You and People.
-// They are the same pages, kept where they were: a link finds them by the names it always had, and on a phone, which has no second bar, they are still in those two lists.
+// there" (the owner, 30 December 2026). In a game played as one person these stand on the second bar and open as windows of their own, out of the lists of You and People: on a computer it is always there (Menu.jsx), and on a phone
+// while You, People or one of them is open (OwnBar.jsx). They are the same pages, kept where they were: a link finds them by the names it always had.
 import { WINDOWS, openCharacterTab } from "../characterTabs.js";
 import { openPeople } from "../personOpen.js";
 import { onHisOwn } from "../window/trail.js";
@@ -19,6 +19,9 @@ export const OWN_PAGES = Object.freeze([
   { key: "love", icon: "heart", name: "Love life", panel: "people", tabs: [...LOVE_TABS.map(([key]) => key), "tree"] },
 ]);
 export const ownPageOf = (panel, tab) => OWN_PAGES.find((one) => one.panel === panel && one.tabs.includes(tab)) || null;
+
+// The one of them that is open, or null. (`here`: trail.js useWhereHeIs.)
+export const ownOpen = (panel, here) => (panel && here?.screen === panel && ownPageOf(panel, here.tab)) || null;
 
 // The page each was left on, while the game is open: each of these, and what is left of You and of People.
 const left = {}, FIRST = { you: "overview", people: "circle" };

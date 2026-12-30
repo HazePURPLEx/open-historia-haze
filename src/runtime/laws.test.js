@@ -176,3 +176,11 @@ test("the story's laws: titles compared loosely, ops however written, a pass of 
   assert.equal(kept[0].id, "keep");
   assert.ok(!kept.some((law) => law.id === "l40"));
 });
+
+test("on Power each country's page has its own law book, and only one he leads can be changed there", () => {
+  const at = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
+  assert.match(at("../Game/GameUI/power/VotesTab.jsx"), /<LawsPanel key=\{place\} inPage place=\{place\} \/>/);
+  const panel = at("../Game/GameUI/laws.jsx");
+  assert.match(panel, /const personal = place \? !mine\.includes\(place\) : mine\.length === 0;/);
+  assert.match(panel, /const jurisdiction = place \? place : /);
+});

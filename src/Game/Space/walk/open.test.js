@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { STARS, worldsRound } from "../../../runtime/space/age/stars.js";
 import { heavensOf, ringsOver } from "./heavens.js";
-import { BLOCKS, createStrewn } from "./strewn.js";
+import { BLOCKS, createStrewn, evenly } from "./strewn.js";
 
 const height = (x, z) => 6 * Math.sin(x / 90) * Math.cos(z / 70), DEAD = { air: 0.01, warmth: 0.3, water: 0.05, life: 0 }, GREEN = { air: 1, warmth: 1, water: 1, life: 1 }, said = (made, x, z) => Object.fromEntries(Object.entries(made.fields).map(([key, field]) => [key, field.round(x, z).map((one) => `${one.x},${one.z},${one.r}`).sort()]));
 test("a place far out looks the same when he comes back to it, by whichever way", () => {
@@ -23,3 +23,15 @@ test("every sky can be drawn: its bodies are up, its suns have a size, and it is
   }
 });
 test("the Earth hangs over the Moon, a giant over its moon, and two suns where there are two", () => { assert.equal(heavensOf("moon", DEAD).bodies[0].skin, "earth"); assert.equal(heavensOf("jupiter", DEAD).bodies[0].skin, "jupiter"); assert.equal(heavensOf("p:alpha-centauri:3", DEAD).suns.length, 2); assert.ok(STARS.flatMap(({ key }) => worldsRound(key)).filter((one) => one.kind === "giant" && ringsOver(one.key)).length > 5); });
+test("in a thick wood the far trees fit all round him, however he came there, and the near ones are all drawn", () => {
+  const rows = []; let id = 1; for (let x = -940; x < 940; x += 10) for (let z = -940; z < 940; z += 10) if (Math.hypot(x, z) < 940) rows.push({ x, z, r: 4, id: id += 1 });
+  assert.ok(rows.length > 20000); const its = evenly(rows, 0, 0, 9000), beyond = its.filter((one) => Math.hypot(one.x, one.z) >= 350), all = rows.filter((one) => Math.hypot(one.x, one.z) >= 350);
+  assert.ok(its.length <= 9000 && its.length > 8500, `${its.length}`); assert.equal(its.length - beyond.length, rows.length - all.length);
+  for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { const share = beyond.filter((one) => one.x * a > 0 && one.z * b > 0).length / beyond.length; assert.ok(Math.abs(share - 0.25) < 0.03, `${share}`); }
+  const spread = (list) => list.reduce((sum, one) => sum + (one.r * (one.wide || 1)) ** 2, 0); assert.ok(Math.abs(spread(beyond) / spread(all) - 1) < 0.05, "as thick as before");
+  const few = rows.slice(0, 100); assert.equal(evenly(few, 0, 0, 9000), few);
+});
+test("no two landing places have the same stones and trees, and one of them always its own", () => {
+  const of = (seed) => { const one = createStrewn({ height, bars: GREEN, sea: -40, seed }); one.work(0, 0); return new Map(["big", "middle", "trees"].map((key) => [key, new Set(one.fields[key].round(0, 0).map(({ x, z }) => `${x.toFixed(2)} ${z.toFixed(2)}`))])); }, first = of(1234), again = of(1234), other = of(20011);
+  for (const [key, all] of first) { assert.ok(all.size > 0, key); assert.deepEqual([...all], [...again.get(key)]); assert.equal([...all].filter((one) => other.get(key).has(one)).length, 0, key); }
+});

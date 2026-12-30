@@ -7,6 +7,7 @@ import { RostraMark } from "./social.jsx";
 import { TEXT_OFTEN_LEVELS } from "../../runtime/phoneTexts.js";
 import { Link } from "./window/Link.jsx";
 import { goTo } from "./window/trail.js";
+import { openSpace } from "../Space/openSpace.js";
 import { AppBar, BankGlyph, BubbleGlyph, ContactsGlyph, Empty, FONT, INK, INK_FAINT, INK_SOFT, LINE, MapsGlyph, NewsGlyph, Scroll, Section, SettingsGlyph, Tabs, WALLPAPERS, WASH, WallpaperShapes, text, tileGlyph } from "./phoneKit.jsx";
 
 export const APPS = [
@@ -68,8 +69,10 @@ const PinButton = ({ label, onClick }) => (
 );
 
 const PLACE_PARTS = [["plan", "Where you're meeting people"], ["home", "Home"], ["property", "Your properties"], ["business", "Your businesses"], ["regular", "Your regular places"]];
-export const MapsApp = ({ home, today, places, onHome, onShow }) => {
-  const near = text(today) || text(home);
+// `up`: where he is on another world or on his way to one (Space/findHim.js), or null. The map of space shows him there, and places on the Earth are looked for
+// round his home.
+export const MapsApp = ({ home, today, places, up = null, onHome, onShow }) => {
+  const here = text(today) || text(home), near = up ? text(home) : here;
   // (The phone is put away first: a province's card closes whatever covers a small screen, and putting it away after that opened it again.)
   // (By the trail, so that Back is these places again.)
   // The map he looks at stays the one it is, the World map as well.
@@ -78,16 +81,16 @@ export const MapsApp = ({ home, today, places, onHome, onShow }) => {
     <>
       <AppBar title="Maps" onHome={onHome} />
       <Scroll>
-        {near && (
+        {here && (
           <div style={{ padding: "0.6rem 0.8rem 0.2rem" }}>
-            <button type="button" className="oh-tap" onClick={() => show(near)}
+            <button type="button" className="oh-tap" onClick={() => { if (!up) return show(near); onShow?.(); openSpace({ place: up }); }}
               style={{ alignItems: "center", background: "#1b2330", border: `1px solid ${LINE}`, borderRadius: "0.8rem", color: INK, cursor: "pointer", display: "flex", fontFamily: FONT, gap: "0.7rem", padding: "0.8rem 0.9rem", textAlign: "left", width: "100%" }}>
               <span style={{ alignItems: "center", background: "#38bdf8", borderRadius: 999, color: "#0b0f15", display: "inline-flex", flex: "0 0 auto", height: "2.2rem", justifyContent: "center", width: "2.2rem" }}>
                 <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c-3.6 0-6.5 2.8-6.5 6.4 0 4.6 6.5 12.6 6.5 12.6s6.5-8 6.5-12.6c0-3.6-2.9-6.4-6.5-6.4zm0 9a2.6 2.6 0 1 1 0-5.2 2.6 2.6 0 0 1 0 5.2z" fill="currentColor" /></svg>
               </span>
               <span style={{ display: "flex", flex: 1, flexDirection: "column", minWidth: 0 }}>
                 <span style={{ fontSize: "0.86rem", fontWeight: 800 }}>Show where you are</span>
-                <span data-no-translate style={{ color: INK_FAINT, fontSize: "0.75rem" }}>{near}</span>
+                <span data-no-translate style={{ color: INK_FAINT, fontSize: "0.75rem" }}>{here}</span>
               </span>
             </button>
           </div>

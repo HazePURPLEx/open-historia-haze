@@ -53,6 +53,7 @@ import { languageDisplayName } from "../../runtime/i18n.js";
 import {uiString} from "../../runtime/translator.js";
 import {prepareSuggestionDiplomacy,prepareSuggestionDiplomacyUndo} from "../../runtime/suggestionDiplomacyReview.js";
 import {hasPendingScenarioDiplomacy,scenarioDiplomacyScope} from "../../runtime/scenarioDiplomacyReview.js";
+import { formatRealDay } from "../../runtime/gameDates.js";
 
 // ---- looks (the library's own) -------------------------------------------------
 
@@ -962,7 +963,7 @@ export const SuggestionReviewDialog = ({ scenario, source, onClose, onReviewMap,
   return (
     <DialogFrame
       title="Suggested changes"
-      subtitle={[author && `Suggested by ${author}`, when && new Date(when).toLocaleDateString()].filter(Boolean).join(" · ")}
+      subtitle={[author && `Suggested by ${author}`, when && formatRealDay(when)].filter(Boolean).join(" · ")}
       onClose={async()=>{if(busy)return false;setBusy(true);try{return await onClose();}finally{setBusy(false);}}}
       busy={busy}
       footer={footer}
@@ -1055,7 +1056,7 @@ const ContributorSuggestions = ({ login, refs, reviews, busy, touch, onReview, o
             {ref.author ? `Suggested changes from @${ref.author}` : "Suggested changes"}
           </div>
           <div style={quietTextStyle}>
-            {[ref.createdAt ? new Date(ref.createdAt).toLocaleDateString() : "", reviews[ref.id] ? "Review started" : "New"].filter(Boolean).join(" · ")}
+            {[ref.createdAt ? formatRealDay(ref.createdAt) : "", reviews[ref.id] ? "Review started" : "New"].filter(Boolean).join(" · ")}
           </div>
           {ref.note ? <div data-no-translate style={{ ...quietTextStyle, display: "-webkit-box", overflow: "hidden", WebkitBoxOrient: "vertical", WebkitLineClamp: 2 }}>{ref.note}</div> : null}
         </div>

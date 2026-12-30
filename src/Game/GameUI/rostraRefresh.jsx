@@ -85,19 +85,33 @@ const EmptyFeedRefresh = ({ canPost = true }) => {
 
 // The last time skip's posts, where they never came: the request after it failed, or the game was closed on it. Asked
 // for again on a press (AI/gameplay.js refreshRostraAfterSkip), as one request.
-export const MissingPosts = ({ skip }) => (
-  <div style={{ alignItems: "center", borderBottom: `1px solid ${LINE}`, color: INK_SOFT, display: "flex", fontSize: "0.8rem", gap: "0.6rem", justifyContent: "space-between", padding: "0.55rem 1.1rem" }}>
-    <span>The last time skip's posts never arrived.</span>
-    <button
-      type="button"
-      className="oh-tap"
-      title="One AI request"
-      onClick={() => void refreshRostraAfterSkip({ from: skip.fromDate, to: skip.date, round: skip.round }).catch((failure) => console.error("[rostra] the posts could not be written:", failure))}
-      style={{ background: "transparent", border: `1px solid ${LINE}`, borderRadius: "999px", color: INK, cursor: "pointer", flexShrink: 0, fontFamily: "inherit", fontSize: "0.8rem", fontWeight: 800, padding: "0.35rem 0.95rem" }}
-    >
-      Get them
-    </button>
-  </div>
-);
+// `said`: why they did not come this time, and `onSaid` to set it (kept by the feed, which takes this away while they are written).
+export const MissingPosts = ({ skip, said = "", onSaid }) => {
+  const get = async () => {
+    onSaid("");
+    try {
+      const { kept } = await refreshRostraAfterSkip({ from: skip.fromDate, to: skip.date, round: skip.round, asked: true });
+      if (!kept) onSaid("No posts came back. Try again.");
+    } catch (failure) {
+      console.error("[rostra] the posts could not be written:", failure);
+      onSaid(String(failure?.message || failure || "The posts could not be loaded."));
+    }
+  };
+  return (
+    <div style={{ alignItems: "center", borderBottom: `1px solid ${LINE}`, color: INK_SOFT, display: "flex", flexWrap: "wrap", fontSize: "0.8rem", gap: "0.6rem", justifyContent: "space-between", padding: "0.55rem 1.1rem" }}>
+      <span>The last time skip's posts never arrived.</span>
+      <button
+        type="button"
+        className="oh-tap"
+        title="One AI request"
+        onClick={() => void get()}
+        style={{ background: "transparent", border: `1px solid ${LINE}`, borderRadius: "999px", color: INK, cursor: "pointer", flexShrink: 0, fontFamily: "inherit", fontSize: "0.8rem", fontWeight: 800, padding: "0.35rem 0.95rem" }}
+      >
+        Get them
+      </button>
+      {said && <div role="alert" data-no-translate style={{ color: WARN, flexBasis: "100%", lineHeight: 1.4, overflowWrap: "anywhere" }}>{said}</div>}
+    </div>
+  );
+};
 
 export default EmptyFeedRefresh;

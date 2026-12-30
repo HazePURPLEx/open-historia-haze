@@ -6,7 +6,7 @@
 .oh-stat:hover { border-color: rgba(244, 241, 234, .3); }
 .oh-stat[aria-expanded=true] { border-color: var(--gold); }
 .oh-stat-top { align-items: center; display: flex; gap: .4rem; }
-.oh-stat-top b { font-size: 1.02rem; font-weight: 700; white-space: nowrap; }
+.oh-stat-top b { font-size: 1.02rem; font-weight: 700; min-width: 0; }
 .oh-win .oh-stat-top em { color: var(--ink); font-size: 1.02rem; font-variant-numeric: tabular-nums; font-weight: 700; margin-left: auto; }
 .oh-stat-dots { display: inline-flex; flex: none; gap: .2rem; }
 .oh-stat-dots i { background: rgba(244, 241, 234, .17); border-radius: 50%; height: .42rem; width: .42rem; }

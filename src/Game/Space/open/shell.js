@@ -23,26 +23,42 @@ export const builtAt = (cloudy, x, y, z) => { const l = Math.hypot(0.52, 0.3, 0.
 const girder = (way, i, j) => { const [a, b] = sameOne(i, j, 2); return dice(a, b, 31 + way) < 0.62; };
 /** How wide the frame round a plate is that was never laid, how wide the slope down from it, how high a girder stands and how wide its top and its flanks are, all in metres. */
 const FRAME = 7, SLOPE = 44, TALLEST = 8, TOP = 5, FLANK = 7, HUB = 22;
-// (Rounded where it begins and where it ends, or the net of the ground would show there as teeth.)
-const BEND = 0.1, sloped = (t) => { const e = BEND, k = 1 / (1 - e); return t <= 0 ? 0 : t >= 1 ? 1 : t < e ? (k * t * t) / (2 * e) : t > 1 - e ? 1 - (k * (1 - t) * (1 - t)) / (2 * e) : k * (t - e / 2); };
+// (Both go down straight, with an edge above and below: the ground's points come to lie on those edges, ontoEdge below, and between them nothing bends, so no teeth show.)
+const sloped = (t) => clamp(t, 0, 1);
 const missing = (i, j, up, built) => dice(i, j, up ? 7 : 3) < 0.05 + 0.8 * smooth(0.12, -0.1, built);
 /** `x`, `y`, `z`: a place on the globe, one long; `built`: builtAt there; `fine`: how far apart the ground's points lie, in metres (what is too small for them is left to the colours). Gives { high, deep: how far below the plates it is, rib: how high on a girder it is }, in metres, the same object each time. */
 export const shelled = (x, y, z, radius, built, fine, { deep }) => {
   faceAt(x, y, z, radius, spot); const [, sx, sy] = spot, one = plateAt(sx, sy, 1), [i, j] = sameOne(one.i, one.j), rim = Math.min(...one.sides);
-  let rib = 0; const big = plateAt(sx, sy, 2), flank = Math.max(FLANK, fine * 1.1), ways = big.up ? [[0, big.i + 1, big.j], [1, big.i, big.j + 1], [2, big.i, big.j]] : [[0, big.i, big.j], [1, big.i, big.j], [2, big.i, big.j]];
-  ways.forEach(([way, a, b], n) => { if (big.sides[n] < 30 && girder(way, a, b)) rib = Math.max(rib, 1 - smooth(TOP, TOP + flank, big.sides[n])); });
+  let rib = 0; const big = plateAt(sx, sy, 2), flank = wideAt(fine), ways = big.up ? [[0, big.i + 1, big.j], [1, big.i, big.j + 1], [2, big.i, big.j]] : [[0, big.i, big.j], [1, big.i, big.j], [2, big.i, big.j]];
+  ways.forEach(([way, a, b], n) => { if (big.sides[n] < 30 && girder(way, a, b)) rib = Math.max(rib, 1 - sloped((big.sides[n] - TOP) / flank)); });
   // (Where the lines meet stands a hub, on which a mast may stand.)
-  const far = [big.sides[1] + big.sides[2], big.sides[0] + big.sides[2], big.sides[0] + big.sides[1]]; rib = Math.max(rib, 1 - smooth(HUB, HUB + flank, Math.min(...far)));
-  it.rib = rib * TALLEST * (1 - smooth(3.5, 9, fine)); it.deep = missing(i, j, one.up, built) ? deep * sloped((rim - FRAME) / SLOPE) * (1 - rib) * (1 - smooth(14, 30, fine)) : 0; it.high = it.rib - it.deep; return it;
+  const far = [big.sides[1] + big.sides[2], big.sides[0] + big.sides[2], big.sides[0] + big.sides[1]]; rib = Math.max(rib, 1 - sloped((Math.min(...far) - HUB) / flank));
+  it.rib = rib * TALLEST * (1 - smooth(6.8, 13, fine)); it.deep = missing(i, j, one.up, built) ? deep * sloped((rim - FRAME) / SLOPE) * (1 - rib) * (1 - smooth(27, 50, fine)) : 0; it.high = it.rib - it.deep; return it;
 };
 
+// How wide a girder's flank is, by how far apart the ground's points lie; where a pit begins and ends, so far from a side; and which way each side of a plate is left behind, along and across.
+const wideAt = (fine) => Math.max(FLANK, fine * 1.1), FALLS = [FRAME, FRAME + SLOPE], AWAY = [[TALL / LONG, -0.5], [0, 1], [-TALL / LONG, -0.5]].map(([x, y]) => [x / Math.hypot(x, y), y / Math.hypot(x, y)]);
+/** The points of the ground lie `fine` metres apart, in squares; girders and pits run slantwise through those, and each edge came out as a row of teeth. So a point that lies beside an edge is moved onto it: how far along and across, into `out`. `sx`, `sy`: where it is on its face (tiles.js PERIOD); `built`: builtAt there; `hold`: 1 where it may only move across, 2 only along, 3 not at all, for the border of a piece has to stay a straight line, or a gap would show beside a coarser piece. */
+export const ontoEdge = (sx, sy, built, fine, out, hold = 0) => {
+  out[0] = out[1] = 0; if (fine > 50 || hold === 3) return out; const one = plateAt(sx, sy, 1), big = plateAt(sx, sy, 2), [i, j] = sameOne(one.i, one.j), pit = missing(i, j, one.up, built), ways = big.up ? [[0, big.i + 1, big.j], [1, big.i, big.j + 1], [2, big.i, big.j]] : [[0, big.i, big.j], [1, big.i, big.j], [2, big.i, big.j]], edges = [];
+  const near = (off, levels, side, up) => { for (const level of levels) if (Math.abs(level - off) < fine * 0.72) edges.push([level - off, AWAY[side][0] * (up ? -1 : 1), AWAY[side][1] * (up ? -1 : 1)]); };
+  const flank = wideAt(fine), hub = TALL * 2 - HUB; if (fine < 13) ways.forEach(([way, a, b], n) => { const off = big.sides[n]; if (off < TOP + flank + fine && girder(way, a, b)) near(off, [TOP, TOP + flank], n, big.up); if (off > hub - flank - fine) near(off, [hub, hub - flank], n, big.up); });
+  if (pit && !edges.length) one.sides.forEach((off, n) => { if (off < FRAME + SLOPE + fine && off - Math.min(...one.sides) < fine * 0.7) near(off, FALLS, n, one.up); });
+  if (hold) { let best = fine * 0.72; for (const [far, x, y] of edges) { const c = hold === 1 ? y : x, by = far / c; if (Math.abs(c) > 0.3 && Math.abs(by) < best) { best = Math.abs(by); out[0] = hold === 1 ? 0 : by; out[1] = hold === 1 ? by : 0; } } return out; }
+  if (!edges.length) return out; edges.sort((a, b) => Math.abs(a[0]) - Math.abs(b[0])); const [far, x, y] = edges[0]; out[0] = far * x; out[1] = far * y;
+  // (In a corner it goes on along that edge until it is on the other as well.)
+  for (const [off, u, v] of edges.slice(1)) { const turns = u * -y + v * x; if (Math.abs(turns) < 0.3) continue; const on = (off - far * (x * u + y * v)) / turns; if (Math.abs(on) < fine * 0.72) { out[0] -= on * y; out[1] += on * x; } break; } return out;
+};
+
+// Metal is flat between its edges: each point is lit by the face it is on, and not by a mean of those beside it, which drew dark bows along every girder. (What hangs down round a piece of ground is lit as the ground beside it is.)
+export const FLAT_FACES = Object.freeze([["normal=normalize(normal+leans);", "{vec3 face_=normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition)));normal=normalize((dot(face_,normal)>.8?face_:normal)+leans);}"]]);
 /** In the ground's sums (walk/groundLook.js), last of all. `vOwn.x`: builtAt there. All else is worked out as above, so that it is sharp from any height. */
 export const SHELL_HEAD = `int once_(int a,int b,int c){int n=a*374761393+b*668265263+c*int(2246822519u);n=(n^int(uint(n)>>13))*1274126177;return (n^int(uint(n)>>16))&0xffffff;}float dice_(vec2 id,int c){return float(once_(int(id.x+.5),int(id.y+.5),c))/16777216.;}
 vec3 net_(vec2 g,float k,out vec3 id){vec2 s=vec2(${LONG.toFixed(7)},${TALL.toFixed(7)})*k;float v=g.y/s.y,u=g.x/s.x-v*.5;vec2 c=floor(vec2(u,v)),f=vec2(u,v)-c;bool up=f.x+f.y>1.;float n=${ACROSS}./k,w=floor(c.y/n);c.y-=w*n;c.x=mod(c.x+w*n*.5,${ALONG}./k);id=vec3(c,up?1.:0.);return (up?vec3(1.-f.x,1.-f.y,f.x+f.y-1.):vec3(f,1.-f.x-f.y))*s.y;}
 float least_(vec3 b){return min(b.x,min(b.y,b.z));}float girder_(vec3 id,vec3 b){vec2 m=vec2(${ALONG / 2}.,${ACROSS / 2}.),p=id.xy,q=id.xy;if(id.z>.5){p.x+=1.;if(p.x>=m.x)p.x-=m.x;q.y+=1.;if(q.y>=m.y){q.y-=m.y;q.x=mod(q.x+m.y*.5,m.x);}}
   return min(dice_(p,31)<.62?b.x:1e4,min(dice_(q,32)<.62?b.y:1e4,dice_(id.xy,33)<.62?b.z:1e4));}`;
 export const SHELL = `{vec3 i1,i2,i3,i4,i5;vec3 b1=net_(g,1.,i1),b2=net_(g,.125,i2),b3=net_(g,.015625,i3),b4=net_(g,.25,i4),b5=net_(g,2.,i5);float e1=least_(b1),e2=least_(b2),e3=least_(b3),e4=least_(b4),px=max(length(fwidth(g))*.7,.004);
-  bool open_=dice_(i1.xy,i1.z>.5?7:3)<.05+.8*smoothstep(.12,-.1,vOwn.x);vec3 cb=b5.yxx+b5.zzy;float hub_=least_(cb),beam_=girder_(i5,b5),rib_=max(1.-smoothstep(${TOP}.,${TOP + FLANK}.,beam_),1.-smoothstep(${HUB}.,${HUB + FLANK}.,hub_)),flank_=smoothstep(.03,.2,rib_)*smoothstep(1.,.86,rib_),top_=smoothstep(.86,1.,rib_);
+  bool open_=dice_(i1.xy,i1.z>.5?7:3)<.05+.8*smoothstep(.12,-.1,vOwn.x);vec3 cb=b5.yxx+b5.zzy;float hub_=least_(cb),beam_=girder_(i5,b5),rib_=1.-clamp(min(beam_-${TOP}.,hub_-${HUB}.)/${FLANK}.,0.,1.),flank_=smoothstep(0.,.04,rib_)*smoothstep(1.,.96,rib_),top_=smoothstep(.96,1.,rib_);
   float fall_=open_?clamp((e1-${FRAME}.)/${SLOPE}.,0.,1.)*(1.-rib_):0.;bool wall_=fall_>.004&&fall_<.996,floor_=fall_>=.996;
   // (Plates, the sheets they are made of, and the panels of those: each a little lighter or darker, with a dark joint between.)
   float t1=dice_(i1.xy,41+int(i1.z)),t2=dice_(i2.xy,43+int(i2.z)),t3=dice_(i3.xy,45+int(i3.z)),fade=smoothstep(3.,.5,px);vec3 metal=mix(vec3(.034,.040,.050),vec3(.125,.137,.155),clamp(.12+.46*t1+.34*t2*smoothstep(26.,5.,px)+.34*(t3-.4)*fade,0.,1.));
@@ -55,9 +71,9 @@ export const SHELL = `{vec3 i1,i2,i3,i4,i5;vec3 b1=net_(g,1.,i1),b2=net_(g,.125,
   float along_=b1.x<=b1.y&&b1.x<=b1.z?b1.y-b1.z:b1.y<=b1.z?b1.z-b1.x:b1.x-b1.y;along_*=.5774;
   if(flank_>.01||top_>.01){
     // (A girder's flank: posts close together, dark sheets set in between them, and a slot along its foot through which the light comes.)
-    float d_=min(beam_-${TOP}.,hub_-${HUB}.)/${FLANK}.,post_=smoothstep(.55+px,.40,abs(fract(along_/3.6)-.5)*3.6),lip_=smoothstep(.14,.08,d_),bone_=max(post_,lip_),slot_=smoothstep(.80-px*.05,.84,d_)*smoothstep(.95+px*.05,.91,d_)*(1.-post_);
+    float d_=min(beam_-${TOP}.,hub_-${HUB}.)/${FLANK}.,post_=smoothstep(.55+px,.40,abs(fract(along_/3.6)-.5)*3.6),lip_=smoothstep(.14,.08,d_),bone_=max(post_,lip_),slot_=smoothstep(.83-px*.05,.86,d_)*smoothstep(.93+px*.05,.90,d_)*(1.-post_);
     vec3 sheet_=vec3(.030,.033,.039)*(.5+worn)*(.55+.45*smoothstep(.4,1.2,abs(fract(along_/3.6)-.5)*3.6)),iron_=vec3(.105,.114,.130)*(.55+.8*worn);metal=mix(metal,mix(sheet_,iron_,bone_),flank_);dusty_*=1.-flank_;rough_=mix(rough_,mix(.8,.42,bone_),flank_);
-    glow_+=(hot_*.85*slot_+ember*.075*exp(-max(0.,.84-d_)*7.)*(1.-.6*bone_))*flank_*alive_;metal*=1.+.18*top_;}
+    glow_+=(hot_*.55*slot_+ember*.075*exp(-max(0.,.84-d_)*7.)*(1.-.6*bone_))*flank_*alive_;metal*=1.+.18*top_;}
   if(!wall_&&!floor_){
     // (The light of the star, up through the seams between the plates: a thread of it, and what it throws on the metal beside it.)
     float shut_=1.-smoothstep(.02,.2,rib_),wide_=.30,line_=smoothstep(wide_+px,max(0.,wide_-px*.5),e1)*pow(wide_/max(wide_,px),.62)*shut_,torn_=.25+.75*smoothstep(.36,.60,fine.r*.5+mid.b*.5);

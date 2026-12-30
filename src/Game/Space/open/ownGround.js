@@ -12,7 +12,7 @@ import { EMBERS_HEAD, embersOf } from "./embers.js";
 import { ICE_HEAD, iceOf } from "./glacier.js";
 import { MOSSY, MOSSY_HEAD } from "./mossy.js";
 import { SALT_HEAD, saltOf } from "./saltpan.js";
-import { SHELL, SHELL_HEAD } from "./shell.js";
+import { FLAT_FACES, SHELL, SHELL_HEAD } from "./shell.js";
 import { SULPHUR, SULPHUR_HEAD } from "./sulphur.js";
 
 /** `land`: how an ordinary world is (ordinary.js), where it has no theme. (`above`, `lay`: lines for each point of it, before the program and in it.) Gives { key, head, last, lean: how it leans by itself, broad, uniforms }, or null for a world whose ground is like any other's. */
@@ -22,7 +22,7 @@ export const ownGround = (theme, radius = 0, land = null) => {
   if (!theme && land?.salt) return { key: `salt-${land.key}`, head: SALT_HEAD, last: saltOf(land.salt), never: "smoothstep(.2,.8,vOwn.x)", broad: true, uniforms: { zero: { value: 0 } } };
   if (!theme && land) return land.dunes ? { key: `dunes-${land.key}`, sandy: true, head: DUNES_HEAD, last: strataOf(land.layers) + DUNES, broad: true, uniforms: { zero: { value: 0 } } } : land.canyons || land.tables ? { key: `layers-${land.key}`, head: "", last: strataOf(land.layers), broad: false, uniforms: { zero: { value: 0 } } } : null;
   if (theme?.canyons) return { key: "layers", head: "", last: STRATA, broad: false, uniforms: { zero: { value: 0 } } };
-  if (theme?.shell) return { key: "shell", head: SHELL_HEAD, last: SHELL, broad: true, uniforms: { zero: { value: 0 }, deepest: { value: theme.shell.deep } } };
+  if (theme?.shell) return { key: "shell", head: SHELL_HEAD, last: SHELL, broad: true, without: FLAT_FACES, uniforms: { zero: { value: 0 }, deepest: { value: theme.shell.deep } } };
   if (theme?.dunes) return { key: "dunes", sandy: true, head: DUNES_HEAD, last: strataOf(SANDSTONE) + DUNES, broad: true, uniforms: { zero: { value: 0 } } };
   if (theme?.streets) { const [i, j] = beginOf(theme.streets, radius).map((n) => ((n % AGAIN) + AGAIN) % AGAIN); return { key: "streets", head: STREETS_HEAD, last: STREETS, broad: false, uniforms: { zero: { value: 0 }, fromI: { value: i }, fromJ: { value: j } } }; }
   if (theme?.moss) return { key: "mossy", head: MOSSY_HEAD, last: MOSSY, broad: true, uniforms: { zero: { value: 0 } } };

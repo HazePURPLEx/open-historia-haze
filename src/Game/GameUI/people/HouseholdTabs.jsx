@@ -7,6 +7,7 @@ import { normalizeCharacter } from "../../../runtime/character.js";
 import { ageNow } from "../../../runtime/ages.js";
 import { livingWith } from "../../../runtime/expecting.js";
 import { residentsOf } from "../../../runtime/property.js";
+import { memoriesIn } from "../../../runtime/phoneLife.js";
 import { Expecting } from "../expecting.jsx";
 import { HomeLife } from "../HomeLife.jsx";
 import { ChronicleList, RecordList, toYou } from "../household.jsx";
@@ -47,7 +48,10 @@ export function HomeTab({ world, people, date, open, onTree }) {
 
 export function MemoriesTab({ world, rows, people }) {
   const [who, setWho] = useState(""), { household, locked, busy, home: write } = people;
-  const past = useMemo(() => rows.map((one) => ({ one, told: pastWith(world, one) })).filter(({ told }) => told.length).sort((a, b) => b.told.length - a.told.length), [world, rows]);
+  const past = useMemo(() => {
+    const rowsOf = memoriesIn(world);
+    return rows.map((one) => ({ one, told: pastWith(world, one, rowsOf) })).filter(({ told }) => told.length).sort((a, b) => b.told.length - a.told.length);
+  }, [world, rows]);
   const chosen = past.find(({ one }) => one.name === who);
   return <>
     {past.length > 0 && <label className="oh-people-find"><small>With</small><select value={who} onChange={(event) => setWho(event.target.value)}><option value="">Everyone</option>{past.map(({ one, told }) => <option key={one.name} value={one.name} data-no-translate="">{`${one.name} (${told.length})`}</option>)}</select></label>}

@@ -28,6 +28,8 @@ export function WhoGoes({ world, player, when, said, star, by = "", band, kind, 
     {him && <label className="oh-space-tick"><input type="checkbox" checked={lead} disabled={said.busy} onChange={(event) => setLeads(event.target.checked)} /><span>You, in your own ship<i>{ship.name}. {dueSaid(him, date)}</i></span></label>}
     {!fleets.length && <><p>{by ? "No warship of yours can be there in time." : "You have no warships free to go."}</p>{onYard && !fleetsOf(world).some(({ ships }) => isArmed(ships)) && <button type="button" className="oh-win-quiet" onClick={onYard}>{knows(world, "Cruisers", date) ? "Build a Cruiser" : "Research Cruisers"}</button>}</>}
     {goes.length > 0 ? <p className="oh-who-odds">{`${oddsSaid(ours, foe)}.`}{lead ? " And you fly with them, which counts for more." : worthOf(ours) < worthOf(foe) * 0.9 ? " They would lose without you." : ""}</p> : lead ? <p className="oh-who-odds">You go alone.</p> : null}
+    {/* (No order is needed for those who stand at their base: bands.js, foughtBySum.) */}
+    {kind === "base" && !lead && fleets.some(({ here }) => here) && <p>Those who are there attack as soon as time goes on.</p>}
     {(fleets.length > 0 || him) && moves && <button type="button" className="oh-space-go" disabled={said.busy} onClick={() => onGo(goes.map(({ id }) => id), lead)}>{lead ? goes.length ? `Lead them, there on ${daySaid(last)}` : `Go yourself, there on ${daySaid(last)}` : goes.length === 1 ? "Send it" : "Send them"}</button>}
   </div>;
 }

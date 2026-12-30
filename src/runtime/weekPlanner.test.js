@@ -86,13 +86,13 @@ test("plans are undoable and told in the history of changes", () => {
   const after = { schedule: withPlan({}, { date: "2016-01-12", part: "evening", what: "Dinner with Callum" }) };
   const { notes, sections } = describeRecordChanges(before, after);
   assert.deepEqual(sections, ["schedule"]);
-  assert.deepEqual(notes, ["Plan: + Dinner with Callum (2016-01-12 evening)"]);
+  assert.deepEqual(notes, ["Plan: + Dinner with Callum (12 Jan 2016 evening)"]);
 });
 
 test("the dock shows Plan, with the week on it, wherever the personal screens are", () => {
   const dock = readFileSync(new URL("../Game/GameUI/hudDock.js", import.meta.url), "utf8");
   assert.match(dock, /"power", "plan", "science"/);
-  assert.match(dock, /plan: !mobile && \(character \|\| personal\)/);
+  assert.match(dock, /plan: character \|\| personal/);
 });
 
 test("an auto skip that stops early answers only the plans of the days it reached", () => {
@@ -183,6 +183,11 @@ test("Copy my last week: the last week with plans, however many weeks back, onto
   // Still the week before when there is one; nothing to copy, nothing done.
   assert.deepEqual(plansOfWeek(withLastWeekCopied(s, "2016-01-08"), "2016-01-08").map((p) => p.date), ["2016-01-08", "2016-01-09"]);
   assert.equal(withLastWeekCopied({}, "2016-01-08").plans.length, 0);
+});
+
+test("a business that is a venture too is offered once in the planner", () => {
+  const offers = planSuggestions({ character: { businesses: [{ id: "k", name: "Kinetix plc", status: "open" }, { id: "c", name: "The Corner Shop", status: "open" }] }, ventures: { ventures: [{ name: "Kinetix plc", kind: "app", stage: "launched" }] } }).flatMap(({ plans }) => plans.map((plan) => plan.what)).filter((what) => what.startsWith("Work on"));
+  assert.deepEqual(offers, ["Work on The Corner Shop", "Work on Kinetix plc"]);
 });
 
 test("Do this every week: a plan made a routine on the days it is planned, its plans taken out, and it works as hard", async () => {

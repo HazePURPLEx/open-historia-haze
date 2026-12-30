@@ -82,7 +82,7 @@ export const nextPacificMidnight = (at) => {
 
 // When a Spent entry gets its next try. Other providers do not say when they
 // reset, so an hour on, one request finds out.
-const spentUntil = (entry, at) => (entry.provider === "gemini" ? nextPacificMidnight(at) : at + HOUR_MS);
+const spentUntil = (entry, at, failure) => (entry.provider === "gemini" && !failure?.noCredit ? nextPacificMidnight(at) : at + HOUR_MS);
 
 // A Rate limited entry sits out this long unless the provider said.
 export const SHORT_SKIP_MS = 60 * 1000;
@@ -102,7 +102,9 @@ const isBusy = (state, at) => Boolean(state && state.skipReason === "busy" && st
 // about the entry and the call should fail as it always did.
 const markFor = (entry, failure, at, rateLimitPolicy) => {
     switch (failure?.kind) {
-    case "spent": return { spentUntil: spentUntil(entry, at) };
+    // No credit left comes back when the player adds some, which can be the next minute: the entry waits behind the
+    // others like any Spent one, and is still asked when there is nothing else (fallbackAvailability).
+    case "spent": return { spentUntil: spentUntil(entry, at, failure), ...(failure.noCredit ? { noCredit: true } : {}) };
     case "unusable": return { unusable: failure.reason || "failed" };
     case "busy": return { skipUntil: at + BUSY_SKIP_MS, skipReason: "busy" };
     // On "wait" the provider has already waited as long as it was going to;
@@ -140,7 +142,7 @@ const orderToTry = (entries, preferredEntryId, store, at) => {
 export const entryStatus = (state, at) => {
     const lastAnsweredAt = Number.isFinite(state?.lastAnsweredAt) ? state.lastAnsweredAt : null;
     if (state?.unusable) return { status: "unusable", reason: state.unusable, until: null, lastAnsweredAt };
-    if (state?.spentUntil > at) return { status: "spent", reason: "", until: state.spentUntil, lastAnsweredAt };
+    if (state?.spentUntil > at) return { status: "spent", reason: state.noCredit ? "no credit left" : "", until: state.spentUntil, lastAnsweredAt };
     if (state?.skipUntil > at) return { status: "busy", reason: state.skipReason || "busy", until: state.skipUntil, lastAnsweredAt };
     return { status: "ready", reason: "", until: null, lastAnsweredAt };
 };
@@ -149,7 +151,8 @@ export const entryStatus = (state, at) => {
 // Asked before a time skip starts, so a turn is not spent finding out.
 export const fallbackAvailability = ({ entries, store, now = Date.now }) => {
     const at = now();
-    if (entries.some((candidate) => isAvailable(store.get(candidate.id), at))) {
+    // (An entry that had no credit is asked again: only its provider knows whether some was added since.)
+    if (entries.some((candidate) => { const state = store.get(candidate.id); return isAvailable(state, at) || Boolean(state?.noCredit && !state.unusable); })) {
         return { canAnswer: true, nextResetAt: null, nextEntry: null };
     }
     let nextEntry = null;
@@ -244,7 +247,7 @@ export async function runWithFallback({
     const entries = typeof serves === "function" ? listed.filter((candidate) => serves(candidate)) : listed;
     if (listed.length && !entries.length) throw new Error(NOT_SERVED_MESSAGE);
     let lastError = null;
-    let lastTransportError = null;
+    let lastRealError = null;
     const skipped = [];
     const refused = [];
     const fail = (error) => {
@@ -295,7 +298,7 @@ export async function runWithFallback({
             return { result, entry: candidate };
         } catch (error) {
             const failure = error?.providerFailure;
-            if (failure?.kind === "busy" && failure.reason === "could not be reached") lastTransportError = error;
+            if (failure?.noCredit || (failure?.kind === "busy" && failure.reason === "could not be reached")) lastRealError = error;
             // The player sent a request waiting on their own Agent on to the
             // next entry (Use API key, ADR 0008). Nothing failed: no mark, no
             // notice, just the next entry.
@@ -318,7 +321,7 @@ export async function runWithFallback({
                 const before = store.get(candidate.id);
                 // Another call of the same turn may have got there first.
                 const alreadyMarked = !isAvailable(before, now()) || isSkipped(before, now());
-                store.set(candidate.id, { ...before, ...mark });
+                store.set(candidate.id, { ...before, ...(mark.spentUntil && before?.noCredit ? { noCredit: false } : {}), ...mark });
                 if (!alreadyMarked) {
                     skipped.push({ entry: candidate, failure });
                     onMark?.({ entry: candidate, failure, state: mark });
@@ -334,9 +337,9 @@ export async function runWithFallback({
     // last hope was only busy, its own message says that better.
     if (!fallbackAvailability({ entries, store, now }).canAnswer) throw fail(unavailableError(entries, store, now, formatTime, lastError));
     // A missing local setup on a backup must not conceal a real connection
-    // failure. Its own entry still carries the setup mark in Settings.
-    if (lastTransportError && lastError?.providerFailure?.kind === "unusable" &&
-        ["no API key", "no endpoint set", "no model set"].includes(lastError.providerFailure.reason)) throw fail(lastTransportError);
+    // failure, or a key with no credit left. Its own entry still carries the setup mark in Settings.
+    if (lastRealError && lastError?.providerFailure?.kind === "unusable" &&
+        ["no API key", "no endpoint set", "no model set"].includes(lastError.providerFailure.reason)) throw fail(lastRealError);
     // The last thing that went wrong: for a request refused everywhere for its
     // size, the provider's own context-window message.
     throw fail(lastError ?? (typeof tooBigError === "function" && refused.length ? tooBigError(refused) : new Error("No model in your Fallback list answered.")));

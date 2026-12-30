@@ -7,7 +7,7 @@ import { fleetAt, fleetsOf, shipsSaid } from "../../../runtime/space/age/fleets.
 import { farStar, starsIn } from "../../../runtime/space/age/farStars.js";
 import { REGION_COUNT } from "../../../runtime/space/age/galaxyShape.js";
 import { isGone } from "../../../runtime/space/age/gone.js";
-import { himOn, spotsOn } from "../../../runtime/space/age/him.js";
+import { spotsOn } from "../../../runtime/space/age/him.js";
 import { knowsNova } from "../../../runtime/space/age/nova.js";
 import { NOVA_STAR } from "../../../runtime/space/age/novaWorld.js";
 import { isYou } from "../../../runtime/space/age/parties.js";
@@ -25,7 +25,7 @@ import { ownSent } from "./ownShip.js";
 const lists = new WeakMap();
 export const shipsHad = (world, date) => { const had = lists.get(world); if (had?.date === date) return had.list; const list = listed(world, date); lists.set(world, { date, list }); return list; };
 const listed = (world, date) => {
-  const flown = flownShip(world), its = flown && ownAsFleet(world, date), here = flown && shipWithHim(world, date), stands = here && its?.at ? shipAt(world, date)?.landed ?? himOn(world, date)?.state === "there" : false;
+  const flown = flownShip(world), its = flown && ownAsFleet(world, date), here = flown && shipWithHim(world, date), stands = here && its?.at ? Boolean(shipAt(world, date)?.landed) : false;
   const own = ownShips(world).map((one) => ({ key: one.id, own: true, kind: one.kind, name: shipNamed(world, one.kind).name, flown: one.id === flown.id, here, at: its?.at || "", to: its?.leg?.to || "", due: its?.leg?.due || "", landed: stands }));
   const fleets = fleetsOf(world).map((one) => { const now = fleetAt(world, one.id, date), flies = now.state === "flying"; return { key: one.id, own: false, name: one.name, colour: one.colour, ships: shipsSaid(one.ships), at: flies ? "" : now.from, to: flies ? now.to : "", due: flies ? now.due : "", part: now.part }; });
   return [...own.filter((one) => one.flown), ...own.filter((one) => !one.flown), ...fleets];

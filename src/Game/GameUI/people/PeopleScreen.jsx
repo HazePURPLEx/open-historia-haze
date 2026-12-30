@@ -24,7 +24,7 @@ import { LOOKS_LABEL, looksBadge } from "../circleKit.jsx";
 import { CultsTab } from "../cults.jsx";
 import { SettingsForm, toYou } from "../household.jsx";
 import { usesPhoneForChats } from "../hudDock.js";
-import { useClear } from "../menu/clear.js";
+import { useOwnPages } from "../menu/clear.js";
 import { LOVE_TABS, lastPage, leftOn, ownPageOf } from "../menu/ownPages.js";
 import { askForScene } from "../sceneOpen.js";
 import { followPersonRequests, openPersonPage } from "../personOpen.js";
@@ -76,12 +76,13 @@ function Tiles({ name = "", people, line = lineOf, onOpen, first = FIRST }) {
 const SOMEBODY = Object.freeze({ group: "people", stage: "met", status: "active", deeds: [], stages: [] });
 export function PeopleScreen({ onClose }) {
   const game = useRuntimeState("game", selectGame), world = useRuntimeState("world", whole), texting = useRuntimeState("world", usesPhoneForChats);
-  const date = game?.gameDate || "", player = game?.country || "", clear = useClear();
+  const date = game?.gameDate || "", player = game?.country || "", apart = useOwnPages();
   const campaign = getLibraryState()?.activeGameId || "";
-  const [first] = useState(() => (keptIn !== campaign ? START : clear && ownPageOf("people", kept.tab) ? { ...START, tab: lastPage("people") } : kept)), [at, setAt] = useState(first), [editing, setEditing] = useState(null), [narrow, setNarrow] = useState(""), [find, setFind] = useState(""), [order, setOrder] = useState(ORDERS[0][0]);
+  const [first] = useState(() => (keptIn !== campaign ? START : apart && ownPageOf("people", kept.tab) ? { ...START, tab: lastPage("people") } : kept)), [at, setAt] = useState(first), [editing, setEditing] = useState(null), [narrow, setNarrow] = useState(""), [find, setFind] = useState(""), [order, setOrder] = useState(ORDERS[0][0]);
   const go = (next) => { people.setError(""); setEditing(null); setAt((was) => ({ ...was, name: "", who: "", ...next })); };
   useEffect(() => { kept = at; keptIn = campaign; leftOn("people", at.tab); }, [at, campaign]);
-  useEffect(() => followPersonRequests("people", ({ tab, name, who, add: wanted }) => { setEditing(wanted ? SOMEBODY : null); setNarrow(""); setAt((was) => ({ tab: tab || (who ? "new" : was.tab), name, who })); }), []);
+  // (Somebody's page asked for from the family tree isn't the tree again.)
+  useEffect(() => followPersonRequests("people", ({ tab, name, who, add: wanted }) => { setEditing(wanted ? SOMEBODY : null); setNarrow(""); setAt((was) => ({ tab: tab || (who ? "new" : was.tab === "tree" ? "circle" : was.tab), name, who })); }), []);
   // (What he asks his Advisor from here is in the Advisor's box: this makes way for it, and is where he left it when he comes back.)
   useEffect(() => { window.addEventListener(ADVISOR_PROMPT_EVENT, onClose); return () => window.removeEventListener(ADVISOR_PROMPT_EVENT, onClose); }, [onClose]);
 
@@ -98,7 +99,7 @@ export function PeopleScreen({ onClose }) {
 
   const one = at.name ? rows.find((each) => fold(each.name) === fold(at.name)) : null, stranger = !one && (at.who ? strangers.find((each) => each.key === at.who) : at.name ? strangers.find((each) => fold(each.name) === fold(at.name)) : null);
   const way = one?.place === "new" ? strangers.find((each) => each.card?.id === one.card.id) : null;
-  const shown = one || stranger, love = clear && !one && !stranger && !editing && ownPageOf("people", at.tab), tabs = (love ? LOVE_TABS : TABS.filter(([key]) => !clear || !ownPageOf("people", key))).filter(([key]) => (!people.locked || key !== "home") && (key !== "scenes" || canEditOwnLook(world.character?.born, date).shown)), tab = tabs.some(([key]) => key === at.tab) ? at.tab : tabs[0][0], windowName = love ? love.name : "People";
+  const shown = one || stranger, love = apart && !one && !stranger && !editing && ownPageOf("people", at.tab), tabs = (love ? LOVE_TABS : TABS.filter(([key]) => !apart || !ownPageOf("people", key))).filter(([key]) => (!people.locked || key !== "home") && (key !== "scenes" || canEditOwnLook(world.character?.born, date).shown)), tab = tabs.some(([key]) => key === at.tab) ? at.tab : tabs[0][0], windowName = love ? love.name : "People";
   // (The list somebody is on is the page he is on, wherever he came from.)
   const menu = editing ? tab : one ? one.place : stranger ? "new" : tab;
   const open = (each) => go(each.card || !each.key ? { name: each.name } : { who: each.key });
@@ -139,7 +140,7 @@ export function PeopleScreen({ onClose }) {
           : tab === "bedroom" ? <div>{!people.locked && keepsBedroom(household.bedroom) && <button type="button" className="oh-win-quiet" onClick={() => askForScene({})}>Start a scene</button>}<BedroomTab household={household} circle={world.circle ?? null} date={date} locked={people.locked} busy={people.busy} write={people.home} /></div>
           : tab === "scenes" ? <ScenesPage world={world} you={player} date={date} />
           : tab === "records" ? <article className="ohc-card"><small>How your records are kept</small><SettingsForm of="love" household={household} locked={people.locked} busy={people.busy} write={people.home} /></article>
-          : <><article className="ohc-card"><small>How your records are kept</small><SettingsForm of={clear ? "people" : ""} household={household} locked={people.locked} busy={people.busy} write={people.home} /></article><article className="ohc-card"><small>What changed</small><div className="oh-people-changes"><RecordChangesList sections={["household", "circle"]} /></div></article></>}
+          : <><article className="ohc-card"><small>How your records are kept</small><SettingsForm of={apart ? "people" : ""} household={household} locked={people.locked} busy={people.busy} write={people.home} /></article><article className="ohc-card"><small>What changed</small><div className="oh-people-changes"><RecordChangesList sections={["household", "circle"]} /></div></article></>}
       </div>}
   </OneWindow>;
 }

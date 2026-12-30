@@ -14,7 +14,7 @@
 import { formatGameDateReadable } from "../../runtime/gameDates.js";
 import { jumpTargetDate } from "../../runtime/jumpDates.js";
 
-const PATTERN = "MMMM Do, YYYY";
+const PATTERN = "D MMMM YYYY";
 
 // { now, lands, days }: the game's date, the date a round of `daysPerRound`
 // lands on, and the days; `lands` is "" when the round's length is unknown.

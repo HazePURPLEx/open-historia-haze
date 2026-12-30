@@ -1,6 +1,6 @@
 /*! Scenario rules and prompt guidance share the Designer's native draft. */
 import React,{useEffect,useLayoutEffect,useMemo,useRef,useState,useSyncExternalStore} from "react";
-import DesignerDocumentEditor from "./DesignerDocumentEditor.jsx";
+import DesignerDocumentEditor,{FocusMode} from "./DesignerDocumentEditor.jsx";
 import {PROMPT_EDITOR_SECTIONS,PROMPT_GUIDANCE_DEFAULTS,editablePromptPack,guidanceLimitFor,localizedGuidanceDefaults,materializePromptPack,overLimitEdits} from "../AI/gameplayPrompts.js";
 import {guidanceSegmentsFor,promptCharCount} from "../AI/promptGuidance.js";
 import {patchPromptGuidance,promptPackFromImport} from "../AI/promptAuthoring.js";
@@ -169,6 +169,7 @@ export default function DesignerRulesAIWorkspace({form,details,onChange,busy,foc
    </aside>
    {showBuiltIn?<section className="oh-context-writer">
     <header><h1>{section.label}</h1><p>{section.description}</p>{passages}<div className="oh-rules-passage-heading"><strong>Built into the game</strong><small>What the game itself tells your AI. Change or delete any of it for this scenario. Words in {"{ }"} are filled in by the game.</small></div></header>
+    {focused&&<div className="oh-context-toolbar"><FocusMode focused onFocusChange={onFocusChange}/></div>}
     <BuiltInRules key={section.key} groups={builtIn} form={form} busy={disabled} onChange={onChange}/>
    </section>:<DesignerDocumentEditor key={section.key+":"+segment.id} title={section.label} description={section.description} label={segment.label} text={current} editLabel="Edit" busy={disabled} focused={focused} onFocusChange={onFocusChange} editorHistory={editorHistory} onChange={update} invalid={invalid} outlineHost={outlineHost}
     headerContent={<>

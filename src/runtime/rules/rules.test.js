@@ -7,14 +7,14 @@ import { FIXED } from "../../../scripts/rules/fixed.mjs";
 import { hasGuidance } from "../../Game/AI/promptGuidance.js";
 import { ADULTS_ONLY } from "../bedroom.js";
 import { normalizeWorldState } from "../gameState.js";
-import { FAMILY, LINKS, MOSTS, NUMBERS, RELIGION, SPACE_EXOTIC, SPACE_GOODS, SPACE_OTHERS, STATION_NUMBERS, STEP_IN, keptOf, mostOf, noMore, ruleHolds, ruleNumber, takeLimits } from "./numbers.js";
+import { FAMILY, LINKS, MOSTS, NUMBERS, RELIGION, SPACE_EXOTIC, SPACE_GOODS, SPACE_OTHERS, STATION_NUMBERS, STEP_IN, fitsRule, keptOf, mostOf, noMore, ruleHolds, ruleNumber, takeLimits } from "./numbers.js";
 import * as LISTS from "./numbers.js";
 import { roomToAsk } from "../waiting.js";
 import { listensAt } from "../grip.js";
 import { worldProjectGate } from "../projectEngine.js";
 import { withCharacterRecord } from "../character.js";
 import { ANSWER_SENTINEL_DIRECTIVE } from "../../Game/AI/jsonSalvage.js";
-import { RULE, applyRules, applyToLookups, applyToTalk, asHeSays, designing, rulesOfWorld, changesOf, isDeleted, loadCatalog, ruleChanges, withRule, withRuleChanges } from "./builtIn.js";
+import { RULE, applyRules, applyToLookups, applyToTalk, asHeSays, asShown, designing, rulesOfWorld, changesOf, isDeleted, loadCatalog, ruleChanges, withRule, withRuleChanges } from "./builtIn.js";
 
 const catalog = await loadCatalog(), find = (start) => catalog.rules.find((rule) => rule[RULE.text].startsWith(start));
 test("no secret rules: everything the code tells the AI is on the list, and the list is the code's own words", () => {
@@ -78,6 +78,14 @@ test("the numbers in the code are his as well: as they were, changed, or gone", 
   for (const one of [...NUMBERS, ...RELIGION, ...FAMILY, ...SPACE_GOODS, ...LINKS, ...STEP_IN, ...SPACE_EXOTIC, ...SPACE_OTHERS, ...STATION_NUMBERS]) { assert.equal(ruleNumber({}, one.id), one.usual); assert.equal(ruleNumber(his(one.id, "7"), one.id), 7); assert.equal(ruleNumber(his(one.id, "lots"), one.id), one.usual); assert.equal(ruleHolds(his(one.id, ""), one.id), false); assert.ok(ruleHolds({}, one.id)); }
   assert.deepEqual([roomToAsk({}), roomToAsk(his("n-asks", "9")), roomToAsk(his("n-asks", ""))], [2, 9, 1000]); assert.deepEqual([listensAt(null), listensAt(his("n-say", "")), listensAt(his("n-say", "20"))], [60, 0, 20]);
   const plan = { durationDays: 90, monthlyCost: 1 }, opened = (world) => { const may = worldProjectGate({ world }); return Array.from({ length: 9 }, (_, i) => may({ name: `P${i}`, ownerCode: `Land ${i}`, plan })).filter((why) => why === "").length; }; assert.deepEqual([opened(null), opened(his("n-projects", "6")), opened(his("n-projects", ""))], [4, 6, 9]);
+});
+
+test("a rule is shown with the number it has here, and only a number it can have is taken", () => {
+  const work = FAMILY.find(({ id }) => id === "f-work"), row = [work.id, -1, work.text, 0, work], begins = (his) => asShown(row, his).split(".")[0];
+  assert.deepEqual([undefined, "25", "", "21"].map(begins), [21, 25, 21, 21].map((n) => `They take a job when they are ${n}`));
+  assert.equal(asShown(["a", 0, "The game's words {x}", 0], undefined), "The game's words {x}"); assert.equal(asShown(["a", 0, "The game's words", 0], "His words"), "His words"); assert.equal(asShown(["a", 0, "The game's words", 0], ""), "The game's words");
+  assert.deepEqual(["0", "25", "100", "101", "", "-1", "2.5", "1e2", "ten"].map((words) => fitsRule("f-work", words)), [true, true, true, false, false, false, true, false, false]);
+  assert.deepEqual(["9", "2.5"].map((words) => fitsRule("n-asks", words)), [true, false]);
 });
 
 test("no two numbers of the game go by one name", () => {

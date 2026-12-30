@@ -21,6 +21,7 @@ import { freeLands, othersOn } from "./settled.js";
 import { spaceLine } from "./spaceLine.js";
 import { regionOfStar, worldsRound } from "./stars.js";
 import { TREE } from "./techs.js";
+import { warCards } from "../../warsTold.js";
 import { trenchFrom, untouched, warsFor, weaponBrings, weaponKinds, weaponMonths, weaponOrders, weaponPrice, weaponsIn, WEAPONS, withDrop, withDropOff, withGone, withWeapon, withWeaponSent, withWork } from "./weapons.js";
 
 const DAY = "2070-01-01", HIM = "Zed Smith", HOME = regionOfStar("sun"), FAR = worldsRound("tau-ceti")[0].key, when = { date: DAY }, SIX = ["storm", "scythe", "maw", "hush", "knell", "grasp"];
@@ -60,6 +61,11 @@ test("the Storm Crown counts for so many soldiers against the country it hangs o
 
 test("the Hush keeps one country's army still, and the pirates at its star", () => {
   const at = armed("hush", { wars: [WAR, RISING] }), hung = ok(withDrop(at, "weapon-1", "Germany", when)); assert.ok(isHushed(hung, "Germany", DAY)); assert.ok(!isHushed(hung, "France", DAY)); assert.equal(fleetsOver(hung, "Germany", DAY).length, 0); assert.deepEqual(warsFor(at, "hush").map(({ country }) => country), ["France", "Germany"]); assert.ok(withDrop(at, "weapon-1", "Spain", when).problem); assert.ok(withDrop(at, "weapon-1", "Italy", when).problem);
+  // The Wars page says so of the army it keeps still, and of no other.
+  const fought = { ...WAR, fight: { on: DAY, aims: [{ do: "attack" }, { do: "hold" }] } }, armiesOf = (w) => warCards({ ...w, wars: [fought] }).find(({ id }) => id === WAR.id).armies.map(({ text }) => /The Hush hangs over it, and it can't fight\./.test(text));
+  assert.deepEqual(armiesOf(at), [false, false]); assert.deepEqual(armiesOf(hung), [false, true]);
+  // An army of his own is no country to hang it over; who it fights is, and who stands beside it.
+  assert.deepEqual(warsFor({ ...at, wars: [{ ...WAR, own: true, sideA: ["Alex Carter's army", "Cuba"] }] }, "hush").map(({ country }) => country).sort(), ["Cuba", "Germany"]);
   assert.match(told(run({ ...hung, wars: [{ ...WAR, status: "ended", endedDate: DAY }] }, 40)).at(-1), /the Hush left Germany/); assert.ok(!isHushed(ok(withWeaponSent(hung, "weapon-1", "tau-ceti", when)), "Germany", DAY));
   const route = { id: "route-1", from: "sun", to: "tau-ceti", line: "building", on: "2060-01-01" }, pirates = { since: "2060-01-01", warned: "2060-06-01", base: "sirius", found: "2061-01-01", next: { road: "route-1", on: "2070-02-01" } }, raid = (its) => armed("hush", { more: { pirates, routes: [route] } }, its), quiet = raid({ at: "sirius" });
   assert.ok(raidOn(raid({}), route, "2070-02-01")); assert.ok(!raidOn(quiet, route, "2070-02-01")); assert.ok(raidOn(raid({ at: "sirius", leg: { from: "sirius", to: "sun", left: DAY, due: "2071-01-01" } }), route, "2070-02-01"));
@@ -100,6 +106,8 @@ test("the Grasp carries a moon off for metal, or drops it, and what is below is 
   const down = same(work(at, "mars", "", { how: "drop" }), 32); assert.equal(colonyBy(down, "colony-2"), null); assert.deepEqual([...barsOf(down, "mars")], [0, 0, 0, 0]); assert.equal(ageOf(down).worlds.mars.named, undefined); assert.ok(canGreen("mars", down)); assert.ok(freeLands(down, "mars").length); assert.equal(metal(down) - metal(was) < metalNeed(at, DAY) * 50, true); assert.ok(isEaten(down, "mars")); assert.match(told(down)[0], /dropped the moon of Mars on it\. All 4,\d+ people got out first/);
   for (const place of ["mercury", "venus", "moon", "earth", "orbit", "ceres"]) assert.ok(problem(at, place), place); assert.match(told(run({ ...work(at, "mars", "", { how: "drop" }), builtInRules: { "n-grasp-out": "" } }, 32))[0], /people died there/);
   assert.deepEqual(weaponOrders(at, "weapon-1", { star: "sun", place: "mars" }, DAY).orders.map(({ key }) => key), ["do", "drop", "go"]);
+  // At work there, there is nothing more to tell it for that place; anywhere else it still goes.
+  const busy = work(at, "mars"); assert.deepEqual(weaponOrders(busy, "weapon-1", { star: "sun", place: "mars" }, DAY), { no: "It is at work already.", orders: [] }); assert.ok(weaponOrders(busy, "weapon-1", { star: "sun", place: "jupiter" }, DAY).orders.some(({ key }) => key === "go"));
   const sent = ok(withWeaponSent(at, "weapon-1", "mars", when, { then: { how: "drop" }, player: HIM })), there = run(sent, 300); assert.deepEqual([...barsOf(there, "mars")], [0, 0, 0, 0]);
 });
 

@@ -20,7 +20,7 @@ import { movementsOf } from "./movements.js";
 import { pressOfficerOf } from "./press.js";
 import { seatsOf } from "./races.js";
 import { religionsOf } from "./religions/kept.js";
-import { buildsOf, keepsSchedule, plannedSessions, progressKey } from "./schedule.js";
+import { buildsOf, keepsSchedule, plannedSessions, progressKey, weeklyTrains } from "./schedule.js";
 import { crewsOf, fleetsOver } from "./space/age/aloft.js";
 import { LEVELS, openDoors } from "./theWeb.js";
 import { CITIES } from "./turf/areas.js";
@@ -135,7 +135,7 @@ export const formGrown = (before, after, { from = "", to = "" } = {}) => {
 };
 
 // --- What he still has behind each bar ------------------------------------------------------------------------------------------
-const routineFor = (world, key) => list(world?.schedule?.entries).some((entry) => entry?.active !== false && entry?.builds && buildsOf(entry.builds).some((build) => build.change > 0 && progressKey(world, build.stat) === key.toLowerCase()));
+const routineFor = (world, key) => list(world?.schedule?.entries).some((entry) => entry?.active !== false && (weeklyTrains(world, entry) === key || (entry?.builds && buildsOf(entry.builds).some((build) => build.change > 0 && progressKey(world, build.stat) === key.toLowerCase()))));
 // How many buy from his companies, and how many follow a religion of his. From a million of either on, his name keeps.
 export const customersOf = (world) => list(world?.ventures?.ventures).reduce((sum, one) => sum + (EARNING_STAGES.includes(one?.stage) ? Math.max(0, Number(one.audience) || 0) : 0), 0);
 export const followersOfHis = (world) => religionsOf(world).founded.reduce((sum, one) => sum + Object.values(one.by).reduce((all, n) => all + n, 0), 0);

@@ -198,12 +198,13 @@ test("a game that gets another id here keeps its restore points and its records 
     const { readFileSync, writeFileSync } = await import("node:fs");
     const worldPath = process.env.OH_DATA_DIR + "/games/test-campaign/world.json";
     writeFileSync(worldPath, JSON.stringify({ ...JSON.parse(readFileSync(worldPath, "utf8")), domesticPolitics: { campaignId: "test-campaign", countries: [] } }));
+    writeFileSync(process.env.OH_DATA_DIR + "/games/test-campaign/storage/intercepts.json", JSON.stringify({ FRA: ["a cable"] }));
     const bundle = store.exportGameBundle("test-campaign");
     const imported = store.importGameBundle(bundle).game.id;
     store.writeGameSnapshots(imported, store.readGameSnapshots("test-campaign"), { from: bundle.game.id });
     const copy = store.createGame({ id: "the-copy", seedGameId: "test-campaign" }).game.id;
     const politics = (id) => store.getGameDetails(id).data.world.domesticPolitics.campaignId;
-    ${report(`{ imported, politics: politics(imported), copy: politics(copy), original: politics("test-campaign"), points: store.readGameSnapshots(imported), kept: store.readGameSnapshots("test-campaign") }`)}
+    ${report(`{ imported, politics: politics(imported), copy: politics(copy), copied: store.readGameSnapshots(copy), heard: JSON.parse(readFileSync(process.env.OH_DATA_DIR + "/games/the-copy/storage/intercepts.json", "utf8")), original: politics("test-campaign"), points: store.readGameSnapshots(imported), kept: store.readGameSnapshots("test-campaign") }`)}
   `);
 
   assert.notEqual(result.imported, "test-campaign");
@@ -211,6 +212,9 @@ test("a game that gets another id here keeps its restore points and its records 
   assert.equal(result.points[0].campaignId, result.imported);
   assert.equal(result.points[0].state.world.domesticPolitics.campaignId, result.imported);
   assert.equal(result.copy, "the-copy");
+  assert.equal(result.copied.length, 1, "a copy made here keeps the turns he can take back");
+  assert.equal(result.copied[0].state.world.domesticPolitics.campaignId, "the-copy");
+  assert.deepEqual(result.heard, { FRA: ["a cable"] }, "and what his spies have");
   assert.equal(result.original, "test-campaign");
   assert.deepEqual(result.kept, [point], "the original keeps its own");
 });

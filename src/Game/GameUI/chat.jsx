@@ -1,6 +1,7 @@
 /*! Open Historia — portions (era diplomacy + mobile panel sizing) © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import React, { lazy, memo, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { APP_HEIGHT, SAFE_BOTTOM, SAFE_LEFT, SAFE_RIGHT, SAFE_TOP, isTouchPrimary, useCanHover, useTouchPrimary } from "../../runtime/mobileUi.js";
+import { EscapeCloses } from "./useEscape.js";
 import { isComposerSendKey } from "../../runtime/composerKeys.js";
 import { useIsMobile } from "../../runtime/useIsMobile.js";
 import { useBackToClose } from "../../runtime/backToClose.js";
@@ -34,16 +35,20 @@ import { isSeal, newSeal, openExchange, openPoliticalAssessment } from "../../ru
 import { useActiveFeatures } from "../../runtime/gameFeatures.js";
 import { Actions } from "./actions";
 import { Social } from "./social.jsx";
-import { Laws } from "./laws.jsx";
+import { Laws, LawsPanel } from "./laws.jsx";
 import { SheetScreen } from "./character.jsx";
 import { onPhoneConversation, takePhoneConversation } from "./phoneOpen.js";
 import { Phone } from "./phone.jsx";
 import { PeopleScreen } from "./people/PeopleScreen.jsx";
 import { PlanScreen } from "./plan/PlanScreen.jsx";
-import { Government } from "./government.jsx";
+import { Government, GovernmentPanel } from "./government.jsx";
 import { PowerScreen } from "./power/PowerScreen.jsx";
 import { BarButton } from "./window/BarButton.jsx";
+import { OwnBar } from "./menu/OwnBar.jsx";
+import { openRestOf, ownOpen } from "./menu/ownPages.js";
+import { useWhereHeIs } from "./window/trail.js";
 import { DockButton } from "./window/DockButton.jsx";
+import { MoreButton } from "./window/MoreButton.jsx";
 import { ScienceScreen } from "./science/ScienceScreen.jsx";
 import { hasShips } from "../Space/waiting.js";
 import { DOCK_BOTTOM_REM, DOCK_HEIGHT_REM, DOCK_LEFT_REM, useDockGeometry } from "./hudDock.js";
@@ -966,8 +971,8 @@ const MessageBubble = ({ msg, onRetry, compact = false, showTime = true }) => {
         )}
 
         {!isPlayer && showTime && msg.time && (
-            <span style={{ fontSize: ".63rem", color: "rgba(255,255,255,.27)", marginTop: ".28rem", display: "block" }}>
-            {formatGameDateReadable(msg.time, "MMM D, YYYY") || msg.time}
+            <span style={{ fontSize: ".75rem", color: "rgba(255,255,255,.55)", marginTop: ".28rem", display: "block" }}>
+            {formatGameDateReadable(msg.time, "D MMM YYYY") || msg.time}
             </span>
         )}
         </div>
@@ -1275,6 +1280,7 @@ const ConversationView = ({ chat, playerCountry, gameDate, world = {}, onDelete,
     // A finger is the pointer: the header's buttons and the send button are
     // thumb-sized (the oh-tap classes), and the header trims its own padding
     // so the thread keeps the height it had.
+    const isMobile = useIsMobile();
     const isTouch = useTouchPrimary();
     const countries = useMemo(
         () => Array.isArray(chat?.countries)
@@ -2052,8 +2058,11 @@ const ConversationView = ({ chat, playerCountry, gameDate, world = {}, onDelete,
                     // leaving the player's line unanswered: the request is spent.
                     const refused = Array.isArray(outcome?.rejected) ? outcome.rejected.length : 0;
                     const unreachable = outcome?.generation?.source === "fallback";
+                    // (With why, as for this device's own reply above: a missing key is for him to put in.)
                     const why = unreachable
-                        ? "The AI could not be reached, so nobody at the table answered."
+                        ? (outcome.unanswered
+                            ? ["The AI could not be reached, so nobody at the table answered.", outcome.generation.fallbackReason].filter(Boolean).join("\n\n")
+                            : "The AI's answer couldn't be used, so nobody at the table answered.")
                         : refused === 1 ? "Nobody at the table answered: the AI's action was refused."
                             : refused > 1 ? `Nobody at the table answered: ${refused} of the AI's actions were refused.`
                                 : "Nobody at the table chose to answer.";
@@ -2678,12 +2687,13 @@ const ConversationView = ({ chat, playerCountry, gameDate, world = {}, onDelete,
                         onMouseEnter={(e) => { e.currentTarget.style.background = "rgba(255,255,255,0.12)"; e.currentTarget.style.color = "white"; }}
                         onMouseLeave={(e) => { e.currentTarget.style.background = "rgba(255,255,255,0.06)"; e.currentTarget.style.color = "rgba(255,255,255,0.85)"; }}
                     >
-                        <PlusIcon /> Add Country
+                        <PlusIcon />{isMobile ? null : " Add Country"}
                     </button>
                 )}
                 <button className="oh-tap" onClick={() => onToggleRead?.()} title={unread ? "Mark as read" : "Mark as unread"} aria-label={unread ? "Mark as read" : "Mark as unread"} style={{ display: "flex", alignItems: "center", background: "none", border: "1px solid transparent", cursor: "pointer", color: "rgba(96,165,250,.7)", padding: ".3rem", borderRadius: 7, lineHeight: 1 }}><EnvelopeIcon filled={unread} /></button>
                 <button className="oh-tap" title={confirmingDelete ? "Click again to delete this chat" : "Delete chat"} aria-label={confirmingDelete ? "Confirm deleting this chat" : "Delete chat"} onClick={() => { if (confirmingDelete) { onDelete?.(); } else { setConfirmingDelete(true); } }} onBlur={() => setConfirmingDelete(false)} style={{ display: "flex", alignItems: "center", gap: ".3rem", background: confirmingDelete ? "rgba(239,68,68,.18)" : "none", border: `1px solid ${confirmingDelete ? "rgba(239,68,68,.55)" : "transparent"}`, cursor: "pointer", color: confirmingDelete ? "#fca5a5" : "rgba(239,68,68,.62)", fontSize: ".72rem", fontWeight: 600, fontFamily: "sans-serif", padding: confirmingDelete ? ".25rem .5rem" : ".3rem", borderRadius: 7, lineHeight: 1 }}>{confirmingDelete ? "Delete?" : <TrashIcon />}</button>
-                <button className="oh-tap" onClick={onBack} aria-label="Close conversation" style={{ background: "none", border: "none", cursor: "pointer", color: "rgba(255,255,255,.4)", fontSize: "1rem", lineHeight: 1, padding: ".28rem .34rem", borderRadius: 7 }}>✕</button>
+                {/* (On a phone the arrow at the left does the same, and the name of the country needs the room.) */}
+                {!isMobile && <button className="oh-tap" onClick={onBack} aria-label="Close conversation" style={{ background: "none", border: "none", cursor: "pointer", color: "rgba(255,255,255,.4)", fontSize: "1rem", lineHeight: 1, padding: ".28rem .34rem", borderRadius: 7 }}>✕</button>}
                 </div>
             )}
 
@@ -2932,15 +2942,9 @@ const formatChatDateLabel = (value) => {
     const raw = String(value ?? "").trim();
     if (!raw) return "";
 
-    const parts = parseGameDate(raw);
-    // Years before 1000 (BC included) go through the game-date formatter: the
-    // locale formatter has no era unless asked and Date reads 0-99 as 1900+.
-    if (parts && parts.year < 1000) return formatGameDateReadable(raw, "MMMM D, YYYY");
-    // Bare YYYY-MM-DD parses as UTC in browsers, which can shift a displayed day in
-    // some time zones. Noon-local keeps an in-game calendar date exactly on that day.
-    const parsed = parts
-        ? new Date(parts.year, parts.month - 1, parts.day, 12, 0, 0)
-        : new Date(raw);
+    // A game date is written as everywhere in the game (BC included).
+    if (parseGameDate(raw)) return formatGameDateReadable(raw, "D MMMM YYYY");
+    const parsed = new Date(raw);
 
     return Number.isNaN(parsed.getTime())
         ? raw
@@ -5020,7 +5024,7 @@ const ChatPanel = ({ isOpen, onClose, requestedCountry, requestedDraft = "", onC
                 <div className="oh-diplomacy-search-header">
                     <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: ".6rem", marginBottom: ".48rem" }}>
                         <span className="oh-diplomacy-inbox-heading">Recent correspondence</span>
-                        <span className="oh-diplomacy-inbox-count" style={{ fontSize: ".68rem" }}>{searchedChats.length} conversations</span>
+                        <span className="oh-diplomacy-inbox-count" style={{ fontSize: ".68rem" }}>{searchedChats.length === 1 ? "1 conversation" : `${searchedChats.length} conversations`}</span>
                     </div>
                     <input className="oh-diplomacy-search" type="search" value={contactQuery} onChange={(e) => setContactQuery(e.target.value)} placeholder="Search governments or subjects" aria-label="Search diplomatic conversations" />
                 </div>
@@ -5765,6 +5769,7 @@ const Chat = ({ onPhone = false, hovered, setHovered, isOpen, onToggle, onOpenCh
 
             {notificationCenterOpen && !isOpen && (
                 <section className="oh-notification-center" role="region" aria-label="Diplomatic notifications">
+                    <EscapeCloses onClose={onToggleNotifications} />
                     <header className="oh-notification-heading">
                         <div><strong>Diplomatic notifications</strong><span>{unseenCount > 0 ? "Diplomatic messages" : "No unread messages"}</span></div>
                         <button type="button" className="oh-notification-icon oh-tap" aria-label="Close" onClick={onToggleNotifications}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg></button>
@@ -5800,6 +5805,7 @@ const Chat = ({ onPhone = false, hovered, setHovered, isOpen, onToggle, onOpenCh
         return (
             <>
             {notificationPortal}
+            {isOpen && <EscapeCloses onClose={onToggle} />}
             {hasOpened && <ChatPanel isOpen={isOpen} onClose={onToggle} requestedCountry={pendingCountry} requestedDraft={pendingDraft} requestedChatId={pendingChatId} onConsumeRequestedChat={() => setPendingChatId("")} onConsumeRequest={() => { setPendingCountry(null); setPendingDraft(""); }} isGenerating={isGenerating} />}
             <button type="button" title={isGenerating ? "Chat — diplomacy in progress" : "Chat"} style={{
                 alignItems: "center",
@@ -5883,7 +5889,7 @@ const Toolbar = memo(({ onOpenAdvisor, advisorOpen = false, onToggleAdvisor, adv
     // so the Search control beside it moves with it. Rostra is there only while
     // the game's social media feature is on (server/gameFeatures.js).
     const dock = useDockGeometry();
-    const mobile = useIsMobile(), [phoneOnBar, setPhoneOnBar] = useState(null), ships = useRuntimeState("world", hasShips);
+    const mobile = useIsMobile(), [phoneOnBar, setPhoneOnBar] = useState(null), ships = useRuntimeState("world", hasShips), own = ownOpen(activePanel, useWhereHeIs());
     const windows = <>
         {(activePanel === "you" || activePanel === "business") && <SheetScreen key={activePanel} which={activePanel} onClose={() => onTogglePanel(activePanel)} />}
         {activePanel === "people" && <PeopleScreen onClose={() => onTogglePanel("people")} />}
@@ -5905,8 +5911,9 @@ const Toolbar = memo(({ onOpenAdvisor, advisorOpen = false, onToggleAdvisor, adv
             </div>
             {!clear && <nav className="oh-bar" aria-label="Screens" data-small={dock.small ? "" : undefined} style={{ width: dock.width }}>
                 {!mobile && <>{advisor}{phone}<hr /></>}
-                {[["You", "you"], ["People", "people"], ["Business", "business"], ["Power", "power"], ["Science", "science"], ["Actions", "plan"], ...(ships ? [["Ships", "ships"]] : [])].map(([name, panel]) => <BarButton key={panel} name={name} open={activePanel === panel} onPress={() => onTogglePanel(panel)} />)}
+                {[["You", "you"], ["People", "people"], ["Actions", "plan"], ["Power", "power"], ["Science", "science"], ["Business", "business"], ...(ships ? [["Ships", "ships"]] : [])].map(([name, panel]) => <BarButton key={panel} name={name} open={activePanel === panel && own?.panel !== panel} onPress={() => (own?.panel === panel ? openRestOf(panel) : onTogglePanel(panel))} />)}
             </nav>}
+            {mobile && ["you", "people"].includes(activePanel) && <OwnBar panel={activePanel} own={own} onShut={onTogglePanel} />}
             {mobile && <div className="oh-bar-apart" style={activePanel || advisorOpen ? { visibility: "hidden" } : undefined}>{phone}{advisor}</div>}
         </>;
     }
@@ -5915,6 +5922,9 @@ const Toolbar = memo(({ onOpenAdvisor, advisorOpen = false, onToggleAdvisor, adv
     // dark grey under a palette, so the buttons were themed and the tray round
     // them was not (the owner, 2026-11-09).
     return (
+        <>
+        {/* (On a phone they fill the screen down to the bar, over the date and the menu's button: not inside the bar, which lies under those.) */}
+        {mobile && <div className="oh-over-dock">{windows}</div>}
         <div style={{ position: "fixed", bottom: `calc(${DOCK_BOTTOM_REM}rem + ${SAFE_BOTTOM})`, left: `calc(${DOCK_LEFT_REM}rem + ${SAFE_LEFT})`, height: `${DOCK_HEIGHT_REM}rem`, width: dock.width, gap: dock.gap, padding: "0 0.1rem", backgroundColor: "var(--oh-ui-glass-pill, var(--oh-hud-bg))", backdropFilter: "var(--oh-hud-blur)", zIndex: 9999, display: "flex", alignItems: "center", justifyContent: "center", color: "white", fontFamily: "sans-serif", borderRadius: "14px", border: "1px solid var(--oh-hud-border)", boxShadow: "var(--oh-hud-shadow-soft)" }}>
         <Chat key={actorEpoch} onPhone={!dock.launchers.includes("chat")} hovered={canHover && hoveredChat} setHovered={setHoveredChat} isOpen={activePanel === "chat"} onToggle={() => onTogglePanel("chat")} onOpenChat={() => onSetPanel("chat")} notificationCenterOpen={activePanel === "notifications"} onToggleNotifications={() => onTogglePanel("notifications")} notificationDockTarget={notificationDockTarget} />
         {/* Projects & Operations is the Actions panel's second tab (actions.jsx);
@@ -5936,13 +5946,18 @@ const Toolbar = memo(({ onOpenAdvisor, advisorOpen = false, onToggleAdvisor, adv
         {dock.launchers.includes("business") && <DockButton name="Business" open={activePanel === "business"} onPress={() => onTogglePanel("business")} />}
         {/* The week, his Actions, what he has promised and what is coming (plan/): on a phone too, in a game played as one person. */}
         {dock.launchers.includes("plan") && <DockButton name="Plan" open={activePanel === "plan"} onPress={() => onTogglePanel("plan")} />}
-        {windows}
+        {!mobile && windows}
         {/* What he is finding out, his labs and rivals (science/). */}
         {dock.launchers.includes("science") && <DockButton name="Science" open={activePanel === "science"} onPress={() => onTogglePanel("science")} />}
         {/* DOM and keyboard order follow the visual dock order. The notification
             state stays owned by Chat; the target itself adds no flex item. */}
         <span ref={setNotificationDockTarget} style={{ display: "contents" }} />
+        {/* On a phone, the windows with no button of their own there. */}
+        {dock.more.length > 0 && <MoreButton panels={dock.more} activePanel={activePanel} onTogglePanel={onTogglePanel} />}
+        {dock.more.includes("laws") && activePanel === "laws" && <LawsPanel onClose={() => onTogglePanel("laws")} />}
+        {dock.more.includes("government") && activePanel === "government" && <GovernmentPanel onClose={() => onTogglePanel("government")} />}
         </div>
+        </>
     );
 });
 

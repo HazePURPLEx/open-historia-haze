@@ -6,6 +6,7 @@ import fs from "node:fs";
 import JSZip from "jszip";
 import { yourStatRows } from "../../src/runtime/yourStats.js";
 import { BREXIT } from "./rise-to-power/brexit.mjs";
+import { withFamilies } from "./rise-to-power/families.mjs";
 
 const HERE = new URL("./rise-to-power/", import.meta.url);
 const text = (name) => fs.readFileSync(new URL(name, HERE), "utf8").trim();
@@ -87,6 +88,8 @@ people.splice(people.indexOf(delphine), 0, { name: "Sir Julian Marchbank", group
 const jax = people.find((one) => one.name === "JAX"); if (!jax) throw new Error("JAX isn't there.");
 Object.assign(jax, { human: false, ageless: true, grown: "adult" });
 if (people.some((one) => one !== jax && !one.born)) throw new Error("Somebody has no date of birth.");
+// Their mothers and fathers, brothers and sisters, whom they are with and their children (HazePURPLEx, 2026-12-30), for the family tree.
+withFamilies(people);
 // (Named here and listed by the game when its market opens, marketRegistry.js: the market's own record belongs to whatever name the player picks.)
 world.scenarioFirms = [{ name: "Haverstock Pryce", sector: "pharma", price: 6.4, shares: 60000000, float: 0.45, location: "London, United Kingdom" }];
 
@@ -124,6 +127,20 @@ Object.assign(ring, { slot: "fingers", secret: true });
 // Where it is, and the ring that opens it, by its name on his sheet (advisor.md 3.3): his to see from the first day, and nobody else's (src/runtime/space/age/vault.js).
 // Under Reiner Gamma, the pale swirl on the Moon's near side that nobody has explained.
 world.hisSpace = { age: { vault: { place: "moon", lng: -59, lat: 7.5, key: "Vault Ring" } } };
+
+// --- Any year, not 2016 ---
+// What is told of a husband or a power without an age or a year that only holds on the first day (his yes to the six changes, 2026-12-30).
+for (const name of ["Julian Marchbank, 54", "Edmund Harcastle, 62"]) {
+  const wife = people.find((one) => String(one.partner || "").startsWith(name)); if (!wife) throw new Error(`Nobody is married to ${name}.`);
+  wife.partner = once(wife.partner, name, name.replace(/, \d+$/, ""));
+}
+const harcastle = world.household.mirrors.find((one) => /^62, shipping/.test(one.husband?.about || "")); if (!harcastle) throw new Error("6.7's Mirrors have changed.");
+harcastle.husband.about = once(harcastle.husband.about, "62, ", "");
+world.chatRules = once(world.chatRules, "Husband: Edmund Harcastle, 62, shipping", "Husband: Edmund Harcastle, shipping");
+for (const [now, instead] of [["They cut through anything made in 2016.", "They cut through anything made in his day."], ["is one that still holds in 2016.", "is one that still holds today."]]) {
+  const one = him.powers.find((entry) => String(entry.does || "").includes(now)); if (!one) throw new Error(`No power says: ${now}`);
+  one.does = once(one.does, now, instead);
+}
 
 // --- The start form ---
 const before = world.startForm.fields.find((field) => field.id === "start").options[0].lines;

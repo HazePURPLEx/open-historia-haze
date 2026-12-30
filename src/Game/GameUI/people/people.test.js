@@ -142,3 +142,8 @@ test("those who come after his children are no strangers, nor somebody he only k
   assert.deepEqual(everybody(world, "2040-01-01"), []);
   assert.deepEqual(strangersOf(world, []).map((one) => one.name), ["Sana Malik"]);
 });
+
+test("nobody who has passed away works for him still", () => {
+  const people = [card("Lorraine Lake", { group: "circle", stage: "family", status: "dead" }), card("Ada Quill", { group: "circle" })];
+  assert.deepEqual(narrowings(everybody({ circle: { people } }, DATE), {}).find(({ key }) => key === "works").people.map((one) => one.name), ["Ada Quill"]);
+});

@@ -50,6 +50,7 @@ import { detailedMapOffers, lookUpDetailedMaps } from "../Map/detailedMapOffers.
 import { scenarioMapsOfWorld } from "../../runtime/basemapPick.js";
 import { dateRangeBound, startsBetween } from "../../runtime/scenarioDateRange.js";
 import { LANGUAGES } from "../../runtime/i18n.js";
+import { formatRealDay } from "../../runtime/gameDates.js";
 
 const GITHUB_ATTACHMENT_LIMIT = 25 * 1000 * 1000;
 
@@ -327,7 +328,7 @@ const ScenarioDetail = ({ post, busy, onImport, onPlay, onBack, notice, error, t
       </h3>
     </div>
     <div style={{ color: "rgba(255,255,255,0.55)", fontSize: "0.8rem", marginBottom: "0.9rem" }}>
-      <span>by {post.author} · {new Date(post.createdAt).toLocaleDateString()}</span>
+      <span>by {post.author} · {formatRealDay(post.createdAt)}</span>
       {post.startDate && <span> · <span>Start date</span>: <span data-no-translate>{post.startDate}</span></span>}
     </div>
     </header>

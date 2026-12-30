@@ -6,7 +6,7 @@ import { v3 } from "../../../SceneMaker/js/move/math.js";
 import { Body, FY, LEG, SIZE } from "../../../SceneMaker/js/move/rig.js";
 import { newcomer } from "../../../SceneMaker/js/people/newcomer.js";
 import { roughly } from "./coarse.js";
-import { loadPeople } from "../../../SceneMaker/js/people/people.js";
+import { createCast } from "../people/castOf.js";
 import { goes, strideOf } from "../arms/gait.js";
 import { hash } from "../ground/land.js";
 
@@ -27,12 +27,12 @@ export const createPavements = ({ edges, nodes }, off) => {
   return { line, next };
 };
 
-/** `scene`: where they are hung; `base`: where the scene maker's files are; `many`: how many at once; `load`: fetches the people, for more than one crowd of the same; `named`: whose faces they have; `dress(who, { shape, look })`: what they have on instead. */
-export const createStrollers = ({ scene, base, many = 13, load = () => loadPeople({ base, light: false }), named = "Passer", dress = (_, its) => its }) => {
-  const all = []; let from = null, begun = false, gone = false, net = null, paves = null, near = [], was = null, seed = 1;
+/** `scene`: where they are hung; `base`: where the scene maker's files are; `many`: how many at once; `cast`: whom they are made of (people/castOf.js), if more than one crowd is, and then whoever has it lets go of it; `named`: whose faces they have; `dress(who, { shape, look })`: what they have on instead. */
+export const createStrollers = ({ scene, base, many = 13, cast = null, named = "Passer", dress = (_, its) => its }) => {
+  const all = [], own = cast ? null : createCast(base); let begun = false, gone = false, net = null, paves = null, near = [], was = null, seed = 1;
   const luck = () => hash((seed += 1), 7, 57), length = (line) => { let sum = 0; for (let n = 3; n < line.length; n += 3) sum += Math.hypot(line[n] - line[n - 3], line[n + 1] - line[n - 2]); return sum; };
   let there = false; const come = async () => {
-    try { from ??= await load(); } catch { there = true; return; }
+    let from; try { from = await (cast || own).open(); } catch { there = true; return; }
     for (let n = 0; n < many && !gone; n += 1) { const who = BOTH[n % 2], its = dress(who, newcomer(who, `${named} ${n * 7 + 3}`, { age: 21 + Math.floor(hash(n, 3, 58) * 46) })), person = from.create(who, its); await person.settled; if (gone) { person.dispose(); return; } const group = new Group(), body = new Body(who).attach(person); group.add(person.root); group.visible = false; scene.add(group); const one = { person, group, body, x: new Float64Array(SIZE), stand: body.stand, wide: Math.abs(body.l[0].wide), speed: 0, step: hash(n, 1, 58), seconds: n * 3, luck: (n * 0.37 + 0.13) % 1, line: null }; hangFree(person); one.rough = roughly(person.root, 0.035); all.push(one); await new Promise((go) => { setTimeout(go, 0); }); } there = true;
   };
   const start = (one, line, road, s = 0) => { one.line = line; one.road = road; one.long = length(line); one.s = s; one.at = 0; one.gone = 0; };
@@ -58,6 +58,6 @@ export const createStrollers = ({ scene, base, many = 13, load = () => loadPeopl
     },
     hide() { for (const one of all) one.group.visible = false; }, show() { for (const one of all) one.group.visible = Boolean(one.line); },
     clear(x, z, r) { for (const one of all) { if (!one.line) continue; const dx = x - one.px, dz = z - one.pz, d = Math.hypot(dx, dz), room = r + 0.28; if (d < room && d > 1e-4) { x += (dx / d) * (room - d); z += (dz / d) * (room - d); } } return [x, z]; },
-    dispose() { gone = true; for (const { person, group, rough } of all) { group.removeFromParent(); rough.dispose(); person.dispose(); } all.length = 0; },
+    dispose() { gone = true; for (const { person, group, rough } of all) { group.removeFromParent(); rough.dispose(); person.dispose(); } all.length = 0; own?.dispose(); },
   };
 };

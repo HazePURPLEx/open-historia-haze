@@ -13,10 +13,11 @@ const AIR = 1.04;
 const SEA = 1900;
 // The maps in one picture: its colours, and in the fourth its height, where a half is the sea's edge and what lies near that has the most steps.
 const groundOf = ({ heights, base }) => {
-  const { w, h } = heights, out = new Uint8Array(w * h * 4);
-  for (let n = 0; n < w * h; n += 1) { const at = n * 4, lake = heights.data[at + 2] * 10 > 430, high = lake ? -60 : heightAt(heights.data[at], heights.data[at + 1]) + SEA; out[at] = base.data[at]; out[at + 1] = base.data[at + 1]; out[at + 2] = base.data[at + 2]; out[at + 3] = Math.max(0, Math.min(255, Math.round(128 + 127 * Math.sign(high) * Math.sqrt(Math.min(1, Math.abs(high) / 8000))))); }
+  // (Each height it can have is worked out once: there are two million points.)
+  const { w, h } = heights, out = new Uint8Array(w * h * 4), from = heights.data, paint = base.data, step = (high) => Math.max(0, Math.min(255, Math.round(128 + 127 * Math.sign(high) * Math.sqrt(Math.min(1, Math.abs(high) / 8000))))), steps = Uint8Array.from({ length: 65536 }, (_, n) => step(heightAt(n >> 8, n & 255) + SEA)), lake = step(-60);
+  for (let at = 0; at < w * h * 4; at += 4) { out[at] = paint[at]; out[at + 1] = paint[at + 1]; out[at + 2] = paint[at + 2]; out[at + 3] = from[at + 2] > 43 ? lake : steps[(from[at] << 8) | from[at + 1]]; }
   // (Its heights go softly from square to square, so that a coast is a line and not a row of steps.)
-  for (let turn = 0; turn < 2; turn += 1) { const was = Uint8Array.from({ length: w * h }, (_, n) => out[n * 4 + 3]); for (let y = 1; y < h - 1; y += 1) for (let x = 0; x < w; x += 1) { const l = (x + w - 1) % w, e = (x + 1) % w, a = (y - 1) * w, b = y * w, c = (y + 1) * w; out[(b + x) * 4 + 3] = (was[a + l] + was[a + e] + was[c + l] + was[c + e] + 2 * (was[a + x] + was[c + x] + was[b + l] + was[b + e]) + 4 * was[b + x]) / 16; } }
+  for (let turn = 0; turn < 2; turn += 1) { const was = new Uint8Array(w * h); for (let n = 0; n < w * h; n += 1) was[n] = out[n * 4 + 3]; for (let y = 1; y < h - 1; y += 1) for (let x = 0; x < w; x += 1) { const l = x ? x - 1 : w - 1, e = x + 1 < w ? x + 1 : 0, a = (y - 1) * w, b = y * w, c = (y + 1) * w; out[(b + x) * 4 + 3] = (was[a + l] + was[a + e] + was[c + l] + was[c + e] + 2 * (was[a + x] + was[c + x] + was[b + l] + was[b + e]) + 4 * was[b + x]) / 16; } }
   return textureOf(out, w, h, THREE.RGBAFormat);
 };
 // How brightly each part is lit at night: as from the air (public/earth/lights.webp), and by a small light where a town of his game lies in the dark there ([[lng, lat, people]]).
@@ -28,8 +29,14 @@ const lampsOf = (lights, towns) => {
 const textureOf = (data, w, h, format) => { const one = new THREE.DataTexture(data, w, h, format); one.wrapS = THREE.RepeatWrapping; one.magFilter = THREE.LinearFilter; one.minFilter = THREE.LinearMipmapLinearFilter; one.generateMipmaps = true; one.anisotropy = 4; one.needsUpdate = true; return one; };
 // Clouds in the first, and high thin ones in the third.
 const overOf = (clouds) => {
-  const w = 2048, h = 1024, out = new Uint8Array(w * h * 4);
-  for (let y = 0; y < h; y += 1) for (let x = 0; x < w; x += 1) { const n = y * w + x, u = (x / w) * clouds.w, v = (y / h) * clouds.h, a = Math.floor(u), b = Math.min(clouds.h - 1, Math.floor(v)), fu = u - a, fv = v - b, down = Math.min(clouds.h - 1, b + 1), at = (i, j, c) => clouds.data[(j * clouds.w + (i % clouds.w)) * 4 + c], soft = (c) => (at(a, b, c) * (1 - fu) + at(a + 1, b, c) * fu) * (1 - fv) + (at(a, down, c) * (1 - fu) + at(a + 1, down, c) * fu) * fv; out[n * 4] = soft(0); out[n * 4 + 2] = soft(1); out[n * 4 + 3] = 255; }
+  const w = 2048, h = 1024, out = new Uint8Array(w * h * 4), { data } = clouds, wide = clouds.w;
+  for (let y = 0; y < h; y += 1) {
+    const v = (y / h) * clouds.h, b = Math.min(clouds.h - 1, Math.floor(v)), fv = v - b, here = b * wide, down = Math.min(clouds.h - 1, b + 1) * wide;
+    for (let x = 0; x < w; x += 1) {
+      const n = (y * w + x) * 4, u = (x / w) * wide, a = Math.floor(u), fu = u - a, one = a % wide, next = (a + 1) % wide, p = (here + one) * 4, q = (here + next) * 4, r = (down + one) * 4, s = (down + next) * 4;
+      out[n] = (data[p] * (1 - fu) + data[q] * fu) * (1 - fv) + (data[r] * (1 - fu) + data[s] * fu) * fv; out[n + 2] = (data[p + 1] * (1 - fu) + data[q + 1] * fu) * (1 - fv) + (data[r + 1] * (1 - fu) + data[s + 1] * fu) * fv; out[n + 3] = 255;
+    }
+  }
   return textureOf(out, w, h, THREE.RGBAFormat);
 };
 

@@ -73,3 +73,8 @@
 .oh-flat .oh-net-secrets footer button { border-radius: 999px; font-size: 14px; min-height: 38px; padding: 4px 14px; }
 .oh-flat-card .oh-net-secrets .oh-net-over { border-top: 1px solid var(--rule); margin: 10px 0 0; padding-top: 8px; }
 .oh-net-over b { color: var(--ink); display: block; }
+/* (On a phone the card of his network is always there, along the bottom: the switch between the maps, the only way to another one, and the search stand on it. It is lower than a country's, for the map.) */
+@media (max-width: 700px) {
+  body:has(.oh-net-card):not(:has(.oh-flat[data-card])) :is([data-oh-map-switch], [data-oh-over-map]) { bottom: calc(33vh + 4rem + 10px + env(safe-area-inset-bottom, 0px)) !important; }
+  .oh-flat:not([data-card]) .oh-net-card { max-height: 33vh; }
+}

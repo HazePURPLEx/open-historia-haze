@@ -100,6 +100,19 @@ Triangles on foot (480x270, software drawing, everything loaded): Velune 2.18 to
 - **Trap:** what a loop works out can't be left out by the compiler if part of it isn't used. The map of the Hurn's world uses no shade, so `fly/oddWorld.js` ends its loop after the first height; without that the map takes 8 seconds longer without a graphics card.
 - Stones more than about eighteen times their size away have fewer corners (`walk/outdoors.js`), and ironthorn between 15 and 34 m has half the leaves, each larger (`walk/thorn.js`). Pictures before and after differ in at most 0.12 percent of their points.
 
+## A round of all seven worlds (30 December), and what was mended
+Each world was looked at from two to four landing places by day and at one by night, and a landing was tried at all 95 landing places.
+
+1. **The same stones, bushes and trees at every landing place.** `land/scene.js` gave seed 0 wherever `site.home` is true, and the seed only moved the clouds of noise, not each square's own dice. Now an empty landing place has a seed from its `lng` and `lat`, and `walk/strewn.js` counts its squares from somewhere else for each seed. Round a town of his all lies as it did.
+2. **The Berrotur's: 14 of 28 landing places lay under the sea**, each on a small round disc. They are moved to the nearest land in `homeLandings.js` (with `scripts/space-age/home-landings/make.mjs move`, which now looks under the fields that are raised there). The first keeps its bay. Whoever stood at one of them before stands at the new place (`whereNow`).
+3. **Mounds of blown sand on a meadow**: none where `green` is over 0.35 (`walk/outdoors.js`).
+   With a pattern of its own a landing place could lie on the bare moss between two patches of the meadow. `walk/meadow.js movedBy` looks for a pattern that is thick round the place, and low grass and a few flowers stand between the patches within 52 m. There was also too little room for the grass (`ROOM`): where it was thickest, the squares he walked to last could stay bare.
+4. **Bright points in an upright row under the evening sky**: straight opposite the sun `a` in `walk/evening.js` came out a hair under 0, and its root was no number. It is held at 0 now. The white picture with the sun under the rim was the same fault.
+5. **The Ouranth's saw-toothed edges.** The ground's points are moved onto the edges of girders and pits (`shell.js ontoEdge`, `tiles.js`), flanks are straight between their edges, and each face is lit by itself (`FLAT_FACES`). Traps: points on the border of a piece may only slide along it, or gaps show; the coarser piece's height is asked of the ground at the finer point's own place, and not taken as the mean of its neighbours; both the sums here and in SHELL must say the same. Girders and pits keep their shape twice as far off.
+6. Left as they are: the thin bright line on the Hurn's ground is a ledge of pale rock; at `the-south-ice` and `the-high-cliffs` (Ouranth) and `the-sleeping-hills` (Ordin) there is no level ground just at the mark, but 100 to 250 m beside it.
+
+**Known, not mended:** some 40 km from where one landed, and every 10 km after that, the ground is counted from another point, and all stones and bushes near him change places at once. The far mountains at one of the Velune's landing places are bare and tan.
+
 ## Not tested
 A real graphics card; how fast it runs there; the night there. The canyons are too small to be seen in the look from space: they come into sight some five kilometres up.
 

@@ -13,18 +13,22 @@ The near file is twice as many triangles as the others there (they have about 45
 
 Made for her, since a bust has none of it: everything below her waist and elbows, and all that moves in her face. Speech is made up, not fitted to words.
 
-## Where it stands (29 December 2026, 22:43)
+## Where it stands (30 December 2026, 03:35)
+All five are in the test version. Talvenne, Orsithe and Sorvane get their places with the branch `worlds/place-characters`: Talvenne beside a pool in the first street of the Celestial Ring, Sorvane beside a warm stone in the first street of the Bazaar (both in `FOLK` in `runtime/space/age/races.js`), Orsithe beside the road into the Naiun's city (`STANDS` in `greatCities.js`; `lit: 1.1`, or her white dress burns out down there).
+
 - **Ysrene:** in the test version (PR 23).
 - **The horned woman** (head only), Hurn, Orskhane, a singer of deeds (`hurn-singer.json`): in the test version, in the Hurn's city (PR 32).
-- **The blonde elf** (a bust sawn off flat), Liss of the sea, Talvenne, who builds their boats (`talvenne.json`): her files are in the test version (PR 48); nobody has placed her yet.
-- **The pearl-crowned alien** (a bust in a silk top), Naiun of the reef, Orsithe, who builds with coral (`orsithe.json`): approved by the owner, PR 56 (branch `worlds/orsithe`).
-- **The old blue woman** (a bust with bare shoulders and two leather straps), Violet Liss, Sorvane, a healer aboard their ships (`sorvane.json`): approved by the owner, PR 61 (branch `worlds/sorvane`). 133,111 triangles near (8.8 MB), 26,702 far (2.3 MB), both drawn by the game's `found.js`. Order: `bust.py`, `face.py`, `healer.py`, `bake.py`, `rig.py`. Known: a few tiny gaps in her hair ends, seen from close behind. She is the last of the five.
+- **The blonde elf** (a bust sawn off flat), Liss of the sea, Talvenne, who builds their boats (`talvenne.json`): in the test version (PR 48).
+- **The pearl-crowned alien** (a bust in a silk top), Naiun of the reef, Orsithe, who builds with coral (`orsithe.json`): in the test version (PR 56).
+- **The old blue woman** (a bust with bare shoulders and two leather straps), Violet Liss, Sorvane, a healer aboard their ships (`sorvane.json`): in the test version (PR 61). 133,111 triangles near (8.8 MB), 26,702 far (2.3 MB), both drawn by the game's `found.js`. Order: `bust.py`, `face.py`, `healer.py`, `bake.py`, `rig.py`. Known: a few tiny gaps in her hair ends, seen from close behind. She is the last of the five.
 
 Options of `bust.py` for a sawn bust, all in `place`: `cuts` (the flat faces to take away), `ends` and `lies` (hair sawn flat is drawn out into locks, and laid against our back), `fair` (yellow hair, fair skin and pale plates told apart), `care` (places that must keep their points), `off` and `collar` (scraps of clothes behind; collar edges taken for skin).
 
 More options: `place.crown` in `bust.py` (an ornament that covers the skull, and a stiff collar, told from skin by an outline seen from the side); in `face`: `lids` (upper lids laid smooth over the ball, and with `own_lids` in their own colours), `turned` (eyes that look outwards by nature), `white`, `flesh`, `lash`; for `rig.py`: `wings` (which part of the bust's own sleeves goes with the arm), `stiff` (a crown goes with the head), `drop` (small boxes of crumbs to take away), `far_hair`.
 
 Newest options: `place.pale` in `bust.py` (white hair beside blue skin, told apart by an outline of the face and boxes round the ears); `calm` as a number (only so far from the middle of the face, so that earrings stay), `threads` (what the model has grown between the lips goes) and `rest` (how far the lids cover the eye at rest) in the face; `few` and `matt` (small pieces of the face keep their own drawing; skin at least so rough) and `cool` in `paint.py` (blue or grey skin: hands take their colour from it all the same); `far_off` (in the far file a piece that lies on another stands off a little), `lace` and `wings.over` in `rig.py` (loose scraps of lace go with the cloth they lie on).
+
+After `rig.py`: run `normals.py` on both files. Where two sides of a thin lock meet, a point can face nowhere, and the stations' light draws it as a black speck with white round it. A plain test page doesn't show that; look at every new one in the place where she stands (`scripts/space-age/station-test/`).
 
 Traps: when `place.axis`, `twist` or `head` change, eyes and mouth move a few millimetres: compare `work/eyes.png` with the marks in the JSON again before going on. The finger bends turn about "along x palm", with the palm pointing towards the body on both sides; drawing five views of a six million triangle model at once runs out of memory, so one at a time. `rig.py` must run after `bake.py` has said it is done and with the same `under.npz`: mixed, the raised hand tears. A hand that looks like a claw may only be half inside the coat: `clear.py` measures it. `gown.npz` must not be written again while `bake.py` runs: work on a copy. An arm that hangs close to the side takes a print of what is on the side, so it is drawn from its sleeve alone (`sleeves`). Relief that comes out silver instead of dark was made with its faces turned inwards.
 

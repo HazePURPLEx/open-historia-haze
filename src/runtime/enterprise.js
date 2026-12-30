@@ -48,7 +48,8 @@ const save=(w,e)=>{
   return {...w,...(businesses?{character:{...w.character,businesses}}:{}),
     ventures:{...normalizeVentures(w.ventures),enterprise:e}};
 };
-const held=w=>{ const e=w?.ventures ? enterpriseOf(w) : null; return [...(e?.market||[]),...(e?.privateHoldings||[])].reduce((sum,m)=>sum+holdingValue(m)+(m.dueDividend||0),0); };
+// (Not of one he took over: that is a company of his, and its worth is on its card, or was paid to him when he sold it.)
+const held=w=>{ const e=w?.ventures ? enterpriseOf(w) : null, his=new Set((e?.acquisitions||[]).map(a=>a.issuer)); return [...(e?.market||[]),...(e?.privateHoldings||[])].reduce((sum,m)=>sum+(his.has(m.id)?0:holdingValue(m))+(m.dueDividend||0),0); };
 // What the shares he holds are worth, in his money.
 export const sharesHeld=w=>held(w)/100;
 // What something costs him that he hasn't the money for, and what he has: it was "Insufficient cleared funds.", with no price anywhere.

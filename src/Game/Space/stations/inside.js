@@ -7,6 +7,7 @@ import { createFinish } from "../walk/finish.js";
 import { createGrass, createGreen } from "../walk/green.js";
 import { createGrain, createStuff } from "../walk/stuff.js";
 import { createLamplight, MOST_LAMPS } from "../human/lamplight.js";
+import { atOnce } from "../ground/laidOut.js";
 import { bend, bendWay } from "./bend.js";
 import { streetOut } from "./beyond.js";
 import { createStation, LOOKS, roundStreet } from "./look.js";
@@ -55,25 +56,26 @@ export const createHouse = ({ canvas, samples = 4, keep = false }) => {
 /** Everything drawn in a scene, given back to the graphics card. */
 export const emptied = (scene) => scene.traverse((mesh) => { mesh.geometry?.dispose(); for (const m of [mesh.material].flat()) if (m) { m.map?.dispose(); m.dispose(); } });
 
-/** `house`: createHouse's. `size`: "wheel" or "twin" (look.js). `r`: how far the street is from the axis; `reach`: how far it is drawn each way, along the rim; `sun`: the way to the Sun, as the wheel stands. */
-export const createInside = ({ house, size = "wheel", r = 131, reach = 128, lifts = [], uses = {}, boards = [], beyond = null, sun = [0.3, 0.6, -0.6], second = false, look: wears = "" }) => {
+/** `house`: createHouse's. `size`: "wheel" or "twin" (look.js). `r`: how far the street is from the axis; `reach`: how far it is drawn each way, along the rim; `sun`: the way to the Sun, as the wheel stands. A step at a time (ground/laidOut.js `between`). */
+export const makeInside = function* ({ house, size = "wheel", r = 131, reach = 128, lifts = [], uses = {}, boards = [], beyond = null, sun = [0.3, 0.6, -0.6], second = false, look: wears = "" }) {
   const { renderer, camera, all, stuff } = house, scene = new Scene();
-  const tones = tonesOf(LOOKS[wears]); if (tones.lit) all.lamps.value = tones.lit; const at = (tones.street || streetOf)({ from: -reach, to: reach, lifts, uses, boards, ends: true }), town = new Group(), solid = new Mesh(bent(at.shape, r), bentStuff(all, r, tones.stuff || STEELS)); solid.castShadow = solid.receiveShadow = true; solid.frustumCulled = false; town.add(solid); scene.add(town);
+  const tones = tonesOf(LOOKS[wears]); if (tones.lit) all.lamps.value = tones.lit; const at = (tones.street || streetOf)({ from: -reach, to: reach, lifts, uses, boards, ends: true }); yield; const town = new Group(), shape = bent(at.shape, r); yield; const solid = new Mesh(shape, bentStuff(all, r, tones.stuff || STEELS)); solid.castShadow = solid.receiveShadow = true; solid.frustumCulled = false; town.add(solid); scene.add(town);
+  yield;
   // What is set down many times is bent one by one.
   const m = new Matrix4(), p = new Vector3(), q = new Quaternion(), s = new Vector3(), lean = new Quaternion(), Z = new Vector3(0, 0, 1), bendAll = (mesh) => { for (let n = 0; n < mesh.count; n += 1) { mesh.getMatrixAt(n, m); m.decompose(p, q, s); q.premultiply(lean.setFromAxisAngle(Z, p.x / r)); p.set(...bend(r, [p.x, p.y, p.z])); mesh.setMatrixAt(n, m.compose(p, q, s)); } mesh.instanceMatrix.needsUpdate = true; mesh.frustumCulled = false; };
-  if (at.trees.length) { const green = createGreen(all, { trees: at.trees }); green.near(0, 0, 130); for (const mesh of green.meshes) { bendAll(mesh); town.add(mesh); } }
-  if (at.grass.length) { const lawn = createGrass(all, at.grass.filter((one) => Math.abs(one.x) < 90)); bendAll(lawn.mesh); town.add(lawn.mesh); }
+  if (at.trees.length) { const green = createGreen(all, { trees: at.trees }); green.near(0, 0, 130); for (const mesh of green.meshes) { bendAll(mesh); town.add(mesh); yield; } }
+  if (at.grass.length) { const lawn = createGrass(all, at.grass.filter((one) => Math.abs(one.x) < 90)); bendAll(lawn.mesh); town.add(lawn.mesh); yield; }
   // Glass: the roof, and the windows between the houses.
   const pos = [], nor = [], pane = (a, b, c, d, out) => { for (const v of [a, b, c, a, c, d]) { pos.push(...bend(r, v)); nor.push(...bendWay(r, v[0], out)); } };
   for (let x = -reach; x < reach; x += 2.5) for (const k of [-1, 1]) for (let n = 0; n < ROOF.length - 1; n += 1) { const [z0, y0] = ROOF[n], [z1, y1] = ROOF[n + 1], l = Math.hypot(z1 - z0, y1 - y0); pane([x, y0, z0 * k], [x + 2.5, y0, z0 * k], [x + 2.5, y1, z1 * k], [x, y1, z1 * k], [0, (z0 - z1) / l, (k * (y1 - y0)) / l]); }
   for (const { from, to, side } of at.gaps) for (let x = from; x < to; x += 2.5) { const e = Math.min(to, x + 2.5); pane([x, 0.7, side * 26], [e, 0.7, side * 26], [e, 13, side * 26], [x, 13, side * 26], [0, 0, side]); }
-  const glassy = new BufferGeometry(); glassy.setAttribute("position", new BufferAttribute(Float32Array.from(pos), 3)); glassy.setAttribute("normal", new BufferAttribute(Float32Array.from(nor), 3)); const panes = new Mesh(glassy, paneStuff(tones.pane)); panes.frustumCulled = false; panes.renderOrder = 5; scene.add(panes);
+  const glassy = new BufferGeometry(); glassy.setAttribute("position", new BufferAttribute(Float32Array.from(pos), 3)); glassy.setAttribute("normal", new BufferAttribute(Float32Array.from(nor), 3)); const panes = new Mesh(glassy, paneStuff(tones.pane)); panes.frustumCulled = false; panes.renderOrder = 5; scene.add(panes); yield;
   // (Signs that hang out over the walk are read from both ways along it; the lift's hangs over its door.)
   const put = (mesh, [x, y, z], turn) => { mesh.position.set(...bend(r, [x, y, z])); mesh.quaternion.setFromAxisAngle(Z, x / r).multiply(new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), turn)); mesh.renderOrder = 6; scene.add(mesh); };
   for (const one of at.signs) for (const face of one.face ? [one.face] : [-1, 1]) { const wide = one.side ? 3.4 : 5, mesh = new Mesh(new PlaneGeometry(wide, wide / 8), new MeshBasicMaterial({ map: signOf(one.text, tones.ink.sign), transparent: true, depthWrite: false })); mesh.material.color.setScalar(1.5); put(mesh, [one.x + (one.face ? 0 : one.side ? face * 0.09 : (face - 1) * -0.5 * 2 * (LIFT + 2.3)), one.y, one.z], (face * Math.PI) / 2); }
-  const papers = []; for (const one of at.boards) { const mesh = new Mesh(new PlaneGeometry(2.4, 1.69), new MeshBasicMaterial({ map: boardOf(one.rows, tones.ink) })); papers.push(mesh); mesh.material.color.setScalar(0.95); put(mesh, [one.x - 0.07, one.y, one.z], -Math.PI / 2); }
+  yield; const papers = []; for (const one of at.boards) { const mesh = new Mesh(new PlaneGeometry(2.4, 1.69), new MeshBasicMaterial({ map: boardOf(one.rows, tones.ink) })); papers.push(mesh); mesh.material.color.setScalar(0.95); put(mesh, [one.x - 0.07, one.y, one.z], -Math.PI / 2); }
   // The rest of the wheel, the spokes and the axis, over the roof. (`second`: he is in the other of its two streets.)
-  const rest = createStation(size, { shades: false, open: (reach + 1) / r, second, look: wears, filled: (group) => forHere(group) }); rest.group.scale.setScalar(1); rest.group.position.set(0, r, 0); forHere(rest.group); scene.add(rest.group); const way = new Vector3(...sun).applyQuaternion(roundStreet(size, second)).normalize(), lit = new Vector3();
+  yield; const rest = createStation(size, { shades: false, open: (reach + 1) / r, second, look: wears, filled: (group) => forHere(group) }); rest.group.scale.setScalar(1); rest.group.position.set(0, r, 0); forHere(rest.group); scene.add(rest.group); const way = new Vector3(...sun).applyQuaternion(roundStreet(size, second)).normalize(), lit = new Vector3(); yield;
   // Its own day: lamps along the ridge, soft light from all sides, and the warm light of the bar.
   const light = new DirectionalLight(new Color(...tones.day), 1.2); light.castShadow = true; light.shadow.mapSize.set(4096, 4096); light.shadow.bias = -0.0003; light.shadow.normalBias = 0.05; Object.assign(light.shadow.camera, { left: -114, right: 114, top: 40, bottom: -40, near: 1, far: 200 }); light.position.copy(all.toSun.value).multiplyScalar(90); light.shadow.camera.up.set(0, 0, 1); scene.add(light, light.target, new AmbientLight(0xffffff, 0.12)); if (tones.soft) scene.add(new HemisphereLight(new Color(...tones.fill), new Color(...tones.fill).multiplyScalar(0.8), tones.soft));
   scene.environment = house.env; scene.environmentIntensity = 0.45;
@@ -94,3 +96,5 @@ export const createInside = ({ house, size = "wheel", r = 131, reach = 128, lift
     dispose() { if (beyond?.parent === scene) scene.remove(beyond); scene.remove(rest.group); rest.dispose(); emptied(scene); },
   };
 };
+/** The same in one go. */
+export const createInside = (how) => atOnce(makeInside(how));

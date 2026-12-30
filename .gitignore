@@ -87,6 +87,7 @@ public/sounds-local/
 __pycache__/
 
 # The test page of scripts/space-age/land-test/build.mjs — a build output.
+dist-evening/
 dist-land-test/
 dist-blast-test/
 dist-system-test/

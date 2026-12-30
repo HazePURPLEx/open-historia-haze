@@ -158,7 +158,7 @@ export function WeekPage({ game, locked, offset, asked, onAsked }) {
       </div>;
     })}</div>
     {!locked && <div className="oh-win-top oh-plan-whole">
-      <button type="button" disabled={busy} title="Your last week with plans in it, however many weeks back, onto this one" onClick={() => void write((s) => withLastWeekCopied(s, start))}>Copy my last week</button>
+      {normalizeSchedule(records.schedule).plans.some((plan) => plan.date < start) && <button type="button" disabled={busy} title="Your last week with plans in it, however many weeks back, onto this one" onClick={() => void write((s) => withLastWeekCopied(s, start))}>Copy my last week</button>}
       {/* His plans alone, or the routines of the week too: those come round every week, so clearing them stops them. */}
       {plans.length + routines.length > 0 && (sure === "week" ? <>
         <span>Clear this week?</span>

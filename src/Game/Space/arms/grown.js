@@ -9,13 +9,13 @@ export const limb = (a, b, ra, rb = ra) => { const d = [b[0] - a[0], b[1] - a[1]
 export const egg = (c, r) => { const least = Math.min(...r); return (x, y, z) => { const px = (x - c[0]) / r[0], py = (y - c[1]) / r[1], pz = (z - c[2]) / r[2], k = Math.hypot(px, py, pz); return (k - 1) * (k > 1 ? least : least * 0.9); }; };
 export const slab = (c, h, r) => (x, y, z) => { const qx = Math.abs(x - c[0]) - h[0] + r, qy = Math.abs(y - c[1]) - h[1] + r, qz = Math.abs(z - c[2]) - h[2] + r; return Math.hypot(Math.max(qx, 0), Math.max(qy, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qy, qz), 0) - r; };
 
-/** The net over `far(x, y, z)` in the box lo to hi, `cell` fine. `dress(x, y, z)` gives { tint, stuff } for a point. */
-export const grow = (far, lo, hi, cell, dress, scale = 1) => {
+/** The net over `far(x, y, z)` in the box lo to hi, `cell` fine. `dress(x, y, z)` gives { tint, stuff } for a point. A piece at a time; `grow` gives it at once. */
+export const growing = function* (far, lo, hi, cell, dress, scale = 1) {
   const n = [0, 1, 2].map((k) => Math.ceil((hi[k] - lo[k]) / cell) + 1), [nx, ny, nz] = n, values = new Float32Array(nx * ny * nz), id = (i, j, k) => (k * ny + j) * nx + i;
   // (Where the shape is further off than the next few squares, they need not be asked.)
-  for (let k = 0; k < nz; k += 1) for (let j = 0; j < ny; j += 1) for (let i = 0; i < nx;) { const v = far(lo[0] + i * cell, lo[1] + j * cell, lo[2] + k * cell); values[id(i, j, k)] = v; i += 1; for (let skip = Math.floor(Math.abs(v) / cell / 1.6) - 1; skip > 0 && i < nx; skip -= 1, i += 1) values[id(i, j, k)] = v; }
+  for (let k = 0; k < nz; k += 1, yield) for (let j = 0; j < ny; j += 1) for (let i = 0; i < nx;) { const v = far(lo[0] + i * cell, lo[1] + j * cell, lo[2] + k * cell); values[id(i, j, k)] = v; i += 1; for (let skip = Math.floor(Math.abs(v) / cell / 1.6) - 1; skip > 0 && i < nx; skip -= 1, i += 1) values[id(i, j, k)] = v; }
   const own = new Int32Array(nx * ny * nz).fill(-1), position = [], normal = [], tint = [], stuff = [], index = [];
-  for (let k = 0; k + 1 < nz; k += 1) for (let j = 0; j + 1 < ny; j += 1) for (let i = 0; i + 1 < nx; i += 1) {
+  for (let k = 0; k + 1 < nz; k += 1, yield) for (let j = 0; j + 1 < ny; j += 1) for (let i = 0; i + 1 < nx; i += 1) {
     let sx = 0, sy = 0, sz = 0, many = 0; const v = (a, b, c) => values[id(i + a, j + b, k + c)], cut = (a, b, c, d, e, f) => { const p = v(a, b, c), q = v(d, e, f); if ((p < 0) === (q < 0)) return; const t = p / (p - q); sx += a + (d - a) * t; sy += b + (e - b) * t; sz += c + (f - c) * t; many += 1; };
     for (const [a, b] of [[0, 0], [0, 1], [1, 0], [1, 1]]) { cut(0, a, b, 1, a, b); cut(a, 0, b, a, 1, b); cut(a, b, 0, a, b, 1); } if (!many) continue;
     const x = lo[0] + (i + sx / many) * cell, y = lo[1] + (j + sy / many) * cell, z = lo[2] + (k + sz / many) * cell, e = cell * 0.4, g = [far(x + e, y, z) - far(x - e, y, z), far(x, y + e, z) - far(x, y - e, z), far(x, y, z + e) - far(x, y, z - e)], l = Math.hypot(...g) || 1, d = far(x, y, z);
@@ -28,3 +28,4 @@ export const grow = (far, lo, hi, cell, dress, scale = 1) => {
   }
   const shape = new BufferGeometry(); for (const [name, data, size] of [["position", position, 3], ["normal", normal, 3], ["tint", tint, 3], ["stuff", stuff, 4]]) shape.setAttribute(name, new BufferAttribute(Float32Array.from(data), size)); shape.setIndex(new BufferAttribute(position.length / 3 > 65535 ? Uint32Array.from(index) : Uint16Array.from(index), 1)); shape.computeBoundingSphere(); return shape;
 };
+export const grow = (...its) => { const work = growing(...its); for (;;) { const now = work.next(); if (now.done) return now.value; } };

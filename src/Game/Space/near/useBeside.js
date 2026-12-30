@@ -19,24 +19,35 @@ export const besideOf = ({ x, y, r, ships = null, name = null }, { wide, high },
   const from = side > 0 ? edge : back, at = Math.max(left, Math.min(right - wide, side > 0 ? after : before)), lineY = y - up, its = Math.max(top, Math.min(bottom - high, lineY - above));
   // (No room on either side of the words: under them, or over them.)
   if (name && at < name[2] && at + wide > name[0] && its < name[3] && its + high > name[1]) { const low = name[3] + CLEAR; return { left: Math.max(left, Math.min(right - wide, x - wide / 2)), top: low + high <= bottom ? low : Math.max(top, Math.min(name[1], y - r) - CLEAR - high), line: { x, y, long: 0 } }; }
-  return { left: at, top: its, line: { x: from, y: lineY, long: side > 0 ? at - from : at + wide - from } };
+  // (The line begins past the words, where they stand between: it was drawn through them.)
+  const past = name && lineY > name[1] - 2 && lineY < name[3] + 2 ? (side > 0 ? Math.max(from, name[2] + 4) : Math.min(from, name[0] - 4)) : from;
+  return { left: at, top: its, line: { x: past, y: lineY, long: side > 0 ? at - past : at + wide - past } };
 };
-/** `head`: the words at the top left, which stand right of whatever page is open there; the card does too. `on`: whether the card stands beside something now; `what`: the fleet it is about, or "" for the world or land the map is at. */
-export function useBeside({ card, line, zoom, box, head, on, what = "", right = 0 }) {
+/** `head`: the words at the top left, which stand right of whatever page is open there; the card does too. `on`: whether the card stands beside something now; `what`: the fleet it is about, or "" for the world or land the map is at; `looks()`: whether he looks at a road from the card (SeeWay.jsx): what it is about is far off then, and the card, with the way back on it, stands at the right edge. */
+export function useBeside({ card, line, zoom, box, head, on, what = "", right = 0, looks = null }) {
   useLayoutEffect(() => {
     const its = card.current, to = line.current; if (!on || !its) { if (its) styled(its, { translate: "", opacity: "" }); return undefined; }
-    let frame = 0, was = "";
+    let frame = 0, was = "", lost = 0;
     const follow = () => {
       frame = requestAnimationFrame(follow); const spot = zoom.current?.placed(what), from = box.current?.offsetLeft || 0;
       // (His own ship can lie over the world itself: then the card stands as beside a land of it.)
       const by = what ? zoom.current?.placed() : null, near = spot && by && Math.hypot(spot.x - by.x, spot.y - by.y) > by.r ? by : null;
+      // (A ship far from what the map shows is nowhere to stand beside: its card stood nowhere either. It has the right edge too, once the map isn't merely on its way to it.)
+      if (spot || !what) lost = 0; else lost ||= performance.now();
+      if (looks?.() || (lost && performance.now() - lost > 1200)) {
+        const as = [window.innerWidth - right - sized(EDGE) - its.offsetWidth, sized(56)].map(Math.round), so = `road ${as.join()}`; if (so === was) return;
+        was = so; styled(its, { opacity: "1", pointerEvents: "", maxHeight: "", translate: `${as[0]}px ${as[1]}px` }); styled(to, { opacity: "0" }); return;
+      }
       // (On the way there it is out of sight: what it is about isn't in the picture yet.)
       if (!spot || spot.moving) { if (was !== "away") { was = "away"; styled(its, { opacity: "0", pointerEvents: "none" }); styled(to, { opacity: "0" }); } return; }
       const least = Math.max(sized(EDGE), head?.current?.offsetLeft || 0);
-      const put = besideOf({ x: spot.x + from, y: spot.y, r: spot.r, ships: spot.ships && [spot.ships[0] + from, spot.ships[1], spot.ships[2] + from, spot.ships[3]], name: spot.name && [spot.name[0] + from, spot.name[1], spot.name[2] + from, spot.name[3]] }, { wide: its.offsetWidth, high: its.offsetHeight }, [least, sized(56), window.innerWidth - right - sized(EDGE), window.innerHeight - sized(64)], { gap: sized(GAP), above: sized(ABOVE), world: near && !near.moving ? { ...near, x: near.x + from } : null }), now = [put.left, put.top, put.line.x, put.line.y].map(Math.round).join();
-      if (now === was) return; was = now; styled(its, { opacity: "1", pointerEvents: "", translate: `${Math.round(put.left)}px ${Math.round(put.top)}px` });
+      const own = document.querySelector(".oh-along-own")?.getBoundingClientRect(), place = (low) => besideOf({ x: spot.x + from, y: spot.y, r: spot.r, ships: spot.ships && [spot.ships[0] + from, spot.ships[1], spot.ships[2] + from, spot.ships[3]], name: spot.name && [spot.name[0] + from, spot.name[1], spot.name[2] + from, spot.name[3]] }, { wide: its.offsetWidth, high: its.offsetHeight }, [least, sized(56), window.innerWidth - right - sized(EDGE), low], { gap: sized(GAP), above: sized(ABOVE), world: near && !near.moving ? { ...near, x: near.x + from } : null });
+      // (Never over the second bar at the bottom, with his own pages: the card ends above it, and what doesn't fit is scrolled to.)
+      let put = place(window.innerHeight - sized(64)); const over = own?.width > 0 && put.left < own.right && put.left + its.offsetWidth > own.left, low = over ? own.top - sized(8) : 0; if (over) put = place(low);
+      const now = [put.left, put.top, put.line.x, put.line.y, low].map(Math.round).join();
+      if (now === was) return; was = now; styled(its, { opacity: "1", pointerEvents: "", maxHeight: over ? `${Math.round(low - sized(56))}px` : "", translate: `${Math.round(put.left)}px ${Math.round(put.top)}px` });
       const long = Math.abs(put.line.long), seen = long > 3 && put.line.y > put.top + 6 && put.line.y < put.top + its.offsetHeight - 6; styled(to, { opacity: "1", width: `${Math.round(long)}px`, visibility: seen ? "" : "hidden", translate: `${Math.round(Math.min(put.line.x, put.line.x + put.line.long))}px ${Math.round(put.line.y)}px` });
     };
-    follow(); return () => { cancelAnimationFrame(frame); styled(its, { translate: "", opacity: "", pointerEvents: "" }); };
-  }, [card, line, zoom, box, head, on, what, right]);
+    follow(); return () => { cancelAnimationFrame(frame); styled(its, { translate: "", opacity: "", pointerEvents: "", maxHeight: "" }); };
+  }, [card, line, zoom, box, head, on, what, right, looks]);
 }

@@ -14,7 +14,7 @@ export const createOutside = (renderer, place, { between = false } = {}) => {
   far.add(sky.group, ...worlds.map((one) => one.shell)); if (between) for (const one of worlds) one.shell.visible = false; own.setFromRotationMatrix(new Matrix4().lookAt(V(), V(...place.begin.ahead), at.clone().normalize())); const begun = own.clone(); axis.copy(V(...place.begin.ahead).normalize()).cross(at.clone().normalize()).normalize().negate();
   let gone = 0;
   return {
-    picture: target.texture, sun: sun.clone(), /** Which way the sun is, as the ship lies. */ sunAboard: () => sun.clone().applyQuaternion(own.clone().invert()),
+    picture: target.texture, scene: far, camera, sun: sun.clone(), /** Which way the sun is, as the ship lies. */ sunAboard: () => sun.clone().applyQuaternion(own.clone().invert()),
     /** The ship goes on round the world, `quick` radians a second, leaning to its left by `bank`, its nose up by `dive`: the world below stands in its windows. */
     go(dt, { quick = 0.0012, bank = -0.2, dive = -0.24 } = {}) { gone += dt * quick; const turn = new Quaternion().setFromAxisAngle(axis, -gone); at.copy(start).applyQuaternion(turn); own.copy(turn).multiply(begun).multiply(new Quaternion().setFromAxisAngle(V(1, 0, 0), dive)).multiply(new Quaternion().setFromAxisAngle(V(0, 0, 1), bank)); },
     render(eye, seconds, width, height) {
@@ -30,7 +30,7 @@ export const createStood = (renderer, sides) => {
   const far = new Scene(), camera = new PerspectiveCamera(60, 1, 0.1, 10), target = new WebGLRenderTarget(4, 4, { minFilter: LinearFilter, magFilter: LinearFilter }), sheet = new PlaneGeometry(2, 2);
   const walls = sides.map(({ turn, picture }) => { const map = new CanvasTexture(picture); map.generateMipmaps = false; map.minFilter = LinearFilter; const wall = new Mesh(sheet, new MeshBasicMaterial({ map, toneMapped: false })); wall.quaternion.copy(turn); wall.position.set(0, 0, -1).applyQuaternion(turn); far.add(wall); return wall; });
   return {
-    picture: target.texture, go() {},
+    picture: target.texture, scene: far, camera, go() {},
     render(eye, seconds, width, height) {
       if (target.width !== width || target.height !== height) target.setSize(width, height); camera.fov = eye.fov; camera.aspect = eye.aspect; camera.zoom = eye.zoom; camera.updateProjectionMatrix(); camera.quaternion.copy(eye.quaternion);
       const was = renderer.getRenderTarget(); renderer.setRenderTarget(target); renderer.setClearColor(0, 1); renderer.clear(); renderer.render(far, camera); renderer.setRenderTarget(was);

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createHeights } from "./height.js";
 import { hubAt, hubOn, sameOne } from "./shell.js";
-import { spotOn } from "./tiles.js";
+import { cutsOf, longOf, makePiece, SIDE, spotOn } from "./tiles.js";
 import { curve, FOOT, KINDS, ribsRound } from "../walk/masts.js";
 
 const radius = 5.6e6, map = (fill) => ({ w: 8, h: 4, data: Uint8Array.from({ length: 128 }, (_, n) => fill[n % 4]) }), maps = { heights: map([140, 60, 0, 255]), rivers: map([0, 0, 0, 255]), base: map([90, 90, 90, 255]) };
@@ -27,3 +27,17 @@ test("the ribs stand on hubs, wherever he looks from, and those that meet stand 
   for (const one of first) { const own = hubAt(...one.at, radius); assert.equal(own[2] % 2 === 0, true); assert.ok(heights.at(...one.at, 1.3, false).high > 7.99); if (kinds.has(key(one))) { same += 1; assert.equal(kinds.get(key(one)), one.kind); } } assert.ok(same > first.length / 2);
 });
 test("a whole rib ends straight over the middle between two rows, and its foot is wider than what stands in it", () => { const [out, up] = curve(KINDS[0], 700); assert.ok(Math.abs(out - 700) < 1e-6 && Math.abs(up - 700) < 1e-6); assert.ok(FOOT > 19); });
+// How high a piece's net of points lies at a point of the face, along the straight line between two of its points.
+const between = (rows, x) => { for (let n = 1; n < rows.length; n += 1) if (x <= rows[n][0] + 1e-6 && x >= rows[n - 1][0] - 1e-6) { const [a, h] = rows[n - 1], [b, k] = rows[n]; return b - a < 1e-6 ? h : h + ((k - h) * (x - a)) / (b - a); } return null; };
+const heightIn = (piece, n) => Math.hypot(...piece.middle.map((v, a) => v + piece.position[n * 3 + a])) - radius, row = SIDE + 1;
+test("the ground's points lie on the edges of girders and pits: between two of them it is as the ground is, and a coarser piece meets a finer one", () => {
+  const cuts = cutsOf(radius), long = longOf(cuts - 1, radius), half = 2 ** (cuts - 2); let far = 0, many = 0, seam = 0, moved = 0;
+  for (const [i, j] of [[3, 5], [11, 2], [20, 31], [44, 17]]) {
+    const coarse = makePiece(heights, `0/${cuts - 1}/${half + i}/${half + j}`), fine = [0, 1].map((n) => makePiece(heights, `0/${cuts}/${(half + i) * 2 + n}/${(half + j) * 2 - 1}`)), x0 = i * long, z0 = j * long, step = long / SIDE;
+    // (In the middle between two points beside each other, all over the piece.)
+    const [x1, z1] = [coarse.spot[0], coarse.spot[1]]; for (let n = 0; n < SIDE; n += 1) for (let m = 0; m < SIDE; m += 1) { const a = n * row + m, b = a + 1, put = (k) => [x0 + coarse.spot[k * 2] - x1, z0 + coarse.spot[k * 2 + 1] - z1], [p, q] = [put(a), put(b)]; if (Math.abs(p[0] - x0 - m * step) > 0.01) moved += 1; many += 1; if (Math.abs((heightIn(coarse, a) + heightIn(coarse, b)) / 2 - at((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, step).high) > 0.6) far += 1; }
+    // (Where the two finer ones lie beside it, once they have sunk to what it is: `low`.)
+    const line = (piece, from, sink) => Array.from({ length: row }, (_, n) => [piece.spot[(from + n) * 2], heightIn(piece, from + n) - (sink ? piece.low[(from + n) * 2] : 0)]); const its = line(coarse, 0, false); for (const piece of fine) for (const [x, high] of line(piece, SIDE * row, true)) { const own = between(its, x); if (own !== null) seam = Math.max(seam, Math.abs(own - high)); }
+  }
+  assert.ok(moved > 20, `${moved}`); assert.ok(far / many < 0.02, `${far} of ${many}`); assert.ok(seam < 2.5, `${seam}`);
+});

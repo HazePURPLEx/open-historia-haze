@@ -61,9 +61,9 @@ export const dockLaunchers = ({ social = true, laws = true, government = false, 
 // Not in a shared game, whose texts are not on the phone yet.
 export const usesPhoneForChats = (world) => keepsPerson(world) && !inSharedGame();
 
-// The bar of six (window/BarButton.jsx), in a game played as one person: the Advisor, the phone, and You · People · Business · Power · Science · Plan, with
+// The bar of six (window/BarButton.jsx), in a game played as one person: the Advisor, the phone, and You · People · Actions · Power · Science · Business (the owner's order, 30 December 2026), with
 // their names where the window is wide enough for them beside Search and the map's own switch. On a phone the six are the whole width of the bottom.
-export const BAR_SCREENS = Object.freeze(["you", "people", "business", "power", "science", "plan"]);
+export const BAR_SCREENS = Object.freeze(["you", "people", "plan", "power", "science", "business"]);
 export const BAR_WIDTH_REM = 44;
 export const BAR_SMALL_REM = 30;
 const BAR_NAMES_FROM = 1040;
@@ -142,11 +142,21 @@ export const useDockGeometry = () => {
     // ("One Power button on the bar replaces Government and Laws": politics-rework/plan.md, which he said yes to on 2026-12-22.)
     const power = useRuntimeState("world", usesPhoneForChats);
     const named = useSyncExternalStore(onWidth, namesFit, () => true);
+    const wide = useSyncExternalStore(onWidth, windowRem, () => 24);
     // (Played as one person, the bar of six.)
     if (power) return { launchers: ["advisor", "social", ...BAR_SCREENS], bar: true, small: !mobile && !named, phone, rostra: social, ...dockGeometry(8, 0, mobile ? 0 : named ? BAR_WIDTH_REM : BAR_SMALL_REM) };
-    const launchers = dockLaunchers({ diplomacy, social: social || phone, laws: !mobile, power: false, science: !mobile, character: (character || personal) && !mobile, people: !mobile && (household || circle || personal), plan: !mobile && (character || personal), government: (government || personal) && !mobile });
-    return { launchers, bar: false, small: false, phone, rostra: social, ...dockGeometry(launchers.length, mobile ? DOCK_MOBILE_GAP_REM : DOCK_GAP_REM) };
+    const all = dockLaunchers({ diplomacy, social: social || phone, character: character || personal, people: household || circle || personal, plan: character || personal, government: government || personal });
+    if (!mobile) return { launchers: all, more: [], bar: false, small: false, phone, rostra: social, ...dockGeometry(all.length) };
+    const { launchers, more } = phoneDock(all);
+    return { launchers, more, bar: false, small: false, phone, rostra: social, ...dockGeometry(launchers.length + 1, DOCK_MOBILE_GAP_REM, phoneDockRem(launchers.length + 1, wide)) };
 };
+
+// A phone's dock in a country's game: four windows on it, and the rest of what a computer's has behind More (window/MoreButton.jsx). Its buttons
+// are a little narrower where five of them would leave no room for Search beside it.
+const ON_A_PHONE = ["chat", "actions", "social", "notifications"];
+export const phoneDock = (all) => ({ launchers: all.filter((one) => ON_A_PHONE.includes(one)), more: all.filter((one) => !ON_A_PHONE.includes(one)) });
+const windowRem = () => Math.round((window.innerWidth / sized(16)) * 10) / 10;
+export const phoneDockRem = (buttons, wide) => tidy(Math.min(dockWidthRem(buttons, DOCK_MOBILE_GAP_REM), wide - DOCK_LEFT_REM - 0.5 - BAR_SEARCH_REM - 0.5));
 
 // The bottom edge of the launcher BUTTONS, not of the pill: a smaller control
 // beside them looks deliberate when it lines up with the buttons, and looks

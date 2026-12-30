@@ -10,6 +10,7 @@ import { goOn, holdTime } from "../../Live/clock.js";
 import { isTyping } from "../../GameUI/useEscape.js";
 import { fetchMade, isMade } from "../arms/made.js";
 import { createTally } from "../arms/tally.js";
+import { inSteps } from "../fly/pace.js";
 import { SEES } from "./afoot.js";
 import { writeFought } from "./fought.js";
 
@@ -33,7 +34,7 @@ export const useFoot = () => {
       tell: (what, more) => { tally.current ||= createTally({ lives: (one) => one.row?.lives !== false }); tally.current.told(what, more); if (what === "hurt" && over.current.red) over.current.red.style.opacity = "0.7"; if (what === "choked") it.current.wake(); if (SAID[what]) { setSaid(SAID[what]); window.clearTimeout(hush.current); hush.current = window.setTimeout(() => setSaid(""), 5000); } },
       // (Everything stands still with the menus, the map or his things before him; while he talks the others go on.)
       moves: () => Boolean(it.current) && latest.current.mode === "in" && (latest.current.plays || Boolean(it.current.talks)),
-      turn: (dt, tall) => { const on = it.current; on.step(dt, held.current, { tall }); on.draw(); tally.current ||= createTally({ lives: (one) => one.row?.lives !== false }); if (tally.current.due(dt)) count(); held.current.load = false; const { near: next, passes, shut: doors } = on.see(); setNear((had) => (had === next ? had : next)); setShut(doors); write(over.current, on, passes, dt); },
+      turn: (dt, tall) => { const on = it.current; inSteps(dt, (by) => on.step(by, held.current, { tall })); on.draw(); tally.current ||= createTally({ lives: (one) => one.row?.lives !== false }); if (tally.current.due(dt)) count(); held.current.load = false; const { near: next, passes, shut: doors } = on.see(); setNear((had) => (had === next ? had : next)); setShut(doors); write(over.current, on, passes, dt); },
       speak: (one) => { it.current.talk(one); setNear(null); setTalk(one); }, hush: () => { it.current?.talk(null); setTalk(null); },
       take: (n) => { const { arms: all, hand: has } = latest.current, one = all[n]; if (!one || !it.current) return; if (one.id === has) { it.current.fight.forget([]); setHand(""); return; } it.current.fight.draw(one.id, one.arm, armLookOf(one)); setHand(one.id); },
       now: (state) => { latest.current = state; }, count, rest, open: () => setThings(true), shut: () => setThings(false),

@@ -6,16 +6,18 @@ import { newcomer } from "../../../SceneMaker/js/people/newcomer.js";
 import { createPeople } from "../arms/people.js";
 import { onBeat, wayFor } from "../races/beat.js";
 import { createLair } from "../hideout/rooms.js";
+import { atOnce, between } from "../ground/laidOut.js";
 import { createSolid } from "../walk/solid.js";
 import { createWalker, EYE } from "../walk/walker.js";
-import { createHall } from "./hall.js";
+import { makeHall } from "./hall.js";
 import { atWork, createHands } from "./hands.js";
-import { createHouse, createInside } from "./inside.js";
+import { createHouse, makeInside } from "./inside.js";
 import { createOfficers } from "./officers.js";
 import { FRONT, usesBy } from "./street.js";
 import { STATIONS } from "./look.js";
 import { lightUp } from "../races/lightUp.js";
 import { wordsAt } from "../races/wordsAt.js";
+import { sceneReady } from "../zoom/madeReady.js";
 
 export const SEES = 65; const TALKS = 42, NEAR = 3.4, ROOM = 0.55, FACES = 1.45, HOP = 9.81, half = (v) => Math.max(-1, Math.min(1, v));
 // How far its street is from the axis, how far along it one can go, and where the lifts of its spokes come down (as look.js draws them).
@@ -31,17 +33,17 @@ const LIGHTS = Object.freeze({ trench: 2.4, green: 3.2, iron: 2.6, maw: 2.2, sum
 export const createAboard = ({ canvas, size, look = "", does, craft = null, beyond = null, folk = () => [], board = [], looks = () => null, police = false, duty = NOBODY, base, calm = false, keep = false }) => {
   const house = createHouse({ canvas, keep }), { camera } = house, ring = RINGS[size], lift = -ring.r * (Math.PI / 6), rooms = new Map(), streets = streetsOf(size, does); let room = null, walker = null, held_ = {}, talks = null, sees = SEES, seconds = 0, gone = false, shadows = 0; const flat = { matrixWorld: { elements: new Float64Array(16) } }, head = new Vector3();
   const lit = (row) => lightUp(row.body.view.group, LIGHTS[look]);
-  // --- The rooms, each made when he first comes to it
-  const harbour = () => {
-    const hall = createHall({ house, size, craft, beyond: beyond?.mesh, calm, look }), solid = hall.into(createSolid()), { long, wide, ship } = hall, beside = ship ? Math.min(wide - 2, ship.half + 1.6) : 3, kept = { ...solid, clear: (...how) => { const { x, z } = solid.clear(...how); return { x: Math.max(1 - long / 2, Math.min(long / 2 - 3, x)), z: Math.max(0.6 - wide, Math.min(wide - 0.6, z)) }; } };
+  // --- The rooms, each made when he first comes to it, a step at a time
+  const harbour = function* () {
+    const hall = yield* makeHall({ house, size, craft, beyond: beyond?.mesh, calm, look }), solid = hall.into(createSolid(true)); yield* solid.work(); const { long, wide, ship } = hall, beside = ship ? Math.min(wide - 2, ship.half + 1.6) : 3, kept = { ...solid, clear: (...how) => { const { x, z } = solid.clear(...how); return { x: Math.max(1 - long / 2, Math.min(long / 2 - 3, x)), z: Math.max(0.6 - wide, Math.min(wide - 0.6, z)) }; } };
     const from = ship ? { x: Math.max(1.5 - long / 2, ship.x - ship.long * 0.5 - 4.5), z: beside, turn: Math.PI * 0.4 } : { x: 0, z: 3, turn: Math.PI / 2 };
     return { name: "harbour", draw: hall, solid, kept, officers: police ? () => createOfficers({ hall, solid, eye: from }) : null, hands: () => createHands({ house, hall, solid, folk: folk(-1).filter((one) => !one.stands).slice(0, 5), calm }).then((made) => ({ ...made, rows: [...(police ? [] : duty.door).map((row, n) => ({ ...row, stays: true, x: hall.lift.x - 1.2, z: n ? 3.7 : -3.7, turn: Math.PI * 1.5 })), ...made.rows] })), mids: [-long / 4, long / 4], from, back: { x: hall.lift.x - 1.6, z: 0, turn: -Math.PI / 2 }, spots: [{ what: "lift", x: hall.lift.x, z: 0, r: 6 }, ...(ship ? [{ what: "ship", x: ship.x, z: 0, r: ship.half + 1.9, along: ship.long / 2 }] : [])] };
   };
   // The job board stands by the lift, half-way between two lamp posts (street.js: one every 15 m).
   const postAt = Math.round((lift + 3.5) / 15) * 15 + 12.5;
-  const street = (n) => {
-    const names = streets[n], uses = usesBy(lift, names.map((one) => COUNTERS[one])), inside = createInside({ house, size, r: ring.r, reach: ring.reach, second: n === 1, look, lifts: [lift, -lift], uses, boards: does.includes("jobs") ? [{ x: postAt, y: 1.75, z: 4.9, rows: board }] : [], beyond: beyond?.mesh, sun: beyond?.sun }), solid = createSolid(), { shape, trees, houses } = inside.at;
-    solid.add({ position: inside.flat, stuff: shape.attributes.stuff.array, index: shape.index.array }); for (const one of trees) if (one.y < 0.6) solid.post(one.x, one.z, one.bush ? Math.min(0.5, one.r * 0.6) : 0.28);
+  const street = function* (n) {
+    const names = streets[n], uses = usesBy(lift, names.map((one) => COUNTERS[one])), inside = yield* makeInside({ house, size, r: ring.r, reach: ring.reach, second: n === 1, look, lifts: [lift, -lift], uses, boards: does.includes("jobs") ? [{ x: postAt, y: 1.75, z: 4.9, rows: board }] : [], beyond: beyond?.mesh, sun: beyond?.sun }), solid = createSolid(true), { shape, trees, houses } = inside.at;
+    solid.add({ position: inside.flat, stuff: shape.attributes.stuff.array, index: shape.index.array }); for (const one of trees) if (one.y < 0.6) solid.post(one.x, one.z, one.bush ? Math.min(0.5, one.r * 0.6) : 0.28); yield* solid.work();
     const at = Object.fromEntries(names.map((key) => { const one = houses.find(({ use }) => use === COUNTERS[key]); return [key, { x: one.x + (key === "bar" ? 9.4 : 5.2), z: one.side * (FRONT - 1.2), side: one.side }]; }));
     // (Those who go about begin near the lift, so that he meets somebody as he comes out.)
     let going = 0; const rows = folk(n).map((one, k) => { if (one.stands) return { ...one, stays: true }; const own = at[one.keeps]; if (own) return { ...one, stays: true, x: own.x, z: own.z, turn: own.side > 0 ? Math.PI : 0 }; const table = inside.at.tables[(k * 2 + 1) % Math.max(1, inside.at.tables.length)], seated = k % 3 === 0 && table; return seated ? { ...one, stays: true, x: table.x + 0.2, z: table.z - Math.sign(table.z) * 1.15, turn: table.z > 0 ? 0.2 : Math.PI - 0.2 } : { ...one, x: lift + 14 + (going += 1) * 5, z: k % 2 ? 7.5 : -7.5, turn: k }; });
@@ -64,15 +66,21 @@ export const createAboard = ({ canvas, size, look = "", does, craft = null, beyo
   };
   // (The pirates' hideout is one picture with both of its rooms, and there is more of it to fetch: hideout/rooms.js.)
   let lair = null; const ready = size !== "lair" ? Promise.resolve() : createLair({ house, craft, beyond, folk: (many) => folk(0, many), board, base, calm }).then((made) => { if (gone) { made.dispose(); return; } lair = made; rooms.set("harbour", made.harbour); rooms.set("street 0", made.street); });
+  const making = (name) => (name === "harbour" ? harbour() : street(Number(name.split(" ")[1])));
+  // (All of it but the people, so that nothing stands still as he comes in: what is fetched for it, what stands in his way there, and what the graphics card needs.)
+  const readied = async (name) => {
+    let made = rooms.get(name); const { renderer } = house; if (made?.shown) return; if (!made) { made = await between(making(name)); if (gone) { made.draw.dispose(); return; } await made.draw.ready; if (gone) { made.draw.dispose(); return; } await between(made.solid.work()); }
+    if (!gone) await sceneReady(renderer, made.draw.scene, camera, { more: beyond ? [beyond.mesh] : [], gone: () => gone }); if (gone) { if (!rooms.has(name)) made.draw.dispose(); return; } made.shown = true; if (!rooms.has(name)) { rooms.set(name, made); peopled(made); }
+  };
   const into = (name, back = false) => {
-    if (!rooms.has(name)) { const made = name === "harbour" ? harbour() : street(Number(name.split(" ")[1])); rooms.set(name, made); peopled(made); } room = rooms.get(name); if (room.fill) room.filled = room.fill();
+    if (!rooms.has(name)) { const made = atOnce(making(name)); rooms.set(name, made); peopled(made); } room = rooms.get(name); if (room.fill) room.filled = room.fill();
     const barred = { ...room.solid, clear: (x, z, ...how) => { const to = room.solid.clear(x, z, ...how); if (walker) for (const one of [...room.people.all, ...(room.blocks || [])]) { const dx = to.x - one.x, dz = to.z - one.z, far = Math.hypot(dx, dz), wide = one.r || ROOM; if (far < wide && far > 1e-4 && Math.hypot(walker.me.x - one.x, walker.me.z - one.z) > far) { to.x = one.x + (dx / far) * wide; to.z = one.z + (dz / far) * wide; } } return to; } };
     walker = null; walker = createWalker({ ...(back ? room.back : room.from), solid: barred, gravity: HOP, ...(room.ground ? { ground: room.ground } : {}) }); held_ = {}; shadows = 0; return room;
   };
   const eyeOf = () => { const { me } = walker, bob = calm || me.air ? 0 : Math.sin(me.steps * 4.4) * 0.018 * Math.min(1, Math.hypot(me.vx, me.vz)); return [me.x, me.y + EYE + bob, me.z]; };
   return {
     /** Before he comes to the first room. */ ready, house, streets, get room() { return room?.name || ""; }, get walker() { return walker; }, get people() { return room?.people.all || []; }, get ship() { return room?.draw.ship || null; }, get talks() { return talks; }, get filled() { return room?.filled; }, get spots() { return room?.spots || []; },
-    /** He comes to a room: "harbour", or "street 0". `back`: by the lift. */ into,
+    /** Makes a room beside the game, before he comes to it. */ readied, /** He comes to a room: "harbour", or "street 0". `back`: by the lift. */ into,
     /** What he can press E at: { what, one }, the nearest of a counter (whoever keeps it stands there), the lift, his ship ("ship") or somebody ("person"); null. */
     see() {
       if (!room || talks) return null; const { me } = walker, fx = Math.sin(me.turn), fz = -Math.cos(me.turn); let best = null, most = -Infinity;
