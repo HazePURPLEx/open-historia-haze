@@ -14,7 +14,7 @@ export const TABS = [["overview", "Overview"], ["story", "Your story so far"], [
 // name, [[page, name, [the pages of the sheet on it, the first first]]]] }. A page of more than one has them along its top.
 export const WINDOWS = Object.freeze({
   you: ["You", [
-    ["overview", "Overview", ["overview"]], ["story", "Your story so far", ["story"]], ["legend", "Your legend", ["legend"]], ["body", "Body and looks", ["body"]], ["powers", "Powers", ["powers"]], ["things", "Things", ["possessions", "properties"]], ["work", "Work and study", ["work"]],
+    ["overview", "Overview", ["overview"]], ["story", "Your story so far", ["story"]], ["legend", "Your legend", ["legend"]], ["body", "Body and looks", ["body"]], ["powers", "Powers", ["powers"]], ["properties", "Properties", ["properties"]], ["things", "Equipment", ["possessions"]], ["work", "Work and study", ["work"]],
     ["identities", "Who you are", ["identities"]], ["mirrors", "The Mirrors", ["mirrors", "hers-warlord", "hers-architect", "hers-paragon"]], ["ledgers", "Your three lives", ["ledger", "shadow", "paragon", "years", "book"]],
     POLITICS_GROUP, ["settings", "Settings", ["settings"]],
   ]],

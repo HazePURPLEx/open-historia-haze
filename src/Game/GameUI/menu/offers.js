@@ -1,6 +1,6 @@
 /*! Open Historia — what the rest of the screen tells the menu © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// The menu (Menu.jsx) holds the way to every page, and those belong to parts of the screen that stand wherever they did: the switch between the maps, the phone, Search, the way out.
-// Each tells it here what it has: { maps: [{ key, label, icon, on, count, press }], phone: how many are new, search: a press, exit: a press }.
+// The menu (Menu.jsx) holds the way to every page, and those belong to parts of the screen that stand wherever they did: the switch between the maps, the phone, Search, the way out. (Settings the menu tells itself, for the buttons under the path: UnderPath.jsx.)
+// Each tells it here what it has: { maps: [{ key, label, icon, on, count, press }], phone: how many are new, search: a press, settings: a press, exit: a press }.
 import { useEffect, useSyncExternalStore } from "react";
 
 let all = Object.freeze({});
