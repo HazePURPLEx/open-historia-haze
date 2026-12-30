@@ -18,6 +18,8 @@ The fourth, a denim jacket, a printed shirt and a skirt: `rogue_1_read.py model.
 
 The fifth, a swimsuit that is only a front: `siren_1_read.py model.glb`, `siren_2_back.py` (a back, a band and a smooth cloth beneath, over all the places where our body has no skin), `siren_3_fit.py` (the front unrolled on to that; the straps led over the shoulders to their knot; the bows set on the hips), `siren_4_make.py`.
 
+The sixth, a top and a skirt worn as one dress: `evening_1_read.py model.glb`, `denim_6_skirt.py 1.05 .46 .25` and `ribbon_5_sheet.py .012` (the skirt; the plain sheet only says where its outer side is), `evening_2_top.py` (the top, its back made higher, its chains laid over the skirt's band, a ribbon round the neck; the inner side of the cloth put back behind the outer), `evening_3_make.py`.
+
 Steps 1 to 5 are particular to a garment only in their numbers. `make.py` and `fitv.py` are for any garment.
 
 Looking at it: `../look.mjs` for still pictures and `walk.mjs` for a walk (`OVER=out LOOK=look.json node walk.mjs folder frames yaw width height`).

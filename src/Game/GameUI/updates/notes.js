@@ -298,6 +298,19 @@ const NEW_UPDATES = [
   },
   // docs/integration/worlds/clothes.md: clothes made from found models, one entry for each set.
   {
+    id: "2026-12-black-evening-dress",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "A black evening dress with silver chains",
+      items: [
+        "A short black satin dress in two parts, a draped top and a wrapped skirt, both hung with strands of silver.",
+        "You find it under Clothes, with the dresses. It is put on whole: the top and the skirt can't be worn apart.",
+        "It comes in its own colours and is for women. Only you put it on somebody: people the game dresses by itself never wear it.",
+      ],
+    }],
+  },
+  {
     id: "2026-12-blue-halter-swimsuit",
     kind: "minor",
     date: "2026-12-29",
