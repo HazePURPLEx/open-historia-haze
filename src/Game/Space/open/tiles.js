@@ -103,6 +103,8 @@ export const choose = ({ eye, over, radius, cuts, has, least = -9000, most = 120
   };
   for (let face = 0; face < 6; face += 1) visit(face, 0, 0, 0); return { show, want, under };
 };
+/** How many pieces are still missing before all is there that is to be seen from a place, down to the finest; what it is told is as for `choose`. (What `choose` wants is only the next step: the finer ones are asked for once the coarser ones are there, so that list is short long before the ground is.) */
+export const lacking = (seen) => choose({ ...seen, has: () => true }).show.filter((name) => !seen.has(name)).length;
 /** Which pieces can go, the longest unused first, once there are more than `most`. `used`: name and the round it was last used in; `now`: this round. One that finer ones lie in, or that only lies behind the horizon,
     is used as well: without it all the ground round him would be coarse again until it was made anew. */
 export const leftBehind = (used, now, most) => { if (used.length <= most) return []; return used.filter(([name, last]) => now - last > 240 && Number(name.split("/")[1]) > 2).sort((a, b) => a[1] - b[1]).slice(0, used.length - most).map(([name]) => name); };
