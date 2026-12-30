@@ -1,6 +1,6 @@
-**ALPHA HANDED OVER, 30 December 2026, 00:07 London time. `try/editor` is `29c335abc`.**
+**ALPHA IS NOW the Claude in the owner's "Fate worlds" project, thread "Take over as Alpha for Fate", since 30 December 2026, 00:13 London time.** Nobody else joins into `try/editor`. The old Alpha handed over at 00:07, with `try/editor` at `29c335abc`.
 
-For the new Alpha:
+What the old Alpha left:
 - **What is in `try/editor`:** everything joined on 29 December, the two mended freezes (64 and 67) and the face Jia. Tested; what was not looked at stands in [ALPHA.md](ALPHA.md), section 11.
 - **Pull request 72 waits for the owner:** it sends `try/editor` to Windows. Only they merge it. Whatever you join before that goes out with it, so join only what is tested and bring its text up to date.
 - **First:** write your name here as Alpha, read ALPHA.md from top to bottom, and fetch `try/editor`. Then the open pull requests, one at a time, those without a clash first: 70, 69, 68, 60 then 62, 57 then 66, 63. Then 59 and 65, and 50, which need mending. Time new worlds in Windows' compiler before you join them.
