@@ -59,9 +59,9 @@ const NEW_UPDATES = [
     kind: "minor",
     date: "2026-12-30",
     banners: [{
-      title: "40 more people, ready to use",
+      title: "51 more people, ready to use",
       items: [
-        "40 more people are ready to use in the Editor, under People, \"Made for you\". Each has a face, hair and clothes of their own, and you can change anything about them.",
+        "51 more people are ready to use in the Editor, under People, \"Made for you\". Each has a face, hair and clothes of their own, and you can change anything about them.",
       ],
     }],
   },

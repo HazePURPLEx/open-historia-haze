@@ -80,3 +80,14 @@ People to use as they are or to change, in the Editor under People, "Made for yo
 | Teresa Quill | 43 | Patient until she isn't. A union organiser with a memory like a filing cabinet and a soft spot for strays. | Elena, Miriam eyes, Leila nose, Naomi mouth, Camila jaw |
 | Freja Lindhurst | 33 | Straightforward, strong and very hard to beat at arm-wrestling. A blacksmith who makes the finest kitchen knives going. | Rowan, Signe eyes, Ylva nose, Linnea mouth |
 | Meera Ashdown | 31 | Bright, argumentative and quick to forgive. An astronomer who can explain anything with two oranges and a lamp. | Anika, Yasmin eyes, Elena nose, Zadie jaw |
+| Harriet Bellamy | 35 | Clear-headed, fond of rules and even fonder of exceptions. A tax inspector who plays trumpet in a wedding band. | Nia, Imani eyes, Imani nose, Zadie mouth, Amara jaw |
+| Josie Lockhart | 32 | Lively, curious and impossible to keep a secret from. A tour guide who invents only the boring facts. | Selene, Nia eyes, Zadie nose, Amara mouth, Camila jaw |
+| Vanessa Thornbury | 34 | Charismatic, organised and dangerously persuasive. A property agent who has never lost an argument about curtains. | Camila, Amara eyes, Nia nose, Selene mouth, Zadie jaw |
+| Safiya Holt | 37 | Still, attentive and warm once she knows you. A sculptor who works in stone and thinks before every word. | Amara, Estelle eyes, Zadie nose, Estelle mouth, Nia jaw |
+| Abena Crossley | 36 | Serious at work and a menace at karaoke. A barge pilot who reads the river like other people read the news. | Imani, Amara eyes, Amara nose, Nia mouth, Estelle jaw |
+| Philippa Stone | 36 | Theatrical, well-read and never knowingly underdressed. A lecturer in the history of fashion with strong views on hats. | Estelle, Camila eyes, Miriam nose, Selene mouth, Zadie jaw |
+| Loretta Vane | 39 | Motherly to strangers, merciless at dominoes. She sang backing vocals for half the bands you grew up with. | Estelle, Nia nose, Zadie mouth, Imani jaw |
+| Agatha Lorne | 38 | Eccentric, exact and very fond of rain. A map-maker who still draws the first version by hand. | Tilda, Ylva eyes, Freya nose, Vera mouth, Emma jaw |
+| Livia Corran | 31 | Soft-spoken, romantic and secretly fearless. A florist who takes skydiving lessons and tells nobody. | Coralie, Jade eyes, Juno nose, Renata mouth, Lenora jaw |
+| Paloma Reeve | 32 | Passionate, funny and exhausting in the best way. A flamenco guitarist who cooks as loudly as she plays. | Lenora, Anika eyes, Elena nose, Camila mouth, Miriam jaw |
+| Rosa Kilbride | 41 | Quick-witted, tireless and always feeding somebody. She drives the mobile library and knows every dog on the route. | Camila, Jade eyes, Leila nose, Vivian mouth, Leila jaw |
