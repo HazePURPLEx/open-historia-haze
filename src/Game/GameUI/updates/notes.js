@@ -53,6 +53,19 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // runtime/space/age/fields.js, Game/Space/ships/formation.js.
+  {
+    id: "2026-12-twin-worlds-no-crash",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "Far stars with twin worlds open again",
+      items: [
+        "Going to one of 25 far stars, where two worlds go round each other, no longer breaks the space map.",
+        "Before, the worlds of that star never came, and your ship and fleets were shown at the wrong star until you went somewhere else.",
+      ],
+    }],
+  },
   // Game/GameUI/menu/ (Menu.jsx, UnderPath.jsx), Game/GameUI/characterTabs.js.
   {
     id: "2026-12-more-on-the-bars",
