@@ -80,6 +80,19 @@ const NEW_UPDATES = [
       ],
     }],
   },
+  // runtime/countryDays.js runDaysSlowly, runtime/polityIdentity.js besideThePage, runtime/warLand.js landMade.
+  {
+    id: "2027-01-long-skips-smoothly",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Long time skips without the long stops",
+      items: [
+        "While a skip was worked out, the game stood still, for a whole year over two seconds at once. Now it goes on meanwhile, and the longest stop is about a quarter of a second.",
+        "What happens in a skip is the same as before.",
+      ],
+    }],
+  },
   // Game/Space/land/scene.js stand, send/whereTo.js, age/him.js moved, near/near.css.
   {
     id: "2027-01-where-your-ship-stands",
