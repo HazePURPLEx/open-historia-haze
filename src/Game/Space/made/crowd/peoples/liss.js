@@ -9,6 +9,8 @@ export default {
   dressed: async (row) => (await import("./lissClothes.js")).dressed(row),
   /** Who is there only once, however many there are. */
   once: { "sea-liss-commander": 1, "green-liss-scout": 2 },
+  /** What their guards carry once they are called: one of the game's own rifles (arms/models.js). */
+  arm: { kind: "rifle", look: "reef" }, guard: "sea-liss-city-guard",
   /** How many of a hundred go about with somebody. */
   pairs: 0.36,
   /** What they do until an hour of the day (24 of them), and how often against the rest. */
@@ -22,7 +24,7 @@ export default {
   ],
   /** What only those can do who know a movement, and what is only for some. */
   needs: { seat: "sits", cafe: "sits", dance: "danceA", bar: "drinks" }, only: { guard: ["sea-liss-city-guard"] },
-  walks: { easy: 4, proud: 3, brisk: 2.5, loose: 1.5, stroll: 1.2, reads: 0.8 },
+  walks: { easy: 3.5, proud: 2, brisk: 2, amble: 2, loose: 1.6, light: 1.6, clasped: 1.2, stroll: 1.1, heavy: 1, reads: 0.8 },
   /** How often somebody on the way to such a place carries something. */
   carries: { stall: 0.5, door: 0.22, tend: 0.3 },
   /** How long somebody stays indoors, in seconds. */
@@ -33,8 +35,10 @@ export default {
     tend: { clips: ["tends", "works"], long: [25, 80] }, screen: { clips: ["pane", "stand", "folds"], long: [15, 45] }, tram: { clips: ["waits", "pane", "folds", "behind", "stand"], long: [60, 90] }, cafe: { clips: ["sitsDrinks", "sitsTalk", "sitsDrinks", "sits", "eases"], long: [70, 220] }, bar: { clips: ["bars", "drinks", "bars"], long: [50, 160] }, dance: { clips: ["danceA", "danceB", "danceC"], long: [60, 200] }, queue: { clips: ["waits", "folds", "pane", "stand"], long: [20, 60] }, guard: { clips: ["behind", "stand"], long: [120, 400] },
     talk: { clips: ["listens"], long: [45, 150], alone: "waits" },
   },
+  /** Robes to the floor: these don't crouch, the hem would go through the ground. */
+  upright: ["sea-liss-scholar", "sea-liss-cup-bearer"],
   /** Bodies that don't know a movement do this one instead. */
-  instead: { stroll: "walk", talkA: "talk", talkB: "talk", laughs: "talk", listens: "stand" },
+  instead: { handsUp: "wary", stroll: "walk", talkA: "talk", talkB: "talk", laughs: "talk", listens: "stand" },
   says: {
     greet: ["Calm water to you.", "Good tide, stranger.", "First time under two suns?", "You came down with the light, didn't you?"],
     stare: ["Look. An Earth walker.", "It really has no lines on its skin.", "So small, the ears.", "They say they come from one sun only."],

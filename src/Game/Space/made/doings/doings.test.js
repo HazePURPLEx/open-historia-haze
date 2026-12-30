@@ -1,0 +1,36 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { KINDS } from "./kinds.js";
+import { beatAt } from "./music.js";
+import city from "./liss/city.js";
+import { createPlaces, hoursSaid, openAt } from "./places.js";
+import { createLine } from "./ride.js";
+import { createWays, wayLeft } from "./way.js";
+
+const T = Math.PI;
+test("a place is open over midnight too, and says so", () => {
+  const club = { open: [18, 5] }; assert.ok(openAt(club, 23) && openAt(club, 2) && !openAt(club, 5) && !openAt(club, 12)); assert.equal(hoursSaid(club, 23), "Open until 05:00"); assert.equal(hoursSaid(club, 12), "Opens at 18:00"); assert.equal(hoursSaid({}, 3), "Always open");
+});
+test("of two places he can reach it is the one he looks at", () => {
+  const places = createPlaces([{ id: "a", kind: "arms", name: "A", at: [0, -2] }, { id: "b", kind: "food", name: "B", at: [0, 2] }, { id: "c", kind: "sight", name: "C", at: [0, 0] }]);
+  assert.equal(places.near(0, 0, 0).one.id, "a"); assert.equal(places.near(0, 0, T).one.id, "b"); assert.equal(places.near(9, 0, 0), null); assert.throws(() => createPlaces([{ id: "a", kind: "nothing", at: [0, 0] }]));
+});
+test("the way goes round what stands in it, and there is none where nothing leads", () => {
+  // Two squares with a bridge between them, a pillar on it.
+  const off = (x, z) => Math.min(Math.max(Math.abs(x) - 20, Math.abs(z) - 20), Math.max(Math.abs(x - 80) - 20, Math.abs(z) - 20), Math.max(Math.abs(x - 40) - 25, Math.abs(z) - 5), Math.max(Math.abs(x) - 10, Math.abs(z - 90) - 10)), ways = createWays({ off, solids: [[40, 0, 2]], box: [-30, 110, -30, 110] });
+  const way = ways.find([0, 10], [80, -10]); assert.ok(way.long > 82 && way.long < 100, String(way.long)); for (let k = 1; k < way.length; k += 1) for (let q = 0; q <= 20; q += 1) { const x = way[k - 1][0] + ((way[k][0] - way[k - 1][0]) * q) / 20, z = way[k - 1][1] + ((way[k][1] - way[k - 1][1]) * q) / 20; assert.ok(ways.roomAt(x, z) > 0.2, `${x}, ${z}`); }
+  assert.equal(ways.find([0, 0], [0, 90]), null); const left = wayLeft(way, 40, 4); assert.ok(left.long < way.long && left.long > 35); assert.ok(left.off < 4);
+});
+test("a train is where the city's own sum has it, stands at every station and goes on to the next", () => {
+  const [tram] = city.say.city.trams, stations = city.doings.filter(({ kind }) => kind === "train"), line = createLine(tram, stations); assert.deepEqual(line.stops.map(({ id }) => id), stations.map(({ id }) => id));
+  for (const { id, halt, at } of line.stops) {
+    assert.ok(Math.abs(halt.z - at[1]) < 1, `${id} lies ${halt.z}`); const { k, wait, stays } = line.next(id, 3); assert.equal(stays, 0); const p = line.at(k, 3 + wait + 0.5); assert.ok(Math.hypot(p[0] - halt.x, p[2] - halt.z) < 0.1); assert.ok(line.now(3 + wait + 0.5).stays > 0);
+    const [next] = line.ahead(k, 3 + wait + 0.5), after = line.stops[line.stops.findIndex((one) => one.id === id) + 1]; if (after) { assert.equal(next.one.id, after.id); const q = line.at(k, 3 + wait + 0.5 + next.in + 0.2); assert.ok(Math.hypot(q[0] - after.halt.x, q[2] - after.halt.z) < 0.1, after.id); }
+  }
+  assert.ok(line.all(7).length < line.many, "those in the tunnels are not on the map");
+});
+test("the Liss' city: every place has a kind, says something, and there is a station, a teleporter and a keeper where one is named", () => {
+  const places = createPlaces(city.doings); for (const one of places.all) { assert.ok(KINDS[one.kind].tint, one.id); assert.ok(one.name && one.says, one.id); } assert.ok(places.of("beam").length >= 5 && places.of("train").length === 4);
+  const kept = places.all.filter(({ keeper }) => keeper); assert.deepEqual(kept.map(({ keeper }) => keeper.name).sort(), city.keepers.map(({ row }) => row.name).sort()); for (const { row, at } of city.keepers) { assert.ok(row.age >= 18); const [stand] = kept.find(({ keeper }) => keeper.name === row.name).stands, far = Math.hypot(stand.x - at[0], stand.z - at[1]); assert.ok(far > 1.5 && far < 4, `${row.name}: ${far}`); }
+});
+test("music and lights keep one beat, two in a second", () => { const at = [0, 0.5, 1].map((s) => beatAt(s)); for (const one of at) assert.ok(Math.abs(one.hit - at[0].hit) < 1e-6); assert.ok(beatAt(0.25).hit < at[0].hit); });
