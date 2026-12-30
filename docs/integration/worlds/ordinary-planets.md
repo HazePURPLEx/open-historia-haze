@@ -1,6 +1,6 @@
 # Ordinary planets
 
-Branch `worlds/ordinary-planets`, holds `try/editor` at 29c335abc. The owner said yes to the look for all ordinary planets on 2026-12-30. State: built; see "Still to do".
+Branch `worlds/ordinary-planets`, holds `try/editor` at 29c335abc. The owner said yes to the look for all ordinary planets on 2026-12-30. State: finished, sent as a pull request.
 
 ## Why they looked alike
 
@@ -33,9 +33,11 @@ An ordinary world is one without a theme, that is nobody's home, no giant's moon
 
 Counted in Chromium without a graphics card, standing on the ground: 1.1 to 1.8 million triangles on most worlds and about 2.1 million in a green wood, where it was 1.2 to 1.5 million before. That is not speed: the real speed is not measured.
 
-Tested: the server's tests (none fails), the tests of `ordinary.test.js`, the linter. The new grounds take 0.5 to 0.6 s in Windows' own shader compiler (`d3dcompiler_47.dll`, on a quiet machine).
+Each new ground in Windows' own shader compiler (`d3dcompiler_47.dll`), with nothing else running: salt, ice, lava, black rock, iron, sea and green 0.5 to 0.9 s, table mountains and canyons 0.9 s, red deserts with dunes 1.2 s (the ground the dune world already has). The water of the seas 0.2 s.
 
-Still to do: the whole suite on the final state, a landing in the built game, the pull request. Not tested: a real graphics card, a phone, a settlers' town looked at on such a world.
+Tested: the whole suite in parts. Its only failures are the 23 of the language packs and 3 in `rules.test.js` and `skipNights.test.js`; those 3 fail on a clean `try/editor` 29c335abc too. In the built game, a ship that stands on Groombridge 34 II: the bay, its rocks and the waves are there. The update notice, wide and at phone width.
+
+Not tested: a real graphics card and so the real speed, a phone, a whole flight down in the built game, walking about in the built game, a settlers' town looked at on such a world (that it stands dry is tested by numbers).
 
 ## Traps
 
