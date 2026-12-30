@@ -39,8 +39,8 @@ export const createField = ({ height, x: midX, z: midZ, holes = [] }) => {
     x0, z0, side: SIDE, high, at, some, put, stones, stonesAt, midX, midZ, get ready() { return ready; },
     /** How steep it is there: [toward x, toward z], metres up for each along. */
     leanX: (x, z) => (at(x + 0.6, z) - at(x - 0.6, z)) / 1.2, leanZ: (x, z) => (at(x, z + 0.6) - at(x, z - 0.6)) / 1.2,
-    /** How high something that runs over stones stands there. */
-    over(x, z) { let y = at(x, z); const near = stonesAt(x, z); if (near) for (const one of near) if (one.over) { const d = Math.hypot(x - one.x, z - one.z) / one.r; if (d < 1) y = Math.max(y, one.top - one.tall * (1 - Math.sqrt(1 - d * d))); } return y; },
+    /** How high something that runs over stones stands there; `any`: over the large ones as well. */
+    over(x, z, any = false) { let y = at(x, z); const near = stonesAt(x, z); if (near) for (const one of near) if (any || one.over) { const d = Math.hypot(x - one.x, z - one.z) / one.r; if (d < 1) y = Math.max(y, one.top - one.tall * (1 - Math.sqrt(1 - d * d))); } return y; },
     /** Where he is now; `most`: how many squares may be worked out for it in this picture. */
     toward(x, z, most = 5000) { const cell = cellOf(x, z); if (cell < 0) return; if (!queue && (cell !== from || danger.dirty)) { danger.dirty = false; begin(cell); } if (pointed < 0 && queue && more(ready ? most : FAR)) pointed = 0; else if (pointed < 0) return; if (point(ready ? 16 : WAYS)) { queue = null; pointed = -1; [far, next] = [next, far]; [wayX, backX] = [backX, wayX]; [wayZ, backZ] = [backZ, wayZ]; ready = true; } },
     /** The way from there: { x, z, far }, `far` in metres of easy ground. */

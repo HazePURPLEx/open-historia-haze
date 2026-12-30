@@ -33,6 +33,11 @@ test("they come down a wall, and the numbers stay numbers", () => {
   for (let i = 0; i < swarm.top; i += 1) { for (const list of Object.values(swarm.one)) assert.ok(Number.isFinite(list[i])); if (Math.hypot(swarm.one.x[i], swarm.one.z[i]) < 15) near += 1; } assert.ok(near >= 36, `${near}`);
 });
 
+test("one that is caught between two stones climbs out", () => {
+  const field = place(() => 0, [[-2.6, -60, 0, 2.8, 5], [2.6, -60, 0, 2.8, 5], [0, -57, 0, 2.4, 6], [0, -63, 0, 2.4, 6]]), swarm = createSwarm({ field, most: 4, moves, dice: diceOf(4) }), i = swarm.born("runner", 30, -60); swarm.one.x[i] = 0.05; swarm.one.z[i] = -60; let high = 0; goes(field, swarm, { x: 0, z: 0 }, 22, () => { high = Math.max(high, swarm.one.y[i]); }); assert.ok(Math.hypot(swarm.one.x[i], swarm.one.z[i]) < 15); assert.ok(high > 1);
+  const other = swarm.born("runner", -2.6, -60); assert.equal(field.blocked(swarm.one.x[other], swarm.one.z[other]), false);
+});
+
 test("only so many of them strike at once", () => {
   const field = place(), swarm = createSwarm({ field, most: 700, moves, dice: diceOf(21) }); for (let n = 0; n < 600; n += 1) { const a = n * 2.4, r = 12 + n * 0.05; swarm.born("runner", Math.cos(a) * r, Math.sin(a) * r); } let most = 0; goes(field, swarm, { x: 0, z: 0 }, 12, () => { most = Math.max(most, swarm.strikers); }); assert.ok(most > 2 && most <= 8, `${most}`); assert.equal(KINDS.runner.look, "beetle");
 });

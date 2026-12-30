@@ -5,7 +5,7 @@ import { AdditiveBlending, Group, Mesh, PlaneGeometry, Quaternion, ShaderMateria
 import { MAKES } from "../guns/looks.js";
 import { partsOf } from "../parts/parts.js";
 
-const SIZE = 0.13, SEES = 62, TURNS = 3.4, EVERY = 0.12, HARM = 34, NEAR = 4.2, MAKE = MAKES.gatling;
+const SIZE = 0.13, SEES = 62, TURNS = 3.4, NEAR = 4.2, MAKE = MAKES.gatling;
 /** How wide one stands, and how high: nobody goes through it. */
 export const STANDS = Object.freeze({ wide: 0.85, tall: 2.4 });
 /** `at`: [{ x, z, turn }]. `sees(from, way, far)`: how far one can look there before the ground; `shoots(from, end)`: it is seen; `hits(i, way, at)`. */
@@ -20,7 +20,7 @@ export const createTurrets = async ({ scene, at, ground, env = null }) => {
   const muzzle = (one) => { one.barrels.updateWorldMatrix(true, false); return tip.set(0, 0, -11.2).applyMatrix4(one.barrels.matrixWorld).toArray(); };
   return {
     all, stuff,
-    step(dt, { swarm, fights, open, fire }) {
+    step(dt, { swarm, fights, open, fire, how: { every, harm } }) {
       const { one } = swarm; for (const gun of all) {
         const high = gun.y + (MAKE.head[1] + MAKE.barrels[1]) * SIZE; gun.looks -= dt; const alive = (i) => i >= 0 && one.state[i] > 0 && one.state[i] < 5; if (!alive(gun.aims) || gun.looks <= 0) {
           gun.looks = 0.35 + Math.random() * 0.2; gun.aims = -1; let least = SEES; if (fights) for (let i = 0; i < swarm.top; i += 1) { if (!alive(i)) continue; const dx = one.x[i] - gun.x, dz = one.z[i] - gun.z, d = Math.hypot(dx, dz), off = Math.abs(Math.atan2(Math.sin(Math.atan2(dx, -dz) - gun.turn), Math.cos(Math.atan2(dx, -dz) - gun.turn))), much = d * (1 + off * 0.35); if (d > NEAR && much < least) { const dy = one.y[i] + one.size[i] * 0.4 - high, l = Math.hypot(d, dy); if (open([gun.x, high, gun.z], [dx / l, dy / l, dz / l], l - one.size[i])) { least = much; gun.aims = i; } } } }
@@ -28,8 +28,8 @@ export const createTurrets = async ({ scene, at, ground, env = null }) => {
         const off = Math.atan2(Math.sin(to - gun.turn), Math.cos(to - gun.turn)), most = (gun.aims >= 0 ? TURNS : 0.5) * dt; gun.turn += Math.max(-most, Math.min(most, off)); gun.up += Math.max(-most, Math.min(most, Math.max(-0.75, Math.min(1.1, up)) - gun.up));
         const fires = gun.aims >= 0 && Math.abs(off) < 0.07; gun.speed += ((fires ? 30 : 0) - gun.speed) * (1 - Math.exp(-dt * 5)); gun.spin += gun.speed * dt; gun.kick *= Math.exp(-dt * 18); gun.wait = Math.max(-dt, gun.wait - dt);
         gun.head.rotation.y = -(gun.turn - gun.rests); gun.barrels.quaternion.setFromAxisAngle(tip.set(1, 0, 0), gun.up).multiply(q.setFromAxisAngle(tip.set(0, 0, 1), gun.spin)); gun.barrels.position.z = MAKE.barrels[2] + gun.kick;
-        gun.flash.visible = fires && gun.wait > EVERY - 0.05;
-        while (fires && gun.wait <= 0) { gun.wait += EVERY; gun.kick = 0.7; gun.flash.material.uniforms.luck.value = Math.random(); const wild = () => (Math.random() - 0.5) * 0.02, a = gun.turn + wild(), u = gun.up + wild(), c = Math.cos(u); fire(gun, muzzle(gun), [Math.sin(a) * c, Math.sin(u), -Math.cos(a) * c], HARM); gun.flash.visible = true; }
+        gun.flash.visible = fires && gun.wait > every - 0.05;
+        while (fires && gun.wait <= 0) { gun.wait += every; gun.kick = 0.7; gun.flash.material.uniforms.luck.value = Math.random(); const wild = () => (Math.random() - 0.5) * 0.02, a = gun.turn + wild(), u = gun.up + wild(), c = Math.cos(u); fire(gun, muzzle(gun), [Math.sin(a) * c, Math.sin(u), -Math.cos(a) * c], harm); gun.flash.visible = true; }
       }
     },
     dispose() { for (const { root, flash } of all) { root.removeFromParent(); flash.material.dispose(); } sheet.dispose(); stuff.dispose(); },
