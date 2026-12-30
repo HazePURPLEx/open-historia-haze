@@ -51,7 +51,7 @@ function Rule({ rule, his, busy, onChange }) {
 export default function BuiltInRules({ groups, form, busy, onChange }) {
   const [find, setFind] = useState(""), sought = useDeferredValue(find).trim().toLowerCase(), his = changesOf(form);
   const [open, setOpen] = useState(() => new Set(groups.length === 1 ? [groups[0].heading] : []));
-  const shown = groups.map((group) => ({ ...group, rules: sought ? group.rules.filter((rule) => rule[RULE.text].toLowerCase().includes(sought) || asShown(rule, his[rule[RULE.id]]).toLowerCase().includes(sought)) : group.rules })).filter((group) => group.rules.length);
+  const shown = groups.map((group) => ({ ...group, rules: sought ? group.rules.filter((rule) => [undefined, his[rule[RULE.id]]].some((own) => asShown(rule, own).toLowerCase().includes(sought))) : group.rules })).filter((group) => group.rules.length);
   const change = (id, text) => onChange("builtInRules", withRule(form, id, text));
   const turn = (heading) => setOpen((now) => { const next = new Set(now); if (!next.delete(heading)) next.add(heading); return next; });
   return <div className="oh-built-rules">
