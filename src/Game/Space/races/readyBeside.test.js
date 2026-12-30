@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import test from "node:test";
 import { HIDE_AT } from "../../../SceneMaker/js/people/materials.js";
-import { picturesReady } from "../zoom/madeReady.js";
+import { BoxGeometry, DirectionalLight, Mesh, MeshStandardMaterial, PerspectiveCamera, PointLight, Scene } from "three";
+import { joinsReady, lampsReady, picturesReady, sceneReady } from "../zoom/madeReady.js";
 import { NOISE, TIDE } from "./tide.js";
 
 // Windows' compiler writes out every turn of a loop whose length it knows, at every place it is asked for. The skin of one of the Liss took it six seconds a piece, and the game stood still for them (2026-12-30).
@@ -24,4 +25,20 @@ test("only the pictures something is drawn with go to the graphics card beforeha
   sent.length = 0; await picturesReady(renderer, [{ material }], () => sent.length > 0); assert.deepEqual(sent, ["a"]);
   // (One that is there already isn't sent again; one of three.js's own materials has its picture in its hand, and only names it once it is drawn.)
   sent.length = 0; kept.set(a, { __version: 3 }); a.version = 3; const own = { map: c }; kept.set(own, { uniforms: { map: { value: null } }, currentProgram: { isReady: () => true, getUniforms: () => ({ seq: [{ id: "map" }] }) } }); await picturesReady(renderer, [{ material }, { material: own }]); assert.deepEqual(sent, ["b", "c"]);
+});
+// (A graphics card that takes a while: every number of lamps, and every thing that throws a shadow, wants something of its own.)
+const slowCard = () => {
+  const made = new Map(), asked = [], card = { shadowMap: { enabled: true }, target: null, getRenderTarget: () => card.target, setRenderTarget: (to) => { card.target = to; }, initTexture() {}, properties: { get: (m) => made.get(m) || {} } };
+  card.compile = (things, camera, scene) => { let lamps = 0; scene.traverseVisible((one) => { if (one.isPointLight) lamps += 1; }); things.traverse(({ material }) => { const own = made.get(material) || { programs: new Map() }, key = `${material.type} ${lamps}`; if (!own.programs.has(key)) { const its = { done: false, isReady: () => its.done, getUniforms: () => ({ seq: [] }) }; asked.push({ key, its }); own.programs.set(key, its); } own.currentProgram = own.programs.get(key); made.set(material, own); }); };
+  return { card, asked, done() { for (const { its } of asked) its.done = true; } };
+};
+const wait = (ms) => new Promise((go) => { setTimeout(go, ms); });
+test("a lamp shines only once all that is drawn round it is ready for one more, and what throws a shadow is made ready for that too", async () => {
+  const { card, asked, done } = slowCard(), scene = new Scene(), sun = new DirectionalLight(), wall = new Mesh(new BoxGeometry(), new MeshStandardMaterial()), lamp = new PointLight(), camera = new PerspectiveCamera(); sun.castShadow = wall.castShadow = true; lamp.visible = false; scene.add(sun, wall, lamp);
+  const first = sceneReady(card, scene, camera); await wait(5); assert.deepEqual(asked.map(({ key }) => key), ["MeshStandardMaterial 0", "MeshDepthMaterial 0"]); done(); await wait(20); done(); await first;
+  asked.length = 0; const shines = lampsReady(card, scene, camera, [lamp], true); await wait(5); assert.deepEqual(asked.map(({ key }) => key), ["MeshStandardMaterial 1", "MeshDepthMaterial 1"]); assert.equal(lamp.visible, false); assert.equal(card.target, null);
+  // (Somebody who comes meanwhile is made for the lamp that shines by then.)
+  const who = new Mesh(new BoxGeometry(), new MeshStandardMaterial()); who.visible = false; scene.add(who); const comes = joinsReady(card, scene, camera, who); await wait(15); assert.equal(asked.length, 2); done(); await shines; assert.equal(lamp.visible, true);
+  await wait(5); assert.deepEqual(asked.slice(2).map(({ key }) => key), ["MeshStandardMaterial 1"]); done(); await comes;
+  let gone = false; const out = lampsReady(card, scene, camera, [lamp], false, { gone: () => gone }); await wait(5); gone = true; await out; assert.equal(lamp.visible, true);
 });
