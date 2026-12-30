@@ -65,7 +65,7 @@ export const WorkshopTab = ({ character = null, builds, fortune, fmt, locked, bu
     <>
       <form onSubmit={start} style={{ ...card, display: "grid", gap: "0.45rem", gridTemplateColumns: "minmax(0, 1fr)" }}>
         <FromResearch of={["workshop", "parts", "robots"]} />
-        <div style={soft}>Describe something and build it. You pay for the parts, and a robot goes on your Robots page when it is done, anything else among your Things.</div>
+        <div style={soft}>Describe something and build it. You pay for the parts, and a robot goes on your Robots page when it is done, anything else in your Equipment.</div>
         <input aria-label="What you call it" placeholder="What you call it" value={draft.name} onChange={(event) => setDraft((now) => ({ ...now, name: event.target.value }))} style={field} />
         <textarea aria-label="What it can do" placeholder="What it can do" value={draft.does} onChange={(event) => setDraft((now) => ({ ...now, does: event.target.value }))} style={{ ...field, minHeight: "4rem", resize: "vertical" }} />
         <div style={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: "0.5rem" }}>
