@@ -1,0 +1,53 @@
+/*! Open Historia — made worlds: more shapes of land, for worlds where nobody lives © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// For land.js, which lays them over each other with its own. Pure: how high the land lies so far goes in, changed it comes out. Metres.
+import { clamp, cloudy, hash, mix, ridged, soft, step } from "./noise.js";
+
+// One in each square of `every` metres that has any: calls back with how far off its middle is, which way, how wide it is and its luck.
+const each = (x, z, { every, wide, chance = 1 }, seed, tell, most = 1.6) => { const i = Math.floor(x / every), j = Math.floor(z / every); for (let a = i - 1; a <= i + 1; a += 1) for (let b = j - 1; b <= j + 1; b += 1) { if (hash(a, b, seed) > chance) continue; const luck = hash(a, b, seed + 1), r = mix(wide[0], wide[1], luck), dx = x - (a + 0.25 + 0.5 * hash(a, b, seed + 5)) * every, dz = z - (b + 0.25 + 0.5 * hash(a, b, seed + 6)) * every, d = Math.hypot(dx, dz) / r; if (d < most) tell(d, dx, dz, r, luck); } };
+/** How far a place lies along and across a direction, bent a little. `way` in radians. */
+const along = (x, z, way, bend, seed) => { const c = Math.cos(way), s = Math.sin(way), k = (soft(x / (bend * 3), z / (bend * 3), seed + 31) - 0.5) * bend; return [x * s - z * c + k * 0.4, x * c + z * s + k]; };
+/** Between the pieces a ground is broken into: how far off the nearest border is, in metres, and the number of the piece. */
+const pieceAt = (x, z, wide, seed) => {
+  const k = wide * 0.16, X = (x + (soft(x / (wide * 0.8), z / (wide * 0.8), seed + 1) - 0.5) * k * 2) / wide, Z = (z + (soft(x / (wide * 0.8), z / (wide * 0.8), seed + 2) - 0.5) * k * 2) / wide, i = Math.floor(X), j = Math.floor(Z); let best = 9, second = 9, who = 0;
+  for (let a = i - 1; a <= i + 1; a += 1) for (let b = j - 1; b <= j + 1; b += 1) { const d = Math.hypot(a + 0.14 + 0.72 * hash(a, b, seed + 3) - X, b + 0.14 + 0.72 * hash(a, b, seed + 4) - Z); if (d < best) { second = best; best = d; who = hash(a, b, seed + 7); } else if (d < second) second = d; }
+  return [(second - best) * wide * 0.6, who];
+};
+const cone = (d, a, r, luck, it, seed) => { const mouth = it.mouth ?? 0.16, high = r * (it.steep ?? 0.42), gully = 1 - 0.16 * ridged(Math.cos(a) * 5 + 20, Math.sin(a) * 5 + 20 + d, seed + luck * 90, 3) * step(mouth, mouth + 0.25, d) * step(1.15, 0.7, d); if (d < mouth) return high * mix((1 - mouth) ** 1.7 * 0.62, (1 - mouth) ** 1.7, step(0.35, 0.96, d / mouth)); return high * Math.max(0, 1 - d) ** 1.7 * gully; };
+const veinAt = (x, z, it, seed) => { let most = 0, dip = 0; for (let n = 0; n < (it.nets ?? 2); n += 1) { const w = it.wide * (n ? 0.62 : 1), v = Math.abs(cloudy(x / w + n * 9, z / w, seed + n * 13, 2) - 0.5) * w * 2.2, half = it.half * (0.6 + 0.8 * soft(x / (w * 0.7), z / (w * 0.7), seed + 5)); const t = v / half; if (t < 2.4) { const up = step(2.4, 1.0, t) * step(0.0, 0.75, t); if (up > most) most = up; dip = Math.max(dip, step(0.62, 0.12, t)); } } return [most, dip]; };
+
+export const WILD_LAND = {
+  /** Mountains of fire with a mouth on top. `steep`: how high against how wide; `mouth`: how wide that is, of the whole. */
+  cones: (x, z, h, it, seed) => { let up = 0; each(x, z, it, seed, (d, dx, dz, r, luck) => { const a = Math.atan2(dz, dx), e = d * (1 + 0.10 * (soft(Math.cos(a) * 2 + 9, Math.sin(a) * 2 + 9, seed + luck * 70) - 0.5)); if (e < 1) up = Math.max(up, cone(e, a, r, luck, it, seed)); }, 1.2); return h + up; },
+  /** Tongues of lava that came to rest over one another, each with a broken wall `high` metres tall. */
+  flows: (x, z, h, { high, wide, many = 3 }, seed) => { let up = 0; for (let n = 0; n < many; n += 1) { const w = wide * (1 - n * 0.22), v = cloudy(x / w + n * 5.3, z / w, seed + n * 11, 3) + 0.022 * (soft(x / 7, z / 7, seed + 40 + n) - 0.5) + 0.010 * (soft(x / 2.6, z / 2.6, seed + 50) - 0.5), edge = 0.505 + n * 0.028; up += step(edge, edge + 0.010, v) * (0.82 + 0.35 * step(edge + 0.07, edge + 0.01, v)); } return h + (up / many) * high * 1.6; },
+  /** Rock that stands in tilted sheets: a long gentle back, then a sheer front. `way` in radians. */
+  blades: (x, z, h, { high, wide, long = 4, way = 0.7, some = 0.6, lean = 0.80 }, seed) => { const [u, v] = along(x, z, way, wide * 1.4, seed), row = Math.floor(v / wide), t = v / wide - row, cut = soft(u / (wide * long) + row * 3.7, row + 0.5, seed + 3), tall = step(1 - some, 1 - some + 0.22, cut) * (0.45 + 0.75 * hash(row, 5, seed)) * (0.72 + 0.42 * ridged(u / (wide * 0.9) + row * 5, row + 0.5, seed + 9, 3)); return h + high * tall * (t < lean ? (t / lean) ** 1.5 : 1 - step(lean, 1, t)); },
+  /** Long backs of soft rock that the wind has left between its furrows. */
+  yardangs: (x, z, h, { high, wide, long = 5, way = 0.7 }, seed) => { const [u, v] = along(x, z, way, wide * 1.2, seed), n = cloudy(u / (wide * long), v / wide, seed, 3), top = step(0.50, 0.585, n); return h + high * top * (0.55 + 0.6 * soft(u / (wide * long * 1.4), v / (wide * 2), seed + 4)) * (1 - 0.18 * ridged(u / (wide * 0.7), v / (wide * 0.22), seed + 6, 2)); },
+  /** Cracks beside each other, as in a glacier that bends. `some`: in how much of the land. */
+  crevasses: (x, z, h, { deep, wide, long = 7, way = 0.4, some = 0.4, half = 0.10 }, seed) => { const where = step(1 - some, 1 - some + 0.12, soft(x / (wide * 9), z / (wide * 9), seed + 8)); if (where <= 0) return h; const [u, v] = along(x, z, way, wide * 1.1, seed), row = Math.floor(v / wide), t = Math.abs(v / wide - row - 0.5), n = soft(u / (wide * long * 0.35) + row * 7.3, row + 0.5, seed + 3), gap = half * step(0.36, 0.66, n) * where; return gap < 0.012 ? h : h - deep * step(gap, gap * 0.35, t) * (0.6 + 0.4 * hash(row, 2, seed)); },
+  /** Pairs of long low ridges with a furrow between them, as where a shell of ice has cracked and healed over and over. */
+  veins: (x, z, h, it, seed) => { const [up, dip] = veinAt(x, z, it, seed); return h + it.high * (up - 0.75 * dip * (it.dip ?? 1)); },
+  /** Broken into flat pieces: `rim` metres pushed up where they meet (under 0: open cracks), each lying up to `odd` metres higher or lower than the next. */
+  pieces: (x, z, h, { wide, rim = 0.3, edge = 0.9, odd = 0, slope = 0.6 }, seed) => { const [off, who] = pieceAt(x, z, wide, seed); return h + rim * step(edge, edge * 0.12, off) + (who - 0.5) * 2 * odd * step(0, slope, off); },
+  /** Hills with round tops and broad valleys between them. */
+  downs: (x, z, h, { high, wide }, seed) => { const v = cloudy(x / wide, z / wide, seed, 5); return h + high * step(0.36, 0.74, v) ** 1.25; },
+  /** The land falls away towards one side, until it lies `deep` metres lower: a coast. */
+  coast: (x, z, h, { deep, wide, way = 0, off = 0 }, seed) => { const v = x * Math.sin(way) - z * Math.cos(way) + (cloudy(x / (wide * 1.6), z / (wide * 1.6), seed, 4) - 0.5) * wide * 2.6 - off; return h - deep * step(0, wide, v); },
+  /** Small hills that boiled up, with a sunken top. */
+  blisters: (x, z, h, it, seed) => { let up = 0; each(x, z, it, seed, (d, dx, dz, r) => { if (d < 1) up = Math.max(up, r * (it.steep ?? 0.5) * (step(1, 0.45, d) - 0.45 * step(0.42, 0.1, d))); }, 1); return h + up; },
+};
+/** Where a colour may lie that belongs to a shape: `where: [so many-th in `land`, what of it]` of a row of `ground`. From 0 to 1. */
+export const WILD_WHERE = {
+  /** On the floor of a mountain's mouth. */
+  mouth: (x, z, it, seed) => { let k = 0; each(x, z, it, seed, (d) => { k = Math.max(k, step((it.mouth ?? 0.16) * 0.8, (it.mouth ?? 0.16) * 0.3, d)); }, 1); return k; },
+  /** All over a mountain, most at its top. */
+  cone: (x, z, it, seed) => { let k = 0; each(x, z, it, seed, (d) => { k = Math.max(k, clamp(1.15 - d)); }, 1.2); return k; },
+  /** Down its sides, in tongues. */
+  runs: (x, z, it, seed) => { let k = 0; each(x, z, it, seed, (d, dx, dz, r, luck) => { const a = Math.atan2(dz, dx), v = soft(Math.cos(a) * 3.4 + 20 + d * 0.5, Math.sin(a) * 3.4 + 20, seed + luck * 90 + 5) + 0.10 * (soft(x / 9, z / 9, seed + 6) - 0.5); k = Math.max(k, step(0.70, 0.76, v) * step(1.25, 0.75, d) * step(0.10, 0.2, d)); }, 1.3); return k; },
+  vein: (x, z, it, seed) => { const [up, dip] = veinAt(x, z, it, seed); return clamp(up * 0.8 + dip); },
+  /** Where two pieces meet. */
+  seam: (x, z, it, seed) => step((it.edge ?? 0.9) * 1.3, (it.edge ?? 0.9) * 0.2, pieceAt(x, z, it.wide, seed)[0]),
+  /** Each piece for itself. */
+  piece: (x, z, it, seed) => pieceAt(x, z, it.wide, seed)[1],
+};

@@ -1,6 +1,7 @@
 /*! Open Historia — made worlds: how high the land lies and what colour it has © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Pure: a world's description in (worlds.js), heights and colours out. The same sums run in the page and in the worker. Metres, x east and z south.
 import { clamp, cloudy, hash, mix, ridged, rgb, soft, step } from "./noise.js";
+import { WILD_LAND, WILD_WHERE } from "./landWild.js";
 import { createTowns, islandOf, REACH } from "./towns.js";
 
 // Things that stand here and there: one in each square of `every` metres that has any. Calls back with how far from its middle (0 to 1, more is outside), its luck, and how large it is.
@@ -33,6 +34,7 @@ export const SHAPES = {
   dunes: (x, z, h, { high, wide, way = 0.6 }, seed) => { const u = (x * Math.cos(way) + z * Math.sin(way)) / wide + (cloudy(x / (wide * 3), z / (wide * 3), seed, 3) - 0.5) * 3.2, t = u - Math.floor(u), crest = t < 0.72 ? step(0, 0.72, t) : 1 - step(0.72, 1, t); return h + high * crest * (0.35 + 0.9 * soft(x / (wide * 2.2), z / (wide * 2.2), seed + 5)); },
   /** Deep winding valleys. */
   canyons: (x, z, h, { deep, wide, broad = 0.07 }, seed) => { const v = Math.abs(cloudy(x / wide, z / wide, seed, 3) - 0.5); return h - deep * step(broad, broad * 0.45, v) * (0.8 + 0.2 * step(broad * 0.6, 0, v)); },
+  ...WILD_LAND,
 };
 
 export const createLand = (say) => {
@@ -49,7 +51,7 @@ export const createLand = (say) => {
     return h;
   };
   // Colours: each row of `ground` covers what lies under it where it may (`above` and `below` the sea's height, `steep`, `flat`: [where there is none of it, where all of it]; `patch`: [how wide, from, to] of noise), softly.
-  const kinds = say.skins || ["sand", "grass", "rock", "gravel"], rows = say.ground.map((one, n) => ({ ...one, laid: Math.max(0, kinds.indexOf(one.skin ?? (one.steep ? "rock" : "sand"))), a: rgb(one.colours[0]), b: rgb(one.colours[1] || one.colours[0]), own: seed + 900 + n * 7, base: Number.isFinite(sea) && sea > -1e3 ? sea : 0 }));
+  const kinds = say.skins || ["sand", "grass", "rock", "gravel"], rows = say.ground.map((one, n) => ({ ...one, laid: Math.max(0, kinds.indexOf(one.skin ?? (one.steep ? "rock" : "sand"))), a: rgb(one.colours[0]), b: rgb(one.colours[1] || one.colours[0]), own_: one.own ?? 0, own: seed + 900 + n * 7, base: Number.isFinite(sea) && sea > -1e3 ? sea : 0 }));
   const paint = (x, z, y, up, out, at = 0, laid = null) => {
     let r = 0, g = 0, b = 0; if (laid) laid.fill(0); const jag = (soft(x / 5.5, z / 5.5, seed + 77) - 0.5);
     for (const one of rows) {
@@ -57,9 +59,10 @@ export const createLand = (say) => {
       if (one.patch && much > 0) { const [wide, from, to] = one.patch; much *= step(from, to, cloudy(x / wide, z / wide, one.own, 3)); } if (much <= 0) continue;
       // (`within`: only inside the crack that is so many-th in `land`. `rays`: [which craters in `land`, how far out in their own widths, how many of them are fresh]: what they threw out, in bright spokes.)
       if (one.within !== undefined) much *= step(0.05, 0.45, crackAt(x, z, say.land[one.within], seed + 101 * (one.within + 1)));
+      if (one.where) much *= WILD_WHERE[one.where[1]](x, z, say.land[one.where[0]], seed + 101 * (one.where[0] + 1));
       if (one.rays && much > 0) { const [of, reach, some] = one.rays; let lit = 0; each(x, z, { ...say.land[of], rough: 0 }, seed + 101 * (of + 1), (d, luck, r, _, dx, dz) => { if (luck < 1 - some) return; const l = Math.hypot(dx, dz) || 1, a = dx / l, b = dz / l, spoke = step(0.44, 0.80, soft(a * 4.5 + 20, b * 4.5 + 20, seed + r) + 0.3 * (soft(a * 13 + 40, b * 13 + 40, seed + 1) - 0.5)), near = step(1.9, 0.9, d); lit = Math.max(lit, near * 0.9, spoke * step(reach, 1, d) * (0.55 + 0.6 * soft(x / (r * 0.3), z / (r * 0.3), seed + 3))); }, reach); much *= Math.min(1, lit); } if (much <= 0) continue;
       const t = one.bands ? 0.5 + 0.5 * Math.sin((y + jag * 2.2 + 3 * soft(x / 60, z / 60, one.own + 1)) / one.bands) : cloudy(x / (one.wide || 26), z / (one.wide || 26), one.own + 2, 3), k = clamp((t - 0.5) * 1.7 + 0.5);
-      r = mix(r, mix(one.a[0], one.b[0], k), much); g = mix(g, mix(one.a[1], one.b[1], k), much); b = mix(b, mix(one.a[2], one.b[2], k), much); if (laid) { for (let n = 0; n < 4; n += 1) laid[n] *= 1 - much; laid[one.laid] += much; }
+      r = mix(r, mix(one.a[0], one.b[0], k), much); g = mix(g, mix(one.a[1], one.b[1], k), much); b = mix(b, mix(one.a[2], one.b[2], k), much); if (laid) { for (let n = 0; n < 4; n += 1) laid[n] *= 1 - much; laid[one.laid] += much; laid[4] = mix(laid[4], one.own_, much); }
     }
     out[at] = r; out[at + 1] = g; out[at + 2] = b;
   };
@@ -67,5 +70,7 @@ export const createLand = (say) => {
   const besides = (x, z) => { let off = 1e9; if (!say.towns) return off; for (const town of towns.near(x, z, REACH + 20)) { const lx = x - town.x, lz = z - town.z; for (const one of town.paved) off = Math.min(off, one(lx, lz)); for (const one of town.high) off = Math.min(off, one(lx, lz)); } for (const way of towns.linksNear(x, z, 12)) off = Math.min(off, way.off(x, z) - say.towns.bridge); return off; };
   /** Whether something with level ground of its own is put down there. */
   const taken = (x, z) => level.some((one) => Math.hypot(x - one.x, z - one.z) < one.r);
-  return { say, sea, seed, towns, height, paint, besides, taken };
+  /** How much of a shape's own part lies there (landWild.js WILD_WHERE): the `n`-th of `land`. */
+  const where = (n, what, x, z) => WILD_WHERE[what](x, z, say.land[n], seed + 101 * (n + 1));
+  return { say, sea, seed, towns, height, paint, besides, taken, where };
 };
