@@ -8,6 +8,7 @@ import { craftOf, createFly } from "../../../src/Game/Space/fly/scene.js";
 import { createLanding } from "../../../src/Game/Space/land/scene.js";
 import { createSkies } from "../../../src/Game/Space/land/skies.js";
 import { landAt } from "../../../src/Game/Space/port/plain.js";
+import { createAfoot } from "../../../src/Game/Space/walk/afoot.js";
 import { cityOf } from "../../../src/Game/Space/walk/plan.js";
 import { AGES, createFolk } from "../walk-test/cast.js";
 
@@ -77,10 +78,12 @@ const meet = () => {
 const press = () => { if (now.stage !== "down") return; const { mode, state } = landing; if (mode === "ship" && state.stage === "air") landing.land(); else if (mode === "ship" && state.stage === "landed") { if (landing.goOut()) lock(); } else if (mode === "foot" && landing.goIn() && document.pointerLockElement) document.exitPointerLock(); };
 const lock = () => { if (canvas.requestPointerLock) Promise.resolve(canvas.requestPointerLock()).catch(() => {}); };
 
-export const build = async ({ place = now.world, bars = WORLDS[now.world].bars || AGES[WORLDS[now.world].age].bars, city = cityOf({ ...AGES[WORLDS[now.world].age], bars }), base = WORLDS[now.world].base, sun = WORLDS[now.world].sun, home = "", ports = [], plain = null } = {}) => {
+export const build = async ({ place = now.world, bars = WORLDS[now.world].bars || AGES[WORLDS[now.world].age].bars, city = cityOf({ ...AGES[WORLDS[now.world].age], bars }), base = WORLDS[now.world].base, sun = WORLDS[now.world].sun, home = "", ports = [], plain = null, mines = false } = {}) => {
   await foundReady([now.ship]); // (How high it stands on its legs is measured from its own shape.)
   renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
-  const made = await placed(place, bars, base, sun, home), craft = craftOf(now.ship); if (plain) made.world = { ...made.world, plain: { ...plain, land: landAt(made.world.maps.base, plain.port) } }; skies = createSkies({ made, mark: base, bars }); fly = createFly(canvas, { place: made, calm, craft, on: renderer, heavens: skies.sky }); landing = createLanding({ fly, on: renderer, canvas, place: made, mark: base, city, craft, calm, full: now.full, painted: skies.painted, folk: "assets/", ports, start: () => new Worker("ground-worker.js", { type: "module" }) }); size(); return { fly, landing, renderer };
+  const made = await placed(place, bars, base, sun, home), craft = craftOf(now.ship); if (plain) made.world = { ...made.world, plain: { ...plain, land: landAt(made.world.maps.base, plain.port) } }; skies = createSkies({ made, mark: base, bars }); fly = createFly(canvas, { place: made, calm, craft, on: renderer, heavens: skies.sky }); // (With ore to mine he is on foot as in the game, with nobody about: walk/dig/.)
+  let foot = null; const feet = mines ? { begin: (on) => { foot = createAfoot({ ...on, place, base: "assets/", hour: 11.5, calm, mines: { room: () => 80, took: () => { now.took = (now.took || 0) + 1; } } }); now.foot = foot; return foot; }, moves: () => Boolean(foot), turn: (dt, tall) => { foot.step(dt, held, { tall }); foot.draw(); }, end: () => { foot?.dispose(); foot = null; } } : null;
+  landing = createLanding({ feet, fly, on: renderer, canvas, place: made, mark: base, city, craft, calm, full: now.full, painted: skies.painted, folk: "assets/", ports, start: () => new Worker("ground-worker.js", { type: "module" }) }); size(); return { fly, landing, renderer };
 };
 const pressed = () => { for (const [box, own] of [["worlds", now.world], ["ships", now.ship], ["fuller", String(now.full)]]) for (const one of $(box).children) one.setAttribute("aria-pressed", String(one.dataset.key === own)); };
 // (Another ship or another drawing: the ground is made again for it.)
