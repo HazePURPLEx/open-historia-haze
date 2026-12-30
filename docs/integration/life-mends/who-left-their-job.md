@@ -16,4 +16,6 @@ They count as much as a former leader did already (3 of 5), a head of state as b
 
 For the owner to say: the ministers under them (George Osborne, Wolfgang Schäuble, Bernard Cazeneuve and others) stand still in 2016, as nothing in the record says who followed. New ones would have to be written for the years after.
 
+![The Power page in January 2030, before and after](who-left-their-job.jpg)
+
 Tests: pretend AI only.
