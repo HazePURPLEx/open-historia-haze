@@ -8,9 +8,8 @@
 .oh-menu-button kbd { background: none; color: #c5cad0; font: inherit; font-weight: 400; }
 /* Along the bottom: his pages beside Menu, and the maps and the Advisor at the other corner, beside whatever drawer is open there. */
 .oh-along { background: #10141ad9; border-radius: 1.4rem; display: flex; gap: .1rem; padding: .2rem .3rem; }
-/* The second row, over the first. (`--oh-bars-up`: how much higher all that stands over them begins.) */
-.oh-clear { --oh-bars-up: 3rem; }
-.oh-along-own { bottom: calc(1.15rem + var(--oh-bars-up)); left: calc(1.4rem + env(safe-area-inset-left, 0px)); position: fixed; }
+/* (`--oh-bars-up`: how much higher all that stands over the bars begins, where there is a second row of them. There is one.) */
+.oh-clear { --oh-bars-up: 0rem; }
 .oh-along[data-side=right] { bottom: 1.15rem; position: fixed; right: calc(1.4rem + var(--oh-right-drawer-safe-offset, 0px)); }
 .oh-along button { align-items: center; background: none; border: 0; border-radius: 1.2rem; color: #e3e6e9; cursor: pointer; display: flex; font: inherit; font-size: 1rem; gap: .45rem; min-height: 2.17rem; padding: 0 .75rem; white-space: nowrap; }
 .oh-along button:hover { background: #ffffff17; }
@@ -18,6 +17,10 @@
 .oh-along button > i { color: #f0b63d; font-style: normal; font-variant-numeric: tabular-nums; font-weight: 700; }
 .oh-along[data-small] button { padding: 0 .55rem; }
 .oh-along[data-small] button > span { display: none; }
+.oh-menu[data-tight] { gap: .5rem; }
+.oh-menu[data-tight] .oh-menu-button.oh-menu-button { padding: 0; }
+.oh-menu[data-tight] .oh-menu-button > :is(span, kbd) { display: none; }
+.oh-menu[data-tight] .oh-along[data-small] button { padding: 0 .32rem; }
 /* Settings and the way out, on a plate of their own right under the path. */
 .oh-under-path { background: #10141ad9; border-radius: 1.4rem; display: flex; gap: .1rem; margin-top: .45rem; padding: .15rem .25rem; pointer-events: auto; text-shadow: none; width: fit-content; }
 .oh-clear .oh-under-path.oh-under-path.oh-under-path button { align-items: center; background: none; border: 0; border-radius: 1.2rem; color: #e3e6e9; cursor: pointer; display: flex; font: 500 .93rem Figtree, "Inter", system-ui, sans-serif; gap: .4rem; min-height: 1.85rem; padding: 0 .65rem; white-space: nowrap; }
@@ -85,3 +88,5 @@
 .oh-clear:has(.oh-flat):not(.oh-space-on) .oh-flat .oh-flat-top .oh-flat-watch { padding: .2rem .8rem; }
 /* (Whose maps they are stands over the zoom buttons, not on them.) */
 .oh-clear [data-atlas-credit] { margin-bottom: 6.3rem; }
+/* (Between a phone and a computer the zoom buttons are spread over the width: no plate behind them all.) */
+@media (max-width: 760px) { .oh-clear:has(.oh-flat):not(.oh-space-on) .oh-flat.oh-flat.oh-flat .oh-flat-zoom { background: none; padding: 0; } }
