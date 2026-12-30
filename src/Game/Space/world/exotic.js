@@ -23,7 +23,7 @@ export const EXOTIC = Object.freeze({
 // its `paint` and `sea`, with `water` (0 to 100) and `haze` in place of the world's own.
 const ball = (odd, paint, more = {}) => row("", { odd, side: [-0.74, 0.34, 0.52], paint, style: "patches", sea: [1, 1, 1], air: [55, 60, 0, 0], water: 0, haze: 0, ...more });
 export const HOME_LOOKS = Object.freeze({
-  kept: ball(11, ["#5c5e60", "#85868a", "#a5a6a8", "#2c4a5c"], { side: [-0.8, 0.22, 0.34], air: [52, 50, 0, 0] }),
+  kept: ball(11, ["#15191d", "#2a3138", "#4a5661", "#16303f"], { side: [-0.8, 0.22, 0.34], air: [52, 50, 0, 0] }),
   forge: ball(12, ["#0c0a0a", "#1c1817", "#332a26", "#ff7a22"], { side: [-0.7, 0.4, 0.45], air: [0, 40, 0, 0], style: "strata" }),
   mind: ball(13, ["#0e1114", "#1c2126", "#30383f", "#8fd0e4"], { wide: 1.1, side: [-0.75, 0.42, 0.45], air: [0, 40, 0, 0], style: "cracks" }),
   hurn: ball(14, ["#5c2312", "#a04a24", "#c27a48", "#6e2c18"], { side: [-0.8, 0.3, 0.3], air: [14, 55, 3, 0], style: "dunes" }),
