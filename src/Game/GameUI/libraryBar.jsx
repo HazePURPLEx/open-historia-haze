@@ -83,7 +83,7 @@ import { splitScenarioBundleImage, unresolvedBundleBackground } from "../../runt
 import { noteMissingBasemapTried, retryMissingBasemap } from "../../runtime/missingBasemap.js";
 import { zipBundle, looksLikeZip } from "../../runtime/bundleZip.js";
 import { SCENARIO_LICENSE_FILE, SCENARIO_LICENSE_TEXT } from "../../runtime/scenarioLicense.js";
-import { formatGameDateReadable, formatGameDateShort } from "../../runtime/gameDates.js";
+import { canKeepGameDate, formatGameDateReadable, formatGameDateShort } from "../../runtime/gameDates.js";
 import { getStoredLanguage } from "../../runtime/i18n.js";
 import { ECONOMIC_DISPLAY_CURRENCIES, normalizeEconomicDisplayCurrency } from "../../runtime/economicDisplayCurrency.js";
 import { splitBundleFiles } from "../../runtime/bundleFiles.js";
@@ -93,6 +93,7 @@ import { createLatestRequest } from "../../runtime/latestRequest.js";
 import { changedFields, followSavedFields, formDiffers } from "../../runtime/editorForm.js";
 import { createActivationHandOff } from "../../runtime/afterActivation.js";
 import { createWorkInProgress } from "../../runtime/workInProgress.js";
+import { isPersonOwner } from "../../runtime/personFunds.js";
 import { buildScenarioCountryOptions, seededWorldOf, withoutPersonRecord, worldWithFaction, worldWithPlayerGroup } from "../../runtime/newGameWorld.js";
 import { finishedForm } from "./startFormBuilder.jsx";
 import { formIssues, presetStatsOf } from "../../runtime/startForm.js";
@@ -665,6 +666,7 @@ const saveJsonBundleToDisk = async (bundle, fileName) => {
 // as it is typed; a passage over its limit is kept in the form, marked, and
 // Save waits until it is shortened or reset, so nothing the author wrote is
 // cut or thrown away behind their back.
+const NO_SUCH_DATE_TEXT = "The game date isn't a day on the calendar, so nothing was saved. Write it as YYYY-MM-DD, for example 2016-02-29.";
 const PROMPT_TOO_LONG_TEXT = "A prompt passage is longer than its limit. Shorten it or reset it in the Prompts tab to save.";
 // A scenario may bypass the limit (the Prompts tab's switch, bypassLengthLimit
 // on its prompt pack): nothing of it is over, and a new game from it warns the
@@ -1528,7 +1530,7 @@ const EDITOR_SECTION_BLURBS = Object.freeze({
   assets: "The cover and the files the map is drawn from.",
   music: "The hub's tracks it plays while a game opens, in the game, at war and in the war room.",
   languages: "Its own text in other languages, translated once by your AI and shipped with it.",
-  world: "Where play begins: the player's country, the date, the troops and the story so far.",
+  world: "Where play begins: who you play, the date, the troops and the story so far.",
   history: "The events that led to the start date.",
   politics: "Governments, parties and institutions.",
   stats: "The national stats every country is measured by.",
@@ -1870,7 +1872,7 @@ const EditorDrawer = ({
 
       {editorSection === "world" && (
         <>
-          <ScenarioStartingConditions formState={formState} onChange={onChange} countryOptions={countryOptions} kind={kind} formColumns={formColumns}
+          <ScenarioStartingConditions formState={formState} onChange={onChange} countryOptions={countryOptions} kind={kind} formColumns={formColumns} person={isPersonOwner(details.data?.world, details.data?.game?.country)}
             styles={{ editorCardStyle, editorCardTitleStyle, fieldLabelStyle, inputStyle }}/>
           <div style={editorCardStyle}>
             <div style={editorCardTitleStyle}>The story so far</div>
@@ -3212,6 +3214,11 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
     // Never written over the limit: serializing would drop the passage.
     if (promptsOverLimit(editorState.prompts)) {
       setEditorError(PROMPT_TOO_LONG_TEXT);
+      return false;
+    }
+    // Never a date no calendar has. (A scenario may have none: it then keeps its start date.)
+    if (!canKeepGameDate(editorState.gameDate, editorDetails.data?.game?.gameDate) && !(editorKind === "scenario" && !String(editorState.gameDate ?? "").trim())) {
+      setEditorError(NO_SUCH_DATE_TEXT);
       return false;
     }
     // Never a start form kept half made: what it needs is said, and nothing is saved.
