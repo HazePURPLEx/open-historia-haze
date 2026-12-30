@@ -53,6 +53,19 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Game/Space/cities/inCity.js, walk/finish.js, talk/night.js: programs made beside the game
+  {
+    id: "2026-12-alien-cities-without-stops",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Fewer stops in the cities of other peoples",
+      items: [
+        "Walking in the cities of the Hurn, the Ouranth, the Ordin, the Kessari, the Naiun, the Velune and the green Liss should stop less: when their people come, when the lamps are lit at dusk or go out at dawn, and as you come in.",
+        "Their people are seen once they are ready, so the last of them may come a moment later than before.",
+      ],
+    }],
+  },
   // Report 306: SceneMaker/js/main.js hands the game's downloads on.
   {
     id: "2027-01-save-as-a-file",
