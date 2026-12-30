@@ -112,6 +112,17 @@ export const isBusyErrorPayload = (error) => {
 // The codes that say the allowance or the balance is gone (OpenAI's).
 const QUOTA_SPENT_CODES = new Set(["insufficient_quota", "billing_hard_limit_reached", "billing_not_active"]);
 
+// Of those, the key has no money left: HTTP 402 (Payment Required: OpenRouter's "Insufficient credits", DeepSeek's
+// "Insufficient Balance"), one of the codes above, or Anthropic's sentence, which comes with a 400 and no code. It
+// does not come back at a time of day, only when the player adds credit, so it is told and waited out otherwise than
+// a day's allowance (fallbackRunner.js).
+const isOutOfCredit = (code, error) => {
+    if (quotaIdsOf(error && typeof error === "object" ? error : null).length) return false;
+    return code === 402
+        || ["code", "type"].some((key) => QUOTA_SPENT_CODES.has(String(errorNodeOf(error)?.[key] ?? "").toLowerCase()))
+        || /credit balance/i.test(errorPayloadText(error));
+};
+
 // Matched against the whole serialized error, because the decisive evidence is
 // often not in `message` at all but in Google's quota id
 // ("GenerateRequestsPerDayPerProjectPerModel-FreeTier"). No trailing \b: the ids
@@ -188,6 +199,7 @@ export const classifyProviderFailure = ({ status, payload } = {}) => {
     // First: it is not the entry's fault, and the next entry may fit it. The
     // wording is kept — contextWindow.js reads the numbers out of it.
     if (isContextWindowErrorPayload(error)) return { kind: "tooBig", reason: text };
+    if (isOutOfCredit(code, error)) return { kind: "spent", reason: "no credit left", noCredit: true };
     if (isQuotaExhaustedPayload(payload)) return { kind: "spent", reason: "used today's allowance" };
     if (code === 429) return { kind: "rateLimited", reason: "rate limited", waitMs: retryDelayMsFromPayload(payload) };
     if (code === 401 || code === 403 || saysBadKey(error) || BAD_KEY_TEXT.test(text)) return { kind: "unusable", reason: `key rejected (${code || "no status"})` };
@@ -195,6 +207,17 @@ export const classifyProviderFailure = ({ status, payload } = {}) => {
     if (code === 404) return { kind: "unusable", reason: "not found (404): check the endpoint address" };
     if (BUSY_HTTP_STATUSES.has(code) || isBusyErrorPayload(error)) return { kind: "busy", reason: "busy" };
     return { kind: "other", reason: text };
+};
+
+// What the player reads when the key has no credit, or when the provider's server broke down (a 5xx that is not
+// "busy"): whose trouble it is and what to do, with the provider's own words after it. Anything else keeps the
+// provider's words alone.
+export const refusalSaid = (providerLabel, detail, { failure, status } = {}) => {
+    const words = String(detail ?? "").trim();
+    const quoted = words ? ` It said: "${words.replace(/[.\s]+$/, "")}."` : "";
+    if (failure?.noCredit) return `${providerLabel} says there is no credit left on your key. Add credit on the provider's own page, then try again.${quoted}`;
+    if (failure?.kind === "other" && Number(status) >= 500) return `${providerLabel} had an error of its own (${status}). Nothing is wrong with your game or your key: try again in a minute.${quoted}`;
+    return words;
 };
 
 // Whether a provider should ask the same entry again, or give up and let the

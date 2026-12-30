@@ -16,6 +16,7 @@ import { withSumsBegun } from "../../../runtime/countrySums.js";
 import { ADVISOR_PROMPT_EVENT } from "../../../runtime/quickCommands.js";
 import { useUnseenEventIds } from "../useUnseenEvents.js";
 import { OneWindow } from "../window/OneWindow.jsx";
+import { ReadFirst } from "../window/ReadFirst.jsx";
 import { GovernmentPanel } from "../government.jsx";
 import { governmentHand, bodiesOf } from "../../../runtime/government.js";
 import { askAdvisor } from "../../../runtime/quickCommands.js";
@@ -86,7 +87,7 @@ export function PowerScreen({ onClose }) {
         {chips.map((country) => <button type="button" key={country} aria-pressed={country === place} onClick={() => go({ place: country, person: "" })} data-no-translate>{polityDisplayName(country)}</button>)}
         <select aria-label="Another country" value="" onChange={(event) => event.target.value && go({ place: event.target.value, person: "" })}><option value="">Another country</option>{others.map((country) => <option key={country} value={country} data-no-translate="">{polityDisplayName(country)}</option>)}</select>
       </div>}>
-        {unread ? <p>Finish reading the latest events first. This page has what came of them.</p> : <>
+        {unread ? <ReadFirst onClose={onClose} /> : <>
         {tab === "standing" && <StandingTab grip={view.grip} coming={view.coming} done={view.done} elsewhere={view.elsewhere} names={polityDisplayName} onPlace={(country) => go({ place: country, stand: "" })} onTab={(key) => go({ tab: key })}
           ways={ways} way={way} onWay={(key) => go({ way: key, stand: "" })}>
           {way === "stand" ? <StandPart key={`${place}:${at.stand || ""}`} world={world} place={place} when={when} player={player} round={round} leads={view.grip.leads} mine={view.mine} wanted={at.stand || ""} />

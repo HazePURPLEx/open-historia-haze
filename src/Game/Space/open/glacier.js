@@ -8,8 +8,8 @@ vec3 plate_(vec2 p){vec2 i=floor(p),f=fract(p);float a=9.,b=9.;vec2 id=vec2(0.);
 export const iceOf = ([low, mid, high, patch]) => { const white = mix(high, [0.86, 0.92, 0.97], 0.35), deep = mix(low, patch, 0.35), blue = mix(low, mid, 0.55); return `{float h_=vAt.y+dot(vAt.xz,vAt.xz)/(2.*globe)+zero+22.*(wide.g-.5)+9.*(mid.b-.5),px_=max(length(gx),length(gy)),wall_=smoothstep(.10,.30,steep+.06*(mid.r-.5));
   // (Snow, in long low drifts across the wind, a little grey where it is thin.)
   vec3 snow_=mix(${three(mix(white, mid, 0.3))},${three(white)},smoothstep(.32,.62,wide.r*.45+mid.r*.35+fine.g*.2))*(.88+.12*fine.r+.06*(tiny.r-.5)*some);float ridge_=dot(g,vec2(.86,.51))*3.1+(mid.g-.5)*16.+(fine.r-.5)*3.;
-  // (Swept ice.)
-  float clear_=smoothstep(.52,.60,wide.g*.46+mid.b*.30+vast.r*.24+.05*(fine.g-.5))*(1.-wall_)*(1.-smoothstep(.02,.08,steep));vec3 ice_=mix(${three(deep)},${three(blue)},smoothstep(.3,.7,mid.r*.6+fine.b*.4))*(.8+.3*wide.b);
+  // (Swept ice. By noise of four sizes, one of them turned: from high up the same patches lay in rows.)
+  float clear_=smoothstep(.56,.64,wide.g*.28+texture2D(grain,vec2(.8*g.x+.6*g.y,.8*g.y-.6*g.x)*.00137+.4).g*.36+mid.b*.22+vast.r*.22+.05*(fine.g-.5))*(1.-wall_)*(1.-smoothstep(.02,.08,steep));vec3 ice_=mix(${three(deep)},${three(blue)},smoothstep(.3,.7,mid.r*.6+fine.b*.4))*(.8+.3*wide.b);
   float crack_=0.;if(px_<1.2){vec2 at_=g+.9*(mid.rg-.5)+.12*(fine.rg-.5);vec3 one=plate_(at_*.31),two=plate_(at_*1.3+7.);float w_=.035+px_*.4;crack_=max(smoothstep(w_,0.,one.x),.55*smoothstep(w_*1.6,0.,two.x)*smoothstep(.4,.7,mid.a+.2*(fine.g-.5)))*smoothstep(1.2,.2,px_);ice_*=.86+.28*one.y;}ice_=mix(ice_,${three(white)}*.8,crack_*.7);
   // (Its walls: year upon year of snow pressed to ice, dark lines of dust between, and hollows where it has run and frozen again.)
   vec2 side_=N.xz*N.xz/max(1e-4,dot(N.xz,N.xz));float run_=texture2D(grain,vec2(g.y*.021+.09*wide.r,h_*.0085+.05*wide.b)).r*side_.x+texture2D(grain,vec2(g.x*.021+.09*wide.r,h_*.0085+.05*wide.b)).r*side_.y,thin_=texture2D(grain,vec2(g.y*.09,h_*.031+.3)).g*side_.x+texture2D(grain,vec2(g.x*.09,h_*.031+.3)).g*side_.y;

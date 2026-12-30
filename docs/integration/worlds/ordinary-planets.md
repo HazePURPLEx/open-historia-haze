@@ -56,3 +56,27 @@ Tells the AI: none.
 Blocks or limits: nobody walks through the big rocks and the pieces of ice (`solid` in `walk/scatter.js`). People walk through the trunks of the new trees until the owner has said what they want: one switch, `TRUNKS`, in the same file.
 
 Added beyond "assets": land of its own in place of the shared hills, new ground for ice, salt, lava and black rock, waves on the seas of these worlds, loose stones in the planet's own colour, and trees from other worlds on green ones.
+
+## Played through, 30 Dec
+
+Branch `worlds/ordinary-planets-mends`. Every kind of planet was walked over in the test page, bare and greened, with feet, rocks and stones measured against the drawn ground. Fourteen kinds were then flown down to by day, two by night, five greened, two with a colony, with pictures at four heights and on foot.
+
+Found and mended:
+
+- **Feet up to 1.4 m in the ground in narrow gullies.** The walker went by points 1.5 m apart and the ground is drawn by points about 1.3 m apart. He now goes by the very triangles that are drawn (`netUnder` in `open/tiles.js`, used by `land/lie.js`), on every world but those with columns, which keep the old net.
+- **Stones hanging over the lip of a cliff by up to 60 cm.** `edge` in `walk/strewn.js` looks to all four sides. Worst since: 21 cm.
+- **The same rocks in the same spots at every landing place of every ordinary planet.** The seed was 0 for all. It now comes from the world and the place (`strews` in `open/ordinary.js`). Themed worlds, homes and our Sun's keep 0, so theirs lie as before.
+- **Nearly every thin sky the same grey, and dark planets lost in haze.** `airOf(bars, soil, own)` in `walk/air.js`: over an ordinary world the dust has the world's colour, and is thinner over dark ground.
+- **Snow under a red sun looked like sand, blue slate looked brown.** `whiteOf` in `walk/air.js`: what the eye takes for white goes by the sunlight as well there.
+- **A planet found without air kept a black sky by day once it was given air**, unless that air was ours. `createHeavens` in `walk/heavensOn.js` went by how much *our* sky it was. This holds for every such world, not only ordinary ones. Ordinary worlds of ice get a clear blue sky then (`COLD` in `walk/heavens.js`): under a pale one of another colour their snow had no shadows.
+- **Patches of bare ice lay in rows from high up.** One of the four noises in `open/glacier.js` is turned now.
+
+- **On planets without air the sky turned grey-blue as soon as the ship lifted off, with a white line or a notch along the horizon.** The world as it is drawn from space showed behind the ground: its thin rim of air filled the sky, and its ball stood out over the edge. `bared` in `fly/planet.js` takes both away low down (set in `land/scene.js`).
+
+Walked in the built game too: 61 Cygni III at night (getting out, walking), Lacaille 9352 V by day (getting out, walking, lifting off). No errors.
+
+No fault after all: a see-through ship below 400 m. The pictures were taken before the ground had faded in; give it 0.9 s first.
+
+Windows' compiler, whole ground shader: grey-blue slate 0.68 s, dirty ice 0.56 s.
+
+Tools, in the project's own files under `ordinary-planets/tools/play/`: `probe.mjs` (measures), `kinds.mjs` (one planet of each kind), `down.mjs` (a way down with pictures; `HIGH=-20` for night, `PLOTS=2028` for a colony), `ab.py` and `grid.py` (sheets).

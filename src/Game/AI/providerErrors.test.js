@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import {
   busyProviderMessage,
   classifyProviderFailure,
+  refusalSaid,
   errorPayloadText,
   isBusyErrorPayload,
   isQuotaExhaustedPayload,
@@ -658,4 +659,27 @@ test("an endpoint that could not read its model's tool call: the same answer ask
   const main = readFileSync(new URL("./main.jsx", import.meta.url), "utf8");
   assert.match(main, /if \(structuredMode === "tool" && allowJsonSchemaFallback && isToolCallParseFailure\(detail\)\) \{[\s\S]{0,200}structuredMode = "json_schema";\n\s*continue;/);
   assert.match(main, /&& isToolCallParseFailure\(errorPayloadText\(streamedError\)\)\) \{[\s\S]{0,200}structuredMode = "json_schema";\n\s*continue;/, "and inside a stream");
+});
+
+test("a key with no credit left is told apart from a day's allowance that is used up", () => {
+  const of = (status, error) => classifyProviderFailure({ status, payload: { error } });
+  for (const [status, error] of [
+    [402, { message: "Insufficient credits. Add more" }],
+    [402, { message: "Insufficient Balance" }],
+    [429, { code: "insufficient_quota", message: "You exceeded your current quota, please check your plan and billing details." }],
+    [400, { type: "invalid_request_error", message: "Your credit balance is too low to access the Anthropic API." }],
+  ]) assert.deepEqual([of(status, error).kind, of(status, error).noCredit], ["spent", true], error.message);
+  const day = of(429, { message: "Quota exceeded", details: [{ violations: [{ quotaId: "GenerateRequestsPerDayPerProjectPerModel-FreeTier" }] }] });
+  assert.deepEqual([day.kind, day.noCredit], ["spent", undefined]);
+  assert.equal(of(429, { message: "Rate limit reached" }).kind, "rateLimited");
+});
+
+test("the player is told whose trouble it is: no credit, or the provider's server", () => {
+  const credit = classifyProviderFailure({ status: 402, payload: { error: { message: "Insufficient credits." } } });
+  assert.match(refusalSaid("OpenAI", "Insufficient credits.", { failure: credit, status: 402 }), /^OpenAI says there is no credit left on your key\. Add credit .* It said: "Insufficient credits\."$/);
+  const broke = classifyProviderFailure({ status: 500, payload: { error: { message: "Internal server error" } } });
+  assert.match(refusalSaid("OpenAI", "Internal server error", { failure: broke, status: 500 }), /^OpenAI had an error of its own \(500\)\. .* It said: "Internal server error\."$/);
+  // Anything else keeps the provider's own words.
+  const odd = classifyProviderFailure({ status: 400, payload: { error: { message: "Unknown name \"foo\"." } } });
+  assert.equal(refusalSaid("OpenAI", "Unknown name \"foo\".", { failure: odd, status: 400 }), "Unknown name \"foo\".");
 });

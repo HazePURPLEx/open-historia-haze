@@ -176,6 +176,9 @@ test("the Wars page has his own army on it, and what changed says it", () => {
   assert.match(card.armies[0].text, /^Yours, worth about 60,000 soldiers\. Fresh\.$/);
   assert.deepEqual(card.yours.map(({ text, country }) => [text, country]), [["40,000 guards of Zed Guard", ARMY]]);
   assert.match(warsChanged(w, on)[0], /^The Vanguard went to war with Small\./);
+  // Who came in against him is said with it.
+  const [war] = on.wars.filter((one) => one.own), more = { ...on, wars: on.wars.map((one) => (one === war ? { ...war, fight: { ...war.fight, news: [...war.fight.news, { date: war.fight.on, who: "Big", did: "joined", side: 1 }] } } : one)) };
+  assert.match(warsChanged(w, more)[0], / Big came in on Small's side\.$/);
 });
 
 test("nobody fighting is said so, and what it holds is still his", () => {

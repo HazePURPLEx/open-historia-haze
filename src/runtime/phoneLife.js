@@ -224,7 +224,10 @@ export const businessesOf = (world, player = "") => {
     if (growing && month < 0) alerts.push(firmSays(venture, { owners, routines, held: holds })?.says || "It's losing money.");
     const short = needed > 0 && staffCover(venture, boost) < 1 ? `Short of staff: it has ${Number(venture.staff) || 0} and needs ${needed}.` : "";
     if (short) alerts.push(short);
-    if (growing && venture.quality < 40) alerts.push("Its quality is low, so people are leaving.");
+    // (One that grows past what its people can look after stops there, and falls back, month after month: said before it does.)
+    const soon = grows > 0 && !short ? staffNeeded({ ...venture, audience: venture.audience + grows }, boost) : 0;
+    if (soon > (Number(venture.staff) || 0)) alerts.push(`It's about to outgrow its people. With ${soon} on its staff it would keep growing.`);
+    if (growing && venture.quality < 40) alerts.push(grows > 0 ? "Its quality is low, so fewer people stay." : "Its quality is low, so people are leaving.");
     if ((isPlace(venture) || isClientWork(venture)) && priceOver(venture) > 1.05) alerts.push("It charges more than people think it's worth.");
     // (One this full gains and loses a few from count to count, with no room for more: that is not shrinking.)
     const full = (isPlace(venture) || isClientWork(venture)) && venture.audience >= reachOf(venture) * 0.95;

@@ -18,6 +18,20 @@ export const longOf = (cut, radius) => (radius * Math.PI) / 2 / 2 ** cut;
 /** How often a square is cut at most: until its points lie about a metre apart. */
 export const cutsOf = (radius) => Math.max(4, Math.round(Math.log2((radius * Math.PI) / 2 / (SIDE * 1.3))));
 
+/** The same for a world with that theme: a rim between two pools is narrower than a step. */
+export const finestOf = (radius, theme = null) => cutsOf(radius) + (theme?.springs || theme?.steps ? 1 : 0);
+/** The ground just as the finest pieces have it: the same points, and between them the same two triangles to a square. `ask(x, y, z, step)`: heights.at. Gives { high(x, y, z), water(x, y, z), forget }, for places on a globe of length 1. */
+export const netUnder = (ask, radius, cut, most = 60000) => {
+  const many = 2 ** cut * SIDE, step = longOf(cut, radius) / SIDE, points = new Map(), out = [0, 0, 0], p = [0, 0, 0];
+  const point = (face, i, j) => { const key = (face * (many + 1) + i) * (many + 1) + j; let one = points.get(key); if (!one) { if (points.size > most) points.clear(); placeOf(face, -1 + (i * 2) / many, -1 + (j * 2) / many, p); const it = ask(p[0], p[1], p[2], step); one = [it.high, it.water]; points.set(key, one); } return one; };
+  const between = (k) => (x, y, z) => {
+    faceAt(x, y, z, 1, out, true); const u = ((out[1] / Q + 1) / 2) * many, v = ((out[2] / Q + 1) / 2) * many, i = Math.min(many - 1, Math.max(0, Math.floor(u))), j = Math.min(many - 1, Math.max(0, Math.floor(v))), s = u - i, t = v - j, face = out[0];
+    if ((i + j) % 2) { const b = point(face, i + 1, j)[k], c = point(face, i, j + 1)[k]; if (s + t < 1) { const a = point(face, i, j)[k]; return a + (b - a) * s + (c - a) * t; } const d = point(face, i + 1, j + 1)[k]; return d + (c - d) * (1 - s) + (b - d) * (1 - t); }
+    const a = point(face, i, j)[k], d = point(face, i + 1, j + 1)[k]; if (s > t) { const b = point(face, i + 1, j)[k]; return a + (b - a) * s + (d - b) * t; } const c = point(face, i, j + 1)[k]; return a + (c - a) * t + (d - c) * s;
+  };
+  return { high: between(0), water: between(1), forget: () => points.clear() };
+};
+
 // The same net for every piece: its squares, and round it an apron that hangs down, so that no gap shows beside a coarser piece.
 const clamp_ = (v, most) => (v < 0 ? 0 : v > most ? most : v), row = SIDE + 1, ROUND = []; for (let n = 0; n < SIDE; n += 1) ROUND.push(n); for (let n = 0; n < SIDE; n += 1) ROUND.push(n * row + SIDE); for (let n = SIDE; n > 0; n -= 1) ROUND.push(SIDE * row + n); for (let n = SIDE; n > 0; n -= 1) ROUND.push(n * row);
 export const POINTS = row * row + ROUND.length;
@@ -28,19 +42,22 @@ export const PERIOD = 10000; // (In metres: after so many the ground's grain beg
 export const makePiece = (heights, name) => {
   const [face, cut, i0, j0] = readName(name), { radius } = heights, s = 2 / 2 ** cut, long = longOf(cut, radius), step = long / SIDE, wide = SIDE + 3, many = wide * wide, places = new Float64Array(many * 3), high = new Float64Array(many), water = new Float64Array(many), p = [0, 0, 0], middle = [0, 0, 0];
   const position = new Float32Array(POINTS * 3), normal = new Float32Array(POINTS * 3), hue = new Float32Array(POINTS * 3), spot = new Float32Array(POINTS * 2), low = new Float32Array(POINTS * 2), over_ = new Float32Array(POINTS).fill(99), patch = new Float32Array(POINTS * 2), near = heights.plates ? new Float32Array(POINTS * 3) : null, from = near && new Float32Array(POINTS * 3); let least = Infinity, most = -Infinity, wet = false; const tall = heights.columns && cutsOf(radius) - cut < SIZES ? new Float32Array(many * 3) : null;
+  // (On a world with straight edges a point beside one is moved onto it: `onto`, how far along and across.)
+  const onto = heights.onto ? new Float32Array(many * 2) : null, move = [0, 0];
   for (let j = -1; j <= SIDE + 1; j += 1) for (let i = -1; i <= SIDE + 1; i += 1) {
-    placeOf(face, -1 + (i0 + i / SIDE) * s, -1 + (j0 + j / SIDE) * s, p); const inside = i >= 0 && j >= 0 && i <= SIDE && j <= SIDE, it = heights.at(p[0], p[1], p[2], step, inside), n = (j + 1) * wide + i + 1; high[n] = it.high; water[n] = it.water; if (tall) tall.set([it.high - it.level, it.wall, it.free], n * 3); places[n * 3] = p[0]; places[n * 3 + 1] = p[1]; places[n * 3 + 2] = p[2];
+    const n = (j + 1) * wide + i + 1, a_ = -1 + (i0 + i / SIDE) * s, b_ = -1 + (j0 + j / SIDE) * s; placeOf(face, a_, b_, p); if (onto) { heights.onto(p[0], p[1], p[2], step, move, (i % SIDE ? 0 : 1) + (j % SIDE ? 0 : 2)); onto[n * 2] = move[0]; onto[n * 2 + 1] = move[1]; if (move[0] || move[1]) placeOf(face, a_ + move[0] / radius / Q, b_ + move[1] / radius / Q, p); }
+    const inside = i >= 0 && j >= 0 && i <= SIDE && j <= SIDE, it = heights.at(p[0], p[1], p[2], step, inside); high[n] = it.high; water[n] = it.water; if (tall) tall.set([it.high - it.level, it.wall, it.free], n * 3); places[n * 3] = p[0]; places[n * 3 + 1] = p[1]; places[n * 3 + 2] = p[2];
     if (inside) { hue.set(it.hue, (j * row + i) * 3); patch.set(it.patch, (j * row + i) * 2); if (it.high < least) least = it.high; if (it.high > most) most = it.high; if (it.water > it.high) wet = true; }
   }
-  // (On a world of plates the ground itself depends on how far apart its points lie: what the coarser piece has at every second of them is asked for, or its edge would stand over or under this one like a wall.)
-  let rough = high; if (near && cut > 0) { rough = Float64Array.from(high); for (let j = 0; j <= SIDE; j += 2) for (let i = 0; i <= SIDE; i += 2) { const n = (j + 1) * wide + i + 1; rough[n] = heights.at(places[n * 3], places[n * 3 + 1], places[n * 3 + 2], step * 2).high; } }
+  // (Where the points lie on the edges, the coarser piece is as the ground is with its own fineness, all the way between them too. On a world of plates the ground itself depends on how far apart its points lie: what the coarser piece has at every second of them is asked for, or its edge would stand over or under this one like a wall.)
+  let rough = high; if (onto && cut > 0 && step < 30) { rough = Float64Array.from(high); for (let j = 0; j <= SIDE; j += 1) for (let i = 0; i <= SIDE; i += 1) { const n = (j + 1) * wide + i + 1; rough[n] = heights.at(places[n * 3], places[n * 3 + 1], places[n * 3 + 2], step * 2, false).high; } } else if (near && cut > 0) { rough = Float64Array.from(high); for (let j = 0; j <= SIDE; j += 2) for (let i = 0; i <= SIDE; i += 2) { const n = (j + 1) * wide + i + 1; rough[n] = heights.at(places[n * 3], places[n * 3 + 1], places[n * 3 + 2], step * 2).high; } }
   middleOf(face, cut, i0, j0, middle); const mid = radius + high[((SIDE >> 1) + 1) * wide + (SIDE >> 1) + 1]; for (let n = 0; n < 3; n += 1) middle[n] *= mid;
   const at = (n, a) => places[n * 3 + a] * (radius + high[n]) - middle[a], sx = (((-1 + i0 * s) * Q * radius) % PERIOD + PERIOD) % PERIOD, sy = (((-1 + j0 * s) * Q * radius) % PERIOD + PERIOD) % PERIOD, range = long * 2 * ((heights.columns && CLOSE[cutsOf(radius) - cut]) || REACH);
   for (let j = 0; j <= SIDE; j += 1) for (let i = 0; i <= SIDE; i += 1) {
     const n = (j + 1) * wide + i + 1, o = j * row + i, ax = at(n + 1, 0) - at(n - 1, 0), ay = at(n + 1, 1) - at(n - 1, 1), az = at(n + 1, 2) - at(n - 1, 2), bx = at(n + wide, 0) - at(n - wide, 0), by = at(n + wide, 1) - at(n - wide, 1), bz = at(n + wide, 2) - at(n - wide, 2); let nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
-    position[o * 3] = at(n, 0); position[o * 3 + 1] = at(n, 1); position[o * 3 + 2] = at(n, 2); normal[o * 3] = nx; normal[o * 3 + 1] = ny; normal[o * 3 + 2] = nz; over_[o] = Math.min(99, high[n] - water[n]); spot[o * 2] = sx + i * step; spot[o * 2 + 1] = sy + j * step;
+    position[o * 3] = at(n, 0); position[o * 3 + 1] = at(n, 1); position[o * 3 + 2] = at(n, 2); normal[o * 3] = nx; normal[o * 3 + 1] = ny; normal[o * 3 + 2] = nz; over_[o] = Math.min(99, high[n] - water[n]); spot[o * 2] = sx + i * step + (onto ? onto[n * 2] : 0); spot[o * 2 + 1] = sy + j * step + (onto ? onto[n * 2 + 1] : 0);
     // (A coarser piece has every second point. Between two of them it goes straight, over a square along the same corner as its net.)
-    const io = i % 2, jo = j % 2; let over = 0; if (io && jo) { const way = ((i - 1) / 2 + (j - 1) / 2 + (i0 % 2) * (SIDE / 2) + (j0 % 2) * (SIDE / 2)) % 2; over = way ? (rough[n - wide + 1] + rough[n + wide - 1]) / 2 : (rough[n - wide - 1] + rough[n + wide + 1]) / 2; } else if (io) over = (rough[n - 1] + rough[n + 1]) / 2; else if (jo) over = (rough[n - wide] + rough[n + wide]) / 2; else over = rough[n];
+    const io = i % 2, jo = j % 2; let over = 0; if (onto) over = rough[n]; else if (io && jo) { const way = ((i - 1) / 2 + (j - 1) / 2 + (i0 % 2) * (SIDE / 2) + (j0 % 2) * (SIDE / 2)) % 2; over = way ? (rough[n - wide + 1] + rough[n + wide - 1]) / 2 : (rough[n - wide - 1] + rough[n + wide + 1]) / 2; } else if (io) over = (rough[n - 1] + rough[n + 1]) / 2; else if (jo) over = (rough[n - wide] + rough[n + wide]) / 2; else over = rough[n];
     low[o * 2] = cut > 0 ? high[n] - over : 0; low[o * 2 + 1] = range;
   }
   // (Not far off under a clear sea: looked at along its edge the apron would show there as a line on the water.)

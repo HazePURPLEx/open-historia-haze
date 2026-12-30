@@ -1334,7 +1334,7 @@ const MenuRow = ({ action, children, description, emptyText, icon, title, layout
           {cards[0]}
         </div>
       ) : (
-        <div className={layout === "recent" ? "oh-menu-recent-strip" : undefined} style={isMobile
+        <div className={layout === "recent" ? "oh-menu-recent-strip" : undefined} style={layout === "recent" ? undefined : isMobile
           ? { display: "flex", gap: "0.9rem", overflowX: "auto", paddingBottom: "0.35rem", scrollbarWidth: "thin" }
           : { display: "grid", gap: "1rem", gridTemplateColumns: LIBRARY_GRID_TEMPLATE }}>
           {children}
@@ -1505,7 +1505,7 @@ const LibraryCollection = ({ children, controls, description, emptyText, title, 
       </div>
       {hasChildren ? (
         <div className={kind==="game"?"oh-menu-campaign-list":"oh-menu-scenario-grid"}>
-          {kind==="game" && <div className="oh-menu-campaign-list-header" aria-hidden="true"><span>Country</span><span>Scenario</span><span>Date</span><span>Round</span><span/></div>}
+          {kind==="game" && <div className="oh-menu-campaign-list-header" aria-hidden="true"><span>Playing as</span><span>Scenario</span><span>Date</span><span>Round</span><span/></div>}
           {children}
         </div>
       ) : (
@@ -3694,6 +3694,8 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
   // When set, the country picker refines the country of this already-active game
   // (the Apply-&-Play flow) instead of creating a brand new game.
   const [playGameId, setPlayGameId] = useState(null);
+  // (Where a person is all one can start as, the window is as tall as that form, not as the map of countries.)
+  const formOnly = !playGameId && pickerStartOptions.length === 1 && pickerStartOptions[0] === "person";
   // Step two of the new-game dialog: the chosen country waits here while the
   // player picks a difficulty.
   const [difficultyPick, setDifficultyPick] = useState(null);
@@ -4480,6 +4482,7 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
               keyboard came up for the search box, and squeezed its map
               (mobileUi.js SCREEN_HEIGHT). */}
           <div
+            className="oh-menu-face"
             onClick={(e) => e.stopPropagation()}
             style={{
               ...themeSurfaceStyle,
@@ -4487,15 +4490,14 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
               border: "1px solid rgba(255,255,255,0.14)",
               boxShadow: "0 24px 64px rgba(0,0,0,0.85), 0 0 0 1px rgba(255,255,255,0.06)",
               borderRadius: 18,
-              width: difficultyPick ? "min(460px, 92vw)" : isMobile ? "min(640px, 94vw)" : "min(1120px, 95vw)",
+              width: difficultyPick ? "min(460px, 92vw)" : formOnly ? "min(640px, 94vw)" : isMobile ? "min(640px, 94vw)" : "min(1120px, 95vw)",
               maxHeight: isMobile ? `calc(${SCREEN_HEIGHT} - 1.5rem - ${SAFE_TOP} - ${SAFE_BOTTOM})` : "88vh",
-              height: isMobile || difficultyPick ? undefined : "min(720px, 86vh)",
+              height: isMobile || difficultyPick || formOnly ? undefined : "min(720px, 86vh)",
               marginTop: isMobile ? "0.75rem" : undefined,
               display: "flex",
               flexDirection: "column",
               padding: isMobile ? "1rem" : "1.25rem 1.5rem",
               color: "#fff",
-              fontFamily: "sans-serif",
               overflow: difficultyPick ? "visible" : isMobile ? "auto" : "hidden",
             }}
           >
@@ -4567,7 +4569,7 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
                         transition: "background 0.15s ease, border-color 0.15s ease",
                       }}
                     >
-                      <span style={{ fontSize: "1.75rem", lineHeight: 1 }}>{level.emoji}</span>
+                      <span className="oh-menu-hard" aria-hidden="true">{DIFFICULTY_LEVELS.map((each, at) => <i key={each.id} data-on={at <= DIFFICULTY_LEVELS.indexOf(level) || undefined} />)}</span>
                       <span style={{ fontWeight: 700, fontSize: "0.92rem" }}>{level.label}</span>
                       <span style={{ color: "rgba(255,255,255,0.5)", fontSize: "0.7rem", textAlign: "center", lineHeight: 1.3 }}>{level.blurb}</span>
                     </button>
@@ -4766,7 +4768,7 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
           >
             <div
               onClick={(event) => event.stopPropagation()}
-              style={{ ...themeSurfaceStyle, borderRadius: 16, color: "#fff", fontFamily: "sans-serif", padding: "1.1rem", width: "min(430px, 92vw)" }}
+              className="oh-menu-face" style={{ ...themeSurfaceStyle, borderRadius: 16, color: "#fff", padding: "1.1rem", width: "min(430px, 92vw)" }}
             >
               <div style={{ fontSize: "1rem", fontWeight: 800 }}>This game's scenario isn't here</div>
               <div style={{ color: "rgba(255,255,255,0.62)", fontSize: "0.82rem", lineHeight: 1.5, margin: "0.5rem 0 1rem" }}>
@@ -4843,7 +4845,7 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
               data-testid="bypass-limit-warning"
               onClick={(event) => event.stopPropagation()}
               role="dialog"
-              style={{ ...themeSurfaceStyle, borderRadius: 16, color: "#fff", fontFamily: "sans-serif", padding: "1.1rem", width: "min(430px, 92vw)" }}
+              className="oh-menu-face" style={{ ...themeSurfaceStyle, borderRadius: 16, color: "#fff", padding: "1.1rem", width: "min(430px, 92vw)" }}
             >
               <div style={{ fontSize: "1rem", fontWeight: 800 }}>Longer prompts</div>
               <div data-no-translate style={{ color: "rgba(255,255,255,0.86)", fontSize: "0.86rem", fontWeight: 700, marginTop: "0.35rem", overflowWrap: "anywhere" }}>
@@ -4885,7 +4887,7 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
               aria-modal="true"
               onClick={(event) => event.stopPropagation()}
               role="dialog"
-              style={{ ...themeSurfaceStyle, borderRadius: 16, color: "#fff", fontFamily: "sans-serif", padding: "1.1rem", width: "min(430px, 92vw)" }}
+              className="oh-menu-face" style={{ ...themeSurfaceStyle, borderRadius: 16, color: "#fff", padding: "1.1rem", width: "min(430px, 92vw)" }}
             >
               <div style={{ fontSize: "1rem", fontWeight: 800 }}>Replace your changes?</div>
               <div data-no-translate style={{ color: "rgba(255,255,255,0.86)", fontSize: "0.86rem", fontWeight: 700, marginTop: "0.35rem", overflowWrap: "anywhere" }}>
@@ -4946,14 +4948,13 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
           page by name. */}
       <Presence open={menuOpen}>
         <div inert={debugOpen||undefined}
-          className="oh-main-menu"
+          className="oh-main-menu oh-menu-face"
           style={{
             background:
               "var(--oh-ui-bg, #0f0f11)",
             color: "#fff",
             display: "flex",
             flexDirection: isMobile ? "column" : "row",
-            fontFamily: "sans-serif",
             inset: 0,
             position: "fixed",
             zIndex: 10046,

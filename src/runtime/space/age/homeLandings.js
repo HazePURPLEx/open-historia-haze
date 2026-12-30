@@ -28,4 +28,6 @@ export const HOME_LANDINGS = Object.freeze({
   "p:r226-4:3": { "the-largest-island": [84.4, -7], "the-golden-plain": [-8.5, 37.5], "the-high-peaks": [6, 53.2], "the-still-land": [139.5, -60.9], "the-calm-water": [-102.7, -7.2], "the-low-ground": [179.5, -52.5], "the-warm-coast": [-89.3, 30.6], "the-river-mouth": [179, 21.5] },
   "p:r305-1:3": { "the-narrow-pass": [38.4, 41.9], "the-calm-water": [64.7, -30], "the-high-plain": [177.4, -16.7], "the-low-ground": [-46.1, -8.2] },
   "p:r254-1:4": { "the-long-flats": [-103.4, -8.3], "the-sunken-road": [-103.9, 41.7], "the-hidden-valley": [-62.4, -25.1], "the-still-land": [-149.2, 34.2], "the-old-volcano": [147.3, -23.2], "the-long-spit": [68.4, -66.4], "the-red-gorge": [-77.7, -50.3] },
+  // (Hills in steps. Its first place keeps where it was: a bay of its own is cut for it there, Game/Space/open/steps.js.)
+  "p:r110-1:4": { "the-south-ice": [127.9, -69.7], "the-deep-valley": [85.6, 12.4], "the-open-land": [-62.6, -7.3], "the-lone-mountain": [143.5, -6.4], "the-silent-fields": [60.8, -34.5], "the-calm-water": [-105.2, 24.3], "the-long-flats": [174.7, -35.5], "the-iron-hills": [-49.5, 27.2], "the-hidden-valley": [-177.6, 19.3], "the-long-beach": [1.6, -29.6], "the-long-ridge": [142.5, 22.5], "the-long-canyon": [131.1, 53.1], "the-stone-fields": [-26.3, -11.2], "the-old-volcano": [-140.8, 45.5] },
 });
