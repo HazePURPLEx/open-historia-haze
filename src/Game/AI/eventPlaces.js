@@ -10,7 +10,9 @@
 // salmon run" is a thing an event may be about, and the map has a region
 // called Salmon. And a name is looked up as the kind it was given and as
 // nothing else, by the same rules that place a unit: a city is a city the map
-// marks, in the country it was said to be in or nowhere; a building is a
+// marks or writes (its own list has Moscow only as Moskva; the names a player
+// reads on it are another: PoliticalMap/towns.js), in the country it was said
+// to be in or nowhere; a building is a
 // structure standing on the map, or one this event builds.
 //
 // A place that is not found is left out, and nobody is told: this is what a
@@ -131,7 +133,9 @@ const centreOf = (regions) => {
 //   impacts     the event's own operations: a structure it builds and a
 //               formation it raises or moves are where the event puts them
 //   units       the world's units, for the name of one an operation moves
-export const findEventPlace = (ref, gazetteer, { impacts = null, units = [] } = {}) => {
+//   towns       the towns whose names the map writes (PoliticalMap/towns.js),
+//               for a city its own list does not have
+export const findEventPlace = (ref, gazetteer, { impacts = null, units = [], towns = null } = {}) => {
     if (!ref || !PLACE_KINDS.has(ref.kind) || !asText(ref.name)) return null;
     const { kind, name, country } = ref;
     const key = fold(name);
@@ -153,9 +157,9 @@ export const findEventPlace = (ref, gazetteer, { impacts = null, units = [] } = 
     }
     if (kind === "city") {
         const found = gazetteer?.find?.(name, { kind: "city", country });
-        return found?.kind === "city" && Array.isArray(found.point) && finite(found.point[0], found.point[1])
-            ? { kind: "city", name: asText(found.name) || name, lng: found.point[0], lat: found.point[1] }
-            : null;
+        if (found?.kind === "city" && Array.isArray(found.point) && finite(found.point[0], found.point[1])) return { kind: "city", name: asText(found.name) || name, lng: found.point[0], lat: found.point[1] };
+        const point = towns ? gazetteer?.townIn?.(towns, name, country) : null;
+        return point ? { kind: "city", name, lng: Number(point[0].toFixed(5)), lat: Number(point[1].toFixed(5)) } : null;
     }
     if (kind === "structure") {
         for (const op of asArray(impacts?.markerOps)) {
