@@ -20,7 +20,7 @@ import { choose, createWaiting, finestOf } from "../../open/tiles.js";
 import { townOn } from "../../open/town.js";
 import { lookOf } from "../../walk/groundLook.js";
 import { heightHere } from "../../walk/plan.js";
-import { madeAir } from "./airs.js";
+import { airsOf } from "./airs.js";
 import { shared } from "./squares.js";
 import { skinsReady } from "./surfaces.js";
 import { createThings } from "./things.js";
@@ -44,13 +44,13 @@ export const landRound = async ({ world, date, id, place, city }) => {
 /** `from`: landRound's. Gives the land the city stands on, `town`, for walk/scene.js makeWalk (`open`), and `lay`, which puts the rest round it once that is made. */
 export const createAfield = function* ({ from, city, seed = 0, near = "", start = undefined }) {
   const [ball] = from.balls, { place, mark } = from, { airless, seaTint, made } = from.world, { maps, look } = groundOf(from.world, null), radius = ball.r * ball.km * 1000, { bars } = city, world = { maps, look, radius, airless, seaTint, made }, plain = groundOfWorld(world), a = mark.lng * RAD, b = mark.lat * RAD, up = new Vector3(Math.sin(a) * Math.cos(b), Math.sin(b), Math.cos(a) * Math.cos(b)), levelAt = (at) => Math.max(plain.level(at.x, at.y, at.z), look.sea);
-  const site = placesOn({ home: { lng: mark.lng, lat: mark.lat, high: pavedAt(levelAt(up), look.sea, heightHere(seaOf(bars))) }, ball, levelAt })(up, 0), its = { city, place, seed, near, lng: mark.lng, lat: mark.lat, radius, high: site.high }; yield;
+  const site = placesOn({ home: { lng: mark.lng, lat: mark.lat, high: pavedAt(levelAt(up), look.sea, heightHere(seaOf(bars))) }, ball, levelAt })(up, 0), airs = airsOf(made), its = { city, place, seed, near, lng: mark.lng, lat: mark.lat, radius, high: site.high }; yield;
   const town = yield* townOn(its), heights = groundOfWorld({ ...world, towns: [town] }), lie = lieOn({ site, heights, town }), waiting = createWaiting(), eye = new Vector3(), last = new Vector3(); let open = null, things = null; const hands = shared(createCrew({ world: { ...world, towns: [its] }, many: MANY, ...(start ? { start } : {}) })), ground = ahead(hands.ground, { eye: up.clone().multiplyScalar(site.radius + 1.7).toArray(), over: 1.7, radius, cuts: finestOf(radius, themeOf(place, bars)), close: [] });
   return {
-    town, lie, /** Its air: walk/scene.js `airs`. */ airs: (all) => madeAir(all, made),
+    town, lie, /** Its air: walk/scene.js `airs`. */ airs,
     /** The ground and its stones, into what walk/scene.js has made. */
     lay(walk) {
-      const { all, scene, camera } = walk; all.thins.value.x = 1 / HAZE; all.airy.value.z *= CLEARER; open = createOpen({ made: heights, crew: ground, radius, all, look: lookOf(soilOf(place), overgrown(place, bars), 0, () => 9999), seaTint, theme: themeOf(place, bars), land: ordinaryOf(place) }); things = createThings({ all, heights, radius, crew: hands.things }); open.from(site, site.high); things.from({ site, keepOff: lie.keepOff });
+      const { all, scene, camera } = walk; all.thins.value.x = 1 / (airs?.haze || HAZE); all.airy.value.z *= CLEARER; open = createOpen({ made: heights, crew: ground, radius, all, look: lookOf(soilOf(place), overgrown(place, bars), 0, () => 9999), seaTint, theme: themeOf(place, bars), land: ordinaryOf(place) }); things = createThings({ all, heights, radius, crew: hands.things }); open.from(site, site.high); things.from({ site, keepOff: lie.keepOff });
       scene.add(open.group, ...things.meshes); camera.far = FAR; camera.updateProjectionMatrix(); walk.ground = lie.ground;
     },
     /** Out of the way of its rocks, as solid.js says it for the city. */
