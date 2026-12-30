@@ -1,5 +1,6 @@
 /*! Open Historia — what the Kessari build with: dark bronze, worn brass, sand, woven cloth and orange lamps © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // More kinds for ../stuff.js (its `extra`), worked out from where each point is. Everything is bronze, brass or sand; blue enamel only in small pieces; the only light is orange.
+import { KIND } from "../shapes.js";
 import { GROUND, STOREY } from "./plan.js";
 
 /** `clay`: walls of pressed sand in layers; `bronze`: dark plates; `brass`: worn; `scale`: roofs and eaves of overlapping scales; `rooms`: a wall with pointed windows, some behind lattice, and lit rooms; `stalls`: a ground floor of open arches with goods behind; `cloth`: woven in stripes; `paving`; `warm`: smooth dark stone to lie on; `leaf`; `dune`; `cliff`. */
@@ -51,4 +52,4 @@ float p_=dot(g,vec2(.42,.91))*6.4+wide.r*5.+mid.r*.9,ph=p_*6.28318*.62,here=smoo
 lean+=vec2(.42,.91)*cos(ph)*.24*fade*here;c*=1.+.055*sin(ph)*fade*here;c=mix(c,vec3(.36,.20,.085)*(.8+.45*mid.r),beaten*.62);float rut=smoothstep(.22,.08,abs(abs(way_)-.85))*beaten*fade;c*=1.-.3*rut;rough_=.96;bump_=.35;}
 else if(k==71.){float l=vAt.y/9.+wide.r*1.6,id_=floor(l),f=fract(l);c*=.68+.55*dice(vec2(id_,3.))+.3*(wide.g-.5);c*=1.-.3*smoothstep(.18,.0,f);c*=.86+.3*smoothstep(.35,.65,texture2D(grain,vec2(q.x*.004,q.y*.0008)).r);rough_=1.;bump_=.9;}
 `;
-export const KESSARI = Object.freeze({ key: "kessari", kinds: KINDS });
+export const KESSARI = Object.freeze({ key: "kessari", uses: [KIND.lamp], kinds: KINDS });

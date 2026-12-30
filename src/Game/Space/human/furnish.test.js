@@ -62,3 +62,12 @@ test("every quarter where people work has what belongs to it: whole numbers, pie
   assert.ok(FINE > 100);
 });
 test("a farm's beds don't lie in each other and some of them are ripe", () => { const beds = bedsOf(3); assert.equal(beds.length, 22); assert.ok(beds.some(({ ripe }) => ripe) && beds.some(({ ripe }) => !ripe)); for (const a of beds) for (const b of beds) if (a !== b) assert.ok(Math.abs(a.x - b.x) >= a.half + b.half || Math.abs(a.z - b.z) > 5.6); });
+
+test("built a second time, as when the graphics card has lost it all, a town is the same down to every number", () => {
+  const all = () => { const city = buildCity(CITY); return [...city.parts, ...furnish(CITY, city.trees).parts]; }, first = all(), second = all(); assert.equal(first.length, second.length);
+  first.forEach(({ at, shape }, n) => { assert.equal(second[n].at, at); for (const [name, one] of [...Object.entries(shape.attributes), ["index", shape.index]]) assert.deepEqual((name === "index" ? second[n].shape.index : second[n].shape.attributes[name]).array, one.array, `${at} ${name}`); });
+});
+test("one is stopped by the same walls whether they tell all of their stuff or only its kind", () => {
+  const { parts } = buildCity(CITY), whole = createSolid(), short = createSolid(); for (const { shape } of parts) { const { position, stuff } = shape.attributes, net = { position: position.array, index: shape.index.array }; whole.add({ ...net, stuff: stuff.array }); short.add({ ...net, kinds: Uint8Array.from({ length: stuff.count }, (_, n) => stuff.array[n * 4]) }); }
+  let wet = 0; for (let x = -190; x < 190; x += 3.7) for (let z = -190; z < 190; z += 3.9) { assert.deepEqual(short.clear(x, z), whole.clear(x, z)); assert.equal(short.wet(x, z), whole.wet(x, z)); wet += whole.wet(x, z) ? 1 : 0; } assert.ok(wet > 0);
+});
