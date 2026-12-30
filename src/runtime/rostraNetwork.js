@@ -33,10 +33,19 @@ export const seededLuck = (text) => {
 };
 
 // (`accounts`: he may have sixty businesses, their companies and the men he goes by.)
-const MOST = Object.freeze({ accounts: 160, marked: 400, marks: 120, trends: 8, fans: 80, left: 60 });
+const MOST = Object.freeze({ accounts: 160, marked: 400, marks: 120, trends: 8, fans: 80, left: 600 });
 export const BIO_MOST = 160;
 export const WENT = Object.freeze(["ignored", "quiet", "liked", "big", "viral", "backlash"]);
 const MARK_KINDS = new Set(["follow", "like", "gain", "big", "viral", "backlash"]);
+
+// Whoever has stopped leading a country: in ten years of history some three hundred and fifty. One list is looked over once, however often it is asked for.
+const looked = new WeakSet();
+const leftOf = (raw) => {
+  if (looked.has(raw)) return raw;
+  const left = list(raw).map((one) => ({ name: clip(one?.name, 60), title: clip(one?.title, 90), country: clip(one?.country, 80) })).filter((one) => one.name && one.country).slice(-MOST.left);
+  looked.add(left);
+  return left;
+};
 
 // --- What is kept -----------------------------------------------------------------------------------
 // Only the parts that hold something, so a save (or his phone, which keeps threads the same way) without them is as it was.
@@ -57,7 +66,7 @@ export const networkOf = (raw) => {
   })).slice(-MOST.marks);
   const likes = ids(raw?.likes);
   const reposts = ids(raw?.reposts);
-  const left = list(raw?.left).map((one) => ({ name: clip(one?.name, 60), title: clip(one?.title, 90), country: clip(one?.country, 80) })).filter((one) => one.name && one.country).slice(-MOST.left);
+  const left = leftOf(raw?.left);
   return {
     // (His own is the first there is and the last to go: at forty accounts it was dropped, and he began again from nobody.)
     ...(accounts.length ? { accounts: accounts.length > MOST.accounts ? [...accounts.filter((one) => one.key === ""), ...accounts.filter((one) => one.key !== "").slice(1 - MOST.accounts)] : accounts } : {}),
