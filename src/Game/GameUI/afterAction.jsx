@@ -15,7 +15,7 @@ import { battlefieldSideOf, foldBattlefieldName } from "../../runtime/fronts/rec
 import { formatGameDateReadable } from "../../runtime/gameDates.js";
 import { SAFE_BOTTOM, SAFE_TOP } from "../../runtime/mobileUi.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
-import { daysFought, isRecentReport, reportKey, reportsFor, talliesOf, turningPointsOf } from "./afterActionData.js";
+import { daysFought, isRecentReport, lastSkipFrom, reportKey, reportsFor, talliesOf, turningPointsOf } from "./afterActionData.js";
 import { placeName } from "./warRoomData.js";
 import { AMBER, BONE, BONE_FAINT, BONE_SOFT, RED, STEEL, keyStyle, linkStyle, plateStyle, rivetStyle, stencilStyle, trayStyle } from "./warRoomTheme.js";
 import { useTurnRunning } from "./useTurnRunning.js";
@@ -194,11 +194,11 @@ export const AfterActionReports = () => {
   // A war just over: its report, once.
   const due = useMemo(() => {
     if (turnRunning) return null;
-    const seen = new Set(readSeen());
-    return reports.find((record) => !seen.has(reportKey(campaign, record)) && isRecentReport(record, game?.gameDate)) ?? null;
+    const seen = new Set(readSeen()), from = lastSkipFrom(world, game?.gameDate);
+    return reports.find((record) => !seen.has(reportKey(campaign, record)) && isRecentReport(record, game?.gameDate, from)) ?? null;
     // (`closed` reads what was seen again.)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [reports, campaign, game?.gameDate, turnRunning, closed]);
+  }, [reports, campaign, game?.gameDate, world?.simulationHistory, turnRunning, closed]);
   // One asked for.
   useEffect(() => {
     const open = (event) => setAsked(foldBattlefieldName(event?.detail?.name));
