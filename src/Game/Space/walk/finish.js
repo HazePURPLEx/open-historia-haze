@@ -46,6 +46,12 @@ export const createFinish = (renderer, { samples = 4, shade = true, over = false
       for (let n = glow.length - 1; n > 0; n -= 1) { up.uniforms.from.value = glow[n].texture; up.uniforms.px.value.set(1 / glow[n].width, 1 / glow[n].height); draw(up, glow[n - 1]); }
       if (behind) { renderer.setRenderTarget(null); behind(main.texture); } draw(last, null); renderer.autoClear = own_;
     },
+    /** Settles once the graphics card has ready what these steps are drawn with. It makes that beside the game. */
+    async ready() {
+      const was = renderer.getRenderTarget(), made = new Set();
+      try { for (const [list, to] of [[[corners, smooth_, down, up], dim[0]], [[last], null]]) { renderer.setRenderTarget(to); for (const material of list) { quad.material = material; renderer.compile(own, flat); for (const one of renderer.properties.get(material).programs?.values() || []) made.add(one); } } } finally { renderer.setRenderTarget(was); }
+      while ([...made].some((one) => !one.isReady())) await new Promise((done) => { setTimeout(done, 10); });
+    },
     dispose() { quad.geometry.dispose(); for (const m of [corners, smooth_, down, up, last]) m.dispose(); for (const t of [main, ...dim, ...glow]) t.dispose(); },
   };
 };

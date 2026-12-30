@@ -50,7 +50,7 @@ import { bareOn } from "../walk/glass.js";
 import { createThorns } from "../walk/thorn.js";
 import { createOutdoors } from "../walk/outdoors.js";
 import { cityOf, heightHere } from "../walk/plan.js";
-import { createSolid } from "../walk/solid.js";
+import { createSolid, WIDE } from "../walk/solid.js";
 import { createWalker, EYE } from "../walk/walker.js";
 import { pullAt } from "../../../runtime/space/pull.js";
 import { makeWalk } from "../walk/scene.js";
@@ -236,11 +236,13 @@ export const createLanding = ({ fly, on: renderer, canvas, place, mark, city, cr
     const its = site.home ? city : cityOf({ plots: [], bars }), near_ = (x, z) => Math.hypot(x - him.x, z - him.z) < 50, seen = Object.create(walk, { ground: { value: (x, z) => (near_(x, z) ? lie.ground(x, z) : lie.far(x, z)) }, solid: { value: () => (site.home ? built : besides(createSolid())) }, render: { value: () => { const { position, quaternion } = walk.camera; fov = walk.camera.fov; suit = locks ? locks.suit : its.roof > 0.01 ? 1 : 0; draw(paced, position.clone(), quaternion.clone(), fov); } } });
     him.x = at.x; him.z = at.z; afoot = feet.begin({ walk: seen, city: its, at, home: site.home, outdoors: { solid: round, ground: footing, sea: (x, z) => lie.sea(x, z), edge: 1e9 } }); ({ walker, locks } = afoot); lights();
   };
+  // (Where he walks so far that all is counted from another place, or its rocks and trees come late, one may be set down right where he stands: he is put beside it.)
+  let round_ = null; const freed = () => { const { me } = walker; if (!scrub?.inside?.(me.x, me.z, WIDE) || !round_) return; const to = round_.clear(me.x, me.z, WIDE, me.y); if (!scrub.inside(to.x, to.z, WIDE) && !lie.wet(to.x, to.z)) { me.x = to.x; me.z = to.z; } };
   const offFoot = () => { if (afoot) feet.end(); afoot = null; walker = null; locks = null; built = null; suit = 0; };
   // The way his eyes go from behind his ship to beside it, and back: round the ship, not through it. `near_`: the end that is beside it; `k`: how far along.
   const arc = (from, to, near_, k) => { const away = near_.clone().sub(state.at).setY(0).normalize(), by = near_.clone().addScaledVector(away, 7).add(V(0, 6, 0)), j = 1 - k; return from.clone().multiplyScalar(j * j).addScaledVector(by, 2 * j * k).addScaledVector(to, k * k); };
   const goOut = () => {
-    if (mode !== "ship" || state.stage !== "landed") return false; built = besides(solid); const { solid: round, door: at } = besideShip(); door = at; if (feet) { steps_(at, round); glide = { from: { eye: camera.position.clone(), turn: camera.quaternion.clone(), fov }, t: 0 }; mode = "out"; return true; }
+    if (mode !== "ship" || state.stage !== "landed") return false; built = besides(solid); const { solid: round, door: at } = besideShip(); door = at; round_ = round; if (feet) { steps_(at, round); glide = { from: { eye: camera.position.clone(), turn: camera.quaternion.clone(), fov }, t: 0 }; mode = "out"; return true; }
     locks = site.home ? createLocks(city, at) : null; walker = createWalker({ x: at.x, z: at.z, turn: at.turn, solid: round, gravity: pullAt(place.place), air: locks ? (x, z) => (site.home ? locks.air(x, z) : { x, z }) : null, ground: footing, sea: (x, z) => lie.sea(x, z) }); glide = { from: { eye: camera.position.clone(), turn: camera.quaternion.clone(), fov }, t: 0 }; mode = "out"; return true;
   };
   /** Whether the air there would do without a suit, and how far he has his on. */
@@ -288,8 +290,8 @@ export const createLanding = ({ fly, on: renderer, canvas, place, mark, city, cr
         if (state.stage === "crashed") { if (was !== "crashed") { gone = LOST; guns.lost(state.at, upAt(site, state.at)); } gone -= dt; if (gone <= 0) { const up = upAt(site, state.at).applyQuaternion(site.turn), east = V(up.z, 0, -up.x).normalize(), turn = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(V(), east, up)); guns.clear(); mode = "none"; fly.rise({ at: up.clone().multiplyScalar(ball.r + ball.low + 60), turn, way: V(), eyes: turn, burn: 0.3 }); return { mode, out: true, lost: true }; } }
         if (state.stage === "out") { this.leave(); return { mode, out: true }; }
         fov += ((calm ? LENS : LENS + (state.boost ? 13 : 0)) - fov) * ease(3, dt); sits(); const { eye, turn } = chase(went); draw(dt, eye, turn, fov); drawShip(dt, fov);
-      } else if (mode === "foot" && afoot) { if (!feet.moves()) return told; paced = dt; feet.turn(alone, height * ratio); }
-      else if (mode === "foot") { dressed(dt); inSteps(alone, (by) => walker.step(by, { ...held, fast: held.boost })); fov = ON_FOOT; const { eye, turn } = eyes(); draw(dt, eye, turn, fov); }
+      } else if (mode === "foot" && afoot) { freed(); if (!feet.moves()) return told; paced = dt; feet.turn(alone, height * ratio); }
+      else if (mode === "foot") { freed(); dressed(dt); inSteps(alone, (by) => walker.step(by, { ...held, fast: held.boost })); fov = ON_FOOT; const { eye, turn } = eyes(); draw(dt, eye, turn, fov); }
       else if (mode === "out" || mode === "in") {
         step(state, {}, lie, dt); glide.t = Math.min(1, glide.t + alone / (calm ? 0.6 : GLIDE)); const k = smoothStep(0, 1, glide.t), to = mode === "out" ? { ...eyes(), fov: ON_FOOT } : { ...chase(0), fov: LENS }, near_ = mode === "out" ? to.eye : glide.from.eye, eye = arc(glide.from.eye, to.eye, near_, k);
         fov = glide.from.fov + (to.fov - glide.from.fov) * k; dressed(0); suit *= mode === "out" ? smooth(0.7, 1, k) : 0; draw(dt, eye, glide.from.turn.clone().slerp(to.turn, k), fov); drawShip(dt, fov); if (glide.t >= 1) { mode = mode === "out" ? "foot" : "ship"; glide = null; if (mode === "ship") offFoot(); }

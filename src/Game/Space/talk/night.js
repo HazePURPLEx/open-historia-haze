@@ -48,7 +48,7 @@ export const createNight = (walk, { hour, lamps, own = true, turn: turn_ = null 
   const at = (now) => {
     look = lookOf(now); const [high, way] = sunAt(now), sun = sunNow(now); walk.sunAt(wayOf([high, way]), look.warm * base.air); tint.copy(base.tint).lerp(walk.dusk || WARM, look.warm * base.air).lerp(COLD, look.cold);
     all.airy.value.y = base.sky * look.sky; all.indoors.value = look.inside; all.lamps.value = look.lamps; scene.environmentIntensity = base.around * look.around; light.intensity = base.beam * step(0, 12, high) * look.beam; walk.thrownAt?.(); light.color.copy(tint); all.sunTint.value.copy(tint).multiplyScalar(Math.max(look.beam, 0.03)); dim.color.copy(base.dim).multiplyScalar(look.around);
-    if (heavens) { all.skSpace.value = base.space + (1 - base.space) * look.stars; all.skThrough.value = throughOf(all); const true_ = all.toSun.value.clone(); all.toSun.value.copy(wayOf(sun || [-40, way])); heavens.place(); all.toSun.value.copy(true_); } else if (look.stars && !stars) starsOut(); if (stars) { stars.visible = look.stars > 0; stars.material.opacity = look.stars; }
+    if (heavens) { all.skSpace.value = base.space + (1 - base.space) * look.stars; all.skThrough.value = throughOf(all); const true_ = all.toSun.value.clone(); all.toSun.value.copy(wayOf(sun || [-40, way])); heavens.place(); all.toSun.value.copy(true_); } else if (!stars) starsOut(); if (stars) { stars.visible = look.stars > 0; stars.material.opacity = look.stars; }
   };
   if (own) at(hour);
   return {

@@ -24,6 +24,12 @@
 .oh-plan-when { align-items: center; display: flex; flex-wrap: wrap; gap: .5rem 1rem; }
 .oh-plan-when > label { align-items: center; color: var(--soft); display: inline-flex; font-size: .88rem; gap: .45rem; }
 .oh-plan-when > .oh-win-quiet { margin-left: auto; }
+.oh-plan-when > span { color: var(--soft); font-size: .88rem; }
+.oh-plan-picker input[type="checkbox"] { accent-color: var(--gold); height: 1.15rem; min-height: 0; padding: 0; width: 1.15rem; }
+.oh-plan-always { margin-bottom: .7rem; }
+.oh-plan-always p { margin: 0; }
+.oh-plan-always p + p { margin-top: .3rem; }
+.oh-plan .oh-plan-always em { color: var(--soft); display: inline; font-style: normal; margin-left: .5rem; }
 .oh-plan .oh-plan-ideas small { margin-bottom: .3rem; }
 .oh-plan-ideas button:not(.oh-win-quiet) { color: var(--ink); }
 .oh-plan-ideas .oh-win-top .oh-win-quiet { border: none; color: var(--gold); padding: 0 .5rem; }

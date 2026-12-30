@@ -436,7 +436,7 @@ const Figure = ({ label, value, tone = INK }) => (
 );
 
 // Where he lives and what it lets him do, and the step up from it (runtime/homeRise.js): "a home that grows".
-const DOES = { room: "Small parties, and anything up to a big machine in your workshop.", warehouse: "Room to build a Giant, 20% more from all your staff, and parties for 200.", tower: "Half as much again from all your staff, and parties for 600 that the whole country hears about.", island: "The only place to build a Colossus, and parties the whole world talks about." };
+const DOES = { room: "Small parties, and anything up to a big machine in your workshop.", studio: "A place to yourself, and parties for 30.", flat: "A place to yourself, and parties for 40.", house: "10% more from all your staff, and parties for 80.", warehouse: "Room to build a Giant, 20% more from all your staff, and parties for 200.", tower: "Half as much again from all your staff, and parties for 600 that the whole country hears about.", island: "The only place to build a Colossus, and parties the whole world talks about." };
 // The step up is a component of its own: with an island there is none, and its price read beside the check for it stopped
 // the whole game (BUGS.md B-37).
 const NextHome = ({ kind, category, busy, fmt, fortune, onPlace }) => {
@@ -476,8 +476,9 @@ const HomeRise = ({ sheet, category, busy, fmt, fortune, onPlace }) => {
   );
 };
 
+// `near`: the homes to rent or buy where he lives (you/HomesNear.jsx).
 // `onPlace`: closes the screen for him to click the map (Map/placingProperty.js): { buy } or { id }.
-export const PropertiesTab = ({ sheet, locked, busy, write, fmt, RecordForm, fortune, onPlace }) => {
+export const PropertiesTab = ({ sheet, locked, busy, write, fmt, RecordForm, fortune, onPlace, near = null }) => {
   const [editing, setEditing] = useState(null);
   // His companies and ventures, for a property one of them is based in ("add business properties or a head office",
   // HazePURPLEx, 2026-12-16).
@@ -502,6 +503,7 @@ export const PropertiesTab = ({ sheet, locked, busy, write, fmt, RecordForm, for
   return (
     <>
       <HomeRise sheet={sheet} category={category} busy={busy} fmt={fmt} fortune={fortune} onPlace={locked ? null : onPlace} />
+      {near}
       <div style={{ display: "grid", gap: "0.5rem", gridTemplateColumns: "repeat(auto-fill, minmax(8.5rem, 1fr))", marginBottom: "0.8rem" }}>
         <Figure label="Worth" value={fmt(worth)} />
         <Figure label="Still owed" value={fmt(owed)} tone={owed ? RED : INK} />

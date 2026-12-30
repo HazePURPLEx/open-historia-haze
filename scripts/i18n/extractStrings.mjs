@@ -295,7 +295,7 @@ const STATUS_CALLS = new Set([
   "setExportStatus", "setMessageText", "setDetail",
 ]);
 const NON_UI_CALLS = new Set([
-  "require", "import", "fetch", "readJson", "writeJson", "logDebugEvent", "logSettingChange", "logTelemetry",
+  "require", "import", "fetch", "readJson", "writeJson", "logDebugEvent", "doing", "useDoing", "logSettingChange", "logTelemetry",
   "setItem", "getItem", "removeItem", "addEventListener", "removeEventListener", "dispatchEvent", "querySelector",
   "querySelectorAll", "getElementById", "closest", "matches", "setAttribute", "getAttribute", "removeAttribute",
   "createElement", "setProperty", "getPropertyValue", "matchMedia", "postMessage", "setData", "getData",

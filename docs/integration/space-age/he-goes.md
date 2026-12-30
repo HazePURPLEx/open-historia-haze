@@ -10,7 +10,7 @@ You can go up there yourself. Open Space, press a world, then **Go there yoursel
 
 ## What changed
 - **`src/runtime/space/age/him.js`** (new): going, turning round, coming home, who is with him, how long. All of it is `age.him`, one place in the record.
-- **`src/runtime/space/age/whereHe.js`** (new, reads only): `heIsOn(world, date)` gives the world he stands on that day. The Vault uses it. `age.been` keeps the first day he stood on each world.
+- **`src/runtime/space/age/whereHe.js`** (new, reads only): `heIsOn(world, date)` gives the world he stands on that day. The Vault uses it. `age.been` keeps the first day he was at each world, and `age.stood` the first day he stood on it: he went there himself, or got out of his own ship. One he has only flown to is "reached" in his legend.
 - **His days** are written into his schedule as he sets off (`schedule.there`, `src/runtime/schedule.js`, `src/runtime/upThere.js`). So the calendar, the map, the diary, the skip and the texts read them as they read any other day. They are not days away: work, training and plans go on.
 - **What waits:** a public appearance on Earth, and a night with somebody who didn't come. Where he lives there for good, nights are there too, with everybody.
 - **The place in lines the AI has already:** texts, group texts, calls, dating, somebody new, and a scene with no place of its own (`src/Game/AI/gameplay.js`). No scene file was touched.
