@@ -124,6 +124,7 @@ const NEW_UPDATES = [
         "A planet you have given air has a sky by day. Some kept a black one.",
         "Wherever you land the rocks lie differently. They used to lie in the same spots on every planet.",
         "Your feet no longer sink into the ground in narrow gullies, and no stones hang over the edge of a cliff.",
+        "Where a planet has no air, the sky stays black and full of stars when you lift off. It turned grey-blue.",
       ],
     }],
   },
