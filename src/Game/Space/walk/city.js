@@ -80,7 +80,7 @@ const yardOf = (b, mid, at, green, clear, trees) => {
 // --- Streets
 /** Which of a plot's six sides lies that way: 0 to 5, as hexagon() goes round. */
 export const sideOf = (turn) => ((Math.round((turn - Math.PI / 6) / (Math.PI / 3)) % 6) + 6) % 6;
-const streets = (city, clays, paves) => {
+const streets = function* (city, clays, paves) {
   const b = Object.assign(builder(), { clays, paves }), lamps = [], trees = [], green = city.bars.life > 0.35, passes = new Set(); // (No lamp stands in the middle of a passage.)
   for (const one of [...city.ways.flatMap(({ from, to, turn }) => [[from, turn], [to, turn + Math.PI]]), ...city.locks.flatMap(({ at, to, turn }) => [[at, turn], [to, turn + Math.PI]])]) passes.add(`${one[0]}/${sideOf(one[1])}`);
   for (const { at } of city.plots) {
@@ -89,9 +89,10 @@ const streets = (city, clays, paves) => {
     for (let n = 0; n < 6; n += 1) { const [ax, az] = hex[0][n], [cx, cz] = hex[0][(n + 1) % 6]; b.quad([[cx, 0, cz], [ax, 0, az], [ax, -9, az], [cx, -9, cz]], printed, clays[0]); const [kx, kz] = hexagon(at, 0.93)[n], [lx, lz] = hexagon(at, 0.93)[(n + 1) % 6];
       for (const t of [0.2, 0.5, 0.8]) if (t !== 0.5 || !passes.has(`${at}/${n}`)) lamps.push({ x: kx + (lx - kx) * t, z: kz + (lz - kz) * t, turn: Math.atan2(mid.z - kz - (lz - kz) * 0.5, mid.x - kx - (lx - kx) * 0.5) + Math.PI });
       if (green) for (const t of [0.08, 0.35, 0.65, 0.92]) { const x = kx + (lx - kx) * t, z = kz + (lz - kz) * t; trees.push({ x, y: 0, z, r: 2.1 + 1.5 * hash(at, n, Math.round(t * 9)), kind: Math.floor(4 * hash(at, n, 79)) }); b.box(x, z, 0.9, 0.9, 0, 0.42, printed, b.clays[2], { r: 0.3, top: grass, lid: LAWN }); for (let k = 0; k < 4; k += 1) { const a = (k + hash(at, n, 80 + k) * 0.6) * 1.571; trees.push({ x: x + Math.cos(a) * 0.52, y: 0.36, z: z + Math.sin(a) * 0.52, r: 0.2 + 0.16 * hash(k, n + at, 84), bush: true }); } } }
+    yield;
   }
-  for (const { x, z, turn } of lamps) { const c = Math.cos(turn), s = Math.sin(turn); b.bar([x, 0, z], [x, 5.4, z], 0.075, metal, DARK, { sides: 8, r2: 0.05 }).bar([x, 5.4, z], [x + c * 1.5, 5.75, z + s * 1.5], 0.045, metal, DARK).box(x + c * 1.25, z + s * 1.25, 0.5, 0.11, 5.66, 5.74, metal, DARK, { turn }).box(x + c * 1.25, z + s * 1.25, 0.42, 0.08, 5.63, 5.66, lamp, "#ffdca8", { turn }); }
-  return { shape: b.done(), trees, lamps };
+  for (const [n, { x, z, turn }] of lamps.entries()) { if (n % 24 === 23) yield; const c = Math.cos(turn), s = Math.sin(turn); b.bar([x, 0, z], [x, 5.4, z], 0.075, metal, DARK, { sides: 8, r2: 0.05 }).bar([x, 5.4, z], [x + c * 1.5, 5.75, z + s * 1.5], 0.045, metal, DARK).box(x + c * 1.25, z + s * 1.25, 0.5, 0.11, 5.66, 5.74, metal, DARK, { turn }).box(x + c * 1.25, z + s * 1.25, 0.42, 0.08, 5.63, 5.66, lamp, "#ffdca8", { turn }); }
+  yield; const shape = b.done(); yield; return { shape, trees, lamps };
 };
 
 // --- Domes: a frame of bars, a glass pane in each opening, a wall to stand on, ways through and locks.
@@ -127,7 +128,7 @@ export const buildCity = (city, soil) => { const work = makeCity(city, soil); le
 /** The same, a plot at a time. */
 export const makeCity = function* (city, soil = null, theme = null) {
   const clays = claysOf(soil), paves = pavingOf(soil), dull = pavingOf(soil, 0.82), green = greensOf(theme), wheels = [];
-  const { shape, trees, lamps } = streets(city, clays, paves), parts = [{ at: -1, x: 0, z: 0, shape }], lights = [], lawns = [], shops = [], seats = [], greenhouses = [], ways = passages(city); if (ways.many) parts.push({ at: -2, x: 0, z: 0, shape: ways.done() });
+  const { shape, trees, lamps } = yield* streets(city, clays, paves), parts = [{ at: -1, x: 0, z: 0, shape }], lights = [], lawns = [], shops = [], seats = [], greenhouses = [], ways = passages(city); if (ways.many) parts.push({ at: -2, x: 0, z: 0, shape: ways.done() }); yield;
   for (const { at, what } of city.plots) {
     const b = Object.assign(builder(), { clays, paves, green }), mid = plotMiddle(at), [kind, hex] = FLOORS[what] || (BARE.includes(what) ? [trodden, clays[0]] : null) || (what === "homes" || what === "farm" ? [paving, paves] : [road, dull]); if (city.greens?.includes(at)) greenGround(b, at); else if (theme?.glass || !BARE.includes(what)) b.flat(hexagon(at, 0.904), 0.004, kind, hex); // (Bare ground is drawn by bare.js.)
     if (what === "homes") {
