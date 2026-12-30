@@ -8,6 +8,8 @@ import { wildStuff } from "../life/wild/stuff.js";
 import { createField } from "./strewn.js";
 
 const V = (x = 0, y = 0, z = 0) => new Vector3(x, y, z), UP = V(0, 1, 0);
+/** Whether the trunks of the trees stop somebody who walks, or a ship that comes down on them. The one switch for it. */
+const TRUNKS = false;
 /** `file`: life/wild/bring.js; `wide`: from and to, in metres; one at most in a square `cell` wide; `reach`: how far off they are drawn; `part`: how many of the squares have one; `solid`: how much of its width nobody walks through; `sunk`: how deep, in its own width; `high`: how much taller, from and to;
     `own`: how much of its own colours it keeps, 0 to 1; `even`: how light its picture is about; `glows`: its light; `cold`: gone where it is warm; `lives`: a tree; `leans`: how far from upright some stand. */
 export const THINGS = Object.freeze({
@@ -19,9 +21,9 @@ export const THINGS = Object.freeze({
   salt: { file: "icefall", wide: [2, 9], cell: 50, reach: 1100, part: 0.5, solid: 0.36, sunk: 0.06, high: [0.5, 1.1], own: 0, even: 0.42 },
   crystals: { file: "crystals", wide: [1, 4.6], cell: 26, reach: 520, part: 0.5, solid: 0.4, sunk: 0.05, high: [0.9, 1.5], own: 0.7, even: 0.3, glows: 0.7, cold: true },
   // (Trees that never stood on the Earth, on green worlds: gone where little lives.)
-  tcrown: { file: "tcrown", wide: [5, 17], cell: 27, reach: 900, part: 1.1, solid: 0.09, sunk: 0.03, high: [0.85, 1.25], own: 0.86, even: 0.2, lives: true },
-  tshell: { file: "tshell", wide: [5, 16], cell: 27, reach: 900, part: 1.1, solid: 0.09, sunk: 0.03, high: [0.85, 1.25], own: 0.86, even: 0.2, lives: true },
-  tshelf: { file: "tshelf", wide: [4, 12], cell: 27, reach: 900, part: 1.1, solid: 0.09, sunk: 0.03, high: [0.95, 1.4], own: 0.86, even: 0.2, lives: true },
+  tcrown: { file: "tcrown", wide: [5, 17], cell: 27, reach: 900, part: 1.1, solid: TRUNKS ? 0.09 : 0, sunk: 0.03, high: [0.85, 1.25], own: 0.86, even: 0.2, lives: true },
+  tshell: { file: "tshell", wide: [5, 16], cell: 27, reach: 900, part: 1.1, solid: TRUNKS ? 0.09 : 0, sunk: 0.03, high: [0.85, 1.25], own: 0.86, even: 0.2, lives: true },
+  tshelf: { file: "tshelf", wide: [4, 12], cell: 27, reach: 900, part: 1.1, solid: TRUNKS ? 0.09 : 0, sunk: 0.03, high: [0.95, 1.4], own: 0.86, even: 0.2, lives: true },
 });
 // How many of a kind are drawn finely, plainly and as hardly more than their outline, and up to where: how far off by how wide they are.
 const ROOM = [4, 26, 240], FINE = [5, 26, 1e9];
@@ -58,8 +60,8 @@ export const createScatter = (all, { things, soil, bars }) => {
     /** He is at x, z. `now`: everything at once. Says whether something new was set down. */
     near(x, z, now = false) { if (!fields) return false; const was = busy, until = now ? Infinity : performance.now() + 1; busy = false; for (const one of fields) if (!one.work(x, z, until, () => performance.now())) { busy = true; break; } if (!(now || !last || (was && !busy) || Math.hypot(x - last.x, z - last.z) > 7)) return false; last = { x, z }; draw(x, z); return true; },
     /** How high something stands over the ground at x, z; and where somebody `size` across can be who wants to be at x, z. */
-    stands: (x, z) => close(x, z).reduce((high, one) => (Math.hypot(x - one.x, z - one.z) < one.solid + 6 ? Math.max(high, one.wide * one.high) : high), 0),
-    clear(x, z, size) { for (const one of close(x, z)) { const dx = x - one.x, dz = z - one.z, off = Math.hypot(dx, dz), least = one.solid + size; if (off < least) { const k = least / Math.max(off, 1e-6); return { x: one.x + dx * k, z: one.z + dz * k }; } } return { x, z }; },
+    stands: (x, z) => close(x, z).reduce((high, one) => (one.solid && Math.hypot(x - one.x, z - one.z) < one.solid + 6 ? Math.max(high, one.wide * one.high) : high), 0),
+    clear(x, z, size) { for (const one of close(x, z)) { if (!one.solid) continue; const dx = x - one.x, dz = z - one.z, off = Math.hypot(dx, dz), least = one.solid + size; if (off < least) { const k = least / Math.max(off, 1e-6); return { x: one.x + dx * k, z: one.z + dz * k }; } } return { x, z }; },
     dispose() { gone = true; for (const one of held) one.dispose(); },
   };
 };

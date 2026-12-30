@@ -6,13 +6,16 @@ import { landsOn } from "../../../runtime/space/age/lands.js";
 import { STARS, worldsRound } from "../../../runtime/space/age/stars.js";
 import { themeOf } from "../../../runtime/space/age/worldThemes.js";
 import { placeAt } from "../../../runtime/space/places.js";
+import { lookOf } from "../walk/groundLook.js";
 import { THINGS } from "../walk/scatter.js";
+import { soilOf } from "../ground/soils.js";
 import { cityOf } from "../walk/plan.js";
 import { worldLook } from "../world/worldLook.js";
 import { typeOf } from "../world/worldTypes.js";
 import { madeMaps } from "../zoom/madeMaps.js";
 import { createHeights } from "./height.js";
 import { ordinaryOf, withLand } from "./ordinary.js";
+import { ownGround, ownLines, stillOf } from "./ownGround.js";
 import { townOn } from "./town.js";
 
 const done = (work) => { let now; do now = work.next(); while (!now.done); return now.value; }, RAD = Math.PI / 180;
@@ -48,3 +51,12 @@ test("a town of his stands dry on all of them", () => {
 test("no water hangs over the land: beside every shore the ground comes up through it", () => {
   for (const place of EACH) for (const land of landsOn(place).slice(0, 3)) { const { at, ...rest } = ground(place, land), heights = createHeights(rest); for (let x = -4000; x <= 4000; x += 160) { let last = null; for (let z = -4000; z <= 4000; z += 40) { const one = at(heights, x, z, 8), wet = one.water > one.high; if (last && wet && !(last.water > last.high)) assert.ok(one.water < last.high + 14, `${place} ${land.name} at ${x}, ${z}: water ${(one.water - last.high).toFixed(0)} m over the shore`); last = one; } } }
 });
+
+test("where nothing lives the ground's grass, snow and woods are written in as numbers, and where something lives they are not", () => {
+  const look = (place) => lookOf(soilOf(place), barsOf(place), -9999, () => 100), dead = "p:tau-ceti:2", still = stillOf(ordinaryOf(dead), look(dead));
+  for (const name of ["life=0.;", "snow=9999.;", "vec4 beds=", "vec4 worn=", "vec4 woodsAt="]) assert.ok(still.includes(name), `${name} in ${still}`);
+  assert.equal(stillOf(ordinaryOf("p:r200-5:3"), look("p:r200-5:3")), ""); assert.equal(stillOf(null, look(dead)), "");
+  assert.ok(ownLines({ ...ownGround(null, ordinaryOf(dead)), still }).some(([, line]) => line === still)); assert.ok(!ownLines(ownGround(null, ordinaryOf(dead))).some(([from]) => from.includes("life")));
+});
+
+test("nobody is stopped by the trunks of the trees, and everybody by the big rocks", () => { for (const [name, row] of Object.entries(THINGS)) assert.equal(row.solid > 0, !row.lives, name); });

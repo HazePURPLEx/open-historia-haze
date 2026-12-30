@@ -33,7 +33,7 @@ An ordinary world is one without a theme, that is nobody's home, no giant's moon
 
 Counted in Chromium without a graphics card, standing on the ground: 1.1 to 1.8 million triangles on most worlds and about 2.1 million in a green wood, where it was 1.2 to 1.5 million before. That is not speed: the real speed is not measured.
 
-Each new ground in Windows' own shader compiler (`d3dcompiler_47.dll`), with nothing else running: salt, ice, lava, black rock, iron, sea and green 0.5 to 0.9 s, table mountains and canyons 0.9 s, red deserts with dunes 1.2 s (the ground the dune world already has). The water of the seas 0.2 s.
+Each new ground in Windows' own shader compiler (`d3dcompiler_47.dll`), with nothing else running: 0.5 to 0.8 s, red deserts with dunes 0.9 s (1.2 s before it was made lighter). The water of the seas 0.2 s. What made it lighter, with the same picture: where nothing lives, what is known not to change is written in as numbers (`stillOf` in `ownGround.js`), so the compiler leaves out grass, snow and woods; which way a slope faces is worked out once (`ways` in `walk/groundLook.js`); both sizes of clay plates come out of one loop (`dunes.js`).
 
 Tested: the whole suite in parts. Its only failures are the 23 of the language packs and 3 in `rules.test.js` and `skipNights.test.js`; those 3 fail on a clean `try/editor` 29c335abc too. In the built game, a ship that stands on Groombridge 34 II: the bay, its rocks and the waves are there. The update notice, wide and at phone width.
 
@@ -50,6 +50,6 @@ Not tested: a real graphics card and so the real speed, a phone, a whole flight 
 ## Not asked for
 
 Tells the AI: none.
-Blocks or limits: nobody walks through the big rocks, the pieces of ice and the trunks of the new trees (`solid` in `walk/scatter.js`).
+Blocks or limits: nobody walks through the big rocks and the pieces of ice (`solid` in `walk/scatter.js`). People walk through the trunks of the new trees until the owner has said what they want: one switch, `TRUNKS`, in the same file.
 
 Added beyond "assets": land of its own in place of the shared hills, new ground for ice, salt, lava and black rock, waves on the seas of these worlds, loose stones in the planet's own colour, and trees from other worlds on green ones.
