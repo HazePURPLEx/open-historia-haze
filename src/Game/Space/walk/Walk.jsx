@@ -25,7 +25,11 @@ import { heavensOf } from "./heavens.js";
 import { earthNow, paintHeavens } from "./heavensOn.js";
 import { cityThere } from "./hisCity.js";
 import { cityOf } from "./plan.js";
-import { createWalk } from "./scene.js";
+import { HalfFloatType, WebGLRenderTarget } from "three";
+import { readyHands } from "../arms/hands.js";
+import { makeWalk } from "./scene.js";
+import { between } from "../ground/laidOut.js";
+import { madeReady, picturesReady } from "../zoom/madeReady.js";
 import { createTurf } from "./turf.js";
 import { createMist } from "./mist.js";
 import { useFoot, useFootKeys } from "./useFoot.js";
@@ -54,10 +58,13 @@ export default function Walk({ colony: id, onEnd }) {
       const now = today(), its = asColony(now.world, id, now.date), colony = its.id ? colonyBy(its.world, its.id) : null; if (!colony) { left.current(); return; }
       const made = (await madeLists.load("people").catch(() => null)) || []; await breath(); if (gone) return;
       const hour = hourNow(), stands = cityThere(its.world, colony, now.date), city = cityOf(stands), sky = heavensOf(stands.place, stands.bars), earth = sky.bodies.some((one) => (one.skin || one.key) === "earth") ? await earthNow().catch(() => null) : null, giant = sky.bodies[0]?.skin, clouds = giant ? await loadGiantSkin(giant).catch(() => null) : null; if (gone) return; painted = paintHeavens(sky, { pictures: { ...(earth ? { earth } : {}), ...(clouds ? { [giant]: clouds } : {}) } });
-      walk = createWalk({ canvas: box, city, painted, place: stands.place, seed: stands.seed, near: stands.near, sun: sunAt(hour) });
+      // (A step at a time, so that the page goes on meanwhile. Whoever has left by then is not there to see it.)
+      const built = await between(makeWalk({ canvas: box, city, painted, place: stands.place, seed: stands.seed, near: stands.near, sun: sunAt(hour) })), solid = built.solid(true); await between(solid.work()); await between(readyHands()); if (gone) { built.dispose(); painted.dispose(); return; } walk = built;
       wild = wildRound(walk, { place: stands.place, bars: city.bars, seed: stands.seed }); turf = createTurf(walk, { bars: overgrown(stands.place, city.bars), seed: stands.seed }); if (walk.theme?.sky.mist) { mist = createMist(walk.all, walk.theme); mist.from({ height: (x, z) => walk.ground(x, z), sea: walk.sea, seed: stands.seed }); walk.scene.add(mist.group); }
-      const afoot = createAfoot({ walk, city, place: stands.place, people: peopleAt(id, hour), made, guards: colony.people > 0, looks: looksIn(made, now), base: MAKER_BASE, hour, rules: leakRules(its.world, LEAK), airless: airlessIn(colony, now.date), calm, tell: own.tell }); his = afoot.walker.me; own.begin(afoot, { colony: its.id, box }); pass = goesOn(afoot, id, hour);
-      size(); afoot.step(0, {}); afoot.draw(); await afoot.fill().catch((error) => console.warn("[walk] the people could not be fetched", error)); await wild.comes; if (gone) return; grows(0.001, true);
+      const afoot = createAfoot({ walk, solid, city, place: stands.place, people: peopleAt(id, hour), made, guards: colony.people > 0, looks: looksIn(made, now), base: MAKER_BASE, hour, rules: leakRules(its.world, LEAK), airless: airlessIn(colony, now.date), calm, tell: own.tell }); his = afoot.walker.me; own.begin(afoot, { colony: its.id, box }); pass = goesOn(afoot, id, hour);
+      // (What draws it all, and its pictures, are in the graphics card before it is first drawn. Twice, for what came out of its files meanwhile.)
+      size(); afoot.step(0, {}); { const { renderer, scene, camera } = walk, small = new WebGLRenderTarget(8, 8, { type: HalfFloatType }); for (let again = 0; again < 2 && !gone; again += 1) { const meshes = []; scene.traverse((one) => { if (one.isMesh || one.isPoints) meshes.push(one); }); renderer.setRenderTarget(small); const made = madeReady(renderer, meshes, scene, camera); renderer.setRenderTarget(null); await made; if (!gone) await picturesReady(renderer, meshes, () => gone); } small.dispose(); if (gone) return; }
+      afoot.draw(); await afoot.fill().catch((error) => console.warn("[walk] the people could not be fetched", error)); await wild.comes; if (gone) return; grows(0.001, true);
       before = performance.now(); setStage("walk"); frame = requestAnimationFrame(turn);
     })().catch((error) => { console.warn("[walk]", error); if (!gone) setStage("none"); });
     window.addEventListener("resize", size);
