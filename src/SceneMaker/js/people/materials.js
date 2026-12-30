@@ -103,7 +103,8 @@ vec3 hc(vec3 p) { vec3 i = floor(p), f = fract(p); float a = 9., b = 9., id = 0.
   else if (hideKind == 3) { float side = abs(p.x) * 9., v = (p.y * 58. + side * 1.6 * sign(back + .5) + (n - .5) * 7.) / s, k = abs(fract(v / 3.1416) - .5) * 2.; to.x = smoothstep(.50, .60, k * (.80 + .35 * m)) * (.84 + .16 * back); }
   else if (hideKind == 4) to = vec2(.35 + .65 * c.z * smoothstep(.25, .8, n), smoothstep(.16, .02, c.y - c.x));
   else if (hideKind == 5) to.x = smoothstep(.38, .62, m);
-  else { float v = abs(m - .5) / max(length(g) / .06, .35), u = abs(n - .5); to.x = max(smoothstep(.060, .018, v), .55 * smoothstep(.016, .003, u)); }
+  else { float v = abs(m - .5) / max(length(g) / .06, .35), u = abs(n - .5), wide = min(fwidth(n), .12);   // (never thinner than a point of the picture, but fainter, or from afar the fine ones are rows of dots)
+    to.x = max(smoothstep(.060, .018, v), .55 * smoothstep(.016 + wide, .003, u) * .016 / (.016 + wide * .5)); }
   return to;
 }`;
 const HIDE = /* glsl */`
