@@ -53,6 +53,19 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // stage.js under: the soft dark under people.
+  {
+    id: "2027-01-soft-dark-on-rugs",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "People stand and lie on the rug",
+      items: [
+        "In the Editor, the soft dark where somebody touches the floor now lies on the rug too. Before, it was hidden under the rug, or came and went as you moved the view.",
+        "When a foot or a leg is taken off, no dark patch stays on the floor in its place.",
+      ],
+    }],
+  },
   // timelineLook.css; gameDates.js formatRealDay.
   {
     id: "2027-01-the-timeline",
