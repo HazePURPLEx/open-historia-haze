@@ -7,7 +7,7 @@
 import React, { useMemo, useState } from "react";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { MANAGER_TITLE, OFTEN, TONES, isSocialManager } from "../../runtime/socialManager.js";
-import { DIRECTOR_ROLES, HELPS_WITH, RATING_USUAL, boostOf, companyMonthly, companyProven, companyVentures, directorEffect, directorRoleOf, ratingOf, venturesOwners } from "../../runtime/ventures.js";
+import { DIRECTOR_ROLES, HELPS_WITH, RATING_USUAL, boostOf, monthInAll, companyProven, companyVentures, directorEffect, directorRoleOf, ratingOf, venturesOwners } from "../../runtime/ventures.js";
 import { toYou } from "./household.jsx";
 import { dayOf, field as kitField, pill as kitPill, soft } from "./window/kit.js";
 
@@ -134,7 +134,7 @@ export const CompanyAccount = ({ company, fmt, locked, busy, fileLine, taxRate =
   const [adding, setAdding] = useState(null);
   const premisesSaid = useRuntimeState("world", selectPremises);
   // What it owns makes, by the sums its money is worked out with, his own part in it too: it said £128 a month other than the page round it.
-  const month = useRuntimeState("world", (world) => { const owners = venturesOwners(world, ""); return companyVentures(world?.ventures ?? null, company.name).reduce((sum, venture) => sum + companyMonthly([venture], boostOf(venture, owners)), 0); }, company.name);
+  const month = useRuntimeState("world", (world) => { const owners = venturesOwners(world, ""); return companyVentures(world?.ventures ?? null, company.name).reduce((sum, venture) => sum + monthInAll(venture, boostOf(venture, owners)), 0); }, company.name);
   // A director's salary being changed ("let the wage for the directors be editable", HazePURPLEx, 2026-12-16):
   // { name, value }, filed as their director line with the new salary.
   const [paying, setPaying] = useState(null);

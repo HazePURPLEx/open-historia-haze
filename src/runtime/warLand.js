@@ -41,11 +41,12 @@ const build = (features, cities) => {
     let area = 0, x = 0, y = 0, box = [Infinity, Infinity, -Infinity, -Infinity];
     for (const polygon of polygons) polygon.forEach((ring, hole) => {
       let part = 0, px = 0, py = 0;
+      let kb = ring.length ? pointKey(ring[0]) : "";
       for (let i = 0; i + 1 < ring.length; i += 1) {
         const a = ring[i], b = ring[i + 1], cross = a[0] * b[1] - b[0] * a[1];
         part += cross; px += (a[0] + b[0]) * cross; py += (a[1] + b[1]) * cross;
-        box = [Math.min(box[0], a[0]), Math.min(box[1], a[1]), Math.max(box[2], a[0]), Math.max(box[3], a[1])];
-        const ka = pointKey(a), kb = pointKey(b);
+        if (a[0] < box[0]) box[0] = a[0]; if (a[1] < box[1]) box[1] = a[1]; if (a[0] > box[2]) box[2] = a[0]; if (a[1] > box[3]) box[3] = a[1];
+        const ka = kb; kb = pointKey(b);
         if (ka === kb) continue;
         const key = ka < kb ? `${ka}|${kb}` : `${kb}|${ka}`, km = Math.hypot((a[0] - b[0]) * cos(a[1]), a[1] - b[1]) * KM;
         const edge = edges.get(key);
