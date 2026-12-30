@@ -24,6 +24,11 @@
 .oh-timeline .oh-tl-skip > div:last-child { color: var(--ink) !important; font-size: 1rem !important; font-weight: 700 !important; }
 .oh-timeline .oh-tl-best { background: rgba(214, 165, 75, .14) !important; border-color: rgba(214, 165, 75, .6) !important; }
 
+/* It goes back, not on: apart from the skips, and in amber, so that nobody takes it for one of them. */
+.oh-timeline .oh-tl-undo, .oh-timeline .oh-tl-undo:hover:not(:disabled) { background: rgba(180, 83, 9, .2) !important; border-color: rgba(245, 158, 11, .5) !important; margin-bottom: .9rem; }
+.oh-timeline .oh-tl-undo::before, .oh-timeline .oh-tl-undo:hover:not(:disabled)::before { border-color: #f59e0b; }
+.oh-timeline .oh-tl-undo > div:first-child { color: #fcd9a8 !important; }
+
 .oh-timeline .oh-tl-now { background: transparent !important; border: none !important; color: #f0cd8b !important; font-size: 1rem !important; font-weight: 800 !important; letter-spacing: 0 !important; padding: .45rem .8rem !important; position: relative; text-align: left !important; }
 .oh-timeline .oh-tl-now::before { background: var(--gold); border-radius: 50%; content: ""; height: .9rem; left: calc(-1.1rem - 6px); position: absolute; top: calc(50% - .45rem); width: .9rem; }
 

@@ -1654,7 +1654,7 @@ const TimelineSkipPanel = ({
             <>
             <button
             type="button"
-            className="oh-tap-row oh-tl-step"
+            className="oh-tap-row oh-tl-step oh-tl-undo"
             disabled={busy}
             onClick={() => { if (!busy) onUndo(); }}
             style={{
