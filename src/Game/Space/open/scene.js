@@ -104,7 +104,7 @@ export const createOpen = ({ crew, radius, all, look, seaTint = [1, 1, 1], theme
   const drop = (one) => { for (const mesh of one.meshes) { if (mesh.geometry.index === net || mesh.geometry.index === sheet) mesh.geometry.index = null; mesh.geometry.dispose(); group.remove(mesh); } pieces.delete(one.name); mirrored = mirrored.filter((it) => it !== one); };
   const from_ = (at, over) => ({ eye: [at.x, at.y, at.z], over: Math.max(0, over), radius, cuts, close: theme?.columns ? CLOSE : [], has: (name) => pieces.has(name) });
   return {
-    group, radius, stuff, wet, /** All that its water is drawn with. */ waters: surf ? [wet, surf] : [wet],
+    group, radius, stuff, wet,
     /** Everything is counted from here now: `site` of land/way.js, and how high its zero lies over the world's own. */
     from(to, high) { site = to; base = high; if (own) own.uniforms.zero.value = high; for (const one of pieces.values()) set(one); last = null; },
     /** The pieces round `eye` (metres from the site), `over` metres above the ground. At most `most` new ones are taken in at a time. Gives how many are still wanted. */
