@@ -80,3 +80,20 @@ No fault after all: a see-through ship below 400 m. The pictures were taken befo
 Windows' compiler, whole ground shader: grey-blue slate 0.68 s, dirty ice 0.56 s.
 
 Tools, in the project's own files under `ordinary-planets/tools/play/`: `probe.mjs` (measures), `kinds.mjs` (one planet of each kind), `down.mjs` (a way down with pictures; `HIGH=-20` for night, `PLOTS=2028` for a colony), `ab.py` and `grid.py` (sheets).
+
+## The whole way down, 30 Dec
+
+Branch `worlds/ordinary-planets-flights`. Eleven kinds were flown down to from 590 km in the test page, every picture kept and compared with the one before, the ground's mean colour by height.
+
+Found and mended:
+
+- **On ice the ground jumped from white to grey in 0.3 s at about 14 km**, where the world as drawn from space gives way to the ground itself. The two colour ice by different means. From high up `open/glacier.js` now takes the colours of the map, and goes over to its own between 14 and 1.5 km. In `land/scene.js` the ground is also laid over more slowly high up (1.8 s, near the ground 0.6 s as before; this holds for every world).
+- **The last blue of a thin sky went out in one picture at about 10 km.** That came with `bared`: `fly/planet.js` left off drawing the rim too early.
+- **Snow in low sun was bright blue.** `whiteOf` went by the sun's own red all evening. It now goes over to plain white as the sun sinks from 12 degrees to 0 (`walk/scene.js`).
+- **An error stopped the flight if he reached the air at the moment the ground was half made.** `counted` in `land/scene.js` asked for things that weren't there yet. This holds for every world. Tried by coming down after every single step of making the ground: 2 of 482 steps failed before, none of 443 since.
+
+No fault after all: rivers of lava that seemed to appear in one go below 1 km. The recorder flew faster than the ground could be made. With as many pieces as the game takes in at 60 pictures a second they come in smoothly.
+
+Left as it is, shared by every world: the ground of a moon without air is darker than the moon from space (18 to 12 km), and a cloud ends within a tenth of a second at full speed.
+
+Tools, beside the others: `flight2.mjs` (records a flight), `jumps.py` (the greatest sudden changes, with pictures), `seam.py` (the ground's colour by height), `early.mjs` (comes down before the ground is made).
