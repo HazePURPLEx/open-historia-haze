@@ -30,7 +30,7 @@ import { withThe } from "./hisOffice.js";
 import { castIn } from "./regions/real.js";
 import { electorsOf } from "./regions/votesHere.js";
 import { keptOf } from "./leadersKept.js";
-import { countryNow, homeNow } from "./countryNow.js";
+import { countryNow, homeNow, withCountriesNow } from "./countryNow.js";
 import { pushedBy } from "./politicsDoor.js";
 import { ruleNumber } from "./rules/numbers.js";
 import { areaNamed, CITIES } from "./turf/areas.js";
@@ -110,10 +110,12 @@ export const VOTES = Object.freeze([{
 const list = (value) => (Array.isArray(value) ? value : []);
 const clean = (value, most = 160) => String(value ?? "").replace(/\s{2,}|[^\S ]/g, " ").trim().slice(0, most);
 const fold = (value) => clean(value).toLowerCase();
+// (A vote or a side as somebody says it: "the EU referendum", "the Liberal Democrats".)
+const bare = (value) => fold(value).replace(/^the /, "");
 const num = (value) => (typeof value === "number" && Number.isFinite(value) ? value : null);
 // The calendar's own, one its scenario wrote (scenarioVotes.js), or one of races.js, both by what is saved of it.
 const defOf = (entry) => VOTES.find((vote) => vote.id === entry?.id) || keptVote(entry?.def) || (entry?.race && normalizeRace(entry.race) ? raceVote({ id: entry.id, race: normalizeRace(entry.race) }) : null);
-const sideOf = (vote, name) => vote?.sides.find((side) => !side.rest && [side.name, side.short, side.lead].some((text) => text && fold(text) === fold(name)))?.name || "";
+const sideOf = (vote, name) => vote?.sides.find((side) => !side.rest && [side.name, side.short, side.lead].some((text) => text && bare(text) === bare(name)))?.name || "";
 // A side as it is said: a party by its short name.
 const sayOf = (vote, name) => vote.sides.find((side) => side.name === name)?.short || name;
 // The country a vote began in, by the name its figures have.
@@ -253,7 +255,7 @@ const placedIn = (vote, row, points) => {
   return part ? { in: name, local: Math.round(Math.min(LOCAL_MOST, points / part) * 100) / 100 } : {};
 };
 // The vote a line names. Unnamed, it is the one there is, where there is one.
-const voteNamed = (votes, name) => votes.find((vote) => fold(vote.name) === fold(name)) || (clean(name) ? null : (votes.length === 1 ? votes[0] : null));
+const voteNamed = (votes, name) => votes.find((vote) => bare(vote.name) === bare(name)) || (clean(name) ? null : (votes.length === 1 ? votes[0] : null));
 // A push counted for one of `open`, the votes still to come. { world, note } or { world, problem }. `mayWin`: from his Action,
 // which may say that a side wins.
 export const withPush = (world, row, { date = "", open = [], mayWin = false } = {}) => {
@@ -322,7 +324,7 @@ export const fileVoteReply = (world, reply, { date = "", beats = [], player = ""
     if (!isMine(line)) { kept.push(line); continue; }
     const row = readPowerLine(line);
     const done = row.kind === "stand" ? withStand(next, row, { date, beats, player }) : row.kind === "push" ? withPush(next, { ...row, chat: true }, { date, open: openVotes(next, { date, beats, mps: true }) })
-      : statPushOf(row, { date, home, chat: true, law, places: [...new Set(countedIn(next, beats, home))] });
+      : statPushOf(withCountriesNow(next, row, ["place"]), { date, home, chat: true, law, places: [...new Set(countedIn(next, beats, home))] });
     if (done.push) stats.push(done.push);
     if (done.world) next = done.world;
     if (done.note) notes.push(done.note);
@@ -369,7 +371,7 @@ export const splitVoteLines = (world, lines, { events = [], orders = [], from = 
       continue;
     }
     // (The news a skip tells of is his home's: the one country it was told the numbers of.)
-    const { push, problem } = statPushOf(row, { date, home, places: home ? [home] : [], his: done });
+    const { push, problem } = statPushOf(withCountriesNow(entered, row, ["place"]), { date, home, places: home ? [home] : [], his: done });
     if (push) stats.push({ ...push, line, ...(done ? { his: true } : {}) }); else refused.push({ line, why: problem, his: done });
   }
   const news = withNewsCapped(stats);
