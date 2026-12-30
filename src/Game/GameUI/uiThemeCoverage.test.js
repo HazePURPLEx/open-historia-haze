@@ -81,7 +81,7 @@ test("Events and Timeline use themeable translucent surfaces without changing sk
   assert.match(time, /background: "var\(--oh-ui-active, rgba\(37,99,235,0\.2\)\)"/);
   assert.match(time, /background: "var\(--oh-ui-overlay-strong, rgba\(0,0,0,0\.25\)\)"/);
   assert.match(time, /const blocked = busy \|\| sceneInProgress;/);
-  assert.match(time, /disabled=\{blocked \|\| !customValue\}/);
+  assert.match(time, /disabled=\{blocked \|\| !\(Number\(customValue\) > 0\)\}/);
   assert.match(time, /onClick=\{runCustomJump\}[\s\S]*?background: "var\(--oh-ui-active,/);
 });
 
