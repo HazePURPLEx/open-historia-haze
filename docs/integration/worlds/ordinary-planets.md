@@ -57,16 +57,22 @@ Blocks or limits: nobody walks through the big rocks and the pieces of ice (`sol
 
 Added beyond "assets": land of its own in place of the shared hills, new ground for ice, salt, lava and black rock, waves on the seas of these worlds, loose stones in the planet's own colour, and trees from other worlds on green ones.
 
-## Played through, 30 Dec (under way)
+## Played through, 30 Dec
 
-Branch `worlds/ordinary-planets-mends`, from `try/editor` f2b170efc. Nothing in the game is changed yet.
+Branch `worlds/ordinary-planets-mends`. Every kind of planet was walked over in the test page, bare and greened, with feet, rocks and stones measured against the drawn ground. Fourteen kinds were then flown down to by day, two by night, five greened, two with a colony, with pictures at four heights and on foot.
 
-Done: 25 of 26 kinds of planet walked over in the test page, bare and greened (50 of 52 runs), and the feet, the big rocks and the loose stones measured against the ground as it is drawn.
+Found and mended:
 
-- The big rocks and pieces of ice stand well on all of them: none floats, none lies under the ground.
-- To look into: on planets of ice (snowball, frozen plains, Aurora, blue glaciers, dirty ice, cracked shell) and at cliffs by the sea the feet are up to 1.4 m under the drawn ground in steep places, and three times they were 7 to 21 m over it (dirty ice, green water). Not known yet whether that is the walker, the ground not drawn finely yet, or an overhang in the measuring. The walker goes by points 1.5 m apart (`SQUARE` in `land/lie.js`), the ground is drawn by points about 1.3 m apart.
-- To look into: one or two stones in a hundred, 40 cm wide, hang over the lip of a cliff by up to 60 cm. `steep` in `walk/strewn.js` only looks to two sides.
+- **Feet up to 1.4 m in the ground in narrow gullies.** The walker went by points 1.5 m apart and the ground is drawn by points about 1.3 m apart. He now goes by the very triangles that are drawn (`netUnder` in `open/tiles.js`, used by `land/lie.js`), on every world but those with columns, which keep the old net.
+- **Stones hanging over the lip of a cliff by up to 60 cm.** `edge` in `walk/strewn.js` looks to all four sides. Worst since: 21 cm.
+- **The same rocks in the same spots at every landing place of every ordinary planet.** The seed was 0 for all. It now comes from the world and the place (`strews` in `open/ordinary.js`). Themed worlds, homes and our Sun's keep 0, so theirs lie as before.
+- **Nearly every thin sky the same grey, and dark planets lost in haze.** `airOf(bars, soil, own)` in `walk/air.js`: over an ordinary world the dust has the world's colour, and is thinner over dark ground.
+- **Snow under a red sun looked like sand, blue slate looked brown.** `whiteOf` in `walk/air.js`: what the eye takes for white goes by the sunlight as well there.
+- **A planet found without air kept a black sky by day once it was given air**, unless that air was ours. `createHeavens` in `walk/heavensOn.js` went by how much *our* sky it was. This holds for every such world, not only ordinary ones.
+- **Patches of bare ice lay in rows from high up.** One of the four noises in `open/glacier.js` is turned now.
 
-Next: find the cause of the first; then the way down at four heights and on foot, by day and by night (`down.mjs`, written and not run yet); colonies; whole flights in the built game; slate in Windows' compiler.
+No fault after all: a see-through ship and a notch in the horizon below 400 m. The pictures were taken before the ground had faded in; give it 0.9 s first.
 
-Tools: `probe.mjs` (measures), `kinds.mjs` (one planet of each kind), `down.mjs`, in the project's own files under `ordinary-planets/tools/play/`.
+Windows' compiler, whole ground shader: grey-blue slate 0.68 s, dirty ice 0.56 s.
+
+Tools, in the project's own files under `ordinary-planets/tools/play/`: `probe.mjs` (measures), `kinds.mjs` (one planet of each kind), `down.mjs` (a way down with pictures; `HIGH=-20` for night, `PLOTS=2028` for a colony), `ab.py` and `grid.py` (sheets).
