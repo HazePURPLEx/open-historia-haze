@@ -4569,7 +4569,7 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
                         transition: "background 0.15s ease, border-color 0.15s ease",
                       }}
                     >
-                      <span style={{ fontSize: "1.75rem", lineHeight: 1 }}>{level.emoji}</span>
+                      <span className="oh-menu-hard" aria-hidden="true">{DIFFICULTY_LEVELS.map((each, at) => <i key={each.id} data-on={at <= DIFFICULTY_LEVELS.indexOf(level) || undefined} />)}</span>
                       <span style={{ fontWeight: 700, fontSize: "0.92rem" }}>{level.label}</span>
                       <span style={{ color: "rgba(255,255,255,0.5)", fontSize: "0.7rem", textAlign: "center", lineHeight: 1.3 }}>{level.blurb}</span>
                     </button>

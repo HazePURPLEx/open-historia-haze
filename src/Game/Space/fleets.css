@@ -32,6 +32,7 @@
 .oh-fleet-war p { margin: 0; }
 .oh-space-line .oh-fleet-colours { gap: .1rem; }
 .oh-space-line > .oh-fleet-colours button { align-items: center; border-color: transparent; display: flex; justify-content: center; min-height: 2rem; min-width: 1.75rem; padding: 0; }
+.oh-space-line.is-under > .oh-fleet-colours button { flex: 0 1 2.2rem; min-width: 0; }
 .oh-space-line > .oh-fleet-colours button[aria-pressed=true] { background: transparent; border-color: var(--gold); }
 .oh-space > nav .oh-space-page { border-color: rgba(214, 165, 75, .5); color: #f0cd8b; }
 .oh-space aside .oh-space-go { scroll-margin-bottom: 1.2rem; }

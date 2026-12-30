@@ -48,6 +48,7 @@ import { HOME_KINDS } from "../../runtime/homeRise.js";
 import { MAP_LOOKS } from "../../runtime/mapLook.js";
 import { TABS, WINDOWS, mirrorFormOf, onWantedTab, placeOfTab, spotOfTab, takeWantedTab } from "./characterTabs.js";
 import { OneWindow } from "./window/OneWindow.jsx";
+import { ReadFirst } from "./window/ReadFirst.jsx";
 import "./window/openSpot.js";
 import { goTo } from "./window/trail.js";
 import { InvestorsTab } from "./investors.jsx";
@@ -88,6 +89,8 @@ import { readyPowersFor } from "../../runtime/readyPowers.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
 import { inSharedGame } from "../../multiplayer/client/sharedGameBridge.js";
 import { action, card, dayOf, field, pill, soft } from "./window/kit.js";
+
+const capital = (text) => String(text || "").charAt(0).toUpperCase() + String(text || "").slice(1);
 
 const selectKeepsBedroom = (world) => keepsBedroom(world?.household?.bedroom);
 const selectGame = (game) => ({ country: String(game?.country ?? ""), gameDate: String(game?.gameDate ?? ""), round: Number(game?.round) || 0 });
@@ -133,7 +136,8 @@ const LINE = {
     ].filter(Boolean).join(" · ");
   },
   injuries: (r) => [r.since && `since ${dayOf(r.since)}`, r.heals && `heals by ${dayOf(r.heals)}`].filter(Boolean).join(" · "),
-  studies: (r) => [r.kind, r.subject, r.year && (Number(r.year) ? `year ${r.year}` : r.year), r.status, r.started && `since ${dayOf(r.started)}`, r.ends && `until ${dayOf(r.ends)}`].filter(Boolean).join(" · "),
+  // (A year told in words, "Graduated", has said already that it is over.)
+  studies: (r) => [capital(r.kind), r.subject, r.year && (Number(r.year) ? `year ${r.year}` : r.year), !(r.status === "finished" && r.year && !Number(r.year)) && r.status, r.started && `since ${dayOf(r.started)}`, r.ends && `until ${dayOf(r.ends)}`].filter(Boolean).join(" · "),
   jobs: (r, date, fmt = money) => [r.status, r.pay ? `pays ${fmt(r.pay)} a year` : "", r.hours, r.started && `since ${dayOf(r.started)}`].filter(Boolean).join(" · "),
   regular: (r, date, fmt = money) => [`${fmt(r.kind === "income" ? r.amount : -r.amount, { signed: true })} ${regularSaid(r.every)}`, r.from && `from ${dayOf(r.from)}`, r.until && `until ${dayOf(r.until)}`, r.secret ? "secret" : "", r.notes].filter(Boolean).join(" · "),
   identities: (r) => [r.status, r.exposure && `exposure ${r.exposure}`, r.cover, r.knownBy ? `known by ${r.knownBy}` : "known by nobody", r.notes].filter(Boolean).join(" · "),
@@ -167,11 +171,11 @@ export const RecordForm = ({ collection, initial, categories, busy, onSave, onCa
           <span>{label}</span>
           {type === "status" ? (
             <select value={values[key] || "running"} onChange={(event) => set(key, event.target.value)} style={field}>
-              {BUSINESS_STATUSES.map((status) => <option key={status} value={status}>{status}</option>)}
+              {BUSINESS_STATUSES.map((status) => <option key={status} value={status}>{capital(status)}</option>)}
             </select>
           ) : ["studyKind", "studyStatus", "jobStatus", "regularKind", "regularEvery"].includes(type) ? (
             <select value={values[key] || CHOICES[type][0]} onChange={(event) => set(key, event.target.value)} style={field}>
-              {[...CHOICES[type], ...(values[key] && !CHOICES[type].includes(values[key]) ? [values[key]] : [])].map((choice) => <option key={choice} value={choice}>{choice}</option>)}
+              {[...CHOICES[type], ...(values[key] && !CHOICES[type].includes(values[key]) ? [values[key]] : [])].map((choice) => <option key={choice} value={choice}>{capital(choice)}</option>)}
             </select>
           ) : type === "act" ? (
             <select value={values[key] || ""} onChange={(event) => set(key, event.target.value)} style={field}>
@@ -203,7 +207,7 @@ export const RecordForm = ({ collection, initial, categories, busy, onSave, onCa
           ) : type === "use" ? (
             <select value={values[key] || ""} onChange={(event) => set(key, event.target.value)} style={field}>
               <option value="">Premises</option>
-              {[...new Set([...PROPERTY_USES, ...(values[key] ? [values[key]] : [])])].map((use) => <option key={use} value={use}>{use}</option>)}
+              {[...new Set([...PROPERTY_USES, ...(values[key] ? [values[key]] : [])])].map((use) => <option key={use} value={use}>{capital(use)}</option>)}
             </select>
           ) : type === "icon" ? (
             <select value={values[key] || ""} onChange={(event) => set(key, event.target.value)} style={field}>
@@ -551,7 +555,7 @@ export const SheetScreen = ({ which, onClose }) => {
         {wrong && <p role="alert" className="oh-people-error oh-sheet-said">{wrong}</p>}
         {done && <p role="status" className="oh-sheet-said" data-done="" data-no-translate>{done}</p>}
         {showPolitics && (hiddenPolitics
-          ? <p>Finish reading the latest events to see political developments.</p>
+          ? <ReadFirst onClose={onClose}>Finish reading the latest events to see political developments.</ReadFirst>
           : <PoliticsPage page={tab} openTab={openTab} view={publicPolitics} world={politicalWorld} playerId={game.country} today={game.gameDate}
               fmt={fmt} restoreAsk={returning && resume.tab === tab} onAsk={question => {
                 asked = { campaign, player: game.country, tab };

@@ -3,6 +3,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { withColonyOn } from "../../../runtime/devTools.js";
+import { withAge } from "../../../runtime/space/age/record.js";
+import { tidyFaction } from "../../../runtime/space/age/theirs.js";
 import { landsOn } from "../../../runtime/space/age/lands.js";
 import { homesOn } from "../../../runtime/space/age/settled.js";
 import { moonPlace } from "../../../runtime/space/age/stars.js";
@@ -33,6 +35,14 @@ test("Build on a land with a colony of his, and on the Errant Moon, goes down to
   assert.equal(build(mars, at("mars", { spot: landsOn("mars").find(({ id }) => id !== home.land).id })), "base");
   const moon = done(withWeapon(dev, "moon", "sun", when)), { colony } = weaponsIn(moon).find(({ kind }) => kind === "moon");
   assert.ok(colony); assert.equal(build(moon, at(moonPlace("sun"))), `down:${colony}`);
+});
+
+test("A world whose people have left him says that they rule themselves, not that nobody lives there", () => {
+  const mars = done(withColonyOn(dev, "mars", DAY)), [home] = homesOn(mars, "mars", DAY), gone = withAge(mars, () => ({ factions: [tidyFaction({ id: "faction-1", kind: "person", name: "Ada Holt", who: "ada", since: DAY, of: [home.id], mood: 40, left: DAY })] }));
+  const says = (world, where) => nearSaid(world, ME, where, DAY).says;
+  for (const where of [at("mars"), at("mars", { spot: home.land }), at("mars", { colony: home.id })]) { assert.match(says(gone, where), /^They rule themselves, /); assert.doesNotMatch(says(mars, where), /rule themselves/); }
+  assert.equal(build(gone, at("mars", { spot: home.land })), undefined);
+  assert.match(says(mars, at("", { level: 2 })), / of yours/); assert.match(says(gone, at("", { level: 2 })), /^They rule themselves, /);
 });
 
 test("What he is asked to do in a colony opens its card", () => {
