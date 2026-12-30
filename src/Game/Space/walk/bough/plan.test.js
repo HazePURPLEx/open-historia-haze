@@ -2,7 +2,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Matrix4 } from "three";
+import { hash } from "../../ground/land.js";
+import { railed } from "../rails.js";
 import { createSolid } from "../solid.js";
+import { createWalker } from "../walker.js";
 import { house, sprout, townParts } from "./parts.js";
 import { at, beside, BRIDGES, GROUND, groundOf, HALF, HOUSES, street, TREES, TURN, WOOD } from "./plan.js";
 
@@ -23,5 +26,8 @@ test("nothing stands in the way along the street, over the bridges, round every 
 test("wherever one walks to from the court there is a floor, and all of the town can be reached", () => {
   const STEP = 0.25, key = (i, j) => i * 10000 + j, seen = new Set([key(0, 80)]), next = [[0, 80]]; while (next.length) { const [i, j] = next.pop(); assert.equal(groundOf(i * STEP, j * STEP), 0, `over the edge at ${i * STEP}, ${j * STEP}`); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = key(i + a, j + b); if (seen.has(k) || !free((i + a) * STEP, (j + b) * STEP)) continue; seen.add(k); next.push([i + a, j + b]); } }
   const there = (x, z) => seen.has(key(Math.round(x / STEP), Math.round(z / STEP))); for (const { x, z, ledge } of TREES) for (let n = 0; n < 12; n += 1) { const [dx, dz] = at(ledge - 2.6, (n / 12) * TURN); assert.ok(there(x + dx, z + dz)); } assert.ok(there(...street(0.5))); assert.ok(seen.size * STEP * STEP > 6000);
+});
+test("whoever runs and jumps about at random stays in the town", () => {
+  const held = railed(solid, groundOf); for (const seed of [3, 8]) { const walker = createWalker({ x: -14.6, z: 137, solid: held, ground: groundOf, gravity: 6 }), { me } = walker; let n = 0, turn = 0; for (let k = 0; k < 9000; k += 1) { if (k % 40 === 0) turn = (hash(n += 1, seed, 5) - 0.5) * 0.14; me.turn += turn; walker.step(1 / 30, { ahead: true, fast: true, jump: hash(k, seed, 6) < 0.03 }); assert.ok(me.y > -1, `over the edge at ${me.x.toFixed(1)}, ${me.z.toFixed(1)}`); } }
 });
 test("the town lies level in the boughs, and beside it there is nothing", () => { for (let t = 0; t <= 1; t += 0.05) { assert.equal(groundOf(...street(t)), 0); assert.equal(groundOf(...beside(t, HALF + 14)) === 0 && t > 0.1 && t < 0.8, false); } assert.equal(groundOf(60, 60), GROUND); });

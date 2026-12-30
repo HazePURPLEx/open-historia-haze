@@ -1,7 +1,7 @@
 /*! Open Historia — where everybody stands on the family tree © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // A family as it is drawn, for a width: a small one whole, everybody upright with whom they are with beside them; a larger one with only the line he
 // follows open, and how many come after each of the others in a button. Places are in the page's own points. Pure.
-import { YOU, afterThem, childrenIn, parentsIn, partnersIn } from "./tree.js";
+import { YOU, afterThem, childKind, childrenIn, parentsIn, partnersIn } from "./tree.js";
 
 export const UPRIGHT = Object.freeze({ wide: 146, high: 196, face: 30, gap: 14 });
 // (The same closer together, where that is what it takes to draw all of it.)
@@ -32,7 +32,7 @@ const block = (tree, who, out, depth = 0) => {
     below.forEach((group, order) => {
       const from = group.one ? at(row.indexOf(group.one)) + (row.indexOf(group.one) < past.length ? wide / 2 : -wide / 2) : x + me, top = group.one ? faceY : y + UPRIGHT.high - 40, bar = y + UPRIGHT.high - 22 + (order % 3) * 8 - 8;
       for (const { kid, block: each } of group.blocks) {
-        out.lines.push({ kind: tree.people.get(kid).adopted ? "adopted" : "child", d: `M${from} ${top}V${bar}H${next + each.at}V${y + UPRIGHT.high}` });
+        out.lines.push({ kind: childKind(tree, kid, who), d: `M${from} ${top}V${bar}H${next + each.at}V${y + UPRIGHT.high}` });
         each.put(next, y + UPRIGHT.high); next += each.wide;
       }
       next += UPRIGHT.gap;
@@ -67,11 +67,11 @@ const folded = (tree, line, room) => {
   const { wide, high, gapX, gapY } = LYING, columns = Math.max(1, Math.floor((room + gapX) / (wide + gapX))), out = { lines: [], cards: [], rows: [], upright: false }, who = line[0];
   const x = (column) => column * (wide + gapX);
   let y = 0;
-  const row = (keys, far, from, extra = () => ({})) => {
+  const row = (keys, far, from, extra = () => ({}), over = "") => {
     out.rows.push({ y: y + 18, far });
     keys.forEach((key, index) => {
       const column = index % columns, at = y + Math.floor(index / columns) * (high + gapY), middle = x(column) + wide / 2;
-      if (from) out.lines.push({ kind: tree.people.get(key).adopted ? "adopted" : "child", d: columns === 1 ? `M${from.x} ${from.y}V${at}` : index < columns ? `M${from.x} ${from.y}V${y - 14}H${middle}V${at}` : `M${from.x} ${from.y}V${y - 14}H${x(column) - gapX / 2}V${at - 14}H${middle}V${at}` });
+      if (from) out.lines.push({ kind: childKind(tree, key, over), d: columns === 1 ? `M${from.x} ${from.y}V${at}` : index < columns ? `M${from.x} ${from.y}V${y - 14}H${middle}V${at}` : `M${from.x} ${from.y}V${y - 14}H${x(column) - gapX / 2}V${at - 14}H${middle}V${at}` });
       out.cards.push({ key, x: x(column), y: at, ...extra(key) });
     });
     y += Math.ceil(keys.length / columns) * (high + gapY);
@@ -90,7 +90,7 @@ const folded = (tree, line, room) => {
   line.forEach((key, far) => {
     const kids = childrenIn(tree, key);
     if (!kids.length) return;
-    row(kids, far + 1, { x: above.x + wide / 2, y: above.y + high }, (kid) => { const after = [...afterThem(tree, kid)]; return { open: line[far + 1] === kid, after: after.length, living: after.filter((one) => !tree.people.get(one).dead && !tree.people.get(one).coming).length }; });
+    row(kids, far + 1, { x: above.x + wide / 2, y: above.y + high }, (kid) => { const after = [...afterThem(tree, kid)]; return { open: line[far + 1] === kid, after: after.length, living: after.filter((one) => !tree.people.get(one).dead && !tree.people.get(one).coming).length }; }, key);
     above = out.cards.findLast((card) => card.key === line[far + 1]) || above;
     if (line[far + 1] === undefined) above = null;
   });
