@@ -19,7 +19,7 @@ Advice: stay with WebGL.
 
 - The processor needs the same for each thing drawn, 8 to 9 microseconds: WebGPU in the night street 9 to 10 ms for about 1,100 things, the Liss' street in WebGL 6 to 8 ms for about 830.
 - The card needs at most 7 to 8 ms with WebGPU and probably 8.4 to 9.4 ms with WebGL for the same picture. The difference isn't proven.
-- The Liss' street at maximum needs 11 to 12 ms of the card. Four samples for smooth edges are about 6 of them, shadows thrown anew 1.3, the water's mirror 1.1, everything else under 0.7. Two samples cost nearly as much as four.
+- The Liss' street at maximum needs 11 to 12 ms of the card. Four samples for smooth edges are about 6 of them, shadows thrown anew 1.3, the water's mirror 1.1, everything else under 0.7. Two samples cost nearly as much as four. The likely cause is the stencil of the film's target: Direct3D 11 can't resolve one on the card, so it was fetched back for every picture. `resolveStencilBuffer: false` in `made/film.js` stops that; its effect is not measured on a real card yet.
 - WebGPU doesn't help against stops at the start. They come from what is made and compiled after he can already walk.
 
 What would open the question again: the Liss' street still needs over 10 ms of the card once its edges are cheaper, or a wish for hundreds of real lamps or many thousands of people moved by the card. Then compare one real street in both ways, with the WebGL side written by hand.
