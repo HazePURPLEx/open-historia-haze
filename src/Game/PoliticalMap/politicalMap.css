@@ -188,7 +188,10 @@
   .oh-flat-zoom { bottom: calc(5.9rem + env(safe-area-inset-bottom, 0px)); flex-wrap: wrap-reverse; left: 14px; max-width: 15rem; }
   .oh-flat[data-card] .oh-flat-zoom { display: none; }
   /* (Over the bar of six, whose own two buttons are to its right: GameUI/window/bar.css.) */
-  .oh-flat[data-bar] .oh-flat-zoom { bottom: calc(5.1rem + env(safe-area-inset-bottom, 0px)); max-width: min(15rem, calc(100vw - 9.6rem - 14px)); }
+  /* (Those beside "Whole world" stand over the switch between the maps, which lay across the end of "Look back". The map is pressed between them.) */
+  .oh-flat[data-bar] .oh-flat-zoom { bottom: calc(5.1rem + env(safe-area-inset-bottom, 0px)); max-width: calc(100vw - 28px); pointer-events: none; row-gap: 4.6rem; }
+  .oh-flat[data-bar] .oh-flat-zoom > button { pointer-events: auto; }
+  .oh-flat[data-bar] .oh-flat-zoom > button:nth-child(3) { margin-right: calc(100vw - 14rem - 28px); }
   .oh-flat-player { width: 100%; }
   .oh-flat-player-row button { padding: 8px 12px; }
   .oh-flat-said { left: 50%; bottom: calc(9rem + env(safe-area-inset-bottom, 0px)); max-width: calc(100vw - 3rem); }
