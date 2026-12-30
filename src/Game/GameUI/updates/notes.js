@@ -53,6 +53,20 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  {
+    id: "2026-12-power-reads-the-events",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [
+      {
+        title: "Power and what you are worth",
+        items: [
+          "When Power is waiting for you to read the latest events, it now has a button that opens them. Before, it only said so, and you had to close it and look for them yourself.",
+          "What you are worth, on You, shows its lines in full. \"Your companies' accounts\", \"Businesses (your share)\" and long lines of money were cut off with dots.",
+        ],
+      },
+    ],
+  },
   // Game/Space/walk/scene.js, skySkins.js.
   {
     id: "2027-01-space-all-evening",
