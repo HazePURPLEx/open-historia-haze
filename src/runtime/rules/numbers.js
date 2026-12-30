@@ -368,6 +368,8 @@ export const SPACE_BATTLES = Object.freeze([
   part("b-drone-holds", 26, "and one is destroyed after {n} of harm.", { none: 1, high: 99999 }),
   part("b-hunted", 2, "A ship you are paid to bring down is a gunboat, with {n} small ships beside it.", { none: 0, high: 99 }),
   part("b-hurt", 12, "Ships of theirs that you brought down are missing for {n} months."),
+  part("b-loot", 100, "Pirate ships that you bring down leave containers behind: {n}% of what is usual.", { high: 999 }),
+  part("b-share", 50, "Fleets of yours that beat pirates without you bring {n}% of it home."),
 ]);
 // Rare goods in space (runtime/space/age/wares.js). A deleted one is that nothing of it happens.
 export const SPACE_GOODS = Object.freeze([
