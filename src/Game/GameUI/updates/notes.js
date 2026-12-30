@@ -53,6 +53,21 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Space/world/mapsBeside.js, Space/zoom/madeReady.js picturesReady, Space/walk/solid.js.
+  {
+    id: "2026-12-flying-off-smoothly",
+    kind: "minor",
+    date: "2027-01-04",
+    banners: [{
+      title: "Flying off without the stops",
+      items: [
+        "When you fly off to a world, the picture no longer stands still for seconds at a time while its ground is made ready.",
+        "Opening Space is smoother too: the planets and moons get their faces while you already look around.",
+        "Shops, streets and lamps in your colonies are made ready in small steps as you come down.",
+        "Everything looks as it did.",
+      ],
+    }],
+  },
   // Game/GameUI/menu/ (Menu.jsx, UnderPath.jsx), Game/GameUI/characterTabs.js.
   {
     id: "2026-12-more-on-the-bars",
