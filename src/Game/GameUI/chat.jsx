@@ -1,5 +1,5 @@
 /*! Open Historia — portions (era diplomacy + mobile panel sizing) © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-import React, { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import React, { lazy, memo, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { APP_HEIGHT, SAFE_BOTTOM, SAFE_LEFT, SAFE_RIGHT, SAFE_TOP, isTouchPrimary, useCanHover, useTouchPrimary } from "../../runtime/mobileUi.js";
 import { isComposerSendKey } from "../../runtime/composerKeys.js";
 import { useIsMobile } from "../../runtime/useIsMobile.js";
@@ -45,6 +45,7 @@ import { PowerScreen } from "./power/PowerScreen.jsx";
 import { BarButton } from "./window/BarButton.jsx";
 import { DockButton } from "./window/DockButton.jsx";
 import { ScienceScreen } from "./science/ScienceScreen.jsx";
+import { hasShips } from "../Space/waiting.js";
 import { DOCK_BOTTOM_REM, DOCK_HEIGHT_REM, DOCK_LEFT_REM, useDockGeometry } from "./hudDock.js";
 import { documentsReadableBy, isDocumentExchange } from "../../runtime/reportDelivery.js";
 import { Presence } from "./presence.jsx";
@@ -101,6 +102,8 @@ import { sized } from "../../runtime/interfaceSize.js";
 import {chatMessageCount,isChatUnread,isIncomingDiplomaticMessage,foreignChatSender,notificationPreview,unreadNotificationItems,markNotificationItemsRead} from "./notificationInbox.js";
 
 // Who the player is and when it is: all this panel reads of game.json.
+// (Fetched as it is first opened.)
+const ShipsPanel = lazy(() => import("../Space/send/ShipsPanel.jsx"));
 const selectGameIdentity = (game) => ({
     country: game?.country || "",
     gameDate: game?.gameDate || "",
@@ -5880,13 +5883,14 @@ const Toolbar = memo(({ onOpenAdvisor, advisorOpen = false, onToggleAdvisor, adv
     // so the Search control beside it moves with it. Rostra is there only while
     // the game's social media feature is on (server/gameFeatures.js).
     const dock = useDockGeometry();
-    const mobile = useIsMobile(), [phoneOnBar, setPhoneOnBar] = useState(null);
+    const mobile = useIsMobile(), [phoneOnBar, setPhoneOnBar] = useState(null), ships = useRuntimeState("world", hasShips);
     const windows = <>
         {(activePanel === "you" || activePanel === "business") && <SheetScreen key={activePanel} which={activePanel} onClose={() => onTogglePanel(activePanel)} />}
         {activePanel === "people" && <PeopleScreen onClose={() => onTogglePanel("people")} />}
         {activePanel === "power" && <PowerScreen onClose={() => onTogglePanel("power")} />}
         {activePanel === "plan" && <PlanScreen name={dock.bar ? "Actions" : "Plan"} onClose={() => onTogglePanel("plan")} onOpenAdvisor={onOpenAdvisor} />}
         {activePanel === "science" && <ScienceScreen onClose={() => onTogglePanel("science")} onOpenAdvisor={onOpenAdvisor} mapRef={mapRef} financeRequest={actionsTab?.finance === true ? actionsTab : null} />}
+        {activePanel === "ships" && <Suspense fallback={null}><ShipsPanel onClose={() => onTogglePanel("ships")} /></Suspense>}
     </>;
     // Played as one person: the bar of six, with the Advisor and the phone (window/BarButton.jsx). On a phone those two stand over the map, and are out
     // of the way of an open screen, which fills the rest.
@@ -5901,7 +5905,7 @@ const Toolbar = memo(({ onOpenAdvisor, advisorOpen = false, onToggleAdvisor, adv
             </div>
             {!clear && <nav className="oh-bar" aria-label="Screens" data-small={dock.small ? "" : undefined} style={{ width: dock.width }}>
                 {!mobile && <>{advisor}{phone}<hr /></>}
-                {[["You", "you"], ["People", "people"], ["Business", "business"], ["Power", "power"], ["Science", "science"], ["Actions", "plan"]].map(([name, panel]) => <BarButton key={panel} name={name} open={activePanel === panel} onPress={() => onTogglePanel(panel)} />)}
+                {[["You", "you"], ["People", "people"], ["Business", "business"], ["Power", "power"], ["Science", "science"], ["Actions", "plan"], ...(ships ? [["Ships", "ships"]] : [])].map(([name, panel]) => <BarButton key={panel} name={name} open={activePanel === panel} onPress={() => onTogglePanel(panel)} />)}
             </nav>}
             {mobile && <div className="oh-bar-apart" style={activePanel || advisorOpen ? { visibility: "hidden" } : undefined}>{phone}{advisor}</div>}
         </>;

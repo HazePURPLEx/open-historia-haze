@@ -81,6 +81,25 @@ Branch `worlds/home-worlds`, from `claude/project-thread-smw9wf` `3d3bfc1f7`. Ea
 - `open/mere.test.js`: the lake, its islands and its shore. `open/homeLand.test.js`: all four keep their own land round the landing place.
 - In the built game, in a game of 2066 with the Velune met and the ship standing on the green shore: got out, walked by the lake, climbed in, lifted off to above the trees.
 
+## What it costs, and how it was made lighter (30 December)
+Windows' own shader compiler (D3DCompile) is what freezes a landing on a PC: it writes every call and every loop out. Timed one by one with the real `d3dcompiler_47.dll` under Wine (GLSL to SPIR-V with `glslangValidator`, to HLSL with `spirv-cross`), with nothing else running:
+
+| | before | now |
+| --- | --- | --- |
+| Houses' stuff and bark, on every planet, though nothing was drawn with them | 6.5 s and 6.5 s | not made |
+| Clouds | 2.6 s | 1.0 s |
+| The Hurn's world from space | 12.4 s | 2.8 s |
+| Its map | 2.3 s | about 1 s |
+| The Velune's town | 8.7 s | 1.7 s |
+
+Triangles on foot (480x270, software drawing, everything loaded): Velune 2.18 to 1.51 million, Hurn 0.89 to 0.64 million; an ordinary red planet stays at about half a million. Memory is unchanged, and everything is let go on leaving.
+
+- **No empty meshes.** Three compiles the programs of what is hidden or empty too. A set with nothing in it isn't added (`walk/scene.js`, `walk/green.js`).
+- **`plain: true`** in a stuff's `extra` (`walk/stuff.js`) leaves out windows, rooms, panes and adverts (kinds 3, 4, 11, 16, 17). Other places drawn with `createStuff` that have none of them can take it too.
+- **`+still`** in a loop's end (`still` is always 0) keeps Windows' compiler from writing the loop out. Noise that is asked for many times goes into one such loop, so that it is written once.
+- **Trap:** what a loop works out can't be left out by the compiler if part of it isn't used. The map of the Hurn's world uses no shade, so `fly/oddWorld.js` ends its loop after the first height; without that the map takes 8 seconds longer without a graphics card.
+- Stones more than about eighteen times their size away have fewer corners (`walk/outdoors.js`), and ironthorn between 15 and 34 m has half the leaves, each larger (`walk/thorn.js`). Pictures before and after differ in at most 0.12 percent of their points.
+
 ## Not tested
 A real graphics card; how fast it runs there; the night there. The canyons are too small to be seen in the look from space: they come into sight some five kilometres up.
 

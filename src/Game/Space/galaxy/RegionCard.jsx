@@ -19,7 +19,7 @@ import { FactionRow } from "../Factions.jsx";
 import { Governor } from "../Governor.jsx";
 import { RegionPirates } from "../Roads.jsx";
 import { YoungRow } from "../life/LifePage.jsx";
-import { moneySaid, spanSaid } from "../spaceView.js";
+import { farSaid, moneySaid, spanSaid } from "../spaceView.js";
 import { HolesHere } from "../Wares.jsx";
 import { WorksHere } from "../works/Works.jsx";
 import { lightYears, manySaid, shareSaid } from "./galaxySaid.js";
@@ -71,7 +71,7 @@ export function RegionCard({ world, player, when, said, at, go, onTree, onFactio
     <article>
       <small>Stars to settle yourself</small>
       {home && <button type="button" className="oh-win-row" onClick={() => go({ star: "sun", level: 3 })}><span>The stars near the Sun</span><em>Forty real ones</em></button>}
-      {local.map(({ key, name, ly }) => { const { colonies = [], seen = "" } = stars[key] || {}; return <button type="button" className="oh-win-row" key={key} data-his={colonies.length ? "" : undefined} onClick={() => go({ star: key })}><span>{name}</span><em>{colonies.length ? <span data-no-translate="">{colonies[0].name}</span> : seen ? "Your ships have been here" : lightYears(ly)}</em></button>; })}
+      {local.map(({ key, name }) => { const { colonies = [], seen = "" } = stars[key] || {}; return <button type="button" className="oh-win-row" key={key} data-his={colonies.length ? "" : undefined} onClick={() => go({ star: key })}><span>{name}</span><em>{colonies.length ? <span data-no-translate="">{colonies[0].name}</span> : seen ? "Your ships have been here" : farSaid(key)}</em></button>; })}
     </article>
   </>;
 }
