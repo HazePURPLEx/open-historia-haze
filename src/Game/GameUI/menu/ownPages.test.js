@@ -36,8 +36,8 @@ test("the Mirrors have a button only in a game that has them", () => {
 });
 
 test("the one that is open is the one he is at, and only while its window is", () => {
-  assert.equal(ownOpen("people", { screen: "people", tab: "lust" }).key, "love");
+  assert.equal(ownOpen("people", { screen: "people", tab: "memories" }).key, "love");
   assert.equal(ownOpen("people", { screen: "people", tab: "circle" }), null);
-  assert.equal(ownOpen("you", { screen: "people", tab: "lust" }), null);
-  assert.equal(ownOpen(null, { screen: "people", tab: "lust" }), null);
+  assert.equal(ownOpen("you", { screen: "people", tab: "memories" }), null);
+  assert.equal(ownOpen(null, { screen: "people", tab: "memories" }), null);
 });
