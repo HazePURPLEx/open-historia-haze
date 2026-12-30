@@ -10,12 +10,12 @@ import { broken, groundAt, metAt } from "../flight.js";
 export const MINE = Object.freeze({ reach: 260, pulls: 190, lets: 0.7, quick: 95, lives: 180, far: 900, swarm: 58 });
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), ease = (rate, dt) => 1 - Math.exp(-rate * dt), back = new THREE.Quaternion(), spin = new THREE.Quaternion();
 // How far out the stone of a shape goes, any way from its middle: the beam ends on it, not inside it.
-const skins = new Map(), skinOf = (n) => { if (!skins.has(n)) { const g = lumpOf(n, 5), p = g.attributes.position, all = Array.from({ length: p.count }, (_, k) => { const v = V().fromBufferAttribute(p, k), far = v.length(); return { v: v.divideScalar(far), far }; }); g.dispose(); skins.set(n, all); } return skins.get(n); };
-const outAt = (rock, way) => { let best = -2, far = 1; for (const one of skinOf(rock.shape % 5)) { const d = one.v.dot(way); if (d > best) { best = d; far = one.far; } } return far * rock.r; };
-/** Where a line first meets the stone of a rock, or null: { at, way (from the middle of the rock, as it is turned) }. */
-export const stoneAt = (rock, from, way) => {
+const skins = new Map(), skinOf = (lump, n) => { if (!skins.has(lump)) skins.set(lump, new Map()); const own = skins.get(lump); if (!own.has(n)) { const g = lump(n, 6), p = g.attributes.position, all = Array.from({ length: p.count }, (_, k) => { const v = V().fromBufferAttribute(p, k), far = v.length(); return { v: v.divideScalar(far), far }; }); g.dispose(); own.set(n, all); } return own.get(n); };
+const outAt = (rock, way, lump = lumpOf) => { let best = -2, far = 1; for (const one of skinOf(lump, rock.shape % 5)) { const d = one.v.dot(way); if (d > best) { best = d; far = one.far; } } return far * rock.r; };
+/** Where a line first meets the stone of a rock, or null: { at, way (from the middle of the rock, as it is turned) }. `lump`: whose shapes they are. */
+export const stoneAt = (rock, from, way, lump = lumpOf) => {
   const turned = back.copy(rock.turn).invert(), a = from.clone().sub(rock.at).applyQuaternion(turned), b = way.clone().applyQuaternion(turned), near = metAt(from, way, rock.at, rock.r * 1.45); if (near === null) return null;
-  const p = V(), step = (rock.r * 2.9) / 36; for (let t = near, n = 0; n <= 36; n += 1, t += step) { p.copy(a).addScaledVector(b, t); const far = p.length(); if (far < outAt(rock, p.clone().divideScalar(far || 1))) return { at: from.clone().addScaledVector(way, t), way: p.normalize().clone(), off: t }; } return null;
+  const p = V(), step = (rock.r * 2.9) / 36; for (let t = near, n = 0; n <= 36; n += 1, t += step) { p.copy(a).addScaledVector(b, t); const far = p.length(); if (far < outAt(rock, p.clone().divideScalar(far || 1), lump)) return { at: from.clone().addScaledVector(way, t), way: p.normalize().clone(), off: t }; } return null;
 };
 // The smallest and the largest rocks that drift about (flight.js).
 const LEAST = 3, MOST = 16;

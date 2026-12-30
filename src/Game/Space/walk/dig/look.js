@@ -2,9 +2,9 @@
 // The same veins as in the asteroids (fly/mine/ore.js), in the light and the air of the place (walk/air.js). The stone is that of the hills there, and its dust lies on it.
 import { Color, DynamicDrawUsage, Group, InstancedBufferAttribute, InstancedMesh, Matrix4, MeshStandardMaterial, Vector3 } from "three";
 import { LOOPED } from "../../works/real/kit.js";
-import { lumpOf } from "../../zoom/rocks.js";
 import { LOOK, VEINS } from "../../fly/mine/ore.js";
 import { FAR, SKY } from "../air.js";
+import { brokenOf } from "./shape.js";
 
 const SHAPES = 5, FLATS = { how: 4, hot: 4, core: 4, rim: 4, rock: 4 };
 const stuffOf = (all, soil) => {
@@ -17,9 +17,9 @@ const stuffOf = (all, soil) => {
       {float big_=h_.w,near_=1.-smoothstep(5.,30.,distance(vAt,cameraPosition));vec3 o=vQ*3.2+h_.x*50.;float a=cloudy(o,5),g=mix(.5,cloudy(o*5.3,4),near_),k=mix(.5,cloudy(o*17.,3),near_);
       lean_=vec3(cloudy(o+vec3(.16,0.,0.),5),cloudy(o+vec3(0.,.16,0.),5),cloudy(o+vec3(0.,0.,.16),5))-cloudy(o,5);vec3 fine_=vec3(cloudy(o*5.3+vec3(.2,0.,0.),3),cloudy(o*5.3+vec3(0.,.2,0.),3),cloudy(o*5.3+vec3(0.,0.,.2),3))-cloudy(o*5.3,3);
       vec3 vein=veinAt(vQ,h_.x,h_.y),face=faceAt(vQ*mix(26.,8.,h_.y>.5?1.:0.)+h_.x*9.);in_=vein.x*step(-.5,h_.y);float halo=vein.z*step(-.5,h_.y);
-      vec3 stone_=mix(${three(soil.cliff)},c3_.rgb*1.15,c3_.a*(h_.y>.5?1.:.62))*(.45+.85*a)*(.72+.5*g)*(.85+.3*k);stone_=mix(stone_,mix(stone_,c2_.rgb,.6),halo*(1.-in_)*.8);stone_*=1.-.4*halo*(1.-in_)*smoothstep(.35,.65,g);
+      vec3 stone_=mix(${three(soil.cliff)},c3_.rgb*1.15,c3_.a*(h_.y>.5?1.:.62))*(.34+1.05*a)*(.55+.85*g)*(.7+.6*k);stone_=mix(stone_,mix(stone_,c2_.rgb,.6),halo*(1.-in_)*.8);stone_*=1.-.4*halo*(1.-in_)*smoothstep(.35,.65,g);
       vec3 ore_=mix(c2_.rgb,c1_.rgb,smoothstep(.10,.75,vein.y+(g-.5)*.9))*(.6+.6*a)*(.72+.5*k);shine_=c1_.a*smoothstep(.05,.6,vein.y)*in_;rough_=mix(.96,mix(.62,mix(.42,.24,h_.z),max(shine_,c2_.a)),in_);
-      diffuseColor.rgb=mix(stone_,ore_,in_);lean_=-lean_*(2.2-.8*in_)-fine_*1.1*near_+face*.34*in_*h_.z*mix(.4,1.,near_);
+      diffuseColor.rgb=mix(stone_,ore_,in_);lean_=-lean_*(2.6-.8*in_)-fine_*2.6*near_+face*.34*in_*h_.z*mix(.4,1.,near_);
       // (Dust lies on what looks up, thicker in its dents and at its foot, and never on what was only just cut.)
       float dust_=smoothstep(.45,.92,normalize(vUp+lean_*.5).y+(g-.5)*.5)*(h_.y>.5?0.:1.)*(.85-.45*in_)*(1.-w_.w);dust_=max(dust_,(h_.y>.5?0.:1.)*smoothstep(-.05,-.42,vQ.y+(g-.5)*.4)*.8);diffuseColor.rgb=mix(diffuseColor.rgb,${three(soil.dust)}*(.72+.5*k),dust_);in_*=1.-dust_;shine_*=1.-dust_;rough_=mix(rough_,1.,dust_);lean_*=1.-.5*dust_;
       if(w_.w>.01){float off=length(normalize(vQ)-w_.xyz)*max(.7,big_*.8),crack=1.-smoothstep(0.,.06,abs(cloudy(vQ*6.+31.,4)-.5)),heat=w_.w*(exp(-off*off*90.)*1.4+crack*exp(-off*off*14.)*.85+in_*exp(-off*off*18.)*.25);diffuseColor.rgb*=1.-.6*w_.w*exp(-off*off*20.);heat_=vec3(1.5,.30,.035)*smoothstep(.08,.55,heat)*1.6+vec3(1.3,.85,.30)*smoothstep(.5,1.1,heat)*2.2+vec3(.9,.9,.8)*smoothstep(1.,1.5,heat)*2.;}
@@ -32,7 +32,7 @@ const stuffOf = (all, soil) => {
 /** `all`: what everything there is drawn with (walk/scene.js); `soil`: ground/soils.js; `most`: of each shape. `set(rocks, pieces)`: each { good, at, turn, r, shape, seed, rich (0 a rock, 1 a piece, -1 with nothing in it any more), hot, heat }. */
 export const createOreLook = (all, soil, { rocks: most = 12, pieces: loose = 16 } = {}) => {
   const group = new Group(), stuff = stuffOf(all, soil), put = new Matrix4(), size = new Vector3();
-  const row = (fine, many) => Array.from({ length: SHAPES }, (_, n) => { const shape = lumpOf(n, fine), own = Object.fromEntries(Object.entries(FLATS).map(([name, wide]) => { const it = new InstancedBufferAttribute(new Float32Array(many * wide), wide); it.setUsage(DynamicDrawUsage); shape.setAttribute(name, it); return [name, it]; })), mesh = new InstancedMesh(shape, stuff, many); mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = true; mesh.count = 0; group.add(mesh); return { mesh, own, many }; });
+  const row = (fine, many) => Array.from({ length: SHAPES }, (_, n) => { const shape = brokenOf(n, fine), own = Object.fromEntries(Object.entries(FLATS).map(([name, wide]) => { const it = new InstancedBufferAttribute(new Float32Array(many * wide), wide); it.setUsage(DynamicDrawUsage); shape.setAttribute(name, it); return [name, it]; })), mesh = new InstancedMesh(shape, stuff, many); mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = true; mesh.count = 0; group.add(mesh); return { mesh, own, many }; });
   const large = row(28, most), small = row(5, loose), add = ({ mesh, own, many }, { good, at, turn, r, seed, rich, hot = null, heat = 0 }) => {
     const n = mesh.count; if (n >= many) return; mesh.count += 1; const { core, rim, metal, glints, clear, rock } = LOOK[good]; mesh.setMatrixAt(n, put.compose(at, turn, size.setScalar(r)));
     own.how.setXYZW(n, seed, rich, glints, r); own.hot.setXYZW(n, hot?.x || 0, hot?.y || 0, hot?.z || 0, heat); own.core.setXYZW(n, ...core, metal); own.rim.setXYZW(n, ...rim, clear); own.rock.setXYZW(n, ...rock);

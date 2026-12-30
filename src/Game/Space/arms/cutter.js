@@ -23,5 +23,5 @@ export const CUTTER = () => {
   b.of("black").side(soft([[-20, 66], [-8, 96], [6, 102], [128, 102], [140, 96], [152, 66], [138, 66], [128, 88], [2, 88], [-6, 66]], 5), -7, 7, { b: 3 }); b.of("rubber").side(soft([[16, 86], [116, 86], [116, 104], [16, 104]], 4), -9, 9, { b: 4 });
   b.of("black").block(-13, 13, 66, 74, -72, -36, 2); b.of(GLOW(LIGHT)).block(-9, 9, 73.6, 74.6, -68, -40, 0);
   gripOf(b, 4); guardOf(b, 3); b.of("rubber").side(soft([[-96, 58], [-96, 14], [-108, 10], [-112, 14], [-112, 58], [-106, 63]], 4), -25, 25, { b: 4 }); bore(b, 404, Y, 5);
-  return { body: b, parts: { trigger: triggerOf(4) }, muzzle: [452, Y], sight: [112, -60], dot: "", eject: null, down: null, hold: "under", fore: [150, -20] };
+  return { body: b, parts: { trigger: triggerOf(4) }, muzzle: [452, Y], sight: [112, -60], dot: "", eject: null, down: null, hold: "under", fore: [150, -20], heavy: 0.55 };
 };

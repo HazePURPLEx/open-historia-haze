@@ -7,6 +7,7 @@ import { sameDice } from "../../../../runtime/space/age/galaxyShape.js";
 import { stoneAt } from "../../fly/mine/mine.js";
 import { EYE } from "../walker.js";
 import { createOreLook } from "./look.js";
+import { brokenOf } from "./shape.js";
 
 export const DIG = Object.freeze({ many: 5, first: 17, reach: 6.5, picks: 1.7, r: [1.15, 2.3], pulls: 9.8 });
 const V = (x = 0, y = 0, z = 0) => new Vector3(x, y, z), ease = (rate, dt) => 1 - Math.exp(-rate * dt), UP = V(0, 1, 0), back = new Quaternion(), spin = new Quaternion();
@@ -16,7 +17,7 @@ export const rocksRound = ({ place, at, free, ground, dice }) => {
   for (let n = 0; n < 160 && rocks.length < DIG.many; n += 1, far += 2.5, turn += 2.4 + dice()) {
     const x = at.x + Math.sin(turn) * far, z = at.z - Math.cos(turn) * far, large = dice(), r = DIG.r[0] + (DIG.r[1] - DIG.r[0]) * large; if (rocks.some((one) => Math.hypot(one.x - x, one.z - z) < 14) || !free(x, z, r * 1.5)) continue;
     const good = oreBy(place, dice()), all = piecesIn(good, large), lump = (dx, dz, size, sunk) => ({ at: V(x + dx, ground(x + dx, z + dz) + size * sunk, z + dz), turn: new Quaternion().setFromAxisAngle(UP, dice() * 6.283).multiply(spin.setFromAxisAngle(V(dice() - 0.5, 0, dice() - 0.5).normalize(), 0.5 * dice())), r: size, shape: Math.floor(dice() * 5), seed: dice() }), side = dice() * 6.283, two = side + 1.6 + dice() * 2.4;
-    rocks.push({ good, left: all, all, done: 0, x, z, r: r * 1.15, lumps: [lump(0, 0, r, 0.36), lump(Math.sin(side) * r * 1.15, Math.cos(side) * r * 1.15, r * (0.42 + 0.2 * dice()), 0.22), lump(Math.sin(two) * r * 1.2, Math.cos(two) * r * 1.2, r * (0.26 + 0.18 * dice()), 0.2)].map((one) => ({ ...one, hot: V(), heat: 0 })) }); far += 9 + 8 * dice();
+    rocks.push({ good, left: all, all, done: 0, x, z, r: r * 1.15, lumps: [lump(0, 0, r, 0.2), lump(Math.sin(side) * r * 1.15, Math.cos(side) * r * 1.15, r * (0.42 + 0.2 * dice()), 0.12), lump(Math.sin(two) * r * 1.2, Math.cos(two) * r * 1.2, r * (0.26 + 0.18 * dice()), 0.12)].map((one) => ({ ...one, hot: V(), heat: 0 })) }); far += 9 + 8 * dice();
   }
   return rocks;
 };
@@ -26,7 +27,7 @@ export const createDig = ({ walk, walker, fight, sounds, place, soil, at, clear,
   const { ground, camera } = walk, { me } = walker, { hold, sparks } = fight, dice = sameDice(seed), look = createOreLook(walk.all, soil), free = (x, z, r) => { const to = clear(x, z, r), y = ground(x, z); return Math.hypot(to.x - x, to.z - z) < 1e-6 && y > sea(x, z) + 0.3 && Math.max(Math.abs(ground(x + r, z) - y), Math.abs(ground(x - r, z) - y), Math.abs(ground(x, z + r) - y), Math.abs(ground(x, z - r) - y)) < r * 0.6; };
   const rocks = rocksRound({ place, at, free, ground, dice }), pieces = [], gun = { kind: "beam", arm: { holds: 1, reach: DIG.reach }, aim: 0, draw: 0, heat: 0, burning: false, loading: false, load: 0, charge: 0, loaded: 1, stroke: 0, side: 1 }; let out = false, on = null, lit = false, dirty = true, first = true; walk.scene.add(look.group);
   const eye = () => camera.position.clone(), way = () => { const up = Math.cos(me.up); return V(Math.sin(me.turn) * up, Math.sin(me.up), -Math.cos(me.turn) * up); };
-  const aimed = () => { const from = eye(), to = way(); let best = null; for (const rock of rocks) { if (Math.hypot(rock.x - me.x, rock.z - me.z) > DIG.reach + rock.r * 1.6) continue; for (const lump of rock.lumps) { const hit = stoneAt(lump, from, to); if (hit && hit.off < DIG.reach && (!best || hit.off < best.off)) best = { ...hit, rock, lump }; } } return best && ground(best.at.x, best.at.z) < best.at.y + 0.05 ? best : null; };
+  const aimed = () => { const from = eye(), to = way(); let best = null; for (const rock of rocks) { if (Math.hypot(rock.x - me.x, rock.z - me.z) > DIG.reach + rock.r * 1.6) continue; for (const lump of rock.lumps) { const hit = stoneAt(lump, from, to, brokenOf); if (hit && hit.off < DIG.reach && (!best || hit.off < best.off)) best = { ...hit, rock, lump }; } } return best && ground(best.at.x, best.at.z) < best.at.y + 0.05 ? best : null; };
   const loose = ({ rock, lump, at: spot }) => {
     const away = spot.clone().sub(lump.at).normalize(), to = V(me.x - spot.x, 0, me.z - spot.z).normalize(); rock.left -= 1; rock.done = 0;
     pieces.push({ good: rock.good, at: spot.clone().addScaledVector(away, 0.12), way: away.multiplyScalar(0.9).addScaledVector(to, 0.8 + 0.7 * dice()).add(V((dice() - 0.5) * 0.9, 1.5 + dice(), (dice() - 0.5) * 0.9)), turn: new Quaternion().setFromAxisAngle(V(dice() - 0.5, dice() - 0.5, dice() - 0.5).normalize(), 6 * dice()), axis: V(dice() - 0.5, dice() - 0.5, dice() - 0.5).normalize(), spin: 4 + 5 * dice(), r: 0.13 + 0.05 * dice(), shape: Math.floor(dice() * 5), seed: dice(), rich: 1, age: 0, lies: false });
