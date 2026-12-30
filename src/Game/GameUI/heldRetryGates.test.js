@@ -37,7 +37,7 @@ test("a held turn's retry greys out every way of starting another turn", () => {
     // The question before a skip past a meeting goes with them: its own buttons start a turn too.
     assert.match(panel, /\{asking && !blocked && \(/);
     assert.match(panel, /if \(blocked\) \{\s*return;\s*\}\s*skipTo\(365, onAutoJump\);/);
-    assert.match(panel, /if \(!Number\.isFinite\(amount\) \|\| amount <= 0 \|\| blocked\) return;/);
+    assert.match(panel, /if \(!Number\.isFinite\(customDays\) \|\| customDays <= 0 \|\| blocked\) return;/);
     assert.match(panel, /disabled=\{blocked \|\| !customValue\}/);
     // Undo reads `busy`: a scene in progress does not stop an undo, a turn being made does.
     assert.match(panel, /disabled=\{busy\}\s*onClick=\{\(\) => \{ if \(!busy\) onUndo\(\); \}\}/);

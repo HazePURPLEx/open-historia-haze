@@ -10,7 +10,7 @@
 //
 // Built on gameDates.js, so BC dates step the same way AD ones do; import-free
 // otherwise, so node --test can load it.
-import { addGameDays } from "./gameDates.js";
+import { addGameDays, addGameMonths, diffGameDays } from "./gameDates.js";
 
 // Whole days a skip of `days` moves the game date: rounded, never negative.
 export const jumpDayStep = (days) => Math.max(0, Math.round(Math.max(0, Number(days) || 0)));
@@ -21,4 +21,22 @@ export const jumpDayStep = (days) => Math.max(0, Math.round(Math.max(0, Number(d
 export const jumpTargetDate = (originDate, days) => {
   const step = jumpDayStep(days);
   return step >= 1 ? (addGameDays(originDate, step) || originDate) : originDate;
+};
+
+// How many days "2 months" or "1 year" is from this day, by the calendar: 1 January goes to 1 February, and the 31st to the
+// last day of a shorter month (yes, the owner, 2026-12-30; a month was 30 days and a year 365 whatever the date). What is
+// left of a broken number ("1.5 months") is counted in days after the whole months, as is every other unit.
+const DAYS_IN = Object.freeze({ hours: 1 / 24, days: 1, weeks: 7, months: 30, years: 365 });
+export const jumpDaysFor = (originDate, amount, unit) => {
+  const many = Number(amount), flat = many * (DAYS_IN[unit] ?? 1);
+  if (!(many > 0) || (unit !== "months" && unit !== "years")) return flat;
+  const months = unit === "years" ? many * 12 : many, whole = Math.floor(months + 1e-9);
+  const days = diffGameDays(originDate, addGameMonths(originDate, whole));
+  return days === null ? flat : days + Math.round(Math.max(0, months - whole) * 30);
+};
+
+// The whole calendar months from `originDate` to `days` later, or 0 where it isn't a number of them.
+export const calendarMonthsIn = (originDate, days) => {
+  const whole = Math.round(days / 30.44);
+  return whole >= 1 && diffGameDays(originDate, addGameMonths(originDate, whole)) === days ? whole : 0;
 };

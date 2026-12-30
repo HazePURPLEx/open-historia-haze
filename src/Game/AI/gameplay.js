@@ -21087,7 +21087,7 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state, d
   // skip's phases (skipPhases.js) carry it to the panel; a retry of a held
   // segment brings its own, since the panel that started the skip may be gone.
   if (!state.phases) state.phases = createSkipPhases({ requestsUsed: () => state.requests?.used ?? 0, onChange: onProgress });
-  const writingLabel = `Writing ${formatDurationLabel(safeDays)} of events`;
+  const writingLabel = `Writing ${formatDurationLabel(safeDays, originDate)} of events`;
   // The whole round so far for the panel: the committed segments, which are
   // validated, plus the raw events the running segment has written. Preview
   // only; nothing here reaches the world.
@@ -21626,8 +21626,8 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state, d
           segmentCount,
           minEvents,
           maxEvents,
-          durationLabel: formatDurationLabel(safeDays),
-          segmentDurationLabel: formatDurationLabel(spanDays),
+          durationLabel: formatDurationLabel(safeDays, originDate),
+          segmentDurationLabel: formatDurationLabel(spanDays, state.segmentOrigin),
           originDate,
           targetDate,
           segmentTargetDate: segmentTarget,
@@ -21700,7 +21700,7 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state, d
             noteReceipt(
               draft,
               "short",
-              `You wrote ${eventCount} event${eventCount === 1 ? "" : "s"} for ${formatDurationLabel(spanDays)} that called for ${minEvents} to ${maxEvents}. `
+              `You wrote ${eventCount} event${eventCount === 1 ? "" : "s"} for ${formatDurationLabel(spanDays, state.segmentOrigin)} that called for ${minEvents} to ${maxEvents}. `
                 + (eventCount < minEvents
                   ? "A period that long holds more than that: cover the wider world as well as the player's own front."
                   : "Fewer, weightier events serve a period better than a long list of small ones."),
@@ -23379,7 +23379,7 @@ export const simulateTimelineJump = async ({ days, mode = "jump", onEvents, onPr
     && !away
     && mode !== "auto"
     && dateStep >= SEGMENTED_JUMP_MIN_DAYS)
-    ? planJumpSegments(dateStep)
+    ? planJumpSegments(dateStep, originDate)
     : [dateStep];
   const segmentCount = segmentDays.length;
   const plannedActionShare = Math.ceil(plannedActionCount / segmentCount);
