@@ -15,7 +15,11 @@ Branch `worlds/black-columns`. It stands on `worlds/rose-lakes` (pull request 59
 ## Traps
 - `AGAIN` in `columns.js` must be `PERIOD` of `tiles.js` (it can't be imported: the two files need each other); a test looks after it.
 - The water must be hidden while the mirror is drawn, or it is drawn from itself.
-- Triangles: one place shows about 4.6 million all round, a quarter to a third of them in the picture. `CLOSE` and `bundled` in `columnShapes.js` decide it. With single columns one size further it was 11.6 million.
+- **How heavy it is**, by the falls (its heaviest place), before and after it was made lighter, on 640 x 360 points and drawn without a graphics card: 4.7 to 9.4 s a picture, now 1.4 to 2.4 (an ordinary planet 2.7 to 3.7, the glass world 1.5). Triangles drawn, picture and mirror: 3.9 to 4.5 million, now 2.6 to 3.0 (1.5 and 1.5). Its ground in memory: 558 MB, now 432 (82 and 78). On the wide fields: 1.0 to 1.3 s, 1.4 million, 225 MB. On leaving all of it is cleared away.
+- What decides it: `CLOSE`, `bundled`, `FEET` and `SLOPE` in `columnShapes.js`; `HEAVY` in `open/scene.js`. Most of the time went into sums for sand and gravel that are thrown away here (`columnLook.js` NO_SAND), not into triangles.
+- The mirror is drawn from coarser pieces (`open/scene.js` asMirrored): half as far, each about a quarter of the triangles.
+- Where the single columns end: they sink slowly from half of the way out (STONE_SINKS), and those that stand well over the others (`standsOut`) are drawn on for as far again. Without the feet of far cliffs (SLOPE too high) pale spots show there against the light.
+- A column that makes room for a coarser piece sinks as a whole or not at all, its sides together with its top (`slides` in `columnShapes.js`). When single corners sank, or the foot of a side was pulled up to the ground, one saw through far cliffs in small holes. A test watches over it.
 - Pictures of the ball: give it the world's own bars (42, 60, 92, 0). With less water its sea floor lies dry.
 - `walk/basaltLand.js` makes its pieces in the picture's own thread: about 4 seconds in all before a colony is entered on a slow machine, then now and then one of 20 to 60 ms while walking.
 

@@ -36,6 +36,21 @@ test("on level land a little further off only those that stand out are left, and
   // Close by the same ones stay as they are, and all the others go down into the ground.
   const near = shapes(1, () => true, { level: () => 4 }); let stay = 0, sink = 0; for (let n = 0; n < near.low.length / 2; n += 1) if (near.pillar[n * 4 + 2] === 128) { if (Math.abs(near.position[n * 3 + 2] - near.low[n * 2] - 4) < 1e-3) sink += 1; else if (near.low[n * 2] === 0) stay += 1; } assert.ok(stay > 0 && sink > stay * 8);
 });
+test("one goes down into the coarser ground as a whole or not at all, and none that is part of a cliff does", () => {
+  const cliff = (i) => topOf(i, 0, { high: i % 9 > 5 ? 40 : 4, wall: 0, rim: 0, free: 1 }), it = shapes(4, () => true, { top: cliff, level: (u) => (u < 118 ? null : 4), ground: () => 4 }), slid = (n) => it.low[n * 2] !== 0; let some = 0, none = 0, from = 0;
+  for (let n = 1; n <= it.low.length / 2; n += 1) if (n === it.low.length / 2 || (it.pillar[n * 4 + 2] < 200 && it.pillar[(n - 1) * 4 + 2] > 200)) { const its = Array.from({ length: n - from }, (_, k) => slid(from + k)); assert.ok(its.every((v) => v === its[0]), `torn: ${from}`); if (it.position[from * 3 + 2] > 30) assert.ok(!its[0]); if (its[0]) some += 1; else none += 1; from = n; }
+  assert.ok(some > 3 && none > 3, `${some} and ${none}`);
+  // (Its sides keep their height as they go: foot and top move by the same.)
+  for (let n = 0; n + 3 < it.low.length / 2; n += 1) if (it.pillar[n * 4 + 2] > 200 && it.pillar[(n - 1) * 4 + 2] < 200) for (let k = n; k + 3 < it.low.length / 2 && it.pillar[k * 4 + 2] > 200; k += 4) for (const c of [0, 1]) assert.equal(it.low[(k + c) * 2], it.low[(k + c + 2) * 2]);
+});
+test("where a cliff begins in a square that has none, its wall is there all the same, and looks this way", () => {
+  const at = Math.floor(118 / (WIDE * 4)), it = shapes(4, (i) => i < 4, { top: (i) => topOf(i, 0, { high: i > at ? 40 : 4, wall: 0, rim: 0, free: 1 }), ground: (u) => (u > 118 ? 40 : 4) }), P = it.position; let walls = 0;
+  for (let n = 0; n < it.index.length; n += 3) {
+    const [a, b, c] = [0, 1, 2].map((k) => it.index[n + k] * 3); const z = [a, b, c].map((k) => P[k + 2]); if (Math.max(...z) < 30 || Math.min(...z) > 30 || P[a + 1] < 50 || P[a + 1] > 78 || it.pillar[(a / 3) * 4 + 2] < 200) continue; walls += 1; assert.ok(it.normal[a] < 40, "towards the low ones"); assert.equal(it.low[(a / 3) * 2], 0);
+    const u = [0, 1, 2].map((k) => P[b + k] - P[a + k]), v = [0, 1, 2].map((k) => P[c + k] - P[a + k]), own = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; assert.ok(own[0] * it.normal[a] + own[1] * it.normal[a + 1] + own[2] * it.normal[a + 2] > 0, "not from behind");
+  }
+  assert.ok(walls > 4, String(walls));
+});
 test("far cliffs are drawn as whole bundles of them, level ground there not at all", () => {
   for (let n = 1; n < SIZES; n += 1) assert.ok(bundled(n) >= bundled(n - 1)); assert.equal(bundled(0), 1); const of = (tall) => (i) => [i * tall, 0, 1]; assert.ok(pillared(of(30), 0, 0, 1, 12, false)); assert.ok(!pillared(of(1), 0, 0, 1, 12, false)); const foot = () => [3, 0.6, 1]; assert.ok(pillared(foot, 0, 0, 1, 12, false)); assert.ok(!pillared(foot, 0, 0, 1, 12, false, false), "nor what lies at the foot of one"); assert.ok(pillared(of(1), 0, 0, 1, 1.5, true)); assert.ok(!pillared(() => [-40, 0, 1], 0, 0, 1, 1.5, true), "deep in the sea");
 });
