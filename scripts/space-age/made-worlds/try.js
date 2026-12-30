@@ -7,7 +7,6 @@ import people from "../../../src/Game/Space/made/crowd/peoples/liss.js";
 import { drawSmall, paintCity } from "../../../src/Game/Space/made/doings/map.js";
 import { createRooms } from "../../../src/Game/Space/made/doings/rooms.js";
 import { lissDoings, lissRooms } from "../../../src/Game/Space/made/doings/liss/doings.js";
-import { VENUE_SOLIDS } from "../../../src/Game/Space/made/doings/liss/venues.js";
 import { lineOf } from "../../../src/Game/Space/made/city.js";
 import { createMade } from "../../../src/Game/Space/made/scene.js";
 import { WORLDS } from "../../../src/Game/Space/made/worlds.js";
@@ -28,7 +27,7 @@ const turn = (now) => {
   look(); crowd?.show(Math.min(real, 0.1)); rooms?.show(it.all.seconds.value, beatOf); if (map && now - (turn.drawn || 0) > 60) { const at = fly || walker.me; drawSmall($("map"), map, { x: at.x, z: at.z, turn: walker.me.turn, places: PLACES, size: window.innerWidth < 640 ? 130 : 190, dpr: Math.min(2, window.devicePixelRatio || 1) }); turn.drawn = now; } const told = it.render(); spent += performance.now() - t0; took.push(now); while (took.length > 1 && now - took[0] > 1000) took.shift(); if (now - (turn.said || 0) > 500) { let most = 0; for (let n = 1; n < took.length; n += 1) most = Math.max(most, took[n] - took[n - 1]); $("told").textContent = `${took.length - 1} pictures a second · longest ${Math.round(most)} ms`; $("more").textContent = `${(told.triangles / 1e6).toFixed(1)} million triangles in ${told.calls} pieces${crowd ? ` · ${crowd.mind.used} people` : ""}`; turn.said = now; }
 };
 /** What stops him in the city: also what stands in its rooms. */
-const solidOf = (mine) => { const plain = mine.solid(); return world !== "liss-city" ? plain : { ...plain, clear: (x, z, wide, y) => { const to = { ...plain.clear(x, z, wide, y) }; for (const one of VENUE_SOLIDS) { const dx = to.x - one.x, dz = to.z - one.z, d = Math.hypot(dx, dz), r = one.r + wide; if (d < r) { to.x = one.x + (dx / (d || 1)) * r; to.z = one.z + (dz / (d || 1)) * r; } } return to; } }; };
+const solidOf = (mine) => mine.solid();
 const PLACES = lissDoings().filter((one) => ["arms", "food", "club", "train", "market"].includes(one.kind));
 /** The people of the city, once the city itself stands: their file lies beside the page. */
 const gather = async (mine) => {

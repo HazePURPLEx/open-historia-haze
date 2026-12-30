@@ -2,7 +2,7 @@
 // Puts together what the other files here can do, for one city: the world (scene.js), its rooms, its places, the way there, its trains, teleporters and people. It knows no keys, no save and no money:
 // CityWalk.jsx has the screen, and what is bought there goes through the game's own rules. The same for every people; only `city` differs:
 //   say                 the world's description        doings   its places (places.js)        rooms   the insides of its houses (rooms.js)
-//   solids              rounds in the rooms            keepers  [{ row, at: [x, z], turn }]: whom arms/people.js draws       club    the id of the place with music, door: where it is heard
+//   keepers  [{ row, at: [x, z], turn }]: whom arms/people.js draws       club    the id of the place with music, door: where it is heard
 //   carriage            { half, long, build }: the inside of its trains      seat     { at: [x, z], turn }: where he sits to eat      box, houses, stands, pools, look    for its map (map.js)
 import { InstancedMesh, Matrix4, PlaneGeometry, Quaternion, ShaderMaterial, Vector3 } from "three";
 import { createWalker, EYE } from "../../walk/walker.js";
@@ -19,9 +19,9 @@ import { createWays, wayLeft } from "./way.js";
 
 const DOTS = 26, STRIDE = 2.1, WAIT = 3.6, SEAT = 1.62;
 export const createCityWalk = ({ canvas, city, hour = "day", graphics = "high", clock = 12, start, worker, skins, renderer, base, folk = null, crowd: gather = null, law: lawOf = null, many = 700, calm = false }) => {
-  const { say, solids = [], box, carriage: car = { half: 1, long: 8, ahead: 0, shape: "" } } = city, made = createMade({ canvas, say, hour, ...(worker ? { worker } : {}), ...(skins ? { skins } : {}), ...(renderer ? { renderer } : {}), ...(base ? { base } : {}) }); made.graphics(graphics);
-  const stops = made.solid(), SQUARE = 8, squares = new Map(), NONE = []; for (const one of solids) { const r = one.r + 2.5, to = (v) => Math.floor(v / SQUARE); for (let i = to(one.x - r); i <= to(one.x + r); i += 1) for (let j = to(one.z - r); j <= to(one.z + r); j += 1) { const key = i * 65536 + j; if (!squares.has(key)) squares.set(key, []); squares.get(key).push(one); } }
-  const clear = (x, z, wide = 0.3, y = 0) => { const to = stops.clear(x, z, wide, y); for (const one of squares.get(Math.floor(x / SQUARE) * 65536 + Math.floor(z / SQUARE)) || NONE) { const dx = to.x - one.x, dz = to.z - one.z, d = Math.hypot(dx, dz), r = one.r + wide; if (d < r && y < 2) { to.x = one.x + (d > 1e-4 ? dx / d : 1) * r; to.z = one.z + (d > 1e-4 ? dz / d : 0) * r; } } return to; }, solid = { ...stops, clear };
+  const { say, box, carriage: car = { half: 1, long: 8, ahead: 0, shape: "" } } = city, made = createMade({ canvas, say, hour, ...(worker ? { worker } : {}), ...(skins ? { skins } : {}), ...(renderer ? { renderer } : {}), ...(base ? { base } : {}) }); made.graphics(graphics);
+  // (Whatever is solid says so beside its shape (stops.js), the houses he can go into as well; and whoever keeps them.)
+  const solid = made.solid(), { clear } = solid; solid.fixed((city.keepers || []).map(({ at: [x, z] }) => ({ x, z, r: 0.3 })));
   const places = createPlaces(city.doings), line = say.city.trams?.length ? createLine(say.city.trams[0], places.of("train")) : null, walker = createWalker({ ...start, solid, ground: made.ground, sea: made.sea }), { me } = walker; me.up = start.up || 0;
   const rooms = createRooms({ made, rooms: [...city.rooms, { id: "carriage", size: [car.half, 0], house: { at: [1e6, 1e6], turn: 0 }, build: car.build }] }), carriage = rooms.all.find((one) => one.id === "carriage"), seconds = () => made.all.seconds.value, music = createMusic({ seconds }), club = city.club ? places.by(city.club) : null;
   let day = clock, chosen = null, way = null, ways = null, waits = null, ride = null, crowd = null, keepers = null, gone = false, painted = null, looked = 0, volume = 0.6, law = null, tall = 900; const took = {}; const isOpen = (one) => openAt(one, day) && !law?.shut(one);
@@ -45,14 +45,14 @@ export const createCityWalk = ({ canvas, city, hour = "day", graphics = "high", 
   };
   const last = line?.stops.at(-1), halts = () => line.stops.find((one) => { const p = line.at(ride.k, seconds()); return Math.hypot(p[0] - one.halt.x, p[2] - one.halt.z) < 3; }); // (He gets off where he said, and at the last station in any case. Not where he has only just got on.)
   const leaves = () => { const stop = halts(); if (!stop || stop.id === ride.from || !(ride.off || stop === last)) return false; ride = null; law?.rides(false); made.aboard(null); carriage.it.group.visible = false; carriage.house.at = [1e6, 1e6]; /* (Beside the door he stood at.) */ const { x, z, turn } = stop.stands[0], along = (me.x - x) * Math.cos(turn) + (me.z - z) * Math.sin(turn); there(x + Math.cos(turn) * along - Math.sin(turn) * 1.4, z + Math.sin(turn) * along + Math.cos(turn) * 1.4, turn + Math.PI); return true; };
-  law = lawOf ? lawOf({ made, walker, solids, folk, calm, free: () => rooms.within(me.x, me.z) === "arms" }) : null;
+  law = lawOf ? lawOf({ made, walker, folk, calm, free: () => rooms.within(me.x, me.z) === "arms" }) : null;
   const api = {
     made, places, line, /** How long each part of making it took, in milliseconds. */ took, walker, me, rooms, music, isOpen, get chosen() { return chosen; }, get way() { return way; }, get ride() { return ride; }, get waits() { return waits; }, get crowd() { return crowd; }, /** law/law.js's, where the city has one. */ get law() { return law; }, get hour() { return day; }, set hour(h) { day = h; crowd?.mind.setHour?.(h); }, get volume() { return volume; }, set volume(v) { volume = v; },
     /** Settles when he can walk: everything he may come upon is made by then and in the graphics card, the people, the insides of the houses, the carriage and the way there too, so that nothing stops him later. `tell({ part, does })`: how far it is, 0 to 1, and what is done just now. */
     async ready(tell = () => {}) {
       let done = 0; const does = async (name, share, work) => { tell({ part: done, does: name }); if (gone) return; await nextTask(); const from = performance.now(); await work((k) => tell({ part: done + share * k, does: name })); done += share; took[name] = Math.round(performance.now() - from); };
       await does("city", 0.22, async () => { look(); await made.ready(); }); await does("rooms", 0.08, (on) => rooms.prepare(on)); await does("people", 0.38, gathered);
-      await does("ways", 0.05, async () => { painted = paintCity({ city: { ...say.city, pools: city.pools }, houses: city.houses, box, dots: 2, look: city.look }); await nextTask(); ways = createWays({ off: made.land.besides, solids: [...solids.map(({ x, z, r }) => [x, z, r]), ...(city.stands || [])], box }); });
+      await does("ways", 0.05, async () => { painted = paintCity({ city: { ...say.city, pools: city.pools }, houses: city.houses, box, dots: 2, look: city.look }); await nextTask(); ways = createWays({ off: made.land.besides, clear: (x, z, r) => clear(x, z, r, 0), solids: city.stands || [], box }); });
       await does("card", 0.27, async (on) => { crowd?.show(0.016); law?.show(0.016, tall); rooms.show(seconds(), () => beatAt(seconds())); for (const [n, far] of [6, 0].entries()) { crowd?.near?.thin(far); await made.prepare((k) => on((n + k) * 0.45)); if (gone) return; } /* (And once all round, as he will see it.) */ const { turn } = me; for (let n = 0; n < 8 && !gone; n += 1) { me.turn = turn + (n / 8) * Math.PI * 2; api.draw(0.016); on(0.9 + n / 80); await nextTask(); } me.turn = turn; api.draw(0.016); });
       tell({ part: 1, does: "" });
     },

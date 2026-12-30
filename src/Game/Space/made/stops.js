@@ -34,6 +34,8 @@ export const createStops = (land, wide) => {
   return {
     /** What has come to stand there, and what has gone: spread.js's lists. */
     add(own, rows) { for (const [name, list] of rows) each(list, name, (at, one) => { if (!cells.has(at)) cells.set(at, []); cells.get(at).push({ ...one, own }); }); },
+    /** What stands there for good: [{ x, z, y, r, high }]. */
+    fixed(rings) { for (const { x, z, y = 0, r, high = 2.2 } of rings) spread({ x, z, y, r, high }, r, (at, one) => { if (!cells.has(at)) cells.set(at, []); cells.get(at).push({ ...one, own: "fixed" }); }); },
     drop(own, rows) { for (const [name, list] of rows) each(list, name, (at) => { const left = (cells.get(at) || []).filter((one) => one.own !== own); if (left.length) cells.set(at, left); else cells.delete(at); }); },
     /** `rails`: false for what flies: nothing holds it back over water. */
     clear(x, z, r, y = 0, rails = true) {

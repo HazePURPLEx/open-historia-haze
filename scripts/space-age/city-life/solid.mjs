@@ -4,6 +4,7 @@
 import fs from "node:fs";
 import { KITS, shapesOf } from "../../../src/Game/Space/made/kit.js";
 import { CITY } from "../../../src/Game/Space/made/city.js";
+import { stopsOf } from "../../../src/Game/Space/made/inside/stops.js";
 import { createLand } from "../../../src/Game/Space/made/land.js";
 import { ROW } from "../../../src/Game/Space/made/spread.js";
 import { createStops } from "../../../src/Game/Space/made/stops.js";
@@ -11,11 +12,11 @@ import { WIDE } from "../../../src/Game/Space/walk/solid.js";
 import { OF } from "../../../src/Game/Space/made/net.js";
 import LISS_CITY from "../../../src/Game/Space/made/doings/liss/city.js";
 
-const { say, solid: more = [], rooms, doings } = LISS_CITY, kit = { ...shapesOf(say.dyes), ...KITS[say.kit]() }, land = createLand(say), stops = createStops(land, (name) => kit[name]?.[3] || 0);
+const { say, rooms, doings } = LISS_CITY, kit = { ...shapesOf(say.dyes), ...KITS[say.kit]() }, land = createLand(say), stops = createStops(land, (name) => kit[name]?.[3] || 0);
 /** [x0, z0, x1, z1] and where he begins. */
 const PARTS = { square: [-60, -75, 60, 60, 6, -20], street: [-60, -330, 45, -60, -34, -172], market: [-60, -540, 45, -330, -34, -400], club: [-60, -640, 45, -470, 34, -604], pools: [-60, -800, 45, -640, 34, -742], end: [-60, -1085, 45, -800, -31, -1000], hall: [-240, -510, -60, -330, -80, -420], garden: [60, -800, 262, -600, 80, -700], seven: [-150, -1362, 150, -1060, 0, -1080], port: [-160, 40, 160, 185, 0, 60] };
 const HEIGHTS = [0.25, 0.45, 0.8, 1.15, 1.5], CELL = 0.1, STEP = 0.15, SOFT = new Set([OF.leaf, OF.leaves, OF.water, OF.light]), ground = (x, z, y) => (land.besides(x, z) <= 0 ? Math.max(0, land.height(x, z), land.city.deck(x, z)) : land.height(x, z));
-for (const [solid, at] of more) stops.stand(solid, at);
+if (say.insides) stops.fixed(stopsOf(say.insides.units));
 
 const cut = new Map(), linesOf = (key, pos, index, stuff) => {
   // (Where each triangle goes through one of the heights: short lines on the ground, [ax, az, bx, bz, height].)
