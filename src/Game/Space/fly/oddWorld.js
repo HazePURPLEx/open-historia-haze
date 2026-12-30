@@ -64,6 +64,8 @@ export const oddFragment = (odd) => {
 // --- The same worlds to walk on (land/scene.js)
 // The ones whose land is their own as well. The others stand on the ground of their maps, which is what is drawn of them. [how high it is over its sea, in metres, and whether it is under water there, or how high it is where there is none]
 const LANDS = { 1: ["hh - sea", "shine > .5"], 2: ["hh"], 11: ["60.", "shine > .5"], 13: ["hh"], 14: ["hh"], 15: ["(up_ - .572) * 16000.", "up_ < .572"], 16: ["hh"], 17: ["hh"] }, YOUNG_LAND = ["up_ * 12000.", "shiny_ > .5"], ITS_SEA = -1000;
+// What grows on the land of one that is green from space, close by: how much of it is covered, 0 to 1, and in which two colours. (A point of these maps is 20 km wide, and where he lands it is mostly the sand of a shore.)
+const GREEN = Object.freeze({ 15: Object.freeze([0.95, [0.05, 0.17, 0.045], [0.16, 0.27, 0.07]]) });
 const WIDE = 2048, HIGH = 1024, walked = new WeakMap();
 // (The towns of the Liss are as wide as a country from space, and a point of these maps is 20 km: as ground they would be a white sheet. The sea and the islands under them are what he comes to.)
 /** What he lands on: { maps, look } of `world` (places.js), or, where it has a land of its own, that same land as maps: its colours, how high it is, and its seas. Worked out by the graphics card once, the first time it is asked for. */
@@ -90,6 +92,6 @@ export const groundOf = (world, renderer) => {
   const data = asked(0), found = asked(1), high = new Uint8Array(found.length), dry = new Uint8Array(found.length); renderer.setRenderTarget(was);
   for (let at = 0; at < found.length; at += 4) { const [red, green] = heightTo(found[at] * 256 + found[at + 1] - 32768 + (wet_ ? ITS_SEA : 0)); high[at] = red; high[at + 1] = green; high[at + 3] = dry[at + 3] = 255; }
   for (const one of [...own, target, sheet, material]) one.dispose();
-  // (All that grows and freezes there is in its colours already, so nothing is laid over them.)
-  const made = { maps: { heights: { w: WIDE, h: HIGH, data: high }, rivers: { w: WIDE, h: HIGH, data: dry }, base: { w: WIDE, h: HIGH, data, merc: false } }, look: { ...look, sea: wet_ ? ITS_SEA : look.sea, bars: { ...look.bars, warmth: 1, life: 0 } } }; walked.set(world, made); return made;
+  // (All that grows and freezes there is in its colours already, so nothing is laid over them; but see GREEN.)
+  const made = { maps: { heights: { w: WIDE, h: HIGH, data: high }, rivers: { w: WIDE, h: HIGH, data: dry }, base: { w: WIDE, h: HIGH, data, merc: false } }, look: { ...look, sea: wet_ ? ITS_SEA : look.sea, bars: { ...look.bars, warmth: 1, life: 0 }, green: GREEN[odd] || null } }; walked.set(world, made); return made;
 };
