@@ -1,6 +1,6 @@
 # Long test games of 0.0.30: the faults
 
-Played by the Worlds team, branch `worlds/testing`. Newest state: 30 December 2026, 03:20 London; the part for the 30th is below.
+Played by the Worlds team, branch `worlds/testing`. Newest state: 30 December 2026, 07:30 London; the part for the 30th is below.
 
 - **Commit played:** the lag measured on `94874a0cc`. From 22:50 on `737a37053` (superweapons, space port, command room, two more worlds, horns and skin). From 22:06 `d97cb9184` (three more faces, Rise to Power as the only scenario). From 20:23 `80b65511f`, the big joined version with the new worlds and cities. From 19:25 `e134839c4` (the same but for word lists and a new face). From 17:30 `011d232a1` of `try/editor`. Before that `f547e7197`, on which faults 1 to 33 were found. Built with `npx vite build`, in Chromium at 1600 by 900, with the pretend AI, no graphics card.
 - **Game A:** a new game of Rise to Power from the start form, 1 January 2016, strength "Full power".
@@ -29,7 +29,7 @@ Played by the Worlds team, branch `worlds/testing`. Newest state: 30 December 20
 - **Now:** the test games rest. No new game is begun.
 - **To go on from here:** build the commit, run `scripts/space-age/play/open.sh` with a folder of games of your own, and play as `docs/integration/space-age/next/playing.md` says.
 
-## 30 December: life on Earth, from 0.0.38 on (`29c335abc`, then `4a8820224`)
+## 30 December: life on Earth, from 0.0.38 on (`29c335abc`, then `4a8820224`, `711e4acb7` and `24f5623a6`)
 
 Played again with one change: what is found is mended at once, in small pull requests. Pretend AI only.
 
@@ -42,8 +42,14 @@ Played again with one change: what is found is mended at once, in small pull req
 - **57** (3) The Games page, opened from Settings, showed an old day for the game he is in. The same branch.
 - **58** (2) A listed company taken over whole was counted twice in what he is worth: as his company and as shares. PR 141.
 - **59** (3) On the market Buy, Sell and Take a stake could be pressed with nothing filled in and did nothing. "he is dating them" on the phone; a gift without a note was named twice. PR 141.
-- **60** (2) New game: Back from the difficulty wiped the name, the colour and everything written under "Who you are". Branch `worlds/life-mends-4`.
-- **61** (3) Editing a saved game: Save was white on a pale colour, nothing said that it had saved, Escape did nothing. "Unarchive" broke in two on an archived game. The same branch.
+- **60** (2) New game: Back from the difficulty wiped the name, the colour and everything written under "Who you are". PR 167.
+- **61** (3) Editing a saved game: Save was white on a pale colour, nothing said that it had saved, Escape did nothing. "Unarchive" broke in two on an archived game. PR 167.
+- **62** (2) "Every week" in the planner made training that trained nothing: no Fitness, no Intellect, no Power control, nothing on the body. PR 177.
+- **63** (2) "Whole world" on the map dropped the colouring that was on. PR 177.
+- **64** (3) The planner offered "Work on" a business twice where it is a venture too. PR 177.
+- **65** (3) The books of a long skip with 40 businesses settled every person's looks again and again: a third of the time. PR 177.
+- **66** (2) Escape on a window also closed the country, or dropped the colouring, on the map under it. PR 185.
+- **67** (3) Money in and out was not in the order of its days after a skip; routines and the record of changes said dates as 2016-02-07; "Staff 7521". PR 185.
 
 **Seen again and mended:** 33 (the bank's year and the skip agree, in four games).
 
@@ -55,6 +61,7 @@ Played again with one change: what is found is mended at once, in small pull req
 - A very full life (150 people, 40 businesses, 1,500 events, 4,200 texts): pages open in under half a second, the list of events, its search and all maps are quick.
 - Buying a firm, shares, a stake and a whole company, selling one, an investor's money, a home, a coat, a gift: the sums are right.
 - Copying, renaming, archiving, bringing back, deleting and restoring a game: the restored world is the same, byte for byte. A copy begins without turns to undo.
+- On `711e4acb7` and `24f5623a6`: orders to the Advisor (9 of 10 records filed right, the nonsense left out, Undo exact); a real year skipped in the very full life in 10 seconds; wars on the map and in Power; an evening at the bar from hello to goodnight; every app of the phone; every page of every window read; about 1,000 presses at random and seven more games of random orders: no fault.
 - Playing on without closing: 18 weeks, 144 windows and 24 changes of map later it is as quick, and the page's memory levels off at about 290 MB.
 
 **For the owner to say (nothing was changed)**
@@ -62,6 +69,9 @@ Played again with one change: what is found is mended at once, in small pull req
 - A purchase told in the story for more than he has gives him the thing in full, and his money stops at £0.
 - The bank counts £1m a year of space research although it waits while he can't pay.
 - If the AI renames a country to a name that is taken, the whole skip is given up after the second try. Nothing is lost.
+- The report after a skip doesn't say which bill a business couldn't pay. A business the Advisor files with a price but no value counts as worth nothing.
+- "Leave won, and most here voted the other way. Made per person each year up" (the map after the referendum) reads oddly.
+- After a long gap the update notices have 75 pages.
 - São Tomé stands after Syria in the list of countries. The sign of a war hides the name of Iraq. Notices of today carry the date 3 January 2027.
 
 ## Faults, worst first
