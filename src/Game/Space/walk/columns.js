@@ -18,7 +18,7 @@ export const columnsOf = (land, reach = 230) => {
     const cliff = cliffAt(x, z), field = soft(x / 23 + 40, z / 23 + 40, 91) * 0.72 + soft(x / 8 + 40, z / 8 + 40, 92) * 0.28; if (field < 0.56 && cliff < 0.25) continue; const { high, out } = land(x, z); if (out > 15 || out < -36) continue; const luck = hash(i, j, 93); let tall = 0;
     if (field >= 0.56) { const up = smooth(0.56, 0.78, field) * smooth(-36, -20, out) * smooth(OPEN, OPEN + 16, off); tall = 5.2 * up ** 1.25 * smooth(12, -9, out) + (luck - 0.42) * (0.25 + 0.9 * up); }
     if (cliff > 0.25 && out > -15) { const edge = out + 7 * (soft(x / 9 + 40, z / 9 + 40, 96) - 0.2) + 1.6 * luck, step = smooth(13, -9, edge); tall = Math.max(tall, (TOP - 0.3) * step ** 0.85 * cliff - hash(i, j, 97) * (0.3 + 3.4 * step * (1 - step)) - high); }
-    if (tall < 0.14) continue;
+    if (tall < 0.14 || high + tall < 0.12) continue; // (What doesn't come out of the water isn't seen.)
     rows.push({ x, z, foot: high, top: high + tall, r: APART * (0.56 + 0.03 * hash(i, j, 94)), turn: (hash(i, j, 95) - 0.5) * 0.16, luck });
   }
   return rows;
@@ -38,7 +38,7 @@ export const createColumns = (all, land) => {
         if(!flat_)diffuseColor.rgb*=mix(.30,1.,smoothstep(0.,1.6,vIn.z-vIts.y));
         lean_=vec3((texture2D(grain,g*.19).ba-.5)*(flat_?.34:.22)*mix(1.,.35,wet_),0.);`)
       .replace("#include <roughnessmap_fragment>", "float roughnessFactor=mix(.86,.34,wet_);").replace("#include <normal_fragment_maps>", "vec3 n_=normalize(N+(abs(N.y)>.7?vec3(lean_.x,0.,lean_.y):vec3(-N.z*lean_.x,lean_.y,N.x*lean_.x)));normal=normalize((viewMatrix*vec4(n_,0.)).xyz);")
-      .replace("#include <opaque_fragment>", "{vec3 v_=normalize(vAt-cameraPosition),r_=reflect(v_,n_);float f_=.04+.96*pow(1.-clamp(-dot(v_,n_),0.,1.),5.);outgoingLight+=skyBare(vec3(r_.x,abs(r_.y),r_.z))*f_*wet_*1.4*smoothstep(-.25,.35,r_.y);}outgoingLight=seenFar(outgoingLight,vAt,cameraPosition);\n#include <opaque_fragment>");
+      .replace("#include <opaque_fragment>", "{vec3 v_=normalize(vAt-cameraPosition),r_=reflect(v_,n_);float f_=.04+.96*pow(1.-clamp(-dot(v_,n_),0.,1.),5.);outgoingLight+=skyBare(vec3(r_.x,abs(r_.y),r_.z))*f_*wet_*1.4*smoothstep(-.25,.35,r_.y);}outgoingLight*=smoothstep(-1.3,.1,vIn.z);/* (Under water it is soon dark.) */outgoingLight=seenFar(outgoingLight,vAt,cameraPosition);\n#include <opaque_fragment>");
   }; stuff.customProgramCacheKey = () => "shore-columns";
   const mesh = new InstancedMesh(shape, stuff, rows.length), put = new Matrix4(), its = new Float32Array(rows.length * 2), size = new Vector3(), squares = new Map(), keyOf = (x, z) => `${Math.floor(x / 4)}/${Math.floor(z / 4)}`;
   rows.forEach((one, n) => { const tall = one.top - one.foot + 1.6; mesh.setMatrixAt(n, put.makeRotationY(one.turn).scale(size.set(one.r, tall, one.r)).setPosition(one.x, one.top, one.z)); its[n * 2] = one.luck; its[n * 2 + 1] = one.foot; const key = keyOf(one.x, one.z); if (!squares.has(key)) squares.set(key, []); squares.get(key).push(one); });

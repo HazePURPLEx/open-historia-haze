@@ -27,7 +27,7 @@ export const ownGround = (theme, radius = 0, land = null) => {
   if (theme?.dunes) return { key: "dunes", sandy: true, head: DUNES_HEAD, last: strataOf(SANDSTONE) + DUNES, broad: true, uniforms: { zero: { value: 0 } } };
   if (theme?.streets) { const [i, j] = beginOf(theme.streets, radius).map((n) => ((n % AGAIN) + AGAIN) % AGAIN); return { key: "streets", head: STREETS_HEAD, last: STREETS, broad: false, uniforms: { zero: { value: 0 }, fromI: { value: i }, fromJ: { value: j } } }; }
   if (theme?.moss) return { key: "mossy", head: MOSSY_HEAD, last: MOSSY, broad: true, uniforms: { zero: { value: 0 } } };
-  if (theme?.isle) return { key: "tide", head: TIDE_HEAD, last: TIDE, broad: true, uniforms: { zero: { value: 0 } } };
+  if (theme?.isle) return { key: "tide", head: TIDE_HEAD, last: TIDE, without: NO_SAND.filter((_, n) => n > 0), broad: true, uniforms: { zero: { value: 0 } } };
   if (theme?.steps) return { key: "steps", above: "uniform float rise,sea;flat varying int vFrom_;", lay: STEPS_LAY, head: STEPS_HEAD, last: STEPS, broad: true, uniforms: { zero: { value: 0 }, rise: { value: theme.steps.rise } } };
   if (theme?.whorls) return { key: "whorls", head: WHORLS_HEAD, last: WHORLS, broad: true, uniforms: { zero: { value: 0 } } };
   if (theme?.sulphur) return { key: "sulphur", head: SULPHUR_HEAD, last: SULPHUR, lean: "lean+=own_lean;", broad: true, uniforms: { zero: { value: 0 } } };
