@@ -111,6 +111,7 @@ const NEW_UPDATES = [
         "A fortune of billions or trillions has its place at the top right of your page, under your form.",
         "Power no longer tells you of a next election whose day is long past.",
         "The history of changes gives its days as 5 May 2016.",
+        "Your picked ship's bar and your list of ships no longer lie over Settings and Exit game.",
       ],
     }],
   },
