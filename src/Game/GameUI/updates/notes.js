@@ -79,6 +79,7 @@ const NEW_UPDATES = [
       items: [
         "Zooming out from the Earth no longer freezes the game for half a minute. You can carry on while space gets ready behind the map.",
         "The lightning on storm planets now loads only when you visit one. You see the planet first, and its lightning a little later.",
+        "Taking off in your ship no longer freezes the game for up to a minute on Windows.",
       ],
     }],
   },

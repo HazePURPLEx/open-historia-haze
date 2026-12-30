@@ -14,6 +14,9 @@ export const NOISE = `
   float wave(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
     return mix(mix(mix(dice(i), dice(i + vec3(1, 0, 0)), f.x), mix(dice(i + vec3(0, 1, 0)), dice(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(dice(i + vec3(0, 0, 1)), dice(i + vec3(1, 0, 1)), f.x), mix(dice(i + vec3(0, 1, 1)), dice(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
   float cloudy(vec3 p, int turns) { float sum = 0., by = .5, all = 0.; for (int n = 0; n < 9; n++) { if (n >= turns) break; sum += wave(p) * by; all += by; by *= .5; p = p * 2.03 + 17.3; } return sum / all; }`;
+// The same noise, for whatever asks for it many times. `still` is always 0 (nobody sets it): without it Windows' compiler writes every turn of every loop out, each time the noise is asked for, and takes many seconds to make
+// one drawing ready, while the game waits (2026-12-29). A number it can't know beforehand keeps the loops loops. A long loop beside it does well to end at `n < 27 + still` too.
+export const LOOPED = `uniform highp int still; ${NOISE.replace("if (n >= turns)", "if (n >= turns + still)")}`;
 export const SEEN = "vec3 seenAs(vec3 c) { return 1. - exp(-c * 1.6); }";
 // Where a point is in the work's own frame (`o`), in the world from the work's middle (`p`), and which way it faces (`n`).
 export const VERTEX = `varying vec3 o, p, n, m, heart; void main() { heart = modelMatrix[3].xyz; vec4 at = vec4(position, 1.); vec3 f = normal;
