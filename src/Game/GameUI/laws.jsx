@@ -29,7 +29,7 @@ const selectGame = (game) => ({
 const NONE = Object.freeze([]);
 const selectLaws = (world) => (Array.isArray(world?.laws) ? world.laws : NONE);
 
-const soft = { color: "rgba(255,255,255,0.55)", fontSize: "0.8rem", lineHeight: 1.45 };
+const soft = { color: "#bfc5cb", fontSize: "0.88rem", lineHeight: 1.5 };
 const field = {
   background: "rgba(0,0,0,0.35)",
   border: "1px solid rgba(255,255,255,0.14)",

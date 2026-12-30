@@ -6,6 +6,8 @@
 .oh-sheet-counts > span { border: 1px solid var(--line); border-radius: 999px; color: var(--soft); font-size: .88rem; padding: .2rem .75rem; }
 .oh-sheet-counts b { color: var(--ink); }
 .oh-sheet .oh-sheet-hero .oh-sheet-money { background: transparent; border: none; color: var(--ink); flex: none; font: inherit; padding: 0; text-align: right; }
+/* (How he is today and what he has stand side by side, and one over the other once a fortune is too long for that.) */
+.oh-sheet .oh-sheet-side { align-items: center; display: flex; flex: 0 1 auto; flex-wrap: wrap; gap: .8rem 1.3rem; justify-content: flex-end; }
 .oh-sheet button.oh-sheet-money { cursor: pointer; }
 .oh-sheet-money b { color: #f0cd8b; display: block; font-size: 1.6rem; font-weight: 800; line-height: 1.25; }
 .oh-sheet button.oh-sheet-money b { text-decoration: underline; text-decoration-color: rgba(240, 205, 139, .45); text-decoration-thickness: 1px; text-underline-offset: .22em; }
@@ -21,7 +23,9 @@
 /* (A card whose parts all had nothing to say.) */
 .oh-sheet .ohc-card:has(> small:only-child) { display: none; }
 
+@media (min-width: 761px) { .oh-sheet .oh-sheet-hero { flex-wrap: nowrap; } .oh-sheet .oh-sheet-hero > div:not(.oh-sheet-side) { flex: 1 0 21rem; } }
 @media (max-width: 760px) {
+  .oh-sheet .oh-sheet-side { flex: 1 1 100%; justify-content: flex-start; }
   .oh-sheet-along { flex-wrap: nowrap; margin: 0 -.8rem .8rem; overflow-x: auto; padding: 0 .8rem; scrollbar-width: none; }
   .oh-sheet-along > button { flex: none; }
   .oh-sheet .oh-sheet-hero .oh-sheet-money { text-align: left; }
