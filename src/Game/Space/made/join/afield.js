@@ -20,13 +20,15 @@ import { choose, createWaiting, finestOf } from "../../open/tiles.js";
 import { townOn } from "../../open/town.js";
 import { lookOf } from "../../walk/groundLook.js";
 import { heightHere } from "../../walk/plan.js";
+import { madeAir } from "./airs.js";
 import { shared } from "./squares.js";
 import { skinsReady } from "./surfaces.js";
 import { createThings } from "./things.js";
 import { madeOn } from "./which.js";
 
 // (As far as he sees on foot over ground that goes on for ever, as land/scene.js has it.)
-const FAR = 60000, RAD = Math.PI / 180;
+// (And its haze is thinner than that over a city that stands alone, and lies low.)
+const FAR = 60000, CLEARER = 0.4, HAZE = 1400, RAD = Math.PI / 180;
 // (He waits until all of it is there, and nothing else goes on meanwhile: so more workers than on his way down, where he flies.)
 const MANY = Math.max(1, Math.min(5, (globalThis.navigator?.hardwareConcurrency || 4) - 2));
 /** The pieces of ground round the middle of a city, asked for while its houses are still being built: most of them are there by the time it stands. Gives what stands in for `crew` from then on. */
@@ -45,10 +47,10 @@ export const createAfield = function* ({ from, city, seed = 0, near = "", start 
   const site = placesOn({ home: { lng: mark.lng, lat: mark.lat, high: pavedAt(levelAt(up), look.sea, heightHere(seaOf(bars))) }, ball, levelAt })(up, 0), its = { city, place, seed, near, lng: mark.lng, lat: mark.lat, radius, high: site.high }; yield;
   const town = yield* townOn(its), heights = groundOfWorld({ ...world, towns: [town] }), lie = lieOn({ site, heights, town }), waiting = createWaiting(), eye = new Vector3(), last = new Vector3(); let open = null, things = null; const hands = shared(createCrew({ world: { ...world, towns: [its] }, many: MANY, ...(start ? { start } : {}) })), ground = ahead(hands.ground, { eye: up.clone().multiplyScalar(site.radius + 1.7).toArray(), over: 1.7, radius, cuts: finestOf(radius, themeOf(place, bars)), close: [] });
   return {
-    town, lie,
+    town, lie, /** Its air: walk/scene.js `airs`. */ airs: (all) => madeAir(all, made),
     /** The ground and its stones, into what walk/scene.js has made. */
     lay(walk) {
-      const { all, scene, camera } = walk; open = createOpen({ made: heights, crew: ground, radius, all, look: lookOf(soilOf(place), overgrown(place, bars), 0, () => 9999), seaTint, theme: themeOf(place, bars), land: ordinaryOf(place) }); things = createThings({ all, heights, radius, crew: hands.things }); open.from(site, site.high); things.from({ site, keepOff: lie.keepOff });
+      const { all, scene, camera } = walk; all.thins.value.x = 1 / HAZE; all.airy.value.z *= CLEARER; open = createOpen({ made: heights, crew: ground, radius, all, look: lookOf(soilOf(place), overgrown(place, bars), 0, () => 9999), seaTint, theme: themeOf(place, bars), land: ordinaryOf(place) }); things = createThings({ all, heights, radius, crew: hands.things }); open.from(site, site.high); things.from({ site, keepOff: lie.keepOff });
       scene.add(open.group, ...things.meshes); camera.far = FAR; camera.updateProjectionMatrix(); walk.ground = lie.ground;
     },
     /** Out of the way of its rocks, as solid.js says it for the city. */
