@@ -123,13 +123,12 @@ const textShadow = "0 2px 14px rgba(0,0,0,0.7)";
 // screen, and the strip stays legible whatever the picture is.
 export const GameLoadingScreen = ({ gameName = "", scenarioName = "", countryName = "", coverUrl = "", phase = "world" }) => (
   <div
-    className="oh-loading-screen"
+    className="oh-loading-screen oh-menu-face"
     role="status"
     aria-live="polite"
     style={{
       background: "#0c0c0e",
       color: "white",
-      fontFamily: "sans-serif",
       inset: 0,
       overflow: "hidden",
       position: "fixed",

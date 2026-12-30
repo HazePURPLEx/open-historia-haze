@@ -24,8 +24,10 @@ Where they are from was only the idea each face was made after. The game shows t
 - Their recipes, and one new word in them: `wet`, for dark eyes that looked grey in the light. `tools/scene-maker-heads/blend/`.
 - No code of the game is changed.
 
+In `newcomer.test.js`, "every head is somebody's" now asks 6,400 names instead of 1,600: with 124 women in the list, Naomi (50) first comes up at name 2,142. Nobody is out of reach.
+
 ## Size
-A woman is 2.6 to 2.7 MB, a man 2.0 to 2.2 MB, 37.9 MB for all sixteen. Nothing of it is fetched until somebody wears that face: then about 1.2 MB.
+A woman is 2.3 to 2.4 MB (her ears are made lighter, as in `fifteen-new-faces.md`), a man 2.0 to 2.2 MB, 35.7 MB for all sixteen. Nothing of it is fetched until somebody wears that face: then about 1.2 MB.
 
 ## Looked at
 Looked at all sixteen from the front, turned, with eyes shut, mouth open, smiling, with round glasses and a cap; four mixed faces, new ones on old ones and the other way round. Nothing broke. How far each is from the nearest other face (`blend/near.py`): the women .098 to .127, the men .106 to .178.

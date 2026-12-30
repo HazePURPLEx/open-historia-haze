@@ -28,7 +28,10 @@ class Maker(Shared):
             for side in ((1,-1) if x else (0,)):
                 b=np.exp(-.5*((X-[x*side,y,z])**2).sum(1)/w**2); M+=b[:,None]*[dx*side,dy,dz]
                 if not x: M[:,0]+=b*dx*X[:,0]
-        X=X+M*free[:,None]; low=soft(-3.3,-4.2,V[:,1])[:,None]; return X+(V-X)*low*.6,f   # (the neck stays near the shared one's, which goes over into our body's)
+        X=X+M*free[:,None]
+        if 'jawline' in R:   # (a full jaw may not reach down over the neck: from where head and body meet it goes out little by little, or there is a step at the sides: nape.test.js)
+            chin=X[s.near3.query(s.A['meta']['at']['chin'])[1]][1]; less=R['jawline']; most=1.53-less+(.52-.6*less)*np.maximum(X[:,1]-chin-.06,0); over=abs(X[:,0])-most; w=.14; X[:,0]-=np.sign(X[:,0])*np.minimum(w*np.logaddexp(0,over/w)*soft(-.3,-2.2,X[:,1]),abs(X[:,0])*.5)   # (one smooth curve over all of it, or it leaves a crease across the cheek)
+        from_,much=R.get('neck',(-3.3,.6)); low=soft(from_,from_-.9,V[:,1])[:,None]; return X+(V-X)*low*much,f   # (the neck stays near the shared one's, which goes over into our body's)
     def edges(s,key,R,X,C,meta):
         """Where make-up goes, and where the mouth opens (rims.py): not looked for in the picture, as the mesh knows it. The eyes are as they are on the one whose they are, the lips lie where the shared head's do."""
         if not hasattr(s,'mouth'):
