@@ -12,17 +12,17 @@ vec3 mfLamps(vec3 at,vec3 n){
 #ifdef NO_LAMPS
 return vec3(.05);
 #endif
-if(mfPoolAt.z<=0.)return vec3(0.);vec2 u=(at.xz-mfPoolAt.xy)*mfPoolAt.zw;if(u.x<=0.||u.y<=0.||u.x>=1.||u.y>=1.)return vec3(0.);vec2 e=mfPoolAt.zw*2.;vec4 l=texture2D(mfPool,u+n.xz*e*.5);float a=l.a+.02;vec2 g=vec2(texture2D(mfPool,u+vec2(e.x,0.)).a-texture2D(mfPool,u-vec2(e.x,0.)).a,texture2D(mfPool,u+vec2(0.,e.y)).a-texture2D(mfPool,u-vec2(0.,e.y)).a)/a;float side=clamp(.42+dot(n.xz,g)*.9,.12,1.3),k=mix(side,1.,max(n.y,0.));k*=n.y<0.?1.+n.y*.55:1.;return l.rgb*k*exp(-max(0.,at.y-3.5)*.22)*.20;}
+if(mfPoolAt.z<=0.)return vec3(0.);vec2 u=(at.xz-mfPoolAt.xy)*mfPoolAt.zw;if(u.x<=0.||u.y<=0.||u.x>=1.||u.y>=1.)return vec3(0.);vec2 e=mfPoolAt.zw*2.;vec4 l=texture2D(mfPool,u+n.xz*e*.5);if(dot(at-cameraPosition,at-cameraPosition)>25600.)return l.rgb*(.55+.45*max(n.y,0.))*exp(-max(0.,at.y-3.5)*.22)*.20;float a=l.a+.02;vec2 g=vec2(texture2D(mfPool,u+vec2(e.x,0.)).a-texture2D(mfPool,u-vec2(e.x,0.)).a,texture2D(mfPool,u+vec2(0.,e.y)).a-texture2D(mfPool,u-vec2(0.,e.y)).a)/a;float side=clamp(.42+dot(n.xz,g)*.9,.12,1.3),k=mix(side,1.,max(n.y,0.));k*=n.y<0.?1.+n.y*.55:1.;return l.rgb*k*exp(-max(0.,at.y-3.5)*.22)*.20;}
 #ifdef FINE
 uniform highp sampler2DShadow mfShade;uniform mat4 mfInto;uniform highp samplerCube mfCity;uniform float mfSun,mfOver;float mfLit=1.;
-float mfFar(vec3 at,vec3 n){
+float mfFar(vec3 at,vec3 n){if(mfOver>-9e3)return 1.;
 #ifdef NO_FAR
 return 1.;
 #endif
 vec3 p=(mfInto*vec4(at+n*1.6,1.)).xyz;if(p.x<.004||p.y<.004||p.x>.996||p.y>.996||p.z>1.)return 1.;vec2 t=vec2(1.7/4096.);float s=texture(mfShade,p)*2.;s+=texture(mfShade,p+vec3(t.x,0.,0.))+texture(mfShade,p-vec3(t.x,0.,0.))+texture(mfShade,p+vec3(0.,t.y,0.))+texture(mfShade,p-vec3(0.,t.y,0.));s+=(texture(mfShade,p+vec3(t,0.))+texture(mfShade,p-vec3(t,0.))+texture(mfShade,p+vec3(t.x,-t.y,0.))+texture(mfShade,p+vec3(-t.x,t.y,0.)))*.5;float e=max(abs(p.x-.5),abs(p.y-.5));return mix(s*.125,1.,smoothstep(.44,.49,e));}
 vec3 mfSeen(vec3 r,float rough){
 #ifdef NO_AROUND
-return mix(warm,rim,r.y*.5+.5)*.5;
+return vec3(.2);
 #endif
 return textureLod(mfCity,r,rough*6.).rgb;}
 #endif`;
@@ -36,7 +36,7 @@ export const SHEEN = `
 #ifdef FINE
 uniform sampler2D mfMirror;uniform vec2 mfDots;uniform float mfFlat;
 vec3 mfOpen(vec3 c){return c/max(1.-.4*max(c.r,max(c.g,c.b)),.02);}
-vec3 sheen(vec3 n,vec3 v,vec3 F0,float rough){float nv=clamp(-dot(n,v),.03,1.);vec3 r=reflect(v,n),F=F0+(max(vec3(1.-rough),F0)-F0)*pow(1.-nv,5.),h=normalize(toSun-v);float a=max(rough*rough,.003),a2=a*a,nh=max(dot(n,h),0.),d=nh*nh*(a2-1.)+1.,nl=max(dot(n,toSun),0.);return mfSeen(r,rough)*F+sunlit*mfSun*mfLit*nl*min(a2/(3.1416*d*d)*.25/mix(max(nl*nv,.02),1.,a),24.)*F;}
+vec3 sheen(vec3 n,vec3 v,vec3 F0,float rough){if(mfOver>-9e3)return mfSeen(reflect(v,n),max(rough,.4))*F0;float nv=clamp(-dot(n,v),.03,1.);vec3 r=reflect(v,n),F=F0+(max(vec3(1.-rough),F0)-F0)*pow(1.-nv,5.),h=normalize(toSun-v);float a=max(rough*rough,.003),a2=a*a,nh=max(dot(n,h),0.),d=nh*nh*(a2-1.)+1.,nl=max(dot(n,toSun),0.);return mfSeen(r,rough)*F+sunlit*mfSun*mfLit*nl*min(a2/(3.1416*d*d)*.25/mix(max(nl*nv,.02),1.,a),24.)*F;}
 // (Slabs of polished stone, 2.4 by 1.2, each a little of its own: its colour, how it leans and how smooth it is.)
 void slabs(vec3 at,vec4 s,inout vec3 c,out vec3 lean,out float rough){
 #ifdef NO_SLABS
@@ -46,7 +46,7 @@ vec2 g=at.xz/vec2(2.4,1.2),w=fwidth(g);g.x+=.5*mod(floor(g.y),2.);vec2 id=floor(
 vec4 vein=texture2D(grain,at.xz*.31+n*7.),fleck=texture2D(grain,at.xz*2.7+m*5.);c*=mix(1.,.90+.17*n,near)*(1.+.12*(vein.r-.5))*(1.+.22*(fleck.g-.5)*smoothstep(.10,.01,px))*(1.+s.b*.35*near);c=mix(c,c*vec3(1.03,1.,.95),step(.8,m)*near);c*=1.-.55*seam*near*min(1.,.02/max(px,.004)+.25);
 lean=vec3((n-.5)*.006+(vein.b-.5)*.012,0.,(m-.5)*.006+(vein.a-.5)*.012)*near;rough=mix(.30,.20+.16*m+.22*(vein.g-.5)+.10*(fleck.g-.5),near)+.4*seam*near;}
 // (A room behind each window, six metres wide: floor, ceiling with its lights, walls, a blind here and there. \`q\`: where on the wall, in rooms and storeys; \`d\`: the look, the same way, and inwards; \`on_\`: whether its lights burn.)
-vec3 rooms(vec2 q,vec3 d,float n,float on_){
+vec3 rooms(vec2 q,vec3 d,float n,float on_){if(mfOver>-9e3)return vec3(1.,.74,.44)*on_*mix(.12,.45,lamps)*(.5+fract(n*41.))+vec3(.10,.12,.12)*(1.-lamps);
 #ifdef NO_ROOMS
 return vec3(1.,.74,.44)*on_*.4;
 #endif
@@ -80,7 +80,7 @@ export const farLook = (all, { set, turned, put, air }) => new ShaderMaterial({
   void main(){if(vAt.y<mfOver)discard;vec3 look=normalize(vAt-eye),N=normalize(vN);if(dot(N,look)>0.)N=-N;float kind=floor(vStuff.x+.5),s_=floor(vStuff.z+.5);if(s_>2.5)s_=1.;vec3 p=(mfInto*vec4(vAt+N*2.5,1.)).xyz;float lit=p.x<.01||p.y<.01||p.x>.99||p.y>.99?1.:texture(mfShade,p);
   vec3 light=sunlit*mfSun*max(dot(N,toSun),0.)*lit*.3183+mix(mfBelow*.5*(1.-lamps*.8)+rim*.12,mix(rim,top,.35),N.y*.5+.5)*.62,c=vDye*light,r=reflect(look,N);r.y=abs(r.y);vec3 glass=skyAt(r)*(.10+.75*pow(1.-abs(dot(N,look)),3.))+vec3(.02,.10,.11)*light+sunlit*pow(max(dot(r,toSun),0.),90.)*lit*2.;
   if(kind==10.){float x=vStuff.y*vWide/6.,y=vAt.y/4.4,open_=s_<.5?smoothstep(.40,.52,texture2D(grain,vec2(vStuff.y*.11+vStuff.w*3.7,vAt.y*.0016+vStuff.w)).r+.10*sin(vAt.y*.021+vStuff.w*40.)):s_==2.?0.:1.;float px=fwidth(y),band=mix(smoothstep(.1,.25,fract(y)),s_<.5?.62:.86,smoothstep(.2,.6,px)),n=fract(sin(dot(floor(vec2(x,y)),vec2(12.9898,78.233))+vStuff.w*91.)*43758.5),nf=fract(sin(floor(y)*3.17+vStuff.w*57.)*917.3);glass+=lamps*vec3(1.,.72,.42)*mix(step(1.-(.07+.50*step(.84,nf)),n)*.55,.08,smoothstep(.4,1.5,max(px,fwidth(x))));c=mix(c,glass,open_*band);}else if(kind==1.)c=mix(glass,vDye*light,.25);else if(kind==11.||kind==2.)c=vDye*mix(1.4,5.,lamps);else if(kind==15.)c=vDye*(skyAt(r)*.8+sunlit*mfSun*pow(max(dot(r,toSun),0.),14.)*lit*.5);
-  gl_FragColor=vec4(hazed(c,vAt)*thick.z,1.);}`,
+  if(!(c.r+c.g+c.b<1e6))c=vec3(0.);gl_FragColor=vec4(clamp(hazed(c,vAt)*thick.z,0.,400.),1.);}`,
 });
 /** The same, only how far from the sun. */
 export const farDepth = (all, { set, turned, put }) => new ShaderMaterial({ side: 2, uniforms: all, vertexShader: `${set}attribute vec4 stuff;uniform float seconds,wind;void main(){vec3 transformed=position;${turned}${put}gl_Position=projectionMatrix*viewMatrix*vec4(transformed,1.);}`, fragmentShader: "void main(){gl_FragColor=vec4(1.);}" });

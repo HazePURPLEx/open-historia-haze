@@ -28,4 +28,4 @@ export const lissDoings = (houses = HOUSES) => {
 };
 
 /** The insides of their houses, for doings/rooms.js. */
-export const lissRooms = () => [{ id: "arms", size: [9, 19], house: HOUSES.arms, build: () => ({ ...armsRoom(), fill: fillArms("liss", ARMS_SHOWN, [0, 1.85, 14.2]) }) }, { id: "food", size: [9, 19], house: HOUSES.food, build: foodRoom }, { id: "club", size: [19, 21], house: HOUSES.club, build: clubRoom }];
+export const lissRooms = () => [{ id: "arms", size: [9, 19], house: HOUSES.arms, build: () => ({ ...armsRoom(), fill: fillArms("liss", ARMS_SHOWN, [0.6, 1.85, 14.2]) }) }, { id: "food", size: [9, 19], house: HOUSES.food, build: foodRoom }, { id: "club", size: [19, 21], house: HOUSES.club, build: clubRoom }];
