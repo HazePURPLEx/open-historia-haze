@@ -39,3 +39,39 @@ Sixty seconds of each kind on its own world, 14 m from the eye. How fast a stand
 ## For whoever goes on
 - An animal's `renderOrder` must stay above the drifts'. The ground is 5, not 0.
 - Give `createGait` `on`, the thing the animal walks over, or its feet are held in the wrong space.
+
+# Second round: watched for longer
+
+**30 December 2026 · worlds team · `worlds/animals-watched`.** The first round is in `try/editor`.
+
+## For the owner
+The Hoarwolf ran with many tiny steps. It now trots, with steps that grow with its speed. The knees of the animals no longer snap over, and their feet lift and land softly. Close by, a shadow has the full outline of its animal.
+
+## What changed
+- **Knees** (`gait.js` `bends`, `joint`): the way a knee points turns with the line from hip to ankle. Before, a leg that was nearly straight could flip its knee to the other side within one picture.
+- **Feet** (`leg.high`): sine squared, so a foot leaves the ground and comes back to it without a jolt.
+- **The wolf's run** (`trots`, `flies` in its gait): from a walk to a trot of opposite legs, by its speed over its step. Other kinds have neither and walk as before.
+- **Shadows** (`scene.js`): the shadow uses the shape the animal is drawn with at that distance. It was always the middle one.
+
+## Measured
+Sixty seconds of each kind, up to 20 m from the eye. How often a bone turned faster than 25 radians a second, and the fastest turn:
+
+| | before | now |
+| --- | --- | --- |
+| Hoarwolf | 3,817, 166 | 1,673, 86 |
+| Rimehorn | 336 | 262 |
+| Mossback tusker | 62 | 53 |
+| Rootback | 23 | 4 |
+| Glow crab | 3 | 12 |
+
+- What is left is mostly fast legs. The feet still stand: a standing foot moves 0 metres a second (90th of 100) for every kind except the Capwalker (0.01).
+- Shadows, before they took the finer shape close by: 17 animals in view made 17 more draws of about 300 and 49,000 more triangles of about 1.3 million, with no difference in time that could be measured (software drawing). An animal near enough for its finest shape now adds about 10,000 more; one far off adds less than before.
+- Ten minutes round a colony, on the red sea world and in the swamp: no animal came into a house or its ground.
+
+## Left as it is
+- On a steep hump an animal's body comes down up to three tenths of its height, so that its feet reach. The Rimehorn is that low less than 1% of the time.
+- Every kind turns on the spot for 2 to 8 seconds a minute, stepping as it does.
+
+## Not checked
+- The animals in the built game. The ship was flown down to the red sea world there, landed, and left on foot, without an error, but no animal stood near, and without a graphics card it is too slow to go and look for one. The films and numbers above are from the test page (`scripts/space-age/life/wild/meet/`), which runs the same land and the same animals.
+- A real graphics card, the full test suite, and a picture of the lost world's machines, which walk with the same code.
