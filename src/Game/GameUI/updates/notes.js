@@ -53,15 +53,15 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
-  // tools/scene-maker-heads/made/recipes.json: woman-36-east-asian-243, 242, 244, woman-43-white-230, and five more (docs/integration/heads/nine-faces-mended.md).
+  // tools/scene-maker-heads/made/recipes.json: woman-36-east-asian-243, 242, 244, woman-43-white-230, and three more (docs/integration/heads/seven-faces-mended.md).
   {
-    id: "2027-01-nine-faces-mended",
+    id: "2027-01-seven-faces-mended",
     kind: "minor",
     date: "2026-12-30",
     banners: [{
-      title: "Nine faces in the Editor are mended",
+      title: "Seven faces in the Editor are mended",
       items: [
-        "Minji, Dewi, Lihua, Veronica, Haruka, Achara, Xiulan and Rukmini no longer have a small dark crack beside the nose, and Irena no longer has two dents in her neck. They are still themselves, with a slightly different nose, and Irena a slightly different jaw.",
+        "Minji, Dewi, Lihua, Veronica, Xiulan and Rukmini no longer have a small dark crack beside the nose, and Irena no longer has two dents in her neck. They are still themselves, with a slightly different nose, and Irena a slightly different jaw.",
       ],
     }],
   },
