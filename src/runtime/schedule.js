@@ -844,7 +844,7 @@ const barOf = (world, stat) => { const key = hasYourStats(world) ? personStatRow
 // What a routine builds; and one that only names a bar its sessions train ("Fitness", with no figure) trains it, as the figure counts for
 // nothing there (BUGS.md B-473: such a routine was kept and built nothing).
 const buildsIn = (world, entry) => [...buildsOf(entry.builds), ...String(entry.builds ?? "").split(/[,;\n]/).map((part) => part.trim()).filter((part) => A_SESSION[barOf(world, part)]).map((stat) => ({ stat, change: 1 }))];
-// What one session he planned himself trains: a power of his (the planner's own "Train <its name>"), or what its kind says.
+// What one session he planned himself, once or weekly, trains: a power of his (the planner's own "Train <its name>"), or what its kind says.
 const powerSessions = (world) => new Set(list(world?.character?.powers).map((power) => fold(`Train ${power?.name}`)));
 const sessionTrains = (powers, what, kind) => (powers.has(fold(what)) ? "powerTraining" : KIND_TRAINS[kind]);
 const trainedByRoutines = (world, plans, building, weekly = []) => {
@@ -853,7 +853,10 @@ const trainedByRoutines = (world, plans, building, weekly = []) => {
     const stat = barOf(world, build.stat);
     return !stat || !(build.change > 0) ? [] : [{ date, why: entry.what, ...(A_SESSION[stat] ? { what: A_SESSION[stat] } : { stat, by: build.change / Math.max(1, month) }) }];
   })); });
-  if (weekly.length) { const powers = powerSessions(world); for (const entry of weekly) for (const plan of list(plans)) if (!plan.away && plan.items.some((item) => item.id === entry.id)) facts.push({ date: plan.date, why: entry.what, what: sessionTrains(powers, entry.what, entry.trains) }); }
+  if (weekly.length) { const powers = powerSessions(world); for (const entry of weekly) for (const plan of list(plans)) {
+    const what = sessionTrains(powers, entry.what, entry.trains);
+    if (what && !plan.away && plan.items.some((item) => item.id === entry.id)) facts.push({ date: plan.date, why: entry.what, what });
+  } }
   facts.sort((a, b) => compareGameDates(a.date, b.date));
   const next = facts.reduce((now, fact) => countedBar(now, fact).world, world), keys = [...new Set(building.flatMap((entry) => buildsIn(world, entry).map((build) => barOf(world, build.stat))).filter(Boolean))];
   return { world: next, gains: keys.map((key) => ({ stat: personStatRow(next.person, key).label || key, change: Math.round((barValue(next, key) - barValue(world, key)) * 10) / 10 })).filter((gain) => gain.change) };
@@ -867,7 +870,7 @@ export const plannedSessions = (before, after) => {
   return eachOnce(s.plans.filter((plan) => KIND_TRAINS[plan.kind] && plan.status === "done" && had.get(plan.id) !== "done")).flatMap((plan) => {
     const fact = { date: plan.date, why: plan.what };
     const routine = routines.find((entry) => same(entry.what, plan.what));
-    if (powers.has(fold(plan.what))) return routine?.trains && !routine.builds && onDay(routine, plan.date) ? [] : [{ what: "powerTraining", ...fact }];
+    if (powers.has(fold(plan.what))) return routine && !routine.builds && onDay(routine, plan.date) ? [] : [{ what: "powerTraining", ...fact }];
     if (!routine) return [{ what: KIND_TRAINS[plan.kind], ...fact }];
     if (!routine.builds && routine.trains) return onDay(routine, plan.date) ? [] : [{ what: KIND_TRAINS[routine.trains], ...fact }];
     return onDay(routine, plan.date) ? [] : buildsIn(after, routine).filter((build) => build.change > 0).map((build) => A_SESSION[barOf(after, build.stat)]).filter(Boolean).map((what) => ({ what, ...fact }));
@@ -875,7 +878,7 @@ export const plannedSessions = (before, after) => {
 };
 export const settleRoutines = (saved, plans, { player = "" } = {}) => {
   const s = normalizeSchedule(saved?.schedule);
-  const trained = list(plans).length ? trainedByRoutines(saved, plans, s.entries.filter((entry) => entry.builds), s.entries.filter((entry) => entry.trains && !entry.builds)) : { world: saved, gains: [] }, world = trained.world;
+  const trained = list(plans).length ? trainedByRoutines(saved, plans, s.entries.filter((entry) => entry.builds), s.entries.filter((entry) => entry.kind === "routine" && !entry.builds)) : { world: saved, gains: [] }, world = trained.world;
   const building = s.entries.filter((entry) => entry.builds && buildsIn(world, entry).length);
   if (!list(plans).length) return { world, gains: [], kept: [] };
   const fading = s.settings.fade !== "off" && Object.keys(s.built).length > 0;

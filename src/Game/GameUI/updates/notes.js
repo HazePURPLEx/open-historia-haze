@@ -53,6 +53,22 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  {
+    id: "2026-12-weekly-training-counts",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [
+      {
+        title: "Weekly training counts",
+        items: [
+          "\"Do this every week\" now counts: a gym session, a study session or training a power that you make weekly builds you each time, as it did when you planned it once.",
+          "\"Whole world\" on the map keeps the colouring you picked, such as Economy or Wars.",
+          "A business that is one of your ventures too is offered only once when you plan a day.",
+          "Skipping a long time with many businesses takes less time.",
+        ],
+      },
+    ],
+  },
   // Row of spikes: each on the skin or cloth at its own height.
   {
     id: "2027-01-row-of-spikes",

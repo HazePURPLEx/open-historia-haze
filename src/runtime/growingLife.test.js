@@ -59,8 +59,10 @@ test("a planned session made weekly counts each time as it did once, once a day,
   const again = (date, status) => ({ schedule: { ...weekly.schedule, plans: plans.slice(0, 3).map((plan) => ({ ...plan, id: `again-${plan.id}`, date, status })) } });
   assert.deepEqual(built(between({ ...weekly, ...again(DAY, "planned") }, again(DAY, "done"))), {});
   assert.deepEqual(built(between({ ...weekly, ...again("2016-01-12", "planned") }, again("2016-01-12", "done"))), { fitness: 1.3, intellect: 1.3, ringControl: 1.3 });
-  const untold = { ...weekly, schedule: { ...weekly.schedule, entries: weekly.schedule.entries.map(({ trains, ...entry }) => entry) } };
-  assert.ok(weekly.schedule.entries.some((entry) => entry.trains)); for (const told of [(one) => advisorScheduleBlock(one, DAY), (one) => whereaboutsBlock(one, DAY), (one) => skipScheduleBlock(one, DAY, TO)]) assert.equal(told(weekly), told(untold));
+  // One to train a power that was weekly before routines kept their kind (or that he wrote so himself) counts too.
+  const before = { ...weekly, schedule: { ...weekly.schedule, entries: weekly.schedule.entries.map(({ trains, ...entry }) => entry) } };
+  assert.deepEqual(built(run(before, addGameDays(DAY, -1), addGameDays(four, -1))), { ringControl: 5.2 });
+  assert.ok(weekly.schedule.entries.some((entry) => entry.trains)); for (const told of [(one) => advisorScheduleBlock(one, DAY), (one) => whereaboutsBlock(one, DAY), (one) => skipScheduleBlock(one, DAY, TO)]) assert.equal(told(weekly), told(before));
 });
 test("each session of a routine counts by the one figure for it, on its day, and the same however the days are cut", () => {
   const start = world({ schedule: { entries: [{ id: "g", kind: "routine", what: "The gym", every: "Mon, Wed and Fri", builds: "Fitness +9, Charm +2", active: true }, { id: "r", kind: "routine", what: "The ring", every: "daily", builds: "Power control +1", active: true }] } }, { fitness: 10 });
