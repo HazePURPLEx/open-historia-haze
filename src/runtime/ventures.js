@@ -1758,7 +1758,9 @@ const ventureLine = (saved, { plans = [], routines = null, owners = null, days =
   const grows = days ? growthOf(venture, days, { work: assignedWork(venture, days, plans, routines).work }).change : 0;
   const typed = VENTURE_KINDS[venture.kind];
   const place = isPlace(venture);
-  const parts = [
+  // (One that is closed or sold is that and no more: with its clients, its staff and its momentum it read like one still running.)
+  const over = venture.stage === "closed";
+  const parts = over ? [venture.about ? `WHAT IT IS: "${venture.about}"` : "", venture.stage].filter(Boolean) : [
     venture.country ? `in ${venture.place && venture.place !== venture.country ? `${venture.place}, ` : ""}${venture.country}` : "",
     venture.about ? `WHAT IT IS: "${venture.about}"` : "",
     knownSaidOf(venture, all, owners),

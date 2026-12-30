@@ -22,7 +22,7 @@ import { authoriseProject, companyOf, policiesOf, policyOf, withPolicy } from ".
 
 const rows = value => Array.isArray(value) ? value : [];
 const same = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
-const pounds = minor => "£" + (minor % 100 ? (minor / 100).toFixed(2) : minor / 100);
+const pounds = minor => "£" + (minor / 100).toLocaleString("en-GB", minor % 100 ? { minimumFractionDigits: 2, maximumFractionDigits: 2 } : {});
 const minor = value => Math.round(Number(value) * 100);
 const fail = text => ({ status: "declined", text });
 const done = (world, text) => ({ status: "done", world, text });

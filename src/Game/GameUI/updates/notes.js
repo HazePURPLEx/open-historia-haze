@@ -53,6 +53,21 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // What is said without an AI (AI/fallbackRunner.js), answers read in the shape they were asked in (AI/answerShape.js).
+  {
+    id: "2026-12-steadier-answers",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "Steadier answers from the AI",
+      items: [
+        "With no AI set up, the game now says so in plain words, and where to put your key: Settings → AI. The window that helps you set one up says what waits for it.",
+        "An answer that was right but written slightly out of shape is now read, not thrown away and asked for again. That goes for texts, group chats, messages on Rostra, the dating app, meeting somebody new and suggested actions.",
+        "A company you have sold or closed is no longer told to your Advisor as if it were still running.",
+        "The Advisor's quick answers about money have commas in them, so £579,340,147 can be read at a glance.",
+      ],
+    }],
+  },
   // Wages before the opening (runtime/ventures.js monthInAll), the month's own bills (runtime/growing.js), leaving the ship (Space/fly/Flight.jsx).
   {
     id: "2026-12-life-small-faults-1",
