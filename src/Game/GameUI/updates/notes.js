@@ -53,6 +53,23 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Game/Space/fly/shots.js
+  {
+    id: "2027-01-shots-from-the-guns",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Shots come out of the guns",
+        items: [
+          "Every shot leaves the gun you see on your ship. Shots used to begin behind the ship, or in the air ahead of it.",
+          "They fly to where your ring points, also in a sharp turn and at full speed low over the ground.",
+          "This goes for every ship and every design of your own, over a world, in space and in a fight.",
+          "The Splinter's beam can be seen over the ground too, from its open blades to where it burns.",
+        ],
+      },
+    ],
+  },
   // Game/Space/fly/found.js LIVED, battle/models.js
   {
     id: "2027-01-ships-that-have-flown",
