@@ -2052,8 +2052,11 @@ const ConversationView = ({ chat, playerCountry, gameDate, world = {}, onDelete,
                     // leaving the player's line unanswered: the request is spent.
                     const refused = Array.isArray(outcome?.rejected) ? outcome.rejected.length : 0;
                     const unreachable = outcome?.generation?.source === "fallback";
+                    // (With why, as for this device's own reply above: a missing key is for him to put in.)
                     const why = unreachable
-                        ? "The AI could not be reached, so nobody at the table answered."
+                        ? (outcome.unanswered
+                            ? ["The AI could not be reached, so nobody at the table answered.", outcome.generation.fallbackReason].filter(Boolean).join("\n\n")
+                            : "The AI's answer couldn't be used, so nobody at the table answered.")
                         : refused === 1 ? "Nobody at the table answered: the AI's action was refused."
                             : refused > 1 ? `Nobody at the table answered: ${refused} of the AI's actions were refused.`
                                 : "Nobody at the table chose to answer.";
