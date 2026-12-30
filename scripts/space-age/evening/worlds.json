@@ -1,0 +1,8 @@
+[
+  { "name": "glass world", "place": "p:barnards-star:4", "bars": { "air": 0.02, "warmth": 0.72, "water": 0.06, "life": 0 }, "lng": 44, "lat": 14 },
+  { "name": "ordinary planet", "place": "p:luhman-16:2", "bars": { "air": 0.3, "warmth": 0.6, "water": 0.2, "life": 0 }, "lng": 40, "lat": 12 },
+  { "name": "colony on Mars", "place": "mars", "bars": { "air": 1, "warmth": 0.95, "water": 0.55, "life": 0.8 }, "lng": 80.7, "lat": 21.2, "town": true },
+  { "name": "storm giant", "place": "p:gliese-876:3", "bars": { "air": 0, "warmth": 0, "water": 0, "life": 0 }, "lng": 20, "lat": 5, "only": true },
+  { "name": "home of the Liss", "place": "p:r165-3:3", "bars": { "air": 0.5, "warmth": 0.6, "water": 0.6, "life": 0.8 }, "lng": 44, "lat": 14, "home": "liss" },
+  { "name": "station", "place": "mars", "bars": { "air": 1, "warmth": 0.95, "water": 0.55, "life": 0.8 }, "lng": 80.7, "lat": 21.2, "only": true, "dock": "wheel" }
+]
