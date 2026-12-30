@@ -53,6 +53,18 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // SceneMaker/js/people/heads.js vThroat (docs/integration/heads/light-through-the-face.md).
+  {
+    id: "2027-01-faces-in-better-light",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Faces in better light",
+      items: [
+        "The blue light from the window behind people no longer shines through their heads onto the side of the nose. The shine on hair, neck and shoulders is as it was.",
+      ],
+    }],
+  },
   {
     id: "2026-12-your-places-in-their-towns",
     kind: "minor",
