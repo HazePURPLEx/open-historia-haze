@@ -17,6 +17,7 @@ import { moonPlace, starOf } from "../../../runtime/space/age/stars.js";
 import { allGetOut, atSaid, firePrice, legSaid, monthsToFire, outSaid, roadFor, spared, starSaid, unshaded, weaponBrings, weaponKinds, weaponNamed, weaponsAt, weaponsFor, weaponsIn, withAim, withAimOff, withVeil, withVeilOff, withWeapon, withWeaponSent } from "../../../runtime/space/age/weapons.js";
 import { peopleSaid } from "../colonySaid.js";
 import { Governor, whoGoes } from "../Governor.jsx";
+import { useIntoView } from "../intoView.js";
 import { daySaid, moneySaid, spanSaid } from "../spaceView.js";
 import { SendHere } from "../stars/SendHere.jsx";
 import { WorkPicture } from "../works/WorkPicture.jsx";
@@ -57,7 +58,7 @@ export const SeeIt = ({ one, map }) => <button type="button" className="oh-space
 export const UseIt = ({ one, go }) => <button type="button" className="oh-space-go" onClick={() => go({ page: "", pick: one.id })}>Use it on the map</button>;
 
 export function WeaponsHere({ world, player, when, said, star, go, map }) {
-  const { date } = when, dev = devModeOn(world), here = weaponsAt(world, star), can = weaponsFor(world, star, date), [open, setOpen] = useState(""); if (!here.length && !can.length) return null;
+  const { date } = when, dev = devModeOn(world), here = weaponsAt(world, star), can = weaponsFor(world, star, date), [open, setOpen] = useState(""), begin = useIntoView(open); if (!here.length && !can.length) return null;
   return <article className="oh-works">
     <small>Superweapons</small>
     {here.map((one) => <div key={one.id} className="oh-work">
@@ -78,7 +79,7 @@ export function WeaponsHere({ world, player, when, said, star, go, map }) {
           <div className="oh-space-line"><span>It takes</span><b>{spanSaid(one.months * MONTH)}</b></div>
           <div className="oh-space-line"><span>It costs</span><b>{moneySaid(one.month)} a month, {moneySaid(one.price)} in all</b></div>
         </>}
-        <button type="button" className="oh-space-go" disabled={said.busy} onClick={() => void said.write((was) => withWeapon(was, one.key, star, when), () => setOpen(""))}>Build it here</button>
+        <button type="button" ref={begin} className="oh-space-go" disabled={said.busy} onClick={() => void said.write((was) => withWeapon(was, one.key, star, when), () => setOpen(""))}>Build it here</button>
         {!dev && <p className="oh-space-under">A month you can&apos;t pay it stands still, and nothing is lost.</p>}
       </>}
     </div>)}

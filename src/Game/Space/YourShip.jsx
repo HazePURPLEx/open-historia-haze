@@ -1,5 +1,5 @@
 /*! Open Historia — the ship you fly yourself, on the cards: buying one, choosing which, and Fly © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-import React, { useEffect, useRef, useState } from "react";
+import React, { useState } from "react";
 import { fortuneOf } from "../../runtime/space/purse.js";
 import { himOn } from "../../runtime/space/age/him.js";
 import { designOf } from "../../runtime/space/age/design.js";
@@ -9,6 +9,7 @@ import { wayOf } from "../../runtime/space/program.js";
 import { CrewRow } from "./aboard/Crew.jsx";
 import { canWalkIn } from "./aboard/ofShip.js";
 import { canSteerOwn } from "./near/TakeControl.jsx";
+import { useIntoView } from "./intoView.js";
 import { ShipPicture } from "./ships/ShipPicture.jsx";
 import { daySaid, moneySaid, shipSaid } from "./spaceView.js";
 import "./yourShip.css";
@@ -21,7 +22,7 @@ export function YourShip({ world, player, when, said, go, map, onTree, form = "s
   const { date } = when, his = ownShips(world), flown = flownShip(world), needs = ownShipNeeds(world, date), price = ownShipCosts(world), holds = fortuneOf(world, player), poor = Number.isFinite(holds) && holds !== null && holds < price;
   const [open, setOpen] = useState(begin), [pick, setPick] = useState(""), kind = (shipNamed(world, pick) && pick) || flown?.kind || "orionis", one = shipNamed(world, kind), owned = his.find((ship) => ship.kind === kind), choosing = open || !flown;
   // (The ships fill the card: once one is pressed, the button that buys or takes it comes into view below them.)
-  const sure = useRef(null); useEffect(() => { if (pick) sure.current?.scrollIntoView({ block: "nearest" }); }, [pick]);
+  const sure = useIntoView(pick);
   const now = himOn(world, date), away = !fliesRound(world, date), held = away && ["going", "coming"].includes(now?.state), here = shipWithHim(world, date);
   return <article className="oh-your-ship" data-form={form}>
     <small>Your own ship</small>
