@@ -120,6 +120,7 @@ export const createHeights = ({ maps, look, radius, airless = false, towns = [] 
       const edge = 84 - 44 * clamp((bars.air - 0.01) / 0.15, 0, 1) ** 0.6; blend(col, SNOWS[1], smooth(edge, edge + 11, lad + (n2 - 0.5) * 16 + (n1 - 0.5) * 9) * 0.78 * (1 - smooth(-14, 2, temp)) * smooth(0.008, 0.02, bars.air) * iced);
       const cap = mix(80.5, 84.5, bars.warmth) + (n2 - 0.5) * 7; blend(col, SNOWS[2], smooth(cap, cap + 1.6, lad) * smooth(0.004, 0.012, bars.air) * (1 - 0.9 * smooth(0.55, 0.95, bars.warmth) - (bars.warmth > 0.995 ? 0.1 : 0)) * iced); if (wet && over > 0 && over < 110) blend(col, beach_, 0.55 * (1 - over / 110));
     }
+    if (hue && look.green && over > 0) blend(it.hue, blend([...look.green[1]], look.green[2], n1), look.green[0] * smooth(0.36, 0.5, n3 * 0.65 + n2 * 0.35 + (cloudy(f(X / 900), f(Y / 900), f(Z / 900), 3) - 0.5) * 0.3 + (look.marks ? 0.12 * (1 - smooth(500, 3600, offMarks(look.marks, X, Y, Z, radius))) : 0))); // (What grows there, with sand between; most of it where he lands.)
     if (hue && form_?.beach > 0) blend(it.hue, beach_, 0.8 * form_.beach);
     if (hue && (shell_ || look.streets)) it.hue.fill(look.streets ? 0.05 : 0.08);
     if (hue && stairs_) for (let n = 0; n < 3; n += 1) it.hue[n] = mix([0.165, 0.158, 0.066][n], [0.026, 0.056, 0.02][n], stairs_.wood) * (0.72 + 0.56 * n1); // (Fields, and the woods over them.)
