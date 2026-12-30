@@ -53,6 +53,18 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // docs/integration/heads/ready-made-people.md: those that came after the first three.
+  {
+    id: "2027-01-more-ready-made-people",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "79 more people, ready to use",
+      items: [
+        "79 more people are ready to use in the Editor, under People, \"Made for you\". Each has a face, hair and clothes of their own, and you can change anything about them.",
+      ],
+    }],
+  },
   // Row of spikes: each on the skin or cloth at its own height.
   {
     id: "2027-01-row-of-spikes",
