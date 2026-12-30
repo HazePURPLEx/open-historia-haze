@@ -65,3 +65,18 @@ People to use as they are or to change, in the Editor under People, "Made for yo
 | Farid Halden | 35 | Courteous, curious and a relentless host. An antiques dealer who remembers the story of every object he has sold. | Adrian, Arjun eyes, Callum nose, Mateo mouth |
 | Julian Hartnell | 32 | Romantic, untidy and braver on paper than on the phone. A playwright who earns his rent as a very good barman. | Adrian, Mateo eyes, Owen nose, Callum mouth, Callum jaw |
 | Idris Falk | 51 | Solitary by habit, loyal by nature. A mountain-hut keeper who has seen every kind of weather and most kinds of people. | Callum, Arjun eyes, Walter nose, Walter jaw |
+| Marcella Dune | 31 | Magnetic, frank and never on time. A fashion buyer who can price a coat from across the street. | Clara, Lenora eyes, Coralie nose, Selene mouth, Harper jaw |
+| Evelina Marr | 32 | Quiet voice, iron will. A perfumer who remembers people by their scent and always knows when you've been worrying. | Nora, Miriam eyes, Isolde nose, Juno mouth, Coralie jaw |
+| Noor Haldane | 32 | Confident, considered and fun once the work is done. A documentary maker who always gets the last interview. | Miriam, Selene eyes, Camila nose, Nora mouth, Yasmin jaw |
+| Thea Ballard | 34 | Sunny, nosy and wonderfully loyal. A wedding planner who cries at every single one. | Zadie, Elena eyes, Camila nose, Nia mouth, Selene jaw |
+| Zainab Crewe | 35 | Composed, exacting and generous with praise when it's earned. A structural engineer who rock-climbs at weekends. | Yasmin, Zadie eyes, Nia nose, Elena mouth, Dalia jaw |
+| Elspeth Crane | 38 | Reserved, dry and deeply practical. A sheep farmer with a law degree she uses mostly on her neighbours. | Freya, Vera eyes, Tessa nose, Rowan mouth, Hanna jaw |
+| Gabrielle Stroud | 36 | Flirtatious, clever and allergic to boredom. She writes crime novels and people-watches with intent. | Juno, Hanna eyes, Harper nose, Celeste mouth |
+| Ottilie Brandt | 42 | Methodical, kind and endlessly curious. A museum conservator who talks to the paintings when nobody's in. | Emma, Tilda eyes, Vivian nose, Tessa mouth, Vivian jaw |
+| Winifred Pell | 36 | Brilliant company, hopeless with money and proud of neither. She runs a puppet theatre with her two sisters. | Vivian, Hazel eyes, Rowan nose, Hanna mouth, Emma jaw |
+| Marta Kovelle | 45 | Tough, funny and first to help. She drove night buses for fifteen years and now teaches others how to stay awake. | Vivian, Miriam eyes, Leila nose, Naomi mouth |
+| Malaya Fern | 37 | Serene, playful and quietly unstoppable. A midwife who has never been known to raise her voice. | Mali, Naomi eyes, Camila nose, Camila jaw |
+| Naledi Brooke | 39 | Wise, stylish and wickedly observant. An auctioneer by day and a judge at dog shows by weekend. | Imani, Estelle eyes, Nia nose, Amara mouth, Estelle jaw |
+| Teresa Quill | 43 | Patient until she isn't. A union organiser with a memory like a filing cabinet and a soft spot for strays. | Elena, Miriam eyes, Leila nose, Naomi mouth, Camila jaw |
+| Freja Lindhurst | 33 | Straightforward, strong and very hard to beat at arm-wrestling. A blacksmith who makes the finest kitchen knives going. | Rowan, Signe eyes, Ylva nose, Linnea mouth |
+| Meera Ashdown | 31 | Bright, argumentative and quick to forgive. An astronomer who can explain anything with two oranges and a lamp. | Anika, Yasmin eyes, Elena nose, Zadie jaw |
