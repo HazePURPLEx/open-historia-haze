@@ -53,6 +53,20 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // What whoever texts him is told of the others (runtime/phoneTexts.js peopleOthersKnow), a leader's title (runtime/leadersChanged.js).
+  {
+    id: "2026-12-secrets-kept",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Your secrets stay secret",
+      items: [
+        "People who text you are no longer told about your secret agents or a girlfriend you keep secret. Your intelligence service still knows everybody.",
+        "Whoever writes to you knows who they are in full. A long job used to be cut off in the middle of a word.",
+        "Whoever leads Germany or Austria is called Chancellor in the news of an election, not Prime Minister.",
+      ],
+    }],
+  },
   // What is said without an AI (AI/fallbackRunner.js), answers read in the shape they were asked in (AI/answerShape.js).
   {
     id: "2026-12-steadier-answers",
