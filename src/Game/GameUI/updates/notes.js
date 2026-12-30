@@ -53,6 +53,23 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Ordinary planets played through: Game/Space/walk/air.js, land/lie.js, walk/strewn.js.
+  {
+    id: "2027-01-planets-played-through",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "The planets of other suns look right from the sky and on foot",
+      items: [
+        "Each planet's sky has the colour of its land: warm over red canyons, blue over slate. Before, most of them were the same grey.",
+        "From high up you can see the ground of dark planets, which used to be lost in haze.",
+        "Snow under a red sun is white, no longer the colour of sand.",
+        "A planet you have given air has a sky by day. Some kept a black one.",
+        "Wherever you land the rocks lie differently. They used to lie in the same spots on every planet.",
+        "Your feet no longer sink into the ground in narrow gullies, and no stones hang over the edge of a cliff.",
+      ],
+    }],
+  },
   // phoneLife.js businessesOf, ventures.jsx, ventureNext.jsx, projects.jsx, window.css and people.css.
   {
     id: "2027-01-clearer-pages",
