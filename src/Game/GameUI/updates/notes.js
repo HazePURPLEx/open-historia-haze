@@ -53,6 +53,19 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // server/libraryStore.js seedGameJsonFilesFromGame; Game/GameUI/libraryBar.jsx, mainMenuV2.css.
+  {
+    id: "2027-01-whole-copies",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "A copy is the whole game",
+      items: [
+        "Clone a game and the copy keeps the turns you can undo, and everything your spies have found. It used to begin without them.",
+        "In the list of your games, small text is bigger, and dates and buttons no longer break in the middle of a word.",
+      ],
+    }],
+  },
   // Row of spikes: each on the skin or cloth at its own height.
   {
     id: "2027-01-row-of-spikes",
