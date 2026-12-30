@@ -9,7 +9,7 @@ import { formatGameDateReadable } from "../gameDates.js";
 import { leaderOf, samePerson } from "../leadersChanged.js";
 import { seenColour } from "../partyColour.js";
 import { getPoliticalProfile } from "../politicalActors.js";
-import { seatsOf } from "../races.js";
+import { partyLeader, seatsOf } from "../races.js";
 import { membersOf } from "../theHouse.js";
 import { HIS, womenOf } from "../theWeb.js";
 import { openVotes, votesOf } from "../votes.js";
@@ -66,18 +66,30 @@ export const peopleInPower = (world, country, { date = "", beats = [], player = 
     if (next) return { ...one, role: `${office} from ${formatGameDateReadable(next.on)}`, weight: 5 };
     return turns.some((turn) => turn.on <= date && (samePerson(turn.name, one.name) || samePerson(turn.from, one.name))) && !one.role.startsWith(`${office} until`) ? { ...one, role: `Was ${office}`, weight: 3 } : null;
   };
-  const cast = castOf(country, date, won).map((one) => {
+  // (Whom the record has at the head of the government and of the state, whoever has led the country in this game and doesn't now, and whoever leads a party.)
+  const all = castOf(country, date, won), head = nameOf(government.headOfGovernment), state = nameOf(government.headOfState), first = all.find((one) => one.heads), headed = clean(government.headOfGovernment?.title) || first?.role || "";
+  const left = list(world?.rostra?.left).filter((one) => one.country === country), was = (one, role) => ({ ...one, role: `Was ${role}`, weight: Math.min(3, one.weight) });
+  const placed = (one) => {
+    if (head && headed && samePerson(one.name, head)) return { ...one, role: headed, weight: 4 };
+    if (state && samePerson(one.name, state)) return { ...one, role: clean(government.headOfState?.title) || "Head of state", weight: 2 };
+    if (one.heads && head) return was(one, one.role);
+    const once = left.find((each) => samePerson(each.name, one.name));
+    if (once) { const job = (clean(once.title) || "Leader").split(" of ")[0]; return one.role.startsWith(`${job} until`) ? one : was(one, job); }
+    const now = one.leadsParty && !one.heads ? partyLeader(world, country, one.party, date) : "";
+    return now && !samePerson(now, one.name) ? was(one, one.role) : one;
+  };
+  const cast = all.map((one) => {
     // (Somebody else has the job now, or they have it: the record's word.)
     const leads = samePerson(one.name, leader.name), led = one.weight === 5 && fold(one.role) === title;
-    return leads ? { ...one, role: leader.title || one.role, weight: 5 } : turned(one) ? turned(one) : led && leader.name ? { ...one, role: `Was ${one.role}`, weight: 3 } : one;
+    return leads ? { ...one, role: leader.title || one.role, weight: 5 } : turned(one) ? turned(one) : led && leader.name ? { ...one, role: `Was ${one.role}`, weight: 3 } : placed(one);
   });
   const died = list(profile?.died);
   const has = (name) => cast.some((one) => samePerson(one.name, name));
   const ruling = parties.filter((party) => party.ruling || list(government.rulingPartyIds).includes(party.id));
-  // Those the record names that nobody has written up: who leads it and who heads the state, with what the country itself is after.
-  const written = [[leader.name, leader.title || "Leader", ruling[0]?.name || "", list(profile?.goals)[0], list(profile?.domesticPressures)[0]], [nameOf(government.headOfState), "Head of state", "", "", ""]]
+  // Those the record names that nobody has written up: who leads it, who heads the state, and who has the government after one of these, with what the country itself is after.
+  const written = [[leader.name, leader.title || "Leader", ruling[0]?.name || "", list(profile?.goals)[0], list(profile?.domesticPressures)[0]], [state, "Head of state", "", "", ""], ...(first ? [[head, headed, "", "", ""]] : [])]
     .filter(([name], at, all) => name && !has(name) && all.findIndex(([other]) => samePerson(other, name)) === at)
-    .map(([name, role, party, wants, stuck]) => ({ id: `record:${fold(name).replace(/[^\p{L}\p{N}]+/gu, "-")}`, name, real: true, role, party, province: "", weight: role === "Head of state" ? 2 : 5, wants: clean(wants), stuck: clean(stuck), opening: "", doings: [], asks: fold(name) === fold(country) ? NO_VOTES.slice(0, 1) : parties.length > 1 && role !== "Head of state" ? OPEN : NO_VOTES, leans: {} }));
+    .map(([name, role, party, wants, stuck]) => ({ id: `record:${fold(name).replace(/[^\p{L}\p{N}]+/gu, "-")}`, name, real: true, role, party, province: "", weight: role === "Head of state" ? 2 : name === leader.name ? 5 : 4, wants: clean(wants), stuck: clean(stuck), opening: "", doings: [], asks: fold(name) === fold(country) ? NO_VOTES.slice(0, 1) : parties.length > 1 && role !== "Head of state" ? OPEN : NO_VOTES, leans: {} }));
   // (He may lead it himself, or somebody of his own: what they do is in his game, and none of it is made up here.)
   const himself = (name) => Boolean(clean(player)) && samePerson(name, player);
   return [...written, ...cast].filter((one) => !died.some((name) => samePerson(name, one.name))).flatMap((one) => {
