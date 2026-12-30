@@ -28,7 +28,7 @@ const KIND = Object.freeze({
   "copper hills": { land: [["pillars"], ["tables"], ["ravines"]], things: ["sandstone", "darkrock"] },
   "salt flats": { land: [["pan"], ["saltHills"]], things: ["salt"] },
   "black basalt": { land: [["flows", "cones", "slates"], ["flows", "slates"], ["flows", "hornitos", "slates"]], things: ["darkrock", "spires"] },
-  "iron plains": { land: [["flows"], ["hornitos"], ["tors"]], things: ["darkrock", "mesa"] },
+  "iron plains": { land: [["flows", "slates"], ["hornitos", "slates"], ["slates", "tors"]], things: ["darkrock", "mesa"] },
   "half dark, half bright": { land: [["ravines"], ["slates"], ["canyons"]], things: ["darkrock", "sandstone"] },
   "grey-blue slate": { land: [["slates"], ["slates", "ravines"]], things: ["darkrock", "mesa"] },
   "cratered plains": { land: [["hills"], ["hills", "tors"]], things: ["darkrock", "sandstone"] },
