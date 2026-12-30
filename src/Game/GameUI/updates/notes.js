@@ -64,7 +64,7 @@ const NEW_UPDATES = [
         "Zadie, 28, with brown eyes, arched brows and full lips, is a new face for women. Her features can be mixed with those of the other women, and new people you meet can have her face.",
         "Harper, 30, with blue-grey eyes, straight brows and a strong jaw, is a new face for women. Her features can be mixed with those of the other women, and new people you meet can have her face.",
         "Selene, 27, with dark brown eyes, arched brows and full lips, is a new face for women. Her features can be mixed with those of the other women, and new people you meet can have her face.",
-        "24 new people are ready to use in the Editor, under People, \"Made for you\". Each has a face, hair and clothes of their own, and you can change anything about them.",
+        "Three1 new people are ready to use in the Editor, under People, \"Made for you\". Each has a face, hair and clothes of their own, and you can change anything about them.",
       ],
     }],
   },

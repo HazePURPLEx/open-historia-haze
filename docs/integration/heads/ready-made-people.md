@@ -33,3 +33,10 @@ People to use as they are or to change, in the Editor under People, "Made for yo
 | Beatrix Cole | 38 | Commanding, playful and impossible to hurry. A conductor who learned the job by turning pages for somebody worse. | Estelle, Amara eyes, Imani nose, Nia mouth |
 | Orla Fennimore | 34 | Quick, sceptical and kinder than she sounds. A reporter who gets people talking by saying almost nothing. | Maren, Vera eyes, Tilda nose, Tessa mouth, Celeste jaw |
 | Soraya Navab | 36 | Dignified and wry, with a temper she saves for bullies. A surgeon who writes poetry nobody at work knows about. | Leila, Dalia eyes, Miriam nose, Yasmin mouth, Dalia jaw |
+| Jasper Winslade | 31 | Sunny, scruffy and cleverer than his jumpers suggest. He designs board games and loses at them graciously. | Callum, Owen eyes, Owen mouth |
+| Edmund Strake | 46 | Formal, dry and secretly sentimental. An auditor who has never once been late and keeps every letter he was sent. | Adrian, Callum eyes, Walter nose, Callum mouth, Callum jaw |
+| Gareth Penhale | 35 | Good-humoured, practical and always hungry. A boatbuilder who can mend anything made of wood and most friendships. | Owen, Adrian eyes, Callum nose, Mateo mouth, Callum jaw |
+| Nico Valtieri | 38 | Confident, tactile and a shameless flirt who always goes home on time. A chef with two restaurants and one good knife. | Mateo, Callum eyes, Adrian nose, Callum mouth |
+| Erik Stannard | 41 | Plain-spoken and dependable, with a boyish grin. An airline pilot who builds model railways and will show you. | Owen, Callum eyes, Adrian nose, Callum mouth |
+| Lorcan Blythe | 48 | Restless, charming and always about to finish the book. A novelist who listens to other people's conversations for a living. | Walter, Owen eyes, Callum nose, Callum mouth, Callum jaw |
+| Elias Monteverde | 36 | Quiet, courteous and always three moves ahead. A chess teacher and software engineer who remembers your birthday. | Marcus, Mateo eyes, Mateo nose, Mateo mouth, Kenji jaw |
