@@ -53,6 +53,21 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  {
+    id: "2026-12-a-law-book-for-each-country",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [
+      {
+        title: "Each country has its own law book",
+        items: [
+          "On Power, under Votes and laws, every country you live in or lead shows its own laws. Before, they all showed the laws of the first country you lead, and said that you lead there.",
+          "A law you proclaim is made in the country whose page you have open. With two countries of yours, it always went to the first.",
+          "A law you're halfway through writing doesn't come along when you look at another country.",
+        ],
+      },
+    ],
+  },
   // Game/Space/walk/scene.js, skySkins.js.
   {
     id: "2027-01-space-all-evening",
