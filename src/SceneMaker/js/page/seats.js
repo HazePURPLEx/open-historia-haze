@@ -32,7 +32,7 @@ const putOut = (scene, kind, x, z, yaw, edge = .36) => {
   const [a, b] = turn(0, edge - PIECES[id].top[0][3], yaw), r = (v) => +v.toFixed(3); scene.furniture = [...list.filter((f) => f.id !== id), { id, x: r(x + a), z: r(z + b), yaw: Math.round((yaw % 360 + 360) % 360), away: false, auto: true }]; return true;
 };
 /** Ready poses that want a seat (READY in move/lists.js); "Sitting on the floor" doesn't. */
-export const SITS = new Set(["sit", "sitback", "sitturned", "sitlegs", "sitknee"]);
+export const SITS = new Set(["sit", "sitback", "sitturned", "sitlegs", "sitknee", "armback"]);   // (an arm along the back of the sofa: whoever stands sits down first)
 /** Before somebody sits down in such a place: the seat comes out behind them, and they are over it, so that where they stood stays free for getting up again. True where one came out. */
 export const sitDown = (scene, pose, w) => {
   if (!ofItsOwn(scene).length) return false; const h = pose[w].hips, yaw = h.yaw + pose.both.yaw, [x, z] = worldOf(pose.both, h.x, h.z), [a, b] = turn(0, -.46, yaw); if (under(standing(scene.place, scene.furniture), x, z) || !putOut(scene, "cube", x + a, z + b, yaw)) return false;

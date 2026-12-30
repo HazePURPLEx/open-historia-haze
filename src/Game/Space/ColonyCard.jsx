@@ -134,7 +134,7 @@ function Armoury({ player, date, said, rich }) {
   const [got, setGot] = useState("");
   return <div className="oh-colony-list"><small>Its armoury: weapons for yourself</small>
     {ARMOURY.map((goods) => <button type="button" className="oh-win-row" key={goods.id} disabled={said.busy || !rich(goods.price)} onClick={() => { setGot(""); void said.write((was) => buyFrom(was, player, { id: goods.id, date }), () => setGot(goods.name)); }}><span>{goods.name}<i>{armOf(goods).says}</i></span><em>{moneySaid(goods.price)}</em></button>)}
-    {got && <p role="status" className="oh-space-under">{`Bought: ${got}. It's with your things on the You screen.`}</p>}
+    {got && <p role="status" className="oh-space-under">{`Bought: ${got}. It's with your equipment on the You screen.`}</p>}
   </div>;
 }
 

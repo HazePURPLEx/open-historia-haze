@@ -42,8 +42,12 @@ test("a wide skirt hangs from the waist while they walk, and goes all the way wi
   const walk = hanging(sk, legs, 0, .45, 0), sat = hanging(sk, legs, 0, .45, 1), half = hanging(sk, legs, 0, .45, .5); assert.deepEqual([...sat.W], [...sk.W]); assert.deepEqual([...sat.I].filter((_, i) => sat.W[i]), [...sk.I].filter((_, i) => sk.W[i]));
   for (const r of [walk, sat, half]) for (let v = 0; v < 3; v += 1) assert.equal(of(r, v, () => true), 255); assert.equal(leg(walk, 0), 0); assert.ok(Math.abs(leg(walk, 1) - 115) < 3 && of(walk, 1, (b) => b === 0) > 130, "its hem goes not quite half the way"); assert.ok(leg(half, 1) > leg(walk, 1) && leg(half, 1) < 255); assert.ok(leg(walk, 2) > 45, "by the hips hardly anything changes");
 });
-test("a short skirt made from a found model has shorts sewn in: sitting, one looks in under it from in front", async () => {
-  const { gunzipSync } = await import("node:zlib"), fs = await import("node:fs"), says = (key) => { const raw = gunzipSync(fs.readFileSync(new URL(`../../../../public/scene-maker/assets/people/her.${key}.bin`, import.meta.url))); return JSON.parse(raw.subarray(4, 4 + raw.readUInt32LE(0)).toString()).meta; }, skirts = painted.filter(([who, kind, key]) => who === "her" && kind === "bottom" && /skirt/.test(key)); assert.ok(skirts.length);
+test("a top goes out over trousers as far down as they say something stands out there (leathers with buckles at the hips), and no further without a word", () => {
+  const leathers = tube(50, 60, (k, a) => { const r = .15; return [Math.sin(a) * r, .55 + k * .01, Math.cos(a) * r]; }), top = () => tube(50, 60, (k, a) => [Math.sin(a) * .14, .55 + k * .01, Math.cos(a) * .14]), at = (P, y) => { let m = 9; for (let i = 0; i < P.length; i += 3) if (Math.abs(P[i + 1] - y) < .004) m = Math.min(m, Math.hypot(P[i], P[i + 2])); return m; };
+  const plain = top(), far = top(); overBelt(plain, leathers, 0); overBelt(far, leathers, 0, null, .003, .30); assert.ok(at(plain, .95) > .149 && at(far, .95) > .149); assert.ok(at(plain, .78) < .141, "left as it was"); assert.ok(at(far, .78) > .149, "goes out there too");
+});
+test("a short skirt or dress made from a found model has shorts sewn in: sitting, one looks in under it from in front", async () => {
+  const { gunzipSync } = await import("node:zlib"), fs = await import("node:fs"), says = (key) => { const raw = gunzipSync(fs.readFileSync(new URL(`../../../../public/scene-maker/assets/people/her.${key}.bin`, import.meta.url))); return JSON.parse(raw.subarray(4, 4 + raw.readUInt32LE(0)).toString()).meta; }, skirts = painted.filter(([who, kind, key]) => who === "her" && (kind === "bottom" && /skirt/.test(key) || kind === "onepiece")); assert.ok(skirts.length);
   for (const [, , key] of skirts) { const m = says(key); assert.equal(m.shorts?.length, 4, key); assert.ok(m.shorts[3] > m.low + .02 && m.shorts[3] < .80, "they end above its hem and well down the thigh"); assert.ok(Math.max(...m.shorts.slice(0, 3)) < .05, "dark"); }
 });
 test("a shirt goes by an open jacket as one calm surface: no button pressed through, nothing pushed sideways at the front edge", () => {
@@ -68,4 +72,16 @@ test("a bow under other clothes is there whole or not at all, and a lining is le
   const behind = [], W = []; for (let i = 3; i < 11; i += 1) { behind.push(i, 0, 1, 2); W.push(85, 85, 85); } for (let i = 11; i < 14; i += 1) { behind.push(i, 0, 1, 2); W.push(200 - i, 20 + i, 35); }
   const V = Uint16Array.from({ length: 14 }, (_, i) => i), I = [0, 1, 2, 3, 4, 5, 6, 7, 8, 11, 12, 13], deep = new Float32Array(14), run = (well, gone) => { deep.fill(well, 0, 3); return [...wholePieces(Uint8Array.from(gone), deep, behind, W, V, I)]; };
   assert.deepEqual(run(.02, [0, 0, 1, 0]), [0, 1, 1, 0]); assert.deepEqual(run(0, [0, 0, 1, 1]), [0, 0, 0, 1]);
+});
+test("the hem of a top goes a quarter of the way with a leg, however little of it hangs from that, and all the way when they sit", () => {
+  // Bone 0 is the hips, 1 a thigh. Three points: half, a quarter and none of it the leg's.
+  const sk = { I: Uint8Array.from([0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0]), W: Uint8Array.from([127, 128, 0, 0, 191, 64, 0, 0, 255, 0, 0, 0]) }, legs = [false, true], leg = ({ I, W }, p) => [0, 1, 2, 3].reduce((m, c) => m + (I[p * 4 + c] === 1 ? W[p * 4 + c] : 0), 0);
+  const walk = hanging(sk, legs, 0, .25, 0, true), sat = hanging(sk, legs, 0, .25, 1, true); assert.deepEqual([0, 1, 2].map((p) => leg(walk, p)), [32, 16, 0]); assert.deepEqual([0, 1, 2].map((p) => leg(sat, p)), [128, 64, 0]);
+  for (const { W } of [walk, sat]) for (let p = 0; p < 3; p += 1) assert.equal(W[p * 4] + W[p * 4 + 1] + W[p * 4 + 2] + W[p * 4 + 3], 255);
+});
+test("the edge of a belly does not draw itself on the skirt that hangs over it, and the skirt's own folds and hem stay", () => {
+  const rows = 60, round = 48, y = (k) => .3 + k * .01, pos = tube(rows, round, (k, a) => [Math.sin(a) * .15, y(k), Math.cos(a) * .15]), n = pos.length / 3, tri = []; for (let k = 0; k + 1 < rows; k += 1) for (let j = 0; j < round; j += 1) { const a = k * round + j, b = k * round + (j + 1) % round; tri.push(a, b, a + round, b, b + round, a + round); }
+  const out = tube(rows, round, (k, a) => { const b = a + .3 * Math.sin(a * 12); return [Math.sin(b), 0, Math.cos(b)]; }), nor = out.slice(), crease = 30 * round; for (let i = crease; i < crease + round; i += 1) { nor[i * 3 + 1] = -.7; for (const e of [0, 2]) nor[i * 3 + e] *= .714; }
+  const calm = (plain) => { const N = nor.slice(); Tie.prototype.calm.call({ n }, pos, N, out, Uint32Array.from(tri), .85, plain); return N; }, folded = calm(false), smooth = calm(true), across = (N, k) => { let m = 0; for (let j = 0; j < round; j += 1) { const a = j / round * 2 * Math.PI, o = (k * round + j) * 3; m = Math.max(m, Math.abs(N[o] * Math.cos(a) - N[o + 2] * Math.sin(a))); } return m; };
+  assert.ok(Math.abs(folded[crease * 3 + 1]) < .2, "the crease is gone"); assert.ok(across(folded, 20) > .25, "its folds are not"); assert.ok(across(smooth, 20) < .12, "but a plain one has none"); for (let i = 0; i < round * 3; i += 1) assert.equal(folded[i], nor[i]); for (let i = (rows - 3) * round * 3; i < n * 3; i += 1) assert.equal(folded[i], nor[i]);
 });

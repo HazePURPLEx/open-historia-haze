@@ -332,7 +332,7 @@ const WarRoomButton = ({ open, isMobile, onToggle }) => {
       // While the war room is open the dock it stood beside is out of sight, so
       // it goes to the corner of the screen, inside the frame round the map.
       left: `calc(${open ? `${WAR_ROOM_OPEN_INSET_REM}rem` : isMobile ? `${DOCK_LEFT_REM}rem` : clear ? "1.4rem" : dock.besideDockLeft} + ${SAFE_LEFT})`,
-      bottom: `calc(${open ? WAR_ROOM_OPEN_INSET_REM : isMobile ? DOCK_BOTTOM_REM + DOCK_HEIGHT_REM + 0.35 : clear ? OVER_ALONG_REM : DOCK_BOTTOM_REM}rem + ${SAFE_BOTTOM})`,
+      bottom: `calc(${open ? WAR_ROOM_OPEN_INSET_REM : isMobile ? DOCK_BOTTOM_REM + DOCK_HEIGHT_REM + 0.35 : clear ? OVER_ALONG_REM : DOCK_BOTTOM_REM}rem + ${!open && clear ? "var(--oh-bars-up, 0px)" : "0px"} + ${SAFE_BOTTOM})`,
       height: buttonSize, width: buttonSize,
       borderRadius: "50%",
       cursor: "pointer",
