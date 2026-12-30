@@ -57,7 +57,7 @@ const NEW_UPDATES = [
   {
     id: "2026-12-more-on-the-bars",
     kind: "minor",
-    date: "2026-12-30",
+    date: "2027-01-03",
     banners: [{
       title: "More within reach",
       items: [
