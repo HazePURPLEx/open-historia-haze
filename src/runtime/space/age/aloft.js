@@ -146,8 +146,15 @@ export const fromColonies = (world, date) => {
 export const comes = (world, what, date) => (what === "metal" ? metalFreighters(world, date) + fromColonies(world, date).metal : fromColonies(world, date).medicine);
 const eachOf = (world, what, date) => { const buyers = salesOn(world, date).filter((one) => one.what === what).length; return buyers ? comes(world, what, date) / buyers : 0; };
 // What a country takes on a day: { power: stations, metal: Freighters, medicine: laboratories, help: Freighters, port: Freighters that land there }.
+// (Who buys what on a day is put in order once for all the countries of that day.)
+const bought = new WeakMap(), NOTHING = Object.freeze([]);
+const boughtBy = (world, country, now) => {
+  const { sells } = ageOf(world); let had = bought.get(sells);
+  if (had?.now !== now) { had = { now, by: new Map() }; for (const one of salesOn(world, now)) { const key = fold(one.country); had.by.has(key) ? had.by.get(key).push(one) : had.by.set(key, [one]); } bought.set(sells, had); }
+  return had.by.get(fold(country)) || NOTHING;
+};
 const takes = (world, country, date) => {
-  const now = day(world, date), rows = salesOn(world, now).filter((one) => here(one, country));
+  const now = day(world, date), rows = boughtBy(world, country, now);
   return { power: rows.filter((one) => one.what === "power").reduce((sum, one) => sum + one.many, 0), ...Object.fromEntries(["metal", "medicine"].map((what) => [what, rows.some((one) => one.what === what) ? eachOf(world, what, now) : 0])), help: freightersHelping(world, country, now), port: portOf(world) && low(landOfPort(world)) === low(country) ? freightersLanding(world) : 0 };
 };
 const inSpace = (world) => Boolean(world?.hisSpace?.age);
