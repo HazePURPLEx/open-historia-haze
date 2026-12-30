@@ -53,6 +53,21 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Game/Space/zoom/zoomView.js roomFor, watches
+  {
+    id: "2027-01-a-world-breaks-in-full-view",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "A world breaks before your eyes",
+        items: [
+          "When the Sunderer destroys a world, the picture stays still and the world stays large. It used to shrink and swell, and its card jumped across it.",
+          "Its name says what is left of it only once it has broken.",
+        ],
+      },
+    ],
+  },
   // heads 316 to 331, tools/scene-maker-heads/blend
   {
     id: "2027-01-walk-without-stops",
