@@ -65,6 +65,7 @@ const NEW_UPDATES = [
         "The last blue of the sky fades as you come down to a planet with hardly any air, and no longer goes out like a lamp.",
         "Snow in low sun is no longer bright blue.",
         "From high up, craters full of lava no longer show as single orange diamonds.",
+        "No more thin dotted lines across lakes when you look down on them from high up.",
         "Diving into the air of a planet before its ground is ready no longer stops your flight with an error.",
       ],
     }],

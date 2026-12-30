@@ -94,7 +94,13 @@ Found and mended:
 
 - **Craters full of lava stood out as single orange diamonds from 8 to 12 km up.** One point of the coarse ground lay in a crater and glowed on its own. In `open/landforms.js` a crater glows once the ground is fine enough to show its shape.
 
+- **Straight lines of light dots across lakes from 10 to 5 km up.** Where two pieces of the ground meet, the pale lake bed showed between their waters. On ordinary worlds the bed now has the water's own colour where it lies deeper than 4 to 9 m and not beside a shore (`makePiece` in `open/tiles.js`).
+
 No fault after all: rivers of lava that seemed to appear in one go below 1 km. The recorder flew faster than the ground could be made. With as many pieces as the game takes in at 60 pictures a second they come in smoothly.
+
+No fault either: square shores and white squares on lakes in the built game without a graphics card. The ground is late there; once it is there the shores are round.
+
+In the built game, without a graphics card, each from about 600 km down to the ground: a planet of lava (landed, got out, walked), snow, water and canyons (landed, got out, climbed back in, took off). No errors. The lines on lakes were mended after that and looked at in the test page.
 
 Left as it is, shared by every world: the ground of a moon without air is darker than the moon from space (18 to 12 km), and a cloud ends within a tenth of a second at full speed.
 
