@@ -558,9 +558,9 @@ const NEW_UPDATES = [
     kind: "minor",
     date: "2026-12-30",
     banners: [{
-      title: "Space stays quick all evening",
+      title: "Quicker arrivals in space",
       items: [
-        "Flying from world to world no longer fills up your graphics card. Every landing used to leave something behind there, and after an evening of it the game could become slow.",
+        "Flying from world to world needs less of your graphics card. What a landing had put there used to stay for a while after you left. Now it is given back at once.",
         "The game no longer stands still for a moment as you arrive at the Moon, at the moons of the giant planets, and at some worlds of other stars.",
         "Everything looks as it did.",
       ],
