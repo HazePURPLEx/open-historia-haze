@@ -45,6 +45,8 @@ export const createShops = (all, renderer, shops, clays) => {
     near(x, z) {
       here = [x, z]; take(); const rows = shops.map((one, n) => ({ one, n, off: Math.hypot(one.x - x, one.z - z) })).sort((a, c) => a.off - c.off), close = rows.filter((row, n) => ready && n < NEAR && row.off < REACH), key = close.map((row) => row.n).join(); if (key === was && was) return; was = key;
       close.forEach(({ one }, n) => { place(one); room.setMatrixAt(n, put); pane.setMatrixAt(n, put); }); room.count = pane.count = close.length; let many = 0; for (const { one } of rows.slice(close.length)) far.setMatrixAt(many++, place(one)); far.count = many; for (const mesh of [room, pane, far]) mesh.instanceMatrix.needsUpdate = true;
+      // (A room is a quarter of a million triangles: not drawn while he has his back to it.)
+      if (close.length) room.computeBoundingSphere(); room.frustumCulled = close.length > 0;
     },
     dispose() { gone = true; own.labels.value.dispose(); target.dispose(); one_.dispose(); for (const mesh of meshes) { mesh.geometry.dispose(); mesh.material.dispose(); mesh.dispose?.(); } },
   };

@@ -64,6 +64,18 @@ export const many = (shape, material, room, { shade = true, tone = 1, plain = fa
   return { mesh, fill(rows) { mesh.count = rows.length; rows.forEach((one, n) => { const id = one.id ?? n, v = (0.95 + 0.5 * hash(id, 2, 77)) * tone; mesh.setMatrixAt(n, put.compose(where.set(one.x, one.y, one.z), turn.setFromAxisAngle(UP, hash(id, 1, 77) * 6.283), big.set(one.r, one.r * (one.tall || 1), one.r))); plain ? hue.setRGB(1, 1, 1) : hue.setRGB(v * (0.85 + 0.45 * hash(id, 3, 77)), v, v * 0.85); if (one.hue) hue.setRGB(hue.r * one.hue[0], hue.g * one.hue[1], hue.b * one.hue[2]); mesh.setColorAt(n, hue); }); mesh.instanceMatrix.needsUpdate = mesh.instanceColor.needsUpdate = true; mesh.visible = rows.length > 0; } };
 };
 
+// The same for what stands all over a city: a mesh to each square of it, so that those behind him are left out. `all`: every one there can be, by where it stands. Whatever is drawn looks as it does with `many`.
+const SQUARE = 128, squareOf = ({ x, z }) => `${Math.floor(x / SQUARE)},${Math.floor(z / SQUARE)}`;
+export const manyWide = (shape, material, all, how) => {
+  const rooms = new Map(); for (const one of all) { const key = squareOf(one); rooms.set(key, (rooms.get(key) || 0) + 1); }
+  const squares = [...rooms].map(([key, room]) => { const own = many(shape, material, room, how); own.mesh.frustumCulled = true; own.mesh.count = 0; own.mesh.visible = false; return { key, ...own }; });
+  return { meshes: squares.map(({ mesh }) => mesh), fill(rows) {
+    const by = new Map(); rows.forEach((one, n) => { const key = squareOf(one), own = by.get(key) || by.set(key, []).get(key); own.push(one.id === undefined ? { ...one, id: n } : one); });
+    // (A little more room than they take, for the wind in them.)
+    for (const { key, mesh, fill } of squares) { fill(by.get(key) || []); if (!mesh.visible) continue; mesh.computeBoundingSphere(); mesh.boundingSphere.radius += 1; }
+  } };
+};
+
 /** How high a tree out on the land is for how wide it is: some are slim, some broad, by their number. */
 export const slim = (id) => 0.72 + 0.75 * hash(id, 6, 77) ** 1.4;
 /** Trees of milder, wetter land than those: tall, and full all round. */
@@ -74,10 +86,10 @@ export const createTreeShapes = (all) => { const map = spray(), leafy = leafStuf
 export const createGreen = (all, { trees, forest = [], theme = null }) => {
   if (!trees.length && !forest.length) return { meshes: [], near() {}, dispose() {} }; // (Where nothing grows nothing is made ready for it either.)
   const map = spray(theme?.blades), leafy = leafStuff(all, map, { key: "leaves", toned: true }), bark = barkStuff(all), kinds = KINDS.map(({ how }) => grow(...how)), ROOM = 900;
-  const full = [...trees.filter((one) => !one.bush), ...forest.map((one) => ({ ...one, wild: true }))].map((one, id) => ({ ...one, id })), town = full.filter((one) => !one.wild).length, post = builder().bar([0, -0.1, 0], [0, 1, 0], 0.075, BARK, "#5e5349", { sides: 6, r2: 0.045 }).done();
-  const made = kinds.map((kind) => ({ wood: many(kind.wood, bark, ROOM, { plain: true }), leaves: many(kind.leaves, leafy, ROOM) })), rest = many(ball(3, 90, 0.27), leafy, town), posts = many(post, bark, town, { plain: true }), wild = many(ball(6, 15, 0.52), leafy, full.length - town, { shade: false, tone: 0.8 }), bushes = many(ball(4, 34, 0.32), leafy, trees.length - town, { shade: false });
-  bushes.fill(trees.filter((one) => one.bush).map((one) => ({ ...one, y: one.y + one.r * 0.55 })));
-  const all_ = [...made.flatMap((one) => [one.wood, one.leaves]), rest, posts, wild, bushes].map((one) => one.mesh);
+  const full = [...trees.filter((one) => !one.bush), ...forest.map((one) => ({ ...one, wild: true }))].map((one, id) => ({ ...one, id })), post = builder().bar([0, -0.1, 0], [0, 1, 0], 0.075, BARK, "#5e5349", { sides: 6, r2: 0.045 }).done();
+  const made = kinds.map((kind) => ({ wood: many(kind.wood, bark, ROOM, { plain: true }), leaves: many(kind.leaves, leafy, ROOM) })), low = trees.filter((one) => one.bush), rest = manyWide(ball(3, 90, 0.27), leafy, full.filter((one) => !one.wild)), posts = manyWide(post, bark, full.filter((one) => !one.wild), { plain: true }), wild = manyWide(ball(6, 15, 0.52), leafy, full.filter((one) => one.wild), { shade: false, tone: 0.8 }), bushes = manyWide(ball(4, 34, 0.32), leafy, low, { shade: false });
+  bushes.fill(low.map((one) => ({ ...one, y: one.y + one.r * 0.55 })));
+  const all_ = [...made.flatMap((one) => [one.wood.mesh, one.leaves.mesh]), ...[rest, posts, wild, bushes].flatMap((one) => one.meshes)];
   return {
     meshes: all_,
     near(x, z, reach = 120) {
