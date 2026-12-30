@@ -53,6 +53,22 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // The coast of basalt at 61 Cygni II (Game/Space/open/columns.js, walk/clearSea.js, walk/falls.js).
+  {
+    id: "2027-01-black-columns",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "The coast of black columns",
+      items: [
+        "61 Cygni II has shores of its own now: black stone that cooled into thousands of six-sided columns, each one standing there for you to walk on.",
+        "Cliffs of columns rise straight out of a clear jade sea. Close to the shore you see the stone go on under the water.",
+        "Rain falls over the edges of the cliffs in white threads, with spray at their foot.",
+        "Pale lines on the stone show how high the tide comes, pulled by the other of the two worlds, which hangs large in the sky.",
+        "There are nine places to come down on. Found a colony there, walk out of it, and you come to the columns.",
+      ],
+    }],
+  },
   // Game/GameUI/settings.jsx, settingsLook.css.
   {
     id: "2026-12-settings-look",
