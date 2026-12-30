@@ -43,7 +43,7 @@ export const startPage = ({ root, canvas, stage, crew, base = "assets/", xray = 
   // --- Changing things: every change is begun, made and done, so that Undo takes back exactly one of them -----------------------------------------
   const snap = () => JSON.stringify({ scene: app.scene, m: app.m, p: app.p }), plain = () => JSON.stringify(asKept(app.scene));
   app.begin = () => { if (app.playing) app.play(false); if (app.at) app.settle(); if (before === null) before = snap(); };
-  app.ready = (key, w) => app.act(() => { if (SITS.has(key)) { if (sitDown(app.scene, app.pose, w)) set_place(); else if (takeSeat(app.scene, app.pose, w, (x, z) => stage.free(x, z, .2))) repose(); } return mover.ready(key, w); });
+  app.ready = (key, w) => app.act(() => { if (SITS.has(key)) { let sat = true; if (sitDown(app.scene, app.pose, w)) set_place(); else if (takeSeat(app.scene, app.pose, w, (x, z) => stage.free(x, z, .2))) repose(); else sat = false; if (sat && key === "armback") mover.ready("sitback", w); } return mover.ready(key, w); });
   // How long it takes to get to the next pose follows how far they have to go, for as long as he hasn't chosen it himself.
   const paces = () => { const l = app.move.poses, n = l.length; if (n < 2 || !mover.pace) return; l.forEach((q, i) => { if (!q.auto) return; const next = i < n - 1 ? l[i + 1] : app.move.loop !== false ? l[0] : null; if (!next) return; try { const s = mover.pace(q, next); if (Number.isFinite(s) && s > 0) q.time = Math.round(Math.min(30, Math.max(.3, s)) * 10) / 10; } catch (e) { console.error(e); } }); };
   app.done = (how = {}) => {

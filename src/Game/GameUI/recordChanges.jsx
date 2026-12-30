@@ -19,7 +19,7 @@ import { checkChangeId, recordCheckRunning, subscribeRecordChecks } from "../AI/
 import { DEFAULT_HOUSEHOLD_SETTINGS, applyOps, mentionOf, newPeopleIn, normalizeHousehold } from "../../runtime/household.js";
 import { isActiveFeatureEnabled } from "../../runtime/gameFeatures.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
-import { soft } from "./window/kit.js";
+import { dayOf, soft } from "./window/kit.js";
 
 const linkButton = (tone = "plain") => ({
   background: "transparent",
@@ -346,7 +346,7 @@ export const RecordChangesList = ({ sections = [], every = false }) => {
           <div style={{ display: "flex", justifyContent: "space-between", gap: "0.5rem", flexWrap: "wrap" }}>
             <span style={{ fontSize: "0.92rem", fontWeight: 700, color: "#f4f1ea" }} data-no-translate="">{entry.source}</span>
             <span style={soft}>
-              {[entry.date, entry.round ? `round ${entry.round}` : "", entry.sections.map((key) => SECTION_LABELS[key]).filter(Boolean).join(", ")].filter(Boolean).join(" · ")}
+              {[entry.date ? dayOf(entry.date) : "", entry.round ? `round ${entry.round}` : "", entry.sections.map((key) => SECTION_LABELS[key]).filter(Boolean).join(", ")].filter(Boolean).join(" · ")}
             </span>
           </div>
           <div style={{ ...soft, color: "rgba(244,241,234,0.75)", marginTop: "0.2rem" }}><Notes notes={entry.notes} /><Unsaved entry={entry} /></div>
