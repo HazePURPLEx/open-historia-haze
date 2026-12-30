@@ -7,6 +7,18 @@ Branch `worlds/long-evening-clean` (the same work as `worlds/long-evening`, with
 2. **The pictures of the glass world's floor** (`walk/glass.js` `glassy`), 23 MB a landing: their `dispose` was there, but nobody called it.
 3. **The moons and planets in a sky were painted in one go, on every arrival** (`walk/heavensOn.js`): half a million points of noise each, while nothing else went on. `walk/skySkins.js` now works them out a few rows at a time while the world is made ready, and keeps the last twelve. The skins are the same to the last number (a test looks after it).
 
+## Correction
+The numbers in the next part are too high for "before": the counter held on to the pictures itself, so it couldn't see that the browser takes back what nobody holds any more. Measured again with a counter that holds nothing, the browser cleaning up when it likes, four rounds of glass world, ordinary planet, storm giant and the Moon:
+
+| on the graphics card, rounds 1 / 2 / 3 / 4 | before | after |
+|---|---|---|
+| glass world | 246 / 419 / 291 / 419 MB | 246 / 291 / 291 / 291 MB |
+| ordinary planet | 257 / 538 / 410 / 538 MB | 257 / 256 / 256 / 256 MB |
+| storm giant | 247 / 529 / 401 / 529 MB | 118 / 118 / 118 / 118 MB |
+| the Moon | 296 / 706 / 296 / 706 MB | 296 / 296 / 296 / 296 MB |
+
+So it never filled up over an evening. It went up and down with the browser's clean-ups, by up to 410 MB, and now it doesn't. The times of arriving are not touched by this: the Moon took 4.0 to 4.2 s each time, now 0.2 s, on the first visit 5 s spread over the way there.
+
 ## Measured
 In the test page `scripts/space-age/evening/`, one ship, three rounds of six worlds (glass world, ordinary planet, colony on Mars, storm giant, home of the Liss, station):
 

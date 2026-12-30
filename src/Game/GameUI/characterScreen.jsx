@@ -213,8 +213,8 @@ export const OverviewTab = ({ sheet, worth, fortune, fmt, date, person, schedule
           <div data-no-translate style={{ color: ACCENT, fontSize: "1.3rem", fontWeight: 800, marginBottom: "0.3rem" }}>{fmt(worth.total)}</div>
           <Line left="Fortune" right={fortune === undefined ? "—" : fmt(worth.fortune)} />
           {worth.cash > 0 && <Line left="Cash on you" right={fmt(worth.cash)} />}
-          {worth.accounts > 0 && <Line left="Your companies' accounts" right={fmt(worth.accounts)} />}
-          <Line left="Businesses (your share)" right={fmt(worth.businesses)} />
+          {worth.accounts > 0 && <Line whole left="Your companies' accounts" right={fmt(worth.accounts)} />}
+          <Line whole left="Businesses (your share)" right={fmt(worth.businesses)} />
           {worth.centres > 0 && <Line left="Data centres" right={fmt(worth.centres)} />}
           {worth.shares > 0 && <Line left="Shares" right={fmt(worth.shares)} />}
           <Line left="Possessions" right={fmt(worth.possessions)} />
@@ -224,7 +224,7 @@ export const OverviewTab = ({ sheet, worth, fortune, fmt, date, person, schedule
           <Line left="Going out" right={fmt(-costs)} tone={RED} />
           {tax > 0 && <Line left="of which income tax" right={fmt(-tax)} tone={RED} />}
           <Line left="Each month, all told" right={fmt(Math.round(monthly), { signed: true })} tone={monthly < 0 ? RED : GREEN} />
-          {lasts !== null && <div style={{ color: lasts < 3 ? RED : SOFT, fontSize: "0.86rem", marginTop: "0.3rem" }}>{lasts <= 0 ? "You have no money left to pay your bills." : lasts < 1 ? "At this rate your money runs out within a month." : `At this rate your money lasts about ${Math.floor(lasts)} month${Math.floor(lasts) === 1 ? "" : "s"}.`}</div>}
+          {lasts !== null && <div style={{ color: lasts < 3 ? RED : SOFT, fontSize: "0.86rem", marginTop: "0.3rem" }}>{lasts <= 0 ? "You have no money left to pay your bills." : lasts < 1 ? "At this rate your money runs out within a month." : `At this rate your money lasts about ${Math.floor(lasts).toLocaleString("en-GB")} month${Math.floor(lasts) === 1 ? "" : "s"}.`}</div>}
         </Card>
         <Card title="Education & Work">
           {!studying.length && !working.length && !posts.length && <Line left="Not studying or working." />}
@@ -257,7 +257,7 @@ export const OverviewTab = ({ sheet, worth, fortune, fmt, date, person, schedule
           {/* A cash line moves his pocket, not his bank: its amount is its cash. */}
           {newestFirst(sheet.ledger).slice(0, 6).map((line, index) => {
             const sum = line.amount || line.cash || 0;
-            return <Line key={`${line.date}${index}`} left={`${line.text}${!line.amount && line.cash ? " (cash)" : ""}`} right={fmt(sum, { signed: true })} tone={sum < 0 ? RED : GREEN} />;
+            return <Line key={`${line.date}${index}`} whole left={`${line.text}${!line.amount && line.cash ? " (cash)" : ""}`} right={fmt(sum, { signed: true })} tone={sum < 0 ? RED : GREEN} />;
           })}
         </Card>
       </div>
