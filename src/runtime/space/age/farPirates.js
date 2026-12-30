@@ -52,8 +52,8 @@ const set = (world, change, ...rows) => withAge(world, (age) => ({ farPirates: {
 const row = (on, id, says, more = {}) => ({ on, what: "pirates", id, ...more, says });
 
 // Their base is taken: that is the end of them. (As pirates.js has it.)
-export const takenFar = (world, player, day, { by, fleet = "", burnt = false, eaten = false }) => {
-  const { farPirates: now } = ageOf(world), haul = haulOf(now.took), said = row(day, now.base, `${by} ${burnt ? "burned" : eaten ? "ate" : "took"} the pirates' base at ${starSaid(now.base)}, and ${poundsSaid(haul)} was in its stores. ${regionName(world, now.region)} is safe`, { ...(fleet ? { fleet } : {}), ...(eaten ? { what: "weaponat" } : {}) });
+export const takenFar = (world, player, day, { by, fleet = "", burnt = false, eaten = false, more = "" }) => {
+  const { farPirates: now } = ageOf(world), haul = haulOf(now.took), said = row(day, now.base, `${by} ${burnt ? "burned" : eaten ? "ate" : "took"} the pirates' base at ${starSaid(now.base)}, and ${poundsSaid(haul)} was in its stores. ${regionName(world, now.region)} is safe${more}`, { ...(fleet ? { fleet } : {}), ...(eaten ? { what: "weaponat" } : {}), ...(more ? { brought: more } : {}) });
   const next = withMoneyIn(world, player, { amount: haul, text: `The pirates' stores, at ${starSaid(now.base)}`, date: day }).world;
   return { world: withLairs(withAge(next, (age) => ({ farPirates: { quiet: monthAfter(day, DIALS.quiet), beaten: (now.beaten || 0) + 1 }, ...told(age, said) })), day), row: said };
 };
