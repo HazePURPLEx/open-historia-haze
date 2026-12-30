@@ -8,7 +8,7 @@ LIST=HERE+'/../../src/SceneMaker/js/people/heads-list.js'; J=HERE+'/heads.json'
 def rows(): return json.load(open(J))
 def save(R): open(J,'w').write('{\n'+',\n'.join(f'  {json.dumps(k)}: {json.dumps(v)}' for k,v in R.items())+'\n}\n')
 def write_list():
-    out=[]
+    out=[]; import lighter; lighter.all_()
     for k,r in rows().items():
         if r.get('apart') or not os.path.exists(head.OUT+k+'.head.bin'): continue   # (`apart`: of a people of the game's own, for whoever asks for it by its key; nobody is offered it)
         e=dict(key=k,name=r['name'],who=r['who'],picture=k+'.head.webp'); bald=r.get('bald',True)
