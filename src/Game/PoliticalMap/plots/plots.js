@@ -20,18 +20,18 @@ export const plotUnder = (plots, x, y) => plots.find(({ box, rings }) => { const
 
 // `address()`: where the street map's tiles are, "" while it has none. `onFound()`: there are other plots than before.
 export const createPlots = ({ address, onFound, make = () => new Worker(new URL("./plotWorker.js", import.meta.url), { type: "module", name: "openhistoria-plots" }) }) => {
-  let left = {}, worker = null, broken = false, ask = 0, asked = "", plots = [], again = 0;
+  let left = {}, worker = null, broken = false, ask = 0, asked = "", plots = [], places = NONE, again = 0;
   const forget = () => { asked = ""; };
   const start = () => {
     try { worker = make(); } catch (error) { broken = true; console.warn("[plots] the plots can't be found on this machine.", error); return; }
     worker.onmessage = ({ data }) => {
       if (data.ask !== ask) return;
-      plots = data.plots;
+      plots = data.plots; places = data.places || NONE;
       clearTimeout(again);
       if (data.missing) again = setTimeout(() => { forget(); onFound(); }, AGAIN_MS);
       onFound();
     };
-    worker.onerror = (event) => { event.preventDefault?.(); broken = true; plots = []; worker?.terminate(); worker = null; console.warn("[plots] finding the plots failed.", event.message); };
+    worker.onerror = (event) => { event.preventDefault?.(); broken = true; plots = []; places = NONE; worker?.terminate(); worker = null; console.warn("[plots] finding the plots failed.", event.message); };
   };
   return {
     // Told each view as it is drawn: asks for what it needs, once.
@@ -55,7 +55,9 @@ export const createPlots = ({ address, onFound, make = () => new Worker(new URL(
       const rest = left.of.get(plot.id);
       return rest && plotUnder([rest], x, y);
     },
-    destroy: () => { clearTimeout(again); worker?.terminate(); worker = null; broken = true; plots = []; },
+    // The bars, banks and shops on the same tiles (places/placesIn.js): the same list till there is another.
+    places: () => places,
+    destroy: () => { clearTimeout(again); worker?.terminate(); worker = null; broken = true; plots = []; places = NONE; },
   };
 };
 
