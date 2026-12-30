@@ -16,7 +16,7 @@ import { normalizeWarOrders } from "./warOrders.js";
 import { designOf, settleUnits, unitsGrammar, unitsSaid } from "./unitsMade.js";
 import { hiddenDays, hisArmies, isOwn, isQuiet, isTold, leadsOf, liveWars, normalizeFight, ownArmy, sideIn, standingOf, takenByHim } from "./wars.js";
 import { warSaid, withThe } from "./withThe.js";
-import { fleetsOver } from "./space/age/aloft.js";
+import { fleetsOver, isHushed } from "./space/age/aloft.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
@@ -310,7 +310,7 @@ export const warCards = (world, { date = list(world?.wars).map((war) => clean(wa
       how: over ? `Over since ${dayYear(war.endedDate)}${war.note ? `: ${war.note}` : ""}.` : stuck(war, world) || howItGoes(war, date), held: heldText(war),
       why: [0, 1].flatMap((side) => (whyText(war, side) ? [`${leads[side]}: ${whyText(war, side)}`] : [])),
       friends: [0, 1].flatMap((side) => { const names = friendsOf(war, side, date); return names.length ? [`Beside ${leads[side]}: ${some(names, world, 5)}`] : []; }),
-      armies: leads.map((who, side) => ({ who, text: isOwn(war, side) ? (over ? ownText(ownArmy(null, war.fight.on)) : ownSaid(world, ownArmy(war.fight, war.fight.on), leads[1 - side], date)) : armyText(armyOf(world, who)) })), own: war.own === true, yours: over ? [] : partIn(world, war, { date }), leads, news: lines, last: rows.at(-1)?.date || war.startedDate,
+      armies: leads.map((who, side) => ({ who, text: isOwn(war, side) ? (over ? ownText(ownArmy(null, war.fight.on)) : ownSaid(world, ownArmy(war.fight, war.fight.on), leads[1 - side], date)) : `${armyText(armyOf(world, who))}${!over && isHushed(world, who, date) ? " The Hush hangs over it, and it can't fight." : ""}` })), own: war.own === true, yours: over ? [] : partIn(world, war, { date }), leads, news: lines, last: rows.at(-1)?.date || war.startedDate,
     };
   }).sort((a, b) => Number(a.over) - Number(b.over) || Number(b.open) - Number(a.open) || compareGameDates(b.last, a.last));
 };
