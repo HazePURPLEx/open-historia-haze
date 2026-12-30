@@ -1,0 +1,69 @@
+/*! Open Historia — made worlds: what cold, brine and sulphur build on empty worlds © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// More for kitWild.js, and built like it: snow that lies on rocks like pillows, waves that froze as they broke, rafts of an ice shell, chimneys of hoarfrost, flowers of frost, a slab on a foot of ice, round stones with seams, basins that a hot spring built, cones of sulphur.
+import { clamp, hash, mix, ridged, soft, step } from "./noise.js";
+import { hewnInto, lumpy } from "./kitWild.js";
+import { blend, createNet, OF } from "./net.js";
+
+const TURN = Math.PI * 2, less = (many, fine, least = 3) => Math.max(least, Math.round(many * fine)), grey = (k) => [k, k, k], WHITE = blend([[0, "#8fa9bd"], [0.45, "#d3e0e9"], [1, "#fbfdfe"]]);
+
+/** A rock with a pillow of snow on its head, wider than the rock: 1 high. */
+const snowcap = (seed) => (fine) => {
+  const n = createNet(); n.as("rock"); hewnInto(n, { seed: seed + 5, sides: 13, wide: 0.62, tall: 0.74, taper: 0.16, sink: 0.12, rough: 0.14, steep: 0.4, hue: (h) => grey(0.6 + 0.35 * h), u: 18, v: 16, fine }); n.as("snow");
+  const x0 = 0.05 * (hash(seed, 1, 3) - 0.5), wide = 0.52 + 0.06 * hash(seed, 2, 3), on = (u, v) => { const a = -u * TURN, e = (v - 0.5) * Math.PI, c = Math.cos(e) ** 0.72, y = Math.sin(e), k = 0.66 + 0.66 * lumpy(Math.cos(a) * 1.5, y * 0.6, Math.sin(a) * 1.5, seed); return [x0 + Math.cos(a) * c * wide * k, 0.55 + (y > 0 ? y * 0.40 * (0.55 + 0.6 * k) : y * 0.22) - 0.05 * c * c * step(0, -1, y), Math.sin(a) * c * wide * k * 0.92]; };
+  n.sheet(on, less(26, fine, 9), less(18, fine, 7), (_, v) => WHITE(clamp(v * 1.35)), OF.plain); return n.done();
+};
+/** A wave of the sea that froze as it broke: a long back, a lip that curls over, and ice hanging from it. 1 high and about 3 long, it runs to the east. */
+const LINE = [[-1.05, -0.08], [-0.62, 0.16], [-0.30, 0.48], [-0.05, 0.80], [0.20, 0.97], [0.46, 0.93], [0.62, 0.74], [0.63, 0.58], [0.52, 0.66], [0.34, 0.76], [0.16, 0.70], [0.06, 0.50], [0.06, 0.28], [0.18, 0.10], [0.42, -0.08]];
+const alongLine = (v) => { const t = clamp(v) * (LINE.length - 1), i = Math.min(LINE.length - 2, Math.floor(t)), k = t - i, at = (n) => LINE[Math.max(0, Math.min(LINE.length - 1, n))]; return [0, 1].map((c) => { const [p, q, r, s] = [at(i - 1)[c], at(i)[c], at(i + 1)[c], at(i + 2)[c]]; return q + 0.5 * k * (r - p + k * (2 * p - 5 * q + 4 * r - s + k * (3 * (q - r) + s - p))); }); };
+const wave = (d, seed) => (fine) => {
+  const n = createNet().as("snow"), on = blend([[0, "#eef4f8"], [0.34, "#ffffff"], [0.46, d.ice[1]], [0.62, d.ice[1], 0.9], [0.80, d.ice[0], 1.3], [1, d.ice[0]]]), tall = (u) => Math.sin(Math.PI * clamp(u * 0.96 + 0.02)) ** 0.55 * (0.62 + 0.5 * soft(u * 3.2 + 9, 0.5, seed)), form = (u, v) => { const k = tall(u), [x, y] = alongLine(v), curl = mix(0.45, 1, step(0.25, 0.75, k)), lip = step(0.30, 0.5, v) * step(0.86, 0.6, v), z = (u - 0.5) * 3.2; return [(x < 0 ? x * k : mix(x * 0.35, x, curl) * k) + 0.30 * (soft(u * 2.2 + 9, 2.5, seed) - 0.5) + 0.06 * lip * (soft(u * 24 + 9, 0.5, seed + 2) - 0.5), y * k + 0.05 * (soft(u * 9 + 9, v * 7 + 9, seed + 3) - 0.5) * step(0, 0.2, v) - 0.05 * lip * soft(u * 30 + 9, 1.5, seed + 4), z + 0.10 * (soft(v * 4 + 9, u * 6 + 9, seed + 5) - 0.5)]; };
+  n.sheet(form, less(34, fine, 12), less(28, fine, 11), (u, v) => on(clamp(v + 0.10 * (soft(u * 14 + 9, v * 6 + 9, seed + 6) - 0.5))), OF.ice, { skin: (_, v) => [0.10 + 0.55 * step(0.36, 0.5, v) * step(1, 0.7, v), 0], flip: true });
+  if (fine > 0.3) for (let k = 0; k < 15; k += 1) { const u = 0.16 + 0.68 * ((k + 0.6 * hash(k, 1, seed)) / 15), [x, y, z] = form(u, 0.5), long = (0.08 + 0.26 * hash(k, 2, seed) ** 2) * tall(u); n.bar([x, y + 0.03, z], [x, y - long, z], 0.022, 0.002, 5, (_, v) => on(0.5 + 0.2 * v), OF.ice); } return n.done();
+};
+/** Pieces of a shell of ice that a tide has broken, pushed up on edge: white above, blue where it broke, stained below. 1 half long. */
+const raft = (d, seed) => (fine) => {
+  const n = createNet(), side = blend([[0, d.stain[0]], [0.22, d.stain[1]], [0.36, d.ice[0]], [0.7, d.ice[1]], [0.92, d.ice[1]], [1, d.top[1]]]), top = blend([[0, d.top[0]], [1, d.top[1]]]);
+  for (let k = 0; k < (fine > 0.3 ? 3 : 2); k += 1) { const s = k ? 0.42 + 0.22 * hash(k, 1, seed) : 1, thick = (0.20 + 0.08 * hash(k, 2, seed)) * mix(1, s, 0.5), tilt = (k ? 0.25 + 0.45 * hash(k, 3, seed) : 0.52), way = k ? 2 + k * 1.9 + hash(k, 4, seed) : 0, at = k ? [Math.cos(k * 2.6 + seed) * 0.72, 0, Math.sin(k * 2.6 + seed) * 0.62] : [0, 0, 0];
+    const cuts = Array.from({ length: 7 }, (_, q) => [(q / 7) * TURN + 0.6 * hash(q, k, seed + 3), 0.62 + 0.36 * hash(q, k, seed + 4)]), out = (a) => { let r = 1.2; for (const [b, far] of cuts) { const c = Math.cos(a - b); if (c > 0.1) r = Math.min(r, far / c); } return r * (0.97 + 0.05 * soft(a * 7 + 9, k + 0.5, seed)); };
+    const put = (x, y, z) => { const c = Math.cos(tilt), t = Math.sin(tilt), Y = y * c + (z + 0.72) * t, Z = z * c - y * t, C = Math.cos(way), S = Math.sin(way); return [at[0] + (x * C - Z * S) * s, (Y - 0.10) * s, at[2] + (x * S + Z * C) * s]; }, edge = (a, y) => { const r = out(a) * (1 - 0.05 * Math.sin(y * 9 + a * 2) * (1 - y)); return put(Math.cos(a) * r * 0.86, (y - 1) * thick / s, Math.sin(a) * r); };
+    n.as("snow"); n.sheet((u, v) => { const a = -u * TURN, r = out(a) * v; return put(Math.cos(a) * r * 0.86, 0.020 * (soft(Math.cos(a) * r * 5 + 9, Math.sin(a) * r * 5 + 9, seed) - 0.5) * (1 - v ** 6), Math.sin(a) * r); }, less(34, fine, 12), less(5, fine, 2), (u, v) => top(clamp(0.3 + 0.7 * v)), OF.plain, { flip: true }); n.as("rock"); n.sheet((u, v) => edge(-u * TURN, v), less(34, fine, 12), less(6, fine, 3), (_, v) => side(v), OF.ice, { skin: (_, v) => [0.25 * step(0.3, 0.6, v), 0] }); n.sheet((u, v) => edge(-u * TURN, 0).map((c, i) => mix(put(0, -thick / s, 0)[i], c, v)), less(34, fine, 12), 1, d.stain[0], OF.plain); } return n.done();
+};
+/** A chimney of hoarfrost over warm breath out of the ground, hollow: 1 high. */
+const chimney = (d, seed) => (fine) => {
+  const n = createNet().as("snow"), on = blend([[0, d.ice[1], 0.9], [0.4, d.frost[0]], [1, d.frost[1]]]), form = (u, v, more) => { const a = -u * TURN, c = Math.cos(a), s = Math.sin(a), top = 0.78 + 0.30 * soft(c * 1.4 + 9, s * 1.4 + 9, seed + 2), feather = ridged(c * 3.4 + 9, s * 3.4 + 9 + v * 1.5, seed, 2), r = (0.30 * (1 - v) ** 1.5 + 0.145) * (0.72 + 0.5 * lumpy(c * 1.7, v * 4, s * 1.7, seed) + 0.30 * feather + 0.16 * ridged(c * 7 + 9, s * 7 + 9 + v * 9, seed + 5, 2)) - more; return [c * r + 0.06 * Math.sin(v * 3 + seed), v * top - 0.05, s * r]; };
+  n.sheet((u, v) => form(u, v, 0), less(38, fine, 10), less(34, fine, 8), (u, v) => on(clamp(0.1 + 0.6 * v + 0.6 * (lumpy(Math.cos(u * TURN) * 3, v * 9, Math.sin(u * TURN) * 3, seed + 4) - 0.35))), OF.ice, { skin: (_, v) => [0.10 + 0.35 * v, 0] }); n.sheet((u, v) => form(u, 1 - v * 0.5, 0.05 + 0.03 * v), less(30, fine, 10), less(5, fine, 2), (_, v) => on(0.6 - 0.6 * v), OF.plain); return n.done();
+};
+/** Frost that grew out of still air into feathers, all from one point. */
+const frostflower = (d, seed) => (fine) => {
+  const n = createNet(), on = blend([[0, d.ice[1], 0.8], [0.5, d.frost[0]], [1, d.frost[1]]]), many = fine > 0.6 ? 13 : fine > 0.3 ? 8 : 5; for (let k = 0; k < many; k += 1) { const a = k * 2.4 + seed, up = 0.35 + 0.85 * hash(k, 1, seed), long = 0.55 + 0.45 * hash(k, 2, seed), w = 0.13 + 0.07 * hash(k, 3, seed), c = Math.cos(a), s = Math.sin(a), steps = less(8, fine, 3); n.sheet((u, v) => { const o = v * long, t = up * (1 - 0.45 * v), q = Math.sin(Math.PI * clamp(v * 0.93 + 0.05)) ** 0.7 * w * (Math.round(v * steps) % 2 ? 1 : 0.55), side = (u - 0.5) * 2; return [c * o * Math.cos(t) - s * side * q, o * Math.sin(t) - 0.03 + Math.abs(side) * q * 0.45, s * o * Math.cos(t) + c * side * q]; }, 2, steps, (u, v) => on(clamp(v * 0.7 + Math.abs(u - 0.5) * 0.7)), OF.ice, { skin: () => [0.5, 0] }); } return n.done();
+};
+/** A slab of rock that kept the sun from the ice below it, until it stood on a foot of ice: 1 high. */
+const table = (d, seed) => (fine) => {
+  const n = createNet().as("rock"), on = blend([[0, d.ice[0], 0.75], [0.35, d.ice[0], 1.25], [0.75, d.ice[1]], [1, d.ice[1], 1.1]]), neck = (v) => 0.46 * (1 - v) ** 2.4 + 0.20 + 0.10 * v ** 4;
+  n.sheet((u, v) => { const a = -u * TURN, c = Math.cos(a), s = Math.sin(a), r = neck(v) * (0.52 + 0.55 * lumpy(c * 1.7, v * 3, s * 1.7, seed) + 0.42 * ridged(c * 2.8 + 9, s * 2.8 + 9 + v * 1.1, seed + 2, 2) + 0.03 * Math.sin(v * 24 + 5 * soft(c * 2 + 9, s * 2 + 9, seed))); return [c * r, v * 0.62 - 0.05, s * r]; }, less(24, fine, 9), less(24, fine, 8), (_, v) => on(clamp(v + 0.12 * Math.sin(v * 31 + seed))), OF.ice, { skin: () => [0.22, 0] });
+  hewnInto(n, { seed: seed + 6, sides: 18, wide: 0.92, tall: 0.44, taper: 0.05, sink: 0, at: [0.05, 0.50, 0.03], lean: [0.16, 0.04], rough: 0.08, u: 26, v: 14, fine }); return n.done();
+};
+/** Round stones as large as a room, with seams all over them, one of them broken: what grew in mud when the sea was young. */
+const eggs = (seed) => (fine) => {
+  const n = createNet().as("stone"), dirs = Array.from({ length: 16 }, (_, k) => { const y = 1 - (2 * (k + 0.5)) / 16, a = k * 2.39996 + hash(k, 1, seed), c = Math.sqrt(1 - y * y); return [Math.cos(a) * c, y, Math.sin(a) * c]; }), seam = (x, y, z) => { let p = -2, q = -2; for (const e of dirs) { const v = x * e[0] + y * e[1] + z * e[2]; if (v > p) { q = p; p = v; } else if (v > q) q = v; } return step(0.075, 0.01, p - q + 0.05 * (lumpy(x * 6, y * 6, z * 6, seed) - 0.5)); };
+  for (let k = 0; k < (fine > 0.3 ? 3 : 2); k += 1) { const r = k ? 0.20 + 0.14 * hash(k, 2, seed) : 0.52, at = k ? [Math.cos(k * 2.3 + seed) * 0.88, Math.sin(k * 2.3 + seed) * 0.88] : [0, 0], ball = (u, v) => { const a = -u * TURN, e = (v - 0.5) * Math.PI, c = Math.cos(e); return [Math.cos(a) * c, Math.sin(e), Math.sin(a) * c]; }; n.sheet((u, v) => { const [x, y, z] = ball(u, v), g = r * (1 - 0.055 * seam(x, y, z)) * (0.96 + 0.08 * lumpy(x * 1.5, y * 1.5, z * 1.5, seed + k)); return [at[0] + x * g, y * g * 0.94 + r * 0.72, at[1] + z * g]; }, less(k ? 24 : 42, fine, 10), less(k ? 16 : 28, fine, 7), (u, v) => { const [x, y, z] = ball(u, v); return grey(mix(0.98, 0.46, seam(x, y, z)) * (0.72 + 0.32 * v)); }, OF.own); } return n.done();
+};
+/** Basins one over another, each spilling into the next, built by a hot spring out of what was in its water. About 1 to each side. */
+const basins = (d, seed) => (fine) => {
+  const n = createNet(), on = blend([[0, d.crust[0]], [0.5, d.crust[1]], [0.9, d.crust[2]], [1, d.crust[2], 1.1]]), many = fine > 0.6 ? 7 : fine > 0.3 ? 5 : 3; for (let k = 0; k < many; k += 1) { const a = k * 1.25 + seed, o = k ? 0.26 + 0.52 * (k / many) : 0, r = k ? 0.34 - 0.10 * (k / many) + 0.06 * hash(k, 1, seed) : 0.36, y = 0.20 * (1 - k / many) ** 1.2 + 0.035, x0 = Math.cos(a) * o, z0 = Math.sin(a) * o, out = (b) => r * (0.82 + 0.30 * soft(Math.cos(b) * 1.4 + 9, Math.sin(b) * 1.4 + k * 3 + 9, seed) + 0.12 * soft(b * 3.2 + 40, k + 0.5, seed + 9));
+    n.as("stone"); n.sheet((u, v) => { const b = -u * TURN, drip = ridged(b * 5 + 40, 0.5 + k, seed, 2), wall = v < 0.8, h = wall ? v / 0.8 : 1, q = out(b) * (wall ? 1.34 - 0.34 * h ** 0.6 + 0.12 * (1 - h) * drip : 1 - (v - 0.8) * 0.55); return [x0 + Math.cos(b) * q, wall ? mix(-0.06, y, h) : y - (v - 0.8) * 0.10, z0 + Math.sin(b) * q]; }, less(30, fine, 10), less(8, fine, 4), (u, v) => on(clamp(v * 0.95 + 0.3 * (soft(u * 26 + 9, k + 0.5, seed) - 0.5))), OF.plain);
+    n.sheet((u, v) => { const b = -u * TURN, q = out(b) * 0.94 * v; return [x0 + Math.cos(b) * q, y - 0.016, z0 + Math.sin(b) * q]; }, less(30, fine, 10), 1, (_, v) => blend([[0, d.pool[0]], [1, d.pool[1]]])(v), OF.glass, { skin: () => [0.5, 9], face: () => [0, 1, 0] }); } return n.done();
+};
+/** A cone of sulphur round a hole that breathes: crust on crust, 1 high. */
+const spout = (d, seed) => (fine) => {
+  const n = createNet().as("stone"), on = blend([[0, d.crust[0]], [0.3, d.crust[1]], [0.75, d.crust[2]], [1, d.crust[2], 1.12]]), form = (u, v) => { const a = -u * TURN, c = Math.cos(a), s = Math.sin(a), h = v < 0.86 ? v / 0.86 : 1 - (v - 0.86) * 2.6, r = v < 0.86 ? 0.62 * (1 - h) ** 1.6 + 0.13 : 0.13 - (v - 0.86) * 0.55, knob = 0.62 + 0.5 * lumpy(c * 2, h * 5, s * 2, seed) + 0.22 * ridged(c * 2.6 + 9, s * 2.6 + h * 2.4 + 9, seed + 3, 2); return [c * r * (v < 0.86 ? knob : 0.92) + 0.05 * h * Math.sin(seed), h * (0.80 + 0.3 * soft(c * 1.6 + 9, s * 1.6 + 9, seed + 5)) - 0.05, s * r * (v < 0.86 ? knob : 0.92)]; };
+  n.sheet(form, less(28, fine, 9), less(26, fine, 9), (u, v) => v > 0.88 ? on(0.9 - (v - 0.88) * 7) : on(clamp(0.05 + 0.75 * v + 0.7 * (lumpy(Math.cos(u * TURN) * 3, v * 8, Math.sin(u * TURN) * 3, seed + 6) - 0.4))), OF.plain); return n.done();
+};
+
+export const frostKit = (dyes) => {
+  const d = { ice: ["#2f7fa6", "#bfe6f4"], frost: ["#d3e2ea", "#fbfdfe"], top: ["#d8d2c4", "#faf6ec"], stain: ["#6a3420", "#a8694a"], crust: ["#8a4a1c", "#d8a830", "#f3e08a"], pool: ["#3f9a5c", "#b8d86a"], ...dyes }, big = [140, 480, 6000], mid = [60, 220, 1000], small = [22, 60, 200];
+  return {
+    snowcap0: [snowcap(2), big, true, 0.25], snowcap1: [snowcap(7), big, true, 0.25], wave0: [wave(d, 3), big, true, 0], wave1: [wave(d, 8), big, true, 0], raft0: [raft(d, 2), big, true, 0.7], raft1: [raft(d, 9), big, true, 0.7], chimney0: [chimney(d, 3), big, true, 0.3], chimney1: [chimney(d, 6), big, true, 0.3],
+    frostflower0: [frostflower(d, 2), small, false, 0], frostflower1: [frostflower(d, 5), small, false, 0], table0: [table(d, 2), big, true, 0.35], table1: [table(d, 7), big, true, 0.35], eggs0: [eggs(3), mid, true, 0.6], eggs1: [eggs(8), mid, true, 0.6], basins0: [basins(d, 2), mid, true, 0.8], basins1: [basins(d, 6), mid, true, 0.8], spout0: [spout(d, 3), big, true, 0.5], spout1: [spout(d, 7), big, true, 0.5],
+  };
+};

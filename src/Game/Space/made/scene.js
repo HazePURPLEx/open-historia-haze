@@ -6,12 +6,13 @@ import { paintArt } from "./art.js";
 import { createAsker } from "./asked.js";
 import { paintLeaves } from "./leaves.js";
 import { heavensOn } from "./heavens.js";
-import { cloudLook, domeOf, grainOf, landLook, PARTS, refine, seaLook, sharedOf, skyLook, thingLook, thingShade } from "./look.js";
+import { AIR, cloudLook, domeOf, grainOf, landLook, PARTS, refine, seaLook, sharedOf, skyLook, thingLook, thingShade } from "./look.js";
 import { createClouds } from "./clouds.js";
 import { KITS, shapesOf } from "./kit.js";
 import { CITY, createLanes } from "./city.js";
 import { createLand } from "./land.js";
 import { rgb } from "./noise.js";
+import { lavaLook, ownOf } from "./ownLook.js";
 import { evenSkins, loadSkins } from "./skins.js";
 import { ROW } from "./spread.js";
 import { createStops } from "./stops.js";
@@ -19,6 +20,7 @@ import { createFar } from "./far.js";
 import { createFilm } from "./film.js";
 import { layLights } from "./gleam.js";
 import { MANY, pieces } from "./tile.js";
+import { createWeather } from "./weather.js";
 
 const LEAST = 64, MOST = 8192, SPLIT = 1.05, SHADE = 120, KEEP = 260;
 // The nets of squares things stand in: how wide a square is, and how far out they are asked for.
@@ -44,8 +46,10 @@ export const createMade = ({ canvas, say: given_, hour = "day", worker = beside,
   // The sky.
   const heavens = say.sky.heavens ? heavensOn(say.sky, asker.ask) : null; if (heavens) { heavens.place(sun); held.push(heavens); } const dome = domeOf(), skyM = skyLook(all, heavens ? heavens.code : say.sky.hangs, heavens?.uniforms), sky = new Mesh(dome, skyM); sky.frustumCulled = false; sky.renderOrder = 5; scene.add(sky); held.push(dome, skyM); const cloudM = cloudLook(all), clouds = say.sky.clouds ? createClouds(say.sky.clouds, cloudM, say.seed) : null; held.push(cloudM); if (clouds) { scene.add(clouds.group); held.push(clouds); }
 
+  if (say.weather || say.plumes) { const own = createWeather(say, all, AIR); for (const mesh of own.meshes) scene.add(mesh); held.push(own); }
+
   // The land: a square is cut in four when he is near. What isn't there yet is shown by the larger square it is part of.
-  const landM = landLook(all), seaM = say.sea ? seaLook(all) : null, order = [1, 2, 8].map((each) => new BufferAttribute(pieces(each), 1)), squares = new Map(), eye = camera.position; held.push(landM); if (seaM) held.push(seaM); let turn = 0, stale = true;
+  const landM = landLook(all, ownOf(say)), seaM = say.sea ? (say.sea.look === "lava" ? lavaLook(all, AIR) : seaLook(all)) : null, order = [1, 2, 8].map((each) => new BufferAttribute(pieces(each), 1)), squares = new Map(), eye = camera.position; held.push(landM); if (seaM) held.push(seaM); let turn = 0, stale = true;
   const joined = (it, out) => {
     const g = new BufferGeometry(), at = new InterleavedBuffer(out.pos, 4), to = new InterleavedBuffer(out.nor, 4); g.setAttribute("position", new InterleavedBufferAttribute(at, 3, 0)); g.setAttribute("low", new InterleavedBufferAttribute(at, 1, 3)); g.setAttribute("normal", new InterleavedBufferAttribute(to, 3, 0, true)); g.setAttribute("level", new InterleavedBufferAttribute(to, 1, 3)); g.setAttribute("dye", new BufferAttribute(out.tint, 4, true)); g.setAttribute("skin", new BufferAttribute(out.skin, 4, true)); g.setIndex(order[out.most < land.sea - 1 ? 1 : 0]);
     const high = (out.most - out.least) / 2 + 2; g.boundingSphere = new Sphere(new Vector3(it.size / 2, (out.most + out.least) / 2, it.size / 2), Math.hypot(it.size * 0.7072, high)); it.least = out.least; it.most = out.most; it.g = g; it.mesh = new Mesh(g, landM); it.mesh.receiveShadow = true; it.mesh.castShadow = it.size <= 64; if (seaM && out.least < land.sea) { const flat = new BufferGeometry(); for (const key of ["position", "low", "normal"]) flat.setAttribute(key, g.attributes[key]); flat.setIndex(order[out.most < land.sea - 0.5 && it.size > LEAST ? 2 : 1]); flat.boundingSphere = g.boundingSphere; it.sea = new Mesh(flat, seaM); it.sea.renderOrder = 10; }
@@ -106,7 +110,7 @@ export const createMade = ({ canvas, say: given_, hour = "day", worker = beside,
   // High graphics: the whole city once more for shade and reflections (far.js), the water's mirror, and the film (film.js). `graphics("light")` takes all of it away again.
   let far_ = null, film = null, mirror = null, twin = null; const seenWide = [1, 1], flip = new Matrix4(), sheets = say.sheets || (say.sea ? [{ at: say.sea.at }] : []);
   const graphics = (how) => {
-    const high = how === "high"; if (high === Boolean(film)) return; stale = true; fresh = true; light.shadow.map?.dispose(); light.shadow.map = null; light.shadow.mapSize.setScalar(high ? 4096 : 2048); light.shadow.radius = say.sky.airless ? 0.6 : high ? 2.2 : 1.5; refine(all, high); all.mfSun.value = say.sky.light.strong; from.intensity = say.sky.shade[2] * (high ? 0.10 : 0.52); above.intensity = say.sky.shade[2] * (high ? 0.75 : 1.15);
+    const high = how === "high"; if (high === Boolean(film)) return; stale = true; fresh = true; light.shadow.map?.dispose(); light.shadow.map = null; light.shadow.mapSize.setScalar(high ? 4096 : 2048); light.shadow.radius = say.sky.airless ? 0.6 : high ? 2.2 : 1.5; refine(all, high); all.mfSun.value = say.sky.light.strong; from.intensity = say.sky.shade[2] * (!high ? 0.52 : say.city ? 0.10 : 0.34); above.intensity = say.sky.shade[2] * (!high ? 1.15 : say.city ? 0.75 : 1.0);
     if (!high) { film.dispose(); far_.dispose(); mirror.dispose(); film = far_ = mirror = null; return; } film = createFilm({ renderer, ...say.sky.film }); far_ = createFar({ renderer, rows, cells: () => cells.values(), all, say, parts: PARTS, dome, skyM, clouds: clouds?.group }); mirror = new WebGLRenderTarget(8, 8, { type: HalfFloatType }); twin = new PerspectiveCamera(); twin.matrixAutoUpdate = twin.matrixWorldAutoUpdate = false; all.mfMirror.value = mirror.texture; fit();
   };
   const fit = () => { if (!film) return; const [w, h] = seenWide; film.size(w, h); mirror.setSize(Math.max(8, w >> 1), Math.max(8, h >> 1)); all.mfDots.value.set(w, h); };

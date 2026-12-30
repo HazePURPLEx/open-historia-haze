@@ -1,12 +1,14 @@
 # Open Historia — bakes the surfaces of made worlds into one picture (c) 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE).
 # python3 scripts/space-age/made-worlds/skins.py
 # Each surface is a row of four grey squares: how it leans east, how it leans south, how light it is, how high it lies. Middle grey is level and average, so that a world's
-# own colours stay what its description says. Sand, gravel, rock and bark come from scans the game already has (CC0); stone, plaster, wood, cloth and grass are drawn here.
+# own colours stay what its description says. Sand, gravel, rock and bark come from scans the game already has (CC0); stone, plaster, wood, cloth and grass are drawn here,
+# and those of empty worlds (snow, ice, salt, plates, crust, slate) in skinsWild.py.
 import os
+import sys
 import numpy as np
 from PIL import Image
 
-HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, "../../.."); SIZE = 512; rng = np.random.default_rng(7)
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); ROOT = os.path.join(HERE, "../../.."); SIZE = 512; rng = np.random.default_rng(7)
 NAMES = ["sand", "grass", "rock", "gravel", "stone", "plaster", "wood", "bark", "cloth"]
 open_ = lambda p: np.asarray(Image.open(os.path.join(ROOT, "public", p)).convert("RGB"), np.float32) / 255
 small = lambda a: np.asarray(Image.fromarray(np.float32(a)).resize((SIZE, SIZE), Image.LANCZOS))
@@ -53,5 +55,6 @@ def grass():
     return ours(h * 0.9, even(light + 0.05 * soft(5, power=1.2), 0.17), 0.45)
 
 if __name__ == "__main__":
-    out = np.concatenate([np.concatenate([np.clip(q, 0, 1) for q in globals()[name]()], 1) for name in NAMES], 0); to = os.path.join(ROOT, "public/space-age/made/skins.webp")
+    from skinsWild import WILD
+    out = np.concatenate([np.concatenate([np.clip(q, 0, 1) for q in make()], 1) for make in [*(globals()[name] for name in NAMES), *WILD.values()]], 0); to = os.path.join(ROOT, "public/space-age/made/skins.webp")
     Image.fromarray((out * 255).round().astype(np.uint8)).save(to, quality=58, method=6); print(to, out.shape, os.path.getsize(to) // 1024, "KB")
