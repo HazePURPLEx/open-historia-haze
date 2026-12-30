@@ -64,7 +64,7 @@ const NEW_UPDATES = [
         items: [
           "In a narrow window or on a phone, the Map button no longer covers how fast and how high you fly.",
           "The box with a job begins below the clock now, so the pause button is free.",
-          "On a touch screen the buttons no longer name keys, which leaves more of the picture to see.",
+          "On a touch screen the buttons at the top no longer name keys, which leaves more of the picture to see.",
         ],
       },
     ],
