@@ -53,7 +53,7 @@ Not tested: a real graphics card and so the real speed, a phone, a whole flight 
 ## Not asked for
 
 Tells the AI: none.
-Blocks or limits: nobody walks through the big rocks and the pieces of ice (`solid` in `walk/scatter.js`). People walk through the trunks of the new trees until the owner has said what they want: one switch, `TRUNKS`, in the same file.
+Blocks or limits: nobody walks through the big rocks and the pieces of ice (`solid` in `walk/scatter.js`). The trunks of the three new trees stop who walks as well (the owner's yes, 30 Dec): `trunk`, in the same file.
 
 Added beyond "assets": land of its own in place of the shared hills, new ground for ice, salt, lava and black rock, waves on the seas of these worlds, loose stones in the planet's own colour, and trees from other worlds on green ones.
 
@@ -118,3 +118,12 @@ The snow planet's mean colour by height, before: 230 at 24 km, 189 at 12 km, 178
 Cost: a piece of ice ground seen from high up takes about 2 ms longer to make, in the worker, not in the picture. No change to the shader but the cap.
 
 The moon that is darker from close by has another cause: its ground has its craters already. Left as it is.
+
+## Solid trunks, 30 Dec
+
+Branch `worlds/solid-trunks`. The trunks of the three new trees stop somebody who walks (`trunk` and `off` of `THINGS`, `clear` in `walk/scatter.js`). Measured on the shapes between knee and head: a tenth of the tree's width from the trunk's own middle, which on two of the three stands a little beside the middle of the tree. Crowns, roots and small plants stop nobody. The trees of the Earth's kind were solid already.
+
+- **Ships** land among them as before: `stands` leaves them out, and those under the ship make room for it.
+- **Nobody is shut in.** `clear` goes on until he is free of every rock and trunk, up to six times. In 24 of the thickest woods that can come up, with rocks between, no spot he can stand on is cut off from the rest (`walk/scatter.test.js` keeps six of them).
+- **One set down right on him.** After some kilometres on foot all is counted from another place and the woods round him are others. If he then stands deep in a trunk or a rock he is put beside it (`inside`, and `freed` in `land/scene.js`). For rocks that was a way to get stuck before.
+- **Cost**: asking where he can stand takes about 4 millionths of a second in a thick wood, no more than before.
