@@ -53,6 +53,17 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  {
+    id: "2026-12-twelve-broader-faces",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Twelve more women in the Editor",
+      items: [
+        "Twelve more women, from 38 to 58, are in the Editor: Bettina, Carmela, Ernestine, Farah, Folasade, Henrike, Imelda, Junghee, Marguerite, Nasreen, Rosalie and Sachiko. They have broader faces.",
+      ],
+    }],
+  },
   // tools/scene-maker-heads/made/recipes.json: woman-36-east-asian-243, 242, 244, woman-43-white-230, and five more (docs/integration/heads/nine-faces-mended.md).
   {
     id: "2026-12-three-faces-mended",
