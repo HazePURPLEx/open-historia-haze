@@ -25,6 +25,8 @@ const { carryOverLibrary } = require("./carryOver.cjs");
 const { createLayeredUpdater } = require("./layeredUpdate.cjs");
 const { ZOOM_LEAST, ZOOM_MOST, attachZoomKeys, zoomPercent, zoomSizeOf } = require("./zoomKeys.cjs");
 const { installMicrophonePermission } = require("./microphone.cjs");
+const { attachStrayKeys } = require("./strayKeys.cjs");
+const { createLastRun, memoryInUse } = require("./lastRun.cjs");
 const { createSystemSpeech } = require("./speechSystem.cjs");
 const { createPayloadUpdater } = require("./payloadUpdate.cjs");
 const payloadBoot = require("./payloadBoot.cjs");
@@ -995,6 +997,19 @@ app.on("child-process-gone", (_event, details) => {
   logMain("warn", "gpu.processGone", `The graphics process stopped (${String(details.reason || "unknown")}).`, { reason: details.reason, exitCode: details.exitCode });
 });
 
+// How the last run ended, and how this one does (lastRun.cjs). The page says
+// what the game is doing: src/runtime/freezeLog.js puts `__ohDoing` there.
+const lastRun = createLastRun({
+  file: path.join(path.dirname(LOG_FILE), "running.json"),
+  log: logMain,
+  build: process.env.OH_DESKTOP_BUILD || "",
+  memory: () => memoryInUse(app.getAppMetrics(), require("node:os").freemem()),
+  askPage: async () => {
+    if (!mainWindow || mainWindow.isDestroyed()) return "";
+    return mainWindow.webContents.executeJavaScript("globalThis.__ohDoing ? globalThis.__ohDoing() : ''");
+  },
+});
+
 const createMainWindow = () => {
   const win = new BrowserWindow({
     width: 1440,
@@ -1011,6 +1026,8 @@ const createMainWindow = () => {
   });
   // Ctrl+= zooms in as Ctrl+- zooms out (zoomKeys.cjs); the size is the one in Settings.
   attachZoomKeys(win.webContents, saveInterfaceSize);
+  // Ctrl+W while flying forward closed the game (strayKeys.cjs).
+  attachStrayKeys(win.webContents);
   win.webContents.on("dom-ready", () => applyInterfaceSize(win));
   // The Advisor's microphone, for the game's own page only (microphone.cjs).
   installMicrophonePermission(win.webContents.session, {
@@ -1100,6 +1117,8 @@ const createMainWindow = () => {
   // A shared game's hidden engine window would otherwise keep the app running
   // with nothing on screen.
   win.on("closed", closeEngineWindow);
+  // Windows shutting down or signing out: not every way out below is run then.
+  win.on("session-end", () => lastRun.end("The computer was shutting down or signing out."));
   return win;
 };
 
@@ -1347,6 +1366,9 @@ if (!app.requestSingleInstanceLock()) {
 } else {
   app.on("second-instance", bringGameForward);
   app.on("activate", bringGameForward);
+  lastRun.begin();
+  app.on("quit", () => lastRun.end("The app closed."));
+  process.on("exit", () => lastRun.end("The app closed."));
   app.whenReady().then(boot).catch(reportFatalBootError);
   app.on("window-all-closed", () => app.quit());
   app.on("before-quit", () => {

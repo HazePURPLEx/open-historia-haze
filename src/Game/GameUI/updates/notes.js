@@ -53,6 +53,20 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // electron/strayKeys.cjs, electron/lastRun.cjs
+  {
+    id: "2027-01-the-window-stays",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "The game no longer closes while you fly",
+      items: [
+        "On Windows, pressing Ctrl together with W, the key that flies you forward, closed the whole game at once. It no longer does.",
+        "Ctrl with R no longer loads the game again in the middle of a fight, and Ctrl with M no longer puts the window away.",
+        "If the game ever ends all by itself, its log says so the next time you start it, with what you were doing and how much memory was in use.",
+      ],
+    }],
+  },
   // Space/walk/scene.js (goesBy), walk/green.js (manyWide), walk/shops.js, SpaceMap.jsx (useShows), zoom/landsOn.js
   {
     id: "2026-12-colonies-run-easily",
