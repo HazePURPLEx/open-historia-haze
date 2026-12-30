@@ -82,6 +82,9 @@
 /* A ship or a fleet he has picked: a strip under the date, so that the map is free for where it is to go. Its card is there with More. */
 .oh-space.oh-space-map[data-clear] > aside[data-dock=strip] { align-items: center; column-gap: .9rem; display: flex; flex-wrap: wrap; left: calc((100vw + var(--beside, 0px) - var(--oh-right-drawer-safe-offset, 0px)) / 2); max-width: calc(100vw - var(--beside, 0px) - var(--oh-right-drawer-safe-offset, 0px) - 3rem); padding: .55rem 2.7rem .55rem 1rem; row-gap: .1rem; top: 3.6rem; transform: translateX(-50%); width: max-content; }
 .oh-space.oh-space-map[data-clear] > aside[data-dock=strip][hidden] { display: none; }
+/* (Under Settings and Exit game, where they stand under the path: GameUI/menu/UnderPath.jsx.) */
+.oh-space.oh-space-map[data-clear]:has(.oh-under-path) > aside[data-dock=left] { max-height: calc(100vh - 10.7rem - var(--oh-bars-up, 0px)); top: 5.5rem; }
+.oh-space.oh-space-map[data-clear]:has(.oh-under-path) > aside[data-dock=strip] { top: 5.5rem; }
 .oh-space-map[data-clear] > aside[data-dock=strip] > h2 { font-size: 1.1rem; padding: 0; }
 .oh-space-map[data-clear] > aside[data-dock=strip] > .oh-near-says { font-size: .93rem; margin: 0; }
 .oh-space-map[data-clear] > aside[data-dock=strip] > .oh-near-send { color: #f0cd8b; font-weight: 600; min-width: 100%; order: 2; width: 0; }

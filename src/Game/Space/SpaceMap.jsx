@@ -27,7 +27,7 @@ import { coloniesOf, colonyBy } from "../../runtime/space/age/standing.js";
 import { himOn } from "../../runtime/space/age/him.js";
 import { fleetHelm, OWN_HELM } from "../../runtime/space/age/helm.js";
 import { weaponHelm } from "../../runtime/space/age/weaponHelm.js";
-import { fliesRound, flownShip, shipIsAt } from "../../runtime/space/age/pilot.js";
+import { fliesRound, flownShip, shipIsAt, shipLeft } from "../../runtime/space/age/pilot.js";
 import { shipWithHim } from "../../runtime/space/age/shipStays.js";
 import { hisStars } from "../../runtime/space/age/starMap.js";
 import { starNamed, starOf } from "../../runtime/space/age/stars.js";
@@ -370,7 +370,7 @@ export default SpaceMap;
 // (`docked`: in a station it is drawn with the station, zoom/shipsOn.js.)
 // Where his own ship is, on the map: where he left it, or over the first place of his there; or, between two worlds or two stars (`far`), how much of the way from one to the other is behind him.
 const shipOnMap = (world, date) => {
-  const place = flownShip(world) && shipIsAt(world, date), here = shipWithHim(world, date); if (!place) return flownShip(world) && here ? shipOnWay(world, date) : null; const it = [ageOf(world).pilot.at].find((one) => one?.place === place) || landingsOn(world, place, date)[0]; return { place: place === "earth" ? "orbit" : place, lng: it?.lng ?? -34, lat: it?.lat ?? 22, docked: here && Boolean(stationBy(world, himOn(world, date)?.at, date)) };
+  const place = flownShip(world) && shipIsAt(world, date), here = shipWithHim(world, date); if (!place) return flownShip(world) && here ? shipOnWay(world, date) : null; const it = [shipLeft(world)].find((one) => one?.place === place) || landingsOn(world, place, date)[0]; return { place: place === "earth" ? "orbit" : place, lng: it?.lng ?? -34, lat: it?.lat ?? 22, docked: here && Boolean(stationBy(world, himOn(world, date)?.at, date)) };
 };
 // Where a fleet is that he has the controls of, likewise.
 const weaponOnMap = (world, id, date) => { const helm = weaponHelm(id), place = helm.round(world, date), road = helm.road(world, date) || helm.rests(world); return place ? { place: place === "earth" ? "orbit" : place } : road ? { place: "", way: true, far: farApart(road.from === "sun" ? "earth" : road.from, road.to) } : null; };
