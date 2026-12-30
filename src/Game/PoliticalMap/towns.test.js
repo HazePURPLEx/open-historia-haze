@@ -5,7 +5,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { latOf, lngOf, placeOf } from "./geometry.js";
-import { readTowns, TOWNS_FROM, townsAt } from "./towns.js";
+import { readTowns, TOWNS_FROM, townsAt, townsNamed } from "./towns.js";
 
 const list = readTowns(JSON.parse(readFileSync(new URL("../../../public/maps/towns.json", import.meta.url), "utf8")));
 const look = (lng, lat, k, more) => { const [x, y] = placeOf(lng, lat); return townsAt({ x, y, k, width: 1600, height: 900 }, list, more); };
@@ -52,4 +52,12 @@ test("a region of the same name beside it says it already, and not when it stand
 test("only where they are wanted, and none before the list is here", () => {
   assert.ok(look(-1.3, 53.9, 5, { on: (x) => lngOf(x) > -1.2 }).every(({ x }) => x > 800));
   assert.deepEqual(townsAt({ x: 0, y: 0, k: 5, width: 1600, height: 900 }, null), []);
+});
+
+test("the towns of a name, the more important first; none for a name the map does not write", () => {
+  const [moscow] = townsNamed(list, "moscow"), washington = townsNamed(list, "Washington");
+  assert.ok(Math.hypot(moscow[0] - 37.62, moscow[1] - 55.75) < 0.1, moscow.join());
+  assert.ok(washington.length > 5 && Math.hypot(washington[0][0] + 77.03, washington[0][1] - 38.9) < 0.1, washington[0].join());
+  assert.equal(townsNamed(list, "Birmingham").length, 3);
+  assert.deepEqual([townsNamed(list, "Nowhereville"), townsNamed(list, ""), townsNamed(null, "Moscow")], [[], [], []]);
 });

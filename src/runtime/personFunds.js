@@ -49,6 +49,14 @@ export const personFundsOf = (world, owner) => {
   return Number.isFinite(value) ? value : undefined;
 };
 
+// How his money is written, { prefix, suffix }, where his projects are paid from his Fortune; null for anyone else. A project of his is priced in
+// that money as it stands, its limit too: nothing about it is in dollars.
+export const personMoneyOf = (world, owner) => {
+  if (personFundsOf(world, owner) === undefined) return null;
+  const row = personStatRow(world?.person, fortuneStatKey(world));
+  return { prefix: row?.prefix || "", suffix: row?.suffix || "" };
+};
+
 // His monthly project budget from his funds: null (no money, no budget) at or below zero.
 export const personMonthlyProjectBudget = (funds) => {
   const value = finite(funds);

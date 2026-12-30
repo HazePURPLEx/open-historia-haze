@@ -557,7 +557,7 @@ export const applyDealOps = (record, ops, { date = "", skip = false, maySign = t
       notes.push(`Deal with ${next.with}: they pulled out`);
     }
     if (skip || fields.did) {
-      const said = oneLine(fields.did || (op === "term" && fields.theirs ? `Their ${fields.point}: ${fields.theirs}` : op === "offer" ? `Their money: ${offerText(normalizeOffer(next.offers.theirs))}` : ""), 200);
+      const said = oneLine(fields.did || (op === "term" && fields.theirs ? `Their ${fields.point}: ${fields.theirs}` : op === "offer" && OPEN(next) ? `Their money: ${offerText(normalizeOffer(next.offers.theirs))}` : ""), 200);
       if (said) kept = changed(kept, next.id, (one) => ({ history: told(one, date, said) }));
     }
     if (!fresh && !notes.some((note) => note.includes(next.with)) && JSON.stringify(kept.deals.find((one) => one.id === next.id)) !== JSON.stringify(found)) notes.push(`Deal with ${next.with} updated`);
