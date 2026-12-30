@@ -53,7 +53,6 @@ Played again with one change: what is found is mended at once, in small pull req
 - The new bars at four sizes of window. Places: a pub with four drinks, a bank, a hotel for a week, a marker of his own.
 - Every button of You, Science, Actions, Power, People and Business: none does nothing. About 2,000 presses at random with skips between them: only fault 53.
 - A very full life (150 people, 40 businesses, 1,500 events, 4,200 texts): pages open in under half a second, the list of events, its search and all maps are quick.
-
 - Buying a firm, shares, a stake and a whole company, selling one, an investor's money, a home, a coat, a gift: the sums are right.
 - Copying, renaming, archiving, bringing back, deleting and restoring a game: the restored world is the same, byte for byte. A copy begins without turns to undo.
 - Playing on without closing: 18 weeks, 144 windows and 24 changes of map later it is as quick, and the page's memory levels off at about 290 MB.
