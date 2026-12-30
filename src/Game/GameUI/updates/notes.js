@@ -53,6 +53,19 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Game/GameUI/phoneKit.jsx PickPerson, phonePeople.jsx.
+  {
+    id: "2027-01-phone-says-who",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "Your phone says who",
+      items: [
+        "A gift you send from somebody's contact card shows their name before you pay. It said \"Pick someone\" for people you hadn't met yet.",
+        "Contacts no longer calls another man's wife yours. Your father's card says \"his wife\" again.",
+      ],
+    }],
+  },
   // runtime/recordChanges.js, runtime/assets.js, runtime/space/age/backers.js.
   {
     id: "2026-12-lighter-long-games",
