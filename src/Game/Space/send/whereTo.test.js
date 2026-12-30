@@ -4,6 +4,7 @@ import test from "node:test";
 import { addGameDays } from "../../../runtime/gameDates.js";
 import { himOn } from "../../../runtime/space/age/him.js";
 import { OWN_SHIP } from "../../../runtime/space/age/ownWay.js";
+import { withEarthStopped } from "../../../runtime/space/age/stopped.js";
 import { boundFor, fliesRound, flownShip } from "../../../runtime/space/age/pilot.js";
 import { hasShips } from "../waiting.js";
 import { sentBy } from "./fleet.js";
@@ -43,6 +44,10 @@ test("to a place of his he comes to that very place", () => {
 });
 test("another ship of his is the one he flies as soon as it sets off, and not before", () => {
   const start = world(), other = shipsHad(start, DAY)[1]; assert.equal(other.key, "own-1"); assert.equal(flownShip(start).id, "own-2"); const off = sent(start, other, { place: "mars" }); assert.equal(flownShip(start).id, "own-2"); assert.equal(flownShip(off.world).id, "own-1"); assert.equal(boundFor(off.world, DAY), "mars");
+});
+test("home to an Earth that is stopped is asked with its reason, and his other ship is taken first", () => {
+  const off = sent(world(), shipsHad(world(), DAY)[0], { place: "mars" }), at = { date: off.its.due, round: 4 }, there = withEarthStopped(off.world, at); assert.equal(there.problem, undefined); const [own, other] = shipsHad(there.world, at.date), home = (ship) => sentTo(there.world, HIM, ship, { place: "orbit" }, at);
+  assert.match(home(own).note, /catches up/); assert.equal(home(own).acts[0].home, true); assert.equal(home(own).acts[0].first, undefined); assert.equal(flownShip(home(other).acts[0].first(there.world).world).id, other.key);
 });
 test("out between two stars the one reason is given once, and what is left is home", () => {
   const start = world(), [own] = shipsHad(start, DAY), seen = (from, at) => { const [ship] = shipsHad(from, at.date); return boundOn(placesFor(from, ship, at.date), asker(from, HIM, ship, at)); }; assert.equal(seen(start, when), null);
