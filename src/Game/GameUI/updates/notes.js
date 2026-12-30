@@ -53,17 +53,362 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
-  // Near the Earth he chooses a space port and lands straight in it (Game/Space/port/list.js, plain.js; docs/integration/worlds/earth-ports.md).
   {
-    id: "2027-01-earth-choose-a-port",
+    id: "2026-12-clothes-hang-well",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [
+      {
+        title: "Clothes that hang as they should",
+        items: [
+          "Shirts, jumpers and short jackets keep an even hem while somebody walks. The leg in front no longer pulls it down to a point.",
+          "Knees, calves and boots stay under skirts and dresses in every step, and under the hem when somebody sits.",
+          "Satin has a soft sheen in its own colour, and crepe is matt. Neither looks like latex any more.",
+          "Skirts fall smoothly from the hips.",
+          "A coat that is shut to the chin hides the collar and the straps beneath it.",
+        ],
+      },
+    ],
+  },
+  // Game/Space/send/ShipsPanel.jsx.
+  {
+    id: "2026-12-ships-on-the-bar",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "Your ships, one press away",
+      items: [
+        "Once you have a ship, there is a Ships button on the bar at the bottom. It shows all your ships and fleets, and where each of them is.",
+        "Pick one, then pick where it goes: any planet, your own bases and colonies, stations, and the stars. You see how long it takes and the day it arrives.",
+        "Or write its name. Every star with a name is found as well, however far off.",
+        "Press Fly there, and the map opens to show your ship setting off. You can still pick the place on the map if you like.",
+      ],
+    }],
+  },
+  // Game/GameUI/phoneKit.jsx PickPerson, phonePeople.jsx.
+  {
+    id: "2027-01-phone-says-who",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "Your phone says who",
+      items: [
+        "A gift you send from somebody's contact card shows their name before you pay. It said \"Pick someone\" for people you hadn't met yet.",
+        "Contacts no longer calls another man's wife yours. Your father's card says \"his wife\" again.",
+      ],
+    }],
+  },
+  // runtime/recordChanges.js, runtime/assets.js, runtime/space/age/backers.js.
+  {
+    id: "2026-12-lighter-long-games",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "Long games run lighter",
+      items: [
+        "In a long game every small change, such as a tick in a window, made the game stop for up to a second. It is now hardly felt.",
+        "A long game's save is up to half the size. It gets smaller by itself with the next thing you change.",
+        "Every change that could be undone still can be.",
+      ],
+    }],
+  },
+  // The brushes where his trunks stand in for his skin (SceneMaker/js/people/clay.js).
+  {
+    id: "2027-01-shape-his-hips",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "The Shape brushes work on his hips",
+      items: [
+        "In the Editor, the Shape brushes did nothing on a man’s hips while he had clothes on. Now they pull, swell, shrink, smooth and flatten there as everywhere else.",
+        "His shirt, trousers and coat follow what you shape.",
+      ],
+    }],
+  },
+  // SceneMaker/js/people/opening.js, fit.js.
+  {
+    id: "2026-12-people-without-a-hitch",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "People appear without a hitch",
+      items: [
+        "The game no longer stutters for seconds each time somebody is made: in towns and streets, aboard your ship, on the Aliens page and in scenes.",
+        "They get ready beside the game now, and are there sooner.",
+        "They look the same as before.",
+      ],
+    }],
+  },
+  // One skin for every star (Game/Space/zoom/sunSkin.js, docs/integration/worlds/suns.md).
+  {
+    id: "2026-12-suns-of-boiling-gas",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "The suns look real",
+      items: [
+        "Every kind of sun is drawn anew, on the map and from your ship: boiling gas with a darker rim, in the colours that kind of star has.",
+        "Red giants have great soft cells of hot gas. Suns like ours have fine grain, dark spots and small arches of fire at the edge.",
+        "Two stars that touch now share one bright neck, and their light runs together.",
+        "Blue and white stars no longer look grey or greenish when you fly up to them.",
+        "On the map, lava on a small planet no longer breaks up into squares, and a planet has one rim instead of two.",
+      ],
+    }],
+  },
+  // Game/Space/walk/stuff.js and around.js, cities/inCity.js, walk/hold/guests.js.
+  {
+    id: "2027-01-cities-open-sooner",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "The alien cities open sooner",
+      items: [
+        "The seven alien cities open much sooner on Windows, and the game no longer stands still while they do. They look the same as before.",
+        "The canyon city of the Hurn opens at all speeds: it used to keep you waiting for a minute or more. Its red tree and the two glowing stones by the landing can no longer be walked through.",
+        "On foot in a city or in one of your colonies, the picture no longer catches every few seconds as the sun moves on.",
+      ],
+    }],
+  },
+  // Game/Space/walk/scene.js, stuff.js and green.js, world/homesGl.js.
+  {
+    id: "2027-01-lighter-landings",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "Planets get ready faster",
+      items: [
+        "Landing on a planet no longer keeps you waiting so long on Windows. The game used to get houses and trees ready even where there are none.",
+        "The worlds of the Hurn and the Velune get ready faster on Windows too, and look the same as before.",
+        "Those two worlds also ask less of your graphics card while you walk about on them.",
+      ],
+    }],
+  },
+  // Game/Space/zoom/zoomView.js, zoom/shipsOn.js, near/ShipNear.jsx.
+  {
+    id: "2026-12-your-ship-stays-in-sight",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "Your ship stays in sight",
+      items: [
+        "Your ship no longer disappears from the space map. Behind a world it stays at the world's edge, and on its way to the Moon it is there from any distance.",
+        "In a space station it has its gold ring too when you pick it, and its name moves over when a card lies on it.",
+        "Its card says which station it is in, and says that it is on the ground only when it has landed.",
+      ],
+    }],
+  },
+  // Game/GameUI/menu/ownPages.js.
+  {
+    id: "2026-12-second-bar",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "A second bar, and Love life",
+      items: [
+        "On a computer a second bar stands above the first at the bottom left, with Powers, Your legend, The Mirrors and Your three lives. Each opens straight away, in a window of its own.",
+        "Love life is a window of its own, with Home and family, Memories, Lust, The bedroom and Make a scene. It is on the second bar, and in the menu under People.",
+        "The lists in You and People are shorter for it. On a phone everything is where it was.",
+        "The settings in People that are only for your love life have moved there too.",
+      ],
+    }],
+  },
+  // Game/Space/fly/pace.js, Game/Space/spaceView.js farSaid.
+  {
+    id: "2027-01-docking-in-seconds",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "Docking and distances, mended",
+      items: [
+        "Docking at a station no longer takes minutes on a slow computer. Your ship is in the harbour within seconds, even where the picture stutters.",
+        "The light on the way to another world passes just as quickly there.",
+        "Lists of stars show how far the near ones really are. Luhman 16 was given as 0 light years away, and it is 6.5.",
+      ],
+    }],
+  },
+  // runtime/space/age/fields.js, Game/Space/ships/formation.js.
+  {
+    id: "2026-12-twin-worlds-no-crash",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "Far stars with twin worlds open again",
+      items: [
+        "Going to one of 25 far stars, where two worlds go round each other, no longer breaks the space map.",
+        "Before, the worlds of that star never came, and your ship and fleets were shown at the wrong star until you went somewhere else.",
+      ],
+    }],
+  },
+  // Game/GameUI/menu/ (Menu.jsx, UnderPath.jsx), Game/GameUI/characterTabs.js.
+  {
+    id: "2026-12-more-on-the-bars",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "More within reach",
+      items: [
+        "The bar at the bottom left has You, Power, Science and Business again, beside Phone, People and Actions.",
+        "The Net stands with the other maps at the bottom right.",
+        "Settings and Exit game are at the top left of every map, right under the line that says where you are.",
+        "In the You window, Things is now called Equipment, and Properties has a page of its own above it.",
+      ],
+    }],
+  },
+  // The Editor's ridged horns, everywhere but on the temples (SceneMaker/js/parts/parts.js BACK).
+  {
+    id: "2027-01-horns-sit-right",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "Ridged horns sit right",
+      items: [
+        "Two ridged horns on the forehead no longer cross and cover the eyes. They stand above the brows and curl back over the head.",
+        "On the top of the head, the ears, the cheeks, the chin, the back of the neck and the upper back they curl back or up too, and no longer into each other or into the head.",
+        "On the temples and everywhere else they are as they were. If you had turned a pair by hand in one of those places, look at it once more.",
+      ],
+    }],
+  },
+  // Game/Space/races/faceToFace.js, zoom/madeReady.js.
+  {
+    id: "2026-12-meeting-without-a-freeze",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "Meeting other peoples without a freeze",
+      items: [
+        "Meeting the Liss for the first time no longer stops the game for many seconds on Windows. You see their picture at once, and they come alive on it when they are ready.",
+        "The Aliens page in Space no longer stops the game each time you open it.",
+        "On Windows, people get ready sooner everywhere: in scenes, in the Editor and in the streets.",
+      ],
+    }],
+  },
+  // Game/PoliticalMap/places/, runtime/townPlaces.js, runtime/ownMarkers.js.
+  {
+    id: "2026-12-places-and-markers",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "Bars, banks and shops on the map",
+      items: [
+        "Press Places at the bottom of the map. The Atlas comes in close where you are, and shows the bars, restaurants, banks, shops, hotels, gyms and theatres of that town by their real names.",
+        "The list has the nearest first. Press one, there or on the map, and press Go there: you are there for the day.",
+        "In a bar you can have a drink or spend the evening with someone. At a bank you take out cash or pay it in. At a gym you train, and in a hotel you stay as long as you like.",
+        "Wherever it is, you can plan something there, and it goes in your week.",
+      ],
+    }, {
+      title: "Your own markers",
+      items: [
+        "Press Markers, then New marker, and press the map where it goes. Give it a name and a colour.",
+        "Press a marker to change it or take it off. Only you see them.",
+      ],
+    }],
+  },
+  // docs/integration/humanoids/PROGRESS.md: the heads that came after the last notice of theirs get their line here until this one has reached players.
+  {
+    id: "2026-12-fresh-faces-4",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "New faces in the Editor",
+      items: [
+        "Zadie, 28, with brown eyes, arched brows and full lips, is a new face for women. Her features can be mixed with those of the other women, and new people you meet can have her face.",
+        "Harper, 30, with blue-grey eyes, straight brows and a strong jaw, is a new face for women. Her features can be mixed with those of the other women, and new people you meet can have her face.",
+        "Selene, 27, with dark brown eyes, arched brows and full lips, is a new face for women. Her features can be mixed with those of the other women, and new people you meet can have her face.",
+      ],
+    }],
+  },
+  // The loops of the shaders stay loops for Windows' compiler (docs/integration/worlds/quick-shaders.md).
+  {
+    id: "2026-12-worlds-ready-sooner",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "Special worlds are ready sooner",
+      items: [
+        "On Windows, the lightning of a storm planet now comes soon after the planet itself. It used to take about twenty seconds.",
+        "The glass world, the old copper giant and the hot springs are also ready sooner the first time you go there.",
+        "All of them look the same as before.",
+      ],
+    }],
+  },
+  // Space ports to choose from near the Earth (Game/Space/fly/PortChoice.jsx, port/list.js).
+  {
+    id: "2027-01-choose-a-space-port",
     kind: "minor",
     date: "2027-01-03",
     banners: [{
       title: "Land at the space ports of the Earth",
       items: [
         "Fly near the Earth and choose where to land: your own space port, Cape Canaveral, Kourou, Andøya or Baikonur. Press its number and your ship stands on its field. Get out and walk about.",
-        "Your launch site is on the list too. If you have it at one of the four space ports everybody can land at, that port is your launch site.",
+        "Your launch site is on the list too. If you have it at one of the four ports everybody can land at, that port is your launch site.",
         "Lift off and you are back in space over it. You can no longer fly over the Earth's ground or land anywhere else on it, and the Earth is much lighter to draw. A ship you left elsewhere on it stands at the nearest port.",
+      ],
+      button: "Close",
+    }],
+  },
+  // The Ordin's and the Berrotur's home worlds, the drying sea of Ross 154 III, the south end of the Ouranth's city.
+  {
+    id: "2027-01-worlds-of-stone-and-salt",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "One city from pole to pole",
+      items: [
+        "Once you have met the Ordin, their world is one black city from pole to pole, with lights that never go out.",
+        "Land on one of its great squares and walk between the towers. The largest of them stand 1,400 metres high.",
+        "From space you see hair-thin avenues, and the light gathered round the great towers.",
+      ],
+    }, {
+      title: "Land among the stepped hills of the Berrotur",
+      items: [
+        "Once you have met the Berrotur, the hills of their world are cut into level fields from the water to the top, with stone walls between them.",
+        "Still water stands on many of the fields and shows the sky. On others there are young shoots, ripe grain or grass.",
+        "You land on a field above a bay. Paths lead up and down the hill from there.",
+        "Woods stand only on the tops of the hills.",
+      ],
+    }, {
+      title: "Inside the shell of ice",
+      items: [
+        "Once you have met the Hrogarn, the ice of their world is wound into one great shell, ridge upon ridge, and you see it from space.",
+        "You land inside a coil of ice three kilometres wide. Walk along its floor, between a round white slope and a cliff of old blue ice.",
+        "Fine ice in the air draws a ring of light round the sun.",
+      ],
+    }, {
+      title: "The rose salt lakes",
+      items: [
+        "Ross 154 III was one more blue sea. Now it is drying up: lakes of rose brine lie between plains of white salt, from pole to pole.",
+        "The brine is so still that the whole sky stands in it. Walk out, and the evening of a low red star is over you and under you.",
+        "Look down: the water is clear, rims of white salt run through it, and cubes of salt grow under your feet.",
+        "Towers of salt stand in the lakes, some as high as fifty floors. Fly between them, or walk up to one.",
+        "There are eight places to come down on. Found a colony there, walk out of it, and you come to the brine.",
+      ],
+    }, {
+      title: "The gate of the Ouranth",
+      items: [
+        "Turn round as you come into the city of the Ouranth: a great gate now closes the valley behind you, two folded wings of pearl between two horns that hold a small star.",
+        "The gate stays shut. On both sides of it a wall full of lit windows climbs with the terraces, with round towers under feathers.",
+        "The clouds over the city are gone. You see the same black sky, stars and white sun as on the shell outside, and the great ribs of the shell rise behind the wall.",
+      ],
+    }],
+  },
+  // Clothes made from found models.
+  {
+    id: "2027-01-dress-and-leathers",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "A black evening dress with silver chains",
+      items: [
+        "A short black satin dress in two parts, a draped top and a wrapped skirt, both hung with strands of silver.",
+        "You find it under Clothes, with the dresses. It is put on whole: the top and the skirt can't be worn apart.",
+        "It comes in its own colours and is for women. Only you put it on somebody: people the game dresses by itself never wear it.",
+      ],
+    }, {
+      title: "Black riding leathers over blue jeans",
+      items: [
+        "Black leather riding trousers, open at the front and back over dark blue jeans, with a double buckle and guards from the knee down.",
+        "You find them under Clothes, with the trousers. The leathers and the jeans are one piece, and any boots go under them.",
+        "They come in their own colours and are for women. Only you put them on somebody: people the game dresses by itself never wear them.",
       ],
     }],
   },

@@ -1,0 +1,18 @@
+"""The metal lace of a model's own crown and earrings, cut out and laid flat, to be worked into the clothes that are made for it.
+python lace.py <head.glb> <who.json: "lace"> <out.npz>      For each piece: P (across, up, out; metres), F, C (its own colour, light as it is), G (1 where a stone sits)."""
+import json, struct, sys, cv2, numpy as np
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import connected_components
+glb, who, out = sys.argv[1:4]; it = json.load(open(who)); S = it["place"]["size"]; raw = open(glb, "rb").read(); n = struct.unpack("<I", raw[12:16])[0]; j = json.loads(raw[20:20 + n]); B = memoryview(raw)[28 + n:]
+def numbers(i): a = j["accessors"][i]; v = j["bufferViews"][a["bufferView"]]; c = {"VEC3": 3, "VEC2": 2, "SCALAR": 1}[a["type"]]; x = np.frombuffer(B, {5126: "<f4", 5125: "<u4", 5123: "<u2"}[a["componentType"]], a["count"] * c, v.get("byteOffset", 0) + a.get("byteOffset", 0)); return x.reshape(-1, c) if c > 1 else x
+prim = j["meshes"][0]["primitives"][0]; P, U, I = numbers(prim["attributes"]["POSITION"]).astype(float), numbers(prim["attributes"]["TEXCOORD_0"]), numbers(prim["indices"]).reshape(-1, 3); m = j["materials"][prim["material"]]["pbrMetallicRoughness"]
+def seen(tex): v = j["bufferViews"][j["images"][j["textures"][tex["index"]]["source"]]["bufferView"]]; c = cv2.imdecode(np.frombuffer(B, np.uint8, v["byteLength"], v.get("byteOffset", 0)), 1)[..., ::-1]; q = U[I].mean(1); return c[(q[:, 1] * c.shape[0]).astype(int).clip(0, c.shape[0] - 1), (q[:, 0] * c.shape[1]).astype(int).clip(0, c.shape[1] - 1)].astype(float)
+col, mr = seen(m["baseColorTexture"]), seen(m["metallicRoughnessTexture"]); _, first, inv = np.unique(np.round(P / 2e-6).astype(np.int64), axis=0, return_index=True, return_inverse=True); Q, F = P[first], inv.ravel()[I]; mid = Q[F].mean(1); stone = (col[:, 0] > 1.55 * col[:, 1]) & (col[:, 0] > 45); lin = lambda c: np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4); save = {}
+for name, k in it["lace"].items():
+    box = np.array(k["box"]); on = ((mid > box[:, 0]) & (mid < box[:, 1])).all(1); g = ((mr[:, 2] > 110) | stone) & on; v = np.zeros(len(Q)); c = np.zeros(len(Q))
+    for _ in range(6): v[:] = c[:] = 0; [(np.add.at(v, F[on][:, q], g[on]), np.add.at(c, F[on][:, q], 1)) for q in range(3)]; g[on] = (v / np.maximum(c, 1))[F[on]].mean(1) > 0.5
+    f = F[g]; w = connected_components(coo_matrix((np.ones(2 * len(f)), (np.r_[f[:, 0], f[:, 1]], np.r_[f[:, 1], f[:, 2]])), shape=(len(Q),) * 2), False)[1][f[:, 0]]; most = np.bincount(w)[w] > 0.05 * len(f); f = f[most]; i, f_ = np.unique(f, return_inverse=True); f_ = f_.reshape(-1, 3); q = Q[i] * S
+    up = np.array(k.get("up", [0, 1, 0]), float); up /= np.linalg.norm(up); ahead = np.array(k.get("ahead", [0, 0, 1]), float); ahead -= up * (ahead @ up); ahead /= np.linalg.norm(ahead); q = np.stack([q @ np.cross(up, ahead), q @ up, q @ ahead], 1); q[:, :2] -= (q[:, :2].min(0) + q[:, :2].max(0)) / 2
+    x, y = q[:, 0] / np.abs(q[:, 0]).max(), q[:, 1] / np.abs(q[:, 1]).max(); A = np.stack([x ** a * y ** b for a in range(5) for b in range(5 - a) if k.get("flat", True) is not False and (k.get("flat") != "up" or not a)], 1); w = q[:, 2] - A @ np.linalg.lstsq(A, q[:, 2], rcond=None)[0]; q[:, 2] = w - np.percentile(w, 3)   # (the curve of the head goes, the relief stays)
+    c = np.zeros((len(i), 3)); s = np.zeros(len(i)); many = np.zeros(len(i)); [(np.add.at(c, f_[:, a], lin(col[g][most] / 255)), np.add.at(s, f_[:, a], stone[g][most]), np.add.at(many, f_[:, a], 1)) for a in range(3)]; save |= {f"{name}/P": q, f"{name}/F": f_, f"{name}/C": c / many[:, None], f"{name}/G": s / many}; print(name, len(f_), "wide, high, deep in mm", (np.ptp(q, 0) * 1000).round(1))
+np.savez(out, **save)

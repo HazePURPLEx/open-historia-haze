@@ -42,7 +42,7 @@ export const barkOf = () => {
   return { held, ready: new TextureLoader().loadAsync(`${import.meta.env?.BASE_URL || "/"}space-age/wild/bark.webp`).then(set, (error) => console.warn("The bark didn't come", error)) };
 };
 /** For createStuff (../stuff.js). */
-export const WOODEN = Object.freeze({ key: "bough", kinds: HOLLOWS.kinds + MINE, chips: 0, seen: "seenWood", head: `${AIR}uniform sampler2D barks;
+export const WOODEN = Object.freeze({ key: "bough", uses: [], kinds: HOLLOWS.kinds + MINE, chips: 0, seen: "seenWood", head: `${AIR}uniform sampler2D barks;
 // Which ways u and v of the skin run in space, so that bumps lie right on every bough.
 void laid(vec2 q,vec3 N,out vec3 a,out vec3 b){vec3 px=dFdx(vAt),py=dFdy(vAt);vec2 ux=dFdx(q),uy=dFdy(q);float d=ux.x*uy.y-ux.y*uy.x;d=abs(d)<1e-12?1e-12:d;a=(px*uy.y-py*ux.y)/d;b=(py*ux.x-px*uy.x)/d;a=normalize(a-N*dot(a,N)+1e-6);b=normalize(b-N*dot(b,N)+1e-6);}
 ` });
