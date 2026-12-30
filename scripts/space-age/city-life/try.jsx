@@ -1,0 +1,34 @@
+/*! Open Historia — the page to walk through the Liss' city and do everything there, with a made-up save © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// Not part of the game. build.mjs makes a folder of files out of it. Nothing done here goes anywhere: the save lives as long as the page does.
+import React, { useState } from "react";
+import { createRoot } from "react-dom/client";
+import "../../../src/Game/GameUI/window/window.css";
+import "../../../src/Game/GameUI/window/rows.css";
+import "../../../src/Game/GameUI/power/power.css";
+import "../../../src/Game/Space/space.css";
+import "../../../src/Game/Space/walk/walk.css";
+import "../../../src/Game/Space/stations/station.css";
+import CityWalk from "../../../src/Game/Space/made/doings/CityWalk.jsx";
+import city, { lissCrowd } from "../../../src/Game/Space/made/doings/liss/city.js";
+import people from "../../../src/Game/Space/made/crowd/peoples/liss.js";
+import { jobsPart } from "../../../src/runtime/space/age/jobs.js";
+import { Measure } from "./measure.jsx";
+import { residents } from "../made-worlds/residents.js";
+import { game } from "../trade/routes.mjs";
+
+const ask = new URLSearchParams(location.search), base = new URL("./", location.href).href, when = { date: "2040-02-01", round: 1 }, station = { id: "st-liss", name: "Celestial Ring" }, player = "Alex Carter";
+const parts = ["dock", "market", "jobs"].map((kind) => ({ kind, since: "2039-01-01" })), first = game(Number(ask.get("credits") ?? 400)); first.hisSpace.on = first.hisSpace.age.on = when.date;
+first.hisSpace.age.stations = first.hisSpace.age.stations.map((one) => (one.place === "moon" ? { ...one, id: station.id, name: station.name, owner: "liss", parts } : { ...one, name: { earth: "Earth Port", mars: "Mars Station", venus: "Venus Station", ceres: "Ceres Station", jupiter: "Jupiter Station", saturn: "Saturn Station", neptune: "Neptune Station" }[one.place] }));
+const start = jobsPart.onDay(first, when.date, { player }).world; // (The work of the month on its board, as the game writes it.)
+const folk = ({ made }) => residents(made, base, people.dressed)(), from = { x: 4, z: -44, turn: 0, up: 0.02 };
+const options = { hour: ask.get("hour") || "night", clock: Number(ask.get("clock") ?? 21), graphics: ask.get("graphics") || "high", start: ask.has("at") ? { x: Number(ask.get("at").split(",")[0]), z: Number(ask.get("at").split(",")[1]), turn: Number(ask.get("at").split(",")[2] || 0) } : from, worker: () => new Worker(`${base}landWorker.js`, { type: "module" }), base, many: Number(ask.get("many") ?? 500), folk, crowd: lissCrowd({ file: (name) => fetch(`${base}space-age/made/${name}`).then((got) => got.arrayBuffer()), residents: ask.has("light") ? null : (made, dressed) => residents(made, base, dressed)() }) };
+// Played by a script (`?still`): pictures are made only when it asks, and time goes as it says.
+if (ask.has("still")) { let clock_ = performance.now(), waiting = []; const true_ = performance.now.bind(performance); performance.now = () => (window.walk ? clock_ : true_()); const real = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = (go) => { if (!window.walk) return real(go); waiting.push(go); return waiting.length; }; window.cancelAnimationFrame = () => {}; window.pump = (ms = 33) => { clock_ += ms; const now = waiting; waiting = []; for (const go of now) go(clock_); return now.length; };
+  // (Everybody of this people once, so that build.mjs sees which files they are made of.)
+  window.everybody = async () => { const all = await folk({ made: window.walk.made }), rows = window.walk.crowd.pack.looks.map(people.body).filter(Boolean); await all.fill(rows.map((row, n) => ({ ...row, x: 400 + n, z: 400, turn: 0, stays: true }))); return rows.length; }; }
+function Page() {
+  const [world, setWorld] = useState(start), [error, setError] = useState(""), [stage, setStage] = useState("first"), [ready, setReady] = useState(false), said = React.useMemo(() => ({ busy: false, error, clear: () => setError(""), write: async (change) => { const got = change(window.world); if (got.problem) setError(got.problem); else { setError(""); window.world = got.world; setWorld(got.world); } } }), [error]); window.world = world;
+  return <>{stage !== "up" && <CityWalk {...{ city, options, world, player, when, said, station }} still={ask.has("still")} onUp={() => setStage("up")} onReady={(walk) => { window.walk = walk; window.all = true; setReady(true); }} />}{stage === "walk" && !ask.has("still") && <Measure walk={window.walk} />}
+    {(stage === "first" || stage === "up") && !ask.has("still") && <section className="first" data-ready={ready || undefined}><article><h1>The city of the Liss, by night</h1>{stage === "up" ? <><p>You are back up at the station. In the game you would walk on there.</p><button type="button" onClick={() => location.reload()}>Beam down again</button></> : <><p>Walk with W A S D, run with Shift, look with the mouse. E does what the line at the bottom says. C opens the city map: pick a place and lights on the ground lead you there.</p><p>At the top left you see how fast it runs. The keys Y, U, I and O leave parts out one at a time, G changes the graphics, and P puts it away.</p><p>You have {Math.round(world.hisSpace.age.credits)} credits of play money. Turn your sound on for the dance club.</p><button type="button" disabled={!ready} onClick={() => { window.walk?.music.start(); setStage("walk"); }}>{ready ? "Walk into the city" : "The city is being built"}</button></>}</article></section>}</>;
+}
+createRoot(document.getElementById("root")).render(<Page />);

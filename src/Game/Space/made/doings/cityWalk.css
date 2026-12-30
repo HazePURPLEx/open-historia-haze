@@ -1,0 +1,68 @@
+/*! Open Historia — on foot in a made city. AGPL-3.0-or-later. */
+.oh-city .oh-city-sign { display: block; flex: none; }
+.oh-city-over { inset: 0; pointer-events: none; position: absolute; }
+.oh-city-money { background: var(--back); border-radius: 12px; display: flex; font-variant-numeric: tabular-nums; gap: .8rem; padding: .5rem .9rem; position: absolute; right: 1rem; top: 1rem; white-space: nowrap; }
+.oh-city-money span { color: #bfc5cb; }
+/* (While a counter is open it stands where the map and the money were.) */
+.oh-city-over[data-open] .oh-city-money { left: 1rem; right: auto; }
+.oh-city-over[data-open] .oh-city-keys, .oh-city-over[data-open] .oh-city-corner { display: none; }
+.oh-city-keys { background: rgba(15, 19, 24, .7); border-radius: 12px; color: #d3d8dc; font-size: .9rem; left: 1rem; padding: .45rem .9rem; position: absolute; top: 1rem; }
+.oh-city-keys kbd { margin-right: .15rem; }
+.oh-city-keys kbd:not(:nth-child(-n + 4)) { margin-left: .6rem; }
+.oh-city-where { animation: oh-city-where 3.4s both; font-size: 1.9rem; font-weight: 700; left: 50%; position: absolute; text-shadow: 0 2px 14px #04060a, 0 0 3px #04060a; top: 14%; transform: translateX(-50%); }
+@keyframes oh-city-where { 0%, 100% { opacity: 0; } 14%, 76% { opacity: 1; } }
+.oh-city .oh-city-hint { align-items: center; background: var(--back); border-radius: 12px; bottom: 5.5rem; display: flex; gap: .55rem; left: 50%; max-width: min(90vw, 44rem); padding: .6rem 1.1rem; position: absolute; transform: translateX(-50%); }
+.oh-city-hint b { font-size: 1.05rem; }
+.oh-city-hint span { color: #cfd6d4; }
+.oh-city-hint kbd { border-color: var(--gold); color: var(--gold); font-size: .95rem; padding: .15rem .55rem; }
+.oh-city-corner { bottom: 1.2rem; display: grid; justify-items: center; position: absolute; right: 1.2rem; width: 220px; }
+.oh-city-corner button { background: none; border: 0; border-radius: 50%; cursor: pointer; display: block; height: 220px; padding: 0; pointer-events: auto; width: 220px; }
+.oh-city-corner button:focus-visible { outline: 3px solid var(--gold); }
+.oh-city-corner canvas { display: block; height: 220px; width: 220px; }
+.oh-city-corner p { background: var(--back); border-radius: 10px; display: flex; gap: .6rem; margin-top: .5rem; order: -1; margin-bottom: .5rem; padding: .3rem .75rem; }
+.oh-city-corner p span { color: #8ff0e6; font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; }
+.oh-city-dark { background: #04060a; inset: 0; opacity: 0; pointer-events: none; position: absolute; transition: opacity .22s; }
+.oh-city-dark[data-on] { opacity: 1; }
+.oh-city > .oh-city-light { opacity: 1; pointer-events: none; z-index: 3; }
+
+/* While it is made: its map, dim, and lit as far as the work has come. */
+.oh-city-making { align-content: end; background: #04080b; color: #f4f1ea; display: grid; gap: .8rem; inset: 0; justify-items: center; overflow: hidden; padding: 0 1.5rem 3.2rem; position: absolute; }
+.oh-city-making-plan { left: 50%; position: absolute; top: 50%; transform: translate(-50%, -50%); width: max(100vw, var(--wide)); }
+.oh-city-making-plan canvas { height: 100%; inset: 0; opacity: .13; position: absolute; width: 100%; }
+.oh-city-making-plan canvas + canvas { opacity: .5; transition: clip-path .5s linear; }
+.oh-city-making p { display: flex; font-size: 1.05rem; justify-content: space-between; margin: 0; max-width: 34rem; position: relative; text-shadow: 0 1px 8px #04080b, 0 0 3px #04080b; width: 100%; }
+.oh-city-making p span { font-variant-numeric: tabular-nums; }
+.oh-city-making > i { background: #7fe9f2; border-radius: 2px; height: 4px; max-width: 34rem; position: relative; transform-origin: left; transition: transform .3s linear; width: 100%; }
+
+.oh-city-panel > aside { width: min(27rem, calc(100vw - 2rem)); }
+.oh-city-panel[data-wide] > aside { width: min(60rem, calc(100vw - 2rem)); }
+.oh-city-rows { display: grid; gap: .4rem; }
+.oh-city-rows button, .oh-city-pick { align-items: center; background: rgba(244, 241, 234, .05); border: 1px solid rgba(244, 241, 234, .14); border-radius: 10px; color: #f4f1ea; cursor: pointer; display: flex; font: inherit; gap: .7rem; min-height: 2.75rem; padding: .4rem .8rem; text-align: left; width: 100%; }
+.oh-city-rows button > b, .oh-city-pick > b { flex: 1; }
+.oh-city-rows button > span, .oh-city-pick > span { color: #bfc5cb; font-size: .88rem; font-variant-numeric: tabular-nums; }
+.oh-city-rows button:hover, .oh-city-pick:hover { border-color: #d6a54b; }
+.oh-city-rows button[aria-selected=true], .oh-city-pick[aria-pressed=true] { background: rgba(214, 165, 75, .16); border-color: #d6a54b; }
+.oh-city-pick > span[data-shut] { color: #f0b48b; }
+.oh-city-deal { border-top: 1px solid rgba(244, 241, 234, .12); margin-top: .9rem; padding-top: .9rem; }
+.oh-city-deal .oh-space-go { margin-top: .8rem; }
+.oh-city .oh-city-menu li { grid-template-columns: minmax(0, 1fr) auto auto; }
+.oh-city-menu em { align-self: center; grid-column: 2; grid-row: 1 / span 2; margin: 0 .3rem; }
+.oh-city-menu button { grid-column: 3; }
+.oh-city-heard { background: rgba(127, 233, 242, .09); border-left: 3px solid #7fe9f2; margin-top: .8rem; padding: .6rem .9rem; }
+.oh-city-under { margin: 1.3rem 0 .5rem; }
+.oh-city-loud { align-items: center; display: flex; gap: .8rem; margin-top: 1rem; }
+.oh-city-loud input { accent-color: #d6a54b; flex: 1; }
+
+.oh-city-map { background: #0a1115; display: grid; grid-template-columns: 21rem minmax(0, 1fr); inset: 0; position: absolute; }
+.oh-city-list { display: grid; align-content: start; gap: .35rem; overflow-y: auto; padding: 1rem; }
+.oh-city-list > header { align-items: center; display: flex; justify-content: space-between; margin-bottom: .3rem; }
+.oh-city-list h2 { font-size: 1.5rem; margin: 0; }
+.oh-city-list > small { margin: .7rem 0 .1rem; }
+.oh-city-plan { overflow: hidden; position: relative; }
+.oh-city-plan > canvas { display: block; }
+.oh-city-spot { background: none; border: 2px solid transparent; border-radius: 50%; cursor: pointer; height: 34px; margin: -17px 0 0 -17px; padding: 0; position: absolute; width: 34px; }
+.oh-city-spot:hover, .oh-city-spot:focus-visible { border-color: #fff; outline: none; }
+.oh-city-about { background: rgba(15, 19, 24, .95); border: 1px solid rgba(244, 241, 234, .16); border-radius: 14px; bottom: 1.2rem; max-width: 24rem; padding: 1rem 1.2rem; position: absolute; right: 1.2rem; }
+.oh-city-about .oh-space-go { margin-top: .8rem; }
+@media (max-width: 760px) { .oh-city-map { grid-template-columns: 1fr; grid-template-rows: 45% 55%; } .oh-city-list { order: 2; } .oh-city-keys { display: none; } .oh-city-corner, .oh-city-corner button, .oh-city-corner canvas { height: auto; width: 150px; } .oh-city-corner button, .oh-city-corner canvas { height: 150px; } .oh-city .oh-city-hint { bottom: 13rem; } }
+@media (prefers-reduced-motion: reduce) { .oh-city-dark, .oh-city-making-plan canvas + canvas, .oh-city-making > i { transition: none; } .oh-city-where { animation: none; } }

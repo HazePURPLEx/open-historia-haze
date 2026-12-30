@@ -16,7 +16,7 @@ export const createNet = () => {
   const layOf = (at, kind) => {
     const skin = kind === OF.shell || kind === OF.painted ? "plaster" : kind === OF.cloth || kind === OF.woven ? "cloth" : kind === OF.plain || kind === OF.own || kind === OF.ice ? as : null; if (!skin) return () => [0, 0, 0, 0, -1, 0];
     const far = (tell) => { let sum = 0, up = 0, last = tell(0); for (let n = 1; n <= 10; n += 1) { const p = tell(n / 10); sum += Math.hypot(p[0] - last[0], p[1] - last[1], p[2] - last[2]); up += Math.abs(p[1] - last[1]); last = p; } return [sum, up / (sum || 1)]; }, [wide] = [0.2, 0.5, 0.8].map((v) => far((u) => at(u, v))).sort((a, b) => b[0] - a[0])[0], [tall, up] = far((v) => at(0.31, v)), a = at(0, 0.5), b = at(1, 0.5), meets = Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < 1e-3, own = WIDE[skin];
-    return (u, v) => [u, v, (meets ? -1 : 1) * (wide / own), tall / own, SKINS.indexOf(skin) + (skin === as ? faint : 0), up];
+    return (u, v) => [u, v, (meets ? -1 : 1) * (wide / own), tall / own, SKINS.indexOf(skin) + (skin === as ? faint : kind === OF.shell ? 0.25 : 0), up];
   };
   const net = {
     /** What the next plain sheets are made of: a name of SKINS, or null for bare; `light`: only a breath of it, as on paint. */

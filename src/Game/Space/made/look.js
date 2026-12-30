@@ -25,13 +25,15 @@ vec3 skyAt(vec3 w){float y=max(w.y,0.);vec3 c=mix(rim,top,1.-exp(-y*3.4));float 
 vec3 hazed(vec3 c,vec3 at){vec3 v=at-eye;float off=length(v),low=exp(-max(0.,min(at.y,eye.y)-lowest)*thick.y*.6);vec3 w=v/max(off,.001);float k=max(1.-exp(-pow(off*thick.x,1.35)*low),smoothstep(5000.,8100.,length(v.xz))*(1.-wideOf.z));return mix(c,skyAt(vec3(w.x,abs(w.y)*.35,w.z)),k);}
 float netted(vec2 p){float a=texture2D(grain,p).r,b=texture2D(grain,p*1.31+.41).g;return pow(clamp(1.-abs(a-b)*4.2,0.,1.),6.);}
 vec3 wetted(vec3 c,vec3 at){if(at.y>=waterAt||eye.y<=waterAt)return c;vec3 v=at-eye;float down=waterAt-at.y,run=down*(1.+.75*(1.-abs(v.y)/length(v)));float net=netted(at.xz*.045+vec2(seconds*.010,-seconds*.007))+.6*netted(at.xz*.021-vec2(seconds*.005,seconds*.006));c*=1.+net*1.1*smoothstep(0.,.8,down)*exp(-down*.16)*smoothstep(220.,40.,length(v));c*=exp(-drink*run*1.3);return mix(c,milk*(1.-.30*smoothstep(4.,16.,down)),1.-exp(-.036*run));}
-vec3 shown(vec3 c){c*=thick.z;if(film>.5){c=max(c,vec3(0.));return c/(1.+.4*max(c.r,max(c.g,c.b)));}float l=max(c.r,max(c.g,c.b)),k=(l*(1.+l*.045))/(1.+l*.62);c*=k/max(l,1e-4)*1.32;float m=dot(c,vec3(.25,.6,.15));return clamp(mix(vec3(m),c,1.10),0.,1.);}`;
+vec3 shown(vec3 c){c*=thick.z;if(film>.5){if(!(c.r+c.g+c.b<1e6))c=vec3(0.);c=clamp(c,0.,400.);return c/(1.+.4*max(c.r,max(c.g,c.b)));}float l=max(c.r,max(c.g,c.b)),k=(l*(1.+l*.045))/(1.+l*.62);c*=k/max(l,1e-4)*1.32;float m=dot(c,vec3(.25,.6,.15));return clamp(mix(vec3(m),c,1.10),0.,1.);}`;
 const DITHER = "float dither_(){return fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));}";
 // (three.js turns its few looks into the shadow picture differently at every point, which shows as dots on plain surfaces. Here all are turned the same way.)
 const SHADOWS = ShaderChunk.shadowmap_pars_fragment.replaceAll("interleavedGradientNoise( gl_FragCoord.xy ) * PI2", "0.7");
 /** Whatever a world is drawn with: scene.js gives all of it the high graphics or takes them away. */
-const looksOf = new WeakMap(), noted = (material, all) => { if (!looksOf.has(all)) looksOf.set(all, new Set()); looksOf.get(all).add(material); material.addEventListener("dispose", () => looksOf.get(all).delete(material)); if (all.film.value > 0.5) material.defines = { ...material.defines, FINE: 1 }; return material; };
-export const refine = (all, on) => { all.film.value = on ? 1 : 0; for (const m of looksOf.get(all) || []) { m.defines = { ...m.defines }; if (on) m.defines.FINE = 1; else delete m.defines.FINE; m.needsUpdate = true; } };
+const looksOf = new WeakMap(); export const noted = (material, all) => { if (!looksOf.has(all)) looksOf.set(all, new Set()); looksOf.get(all).add(material); material.addEventListener("dispose", () => looksOf.get(all).delete(material)); material.userData.plainly = { ...material.defines }; defines_(material, all); return material; };
+const without = new WeakMap(), defines_ = (m, all) => { m.defines = { ...m.userData.plainly }; if (all.film.value > 0.5) { m.defines.FINE = 1; for (const one of without.get(all) || []) m.defines[one] = 1; } m.needsUpdate = true; };
+/** `leave`: names of pieces that are left out while high graphics are on (fine.js: NO_…), to measure what each costs. */
+export const refine = (all, on, leave = null) => { all.film.value = on ? 1 : 0; if (leave) without.set(all, leave); for (const m of looksOf.get(all) || []) defines_(m, all); };
 const patched = (material, all, key, { vertexHead, normal = "", place, head = "", colour, last = "" }) => {
   material.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, all, material.userData.own || {});

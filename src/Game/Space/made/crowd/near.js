@@ -6,25 +6,31 @@ import { NT as TURNS, SIZE } from "../../../../SceneMaker/js/move/rig.js";
 import { fitted } from "../look.js";
 import { thinned } from "../thinner.js";
 import { clipsFor } from "./moves.js";
+import { glowed } from "./figures.js";
 
-const NEAR = 8, LEAVES = 9.5, WANTS = 22, SOFT = 0.35;
-/** `folk`: arms/people.js createPeople's; `all`: made/scene.js's, for this world's air and light; `pack`: pack.js's; `most`: how many whole models at once; `rowOf(look)`: what `folk.fill` needs to know of somebody of that look, or null if there is no whole model. */
-export const createNear = ({ folk, all, pack, most = 8, rowOf }) => {
-  const bodies = [], clips = { her: clipsFor("her"), him: clipsFor("him") }, names = new Map(), other = new Float64Array(SIZE); let making = false, gone = false;
+const NEAR = 5, LEAVES = 6.5, WANTS = 22, SOFT = 0.35;
+/** `folk`: arms/people.js createPeople's; `all`: made/scene.js's, for this world's air and light; `pack`: pack.js's; `most`: how many whole models at once; `kept`: so many looks have theirs made by `ready`, before he walks, and none is made later (making one stops the page); without it they are made as he goes; `rowOf(look)`: what `folk.fill` needs to know of somebody of that look, or null if there is no whole model. */
+export const createNear = ({ folk, all, pack, most = 8, kept = 0, rowOf }) => {
+  const bodies = [], clips = { her: clipsFor("her"), him: clipsFor("him") }, names = new Map(), other = new Float64Array(SIZE); let making = false, gone = false, thins = [];
   for (const { clips: own } of Object.values(pack.moves)) for (const [name, clip] of Object.entries(own)) names.set(clip, name);
   const leaves = (body) => { if (body.who) { body.who.near = 0; body.who.body = null; body.who = null; } if (body.one) body.one.awaits = true; };
   const poses = (body) => (x) => { const { who } = body; if (!who) return; const own = clips[body.drawn], { view } = body.one; own[names.get(who.clip)].row(x, who.phase - Math.floor(who.phase), view); if (who.mix > 0 && who.clipB) { own[names.get(who.clipB)].row(other, who.phaseB - Math.floor(who.phaseB), view); const k = who.mix * who.mix * (3 - 2 * who.mix); for (let n = 0; n < SIZE; n += 1) x[n] += (other[n] - x[n]) * k; } x[TURNS] += who.look; };
   const make = (which, body) => {
     making = true; const row = { ...rowOf(pack.looks[which]), stays: true, x: 0, z: 0, turn: 0 }; if (body) { leaves(body); folk.leave(body.row); bodies.splice(bodies.indexOf(body), 1); } const it = { which, drawn: pack.looks[which].drawn, row, one: null, who: null, idle: 0 }; row.acts = { step() {}, pose: poses(it) }; bodies.push(it);
-    return folk.fill([row], () => {}, { awaits: true }).then(() => { if (gone) return; it.one = row.body; it.one.view.person.root.traverse((mesh) => { mesh.castShadow = false; for (const material of [mesh.material].flat()) fitted(material, all); mesh.userData.clear = true; /* (their shadow is the double's: figures.js) */ }); thinned(it.one.view.person.root).then((thin) => { it.thin = thin; }); }).finally(() => { making = false; });
+    return folk.fill([row], () => {}, { awaits: true }).then(() => { if (gone) return; it.one = row.body; it.one.view.person.root.traverse((mesh) => { mesh.castShadow = false; for (const material of [mesh.material].flat()) { glowed(material); fitted(material, all); } mesh.userData.clear = true; /* (their shadow is the double's: figures.js) */ }); thins.push(thinned(it.one.view.person.root).then((thin) => { it.thin = thin; })); }).finally(() => { making = false; });
   };
   return {
-    bodies, /** Makes those who are near where he begins, before he sees them. */ async ready(list, eye) { for (const one of nearest(list, eye).slice(0, most)) if (!bodies.some((it) => it.which === one.which) && rowOf(pack.looks[one.which])) await make(one.which); },
+    bodies, /** Makes those who are near where he begins, before he sees them, or with `kept` the first so many looks, all at once. `tell`: how far it is, 0 to 1. */
+    async ready(list, eye, tell = () => {}) {
+      const all = pack.looks.map((_, which) => ({ which })).filter(({ which }) => rowOf(pack.looks[which])), some = kept ? all.slice(0, kept) : nearest(list, eye).filter(({ which }) => rowOf(pack.looks[which])).slice(0, most); let n = 0;
+      const one = async ({ which }) => { if (!bodies.some((it) => it.which === which)) await make(which); n += 1; tell(n / some.length); }; if (kept) await Promise.all(some.map(one)); else for (const each of some) await one(each); await Promise.all(thins); thins = [];
+    },
+    /** All of them with the triangles for so far off, whoever they stand for: to show the graphics card each kind once. */ thin(far) { for (const body of bodies) body.thin?.(far); },
     /** Before figures.show: who is whom just now. */
     step(dt, list, camera) {
-      const eye = camera.position; let want = null, far = WANTS;
-      for (const one of list) { if (one.away || one.gone || one.fade < 1) { if (one.body) leaves(one.body); continue; } const d = Math.hypot(one.x - eye.x, one.y + 1.5 - eye.y, one.z - eye.z); if (one.body) { if (d > LEAVES) leaves(one.body); continue; } if (d < far && !bodies.some((it) => it.which === one.which) && rowOf(pack.looks[one.which])) { want = one; far = d; } if (d > NEAR) continue; const body = bodies.find((it) => it.which === one.which && it.one && !it.who); if (body) { body.who = one; one.body = body; one.near = 0; body.one.awaits = false; } }
-      if (want && !making && !gone) { if (bodies.length < most) make(want.which); else { const free = bodies.filter((it) => it.one && !it.who).sort((a, b) => b.idle - a.idle)[0]; if (free && free.idle > 4) make(want.which, free); } }
+      const eye = camera.position; let want = null, far = WANTS, on = 0; for (const { who } of bodies) if (who) on += 1;
+      for (const one of list) { if (one.away || one.gone || one.fade < 1) { if (one.body) leaves(one.body); continue; } const d = Math.hypot(one.x - eye.x, one.y + 1.5 - eye.y, one.z - eye.z); if (one.body) { if (d > LEAVES) leaves(one.body); continue; } if (d < far && !bodies.some((it) => it.which === one.which) && rowOf(pack.looks[one.which])) { want = one; far = d; } if (d > NEAR || (kept && on >= most)) continue; const body = bodies.find((it) => it.which === one.which && it.one && !it.who); if (body) { body.who = one; one.body = body; one.near = 0; body.one.awaits = false; on += 1; } }
+      if (want && !kept && !making && !gone) { if (bodies.length < most) make(want.which); else { const free = bodies.filter((it) => it.one && !it.who).sort((a, b) => b.idle - a.idle)[0]; if (free && free.idle > 4) make(want.which, free); } }
       for (const body of bodies) { const { who, one } = body; body.idle = who ? 0 : body.idle + dt; if (!who) continue; who.near = Math.min(1, who.near + dt / SOFT); Object.assign(one, { x: who.x, z: who.z, turn: who.turn }); }
       folk.step(dt, { threat: null, camera, reach: 40 }); for (const { who, one } of bodies) if (who) { one.view.group.position.y = who.y; one.view.group.updateMatrixWorld(true); who.body.thin?.(who.off); }
     },
