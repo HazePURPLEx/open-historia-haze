@@ -12,8 +12,9 @@ export const createLine = (tram, stations) => {
   return {
     line, round, many, stops, now, by: (id) => stops.find((one) => one.id === id) || null,
     /** Where train `k` is: [x, y, z, turn], and `s` along the line. */
-    at(k, seconds, to = [0, 0, 0, 0]) { const { legs, rest } = now(seconds), s = (((start + k * every + (legs + eased(rest)) * every) % (many * every)) + many * every) % (many * every); line.at(s, to); to.s = s; return to; },
-    all(seconds) { return Array.from({ length: many }, (_, k) => { const [x, , z, turn] = this.at(k, seconds); return [x, z, turn]; }); },
+    at(k, seconds, to = [0, 0, 0, 0], ahead = 0) { const { legs, rest } = now(seconds), s = (((start + k * every + (legs + eased(rest)) * every) % (many * every)) + many * every) % (many * every); line.at(s + ahead, to); to.s = s; return to; },
+    /** Those one sees: a line with `seen` runs in a tunnel before and after that. */ all(seconds) { const [from, to] = tram.seen || [0, Infinity]; return Array.from({ length: many }, (_, k) => { const p = this.at(k, seconds), [x, , z, turn] = p; return p.s >= from && p.s <= to ? [x, z, turn] : null; }).filter(Boolean); },
+    /** How long a train is, from its middle. */ half: Math.max(0, ...(tram.cars || []).map(([, ahead]) => ahead)) + 10,
     /** The train that stands at a station now, or is the next to: { k, wait: seconds until it halts there, stays }. Trains go one way along the line and begin again at its far end. */
     next(id, seconds) { const { n } = this.by(id), { legs, left, stays } = now(seconds), k = (((n - legs - 1) % many) + many) % many; return { k, wait: left, stays }; },
     /** The stations train `k` comes to after the one he is at, in order, with the seconds until each. */
