@@ -121,7 +121,7 @@ export default function FleetFlight({ fleet = "", weapon = "", kind, seen = null
       });
       // (A superweapon stands at a world: he sits down in it there, its bow to that world.)
       const sun = at && roundTheSun(at), first = async () => { if (!at) return roam.current.openOn(road); const its = sun ? await roam.current.open(at) : await placeToFly({ ...looks(at), towns: [] }); if (!sun) { stands.current = at; setDrives(false); } return facesIt(its, its_.room()); }, [made] = await Promise.all([first(), weapon ? null : convoyReady(designOf(today().world))]); if (gone) return; ships.current = ship.key;
-      fly.current = createFly(canvas.current, { place: made, calm: reduceMotionEnabled(), craft: ship, hear, hum: (much) => spaceSound().hole(much) }); if (weapon) fly.current.within = true; void roam.current.fill(); size(); fly.current.begin(); before = performance.now(); frame = requestAnimationFrame(turn); setStage("fly");
+      fly.current = createFly(canvas.current, { place: made, calm: reduceMotionEnabled(), craft: ship, hear, hum: (much) => spaceSound().hole(much) }); if (weapon) fly.current.within = true; size(); await fly.current.ready(); if (gone) return; void roam.current.fill(); fly.current.begin(); before = performance.now(); frame = requestAnimationFrame(turn); setStage("fly");
     })().catch((error) => { console.warn("[fleet]", error); if (!gone) setStage("none"); });
     const letGo = () => { held.current = {}; away = true; }, back = () => { away = false; }, onMove = (event) => {
       const { movementX: right, movementY: up } = event, small = Math.abs(right) < 400 && Math.abs(up) < 400, { eyes } = held.current; if (latest.current.mode !== "in") return;
