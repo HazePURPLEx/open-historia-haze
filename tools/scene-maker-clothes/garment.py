@@ -193,10 +193,15 @@ def finish(who,key,V,F_,lab,up=None,target=9000,light=3000,size=1024,fabric='cot
     if shade is not None and isinstance(r,tuple): sx=sx+r[1]; sy=sy+r[2]
     M=np.stack([np.clip(sx/3+.5,0,1),np.clip(sy/3+.5,0,1),ao,sh],2); M[~ok]=(.5,.5,1,.5)
     for e in flats:   # their own light and dark: how open they are, and what was painted on them (sh, one number a point)
-        Ne=normals(e['V'],e['F']); ae=np.clip(occlusion(e['V'],Ne,[(V,F_),body_low(who)]+[(q['V'],q['F']) for q in extra_parts])/np.quantile(a,.93),0,1); r_,h_=raster(e['uv'],e['F'],np.c_[ae,e.get('sh',np.zeros(len(ae)))+.5],size); k_=(h_>=0)&~ok; M[k_,0]=M[k_,1]=.5; M[k_,2]=r_[k_,0]; M[k_,3]=r_[k_,1]; ok=ok|k_
+        Ne=normals(e['V'],e['F']); ae=np.clip(occlusion(e['V'],Ne,[(V,F_),body_low(who)]+[(q['V'],q['F']) for q in extra_parts])/np.quantile(a,.93),0,1); r_,h_=raster(e['uv'],e['F'],np.c_[ae,e.get('sh',np.zeros(len(ae)))+.5],size); k_=(h_>=0)&~ok; M[k_,0]=M[k_,1]=.5; M[k_,2]=r_[k_,0]; M[k_,3]=r_[k_,1]
+        if e.get('paint'): q_=raster(e['uv'],e['F'],e['flat'],size)[0][k_]; a_,b_,c_=e['paint'](q_[:,0],q_[:,1]); M[k_,3]=np.clip(M[k_,3]+a_,0,1); M[k_,0]=np.clip(.5+b_,0,1); M[k_,1]=np.clip(.5+c_,0,1)
+        ok=ok|k_
     M=grow(M,ok,12)
     M=M[::1]; mn=f'{who}.{key}.webp'; nb_=quads([M[...,i] for i in range(4)],OUT+mn,q) if save else 0
     # hems: the edge is turned in, so cloth has a thickness
+    hid=[np.zeros(len(low),bool),np.zeros(len(lo2),bool)]
+    for e in extra_parts:   # what is right under a pocket is never seen, and came through it wherever something pressed on both: the page leaves it out (`hid`, `hidL`: a bit for every triangle)
+        if e.get('hides') is not None: near_=cKDTree(e['V'][e['hides']]).query(P[gi])[0]<.014; hid=[a_|near_[t_].all(1) for a_,t_ in zip(hid,(low,lo2))]
     I=low.copy(); pos=P.copy(); V_=gi.copy(); U=cuv.copy(); PT=cpt.copy(); I2=lo2.copy()
     if hem:
         gt=gi[low]; ad=[]; behind=[]
@@ -264,7 +269,9 @@ def finish(who,key,V,F_,lab,up=None,target=9000,light=3000,size=1024,fabric='cot
     fu=np.full(len(V_),-1); fl=I.ravel(); _,fi=np.unique(fl,return_index=True); od=fl[np.sort(fi)]; rest=np.setdiff1d(np.unique(I2),od); od=np.concatenate([od,rest]).astype(int); fu[od]=np.arange(len(od)); I=fu[I]; I2=fu[I2]; V_=V_[od];U=U[od];PT=PT[od]
     g2=np.full(len(pos),-1); _,fi=np.unique(V_,return_index=True); go=V_[np.sort(fi)]; g2[go]=np.arange(len(go)); pos=pos[go]; V_=g2[V_]; GW=None if GW is None else GW[go]
     if NEW and hem and behind: bh=np.concatenate(behind).astype(int); bh=bh[g2[bh[:,0]]>=0]; assert (g2[bh[:,:4]]>=0).all(); K.add('behind',g2[bh[:,:4]],'d16'); K.add('behindW',bh[:,4:].astype(np.uint8))
-    K.add('pos',pos,'q16',6e-5); K.add('V',V_[:,None],'d16'); K.add('uv',np.round(np.clip(U,0,1)*32767).astype(np.int64)[:,:],'d16'); K.add('I',I,'tri'); K.add('L',I2,'tri'); 
+    K.add('pos',pos,'q16',6e-5); K.add('V',V_[:,None],'d16'); K.add('uv',np.round(np.clip(U,0,1)*32767).astype(np.int64)[:,:],'d16'); K.add('I',I,'tri'); K.add('L',I2,'tri')
+    if hid[0].any(): K.add('hid',np.packbits(np.r_[hid[0],np.zeros(len(I)-len(hid[0]),bool)],bitorder='little')); K.add('hidL',np.packbits(np.r_[hid[1],np.zeros(len(I2)-len(hid[1]),bool)],bitorder='little'))
+
     if NEW: fn_=normals(V,F_); K.add('tn',np.round(fn_[cKDTree(V).query(pos)[1]]*127).astype(np.int8))   # which way is out at each point, for the hems that are turned in as well
     fr_=np.zeros(len(g2),np.uint8); b=len(P)+(sum(2*len(r) for r in loops(gi[low])) if hem else 0)
     for ep in extra_parts: fr_[b:b+len(ep['V'])]=1 if ep.get('free') else 0; b+=len(ep['V'])

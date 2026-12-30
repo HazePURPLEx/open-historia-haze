@@ -19,4 +19,4 @@ export const iceOf = ([low, mid, high, patch]) => { const white = mix(high, [0.8
   // (Light goes some way into old ice before it comes back.)
   glow_=(${three(blue)}*wall_*(.5+run_)+${three(blue)}*.5*clear_)*.09;
   // (From high up it has the colours of the world as it is seen from space, or it changes at once where one picture takes over from the other.)
-  float up_=smoothstep(1500.,14000.,length(cameraPosition+vec3(0.,globe,0.))-globe);c=mix(c,min(map_*1.45,1.),up_);glow_*=1.-up_;rough_=mix(rough_,1.,up_);}`; };
+  float up_=smoothstep(1500.,14000.,length(cameraPosition+vec3(0.,globe,0.))-globe);c=mix(c,map_*1.45,up_);glow_*=1.-up_;rough_=mix(rough_,1.,up_);}`; };

@@ -9,6 +9,7 @@ import { JSON_URLS, getNationFlags, getNationTags, getPrimedScenarioRegionCatalo
 import { useActiveFeatures } from "../../runtime/gameFeatures.js";
 import { groupsOnTerritory, isPersonGroup, normalizeGroups, playerGroupKey, playerIsPerson } from "../../runtime/groups.js";
 import { homeCountriesOf, normalizePerson } from "../../runtime/person.js";
+import { isContactNotCountry } from "../../runtime/contacts.js";
 import { moveHome } from "./moveHome.js";
 import { feelingOf, sumsOf } from "../../runtime/countrySums.js";
 import { CountryTab } from "./power/CountryTab.jsx";
@@ -752,7 +753,7 @@ const PersonOverview = ({ world, name }) => {
     const groups = normalizeGroups(world?.groups);
     const description = groups[playerGroupKey(world, name)]?.description || "";
     const person = normalizePerson(world?.person);
-    const homes = homeCountriesOf(world).filter((country) => country.toLowerCase() !== String(name).toLowerCase());
+    const homes = homeCountriesOf(world).filter((country) => country.toLowerCase() !== String(name).toLowerCase() && !isContactNotCountry(world, country));
     const [moving, setMoving] = useState(false);
     const [choice, setChoice] = useState("");
     const [busy, setBusy] = useState(false);
