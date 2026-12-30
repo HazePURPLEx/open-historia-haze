@@ -4,3 +4,5 @@
 - **Power, The country, and the map's card:** Taiwan's next election said "Next election date unknown: Next election schedule was not established by this result." Where nobody knows the day the line is left out (`electionSchedule.js` `electionWhen`). What the AI reads of it (`electionScheduleLabel`) is as it was.
 
 Found by reading the Power pages of all 200 countries and the map's cards of all 202. Nothing else in them reads wrong.
+
+![Taiwan, without the note](small-slips.jpg)
