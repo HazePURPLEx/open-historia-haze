@@ -10,7 +10,7 @@ const n = (v) => (Number.isInteger(v) ? `${v}.` : String(v));
 export const TIDES = Object.freeze([15.5, 12.4]);
 export const STONE_VERTEX = "vPillar=pillar;";
 /** Columns go down into level ground slowly, over more than half of the way out to where that takes their place: so there is no line where they end. */
-export const STONE_SINKS = "mix(.78,.42,step(.2,pillar.z))";
+export const STONE_SINKS = "mix(.78,.50,step(.2,pillar.z))";
 export const STONE_HEAD = `${PLATES}
 vec2 own_lean=vec2(0.);
 // The column under a place: x and z what it was thrown, y how far it is to its edge, in metres.
@@ -44,9 +44,9 @@ export const STONE = `{float side_=step(.75,vPillar.z),top_=step(.2,vPillar.z)*(
     its*=1.+.25*rim_*(.5+g2);its*=1.-.62*smoothstep(max(.035,w_*.9),0.,edge_)*smoothstep(.7,.15,w_)*mix(.6,1.,plate_1);
     // Hair cracks over the tops.
     float crack_=abs(texture2D(grain,g*.31+luck_*5.).g*.6+a2.b*.4-.5);its*=1.-.55*smoothstep(.014,.003,crack_)*smoothstep(.03,.006,w_);
-    its*=1.-.60*clamp(shut_/1.1,0.,1.)-.35*plain_*vOwn.x;
+    its*=1.-.60*clamp(shut_/1.1,0.,1.)-(.35+.30*smoothstep(250.,700.,off))*plain_*vOwn.x;
     // (Where the columns aren't drawn one by one, one would still see their sides, looking along them, and against the light those are dark; and here and there some stand higher than the rest. The last ones that are drawn have sunk into the level ground: columnShapes.js CLOSE.)
-    float alone_=plain_>.5?1.:by_>1.5?0.:smoothstep(55.,104.,off);if(alone_>0.){vec3 v_=normalize(vAt-cameraPosition);float low_=1.-smoothstep(.03,.42,-v_.y),to_=.5+.5*dot(normalize(v_.xz+1e-5),normalize(toSun.xz+1e-5)),k_=smoothstep(14000.,3000.,off)*alone_;vec4 l1_=texture2D(grain,mat2(.8,-.6,.6,.8)*g*.0335),l2_=texture2D(grain,mat2(.6,.8,-.8,.6)*g*.1205);its*=mix(1.,mix(.60,.30,to_)*(.62+.80*smoothstep(.30,.70,l1_.g*.55+l2_.r*.45)),low_*k_)*mix(1.,.88,k_);}
+    float alone_=plain_>.5?1.:by_>1.5?0.:smoothstep(55.,110.,off);if(alone_>0.){vec3 v_=normalize(vAt-cameraPosition);float low_=1.-smoothstep(.03,.42,-v_.y),to_=.5+.5*dot(normalize(v_.xz+1e-5),normalize(toSun.xz+1e-5)),k_=smoothstep(14000.,3000.,off)*alone_;vec4 l1_=texture2D(grain,mat2(.8,-.6,.6,.8)*g*.0335),l2_=texture2D(grain,mat2(.6,.8,-.8,.6)*g*.1205);its*=mix(1.,mix(.60,.30,to_)*(.62+.80*smoothstep(.30,.70,l1_.g*.55+l2_.r*.45)),low_*k_)*mix(1.,.88,k_);}
   }else{
     // Seams run across a column every step or so; what fell away left it a little narrower there.
     float line_=hy/(.62+.55*own2_)+own2_*7.,j_=.5-abs(fract(line_)-.5);uint h_=sown_(ivec2(int(mod(floor(line_),997.)),int(luck_*255.)),73);joint_=smoothstep(.05,.0,j_)*step(.35,float(h_&255u)/255.)*smoothstep(.20,.03,w_)*one_;its*=1.-.55*joint_;
@@ -57,14 +57,14 @@ export const STONE = `{float side_=step(.75,vPillar.z),top_=step(.2,vPillar.z)*(
     if(plate_1>.5){its*=1.-.18*smoothstep(.5,1.5,w_);rough2.x+=-face_*2.1*one_*smoothstep(.9,.3,w_)+(luck_-.5)*.8*one_;}
   }
   // Salt, where the highest tides stood.
-  its=mix(its,vec3(.43,.41,.37),(smoothstep(1.5,.0,abs(tide_-${n(TIDES[0])}))*.55+smoothstep(.8,.0,abs(tide_-${n(TIDES[1])}))*.32)*smoothstep(.25,.62,g1*.5+b_*.5)*smoothstep(9000.,3000.,off));
+  its=mix(its,vec3(.43,.41,.37),(smoothstep(1.5,.0,abs(tide_-${n(TIDES[0])}))*.55+smoothstep(.8,.0,abs(tide_-${n(TIDES[1])}))*.32)*smoothstep(.25,.62,g1*.5+b_*.5)*smoothstep(9000.,3000.,off)*(1.-.85*plain_*(1.-wall_)*smoothstep(.05,.3,vOwn.x)*smoothstep(250.,700.,off)));
   its*=vec3(.86,.95,1.08)*shine_*mix(1.,.50,wet_);
   // Weed and crusts, as far up as the sea comes every day.
   its=mix(its,vec3(.052,.060,.030)*(.6+g2),smoothstep(1.7,.3,tide_)*smoothstep(.45,.75,a1.g*.6+a2.b*.4+.08)*.55);
   float film_=0.;
   // Rain stands in some of the tops, and in hollows of all of them that the spray reaches.
-  if(top_>.5&&off<160.){float in_=edge_+.42*(a1.b-.5)+.22*(a2.g-.5),pool_=step(.50,own2_)*smoothstep(.20,.225,in_-.10*fract(luck_*3.7))*smoothstep(-.05,.35,hy)*smoothstep(.9,.2,shut_);film_=pool_*smoothstep(160.,90.,off);its*=1.-.45*film_;rough2*=1.-.97*film_;own_lean*=1.-film_;}
-  float damp_=max(wet_,.30*smoothstep(.60,.74,a1.r*.5+a2.g*.5)*(1.-wall_))*(1.-film_);
+  if(top_>.5&&off<105.){float in_=edge_+.42*(a1.b-.5)+.22*(a2.g-.5),pool_=step(.50,own2_)*smoothstep(.20,.225,in_-.10*fract(luck_*3.7))*smoothstep(-.05,.35,hy)*smoothstep(.9,.2,shut_);film_=pool_*smoothstep(105.,50.,off);its*=1.-.45*film_;rough2*=1.-.97*film_;own_lean*=1.-film_;}
+  float damp_=max(wet_,.30*smoothstep(.60,.74,a1.r*.5+a2.g*.5)*(1.-wall_))*(1.-film_)*(1.-.85*plain_*smoothstep(.02,.2,vOwn.x)*smoothstep(250.,700.,off));
   // From far off it has the colour the picture from space has there.
   its=mix(its,vHue*(.72+.35*vast.r+.25*wide.r),plain_*smoothstep(2500.,14000.,off)*.8);
   // (What the sunlit stone round about throws back: without it a cliff in the shade is black.)

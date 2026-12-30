@@ -34,7 +34,7 @@ export const makePiece = (heights, name) => {
   // (On a world of plates the ground itself depends on how far apart its points lie: what the coarser piece has at every second of them is asked for, or its edge would stand over or under this one like a wall.)
   let rough = high; if (near && cut > 0) { rough = Float64Array.from(high); for (let j = 0; j <= SIDE; j += 2) for (let i = 0; i <= SIDE; i += 2) { const n = (j + 1) * wide + i + 1; rough[n] = heights.at(places[n * 3], places[n * 3 + 1], places[n * 3 + 2], step * 2).high; } }
   middleOf(face, cut, i0, j0, middle); const mid = radius + high[((SIDE >> 1) + 1) * wide + (SIDE >> 1) + 1]; for (let n = 0; n < 3; n += 1) middle[n] *= mid;
-  const at = (n, a) => places[n * 3 + a] * (radius + high[n]) - middle[a], sx = (((-1 + i0 * s) * Q * radius) % PERIOD + PERIOD) % PERIOD, sy = (((-1 + j0 * s) * Q * radius) % PERIOD + PERIOD) % PERIOD, range = long * 2 * (heights.columns && cut === cutsOf(radius) ? CLOSE : REACH);
+  const at = (n, a) => places[n * 3 + a] * (radius + high[n]) - middle[a], sx = (((-1 + i0 * s) * Q * radius) % PERIOD + PERIOD) % PERIOD, sy = (((-1 + j0 * s) * Q * radius) % PERIOD + PERIOD) % PERIOD, range = long * 2 * ((heights.columns && CLOSE[cutsOf(radius) - cut]) || REACH);
   for (let j = 0; j <= SIDE; j += 1) for (let i = 0; i <= SIDE; i += 1) {
     const n = (j + 1) * wide + i + 1, o = j * row + i, ax = at(n + 1, 0) - at(n - 1, 0), ay = at(n + 1, 1) - at(n - 1, 1), az = at(n + 1, 2) - at(n - 1, 2), bx = at(n + wide, 0) - at(n - wide, 0), by = at(n + wide, 1) - at(n - wide, 1), bz = at(n + wide, 2) - at(n - wide, 2); let nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
     position[o * 3] = at(n, 0); position[o * 3 + 1] = at(n, 1); position[o * 3 + 2] = at(n, 2); normal[o * 3] = nx; normal[o * 3 + 1] = ny; normal[o * 3 + 2] = nz; over_[o] = Math.min(99, high[n] - water[n]); spot[o * 2] = sx + i * step; spot[o * 2 + 1] = sy + j * step;
@@ -64,12 +64,12 @@ export const sheetOf = () => { const out = []; for (let j = 0; j < SIDE; j += 1)
 
 /** Which pieces are to be seen from a place: `eye` [x, y, z] in metres from the globe's middle; `over`: how high he is over the ground below him; `has(name)`: whether a piece is there.
     Gives { show: [names], want: [[name, how much it is wanted]], under: [those it needs to have to get there, seen or not] }. Where a piece isn't there yet, the coarser one stays. */
-export const choose = ({ eye, over, radius, cuts, has, least = -9000, most = 12000, reach = REACH, close = reach }) => {
+export const choose = ({ eye, over, radius, cuts, has, least = -9000, most = 12000, reach = REACH, close = [] }) => {
   const show = [], want = [], under = [], far = Math.hypot(...eye), dir = eye.map((v) => v / far), low = radius + least, sees = Math.min(90000 + over * 14, Math.sqrt(Math.max(0, far * far - low * low)) + Math.sqrt((radius + most) ** 2 - low * low)), m = [0, 0, 0];
   const away = (face, cut, i, j) => { middleOf(face, cut, i, j, m); const off = Math.acos(Math.max(-1, Math.min(1, m[0] * dir[0] + m[1] * dir[1] + m[2] * dir[2]))) * radius; return Math.hypot(Math.max(0, off - longOf(cut, radius) * 0.72), over); };
   const visit = (face, cut, i, j) => {
     const long = longOf(cut, radius), d = away(face, cut, i, j), name = nameOf(face, cut, i, j); if (cut > 1 && d > sees) return;
-    if (cut < cuts && d < long * (cut === cuts - 1 ? close : reach)) { const four = [[i * 2, j * 2], [i * 2 + 1, j * 2], [i * 2, j * 2 + 1], [i * 2 + 1, j * 2 + 1]]; let all = true; for (const [a, b] of four) { const its = nameOf(face, cut + 1, a, b); if (!has(its)) { all = false; want.push([its, long / (d + long) + 1 / (cut + 1)]); } } if (all) { for (const [a, b] of four) under.push(nameOf(face, cut + 1, a, b)); for (const [a, b] of four) visit(face, cut + 1, a, b); return; } }
+    if (cut < cuts && d < long * (close[cuts - cut - 1] || reach)) { const four = [[i * 2, j * 2], [i * 2 + 1, j * 2], [i * 2, j * 2 + 1], [i * 2 + 1, j * 2 + 1]]; let all = true; for (const [a, b] of four) { const its = nameOf(face, cut + 1, a, b); if (!has(its)) { all = false; want.push([its, long / (d + long) + 1 / (cut + 1)]); } } if (all) { for (const [a, b] of four) under.push(nameOf(face, cut + 1, a, b)); for (const [a, b] of four) visit(face, cut + 1, a, b); return; } }
     if (has(name)) show.push(name); else want.push([name, 9]);
   };
   for (let face = 0; face < 6; face += 1) visit(face, 0, 0, 0); return { show, want, under };

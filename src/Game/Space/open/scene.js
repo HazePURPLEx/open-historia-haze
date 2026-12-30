@@ -24,7 +24,7 @@ import { veinsOf } from "./veins.js";
 import { CLOSE } from "./columnShapes.js";
 import { choose, cutsOf, leftBehind, netOf, REACH, sheetOf } from "./tiles.js";
 
-const KEEP = 900, HEAVY = 300; // (So many pieces at most, and so many of those that are heavy: whose columns are drawn one by one.)
+const KEEP = 900, HEAVY = 220; // (So many pieces at most, and so many of those that are heavy: whose columns are drawn one by one.)
 // The ground itself is walk/groundLook.js, as he sees it close up. Here it is told where on the globe each point lies (so that its grain stays where it is, whatever everything is counted from),
 // where anything grows, and further off it takes the colour the picture from space has there. (White without a colour is snow, smooth and without grain; pale sand isn't.)
 export { changed } from "./changed.js";
@@ -92,9 +92,9 @@ export const createOpen = ({ crew, radius, all, look, seaTint = [1, 1, 1], theme
     round(eye, over, most = 3) {
       let fresh = 0; for (let one; fresh < most && (one = crew.take()); fresh += 1) take(one);
       if (!fresh && last && Math.hypot(eye.x - last.x, eye.z - last.z) < 0.6 + over * 0.02 && Math.abs(over - last.over) < 0.3 + over * 0.03) return still;
-      last = { x: eye.x, z: eye.z, over }; count += 1; const at = level.set(eye.x, eye.y + base + radius, eye.z).applyQuaternion(site.turn), { show, want, under } = choose({ eye: [at.x, at.y, at.z], over: Math.max(0, over), radius, cuts, close: theme?.columns ? CLOSE : undefined, has: (name) => pieces.has(name) });
+      last = { x: eye.x, z: eye.z, over }; count += 1; const at = level.set(eye.x, eye.y + base + radius, eye.z).applyQuaternion(site.turn), { show, want, under } = choose({ eye: [at.x, at.y, at.z], over: Math.max(0, over), radius, cuts, close: theme?.columns ? CLOSE : [], has: (name) => pieces.has(name) });
       for (const one of pieces.values()) for (const mesh of one.meshes) mesh.visible = false; for (const name of under) pieces.get(name).used = count; for (const name of show) { const one = pieces.get(name); one.used = count; for (const mesh of one.meshes) mesh.visible = true; }
-      if (mirror && theme?.columns) mirrored = choose({ eye: [at.x, at.y, at.z], over: Math.max(0, over), radius, cuts, reach: REACH / 2, close: CLOSE / 2, has: (name) => pieces.has(name) }).show.map((name) => pieces.get(name));
+      if (mirror && theme?.columns) mirrored = choose({ eye: [at.x, at.y, at.z], over: Math.max(0, over), radius, cuts, reach: REACH / 2, close: CLOSE.map((v) => v / 2), has: (name) => pieces.has(name) }).show.map((name) => pieces.get(name));
       want.sort((a, b) => b[1] - a[1]); crew.ask(want.map(([name]) => name)); still = want.length;
       if (pieces.size > KEEP) for (const name of leftBehind([...pieces.values()].map((one) => [one.name, one.used]), count, KEEP)) drop(pieces.get(name));
       const heavy = [...pieces.values()].filter((one) => one.heavy); if (heavy.length > HEAVY) for (const one of heavy.filter((it) => count - it.used > 20).sort((a, b) => a.used - b.used).slice(0, heavy.length - HEAVY)) drop(one);

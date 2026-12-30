@@ -3,21 +3,21 @@
 // next ones only the cliffs and what lies at their feet are drawn so, since of the rest nothing but its tops is seen from there; and from some way off whole bundles of columns stand for the single ones. Made beside the picture (worker.js). Pure.
 import { DEEP, sown, standsAt, standsOut, WIDE } from "./columns.js";
 
-/** How many sizes of pieces have columns, the finest first; how far under the sea they still count, in metres; what `broad` is counted in, in metres; and how long a side can be, in metres; and how far off, in sides of the next size, the finest pieces are cut (tiles.js REACH for all others): they are the heaviest by far. */
-export const SIZES = 6, UNDER = 9, FAR = 160, LONG = 1.6, CLOSE = 1.2;
+/** How many sizes of pieces have columns, the finest first; how far under the sea they still count, in metres; what `broad` is counted in, in metres; and how long a side can be, in metres; and how far off, in sides of the next size, the two finest sizes of pieces are cut (tiles.js REACH for all others): they are the heaviest by far. */
+export const SIZES = 6, UNDER = 9, FAR = 160, LONG = 1.6, CLOSE = Object.freeze([1.1, 1.6]);
 /** How steep a square of the ground must be for its columns to be drawn where not all are, and how much of a cliff may stand over it. */
-const STEEP = 0.8, FOOT = 0.22, REACH = 1.45;
-/** Up to which size what lies at the foot of a cliff has columns too: further off nothing but its tops would be seen, and those the ground is painted with. */
+const STEEP = 0.8, FOOT = 0.22, SLOPE = 0.24, REACH = 1.45;
+/** Up to which size all that lies at the foot of a cliff has columns too: further off only where it slopes (SLOPE), since of what is level nothing but its tops would be seen, and those the ground is painted with. */
 export const FEET = 2;
 // (A bundle says how wide it is as well: columnLook.js sees single columns on it.)
 // (ONE: the top of a single column in any but the finest pieces: how far it is to its edge is not told there but looked for, as on plain ground.)
 const TOP = 128, ONE = 136, SIDE_ = 255;
 /** How many times as wide as a column the bundles are in pieces of a size, the finest 0. */
 export const bundled = (size) => (size < 2 ? 1 : 2 ** size);
-/** Which squares of a net have columns. `of(i, j)`: { high: over the sea, wall, free } of a point; `size`: how long a square is in metres; `all`: whether level ones have them too; `feet`: whether those at the foot of a cliff do. */
+/** Which squares of a net have columns. `of(i, j)`: { high: over the sea, wall, free } of a point; `size`: how long a square is in metres; `all`: whether level ones have them too; `feet`: whether level ones at the foot of a cliff do. */
 export const pillared = (of, i, j, by, size, all, feet = true) => {
   let least = Infinity, most = -Infinity, wall = 0; for (let n = 0; n < 4; n += 1) { const [high, foot, free] = of(i + (n & 1) * by, j + (n >> 1) * by); if (free < 0.02) return false; if (high < least) least = high; if (high > most) most = high; if (foot > wall) wall = foot; }
-  return most > -UNDER && (all || most - least > STEEP * size || (feet && wall > FOOT && most > -2));
+  return most > -UNDER && (all || most - least > STEEP * size || (wall > FOOT && most > -2 && (feet || most - least > SLOPE * size)));
 };
 /** `top(i, j)`: how high the column of a cell stands, in metres over the world's zero; `x`, `y`: where the net begins on its face, in metres, `step`: how long its squares are, `side`: how many there are; `has(i, j)`: which of them have columns; `range`: how far off that takes its place;
     `fine`: these are the finest pieces; `level(x, y)`: how high the coarser ground lies there, or null where it has columns. `strays(x, y)`: whether one that stands well over the others (columns.js standsOut) is drawn there though the square has none. `put(x, y, high, out)`: where a point of the face lies in the piece; `spot`: { x, y }: what is counted there for the grain. Gives { position, normal, spot, low, pillar, broad, index }, or null where there are none. */
