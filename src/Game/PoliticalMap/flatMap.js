@@ -106,7 +106,7 @@ export const createFlatMap = (canvas, { men = null, ball: makeBall = null, onNoB
       onDraw?.(performance.now() - from);
       return;
     }
-    const state = { ...shown, ...watched, ground: ground || view.ball, hover, lift, pulse, phone: phone(), off: [...off(), ...bars()], pointer: hoverAt, names, scene: scene.wars.length ? scene : null };
+    const state = { ...shown, ...watched, ground: ground || view.ball, hover, lift, pulse, phone: phone(), off: [...off(), ...bars()], bars: bars(), pointer: hoverAt, names, scene: scene.wars.length ? scene : null };
     if (view.ball) { dress(state); ball.draw(view); turns = paint(g, model, view, { ...state, part: "words" }); } else turns = paint(g, model, view, state);
     if (shown.turf && !view.ball) for (const one of turns) paintTurf(g, one, shown.turf, model.province.get(shown.turf.city.province).shape, streetOn || shown.turf.open, shown.him);
     if (plotsOn()) { plots.look(view); if (shown.own?.length) paintOwn(g, view, shown.own); if (plotOn && plotOn.id !== shown.plot?.id) paintPlot(g, view, plotOn); if (shown.plot) paintPlot(g, view, shown.plot, { open: true }); }

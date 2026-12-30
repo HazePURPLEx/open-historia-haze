@@ -109,7 +109,7 @@ const peopleIn = (id) => tableProvince(id)?.people || 0;
 const BUILT = { memory, colours: COLOURS_FIRST, people: peopleIn };
 const startOf = (game) => String(game?.startDate ?? "");
 // The bars of the game that lie over the map (GameUI/menu/Menu.jsx, time.jsx), and the map's own.
-const BARS = ".oh-menu-button,.oh-along,.oh-clear-date,.oh-live-buttons,.oh-flat-layers,.oh-flat-where>nav,.oh-under-path,.oh-flat-zoom";
+const BARS = ".oh-menu-button,.oh-along,.oh-clear-date,.oh-live-buttons,.oh-flat-layers,.oh-flat-where>nav,.oh-under-path,.oh-flat-watch,.oh-flat-key,.oh-flat-zoom";
 // The mouse wheel goes along the row of colours where it is too long for the room it has (Events and a card open in a small window).
 const alongRow = (event) => { if (!event.shiftKey && Math.abs(event.deltaY) > Math.abs(event.deltaX)) event.currentTarget.scrollLeft += event.deltaY; };
 const PULSE_MOST = 60, NEAR_KM = 25, LEFT_MS = 300, TOWN_PX = 14, INTO_K = 8;
