@@ -6,9 +6,10 @@ import { nextTask } from "../../../runtime/nextTask.js";
 import { sceneReady, screenReady } from "../zoom/madeReady.js";
 
 const SOME = 14, OWN = 31;   // (so many things at a time, on a layer nothing else uses)
-/** `screen`: the scene is drawn straight on to the screen, and not into a picture of its own (film.js). */
-export const prepared = async ({ renderer, scene, camera, screen = false, gone = () => false, tell = () => {} }) => {
+/** `screen`: the scene is drawn straight on to the screen, and not into a picture of its own (film.js); `first()`: draws the whole picture once. */
+export const prepared = async ({ renderer, scene, camera, screen = false, first = () => {}, gone = () => false, tell = () => {} }) => {
   if (screen) await screenReady(renderer, scene, camera, { pictures: true, gone }); else await sceneReady(renderer, scene, camera, { gone }); if (gone()) return; tell(0.6);
+  first(); await nextTask(); // (A whole picture: the shadows are there from then on, and everything else asks for them.)
   const list = [], lamps = []; scene.traverse((one) => { if (one.isMesh || one.isPoints || one.isLine) list.push(one); if (one.isLight) lamps.push(one); }); const small = screen ? null : new WebGLRenderTarget(8, 8, { type: HalfFloatType, stencilBuffer: true });
   for (let at = 0; at < list.length && !gone(); at += SOME) {
     const some = list.slice(at, at + SOME), hidden = [], culled = some.filter((one) => one.frustumCulled), was = renderer.getRenderTarget(), { mask } = camera.layers, clears = renderer.autoClear;

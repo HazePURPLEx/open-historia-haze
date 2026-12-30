@@ -19,10 +19,10 @@ export const createNear = ({ folk, all, pack, most = 8, kept = 0, rowOf }) => {
     return folk.fill([row], () => {}, { awaits: true }).then(() => { if (gone) return; it.one = row.body; it.one.view.person.root.traverse((mesh) => { mesh.castShadow = false; for (const material of [mesh.material].flat()) fitted(material, all); mesh.userData.clear = true; /* (their shadow is the double's: figures.js) */ }); thins.push(thinned(it.one.view.person.root).then((thin) => { it.thin = thin; })); }).finally(() => { making = false; });
   };
   return {
-    bodies, /** Makes those who are near where he begins, before he sees them, or with `kept` the looks that are seen most in the streets. `tell`: how far it is, 0 to 1. */
+    bodies, /** Makes those who are near where he begins, before he sees them, or with `kept` the first so many looks, all at once. `tell`: how far it is, 0 to 1. */
     async ready(list, eye, tell = () => {}) {
-      const often = new Map(); for (const { which } of list) often.set(which, (often.get(which) || 0) + 1); const wants = (kept ? [...often].sort((a, b) => b[1] - a[1]).map(([which]) => ({ which })) : nearest(list, eye).slice(0, most)).filter(({ which }) => rowOf(pack.looks[which]));
-      const some = kept ? wants.slice(0, kept) : wants; for (const [n, one] of some.entries()) { if (!bodies.some((it) => it.which === one.which)) await make(one.which); tell((n + 1) / some.length); if (gone) return; } await Promise.all(thins); thins = [];
+      const all = pack.looks.map((_, which) => ({ which })).filter(({ which }) => rowOf(pack.looks[which])), some = kept ? all.slice(0, kept) : nearest(list, eye).filter(({ which }) => rowOf(pack.looks[which])).slice(0, most); let n = 0;
+      const one = async ({ which }) => { if (!bodies.some((it) => it.which === which)) await make(which); n += 1; tell(n / some.length); }; if (kept) await Promise.all(some.map(one)); else for (const each of some) await one(each); await Promise.all(thins); thins = [];
     },
     /** All of them with the triangles for so far off, whoever they stand for: to show the graphics card each kind once. */ thin(far) { for (const body of bodies) body.thin?.(far); },
     /** Before figures.show: who is whom just now. */
