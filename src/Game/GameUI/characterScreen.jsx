@@ -120,8 +120,10 @@ export const CharacterHeader = ({ name, sheet, person, home, date, fortune, fmt,
         {counts.length > 0 && <div className="oh-sheet-counts">{counts.map((stat) => <span key={stat.key} data-no-translate>{stat.icon ? `${stat.icon} ` : ""}{stat.label} <b>{Number(record.values[stat.key] ?? 0).toLocaleString("en-GB")}</b></span>)}</div>}
         {children ? <div className="oh-person-press">{children}</div> : null}
       </div>
-      {hasYourStats({ person }) && <OnForm world={{ person, character: sheet }} date={date} />}
-      {onMoney ? <button type="button" className="oh-sheet-money" onClick={onMoney}>{money}</button> : <div className="oh-sheet-money">{money}</div>}
+      <div className="oh-sheet-side">
+        {hasYourStats({ person }) && <OnForm world={{ person, character: sheet }} date={date} />}
+        {onMoney ? <button type="button" className="oh-sheet-money" onClick={onMoney}>{money}</button> : <div className="oh-sheet-money">{money}</div>}
+      </div>
     </header>
   );
 };
@@ -527,4 +529,4 @@ export const PropertiesTab = ({ sheet, locked, busy, write, fmt, RecordForm, for
   );
 };
 
-const smallButton = (tone) => ({ background: "transparent", border: `1px solid ${LINE}`, borderRadius: "999px", color: tone, cursor: "pointer", font: "inherit", fontSize: "0.84rem", fontWeight: 700, padding: "0.18rem 0.6rem" });
+const smallButton = (tone) => ({ background: "transparent", border: `1px solid ${LINE}`, borderRadius: "999px", color: tone, cursor: "pointer", font: "inherit", fontSize: "0.88rem", fontWeight: 700, minHeight: "2rem", padding: "0.2rem 0.8rem" });

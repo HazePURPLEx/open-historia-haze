@@ -53,6 +53,21 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Game/GameUI/characterColors.js, sheet.css, laws.jsx, projects.jsx, recordChanges.jsx, power/units.css; runtime/votes.js.
+  {
+    id: "2026-12-easier-to-read",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "Easier to read",
+      items: [
+        "The small grey text in You and in the law book is lighter, and the little buttons on your properties are bigger.",
+        "A fortune of billions or trillions has its place at the top right of your page, under your form.",
+        "Power no longer tells you of a next election whose day is long past.",
+        "The history of changes gives its days as 5 May 2016.",
+      ],
+    }],
+  },
   // What whoever texts him is told of the others (runtime/phoneTexts.js peopleOthersKnow), a leader's title (runtime/leadersChanged.js).
   {
     id: "2026-12-secrets-kept",
