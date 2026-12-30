@@ -31,6 +31,7 @@ import { castIn } from "./regions/real.js";
 import { electorsOf } from "./regions/votesHere.js";
 import { keptOf } from "./leadersKept.js";
 import { countryNow, homeNow, withCountriesNow } from "./countryNow.js";
+import { oneSaid } from "./countrySaid.js";
 import { pushedBy } from "./politicsDoor.js";
 import { ruleNumber } from "./rules/numbers.js";
 import { areaNamed, CITIES } from "./turf/areas.js";
@@ -115,7 +116,7 @@ const bare = (value) => fold(value).replace(/^the /, "");
 const num = (value) => (typeof value === "number" && Number.isFinite(value) ? value : null);
 // The calendar's own, one its scenario wrote (scenarioVotes.js), or one of races.js, both by what is saved of it.
 const defOf = (entry) => VOTES.find((vote) => vote.id === entry?.id) || keptVote(entry?.def) || (entry?.race && normalizeRace(entry.race) ? raceVote({ id: entry.id, race: normalizeRace(entry.race) }) : null);
-const sideOf = (vote, name) => vote?.sides.find((side) => !side.rest && [side.name, side.short, side.lead].some((text) => text && bare(text) === bare(name)))?.name || "";
+const sideOf = (vote, name) => oneSaid(list(vote?.sides).filter((side) => !side.rest), (side) => [side.name, side.short, side.lead], name, vote?.country || vote?.race?.country)?.name || "";
 // A side as it is said: a party by its short name.
 const sayOf = (vote, name) => vote.sides.find((side) => side.name === name)?.short || name;
 // The country a vote began in, by the name its figures have.
@@ -504,9 +505,11 @@ const votesOn = (state, { date, from, to, beats, fired, given }) => {
   }
   return { ...state, world, notes, events, settled };
 };
-// What a result means, in a sentence. (Who stays on is said only of the one in office: he may have put himself there.)
+// What a result means, in a sentence. (Who stays on is said only of the one in office: he may have put himself there. And whoever wins
+// takes over only from the one the vote was to follow, withWinnersIn: anybody else in the office stays in it.)
 const thenText = (vote, world) => {
-  const { then, stays } = vote.told[vote.result.side];
+  const { then, stays } = vote.told[vote.result.side], now = vote.takes ? leaderOf(world, vote.country).name : "";
+  if (now && !samePerson(now, vote.takes.from)) return `${now} stays ${vote.takes.title}`;
   return stays && samePerson(leaderOf(world, vote.country).name, stays) ? `${then}, and ${stays} stays Prime Minister` : then;
 };
 // (One the scenario wrote is told in the scenario's words, with the real numbers in them.)
@@ -527,7 +530,7 @@ const resultEvent = (vote, world) => {
   // (By seats, whether that is more than half of them.)
   const all = tally?.unit === "seats" ? [...tally.each.values()].flatMap((row) => Object.values(row)).reduce((sum, n) => sum + n, 0) : 0, half = !all ? "" : electors[side] > all / 2 ? ` It has more than half of the ${all}.` : ` Nobody has more than half of the ${all}.`, then = thenText(vote, world);
   return {
-    date: vote.date, title: told.title, description: told.says ? `${told.says}${then ? ` ${then}.` : ""}` : `${say(side)} ${vote.race && side !== vote.race.who && !(vote.race.later && vote.president) ? "have" : "has"} won ${vote.held}, ${how}.${half}${then ? ` ${then}.` : ""}`,
+    date: vote.date, title: (electors?.[side] > all / 2 && told.half) || told.title, description: told.says ? `${told.says}${then ? ` ${then}.` : ""}` : `${say(side)} ${vote.race && side !== vote.race.who && !(vote.race.later && vote.president) ? "have" : "has"} won ${vote.held}, ${how}.${half}${then ? ` ${then}.` : ""}`,
     importance: "major", kind: "world", tags: [], playerRelated: vote.race?.him === true, knownBy: [], life: vote.country === homeNow(world) ? "country" : "world", concerns: [vote.country], impacts: {}, vote: vote.id,
   };
 };
