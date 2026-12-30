@@ -53,6 +53,20 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Wages before the opening (runtime/ventures.js monthInAll), the month's own bills (runtime/growing.js), leaving the ship (Space/fly/Flight.jsx).
+  {
+    id: "2026-12-life-small-faults-1",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "What a business costs before it opens",
+      items: [
+        "A business you are still building pays its staff. Your phone, your bank and the Business pages now count those wages. They said £0 a month before.",
+        "The month's report says \"Your own bills paid\" where it said every bill was. It never counted what your businesses owe.",
+        "\"Leave the ship\" and Escape now work from the first moment aboard.",
+      ],
+    }],
+  },
   // Game/Space/world/lightning.js.
   {
     id: "2026-12-space-opens-smoothly",
