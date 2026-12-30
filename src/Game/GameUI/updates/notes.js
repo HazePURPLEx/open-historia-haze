@@ -53,6 +53,19 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // The stand-in of the Editor made ready beforehand is not seen
+  {
+    id: "2026-12-no-stranger-in-the-editor",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Nobody else stands in for them",
+      items: [
+        "When you opened the Editor for somebody in your game, a woman in a green dress could stand there under their name until they were loaded. Now you see nobody until the right person is dressed.",
+        "On a slow connection, \"Getting them dressed\" stays on the screen until they are there. It used to go away after nine seconds and leave you with an empty room.",
+      ],
+    }],
+  },
   {
     // projectBudgetControls.jsx, projects.jsx, advisor.jsx, advisorTypedRequests.jsx: a person's limit in his own money
     id: "2026-12-your-projects-in-your-money",

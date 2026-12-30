@@ -35,13 +35,16 @@ export const letGo = () => { if (kept) lost(kept); };
 // What was got ready, taken over: as it is, or, where it is still on its way, as soon as it can be.
 const taken = async ({ base, light, quality }, tell) => { const one = kept; if (!one || light || one.base !== base || one.quality !== quality) return null; one.hurry = true; one.now?.(); one.told = tell; tell(one.k); if (!(await one.done) || one.gone) return null; if (kept === one) kept = null; return one; };
 
+// Whoever was dressed while it waited isn't who it is opened for: they are unseen (`standsIn`) till the page has dressed them, or a stranger stood there under somebody's name while hers were still loading.
+export const unseen = (crew) => { for (const c of crew.all()) for (const who of Object.values(c.people)) { who.standsIn = true; who.root.visible = false; } };
+
 export const openMaker = async (root, { base = "assets/", ask = null, you = "", known = [], portraits = [], races = [], here = null, only = "", wearing = null, reach, back = null, photos = null, real = () => null, barred = () => "", portrait = null, light = weak(), quality = "auto" } = {}) => {
   const loading = createLoading(root); let stage = null, cast = null, crew = null, page = null;
   const dispose = () => { page?.dispose(); crew?.dispose(); cast?.dispose(); stage?.dispose(); page = crew = cast = stage = null; };
   try {
     const part = { room: 0, people: 0 }, tell = () => loading.at(part.room * .4 + part.people * .6, part.people < 1 ? "Getting everybody dressed" : "Nearly there");
     loading.at(.02, "Getting the room ready");
-    const before = await taken({ base, light, quality }, (k) => loading.at(k, "Nearly there")); let canvas = root.querySelector("canvas"); if (before) { canvas?.remove(); ({ canvas, stage, cast, crew } = before); root.prepend(canvas); } else {
+    const before = await taken({ base, light, quality }, (k) => loading.at(k, "Nearly there")); let canvas = root.querySelector("canvas"); if (before) { canvas?.remove(); ({ canvas, stage, cast, crew } = before); root.prepend(canvas); unseen(crew); } else {
       if (!canvas) { canvas = document.createElement("canvas"); root.prepend(canvas); }
       [stage, cast] = await Promise.all([createStage(canvas, { base, quality }).then((s) => { part.room = 1; tell(); return s; }), loadPeople({ light, base, onProgress: (k) => { part.people = k; tell(); } })]);
       crew = createCrew({ cast, stage, insides: () => loadInside({ base }) }); await stage.ready(); }   // (what draws them is made ready while the bar still shows, not in one long stop after it)

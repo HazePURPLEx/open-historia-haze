@@ -419,7 +419,7 @@ class Person {
         if (b && over?.data.meta.long && !over.through && b.data.meta.belted) b.mat.userData.u.front.value = -.03;   // (what hangs from a belt stays in under a long coat)
         if (this.worn.shoes) this.worn.shoes.mat.userData.u.front.value = this.#overLegs() && b ? .014 : 0;   // (trousers stay in a long boot)
         if (over) over.mat.userData.u.low.value.set(over.data.meta.long && (b?.lap || this.worn.onepiece) ? .030 : 0, this.figure.joints[this.figure.meta.bones.indexOf("upperleg01.L") * 6 + 1] + .04); }
-      if (this.worn.under) this.root.visible = true;         // never seen before they are dressed
+      this.standsIn = false; if (this.worn.under) this.root.visible = true;         // never seen before they are dressed
       return grows;
     });
     this.settled = on.then(async (grows) => { while (this.lay && !this.gone) await this.lay.ended; return grows; }); return early ? on : this.settled;
