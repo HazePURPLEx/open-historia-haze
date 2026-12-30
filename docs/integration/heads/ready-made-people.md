@@ -22,3 +22,14 @@ People to use as they are or to change, in the Editor under People, "Made for yo
 | Desmond Oyelaran | 44 | Steady, protective and slow to anger. A former firefighter who now trains the new ones and coaches boxing on Sundays. | Marcus, Arjun eyes, Owen jaw |
 | Augustin Prewitt | 59 | Patient, courtly and sharper than he lets on. A retired judge who grows roses and gives advice only when asked twice. | Walter, Arjun nose, Arjun mouth, Arjun jaw |
 | Rafael Montalvar | 34 | Charming, impatient and proud of his work. He builds and sells houses, and hates being late more than losing money. | Mateo, Kenji eyes, Arjun jaw |
+| Marianne Colbeck | 39 | Easy company and very hard to fool. A family solicitor who bakes for the whole street and forgets nothing. | Rowan, Tessa eyes, Nora nose, Harper mouth |
+| Greta Halloran | 36 | Precise, shy at first, very funny later. An archivist who can find anything except her own keys. | Vera, Harper eyes, Clara nose, Harper mouth, Harper jaw |
+| Nadine Kessler | 35 | Gentle, stubborn about small things, brave about big ones. A cellist who teaches children for nothing on Saturdays. | Tessa, Maren eyes, Hazel nose, Renata mouth, Nora jaw |
+| Linnet Solberg | 33 | Cheerful, competitive and up before everybody. A rowing coach with a laugh you hear across the water. | Signe, Hanna eyes, Vera nose, Hanna mouth, Linnea jaw |
+| Camille Dorsey | 35 | Smooth, observant and allergic to gossip. A diplomat's interpreter who hears everything in four languages and repeats none of it. | Linnea, Freya eyes, Isolde nose, Clara mouth, Hanna jaw |
+| Rosalind Quaid | 37 | Bold, warm and slightly too loud for libraries. She runs a theatre on no money and a great deal of nerve. | Hazel, Astrid eyes, Rowan nose, Lenora mouth, Vivian jaw |
+| Jiaying Moss | 31 | Curious, blunt and generous with her time. A botanist who spends half the year up mountains and the other half writing about them. | Mina, Jia nose, Mali mouth, Mali jaw |
+| Setsuko Arden | 57 | Unhurried, elegant and quietly in charge. A potter with work in three museums who still sweeps her own workshop. | Naomi, Mali nose, Mina mouth |
+| Beatrix Cole | 38 | Commanding, playful and impossible to hurry. A conductor who learned the job by turning pages for somebody worse. | Estelle, Amara eyes, Imani nose, Nia mouth |
+| Orla Fennimore | 34 | Quick, sceptical and kinder than she sounds. A reporter who gets people talking by saying almost nothing. | Maren, Vera eyes, Tilda nose, Tessa mouth, Celeste jaw |
+| Soraya Navab | 36 | Dignified and wry, with a temper she saves for bullies. A surgeon who writes poetry nobody at work knows about. | Leila, Dalia eyes, Miriam nose, Yasmin mouth, Dalia jaw |
