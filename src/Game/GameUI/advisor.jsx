@@ -20,7 +20,7 @@ import { nationalTreasuryView } from "../../runtime/nationalTreasuryView.js";
 import { unseenEvents } from "../../runtime/unseenEvents.js";
 import { applyProjectOpsToWorld, mutatePlayerActionsState, mutatePlayerAdvisorState, mutateWorldState, normalizeActionEntry, readActionsState, readPlayerAdvisorMessages as readAdvisorMessages, readWorldStateView, viewAsSeen } from "../../runtime/gameState.js";
 import { WornIdentityBanner } from "./identityCards.jsx";
-import { ADVISOR_RECIPIENT_TYPES, CHIEF_ADVISOR_THREAD, advisorContacts, identityChatOf, advisorGroupForReply, advisorGroups, advisorMessagesFor, advisorOfficeStatus, advisorRecipientType, archiveAdvisorContact, archiveAdvisorGroup, createAdvisorGroup, reviseAdvisorGroup, chiefAdvisorProfile, createAdvisorContact, politicalAdvisorOffices, reorderAdvisorContact, replaceAdvisorThread, resetChiefAdvisorProfile, reviseAdvisorContact, saveChiefAdvisorProfile, withSavedActionReceipts } from "../../runtime/advisorThreads.js";
+import { ADVISOR_RECIPIENT_TYPES, CHIEF_ADVISOR_THREAD, advisorContacts, identityChatOf, advisorGroupForReply, advisorGroups, advisorMessagesFor, advisorOfficeStatus, advisorRecipientType, archiveAdvisorContact, archiveAdvisorGroup, createAdvisorGroup, reviseAdvisorGroup, chiefAdvisorProfile, createAdvisorContact, politicalAdvisorOffices, reorderAdvisorContact, replaceAdvisorThread, resetChiefAdvisorProfile, reviseAdvisorContact, saveChiefAdvisorProfile, withIdentityNames, withSavedActionReceipts } from "../../runtime/advisorThreads.js";
 import { getPoliticalProfile } from "../../runtime/politicalActors.js";
 import StorageProblemNotice from "./storageProblemNotice.jsx";
 import { londonForm, installKit, missingKit, finishKit, advisorRequest } from "../../runtime/advisorSetup.js";
@@ -916,7 +916,7 @@ const AdvisorMessageRow = React.memo(({ msg, msgIndex, question = "", latest = f
         )}
         {/* Player-typed text stays verbatim under UI translation. */}
         <div className="oh-advisor-message-body" data-role={msg.role} data-no-translate={msg.role === "user" || asWritten ? "" : undefined} dir={asWritten ? chatDir : undefined}>
-        {msg.role === "user" && msg.requestMode && msg.requestMode !== "chat" && <div className="oh-advisor-request-label">{advisorModeLabel(msg.requestMode)}{msg.monthlyCeilingMinor !== undefined ? " · " + uiString("Maximum monthly expenditure") + ": " + formatEconomicDisplayMinor(msg.monthlyCeilingMinor,getActiveEconomicDisplayCurrency()) : ""}</div>}
+        {msg.role === "user" && msg.requestMode && msg.requestMode !== "chat" && <div className="oh-advisor-request-label">{advisorModeLabel(msg.requestMode)}{msg.monthlyCeilingMinor !== undefined ? " · " + uiString("The most it may cost a month") + ": " + formatEconomicDisplayMinor(msg.monthlyCeilingMinor,getActiveEconomicDisplayCurrency()) : ""}</div>}
         {msg.role === "user" ? text : (
             <AdvisorReplyBody
             text={withoutCountLines(text)}
@@ -1160,6 +1160,8 @@ const selectMoments = (world) => (world?.scene ? null : world?.moments ?? null);
 const selectCharacterNow = (world) => world?.character ?? null;
 // Whether he keeps a Bedroom (its rules for scenes), and the women he knows, for the scene picker.
 const selectBedroomKept = (world) => keepsBedroom(world?.household?.bedroom);
+// What each of his identities is called now, for the chats played as them.
+const identitiesNamed = (world) => JSON.stringify((world?.character?.identities || []).map((one) => ({ id: one?.id, name: one?.name })));
 const selectWomen = (world) => knownWomen(world?.household).join("\u0000");
 // Who the Start a scene screen offers: the women of his Household, and those he is seeing who are on their card alone, and the Mirrors who know him.
 const SEEING = ["talking", "dating", "girlfriend", "wife", "ex"];
@@ -1180,7 +1182,8 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
     const [powerHeld, setPowerHeld] = useState("");
     const [typed, setTyped]         = useState(false);
     const [isLoading, setIsLoading] = useState(false);
-    const [contacts, setContacts] = useState([]);
+    const [savedContacts, setContacts] = useState([]);
+    const hisIdentities = useRuntimeState("world", identitiesNamed), contacts = React.useMemo(() => withIdentityNames(savedContacts, JSON.parse(hisIdentities)), [savedContacts, hisIdentities]);
     const [groups, setGroups] = useState([]);
     const [chiefProfile, setChiefProfile] = useState(null);
     const [activeThreadId, setActiveThreadId] = useState(CHIEF_ADVISOR_THREAD);

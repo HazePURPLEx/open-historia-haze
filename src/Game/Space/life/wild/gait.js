@@ -22,19 +22,23 @@ export const GAITS = Object.freeze({
   // (Heavy ones: three feet always on the ground, or four of six.)
   titan: { beat: { L2: 0, L1: 0.25, R2: 0.5, R1: 0.75 }, stands: 0.72, step: 0.36, lift: 0.09, bob: 0.012 },
   rhino: { beat: { L2: 0, L1: 0.25, R2: 0.5, R1: 0.75 }, stands: 0.72, step: 0.30, lift: 0.07, bob: 0.01 },
-  wolf: { beat: { L2: 0, L1: 0.22, R2: 0.5, R1: 0.72 }, stands: 0.6, step: 0.42, lift: 0.12, bob: 0.015 },
+  // (`trots`: fast, it goes over to that beat, two feet across from each other at a time, each on the ground for a shorter part of the round: `flies`. So its steps get longer, and not only more.)
+  wolf: { beat: { L2: 0, L1: 0.22, R2: 0.5, R1: 0.72 }, trots: { L2: 0, L1: 0.47, R2: 0.5, R1: 0.97 }, flies: 0.34, stands: 0.6, step: 0.42, lift: 0.12, bob: 0.015 },
   lava: { beat: { L1: 0, R2: 0.03, L3: 0.06, R1: 0.5, L2: 0.53, R3: 0.56 }, stands: 0.62, step: 0.28, lift: 0.1, bob: 0.01, down: { L1: 0.031, R1: 0.035, R3: 0.03 } },
   fly: { beat: {}, stands: 0.6, step: 1, lift: 0, bob: 0 }, wyvern: { beat: {}, stands: 0.6, step: 1, lift: 0, bob: 0 },
   ...DESERT_GAITS, ...SEA_GAITS,
 });
 // Two bones that reach to a point: where the joint between them goes, on the side `to` which it stood.
-const joint = (from, to, a, b, side) => { const way = V().subVectors(to, from), long = Math.min(way.length(), (a + b) * 0.999); way.normalize(); const k = (a * a - b * b + long * long) / (2 * long), out = side.clone().addScaledVector(way, -side.dot(way)).normalize(); return from.clone().addScaledVector(way, k).addScaledVector(out, Math.sqrt(Math.max(0, a * a - k * k))); };
+const joint = (from, to, a, b, side, down) => { const way = V().subVectors(to, from), long = Math.min(Math.max(way.length(), Math.abs(a - b) * 1.04), (a + b) * 0.999); way.normalize(); const k = (a * a - b * b + long * long) / (2 * long), out = side.clone().applyQuaternion(swung.setFromUnitVectors(down, way)); return from.clone().addScaledVector(way, k).addScaledVector(out, Math.sqrt(Math.max(0, a * a - k * k))); };
+
+// Which way a knee stands out, square to the line from hip to ankle (`down`). It turns with that line (`joint`): so a knee never turns over to the other side, however far the leg swings.
+const bends = (hip, knee, ankle) => { const down = V().subVectors(ankle, hip).normalize(), out = V().subVectors(knee, hip); return { down, out: out.addScaledVector(down, -out.dot(down)).normalize() }; }, swung = new Quaternion();
 
 /** The bones of one of them: { bones, root, pose(dt, how) }. `how`: { speed: how fast it goes, in its own measure a second, turn: how fast it turns, floor(x, z): how high the ground is there, looks: which way its head turns, flown, flaps, dives: how its wings go (wyvern, dragon), aloft: 0 on the ground to 1 in the air (dragon) }. `on`: what it stands on (an Object3D over it): there its feet keep their places, and there `floor` is counted. `low`: how low its body comes in its own measure (bring.js `low`). */
 export const createGait = (kind, rows, { on = null, low = 0 } = {}) => {
   const gait = GAITS[kind], by = {}, bones = rows.map((row) => { const bone = new Bone(); bone.name = row.name; by[row.name] = bone; bone.position.copy(at(row.at)); if (row.on >= 0) bone.position.sub(at(rows[row.on].at)); return bone; }), rest = Object.fromEntries(rows.map((row) => [row.name, { at: at(row.at), to: at(row.to), on: row.on >= 0 ? rows[row.on].name : "" }]));
   rows.forEach((row, n) => { if (row.on >= 0) bones[row.on].add(bones[n]); }); const root = bones[0], home = root.position.clone();
-  const legs = Object.keys(gait.beat).map((name) => { const hip = rest[`${name}a`].at, knee = rest[`${name}b`].at, ankle = rest[`${name}c`].at, toe = rest[`${name}c`].to; return { name, hip, knee, ankle, toe, tip: toe.clone().sub(ankle).multiply(gait.sole?.[name] || V(1, 1, 1)), a: hip.distanceTo(knee), b: knee.distanceTo(ankle), out: knee.clone().sub(hip.clone().add(ankle).multiplyScalar(0.5)), upper: knee.clone().sub(hip), lower: ankle.clone().sub(knee), foot: V(), high: 0, at: null, came: V(), t: null, had: false, alone: false, begun: 0, big: 1, tight: false, face: new Quaternion(), was: new Quaternion() }; });
+  const legs = Object.keys(gait.beat).map((name) => { const hip = rest[`${name}a`].at, knee = rest[`${name}b`].at, ankle = rest[`${name}c`].at, toe = rest[`${name}c`].to; return { name, hip, knee, ankle, toe, tip: toe.clone().sub(ankle).multiply(gait.sole?.[name] || V(1, 1, 1)), a: hip.distanceTo(knee), b: knee.distanceTo(ankle), ...bends(hip, knee, ankle), upper: knee.clone().sub(hip), lower: ankle.clone().sub(knee), foot: V(), high: 0, at: null, came: V(), t: null, had: false, alone: false, begun: 0, big: 1, tight: false, face: new Quaternion(), was: new Quaternion() }; });
   let round = Math.random(), time = Math.random() * 60, going = 0; const q = new Quaternion(), p = new Quaternion(), w = new Quaternion(), up = V(), held = V(), held2 = V(), held3 = V();
   const turn = (name, axis, angle, axis2 = null, angle2 = 0) => { const bone = by[name]; if (!bone) return; bone.quaternion.setFromAxisAngle(axis, angle); if (axis2) bone.quaternion.multiply(q.setFromAxisAngle(axis2, angle2)); };
   const wave = (rate, by_ = 0) => Math.sin(time * rate + by_);
@@ -96,13 +100,14 @@ export const createGait = (kind, rows, { on = null, low = 0 } = {}) => {
   // The same on the ground there, in the measure of what it stands on.
   const landed = (leg, own, floor, out) => { out.copy(own).applyMatrix4(to_); if (floor) { const rests = own.y + leg.toe.y - leg.ankle.y - low; up.copy(own).add(leg.tip).applyMatrix4(to_); out.y += floor(up.x, up.z) + rests * unit() - up.y; } return out; };
   // Each foot keeps the spot it was set down on until it is its turn to be lifted, whatever the body does meanwhile: goes, turns, or stops halfway.
+  let stood = gait.stands, fast = 0; const beatOf = (name) => gait.beat[name] + (gait.trots ? (gait.trots[name] - gait.beat[name]) * fast : 0);
   const steps = (dt, { speed = 0, turn: spins = 0, floor = null, aloft = 0 }, pace, long, swings) => {
-    let busy = legs.filter(({ t }) => t !== null).length; const wide = gait.step, stays = long / Math.max(1e-6, pace), lifted = Math.max(0.16, swings * (stays / gait.stands));
+    let busy = legs.filter(({ t }) => t !== null).length; const wide = gait.step, stays = long / Math.max(1e-6, pace), lifted = Math.max(0.16, swings * (stays / stood));
     for (const leg of legs) {
       if (aloft > 0) { leg.at = null; leg.t = null; leg.high = 0; continue; }
       if (leg.at && landed(leg, homeOf(leg, 0, 0, 0, goal), null, held).distanceTo(leg.at) > unit() * Math.max(3 * wide, 0.8)) leg.at = null;
       if (!leg.at) { leg.at = landed(leg, homeOf(leg, 0, 0, 0, goal), floor, V()); leg.t = null; leg.face.copy(way); }
-      const part = (round + 1 - gait.beat[leg.name]) % 1;
+      const part = (round + 2 - beatOf(leg.name)) % 1;
       if (leg.t === null) {
         // (Moving, its turn comes in the round. Standing, or when it was left behind, it is set back under the body, a few at a time.)
         const off = landed(leg, homeOf(leg, 0, 0, 0, goal), null, held).setY(leg.at.y).distanceTo(leg.at) / unit(); if (pace > 0.01 ? part < swings * 0.6 && !leg.had : off > wide * 0.16 && busy < most) { leg.t = 0; leg.alone = pace <= 0.01; leg.begun = part; leg.came.copy(leg.at); leg.was.copy(leg.face); leg.big = leg.alone ? Math.min(1, 0.35 + off / wide) : 1; busy += 1; }
@@ -112,7 +117,7 @@ export const createGait = (kind, rows, { on = null, low = 0 } = {}) => {
       if (leg.t !== null) {
         if (!leg.alone && pace <= 0.01) leg.alone = true;
         leg.t = leg.alone ? leg.t + dt / Math.min(0.42, Math.max(0.2, pace > 0.01 ? lifted : 0.42)) : part < swings ? Math.max(leg.t, (part - leg.begun) / (swings - leg.begun)) : 1; const t = Math.min(1, leg.t), e = t * t * (3 - 2 * t), soon = pace > 0.01 ? (0.5 * stays + (1 - t) * (leg.alone ? 0.2 : lifted)) : 0;
-        landed(leg, homeOf(leg, speed, spins, soon, goal), floor, leg.at).sub(leg.came).multiplyScalar(e).add(leg.came); leg.face.slerpQuaternions(leg.was, way, e); leg.high = Math.sin(t * Math.PI) * leg.big; if (t >= 1) { leg.t = null; leg.high = 0; leg.had = part <= swings; busy -= 1; }
+        landed(leg, homeOf(leg, speed, spins, soon, goal), floor, leg.at).sub(leg.came).multiplyScalar(e).add(leg.came); leg.face.slerpQuaternions(leg.was, way, e); leg.high = Math.sin(t * Math.PI) ** 2 * leg.big; if (t >= 1) { leg.t = null; leg.high = 0; leg.had = part <= swings; busy -= 1; }
       }
     }
   };
@@ -121,7 +126,7 @@ export const createGait = (kind, rows, { on = null, low = 0 } = {}) => {
     /** It stands somewhere else now: its feet are under it there. */
     fresh() { for (const leg of legs) { leg.at = null; leg.t = null; } going = 0; sunk = 0; },
     pose(dt, how) {
-      const { speed = 0, turn: spins = 0, aloft = 0 } = how, pace = Math.abs(speed) + Math.abs(spins) * reach; time += dt; going += ((pace > 0.01 ? 1 : 0) - going) * (1 - Math.exp(-5 * dt)); const { step, stands, lift, bob } = gait, k = Math.min(1.5, Math.max(0.55, pace / (step * 1.6)));
+      const { speed = 0, turn: spins = 0, aloft = 0 } = how, pace = Math.abs(speed) + Math.abs(spins) * reach; time += dt; going += ((pace > 0.01 ? 1 : 0) - going) * (1 - Math.exp(-5 * dt)); const { step, lift, bob } = gait, k = Math.min(1.5, Math.max(0.55, pace / (step * 1.6))); if (gait.trots) { const f = Math.min(1, Math.max(0, (pace / step - 2.4) / 4)); fast += (f * f * (3 - 2 * f) - fast) * (1 - Math.exp(-4 * dt)); } const stands = stood = gait.stands + ((gait.flies ?? 0) - gait.stands) * fast;
       // (Slow, it takes shorter steps, and fast, longer ones and more of them.)
       const long = step * k, swings = 1 - stands; round = (round + (dt * pace * stands) / long) % 1; const s = round * TAU, m = Math.min(1, going); root.position.copy(home); root.quaternion.identity(); root.position.y += bob * Math.sin(s * 2) * m + (!legs.length ? 0 : 0.003 * wave(1.4)) - sunk; does[kind]?.(m, s, how);
       if (on) root.parent.updateWorldMatrix(true, false); root.updateMatrixWorld(true); const inside = root.parent ? root.parent.matrixWorld.clone().invert() : null; let low_ = -1e10;
@@ -131,7 +136,7 @@ export const createGait = (kind, rows, { on = null, low = 0 } = {}) => {
         leg.foot.copy(leg.toe).sub(leg.ankle).applyQuaternion(face).add(goal); const up_ = by[`${leg.name}a`], low = by[`${leg.name}b`], foot = by[`${leg.name}c`], over = up_.parent; over.matrixWorld.decompose(V(), p, V()); from.setFromMatrixPosition(up_.matrixWorld); if (inside) { from.applyMatrix4(inside); inside.decompose(held2, w, held3); p.premultiply(w); }
         // (Where a foot that stands is out of its reach, the body comes down to it, and up again as soon as all of them allow it.)
         if (!high && aloft <= 0) { const most_ = (leg.a + leg.b) * 0.997, flat = Math.hypot(goal.x - from.x, goal.z - from.z), tall = from.y - goal.y; leg.tight = Math.hypot(flat, tall) > most_; low_ = Math.max(low_, tall - Math.sqrt(Math.max(0, (most_ * 0.985) ** 2 - flat * flat))); }
-        const knee = joint(from, goal, leg.a, leg.b, leg.out); w.setFromUnitVectors(up.copy(leg.upper).normalize(), V().subVectors(knee, from).normalize()); up_.quaternion.copy(p).invert().multiply(w); const mid = V().subVectors(goal, knee).normalize(), t = new Quaternion().setFromUnitVectors(up.copy(leg.lower).normalize(), mid); low.quaternion.copy(w).invert().multiply(t); foot.quaternion.copy(t).invert().multiply(face); if (high) foot.quaternion.multiply(q.setFromAxisAngle(X, 0.35 * high));
+        const knee = joint(from, goal, leg.a, leg.b, leg.out, leg.down); w.setFromUnitVectors(up.copy(leg.upper).normalize(), V().subVectors(knee, from).normalize()); up_.quaternion.copy(p).invert().multiply(w); const mid = V().subVectors(goal, knee).normalize(), t = new Quaternion().setFromUnitVectors(up.copy(leg.lower).normalize(), mid); low.quaternion.copy(w).invert().multiply(t); foot.quaternion.copy(t).invert().multiply(face); if (high) foot.quaternion.multiply(q.setFromAxisAngle(X, 0.35 * high));
       }
       { const to = Math.min(0.3 * (home.y - base), Math.max(0, low_ > -9e9 ? sunk + low_ : 0)); sunk += (to - sunk) * (1 - Math.exp((to > sunk ? -20 : -1.5) * dt)); }
       more.ends[kind]?.(m, s, how);

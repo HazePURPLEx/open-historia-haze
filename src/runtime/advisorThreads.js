@@ -139,6 +139,12 @@ export const resetChiefAdvisorProfile = (entries) => array(entries)
 export const identityChatOf = (entries, identityId) => advisorContacts(entries)
   .find((contact) => identityId && contact.identityId === identityId && !contact.archived) || null;
 
+// The same contacts with each identity's own chat under the name that man has now: it is made under the name he had that day (issue 209).
+export const withIdentityNames = (contacts, identities) => {
+  const names = new Map(array(identities).filter((one) => one?.id && clean(one.name, 100)).map((one) => [one.id, clean(one.name, 100)]));
+  return array(contacts).map((contact) => { const name = names.get(contact?.identityId); return name && name !== contact.name ? { ...contact, name } : contact; });
+};
+
 export const advisorContacts = (entries) => array(entries)
   .filter((entry) => entry?.role === ADVISOR_CONTACT_ROLE && validId(entry.id))
   .filter((entry, index, records) => records.findIndex((other) => other.id === entry.id) === index);
