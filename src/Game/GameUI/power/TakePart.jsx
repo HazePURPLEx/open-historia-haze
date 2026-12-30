@@ -6,7 +6,8 @@ import React, { useState } from "react";
 import { normalizeCircle, worksForHim } from "../../../runtime/circle.js";
 import { doorsBehind, OTHERS } from "../../../runtime/fromBehind.js";
 import { withThe } from "../../../runtime/hisOffice.js";
-import { addGameDays, formatGameDateReadable } from "../../../runtime/gameDates.js";
+import { addGameDays } from "../../../runtime/gameDates.js";
+import { shortDay } from "../shortDay.js";
 import { canMarchOn } from "../../../runtime/hisPart.js";
 import { armyOf } from "../../../runtime/warForces.js";
 import { frontedFor, leaderOf, takenByArmy } from "../../../runtime/leadersChanged.js";
@@ -29,7 +30,7 @@ function Lawyer({ world, busy, onChange }) {
   return <label><span>Your lawyer</span><select value={lawyerOf(world)} disabled={busy} onChange={(event) => onChange(event.target.value)}><option value="">An ordinary one</option>{people.map((name) => <option key={name} value={name} data-no-translate="">{name}</option>)}</select></label>;
 }
 // What they have done to him for it so far.
-const Hits = ({ hits }) => (hits?.length ? <div className="oh-take-hits">{hits.map((one) => <p key={one.date}><b data-no-translate>{formatGameDateReadable(one.date, "D MMM")}</b> {one.on === "him" ? <span>{one.lost ? "There was a warrant out for you, and it's lost" : one.warrant ? "There's a warrant out for you" : "The police came for you"}</span> : <span data-no-translate>{one.what}</span>}</p>)}</div> : null);
+const Hits = ({ hits }) => (hits?.length ? <div className="oh-take-hits">{hits.map((one) => <p key={one.date}><b data-no-translate>{shortDay(one.date)}</b> {one.on === "him" ? <span>{one.lost ? "There was a warrant out for you, and it's lost" : one.warrant ? "There's a warrant out for you" : "The police came for you"}</span> : <span data-no-translate>{one.what}</span>}</p>)}</div> : null);
 const taken = (world, country) => takenByArmy(world).includes(country) || (world?.votes || []).some((entry) => entry?.race?.kind === "rule" && entry.race.him && entry.race.country === country && entry.result?.side === entry.race.who);
 
 // What is behind him, against how steady they are.
@@ -74,11 +75,11 @@ export function TakePart({ world, place, when, player, round, leads, front, mask
   const identities = (world?.character?.identities || []).map((one) => one.name).filter(Boolean);
   return <article className="ohc-card oh-stand">
     <small>Take it</small>
-    {held && <div className="oh-take-said"><p><b>The police have you.</b> <span>Your lawyer has you out on</span> <span data-no-translate>{formatGameDateReadable(held.until, "D MMM")}</span>. <span>One of your own is quicker than an ordinary one, and so is a crowd outside.</span></p>{lawyer}</div>}
+    {held && <div className="oh-take-said"><p><b>The police have you.</b> <span>Your lawyer has you out on</span> <span data-no-translate>{shortDay(held.until)}</span>. <span>One of your own is quicker than an ordinary one, and so is a crowd outside.</span></p>{lawyer}</div>}
     <FromBehind world={world} place={place} when={when} mine={mine} busy={busy} write={write} />
     {made ? <>
       <div className="pol-line"><span><b><span>You&apos;ve demanded</span> <span data-no-translate>{withThe(names(place))}</span></b><em data-no-translate>{sharesOf(made, world).map((side) => `${side.name} ${side.share.toFixed(1)}`).join(", ")}</em></span>
-        <b><span data-no-translate>{formatGameDateReadable(made.date, "D MMM")}</span> <button type="button" className="oh-win-quiet" disabled={busy} onClick={() => void write((now) => withStand(now, { do: "withdraw", for: "rule", country: place }, when))}>Call it off</button></b></div>
+        <b><span data-no-translate>{shortDay(made.date)}</span> <button type="button" className="oh-win-quiet" disabled={busy} onClick={() => void write((now) => withStand(now, { do: "withdraw", for: "rule", country: place }, when))}>Call it off</button></b></div>
       <p><b>{now}</b></p>
       <Hits hits={made.race.hits} />
       {!held && (how === "fights" || how === "wavers") && lawyer}
@@ -87,7 +88,7 @@ export function TakePart({ world, place, when, player, round, leads, front, mask
         : behind.can.length > 0 && <div className="oh-stand-ask oh-take"><OrElse can={behind.can} value="" onChange={(key) => key && void write((then) => withStand(then, { for: "rule", country: place, threat: key }, when))} /></div>}
       {how !== "gives" && <p>Ahead on the day and it&apos;s yours. Bring more before then, or make them more afraid.{armed ? " " : ""}{armed && <span>If they hold out, you can ask again, or send your army in under Wars.</span>}</p>}
     </> : <>
-      {said && <div className="oh-take-said"><p><b>They refused, and you said what would follow.</b> <span>{THREATS[said.race.threat].name}</span>. <span>Do it by</span> <span data-no-translate>{formatGameDateReadable(addGameDays(said.result.date, TO_DO_IT), "D MMM")}</span><span>, or next time they&apos;ll think you&apos;re bluffing.</span></p>{act}</div>}
+      {said && <div className="oh-take-said"><p><b>They refused, and you said what would follow.</b> <span>{THREATS[said.race.threat].name}</span>. <span>Do it by</span> <span data-no-translate>{shortDay(addGameDays(said.result.date, TO_DO_IT))}</span><span>, or next time they&apos;ll think you&apos;re bluffing.</span></p>{act}</div>}
       <p>Vote or no vote. You demand it, with something behind you: people in the streets, robots, money they owe, things they need.</p>
       {problem && <p>{problem}</p>}
       {behind && <form className="oh-take" onSubmit={(event) => { event.preventDefault(); void write((now) => withStand(now, row, when)); }}>

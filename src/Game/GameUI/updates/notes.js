@@ -65,6 +65,159 @@ const NEW_UPDATES = [
       ],
     }],
   },
+  {
+    // projectBudgetControls.jsx, projects.jsx, advisor.jsx, advisorTypedRequests.jsx: a person's limit in his own money
+    id: "2026-12-your-projects-in-your-money",
+    date: "2026-12-30",
+    kind: "minor",
+    banners: [
+      {
+        title: "Your projects, in your own money",
+        items: [
+          "The most a project of yours may cost a month is now asked for and shown in your own money, like its cost. Before, it was in dollars.",
+          "You can write it in words too, such as \"300 thousand\".",
+        ],
+      },
+    ],
+  },
+  {
+    // PoliticalMap/timeline.js, PoliticalMap.jsx, paint.js, GameUI/shortDay.js, GameUI/settings.jsx, Map/World.jsx, regions/stats.js
+    id: "2026-12-map-and-days-mended",
+    date: "2026-12-30",
+    kind: "minor",
+    banners: [
+      {
+        title: "The map and its days, mended",
+        items: [
+          "Look back shows the wars that were going on at the time. Before, they all vanished while it played.",
+          "Escape closes Look back, and so does Back on a phone.",
+          "Things from other years say their year, in a town's card, your messages, politicians' pages and more.",
+          "Settings, Map: Hide country labels works, and the basemap you pick is the one the Atlas shows. What did nothing there is gone.",
+          "The map's money colours say a small sum in full, not £0k.",
+        ],
+      },
+    ],
+  },
+  // Game/Space/fly/flight.css .oh-flight-corner, fly/jobs/jobs.css, walk/walk.css.
+  {
+    id: "2027-01-clear-in-a-small-window",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "In a small window you can read your speed and the time",
+        items: [
+          "When you fly your own ship or a fleet, the time always stands below your speed. It used to be hidden behind it.",
+          "What your ship's computer says no longer lies over the row that says what the keys do.",
+        ],
+      },
+    ],
+  },
+  // Game/Space/fly/Met.jsx, fly/Flight.jsx, fly/flight.css.
+  {
+    id: "2027-01-read-about-them",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Read about those you just met",
+        items: [
+          "When you meet a new people while you fly, Read about them opens the page of that people. It used to open the page of the Liss, or the list of all of them.",
+          "In a low window their picture is smaller, so the buttons below it are always in view.",
+        ],
+      },
+    ],
+  },
+  // Words for the AI: ages by the day in texts, groups and Rostra (AI/gameplay.js, runtime/phoneTexts.js cardLineOf), and the scenario's rules without fixed ages or 2016.
+  {
+    id: "2026-12-the-ai-knows-the-year",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "The AI knows how old everybody is",
+        items: [
+          "People you text or write to in a group know their own age and yours, as the years go by.",
+          "Somebody you know who answers you on Rostra now knows who they are to you, as they do on the phone.",
+          "In a new game of Rise to Power you grow older in the rules too, and two husbands no longer keep their age of 2016.",
+          "In a new game of Rise to Power the rest of the world has the technology of the current year, not of 2016.",
+        ],
+      },
+    ],
+  },
+  // The search over the list of heads in the Editor (SceneMaker/js/page/tools.js findable)
+  {
+    id: "2026-12-editor-head-search",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Find a face by its name",
+      items: [
+        "Over the heads in the Editor there is now a field to search by name. Write a name or a part of it, and only those heads are left in the list.",
+        "It works for women and men and in every race, on a phone too. The cross beside it brings all the heads back.",
+      ],
+    }],
+  },
+  // Game/Space/SpaceMap.jsx BARS, near/useBeside.js place.
+  {
+    id: "2027-01-clear-of-the-bars",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "The map of space keeps clear of the bars at the bottom",
+      items: [
+        "The names of worlds, stars and fleets are no longer written through the bars at the bottom and the date at the top.",
+        "A long card beside a ship or a world ends above the bar with Powers and Your legend. Its last lines used to lie under it, \"Take it back\" among them.",
+        "What doesn't fit on the card is there when you scroll.",
+      ],
+    }],
+  },
+  // Game/Space/intoView.js, ColonyCard.jsx, YourShip.jsx, aboard/Crew.jsx, weapons/Picked.jsx.
+  {
+    id: "2027-01-buttons-in-view",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "The button you need is in view",
+        items: [
+          "Pick a district for a colony, another ship, a great work or a superweapon, and the button that builds or buys it comes into view at once.",
+          "The Crew window opens on the ship you fly, and whoever you hire at a station comes aboard it, also when you have more than one ship.",
+          "A colony that more people leave than come to now says how many move away each month.",
+          "The Maw's card names the place where you see it on the map.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "2026-12-what-is-sold-is-paid",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "What you sell is paid for",
+        items: [
+          "When a time skip marks a company of yours as sold, the price now comes into your Fortune. Before, the company went and you got nothing.",
+          "The same goes for part of a company, and for shares you buy.",
+          "A thing you sold, or used up to the last one, leaves your possessions. And 1,200 of something is 1,200: such a number was read as one.",
+          "When you graduate, resign or are let go, your studies and your job say so. Before, some words for it were not understood, and you were still at school or at work.",
+        ],
+      },
+    ],
+  },
+  // src/runtime/restorePointStore.js; docs/integration/big-saves.
+  {
+    id: "2027-01-undo-in-long-games",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Undo in long games",
+      items: [
+        "After you undo a turn, the Timeline says how many more you can really undo. If you had left the Earth for a while, it also counted turns that couldn't be reached.",
+        "A long game takes far less memory once you skip time: only the last turn is kept at hand for Undo, and the others stay on your disk until you want them.",
+      ],
+    }],
+  },
   // heads 316 to 331, tools/scene-maker-heads/blend
   {
     id: "2027-01-sixteen-more-faces",

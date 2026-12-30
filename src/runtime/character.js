@@ -18,7 +18,7 @@ import { normalizeIdentityWomen } from "./identityWomen.js";
 import { withNamesFollowed } from "./companyNames.js";
 import { lineBody, taggedLine, wordLine } from "./recordLine.js";
 import { scheduleOf } from "./paySchedule.js";
-import { parseAmount, sumEvery, sumPer, timesAYear, yearlySum } from "./amounts.js";
+import { countSaid, parseAmount, sumEvery, sumPer, timesAYear, yearlySum } from "./amounts.js";
 import { normalizeRival, normalizeTurf } from "./warlordsLedgerRecords.js";
 import { normalizeGift, normalizeMovement } from "./paragonsLedgerRecords.js";
 import { addGameDays, addGameMonths, compareGameDates, daysSaid, diffGameDays, formatGameDateReadable, isGameDate, normalizeGameDate } from "./gameDates.js";
@@ -197,6 +197,19 @@ export const JOB_STATUSES = Object.freeze(["working", "left", "fired", "on leave
 const pick = (value, choices, fallback) => {
   const said = oneLine(value, 30).toLowerCase();
   return choices.find((choice) => choice === said) || choices.find((choice) => said && (choice.startsWith(said) || said.startsWith(choice.split(" ")[0]))) || fallback;
+};
+// The same states in other words, each as the field's whole value ("status: graduated"), as an identity's are read.
+const STATUS_WORDS = Object.freeze({
+  business: { closed: ["bankrupt", "insolvent", "liquidated", "dissolved", "wound up", "shut", "shut down", "closed down", "ceased trading"], running: ["open", "active", "trading", "operating", "stable", "steady"], growing: ["thriving", "booming", "expanding"], struggling: ["failing", "declining"] },
+  study: { finished: ["graduated", "completed", "complete", "passed", "done"], attending: ["enrolled", "studying", "active", "started"], "dropped out": ["left", "quit", "withdrew", "withdrawn", "expelled"], paused: ["on hold", "deferred", "suspended"] },
+  job: { left: ["resigned", "quit", "retired"], fired: ["sacked", "dismissed", "made redundant", "redundant", "laid off"], working: ["employed", "active", "hired", "started"] },
+});
+const STATUSES = { business: BUSINESS_STATUSES, study: STUDY_STATUSES, job: JOB_STATUSES };
+// The state a line's word means, or "" for one the game doesn't know.
+const statusMeant = (kind, value) => {
+  const said = oneLine(value, 30).toLowerCase();
+  return (kind === "business" ? STATUSES[kind].find((entry) => said === entry || said.startsWith(`${entry} `)) || (SETTING_UP.test(said) ? "setting up" : "") : pick(said, STATUSES[kind], ""))
+    || Object.keys(STATUS_WORDS[kind]).find((status) => STATUS_WORDS[kind][status].includes(said)) || "";
 };
 const normalizeStudy = (raw) => {
   const name = oneLine(raw?.name, 100);
@@ -1216,6 +1229,18 @@ const VERB_OF = Object.fromEntries([
   ["sell", "sell sells sold sale selling"],
 ].flatMap(([verb, words]) => words.split(" ").map((word) => [word, verb])));
 const HOW = { give: "given", use: "used", lose: "lost", sell: "sold" };
+// How many, as a figure ("1,200", "2 bottles", "a dozen" were all read as one). "all" stays as it is.
+const withCount = (fields) => {
+  const count = fields?.quantity === undefined ? Number.NaN : countSaid(fields.quantity);
+  return Number.isFinite(count) ? { ...fields, quantity: String(count) } : fields;
+};
+// A thing sold, or none of it left, told as an update ("item update | name: Rolex | status: sold | price: 6500",
+// "quantity: 0"): the sale it is. (The money was lost and the watch his still; none left kept one.)
+const itemGone = (kind, op, fields) => {
+  if (kind !== "item" || op !== "update") return null;
+  if (amount(fields?.price) && VERB_OF[fold(fields.status)] === "sell") return { ...fields, how: "sell" };
+  return /^(0|none)$/i.test(oneLine(fields?.quantity, 10)) ? { ...fields, quantity: "all" } : null;
+};
 // Buying is an add; an injury healed is a remove ("injury heal" was read as a new injury).
 const BUY = ["buy", "buys", "bought", "purchase", "purchases", "purchased", "acquire", "acquires", "acquired"];
 const HEAL = ["heal", "heals", "healed", "recover", "recovers", "recovered", "cure", "cures", "cured"];
@@ -1404,7 +1429,9 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
   // What could not be read as written: told even where nothing changed.
   const warnings = [];
   const warn = (note) => { notes.push(note); warnings.push(note); };
-  for (const { kind, op, fields: said, word, usedUp: gone } of list(ops)) {
+  for (const { kind, op: asked, fields: told, word, usedUp: gone } of list(ops)) {
+    const left = itemGone(kind, asked, told), said = withCount(left || told);
+    let op = left ? "remove" : asked;
     if (!KINDS.has(kind)) continue;
     // A power's effects are the player's to set (runtime/powerEffects.js), never a line's: they change the game's sums.
     const { effects: _effects, ...unset } = kind === "power" ? (said || {}) : {};
@@ -1608,6 +1635,12 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
     // A skip knows his secret powers (skipCharacterBlock) and may record their use, never change or reveal them.
     if (fromWorld && ((found?.secret && !(kind === "power" && op === "use")) || ((kind === "power" || kind === "identity") && !found))) continue;
     const price = amount(fields.price);
+    // A share of a company bought or sold, told as the share he has now and what was paid ("business update | name: Orion
+    // Ltd | stake: 50 | price: 24000000"), or all of it ("status: sold | price: …"). (The share changed and the money went nowhere.)
+    const paidShare = kind === "business" && op === "update" && found && price > 0 && found.status !== "sold";
+    const share = !paidShare ? Number.NaN : statusMeant(kind, fields.status) === "sold" ? 0 : parseStake(fields.stake);
+    const partSold = share >= 0 && share < found.stake ? Math.round((found.stake - share) * 100) / 100 : 0;
+    if (share > found?.stake) op = "add";
     if (kind === "identity" && (op === "become" || op === "drop" || op === "money")) {
       // "identity drop" with no name, or naming himself: whatever he wears comes off.
       if (op === "drop") {
@@ -1826,11 +1859,18 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
     for (const key of kind === "regular" ? ["amount"] : ["income", "value", "upkeep", "let"]) {
       if (given[key] !== undefined && !Number.isFinite(parseAmount(given[key]))) { warn(`${name}: ${key} "${oneLine(given[key], 40)}" is not an amount, so it was left as it was`); delete given[key]; }
     }
+    if (kind === "item" && found && given.quantity !== undefined && !Number.isFinite(countSaid(given.quantity))) { warn(`${name}: quantity "${oneLine(given.quantity, 40)}" is not a number, so it was left as it was`); delete given.quantity; }
     if (kind === "business" && given.stake !== undefined && !Number.isFinite(parseStake(given.stake))) { warn(`${name}: stake "${oneLine(given.stake, 40)}" is not a percent, so it was left as it was`); delete given.stake; }
     if (fields.price !== undefined && fields.price !== "" && !Number.isFinite(parseAmount(fields.price))) warn(`${name}: price "${oneLine(fields.price, 40)}" is not an amount, so nothing was paid`);
     if (kind === "business" && fromWorld && found && isEngineRun(engineRun, found)) {
       for (const key of ENGINE_FIELDS) if (given[key] !== undefined) { warn(`${name}: its ${key} is set by ${engineOf(engineWorld, found)}, never by the story, so it was left as it was`); delete given[key]; }
     }
+    if (STATUSES[kind] && given.status !== undefined) {
+      const status = statusMeant(kind, given.status);
+      if (status) given.status = status;
+      else if (found) { warn(`${name}: "${oneLine(given.status, 40)}" is not a state the game knows, so it was left as it was`); delete given.status; }
+    }
+    if (kind === "business" && partSold && !share) given.status = "sold";
     if (kind === "business" && given.income !== undefined) given.incomeSet = true;
     // "started: September 2016", "ends: in three years": read as the days they are, from the game's date.
     // (Regular money keeps them as its from and until, which it had read once and never again: "until: 2016-06-01" ended nothing already on the sheet.)
@@ -1880,6 +1920,11 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
       const rest = cents(price + done.moved);
       if (rest > 0) { delta -= rest; c = withLedger(c, { date, text: `Bought ${name} (for ${buyer.name}: its account short)`, amount: -rest }); }
     } else if (price && op === "add") { delta -= price; c = withLedger(c, { date, text: `Bought ${name}`, amount: -price }); }
+    if (partSold) {
+      const seller = holderOf(c, found), line = share ? `Sold ${partSold}% of ${found.name}` : `Sold ${found.name}`;
+      if (seller) c = withIdentityMoney(c, seller.name, price, { date, text: `${line}, ${money(price)}` }).character;
+      else { delta += price; c = withLedger(c, { date, text: line, amount: price }); }
+    }
     if (director?.name) {
       const company = c.businesses.find((b) => same(b.name, found?.name || name));
       const now = list(company?.directors);
@@ -1914,7 +1959,9 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
       const now = c.possessions.find((entry) => same(entry.name, fields.newname || found?.name || name));
       if (now) c = { ...c, possessions: c.possessions.map((entry) => (entry !== now && entry.home ? { ...entry, home: false } : entry)) };
     }
-    notes.push(found ? `${name} updated` : `${name} ${price ? "bought" : "added"}`);
+    if (partSold) notes.push(share ? `${partSold}% of ${found.name} sold, ${share}% still his` : `${found.name} sold`);
+    else notes.push(found ? `${name} updated` : `${name} ${price ? "bought" : "added"}`);
+    if (kind === "business" && found && given.status === "sold" && found.status !== "sold" && !price) warn(`${found.name}: sold with no price given, so your Fortune is unchanged`);
   }
   return { character: noneTooMany(COUNTED, normalizeCharacter(character), normalizeCharacter(c)), delta: cents(delta), notes, gifts, warnings, took };
 };
@@ -2042,7 +2089,7 @@ export const cardsTakenIn = (reply, character = null) => {
   return readCharacterLines(reply)
     .filter((entry) => entry.kind === "item" && entry.op === "remove" && entry.fields.how === "give")
     .filter((entry) => (c ? Boolean(card) && findRecord(c.possessions, oneLine(entry.fields.name, 100), "remove") === card : isCard({ name: entry.fields.name })))
-    .reduce((sum, entry) => sum + (/^\s*all\s*$/i.test(String(entry.fields.quantity ?? "")) ? 1e6 : Math.max(1, Math.trunc(Number(entry.fields.quantity)) || 1)), 0);
+    .reduce((sum, entry) => sum + (/^\s*all\s*$/i.test(String(entry.fields.quantity ?? "")) ? 1e6 : Math.max(1, Math.trunc(countSaid(entry.fields.quantity)) || 1)), 0);
 };
 
 // --- A time skip's period -------------------------------------------------------------------------

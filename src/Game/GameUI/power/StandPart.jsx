@@ -4,6 +4,7 @@
 // withStand), with its Undo in the history of changes. Nothing is sent to the AI by it.
 import React, { useState } from "react";
 import { formatGameDateReadable } from "../../../runtime/gameDates.js";
+import { shortDay } from "../shortDay.js";
 import { getPoliticalProfile } from "../../../runtime/politicalActors.js";
 import { hisSeats, ladderOf, raceFor, seatsOf, withStand } from "../../../runtime/races.js";
 import { citiesIn, mapKnown, provincesOf } from "../../../runtime/regions/provinces.js";
@@ -33,7 +34,7 @@ export function StandPart({ world, place, when, player, round, leads, mine, want
     {held.map((seat) => <div className="pol-line" key={seat.id}><span><b data-no-translate>{seat.title}</b><em>{!seat.him && <span data-no-translate>{seat.who}</span>}{seat.since && <> <span>since</span> <span data-no-translate>{formatGameDateReadable(seat.since)}</span></>}</em></span>
       <b><button type="button" className="oh-win-quiet" disabled={busy} onClick={() => void say({ do: "resign", for: seat.kind, party: seat.kind === "party" ? seat.party : "", ...(seat.him ? {} : { who: seat.who }) })}>Give it up</button></b></div>)}
     {running.map((vote) => <div className="pol-line" key={vote.id}><span><b data-no-translate>{vote.race.title}</b><em data-no-translate>{sharesOf(vote, world).slice(0, 3).map((side) => `${vote.sides.find((one) => one.name === side.name)?.short || side.name} ${percent(side.share)}`).join(", ")}</em></span>
-      <b><span data-no-translate>{formatGameDateReadable(vote.date, "D MMM")}</span> <button type="button" className="oh-win-quiet" disabled={busy} onClick={() => void say({ do: "withdraw", for: vote.race.kind, ...(vote.race.him ? {} : { who: vote.race.who }) })}>Step down</button></b></div>)}
+      <b><span data-no-translate>{shortDay(vote.date)}</span> <button type="button" className="oh-win-quiet" disabled={busy} onClick={() => void say({ do: "withdraw", for: vote.race.kind, ...(vote.race.him ? {} : { who: vote.race.who }) })}>Step down</button></b></div>)}
     {ladder.map((one) => {
       const leadsIt = one.kind === "country" && !one.president && own, opens = one.kind === "country" && !one.president ? "party" : one.kind, on = form?.rung === one.kind || (!form?.rung && form?.kind === one.kind);
       const about = one.kind === "council" ? "A seat on a town's council" : one.kind === "parliament" ? "One place sends you there" : one.kind === "party" ? "Its own people choose" : one.president ? "The whole country votes" : own ? "You lead your party into it" : "Lead a party into the general election";

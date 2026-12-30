@@ -10,6 +10,6 @@ Branch `worlds/fix-light-stubble`, from `try/editor` 2246bc9d0.
 
 **What stays:** black, dark brown, chestnut, brown and auburn hair: the pictures before and after are the same (largest difference 2 of 255 in single points, none on average). The slider means the same. Our own man's face has another kind of stubble, which never had the fault.
 
-**Looked at:** three men (dark, medium, fair) with white, grey, blond and red hair, before and after, at an ordinary distance; the dark and the fair one also in a large picture from as near as the Editor goes; short and medium beards in white, grey and blond; dark brown and chestnut stubble. All in the living room at high quality. Not looked at: other rooms, a real graphics card.
+**Looked at:** three men (dark, medium, fair) with white, grey, blond and red hair, before and after, at an ordinary distance; the dark and the fair one also in a large picture from as near as the Editor goes; short and medium beards in white, grey and blond; dark brown and chestnut stubble. These in the living room at high quality. The dark and the fair man also in the café, and at medium quality in the living room and the bedroom, with white and grey or blond hair. Not looked at: a real graphics card.
 
 Tells the AI: none. Blocks or limits: none.

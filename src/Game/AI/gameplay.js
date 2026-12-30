@@ -489,6 +489,7 @@ import { PLACEMENT_DIRECTIVE, describeApproximatePlacement, describeOtherKind, d
 import { loadWorldCities } from "./worldCities.js";
 import { FOOTPRINT_KM, obstaclesOf, spaceOut } from "../../runtime/featureSpacing.js";
 import { restorePointsWith } from "../../runtime/restorePointBudget.js";
+import { loadRestorePointEntries, otherRestorePoints, storeRestorePoints, wholeRestorePoint } from "../../runtime/restorePointStore.js";
 import { LOOKUP_DIRECTIVE, buildLookupContext, executeLookup, lookupDirective, lookupToolsFor, placesListed, withPastTalks, withSimilarEvents } from "./lookupTools.js";
 import { findPastTalks, findRelatedForSkip, installRelatedEventsIndexer, pastTalksSearch, similarEventsSearch } from "./relatedEventsSearch.js";
 import { renderDiplomaticRelatedHeadlines } from "./relatedEvents.js";
@@ -641,7 +642,6 @@ import {
   renamePolityInGame,
 } from "../../../server/polityRename.js";
 import { nameId } from "../../../server/nameId.js";
-import { storedRestorePoint } from "../../../server/restorePoints.js";
 import { renderTemplateCached, staticPrefixEndOf } from "./promptLayout.js";
 import { attachAttemptOutcome, attachSkipTiming, finishAiRecord, normalizeParsedSummary } from "./telemetry.js";
 import {
@@ -656,6 +656,7 @@ import {
   prepareWorkerFetchableUrl,
   readJson,
   writeJson,
+  holdRestorePoint,
 } from "../../runtime/assets.js";
 import {
   advanceStandingOrders,
@@ -792,7 +793,7 @@ import { REPAIR_STOP_TIME_BUDGET, runBoundedRepairCall } from "./repairCall.js";
 import { isDebugLogVerbose, logDebugEvent } from "../../runtime/debugLog.js";
 import { isFallbackListConfigured } from "./providerConfig.js";
 import { assertCampaignUnchanged, campaignChanged } from "../../runtime/campaignGuard.js";
-import { HELD_TURN_STALE_NOTE, heldTurnOutdated, mergeActionsAtCommit, restorePointProblem, restorePointsFor, storedActionsForMerge, theDayHeLeft } from "../../runtime/turnCommit.js";
+import { HELD_TURN_STALE_NOTE, heldTurnOutdated, mergeActionsAtCommit, restorePointProblem, restorePointsFor, storedActionsForMerge, theDayHeLeft, undoableTurns } from "../../runtime/turnCommit.js";
 import { restoredAlone } from "../../runtime/seatsLeftBehind.js";
 import { subscribeToLibraryState, getLibraryState, readGameParkedTurn, removeGameParkedTurn, writeGameParkedTurn } from "../../runtime/library.js";
 import { getActiveFeatures, getActivePlayerFocus, getActiveWorldDirection, idleDiplomacyChancePerMinute, isActiveFeatureEnabled, warsPlayOut } from "../../runtime/gameFeatures.js";
@@ -9449,19 +9450,7 @@ const readFlagsForRename = () => readJson(JSON_URLS.flags, { force: true }).catc
 // the turns' own, outside their count and size, till he stops it again.
 export const captureRollbackSnapshot = async ({ campaignId = "", round, fromDate, toDate, game, world, events, actions, chat, colors, intercepts = null, flags = null, turn = null, left = false }) => {
   try {
-    // Read shared and written without the defensive copies: the older restore
-    // points only move along in a new array, never change (see
-    // loadRollbackSnapshots). Each copy was the whole archive, every turn.
-    // Unforced, for the reason given there.
-    let prior;
-    try {
-      prior = await readJson(JSON_URLS.snapshots, { clone: false });
-    } catch (error) {
-      if (!/HTTP 404\b/.test(String(error?.message))) throw error;
-      prior = [];
-    }
-    const list = restorePointsFor(Array.isArray(prior) ? prior : [], { round });
-    const dayLeft = left ? null : theDayHeLeft(prior, { round });
+    const prior = await otherRestorePoints();
     const snapshot = {
       id: `${left ? "left" : "snap"}-${round}-${Date.now()}`,
       ...(left ? { left: true } : {}),
@@ -9487,14 +9476,12 @@ export const captureRollbackSnapshot = async ({ campaignId = "", round, fromDate
     snapshot.bytes = JSON.stringify(snapshot).length;
     // The read and the copies above took a moment: the list is this campaign's.
     assertCampaignUnchanged(campaignId, activeCampaignId(), "restore point");
-    // (Only the new one goes to the store whole: it has the others, up to 24 MB of them.)
-    const points = left ? [...list, snapshot] : restorePointsWith([snapshot, ...list], dayLeft);
-    await writeJson(JSON_URLS.snapshots, points, {
-      wire: points.map((point) => (point === snapshot ? point : storedRestorePoint(point))),
-      cacheClone: false,
-      cloneResult: false,
-      echo: false,
-    });
+    const withIt = (others) => {
+      const list = restorePointsFor(others, { round }), dayLeft = left ? null : theDayHeLeft(others, { round });
+      return left ? [...list, snapshot] : restorePointsWith([snapshot, ...list], dayLeft);
+    };
+    await storeRestorePoints(withIt, prior, { fresh: snapshot, check: () => assertCampaignUnchanged(campaignId, activeCampaignId(), "restore point") });
+    if (!left && !campaignChanged(campaignId, activeCampaignId())) holdRestorePoint(snapshot);
     // Said to the Timeline, whose Rollback count and Intervene check read the
     // restore points again on it (time.jsx useRestorePointReading) and not only
     // when the round changes.
@@ -9505,26 +9492,6 @@ export const captureRollbackSnapshot = async ({ campaignId = "", round, fromDate
     logDebugEvent("warn", "[turn] The turn's restore point could not be saved; it cannot be undone.", { round, reason: error?.message || String(error) });
     return false;
   }
-};
-
-// Restore points, newest first (index 0 = undo the most recent turn). Shared by
-// the cheats menu and the timeline's Undo control.
-//
-// SHARED, not copied: the list is the cached archive itself. It holds up to
-// twelve whole turns of game, world, events, actions and chat, 8-21 MB on a
-// long game, and a deep copy of all of it on every read was a multi-MB
-// allocation for callers that look at one restore point. Read it; never write
-// into it. A caller that hands part of a snapshot to code that may change it
-// copies that part: rollBackToSnapshot, interveneAfterEvent, the reveal's
-// staged world (time.jsx), viewAsSeen (gameState.js).
-//
-// And not re-read: this tab is the archive's only writer, every write
-// (writeJson) primes the cache with what it wrote, and the cache is swept when
-// the game changes. A forced read re-fetched and re-parsed 8-21 MB on every
-// turn, undo and reveal to get back the value already in hand.
-export const loadRollbackSnapshots = async () => {
-  const list = await readJson(JSON_URLS.snapshots, { defaultValue: [], clone: false }).catch(() => []);
-  return Array.isArray(list) ? list : [];
 };
 
 // Roll back to the start of the turn captured at `index`: restore the six
@@ -9551,15 +9518,21 @@ export const rollBackToSnapshot = async (index = 0, {expectedSnapshotId, left = 
   try {
     const campaignId = activeCampaignId();
     const game = await readJson(JSON_URLS.game, { force: true });
-    const saved = await loadRollbackSnapshots(), dayLeft = theDayHeLeft(saved, { round: game?.round || 1 });
+    const saved = await loadRestorePointEntries(), dayLeft = theDayHeLeft(saved, { round: game?.round || 1 });
     const snapshots = restorePointsFor(saved, { round: game?.round || 1 });
-    const snap = left ? dayLeft : snapshots[index];
+    const chosen = left ? dayLeft : snapshots[index], snap = await wholeRestorePoint(chosen);
     if (!snap || (expectedSnapshotId!==undefined && snap.id!==expectedSnapshotId)) return null;
-    const problem = left ? restorePointProblem([snap], { campaignId, game }) : restorePointProblem(snapshots, { round: game?.round || 1, campaignId, index, game });
+    const problem = left ? restorePointProblem([snap], { campaignId, game }) : restorePointProblem(snapshots.map((entry) => (entry === chosen ? snap : entry)), { round: game?.round || 1, campaignId, index, game });
     // The turns taken back with it, newest first, and those left to undo after.
     const undone = left ? snapshots.filter((entry) => entry.round >= snap.round) : snapshots.slice(0, index + 1);
     const older = snapshots.filter((entry) => !undone.includes(entry));
     if (problem) throw new Error(problem);
+    // (Their flags are read here, before anything is put back: see below.)
+    let undoneFlags = null;
+    for (const entry of [...undone].reverse()) {
+      const flags = (entry === chosen ? snap : await wholeRestorePoint(entry))?.state?.flags;
+      if (flags && typeof flags === "object" && !Array.isArray(flags)) { undoneFlags = flags; break; }
+    }
     // A copy of the one restore point: what it restores becomes live state.
     const s = cloneValue(snap.state ?? {}) ?? {};
     // The player's standing goal is theirs, not the turn's (runtime/playerGoal.js):
@@ -9603,10 +9576,6 @@ export const rollBackToSnapshot = async (index = 0, {expectedSnapshotId, left = 
     // turn from this restore point to the newest is undone, and only a turn
     // that renamed kept its flags, so the oldest of those is the one to restore:
     // undoing two turns at once whose older one renamed still puts it back.
-    const undoneFlags = undone
-      .map((entry) => entry?.state?.flags)
-      .filter((flags) => flags && typeof flags === "object" && !Array.isArray(flags))
-      .at(-1);
     if (undoneFlags) {
       try {
         await writeJson(JSON_URLS.flags, cloneValue(undoneFlags), { pretty: true });
@@ -9629,14 +9598,20 @@ export const rollBackToSnapshot = async (index = 0, {expectedSnapshotId, left = 
     // Whatever was left of the undone turn's reveal went with it; the turn now
     // newest was seen before the one after it was made.
     unseenEvents.clear();
-    await writeJson(JSON_URLS.snapshots, [...older, ...(!left && dayLeft && dayLeft.round <= snap.round ? [dayLeft] : [])], { cacheClone: false, cloneResult: false, echo: false });
+    const keyOf = (entry) => `${entry.id ?? ""} ${entry.round} ${entry.capturedAt ?? ""}`, gone = new Set(undone.map(keyOf));
+    await storeRestorePoints((points) => {
+      const day = left ? null : theDayHeLeft(points, { round: game?.round || 1 });
+      return [...restorePointsFor(points, { round: game?.round || 1 }).filter((entry) => !gone.has(keyOf(entry))), ...(day && day.round <= snap.round ? [day] : [])];
+    }, saved, { check: () => assertCampaignUnchanged(campaignId, activeCampaignId(), "restore points") });
+    holdRestorePoint(null);
     const bundle = await readGameStateBundle({ force: true });
     // A rollback is the one event that legitimately moves the clock BACKWARDS.
     // The timeline's poll refuses any read older than what it already shows, so
     // without this announcement it discarded every read of the restored state
     // and the panel stayed pinned on the undone turn until the app restarted.
     if (typeof window !== "undefined") window.dispatchEvent(new Event("oh:rolled-back"));
-    return { bundle, round: snap.round, remaining: older.length };
+    // (Those that can be undone from here, one after another: others may be kept from before the day he left the Earth.)
+    return { bundle, round: snap.round, remaining: undoableTurns(older, { round: snap.round, game: bundle.game }) };
   } finally {
     endSimulation();
   }
@@ -9648,9 +9623,9 @@ export const rollBackToSnapshot = async (index = 0, {expectedSnapshotId, left = 
 export const canInterveneInLastTurn = async () => {
   const game = await readJson(JSON_URLS.game, { force: true }).catch(() => null);
   const round = game?.round || 1;
-  const snapshots = restorePointsFor(await loadRollbackSnapshots(), { round });
-  if (restorePointProblem(snapshots, { round, campaignId: activeCampaignId(), game })) return false;
-  return shownCount(snapshots[0]?.turn) > 1;
+  const newest = await wholeRestorePoint(restorePointsFor(await loadRestorePointEntries(), { round })[0]).catch(() => null);
+  if (restorePointProblem([newest], { round, campaignId: activeCampaignId(), game })) return false;
+  return shownCount(newest?.turn) > 1;
 };
 
 // Intervene (intervene.js): stop the last turn after its `keptCount`-th event —
@@ -9666,8 +9641,7 @@ export const interveneAfterEvent = async (keptCount) => {
   try {
     // The restore point rollBackToSnapshot(0) will restore, which checks it.
     const game = await readJson(JSON_URLS.game, { force: true });
-    const snapshots = restorePointsFor(await loadRollbackSnapshots(), { round: game?.round || 1 });
-    const snap = snapshots[0];
+    const snap = await wholeRestorePoint(restorePointsFor(await loadRestorePointEntries(), { round: game?.round || 1 })[0]);
     // A copy: the kept events are applied again below.
     const journal = cloneValue(snap?.turn);
     if (!normalizeArray(journal?.events).length) return null;
@@ -15281,8 +15255,10 @@ export const answerRostraMessage = async ({ person, text, signal, again = false 
   const office = playerIsPerson(world, country) ? publicOffice(world, countryName, leader)?.role || "" : "";
   const who = [
     `${author}${now.role ? `, ${now.role}` : ""}${now.country ? ` (${now.country})` : ""}.`,
+    // (As the phone tells it of whoever texts him: their own card.)
+    cardLineOf(world, author, { date }),
     profile?.posts.length ? `Your latest posts on Rostra:\n${profile.posts.slice(0, office ? ROSTRA_PROFILE_POSTS - 1 : ROSTRA_PROFILE_POSTS).map((post) => `- ${post.date}: ${post.text}`).join("\n")}` : "You have not posted on Rostra lately.",
-  ].join("\n");
+  ].filter(Boolean).join("\n");
   // Someone writing to him knows of his private life only what they were there for (runtime/lifeEvents.js).
   const variables = await buildTemplateVariables(bundle, { taskKey: "rostraMessage", eventsKnownBy: author });
   const { payload } = await runJsonTask("rostraMessage", {
@@ -15378,7 +15354,7 @@ const phoneVariables = async (bundle, { author = "", role = "", thread = null, a
     first ? "" : herWebText(world, author, { date: normalizeString(bundle.game?.gameDate), list: "records" }),
     kept,
   ] : [];
-  const card = computer ? own.join("") : author ? [cardLineOf(world, author), ...own, pastWithHimLine(world, author), robotTexting(world, author) ? "" : hisLooksLine(world, author, { date: normalizeString(bundle.game?.gameDate) }), herRecordBlock(world.household, author, { date: normalizeString(bundle.game?.gameDate), leader: him, bedroom: false, adult: !saidUnderAge(world, author, normalizeString(bundle.game?.gameDate)), wants: wantsLine(world, author, { date: normalizeString(bundle.game?.gameDate), leader: him }) }), plansWithBlock(world, author, normalizeString(bundle.game?.gameDate), { leader: him }), runs || delegated].filter(Boolean).join("\n\n") : "";
+  const card = computer ? own.join("") : author ? [cardLineOf(world, author, { date: normalizeString(bundle.game?.gameDate) }), ...own, pastWithHimLine(world, author), robotTexting(world, author) ? "" : hisLooksLine(world, author, { date: normalizeString(bundle.game?.gameDate) }), herRecordBlock(world.household, author, { date: normalizeString(bundle.game?.gameDate), leader: him, bedroom: false, adult: !saidUnderAge(world, author, normalizeString(bundle.game?.gameDate)), wants: wantsLine(world, author, { date: normalizeString(bundle.game?.gameDate), leader: him }) }), plansWithBlock(world, author, normalizeString(bundle.game?.gameDate), { leader: him }), runs || delegated].filter(Boolean).join("\n\n") : "";
   // Only the part of those rules about them (runtime/rulesAbout.js): a text needs JAX's section, not how the GM narrates.
   // (Its markers taken off, every section whole: runtime/ruleSections.js.)
   const rules = author ? rulesOfPerson(world, author, "The game's rules for you and his people (they hold over anything else):") : "";
@@ -15386,6 +15362,7 @@ const phoneVariables = async (bundle, { author = "", role = "", thread = null, a
   // (Up in space, that is where he is: the one place in this line, not another beside it. space/age/him.js.)
   const home = upThereSaid(world, normalizeString(bundle.game?.gameDate)) || homeOf(world), lives = upThereSaid(world, normalizeString(bundle.game?.gameDate)) ? "is at" : "lives in";
   // (Whoever keeps his records, and the text nobody has written yet, are told of everybody: the first knows, the second is one of them.)
+  const hisAge = ageNow(world.character, normalizeString(bundle.game?.gameDate));
   const people = author && !keeps ? peopleOthersKnow(world, author) : peopleOfHisLife(world);
   // Whoever texts him knows of his private life only what they were there for (runtime/lifeEvents.js).
   const variables = await buildTemplateVariables(bundle, { taskKey: "phoneText", eventsKnownBy: author });
@@ -15410,7 +15387,7 @@ const phoneVariables = async (bundle, { author = "", role = "", thread = null, a
       phoneTextCard: [card || (author ? `${author}${role ? `, ${role}` : ""}. Nothing more is on his cards about you: be who that makes you.` : "You are whichever of his people writes (below)."), author ? dealsWithText(world.deals, author) : ""].filter(Boolean).join("\n\n"),
       phoneTextThread: thread?.messages?.length ? textThreadLines(thread, { player: him }) : "No texts between you yet.",
       phoneTextLife: [
-        `${him}${home ? `, who ${lives} ${home}${togetherSaid(world, normalizeString(bundle.game?.gameDate), author)}` : ""}${places.length ? `; he ${places.join("; ")}` : ""}.`,
+        `${him}${hisAge === null ? "" : `, ${hisAge}`}${home ? `, who ${lives} ${home}${togetherSaid(world, normalizeString(bundle.game?.gameDate), author)}` : ""}${places.length ? `; he ${places.join("; ")}` : ""}.`,
         people.length && !here?.stranger && !here?.dealer ? `The people in his life: ${people.map((person) => `${person.name}${person.role ? ` (${person.role})` : ""}`).join("; ")}.` : "",
       ].filter(Boolean).join("\n"),
       phoneTextRecent: [
@@ -15533,7 +15510,7 @@ export const answerPhoneGroup = async ({ id, text, signal, again = false } = {})
   const group = groupOf(world.phone, id);
   const members = group.members.filter((name) => !diedOnHisCards(world, name));
   if (!members.length) return leftOnRead();
-  const { him, variables } = await phoneVariables(bundle);
+  const { him, variables } = await phoneVariables(bundle), hisAge = ageNow(world.character, date);
   const { payload } = await runJsonTask("phoneGroup", {
     signal,
     userMessage: `${him} has written to the group. Who answers, and what do they say?`,
@@ -15541,12 +15518,12 @@ export const answerPhoneGroup = async ({ id, text, signal, again = false } = {})
       ...variables,
       phoneTextCard: members.map((name) => [
         `## ${name}`,
-        cardLineOf(world, name), pastWithHimLine(world, name), plansWithBlock(world, name, date, { leader: him }),
+        cardLineOf(world, name, { date }), pastWithHimLine(world, name), plansWithBlock(world, name, date, { leader: him }),
         textThreadWith(world.phone, name)?.style ? `How they text: ${textThreadWith(world.phone, name).style}` : "",
       ].filter(Boolean).join("\n")).join("\n\n"),
       phoneTextThread: groupLines(group, { player: him }),
       // (Not the list of everyone in his life with what each is to him, as a text is told it: the group is not to know.)
-      phoneTextLife: [`${him}${upThereSaid(world, date) ? `, who is at ${upThereSaid(world, date)}` : homeOf(world) ? `, who lives in ${homeOf(world)}` : ""}${placesOfHisLife(world).length ? `; he ${placesOfHisLife(world).join("; ")}` : ""}.`, groupLooksLine(world, members, { date })].filter(Boolean).join("\n"),
+      phoneTextLife: [`${him}${hisAge === null ? "" : `, ${hisAge}`}${upThereSaid(world, date) ? `, who is at ${upThereSaid(world, date)}` : homeOf(world) ? `, who lives in ${homeOf(world)}` : ""}${placesOfHisLife(world).length ? `; he ${placesOfHisLife(world).join("; ")}` : ""}.`, groupLooksLine(world, members, { date })].filter(Boolean).join("\n"),
       phoneTextAsk: [
         `The group chat "${group.name}": ${[him, ...members].join(", ")}. The last message in [The Group So Far] is his and new. Write one to five messages back, in the order they come, from whichever of them would answer: not everyone has to, they may answer each other, and nobody speaks for him. Each writes as themselves and short, as people text in a group.`,
         "WHAT EACH KNOWS: what stands under a name is known to that person and him alone. Nobody in the group knows, hints at or reacts to what another has with him in private, a secret least of all. They know each other only as their cards and the events show.",
