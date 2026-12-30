@@ -43,7 +43,7 @@ export function GoYourself({ place = "", first = "", to = "", begun = false, onE
     {way.leaves > date && <div className="oh-space-line"><span>Leaves on</span><b data-no-translate="">{daySaid(way.leaves)}</b></div>}
     <div className="oh-space-line"><span>{to ? "Aboard" : "You are there"}</span><b data-no-translate="">{way.arrives === date ? "Today" : daySaid(way.arrives)}</b></div>
     {goes?.back && <div className="oh-space-line"><span>Home again on</span><b data-no-translate="">{daySaid(goes.back.due)}</b></div>}
-    {!shipWithHim(world, date) && shipStays(world).place !== place && <p className="oh-space-under"><span>{shipSaid(world, date)}</span> It doesn't come with you, and without it you can't fly there.</p>}
+    {!shipWithHim(world, date) && shipStays(world).place !== place && <p className="oh-space-under"><span>{shipSaid(world, date)}</span> It doesn't come with you. Once you are there, you can't fly without it.</p>}
     {tried?.problem && <p className="oh-space-under">{tried.problem}</p>}
     <button type="button" className="oh-space-go" disabled={said.busy || Boolean(tried?.problem)} onClick={() => void said.write((was) => withHim(was, { to: key, along: with_him, stay }, when), shut)}>{to ? "Go aboard" : long ? <><span>Go</span>, <span>{`${spanSaid(lasts)} on the way`}</span></> : "Go"}</button>
     <button type="button" className="oh-win-quiet" onClick={shut}>Not now</button>
