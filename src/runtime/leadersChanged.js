@@ -99,7 +99,7 @@ export const leadersChanged = (before, after) => {
 // Who has led a country in this game and doesn't now, for the network they post on (rostraNow.js): with the title they had, by the record as
 // it was. Whoever leads it again is taken off it.
 const leftOnNewLeader = (world, { country, from, to, before }) => {
-  const left = list(world?.rostra?.left).filter((one) => !(one.country === country && samePerson(one.name, to))), title = leaderOf(before || world, country).title;
+  const left = list(world?.rostra?.left).filter((one) => !(one.country === country && samePerson(one.name, to))), had = leaderOf(before || world, country), title = (samePerson(had.name, from) ? had : leaderOf(world, country)).title;
   const next = from && !left.some((one) => one.country === country && samePerson(one.name, from)) ? [...left, { name: from, title, country }] : left;
   return next.length || world?.rostra?.left ? { ...world, rostra: { ...world.rostra, left: next } } : world;
 };

@@ -54,6 +54,21 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    id: "2026-12-who-leads-abroad",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "The right people lead abroad",
+        items: [
+          "Kim Jong Un goes on leading North Korea after 2019. A new head of state used to push him out, unseen.",
+          "Portugal, Thailand, Mongolia, Romania and others are led by their Prime Minister also after a new president or king.",
+          "A former leader is remembered by the title they really had.",
+        ],
+      },
+    ],
+  },
+  {
     id: "2026-12-who-left-their-job",
     kind: "minor",
     date: "2026-12-30",
