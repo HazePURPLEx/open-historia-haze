@@ -40,3 +40,19 @@ People to use as they are or to change, in the Editor under People, "Made for yo
 | Erik Stannard | 41 | Plain-spoken and dependable, with a boyish grin. An airline pilot who builds model railways and will show you. | Owen, Callum eyes, Adrian nose, Callum mouth |
 | Lorcan Blythe | 48 | Restless, charming and always about to finish the book. A novelist who listens to other people's conversations for a living. | Walter, Owen eyes, Callum nose, Callum mouth, Callum jaw |
 | Elias Monteverde | 36 | Quiet, courteous and always three moves ahead. A chess teacher and software engineer who remembers your birthday. | Marcus, Mateo eyes, Mateo nose, Mateo mouth, Kenji jaw |
+| Petra Vance | 37 | Brisk, bookish and unexpectedly brave. A translator who once argued a border guard into apologising. | Dalia, Lenora eyes, Freya nose, Isolde mouth, Maren jaw |
+| Sigrid Aldane | 40 | Cool to strangers, devoted to friends. A glacier guide who hates small talk and loves card games. | Ylva, Isolde eyes, Daria nose, Vera mouth |
+| Cordelia Finch | 34 | Witty, restless and very good at apologies. She edits other people's novels and hides her own in a drawer. | Celeste, Renata eyes, Coralie nose, Harper mouth, Harper jaw |
+| Bryony Tate | 36 | Outdoorsy, frank and endlessly patient with animals, less so with people. A country vet. | Hanna, Freya eyes, Rowan nose, Harper mouth, Tilda jaw |
+| Ada Renwick | 39 | Intense, honest and funny when you least expect it. A mathematician who thinks best on long walks. | Astrid, Nora eyes, Emma nose, Daria mouth, Juno jaw |
+| Marisol Quinlan | 33 | Sociable, impulsive and big-hearted. A radio presenter who knows a song for every occasion and sings all of them. | Renata, Celeste eyes, Hanna nose, Camila mouth |
+| Ingrid Vale | 50 | Polished, shrewd and generous in private. She built a shipping firm from one van and still drives herself. | Vivian, Freya eyes |
+| Hana Whitlock | 47 | Mild-mannered and unshakeable. A judge's clerk who runs the whole courthouse without anyone noticing. | Naomi, Mina nose, Mali mouth |
+| Kiko Ashby | 35 | Minimal, direct and mischievous. A product designer who owns nine identical jumpers and one ridiculous car. | Mina, Naomi nose, Naomi mouth, Naomi jaw |
+| Odette Carrow | 52 | Majestic, amused and nobody's fool. A retired dancer who still corrects your posture from across the room. | Estelle, Imani mouth |
+| Simone Harrow | 35 | Relaxed, streetwise and quietly soft-hearted. She runs a youth centre and has heard every excuse there is. | Nia, Zadie eyes, Amara nose, Estelle jaw |
+| Pilar Estrella | 42 | Hospitable, fierce about family and very lucky at cards. She keeps the best bakery in the city and all its secrets. | Camila, Leila eyes, Miriam nose, Selene mouth, Elena jaw |
+| Nasrin Faraday | 41 | Patient, principled and stubborn as a mule. A human rights lawyer who grows tomatoes on her office windowsill. | Yasmin, Miriam eyes, Dalia nose, Leila mouth |
+| Lucia Ferren | 30 | Radiant, disciplined and terrible at resting. A ballroom champion who teaches beginners as if they were champions too. | Coralie, Yasmin eyes, Elena nose, Jade mouth, Celeste jaw |
+| Imogen Sable | 31 | Level-headed, warm and hard to rattle. An air-traffic controller with a passion for terrible horror films. | Selene, Camila eyes, Camila nose, Zadie mouth, Renata jaw |
+| Delphine Averill | 33 | Graceful, private and quietly hilarious. She restores old paintings and can tell a fake from the doorway. | Jade, Anika eyes, Selene nose, Coralie mouth |
