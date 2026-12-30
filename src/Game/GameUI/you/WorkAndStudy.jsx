@@ -12,6 +12,8 @@ import "./workAndStudy.css";
 const BAR = Object.fromEntries(BARS.map((bar) => [bar.key, bar]));
 const day = (date) => formatGameDateReadable(date, "D MMMM");
 const whole = (value) => value;
+// What he does now before what is over.
+const nowFirst = (records, status) => [...records.filter((one) => one.status === status), ...records.filter((one) => one.status !== status)];
 
 const Builds = ({ stat, by, when }) => <p className="oh-going-builds" style={{ "--bar": BAR[stat].color }}><i aria-hidden="true" data-no-translate>{BAR[stat].icon}</i><span>{BAR[stat].label}</span> <b data-no-translate>{`+${by}`}</b> <span>{when}</span></p>;
 
@@ -46,7 +48,7 @@ export function WorkAndStudy({ game, sheet, fmt, locked, busy, writeWorld, List,
   return <div className="oh-going">
     <h3>Your work</h3>
     {told("work")}
-    <List {...common} collection="jobs" records={sheet.jobs} empty="No job yet. Take one of those below, and its wages come with every time skip." addLabel="Write one in by hand" defaults={{ status: "working" }}
+    <List {...common} collection="jobs" records={nowFirst(sheet.jobs, "working")} empty="No job yet. Take one of those below, and its wages come with every time skip." addLabel="Write one in by hand" defaults={{ status: "working" }}
       extra={(record) => (!locked && record.status === "working" && jobOf(record) ? <button type="button" className="oh-going-leave" disabled={busy} onClick={() => void order((was) => withJobLeft(was, record.id), { at: "work", who: record.name, text: "You have left. Your wages stop today." })}>Leave this job</button> : null)} />
     {!locked && away && <p className="oh-going-note">You are away from the Earth. The jobs and courses are here when you are home.</p>}
     {!locked && !away && jobs.length > 0 && [["Jobs going near you", false], ["Beside a full-time job", true]].map(([name, part]) => group(part).length > 0 && <section key={name} aria-label={name}>
@@ -55,7 +57,7 @@ export function WorkAndStudy({ game, sheet, fmt, locked, busy, writeWorld, List,
     </section>)}
     <h3>Your studies</h3>
     {told("study")}
-    <List {...common} collection="studies" records={sheet.studies} empty="Not studying." addLabel="Write one in by hand" defaults={{ kind: "university", status: "attending" }}
+    <List {...common} collection="studies" records={nowFirst(sheet.studies, "attending")} empty="Not studying." addLabel="Write one in by hand" defaults={{ kind: "university", status: "attending" }}
       extra={(record) => { const far = howFar(record, date); return far && <div className="oh-going-far"><div role="progressbar" aria-label="How far along it is" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(far.part * 100)}><i style={{ width: `${far.part * 100}%` }} /></div><small><span data-no-translate>{far.left}</span> <span>{far.left === 1 ? "day left" : "days left"}</span></small></div>; }} />
     {!locked && !away && courses.length > 0 && <section aria-label="Courses you can take">
       <h3>Courses you can take{now && <em>One at a time: finish yours first</em>}</h3>
