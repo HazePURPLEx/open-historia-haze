@@ -19,14 +19,14 @@
 // is what their place goes by. What it costs and takes are numbers he changes on the Rules & AI page (rules/numbers.js), and so is whether
 // there is such a thing at all; the rest is dials.js WEAPON_DIALS. Building and firing happen on the first of a month and a ship arrives on its own day, so a year in
 // one skip and in 365 is the same. In Dev mode (devMode.js) each is there for nothing at any star, and what it is told to do is done that day. Nothing is told to the AI. Pure.
-import { wholeSaid } from "../coins.js";
-import { fortuneOf, withMoneyOut } from "../purse.js";
+import { creditsWhole } from "../coins.js";
 import { devModeOn } from "../../devMode.js";
 import { addGameDays } from "../../gameDates.js";
 import { ruleHolds, ruleNumber } from "../../rules/numbers.js";
 import { normalizeSpace } from "../atWork.js";
 import { groundName, moonOf, placeAt, placeSaid } from "../places.js";
 import { withColony } from "./colony.js";
+import { spaceHolds, withCreditsPaid } from "./credits.js";
 import { WEAPON_DIALS as DIALS } from "./dials.js";
 import { regionsOf } from "./galaxy.js";
 import { fieldNamed } from "./fields.js";
@@ -197,9 +197,9 @@ export const withAim = (world, player, id, place, when) => {
   const no = spared(world, place, date); if (no) return { world, problem: no };
   if (one.leg || one.at !== starOn(place)) return { world, problem: `Send it to ${starSaid(starOn(place))} first.` };
   if (weaponsIn(world).some(({ aim }) => aim?.place === place)) return { world, problem: "One is aimed at it already." };
-  const amount = firePrice(world, date), has = fortuneOf(world, player); if (Number.isFinite(has) && has !== null && has < amount) return { world, problem: `Its fuel costs ${wholeSaid(amount)}, and you have ${wholeSaid(has)}.` };
+  const amount = firePrice(world, date), has = spaceHolds(world, player); if (Number.isFinite(has) && has !== null && has < amount) return { world, problem: `Its fuel costs ${creditsWhole(amount)}, and you have ${creditsWhole(has)}.` };
   if (devModeOn(world)) return { world: change(withGone(world, place, date, one.name).world, id, (row) => ({ ...row, by: near(place) }), date), fires: date };
-  const fires = monthsOn(date, monthsToFire(world)), next = withMoneyOut(world, player, { amount, text: `Fuel for ${midway(one.name)}`, date }).world;
+  const fires = monthsOn(date, monthsToFire(world)), next = withCreditsPaid(world, player, { amount, text: `Fuel for ${midway(one.name)}`, date }).world;
   return { world: change(next, id, (row) => ({ ...row, by: near(place), aim: { place, since: date, fires } }), date), fires };
 };
 export const withAimOff = (world, id, when) => ({ world: change(world, id, without("aim"), when.date) });
@@ -413,9 +413,9 @@ export const weaponsPart = Object.freeze({
     const came = arrived(world, day, player), happened = [...came.happened]; let next = came.world; if (day !== first(day)) return { world: next, happened };
     for (const { id } of weaponsIn(next)) {
       const one = weaponsIn(next).find((each) => each.id === id); if (one.on || one.since >= day) continue;
-      const month = Math.round(one.price / one.months), due = one.paid === one.months - 1 ? one.price - month * (one.months - 1) : month, has = fortuneOf(next, player);
+      const month = Math.round(one.price / one.months), due = one.paid === one.months - 1 ? one.price - month * (one.months - 1) : month, has = spaceHolds(next, player);
       if (Number.isFinite(has) && has !== null && has < due) { if (!one.still) next = put(next, id, { still: day }); continue; }
-      const paid = (one.paid || 0) + 1; if (due) next = withMoneyOut(next, player, { amount: due, text: `Building ${midway(one.name)}`, date: day }).world;
+      const paid = (one.paid || 0) + 1; if (due) next = withCreditsPaid(next, player, { amount: due, text: `Building ${midway(one.name)}`, date: day }).world;
       next = withAge(next, ({ weapons }) => ({ weapons: weapons.map((each) => (each.id === id ? { ...without("still")(each), paid, ...(paid === one.months ? { on: day } : {}) } : each)) }));
       if (paid === one.months) { const done = finished(next, weaponsIn(next).find((each) => each.id === id), day); next = done.world; happened.push(...done.happened); }
     }

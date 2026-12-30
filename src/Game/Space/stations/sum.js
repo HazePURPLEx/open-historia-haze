@@ -4,7 +4,7 @@
 // middle at 0. Its street, lifts, spokes and harbours are where the wheel's are (look.js HARBOURS, wheel.js SPOKES).
 import { createGrown, less, plus } from "./grown.js";
 import { armAt, at, RIGHT, stood, TAU } from "./rings.js";
-import { createSlabs, slabsLit } from "./slabs.js";
+import { byLevel, createSlabs, slabsLit } from "./slabs.js";
 import { sumCart, sumHall, sumMouth, sumSeen } from "./sumHall.js";
 import { CUTWORK, sumStreet } from "./sumStreet.js";
 import { SPOKES } from "./wheel.js";
@@ -43,11 +43,10 @@ export const EXACT = {
   wall: "#5b6268", foot: "#2b2f33", dark: "#15181b", frame: "#8c939a", rib: "#3b4147", line: "#cfe8ff", deck: "#4a5056", grate: "#3b4147", end: "#565c61", shaft: "#6c747b", pipes: ["#8c939a", "#3b4147", "#565c61", "#2b2f33"], pool: [1.5, 1.8, 2.0], fill: [0.62, 0.7, 0.78], fire: [0.7, 0.9, 1], tint: [0.94, 1, 1.06], lamps: [ICE, ICE],
   paints: { mark: { paint: [0.42, 0.46, 0.5], metal: 0.6 }, rib: { paint: [0.075, 0.083, 0.094] }, deck: { paint: [0.15, 0.165, 0.18] }, inside: { paint: [0.22, 0.24, 0.26] }, shaft: { paint: [0.28, 0.3, 0.33] }, shade: { paint: [0.05, 0.056, 0.064] }, pipe: { paint: [0.3, 0.33, 0.36] }, strip: { paint: [0.8, 0.92, 1], glows: [1.6, 1.9, 2.2] } },
 };
-let made = null;
 /** For LOOKS of look.js: worked out once. */
-export const SUM = { size: "wheel", harbour: EXACT, parts: () => (made ??= sumParts()), paints: Object.fromEntries(Object.entries(PAINTS).map(([name, one]) => [`slab-${name}`, one])) };
+export const SUM = { size: "wheel", harbour: EXACT, parts: byLevel((levels) => sumParts(levels)), paints: Object.fromEntries(Object.entries(PAINTS).map(([name, one]) => [`slab-${name}`, one])) };
 /** Its parts, as wheelParts of wheel.js gives them. */
-export const sumParts = () => [0, 1].map((level) => { const how = { seed: 16, fine: !level }, b = createSlabs(how), g = createGrown(how), lamps = []; ring(g); for (const way of SPOKES) beam(g, way * RIGHT); for (let n = 0; n < 6; n += 1) crown(g, ((n + 0.5) / 6) * TAU, lamps); hub(g); throne(g, lamps); ranks(g); spine(g, lamps); sleeves(g); return { level, turns: false, shapes: [...b.done(), ...g.done()], lamps }; });
+export const sumParts = (levels = [0, 1]) => levels.map((level) => { const how = { seed: 16, fine: !level }, b = createSlabs(how), g = createGrown(how), lamps = []; ring(g); for (const way of SPOKES) beam(g, way * RIGHT); for (let n = 0; n < 6; n += 1) crown(g, ((n + 0.5) / 6) * TAU, lamps); hub(g); throne(g, lamps); ranks(g); spine(g, lamps); sleeves(g); return { level, turns: false, shapes: [...b.done(), ...g.done()], lamps }; });
 
 // --- What it is put together from.
 /** A flat face: four corners, the first two at its foot; it looks away from `core`. */

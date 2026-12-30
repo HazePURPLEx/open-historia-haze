@@ -1,7 +1,7 @@
 /*! Open Historia — the six superweapons of 29 December: tests © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { fortuneOf } from "../../character.js";
+import { spaceHolds } from "./credits.js";
 import { addGameDays } from "../../gameDates.js";
 import { NUMBERS } from "../../rules/numbers.js";
 import { settleSpace, spaceMoved } from "../program.js";
@@ -30,14 +30,14 @@ const colony = (n, place, people = 900) => ({ id: `colony-${n}`, name: `Town ${n
 const world = ({ regions = FIVE, techs = TREE.map(({ name }) => name).filter((name) => !["The Far Door", "First Wormhole"].includes(name)), rules = null, more = {}, wars = [] } = {}) => ({
   person: { home: "United Kingdom", stats: [{ key: "fortune", label: "Fortune", kind: "currency", decimals: 2, minimum: 0 }], values: { fortune: 1e13 } }, character: { settings: { fortuneStat: "fortune" } }, ...(rules ? { builtInRules: rules } : {}), wars,
   science: { discoveries: ["Rocketry", "Reusable Rockets", "Life Support", "Nuclear Engine", "Fusion Engine"].map((name) => ({ name, date: "2020-01-01" })) },
-  hisSpace: { on: DAY, site: { name: "Unst", lng: 0, lat: 60, own: true }, bases: [], age: { on: DAY, colonies: [colony(1, "moon"), colony(2, "mars", 4000), colony(3, FAR, 3000)], stars: { "tau-ceti": { seen: "2050-01-01" }, sirius: { seen: "2050-01-01" } }, regions: Object.fromEntries(regions.map((n) => [n, { begun: "2040-01-01", at: 0 }])), galaxy: { grown: 9e6 }, tree: { found: techs.map((name) => ({ name, on: "2050-01-01" })) }, ...more } },
+  hisSpace: { on: DAY, site: { name: "Unst", lng: 0, lat: 60, own: true }, bases: [], age: { credits: 1e13 / 1000, on: DAY, colonies: [colony(1, "moon"), colony(2, "mars", 4000), colony(3, FAR, 3000)], stars: { "tau-ceti": { seen: "2050-01-01" }, sirius: { seen: "2050-01-01" } }, regions: Object.fromEntries(regions.map((n) => [n, { begun: "2040-01-01", at: 0 }])), galaxy: { grown: 9e6 }, tree: { found: techs.map((name) => ({ name, on: "2050-01-01" })) }, ...more } },
 });
 const plain = (value) => JSON.parse(JSON.stringify(value)), on = (now) => ageOf(now).on, ok = (done) => { assert.ok(!done.problem, done.problem); return done.world; };
 const run = (from, days, step = days) => { let next = from, at = on(from); for (let done = 0; done < days; done += step) { const to = addGameDays(at, Math.min(step, days - done)); next = plain(settleSpace(next, HIM, at, to).world); at = to; } return next; };
 const has = (kind, more = {}) => ({ id: "weapon-1", kind, name: WEAPONS.find(({ key }) => key === kind).name, at: "sun", since: "2060-01-01", price: 1e11, months: 24, paid: 24, on: "2064-01-01", ...more });
 const armed = (kind, { more = {}, ...rest } = {}, its = {}) => world({ ...rest, more: { weapons: [has(kind, its)], ...more } });
 const told = (now) => ageOf(now).told.filter(({ what }) => what === "weaponat").map(({ says }) => says), work = (at, place, land = "", more = {}) => ok(withWork(at, "weapon-1", place, when, land, { player: HIM, ...more })), problem = (at, place, land = "", more = {}) => withWork(at, "weapon-1", place, when, land, more).problem;
-const same = (at, days) => { const whole = run(at, days), daily = run(at, days, 1); assert.deepEqual(daily.hisSpace, whole.hisSpace); assert.equal(fortuneOf(daily, HIM), fortuneOf(whole, HIM)); return whole; };
+const same = (at, days) => { const whole = run(at, days), daily = run(at, days, 1); assert.deepEqual(daily.hisSpace, whole.hisSpace); assert.equal(spaceHolds(daily, HIM), spaceHolds(whole, HIM)); return whole; };
 const metal = (it, star = "sun") => ageOf(it).goods[star]?.building || 0;
 const WAR = { id: "war-1", title: "The war", status: "active", sideA: ["France"], sideB: ["Germany"], startedDate: "2069-01-01" }, RISING = { id: "t", title: "The war with the Rising", status: "active", sideA: ["Spain"], sideB: ["The Rising"], zones: ["1"], startedDate: "2069-06-01" };
 
@@ -48,7 +48,7 @@ test("each costs, takes and needs what was agreed, and can be switched off as a 
   assert.deepEqual(weaponKinds(world({ regions: FIVE.slice(0, 4) }), DAY).filter(({ key, status }) => SIX.includes(key) && status === "shut").map(({ key }) => key), ["knell", "grasp"]);
   for (const key of SIX) { assert.ok(!weaponKinds(world({ rules: { [`n-${key}`]: "" } }), DAY).some((one) => one.key === key), key); const two = ok(withWeapon(ok(withWeapon(at, key, "sun", when)), key, "sun", when)); assert.equal(weaponsIn(two).length, 2); assert.doesNotMatch(weaponBrings(at, key), /[{}]/); }
   for (const { id, text } of NUMBERS) if (SIX.some((key) => id.startsWith(`n-${key}`))) assert.ok(text.length > 20 && !/ {2}/.test(text), id);
-  const fast = run(ok(withWeapon(world(), "storm", "sun", when)), 366); assert.equal(weaponsIn(fast)[0].on, "2071-01-01"); assert.ok(Math.abs(fortuneOf(run(world(), 366), HIM) - fortuneOf(fast, HIM) - 15e9) < 1e6);
+  const fast = run(ok(withWeapon(world(), "storm", "sun", when)), 366); assert.equal(weaponsIn(fast)[0].on, "2071-01-01"); assert.ok(Math.abs(spaceHolds(run(world(), 366), HIM) - spaceHolds(fast, HIM) - 15e9) < 1e6);
 });
 
 test("the Storm Crown counts for so many soldiers against the country it hangs over, one at a time, till the war is over", () => {
@@ -90,7 +90,7 @@ test("the Maw eats moons, a field, or pirates, once each, and makes fifty Cruise
   const people = armed("maw", { more: { colonies: [colony(1, "moon"), colony(2, "jupiter")] } }), left = run(work(people, "jupiter"), 32); assert.ok(colonyBy(left, "colony-2")); assert.match(told(left)[0], /all but Callisto/); assert.ok(freeLands(left, "jupiter").length);
   const belt = run(work(at, "ceres"), 32); assert.equal(ageOf(belt).fleets[0].at, "ceres"); assert.match(problem(belt, "ceres"), /Nothing is left/); assert.ok(untouched(belt, "maw", "f:sun:1", DAY)); assert.equal(untouched(belt, "maw", "f:sun:2", DAY), ""); assert.equal(ageOf(run(work(at, "f:sun:2"), 32)).fleets[0].at, "jupiter"); assert.ok(tradePlaces(belt, on(belt)).includes("ceres"));
   const freighter = { id: "fleet-7", name: "Seven", ships: { freighter: 4 }, at: "earth", trips: 1, order: { do: "trade", from: "earth", to: "venus" } }, broken = withGone(armed("maw", { more: { fleets: [freighter] } }), "venus", DAY).world, set = { ...broken, hisSpace: { ...broken.hisSpace, age: { ...broken.hisSpace.age, fleets: [freighter] } } }; assert.ok(isGone(set, "venus")); assert.equal(metalFreighters(set, DAY), 4); assert.ok(tradePlaces(set, DAY).includes("venus")); const field = run(work(set, "venus"), 32); assert.ok(!tradePlaces(field, on(field)).includes("venus")); assert.equal(fleetNamed(field, "fleet-7").order, null); assert.equal(metalFreighters(field, on(field)), 0);
-  const pirates = { since: "2069-01-01", warned: "2069-06-01", base: "sirius", taken: 1, took: { money: 5e9 } }, near = armed("maw", { more: { pirates } }, { at: "sirius" }), fed = same(work(near, ""), 32); assert.equal(ageOf(fed).pirates.beaten, 1); assert.equal(ageOf(fed).fleets[0].ships.cruiser, 50); assert.ok(ageOf(fed).fleets[0].at.startsWith("p:sirius:")); assert.ok(fortuneOf(fed, HIM) > fortuneOf(run(near, 32), HIM) + 5e9); assert.ok(ageOf(fed).told.every(({ what }) => what !== "pirates"));
+  const pirates = { since: "2069-01-01", warned: "2069-06-01", base: "sirius", taken: 1, took: { money: 5e9 } }, near = armed("maw", { more: { pirates } }, { at: "sirius" }), fed = same(work(near, ""), 32); assert.equal(ageOf(fed).pirates.beaten, 1); assert.equal(ageOf(fed).fleets[0].ships.cruiser, 50); assert.ok(ageOf(fed).fleets[0].at.startsWith("p:sirius:")); assert.ok(spaceHolds(fed, HIM) > spaceHolds(run(near, 32), HIM) + 5e9); assert.ok(ageOf(fed).told.every(({ what }) => what !== "pirates"));
   const none = run(work(armed("maw", {}, { at: "sirius" }), ""), 32); assert.equal(ageOf(none).fleets.length, 0); assert.match(told(none)[0], /There were no pirates at Sirius/); assert.ok(problem(at, "")); assert.equal(ageOf(run({ ...work(at, "mars"), builtInRules: { "n-maw-ships": "0" } }, 32)).fleets.length, 0);
 });
 

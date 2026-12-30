@@ -23,7 +23,7 @@ const FOUND = ["Rocketry", "Reusable Rockets", "Life Support", "Living off the L
 const world = (hisSpace = {}, age = {}, more = {}) => ({
   person: { name: HIM, home: "United Kingdom", stats: [{ key: "fortune", label: "Fortune", kind: "currency", decimals: 2, minimum: 0 }], values: { fortune: 9e12 } },
   character: { settings: { fortuneStat: "fortune" } }, science: { discoveries: FOUND.filter(spaceTechNamed).map((name) => ({ name, date: "2020-01-01" })) },
-  hisSpace: { on: DAY, site: { name: "Pad", lng: 0, lat: 50, own: true }, ...hisSpace, age: { tree: { found: FOUND.filter((name) => !spaceTechNamed(name)).map((name) => ({ name, on: "2020-01-01" })) }, fleets: [{ id: "fleet-1", name: "Red Sails", ships: { ark: 1 }, at: "earth" }, { id: "fleet-2", name: "Blue Sails", ships: { ark: 2 }, at: "earth" }], ...age } }, ...more,
+  hisSpace: { on: DAY, site: { name: "Pad", lng: 0, lat: 50, own: true }, ...hisSpace, age: { credits: 9e12 / 1000, tree: { found: FOUND.filter((name) => !spaceTechNamed(name)).map((name) => ({ name, on: "2020-01-01" })) }, fleets: [{ id: "fleet-1", name: "Red Sails", ships: { ark: 1 }, at: "earth" }, { id: "fleet-2", name: "Blue Sails", ships: { ark: 2 }, at: "earth" }], ...age } }, ...more,
 });
 const ok = (done) => { assert.equal(done.problem, undefined, done.problem); return done.world; }, json = (value) => JSON.parse(JSON.stringify(value));
 const run = (start, days, step = days) => { let next = start, at = DAY; const end = addGameDays(DAY, days); while (at < end) { const day = addGameDays(at, Math.min(step, diffGameDays(at, end))); next = json(settleSpace(next, HIM, at, day).world); at = day; } return next; };

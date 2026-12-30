@@ -22,7 +22,7 @@ const ASKED = 1e6, LEFT = 45, WAITS = 9, ABOVE = 70;
 /** `city(mark)`: { city, seed, near } of a place of his, `city` null for open ground; `hear`: as createFly's; `feet`, `folk`: scene.js createLanding's;
     `ports()`: the space ports of the Earth he can land at (port/list.js); `hour()`: what the clock says (11.5 is half past eleven). The Sun stands by it over the place of his that he comes to, as it does for whoever walks there, and goes on with it. */
 export const createDown = ({ canvas, calm = false, city, hear = () => {}, start = undefined, feet = null, folk = null, hour = null, ports = () => [] }) => {
-  let fly = null, craft = null, made = null, skies = null, under = null, marks = [], own = null, next = null, on = false, size = [1, 1, 1], wants = "", since = 0, broken = false, lost = 0, lit = -1, stands = null, moved = false, first_ = true, goes = null, waited = 0, asks = false, free = false;
+  let fly = null, craft = null, made = null, skies = null, under = null, marks = [], own = null, next = null, on = false, size = [1, 1, 1], wants = "", since = 0, broken = false, lost = 0, lit = -1, stands = null, moved = false, first_ = true, goes = null, waited = 0, asks = false, free = false, making = 0;
   // (Where he has places of his those count, and the open ground only where he has none.)
   const those = (place) => { const all = place.marks.filter((one) => !one.dock), his = all.filter((one) => one.key !== place.place); return his.length ? his : all.slice(0, 1); };
   const bars = () => made.world.look.bars, plain = (mark) => ({ seed: 0, near: "", ...city(mark) });
@@ -40,7 +40,7 @@ export const createDown = ({ canvas, calm = false, city, hear = () => {}, start 
     const told = fly.frame(dt, held, pointer), { at, turn } = fly.state, { r, km } = made.balls[0], away = new THREE.Vector3(0, 0, -1).applyQuaternion(turn).dot(at.clone().normalize()), high = (at.length() - r) * km * 1000; asks = !broken && high < ASKED && away < (asks ? 0.4 : 0.2) && ports().length > 0; return { ...told, down: false, open: true, earth: true, asks };
   };
   const end = (one) => { one?.landing.dispose(); };
-  const work = (one) => { if (!one || one.landing.ready) return; try { one.landing.prepare(SPENT); } catch (error) { console.warn("[landing]", error); broken = true; } };
+  const work = (one) => { if (!one || one.landing.ready) return; const from = performance.now(); try { one.landing.prepare(SPENT); } catch (error) { console.warn("[landing]", error); broken = true; } making += (performance.now() - from) / 1000; };
   const nearest = (at) => { const up = at.clone().normalize(); let best = null, off = Infinity; for (const one of marks) { const by = siteOn({ lng: one.lng, lat: one.lat, ...made.balls[0] }).up.angleTo(up); if (by < off) { off = by; best = one; } } return { mark: best, off: off * made.balls[0].r * made.balls[0].km * 1000 }; };
   // (Only once it has been the nearest for a moment: between two of them he would have both made again and again.)
   const settles = (mark, dt) => { if (mark.key !== wants) { wants = mark.key; since = 0; } since += dt; return since > STAYS; };
@@ -48,7 +48,7 @@ export const createDown = ({ canvas, calm = false, city, hear = () => {}, start 
   const sunNow = (place, by) => { lit = hour(); return place.sunOn ? place.sunOn(lit) : sunWay(lit).applyQuaternion(siteOn({ lng: by.lng, lat: by.lat, ...place.balls[0] }).turn); }, shines = () => { if (!hour || !made?.turns || !skies || hour() === lit) return; const to = sunNow(made, under); fly.lit.sun.copy(to); skies.sunAt(to); own?.landing.sunMoved(); next?.landing.sunMoved(); };
   const drop = () => { end(next); end(own); own = next = null; on = false; wants = ""; goes = null; asks = false; };
   return {
-    get on() { return on; }, get landing() { return own?.landing || null; }, /** Whether the ground is still being made: pictures come slower for that while. */ get busy() { return Boolean((own && !own.landing.ready) || next); }, get mark() { return own?.mark || null; }, get homes() { return Boolean(own?.homes); }, /** Whether real streets are to be seen: then their map is credited (Flight.jsx). */ get streets() { return on && Boolean(own?.landing.streets?.seen); },
+    get on() { return on; }, get landing() { return own?.landing || null; }, /** How long making the ground took of the last picture, in seconds. */ get making() { return making; }, get mark() { return own?.mark || null; }, get homes() { return Boolean(own?.homes); }, /** Whether real streets are to be seen: then their map is credited (Flight.jsx). */ get streets() { return on && Boolean(own?.landing.streets?.seen); },
     /** Before fly/ takes a world: the sky over it, the same as on its ground. */
     dress(place) { const first = those(place)[0] || (place.place === "earth" && ports()[0]) || null; if (!place.world || !first) return { place, skies: null, first: null }; if (hour && place.turns) place.sun = sunNow(place, first).toArray(); const its = createSkies({ made: place, mark: first, bars: place.world.look.bars }); place.heavens = its.sky; return { place, skies: its, first }; },
     /** He is there: `dressed` is what dress() gave. The Sun is put where the clock has it with the next picture: fly/ may still have it where it was before that world was turned. (He steps into his ship where he left it: stands it on the ground there, that is where he begins.) */
@@ -58,7 +58,7 @@ export const createDown = ({ canvas, calm = false, city, hear = () => {}, start 
     size(...to) { size = to; own?.landing.size(...to); next?.landing.size(...to); },
     /** One picture, in space or down there (`alone`: how long the ship goes on where it flies by itself, fly/pace.js): what fly/ or scene.js tells, with `down` whether it is the second. */
     frame(dt, held, pointer, alone = dt) {
-      shines(); if (onEarth() && !broken) return overEarth(dt, held, pointer, alone);
+      making = 0; shines(); if (onEarth() && !broken) return overEarth(dt, held, pointer, alone);
       if (stands) {
         const [x, y, z] = onBall(stands), at = new THREE.Vector3(x, y, z).multiplyScalar(made.balls[0].r); own ||= begun(nearest(at).mark); try { own.landing.prepare(SPENT * 5); } catch (error) { console.warn("[landing]", error); broken = true; }
         if (broken) stands = null; else if (!own.landing.ready || !own.landing.near(at, 3)) { fly.renderer.setRenderTarget(null); fly.renderer.clear(); return { mode: "ship", stage: "waits", waits: true, speed: 0, high: 0, down: true }; } else { const other = own.landing.stand(stands, moved); moved = Boolean(other); stands = other; if (other) return { mode: "ship", stage: "waits", waits: true, speed: 0, high: 0, down: true }; on = true; }

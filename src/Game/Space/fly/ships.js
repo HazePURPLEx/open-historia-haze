@@ -2,6 +2,7 @@
 // A trial: nothing in the game opens these yet. Each ship is made here out of plates, in the look of the great works (works/real/kit.js), and says where its
 // shots leave it. What it can do is in flight.js (`SHIPS`). `createShip(key)` gives { group, muzzles, long, set, shade, dispose }.
 import * as THREE from "three";
+import { screenReady } from "../zoom/madeReady.js";
 import { sameDice } from "../../../runtime/space/age/galaxyShape.js";
 import { ADDED, BOX, hull, lights, many, NOISE, plain, shared } from "../works/real/kit.js";
 import { foundNow, putFound } from "./found.js";
@@ -208,6 +209,8 @@ export const createShip = (key, { shades = true, shadow = SHADOW, make = MAKE[ke
       for (const { flame, r, long } of engines) { const wide = r * (0.9 + 0.28 * (far - 1)); flame.scale.set(wide, wide, r * 9 * long * (0.05 + goes) * (1 + 0.3 * (far - 1))); flame.visible = goes > 0.01; }
       group.updateMatrixWorld(true); all.glow.value.copy(muzzles[0]).applyMatrix4(group.matrixWorld);
     },
+    /** Settles once the graphics card has what its shadow is drawn with. */
+    shadeReady: (renderer, gone) => { const one = new THREE.Scene(), shape = new THREE.PlaneGeometry(); one.add(new THREE.Mesh(shape, flat)); return screenReady(renderer, one, camera, { gone }).finally(() => shape.dispose()); },
     shade: (renderer) => {
       way.setFromMatrixPosition(group.matrixWorld); camera.position.copy(way).addScaledVector(all.sun.value, half * 2); camera.up.set(0, Math.abs(all.sun.value.y) > 0.9 ? 0 : 1, Math.abs(all.sun.value.y) > 0.9 ? 1 : 0); camera.lookAt(way); camera.updateMatrixWorld(true); all.nearAt.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
       // (`children` by hand: `add` would take the ship out of the scene it is seen in.)

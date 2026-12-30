@@ -14,6 +14,7 @@ import { MAP_POLITIES_READY_EVENT, mapIsOpening } from "./mapReadiness.js";
 // What the game reads of a region: one reader with the map's checksum, which a shared game's guests are checked by.
 import { regionFactsOf } from "../../server/regionFacts.js";
 import { controlSessionUrl } from "./playerControlSession.js";
+import { nextTask } from "./nextTask.js";
 
 // v2: v1 could serve a stale archive forever (no freshness check), which
 // left months-old map data — countries missing their names — in every
@@ -1207,6 +1208,9 @@ export const publishJsonWriteBatch = (entries, { emitEvents = true } = {}) => {
   return list.map((entry) => entry.value);
 };
 
+// From how many letters on a document is saved in pieces, with the page drawing between them: less than that is done before the next picture is due.
+const LARGE = 200_000;
+
 /** Saves one of the game's files. While it is put into words, sent and taken back, a freeze is told as one of saving (freezeLog.js). */
 export const writeJson = async (...of) => {
   const saved = doing("saving");
@@ -1261,6 +1265,8 @@ const writeOne = async (
   // Never indented: every store parses it and keeps it in its own form, and the spaces were more than half of what a long game's world sent.
   const payload = JSON.stringify(wire === undefined ? data : wire);
   warnSlowJson("stringify", url, stringifyStartedAt, `${Math.round(payload.length / 1024)} KiB`);
+  const large = payload.length > LARGE;
+  if (large) await nextTask();
   const startedAt = Date.now();
   const response = await fetch(controlSessionUrl(requestUrl), {
     body: payload,
@@ -1322,6 +1328,11 @@ const writeOne = async (
     }
   }
 
+  // Taking a long game apart, copying it and telling everything of it are three pieces of work, and the page draws between them.
+  if (large) await nextTask();
+  const result = cloneResult ? cloneJsonFor(url, saved) : saved;
+  if (large && cloneResult) await nextTask();
+
   primeJson(url, saved, { clone: cacheClone });
   invalidateDerivedCachesForWrite(url, { emitEvents: emitDerivedEvents });
   if (!isMutableRuntimeJsonUrl(url) && !servedFromThisMachine) {
@@ -1355,7 +1366,7 @@ const writeOne = async (
     }));
   }
 
-  return cloneResult ? cloneJsonFor(url, saved) : saved;
+  return result;
 };
 
 export const readRuntimeJson = async (

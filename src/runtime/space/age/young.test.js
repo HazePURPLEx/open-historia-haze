@@ -19,7 +19,7 @@ const DAY = "2060-01-01", HIM = "Zed Smith", FIRST = peoples()[0], ID = youngId(
 const world = (more = {}) => ({
   person: { home: "United Kingdom", stats: [{ key: "fortune", label: "Fortune", kind: "currency", decimals: 2, minimum: 0 }], values: { fortune: 1e12 } }, character: { settings: { fortuneStat: "fortune" } },
   science: { discoveries: ["Rocketry", "Reusable Rockets", "Life Support"].map((name) => ({ name, date: "2020-01-01" })) },
-  hisSpace: { on: DAY, site: { name: "Unst", lng: 0, lat: 60, own: true }, bases: [], age: { on: DAY, regions: { [SUN_REGION]: begun, 12: begun }, ...more } },
+  hisSpace: { on: DAY, site: { name: "Unst", lng: 0, lat: 60, own: true }, bases: [], age: { credits: 1e12 / 1000, on: DAY, regions: { [SUN_REGION]: begun, 12: begun }, ...more } },
 });
 const run = (from, start, days, step = days) => { let next = from, at = start; for (let done = 0; done < days; done += step) { const to = addGameDays(at, Math.min(step, days - done)); next = JSON.parse(JSON.stringify(settleSpace(next, HIM, at, to).world)); at = to; } return next; };
 const does = (from, id, deal, date) => { const done = withDeal(from, id, deal, { date, round: 1 }); assert.ok(!done.problem, done.problem); return done.world; };

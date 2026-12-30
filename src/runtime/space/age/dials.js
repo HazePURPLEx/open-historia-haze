@@ -8,7 +8,7 @@ export const TREE_DIALS = Object.freeze({
   // How long one technology of each level (1 to 10) takes at plain pace and standard funding, in days. He is about 5 times plain in his first week, 10
   // with a good laboratory, and far more later on: a level takes him its days over that. Half the number: found in half the time.
   days: Object.freeze([300, 900, 2300, 4300, 8000, 15000, 50000, 200000, 600000, 1300000]),
-  // What one of each level costs a year at standard funding while it is under way, in pounds.
+  // What one of each level costs a year at standard funding while it is under way, in thousandths of a credit.
   costs: Object.freeze([1e6, 4e6, 1.4e7, 3e7, 6e7, 1.5e8, 4e8, 1.2e9, 4e9, 1e10]),
 });
 
@@ -20,13 +20,13 @@ export const GALAXY_DIALS = Object.freeze({
   seedShips: 2, eagle: 1.25,
   // How many regions each one sends people on to, by itself: before Seed Ships, and with them. It does so once, when it is a tenth full.
   sends: 0, sendsWithSeeds: 1,
-  // A door to a region: this much, in pounds, times the square of how many regions he will then hold.
+  // A door to a region: this much, in thousandths of a credit, times the square of how many regions he will then hold.
   door: 5e10,
   // What part of that he pays: with A Thousand Doors, with his people in the Perseus Arm, and for a region where a colony of his stands already. (All that are so together.)
   thousandDoors: 0.5, perseus: 0.75, fromColony: 0.5,
   // How many times faster his space research goes for the Carina Nebula, and for the Crab.
   carina: 1.25, crab: 1.25,
-  // What a full region brings a month at its full price, in pounds (past market.js's sum the price falls); how many times that where somebody runs it; and what the centre makes of it all.
+  // What a full region brings a month at its full price, in thousandths of a credit (past market.js's sum the price falls); how many times that where somebody runs it; and what the centre makes of it all.
   brings: 1e10, run: 1.25, centre: 2,
 });
 
@@ -102,7 +102,7 @@ export const ECONOMY_DIALS = Object.freeze({
   green: Object.freeze({ people: 2, building: 1 / 3 }),
   // How many months of all it needs a new colony has with it, and so has every colony of a game from before the economy.
   brings: 12,
-  // What the Earth asks for a load, in pounds, and how it climbs: times (1 + loads / climbs) squared. And the most of what he holds that goes on it in a
+  // What the Earth asks for a load, in thousandths of a credit, and how it climbs: times (1 + loads / climbs) squared. And the most of what he holds that goes on it in a
   // month by itself, past the first few loads. `most`: all it can send of a line in a month, for towns and a city or two; a whole world has to feed itself.
   load: 1e6, climbs: 1000, spends: 0.01, always: 5, most: 1000,
   // Metal: how many loads a district takes, times the size of its colony, and how many for each pound of a ship's list price. What isn't in store comes from
@@ -127,7 +127,7 @@ export const PIRATE_DIALS = Object.freeze({
   taken: 3, guarded: 9,
   // It is round one of so many stars nearest to the end of the road.
   near: 5,
-  // What stands in the stores of their base: so many times what they took from him, and never less than so many pounds. And how many months nobody hears of pirates after it.
+  // What stands in the stores of their base: so many times what they took from him, and never less than so many thousandths of a credit. And how many months nobody hears of pirates after it.
   back: 2, least: 5e8, quiet: 60,
   // And in the regions of the galaxy (farPirates.js), once no road near home takes any time: from so many regions of his on; one raid in so many months, and up to so
   // many more; a load is what the region brings him in so many months; their base is found after so many loads taken; and it is one of so many that are fullest.
@@ -141,7 +141,7 @@ export const WORK_DIALS = Object.freeze({
     { regions: 3, works: 0, years: 1, months: 48 }, { regions: 5, works: 2, years: 2, months: 60 }, { regions: 10, works: 5, years: 3, months: 72 },
     { regions: 18, works: 8, years: 3, months: 96 }, { regions: 30, works: 10, years: 3, months: 144 },
   ].map(Object.freeze)),
-  // What a year of space counts for at the least, in pounds.
+  // What a year of space counts for at the least, in thousandths of a credit.
   least: 1e11,
   // What each does, where that is a number. How many times the room, what it makes and what it needs a colony has with the Ring round its star.
   ring: 10,
@@ -154,7 +154,7 @@ export const WORK_DIALS = Object.freeze({
 });
 // The superweapons (weapons.js). What each costs and takes is on the Rules & AI page (rules/numbers.js), as he may change it there.
 export const WEAPON_DIALS = Object.freeze({
-  // What a year of space counts for at the least, in pounds. (All the scenario can change is in rules/numbers.js.)
+  // What a year of space counts for at the least, in thousandths of a credit. (All the scenario can change is in rules/numbers.js.)
   least: 1e11,
   // How many live in the Errant Moon the day it is finished.
   people: 20000,
@@ -164,7 +164,7 @@ export const SURPRISE_DIALS = Object.freeze({
   first: 24, apart: 10, chance: 4,
   // A crop: how many months of what a star eats are lost, and how many are always left in store.
   crop: 4, keeps: 6,
-  // A rich find: what it is worth (pounds, times how hard its world is to get to and the size of the colony it lies beside), how many more in a hundred come to live
+  // A rich find: what it is worth (thousandths of a credit, times how hard its world is to get to and the size of the colony it lies beside), how many more in a hundred come to live
   // with those it is given to, and with each of the two where they share it.
   find: 1.5e7, given: 20, shared: 8,
 });
@@ -282,14 +282,14 @@ export const FACTION_DIALS = Object.freeze({
   back: Object.freeze({ after: 365, months: 36, mood: 60, free: 55 }), // to win them back: from so many days after; for so many months of what they brought; how they feel then; and the mood at which they come for nothing
   // What they ask for.
   // Loads of goods: so many months of all a colony of theirs needs of that line; for a company, at first, and for each country of a group; for regions, by each pound a month
-  // they bring him; at the least; days till they may want goods again; and what they pay for a load, in pounds, where he sells it to them.
+  // they bring him; at the least; days till they may want goods again; and what they pay for a load, in thousandths of a credit, where he sells it to them.
   goods: Object.freeze({ months: 1, company: 6, country: 8, region: 2.5e-7, least: 5, again: 1825, pays: 1.2e6 }),
   asks: 912, first: 365, open: 2, // days from one wish of theirs to the next; to their first; and how many of all of them may wait for him at once
   tradeMonths: 12, sayMonths: 6, // a wish that costs him a share is traded for so many months of what they bring; one that costs him nothing for so many
   stayMonths: 24, stayMood: 45, ruleMood: 70, // to keep those who want to go: what it costs, in months, and how they feel then; and how they feel once they rule themselves
   // What they bring.
-  companyMonth: 3e6, companyGrows: 0.2, companyMost: 10, // pounds a month of a new company; how much more each year; and at the most so many times as much
-  countryMonth: 9e6, // pounds a month of each country in a group
+  companyMonth: 3e6, companyGrows: 0.2, companyMost: 10, // thousandths of a credit a month of a new company; how much more each year; and at the most so many times as much
+  countryMonth: 9e6, // thousandths of a credit a month of each country in a group
   leastMonth: 2e6, // what a present, a dock or their staying is priced by at the least, for people whose home brings him nothing yet
 });
 
@@ -331,7 +331,7 @@ export const RESEARCH = Object.freeze({
   }),
   // No find comes sooner than this many days after it is begun, by its level (1 to 10) and with `takes`, however fast he is and whatever he spends.
   least: Object.freeze([60, 90, 180, 330, 580, 950, 1700, 2800, 4200, 5400]),
-  // What one of each level costs a year on Earth while it is under way, in pounds.
+  // What one of each level costs a year on Earth while it is under way, in thousandths of a credit.
   earthCosts: Object.freeze([2.5e5, 1e6, 3e6, 8e6, 2.5e7, 1e8]),
   // What each technology does: 0.1 is a tenth more (or less, for what a thing costs). What each word means is in gains.js.
   does: Object.freeze({
@@ -349,7 +349,7 @@ export const RESEARCH = Object.freeze({
   // much longer each one after it takes, of what the first did (0.1: the eleventh twice as long). What they cost is in `late`.
   step: Object.freeze({ days: 20000, least: 400, more: 0.1 }),
   // What late research costs: space's technologies from level `from` on, and every step. It goes by what space brings him in a year, on the day it is
-  // begun: `space` or `earth` of that for one line at standard money, once space brings far more than `half`; half as large a part at `half` pounds a year,
+  // begun: `space` or `earth` of that for one line at standard money, once space brings far more than `half`; half as large a part at `half` a year,
   // and less below. With all thirteen lines at it that is 30% at the very most, and `full` times it (33%) with all the money it can use. One of the tree
   // never costs less than its level says, and a step never less than `least`.
   late: Object.freeze({ from: 9, space: 0.034, earth: 0.0055, half: 3e11, full: 1.1, least: Object.freeze({ space: 4e9, earth: 2e8 }) }),

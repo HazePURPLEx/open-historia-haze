@@ -1,7 +1,7 @@
 /*! Open Historia — jobs and bounties: tests © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { fortuneOf } from "../../character.js";
+import { spaceHolds } from "./credits.js";
 import { addGameDays } from "../../gameDates.js";
 import { settleSpace, spaceMoved } from "../program.js";
 import { holdOf, withHoldLost, withLoaded, withThrownOut } from "./hold.js";
@@ -15,7 +15,7 @@ const DAY = "2060-01-01", ME = "Zed Smith", FAR = worldsRound("tau-ceti")[0].key
 const world = ({ money = 1e6, finds = ["Orbital Dock", "Antimatter Engine", "Warp One"], rules = {}, ...age } = {}) => ({
   person: { home: "United Kingdom", stats: [{ key: "fortune", label: "Fortune", kind: "currency", decimals: 2, minimum: 0 }], values: { fortune: money } }, character: { settings: { fortuneStat: "fortune" } }, builtInRules: rules,
   science: { discoveries: ["Rocketry", "Reusable Rockets", "Life Support", "Living off the Land", "Nuclear Engine", "Fusion Engine"].map((name) => ({ name, date: "2020-01-01" })) },
-  hisSpace: { on: DAY, bases: [], age: { on: DAY, tree: { found: finds.map((name) => ({ name, on: "2050-01-01" })) }, ...age } },
+  hisSpace: { on: DAY, bases: [], age: { credits: money / 1000, on: DAY, tree: { found: finds.map((name) => ({ name, on: "2050-01-01" })) }, ...age } },
 });
 // Somebody with one ship and nothing else, among people who have nothing to do with them.
 const holds = (id, name, place, people) => ({ id, name, place, since: "2050-01-01", people });
@@ -39,18 +39,18 @@ test("loads are taken aboard where they lie, and paid for where they go", () => 
   const now = month(), job = of(now, "deliver"), far = withJobTaken(now, job.id, { date: NOW, at: "elsewhere" }); assert.ok(far.problem); assert.equal(far.world, now);
   const { world: next } = withJobTaken(now, job.id, { date: NOW, at: job.at }); assert.equal(holdOf(next)[0].many, 10); assert.equal(jobsTaken(next).length, 1);
   assert.ok(withJobGiven(next, ME, job.id, { date: NOW, at: job.at }).problem);
-  const done = withJobGiven(next, ME, job.id, { date: NOW, at: job.goal.to }); assert.equal(done.money, job.pays.money); assert.equal(fortuneOf(done.world, ME), 1e6 + job.pays.money); assert.equal(holdOf(done.world).length, 0); assert.deepEqual(jobBy(done.world, job.id).marks, ["cargo", `for:${job.from}`]);
+  const done = withJobGiven(next, ME, job.id, { date: NOW, at: job.goal.to }); assert.equal(done.money, job.pays.money); assert.equal(spaceHolds(done.world, ME), 1e6 + job.pays.money); assert.equal(holdOf(done.world).length, 0); assert.deepEqual(jobBy(done.world, job.id).marks, ["cargo", `for:${job.from}`]);
   assert.equal(ageOf(done.world).others.carriers.marks.at(-1).worth, 2);
 });
 test("a job given back hangs there again; one that is lost takes only its loads", () => {
   const now = month(), job = of(now, "smuggle"), { world: next } = withJobTaken(now, job.id, { date: NOW, at: job.at }); assert.equal(job.law, "other:carriers"); assert.equal(job.at, "h3");
   assert.equal(jobBy(withJobLeft(next, job.id, NOW).world, job.id).state, "open"); assert.equal(holdOf(withJobLeft(next, job.id, NOW).world).length, 0);
   const less = jobBy(withJobLeft(withJobFlown(next, ME, job.id, { ended: "again", loads: 4 }, NOW).world, job.id, NOW).world, job.id); assert.equal(less.goal.many, 4); assert.equal(less.pays.money, Math.round(job.pays.money * 0.4));
-  const lost = withJobLost(next, job.id, NOW).world; assert.equal(jobBy(lost, job.id).state, "failed"); assert.equal(holdOf(lost).length, 0); assert.equal(fortuneOf(lost, ME), 1e6); assert.equal(ageOf(lost).pilot.ships.length, 1);
+  const lost = withJobLost(next, job.id, NOW).world; assert.equal(jobBy(lost, job.id).state, "failed"); assert.equal(holdOf(lost).length, 0); assert.equal(spaceHolds(lost, ME), 1e6); assert.equal(ageOf(lost).pilot.ships.length, 1);
 });
 test("a bounty is paid once its ship is down, by a battle or by its own row, and only once", () => {
   const now = month(), job = of(now, "hunt"), { world: next } = withJobTaken(now, job.id, { date: NOW, at: "" }), battle = { id: "battle-1", on: NOW, downed: [{ party: "other:crows", vessel: job.goal.target }] };
-  const down = { ...next, hisSpace: { ...next.hisSpace, age: { ...next.hisSpace.age, battles: [battle] } } }, paid = (from) => fortuneOf(run(from, NOW, 3), ME) - 1e6;
+  const down = { ...next, hisSpace: { ...next.hisSpace, age: { ...next.hisSpace.age, battles: [battle] } } }, paid = (from) => spaceHolds(run(from, NOW, 3), ME) - 1e6;
   assert.equal(paid(next), 0); assert.equal(paid(down), job.pays.money); assert.equal(paid(withVesselNow(next, job.goal.target, "wreck")), job.pays.money);
   const save = of(now, "rescue"), helped = withVesselNow(withJobTaken(now, save.id, { date: NOW, at: "" }).world, save.goal.target, "flying"); assert.equal(paid(helped), save.pays.money);
 });
@@ -78,8 +78,8 @@ test("what came of flying a job is written down once: paid, lost, or to be tried
   const less = withJobFlown(load.world, ME, load.job.id, { ended: "done", loads: 7 }, NOW); assert.equal(less.money, Math.round(load.job.pays.money * 0.7)); assert.equal(holdOf(less.world).length, 0);
   const late = withJobFlown(load.world, ME, load.job.id, { ended: "again", loads: 6 }, NOW).world; assert.equal(jobBy(late, load.job.id).state, "taken"); assert.equal(jobPlay(late, load.job).loads, 6);
   assert.equal(jobBy(withJobFlown(late, ME, load.job.id, { ended: "again", loads: 0 }, NOW).world, load.job.id).state, "failed");
-  const run2 = taken("smuggle"), caught = withJobFlown(run2.world, ME, run2.job.id, { ended: "lost", loads: 10 }, NOW).world; assert.equal(jobBy(caught, run2.job.id).state, "failed"); assert.equal(holdOf(caught).length, 0); assert.equal(fortuneOf(caught, ME), 1e6);
-  for (const kind of ["hunt", "rescue"]) { const one = taken(kind), done = withJobFlown(one.world, ME, one.job.id, { ended: "done" }, NOW); assert.equal(done.money, one.job.pays.money); assert.equal(jobBy(done.world, one.job.id).state, "done"); assert.ok(withJobFlown(done.world, ME, one.job.id, { ended: "done" }, NOW).problem); assert.equal(fortuneOf(run(done.world, NOW, 3), ME), 1e6 + one.job.pays.money); }
+  const run2 = taken("smuggle"), caught = withJobFlown(run2.world, ME, run2.job.id, { ended: "lost", loads: 10 }, NOW).world; assert.equal(jobBy(caught, run2.job.id).state, "failed"); assert.equal(holdOf(caught).length, 0); assert.equal(spaceHolds(caught, ME), 1e6);
+  for (const kind of ["hunt", "rescue"]) { const one = taken(kind), done = withJobFlown(one.world, ME, one.job.id, { ended: "done" }, NOW); assert.equal(done.money, one.job.pays.money); assert.equal(jobBy(done.world, one.job.id).state, "done"); assert.ok(withJobFlown(done.world, ME, one.job.id, { ended: "done" }, NOW).problem); assert.equal(spaceHolds(run(done.world, NOW, 3), ME), 1e6 + one.job.pays.money); }
   const hunt = taken("hunt"); assert.equal(jobBy(withJobFlown(hunt.world, ME, hunt.job.id, { ended: "again" }, NOW).world, hunt.job.id).state, "taken");
 });
 test("a job is flown at the world it is about, and only by somebody with a ship", () => {
@@ -92,6 +92,6 @@ test("a band that lives by the player's people asks nobody to bring down one of 
 });
 test("loads for no job can be thrown out, one kind at a time, and those of a job can't", () => {
   const now = withLoaded(withLoaded(drifter(), { key: "people", many: 6, from: "h1", hot: "other:crows" }).world, { key: "people", many: 3, from: "h1" }).world, [stolen, own] = holdOf(now), less = withThrownOut(now, stolen).world;
-  assert.deepEqual(holdOf(less), [own]); assert.deepEqual(spaceMoved(now.hisSpace, less.hisSpace), ["Fewer loads in your ship"]); assert.equal(holdOf(withThrownOut(less, own).world).length, 0); assert.ok(withThrownOut(less, stolen).problem); assert.equal(fortuneOf(less, ME), 1e6);
+  assert.deepEqual(holdOf(less), [own]); assert.deepEqual(spaceMoved(now.hisSpace, less.hisSpace), ["Fewer loads in your ship"]); assert.equal(holdOf(withThrownOut(less, own).world).length, 0); assert.ok(withThrownOut(less, stolen).problem); assert.equal(spaceHolds(less, ME), 1e6);
   const job = of(month(), "deliver"), took = withJobTaken(month(), job.id, { date: NOW, at: job.at }).world; assert.ok(withThrownOut(took, holdOf(took)[0]).problem); assert.equal(holdOf(took).length, 1);
 });

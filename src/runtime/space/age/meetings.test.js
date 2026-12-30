@@ -21,7 +21,7 @@ const colony = (n, place, people) => ({ id: `colony-${n}`, name: `Home ${n}`, pl
 const world = (colonies, found = [], more = {}) => ({
   person: { home: "United Kingdom", stats: [{ key: "fortune", label: "Fortune", kind: "currency", decimals: 2, minimum: 0 }], values: { fortune: 1e12 } }, character: { settings: { fortuneStat: "fortune" } },
   science: { discoveries: ["Rocketry", "Reusable Rockets", "Life Support"].map((name) => ({ name, date: "2020-01-01" })) },
-  hisSpace: { on: DAY, site: { name: "Unst", lng: 0, lat: 60, own: true }, bases: [], age: { on: DAY, colonies, tree: { found: found.map((name) => ({ name, on: "2055-01-01" })) }, goods: { sun: { people: 1e7, building: 1e7, energy: 1e7, ships: 1e7 } }, ...more } },
+  hisSpace: { on: DAY, site: { name: "Unst", lng: 0, lat: 60, own: true }, bases: [], age: { credits: 1e12 / 1000, on: DAY, colonies, tree: { found: found.map((name) => ({ name, on: "2055-01-01" })) }, goods: { sun: { people: 1e7, building: 1e7, energy: 1e7, ships: 1e7 } }, ...more } },
 });
 const run = (from, start, days, step = days) => { let next = from, at = start; for (let done = 0; done < days; done += step) { const to = addGameDays(at, Math.min(step, days - done)); next = JSON.parse(JSON.stringify(settleSpace(next, HIM, at, to).world)); at = to; } return next; };
 const keys = (now) => signsOf(now).map(({ key }) => key), ALL = () => world([colony(1, "mars", 6e4), colony(2, FAR, 900)], [DIALS.signal]);

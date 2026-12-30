@@ -4507,6 +4507,7 @@ const withFormerSceneKeyMoved = (world) => {
 
 import { normalizeDomesticPolitics } from "./domesticPolitics.js";
 import { settledRows } from "./settledRows.js";
+import { nextTask } from "./nextTask.js";
 
 const polityAsIs = settledRows((value, key) => normalizePolityOverride(key, value));
 // What the whole of it is read against: the saved world with its polities and its regions' owners in order. For normalizeWorldState, and for the
@@ -5111,9 +5112,12 @@ export const readWorldStateView = async ({ force = false } = {}) => {
   return normalized;
 };
 
-export const readWorldState = async ({ force = false } = {}) => {
+// `breath`: the page draws between fetching a long game and going through it.
+export const readWorldState = async ({ force = false, breath = false } = {}) => {
+  const raw = await readJson(JSON_URLS.world, { defaultValue: WORLD_DEFAULTS, force });
+  if (breath) await nextTask();
   const world = withMapClaims(
-    normalizeWorldState(await readJson(JSON_URLS.world, { defaultValue: WORLD_DEFAULTS, force })),
+    normalizeWorldState(raw),
     getPrimedScenarioRegionCatalog(),
   );
   noteMapMeasure(world);
@@ -5567,7 +5571,7 @@ export const mutateCanonicalTurnState = (mutator, {
 // changed after the call was made. `fence`: see underFence.
 const RUNTIME_DOCUMENTS = {
   world: {
-    read: () => readWorldState({ force: true }),
+    read: () => readWorldState({ force: true, breath: true }),
     write: (value, options) => writeWorldState(value, options),
   },
   chats: {
@@ -5637,10 +5641,13 @@ export const mutateRuntimeDocument = (key, mutator, {
     assertRuntimeGeneration();
     if (writeOptions.expectedActor) assertActorIdentity(writeOptions.expectedActor,
       normalizeGameData(await readJson(JSON_URLS.game,{force:true})));
+    // (Reading a long game, changing it and writing it are three pieces of work, and the page draws between them.)
     const current = await document.read();
+    if (key === "world") await nextTask();
     const next = await apply(current);
     assertRuntimeGeneration();
     if (next === null || next === undefined) return null;
+    if (key === "world") { await nextTask(); assertRuntimeGeneration(); }
     return document.write(next, writeOptions);
   }));
 };
