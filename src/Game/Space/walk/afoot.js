@@ -90,6 +90,6 @@ export const createAfoot = ({ walk, solid = walk.solid(), city, place, people = 
     /** And its picture. */ draw() { walk.render(outdoors ? 1 : town.night.eye); },
     /** What he can see of himself: how much air there is where he stands, 0 to 1, and whether he has his suit on. */
     get breath() { return locks && locks.suit > 0.5 ? 1 : air.under(walker.me.x, walker.me.z) < 0 ? 1 : air.airAt(walker.me.x, walker.me.z); },
-    dispose() { keepers?.dispose(); for (const one of machines) one.dispose(); sounds.dispose(); town.dispose(); fight.dispose(); },
+    dispose() { bodies.dispose(); keepers?.dispose(); for (const one of machines) one.dispose(); sounds.dispose(); town.dispose(); fight.dispose(); },
   };
 };

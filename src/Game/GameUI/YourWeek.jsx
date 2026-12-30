@@ -100,6 +100,8 @@ export const YourWeek = ({ from, to, open: startOpen = true }) => {
   if (!recap) return null;
   const title = recapTitle(recap.days);
   const done = recap.plans.filter((plan) => plan.status === "done").length;
+  // (What came in stands under In, what went out under Out.)
+  const moneyLines = (which) => recap.money.lines.filter(which).map((line, index) => <Row key={`${line.text}-${index}`} soft said={<Change value={line.amount > 0 ? 1 : -1}>{fmt(line.amount, { signed: true })}</Change>}>{line.times > 1 ? `${line.text} ×${line.times}` : line.text}</Row>);
   return (
     <section className="oh-week" aria-label={title} data-oh-your-week="">
       <button type="button" className="oh-events-fold oh-tap-row" aria-expanded={open} onClick={() => setOpen((now) => !now)}>
@@ -158,10 +160,11 @@ export const YourWeek = ({ from, to, open: startOpen = true }) => {
             <Section title="Money">
               {recap.money && <>
               {recap.money.in > 0 && <Row said={<Change value={1}>{fmt(recap.money.in, { signed: true })}</Change>}><b>In</b></Row>}
+              {moneyLines((line) => line.amount > 0)}
               {recap.money.out > 0 && <Row said={<Change value={-1}>{fmt(-recap.money.out)}</Change>}><b>Out</b></Row>}
+              {moneyLines((line) => !(line.amount > 0))}
               {recap.money.unpaid > 0 && <Row said={<Change value={-1}>{fmt(recap.money.unpaid)}</Change>}><b>Bills you couldn't pay</b></Row>}
               {recap.money.unpaid > 0 && (recap.money.research > 0 || hasYourStats({ person })) && <Row soft>{recap.money.research > 0 && <>Your space research took <span data-no-translate>{fmt(recap.money.research)}</span> meanwhile. It is paid out of whatever you hold, and puts nothing by for your bills. </>}{hasYourStats({ person }) && "A month with a bill unpaid brings you no Trust."}</Row>}
-              {recap.money.lines.map((line, index) => <Row key={`${line.text}-${index}`} soft said={<Change value={line.amount > 0 ? 1 : -1}>{fmt(line.amount, { signed: true })}</Change>}>{line.times > 1 ? `${line.text} ×${line.times}` : line.text}</Row>)}
               {recap.money.more && <Row soft said={<Change value={recap.money.more.amount > 0 ? 1 : -1}>{fmt(recap.money.more.amount, { signed: true })}</Change>}>{`${recap.money.more.count} smaller`}</Row>}
               </>}
               {/* One of his identities' own, in none of the sums above. */}

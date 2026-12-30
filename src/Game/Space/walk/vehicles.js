@@ -3,7 +3,7 @@
 // z to the right, the wheels standing at y 0. A body is one skin: a band round the car from the sills up to the foot of the windows, and a lid over it with
 // bonnet, windows and roof. What is glass, a lamp, a grille or the gap round a door is drawn on it (`draw`), so all of it follows the curves.
 // `createVehicles().make("hatch", "#8a1f24")` gives a Group; the same kind shares its shapes and drawings, so forty cars cost forty times three calls and no more memory.
-import { BufferAttribute, BufferGeometry, CanvasTexture, Color, DoubleSide, Group, LinearMipmapLinearFilter, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, PlaneGeometry, SRGBColorSpace } from "three";
+import { BufferAttribute, BufferGeometry, CanvasTexture, Color, DoubleSide, Group, LinearMipmapLinearFilter, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, PlaneGeometry, SRGBColorSpace, Vector2, Vector4 } from "three";
 
 const { abs, cos, hypot, max, min, PI, sin, sqrt } = Math, mix = (a, b, t) => a + (b - a) * t, clamp = (t) => max(0, min(1, t)), step = (a, b, t) => { const k = clamp((t - a) / (b - a)); return k * k * (3 - 2 * k); };
 /** A smooth line through points [[x, y], …] that never swings past them. */
@@ -63,7 +63,7 @@ const drawing = (is, shape, width) => {
       text: (say, x, y, tall, what, squeeze = 1, turned = false) => { both(what, (g) => { g.save(); g.translate(at.x(x), at.y(y)); g.scale(squeeze * (turned ? -1 : 1), 1); g.font = `700 ${tall * per * 1.38}px "Arial Narrow", Arial, "Liberation Sans", sans-serif`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(say, 0, 0); g.restore(); }); return me; } };
     return me;
   };
-  return { sheets, H, hBand, per, place, pen, done(sky = 8) { const [map, props] = sheets.map((g, n) => { const t = new CanvasTexture(g.canvas); t.flipY = false; t.premultiplyAlpha = n === 0; if (n === 0) t.colorSpace = SRGBColorSpace; t.minFilter = LinearMipmapLinearFilter; t.anisotropy = sky; return t; }); return { map, props }; } };
+  return { sheets, H, hBand, per, place, pen, /** Where its number plates are, two halves of each: [left, top, right, bottom] in dots, whether it is the one behind, whether it is written the other way round there. */ plates: [], done(sky = 8) { const [map, props] = sheets.map((g, n) => { const t = new CanvasTexture(g.canvas); t.flipY = false; t.premultiplyAlpha = n === 0; if (n === 0) t.colorSpace = SRGBColorSpace; t.minFilter = LinearMipmapLinearFilter; t.anisotropy = sky; return t; }); return { map, props }; } };
 };
 const GAP = { c: "#08090a", rough: 0.9 }, TRIM = { c: "#0d0e10", rough: 0.55 }, GLOSS = { c: "#07080a", rough: 0.12 }, PANE = { c: "#0a0e10", rough: 0.03, glass: 1 }, CHROME = { c: "#c9cdd0", rough: 0.14, metal: 1 }, LAMP = { c: "#dfe6ea", rough: 0.06, metal: 0.55 }, RED = { c: "#7c0b0e", rough: 0.1 }, PLATE = "F4TE 016";
 
@@ -86,7 +86,7 @@ const drawCar = (is, shape, art) => {
   s.line([[x0 - 0.02, corner(x0 - 0.02) + 0.012], ...up.map(([x, y]) => [x, y + 0.034]).reverse()], 0.006, GAP);
   // The band, once for each side.
   for (const side of [-1, 1]) {
-    const b = art.pen(art.place.band(side)), foot = is.sill, nb = belt(half), tb = belt(-half), flip = side > 0; const plate = (u, y, back) => { b.box(u - (back ? 0.27 : 0), y - 0.058, u + (back ? 0 : 0.27), y + 0.058, { c: back ? "#e9b81c" : "#f0f0ea", rough: 0.35 }); return u; };
+    const b = art.pen(art.place.band(side)), foot = is.sill, nb = belt(half), tb = belt(-half), flip = side > 0; const plate = (u, y, back) => { art.plates.push([b.at.x(u - (back ? 0.27 : 0)), b.at.y(y + 0.058), b.at.x(u + (back ? 0 : 0.27)), b.at.y(y - 0.058), back ? 1 : 0, flip ? 1 : 0]); b.box(u - (back ? 0.27 : 0), y - 0.058, u + (back ? 0 : 0.27), y + 0.058, { c: back ? "#e9b81c" : "#f0f0ea", rough: 0.35 }); return u; };
     // gaps of the doors, sill, handles
     const line = (pts, w = 0.0085) => b.line(pts.map(([x, y]) => [X(x), y]), w, GAP), bottom = foot + 0.1; line([[cut, belt(cut) + 0.03], [cut - 0.015, 0.62], [cut - 0.04, bottom + 0.03], [cut - 0.08, bottom]]); line([[cut - 0.08, bottom], [is.boxy ? pillar + 0.03 : min(wr + R + 0.24, last + 0.5), bottom]]); line([[pillar, belt(pillar) + 0.03], [pillar + 0.015, 0.6], [pillar + 0.03, bottom]]);
     if (is.boxy) { if (side < 0) { line([[last, belt(last) + 0.03], [last, bottom + 0.05]]); line([[pillar, bottom + 0.04], [last, bottom + 0.05]]); b.box(X(pillar - 0.1), 1.0, X(-half + 0.35), 1.025, TRIM); } } else line([[last, belt(last) + 0.03], [last + 0.05, 0.8], [wr + R * 0.86, wr ? R + 0.28 : 0.6], [wr + R + 0.08, R + 0.02], [min(wr + R + 0.2, last + 0.46), bottom]]);
@@ -185,18 +185,28 @@ const partsOf = (is, shape, fine) => {
   return faced(into, false).done("how", 3);
 };
 
-/** `sharp`: how many dots wide the drawing of a kind is; `fine`: 1 close up, 0.4 for a street full of them. */
-export const createVehicles = ({ sharp = 2048, fine = 1 } = {}) => {
+// Thirty-two number plates in one picture, the two halves of each side by side: no vowels, so that none is a word.
+const PLATES = 32, LETTERS = "BCDFGHJKLMNPRSTVWXYZ";
+const platesDrawn = () => {
+  const c = document.createElement("canvas"); c.width = 512; c.height = 1024; const g = c.getContext("2d"), of = (n, k, many) => { const s = sin(n * 127.1 + k * 311.7) * 43758.5453; return Math.floor((s - Math.floor(s)) * many); }, letter = (n, k) => LETTERS[of(n, k, LETTERS.length)]; g.fillStyle = "#000"; g.fillRect(0, 0, 512, 1024); g.fillStyle = "#fff"; g.font = '700 60px "Arial Narrow", Arial, "Liberation Sans", sans-serif'; g.textAlign = "center"; g.textBaseline = "middle";
+  for (let n = 0; n < PLATES; n += 1) [`${letter(n, 1)}${letter(n, 2)}${of(n, 3, 10)}${of(n, 4, 10)}`, `${letter(n, 5)}${letter(n, 6)}${letter(n, 7)}`].forEach((say, half) => { g.save(); g.translate(((n >> 4) * 2 + half + 0.5) * 128 + (half ? -6 : 6), ((n & 15) + 0.54) * 64); g.scale(0.7, 1); g.fillText(say, 0, 0); g.restore(); });
+  const t = new CanvasTexture(c); t.flipY = false; t.minFilter = LinearMipmapLinearFilter; t.anisotropy = 8; return t;
+};
+/** `sharp`: how many dots wide the drawing of a kind is; `fine`: 1 close up, 0.4 for a street full of them; `parked`: they stand where they are put, all of a kind as one InstancedMesh, and each has a number plate of its own, by where it stands. */
+export const createVehicles = ({ sharp = 2048, fine = 1, parked = false } = {}) => {
+  const plates = parked ? platesDrawn() : null;
   const kinds = new Map(), paints = new Map(), held = [];
-  const kindOf = (kind) => { if (!kinds.has(kind)) { const is = CARS[kind], shape = shapeOf(is), art = drawing(is, shape, sharp); (is.bus ? drawBus : drawCar)(is, shape, art); const pictures = art.done(), skin = skinOf(is, shape, art, fine), parts = partsOf(is, shape, fine); held.push(pictures.map, pictures.props, skin, parts); kinds.set(kind, { is, pictures, skin, parts }); } return kinds.get(kind); };
+  const kindOf = (kind) => { if (!kinds.has(kind)) { const is = CARS[kind], shape = shapeOf(is), art = drawing(is, shape, sharp); (is.bus ? drawBus : drawCar)(is, shape, art); const pictures = art.done(), skin = skinOf(is, shape, art, fine), parts = partsOf(is, shape, fine); held.push(pictures.map, pictures.props, skin, parts); kinds.set(kind, { is, pictures, skin, parts, spots: art.plates.map(([x0, y0, x1, y1, back, flip]) => ({ at: new Vector4(x0 / sharp, y0 / art.H, x1 / sharp, y1 / art.H), what: new Vector2(back, flip) })) }); } return kinds.get(kind); };
   const body = (kind, hex, pane) => {
-    const { pictures } = kindOf(kind), m = new MeshPhysicalMaterial({ color: hex, map: pictures.map, side: DoubleSide, clearcoat: pane ? 0 : 1, clearcoatRoughness: 0.03, transparent: pane, depthWrite: !pane, roughness: 1, metalness: 1 }); m.onBeforeCompile = (s) => {
+    const { pictures, spots } = kindOf(kind), own = plates && !pane && spots.length === 4, m = new MeshPhysicalMaterial({ color: hex, map: pictures.map, side: DoubleSide, clearcoat: pane ? 0 : 1, clearcoatRoughness: 0.03, transparent: pane, depthWrite: !pane, roughness: 1, metalness: 1 }); m.onBeforeCompile = (s) => {
       s.uniforms.props = { value: pictures.props }; s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nuniform sampler2D props;vec3 how;float painted;")
         .replace("#include <map_fragment>", `vec4 drawn=texture2D(map,vMapUv);how=texture2D(props,vMapUv).rgb;painted=1.-drawn.a;if(how.b${pane ? "<" : ">="}.5)discard;diffuseColor.rgb=${pane ? "vec3(.012,.016,.017)" : "diffuseColor.rgb*painted+drawn.rgb"};if(!gl_FrontFacing${pane ? "" : ""})${pane ? "discard" : "diffuseColor.rgb=vec3(.012)"};`)
         .replace("#include <roughnessmap_fragment>", pane ? "float roughnessFactor=.03;" : "float roughnessFactor=gl_FrontFacing?mix(how.r,.34,painted):1.;").replace("#include <metalnessmap_fragment>", pane ? "float metalnessFactor=0.;" : "float metalnessFactor=gl_FrontFacing?mix(how.g,.24,painted):0.;")
         .replace("#include <opaque_fragment>", pane ? "{float g=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),4.),f=.30+.55*g;outgoingLight*=1.25-.85*g;diffuseColor.a=f;outgoingLight=min(outgoingLight/f,vec3(14.));}\n#include <opaque_fragment>" : "#include <opaque_fragment>");
       if (!pane) s.fragmentShader = s.fragmentShader.replace("#include <lights_physical_fragment>", "#include <lights_physical_fragment>\nmaterial.clearcoat*=gl_FrontFacing?max(painted,step(how.r,.13))*mix(.30,1.,smoothstep(.04,.42,abs(dot(normal,normalize(vViewPosition))))):0.;"); };
-    m.customProgramCacheKey = () => `vehicle-${pane ? "pane" : "body"}`; return m;
+    if (own) { const drawn = m.onBeforeCompile; m.onBeforeCompile = (s) => { drawn(s); Object.assign(s.uniforms, { plates: { value: plates }, plateAt: { value: spots.map((one) => one.at) }, plateIs: { value: spots.map((one) => one.what) } }); s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nflat varying float vNumber;").replace("#include <begin_vertex>", `#include <begin_vertex>\nvNumber=0.;\n#ifdef USE_INSTANCING\nvNumber=floor(fract(sin(dot(floor(instanceMatrix[3].xz*2.+.5),vec2(12.9898,78.233)))*43758.5453)*${PLATES}.);\n#endif`);
+      s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nflat varying float vNumber;uniform sampler2D plates;uniform vec4 plateAt[4];uniform vec2 plateIs[4];").replace("diffuseColor.rgb=diffuseColor.rgb*painted+drawn.rgb;", "$&\n{vec2 dx=dFdx(vMapUv),dy=dFdy(vMapUv);for(int n=0;n<4;n++){vec4 r=plateAt[n];vec2 big=r.zw-r.xy,p=(vMapUv-r.xy)/big;if(p.x<0.||p.x>1.||p.y<0.||p.y>1.)continue;vec2 is=plateIs[n];p.x=is.y>.5?1.-p.x:p.x;float half_=abs(is.x-is.y)<.5?1.:0.,ink=textureGrad(plates,(vec2(floor(vNumber/16.)*2.+half_,mod(vNumber,16.))+p)/vec2(4.,16.),dx/big/vec2(4.,16.),dy/big/vec2(4.,16.)).r;diffuseColor.rgb=mix(is.x>.5?vec3(.81,.48,.012):vec3(.87,.87,.82),vec3(.006),ink);}}"); }; }
+    m.customProgramCacheKey = () => `vehicle-${pane ? "pane" : "body"}${own ? "-own" : ""}`; return m;
   };
   const rest = (hex) => { const m = new MeshStandardMaterial({ vertexColors: true, side: DoubleSide }); m.onBeforeCompile = (s) => { s.uniforms.paint = { value: new Color(hex) }; s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute vec3 how;varying vec3 vHow;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvHow=how;"); s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vHow;uniform vec3 paint;").replace("#include <color_fragment>", "#include <color_fragment>\ndiffuseColor.rgb=mix(diffuseColor.rgb,paint,vHow.z);").replace("#include <roughnessmap_fragment>", "float roughnessFactor=vHow.x;").replace("#include <metalnessmap_fragment>", "float metalnessFactor=vHow.y;"); }; m.customProgramCacheKey = () => "vehicle-parts"; return m; };
   // The dark under it, where no daylight comes: without it a car hovers.
@@ -208,6 +218,6 @@ export const createVehicles = ({ sharp = 2048, fine = 1 } = {}) => {
       const { skin, parts } = kindOf(kind), key = `${kind} ${colour}`; if (!paints.has(key)) { const set = [body(kind, colour, false), body(kind, colour, true), rest(colour)]; held.push(...set); paints.set(key, set); }
       const [paint, pane, more] = paints.get(key), group = new Group(), add = (shape, material, order, shade) => { const m = new Mesh(shape, material); m.renderOrder = order; m.castShadow = shade; m.receiveShadow = true; group.add(m); }; add(skin, paint, 0, true); add(parts, more, 0, true); add(skin, pane, 3, false); const { flat, m } = shade(), dark = new Mesh(flat, m); dark.scale.set(CARS[kind].long + 0.3, 1, CARS[kind].wide * 2 + 0.35); dark.position.y = 0.008; dark.renderOrder = 1; group.add(dark); return group;
     },
-    dispose() { for (const one of held) one.dispose(); held.length = 0; under = null; kinds.clear(); paints.clear(); },
+    dispose() { plates?.dispose(); for (const one of held) one.dispose(); held.length = 0; under = null; kinds.clear(); paints.clear(); },
   };
 };

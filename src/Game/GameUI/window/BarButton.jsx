@@ -1,4 +1,5 @@
 /*! Open Historia — the bar's buttons, in a game played as one person © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// (Their order since is the owner's of 30 December 2026: You · People · Actions · Power · Science · Business.)
 // "Six buttons, not a row of odd ones: You · People · Business · Power · Science · Plan. The Advisor and the phone keep their own"
 // (docs/integration/one-look/plan.md; HazePURPLEx: "thats perfect", 2026-12-23). Each has its name, and is gold while it is open. On a wide
 // screen they are one bar at the bottom left, the Advisor and the phone first; on a phone the six are along the bottom, and those two over

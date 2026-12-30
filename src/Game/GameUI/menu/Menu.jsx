@@ -13,7 +13,7 @@ import { useEscape, isTyping } from "../useEscape.js";
 import { Icon } from "./icons.jsx";
 import { useOffer, useOffers } from "./offers.js";
 import { useWhereHeIs } from "../window/trail.js";
-import { OWN_PAGES, openOwnPage, openRestOf, ownPageOf } from "./ownPages.js";
+import { OWN_PAGES, openOwnPage, openRestOf, ownOpen } from "./ownPages.js";
 import "./menu.css";
 
 const PAGES = [["you", "You", "you"], ["people", "People", "people"], ["business", "Business", "business"], ["power", "Power", "power"], ["science", "Science", "science"], ["actions", "Actions", "plan"]];
@@ -82,7 +82,7 @@ function Along({ activePanel, own, world, onTogglePanel, advisorOpen, onToggleAd
 
 export function Menu({ activePanel, onTogglePanel, advisorOpen, onToggleAdvisor, advisorWaits, onSettings, settingsOpen = false, sign = null }) {
   useOffer("settings", onSettings);
-  const [open, setOpen] = useState(false), all = useRef(null), offers = useOffers(), date = useRuntimeState("game", dateOf) || "", world = useRuntimeState("world", (value) => value), waits = waitsInSpace(world, date), seat = useSeatNow(), mode = seat?.mode || "", here = useWhereHeIs(), own = (activePanel && here?.screen === activePanel && ownPageOf(activePanel, here.tab)) || null;
+  const [open, setOpen] = useState(false), all = useRef(null), offers = useOffers(), date = useRuntimeState("game", dateOf) || "", world = useRuntimeState("world", (value) => value), waits = waitsInSpace(world, date), seat = useSeatNow(), mode = seat?.mode || "", here = useWhereHeIs(), own = ownOpen(activePanel, here);
   // (Tab over his ship or on foot stops time and brings the menus: that is this list. seat/seat.js)
   const [was, setWas] = useState(mode); if (was !== mode) { setWas(mode); setOpen(mode === "menus"); }
   useEffect(() => {
