@@ -11,7 +11,7 @@ Branch `worlds/fix-nose-cracks`, from `try/editor` ee539de31. Seen by the thread
 
 **For whoever makes the next ones:** take Naomi's nose at .5 at most. (At .7 to .8 the crack is closed, but on light skin a hard dark line still shows beside the nostril when she is turned a little. On Dewi's darker skin .8 gives a soft fold.) Tamsin has a faint trace of Irena's dents (.79 of Ylva's jaw), so .85 is about the most there. She was left as she is.
 
-How unlike they are from everybody else (`make.py near`): Minji .108, Dewi .100, Lihua .105, Irena .110.
+How unlike they are from everybody else (`make.py near`): Minji .108, Dewi .100, Lihua .099 (Mireille, a younger woman with other skin, who came in meanwhile; everybody else .105), Irena .110.
 
 Looked at: all four from near, from the front and turned to the lit and the dark side; Minji, Lihua and Irena also from the side, from behind and with eyes shut. With the mouth open, and the changed part of each on Clara: Dewi and Irena as they are now, Minji and Lihua as they were one step before. Tests: the 65 that name one of the four, and 53 of new people, Surprise me, ears, mixing and extras: all pass.
 
