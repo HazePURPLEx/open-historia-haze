@@ -148,6 +148,7 @@ const NEW_UPDATES = [
         items: [
           "The largest battles ask far less of your graphics card: ships behind you, and shades that fall nowhere near you, are no longer worked out.",
           "With hundreds of shots in the air a battle takes about half the work it did. How it looks and how it ends stay the same.",
+          "Flying with a fleet, or near one, asks far less of your graphics card too.",
         ],
       },
     ],
