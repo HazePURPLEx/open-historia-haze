@@ -36,7 +36,7 @@ Near the Earth the game asks where you want to land. You press a number or click
 | Leaving the ship there | written down at that port |
 | Inside a larger ship at Andøya | the snowy port through its windows |
 | A new flight, key 4 | Andøya, by dusk |
-| The Moon, for comparison | no list; one flies down and sets down on it as before |
+| The Moon, for comparison | no list; one flies down as before, and the ship was setting down with its legs out when the test ended ("Get out" not seen there) |
 
 ## What it costs
 
