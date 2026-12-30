@@ -3,6 +3,7 @@
 import { ACESFilmicToneMapping, DirectionalLight, PCFShadowMap, PerspectiveCamera, Scene, WebGLRenderer } from "three";
 import { createPeople } from "../arms/people.js";
 import { createSolid } from "../walk/solid.js";
+import { madeReady, picturesReady } from "../zoom/madeReady.js";
 import { lookOfRace } from "./looks.js";
 
 const HOMES = Object.freeze({ liss: async () => (await import("./lissHome.js")).createLissHome(), hurn: async () => (await import("./hurnHome.js")).createHurnHome() }), homeFor = async (id) => (HOMES[id] ? HOMES[id]() : (await import("./homeBehind.js")).createHomeBehind(id));
@@ -30,6 +31,8 @@ export const createFaceToFace = async ({ canvas, who, base, maker, calm = false,
       people.step(dt, { threat: null, camera }); person.setFace({ blinkL: shut, blinkR: shut }); home.step(calm ? 0 : seconds); renderer.render(scene, camera);
     };
     const turn = (now) => { if (gone) return; frame = requestAnimationFrame(turn); const dt = Math.min(0.1, (now - before) / 1000); if (dt < RATE) return; before = now; draw(dt); };
+    // (What draws them is made ready beside the game, while their still picture stands there: on Windows that takes seconds, and the first time they are drawn everything would wait for it.)
+    const meshes = []; scene.traverseVisible((one) => { if (one.isMesh) meshes.push(one); }); await madeReady(renderer, meshes, scene, camera); if (!gone) await picturesReady(renderer, meshes, () => gone); if (gone) return { size() {}, dispose };
     for (let n = 0; n < 12; n += 1) people.step(RATE, { threat: null, camera }); draw(0); onReady(); before = performance.now(); if (!calm) frame = requestAnimationFrame(turn);
     return { size(w, h, dots) { renderer.setPixelRatio(dots); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); draw(0); }, dispose };
   } catch (error) { dispose(); throw error; }

@@ -14,7 +14,7 @@ return mix(mix(mix(hs(i),hs(i+ivec3(1,0,0)),f.x),mix(hs(i+ivec3(0,1,0)),hs(i+ive
 float fbm(vec3 p,int o){float s=0.,a=.5,t=0.;for(int i=0;i<o+still;i++){s+=a*n3(p);t+=a;a*=.5;p=vec3(p.x*1.6+p.y*1.2+7.1,-p.x*1.2+p.y*1.6+3.3,p.z*2.01+1.7);}return s/t;}`;
 const fragmentOf = (odd) => `#version 300 es
 precision highp float;precision highp int;
-uniform sampler2D heights,rivers,clouds,base,lamps;uniform float lamped;uniform vec2 size,middle;uniform float R,lon,tilt,air,warm,wat,life,drift,sea,merc,veil,torn,iced,roof,mud;uniform vec3 veilColour,seaTint,grows[4],tinge;uniform float grain,frost;uniform vec4 pits[16];uniform int pitCount;uniform vec3 before;uniform vec4 towns[8];uniform int townCount;out vec4 done;
+uniform sampler2D heights,rivers,clouds,base,lamps;uniform float lamped;uniform vec2 size,middle;uniform float R,lon,tilt,air,warm,wat,life,drift,sea,merc,veil,torn,iced,roof,mud,brine;uniform vec3 veilColour,seaTint,grows[4],tinge;uniform float grain,frost;uniform vec4 pits[16];uniform int pitCount;uniform vec3 before;uniform vec4 towns[8];uniform int townCount;out vec4 done;
 const float PI=3.14159265,EYE=1e9;uniform vec3 SUN;
 #define st(a,b,v) smoothstep(a,b,v)
 ${NOISE}
@@ -32,7 +32,7 @@ void main(){
   if(r<1.){
     float ct=cos(tilt),sn=sin(tilt),z=sqrt(1.-r2);vec3 n=vec3(p,z);float y1=p.y*ct+z*sn,z1=-p.y*sn+z*ct,la=asin(clamp(y1,-1.,1.)),turn=atan(p.x,z1),lo=turn+lon,cla=max(.08,cos(la)),lad=degrees(la);
     vec2 uv=vec2(lo/(2.*PI)+.5,.5-la/PI);vec3 wp=vec3(cos(la)*cos(lo),y1,cos(la)*sin(lo));
-    vec2 e=1./vec2(textureSize(heights,0));float hh=high(uv),dx=high(uv+vec2(e.x/cla,0.))-high(uv-vec2(e.x/cla,0.)),dy=high(uv-vec2(0.,e.y))-high(uv+vec2(0.,e.y));
+    vec2 e=1./vec2(textureSize(heights,0));float hh=high(uv),wide_=fwidth(hh),dx=high(uv+vec2(e.x/cla,0.))-high(uv-vec2(e.x/cla,0.)),dy=high(uv-vec2(0.,e.y))-high(uv+vec2(0.,e.y));
     // (Coarser maps are stretched over more ground: their slopes are as steep all the same.)
     float fine=2048.*e.x;dx/=fine;dy/=fine;
     float n1=fbm(wp*60.,4),n2=fbm(vec3(wp.x*14.+9.,wp.y*14.,wp.z*14.+2.),4),lk=textureLod(heights,uv,0.).b*2550.;vec2 rw=textureLod(rivers,uv,0.).rg;float rv=rw.x,ws=rw.y;
@@ -53,7 +53,7 @@ void main(){
     // (Without its star all of it is under frost, thinnest where the ground is steep.)
     if(frost>0.)col=mix(col,mix(vec3(.60,.71,.80),vec3(.86,.91,.95),n1),frost*(.90-.45*st(.35,.75,n2)-.5*min(1.,abs(dx+dy)/2600.)));
     float ex=5.5,shine=0.;
-    if(isSea||isLake){float d=isSea?sea-hh:lk;vec3 wc=mix(mix(hex(0x3c9a9e),hex(0x0f5478),st(20.,520.,d)),hex(0x062a4e),st(420.,2600.,d))*seaTint*(.86+.28*n2);float ice=down(-5.,-13.,temp+(n1-.5)*13.)*iced;col=mix(wc,mix(vec3(.62,.76,.84),vec3(.88,.92,.95),n1),ice);shine=1.-ice;ex=.12+ice*.8;}
+    vec3 dry_=mix(col,grows_(3,0xc9b083),.55*step(.15,wat));if(isSea||isLake){float d=isSea?sea-hh:lk;vec3 wc=mix(mix(hex(0x3c9a9e),hex(0x0f5478),st(20.,520.,d)),hex(0x062a4e),st(420.,2600.,d))*seaTint*(.86+.28*n2);float ice=down(-5.,-13.,temp+(n1-.5)*13.)*iced;col=mix(wc,mix(vec3(.62,.76,.84),vec3(.88,.92,.95),n1),ice);shine=1.-ice;ex=.12+ice*.8;if(brine>.5){float in_=st(0.,clamp(wide_*1.6,45.,90.),d);col=mix(dry_,col,in_);shine*=in_;}}
     else if(hh<sea+110.&&wat>.15)col=mix(col,grows_(3,0xc9b083),.55*(1.-(hh-sea)/110.));
     float cap=mix(80.5,84.5,warm)+(n2-.5)*7.,k=st(cap,cap+1.6,abs(lad));col=mix(col,vec3(.88,.91,.94),k*(1.-.9*st(.55,.95,warm)-.1*step(.995,warm))*cold);
     ${odd.ground}
@@ -90,7 +90,7 @@ void main(){
   vec3 c=tone(o);done=vec4(c,max(whole*clamp((1.-r)*R+.5,0.,1.),max(c.r,max(c.g,c.b))));
 }`;
 const VERTEX = "#version 300 es\nin vec2 at;void main(){gl_Position=vec4(at,0.,1.);}";
-const PLAIN = ["R", "lon", "tilt", "air", "warm", "wat", "life", "drift", "sea", "merc", "veil", "torn", "iced", "roof", "grain", "frost", "mud"];
+const PLAIN = ["R", "lon", "tilt", "air", "warm", "wat", "life", "drift", "sea", "merc", "veil", "torn", "iced", "roof", "grain", "frost", "mud", "brine"];
 
 const LIT = [-.62, .34, .71].map((v) => v / Math.hypot(.62, .34, .71));
 

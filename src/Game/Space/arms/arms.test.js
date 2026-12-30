@@ -94,3 +94,10 @@ test("a look is only a look: kept in the save, only for its own kind, and every 
     made.group.traverse((one) => { if (one.isMesh) for (const name of ["position", "normal"]) assert.ok(one.geometry.attributes[name].array.every(Number.isFinite), `${id} ${name}`); if (one.isMesh) { const { array } = one.geometry.attributes.normal; let none = 0; for (let n = 0; n < array.length; n += 3) none += Math.hypot(array[n], array[n + 1], array[n + 2]) < 0.2; assert.equal(none, 0, `${id}: every point faces some way, or it is drawn as a speck`); } }); assert.ok(made.lamps.every((one) => one.r > 0 && one.a.concat(one.b, one.colour).every(Number.isFinite)), id); made.dispose();
   }
 });
+
+test("what a gun is made of and the air it is seen through name no uniform twice: such a gun isn't drawn at all", async () => {
+  const [{ SKY }, kit] = await Promise.all([import("../walk/air.js"), import("node:fs").then((fs) => fs.readFileSync(new URL("./kit.js", import.meta.url), "utf8"))]);
+  const named = (text) => [...text.matchAll(/uniform \w+ ([\w, ]+);/g)].flatMap(([, names]) => names.split(",").map((name) => name.trim()));
+  const own = named(kit.match(/varying vec4 vStuff;uniform sampler2D grain;.*?\$\{SKY\}/)[0]), air = named(SKY);
+  assert.ok(own.includes("glow") && air.length > 5); assert.deepEqual(own.filter((name) => air.includes(name)), []);
+});
