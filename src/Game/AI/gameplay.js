@@ -15519,7 +15519,7 @@ export const answerPhoneGroup = async ({ id, text, signal, again = false } = {})
   const group = groupOf(world.phone, id);
   const members = group.members.filter((name) => !diedOnHisCards(world, name));
   if (!members.length) return leftOnRead();
-  const { him, variables } = await phoneVariables(bundle);
+  const { him, variables } = await phoneVariables(bundle), hisAge = ageNow(world.character, date);
   const { payload } = await runJsonTask("phoneGroup", {
     signal,
     userMessage: `${him} has written to the group. Who answers, and what do they say?`,
@@ -15532,7 +15532,7 @@ export const answerPhoneGroup = async ({ id, text, signal, again = false } = {})
       ].filter(Boolean).join("\n")).join("\n\n"),
       phoneTextThread: groupLines(group, { player: him }),
       // (Not the list of everyone in his life with what each is to him, as a text is told it: the group is not to know.)
-      phoneTextLife: [`${him}${upThereSaid(world, date) ? `, who is at ${upThereSaid(world, date)}` : homeOf(world) ? `, who lives in ${homeOf(world)}` : ""}${placesOfHisLife(world).length ? `; he ${placesOfHisLife(world).join("; ")}` : ""}.`, groupLooksLine(world, members, { date })].filter(Boolean).join("\n"),
+      phoneTextLife: [`${him}${hisAge === null ? "" : `, ${hisAge}`}${upThereSaid(world, date) ? `, who is at ${upThereSaid(world, date)}` : homeOf(world) ? `, who lives in ${homeOf(world)}` : ""}${placesOfHisLife(world).length ? `; he ${placesOfHisLife(world).join("; ")}` : ""}.`, groupLooksLine(world, members, { date })].filter(Boolean).join("\n"),
       phoneTextAsk: [
         `The group chat "${group.name}": ${[him, ...members].join(", ")}. The last message in [The Group So Far] is his and new. Write one to five messages back, in the order they come, from whichever of them would answer: not everyone has to, they may answer each other, and nobody speaks for him. Each writes as themselves and short, as people text in a group.`,
         "WHAT EACH KNOWS: what stands under a name is known to that person and him alone. Nobody in the group knows, hints at or reacts to what another has with him in private, a secret least of all. They know each other only as their cards and the events show.",
