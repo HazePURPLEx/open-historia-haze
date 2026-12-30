@@ -22,6 +22,7 @@ import { normalizeStatDefinition } from "../../server/statIndexDefinitions.js";
 import { lineBody, taggedLine, wordLine } from "./recordLine.js";
 import { addGameDays, diffGameDays, isGameDate } from "./gameDates.js";
 import { whereInstead } from "./upThere.js";
+import { placeNamed } from "./regions/provinces.js";
 import { withPowerEffects } from "./powerEffects.js";
 import { techFade, withTechOnStat } from "./techAtWork.js";
 import { BARS, barValue, CHOSE, counted as countedBar, formOf, formWords, hasYourStats, isYourBar, levelOf, levelWords, LIVES, normalizeYours, POWER_CONTROL, statsAtWork, TOLD, toNextLevel, withReason } from "./yourStats.js";
@@ -215,6 +216,14 @@ export const homeCountriesOf = (world) => [...new Set([
   ...Object.keys(isRecord(world?.countryStats) ? world.countryStats : {}),
 ].map((name) => clean(name)).filter(Boolean))].sort((a, b) => a.localeCompare(b));
 
+// A business at home has no country of its own: it trades where he lives (ventureAbroad.js landOf). When he moves, it stays where it
+// stands: in the country he leaves, in his town of till now where that is one of the map's.
+const staysBehind = (record, country, before) => {
+  if (!country || !Array.isArray(record?.ventures)) return record;
+  const place = before.split(",").map((part) => clean(part, 60)).find((part) => placeNamed(part, country)) || "";
+  return { ...record, ventures: record.ventures.map((one) => (!isRecord(one) || clean(one.country) || one.stage === "closed" ? one : { ...one, country, ...(place ? { place } : {}) })) };
+};
+
 // The world with his home moved to `country` (one of the world's polities, `countries`), the move logged. { world,
 // moved, note }; `moved` false where it is no country of the world's, or where he already lives there. `player` is
 // never a home: he is no country to live in.
@@ -242,6 +251,7 @@ export const withHome = (world, country, { date = "", note = "", countries = nul
       person: { ...person, home: to, at, moves: [...person.moves, move].slice(-PERSON_MOVES_MOST) },
       // (A game a few days old keeps no schedule yet: one that says no more than where he lives.)
       schedule: { ...(isRecord(world?.schedule) ? world.schedule : {}), settings: { ...world?.schedule?.settings, home: at } },
+      ...(world?.ventures ? { ventures: staysBehind(world.ventures, person.home, before) } : {}),
       ...(sheet ? { character: { ...sheet, settings: { ...sheet.settings, country: to }, ...(there ? {} : { possessions: (Array.isArray(sheet.possessions) ? sheet.possessions : []).map((item) => (item?.home && !item.heldBy ? { ...item, home: false } : item)) }) } } : {}),
     },
     moved: true,

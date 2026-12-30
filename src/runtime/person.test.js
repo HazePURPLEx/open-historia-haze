@@ -231,3 +231,16 @@ test("bills unpaid weigh by the month: single days come to what one skip of them
   for (const days of [1, 5, 7.5, 30]) if (Number.isInteger(days)) assert.ok(Math.abs(by(days) - 38) <= 1, `${days} days at a time: ${by(days)}`);
   assert.equal(by(60, 0.5), 30, "half of it unpaid");
 });
+
+test("a business at home stays where it is when he moves to another country", () => {
+  const before = { ...world(), schedule: { settings: { home: "12 Dock Road, Manchester" } }, ventures: { ventures: [
+    { id: "a", name: "Corner Café", kind: "cafe", stage: "growing" },
+    { id: "b", name: "Berlin Desk", kind: "agency", stage: "growing", country: "Germany", place: "Berlin" },
+    { id: "c", name: "Old Stall", kind: "shop", stage: "closed" },
+  ] } };
+  const after = withHome(before, "Japan", { player: "Alex Carter" }).world.ventures.ventures;
+  assert.deepEqual(after.map((one) => [one.name, one.country, one.place]), [["Corner Café", "United Kingdom", "Manchester"], ["Berlin Desk", "Germany", "Berlin"], ["Old Stall", undefined, undefined]]);
+  // One begun after the move is at his new home, and one that stayed is left as it is by the next.
+  const again = withHome({ ...withHome(before, "Japan", { player: "Alex Carter" }).world, ventures: { ventures: [...after, { id: "d", name: "Tea Room", kind: "cafe", stage: "launched" }] } }, "United Kingdom", { player: "Alex Carter" }).world.ventures.ventures;
+  assert.deepEqual(again.map((one) => one.country), ["United Kingdom", "Germany", undefined, "Japan"]);
+});
