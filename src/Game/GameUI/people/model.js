@@ -12,7 +12,7 @@ import { canRateLooks, cultsOf, foldName, normalizeHousehold } from "../../../ru
 import { COUNTRIES_WITH_A_CAST, castOf } from "../../../runtime/inPower/index.js";
 import { seenColour } from "../../../runtime/partyColour.js";
 import { plansWith } from "../../../runtime/phoneReplies.js";
-import { memoriesOf } from "../../../runtime/phoneLife.js";
+import { memoriesIn } from "../../../runtime/phoneLife.js";
 import { lifeOf } from "../../../runtime/personalLife.js";
 import { whenInDay } from "../../../runtime/schedule.js";
 import { thereWithHim } from "../../../runtime/space/age/together.js";
@@ -153,9 +153,10 @@ export const midLine = (said) => { const text = clean(said), word = text.split("
 
 // What happened with them, newest first: what the phone's Memories tells (how they met, what they have been to each other, what they did,
 // gifts, plans, the chronicle) and the afternoons kept in the household, which it leaves out. [{ date, text }].
-export const pastWith = (world, one) => {
+// (`rowsOf`: memoriesIn(world), where several are asked about, so that the world is read once.)
+export const pastWith = (world, one, rowsOf = null) => {
   const h = normalizeHousehold(world?.household), key = ` ${foldName(one.name)} `;
-  const told = one.card ? memoriesOf(world, one.name) : h.chronicle.filter((entry) => ` ${foldName(entry.text)} `.includes(key)).map(({ date, text }) => ({ date, text }));
+  const told = one.card ? (rowsOf || memoriesIn(world))(one.name) : h.chronicle.filter((entry) => ` ${foldName(entry.text)} `.includes(key)).map(({ date, text }) => ({ date, text }));
   const kept = one.card ? lifeOf(h, one.card).memories : [];
   return [...told, ...kept.filter((entry) => !told.some((row) => row.text === entry.text)).map(({ date, text }) => ({ date: clean(date), text: clean(text) }))]
     .map((row, index) => ({ ...row, index })).sort((a, b) => String(b.date).localeCompare(String(a.date)) || b.index - a.index).map(({ date, text }) => ({ date, text }));
