@@ -36,10 +36,14 @@ Played again with one change: what is found is mended at once, in small pull req
 **Mended by us**
 - **52** (3) The Science, Business and phone pages counted a business before its launch without its wages and running costs. PR 104.
 - **53** (2) Leaving a ship at the very moment a flight ends threw "onEnd is not a function". PR 104.
-- **54** (2) Memories, on the phone and in Love life, stopped the game for 6 to 7 seconds with 150 people. Branch `worlds/life-mends-2`.
+- **54** (2) Memories, on the phone and in Love life, stopped the game for 6 to 7 seconds with 150 people. PR 132.
 - **55** (2) With Places open, each change of the world stopped the page for up to 3 seconds. The same branch.
 - **56** (3) A skip read every text of the phone hundreds of times over. The same branch.
 - **57** (3) The Games page, opened from Settings, showed an old day for the game he is in. The same branch.
+- **58** (2) A listed company taken over whole was counted twice in what he is worth: as his company and as shares. PR 141.
+- **59** (3) On the market Buy, Sell and Take a stake could be pressed with nothing filled in and did nothing. "he is dating them" on the phone; a gift without a note was named twice. PR 141.
+- **60** (2) New game: Back from the difficulty wiped the name, the colour and everything written under "Who you are". Branch `worlds/life-mends-4`.
+- **61** (3) Editing a saved game: Save was white on a pale colour, nothing said that it had saved, Escape did nothing. "Unarchive" broke in two on an archived game. The same branch.
 
 **Seen again and mended:** 33 (the bank's year and the skip agree, in four games).
 
@@ -50,7 +54,12 @@ Played again with one change: what is found is mended at once, in small pull req
 - Every button of You, Science, Actions, Power, People and Business: none does nothing. About 2,000 presses at random with skips between them: only fault 53.
 - A very full life (150 people, 40 businesses, 1,500 events, 4,200 texts): pages open in under half a second, the list of events, its search and all maps are quick.
 
+- Buying a firm, shares, a stake and a whole company, selling one, an investor's money, a home, a coat, a gift: the sums are right.
+- Copying, renaming, archiving, bringing back, deleting and restoring a game: the restored world is the same, byte for byte. A copy begins without turns to undo.
+- Playing on without closing: 18 weeks, 144 windows and 24 changes of map later it is as quick, and the page's memory levels off at about 290 MB.
+
 **For the owner to say (nothing was changed)**
+- A company taken over whole goes on paying dividends on its shares out of nowhere (about £6.4m a quarter in this game), also after it is sold again.
 - A purchase told in the story for more than he has gives him the thing in full, and his money stops at £0.
 - The bank counts £1m a year of space research although it waits while he can't pay.
 - If the AI renames a country to a name that is taken, the whole skip is given up after the second try. Nothing is lost.
