@@ -1,6 +1,6 @@
 # Long test games of 0.0.30: the faults
 
-Played by the Worlds team, branch `worlds/testing`. Newest state: 30 December 2026, 07:30 London; the part for the 30th is below.
+Played by the Worlds team, branch `worlds/testing`. Newest state: 30 December 2026, 08:30 London; the part for the 30th is below.
 
 - **Commit played:** the lag measured on `94874a0cc`. From 22:50 on `737a37053` (superweapons, space port, command room, two more worlds, horns and skin). From 22:06 `d97cb9184` (three more faces, Rise to Power as the only scenario). From 20:23 `80b65511f`, the big joined version with the new worlds and cities. From 19:25 `e134839c4` (the same but for word lists and a new face). From 17:30 `011d232a1` of `try/editor`. Before that `f547e7197`, on which faults 1 to 33 were found. Built with `npx vite build`, in Chromium at 1600 by 900, with the pretend AI, no graphics card.
 - **Game A:** a new game of Rise to Power from the start form, 1 January 2016, strength "Full power".
@@ -50,6 +50,9 @@ Played again with one change: what is found is mended at once, in small pull req
 - **65** (3) The books of a long skip with 40 businesses settled every person's looks again and again: a third of the time. PR 177.
 - **66** (2) Escape on a window also closed the country, or dropped the colouring, on the map under it. PR 185.
 - **67** (3) Money in and out was not in the order of its days after a skip; routines and the record of changes said dates as 2016-02-07; "Staff 7521". PR 185.
+- **68** (3) Power said "Finish reading the latest events first" and had no way to them; lines and a number on You were cut off or ran over their card; "83262 months". PR 206.
+- **69** (2) The law book on Power was that of the first country he leads, on every country's page; a law went to the wrong country. PR 211.
+- **70** (2) A move to another country took every business at home along: its mark, its staff and its market. PR 208.
 
 **Seen again and mended:** 33 (the bank's year and the skip agree, in four games).
 
@@ -72,6 +75,9 @@ Played again with one change: what is found is mended at once, in small pull req
 - The report after a skip doesn't say which bill a business couldn't pay. A business the Advisor files with a price but no value counts as worth nothing.
 - "Leave won, and most here voted the other way. Made per person each year up" (the map after the referendum) reads oddly.
 - After a long gap the update notices have 75 pages.
+- His income tax forgets a loss: a week in which a business loses money wipes out what he earned before it that month, but not what he earns after it. A company's own tax carries its losses on.
+- "This month" on You counts a whole month's training at once (Gym ×8). The Politicians page still shows the old president "At the top" in a country he took. "Equipment to practise with" of a hobby lists rooms and documents.
+- Escape closes every window but Events and the Timeline.
 - São Tomé stands after Syria in the list of countries. The sign of a war hides the name of Iraq. Notices of today carry the date 3 January 2027.
 
 ## Faults, worst first
@@ -404,6 +410,10 @@ The numbers stay as they were given, so the order isn't 1, 2, 3.
 - `make-game.mjs` doesn't take over the money of the script's player (`person.values.fortune`), so the game of 2041 opens with £2,052. It also says the base has to be begun as "Alex Carter", but `play-money.mjs` plays under another name.
 
 ## Played, and right
+
+- **A life of 44 years** (30 December, `24f5623a6`): 2016 to 2060, 2 to 5 seconds a year, no bad value, the save levels off at 1.43 MB.
+- **A war of his own army of 2 million** (worth 8 million) against France and its 26 friends: a week, a month and three months in 7 to 9 seconds each, no stop over 1.1 s, won in the fourth month. Undo of the last turn gives back exactly the same world.
+- **A job, laws, an institution and a move** (`98799971c`): wages to the pound, a law proclaimed, amended and repealed, the Reef Guard set up, the income tax of the new country from the next week on.
 - Starting a game from the form. Skips of a week, a month and a year in both games.
 - **Undo:** compared the whole save before a skip and after its Undo: the same, for a week and a month in A (once from Space) and a month in B.
 - **Undo of three turns, one after another** (A, 26 to 5 February 2021): the whole save the same again. Only the three oldest steps of the twelve that can be undone are gone, as they must be.
