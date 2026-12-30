@@ -115,9 +115,10 @@ Say what is out, what you looked at and what you didn't. Then the top of [BOARD.
 ## 11. Where things stand
 *30 December, 12:58, London.*
 
-**Sent last:** Windows 0.0.62, `afc3a077c` on `test-client` (pull request 383, the content of `try/editor` `032bc8ee0`), at 19:50, run 52827179290. **Built and published at 20:12; an installed 0.0.55 updates itself to it (81.7 MB, checked).** GitHub gave no machine from 17:08 to 18:59: 0.0.56 to 0.0.58 were never built. Nothing waits to be built. **Every notice in it has shipped:** add no lines to them, write new ones.
+**Sent last:** Windows 0.0.63, `8aec78b66` on `test-client` (pull request 390, the content of `try/editor` `e1c4a509b`), at 22:38, run 52854629988, being built. GitHub starts its runs late tonight: wait, push nothing to hurry it. **0.0.62 is built and published; an installed 0.0.55 updates itself to it.** **Every notice in it has shipped:** add no lines to them, write new ones.
 
 **What went into each version:**
+- **0.0.63** (`8aec78b66`, `e1c4a509b`): 387, no colonies on the home worlds of other peoples (the owner's order of 21:20). Full tests: 17,679 and 2,192 pass, only the 26 known failures. Played: the Liss' world with an old colony and without, and the world beside it.
 - **0.0.62** (`afc3a077c`, `032bc8ee0`): 372, mining by hand (the owner's yes to the look and the numbers, 19:24). Full tests: 17,672 and 2,192 pass, only the 26 known failures. Played at eight times the pace: a rock on Venus on foot and an asteroid by Ceres, every piece in the save. Not played: selling mined ore, a full hold.
 - **0.0.61** (`0192f4e28`, `562bb2347`): 374, 375, 376, and a mend of our own: the list of his ships names the station a docked ship is in (`send/whereTo.js`). Full tests: 17,659 and 2,192 pass, only the 26 known failures. Played: into the ship above the Earth and away.
 - **0.0.60** (`22ebbeec1`, `e5c06c86d`): 360, 361 (credits), 362, 363, 364 (yes of 17:56), 366, 371, the last commits of 319, 337, 350, 353. Full tests: 17,652 and 2,192 pass, only the 26 known failures and one mended after. Played: change money, a week, Undo, on foot on Venus.
@@ -143,7 +144,7 @@ Say what is out, what you looked at and what you didn't. Then the top of [BOARD.
 
 **The owner's yes, 30 December, 11:47:** 69, 102, 106, 153, 198, 222, the six changed sentences for the AI (exactly as shown), a search in the list of heads, and one tested version for all players (`release`). **`release` is not sent yet:** the owner is being told first that every installed copy updates itself, that Mac and Linux were never tried, and how far the step is. Playing as a country is not part of Fate.
 
-**Next:** nothing is being put together. 330 is a draft and 328 says itself that the owner has not said yes to the finished thing: they wait. New reports of 19:14 to 19:17: 378, 379 (the calendar), 380 (star maps without a graphics card); 367 needs the owner first. The version for all players (`release`) waits until the owner has tried a new one. The owner, 17:43: finish what is going, begin nothing new, say when all is done.
+**Next:** nothing is being put together. 330 is a draft and 328 says itself that the owner has not said yes to the finished thing: they wait. 385 (all design documents in the public repository) waits for the owner's word too: leave it open. New reports of 19:14 to 19:17: 378, 379 (the calendar), 380 (star maps without a graphics card); 367 needs the owner first. The version for all players (`release`) waits until the owner has tried a new one. The owner, 17:43: finish what is going, begin nothing new, say when all is done.
 
 **After it:** 280 (the regions beside the Scythe). **251 waits for the owner:** one sentence the AI reads, in the news of America's election of 2016: "... stays President".
 
