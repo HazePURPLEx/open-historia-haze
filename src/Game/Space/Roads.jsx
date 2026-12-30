@@ -2,7 +2,7 @@
 // On the card of a star of his, under what it makes and needs: the routes to and from it, opened and closed here, and whether
 // pirates can get at any of it (runtime/space/age/economy.js, pirates.js). And at the top of a star's card: a storm on it (surprises.js), and how to end the pirates who live there.
 import React, { useState } from "react";
-import { daysBetween, flowsAt, routesOf, starAt, storeAt, storeKey, withoutRoute, withRoute } from "../../runtime/space/age/economy.js";
+import { daysBetween, flowsAt, givesOn, routesOf, starAt, storeAt, storeKey, withoutRoute, withRoute } from "../../runtime/space/age/economy.js";
 import { fleetAt, fleetsOf, shipsSaid, withOrder } from "../../runtime/space/age/fleets.js";
 import { knows } from "../../runtime/space/age/knows.js";
 import { LINES } from "../../runtime/space/age/lines.js";
@@ -70,7 +70,7 @@ export function Roads(shared) {
   return <article className="oh-roads">
     <small>To and from other stars</small>
     {routes.map((one) => { const other = one.from === star ? one.to : one.from, same = storeKey(world, one.from, date) === storeKey(world, one.to, date); return <div key={one.id}>
-      <span>{`${goodSaid(world, one.line, date)} ${one.from === star ? "to" : "from"} ${starSaid(other)}`}<i>{same ? "Goes by itself now: there is no road between them any more" : one.on > date ? `The first is there on ${daySaid(one.on)}` : "What is needed goes every month"}</i>{!same && safety(one.id)}</span>
+      <span>{`${goodSaid(world, one.line, date)} ${one.from === star ? "to" : "from"} ${starSaid(other)}`}<i>{same ? "Goes by itself now: there is no road between them any more" : one.on > date ? `The first is there on ${daySaid(one.on)}` : givesOn(world, one, date) ? "What is needed goes every month" : "Nothing goes until there is some to spare."}</i>{!same && safety(one.id)}</span>
       <button type="button" className="oh-win-quiet" disabled={said.busy} onClick={() => void said.write((was) => withoutRoute(was, one.id))}>Close it</button>
     </div>; })}
     {roads.filter(({ fleet }) => fleet).map((one) => <div key={one.id}><span><span data-no-translate="">{one.fleet.name}</span><i>{fleetLine(world, one.fleet, date)}</i>{safety(one.id)}</span><button type="button" className="oh-win-quiet" onClick={() => go({ page: "fleets", pick: one.id })}>See it</button></div>)}
