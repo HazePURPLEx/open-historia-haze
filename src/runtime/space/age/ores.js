@@ -3,16 +3,21 @@
 // sortOf) is common on it here, so that a place sells what is dug on it. Nothing of a rock is kept in the save: what he has got out of it is in the hold of his ship (hold.js), a load for
 // each tonne. Nothing is told to the AI. Pure.
 import { goodBy } from "./goods.js";
-import { withLoaded } from "./hold.js";
+import { holdRoom, withLoaded } from "./hold.js";
 import { sortOf } from "./lines.js";
+import { ageOf, withAge } from "./record.js";
 
-// `ship`: how many seconds the beam of a ship takes for a load of it; `hand`: how many one of the four pieces of a load takes with the drill in his hands.
+// Each comes loose in pieces, and four of them make a load of a tonne. `ship`: how many seconds the beam of a ship takes for a piece; `hand`: the drill in his hands; `most`: how many
+// pieces the largest rock there is has of it. With the way from rock to rock a full hold of twenty loads is about nine minutes of ice, ten of iron and half an hour of platinum. An hour of
+// it earns about what an hour of trading does, the rare ones more than the common.
 export const HARD = Object.freeze({
-  ice: { ship: 4, hand: 6 }, "ore-iron": { ship: 7, hand: 9 }, "ore-copper": { ship: 9, hand: 11 }, "ore-titanium": { ship: 13, hand: 15 },
-  "ore-rare": { ship: 20, hand: 22 }, crystal: { ship: 24, hand: 26 }, "ore-platinum": { ship: 32, hand: 34 }, helium3: { ship: 38, hand: 0 },
+  ice: { ship: 4.5, hand: 5, most: 12 }, "ore-iron": { ship: 5.5, hand: 6, most: 12 }, "ore-copper": { ship: 6.5, hand: 7, most: 12 }, "ore-titanium": { ship: 8.5, hand: 9, most: 10 },
+  "ore-rare": { ship: 12.5, hand: 13, most: 8 }, crystal: { ship: 15.5, hand: 16, most: 7 }, "ore-platinum": { ship: 20, hand: 21, most: 6 }, helium3: { ship: 36, hand: 0, most: 0 },
 });
-/** So many pieces broken out by hand make one load. */
+/** So many pieces make one load. */
 export const PIECES = 4;
+/** How many pieces are in a rock, by how large it is (0 the smallest there is, 1 the largest): never fewer than two. */
+export const piecesIn = (good, large) => Math.max(2, Math.round(HARD[good].most * (0.25 + 0.75 * Math.min(1, Math.max(0, large)))));
 // How often each is met, of a hundred rocks with ore in them, by the sort of ground. (Helium-3 is in no rock: it is drawn in over the clouds of a giant, `skims`.)
 const ROCKS = Object.freeze({
   rock: { "ore-iron": 44, "ore-copper": 30, "ore-titanium": 18, "ore-platinum": 8 }, soil: { "ore-rare": 45, "ore-iron": 35, "ore-copper": 20 }, ice: { ice: 72, crystal: 20, "ore-iron": 8 },
@@ -28,5 +33,14 @@ export const partAt = (place) => (place === "ceres" ? BELT : sortAt(place) === "
 export const oreBy = (place, thrown) => { const all = oresAt(place); let left = thrown * all.reduce((sum, [, part]) => sum + part, 0); for (const [good, part] of all) { left -= part; if (left < 0) return good; } return all[0][0]; };
 /** Whether the clouds there can be skimmed. */
 export const skims = (place) => sortOf(place) === "gas";
-/** So many loads of it come aboard: { world } or { world, problem }. */
-export const withMined = (world, good, many, place) => (goodBy(good)?.kind === "mined" ? withLoaded(world, { key: good, many, from: place }) : { world });
+// What he has of a load that isn't whole yet lies beside the hold and takes no room: `age.pilot.dug` { good: pieces }.
+/** Pieces come aboard, four to a load: { world, loads (that became whole) } or { world, problem } where the hold is full. */
+export const withMined = (world, good, many, place) => {
+  if (goodBy(good)?.kind !== "mined" || !(many > 0)) return { world, loads: 0 }; const { pilot } = ageOf(world), all = dugOf(world, good) + many, loads = Math.floor(all / PIECES), left = all % PIECES, { [good]: _was, ...rest } = pilot?.dug || {};
+  const { world: laden, problem } = loads ? withLoaded(world, { key: good, many: loads, from: place }) : { world }; if (problem) return { world, loads: 0, problem };
+  const dug = left ? { ...rest, [good]: left } : rest; return { loads, world: withAge(laden, ({ pilot: its }) => { const { dug: _old, ...is } = its || {}; return { pilot: Object.keys(dug).length ? { ...is, dug } : is }; }) };
+};
+/** How many pieces of it he has that make no whole load yet. */
+export const dugOf = (world, good) => Math.max(0, Math.min(PIECES - 1, Math.floor(Number(ageOf(world).pilot?.dug?.[good]) || 0)));
+/** How many more pieces of it fit. */
+export const roomFor = (world, good) => { const room = holdRoom(world); return room === Infinity ? Infinity : room > 0 ? room * PIECES - dugOf(world, good) : 0; };

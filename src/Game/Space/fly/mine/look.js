@@ -13,7 +13,7 @@ const stuff = (all) => new THREE.ShaderMaterial({ uniforms: { ...all, still: { v
     void main() {
       vec3 f0 = normalize(n), o = q * 4. + h.x * 50., v = normalize(eye - p); float far = length(fwidth(o)), fine = 1. - smoothstep(.12, .7, far);
       float a = cloudy(o, 6), g = mix(.5, cloudy(o * 4.1, 4), fine), k = cloudy(o * 13., 3); vec3 lean = vec3(cloudy(o + vec3(.18, 0., 0.), 5), cloudy(o + vec3(0., .18, 0.), 5), cloudy(o + vec3(0., 0., .18), 5)) - cloudy(o, 5);
-      vec3 vein = veinAt(q, h.y, h.z), face = faceAt(q * mix(15., 6., h.z) + h.y * 9.); float in_ = vein.x;
+      vec3 vein = veinAt(q, h.y, h.z), face = faceAt(q * mix(30., 9., h.z) + h.y * 9.); float in_ = vein.x;
       vec3 f = normalize(f0 - lean * 2.6 * fine), e = normalize(f0 - lean * 1.5 * fine + face * .42 * mix(.35, 1., fine));
       vec3 stone_ = mix(stone(h.x), c3.rgb, c3.a) * (.35 + 1.05 * a) * (.7 + .6 * g); stone_ = mix(stone_, mix(stone_, c2.rgb, .55), vein.z * (1. - in_) * .8);
       vec3 ore_ = mix(c2.rgb, c1.rgb, smoothstep(.10, .75, vein.y + (g - .5) * .9)) * (.55 + .6 * a) * (.72 + .5 * k); float metal = c1.a * smoothstep(.05, .6, vein.y) * in_, clear_ = c2.a * in_;
@@ -54,9 +54,9 @@ export const createVeined = (all) => {
       for (const { mesh, own } of [...rocks, ...pieces]) { mesh.visible = mesh.count > 0; if (!mesh.count) continue; mesh.instanceMatrix.needsUpdate = true; for (const one of Object.values(own)) one.needsUpdate = true; }
       const { beam: on } = mine; beam.visible = Boolean(on); if (!on) return; light.uniforms.from.value.copy(on.from); light.uniforms.to.value.copy(on.to); light.uniforms.path.value = on.from.distanceTo(on.to); light.uniforms.seconds.value = seconds; if (!on.rock) return;
       // Where it meets the stone: a white point, sparks that fly off it and dust that hangs there.
-      const far = Math.max(1, on.to.distanceTo(eye) / 60), out = on.to.clone().sub(on.rock.at).normalize(), side = () => V(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(2); sparks.show(on.to, (1.1 + 0.25 * Math.sin(seconds * 47)) * far, [0.9, 0.75, 0.5]);
-      for (let left = dt * 46; left > Math.random(); left -= 1) sparks.add({ kind: 1, at: on.to.clone(), way: out.clone().add(side().multiplyScalar(0.75)).normalize().multiplyScalar(9 + 20 * Math.random()).add(on.rock.way), lives: 0.35 + 0.7 * Math.random(), size: 0.035 * far, tint: [1, 0.62, 0.26], streak: 0.055 });
-      for (let left = dt * 9; left > Math.random(); left -= 1) sparks.add({ at: on.to.clone().addScaledVector(side(), 0.5), way: out.clone().multiplyScalar(2 + 3 * Math.random()).add(side()).add(on.rock.way), lives: 1.6 + Math.random(), size: 0.8, to: 3.4, tint: [0.055, 0.05, 0.045] });
+      const far = Math.max(1, on.to.distanceTo(eye) / 60), out = on.to.clone().sub(on.rock.at).normalize(), side = () => V(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(2); const spot = on.to.clone().addScaledVector(out, 0.35); sparks.show(spot, (1.5 + 0.3 * Math.sin(seconds * 47)) * far, [1, 0.72, 0.42]);
+      for (let left = dt * 80; left > Math.random(); left -= 1) sparks.add({ kind: 1, at: spot.clone(), way: out.clone().add(side().multiplyScalar(0.75)).normalize().multiplyScalar(9 + 20 * Math.random()).add(on.rock.way), lives: 0.35 + 0.7 * Math.random(), size: (0.09 + 0.09 * Math.random()) * far, to: 0.02, tint: [1.6, 0.95, 0.4], streak: 0.075 });
+      for (let left = dt * 9; left > Math.random(); left -= 1) sparks.add({ at: spot.clone().addScaledVector(side(), 0.5), way: out.clone().multiplyScalar(2 + 3 * Math.random()).add(side()).add(on.rock.way), lives: 1.6 + Math.random(), size: 0.8, to: 3.4, tint: [0.17, 0.145, 0.12] });
     },
     dispose: () => { for (const { mesh } of [...rocks, ...pieces]) { mesh.geometry.dispose(); mesh.dispose(); } material.dispose(); flat.dispose(); light.dispose(); },
   };
