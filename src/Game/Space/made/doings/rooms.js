@@ -2,6 +2,7 @@
 // A room is a shape of its people's (liss/rooms.js) in measures of its own: x to the right as he comes in, y up, z from the front (0) to the back. It stands where the city left a house for it.
 // It is made when he comes near, seen while he is near enough to look in, and costs nothing otherwise.
 import { Group, Mesh } from "three";
+import { nextTask } from "../../../../runtime/nextTask.js";
 import { createRoomLook } from "./roomLook.js";
 
 export const SEEN = 130;
@@ -15,7 +16,7 @@ export const createRooms = ({ made, rooms }) => {
     made.scene.add(group); return { kit, look, group, own: kit.fill?.({ group, look, made }) || null };
   };
   return {
-    all, make, by: (id) => all.find((one) => one.id === id)?.it || null,
+    all, make, /** All of them now, one after the other with a breath between, and not as he comes near. */ async prepare(tell = () => {}) { for (const [n, one] of all.entries()) { one.it ||= make(one); one.it.group.visible = false; tell((n + 1) / all.length); await nextTask(); } }, by: (id) => all.find((one) => one.id === id)?.it || null,
     /** Before each picture. `beat`: { hit, low, bars } of the music there (music.js), or nothing. */
     show(seconds, beatOf = () => null) {
       const eye = made.camera.position; for (const one of all) {

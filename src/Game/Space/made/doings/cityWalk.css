@@ -25,6 +25,15 @@
 .oh-city-dark[data-on] { opacity: 1; }
 .oh-city > .oh-city-light { opacity: 1; pointer-events: none; z-index: 3; }
 
+/* While it is made: its map, dim, and lit as far as the work has come. */
+.oh-city-making { align-content: end; background: #04080b; color: #f4f1ea; display: grid; gap: .8rem; inset: 0; justify-items: center; overflow: hidden; padding: 0 1.5rem 3.2rem; position: absolute; }
+.oh-city-making-plan { left: 50%; position: absolute; top: 50%; transform: translate(-50%, -50%); width: max(100vw, var(--wide)); }
+.oh-city-making-plan canvas { height: 100%; inset: 0; opacity: .13; position: absolute; width: 100%; }
+.oh-city-making-plan canvas + canvas { opacity: .8; transition: clip-path .5s linear; }
+.oh-city-making p { display: flex; font-size: 1.05rem; justify-content: space-between; margin: 0; max-width: 34rem; position: relative; text-shadow: 0 1px 8px #04080b, 0 0 3px #04080b; width: 100%; }
+.oh-city-making p span { font-variant-numeric: tabular-nums; }
+.oh-city-making > i { background: #7fe9f2; border-radius: 2px; height: 4px; max-width: 34rem; position: relative; transform-origin: left; transition: transform .3s linear; width: 100%; }
+
 .oh-city-panel > aside { width: min(27rem, calc(100vw - 2rem)); }
 .oh-city-panel[data-wide] > aside { width: min(60rem, calc(100vw - 2rem)); }
 .oh-city-rows { display: grid; gap: .4rem; }
@@ -56,4 +65,4 @@
 .oh-city-about { background: rgba(15, 19, 24, .95); border: 1px solid rgba(244, 241, 234, .16); border-radius: 14px; bottom: 1.2rem; max-width: 24rem; padding: 1rem 1.2rem; position: absolute; right: 1.2rem; }
 .oh-city-about .oh-space-go { margin-top: .8rem; }
 @media (max-width: 760px) { .oh-city-map { grid-template-columns: 1fr; grid-template-rows: 45% 55%; } .oh-city-list { order: 2; } .oh-city-keys { display: none; } .oh-city-corner, .oh-city-corner button, .oh-city-corner canvas { height: auto; width: 150px; } .oh-city-corner button, .oh-city-corner canvas { height: 150px; } .oh-city .oh-city-hint { bottom: 13rem; } }
-@media (prefers-reduced-motion: reduce) { .oh-city-dark { transition: none; } .oh-city-where { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .oh-city-dark, .oh-city-making-plan canvas + canvas, .oh-city-making > i { transition: none; } .oh-city-where { animation: none; } }
