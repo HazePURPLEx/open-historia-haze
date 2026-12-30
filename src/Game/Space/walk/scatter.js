@@ -19,9 +19,9 @@ export const THINGS = Object.freeze({
   salt: { file: "icefall", wide: [2, 9], cell: 50, reach: 1100, part: 0.5, solid: 0.36, sunk: 0.06, high: [0.5, 1.1], own: 0, even: 0.42 },
   crystals: { file: "crystals", wide: [1, 4.6], cell: 26, reach: 520, part: 0.5, solid: 0.4, sunk: 0.05, high: [0.9, 1.5], own: 0.7, even: 0.3, glows: 0.7, cold: true },
   // (Trees that never stood on the Earth, on green worlds: gone where little lives.)
-  tcrown: { file: "tcrown", wide: [5, 17], cell: 44, reach: 1100, part: 0.6, solid: 0.09, sunk: 0.03, high: [0.85, 1.25], own: 0.86, even: 0.2, lives: true },
-  tshell: { file: "tshell", wide: [5, 16], cell: 44, reach: 1100, part: 0.6, solid: 0.09, sunk: 0.03, high: [0.85, 1.25], own: 0.86, even: 0.2, lives: true },
-  tshelf: { file: "tshelf", wide: [4, 12], cell: 40, reach: 1000, part: 0.6, solid: 0.09, sunk: 0.03, high: [0.95, 1.4], own: 0.86, even: 0.2, lives: true },
+  tcrown: { file: "tcrown", wide: [5, 17], cell: 27, reach: 900, part: 1.1, solid: 0.09, sunk: 0.03, high: [0.85, 1.25], own: 0.86, even: 0.2, lives: true },
+  tshell: { file: "tshell", wide: [5, 16], cell: 27, reach: 900, part: 1.1, solid: 0.09, sunk: 0.03, high: [0.85, 1.25], own: 0.86, even: 0.2, lives: true },
+  tshelf: { file: "tshelf", wide: [4, 12], cell: 27, reach: 900, part: 1.1, solid: 0.09, sunk: 0.03, high: [0.95, 1.4], own: 0.86, even: 0.2, lives: true },
 });
 // How many of a kind are drawn finely, plainly and as hardly more than their outline, and up to where: how far off by how wide they are.
 const ROOM = [4, 26, 240], FINE = [5, 26, 1e9];

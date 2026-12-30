@@ -45,3 +45,6 @@ test("a town of his stands dry on all of them", () => {
   for (const place of EACH) { const [land] = landsOn(place), { at, up, bars, ...rest } = ground(place, land), plain = createHeights(rest), plots = [{ at: 5, what: "camp" }], town = done(townOn({ city: cityOf({ plots, bars }), place, lng: land.lng, lat: land.lat, radius: rest.radius, high: plain.level(...up), many: 60 })), heights = createHeights({ ...rest, towns: [town] });
     for (const [x, z] of [[0, 0], [60, 0], [0, 60], [-60, -60]]) { const one = at(heights, x, z); assert.ok(one.water < one.high, `${place}: ${x}, ${z}`); } }
 });
+test("no water hangs over the land: beside every shore the ground comes up through it", () => {
+  for (const place of EACH) for (const land of landsOn(place).slice(0, 3)) { const { at, ...rest } = ground(place, land), heights = createHeights(rest); for (let x = -4000; x <= 4000; x += 160) { let last = null; for (let z = -4000; z <= 4000; z += 40) { const one = at(heights, x, z, 8), wet = one.water > one.high; if (last && wet && !(last.water > last.high)) assert.ok(one.water < last.high + 14, `${place} ${land.name} at ${x}, ${z}: water ${(one.water - last.high).toFixed(0)} m over the shore`); last = one; } } }
+});
