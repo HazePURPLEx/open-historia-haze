@@ -12,7 +12,7 @@ import React, { useMemo, useState } from "react";
 import { HOME_KINDS, homeKindOf, nextHome } from "../../runtime/homeRise.js";
 import { formatGameDateReadable } from "../../runtime/gameDates.js";
 import { ageNow, hasStopped } from "../../runtime/ages.js";
-import { powerIsOff, monthsBehind, nextBirthday, normalizeCharacter, powerReadiness, withoutCharacterRecord, withCharacterRecord, withPropertyEdit } from "../../runtime/character.js";
+import { newestFirst, powerIsOff, monthsBehind, nextBirthday, normalizeCharacter, powerReadiness, withoutCharacterRecord, withCharacterRecord, withPropertyEdit } from "../../runtime/character.js";
 import { workersOf } from "../../runtime/workers.js";
 import { isProperty } from "../../runtime/property.js";
 import { relicsOf } from "../../runtime/space/age/relics.js";
@@ -120,8 +120,10 @@ export const CharacterHeader = ({ name, sheet, person, home, date, fortune, fmt,
         {counts.length > 0 && <div className="oh-sheet-counts">{counts.map((stat) => <span key={stat.key} data-no-translate>{stat.icon ? `${stat.icon} ` : ""}{stat.label} <b>{Number(record.values[stat.key] ?? 0).toLocaleString("en-GB")}</b></span>)}</div>}
         {children ? <div className="oh-person-press">{children}</div> : null}
       </div>
-      {hasYourStats({ person }) && <OnForm world={{ person, character: sheet }} date={date} />}
-      {onMoney ? <button type="button" className="oh-sheet-money" onClick={onMoney}>{money}</button> : <div className="oh-sheet-money">{money}</div>}
+      <div className="oh-sheet-side">
+        {hasYourStats({ person }) && <OnForm world={{ person, character: sheet }} date={date} />}
+        {onMoney ? <button type="button" className="oh-sheet-money" onClick={onMoney}>{money}</button> : <div className="oh-sheet-money">{money}</div>}
+      </div>
     </header>
   );
 };
@@ -211,8 +213,8 @@ export const OverviewTab = ({ sheet, worth, fortune, fmt, date, person, schedule
           <div data-no-translate style={{ color: ACCENT, fontSize: "1.3rem", fontWeight: 800, marginBottom: "0.3rem" }}>{fmt(worth.total)}</div>
           <Line left="Fortune" right={fortune === undefined ? "—" : fmt(worth.fortune)} />
           {worth.cash > 0 && <Line left="Cash on you" right={fmt(worth.cash)} />}
-          {worth.accounts > 0 && <Line left="Your companies' accounts" right={fmt(worth.accounts)} />}
-          <Line left="Businesses (your share)" right={fmt(worth.businesses)} />
+          {worth.accounts > 0 && <Line whole left="Your companies' accounts" right={fmt(worth.accounts)} />}
+          <Line whole left="Businesses (your share)" right={fmt(worth.businesses)} />
           {worth.centres > 0 && <Line left="Data centres" right={fmt(worth.centres)} />}
           {worth.shares > 0 && <Line left="Shares" right={fmt(worth.shares)} />}
           <Line left="Possessions" right={fmt(worth.possessions)} />
@@ -222,7 +224,7 @@ export const OverviewTab = ({ sheet, worth, fortune, fmt, date, person, schedule
           <Line left="Going out" right={fmt(-costs)} tone={RED} />
           {tax > 0 && <Line left="of which income tax" right={fmt(-tax)} tone={RED} />}
           <Line left="Each month, all told" right={fmt(Math.round(monthly), { signed: true })} tone={monthly < 0 ? RED : GREEN} />
-          {lasts !== null && <div style={{ color: lasts < 3 ? RED : SOFT, fontSize: "0.86rem", marginTop: "0.3rem" }}>{lasts <= 0 ? "You have no money left to pay your bills." : lasts < 1 ? "At this rate your money runs out within a month." : `At this rate your money lasts about ${Math.floor(lasts)} month${Math.floor(lasts) === 1 ? "" : "s"}.`}</div>}
+          {lasts !== null && <div style={{ color: lasts < 3 ? RED : SOFT, fontSize: "0.86rem", marginTop: "0.3rem" }}>{lasts <= 0 ? "You have no money left to pay your bills." : lasts < 1 ? "At this rate your money runs out within a month." : `At this rate your money lasts about ${Math.floor(lasts).toLocaleString("en-GB")} month${Math.floor(lasts) === 1 ? "" : "s"}.`}</div>}
         </Card>
         <Card title="Education & Work">
           {!studying.length && !working.length && !posts.length && <Line left="Not studying or working." />}
@@ -253,9 +255,9 @@ export const OverviewTab = ({ sheet, worth, fortune, fmt, date, person, schedule
         <Card title="Money in and out">
           {!sheet.ledger.length && <Line left="Nothing yet." />}
           {/* A cash line moves his pocket, not his bank: its amount is its cash. */}
-          {[...sheet.ledger].reverse().slice(0, 6).map((line, index) => {
+          {newestFirst(sheet.ledger).slice(0, 6).map((line, index) => {
             const sum = line.amount || line.cash || 0;
-            return <Line key={`${line.date}${index}`} left={`${line.text}${!line.amount && line.cash ? " (cash)" : ""}`} right={fmt(sum, { signed: true })} tone={sum < 0 ? RED : GREEN} />;
+            return <Line key={`${line.date}${index}`} whole left={`${line.text}${!line.amount && line.cash ? " (cash)" : ""}`} right={fmt(sum, { signed: true })} tone={sum < 0 ? RED : GREEN} />;
           })}
         </Card>
       </div>
@@ -527,4 +529,4 @@ export const PropertiesTab = ({ sheet, locked, busy, write, fmt, RecordForm, for
   );
 };
 
-const smallButton = (tone) => ({ background: "transparent", border: `1px solid ${LINE}`, borderRadius: "999px", color: tone, cursor: "pointer", font: "inherit", fontSize: "0.84rem", fontWeight: 700, padding: "0.18rem 0.6rem" });
+const smallButton = (tone) => ({ background: "transparent", border: `1px solid ${LINE}`, borderRadius: "999px", color: tone, cursor: "pointer", font: "inherit", fontSize: "0.88rem", fontWeight: 700, minHeight: "2rem", padding: "0.2rem 0.8rem" });

@@ -105,4 +105,40 @@ Sixty outfits, hers and his, on five adult builds each, standing, walking and si
 - Narrow skirts showed the belly and thighs under them in light and shade: a skirt's normals are evened out (`Tie.calm`, `#turned`).
 - Satin and crepe looked like latex: duller, more fuzz at the edge, and satin's shine has the cloth's own colour (`silk`, `materials.js`). Garments with their own colours are as they were.
 
-Still to do: leggings are torn at the top of ankle boots; a gap at the wrist of the laced gloves; nibbled cuffs of the blouse; the waistband of the denim skirt stands off a slim waist; a bag at the belt still shows beside a long coat.
+Second part, branch `worlds/clothes-refined-2`:
+- Long coats stood open in an arch in front, wide enough to look in between the legs: `slitShut` (`layers.js`, called by `#shuts`) brings the two edges together and past each other, the left one in front, as the legs of somebody who stands are a little apart and part them again. The mantle is cut away in front and stays so. On a lap a coat lies as before (`w.apart`).
+- Leather jackets: duller, with broad soft creases as well as grain (`worn`, `materials.js`).
+- The top of an ankle boot came through a narrow trouser leg: it is drawn a little further off there (`straps`, `thin` of shoes, `#cover`).
+- Under the lower edge of the bra one looked through her: our body has no skin under the bra, and the bra ended a few millimetres too high. Its file was let down by 13 mm with `tools/scene-maker-clothes/hem.mjs` (run once: `her.bra 1.10 .013 .045`).
+- A belt stood off the waist of a dress: `tight` (`wear.js`) cuts the dress just at the height of the belt, and measures after the dress was drawn in.
+- A hand beside a skirt that stands out more than 23 cm (the denim one) was gone in the pleats: from the wrist on it is drawn 7.5 cm nearer (`beside`, `#hides`), not on a seat.
+- A thick sleeve came through the turned-up sleeves of the denim jacket: what is worn under it has no sleeves drawn.
+- Which point of one garment lies under which of another is kept for the two garments (`data.pairs`): dressing somebody in what was worn before takes 10 to 30 in a hundred less time.
+
+Looked at as well and found good: skirts and dresses on the sofa, swimwear with the sarong, nightwear, dressing gowns, scarves, hats, gloves, belts on trousers.
+
+Third part, branch `worlds/clothes-refined-3`:
+- The front edge of a long coat runs straight down from the seam above: the left side goes only just past the middle, the other one further, underneath (`EDGE`, `PAST`, `DOWN` in `slitShut`). And its front hangs down (`HANGS`): seen from the side it stood out before them like a tent.
+- Long sleeves lost their cuffs above a skirt with a high waistband, since a top is cut off at that height and the arms were made hanging lower: sleeves are left out of it (`vRest` in `clothMaterial`, and `#cover`).
+- The thumb side of a hand, and the sleeve, no longer sink into the wide denim skirt (`beside` 12 cm, `arms`), only while the arm hangs below the hip.
+- A fitted top no longer shows in bits over the waistband in front.
+- Behind a hand that presses the denim skirt in, its inside came out through the hem: the two sides of a lined garment now keep apart there (`deep` below nought).
+- Under an open lined jacket the front of a top is drawn whole: one looked in past the edge at holes in it.
+
+Fourth part, branch `worlds/clothes-refined-4`:
+- A hoodie's hood under a jacket or coat was torn: its corners were left out as if they lay in the armpit, or in a turned-up sleeve, and its lower edge sank into the cloth. It lies outside now, all its layers together (`hoodOf`, `placesOn`, `movedOut` in `layers.js`; `#outside` in `people.js`, the last thing done to a top).
+- A blouse's wide collar came through the shoulders of a blazer: the same sums the other way about bring it in under the jacket, but for the edge one sees.
+- A sleeve beside a waistcoat looked bitten off, as the arm hangs into its side: the upper half of it is drawn 3.5 cm nearer, only while the arm hangs (`upper`, `materials.js`).
+- The bomber jacket had a dress's satin on it: a dull, plain weave now.
+
+Fifth part, branch `worlds/clothes-refined-5`:
+- Hoods were a smooth cape as wide as the shoulders. They are smaller, with an opening, folds, a hem and the weave of the cloth (`tools/scene-maker-clothes`).
+- The bomber jacket's zip runs straight, with teeth and a pull.
+- Long coats (`coat`, `uniform`, `chaincoat`) close beside the buttons, her or his left side over the other: `laps` (where) and `slit` (how high) in their files, `slitShut` lays the edge in one straight line. The two sides go with the same bones at the top of the slit and only further down each with its own leg (`split_at`, `bones.py`); let go at once, a corner stuck out at the hip in every step.
+- Sitting, the side underneath stays a little way in below the other (`slitSat`) and is drawn behind it (`slitUnder`, `inner`). Trousers in the fold of the hip are left out under such a coat (`#cover`), and a hand presses it no deeper than 2 mm into the legs (`press.js`): the trousers came up through it.
+- The top edge of the denim skirt: a close top goes evenly into the waistband (`intoBand`).
+- Beside the edge of an open lined jacket a top goes in evenly (`evenly`), and the cloth right under a hoodie's pocket is left out (`hid`, `hidL`, made by `garment.py`).
+- A blazer over a shirt: the shirt's neck is pressed in along with its collar, and the part of the collar behind the neck is left out.
+- A hoodie's hem had a step on each side, where it changed from one bone to the next.
+
+Still to do: a nick of about 3 mm below the armhole of the waistcoat on a stout man; his hem of a long coat is a little uneven between the knees when he sits; a loose top over the belted briefs stands out like a bell on full hips; the dress and its pictures are the biggest files (the picture can't be made much smaller without a loss).

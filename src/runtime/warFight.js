@@ -15,7 +15,7 @@ const DID = new Set(["took", "freed", "joined", "left", "asked", "began", "ended
 const WHY = Object.freeze(["troops", "quality", "effort", "fresh", "friends", "help", "home"]);
 export const DOES = Object.freeze(["attack", "hold", "leave"]);
 // --- The record ------------------------------------------------------------------------------------------------------------
-const aimOf = (raw) => ({ do: DOES.includes(raw?.do) ? raw.do : "hold", size: Object.hasOwn(EFFORT, raw?.size ?? "") ? raw.size : "medium", ...(clean(raw?.place) ? { place: clean(raw.place) } : {}), ...(raw?.into === true ? { into: true } : {}) });
+const aimOf = (raw) => ({ do: DOES.includes(raw?.do) ? raw.do : "hold", size: Object.hasOwn(EFFORT, raw?.size ?? "") ? raw.size : "medium", ...(clean(raw?.place) ? { place: clean(raw.place) } : {}), ...(raw?.into === true ? { into: true } : {}), ...(raw?.dug === true && raw?.do === "hold" ? { dug: true } : {}) });
 export const sideOf = (value) => (value === 1 ? 1 : 0);
 // What came from outside, and what of it is his. (A war the story tells keeps his part in it alone, in the same rows: warRecord.js `part`.)
 export const helpRows = (raw) => list(raw).filter((one) => dayOf(one?.from) && num(one.thousands) !== null).map((one) => ({ side: sideOf(one.side), by: clean(one.by), what: clean(one.what), thousands: one.thousands, from: one.from,

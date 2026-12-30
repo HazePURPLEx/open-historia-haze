@@ -958,7 +958,7 @@ const notifyFallbackChange = () => {
 
 // The marks about an allowance: an edit that leaves the key, the address and
 // the model as they were leaves these alone.
-const KEPT_WHILE_THE_ALLOWANCE_IS_THE_SAME = ["spentUntil", "skipUntil", "skipReason"];
+const KEPT_WHILE_THE_ALLOWANCE_IS_THE_SAME = ["spentUntil", "noCredit", "skipUntil", "skipReason"];
 
 // What a Settings row, the Logging file and batching read about one entry.
 export const getEntryStatus = (id, at = Date.now()) => entryStatus(fallbackStateStore.get(id), at);

@@ -12,7 +12,6 @@
 // Inside the arithmetic the year is astronomical (0 = 1 BC, -217 = 218 BC),
 // which is what Date uses under the hood; it never leaks out of this module.
 
-const DAY_MS = 86400000;
 const MAX_ABS_YEAR = 999999;
 const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const MONTH_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -33,12 +32,10 @@ export const gameDateDaysInMonth = (year, month) => {
   return lengths[month - 1] ?? 0;
 };
 
-const utcMillis = ({ year, month, day }) => {
-  const date = new Date(0);
-  // setUTCFullYear, not Date.UTC: the latter reads 0-99 as 1900-1999.
-  date.setUTCFullYear(astronomicalYear(year), month - 1, day);
-  date.setUTCHours(0, 0, 0, 0);
-  return date.getTime();
+// Days since 1970-01-01 by sums alone (a year from March, in stretches of 400 years): what Date would say, but a skip asks for it by the hundred thousand.
+const dayOf = ({ year, month, day }) => {
+  const from = astronomicalYear(year) - (month < 3 ? 1 : 0), stretch = Math.floor(from / 400), inIt = from - stretch * 400;
+  return stretch * 146097 + inIt * 365 + Math.floor(inIt / 4) - Math.floor(inIt / 100) + Math.floor((153 * (month + (month > 2 ? -3 : 9)) + 2) / 5) + day - 719469;
 };
 
 // { year, month, day } (calendar year, signed, never 0) or null.
@@ -96,12 +93,14 @@ export const isCanonicalGameDate = (value) => {
 // Days since 1970-01-01, or null.
 export const gameDateDayNumber = (value) => {
   const parts = parseGameDate(value);
-  return parts ? Math.round(utcMillis(parts) / DAY_MS) : null;
+  return parts ? dayOf(parts) : null;
 };
 
 export const gameDateFromDayNumber = (dayNumber) => {
-  const date = new Date(Math.round(dayNumber) * DAY_MS);
-  return { year: calendarYear(date.getUTCFullYear()), month: date.getUTCMonth() + 1, day: date.getUTCDate() };
+  const all = Math.round(dayNumber) + 719468, stretch = Math.floor(all / 146097), days = all - stretch * 146097;
+  const inIt = Math.floor((days - Math.floor(days / 1460) + Math.floor(days / 36524) - Math.floor(days / 146096)) / 365);
+  const left = days - (inIt * 365 + Math.floor(inIt / 4) - Math.floor(inIt / 100)), from = Math.floor((5 * left + 2) / 153), month = from < 10 ? from + 3 : from - 9;
+  return { year: calendarYear(inIt + stretch * 400 + (month < 3 ? 1 : 0)), month, day: left - Math.floor((153 * from + 2) / 5) + 1 };
 };
 
 // The date `days` whole days on (fractions of a day are dropped: the game
@@ -188,12 +187,13 @@ export const formatGameDateReadable = (value, pattern = "D MMMM YYYY") => {
 
 // A short date in a player's language ("1 janv. 2016", "2016年1月1日"), its
 // order and month names the browser's own. Years before AD 1, and a language
-// the browser does not know, keep the English form ("D MMM YYYY").
+// the browser does not know, keep the English form ("D MMM YYYY"), the one the
+// rest of the game writes.
 export const formatGameDateShort = (value, language = "en") => {
   const parts = parseGameDate(value);
   if (!parts) return "";
   const { year, month, day } = parts;
-  if (year >= 1) {
+  if (year >= 1 && language !== "en") {
     try {
       const date = new Date(0);
       date.setUTCFullYear(year, month - 1, day);
@@ -203,6 +203,12 @@ export const formatGameDateShort = (value, language = "en") => {
     }
   }
   return formatGameDateReadable(value, "D MMM YYYY");
+};
+// A day of the player's own calendar, from a time (when a map was copied, a post was written), as the game writes its dates: "8 Jan 2026" whatever the browser's
+// country, so the translator can put it into the player's language (localDates.js). "" where there is none.
+export const formatRealDay = (time) => {
+  const date = new Date(time);
+  return Number.isFinite(date.getTime()) ? formatGameDateReadable(`${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`, "D MMM YYYY") : "";
 };
 // "7 days", "1 day": how long a line of his statement covers.
 export const daysSaid = (days) => `${days} day${Number(days) === 1 ? "" : "s"}`;

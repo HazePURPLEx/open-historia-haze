@@ -8,7 +8,7 @@ import { PLACE_KEYS, placeName } from "../../runtime/space/places.js";
 import { knows } from "../../runtime/space/program.js";
 import { PEOPLE_DIALS } from "../../runtime/space/age/dials.js";
 import { designOf } from "../../runtime/space/age/design.js";
-import { burnersOf, canBuild, fleetAt, FLEET_COLOURS, fleetsOf, fuelledOf, hasDock, howMany, keepOf, metalOfShips, orderSaid, ORDERS, priceOfShip, priceOfShips, settlersEach, SHIP_KEYS, SHIPS, shipsSaid, soldiersEach, tradePlaces, withFleet, withJoined, withOrder, withShips, yardDone, yardsOf } from "../../runtime/space/age/fleets.js";
+import { burnersOf, canBuild, fleetAt, FLEET_COLOURS, fleetsOf, fuelledOf, hasDock, howMany, keepOf, metalOfShips, ORDERS, priceOfShip, priceOfShips, settlersEach, SHIP_KEYS, SHIPS, shipsSaid, soldiersEach, tradePlaces, withFleet, withJoined, withOrder, withShips, yardDone, yardsOf } from "../../runtime/space/age/fleets.js";
 import { againstHim } from "../../runtime/space/age/aloft.js";
 import { monthOfAge } from "../../runtime/space/age/money.js";
 import { runnerSaid, whoCanRun } from "../../runtime/space/age/people.js";
@@ -42,7 +42,7 @@ const Dot = ({ colour }) => <i className="oh-fleet-dot" data-colour={colour} ari
 // What a fleet is doing on a day, in a line.
 export const fleetSaid = (world, fleet, date) => {
   const now = fleetAt(world, fleet.id, date), on = (key) => (key === "earth" ? "over the Earth" : `at ${whereSaid(world, key)}`);
-  if (now.over) return orderSaid(world, fleet.order);
+  if (now.over) return doingSaid(world, fleet, date);
   if (now.state === "flying") return `On its way to ${whereSaid(world, now.to)}`;
   if (now.state === "loading") return `${capital(on(now.from))}, loading`;
   return capital(on(now.from));
@@ -141,7 +141,7 @@ function Order({ fleet, world, player, when, said, form, setForm, map }) {
   return <div className="oh-fleet-order">
     <div className="oh-fleet-dos">{Object.entries(ORDERS).map(([key, one]) => { const lacks = one.needs && !fleet.ships[one.needs], after = !lacks && one.tech && !devModeOn(world) && !knows(world, one.tech, date); return <button type="button" key={key} disabled={lacks || after} aria-pressed={form.do === key} onClick={() => { setSure(false); setForm({ do: key, from: "earth", to: "" }); }}><b>{one.label}</b>{lacks ? <span>No {SHIPS[one.needs].label} in it</span> : after ? <span>Needs {one.tech}</span> : null}</button>; })}</div>
     {kind?.round && <label className="oh-space-line"><span>From</span><select value={form.from} onChange={(event) => setForm({ ...form, from: event.target.value })}>{ends.map((key) => <option key={key} value={key}>{name(key)}</option>)}</select></label>}
-    {kind?.to && <label className="oh-space-line"><span>{kind.to === "country" ? "Country" : "To"}</span><select value={form.to} onChange={(event) => { setSure(false); setForm({ ...form, to: event.target.value }); }}><option value="">Choose</option>{kind.to === "country" ? landsFor(world, form.do, LANDS).map(([key, label]) => <option key={key} value={key} data-no-translate="">{label}</option>) : spots.filter((key) => !kind.round || key !== form.from).map((key) => <option key={key} value={key}>{name(key)}</option>)}</select></label>}
+    {kind?.to && <label className="oh-space-line"><span>{kind.to === "country" ? "Country" : "To"}</span><select value={form.to} onChange={(event) => { setSure(false); setForm({ ...form, to: event.target.value }); }}><option value="">Choose</option>{kind.to === "country" ? landsFor(world, LANDS).map(([key, label]) => <option key={key} value={key} data-no-translate="">{label}</option>) : spots.filter((key) => !kind.round || key !== form.from).map((key) => <option key={key} value={key}>{name(key)}</option>)}</select></label>}
     {form.do === "carry" && !spots.length && <p className="oh-space-under">You have no colony yet for anybody to go to.</p>}
     {form.do === "trade" && trading.length < 2 && <p className="oh-space-under">There is nobody of yours out there to trade with yet: a base on the Moon will do.</p>}
     {next?.state === "loading" && next.left > date && <div className="oh-space-line"><span>Leaves on</span><b data-no-translate="">{daySaid(next.left)}</b></div>}
@@ -166,7 +166,7 @@ function About({ fleet, world, player, when, said, fleets }) {
   const set = (change, done) => void said.write((was) => withFleet(was, player, { id: fleet.id, ...change }, when), done);
   return <div className="oh-fleet-order">
     <label className="oh-space-line"><span>Called</span><input value={name} maxLength={40} onChange={(event) => setName(event.target.value)} onBlur={() => { if (name.trim() && name.trim() !== fleet.name) set({ name }); }} /></label>
-    <div className="oh-space-line"><span>Colour</span><div className="oh-fleet-colours">{FLEET_COLOURS.map((colour) => <button type="button" key={colour} aria-label={colour} aria-pressed={fleet.colour === colour} disabled={said.busy} onClick={() => set({ colour })}><Dot colour={colour} /></button>)}</div></div>
+    <div className="oh-space-line is-under"><span>Colour</span><div className="oh-fleet-colours">{FLEET_COLOURS.map((colour) => <button type="button" key={colour} aria-label={colour} aria-pressed={fleet.colour === colour} disabled={said.busy} onClick={() => set({ colour })}><Dot colour={colour} /></button>)}</div></div>
     <label className="oh-space-line"><span>Led by</span><select value={fleet.lead || ""} disabled={said.busy} onChange={(event) => set({ lead: event.target.value })}><option value="">Nobody</option><option value="robots">Your robots</option>{people.map((one) => <option key={one.id} value={one.id} data-no-translate="">{one.name}{elsewhere(one.id)}</option>)}</select></label>
     {howMany(fleet.ships) > 1 && <>
       <p className="oh-space-under">Make a fleet of its own out of some of them:</p>
@@ -174,7 +174,7 @@ function About({ fleet, world, player, when, said, fleets }) {
       <button type="button" className="oh-space-go" data-quiet="" disabled={said.busy || !picked} onClick={() => void said.write((was) => withFleet(was, player, { from: fleet.id, ships: taken }, when), () => setTaken({}))}>Make a new fleet</button>
     </>}
     {others.length > 0 && <>
-      <label className="oh-space-line"><span>Put it all into</span><select value={into} onChange={(event) => setInto(event.target.value)}><option value="">Choose a fleet</option>{others.map((one) => <option key={one.id} value={one.id} data-no-translate="">{one.name}</option>)}</select></label>
+      <label className="oh-space-line is-under"><span>Put it all into</span><select value={into} onChange={(event) => setInto(event.target.value)}><option value="">Choose a fleet</option>{others.map((one) => <option key={one.id} value={one.id} data-no-translate="">{one.name}</option>)}</select></label>
       {into && <button type="button" className="oh-space-go" data-quiet="" disabled={said.busy} onClick={() => void said.write((was) => withJoined(was, player, { id: fleet.id, into }, when))}>Join them</button>}
     </>}
   </div>;

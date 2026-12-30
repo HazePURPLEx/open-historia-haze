@@ -1,6 +1,7 @@
 /*! Open Historia — portions (panel sizing on small screens) © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import React from "react";
 import { APP_HEIGHT, APP_HEIGHT_VAR, useTouchPrimary } from "../../runtime/mobileUi.js";
+import { EscapeCloses } from "./useEscape.js";
 import { isComposerSendKey } from "../../runtime/composerKeys.js";
 import "./governmentPortfolio.css";
 import dayjs from "dayjs";
@@ -168,6 +169,11 @@ const FailureReportButton = ({ buildIncident }) => {
 
 // An amber line saying an AI answer is not the model's, with the report button
 // when there is something to report.
+// Why the ideas shown are the game's own: no answer came (no key, no credit, a broken connection: said as it is), or one that could not be used.
+export const genericSuggestionsSaid = (fell) => (fell?.unanswered && fell.reason
+    ? `The AI didn't answer, so these are generic ones. ${fell.reason}`
+    : "The AI gave no usable suggestions, so these are generic ones.");
+
 const AiFailureNote = ({ children, incident }) => (
     <div role="status" style={{ alignItems: "center", color: "rgba(253,186,116,0.9)", display: "flex", flexWrap: "wrap", fontSize: "0.78rem", gap: "0.4rem", lineHeight: "1.45" }}>
     <span style={{ flex: "1 1 12rem", minWidth: 0 }}>{children}</span>
@@ -1402,7 +1408,7 @@ const ActionsPanel = ({ isOpen, onClose, onOpenAdvisor, mapRef, requestedTab = n
             // Saved on the world, which is where the list above reads it from.
             const result = await generateActionSuggestions({ force: true });
             setSuggestionFallback(result?.source === "fallback"
-                ? { reason: result.fallbackReason, rawResponse: result.rawResponse }
+                ? { reason: result.fallbackReason, rawResponse: result.rawResponse, unanswered: result.unanswered }
                 : null);
         } catch (error) {
             console.error("Failed to generate suggestions:", error);
@@ -1639,7 +1645,7 @@ const ActionsPanel = ({ isOpen, onClose, onOpenAdvisor, mapRef, requestedTab = n
                         )}
                         {suggestionsFellBack(suggestions) && !isSuggesting && (
                             <AiFailureNote incident={suggestionFallback ? aiFailureIncident("suggestions-fallback", "AI suggestions fell back", suggestionFallback) : null}>
-                            The AI gave no usable suggestions, so these are generic ones.
+                            {genericSuggestionsSaid(suggestionFallback)}
                             </AiFailureNote>
                         )}
                         {shownSuggestions.map((topic) => (
@@ -1859,6 +1865,7 @@ const Actions = ({ onOpenAdvisor, mapRef, requestedTab = null, hovered, setHover
 
     return (
         <>
+        {isOpen && <EscapeCloses onClose={onToggle} />}
         {hasOpened && (
             <ActionsPanel
             key={actorEpoch}

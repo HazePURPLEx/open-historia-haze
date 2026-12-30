@@ -99,7 +99,7 @@ const CountryPanel = ({ open, onClose, width, onResize, onResizeEnd, mapRef, req
       </div>
 
       <div style={{ display: "flex", flex: 1, flexDirection: "column", minHeight: 0 }}>
-        <StatsPane active={open} mapRef={mapRef} requestedTarget={requestedTarget} onConsumeTarget={onConsumeTarget} />
+        <StatsPane active={open} mapRef={mapRef} requestedTarget={requestedTarget} onConsumeTarget={onConsumeTarget} onClose={onClose} />
       </div>
     </div>
   );

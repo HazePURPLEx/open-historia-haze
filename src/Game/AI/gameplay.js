@@ -5970,6 +5970,8 @@ const runJsonTask = async (taskKey, {
     payload: await fallback(),
     // Beside the generation, not in it: that record is written into the game's
     // history, and this is for the caller alone.
+    // (`unanswered`: no answer came at all, so the reason is the provider's or a missing key's, in words for the player.)
+    unanswered: !firstFailureReason,
     ...(transportFailure ? { transportFailure: true } : {}),
   };
 };
@@ -12544,7 +12546,8 @@ export const generateActionSuggestions = async ({ force = true } = {}) => {
   // Suggestions answer the moment the player is looking at (readSeenGameStateBundle).
   const bundle = await readSeenGameStateBundle({ force });
   const variables = await buildTemplateVariables(bundle, { taskKey: "actions", lookups: true });
-  const { payload, generation } = await runJsonTask("actions", {
+  const { payload, generation, unanswered = false } = await runJsonTask("actions", {
+    salvage: true,
     lookups: buildTaskLookups(bundle),
     fallback: () => fallbackActionSuggestions(bundle),
     // The direction the suggestions serve (runtime/playerGoal.js), when the
@@ -12615,7 +12618,7 @@ export const generateActionSuggestions = async ({ force = true } = {}) => {
   await mutateWorldState((latest) => ({ ...latest, actionSuggestions: topics }),
     playerWriteOptions(bundle.savedGame??bundle.game,campaign));
 
-  return { topics, source, fallbackReason, rawResponse: fallbackReason ? normalizeString(generation?.rawResponse) : "" };
+  return { topics, source, fallbackReason, unanswered, rawResponse: fallbackReason ? normalizeString(generation?.rawResponse) : "" };
 };
 
 // Everything the game state actually records about ONE polity — the target's
@@ -14892,7 +14895,7 @@ export const generatePlaceFeed = async ({ place, language: askedLanguage, signal
     saveLanguage: bundle.world?.language || bundle.game?.language,
   });
   const { payload } = await runJsonTask("placeFeed", {
-    signal,
+    signal, salvage: true,
     userMessage: placeFeedRequest(shown),
     variables: {
       ...variables,
@@ -14935,7 +14938,7 @@ export const generateRostraPosts = async ({ signal } = {}) => {
   const variables = await buildTemplateVariables(bundle, { taskKey: "rostraFeed" });
   const read = (posts, feed, latest) => readSkipPosts(posts, { feed, from: "", to: gameDate, round, knownNames: knownPolityNames(latest), persons: rostraPersonsOf(latest, bundle.game), own: ownAccountNames(latest, bundle.game), now: (person) => roleNow(latest, person) });
   const { payload } = await runJsonTask("rostraFeed", {
-    signal,
+    signal, salvage: true,
     userMessage: "Nothing has been posted on Rostra yet. Write the first posts.",
     variables: {
       ...variables,
@@ -15107,10 +15110,11 @@ export const answerPollsAfterSkip = async ({ from = "", signal } = {}) => {
   return { answered: 0 };
 };
 
-export const refreshRostraAfterSkip = async ({ from = "", to = "", round: skipRound = 0, signal } = {}) => {
+export const refreshRostraAfterSkip = async ({ from = "", to = "", round: skipRound = 0, signal, asked = false } = {}) => {
   const onRequest = countAfterSkip();
   if (!isActiveFeatureEnabled("socialMedia") || inSharedGame()) return { kept: 0 };
-  if (typeof window === "undefined" || !isFallbackListConfigured()) return { kept: 0 };
+  // (`asked`: he pressed for them himself, so a missing key is told him by the request, not passed over in silence.)
+  if (typeof window === "undefined" || (!asked && !isFallbackListConfigured())) return { kept: 0 };
   const campaign = activeCampaignId();
   {
     // (The only writer of one person's posts is an ordinary request, not one of the day's few background ones.)
@@ -15154,7 +15158,8 @@ export const refreshRostraAfterSkip = async ({ from = "", to = "", round: skipRo
       });
     };
     const { payload } = await runJsonTask("rostraFeed", {
-      signal, onRequest,
+      // One post with one word out of place is that word less, not every post asked for again.
+      signal, onRequest, salvage: true,
       ...(apart ? {} : { requestKind: BACKGROUND_REQUEST }),
       userMessage: apart ? "A time skip has just ended. Write what was posted on Rostra during it, and how his own posts went." : "A time skip has just ended. Write the rest of what was posted on Rostra during it.",
       variables: {
@@ -15572,7 +15577,7 @@ export const findDates = async ({ signal } = {}) => {
   const looking = normalizeDating(world.phone?.dating).looking;
   const { him, variables } = await phoneVariables(bundle);
   const { payload } = await runJsonTask("datingProfiles", {
-    signal,
+    signal, salvage: true,
     userMessage: "Write the next four people.",
     variables: {
       ...variables,
@@ -19559,7 +19564,7 @@ export const runChatActionBatch = async ({
     recentText: variables.recentEvents,
   });
 
-  const { payload, generation } = await runJsonTask("chatActions", {
+  const { payload, generation, unanswered } = await runJsonTask("chatActions", {
     fallback: () => ({ actions: [] }),
     signal,
     ...(agentKind ? { agentKind } : {}),
@@ -19800,8 +19805,9 @@ export const runChatActionBatch = async ({
     cursors: nextCursors,
     actions: rawActions,
     // Whether the model answered or the canned { actions: [] } stood in: the
-    // panel says "could not be reached" for the second, not silence.
+    // panel says "could not be reached" for the second, not silence, with why.
     generation,
+    ...(generation?.source === "fallback" ? { unanswered: unanswered === true } : {}),
     formalActions: partitioned.formal,
     lifecycleActions,
     ...((committedInstitution || committedLifecycle) ? { committed: true } : {}),
@@ -20046,9 +20052,10 @@ const offeredSceneDirective = (event, angle) => [
     : []),
 ].join("\n");
 
-const sceneStepFailed = (generation, what) => {
+const sceneStepFailed = ({ generation, unanswered = false }, what) => {
   if (generation?.source !== "fallback") return null;
-  const reason = normalizeString(generation.fallbackReason) || "the model's answer could not be used";
+  // (What a check of the answer called wrong stays in the log: failureSaid.js.)
+  const reason = failureClause({ aiTask: "interactive", unusable: !unanswered, reason: generation.fallbackReason });
   return new Error(`${what} (${reason}). Nothing changed; try again.`);
 };
 
@@ -20071,14 +20078,14 @@ export const createInteractive = async ({ eventId = "", angle = "", force = true
     if (!event) throw new Error("That interactive event has passed.");
     const asked = normalizeString(angle).slice(0, 1200);
     const variables = await buildTemplateVariables(bundle, { taskKey: "interactiveCreation", lookups: true });
-    const { generation, payload } = await runJsonTask("interactiveCreation", {
+    const { generation, payload, unanswered } = await runJsonTask("interactiveCreation", {
       agentKind: "interactive",
       lookups: buildTaskLookups(bundle),
       fallback: () => ({ choices: [], opening: "", premise: "", title: "" }),
       userMessage: [offeredSceneDirective(event, asked), "Design the scene as JSON only."].join("\n\n"),
       variables,
     });
-    const failed = sceneStepFailed(generation, "The scene could not be written");
+    const failed = sceneStepFailed({ generation, unanswered }, "The scene could not be written");
     if (failed) throw failed;
 
     // Opened with its first opening kept, so a beat can be taken back to the very
@@ -20418,6 +20425,7 @@ const resolveInteractiveScene = async ({ bundle, baseColors, campaignId, interac
   const ownRecord = record && recordGeneration && !(await hasAuthoredSummaryGuidance()) ? record : null;
   let summaryGeneration = recordGeneration;
   let summaryPayload = ownRecord;
+  let summaryUnanswered = false;
   if (!ownRecord) {
     const summaryVariables = await buildTemplateVariables(bundle, {
       taskKey: "interactiveSummary",
@@ -20426,14 +20434,14 @@ const resolveInteractiveScene = async ({ bundle, baseColors, campaignId, interac
         .join("\n"),
       interactivePremise: interactive.premise || interactive.title || "",
     });
-    ({ generation: summaryGeneration, payload: summaryPayload } = await runJsonTask("interactiveSummary", {
+    ({ generation: summaryGeneration, payload: summaryPayload, unanswered: summaryUnanswered } = await runJsonTask("interactiveSummary", {
       agentKind: "interactive",
       fallback: () => ({ description: "", importance: "major", title: "" }),
       userMessage: "Summarize the finished interactive event into one campaign event as JSON only. "
         + `Set ${SCENE_MAP_CHANGED_FIELD.summary} true if the event ${SCENE_MAP_CHANGED_WHEN}; leave it out otherwise.`,
       variables: summaryVariables,
     }));
-    const failed = sceneStepFailed(summaryGeneration, "The scene could not be written into the record");
+    const failed = sceneStepFailed({ generation: summaryGeneration, unanswered: summaryUnanswered }, "The scene could not be written into the record");
     if (failed) throw failed;
   }
   const lastSummary = normalizeString(normalizeArray(history).at(-1)?.summary);
@@ -20648,7 +20656,7 @@ export const advanceActiveInteractive = async (choiceText) => {
     interactivePremise: interactive.premise || interactive.title || "",
   });
 
-  const { generation, payload } = await runJsonTask("interactiveExecutor", {
+  const { generation, payload, unanswered } = await runJsonTask("interactiveExecutor", {
     agentKind: "interactive",
     lookups: buildTaskLookups(bundle),
     fallback: () => ({ nextChoices: [], resolved: false, summary: "" }),
@@ -20661,7 +20669,7 @@ export const advanceActiveInteractive = async (choiceText) => {
       + "Leave them empty while the event goes on.",
     variables,
   });
-  const failed = sceneStepFailed(generation, "The scene did not go on");
+  const failed = sceneStepFailed({ generation, unanswered }, "The scene did not go on");
   if (failed) throw failed;
 
   const historyEntry = {

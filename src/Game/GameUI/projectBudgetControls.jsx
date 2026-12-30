@@ -13,8 +13,8 @@ import { isSharedMultiplayerSession } from "../../multiplayer/client/sharedGameB
 import { PROJECT_BENEFIT_VERSION } from "../../runtime/projectEngine.js";
 import { uiString } from "../../runtime/translator.js";
 
-const field={background:"var(--oh-ui-surface, #192b3b)",border:"1px solid var(--oh-ui-line, rgba(255,255,255,.2))",borderRadius:5,color:"inherit",padding:".35rem .45rem",font:"inherit",minWidth:0};
-const label={display:"flex",flexDirection:"column",gap:".3rem",fontSize:".72rem"};
+const field={background:"var(--oh-ui-surface, #192b3b)",border:"1px solid var(--oh-ui-line, rgba(255,255,255,.2))",borderRadius:9,color:"inherit",padding:".45rem .6rem",font:"inherit",minWidth:0};
+const label={display:"flex",flexDirection:"column",gap:".3rem",fontSize:".85rem"};
 const line={display:"flex",alignItems:"center",justifyContent:"space-between",gap:".5rem",flexWrap:"wrap"};
 // Group only the displayed integer part. Keep the underlying decimal text
 // unchanged so exact-cent parsing and the existing approval path stay intact.
@@ -59,16 +59,16 @@ const BudgetAmountInput = ({value,onChange,...props}) => {
 export const ProjectBudgetInput = ({amount,onAmount,currency,onCurrency,disabled=false,amendment=false,compact=false,inputChrome=field}) => (
   <div style={{...label, ...(compact?{padding:".35rem .82rem",background:"var(--oh-ui-header, #101a26)"}:{})}}>
     <label style={line}>
-      <span>{uiString("Maximum monthly expenditure")}</span>
+      <span>{uiString("The most it may cost a month")}</span>
       <span style={{display:"flex",gap:".3rem",flex:"1 1 11rem"}}>
         <BudgetAmountInput style={{...inputChrome,flex:1,width:"100%",minWidth:0}} value={amount} onChange={onAmount}
-          disabled={disabled} aria-label={uiString("Maximum monthly expenditure")} placeholder={uiString("Optional")}/>
+          disabled={disabled} aria-label={uiString("The most it may cost a month")} placeholder={uiString("Optional")}/>
         <select aria-label={uiString("Currency")} style={{...inputChrome,width:"auto",minWidth:0}} value={currency} disabled={disabled} onChange={e=>onCurrency(e.target.value)}>
           {ECONOMIC_DISPLAY_CURRENCIES.map(row=><option key={row.code} value={row.code}>{row.code}</option>)}
         </select>
       </span>
     </label>
-    <span style={{opacity:.7,fontSize:".66rem"}}>{amendment?uiString("Blank removes the ceiling after approval."):uiString("Optional 30-day ceiling, including overruns and financing.")}</span>
+    <span style={{opacity:.75,fontSize:".78rem"}}>{amendment?uiString("Blank removes the ceiling after approval."):uiString("Leave it empty for no limit. Overruns and loans count towards it.")}</span>
   </div>
 );
 
@@ -76,7 +76,7 @@ const shownCeiling=(plan,currency)=>plan?.monthlyCeilingMinor===undefined?uiStri
 export const ProjectBudgetReviewFacts = ({draft,currency}) => <div style={{display:"flex",flexDirection:"column",gap:".35rem",fontSize:".72rem"}}>
   <div style={line}><span>{uiString("Current monthly commitment")}</span><strong>{formatEconomicDisplayValue(draft.previousCommitment,currency)}</strong></div>
   <div style={line}><span>{uiString("Proposed monthly commitment")}</span><strong>{formatEconomicDisplayValue(draft.proposedCommitment,currency)}</strong></div>
-  <div style={line}><span>{uiString("Maximum monthly expenditure")}</span><strong>{shownCeiling(draft.previousPlan,currency)} → {shownCeiling(draft.plan,currency)}</strong></div>
+  <div style={line}><span>{uiString("The most it may cost a month")}</span><strong>{shownCeiling(draft.previousPlan,currency)} → {shownCeiling(draft.plan,currency)}</strong></div>
   <div style={line}><span>{uiString("Base monthly cost")}</span><strong>{formatEconomicDisplayValue(draft.previousPlan.monthlyCost,currency)} → {formatEconomicDisplayValue(draft.plan.monthlyCost,currency)}</strong></div>
   <div style={line}><span>{uiString("Days of work")}</span><strong>{draft.previousPlan.durationDays} → {draft.plan.durationDays}</strong></div>
   <span style={{opacity:.75}}>{uiString("Completed work and historical payments are preserved. Lower funding may slow work or reduce recurring benefits.")}</span>
@@ -156,7 +156,7 @@ export const ProjectBudgetEditor = ({project,displayCurrency,disabled=false,chro
   return <section style={{marginTop:".6rem",paddingTop:".55rem",borderTop:"1px solid rgba(255,255,255,0.07)",minWidth:0}}>
     <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:".5rem"}}>
       <div style={{minWidth:0,display:"flex",flexDirection:"column",gap:".2rem"}}>
-        <span style={smallLabel}>{uiString("Maximum monthly expenditure")}</span>
+        <span style={smallLabel}>{uiString("The most it may cost a month")}</span>
         <span style={{fontSize:".75rem",fontWeight:600,overflowWrap:"anywhere"}}>{shownCeiling(project.plan,displayCurrency)}</span>
       </div>
       <button className="oh-tap-row" style={{...ghostButtonStyle,display:"inline-flex",alignItems:"center",gap:".35rem",flexShrink:0,opacity:disabled||busy ? .5 : 1}}

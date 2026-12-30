@@ -309,7 +309,7 @@ const Mandates = ({ preview, world, game, locked, desk, fmt }) => {
       ); })}
       {!locked ? (
         <div style={{ ...row, marginTop: "0.35rem" }}>
-          <select aria-label="Who trades" value={form.manager} onChange={set("manager")} style={field}><option value="advisor">Your chief</option>{ais.map((ai) => <option key={ai.id} value={ai.id}>{ai.name}</option>)}</select>
+          <select aria-label="Who trades" value={form.manager} onChange={set("manager")} style={{ ...field, flex: "0 1 auto", minWidth: "8rem", width: "auto" }}><option value="advisor">Your chief</option>{ais.map((ai) => <option key={ai.id} value={ai.id}>{ai.name}</option>)}</select>
           <input aria-label="Mandate budget" type="number" min="1" placeholder="Budget" value={form.budget} onChange={set("budget")} style={{ ...field, width: 100 }} />
           <input aria-label="Keep in your account" type="number" min="0" placeholder="Keep at least" value={form.floor} onChange={set("floor")} style={{ ...field, width: 130 }} />
           <select aria-label="Sector" value={form.sector} onChange={set("sector")} style={field}><option value="">Any sector</option>{SECTORS.map((sector) => <option key={sector.key} value={sector.key}>{sector.label}</option>)}</select>
@@ -342,7 +342,7 @@ export const MarketSearch = ({ world, game, locked, desk, fmt }) => {
       const quote = quoteOf(ready, id, date);
       if (!quote?.tradable) throw new Error("It cannot be traded today.");
       const next = businessCommand(ready, player, date, { type: "market", id: `desk-${globalThis.crypto?.randomUUID?.() || Date.now().toString(36)}`, issuer: quote.id, side, units: count, date, price: quote.price, limit: quote.price });
-      return { world: next, text: `${side === "buy" ? "Bought" : "Sold"} ${count} ${quote.name} at ${fmt(quote.price / 100, { pence: true })}.` };
+      return { world: next, text: `${side === "buy" ? "Bought" : "Sold"} ${count.toLocaleString("en-GB")} ${quote.name} at ${fmt(quote.price / 100, { pence: true })}.` };
     }, "Market");
   };
   return (
@@ -363,7 +363,7 @@ export const MarketSearch = ({ world, game, locked, desk, fmt }) => {
             {!locked && quote.tradable ? (
               <div style={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: "0.45rem", marginTop: "0.25rem" }}>
                 <input aria-label={`Stake in ${row.name}, percent`} type="number" min="1" max="49" placeholder="%" value={stakes[row.id] || ""} onChange={(event) => { const value = event.target.value; setStakes((now) => ({ ...now, [row.id]: value })); }} style={{ ...field, width: 70 }} />
-                <button type="button" disabled={desk.busy || !Number(stakes[row.id])} style={button} onClick={() => invest({ type: "stake", issuer: row.id, percent: Number(stakes[row.id]) }, `You now hold ${stakes[row.id]}% of ${row.name}.`)}>Take a stake</button>
+                <button type="button" disabled={desk.busy || !(Number(stakes[row.id]) > 0)} style={button} onClick={() => invest({ type: "stake", issuer: row.id, percent: Number(stakes[row.id]) }, `You now hold ${stakes[row.id]}% of ${row.name}.`)}>Take a stake</button>
                 <button type="button" disabled={desk.busy} style={button} onClick={() => invest({ type: "takeover", issuer: row.id, premium: 0.3 }, `${row.name} accepted: it is your company now, with its own account.`)}>Offer to take it over (30% premium)</button>
                 {boardRoleOf(stakeOf(enterpriseOf(preview), row.id)) === "influence" ? <button type="button" disabled={desk.busy} style={button} onClick={() => invest({ type: "board", issuer: row.id, payout: 0.7 }, `${row.name} will pay out 70% of its earnings.`)}>Ask for a 70% payout</button> : null}
               </div>
@@ -371,8 +371,8 @@ export const MarketSearch = ({ world, game, locked, desk, fmt }) => {
             {!locked && quote.tradable ? (
               <div style={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: "0.45rem", marginTop: "0.25rem" }}>
                 <input aria-label={`Shares of ${row.name}`} type="number" min="1" placeholder="Shares" value={units[row.id] || ""} onChange={(event) => { const value = event.target.value; setUnits((now) => ({ ...now, [row.id]: value })); }} style={{ ...field, width: 100 }} />
-                <button type="button" disabled={desk.busy} style={button} onClick={() => trade(row.id, "buy")}>Buy</button>
-                {quote.held ? <button type="button" disabled={desk.busy} style={button} onClick={() => trade(row.id, "sell")}>Sell</button> : null}
+                <button type="button" disabled={desk.busy || !(Number(units[row.id]) >= 1)} style={button} onClick={() => trade(row.id, "buy")}>Buy</button>
+                {quote.held ? <button type="button" disabled={desk.busy || !(Number(units[row.id]) >= 1)} style={button} onClick={() => trade(row.id, "sell")}>Sell</button> : null}
               </div>
             ) : null}
           </div>

@@ -175,7 +175,10 @@ test("the Wars page has his own army on it, and what changed says it", () => {
   assert.equal(card.own, true);
   assert.match(card.armies[0].text, /^Yours, worth about 60,000 soldiers\. Fresh\.$/);
   assert.deepEqual(card.yours.map(({ text, country }) => [text, country]), [["40,000 guards of Zed Guard", ARMY]]);
-  assert.match(warsChanged(w, on)[0], /The Vanguard in Small has begun/);
+  assert.match(warsChanged(w, on)[0], /^The Vanguard went to war with Small\./);
+  // Who came in against him is said with it.
+  const [war] = on.wars.filter((one) => one.own), more = { ...on, wars: on.wars.map((one) => (one === war ? { ...war, fight: { ...war.fight, news: [...war.fight.news, { date: war.fight.on, who: "Big", did: "joined", side: 1 }] } } : one)) };
+  assert.match(warsChanged(w, more)[0], / Big came in on Small's side\.$/);
 });
 
 test("nobody fighting is said so, and what it holds is still his", () => {
@@ -225,7 +228,7 @@ test("an Action sends as many as it says, whoever he has, and those still being 
 test("his page and what changed say what his army holds, that a country is his, and that it gets nowhere (B-581, B-582)", () => {
   const sent = march(world()).world, after = play(sent, [200]);
   assert.deepEqual(landsHeld(after), [{ army: ARMY, country: "Small", held: 9, of: 9, yours: true }]);
-  assert.match(warsChanged(sent, after)[0], /The Vanguard in Small is over: .*\. Small is yours\.$/);
+  assert.match(warsChanged(sent, after)[0], /^The war between The Vanguard and Small is over: .*\. Small is yours\.$/);
   assert.deepEqual(powerView(after, "Far", { date: "2016-10-01", player: ME }).elsewhere.filter((one) => one.foothold).map((one) => [one.country, one.title]), [["Small", "In charge"]]); // (B-580)
   const small = march(world({ staff: 500 })).world, stood = play(small, [60]), more = play(stood, [30], addGameDays(START, 60));
   assert.deepEqual(landsHeld(stood), []);

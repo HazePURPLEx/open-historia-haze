@@ -2,13 +2,14 @@
 // heavens.js says what is there. This is air.js createSky's `beyond`: one sum for each dot of the sky, so there is nothing to sort and nothing that jumps as
 // he turns. The bodies wear the skins their globes have on the map (globes.js), lit from where the first sun stands, so their phase is the right one.
 import { BackSide, Color, DataTexture, LinearFilter, LinearMipmapLinearFilter, Matrix3, Mesh, RepeatWrapping, RGBAFormat, ShaderMaterial, SphereGeometry, SRGBColorSpace, TextureLoader, Vector3, Vector4 } from "three";
-import { airOf as rimOf, skinOf, sparksOf } from "../globes.js";
+import { airOf as rimOf, sparksOf } from "../globes.js";
 import { pointsOf } from "../world/worldMaps.js";
 import { worldSkin } from "../world/worldSkin.js";
 import { earthMaps } from "../zoom/earthMaps.js";
 import { eveningOf } from "./evening.js";
 import { SHOWN } from "./finish.js";
 import { createOddSky, ODD_DRAWN, ODD_HEAD } from "./oddSky.js";
+import { skySkin } from "./skySkins.js";
 
 export const MOST = 3; // (Bodies in one sky.)
 const BODY = (n) => `{vec4 b=skBody[${n}];if(b.w>0.){float D=1./b.w,m=dot(w,b.xyz),ang=acos(clamp(m,-1.,1.)),R=asin(b.w),in_=clamp((R-ang)/pix+.5,0.,1.);vec3 p=skPole[${n}].xyz,lit=vec3(0.);float t=1e9,cover=0.;
@@ -57,7 +58,7 @@ export const paintHeavens = (heavens, { pictures = {}, fine = 1024 } = {}) => {
   const { suns, bodies, band, gas } = heavens, textures = [], odd = createOddSky(suns[0]), blank = smooth(new DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1)), flat = new Vector3(), up = new Vector3(0, 1, 0);
   const own = { skBand: { value: new Vector4(...band.pole, band.much) }, skMiddle: { value: new Vector4(...band.middle, band.heart) }, skGas: { value: new Vector4(...gas.dir, gas.wide) }, skGasA: { value: new Vector3(...gas.a) }, skGasB: { value: new Vector3(...gas.b) }, skGasMuch: { value: gas.much }, /** Whether its stars fade towards the rim of the world (evening.js). */ skLow: { value: heavens.air?.evening === undefined ? 0 : 1 }, skMilk: { value: new Vector3(...(band.tint || [1, 1, 1])) }, skBody: { value: many(MOST, four) }, skPole: { value: many(MOST, four) }, skHoop: { value: many(MOST, four) }, skHoopC: { value: many(MOST, three) }, skRim: { value: many(MOST, three) }, skBolt: { value: many(MOST, () => new Vector4(0, 0, 0, 0)) }, skSuns: { value: many(2, four) }, skSunC: { value: many(2, three) } };
   for (let n = 0; n < MOST; n += 1) {
-    const one = bodies[n]; if (!one) { own[`skSkin${n}`] = { value: blank }; continue; } const t = smooth(skinTexture(pictures[one.skin] || skinOf(one.skin, one.wide > 0.01 ? { w: fine, h: fine / 2 } : { w: 128, h: 64 }), one.tint)); textures.push(t); own[`skSkin${n}`] = { value: t }; if (one.picture) worn(one.picture, own[`skSkin${n}`], textures);
+    const one = bodies[n]; if (!one) { own[`skSkin${n}`] = { value: blank }; continue; } const t = smooth(skinTexture(pictures[one.skin] || skySkin(one, fine), one.tint)); textures.push(t); own[`skSkin${n}`] = { value: t }; if (one.picture) worn(one.picture, own[`skSkin${n}`], textures);
     own.skBody.value[n].set(...one.dir, Math.sin(one.wide)); own.skPole.value[n].set(...one.pole, one.spin); own.skHoop.value[n].set(...(one.rings ? one.rings.slice(1) : [0, 0, 0]), GAS.has(one.skin) || one.skin.includes(":") ? 1 : 0); if (one.rings) own.skHoopC.value[n].set(...one.rings[0]); const sparks = sparksOf(one.skin); if (sparks) own.skBolt.value[n].set(...sparks.bolt, sparks.fine * 1.15); const rim = rimOf(one.skin); if (rim) own.skRim.value[n].set(...rim.map((c) => (c / 255) ** 2.2));
   }
   return {
@@ -74,9 +75,9 @@ export const throughOf = ({ skSpace, skShows }) => skShows.value + (1 - skShows.
  * Gives { beyond, sun: false } for createSky, `place()` to call whenever all.toSun has moved, and `second`: how the other sun lights the ground, or null.
  */
 export const createHeavens = (all, painted) => {
-  const { suns, air, bare } = painted.heavens; if (air?.ring) all.ring.value = air.ring; if (air?.evening !== undefined) Object.assign(all.evening.value, eveningOf({ sky: air }));
+  const { suns, air, bare } = painted.heavens, given = all.airy.value.x; if (air?.ring) all.ring.value = air.ring; if (air?.evening !== undefined) Object.assign(all.evening.value, eveningOf({ sky: air }));
   if (air) { const low = new Color(air.low), high = new Color(air.high); all.dustLow.value.lerpColors(low.multiplyScalar(1.12), all.dustLow.value, air.ours); all.dustHigh.value.lerpColors(high.multiplyScalar(1.05), all.dustHigh.value, air.ours); all.airy.value.x *= air.ours; if (!air.ours) all.airy.value.y = 1; if (air.thick) { all.airy.value.z *= 3 - 2 * air.ours; all.airy.value.w *= air.ours; } if (air.haze) { all.airy.value.z *= air.haze; all.airy.value.w = air.cover; all.cloudLit.value.set(air.lit).multiplyScalar(1.5); all.cloudDim.value.set(air.dim).multiplyScalar(1.5); } } // (Haze without a gap in it, over the two of the Sun's.)
-  if (bare) { all.airy.value.y = 1 - 0.985 * (1 - all.airy.value.x); all.airy.value.z *= all.airy.value.x; }
+  if (bare) { all.airy.value.y = 1 - 0.985 * (1 - given); all.airy.value.z *= given; } // (By the air it has been given, whatever colour that has: or its sky stays black by day.)
   const space = air?.evening === undefined ? Math.min(1, Math.max(0, (1 - all.airy.value.y) / 0.985)) : 0.5 + 0.3 * air.evening; // (As much of it as the air leaves.)
   all.sunTint.value.setRGB(...suns[0].tint).multiply(new Color(1, 0.96, 0.92)); if (air?.halo) all.halo.value.set(air.halo); if (air?.glow) all.rimGlow.value.set(air.glow); if (air?.veils) all.veils.value = 1; if (air?.soot) all.soot = { value: new Color(air.soot) }; if (air?.thick && air.ours < 1 && !air.haze) { const haze = new Color(air.low), most = Math.max(haze.r, haze.g, haze.b); all.sunTint.value.multiply(haze.multiplyScalar(0.62 / most).lerp(new Color(1, 1, 1), 0.12 + 0.88 * air.ours)); } /* (What comes through such haze has its colour, and is dim.) */ Object.assign(all, painted.own, painted.odd?.own, { skSpace: { value: space }, skShows: { value: air?.through || 0.3 }, skThrough: { value: 1 }, /* (Through air the band of the galaxy is faint: as bright as in space it looks like a cloud with stars before it.) */ skVeil: { value: 0.22 + 0.78 * space }, skTurn: { value: new Matrix3() } }); all.skThrough.value = throughOf(all); const second = suns[1] ? { tint: suns[1].tint, power: suns[1].power, dir: new Vector3() } : null;
   return { space, beyond: painted.code(), sun: false, second, /** To call ahead of each picture. */ before: (renderer, camera) => painted.odd?.before(renderer, camera, all.toSun.value, all.seconds.value), place() { const other = painted.place(all.toSun.value); if (other) second.dir.copy(other); } };

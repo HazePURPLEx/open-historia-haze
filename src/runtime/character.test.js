@@ -4,6 +4,7 @@ import {
   advisorCharacterBlock, applyCharacterOps, characterSheetText, characterUpdatesRule, emptyCharacter, fileCharacterReply,
   fortuneOf, incomeFor, keepsCharacter, normalizeCharacter, parseAmount, readCharacterLines, settleCharacterPeriod,
   skipCharacterBlock, withCharacterFields, withCharacterRecord, withoutCharacterLines, withoutCharacterRecord, yearlyIncome,
+  newestFirst,
 } from "./character.js";
 
 const P = "New Republica";
@@ -1026,4 +1027,19 @@ test("money between him and an identity has a line in his bank, as with a compan
 test("a life without a business of its own is told nothing of business income, rather than none", () => {
   assert.doesNotMatch(characterSheetText(normalizeCharacter({ cash: 5 }), { fortune: 100 }), /business income/);
   assert.match(characterSheetText(normalizeCharacter({ businesses: [{ name: "Rose Media", income: 5e6 }] }), { fortune: 100 }), /cash on him: 0; business income 5m a year; living costs/);
+});
+
+test("a job written with its name and its employer is that role there, in either order", () => {
+  for (const line of ["job add | name: Tutor | employer: Birkbeck | pay: 12000", "job add | employer: Birkbeck | name: Tutor | pay: 12000"]) {
+    const [op] = readCharacterLines(`[CHARACTER] ${line}`);
+    assert.deepEqual([op.fields.name, op.fields.role], ["Birkbeck", "Tutor"], line);
+  }
+  const [plain] = readCharacterLines("[CHARACTER] job add | name: Birkbeck | employer: Birkbeck | role: Tutor");
+  assert.deepEqual([plain.fields.name, plain.fields.role], ["Birkbeck", "Tutor"]);
+});
+
+test("his money's lines are read newest day first, and within a day the last written first", () => {
+  const lines = [["2016-02-15", "rent"], ["2016-02-21", "groceries"], ["2016-02-15", "shop, a week"], ["2016-02-21", "tax"], ["", "undated"]].map(([date, text]) => ({ date, text }));
+  assert.deepEqual(newestFirst(lines.slice(0, 4)).map((one) => one.text), ["tax", "groceries", "shop, a week", "rent"]);
+  assert.equal(newestFirst(lines).length, 5); assert.deepEqual(newestFirst(undefined), []);
 });

@@ -6,6 +6,8 @@ import {briefingMetrics} from "./historicalContextProjection.js";
 import {documentOutline,textareaOffset} from "../../runtime/documentOutline.js";
 import "./designerDocumentOutline.css";
 
+// (Another passage is another page, and the button he pressed for it is gone: with the keys here, Escape still ends focus mode.)
+export const FocusMode=({focused,onFocusChange})=><button type="button" className="oh-context-focus" autoFocus={focused} aria-pressed={focused} onClick={()=>onFocusChange(!focused)}>{focused?uiString("Exit focus mode"):uiString("Focus mode")}</button>;
 export default function DesignerDocumentEditor({title,description,label,text,editLabel="Edit briefing",busy,focused,onFocusChange,editorHistory,onChange,invalid=false,headerContent,footerContent,outlineHost}){
  const [reading,setReading]=useState(false),[outlineOpen,setOutlineOpen]=useState(true);
  const editor=useRef(null),selection=useRef(null),reader=useRef(null);
@@ -57,7 +59,7 @@ export default function DesignerDocumentEditor({title,description,label,text,edi
    <div className="oh-context-toolbar">
     <div className="oh-context-modes"><button type="button" aria-pressed={!reading} onClick={()=>switchReading(false)}>{uiString(editLabel)}</button><button type="button" aria-pressed={reading} onClick={()=>switchReading(true)}>Reading view</button></div>
     <div className="oh-context-history"><button type="button" disabled={busy||!editorHistory?.canUndo} onClick={()=>editorHistory?.replay(true)}><span aria-hidden="true">&#8630;</span> Undo</button><button type="button" disabled={busy||!editorHistory?.canRedo} onClick={()=>editorHistory?.replay(false)}><span aria-hidden="true">&#8631;</span> Redo</button></div>
-    <button type="button" className="oh-context-focus" aria-pressed={focused} onClick={()=>onFocusChange(!focused)}>{focused?uiString("Exit focus mode"):uiString("Focus mode")}</button>
+    <FocusMode focused={focused} onFocusChange={onFocusChange}/>
    </div>
    {outlineHost===undefined?outline:outlineHost?createPortal(outline,outlineHost):null}
    <div className="oh-context-paper">

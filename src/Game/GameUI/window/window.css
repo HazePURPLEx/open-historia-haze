@@ -52,7 +52,7 @@
 .oh-win-badge[data-yours] { background: rgba(74, 222, 128, .15); color: #9be3b4; }
 .oh-win textarea { background: rgba(0, 0, 0, .3); border: 1px solid rgba(244, 241, 234, .2); border-radius: 9px; box-sizing: border-box; color: var(--ink); font: inherit; margin: .6rem 0; padding: .55rem .7rem; resize: vertical; width: 100%; }
 .oh-win form button, .oh-person-press button { background: transparent; border: 1px solid rgba(244, 241, 234, .3); border-radius: 999px; color: var(--ink); cursor: pointer; font-family: inherit; font-size: .88rem; font-weight: 700; min-height: 2.6rem; padding: .35rem 1.05rem; }
-.oh-win form button:disabled { cursor: default; opacity: .45; }
+.oh-win form button:disabled, .oh-win [aria-label="Listed companies"] button:disabled { cursor: default; opacity: .45; }
 .oh-win-set { margin-top: .9rem; }
 /* Cards of people, and the page of one: who they are at the top, in a colour of their own (--party), and what he can press. */
 /* (A table too wide for the page goes sideways in its own box, not the page with it: the log, with the Advisor open.) */
@@ -85,9 +85,9 @@
 .oh-person-press button[data-strong] { background: var(--light, var(--gold)); color: #14181c; }
 .oh-person-press button:disabled { cursor: default; opacity: .45; }
 .oh-win .oh-person-want { color: var(--ink); font-size: 1.02rem; font-weight: 600; }
-.oh-person-lately { border-top: 1px solid var(--line); color: var(--soft); display: grid; gap: .8rem; grid-template-columns: 4rem 1fr; padding: .5rem 0; }
+.oh-person-lately { border-top: 1px solid var(--line); color: var(--soft); display: grid; gap: .8rem; grid-template-columns: minmax(4rem, max-content) 1fr; padding: .5rem 0; }
 .oh-person-lately:first-of-type { border-top: none; }
-.oh-person-lately time { color: var(--ink); font-weight: 600; }
+.oh-person-lately time { color: var(--ink); font-weight: 600; white-space: nowrap; }
 
 .oh-win :focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 
