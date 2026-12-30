@@ -113,12 +113,13 @@ Look first whether the owner's own commits lie in between: those stay. Mend or `
 Say what is out, what you looked at and what you didn't. Then the top of [BOARD.md](BOARD.md), the line in [HANDOVER.md](HANDOVER.md) and section 11 here.
 
 ## 11. Where things stand
-*30 December, 10:15, London.*
+*30 December, 11:42, London.*
 
-**Sent last:** Windows 0.0.48, `34ef1e8c6` on `test-client` (pull request 240, the content of `try/editor` `54119e3c1`), at 09:59. Its build is run 52726208532; look whether it went through, and whether 0.0.47 updates to it. **Every notice in it has shipped:** add no lines to them, write new ones.
+**Sent last:** Windows 0.0.49, `23ad491a2` on `test-client` (pull request 263, the content of `try/editor` `fec47658b`), at 11:38. Its build is run 52742058534; look whether it went through, and whether 0.0.48 updates to it. **Every notice in it has shipped:** add no lines to them, write new ones.
 
 **What went into each version:**
-- **0.0.48** (`34ef1e8c6`, `54119e3c1`): 224, 225, the 19 faces of 229, 231, 232 (but its last mend), 235, the later mends of 216 and 220. Full tests: only the 26 known failures.
+- **0.0.49** (`23ad491a2`, `fec47658b`): 234, 236, 237 (four faces), 239, 241 (19 faces), 242 and 243 (but their last commits), 244, 245, 246 with the last mend of 232. Full tests: 17,444 and 2,084 pass, only the 26 known failures.
+- **0.0.48** (`34ef1e8c6`, `54119e3c1`): 224, 225, the 19 faces of 229, 231, 232 (but its last mend), 235, the later mends of 216 and 220. Full tests: only the 26 known failures. Passed the Windows check; updates from 0.0.47 (123 MB).
 - **0.0.47** (`b6582d4df`, `bb257e9c2`): 167, 195 (its later count), 201, 206, 211, 213, 214, 216, 217, 218, 220, 221, 226. Full tests: only the 26 known failures. Passed the Windows check; updates from 0.0.46 (269 MB).
 - **0.0.46** (`2d9d52415`, `ee539de31`): 192, 193, 197, 199, 200, 203, 207, 210, 212 and the 54 faces of 157, 159, 163. Passed the Windows check; updates from 0.0.45 (230 MB).
 - **0.0.45** (`d5a8231cd`, `c8cfc00b6`): 170, 175 to 186, 188 to 191, 195, and the notices' dates put right. Passed the Windows check; updates from 0.0.44.
@@ -127,7 +128,9 @@ Say what is out, what you looked at and what you didn't. Then the top of [BOARD.
 - **0.0.42** (`fbadd058e`, `try/editor` `711e4acb7`): 50, 65, 83, 104, 105, 108 to 114, 116, 117, 120, 122. There is no 0.0.41: it held 28 ready-made people the owner hadn't seen, and Alpha stopped its build.
 - **0.0.40** (`24680246a`, `b311299ec`): 87 to 90, 92, 94 to 101, 103. **0.0.39** (`587797330`, `4a8820224`): 57, 59, 60, 62, 63, 66, 68, 70, 71, 75 to 79, 82, 84 to 86. **0.0.38** is `d90494658`.
 
-**Next, 0.0.49, on `claude/alpha-join-17`:** 234, 236, 237, 239, 241 (19 faces), 242, 243, 244, 245, 246 (it carries the last mend of 232). Build and full tests run since 10:12. The list for the AI is the same as in 0.0.48. Still to do: play it, with a flight down to a snow planet, then send it and close those and 232.
+**Next, 0.0.50, on `claude/alpha-join-19`** (`34e37fb5e`): the last commits of 242 and 243, 237 (Veronica, Xiulan, Rukmini; Haruka and Achara stay as 241 made them), 252, 253, 254, 255, 256 (12 faces). Build and full tests run since 11:29. Still to do: compare the list for the AI, play it (the snow planet by daylight), send it, close those.
+
+**After it:** 261 (specks beside the nose of seven women, looked at by the coordinator). **251 waits for the owner:** one sentence the AI reads, in the news of America's election of 2016: "... stays President".
 
 **Faces:** with 197 a running game keeps how many heads there were when it began. So new heads go only at the end of `heads-list.js`, and `BEFORE = 68` in `people/joined.js` never changes. After joining new heads run `python3 tools/scene-maker-heads/many.py` once and commit what it changed: it takes out of each file what all of them have in common (226). A face then weighs about 2 MB.
 
