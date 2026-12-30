@@ -1,0 +1,24 @@
+/*! Open Historia — the law of a city on the screen. AGPL-3.0-or-later. */
+.oh-law, .oh-law-warn, .oh-law-high { background: var(--back); border-radius: 14px; display: grid; justify-items: center; left: 50%; max-width: min(92vw, 34rem); padding: .7rem 1.3rem .8rem; position: absolute; text-align: center; top: 1rem; transform: translateX(-50%); }
+.oh-law b, .oh-law-warn b { font-size: 1.12rem; }
+.oh-law span, .oh-law-warn span, .oh-law-high span { color: #cfd6d4; font-variant-numeric: tabular-nums; }
+.oh-law-warn { border: 2px solid #f0a04b; }
+.oh-law em { color: #f4f1ea; font-style: normal; margin-top: .45rem; }
+.oh-law-steps { display: flex; gap: .4rem; margin-bottom: .4rem; }
+.oh-law-steps i { background: #2c3640; border-radius: 3px; height: .6rem; width: 2.1rem; }
+.oh-law-steps i[data-on] { background: #e4573d; }
+.oh-law-high { top: 9.6rem; width: 26rem; }
+.oh-law-high > div { background: #2a323b; border-radius: 5px; height: .6rem; margin: .35rem 0; overflow: hidden; width: 100%; }
+.oh-law-high > div i { background: #7fe9f2; display: block; height: 100%; }
+/* (The small map has the corner on the right.) */
+.oh-walk .oh-law-arms { bottom: 1.2rem; justify-content: center; left: 50%; right: auto; transform: translateX(-50%); width: max-content; }
+.oh-law-arms em { color: #c3cad1; font-size: .82rem; font-style: normal; margin-left: .5rem; }
+.oh-walk-cross[data-hit] i { background: #ffb347; }
+.oh-city .oh-city-hold { margin: .8rem .6rem 0 0; }
+.oh-city-over[data-open] .oh-law-arms { display: none; }
+.oh-law-end { background: rgba(6, 11, 15, .6); display: grid; inset: 0; place-items: center; position: absolute; z-index: 4; }
+.oh-law-end > aside { background: #0f1318; border: 1px solid rgba(244, 241, 234, .16); border-radius: 16px; max-width: min(34rem, calc(100vw - 2rem)); outline: 0; padding: 1.4rem 1.7rem; }
+.oh-law-end h2 { font-size: 1.6rem; margin: 0 0 .5rem; }
+.oh-law-end ul { display: grid; gap: .3rem; list-style: none; margin: .8rem 0; padding: 0; }
+.oh-law-end .oh-space-go { margin-top: 1rem; }
+@media (max-width: 48rem) { .oh-law, .oh-law-warn { top: 4rem; } .oh-law-high { top: 12.6rem; } }
