@@ -1,6 +1,8 @@
 /*! Open Historia — the hollow in the pirates' asteroid: its rock, as numbers © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // How far every place is from the rock (over 0: open air), worked out once on a grid, and the skin of it as one net of points. Ledges are cut into its walls where somebody lives. Pure, metres: x along
 // the hall, its way out at -x; y up, 0 the deck where one lands; z across. The same every time.
+import { atOnce } from "../ground/laidOut.js";
+
 export const HALL = Object.freeze({ from: -262, to: 226, low: -60, high: 100, wide: 172, step: 3, /** The middle line of the way out, how wide that is, and where its mouth is. */ gate: { y: 20, r: 40, x: -190 }, floor: -46 });
 
 const fract = (v) => v - Math.floor(v), dice3 = (x, y, z) => { let a = fract(x * 0.1031), b = fract(y * 0.103), c = fract(z * 0.0973); const d = a * (b + 33.33) + b * (c + 33.33) + c * (a + 33.33); a += d; b += d; c += d; return fract((a + b) * c); };
@@ -20,9 +22,11 @@ const bare = (x, y, z) => {
 };
 
 /** `ledges`: [{ x, y, z (the middle of its floor), turn (which way is into the hall), wide, deep, high }]. Gives { far(x, y, z), way(x, y, z): straight away from the rock, wall(...) , net() }. */
-export const createCave = () => {
+export const createCave = () => atOnce(caveSteps());
+/** The same, a little at a time (ground/laidOut.js between). */
+export function* caveSteps() {
   const { from, to, low, high, wide, step } = HALL, nx = Math.ceil((to - from) / step) + 1, ny = Math.ceil((high - low) / step) + 1, nz = Math.ceil((wide * 2) / step) + 1, grid = new Float32Array(nx * ny * nz), at = (i, j, k) => (k * ny + j) * nx + i;
-  for (let k = 0; k < nz; k += 1) for (let j = 0; j < ny; j += 1) for (let i = 0; i < nx; i += 1) grid[at(i, j, k)] = bare(from + i * step, low + j * step, -wide + k * step);
+  for (let k = 0; k < nz; k += 1) { for (let j = 0; j < ny; j += 1) for (let i = 0; i < nx; i += 1) grid[at(i, j, k)] = bare(from + i * step, low + j * step, -wide + k * step); yield; }
   const far = (x, y, z) => { const a = Math.max(0, Math.min(nx - 1.001, (x - from) / step)), b = Math.max(0, Math.min(ny - 1.001, (y - low) / step)), c = Math.max(0, Math.min(nz - 1.001, (z + wide) / step)), i = Math.floor(a), j = Math.floor(b), k = Math.floor(c), u = a - i, v = b - j, w = c - k, m = (p, q, t) => p + (q - p) * t, o = at(i, j, k), s = nx, t = nx * ny; return m(m(m(grid[o], grid[o + 1], u), m(grid[o + s], grid[o + s + 1], u), v), m(m(grid[o + t], grid[o + t + 1], u), m(grid[o + s + t], grid[o + s + t + 1], u), v), w); };
   const way = (x, y, z, e = step * 0.8) => { const n = [far(x + e, y, z) - far(x - e, y, z), far(x, y + e, z) - far(x, y - e, z), far(x, y, z + e) - far(x, y, z - e)], l = Math.hypot(...n) || 1; return n.map((v) => v / l); };
   return {
@@ -40,17 +44,18 @@ export const createCave = () => {
       }
     },
     /** Its skin: { position, normal, shade (how open it lies there, 0 to 1), index }. */
-    net() {
+    net: () => atOnce(skin()), /** The same, a little at a time. */ skin,
+  };
+  function* skin() {
       const position = [], normal = [], shade = [], index = [], ids = new Int32Array(nx * ny * nz).fill(-1), E = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]], v = new Float32Array(8);
-      for (let k = 0; k < nz - 1; k += 1) for (let j = 0; j < ny - 1; j += 1) for (let i = 0; i < nx - 1; i += 1) {
+      for (let k = 0; k < nz - 1; k += 1) { yield; for (let j = 0; j < ny - 1; j += 1) for (let i = 0; i < nx - 1; i += 1) {
         let over = 0; for (let n = 0; n < 8; n += 1) { v[n] = grid[at(i + (n & 1), j + ((n >> 1) & 1), k + (n >> 2))]; if (v[n] > 0) over += 1; } if (!over || over === 8) continue; let sx = 0, sy = 0, sz = 0, many = 0;
         for (const [a, b] of E) if (v[a] > 0 !== v[b] > 0) { const t = v[a] / (v[a] - v[b]); sx += (a & 1) + ((b & 1) - (a & 1)) * t; sy += ((a >> 1) & 1) + (((b >> 1) & 1) - ((a >> 1) & 1)) * t; sz += (a >> 2) + ((b >> 2) - (a >> 2)) * t; many += 1; }
         const x = from + (i + sx / many) * step, y = low + (j + sy / many) * step, z = -wide + (k + sz / many) * step, n = way(x, y, z); let open = 0; for (const [d, w] of [[2, 0.34], [5, 0.3], [11, 0.22], [22, 0.14]]) open += w * Math.max(0, Math.min(1, far(x + n[0] * d, y + n[1] * d, z + n[2] * d) / d)); ids[at(i, j, k)] = position.length / 3; position.push(x, y, z); normal.push(...n); shade.push(open);
-      }
+      } }
       // (One square for each side between two places of which one is rock: its corners are the four cells round it.)
       const square = (a, b, c, d, turned) => { if (a < 0 || b < 0 || c < 0 || d < 0) return; if (turned) index.push(a, c, b, a, d, c); else index.push(a, b, c, a, c, d); };
-      for (let k = 1; k < nz - 1; k += 1) for (let j = 1; j < ny - 1; j += 1) for (let i = 1; i < nx - 1; i += 1) { const o = at(i, j, k), here = grid[o] > 0; if (here !== grid[o + 1] > 0) square(ids[o - nx - nx * ny], ids[o - nx * ny], ids[o], ids[o - nx], here); if (here !== grid[o + nx] > 0) square(ids[o - 1 - nx * ny], ids[o - 1], ids[o], ids[o - nx * ny], here); if (here !== grid[o + nx * ny] > 0) square(ids[o - 1 - nx], ids[o - nx], ids[o], ids[o - 1], here); }
+      for (let k = 1; k < nz - 1; k += 1) { yield; for (let j = 1; j < ny - 1; j += 1) for (let i = 1; i < nx - 1; i += 1) { const o = at(i, j, k), here = grid[o] > 0; if (here !== grid[o + 1] > 0) square(ids[o - nx - nx * ny], ids[o - nx * ny], ids[o], ids[o - nx], here); if (here !== grid[o + nx] > 0) square(ids[o - 1 - nx * ny], ids[o - 1], ids[o], ids[o - nx * ny], here); if (here !== grid[o + nx * ny] > 0) square(ids[o - 1 - nx], ids[o - nx], ids[o], ids[o - 1], here); } }
       return { position: Float32Array.from(position), normal: Float32Array.from(normal), shade: Float32Array.from(shade), index: Uint32Array.from(index) };
-    },
-  };
-};
+  }
+}
