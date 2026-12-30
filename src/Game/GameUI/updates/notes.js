@@ -53,6 +53,20 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // heads 301 to 315, tools/scene-maker-heads/blend
+  {
+    id: "2027-01-fifteen-new-faces",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "Fifteen new faces, women and men",
+      items: [
+        "Seven new women are in the Editor, from 28 to 48: Aigerim, Illari, Laleh, Ragna, Saoirse, Sina and Soomin.",
+        "Eight new men, from 25 to 58: Bataar, Caio, Karim, Lachlan, Leif, Minjae, Obinna and Sione. There are twice as many men's faces now.",
+        "Their eyes, noses, mouths, jaws and ears can be mixed with everybody else's, and new people you meet can have their faces.",
+      ],
+    }],
+  },
   // Row of spikes: each on the skin or cloth at its own height.
   {
     id: "2027-01-row-of-spikes",

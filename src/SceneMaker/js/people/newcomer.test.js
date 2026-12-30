@@ -15,8 +15,8 @@ test("white men are not all of one face: three heads, a skin that suits them, th
   assert.ok(new Set(men.map((p) => JSON.stringify(onOf(p).shape))).size > 195);
 });
 test("and of about their age", () => {
-  for (const n of names.slice(0, 200)) { assert.ok(yearsOf(headOf(newcomer("her", n, { age: 25 }))) < 45); assert.ok(yearsOf(headOf(newcomer("him", n, { age: 22 }))) <= 37); assert.ok(newcomer("her", n, { age: 60, family: "white" }).look.head === "woman-55-white-1"); }
-  assert.equal(headOf(newcomer("him", "A", { age: 61, family: "white" })).name, "Walter"); for (const age of [5, 17]) assert.ok(newcomer("her", "Ana", { age }).shape.age >= 21);
+  for (const n of names.slice(0, 200)) { assert.ok(yearsOf(headOf(newcomer("her", n, { age: 25 }))) < 45); assert.ok(yearsOf(headOf(newcomer("him", n, { age: 22 }))) <= 37); const old = headOf(newcomer("her", n, { age: 60, family: "white" })); assert.ok(yearsOf(old) >= 45 && old.family === "white"); }
+  assert.ok(yearsOf(headOf(newcomer("him", "A", { age: 61, family: "white" }))) >= 45); for (const age of [5, 17]) assert.ok(newcomer("her", "Ana", { age }).shape.age >= 21);
 });
 test("a head added later takes only those who go to it: everybody else keeps head, features, skin and eyes", () => {
   const before = Object.fromEntries(["her", "him"].map((w) => [w, names.map((n) => newcomer(w, n))]));
