@@ -10,6 +10,7 @@ Branches `worlds/clothes` (the first set), `worlds/clothes-rogue` (from it, the 
 | Denim set (jacket `denimjacket`, pleated skirt `denimskirt`) | finished, in a pull request of its own |
 | Cobalt Siren (blue swimsuit `sirensuit`) | finished, in a pull request of its own |
 | Evening dress (black, with silver chains, `chaindress`) | finished, in a pull request of its own |
+| Riding leathers over jeans (`ridingleathers`) | finished, in a pull request of its own |
 | Gothic Chainmail | needs the model with its colours |
 
 New in the Editor's files, each switched on by a word in the garment's own file (`meta`), so that nothing else changes:
@@ -84,3 +85,11 @@ The evening dress (`chaindress`, slot onepiece), `evening_1` to `evening_3` in `
 Still weak for the evening dress:
 - on a very stout body a few strands under the bust lie half in the cloth; sitting, the strands on the thighs lie stiff;
 - not seen on a real graphics card, in the built game, or with other people's hands on it.
+
+The riding leathers (`ridingleathers`, slot bottom), `leathers_1` and `leathers_2` in `found/`:
+- The model is only the leathers, open at the front, the back and along the inside of the legs. The jeans in the openings are ours: the shape of the game's leggings, cut to what can be seen, with a cloth picture made in the script (weave, fly, pockets, yoke, seams with thread, rubbed pale in places); on it the Editor uses its own denim weave (`isTrim`). All of it is one garment.
+- New words in a garment's `meta`: `guards` (trousers that never go into boots, whatever the boots are: they hang over them) and `straps` (how far down from the belt a top goes out over it; .20 without the word). New in its data: `part` 1 is a second, dull cloth (`dull` in `make.py`; `isTrim` in `materials.js`).
+- `make.py`: `flared` may be a height, below which the leg goes as it does at that height (the hem no longer follows the foot), and `swing` says how much the back of a flare follows the thigh. With .24, as in the flared jeans, the back of this hem went through the ankle when somebody sat; it has .06.
+- The licence is what the owner saw where it was picked (CC0); we have no picture as proof.
+
+Not looked at for the riding leathers: a real graphics card, the built game, other people's hands on them.
