@@ -54,6 +54,20 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    id: "2026-12-liss-ring-whole",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [
+      {
+        title: "The ring of the Liss",
+        items: [
+          "The great ring round the home of the Liss is one unbroken line on the space map, from every side. From afar it used to break into dots.",
+          "On its dark side you see its lamps as a line of light from afar, and one by one when you come close.",
+        ],
+      },
+    ],
+  },
+  {
     id: "2026-12-clothes-hang-well",
     kind: "minor",
     date: "2027-01-03",
