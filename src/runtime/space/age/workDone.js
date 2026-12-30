@@ -2,7 +2,7 @@
 // Read off the record alone, so that any part may ask it what a work does for it. What they are, and how they are built, is works.js's.
 //
 //   age.works    { <key>: { at, since, price, months, paid, still, on } }
-//      at       the star it stands at ("sun" is ours)          since   the day he began it        price    all it costs, fixed that day, in pounds
+//      at       the star it stands at ("sun" is ours)          since   the day he began it        price    all it costs, fixed that day, in thousandths of a credit
 //      months   how many it takes, a part of the price each    paid    how many of them are paid  still    since when he hasn't had the money
 //      wants    (the Library) what he has asked its readers to finish first       steps   the year they last finished one of the steps past the end of a line
 //      on       the day it was finished                        and `{ open: day }` alone: his builders can build it since then

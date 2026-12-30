@@ -69,7 +69,7 @@ export const orderSaid = (world, order) => {
   return { go: `Going to ${to}`, trade: `Trading between ${from} and ${to}`, carry: `Carrying people from ${from} to ${to}`, green: `Making ${to} green`, fight: `Fighting ${land}`, guard: `Guarding ${land}`, stand: `Standing over ${land}`, help: `Carrying help to ${land}`, home: "Coming home" }[order.do];
 };
 
-// What a Freighter brings from a place each time it has been there and back, in pounds.
+// What a Freighter brings from a place each time it has been there and back, in thousandths of a credit.
 // (At its full price: what the Earth pays falls as he brings more, market.js.)
 const LOAD = Object.freeze({ moon: 2e6, venus: 1e7, mars: 1.2e7, mercury: 1.6e7, ceres: 1.8e7, jupiter: 2.2e7, saturn: 2.6e7, uranus: 3.2e7, neptune: 3.2e7, pluto: 3.8e7 }), LOAD_FAR = 6e7;
 const loadOf = (world, a, b) => Math.max(...[a, b].map((key) => { const place = placeOf(world, key); return starOf(place) ? LOAD_FAR : LOAD[place] || 0; }));

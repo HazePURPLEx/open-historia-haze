@@ -121,7 +121,7 @@ const spread = (world, day) => {
 export const withFull = (world, n) => withAge(world, (age) => ({ regions: { ...age.regions, [n]: { ...age.regions[n], at: clockOf(age).grown - FULL * MILLION } } }));
 
 // --- Money ----------------------------------------------------------------------------------------------------------------------------------------------------
-// What a full region brings in a month at its full price, in pounds. Looked over on the first of each month. One that somebody runs for him brings a quarter
+// What a full region brings in a month at its full price, in thousandths of a credit. Looked over on the first of each month. One that somebody runs for him brings a quarter
 // more. All of them sell to the one market (market.js), so that each more brings more, and less than the one before it; the centre doubles what comes of it.
 // (And what whoever lives there leaves him of it: theirs.js.)
 const goodsOf = (world, one, date) => one.share * (one.run ? DIALS.run : 1) * DIALS.brings * bringsAt(world, `r${one.n}`, date), goodsOfAll = (world, date) => regionsOf(world).reduce((sum, one) => sum + goodsOf(world, one, date), 0), doubled = (world) => (reached(world, "centre") ? DIALS.centre : 1) * moreBy(world, "galaxy");

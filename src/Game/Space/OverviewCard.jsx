@@ -10,6 +10,7 @@ import { ageOf } from "../../runtime/space/age/record.js";
 import { galaxySum, goneRegions, REGION_COUNT } from "../../runtime/space/age/galaxy.js";
 import { coloniesOf } from "../../runtime/space/age/standing.js";
 import { ageTechs, costFor, daysLeft, standsStill, withResearch } from "../../runtime/space/age/tree.js";
+import { techNamed } from "../../runtime/space/age/techs.js";
 import { craftOn, happened, knows, monthOn, saidOf, withHomeward } from "../../runtime/space/program.js";
 import { leftWith } from "../../runtime/space/age/theirs.js";
 import { Choices, StandingAnswers } from "./Choices.jsx";
@@ -102,11 +103,11 @@ export function Trip({ world, id, date, said, when }) {
 
 // The finds that something here needs (`only`), and the way to each.
 export function Further({ world, player, when, said, onTree, only, form }) {
-  const shown = ageTechs(world).filter((one) => one.status !== "found" && only.includes(one.name)), still = standsStill(world, player); if (!shown.length) return null;
+  const shown = ageTechs(world).filter((one) => one.status !== "found" && only.includes(one.name)), still = (name) => standsStill(world, player, name); if (!shown.length) return null;
   return <article data-form={form}>
     <small>What it needs</small>
     {shown.map((one) => { const days = !one.science && one.status !== "locked" ? daysLeft(world, player, one.name, when.date) : null; return <div className="oh-space-tech" key={one.name} data-state={one.status}>
-      <div><b>{one.name}</b><p>{one.gives}</p>{one.status === "going" && <p className="oh-space-under">{Math.floor(one.done)}% done{!days ? "" : still ? ", waits for money" : `, ${spanSaid(days)} to go`}</p>}{one.status === "open" && days && <p className="oh-space-under">{spanSaid(days)}, {creditSaid(costFor(world, one.name, days))} in all</p>}{one.status === "locked" && <p className="oh-space-under">After {one.missing.join(" and ")}</p>}</div>
+      <div><b>{one.name}</b><p>{one.gives}</p>{one.status === "going" && <p className="oh-space-under">{Math.floor(one.done)}% done{!days ? "" : still(one.name) ? ", waits for money" : `, ${spanSaid(days)} to go`}</p>}{one.status === "open" && days && <p className="oh-space-under">{spanSaid(days)}, {(techNamed(one.name)?.side === "earth" ? moneySaid : creditSaid)(costFor(world, one.name, days))} in all</p>}{one.status === "locked" && <p className="oh-space-under">After {one.missing.join(" and ")}</p>}</div>
       {["open", "rests", "locked"].includes(one.status) ? <button type="button" disabled={said.busy} onClick={() => void said.write((was) => withResearch(was, one.name, when))}>{one.status === "locked" ? "Go after it" : "Research it"}</button> : <span>{one.status === "going" ? "Under way" : one.status === "next" ? "Next" : ""}</span>}
     </div>; })}
     {onTree && <button type="button" className="oh-space-go" data-quiet="" onClick={() => onTree(only.length === 1 ? only[0] : "")}>See all of space research</button>}

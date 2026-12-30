@@ -113,7 +113,7 @@ export const withKind = (world, what, date) => {
 
 // --- Building --------------------------------------------------------------------------------------------------------------------------------------
 const PRICE = Object.freeze({ homes: 15e6, farm: 10e6, water: 12e6, power: 12e6, mine: 15e6, works: 20e6, lab: 10e6, shipyard: 30e6, port: 20e6, garrison: 20e6, park: 25e6, air: 20e6 });
-// (In pounds, and the metal it takes that isn't in store: economy.js.)
+// (In thousandths of a credit, and the metal it takes that isn't in store: economy.js.)
 export const metalOfDistrict = (world, colony, what, date) => metalFor(world, starAt(colony.place), districtMetal(world, colony, what, date), date);
 export const priceOfDistrict = (world, colony, what, date) => two(bareOf(world, colony, what, date) + metalOfDistrict(world, colony, what, date).price);
 const bareOf = (world, colony, what, date) => {
@@ -233,7 +233,7 @@ const monthOver = (world, id, day, moves) => {
   return withRow(world, id, () => ({ people: Math.max(0, was.people + more - gone), bit: left > more ? all - more * 1000 : 0, hungry }));
 };
 const hungers = (was, now, on) => (now.hungry === PEOPLE_DIALS.leaves + 1 ? { on, what: "hungry", id: now.id, says: `People are leaving ${now.name}: there isn't enough food` } : now.hungry === PEOPLE_DIALS.dies + 1 ? { on, what: "hungry", id: now.id, says: `People are dying of hunger in ${now.name}` } : null);
-// The dearest thing whoever governs a place may begin by themselves, of what he holds; and what is left this month of the limit he set. `spent`: a post → pounds, since that was last written down.
+// The dearest thing whoever governs a place may begin by themselves, of what he holds; and what is left this month of the limit he set. `spent`: a post → its sum, since that was last written down.
 export const mostFor = ({ mode, may }, holds) => (mode === "auto" ? (holds * GOVERNOR_DIALS.big) / 100 : mode === "help" ? Math.max((holds * GOVERNOR_DIALS.small) / 100, Math.min(may, (holds * GOVERNOR_DIALS.big) / 100)) : 0);
 export const leftOf = (world, { spend, at }, spent = new Map()) => (spend === null ? Infinity : spend - (postOf(world, at.spend).spent || 0) - (spent.get(at.spend) || 0));
 export const withCostSpent = (world, key, cost, day) => (key ? withPost(world, key, ({ spent = 0 }) => ({ spent: Math.round(spent + cost) }), day) : world);
@@ -288,7 +288,7 @@ export const COLONIES = Object.freeze({
       if (first && !was.town && mayChoose(colonyBy(next, id))) next = withRow(next, id, () => ({ town: day }));
     }
     if (purse.bill) next = payCredits(next, player, purse.bill, `Built by your governors: ${count(purse.many)} ${purse.many === 1 ? "district" : "districts"}`, day).world || next;
-    for (const [key, pounds] of spent) next = withCostSpent(next, key, pounds, day);
+    for (const [key, sum] of spent) next = withCostSpent(next, key, sum, day);
     next = withDid(next, did, day, world, from);
     return { world: next, happened };
   },

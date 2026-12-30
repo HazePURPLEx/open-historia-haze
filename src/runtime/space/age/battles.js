@@ -6,7 +6,7 @@
 //     sides    one row for each fleet that was there, and one for the ship he flew himself (`vessel`)       won     a party, or "" where he was beaten and nobody of his was left
 //     how      "won" | "fled" (they ran) | "beaten" (his own ship went down)                                 flew    he was in it himself
 //     downed   `vessel`: which ship of age.vessels it was, where somebody paid for just that one (hunted.js)
-//     hit      { hard: 0 to 100, where: ["bridge" | "guns" | "engines" | "middle"] }: his own ship            money   what he had from it, in pounds
+//     hit      { hard: 0 to 100, where: ["bridge" | "guns" | "engines" | "middle"] }: his own ship            money   what he had from it, in thousandths of a credit
 //
 // His beaten warships drop out, and are back in their fleet once they are mended. He never dies: with his own ship down he wakes at the nearest place that lets him in, and only what was in his hold is
 // gone. What a battle is about (a raid, their base) is whoever's it is: pirates.js, farPirates.js, bands.js. Nothing is told to the AI. Pure.

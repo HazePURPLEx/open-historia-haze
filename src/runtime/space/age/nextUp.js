@@ -26,7 +26,8 @@ import { governorAt, holderOfPost, overIt, postsOf, quietSince, rankOf, ruleAt, 
 import { feelsForgotten, postName, seesToPirates } from "./governors.js";
 import { flownShip, ownShipNeeds, ownShipCosts } from "./pilot.js";
 import { portOf } from "./port.js";
-import { credits, creditsHeld, creditsMonthly, haveCredits, haveSaid, holdsOf, inCredits, price } from "./priced.js";
+import { credits, creditsHeld, creditsMonthly, haveCredits, haveSaid, holdsOf, inCredits, money, monthly, price } from "./priced.js";
+import { techNamed } from "./techs.js";
 import { galaxySum, goneRegions, REGION_COUNT } from "./galaxy.js";
 import { BAR_TECHS, barsOf, canGreen, stageOfWorld, takesOf, worldTech } from "./green.js";
 import { himOn } from "./him.js";
@@ -182,10 +183,10 @@ export const STEPS = Object.freeze([
 ].map(Object.freeze));
 
 // What he does about a find: research it, wait for it, or why it stands still. `goes`: whether something is under way for it.
-const findRow = ({ world, player, date, held }, step, tech) => {
-  const way = wayTo(world, tech), all = new Map(ageTechs(world).map((one) => [one.name, one])), going = way.map(({ name }) => all.get(name)).find((one) => one?.status === "going"), next = going || way.map(({ name }) => all.get(name)).find((one) => one && ["open", "rests", "next"].includes(one.status)) || all.get(tech), still = standsStill(world, player);
+const findRow = ({ world, player, date, holds, held }, step, tech) => {
+  const way = wayTo(world, tech), all = new Map(ageTechs(world).map((one) => [one.name, one])), going = way.map(({ name }) => all.get(name)).find((one) => one?.status === "going"), next = going || way.map(({ name }) => all.get(name)).find((one) => one && ["open", "rests", "next"].includes(one.status)) || all.get(tech), home = techNamed(next.name)?.side === "earth", still = standsStill(world, player, next.name);
   const name = next.name === tech ? next.name : `${next.name}, on the way to ${tech}`, comma = next.name === tech ? "" : ",", { funding } = treeOf(world), days = going && !going.science ? daysLeft(world, player, going.name, date) : null;
-  const how = next.deed ? `${name}${comma} needs ${deedSaid(next.deed)}` : going && still && !going.science ? `${name}${comma} stands still: a day of research costs ${credits(still.day)}, more than the ${credits(still.has)} you have.` : going && funding === "paused" && !going.science ? `${name}${comma} waits: you have stopped the money for research.` : going ? `${name}${comma} is under way${days ? `, with ${span(days)} to go` : ""}.` : `Research ${name}. ${creditsMonthly(held, costOf(world, next.name))}`;
+  const how = next.deed ? `${name}${comma} needs ${deedSaid(next.deed)}` : going && still && !going.science ? `${name}${comma} stands still: a day of research costs ${(home ? money : credits)(still.day)}, more than the ${(home ? money : credits)(still.has)} you have.` : going && funding === "paused" && !going.science ? `${name}${comma} waits: you have stopped the money for research.` : going ? `${name}${comma} is under way${days ? `, with ${span(days)} to go` : ""}.` : `Research ${name}. ${home ? monthly(holds, costOf(world, next.name)) : creditsMonthly(held, costOf(world, next.name))}`;
   return { line: step.line, place: step.place, key: `${step.key}:${next.name}`, words: `${how} ${step.why}`, go: { page: "research", pick: next.name } };
 };
 const stepRow = (all, step) => {

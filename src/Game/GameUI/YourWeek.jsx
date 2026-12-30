@@ -168,7 +168,7 @@ export const YourWeek = ({ from, to, open: startOpen = true }) => {
               {moneyLines((line) => !(line.amount > 0))}
               {smaller(recap.money.out, -1)}
               {recap.money.unpaid > 0 && <Row said={<Change value={-1}>{fmt(recap.money.unpaid)}</Change>}><b>Bills you couldn't pay</b></Row>}
-              {recap.money.unpaid > 0 && (recap.money.research > 0 || hasYourStats({ person })) && <Row soft>{recap.money.research > 0 && <>Your space research took <span data-no-translate>{fmt(recap.money.research)}</span> meanwhile. It is paid out of whatever you hold, and puts nothing by for your bills. </>}{hasYourStats({ person }) && "A month with a bill unpaid brings you no Trust."}</Row>}
+              {recap.money.unpaid > 0 && (recap.money.research > 0 || hasYourStats({ person })) && <Row soft>{recap.money.research > 0 && <>Your research took <span data-no-translate>{fmt(recap.money.research)}</span> meanwhile. It is paid out of whatever you hold, and puts nothing by for your bills. </>}{hasYourStats({ person }) && "A month with a bill unpaid brings you no Trust."}</Row>}
               </>}
               {/* One of his identities' own, in none of the sums above. */}
               {(recap.theirs || []).map((row) => <React.Fragment key={`theirs-${row.name}`}>

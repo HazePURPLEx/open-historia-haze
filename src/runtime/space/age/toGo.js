@@ -17,7 +17,7 @@ import { ageTechs, costOf, daysLeft, standsStill, wayTo } from "./tree.js";
 export const toGo = (world, player, place, date) => {
   if (!place || place === "orbit" || devModeOn(world) || isCountrys(world, player) || ageOf(world).pilot || hasShip(world, date) || teleportTo(world, place, date, { player })) return null;
   const holds = holdsOf(world, player), held = creditsHeld(world, player), needs = ownShipNeeds(world, date), all = new Map(ageTechs(world).map((one) => [one.name, one]));
-  const find = (name) => { const { status, science } = all.get(name), going = status === "going"; return { key: "find", tech: name, going, days: science ? null : daysLeft(world, player, name, date), still: going && !science && Boolean(standsStill(world, player)), before: wayTo(world, name).length - 1, costs: creditsMonthly(held, costOf(world, name)) }; };
+  const find = (name) => { const { status, science } = all.get(name), going = status === "going"; return { key: "find", tech: name, going, days: science ? null : daysLeft(world, player, name, date), still: going && !science && Boolean(standsStill(world, player, name)), before: wayTo(world, name).length - 1, costs: creditsMonthly(held, costOf(world, name)) }; };
   const engine = roadOn(world, "earth", place, date) ? "" : engineNeeds(world, date), ship = ownShipCosts(world);
   return [
     needs?.tech && find("Life Support"),

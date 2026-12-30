@@ -157,7 +157,7 @@ const doesSaid = (one, key) => {
   const { cut, more, grows } = WANTS[one.kind][key];
   return [cut ? `They keep ${percent(cut)} of what they bring you` : "", more ? `They bring you ${percent(more)} more from then on` : "", grows ? `Their numbers grow ${percent(grows)} faster` : "", key === "lead" ? "One of those who grew up there governs it for you" : ""].filter(Boolean).join(". ");
 };
-// The three answers to what they ask: { give, trade, no }, each { does, costs, gets }. `costs` what he pays, `gets` what he is paid, in pounds.
+// The three answers to what they ask: { give, trade, no }, each { does, costs, gets }. `costs` what he pays, `gets` what he is paid, in thousandths of a credit.
 export const answersOf = (world, one, key, date) => {
   const { cut, months: takes } = WANTS[one.kind][key], does = doesSaid(one, key), said = (...parts) => parts.filter(Boolean).join(". ");
   if (key === "go") return {

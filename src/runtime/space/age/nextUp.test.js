@@ -8,7 +8,7 @@ import { priceOfShip, priceOfShips } from "./fleets.js";
 import { LINES } from "./lines.js";
 import { nextUp, shortRound, STEPS } from "./nextUp.js";
 import { NOVA } from "./novaWorld.js";
-import { price } from "./priced.js";
+import { inCredits } from "./priced.js";
 import { withAge } from "./record.js";
 import { runsShort } from "./runsShort.js";
 import { starOf, worldsRound } from "./stars.js";
@@ -32,19 +32,19 @@ test("on the first day of a new game it says what to do, with little money and w
 
 test("research that stands still for want of money says so, and not how long it has to go", () => {
   const under = { tree: { found: [], going: [{ name: "Life Support", since: "2039-06-01", done: 40 }] } }, of = (now) => nextUp(now, HIM, DAY).find(({ key }) => key === "moon:Life Support").words;
-  assert.match(of(world({ money: 1e8, science: ["Rocketry"], ...under })), /^Life Support is under way, with .+ to go\. People can live on the Moon then\.$/); assert.match(of(world({ money: 100, science: ["Rocketry"], unpaid: "2039-12-01", ...under })), /^Life Support stands still: a day of research costs £[\d,]+, more than the £100 you have\./);
+  assert.match(of(world({ money: 1e8, science: ["Rocketry"], ...under })), /^Life Support is under way, with .+ to go\. People can live on the Moon then\.$/); assert.match(of(world({ money: 100, science: ["Rocketry"], unpaid: "2039-12-01", ...under })), /^Life Support stands still: a day of research costs [\d,]+ cr, more than the 0 cr you have\./);
 });
 
 test("with too little for a satellite he is told what he has, and sent to earn it; with enough, to put it up", () => {
   const poor = nextUp(world({ money: 2940 }), HIM, DAY), rich = nextUp(world({ money: 5e6 }), HIM, DAY);
-  assert.match(poor[0].words, /It costs £[\d.]+m, and you have £2,940\. A business of your own can earn that\.$/); assert.deepEqual(poor[0].go, { screen: "business", tab: "ventures" }); assert.equal(poor.filter(({ words }) => /and you have/.test(words)).length, 1, "said once"); assert.match(poor.find(({ key }) => key === "port").words, /It costs £100m\.$/);
+  assert.match(poor[0].words, /It costs £[\d.]+m, and you have £2,940\. A business of your own can earn that\.$/); assert.deepEqual(poor[0].go, { screen: "business", tab: "ventures" }); assert.equal(poor.filter(({ words }) => /and you have/.test(words)).length, 2, "said once of his money at home, and once of his credits"); assert.match(poor.find(({ key }) => key === "port").words, /It costs £100m\.$/);
   assert.doesNotMatch(rich[0].words, /and you have|business/); assert.deepEqual(rich[0].go, { place: "orbit" });
 });
 
 test("what pays for the next step is among the steps: a launch business, a Freighter and what it costs, the trade for one that lies in port", () => {
   const home = colony(1, "moon", 50, "homes", "farm", "power"), own = { science: EARLY, space: { site }, colonies: [home] }, find = (now, key) => nextUp(now, HIM, DAY, 40).find((row) => row.key === key), fleet = (order) => ({ id: "fleet-1", name: "First Fleet", colour: "gold", at: "earth", knew: "rocket", ships: { freighter: 1 }, ...(order ? { order } : {}) });
   assert.deepEqual(find(world({ ...own, money: 1e9 }), "business").go, { place: "orbit", form: "business" }); assert.equal(find(world({ ...own, space: { site, business: { since: "2039-01-01" } } }), "business"), undefined); assert.equal(find(world({ ...own, science: ["Rocketry"] }), "business"), undefined);
-  assert.match(find(world({ ...own, finds: ["Orbital Dock"], money: 4e7, space: { site, bases: [{ id: "b", name: "B", place: "mars", since: "2039-01-01", people: 6, parts: [], adds: [] }] } }), "ships").words, /It costs £1\d0m, and you have £40m\.$/); assert.equal(find(world({ ...own, finds: ["Orbital Dock"], fleets: [fleet()] }), "ships"), undefined);
+  assert.match(find(world({ ...own, finds: ["Orbital Dock"], money: 4e7, space: { site, bases: [{ id: "b", name: "B", place: "mars", since: "2039-01-01", people: 6, parts: [], adds: [] }] } }), "ships").words, /It costs 1\d0,000 cr, and you have 40,000 cr\.$/); assert.equal(find(world({ ...own, finds: ["Orbital Dock"], fleets: [fleet()] }), "ships"), undefined);
   assert.deepEqual(find(world({ ...own, finds: ["Orbital Dock"], fleets: [fleet()] }), "trade").go, { page: "fleets", pick: "fleet-1" }); assert.match(find(world({ ...own, finds: ["Orbital Dock"], fleets: [fleet()] }), "trade").words, /^First Fleet lies in port\. Give it the trade between the Earth and Home 1:/);
   assert.equal(find(world({ ...own, finds: ["Orbital Dock"], fleets: [fleet({ do: "trade", from: "earth", to: "colony-1" })] }), "trade"), undefined);
 });
@@ -102,5 +102,5 @@ test("people who say they will leave are not said twice on one card: while he is
 test("how many to send is a number the card he comes to offers, and a Freighter costs what its own card says, metal and all", () => {
   const home = colony(1, "moon", 6, "homes", "farm", "power"), own = { science: EARLY, finds: ["Domes", "Orbital Dock"], space: { site }, colonies: [home] }, find = (money, key) => nextUp(world({ ...own, money }), HIM, DAY, 40).find((row) => row.key === key), rich = find(1e12, "people");
   assert.ok(rich); const many = Number(/Send (\d+) from the Earth/.exec(rich.words)[1]); assert.ok(SENDS.includes(many)); assert.ok(many <= leftIn(world(own), home, DAY));
-  const now = world({ ...own, money: 1e12 }), asks = priceOfShips(now, "freighter", 1, "earth", DAY); assert.ok(asks > priceOfShip(now, "freighter", DAY)); assert.ok(find(1e12, "ships").words.includes(price(1e12, asks)));
+  const now = world({ ...own, money: 1e12 }), asks = priceOfShips(now, "freighter", 1, "earth", DAY); assert.ok(asks > priceOfShip(now, "freighter", DAY)); assert.ok(find(1e12, "ships").words.includes(inCredits(1e12, asks)));
 });

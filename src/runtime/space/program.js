@@ -334,7 +334,7 @@ export const spaceDays = function* (world, player, from, to, { round = 0, until 
   // (In his ledger it is a line each for the whole of the skip: so his fortune is put back to what it was, and moved by those.)
   const days = diffGameDays(from, to);
   let next = spaceNow(holdingNow(age.world, player, held), player, wallet);
-  const both = space === home, income = pennies(home.in / 100 - finds), out = pennies(home.out / 100), research = both ? pennies(space.waited / 100) : 0;
+  const both = space === home, income = pennies(home.in / 100 - finds), out = pennies(home.out / 100), research = pennies(home.waited / 100);
   if (income) next = withMoneyIn(next, player, { amount: income, text: `Space, ${daysSaid(days)}`, date: to, taxable: true }).world;
   if (finds) next = withMoneyIn(next, player, { amount: finds, text: "What your ships found", date: to, taxable: true }).world;
   // (A country's own money for space, put by as its days went.)
@@ -343,7 +343,7 @@ export const spaceDays = function* (world, player, from, to, { round = 0, until 
   const keeping = pennies(out - research);
   // (What it all costs comes off what he is taxed on, as the costs of a business of his do: the year's sum in his Bank says so too, character.js yearlyMoney.)
   if (keeping) next = withMoneyOut(next, player, { amount: keeping, text: `Keeping ${both && age.money.out > research ? "what you have" : "your people"} in space, ${daysSaid(days)}`, date: to, taxable: true }).world;
-  if (research) next = withMoneyOut(next, player, { amount: research, text: `Space research, ${daysSaid(days)}`, date: to, taxable: true }).world;
+  if (research) next = withMoneyOut(next, player, { amount: research, text: `${both ? "Space research" : "Research on Earth"}, ${daysSaid(days)}`, date: to, taxable: true }).world;
   // What he had booked, and went up on its day: the last three, for the map to show.
   for (const row of rows.filter((one) => one.what === "launched").slice(-3)) { const space = normalizeSpace(next.hisSpace), one = [...space.craft, ...space.bases].find((each) => each.id === row.id); if (one?.from) next = goingUp(next, { id: one.id, from: one.from, date: one.left, round, player, name: one.name }); }
   return { world: put(next, () => ({}), to), to, happened: rows, ofAge: age.happened, money: { in: pennies(home.in / 100), out }, credits: both ? { in: 0, out: 0, research: 0 } : { in: pennies(space.in / 100), out: pennies(space.out / 100), research: pennies(space.waited / 100) }, research, unpaid: pennies((home.short + (both ? 0 : space.short)) / 100) };
