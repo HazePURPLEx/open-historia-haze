@@ -57,7 +57,7 @@ const NEW_UPDATES = [
   {
     id: "2026-12-ships-on-the-bar",
     kind: "minor",
-    date: "2026-12-30",
+    date: "2027-01-03",
     banners: [{
       title: "Your ships, one press away",
       items: [
@@ -68,11 +68,26 @@ const NEW_UPDATES = [
       ],
     }],
   },
+  // Game/GameUI/menu/ownPages.js.
+  {
+    id: "2026-12-second-bar",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "A second bar, and Love life",
+      items: [
+        "On a computer a second bar stands above the first at the bottom left, with Powers, Your legend, The Mirrors and Your three lives. Each opens straight away, in a window of its own.",
+        "Love life is a window of its own, with Home and family, Memories, Lust, The bedroom and Make a scene. It is on the second bar, and in the menu under People.",
+        "The lists in You and People are shorter for it. On a phone everything is where it was.",
+        "The settings in People that are only for your love life have moved there too.",
+      ],
+    }],
+  },
   // Game/GameUI/menu/ (Menu.jsx, UnderPath.jsx), Game/GameUI/characterTabs.js.
   {
     id: "2026-12-more-on-the-bars",
     kind: "minor",
-    date: "2026-12-30",
+    date: "2027-01-03",
     banners: [{
       title: "More within reach",
       items: [
