@@ -56,3 +56,12 @@ People to use as they are or to change, in the Editor under People, "Made for yo
 | Lucia Ferren | 30 | Radiant, disciplined and terrible at resting. A ballroom champion who teaches beginners as if they were champions too. | Coralie, Yasmin eyes, Elena nose, Jade mouth, Celeste jaw |
 | Imogen Sable | 31 | Level-headed, warm and hard to rattle. An air-traffic controller with a passion for terrible horror films. | Selene, Camila eyes, Camila nose, Zadie mouth, Renata jaw |
 | Delphine Averill | 33 | Graceful, private and quietly hilarious. She restores old paintings and can tell a fake from the doorway. | Jade, Anika eyes, Selene nose, Coralie mouth |
+| Kenta Rowe | 43 | Easy-going, sharp-eyed and never in a hurry. A trawler captain turned fishmonger who tells the same three stories brilliantly. | Kenji, Arjun nose, Mateo mouth, Arjun jaw |
+| Conrad Ashworth | 50 | Upright, blunt and fair. A former army engineer who now builds bridges for villages that never had one. | Walter, Owen nose, Callum mouth, Owen jaw |
+| Barnaby Locke | 64 | Gentle, absent-minded and stubbornly hopeful. A lighthouse historian who has read everything and misplaced most of it. | Walter, Callum nose |
+| Octavio Renn | 55 | Booming, tender-hearted and impossible to embarrass. He repairs church organs and sings while he does it. | Arjun, Walter eyes, Mateo nose, Walter mouth |
+| Keoni Marlowe | 42 | Big, calm and kind. A rescue diver who speaks softly because he has never needed to do otherwise. | Arjun, Kenji eyes, Mateo nose, Kenji mouth, Owen jaw |
+| Kwame Ellery | 39 | Focused, elegant and secretly very silly. A concert pianist who can't resist a bad pun. | Marcus, Arjun eyes, Arjun nose |
+| Farid Halden | 35 | Courteous, curious and a relentless host. An antiques dealer who remembers the story of every object he has sold. | Adrian, Arjun eyes, Callum nose, Mateo mouth |
+| Julian Hartnell | 32 | Romantic, untidy and braver on paper than on the phone. A playwright who earns his rent as a very good barman. | Adrian, Mateo eyes, Owen nose, Callum mouth, Callum jaw |
+| Idris Falk | 51 | Solitary by habit, loyal by nature. A mountain-hut keeper who has seen every kind of weather and most kinds of people. | Callum, Arjun eyes, Walter nose, Walter jaw |
