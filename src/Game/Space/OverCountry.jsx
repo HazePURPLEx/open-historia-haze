@@ -18,9 +18,9 @@ const number = (value) => Math.round(value).toLocaleString("en-GB"), about = (va
 export const named = (country) => withThe(polityDisplayName(country));
 const capital = (text) => text.slice(0, 1).toUpperCase() + text.slice(1);
 const and = (names) => (names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0] || "");
-// The countries there are in this game, by the names he knows them by; for a fight, those that are not his own already.
-export const landsFor = (world, what, others) => {
-  const all = what === "fight" ? canMarchOn(world) : [...new Set(Object.values(world?.regionOwnershipOverrides || {}))].filter(Boolean);
+// The countries there are in this game, by the names he knows them by (an army of his that holds land is none of them).
+export const landsFor = (world, others) => {
+  const all = canMarchOn(world);
   return (all.length ? all : others).map((country) => [country, polityDisplayName(country)]).sort((a, b) => a[1].localeCompare(b[1], "en-GB"));
 };
 // Who a country is at war with today.

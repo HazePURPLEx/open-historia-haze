@@ -85,9 +85,9 @@
 .oh-person-press button[data-strong] { background: var(--light, var(--gold)); color: #14181c; }
 .oh-person-press button:disabled { cursor: default; opacity: .45; }
 .oh-win .oh-person-want { color: var(--ink); font-size: 1.02rem; font-weight: 600; }
-.oh-person-lately { border-top: 1px solid var(--line); color: var(--soft); display: grid; gap: .8rem; grid-template-columns: 4rem 1fr; padding: .5rem 0; }
+.oh-person-lately { border-top: 1px solid var(--line); color: var(--soft); display: grid; gap: .8rem; grid-template-columns: minmax(4rem, max-content) 1fr; padding: .5rem 0; }
 .oh-person-lately:first-of-type { border-top: none; }
-.oh-person-lately time { color: var(--ink); font-weight: 600; }
+.oh-person-lately time { color: var(--ink); font-weight: 600; white-space: nowrap; }
 
 .oh-win :focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 

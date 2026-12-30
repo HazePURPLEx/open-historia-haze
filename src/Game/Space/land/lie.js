@@ -2,6 +2,7 @@
 // `roofsOf`: how high whatever stands there is, on squares of 4 metres, from the very shapes that are drawn (walk/city.js). Pure.
 import * as THREE from "three";
 import { step } from "../ground/land.js";
+import { cutsOf, netUnder } from "../open/tiles.js";
 import { DOME, DOME_HIGH, plotMiddle } from "../walk/plan.js";
 
 const CELL = 4, keyOf = (i, j) => (i + 8192) * 16384 + j + 8192;
@@ -23,18 +24,21 @@ export const roofsOf = function* (parts, domes = []) {
 export const padsOf = (city) => city.plots.filter((one) => one.what === "port").map((one) => plotMiddle(one.at));
 
 const SQUARE = 1.5, MOST = 60000, WOODS = 90;
-/** The ground of open/height.js as it lies round `site` (way.js siteOn), in its own metres. `town`: open/town.js, `roofs`: roofsOf, `pads`: padsOf; they count only where `site` is the city's own; `houses`: streets/scene.js, those of a real town. `besides(x, z)`: how high something else stands there.
+/** The ground of open/height.js as it lies round `site` (way.js siteOn), in its own metres. `town`: open/town.js, `roofs`: roofsOf, `pads`: padsOf; they count only where `site` is the city's own; `houses`: streets/scene.js, those of a real town; `cuts`: how often its finest pieces are cut (open/tiles.js finestOf). `besides(x, z)`: how high something else stands there.
     `ground(x, z)`: how high it is there, bare or paved; `sea(x, z)`: how high the water stands; `wet`; `stands(x, z)`: how high over the ground anything built is; `over(at)`: how high a place is over ground or water;
     `green(x, z)`: how well things grow there, 0 to 1. */
-export const lieOn = ({ site, heights, town = null, roofs = null, pads = [], houses = null, besides = null }) => {
+export const lieOn = ({ site, heights, town = null, roofs = null, pads = [], houses = null, besides = null, cuts = cutsOf(site.radius - site.high) }) => {
   const m = new THREE.Matrix3().setFromMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(site.turn)).elements, { radius, high } = site, ball = radius - high, home = site.home && town, fine = 1.3, spots = new Map(), woods = new Map(); let last = high, seen = heights.version;
   // (A measured world whose heights are still coming: what was found by the coarser ones is let go.)
-  const fresh = () => { if (heights.version !== seen) { seen = heights.version; spots.clear(); woods.clear(); kinds.clear(); sands.clear(); } };
+  const fresh = () => { if (heights.version !== seen) { seen = heights.version; spots.clear(); net.forget(); woods.clear(); kinds.clear(); sands.clear(); } };
   const ask = (x, y, z, l, fine_, hue) => heights.at((m[0] * x + m[3] * y + m[6] * z) / l, (m[1] * x + m[4] * y + m[7] * z) / l, (m[2] * x + m[5] * y + m[8] * z) / l, fine_, hue);
   // (Straight up from x, z the world curves away under him, so where he meets the ground depends a little on how high it is.)
   const column = (x, z) => { const off = x * x + z * z; let h = last, it = null; for (let n = 0; n < 4; n += 1) { const l = ball + h; it = ask(x, Math.sqrt(l * l - off), z, l, fine, false); const by = Math.abs(it.high - h) * Math.sqrt(off); h = it.high; if (by < 0.01 * ball) break; } last = h; const y = (v) => Math.sqrt((ball + v) ** 2 - off) - radius; return [y(h), it.water > -1e8 ? y(it.water) : -1e9]; };
   const spot = (i, j) => { fresh(); const key = (i + 32768) * 65536 + j + 32768; let one = spots.get(key); if (!one) { if (spots.size > MOST) spots.clear(); one = column(i * SQUARE, j * SQUARE); spots.set(key, one); } return one; };
-  const between = (k) => (x, z) => { const i = Math.floor(x / SQUARE), j = Math.floor(z / SQUARE), s = x / SQUARE - i, t = z / SQUARE - j, a = spot(i, j)[k], b = spot(i + 1, j)[k], c = spot(i, j + 1)[k], d = spot(i + 1, j + 1)[k]; return (a + (b - a) * s) * (1 - t) + (c + (d - c) * s) * t; }, bare = between(0), sea = between(1);
+  const between = (k) => (x, z) => { const i = Math.floor(x / SQUARE), j = Math.floor(z / SQUARE), s = x / SQUARE - i, t = z / SQUARE - j, a = spot(i, j)[k], b = spot(i + 1, j)[k], c = spot(i, j + 1)[k], d = spot(i + 1, j + 1)[k]; return (a + (b - a) * s) * (1 - t) + (c + (d - c) * s) * t; };
+  // (What he walks on and what lies about is set down on the very triangles that are drawn. Between points of its own a narrow gully would be deeper here than in the picture, and his feet in the ground.)
+  const net = netUnder((x, y, z, far) => heights.at(x, y, z, far, false), ball, cuts), over_ = (part) => (x, z) => { fresh(); const off = x * x + z * z; let h = last; for (let n = 0; n < 4; n += 1) { const l = ball + h, y = Math.sqrt(l * l - off), then = net.high((m[0] * x + m[3] * y + m[6] * z) / l, (m[1] * x + m[4] * y + m[7] * z) / l, (m[2] * x + m[5] * y + m[8] * z) / l), by = Math.abs(then - h) * Math.sqrt(off); h = then; if (by < 0.01 * ball) break; } last = h; if (part) { const l = ball + h, y = Math.sqrt(l * l - off); h = net.water((m[0] * x + m[3] * y + m[6] * z) / l, (m[1] * x + m[4] * y + m[7] * z) / l, (m[2] * x + m[5] * y + m[8] * z) / l); if (h < -1e8) return -1e9; } return Math.sqrt((ball + h) ** 2 - off) - radius; };
+  const bare = heights.columns ? between(0) : over_(0), sea = heights.columns ? between(1) : over_(1);
   // (Over columns he goes from one top to the next, columns.js: a net of points would make a slope of them.)
   const walked = !heights.columns ? bare : (x, z) => { const off = x * x + z * z; let h = last; for (let n = 0; n < 3; n += 1) { const l = ball + h, y = Math.sqrt(l * l - off), on = heights.columns.under((m[0] * x + m[3] * y + m[6] * z) / l, (m[1] * x + m[4] * y + m[7] * z) / l, (m[2] * x + m[5] * y + m[8] * z) / l); if (Math.abs(on - h) * Math.sqrt(off) < 0.01 * ball) { h = on; break; } h = on; } return Math.sqrt((ball + h) ** 2 - off) - radius; };
   const ground = (x, z) => { if (home) { const d = town.beside(x, z); if (d <= 0) return 0; if (d < 4) return walked(x, z) * step(0, 4, d); } return walked(x, z); }, stands = (x, z) => Math.max(home && roofs ? roofs.roof(x, z) : houses ? Math.max(0, houses.top(x, z) - bare(x, z)) : 0, besides ? besides(x, z) : 0);
