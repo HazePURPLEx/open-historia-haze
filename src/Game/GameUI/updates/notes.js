@@ -53,6 +53,19 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Report 281: SceneMaker/js/page/extras.js asNow.
+  {
+    id: "2027-01-parts-as-they-are",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Your own parts are kept as you made them",
+      items: [
+        "In the Editor, Keep it now keeps a part with the colour you just picked and the corners you just pulled. They were lost when you used it again.",
+        "Copy does the same.",
+      ],
+    }],
+  },
   // heads 316 to 331, tools/scene-maker-heads/blend
   {
     id: "2027-01-sixteen-more-faces",
