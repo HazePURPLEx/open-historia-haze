@@ -45,7 +45,8 @@ export const openPlayer = async (root, { base = "assets/", light = weak(), quali
   const lay = () => { bedding.set(away ? null : scene?.covers || null); if (scene?.covers && !away) bedding.now(); };
   // Whoever is to be seen, dressed: only what is another than it was. Whoever nobody sees yet is made at once as they will be, a little at a time.
   const dress = async (c, w, one) => {
-    const him = c.people[w], look = one.look && Object.keys(one.look).length ? one.look : DEFAULT_LOOK[w], [a, b] = [JSON.stringify(one.shape ?? null), JSON.stringify(look)], [sa, sb] = c.worn[w] || [], same = b === sb && !him.coming(look); c.worn[w] = [a, b];
+    const him = c.people[w], look = one.look && Object.keys(one.look).length ? one.look : DEFAULT_LOOK[w], [a, b] = [JSON.stringify(one.shape ?? null), JSON.stringify(look)], [sa, sb] = c.worn[w] || [], same = b === sb && !him.coming(look); c.worn[w] = [a, b]; if (sb === undefined) him.root.visible = false;   // (what everybody is made with may have come in by now)
+   
     if (same && a === sa) await him.settled; else if (!same && !him.root.visible) await him.setLook(look, false, true, one.shape ?? null); else { if (one.shape && a !== sa) him.setShape(one.shape); await (same ? him.settled : him.setLook(look)); }
     await c.extras[w].set(mendAll(one.look?.extras)); c.pieces.set(w, one.look?.pieces); c.mover.absent?.(w, one.away ? (one.as ? "as" : true) : false); return !same;
   };

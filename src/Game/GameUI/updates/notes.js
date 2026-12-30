@@ -53,6 +53,21 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // SceneMaker/js/player.js, stage/stage.js goTo.
+  {
+    id: "2027-01-an-evening-without-stops",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "An evening with somebody, without the long stops",
+      items: [
+        "Spend the evening no longer stands still while the two of you get dressed and the room is drawn.",
+        "Sit down together, Dance, Hug and Kiss begin right away. Each of them used to hold the game up for a second.",
+        "The same goes for every other scene of your game that shows the two of you.",
+        "Everybody looks as they did.",
+      ],
+    }],
+  },
   // SceneMaker/js/move/mover.js, move/pair.js, people/people.js, people/steps.js, page/page.js.
   {
     id: "2027-01-dressed-smoothly",
