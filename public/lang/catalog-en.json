@@ -26188,11 +26188,8 @@
  "The game never begins one by itself. If the story says a woman is pregnant, she still is.",
  "The game no longer counts visits. Google Analytics and Umami are gone from it and from its guide pages.",
  "The game no longer looks for English words to decide what happens. It reads what the AI records and the names on your map, so a game in any language plays like one in English.",
-<<<<<<< HEAD
- "The game no longer stops for a moment when a kind of animal first comes into sight, and none springs up out of nothing.",
-=======
  "The game no longer stands still for two seconds while the picture of a colony is drawn on your Events card.",
->>>>>>> origin/try/editor
+ "The game no longer stops for a moment when a kind of animal first comes into sight, and none springs up out of nothing.",
  "The game no longer stutters for seconds each time somebody is made: in towns and streets, aboard your ship, on the Aliens page and in scenes.",
  "The game now fights its land wars itself. Hundreds of troops a side march over real ground, dig in, run short and break through, and the story tells the war as it went.",
  "The game now fights its land wars itself: hundreds of troops a side, moving over real ground, deciding who holds what before the story is told.",

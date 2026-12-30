@@ -53,7 +53,6 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
-<<<<<<< HEAD
   // Game/Space/life/wild/.
   {
     id: "2027-01-animals-stand-firm",
@@ -68,7 +67,9 @@ const NEW_UPDATES = [
         "Snow and sand drifts no longer swallow their feet.",
         "The game no longer stops for a moment when a kind of animal first comes into sight, and none springs up out of nothing.",
         "The Rimehorn has the creased hide of a real rhinoceros.",
-=======
+      ],
+    }],
+  },
   // Row of spikes: each on the skin or cloth at its own height.
   {
     id: "2027-01-row-of-spikes",
@@ -296,7 +297,6 @@ const NEW_UPDATES = [
         "People you have already made are mended too.",
         "Tiny dark specks under the lower lip of a few other faces are gone too.",
         "Harper's mouth opens between her lips in the same way.",
->>>>>>> origin/try/editor
       ],
     }],
   },
