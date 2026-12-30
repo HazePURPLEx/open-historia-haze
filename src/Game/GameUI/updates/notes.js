@@ -53,6 +53,21 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Space ports to choose from near the Earth (Game/Space/fly/PortChoice.jsx, port/list.js).
+  {
+    id: "2027-01-choose-a-space-port",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "Land at the space ports of the Earth",
+      items: [
+        "Fly near the Earth and choose where to land: your own space port, Cape Canaveral, Kourou, Andøya or Baikonur. Press its number and your ship stands on its field. Get out and walk about.",
+        "Your launch site is on the list too. If you have it at one of the four ports everybody can land at, that port is your launch site.",
+        "Lift off and you are back in space over it. You can no longer fly over the Earth's ground or land anywhere else on it, and the Earth is much lighter to draw. A ship you left elsewhere on it stands at the nearest port.",
+      ],
+      button: "Close",
+    }],
+  },
   // The Ordin's and the Berrotur's home worlds, the drying sea of Ross 154 III, the south end of the Ouranth's city.
   {
     id: "2027-01-worlds-of-stone-and-salt",
