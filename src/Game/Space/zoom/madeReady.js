@@ -6,9 +6,19 @@ export const madeReady = (renderer, list, scene, camera) => {
   const all = { traverse: (take) => list.forEach(take), traverseVisible: () => {} };
   try { return renderer.compileAsync(all, camera, scene).then(() => {}, () => {}); } catch (error) { console.warn("made ready", error); return Promise.resolve(); }
 };
+// (A large picture out of a file has to be unpacked first, which takes about a tenth of a second: where the browser can do that beside the game it does. Null where it can't, or needn't.)
+const unpacked = async ({ image, flipY, premultiplyAlpha }) => {
+  if (typeof HTMLImageElement === "undefined" || !(image instanceof HTMLImageElement) || image.naturalWidth * image.naturalHeight < 1 << 18 || typeof createImageBitmap === "undefined") return null;
+  try { const answer = await fetch(image.currentSrc || image.src); return answer.ok ? await createImageBitmap(await answer.blob(), { imageOrientation: flipY ? "flipY" : "none", premultiplyAlpha: premultiplyAlpha ? "premultiply" : "none", colorSpaceConversion: "none" }) : null; } catch { return null; }
+};
 /** Settles once the pictures `list` is drawn with are in the graphics card: they go there one at a time, with a breath between, and not all of them the first time it is drawn. Asked once `madeReady` has settled, as only then is it known which are wanted. */
 export const picturesReady = async (renderer, list, gone = () => false) => {
-  const all = new Set(), take = (value) => { if (value?.isTexture && !value.isRenderTargetTexture && value.image) all.add(value); else if (Array.isArray(value)) value.forEach(take); };
-  for (const mesh of list) for (const material of [mesh.material].flat()) { const { uniforms = {}, currentProgram: made } = renderer.properties.get(material); if (made?.isReady()) for (const { id } of made.getUniforms().seq) take(uniforms[id]?.value); }
-  for (const picture of all) { if (gone()) return; renderer.initTexture(picture); await new Promise((done) => { setTimeout(done, 0); }); }
+  const all = new Set(), there = (one) => renderer.properties.get(one).__version === one.version, take = (value) => { if (value?.isTexture && !value.isRenderTargetTexture && value.image && !there(value)) all.add(value); else if (Array.isArray(value)) value.forEach(take); };
+  for (const mesh of list) for (const material of [mesh.material].flat()) { const { uniforms = {}, currentProgram: made } = renderer.properties.get(material); if (!made?.isReady()) continue; for (const { id } of made.getUniforms().seq) take(uniforms[id]?.value); for (const own of Object.values(material)) if (own?.isTexture) take(own); }
+  const rows = [...all]; let soon = rows.length ? unpacked(rows[0]) : null;
+  for (const [n, picture] of rows.entries()) {
+    const made = await soon; if (gone()) { made?.close(); return; } soon = n + 1 < rows.length ? unpacked(rows[n + 1]) : null; if (there(picture)) { made?.close(); continue; }
+    if (made) { const was = picture.image; picture.image = made; renderer.initTexture(picture); picture.image = was; made.close(); } else renderer.initTexture(picture);
+    await new Promise((done) => { setTimeout(done, 0); });
+  }
 };
