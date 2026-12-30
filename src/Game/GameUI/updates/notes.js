@@ -53,6 +53,19 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  {
+    id: "2026-12-ship-left-behind",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [
+      {
+        title: "Your ship stays where you left it",
+        items: [
+          "When you set off for another world and your own ship stands somewhere else, you read that before you go: where it is, and that it doesn't come with you.",
+        ],
+      },
+    ],
+  },
   // Game/PoliticalMap/politicalMap.css, places/places.css, Game/Net/country.css; the game's dates (runtime/gameDates.js).
   {
     id: "2026-12-maps-on-a-phone",
