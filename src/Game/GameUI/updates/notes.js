@@ -57,7 +57,7 @@ const NEW_UPDATES = [
   {
     id: "2026-12-places-and-markers",
     kind: "minor",
-    date: "2026-12-30",
+    date: "2027-01-03",
     banners: [{
       title: "Bars, banks and shops on the map",
       items: [
