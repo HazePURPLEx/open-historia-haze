@@ -113,21 +113,18 @@ Look first whether the owner's own commits lie in between: those stay. Mend or `
 Say what is out, what you looked at and what you didn't. Then the top of [BOARD.md](BOARD.md), the line in [HANDOVER.md](HANDOVER.md) and section 11 here.
 
 ## 11. Where things stand
-*30 December, 02:41, London.*
+*30 December, 03:04, London.*
 
-**Out:** Windows 0.0.39, `587797330` on `test-client` (the content of `try/editor` `4a8820224`), sent at 02:24. **Every notice in it has shipped:** add no lines to them. The version before it, 0.0.38, is `d90494658`: go back to that if 0.0.39 has to be taken back.
+**Out:** Windows 0.0.40, `24680246a` on `test-client` (pull request 121, the content of `try/editor` `b311299ec`), sent at 03:01. Its Windows build is run 52667576855; not checked yet when this was written. **Every notice in it has shipped:** add no lines to them. The versions before it: 0.0.39 is `587797330` (`try/editor` `4a8820224`), 0.0.38 is `d90494658`.
 
-**In 0.0.39 (group A):** 57, 59, 60, 62, 63, 66, 68, 70, 71, 75, 76, 77, 78, 79, 82, 84, 85, 86. The full tests ran on exactly this commit: only the 26 known failures. (One test file, weaponsSix, was stopped by mistake in that run and passed when run again alone.)
-- The list of everything the AI is told (`node scripts/rules/build.mjs`) comes out the same from 0.0.38 and from this one. Compare it for each group: the test "no secret rules" fails anyway, so by itself it would hide something new.
-- Not looked at in the built game: walking on the Hrogarn's and the Ordin's worlds, the Ouranth's gate, meeting the Liss.
-- A new uniform in `walk/air.js` needs a name nobody else has: 59 had one named `glow`, as the guns in his hands do, and no gun was drawn on any world (mended in `db903cf7c`).
-- Notices: a new one must have the day 2027-01-03 or later, or it stands under those that have gone out and nobody is shown it.
+**In 0.0.40 (group B):** 87, 88, 89, 90, 92, 94, 95, 96, 97, 98, 99, 100, 101, 103, and the newer commit of 78. Full tests on exactly this commit: 18,251 passed, only the 26 known failures.
+**In 0.0.39 (group A):** 57, 59, 60, 62, 63, 66, 68, 70, 71, 75, 76, 77, 78, 79, 82, 84, 85, 86. Installed and opened by GitHub's own check on Windows; here it updates from 0.0.38.
 
-**Its Windows build (run 52662588818)** was published at 02:36, and GitHub's own check on Windows installed and opened it. Tried here: it updates from 0.0.38 (88 MB) and its server answers. Not tried on a real PC by us.
+- The list of everything the AI is told (`node scripts/rules/build.mjs`) comes out the same for 0.0.38, 0.0.39 and 0.0.40. Compare it for each group: the test "no secret rules" fails anyway, so by itself it would hide something new.
+- Not looked at in the built game: walking on the Hrogarn's and the Ordin's worlds, the Ouranth's gate, meeting the Liss, walking in the alien cities, docking.
+- A new uniform in `walk/air.js` needs a name nobody else has. A new notice must have the day 2027-01-03 or later, or nobody is shown it.
 
-**Group B, on the branch `claude/alpha-join-7` (`b311299ec`), not yet in `try/editor`:** 87, 88, 89, 90, 92, 94, 95, 96, 97 (with its newer, much cheaper suns), 98, 99, 100, 101, 103, and the newer commit of 78. Build and full tests are running since 02:35 in `/tmp/chain.sh` on Alpha's machine (`/tmp/a7.log`, `/tmp/b7.log`, `/tmp/full7.done`). Played: the Ships button and sending the ship to Mars, the second bar, Love life, zooming in to Mercury's ground. If only the 26 known failures are there: push it to `try/editor`, open the pull request into `test-client` and merge it.
-
-**Group C, on the branch `claude/alpha-join-8`, on top of B:** 50, 65, 83, 104, 105, 109, 110, 112, 113, and two mends of Alpha's: landing on an ordinary planet he has greened broke with 83 (`walk/green.js`), and the bar of his picked ship lay over Exit game. Its build and full tests start by themselves after B's (`/tmp/a8.log`, `/tmp/b8.log`, `/tmp/full8.done`). Still to be played: people walking, in heels too (50 met 21 in `move/rig.js`), landing on ordinary planets and on 61 Cygni II, Settings.
+**Group C, on the branch `claude/alpha-join-8` (`46d1983be`), not yet in `try/editor`:** 50, 65, 83, 104, 105, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, and Alpha's mends: the bar of his picked ship lay over Exit game, and Harper's mouth opened at the upper lip's edge. Build and full tests are running since 03:00 on Alpha's machine (`/tmp/a8.log`, `/tmp/b8.log`, `/tmp/full8.done`); they stop when Alpha's turn ends, then start them again. Still to be played: people walking, in heels too (50 met 21 in `move/rig.js`), landing on ordinary planets, greened ones too, and on 61 Cygni II, Settings, Harper laughing. What it changes in what the AI is told: one line leaves out the business income of somebody without a business.
 
 **After them:** what comes in. The owner wants everything that passes sent out through the night of 30 December, until about 13:30, and wants the list of open pull requests looked at before each group.
 
