@@ -24,7 +24,7 @@ export default {
   ],
   /** What only those can do who know a movement, and what is only for some. */
   needs: { seat: "sits", cafe: "sits", dance: "danceA", bar: "drinks" }, only: { guard: ["sea-liss-city-guard"] },
-  walks: { easy: 4, proud: 3, brisk: 2.5, loose: 1.5, stroll: 1.2, reads: 0.8 },
+  walks: { easy: 3.5, proud: 2, brisk: 2, amble: 2, loose: 1.6, light: 1.6, clasped: 1.2, stroll: 1.1, heavy: 1, reads: 0.8 },
   /** How often somebody on the way to such a place carries something. */
   carries: { stall: 0.5, door: 0.22, tend: 0.3 },
   /** How long somebody stays indoors, in seconds. */

@@ -27,7 +27,8 @@ const base = (s, uniforms) => { Object.assign(s.uniforms, uniforms); s.vertexSha
 /** What comes from the sky comes from above and from where the Sun stands, as on the game's own people (arms/people.js). */
 const SIDED = "{vec3 side_=normalize((viewMatrix*vec4(normalize(skySide*vec3(1.,.35,1.)+vec3(0.,.75,0.)),0.)).xyz);float k_=dot(normal,side_)*.5+.5;k_=mix(.62,1.95,k_*k_*(3.-2.*k_));reflectedLight.indirectDiffuse*=k_;reflectedLight.indirectDiffuse+=(.8-.72*night_)*diffuseColor.rgb*vec3(1.,.95,.87)*(.10+.12*max(0.,dot(normal,(viewMatrix*vec4(0.,1.,0.,0.)).xyz)*.7+normal.z*.5));}";
 // By night the lamps are warm and the skins are blue: turned from the moon a face was black. What a lit city throws back from all sides, most to where one looks from, and little where the moon falls. By day it does nothing.
-const GLOW = (dye) => `\nif(mw_lamps>0.){float g_=(.50+.50*max(normal.z,0.))*mix(1.,.30,max(0.,dot(normal,(viewMatrix*vec4(mw_toSun,0.)).xyz)));reflectedLight.indirectDiffuse+=mw_lamps*g_*vec3(.98,1.16,1.24)*(${dye}+.012)*GLOWS;}`.replace("GLOWS", "0.17");
+// (Whoever is dark of skin gets more of it, in the colour they have: under lamps of one colour a dark face would be black.)
+const GLOW = (dye) => `\nif(mw_lamps>0.){float g_=(.50+.50*max(normal.z,0.))*mix(1.,.30,max(0.,dot(normal,(viewMatrix*vec4(mw_toSun,0.)).xyz)));reflectedLight.indirectDiffuse+=mw_lamps*g_*vec3(.98,1.16,1.24)*(${dye}+.012)*mix(1.8,1.,smoothstep(.02,.34,dot(${dye},vec3(.21,.72,.07))))*GLOWS;}`.replace("GLOWS", "0.17");
 /** The same light on one of the game's whole models. To call before look.js's fitted. */
 export const glowed = (material) => {
   if (!(material?.isMeshStandardMaterial || material?.isMeshLambertMaterial) || material.userData.fitted) return; const was = material.onBeforeCompile, key = material.customProgramCacheKey(), dye = material.isMeshStandardMaterial ? "material.diffuseColor" : "diffuseColor.rgb";
