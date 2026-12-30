@@ -53,6 +53,21 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  {
+    id: "2027-01-landing-without-stops",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Down to a world and out of the ship, without the stops",
+      items: [
+        "The small freeze as your ship touches down is much shorter. The game saves itself at that moment, and now does it in small pieces.",
+        "Getting out of the ship no longer holds the game up.",
+        "The way down is smoother too, above all on worlds with lava, water or lamps.",
+        "Every other time the game saves itself is lighter as well.",
+        "Everything looks as it did.",
+      ],
+    }],
+  },
   // Game/Space/fly/found.js LIVED, battle/models.js
   {
     id: "2027-01-ships-that-have-flown",

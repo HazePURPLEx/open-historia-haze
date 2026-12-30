@@ -5112,9 +5112,12 @@ export const readWorldStateView = async ({ force = false } = {}) => {
   return normalized;
 };
 
-export const readWorldState = async ({ force = false } = {}) => {
+// `breath`: the page draws between fetching a long game and going through it.
+export const readWorldState = async ({ force = false, breath = false } = {}) => {
+  const raw = await readJson(JSON_URLS.world, { defaultValue: WORLD_DEFAULTS, force });
+  if (breath) await nextTask();
   const world = withMapClaims(
-    normalizeWorldState(await readJson(JSON_URLS.world, { defaultValue: WORLD_DEFAULTS, force })),
+    normalizeWorldState(raw),
     getPrimedScenarioRegionCatalog(),
   );
   noteMapMeasure(world);
@@ -5568,7 +5571,7 @@ export const mutateCanonicalTurnState = (mutator, {
 // changed after the call was made. `fence`: see underFence.
 const RUNTIME_DOCUMENTS = {
   world: {
-    read: () => readWorldState({ force: true }),
+    read: () => readWorldState({ force: true, breath: true }),
     write: (value, options) => writeWorldState(value, options),
   },
   chats: {
