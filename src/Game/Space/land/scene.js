@@ -21,6 +21,7 @@ import { townOn } from "../open/town.js";
 import { createTown } from "../streets/scene.js";
 import { createHavens } from "../port/havens.js";
 import { makePortScene } from "../port/scene.js";
+import { underOf } from "../port/plain.js";
 import { lookOf } from "../walk/groundLook.js";
 import { createLocks } from "../walk/locks.js";
 import { createLilies } from "../walk/lilies.js";
@@ -107,7 +108,7 @@ export const createLanding = ({ fly, on: renderer, canvas, place, mark, city, cr
     // (Where a measured world's heights can't be had, without the internet, its land is made up out of the maps the game has, as any other's.)
     if (real) { let had = null; plain.begin().then((is) => { had = is; }); while (had === null) yield "wait"; if (!had) { grows = { ...drawn, sea: real.sea }; Object.assign(world, { real: null, look: grows }); plain = createHeights(world); } }
     heights = real ? plain : createHeights({ ...world, towns: [town] }); yield; counted(base);
-    walk = yield* makeWalk({ canvas, city, place: place.place, seed, near, sun: [(Math.asin(sun.y) * 180) / Math.PI, (Math.atan2(sun.x, -sun.z) * 180) / Math.PI], eye, lamps: dusk, late: dusk, on: renderer, rim, fine: full ? 1 : 0.6, open: town, painted }); walk.set({ full }); yield;
+    walk = yield* makeWalk({ canvas, city, place: place.place, seed, near, sun: [(Math.asin(sun.y) * 180) / Math.PI, (Math.atan2(sun.x, -sun.z) * 180) / Math.PI], eye, lamps: dusk, late: dusk, on: renderer, rim, fine: full ? 1 : 0.6, open: town, painted, beneath: ownLand && underOf(ownLand) }); walk.set({ full }); yield;
     roofs = yield* roofsOf(walk.parts, city.domes); yield; solid = walk.solid(true); if (solid.work) yield* solid.work(); yield; clouds = createClouds(walk.all, yield* makeHeaps()); lamps = createLamps({ lamps: walk.lamps, lights: walk.lights, homes: city.homes }); walk.scene.add(clouds.mesh, standing.group); walk.town.add(lamps.points); walk.all.thins.value.x = 1 / HAZE; walk.all.airy.value.z *= CLEARER * (real ? 0.4 : 1); walk.all.broad.value = real ? 1 : 0;
     // The ground of the whole world, and what lies and grows on it.
     land = lookOf(soilOf(place.place), overgrown(place.place, bars), 0, () => 9999); if (heights.towers || heights.columns) mirror = createMirror(); const { real: measured } = world; if (measured?.streets) streets = createTown({ crew: createCrew({ world: { ...world, towns: [] }, start, many: 1 }), heights, all: walk.all, base: folk }); open = createOpen({ mirror, crew: createCrew({ world: { ...world, towns: real ? [] : [its] }, start, ...(ownLand ? { many: 1 } : {}) }), radius: around, all: walk.all, look: land, seaTint, theme: themeOf(place.place, bars), bare: bareOn(bars), real: Boolean(real), town: streets?.floor, land: ordinaryOf(place.place) }); walk.scene.add(open.group); if (streets) walk.scene.add(streets.group); yield; if (heights?.ports?.length) { havens = createHavens({ ports: heights.ports, radius: around, air: walk.all.airy, make: bring, from: PORT_FROM, settled: AT_PORT }); yield* havens.first(fly.state.at); haven = havens.any ? havens : null; }
@@ -261,7 +262,7 @@ export const createLanding = ({ fly, on: renderer, canvas, place, mark, city, cr
     /** His ship stands down here already, at a place { lng, lat, turn (its nose, by the compass) } where it once came down; once `near` has made the ground there. */
     stand({ lng, lat, turn = 0 }) {
       const up = V(...ballAt({ lng, lat })), as = new THREE.Quaternion(); fly.rise({ at: up.multiplyScalar(ball.r + 0.01), turn: as, way: V(), eyes: as, burn: 0 }); this.begin({ over: true }); const { x, z } = state.at; state.at.set(x, lie.ground(x, z) + 30, z); state.over = 30;
-      const at = spotUnder(state, lie); if (!at) return; standAt(state, at, turn); look.copy(state.turn); for (const one of [outdoors, wild]) { one.hole({ x: at.x, z: at.z, r: ROOM }); one.ahead(at.x, at.z, 1500); }
+      const at = spotUnder(state, lie); if (!at) return; standAt(state, at, turn); look.copy(state.turn); looked(); /* (Its ground is there already: counted now, not at the first picture, or all that is set down here would be thrown away.) */ for (const one of [outdoors, wild]) { one.hole({ x: at.x, z: at.z, r: ROOM }); one.ahead(at.x, at.z, 1500); }
     },
     /** Out of this one, back to fly/ where he is. */
     leave() { offFoot(); fly.rise({ at: site.there(state.at), turn: site.turnThere(state.turn), way: site.wayThere(state.way), eyes: site.turnThere(look), burn: state.burn, boost: state.boost }); mode = "none"; }, get gazing() { return gazing; },
