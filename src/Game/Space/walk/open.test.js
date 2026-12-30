@@ -1,8 +1,12 @@
 /*! Open Historia — tests of what lies on open ground, and of each world's sky © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { Material, Matrix4, Vector3 } from "three";
 import { STARS, worldsRound } from "../../../runtime/space/age/stars.js";
 import { heavensOf, ringsOver } from "./heavens.js";
+import { stones } from "./outdoors.js";
+import { readStones } from "./scans.js";
 import { BLOCKS, createStrewn, evenly } from "./strewn.js";
 
 const height = (x, z) => 6 * Math.sin(x / 90) * Math.cos(z / 70), DEAD = { air: 0.01, warmth: 0.3, water: 0.05, life: 0 }, GREEN = { air: 1, warmth: 1, water: 1, life: 1 }, said = (made, x, z) => Object.fromEntries(Object.entries(made.fields).map(([key, field]) => [key, field.round(x, z).map((one) => `${one.x},${one.z},${one.r}`).sort()]));
@@ -15,6 +19,17 @@ test("it stops when its time is up, and goes on from there", () => { let now = 0
 test("nothing grows without life, or in the sea, and nothing lies where a city stands", () => {
   assert.deepEqual(Object.keys(createStrewn({ height, bars: DEAD }).fields), ["pebbles", "small", "middle", "big"]); const wet = createStrewn({ height, bars: GREEN, sea: 0, keepOff: (x) => x }); wet.work(100, 0); for (const key of ["trees", "bushes", "grass"]) for (const one of wet.fields[key].round(100, 0)) assert.ok(one.y > 0 && one.x > 0);
   for (const key of ["pebbles", "small", "middle", "big"]) for (const one of wet.fields[key].round(100, 0)) assert.ok(one.x > 0);
+});
+test("no stone has a side in the air, on level ground or on a slope", () => {
+  const file = readFileSync(new URL("../../../../public/space-age/ground/stones.bin", import.meta.url)), shapes = readStones(file.buffer.slice(file.byteOffset, file.byteOffset + file.length)), at = new Matrix4(), v = new Vector3(), steep = (x, z) => 30 * Math.sin(x / 60) * Math.cos(z / 50);
+  for (const ground of [() => 0, steep]) {
+    const { fields } = createStrewn({ height: ground, bars: DEAD }), sides = []; fields.middle.work(0, 0); const rows = fields.middle.round(0, 0); assert.ok(rows.length > 100);
+    shapes.forEach(({ whole }, k) => {
+      const mine = rows.filter(({ id }) => id % 4 === k), { mesh, fill } = stones(whole, new Material(), 400, true), { position } = whole.attributes; fill(mine);
+      mine.forEach(({ x, z, r }, n) => { mesh.getMatrixAt(n, at); const all = [], far = new Array(16).fill(0), low = new Array(16).fill(9); for (let i = 0; i < position.count; i += 1) { v.fromBufferAttribute(position, i).applyMatrix4(at); const s = Math.floor((Math.atan2(v.z - z, v.x - x) / (2 * Math.PI) + 0.5) * 16) % 16, out = Math.hypot(v.x - x, v.z - z); far[s] = Math.max(far[s], out); all.push([s, out, v.y - ground(v.x, v.z)]); } for (const [s, out, y] of all) if (out > far[s] * 0.72) low[s] = Math.min(low[s], y / r); sides.push(Math.max(...low)); });
+    });
+    sides.sort((p, q) => p - q); assert.ok(sides[Math.floor(sides.length * 0.95)] < 0.05 && sides.at(-1) < 0.4, `${sides[Math.floor(sides.length * 0.95)]} ${sides.at(-1)}`);
+  }
 });
 test("he can't stand in a stone he can't step over", () => { const one = createStrewn({ height, bars: DEAD }); one.work(0, 0); const big = one.fields.middle.round(0, 0).filter((it) => it.r > BLOCKS); assert.ok(big.length > 20); for (const it of big) { const to = one.clear(it.x + 0.05, it.z); assert.ok(Math.hypot(to.x - it.x, to.z - it.z) > it.r * 0.8); } });
 test("every sky can be drawn: its bodies are up, its suns have a size, and it is the same each time", () => {
