@@ -24,7 +24,7 @@ Where they are from was only the idea each face was made after. The game shows t
 - No code of the game is changed.
 
 ## Size
-A woman is 2.4 MB, a man 2.0 to 2.3 MB, 33 MB for all fifteen. Nothing of it is fetched until somebody wears that face: then 1.2 MB for a woman and 1.1 to 1.3 MB for a man. The rest only comes when the face is mixed. In memory a head takes what any other does.
+A woman is 1.7 to 1.8 MB, a man 1.6 to 1.8 MB, 26 MB for all fifteen. Nothing of it is fetched until somebody wears that face: then 0.6 to 0.75 MB. The rest only comes when the face is mixed. In memory a head takes what any other does.
 
 The women's ears are lighter than those of the women there were: 0.15 MB instead of 0.45. `mixing/ears.py` now puts the inside of a very fine ear in some 3,000 triangles, and leaves the skin round it and its edge as they were, because that is bent to the head it is sewn to (thinned out there, small dark specks showed). The ears of all seven were drawn on Clara before and after, from both sides, and no difference is to be seen. Heads that are in the game already were left alone. An ear that is made again with this tool comes out lighter by itself.
 

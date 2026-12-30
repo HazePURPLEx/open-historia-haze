@@ -177,6 +177,8 @@ const withLiked = (world, star, day) => {
   const months = ruleHolds(world, "h-liked-years") ? Math.round(ruleNumber(world, "h-liked-years") * 12) : 0; if (!months && ruleHolds(world, "h-liked-years")) return world;
   return othersOf(world).filter(({ id, met, marks }) => met && met <= day && starOf(homeOf(id)) === star && !marks.some((one) => one.kind === "liked" && one.on <= day && (!one.till || one.till > day))).reduce((next, { id }) => withMark(next, id, "liked", worth, day, months), world);
 };
+// Home from his way out (a power took him, teleport.js): that is told of on the day. A journey that was only planned is just called off.
+const lastOf = (age) => JSON.stringify((age.told || []).findLast((row) => row.what === "you") || null), cameHome = (was, now) => lastOf(was) !== lastOf(now);
 
 // --- The part (parts.js) --------------------------------------------------------------------------------------------------------------------------------
 const HIS_SHIP = Object.freeze({ id: "you", name: "Your own ship" });
@@ -206,5 +208,5 @@ export const himPart = {
     else if (now.at === "flagship") next = withHisDays(next, day);
     return { world: next, happened };
   },
-  moved: (was, now) => (was.him === now.him ? [] : now.him?.back && was.him && !was.him.back && was.him.at === now.him.at ? ["You are coming home"] : now.him && (!was.him || was.him.at !== now.him.at) ? [now.him.there ? "You are there" : "You are going yourself"] : now.him ? ["Who is with you, or how long you stay"] : [was.him?.there ? "You are home on the Earth" : "You stay on the Earth"]),
+  moved: (was, now) => (was.him === now.him ? [] : now.him?.back && was.him && !was.him.back && was.him.at === now.him.at ? ["You are coming home"] : now.him && (!was.him || was.him.at !== now.him.at) ? [now.him.there ? "You are there" : "You are going yourself"] : now.him ? ["Who is with you, or how long you stay"] : [was.him?.there || cameHome(was, now) ? "You are home on the Earth" : "You stay on the Earth"]),
 };
