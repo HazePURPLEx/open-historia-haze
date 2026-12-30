@@ -556,8 +556,8 @@ const NOT_THE_WORLD = new Map([
   ["game", "the game beside its world"],
   // Game/Map/seasonTint.js: a colour and how strongly it tints.
   ["rgb", "a season's tint"], ["strength", "a season's tint"],
-  // Game/Space/walk/heavens.js, Game/Space/open/crew.js and Game/Space/land/inGame.js: a planet one stands on or comes down to, and its star.
-  ["bars", "a planet"], ["kind", "a planet"], ["look", "a planet"], ["seaTint", "a planet"], ["maps", "a planet"], ["star", "a planet"], ["year", "a planet"],
+  // Game/Space/walk/heavens.js, Game/Space/open/crew.js, Game/Space/stations/beyond.js and Game/Space/land/inGame.js: a planet one stands on or comes down to, and its star.
+  ["bars", "a planet"], ["kind", "a planet"], ["look", "a planet"], ["seaTint", "a planet"], ["maps", "a planet"], ["star", "a planet"], ["year", "a planet"], ["odd", "a planet"],
   // Game/Space/zoom/zoomView.js: what was pressed on the space map, a world or a ship.
   ["id", "what was pressed in space"], ["place", "what was pressed in space"], ["ship", "what was pressed in space"],
 ]);
