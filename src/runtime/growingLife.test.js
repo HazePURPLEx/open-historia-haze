@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { addGameDays } from "./gameDates.js";
 import { grown } from "./growing.js";
+import { standsBehind } from "./growingLife.js";
 import { movePersonStat, readPersonLines } from "./person.js";
 import { advisorScheduleBlock, periodPlan, settleRoutines, skipScheduleBlock, whereaboutsBlock, withPlanAsRoutine } from "./schedule.js";
 import { BARS, barValue, formOf, LIVES, POWER_CONTROL, withUnpaid, withYourStatsBegun, yourStatRows } from "./yourStats.js";
@@ -55,6 +56,7 @@ test("a planned session made weekly counts each time as it did once, once a day,
   const run = (now, from, to) => settleRoutines(now, periodPlan(now, from, to), { player }).world, four = addGameDays(DAY, 28), whole = run(weekly, addGameDays(DAY, -1), addGameDays(four, -1));
   assert.deepEqual(built(whole), { fitness: 5.2, intellect: 5.2, ringControl: 5.2 });
   assert.deepEqual(built(Array.from({ length: 28 }, (_, at) => addGameDays(DAY, at - 1)).reduce((now, day) => run(now, day, addGameDays(day, 1)), weekly)), built(whole), "the same however the days are cut");
+  assert.deepEqual(["fitness", "intellect", "ringControl", "charm"].map((key) => standsBehind(weekly, key)), [true, true, true, false], "and nothing eases while it is kept up");
   // The same session planned again on the routine's own day is the routine's; on another day it counts.
   const again = (date, status) => ({ schedule: { ...weekly.schedule, plans: plans.slice(0, 3).map((plan) => ({ ...plan, id: `again-${plan.id}`, date, status })) } });
   assert.deepEqual(built(between({ ...weekly, ...again(DAY, "planned") }, again(DAY, "done"))), {});
