@@ -68,6 +68,20 @@ const NEW_UPDATES = [
       ],
     }],
   },
+  // Game/Map/weatherBeside.js, Game/Space/ground/laidOut.js.
+  {
+    id: "2026-12-skipping-time-smoothly",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Skipping time runs more smoothly",
+      items: [
+        "The game no longer stands still for two seconds while the picture of a colony is drawn on your Events card.",
+        "The weather on the map is worked out beside the game after each skip.",
+        "Long skips with colonies and jobs in space take less time.",
+      ],
+    }],
+  },
   {
     id: "2026-12-clothes-hang-well",
     kind: "minor",

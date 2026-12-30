@@ -18,7 +18,7 @@
 // same on every screen of a shared game); before the first turn it is worked
 // out here as the turn would (runtime/zoneWeather.js), from this game's own id.
 
-import React, { useEffect, useMemo } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Layer, Source, useMap } from "react-map-gl/maplibre";
 import { useLibraryState } from "../../runtime/library.js";
 import { MAP_SETTING_KEYS, useMapSettingDefaultOn } from "../../runtime/mapSettings.js";
@@ -30,7 +30,8 @@ import { WEATHER_DRAWN, WEATHER_LAYERS, weatherImageId, weatherPattern } from ".
 import { resolveMissingImages } from "./missingImages.js";
 import { useLayerOrder } from "./useLayerOrder.js";
 import { useUnhurried } from "./unhurried.js";
-import { weatherPatchFeatures, zoneWeatherById } from "./weatherPatches.js";
+import { weatherDrawn } from "./weatherBeside.js";
+import { zoneWeatherById } from "./weatherPatches.js";
 
 const AREAS = "fronts-weather-source";
 const LAYERS = ["fronts-weather-wash", "fronts-weather-pattern", "fronts-weather-pattern-b", "fronts-weather-pattern-c"];
@@ -85,7 +86,14 @@ const FrontWeatherLayers = ({ afar = false }) => {
     () => (shown ? zoneWeatherById(recorded, date, zoneWeatherFor({ climateZones: zones }, { seed: gameId, date })) : new Map()),
     [shown, recorded, date, zones, gameId],
   );
-  const areas = useMemo(() => (shown ? weatherPatchFeatures({ zones, weather }).areas : EMPTY), [shown, zones, weather]);
+  // (Worked out beside the page: until the new ones are there, those of before stay on the map.)
+  const [drawn, setDrawn] = useState(EMPTY), areas = shown ? drawn : EMPTY;
+  useEffect(() => {
+    if (!shown) return undefined;
+    let gone = false;
+    void weatherDrawn({ zones, weather }).then((next) => { if (!gone) setDrawn(next); });
+    return () => { gone = true; };
+  }, [shown, zones, weather]);
   const states = useMemo(() => [...new Set(areas.features.map((feature) => feature.properties.weather))].sort(), [areas]);
 
   // The pictures of the weathers on the map: now, after every change of
