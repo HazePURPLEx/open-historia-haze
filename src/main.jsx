@@ -14,6 +14,7 @@ import {
     setDebugLogContext,
     withConsoleCaptureMuted,
 } from "./runtime/debugLog.js";
+import { seenAgain, watchForFreezes } from "./runtime/freezeLog.js";
 import { buildLabel } from "./runtime/buildLabel.js";
 import { startMusic } from "./runtime/ambientMusic.js";
 import { spaceSound } from "./runtime/spaceSound.js";
@@ -62,7 +63,7 @@ const mount = () => {
     startTranslator();
     // The browser draws confirm() and alert() itself, where the translator above
     // never looks: their messages are looked up in the same pack (nativeDialogs.js).
-    installNativeDialogTranslation(window, translateNow);
+    installNativeDialogTranslation(window, translateNow, seenAgain);
     registerServiceWorker();
     // Listen in kept the feeds it had shown in IndexedDB (oh-listen-in). Rostra,
     // the social network, took its place on 2026-11-02 and nothing reads them now.
@@ -89,6 +90,8 @@ setDebugLogContext({
     language: typeof navigator !== "undefined" ? navigator.language : "",
 });
 logDebugEvent("app", "Fate started.");
+// Every freeze from here on gets a line of its own (runtime/freezeLog.js).
+watchForFreezes();
 
 // The music (runtime/ambientMusic.js): it waits for the player's first click
 // or key press, and asks for a file only when it is about to play and only

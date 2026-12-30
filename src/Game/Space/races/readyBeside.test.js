@@ -4,6 +4,7 @@ import fs from "node:fs";
 import test from "node:test";
 import { HIDE_AT } from "../../../SceneMaker/js/people/materials.js";
 import { BoxGeometry, DirectionalLight, Mesh, MeshStandardMaterial, PerspectiveCamera, PointLight, Scene } from "three";
+import { createFinish } from "../walk/finish.js";
 import { joinsReady, lampsReady, picturesReady, sceneReady } from "../zoom/madeReady.js";
 import { NOISE, TIDE } from "./tide.js";
 
@@ -41,4 +42,10 @@ test("a lamp shines only once all that is drawn round it is ready for one more, 
   const who = new Mesh(new BoxGeometry(), new MeshStandardMaterial()); who.visible = false; scene.add(who); const comes = joinsReady(card, scene, camera, who); await wait(15); assert.equal(asked.length, 2); done(); await shines; assert.equal(lamp.visible, true);
   await wait(5); assert.deepEqual(asked.slice(2).map(({ key }) => key), ["MeshStandardMaterial 1"]); done(); await comes;
   let gone = false; const out = lampsReady(card, scene, camera, [lamp], false, { gone: () => gone }); await wait(5); gone = true; await out; assert.equal(lamp.visible, true);
+});
+test("the last steps of a picture are made ready too: those that end in a picture for one, the very last for the screen", async () => {
+  const made = new Map(), asked = [], card = { target: "his", getRenderTarget: () => card.target, setRenderTarget: (to) => { card.target = to; }, properties: { get: (m) => made.get(m) || {} } };
+  card.compile = (things) => things.traverse(({ material }) => { if (!material) return; const its = { done: false, isReady: () => its.done }; made.set(material, { programs: new Map([["", its]]) }); asked.push({ its, material, screen: card.target === null }); });
+  const finish = createFinish(card), first = finish.ready(); let over = false; void first.then(() => { over = true; }); assert.equal(asked.length, 5); assert.deepEqual(asked.filter(({ screen }) => screen).map(({ material }) => material), [finish.last]); assert.equal(card.target, "his");
+  await wait(25); assert.equal(over, false); for (const { its } of asked) its.done = true; await first; finish.dispose();
 });
