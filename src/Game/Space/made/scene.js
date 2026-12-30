@@ -1,0 +1,105 @@
+/*! Open Historia — a made world to walk through: everything out of one description © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// `say`: one of worlds.js. It gives what walk/scene.js createWalk gives, so that the same walker, people and page can use it. The land is cut into squares, small ones near
+// by and large ones far off (tile.js); what stands on it comes square by square as well (spread.js). Both are worked out beside the page and join when they are ready.
+import { BufferAttribute, BufferGeometry, Color, DirectionalLight, Frustum, HemisphereLight, InstancedBufferGeometry, InstancedInterleavedBuffer, InterleavedBuffer, InterleavedBufferAttribute, Matrix4, Mesh, PCFShadowMap, PerspectiveCamera, Scene, Sphere, Vector3, WebGLRenderer } from "three";
+import { paintArt } from "./art.js";
+import { createAsker } from "./asked.js";
+import { paintLeaves } from "./leaves.js";
+import { heavensOn } from "./heavens.js";
+import { cloudLook, domeOf, grainOf, landLook, seaLook, sharedOf, skyLook, thingLook, thingShade } from "./look.js";
+import { createClouds } from "./clouds.js";
+import { shapesOf } from "./kit.js";
+import { createLand } from "./land.js";
+import { rgb } from "./noise.js";
+import { evenSkins, loadSkins } from "./skins.js";
+import { ROW } from "./spread.js";
+import { createStops } from "./stops.js";
+import { MANY, pieces } from "./tile.js";
+
+const LEAST = 64, MOST = 8192, SPLIT = 1.05, SHADE = 120, KEEP = 260;
+// The nets of squares things stand in: how wide a square is, and how far out they are asked for.
+const NETS = { low: [32, 62], mid: [64, 200], tall: [128, 1000] };
+const beside = () => new Worker(new URL("./landWorker.js", import.meta.url), { type: "module" });
+
+export const createMade = ({ canvas, say, worker = beside, workers = 3, renderer: given = null, base = "/", skins = `${base}space-age/made/skins.webp` }) => {
+  const renderer = given || new WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance", preserveDrawingBuffer: true }); renderer.shadowMap.enabled = true; renderer.shadowMap.type = PCFShadowMap; renderer.shadowMap.autoUpdate = true; renderer.info.autoReset = false;
+  const scene = new Scene(), camera = new PerspectiveCamera(65, 1, 0.15, 16000), land = createLand(say), grain = grainOf(), all = { ...sharedOf(say, grain), lamps: { value: 0 } }, asker = createAsker(say, { many: workers, worker }), held = [grain], sun = all.toSun.value;
+  const light = new DirectionalLight(new Color(...rgb(say.sky.light.colour)), say.sky.light.strong); light.castShadow = true; light.shadow.autoUpdate = false; light.shadow.mapSize.set(2048, 2048); light.shadow.bias = -0.0006; light.shadow.radius = say.sky.airless ? 0.6 : 1.5; const from = new HemisphereLight(new Color(...rgb(say.sky.shade[0])), new Color(...rgb(say.sky.shade[1])), say.sky.shade[2]); scene.add(light, light.target, from);
+
+  // What everything is covered with. Until it is there all is even.
+  all.skins.value = evenSkins(); held.push({ dispose: () => all.skins.value.dispose() }); const skinned = loadSkins(skins).then((made) => { if (gone) { made.dispose(); return; } all.skins.value.dispose(); all.skins.value = made; }, (error) => console.warn("[made] the surfaces didn't come", error));
+  all.leaves = { value: paintLeaves() }; held.push(all.leaves.value); if (say.art) { all.art.value = paintArt(say.art, say.seed); held.push(all.art.value); }
+  // The sky's own light comes from straight above and throws a wide soft shadow: so it is dim under roofs and trees.
+  const above = new DirectionalLight(new Color(...rgb(say.sky.shade[0])), say.sky.shade[2] * 1.15); above.castShadow = true; above.shadow.autoUpdate = false; above.shadow.mapSize.set(1024, 1024); above.shadow.bias = -0.0012; above.shadow.radius = 3.2; from.intensity = say.sky.shade[2] * 0.52; scene.add(above, above.target);
+
+  // The sky.
+  const heavens = say.sky.heavens ? heavensOn(say.sky, asker.ask) : null; if (heavens) { heavens.place(sun); held.push(heavens); } const dome = domeOf(), skyM = skyLook(all, heavens ? heavens.code : say.sky.hangs, heavens?.uniforms), sky = new Mesh(dome, skyM); sky.frustumCulled = false; sky.renderOrder = 5; scene.add(sky); held.push(dome, skyM); const cloudM = cloudLook(all), clouds = say.sky.clouds ? createClouds(say.sky.clouds, cloudM, say.seed) : null; held.push(cloudM); if (clouds) { scene.add(clouds.group); held.push(clouds); }
+
+  // The land: a square is cut in four when he is near. What isn't there yet is shown by the larger square it is part of.
+  const landM = landLook(all), seaM = say.sea ? seaLook(all) : null, order = [1, 2, 8].map((each) => new BufferAttribute(pieces(each), 1)), squares = new Map(), eye = camera.position; held.push(landM); if (seaM) held.push(seaM); let turn = 0, stale = true;
+  const joined = (it, out) => {
+    const g = new BufferGeometry(), at = new InterleavedBuffer(out.pos, 4), to = new InterleavedBuffer(out.nor, 4); g.setAttribute("position", new InterleavedBufferAttribute(at, 3, 0)); g.setAttribute("low", new InterleavedBufferAttribute(at, 1, 3)); g.setAttribute("normal", new InterleavedBufferAttribute(to, 3, 0, true)); g.setAttribute("level", new InterleavedBufferAttribute(to, 1, 3)); g.setAttribute("dye", new BufferAttribute(out.tint, 4, true)); g.setAttribute("skin", new BufferAttribute(out.skin, 4, true)); g.setIndex(order[out.most < land.sea - 1 ? 1 : 0]);
+    const high = (out.most - out.least) / 2 + 2; g.boundingSphere = new Sphere(new Vector3(it.size / 2, (out.most + out.least) / 2, it.size / 2), Math.hypot(it.size * 0.7072, high)); it.least = out.least; it.most = out.most; it.g = g; it.mesh = new Mesh(g, landM); it.mesh.receiveShadow = true; it.mesh.castShadow = it.size <= 64; if (seaM && out.least < land.sea) { const flat = new BufferGeometry(); for (const key of ["position", "low", "normal"]) flat.setAttribute(key, g.attributes[key]); flat.setIndex(order[out.most < land.sea - 0.5 && it.size > LEAST ? 2 : 1]); flat.boundingSphere = g.boundingSphere; it.sea = new Mesh(flat, seaM); it.sea.renderOrder = 10; }
+    for (const mesh of [it.mesh, it.sea]) if (mesh) { mesh.position.set(it.x, 0, it.z); mesh.updateMatrixWorld(); mesh.matrixAutoUpdate = false; mesh.visible = false; scene.add(mesh); }
+  };
+  const off = (it) => { const dx = Math.max(it.x - eye.x, 0, eye.x - it.x - it.size), dz = Math.max(it.z - eye.z, 0, eye.z - it.z - it.size), dy = Math.max(0, eye.y - (it.most ?? 60)); return Math.hypot(dx, dz, dy); };
+  const square = (x, z, size) => { const key = `${size},${x},${z}`; let it = squares.get(key); if (!it) { it = { key, x, z, size, mesh: null, sea: null, seen: turn }; squares.set(key, it); const mine = it; asker.ask(["tile", x, z, size], off(it) / size + (size === MOST ? -9 : 0), () => mine.gone).then((out) => { if (out && !mine.gone && !gone) { joined(mine, out); stale = true; } }); } it.seen = turn; return it; };
+  const show = (it) => { it.mesh.visible = true; if (it.sea) it.sea.visible = true; };
+  /** Shows a square or its four quarters; false if something of it is not there. */
+  const lay = (it) => {
+    if (it.size > LEAST && off(it) < it.size * SPLIT) { const half = it.size / 2, four = [square(it.x, it.z, half), square(it.x + half, it.z, half), square(it.x, it.z + half, half), square(it.x + half, it.z + half, half)]; if (four.every((one) => one.mesh)) { for (const one of four) lay(one); return; } want += 1; }
+    if (it.mesh) show(it); else want += 1;
+  };
+  let want = 0, laid = new Vector3(1e9, 0, 0);
+  const layAll = () => {
+    if (!stale && laid.distanceToSquared(eye) < 2.5) return; stale = false; laid.copy(eye); turn += 1; want = 0; for (const it of squares.values()) if (it.mesh) { it.mesh.visible = false; if (it.sea) it.sea.visible = false; }
+    const i = Math.floor(eye.x / MOST), j = Math.floor(eye.z / MOST); for (let a = -1; a <= 1; a += 1) for (let b = -1; b <= 1; b += 1) lay(square((i + a) * MOST, (j + b) * MOST, MOST));
+    if (squares.size > KEEP) for (const it of [...squares.values()].sort((a, b) => a.seen - b.seen).slice(0, squares.size - KEEP)) if (it.seen < turn - 3) { it.gone = true; squares.delete(it.key); if (it.mesh) { scene.remove(it.mesh); if (it.sea) scene.remove(it.sea); it.g.dispose(); } }
+  };
+
+  // What stands on it: one net of points for every shape and distance, drawn as often as it stands there.
+  const shade = thingShade(all), rows = {}, looks = new Map(); held.push(shade);
+  const lookFor = (a, b) => { const key = `${a},${b}`; if (!looks.has(key)) { const m = thingLook(all, { value: { x: a, y: b, isVector2: true } }); looks.set(key, m); held.push(m); } return looks.get(key); };
+  for (const [name, [make, far, casts, block]] of Object.entries(shapesOf(say.dyes))) rows[name] = { name, make, far, casts, block, nets: null };
+  const FINE = [1, 0.5, 0.22], stops = createStops(land, (name) => rows[name]?.block || 0);
+  const netsOf = (row) => { if (!row.nets) row.nets = row.far.map((to, n) => { if (!to) return null; const own = row.make(FINE[n]), g = new InstancedBufferGeometry(); for (const [key, one] of Object.entries(own.attributes)) g.setAttribute(key, one); g.setIndex(own.index); const mesh = new Mesh(g, lookFor(n ? row.far[n - 1] : 0, to)); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.receiveShadow = true; mesh.castShadow = row.casts && n < 2; mesh.customDepthMaterial = shade; mesh.visible = false; scene.add(mesh); held.push(g); const it = { mesh, g, from: n ? row.far[n - 1] * 0.8 : 0, to, room: 0, many: 0, list: null, buffer: null }; grow(it, 16); return it; }); return row.nets; };
+  const grow = (it, room) => { const list = new Float32Array(room * ROW); if (it.list) list.set(it.list.subarray(0, it.many * ROW)); it.list = list; it.room = room; it.buffer = new InstancedInterleavedBuffer(list, ROW); it.buffer.setUsage(35048); it.g.setAttribute("dyeAt", new InterleavedBufferAttribute(it.buffer, 4, 0)); it.g.setAttribute("sizes", new InterleavedBufferAttribute(it.buffer, 2, 4)); it.g.setAttribute("dyes", new InterleavedBufferAttribute(it.buffer, 4, 6)); };
+  const cells = new Map(), lists = {}; say.grows.forEach((one) => { lists[one.net] = true; });
+  const cell = (key, ask, x, z, r, first) => { let it = cells.get(key); if (!it) { it = { key, x, z, r, rows: null, seen: turn, low: 0, high: 0 }; cells.set(key, it); const mine = it; asker.ask(ask, first, () => mine.gone).then((out) => { if (out && !gone) { mine.rows = Object.entries(out.rows); if (!ask[1] || ask[1] !== "low") stops.add(key, mine.rows); filled = null; let low = 1e9, high = -1e9; for (const [, list] of mine.rows) for (let n = 0; n < list.length; n += ROW) { if (list[n + 1] < low) low = list[n + 1]; if (list[n + 1] + list[n + 5] * 12 > high) high = list[n + 1] + list[n + 5] * 12; } mine.low = low; mine.high = high; } }); } it.seen = turn; return it; };
+  let spot = null, near = []; const reach = say.towns ? 7000 : 0;
+  const around = () => {
+    if (spot && Math.hypot(spot.x - eye.x, spot.z - eye.z) < 8 && Math.abs(spot.y - eye.y) < 40) return; spot = eye.clone(); near = [];
+    for (const net of Object.keys(lists)) { const [size, far] = NETS[net]; if (eye.y > far * 1.2 + 60) continue; const i0 = Math.floor((eye.x - far) / size), i1 = Math.floor((eye.x + far) / size), j0 = Math.floor((eye.z - far) / size), j1 = Math.floor((eye.z + far) / size); for (let i = i0; i <= i1; i += 1) for (let j = j0; j <= j1; j += 1) { const x = (i + 0.5) * size, z = (j + 0.5) * size, d = Math.hypot(x - eye.x, z - eye.z); if (d < far + size * 0.7) near.push(cell(`${net},${i},${j}`, ["wild", net, i, j, size], x, z, size * 0.75, 1 + d / 60 + (net === "tall" ? 0 : 1))); } }
+    if (say.finds || say.trails) near.push(cell("finds", ["finds"], 0, 0, 3000, 0.4)); if (reach) for (const town of land.towns.near(eye.x, eye.z, reach)) near.push(cell(`town,${town.i},${town.j}`, ["town", town.i, town.j], town.x, town.z, town.first ? 1600 : 1600, 0.5 + Math.hypot(town.x - eye.x, town.z - eye.z) / 900));
+    if (cells.size > near.length + 400) for (const it of [...cells.values()].sort((a, b) => a.seen - b.seen).slice(0, cells.size - near.length - 200)) if (!near.includes(it)) { it.gone = true; cells.delete(it.key); if (it.rows) stops.drop(it.key, it.rows); } filled = null;
+  };
+  const seenIn = new Frustum(), both = new Matrix4(), ball = new Sphere(); let filled = null, filledAt = new Vector3();
+  const fill = () => {
+    if (filled && filledAt.distanceToSquared(eye) < 0.25 && filled.every((v, n) => Math.abs(v - camera.matrixWorldInverse.elements[n]) < 0.004)) return; filled = camera.matrixWorldInverse.elements.slice(0, 11); filledAt.copy(eye); both.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); seenIn.setFromProjectionMatrix(both);
+    for (const row of Object.values(rows)) if (row.nets) for (const it of row.nets) if (it) it.many = 0;
+    for (const it of near) {
+      if (!it.rows) continue; const d = Math.hypot(it.x - eye.x, it.z - eye.z), close = d - it.r < SHADE, up = Math.max(0, eye.y - it.high); ball.center.set(it.x, (it.low + it.high) / 2, it.z); ball.radius = Math.hypot(it.r, (it.high - it.low) / 2) + 6; if (!close && !seenIn.intersectsSphere(ball)) continue; const d0 = Math.hypot(Math.max(0, d - it.r), up), d1 = Math.hypot(d + it.r, Math.max(Math.abs(eye.y - it.low), Math.abs(it.high - eye.y)));
+      for (const [name, list] of it.rows) { const row = rows[name]; if (!row) continue; for (const net of netsOf(row)) { if (!net || d0 > net.to || d1 < net.from) continue; const all_ = d1 < net.to && d0 >= net.from; while (net.room < net.many + list.length / ROW) grow(net, net.room * 2); if (all_) { net.list.set(list, net.many * ROW); net.many += list.length / ROW; continue; } const a = net.from * net.from, b = net.to * net.to, to = net.list; let o = net.many * ROW; for (let n = 0; n < list.length; n += ROW) { const dx = list[n] - eye.x, dy = list[n + 1] - eye.y, dz = list[n + 2] - eye.z, dd = dx * dx + dy * dy + dz * dz; if (dd < a || dd > b) continue; if (dd > 62500) { ball.center.set(list[n], list[n + 1] + list[n + 5] * 0.5, list[n + 2]); ball.radius = list[n + 5] + list[n + 4] * 4 + 8; if (!seenIn.intersectsSphere(ball)) continue; } for (let k = 0; k < ROW; k += 1) to[o + k] = list[n + k]; o += ROW; } net.many = o / ROW; } }
+    }
+    for (const row of Object.values(rows)) if (row.nets) for (const it of row.nets) if (it) { it.mesh.visible = it.many > 0; it.g.instanceCount = it.many; if (it.many) { it.buffer.clearUpdateRanges(); it.buffer.addUpdateRange(0, it.many * ROW); it.buffer.needsUpdate = true; } } fresh = true;
+  };
+
+  // What moves: as many of a shape as one likes, put anew for every picture: moving("boat", 8)(rows, how many), each row as spread.js has them. `far`: beyond this none.
+  const moving = (name) => { const own = rows[name], nets = own.far.map((to, n) => { if (!to) return null; const shape = own.make(FINE[n]), g = new InstancedBufferGeometry(); for (const [key, one] of Object.entries(shape.attributes)) g.setAttribute(key, one); g.setIndex(shape.index); const mesh = new Mesh(g, lookFor(n ? own.far[n - 1] : 0, to)); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.receiveShadow = true; mesh.castShadow = own.casts && n < 2; mesh.customDepthMaterial = shade; mesh.visible = false; scene.add(mesh); held.push(g); const it = { mesh, g, from: n ? own.far[n - 1] * 0.8 : 0, to, room: 0, many: 0, list: null, buffer: null }; grow(it, 16); return it; }).filter(Boolean); return (list, many) => { for (const it of nets) { while (it.room < many) grow(it, it.room * 2); let k = 0; for (let n = 0; n < many; n += 1) { const o = n * ROW, d = Math.hypot(list[o] - eye.x, list[o + 1] - eye.y, list[o + 2] - eye.z); if (d < it.from || d > it.to) continue; for (let q = 0; q < ROW; q += 1) it.list[k * ROW + q] = list[o + q]; k += 1; } it.many = k; it.mesh.visible = k > 0; it.g.instanceCount = k; if (k) { it.buffer.clearUpdateRanges(); it.buffer.addUpdateRange(0, k * ROW); it.buffer.needsUpdate = true; } } }; };
+  let gone = false, fresh = true, shone = null; const side = new Vector3(0, 1, 0).cross(sun).normalize(), over = sun.clone().cross(side), middle = new Vector3();
+  const shine = (x, z, now) => { const y = Math.max(0, land.height(x, z)); if (!now && shone && Math.hypot(x - shone.x, z - shone.z) < 10 && !fresh) return false; fresh = false; shone = { x, z }; const cut = (2 * SHADE) / light.shadow.mapSize.x, on = (w) => Math.round((x * w.x + y * w.y + z * w.z) / cut) * cut, s = light.shadow.camera; middle.copy(side).multiplyScalar(on(side)).addScaledVector(over, on(over)).addScaledVector(sun, x * sun.x + y * sun.y + z * sun.z); light.target.position.copy(middle); light.position.copy(middle).addScaledVector(sun, 500); light.target.updateMatrixWorld(); Object.assign(s, { left: -SHADE, right: SHADE, top: SHADE, bottom: -SHADE, near: 60, far: 900 }); s.updateProjectionMatrix(); light.shadow.normalBias = 0.07; { const cut_ = (2 * SHADE) / 1024, ax = Math.round(x / cut_) * cut_, az = Math.round(z / cut_) * cut_, t = above.shadow.camera; above.target.position.set(ax, y, az); above.position.set(ax + 0.01, y + 400, az); above.target.updateMatrixWorld(); Object.assign(t, { left: -SHADE, right: SHADE, top: SHADE, bottom: -SHADE, near: 1, far: 520 }); t.updateProjectionMatrix(); above.shadow.normalBias = 0.25; } light.shadow.needsUpdate = above.shadow.needsUpdate = true; return true; };
+  const moment = () => { camera.updateMatrixWorld(); all.eye.value.copy(eye); layAll(); around(); fill(); };
+  const settled = async () => { for (let calm = 0; calm < 2 && !gone;) { moment(); calm = asker.waiting || want ? 0 : calm + 1; stale = true; filled = null; await new Promise((go) => { setTimeout(go, 8); }); } moment(); };
+  return {
+    say, land, renderer, scene, camera, light, all, moving, sea: land.sea, edge: 1e9, /** The sun's shadows are thrown anew with the next picture. */ shadows() { light.shadow.needsUpdate = true; }, settled, rows, lamps: [], solid: () => stops,
+    follow(x, z, now = false) { moment(); return shine(x, z, now); },
+    /** How high he stands there: on what is paved or on stilts, else on the ground. */
+    ground: (x, z, y = 0) => { const h = land.height(x, z); return land.besides(x, z) <= 0 && (y > -1.2 || h > -2.5) ? Math.max(0, h) : h; },
+    size(w, h, ratio) { renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); },
+    /** Settles once all that is seen from here is there, and the graphics card has ready what it is drawn with. */
+    async ready() { await skinned; await heavens?.ready; await settled(); await renderer.compileAsync(scene, camera); },
+    render() { renderer.info.reset(); moment(); if (fresh) shine(eye.x, eye.z, true); sky.position.copy(eye); renderer.render(scene, camera); const { calls, triangles } = renderer.info.render, { geometries: shapes, textures: pictures } = renderer.info.memory; return { calls, triangles, land: [...squares.values()].reduce((n, it) => n + (it.mesh?.visible ? it.g.index.count / 3 : 0), 0), shapes, pictures, squares: squares.size, cells: cells.size }; },
+    dispose() { gone = true; asker.dispose(); for (const it of squares.values()) it.g?.dispose(); for (const one of held) one.dispose(); if (!given) { renderer.dispose(); renderer.forceContextLoss(); } },
+  };
+};
+export { MANY };
