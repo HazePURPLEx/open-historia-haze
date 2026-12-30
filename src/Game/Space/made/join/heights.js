@@ -31,7 +31,7 @@ export const madeOver = (under, say, { towns = [], cuts }) => {
   const at = (x, y, z, fine = 0, hue = false, plain = false) => { const it = under.at(x, y, z, Math.max(fine, coarse), hue, plain), over = low ? it.high - zero : 0; if (!plain) { const much = calm(x, y, z) * (low ? step(-160, -20, over) : 1); if (much > 0) it.high += rises(x, y, z, fine, hills, towers) * much; } return it; };
   const dye = [0, 0, 0], laid = [0, 0, 0, 0], all = [0, 0, 0], skins = [0, 0, 0, 0], byte = (v) => Math.round(clamp(v) * 255);
   // (What colour its level ground has on the whole.)
-  for (let n = 0; n < SAMPLES; n += 1) { land.paint(n * 137.3, n * 211.9, 0, 1, dye); for (let k = 0; k < 3; k += 1) tone[k] += dye[k] / SAMPLES; }
+  const highs = low ? [14, 45, 90, 170, 300] : [0]; for (let n = 0; n < SAMPLES; n += 1) { land.paint(n * 137.3, n * 211.9, highs[n % highs.length], 1, dye); for (let k = 0; k < 3; k += 1) tone[k] += dye[k] / SAMPLES; }
   // The ground's colour and what it is laid with, into `dyes` and `skin` from `to`, four numbers each. `up`: how level it lies there, 1 flat. (From where its points lie far apart it is one colour, that of the picture from space.)
   const paint = (x, y, z, fine, high, up, dyes, skin, to) => {
     if (fine > (say.whole ? PAINTED * 4 : PAINTED)) { for (let n = 0; n < 3; n += 1) dyes[to + n] = byte(Math.sqrt(tone[n])); dyes[to + 3] = 255; skin[to] = 255; return; }

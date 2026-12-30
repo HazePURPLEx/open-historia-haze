@@ -38,7 +38,7 @@ export default function InCity({ station: id, under, said, onUp, onEnd }) {
   useEffect(() => { if (world && !stays) latest.current.onEnd(); }, [world, stays]);
   useEffect(() => {
     let gone = false; (async () => { const { city, crowd, dressed } = await under.load(), own = await dressed(); const { peopleIn } = await import("./peopleIn.js"), folk = ({ made }) => peopleIn(made, { base: BASE, assets: MAKER_BASE, dressed: own }), hour = hourNow(); if (gone) return;
-      setIts({ city, options: { base: BASE, hour: lightAt(hour), clock: hour, graphics: GRAPHICS, folk, crowd: crowd({ file: packOf, residents: (made, wears) => peopleIn(made, { base: BASE, assets: MAKER_BASE, dressed: wears }) }) } });
+      setIts({ city, options: { base: BASE, hour: lightAt(hour), clock: hour, graphics: GRAPHICS, start: under.from, folk, crowd: crowd({ file: packOf, residents: (made, wears) => peopleIn(made, { base: BASE, assets: MAKER_BASE, dressed: wears }) }) } });
     })().catch((error) => { console.warn("[city]", error); if (!gone) latest.current.onEnd(); }); return () => { gone = true; };
   }, [under]);
   const began = useCallback(() => setReady(true), []); if (!its || !row) return null;
