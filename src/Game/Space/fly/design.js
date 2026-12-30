@@ -85,8 +85,8 @@ export const designMade = (design) => ({ paints: paintsOf(design), open: openOf(
 } });
 export const designShip = (design, how = {}) => { const { paints, make } = designMade(design); return createShip(design.hull, { ...how, paints, make }); };
 
-// His design as scene.js takes a ship to fly (craftOf there). Blades that would hide a gun of another ship never close further than they stand in the designer.
-export const craftOfDesign = (design, world) => ({ key: `design-${designKey(design)}`, row: rowOf(design, world), make: () => {
+// His design as scene.js takes a ship to fly (craftOf there). `hull`: which of the four it is built on, for how much it holds in a battle (battle/battle.js). Blades that would hide a gun of another ship never close further than they stand in the designer.
+export const craftOfDesign = (design, world) => ({ key: `design-${designKey(design)}`, hull: design.hull, row: rowOf(design, world), make: () => {
   const ship = designShip(design), least = design.gun === "beam" ? 0 : openOf(design); return { ...ship, set: (how) => ship.set({ ...how, open: Math.max(least, how.open || 0) }) };
 } });
 
