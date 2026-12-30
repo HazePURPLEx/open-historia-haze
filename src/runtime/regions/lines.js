@@ -16,7 +16,7 @@ const isOne = (world, row) => row?.kind === "country" && clean(row.in) && mapKno
 const both = (world, row, { country, date, his = false, chat = false }) => {
   const { push, problem } = regionPushOf(world, row, { country, his, date });
   if (!push) return { problem };
-  const known = Object.hasOwn(PARTS, row.part) && !Number.isFinite(push.to), stat = known ? statPushOf({ ...row, to: "" }, { places: [country], home: country, date, his, chat }).push : null;
+  const known = Object.hasOwn(PARTS, row.part) && !Number.isFinite(push.to), stat = known ? statPushOf({ ...row, place: country, to: "" }, { places: [country], home: country, date, his, chat }).push : null;
   return { region: push, stat: stat ? { ...stat, share: Math.round(shareOf(world, push.region, date) * 1000) / 1000, what: stat.what || `In ${tableProvince(push.region).name}` } : null };
 };
 // A skip's: { regions, stats, rest, refused: [{ line, why, his }] }.

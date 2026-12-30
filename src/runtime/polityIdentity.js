@@ -21,6 +21,7 @@
 
 import COUNTRY_NAMES from "./generated/countryNames.js";
 import OFFICIAL_COUNTRY_CODES_BY_NAME from "./generated/officialCountryAliases.js";
+import { plainCountry } from "./countrySaid.js";
 import { toCountryName } from "./ownerNames.js";
 import { lookedUp } from "./worldLookups.js";
 import { nameKey } from "../../server/nameKey.js";
@@ -469,5 +470,8 @@ const scriptedIdentity = (world, value) => {
     ...(Array.isArray(world?.ownerCodes) ? world.ownerCodes : []),
     ...Object.values(record(world?.regionOwnershipOverrides)),
   ]);
-  return owners.has(key) ? key : "";
+  if (owners.has(key)) return key;
+  // "the United States", "the UK": the country of that plain name.
+  const plain = plainCountry(key);
+  return plain && plain !== key ? scriptedIdentity(world, plain) : "";
 };

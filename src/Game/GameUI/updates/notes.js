@@ -53,6 +53,23 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  {
+    id: "2026-12-called-by-any-name",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Called by any name",
+        items: [
+          "The United States, the UK, Holland: a country is now the same country however your Advisor or the story writes it. An army you sent against \"the United States\" could stay at home before.",
+          "Standing to lead \"the Labour Party\" no longer founds a second Labour Party.",
+          "What happens in \"the North East\" or in \"Yorkshire, United Kingdom\" is felt there, and in the whole country.",
+          "On the Net, \"banks and power\" are both of them, and religions find \"Leeds, United Kingdom\" on the map.",
+          "What you do for a side in secret stays secret when your Advisor writes \"Yes.\" with a full stop.",
+        ],
+      },
+    ],
+  },
   // Game/PoliticalMap/PoliticalMap.jsx BARS, alongRow; whereLeft.js startOver; runtime/space/age/worthNow.js gainsSaid; governmentPortfolio.css.
   {
     id: "2026-12-names-clear-of-the-bars",
