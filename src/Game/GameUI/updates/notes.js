@@ -86,6 +86,94 @@ const NEW_UPDATES = [
       },
     ],
   },
+  {
+    id: "2026-12-twelve-broader-faces",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Twelve more women in the Editor",
+      items: [
+        "Twelve more women, from 38 to 58, are in the Editor: Bettina, Carmela, Ernestine, Farah, Folasade, Henrike, Imelda, Junghee, Marguerite, Nasreen, Rosalie and Sachiko. They have broader faces.",
+      ],
+    }],
+  },
+  // tools/scene-maker-heads/made/recipes.json: woman-36-east-asian-243, 242, 244, woman-43-white-230, and five more (docs/integration/heads/nine-faces-mended.md).
+  {
+    id: "2026-12-three-faces-mended",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Three more faces in the Editor are mended",
+      items: [
+        "Veronica, Xiulan and Rukmini no longer have a small dark crack beside the nose. They are still themselves, with a slightly different nose.",
+      ],
+    }],
+  },
+  // Game/Space/walk/walk.css, fly/battle/battle.css.
+  {
+    id: "2027-01-keys-out-of-the-way",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "In a small window nothing lies over your buttons or your aim",
+      items: [
+        "When you walk about, the row that says what the keys do no longer lies over \"Your equipment\", \"Map\", \"Menus\" and \"Leave\".",
+        "In a fight in space it no longer lies over your own ship and what you aim at. It stands along the bottom, or at the top right when a fleet is with you.",
+        "In a large window everything is where it was.",
+      ],
+    }],
+  },
+  // Reports 247, 249: runtime/phoneLife.js paidByTheDay, paragonsLedgerTab.jsx.
+  {
+    id: "2027-01-gifts-and-royalties",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Your Bank counts your royalties",
+      items: [
+        "What you make a year, and how long your money lasts, now count the royalties on what you gave the world, what a lover pays you and what your trading AIs earn. The money itself always came in.",
+        "As the Paragon, an invention that isn't out yet no longer says it was given away. It says how it is to be released.",
+      ],
+    }],
+  },
+  // GameUI/window/MoreButton.jsx, hudDock.js phoneDock, stats.jsx failedSheets.
+  {
+    id: "2026-12-more-on-a-phone",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Playing as a country on a phone",
+      items: [
+        "A new button, More, on the bar of a phone: Laws, Government, You, People, Business, Plan and Science are behind it. Before, a phone had no way to them.",
+        "When the AI's answer for a country's Economy page could not be used, the page waits for you to press Try again. It no longer asks the AI again each time you open it.",
+      ],
+    }],
+  },
+  // Game/Space/hideout: cave, town, yard, build, light, ways, hide, rooms.
+  {
+    id: "2027-01-hideout-smoothly",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "The pirates' hideout opens smoothly",
+      items: [
+        "Going aboard the pirates' hideout made the game stand still again and again, twice for three seconds. Now it is made ready beside the picture you see, and the longest stop is a fifth of that.",
+        "What stands there is the same as before.",
+      ],
+    }],
+  },
+  {
+    id: "2026-12-told-in-full",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "The end of a front, told in full",
+      items: [
+        "When a front ends, its report says from whom each town was taken, and which towns each side lost.",
+        "On You, long names of jobs, studies, powers and injuries are shown in full.",
+      ],
+    }],
+  },
   // Game/Space/open/height.js, open/tiles.js, open/glacier.js.
   {
     id: "2027-01-ice-from-high",
