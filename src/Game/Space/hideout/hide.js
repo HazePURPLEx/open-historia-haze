@@ -16,7 +16,7 @@ import { castFor, createCrowd } from "./crowd.js";
 import { lightSteps } from "./light.js";
 import { createMade, lit } from "./made.js";
 import { createRock } from "./rock.js";
-import { createShips } from "./ships.js";
+import { createShips, shipsReady } from "./ships.js";
 import { DECK, townSteps } from "./town.js";
 import { BERTHS, yardSteps } from "./yard.js";
 
@@ -47,7 +47,7 @@ export const createHide = async ({ house, beyond = null, craft = null, who = nul
   const stuff = createMade(all), shades = town.folk.map(({ at, turn }) => ({ at, turn, wide: 0.42, deep: 0.36 }));
   scene.add(createRock(all, await between(cave.skin()))); const built = await between(works.finish()); await put(built, stuff, 0);
   for (const [set, reach] of [["crates", 150], ["metal", 90], ["goods", 80]]) { const from = await partsOf(set), rows = town.parts.filter((one) => one.set === set && from.get(one.name)).map((one) => ({ ...one, part: from.get(one.name) })); if (!rows.length) continue; for (const name of new Set(rows.map((one) => one.name))) things.push({ shape: from.get(name).shape, rows: rows.filter((one) => one.name === name) }); if (set !== "metal") for (const { at, turn, scale, low, part } of rows) if (low) shades.push({ at, turn, wide: part.size[0] * scale, deep: part.size[2] * scale }); const its = from.stuff(); its.metalness = 0.35; await put(await between(heapSteps(rows)), lit(its, all, { key: `part-${set}`, more: set === "goods" ? WORN + DULL : WORN }), reach); }
-  await breathe(); const arms = createArms(all, town.arms); await breathe(); scene.add(arms.group, createShips(all, yard.ships), createShades(shades), createGlows(all, town.lamps), ...createAir(all, town.smoke, seconds));
+  await shipsReady(yard.ships); const arms = createArms(all, town.arms); await breathe(); scene.add(arms.group, createShips(all, yard.ships), createShades(shades), createGlows(all, town.lamps), ...createAir(all, town.smoke, seconds));
   const standing = [], stand = (one, { x, y, z, turn }, worn) => { const own = createStanding(one.make), done = new Set(); own.legs(1); own.group.scale.setScalar(METRES); own.group.position.set(x, y + own.stand * METRES, z); own.group.rotation.y = turn; own.group.traverse((mesh) => { if (mesh.isMesh && mesh.visible && mesh.material.isMeshStandardMaterial && !done.has(mesh.material)) { done.add(mesh.material); if (worn && mesh.material.map) mesh.material.color.set(worn); lit(mesh.material, all, { key: "own" }); } }); scene.add(own.group); own.group.updateMatrixWorld(true); standing.push(own); return own; };
   await breathe(); const his = craft && stand(craft, BERTHS.own); for (const [n, one] of BERTHS.others.entries()) { await breathe(); stand(craftOf("raptor"), one, ["#c08a62", "#a2968a"][n % 2]); } await breathe();
   if (who) { const names = who(town.folk, yard.stalls); town.folk.forEach((one, n) => { one.who = names[n] || null; }); }

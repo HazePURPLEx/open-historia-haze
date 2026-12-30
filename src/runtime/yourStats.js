@@ -66,6 +66,8 @@ export const toNextLevel = (value) => { const next = LEVELS[levelOf(value)]; ret
 // One thing he does may build a bar and a life both. From nothing to the top in six months at a steady go of it (his word, 2026-12-25: "Lets say it
 // takes 6 month ti max"; pace.py of the plan counts it). Three figures are for a small, a middling and a large one.
 export const BUILDS = Object.freeze({
+  // (A job and a course from the page Work and study each build one bar of these: workAndStudy.js. A job beside another builds it by half.)
+  jobMonth: { fitness: 2, intellect: 2, charm: 2, connections: 2, business: 2, leadership: 2, politicalInfluence: 2 }, courseTaken: { fitness: 5, charm: 5, connections: 5, business: 5, leadership: 5, politicalInfluence: 5 },
   training: { fitness: 1.3 }, fightWon: { fitness: 4, warlord: 2 },
   study: { intellect: 1.3 }, course: { intellect: 5 }, research: { intellect: 5 }, built: { intellect: [2, 4, 8] },
   met: { charm: 1 }, dateKept: { charm: 1.5 }, grownClose: { charm: 4 },
@@ -324,6 +326,7 @@ export const herDoes = (world, key) => {
 };
 // What builds it, in his words, the most first: [{ say, by }], `by` as text ("+1.3", "+2 to +8").
 const SAID = {
+  jobMonth: "A month in a job that builds it", courseTaken: "A course in it finished",
   training: "A session at the gym", fightWon: "A street fight won", study: "A study session", course: "A course finished", research: "A technology found", built: "Something you built, by its size",
   met: "Somebody met", dateKept: "A date or a plan kept with somebody", grownClose: "Somebody grown close", metPowerful: "Somebody powerful met", favourOwed: "A favour owed to you", dealKept: "A deal kept to its end", monthPaid: "A month with every bill paid",
   dealSigned: "A deal signed, by its size", businessUp: "A business up a stage, bought or opened abroad", businessSold: "A business sold, or on the stock market", companyMonth: "A month your companies run", leadingMonth: "A month leading people, by how many", manager: "A first hire, or a manager",

@@ -5,6 +5,7 @@
 import { PMTiles, Protocol, SharedPromiseCache } from "pmtiles";
 import { resolveRegionName } from "./regionNameFixes.js";
 import { logDebugEvent } from "./debugLog.js";
+import { doing } from "./freezeLog.js";
 import { resolvePolityIdentity, resolveStockCountryCode } from "./polityIdentity.js";
 import { mergeStockAndDeclaredPolities } from "./countryList.js";
 import { WholeFileSource } from "./wholeFileSource.js";
@@ -1206,7 +1207,13 @@ export const publishJsonWriteBatch = (entries, { emitEvents = true } = {}) => {
   return list.map((entry) => entry.value);
 };
 
-export const writeJson = async (
+/** Saves one of the game's files. While it is put into words, sent and taken back, a freeze is told as one of saving (freezeLog.js). */
+export const writeJson = async (...of) => {
+  const saved = doing("saving");
+  try { return await writeOne(...of); } finally { saved(); }
+};
+
+const writeOne = async (
   url,
   data,
   {

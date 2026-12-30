@@ -53,7 +53,7 @@ Not tested: a real graphics card and so the real speed, a phone, a whole flight 
 ## Not asked for
 
 Tells the AI: none.
-Blocks or limits: nobody walks through the big rocks and the pieces of ice (`solid` in `walk/scatter.js`). People walk through the trunks of the new trees until the owner has said what they want: one switch, `TRUNKS`, in the same file.
+Blocks or limits: nobody walks through the big rocks and the pieces of ice (`solid` in `walk/scatter.js`). The trunks of the three new trees stop who walks as well (the owner's yes, 30 Dec): `trunk`, in the same file.
 
 Added beyond "assets": land of its own in place of the shared hills, new ground for ice, salt, lava and black rock, waves on the seas of these worlds, loose stones in the planet's own colour, and trees from other worlds on green ones.
 
@@ -128,11 +128,18 @@ Branch `worlds/ordinary-planets-landings`, on top of the one above. One planet o
 - **Bright green patches up the feet of cliffs.** That was the sea itself: at a point of the net standing far out of the water its sheet was set 60 m under the ground, so between two points it climbed the cliff. `levelAt` in `open/tiles.js` keeps it level under the land. This holds for every world with water.
 - **Landing places under water.** The eye worlds are drawn with a sea and land of their own by the graphics card (`fly/oddWorld.js` `groundOf`), as the home worlds are, and 84 of them had one to four landing places under it. They stand in `runtime/space/age/homeLandings.js` now, with two bays of TRAPPIST-1 and Wolf 1061. `scripts/space-age/home-landings/make.mjs` looks over these worlds too. Tests in node don't see this land. **Not covered:** eye worlds at the countless stars between the regions, which are made as he comes near and stand in no list. There the ship is put on the nearest dry ground, as before.
 
-Tree trunks: nobody is stopped by them yet, that waits for the owner's answer.
-
 Seen and left: `make.mjs` still names the red shore of Alpha Centauri's fourth world. By the map it lies in the sea, but the place is raised out of it (`towns` in `open/height.js`): he lands and walks there in the built game. From 1,000 to 100 km up a bank of thin cloud over Groombridge 34 II ends in a straight line; that is how the cloud map is drawn there, on every world that uses it.
 
 Flown again in the built game with the newest `try/editor`: down to Lacaille 9352 V from 560 km (craters and white stay until about 10 km, below that its own land takes over; pink at 5 km was the evening sun) and over the sea of Groombridge 34 II down to 700 m (no lines on the water). That way led over no lake, so lakes were seen on the test page only.
+
+## Solid trunks, 30 Dec
+
+Branch `worlds/solid-trunks`. The trunks of the three new trees stop somebody who walks (`trunk` and `off` of `THINGS`, `clear` in `walk/scatter.js`). Measured on the shapes between knee and head: a tenth of the tree's width from the trunk's own middle, which on two of the three stands a little beside the middle of the tree. Crowns, roots and small plants stop nobody. The trees of the Earth's kind were solid already.
+
+- **Ships** land among them as before: `stands` leaves them out, and those under the ship make room for it.
+- **Nobody is shut in.** `clear` goes on until he is free of every rock and trunk, up to six times. In 24 of the thickest woods that can come up, with rocks between, no spot he can stand on is cut off from the rest (`walk/scatter.test.js` keeps six of them).
+- **One set down right on him.** After some kilometres on foot all is counted from another place and the woods round him are others. If he then stands deep in a trunk or a rock he is put beside it (`inside`, and `freed` in `land/scene.js`). For rocks that was a way to get stuck before.
+- **Cost**: asking where he can stand takes about 4 millionths of a second in a thick wood, no more than before.
 
 ## The same land from far and near, 30 Dec
 
