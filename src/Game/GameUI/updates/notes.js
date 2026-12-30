@@ -53,6 +53,25 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Game/Space/fly/battle/crates.js, Loot.jsx; runtime/space/age/loot.js
+  {
+    id: "2027-01-pirates-drop-loot",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Pirates leave loot behind",
+        items: [
+          "When a pirate ship breaks up near you it can leave containers behind. Each has a small light. Fly close to one and it comes aboard.",
+          "Inside are goods, a strongbox with credits, or a weapon or armor for your ship. A bigger ship leaves more, and a flagship always leaves a weapon or armor.",
+          "Weapons and armor come in grades from common to fabled. A card shows what each one does beside what your ship carries now.",
+          "Their base holds the largest haul. Win there and it drifts in front of you.",
+          "When your hold is full you choose what to keep and what to leave.",
+          "Fleets of yours that beat pirates without you bring a share home.",
+        ],
+      },
+    ],
+  },
   // Game/Space/zoom/zoomView.js roomFor, watches
   {
     id: "2027-01-a-world-breaks-in-full-view",

@@ -30,7 +30,7 @@
 .oh-battle-end table { border-collapse: collapse; font-variant-numeric: tabular-nums; width: 100%; }
 .oh-battle-end :is(th, td) { border-top: 1px solid var(--line); font-weight: 400; padding: .4rem 0; text-align: start; }
 .oh-battle-end th { color: #b4bec8; }
-.oh-battle-end td { padding-left: .8rem; text-align: end; white-space: nowrap; }
+.oh-battle-end td { min-width: 5.5rem; padding-left: .8rem; text-align: end; }
 .oh-battle-ask button { background: var(--gold); border: 1px solid var(--gold); border-radius: 12px; color: #14181d; cursor: pointer; font: 700 1rem Figtree, system-ui, sans-serif; min-height: 2.75rem; }
 .oh-battle-ask button[data-quiet] { background: transparent; border-color: #3f4a55; color: var(--ink); }
 .oh-battle-ask button:disabled { cursor: default; opacity: .55; }
