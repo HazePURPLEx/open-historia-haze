@@ -53,6 +53,21 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Game/Space/land/scene.js stand, send/whereTo.js, age/him.js moved, near/near.css.
+  {
+    id: "2027-01-where-your-ship-stands",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Your ship stands where you left it",
+      items: [
+        "Some worlds got land of a new shape. Where a sea now lies where you had parked your ship, it hung tilted over the water. Now it stands on the nearest dry ground.",
+        "The list of your ships said that your ship was on the ground when it was still flying round a world. It says so only when it has landed.",
+        "After you teleported home from a journey, your last order said that you stay on the Earth. Now it says that you are home.",
+        "In a small window the list of your ships and the way back to your ship no longer lie over the card of your ship.",
+      ],
+    }],
+  },
   // window/ReadFirst.jsx, power/PowerScreen.jsx, power/AreaPart.jsx, character.jsx, YourWeek.jsx.
   {
     id: "2027-01-way-to-the-events",
