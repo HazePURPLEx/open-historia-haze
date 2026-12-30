@@ -124,16 +124,16 @@ export const createGait = (kind, rows, { on = null, low = 0 } = {}) => {
       const { speed = 0, turn: spins = 0, aloft = 0 } = how, pace = Math.abs(speed) + Math.abs(spins) * reach; time += dt; going += ((pace > 0.01 ? 1 : 0) - going) * (1 - Math.exp(-5 * dt)); const { step, stands, lift, bob } = gait, k = Math.min(1.5, Math.max(0.55, pace / (step * 1.6)));
       // (Slow, it takes shorter steps, and fast, longer ones and more of them.)
       const long = step * k, swings = 1 - stands; round = (round + (dt * pace * stands) / long) % 1; const s = round * TAU, m = Math.min(1, going); root.position.copy(home); root.quaternion.identity(); root.position.y += bob * Math.sin(s * 2) * m + (!legs.length ? 0 : 0.003 * wave(1.4)) - sunk; does[kind]?.(m, s, how);
-      if (on) root.parent.updateWorldMatrix(true, false); root.updateMatrixWorld(true); const inside = root.parent ? root.parent.matrixWorld.clone().invert() : null; let low_ = 0;
+      if (on) root.parent.updateWorldMatrix(true, false); root.updateMatrixWorld(true); const inside = root.parent ? root.parent.matrixWorld.clone().invert() : null; let low_ = -1e10;
       if (legs.length) { to_.identity(); if (inside) { to_.copy(root.parent.matrixWorld); if (on) to_.premultiply(back.copy(on.matrixWorld).invert()); } to_.decompose(held, way, held2); steps(dt, how, pace, long, swings); away.copy(way).invert(); back.copy(to_).invert(); }
       for (const leg of legs) {
         const { high } = leg; if (leg.at) goal.copy(leg.at).applyMatrix4(back); else homeOf(leg, 0, 0, 0, goal); if (leg.at) face.copy(away).multiply(leg.face); else face.identity(); leg.tight = false; goal.y += high * lift * Math.max(0.7, k);
         leg.foot.copy(leg.toe).sub(leg.ankle).applyQuaternion(face).add(goal); const up_ = by[`${leg.name}a`], low = by[`${leg.name}b`], foot = by[`${leg.name}c`], over = up_.parent; over.matrixWorld.decompose(V(), p, V()); from.setFromMatrixPosition(up_.matrixWorld); if (inside) { from.applyMatrix4(inside); inside.decompose(held2, w, held3); p.premultiply(w); }
-        // (Where a foot that stands is out of its reach, the body comes down to it.)
-        if (!high && aloft <= 0) { const most_ = (leg.a + leg.b) * 0.997, flat = Math.hypot(goal.x - from.x, goal.z - from.z), tall = from.y - goal.y; if (Math.hypot(flat, tall) > most_) leg.tight = true, low_ = Math.max(low_, tall - Math.sqrt(Math.max(0, most_ * most_ - flat * flat))); }
+        // (Where a foot that stands is out of its reach, the body comes down to it, and up again as soon as all of them allow it.)
+        if (!high && aloft <= 0) { const most_ = (leg.a + leg.b) * 0.997, flat = Math.hypot(goal.x - from.x, goal.z - from.z), tall = from.y - goal.y; leg.tight = Math.hypot(flat, tall) > most_; low_ = Math.max(low_, tall - Math.sqrt(Math.max(0, (most_ * 0.985) ** 2 - flat * flat))); }
         const knee = joint(from, goal, leg.a, leg.b, leg.out); w.setFromUnitVectors(up.copy(leg.upper).normalize(), V().subVectors(knee, from).normalize()); up_.quaternion.copy(p).invert().multiply(w); const mid = V().subVectors(goal, knee).normalize(), t = new Quaternion().setFromUnitVectors(up.copy(leg.lower).normalize(), mid); low.quaternion.copy(w).invert().multiply(t); foot.quaternion.copy(t).invert().multiply(face); if (high) foot.quaternion.multiply(q.setFromAxisAngle(X, 0.35 * high));
       }
-      sunk += (Math.min(0.3 * (home.y - base), low_ ? sunk + low_ : sunk * 0.98) - sunk) * (1 - Math.exp(-14 * dt));
+      { const to = Math.min(0.3 * (home.y - base), Math.max(0, low_ > -9e9 ? sunk + low_ : 0)); sunk += (to - sunk) * (1 - Math.exp((to > sunk ? -20 : -1.5) * dt)); }
       more.ends[kind]?.(m, s, how);
     },
   };
