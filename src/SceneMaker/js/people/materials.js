@@ -84,19 +84,27 @@ const AO = (v) => /* glsl */`
 
 // What a skin can have on it besides its own colour, worked out from where on the body a point is, so that it runs on over every seam:
 // 1 freckles, 2 spots, 3 stripes, 4 scales, 5 marble, 6 veins. Gives (how much of the second colour, how deep a groove). hideSet: how much, size, shine, glow.
+// (Windows' compiler writes out every loop whose end it knows, at every place it is asked for, and stood still for six seconds over it. So the loops here go to a number it can't know, `hideStill`, which is always 0, and each kind of noise is asked for in as few places as can be.)
 export const HIDE_AT = /* glsl */`
-uniform int hideKind; uniform vec3 hideB, hideGlow; uniform vec4 hideSet; vec2 hideP;
+uniform int hideKind; uniform highp int hideStill; uniform vec3 hideB, hideGlow; uniform vec4 hideSet; vec2 hideP;
 vec3 hh(vec3 p) { p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.xxy + p.yxx) * p.zyx); }
-float hn(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); float a = 0.; for (int k = 0; k < 8; k++) { vec3 o = vec3(k & 1, (k >> 1) & 1, k >> 2), w = mix(1. - f, f, o); a += hh(i + o).x * w.x * w.y * w.z; } return a; }
-vec3 hc(vec3 p) { vec3 i = floor(p), f = fract(p); float a = 9., b = 9., id = 0.; for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) for (int z = -1; z <= 1; z++) { vec3 o = vec3(x, y, z), h = hh(i + o), d = o + h * .85 - f; float e = dot(d, d); if (e < a) { b = a; a = e; id = h.y; } else if (e < b) b = e; } return vec3(sqrt(a), sqrt(b), id); }
+float hn(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); float a = 0.; for (int k = 0; k < 8 + hideStill; k++) { vec3 o = vec3(k & 1, (k >> 1) & 1, k >> 2), w = mix(1. - f, f, o); a += hh(i + o).x * w.x * w.y * w.z; } return a; }
+vec3 hc(vec3 p) { vec3 i = floor(p), f = fract(p); float a = 9., b = 9., id = 0.; for (int k = 0; k < 27 + hideStill; k++) { vec3 o = vec3(k / 9, (k / 3) % 3, k % 3) - 1., h = hh(i + o), d = o + h * .85 - f; float e = dot(d, d); if (e < a) { b = a; a = e; id = h.y; } else if (e < b) b = e; } return vec3(sqrt(a), sqrt(b), id); }
 ` + SCALES_AT + /* glsl */`vec2 hideAt(vec3 p) {
-  float s = hideSet.y, back = smoothstep(.06, -.10, p.z), n = hn(p * 7. / s);
-  if (hideKind == 1) { vec3 c = hc(p * 150. / s); return vec2(smoothstep(.36, .16, c.x) * step(.45, c.z) * smoothstep(.35, .7, n + .25 * (1. - back)) * .8, 0.); }
-  if (hideKind == 2) { vec3 c = hc(p * 21. / s); float r = .20 + .30 * c.z; return vec2(smoothstep(r + .05, r - .05, c.x + (n - .5) * .16) * (.82 + .18 * back), 0.); }
-  if (hideKind == 3) { float side = abs(p.x) * 9., w = (p.y * 58. + side * 1.6 * sign(back + .5) + (n - .5) * 7.) / s, k = abs(fract(w / 3.1416) - .5) * 2.; return vec2(smoothstep(.50, .60, k * (.80 + .35 * hn(p * 16. / s + 3.))) * (.84 + .16 * back), 0.); }
-  if (hideKind == 4) { vec3 c = hc(p * vec3(1., .72, 1.) * 78. / s); float e = c.y - c.x; return vec2(.35 + .65 * c.z * smoothstep(.25, .8, n), smoothstep(.16, .02, e)); }
-  if (hideKind == 5) { vec3 q = p * 6. / s; float m = hn(q + 2.2 * vec3(hn(q + 3.1), hn(q + 7.7), hn(q + 11.3))); return vec2(smoothstep(.38, .62, m), 0.); }
-  vec3 q = p * 11. / s; q += .9 * vec3(hn(q * 1.3), hn(q * 1.3 + 5.), hn(q * 1.3 + 9.)); float e = .06, a = hn(q), g = length(vec3(hn(q + vec3(e, 0., 0.)), hn(q + vec3(0., e, 0.)), hn(q + vec3(0., 0., e))) - a) / e, v = abs(a - .5) / max(g, .35), u = abs(hn(q * 2.3 + 4.) - .5); return vec2(max(smoothstep(.060, .018, v), .55 * smoothstep(.016, .003, u)), 0.);
+  float s = hideSet.y, back = smoothstep(.06, -.10, p.z), n = hn(p * 7. / s), m = 0.; vec3 c = vec3(0.), q = p, w = vec3(0.), g = vec3(0.); vec2 to = vec2(0.);
+  if (hideKind < 3 || hideKind == 4) c = hc((hideKind == 1 ? p * 150. : hideKind == 2 ? p * 21. : p * vec3(1., .72, 1.) * 78.) / s);
+  else {
+    if (hideKind == 3) q = p * 16. / s + 3.;
+    else { bool marble = hideKind == 5; q = p * (marble ? 6. : 11.) / s; for (int k = 0; k < 3 + hideStill; k++) { vec3 on = vec3(k == 0, k == 1, k == 2); w += on * hn(marble ? q + dot(on, vec3(3.1, 7.7, 11.3)) : q * 1.3 + dot(on, vec3(0., 5., 9.))); } q += (marble ? 2.2 : .9) * w; }
+    for (int k = 0; k < (hideKind > 5 ? 5 : 1) + hideStill; k++) { vec3 on = vec3(k == 1, k == 2, k == 3); float one = hn(k == 4 ? q * 2.3 + 4. : q + on * .06); if (k == 0) m = one; else if (k == 4) n = one; else g += on * (one - m); }
+  }
+  if (hideKind == 1) to.x = smoothstep(.36, .16, c.x) * step(.45, c.z) * smoothstep(.35, .7, n + .25 * (1. - back)) * .8;
+  else if (hideKind == 2) { float r = .20 + .30 * c.z; to.x = smoothstep(r + .05, r - .05, c.x + (n - .5) * .16) * (.82 + .18 * back); }
+  else if (hideKind == 3) { float side = abs(p.x) * 9., v = (p.y * 58. + side * 1.6 * sign(back + .5) + (n - .5) * 7.) / s, k = abs(fract(v / 3.1416) - .5) * 2.; to.x = smoothstep(.50, .60, k * (.80 + .35 * m)) * (.84 + .16 * back); }
+  else if (hideKind == 4) to = vec2(.35 + .65 * c.z * smoothstep(.25, .8, n), smoothstep(.16, .02, c.y - c.x));
+  else if (hideKind == 5) to.x = smoothstep(.38, .62, m);
+  else { float v = abs(m - .5) / max(length(g) / .06, .35), u = abs(n - .5); to.x = max(smoothstep(.060, .018, v), .55 * smoothstep(.016, .003, u)); }
+  return to;
 }`;
 const HIDE = /* glsl */`
 varying vec3 vRest; uniform float aged, freckled, carved, lively; uniform sampler2D lines; uniform vec3 beautyAt; uniform vec4 scarAt; vec4 oldS;` + HIDE_AT;

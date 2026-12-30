@@ -6,3 +6,9 @@ export const madeReady = (renderer, list, scene, camera) => {
   const all = { traverse: (take) => list.forEach(take), traverseVisible: () => {} };
   try { return renderer.compileAsync(all, camera, scene).then(() => {}, () => {}); } catch (error) { console.warn("made ready", error); return Promise.resolve(); }
 };
+/** Settles once the pictures `list` is drawn with are in the graphics card: they go there one at a time, with a breath between, and not all of them the first time it is drawn. Asked once `madeReady` has settled, as only then is it known which are wanted. */
+export const picturesReady = async (renderer, list, gone = () => false) => {
+  const all = new Set(), take = (value) => { if (value?.isTexture && !value.isRenderTargetTexture && value.image) all.add(value); else if (Array.isArray(value)) value.forEach(take); };
+  for (const mesh of list) for (const material of [mesh.material].flat()) { const { uniforms = {}, currentProgram: made } = renderer.properties.get(material); if (made?.isReady()) for (const { id } of made.getUniforms().seq) take(uniforms[id]?.value); }
+  for (const picture of all) { if (gone()) return; renderer.initTexture(picture); await new Promise((done) => { setTimeout(done, 0); }); }
+};
