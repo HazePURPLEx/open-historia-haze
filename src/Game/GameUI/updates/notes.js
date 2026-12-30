@@ -62,6 +62,7 @@ const NEW_UPDATES = [
       title: "Many more people in the Editor",
       items: [
         "Nineteen more women, from 33 to 57, are in the Editor: Aoife, Edith, Esther, Giselle, Hoshiko, Hyunjoo, Layla, Ludmila, Monique, Octavia, Padma, Philomena, Ratna, Roxana, Sarita, Suling, Ursula, Wanjiru and Yolanda. They have bolder features: strong noses, long or square jaws, high cheekbones.",
+        "Twelve more women, from 38 to 58, are in the Editor: Bettina, Carmela, Ernestine, Farah, Folasade, Henrike, Imelda, Junghee, Marguerite, Nasreen, Rosalie and Sachiko. They have broader faces.",
       ],
     }],
   },
