@@ -14,7 +14,7 @@ import { isProperty } from "../../property.js";
 import { ruleNumber } from "../../rules/numbers.js";
 import { withThe } from "../../withThe.js";
 import { placeSaid } from "../places.js";
-import { pay } from "../program.js";
+import { payCredits } from "./credits.js";
 import { starsIn } from "./farStars.js";
 import { REGION_COUNT } from "./galaxyShape.js";
 import { isGone } from "./gone.js";
@@ -51,7 +51,7 @@ export const chartPrice = (world) => Math.round((ruleNumber(world, "g-charts-cos
 /** { world, star } or { world, problem }. */
 export const withChart = (world, player, when) => {
   const star = nextChart(world, when.date); if (!star) return { world, problem: "There is no chart you haven't got." };
-  const paid = pay(world, player, chartPrice(world), "A star chart", when.date);
+  const paid = payCredits(world, player, chartPrice(world), "A star chart", when.date);
   return paid.problem ? { world, problem: paid.problem } : { world: withAgeOn(paid.world, when.date, (age) => ({ charts: { ...age.charts, [star]: when.date } })), star };
 };
 

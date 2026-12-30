@@ -224,7 +224,7 @@ export const countriesPart = {
     if (happened.length) next = withAge(next, (age) => told(age, ...happened));
     return { world: next, happened };
   },
-  month: (world, date) => (world?.hisSpace?.age?.countries ? dealsOf(world, "", date).filter((one) => !one.free).map((one) => ({ key: `deal:${one.kind}`, name: `${one.country}: ${KINDS[one.kind].label.toLowerCase()}`, amount: KINDS[one.kind].month })) : []),
+  month: (world, date) => (world?.hisSpace?.age?.countries ? dealsOf(world, "", date).filter((one) => !one.free).map((one) => ({ key: `deal:${one.kind}`, name: `${one.country}: ${KINDS[one.kind].label.toLowerCase()}`, amount: KINDS[one.kind].month, home: true })) : []),
   moved: (was, now) => {
     const before = countriesIn(was), after = countriesIn(now), rows = [], key = (one) => `${one.country}:${one.name || one.kind}:${one.on || one.since}`, had = (all) => new Map(all.map((one) => [key(one), one]));
     const given = had(before.given), deals = had(before.deals), no = had(before.no);

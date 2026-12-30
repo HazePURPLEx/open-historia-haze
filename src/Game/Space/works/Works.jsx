@@ -8,7 +8,7 @@ import { REACHING, workDone } from "../../../runtime/space/age/workDone.js";
 import { knownHere } from "./worksSaid.js";
 import { useIntoView } from "../intoView.js";
 import { planWork } from "../zoom/worksOn.js";
-import { daySaid, moneySaid, spanSaid } from "../spaceView.js";
+import { creditSaid, daySaid, spanSaid } from "../spaceView.js";
 import { devModeOn } from "../../../runtime/devMode.js";
 import { WorkPicture } from "./WorkPicture.jsx";
 import "./works.css";
@@ -29,7 +29,7 @@ export function WorksHere({ world, when, said, at, part = "" }) {
         <WorkPicture one={one} /><h3>{one.name}</h3><p>{one.says}</p><p className="oh-work-brings">{one.brings}</p>
         {devModeOn(world) ? <p className="oh-space-under">Dev mode is on: it costs nothing and is ready at once.</p> : <>
           <div className="oh-space-line"><span>It takes</span><b>{spanSaid(one.months * MONTH)}</b></div>
-          <div className="oh-space-line"><span>It costs</span><b>{moneySaid(one.month)} a month, {moneySaid(one.price)} in all</b></div>
+          <div className="oh-space-line"><span>It costs</span><b>{creditSaid(one.month)} a month, {creditSaid(one.price)} in all</b></div>
         </>}
         <button type="button" ref={begin} className="oh-space-go" disabled={said.busy} onClick={() => void said.write((was) => withWork(was, one.key, where, when))}>Build it here</button>
         <p className="oh-space-under">There is only ever one.{devModeOn(world) ? "" : " A month you can't pay it stands still, and nothing is lost."}</p>
@@ -40,7 +40,7 @@ export function WorksHere({ world, when, said, at, part = "" }) {
       {one.status === "done" ? <><p className="oh-work-brings">{one.brings}</p>{one.key === "library" && <Reading {...{ world, when, said }} />}</> : <>
         <div className="oh-galaxy-share" role="img" aria-label={`${Math.round(((one.paid || 0) / one.months) * 100)}% built`}><i style={{ width: `${Math.max(1, ((one.paid || 0) / one.months) * 100)}%` }} /></div>
         <div className="oh-space-line"><span>Finished in</span><b>{spanSaid(one.left * MONTH)}</b></div>
-        <div className="oh-space-line"><span>It costs you</span><b>{moneySaid(one.month)} a month</b></div>
+        <div className="oh-space-line"><span>It costs you</span><b>{creditSaid(one.month)} a month</b></div>
         {one.still && <p className="oh-space-no">{`It has stood still since ${daySaid(one.still)}: there wasn't the money for it. It goes on by itself once there is.`}</p>}
       </>}
     </div>)}

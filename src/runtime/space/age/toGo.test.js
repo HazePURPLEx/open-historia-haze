@@ -6,7 +6,7 @@ import { stepNow, toGo } from "./toGo.js";
 import { withResearch } from "./tree.js";
 
 const DAY = "2016-01-04", ME = "Zed Smith", when = { date: DAY, round: 1 };
-const world = ({ found = [], ...hisSpace } = {}) => ({ person: { name: ME, home: "United Kingdom", at: "Leeds", stats: [{ key: "fortune", label: "Fortune", kind: "currency", decimals: 2, minimum: 0 }], values: { fortune: 0 } }, character: { settings: { fortuneStat: "fortune" }, builds: [], identities: [], businesses: [] }, regionOwnershipOverrides: {}, wars: [], hisSpace: { on: DAY, ...hisSpace, age: { on: DAY, tree: { found: found.map((name) => ({ name, on: "2015-01-01" })) }, ...hisSpace.age } } });
+const world = ({ found = [], ...hisSpace } = {}) => ({ person: { name: ME, home: "United Kingdom", at: "Leeds", stats: [{ key: "fortune", label: "Fortune", kind: "currency", decimals: 2, minimum: 0 }], values: { fortune: 0 } }, character: { settings: { fortuneStat: "fortune" }, builds: [], identities: [], businesses: [] }, regionOwnershipOverrides: {}, wars: [], hisSpace: { on: DAY, ...hisSpace, age: { credits: 0 / 1000, on: DAY, tree: { found: found.map((name) => ({ name, on: "2015-01-01" })) }, ...hisSpace.age } } });
 const names = (steps) => steps.map((one) => one.tech || one.key);
 
 test("a new player: two finds, a launch site and a ship, and the first find to press", () => {

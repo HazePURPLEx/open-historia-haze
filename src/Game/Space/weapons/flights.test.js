@@ -11,7 +11,7 @@ import { actsBegun, weaponsSeen } from "./onMap.js";
 const HIM = "Ann Bell", DAY = "2070-01-01", when = { date: DAY, round: 3 }, WARP = ["Torch Engine", "Warp One"].map((name) => ({ name, on: "2060-01-01" }));
 const world = (weapons, { dev = false, tree = [], ...age } = {}) => ({
   person: { name: HIM, home: "United Kingdom", stats: [{ key: "fortune", label: "Fortune", kind: "currency", decimals: 2, minimum: 0 }], values: { fortune: 9e13 } }, character: { settings: { fortuneStat: "fortune" } }, ...(dev ? { devMode: { on: true } } : {}),
-  science: { discoveries: ["Rocketry", "Fusion Engine"].map((name) => ({ name, date: "2020-01-01" })) }, hisSpace: { on: DAY, age: { on: DAY, tree: { found: tree }, weapons, ...age } },
+  science: { discoveries: ["Rocketry", "Fusion Engine"].map((name) => ({ name, date: "2020-01-01" })) }, hisSpace: { on: DAY, age: { credits: 9e10, on: DAY, tree: { found: tree }, weapons, ...age } },
 });
 const gun = (more = {}) => ({ id: "weapon-1", kind: "sunderer", name: "The Sunderer", at: "sun", since: "2060-01-01", on: "2061-01-01", ...more });
 const press = (from, on, key = "do") => { const its = moverOf(from, HIM, { page: "", pick: "weapon-1" }, when).sees(on); return { its, done: its.acts?.find((one) => one.key === key)?.change(from) }; };

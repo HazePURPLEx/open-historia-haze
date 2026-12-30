@@ -91,11 +91,11 @@ export const mostOf = (world, at, key, date) => {
 };
 
 // --- Changing money -----------------------------------------------------------------------------------------------------------------------------------------
-/** Money of home into credits (`many` of them), or with `back` credits into money of home, wherever there is a market. { world } or { world, problem }. */
-export const withChanged = (world, player, { at, many, back = false }, when) => {
-  const credits = Math.floor(Number(many) || 0), money = credits * creditWorth(world); if (!doesAt(world, at, when.date).includes("market")) return { world, problem: "Nobody changes money here." }; if (credits < 1) return { world, problem: "Choose how much." };
+/** Money of home into credits (`many` of them), or with `back` credits into money of home, wherever he is. { world } or { world, problem }. */
+export const withChanged = (world, player, { many, back = false }, when) => {
+  const credits = Math.floor(Number(many) || 0), money = credits * creditWorth(world); if (credits < 1) return { world, problem: "Choose how much." };
   if (back) { const out = withCreditsOut(world, credits); return out.problem ? { world, problem: `You have ${creditsSaid(creditsOf(world))}.` } : { world: withMoneyIn(out.world, player, { amount: money, text: `${creditsSaid(credits)} changed`, date: when.date }).world }; }
-  const paid = pay(world, player, money, `${creditsSaid(credits)} for the markets in space`, when.date); return paid.problem ? { world, problem: paid.problem } : { world: withCreditsIn(paid.world, credits) };
+  const paid = pay(world, player, money, `${creditsSaid(credits)} for space`, when.date); return paid.problem ? { world, problem: paid.problem } : { world: withCreditsIn(paid.world, credits) };
 };
 
 /** The markets that pay well for a good, his own star's first and then by name, `here` left out: [{ id, name }]. */

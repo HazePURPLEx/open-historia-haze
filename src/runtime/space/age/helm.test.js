@@ -12,7 +12,7 @@ const HIM = "Rowan Marsh", DAY = "2030-01-01", when = (date) => ({ date, round: 
 const world = (fleet = {}, age = {}) => ({
   person: { name: HIM, home: "United Kingdom", stats: [{ key: "fortune", label: "Fortune", kind: "currency", decimals: 2, minimum: 0 }], values: { fortune: 9e10 } },
   character: { settings: { fortuneStat: "fortune" } }, science: { discoveries: ["Rocketry", "Fusion Engine", "Life Support"].map((name) => ({ name, date: "2020-01-01" })) },
-  hisSpace: { on: DAY, age: { colonies: [{ id: "colony-1", name: "Ares", place: "mars", people: 60 }], fleets: [{ id: "fleet-1", name: "First Fleet", ships: { cruiser: 2, freighter: 2 }, at: "earth", ...fleet }], ...age } },
+  hisSpace: { on: DAY, age: { credits: 9e10 / 1000, colonies: [{ id: "colony-1", name: "Ares", place: "mars", people: 60 }], fleets: [{ id: "fleet-1", name: "First Fleet", ships: { cruiser: 2, freighter: 2 }, at: "earth", ...fleet }], ...age } },
 });
 const sent = () => withOrder(world(), HIM, "fleet-1", { do: "go", to: "mars" }, when(DAY)).world;
 const fleet = (its) => fleetNamed(its, "fleet-1");

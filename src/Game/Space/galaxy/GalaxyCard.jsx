@@ -11,7 +11,7 @@ import { starSaid } from "../../../runtime/space/age/pirates.js";
 import { engineNeeds } from "../../../runtime/space/age/starMap.js";
 import { leftWith } from "../../../runtime/space/age/theirs.js";
 import { useDiplomaticMapState } from "../../Map/useDiplomaticView.js";
-import { moneySaid } from "../spaceView.js";
+import { creditSaid } from "../spaceView.js";
 import { NextRaids } from "../weapons/AtWork.jsx";
 import { AllWeapons } from "../weapons/Weapons.jsx";
 import { AllWorks } from "../works/Works.jsx";
@@ -26,7 +26,7 @@ export function GalaxyCard({ world, when, said, go, onTree }) {
   return <>
     <article>
       <h3>{!sum.begun ? `None of its ${REGION_COUNT} regions is yours yet` : sum.begun === REGION_COUNT ? (sum.full === REGION_COUNT ? "All of it is yours, and full" : `Your people are in every region, ${sum.full} of them full`) : `${sum.begun - gone} of ${REGION_COUNT} regions yours`}</h3>
-      {sum.begun > 0 ? <p>{manySaid(sum.worlds)} {sum.worlds === 1 ? "world" : "worlds"} with your people on them{sum.brings > 0 && <>, <b>{moneySaid(sum.brings)}</b> a month</>}.</p>
+      {sum.begun > 0 ? <p>{manySaid(sum.worlds)} {sum.worlds === 1 ? "world" : "worlds"} with your people on them{sum.brings > 0 && <>, <b>{creditSaid(sum.brings)}</b> a month</>}.</p>
         : <p>Your first region begins by itself, for nothing, where you settled another star first.{waits ? <> It needs {waits.says}: you have {waits.has}.</> : null}</p>}
       {gone > 0 && <p>{gone === 1 ? "One region more rules itself now, and trades with you." : `${gone} regions more rule themselves now, and trade with you.`}</p>}
       {!sum.begun && needs && <button type="button" className="oh-win-quiet" onClick={() => onTree(needs)}>{`See what ${needs} takes`}</button>}

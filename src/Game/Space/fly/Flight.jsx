@@ -226,8 +226,8 @@ export default function Flight({ said, player, go, bars, onEnd, aboard, city: vi
     const turn = (now) => {
       if (gone) return; frame = requestAnimationFrame(turn); const real = (now - before) / 1000, dt = Math.min(0.05, Math.max(0, real)), alone = pace(real), { stage: is, mode: seat } = latest.current; before = now;
       if (seat !== "in" || is === "fight") { sounds.stop(); return; }
-      // On a slow graphics card the picture is drawn with fewer points, until it goes smoothly (sharpness.js). Before it is drawn: a new size empties the canvas, and the screen would go black for a moment.
-      if (is === "fly" && !ground.current.busy && sharp.frame(real)) size();
+      // On a slow graphics card the picture is drawn with fewer points, until it goes smoothly (sharpness.js). Before it is drawn: a new size empties the canvas, and the screen would go black for a moment. (What went into making the ground of a world he comes to isn't the card's fault, and doesn't count.)
+      if (is === "fly" && sharp.frame(real - ground.current.making)) size();
       if (is === "trip" || is === "held") { pen.clearRect(0, 0, window.innerWidth, window.innerHeight); if (fly.current.trip(alone) >= 1 && trip.current) { const covered = trip.current; trip.current = null; covered(); } }
       else if (is === "searched") { sounds.stop(); pen.clearRect(0, 0, window.innerWidth, window.innerHeight); return; }
       else if (is === "dock") { pen.clearRect(0, 0, window.innerWidth, window.innerHeight); if (fly.current.dockAt(docks.current, alone) >= 1 && docked.current) { const there = docked.current; docked.current = null; there(); } }

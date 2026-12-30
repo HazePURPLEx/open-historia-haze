@@ -10,12 +10,11 @@
 // somebody asks for it (withCrewUpToDate). Wages are paid on the 1st of a month out of the player's money. No AI call. Every number is a rule (rules/numbers.js SHIP_CREW). Pure.
 import { ageOn } from "../../ages.js";
 import { normalizeCircle, withPerson } from "../../circle.js";
-import { wholeSaid } from "../coins.js";
-import { fortuneOf } from "../purse.js";
+import { creditsWhole } from "../coins.js";
 import { addGameDays } from "../../gameDates.js";
 import COUNTRY_NAMES from "../../generated/countryNames.js";
 import { ruleNumber } from "../../rules/numbers.js";
-import { pay } from "../program.js";
+import { payCredits, spaceHolds } from "./credits.js";
 import { addsOf, afterFight, afterJob, afterMonth, crewTold, forHire as offered, JOBS } from "./crew.js";
 import { OWN_DESIGN } from "./design.js";
 import { everAboard, everNamed, namesIn, tidyName } from "./named.js";
@@ -125,15 +124,15 @@ const listed = (names) => (names.length > 1 ? `${names.slice(0, -1).join(", ")} 
 const monthOn = (world, player, date) => {
   const rows = [], paid = new Set(); let next = world; const dead = new Set(normalizeCircle(world.circle).people.filter(({ status }) => status === "dead").map(({ id }) => id));
   for (const one of hisCrew(world)) if (one.circle && dead.has(one.circle)) next = change(next, one.id, () => ({ left: { on: date, how: "died", fleet: "" } }), date);
-  const all = hisCrew(next), holds = fortuneOf(next, player); let left = Number.isFinite(holds) && holds !== null ? holds : Infinity, wages = 0; for (const one of all) if (one.pay <= left) { left -= one.pay; wages += one.pay; paid.add(one.id); }
-  if (wages) next = pay(next, player, wages, "Your crew's wages", date).world;
+  const all = hisCrew(next), holds = spaceHolds(next, player); let left = Number.isFinite(holds) && holds !== null ? holds : Infinity, wages = 0; for (const one of all) if (one.pay <= left) { left -= one.pay; wages += one.pay; paid.add(one.id); }
+  if (wages) next = payCredits(next, player, wages, "Your crew's wages", date).world;
   const tell = (one, says) => { const done = say(next, one, date, says); next = done.world; rows.push(done.row); };
   for (const ship of [...new Set(all.map((one) => one.ship))]) {
     const was = all.filter((one) => one.ship === ship), name = shipCalled(next, ship), { crew, news } = afterMonth(next, was, { date, paid: ({ id }) => paid.has(id) }); next = kept(next, crew, date);
     const took = news.filter(({ what }) => what === "mutiny").map(({ id }) => was.find((one) => one.id === id));
     for (const { id, what } of news) {
       const one = was.find((it) => it.id === id); if (what === "mutiny") continue; if (what !== "robbed") { tell(one, SAID[what](one)); continue; }
-      const has = fortuneOf(next, player), sum = Number.isFinite(has) && has !== null ? Math.max(0, Math.floor((has * ruleNumber(next, "s-robs")) / 100)) : 0; if (sum) next = pay(next, player, sum, `Taken by ${one.name}`, date).world; tell(one, sum ? `${one.name} has left the ship with ${wholeSaid(sum)} of yours` : SAID.left(one));
+      const has = spaceHolds(next, player), sum = Number.isFinite(has) && has !== null ? Math.max(0, Math.floor((has * ruleNumber(next, "s-robs")) / 100)) : 0; if (sum) next = payCredits(next, player, sum, `Taken by ${one.name}`, date).world; tell(one, sum ? `${one.name} has left the ship with ${creditsWhole(sum)} of yours` : SAID.left(one));
     }
     if (took.length) {
       // (His own design is drawings, and no one ship that could be taken: then they only go. Nor can anybody take a ship they aren't on.)

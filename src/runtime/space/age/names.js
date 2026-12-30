@@ -8,15 +8,15 @@
 //   loyalty        what they began with, what he answered, and the months that went by
 //
 // No AI call. The same in one long skip and in many short ones. Every number is a rule on the Rules & AI page (rules/numbers.js PEOPLE_ALOFT). Pure.
-import { coined } from "../coins.js";
+import { credited } from "../coins.js";
 import { ageOn } from "../../ages.js";
 import { normalizeCircle, withPerson } from "../../circle.js";
 import { addGameDays, diffGameDays } from "../../gameDates.js";
 import COUNTRY_NAMES from "../../generated/countryNames.js";
 import { ruleNumber } from "../../rules/numbers.js";
 import { placeName } from "../places.js";
-import { pay } from "../program.js";
 import { colonyBy } from "./colony.js";
+import { payCredits } from "./credits.js";
 import { fleetNamed, fleetsOf, priceOfShips, withFleet, withOrder, withShips } from "./fleets.js";
 import { governorAt, postOf, postsOf, withFreed, withPost } from "./governed.js";
 import { homesUnder, postName } from "./governors.js";
@@ -34,7 +34,7 @@ import { leftWith } from "./theirs.js";
 import { choicesOf, nextNewsDay } from "./waits.js";
 
 const DEEDS_KEPT = 40, YEAR = 365.25, month1 = (date) => `${date.slice(0, -2)}01`, nextMonth = (from) => month1(addGameDays(month1(from), 32));
-const pounds = coined((value) => (value >= 1e9 ? `${Number((value / 1e9).toPrecision(3))}bn` : value >= 1e6 ? `${Number((value / 1e6).toPrecision(3))}m` : `${Math.round(value).toLocaleString("en-GB")}`));
+const credits = credited((value) => (value >= 1e9 ? `${Number((value / 1e9).toPrecision(3))}bn` : value >= 1e6 ? `${Number((value / 1e6).toPrecision(3))}m` : `${Math.round(value).toLocaleString("en-GB")}`));
 const last = (name) => name.split(" ").at(-1), bounded = (value) => Math.max(0, Math.min(100, value));
 const the = (name) => (/^(the|a|an) |'s /i.test(name) ? name.replace(/^The /, "the ") : `the ${name}`);
 const change = (world, id, to, date = "") => withAgeOn(world, date, (age) => ({ names: namesIn(age).map((one) => (one.id === id ? tidyName({ ...one, ...to(one) }) : tidyName(one))) }));
@@ -87,7 +87,7 @@ const governorNext = (world, day) => {
 };
 
 // --- What they ask -----------------------------------------------------------------------------------------------------------------------------------
-const doneOf = (world, player, amount, text, when) => { const paid = pay(world, player, amount, text, when.date); return paid.problem ? paid : { world: paid.world }; };
+const doneOf = (world, player, amount, text, when) => { const paid = payCredits(world, player, amount, text, when.date); return paid.problem ? paid : { world: paid.world }; };
 // The nearest star nobody of his has seen that their fleet can reach from where it is.
 const starFor = (world, fleet, date) => { for (const { key } of [...STARS].sort((a, b) => a.ly - b.ly)) { if (key === "sun" || seenOn(world, key) || starNamed(key).hidden) continue; const at = worldsRound(key).find((one) => !isGone(world, one.key)); if (at && starOf(fleet.leg?.to || fleet.at) !== key && roadOn(world, fleet.leg?.to || fleet.at, at.key, date)) return { name: starNamed(key).name, to: at.key }; } return null; };
 /** What one of them would ask for on a day: { says, costs, does, act(world, when) }, or null while there is nothing to ask for. */
@@ -98,10 +98,10 @@ export const wishOf = (world, player, one, date) => {
       if (!knows(world, "Cruisers", date)) return null; const into = fleet?.id || fleetNamed(world, postOf(world, post).guard)?.id || "";
       return { says: `wants a Cruiser of ${its} own to fight with`, costs: priceOfShips(world, "cruiser", 1, "earth", date), does: fleet ? `One more Cruiser for ${the(fleet.name)}` : `A Cruiser to keep ${postName(world, post)} safe`, act: (was, when) => withShips(was, player, { what: "cruiser", ...(into ? { fleet: into } : { post }) }, when) };
     }
-    case "home": { const costs = million("p-home"); return { says: `wants ${pounds(costs)} spent on ${one.from}, back home`, costs, does: `${one.from} has schools and houses of it`, act: (was, when) => doneOf(was, player, costs, `${one.from}, for ${one.name}`, when) }; }
+    case "home": { const costs = million("p-home"); return { says: `wants ${credits(costs)} spent on ${one.from}, back home`, costs, does: `${one.from} has schools and houses of it`, act: (was, when) => doneOf(was, player, costs, `${one.from}, for ${one.name}`, when) }; }
     case "name": { const called = `${last(one.name)}'s Fleet`; return !fleet || one.had || fleet.name === called ? null : { says: `wants ${the(fleet.name)} to carry ${its} name`, costs: 0, does: `It is called ${called} from now on`, act: (was, when) => withFleet(was, player, { id: fleet.id, name: called }, when) }; }
     case "star": { const star = fleet && starFor(world, fleet, date); return star ? { says: `wants to take ${the(fleet.name)} to ${star.name}, where nobody has been`, costs: 0, does: `${fleet.name} leaves what it does now, and goes there`, act: (was, when) => withOrder(was, player, fleet.id, { do: "go", to: star.to }, when) } : null; }
-    case "money": { const costs = million("p-money"); return { says: `wants ${pounds(costs)} for ${self}`, costs, does: `It is for ${ob} to spend`, act: (was, when) => doneOf(was, player, costs, `For ${one.name}`, when) }; }
+    case "money": { const costs = million("p-money"); return { says: `wants ${credits(costs)} for ${self}`, costs, does: `It is for ${ob} to spend`, act: (was, when) => doneOf(was, player, costs, `For ${one.name}`, when) }; }
     case "quiet": return { says: "wants to stop, and go home for good", costs: 0, goes: true, stay: million("p-money"), does: `${fleet ? the(fleet.name).replace(/^./, (a) => a.toUpperCase()) : postName(world, post).replace(/^./, (a) => a.toUpperCase())} needs somebody else then`, act: (was, when) => ({ world: withGone(was, one.id, "home", when.date).world }) };
     default: return null;
   }

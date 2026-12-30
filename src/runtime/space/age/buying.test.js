@@ -3,7 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { fortuneOf } from "../../character.js";
-import { creditsOf } from "./credits.js";
+import { creditsOf, withCreditsIn } from "./credits.js";
 import { holdOf, holdUsed, withLoaded } from "./hold.js";
 import { bringsOf, costOf, marketAt, mostOf, priceAt, withBought, withChanged, withSold } from "./buying.js";
 import { withShips, yardsOf } from "./fleets.js";
@@ -36,11 +36,11 @@ test("a price moves as he trades, buying and selling again at one place brings n
 test("ore he dug and loot he found sell at a market, whoever put it aboard", () => {
   const now = withLoaded(rich(0), { key: "curio", many: 2, from: "pirates" }).world, got = withSold(now, { at: "station-1", key: "curio", many: 2 }, when); assert.equal(got.many, 2); assert.equal(creditsOf(got.world), got.brings); assert.ok(got.brings > 6000);
 });
-test("money of home becomes credits and credits money of home, at one rate, where there is a market", () => {
-  const got = withChanged(game(), ME, { at: "station-1", many: 2500 }, when).world; assert.equal(creditsOf(got), 2500); assert.equal(fortuneOf(got, ME), 4.75e7); const back = withChanged(got, ME, { at: "station-2", many: 2500, back: true }, when).world; assert.equal(creditsOf(back), 0); assert.equal(fortuneOf(back, ME), 5e7);
-  assert.match(withChanged(game(), ME, { at: "station-3", many: 1 }, when).problem, /Nobody/); assert.match(withChanged(game(), ME, { at: "station-1", many: 60000 }, when).problem, /you have/); assert.match(withChanged(got, ME, { at: "station-1", many: 2501, back: true }, when).problem, /2,500 cr/);
+test("money of home becomes credits and credits money of home, at one rate, wherever he is", () => {
+  const got = withChanged(game(), ME, { many: 2500 }, when).world; assert.equal(creditsOf(got), 2500); assert.equal(fortuneOf(got, ME), 4.75e7); const back = withChanged(got, ME, { many: 2500, back: true }, when).world; assert.equal(creditsOf(back), 0); assert.equal(fortuneOf(back, ME), 5e7);
+  assert.match(withChanged(game(), ME, { many: 60000 }, when).problem, /you have/); assert.match(withChanged(got, ME, { many: 2501, back: true }, when).problem, /2,500 cr/);
 });
 test("a game from before there were credits opens, with loads he paid for in the old money", () => {
   const old = game(); old.hisSpace.age.pilot.hold = [{ key: "people", many: 5, paid: 3e6, from: "station-2" }]; const row = marketAt(old, "station-1", DAY).find((one) => one.key === "people"); assert.equal(row.has, 5); assert.equal(row.paid, 0); assert.ok(creditsOf(withSold(old, { at: "station-1", key: "people", many: 5 }, when).world) > 0);
 });
-test("a Twin wheel of his has a yard for the ships of his fleets", () => { const now = game({}, 1e13); assert.ok(yardsOf(now, DAY).some((one) => one.at === "station-2")); assert.ok(!yardsOf(now, DAY).some((one) => one.at === "station-1")); const got = withShips(now, ME, { what: "scout", many: 1, at: "station-2" }, when); assert.ok(!got.problem || /first/.test(got.problem), got.problem); });
+test("a Twin wheel of his has a yard for the ships of his fleets", () => { const now = withCreditsIn(game(), 1e6); assert.ok(yardsOf(now, DAY).some((one) => one.at === "station-2")); assert.ok(!yardsOf(now, DAY).some((one) => one.at === "station-1")); const got = withShips(now, ME, { what: "scout", many: 1, at: "station-2" }, when); assert.ok(!got.problem || /first/.test(got.problem), got.problem); });

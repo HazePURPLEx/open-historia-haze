@@ -22,7 +22,7 @@ import { LeaderChoice, PersonAsk } from "./people/People.jsx";
 import { PersonFace } from "./people/PersonFace.jsx";
 import { StandAsk, StandHead } from "./people/Stands.jsx";
 import { standsNow } from "../../runtime/space/age/stands.js";
-import { daySaid, moneySaid } from "./spaceView.js";
+import { creditSaid, daySaid, moneySaid } from "./spaceView.js";
 import "./green.css";
 import "./countries.css";
 import "./choices.css";
@@ -64,7 +64,7 @@ function Dig({ one, world, when, said, answer }) {
   return <>
     <h3>They made two finds at <span data-no-translate="">{one.name}</span></h3>
     <p>Which do they dig first? The other follows in a year by itself.</p>
-    {one.finds.map((key) => <button type="button" className="oh-win-row oh-space-find" key={key} disabled={said.busy} onClick={() => answer(key)}><span>{FINDS[key].name}</span><em>{findSaid(findBrings(world, one.about, key, when.date), moneySaid)}</em></button>)}
+    {one.finds.map((key) => <button type="button" className="oh-win-row oh-space-find" key={key} disabled={said.busy} onClick={() => answer(key)}><span>{FINDS[key].name}</span><em>{findSaid(findBrings(world, one.about, key, when.date), creditSaid)}</em></button>)}
   </>;
 }
 function Faction({ one, world, when, said, answer, onFactions }) {
@@ -103,7 +103,7 @@ function Rich({ one, world, said, answer, always }) {
   const { money, given, shared } = richBrings(world, one), people = (many) => many.toLocaleString("en-GB");
   return <>
     <h3>{RICH[one.find]} was found at <span data-no-translate="">{one.name}</span></h3>
-    <p>People of <span data-no-translate="">{one.other.name}</span> found it, and both say it is theirs. It brings you {moneySaid(money)} whatever you say.</p>
+    <p>People of <span data-no-translate="">{one.other.name}</span> found it, and both say it is theirs. It brings you {creditSaid(money)} whatever you say.</p>
     {[one.about, one.other.id].some((id) => factionAt(world, id)) && <p>Those who speak for themselves think better of you for getting it, and worse for losing it.</p>}
     {[[one.about, one.name], [one.other.id, one.other.name]].map(([id, name], n) => <button type="button" className="oh-win-row oh-space-find" key={id} disabled={said.busy} onClick={() => answer(id)}><span>It belongs to <span data-no-translate="">{name}</span></span><em>{people(given[n])} more people go to live there</em></button>)}
     <button type="button" className="oh-win-row oh-space-find" disabled={said.busy} onClick={() => answer("share")}><span>They share it</span><em>{people(shared[0])} more people go to <span data-no-translate="">{one.name}</span>, and {people(shared[1])} to <span data-no-translate="">{one.other.name}</span></em></button>

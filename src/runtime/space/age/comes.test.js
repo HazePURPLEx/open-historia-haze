@@ -14,7 +14,7 @@ import { starOf } from "./stars.js";
 const DAY = "2060-01-01", HIM = "Zed Smith", STAR = starOf(homeOf("hurn"));
 const world = (age, rules = {}) => ({
   person: { home: "United Kingdom", stats: [{ key: "fortune", label: "Fortune", kind: "currency", decimals: 2, minimum: 0 }], values: { fortune: 1e12 } }, character: { settings: { fortuneStat: "fortune" } }, science: { discoveries: [] },
-  hisSpace: { on: DAY, site: { name: "Unst", lng: 0, lat: 60, own: true }, bases: [], age: { on: DAY, colonies: [], tree: { found: [] }, ...age } }, ...rules,
+  hisSpace: { on: DAY, site: { name: "Unst", lng: 0, lat: 60, own: true }, bases: [], age: { credits: 1e12 / 1000, on: DAY, colonies: [], tree: { found: [] }, ...age } }, ...rules,
 });
 const run = (from, days, step = days) => { let next = from, at = DAY; for (let done = 0; done < days; done += step) { const to = addGameDays(at, Math.min(step, days - done)); next = JSON.parse(JSON.stringify(settleSpace(next, HIM, at, to).world)); at = to; } return next; };
 const REGION = { regions: { 5: { begun: "2055-06-10", at: 0, by: "ark" } } }, metOn = (now) => otherBy(now, "hurn")?.met || "";

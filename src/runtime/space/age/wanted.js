@@ -8,11 +8,11 @@
 // Nothing is taken from anybody by itself. Its numbers are on the Rules & AI page (rules/numbers.js SPACE_JOBS). Nothing here is told to the AI. Pure.
 import { addGameDays } from "../../gameDates.js";
 import { ruleHolds, ruleNumber } from "../../rules/numbers.js";
-import { pay } from "../program.js";
+import { payCredits } from "./credits.js";
 import { placesNow, priceBy } from "./law.js";
 import { partyOf, YOU } from "./parties.js";
 import { ownShipPrice } from "./pilot.js";
-import { poundsSaid } from "./pirates.js";
+import { sumSaid } from "./pirates.js";
 import { ageOf, told, withAge, withAgeOn } from "./record.js";
 
 const NUMBER = Object.freeze({ found: "j-price-caught", caught: "j-price-caught", raid: "j-price-raid" }), NEVER = "9999-12-31";
@@ -24,13 +24,13 @@ export const withPriceSet = (world, party, what, date) => {
   const more = two((ownShipPrice(world) * ruleNumber(world, NUMBER[what])) / 100), who = party && party !== YOU ? partyOf(world, party) : null; if (!who || !more) return { world, row: null };
   const had = priceBy(world, party, date), at = placesNow(world, date).filter((one) => one.party === party).sort((a, b) => b.people - a.people || a.id.localeCompare(b.id))[0];
   const job = { id: `price:${party}`, kind: "hunt", from: party, at: at?.id || "", why: { what, id: party }, on: date, until: ruleHolds(world, "j-price-years") ? addGameDays(date, Math.max(1, Math.round(ruleNumber(world, "j-price-years") * 365.25))) : NEVER, state: "open", by: "", goal: { do: "down", target: YOU }, pays: { money: more + (had?.pays.money || 0) }, law: "", marks: [] };
-  const row = { on: date, what: "price", id: party, says: `${who.name} ${had ? "raised the price on your head to" : "put a price on your head,"} ${poundsSaid(job.pays.money)}` };
+  const row = { on: date, what: "price", id: party, says: `${who.name} ${had ? "raised the price on your head to" : "put a price on your head,"} ${sumSaid(job.pays.money)}` };
   return { world: withAge(world, (age) => ({ jobs: [...others(age.jobs, party), job], ...told(age, row) })), row };
 };
 /** The player pays it, from wherever they are: { world } or { world, problem }. */
 export const withPricePaid = (world, player, party, { date }) => {
   const job = priceBy(world, party, date); if (!job) return { world, problem: "There is no price on your head there any more." };
-  const paid = pay(world, player, job.pays.money, `The price on your head, to ${partyOf(world, party)?.name || "its owner"}`, date); if (paid.problem) return { world, problem: paid.problem };
+  const paid = payCredits(world, player, job.pays.money, `The price on your head, to ${partyOf(world, party)?.name || "its owner"}`, date); if (paid.problem) return { world, problem: paid.problem };
   return { world: withAgeOn(paid.world, date, ({ jobs }) => ({ jobs: others(jobs, party) })) };
 };
 /** What there is for the history of changes, from two records (parts.js `moved`). */

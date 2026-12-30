@@ -22,7 +22,7 @@ import { boardsOn, JobBoard, LoadsAboard, PricesOnYou, YourJobs } from "../JobBo
 import { NextUp } from "../NextUp.jsx";
 import { GreatDay } from "../people/Legend.jsx";
 import { ShipPicture } from "../ships/ShipPicture.jsx";
-import { daySaid, moneySaid, shipSaid } from "../spaceView.js";
+import { creditSaid, daySaid, moneySaid, shipSaid } from "../spaceView.js";
 import { NewStation, StationsHere } from "../stations/StationsHere.jsx";
 import { TakeBack } from "../TakeBack.jsx";
 import { YourShip } from "../YourShip.jsx";
@@ -31,7 +31,7 @@ import { Own } from "../ownSaid.jsx";
 import { beingBuilt, doing, earthPage, jobsFor, leftSaid } from "./earthSaid.js";
 import "./earthPanel.css";
 
-const number = new Intl.NumberFormat("en-GB"), cost = (price) => (price > 0 ? moneySaid(price) : "Free"), from = (price, more = "") => (price > 0 ? `From ${moneySaid(price)}${more}` : "Free");
+const number = new Intl.NumberFormat("en-GB"), cost = (price) => (price > 0 ? moneySaid(price) : "Free"), from = (price, more = "", say = moneySaid) => (price > 0 ? `From ${say(price)}${more}` : "Free");
 const Photo = ({ of, large = false }) => <img className={large ? "oh-earth-view" : undefined} src={`${import.meta.env.BASE_URL}space-age/${of}.webp`} alt="" draggable={false} />;
 const Ship = ({ world, kind }) => <span className="oh-earth-ship"><ShipPicture kind={kind} long={150} high={76} design={designOf(world)} /></span>;
 
@@ -53,7 +53,7 @@ function Overview({ world, player, when, said, map, go, onPage, onTree, onFactio
     </article>)}</div></section>}
     <section><small>What you have here</small><div className="oh-earth-tiles">
       {ship ? <Tile picture={ship.kind === OWN_DESIGN ? <Ship world={world} kind="cruiser" /> : <Photo of={`own-ships/${ship.kind}`} />} name={shipNamed(world, ship.kind).name} his={ship.kind !== OWN_DESIGN} says={here ? "Your own ship" : shipSaid(world, date) || "Your own ship. It isn't here now."} act={here ? (map.inShip ? "Back to your ship" : "Fly") : "Open"} main={here} off={here && said.busy} onAct={() => (here ? map.fly() : onPage("ship"))} />
-        : <Tile picture={<Photo of="own-ships/orionis" />} none name="No ship of your own yet" says="Fly it yourself, round the Earth and to the planets" act={ownShipCosts(world) > 0 ? `Choose one, ${moneySaid(ownShipCosts(world))}` : "Choose one"} onAct={() => onPage("ship")} />}
+        : <Tile picture={<Photo of="own-ships/orionis" />} none name="No ship of your own yet" says="Fly it yourself, round the Earth and to the planets" act={ownShipCosts(world) > 0 ? `Choose one, ${creditSaid(ownShipCosts(world))}` : "Choose one"} onAct={() => onPage("ship")} />}
       {all > 0 && <Tile picture={<Photo of="earth/satellites" />} name={all === 1 ? "1 satellite" : `${number.format(all)} satellites`} says={jobs.map(([key, { label }]) => (does[key] ? `${label}: ${does[key]}` : label)).join(". ")} act="Open" onAct={() => onPage("satellites")} />}
       {stations.map((each) => <Tile key={each.id} picture={<Photo of={`stations/${each.size}`} />} name={each.name} his says={`Space station, ${number.format(each.people || 0)} ${each.people === 1 ? "person lives" : "people live"} there`} act="Open" onAct={() => onPage("stations", each.id)} />)}
       {site && <Tile picture={<Photo of="earth/launch-site" />} name={site.name} his says={site.own ? "Your own launch site" : "You rent a place on rockets here"} act="Open" onAct={() => onPage("launch")} />}
@@ -61,9 +61,9 @@ function Overview({ world, player, when, said, map, go, onPage, onTree, onFactio
     </div></section>
     <section><small>Build something new</small><div className="oh-earth-tiles">
       <Tile picture={<Photo of="earth/satellites" />} name="Satellites" says="Internet, phones, weather or watching" price={from(satellitesUp(world, 1, date).price, ", up today")} act="Choose" onAct={() => onPage("satellites")} />
-      <Tile picture={<Photo of="stations/wheel" />} name="Space station" says="People live there and ships dock at it" price={open.length ? from(Math.min(...open.map(({ price }) => price))) : plans[0].lacks ? `Needs ${plans[0].lacks}` : ""} act="Choose" onAct={() => onPage("stations", "", "station")} />
+      <Tile picture={<Photo of="stations/wheel" />} name="Space station" says="People live there and ships dock at it" price={open.length ? from(Math.min(...open.map(({ price }) => price)), "", creditSaid) : plans[0].lacks ? `Needs ${plans[0].lacks}` : ""} act="Choose" onAct={() => onPage("stations", "", "station")} />
       {!site?.own && <Tile picture={<Photo of="earth/launch-site" />} name="Launch site" says="Your own rockets leave from it" price={rides ? "Needs Rocketry" : cost(priceOf.pad())} act="Choose" onAct={() => onPage("launch", "", "site")} />}
-      <Tile picture={<Ship world={world} kind="freighter" />} name="Ships" says="Fleets for war, trade and settlers" price={dock ? (freighter > 0 ? `${one.label}: ${moneySaid(freighter)}, ${one.days} days` : "Free") : "Needs the Orbital Dock"} act="Choose" onAct={() => go({ page: "fleets", pick: "yard" })} />
+      <Tile picture={<Ship world={world} kind="freighter" />} name="Ships" says="Fleets for war, trade and settlers" price={dock ? (freighter > 0 ? `${one.label}: ${creditSaid(freighter)}, ${one.days} days` : "Free") : "Needs the Orbital Dock"} act="Choose" onAct={() => go({ page: "fleets", pick: "yard" })} />
     </div></section>
     <div className="oh-earth-parts"><NextUp {...{ world, player, when, go, onTree }} here="orbit" most={2} /></div>
   </>;
