@@ -4,7 +4,8 @@
 import { BufferAttribute, BufferGeometry, Color, DirectionalLight, Frustum, HemisphereLight, InstancedBufferGeometry, InstancedInterleavedBuffer, InterleavedBuffer, InterleavedBufferAttribute, Matrix4, Mesh, PCFShadowMap, PerspectiveCamera, Scene, Sphere, Vector3, WebGLRenderer } from "three";
 import { paintArt } from "./art.js";
 import { createAsker } from "./asked.js";
-import { cloudLook, domeOf, grainOf, hungIn, landLook, seaLook, sharedOf, skyLook, thingLook, thingShade } from "./look.js";
+import { heavensOn } from "./heavens.js";
+import { cloudLook, domeOf, grainOf, landLook, seaLook, sharedOf, skyLook, thingLook, thingShade } from "./look.js";
 import { createClouds } from "./clouds.js";
 import { shapesOf } from "./kit.js";
 import { createLand } from "./land.js";
@@ -31,7 +32,7 @@ export const createMade = ({ canvas, say, worker = beside, workers = 3, renderer
   const above = new DirectionalLight(new Color(...rgb(say.sky.shade[0])), say.sky.shade[2] * 1.15); above.castShadow = true; above.shadow.autoUpdate = false; above.shadow.mapSize.set(1024, 1024); above.shadow.bias = -0.0012; above.shadow.radius = 3.2; from.intensity = say.sky.shade[2] * 0.52; scene.add(above, above.target);
 
   // The sky.
-  const dome = domeOf(), skyM = skyLook(all, hungIn(say.sky)), sky = new Mesh(dome, skyM); sky.frustumCulled = false; sky.renderOrder = 5; scene.add(sky); held.push(dome, skyM); const cloudM = cloudLook(all), clouds = say.sky.clouds ? createClouds(say.sky.clouds, cloudM, say.seed) : null; held.push(cloudM); if (clouds) { scene.add(clouds.group); held.push(clouds); }
+  const heavens = say.sky.heavens ? heavensOn(say.sky, asker.ask) : null; if (heavens) { heavens.place(sun); held.push(heavens); } const dome = domeOf(), skyM = skyLook(all, heavens ? heavens.code : say.sky.hangs, heavens?.uniforms), sky = new Mesh(dome, skyM); sky.frustumCulled = false; sky.renderOrder = 5; scene.add(sky); held.push(dome, skyM); const cloudM = cloudLook(all), clouds = say.sky.clouds ? createClouds(say.sky.clouds, cloudM, say.seed) : null; held.push(cloudM); if (clouds) { scene.add(clouds.group); held.push(clouds); }
 
   // The land: a square is cut in four when he is near. What isn't there yet is shown by the larger square it is part of.
   const landM = landLook(all), seaM = say.sea ? seaLook(all) : null, order = [1, 2, 8].map((each) => new BufferAttribute(pieces(each), 1)), squares = new Map(), eye = camera.position; held.push(landM); if (seaM) held.push(seaM); let turn = 0, stale = true;
@@ -95,7 +96,7 @@ export const createMade = ({ canvas, say, worker = beside, workers = 3, renderer
     ground: (x, z, y = 0) => { const h = land.height(x, z); return land.besides(x, z) <= 0 && (y > -1.2 || h > -2.5) ? Math.max(0, h) : h; },
     size(w, h, ratio) { renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); },
     /** Settles once all that is seen from here is there, and the graphics card has ready what it is drawn with. */
-    async ready() { await skinned; await settled(); await renderer.compileAsync(scene, camera); },
+    async ready() { await skinned; await heavens?.ready; await settled(); await renderer.compileAsync(scene, camera); },
     render() { renderer.info.reset(); moment(); if (fresh) shine(eye.x, eye.z, true); sky.position.copy(eye); renderer.render(scene, camera); const { calls, triangles } = renderer.info.render, { geometries: shapes, textures: pictures } = renderer.info.memory; return { calls, triangles, land: [...squares.values()].reduce((n, it) => n + (it.mesh?.visible ? it.g.index.count / 3 : 0), 0), shapes, pictures, squares: squares.size, cells: cells.size }; },
     dispose() { gone = true; asker.dispose(); for (const it of squares.values()) it.g?.dispose(); for (const one of held) one.dispose(); if (!given) { renderer.dispose(); renderer.forceContextLoss(); } },
   };

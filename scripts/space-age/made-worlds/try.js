@@ -6,7 +6,7 @@ import { WORLDS } from "../../../src/Game/Space/made/worlds.js";
 import { createWalker, EYE } from "../../../src/Game/Space/walk/walker.js";
 import { inSteps } from "../../../src/Game/Space/fly/pace.js";
 
-const $ = (id) => document.getElementById(id), KEYS = { KeyW: "ahead", ArrowUp: "ahead", KeyS: "back", ArrowDown: "back", KeyA: "left", ArrowLeft: "left", KeyD: "right", ArrowRight: "right", ShiftLeft: "fast", ShiftRight: "fast", Space: "jump" }, held = {}, HERE = { liss: { x: 252, z: 38, turn: -1.5, up: 0.09 }, redland: { x: 0, z: 0, turn: -0.9, up: -0.35, high: 1400 }, greymoon: { x: -260, z: -350, turn: 2.5, up: -0.42, high: 260 } };
+const $ = (id) => document.getElementById(id), KEYS = { KeyW: "ahead", ArrowUp: "ahead", KeyS: "back", ArrowDown: "back", KeyA: "left", ArrowLeft: "left", KeyD: "right", ArrowRight: "right", ShiftLeft: "fast", ShiftRight: "fast", Space: "jump" }, held = {}, HERE = { liss: { x: 213.9, z: 30.1, turn: 1.72, up: 0.03 }, redland: { x: 0, z: 0, turn: -0.9, up: -0.35, high: 1400 }, greymoon: { x: -260, z: -350, turn: 2.5, up: -0.42, high: 260 } };
 const worker = () => new Worker(URL.createObjectURL(new Blob([window.WORKER], { type: "text/javascript" }))); let hands = worker; try { worker().terminate(); } catch { hands = null; }
 const skins = new Blob([Uint8Array.from(atob(window.SKINS), (c) => c.charCodeAt(0))], { type: "image/webp" });
 let it = null, walker = null, fly = null, frame = 0, before = 0, ratio = Math.min(window.devicePixelRatio || 1, 1.5), busy = false; const took = []; let spent = 0;

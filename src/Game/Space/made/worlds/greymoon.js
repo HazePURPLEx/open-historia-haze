@@ -2,7 +2,7 @@
 // No air, no wind, no sound. Craters from kilometres to a step wide, dust in greys, browns and rust, and a ringed planet over the horizon that lights the shadows a little. Somebody was here: a small outpost whose lamps still burn, a ship that came down hard, a crack with ice.
 export default {
   name: "The grey moon", seed: 219, base: 0, pull: 1.6,
-  sky: { airless: true, stars: 0.42, globe: { from: [23, 140], wide: 0.25, lean: 0.42, colours: ["#c99a6a", "#efe0c2", "#5f8f93"], ring: [1.32, 2.25] }, top: "#000000", rim: "#000000", warm: "#000000", far: 1e6, deep: 1e6, light: { colour: "#fff4e2", strong: 5.2, from: [17, 246] }, suns: [{ from: [17, 246], colour: "#fff3dc", wide: 0.013 }], shade: ["#8fa6c4", "#6a5a4a", 0.34] },
+  sky: { airless: true, heavens: { bodies: [{ skin: "jupiter", from: [26, 142], wide: 15, lean: 26, way: 70, spin: 0.66, rings: ["#d9c3a0", 1.34, 2.3, 0.95] }, { skin: "io", from: [41, 118], wide: 0.7, lean: 8 }], band: { lean: 62, way: 215, middle: 20, much: 1.6, heart: 1.2 }, gas: { from: [46, 205], wide: 0.42, much: 0.2, colours: ["#ff9d7a", "#4f9bb8"] } }, top: "#000000", rim: "#000000", warm: "#000000", far: 1e6, deep: 1e6, light: { colour: "#fff4e2", strong: 5.2, from: [17, 246] }, suns: [{ from: [17, 246], colour: "#fff3dc", wide: 0.013 }], shade: ["#8fa6c4", "#6a5a4a", 0.34] },
   land: [
     { shape: "rolling", high: 34, wide: 1300, turns: 6 },
     { shape: "craters", every: 3400, wide: [620, 1500], deep: 0.17, chance: 0.75, floor: 0.72, peak: 500, worn: 0.35 },
