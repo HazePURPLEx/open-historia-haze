@@ -1,7 +1,7 @@
 /*! Open Historia — the sky over a city, and what lies far off in it © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // One sum for the colour of the sky, asked by the sky itself, by glass and water that show it, and by everything far off, which fades into it. Thin air is
 // full of its world's dust and is blue only round the sun, as on Mars; thick air is ours. No air at all is black.
-import { BackSide, Color, Mesh, ShaderMaterial, SphereGeometry } from "three";
+import { BackSide, Color, Mesh, ShaderMaterial, SphereGeometry, Vector3 } from "three";
 import { step } from "../ground/land.js";
 import { createAround } from "./around.js";
 import { BANDS, EVENING } from "./evening.js";
@@ -30,14 +30,25 @@ float glint(vec3 v,vec2 g){vec3 h=normalize(v+toSun);vec2 m=h.xz/max(h.y,.02),gx
 float size=log2(clamp(sqrt(length(gx)*length(gy))*1.7,.3,400.)),k=floor(size),n=mix(waves(g,gx,gy,exp2(k)),waves(g+17.,gx,gy,exp2(k+1.)),size-k),t=mix(.66,.45,p);float calm_=smoothstep(.5,3.5,sqrt(length(gx)*length(gy))*v.y),near_=p<.004?0.:f*(smoothstep(t,t+.07,n)*24.+p*p*.9);if(calm_<=0.)return near_;
 mat2 turn_=mat2(.8,.6,-.6,.8);float fine=waves(turn_*g+5.,turn_*gx,turn_*gy,exp2(size-1.2))*.6+waves(g+9.,gx,gy,exp2(size+1.7))*.4,u=mix(.6,.47,sqrt(q)),lit=f*(q*(1.4+3.6*n)+smoothstep(u,u+.12,fine)*smoothstep(.2,.42,v.y)*sqrt(q)*8.);return mix(near_,lit/(1.+lit*.9),calm_);}`;
 const CLOUDS = `uniform sampler2D grain;uniform float broad;uniform vec3 cloudLit,cloudDim;float bank(vec2 p){p=mix(p,vec2(.8*p.x+.6*p.y,1.9*(.8*p.y-.6*p.x))*vec2(.5,1.),veils);vec2 w=vec2(seconds*.0016,seconds*.0007);float a=texture2D(grain,p*.21+w).r*.55+texture2D(grain,p*.47+w*1.6+.3).r*.27+texture2D(grain,p*1.1+w*2.+.7).g*.13+texture2D(grain,p*2.9+w*3.).g*.07;return a;}`;
-export const airOf = (bars, soil) => {
+/**
+ * What an eye that has been there for a while takes for white, as three factors for what it sees. `all`: airOf()'s, as the heavens over it have left them; `own`: an ordinary world (open/ordinary.js).
+ * There it goes by the sunlight as well, or snow under a red sun looks like sand and blue slate is brown; and on dark ground it opens wider, on snow and salt less.
+ */
+export const whiteOf = (all, soil, own = false) => {
+  const toGrey = ({ r, g, b }) => { const even = r * 0.3 + g * 0.5 + b * 0.2; return new Vector3(even / r, even / g, even / b); }, none = new Vector3(1, 1, 1), sunny = all.sunTint.value; if (own && all.airy.value.y < 0.1) return toGrey(sunny).lerp(none, 0.3);
+  const x = all.airy.value.x, white = toGrey(all.dustHigh.value.clone().lerp(all.dustLow.value, 0.5)).lerp(none, own ? 0.88 + 0.12 * x : 0.45 + 0.55 * x), strong = Math.max(white.x, white.y, white.z) - 1; if (strong > 0.35) white.lerp(none, 1 - 0.35 / strong); if (!own) return white;
+  const { r, g, b } = new Color(soil.sand); const pale = r * 0.3 + g * 0.5 + b * 0.2; return white.multiply(toGrey(sunny).lerp(none, 0.6)).multiplyScalar(1 + 0.6 * Math.max(0, 1 - pale / 0.2) - 0.22 * Math.min(1, Math.max(0, (pale - 0.4) / 0.3)));
+};
+export const airOf = (bars, soil, own = false) => {
   // (Dust hanging in the air is paler than dust on the ground.)
   const dusty = (hex, pale, bright) => new Color(hex).lerp(new Color(0.72, 0.6, 0.47), pale).multiplyScalar(bright), airy = step(0.12, 0.62, bars.air), none = soil.airless ? 1 - airy : 0;
+  // (`own`: the dust over an ordinary world (open/ordinary.js) has the colour of that world, as light as it is elsewhere, and over dark ground it is thinner: from high up nothing of a black world was seen.)
+  const light = ({ r, g, b }) => r * 0.3 + g * 0.5 + b * 0.2, hung = (pale, bright) => { const as = dusty(soil.sand, pale, bright); if (!own) return as; const its = dusty(soil.sand, 0.22, bright); return its.multiplyScalar(light(as) / light(its)); }, dim = own ? Math.min(1, 0.3 + 1.6 * light(new Color(soil.sand))) : 1;
   return {
-    dustLow: { value: dusty(soil.sand, 0.62, 1.15) }, dustHigh: { value: dusty(soil.sand, 0.5, 0.62) },
+    dustLow: { value: hung(0.62, 1.15) }, dustHigh: { value: hung(0.5, 0.62) },
     /** The light round the sun in thin air: pale blue as on Mars, or the theme's own (heavensOn.js). */ halo: { value: new Color(0.62, 0.7, 0.82) }, toSun: { value: null }, sunTint: { value: new Color(1, 0.9 + 0.03 * airy, 0.8 + 0.04 * airy) },
     // x: how much our own sky it is, y: how much sky there is at all, z: how thick it is far off, w: how many clouds
-    airy: { value: { x: airy, y: 1 - 0.985 * none, z: (0.00028 - 0.00008 * airy) * (1 - none), w: step(0.25, 0.7, bars.air) * step(0.1, 0.5, bars.water), isVector4: true } }, seconds: { value: 0 }, cloudLit: { value: new Color(1.18, 1.13, 1.05) }, cloudDim: { value: new Color(0.46, 0.52, 0.62) },
+    airy: { value: { x: airy, y: 1 - 0.985 * none, z: (0.00028 - 0.00008 * airy) * (1 - none) * (dim + (1 - dim) * airy), w: step(0.25, 0.7, bars.air) * step(0.1, 0.5, bars.water), isVector4: true } }, seconds: { value: 0 }, cloudLit: { value: new Color(1.18, 1.13, 1.05) }, cloudDim: { value: new Color(0.46, 0.52, 0.62) },
     // For somebody coming down from space (land/scene.js), all 0 on foot. x: 1 / how high the haze goes, y: how much of haze and sky is taken away, z: whether what lies behind the sky shows
     thins: { value: { x: 0, y: 0, z: 0, isVector3: true } }, late: { value: 0 },
     /** What a low sun leaves along the horizon where a world's theme says so (heavensOn.js), else nothing. (Not plain "glow": the guns he carries have that already, arms/kit.js.) */ rimGlow: { value: new Color(0, 0, 0) },
