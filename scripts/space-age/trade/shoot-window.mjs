@@ -1,0 +1,20 @@
+// The market's window by itself:   node scripts/space-age/trade/shoot-window.mjs <folder>          wide, on a card, on a phone, and what pressing does
+import fs from "node:fs";
+import http from "node:http";
+import { createRequire } from "node:module";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { build } from "esbuild";
+const here = path.dirname(fileURLToPath(import.meta.url)), root = path.resolve(here, "../../.."), out = process.argv[2] || "/tmp/trade", { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT || "playwright");
+const files = (await build({ entryPoints: [path.join(here, "window.jsx")], bundle: true, format: "esm", write: false, outdir: "/x", jsx: "transform", define: { "import.meta.env.BASE_URL": '"/"', "import.meta.env": "{}", "process.env.NODE_ENV": '"production"', "process.argv": "[]" }, loader: { ".woff2": "dataurl", ".png": "dataurl", ".webp": "dataurl", ".svg": "dataurl" }, external: ["/fonts/*"], logLevel: "error" })).outputFiles, js = files.find((one) => one.path.endsWith(".js")).text, css = files.find((one) => one.path.endsWith(".css")).text;
+const server = http.createServer((ask, answer) => { const at = ask.url.split("?")[0]; if (at === "/") { answer.setHeader("content-type", "text/html"); return answer.end('<!doctype html><meta name="viewport" content="width=device-width"><link rel="stylesheet" href="/w.css"><body style="margin:0;background:#04060a"><div id="root"></div><script type="module" src="/w.js"></script>'); } if (at === "/w.js") { answer.setHeader("content-type", "text/javascript"); return answer.end(js); } if (at === "/w.css") { answer.setHeader("content-type", "text/css"); return answer.end(css); } const file = path.join(root, "public", path.normalize(at)); if (!fs.existsSync(file)) { answer.statusCode = 404; return answer.end(); } answer.setHeader("content-type", file.endsWith("webp") ? "image/webp" : "font/woff2"); return answer.end(fs.readFileSync(file)); }).listen(0); await new Promise((go) => { server.once("listening", go); });
+fs.mkdirSync(out, { recursive: true }); const browser = await chromium.launch(), url = `http://127.0.0.1:${server.address().port}/`;
+const open = async (query, width, height) => { const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 2 }); page.on("pageerror", (e) => console.log("ERROR", e.message)); await page.goto(url + query); await page.waitForSelector(".oh-trade"); await page.waitForTimeout(400); return page; };
+const wide = await open("?at=st-moon", 1600, 900); await wide.screenshot({ path: `${out}/wide.png` });
+await wide.click(".oh-trade-row:has-text('Platinum')"); for (let n = 0; n < 5; n += 1) await wide.click(".oh-trade-beside [aria-label='One more']"); await wide.screenshot({ path: `${out}/wide-buy.png` }); await wide.click(".oh-trade-beside .oh-trade-press button:first-child"); await wide.waitForTimeout(150); await wide.screenshot({ path: `${out}/wide-bought.png` });
+const small = await open("?at=st-moon", 1100, 700); await small.screenshot({ path: `${out}/window-1100.png` });
+const card = await open("?at=st-moon&card", 1600, 900); await card.screenshot({ path: `${out}/card.png` });
+const phone = await open("?at=st-moon", 390, 844); await phone.screenshot({ path: `${out}/phone.png` }); await phone.click(".oh-trade-row:has-text('Medicine')"); await phone.waitForTimeout(500); await phone.screenshot({ path: `${out}/phone-deal.png` });
+const poor = await open("?at=st-earth&credits=0&empty", 1600, 900); await poor.screenshot({ path: `${out}/no-credits.png` });
+for (const page of [wide, small, card, phone]) console.log(await page.evaluate(() => { const a = document.querySelector("aside"); return `${innerWidth}: sideways ${a.scrollWidth - a.clientWidth}, down ${a.scrollHeight - a.clientHeight}`; }));
+await browser.close(); server.close();

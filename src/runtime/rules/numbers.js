@@ -368,6 +368,8 @@ export const SPACE_BATTLES = Object.freeze([
   part("b-drone-holds", 26, "and one is destroyed after {n} of harm.", { none: 1, high: 99999 }),
   part("b-hunted", 2, "A ship you are paid to bring down is a gunboat, with {n} small ships beside it.", { none: 0, high: 99 }),
   part("b-hurt", 12, "Ships of theirs that you brought down are missing for {n} months."),
+  part("b-loot", 100, "Pirate ships that you bring down leave containers behind: {n}% of what is usual.", { high: 999 }),
+  part("b-share", 50, "Fleets of yours that beat pirates without you bring {n}% of it home."),
 ]);
 // Rare goods in space (runtime/space/age/wares.js). A deleted one is that nothing of it happens.
 export const SPACE_GOODS = Object.freeze([
@@ -661,9 +663,13 @@ export const STATION_NUMBERS = Object.freeze([
   part("s-twin-month", 260, "A Twin wheel that is full brings its owner £{n} million a month.", { high: 99999999 }),
   part("s-fill", 24, "A new station is full after {n} months. Until then it brings less. Deleted, it is full at once.", { high: 1000 }),
   part("s-refuse", 25, "Whoever owns a station lets you in as long as they think {n} of 100 of you. Free ones take anybody. Deleted, they all do."),
-  part("s-load", 1, "In a market a load of anything costs £{n} million. Better goods, from later research, cost half as much again each time.", { high: 99999999 }),
-  part("s-cheap", 60, "Round a world that is rich in it, a load costs {n}% of that.", { none: 100, high: 99999999 }),
-  part("s-dear", 160, "Round a world that is poor in it, a load costs {n}% of that.", { none: 100, high: 99999999 }),
+  part("s-credit", 1000, "Where there is a market in space, one credit is worth £{n}. Changing costs nothing. Deleted, it is worth £1,000.", { none: 1000, high: 99999999 }),
+  part("s-load-credits", 400, "In a market in space a load of food, metal or fuel costs {n} credits. Better ones, from later research, cost half as much again each time.", { high: 99999999 }),
+  part("s-cheap", 75, "Where a load comes from, it costs {n}% of its usual price.", { none: 100, high: 99999999 }),
+  part("s-dear", 135, "Where they haven't got it, they pay {n}% of its usual price.", { none: 100, high: 99999999 }),
+  part("s-differs", 6, "Two places never ask quite the same: each price is up to {n}% higher or lower. Deleted, they do.", { none: 0, high: 90 }),
+  part("s-moves", 2, "Each load you buy makes the next one {n}% dearer there, and each one you sell makes it as much cheaper. Deleted, prices don't move.", { none: 0, high: 100 }),
+  part("s-back", 45, "Half of that has worn off after {n} days.", { none: 0, high: 99999 }),
 ]);
 // Jobs and bounties in space (runtime/space/age/jobs.js), and the hold of the ship he flies (hold.js). A deleted kind of job is never offered.
 export const SPACE_JOBS = Object.freeze([

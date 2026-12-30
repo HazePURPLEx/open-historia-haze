@@ -3,7 +3,9 @@
 import { Matrix4, Quaternion, Vector3 } from "three";
 import { METRES } from "../../../runtime/space/shipSizes.js";
 import { offRock } from "../hideout/outside.js";
-import { HARBOURS, PORT, SPUN, STATIONS } from "./look.js";
+import { docksOf, HARBOURS, platesOf, PORT, SPUN, STATIONS, uprightOf } from "./look.js";
+import { createSolid } from "./solid.js";
+import { wayRound } from "./wayIn.js";
 import { FINS, SPOKES } from "./wheel.js";
 
 const HARBOUR = (size) => -HARBOURS[size].z;
@@ -11,7 +13,7 @@ const TAU = Math.PI * 2, RIGHT = Math.PI / 180, V = (x = 0, y = 0, z = 0) => new
 // How high it hangs over the lowest a ship can fly, and how near he has to come before he can dock: beyond half of its own width.
 export const OVER = 60, REACH = 75;
 
-// What it is made of, for whoever would fly through it, in metres. `rounds`: round things about its upright axis, [from how far out, to how far out, how low, how high]; `beams`: long things that stand out from it, [the way it goes, from how far out, to how far out, half as wide, how low, how high, how far beside the axis];
+// What the smallest is made of, for whoever would fly through it, and roughly the plain ones till solid.js has worked them out, in metres. `rounds`: round things about its upright axis, [from how far out, to how far out, how low, how high]; `beams`: long things that stand out from it, [the way it goes, from how far out, to how far out, half as wide, how low, how high, how far beside the axis];
 // those of `turning` go round with its ring; `rods`: round things along z; `slabs`: [x, y, z, and half of each].
 const each = (ways, ...rest) => ways.map((way) => [way, ...rest]);
 const BUILT = Object.freeze({
@@ -32,6 +34,14 @@ export const offOf = (size, { x, y, z }, seconds = 0) => {
   return best;
 };
 
+// The same as it is really drawn, with the harbours in it: solid for whoever flies there himself (his ship brings itself in), and `open` for his ship on its way in and for whoever looks after it.
+const bodies = new Map(), backs = {}, model = V(), dock = V();
+/** What is solid of a station of that size and look (solid.js), or null for those that offOf knows by itself. */
+export const bodyOf = (size, wears = "") => { const key = `${size} ${wears}`; if (!bodies.has(key)) { const parts = size === "lair" ? null : platesOf(size, wears); bodies.set(key, parts && createSolid(parts, { cell: size === "twin" ? 6 : 4, spins: STATIONS[size].turns })); } return bodies.get(key); };
+const offHarbours = (size, p, open) => { const { y, z, r, deep } = HARBOURS[size], long = deep + 4; let best = Infinity; for (const [round, at] of docksOf(size)) { const a = round * RIGHT; dock.set(p.x * Math.cos(a) - p.z * Math.sin(a), p.y - y, p.x * Math.sin(a) + p.z * Math.cos(a) - z); const out = Math.hypot(dock.x - at, dock.y); best = Math.min(best, open ? Math.min(slab(out - r * 0.96, 0, dock.z - long / 2, r * 0.16, 1, long / 2), slab(out, 0, dock.z - long + 3, r * 1.12, 1, 3)) : slab(out, 0, dock.z - long / 2, r * 1.12, 1, long / 2)); } return best; };
+/** How far a place is from the nearest of a station: `station` { size, wears, body }. `seconds`: null for wherever its wheel may have turned to. */
+export const offStation = ({ size, body }, p, seconds = 0, open = false) => { if (!body?.ready) return offOf(size, p, seconds || 0); model.copy(p).applyQuaternion(backs[size] ||= uprightOf(size).invert()); return Math.min(body.off(model.x, model.y, model.z, seconds), offHarbours(size, p, open)); };
+
 /** Where a station hangs over a world: { at, turn }, in the flight's lengths. `up`: straight up there (one long); `r`: how far from the middle of the world. Its harbour looks west, so that whoever comes from there with the Sun behind them flies straight at it. */
 export const hangs = (up, r) => { const east = V(up.z, 0, -up.x); if (east.lengthSq() < 1e-6) east.set(1, 0, 0); east.normalize(); return { at: up.clone().multiplyScalar(r), turn: new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(up.clone().cross(east), up.clone(), east)) }; };
 /** Half of its width, in the flight's lengths. */
@@ -40,15 +50,24 @@ export const halfOf = (size) => ({ outpost: 52, wheel: 135, twin: 270, lair: 150
 export const overOf = (size) => OVER + (size === "lair" ? halfOf(size) : 0);
 
 const local = V(), way = V(), at_ = V(), STEP = 0.5;
-/** Something `r` metres round is kept out of it: moved out of whatever it touches, and it goes on along it. `one`: { at, way }, in the flight's lengths. True where it touched. */
-export const keepOff = (station, one, r, seconds) => {
-  if (one.at.distanceTo(station.at) > halfOf(station.size) * 1.6 + 30) return false; const back = station.turn.clone().invert(); let touched = false;
+/** Something `r` metres round is kept out of it: moved out of whatever it touches, and it goes on along it. `one`: { at, way }, in the flight's lengths. `last`: where it was before, in metres as the station stands, so that nothing quick goes through a wall between two pictures; it is told where it is now. True where it touched. */
+export const keepOff = (station, one, r, seconds, { last = null, open = false } = {}) => {
+  if (one.at.distanceTo(station.at) > halfOf(station.size) * 1.6 + 30) { last?.set(NaN, 0, 0); return false; } const back = station.turn.clone().invert(), here = () => local.copy(one.at).sub(station.at).applyQuaternion(back).multiplyScalar(METRES), room = (p) => offStation(station, p, seconds, open); let touched = false;
+  if (last && Number.isFinite(last.x)) {
+    here(); const far = last.distanceTo(local); way.copy(local).sub(last).divideScalar(far || 1);
+    if (far > r * 0.5 && far < 3000 && room(last) >= r * 0.5) for (let t = 0; t < far;) { at_.copy(last).addScaledVector(way, t); const free = room(at_) - r * 0.5; if (free < 0) { one.at.copy(at_).divideScalar(METRES).applyQuaternion(station.turn).add(station.at); break; } t += Math.max(free, 1); }
+  }
   for (let again = 0; again < 3; again += 1) {
-    local.copy(one.at).sub(station.at).applyQuaternion(back).multiplyScalar(METRES); const off = offOf(station.size, local, seconds); if (off >= r) break; touched = true;
-    way.set(0, 0, 0); for (const k of ["x", "y", "z"]) { at_.copy(local); at_[k] += STEP; way[k] = offOf(station.size, at_, seconds); at_[k] -= STEP * 2; way[k] -= offOf(station.size, at_, seconds); } if (way.lengthSq() < 1e-9) way.copy(local); way.normalize().applyQuaternion(station.turn);
+    here(); const off = room(local); if (off >= r) break; touched = true;
+    way.set(0, 0, 0); for (const k of ["x", "y", "z"]) { at_.copy(local); at_[k] += STEP; way[k] = room(at_); at_[k] -= STEP * 2; way[k] -= room(at_); } if (way.lengthSq() < 1e-9) way.copy(local); way.normalize().applyQuaternion(station.turn);
     one.at.addScaledVector(way, (r - off) / METRES); const into = one.way.dot(way); if (into < 0) one.way.addScaledVector(way, -into);
   }
-  return touched;
+  if (last) last.copy(here()); return touched;
+};
+/** How far one sees from `from` towards `to` before a wall of it is in between: 0 to 1. Both in the flight's lengths; `least`: how near the wall one may be, in metres. */
+export const seesTo = (station, from, to, seconds, least = 2.5) => {
+  if (from.distanceTo(station.at) > halfOf(station.size) * 1.6 + 60) return 1; const back = station.turn.clone().invert(), a = from.clone().sub(station.at).applyQuaternion(back).multiplyScalar(METRES), b = to.clone().sub(station.at).applyQuaternion(back).multiplyScalar(METRES), far = a.distanceTo(b); if (far < 1e-6) return 1; way.copy(b).sub(a).divideScalar(far);
+  for (let t = 0; t < far;) { const room = offStation(station, at_.copy(a).addScaledVector(way, t), seconds, true); if (room < least) return t / far; t += Math.max(room - least, 0.5); } return 1;
 };
 
 /** A rock stays farther off, so that none hangs before a station: its nearest side at least three and a half times its width from the middle of it. */
@@ -56,15 +75,21 @@ export const clearOf = (station, rock) => { const least = halfOf(station.size) *
 
 /** Where a ship lies when it has docked, how it comes to it, and where it is when it has just left: in metres, as the station stands. `long`: of the ship. */
 export const berthOf = (size, long) => { const { x, y, z, deep } = HARBOURS[size] || { x: 0, y: 0, z: PORT - 0.3 - long / 2, deep: 0 }, mouth = HARBOURS[size] ? z : PORT - 0.3; return { front: V(x, y, mouth - 70 - long), berth: V(x, y, deep ? z + deep * 0.5 : z), out: V(x, y, mouth - 330) }; };
-const soft = (t) => t * t * (3 - 2 * t);
-/** The ship brings itself in: from where it is to before the harbour, and then slowly straight in. Gives `step(dt)`: { at, turn, done: 0 to 1, slow }, in the flight's lengths. */
-export const createGlide = (station, { at, turn, way: going, long }) => {
-  const { front, berth } = berthOf(station.size, long * METRES), out = (v) => v.clone().divideScalar(METRES).applyQuaternion(station.turn).add(station.at), to = out(front), end = out(berth), from = at.clone(), was = turn.clone(), nose = station.turn.clone().multiply(new Quaternion().setFromAxisAngle(V(0, 1, 0), Math.PI));
-  // (A curve that begins the way he goes and ends straight before the mouth. Wherever that leads through the station it goes round it, by keepOff.)
-  const far = from.distanceTo(to), first = clamp(far / 26, 1.6, station.size === "lair" ? 14 : 6), last = 5.5, lean = far * 0.45, a = from.clone().add(going.lengthSq() > 1 ? going.clone().setLength(lean) : V(0, 0, -lean).applyQuaternion(turn)), b = to.clone().add(V(0, 0, -Math.min(lean, 60)).applyQuaternion(station.turn)); let t = 0; const now = { at: from.clone(), way: V() };
+const soft = (t) => t * t * (3 - 2 * t), NOSE = new Quaternion().setFromAxisAngle(V(0, 1, 0), Math.PI);
+// Where before the harbour the ship lines up: as far out as `front`, or nearer where something of the station stands in the way there, with room behind it to look on from.
+const lineUp = (room, size, long, r) => { const { front, berth } = berthOf(size, long), mouth = front.z + 70 + long, least = Math.min(long * 0.5 + 10, 70), one = front.clone(); let far = least; for (let d = least; d <= 70 + long; d += 2) { one.z = mouth - d; if (room(one) < r) break; far = d; } if (far < 68 + long) far = Math.max(least, far * 0.7); one.z = mouth - far; return { one, berth }; };
+/** The ship brings itself in: from where it is, round whatever of the station stands between, to before the harbour, and then slowly straight in. Gives `step(dt)`: { at, turn, done: 0 to 1, slow }, in the flight's lengths. */
+export const createGlide = (station, { at, turn: begun, long }) => {
+  const body = station.body || bodyOf(station.size, station.wears); body?.finish(); const its = { ...station, body }, room = (p) => offStation(its, p, null, true), metres = long * METRES, r = station.size === "lair" ? 50 : metres * 0.6;
+  const out = (v, to = V()) => to.copy(v).divideScalar(METRES).applyQuaternion(station.turn).add(station.at), { one: before, berth } = lineUp(room, station.size, metres, r), from = at.clone().sub(station.at).applyQuaternion(station.turn.clone().invert()).multiplyScalar(METRES);
+  const list = wayRound(room, from, before, r, station.size === "lair" ? 60 : 12), marks = [0]; for (let n = 1; n < list.length; n += 1) marks.push(marks[n - 1] + list[n].distanceTo(list[n - 1])); const whole = marks.at(-1);
+  // (How far along the way, in metres: the place there.)
+  let k_ = 0; const along = (far, to) => { while (k_ < list.length - 2 && marks[k_ + 1] < far) k_ += 1; while (k_ > 0 && marks[k_] > far) k_ -= 1; return to.copy(list[k_]).lerp(list[Math.min(k_ + 1, list.length - 1)], clamp((far - marks[k_]) / ((marks[k_ + 1] ?? whole) - marks[k_] || 1), 0, 1)); };
+  const first = clamp(whole / METRES / 26, 1.6, station.size === "lair" ? 14 : 9), last = 5.5, turn = begun.clone(), wants = new Quaternion(), looks = new Matrix4(), a = V(), b = V(), up = V(0, 1, 0), now = { at: at.clone() }; let t = 0;
   return (dt) => {
-    t += dt; const k = clamp(t / first, 0, 1), m = clamp((t - first) / last, 0, 1);
-    if (k < 1) { const u = soft(k), v = 1 - u; now.at.set(0, 0, 0).addScaledVector(from, v * v * v).addScaledVector(a, 3 * v * v * u).addScaledVector(b, 3 * v * u * u).addScaledVector(to, u * u * u); keepOff(station, now, long * METRES * 0.6, 0); } else now.at.copy(to).lerp(end, 1 - (1 - m) ** 2.2);
-    return { at: now.at, turn: was.clone().slerp(nose, soft(clamp(k * 1.15, 0, 1))), done: clamp(t / (first + last), 0, 1), slow: m };
+    t += dt; const k = clamp(t / first, 0, 1), m = clamp((t - first) / last, 0, 1), far = whole * soft(k);
+    // (Its nose goes where it flies, and at the end into the harbour.)
+    if (k < 1) { along(far, a); out(a, now.at); along(Math.min(whole, far + metres * 0.8), b); wants.copy(NOSE); if (whole - far > metres * 0.5 && b.distanceTo(a) > 1 && Math.abs(b.y - a.y) < b.distanceTo(a) * 0.98) wants.setFromRotationMatrix(looks.lookAt(a, b, up)); } else { wants.copy(NOSE); a.copy(before).lerp(berth, 1 - (1 - m) ** 2.2); out(a, now.at); }
+    turn.slerp(wants.premultiply(station.turn), 1 - Math.exp(-(k < 1 ? 3 : 4) * dt)); return { at: now.at, turn: t >= first + last ? turn.copy(station.turn).multiply(NOSE) : turn, done: clamp(t / (first + last), 0, 1), slow: m };
   };
 };
