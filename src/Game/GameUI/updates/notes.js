@@ -66,6 +66,194 @@ const NEW_UPDATES = [
       ],
     }],
   },
+  // heads 316 to 331, tools/scene-maker-heads/blend
+  {
+    id: "2027-01-sixteen-more-faces",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Sixteen more faces, some of them older",
+      items: [
+        "Seven more women are in the Editor, from 29 to 60: Doreen, Ligaya, Naima, Nawal, Oksana, Revathi and Setsuko.",
+        "Nine more men, from 28 to 56, some with softer and rounder faces: Bayu, Dawit, Eusebio, Gennaro, Harbir, Quang, Tarek, Tomasz and Winston.",
+        "They talk, smile, wear every hairstyle, hat and pair of glasses, and can be mixed with all the others.",
+      ],
+    }],
+  },
+  // heads 301 to 315, tools/scene-maker-heads/blend
+  {
+    id: "2027-01-fifteen-new-faces",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Fifteen new faces, women and men",
+      items: [
+        "Seven new women are in the Editor, from 28 to 48: Aigerim, Illari, Laleh, Ragna, Saoirse, Sina and Soomin.",
+        "Eight new men, from 25 to 58: Bataar, Caio, Karim, Lachlan, Leif, Minjae, Obinna and Sione. There are twice as many men's faces now.",
+        "Their eyes, noses, mouths, jaws and ears can be mixed with everybody else's, and new people you meet can have their faces.",
+      ],
+    }],
+  },
+  // The first head that is no human's, and the skin as a part of the mixing (docs/integration/heads/sezhira.md).
+  {
+    id: "2026-12-kessari-face",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "A lizard woman in the Editor",
+      items: [
+        "There is a new face for women: Sezhira, one of the Kessari, with golden eyes, a crown of spikes and scales from head to foot. She talks, laughs and shuts her eyes like everybody else.",
+        "Skin is new where you mix somebody's features. Give Sezhira's scales to any woman or man: face, neck, arms and body. The face underneath stays their own.",
+        "Other women can wear her eyes and her nose as well, and she can wear any woman's ears, nose, mouth or jaw. Her own mouth and jaw stay hers.",
+        "Above the faces you can now choose whose you want to see: Human or Kessari.",
+      ],
+    }],
+  },
+  // docs/integration/heads/ready-made-people.md: those that came after the first three.
+  {
+    id: "2027-01-more-ready-made-people",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "79 more people, ready to use",
+      items: [
+        "79 more people are ready to use in the Editor, under People, \"Made for you\". Each has a face, hair and clothes of their own, and you can change anything about them.",
+      ],
+    }],
+  },
+  // The families of the scenario's own people (scripts/scenarios/rise-to-power/families.mjs, runtime/family/relatives.js).
+  {
+    id: "2027-01-everybody-has-a-family",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Everybody has a family",
+      items: [
+        "Everybody you meet in Rise to Power has a family now: Clemency, Harriet, Imogen, Saskia, Katya, Ingrid, Livia, Delphine and Sir Julian have their mothers and fathers, brothers and sisters.",
+        "Delphine and Sir Julian have two small children, and Sophie has a grown stepdaughter.",
+        "Valeria has a boyfriend, and Seraphina has a girlfriend.",
+        "To see them, open the family tree and pick somebody under Another family.",
+        "The families are there in every new game. A game you have already begun stays as it is.",
+      ],
+    }],
+  },
+  // Game/Space/walk/rails.js.
+  {
+    id: "2027-01-rails-hold",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "The rails of the hanging towns hold",
+      items: [
+        "In the hanging towns of the green Liss and the Velune, a jump no longer carries you over the rail and down into nothing, with no way back up.",
+      ],
+    }],
+  },
+  // SceneMaker/js/people/heads.js vThroat (docs/integration/heads/light-through-the-face.md).
+  {
+    id: "2027-01-faces-in-better-light",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Faces in better light",
+      items: [
+        "The blue light from the window behind people no longer shines through their heads onto the side of the nose. The shine on hair, neck and shoulders is as it was.",
+      ],
+    }],
+  },
+  {
+    id: "2026-12-your-places-in-their-towns",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Your places stand in their own towns",
+        items: [
+          "A home, a company or a trip of yours in Moscow is now shown in Moscow. It was put in the middle of Siberia.",
+          "The same goes for Washington, Vienna, Birmingham, Cologne, Bath, Delhi and other towns.",
+          "A home in Cambridge in the United States is no longer taken for the one in England.",
+        ],
+      },
+    ],
+  },
+  // move/ready.js alongside
+  {
+    id: "2026-12-lying-alongside",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Two who lie down lie side by side",
+      items: [
+        "In the Editor, whoever lies down where the other one lies already now lies alongside them. Before, their legs went through each other.",
+      ],
+    }],
+  },
+  {
+    id: "2026-12-a-job-seen-ahead",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Flying a job, you see ahead",
+      items: [
+        "When you fly a job, the panel with your task keeps clear of the middle, and your speed no longer lies over the time.",
+      ],
+    }],
+  },
+  // tools/scene-maker-heads/made/make.py donor (docs/integration/heads/nose-specks.md).
+  {
+    id: "2027-01-five-faces-mended",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Five faces in the Editor are mended",
+      items: [
+        "Tiana, Latoya, Kavita, Eugenie and Makena no longer have small dark specks beside the nose. Nothing else about them has changed.",
+      ],
+    }],
+  },
+  {
+    id: "2026-12-events-have-their-place",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Events in Moscow, Rome and Kyiv",
+        items: [
+          "An event in Moscow, Rome, Vienna, Kyiv, Washington or Birmingham now names the town on its card.",
+          "The map goes there when the event is shown, and when you press the town's name.",
+          "Before, the game did not find these and many other towns.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "2026-12-an-event-in-france",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "France is where it should be",
+        items: [
+          "An event in France now moves the map to France. It went to a group of islands near Antarctica.",
+          "A press on France on an event's card goes there too.",
+          "Every other country is shown as before.",
+        ],
+      },
+    ],
+  },
+  // runtime/countryDays.js runDaysSlowly, runtime/polityIdentity.js besideThePage, runtime/warLand.js landMade.
+  {
+    id: "2027-01-long-skips-smoothly",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Long time skips without the long stops",
+      items: [
+        "While a skip was worked out, the game stood still, for a whole year over two seconds at once. Now it goes on meanwhile, and the longest stop is about a quarter of a second.",
+        "What happens in a skip is the same as before.",
+      ],
+    }],
+  },
   {
     id: "2026-12-twelve-broader-faces",
     kind: "minor",

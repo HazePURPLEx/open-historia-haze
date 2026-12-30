@@ -2,7 +2,7 @@
 Written into <key>.rims.bin, beside the edges of the eyes: `sight`, a picture 96 wide and 144 high (red, green, blue, and how much of it is there), read by people/heads.js:
   rows 0 to 47 the eye at +x, 48 to 95 the one at -x, both from the nose outwards (.42 to 1.58) and from below up (-.26 to .32): the opening as if no iris were in it, and how much each place is of the eyeball and not of lid or lash;
   rows 96 to 143 the two irises whole, 48 by 48 each, 1.25 times as wide as they are, with what the lids hid of them filled in from the rest.
-In its meta, `irises`: where each is and how wide, [x, y, half its width], in halves of the distance between the eyes.
+In its meta, `irises` (found, or as `irisesAt` in heads.json has them, where they aren't a human's): where each is and how wide, [x, y, half its width], in halves of the distance between the eyes.
 python3 sight.py --look out.jpg key …  draws each pair looking ahead (as made), to both sides, up and down. LOOK at it for a new head."""
 from rims import *
 WHITE=(.42,1.58,-.26,.32); WW,WH,IS=96,48,48; WIDE=1.25; FINE=250
@@ -19,14 +19,14 @@ def irisOf(img,X,Y,xx,yy,on,at):
                 d=read(g,o[1],o[0])-read(g,i[1],i[0]); s=min((d[k]*q).sum()/q.sum() for k,q in zip((slice(0,20),slice(20,40)),sides))-900*((x-at[0])**2+(y-at[1])**2)-1500*(r-at[2])**2
                 if s>best[0]: best=(s,(float(x),float(y),float(r)))
     return best if best[1] else (0,tuple(at))
-def sight(pos,uv,I,C,meta,rims):
-    x0,x1,y0,y1=WHITE; e0,e1,f0,f1=EYE; img,_=front(pos,uv,I,C,-.6,.7,1.9,FINE); out=np.zeros((WH*2+IS,WW,4),np.uint8); irises=[]; at=(meta.get('iris') or [1,.035,.17])[:3]
+def sight(pos,uv,I,C,meta,rims,irises_=None):
+    x0,x1,y0,y1=WHITE; e0,e1,f0,f1=EYE; both_=eyes(pos,uv,I,C,-.6,.7,1.9,FINE,meta.get('slant')); out=np.zeros((WH*2+IS,WW,4),np.uint8); irises=[]; at=(meta.get('iris') or [1,.035,.17])[:3]
     held=[]
     for side in(0,1):
-        v=(img if not side else img[:,::-1])[:,int(1.9*FINE):].astype(np.float32); H,W=v.shape[:2]; X=lambda x:x*FINE-.5; Y=lambda y:(.7-y)*FINE-.5; xx,yy=np.meshgrid((np.arange(W)+.5)/FINE,.7-(np.arange(H)+.5)/FINE)
+        v=both_[side][0][:,int(1.9*FINE):].astype(np.float32); H,W=v.shape[:2]; X=lambda x:x*FINE-.5; Y=lambda y:(.7-y)*FINE-.5; xx,yy=np.meshgrid((np.arange(W)+.5)/FINE,.7-(np.arange(H)+.5)/FINE)
         q=rims[side]/255.; gx=np.linspace(e0,e1,N); up,low=(np.interp(xx[0],gx,q[:,k]*(f1-f0)+f0)[None] for k in(0,1)); a,b=q[0,2]*(e1-e0)+e0,q[0,3]*(e1-e0)+e0
-        ball=soft(-.004,.016,up-yy)*soft(-.004,.012,yy-low)*soft(0,.02,xx-a)*soft(0,.02,b-xx); on=ball>.6; held.append((v,X,Y,xx,yy,up,low,a,b,ball,on,*irisOf(v,X,Y,xx,yy,on,at)))
-    if max(abs(p-q) for p,q in zip(held[0][-1],held[1][-1]))>.04: best=min(held,key=lambda h:abs(h[-1][2]-at[2]))[-1]; held=[(*h[:-1],best) for h in held]   # (two eyes are alike: where they came out unlike, the one as wide as irises are is right: the other is its pupil)
+        ball=soft(-.004,.016,up-yy)*soft(-.004,.012,yy-low)*soft(0,.02,xx-a)*soft(0,.02,b-xx); on=ball>.6; held.append((v,X,Y,xx,yy,up,low,a,b,ball,on,*((0,tuple(irises_[side])) if irises_ else irisOf(v,X,Y,xx,yy,on,at))))
+    if not irises_ and max(abs(p-q) for p,q in zip(held[0][-1],held[1][-1]))>.04: best=min(held,key=lambda h:abs(h[-1][2]-at[2]))[-1]; held=[(*h[:-1],best) for h in held]   # (two eyes are alike: where they came out unlike, the one as wide as irises are is right: the other is its pupil)
     for side,(v,X,Y,xx,yy,up,low,a,b,ball,on,_,(x,y,r)) in enumerate(held):
         irises.append([round(x,3),round(y,3),round(r,3)]); far=np.hypot(xx-x,yy-y)/r
         # the white: what the iris covers is filled in evenly from the white beside it, a little darker under the upper lid; where the iris reaches so far into the corner that there is none beside it, the white of the rest of the eye
@@ -41,10 +41,10 @@ def sight(pos,uv,I,C,meta,rims):
         out[side*WH:(side+1)*WH]=np.dstack([small(w)[...,::-1],small(ball)*255]).clip(0,255).round(); out[WH*2:,side*IS:(side+1)*IS]=np.dstack([ir[...,::-1],alpha*255]).clip(0,255).round()
     return out,irises
 def into(key):
-    h,a,_=unpack(OUT+key+'.head.bin'); f=OUT+key+'.rims.bin'; m,b,_=unpack(f); S,irises=sight(a['pos'],a['uv']/65535,a['I'],cv2.imread(OUT+key+'.head-c.webp'),h['meta'],b['rims']); return m['meta'],b['rims'],S,irises
+    h,a,_=unpack(OUT+key+'.head.bin'); f=OUT+key+'.rims.bin'; m,b,_=unpack(f); S,irises=sight(a['pos'],a['uv']/65535,a['I'],cv2.imread(OUT+key+'.head-c.webp'),h['meta'],b['rims'],hintOf(key,'irisesAt')); return m['meta'],b['rims'],S,irises
 def add(key): m,r,S,irises=into(key); k=Pack(); k.meta={**m,'irises':irises}; k.add('rims',r); k.add('sight',S); return key,irises,k.save(OUT+key+'.rims.bin')
 def look(key):
-    h,a,_=unpack(OUT+key+'.head.bin'); _,_,S,irises=into(key); img,_=front(a['pos'],a['uv']/65535,a['I'],cv2.imread(OUT+key+'.head-c.webp'),-.35,.45,1.8,FINE); x0,x1,y0,y1=WHITE; row=[img]
+    h,a,_=unpack(OUT+key+'.head.bin'); _,_,S,irises=into(key); v=eyes(a['pos'],a['uv']/65535,a['I'],cv2.imread(OUT+key+'.head-c.webp'),-.35,.45,1.8,FINE,h['meta'].get('slant')); k_=int(1.8*FINE); img=np.hstack([v[1][0][:,::-1][:,:k_],v[0][0][:,k_:]]); x0,x1,y0,y1=WHITE; row=[img]
     for sx,sy in((-.17,0),(.17,0),(0,.07),(0,-.10),(.1,-.05)):
         o=img.astype(np.float32); H,W=o.shape[:2]; xx,yy=np.meshgrid((np.arange(W)+.5)/FINE-1.8,.45-(np.arange(H)+.5)/FINE)
         for side,sg in((0,1),(1,-1)):

@@ -298,6 +298,14 @@ test("by land, a country's one wide region wins over its many small islands (B-5
   near(combineFocusBounds([...islands, main], { byLand: true }), main);
 });
 
+test("by land, one region of islands far apart does not win over the mainland's many regions", () => {
+  // France's regions as the map has them: a hundred of about a degree each, and
+  // the southern islands, one region whose box is 26 by 15 degrees of sea.
+  const mainland = Array.from({ length: 100 }, (_, i) => [[-4 + (i % 10), 42 + Math.floor(i / 10) * 0.8], [-3 + (i % 10), 42.8 + Math.floor(i / 10) * 0.8]]);
+  const southern = [[51.6, -53.1], [77.6, -37.7]];
+  near(combineFocusBounds([southern, ...mainland], { byLand: true }), [[-4, 42], [6, 50]]);
+});
+
 test("the larger group of candidates wins over a lone outlier", () => {
   near(
     combineFocusBounds([COUNTRY_BOXES.PNG, COUNTRY_BOXES.IRL, COUNTRY_BOXES.GBR]),
