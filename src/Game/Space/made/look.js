@@ -47,7 +47,7 @@ sum/=max(all_,1e-4);sum.b*=mix(2.3,1.3,smoothstep(60.,1200.,off));sum.rg*=smooth
 const OURS = AIR.replace(/\b(seconds|waterAt|lowest|wind|eye|toSun|sunA|sunB|glowA|glowB|wideOf|top|rim|warm|thick|drink|milk|foam|sunlit|grain|skins|skyAt|hazed|netted|wetted|shown)\b/g, "mw_$1"), OUR = [...new Set(OURS.match(/mw_\w+/g))];
 /** Somebody or something that is drawn with a material of its own, seen through this world's air and with this world's light turned into colours. To call before it is first drawn. */
 export const fitted = (material, all) => {
-  if (!material?.isMeshStandardMaterial || material.userData.fitted) return; material.userData.fitted = true; material.toneMapped = false; const was = material.onBeforeCompile, key = material.customProgramCacheKey();
+  if (!(material?.isMeshStandardMaterial || material?.isMeshLambertMaterial) || material.userData.fitted) return; material.userData.fitted = true; material.toneMapped = false; const was = material.onBeforeCompile, key = material.customProgramCacheKey();
   material.onBeforeCompile = (s, r) => {
     was.call(material, s, r); for (const name of OUR) if (all[name.slice(3)]) s.uniforms[name] = all[name.slice(3)];
     s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 mw_at;").replace("#include <project_vertex>", "#include <project_vertex>\nmw_at=(modelMatrix*vec4(transformed,1.)).xyz;");
