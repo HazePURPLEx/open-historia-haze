@@ -53,6 +53,20 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // The loops of the shaders stay loops for Windows' compiler (docs/integration/worlds/quick-shaders.md).
+  {
+    id: "2026-12-worlds-ready-sooner",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Special worlds are ready sooner",
+      items: [
+        "On Windows, the lightning of a storm planet now comes soon after the planet itself. It used to take about twenty seconds.",
+        "The glass world, the old copper giant and the hot springs are also ready sooner the first time you go there.",
+        "All of them look the same as before.",
+      ],
+    }],
+  },
   // Game/Space/world/lightning.js.
   {
     id: "2026-12-space-opens-smoothly",
