@@ -3,7 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { birthdaysAhead, businessesOf, calendarOf, companyAccounts, memoriesIn, memoriesOf, nextUp, placesOf, sendGift, sendMoney, storiesAboutHim } from "./phoneLife.js";
-import { hisOwnBusinesses, reachOf, settleVentures } from "./ventures.js";
+import { VENTURE_KINDS, hisOwnBusinesses, reachOf, settleVentures } from "./ventures.js";
 import { fortuneOf } from "./character.js";
 import { textThreadLines, textThreadWith } from "./phoneTexts.js";
 import { withPlan, withScheduleEntry } from "./schedule.js";
@@ -70,7 +70,7 @@ test("his businesses, with what wants his attention", () => {
   const [row] = businessesOf(world({ ventures }), "Zandar");
   assert.equal(row.account.bank, 3647);
   assert.ok(row.month > 0);
-  assert.ok(row.alerts.includes("Its quality is low, so people are leaving."));
+  assert.ok(row.alerts.includes(row.grows > 0 ? "Its quality is low, so fewer people stay." : "Its quality is low, so people are leaving."));
   assert.deepEqual(companyAccounts(world()).map((firm) => [firm.name, firm.bank, firm.books.length]), [["Z-Corpo", 3647, 1]]);
   assert.deepEqual(storiesAboutHim([{ title: "Z-Tally wins an award" }, { title: "Iowa votes" }, { title: "A speech", playerRelated: true }], world({ ventures }), "Zandar").map((event) => event.title), ["Z-Tally wins an award", "A speech"]);
 });
@@ -105,6 +105,18 @@ test("research going on is in what a year costs him, and none of it once it is p
   assert.equal(out(w([work], "strategicReserves")), out(w([])));
 });
 
+test("a job not begun and regular money not begun or over are in no year's sum until their day (report 228)", async () => {
+  const { moneyAYear } = await import("./phoneLife.js");
+  const year = (character, date) => moneyAYear(world({ character: { settings: { taxPersonal: 30 }, ...character } }), "Zandar", { date });
+  const none = year({}, "2016-01-10"), job = { jobs: [{ name: "Valley Tools", role: "Designer", pay: 36500, started: "2016-02-01", status: "working" }] };
+  assert.deepEqual(year(job, "2016-01-10"), none, "no pay and no tax before the first day");
+  assert.equal(year(job, "2016-02-01").in - none.in, 36500);
+  assert.equal(year(job, "2016-02-01").tax - none.tax, 10950);
+  assert.equal(year({ jobs: [{ ...job.jobs[0], started: "" }] }, "2016-01-10").in - none.in, 36500, "a job with no day given is under way");
+  const rent = { regular: [{ name: "Rent", kind: "cost", amount: 100, every: "month", from: "2016-02-01", until: "2016-05-01" }] }, out = (date) => year(rent, date).out - none.out;
+  assert.deepEqual(["2016-01-31", "2016-02-01", "2016-04-30", "2016-05-01"].map(out), [0, 1200, 1200, 0]);
+});
+
 test("a place full to its room isn't told as shrinking; one that is losing people with room to spare is (B-568)", () => {
   const cafe = (audience, more = {}) => businessesOf(world({ ventures: { ventures: [{ id: "v", name: "Corner Coffee", kind: "cafe", stage: "growing", audience, sites: 5, staff: 28, quality: 50, sale: 5, ...more }] } }), "Zandar")[0];
   const reach = reachOf(cafe(100).venture), full = cafe(Math.round(reach * 0.995));
@@ -126,4 +138,12 @@ test("a business that isn't open yet but pays its staff shows what that takes, o
   // Its books take the same for thirty days.
   const books = settleVentures(at({}).ventures, "2016-02-06", "2016-03-07");
   assert.deepEqual(books.costs.map((entry) => entry.amount), [9100]);
+});
+
+test("one about to outgrow its people says so before it stops growing", () => {
+  const of = (staff, audience) => businessesOf(world({ ventures: { ventures: [{ id: "p", name: "Talks", kind: "podcast", stage: "launched", audience, quality: 60, momentum: "rising", rate: 1, staff }] } }), "Zandar")[0].alerts.filter((one) => /outgrow/.test(one));
+  const near = VENTURE_KINDS.podcast.perStaff - 10;
+  assert.deepEqual(of(null, near), ["It's about to outgrow its people. With 1 on its staff it would keep growing."]);
+  assert.deepEqual(of(1, near), []);
+  assert.deepEqual(of(null, Math.round(near / 3)), []);
 });

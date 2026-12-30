@@ -72,11 +72,15 @@ export const spotUnder = (state, lie) => {
   if (state.over > LAND) return null; const pad = lie.pads.find((one) => Math.hypot(one.x - state.at.x, one.z - state.at.z) < PAD); if (pad) { const spot = roomAt(pad.x, pad.z, lie); return spot && { ...spot, pad: true }; }
   for (const [x, z] of TRIES) { const spot = roomAt(state.at.x + x, state.at.z + z, lie); if (spot) return { ...spot, pad: false }; } return null;
 };
+/** The nearest place with room within six kilometres, as spotUnder gives it, or null. (In rings, each a quarter wider than the one before.) */
+export const roomNear = (state, lie) => { for (let far = 80, n = 0; far < 6000; far *= 1.25, n += 1) for (let k = 0; k < 12; k += 1) { const a = (k + (n % 2) / 2) * (Math.PI / 6), spot = roomAt(state.at.x + Math.cos(a) * far, state.at.z + Math.sin(a) * far, lie); if (spot) return { ...spot, pad: false }; } return null; };
 /** He sets down where there is room below him. (Gives whether there is.) */
 export const setDown = (state, lie) => { const spot = state.stage === "air" ? spotUnder(state, lie) : null; if (!spot) return false; state.stage = "landing"; state.spot = spot; return true; };
 /** Which way its nose points, as a compass has it, in degrees; and it stands on `spot` (spotUnder) already, its nose that way. */
 export const headingOf = (state) => { const f = V(0, 0, -1).applyQuaternion(flat(state.turn)); return (Math.atan2(f.x, -f.z) * 180) / Math.PI; };
 export const standAt = (state, spot, heading) => { state.spot = spot; state.at.set(spot.x, spot.y + state.stand, spot.z); state.turn.setFromUnitVectors(DOWN, spot.up).multiply(turnBy(0, 1, 0, (-heading * Math.PI) / 180)); state.way.set(0, 0, 0); Object.assign(state, { stage: "landed", legs: 1, yaw: 0, pitch: 0, bank: 0, burn: 0, over: state.stand, scale: FOOT }); };
+/** It hangs where it is, level, its nose that way. */
+export const hangOver = (state, heading) => { state.turn.copy(turnBy(0, 1, 0, (-heading * Math.PI) / 180)); state.way.set(0, 0, 0); Object.assign(state, { yaw: 0, pitch: 0, bank: 0, burn: 0 }); };
 export const liftOff = (state) => { if (state.stage === "landed") state.stage = "rising"; };
 
 // How fast he goes that high up: as he comes near the ground it gets slow by itself, so that he is there in half a minute and never hits it.

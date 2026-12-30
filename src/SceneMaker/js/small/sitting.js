@@ -36,7 +36,7 @@ const bring = (w, goal) => { for (const n of ["spine02", "neck01", "spine02", "n
 // (Two pictures can be open for a moment, one going as the next comes: each keeps to its own two, and to what was laid for them in this very scene.)
 const kept = new WeakMap();
 const living = (long, keys, hold, go) => ({
-  start: ({ people }) => { seen = people; laid = null; if (people) kept.delete(people); }, end: () => { still(); seen = laid = null; },
+  start: ({ people }) => { seen = people; laid = null; if (people) kept.delete(people); }, end: () => { still(); seen = laid = null; }, forget: (whose) => { if (seen === whose) seen = laid = null; },
   move: (m) => {
     if (m.people) { seen = m.people; laid = kept.get(seen) || null; } if (laid && laid.hold !== hold) laid = null;
     const { t, add, face, breath } = m, live = seen && (breath.him || breath.her), v = {}, off = {}, room = {}; for (const k in keys) v[k] = now(keys[k], t % long); if (live) still(); const fresh = () => { for (const w of WHO) seen[w].root.updateMatrixWorld(true); };
