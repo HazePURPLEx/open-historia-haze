@@ -142,6 +142,10 @@ test("at the Sun it counts as so many Cruisers more over one country", () => {
   assert.equal(count(moon, "France"), count({}, "France") * (500 + 2) / 2); assert.equal(count(moon, "Spain"), count({}, "Spain"));
 });
 
+test("a world destroyed the moment he says so is what he is told of first, not that the weapon moved there (issue 204)", () => {
+  const before = { ...armed(), devMode: { on: true, since: DAY } }, after = ok(withAim(before, HIM, "weapon-1", "mars", { date: DAY }));
+  assert.ok(isGone(after, "mars")); assert.equal(weaponsPart.moved(ageOf(before), ageOf(after))[0], "Mars destroyed"); assert.ok(weaponsPart.moved(ageOf(after), ageOf(before)).includes("Mars is there again"));
+});
 test("a long skip and a day at a time come to the same, with a world destroyed and a moon on its way", () => {
   let at = world({ more: { weapons: [has("sunderer"), has("moon", { id: "weapon-2", on: undefined, paid: 46 })] } }); at = aimed(at, "mars"); at = run(at, 100); at = ok(withWeaponSent(at, "weapon-2", "tau-ceti", { date: on(at) }));
   const whole = run(at, 400), daily = run(at, 400, 1); assert.deepEqual(daily.hisSpace, whole.hisSpace); assert.equal(fortuneOf(daily, HIM), fortuneOf(whole, HIM)); assert.ok(isGone(whole, "mars")); assert.equal(weaponsIn(whole)[1].at, "tau-ceti"); assert.ok(coloniesOf(whole, on(whole)).some(({ moon }) => moon));

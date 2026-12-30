@@ -104,6 +104,12 @@ test("the events stand on the window's look, which comes before theirs, and what
   assert.doesNotMatch(changed, /screen: "character", tab: "(politics|country|wars)"/);
 });
 
+test("a page that waits for the latest events has a way to them", () => {
+  assert.match(read("../power/PowerScreen.jsx"), /\{unread \? <ReadFirst onClose=\{onClose\} \/>/);
+  assert.match(read("ReadFirst.jsx"), /Finish reading the latest events first[\s\S]*showEventOnTimeline\("", \{ open: true \}\); \}\}>Read them</);
+  for (const file of ["../../Space/SpaceMap.jsx", "../../Space/send/ShipsPanel.jsx"]) assert.match(read(file), /\{unread \?[^:]*?Finish reading the latest events first[\s\S]{0,400}?showEventOnTimeline\("", \{ open: true \}\);? \}\}>Read them</, file);
+});
+
 test("Power and the unit designer stand on the one window, and its look is written once", () => {
   for (const file of ["../power/PowerScreen.jsx", "../power/UnitDesigner.jsx"]) { const source = read(file); assert.match(source, /<OneWindow /, file); assert.doesNotMatch(source, /ohc-screen|ohc-close/, file); }
   const power = read("../power/power.css"), own = read("./window.css");
