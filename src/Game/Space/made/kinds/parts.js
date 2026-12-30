@@ -30,7 +30,7 @@ export const settled = (say, p, marks) => {
   const sun = say.sky.light.from[1], side = p.pick([-1, 1]), first = sun + side * p.span(75, 125); let look = null; const taken = [[...start, 9]];
   for (const [n, one] of marks.entries()) {
     const size = p.span(...(one.size || [1, 1])), room = one.room ?? size * 0.6; let best = null; for (let k = 0; k < 110; k += 1) {
-      const off = n ? p.span(-1, 1) * (one.part ?? 150) : p.span(-1, 1) * (12 + k * 0.5), d = p.span(...one.near), a = (first + off) * DEG, x = start[0] + Math.sin(a) * d, z = start[1] - Math.cos(a) * d, y = land.height(x, z); if (y < base + (one.over ?? 0.6) || y > base + (one.under ?? 1e9) || taken.some(([q, w, r]) => Math.hypot(q - x, w - z) < r + room)) continue;
+      const off = n ? p.span(-1, 1) * (one.part ?? 150) : p.span(-1, 1) * (12 + k * 0.5), d = p.span(...one.near), a = (first + off) * DEG, x = start[0] + Math.sin(a) * d, z = start[1] - Math.cos(a) * d, y = land.height(x, z); if (y < base + (one.over ?? 0.6) || y > base + (one.under ?? 1e10) || taken.some(([q, w, r]) => Math.hypot(q - x, w - z) < r + room)) continue;
       // (Best on level ground, and not hidden behind the next rise.)
       const slope = lean(land, x, z, Math.max(2, size * 0.35)); let hid = 0; for (let t = 0.2; t < 0.95; t += 0.15) hid = Math.max(hid, land.height(mix(start[0], x, t), mix(start[1], z, t)) - mix(land.height(...start) + 1.6, y + size * (one.tall ? 1 : 0.6), t)); const score = Math.max(0, slope - (one.level ?? 0.35) * 0.5) * 6 + Math.max(0, hid) * (n ? 0.1 : 0.6) + (n ? 0 : Math.abs(off) * 0.01); if (!best || score < best.score) best = { x, z, y, slope, score }; if (score < 0.05) break; }
     if (best && best.slope > (one.level ?? 0.35) * 2.2) best = null;

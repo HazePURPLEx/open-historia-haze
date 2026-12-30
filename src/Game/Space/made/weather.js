@@ -7,7 +7,7 @@ import { hash, rgb } from "./noise.js";
 const vec = (hex) => new Vector3(...rgb(hex)), quad = () => { const g = new InstancedBufferGeometry(); g.setAttribute("position", new BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); return g; };
 // How many, how wide the room is they are in (and how high), how wide one is, how fast it falls, how it is drawn out along its way, how it wanders, how much it shines, how plain it is.
 const KINDS = {
-  dust: [1500, [44, 13], [0.006, 0.022], 0.05, 5, 0.25, 0, 0.55], snow: [4200, [36, 20], [0.007, 0.018], 1.1, 1.3, 0.5, 0, 0.95], embers: [420, [50, 26], [0.010, 0.026], -1.3, 1.5, 1.3, 1, 1], ash: [1300, [42, 20], [0.010, 0.028], 0.45, 1, 0.7, 0, 0.8], spores: [700, [40, 12], [0.010, 0.022], -0.08, 1, 0.9, 0.35, 0.8], rain: [5200, [34, 22], [0.004, 0.006], 11, 26, 0, 0, 0.35],
+  dust: [1500, [30, 11], [0.0022, 0.0065], 0.05, 2.2, 0.25, 0, 0.42], snow: [4200, [36, 20], [0.007, 0.018], 1.1, 1.3, 0.5, 0, 0.95], embers: [420, [50, 26], [0.007, 0.018], -1.3, 1.5, 1.3, 1, 1], ash: [1300, [36, 18], [0.006, 0.016], 0.45, 1, 0.7, 0, 0.8], spores: [700, [40, 12], [0.010, 0.022], -0.08, 1, 0.9, 0.35, 0.8], rain: [5200, [34, 22], [0.004, 0.006], 11, 26, 0, 0, 0.35],
 };
 /** `air`: look.js AIR. Gives { group: [meshes], dispose }. */
 export const createWeather = (say, all, air) => {
