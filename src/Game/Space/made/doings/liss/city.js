@@ -10,7 +10,7 @@ const keeper = (name, drawn, nth, house, a, b, look) => { const { at, turn } = s
 const feet = marks.flatMap(({ shape, at: [x, z], turn, wide: w }) => (/^house/.test(shape) ? [[x - Math.sin(turn) * 11, z + Math.cos(turn) * 11, 10, 11, turn]] : shape === "clubfront" ? [[x - Math.sin(turn) * 11, z + Math.cos(turn) * 11, 30, 11, turn]] : /^(round|slab|bullet)/.test(shape) ? [[x, z, w]] : []));
 export default {
   say, doings: lissDoings(), rooms: lissRooms(), solids: VENUE_SOLIDS, club: "club", door: HOUSES.club.at, seat: stand("food", -7.25, 5.6, Math.PI - 0.42), carriage: { ...CARRIAGE, build: carriageRoom, /* (The front one.) */ shape: "car0", ahead: 31.5 },
-  keepers: [keeper("Naerith", "her", 5, "arms", 0, 15.0, 0), keeper("Ilmaren", "him", 6, "food", 0, 14.9, 0), keeper("Sorael", "her", 9, "club", -15.4, 10, Math.PI / 2)],
+  keepers: [keeper("Naerith", "her", 5, "arms", -1.75, 14.9, -0.35), keeper("Ilmaren", "him", 6, "food", 0, 14.9, 0), keeper("Sorael", "her", 9, "club", -15.4, 10, Math.PI / 2)],
   box: [-260, 280, -1380, 200], part: [-250, 270, -1370, 190], houses: feet, stands: marks.flatMap(({ shape, at: [x, z], wide: w }) => { const r = wide[shape] || (shape === "pool" ? 1 : 0); return r ? [[x, z, r * w]] : []; }), pools: marks.filter(({ shape }) => shape === "pool").map(({ at: [x, z], wide: w }) => [x, z, w]),
 };
 /** Its people (crowd/), for cityWalk.js `crowd`: `file`: their pack, `residents(made)`: the game's own whole models for whoever is close, or null. */
