@@ -31,3 +31,15 @@ test("standing, every foot touches the ground: none hangs over it or goes into i
     }
   }
 });
+
+test("going, turning, starting and stopping on rough ground, a foot that stands doesn't slide", () => {
+  const hill = (x, z) => 0.8 * Math.sin(x / 9) * Math.cos(z / 7) + 0.1 * Math.sin(x / 2.3) * Math.sin(z / 2.9);
+  for (const name of ANIMALS) {
+    const it = read(name), group = new Group(), holds = new Group(), inner = new Group(), gait = createGait(name, it.bones, { on: group, low: it.low.y }), size = 3, at = new Vector3(), was = new Map(); inner.scale.setScalar(size); inner.position.y = -it.low.y * size; inner.add(gait.root); holds.add(inner); group.add(holds); let turn = 0.4, x = 0, z = 0, stood = 0, slid = 0;
+    for (let n = 0; n < 1200; n += 1) {
+      const speed = [0, 0.9, 0.4, 0][Math.floor(n / 150) % 4], spin = [0, 0.3, -0.5][Math.floor(n / 200) % 3], dt = 1 / 60, way = gait.aside ? turn + Math.PI / 2 : turn; turn += spin * dt; x += Math.sin(way) * speed * dt; z += Math.cos(way) * speed * dt; holds.position.set(x, hill(x, z), z); holds.rotation.y = turn; gait.pose(dt, { speed: speed / size, turn: spin, floor: hill }); group.updateMatrixWorld(true);
+      for (const { bone, tip, leg } of gait.soles) if (leg) { if (leg.t !== null) { was.delete(leg.name); continue; } at.copy(tip).applyMatrix4(bone.matrixWorld); const old = was.get(leg.name); if (old && n > 2) { stood += 1; if (Math.hypot(at.x - old.x, at.z - old.z) > 0.002) slid += 1; } was.set(leg.name, at.clone()); }
+    }
+    assert.ok(stood > 1000 && slid < stood * 0.03, `${name}: ${slid} of ${stood}`);
+  }
+});

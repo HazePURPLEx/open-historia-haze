@@ -25,13 +25,13 @@ const fromSaid = (world, key) => `As ${postName(world, key)}`;
 /** What somebody who could govern a place does for him now and would leave for it, or "". */
 export const doesNow = (world, { at, leads }) => (at ? `Governs ${postName(world, at)} now, and leaves it empty` : leads ? `Leads ${fleetNamed(world, leads)?.name} now, and leaves it` : "");
 const seenFrom = (world, post, date) => { const now = didAt(world, post) ? lookOf(world, post, date) : null; return { now, told: now && didLines(world, post, date, lastLook(post, now)) }; };
-/** What whoever governs a place did for him there, and what is better: since he last looked at it, or since they began. The same for a world, a star and a region. */
+/** What whoever governs a place did for him there, and what is better: since he last looked at it, or since they began. The same for a world, a star and a region. (From before the one who governs it now had it, it isn't said to be theirs.) */
 export function Did({ world, post, date, waits = false }) {
   const { now, told } = useMemo(() => seenFrom(world, post, date), [world, post, date]);
   useEffect(() => { if (now) looked(post, now); }, [post, now]);
   if (!told) return waits ? <div className="oh-governor-did"><small>What they did for you</small><p>Nothing yet. They see what is needed on the first of each month.</p></div> : null;
   return <div className="oh-governor-did">
-    <small>What they did for you</small>
+    <small>{told.since < (holderOfPost(world, post)?.since || "") ? "What was done here" : "What they did for you"}</small>
     <p className="oh-space-under">{told.looked ? "Since you last looked, on" : "Since"} <span data-no-translate="">{told.sinceSaid}</span></p>
     <ul>{told.lines.map((line) => <li key={line}>{line}</li>)}</ul>
   </div>;

@@ -5,13 +5,14 @@ import { himOn, spotsOn, wayFor, whoCanCome, withHim, withHimHome, withHisStay }
 import { personOf } from "../../runtime/space/age/people.js";
 import { ageOf } from "../../runtime/space/age/record.js";
 import { diffGameDays } from "../../runtime/gameDates.js";
+import { shipStays, shipWithHim } from "../../runtime/space/age/shipStays.js";
 import { stoppedOf } from "../../runtime/space/age/stopped.js";
 import { withTeleport } from "../../runtime/space/age/teleport.js";
 import { worldOf } from "../../runtime/space/age/whereHe.js";
 import { Stay } from "../Getting/GetRow.jsx";
 import { EarthStopped } from "./SpaceTime.jsx";
 import { isLongWay } from "./send/longWay.js";
-import { daySaid, spanSaid } from "./spaceView.js";
+import { daySaid, shipSaid, spanSaid } from "./spaceView.js";
 
 // Who comes: those he has picked, and everybody else he could ask.
 function Along({ world, date, picked, onChange, busy = false }) {
@@ -42,6 +43,7 @@ export function GoYourself({ place = "", first = "", to = "", begun = false, onE
     {way.leaves > date && <div className="oh-space-line"><span>Leaves on</span><b data-no-translate="">{daySaid(way.leaves)}</b></div>}
     <div className="oh-space-line"><span>{to ? "Aboard" : "You are there"}</span><b data-no-translate="">{way.arrives === date ? "Today" : daySaid(way.arrives)}</b></div>
     {goes?.back && <div className="oh-space-line"><span>Home again on</span><b data-no-translate="">{daySaid(goes.back.due)}</b></div>}
+    {!shipWithHim(world, date) && shipStays(world).place !== place && <p className="oh-space-under"><span>{shipSaid(world, date)}</span> It doesn't come with you. Once you are there, you can't fly without it.</p>}
     {tried?.problem && <p className="oh-space-under">{tried.problem}</p>}
     <button type="button" className="oh-space-go" disabled={said.busy || Boolean(tried?.problem)} onClick={() => void said.write((was) => withHim(was, { to: key, along: with_him, stay }, when), shut)}>{to ? "Go aboard" : long ? <><span>Go</span>, <span>{`${spanSaid(lasts)} on the way`}</span></> : "Go"}</button>
     <button type="button" className="oh-win-quiet" onClick={shut}>Not now</button>
