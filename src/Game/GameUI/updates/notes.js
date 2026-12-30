@@ -53,6 +53,19 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // src/runtime/restorePointStore.js; docs/integration/big-saves.
+  {
+    id: "2027-01-undo-in-long-games",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Undo in long games",
+      items: [
+        "After you undo a turn, the Timeline says how many more you can really undo. If you had left the Earth for a while, it also counted turns that couldn't be reached.",
+        "A long game takes far less memory once you skip time: only the last turn is kept at hand for Undo, and the others stay on your disk until you want them.",
+      ],
+    }],
+  },
   // Game/Space/open/height.js, open/tiles.js, open/glacier.js.
   {
     id: "2027-01-ice-from-high",
