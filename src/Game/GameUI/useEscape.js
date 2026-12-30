@@ -37,12 +37,15 @@ let covered = false;
 export const coverAtPress = () => covered;
 if (typeof window !== "undefined") window.addEventListener?.("keydown", (event) => { if (event.key === "Escape") covered = Boolean(document.querySelector(".oh-menu-card, [aria-modal=true]")); }, true);
 
+// Where the key is the map's and what stands beside it: on the map, and on the bars round it, where the focus is once a window opened from there has closed.
+export const ROUND_THE_MAP = ".oh-flat, [data-oh-map-bar], .oh-menu, .oh-live-buttons, [data-oh-clear]";
+
 // What stands beside the map and stays there while he goes on, such as Events: Escape closes it once nothing else is left to close, no window and
 // nothing on the map (PoliticalMap.jsx, data-back).
 const beside = [];
 export const pressedBeside = (event, page = document) => {
   if (event.key !== "Escape" || event.isComposing || event.defaultPrevented || covered || open.length || !beside.length || isTyping(event.target)) return false;
-  if (page.querySelector(".oh-flat[data-back]") || !(event.target === page.body || event.target?.closest?.(".oh-flat, [data-oh-map-bar], [data-oh-beside]"))) return false;
+  if (page.querySelector(".oh-flat[data-back]") || !(event.target === page.body || event.target?.closest?.(`${ROUND_THE_MAP}, [data-oh-beside]`))) return false;
   event.preventDefault();
   beside.at(-1)();
   return true;
