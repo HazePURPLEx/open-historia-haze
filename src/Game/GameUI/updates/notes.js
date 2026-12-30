@@ -53,6 +53,21 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Game/AI/main.jsx (withoutFiledNote); PoliticalMap/paint.js; useEscape.js, time.jsx.
+  {
+    id: "2026-12-a-clean-start",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "A new life starts with a clean record",
+      items: [
+        "What you fill in on the first form is written down once. It was filed a second time as if you had typed it, and the record of changes began every new game with \"Not saved\".",
+        "On the map, the name of the country you live in no longer stands across the name of the country beside it.",
+        "Escape closes Events too, after whatever you opened last.",
+        "In the Timeline, Go stays grey for a number of days that isn't more than none.",
+      ],
+    }],
+  },
   // Game/Space/walk/outdoors.js, walk/strewn.js, open/tiles.js levelAt, open/glacier.js, runtime/space/age/homeLandings.js.
   {
     id: "2027-01-stones-and-shores",

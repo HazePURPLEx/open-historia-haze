@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { escapeTaken, opened, pressed } from "./useEscape.js";
+import { escapeTaken, opened, openedBeside, pressed, pressedBeside } from "./useEscape.js";
 
 const key = (more = {}) => ({ key: "Escape", target: null, preventDefault() { this.defaultPrevented = true; }, ...more });
 test("Escape closes the window opened last, then the one under it, and nothing while he types", () => {
@@ -30,4 +30,14 @@ test("Escape on a window over the map closes the window alone: the map keeps its
   assert.equal(escapeTaken(), false);
   const off = opened(() => off()); assert.equal(escapeTaken(), true); assert.equal(pressed(key()), true); assert.equal(escapeTaken(), false);
   assert.match(readFileSync(new URL("../PoliticalMap/PoliticalMap.jsx", import.meta.url), "utf8"), /event\.key === "Escape" && !event\.defaultPrevented && !escapeTaken\(\)/);
+});
+
+test("Events, beside the map, closes by Escape once no window and nothing on the map is left to close", () => {
+  let closed = 0; const body = {}, page = (busy) => ({ body, querySelector: () => (busy ? {} : null) }), key = () => ({ key: "Escape", target: body, preventDefault() { this.defaultPrevented = true; } });
+  const shut = openedBeside(() => { closed += 1; });
+  const window2 = opened(() => {}); assert.equal(pressedBeside(key(), page(false)), false); window2();
+  assert.equal(pressedBeside(key(), page(true)), false);
+  assert.equal(pressedBeside({ ...key(), target: { closest: (what) => (what.startsWith("input") ? {} : null) } }, page(false)), false);
+  assert.equal(closed, 0); assert.equal(pressedBeside(key(), page(false)), true); assert.equal(closed, 1);
+  shut(); assert.equal(pressedBeside(key(), page(false)), false);
 });
