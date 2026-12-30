@@ -55,9 +55,10 @@ export const createStage = async (canvas, { base = "assets/", quality = "auto" }
   // The room by itself: nobody in it, nor the dark under anybody's feet, and no shadows.
   const bare = (f) => { const eyes = [key, rim].map((l) => l.castShadow), all = [...people.values()].flatMap((p) => [p.root, ...p.under]), seen = all.map((o) => o.visible); key.castShadow = rim.castShadow = false; for (const o of all) o.visible = false; try { return f(); } finally { all.forEach((o, i) => { o.visible = seen[i]; }); [key, rim].forEach((l, i) => { l.castShadow = eyes[i]; }); } };
   // What draws the room, for that picture and for the screen, is made ready all at once before the first of them is wanted, and not one after another while everything waits.
+  // (three.js asks each material only for the last program it was given: the ones for that picture are asked for here.)
   const readyRoom = async () => {
     const to = new THREE.WebGLRenderTarget(8, 8, { type: THREE.HalfFloatType }), env = pmrem.fromScene(new THREE.Scene(), .03, .1, 30);   // (of nothing, but of the kind it will be: what draws the room depends on that)
-    try { const one = bare(() => { renderer.setRenderTarget(to); return renderer.compileAsync(scene, camera); }); renderer.setRenderTarget(null); scene.environment = env.texture; const two = renderer.compileAsync(scene, camera); await Promise.race([Promise.all([one, two]), new Promise((done) => setTimeout(done, 6000))]); } catch { /* they are made when they are wanted, then */ }
+    try { const one = bare(() => { renderer.setRenderTarget(to); return renderer.compileAsync(scene, camera); }); renderer.setRenderTarget(null); scene.environment = env.texture; const two = renderer.compileAsync(scene, camera); await Promise.race([Promise.all([one, two]), pause(20000)]); for (const from = Date.now(); !gone && Date.now() - from < 20000 && renderer.info.programs.some((p) => !p.isReady());) await pause(10); } catch { /* they are made when they are wanted, then */ }
     renderer.setRenderTarget(null); scene.environment = null; to.dispose(); env.dispose();
   };
 

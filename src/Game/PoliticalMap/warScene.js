@@ -130,10 +130,27 @@ export const createWarScene = ({ still = () => false } = {}) => {
       g.lineJoin = "round"; g.lineCap = "round";
       g.globalAlpha = 0.16; g.strokeStyle = "#ff9a3c"; g.lineWidth = wide + 22 * px; g.stroke(front.line);
       g.globalAlpha = 0.3; g.lineWidth = wide + 11 * px; g.stroke(front.line);
-      g.globalAlpha = 1; g.strokeStyle = "#ffe2b0"; g.lineWidth = wide + 3.4 * px; g.stroke(front.line);
+      // (Where they have got to is the front, drawn like the rest of it below.)
+      g.globalAlpha = 0.75; g.strokeStyle = LINE_EDGE; g.lineWidth = wide + 10.5 * px; g.stroke(front.line);
+      g.globalAlpha = 1; g.strokeStyle = LINE; g.lineWidth = wide + 7.2 * px; g.stroke(front.line);
       if (held < 1) { g.lineWidth = wide; g.globalCompositeOperation = "destination-out"; g.stroke(front.line); g.globalCompositeOperation = "source-over"; borders?.(); g.globalAlpha = held; }
       g.strokeStyle = war.colours[front.side]; g.lineWidth = wide; g.stroke(front.line);
       g.restore();
+    }
+    // The front itself: wherever land of one side meets land of the other, one line that is plain from far off too. Its teeth point the way the
+    // attack goes. (Where ground is being crossed, the line is where they have got to, drawn above.)
+    for (const war of wars) {
+      // (Again when they leave a border behind them, or come back to it.)
+      const past = [...war.fronts.values()].map(leftBehind).join();
+      if (war.front?.past !== past) war.front = { past, lines: frontLineOf(war) };
+      for (const { path, teeth } of war.front.lines) {
+        g.save(); g.lineJoin = "round"; g.lineCap = "round";
+        g.strokeStyle = LINE_EDGE; g.globalAlpha = 0.75; g.lineWidth = 7 * px; g.stroke(path);
+        g.strokeStyle = LINE; g.globalAlpha = 1; g.lineWidth = 3.6 * px; g.stroke(path);
+        g.fillStyle = LINE; g.strokeStyle = LINE_EDGE; g.lineWidth = 1.2 * px;
+        for (const { x, y, dx, dy } of teethAt(teeth, 26 * px)) { const w = 5.5 * px, h = 10 * px; g.beginPath(); g.moveTo(x - dy * w, y + dx * w); g.lineTo(x + dx * h, y + dy * h); g.lineTo(x + dy * w, y - dx * w); g.closePath(); g.stroke(); g.fill(); }
+        g.restore();
+      }
     }
   };
 
@@ -176,6 +193,53 @@ export const createWarScene = ({ still = () => false } = {}) => {
   };
   return { show, tick, ground, troops, staged, alive, point, get pointed() { return pointed; }, get wars() { return wars; } };
 };
+
+// The border the two sides of a war meet along, as it is drawn: [{ path, teeth: [{ line, dx }] }], `teeth` the stretches somebody attacks over, each with
+// the side of the line their attack goes to (1 to the left of the way the line runs, -1 to the right).
+const LINE = "#ffb45c", LINE_EDGE = "#14100c";
+const leftBehind = (front) => front.shown > 0.02;
+const frontLineOf = (war) => {
+  const { shapes, sides } = war.model, sideOf = (area) => { const holder = war.holderAt(area); return war.ours.findIndex((names) => names.has(holder)); };
+  const crossed = new Map([...war.fronts.values()].map((front) => [front.area, front])), path = new Path2D(), teeth = [];
+  let any = false;
+  for (const [key, [a, b]] of sides) {
+    if (!b) continue;
+    const x = sideOf(a);
+    if (x < 0) continue;
+    const y = sideOf(b);
+    if (y < 0 || x === y) continue;
+    const into = crossed.get(a) || crossed.get(b);
+    // (They have left this border behind them.)
+    if (into && leftBehind(into)) continue;
+    const arc = shapes.near[key];
+    path.moveTo(arc[0], arc[1]); for (let at = 2; at < arc.length; at += 2) path.lineTo(arc[at], arc[at + 1]);
+    any = true;
+    if (into) teeth.push({ arc, turn: towards(arc, areaShape(shapes, into.area).near) });
+  }
+  return any ? [{ path, teeth }] : [];
+};
+// Which side of a line an area lies on, asked a little way off it in a few places.
+const OFF = 2; // km
+const towards = (arc, rings) => {
+  let sum = 0;
+  for (const part of [0.2, 0.35, 0.5, 0.65, 0.8]) {
+    const at = Math.min(arc.length - 4, Math.floor(((arc.length / 2) - 1) * part) * 2), dx = arc[at + 2] - arc[at], dy = arc[at + 3] - arc[at + 1], long = Math.hypot(dx, dy) || 1, x = arc[at] + dx / 2, y = arc[at + 1] + dy / 2;
+    sum += Number(inside(rings, x - (dy / long) * OFF, y + (dx / long) * OFF)) - Number(inside(rings, x + (dy / long) * OFF, y - (dx / long) * OFF));
+  }
+  return sum < 0 ? -1 : 1;
+};
+// Teeth every `gap` km along them.
+const teethAt = (teeth, gap) => teeth.flatMap(({ arc, turn }) => {
+  const out = [];
+  let left = gap / 2;
+  for (let at = 0; at + 2 < arc.length; at += 2) {
+    const dx = arc[at + 2] - arc[at], dy = arc[at + 3] - arc[at + 1], long = Math.hypot(dx, dy);
+    if (!long) continue;
+    for (; left <= long; left += gap) out.push({ x: arc[at] + (dx * left) / long, y: arc[at + 1] + (dy * left) / long, dx: (-dy / long) * turn, dy: (dx / long) * turn });
+    left -= long;
+  }
+  return out;
+});
 
 // Which areas touch which, worked out once for a map as it stands.
 const NEXT = new WeakMap();

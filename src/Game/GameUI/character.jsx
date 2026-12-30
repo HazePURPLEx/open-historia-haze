@@ -70,6 +70,9 @@ import {
   PROPERTY_USES, taxRates,
 } from "../../runtime/character.js";
 import { BodyAndLooks } from "./you/BodyAndLooks.jsx";
+import { MoneyLasts } from "./moneyLasts.jsx";
+import { HomesNear } from "./you/HomesNear.jsx";
+import { WorkAndStudy } from "./you/WorkAndStudy.jsx";
 import { newestFirst, POWER_ACTS, settingsOf, withPowerSetting } from "../../runtime/character.js";
 import { canUse, seenText } from "../../runtime/powersInPlay.js";
 import { POWER_SPACE, powerInSpace } from "../../runtime/powerSpace.js";
@@ -138,7 +141,7 @@ const LINE = {
   injuries: (r) => [r.since && `since ${dayOf(r.since)}`, r.heals && `heals by ${dayOf(r.heals)}`].filter(Boolean).join(" · "),
   // (A year told in words, "Graduated", has said already that it is over.)
   studies: (r) => [capital(r.kind), r.subject, r.year && (Number(r.year) ? `year ${r.year}` : r.year), !(r.status === "finished" && r.year && !Number(r.year)) && r.status, r.started && `since ${dayOf(r.started)}`, r.ends && `until ${dayOf(r.ends)}`].filter(Boolean).join(" · "),
-  jobs: (r, date, fmt = money) => [r.status, r.pay ? `pays ${fmt(r.pay)} a year` : "", r.hours, r.started && `since ${dayOf(r.started)}`].filter(Boolean).join(" · "),
+  jobs: (r, date, fmt = money) => [r.status, r.pay ? `${["left", "fired"].includes(r.status) ? "paid" : "pays"} ${fmt(r.pay)} a year` : "", r.hours, r.started && `since ${dayOf(r.started)}`].filter(Boolean).join(" · "),
   regular: (r, date, fmt = money) => [`${fmt(r.kind === "income" ? r.amount : -r.amount, { signed: true })} ${regularSaid(r.every)}`, r.from && `from ${dayOf(r.from)}`, r.until && `until ${dayOf(r.until)}`, r.secret ? "secret" : "", r.notes].filter(Boolean).join(" · "),
   identities: (r) => [r.status, r.exposure && `exposure ${r.exposure}`, r.cover, r.knownBy ? `known by ${r.knownBy}` : "known by nobody", r.notes].filter(Boolean).join(" · "),
 };
@@ -248,7 +251,7 @@ export const RecordForm = ({ collection, initial, categories, busy, onSave, onCa
 // The lists of short cards, which stand side by side where there is room.
 const GRID = ["powers", "regular", "injuries", "studies", "jobs"];
 // `extra(record)`: more of a record's card, below its line (a company's own account: companyAccount.jsx).
-const RecordList = ({ collection, records, categories, locked, busy, write, empty, defaults = null, date = "", fmt = money, identities = [], extra = null, context = {} }) => {
+const RecordList = ({ collection, records, categories, locked, busy, write, empty, defaults = null, date = "", fmt = money, identities = [], extra = null, context = {}, addLabel = "Add" }) => {
   const [editing, setEditing] = useState(null);
   const [sure, setSure] = useState("");
   return (
@@ -257,7 +260,7 @@ const RecordList = ({ collection, records, categories, locked, busy, write, empt
         <RecordForm key={editing === "new" ? "new" : editing.id} fresh={editing === "new"} collection={collection} initial={editing === "new" ? defaults : editing} categories={categories} identities={identities} busy={busy} onCancel={() => setEditing(null)}
           onSave={async (values) => { if (await write((c) => withCharacterRecord(c, collection, values))) setEditing(null); }} />
       ) : !locked ? (
-        <button type="button" onClick={() => setEditing("new")} style={{ ...pill(false), marginBottom: "0.6rem" }}>Add</button>
+        <button type="button" onClick={() => setEditing("new")} style={{ ...pill(false), marginBottom: "0.6rem" }}>{addLabel}</button>
       ) : null}
       {records.length === 0 && <div style={{ ...soft, marginBottom: "0.5rem" }}>{empty}</div>}
       <div className={GRID.includes(collection) ? "oh-sheet-grid" : undefined}>{records.map((record) => (
@@ -523,7 +526,7 @@ export const SheetScreen = ({ which, onClose }) => {
   const form = mirrorFormOf;
   const has = (key) => (key === "mirrors" ? hasMirrors : form(key) ? Boolean(hers[form(key)]) : key === "book" ? Boolean(hisVoice) : key === "years" ? remembers : placeOfTab(key).page !== "politics" || canBrowsePolitics);
   const nameOf = (key) => (form(key) ? hers[form(key)] : key === "book" ? hisVoice : TABS.find(([one]) => one === key)?.[1] || "");
-  const [listName, all] = WINDOWS[which], windowName = ownPage ? ownPage.name : listName, pages = all.filter(([key]) => !apart || ownPage || !ownPageOf(which, WINDOWS[which][1].find(([each]) => each === key)[2][0])).map(([page, name, keys]) => [page, name, keys.filter(has)]).filter(([, , keys]) => keys.length);
+  const [listName, all] = WINDOWS[which], windowName = ownPage ? ownPage.name : listName, pages = (ownPage ? ownPage.pages.map((key) => all.find(([each]) => each === key)) : all.filter(([, , [first]]) => !apart || !ownPageOf(which, first))).map(([page, name, keys]) => [page, name, keys.filter(has)]).filter(([, , keys]) => keys.length);
   const { page } = placeOfTab(tab), along = pages.find(([one]) => one === page)?.[2] || [];
   // (Each page of more than one opens where he was on it.)
   const [lastOn, setLastOn] = useState({});
@@ -539,7 +542,7 @@ export const SheetScreen = ({ which, onClose }) => {
   const wrong = error || acts.error || desk.error, done = wrong ? "" : acts.message || desk.said;
   // A page this game doesn't have (the Mirrors, left open in another): the first there is.
   const there = has(tab);
-  useEffect(() => { if (!there) setAt({ tab: which === "business" ? "corporation" : "overview", one: "" }); }, [there, which]);
+  useEffect(() => { if (!there) setAt({ tab: which === "business" ? "corporation" : ownPage ? ownPage.tabs[0] : "overview", one: "" }); }, [there, which, ownPage]);
   const common = { categories: sheet.settings.categories, identities: sheet.identities, locked, busy, write, date: game?.gameDate || "", fmt };
 
   const holding = which === "business" && one ? holdingOf(holdings, one) : null, listed = { said: windowName, go: () => setTab("corporation") };
@@ -553,7 +556,7 @@ export const SheetScreen = ({ which, onClose }) => {
   // (The same press on Overview and on Body and looks.)
   const ownLook = canEditOwnLook(sheet.born, game?.gameDate), editOwn = !locked && ownLook.shown && game?.country ? <EditLook own name={game.country} sheet={sheet} date={game.gameDate || ""} {...ownLook} /> : null;
   return (
-    <OneWindow name={holding ? holding.name : windowName} className="oh-people-screen oh-sheet" tabs={ownPage ? [] : pages.map(([key, name]) => [key, name])} tab={page} onTab={(key) => setTab(lastOn[key] || pages.find(([each]) => each === key)[2][0])} page={`${tab}:${one}`} spot={{ screen: which, tab, one }} said={holding ? holding.name : windowName} up={one ? listed : null} onClose={onClose}>
+    <OneWindow name={holding ? holding.name : windowName} className="oh-people-screen oh-sheet" tabs={pages.map(([key, name]) => [key, name])} tab={page} onTab={(key) => setTab(lastOn[key] || pages.find(([each]) => each === key)[2][0])} page={`${tab}:${one}`} spot={{ screen: which, tab, one }} said={holding ? holding.name : windowName} up={one ? listed : null} onClose={onClose}>
         {along.length > 1 && !one && page !== "companies" && <div className="oh-win-top oh-sheet-along" role="group" aria-label={windowName}>{along.map((key) => <button key={key} type="button" aria-pressed={tab === key} data-no-translate={form(key) || key === "book" ? "" : undefined} onClick={() => setTab(key)}>{nameOf(key)}</button>)}</div>}
         {locked ? <div style={{ ...soft, marginBottom: "0.5rem" }}>In a shared game the host keeps the character sheet.</div> : null}
         {wrong && <p role="alert" className="oh-people-error oh-sheet-said">{wrong}</p>}
@@ -591,6 +594,7 @@ export const SheetScreen = ({ which, onClose }) => {
             {streets > 0 && <div><div style={soft}>Your streets a year</div><div data-no-translate style={{ fontSize: "1rem", fontWeight: 700 }}>{fmt(streets)}</div></div>}
             <div><div style={soft}>Costs a year</div><div data-no-translate style={{ fontSize: "1rem", fontWeight: 700 }}>{fmt(yearlyUpkeep(sheet) + yearlyRegular(sheet, game?.gameDate).out + keepAYear(units, game?.gameDate || "", unitsPart) + own.out)}</div></div>
           </div>
+          <MoneyLasts player={game.country} date={game.gameDate} />
           {fortune === undefined && <div style={{ ...soft, marginBottom: "0.5rem" }}>This game has no Fortune stat by the key set in Settings, so income and purchases are recorded but not paid.</div>}
           {heading("Regular money")}
           <RecordList collection="regular" records={sheet.regular} empty="Nothing regular yet. Money that comes in or goes out on its own (a student loan, an allowance, rent, bills, living costs) is paid and charged by every time skip. Add it here, or tell the Advisor." defaults={{ kind: "cost", every: "month" }} {...common} />
@@ -629,7 +633,7 @@ export const SheetScreen = ({ which, onClose }) => {
           {/* His suits, a Workshop build in each slot (suits.jsx). */}
           <SuitsPanel sheet={sheet} locked={locked} busy={busy} write={write} />
         </>)}
-        {tab === "properties" && <PropertiesTab sheet={sheet} locked={locked} busy={busy} write={write} fmt={fmt} RecordForm={RecordForm} fortune={fortune} onPlace={(what) => { placeProperty(what); onClose(); }} />}
+        {tab === "properties" && <PropertiesTab sheet={sheet} locked={locked} busy={busy} write={write} fmt={fmt} RecordForm={RecordForm} fortune={fortune} near={<HomesNear game={game} fmt={fmt} locked={locked} busy={busy} writeWorld={writeWorld} />} onPlace={(what) => { placeProperty(what); onClose(); }} />}
         {tab === "body" && (<>
           <BornSetting key={`born-${sheet.born}`} born={sheet.born} stopped={sheet.stopped} date={game?.gameDate || ""} locked={locked} busy={busy} onSave={(born) => write((c) => withCharacterFields(c, { born }))} />
           <BodyAndLooks name={game?.country || ""} date={game?.gameDate || ""} edit={editOwn} sheet={sheet} locked={locked} busy={busy} write={write} figure={canEditOwnLook(sheet.born, game?.gameDate).ready ? game.country : ""} />
@@ -639,12 +643,8 @@ export const SheetScreen = ({ which, onClose }) => {
           {heading("Injuries")}
           <RecordList collection="injuries" records={sheet.health.injuries} empty="No injuries. One heals by itself when a time skip passes its date." {...common} />
         </>)}
-        {tab === "work" && (<>
-          {heading("Studies")}
-          <RecordList collection="studies" records={sheet.studies} empty="Not studying. A school, college, university, course or apprenticeship shows here when you start one." defaults={{ kind: "university", status: "attending" }} {...common} />
-          {heading("Work")}
-          <RecordList collection="jobs" records={sheet.jobs} empty="No job. One you work pays its wages into your Fortune each time skip." defaults={{ status: "working" }} {...common} />
-        </>)}
+        {tab === "work" && <WorkAndStudy game={game} sheet={sheet} fmt={fmt} locked={locked} busy={busy} writeWorld={writeWorld} List={RecordList} common={common} />}
+
         {tab === "powers" && (<>
           {!ownPage && heading("Powers")}
           <ReadyPowers powers={sheet.powers} locked={locked} busy={busy} write={write} />
