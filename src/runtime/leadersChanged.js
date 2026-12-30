@@ -21,6 +21,7 @@ import { officeChangeOps } from "./officeChanges.js";
 import { applyPoliticalActorOperation } from "./politicalActorOps.js";
 import { getPoliticalProfile, getPoliticalProfileKey, isParliamentarySystem } from "./politicalActors.js";
 import { leadsOf, takenByHim, warsOnNewLeader } from "./wars.js";
+import { lookedUp } from "./worldLookups.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const clean = (value) => String(value ?? "").replace(/\s{2,}|[^\S ]/g, " ").trim();
@@ -112,7 +113,8 @@ const hisNames = (world, player) => [...new Set([player, world?.person?.name, ..
 // Whether a holder is him: a name of his exactly, or his whole name with a title before it or letters after. Never by a surname
 // or a first name alone: another man may share one.
 const isHim = (names, holder) => { const said = fold(holder); return Boolean(said) && names.find((name) => { const his = fold(name); return his === said || (his.includes(" ") && ` ${said} `.includes(` ${his} `) && samePerson(holder, name)); }); };
-export const hisOffices = (world, player) => {
+export const hisOffices = (world, player) => lookedUp(world, "hisOffices", () => officesOf(world, player), player);
+const officesOf = (world, player) => {
   const names = hisNames(world, player);
   if (!names.length) return [];
   return Object.entries(world?.politicalActors?.byPolity || {}).flatMap(([country, actor]) => {

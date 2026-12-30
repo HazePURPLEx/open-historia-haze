@@ -7,19 +7,19 @@ import { FAR, SKY } from "./air.js";
 import { createField } from "./strewn.js";
 
 const NEAR = 160, FAR_OFF = 900, SHAPES = 3, WIND = new Vector3(0.86, 0, 0.51), UP = new Vector3(0, 1, 0), V = (x = 0, y = 0, z = 0) => new Vector3(x, y, z);
-/** One shrub, about a metre high. `fine`: with all its twigs and leaves; else only what is seen of it from a street away. */
-const shrub = (seed, fine) => {
+/** One shrub, about a metre high. `fine`: with all its twigs and leaves; else only what is seen of it from a street away. `less`: the same shrub, twig for twig, with half the leaves, each larger, and straighter stems. */
+const shrub = (seed, fine, less = false) => {
   let n = 0; const dice = () => hash(n += 1, seed, 811), at = [], normal = [], hue = [], index = [], BARK = new Color("#241815"), PALE = new Color("#4a332a"), LEAF = [new Color("#6e2018"), new Color("#8c3420"), new Color("#4c1712")], a = V(), b = V(), c = V();
   const put = (p, d, tint) => { at.push(p.x, p.y, p.z); normal.push(d.x, d.y, d.z); hue.push(tint.r, tint.g, tint.b); return at.length / 3 - 1; };
-  const leaf = (p, way, long) => { const tint = LEAF[Math.floor(dice() * 3)], side = a.set(dice() - 0.5, dice() - 0.5, dice() - 0.5).cross(way).normalize().multiplyScalar(long * 0.3).clone(), tip = b.copy(way).multiplyScalar(long).add(p).clone(), mid = p.clone().lerp(tip, 0.5), face = c.copy(side).cross(way).normalize(); if (face.y < 0) face.negate(); const d = face.clone().lerp(UP, 0.4).lerp(p.clone().setY(p.y - 0.3).normalize(), 0.5).normalize(), i = put(p, d, tint), j = put(mid.clone().add(side), d, tint), k = put(tip, d, tint), l = put(mid.sub(side), d, tint); index.push(i, j, k, i, k, l); };
+  const leaf = (p, way, long, none) => { const tint = LEAF[Math.floor(dice() * 3)], side = a.set(dice() - 0.5, dice() - 0.5, dice() - 0.5).cross(way).normalize().multiplyScalar(long * 0.3).clone(), tip = b.copy(way).multiplyScalar(long).add(p).clone(), mid = p.clone().lerp(tip, 0.5), face = c.copy(side).cross(way).normalize(); if (face.y < 0) face.negate(); if (none) return; const d = face.clone().lerp(UP, 0.4).lerp(p.clone().setY(p.y - 0.3).normalize(), 0.5).normalize(), i = put(p, d, tint), j = put(mid.clone().add(side), d, tint), k = put(tip, d, tint), l = put(mid.sub(side), d, tint); index.push(i, j, k, i, k, l); };
   const stem = (from, way, long, thick, deep) => {
     const parts = fine ? 4 : 2, sides = fine ? 4 : 3; let p = from.clone(), d = way.clone().normalize(), last = null;
     for (let m = 0; m <= parts; m += 1) {
-      const t = m / parts, r = thick * (1 - 0.72 * t), x = V(d.y, -d.x, 0.3).cross(d).normalize(), y = x.clone().cross(d), ring = []; for (let s = 0; s < sides; s += 1) { const turn = (s / sides) * 6.283, o = x.clone().multiplyScalar(Math.cos(turn)).addScaledVector(y, Math.sin(turn)); ring.push(put(p.clone().addScaledVector(o, r), o, BARK.clone().lerp(PALE, 0.5 * dice()))); }
-      if (last) for (let s = 0; s < sides; s += 1) { const q = (s + 1) % sides; index.push(last[s], ring[s], last[q], last[q], ring[s], ring[q]); } last = ring;
+      const t = m / parts, r = thick * (1 - 0.72 * t), x = V(d.y, -d.x, 0.3).cross(d).normalize(), y = x.clone().cross(d), ring = [], none = less && m % 2 === 1; for (let s = 0; s < sides; s += 1) { if (none || (less && s === 3)) { dice(); continue; } const turn = (s / (less ? 3 : sides)) * 6.283, o = x.clone().multiplyScalar(Math.cos(turn)).addScaledVector(y, Math.sin(turn)); ring.push(put(p.clone().addScaledVector(o, r), o, BARK.clone().lerp(PALE, 0.5 * dice()))); }
+      if (!none) { if (last) for (let s = 0; s < ring.length; s += 1) { const q = (s + 1) % ring.length; index.push(last[s], ring[s], last[q], last[q], ring[s], ring[q]); } last = ring; }
       if (m === parts) break; if (m > 0 && deep < (fine ? 2 : 1)) for (let k = 0; k < 2; k += 1) stem(p, d.clone().add(V(dice() - 0.5, 0.35 * dice(), dice() - 0.5).multiplyScalar(1.7)), long * (0.34 + 0.24 * dice()), thick * 0.5, deep + 1);
       // (Every stem gives way to the wind, the more the nearer it is to its end.)
-      if (deep > 0 || m > 1) for (let k = 0; k < (fine ? 5 : 2); k += 1) leaf(p.clone().addScaledVector(d, (long / parts) * dice()), d.clone().add(V(dice() - 0.5, dice() - 0.3, dice() - 0.5).multiplyScalar(1.6)).normalize(), (fine ? 0.05 : 0.11) * (0.7 + 0.6 * dice()));
+      if (deep > 0 || m > 1) for (let k = 0; k < (fine ? 5 : 2); k += 1) leaf(p.clone().addScaledVector(d, (long / parts) * dice()), d.clone().add(V(dice() - 0.5, dice() - 0.3, dice() - 0.5).multiplyScalar(1.6)).normalize(), (fine ? (less ? 0.068 : 0.05) : 0.11) * (0.7 + 0.6 * dice()), less && k % 2 === 1);
       p = p.clone().addScaledVector(d, long / parts); d.addScaledVector(WIND, 0.17 + 0.16 * t).add(V(dice() - 0.5, 0, dice() - 0.5).multiplyScalar(0.24)).normalize();
     }
   };
@@ -35,11 +35,11 @@ const thornStuff = (all) => {
 };
 /** `all`: what the rest of the picture is drawn with (scene.js); `theme`. Put `group` in the scene, say whose ground it is with `from({ height, keepOff, seed })` and call `near(x, z)` before each picture. */
 export const createThorns = (all, theme) => {
-  const group = new Group(), stuff = thornStuff(all), kinds = Array.from({ length: SHAPES }, (_, n) => [shrub(n + 1, true), shrub(n + 1, false)]), made = kinds.map(([fine, plain]) => [[fine, NEAR, true], [plain, FAR_OFF, false]].map(([shape, room, shade]) => { const mesh = new InstancedMesh(shape, stuff, room); mesh.castShadow = shade; mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.count = 0; group.add(mesh); return mesh; })), put = new Matrix4(), turn = new Quaternion(), where = V(), big = V();
+  const group = new Group(), stuff = thornStuff(all), kinds = Array.from({ length: SHAPES }, (_, n) => [shrub(n + 1, true), shrub(n + 1, true, true), shrub(n + 1, false)]), made = kinds.map(([fine, less, plain]) => [[fine, NEAR, true], [less, NEAR, true], [plain, FAR_OFF, false]].map(([shape, room, shade]) => { const mesh = new InstancedMesh(shape, stuff, room); mesh.castShadow = shade; mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.count = 0; group.add(mesh); return mesh; })), put = new Matrix4(), turn = new Quaternion(), where = V(), big = V();
   let field = null, last = null, busy = true, hole = null;
   const draw = (x, z) => {
-    const near = made.map(() => []), far = made.map(() => []); for (const one of field.round(x, z)) if (!hole || Math.hypot(one.x - hole.x, one.z - hole.z) > hole.r + 1) (Math.hypot(one.x - x, one.z - z) < 34 ? near : far)[one.kind].push(one);
-    made.forEach((pair, k) => pair.forEach((mesh, n) => { const rows = (n ? far : near)[k].slice(0, n ? FAR_OFF : NEAR); mesh.count = rows.length; rows.forEach((one, i) => mesh.setMatrixAt(i, put.compose(where.set(one.x, one.y, one.z), turn.setFromAxisAngle(UP, one.turn), big.set(one.tall * one.wide, one.tall, one.tall * one.wide)))); mesh.instanceMatrix.needsUpdate = true; }));
+    const rows_ = [0, 1, 2].map(() => made.map(() => [])); for (const one of field.round(x, z)) if (!hole || Math.hypot(one.x - hole.x, one.z - hole.z) > hole.r + 1) { const off = Math.hypot(one.x - x, one.z - z); rows_[off < 15 ? 0 : off < 34 ? 1 : 2][one.kind].push(one); }
+    made.forEach((pair, k) => pair.forEach((mesh, n) => { const rows = rows_[n][k].slice(0, n === 2 ? FAR_OFF : NEAR); mesh.count = rows.length; rows.forEach((one, i) => mesh.setMatrixAt(i, put.compose(where.set(one.x, one.y, one.z), turn.setFromAxisAngle(UP, one.turn), big.set(one.tall * one.wide, one.tall, one.tall * one.wide)))); mesh.instanceMatrix.needsUpdate = true; }));
   };
   return {
     group,

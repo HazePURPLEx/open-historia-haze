@@ -284,7 +284,7 @@ export const setPolityFlag = async ({ polity, world, dataUrl, fence = null }) =>
       if (value) next[key] = value;
       else delete next[key];
       return next;
-    }, { pretty: true, fence });
+    }, { fence });
   } catch (error) {
     // (A write refused for an entry its host let go is said as that.)
     if (read || (fence && !fence.live)) throw error;
