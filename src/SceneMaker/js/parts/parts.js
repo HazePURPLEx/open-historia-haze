@@ -81,6 +81,8 @@ const wingOf = (r) => {   // its bones, and the skin or feathers between them; l
   [[22, .62, .070, 0], [18, .40, .064, .014], [14, .22, .058, .026]].forEach(([count, len, wide, z], layer) => { for (let i = 0; i < count; i += 1) { const t = i / (count - 1), p = line.getPoint(.06 + .94 * t), a = Math.PI - mix(-.18, 1.72, t ** 1.25) * (1 - layer * .06), l = len * L * W * mix(.62, 1.12, Math.sin(Math.PI * Math.min(1, t * .72 + .18))); feathers.push(vane(p, a, l, wide * L * mix(.9, 1.15, t), z + i * .0006)); } });
   return [joined(feathers), null];
 };
+// One of a row of spikes, the small ones at both ends; how many there are, and how far down the row goes.
+const ROW = 9, DOWN = .40, spike = (r, i) => { const t = i / (ROW - 1), k = .4 + .6 * Math.sin(Math.PI * (t * .8 + .12)); return along(tube(10, 10), arc(.075 * r.long * k, .8 + r.curve * 1.6, 8), (u) => .016 * r.wide * k * (1 - u) ** .8 + .001).rotateX(-1.25); };
 const make = (r) => {
   const L = r.long, W = r.wide, c = r.curve;
   switch (r.kind) {
@@ -91,7 +93,7 @@ const make = (r) => {
     case "cat": return [shell(.085 * L, .042 * W, (t) => (1 - t) ** .75 * (1 + .25 * t), .55, .12 + c * .5)];
     case "bunny": return [shell(.24 * L, .036 * W, (t) => Math.sin(Math.PI * Math.min(1, .16 + t * .84)) ** .7, .55, .16 + c * .8)];
     case "fin": return [shell(.13 * L, .012 * W, (t) => Math.max(.15, 1 - t), 0, .5 + c * .8)];
-    case "spikes": return [joined(Array.from({ length: 9 }, (_, i) => { const t = i / 8, k = .4 + .6 * Math.sin(Math.PI * (t * .8 + .12)), g = along(tube(10, 10), arc(.075 * L * k, .8 + c * 1.6, 8), (u) => .016 * W * k * (1 - u) ** .8 + .001); g.rotateX(-1.25); g.translate(0, -t * .40, 0); return g; }))];
+    case "spikes": return [joined(Array.from({ length: ROW }, (_, i) => spike(r, i).translate(0, -i / (ROW - 1) * DOWN, 0)))];
     case "gem": { const g = new THREE.OctahedronGeometry(.013 * r.wide, 0); g.scale(1, 1.25 * L, .55); return [g]; }
     case "drawn": { const pts = (r.shape?.length > 2 ? r.shape : [[-.5, 0], [-.35, .6], [0, 1], [.35, .6], [.5, 0]]).map(([x, y]) => new THREE.Vector2(x * .06 * W, y * .06 * L)); if (THREE.ShapeUtils.area(pts) < 0) pts.reverse(); const b = Math.min(.011, .16 * Math.min(.12 * W, .12 * L)); const g = new THREE.ExtrudeGeometry(new THREE.Shape(pts), { depth: .004, bevelEnabled: true, bevelThickness: b, bevelSize: b * .8, bevelOffset: -b * .8, bevelSegments: 5, curveSegments: 6 }); g.translate(0, 0, -.002); const bend = c * 6; if (bend) { const p = g.attributes.position; for (let i = 0; i < p.count; i += 1) p.setZ(i, p.getZ(i) - bend * p.getY(i) ** 2 * 1.5); } g.computeVertexNormals(); return [g]; }
     case "free": return [sweep(r)];
@@ -126,6 +128,34 @@ const nearestSkin = (person, far, faces) => {
   const g = person.body?.geometry, N = g?.attributes.normal, P = g?.attributes.position.array, names = person.figure?.data?.meta?.bones; if (!N || !P?.length || !names) return null; const I = g.attributes.skinIndex.array, W = g.attributes.skinWeight.array; let best = -1, near = 1e9;
   for (let v = 0; v < P.length / 3; v += 1) { if (!faces(N.getX(v), N.getY(v), N.getZ(v))) continue; const d = far(P[v * 3], P[v * 3 + 1], P[v * 3 + 2]); if (d >= near) continue; let c = 0; for (let k = 1; k < 4; k += 1) if (W[v * 4 + k] > W[v * 4 + c]) c = k; if (/arm|wrist|finger|hand|metacarpal/.test(names[I[v * 4 + c]])) continue; near = d; best = v; }
   return best < 0 ? null : onSkin(person, { mesh: "body", v: best }, 0);
+};
+// What is outermost on the trunk along an upright line down it, looked at from the way `a, b` (level, in the room): height => { p, out, bones, by } (a point, which way it faces, the bones it goes with and how much with each), or null where there is nothing. What they wear counts too, so nothing stands in the air behind a back or is lost in a wide shirt.
+const upright = (person, x, z, a, b) => {
+  const names = person.figure?.data?.meta?.bones, found = []; if (!names || !person.body?.geometry.index) return () => null;
+  const worn = ["under", "bottom", "top", "onepiece", "over"].map((k) => person.worn?.[k]).filter((w) => w?.mesh?.visible && w.mesh.geometry.attributes.skinIndex).map((w) => [w.mesh.geometry, w.mat?.userData.u?.cutY?.value ?? -9]);
+  for (const [g, cut] of [[person.body.geometry, -9], ...worn]) {
+    const { position: { array: P }, normal: { array: N }, skinIndex: { array: S }, skinWeight: { array: W } } = g.attributes, I = g.index.array, off = (v) => (P[v * 3] - x) * b - (P[v * 3 + 2] - z) * a;
+    for (let f = 0; f < I.length; f += 3) {
+      const t = [I[f], I[f + 1], I[f + 2]], o = t.map(off); if (Math.min(...o) > 0 || Math.max(...o) <= 0 || t.reduce((n, v) => n + N[v * 3] * a + N[v * 3 + 2] * b, 0) < .3) continue;
+      const cross = []; for (let k = 0; k < 3; k += 1) { const l = (k + 1) % 3; if ((o[k] > 0) !== (o[l] > 0)) { const s = o[k] / (o[k] - o[l]), of = (Q, c) => mix(Q[t[k] * 3 + c], Q[t[l] * 3 + c], s); cross.push({ v: [t[k], t[l], s], p: [0, 1, 2].map((c) => of(P, c)), n: [0, 1, 2].map((c) => of(N, c)) }); } }
+      if (/arm|wrist|finger|hand|metacarpal/.test(names[S[t[0] * 4 + [0, 1, 2, 3].reduce((m, k) => (W[t[0] * 4 + k] > W[t[0] * 4 + m] ? k : m), 0)]])) continue;
+      if (cross[0].p[1] > cross[1].p[1]) cross.reverse(); if (cross[1].p[1] >= cut) found.push({ S, W, cut, cross });
+    }
+  }
+  return (y) => {
+    let best = null, far = -9; for (const { S, W, cut, cross: [k, l] } of found) { if (y < k.p[1] || y > l.p[1] || y < cut) continue; const s = (y - k.p[1]) / Math.max(1e-6, l.p[1] - k.p[1]), p = k.p.map((v, c) => mix(v, l.p[c], s)), d = p[0] * a + p[2] * b; if (d > far) { far = d; best = { S, W, k, l, s, p, out: V(...k.n.map((v, c) => mix(v, l.n[c], s))).normalize() }; } }
+    if (!best) return null; const { S, W, k, l, s, p, out } = best, on = new Map(), add = (v, f) => { for (let c = 0; c < 4; c += 1) { const i = S[v * 4 + c]; on.set(i, (on.get(i) || 0) + W[v * 4 + c] * f); } }; for (const [{ v: [v, w, f] }, share] of [[k, 1 - s], [l, s]]) { add(v, share * (1 - f)); add(w, share * f); }
+    const most = [...on].sort((x, y) => y[1] - x[1]).slice(0, 4), sum = most.reduce((n, x) => n + x[1], 0) || 1; return { p, out, bones: [0, 1, 2, 3].map((c) => most[c]?.[0] ?? 0), by: [0, 1, 2, 3].map((c) => (most[c]?.[1] ?? 0) / sum) };
+  };
+};
+// A row of spikes on the trunk: each one stands on what is there at its own height and moves with it, as a back is not straight and bends. A row too long for the trunk ends where that ends. Null where the row is on something else.
+const rowOn = (person, r, side, spot) => {
+  const head = !spot.hold && /^(spine|neck|pelvis|root)/.test(spot.bone) && person.rest?.[spot.bone]?.head; if (!head) return null; const [x, y, z] = head.map((v, c) => v + spot.at[c]), o = r.place === "spine" && !r.to ? [0, 0, -1] : spot.out, l = Math.hypot(o[0], o[2]); if (l < .3) return null;
+  const on = upright(person, x, z, o[0] / l, o[2] / l), all = (long) => Array.from({ length: ROW }, (_, i) => on(y - i / (ROW - 1) * long)); for (let long = DOWN * r.size; long > .05; long *= .94) { const row = all(long); if (!row[0]) return null; if (row.every(Boolean)) return standingRow(r, side, row); } return null;
+};
+const standingRow = (r, side, row) => {
+  const turn = new THREE.Object3D(), g = joined(row.map(({ p, out }, i) => { turn.position.set(...p).addScaledVector(out, -.006); turn.rotation.set(Math.asin(Math.max(-1, Math.min(1, out.y))), Math.atan2(-out.x, -out.z), 0, "YXZ"); turn.rotateY(r.turn * rad * (side || 1)); turn.rotateX(r.lean * rad); turn.scale.setScalar(r.size); turn.updateMatrix(); return spike(r, i).applyMatrix4(turn.matrix); })), n = g.attributes.position.count / row.length, each = (k) => row.flatMap((x) => Array.from({ length: n }, () => x[k]).flat());
+  g.setAttribute("skinIndex", new THREE.Uint16BufferAttribute(each("bones"), 4)); g.setAttribute("skinWeight", new THREE.Float32BufferAttribute(each("by"), 4)); return g;
 };
 // On the very point of the skin that he pressed; the one for the other side is on the point across from it.
 const onSkin = (person, { mesh, v }, side) => {
@@ -197,9 +227,14 @@ export const createExtras = (person, { skin: skin_ = () => "#c99b7d", hair = () 
   // What isn't here yet is fetched, and put on when it comes.
   const fetched = () => { const late = [...new Set(list.map((r) => r.kind))].filter((k) => REAL.has(k) && person.lib?.part && !person.lib.partNow(k)); return late.length ? Promise.all(late.map((k) => person.lib.part(k).catch((e) => console.warn("extras:", k, e.message)))).then(() => { if (gone || !late.some((k) => person.lib.partNow(k))) return; build(); person.lib.woke?.(); }) : null; };
   const build = () => { clear(); for (const r of list) add(r); round(); version = person.version; grown = person.grown; nudged = person.nudged || 0; };
+  const rowOf = (r, side, g) => {
+    const group = new THREE.Group(), m = new THREE.SkinnedMesh(g, material(r)); m.bind(person.skeleton, new THREE.Matrix4()); m.userData.extra = r.id; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; group.add(m); person.root.add(group);
+    pieces.push({ r, side, group, hinge: group, mesh: [m], row: true, swing: null, person, low: false, stir: 0, chain: null, home: group.quaternion.clone() });
+  };
   const add = (r) => {
     for (const side of r.both && !r.to?.on ? [1, -1] : [0]) {
-      const spot = placeOf(person, r, side), bone = spot.hold || person.bones?.[spot.bone]; if (!bone) continue; const group = new THREE.Group(), hinge = new THREE.Group(), swing = SWING[r.kind], out = V(...spot.out).normalize(); group.position.set(...spot.at); group.add(hinge); let mesh;
+      const spot = placeOf(person, r, side), row = r.kind === "spikes" ? rowOn(person, r, side, spot) : null; if (row) { rowOf(r, side, row); continue; }
+      const bone = spot.hold || person.bones?.[spot.bone]; if (!bone) continue; const group = new THREE.Group(), hinge = new THREE.Group(), swing = SWING[r.kind], out = V(...spot.out).normalize(); group.position.set(...spot.at); group.add(hinge); let mesh;
       if (swing) { const g = tube(swing.n * 3, r.kind === "antenna" ? 8 : swing.sides || 12); mesh = [new THREE.Mesh(g, material(r))]; }
       else if (REAL.has(r.kind)) { const m = real(r, side, spot, group, hinge, out); if (!m) continue; mesh = [m]; }
       else if (r.kind === "free") { const flip = over(spot, side); mesh = [new THREE.Mesh(sweep(flip ? { ...r, path: r.path.map(([x, y, z]) => [-x, y, z]) } : r), material(r))]; hinge.rotateY(r.turn * rad * (flip ? -1 : 1)); hinge.rotateX(r.lean * rad); }
@@ -236,7 +271,7 @@ export const createExtras = (person, { skin: skin_ = () => "#c99b7d", hair = () 
     frame(r, side = 0) { const spot = placeOf(person, r, side), bone = spot.hold || person.bones?.[spot.bone]; if (!bone) return null; bone.updateWorldMatrix(true, false); return { into: new THREE.Matrix4().makeTranslation(...spot.at).premultiply(bone.matrixWorld).invert(), over: over(spot, side) }; },
     // What of them is under a line into the room: { far, point, r, side, over } or null.
     at(line) { const caster = new THREE.Raycaster(line.origin, line.direction); let best = null; for (const p of pieces) for (const m of p.mesh) { m.updateWorldMatrix(true, false); const [h] = caster.intersectObject(m, false); if (h && (!best || h.distance < best.far)) best = { far: h.distance, point: h.point.toArray(), r: p.r, side: p.side }; } return best; },
-    update(dt = 0, alive = false) { if (list.length && nudged !== (person.nudged || 0) && version === person.version) { nudged = person.nudged; for (const p of pieces) if (!p.r.to?.on) { const by = p.mesh[0].userData.shift; p.group.position.set(...placeOf(person, p.r, p.side).at.map((v, c) => v + (by?.[c] ?? 0))); } }   // (the skin is being shaped under them)
+    update(dt = 0, alive = false) { if (list.length && nudged !== (person.nudged || 0) && version === person.version) { nudged = person.nudged; for (const p of pieces) if (p.row) { const g = rowOn(person, p.r, p.side, placeOf(person, p.r, p.side)); if (g) { p.mesh[0].geometry.dispose(); p.mesh[0].geometry = g; } } else if (!p.r.to?.on) { const by = p.mesh[0].userData.shift; p.group.position.set(...placeOf(person, p.r, p.side).at.map((v, c) => v + (by?.[c] ?? 0))); } }   // (the skin is being shaped under them)
       if (list.length && (version !== person.version || (grown !== person.grown && list.some((r) => r.to?.on)))) build(); let on = false; clock += dt; for (const p of pieces) { if (p.swing) { p.stir = Math.min(1, Math.max(0, (p.stir || 0) + (alive ? dt : -dt) * .8)); on = swingOf(p, dt, false, alive) || (alive && Boolean(p.swing.live)) || on; } else if (alive && ["bat", "feather", "cat", "bunny"].includes(p.r.kind)) { const wing = /bat|feather/.test(p.r.kind), a = wing ? Math.sin(clock * 1.3) * .05 : Math.max(0, Math.sin(clock * .9 + (p.side || 0)) - .96) * 4; p.hinge.quaternion.copy(p.home); if (wing) p.hinge.rotateY(a * (p.side || 1)); else p.hinge.rotateZ(a * .4); } } void up; return on; },
     dispose() { gone = true; clear(); flat(); list = []; },
   };
