@@ -29,10 +29,10 @@ const boxes = () => {
     clear: (box) => !over(box, (at) => cells.get(at)?.some((one) => one[2] > box[0] && one[0] < box[2] && one[3] > box[1] && one[1] < box[3])),
   };
 };
-/** What to draw of `places` this near: [{ one, icon, name }], the least important first. `keep`: spots on the map to stay clear of, [x, y] in kilometres; `here`: the one he is at, which always has its picture, as the one that is open has. */
+/** What to draw of `places` this near: [{ one, icon, name }], the least important first. `keep`: spots on the map to stay clear of, [x, y] in kilometres, and how many letters are written under it; `here`: the one he is at, which always has its picture, as the one that is open has. */
 export const laidOut = (places, k, { keep = [], open = "", here = "" } = {}) => {
   const taken = boxes(), out = [];
-  for (const [x, y] of keep) taken.add([x * k - HIS, y * k - HIS, x * k + HIS, y * k + HIS]);
+  for (const [x, y, letters = 0] of keep) { taken.add([x * k - HIS, y * k - HIS, x * k + HIS, y * k + HIS]); if (letters) { const half = Math.min(letters, LONG) * NAME * 0.28 + 3; taken.add([x * k - half, y * k + ICON, x * k + half, y * k + ICON + LINE]); } }
   const order = places.map((one) => [one.id === open ? -2 : one.id === here ? -1 : weigh(one), one]).sort((a, b) => a[0] - b[0]);
   for (const [, one] of order) {
     const x = one.x * k, y = one.y * k, box = [x - ROOM, y - ROOM, x + ROOM, y + ROOM];

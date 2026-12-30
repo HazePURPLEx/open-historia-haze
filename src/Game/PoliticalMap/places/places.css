@@ -6,7 +6,7 @@
 .oh-flat .oh-spot-kinds button[aria-pressed=true] { background: var(--you); border-color: var(--you); color: #12171c; }
 .oh-spot-kinds u { border-radius: 50%; height: 9px; width: 9px; }
 .oh-spot-line { align-items: center; border-top: 1px solid var(--rule); box-sizing: border-box; display: grid; gap: 12px; grid-template-columns: 34px minmax(0, 1fr) auto; min-height: 58px; padding: 9px 0; text-align: left; width: 100%; }
-.oh-flat button.oh-spot-line { background: none; border: 0; border-radius: 0; border-top: 1px solid var(--rule); color: inherit; cursor: pointer; font: inherit; white-space: normal; }
+.oh-flat button.oh-spot-line { background: none; border: 0; border-radius: 0; border-top: 1px solid var(--rule); color: inherit; cursor: pointer; font: inherit; padding: 9px 0; white-space: normal; }
 .oh-flat button.oh-spot-line:hover:not(:disabled) b { color: var(--you); }
 .oh-spot-line i { border: 2px solid var(--you); border-radius: 50%; box-sizing: border-box; background: #14181f; display: grid; height: 32px; place-items: center; width: 32px; }
 .oh-flat-card .oh-spot-line svg { fill: none; height: 17px; stroke: #fff; stroke-linecap: round; stroke-linejoin: round; stroke-width: 2; width: 17px; }
@@ -18,7 +18,7 @@
 .oh-flat .oh-spot-acts button { background: none; border: 0; color: var(--you); font: inherit; font-weight: 600; min-height: 40px; padding: 0 8px; }
 .oh-flat .oh-spot-acts button:hover { color: #ffcf74; }
 .oh-flat .oh-spot-back { background: none; border: 0; color: var(--you); font: inherit; font-size: 15px; font-weight: 600; min-height: 32px; padding: 0; }
-.oh-flat-card .oh-spot-note { font-size: 14.5px; margin: 10px 0 0; }
+.oh-flat-card .oh-spot-note { font-size: 14.5px; margin: 8px 0 10px; }
 .oh-spot-form { display: grid; gap: 10px; padding: 2px 0 14px; }
 .oh-spot-form h3 { margin: 10px 0 0; }
 .oh-spot-form label { align-items: center; color: var(--soft); display: flex; font-size: 15px; gap: 12px; justify-content: space-between; }

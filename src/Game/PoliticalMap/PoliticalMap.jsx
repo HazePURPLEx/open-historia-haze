@@ -295,7 +295,7 @@ export function PoliticalMap({ shapes, game = "", net = false, covered = false, 
   const near = useMemo(() => (plots && personal && where && tiles ? inTown(tiles, cities, where) : NO_PLACES), [plots, personal, where, tiles, cities]), at = useMemo(() => near.list.find((one) => isThere(worldNow, one, near.town, dateNow))?.id || "", [near, worldNow, dateNow]);
   const spot = side?.card === "spot" ? near.list.find((one) => one.id === side.spot.id) || side.spot : null, markers = useMemo(() => markersOf(worldNow).map((one) => ({ ...one, town: nearestTown(cities, one) })), [worldNow?.ownMarkers, cities]); // eslint-disable-line react-hooks/exhaustive-deps -- only his markers of the whole world
   const pins = useMemo(() => [...markers.filter((one) => one.id !== draft?.id), ...(draft ? [draft] : [])].map((one) => { const [x, y] = placeOf(one.lng, one.lat); return { ...one, x, y }; }), [markers, draft]);
-  const spots = useMemo(() => ({ list: near.list, open: spot?.id || "", here: at, keep: [...(him && !at ? [[him.x, him.y]] : []), ...life.map(({ x, y }) => [x, y]), ...pins.map(({ x, y }) => [x, y])] }), [near, spot?.id, at, him, life, pins]);
+  const spots = useMemo(() => ({ list: near.list, open: spot?.id || "", here: at, keep: [...(him && !at ? [[him.x, him.y]] : []), ...[...life, ...pins].map(({ x, y, name }) => [x, y, name.length])] }), [near, spot?.id, at, him, life, pins]);
   useEffect(() => { if (!plots) setSide((was) => (was?.card === "markers" ? was : null)); }, [plots]);
   useEffect(() => { if (net || watched) closeSide(); }, [net, watched, closeSide]);
   useLayoutEffect(() => { sideNow.current = side || (placing ? NOWHERE : null); }, [side, placing]);
