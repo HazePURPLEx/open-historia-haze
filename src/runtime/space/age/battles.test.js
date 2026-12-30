@@ -107,3 +107,8 @@ test("whoever ended the pirates is told at their star, by all their names, with 
   // One they lost is told there too, and brought nothing.
   const lost = run(world({ fleets: [trading, fleet(2, { cruiser: 1 }, null, LAIR)], pirates: lair({ since: "2000-01-01" }) }), DAY, 3), told_ = lastFoughtAt(lost, "yz-ceti", ageOf(lost).on); assert.match(told_.says, /^Fleet 2 lost to the pirates/); assert.equal(told_.brought, 0);
 });
+test("whoever fled before his ship went down doesn't come back for what the others fight out, and is counted once", () => {
+  const world = {}, sides = [{ party: "you", name: "A", ships: { cruiser: 1 }, mends: true }, { party: "other:pirates", name: "Pirates", ships: { gunboat: 1, raider: 6 }, lead: "gunboat" }];
+  const result = { won: "", how: "beaten", seconds: 60, his: 1, hit: { hard: 100, where: [] }, sides: [{ party: "you", name: "A", ships: sides[0].ships, downed: {}, fled: 0 }, { party: "other:pirates", name: "Pirates", ships: sides[1].ships, downed: { gunboat: 1, raider: 1 }, fled: 5, ran: { raider: 5 } }] };
+  const all = foughtOn(world, result, sides, "x"); assert.equal(all.won, "you"); assert.deepEqual(all.sides[1].downed, { gunboat: 1, raider: 1 }); assert.equal(all.sides[1].fled, 5);
+});

@@ -15,5 +15,5 @@ def disc():
         turned([(9.88, .08)] + [(r, above(r)) for r in rs], "ennu", sides=sides, soft=80, tone=1); turned([(9.90 + .10 * math.cos(t), .085 * math.sin(t)) for t in np.linspace(-math.pi / 2, math.pi / 2, 3 if b.FAR else 9)], "line", sides=sides, soft=80, tone=1); turned([(r, below(r)) for r in rs][::-1] + [(9.88, -.08)], "ennu", sides=sides, soft=80, tone=1)
 if __name__ == "__main__":
     disc(); b.FAR = True; disc(); b.FAR = False
-    TABLE = {"long": 2 * R * U / b.METRES, "soot": [0, 0], "glow": 0, "bare": True, "smooth": True, "cast": [.40, .68, .80], "engines": [], "lamps": []}
+    TABLE = {"long": 2 * R * U / b.METRES, "soot": [0, 0], "glow": 0, "bare": True, "smooth": True, "spun": True, "cast": [.40, .68, .80], "engines": [], "lamps": []}
     print("near", sum(len(m[2]) for m in b.made if m[4] == "rest"), "far", sum(len(m[2]) for m in b.made if m[4] == "far")); b.save("saucer", sys.argv[1], TABLE, "quick" in sys.argv, 9)
