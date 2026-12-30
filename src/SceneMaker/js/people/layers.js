@@ -114,6 +114,20 @@ export const above = (pair, pos, P, N, gap = .004) => {
   for (let k = 0; k < n; k++) { let m = 0, x = 0, y = 0, z = 0; for (const e of near[k]) { const q = over[e * 2 + 1] * 3; m += most[e]; x += N[q]; y += N[q + 1]; z += N[q + 2]; } if (!m) continue; m /= near[k].length * (Math.hypot(x, y, z) || 1); const o = over[k * 2] * 3; pos[o] += x * m; pos[o + 1] += y * m; pos[o + 2] += z * m; }
   return true;
 };
+/** A hood that is down lies on the back of whatever is worn over the top it is sewn to: a jacket or a coat came through it, in rags. Where any of it isn't `gap` metres over the outer one all its layers go out
+ *  together, evenly, so that it keeps its shape; in front, where it goes in at the neck, it stays. `P0`, `N0`: the outer garment as it was made, by which each point finds its place on it once (`list`: [point, the
+ *  outer one's point, how much of the way it goes]), and near which others it is. `pos` is changed in place. */
+const HOOD = .30, SPREAD = .035;   // (metres: only a hood is that wide, a collar is not; how far round it a lift is evened out)
+export const hoodOf = ({ pos, free }) => { if (!free) return null; const own = []; let a = 9, b = -9; for (let i = 0; i < pos.length / 3; i++) if (free[i >> 3] & (1 << (i & 7))) { own.push(i); a = Math.min(a, pos[i * 3]); b = Math.max(b, pos[i * 3]); } return b - a > HOOD ? own : null; };
+export const hoodOn = (own, R, P0, N0, rims) => {
+  const grid = new Map(), out = []; for (let j = 0; j < P0.length / 3; j++) { if (rims[j] < 0) continue; const k = key(c(P0[j * 3]), c(P0[j * 3 + 1]), c(P0[j * 3 + 2])), l = grid.get(k); if (l) l.push(j); else grid.set(k, [j]); }
+  for (const i of own) { const o = i * 3, X = c(R[o]), Y = c(R[o + 1]), Z = c(R[o + 2]); let best = 9, at = -1; for (let a = X - 2; a <= X + 2; a++) for (let b = Y - 2; b <= Y + 2; b++) for (let e = Z - 2; e <= Z + 2; e++) for (const j of grid.get(key(a, b, e)) ?? []) { const q = j * 3, d = Math.hypot(R[o] - P0[q], R[o + 1] - P0[q + 1], R[o + 2] - P0[q + 2]); if (d < best && N0[q + 2] < .5) { best = d; at = j; } } if (at >= 0) out.push([i, at, 1 - soft((R[o + 2] - .01) / .04)]); }
+  const near = out.map(([i]) => { const l = []; out.forEach(([j], e) => { if (Math.hypot(R[i * 3] - R[j * 3], R[i * 3 + 1] - R[j * 3 + 1], R[i * 3 + 2] - R[j * 3 + 2]) < SPREAD) l.push(e); }); return Uint16Array.from(l); }); return { list: out, near };
+};
+export const hoodOver = ({ list, near }, pos, P, N, gap = .005) => {
+  const lift = list.map(([i, j, share]) => { const o = i * 3, q = j * 3; return share * Math.min(.05, Math.max(0, gap - (pos[o] - P[q]) * N[q] - (pos[o + 1] - P[q + 1]) * N[q + 1] - (pos[o + 2] - P[q + 2]) * N[q + 2])); }), most = near.map((l) => l.reduce((m, e) => Math.max(m, lift[e]), 0)); if (!lift.some((v) => v > 0)) return false;
+  list.forEach(([i], k) => { let m = 0, x = 0, y = 0, z = 0; for (const e of near[k]) { const q = list[e][1] * 3; m += most[e]; x += N[q]; y += N[q + 1]; z += N[q + 2]; } m /= near[k].length * (Math.hypot(x, y, z) || 1); pos[i * 3] += x * m; pos[i * 3 + 1] += y * m; pos[i * 3 + 2] += z * m; }); return true;
+};
 /** A wide skirt hangs from the waist: standing and walking it goes only partly with the thighs in it, or its hem would jump up over the one in front and hang in points beside it. `part`: how much of the way its hem goes with them; `sat` (0 to 1): how far they sit, when it goes all the way. `legs`: which bones are a leg's; `root`: the bone of the hips, which has the rest. `whole`: a little of a leg gives way as much as all of it (a top, whose front has only a share of them). */
 export const hanging = ({ I, W }, legs, root, part, sat, whole = false) => {
   const J = I.slice(), V = W.slice();
