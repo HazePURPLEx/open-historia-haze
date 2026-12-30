@@ -126,6 +126,7 @@ const NEW_UPDATES = [
         "In your colonies, walking about asks far less of your computer: what stands round you is no longer set out again for every other picture, only when you have gone somewhere.",
         "Trees, bushes and the insides of shops behind your back are left out until you turn round.",
         "Over a world on the Space map, its colonies and borders are worked out when they change, not for every picture.",
+        "On the world of the lost machines, and on the map of the Earth while time runs with the seasons shown, your computer has less to do, too.",
         "Everything looks as it did.",
       ],
     }],
