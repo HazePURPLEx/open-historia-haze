@@ -53,6 +53,20 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Space/walk/scatter.js `trunk`, `clear`, `inside`; land/scene.js `freed`.
+  {
+    id: "2027-01-solid-trunks",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Tree trunks on planets are solid",
+      items: [
+        "On green planets with strange trees of their own, you no longer walk through the trunks. You walk round them.",
+        "Crowns, leaves and small plants don't stop you.",
+        "You always get out: from between the trees, and from your ship when it stands in a wood. Your ship lands among them as before.",
+      ],
+    }],
+  },
   // A great day says 'reached' where the player only flew to a world (space/age/legend.js).
   {
     id: "2027-01-reached-or-stood",
