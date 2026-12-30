@@ -119,7 +119,7 @@ Change one thing, run `many.py`, draw it, and lay it beside the picture. The roo
 
 ## Let its features be mixed
 
-Only for a head that everybody may get, women and men: `python3 shared.py <key>` and `python3 ears.py <key>` in `tools/scene-maker-heads/mixing/` (it needs `pip install xatlas`), then `many.py` with no folder, and look at it beside the original ([how](../../../tools/scene-maker-heads/mixing/README.md)). After that the editor offers its eyes, nose, mouth, jaw and ears for others. An error about `SHUTTING_DOWN` at the very end is harmless. A head changed later needs it again.
+Only for a head that everybody may get, women and men: `python3 shared.py <key>` and `python3 ears.py <key>` in `tools/scene-maker-heads/mixing/` (it needs `pip install xatlas pyfqmr`), then `many.py` with no folder, and look at it beside the original ([how](../../../tools/scene-maker-heads/mixing/README.md)). After that the editor offers its eyes, nose, mouth, jaw and ears for others. An error about `SHUTTING_DOWN` at the very end is harmless. A head changed later needs it again.
 
 **A head that isn't human** (a muzzle, scales, spikes, no ears) needs its marks looked at first, `"marks"` in `heads.json` where the finder is wrong, and `horns.py` between `ears.py` and `many.py` if anything stands up from its skull, and `skin.py` there too if it has scales, so that its body has them as well: [how](../../../tools/scene-maker-heads/mixing/README.md#a-head-that-isnt-human).
 
