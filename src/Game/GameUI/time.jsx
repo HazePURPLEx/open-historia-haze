@@ -3588,7 +3588,7 @@ const DateWidget = ({
     const displayDate = !gameData
     ? "Loading..."
     : hasValidGameDate
-    ? formatGameDateReadable(rawGameDate, isMobile && playerCountry ? "MMM Do, YYYY" : "MMMM Do, YYYY")
+    ? formatGameDateReadable(rawGameDate, isMobile && playerCountry ? "D MMM YYYY" : "D MMMM YYYY")
     : String(rawGameDate).trim() || "Undated";
     const currentDate = hasValidGameDate
     ? normalizeGameDate(rawGameDate)
@@ -4188,12 +4188,12 @@ const DateWidget = ({
             {playerCountry}
             </span>
             <span style={{ color: "rgba(255,255,255,0.94)", flexShrink: 0, fontSize: isMobile ? "0.82rem" : "0.95rem", letterSpacing: "0.02em", whiteSpace: "nowrap" }}>
-            <LiveDate still={displayDate} pattern={isMobile && playerCountry ? "MMM Do, YYYY" : "MMMM Do, YYYY"} />
+            <LiveDate still={displayDate} pattern={isMobile && playerCountry ? "D MMM YYYY" : "D MMMM YYYY"} />
             </span>
             </CountryStack>
         ) : (
             <div style={{ color: "rgba(255,255,255,0.94)", fontSize: "0.95rem", letterSpacing: "0.02em" }}>
-            <LiveDate still={displayDate} pattern="MMMM Do, YYYY" />
+            <LiveDate still={displayDate} pattern="D MMMM YYYY" />
             </div>
         )}
         </div></>}

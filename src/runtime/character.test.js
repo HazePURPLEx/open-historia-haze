@@ -1027,3 +1027,12 @@ test("a life without a business of its own is told nothing of business income, r
   assert.doesNotMatch(characterSheetText(normalizeCharacter({ cash: 5 }), { fortune: 100 }), /business income/);
   assert.match(characterSheetText(normalizeCharacter({ businesses: [{ name: "Rose Media", income: 5e6 }] }), { fortune: 100 }), /cash on him: 0; business income 5m a year; living costs/);
 });
+
+test("a job written with its name and its employer is that role there, in either order", () => {
+  for (const line of ["job add | name: Tutor | employer: Birkbeck | pay: 12000", "job add | employer: Birkbeck | name: Tutor | pay: 12000"]) {
+    const [op] = readCharacterLines(`[CHARACTER] ${line}`);
+    assert.deepEqual([op.fields.name, op.fields.role], ["Birkbeck", "Tutor"], line);
+  }
+  const [plain] = readCharacterLines("[CHARACTER] job add | name: Birkbeck | employer: Birkbeck | role: Tutor");
+  assert.deepEqual([plain.fields.name, plain.fields.role], ["Birkbeck", "Tutor"]);
+});
