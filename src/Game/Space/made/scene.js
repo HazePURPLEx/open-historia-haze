@@ -8,7 +8,7 @@ import { paintLeaves } from "./leaves.js";
 import { heavensOn } from "./heavens.js";
 import { cloudLook, domeOf, grainOf, landLook, seaLook, sharedOf, skyLook, thingLook, thingShade } from "./look.js";
 import { createClouds } from "./clouds.js";
-import { shapesOf } from "./kit.js";
+import { KITS, shapesOf } from "./kit.js";
 import { CITY, createLanes } from "./city.js";
 import { createLand } from "./land.js";
 import { rgb } from "./noise.js";
@@ -61,7 +61,7 @@ export const createMade = ({ canvas, say, worker = beside, workers = 3, renderer
   // What stands on it: one net of points for every shape and distance, drawn as often as it stands there.
   const shade = thingShade(all), rows = {}, looks = new Map(); held.push(shade);
   const lookFor = (a, b) => { const key = `${a},${b}`; if (!looks.has(key)) { const m = thingLook(all, { value: { x: a, y: b, isVector2: true } }); looks.set(key, m); held.push(m); } return looks.get(key); };
-  for (const [name, [make, far, casts, block]] of Object.entries({ ...shapesOf(say.dyes), ...shapes })) rows[name] = { name, make, far, casts, block, nets: null };
+  for (const [name, [make, far, casts, block]] of Object.entries({ ...shapesOf(say.dyes), ...(say.kit ? KITS[say.kit]() : null), ...shapes })) rows[name] = { name, make, far, casts, block, nets: null };
   // (Four steps: near, middle, far, and as little as makes a tower on the horizon. A shape has as many as it has distances.)
   const FINE = [1, 0.5, 0.22, 0.1], stops = createStops(land, (name) => rows[name]?.block || 0);
   const netsOf = (row) => { if (!row.nets) row.nets = row.far.map((to, n) => { if (!to) return null; const own = row.make(FINE[n]), g = new InstancedBufferGeometry(); for (const [key, one] of Object.entries(own.attributes)) g.setAttribute(key, one); g.setIndex(own.index); const mesh = new Mesh(g, lookFor(n ? row.far[n - 1] : 0, to)); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.receiveShadow = true; mesh.castShadow = row.casts && n < 2; mesh.customDepthMaterial = shade; mesh.visible = false; scene.add(mesh); held.push(g); const it = { mesh, g, from: n ? row.far[n - 1] * 0.8 : 0, to, room: 0, many: 0, list: null, buffer: null }; grow(it, 16); return it; }); return row.nets; };
