@@ -3079,6 +3079,8 @@ const SettingsWorkspace = ({
     const [basemapsOpen, setBasemapsOpen] = useState(false);
     const mapMode = useMapSettingValue(MAP_SETTING_KEYS.mapMode, "political");
     const flatMap = useFlatMap();
+    // (The map of a person's game, PoliticalMap/, writes its names its own way and is flat: what only the other map has is left out.)
+    const ownMap = scope !== "app" && flatMap.can;
     const updateMapMode = (value) => setMapSettingValue(MAP_SETTING_KEYS.mapMode, value);
     // The system asks for reduced motion: the motion switches are on whatever
     // is stored, so they show on and stay put (mapSettings.js).
@@ -3226,7 +3228,7 @@ const SettingsWorkspace = ({
                             onChange={(event) => updateMapMode(event.target.value)}
                         >
                             <option value="political">Political (Countries and borders)</option>
-                            {flatMap.can && <option value="world">World (The sea, the hills and the streets)</option>}
+                            {flatMap.can && <option value="world">Atlas (The sea, the hills and the streets)</option>}
                             {flatMap.can && <option value="globe">Globe (The Earth as a ball)</option>}
                             {flatMap.can && <option value="net">The Net (Every country's systems)</option>}
                             {!flatMap.can && <option value="diplomatic">Diplomatic (Allies, enemies, trade partners)</option>}
@@ -3237,8 +3239,9 @@ const SettingsWorkspace = ({
                 {/* In a game, this game's own pick among the scenario's maps
                     (detailed maps among them); in the main menu, what every
                     game starts on (Map/useBasemapPick.js). */}
-                <SettingsSection title="Basemap" description="The flat map drawn under the countries.">
+                <SettingsSection title="Basemap" description={ownMap ? "What the Atlas is drawn on." : "The flat map drawn under the countries."}>
                     {forGame ? <GameBasemapField /> : <DefaultBasemapField />}
+                    {ownMap && <div style={helperStyle}>Only the starting map has the streets, close up.</div>}
                 </SettingsSection>
                 <SettingsSection title="Detailed maps" description="Large terrain maps, sharp when zoomed in. A scenario offers them among its maps, each drawn over one of its drawn maps.">
                     {!forGame && (
@@ -3264,12 +3267,12 @@ const SettingsWorkspace = ({
                         )}
                     </div>
                 </SettingsSection>
-                <SettingsSection title="Labels" description="Which political labels are shown, and in what font.">
+                <SettingsSection title="Labels" description={ownMap ? "Which names are shown." : "Which political labels are shown, and in what font."}>
                     {/* Labels rasterize from the player's LOCAL fonts (the style
                         has no glyph server), so any installed family works - the
                         list only suggests common safe ones. Empty = whatever the
                         scenario set, which itself defaults to Georgia. */}
-                    <div style={fieldGroupStyle}>
+                    {!ownMap && <div style={fieldGroupStyle}>
                         <label style={labelStyle} htmlFor="game-label-font">Country label font</label>
                         <input
                         id="game-label-font"
@@ -3284,9 +3287,9 @@ const SettingsWorkspace = ({
                             {LABEL_FONT_SUGGESTIONS.map((font) => <option key={font} value={font} />)}
                         </datalist>
                         <div style={helperStyle}>Empty uses the font the scenario author chose. Any font installed on this computer works; overrides apply immediately.</div>
-                    </div>
+                    </div>}
                     <Toggle label="Hide country labels" enabled={mapSettings.hideCountryLabels} onToggle={() => updateMapSetting("hideCountryLabels", MAP_SETTING_KEYS.hideCountryLabels, !mapSettings.hideCountryLabels)} />
-                    <PolityLabelVisibilitySetting hidden={mapSettings.hideCountryLabels} />
+                    {!ownMap && <PolityLabelVisibilitySetting hidden={mapSettings.hideCountryLabels} />}
                     <Toggle label="Seasons and weather" enabled={mapSettings.seasonsWeather} onToggle={() => updateMapSetting("seasonsWeather", MAP_SETTING_KEYS.seasonsWeather, !mapSettings.seasonsWeather)} />
                     <div style={settingsHelper}>
                     On (default): the map is tinted by the season and shows its weather. Frozen water is drawn as ice either way.
@@ -3301,10 +3304,10 @@ const SettingsWorkspace = ({
                     )}
                     <PerformanceModeSetting />
                 </SettingsSection>
-                <SettingsSection title="3D map" description="How the land is drawn. It does not change world state.">
+                {!ownMap && <SettingsSection title="3D map" description="How the land is drawn. It does not change world state.">
                     <ExperimentalPill />
                     <Toggle label="3D Terrain" enabled={isTerrainEnabled} onToggle={onToggleTerrain} />
-                </SettingsSection>
+                </SettingsSection>}
                 <SettingsSection title="Camera behavior" description="Fine-grained controls for automatic map movement.">
                     <Toggle label="Disable camera movement during events" enabled={systemReducedMotion || mapSettings.disableEventCamera} disabled={systemReducedMotion} onToggle={() => updateMapSetting("disableEventCamera", MAP_SETTING_KEYS.disableEventCamera, !mapSettings.disableEventCamera)} />
                     {systemReducedMotion && <div style={{ ...helperStyle, marginTop: "-0.6rem", marginBottom: "0.6rem" }}>On, following your system setting for reduced motion.</div>}

@@ -5,7 +5,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { provinceTable, tableProvince } from "../../runtime/regions/provinces.js";
+import { provinceAt, provinceTable, tableProvince } from "../../runtime/regions/provinces.js";
 import { inside, readShapes } from "./geometry.js";
 import { folded, shortly, unitsOf } from "./armyUnits.js";
 import { along, groundOf, longOf } from "./battle.js";
@@ -71,6 +71,12 @@ test("the days of a war end exactly where the save is, and nothing in the save i
   const [war] = line.days[40].wars;
   assert.equal(war.about, "Spain");
   assert.ok(war.going.some(({ area, side, share }) => area === SECOND && side === 0 && share > 0) && war.armies.length === 2);
+});
+
+test("a war with no days of its own is fought over on the ground it names, from its first day to its last", () => {
+  const on = (more) => timelineOf({ ...world, wars: [{ id: "z", title: "A rising", status: "active", startedDate: "2016-03-05", zones: [FIRST, SECOND], ...more }] }, { from: START, to: "2016-04-10" }).days, ids = [...new Set([FIRST, SECOND].map((area) => provinceAt(area)))];
+  assert.deepEqual([on({})[3].zones, on({})[4].zones, on({})[40].zones], [[], ids, ids]);
+  assert.deepEqual([on({ status: "ended", endedDate: "2016-03-20" })[18].zones, on({ status: "ended", endedDate: "2016-03-20" })[19].zones], [ids, []]);
 });
 
 test("what a skip has to watch is a war fought in it, and none that wasn't", () => {
