@@ -7,7 +7,7 @@ import { undoRecordChange, withRecordChange } from "./recordChanges.js";
 import { normalizeSchedule, skipScheduleBlock, waitingPlansBlock, whereaboutsBlock } from "./schedule.js";
 import { amountOf } from "./taking.js";
 import { kindOfPlace } from "./placeKinds.js";
-import { drinksToday, isThere, placeSaid, trainsToday, withDrink, withHimAt, withPlanThere } from "./townPlaces.js";
+import { drinksToday, isThere, placeSaid, thereOf, trainsToday, withDrink, withHimAt, withPlanThere } from "./townPlaces.js";
 
 const DAY = "2016-04-07", NEXT = "2016-04-08", PLAYER = "Robin Vale", PUB = { name: "Cock Tavern", lng: -0.0561, lat: 51.5449 }, WHERE = "Cock Tavern, London";
 const bank = (fortune) => ({ name: PLAYER, home: "United Kingdom", stats: [{ key: "fortune", label: "Fortune", kind: "currency", prefix: "£" }], values: { fortune } });
@@ -32,6 +32,13 @@ test("he is at the place itself for the day, and home again the next", () => {
   assert.ok(isThere(gone, PUB, "London", DAY));
   assert.ok(!isThere(gone, { ...PUB, lng: -0.2 }, "London", DAY), "another of the same name in the same town is another place");
   assert.ok(!isThere(gone, PUB, "London", NEXT));
+  // Of all the places of the town at once: his week is read once, not once for each of them.
+  let read = 0;
+  const watched = new Proxy(gone, { get: (target, key) => { if (key === "schedule") read += 1; return target[key]; } }), many = Array.from({ length: 500 }, (_, index) => ({ ...PUB, name: `Other ${index}` }));
+  assert.equal(thereOf(watched, [...many, PUB], "London", DAY), PUB);
+  const once = read; read = 0;
+  isThere(watched, PUB, "London", DAY);
+  assert.equal(once, read);
   const { him } = lifeOnMap(gone, DAY, find(gone));
   assert.deepEqual([him.lng, him.lat, him.where], [PUB.lng, PUB.lat, WHERE]);
   assert.match(whereaboutsBlock(gone, DAY), /Cock Tavern, London/);
