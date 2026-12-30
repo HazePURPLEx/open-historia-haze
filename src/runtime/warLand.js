@@ -31,10 +31,12 @@ export const kmApart = (a, b) => {
   return Math.hypot(dx * cos((a.y + b.y) / 2), a.y - b.y) * KM;
 };
 
-const build = (features, cities) => {
+// (In steps, a few regions at a time: landMade below lets the page go on between them.)
+const build = function* (features, cities) {
   const facts = new Map();
   const edges = new Map();
-  for (const feature of features) {
+  for (const [n, feature] of features.entries()) {
+    if (n % 40 === 39) yield;
     const id = String(feature?.properties?.id ?? "");
     const polygons = polygonsOf(feature?.geometry);
     if (!id || !polygons.length) continue;
@@ -60,10 +62,14 @@ const build = (features, cities) => {
     const middle = area > 0 ? [x / polygons.reduce((sum, [outer]) => sum + ringArea(outer), 0), y / polygons.reduce((sum, [outer]) => sum + ringArea(outer), 0)] : [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2];
     facts.set(id, { id, name: String(feature.properties.name ?? id), x: middle[0], y: middle[1], km: Math.max(20, Math.sqrt(Math.max(0, area) * cos(middle[1])) * KM), near: [], coast: false, box, polygons, shared: new Map(), open: 0 });
   }
+  yield;
+  let many = 0;
   for (const { km, ids } of edges.values()) {
+    if ((many += 1) % 40000 === 0) yield;
     if (ids.length === 1) facts.get(ids[0]).open += km;
     else for (const a of ids) for (const b of ids) if (a !== b) facts.get(a).shared.set(b, (facts.get(a).shared.get(b) || 0) + km);
   }
+  yield;
   // (A corner that only touches is no border, nor is a sliver left by the drawing of it.)
   for (const one of facts.values()) { one.near = [...one.shared].filter(([, km]) => km >= 1).map(([id]) => id).sort(); one.coast = one.open >= 5; }
   const regionAt = (point) => {
@@ -73,6 +79,7 @@ const build = (features, cities) => {
   // The regions a capital city stands in, the largest city first.
   const seats = list(cities).filter((city) => city?.capital).sort((a, b) => (b.population || 0) - (a.population || 0) || String(a.name).localeCompare(String(b.name)))
     .map((city) => ({ name: String(city.name), id: regionAt([city.lng, city.lat]) })).filter((seat) => seat.id);
+  yield;
   const towns = new Set(list(cities).filter((city) => city?.population >= BIG_TOWN).map((city) => regionAt([city.lng, city.lat])));
   const lean = new Map([...facts].map(([id, { name, x: lng, y: lat, km, near, coast }]) => [id, { id, name, x: lng, y: lat, km, near, coast, ...(towns.has(id) ? { town: true } : {}) }]));
   return landWith(lean, seats);
@@ -97,6 +104,19 @@ export const landOf = (geojson, cities = []) => {
   const features = list(geojson?.features);
   if (!features.length) return null;
   const sign = signOf(features, cities);
-  if (kept.sign !== sign) kept = { sign, land: build(features, cities) };
+  if (kept.sign !== sign) { const work = build(features, cities); let step; do step = work.next(); while (!step.done); kept = { sign, land: step.value }; }
   return kept.land;
+};
+/** The same land, made beside the page: `rest()` lets it go on whenever some thousandths of a second have gone by. */
+export const landMade = async (geojson, cities, rest) => {
+  const features = list(geojson?.features);
+  if (!features.length) return null;
+  const sign = signOf(features, cities);
+  if (kept.sign === sign) return kept.land;
+  const work = build(features, cities);
+  for (let last = performance.now(); ;) {
+    const step = work.next();
+    if (step.done) { kept = { sign, land: step.value }; return step.value; }
+    if (performance.now() - last > 12) { await rest(); last = performance.now(); }
+  }
 };

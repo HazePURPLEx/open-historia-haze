@@ -23,6 +23,18 @@ export const parseAmount = (value) => {
   return Number(match[1]) * scale;
 };
 
+// A sum typed with its size as a word, in digits: "300 million" → "300000000", "1.25bn" → "1250000000". For the fields that keep exact money and
+// take nothing but digits: a comma, a sign or a currency's word stays as it was typed, and such a field refuses it as before.
+const SIZE_DIGITS = { k: 3, thousand: 3, m: 6, mn: 6, million: 6, b: 9, bn: 9, billion: 9, tn: 12, trillion: 12 };
+export const digitsOfSum = (value) => {
+  const typed = String(value ?? "").trim();
+  const match = typed.match(/^(\d+)(?:\.(\d+))?\s*(k|thousand|m|mn|million|b|bn|billion|tn|trillion)$/i);
+  if (!match) return typed;
+  const digits = SIZE_DIGITS[match[3].toLowerCase()], fraction = (match[2] ?? "").padEnd(digits, "0");
+  const whole = `${match[1]}${fraction.slice(0, digits)}`.replace(/^0+(?=\d)/, ""), rest = fraction.slice(digits).replace(/0+$/, "");
+  return rest ? `${whole}.${rest}` : whole;
+};
+
 // A sum with its time in it: "£1,500 a month", "300/week", "£2,000 pcm", "3000 monthly" → { sum: "£1,500", every: "month", count: 1 }. null for one
 // with none ("£1,500", "£500 for 3 months", "£12 an hour"). It used to be no amount at all: a rent of "£1,500 a month" was kept as nothing and never
 // paid, and "£18,000 a year" as regular money was £18,000 every month.

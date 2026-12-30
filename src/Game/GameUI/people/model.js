@@ -6,7 +6,7 @@
 import { affairsOf } from "../../../runtime/affairs.js";
 import { ageNow, atLeast } from "../../../runtime/ages.js";
 import { atWork, doesOf, findPerson, neverMet, normalizeCircle, saysStage, stageSince, worksForHim } from "../../../runtime/circle.js";
-import { formatGameDateReadable } from "../../../runtime/gameDates.js";
+import { shortDay } from "../shortDay.js";
 import { togetherDays } from "../../../runtime/people.js";
 import { canRateLooks, cultsOf, foldName, normalizeHousehold } from "../../../runtime/household.js";
 import { COUNTRIES_WITH_A_CAST, castOf } from "../../../runtime/inPower/index.js";
@@ -184,7 +184,7 @@ export const leadsTo = (world, one, { date = "", at = null } = {}) => {
   for (const { cult } of cultsOf(h, one.name)) put("Follows", cult.name, { kind: "cult", id: cult.id });
   const mirror = list(h.mirrors).find((each) => fold(each.name) === fold(one.name));
   if (mirror?.form) put("Her own page", "The Mirrors", { kind: "mirror", id: mirror.form });
-  for (const plan of plansWith(world?.schedule, one.name, date).slice(0, 3)) put("Seeing them", plan.what, { kind: "plan", id: plan.id }, [formatGameDateReadable(plan.date, "D MMM") || plan.date, whenInDay(plan)].filter(Boolean).join(", "));
+  for (const plan of plansWith(world?.schedule, one.name, date).slice(0, 3)) put("Seeing them", plan.what, { kind: "plan", id: plan.id }, [shortDay(plan.date) || plan.date, whenInDay(plan)].filter(Boolean).join(", "));
   const enemy = list(world?.character?.rivals).find((each) => fold(each?.name) === fold(one.name) && ENEMY[each.status || "crossed"]);
   if (enemy) put("On your Blood Roll", ENEMY[enemy.status || "crossed"], { kind: "enemy", id: enemy.id, name: enemy.name }, clean(enemy.wronged));
   const children = h.children.filter((child) => fold(child.mother) === fold(one.name));

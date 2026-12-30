@@ -9,6 +9,7 @@ import { atLeast } from "../../runtime/ages.js";
 import { markLabel } from "../../runtime/marks.js";
 import { useRace } from "./raceTag.jsx";
 import { formatGameDateReadable } from "../../runtime/gameDates.js";
+import { shortDay } from "./shortDay.js";
 import { doesOf, findPerson } from "../../runtime/circle.js";
 import { plansWith } from "../../runtime/phoneReplies.js";
 import { dayWord, memoriesIn, noNumberOf } from "../../runtime/phoneLife.js";
@@ -62,7 +63,7 @@ const Told = ({ label, theirs = false, children }) => (children ? (
     <div data-no-translate style={{ color: INK, fontSize: "0.8rem", lineHeight: 1.45, marginTop: "0.1rem" }}>{theirs ? children : toYou(children)}</div>
   </div>
 ) : null);
-const planText = (plan, today) => [plan.what, [dayWord(plan.date, today) || formatGameDateReadable(plan.date, "D MMM"), whenInDay(plan)].filter(Boolean).join(", "), plan.where && !plan.what.toLowerCase().includes(plan.where.toLowerCase()) ? plan.where : ""].filter(Boolean).join(" · ");
+const planText = (plan, today) => [plan.what, [dayWord(plan.date, today) || shortDay(plan.date), whenInDay(plan)].filter(Boolean).join(", "), plan.where && !plan.what.toLowerCase().includes(plan.where.toLowerCase()) ? plan.where : ""].filter(Boolean).join(" · ");
 
 const ContactCard = ({ person, world, today, onBack, onMessage, onCall, onGift, onMemories, fullPage }) => {
   const alive = person.status !== "dead";

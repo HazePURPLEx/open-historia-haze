@@ -3,9 +3,9 @@
 // (runtime/storyDate.js): the two dates, and Catch up, which asks the Timeline (time.jsx) for a time skip to the story's
 // date, told that the chat has already told those days.
 import React, { useEffect, useState } from "react";
-import { formatGameDateReadable } from "../../runtime/gameDates.js";
+import { shortDay } from "./shortDay.js";
 
-const readable = (date) => formatGameDateReadable(date, "D MMM") || date;
+const readable = (date) => shortDay(date) || date;
 
 export const CatchUpStrip = ({ date, gameDate, compact = false }) => {
   const [asked, setAsked] = useState("");
