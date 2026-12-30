@@ -168,14 +168,26 @@ export const fallbackAvailability = ({ entries, store, now = Date.now }) => {
 // format. Shared by every message that says when a model comes back.
 export const formatResetTime = (ms) => new Date(ms).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 
+// An entry nobody has finished setting up (main.jsx missingSetupError), by the
+// reason it is marked with, and what a player without an AI is told of it: one
+// who never made a Fallback list can't tell what one is.
+const NOT_SET_UP = Object.freeze({
+    "no API key": (label) => `There is no AI to answer yet: ${label} has no API key. Put one in under Settings → AI.`,
+    "no endpoint set": (label) => `There is no AI to answer yet: ${label} has no server address. Put one in under Settings → AI.`,
+    "no model set": (label) => `There is no AI to answer yet: ${label} has no model chosen. Choose one in Settings → AI.`,
+});
+
 // What to tell the player when nothing in the list can answer: when the first
-// Spent entry comes back, or what is wrong with the first Unusable one. The
-// runner's error says it, and so does the time-skip gate before a turn starts.
+// Spent entry comes back, or what is wrong with the first Unusable one (one
+// that was set up and refused, before one that never was). The runner's error
+// says it, and so does the time-skip gate before a turn starts.
 export const describeUnavailable = ({ entries, store, now = Date.now, formatTime = formatResetTime }) => {
     const { nextResetAt, nextEntry } = fallbackAvailability({ entries, store, now });
-    const unusable = entries.find((candidate) => store.get(candidate.id)?.unusable);
+    const wrongWith = (candidate) => store.get(candidate.id)?.unusable;
+    const unusable = entries.find((candidate) => wrongWith(candidate) && !Object.hasOwn(NOT_SET_UP, wrongWith(candidate))) || entries.find(wrongWith);
     if (nextEntry) return `Every model in your Fallback list has used its allowance for now. The first back is ${nextEntry.label}, at ${formatTime(nextResetAt)}.`;
-    if (unusable) return `No model in your Fallback list can answer. ${unusable.label}: ${store.get(unusable.id).unusable}. Fix it in Settings → AI.`;
+    if (unusable && Object.hasOwn(NOT_SET_UP, wrongWith(unusable))) return NOT_SET_UP[wrongWith(unusable)](unusable.label);
+    if (unusable) return `No model in your Fallback list can answer. ${unusable.label}: ${wrongWith(unusable)}. Fix it in Settings → AI.`;
     return "No model in your Fallback list can answer. Add one in Settings → AI.";
 };
 

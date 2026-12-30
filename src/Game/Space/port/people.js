@@ -42,6 +42,7 @@ export const createPortPeople = ({ base, stands, ships, kind, out, launch = fals
       let any = false; for (const { all, at: [[x0, x1], [z0, z1]] } of crews) { if (over > LOW || Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(z0 - z, 0, z - z1)) > NEAR) { all.hide(); continue; } all.show(); all.step(dt, [x, z], foot, here); any ||= all.many > 0; }
       late += dt; if (!any || late < 0.05) return false; late = 0; return true;
     },
+    /** They are fetched and dressed now, before he sees any of this. Gives whether all of them are there. */ come: () => crews.map(({ all }) => all.come()).every(Boolean),
     clear(x, z, r) { for (const { all } of crews) [x, z] = all.clear(x, z, r); return { x, z }; },
     dispose() { for (const { all } of crews) all.dispose(); group.removeFromParent(); },
   };

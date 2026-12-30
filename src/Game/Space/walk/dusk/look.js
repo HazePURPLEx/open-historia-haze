@@ -1,5 +1,7 @@
 /*! Open Historia — what the Velune build with: silk, paper, pale wood and wings, and amber lamps in the dusk © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // More kinds for ../stuff.js (its `extra`). Cream, lavender and dusk violet; the only light is amber. The sky is always just after sunset; `dusk` says how late (0 early, 1 deep).
+import { KIND } from "../shapes.js";
+
 
 /** `silk`: walls of paper and silk on ribs, lit from inside; `wing`: roofs and sails like their own wings; `wood`; `down`: soft trim; `floor`: the paving; `rock`: the island; `moss`: its soft ground; `strand`: hanging leaves; `petal`; `gauze`: curtains; `moth`. */
 export const DUSK = Object.freeze({ silk: 84, wing: 85, wood: 86, down: 87, floor: 88, rock: 89, moss: 90, strand: 91, petal: 92, gauze: 93, moth: 94 });
@@ -51,4 +53,4 @@ else if(k==92.){float v=q.y;c=mix(c,c*.55,smoothstep(.45,.0,v));c*=.88+.12*sin(q
 else if(k==93.){float w=sin(q.x*7.+2.*sin(q.x*2.3+luck*9.)+q.y*.7)*.5+.5;c*=.75+.35*w;c*=.5;glow=vec3(.80,.26,.045)*(.14+.34*w)*exp(-pow((q.y-1.3)*.55,2.));lean.x=(w-.5)*.5;rough_=.85;}
 else if(k==94.){float e=abs(q.x);c=mix(vec3(.62,.54,.44),vec3(.33,.25,.48),smoothstep(.55,.9,e));c=mix(c,vec3(.10,.07,.15),smoothstep(.035,.02,abs(length(vec2(e-.55,q.y-.5))-.13)));glow=c*.10+${LIT}*.16*smoothstep(.8,.1,e);rough_=.8;}
 `;
-export const VELUNE = Object.freeze({ key: "dusk", head: SKY_, kinds: KINDS, seen: "seenDusk", chips: 0 });
+export const VELUNE = Object.freeze({ key: "dusk", uses: [KIND.sign], head: SKY_, kinds: KINDS, seen: "seenDusk", chips: 0 });

@@ -28,7 +28,9 @@ export const MOMENT_SECTIONS = Object.freeze(["household", "character", "science
   // Religions he founded, and who joined or left the others (religions/kept.js).
   "religions",
   // The plots he has on the Atlas (plots.js).
-  "plots"]);
+  "plots",
+  // The markers he put on the map (ownMarkers.js).
+  "ownMarkers"]);
 export const MOMENTS_MOST = 12;
 const list = (value) => (Array.isArray(value) ? value : []);
 const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();

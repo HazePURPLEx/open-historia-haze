@@ -22,9 +22,9 @@ import { useBrowserOnline } from "../../runtime/networkStatus.js";
 
 // Shown when a game starts and the selected AI provider has nothing to call
 // with — no key for a hosted provider, no endpoint for a self-hosted one. The
-// game itself runs without it, but every time skip would fall back to canned
-// events, and a new player had no way of knowing that until the first jump
-// went wrong. Mounted through Presence (GameUI/main.jsx), so it fades in with
+// game itself runs without it, but nobody answers and no time skip starts
+// (time.jsx runJump), and a new player had no way of knowing that until the
+// first jump went wrong. Mounted through Presence (GameUI/main.jsx), so it fades in with
 // the other surfaces and eases out when answered.
 //
 // The prompt is the setup, not a pointer to it. "update the popup to configure
@@ -434,7 +434,7 @@ export const ApiSetupPrompt = ({ providerLabel = "the selected provider", missin
       ) : (
         <div style={{ color: "rgba(255,255,255,0.64)", fontSize: "0.8rem", lineHeight: 1.55, marginTop: "0.5rem" }}>
           Fate writes every turn, advisor reply and diplomatic message with an AI model, and {providerLabel} has {missing} missing.
-          Until it is set, time skips fall back to canned events and the advisor cannot answer.
+          Until it is set, nobody can answer you and no time skip will start.
         </div>
       )}
       <div

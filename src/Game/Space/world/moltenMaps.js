@@ -5,6 +5,8 @@ import { FROZEN_SEA } from "../../../runtime/space/age/frozenWorld.js";
 import { MOLTEN } from "../../../runtime/space/age/moltenWorld.js";
 import { GLASS } from "../../../runtime/space/age/glassWorld.js";
 import { RED_SEA } from "../../../runtime/space/age/redSea.js";
+import { ROSE } from "../../../runtime/space/age/roseWorld.js";
+import { BASALT } from "../../../runtime/space/age/basaltWorld.js";
 import { SPRINGS } from "../../../runtime/space/age/springsWorld.js";
 import { heightAt, heightTo, loadPicture } from "./worldMaps.js";
 
@@ -40,7 +42,7 @@ const frozenMaps = (maps, whole) => {
 const redSea = async () => { const [heights, rivers, base] = await Promise.all(["heights", "rivers", "base"].map((name) => loadPicture(`space/worlds/redsea/${name}.webp`))); return { heights, rivers, base: { ...base, merc: false } }; };
 // (The world of glass is drawn from one line of colours (glassGl.js); its map is what that drawing shows, laid flat: scripts/space-age/glass-look/flat.mjs.)
 const glass = async (maps) => { const [bands, base] = await Promise.all([loadPicture("space/worlds/glass/bands.png"), loadPicture("space/worlds/glass/base.webp")]); return { ...maps, base: { ...base, merc: false }, bands }; };
-// (The world of hot springs has its seas and springs, and the colours of its stone, from scripts/space-age/springs/bake.py. No river runs there: all water stands in pools.)
-const springs = async (maps) => { const [heights, base] = await Promise.all(["heights", "base"].map((name) => loadPicture(`space/worlds/springs/${name}.webp`))); return { ...maps, heights, rivers: { w: 4, h: 4, data: new Uint8ClampedArray(64) }, base: { ...base, merc: false } }; };
-/** The maps a made world has after all: `maps` as madeMaps.js gave them for the world `key`, for the molten and the frozen one with what runs through them, for the red one its own, for the one of glass its colours, and for the one of hot springs its springs. */
-export const finished = async (key, maps) => (key === RED_SEA ? { ...maps, ...(await redSea()) } : key === GLASS ? glass(maps) : key === SPRINGS ? springs(maps) : key === MOLTEN ? moltenMaps(maps, await loadPicture("space/worlds/molten.webp")) : key === FROZEN_SEA ? frozenMaps(maps, await loadPicture("space/worlds/frozen.webp")) : maps);
+// (The world of hot springs has its seas and springs, and the colours of its stone, from scripts/space-age/springs/bake.py. No river runs there: all water stands in pools. The same with the world of rose salt lakes: scripts/space-age/rose/bake.py, and with that of black columns: scripts/space-age/basalt/bake.py.)
+const still = async (maps, folder) => { const [heights, base] = await Promise.all(["heights", "base"].map((name) => loadPicture(`space/worlds/${folder}/${name}.webp`))); return { ...maps, heights, rivers: { w: 4, h: 4, data: new Uint8ClampedArray(64) }, base: { ...base, merc: false } }; };
+/** The maps a made world has after all: `maps` as madeMaps.js gave them for the world `key`, for the molten and the frozen one with what runs through them, for the red one its own, for the one of glass its colours, and for the one of hot springs and the one of salt lakes theirs, and the one of black columns its own. */
+export const finished = async (key, maps) => (key === RED_SEA ? { ...maps, ...(await redSea()) } : key === GLASS ? glass(maps) : key === SPRINGS ? still(maps, "springs") : key === ROSE ? still(maps, "rose") : key === BASALT ? still(maps, "basalt") : key === MOLTEN ? moltenMaps(maps, await loadPicture("space/worlds/molten.webp")) : key === FROZEN_SEA ? frozenMaps(maps, await loadPicture("space/worlds/frozen.webp")) : maps);

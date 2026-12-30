@@ -386,3 +386,13 @@ test("a venture's note from the Advisor is added under the ones before it, never
   v = applyVentureOps(v, readVentureLines("[VENTURE] update | name: Z-ed | notes: ICO registration filed"), { date: "2016-01-02" }).ventures;
   assert.equal(v.ventures[0].notes, "On-device only\nICO registration filed");
 });
+
+test("one that is closed or sold is told as that, and never like one still running", () => {
+  const block = advisorVenturesBlock(normalizeVentures({ ventures: [
+    { name: "Copperfield", kind: "studio", stage: "closed", about: "It wrote stock software.", audience: 1, staff: 1, momentum: "rising", last: { revenue: 15500, spent: 4109 } },
+    { name: "Lantern", kind: "hotel", stage: "launched", audience: 581, staff: 18, momentum: "rising" },
+  ] }), { player: "Alex Carter", date: "2023-07-17" });
+  const line = (name) => block.split("\n").find((one) => one.startsWith(`- ${name} (`));
+  assert.match(line("Copperfield"), /: WHAT IT IS: "It wrote stock software\."; closed$/);
+  assert.match(line("Lantern"), /momentum rising/);
+});

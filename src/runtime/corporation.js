@@ -6,7 +6,7 @@
 // company sits under, set by him. It is how the page shows them, never who is paid: each keeps its own account. Pure.
 import { normalizeCharacter, parentsAmong, withGroupWorths, withHoldingWorths } from "./character.js";
 import { companiesOf, normalizeInvestors } from "./investors.js";
-import { EARNING_STAGES, boostOf, companyVentures, hisOwnBusinesses, monthlyIncome, normalizeVentures, ownerOf, venturesOwners } from "./ventures.js";
+import { boostOf, companyVentures, hisOwnBusinesses, monthInAll, normalizeVentures, ownerOf, venturesOwners } from "./ventures.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const oneLine = (value, most = 120) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, most).trim();
@@ -19,7 +19,7 @@ const LIVE = (venture) => venture.stage !== "closed";
 const EARNS = new Set(["running", "growing", "struggling"]);
 
 // What one of his products makes a year after its running costs, with what its company's people do for it.
-const yearOf = (venture, owners) => cents(((EARNING_STAGES.includes(venture.stage) ? monthlyIncome(venture, boostOf(venture, owners)) : 0) - (venture.costs || 0) * (boostOf(venture, owners)?.costs || 1)) * 12);
+const yearOf = (venture, owners) => cents(monthInAll(venture, boostOf(venture, owners)) * 12);
 const productOf = (venture, owners) => ({ id: venture.id, name: venture.name, kind: venture.kind, stage: venture.stage, staff: Math.max(0, Number(venture.staff) || 0), year: yearOf(venture, owners) });
 
 // His products no company of his owns: his own, by name or none ("Yours directly" on the page).
