@@ -62,6 +62,8 @@ Played again with one change: what is found is mended at once, in small pull req
 - **77** (2) An event in France moved the map to islands near Antarctica, and so did "France" on its card. PR 259.
 - **78** (2) An event in Moscow, Rome, Vienna, Warsaw, Prague, Kyiv, Washington or Birmingham had no place on its card, and the map stayed where it was: the map's own list of towns has them under other names. PR 262.
 - **79** (2) A home, a company or a trip of the player's in Moscow counted as the middle of Siberia, in Washington as Kansas, in "Cambridge, United States" as England; a pin the Advisor had set rightly there was moved too. PR 265 (after 262).
+- **80** (2) A company the AI marked as sold went without its money, and so did a share sold or bought by an update. PR 273.
+- **81** (2) "1,200" or "two" of a thing was read as one; "graduated", "resigned" and "bankrupt" changed nothing or undid it; a director's "5/5" became a 3, a fame of "40/100" a 100, a suspicion of "40/100" none. PR 273.
 
 **Seen again and mended:** 33 (the bank's year and the skip agree, in four games).
 
@@ -78,6 +80,7 @@ Played again with one change: what is found is mended at once, in small pull req
 - On `c8cfc00b6`: a fresh new game from the start form with a long name of unusual letters; all 45 pages; the Power pages of 200 countries and the map's cards of 202 (words, people, money and faiths add up); leaders who changed in January and February 2016 are the right ones; standing for a council, losing it, standing abroad; the little robot, weapons, two robots and a research paid to the pound; no covered button on any page at 360 wide, nor on four kinds of map at four sizes.
 - On `54119e3c1`, most of it by programs (`/mnt/project-files/testing/tools/play3/`): a month lived in each of the 204 countries; the same year lived by weeks, months and in one go (the money within half a percent); two lives of 74 and 113 years; four time zones (the same game to the last field); every event of 2016 to 2028 read; nine years as leader of five countries; 27 kinds of business run for three years against what the form promises; all 55 discoveries reachable.
 - In the browser, in the fullest games: 2,700 random presses, at computer and phone width; 280 different buttons pressed once each, none dead; no cut-off word; no label with nothing beside it; every page opens within 0.3 s; windows, maps and the Editor give their memory back; opening a game changes nothing in it; Undo after a month is exact; the same game in two tabs keeps in step.
+- About 120 different record lines as an AI may write them (buying, selling, work, study, health, companies, people, deals, press, science, texts, trips, a death): after PR 273 each does what it says or is named under "What the game changed".
 
 **For the owner to say (nothing was changed)**
 - A company taken over whole goes on paying dividends on its shares out of nowhere (about £6.4m a quarter in this game), also after it is sold again.
@@ -102,6 +105,10 @@ Played again with one change: what is found is mended at once, in small pull req
 - The companies book their money on a weekly day of their own and at the turn of a month, so now and then "Your week" shows next to no income, and the week after shows both (22 to 29 April 2019: £460; then 9 days in one). Nothing is lost.
 - The map's own list of towns puts York 20 and Warsaw 40 kilometres from where they are.
 - São Tomé stands after Syria in the list of countries. The sign of a war hides the name of Iraq.
+- A company in "Cambridge, Canada" is told to the AI without its country, since the town is not on the map's own list. Mending it adds the country's name to one line for the AI (ready on `worlds/life-countries-by-town`).
+- When another power makes a breakthrough, the AI is asked for its field but never told which fields the game has. It then writes "Computing", and the game puts it under The Vault. Mending it adds a short list to what the AI reads.
+- A holding company sold leaves the companies under it with the player, though its worth counted them.
+- A royalty in percent ("rate: 5%") can't be kept in a deal: only so much money for each one sold.
 
 ## Faults, worst first
 The numbers stay as they were given, so the order isn't 1, 2, 3.
