@@ -53,6 +53,20 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // runtime/enterprise.js held, GameUI/companyDesk.jsx MarketSearch, GameUI/phoneMessages.jsx.
+  {
+    id: "2026-12-taken-over-counted-once",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "What you are worth, counted right",
+      items: [
+        "A listed company you take over counts once in what you are worth. It was counted as your company and as shares besides.",
+        "On the market, Buy, Sell and Take a stake can be pressed once you have filled in how much.",
+        "On your phone, somebody you are dating reads \"you're dating\", and a gift without a note is named once.",
+      ],
+    }],
+  },
   {
     id: "2026-12-clothes-hang-well",
     kind: "minor",
