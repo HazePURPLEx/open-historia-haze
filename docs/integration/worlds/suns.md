@@ -61,7 +61,20 @@ Seconds, before and now, with the way of `windows-shaders.md` (branch of pull re
 - A sun drawn a single time shows the coarse skin: it gets finer with the next pictures.
 - What is the same for every dot (spots, arches, how the ball is turned) is worked out in JavaScript or for the corners, never again for each dot.
 - Till the picture is ready (under half a second, once) a star is smooth.
-- A pair that touches is still one round ball when he flies up to it (`system/picture.js`): not part of this.
+
+## Stars seen from a ship, a station and the ground
+Every star but the Sun used to be a flat white patch there. Its light was laid over it, and a station's window (`stations/beyond.js`) and a ship's (`aboard/look.js`) then made the finished picture brighter still.
+- From a ship (`fly/star.js`, `fly/earth.js`) the light of a star that isn't the Sun lies behind it. Plain stars are the map's ball too (`createRound`).
+- Windows keep the colour of what is bright and brighten it less.
+- On the ground (`walk/oddSky.js`, `BRIGHT`) a star is only as bright as a day's sky needs: the eye's own curve turns anything brighter white. Plain stars wide enough to have a surface get one (`walk/heavensOn.js`).
+- A station's view is drawn a single time. So it waits for the picture (`tileThere`) and asks for the finest skin at once (`drawnOnce`).
+- A pair that touches is a pair as well when he flies up to it (`pair: true` in `zoom/oddSuns.js`).
+
+## The two suns of the Liss
+`jewel` in `zoom/oddSuns.js` and `oddStars.js`; only Calal (`r165-3`) has it (`OWN` in `farStars.js`). Two balls, 3.7 half widths apart. The ground they circle on is seen from 44 degrees, so that they are never nearer than 2.66 to each other in the picture, and together they are 1.8 wide: there is always a gap. The ground of their world has one light, from the middle between them.
+
+## What it costs
+Drawing cost in a square of 700 dots, without a graphics card, before and now, in thousandths of a second: from a ship two that touch 56 and 59, an orange star 24 and 32, a red giant 21 and 33; on the ground no difference to be told from chance (300 to 380 both).
 
 ## Tools
 `/mnt/project-files/suns/tools/`: `go.mjs` draws any kind at any size, `map.mjs` the game's own map at any star, `take.mjs` writes the shaders out to be timed, `live.mjs` waits till the planets have their skins and can drag the map, `bench.mjs` times each kind, `cost.mjs` the whole map, `ground.mjs` draws one as the sky over the ground and round a ship does.

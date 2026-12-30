@@ -41,5 +41,5 @@ Buying and selling again at one place never earns anything.
 
 ## Next
 
-- All other prices of space in credits: a plan is with the owner. Nothing of it is built.
+- All other prices of space in credits: [space-credits.md](space-credits.md).
 - Stations that sell the new weapons and armor for ships, once those are in `try/editor`.

@@ -16,7 +16,7 @@ const plots = ["homes", "farm", "power", "mine", "water"].map((what, at) => ({ a
 const world = (age = {}, homes = [{ id: "item-1", name: "Mill House", category: "Properties", value: 4e5 }]) => ({
   person: { name: HIM, home: "United Kingdom", stats: [{ key: "fortune", label: "Fortune", kind: "currency", decimals: 2, minimum: 0 }], values: { fortune: 1e13 } },
   character: { settings: { fortuneStat: "fortune" }, businesses: [], possessions: homes },
-  hisSpace: { on: DAY, age: { on: DAY, tree: { found: ["Orbital Dock", "Domes", "Air Makers", "Sky Mirrors", "Ice Steering", "First Green", "Cool Skies", "Lift Engine", "Fusion Engine", "Star Gates", "First Wormhole"].map((name) => ({ name, on: "2040-01-01" })) },
+  hisSpace: { on: DAY, age: { credits: 1e13 / 1000, on: DAY, tree: { found: ["Orbital Dock", "Domes", "Air Makers", "Sky Mirrors", "Ice Steering", "First Green", "Cool Skies", "Lift Engine", "Fusion Engine", "Star Gates", "First Wormhole"].map((name) => ({ name, on: "2040-01-01" })) },
     colonies: [{ id: "colony-1", name: "Ares", place: "mars", spot: 0, since: "2040-01-01", people: 9e4, plots }, { id: "colony-2", name: "Hope", place: "venus", spot: 0, since: "2040-01-01", people: 9e4, plots: ["air", "air", "power", "power", "water"].map((what, at) => ({ at, what, on: "2040-01-01" })) }],
     worlds: { venus: { bars: [100, 40, 20, 0] } }, regions: { [great.region]: { begun: "2050-01-01" } }, goods: { all: { people: 45000, ships: 45000 } }, wares: { seeds: 8, crystals: 9, feast: 2, fuel: 5 },
     factions: [{ id: "faction-1", kind: "city", name: "Ares", since: "2050-01-01", of: ["colony-1"], mood: 50 }], ...age } },
@@ -47,7 +47,7 @@ test("what can't be done is left, and fewer than he said is told", () => {
 });
 test("the count tells what he has, what he can make and who bids, and is never long", () => {
   const start = world({ relics: RELICS, crystals: { [great.key]: { on: "2059-01-01" } } }), said = goodsCount(start, DAY); if (process.env.SHOW) console.log(said);
-  assert.match(said, /^Rare goods: living seeds 8 loads, black hole crystals 9 loads, feast food 2 loads and starlight fuel 5 loads\. He can make \d loads? of feast food and \d loads? of starlight fuel\. Crystal works: /); assert.match(said, /Next star chart £10bn\./); assert.match(said, /best bid £[\d.]+bn from a /);
+  assert.match(said, /^Rare goods: living seeds 8 loads, black hole crystals 9 loads, feast food 2 loads and starlight fuel 5 loads\. He can make \d loads? of feast food and \d loads? of starlight fuel\. Crystal works: /); assert.match(said, /Next star chart 10m cr\./); assert.match(said, /best bid £[\d.]+bn from a /);
   assert.match(goodsCount(world({ relics: RELICS, wares: {}, goods: {} }), DAY), /Relics: .*, of /);
   const many = Object.fromEntries(Array.from({ length: 300 }, (_, n) => [`${place}#${2100 + n}-01-01`, { on: `${2100 + n}-01-01` }])), all = goodsCount(world({ relics: many, regions: Object.fromEntries(HOLES.map(({ region }) => [region, { begun: "2050-01-01" }])), fuels: Object.fromEntries(wantFuel(start, DAY).map((one) => [one, { since: DAY, paid: "" }])) }), DAY);
   assert.ok(all.length <= GOODS_MOST, `${all.length}: ${all}`); assert.doesNotMatch(all, /undefined|NaN|null|Infinity|\[object/);

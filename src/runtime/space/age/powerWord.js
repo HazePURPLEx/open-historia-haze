@@ -7,6 +7,7 @@
 // The numbers: rules/numbers.js, "o-far-word…" and "o-far-help…". Nothing is told to the AI. Pure.
 import { formatGameDateReadable } from "../../gameDates.js";
 import { ruleNumber } from "../../rules/numbers.js";
+import { payCredits } from "./credits.js";
 import { goodsFor, withGoods } from "./economy.js";
 import { thinksOf } from "./governments.js";
 import { lissOn } from "./liss.js";
@@ -15,7 +16,6 @@ import { mindOf, pairOf, treatyOf, warOf } from "./powerMinds.js";
 import { GOOD_NAMES, POWER_ROWS } from "./powerRows.js";
 import { needsOf, shipsOfPower } from "./powerGoods.js";
 import { powerDials, powersOn, withPowerPeace, withPowers, withPowerTreaty } from "./powers.js";
-import { pay } from "../program.js";
 import { told, withAge } from "./record.js";
 import { throneOn } from "./throneHurn.js";
 
@@ -52,7 +52,7 @@ export const helpOf = (world, id, date) => {
 /** He sends it: out of what he has in store by the Sun, and the rest bought on the Earth. */
 export const withHelp = (was, player, id, { date }) => {
   const it = helpOf(was, id, date); if (!it) return { world: was, problem: "You haven't met them yet." }; if (it.again) return { world: was, problem: `You sent them something not long ago. You can again from ${day(it.again)}.` };
-  const named = `${it.loads.toLocaleString("en-GB")} loads of ${it.name.toLowerCase()}`, paid = it.price ? pay(was, player, it.price, `${named}, for ${POWER_ROWS[id].in}`, date) : { world: was }; if (paid.problem) return { world: was, problem: paid.problem };
+  const named = `${it.loads.toLocaleString("en-GB")} loads of ${it.name.toLowerCase()}`, paid = it.price ? payCredits(was, player, it.price, `${named}, for ${POWER_ROWS[id].in}`, date) : { world: was }; if (paid.problem) return { world: was, problem: paid.problem };
   let next = keptIn(withPowers(withGoods(paid.world, "sun", it.good, it.loads, date), date), "given", { [id]: date });
   next = withAge(next, ({ powers }) => { const { [it.good]: _over, ...short } = powers.who[id].short; return { powers: { ...powers, who: { ...powers.who, [id]: { ...powers.who[id], store: { ...powers.who[id].store, [it.good]: (powers.who[id].store[it.good] || 0) + it.loads }, short } } } }; });
   const worth = n(was, "help-worth") + (it.short ? n(was, "help-short") : 0); if (worth && n(was, "both")) next = withMark(next, id, "help", worth, date, Math.round(n(was, "both") * 12));

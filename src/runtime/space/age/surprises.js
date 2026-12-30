@@ -10,11 +10,11 @@
 //
 // How it is kept: raids.js. All its numbers: SURPRISE_DIALS. All of it goes by the first of a month, and by every day of a storm, so a year in one skip and in
 // 365 is the same. Nothing is told to the AI. Pure.
-import { withMoneyIn } from "../purse.js";
 import { addGameDays } from "../../gameDates.js";
 import { placeAt, placeSaid } from "../places.js";
 import { fleetOf, fleetsOf, howMany, whereIs } from "./aloft.js";
 import { withPeople } from "./colony.js";
+import { withCreditsFor } from "./credits.js";
 import { SURPRISE_DIALS as DIALS } from "./dials.js";
 import { flowsAt, routesOf, starAt, storeAt, storeKey } from "./economy.js";
 import { starSaid } from "./pirates.js";
@@ -50,7 +50,7 @@ export const richBrings = (world, one) => {
 // His word on it: the id of the one it is given to, or "share". { world } or { world, problem }.
 export const withRich = (world, player, one, answer, date) => {
   const both = [one.about, one.other?.id], at = both.indexOf(answer); if (at < 0 && answer !== "share") return { world, problem: "Choose whose it is." };
-  const { money, given, shared } = richBrings(world, one), names = [one.name, one.other.name]; let next = withMoneyIn(world, player, { amount: money, text: `${RICH[one.find]}, at ${one.name}`, date, taxable: true }).world;
+  const { money, given, shared } = richBrings(world, one), names = [one.name, one.other.name]; let next = withCreditsFor(world, player, { amount: money, text: `${RICH[one.find]}, at ${one.name}`, date, taxable: true }).world;
   both.forEach((id, n) => { const come = answer === "share" ? shared[n] : n === at ? given[n] : 0; if (come) next = withPeople(next, id, come, date).world; next = withArgued(next, id, answer === "share" ? "shared" : n === at ? "given" : "lost", date); });
   return { world: withAge(next, (age) => told(age, { on: date, what: "rich", id: one.about, says: `${RICH[one.find]}, at ${one.name}: ${answer === "share" ? `${names[0]} and ${names[1]} share it` : `it belongs to ${names[at]}`}` })) };
 };

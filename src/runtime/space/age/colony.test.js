@@ -1,7 +1,7 @@
 /*! Open Historia — his colonies: what they are, what they do and how they grow © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { fortuneOf } from "../../character.js";
+import { spaceHolds } from "./credits.js";
 import { addGameDays, diffGameDays } from "../../gameDates.js";
 import { normalizeSpace } from "../atWork.js";
 import { PLACE_KEYS, spaceTechNamed } from "../places.js";
@@ -21,7 +21,7 @@ const HIM = "Zed Smith", DAY = "2030-01-01", when = { date: DAY };
 const TECHS = ["Rocketry", "Reusable Rockets", "Life Support", "Living off the Land", "Nuclear Engine", "Fusion Engine"];
 const world = ({ money = 4e12, techs = TECHS, bases = [], ...more } = {}) => ({
   person: { home: "United Kingdom", stats: [{ key: "fortune", label: "Fortune", kind: "currency", decimals: 2, minimum: 0 }], values: { fortune: money } },
-  character: { settings: { fortuneStat: "fortune" } }, science: { discoveries: techs.map((name) => ({ name, date: "2020-01-01" })) }, hisSpace: { on: DAY, site: { name: "Unst", lng: 0, lat: 60, own: true }, bases, ...(techs.some((name) => !spaceTechNamed(name)) ? { age: { tree: { found: techs.filter((name) => !spaceTechNamed(name)).map((name) => ({ name, on: "2020-01-01" })) } } } : {}) }, ...more,
+  character: { settings: { fortuneStat: "fortune" } }, science: { discoveries: techs.map((name) => ({ name, date: "2020-01-01" })) }, hisSpace: { on: DAY, site: { name: "Unst", lng: 0, lat: 60, own: true }, bases, ...(techs.some((name) => !spaceTechNamed(name)) ? { age: { credits: money / 1000, tree: { found: techs.filter((name) => !spaceTechNamed(name)).map((name) => ({ name, on: "2020-01-01" })) } } } : { age: { credits: money / 1000 } }) }, ...more,
 });
 const DOMED = [...TECHS, "Domes"], json = (value) => JSON.parse(JSON.stringify(value));
 const plots = (...what) => what.map((one, at) => ({ at, what: one, since: "2029-01-01", on: "2029-06-01" }));
@@ -48,7 +48,7 @@ test("a colony with only a Works always pays for the six who run it, on every wo
 test("his first district on a base makes a colony of it, and Domes make one of every base on the ground", () => {
   const base = { id: "b", name: "Red Hill", place: "mars", site: "Gale Crater", left: "2027-01-01", since: "2027-09-01", people: 6, engine: "nuclear", adds: [{ what: "works", count: 1, left: "2028-01-01", on: "2028-06-01" }] }, station = { ...base, id: "s", name: "Station One", place: "orbit" }, coming = { ...base, id: "c", name: "Late", since: "2030-03-10", adds: [] };
   const pressed = withDistrict(world({ bases: [base, station] }), HIM, { colony: "b", at: 1, what: "homes" }, when), colony = colonyBy(pressed.world, pressed.id);
-  assert.deepEqual(colony.plots.map((one) => one.what), ["works", "homes"]); assert.equal(normalizeSpace(pressed.world.hisSpace).bases[0].colony, pressed.id); assert.ok(colony.plots[1].on > DAY && pressed.cost > 0); assert.equal(fortuneOf(pressed.world, HIM), 4e12 - pressed.cost);
+  assert.deepEqual(colony.plots.map((one) => one.what), ["works", "homes"]); assert.equal(normalizeSpace(pressed.world.hisSpace).bases[0].colony, pressed.id); assert.ok(colony.plots[1].on > DAY && pressed.cost > 0); assert.equal(spaceHolds(pressed.world, HIM), 4e12 - pressed.cost);
   assert.ok(spaceMoved(world({ bases: [base, station] }).hisSpace, pressed.world.hisSpace).some((line) => line.includes("Red Hill: homes begun")));
   // (Found within the skip, by the tree's own part, which has a day of its own.)
   const his = { ...world({ bases: [base, station, coming], techs: DOMED }) }; his.hisSpace.age = { ...his.hisSpace.age, towards: "mars" };
@@ -98,7 +98,7 @@ test("one built on another takes its place the day it is ready, and until then t
 test("what he can't pay for is not lost: it waits, nothing is taken, and it is begun on the first of a month he can", () => {
   const { world: poor, id } = settled({ plots: plots("works", "works", "works", "works", "farm", "water"), people: 200 }, { money: 1e3 }), no = withDistrict(poor, HIM, { colony: id, at: 6, what: "park" }, when);
   assert.ok(no.problem && no.world === poor);
-  const waits = withDistrict(poor, HIM, { colony: id, at: 6, what: "park", wait: true }, when); assert.equal(fortuneOf(waits.world, HIM), 1e3); assert.deepEqual(colonyBy(waits.world, id).next, [{ at: 6, what: "park" }]);
+  const waits = withDistrict(poor, HIM, { colony: id, at: 6, what: "park", wait: true }, when); assert.equal(spaceHolds(waits.world, HIM), 1e3); assert.deepEqual(colonyBy(waits.world, id).next, [{ at: 6, what: "park" }]);
   assert.deepEqual(colonyBy(withoutNext(waits.world, id, 6, when).world, id).next, []);
   // (The money of the days before is his on that day, however long the skip.)
   assert.deepEqual(run(waits.world, DAY, "2031-06-01", 9999).world.hisSpace, run(waits.world, DAY, "2031-06-01", 30).world.hisSpace);
@@ -143,7 +143,7 @@ test("a year in one skip and in 365 is the same colony and the same money, with 
   const { world: now, id } = governed(settled({ people: 900, plots: plots("homes", "homes", "homes", "homes", "park"), coming: [{ people: 90, on: "2030-02-11" }], next: [{ at: 5, what: "farm" }] })), sent = withSettlers(now, HIM, { colony: id, many: 60 }, when).world;
   const once = run(sent, DAY, "2031-01-01"), daily = run(sent, DAY, "2031-01-01", 1), odd = run(sent, DAY, "2031-01-01", 17);
   assert.deepEqual(daily.world.hisSpace, once.world.hisSpace); assert.deepEqual(odd.world.hisSpace, once.world.hisSpace); assert.deepEqual([daily.in, daily.out], [once.in, once.out]); assert.deepEqual([odd.in, odd.out], [once.in, once.out]);
-  assert.equal(Math.round(fortuneOf(daily.world, HIM) * 100), Math.round(fortuneOf(once.world, HIM) * 100)); assert.ok(colonyBy(once.world, id).people > 1500);
+  assert.equal(Math.round(spaceHolds(daily.world, HIM) * 100), Math.round(spaceHolds(once.world, HIM) * 100)); assert.ok(colonyBy(once.world, id).people > 1500);
 });
 
 test("people an Ark brings are never turned away, and mines make building cheaper", () => {
