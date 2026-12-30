@@ -127,3 +127,9 @@ test("how many of a thing is read as a figure, however it is written", () => {
   const cigars = (line) => filed(`[CHARACTER] item ${line}`, from).world.character.possessions[0]?.quantity;
   assert.deepEqual([cigars("update | name: Cigar | quantity: 1,200"), cigars("give | name: Cigar | to: Mia Stone | quantity: two"), cigars("update | name: Cigar | quantity: several"), cigars("add | name: Cigar | quantity: a dozen | price: 60")], [1200, 498, 500, 512]);
 });
+
+test("a director's rating and an identity's fame are read as they are shown", () => {
+  const from = world({ businesses: [{ name: "Orion Ltd", account: true }], identities: [{ name: "Marcus Vane", fame: 10 }] });
+  for (const [said, rating] of [["5/5", 5], ["5", 5], ["2 out of 5", 2], ["", 3], ["good", 3]]) assert.equal(filed(`[CHARACTER] business update | name: Orion Ltd | director: Ann Lee | role: CEO | rating: ${said}`, from).world.character.businesses[0].directors[0].rating ?? 3, rating, said);
+  for (const [said, fame] of [["40/100", 40], ["40", 40], ["40%", 40]]) assert.equal(filed(`[CHARACTER] identity update | name: Marcus Vane | fame: ${said}`, from).world.character.identities[0].fame, fame, said);
+});
