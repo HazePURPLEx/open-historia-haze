@@ -53,6 +53,21 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  {
+    id: "2026-12-the-date-in-the-menu",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "The date in the menu",
+        items: [
+          "The game menu and Settings say the date of your game again, beside who you play. It was blank.",
+          "The list of countries to live in no longer offers JAX, who is no country.",
+          "Nothing in your game changes with this: only what these pages show.",
+        ],
+      },
+    ],
+  },
   // Game/Map/restedSteps.js, GameUI/warRoomRail.jsx, afterAction.jsx, useEscape.js, chat.jsx, stats.jsx.
   {
     id: "2026-12-a-country-game-mended",

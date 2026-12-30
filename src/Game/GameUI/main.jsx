@@ -2,7 +2,6 @@
 import { SCENE_ASKED } from "./sceneOpen.js";
 import { EVENING_ASKED } from "./evening/eveningOpen.js";
 import { ADVISOR_PROMPT_EVENT } from "../../runtime/quickCommands.js";
-import { formatGameDateReadable } from "../../runtime/gameDates.js";
 import React, { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { GenerationRatingToast } from "./generationRatingToast.jsx";
 import { SettingsButton, SettingsMenu } from "./settings";
@@ -1199,8 +1198,8 @@ const Main = ({
             gameName: activeGame?.name || "",
             scenarioName: runtimeScenario?.name || "",
             countryName: activeCountryName || activeGame?.country || "",
-            // (As it is now: the library's own entry is not refreshed every turn, and stayed a skip behind.)
-            date: formatGameDateReadable(liveGameDate || activeGame?.currentDate || "", "D MMMM YYYY"),
+            // (As it is now: the library's own entry is not refreshed every turn, and stayed a skip behind. The plain date: Settings puts it in words.)
+            date: liveGameDate || activeGame?.currentDate || "",
           }}
           initialSection={settingsInitialSection}
           scope={settingsScope}
