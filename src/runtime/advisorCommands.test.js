@@ -235,7 +235,7 @@ test("natural wording, thousands separators, job titles and context queries", ()
   for (const phrase of ["I'd like you to invest £1,250.50 in Astra","Please transfer GBP 1250.50 to Astra from my account","Chief, fund Astra with £1,250.50 please"]) {
     const funded = run(employment(),phrase).world;
     assert.equal(fortuneOf(funded,"UK"),749.5);
-    assert.match(run(funded,"Show Astra's balance").text,/£6250.50/);
+    assert.match(run(funded,"Show Astra's balance").text,/£6,250\.50/);
   }
   const scheduled = run(employment(),"Appoint Maya as chief executive officer at Astra").world;
   assert.match(run(scheduled,"Who's the CEO of Astra?").text,/vacant.*2027-01-01.*Maya/);
