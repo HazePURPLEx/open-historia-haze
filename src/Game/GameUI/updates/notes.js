@@ -53,6 +53,18 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // whoever stood bent over backwards for it
+  {
+    id: "2027-01-arm-along-the-sofa",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "An arm along the back of the sofa",
+      items: [
+        "In the Editor, pressing \"An arm along the back of the sofa\" for somebody who stands now sits them down first. They used to stay on their feet and bend over backwards.",
+      ],
+    }],
+  },
   // runtime/space/age/homeLandings.js, spots.js.
   {
     id: "2026-12-dry-landing-on-home-worlds",
