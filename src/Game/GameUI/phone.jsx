@@ -65,6 +65,7 @@ import { birthdaysAhead, businessesOf, nextUp, placesOf, reachablePeople, storie
 import { waitingTextOf, withNextDayTexts } from "../../runtime/sceneHer.js";
 import { publicEvents } from "../../runtime/lifeEvents.js";
 import { findHim } from "../Space/findHim.js";
+import { EscapeCloses } from "./useEscape.js";
 
 // --- The phone ----------------------------------------------------------------------------------
 const selectGame = (game) => `${String(game?.country ?? "")}\u0000${String(game?.gameDate ?? "")}`;
@@ -259,10 +260,11 @@ export const PhonePanel = ({ full = false, isOpen, onClose, onOpenAdvisor, onOpe
     zIndex: 9998,
   };
   // (With the bar of six on a phone it is the whole of the screen over it, as every other screen is.)
+  // (`1.4`: the row over the bar, and the one with Settings and Exit game at the top, which it stood across on a low screen.)
   const frameStyle = full
     ? { ...rising, background: SCREEN, boxSizing: "border-box", height: `calc(${APP_HEIGHT} - 4rem - env(safe-area-inset-bottom, 0px))`, left: 0, maxWidth: "none", overflow: "hidden", paddingTop: "env(safe-area-inset-top, 0px)", width: "100vw", bottom: isOpen ? "calc(4rem + env(safe-area-inset-bottom, 0px))" : "-60rem" }
     : framed
-    ? { ...rising, aspectRatio: "9 / 19", background: FRAME, borderRadius: "2.6rem", boxShadow: "0 0 0 1px #3a3a40, 0 0 0 3px #0e0e10, 0 24px 60px rgba(0,0,0,0.55)", boxSizing: "border-box", height: `min(46rem, calc(${APP_HEIGHT} - 9rem - var(--oh-bars-up, 0px)))`, minHeight: "24rem", minWidth: "min(17.5rem, calc(100vw - 1rem))", padding: "0.5rem" }
+    ? { ...rising, aspectRatio: "9 / 19", background: FRAME, borderRadius: "2.6rem", boxShadow: "0 0 0 1px #3a3a40, 0 0 0 3px #0e0e10, 0 24px 60px rgba(0,0,0,0.55)", boxSizing: "border-box", height: `min(46rem, calc(${APP_HEIGHT} - 9rem - 1.4 * var(--oh-bars-up, 0px)))`, minHeight: "24rem", minWidth: "min(17.5rem, calc(100vw - 1rem))", padding: "0.5rem" }
     : { ...rising, backgroundColor: "rgba(11, 11, 13, 0.97)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: "16px", boxShadow: "-4px 0 24px rgba(0,0,0,0.4)", height: `min(calc(${APP_HEIGHT} - 9rem), max(calc(${APP_HEIGHT} - 16rem), 30rem))`, minHeight: "10rem", overflow: "hidden", width: isMobile ? "calc(100vw - 1rem)" : "24rem" };
   const day = weekdayOf(gameDate);
   const date = formatGameDateReadable(gameDate, "D MMMM YYYY") || gameDate;
@@ -281,7 +283,8 @@ export const PhonePanel = ({ full = false, isOpen, onClose, onOpenAdvisor, onOpe
   ];
 
   return (
-    <div role="dialog" aria-label="Phone" data-oh-phone="" style={{ ...rostraLookVars("phone"), ...frameStyle }}>
+    <div role="dialog" aria-label="Phone" data-oh-phone={isOpen && framed ? "beside" : ""} style={{ ...rostraLookVars("phone"), ...frameStyle }}>
+      {isOpen && <EscapeCloses onClose={onClose} />}
       {framed && (
         <>
           <span aria-hidden="true" style={{ background: FRAME_BUTTON, borderRadius: "2px 0 0 2px", height: "1.8rem", left: "-3px", position: "absolute", top: "6.2rem", width: "3px" }} />
