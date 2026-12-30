@@ -53,6 +53,24 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // runtime/space/coins.js, age/credits.js; Game/Space/ChangeMoney.jsx
+  {
+    id: "2027-01-space-pays-in-credits",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Space has money of its own",
+        items: [
+          "Everything in space is paid and earned in credits now: ships, crews, jobs, colonies, stations, space research, superweapons and great works. A Freighter is 120,000 cr where it was £120m.",
+          "What you pay and earn on the Earth stays in the money of home: rockets, satellites, your launch site, and what countries buy from you.",
+          "Your credits stand on the Space screen. Change money there, into credits or back, as often as you like. 1,000 cr is worth £1m, and changing is free.",
+          "If you haven't enough credits for a ship or a station, you can change what is missing right there.",
+          "In a game you have already begun, everything you own stays yours. You begin with no credits, so change some money first: until then space research stands still.",
+        ],
+      },
+    ],
+  },
   // Game/Space/stations/Trade.jsx; runtime/space/age/goods.js, credits.js, buying.js
   {
     id: "2027-01-markets-in-space",
