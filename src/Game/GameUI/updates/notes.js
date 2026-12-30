@@ -123,17 +123,6 @@ const NEW_UPDATES = [
       ],
     }],
   },
-  {
-    id: "2026-12-clean-lakes",
-    kind: "minor",
-    date: "2026-12-30",
-    banners: [{
-      title: "Clean lakes from high up",
-      items: [
-        "No more thin dotted lines across lakes when you look down on them from high up.",
-      ],
-    }],
-  },
   // Game/Space/SpaceMap.jsx far, near/useBeside.js looks, zoom/shipsOn.js plan.
   {
     id: "2027-01-the-end-of-the-way",
