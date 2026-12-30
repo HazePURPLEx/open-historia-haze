@@ -53,6 +53,21 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  {
+    id: "2026-12-businesses-stay",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Your businesses stay where they are when you move",
+        items: [
+          "When you move to another country, the businesses you have at home stay there. Before, they moved with you without a word: a café in Galway could end up on Nauru.",
+          "So they keep their customers. Before, they lost the market they had: with a move from a big country to a small one, a business online grew far more slowly from then on.",
+          "What you begin after the move is in your new country, and you can open those you have there as in any other.",
+        ],
+      },
+    ],
+  },
   // Game/Space/open/isle.js, open/tide.js, walk/drownedTown.js, walk/columns.js, world/homesGl.js.
   {
     id: "2027-01-naiun-home-world",
