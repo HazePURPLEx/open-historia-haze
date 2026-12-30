@@ -53,6 +53,19 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // SceneMaker/js/small/index.js, stage/stage.js readyRoom.
+  {
+    id: "2027-01-last-picture-without-stops",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "The end of a scene, without the long stop",
+      items: [
+        "The moving picture at the end of a scene no longer holds the game up while the two of you get dressed and the room is drawn.",
+        "The picture itself looks as it did.",
+      ],
+    }],
+  },
   // SceneMaker/js/player.js, stage/stage.js goTo.
   {
     id: "2027-01-an-evening-without-stops",
