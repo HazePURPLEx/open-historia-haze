@@ -59,11 +59,11 @@ const THICK = Object.freeze({ green: 1, sea: 0.85, rock: 0.45 });
 // (`hide`: how deep the folds of its skin are where one stands before it, and how fine: stuff.js.)
 const BEASTS = Object.freeze({
   beetle: { cell: 120, pace: 0.8, roams: 30, shy: 5.5, wide: 0.3 }, fly: { cell: 95, pace: 1.7, roams: 26, shy: 4.5, over: 1.3, wide: 0 }, giant: { cell: 170, pace: 0.75, roams: 55, wide: 0.22 }, croc: { cell: 110, pace: 0.55, roams: 16, wide: 0.24 },
-  worm: { cell: 130, pace: 0, roams: 0, wide: 0.34 }, spider: { cell: 120, pace: 0.9, roams: 24, shy: 4.5, wide: 0.3 }, drifter: { cell: 80, pace: 0.35, roams: 20, over: 1.9, wide: 0 }, boar: { cell: 105, pace: 0.95, roams: 32, shy: 5, wide: 0.27 }, snail: { hide: [0.45, 2.2], cell: 125, pace: 0.09, roams: 12, wide: 0.36 },
+  worm: { cell: 130, pace: 0, roams: 0, wide: 0.34 }, spider: { cell: 120, pace: 0.9, roams: 24, shy: 4.5, wide: 0.3 }, drifter: { cell: 80, pace: 0.35, roams: 20, over: 1.9, wide: 0 }, boar: { cell: 105, pace: 0.95, roams: 32, shy: 5, wide: 0.27 }, snail: { cell: 125, pace: 0.09, roams: 12, wide: 0.36 },
   titan: { cell: 230, pace: 0.95, roams: 60, shy: 5, wide: 0.31, herd: 6, apart: 5.5 }, lava: { cell: 240, pace: 0.7, roams: 50, shy: 4.5, wide: 0.34, herd: 5, apart: 6 },
   // (`hunts`: one of them to each herd of those. It has no place of its own.)
   wyvern: { cell: 240, pace: 11, roams: 0, over: 1, wide: 0, hunts: "lava" },
-  rhino: { hide: [0.5, 2.6], cell: 250, pace: 0.9, roams: 55, shy: 5, wide: 0.3, herd: 5, apart: 5.5 },
+  rhino: { hide: [0.45, 2.2], cell: 250, pace: 0.9, roams: 55, shy: 5, wide: 0.3, herd: 5, apart: 5.5 },
   // (`stalks`: a pack to each herd of those. It goes round the herd STALKS.wide metres off, trots on, stands and looks, and every ROUND.every seconds comes as near as STALKS.near.)
   wolf: { cell: 250, pace: 4.2, roams: 0, shy: 9, wide: 0.24, herd: 4, apart: 3.4, stalks: "rhino" },
   icespider: { cell: 210, pace: 0.8, roams: 13, shy: 5, wide: 0.27 },
