@@ -69,8 +69,11 @@ export const reportsFor = (battlefields, country) => normalizeBattlefields(battl
 export const reportKey = (campaignId, record) => `${String(campaignId ?? "")}|${foldBattlefieldName(record?.name)}|${String(record?.closedDate ?? "")}`;
 
 // A report is put before the player of itself only for a war that ended lately: one of long ago is in the list.
+// (Or within the time skip just made, however long that was: `from`, the day it began.)
 export const RECENT_DAYS = 120;
-export const isRecentReport = (record, gameDate) => {
+export const lastSkipFrom = (world, gameDate) => String((Array.isArray(world?.simulationHistory) ? world.simulationHistory : []).find((entry) => entry?.toDate && entry.toDate === gameDate)?.fromDate ?? "");
+export const isRecentReport = (record, gameDate, from = "") => {
+  if (from && diffGameDays(from, String(record?.closedDate ?? "")) >= 0 && diffGameDays(String(record?.closedDate ?? ""), String(gameDate ?? "")) >= 0) return true;
   const days = diffGameDays(String(record?.closedDate ?? ""), String(gameDate ?? ""));
   return Number.isFinite(days) && days >= 0 && days <= RECENT_DAYS;
 };

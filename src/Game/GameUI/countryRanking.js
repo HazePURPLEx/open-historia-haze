@@ -35,7 +35,7 @@ export const RANKING_METRICS = Object.freeze([
   { key: "gdp", label: "Economy", kind: "money", sheet: true },
   { key: "gdpPerCapita", label: "Wealth per person", kind: "money each", sheet: true },
   { key: "military", label: "Military power", kind: "weight", sheet: false },
-  { key: "regions", label: "Land held", kind: "count", sheet: false },
+  { key: "regions", label: "Regions held", kind: "count", sheet: false },
   { key: "stability", label: "Stability", kind: "index", sheet: true },
   { key: "reputation", label: "Reputation", kind: "index", sheet: true },
   { key: "weariness", label: "War weariness", kind: "index", sheet: false },
