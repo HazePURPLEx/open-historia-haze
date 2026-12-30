@@ -1,5 +1,7 @@
 /*! Open Historia — designing a unit, to the picture he was shown (docs/integration/units/designer.webp). AGPL-3.0-or-later. */
 .oh-power { --teal: #39ab98; --card: #12181e; --amber: #ffc04a; }
+/* (Its page and its header meet, as in every other window: the space between is for a politics page inside a panel.) */
+.oh-win.oh-power { gap: 0; }
 .oh-power.oh-unit .ohc-header { border-bottom: none; padding: 1.5rem 4.6rem .4rem 1.8rem; }
 .oh-power.oh-unit h2 { font-size: 1.7rem; }
 .oh-power.oh-unit .oh-win-close { right: 1.6rem; top: 1.3rem; }

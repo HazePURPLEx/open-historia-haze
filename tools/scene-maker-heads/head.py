@@ -78,18 +78,8 @@ def main(key,path,*_):
     q=(p-[0,ey,nz])/ex; f=lambda x,y,wide=.25: next(float(v.max()) for r in (1,1.5,2,3,5) if len(v:=q[(abs(q[:,0]-x)<wide*r)&(abs(q[:,1]-y)<.12*r)&(q[:,2]>0)][:,2])); mx,my=R['mouth'][0]/ex,(R['mouth'][1]-ey)/ex; ch=(R['chin']-ey)/ex; no=q[(abs(q[:,0])<.4)&(q[:,1]<-.3)&(q[:,1]>my)]; lobe=[R['lobe'][0]/ex,(R['lobe'][1]-ey)/ex,(R['lobe'][2]-nz)/ex]   # (only in front, and looked for wider where a coarse head has no corner: else her forehead is found on the back of her head)
     k=Pack(); k.meta=dict(key=key,who=R['who'],size=R.get('size',1),bald=R.get('bald',False),skin=R['skin'],corner=[round(mx,3),round(my,3)],low=round((low-ey)/ex,3),at=dict(lips=[0,round(my,3),round(f(0,my),3)],chin=[0,round(ch+.25,3),round(f(0,ch+.25),3)],nose=[round(float(v),3) for v in no[no[:,2].argmax()]],forehead=[0,1.25,round(f(0,1.25),3)],crown=[0,round(float(q[:,1].max()),3),0],lobe=[round(v,3) for v in lobe],eye=[1,0,round(f(1,0),3)]))
     k.meta['slopes']=R.get('slopes',1); k.meta.update(dict(lashes=1) if R.get('lashes',own) else {}); k.meta.update({x:R[x] for x in('iris','eyes','sides') if x in R}); dark=np.zeros(len(q),np.uint8)
-    if R.get('nostrils'):   # Meshy left them the colour of skin: how shut in each corner there is, by looking out of it in all directions
-        x0,y0,wide,open_=[*R['nostrils'],0][:4]; near=(abs(abs(q[:,0])-x0/ex)<wide)&(abs(q[:,1]-(y0-ey)/ex)<wide)&(q[:,2]>f(0,-.9)-1.2); tri=q[T]; tri=tri[(abs(tri.mean(1)[:,0])<1)&(abs(tri.mean(1)[:,1]-(y0-ey)/ex)<1)&(tri.mean(1)[:,2]>2.5)]; g=np.arange(240)+.5; ph=np.arccos(1-2*g/240); th=np.pi*(1+5**.5)*g; D=np.c_[np.cos(th)*np.sin(ph),np.sin(th)*np.sin(ph),np.cos(ph)]; A,E1,E2=tri[:,0],tri[:,1]-tri[:,0],tri[:,2]-tri[:,0]
-        kk=np.unique(np.round(q,4),axis=0,return_inverse=True)[1].ravel(); ns=np.zeros((kk.max()+1,3)); np.add.at(ns,kk,nn); ns/=np.linalg.norm(ns,axis=1,keepdims=True)+1e-9
-        flat=np.cross(E2,E1); mid_=A+(E1+E2)/3; reach=np.linalg.norm(np.stack([A,A+E1,A+E2])-mid_,axis=2).max(0)+.8; seen={}   # (each place once, and only what is near enough)
-        for i in np.where(near)[0]:
-            if kk[i] in seen: dark[i]=seen[kk[i]]; continue
-            n_=ns[kk[i]]; d=D[D@n_>.15]; o_=q[i]+n_*.012; g_=np.linalg.norm(mid_-o_,axis=1)<reach; s_=o_-A[g_]; a_=d@flat[g_].T; a_[abs(a_)<1e-12]=1e-12; u_=d@np.cross(E2[g_],s_).T/a_; qv=np.cross(s_,E1[g_]); v_=(d@qv.T)/a_; t_=(E2[g_]*qv).sum(1)[None]/a_; hit=((u_>=0)&(v_>=0)&(u_+v_<=1)&(t_>1e-4)&(t_<.8)).any(1); c_=d@n_; dark[i]=seen[kk[i]]=round(255*(c_*hit).sum()/c_.sum())
-        if open_:   # (the crease beside them stays skin, and the dark goes over softly)
-            v=np.zeros(kk.max()+1); v[kk]=np.clip((dark/255-open_)/(.3),0,1); e_=kk[T]; e_=np.r_[e_[:,[0,1]],e_[:,[1,2]],e_[:,[2,0]]]; e_=np.r_[e_,e_[:,::-1]]; e_=e_[e_[:,0]!=e_[:,1]]; c_=np.maximum(np.bincount(e_[:,0],minlength=len(v)),1)
-            for _ in range(4): v=(v+np.bincount(e_[:,0],v[e_[:,1]],minlength=len(v))/c_)/2
-            dark=(255*np.clip(v*1.25,0,1)[kk]).round().astype(np.uint8)
-        print('nostrils:',near.sum(),'corners near,',(dark>128).sum(),'dark')
+    if R.get('nostrils'):   # Meshy left them the colour of skin (nostrils.py)
+        import nostrils; x0,y0,wide,open_=[*R['nostrils'],0][:4]; dark=nostrils.shade(q,nn,T,x0/ex,(y0-ey)/ex,wide,open_,f(0,-.9)); print('nostrils:',(dark>128).sum(),'corners dark')
     if R.get('nostrils'): k.add('dark',dark)
     o=np.arange(len(q)); k.add('pos',q[o],'q16',4e-4); k.add('nor',np.round(nn*127).astype(np.int8)); k.add('uv',np.round(uv*65535).astype(np.uint16)); k.add('I',T,'tri'); size=k.save(OUT+f'{key}.head.bin'); print(key,len(q),'points',len(T),'triangles; bytes',size,*(os.path.getsize(OUT+f'{key}.head-{x}.webp') for x in 'cn')); print(json.dumps(k.meta)); from lids import add; add(key); import rims; print(*rims.add(key),'bytes: where make-up goes'); import sight; print(*sight.add(key),'bytes: with its eyes, so that they can look aside')
 def creased(P,N,U,I):
