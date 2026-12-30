@@ -1183,7 +1183,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
     const [typed, setTyped]         = useState(false);
     const [isLoading, setIsLoading] = useState(false);
     const [savedContacts, setContacts] = useState([]);
-    const hisIdentities = useRuntimeState("world", identitiesNamed), contacts = useMemo(() => withIdentityNames(savedContacts, JSON.parse(hisIdentities)), [savedContacts, hisIdentities]);
+    const hisIdentities = useRuntimeState("world", identitiesNamed), contacts = React.useMemo(() => withIdentityNames(savedContacts, JSON.parse(hisIdentities)), [savedContacts, hisIdentities]);
     const [groups, setGroups] = useState([]);
     const [chiefProfile, setChiefProfile] = useState(null);
     const [activeThreadId, setActiveThreadId] = useState(CHIEF_ADVISOR_THREAD);
