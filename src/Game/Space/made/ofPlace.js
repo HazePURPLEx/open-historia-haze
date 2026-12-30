@@ -3,6 +3,7 @@
 // round, and the neighbours that come near enough to be seen as more than a point. The same each time, and nothing of it is kept. Pure.
 import { sameDice } from "../../../runtime/space/age/galaxyShape.js";
 import { seedOf } from "../../../runtime/space/age/madeGround.js";
+import { spotsOn } from "../../../runtime/space/age/spots.js";
 import { starNamed, starOf, worldsRound } from "../../../runtime/space/age/stars.js";
 import { groundName, placeAt } from "../../../runtime/space/places.js";
 import { heavensOf } from "../walk/heavens.js";
@@ -19,13 +20,14 @@ const beside = (place, star) => { const au = (one) => Math.cbrt((star.heavy || 1
 // On a giant he comes down on its largest moon (runtime/space/age/stars.js): which kind that is, by how it looks on the space map and how near its star it goes. The yellow moon of Wolf 359 V has ground of its own (walk/sulphurLand.js).
 const DYED = ["silver", "slate", "cream", "patina"], SCORCHED = 480;
 const moonKind = ({ skin, warm }, { moon }) => (moon ? (DYED.includes(moon) ? "dyed moon" : "") : warm >= SCORCHED ? "scorched moon" : { titan: "amber moon", callisto: "struck moon" }[skin] || "furrowed moon");
-/** What a kind is told of a planet: kinds/parts.js says what each word is. */
-export const knownOf = (place) => {
+/** What a kind is told of a planet: kinds/parts.js says what each word is. `at`: [lng, lat], where on it the land lies; without it by the first place that has a name. */
+export const knownOf = (place, at = null) => {
   const world = placeAt(place), seed = seedOf(`${place}/made`) % 60000, dice = sameDice(seedOf(`${place}/made`)), span = (a, b) => a + (b - a) * dice(), type = typeOf(world), bars = Object.fromEntries(["air", "warmth", "water", "life"].map((name, n) => [name, (world.bars?.[n] ?? 0) / 100])), sky = heavensOf(place, bars), star = starNamed(starOf(place));
   const bodies = sky.bodies.map((one) => { const { lean, way } = poleOf(one.pole); return { skin: one.skin, from: turnOf(one.dir), wide: one.wide / DEG, lean, way, spin: one.spin, ...(one.rings ? { rings: [dyed(one.rings[0]), ...one.rings.slice(1)] } : {}) }; });
   if (star && !bodies.length) for (const { one, wide } of beside(place, star)) bodies.push({ skin: one.globe || one.skin, from: [span(14, 44), span(0, 360)], wide: Math.min(2.2, wide), lean: span(0, 24), way: span(0, 360), spin: dice() });
   const { lean, way } = poleOf(sky.band.pole);
-  return { place, name: world.name, kind: !star ? place : world.kind === "giant" ? moonKind(world, type) : type.name, moon: type.moon || "", seed, dice, span, pick: (list) => list[Math.floor(dice() * list.length)], paint: type.paint || ["#3a352f", "#7a7064", "#b0a698", "#5a5248"], seaTint: type.sea, air: bars.air, bars, suns: sky.suns.map((one) => ({ colour: dyed(one.tint), wide: one.wide, off: one.off.map((v) => v / DEG) })), bodies, band: { lean, way, middle: 25, much: Math.min(1.7, sky.band.much), heart: Math.min(1.2, sky.band.heart) }, gas: { from: turnOf(sky.gas.dir), wide: sky.gas.wide, much: Math.min(0.5, sky.gas.much), colours: [dyed(sky.gas.a), dyed(sky.gas.b)] }, skies: sky.air ? [sky.air.low, sky.air.high] : null };
+  const first = spotsOn(place)?.[0];
+  return { place, name: world.name, /* Half across, in metres, and the first of the places on it that have a name. */ radius: 6371000 * Math.cbrt(world.heavy || 0.3), spot: at || (first ? [first.lng, first.lat] : [0, 0]), kind: !star ? place : world.kind === "giant" ? moonKind(world, type) : type.name, moon: type.moon || "", seed, dice, span, pick: (list) => list[Math.floor(dice() * list.length)], paint: type.paint || ["#3a352f", "#7a7064", "#b0a698", "#5a5248"], seaTint: type.sea, air: bars.air, bars, suns: sky.suns.map((one) => ({ colour: dyed(one.tint), wide: one.wide, off: one.off.map((v) => v / DEG) })), bodies, band: { lean, way, middle: 25, much: Math.min(1.7, sky.band.much), heart: Math.min(1.2, sky.band.heart) }, gas: { from: turnOf(sky.gas.dir), wide: sky.gas.wide, much: Math.min(0.5, sky.gas.much), colours: [dyed(sky.gas.a), dyed(sky.gas.b)] }, skies: sky.air ? [sky.air.low, sky.air.high] : null };
 };
 /** The description of a planet, or null where its kind has none yet. `kind`: another one than its own, to look at. */
-export const madeOf = (place, kind = "") => { const p = knownOf(place), make = KINDS[kind || p.kind]; return make ? { ...make(p), place, title: groundName(place) } : null; };
+export const madeOf = (place, kind = "", at = null) => { const p = knownOf(place, at), make = KINDS[kind || p.kind]; return make ? { ...make(p), place, title: groundName(place) } : null; };

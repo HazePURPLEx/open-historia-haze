@@ -17,7 +17,7 @@ const vec = (hex, k = 1) => new Vector3(...rgb(hex).map((v) => v * k));
 /** What every shader of a world shares, from its description. */
 export const sharedOf = (say, grain) => {
   const { sky, sea } = say, dir = ([high, way]) => { const h = (high * Math.PI) / 180, w = (way * Math.PI) / 180; return new Vector3(Math.cos(h) * Math.sin(w), Math.sin(h), -Math.cos(h) * Math.cos(w)); }, two = sky.suns[1] || sky.suns[0];
-  return { seconds: { value: 0 }, eye: { value: new Vector3() }, toSun: { value: dir(sky.light.from) }, sunA: { value: dir(sky.suns[0].from) }, sunB: { value: dir(two.from) }, glowA: { value: vec(sky.suns[0].colour) }, glowB: { value: vec(two.colour, sky.suns[1] ? 1 : 0) }, wideOf: { value: new Vector3(sky.suns[0].wide, two.wide, sky.airless ? 1 : 0) }, top: { value: vec(sky.top) }, rim: { value: vec(sky.rim) }, warm: { value: vec(sky.warm) }, thick: { value: new Vector3(1 / sky.far, 1 / sky.deep, sky.show ?? 1) }, grain: { value: grain }, skins: { value: null }, art: { value: null }, laidAs: { value: (say.skins || ["sand", "grass", "rock", "gravel"]).map((one) => SKINS.indexOf(one)) }, wideAs: { value: (say.skins || ["sand", "grass", "rock", "gravel"]).map((one) => WIDE[one]) }, ripples: { value: say.sky.ripples ?? 0 }, room: { value: 1 }, waterAt: { value: sea ? sea.at : -1e4 }, lowest: { value: sea ? sea.at : say.base }, drink: { value: sea ? new Vector3(...sea.drink) : new Vector3() }, milk: { value: vec(sea ? sea.colour : "#000000") }, foam: { value: vec(sea ? sea.foam || "#ffffff" : "#ffffff") }, wind: { value: sky.wind ?? 1 }, fall: { value: sky.fall ?? 3.4 }, sunlit: { value: vec(sky.light.colour, sky.light.dim ?? 1) }, lamps: { value: sky.lamps ?? 0 }, film: { value: 0 }, ...fineOf() };
+  return { seconds: { value: 0 }, eye: { value: new Vector3() }, toSun: { value: dir(sky.light.from) }, sunA: { value: dir(sky.suns[0].from) }, sunB: { value: dir(two.from) }, glowA: { value: vec(sky.suns[0].colour) }, glowB: { value: vec(two.colour, sky.suns[1] ? 1 : 0) }, wideOf: { value: new Vector3(sky.suns[0].wide, two.wide, sky.airless ? 1 : 0) }, top: { value: vec(sky.top) }, rim: { value: vec(sky.rim) }, warm: { value: vec(sky.warm) }, thick: { value: new Vector3(1 / sky.far, 1 / sky.deep, sky.show ?? 1) }, grain: { value: grain }, skins: { value: null }, art: { value: null }, laidAs: { value: (say.skins || ["sand", "grass", "rock", "gravel"]).map((one) => SKINS.indexOf(one)) }, wideAs: { value: (say.skins || ["sand", "grass", "rock", "gravel"]).map((one) => WIDE[one]) }, ripples: { value: say.sky.ripples ?? 0 }, room: { value: 1 }, waterAt: { value: sea ? sea.at : -1e4 }, lowest: { value: sea ? sea.at : say.base }, drink: { value: sea ? new Vector3(...sea.drink) : new Vector3() }, milk: { value: vec(sea ? sea.colour : "#000000") }, foam: { value: vec(sea ? sea.foam || "#ffffff" : "#ffffff") }, wind: { value: sky.wind ?? 1 }, fall: { value: sky.fall ?? 3.4 }, sunlit: { value: vec(sky.light.colour, sky.light.dim ?? 1) }, lamps: { value: sky.lamps ?? 0 }, lavaUp: { value: sea?.look === "lava" ? 1 : 0 }, film: { value: 0 }, ...fineOf() };
 };
 // The sky without its clouds, the air between, water before something, and how light becomes what a screen shows.
 export const AIR = `uniform float seconds,waterAt,lowest,wind,fall;uniform vec3 eye,toSun,sunA,sunB,glowA,glowB,wideOf,top,rim,warm,thick,drink,milk,foam,sunlit;uniform sampler2D grain;uniform highp sampler2DArray skins;uniform float film,lamps;
@@ -108,7 +108,7 @@ export const thingLook = (all, reach) => {
     vertexHead: `${SET}attribute vec3 dye;attribute vec4 stuff;attribute vec4 laid;attribute vec2 skin;varying vec3 vAt;varying vec3 vDye;varying vec4 vStuff;varying vec3 vShow;varying vec3 vLaid;uniform vec3 eye;uniform vec2 reach;uniform float seconds,wind,room;`,
     normal: `${TURNED}objectNormal=normalize(objectNormal/vec3(sizes.x,sizes.y,sizes.x));objectNormal=vec3(ca_*objectNormal.x-sa_*objectNormal.z,objectNormal.y,sa_*objectNormal.x+ca_*objectNormal.z);`,
     place: `${PUT}vAt=transformed;vDye=dye*dye*(stuff.x>2.5?dyes.rgb:vec3(1.));vStuff=vec4(stuff.xyz,floor(dyes.w*255.+.5)/255.);{float a_=laid.z*sizes.x,b_=laid.w*mix(sizes.x,sizes.y,skin.y);if(a_<0.)a_=max(1.,floor(-a_+.5));vLaid=vec3(laid.x*a_,laid.y*b_+dyes.w*3.7,skin.x);}float d_=distance(dyeAt.xyz,eye);float r0_=reach.x*room,r1_=abs(reach.y)*room;vShow=vec3(reach.x>0.?smoothstep(r0_*.80,r0_,d_):1.,1.-smoothstep(r1_*(reach.y<0.?.55:.80),r1_,d_),sizes.x);`,
-    head: `uniform sampler2D art,leaves;${SHEEN}\nvarying vec3 vAt;varying vec3 vDye;varying vec4 vStuff;varying vec3 vShow;varying vec3 vLaid;`,
+    head: `uniform sampler2D art,leaves;uniform float lavaUp;${SHEEN}\nvarying vec3 vAt;varying vec3 vDye;varying vec4 vStuff;varying vec3 vShow;varying vec3 vLaid;`,
     colour: {
       colour: `
 #ifdef FINE
@@ -133,6 +133,7 @@ if(of_==14.){normal=normalize(normal+(viewMatrix*vec4(lean_,0.)).xyz);N=normaliz
 #endif`,
     },
     last: `
+if(lavaUp>0.){float up_=max(vAt.y-waterAt,0.);outgoingLight+=(diffuseColor.rgb*.8+.012)*vec3(1.,.27,.045)*(exp(-up_*.16)*2.6+exp(-up_*.034)*.5)*(1.1-max(N.y,0.));}
 #ifdef FINE
 ${FINE_THINGS}
 #else

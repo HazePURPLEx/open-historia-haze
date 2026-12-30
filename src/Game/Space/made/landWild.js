@@ -1,6 +1,7 @@
 /*! Open Historia — made worlds: more shapes of land, for worlds where nobody lives © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // For land.js, which lays them over each other with its own. Pure: how high the land lies so far goes in, changed it comes out. Metres.
 import { clamp, cloudy, hash, mix, ridged, soft, step } from "./noise.js";
+import { outAt, pools } from "./onGlobe.js";
 
 // One in each square of `every` metres that has any: calls back with how far off its middle is, which way, how wide it is and its luck.
 const each = (x, z, { every, wide, chance = 1 }, seed, tell, most = 1.6) => { const i = Math.floor(x / every), j = Math.floor(z / every); for (let a = i - 1; a <= i + 1; a += 1) for (let b = j - 1; b <= j + 1; b += 1) { if (hash(a, b, seed) > chance) continue; const luck = hash(a, b, seed + 1), r = mix(wide[0], wide[1], luck), dx = x - (a + 0.25 + 0.5 * hash(a, b, seed + 5)) * every, dz = z - (b + 0.25 + 0.5 * hash(a, b, seed + 6)) * every, d = Math.hypot(dx, dz) / r; if (d < most) tell(d, dx, dz, r, luck); } };
@@ -16,6 +17,8 @@ const cone = (d, a, r, luck, it, seed) => { const mouth = it.mouth ?? 0.16, high
 const veinAt = (x, z, it, seed) => { let most = 0, dip = 0; for (let n = 0; n < (it.nets ?? 2); n += 1) { const w = it.wide * (n ? 0.62 : 1), v = Math.abs(cloudy(x / w + n * 9, z / w, seed + n * 13, 2) - 0.5) * w * 2.2, half = it.half * (0.6 + 0.8 * soft(x / (w * 0.7), z / (w * 0.7), seed + 5)); const t = v / half; if (t < 2.4) { const up = step(2.4, 1.0, t) * step(0.0, 0.75, t); if (up > most) most = up; dip = Math.max(dip, step(0.62, 0.12, t)); } } return [most, dip]; };
 
 export const WILD_LAND = {
+  /** Lakes of lava where the map of the world has them (onGlobe.js). */
+  pools,
   /** Mountains of fire with a mouth on top. `steep`: how high against how wide; `mouth`: how wide that is, of the whole. */
   cones: (x, z, h, it, seed) => { let up = 0; each(x, z, it, seed, (d, dx, dz, r, luck) => { const a = Math.atan2(dz, dx), e = d * (1 + 0.10 * (soft(Math.cos(a) * 2 + 9, Math.sin(a) * 2 + 9, seed + luck * 70) - 0.5)); if (e < 1) up = Math.max(up, cone(e, a, r, luck, it, seed)); }, 1.2); return h + up; },
   /** Tongues of lava that came to rest over one another, each with a broken wall `high` metres tall. */
