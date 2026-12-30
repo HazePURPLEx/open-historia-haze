@@ -25,7 +25,7 @@ import { normalizeBusinessRecap } from "./recapShape.js";
 import { addGameDays, compareGameDates, diffGameDays, isGameDate, normalizeGameDate } from "./gameDates.js";
 import { arrangementPeople, normalizeHousehold, occasionsOf, scheduleOf } from "./household.js";
 import { personStatRow, personStatValue, withPersonStat } from "./person.js";
-import { saidDay } from "./saidDay.js";
+import { saidDay, saidWhen } from "./saidDay.js";
 import { withTechOnStat } from "./techAtWork.js";
 import { barValue, counted as countedBar, hasYourStats, isYourBar } from "./yourStats.js";
 import { thereOn } from "./upThere.js";
@@ -394,7 +394,7 @@ const onDay = (entry, date) => entry.active && occasionsOf(entry, addGameDays(da
 const rarity = (entry) => {
   if (entry.id === "gone-there") return Infinity;
   const schedule = scheduleOf(entry.every);
-  return schedule.weekdays ? 7 / Math.max(1, schedule.weekdays.length) : schedule.interval;
+  return schedule.monthDay || schedule.nth ? 30 : schedule.weekdays ? (7 * (schedule.weeks || 1)) / Math.max(1, schedule.weekdays.length) : schedule.interval;
 };
 const awayOn = (schedule, date) => schedule.away.findLast((away) => away.date === date || (away.until && diffGameDays(away.date, date) >= 0 && diffGameDays(date, away.until) >= 0)) || null;
 
@@ -646,6 +646,12 @@ export const applyScheduleOps = (schedule, ops, { date = "", source = "you" } = 
       continue;
     }
     const given = Object.fromEntries(Object.entries(fields).filter(([key, value]) => value !== "" && ["where", "with", "every", "from", "until", "near", "builds", "notes", "active"].includes(key)));
+    // ("from: next Monday": it was left out, and began at once.)
+    for (const key of ["from", "until"]) if (given[key] && !dateOf(given[key])) {
+      const day = saidWhen(given[key], date);
+      if (day || /^(?:none|never|no end|ongoing)$/i.test(given[key].trim())) given[key] = day;
+      else { warnings.push(`${what}: "${oneLine(given[key], 40)}" is not a day the planner can read, so it has no day to ${key === "from" ? "begin" : "end"}`); delete given[key]; }
+    }
     if (op === "pause") given.active = "no";
     if (op === "resume") given.active = "yes";
     if (at >= 0) {

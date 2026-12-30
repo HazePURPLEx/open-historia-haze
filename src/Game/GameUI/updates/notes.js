@@ -53,6 +53,22 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  {
+    id: "2026-12-every-morning",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Every morning is every morning",
+        items: [
+          "A routine you do \"every morning\" or \"every evening\" now counts each day. It was taken for once a week, so it built a seventh of what it should.",
+          "Every other Sunday, every two weeks, the first Sunday of the month, the 1st of each month and quarterly now fall on those days.",
+          "\"Every night except Sunday\" leaves the Sunday out.",
+          "A routine that begins next Monday begins next Monday, not at once.",
+        ],
+      },
+    ],
+  },
   // Game/Space/fly/flight.css .oh-flight-corner, fly/jobs/jobs.css, walk/walk.css.
   {
     id: "2027-01-clear-in-a-small-window",
