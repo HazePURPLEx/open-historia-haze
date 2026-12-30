@@ -1,5 +1,10 @@
 /*! Open Historia — made worlds: the kinds of empty worlds © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // By the names world/worldTypes.js gives them.
+import amberMoon from "./amberMoon.js";
+import scorchedMoon from "./scorchedMoon.js";
+import struckMoon from "./struckMoon.js";
+import furrowedMoon from "./furrowedMoon.js";
+import dyedMoon from "./dyedMoon.js";
 import blackBasalt from "./blackBasalt.js";
 import blackCrust from "./blackCrust.js";
 import blueGlaciers from "./blueGlaciers.js";
@@ -33,4 +38,5 @@ export const KINDS = Object.freeze({
   "red desert": redDesert, "cratered plains": crateredPlains, "copper hills": copperHills, "layered canyons": layeredCanyons, "black basalt": blackBasalt, "iron plains": ironPlains,
   snowball, "cracked shell": crackedShell, "frozen plains": frozenPlains, "dirty ice": dirtyIce, "dark water": darkWater, sulphur,
   "a black crust": blackCrust, "half melted": halfMelted, "half dark, half bright": halfDark, mild, "red soil": redSoil, "dry plains": dryPlains, "dark shores": darkShores, "deep blue": deepBlue, turquoise,
+  "amber moon": amberMoon, "scorched moon": scorchedMoon, "struck moon": struckMoon, "furrowed moon": furrowedMoon, "dyed moon": dyedMoon,
 });
