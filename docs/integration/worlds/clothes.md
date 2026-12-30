@@ -105,15 +105,16 @@ Sixty outfits, hers and his, on five adult builds each, standing, walking and si
 - Narrow skirts showed the belly and thighs under them in light and shade: a skirt's normals are evened out (`Tie.calm`, `#turned`).
 - Satin and crepe looked like latex: duller, more fuzz at the edge, and satin's shine has the cloth's own colour (`silk`, `materials.js`). Garments with their own colours are as they were.
 
-Second part, branch `worlds/clothes-refined-2` (begun): leather jackets are duller, with broad soft creases as well as grain (`worn`, `materials.js`); the top of an ankle boot no longer comes through a narrow trouser leg (`straps` and `thin` of shoes in `#cover`). Both looked at from the front and back only; no tests run on it yet, no notice written.
+Second part, branch `worlds/clothes-refined-2`:
+- Long coats stood open in an arch in front, wide enough to look in between the legs: `slitShut` (`layers.js`, called by `#shuts`) brings the two edges together and past each other, the left one in front, as the legs of somebody who stands are a little apart and part them again. The mantle is cut away in front and stays so. On a lap a coat lies as before (`w.apart`).
+- Leather jackets: duller, with broad soft creases as well as grain (`worn`, `materials.js`).
+- The top of an ankle boot came through a narrow trouser leg: it is drawn a little further off there (`straps`, `thin` of shoes, `#cover`).
+- Under the lower edge of the bra one looked through her: our body has no skin under the bra, and the bra ended a few millimetres too high. Its file was let down by 13 mm with `tools/scene-maker-clothes/hem.mjs` (run once: `her.bra 1.10 .013 .045`).
+- A belt stood off the waist of a dress: `tight` (`wear.js`) cuts the dress just at the height of the belt, and measures after the dress was drawn in.
+- A hand beside a skirt that stands out more than 23 cm (the denim one) was gone in the pleats: from the wrist on it is drawn 7.5 cm nearer (`beside`, `#hides`), not on a seat.
+- A thick sleeve came through the turned-up sleeves of the denim jacket: what is worn under it has no sleeves drawn.
+- Which point of one garment lies under which of another is kept for the two garments (`data.pairs`): dressing somebody in what was worn before takes 10 to 30 in a hundred less time.
 
-Still to do, worst first:
-- The long brown coat opens as a square hole between the legs: its front should overlap further down, or show what is worn under it. Its bag sinks into the coat at the hip.
-- A bra worn with nothing over it: one looks through her in a gap along its lower edge (the skin hidden under it reaches below its hem, `#cover`), and one strap ends short of the band behind.
-- Sleeveless tops have ragged edges at the arm.
-- The front hem of a shirt is a hard straight step.
-- Flared jeans stick out a little over the top of long boots; the denim skirt's waistband stands off a slim waist.
-- Seated: the skirt over Shadow Rogue's boots is dark and torn over the knees (tall), a dress is uneven between the thighs (short), a jagged waist seam on the slip dress (short, full), white slivers of lining at the side of tops and under the mini skirt.
-- The camisole over belted briefs flares on full hips, a T-shirt over them bulges.
-- The lapel of the leather jacket has a jagged edge on a tall, full build.
-- Not yet photographed: underwear, swimwear, sarong, nightwear, belts, scarves. Then loading times (the evening dress has the biggest picture, 1.6 MB).
+Looked at as well and found good: skirts and dresses on the sofa, swimwear with the sarong, nightwear, dressing gowns, scarves, hats, gloves, belts on trousers.
+
+Still to do: a loose top over the belted briefs stands out like a bell on full hips; small dark bits at the front edges of the denim jacket where it meets the denim skirt; the dress and its pictures are the biggest files (the picture can't be made much smaller without a loss).

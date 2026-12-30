@@ -53,6 +53,24 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // SceneMaker/js/people/ (layers.js, wear.js, materials.js, people.js).
+  {
+    id: "2026-12-coats-close-in-front",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [
+      {
+        title: "Coats close, and belts fit",
+        items: [
+          "Long coats close in front, one side over the other, and part when somebody walks. They used to stand open between the legs.",
+          "Leather jackets look like worn leather, not like plastic.",
+          "A belt on a dress lies on the waist.",
+          "Beside the pleated denim skirt the hands no longer vanish into the cloth.",
+          "Leggings are whole down to the boot, and the bra has no gap under its edge.",
+        ],
+      },
+    ],
+  },
   // Row of spikes: each on the skin or cloth at its own height.
   {
     id: "2027-01-row-of-spikes",
