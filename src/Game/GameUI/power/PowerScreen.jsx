@@ -103,7 +103,7 @@ export function PowerScreen({ onClose }) {
           <div className="oh-win-set"><HomeHere world={world} place={place} home={home} player={player} names={polityDisplayName} /></div>
         </>}
         {tab === "underworld" && <UnderworldTab world={world} city={city} date={date} player={player} round={round} onMap={onClose} />}
-        {tab === "wars" && <WarsTab world={world} own={<OwnArmy onDesign={() => go({ design: true })} world={world} date={date} player={player} beats={when.beats} round={round} names={polityDisplayName} />} part={(war) => <WarPart world={world} war={war} date={date} player={player} beats={when.beats} round={round} home={home} names={polityDisplayName} onAsk={askAdvisor} />} />}
+        {tab === "wars" && <WarsTab world={world} when={when} names={polityDisplayName} onClose={onClose} own={<OwnArmy onDesign={() => go({ design: true })} world={world} date={date} player={player} beats={when.beats} round={round} names={polityDisplayName} />} part={(war, glance) => <WarPart world={world} war={war} glance={glance} date={date} player={player} beats={when.beats} round={round} home={home} names={polityDisplayName} onAsk={askAdvisor} />} />}
         </>}
   </OneWindow>;
 }
