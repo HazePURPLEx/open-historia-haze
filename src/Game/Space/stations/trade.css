@@ -1,7 +1,7 @@
 /*! Open Historia — the market of a station (Trade.jsx). AGPL-3.0-or-later. */
 /* The colours and buttons are the Space screen's (space.css). It goes by the room it has: three columns in the window of a station, one on a card and on a phone. */
 .oh-station-panel[data-what=market] > aside { width: min(74rem, calc(100% - 4.5rem)); }
-.oh-trade { container-type: inline-size; }
+.oh-trade { color: var(--ink); container-type: inline-size; }
 .oh-trade small { color: var(--soft); display: block; font-size: .84rem; font-weight: 600; }
 .oh-trade-top { border-bottom: 1px solid var(--line); display: grid; gap: 1.4rem; grid-template-columns: auto minmax(0, 1fr); padding: .3rem 0 .8rem; }
 .oh-trade-top b { font-size: 1.35rem; font-variant-numeric: tabular-nums; font-weight: 800; }
@@ -35,12 +35,21 @@
 .oh-trade .oh-trade-gain { color: #9fd3a4; font-weight: 600; margin: .6rem 0 0; }
 .oh-trade .oh-trade-gain[data-less] { color: #f6a49b; }
 .oh-space .oh-trade-change .oh-space-line input { text-align: right; width: 9rem; }
+.oh-trade .oh-space-go[data-quiet]:disabled { border-color: rgba(244, 241, 234, .2); color: rgba(244, 241, 234, .45); }
+.oh-trade-ways > div { background: rgba(0, 0, 0, .3); border: 1px solid rgba(244, 241, 234, .2); border-radius: 999px; display: grid; gap: .2rem; grid-template-columns: 1fr 1fr; padding: .2rem; }
+.oh-trade-ways button { background: transparent; border: 1px solid transparent; border-radius: 999px; color: var(--soft); cursor: pointer; font: inherit; font-size: .92rem; font-weight: 700; min-height: 2.4rem; }
+.oh-trade-ways button[aria-pressed=true] { background: rgba(214, 165, 75, .14); border-color: var(--gold); color: var(--ink); }
+.oh-trade-beside { display: none; }
+.oh-trade-under { border-bottom: 1px solid var(--line); margin-bottom: .4rem; padding: 0 .4rem .6rem; }
+.oh-space .oh-trade .oh-trade-deal { border-top: 0; }
 @container (min-width: 40rem) {
   .oh-trade-lists { display: grid; gap: 1.4rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @container (min-width: 58rem) {
-  .oh-trade-top { margin-right: 24rem; }
-  .oh-trade-lists { margin-right: 24rem; }
-  .oh-trade-side { background: rgba(244, 241, 234, .04); border: 1px solid var(--line); border-radius: 14px; box-sizing: border-box; padding: .9rem 1.1rem .4rem; position: absolute; right: 0; top: 0; width: 22.5rem; }
-  .oh-trade { position: relative; min-height: 38rem; }
+  .oh-trade-all { display: grid; gap: 1.6rem; grid-template-columns: minmax(0, 1fr) 22rem; }
+  .oh-trade-row[data-beside] { background: rgba(214, 165, 75, .14); border-color: var(--gold); }
+  .oh-trade-beside { display: block; }
+  .oh-trade-under { display: none; }
+  .oh-trade-side { align-self: start; background: rgba(244, 241, 234, .04); border: 1px solid var(--line); border-radius: 14px; margin-top: .3rem; padding: .3rem 1.1rem .4rem; position: sticky; top: 0; }
 }
+@media (max-width: 760px) { .oh-station .oh-station-panel.oh-space[data-what=market] > aside { height: auto; max-height: 92%; padding-top: 1rem; width: auto; } }

@@ -54,12 +54,12 @@ const summed = (world, at, key, many, date, sells) => {
 };
 export const costOf = (world, at, key, many, date) => summed(world, at, key, many, date, false);
 export const bringsOf = (world, at, key, many, date) => summed(world, at, key, many, date, true);
-/** The market of a place: [{ key, name, kind, price: what the next load costs, usual, brings: what the first he sells brings, has: loads of his own in the ship, paid: what he gave for one of them, how: "cheap", "dear" or "" , sells: whether it can be bought there }]. */
+/** The market of a place: [{ key, name, kind, price: what the next load costs, usual, brings: what the first he sells brings, has: loads of his own in the ship, paid: what he gave for one of them, spent: for all, how: "cheap", "dear" or "" , sells: whether it can be bought there }]. */
 export const marketAt = (world, at, date) => {
   const place = placeAtId(world, at, date); if (!place) return [];
   return TRADED.map((key) => {
     const how = standsTo(place, key), his = holdOf(world).filter((one) => one.key === key && !one.job), has = his.reduce((sum, { many }) => sum + many, 0), paid = his.reduce((sum, one) => sum + (one.credits || 0), 0);
-    return { key, name: tradeName(world, key, date), kind: goodBy(key)?.kind || "lived", price: priceAt(world, at, key, date), usual: Math.round(usual(world, key, date)), brings: bringsOf(world, at, key, 1, date), has, paid: has ? Math.round(paid / has) : 0, how, cheap: how === "cheap", dear: how === "dear", sells: Boolean(lineOf(key)) || how === "cheap" };
+    return { key, name: tradeName(world, key, date), kind: goodBy(key)?.kind || "lived", price: priceAt(world, at, key, date), usual: Math.round(usual(world, key, date)), brings: bringsOf(world, at, key, 1, date), has, paid: has ? Math.round(paid / has) : 0, spent: paid, how, cheap: how === "cheap", dear: how === "dear", sells: Boolean(lineOf(key)) || how === "cheap" };
   }).filter((one) => one.sells || one.how || one.has);
 };
 const shutAt = (world, at, date) => (!doesAt(world, at, date).includes("market") ? "Nobody trades here." : ageOf(world).pilot && !shipWithHim(world, date) ? "Your ship isn't here." : "");
