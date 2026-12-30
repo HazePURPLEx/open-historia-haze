@@ -12545,6 +12545,7 @@ export const generateActionSuggestions = async ({ force = true } = {}) => {
   const bundle = await readSeenGameStateBundle({ force });
   const variables = await buildTemplateVariables(bundle, { taskKey: "actions", lookups: true });
   const { payload, generation } = await runJsonTask("actions", {
+    salvage: true,
     lookups: buildTaskLookups(bundle),
     fallback: () => fallbackActionSuggestions(bundle),
     // The direction the suggestions serve (runtime/playerGoal.js), when the
@@ -14892,7 +14893,7 @@ export const generatePlaceFeed = async ({ place, language: askedLanguage, signal
     saveLanguage: bundle.world?.language || bundle.game?.language,
   });
   const { payload } = await runJsonTask("placeFeed", {
-    signal,
+    signal, salvage: true,
     userMessage: placeFeedRequest(shown),
     variables: {
       ...variables,
@@ -14935,7 +14936,7 @@ export const generateRostraPosts = async ({ signal } = {}) => {
   const variables = await buildTemplateVariables(bundle, { taskKey: "rostraFeed" });
   const read = (posts, feed, latest) => readSkipPosts(posts, { feed, from: "", to: gameDate, round, knownNames: knownPolityNames(latest), persons: rostraPersonsOf(latest, bundle.game), own: ownAccountNames(latest, bundle.game), now: (person) => roleNow(latest, person) });
   const { payload } = await runJsonTask("rostraFeed", {
-    signal,
+    signal, salvage: true,
     userMessage: "Nothing has been posted on Rostra yet. Write the first posts.",
     variables: {
       ...variables,
@@ -15154,7 +15155,8 @@ export const refreshRostraAfterSkip = async ({ from = "", to = "", round: skipRo
       });
     };
     const { payload } = await runJsonTask("rostraFeed", {
-      signal, onRequest,
+      // One post with one word out of place is that word less, not every post asked for again.
+      signal, onRequest, salvage: true,
       ...(apart ? {} : { requestKind: BACKGROUND_REQUEST }),
       userMessage: apart ? "A time skip has just ended. Write what was posted on Rostra during it, and how his own posts went." : "A time skip has just ended. Write the rest of what was posted on Rostra during it.",
       variables: {
@@ -15569,7 +15571,7 @@ export const findDates = async ({ signal } = {}) => {
   const looking = normalizeDating(world.phone?.dating).looking;
   const { him, variables } = await phoneVariables(bundle);
   const { payload } = await runJsonTask("datingProfiles", {
-    signal,
+    signal, salvage: true,
     userMessage: "Write the next four people.",
     variables: {
       ...variables,

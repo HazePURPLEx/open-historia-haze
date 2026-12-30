@@ -105,4 +105,16 @@ Sixty outfits, hers and his, on five adult builds each, standing, walking and si
 - Narrow skirts showed the belly and thighs under them in light and shade: a skirt's normals are evened out (`Tie.calm`, `#turned`).
 - Satin and crepe looked like latex: duller, more fuzz at the edge, and satin's shine has the cloth's own colour (`silk`, `materials.js`). Garments with their own colours are as they were.
 
-Still to do: leggings are torn at the top of ankle boots; a gap at the wrist of the laced gloves; nibbled cuffs of the blouse; the waistband of the denim skirt stands off a slim waist; a bag at the belt still shows beside a long coat.
+Second part, branch `worlds/clothes-refined-2`:
+- Long coats stood open in an arch in front, wide enough to look in between the legs: `slitShut` (`layers.js`, called by `#shuts`) brings the two edges together and past each other, the left one in front, as the legs of somebody who stands are a little apart and part them again. The mantle is cut away in front and stays so. On a lap a coat lies as before (`w.apart`).
+- Leather jackets: duller, with broad soft creases as well as grain (`worn`, `materials.js`).
+- The top of an ankle boot came through a narrow trouser leg: it is drawn a little further off there (`straps`, `thin` of shoes, `#cover`).
+- Under the lower edge of the bra one looked through her: our body has no skin under the bra, and the bra ended a few millimetres too high. Its file was let down by 13 mm with `tools/scene-maker-clothes/hem.mjs` (run once: `her.bra 1.10 .013 .045`).
+- A belt stood off the waist of a dress: `tight` (`wear.js`) cuts the dress just at the height of the belt, and measures after the dress was drawn in.
+- A hand beside a skirt that stands out more than 23 cm (the denim one) was gone in the pleats: from the wrist on it is drawn 7.5 cm nearer (`beside`, `#hides`), not on a seat.
+- A thick sleeve came through the turned-up sleeves of the denim jacket: what is worn under it has no sleeves drawn.
+- Which point of one garment lies under which of another is kept for the two garments (`data.pairs`): dressing somebody in what was worn before takes 10 to 30 in a hundred less time.
+
+Looked at as well and found good: skirts and dresses on the sofa, swimwear with the sarong, nightwear, dressing gowns, scarves, hats, gloves, belts on trousers.
+
+Still to do: a loose top over the belted briefs stands out like a bell on full hips; small dark bits at the front edges of the denim jacket where it meets the denim skirt; the dress and its pictures are the biggest files (the picture can't be made much smaller without a loss).
