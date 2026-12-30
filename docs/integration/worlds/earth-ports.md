@@ -1,6 +1,6 @@
 # Landing on the Earth: choose a space port and be in it
 
-**30 December 2026 · Worlds team · branch `worlds/earth-ports`.** Built on `try/editor` `38a1ddb79`. It holds `worlds/lighter-port` (pull request 71) as well: join that one first, or this one alone.
+**30 December 2026 · Worlds team · branch `worlds/earth-ports`.** Built on `try/editor` `29c335abc`. It holds `worlds/lighter-port` (pull request 71) as well: join that one first, or this one alone.
 
 ## For the owner
 
@@ -52,7 +52,7 @@ Nearly all of the triangles saved are the lighter port (with pull request 71 alo
 
 ## Players see
 
-The notices `2027-01-earth-port` and `2027-01-earth-launch-site`, which have not reached players yet, have new words: they spoke of flying down. No new notice.
+`2026-12-earth-choose-a-port`. (The notices of the port and the launch site have gone out with Windows 0.0.38 and stay as they were.)
 
 ## Open
 

@@ -53,6 +53,20 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Near the Earth he chooses a space port and lands straight in it (Game/Space/port/list.js, plain.js; docs/integration/worlds/earth-ports.md).
+  {
+    id: "2026-12-earth-choose-a-port",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Land at the space ports of the Earth",
+      items: [
+        "Fly near the Earth and choose where to land: your own space port, Cape Canaveral, Kourou, Andøya or Baikonur. Press its number and your ship stands on its field. Get out and walk about.",
+        "Your launch site is on the list too. If you have it at one of the four space ports everybody can land at, that port is your launch site.",
+        "Lift off and you are back in space over it. You can no longer fly over the Earth's ground or land anywhere else on it, and the Earth is much lighter to draw. A ship you left elsewhere on it stands at the nearest port.",
+      ],
+    }],
+  },
   // Game/Space/world/lightning.js.
   {
     id: "2026-12-space-opens-smoothly",
@@ -99,11 +113,11 @@ const NEW_UPDATES = [
     banners: [{
       title: "Your launch site on the Earth",
       items: [
-        "The launch site you put on the Earth is there now. Choose it as you come near the Earth, and your ship stands on its field. Get out and walk about.",
+        "The launch site you put on the Earth is there now, in the very place you chose. Fly down, land on its field, get out and walk about.",
         "Your rocket stands on its pad beside the tower, and the next one waits in the tall hall where your rockets are put together.",
         "Once your rockets come back and land, it has landing pads for them.",
         "It is built out of what the place gives, as your space port is, and lamps light the rocket by night.",
-        "If you have it at one of the four space ports everybody can land at, that port is your launch site.",
+        "If you put your launch site right on top of your space port, it stands three kilometres to one side, so that both have room.",
       ],
     }],
   },
@@ -113,13 +127,13 @@ const NEW_UPDATES = [
     kind: "minor",
     date: "2027-01-03",
     banners: [{
-      title: "Land at the space ports of the Earth",
+      title: "Your space port on the Earth",
       items: [
-        "Fly near the Earth and choose where to land: your own space port, Cape Canaveral, Kourou, Andøya or Baikonur. Press its number and your ship stands on its field. Get out and walk about.",
-        "Each port is built out of what its place gives: rammed earth in a desert, white arches and red tiles by a mild sea, dark timber in the snow.",
-        "Your own grows with your Freighters: a first one brings a ship into the landing pit, and with more of them up to three lie there side by side.",
+        "Fly your ship down to the space port you built on the Earth, land on its field, get out and walk about. It stands where you put it.",
+        "It is built out of what the place gives: rammed earth in a desert, white arches and red tiles by a mild sea, dark timber in the snow.",
+        "It grows with your Freighters: a first one brings a ship into the landing pit, and with more of them up to three lie there side by side.",
         "Travellers cross the court to their cars, and people in the port's own clothes work round the ships.",
-        "Lift off and you are back in space over it. You can no longer fly over the Earth's ground or land anywhere else on it, and the Earth is much lighter to draw. A ship you left elsewhere on it stands at the nearest port.",
+        "By night its masts, its hall and the lamps round each ship light it.",
       ],
     }],
   },
