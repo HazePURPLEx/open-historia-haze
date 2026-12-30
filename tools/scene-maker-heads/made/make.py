@@ -28,7 +28,7 @@ class Maker(Shared):
             for side in ((1,-1) if x else (0,)):
                 b=np.exp(-.5*((X-[x*side,y,z])**2).sum(1)/w**2); M+=b[:,None]*[dx*side,dy,dz]
                 if not x: M[:,0]+=b*dx*X[:,0]
-        X=X+M*free[:,None]; low=soft(-3.3,-4.2,V[:,1])[:,None]; return X+(V-X)*low*.6,f   # (the neck stays near the shared one's, which goes over into our body's)
+        X=X+M*free[:,None]; from_,much=R.get('neck',(-3.3,.6)); low=soft(from_,from_-.9,V[:,1])[:,None]; return X+(V-X)*low*much,f   # (the neck stays near the shared one's, which goes over into our body's)
     def edges(s,key,R,X,C,meta):
         """Where make-up goes, and where the mouth opens (rims.py): not looked for in the picture, as the mesh knows it. The eyes are as they are on the one whose they are, the lips lie where the shared head's do."""
         if not hasattr(s,'mouth'):
