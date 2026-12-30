@@ -53,6 +53,21 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  {
+    id: "2026-12-your-places-in-their-towns",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Your places stand in their own towns",
+        items: [
+          "A home, a company or a trip of yours in Moscow is now shown in Moscow. It was put in the middle of Siberia.",
+          "The same goes for Washington, Vienna, Birmingham, Cologne, Bath, Delhi and other towns.",
+          "A home in Cambridge in the United States is no longer taken for the one in England.",
+        ],
+      },
+    ],
+  },
   // move/ready.js alongside
   {
     id: "2026-12-lying-alongside",

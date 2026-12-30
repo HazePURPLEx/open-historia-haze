@@ -16,6 +16,7 @@ import { livingHomeOf } from "../../runtime/character.js";
 import { playerIsPerson } from "../../runtime/groups.js";
 import { lifeCountriesOf, lifePlacesOf, placeFinder } from "../../runtime/lifeOnMap.js";
 import { buildLocalPlaceEntries, getWorldPlaceIndex } from "../../runtime/placeSearch.js";
+import { townList, townsNamed } from "../PoliticalMap/towns.js";
 
 // The switch (server/gameFeatures.js personalScreens.lifeFocus), and only while the player is one person.
 export const lifeFocusOn = (world, country) => isActiveFeatureEnabled("personalScreens")
@@ -27,7 +28,7 @@ const finderOf = (world) => {
   const index = getWorldPlaceIndex();
   if (!index?.cities?.length) return null;
   const entries = buildLocalPlaceEntries({ cities: index.cities, polities: index.polities, markers: Array.isArray(world?.markers) ? world.markers : [], cityRenames: world?.cityRenames, polityOverrides: world?.polityOverrides });
-  return placeFinder({ entries, regions: getPrimedScenarioRegionCatalog() || [], remembered: world?.character?.places });
+  return placeFinder({ entries, regions: getPrimedScenarioRegionCatalog() || [], remembered: world?.character?.places, towns: (name) => townsNamed(townList(), name) });
 };
 
 // The mapped home is authoritative. The recorded country is a fallback when
