@@ -1,0 +1,45 @@
+/*! Open Historia — moments of a battle, staged, to look at how they are drawn © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// Not part of the game: make.mjs builds this page and takes its pictures. Each moment puts ships where it wants them, tells the battle what happens, and lets the seconds run.
+import * as THREE from "three";
+import { fleetShipsReady, NAVY } from "../../../src/Game/Space/ships/fleetShips.js";
+import { createBattleScene } from "../../../src/Game/Space/fly/battle/scene.js";
+import { withBattle } from "../../../src/Game/Space/fly/battle/where.js";
+import { placeToFly } from "../../../src/Game/Space/fly/places.js";
+import { barsNow } from "../../../src/Game/Space/world/worldLook.js";
+import { asFound } from "../../../src/runtime/space/age/green.js";
+
+let kept = 1; const again = (seed) => { kept = seed; }; Math.random = () => { kept = (kept * 48271) % 2147483647; return kept / 2147483647; };
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), canvas = document.getElementById("space");
+let fly = null, home = null, eye = null, posed = [];
+const hold = () => { for (const { one, at, turn } of posed) { if (one.gone) continue; one.at.copy(at); one.turn.copy(turn); one.way.set(0, 0, 0); one.front?.set(0, 0, -1).applyQuaternion(turn); one.comes = -9; for (const gun of one.guns || []) gun.cool = gun.cool.map(() => 1e9); } };
+// `ships`: { name: [side, kind, [x, y, z], [turn about y, about x]] }, in lengths from the middle of the battle; `from`, `to`: where it is seen from.
+const pose = ({ ships, from, to, lens = 38 }) => {
+  again(77); fly.begin(null); const { state } = fly, frame = state.frame, side = V().copy(frame.ahead).cross(frame.up).normalize(), base = new THREE.Matrix4().makeBasis(side, V().copy(frame.up), V().copy(frame.ahead).negate()), q0 = new THREE.Quaternion().setFromRotationMatrix(base), put = (p) => V(...p).applyQuaternion(q0).add(frame.at), named = {}; home = put; posed = [];
+  const free = [...state.ships]; for (const [name, [n, kind, at, [y = 0, x = 0] = []]] of Object.entries(ships)) { const one = free.splice(free.findIndex((it) => it.side === n && it.kind === kind), 1)[0]; named[name] = one; posed.push({ one, at: put(at), turn: q0.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, 0, "YXZ"))) }); }
+  for (const one of free) one.gone = true; state.seconds = 20; eye = { at: put(from), to: put(to), up: V().copy(frame.up), lens }; hold(); return named;
+};
+const run = (seconds, step = 1 / 30) => { for (let t = 0; t < seconds - 1e-6; t += step) fly.frame(Math.min(step, seconds - t), {}, { x: 0, y: 0 }); };
+const on = (one, p) => V(...p).applyQuaternion(one.turn).add(one.at), tell = (kind, more) => fly.state.events.push({ kind, ...more });
+const fire = (one, kind, goal, gone = 0) => { for (const { g } of one.guns) if (g.kind === kind) for (const gun of g.at) { const at = on(one, [gun[0], gun[1] + 0.35 * (gun[3] || 0), gun[2]]), way = goal.clone().sub(at).normalize(); at.addScaledVector(way, 2.6); tell("shot", { what: kind, at, way, big: true, ship: one }); fly.state.shots.push({ kind, by: one.id, side: one.side, at: at.clone().addScaledVector(way, gone), from: at.clone(), way: way.clone().multiplyScalar(g.quick), harm: 0, left: 9, lives: 9, wide: 0, after: 0 }); } };
+const MOMENTS = {
+  shot: () => { const { a } = pose({ ships: { a: [0, "cruiser", [0, 0, 0], [0.5]] }, from: [-13, 9, -20], to: [-1, 1, -6] }); run(0.1); fire(a, "slug", home([-70, 16, -190])); run(0.045, 0.015); },
+  shield: () => { const { a } = pose({ ships: { a: [0, "cruiser", [0, 0, 0], [0.9]] }, from: [-22, 7, -20], to: [0, 0, 0] }); run(0.1); for (const [p, wait] of [[[-3.1, 0.6, -5], 0.12], [[-3, 1.4, 3], 0.08], [[-2.2, 1.9, -1], 0.07]]) { tell("hit", { ship: a, at: on(a, p), what: "slug", much: 22, shield: true }); run(wait); } },
+  burns: () => { const { a } = pose({ ships: { a: [0, "cruiser", [0, 0, 0], [0.9]] }, from: [-20, 8, -15], to: [0, 0, 0] }); a.shield = 0; run(0.1); for (const p of [[-3, 0.5, -5], [-3.2, 0.2, 1], [-3, 1, 5], [-1.4, 2.2, -4], [-3, -0.4, -2], [-1, 3, 5]]) { a.hull -= a.k.hull * 0.055; tell("hit", { ship: a, at: on(a, p), what: "slug", much: 22, shield: false }); run(0.35); } run(0.9); tell("hit", { ship: a, at: on(a, [-3, 0.4, -1]), what: "slug", much: 22, shield: false }); run(0.08, 0.02); },
+  blast: () => { const { a } = pose({ ships: { a: [1, "warship", [0, 0, 0], [0.9]], b: [0, "fighter", [-22, 4, 10], [2.5]] }, from: [-46, 16, 52], to: [0, 0, 0] }); run(0.1); a.gone = true; tell("burst", { ship: a, at: a.at.clone(), way: V() }); run(0.55); },
+  late: () => { MOMENTS.blast(); run(0.95); },
+  wreck: () => { const { a } = pose({ ships: { a: [1, "warship", [0, 0, 0], [1.1]] }, from: [-26, 9, 22], to: [0, 0, 0] }); run(0.1); a.gone = true; tell("burst", { ship: a, at: a.at.clone(), way: V() }); run(5, 0.1); },
+  small: () => { const { a } = pose({ ships: { a: [1, "raider", [0, 0, 0], [0.8]] }, from: [-9, 3, 12], to: [0, 0, 0] }); run(0.1); a.gone = true; tell("burst", { ship: a, at: a.at.clone(), way: V() }); run(0.22, 0.02); },
+  missile: () => { const { a } = pose({ ships: { a: [1, "warship", [6, -2, 26], [0.2]] }, from: [-9, 3, 9], to: [-1, 0, 2] }); const way = home([-30, 4, -60]).sub(home([0, 0, 0])).normalize(); for (const k of [0, 1, 2]) fly.state.shots.push({ kind: "missile", by: a.id, side: 1, at: home([9 - k * 3.2, -2 + k * 1.3, 10 + k * 4]), way: way.clone().multiplyScalar(30), harm: 0, left: 9, lives: 9, wide: 0, after: 0 }); run(0.5); },
+  engines: () => { pose({ ships: { a: [0, "cruiser", [0, 0, 0], [0.35]], b: [0, "fighter", [-7, 3, 6], [0.3]] }, from: [-14, 6, 34], to: [0, 0, 8] }); run(1.2, 0.1); },
+};
+window.stand = {
+  moments: Object.keys(MOMENTS),
+  begin: async (w, h) => {
+    const place = withBattle(await placeToFly({ place: "saturn", bars: barsNow(asFound("saturn")), towns: [] })); await fleetShipsReady(Object.values(NAVY));
+    fly = createBattleScene(canvas, { place, seed: 5, craft: null, sides: [{ party: "you", name: "First Fleet", ships: { cruiser: 1, fighter: 1 }, looks: { cruiser: NAVY.cruiser, fighter: NAVY.fighter }, mends: true, fire: [0.42, 0.7, 1], mark: [0.09, 0.2, 0.46] }, { party: "other:band", name: "Pirates", ships: { warship: 1, raider: 1 }, lead: "warship", fire: [1, 0.36, 0.1], mark: [0.42, 0.07, 0.03] }] }); fly.fine(14);
+    const { camera } = fly, was = camera.updateMatrixWorld.bind(camera); camera.updateMatrixWorld = (...all) => { if (eye) { hold(); camera.position.copy(eye.at); camera.up.copy(eye.up); camera.lookAt(eye.to); if (camera.fov !== eye.lens) { camera.fov = eye.lens; camera.updateProjectionMatrix(); } } was(...all); };
+    fly.size(w, h, 1); const t = performance.now(); await fly.ready(); return Math.round(performance.now() - t);
+  },
+  show: (name, w, h) => { fly.size(64, 36, 1); const big = fly.frame; let last = null; fly.frame = (...all) => { last = all; return big(...all); }; MOMENTS[name](); fly.frame = big; fly.size(w, h, 1); const sums = window.sums; if (sums) { sums.calls = 0; sums.corners = 0; } fly.frame(0.0001, {}, { x: 0, y: 0 }); return { ...sums, last: last?.[0] }; },
+  picture: () => canvas.toDataURL("image/png"),
+};
