@@ -1,0 +1,10 @@
+/*! Open Historia — the ground of dry seas of salt © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// White crust in plates, each with a raised edge where fresh salt grows out of the crack; brown stains where dust has blown over it; and grey wet crust round the pools. It comes last of all in the ground's sums (ownGround.js); how near a pool is, and what is a hill, is told by landforms.js. In the colours the world is painted with. Pure.
+const three = (list) => `vec3(${list.map((v) => v.toFixed(4)).join(",")})`, mix = (a, b, t) => a.map((v, n) => v + (b[n] - v) * t);
+export { EMBERS_HEAD as SALT_HEAD } from "./embers.js";
+/** `low`, `mid`, `high`, `patch`: the colours it is painted with, as light. */
+export const saltOf = ([low, mid, high, patch]) => { const white = mix(high, [0.86, 0.86, 0.84], 0.4), wet = mix(low, mid, 0.35); return `{float px_=max(length(gx),length(gy)),wet_s=smoothstep(.2,.95,vOwn.x+.35*(mid.r-.5)+.12*(fine.r-.5)),wall_=smoothstep(.12,.34,steep+.06*(mid.r-.5));vec2 at_=g+.55*(mid.rg-.5)+.1*(fine.rg-.5);vec3 one=vec3(1.,.5,.5),big=plate_(g*.035+.4*(mid.rg-.5));if(px_<.9)one=plate_(at_*.42);
+  float w_=.10+px_*.42,edge_=smoothstep(w_,w_*.35,one.x)*smoothstep(.9,.2,px_),line_=smoothstep(.05+px_*.035,.0,big.x)*smoothstep(14.,3.,px_),stain_=smoothstep(.50,.70,wide.r*.42+vast.g*.36+mid.b*.22)*.75;
+  vec3 crust_=mix(${three(mix(white, mid, 0.16))},${three(mix(mid, patch, 0.35))},stain_*(1.-.7*edge_))*(.86+.12*fine.r+.08*(tiny.r-.5)*some)*(.94+.1*one.y);crust_=mix(crust_,${three(white)},max(edge_*.8,line_*.6));crust_*=1.-.30*smoothstep(w_*1.9,w_,one.x)*(1.-edge_)*smoothstep(.6,.1,px_);
+  crust_=mix(crust_,mix(${three(wet)},${three(white)},.30+.4*edge_)*(.75+.2*fine.g),wet_s*.8);vec3 hill_=mix(${three(mix(white, mid, 0.35))},${three(mix(mid, patch, 0.25))},smoothstep(.34,.66,mid.r*.4+fine.r*.25+wide.g*.35))*(.82+.3*mid.g);
+  c=mix(crust_,hill_,max(wall_,smoothstep(.2,.8,vOwn.y))*.9);rough_=mix(.86,.30,wet_s*(1.-wall_));flat_=mix(.8,.25,wet_s);lies+=(1.-wall_)*edge_*(tiny.ba-.5)*1.2;}`; };

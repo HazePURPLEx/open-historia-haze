@@ -3,14 +3,18 @@
 // leaning is left. `broad`: whether each point has its two numbers of height.js `patch` (as `vOwn`); `zero`: how high the place everything is counted from lies.
 import { STRATA, strataOf } from "./canyons.js";
 import { DUNES, DUNES_HEAD, SANDSTONE } from "./dunes.js";
+import { EMBERS_HEAD, embersOf } from "./embers.js";
 import { ICE_HEAD, iceOf } from "./glacier.js";
 import { MOSSY, MOSSY_HEAD } from "./mossy.js";
+import { SALT_HEAD, saltOf } from "./saltpan.js";
 import { SHELL, SHELL_HEAD } from "./shell.js";
 import { SULPHUR, SULPHUR_HEAD } from "./sulphur.js";
 
 /** `land`: how an ordinary world is (ordinary.js), where it has no theme. Gives { key, head, last, lean: how it leans by itself, broad, uniforms }, or null for a world whose ground is like any other's. */
 export const ownGround = (theme, land = null) => {
   if (!theme && land?.ice) return { key: `ice-${land.key}`, head: ICE_HEAD, last: iceOf(land.ice), broad: false, uniforms: { zero: { value: 0 } } };
+  if (!theme && land?.embers) return { key: `embers-${land.key}`, head: EMBERS_HEAD, last: embersOf(land.embers, land.forms.hot), broad: true, uniforms: { zero: { value: 0 } } };
+  if (!theme && land?.salt) return { key: `salt-${land.key}`, head: SALT_HEAD, last: saltOf(land.salt), broad: true, uniforms: { zero: { value: 0 } } };
   if (!theme && land) return land.dunes ? { key: `dunes-${land.key}`, head: DUNES_HEAD, last: strataOf(land.layers) + DUNES, broad: true, uniforms: { zero: { value: 0 } } } : land.canyons || land.tables ? { key: `layers-${land.key}`, head: "", last: strataOf(land.layers), broad: false, uniforms: { zero: { value: 0 } } } : null;
   if (theme?.canyons) return { key: "layers", head: "", last: STRATA, broad: false, uniforms: { zero: { value: 0 } } };
   if (theme?.shell) return { key: "shell", head: SHELL_HEAD, last: SHELL, broad: true, uniforms: { zero: { value: 0 }, deepest: { value: theme.shell.deep } } };
