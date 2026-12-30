@@ -56,7 +56,7 @@ const NEW_UPDATES = [
   {
     id: "2026-12-map-on-narrow-phones",
     kind: "minor",
-    date: "2027-01-03",
+    date: "2026-12-30",
     banners: [
       {
         title: "The map on a narrow phone",
