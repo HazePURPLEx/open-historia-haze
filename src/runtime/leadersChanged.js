@@ -57,7 +57,7 @@ const leaderIn = (actor, country = "") => {
   return { name, office, title: titleIn(actor, name, office, country) };
 };
 // i18n-ignore: an office's plain name, where the record has none.
-const PLAIN = { headOfGovernment: "Head of government", headOfState: "Head of state" };
+export const PLAIN = { headOfGovernment: "Head of government", headOfState: "Head of state" };
 // i18n-ignore: the same for whoever heads a government that answers to a parliament, where that is no Prime Minister. Titles, kept with the save.
 export const HEADS = Object.freeze({ Germany: "Chancellor", Austria: "Chancellor" });
 const titleIn = (actor, name, office, country) => clean(government(actor, office)?.title) || (samePerson(nameOf(actor?.leader), name) ? clean(actor.leader?.title) : "")
