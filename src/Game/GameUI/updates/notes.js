@@ -54,6 +54,21 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    id: "2026-12-who-left-their-job",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Who really holds the job",
+        items: [
+          "A country's politics page goes by who holds each office today. Years into a game it still had Theresa May as Home Secretary and Manuel Valls as Prime Minister of France.",
+          "Whoever led a country and doesn't now is shown as a former leader, however many years have passed, there and on the network.",
+          "When somebody else takes over a party, its old leader is no longer shown as leading it.",
+        ],
+      },
+    ],
+  },
+  {
     id: "2026-12-a-party-on-the-ballot",
     kind: "minor",
     date: "2026-12-30",
