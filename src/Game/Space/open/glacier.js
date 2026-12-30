@@ -5,7 +5,7 @@ const three = (list) => `vec3(${list.map((v) => v.toFixed(4)).join(",")})`, mix 
 export const ICE_HEAD = `
 vec3 plate_(vec2 p){vec2 i=floor(p),f=fract(p);float a=9.,b=9.;vec2 id=vec2(0.);for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 o=vec2(x,y),q=i+o,r=fract(sin(vec2(dot(mod(q,512.),vec2(127.1,311.7)),dot(mod(q,512.),vec2(269.5,183.3))))*43758.5453),v=o+.12+.76*r-f;float d=dot(v,v);if(d<a){b=a;a=d;id=r;}else if(d<b)b=d;}return vec3(sqrt(b)-sqrt(a),id);}`;
 /** `low`, `mid`, `high`, `patch`: the colours it is painted with, as light. */
-export const iceOf = ([low, mid, high, patch]) => { const white = mix(high, [0.86, 0.92, 0.97], 0.35), deep = mix(low, patch, 0.35), blue = mix(low, mid, 0.55); return `{float h_=vAt.y+dot(vAt.xz,vAt.xz)/(2.*globe)+zero+22.*(wide.g-.5)+9.*(mid.b-.5),px_=max(length(gx),length(gy)),wall_=smoothstep(.10,.30,steep+.06*(mid.r-.5));
+export const iceOf = ([low, mid, high, patch]) => { const white = mix(high, [0.86, 0.92, 0.97], 0.35), deep = mix(low, patch, 0.35), blue = mix(low, mid, 0.55); return `vec3 map_=c;{float h_=vAt.y+dot(vAt.xz,vAt.xz)/(2.*globe)+zero+22.*(wide.g-.5)+9.*(mid.b-.5),px_=max(length(gx),length(gy)),wall_=smoothstep(.10,.30,steep+.06*(mid.r-.5));
   // (Snow, in long low drifts across the wind, a little grey where it is thin.)
   vec3 snow_=mix(${three(mix(white, mid, 0.3))},${three(white)},smoothstep(.32,.62,wide.r*.45+mid.r*.35+fine.g*.2))*(.88+.12*fine.r+.06*(tiny.r-.5)*some);float ridge_=dot(g,vec2(.86,.51))*3.1+(mid.g-.5)*16.+(fine.r-.5)*3.;
   // (Swept ice. By noise of four sizes, one of them turned: from high up the same patches lay in rows.)
@@ -17,4 +17,6 @@ export const iceOf = ([low, mid, high, patch]) => { const white = mix(high, [0.8
   cut_=mix(cut_,${three(white)}*.92,smoothstep(.50,.76,run_*.35+thin_*.15+wide.a*.15+(1.-steep)*.55)*.85);cut_*=1.+.22*years_;
   c=mix(mix(snow_,ice_,clear_),cut_,wall_);rough_=mix(mix(.92,.13,clear_),.38,wall_);flat_=mix(mix(.35,.12,clear_),.7,wall_);lies+=vec2(.86,.51)*cos(ridge_)*.16*(1.-clear_)*(1.-wall_)*smoothstep(1.5,.4,fwidth(ridge_));
   // (Light goes some way into old ice before it comes back.)
-  glow_=(${three(blue)}*wall_*(.5+run_)+${three(blue)}*.5*clear_)*.09;}`; };
+  glow_=(${three(blue)}*wall_*(.5+run_)+${three(blue)}*.5*clear_)*.09;
+  // (From high up it has the colours of the world as it is seen from space, or it changes at once where one picture takes over from the other.)
+  float up_=smoothstep(1500.,14000.,length(cameraPosition+vec3(0.,globe,0.))-globe);c=mix(c,min(map_*1.45,1.),up_);glow_*=1.-up_;rough_=mix(rough_,1.,up_);}`; };
