@@ -17,10 +17,10 @@
 // Offers are written on the first of a month and by what is so on that day, so a year in one skip and in 365 is the same. Whether a ship was brought down or helped is
 // read off that ship's own row and off age.battles; nothing here fights. Every number is on the Rules & AI page (rules/numbers.js SPACE_JOBS). Nothing is told to the
 // AI. Pure.
-import { withMoneyIn } from "../purse.js";
 import { addGameDays, diffGameDays } from "../../gameDates.js";
 import { ruleHolds, ruleNumber } from "../../rules/numbers.js";
 import { drugById, drugWord } from "../../taking.js";
+import { withCreditsFor } from "./credits.js";
 import { lineStage, starAt, withMore } from "./economy.js";
 import { farPiratesOn } from "./farPirates.js";
 import { withCheered } from "./factions.js";
@@ -183,7 +183,7 @@ const isOf = (id) => (row) => row.job === id;
 // Whoever gave it thinks a little better of him, or worse: with the mood they have already.
 const thought = (world, party, by, date) => { const [kind, id] = party.split(":"); if (!by || party === ROAD_PIRATES) return world; if (kind === "faction") return withCheered(world, id, by, date).world; return kind === "other" ? withMark(world, id, "job", by, date, 60) : world; };
 const over = (world, player, job, date, part = 1) => {
-  const money = Math.round(job.pays.money * part), { title } = jobSaid(world, job, date), paid = money ? withMoneyIn(world, player, { amount: money, text: `A job: ${title}`, date, taxable: !job.law }).world : world;
+  const money = Math.round(job.pays.money * part), { title } = jobSaid(world, job, date), paid = money ? withCreditsFor(world, player, { amount: money, text: `A job: ${title}`, date, taxable: !job.law }).world : world;
   const row = { on: date, what: "job", id: job.id, says: `You did a job: ${title}` };
   const done = thought(put(paid, job.id, () => ({ state: "done", until: date, marks: [JOB_KINDS[job.kind].mark, `for:${job.from}`] }), (age) => told(age, row)), job.from, ruleNumber(world, "j-likes"), date);
   // (Whose ship it was knows who brought it down. Loads that got past everybody are nobody's business.)

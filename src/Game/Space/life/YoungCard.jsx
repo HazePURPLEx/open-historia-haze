@@ -9,7 +9,7 @@ import { climbOf, GIFTS, YOUNG_STEPS } from "../../../runtime/space/age/peoples.
 import { starNamed } from "../../../runtime/space/age/stars.js";
 import { guardsAt, heldFrom, thinksOf, warns, withDeal, YOUNG_DEALS, youngMonth } from "../../../runtime/space/age/young.js";
 import { PeoplePicture } from "../others/PeoplePicture.jsx";
-import { daySaid, moneySaid, spanSaid } from "../spaceView.js";
+import { creditSaid, daySaid, spanSaid } from "../spaceView.js";
 
 const DEAL = {
   alone: ["Leave them alone", () => "They climb by themselves."],
@@ -42,7 +42,7 @@ export function YoungCard({ one, world, when, said, go, onPick }) {
     </article>
     <article>
       <small>What you do with them</small>
-      {YOUNG_DEALS.map((deal) => { const held = heldFrom(one, deal), month = youngMonth(world, { step, deal }); return <button type="button" className="oh-life-deal" key={deal} aria-pressed={one.deal === deal} disabled={said.busy || (Boolean(held) && one.deal !== deal)} onClick={() => void said.write((was) => withDeal(was, one.id, deal, when))}><b>{DEAL[deal][0]}</b><em>{month > 0 ? `Brings ${moneySaid(month)} a month` : month < 0 ? `${moneySaid(month)} a month` : ""}</em><span>{held || DEAL[deal][1](people, { learn: rule("learn"), trade: rule("trade"), help: rule("help") })}</span></button>; })}
+      {YOUNG_DEALS.map((deal) => { const held = heldFrom(one, deal), month = youngMonth(world, { step, deal }); return <button type="button" className="oh-life-deal" key={deal} aria-pressed={one.deal === deal} disabled={said.busy || (Boolean(held) && one.deal !== deal)} onClick={() => void said.write((was) => withDeal(was, one.id, deal, when))}><b>{DEAL[deal][0]}</b><em>{month > 0 ? `Brings ${creditSaid(month)} a month` : month < 0 ? `${creditSaid(month)} a month` : ""}</em><span>{held || DEAL[deal][1](people, { learn: rule("learn"), trade: rule("trade"), help: rule("help") })}</span></button>; })}
       {said.error && <p role="alert" className="oh-space-no">{said.error}</p>}
       {Number.isFinite(need) && <p>{guards >= need ? <>Your {guards} warships in port at <span data-no-translate="">{star}</span> guard them.</> : <>Keep {need} warships in port at <span data-no-translate="">{star}</span>, and they are guarded{guards > 0 && `. There ${guards === 1 ? "is 1" : `are ${guards}`} now`}.</>}</p>}
       <button type="button" className="oh-win-row" onClick={() => go({ page: "fleets", pick: "" })}><span>Your fleets</span><em>Send one</em></button>

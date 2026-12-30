@@ -4,7 +4,7 @@
 import { otherBy } from "./others.js";
 import { lawAt } from "./law.js";
 import { partyOf, partyRead } from "./parties.js";
-import { poundsSaid } from "./pirates.js";
+import { sumSaid } from "./pirates.js";
 import { policeAt } from "./police.js";
 import { folkOf, shipOf } from "./races.js";
 import { sizeOf, stationsOn } from "./stations.js";
@@ -25,7 +25,7 @@ const officer = (key, name, says) => ({ name, drawn: "him", race: "found", body:
 export const onDutyAt = (world, station, date) => {
   if (!isKept(world, station)) return { door: [], beat: [], hunter: null };
   const from = pickOf(`police ${station.id} ${date.slice(0, 4)}`, NAMES.length), law = lawAt(world, station.id, date), looks = policeAt(world, station.id, date), says = [...(law?.bans.length && looks ? [`Nobody brings ${looks.bans.join(" or ").toLowerCase()} in here.`] : []), ...SAYS], four = [0, 1, 2, 3].map((n) => officer(n % 2 ? "officer" : "enforcer", NAMES[(from + n * 3) % NAMES.length], says));
-  const top = pricesOn(world, date)[0], price = top ? [`${poundsSaid(top.pays.money)} on your head, from ${partyOf(world, top.from)?.name || "somebody"}. I read that one twice.`] : [];
+  const top = pricesOn(world, date)[0], price = top ? [`${sumSaid(top.pays.money)} on your head, from ${partyOf(world, top.from)?.name || "somebody"}. I read that one twice.`] : [];
   return { door: four.slice(0, 2), beat: four.slice(2), hunter: hunterAt(world, date) === station.id ? { name: "Jiro Ash", drawn: "him", race: "found", body: "jiro", duty: "hunter", keeps: "", who: "a hunter for hire", says: [...price, ...HUNTER] } : null };
 };
 /** Which ships go round a station (Game/Space/ships/fleetShips.js), three at the most; [] where none do. */

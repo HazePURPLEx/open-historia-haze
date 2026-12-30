@@ -13,7 +13,7 @@
 // He loses nothing by leaving them alone, and they never ask, attack or take. What they tell comes on its own day, so a year in one skip and in 365 is the same.
 // Every number is on the Rules & AI page (rules/numbers.js SPACE_OTHERS, "o-liss-…"). What stood on a day stays as it was when he changes one. Nothing of it is told to the AI. Pure.
 import { ruleNumber } from "../../rules/numbers.js";
-import { pay } from "../program.js";
+import { payCredits } from "./credits.js";
 import { coverAt, flowOf, goodsFor, lineStage, starAt, withGoods, withGoodsBrought } from "./economy.js";
 import { goodAt, LINES } from "./lines.js";
 import { addGameDays } from "../../gameDates.js";
@@ -70,7 +70,7 @@ export const withLissTrade = (world, player, { want = "", give = "" } = {}, { da
   const now = lissOn(world, date), trade = tradeOf(world, want, give, date); if (!now) return { world, problem: noneYet };
   if (!trade) return { world, problem: "Choose what they bring, and something else to give for it." };
   if (now.tradeFrom) return { world, problem: `They have traded with you not long ago, and come again from ${dayIn(now.tradeFrom)}.` };
-  const good = (key) => goodAt(lineOf(key), lineStage(world, lineOf(key), date)).toLowerCase(), paid = trade.price ? pay(world, player, trade.price, `${count(trade.gives - trade.has)} loads of ${good(give)}, for the Liss`, date) : { world };
+  const good = (key) => goodAt(lineOf(key), lineStage(world, lineOf(key), date)).toLowerCase(), paid = trade.price ? payCredits(world, player, trade.price, `${count(trade.gives - trade.has)} loads of ${good(give)}, for the Liss`, date) : { world };
   if (paid.problem) return { world, problem: paid.problem };
   const next = withGoodsBrought(withGoods(paid.world, "sun", give, trade.gives, date), trade.to, want, trade.gets, date);
   return { world: withAge(minded(withOther(next, LISS, () => ({ traded: date })), "trade", lissRule(world, "trade-mood"), lissRule(world, "trade-years"), date), row(date, `The Liss brought you ${count(trade.gets)} loads of ${good(want)}${trade.gives ? `, for ${count(trade.gives)} of ${good(give)}` : ""}`)) };
@@ -81,7 +81,7 @@ export const lissPresent = (world) => 1e6 * (lissRule(world, "gift") + lissRule(
 export const withLissPresent = (world, player, { date }) => {
   const now = lissOn(world, date); if (!now) return { world, problem: noneYet };
   if (now.giftFrom) return { world, problem: `They had a present of you not long ago. From ${dayIn(now.giftFrom)} you can give another.` };
-  const price = lissPresent(world), paid = price ? pay(world, player, price, "A present for the Liss", date) : { world }; if (paid.problem) return { world, problem: paid.problem };
+  const price = lissPresent(world), paid = price ? payCredits(world, player, price, "A present for the Liss", date) : { world }; if (paid.problem) return { world, problem: paid.problem };
   return { world: minded(withOther(paid.world, LISS, () => ({ gave: date })), "gift", lissRule(world, "gift-mood"), lissRule(world, "gift-years"), date) };
 };
 
@@ -113,7 +113,7 @@ export const turnedTill = (world, id, date) => marksOf(world, LISS, id, date).fi
 export const withTidemotherPresent = (world, player, id, { date }) => {
   if (!lissOn(world, date)) return { world, problem: noneYet }; const who = TIDEMOTHERS.find((one) => one.id === id); if (!who) return { world, problem: "Choose one of them." };
   const till = turnedTill(world, id, date), price = turnPrice(world); if (till) return { world, problem: `She remembers your last one until ${dayIn(till)}.` };
-  const paid = price ? pay(world, player, price, `A present for ${who.name}`, date) : { world }; if (paid.problem) return { world, problem: paid.problem };
+  const paid = price ? payCredits(world, player, price, `A present for ${who.name}`, date) : { world }; if (paid.problem) return { world, problem: paid.problem };
   return { world: withVoiceMark(paid.world, LISS, id, "gift", lissRule(world, "turn"), date, Math.round(lissRule(world, "turn-years") * 12)) };
 };
 export const withoutLissTreaty = (world, { date }) => {

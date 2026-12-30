@@ -53,6 +53,114 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // runtime/space/coins.js, age/credits.js; Game/Space/ChangeMoney.jsx
+  {
+    id: "2027-01-space-pays-in-credits",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Space has money of its own",
+        items: [
+          "Everything in space is paid and earned in credits now: ships, crews, jobs, colonies, stations, space research, superweapons and great works. A Freighter is 120,000 cr where it was £120m.",
+          "What you pay and earn on the Earth stays in the money of home: rockets, satellites, your launch site, and what countries buy from you.",
+          "Your credits stand on the Space screen. Change money there, into credits or back, as often as you like. 1,000 cr is worth £1m, and changing is free.",
+          "If you haven't enough credits for a ship or a station, you can change what is missing right there.",
+          "In a game you have already begun, everything you own stays yours. You begin with no credits: change some money when you need more than space brings you.",
+        ],
+      },
+    ],
+  },
+  // Game/Space/fly/planet.js, land/scene.js, walk/groundLook.js; Flight.jsx (sharpness.js)
+  {
+    id: "2027-01-smoother-way-down",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Smoother flying near planets",
+        items: [
+          "Flying towards a planet and fast over its ground is lighter work for your graphics card, most of all over flat land. It looks the same.",
+          "On a slower computer the game now finds the right sharpness while you are still on your way in, not only once the ground is ready.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "2027-01-landing-without-stops",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Down to a world and out of the ship, without the stops",
+      items: [
+        "The small freeze as your ship touches down is much shorter. The game saves itself at that moment, and now does it in small pieces.",
+        "Getting out of the ship no longer holds the game up.",
+        "The way down is smoother too, above all on worlds with lava, water or lamps.",
+        "Every other time the game saves itself is lighter as well.",
+        "Everything looks as it did.",
+      ],
+    }],
+  },
+  // Game/Space/zoom/oddSuns.js jewel, runtime/space/age/farStars.js OWN
+  {
+    id: "2027-01-two-suns-of-the-liss",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "The two suns of the Liss",
+      items: [
+        "The Liss have two suns now, a blue one and a green one. They circle each other with a clear gap between them.",
+        "You see both on the map, from your ship, from their station and in the sky over their world.",
+        "By day the light on their world is white, no longer orange.",
+      ],
+    }],
+  },
+  // Game/Space/stations/beyond.js, Game/Space/world/homesGl.js
+  {
+    id: "2026-12-worlds-from-their-ports",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Their own worlds, seen from their stations",
+      items: [
+        "From the station of each people you have met, their own world hangs outside the window now. It was a plain planet before, whoever lived there.",
+        "The world of the Liss is sharp from close by: shallow seas with reefs and sandbanks, green islands with hills, woods and beaches, and single clouds.",
+        "You see the same as you fly down to the Liss, where there was only white haze.",
+        "The world of the green Liss is green much farther north and south.",
+        "The rim of a planet seen from a station is smooth, not a row of small steps.",
+      ],
+    }],
+  },
+  // A film of a superweapon on the map lasts as long as it should on a slow computer (zoom/owed.js).
+  {
+    id: "2027-01-films-in-time",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Superweapon films in time",
+        items: [
+          "The film of a superweapon at work over a world now lasts as long as it should on a slow computer. It could take minutes.",
+          "The same goes for a ship you see flying from one world to the next on the map.",
+          "On a quick computer the films play just as they did before.",
+        ],
+      },
+    ],
+  },
+  // Game/Space/fly/star.js, walk/oddSky.js, stations/beyond.js
+  {
+    id: "2027-01-stars-in-their-colours",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Stars that keep their colours",
+      items: [
+        "The stars of other systems keep their own colours when you look at them from your ship, from the windows of a station and from the ground.",
+        "You can see their surface now. The bright ones used to be a flat white patch.",
+        "Two stars that touch look like two when you fly up to them, and no longer like one yellow ball.",
+      ],
+    }],
+  },
   // Space/open/tiles.js `was`, open/bog.js, open/height.js `dale`, walk/lava.js `melt`.
   {
     id: "2027-01-same-land",

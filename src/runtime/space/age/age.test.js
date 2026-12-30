@@ -2,9 +2,10 @@
 import assert from "node:assert/strict";
 import test, { afterEach } from "node:test";
 import { fortuneOf, withMoneyIn } from "../../character.js";
+import { spaceHolds } from "./credits.js";
 import { addGameDays, diffGameDays } from "../../gameDates.js";
 import { labsOpening, normalizeSpace, spaceAtWork } from "../atWork.js";
-import { monthOn, settleSpace, spaceAYear, spaceMoved, withAdded } from "../program.js";
+import { monthOn, settleSpace, allSpaceAYear, spaceMoved, withAdded } from "../program.js";
 import { foundChanged, spaceChanged } from "./whatHappened.js";
 import { undoRecordChange, withRecordChange } from "../../recordChanges.js";
 import { backTo, withMoment } from "../../rewind.js";
@@ -18,10 +19,10 @@ const HIM = "Zed Smith", DAY = "2030-01-01", END = "2031-01-01";
 const world = (age, { money = 4e9, ...space } = {}) => ({
   person: { home: "United Kingdom", stats: [{ key: "fortune", label: "Fortune", kind: "currency", decimals: 2, minimum: 0 }], values: { fortune: money } },
   character: { settings: { fortuneStat: "fortune" } }, science: { discoveries: ["Life Support", "Living off the Land", "Rocketry"].map((name) => ({ name, date: "2020-01-01" })) },
-  hisSpace: { on: DAY, ...space, ...(age ? { age } : {}) },
+  hisSpace: { on: DAY, ...space, ...(age ? { age: { credits: money / 1000, ...age } } : {}) },
 });
 const json = (value) => JSON.parse(JSON.stringify(value));
-const run = (from, cuts, start = DAY, end = END) => { let at = start, next = from, turn = 0; const sums = { in: 0, out: 0 }; while (at < end) { const day = addGameDays(at, Math.min(cuts[turn % cuts.length], diffGameDays(at, end))), done = settleSpace(next, HIM, at, day); next = json(done.world); sums.in += Math.round(done.money.in * 100); sums.out += Math.round(done.money.out * 100); at = day; turn += 1; } return { world: next, sums }; };
+const run = (from, cuts, start = DAY, end = END) => { let at = start, next = from, turn = 0; const sums = { in: 0, out: 0 }; while (at < end) { const day = addGameDays(at, Math.min(cuts[turn % cuts.length], diffGameDays(at, end))), done = settleSpace(next, HIM, at, day); next = json(done.world); sums.in += Math.round(done.credits.in * 100); sums.out += Math.round(done.credits.out * 100); at = day; turn += 1; } return { world: next, sums }; };
 afterEach(() => standInParts(null));
 
 // Three stand-ins: a technology that comes a little nearer every day, a ship that goes to and fro, and a town with a birth on the first of each month.
@@ -53,7 +54,7 @@ test("a year in one skip, in 365 and cut anyhow is the same record and the same 
   const once = run(world(BUSY), [366]), daily = run(world(BUSY), [1]), odd = run(world(BUSY), [3, 30, 1, 77, 12]);
   assert.deepEqual(daily.world.hisSpace, once.world.hisSpace); assert.deepEqual(odd.world.hisSpace, once.world.hisSpace);
   assert.deepEqual(daily.sums, once.sums); assert.deepEqual(odd.sums, once.sums);
-  assert.equal(Math.round(fortuneOf(daily.world, HIM) * 100), Math.round(fortuneOf(once.world, HIM) * 100));
+  assert.equal(Math.round(spaceHolds(daily.world, HIM) * 100), Math.round(spaceHolds(once.world, HIM) * 100));
   const age = ageOf(once.world);
   assert.equal(age.on, END); assert.equal(age.fleets[0].trips, 28); assert.ok(age.tree.found.length >= 4); assert.ok(age.colonies[0].people > 1500);
   assert.ok(once.sums.in > 1e6 && once.sums.out > 2e6);
@@ -104,15 +105,15 @@ test("its money is in the month's and the year's sums, and beside what he had th
   standInParts([ship, town]);
   const his = world(BUSY, { craft: [{ id: "a", name: "A", kind: "satellites", job: "internet", count: 20, to: "orbit", left: DAY, due: DAY }] }), alone = monthOn(world(null, { craft: his.hisSpace.craft }), DAY);
   assert.deepEqual(monthOn(his, DAY), [...alone, ...monthOfAge(his, DAY)]); assert.equal(monthOfAge(his, DAY).length, 3);
-  assert.equal(Math.round(spaceAYear(his, DAY).out), Math.round(1234.56789 * 24));
-  const done = settleSpace(his, HIM, DAY, "2030-01-31"), before = settleSpace(world(null, { craft: his.hisSpace.craft }), HIM, DAY, "2030-01-31");
-  assert.ok(Math.abs(done.money.in - before.money.in - (1200 * 7.77 * 30) / (365 / 12)) < 0.02);
+  assert.equal(Math.round(allSpaceAYear(his, DAY).out), Math.round(1234.56789 * 24));
+  const done = settleSpace(his, HIM, DAY, "2030-01-31");
+  assert.ok(Math.abs(done.credits.in - (1200 * 7.77 * 30) / (365 / 12)) < 0.02);
 });
 
 test("where he can't pay, nothing of his stops", () => {
   standInParts([ship]);
   const poor = settleSpace(world({ fleets: BUSY.fleets }, { money: 10 }), HIM, DAY, END);
-  assert.ok(poor.unpaid > 1000); assert.equal(fortuneOf(poor.world, HIM), 0); assert.equal(poor.money.out, 10); assert.equal(ageOf(poor.world).fleets[0].trips, 28);
+  assert.ok(poor.unpaid > 1000); assert.equal(spaceHolds(poor.world, HIM), 0); assert.equal(poor.credits.out, 10); assert.equal(ageOf(poor.world).fleets[0].trips, 28);
 });
 
 test("money past £90 trillion is in whole pounds, and none of it goes astray", () => {

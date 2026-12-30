@@ -16,7 +16,7 @@ import { worldsRound } from "./stars.js";
 import { throneOn } from "./throneHurn.js";
 
 const DAY = "2044-03-05", HIM = "Zed Smith";
-const world = (rules = {}, age = {}) => ({ person: { home: "United Kingdom", stats: [{ key: "fortune", label: "Fortune", kind: "currency", decimals: 2, minimum: 0 }], values: { fortune: 1e12 } }, character: { settings: { fortuneStat: "fortune" } }, hisSpace: { on: DAY, bases: [], age: { on: DAY, colonies: [], ...age } }, builtInRules: JSON.stringify(rules) });
+const world = (rules = {}, age = {}) => ({ person: { home: "United Kingdom", stats: [{ key: "fortune", label: "Fortune", kind: "currency", decimals: 2, minimum: 0 }], values: { fortune: 1e12 } }, character: { settings: { fortuneStat: "fortune" } }, hisSpace: { on: DAY, bases: [], age: { credits: 1e12 / 1000, on: DAY, colonies: [], ...age } }, builtInRules: JSON.stringify(rules) });
 const met = (rules, age) => withKnown(withKnown(world(rules, age), "liss", "met", DAY), "hurn", "met", DAY);
 // (Whoever looks for a war of the Hurn and the Liss lets more happen between them: then there is one in this game.)
 const NEAR = { "o-far-affair": "40" };
@@ -108,7 +108,7 @@ test("he speaks between them and sends what they lack, and both count", () => {
   assert.ok(peace.yes); assert.deepEqual(hisWar(now), []); assert.ok(now.fleets.every(({ war: its }) => now.wars.some(({ id }) => id === its))); assert.ok(now.truces["hurn|liss"] > at); assert.equal(now.past.at(-1).id, hisWar(ageOf(war).powers)[0].id); const after = settleSpace(peace.world, HIM, at, addGameDays(at, 800)).world; assert.deepEqual(hisWar(ageOf(after).powers), []);
   // What one lacks: it is there the same day, paid for, and no longer missing.
   const poor = withAge(liked, ({ powers }) => ({ powers: { ...powers, who: { ...powers.who, liss: { ...powers.who.liss, store: { ...powers.who.liss.store, ships: 0 }, short: { ships: 7 } } } } })), help = helpOf(poor, "liss", DAY); assert.equal(help.good, "ships"); assert.ok(help.price > 0 && help.loads > 0);
-  const sent = withHelp(poor, HIM, "liss", { date: DAY }), store = ageOf(sent.world).powers.who.liss; assert.equal(store.store.ships, help.loads); assert.deepEqual(store.short, {}); assert.ok(sent.world.person.values.fortune < poor.person.values.fortune); assert.equal(othersOf(sent.world).find(({ id }) => id === "liss").marks.at(-1).worth, 14); assert.ok(withHelp(sent.world, HIM, "liss", { date: DAY }).problem);
+  const sent = withHelp(poor, HIM, "liss", { date: DAY }), store = ageOf(sent.world).powers.who.liss; assert.equal(store.store.ships, help.loads); assert.deepEqual(store.short, {}); assert.ok(ageOf(sent.world).credits < ageOf(poor).credits); assert.equal(othersOf(sent.world).find(({ id }) => id === "liss").marks.at(-1).worth, 14); assert.ok(withHelp(sent.world, HIM, "liss", { date: DAY }).problem);
   assert.equal(helpOf(like(0, { "o-far-help": "" }), "liss", DAY), null); assert.equal(wordOf(world(), "liss", "hurn", DAY), null); assert.ok([yes, no, peace, sent].every((one) => !/undefined|NaN/.test(JSON.stringify(ageOf(one.world).told || []))));
 });
 

@@ -18,7 +18,7 @@ import { allGetOut, atSaid, firePrice, legSaid, monthsToFire, outSaid, roadFor, 
 import { peopleSaid } from "../colonySaid.js";
 import { Governor, whoGoes } from "../Governor.jsx";
 import { useIntoView } from "../intoView.js";
-import { daySaid, moneySaid, spanSaid } from "../spaceView.js";
+import { creditSaid, daySaid, spanSaid } from "../spaceView.js";
 import { SendHere } from "../stars/SendHere.jsx";
 import { WorkPicture } from "../works/WorkPicture.jsx";
 import { StarPart, WorkIt } from "./AtWork.jsx";
@@ -35,7 +35,7 @@ function Building({ one }) {
   return <>
     <div className="oh-galaxy-share" role="img" aria-label={`${Math.round(share * 100)}% built`}><i style={{ width: `${Math.max(1, share * 100)}%` }} /></div>
     <div className="oh-space-line"><span>Finished in</span><b>{spanSaid((one.months - (one.paid || 0)) * MONTH)}</b></div>
-    <div className="oh-space-line"><span>It costs you</span><b>{moneySaid(one.price / one.months)} a month</b></div>
+    <div className="oh-space-line"><span>It costs you</span><b>{creditSaid(one.price / one.months)} a month</b></div>
     {one.still && <p className="oh-space-no">{`It has stood still since ${daySaid(one.still)}: there wasn't the money for it. It goes on by itself once there is.`}</p>}
   </>;
 }
@@ -77,7 +77,7 @@ export function WeaponsHere({ world, player, when, said, star, go, map }) {
         <WorkPicture one={drawn(one)} /><h3>{one.name}</h3><p>{one.says}</p><p className="oh-work-brings">{one.brings}</p>
         {dev ? <p className="oh-space-under">Dev mode is on: it costs nothing and is ready at once.</p> : <>
           <div className="oh-space-line"><span>It takes</span><b>{spanSaid(one.months * MONTH)}</b></div>
-          <div className="oh-space-line"><span>It costs</span><b>{moneySaid(one.month)} a month, {moneySaid(one.price)} in all</b></div>
+          <div className="oh-space-line"><span>It costs</span><b>{creditSaid(one.month)} a month, {creditSaid(one.price)} in all</b></div>
         </>}
         <button type="button" ref={begin} className="oh-space-go" disabled={said.busy} onClick={() => void said.write((was) => withWeapon(was, one.key, star, when), () => setOpen(""))}>Build it here</button>
         {!dev && <p className="oh-space-under">A month you can&apos;t pay it stands still, and nothing is lost.</p>}
@@ -109,8 +109,8 @@ export function DestroyIt({ place, world, player, when, said, aimed: high = fals
     <small>{free.name}</small>
     {!open ? <button type="button" className="oh-win-row" aria-expanded={false} onClick={() => { said.clear(); setOpen(true); }}><span>Destroy this world</span></button> : <>
       {says.map((line) => <p key={line}>{line}</p>)}
-      <button type="button" className="oh-space-go" disabled={said.busy || poor} onClick={() => void said.write((was) => withAim(was, player, free.id, place, when), () => setOpen(false))}>{dev ? `Destroy ${placeSaid(place)}` : `Destroy ${placeSaid(place)}, ${moneySaid(price)}`}</button>
-      {poor && <p className="oh-space-under">You have {moneySaid(holds)}.</p>}
+      <button type="button" className="oh-space-go" disabled={said.busy || poor} onClick={() => void said.write((was) => withAim(was, player, free.id, place, when), () => setOpen(false))}>{dev ? `Destroy ${placeSaid(place)}` : `Destroy ${placeSaid(place)}, ${creditSaid(price)}`}</button>
+      {poor && <p className="oh-space-under">You have {creditSaid(holds)}.</p>}
       <button type="button" className="oh-win-quiet" onClick={() => setOpen(false)}>Leave it</button>
     </>}
     <No said={said} />
