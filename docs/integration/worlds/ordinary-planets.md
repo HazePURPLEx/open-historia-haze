@@ -133,3 +133,23 @@ Tree trunks: nobody is stopped by them yet, that waits for the owner's answer.
 Seen and left: `make.mjs` still names the red shore of Alpha Centauri's fourth world. By the map it lies in the sea, but the place is raised out of it (`towns` in `open/height.js`): he lands and walks there in the built game. From 1,000 to 100 km up a bank of thin cloud over Groombridge 34 II ends in a straight line; that is how the cloud map is drawn there, on every world that uses it.
 
 Flown again in the built game with the newest `try/editor`: down to Lacaille 9352 V from 560 km (craters and white stay until about 10 km, below that its own land takes over; pink at 5 km was the evening sun) and over the sea of Groombridge 34 II down to 700 m (no lines on the water). That way led over no lake, so lakes were seen on the test page only.
+
+## The same land from far and near, 30 Dec
+
+Branch `worlds/same-land-from-afar`. On the way down the land changed its shape. Two causes, on two kinds of worlds.
+
+**Lava (Venus, the molten worlds).** Near the ground the lava lay in level steps of 5 m with banks between, as a swamp does, and far off it did not: so ridges rose out of a lake. Its crust was drawn from cells of 5 m with black rafts near by, and nearly plain from high up: so it went over into a leopard's coat, with speckles between.
+
+- `bogged` in `open/bog.js`: lava lies on the land's own slope, at any fineness. `cracked` gives `dale` as well, how much a place lies in the dale of a wide river; there `open/height.js` keeps only the longest swells of the hills.
+- `melt` in `walk/lava.js` is the one surface, from the air (`RIVERS_FAR` in `open/lines.js`) and from the bank, counted from the same spot of the globe. `px` says how much of it a point of the picture covers: what is smaller than that is there with its mean.
+
+**Every other world.** A piece of ground gives way to four finer ones. Each knew how to sink to where the coarser one lay, but only between the coarser one's points: whatever shape the finer ground has and the coarser has not (`fine` in `open/height.js`, `landforms.js`, `canyons.js`) stood there from one picture to the next, and the light on it too. Greatest jumps in dots of a picture 1,710 wide: Aurora 46, dirty ice 41, dark water 21, blue glaciers and cracked shell 19 and 17; the light turned by 60 to 80 degrees.
+
+- `makePiece` in `open/tiles.js` asks what the coarser piece really has, and keeps its lean in `was`. The vertex program of `open/scene.js` goes from the one to the other between 0.96 and 0.7 of the piece's range (before 0.78). The jump is 0 now, in height and in light, on all kinds; `open/ordinary.test.js` keeps watch.
+- The great blades of ice and slate are there from 2.4 times their finest spacing on (before 5), towers in canyons where the points lie 130 m apart (before 60), wide crevasses a little earlier: what is there early is small when it comes.
+
+Worlds of columns, with edges of their own (`onto`) and measured ones (the Earth, Mars) are as they were.
+
+Cost: a piece takes about a quarter longer to make, in the worker and not in the picture (9.9 and 12.5 ms), and 10 KB more on the graphics card. As many triangles and pieces as before.
+
+Left: narrow crevasses can't be shown before the points lie close enough. They open slowly now, between about 1.5 and 0.7 km.

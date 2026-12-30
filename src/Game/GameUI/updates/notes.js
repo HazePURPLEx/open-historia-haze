@@ -53,6 +53,21 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Space/open/tiles.js `was`, open/bog.js, open/height.js `dale`, walk/lava.js `melt`.
+  {
+    id: "2027-01-same-land",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Planets keep their shape as you fly closer",
+      items: [
+        "Venus and other worlds of lava: the rivers and lakes you see from above are the same ones down on the ground. No more ridges rise out of them.",
+        "Lava looks right from far and near: smooth and bright from high up, with drifting sheets of dark crust lower down, and plates with glowing cracks when you stand beside it.",
+        "On all planets hills, cracks and rocks no longer pop up in front of you on the way down. What is too small to see from high up grows in slowly, and so does the light on it.",
+        "Tall spikes of ice and slate, and rock towers in canyons, can be seen from much further off.",
+      ],
+    }],
+  },
   // Eight more of page/cast.js, by the words on their cards
   {
     id: "2026-12-they-look-as-their-page-says",
