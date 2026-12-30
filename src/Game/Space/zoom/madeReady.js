@@ -1,5 +1,7 @@
 /*! Open Historia — having the graphics card make things ready beside the game © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // The first time something is drawn, the graphics card has to make ready what it is drawn with. On Windows that can take many seconds, and whoever draws with it before it is done makes the whole game stand still.
+import { HalfFloatType, WebGLRenderTarget } from "three";
+
 /** Settles once `list` (meshes) can be drawn with at once, in `scene`; the game goes on meanwhile. Where it can't be made ready beforehand it is as it was: made as it is drawn. */
 export const madeReady = (renderer, list, scene, camera) => {
   // (three.js asks for one thing to go through: this goes through the list, without taking any of it out of where it is.)
@@ -21,4 +23,13 @@ export const picturesReady = async (renderer, list, gone = () => false) => {
     if (made) { const was = picture.image; picture.image = made; renderer.initTexture(picture); picture.image = was; made.close(); } else renderer.initTexture(picture);
     await new Promise((done) => { setTimeout(done, 0); });
   }
+};
+/** Settles once all of `scene`, and `more` that only comes into it as it is drawn, can be drawn into a picture of its own (walk/finish.js) without a stop: what draws it and its pictures are in the graphics card by then. Twice, for what came out of its files meanwhile. `gone()`: nobody waits for it any more. */
+export const sceneReady = async (renderer, scene, camera, { more = [], gone = () => false } = {}) => {
+  const small = new WebGLRenderTarget(8, 8, { type: HalfFloatType });
+  for (let again = 0; again < 2 && !gone(); again += 1) {
+    const list = [...more]; scene.traverse((one) => { if (one.isMesh || one.isPoints) list.push(one); });
+    const was = renderer.getRenderTarget(); renderer.setRenderTarget(small); const made = madeReady(renderer, list, scene, camera); renderer.setRenderTarget(was); await made; if (!gone()) await picturesReady(renderer, list, gone);
+  }
+  small.dispose();
 };

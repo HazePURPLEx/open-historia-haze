@@ -10,6 +10,7 @@ def unpack(path):
         z=d[:c].astype(np.int64)|d[c:2*c].astype(np.int64)<<8
         if e['m']=='tri': z=z|(d[2*c:3*c].astype(np.int64)<<16 if e['b']==3 else 0); out[e['n']]=np.cumsum(un(z)).reshape(e['shape']); continue
         out[e['n']]=np.cumsum(un(z.reshape((e['shape']+[1])[1],-1)),1).T.reshape(e['shape'])*e.get('s',1)
+    if h['meta'].get('mesh'): S=unpack(os.path.join(os.path.dirname(path),h['meta']['mesh']+'.bin'))[1]; [out.setdefault(k,S[k]) for k in('uv','I')]   # (what it has in common with every head on the shared mesh: lighter.py)
     return h,out,b[at:]
 X0,X1,Y0,Y1=.30,1.86,-.52,.56; W,H=64,44   # (where the picture lies, as in people/heads.js)
 def shut_eyes(pos,uv,I,C):
