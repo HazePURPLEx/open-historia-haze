@@ -22,7 +22,7 @@ return 1.;
 vec3 p=(mfInto*vec4(at+n*1.6,1.)).xyz;if(p.x<.004||p.y<.004||p.x>.996||p.y>.996||p.z>1.)return 1.;vec2 t=vec2(1.7/4096.);float s=texture(mfShade,p)*2.;s+=texture(mfShade,p+vec3(t.x,0.,0.))+texture(mfShade,p-vec3(t.x,0.,0.))+texture(mfShade,p+vec3(0.,t.y,0.))+texture(mfShade,p-vec3(0.,t.y,0.));s+=(texture(mfShade,p+vec3(t,0.))+texture(mfShade,p-vec3(t,0.))+texture(mfShade,p+vec3(t.x,-t.y,0.))+texture(mfShade,p+vec3(-t.x,t.y,0.)))*.5;float e=max(abs(p.x-.5),abs(p.y-.5));return mix(s*.125,1.,smoothstep(.44,.49,e));}
 vec3 mfSeen(vec3 r,float rough){
 #ifdef NO_AROUND
-return mix(warm,rim,r.y*.5+.5)*.5;
+return vec3(.2);
 #endif
 return textureLod(mfCity,r,rough*6.).rgb;}
 #endif`;
