@@ -105,6 +105,18 @@ test("research going on is in what a year costs him, and none of it once it is p
   assert.equal(out(w([work], "strategicReserves")), out(w([])));
 });
 
+test("a job not begun and regular money not begun or over are in no year's sum until their day (report 228)", async () => {
+  const { moneyAYear } = await import("./phoneLife.js");
+  const year = (character, date) => moneyAYear(world({ character: { settings: { taxPersonal: 30 }, ...character } }), "Zandar", { date });
+  const none = year({}, "2016-01-10"), job = { jobs: [{ name: "Valley Tools", role: "Designer", pay: 36500, started: "2016-02-01", status: "working" }] };
+  assert.deepEqual(year(job, "2016-01-10"), none, "no pay and no tax before the first day");
+  assert.equal(year(job, "2016-02-01").in - none.in, 36500);
+  assert.equal(year(job, "2016-02-01").tax - none.tax, 10950);
+  assert.equal(year({ jobs: [{ ...job.jobs[0], started: "" }] }, "2016-01-10").in - none.in, 36500, "a job with no day given is under way");
+  const rent = { regular: [{ name: "Rent", kind: "cost", amount: 100, every: "month", from: "2016-02-01", until: "2016-05-01" }] }, out = (date) => year(rent, date).out - none.out;
+  assert.deepEqual(["2016-01-31", "2016-02-01", "2016-04-30", "2016-05-01"].map(out), [0, 1200, 1200, 0]);
+});
+
 test("a place full to its room isn't told as shrinking; one that is losing people with room to spare is (B-568)", () => {
   const cafe = (audience, more = {}) => businessesOf(world({ ventures: { ventures: [{ id: "v", name: "Corner Coffee", kind: "cafe", stage: "growing", audience, sites: 5, staff: 28, quality: 50, sale: 5, ...more }] } }), "Zandar")[0];
   const reach = reachOf(cafe(100).venture), full = cafe(Math.round(reach * 0.995));

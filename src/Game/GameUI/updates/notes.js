@@ -69,6 +69,102 @@ const NEW_UPDATES = [
       ],
     }],
   },
+  // Game/Space/land/scene.js stand, send/whereTo.js, age/him.js moved, near/near.css.
+  {
+    id: "2027-01-where-your-ship-stands",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Your ship stands where you left it",
+      items: [
+        "Some worlds got land of a new shape. Where a sea now lies where you had parked your ship, it hung tilted over the water. Now it stands on the nearest dry ground.",
+        "The list of your ships said that your ship was on the ground when it was still flying round a world. It says so only when it has landed.",
+        "After you teleported home from a journey, your last order said that you stay on the Earth. Now it says that you are home.",
+        "In a small window the list of your ships and the way back to your ship no longer lie over the card of your ship.",
+      ],
+    }],
+  },
+  // The whole way down: Game/Space/open/glacier.js, fly/planet.js, land/scene.js, walk/air.js.
+  {
+    id: "2027-01-the-whole-way-down",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Smoother on the way down to a planet",
+      items: [
+        "Flying down to an ice planet, the ground changes colour slowly. It used to jump from white to grey in one go at about 14 km.",
+        "The last blue of the sky fades as you come down to a planet with hardly any air, and no longer goes out like a lamp.",
+        "Snow in low sun is no longer bright blue.",
+        "From high up, craters full of lava no longer show as single orange diamonds.",
+        "Diving into the air of a planet before its ground is ready no longer stops your flight with an error.",
+      ],
+    }],
+  },
+  {
+    id: "2026-12-taps-and-presidents",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Taps on the map, and presidents",
+      items: [
+        "Markers and Look back on the map answer a tap on a phone. Before, only their edges did.",
+        "In Brazil and Kenya, whoever wins the vote for president becomes President. Before, it said \"Head of state\".",
+      ],
+    }],
+  },
+  // Reports 227, 228, 230: runtime/character.js yearlyMoney by the day, character.jsx SPANS.
+  {
+    id: "2027-01-dates-that-count",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Your money and your dates add up",
+      items: [
+        "Your Bank and what you make a year no longer count a job you haven't started yet. Its pay and tax come in from its first day.",
+        "The same goes for regular money, such as a rent or an allowance: it counts from its first day to its last.",
+        "When studies, regular money or an injury end before they begin, the form tells you while you fill it in.",
+      ],
+    }],
+  },
+  // Game/Space/walk/air.js GLINT, open/scene.js.
+  {
+    id: "2027-01-sun-on-the-sea",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "The sun lies softly on the sea",
+      items: [
+        "Seen from a few kilometres up, the light of the sun on the water was a cloud of hard white specks, like torn paper. Now it is one soft path with a fine glitter in it. Low down it still glitters on the waves.",
+        "The sea no longer changes its colour along a straight line far below you.",
+      ],
+    }],
+  },
+  {
+    id: "2026-12-nineteen-more-faces",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Nineteen more women in the Editor",
+      items: [
+        "Nineteen more women, from 31 to 57, are in the Editor: Abeni, Agnes, Alejandra, Chiyo, Constance, Dina, Eunji, Guadalupe, Isla, Judith, Lailani, Milena, Nahla, Raffaella, Rukmini, Saskia, Simisola, Temwa and Valentina.",
+      ],
+    }],
+  },
+  {
+    id: "2026-12-small-slips-on-the-pages",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Small slips on the pages",
+        items: [
+          "The Architect's lists of women no longer offer the machine that runs your affairs, such as JAX, for the Roster, an arrangement or a training.",
+          "Taiwan's page no longer shows a note that was meant for the game itself where its next election stands.",
+          "Where nobody knows the day of the next election, the page leaves the line out, as it does for every other country.",
+        ],
+      },
+    ],
+  },
   // Game/Space/stations/aboard.js, aboard/scene.js.
   {
     id: "2027-01-aboard-smoothly",
