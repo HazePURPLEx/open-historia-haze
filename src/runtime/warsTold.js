@@ -270,9 +270,9 @@ const storyCard = (world, war, date) => {
 
 // --- To him ---------------------------------------------------------------------------------------------------------------
 // An army of his own that takes no ground, in words of his page's own; "" where it does, or isn't told to. (The AI is told howItGoes.)
-const stuck = (war) => {
+const stuck = (war, world) => {
   const { fight } = war, [army, target] = leadsOf(war);
-  if (!isOwn(war, 0) || war.status !== "active" || fight.asked || fight.gained[0] || (fight.aims[0].do !== "attack" && !isQuiet(war, fight.on)) || !ownArmy(fight, fight.on).size) return "";
+  if (!isOwn(war, 0) || war.status !== "active" || fight.asked || fight.gained[0] || (fight.aims[0].do !== "attack" && !isQuiet(war, fight.on)) || (!ownArmy(fight, fight.on).size && !fleetsOver(world, target, fight.on).some((one) => one.do === "fight"))) return "";
   return Object.values(fight.going || {}).some((one) => one.by === 0) ? "" : `${army} has taken no ground: ${withThe(target)} is too strong for it. Send more of yours, or bring it home.`;
 };
 // The wars' part of the "what changed" page (whatChanged.js): those of his own country first.
@@ -290,7 +290,7 @@ export const warsChanged = (before, after) => {
       : ground.some((one) => one.capital) ? `${said}: ${ground.find((one) => one.capital).place} has ${ground.find((one) => one.capital).did === "freed" ? "been taken back" : "fallen"}. ${held}${held ? "." : ""}`
       : ground.length ? `${said}: ${ground.length} place${ground.length > 1 ? "s" : ""} changed hands. ${held || "Nobody holds the other's land"}.`
       // (An army of his own that gets nowhere says so: BUGS.md B-582.)
-      : own ? stuck({ ...war, fight }) || `${said}: ${fight.gained[0] ? "no ground changed hands" : "no ground taken yet"}.` : "";
+      : own ? stuck({ ...war, fight }, after) || `${said}: ${fight.gained[0] ? "no ground changed hands" : "no ground taken yet"}.` : "";
     // (Who has come into a war of his own: twenty-six countries against him stood on the Wars page only.)
     const came = !own || war.status === "ended" ? "" : [0, 1].map((side) => rows.filter((one) => one.did === "joined" && one.side === side).map(({ who }) => who)).map((names, side) => (names.length ? `${some(names, after)} came in on ${leadsOf(war)[side]}'s side.` : "")).filter(Boolean).join(" ");
     const text = [back, news, came].filter(Boolean).join(" ");
@@ -307,7 +307,7 @@ export const warCards = (world, { date = list(world?.wars).map((war) => clean(wa
     const lately = Boolean(changed) && rows.some((one) => compareGameDates(one.date, changed) > 0);
     return {
       id: war.id, title: war.title, said: warSaid(war), since: war.startedDate, over, open: !over && ((home && sideIn(war, home) >= 0) || partIn(world, war, { date }).length > 0 || lately || !isQuiet(war, date)),
-      how: over ? `Over since ${dayYear(war.endedDate)}${war.note ? `: ${war.note}` : ""}.` : stuck(war) || howItGoes(war, date), held: heldText(war),
+      how: over ? `Over since ${dayYear(war.endedDate)}${war.note ? `: ${war.note}` : ""}.` : stuck(war, world) || howItGoes(war, date), held: heldText(war),
       why: [0, 1].flatMap((side) => (whyText(war, side) ? [`${leads[side]}: ${whyText(war, side)}`] : [])),
       friends: [0, 1].flatMap((side) => { const names = friendsOf(war, side, date); return names.length ? [`Beside ${leads[side]}: ${some(names, world, 5)}`] : []; }),
       armies: leads.map((who, side) => ({ who, text: isOwn(war, side) ? (over ? ownText(ownArmy(null, war.fight.on)) : ownSaid(world, ownArmy(war.fight, war.fight.on), leads[1 - side], date)) : armyText(armyOf(world, who)) })), own: war.own === true, yours: over ? [] : partIn(world, war, { date }), leads, news: lines, last: rows.at(-1)?.date || war.startedDate,

@@ -94,6 +94,8 @@ export const isHushed = (world, country, date) => ageOf(world).weapons.some((one
 const legionsIn = (world, country, date) => ageOf(world).weapons.filter((one) => SOLDIERS[one.kind] && isOver(one, country, date) && isAtWar(world, country, { fought: true })).map(({ id, name, kind }) => ({ id, name, do: "fight", cruisers: 0, landed: 0, soldiers: ruleNumber(world, SOLDIERS[kind]) }));
 // The countries one of his fleets has gone to begin a war with, on his word, each with the day he said so and his name: [{ country, on, by }]. And whether he has told any to.
 export const foughtFromAbove = (world, date) => fleetsOf(world).filter((one) => one.order?.do === "fight" && one.order.war && one.ships.cruiser && fleetAt(world, one.id, date).over).map((one) => ({ country: one.order.to, on: one.order.on || "", by: one.order.by || "" }));
+/** The last day he told a fleet to fight a country, of those that do; "" where none does. */
+export const toldToFightOn = (world, country) => fleetsOf(world).filter((one) => one.order?.do === "fight" && fold(one.order.to) === fold(country)).map((one) => one.order.on || "").sort().at(-1) || "";
 export const toldToFight = (world, countries = null) => fleetsOf(world).some((one) => ["fight", "guard"].includes(one.order?.do) && (!countries || countries.includes(fold(one.order.to))));
 // How many Freighters are carrying help to a country on a day; and how many bring metal home from the asteroids, once they have been there and back.
 const helping = (world, fleet, date) => fleet.order?.do === "help" && Boolean(fleet.ships.freighter) && Boolean(fleetAt(world, fleet.id, date).over);
