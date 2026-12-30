@@ -76,7 +76,7 @@ export const createSystem = ({ star = "", heavens = null, own: ownLooks = {}, to
       look.shell.position.copy(eye).addScaledVector(way, hung); look.shell.quaternion.copy(turned); look.shell.scale.setScalar(size); look.shell.renderOrder = -7 + (at / rows.length) * 5; if (n === 0) sunBall.fire.renderOrder = look.shell.renderOrder + 0.01;
       look.set({ eye: to.copy(way).multiplyScalar(-told).applyQuaternion(undone), sun: (drive.held && ball === drive.anchor ? way.copy(shone) : way.copy(balls[0].at).sub(ball.at).normalize()).applyQuaternion(undone), tall, aspect, lens: (lens * far) / told, seconds, ...(ball === drive.anchor ? { open, cast } : {}) });
     }
-    g.attributes.position.needsUpdate = true; g.attributes.hue.needsUpdate = true; sunBall.light({ eye, at: light, wide: Math.asin(Math.min(1, balls[0].r / off)), seconds, much: shade });
+    g.attributes.position.needsUpdate = true; g.attributes.hue.needsUpdate = true; sunBall.light({ eye, at: light, wide: Math.asin(Math.min(1, balls[0].r / off)), seconds, much: shade, tall, lens, aspect });
     if (drive.near) below.set(...drive.near.below).multiplyScalar(clamp(1.3 - drive.high / drive.near.r, 0.05, 1));
   };
   const its = {

@@ -13,7 +13,9 @@ export const WORN = `uniform highp samplerCube coat; uniform float face;
   vec4 bare(vec3 d, float foot) { return textureLod(coat, d, log2(max(foot * face * .55, 1.))); }
   vec3 worn(vec3 d, float foot, float t) { vec4 c = bare(d, foot); return vec3(mix(c.r, c.b, smoothstep(.2, .8, .5 + .5 * sin(t * .16 + c.g * 16.))), c.ga); }`;
 
-let plane = null; const eye = new Camera();
+let plane = null; const eye = new Camera(), once = { on: false };
+/** What `draws` draws is drawn once and kept: its stars wear their finest skin at once, and don't begin with a coarse one. */
+export const drawnOnce = (draws) => { once.on = true; try { draws(); } finally { once.on = false; } };
 /** `skin`: skinNumbers() of the star that wears it; `more`: what else is to be laid down there (GLSL, after `done`, `n` and `broad` are known). Gives { uniforms, dress(renderer, px): to call before each picture, `px`: half the star's width in points; dispose }. */
 export const createCoat = (skin, more = "") => {
   const uniforms = { coat: { value: null }, face: { value: 1 } }, side = { value: 0 }, face = { value: 1 }, m = new ShaderMaterial({ glslVersion: GLSL3, blending: NoBlending, depthTest: false, depthWrite: false, uniforms: { ...skin.uniforms, side, face }, vertexShader: "out vec2 at; void main() { at = position.xy; gl_Position = vec4(position.xy, 0., 1.); }", fragmentShader: `${DRAWN} ${more} }` });
@@ -32,7 +34,8 @@ export const createCoat = (skin, more = "") => {
       const was = renderer.getRenderTarget(), at = renderer.getActiveCubeFace(), level = renderer.getActiveMipmapLevel(), clears = renderer.autoClear; renderer.autoClear = false;
       // (Another star: a coarse one at once, and then as fine as it is wide.)
       if (other) { key = now; tile = skin.uniforms.tile.value; drop(job); job = null; const first = begin(FIRST); while (first.n < first.many) piece(renderer, first); wear(first); }
-      else { if (job && job.size < size) { drop(job); job = null; } job ??= begin(size); piece(renderer, job); if (job.n === job.many) { wear(job); job = null; } }
+      if (once.on) { drop(job); job = null; if (has.size < size) { const all = begin(size); while (all.n < all.many) piece(renderer, all); wear(all); } }
+      else if (!other) { if (job && job.size < size) { drop(job); job = null; } job ??= begin(size); piece(renderer, job); if (job.n === job.many) { wear(job); job = null; } }
       renderer.setRenderTarget(was, at, level); renderer.autoClear = clears;
     },
     dispose: () => { drop(has); drop(job); has = job = null; m.dispose(); },

@@ -3,6 +3,7 @@
 // kind, each in its own colours and with its own cells (zoom/sunSkin.js).
 import * as THREE from "three";
 import { ADDED, OVER } from "../../works/real/kit.js";
+import { createOddSuns, ODD_SUNS } from "../../zoom/oddSuns.js";
 import { BOILS, skinNumbers } from "../../zoom/sunSkin.js";
 
 const DICE = "float dice(vec3 p) { p = fract(p * .1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }";
@@ -27,16 +28,19 @@ export const createSun = (size, tint = [1, 1, 1], look = "") => {
   const uniforms = { ...skin.uniforms, eye: { value: new THREE.Vector3() }, seconds: { value: 0 }, point: { value: 0.001 }, tint: hue, /* 1 for a star that is not the Sun: small as well it has its own colours. */ far_: { value: look ? 1 : 0 } }, material = new THREE.ShaderMaterial({ side: THREE.BackSide, depthTest: false, depthWrite: false, ...OVER, uniforms, vertexShader: "varying vec3 to; uniform vec3 eye; void main() { to = position - eye; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }", fragmentShader: BALL }), shell = new THREE.Mesh(new THREE.SphereGeometry(1.02, 64, 40), material); shell.frustumCulled = false;
   const flat = new THREE.PlaneGeometry(2, 2), VERTEX = "varying vec2 q; void main() { q = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }", its = { inside: { value: 0.3 }, seconds: { value: 0 }, near: { value: 0 }, tile: skin.uniforms.tile, mid: skin.uniforms.mid, fire: skin.uniforms.fire }, fire = new THREE.Mesh(flat, new THREE.ShaderMaterial({ ...ADDED, depthTest: false, uniforms: its, vertexShader: VERTEX, fragmentShader: FIRE })); fire.frustumCulled = false;
   const glow = { much: { value: 1 }, tint: hue }, shine = new THREE.Mesh(flat, new THREE.ShaderMaterial({ ...ADDED, depthTest: false, uniforms: glow, vertexShader: VERTEX, fragmentShader: "varying vec2 q; uniform vec3 tint; uniform float much; void main() { float d = length(q); if (d > 1.) discard; gl_FragColor = vec4(vec3(1., .88, .7) * (.012 / (.02 + d * d * 3.) * .33 + exp(-d * 5.) * .2) * smoothstep(1., .2, d) * much * tint, 0.); }" })); shine.renderOrder = look ? -7.5 : 40; shine.frustumCulled = false;
+  // (Two that touch are no ball: they are drawn as the map has them, where the ball would be.)
+  const pair = ODD_SUNS[look]?.pair ? createOddSuns(-7) : null; if (pair) { shell.add(pair.group); material.visible = fire.material.visible = false; }
   const solid = new THREE.Mesh(new THREE.SphereGeometry(size * 0.9985, 96, 60), new THREE.MeshBasicMaterial({ colorWrite: false })), FAR = 4000;
   return {
     shell, solid, fire, shine,
     set: ({ eye, tall, lens, seconds }) => { uniforms.eye.value.copy(eye).divideScalar(size); uniforms.seconds.value = seconds; uniforms.point.value = lens / tall; },
-    light: ({ eye, at, wide, seconds, much }) => {
+    light: ({ eye, at, wide, seconds, much, tall, lens, aspect }) => {
       for (const one of [fire, shine]) { one.position.copy(eye).addScaledVector(at, FAR); one.lookAt(eye); }
+      if (pair) { pair.draw({ look, x: 0, y: 0, px: (Math.tan(Math.min(1.35, wide)) / Math.tan(lens / 2)) * (tall / 2), w: tall * aspect, h: tall, much: 1, seconds }); for (const one of pair.group.children) one.renderOrder = shell.renderOrder; }
       // (From far off the light round it is as wide as it always looks, however small the disc in it is.)
       const inside = Math.tan(Math.min(1.35, wide)), out = Math.max(inside * 2.4, inside + 0.028); fire.scale.setScalar(FAR * out); its.inside.value = inside / out; its.seconds.value = seconds; its.near.value = Math.min(1, wide / 0.06);
       const large = Math.min(2.6, wide / 0.00465); shine.scale.setScalar(FAR * 0.5 * (0.35 + 0.65 * large)); glow.much.value = much * Math.min(1, 0.45 + 0.55 * large) * Math.max(0, Math.min(1, 1.15 - wide / 0.12)); shine.visible = glow.much.value > 0;
     },
-    dispose: () => { shell.geometry.dispose(); material.dispose(); flat.dispose(); fire.material.dispose(); shine.material.dispose(); solid.geometry.dispose(); solid.material.dispose(); },
+    dispose: () => { pair?.dispose(); shell.geometry.dispose(); material.dispose(); flat.dispose(); fire.material.dispose(); shine.material.dispose(); solid.geometry.dispose(); solid.material.dispose(); },
   };
 };
