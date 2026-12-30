@@ -9,7 +9,7 @@ import { HUES, HURN, layMore } from "./look.js";
 import { marksReady } from "./marks.js";
 import { chainLinks, createFlames, createSparks, createSmoke } from "./many.js";
 import { castsReady, rockOf } from "./casts.js";
-import { addGuests, guestsReady } from "./guests.js";
+import { addGuests, guestsReady, pointsOf } from "./guests.js";
 import { boulders, CHAINS, cityParts, holdHouses, link, streetHouses, wayFire } from "./parts.js";
 import { axis, EDGE, FIRES, groundOf, LEDGE_HOUSES, STREET_HOUSES } from "./plan.js";
 import { fallen } from "./rock.js";
@@ -45,10 +45,10 @@ export const createHold = ({ canvas, sun = [31, 192], samples = 4 }) => {
       if (now || !near || Math.hypot(x - near.x, z - near.z) > 6) { near = { x, z }; many.follow(x, y, z); for (const { at, levels } of cliffs) { const fine = Math.hypot(at.center.x - x, at.center.z - z) - at.radius < 70; levels[0].visible = fine; levels[1].visible = !fine; } burn(x, y, z); if (now) wide.shadow.needsUpdate = true; }
       if (!now && last && Math.hypot(x - last.x, z - last.z) < 14) return false; last = { x, z }; cast(light, x, y, z, reach, 500); return true;
     },
-    solid() { const nets = walls.map((shape) => [shape.attributes.position.array, shape.index.array]); for (const [net, at] of guests.walls) { const own = net.clone().applyMatrix4(at); nets.push([Float32Array.from(own.attributes.position.array), own.index.array]); own.dispose(); } return wayOf(nets, rock.near.map(([shape]) => shape.attributes.position.array)); },
+    solid() { const nets = walls.map((shape) => [shape.attributes.position.array, shape.index.array]); for (const [net, at] of guests.walls) { const own = net.clone().applyMatrix4(at); nets.push([pointsOf(own), own.index.array]); own.dispose(); } return wayOf(nets, rock.near.map(([shape]) => shape.attributes.position.array)); },
     set({ full }) { finish.set({ samples: full ? 4 : 0, shade: full }); for (const one of [light, wide]) { one.shadow.mapSize.setScalar(full ? 4096 : 2048); one.shadow.map?.dispose(); one.shadow.map = null; one.shadow.needsUpdate = true; } reach = full ? 90 : 60; last = null; },
     size(w, h, ratio = 1) { renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); },
-    sunAt, ground: groundOf, sea: -Infinity, edge: EDGE, lamps, lights: [], renderer, scene, camera, light, dim, all, stuff, finish,
+    sunAt, ground: groundOf, sea: -Infinity, edge: EDGE, lamps, lights: [], /** Those that are out in the evening. */ fires: near_, renderer, scene, camera, light, dim, all, stuff, finish,
     render(open = 1) { renderer.info.reset(); for (const one of near_) one.visible = all.lamps.value < 0.55; sky.mesh.position.copy(camera.position); many.look(camera); finish.render(scene, camera, open); return { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles }; },
     dispose() { many.dispose(); guests.dispose(); for (const one of held) one.dispose(); sky.dispose(); env?.dispose(); grain.value.dispose(); finish.dispose(); renderer.dispose(); renderer.forceContextLoss(); },
   };

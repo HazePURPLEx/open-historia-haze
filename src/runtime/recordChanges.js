@@ -43,6 +43,7 @@ import { netBack, netMoved, netSaid, normalizeNet } from "./net/kept.js";
 import { takenKept, takenMoved } from "./taking.js";
 import { gangsKept, gangsMoved } from "./turf/trade.js";
 import { plotsKept, plotsMoved } from "./plots.js";
+import { markersKept, markersMoved } from "./ownMarkers.js";
 import { normalizeWarOrders } from "./warOrders.js";
 import { normalizeReligions, religionsBack } from "./religions/kept.js";
 import { religionsMoved } from "./religions/religions.js";
@@ -54,7 +55,7 @@ import { withNoneWaiting } from "./rostraPeople.js";
 import { houseMoved, normalizeHouse } from "./theHouse.js";
 import { normalizeWeb, webMoved } from "./theWeb.js";
 
-export const RECORD_SECTIONS = Object.freeze(["household", "character", "science", "schedule", "circle", "government", "person", "ventures", "deals", "sceneNights", "sceneDrive", "sceneKeeps", "phone", "advisorOrders", "paths", "domesticPolitics", "domesticEligibility", "laws", "lifeThreads", "votes", "countrySums", "regions", "warOrders", "hisUnits", "hisFormations", "hisSpace", "net", "offices", "gangs", "taken", "web", "house", "religions", "plots"]);
+export const RECORD_SECTIONS = Object.freeze(["household", "character", "science", "schedule", "circle", "government", "person", "ventures", "deals", "sceneNights", "sceneDrive", "sceneKeeps", "phone", "advisorOrders", "paths", "domesticPolitics", "domesticEligibility", "laws", "lifeThreads", "votes", "countrySums", "regions", "warOrders", "hisUnits", "hisFormations", "hisSpace", "net", "offices", "gangs", "taken", "web", "house", "religions", "plots", "ownMarkers"]);
 export const RECORD_CHANGES_MOST = 200;
 export const RECORD_UNDO_MOST = 12;
 const NOTES_MOST = 40;
@@ -74,6 +75,8 @@ const NORMALIZE = {
   gangs: gangsKept,
   // The plots he has on the Atlas (plots.js).
   plots: plotsKept,
+  // The markers he put on the map (ownMarkers.js).
+  ownMarkers: markersKept,
   // The Architect's web (theWeb.js).
   web: normalizeWeb,
   // And who of it sits where, and what is voted on (theHouse.js).
@@ -157,7 +160,7 @@ const wholeList = (key, idOf) => (now, was) => {
 // How a snapshot is put back: whole, but for the schedule's plan, put back into the schedule as it now is.
 const RESTORE = {
   taken: wholeList("taken", (row) => `${row.who}|${row.what ?? row.drug}|${row.date}`),
-  plots: wholeList("plots", (row) => row.id),
+  plots: wholeList("plots", (row) => row.id), ownMarkers: wholeList("ownMarkers", (row) => row.id),
   votes: wholeList("votes", (row) => row.id), countrySums: wholeList("countrySums", (row) => row.country), regions: withRegionsBack, religions: religionsBack, hisUnits: wholeList("hisUnits", (row) => row.id), hisFormations: wholeList("hisFormations", (row) => row.id),
   // (As they were, but for one a time skip has carried out since, which is not told again: one that is gone, and whose war has been worked
   // out to a later day than it was given on, or which the story's war has on its record.)
@@ -671,7 +674,7 @@ const NOTES_OF = {
   plots: plotsMoved,
   web: webMoved,
   house: houseMoved,
-  taken: takenMoved,
+  taken: takenMoved, ownMarkers: markersMoved,
   votes: votesMoved, countrySums: () => ["How the country feels about its government changed"], regions: () => ["How one part of the country is doing changed"], warOrders: () => ["Your part in a war changed"], hisUnits: unitsMoved, hisSpace: spaceMoved, net: netMoved, hisFormations: () => ["Your formations changed"], religions: religionsMoved,
   offices: (before, after) => Object.entries(officesMoved(before, after)).slice(0, 4).map(([country, was]) => {
     const now = after?.politicalActors?.byPolity?.[country], name = (holder) => (typeof holder === "string" ? holder : holder?.name) || "nobody";
@@ -798,12 +801,18 @@ export const normalizeRecordChanges = (value) => list(value)
   }))
   .slice(-RECORD_CHANGES_MOST);
 
-// Only the newest RECORD_UNDO_MOST undoable entries keep what they need to be undone.
+// Only the newest RECORD_UNDO_MOST undoable entries keep what they need to be undone, and none that no undo can reach any more: a time skip has changed the
+// same records since (undoPlanFor: that turn is rolled back instead, which brings back the save as it was). In a long game each of his orders in space kept
+// a third of a megabyte, twelve of them two thirds of the save, and all of it was written again at every press.
 const trimSnapshots = (entries) => {
   let kept = 0;
+  // Of the entries after the one looked at: what those that can't be undone have changed, and what goes back with any that would have to go back too.
+  const shut = new Set();
   return entries.slice().reverse().map((entry) => {
+    const lost = !entry.undone && (!entry.undoable || entry.sections.some((key) => shut.has(key)));
+    if (lost) for (const key of entry.sections) shut.add(key);
     if (!entry.snapshot) return entry;
-    if (entry.undoable && !entry.undone && kept < RECORD_UNDO_MOST) {
+    if (!lost && entry.undoable && !entry.undone && kept < RECORD_UNDO_MOST) {
       kept += 1;
       return entry;
     }
@@ -898,7 +907,7 @@ export const undoPlanFor = (world, id) => {
     plan.push(entry);
     for (const key of entry.sections) touched.add(key);
   }
-  const stuck = plan.find((entry) => !entry.undoable || !entry.snapshot);
+  const stuck = plan.find((entry) => !entry.undoable) || plan.find((entry) => !entry.snapshot);
   if (stuck) {
     return {
       entries: plan,

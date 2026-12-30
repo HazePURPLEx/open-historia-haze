@@ -1,11 +1,11 @@
-"""The skirt round our waist and hips, height by height; its waistband closed on the waist"""
+"""The skirt round our waist and hips, height by height; its waistband closed on the waist. After the name, for another skirt: how high its band lies, how much of its own height it keeps, and how much longer its lower part is made"""
 import os,sys; _h=os.path.dirname(os.path.abspath(__file__)); sys.path[:0]=[_h,os.path.dirname(_h)]
 from pv import *; from scipy.ndimage import gaussian_filter1d as gf
-B=body('her'); V=B.allV; z=np.load('parts.npz'); P,T,UV=z['skirt_P'],z['skirt_T'],z['skirt_UV']; TOP=1.080
+B=body('her'); V=B.allV; z=np.load('parts.npz'); P,T,UV=z['skirt_P'],z['skirt_T'],z['skirt_UV']; TOP,S_,LONG=[float(v) for v in sys.argv[1:4]] or (1.080,.51,.29)
 # its top edge lies higher at the sides than in front and behind: made level first, or the band could not close on her
 M=180; a=np.arctan2(P[:,0]-.018,P[:,2]-.03)/(2*np.pi)%1*M; e=np.full(M,-9.); np.maximum.at(e,a.astype(int)%M,np.where(P[:,1]>-.36,P[:,1],-9)); e=gf(e,3,mode='wrap'); print('edge of the band',e.min().round(3),e.max().round(3)); P=P.copy(); P[:,1]-=(np.interp(a,np.arange(M)+.5,e,period=M)-e.mean())*soft((P[:,1]+.62)/.30); top=e.mean()
-S_=.51; y=TOP+(P[:,1]-top)*S_-np.maximum(0,-.50-P[:,1])*.29*soft((-.50-P[:,1])/.06)   # (the pleats longer than the model's, or she couldn't sit down in it)
-hs=np.array([1.08,1.06,1.03,1.0,.97,.93,.88,.83,.78]); bx=[];bz=[];gx=[];gz=[]
+y=TOP+(P[:,1]-top)*S_-np.maximum(0,-.50-P[:,1])*LONG*soft((-.50-P[:,1])/.06)   # (the pleats longer than the model's, or she couldn't sit down in it)
+hs=np.array([1.08,1.06,1.03,1.0,.97,.93,.88,.83,.78])+(TOP-1.08); bx=[];bz=[];gx=[];gz=[]
 for h in hs:
     q=V[(abs(V[:,1]-h)<.006)&(abs(V[:,0])<.2)]; g=P[abs(y-h)<.006]; bx.append([q[:,0].min(),q[:,0].max()]); bz.append([q[:,2].min(),q[:,2].max()]); gx.append([g[:,0].min(),g[:,0].max()] if len(g) else [np.nan]*2); gz.append([g[:,2].min(),g[:,2].max()] if len(g) else [np.nan]*2)
 bx,bz,gx,gz=map(np.array,(bx,bz,gx,gz)); half=lambda v:(v[:,1]-v[:,0])/2; mid=lambda v:(v[:,1]+v[:,0])/2

@@ -13,6 +13,7 @@ import { canEditOwnLook } from "../../runtime/lookAlone.js";
 import { ageNow, hasStopped } from "../../runtime/ages.js";
 import { CharacterHeader, OverviewTab, PossessionsTab, PropertiesTab, moneyWith, shortMoneyWith } from "./characterScreen.jsx";
 import { useClear } from "./menu/clear.js";
+import { lastPage, leftOn, ownPageOf } from "./menu/ownPages.js";
 import { FromResearch } from "../Space/WorthNow.jsx";
 import { WarlordsLedgerTab } from "./warlordsLedgerTab.jsx";
 import { bookOwner } from "../../runtime/dicksBook.js";
@@ -409,11 +410,13 @@ export const SheetScreen = ({ which, onClose }) => {
   // (A page asked for that is on the other window waits for that one: it is opening.)
   // `one`: the company whose page is open, by its key (business/model.js).
   const clear = useClear();
-  const [at, setAt] = useState(() => takeWantedTab(which) || (returning && placeOfTab(resume.tab).screen === which ? { tab: resume.tab, one: "" } : kept[which]));
+  const [at, setAt] = useState(() => takeWantedTab(which) || (returning && placeOfTab(resume.tab).screen === which ? { tab: resume.tab, one: "" } : clear && which === "you" ? { tab: lastPage("you"), one: "" } : kept[which]));
+  // (On a computer some pages have a button of their own, and are a window of their own: menu/ownPages.js.)
+  const ownPage = clear ? ownPageOf(which, at.tab) : null;
   const { tab, one } = at, setTab = (key) => setAt({ tab: key, one: "" }), openOne = (key) => setAt({ tab: "corporation", one: key });
   useEffect(() => { asked = null; }, []);
   useEffect(() => onWantedTab(() => { const wanted = takeWantedTab(which); if (wanted) setAt(wanted); }), [which]);
-  useEffect(() => { kept[which] = at; }, [which, at]);
+  useEffect(() => { kept[which] = at; leftOn(which, at.tab); }, [which, at]);
   const soloPerson = useRuntimeState("world", world => playerIsPerson(world, game.country), game.country);
   // (Its pages are on the Power screen where there is one: hudDock.js usesPhoneForChats, a game played as one person.)
   const powered = useRuntimeState("world", usesPhoneForChats);
@@ -432,7 +435,7 @@ export const SheetScreen = ({ which, onClose }) => {
   useEffect(() => { if (tab === "years" && remembers === false) setAt({ tab: "ledger", one: "" }); }, [tab, remembers]);
   // A page of the other window opens that one, with a Back to this.
   // (spotOfTab: the workshop and the robots are on Science now, his days on Plan.)
-  const openTab = (key) => { const spot = spotOfTab(key); if (spot.screen === which) setTab(key); else goTo({ ...spot, one: "" }); };
+  const openTab = (key) => { const spot = spotOfTab(key); if (spot.screen === which && !(clear && ownPageOf(which, key) !== ownPage)) setTab(key); else goTo({ ...spot, one: "" }); };
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(""), hush = useRef(null);
   const locked = inSharedGame();
@@ -512,7 +515,7 @@ export const SheetScreen = ({ which, onClose }) => {
   const form = mirrorFormOf;
   const has = (key) => (key === "mirrors" ? hasMirrors : form(key) ? Boolean(hers[form(key)]) : key === "book" ? Boolean(hisVoice) : key === "years" ? remembers : placeOfTab(key).page !== "politics" || canBrowsePolitics);
   const nameOf = (key) => (form(key) ? hers[form(key)] : key === "book" ? hisVoice : TABS.find(([one]) => one === key)?.[1] || "");
-  const [windowName, all] = WINDOWS[which], pages = all.map(([page, name, keys]) => [page, name, keys.filter(has)]).filter(([, , keys]) => keys.length);
+  const [listName, all] = WINDOWS[which], windowName = ownPage ? ownPage.name : listName, pages = all.filter(([key]) => !clear || ownPage || !ownPageOf(which, WINDOWS[which][1].find(([each]) => each === key)[2][0])).map(([page, name, keys]) => [page, name, keys.filter(has)]).filter(([, , keys]) => keys.length);
   const { page } = placeOfTab(tab), along = pages.find(([one]) => one === page)?.[2] || [];
   // (Each page of more than one opens where he was on it.)
   const [lastOn, setLastOn] = useState({});
@@ -542,7 +545,7 @@ export const SheetScreen = ({ which, onClose }) => {
   // (The same press on Overview and on Body and looks.)
   const ownLook = canEditOwnLook(sheet.born, game?.gameDate), editOwn = !locked && ownLook.shown && game?.country ? <EditLook own name={game.country} sheet={sheet} date={game.gameDate || ""} {...ownLook} /> : null;
   return (
-    <OneWindow name={holding ? holding.name : windowName} className="oh-people-screen oh-sheet" tabs={pages.map(([key, name]) => [key, name])} tab={page} onTab={(key) => setTab(lastOn[key] || pages.find(([each]) => each === key)[2][0])} page={`${tab}:${one}`} spot={{ screen: which, tab, one }} said={holding ? holding.name : windowName} up={one ? listed : null} onClose={onClose}>
+    <OneWindow name={holding ? holding.name : windowName} className="oh-people-screen oh-sheet" tabs={ownPage ? [] : pages.map(([key, name]) => [key, name])} tab={page} onTab={(key) => setTab(lastOn[key] || pages.find(([each]) => each === key)[2][0])} page={`${tab}:${one}`} spot={{ screen: which, tab, one }} said={holding ? holding.name : windowName} up={one ? listed : null} onClose={onClose}>
         {along.length > 1 && !one && page !== "companies" && <div className="oh-win-top oh-sheet-along" role="group" aria-label={windowName}>{along.map((key) => <button key={key} type="button" aria-pressed={tab === key} data-no-translate={form(key) || key === "book" ? "" : undefined} onClick={() => setTab(key)}>{nameOf(key)}</button>)}</div>}
         {locked ? <div style={{ ...soft, marginBottom: "0.5rem" }}>In a shared game the host keeps the character sheet.</div> : null}
         {wrong && <p role="alert" className="oh-people-error oh-sheet-said">{wrong}</p>}
@@ -635,7 +638,7 @@ export const SheetScreen = ({ which, onClose }) => {
           <RecordList collection="jobs" records={sheet.jobs} empty="No job. One you work pays its wages into your Fortune each time skip." defaults={{ status: "working" }} {...common} />
         </>)}
         {tab === "powers" && (<>
-          {heading("Powers")}
+          {!ownPage && heading("Powers")}
           <ReadyPowers powers={sheet.powers} locked={locked} busy={busy} write={write} />
           <RecordList collection="powers" records={sheet.powers} empty="No powers recorded." {...common}
             extra={(record) => (<>
