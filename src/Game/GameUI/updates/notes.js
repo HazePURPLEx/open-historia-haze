@@ -53,6 +53,19 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Game/Space/walk/air.js GLINT, open/scene.js.
+  {
+    id: "2027-01-sun-on-the-sea",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "The sun lies softly on the sea",
+      items: [
+        "Seen from a few kilometres up, the light of the sun on the water was a cloud of hard white specks, like torn paper. Now it is one soft, bright path. Low down it still glitters on the waves.",
+        "The sea no longer changes its colour along a straight line far below you.",
+      ],
+    }],
+  },
   // Game/Space/open/scene.js SHORE, tiles.js shoreAt.
   {
     id: "2027-01-natural-shores",
