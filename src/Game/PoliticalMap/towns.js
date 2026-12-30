@@ -3,6 +3,8 @@
 // The list is public/maps/towns.json (scripts/maps/build-towns.mjs): the more important first, each with how near he has to be before it is
 // worth a name. It is a megabyte, so it is fetched the first time he is near enough to need it. What to write is worked out here without a
 // canvas (townsAt); paintTowns writes it. None is written over another, nor over what stands there already.
+import { foldRegionKey } from "../AI/regionMatch.js";
+import { latOf, lngOf } from "./geometry.js";
 import { putOn } from "./onBall.js";
 
 const TOWNS_URL = `${import.meta.env?.BASE_URL || "/"}maps/towns.json`;
@@ -25,6 +27,23 @@ let towns = null, asked = null;
 export const townList = (onHere = () => {}) => {
   if (!towns && !asked) asked = fetch(TOWNS_URL).then((answer) => { if (!answer.ok) throw new Error(`HTTP ${answer.status}`); return answer.json(); }).then((file) => { towns = readTowns(file); onHere(); }).catch((error) => console.warn("[map] the towns' names could not be read", error)).finally(() => { asked = null; });
   return towns;
+};
+
+// The list if it is here already, asking for nothing; and the same waited for, or null when it could not be read.
+export const townsHere = () => towns;
+export const townListRead = async () => { if (!townList()) await asked; return towns; };
+
+// Where the towns of a name stand, the more important first: [[lng, lat], …]. As the map writes them, folded as the map's other names are.
+const named = new WeakMap();
+export const townsNamed = (list, name) => {
+  const key = list ? foldRegionKey(name) : "";
+  if (!key) return [];
+  if (!named.has(list)) {
+    const byName = new Map();
+    list.names.forEach((one, at) => { const own = foldRegionKey(one), had = byName.get(own); if (had) had.push(at); else byName.set(own, [at]); });
+    named.set(list, byName);
+  }
+  return (named.get(list).get(key) ?? []).map((at) => [lngOf(list.x[at]), latOf(list.y[at])]);
 };
 
 // `view`: { x, y, k, width, height } as paint.js has it. `taken`: boxes on the screen to keep clear of, [left, top, right, bottom] each. `said`: the names

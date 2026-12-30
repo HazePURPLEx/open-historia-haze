@@ -2,6 +2,9 @@
 import { soundHead } from "../people/heads.js"; import { LOOKS_LIKE } from "../move/face.js"; import { beardWhole, canMix, mixOf } from "../people/mixed.js";
 
 export const headsFor = (heads, who) => (heads || []).filter((h) => h.who === who);
+const plain = (t) => String(t || "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
+/** Is that this head's name, or a part of it? Capitals and accents don't matter; with nothing written, every head is. */
+export const named = (head, words) => plain(head.name).includes(plain(words));
 /** Puts a head on a look. */
 export const putHead = (look, who, key) => { const head = soundHead(who, key); if (head) look.head = head; else delete look.head; return look; };
 /** Does this work on her with that head on? (`head`: its line in WHOLE_HEADS, or null for our own face, on which everything works.)

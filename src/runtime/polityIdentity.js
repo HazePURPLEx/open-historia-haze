@@ -215,6 +215,14 @@ export const withSameMap = (work) => {
   onRecords ??= new WeakMap();
   try { return work(); } finally { onRecords = outer; }
 };
+/** A long work, a generator, with the page left free every so often: `rest(what it had come to)` is waited for between two stretches of about `most` thousandths of a second. */
+export const besideThePage = async (work, rest = async () => {}, most = 40) => {
+  for (;;) {
+    const at = withSameMap(() => { const until = Date.now() + most; let one = work.next(); while (!one.done && Date.now() < until) one = work.next(); return one; });
+    if (at.done) return at.value;
+    await rest(at.value);
+  }
+};
 const indexOf = (world) => {
   const ownershipCounts = countOwnedRegions(world);
   return {

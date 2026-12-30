@@ -99,11 +99,26 @@ def laidOut(V,T):
 def steep(q,was):
     """Slopes drawn for one strength, for the one that all faces put together have (as in shared.py)."""
     t=q*was/SLOPES/np.sqrt(np.maximum(.04,1-(q**2).sum(-1,keepdims=True))); return t/np.sqrt(1+(t**2).sum(-1,keepdims=True))
-def baked(H,V,m,I,sq,cor,W=TILE*2,high=TILE*2,wide=TILE):
+def near(P_,V,T,k=24):
+    """For each place: the triangle that is nearest to it, and where on that."""
+    c=cKDTree(V[T].mean(1)).query(P_,k)[1]; best=np.full(len(P_),np.inf); t=np.zeros(len(P_),int); bar=np.zeros((len(P_),3)); dot=lambda x,y:(x*y).sum(1)
+    for i in c.T:
+        A,B,C=(V[T[i,j]] for j in range(3)); u,v,w=B-A,C-A,P_-A; uu,vv,uv,wu,wv=dot(u,u),dot(v,v),dot(u,v),dot(w,u),dot(w,v); D=uu*vv-uv*uv+1e-12; p,q=(vv*wu-uv*wv)/D,(uu*wv-uv*wu)/D
+        b=np.c_[1-p-q,p,q].clip(0,None); b/=b.sum(1,keepdims=True); e=((A*b[:,:1]+B*b[:,1:2]+C*b[:,2:]-P_)**2).sum(1); m=e<best; best[m],t[m],bar[m]=e[m],i[m],b[m]
+    return t,bar
+def fewer(V,T,f,many=3000):
+    """The same ear with its inside in so many triangles: nearly every place is within a tenth of a millimetre of where it was. The skin round it (`f` above 0), which is drawn to the head it is sewn to, and its edge stay as they are."""
+    into=(f[T]<=0).all(1)
+    if into.sum()<=many*1.25: return V,T
+    import pyfqmr; k,I=np.unique(T[into],return_inverse=True); s=pyfqmr.Simplify(); s.setMesh(V[k],I.reshape(-1,3)); s.simplify_mesh(target_count=many,aggressiveness=4,preserve_border=True,verbose=False); v,t,_=s.getMesh(); v,t=np.array(v),np.array(t).astype(int)
+    rest=T[~into]; d,to=cKDTree(V).query(v); edge=np.isin(to,rest)&(d<1e-7); same=np.where(edge,to,len(V)+np.arange(len(v))); A=np.r_[rest,same[t]]; used,A=np.unique(A,return_inverse=True); return np.r_[V,v][used],A.reshape(-1,3)
+def baked(H,V,m,I,sq,cor,W=TILE*2,high=TILE*2,wide=TILE,fine=None):
     """Its colours and slopes in that layout (`sq`: where each corner is, of a square of `W` points, of which the picture is the first `high` rows and `wide` columns)."""
-    tri,bar=raster(sq,I,W); tri,bar=tri[:high,:wide],bar[:high,:wide]; on=tri>=0; t=tri[on]; b=bar[on].clip(0,1); b/=b.sum(1,keepdims=True); q=(cor[t]*b[...,None]).sum(1)*H['C'].shape[0]-.5; m1,m2=(np.zeros(on.shape,np.float32) for _ in range(2)); m1[on],m2[on]=q[:,0],q[:,1]
-    C=cv2.remap(H['C'],m1,m2,cv2.INTER_CUBIC); S=cv2.remap(H['S'],m1,m2,cv2.INTER_LINEAR).astype(float); flat=cor.reshape(-1,2); gu,gv=slant(V,m[I],flat,np.arange(len(flat)).reshape(-1,3)); hu,hv=slant(V,m[I],sq,I); s=S[on]; qx,qy=steep(np.c_[s[:,2]/127.5-1,s[:,1]/127.5-1],H['meta'].get('slopes',1)).T
-    D=gu[t]*qx[:,None]-gv[t]*qy[:,None]; dot=lambda x,y:(x*y).sum(1); U,Q=hu[t],hv[t]; uu,vv,w=dot(U,U),dot(Q,Q),dot(U,Q); det=np.maximum(uu*vv-w*w,.05); x=(vv*dot(D,U)-w*dot(D,Q))/det; y=(uu*dot(D,Q)-w*dot(D,U))/det; S[on]=np.c_[s[:,0],(1-y)*127.5,(x+1)*127.5]; S=S.round().clip(0,255).astype(np.uint8)
+    tri,bar=raster(sq,I,W); tri,bar=tri[:high,:wide],bar[:high,:wide]; on=tri>=0; t=new=tri[on]; b=bar[on].clip(0,1); b/=b.sum(1,keepdims=True); V0,I0=fine or (V,m[I])
+    if fine: t,b=near((V[m[I[new]]]*b[...,None]).sum(1),V0,I0)   # (an ear in fewer triangles: from the place on the one that it was made of)
+    q=(cor[t]*b[...,None]).sum(1)*H['C'].shape[0]-.5; m1,m2=(np.zeros(on.shape,np.float32) for _ in range(2)); m1[on],m2[on]=q[:,0],q[:,1]
+    C=cv2.remap(H['C'],m1,m2,cv2.INTER_CUBIC); S=cv2.remap(H['S'],m1,m2,cv2.INTER_LINEAR).astype(float); flat=cor.reshape(-1,2); gu,gv=slant(V0,I0,flat,np.arange(len(flat)).reshape(-1,3)); hu,hv=slant(V,m[I],sq,I); s=S[on]; qx,qy=steep(np.c_[s[:,2]/127.5-1,s[:,1]/127.5-1],H['meta'].get('slopes',1)).T
+    D=gu[t]*qx[:,None]-gv[t]*qy[:,None]; dot=lambda x,y:(x*y).sum(1); U,Q=hu[new],hv[new]; uu,vv,w=dot(U,U),dot(Q,Q),dot(U,Q); det=np.maximum(uu*vv-w*w,.05); x=(vv*dot(D,U)-w*dot(D,Q))/det; y=(uu*dot(D,Q)-w*dot(D,U))/det; S[on]=np.c_[s[:,0],(1-y)*127.5,(x+1)*127.5]; S=S.round().clip(0,255).astype(np.uint8)
     j=edt(~on,return_distances=False,return_indices=True); return C[j[0],j[1]],S[j[0],j[1]],on.mean()
 def head(key,sides=None):
     H=load(key); m=H['meta']; V,w=weld(H['p']); T=w[H['I']]; ok=(T[:,0]!=T[:,1])&(T[:,1]!=T[:,2])&(T[:,0]!=T[:,2]); T=T[ok]; uv=H['uv'][H['I'][ok]]; N=np.stack([np.bincount(w,H['n'][:,c],len(V)) for c in range(3)],1); N/=np.linalg.norm(N,axis=1,keepdims=True)+1e-9; dark=np.zeros(len(V)); np.maximum.at(dark,w,H['dark'] if H['dark'] is not None else 0)
@@ -112,7 +127,9 @@ def head(key,sides=None):
     a=abs(V[:,0]); x,y,z=a,V[:,1],V[:,2]; cheek=(x<1.9)&(z>2)&(y<-.75)&(y>-1.3)&(x>.95); q=(uv[cheek[T].all(1)].mean(1)*H['C'].shape[0]).astype(int); tone=np.median(lin(H['C'][q[:,1],q[:,0]].astype(float)),0)[::-1]
     k=Pack(); parts=[]; pics=[]; at=0; corner=0; got={n:[] for n in('at','place','uv','I','nor','far','ring','dark')}
     for g in far:
-        p,n,f,I0,cor,dk=cut(V,N,T,uv,dark,g,SKIN); ring=ringed(loops(I0)[0],p); f=np.maximum(0,SKIN-dijkstra(web(p,I0),indices=ring,min_only=True)); l,I,to,many=laidOut(p,I0); C,S,full=baked(H,p,l,I,to*[.5,1],cor); pics.append((C,S)); print(key,'an ear:',len(p),'places,',len(I),'triangles,',len(ring),'round the edge, rings',[len(r) for r in loops(I0)][:4],'charts',many,'filled %.2f'%full,'reaches out to %.2f'%abs(p[:,0]).max(),'up to %.2f'%p[:,1].max())
+        p,n,f,I0,cor,dk=cut(V,N,T,uv,dark,g,SKIN); ring=ringed(loops(I0)[0],p); f=np.maximum(0,SKIN-dijkstra(web(p,I0),indices=ring,min_only=True)); p0=p; p,I2=fewer(p,I0,f); fine=None
+        if len(p)<len(p0): fine=(p0,I0); t_,b_=near(p,p0,I0); on_=lambda v:(v[I0[t_]]*(b_[...,None] if v.ndim>1 else b_)).sum(1); n,f,dk=on_(n),on_(f),on_(dk); n/=np.linalg.norm(n,axis=1,keepdims=True)+1e-9; ring=ringed(loops(I2)[0],p); f[ring]=SKIN
+        I0=I2; l,I,to,many=laidOut(p,I0); C,S,full=baked(H,p,l,I,to*[.5,1],cor,fine=fine); pics.append((C,S)); print(key,'an ear:',len(p),'places,',len(I),'triangles,',len(ring),'round the edge, rings',[len(r) for r in loops(I0)][:4],'charts',many,'filled %.2f'%full,'reaches out to %.2f'%abs(p[:,0]).max(),'up to %.2f'%p[:,1].max())
         got['at'].append(p); got['place'].append(l+at); got['uv'].append(np.round(to*65535).astype(np.uint16)); got['I'].append(I+corner); got['nor'].append(np.round(n[l]*127).astype(np.int8)); got['far'].append(np.round(np.clip(f[l]/SKIN,0,1)*255).astype(np.uint8)); got['ring'].append(ring+at); got['dark'].append(dk[l].round().astype(np.uint8)); parts.append([len(l),len(I),len(ring)]); at+=len(p); corner+=len(l)
     k.meta=dict(who=m['who'],skin=SKIN,tone=[round(float(v),5) for v in tone],ears=parts,**({'bare':True} if bare else {})); j={n:np.concatenate(v) for n,v in got.items()}; k.add('at',j['at'],'q16',4e-4); k.add('place',j['place'],'d16'); k.add('uv',j['uv']); k.add('I',j['I'],'tri'); k.add('nor',j['nor']); k.add('far',j['far']); k.add('ring',j['ring'].astype(np.uint16)); k.add('dark',j['dark'])
     size=k.save(P+key+'.ears.bin'); C,S=(np.hstack([a[i] for a in pics]) for i in (0,1)); cv2.imwrite(P+key+'.ears-c.webp',C,[cv2.IMWRITE_WEBP_QUALITY,88]); cv2.imwrite(P+key+'.ears-n.webp',S,[cv2.IMWRITE_WEBP_QUALITY,84]); print(key,size,'bytes, the ears')
