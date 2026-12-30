@@ -93,6 +93,22 @@ test("a city is a city or nothing, and in the country it was said to be in or no
     assert.equal(find("country: Atlantis"), null);
 });
 
+test("a city the map's own list does not have is one whose name it writes, in the country it was said to be in", () => {
+    // The map's list has Moskva and Birmingham UK; what it writes is Moscow and Birmingham (PoliticalMap/towns.js).
+    const towns = { Moscow: { Russia: [37.61695, 55.751981] }, Kharkiv: { Ukraine: [1, 1] } };
+    const asked = [];
+    const map = { ...gazetteer, townIn: (list, name, country) => { asked.push(name); return list[name]?.[country] ?? null; } };
+    const at = (written, options) => findEventPlace(readEventPlace(written), map, options);
+    assert.deepEqual(at("city: Moscow, country: Russia", { towns }), { kind: "city", name: "Moscow", lng: 37.61695, lat: 55.75198 });
+    assert.equal(at("city: Moscow, country: France", { towns }), null);
+    assert.equal(at("city: Moscow, country: Russia"), null, "the list is not here");
+    // What the map's own list has is asked of it alone, and only cities are asked for.
+    asked.length = 0;
+    assert.deepEqual(at("city: Kharkiv, country: Ukraine", { towns }), { kind: "city", name: "Kharkiv", lng: 36.23, lat: 49.99 });
+    assert.equal(at("region: Moscow, country: Russia", { towns }), null);
+    assert.deepEqual(asked, []);
+});
+
 test("a territory is found as the land that belongs to it", () => {
     // (Its two regions, 50°W 64°N and 40°W 70°N, are one landmass: its middle by area, between them.)
     for (const written of ["country: Greenland", "region: Greenland"]) {
