@@ -53,6 +53,19 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Game/Space/land/way.js byItself.
+  {
+    id: "2027-01-landing-in-seconds",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "Landing no longer takes minutes",
+      items: [
+        "On a slow computer your ship now sets down within seconds of pressing Land, even where the picture stutters. It could take more than nine minutes.",
+        "Taking off, and getting out of your ship and in again, go just as quickly there.",
+      ],
+    }],
+  },
   // Game/Space/fly/pace.js, Game/Space/spaceView.js farSaid.
   {
     id: "2027-01-docking-in-seconds",
