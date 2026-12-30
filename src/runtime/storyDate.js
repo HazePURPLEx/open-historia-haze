@@ -19,20 +19,26 @@ const monthOf = (word) => {
   return MONTHS.findIndex((month) => month.startsWith(said)) + 1;
 };
 
+// A whole date however it is written ("2016-01-11", "2016/01/11", "Monday 11 January 2016", "January 11, 2016"), as the game writes one. "" for none,
+// for one without its year or before our era, and for one of figures alone that could be read two ways ("03/04/2016").
+export const dateWritten = (value) => {
+  const said = String(value ?? "").trim();
+  if (/\bBCE?\b/i.test(said)) return "";
+  const isoDate = said.match(/(\d{4})([-/.])(\d{1,2})\2(\d{1,2})/);
+  if (isoDate) return iso(isoDate[1], isoDate[3], isoDate[4]);
+  const dayFirst = said.match(/(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?([A-Za-z]{3,})\.?,?\s+(\d{3,4})/);
+  if (dayFirst && monthOf(dayFirst[2])) return iso(dayFirst[3], monthOf(dayFirst[2]), dayFirst[1]);
+  const monthFirst = said.match(/([A-Za-z]{3,})\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{3,4})/);
+  if (monthFirst && monthOf(monthFirst[1])) return iso(monthFirst[3], monthOf(monthFirst[1]), monthFirst[2]);
+  return "";
+};
 // The date a reply opens on: its first line in brackets, "[2016-01-11 | …]", "[Monday 11 January 2016 | …]" or
 // "[January 11, 2016 | …]". "" for none.
 export const storyDateOf = (text) => {
   const first = String(text ?? "").replace(/\r/g, "").trim().split("\n")[0] || "";
   const head = first.match(/^\s*\[([^\]|]{6,60})[|\]]/);
   if (!head) return "";
-  const said = head[1].trim();
-  const isoDate = said.match(/(\d{4})-(\d{1,2})-(\d{1,2})/);
-  if (isoDate) return iso(isoDate[1], isoDate[2], isoDate[3]);
-  const dayFirst = said.match(/(\d{1,2})(?:st|nd|rd|th)?\s+([A-Za-z]{3,})\.?,?\s+(\d{3,4})/);
-  if (dayFirst && monthOf(dayFirst[2])) return iso(dayFirst[3], monthOf(dayFirst[2]), dayFirst[1]);
-  const monthFirst = said.match(/([A-Za-z]{3,})\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{3,4})/);
-  if (monthFirst && monthOf(monthFirst[1])) return iso(monthFirst[3], monthOf(monthFirst[1]), monthFirst[2]);
-  return "";
+  return dateWritten(head[1]);
 };
 
 // The story's date where it is CATCH_UP_DAYS or more ahead of the clock: the newest Advisor reply's that opens on a
