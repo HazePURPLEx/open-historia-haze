@@ -130,7 +130,8 @@ export const withBattle = (world, player, { fight, result, ship = "" }, date) =>
   const money = won ? Math.round(Object.entries(theirs.downed).reduce((sum, [kind, many]) => sum + many * KINDS[kind].worth, 0) * ruleNumber(world, "b-left") * 1e6) : 0;
   const downed = [ours, theirs].flatMap((side) => Object.entries(side.downed).filter(([, many]) => many > 0).map(([kind, many]) => ({ party: side.party, ship: kind, many, ...(fight.vessel && side === theirs && kind === fight.sides[1].lead ? { vessel: fight.vessel } : {}) })));
   const row = { id, on: date, at: { world: fight.place, star: fight.star }, sides: [...fleets.map((one) => ({ party: ours.party, name: one.name, fleet: one.id, ships: warshipsIn(one.ships) })), ...(ship ? [{ party: YOU, vessel: ship, ships: {} }] : []), { party: theirs.party, name: theirs.name, ships: theirs.ships }], for: { what: fight.what, id: fight.id }, ...(fight.beside ? { beside: ours.party } : {}), won: won ? YOU : result.won, how: result.how, flew: Boolean(ship), ...(downed.length ? { downed } : {}), ...(result.hit.hard ? { hit: result.hit } : {}), ...(money ? { money } : {}) };
-  let next = withDropped(world, fight.fleets, ours.downed, date); if (money) next = withMoneyIn(next, player, { amount: money, text: `What was left of ${theirs.name}, at ${fight.at}`, date }).world;
+  const name = theirs.name === "Pirates" ? "the pirates" : theirs.name;
+  let next = withDropped(world, fight.fleets, ours.downed, date); if (money) next = withMoneyIn(next, player, { amount: money, text: `What was left of ${name}, at ${fight.at}`, date }).world;
   next = withAge(next, ({ battles }) => ({ battles: [...battles, row].slice(-KEPT) }));
   const wakes = ship && result.how === "beaten" ? wakesAt(next, fight.place, date, player) : null;
   return { world: wakes ? withWoken(next, wakes, date) : next, row, wakes: wakes && { ...wakes, lost: list(ageOf(next).pilot?.hold).length > 0 } };

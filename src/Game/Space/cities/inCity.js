@@ -6,6 +6,7 @@ import { surfacesReady } from "../human/surfaces.js";
 import { lightUp } from "../races/lightUp.js";
 import { wordsAt } from "../races/wordsAt.js";
 import { createNight } from "../talk/night.js";
+import { breath } from "../walk/breath.js";
 import { createWalker, EYE } from "../walk/walker.js";
 import { homesOf, looksAt, onFloor, placed, reachOf } from "./streets.js";
 
@@ -13,7 +14,7 @@ export const SEES = 65; const TALKS = 42, ROOM = 0.55, FACES = 1.45, NEAR = 2.4;
 
 /** `streets`: one of streets.js; `folk`: greatCities.js's; `looks(one)`: how somebody looks; `hour()`: what the clock says; `pull`: how hard that world pulls; `base`: where the scene maker keeps its people. */
 export const createInCity = async ({ canvas, streets, folk, looks, hour, pull, base, calm = false }) => {
-  await surfacesReady(); const city = await streets.made({ canvas }), { camera, all } = city, solid = city.solid(); let lit = hour(), talks = null, sees = SEES, shots = 0, gone = false, making = null; const head = new Vector3();
+  await surfacesReady(); const city = await streets.made({ canvas }); await breath(); const { camera, all } = city, solid = await city.solid(); await breath(); let lit = hour(), talks = null, sees = SEES, shots = 0, gone = false, making = null; const head = new Vector3();
   const night = createNight(city, { hour: lit, lamps: city.lamps, own: !streets.lit }), light = () => { if (!streets.lit) { night.at(lit); return; } city.hourAt?.(lit); night.dark(streets.dark?.(city) ?? 1); }; light(); city.set({ full: true });
   const rows = placed(folk, streets), { domes, under } = homesOf(streets), there = onFloor({ ...solid, step: (x, z) => city.ground(x, z) }, (x, z) => city.ground(x, z), (x, z) => domes[under(x, z)], reachOf(streets, rows));
   const people = createPeople({ scene: city.scene, base, city: { domes: [], ways: [], plots: [] }, air: { domes, ways: [], under, airAt: () => 1, chokes: () => 0, pull: () => [0, 0], stopped: (_, x, z) => ({ x, z }) }, solid: there, looks });
