@@ -65,11 +65,16 @@ export const hasRecordLines = (reply) => HAS_SOMETHING.test(withoutFences(reply)
 // By the tag alone, never by the label's words: GLM 5.3 wrote "Filed: " before every record line it gave, and none of
 // them was filed by the reply (a contract signed in the chat: HazePURPLEx, 2026-12-21).
 const LABELLED = new RegExp(`^([ \\t>]*)[*_]{0,2}[A-Za-z]{2,12}[*_]{0,2}:[*_]{0,2}[ \\t]*(?=${HAS_SOMETHING.source})`, "gim");
+// The tag with a colon after it ("[CHARACTER]: item add | …"), or the line as a row of a table, is that line too: the first was taken out of the
+// reply and filed nowhere, the second shown to him as it stood.
+const COLONED = new RegExp(`^([ \\t>*_-]*(?:${HAS_SOMETHING.source})[*_]{0,2}):[*_]{0,2}[ \\t]*(?=[A-Za-z])`, "gim");
+// (The tags have a group of their own, so the line is the second.)
+const IN_A_ROW = new RegExp(`^[ \\t]*\\|[ \\t]*(?=(?:${HAS_SOMETHING.source}))(.*?)[ \\t]*\\|?[ \\t]*$`, "gim");
 // (Outside ``` fences: a block is shown as it was written.)
 export const unlabelRecordLines = (reply) => {
   if (typeof reply !== "string") return reply;
   const { text, blocks } = withoutFences(reply);
-  return withFences(text.replace(LABELLED, "$1"), blocks);
+  return withFences(text.replace(LABELLED, "$1").replace(IN_A_ROW, "$2").replace(COLONED, "$1 "), blocks);
 };
 
 // A ``` fenced block is what the Advisor shows (an example of a line, an actions block), never a change: the readers
