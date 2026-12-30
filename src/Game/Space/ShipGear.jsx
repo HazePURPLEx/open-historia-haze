@@ -21,7 +21,7 @@ export function ShipGear({ world, when, said }) {
   const press = (does) => void said.write(does, () => setAt(null));
   return <section className="oh-ship-gear" aria-label="Weapons and armor">
     <small>Weapons and armor</small>
-    {!all.length ? <p className="oh-space-under">None yet. You find them where pirates were beaten, and space stations sell them.</p> : <>
+    {!all.length ? <p className="oh-space-under">None yet. Pirates leave some behind when you bring their ships down.</p> : <>
       <div className="oh-gear-places">{places.map(({ key, one, of }) => <button type="button" key={key} aria-expanded={at === key} style={one ? { "--grade": GRADES[one.grade].tint } : undefined} onClick={() => setAt(at === key ? null : key)}>{one ? <><WeaponSign kind={one.item} /><span><Named one={one} /></span></> : <span>{of === "armor" ? "No armor" : "Room for a weapon"}</span>}</button>)}</div>
       {place && <div className="oh-gear-list" ref={shown}>
         {here && <div className="oh-gear-one" style={{ "--grade": GRADES[here.grade].tint }}><WeaponSign kind={here.item} /><div><Named one={here} /><p>{GEAR[here.item].what}</p><p>{gearNumbers(here, strong)}</p></div><button type="button" disabled={said.busy} onClick={() => press((was) => withGearOff(was, here.id, when))}>Take off</button></div>}

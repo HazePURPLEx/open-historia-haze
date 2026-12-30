@@ -83,6 +83,46 @@ const NEW_UPDATES = [
       ],
     }],
   },
+  // Weapons and armor for the ship he flies himself (runtime/space/age/gear.js, Game/Space/fly/arsenal; docs/integration/worlds/ship-weapons.md).
+  {
+    id: "2027-01-arm-your-ship",
+    kind: "major",
+    date: "2026-12-30",
+    banners: [{
+      theme: "hardPoints",
+      scene: "weapons",
+      title: "Seven weapons for your ship",
+      lead: "Fit up to three of them beside your ship's own gun. In a battle, X or the wheel changes between them, and F or the right button fires. On a phone they have buttons of their own.",
+      sections: [
+        { heading: "Rail gun", icon: "swords", picture: "rail", items: ["Hold to charge, let go to fire. It goes through every ship in its line."] },
+        { heading: "Swarm missiles", icon: "swords", picture: "swarm", items: ["Hold to mark up to eight ships, let go, and each gets a missile."] },
+        { heading: "Scatter gun", icon: "swords", picture: "scatter", items: ["Sixteen hot pellets at once. Terrible close up, useless from afar."] },
+        { heading: "Mines", icon: "swords", picture: "mines", items: ["You drop them behind you, and they go after whoever comes near. Five can be out at once."] },
+        { heading: "Engine breaker", icon: "swords", picture: "breaker", items: ["Lightning that leaps from ship to ship, eats their shields and shuts engines and guns down for five seconds."] },
+        { heading: "Torpedo", icon: "swords", picture: "torpedo", items: ["One slow, heavy torpedo with a very large blast, for the largest ships."] },
+        { heading: "Gravity well", icon: "swords", picture: "well", items: ["It drags every ship near it into one heap for three seconds, then bursts."] },
+      ],
+    }, {
+      theme: "hardPoints",
+      scene: "armor",
+      title: "Armor for its hull",
+      lead: "One armor at a time, and you can change it whenever you like. Your weapons and armor are on the card of your own ship, under Fleets.",
+      sections: [
+        { heading: "Plate armor", icon: "wall", picture: "plate", items: ["Half as much hull again. Your ship turns a little slower."] },
+        { heading: "Charged armor", icon: "wall", picture: "charged", items: ["Half as much shield again."] },
+        { heading: "Mirror armor", icon: "wall", picture: "mirror", items: ["Beams do half the harm."] },
+        { heading: "Layered armor", icon: "wall", picture: "layered", items: ["Missiles, heavy shells and blasts do a third less."] },
+        { heading: "Mending armor", icon: "wall", picture: "mending", items: ["Your hull mends itself between hits."] },
+      ],
+      items: [
+        "What most of them are",
+        "A fifth stronger",
+        "Almost half as strong again, and quicker to load",
+        "Nearly twice as strong. Three in a hundred are like this",
+      ],
+      button: "To your ship",
+    }],
+  },
   // Game/Space/yearsGoing.css
   {
     id: "2027-01-months-in-space-to-read",

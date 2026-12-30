@@ -17,7 +17,7 @@ export const GRADES = row([
   { key: "fabled", name: "Fabled", more: 1.8, quick: 0.78, price: 12, odds: 3, tint: "#f0b54a" },
 ]);
 
-// `harm` is for a common one, in the numbers of a ship's hull (runtime/space/battleKinds.js), before the harm his own shots do more than others' (rule b-shots). `every`: seconds to load again. `price`: millions of pounds.
+// `harm` is for a common one, in the numbers of a ship's hull (runtime/space/battleKinds.js), before the harm his own shots do more than others' (rule b-shots). `every`: seconds to load again. `price`: thousands of credits (credits.js), the money of the markets in space.
 export const WEAPONS = row([
   { key: "rail", name: "Rail gun", many: "rail guns", what: "Hold to charge, let go to fire. It goes through everything in its line.", good: "Goes through a whole row of ships, a long way off", bad: "A moment to charge, and it has to be aimed exactly", price: 14, every: 3.5, harm: 130, charges: 1.3, reach: 1100 },
   { key: "swarm", name: "Swarm missiles", many: "swarm missiles", what: "Hold to mark up to eight ships, let go, and each gets a missile.", good: "Many small ships at once", bad: "Weak on large ships, slow to load", price: 12, every: 8, harm: 15, most: 8, marks: 0.16, quick: 250, lives: 5, reach: 700 },
@@ -48,8 +48,8 @@ export const fittedOf = (world) => { const all = gearOf(world), { weapons, armor
 export const isFitted = (world, id) => { const { weapons, armor } = fittedOf(world); return armor?.id === id || weapons.some((one) => one.id === id); };
 /** "Rare rail gun". */
 export const gearSaid = ({ item, grade }) => `${GRADES[grade].name} ${GEAR[item].name.toLowerCase()}`;
-/** What one costs new, in pounds. */
-export const gearPrice = ({ item, grade }) => Math.round(GEAR[item].price * GRADES[grade].price * 10) * 1e5;
+/** What one costs new, in credits. */
+export const gearPrice = ({ item, grade }) => Math.round(GEAR[item].price * GRADES[grade].price * 10) * 100;
 /** The numbers of one as good as it is: `harm` and `shields`, and how long it loads. */
 export const weaponNow = ({ item, grade }) => { const one = WEAPONS[item], { more, quick } = GRADES[grade]; return { ...one, grade, harm: one.harm * more, ...(one.shields ? { shields: one.shields * more } : {}), every: one.every * quick }; };
 export const armorNow = (one) => {
