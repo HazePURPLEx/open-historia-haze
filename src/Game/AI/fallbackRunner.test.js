@@ -363,6 +363,18 @@ test("when no entry can ever answer, the call says what is wrong with the first"
     assert.equal(describeUnavailable({ entries: [entry("a"), entry("b")], store, now: () => 0 }), error.message);
 });
 
+test("an AI that was never set up is said to be that, and one that was set up and refused is said first", async () => {
+    const said = (marks) => {
+        const store = createMemoryStateStore(), entries = marks.map((_, at) => entry("abc"[at]));
+        marks.forEach((unusable, at) => store.set("abc"[at], { unusable }));
+        return describeUnavailable({ entries, store, now: () => 0 });
+    };
+    assert.equal(said(["no API key"]), "There is no AI to answer yet: a has no API key. Put one in under Settings → AI.");
+    assert.equal(said(["no endpoint set"]), "There is no AI to answer yet: a has no server address. Put one in under Settings → AI.");
+    assert.equal(said(["no model set"]), "There is no AI to answer yet: a has no model chosen. Choose one in Settings → AI.");
+    assert.equal(said(["no API key", "key rejected (401)"]), "No model in your Fallback list can answer. b: key rejected (401). Fix it in Settings → AI.");
+});
+
 test("a switch is still announced when the call that found it then fails", async () => {
     const switches = [];
     await assert.rejects(runWithFallback({
