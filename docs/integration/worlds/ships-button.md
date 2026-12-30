@@ -24,10 +24,13 @@ None. A journey is written down as one sent from the map.
 
 ## Where it meets other work
 - `worlds/bars` (PR 86) has the other buttons of the bar. Ships comes after them.
-- `worlds/second-bar` sets `--oh-bars-up`; the window begins that much higher.
+- `worlds/second-bar` (PR 88) sets `--oh-bars-up`; the window begins that much higher. The two change the same lines of `Menu.jsx`: branch `worlds/ships-second-bar` has them put together, seen in the game.
 
 ## Tests
-TESTS
+- The full suite: 26 failures, all known on `try/editor` before this (22 language packs, institution translations, two on the list of rules, one on the skip's line). Everything else passes.
+- New: `whereTo.test.js`, 10 tests. ESLint: nothing new. The game builds.
+- Played in the game with the pretend AI, on a computer and at phone width, in an early save (2024, one ship) and a late one (2057, two ships and 13 fleets): sent a ship to a planet and to a star, came home, changed ship, sent a fleet to a base of his, took both back, unread events, a star out of reach.
+- AI requests: nothing added. No text for the AI is touched.
 
 ## Players see
 Update notice `2026-12-ships-on-the-bar`.
