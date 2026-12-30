@@ -53,6 +53,19 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Game/Space/hideout: cave, town, yard, build, light, ways, hide, rooms.
+  {
+    id: "2027-01-hideout-smoothly",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "The pirates' hideout opens smoothly",
+      items: [
+        "Going aboard the pirates' hideout made the game stand still again and again, twice for three seconds. Now it is made ready beside the picture you see, and the longest stop is a fifth of that.",
+        "What stands there is the same as before.",
+      ],
+    }],
+  },
   {
     id: "2026-12-told-in-full",
     kind: "minor",
