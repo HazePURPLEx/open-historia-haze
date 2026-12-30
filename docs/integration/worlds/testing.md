@@ -1,6 +1,6 @@
 # Long test games of 0.0.30: the faults
 
-Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newest state: 29 December 2026, 23:42 London.
+Played by the Worlds team, branch `worlds/testing`. Newest state: 30 December 2026, 03:20 London; the part for the 30th is below.
 
 - **Commit played:** the lag measured on `94874a0cc`. From 22:50 on `737a37053` (superweapons, space port, command room, two more worlds, horns and skin). From 22:06 `d97cb9184` (three more faces, Rise to Power as the only scenario). From 20:23 `80b65511f`, the big joined version with the new worlds and cities. From 19:25 `e134839c4` (the same but for word lists and a new face). From 17:30 `011d232a1` of `try/editor`. Before that `f547e7197`, on which faults 1 to 33 were found. Built with `npx vite build`, in Chromium at 1600 by 900, with the pretend AI, no graphics card.
 - **Game A:** a new game of Rise to Power from the start form, 1 January 2016, strength "Full power".
@@ -28,6 +28,33 @@ Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newe
 - **Played through:** see "Played, and right" at the end.
 - **Now:** the test games rest. No new game is begun.
 - **To go on from here:** build the commit, run `scripts/space-age/play/open.sh` with a folder of games of your own, and play as `docs/integration/space-age/next/playing.md` says.
+
+## 30 December: life on Earth, from 0.0.38 on (`29c335abc`, then `4a8820224`)
+
+Played again with one change: what is found is mended at once, in small pull requests. Pretend AI only.
+
+**Mended by us**
+- **52** (3) The Science, Business and phone pages counted a business before its launch without its wages and running costs. PR 104.
+- **53** (2) Leaving a ship at the very moment a flight ends threw "onEnd is not a function". PR 104.
+- **54** (2) Memories, on the phone and in Love life, stopped the game for 6 to 7 seconds with 150 people. Branch `worlds/life-mends-2`.
+- **55** (2) With Places open, each change of the world stopped the page for up to 3 seconds. The same branch.
+- **56** (3) A skip read every text of the phone hundreds of times over. The same branch.
+- **57** (3) The Games page, opened from Settings, showed an old day for the game he is in. The same branch.
+
+**Seen again and mended:** 33 (the bank's year and the skip agree, in four games).
+
+**Played, and right**
+- 26 games of random orders with skips and Undo: every sum of money adds up. One life from 2016 to 2060. Careless and broken answers from the AI: nothing is lost, the day stays. Export and import: the same game.
+- Every map and colouring, the cards of countries, Look back, both votes of 2016 with a count to watch and a stop half way, Undo four times, an evening in the bar.
+- The new bars at four sizes of window. Places: a pub with four drinks, a bank, a hotel for a week, a marker of his own.
+- Every button of You, Science, Actions, Power, People and Business: none does nothing. About 2,000 presses at random with skips between them: only fault 53.
+- A very full life (150 people, 40 businesses, 1,500 events, 4,200 texts): pages open in under half a second, the list of events, its search and all maps are quick.
+
+**For the owner to say (nothing was changed)**
+- A purchase told in the story for more than he has gives him the thing in full, and his money stops at £0.
+- The bank counts £1m a year of space research although it waits while he can't pay.
+- If the AI renames a country to a name that is taken, the whole skip is given up after the second try. Nothing is lost.
+- São Tomé stands after Syria in the list of countries. The sign of a war hides the name of Iraq. Notices of today carry the date 3 January 2027.
 
 ## Faults, worst first
 The numbers stay as they were given, so the order isn't 1, 2, 3.
