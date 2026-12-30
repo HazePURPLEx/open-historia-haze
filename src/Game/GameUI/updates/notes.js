@@ -57,7 +57,7 @@ const NEW_UPDATES = [
   {
     id: "2026-12-second-bar",
     kind: "minor",
-    date: "2026-12-30",
+    date: "2027-01-03",
     banners: [{
       title: "A second bar, and Love life",
       items: [
