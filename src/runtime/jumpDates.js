@@ -35,8 +35,6 @@ export const jumpDaysFor = (originDate, amount, unit) => {
   return days === null ? flat : days + Math.round(Math.max(0, months - whole) * 30);
 };
 
-// The whole calendar months from `originDate` to `days` later, or 0 where it isn't a number of them.
-export const calendarMonthsIn = (originDate, days) => {
-  const whole = Math.round(days / 30.44);
-  return whole >= 1 && diffGameDays(originDate, addGameMonths(originDate, whole)) === days ? whole : 0;
-};
+// The same length in days as the AI is told it, a month 30 and a year 365: "1 month" stays "1 month" to it whether it has
+// 28 days or 31, and 31 days typed in as days stay "31 days" (AI/jumpSegments.js formatDurationLabel).
+export const jumpDaysTold = (amount, unit) => Number(amount) * (DAYS_IN[unit] ?? 1);

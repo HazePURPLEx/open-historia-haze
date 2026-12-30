@@ -53,7 +53,7 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
-  // runtime/jumpDates.js (jumpDaysFor), GameUI/time.jsx, AI/jumpSegments.js
+  // runtime/jumpDates.js (jumpDaysFor), GameUI/time.jsx
   {
     id: "2026-12-months-by-the-calendar",
     kind: "minor",

@@ -10,7 +10,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-import { jumpDayStep, jumpTargetDate, calendarMonthsIn, jumpDaysFor } from "./jumpDates.js";
+import { jumpDayStep, jumpTargetDate, jumpDaysFor, jumpDaysTold } from "./jumpDates.js";
+import { formatDurationLabel, planJumpSegments } from "../Game/AI/jumpSegments.js";
 
 test("a skip moves the date by whole days counted, not by calendar months", () => {
   assert.equal(jumpTargetDate("2015-01-01", 30), "2015-01-31", "1 month is 30 days");
@@ -82,10 +83,10 @@ test("a month and a year go by the calendar", () => {
   assert.equal(jumpDaysFor("", 1, "months"), 30, "no date to count from");
 });
 
-test("a number of days is told as months only where the calendar says so", () => {
-  assert.equal(calendarMonthsIn("2016-01-01", 31), 1);
-  assert.equal(calendarMonthsIn("2016-02-01", 31), 0);
-  assert.equal(calendarMonthsIn("2016-02-01", 29), 1);
-  assert.equal(calendarMonthsIn("2016-01-01", 366), 12);
-  assert.equal(calendarMonthsIn("2016-01-01", 7), 0);
+test("the AI is told the length in the words it always was", () => {
+  assert.equal(formatDurationLabel(jumpDaysTold(1, "months")), "1 month");
+  assert.equal(formatDurationLabel(jumpDaysTold(1, "years")), "1 year");
+  assert.equal(formatDurationLabel(jumpDaysTold(31, "days")), "31 days");
+  for (const months of [4, 5, 6, 7, 8, 9, 10, 11, 12, 18, 24]) for (const from of ["2016-01-01", "2017-07-01", "2017-02-01"])
+    assert.equal(planJumpSegments(jumpDaysFor(from, months, "months")).length, planJumpSegments(jumpDaysTold(months, "months")).length, `${months} months from ${from}: as many requests as before`);
 });

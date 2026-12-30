@@ -23,9 +23,7 @@
 // jsonSalvage.js, providerErrors.js and geminiSchema.js — the arithmetic and the
 // merge rules are exactly what wants direct tests.
 
-import { addGameMonths, diffGameDays } from "../../runtime/gameDates.js";
 import { namedAction } from "../../runtime/hisActionLines.js";
-import { calendarMonthsIn } from "../../runtime/jumpDates.js";
 import { scaleEventRange } from "./worldDirection.js";
 
 const normalizeString = (value) => String(value ?? "").trim();
@@ -42,16 +40,10 @@ export const SEGMENT_TARGET_DAYS = 92;
 // Whole days per segment, as near equal as they divide. The remainder is spread
 // one day at a time from the front rather than dumped on the last segment, which
 // would leave a stub segment asking for a quarter's worth of events from a week.
-// A skip of whole calendar months from `from` is cut on them where they divide: a year is four times three months.
-export const planJumpSegments = (dateStep, from = "") => {
+export const planJumpSegments = (dateStep) => {
   const total = Math.max(0, Math.round(Number(dateStep) || 0));
   if (total <= 0) return [total];
   const count = Math.max(1, Math.round(total / SEGMENT_TARGET_DAYS));
-  const months = from ? calendarMonthsIn(from, total) : 0;
-  if (count > 1 && months && months % count === 0) {
-    const ends = Array.from({ length: count + 1 }, (_, index) => diffGameDays(from, addGameMonths(from, (months / count) * index)));
-    return ends.slice(1).map((end, index) => end - ends[index]);
-  }
   const base = Math.floor(total / count);
   let remainder = total - base * count;
   const spans = [];
@@ -91,17 +83,14 @@ export const lifeEventCountRangeForDays = (days) => {
 };
 
 // Human-readable label for the skipped span, used in the AI prompt. Collapses
-// whole-day counts into weeks/months/years where they divide evenly. With the
-// day it begins on, 28 to 31 days that are a month by the calendar are "1 month".
-export const formatDurationLabel = (days, from = "") => {
+// whole-day counts into weeks/months/years where they divide evenly.
+export const formatDurationLabel = (days) => {
   if (days < 1) {
     const hours = Math.max(1, Math.round(days * 24));
     return `${hours} hour${hours === 1 ? "" : "s"}`;
   }
   const whole = Math.round(days);
   const pluralize = (n, unit) => `${n} ${unit}${n === 1 ? "" : "s"}`;
-  const months = from ? calendarMonthsIn(from, whole) : 0;
-  if (months) return months % 12 === 0 ? pluralize(months / 12, "year") : pluralize(months, "month");
   if (whole % 365 === 0) return pluralize(whole / 365, "year");
   if (whole % 30 === 0) return pluralize(whole / 30, "month");
   if (whole % 7 === 0) return pluralize(whole / 7, "week");

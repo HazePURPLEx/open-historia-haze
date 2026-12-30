@@ -273,15 +273,3 @@ test("mergeSegmentPayloads carries every segment's ledger records through the me
   assert.equal(merged.agreementUpdates.length, 1);
   assert.equal(merged.events.length, 3);
 });
-
-test("a skip by the calendar keeps its words, and is cut on its months", () => {
-  assert.equal(formatDurationLabel(31, "2016-01-01"), "1 month");
-  assert.equal(formatDurationLabel(29, "2016-02-01"), "1 month");
-  assert.equal(formatDurationLabel(366, "2016-01-01"), "1 year");
-  assert.equal(formatDurationLabel(181, "2017-01-01"), "6 months");
-  assert.equal(formatDurationLabel(5, "2016-01-01"), "5 days");
-  assert.deepEqual(planJumpSegments(181, "2017-01-01"), [90, 91]);
-  assert.deepEqual(planJumpSegments(366, "2016-01-01"), [91, 91, 92, 92]);
-  assert.deepEqual(planJumpSegments(180, "2017-01-01"), planJumpSegments(180), "no whole months: as it was");
-  assert.equal(planJumpSegments(365).length, planJumpSegments(366, "2016-01-01").length, "and never more requests");
-});

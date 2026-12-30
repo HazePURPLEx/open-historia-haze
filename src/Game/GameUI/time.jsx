@@ -105,7 +105,7 @@ import { readPlayerAdvisorMessages } from "../../runtime/gameState.js";
 import { CHIEF_ADVISOR_THREAD, advisorMessagesFor } from "../../runtime/advisorThreads.js";
 import { MAP_SETTING_KEYS, getMapSettingDefaultOn, useMotionSetting } from "../../runtime/mapSettings.js";
 import { formatGameDateReadable, isGameDate, normalizeGameDate } from "../../runtime/gameDates.js";
-import { jumpDaysFor, jumpDayStep, jumpTargetDate } from "../../runtime/jumpDates.js";
+import { jumpDaysFor, jumpDaysTold, jumpDayStep, jumpTargetDate } from "../../runtime/jumpDates.js";
 import {
     MAP_CHANGE_KIND_LABELS,
     SHOW_EVENT_ON_TIMELINE,
@@ -1467,7 +1467,7 @@ const TimelineSkipPanel = ({
     const blocked = busy || sceneInProgress;
     const runCustomJump = () => {
         if (!Number.isFinite(customDays) || customDays <= 0 || blocked) return;
-        skipTo(customDays, () => onJump(customDays));
+        skipTo(customDays, () => onJump(customDays, jumpDaysTold(customValue, customUnit)));
     };
     // Where a custom jump would land, shown under the row the way every preset
     // shows its date (#718). A month and a year go by the calendar
@@ -1496,7 +1496,7 @@ const TimelineSkipPanel = ({
     const jumpOptions = [["6 hours", 6, "hours"], ["1 day", 1], ["3 days", 3], ["1 week", 7], ["1 month", 1, "months"], ["3 months", 3, "months"], ["6 months", 6, "months"], ["1 year", 1, "years"]]
         .map(([label, amount, unit = "days"]) => {
             const days = jumpDaysFor(currentDate, amount, unit);
-            return { label, days, sublabel: jumpLandingLabel(currentDate, lengthOf(days)) };
+            return { label, days, told: jumpDaysTold(amount, unit), sublabel: jumpLandingLabel(currentDate, lengthOf(days)) };
         });
     const firstStopped = stop ? jumpOptions.find((opt) => opt.days >= 1 && lengthOf(opt.days) < opt.days) : null;
 
@@ -1752,7 +1752,7 @@ const TimelineSkipPanel = ({
                 </div>
             )}
             <div className="oh-tl-join" style={{ background: "rgba(255,255,255,0.1)", height: "1.25rem", width: "2px" }} />
-            <JumpNode isLoading={blocked} opt={opt} onJump={(days) => skipTo(days, () => onJump(days))} />
+            <JumpNode isLoading={blocked} opt={opt} onJump={(days) => skipTo(days, () => onJump(days, opt.told))} />
             </React.Fragment>
         ))}
 
@@ -2757,7 +2757,7 @@ const DateWidget = ({
     // retryDirective: a whole skip run again from a turn held on the player's
     // events, telling the model what failed the first time.
     // `mode` "home": the Earth, stopped while he was in space, catches up with him (AI/spaceSkip.js startTheEarth); `fly`: once he is back on it.
-    const runJump = async (days, mode = "jump", { retryDirective = "", fly = false } = {}) => {
+    const runJump = async (days, mode = "jump", { told = days, retryDirective = "", fly = false } = {}) => {
         // A held turn's retry holds the controller too: a skip started under it
         // would run a second turn from the same pre-jump world, and the later
         // write would replace the earlier. The panel greys the buttons out
@@ -2853,6 +2853,7 @@ const DateWidget = ({
             ? await startTheEarth({ fly, signal: controller.signal, onProgress: showSkipPhase, onEvents })
             : await simulateTimelineJump({
                 days,
+                told,
                 retryDirective,
                 signal: controller.signal,
                 // What the skip is doing right now, in its own words
@@ -3268,7 +3269,7 @@ const DateWidget = ({
             events: (rerun.failures?.events ?? []).map((event) => event.title),
             orders: (rerun.failures?.orders ?? []).map((order) => order.title),
         });
-        await runJump(rerun.days, rerun.mode === "auto" ? "auto" : "jump", { retryDirective: rerun.directive });
+        await runJump(rerun.days, rerun.mode === "auto" ? "auto" : "jump", { told: rerun.told, retryDirective: rerun.directive });
     };
 
     const acceptModeSuggestion = () => {
@@ -4060,7 +4061,7 @@ const DateWidget = ({
         onApplyParked={applyHeldParked}
         onDiscardParked={discardHeldParked}
         parkedHeld={parkedHeld}
-        onJump={(days) => runJump(days, "jump")}
+        onJump={(days, told) => runJump(days, "jump", { told })}
         onRetryHeld={retryHeld}
         onRetryWholeSkip={retryWholeSkip}
         onUndo={runUndo}

@@ -33,7 +33,7 @@ test("a held turn's retry greys out every way of starting another turn", () => {
     assert.match(panel, /const busy = isLoading \|\| isRetryingHeld;/);
     assert.match(panel, /const blocked = busy \|\| sceneInProgress;/);
     // The duration buttons, Auto-jump and the custom amount all read `blocked`.
-    assert.match(panel, /<JumpNode isLoading=\{blocked\} opt=\{opt\} onJump=\{\(days\) => skipTo\(days, \(\) => onJump\(days\)\)\} \/>/);
+    assert.match(panel, /<JumpNode isLoading=\{blocked\} opt=\{opt\} onJump=\{\(days\) => skipTo\(days, \(\) => onJump\(days, opt\.told\)\)\} \/>/);
     // The question before a skip past a meeting goes with them: its own buttons start a turn too.
     assert.match(panel, /\{asking && !blocked && \(/);
     assert.match(panel, /if \(blocked\) \{\s*return;\s*\}\s*skipTo\(365, onAutoJump\);/);
