@@ -160,7 +160,7 @@ export class Pair {
       cross(t8, t5, t6); let sum = 0, all = 0; for (let i = -2; i <= 2; i += 1) { const a = i * .42, C = Math.cos(a), s = Math.sin(a); for (let c = 0; c < 3; c += 1) t7[c] = p[c] + (t6[c] * C + t8[c] * s) * long + n[c] * A.thick; const tip = hinge(T.cover.depth(t7, null, skip, .03) + .012, .006); for (let c = 0; c < 3; c += 1) t7[c] = p[c] + (t6[c] * C + t8[c] * s) * long * .6 + n[c] * A.thick; const mid = hinge(T.cover.depth(t7, null, skip, .03) + .012, .006), w = Math.exp(-(tip * tip + mid * mid * 2) * 6000 - i * i * .35); sum += w; all += w * a; } { const a = all / sum, C = Math.cos(a), s = Math.sin(a); for (let c = 0; c < 3; c += 1) t6[c] = t6[c] * C + t8[c] * s; } level(); mul(t5, n, -1);
       for (let i = 0; i < 2; i += 1) { addMul(t7, p, t6, long * .6); addMul(t7, t7, n, out + A.thick); const tip = hinge(T.cover.depth(t7, null, skip, .03) + .012, .006); addMul(t7, p, t6, -back); addMul(t7, t7, n, out + A.thick); const heel = hinge(T.cover.depth(t7, null, skip, .03) + .02, .006); if (tip + heel <= 0) break; const a = clamp((tip - heel) / (long * .6 + back), -.3, .3), C = Math.cos(a), s = Math.sin(a); out += tip * back / (long * .6 + back) + heel * long * .6 / (long * .6 + back); put(t7, t6); for (let c = 0; c < 3; c += 1) { t6[c] = t7[c] * C - t5[c] * s; t5[c] = t5[c] * C + t7[c] * s; } } }
     addMul(to, p, n, A.thick - (S.sink || 0) + Math.min(out, .06)); addMul(to, to, t6, -A.handLong * (S.reach ?? .74)); axes(q1, t6, t5); qmul(turn, q1, A.bh); }
-  arms(asked) {
+  *arming(asked) {
     const links = this.withArms ||= []; links.length = 0; for (const l of asked) { links.push(l); if (l.arms && l.w > 0) for (const h of l.arms) { h.w = l.w; links.push(h); } }
     const kinds = this.handLinks ||= [[[], []], [[], []]]; for (const a of kinds) for (const h of a) h.length = 0; let late = false;
     for (const l of links) { if (l.w <= 0) continue; const k = kindOf(l.key); if (k === 20) { kinds[l.who][l.k].push(l); kinds[1 - l.who][l.other].push(l); late = true; } else if (k === 21) { kinds[l.who][l.k].push(l); if (SPOTS[l.key]?.late) late = true; } else if (k === 22) kinds[l.who][l.k].push(l); else if (k === 4) { kinds[1 - l.who][l.side > 0 ? 0 : 1].push(l); } }
@@ -174,7 +174,7 @@ export class Pair {
     for (let b = 0; b < 2; b += 1) for (let k = 0; k < 2; k += 1) if (this.track && !this.track.look) this.bendTo(b, k, this.track.point[b][k]); else if (this.track && !this.goWide(b, k)) { if (this.before?.on) this.elbowNow[b][k] = this.before.point[b][k]; if (this.handLinks[b][k].length) { this.aim(b, k, 1); this.elbows(b, k); this.elbowNow[b][k] = this.chosen[b][k]; this.aim(b, k, 1); } this.elbows(b, k); }
     // A hand on an arm goes to where that arm is now that its elbow points where it does. (One round the shoulders lies too high up for that to matter.)
     if (this.track) for (let b = 0; b < 2; b += 1) for (let k = 0; k < 2; k += 1) if (kinds[b][k].some((l) => l.w > 0 && /^(own)?arm$|^elbow$/.test(l.key) && !this.folded(b, k, l))) { this.aim(b, k, 1); this.bendTo(b, k, this.track.look ? this.chosen[b][k] : this.track.point[b][k]); }
-    if (!this.track) { this.settle(); for (let b = 0; b < 2; b += 1) for (let k = 0; k < 2; k += 1) if (this.outOf(b, k, t8, true)) { add(this.wrists[b][k], this.wrists[b][k], t8); this.bendTo(b, k, this.chosen[b][k]); } }
+    if (!this.track) { yield* this.settling(); for (let b = 0; b < 2; b += 1) for (let k = 0; k < 2; k += 1) if (this.outOf(b, k, t8, true)) { add(this.wrists[b][k], this.wrists[b][k], t8); this.bendTo(b, k, this.chosen[b][k]); } }
     if (!this.track || this.track.look) for (let b = 0; b < 2; b += 1) for (let k = 0; k < 2; k += 1) if (!kinds[b][k].length && !this.free[b][k]) this.offThigh(b, k);
     for (let b = 0; b < 2; b += 1) for (let k = 0; k < 2; k += 1) { if (this.track?.fing) this.fing[b][k].set(this.track.fing[b][k]); else { this.touch(b, k); if (!this.track && this.outOf(b, k, t8, true)) for (let j = 0; j < 15; j += 1) this.fing[b][k][j] += this.closed[j]; } { const B = this.b[b]; qput((B.bare ||= [q4(), q4()])[k], B.L[B.a[k].fingers[0]]); } for (let f = 0; f < 5; f += 1) { this.bow(this.b[b], this.b[b].a[k], f, this.fing[b][k]); this.b[b].digit(k, f, this.ends ||= [v3(), v3(), v3()]); } }
   }
@@ -219,13 +219,14 @@ export class Pair {
   // Where the arms of a pose go: each in turn tries the places round about the one that was asked, every way its elbow can point, and takes the one
   // where nothing is inside anything and the hand is nearest to where it was wanted. Twice, as each is in the others' way. The places are kept with
   // the links, so that playing never has to look for them again.
-  settle() {
+  *settling() {
     for (let n = 0; n < 2; n += 1) for (let b = 0; b < 2; b += 1) for (let k = 0; k < 2; k += 1) {
+      yield;
       const list = this.handLinks[b][k]; if ((this.fixed && this.fixed[0] === b && this.fixed[1] === k) || !list.length) { if (!list.length && this.asLaid > .5) this.chosen[b][k] = this.swung[b][k]; else if (n || this.together) this.elbows(b, k); if (list.length) for (let i = 0; i < 2; i += 1) { this.elbowNow[b][k] = this.chosen[b][k]; this.aim(b, k, 1); this.elbows(b, k); } continue; } const l = list.find((o) => o.w > .5 && o.who === b && o.k === k && !o.own && TRIES[o.key]);
       if (l && !n && SIDED.test(l.key)) { if (!l.round) { l.round = null; this.hint(l); l.round = sideOf(this.b[1 - b], this.b[b].sh[k]) < 0 ? -1 : 1; } l.side_ = l.round; } if (!n) { this.b[b].bent[k] = false; this.elbowNow[b][k] = this.swung[b][k]; } this.again(b, k); if (!l) continue;
       const far = () => ((l.slip || 0) / 78) ** 2 * .02 + ((l.du || 0) ** 2 + (l.dv || 0) ** 2) * .012 + (l.side_ && l.round !== l.side_ ? .5 : 0); let best = this.cost + far(); if (this.cost < .02) { this.again(b, k); continue; } let has = [l.slip || 0, l.du || 0, l.dv || 0, l.round, this.chosen[b][k]]; const put_ = (t) => { l.slip = t[0]; l.du = t[1]; l.dv = t[2]; l.round = t[3]; };
       // (Nearest first; the first that is clear will do, and the other way round them only when this way there is none.)
-      for (const side of l.side_ ? [l.side_, -l.side_] : [l.round]) { for (const t of TRIES[l.key]) { put_([t[0], t[1], t[2], side]); if (far() >= best) break; this.b[b].bent[k] = false; this.elbowNow[b][k] = this.swung[b][k]; this.aim(b, k, 0); this.quick(b, k); this.elbowNow[b][k] = this.chosen[b][k]; this.aim(b, k, 1); this.quick(b, k); const c = this.cost + far(); if (this.tell) this.tell(b, k, [...t, side], c); if (c < best - 1e-9) { best = c; has = [t[0], t[1], t[2], side, this.chosen[b][k]]; if (this.cost < .02) break; } } if (best < .1) break; }
+      for (const side of l.side_ ? [l.side_, -l.side_] : [l.round]) { for (const t of TRIES[l.key]) { put_([t[0], t[1], t[2], side]); if (far() >= best) break; yield; this.b[b].bent[k] = false; this.elbowNow[b][k] = this.swung[b][k]; this.aim(b, k, 0); this.quick(b, k); this.elbowNow[b][k] = this.chosen[b][k]; this.aim(b, k, 1); this.quick(b, k); const c = this.cost + far(); if (this.tell) this.tell(b, k, [...t, side], c); if (c < best - 1e-9) { best = c; has = [t[0], t[1], t[2], side, this.chosen[b][k]]; if (this.cost < .02) break; } } if (best < .1) break; }
       put_(has); this.elbowNow[b][k] = has[4]; this.again(b, k); this.again(b, k); }
   }
   // The best way for an elbow, roughly: for looking through many places.
@@ -346,7 +347,9 @@ export class Pair {
   // What each of them feels pressing on their clothes, for whoever draws them (press.js).
   felt() { for (let b = 0; b < 2; b += 1) { const p = this.b[b].person; if (p?.press) pressAll(p.press, this, b); } }
 
-  run(links = this.links) {
+  run(links) { for (const _ of this.running(links)); }
+  /** The same a little at a time: next() until it is done, with nothing else asked of the two meanwhile. */
+  *running(links = this.links) {
     if (!this.track) for (const b of this.b) b.quick = 0;
     // (Somebody who isn't there holds nobody, and nobody holds them.)
     const [A, B] = this.b, alone = this.gone[0] === 1 || this.gone[1] === 1; if (alone && links.some((l) => !l.own)) links = links.filter((l) => l.own); this.links = links; for (const b of this.b) { b.kneeWas ||= [v3(), v3()]; }
@@ -355,7 +358,7 @@ export class Pair {
     if (links.some(onLimb)) for (let i = 0; i < 2; i += 1) { const b = this.b[i]; b.x.set(this.base[i]); b.trunk(); for (let k = 0; k < 2; k += 1) { b.leg(k); put(b.kneeWas[k], b.knee[k]); b.handGoal(t8, k); put(this.wrists[i][k], t8); b.arm(k, this.wrists[i][k]); } }
     // (A place on an arm or a knee goes with the body it is on while the two are worked out.)
     for (const l of links) if (l.w > 0 && kindOf(l.key) === 21 && !l.own && (SPOTS[l.key].late || l.key === "knee")) { const Q = this.b[1 - l.who], i = l.key === "knee" ? 0 : 5; (this.hint(l), SPOTS[l.key].at(Q, l.side, l.u, l.v, this.b[l.who].sh[l.k], pb, na, this.b[l.who].a[l.k].len)); sub(t8, pb, Q.P[i]); l.near ||= v3(); unspin(l.near, Q.Q[i], t8); }
-    this.trunks(links); this.above(); this.legs(); if (this.together && !this.feetGive && (!this.track || this.track.look)) this.easeApart(); this.arms(links); this.lipGap = dist(A.lips, B.lips); this.sight(0); this.sight(1); }
+    this.trunks(links); this.above(); this.legs(); if (this.together && !this.feetGive && (!this.track || this.track.look)) this.easeApart(); yield* this.arming(links); this.lipGap = dist(A.lips, B.lips); this.sight(0); this.sight(1); }
 }
 // A link that is coming or going pulls lightly; only when it is whole does it hold for certain.
 const grip = (w) => w * w * w, onLimb = (l) => l.w > 0 && (l.key === "lap" || l.key === "knee" || SPOTS[l.key]?.late), isLap = (l) => l.key === "lap" && l.w > 0, PALM = { shape: "flat" }, FOLDED = { shape: "wrap", reach: .62 };
