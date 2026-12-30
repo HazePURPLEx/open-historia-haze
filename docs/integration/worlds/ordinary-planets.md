@@ -140,3 +140,25 @@ Branch `worlds/solid-trunks`. The trunks of the three new trees stop somebody wh
 - **Nobody is shut in.** `clear` goes on until he is free of every rock and trunk, up to six times. In 24 of the thickest woods that can come up, with rocks between, no spot he can stand on is cut off from the rest (`walk/scatter.test.js` keeps six of them).
 - **One set down right on him.** After some kilometres on foot all is counted from another place and the woods round him are others. If he then stands deep in a trunk or a rock he is put beside it (`inside`, and `freed` in `land/scene.js`). For rocks that was a way to get stuck before.
 - **Cost**: asking where he can stand takes about 4 millionths of a second in a thick wood, no more than before.
+
+## The same land from far and near, 30 Dec
+
+Branch `worlds/same-land-from-afar`. On the way down the land changed its shape. Two causes, on two kinds of worlds.
+
+**Lava (Venus, the molten worlds).** Near the ground the lava lay in level steps of 5 m with banks between, as a swamp does, and far off it did not: so ridges rose out of a lake. Its crust was drawn from cells of 5 m with black rafts near by, and nearly plain from high up: so it went over into a leopard's coat, with speckles between.
+
+- `bogged` in `open/bog.js`: lava lies on the land's own slope, at any fineness. `cracked` gives `dale` as well, how much a place lies in the dale of a wide river; there `open/height.js` keeps only the longest swells of the hills.
+- `melt` in `walk/lava.js` is the one surface, from the air (`RIVERS_FAR` in `open/lines.js`) and from the bank, counted from the same spot of the globe. `px` says how much of it a point of the picture covers: what is smaller than that is there with its mean.
+
+**Every other world.** A piece of ground gives way to four finer ones. Each knew how to sink to where the coarser one lay, but only between the coarser one's points: whatever shape the finer ground has and the coarser has not (`fine` in `open/height.js`, `landforms.js`, `canyons.js`) stood there from one picture to the next, and the light on it too. Greatest jumps in dots of a picture 1,710 wide: Aurora 46, dirty ice 41, dark water 21, blue glaciers and cracked shell 19 and 17; the light turned by 60 to 80 degrees.
+
+- `makePiece` in `open/tiles.js` asks what the coarser piece really has, and keeps its lean in `was`. The vertex program of `open/scene.js` goes from the one to the other between 0.96 and 0.7 of the piece's range (before 0.78). The jump is 0 now, in height and in light, on all kinds; `open/ordinary.test.js` keeps watch.
+- The great blades of ice and slate are there from 2.4 times their finest spacing on (before 5), towers in canyons where the points lie 130 m apart (before 60), wide crevasses a little earlier: what is there early is small when it comes.
+
+Worlds of columns, with edges of their own (`onto`) and measured ones (the Earth, Mars) are as they were.
+
+Cost: a piece takes about a quarter longer to make, in the worker and not in the picture (9.9 and 12.5 ms), and 10 KB more on the graphics card. As many triangles and pieces as before. A picture of Venus without a graphics card, before and after: from 2.5 km 2,983 and 2,903 ms, from 600 m 2,457 and 2,406, from 120 m 3,102 and 3,137 (measured before the last two mends below; after them, from 120 m, 4 to 7 in 100 slower than before).
+
+Two things came to light once the lava was smooth: dark dotted lines where pieces meet (`walk/groundLook.js` took the hanging edge of a piece for a steep bank; only frozen plates need that now), and a speckled bed where lava has no surface of its own near by (`under_` in `open/lines.js`).
+
+Left: narrow crevasses can't be shown before the points lie close enough. They open slowly now, between about 1.5 and 0.7 km.
