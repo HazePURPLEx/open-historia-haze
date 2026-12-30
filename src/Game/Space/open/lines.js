@@ -14,9 +14,9 @@ float middle_(int apart){int b=10000000/apart+1,t=apart*10,e=500000000/t+1;ivec3
 // How much of a river lies under a point of the picture. A line is never narrower than such a point, and then as strong as it is wide.
 const RIVER = `{float off_=smoothstep(200.,340.,off);if(off_>0.){vec4 to_=vec4(${RIVERS.map(([apart]) => `middle_(${apart})`).join(",")}),half_=mix(${four(RIVERS.map(([, narrow]) => narrow))},${four(RIVERS.map(([apart]) => apart * 0.17))},vRill.x),px=clamp(fwidth(to_),vec4(.05),vec4(400.));
   vec4 line=smoothstep(half_+px*.8,max(half_-px*.8,vec4(0.)),abs(to_)+(mid.r+fine.g-1.)*min(half_*.35,vec4(5.)))/(1.+px/half_);float river=max(max(line.x,line.y),max(line.z,line.w))*smoothstep(.16,.05,steep)*smoothstep(.70,.86,vRill.y);`;
-/** In the ground's sums: how much each point glows, from where the lava's own surface goes. It is the same surface (walk/lava.js `melt`), in the same place. */
+/** In the ground's sums: how much each point glows, from where the lava's own surface goes. It is the same surface (walk/lava.js `melt`), in the same place. (Where two pieces of the ground meet, the graphics card takes a point for far larger than it is: so its size has a limit, by how far off it is and from how low he looks at it.) */
 export const RIVERS_FAR = `${RIVER}
-  river_=river*off_*smoothstep(9.,2.5,max(length(gx),length(gy)));lit_=mix(lit_,river*melt(g+${RUNS},max(length(gx),length(gy)),river*off_),off_);}}`;
+  river_=river*off_*smoothstep(9.,2.5,max(length(gx),length(gy)));lit_=mix(lit_,river*melt(g+${RUNS},min(max(length(gx),length(gy)),off*.003/max(.06,dot(normalize(cameraPosition-vAt),N))),river*off_),off_);}}`;
 /** The same for a frozen sea (walk/ice.js, plates.js): the cracks of clear ice between its plates, and the shade of the walls where they meet. */
 export const CRACKS_FAR = `{float off_=smoothstep(200.,340.,off);if(off_>0.){vec2 torn=torn_(vRill.x,mid.r+fine.g-1.)*smoothstep(.35,.75,vRill.y);
   ice_=mix(ice_,torn.x*.92,off_);clear_=mix(clear_,mix(beach,leaf,.30+.55*smoothstep(.35,.65,mid.r*.5+wide.r*.5)),off_*smoothstep(300.,1200.,off));wet_*=1.-off_;lit_=mix(lit_,torn.x*.5,off_);c=mix(c,cliff,torn.y*.55*off_*(1.-ice_));}}`;

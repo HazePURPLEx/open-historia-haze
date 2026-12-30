@@ -43,7 +43,7 @@ export const groundStuff = (all, look, { vertex = "", head = "", uniforms = {}, 
       vec4 tiny=texture2D(grain,g*.9),fine=texture2D(grain,g*.17+.3),mid=texture2D(grain,g*.021+.1),wide=texture2D(grain,g*.0031+.6),vast=texture2D(grain,g*.00043+.2);
       vec3 N=normalize(vOut);float steep=1.-N.y,loose=smoothstep(.34,.66,wide.r*.45+mid.r*.35+vast.r*.2)*smoothstep(.16,.03,steep);
       // (A bank between two steps can be steeper than its points know: there it is rock, or its grain would be drawn out into stripes.)
-      ${lava || ice ? "steep=max(steep,.8-.8*abs(normalize(cross(dFdx(vAt),dFdy(vAt))).y));" : ""}
+      ${ice ? "steep=max(steep,.8-.8*abs(normalize(cross(dFdx(vAt),dFdy(vAt))).y));" : ""}
       // What lies there, up close: sand in the hollows, a crust with small stones between, gravel in patches and below what is steep. Where two meet, the higher grains of one stand out of the other.
       float luck=texture2D(grain,g*.13+.55).g,patch_=smoothstep(.47,.66,texture2D(grain,g*.0123+.7).r*.62+mid.g*.23+fine.b*.15+steep*.6);vec4 sandy=vec4(0.,0.,1.,.5),crusty=sandy,stony=sandy;if(off<220.){if(loose>.05)sandy=strewn(g,gx,gy,.4,0.,luck);if(loose<.95)crusty=strewn(g,gx,gy,.4,1.,luck);if(patch_>.05)stony=strewn(g,gx,gy,.5,2.,luck);}
       // (That is seen from close by. From high up they run into each other, or the land would be blotched in two colours.)
