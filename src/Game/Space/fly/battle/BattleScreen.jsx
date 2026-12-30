@@ -51,6 +51,8 @@ export default function BattleScreen({ ref, fight, world, place, craft, name, ow
   const [trigger] = useState(createTrigger);
   const say = useCallback((words, seconds = 3) => { called.current = seconds; setCall(words); }, []);
   useEffect(() => { holdTime(); return goOn; }, []);
+  // (What a found weapon does is read for a while, then it is out of the way of his flying. The card at the end has it again.)
+  useEffect(() => { if (!found) return undefined; const clock = window.setTimeout(() => setFound(null), 10000); return () => window.clearTimeout(clock); }, [found]);
   useImperativeHandle(ref, () => ({ escape: () => { if (latest.current.stage === "gather") { if (!latest.current.asks) gather.current?.(); } else if (["fly", "above"].includes(latest.current.stage)) { held.current = {}; setAsks((had) => !had); } else if (latest.current.stage === "none") latest.current.onAway(); } }), []);
 
   // --- The picture
