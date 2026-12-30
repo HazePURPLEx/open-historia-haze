@@ -264,6 +264,7 @@ def flagship():
     deckline(flat((4.32, -12, 1.0), (4.32, 14, 1.0), (4.24, 14, 1.4), (4.24, -12, 1.4)), 60, 1, .5)
     # Beds for its guns, and what lies along its back and under its belly.
     for x, z, y, k in ((1.6, -15, 4.02, 1), (-1.8, -9.5, 4.18, 1), (1.4, -4, 4.4, 1), (0, -8, -4.1, -1), (1, 1.5, -5.05, -1), (-1.2, 10, -5.15, -1)): lump(x, -z, y, 2.0, 2.2, .3, "deep", th=.07, cut=.28)
+    for x, z, y, low in ((0, -8, -3.7, -5.1), (1, 1.5, -4.7, -5.4)): block(x, -z, (y + low) / 2, 1.5, 1.8, y - low, "burnt", .12); b.FAR or [block(x + s * .8, -z + q, (y + low) / 2, .16, .3, y - low, "steel", .04) for s in (1, -1) for q in (-.6, .6)]  # (what holds the two guns that stand away from its belly)
     for x, z, w, l, m, r in ((-.3, -12.4, 2.6, 2.0, "side", 0), (.2, -6.8, 3.0, 1.8, "ochre", 0), (-.2, 1.6, 3.2, 2.2, "side", 0), (-1.6, -1.4, 1.5, 2.6, "dark", 8), (1.7, 4.4, 1.4, 3.0, "rust", 0), (2.0, -9.2, .9, 2.6, "dark", 7), (-1.7, -15.4, 1.3, 2.4, "burnt", 6), (2.2, 18.2, 1.6, 3.4, "dark", 8)): lump(x, -z, float(np.interp(z, [-18, -10, -2, 14, 22], [3.95, 4.2, 4.45, 4.35, 3.65])) + .08, w, l, .3, m, None if r or m == "side" else "steel", r, .08, tilt=-5 if z > 14 else 0)
     if not b.FAR:
         for x, m, r in ((.95, "burnt", .12), (.62, "steel", .08), (-2.2, "steel", .10), (2.45, "rust", .10)): pipe([(x, 16.8, 3.75), (x, 10, 4.3), (x, 2, 4.52), (x, -6, 4.48)], r, m, 5); [block(x, y, float(np.interp(-y, [-18, -10, -2, 6], [4.0, 4.28, 4.5, 4.46])), .5, .26, .26, "steel", .03) for y in (14, 9, 5.4, .2, -4)]
