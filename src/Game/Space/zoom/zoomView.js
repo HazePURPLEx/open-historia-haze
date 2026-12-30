@@ -39,6 +39,7 @@ import { RING } from "../works/real/ring.js";
 import { darkUnder, GREAT_FROM, HOLES, holeNamed, holeSize, holeUnder, LIGHT_WIDE, NEAREST, offIt } from "./holes.js";
 import { ODD_SUNS } from "./oddSuns.js";
 import { LIGHT, createStars } from "./sky.js";
+import { createOwed, STEP } from "./owed.js";
 import { ACTED } from "../weapons/acts.js";
 import { createActsOn } from "../weapons/drawActs.js";
 import { eased, hopsBegun, lastsFor, wayAt } from "../weapons/flights.js";
@@ -406,26 +407,31 @@ export const createZoom = (box, { still = () => false, onTell = () => {}, onPick
   const label = (list) => { const put = [...covers]; let n = 0; plate = null; starNames = []; for (const one of list) { if (n >= tags.length) break; if (one.seen < 0.12) continue; const wide = one.name.length * 7.9 + 12; if (!(one.x > -wide && one.x < W + wide && one.y > -40 && one.y < H)) continue; const held = put.slice(0, one.must ? covers.length : put.length), box_ = (one.also || [0]).map((down) => [one.x - wide / 2, one.y + down, one.x + wide / 2, one.y + down + (one.bars ? 38 : 21)]).find((its) => !held.some((b) => b[0] < its[2] && b[2] > its[0] && b[1] < its[3] && b[3] > its[1])); if (!box_) continue; put.push(box_); if (one.plate) plate = box_; if (one.star) starNames.push({ one: one.star, box: box_ }); const tag = tags[n]; const what = one.name + (one.bars || ""); if (tag.dataset.what !== what) { tag.dataset.what = what; tag.textContent = one.name; if (one.bars) { tag.append(small(one.bars)); } } tag.className = one.sign ? `sign ${one.sign}` : one.plate ? "plate" : one.red ? "red" : one.gold || one.bars ? "gold" : one.soft ? "soft" : ""; tag.style.color = one.colour || ""; tag.style.opacity = one.seen; tag.style.transform = `translate(${one.x.toFixed(1)}px,${box_[1].toFixed(1)}px) translateX(-50%)`; n += 1; } for (; n < tags.length; n += 1) tags[n].style.opacity = 0; };
 
   // --- One picture ------------------------------------------------------------------------------------------------------------------------------------
-  let shown = -1e9; const WORKING = 250; let preparing = false, drawable = false; const ripe = () => { if (!preparing) { preparing = true; void Promise.all([galaxy.ready, sky.prepare()]).then(() => { drawable = true; }); } return drawable && globe.ready(); };
+  let shown = -1e9; const WORKING = 250, owed = createOwed(); let preparing = false, drawable = false; const ripe = () => { if (!preparing) { preparing = true; void Promise.all([galaxy.ready, sky.prepare()]).then(() => { drawable = true; }); } return drawable && globe.ready(); };
   const draw = (time) => {
     if (gone) return; frame = requestAnimationFrame(draw);
     // (While days are being worked out the picture gives way to them: four a second, unless he moves it himself. How it runs meanwhile says nothing of his computer.)
     const working = isSimulationBusy(); if (working && ready && !hand && !drift && !fly.length && Math.abs(aim - now.l) < 1e-3 && time - shown < WORKING) return; shown = time;
-    const gap = last ? Math.min(60, time - last) : 16; if (last) { pace.push(time - last); if (pace.length > 90) pace.shift(); tellPace(time - last, working || !ready || jobs.length > 0 || Boolean(asked && !ground)); } last = time;
+    const real = last ? time - last : 16, gap = Math.min(STEP, real); if (last) { pace.push(time - last); if (pace.length > 90) pace.shift(); tellPace(time - last, working || !ready || jobs.length > 0 || Boolean(asked && !ground)); } last = time;
     // (Coming up from the Earth's map he waits, still looking at that, till the Earth's own pictures are here.)
     const can = ready || ripe(); if (!ready && rising) { if (rising === 1) rising = time; if (!maps.has(ball?.key) && time - rising < 6000) { void dressAll(); return; } }
     // (Nothing is drawn before the graphics card has ready what it is drawn with. On Windows that takes seconds the first time, and the whole game would stand still for them.)
     if (!can) return;
-    paint(gap); if (!ready) { ready = true; if (rising) rose = carried = performance.now(); onReady(); }
+    paint(gap, owed(real)); if (!ready) { ready = true; if (rising) rose = carried = performance.now(); onReady(); }
   };
-  const paint = (gap) => {
-    day += gap / 1000; step(); flyOn(gap); breakOn(gap); actOn(gap);
+  // How he comes nearer or goes farther, a step of time on.
+  const nearer = (gap) => {
     // The distance follows his hand; the middle goes with it.
     const before = Math.exp(now.l), flying = Boolean(drift), wait = flying && fly[0]?.l !== undefined && !fly[0].up && aim < now.l && Math.hypot(drift.x, drift.y) > before * 0.9, want = wait ? 0 : (aim - now.l) * (1 - Math.exp(-gap / (flying ? 260 : 105))), most = gap * (flying ? 0.0052 : 0.02); now.l += clamp(want, -most, most); if (Math.abs(aim - now.l) < 1e-4) now.l = aim;
     const far = Math.exp(now.l);
     if (flying && fly[0]?.up) { const c = middle(now.l); drift = { x: now.x - c.x, y: now.y - c.y }; if (Math.abs(aim - now.l) < 0.35) fly.shift(); }
     else if (flying) { const k = Math.min(Math.exp(-gap / 230), far / before); drift.x *= k; drift.y *= k; const c = middle(now.l); now.x = c.x + drift.x; now.y = c.y + drift.y; if (Math.hypot(drift.x, drift.y) < far * 0.004 || (fly[0]?.l !== undefined && Math.abs(aim - now.l) < 0.02)) { if (fly.length > 1 && (fly[0].l === undefined || Math.abs(aim - now.l) < 0.35)) { fly.shift(); } else if (fly.length <= 1 && Math.abs(aim - now.l) < 0.002) letGo(); } }
     else { const m = line ? onLine(far) : middle(now.l); if (line) { const was = onLine(before); now.x += m.x - was.x; now.y += m.y - was.y; } const pull = 1 - Math.exp(-gap / 70); now.x += (m.x - now.x) * pull; now.y += (m.y - now.y) * pull; const near = Math.hypot(m.x - now.x, m.y - now.y); if (near > far * 0.5) { const k = (far * 0.5) / near; now.x = m.x - (m.x - now.x) * k; now.y = m.y - (m.y - now.y) * k; } }
+  };
+  // (`more`: what a slow computer still owes the way to a place, owed.js.)
+  const paint = (gap, more = 0) => {
+    day += gap / 1000; step(); flyOn(gap); breakOn(gap); actOn(gap);
+    nearer(gap); for (let left = more; left > 0 && drift; left -= STEP) { step(); nearer(Math.min(STEP, left)); }
     const v = view(), l = now.l; if (l < dl.pick) void dressAll(); if (l < ln(SYSTEM * 0.5)) cutHere(); someWork(ball && !skins.has(ball.key) && l < ln(SYSTEM * 0.5) ? 11 : 6);
 
     const g = Math.max(smooth(ln(260), ln(2600), l), 0.6 * smooth(ln(1), ln(14), l)); under.style.opacity = g; under.style.display = g > 0.004 ? "" : "none"; if (g > 0.004) galaxy.hold({ x: v.x, y: v.y, far: v.far });
