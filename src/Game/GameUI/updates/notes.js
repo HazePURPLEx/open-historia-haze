@@ -53,6 +53,20 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // UpdateNotice.jsx, UpdateHistory.jsx, ventures.jsx's forecast, character.jsx's studies.
+  {
+    id: "2027-01-news-in-the-games-look",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "What's new, easier to read",
+      items: [
+        "This window and the history of updates behind the logo are in the game's own letters and gold, and bigger.",
+        "A company's page says how many people it gains or loses next month as it is now, beside what the last count brought.",
+        "Under Work, a degree you have finished says so once.",
+      ],
+    }],
+  },
   // phoneLife.js businessesOf, ventures.jsx, ventureNext.jsx, projects.jsx, window.css and people.css.
   {
     id: "2027-01-clearer-pages",

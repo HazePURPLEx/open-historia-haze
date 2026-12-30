@@ -135,7 +135,8 @@ const LINE = {
     ].filter(Boolean).join(" · ");
   },
   injuries: (r) => [r.since && `since ${dayOf(r.since)}`, r.heals && `heals by ${dayOf(r.heals)}`].filter(Boolean).join(" · "),
-  studies: (r) => [r.kind, r.subject, r.year && (Number(r.year) ? `year ${r.year}` : r.year), r.status, r.started && `since ${dayOf(r.started)}`, r.ends && `until ${dayOf(r.ends)}`].filter(Boolean).join(" · "),
+  // (A year told in words, "Graduated", has said already that it is over.)
+  studies: (r) => [capital(r.kind), r.subject, r.year && (Number(r.year) ? `year ${r.year}` : r.year), !(r.status === "finished" && r.year && !Number(r.year)) && r.status, r.started && `since ${dayOf(r.started)}`, r.ends && `until ${dayOf(r.ends)}`].filter(Boolean).join(" · "),
   jobs: (r, date, fmt = money) => [r.status, r.pay ? `pays ${fmt(r.pay)} a year` : "", r.hours, r.started && `since ${dayOf(r.started)}`].filter(Boolean).join(" · "),
   regular: (r, date, fmt = money) => [`${fmt(r.kind === "income" ? r.amount : -r.amount, { signed: true })} ${regularSaid(r.every)}`, r.from && `from ${dayOf(r.from)}`, r.until && `until ${dayOf(r.until)}`, r.secret ? "secret" : "", r.notes].filter(Boolean).join(" · "),
   identities: (r) => [r.status, r.exposure && `exposure ${r.exposure}`, r.cover, r.knownBy ? `known by ${r.knownBy}` : "known by nobody", r.notes].filter(Boolean).join(" · "),
