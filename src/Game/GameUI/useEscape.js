@@ -12,6 +12,8 @@ export const pressed = (event) => {
   open.at(-1)();
   return true;
 };
+// Whether a window has Escape now: what is under it, such as the map (PoliticalMap.jsx), leaves the key to it.
+export const escapeTaken = () => open.length > 0;
 export const opened = (close) => {
   if (!open.length && typeof window !== "undefined") window.addEventListener("keydown", pressed);
   open.push(close);
