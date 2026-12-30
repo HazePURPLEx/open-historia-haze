@@ -61,7 +61,7 @@ const NEW_UPDATES = [
       {
         title: "Your businesses stay where they are when you move",
         items: [
-          "When you move to another country, the businesses you have at home stay there. Before, they moved with you without a word: your café in Galway stood on Nauru.",
+          "When you move to another country, the businesses you have at home stay there. Before, they moved with you without a word: a café in Galway could end up on Nauru.",
           "So they keep their customers. Before, they lost the market they had: with a move from a big country to a small one, a business online grew far more slowly from then on.",
           "What you begin after the move is in your new country, and you can open those you have there as in any other.",
         ],
