@@ -21,6 +21,11 @@ test("a President who has lost is a former one on their page and in Explore; the
   assert.match(page, /\|Former President of the United States · United States\|/);
   assert.match(page, /\|Barack Obama, President of the United States\|/);
   assert.match(show("ProfileView", { now: undefined, person: { author: "Barack Obama", role: "", country: US } }), /\|President of the United States · United States\|/, "as it was where nobody says");
+  assert.match(page, /\|1\|[^a-z]*\|Post\|/); assert.match(show("ProfileView", { posts: [...posts, { ...posts[0], id: "p2" }], person: { author: "Barack Obama", role: "", country: US } }), /\|2\|[^a-z]*\|Posts\|/);
+  // An alert that leads nowhere is no button.
+  const note = (more) => ({ n: 1, date: "2016-10-02", ...more }), notes = (list) => renderToStaticMarkup(React.createElement(loaded.exports.NotificationsPage, { ...shared, seen: 9, accounts: [], onOpen() {}, onPerson() {}, notes: list }));
+  assert.doesNotMatch(notes([note({ kind: "gain", count: 2 })]), /<button/); assert.match(notes([note({ kind: "gain", count: 1 })]), />1 new follower</);
+  assert.match(notes([note({ kind: "follow", who: "Barack Obama" })]), /<button/); assert.match(notes([note({ kind: "big", count: 900, post: "p1" })]), /<button/);
 });
 
 test("a name on a profile leads to their own page, a company's to the company, and Back is the same profile", () => {
