@@ -8,11 +8,23 @@ export const fineOf = () => ({ mfShade: { value: null }, mfInto: { value: new Ma
 export const FINE_HEAD = `
 uniform sampler2D mfPool;uniform vec4 mfPoolAt;
 // (All lamps of the streets, laid into one picture from above: how much light falls there. Its slope says from where.)
-vec3 mfLamps(vec3 at,vec3 n){if(mfPoolAt.z<=0.)return vec3(0.);vec2 u=(at.xz-mfPoolAt.xy)*mfPoolAt.zw;if(u.x<=0.||u.y<=0.||u.x>=1.||u.y>=1.)return vec3(0.);vec2 e=mfPoolAt.zw*2.;vec4 l=texture2D(mfPool,u+n.xz*e*.5);float a=l.a+.02;vec2 g=vec2(texture2D(mfPool,u+vec2(e.x,0.)).a-texture2D(mfPool,u-vec2(e.x,0.)).a,texture2D(mfPool,u+vec2(0.,e.y)).a-texture2D(mfPool,u-vec2(0.,e.y)).a)/a;float side=clamp(.42+dot(n.xz,g)*.9,.12,1.3),k=mix(side,1.,max(n.y,0.));k*=n.y<0.?1.+n.y*.55:1.;return l.rgb*k*exp(-max(0.,at.y-3.5)*.22)*.20;}
+vec3 mfLamps(vec3 at,vec3 n){
+#ifdef NO_LAMPS
+return vec3(.05);
+#endif
+if(mfPoolAt.z<=0.)return vec3(0.);vec2 u=(at.xz-mfPoolAt.xy)*mfPoolAt.zw;if(u.x<=0.||u.y<=0.||u.x>=1.||u.y>=1.)return vec3(0.);vec2 e=mfPoolAt.zw*2.;vec4 l=texture2D(mfPool,u+n.xz*e*.5);float a=l.a+.02;vec2 g=vec2(texture2D(mfPool,u+vec2(e.x,0.)).a-texture2D(mfPool,u-vec2(e.x,0.)).a,texture2D(mfPool,u+vec2(0.,e.y)).a-texture2D(mfPool,u-vec2(0.,e.y)).a)/a;float side=clamp(.42+dot(n.xz,g)*.9,.12,1.3),k=mix(side,1.,max(n.y,0.));k*=n.y<0.?1.+n.y*.55:1.;return l.rgb*k*exp(-max(0.,at.y-3.5)*.22)*.20;}
 #ifdef FINE
 uniform highp sampler2DShadow mfShade;uniform mat4 mfInto;uniform highp samplerCube mfCity;uniform float mfSun,mfOver;float mfLit=1.;
-float mfFar(vec3 at,vec3 n){vec3 p=(mfInto*vec4(at+n*1.6,1.)).xyz;if(p.x<.004||p.y<.004||p.x>.996||p.y>.996||p.z>1.)return 1.;vec2 t=vec2(1.7/4096.);float s=texture(mfShade,p)*2.;s+=texture(mfShade,p+vec3(t.x,0.,0.))+texture(mfShade,p-vec3(t.x,0.,0.))+texture(mfShade,p+vec3(0.,t.y,0.))+texture(mfShade,p-vec3(0.,t.y,0.));s+=(texture(mfShade,p+vec3(t,0.))+texture(mfShade,p-vec3(t,0.))+texture(mfShade,p+vec3(t.x,-t.y,0.))+texture(mfShade,p+vec3(-t.x,t.y,0.)))*.5;float e=max(abs(p.x-.5),abs(p.y-.5));return mix(s*.125,1.,smoothstep(.44,.49,e));}
-vec3 mfSeen(vec3 r,float rough){return textureLod(mfCity,r,rough*6.).rgb;}
+float mfFar(vec3 at,vec3 n){
+#ifdef NO_FAR
+return 1.;
+#endif
+vec3 p=(mfInto*vec4(at+n*1.6,1.)).xyz;if(p.x<.004||p.y<.004||p.x>.996||p.y>.996||p.z>1.)return 1.;vec2 t=vec2(1.7/4096.);float s=texture(mfShade,p)*2.;s+=texture(mfShade,p+vec3(t.x,0.,0.))+texture(mfShade,p-vec3(t.x,0.,0.))+texture(mfShade,p+vec3(0.,t.y,0.))+texture(mfShade,p-vec3(0.,t.y,0.));s+=(texture(mfShade,p+vec3(t,0.))+texture(mfShade,p-vec3(t,0.))+texture(mfShade,p+vec3(t.x,-t.y,0.))+texture(mfShade,p+vec3(-t.x,t.y,0.)))*.5;float e=max(abs(p.x-.5),abs(p.y-.5));return mix(s*.125,1.,smoothstep(.44,.49,e));}
+vec3 mfSeen(vec3 r,float rough){
+#ifdef NO_AROUND
+return mix(warm,rim,r.y*.5+.5)*.5;
+#endif
+return textureLod(mfCity,r,rough*6.).rgb;}
 #endif`;
 /** Three's own list of lights, with the first (the sun) kept back where a far tower stands before it. */
 export const fineLights = (at) => ShaderChunk.lights_fragment_begin.replace(/(vDirectionalShadowCoord\[ i \] \) : 1\.0;)/, `$1\n#ifdef FINE\n#if UNROLLED_LOOP_INDEX == 0\nmfLit=dot(directLight.color,vec3(1.))/max(dot(directionalLight.color,vec3(1.)),.0001);if(mfLit>.004){float far_=mfFar(${at},inverseTransformDirection(normal,viewMatrix));mfLit*=far_;directLight.color*=far_;}\n#endif\n#endif`);
@@ -26,11 +38,19 @@ uniform sampler2D mfMirror;uniform vec2 mfDots;uniform float mfFlat;
 vec3 mfOpen(vec3 c){return c/max(1.-.4*max(c.r,max(c.g,c.b)),.02);}
 vec3 sheen(vec3 n,vec3 v,vec3 F0,float rough){float nv=clamp(-dot(n,v),.03,1.);vec3 r=reflect(v,n),F=F0+(max(vec3(1.-rough),F0)-F0)*pow(1.-nv,5.),h=normalize(toSun-v);float a=max(rough*rough,.003),a2=a*a,nh=max(dot(n,h),0.),d=nh*nh*(a2-1.)+1.,nl=max(dot(n,toSun),0.);return mfSeen(r,rough)*F+sunlit*mfSun*mfLit*nl*min(a2/(3.1416*d*d)*.25/mix(max(nl*nv,.02),1.,a),24.)*F;}
 // (Slabs of polished stone, 2.4 by 1.2, each a little of its own: its colour, how it leans and how smooth it is.)
-void slabs(vec3 at,vec4 s,inout vec3 c,out vec3 lean,out float rough){vec2 g=at.xz/vec2(2.4,1.2),w=fwidth(g);g.x+=.5*mod(floor(g.y),2.);vec2 id=floor(g),f=fract(g);float n=fract(sin(dot(id,vec2(12.9898,78.233)))*43758.5),m=fract(n*57.31);vec2 j=min(f,1.-f)*vec2(2.4,1.2);float px=max(w.x*2.4,w.y*1.2),seam=1.-smoothstep(.004,.010+px,min(j.x,j.y)),near=smoothstep(.55,.06,px);
+void slabs(vec3 at,vec4 s,inout vec3 c,out vec3 lean,out float rough){
+#ifdef NO_SLABS
+lean=vec3(0.);rough=.3;return;
+#endif
+vec2 g=at.xz/vec2(2.4,1.2),w=fwidth(g);g.x+=.5*mod(floor(g.y),2.);vec2 id=floor(g),f=fract(g);float n=fract(sin(dot(id,vec2(12.9898,78.233)))*43758.5),m=fract(n*57.31);vec2 j=min(f,1.-f)*vec2(2.4,1.2);float px=max(w.x*2.4,w.y*1.2),seam=1.-smoothstep(.004,.010+px,min(j.x,j.y)),near=smoothstep(.55,.06,px);
 vec4 vein=texture2D(grain,at.xz*.31+n*7.),fleck=texture2D(grain,at.xz*2.7+m*5.);c*=mix(1.,.90+.17*n,near)*(1.+.12*(vein.r-.5))*(1.+.22*(fleck.g-.5)*smoothstep(.10,.01,px))*(1.+s.b*.35*near);c=mix(c,c*vec3(1.03,1.,.95),step(.8,m)*near);c*=1.-.55*seam*near*min(1.,.02/max(px,.004)+.25);
 lean=vec3((n-.5)*.006+(vein.b-.5)*.012,0.,(m-.5)*.006+(vein.a-.5)*.012)*near;rough=mix(.30,.20+.16*m+.22*(vein.g-.5)+.10*(fleck.g-.5),near)+.4*seam*near;}
 // (A room behind each window, six metres wide: floor, ceiling with its lights, walls, a blind here and there. \`q\`: where on the wall, in rooms and storeys; \`d\`: the look, the same way, and inwards; \`on_\`: whether its lights burn.)
-vec3 rooms(vec2 q,vec3 d,float n,float on_){vec2 p=fract(q);float m=fract(n*71.7),deep=.7+.9*m;vec3 t=vec3(mix(p.x,1.-p.x,step(0.,d.x))/max(abs(d.x),1e-4),mix(p.y,1.-p.y,step(0.,d.y))/max(abs(d.y),1e-4),deep/max(d.z,.02));float k=min(t.x,min(t.y,t.z));vec3 h=vec3(p,0.)+d*k;float in_=h.z/deep;vec3 warm_=mix(vec3(1.,.74,.44),mix(vec3(1.,.88,.70),vec3(.62,.95,1.),step(.86,fract(n*3.7))),step(.55,fract(n*17.3))),wall=mix(vec3(.62,.60,.55),mix(vec3(.30,.52,.54),vec3(.66,.50,.34),step(.5,fract(n*13.))),.55*step(.4,fract(n*31.))),c;float lamp_=0.;
+vec3 rooms(vec2 q,vec3 d,float n,float on_){
+#ifdef NO_ROOMS
+return vec3(1.,.74,.44)*on_*.4;
+#endif
+vec2 p=fract(q);float m=fract(n*71.7),deep=.7+.9*m;vec3 t=vec3(mix(p.x,1.-p.x,step(0.,d.x))/max(abs(d.x),1e-4),mix(p.y,1.-p.y,step(0.,d.y))/max(abs(d.y),1e-4),deep/max(d.z,.02));float k=min(t.x,min(t.y,t.z));vec3 h=vec3(p,0.)+d*k;float in_=h.z/deep;vec3 warm_=mix(vec3(1.,.74,.44),mix(vec3(1.,.88,.70),vec3(.62,.95,1.),step(.86,fract(n*3.7))),step(.55,fract(n*17.3))),wall=mix(vec3(.62,.60,.55),mix(vec3(.30,.52,.54),vec3(.66,.50,.34),step(.5,fract(n*13.))),.55*step(.4,fract(n*31.))),c;float lamp_=0.;
 if(k==t.y){c=d.y>0.?wall*.8:mix(vec3(.34,.30,.26),vec3(.52,.50,.47),step(.5,fract(n*7.)));lamp_=d.y>0.?step(abs(fract(h.x*2.)-.5),.17)*step(abs(fract(h.z*2.5)-.5),.30):0.;}else if(k==t.z){c=wall;c*=1.-.65*step(abs(h.x-.3-.4*n),.10)*step(h.y,.62);c=mix(c,vec3(.14,.42,.44),step(abs(h.x-.7+.3*m),.13)*step(abs(h.y-.55),.17));}else c=wall*.86;
 float day=mix(.85,.16,smoothstep(0.,.8,in_))*(1.-lamps*.985);c*=day+warm_*on_*mix(.30,.62,lamps)*(.45+.75*h.y)*(.55+.45*fract(n*41.));c*=.55+.45*smoothstep(0.,.10,min(h.y,1.-h.y));c+=warm_*lamp_*on_*mix(1.2,3.2,lamps);float blind=step(1.-.75*fract(n*23.)*step(.68,fract(n*5.)),p.y);return mix(c,vec3(.66,.66,.62)*((1.-lamps*.97)+warm_*on_*.35)*(.75+.25*step(.5,fract(p.y*14.))),blind*.9);}
 #endif`;
