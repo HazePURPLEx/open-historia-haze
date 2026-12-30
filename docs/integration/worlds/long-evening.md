@@ -36,8 +36,14 @@ No landing got slower from round to round, before or after.
 - The page doesn't draw (it only counts), so it says nothing about the look or about pictures a second.
 - Never tried on a real graphics card or in the Windows program.
 
-## Next (stopped 2026-12-30, 04:00)
-1. Pictures before and after with a stopped clock were begun: the Moon, a station with the ship docked, the glass world, an ordinary planet, a storm giant and a colony, on a first and a second visit. No error in the console in any of them. From space, landed, and docked at the station, all of them are the same in every dot, on both visits.
-2. Still open: the Moon, the glass world and the ordinary planet seen on foot differ between before and after. It isn't known yet whether that is this change or only the order in which the ground gets ready; run the version from before twice and compare those two first. The colony wasn't walked in yet (nobody got out there in the test).
-3. Until that is answered, the pull request shouldn't be joined.
-4. Then the same hunt for alien cities, the Editor, and rooms and people on Earth: in and out twenty times.
+## The pictures, before and after
+Compared with a stopped clock and the same chance numbers: the Moon, the glass world, a colony on Mars, an ordinary planet, a storm giant and the ship docked at a station; from space, landed, and on foot; on the first visit and again after other worlds. All pairs are the same in every dot, and the console had no error.
+A first comparison showed differences on foot. They came from the test: the ground wasn't laid to the end when the picture was taken. Wait until `landing.open.round(...)` gives 0 for a while.
+
+## The same question elsewhere
+- The seven cities of the great peoples, in and out four times each: the graphics card gets everything back, the program keeps about 0.1 MB a visit.
+- The Editor, opened and closed six times: the same.
+
+## Next
+1. Inside the open Editor, one head and outfit after another.
+2. Rooms and people on Earth.
