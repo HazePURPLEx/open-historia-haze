@@ -15,7 +15,7 @@ import { clockOf, startTrial } from "./trial.js";
 const VIEWS = [
   { name: "The canal", at: [-0.6, 3.9, 13], to: [1.2, 15.5, -100], fov: 58 },
   { name: "The garden path", at: [-23.4, 3.1, -6], to: [-17, 5.2, -70], fov: 62 },
-  { name: "The station", at: [16.6, 3.7, -4], to: [15.6, 5.0, -60], fov: 62 },
+  { name: "The station", at: [19.4, 3.7, -3], to: [15.6, 5.0, -60], fov: 62 },
   { name: "From above", at: [-14, 62, 36], to: [2, 12, -170], fov: 55 },
 ];
 // `lamps`: how many of the street's lamps are real lights at once. The others only glow.

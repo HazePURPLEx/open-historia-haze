@@ -28,7 +28,7 @@ app.whenReady().then(async () => {
   const card = app.getGPUInfo("complete").then((i) => { const d = (i.gpuDevice || []).map((g) => [g.active ? "in use" : "idle", g.deviceString || `${g.vendorId}:${g.deviceId}`, g.driverVersion].filter(Boolean).join(" ")); return [i.auxAttributes?.glRenderer, ...d].filter(Boolean).join(" | "); }, () => "");
   ipcMain.handle("trial-know", async () => ({ trials: trials().map((t) => t.name), shown, free: FREE, card: await card, electron: process.versions.electron, chrome: process.versions.chrome, system: `${process.platform} ${require("node:os").release()}`, processor: require("node:os").cpus()[0]?.model, memory: Math.round(require("node:os").totalmem() / 2 ** 30) }));
   ipcMain.on("trial-open", (_, n) => open(Number(n) || 0)); ipcMain.on("trial-copy", (_, text) => clipboard.writeText(String(text).slice(0, 60000))); ipcMain.on("trial-keep", (_, text) => { fs.mkdirSync(path.dirname(notes()), { recursive: true }); fs.appendFileSync(notes(), `\n${new Date().toISOString()}\n${String(text).slice(0, 60000)}\n`); });
-  ipcMain.on("trial-again", (_, free) => { app.relaunch({ args: [...process.argv.slice(1).filter((a) => a !== "--free" && !a.startsWith("--trial=")), `--trial=${shown}`, ...(free ? ["--free"] : [])] }); app.exit(0); });
+  ipcMain.on("trial-again", (_, free) => { app.relaunch({ args: [...process.argv.slice(1).filter((a) => a !== "--free" && !a.startsWith("--trial=")), `--trial=${free ? 0 : shown}`, ...(free ? ["--free"] : [])] }); app.exit(0); });
   await open(FIRST);
 });
 app.on("window-all-closed", () => app.quit());
