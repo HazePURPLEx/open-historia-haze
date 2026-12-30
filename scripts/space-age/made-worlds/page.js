@@ -1,5 +1,6 @@
 /*! Open Historia — the test page for worlds made from a description: draws single pictures and measures © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Not part of the game. shoot.mjs opens it. The same places are drawn with the tide city as it was before ("before") and with a made world ("made"), and measured the same way.
+import { residents } from "./residents.js";
 const canvas = document.getElementById("c"), rest = (ms) => new Promise((go) => { setTimeout(go, ms); });
 const KINDS = {
   before: async () => { const { createIsles } = await import("../../../src/Game/Space/walk/isles/scene.js"); return createIsles({ canvas }); },
@@ -21,9 +22,12 @@ const stand = async (rows) => {
   folk = createPeople({ scene: it.scene, base: "/scene-maker/assets/", city: { domes: [], ways: [], plots: [] }, air: { domes: [{ x: 0, z: 0, open: [] }], ways: [], under: () => 0, airAt: () => 1, chokes: () => 0, pull: () => [0, 0], stopped: (_, x, z) => ({ x, z }) }, solid: { clear: (x, z) => ({ x, z }) }, toSun: it.all.toSun, looks: (row) => (row.kind ? lookOfRace(row.kind, row, "/") : null) });
   await folk.fill(rows.map((row) => ({ age: 32, stays: true, lit: 1, ...row }))); for (let n = 0; n < 12; n += 1) folk.step(1 / 30, { threat: null, camera: it.camera }); it.renderer.shadowMap.needsUpdate = true;
 };
+// (Who lives in the first town's place, for a picture or for measuring: `life` seconds of it have gone by.)
+let life = null;
+const live = async ({ life: seconds, bodies = 14, simple = false }) => { const { createLife } = await import("../../../src/Game/Space/made/life.js"), town = it.land.towns.near(0, 0)[0], { x, z } = it.camera.position; if (!life) { const from = performance.now(); life = createLife({ made: it, town, here: town.places[0], bodies, people: simple ? null : residents(it) }); await life.fill(); console.info(JSON.stringify({ lifeMs: Math.round(performance.now() - from) })); } for (let n = 0; n < seconds * 15; n += 1) { life.step(1 / 15, { x, z }, it.camera); } it.shadows(); console.info(JSON.stringify({ near: life.all.filter((one) => one.near).length, said: life.spoken.map((one) => one.text) })); };
 window.shoot = async (one) => {
   if (!it || kind !== one.kind || window.of_ !== one.world) { console.info(JSON.stringify({ opened: await window.open_(one) })); window.of_ = one.world; }
-  place(one); if (one.people) await stand(one.people); it.all.seconds.value = one.seconds ?? 12; if (it.settled) await it.settled(); if (one.people) it.renderer.shadowMap.needsUpdate = true; const said = it.render(); it.renderer.getContext().finish(); return { url: canvas.toDataURL("image/jpeg", 0.93), said };
+  place(one); if (one.people) await stand(one.people); it.all.seconds.value = one.seconds ?? 12; if (it.settled) await it.settled(); if (one.life) await live(one); if (one.people) it.renderer.shadowMap.needsUpdate = true; const said = it.render(); it.renderer.getContext().finish(); return { url: canvas.toDataURL("image/jpeg", 0.93), said };
 };
 // The same views of any world, so that worlds can be judged side by side: from high up, from a hill's height, and as he sees it from places where one can stand. All on one sheet.
 window.views = async (world) => {
@@ -35,4 +39,4 @@ window.views = async (world) => {
   for (const [n, one] of list.entries()) { place(one); it.all.seconds.value = 12; await it.settled(); said.push({ name: one.name, at: one.eye.map(Math.round), ...it.render() }); c.drawImage(canvas, (n % 2) * W, Math.floor(n / 2) * H, W, H); }
   return { first, said, url: sheet.toDataURL("image/jpeg", 0.9) };
 };
-window.it = () => it; window.place_ = place; window.ready = true;
+window.it = () => it; window.life_ = () => life; window.place_ = place; window.ready = true;

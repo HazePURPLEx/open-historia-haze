@@ -32,11 +32,11 @@ def bark():
 def stone():
     # Worn slabs: fine pores, some larger pits, faint veins.
     fine, wide = soft(60, power=0.4), soft(5, power=1.4); pits = np.clip(soft(38, power=0.8) - 1.45, 0, 1); veins = np.exp(-np.abs(soft(4, (1, 2.4), 1.3)) * 26); h = 0.10 * fine + 0.25 * wide - 1.5 * pits - 0.35 * veins
-    return ours(h, even(0.35 * fine + 0.75 * wide - 2.4 * pits - 0.8 * veins, 0.12), 0.55)
+    return ours(h, even(0.55 * fine + 0.28 * wide - 2.0 * pits - 0.7 * veins, 0.10), 0.55)
 def plaster():
     # Laid on by hand: broad strokes, hairline cracks, places where it has worn.
     strokes = soft(9, (1, 3), 1.2) + 0.8 * soft(9, (3, 1), 1.2); fine = soft(90, power=0.3); cracks = np.exp(-np.abs(soft(5, power=1.1)) * 42) * (soft(3, power=1.6) > 0.5); worn = np.clip(soft(6, power=1.0) - 1.1, 0, 0.6); h = 0.45 * strokes + 0.05 * fine - 1.2 * cracks - 0.9 * worn
-    return ours(h, even(0.5 * strokes + 0.12 * fine - 2.0 * cracks - 1.8 * worn + 0.7 * soft(3, power=1.6), 0.10), 0.55)
+    return ours(h, even(0.45 * strokes + 0.25 * fine - 2.0 * cracks - 1.6 * worn + 0.35 * soft(3, power=1.6), 0.09), 0.55)
 def wood():
     # The grain runs down the picture.
     u = np.linspace(0, 1, SIZE, endpoint=False)[None, :]; bent = soft(3, (1, 5), 1.6) * 0.06; rings = np.sin((u * 14 + bent * 14) * 2 * np.pi) * 0.5 + np.sin((u * 33 + bent * 33) * 2 * np.pi) * 0.3; fibre = soft(120, (1, 26), 0.2); splits = np.clip(soft(30, (1, 16), 0.7) - 1.9, 0, 1); h = 0.25 * rings + 0.30 * fibre - 2.2 * splits

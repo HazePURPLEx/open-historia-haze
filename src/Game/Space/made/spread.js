@@ -56,7 +56,10 @@ export const townIn = (land, town) => {
   const way = ({ ax, az, bx, bz }, id) => { const l = Math.hypot(bx - ax, bz - az), many = Math.max(1, Math.ceil(l / 8)), turn = Math.atan2(bx - ax, -(bz - az)), piece = l / many; for (let n = 0; n < many; n += 1) { const t = (n + 0.5) / many, x = mix(ax, bx, t), z = mix(az, bz, t); one("way", x, z, turn, 1, piece / 8, tone(id, 3)); if (n % 2 === 1) { legs(x, z, 1); one("lamp", x + Math.cos(turn) * (say.bridge - 0.1) * (n % 4 === 1 ? 1 : -1), z + Math.sin(turn) * (say.bridge - 0.1) * (n % 4 === 1 ? 1 : -1), turn + (n % 4 === 1 ? -Math.PI / 2 : Math.PI / 2)); } } };
   town.bridges.forEach((it, n) => way(it, n));
   for (const it of land.towns.link(town)) { way({ ax: it.ax - X, az: it.az - Z, bx: it.bx - X, bz: it.bz - Z }, 50); }
+  // What the places made with care are full of.
+  for (const here of town.places) for (const it of here.things) { const tint = it.rgb || (it.tint ? tintOf(it.tint) : WHITE), y = it.afloat ? sea : it.y; put(it.shape, X + it.x, y, Z + it.z, it.turn, it.wide, it.tall, tint, it.luck); }
   for (const deck of town.decks) {
+    if (deck.place) continue;
     const { x, z, r, luck, id, what } = deck, gates = open(deck); for (const it of links) for (const [px, pz] of [[it.ax - X, it.az - Z], [it.bx - X, it.bz - Z]]) if (Math.hypot(px - x, pz - z) < r + 2) gates.push(Math.atan2(pz - z, px - x));
     const free = (a, wide = 0.42) => gates.every((g) => Math.abs(Math.atan2(Math.sin(a - g), Math.cos(a - g))) > wide), rim = (count, k, from, tell) => { for (let n = 0; n < count; n += 1) { const a = from + (n / count) * TURN; if (free(a)) tell(x + Math.cos(a) * r * k, z + Math.sin(a) * r * k, Math.atan2(-Math.cos(a), Math.sin(a)), n, a); } };
     one("deck", x, z, luck * 6, r, r * 0.05 + 0.1 > 1 ? 1 : 1, tone(id, 4), luck); for (let n = 0; n < 9; n += 1) { const a = (n / 9) * TURN + luck * 6; legs(x + Math.cos(a) * r * 0.8, z + Math.sin(a) * r * 0.8, 1.35); }

@@ -37,6 +37,6 @@ for (const [id, say] of all) {
 }
 test("the first town of the Liss stands on its decks, and he can walk from the port to the square", () => {
   const say = WORLDS.liss, land = createLand(say), town = land.towns.near(0, 0)[0], rows = Object.entries(townIn(land, town)), blocks = shapesOf(say.dyes), stops = createStops(land, (name) => blocks[name]?.[3] || 0); stops.add("town", rows);
-  assert.ok(town.decks.some((one) => one.what === "port" && Math.hypot(one.x - 252, one.z - 38) < 12)); assert.ok(rows.some(([name]) => name === "deck"));
+  const [here] = town.places; assert.ok(land.besides(town.x + here.start[0], town.z + here.start[1]) <= 0, "where he begins is paved"); for (const loop of here.ways) for (const [x, z] of loop) assert.ok(land.besides(town.x + x, town.z + z) <= 0, `they walk at ${x}, ${z}, which is paved`); assert.ok(rows.some(([name]) => name === "deck"));
   for (const [x, z] of [[222, 34], [160, 24], [122, 23], [70, 13]]) assert.ok(land.besides(x, z) <= 0, `${x}, ${z} is paved or on stilts`);
 });

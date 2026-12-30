@@ -6,8 +6,9 @@ vec3 m=normalize(vec3(-.52,.36,-.75));float b=dot(w,m),r=.082,q=sqrt(max(0.,1.-b
 
 export default {
   name: "Home of the Liss", seed: 61, base: -8.6,
-  sea: { at: -3, colour: "#34d3c6", drink: [0.115, 0.014, 0.018], foam: "#ffffff" },
-  sky: { top: "#1a6fc4", rim: "#a9dcea", warm: "#ffe2b8", far: 5200, deep: 700, light: { colour: "#fff1dc", strong: 4.5, from: [31, 236] }, suns: [{ from: [32, 238], colour: "#8fc4ff", wide: 0.034 }, { from: [28, 229], colour: "#a6ffc4", wide: 0.026 }], shade: ["#b4d3ee", "#d2c8b2", 1.25], clouds: { many: 26 }, hangs: RING },
+  art: { inks: ["#2a2f3a", "#275a70", "#4f9490", "#b5583c", "#d29a45", "#eadfc8"] },
+  sea: { at: -3, colour: "#2a9c9c", drink: [0.15, 0.030, 0.026], foam: "#ffffff" },
+  sky: { top: "#2a68ad", rim: "#c2d5da", warm: "#ffd9a4", far: 5200, deep: 700, light: { colour: "#ffe9cb", strong: 5.0, from: [28, 146] }, suns: [{ from: [29, 148], colour: "#8fc4ff", wide: 0.034 }, { from: [25, 139], colour: "#a6ffc4", wide: 0.026 }], shade: ["#b2c9de", "#bfae8e", 1.12], clouds: { many: 26 }, hangs: RING },
   land: [
     { shape: "rolling", high: 3.2, wide: 190 },
     { shape: "islands", every: 620, wide: [70, 250], high: [14, 95], chance: 0.62 },
@@ -22,7 +23,7 @@ export default {
     { skin: "grass", colours: ["#47794a", "#7f9f5a"], above: [14, 26], steep: [0.42, 0.30], much: 0.9 },
     { skin: "rock", colours: ["#5c7a5a", "#7d9a68"], below: [2.2, 0.4], steep: [0.3, 0.4] },
   ],
-  dyes: { leaf: ["#2f6b3a", "#8db356"], grass: ["#466f36", "#a3b866"], bark: ["#8a6a4a", "#c3a27a"], fan: ["#c2503a", "#f58a55", "#ffd9a0"], accent: ["#e08a3a"], flower: ["#ff7a5c", "#fff1c9", "#ffc13d"], weed: ["#2f7f5c", "#8fcf7a"], reef: ["#c96a5c", "#f2b79a"], soil: ["#4a3524"], shell: ["#fff4e4", "#ecd0b8", "#ff9f86", "#f0705c"], glass: ["#1f8f97"], metal: ["#9a6638", "#d9a566"], wood: ["#a87e56", "#c9a176"], stone: ["#cdbb9c", "#eee0c4"], tile: ["#2f9c98", "#e58a5a"], pool: ["#2fc0c0"], lamp: ["#ffd79a"], fruit: ["#e2532f", "#f2b134", "#7fae3c", "#f3e3c0", "#a83232"] },
+  dyes: { leaf: ["#33593a", "#7f9a54"], grass: ["#48653a", "#97a565"], bark: ["#8a6a4a", "#c3a27a"], fan: ["#9f4a38", "#cf7a50", "#e8c08a"], accent: ["#e08a3a"], flower: ["#d9694f", "#efe2c0", "#dba93f"], weed: ["#2f7f5c", "#8fcf7a"], reef: ["#c96a5c", "#f2b79a"], soil: ["#4a3524"], shell: ["#e9dcc6", "#d3b89c", "#cf8a70", "#b5634c"], glass: ["#1f8f97"], metal: ["#7d5a38", "#b98d58"], wood: ["#86694c", "#a5865f"], stone: ["#a99a80", "#c9bb9f"], tile: ["#4a8583", "#b97250"], pool: ["#2fc0c0"], lamp: ["#ffd79a"], fruit: ["#e2532f", "#f2b134", "#7fae3c", "#f3e3c0", "#a83232"] },
   grows: [
     { net: "tall", shape: "palm", kinds: 2, every: 9, above: [1.3, 26], level: 0.7, patch: [70, 0.36, 0.6], size: [0.85, 1.35], clear: 2.4 },
     { net: "tall", shape: "crown", kinds: 2, every: 10, above: [6, 160], level: 1.1, patch: [80, 0.4, 0.62], size: [0.7, 1.3], clear: 5 },
@@ -36,5 +37,13 @@ export default {
     { net: "low", shape: "grass", every: 0.95, above: [1.7, 90], level: 0.9, size: [0.7, 1.3], clear: 0.25 },
     { net: "low", shape: "flower", every: 2.6, above: [1.8, 60], level: 0.7, patch: [16, 0.5, 0.62], size: [0.8, 1.4], clear: 0.4 },
   ],
-  towns: { plan: "rings", every: 2300, chance: 0.75, seed: 61, square: 34, level: 80, path: 2.3, bridge: 2.6, shore: 26, near: ["tower", "homes", "garden", "homes", "market", "tower", "garden", "homes"], far: ["homes", "tower", "homes", "port", "tower", "homes", "homes", "tower", "homes", "tower", "homes", "homes"], tones: ["#ffffff", "#ffe2cc", "#ffd0c2", "#d6f2e6", "#fff0c4"], cloths: ["#2f9c98", "#f0a13c", "#e0563a", "#fff0d0"], garden: ["fern", "cups"], trees: ["palm0", "crown0"] },
+  wears: ["#b5583c", "#e6dabf", "#4f8480", "#cf9a48", "#5d6f8f", "#8f4f5f", "#7d8f5a"],
+  // What they call out to whoever walks there: fixed lines.
+  says: {
+    greet: ["Calm water to you.", "Good tide, stranger.", "First time under two suns?", "You came down with the light, didn't you?", "Welcome to the quay."],
+    stare: ["Look. An Earth walker.", "It really has no lines on its skin.", "So small, the ears.", "Don't stare, little fin.", "They say they come from one sun only."],
+    aside: ["Mind your step.", "After you.", "Careful, the stones are wet.", "I am carrying glass.", "Go on, go on."],
+    sell: ["Sweet reef fruit, picked this morning!", "Lamps that burn under water!", "Cloth from the Weavers' Yard, feel it!", "Fresh from the second tide!", "Jars for oil, jars for salt!", "Try one, it costs nothing to try."],
+  },
+  towns: { plan: "rings", places: { port: "harbour" }, every: 2300, chance: 0.75, seed: 61, square: 34, level: 80, path: 2.3, bridge: 2.6, shore: 26, near: ["tower", "homes", "garden", "homes", "market", "tower", "garden", "homes"], far: ["homes", "tower", "homes", "port", "tower", "homes", "homes", "tower", "homes", "tower", "homes", "homes"], tones: ["#ffffff", "#f6dcc8", "#efc9b8", "#d9e6da", "#f3e4bd"], cloths: ["#4f8480", "#cf9a48", "#b5583c", "#e6dabf"], garden: ["fern", "cups"], trees: ["palm0", "crown0"] },
 };
