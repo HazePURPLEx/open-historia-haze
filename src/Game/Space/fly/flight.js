@@ -69,7 +69,7 @@ const lookFor = (state, { from, way }) => {
 // The one nearest to the pointer, for a missile to go after.
 const nearestTo = (state, { from, way }) => { let best = null, most = 0.94; for (const one of state.targets) { const to = one.at.clone().sub(from), far = to.length(), c = to.dot(way) / far; if (far < 900 && c > most && groundAt(state, from, to.divideScalar(far)) === null) { most = c; best = one; } } return best; };
 
-const broken = (state, one) => {
+export const broken = (state, one) => {
   state.targets.splice(state.targets.indexOf(one), 1); state.hits[one.kind] += 1; state.events.push({ kind: "burst", what: one.kind, at: one.at.clone(), way: one.way.clone(), r: one.r, tone: one.tone });
   if (one.kind === "rock" && one.r > 5 && state.targets.length < MOST_ROCKS) for (let n = 0; n < 3; n += 1) { const { dice } = state, off = V().set(dice() - 0.5, dice() - 0.5, dice() - 0.5).normalize(), piece = rockAt(state, one.at.clone().addScaledVector(off, one.r * 0.55), one.r * (0.36 + 0.18 * dice()), one.way.clone().addScaledVector(off, 7 + 9 * dice())); piece.age = 9; piece.piece = true; piece.tone = one.tone; state.targets.push(piece); }
   if (!one.piece) state.waits.push({ kind: one.kind, at: state.seconds + 4 });

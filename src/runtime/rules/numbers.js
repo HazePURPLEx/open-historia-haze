@@ -696,6 +696,9 @@ export const SPACE_JOBS = Object.freeze([
   part("j-price-raid", 15, "Whoever loses a ship to you on a job against their law puts a price on your head: {n}% of what a ship to fly costs.", { high: 99999999 }),
   part("j-price-years", 5, "Whoever put a price on your head keeps you out of their stations till you pay it, or for {n} years. Free stations let you in.", { none: Infinity, high: 9999 }),
   { id: "n-hold", usual: 20, none: Infinity, high: 99999999, text: "The ship you fly has room for {n} loads." },
+  part("m-pace", 100, "You mine at {n}% of the usual pace: a piece of iron ore takes your ship 5.5 seconds, one of platinum 20. Deleted, it takes no time.", { none: Infinity, high: 99999 }),
+  part("m-pieces", 4, "{n} pieces of what you mine make a load. Deleted, each piece does.", { none: 1, high: 1000 }),
+  part("m-rocks", 5, "{n} rocks with ore lie round the place where you land and get out. Deleted, there are none.", { high: 40 }),
 ]);
 // Flying between the planets by himself (Game/Space/fly/system/). A deleted one is that nothing holds it back, or that it takes no time.
 export const SPACE_WAY = Object.freeze([
