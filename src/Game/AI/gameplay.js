@@ -15108,10 +15108,11 @@ export const answerPollsAfterSkip = async ({ from = "", signal } = {}) => {
   return { answered: 0 };
 };
 
-export const refreshRostraAfterSkip = async ({ from = "", to = "", round: skipRound = 0, signal } = {}) => {
+export const refreshRostraAfterSkip = async ({ from = "", to = "", round: skipRound = 0, signal, asked = false } = {}) => {
   const onRequest = countAfterSkip();
   if (!isActiveFeatureEnabled("socialMedia") || inSharedGame()) return { kept: 0 };
-  if (typeof window === "undefined" || !isFallbackListConfigured()) return { kept: 0 };
+  // (`asked`: he pressed for them himself, so a missing key is told him by the request, not passed over in silence.)
+  if (typeof window === "undefined" || (!asked && !isFallbackListConfigured())) return { kept: 0 };
   const campaign = activeCampaignId();
   {
     // (The only writer of one person's posts is an ordinary request, not one of the day's few background ones.)

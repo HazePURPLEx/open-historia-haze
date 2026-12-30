@@ -1,7 +1,7 @@
 /*! Open Historia — tests for who is answering a text of his just now © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import test from "node:test";
 import assert from "node:assert/strict";
-import { isAnswering, whileAnswering } from "./phoneAnswering.js";
+import { isAnswering, whileAnswering, whyNoAnswer } from "./phoneAnswering.js";
 
 test("somebody is answering from the moment they are asked until their answer comes, or fails", async () => {
   let done, broke;
@@ -12,4 +12,12 @@ test("somebody is answering from the moment they are asked until their answer co
   assert.equal(isAnswering("Ana Ruiz"), true, "the other is still to come");
   broke(new Error("cut off")); await assert.rejects(two, /cut off/);
   assert.equal(isAnswering("Ana Ruiz"), false);
+});
+
+test("why an answer never came is kept for whoever opens the conversation, until they are asked again", async () => {
+  await assert.rejects(whileAnswering("Ana Ruiz", async () => { throw new Error("No key."); }), /No key/);
+  assert.equal(whyNoAnswer("ana ruiz"), "No key.");
+  assert.equal(whyNoAnswer("Tom Hale"), "");
+  await whileAnswering("Ana Ruiz", async () => { assert.equal(whyNoAnswer("Ana Ruiz"), ""); });
+  assert.equal(whyNoAnswer("Ana Ruiz"), "");
 });
