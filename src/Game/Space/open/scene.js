@@ -55,6 +55,8 @@ const LACE = `float foam_=0.;if(vOver<5.&&off<2600.){vec4 f1=texture2D(grain,g*.
 // Water: how deep it is under each point says how much of the ground shows through.
 // `surf`: it is the sea, and breaks white where it is shallow.
 const SURF = "{float d=vOver+1.3*(texture2D(grain,g*.011+seconds*.004).r-.5)+.5*(texture2D(grain,g*.07).g-.5),runs=smoothstep(.35,.95,sin(vOver*2.4+seconds*.55+6.*texture2D(grain,g*.006).g)),far_=smoothstep(200.,1500.,off),foam=smoothstep(.75,.15,d)*(.55+.45*texture2D(grain,g*.19-seconds*.01).r)+runs*smoothstep(3.2,.6,d)*(1.-far_)*smoothstep(.40,.62,texture2D(grain,g*.12+seconds*.008).g)*.8+far_*.35*smoothstep(2.4,.4,d);foam=clamp(foam,0.,1.)*step(-.4,vOver);diffuseColor=mix(diffuseColor,vec4(.82,.86,.88,1.),foam*.9);}";
+// (Looked at along its face the sea throws back the sky from higher up, and less of it, as its waves lean every way: a flat sheet would be as bright as the edge of the sky, or brighter, and look like fog.)
+const ROUGH_SEA = "outgoingLight-=reflectedLight.indirectSpecular*(vec3(1.)-vec3(.34,.42,.52))*smoothstep(.34,.04,dot(geometryNormal,geometryViewDir));";
 // `clear`: how far down one sees through it, in metres, and white where it breaks on rock (a theme's `surf`). (From high up it is the water one sees, not what lies in it.)
 const waterStuff = (all, tint, surf = false, clear = 0, town = null) => {
   const m = new MeshStandardMaterial({ roughness: 0.09, metalness: 0, transparent: true, ...OVER });
@@ -66,7 +68,7 @@ const waterStuff = (all, tint, surf = false, clear = 0, town = null) => {
       .replace("#include <normal_fragment_maps>", "normal=normalize(normal+leans);").replace("#include <roughnessmap_fragment>", clear ? "float roughnessFactor=mix(roughness,.95,foam_);" : "#include <roughnessmap_fragment>").replace("#include <lights_fragment_end>", `#include <lights_fragment_end>
 #if NUM_DIR_LIGHTS > 0
 {vec3 sun_=directionalLights[0].color;float lies=max(dot(geometryNormal,directionalLights[0].direction),.001),open_=clamp(reflectedLight.directDiffuse.g/max(1e-6,sun_.g*lies*RECIPROCAL_PI*material.diffuseColor.g),0.,1.);reflectedLight.directSpecular=sun_*glint(normalize(cameraPosition-vAt),g)*open_;}
-#endif`).replace("#include <opaque_fragment>", `${clear ? DARK_SKY : ""}outgoingLight=seenFar(outgoingLight,vAt,cameraPosition);\n#include <opaque_fragment>`); town?.wet(s, changed);
+#endif`).replace("#include <opaque_fragment>", `${clear ? DARK_SKY : surf ? ROUGH_SEA : ""}outgoingLight=seenFar(outgoingLight,vAt,cameraPosition);\n#include <opaque_fragment>`); town?.wet(s, changed);
   }; m.customProgramCacheKey = () => (surf ? "open-sea" : `open-water-${clear}`) + (town ? "-town" : ""); return m;
 };
 
