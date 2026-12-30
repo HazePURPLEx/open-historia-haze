@@ -70,6 +70,21 @@ const NEW_UPDATES = [
       },
     ],
   },
+  // runtime/space/age/homes.js noColony; Game/Space/SpaceMap.jsx
+  {
+    id: "2027-01-homes-stay-theirs",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "The aliens' home worlds stay theirs",
+      items: [
+        "No new colony can be founded on a world where another people lives. Try it, and one line tells you whose home it is.",
+        "This holds for your fleets, your Advisor, your governors and the Worldships of the Mother Yard. Every other world of the same star is still free to settle.",
+        "Zoom in on such a world and you see its own ground, never your domes and streets. It also keeps its own look when you have a colony near it.",
+        "A colony you already have on one stays, with its people and all you built. You run it from its card.",
+      ],
+    }],
+  },
   // Game/Space/fly/mine/, Game/Space/walk/dig/; runtime/space/age/ores.js
   {
     id: "2027-01-mining-by-hand",
