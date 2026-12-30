@@ -73,3 +73,19 @@ export const firstSum = (value) => {
   const found = String(value ?? "").replace(/[£$€,]/g, "").match(/([+-]?)\s*(\d+(?:\.\d+)?\s*(?:(?:k|thousand|grand|m|mn|mil|million|bn?|billion)\b)?)/i);
   return found ? { sign: found[1], amount: parseAmount(found[2]) } : null;
 };
+
+// How many of a thing, as it is written: "3", "1,200", "2 bottles", "x3", "two", "a dozen". NaN for none.
+const COUNTS = Object.freeze(Object.fromEntries([...["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"].map((word, at) => [word, at + 1]), ["a", 1], ["an", 1], ["both", 2]]));
+const SETS = Object.freeze({ dozen: 12, pair: 2, couple: 2 });
+export const countSaid = (value) => {
+  if (typeof value === "number") return value;
+  const said = oneLine(value, 80).toLowerCase().replace(ABOUT, "");
+  const whole = parseAmount(said.replace(/^(\d{1,3}(?:,\d{3})+)\b.*$/, "$1"));
+  if (Number.isFinite(whole)) return whole;
+  const [, number, rest = ""] = said.match(/^(?:x\s?)?(\d+)(?:x\b|\b(?!\.))\s*(.*)$/) || [];
+  const words = (number ? rest : said).split(/[^a-z]+/).filter(Boolean);
+  if (number) return Number(number) * (SETS[words[0]] || 1);
+  if (words[0] === "half" && SETS[words.at(words[1] === "a" ? 2 : 1)]) return SETS[words[words[1] === "a" ? 2 : 1]] / 2;
+  const count = COUNTS[words[0]] || (SETS[words[0]] ? 1 : Number.NaN);
+  return count * (SETS[words[0]] || SETS[words[1]] || 1);
+};

@@ -29,6 +29,8 @@ export const restorePointIndexEntry = (snap) => ({
   // The day he stopped the Earth (src/runtime/turnCommit.js theDayHeLeft).
   ...(snap?.left === true ? { left: true } : {}),
   ...(restoreActor(snap)!==undefined?{actor:restoreActor(snap)}:{}),
+  // Its size as written (src/runtime/restorePointBudget.js): with it, a turn puts the next one in front without reading the others.
+  ...(Number.isFinite(snap?.bytes) && snap.bytes > 0 ? { bytes: snap.bytes } : {}),
 });
 
 // A restore point never changes once captured: every writer passes the older
