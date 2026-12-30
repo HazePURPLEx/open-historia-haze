@@ -100,6 +100,8 @@ const SIZES = Object.freeze([
   { colonies: 5, fleets: 6, names: 8, could: 6, regions: 3, last: 3, waiting: 5 }, { colonies: 4, fleets: 5, names: 6, could: 5, regions: 2, last: 3, waiting: 4 }, { colonies: 4, fleets: 4, names: 5, could: 4, regions: 2, last: 2, waiting: 3 },
   { colonies: 3, fleets: 3, names: 4, could: 3, regions: 1, last: 2, waiting: 3 }, { colonies: 2, fleets: 2, names: 3, could: 2, regions: 0, last: 1, waiting: 2 }, { colonies: 1, fleets: 1, names: 2, could: 0, regions: 0, last: 0, waiting: 1 },
 ]);
+// (What a fleet brought home of what pirates left behind, loot.js, stands at the end of its row: never to any AI, until he has seen what that comes to.)
+const untold = ({ says, brought = "" }) => (brought && says.endsWith(brought) ? says.slice(0, -brought.length) : says);
 export const sheetOf = (world, player, date, { factions = TOLD.factions, room = Infinity } = {}) => {
   const him = himOn(world, date), engine = bestEngine(world, date), holds = fortuneOf(world, player), month = monthOfAge(world, date), sum = (sign) => month.filter((row) => row.amount * sign > 0).reduce((all, row) => all + row.amount, 0);
   const people = coloniesOf(world, date).filter((one) => !one.moon).reduce((all, one) => all + one.people, 0), yards = ageOf(world).yards, prices = SHIP_KEYS.filter((key) => key !== "flagship" && knows(world, "Orbital Dock", date) && knows(world, SHIPS[key].tech, date)).map((key) => `${SHIPS[key].label} ${pounds(priceOfShip(world, key, date))}`);
@@ -110,7 +112,7 @@ export const sheetOf = (world, player, date, { factions = TOLD.factions, room = 
     coloniesSaid(world, date, size, factions), fleetsSaid(world, date, size),
     yards.length ? `Being built: ${few(yards.map((one) => `${short(one.count)} ${one.count === 1 ? SHIPS[one.what].label : SHIPS[one.what].many}`), 3)}.` : "", prices.length ? `Ships cost: ${prices.join(", ")}.` : "",
     regionsSaid(world, size, factions), waits.length ? `Waiting for him: ${waits.slice(0, size.waiting).join(". ")}${waits.length > size.waiting ? `, and ${waits.length - size.waiting} more` : ""}.` : "",
-    size.last && last.length ? `Lately: ${last.slice(0, size.last).sort((a, b) => (a.on < b.on ? 1 : -1)).map((row) => `${dayOn(row.on, date)}, ${row.says}`).join(". ")}.` : "",
+    size.last && last.length ? `Lately: ${last.slice(0, size.last).sort((a, b) => (a.on < b.on ? 1 : -1)).map((row) => `${dayOn(row.on, date)}, ${untold(row)}`).join(". ")}.` : "",
   ].filter(Boolean).join("\n");
   // (The factions come on top while there is room in the whole message; where there isn't, both are said shorter.)
   const theirs = factions ? [COUNT_MOST, COUNT_MOST / 2].map((few) => factionsCount(world, date, { on: true, most: few })) : [""], liss = lissCount(world, date);
