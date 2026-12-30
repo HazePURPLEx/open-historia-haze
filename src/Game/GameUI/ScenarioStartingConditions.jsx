@@ -26,12 +26,12 @@ export function ProjectFundingField({ formState, onChange, styles }) {
   );
 }
 
-export default function ScenarioStartingConditions({ formState, onChange, countryOptions, kind, formColumns, styles, includeProjectFunding = kind === "scenario", designer = false, countryPresentation = null }) {
+export default function ScenarioStartingConditions({ formState, onChange, countryOptions, kind, formColumns, styles, includeProjectFunding = kind === "scenario", designer = false, countryPresentation = null, person = false }) {
   const { editorCardStyle, editorCardTitleStyle, fieldLabelStyle, inputStyle } = styles;
   const countryListId = useId();
   const countryInput=(
     <>
-      <label htmlFor={countryListId+"-country"} style={fieldLabelStyle}>Player Country</label>
+      <label htmlFor={countryListId+"-country"} style={fieldLabelStyle}>{person ? "Who you play" : "Player Country"}</label>
       <input id={countryListId+"-country"} list={countryListId} style={inputStyle} value={formState.country} onChange={(event) => onChange("country", event.target.value)} />
       <datalist id={countryListId}>{countryOptions.map(option=><option key={option.code} value={option.code} label={option.name!==option.code?option.name:undefined}/>)}</datalist>
     </>
