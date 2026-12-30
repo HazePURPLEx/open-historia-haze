@@ -53,6 +53,19 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // runtime/space/age/homeLandings.js, spots.js.
+  {
+    id: "2026-12-dry-landing-on-home-worlds",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "Dry land on the home worlds",
+      items: [
+        "At the home of the Liss every landing place lay deep under the sea, so there was only water, or a brown island that did not belong there. All eight are on real islands now.",
+        "The same is mended on 23 other home worlds of alien peoples: 163 landing places in all.",
+      ],
+    }],
+  },
   // How people move in the Editor (SceneMaker/js/move/, docs/integration/better-moves/README.md).
   {
     id: "2027-01-people-move",
