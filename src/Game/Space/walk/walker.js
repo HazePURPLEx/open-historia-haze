@@ -20,11 +20,11 @@ export const createWalker = ({ x, z, turn = 0, solid, air = null, ground = () =>
   // (Off the ground, on top of something or in water, he goes by what is at the height of his body.)
   const loose = () => me.air || me.y > ground(me.x, me.z, me.y) + 0.2 || Boolean(solid.wet?.(me.x, me.z));
   const go = (dx, dz) => {
-    let to = solid.clear(me.x + dx, me.z + dz, WIDE, me.y, free); if (air) { to = air(to.x, to.z); to = solid.clear(to.x, to.z, WIDE, me.y, free); const back = air(to.x, to.z); if (Math.hypot(back.x - to.x, back.z - to.z) > 0.02) return false; }
+    let to = solid.clear(me.x + dx, me.z + dz, WIDE, me.y, free); if (to.tight && !me.tight) return false; const { tight = false } = to; if (air) { to = air(to.x, to.z); to = solid.clear(to.x, to.z, WIDE, me.y, free); const back = air(to.x, to.z); if (Math.hypot(back.x - to.x, back.z - to.z) > 0.02) return false; }
     if (Math.hypot(to.x, to.z) > edge || Math.hypot(to.x - me.x, to.z - me.z) > STEP * 2 + WIDE) return false; const long = Math.hypot(to.x - me.x, to.z - me.z); if (long < 1e-5) return false;
     const now = ground(me.x, me.z, me.y), then = ground(to.x, to.z, me.y), k = AHEAD / long, rise = ground(me.x + (to.x - me.x) * k, me.z + (to.z - me.z) * k, me.y) - now;
     if (free ? then > me.y + LOW : rise > STEEP * AHEAD) return false; if (wet(to.x, to.z) && then < now) return false;
-    me.x = to.x; me.z = to.z; if (!me.air) me.steps += long; return true;
+    me.x = to.x; me.z = to.z; me.tight = tight; if (!me.air) me.steps += long; return true;
   };
   return {
     me,

@@ -39,8 +39,10 @@ export const createStops = (land, wide) => {
     drop(own, rows) { for (const [name, list] of rows) each(list, name, (at) => { const left = (cells.get(at) || []).filter((one) => one.own !== own); if (left.length) cells.set(at, left); else cells.delete(at); }); },
     /** `rails`: false for what flies: nothing holds it back over water. */
     clear(x, z, r, y = 0, rails = true) {
-      const to = { x, z }; for (let turn = 0, moved = true; turn < TIMES && moved; turn += 1) { moved = false; for (const one of cells.get(key(Math.floor(to.x / CELL), Math.floor(to.z / CELL))) || []) if (y <= one.high && y + 1.8 >= one.y && out(one, to, r - 1e-6)) moved = true; }
-      walled(to, r, y); if (rails && y > UP) railed(to, y); return to;
+      // (Out of one thing he may come into the next, or over a rail: so a few times round. Where that leads nowhere it is too narrow for him, and `tight` says so: walk/walker.js doesn't let him in.)
+      const to = { x, z }, near = () => cells.get(key(Math.floor(to.x / CELL), Math.floor(to.z / CELL))) || [], over = (one) => y <= one.high && y + 1.8 >= one.y, held = rails && y > UP; let moved = true;
+      for (let turn = 0; turn < TIMES && moved; turn += 1) { moved = false; for (const one of near()) if (over(one) && out(one, to, r - 1e-6)) moved = true; walled(to, r, y); if (held && moved) railed(to, y); }
+      if (held && !moved) { const { x: a, z: b } = to; railed(to, y); moved = to.x !== a || to.z !== b; } if (moved) { const { x: a, z: b } = to; for (const one of near()) if (over(one) && out(one, to, r - 0.03)) to.tight = true; to.x = a; to.z = b; } return to;
     },
     floor: () => -Infinity, over: () => false,
   };
