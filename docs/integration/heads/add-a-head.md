@@ -103,6 +103,7 @@ Change one thing, run `many.py`, draw it, and lay it beside the picture. The roo
 | A frown or a mouth harder than in his picture | `move`: boxes like those of `smooth`, and how far the skin goes (Vera) |
 | Eyes, lips or brows duller than in his picture | `tint` (Astrid has `{"iris": [1.25, 1.2, 1.32], "lips": [1.12, 1.18, 1.16]}`) |
 | Nostrils the colour of skin, or a dark line round a broad nose | `nostrils`, and `sides` below 1 (Mina and Clara have 0.15) |
+| Something pale in a nostril, seen from below | nothing for a new head. A finished one: `python3 nostrils.py <key>`, and `<key>=.25` where the pale goes on past the edge of what was looked at (Vera) |
 | The dark of the nostrils runs raggedly into the crease beside them | a fourth number in `nostrils`, about 0.35 (Nora) |
 | A white fleck that shines in an ear | `ears`, 10 to 30 (Jade has 30) |
 | The editor's make-up beside the lips or the lids: `python3 rims.py --look out.jpg <key>` draws the edges it found | `lips`, 4, 6 or 12 numbers: the top of `rims.py` says which ([make-up](make-up.md)) |
