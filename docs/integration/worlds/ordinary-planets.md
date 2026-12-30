@@ -157,6 +157,8 @@ Branch `worlds/same-land-from-afar`. On the way down the land changed its shape.
 
 Worlds of columns, with edges of their own (`onto`) and measured ones (the Earth, Mars) are as they were.
 
-Cost: a piece takes about a quarter longer to make, in the worker and not in the picture (9.9 and 12.5 ms), and 10 KB more on the graphics card. As many triangles and pieces as before.
+Cost: a piece takes about a quarter longer to make, in the worker and not in the picture (9.9 and 12.5 ms), and 10 KB more on the graphics card. As many triangles and pieces as before. A picture of Venus without a graphics card, before and after: from 2.5 km 2,983 and 2,903 ms, from 600 m 2,457 and 2,406, from 120 m 3,102 and 3,137 (measured before the last two mends below).
+
+Two things came to light once the lava was smooth: dark dotted lines where pieces meet (`walk/groundLook.js` took the hanging edge of a piece for a steep bank; only frozen plates need that now), and a speckled bed where lava has no surface of its own near by (`under_` in `open/lines.js`).
 
 Left: narrow crevasses can't be shown before the points lie close enough. They open slowly now, between about 1.5 and 0.7 km.
