@@ -23,7 +23,7 @@ A game was filled up to see what gets slow: 150 people, 40 businesses, 1,500 eve
 ## Tests
 - New: everybody's memories at once are each one's own, and the world is read once; the same for the places of a town.
 - AI requests: unchanged. A week's skip of the full life was caught before and after: the requests are the same to the letter, and so is the world saved after it.
-- SUITE
+- The full suite: 26 failures, all of them known on `try/editor` (22 language packs, institution translations, "no secret rules", "only the four that are always on are fixed", "the skip is told the line only where there is someone it could be for").
 
 ## Players see
 Update notice `2026-12-full-life-no-stops`. Two lines of words in Settings; no other visual change.
