@@ -63,7 +63,6 @@ const NEW_UPDATES = [
         title: "In a small window you can read your speed and the time",
         items: [
           "When you fly your own ship or a fleet, the time always stands below your speed. It used to be hidden behind it.",
-          "When you fly a job, the panel with your task keeps clear of the middle, where you aim.",
           "What your ship's computer says no longer lies over the row that says what the keys do.",
         ],
       },
