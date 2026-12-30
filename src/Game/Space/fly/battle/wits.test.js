@@ -34,6 +34,6 @@ test("where he must aim lies ahead of one that flies across, and aiming there is
 test("whoever stays where he is has them all at him, and flying straight on doesn't leave them behind", () => {
   const still = make(); go(still, 12, null, { ahead: false }); assert.ok(raiders(still).filter((one) => one.part === "run" && one.mode !== "away").length > WITS.atOnce + 1 || still.you.shield < still.you.full); const on = make(); go(on, 60); assert.ok(on.you.down || on.you.shield < on.you.full || on.you.hull < on.you.k.hull);
 });
-test("his fighters go for whoever is after him", () => {
-  let on = 0, all = 0; go(make({ ours: { fighter: 4 }, seed: 9 }), 30, (state) => { for (const one of state.ships) if (one.side === 0 && !one.you && there(one)) { const it = state.byId.get(one.goal); if (it && state.ships.some((x) => x.goal === state.you.id && x.part === "run" && there(x))) { all += 1; if (it.goal === state.you.id && it.part === "run") on += 1; } } }); assert.ok(on / all > 0.45, String(on / all));
+test("his fighters go for whoever is after him, far more often than chance would have it", () => {
+  let on = 0, all = 0, chance = 0; for (const seed of [9, 10, 11]) go(make({ ours: { fighter: 4 }, seed }), 25, (state) => { const foes = raiders(state), after = new Set(foes.filter((one) => one.goal === state.you.id && one.part === "run").map((one) => one.id)); if (!after.size) return; for (const one of state.ships) if (one.kind === "fighter" && there(one) && one.goal) { all += 1; chance += after.size / foes.length; if (after.has(one.goal)) on += 1; } }); assert.ok(on > chance * 1.35, `${on / all} beside ${chance / all}`);
 });

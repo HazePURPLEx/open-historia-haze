@@ -34,10 +34,10 @@ export const chooseNext = (state) => {
   if (state.seconds - (state.triedAt ?? -99) > 4) state.tried = new Set(); state.triedAt = state.seconds; const { aimed, tried } = state; if (aimed && !tried.has(aimed.id) && all.includes(aimed)) { tried.add(aimed.id); state.chosen = state.byHand = aimed.id; return aimed; }
   if (state.chosen) tried.add(state.chosen); let next = all.find((one) => !tried.has(one.id)); if (!next) { tried.clear(); next = all.find((one) => one.id !== state.chosen) || all[0]; } tried.add(next.id); state.chosen = state.byHand = next.id; return next;
 };
-// (He always has one, so that he knows where to go: whoever is nearest to where he looks. One he chose himself stays it until it is gone.)
-const keepChosen = (state) => {
-  const had = chosenOf(state); if (had && !had.leaves && (had.id === state.byHand || state.seconds < (state.keeps || 0))) return; state.keeps = state.seconds + 1.5; const { you } = state; b.set(0, 0, -1).applyQuaternion(you.turn); let best = null, least = Infinity;
-  for (const one of open(state)) { a.copy(one.at).sub(you.at); const far = a.length(), off = far * (1.6 - a.dot(b) / (far || 1)) * (one.k.post ? 3 : one.k.big ? 1.6 : 1) * (one === had ? 0.6 : 1); if (off < least) { least = off; best = one; } }
+// (He always has one, so that he knows where to go: whoever is nearest to where he points. One he chose himself stays it until it is gone.)
+const keepChosen = (state, aim) => {
+  const had = chosenOf(state); if (had && !had.leaves && (had.id === state.byHand || state.seconds < (state.keeps || 0))) return; state.keeps = state.seconds + 0.5; const { you } = state; if (aim) b.copy(aim.way); else b.set(0, 0, -1).applyQuaternion(you.turn); let best = null, least = Infinity;
+  for (const one of open(state)) { a.copy(one.at).sub(you.at); const far = a.length(), off = (far + 60) * (0.12 + a.angleTo(b)) * (one.k.post ? 3 : one.k.big ? 1.6 : 1) * (one === had ? 0.5 : 1); if (off < least) { least = off; best = one; } }
   state.chosen = best?.id || had?.id || 0;
 };
 
@@ -51,8 +51,8 @@ const takeTurns = (state) => {
   const hunted = state.aimed && small(state.aimed) && (state.aimed.eyed || 0) > 0.15 ? state.aimed : null; if (hunted && waits.length && state.seconds > (state.covered || 0)) { state.covered = state.seconds + WITS.coversEvery; const one = next(); one.part = "run"; one.mode = "run"; one.covers = state.seconds + 5; one.turns = state.seconds; }
 };
 /** Once each step, before anybody moves. */
-export const think = (state, dt, fires) => {
-  const { you } = state; if (!you || you.down) return; you.seen = (you.seen || you.way.clone()).lerp(you.way, 1 - Math.exp(-dt / WITS.late)); keepChosen(state); you.still = you.way.lengthSq() < 400 ? (you.still || 0) + dt : 0;
+export const think = (state, dt, { fire: fires, aim } = {}) => {
+  const { you } = state; if (!you || you.down) return; you.seen = (you.seen || you.way.clone()).lerp(you.way, 1 - Math.exp(-dt / WITS.late)); keepChosen(state, aim); you.still = you.way.lengthSq() < 400 ? (you.still || 0) + dt : 0;
   for (const one of state.ships) if (small(one)) one.eyed = state.aimed === one && fires ? (one.eyed || 0) + dt : Math.max(0, (one.eyed || 0) - dt * 2);
   if (state.seconds >= (state.asks || 0)) { state.asks = state.seconds + 0.35; takeTurns(state); state.behind = state.ships.filter((one) => small(one) && here(state, one) && foes(state, one) && !one.leaves && one.goal === you.id && one.part === "run" && one.mode === "run" && (a.copy(one.at).sub(you.at), a.length() < 260 && a.dot(b.set(0, 0, -1).applyQuaternion(you.turn)) < -0.3 * a.length())).length; }
 };
@@ -75,10 +75,10 @@ export const wayOf = (state, one, goal, want) => {
   if (now < (one.jinkTo || 0)) { want.copy(one.front).multiplyScalar(0.5).add(one.jinkWay); return 1.35; }
   if (!goal.you) return 0;
   const far = a.copy(one.at).sub(goal.at).length(); a.divideScalar(far || 1);
-  // Not its turn: it goes round before him, a good way off, where he sees it and can go for it.
+  // Not its turn: it flies on before him, the way he goes, swinging from side to side: there he sees it, and can go for it.
   if (one.part === "wait") {
-    b.set(0, 0, -1).applyQuaternion(goal.turn); if (a.dot(b) < 0.45 && far > 90) { side.copy(b).cross(up).normalize().multiplyScalar(one.turnTo); want.copy(goal.at).addScaledVector(b, WITS.waits).addScaledVector(side, 90).addScaledVector(up, 50 * Math.sin(one.sway)).sub(one.at).normalize(); if (want.dot(a) < -0.7) want.addScaledVector(side, 0.8); return 1.3; }
-    side.copy(a).cross(up).normalize().multiplyScalar(one.turnTo); want.copy(side).addScaledVector(a, clamp((WITS.waits - far) / 90, -1.2, 1.2)).addScaledVector(up, Math.sin(now * 0.7 + one.sway) * 0.35); return 1.05;
+    b.set(0, 0, -1).applyQuaternion(goal.turn); side.copy(b).cross(up).normalize(); const t = now * 0.9 + one.sway, close = a.dot(b) < 0.3 && far < 120;
+    want.copy(goal.at).addScaledVector(b, WITS.waits).addScaledVector(side, one.turnTo * (close ? 150 : 45) + 35 * Math.sin(t)).addScaledVector(up, 40 * Math.cos(t * 0.8)).sub(one.at); const off = want.length(); want.divideScalar(Math.max(60, off)).add(b.multiplyScalar(off < 160 ? 1 : 0.2)); return off > 200 ? 1.4 : clamp(goal.way.length() / one.k.speed, 0.7, 1.3);
   }
   // Its turn: never straight into his guns, but round to his side first. (One who stands still is no danger to come at.)
   const ahead = a.dot(b.set(0, 0, -1).applyQuaternion(goal.turn)); if (one.mode === "run" && ahead > 0.55 && far > 110 && goal.way.lengthSq() > 625 && now < one.turns + 4.5) {
