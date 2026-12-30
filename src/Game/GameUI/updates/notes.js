@@ -61,6 +61,7 @@ const NEW_UPDATES = [
       {
         title: "The map on a narrow phone",
         items: [
+          "Markers and Look back on the map answer a tap on a phone. Before, only their edges did.",
           "\"Look back\" is no longer half hidden under the button that shows where you are.",
           "Places, Markers and Look back stand clear of the buttons beside them on every phone.",
           "The search button no longer lies on top of the Timeline when you have it open.",
