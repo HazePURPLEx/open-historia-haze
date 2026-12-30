@@ -50,7 +50,7 @@ import { PublicStatementCard } from "./publicStatement.jsx";
 import { AdvisorTypedProjectCard, AdvisorRequestToolbar, advisorModeLabel } from "./advisorTypedRequests.jsx";
 import { normalizeAdvisorRequestMode, permitsTypedAdvisorRequest, routeAdvisorRequest } from "../AI/advisorRequestModes.js";
 import { reviewAdvisorBudgetRecommendation } from "../AI/advisorProjectBudgetRecommendation.js";
-import { ProjectBudgetInput } from "./projectBudgetControls.jsx";
+import { AskedCeiling, ProjectBudgetInput, useHisMoney } from "./projectBudgetControls.jsx";
 import { parseProjectBudgetInput } from "../../runtime/projectBudgetAuthority.js";
 import { completeAdvisorActionReply } from "./advisorActionCompleteness.js";
 import { prepareAdvisorGroupMemberReply, stageAdvisorGroupBatch } from "./advisorGroupOrders.js";
@@ -916,7 +916,7 @@ const AdvisorMessageRow = React.memo(({ msg, msgIndex, question = "", latest = f
         )}
         {/* Player-typed text stays verbatim under UI translation. */}
         <div className="oh-advisor-message-body" data-role={msg.role} data-no-translate={msg.role === "user" || asWritten ? "" : undefined} dir={asWritten ? chatDir : undefined}>
-        {msg.role === "user" && msg.requestMode && msg.requestMode !== "chat" && <div className="oh-advisor-request-label">{advisorModeLabel(msg.requestMode)}{msg.monthlyCeilingMinor !== undefined ? " · " + uiString("The most it may cost a month") + ": " + formatEconomicDisplayMinor(msg.monthlyCeilingMinor,getActiveEconomicDisplayCurrency()) : ""}</div>}
+        {msg.role === "user" && msg.requestMode && msg.requestMode !== "chat" && <div className="oh-advisor-request-label">{advisorModeLabel(msg.requestMode)}{msg.monthlyCeilingMinor !== undefined && <AskedCeiling minor={msg.monthlyCeilingMinor} />}</div>}
         {msg.role === "user" ? text : (
             <AdvisorReplyBody
             text={withoutCountLines(text)}
@@ -1328,6 +1328,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
     const player = useRuntimeState("game", (game) => game?.country) || "", hasGalaxy = useRuntimeState("world", (world) => galaxyOpen(world) && !isCountrys(world, player)) === true && !sharedSession, [galaxyPicked, setGalaxyPicked] = useState(false), inGalaxy = hasGalaxy && galaxyPicked;
     const canUseTypedModes = !recipientLocked && permitsTypedAdvisorRequest(activeThreadId, selectedContact, { sharedGame: sharedSession, meetingMode: Boolean(selectedGroup) });
     const fundingMode=useRuntimeState("world",world=>world?.projectFundingMode);
+    const hisMoney=useHisMoney(playerPolity);
     useEffect(() => { setRequestMode("chat"); setBudgetAmount(""); setBudgetError(""); }, [activeThreadId, canUseTypedModes]);
     // On a touch screen the bin sits a thumb's width from the ✕, and one stray
     // tap would wipe the whole conversation, so there the first tap only asks
@@ -2177,7 +2178,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
         const { mode, text: routedText } = routeAdvisorRequest(text, requestMode, { allowed: canUseTypedModes });
         let monthlyCeilingMinor;
         try {
-            monthlyCeilingMinor=mode==="project" && fundingMode!=="nonmonetary" ? parseProjectBudgetInput(budgetAmount,budgetCurrency) : undefined;
+            monthlyCeilingMinor=mode==="project" && fundingMode!=="nonmonetary" ? parseProjectBudgetInput(budgetAmount,hisMoney?"USD":budgetCurrency) : undefined;
         }catch(error){setBudgetError(String(error.message||error));return;}
         setInput("");
         setPowerHeld("");
@@ -3116,7 +3117,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
         {/* Input: mode is a per-message request, never execution authority. */}
         {canUseTypedModes && <AdvisorRequestToolbar mode={requestMode} onChange={setRequestMode}
             disabled={isLoading || recipientLocked || !hasBootstrapped || loadFailed || saveFailed || sideEffectsBusy || contactsBusy} />}
-        {canUseTypedModes && requestMode==="project" && fundingMode!=="nonmonetary" && <ProjectBudgetInput amount={budgetAmount} onAmount={value=>{setBudgetAmount(value);setBudgetError("");}} currency={budgetCurrency} onCurrency={value=>{setBudgetCurrency(value);setBudgetError("");}} compact disabled={isLoading}/>}
+        {canUseTypedModes && requestMode==="project" && fundingMode!=="nonmonetary" && <ProjectBudgetInput amount={budgetAmount} onAmount={value=>{setBudgetAmount(value);setBudgetError("");}} currency={budgetCurrency} onCurrency={value=>{setBudgetCurrency(value);setBudgetError("");}} hisMoney={hisMoney} compact disabled={isLoading}/>}
         {!scene && <EarthWaits kind="advisor" style={{ color: "#fcd9a8", fontSize: ".82rem", lineHeight: 1.45, margin: 0, padding: ".5rem 1rem" }} />}
         {budgetError && <div role="alert" className="oh-advisor-typed-error">{budgetError}</div>}
         {powerHeld && <div role="alert" className="oh-advisor-typed-error">{powerHeld}</div>}
