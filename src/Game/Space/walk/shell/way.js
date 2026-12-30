@@ -5,7 +5,7 @@ import { createSolid, HIGH, WIDE } from "../solid.js";
 import { KINDS } from "./built.js";
 import { ABOUTS, edgeLamp, porch, post } from "./kit.js";
 import { crown, hall, halo, runs } from "./landmarks.js";
-import { ABOUT, BRIDGES, CROWN, deckOf, EDGES, FLIGHTS, groundOf, HALL, HALO, NICHES, POSTS, SOUTH, STAIR, STANDING, STEPS, TIERS, up, wallOf } from "./plan.js";
+import { ABOUT, BRIDGES, CROWN, deckOf, EDGES, FLIGHTS, GATE_HORNS, groundOf, HALL, HALO, NICHES, POSTS, SOUTH, STAIR, STANDING, STEPS, TIERS, TOWERS, up, wallOf } from "./plan.js";
 
 const CELL = 24, RAIL = 9, SHUT = SOUTH - 6, RIM = (TIERS.many - 1) * TIERS.deep + TIERS.street + 34;
 // (RAIL: up to how far over a rail nobody gets past it. More than anybody jumps, where the world pulls less too, and less than from one storey to the next. The sides of a stair have nothing over them and hold at any height, for whoever jumps down it flies far.)
@@ -32,6 +32,8 @@ export const solidOf = (drawn = {}) => {
   for (const one of BRIDGES) { const n = 40, on = (k, s) => { const x = one.half * ((2 * k) / n - 1), y = deckOf(one, x); return [x, y, one.z + s * 5.2]; }; for (const s of [-1, 1]) for (let k = 0; k < n; k += 1) bar(on(k, s), on(k + 1, s), 0.45, Math.min(on(k, s)[1], on(k + 1, s)[1]) - 2); }
   // (The two great horns, where the steps to the hall go round them.)
   for (const s of [-1, 1]) for (const [x, y, r] of [[99, 0, 38], [105, 6, 38]]) stand([s * x, y, CROWN.z], r, STEPS.high);
+  // (The towers of the wall across the valley, and the horns before the gate. The gate itself, always shut, and the wall lie behind where the city ends.)
+  for (const { x, y, z, s } of TOWERS) stand([x, y, z], 19 * s, Infinity); for (const { x, z, r } of GATE_HORNS) stand([x, 0, z], r, Infinity);
   const inside = (one, x, z) => { const dx = x - one.x, dz = z - one.z; return [(dx * one.c + dz * one.s) / one.k, (dz * one.c - dx * one.s) / one.k]; }, close = (one, x, z, y) => y > one.y - HIGH && y < one.y + 8 * one.k && Math.abs(x - one.x) < one.far && Math.abs(z - one.z) < one.far;
   // (What there is to run into on this line for somebody whose feet are at y: how far off, and which way out.)
   const beside = ({ a, dx, dy, dz, l, thick, foot, top }, x, z, y) => { const t = l ? Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[2]) * dz) / l)) : 0; if (y + HIGH < foot || y > a[1] + dy * t + top) return null; const ox = x - a[0] - dx * t, oz = z - a[2] - dz * t, d = Math.hypot(ox, oz); return d < 1e-6 ? null : { off: d - thick, x: ox / d, z: oz / d }; };
