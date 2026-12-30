@@ -122,7 +122,7 @@ export default function Aboard({ ship: id, bars, onEnd }) {
     {stage === "wait" && <p className="oh-walk-word" role="status">Going aboard: {its}</p>}
     {stage === "none" && <p className="oh-walk-word" role="alert">Your ship can&apos;t be drawn: this browser gives the game no 3D.</p>}
     <div className="oh-walk-over" hidden={stage !== "walk" || mode !== "in"}>{near && plays && <TalkHint name={near.id === VESPER ? computerNamed(world) : crew.find((one) => one.id === near.id)?.name || ""} />}{says && plays && <p className="oh-aboard-says" role="status"><b data-no-translate="">{computerNamed(world)}</b> <span data-no-translate="">{says}.</span></p>}{free && plays && <p className="oh-walk-how">Hold the left mouse button and move to look round</p>}</div>
-    <nav className="oh-walk-ways" hidden={mode !== "in" || Boolean(talk) || things}>{stage === "walk" && <button type="button" onClick={() => setThings(true)}>Your things <kbd>I</kbd></button>}<button type="button" onClick={() => left.current.onEnd()}>Leave <kbd>Esc</kbd></button></nav>
+    <nav className="oh-walk-ways" hidden={mode !== "in" || Boolean(talk) || things}>{stage === "walk" && <button type="button" onClick={() => setThings(true)}>Your equipment <kbd>I</kbd></button>}<button type="button" onClick={() => left.current.onEnd()}>Leave <kbd>Esc</kbd></button></nav>
     {plays && <p className="oh-walk-keys"><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> walk <kbd>Shift</kbd> run <kbd>Space</kbd> jump <kbd>M</kbd> map <kbd>Tab</kbd> menus</p>}
     {talk?.id === VESPER && <TalkToComputer ship={id} onClose={hush} />}
     {talk && talk.id !== VESPER && <TalkAboard id={talk.id} spot={spotOfRoom(roomAt(it.current.inside, talk.z).key)} onClose={hush} />}
