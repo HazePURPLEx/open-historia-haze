@@ -523,7 +523,7 @@ export const SheetScreen = ({ which, onClose }) => {
   const form = mirrorFormOf;
   const has = (key) => (key === "mirrors" ? hasMirrors : form(key) ? Boolean(hers[form(key)]) : key === "book" ? Boolean(hisVoice) : key === "years" ? remembers : placeOfTab(key).page !== "politics" || canBrowsePolitics);
   const nameOf = (key) => (form(key) ? hers[form(key)] : key === "book" ? hisVoice : TABS.find(([one]) => one === key)?.[1] || "");
-  const [listName, all] = WINDOWS[which], windowName = ownPage ? ownPage.name : listName, pages = all.filter(([key]) => !apart || ownPage || !ownPageOf(which, WINDOWS[which][1].find(([each]) => each === key)[2][0])).map(([page, name, keys]) => [page, name, keys.filter(has)]).filter(([, , keys]) => keys.length);
+  const [listName, all] = WINDOWS[which], windowName = ownPage ? ownPage.name : listName, pages = (ownPage ? ownPage.pages.map((key) => all.find(([each]) => each === key)) : all.filter(([, , [first]]) => !apart || !ownPageOf(which, first))).map(([page, name, keys]) => [page, name, keys.filter(has)]).filter(([, , keys]) => keys.length);
   const { page } = placeOfTab(tab), along = pages.find(([one]) => one === page)?.[2] || [];
   // (Each page of more than one opens where he was on it.)
   const [lastOn, setLastOn] = useState({});
@@ -539,7 +539,7 @@ export const SheetScreen = ({ which, onClose }) => {
   const wrong = error || acts.error || desk.error, done = wrong ? "" : acts.message || desk.said;
   // A page this game doesn't have (the Mirrors, left open in another): the first there is.
   const there = has(tab);
-  useEffect(() => { if (!there) setAt({ tab: which === "business" ? "corporation" : "overview", one: "" }); }, [there, which]);
+  useEffect(() => { if (!there) setAt({ tab: which === "business" ? "corporation" : ownPage ? ownPage.tabs[0] : "overview", one: "" }); }, [there, which, ownPage]);
   const common = { categories: sheet.settings.categories, identities: sheet.identities, locked, busy, write, date: game?.gameDate || "", fmt };
 
   const holding = which === "business" && one ? holdingOf(holdings, one) : null, listed = { said: windowName, go: () => setTab("corporation") };
@@ -553,7 +553,7 @@ export const SheetScreen = ({ which, onClose }) => {
   // (The same press on Overview and on Body and looks.)
   const ownLook = canEditOwnLook(sheet.born, game?.gameDate), editOwn = !locked && ownLook.shown && game?.country ? <EditLook own name={game.country} sheet={sheet} date={game.gameDate || ""} {...ownLook} /> : null;
   return (
-    <OneWindow name={holding ? holding.name : windowName} className="oh-people-screen oh-sheet" tabs={ownPage ? [] : pages.map(([key, name]) => [key, name])} tab={page} onTab={(key) => setTab(lastOn[key] || pages.find(([each]) => each === key)[2][0])} page={`${tab}:${one}`} spot={{ screen: which, tab, one }} said={holding ? holding.name : windowName} up={one ? listed : null} onClose={onClose}>
+    <OneWindow name={holding ? holding.name : windowName} className="oh-people-screen oh-sheet" tabs={pages.map(([key, name]) => [key, name])} tab={page} onTab={(key) => setTab(lastOn[key] || pages.find(([each]) => each === key)[2][0])} page={`${tab}:${one}`} spot={{ screen: which, tab, one }} said={holding ? holding.name : windowName} up={one ? listed : null} onClose={onClose}>
         {along.length > 1 && !one && page !== "companies" && <div className="oh-win-top oh-sheet-along" role="group" aria-label={windowName}>{along.map((key) => <button key={key} type="button" aria-pressed={tab === key} data-no-translate={form(key) || key === "book" ? "" : undefined} onClick={() => setTab(key)}>{nameOf(key)}</button>)}</div>}
         {locked ? <div style={{ ...soft, marginBottom: "0.5rem" }}>In a shared game the host keeps the character sheet.</div> : null}
         {wrong && <p role="alert" className="oh-people-error oh-sheet-said">{wrong}</p>}
