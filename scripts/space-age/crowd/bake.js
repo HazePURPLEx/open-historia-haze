@@ -8,7 +8,7 @@ import { clipsFor } from "../../../src/Game/Space/made/crowd/moves.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { buildOf } from "../../../src/Game/Space/arms/gait.js";
 import { surfaceOf } from "./surface.js";
-import { dressed } from "./wardrobe.js";
+import { dressed } from "../../../src/Game/Space/made/crowd/peoples/lissClothes.js";
 
 const canvas = document.getElementById("c"), renderer = new WebGLRenderer({ canvas, antialias: false, preserveDrawingBuffer: true }); renderer.toneMapping = 0;
 const plain = (material) => { for (const m of [material].flat()) { if (!m?.isMeshStandardMaterial || m.userData.plain) continue; m.userData.plain = true; m.blending = 0; m.alphaToCoverage = false; const was = m.onBeforeCompile, key = m.customProgramCacheKey(); m.onBeforeCompile = (s, r) => { was.call(m, s, r); /* (hair works out how far off it is as an eye sees it, not as these photographs do) */ s.vertexShader = s.vertexShader.replace(/gl_Position\.z = \(hairZ[^;]*;/, ""); s.fragmentShader = s.fragmentShader.replace(/gl_FragDepth = [^;]*;/g, "").replace("#include <opaque_fragment>", "outgoingLight=diffuseColor.rgb*(1.-.35*metalnessFactor)+totalEmissiveRadiance*.55;\n#include <opaque_fragment>"); }; m.customProgramCacheKey = () => `${key}-plain`; m.needsUpdate = true; } };
