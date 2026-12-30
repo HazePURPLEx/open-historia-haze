@@ -1,7 +1,7 @@
 /*! Open Historia — the harbour of a station from inside: his ship at its true size, and a deck to walk round it © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // As large as look.js draws it from outside (HARBOURS): a round hall with a flat deck in it, its mouth at -x shut with glass, and the lift to the street at +x. Metres, y up,
 // drawn by the same house as the street (inside.js). His ship is the very one he flies, on its legs, as long as shipSizes.js says.
-import { BufferAttribute, BufferGeometry, Color, DirectionalLight, HemisphereLight, Matrix4, Mesh, MeshBasicMaterial, PlaneGeometry, Quaternion, Raycaster, Scene, Vector3 } from "three";
+import { BufferAttribute, BufferGeometry, Color, DirectionalLight, HemisphereLight, Matrix4, Mesh, MeshBasicMaterial, PlaneGeometry, PointLight, Quaternion, Raycaster, Scene, Vector3 } from "three";
 import { METRES } from "../../../runtime/space/shipSizes.js";
 import { createStanding } from "../land/ship.js";
 import { circle, builder, KIND } from "../walk/shapes.js";
@@ -15,7 +15,7 @@ import { HARBOURS, LOOKS } from "./look.js";
 import { POWER, standsOf, wallOf } from "./stands.js";
 import { tonesOf } from "./tones.js";
 import { casedLamp, createSteel, liftFoot, STEEL } from "./plates.js";
-import { joinsReady, lampsReady } from "../zoom/madeReady.js";
+import { joinsReady } from "../zoom/madeReady.js";
 
 const { metal } = KIND, { deck, plate, grate, mark, hazard, cased } = STEEL, LIT = 2.2;
 /** Its measures: { r: how far its wall is from its middle line, long, wide: half of the deck, high: of the middle line over the deck }. */
@@ -78,9 +78,10 @@ export const makeHall = function* ({ house, size, craft = null, beyond = null, c
     const { position, stuff } = shape.attributes; solid.add({ position: position.array, stuff: stuff.array, index: shape.index.array }); if (ship) for (const mesh of ship.hull) if (!mesh.isInstancedMesh) solid.add(net(mesh)); if (ship) for (const [fx, fz] of ship.feet) { const v = new Vector3(fx, 0, fz).applyMatrix4(ship.group.matrixWorld); solid.post(v.x, v.z, 0.3); }
     for (const e of [-1, 1]) { solid.line(-half, e * (it.wide - 0.25), half, e * (it.wide - 0.25)); solid.line(e * (half - 0.3), -it.wide, e * (half - 0.3), it.wide); } ready.then(() => { if (furniture[0]) solid.add(net(furniture[0])); if (power) solid.add(net(power.body)); }); return solid;
   };
+  const torch = ship ? new PointLight(0xa8c8ff, 0, 6, 1.6) : null; if (torch) scene.add(torch);
   let shaded = false;
   return {
-    scene, tones, ...it, ship: stands, into, /** Once all that stands about is there. */ ready, /** How high his ship is over the deck there; Infinity beside it. */ over: (x, z) => { const [hit] = ship ? new Raycaster(new Vector3(x, 0.4, z), new Vector3(0, 1, 0), 0, 12).intersectObjects(ship.hull.filter((mesh) => !mesh.isInstancedMesh), false) : []; return hit ? hit.point.y : Infinity; }, /** Something new stands there. */ fresh() { fresh_ = true; }, /** Settles once `group`, which stands there unseen, can be seen without a stop. */ joins(group) { lamplight.over(group); return joinsReady(house.renderer, scene, camera, group, { gone: () => gone }); }, /** `lamp` shines from now on, as soon as all of the hall is ready for one more. */ shines: (lamp) => lampsReady(house.renderer, scene, camera, [lamp], true, { gone: () => gone }), lift: { x: half - 3.2, z: 0 }, town: scene, bend: (v) => v,
+    scene, tones, ...it, ship: stands, into, /** Once all that stands about is there. */ ready, /** How high his ship is over the deck there; Infinity beside it. */ over: (x, z) => { const [hit] = ship ? new Raycaster(new Vector3(x, 0.4, z), new Vector3(0, 1, 0), 0, 12).intersectObjects(ship.hull.filter((mesh) => !mesh.isInstancedMesh), false) : []; return hit ? hit.point.y : Infinity; }, /** Something new stands there. */ fresh() { fresh_ = true; }, /** Settles once `group`, which stands there unseen, can be seen without a stop. */ joins(group) { lamplight.over(group); return joinsReady(house.renderer, scene, camera, group, { gone: () => gone }); }, /** The lamp of whoever mends his ship (hands.js), dark until then: with one more all of the hall would have to be made ready again. */ torch, lift: { x: half - 3.2, z: 0 }, town: scene, bend: (v) => v,
     see([x, y, z_], turn, up) { camera.position.set(x, y, z_); camera.rotation.set(up, -turn, 0, "YXZ"); camera.updateMatrixWorld(); },
     stand() {},
     render(seconds = 0, fresh = false) { power?.step(house.all.seconds.value); if (beyond) { if (beyond.parent !== scene) scene.add(beyond); beyond.position.copy(camera.position); beyond.material.uniforms.spin.value = 0; beyond.material.uniforms.how.value = HALL; } if (fresh || fresh_ || !shaded) { lamplight.over(scene); fresh_ = false; house.renderer.shadowMap.needsUpdate = true; shaded = true; } return house.draw(scene); },
