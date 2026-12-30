@@ -21,6 +21,17 @@
 - Planted ground (`green…` among the city's marks) is no way, and people begin to step round him 5 m ahead and keep about 1.5 m.
 - `mind.step` does nothing for a picture of no time. Without that the first two pictures of a page made his speed 0/0, and whoever met him afterwards had no direction and no pose: gone, but for the soft shadow.
 
+- Where flat ways meet at an angle `place.js` counts the corner between them as ground, and the end of a way is joined to a square as wide as it is and by up to six links. Before that everybody passed one corner at the foot of the bridges and up to 19 people stood there in a clump.
+
+## The player among them
+
+- People are solid: `crowd.clear(to, r, y)` moves `to` out of whoever stands there (0.28 m each). Ask it first, the walls after it. He slides round people; whoever is too close already isn't thrown out. If people hold him up for longer than half a second they count for less and less, so no throng and no doorway keeps him.
+- Whoever he is about to walk into steps aside, and goes back to their spot in small steps once he is 1.3 m away (`yields`, `shifts`). Dancers keep dancing. Whoever sits or sells stays.
+- `minds`: some look when he comes near, whoever he stops beside looks up for some seconds, a few greet (the lines in `peoples/`), dancers and some others smile. Never more than four at once.
+- `near.js` `looks`: eyes, smile, mouth while they speak, blinking. `one.look` grows to their right and the rig's own turn to their left: until 2026-12-30 the whole models near by looked away from him.
+- What they carry is laid into the hands as the movement has them (`figures.js` `heldOn`, `palms` from the bake). After a change to `holds`, `pane` or `sips` in `moves.js` bake and pack again.
+- Everything a person of the crowd can have is named where they are born (`mind.js` `born`): fields added later made thinking twice as slow.
+
 ## By night
 
 `GLOW` in `figures.js`: what a lit city throws back, on doubles and whole models alike, more on dark skins, whose faces were black under lamps of one colour. It is there only where the world has lamps (`mw_lamps`).
