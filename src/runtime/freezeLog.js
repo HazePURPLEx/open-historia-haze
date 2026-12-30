@@ -40,6 +40,9 @@ export const doing = (what) => {
 /** What it did at any time between the two, each once, in the order it began. */
 export const doneBetween = (from, to) => [...new Set(going.filter((one) => one.from <= to && one.to >= from).map(({ what }) => what))];
 
+/** What it is doing now. The desktop app asks this every half minute, for a run that ends without a word (electron/lastRun.cjs). */
+export const doingNow = () => doneBetween(clock(), clock()).join(", ");
+
 // --- The graphics card --------------------------------------------------------------------------------------------------------------------------------
 let card = "", made = [], waited = [];
 const trim = (list) => { if (list.length > 400) list.splice(0, 200); };
@@ -109,6 +112,7 @@ let watching = false;
 export const watchForFreezes = () => {
   if (watching || typeof document === "undefined") return; watching = true;
   document.addEventListener("visibilitychange", seenAgain);
+  globalThis.__ohDoing = doingNow;
   watchPrograms(globalThis.WebGLRenderingContext); watchPrograms(globalThis.WebGL2RenderingContext);
   try { const kinds = globalThis.PerformanceObserver?.supportedEntryTypes || [], type = ["long-animation-frame", "longtask"].find((kind) => kinds.includes(kind)); if (type) new PerformanceObserver(long).observe({ type }); } catch { /* the picture alone is watched, then */ }
   askForPicture();
