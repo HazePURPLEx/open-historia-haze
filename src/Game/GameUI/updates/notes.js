@@ -53,6 +53,21 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Reports 202, 204, 209: runtime/companyNames.js withIdentityFollowed, runtime/advisorThreads.js withIdentityNames, space/age/weapons.js.
+  {
+    id: "2027-01-identity-new-name",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "An identity keeps what is his under a new name",
+      items: [
+        "Rename one of your identities, and his things, his companies, his streets and what he has posted go along. They used to stay with the old name.",
+        "A new identity by an old name starts with nothing of the other man's.",
+        "His chat goes by the name he has now.",
+        "When you destroy a world in Dev mode, the line at the foot of its card says so. It said only that your weapon had moved.",
+      ],
+    }],
+  },
   // Game/Space/walk/scene.js, skySkins.js.
   {
     id: "2027-01-space-all-evening",

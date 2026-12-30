@@ -520,7 +520,8 @@ export const Phone = ({ hovered, setHovered, isOpen, onToggle, onOpenAdvisor, on
   const player = useRuntimeState("game", selectPlayer);
   const onPhone = useRuntimeState("world", usesPhoneForChats);
   const playsPerson = useRuntimeState("world", (world) => Boolean(world?.person) || playerIsPerson(world, player), player);
-  const conversations = useMemo(() => conversationsOf({ chats, advisor, rostra, phone, person: playsPerson, onPhone }).sort(byNewest), [chats, advisor, rostra, phone, playsPerson, onPhone]);
+  const identities = useRuntimeState("world", (world) => world?.character?.identities);
+  const conversations = useMemo(() => conversationsOf({ chats, advisor, rostra, phone, identities, person: playsPerson, onPhone }).sort(byNewest), [chats, advisor, rostra, phone, identities, playsPerson, onPhone]);
   useChatsOnPhone(onPhone, chats, setPopup);
   const newPosts = rostraOn ? postsAfter(feed, Math.max(postsSeen, Number(stored.rostraPosts) || 0)) : 0;
   const unread = conversations.reduce((sum, entry) => sum + unreadOf(entry, seen), 0);
