@@ -278,6 +278,6 @@ export const createLanding = ({ fly, on: renderer, canvas, place, mark, city, cr
     },
     /** All that is seen from the middle of his ship where it stands, without the ship: `take(turn)` after each of six square pictures, `turn` which way that one looks as the ship lies. (For its windows: aboard/ground.js.) */
     round(take) { standing.group.visible = false; return SIDES.map(([x, y]) => { const turn = new THREE.Quaternion().setFromEuler(new THREE.Euler(x * Math.PI / 2, y * Math.PI / 2, 0, "YXZ")); draw(0, state.at.clone(), state.turn.clone().multiply(turn), 90); return take(turn); }); },
-    dispose() { offFoot(); glow.dispose(); guns.dispose(); holds.dispose(); lay.dispose(); sheet.geometry.dispose(); open?.dispose(); streets?.dispose(); haven?.dispose(); outdoors?.dispose(); wild?.dispose(); mist?.dispose(); lost?.dispose(); scrub?.dispose(); meadow?.dispose(); far?.dispose(); masts?.dispose(); fountains?.dispose(); thorns?.dispose(); lilies?.dispose(); clouds?.dispose(); lamps?.dispose(); standing?.dispose(); walk?.dispose(); },
+    dispose() { offFoot(); glow.dispose(); guns.dispose(); holds.dispose(); lay.dispose(); sheet.geometry.dispose(); open?.dispose(); streets?.dispose(); havens?.dispose(); outdoors?.dispose(); wild?.dispose(); mist?.dispose(); lost?.dispose(); scrub?.dispose(); meadow?.dispose(); far?.dispose(); masts?.dispose(); fountains?.dispose(); thorns?.dispose(); lilies?.dispose(); clouds?.dispose(); lamps?.dispose(); standing?.dispose(); walk?.dispose(); },
   };
 };
