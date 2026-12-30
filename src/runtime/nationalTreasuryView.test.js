@@ -55,6 +55,7 @@ test("exact fiscal amount display and input never pass through an unsafe Number"
   assert.equal(view.parseTreasuryMajorInput("90071992547409.93"), "9007199254740993");
   assert.equal(view.parseTreasuryMajorInput("0.00"), 0);
   assert.equal(view.parseTreasuryMajorInput("12.3"), 1230);
+  assert.equal(view.parseTreasuryMajorInput("4.5 billion"), 450000000000);
   for(const invalid of ["","-1","1.001","1e9","1,000","12345678901234567890123456789"]) assert.throws(()=>view.parseTreasuryMajorInput(invalid), /Treasury:/);
 });
 

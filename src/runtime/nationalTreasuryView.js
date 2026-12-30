@@ -1,5 +1,6 @@
 /*! Open Historia - read-only Treasury presentation over canonical normalized World. AGPL-3.0-or-later. */
 import { buildOwnerAliasMap, createOwnerResolver, toCountryName } from "./ownerNames.js";
+import { digitsOfSum } from "./amounts.js";
 import { compareGameDates, isCanonicalGameDate } from "./gameDates.js";
 import { projectFundingMode } from "./projectEngine.js";
 import { formatEconomicDisplayMinor } from "./economicDisplayCurrency.js";
@@ -14,10 +15,11 @@ const validMinor = (value) => (typeof value === "number" && Number.isSafeInteger
 export const formatTreasuryMinor = (value, displayCurrency = "USD") =>
   validMinor(value) ? formatEconomicDisplayMinor(value, displayCurrency) : "\u2014";
 export const parseTreasuryMajorInput = (text) => {
-  if (typeof text !== "string" || !/^\d{1,28}(?:\.\d{1,2})?$/.test(text.trim())) {
-    throw new Error("Treasury: enter an exact nonnegative USD amount with at most two decimal places.");
+  const typed = typeof text === "string" ? digitsOfSum(text) : "";
+  if (!/^\d{1,28}(?:\.\d{1,2})?$/.test(typed)) {
+    throw new Error("Treasury: enter an exact USD amount in digits or with its size, such as 4500000000 or 4.5 billion.");
   }
-  const [whole,fraction=""] = text.trim().split(".");
+  const [whole,fraction=""] = typed.split(".");
   const minor = BigInt(whole)*100n + BigInt(fraction.padEnd(2,"0"));
   return minor <= MAX_SAFE ? Number(minor) : minor.toString();
 };
