@@ -64,6 +64,7 @@ const NEW_UPDATES = [
         "Flying down to an ice planet, the ground changes colour slowly. It used to jump from white to grey in one go at about 14 km.",
         "The last blue of the sky fades as you come down to a planet with hardly any air, and no longer goes out like a lamp.",
         "Snow in low sun is no longer bright blue.",
+        "From high up, craters full of lava no longer show as single orange diamonds.",
         "Diving into the air of a planet before its ground is ready no longer stops your flight with an error.",
       ],
     }],
