@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { ageOn } from "../ages.js";
+import { markOf, sceneGate } from "../sceneGate.js";
 import { circleText, normalizeCircle, withPerson } from "../circle.js";
 import { placed } from "./layout.js";
 import { bornUnder, relativesIn } from "./relatives.js";
@@ -78,4 +79,21 @@ test("a name he types is known for one of theirs who is under 18: whole, by the 
   assert.deepEqual(["Beatrix Vasseur", "Beatrix Marchbank", "Beatrix"].map((name) => bornUnder(aunt, name, START)), [false, true, true]);
   const carded = { ...world, circle: { ...world.circle, people: [...world.circle.people, { name: "Beatrix", group: "people", born: "1990-01-01" }] } };
   assert.deepEqual(["Beatrix", "Beatrix Marchbank"].map((name) => bornUnder(carded, name, START)), [false, true]);
+});
+test("no scene is with one of them who is under 18, and nobody else is judged by it", () => {
+  const him = { ...world, character: { ...world.character, born: "1997-03-19" } }, asked = (name, date = START, now = him) => sceneGate(now, [name], { date });
+  for (const name of ["Beatrix Marchbank", "Beatrix", "Rufus Marchbank", "Rufus", "her daughter", "their son", "Delphine's daughter"]) {
+    assert.deepEqual(asked(name), { ok: false, problem: `${name} is under 18.`, needsAge: [] }, name);
+    assert.equal(sceneGate(him, [name], { date: START, ageOnly: true }).ok, false, name);
+  }
+  // Whatever age somebody writes down for the child afterwards.
+  const written = { ...him, circle: { ...him.circle, people: [...him.circle.people, { name: "Beatrix Marchbank", group: "people", born: "1990-01-01" }] } };
+  assert.equal(markOf(written, "Beatrix Marchbank", { date: START }), "child");
+  // A grown relative is asked about as before, one of the same first name too; and years later the check has nothing to add.
+  assert.deepEqual(asked("Toby Ashworth").needsAge, ["Toby Ashworth"]);
+  const card = him.circle.people.find((one) => one.name === "Delphine Marchbank"), aunt = { ...him, circle: { ...him.circle, people: him.circle.people.map((one) => (one === card ? { ...card, relatives: [...card.relatives, { id: "a", name: "Beatrix Vasseur", is: "sister", born: "1980-01-01" }] } : one)) } };
+  assert.deepEqual([asked("Beatrix Vasseur", START, aunt).needsAge, asked("Beatrix", START, aunt).ok], [["Beatrix Vasseur"], false]);
+  assert.deepEqual(asked("Beatrix Marchbank", "2035-01-01").needsAge, ["Beatrix Marchbank"]);
+  assert.equal(asked("Rosalind Harcastle", "2015-06-13").problem, "Rosalind Harcastle is under 18.");
+  assert.equal(markOf(him, "Delphine Marchbank", { date: START }), "adult");
 });
