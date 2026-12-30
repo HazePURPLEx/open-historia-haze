@@ -2485,7 +2485,7 @@ export const characterSheetText = (character, { secrets = false, fortune = null,
   const lines = [];
   if (c.born) lines.push(bornText(c.born, date, c));
   // His bank (his Fortune) and the cash on him, apart: crime and cash work pay the wallet, the rest the bank.
-  if (fortune !== null) lines.push(`Fortune (his bank): ${money(fortune)}; cash on him: ${money(c.cash)}${yearlyCashIncome(c) ? ` (his cash businesses pay ${money(yearlyCashIncome(c))} a year into it)` : ""}; business income ${money(yearlyIncome({ ...c, businesses }))} a year;${yearlyPay(c) ? ` job pay ${money(yearlyPay(c))} a year;` : ""} living costs and upkeep ${money(yearlyUpkeep(c))} a year (paid by the game as time passes).`);
+  if (fortune !== null) lines.push(`Fortune (his bank): ${money(fortune)}; cash on him: ${money(c.cash)}${yearlyCashIncome(c) ? ` (his cash businesses pay ${money(yearlyCashIncome(c))} a year into it)` : ""}${businesses.length ? `; business income ${money(yearlyIncome({ ...c, businesses }))} a year` : ""};${yearlyPay(c) ? ` job pay ${money(yearlyPay(c))} a year;` : ""} living costs and upkeep ${money(yearlyUpkeep(c))} a year (paid by the game as time passes).`);
   // Tax, so the story knows it is paid (settleTaxes).
   { const rates = taxRates(c); if (rates.company || rates.personal) lines.push(`Tax (paid by the game every time skip): ${rates.company}% of his companies' profits, ${rates.personal}% of what he earns; cash is never taxed.`); }
   if (secrets) {
