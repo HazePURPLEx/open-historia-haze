@@ -17,11 +17,11 @@ export const settle = async () => { const { landing } = window.land; for (let n 
 export const height = (x, z) => ground.height(x, z);
 /** One animal, so many metres long: { put({ x, z, over, turn, tilt, roll }, dt, how) }. */
 export const bringBeast = async (name, long, id = name) => {
-  if (beasts.has(id)) return beasts.get(id); const { landing } = window.land, it = await bringThing(name), size = it.high.clone().sub(it.low), k = long / size.z, holds = new THREE.Group(), stuff = wildStuff(landing.walk.all, it, { night: { value: 0 }, kind: name, many: false }), gait = createGait(name, it.bones), mesh = new THREE.SkinnedMesh(it.fine[0], stuff);
+  if (beasts.has(id)) return beasts.get(id); const { landing } = window.land, it = await bringThing(name), size = it.high.clone().sub(it.low), k = long / size.z, holds = new THREE.Group(), stuff = wildStuff(landing.walk.all, it, { night: { value: 0 }, kind: name, many: false }), gait = createGait(name, it.bones, { on: landing.walk.scene, low: it.low.y }), mesh = new THREE.SkinnedMesh(it.fine[0], stuff);
   holds.rotation.order = "YXZ"; holds.scale.setScalar(k); holds.add(gait.root, mesh); holds.updateMatrixWorld(true); mesh.bind(new THREE.Skeleton(gait.bones), mesh.matrixWorld); mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = true; landing.walk.scene.add(holds);
   const one = { k, holds, mesh, gait, at: { x: 0, z: 0, over: 0, turn: 0 }, put(at, dt, how = {}) {
-    Object.assign(one.at, at); const { x, z, over, turn, tilt = 0, roll = 0 } = one.at, y = height(x, z), c = Math.cos(turn), s = Math.sin(turn); holds.position.set(x, y + over - it.low.y * k * (over ? 0 : 1), z); holds.rotation.set(tilt, turn, roll); holds.updateMatrixWorld(true);
-    gait.pose(dt, { ...how, speed: (how.speed || 0) / k, ground: (a, b) => (height(x + (a * c + b * s) * k, z + (b * c - a * s) * k) - y) / k }); window.land.renderer.shadowMap.needsUpdate = true;
+    Object.assign(one.at, at); const { x, z, over, turn, tilt = 0, roll = 0 } = one.at, y = height(x, z); holds.position.set(x, y + over - it.low.y * k * (over ? 0 : 1), z); holds.rotation.set(tilt, turn, roll); holds.updateMatrixWorld(true);
+    gait.pose(dt, { ...how, speed: (how.speed || 0) / k, floor: height }); window.land.renderer.shadowMap.needsUpdate = true;
   } }; beasts.set(id, one); return one;
 };
 Object.assign(window, { goThere, settle, height, bringBeast, beasts });

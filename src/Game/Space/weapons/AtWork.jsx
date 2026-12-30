@@ -127,7 +127,7 @@ function StoneHere({ place, land: id, world, when, said, map }) {
     {!open ? <button type="button" className="oh-win-row" aria-expanded={false} onClick={() => { said.clear(); setOpen(true); }}><span>Throw it at this region</span></button> : <>
       <p>{`${devModeOn(world) ? "At once it strikes" : `On ${daySaid(endsOn(world, "stone", date))} it strikes`} ${landSaid(land)}, on ${groundName(place)}. ${outSaid(world, "stone")} Nothing is left standing, and you can settle there again. It is used up.`}</p>
       {homes.length > 0 && <p>{`You lose ${listed(homes.map(({ name }) => name))}. The ${peopleSaid(people)} there ${allGetOut(world, "stone") ? "move to your nearest world" : "die"}.`}</p>}
-      {others.length > 0 && <p>{`${others.map(({ name }) => name).join(", ")} is gone then.`}</p>}
+      {others.length > 0 && <p>{others.length > 1 ? `Gone then: ${others.map(({ name }) => name).join(", ")}.` : `${others[0].name} is gone then.`}</p>}
       <button type="button" className="oh-space-go" disabled={said.busy} onClick={() => void said.write((was) => withWork(was, one.id, place, when, id), () => setOpen(false))}>Throw it</button><button type="button" className="oh-win-quiet" onClick={() => setOpen(false)}>Leave it</button>
     </>}
     <No said={said} />
@@ -144,7 +144,7 @@ function TrenchHere({ place, land: id, world, when, said }) {
     {!open ? <button type="button" className="oh-win-row" aria-expanded={false} onClick={() => { said.clear(); setOpen(true); }}><span>Burn a trench from here</span></button> : <>
       <p>{`${soon(world, "scythe", date, "At once it burns", "it burns")} a trench through ${listed(cut.map(landSaid))}, on ${groundName(place)}. ${outSaid(world, "scythe")} You can settle there again.`}</p>
       {homes.length > 0 && <p>{`You lose ${listed(homes.map(({ name }) => name))}. The ${peopleSaid(people)} there ${allGetOut(world, "scythe") ? "move to your nearest world" : "die"}.`}</p>}
-      {others.length > 0 && <p>{`${others.map(({ name }) => name).join(", ")} is gone then.`}</p>}
+      {others.length > 0 && <p>{others.length > 1 ? `Gone then: ${others.map(({ name }) => name).join(", ")}.` : `${others[0].name} is gone then.`}</p>}
       <button type="button" className="oh-space-go" disabled={said.busy} onClick={() => void said.write((was) => withWork(was, one.id, place, when, id), () => setOpen(false))}>Burn it</button><button type="button" className="oh-win-quiet" onClick={() => setOpen(false)}>Leave it</button>
     </>}
     <No said={said} />
