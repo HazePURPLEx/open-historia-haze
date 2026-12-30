@@ -1856,16 +1856,16 @@ const TimelineSkipPanel = ({
         type="button"
         className="oh-tap-row"
         onClick={runCustomJump}
-        disabled={blocked || !customValue}
+        disabled={blocked || !(Number(customValue) > 0)}
         style={{
             background: "var(--oh-ui-active, rgba(255,255,255,0.1))",
             border: "1px solid var(--oh-ui-accent, rgba(255,255,255,0.28))",
             borderRadius: "8px",
             color: "#fff",
-            cursor: blocked || !customValue ? "default" : "pointer",
+            cursor: blocked || !(Number(customValue) > 0) ? "default" : "pointer",
             fontSize: "0.8rem",
             fontWeight: 700,
-            opacity: blocked || !customValue ? 0.5 : 1,
+            opacity: blocked || !(Number(customValue) > 0) ? 0.5 : 1,
             padding: "0.3rem 0.6rem",
         }}
         >
