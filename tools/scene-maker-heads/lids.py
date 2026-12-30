@@ -10,6 +10,7 @@ def unpack(path):
         z=d[:c].astype(np.int64)|d[c:2*c].astype(np.int64)<<8
         if e['m']=='tri': z=z|(d[2*c:3*c].astype(np.int64)<<16 if e['b']==3 else 0); out[e['n']]=np.cumsum(un(z)).reshape(e['shape']); continue
         out[e['n']]=np.cumsum(un(z.reshape((e['shape']+[1])[1],-1)),1).T.reshape(e['shape'])*e.get('s',1)
+    if h['meta'].get('mesh'): S=unpack(os.path.join(os.path.dirname(path),h['meta']['mesh']+'.bin'))[1]; [out.setdefault(k,S[k]) for k in('uv','I')]   # (what it has in common with every head on the shared mesh: lighter.py)
     return h,out,b[at:]
 def eyes(pos,uv,I,C,y0,y1,wide,k,slant=None):
     """What `front` sees of the eye at +x and of the one at -x, both from the nose outwards: [(picture, how far forward), ...]. `slant` (heads.json, for eyes that aren't a human's): for each of the two its middle [x, y], by how many degrees it rises outwards and how many times as large as a human's it is; it is then seen level and as large as one, with its middle at 1, 0. people/heads.js does the same (`atEye`)."""
