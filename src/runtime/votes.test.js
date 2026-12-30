@@ -1,6 +1,7 @@
 // Votes he can swing (votes.js). Run with: node --test src/runtime/votes.test.js
 import test from "node:test";
 import assert from "node:assert/strict";
+import { leaderOf } from "./leadersChanged.js";
 import { VOTES, advisorVotesBlock, beatsAfterVotes, beatsUntrue, daysToVote, fileVoteReply, normalizeVotes, numbersSaid, openVotes, reachOf, sharesOf, skipVotesBlock, splitVoteLines, voteCards, voteThatStops, votedHere, votesOf, votesTold, weighed, withPush, withVoteOffices } from "./votes.js";
 import { runDays } from "./countryDays.js";
 import { backTo, withMoment } from "./rewind.js";
@@ -305,6 +306,15 @@ test("left alone, America goes as it did: fewer votes, more states, 306 electors
   assert.equal(after.politicalActors.byPolity[US].government.nextElection.earliestDate, "2020-11-03", "the next one is four years off");
   assert.equal(votedHere(usWorld(), US, { earliestDate: "2016-11-08", latestDate: "2016-11-08" }, usBeats), true, "nobody else is asked how it went");
   assert.equal(votedHere(after, US, { earliestDate: "2020-11-03", latestDate: "2020-11-03" }, usBeats), false);
+});
+
+test("whoever he saw into the White House before it stays there, and the count says so", () => {
+  const w = usWorld(), government = w.politicalActors.byPolity[US].government;
+  for (const office of ["headOfState", "headOfGovernment"]) government[office] = { name: "Rowan Marsh", title: "President" };
+  w.politicalActors.byPolity[US].leader = { name: "Rowan Marsh", title: "President" };
+  const { world: after, events } = usOver(w);
+  assert.match(events[0].description, /\. Rowan Marsh stays President\.$/);
+  assert.equal(leaderOf(runDays(after, { from: "2016-11-08", to: "2017-01-31", beats: usBeats, given: {} }).world, US).name, "Rowan Marsh");
 });
 
 test("state by state it is what each state did, and the night calls the plain ones first", () => {
