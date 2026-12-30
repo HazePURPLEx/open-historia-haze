@@ -23,3 +23,11 @@ Seven weapons and five kinds of armor for the ship you fly yourself, each in fou
 ## Traps
 - `public/space-age/arms` is the skin of guns carried by people. The pictures of this notice are in `public/space-age/ship-weapons`.
 - A press can be shorter than one picture on a slow computer: `createTrigger` keeps it until a picture has seen it.
+
+## Tested
+- The 595 tests beside the changed files, and the notice, no-gradients and interface-strings tests, pass. Two tests of `src/runtime/rules` fail, and fail the same on `try/editor`: "no secret rules" and "only the four that are always on are fixed".
+- Played in the built game in Chromium, at the pirates' base with 24 raiders, 4 gunboats and a warship: fitted, taken off, taken back and swapped on the ship's card (kept in the save), all seven weapons fired, the battle left and begun again, the notice opened. No error in the console.
+- Phone size (844×390, touch): the rack and its Fire button, on the battle screen alone.
+
+## Not tested
+The whole suite, a battle fought to its end in the built game, a real graphics card, speed, a real phone, Windows, and the sounds by ear (only that each is asked for when its weapon fires).
