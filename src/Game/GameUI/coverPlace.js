@@ -10,14 +10,16 @@ const known = new Map();
 export const placeOfCover = (width, height) => (width > 0 && height > 0 && width / height < TALL ? UPPER : MIDDLE);
 
 export const useCoverPlace = (url) => {
-  const [, setSeen] = useState(0);
+  const [seen, setSeen] = useState(() => ({ url, place: known.get(url) || MIDDLE }));
   useEffect(() => {
-    if (!url || known.has(url)) return undefined;
+    if (!url) return undefined;
     let on = true;
+    const tell = (place) => { known.set(url, place); if (on) setSeen({ url, place }); };
+    if (known.has(url)) { tell(known.get(url)); return undefined; }
     const picture = new Image();
-    picture.onload = () => { known.set(url, placeOfCover(picture.naturalWidth, picture.naturalHeight)); if (on) setSeen((n) => n + 1); };
+    picture.onload = () => tell(placeOfCover(picture.naturalWidth, picture.naturalHeight));
     picture.src = url;
     return () => { on = false; };
   }, [url]);
-  return known.get(url) || MIDDLE;
+  return seen.url === url ? seen.place : MIDDLE;
 };

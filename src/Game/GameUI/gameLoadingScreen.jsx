@@ -143,7 +143,7 @@ export const GameLoadingScreen = ({ gameName = "", scenarioName = "", countryNam
     <div
       aria-hidden="true"
       style={{
-        background: `url("${String(coverUrl || DEFAULT_COVER).replaceAll('"', "%22")}") ${coverPlace}/cover no-repeat, `
+        background: `url("${String(coverUrl || DEFAULT_COVER).replaceAll('"', "%22")}") ` + coverPlace + "/cover no-repeat, "
           + `url("${DEFAULT_COVER}") center/cover no-repeat #0c0c0e`,
         inset: 0,
         position: "absolute",

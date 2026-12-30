@@ -224,7 +224,7 @@ test("the Custom card: any provider, a local server to start with, and full sett
   const prompt = fs.readFileSync(new URL("./apiSetupPrompt.jsx", import.meta.url), "utf8");
   assert.match(prompt, /data-setup-action="full-settings" onClick=\{onConfigure\}/);
   const main = fs.readFileSync(new URL("./main.jsx", import.meta.url), "utf8");
-  assert.match(main, /<ApiSetupPrompt[\s\S]{0,400}onConfigure=\{\(\) => \{\s*answerApiPrompt\(\);\s*setSettingsScope\("game"\);\s*setSettingsInitialSection\("ai"\);\s*setIsSettingsOpen\(true\);/);
+  assert.match(main, /<ApiSetupPrompt[\s\S]{0,400}onConfigure=\{\(\) => \{\s*answerApiPrompt\(\);\s*setSettingsScope\(mainMenuOpen \? "app" : "game"\);\s*setSettingsInitialSection\("ai"\);\s*setIsSettingsOpen\(true\);/);
 });
 
 test("saving the Custom choice writes what was typed", () => {
@@ -309,7 +309,7 @@ test("a shared game's guest is asked too, in the words of that game's rules", ()
   assert.equal(cards(html).length, 3, "the same three choices");
   assert.ok(words(render()).includes("nobody can answer you and no time skip will start"), "and nothing changes for anyone else");
   const main = fs.readFileSync(new URL("./main.jsx", import.meta.url), "utf8");
-  assert.match(main, /&& \(sharedRole !== "guest" \|\| Boolean\(sharedRules\)\);/);
+  assert.match(main, /&& \(sharedRole !== "guest" \|\| Boolean\(sharedRules\)\)\);/);
   assert.match(main, /lead=\{sharedRole === "guest" && sharedRules \? ownAiUsesOf\(sharedRules\) : ""\}/);
 });
 

@@ -1017,7 +1017,7 @@ const ScenarioCard = ({ onClone, onEdit, onPlay, onSelect, onUpdate, scenario, s
     <article className={"oh-menu-scenario-card"+(compact?" oh-menu-recent-card":"")} data-selected={selected||undefined}>
       <button type="button" className="oh-menu-scenario-cover" onClick={()=>onSelect(scenario.id)} title={scenario.name} aria-label={scenario.name}>
         <div className="oh-menu-cover-picture" style={{
-          background: `url("${cardImageUrl}") ${coverPlace}/cover, ` + `url("${DEFAULT_SCENARIO_COVER}") center/cover`,
+          background: `url("${cardImageUrl}") ` + coverPlace + "/cover, " + `url("${DEFAULT_SCENARIO_COVER}") center/cover`,
           boxShadow: COVER_TINT,
         }}/>
         <div aria-hidden="true" style={accentGlowStyle(scenario.accentColor,{at:"14% 18%",alpha:"55",reach:"34%"})}/>
@@ -1153,7 +1153,7 @@ const GameCard = ({ active, busy, game, onActivate, onArchive, onClone, onDelete
     <article className={"oh-menu-game-card"+(resume?" oh-menu-resume-card":" oh-menu-campaign-row")} data-active={active||undefined} data-menu-open={cardMenuOpen||undefined}>
       <div className="oh-menu-game-cover" aria-hidden="true">
         <div className="oh-menu-cover-picture" style={{
-          background: `url("${cardImageUrl}") ${coverPlace}/cover, ` + `url("${DEFAULT_SCENARIO_COVER}") center/cover`,
+          background: `url("${cardImageUrl}") ` + coverPlace + "/cover, " + `url("${DEFAULT_SCENARIO_COVER}") center/cover`,
           boxShadow: COVER_TINT,
         }}/>
         {resume && <div aria-hidden="true" style={accentGlowStyle(game.accentColor,{at:"14% 18%",alpha:"55",reach:"34%"})}/>}
