@@ -53,6 +53,17 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  {
+    id: "2026-12-a-job-seen-ahead",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Flying a job, you see ahead",
+      items: [
+        "When you fly a job, the panel with your task keeps clear of the middle, and your speed no longer lies over the time.",
+      ],
+    }],
+  },
   // tools/scene-maker-heads/made/make.py donor (docs/integration/heads/nose-specks.md).
   {
     id: "2027-01-five-faces-mended",
