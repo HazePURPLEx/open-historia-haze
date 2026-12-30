@@ -5,8 +5,8 @@ import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import math, numpy as np
 import build as b
 from build import at, twice, clad, flat, block, loft, glow, works, part_of, pipe, hoop, turned, emit, pane
-b.MATS.update({"hull": ((.375, .36, .335), .50, .45, 0, .16), "old": ((.335, .315, .285), .60, .35, 0, .16), "rust": ((.30, .175, .11), .78, .10, 0, .2), "brick": ((.375, .125, .085), .62, .05, 0, .14), "ochre": ((.47, .325, .135), .62, .05, 0, .12), "slate": ((.245, .275, .30), .52, .25, 0, .14), "bone": ((.56, .53, .46), .56, .05, 0, .10),
-    "dark": ((.15, .15, .155), .42, .7, 0, .25), "deep": ((.12, .118, .12), .5, .6, 0, .2), "steel": ((.31, .30, .29), .42, .85, 0, .2), "worn": ((.43, .41, .385), .46, .55, 0, .2), "burnt": ((.24, .195, .165), .42, .85, 0, .2), "black": ((.035, .034, .035), .7, .3, 0, 0), "red": ((.62, .10, .06), .55, 0, 0, .1), "eye": ((.02, .035, .045), .07, .3, 0, 0),
+b.MATS.update({"hull": ((.375, .36, .335), .50, .45, 0, .16), "old": ((.335, .315, .285), .60, .35, 0, .16), "rust": ((.30, .175, .11), .78, .10, 0, .2), "brick": ((.30, .115, .08), .62, .05, 0, .14), "ochre": ((.40, .275, .12), .62, .05, 0, .12), "slate": ((.245, .275, .30), .52, .25, 0, .14), "bone": ((.45, .43, .375), .56, .05, 0, .10),
+    "dark": ((.15, .15, .155), .42, .7, 0, .25), "deep": ((.12, .118, .12), .5, .6, 0, .2), "steel": ((.27, .262, .25), .52, .7, 0, .2), "worn": ((.37, .35, .325), .52, .5, 0, .2), "burnt": ((.24, .195, .165), .42, .85, 0, .2), "black": ((.035, .034, .035), .7, .3, 0, 0), "red": ((.62, .10, .06), .55, 0, 0, .1), "eye": ((.02, .035, .045), .07, .3, 0, 0),
     "side": ((0, 0, 0), .5, 0, 0, 0), "warm": ((1.0, .70, .38), .5, 0, .55, .15), "cool": ((1.0, .80, .55), .5, 0, .5, .1), "blaze": ((1.0, .55, .2), .5, 0, .8, 0)})
 b.RIM, b.HEART, b.HAZE = [1.0, .42, .10], [1.0, .82, .52], [.5, .17, .04]; b.PALE = .35; b.SHINES = .2; b.ROUND = 6; b.EDGE = b.GAP = 1.0
 unit, V3 = b.unit, lambda *a: np.array(a, float); first_patch = b.patch
@@ -255,9 +255,11 @@ def flagship():
             for q in (-1.62, 1.62): block(x, -z + q, h, 1.98, .12, 1.80, "steel" if (k + y) % 2 else "burnt", .03)
             if y == 2: [block(x, -z + q, h + .87, 1.6, .16, .06, m, .02) for q in (-1, -.35, .35, 1)]
     # Armour to the left in two rows, on struts, a strip of lit deck between them.
-    P1, P2 = ("burnt", "brick", "old", "slate", "burnt", "bone", "old", "rust", "slate"), ("old", "burnt", "slate", "brick", "old", "burnt", "bone", "burnt", "old")
-    for n in range(9):
-        for k in (0, 1): lump(-5 - rnd(0, .5) - k * .3, 14.4 - n * 3.4, 1.7 - k * 3.1 + rnd(-.2, .2), rnd(2.55, 3.1), 3.1, .8, (P1, P2)[k][n], ("rust", "steel", None, "old", None)[(n + 2 * k) % 5], 6 if (n + 2 * k) % 5 == 2 else 0, .10, 0, 0, -90)
+    # (No two alike: long ones off a larger ship, small ones between them. Each: how long it is, and what it was.)
+    P1, P2 = ((4.9, "burnt"), (2.3, "rust"), (3.3, "old"), (5.6, "slate"), (2.6, "bone"), (3.9, "burnt"), (2.5, "old"), (4.6, "slate")), ((2.7, "old"), (5.8, "burnt"), (3.1, "brick"), (4.4, "old"), (2.4, "slate"), (6.1, "burnt"), (2.9, "rust"), (2.3, "old"))
+    for k, row in enumerate((P1, P2)):
+        ahead = 15.95
+        for n, (l, m) in enumerate(row): lump(-5 - rnd(0, .5) - k * .3, ahead - l / 2, 1.7 - k * 3.1 + rnd(-.2, .2), rnd(2.4, 3.15), l, .8, m, ("rust", "steel", None, "old", None)[(n + 2 * k) % 5], round(l * 1.8) if (n + 2 * k) % 5 == 2 else 0, .10, 0, 0, -90); ahead -= l + .22
     for y in (.15, -2.95): deckline(flat((-4.72, 14, y - .2), (-4.72, -12.5, y - .2), (-4.72, -12.5, y + .2), (-4.72, 14, y + .2)), 60, 1, .5)
     deckline(flat((4.32, -12, 1.0), (4.32, 14, 1.0), (4.24, 14, 1.4), (4.24, -12, 1.4)), 60, 1, .5)
     # Beds for its guns, and what lies along its back and under its belly.
