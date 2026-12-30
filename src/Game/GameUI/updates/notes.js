@@ -54,6 +54,22 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    id: "2026-12-votes-after-the-big-ones",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "The votes after the big ones",
+        items: [
+          "France: the party of Emmanuel Macron stands in every later election. Before, the party that governed was missing from the vote of 2027 and from every seat you stood for after 2017.",
+          "France's parties stand as the first rounds of 2017 and 2022 really went. The party you lead keeps who backs it.",
+          "Nobody has a third term as President of America or France any more: in a long game Donald Trump won in 2028, 2032 and 2036 too. That goes for the others, never for you or whoever you put up.",
+          "Whoever wins more than half of the seats in Britain in 2017 has won the election, and is no longer said to come first in it.",
+        ],
+      },
+    ],
+  },
+  {
     id: "2026-12-who-stays-in-the-white-house",
     kind: "minor",
     date: "2026-12-30",

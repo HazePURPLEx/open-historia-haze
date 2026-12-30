@@ -529,7 +529,7 @@ const resultEvent = (vote, world) => {
   // (By seats, whether that is more than half of them.)
   const all = tally?.unit === "seats" ? [...tally.each.values()].flatMap((row) => Object.values(row)).reduce((sum, n) => sum + n, 0) : 0, half = !all ? "" : electors[side] > all / 2 ? ` It has more than half of the ${all}.` : ` Nobody has more than half of the ${all}.`, then = thenText(vote, world);
   return {
-    date: vote.date, title: told.title, description: told.says ? `${told.says}${then ? ` ${then}.` : ""}` : `${say(side)} ${vote.race && side !== vote.race.who && !(vote.race.later && vote.president) ? "have" : "has"} won ${vote.held}, ${how}.${half}${then ? ` ${then}.` : ""}`,
+    date: vote.date, title: (electors?.[side] > all / 2 && told.half) || told.title, description: told.says ? `${told.says}${then ? ` ${then}.` : ""}` : `${say(side)} ${vote.race && side !== vote.race.who && !(vote.race.later && vote.president) ? "have" : "has"} won ${vote.held}, ${how}.${half}${then ? ` ${then}.` : ""}`,
     importance: "major", kind: "world", tags: [], playerRelated: vote.race?.him === true, knownBy: [], life: vote.country === homeNow(world) ? "country" : "world", concerns: [vote.country], impacts: {}, vote: vote.id,
   };
 };

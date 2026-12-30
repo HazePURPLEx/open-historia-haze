@@ -128,17 +128,19 @@ const officesOf = (world, player) => {
     return first ? [{ country, office: first.office, title: titleIn(actor, first.name, first.office, country), as: isHim(names, first.name), leads: Boolean(isHim(names, leads.name)) }] : [];
   });
 };
-// An office of his given up: nobody holds it, until his country chooses somebody (hisOffice.js skipOfficeBlock).
-export const withOfficeGivenUp = (world, player, country) => {
-  const actor = getPoliticalProfile(world, country), names = hisNames(world, player);
-  const patch = Object.fromEntries(["headOfGovernment", "headOfState"].filter((office) => isHim(names, nameOf(actor?.government?.[office]))).map((office) => [office, null]));
+// The offices somebody holds in a country, held by nobody from now on. `is`: whether a name is theirs.
+export const withOfficesLeft = (world, country, is) => {
+  const actor = getPoliticalProfile(world, country);
+  const patch = Object.fromEntries(["headOfGovernment", "headOfState"].filter((office) => is(nameOf(actor?.government?.[office]))).map((office) => [office, null]));
   const next = { ...world, politicalActors: { ...world.politicalActors, byPolity: { ...world.politicalActors?.byPolity } } };
   const done = applyPoliticalActorOperation(next, { op: "set-government", polityKey: country, patch }).applied;
   const left = getPoliticalProfile(next, country);
-  // (Its named leader goes too, where that is still him.)
-  if (done && isHim(names, nameOf(left?.leader))) next.politicalActors.byPolity[getPoliticalProfileKey(next, country)] = { ...left, leader: null };
+  // (Its named leader goes too, where that is still them.)
+  if (done && is(nameOf(left?.leader))) next.politicalActors.byPolity[getPoliticalProfileKey(next, country)] = { ...left, leader: null };
   return done ? withSumsOnRecord(next, getPoliticalProfileKey(next, country)) : world;
 };
+// An office of his given up: nobody holds it, until his country chooses somebody (hisOffice.js skipOfficeBlock).
+export const withOfficeGivenUp = (world, player, country) => { const names = hisNames(world, player); return withOfficesLeft(world, country, (name) => isHim(names, name)); };
 
 // --- As the histories keep them (recordChanges.js, rewind.js) ----------------------------------------------------------------
 // Who holds a country's offices is a small part of a large record: kept, and put back, by itself. `of`: which countries.
