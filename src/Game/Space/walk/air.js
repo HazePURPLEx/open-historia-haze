@@ -1,8 +1,9 @@
 /*! Open Historia — the sky over a city, and what lies far off in it © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // One sum for the colour of the sky, asked by the sky itself, by glass and water that show it, and by everything far off, which fades into it. Thin air is
 // full of its world's dust and is blue only round the sun, as on Mars; thick air is ours. No air at all is black.
-import { BackSide, Color, Mesh, PMREMGenerator, Scene, ShaderMaterial, SphereGeometry } from "three";
+import { BackSide, Color, Mesh, ShaderMaterial, SphereGeometry } from "three";
 import { step } from "../ground/land.js";
+import { createAround } from "./around.js";
 import { BANDS, EVENING } from "./evening.js";
 
 export const SKY = `uniform vec3 dustLow,dustHigh,toSun,sunTint,halo,rimGlow;uniform vec4 airy;uniform float seconds;uniform vec3 thins;uniform float late,town,veils,ring;
@@ -63,5 +64,5 @@ export const createSky = (all, { beyond = "", sun = true } = {}) => {
     if(w.y<0.)c=mix(c,mix(dustHigh,vec3(.20,.22,.16),airy.x)*.5*airy.y,smoothstep(0.,-.12,w.y));
     ${sun ? "c+=ball*sunTint*(smoothstep(.99990,.99996,s)*30.+pow(max(s,0.),1800.)*3.);" : ""}float a=1.;if(thins.z>0.){a=(1.-thins.y)*airy.y;if(w.y<0.){float high_=max(cameraPosition.y,2.),t=hazeTo(high_/max(-w.y,1e-4),high_,0.);c=mix(c,behind_,min(1.,thins.z));a=mix(a,t,min(1.,thins.z));}}gl_FragColor=vec4(c*a,a);}` });
   const mesh = new Mesh(new SphereGeometry(1, 48, 32), far); mesh.frustumCulled = false; mesh.renderOrder = -10;
-  return { mesh, /** What everything in it is lit by, from all sides. */ around(renderer) { const only = new Scene(), was = mesh.parent; only.add(mesh); far.uniforms.ball.value = 0; const pm = new PMREMGenerator(renderer), made = pm.fromScene(only, 0.01, 0.1, 10); pm.dispose(); far.uniforms.ball.value = 1; was?.add(mesh); return made; }, dispose() { mesh.geometry.dispose(); far.dispose(); } };
+  const lights = createAround(); return { mesh, /** What everything in it is lit by, from all sides. */ around(renderer) { far.uniforms.ball.value = 0; const made = lights.of(renderer, mesh); far.uniforms.ball.value = 1; return made; }, dispose() { lights.dispose(); mesh.geometry.dispose(); far.dispose(); } };
 };

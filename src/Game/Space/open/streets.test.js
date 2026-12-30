@@ -5,7 +5,7 @@ import { landsOn } from "../../../runtime/space/age/lands.js";
 import { ORDIN_HOME } from "../../../runtime/space/age/ordinHome.js";
 import { themeOf } from "../../../runtime/space/age/worldThemes.js";
 import { siteOn } from "../land/way.js";
-import { createBlocks } from "../walk/blocks.js";
+import { block, createBlocks } from "../walk/blocks.js";
 import { createHeights } from "./height.js";
 import { AGAIN, beginOf, BLOCK, lotOf, PITCH, TOWER } from "./streets.js";
 
@@ -27,4 +27,11 @@ test("somebody can walk along the streets and into no block; a ship finds how hi
     const high = blocks.stands(x, z); if (!high) { free += 1; continue; } built += 1; tallest = Math.max(tallest, high); const to = blocks.clear(x, z, 0.4); assert.equal(blocks.stands(to.x, to.z), 0, `${x} ${z}`); assert.ok(Math.hypot(to.x - x, to.z - z) < (high > 1000 ? 280 : 56), `${x} ${z}`);
   }
   assert.ok(built > free * 0.7 && free > built * 0.3, `${built} ${free}`); assert.ok(tallest > 1300 && tallest < 1486, `${tallest}`); // (Under the height from which way.js no longer asks what stands there.)
+});
+test("a block far off is two plain boxes, as there are twenty thousand of them, and their roofs face up", () => {
+  for (let rank = 0; rank < 6; rank += 1) {
+    const { index, attributes: { normal, position } } = block(rank), top = position.array.reduce((most, v, n) => (n % 3 === 1 ? Math.max(most, v) : most), 0); assert.equal(index.count, 60); let roofs = 0;
+    for (let n = 0; n < 60; n += 3) { const three = [0, 1, 2].map((k) => index.getX(n + k)); for (const k of three) assert.ok(Math.abs(Math.hypot(normal.getX(k), normal.getY(k), normal.getZ(k)) - 1) < 0.01); if (three.every((k) => normal.getY(k) > 0.99 && position.getY(k) > top * 0.29)) roofs += 1; }
+    assert.equal(roofs, 4);
+  }
 });
