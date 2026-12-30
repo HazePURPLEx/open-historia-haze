@@ -125,4 +125,10 @@ Third part, branch `worlds/clothes-refined-3`:
 - Behind a hand that presses the denim skirt in, its inside came out through the hem: the two sides of a lined garment now keep apart there (`deep` below nought).
 - Under an open lined jacket the front of a top is drawn whole: one looked in past the edge at holes in it.
 
+Fourth part, branch `worlds/clothes-refined-4`:
+- A hoodie's hood under a jacket or coat was torn: its corners were left out as if they lay in the armpit, or in a turned-up sleeve, and its lower edge sank into the cloth. It lies outside now, all its layers together (`hoodOf`, `placesOn`, `movedOut` in `layers.js`; `#outside` in `people.js`, the last thing done to a top).
+- A blouse's wide collar came through the shoulders of a blazer: the same sums the other way about bring it in under the jacket, but for the edge one sees.
+- A sleeve beside a waistcoat looked bitten off, as the arm hangs into its side: the upper half of it is drawn 3.5 cm nearer, only while the arm hangs (`upper`, `materials.js`).
+- The bomber jacket had a dress's satin on it: a dull, plain weave now.
+
 Still to do: a loose top over the belted briefs stands out like a bell on full hips; very small dark bits at the front edges of the denim jacket over a hoodie; the dress and its pictures are the biggest files (the picture can't be made much smaller without a loss).

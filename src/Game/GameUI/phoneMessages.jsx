@@ -9,7 +9,7 @@ import { CHIEF_ADVISOR_THREAD, advisorContacts, advisorGroups, advisorMessagesFo
 import { normalizeRostra } from "../../runtime/rostraPeople.js";
 import { markOf, newSince } from "./phoneSeen.js";
 import { answerPhoneGift, answerPhoneText } from "./phoneText.js";
-import { useAnswering } from "./phoneAnswering.js";
+import { useAnswering, useWhyNoAnswer } from "./phoneAnswering.js";
 import { RetryButton } from "./RetryButton.jsx";
 import { askForEvening } from "./evening/eveningOpen.js";
 import { toYou } from "./household.jsx";
@@ -180,7 +180,7 @@ export const TextThread = ({ person, phone, world = null, date = "", schedule = 
   const setDraft = (text) => { setWords(text); keepUnsent(person.author, text, unsent.current); };
   const [sending, setSending] = useState(false);
   // (Asked from here before he left this screen, or from another: an offer, wornPanel.jsx.)
-  const answering = useAnswering(person.author);
+  const answering = useAnswering(person.author), whyNot = useWhyNoAnswer(person.author);
   const [note, setNote] = useState("");
   // Sending a photo: what it shows, in his words.
   const [photo, setPhoto] = useState(false);
@@ -297,7 +297,7 @@ export const TextThread = ({ person, phone, world = null, date = "", schedule = 
             <span data-no-translate>{person.author}</span> <span>is typing…</span>
           </div>
         )}
-        {note && <div role="status" style={{ color: INK_FAINT, fontSize: "0.75rem", fontStyle: "italic" }}>{note}</div>}
+        {(note || (cutOff && whyNot)) && <div role="status" style={{ color: INK_FAINT, fontSize: "0.75rem", fontStyle: "italic" }}>{note || whyNot}</div>}
         <div ref={endRef} />
       </div>
       {dirty && (
