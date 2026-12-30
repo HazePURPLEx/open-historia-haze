@@ -205,9 +205,9 @@
   .oh-flat-card dl { margin-top: 8px; }
   .oh-flat-card dl > div { padding: 7px 0; }
 }
-/* (The narrowest phones: the three have to end before the button Phone.) */
-@media (max-width: 385px) {
+/* (The narrower phones: the three have to end before the button Phone, and those over them before the one that finds him.) */
+@media (max-width: 400px) {
   .oh-flat[data-bar] .oh-flat-zoom { column-gap: 5px; left: 10px; }
-  .oh-flat[data-bar] .oh-flat-zoom > button { padding-inline: 8px; }
+  .oh-flat[data-bar] .oh-flat-zoom button { padding-inline: 8px; }
 }
 
