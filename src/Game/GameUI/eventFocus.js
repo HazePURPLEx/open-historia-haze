@@ -217,9 +217,11 @@ const CLUSTER_GAP_DEGREES = 15;
 // how one stray match used to send the camera to the middle of the Atlantic —
 // group them into clusters of things that are actually near each other and keep
 // the biggest cluster, breaking ties towards the primary (first) candidate.
-// `byLand`: the biggest is the one with the most land, not the most candidates:
-// a country's own regions, where a few small islands are cut into more of them
-// than its mainland is (France went to Mayotte and Réunion: BUGS.md B-514).
+// `byLand`: a country's own regions, where neither the count nor the size of
+// their boxes will do alone. A few small islands are cut into more regions than
+// the mainland is (France went to Mayotte and Réunion: BUGS.md B-514), and one
+// region of islands far apart has a box that is nearly all sea (France went to
+// Kerguelen). So the biggest is the one with the most of both, multiplied.
 export const combineFocusBounds = (candidates, { byLand = false } = {}) => {
   const weight = ([[west, south], [east, north]]) => (byLand ? (east - west) * (north - south) * Math.cos((((south + north) / 2) * Math.PI) / 180) : 1);
   const usable = (candidates ?? []).filter(isBounds);
@@ -241,7 +243,7 @@ export const combineFocusBounds = (candidates, { byLand = false } = {}) => {
     const matched = clusters.filter((cluster) => isNear(cluster.bounds, bounds, CLUSTER_GAP_DEGREES));
 
     if (matched.length === 0) {
-      clusters.push({ bounds, count: weight(bounds), firstIndex: index });
+      clusters.push({ bounds, count: weight(bounds), regions: 1, firstIndex: index });
       continue;
     }
 
@@ -249,17 +251,20 @@ export const combineFocusBounds = (candidates, { byLand = false } = {}) => {
     const [target, ...rest] = matched;
     target.bounds = extendBounds(target.bounds, bounds);
     target.count += weight(bounds);
+    target.regions += 1;
     for (const cluster of rest) {
       target.bounds = extendBounds(target.bounds, cluster.bounds);
       target.count += cluster.count;
+      target.regions += cluster.regions;
       target.firstIndex = Math.min(target.firstIndex, cluster.firstIndex);
       clusters.splice(clusters.indexOf(cluster), 1);
     }
   }
 
+  const size = (cluster) => (byLand ? cluster.count * cluster.regions : cluster.count);
   const best = clusters.reduce((winner, cluster) => {
-    if (cluster.count !== winner.count) {
-      return cluster.count > winner.count ? cluster : winner;
+    if (size(cluster) !== size(winner)) {
+      return size(cluster) > size(winner) ? cluster : winner;
     }
     return cluster.firstIndex < winner.firstIndex ? cluster : winner;
   });
