@@ -3,7 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { birthdaysAhead, businessesOf, calendarOf, companyAccounts, memoriesIn, memoriesOf, nextUp, placesOf, sendGift, sendMoney, storiesAboutHim } from "./phoneLife.js";
-import { hisOwnBusinesses, reachOf, settleVentures } from "./ventures.js";
+import { VENTURE_KINDS, hisOwnBusinesses, reachOf, settleVentures } from "./ventures.js";
 import { fortuneOf } from "./character.js";
 import { textThreadLines, textThreadWith } from "./phoneTexts.js";
 import { withPlan, withScheduleEntry } from "./schedule.js";
@@ -70,7 +70,7 @@ test("his businesses, with what wants his attention", () => {
   const [row] = businessesOf(world({ ventures }), "Zandar");
   assert.equal(row.account.bank, 3647);
   assert.ok(row.month > 0);
-  assert.ok(row.alerts.includes("Its quality is low, so people are leaving."));
+  assert.ok(row.alerts.includes(row.grows > 0 ? "Its quality is low, so fewer people stay." : "Its quality is low, so people are leaving."));
   assert.deepEqual(companyAccounts(world()).map((firm) => [firm.name, firm.bank, firm.books.length]), [["Z-Corpo", 3647, 1]]);
   assert.deepEqual(storiesAboutHim([{ title: "Z-Tally wins an award" }, { title: "Iowa votes" }, { title: "A speech", playerRelated: true }], world({ ventures }), "Zandar").map((event) => event.title), ["Z-Tally wins an award", "A speech"]);
 });
@@ -126,4 +126,12 @@ test("a business that isn't open yet but pays its staff shows what that takes, o
   // Its books take the same for thirty days.
   const books = settleVentures(at({}).ventures, "2016-02-06", "2016-03-07");
   assert.deepEqual(books.costs.map((entry) => entry.amount), [9100]);
+});
+
+test("one about to outgrow its people says so before it stops growing", () => {
+  const of = (staff, audience) => businessesOf(world({ ventures: { ventures: [{ id: "p", name: "Talks", kind: "podcast", stage: "launched", audience, quality: 60, momentum: "rising", rate: 1, staff }] } }), "Zandar")[0].alerts.filter((one) => /outgrow/.test(one));
+  const near = VENTURE_KINDS.podcast.perStaff - 10;
+  assert.deepEqual(of(null, near), ["It's about to outgrow its people. With 1 on its staff it would keep growing."]);
+  assert.deepEqual(of(1, near), []);
+  assert.deepEqual(of(null, Math.round(near / 3)), []);
 });
