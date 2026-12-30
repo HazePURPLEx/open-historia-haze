@@ -848,9 +848,10 @@ export const delegateLine = (character, name, player = "") => {
 // (units.js keepAYear). `seats`: what his seats pay him (seatPay.js). `own`: what the businesses he owns himself bring and take (ventures.js hisOwnBusinesses), which the Overview and
 // the Bank left out, so that he was broke within a month on one screen and rich on the next (BUGS.md B-64). `given`: what those who follow a religion of his
 // give, untaxed (religions/religions.js). { in, out }
-export const yearlyMoney = (character, player = "", { press = 0, units = 0, own = null, space = null, seats = 0, given = 0 } = {}) => {
-  const c = normalizeCharacter(character), regular = regularIn(c), made = (own?.in || 0) + (space?.in || 0), lost = (own?.out || 0) + (space?.out || 0);
-  const income = incomeIn(c), pay = payIn(c), salary = salaryIn(c, player) + seats, lettings = lettingsIn(c), tax = taxOn(c, income + pay + salary + lettings, (own?.in || 0) - (own?.out || 0), (space?.in || 0) - (space?.out || 0));
+// `date`: the day it is asked on. A job not begun yet, and regular money not begun or over, are left out, as the skips leave them out (GitHub report 228).
+export const yearlyMoney = (character, player = "", { press = 0, units = 0, own = null, space = null, seats = 0, given = 0, date = "" } = {}) => {
+  const c = normalizeCharacter(character), regular = regularIn(c, date), made = (own?.in || 0) + (space?.in || 0), lost = (own?.out || 0) + (space?.out || 0);
+  const income = incomeIn(c), pay = payIn(c, date), salary = salaryIn(c, player) + seats, lettings = lettingsIn(c), tax = taxOn(c, income + pay + salary + lettings, (own?.in || 0) - (own?.out || 0), (space?.in || 0) - (space?.out || 0));
   return { in: income + pay + regular.in + salary + lettings + given + made, out: upkeepIn(c) + regular.out + mortgagesIn(c) + tax + press + units + lost, tax };
 };
 // His income tax a year, as the skips take it (settleTaxes): on his businesses, jobs, salaries and rent with what the businesses he owns himself
@@ -1067,8 +1068,10 @@ export const incomeFor = (character, from, to) => {
 };
 // What his jobs pay a year (the ones he is working), and their wages for the days from `from` to `to`, a job counted
 // from the day he started it: { amount, days, jobs: [{ name, amount, days }] }.
-export const yearlyPay = (character) => payIn(normalizeCharacter(character));
-const payIn = (c) => cents(c.jobs.filter((job) => job.status === "working").reduce((sum, job) => sum + (Number(job.pay) || 0), 0));
+export const yearlyPay = (character, date = "") => payIn(normalizeCharacter(character), date);
+// Whether what runs from one day until another (either may be unknown) runs on `date`; with no `date` asked for, always.
+const runsOn = (date, from, until = "") => !isGameDate(date) || !((isGameDate(from) && diffGameDays(date, from) > 0) || (isGameDate(until) && diffGameDays(date, until) <= 0));
+const payIn = (c, date = "") => cents(c.jobs.filter((job) => job.status === "working" && runsOn(date, job.started)).reduce((sum, job) => sum + (Number(job.pay) || 0), 0));
 export const wagesFor = (character, from, to) => {
   if (!isGameDate(from) || !isGameDate(to)) return { amount: 0, days: 0, jobs: [] };
   const span = Math.max(0, diffGameDays(from, to));
@@ -1080,9 +1083,9 @@ export const wagesFor = (character, from, to) => {
   return { amount: cents(jobs.reduce((sum, job) => sum + job.amount, 0)), days: span, jobs };
 };
 // His regular money a year: { in, out }.
-export const yearlyRegular = (character) => regularIn(normalizeCharacter(character));
-const regularIn = (c) => {
-  const sum = (kind) => cents(c.regular.filter((entry) => entry.kind === kind && entry.amount > 0).reduce((total, entry) => total + entry.amount * regularTimes(entry.every), 0));
+export const yearlyRegular = (character, date = "") => regularIn(normalizeCharacter(character), date);
+const regularIn = (c, date = "") => {
+  const sum = (kind) => cents(c.regular.filter((entry) => entry.kind === kind && entry.amount > 0 && runsOn(date, entry.from, entry.until)).reduce((total, entry) => total + entry.amount * regularTimes(entry.every), 0));
   return { in: sum("income"), out: sum("cost") };
 };
 // What his regular money comes to from one date to another, each entry over the days it ran: { lines: [{ name, kind,
