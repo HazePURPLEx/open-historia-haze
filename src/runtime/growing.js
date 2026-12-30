@@ -153,7 +153,7 @@ const monthBefore = (day) => { const year = Number(day.slice(0, -6)), month = Nu
 const monthsGrown = (after, from, to, bills) => monthsIn(from, to).flatMap((date) => {
   const begun = monthBefore(date), whole = (since) => !isGameDate(since) || compareGameDates(since, begun) <= 0, led = sizeOf(staffOf(after) + menWithHim(after) + crewsOf(after), LED_SIZES), { unpaid } = after.person.yours;
   return [
-    ...(bills && whole(unpaid) ? [{ what: "monthPaid", date, why: "Every bill paid, a month" }, { form: PUTS_ON_FORM.monthPaid, date }] : []),
+    ...(bills && whole(unpaid) ? [{ what: "monthPaid", date, why: "Your own bills paid, a month" }, { form: PUTS_ON_FORM.monthPaid, date }] : []),
     ...(running(after).some((one) => whole(one.bought || one.started)) ? [{ what: "companyMonth", date, why: "Your companies, a month" }] : []),
     ...(led ? [{ what: "leadingMonth", size: led, date, why: "Leading your people, a month" }] : []),
   ];

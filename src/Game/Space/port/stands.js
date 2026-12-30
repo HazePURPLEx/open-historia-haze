@@ -7,7 +7,7 @@ import { laidAt } from "./launchPlan.js";
 import { BERTHS, fieldOf, offField, PIT, roadHigh, roadMid, ROAD_FROM } from "./plan.js";
 import { PORT } from "./stuff.js";
 
-const PART = 24000, KERB = 0.35, OUT = 6.4, WIDE = 5.5, CELL = 1;
+const PART = 3000, KERB = 0.35, OUT = 6.4, WIDE = 5.5, CELL = 1;
 const moved = (position, x, z) => { if (!x && !z) return position; const to = new Float32Array(position); for (let n = 0; n < to.length; n += 3) { to[n] += x; to[n + 2] += z; } return to; };
 const wallsOf = (line, high) => { const position = [], index = []; line.forEach(([ax, az], n) => { const [bx, bz] = line[(n + 1) % line.length], at = position.length / 3; position.push(ax, 0, az, bx, 0, bz, bx, high, bz, ax, high, az); index.push(at, at + 1, at + 2, at, at + 2, at + 3); }); return { position, index, stuff: new Float32Array((position.length / 3) * 4) }; };
 /** `parts`: [{ name, shape, x, z }], its shapes and where each stands; `freighters`: how many lie there; `trees`: [[x, z]]; `cars`: [[x, z, turn, half its length, half its width]]; `launch`: it is his launch site, which has no pits and no kerb. A generator, a part of it at a step; it gives

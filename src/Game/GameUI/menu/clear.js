@@ -4,7 +4,8 @@ import { useLayoutEffect } from "react";
 import { useIsMobile } from "../../../runtime/useIsMobile.js";
 import { useDockGeometry } from "../hudDock.js";
 
-// How high what stands over the buttons along the bottom begins, in rem.
+// "Have another action bar at the bottom" (the owner, 30 December 2026): there are two rows of buttons at the left, and what stands over them begins higher by the second (menu.css `--oh-bars-up`, nothing
+// where there is one). How high what stands over the buttons along the bottom begins, in rem.
 export const OVER_ALONG_REM = 4.4;
 export const useClear = () => { const mobile = useIsMobile(), { bar } = useDockGeometry(); return bar && !mobile; };
 export const useClearPage = (clear) => { useLayoutEffect(() => { document.documentElement.classList.toggle("oh-clear", clear); return () => document.documentElement.classList.remove("oh-clear"); }, [clear]); };

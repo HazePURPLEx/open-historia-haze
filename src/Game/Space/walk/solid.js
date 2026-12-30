@@ -41,11 +41,11 @@ export const createSolid = () => {
       for (let z = Math.min(...zs) + step; z < Math.max(...zs); z += step) { const cuts = outline.flatMap(([ax, az], n) => { const [bx, bz] = outline[(n + 1) % outline.length]; return az > z !== bz > z ? [ax + ((bx - ax) * (z - az)) / (bz - az)] : []; }).sort((a, b) => a - b); for (let n = 1; n < cuts.length; n += 2) for (let x = cuts[n - 1] + step; x < cuts[n]; x += step) mark(Math.floor(x / CELL), Math.floor(z / CELL)); }
       return made;
     },
-    /** One net of points, as shapes.js builds them. `low`, `high`: how high up somebody would touch it. */
-    add({ position, stuff, index }, low = LOW, high = HIGH) {
+    /** One net of points, as shapes.js builds them. `kinds`: the kind of each point alone, in place of `stuff`; `low`, `high`: how high up somebody would touch it. */
+    add({ position, stuff, kinds = null, index }, low = LOW, high = HIGH) {
       const p = [0, 0, 0], cut = new Float64Array(24);
       for (let n = 0; n < index.length; n += 3) {
-        for (let k = 0; k < 3; k += 1) p[k] = index[n + k] * 3; const [a, b, c] = p, ya = position[a + 1], yb = position[b + 1], yc = position[c + 1], water = stuff[index[n] * 4] === KIND.water;
+        for (let k = 0; k < 3; k += 1) p[k] = index[n + k] * 3; const [a, b, c] = p, ya = position[a + 1], yb = position[b + 1], yc = position[c + 1], water = (kinds ? kinds[index[n]] : stuff[index[n] * 4]) === KIND.water;
         // (What begins above 8 metres stands on something that is marked already.)
         if (water || (Math.max(ya, yb, yc) >= WIDER && Math.min(ya, yb, yc) < WIDER * MANY)) fill(position, a, b, c, water);
         if (!water && Math.min(ya, yb, yc) > 0.03 && Math.max(ya, yb, yc) < LOW) slab(position, a, b, c);

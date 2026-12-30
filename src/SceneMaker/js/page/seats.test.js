@@ -42,5 +42,5 @@ test("furniture is where he has put it; with none left they sit as before; a des
 test("two who hold hands stay together: whoever stands comes along onto free floor, whoever sits on the floor keeps the other there", () => {
   const hold = { key: "hold", who: "him", part: "handL", side: "R" }, s = scene("living"), apart = gap(first(s)); first(s).links = [hold]; sit(s, "him"); assert.equal(seatAt(s, "him"), "sofa-left"); assert.ok(Math.abs(gap(first(s)) - apart) < 1e-6 && Math.abs(facing(first(s)) - 180) < 1e-6); assert.equal(on(s, at(first(s), "her")), "");
   const beside = scene("living"); put(first(beside), "her", -.42, -.44, { yaw: 90 }); first(beside).links = [hold]; const free = (x, z) => z > -.9; sit(beside, "him", free); assert.ok(free(...at(first(beside), "her")) && gap(first(beside)) < 1);
-  const low = scene("living"); first(low).links = [hold]; first(low).him.hips.up = 0; assert.equal(sit(low, "her"), false); assert.ok(SITS.has("sit") && !SITS.has("floor"));
+  const low = scene("living"); first(low).links = [hold]; first(low).him.hips.up = 0; assert.equal(sit(low, "her"), false); assert.ok(SITS.has("sit") && SITS.has("armback") && !SITS.has("floor"), "an arm along the back of the sofa is for whoever sits");
 });
