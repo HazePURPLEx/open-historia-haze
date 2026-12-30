@@ -55,5 +55,17 @@
   "woman-25-east-asian-200": {"name": "Jia", "who": "her", "sides": 0.15, "ears": 10, "even": 0.8, "shadow": 0.3, "family": "eastasian", "nostrils": [0.0278, 0.2435, 0.2, 0.35], "mouth": [0.089, 0.139], "flat": [[1.3, -0.2, 1.5, 2.4, 0.45, 5]], "tone": [[200.5, 154, 134], [206, 159, 138]], "tint": {"iris": [1.15, 1.15, 1.12], "lips": [1.0, 1.12, 1.16], "brows": [1.1, 1.1, 1.15]}, "smooth": [[0.7, 1.0, 1.5, 1.75, 2.5, 5]], "skins": ["#d4aa99", "#ba927c", "#a6826e"]},
   "woman-28-black-126": {"name": "Zadie", "who": "her", "sides": 0.15, "ears": 10, "even": 0.6, "shadow": 0.3, "family": "african", "tone": [[192, 136, 107], [196, 142, 114]], "mouth": [0.095, 0.1306], "nostrils": [0.0275, 0.2393, 0.2, 0.35], "flat": [[1.3, -0.2, 1.5, 2.4, 0.45, 5]], "skins": ["#c9987e", "#b08366", "#9d755a"]},
   "woman-30-white-127": {"name": "Harper", "who": "her", "sides": 0.15, "ears": 10, "even": 0.6, "shadow": 0.3, "family": "white", "tone": [[217, 163.5, 133], [221, 170, 142]], "lips": [-0.02, 0.83, -2.172, -2.197, 0.3, 0.38], "mouth": [0.106, 0.13], "nostrils": [0.0295, 0.2156, 0.2, 0.35], "flat": [[1.3, -0.2, 1.5, 2.4, 0.45, 5]], "skins": ["#e3b69d", "#c79d7f", "#b28c70"], "eye": [0.12, 0.39], "size": 0.945, "iris": [0.99, 0.035, 0.18, 0.03], "eyes": "#5a6c6e", "chin": -0.0416, "neck": [-0.15, -0.4654]},
-  "woman-27-latina-128": {"name": "Selene", "who": "her", "sides": 0.15, "ears": 10, "even": 0.6, "shadow": 0.3, "family": "mideast", "tone": [[206, 149.5, 117.5], [208, 154, 125]], "mouth": [0.093, 0.131], "nostrils": [0.034, 0.2235, 0.145, 0.45], "skins": ["#d6a58b", "#bc8e70", "#a77f64"], "balls": 0.42, "move": [[-0.8, -2.84, -1.0, 0.8, -2.5, 1.5, 0, 0, 0.08]]}
+  "woman-27-latina-128": {"name": "Selene", "who": "her", "sides": 0.15, "ears": 10, "even": 0.6, "shadow": 0.3, "family": "mideast", "tone": [[206, 149.5, 117.5], [208, 154, 125]], "mouth": [0.093, 0.131], "nostrils": [0.034, 0.2235, 0.145, 0.45], "skins": ["#d6a58b", "#bc8e70", "#a77f64"], "balls": 0.42, "move": [[-0.8, -2.84, -1.0, 0.8, -2.5, 1.5, 0, 0, 0.08]]},
+  "woman-34-black-205": {"name": "Adaeze", "who": "her", "family": "african", "skins": ["#614032", "#553728", "#4c3124"], "age": 34},
+  "woman-27-black-209": {"name": "Keisha", "who": "her", "family": "african", "skins": ["#a07257", "#8c6246", "#7d573e"]},
+  "woman-33-middle-eastern-211": {"name": "Nadia", "who": "her", "family": "mideast", "skins": ["#c99d7b", "#b08764", "#9d7858"], "age": 33},
+  "woman-40-latina-212": {"name": "Carmen", "who": "her", "family": "mideast", "skins": ["#be916d", "#a77d58", "#956f4e"], "age": 40},
+  "woman-30-latina-213": {"name": "Lucia", "who": "her", "family": "mideast", "skins": ["#d2a685", "#b88f6c", "#a47f5f"]},
+  "woman-35-south-asian-214": {"name": "Priya", "who": "her", "family": "mideast", "skins": ["#9e7355", "#8b6345", "#7c583d"], "age": 35},
+  "woman-28-south-asian-215": {"name": "Meera", "who": "her", "family": "mideast", "skins": ["#b08362", "#9a714f", "#8a6446"]},
+  "woman-41-middle-eastern-216": {"name": "Soraya", "who": "her", "family": "mideast", "skins": ["#d5ab8f", "#bb9374", "#a78366"], "age": 41},
+  "woman-44-black-217": {"name": "Simone", "who": "her", "family": "african", "skins": ["#704b3c", "#624131", "#583a2b"], "age": 44},
+  "woman-32-black-218": {"name": "Amina", "who": "her", "family": "african", "skins": ["#583a2f", "#4d3226", "#452c22"], "age": 32},
+  "woman-36-black-219": {"name": "Naledi", "who": "her", "family": "african", "skins": ["#885b45", "#774e38", "#6a4631"], "age": 36},
+  "woman-30-black-220": {"name": "Zuri", "who": "her", "family": "african", "skins": ["#774c39", "#68412e", "#5d3a29"]}
 }
