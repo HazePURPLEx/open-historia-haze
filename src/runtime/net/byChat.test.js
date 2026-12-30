@@ -25,6 +25,11 @@ const start = (countries = [], sites = 1) => ({
 const rowOf = (world, name) => normalizeNet(world.net).countries.find((one) => one.name === name);
 const file = (world, line) => fileNetReply(world, `Done.\n${line}`, when);
 
+test("\"banks and power\" are two of its systems, whatever the country is called", () => {
+  const done = file(start(), "[NET] do: take | where: Holland | what: the banks and power.");
+  assert.deepEqual([done.reply, rowOf(done.world, "Netherlands").coming.map(({ system }) => system)], ["Done.", ["banks", "power"]]);
+});
+
 test("a line of his Advisor's does what the button would, and is taken out of the reply", () => {
   const done = file(start(), "[NET] do: take | where: France | what: banks, power");
   assert.equal(done.reply, "Done."); assert.equal(done.changed, true);

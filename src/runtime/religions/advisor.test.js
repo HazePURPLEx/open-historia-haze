@@ -41,6 +41,13 @@ test("each of its lines does what the button on the map does, and is taken out o
   assert.equal(calmedOn(say(world, "peace | Christianity | the channel war").world, "w1", date), 1);
 });
 
+test("a place with its country, a vote with its \"the\" and a full stop are read", () => {
+  const { world } = say(game(), "found | New Dawn | London, UK."), vote = openVotes(world, { date, beats }).find((one) => one.country === GB);
+  assert.equal(religionsOf(world).founded[0].at, LONDON);
+  assert.equal(openVotes(say(world, `side | New Dawn | the ${vote.name} | ${vote.sides[0].name}.`).world, { date, beats }).find((one) => one.id === vote.id).pushes.length, 1);
+  assert.equal(say(many(), "fight | New Dawn | The Channel War | the UK | beside: France").world.warOrders.length, 1);
+});
+
 test("what can't be done changes nothing and is said", () => {
   const world = many();
   for (const [line, why] of [["found | Islam | London", /already/], ["found | Another | Nowhere at all", /isn't a place/], ["begin | No Such Faith | London", /no religion called/], ["worship | New Dawn | Nowhere at all", /isn't a place/], ["side | New Dawn | No vote | Yes", /isn't open/], ["fight | New Dawn | No war | France | beside: France", /isn't there/], ["peace | New Dawn | The Channel War", /both sides/], ["dance | New Dawn", /couldn't be read/]]) {

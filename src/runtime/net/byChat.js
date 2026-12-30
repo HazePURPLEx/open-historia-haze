@@ -27,7 +27,8 @@ import { withAnswer, withBreakIn, withUse } from "./program.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const ANSWERS = ["hold", "quiet", "let go"], DOES = ["take", ...USES, "stop", ...ANSWERS];
-const parted = (said) => String(said ?? "").split(",").map((one) => clean(one)).filter(Boolean);
+const parted = (said, by = ",") => String(said ?? "").split(by).map((one) => clean(one)).filter(Boolean);
+const AND = /,|\band\b/i;
 const isNet = (line) => isPowerLine(line) && readPowerLine(line).kind === "net";
 
 // What a control is pointed at, by the names the card has for them: { at } (null where the line says nothing of it), and `missed`, those it hasn't.
@@ -35,7 +36,7 @@ const pointedAt = (world, country, system, said, { date, beats }) => {
   if (said === undefined) return { at: null, missed: [] };
   if (system === "banks") return { at: parted(said), missed: [] };
   if (system === "cameras" || system === "power") {
-    const cities = citiesOf(world, country).map((one) => one.name), found = parted(said).map((name) => [name, cities.find((city) => fold(city) === fold(name))]);
+    const cities = citiesOf(world, country).map((one) => one.name), found = parted(said, AND).map((name) => [name, cities.find((city) => fold(city) === fold(name))]);
     return { at: found.map(([, city]) => city).filter(Boolean), missed: found.filter(([, city]) => !city).map(([name]) => name) };
   }
   if (system !== "news") return { at: null, missed: [] };
@@ -46,7 +47,7 @@ const pointedAt = (world, country, system, said, { date, beats }) => {
 // A line as it is to be done: { orders: [{ do, country, systems, at, claimed, unseen }], missed } or { problem }. A control that is pointed at
 // something is one for each of its systems, as each is pointed at its own.
 const readOrder = (world, row, when) => {
-  const does = fold(row.do), country = countryNow(world, clean(row.where)), asked = parted(row.what).map(fold);
+  const does = fold(row.do), country = countryNow(world, clean(row.where)), asked = parted(row.what, AND).map((one) => fold(one).replace(/^the |[.;]$/g, ""));
   if (!DOES.includes(does)) return { problem: `"${clean(row.do)}" is nothing to do on the Net.` };
   if (!country) return { problem: `"${clean(row.where)}" isn't a country on the map.` };
   const more = { ...(row.claimed ? { claimed: true } : {}), ...(row.unseen ? { unseen: true } : {}) };

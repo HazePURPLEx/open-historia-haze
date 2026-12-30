@@ -15,6 +15,7 @@ import { leanOf } from "../regions/days.js";
 import { countryNowOf, figuresOf } from "../regions/figures.js";
 import { cultPace } from "../regions/his/faith.js";
 import { mapKnown, placeNamed, provincesOf, tableProvince } from "../regions/provinces.js";
+import { whereSaid } from "../regions/whereSaid.js";
 import { ruleNumber } from "../rules/numbers.js";
 import { lookedUp, readingWorld } from "../worldLookups.js";
 import { withPush } from "../votes.js";
@@ -107,7 +108,7 @@ export const withReligionPush = (world, { key, country, id = "", way, size }, da
 // --- What he does for one ----------------------------------------------------------------------------------------------------------
 export const comesAtFirst = (world) => ruleNumber(world, "r-start") + ruleNumber(world, "r-known") * famed(world);
 const idFor = (world, name) => { const plain = clean(name).normalize("NFD").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "").toLowerCase() || "one", had = new Set(religionsOf(world).founded.map((one) => one.id)); let id = `own-${plain}`; for (let at = 2; had.has(id); at += 1) id = `own-${plain}-${at}`; return id; };
-export const placeId = (world, place) => { const said = clean(place), own = provincesOf(world).find((one) => one.id === said || same(one.name, said)); return own?.id || placeNamed(said)?.id || ""; };
+export const placeId = (world, place) => { const said = clean(place), own = provincesOf(world).find((one) => one.id === said || same(one.name, said)); if (own) return own.id; const found = placeNamed(said), { country = "", place: part = "" } = found ? {} : whereSaid(said) || {}; return found?.id || (part ? `${country}|${part}` : ""); };
 // Founded: { world, note } or { world, problem }.
 export const withReligion = (world, { name = "", colour = "", teaches = "", place = "" } = {}, { date = "" } = {}) => {
   const called = clean(name, NAME_MOST), id = placeId(world, place);
@@ -196,7 +197,7 @@ const cameOut = (name, time = 1) => `${name} came out for it${time > 1 ? ` (${ti
 const nextSide = (name, vote) => { const had = new Set(vote.pushes.map(({ what }) => what)); let time = 1; while (had.has(cameOut(name, time))) time += 1; return cameOut(name, time); };
 const WORTH = Object.freeze(["small", "medium", "large", "huge"]);
 export const withReligionSide = (world, { key = "", vote = "", side = "" } = {}, { date = "", open = [] } = {}) => {
-  const religion = religionBy(world, key), about = open.find((one) => one.id === vote || same(one.name, vote));
+  const religion = religionBy(world, key), about = open.find((one) => one.id === vote || same(one.name, vote) || same(`the ${one.name}`, vote));
   if (!religion || !about) return { world, problem: "That vote isn't open to it." };
   const share = shareIn(world, key, about.country, date), at = step(world, share, ["r-from2", "r-from3", "r-from4"]) + 1;
   if (!(share > 0)) return { world, problem: `Nobody in ${about.country} follows ${religion.name}.` };

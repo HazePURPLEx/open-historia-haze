@@ -96,7 +96,7 @@ const figureOf = (text) => {
   return found ? Number(found[1].replace(/,/g, "")) * ({ m: 1e6, million: 1e6, k: 1e3, thousand: 1e3 }[fold(found[2])] || 1) : null;
 };
 export const regionPushOf = (world, row, { country = "", his = false, date = "" } = {}) => {
-  const place = placeNamed(row?.in, fromOf(world, country) || undefined);
+  const from = fromOf(world, country) || undefined, place = placeNamed(row?.in, from) || placeNamed(clean(row?.in).split(",")[0], from);
   if (!place) return { problem: `"${clean(row?.in) || "?"}" isn't a place on the map in ${country}, so nothing moved there.` };
   const part = partOf(row.part), name = tableProvince(place.id).name;
   if (!part) return { problem: `${name} has no number called "${clean(row.part) || "?"}", so nothing moved.` };
