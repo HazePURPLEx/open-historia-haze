@@ -56,3 +56,17 @@ Tells the AI: none.
 Blocks or limits: nobody walks through the big rocks and the pieces of ice (`solid` in `walk/scatter.js`). People walk through the trunks of the new trees until the owner has said what they want: one switch, `TRUNKS`, in the same file.
 
 Added beyond "assets": land of its own in place of the shared hills, new ground for ice, salt, lava and black rock, waves on the seas of these worlds, loose stones in the planet's own colour, and trees from other worlds on green ones.
+
+## Played through, 30 Dec (under way)
+
+Branch `worlds/ordinary-planets-mends`, from `try/editor` f2b170efc. Nothing in the game is changed yet.
+
+Done: 25 of 26 kinds of planet walked over in the test page, bare and greened (50 of 52 runs), and the feet, the big rocks and the loose stones measured against the ground as it is drawn.
+
+- The big rocks and pieces of ice stand well on all of them: none floats, none lies under the ground.
+- To look into: on planets of ice (snowball, frozen plains, Aurora, blue glaciers, dirty ice, cracked shell) and at cliffs by the sea the feet are up to 1.4 m under the drawn ground in steep places, and three times they were 7 to 21 m over it (dirty ice, green water). Not known yet whether that is the walker, the ground not drawn finely yet, or an overhang in the measuring. The walker goes by points 1.5 m apart (`SQUARE` in `land/lie.js`), the ground is drawn by points about 1.3 m apart.
+- To look into: one or two stones in a hundred, 40 cm wide, hang over the lip of a cliff by up to 60 cm. `steep` in `walk/strewn.js` only looks to two sides.
+
+Next: find the cause of the first; then the way down at four heights and on foot, by day and by night (`down.mjs`, written and not run yet); colonies; whole flights in the built game; slate in Windows' compiler.
+
+Tools: `probe.mjs` (measures), `kinds.mjs` (one planet of each kind), `down.mjs`, in the project's own files under `ordinary-planets/tools/play/`.
