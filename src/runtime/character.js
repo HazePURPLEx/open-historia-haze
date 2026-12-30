@@ -200,7 +200,7 @@ const pick = (value, choices, fallback) => {
 };
 // The same states in other words, each as the field's whole value ("status: graduated"), as an identity's are read.
 const STATUS_WORDS = Object.freeze({
-  business: { closed: ["bankrupt", "insolvent", "liquidated", "dissolved", "wound up", "shut", "shut down", "closed down", "ceased trading"], running: ["open", "active", "trading", "operating", "stable", "steady"], growing: ["thriving", "booming", "expanding"], struggling: ["failing", "in trouble", "declining"] },
+  business: { closed: ["bankrupt", "insolvent", "liquidated", "dissolved", "wound up", "shut", "shut down", "closed down", "ceased trading"], running: ["open", "active", "trading", "operating", "stable", "steady"], growing: ["thriving", "booming", "expanding"], struggling: ["failing", "declining"] },
   study: { finished: ["graduated", "completed", "complete", "passed", "done"], attending: ["enrolled", "studying", "active", "started"], "dropped out": ["left", "quit", "withdrew", "withdrawn", "expelled"], paused: ["on hold", "deferred", "suspended"] },
   job: { left: ["resigned", "quit", "retired"], fired: ["sacked", "dismissed", "made redundant", "redundant", "laid off"], working: ["employed", "active", "hired", "started"] },
 });
