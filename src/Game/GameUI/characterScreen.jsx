@@ -12,7 +12,7 @@ import React, { useMemo, useState } from "react";
 import { HOME_KINDS, homeKindOf, nextHome } from "../../runtime/homeRise.js";
 import { formatGameDateReadable } from "../../runtime/gameDates.js";
 import { ageNow, hasStopped } from "../../runtime/ages.js";
-import { powerIsOff, monthsBehind, nextBirthday, normalizeCharacter, powerReadiness, withoutCharacterRecord, withCharacterRecord, withPropertyEdit } from "../../runtime/character.js";
+import { newestFirst, powerIsOff, monthsBehind, nextBirthday, normalizeCharacter, powerReadiness, withoutCharacterRecord, withCharacterRecord, withPropertyEdit } from "../../runtime/character.js";
 import { workersOf } from "../../runtime/workers.js";
 import { isProperty } from "../../runtime/property.js";
 import { relicsOf } from "../../runtime/space/age/relics.js";
@@ -255,7 +255,7 @@ export const OverviewTab = ({ sheet, worth, fortune, fmt, date, person, schedule
         <Card title="Money in and out">
           {!sheet.ledger.length && <Line left="Nothing yet." />}
           {/* A cash line moves his pocket, not his bank: its amount is its cash. */}
-          {[...sheet.ledger].reverse().slice(0, 6).map((line, index) => {
+          {newestFirst(sheet.ledger).slice(0, 6).map((line, index) => {
             const sum = line.amount || line.cash || 0;
             return <Line key={`${line.date}${index}`} left={`${line.text}${!line.amount && line.cash ? " (cash)" : ""}`} right={fmt(sum, { signed: true })} tone={sum < 0 ? RED : GREEN} />;
           })}

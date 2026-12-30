@@ -24,7 +24,7 @@ test("a button has its name to read, says it is open, and how many are new", asy
 });
 
 test("what stands beside it begins where it ends, and every screen on it opens", async () => {
-  assert.deepEqual(BAR_SCREENS, ["you", "people", "business", "power", "science", "plan"]);
+  assert.deepEqual(BAR_SCREENS, ["you", "people", "plan", "power", "science", "business"]);
   assert.equal(dockGeometry(8, 0, BAR_WIDTH_REM).besideDockLeft, "45rem");
   assert.equal(dockGeometry(8, 0, BAR_SMALL_REM).width, "30rem");
   const toolbar = await readFile(new URL("../chat.jsx", import.meta.url), "utf8"), main = await readFile(new URL("../main.jsx", import.meta.url), "utf8");
