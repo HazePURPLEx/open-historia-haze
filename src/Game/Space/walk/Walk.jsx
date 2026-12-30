@@ -3,10 +3,13 @@
 // steps out; what he does there goes into it by the game's own ways (talking: talk/TalkHere.jsx; his things: things/SavedThings.jsx; a fight: fought.js). Walking makes no
 // request. An hour of the day takes a minute meanwhile (Live/clock.js): the light goes with it, and people go home and come out.
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { useDoing } from "../../../runtime/useDoing.js";
 import { createPortal } from "react-dom";
 import { madeLists } from "../../../runtime/makerKeep.js";
+import { mutateWorldState } from "../../../runtime/gameState.js";
 import { reduceMotionEnabled } from "../../../runtime/mapSettings.js";
 import { asColony } from "../../../runtime/space/age/colony.js";
+import { withStood } from "../../../runtime/space/age/him.js";
 import { airlessIn, leakRules } from "../../../runtime/space/age/onFoot.js";
 import { colonyBy } from "../../../runtime/space/age/standing.js";
 import { overgrown } from "../../../runtime/space/age/swampWorld.js";
@@ -40,6 +43,7 @@ const breath = () => new Promise((go) => { requestAnimationFrame(() => { setTime
 /** `colony`: its id, or that of a base; `onEnd()`: back to its page. */
 export default function Walk({ colony: id, onEnd }) {
   const [stage, setStage] = useState("wait"), canvas = useRef(null), left = useRef(onEnd), ready = stage === "walk", foot = useFoot(), { own } = foot; useEffect(() => { left.current = onEnd; });
+  useDoing("on foot in a colony"); useDoing(stage === "wait" ? "opening it" : "");
   const mode = useSeat({ kind: "foot", can: !foot.busy && stage !== "wait", onEsc: () => left.current() }), plays = ready && mode === "in" && !foot.busy; useFootKeys(foot, { plays, mode });
 
   // --- The city, as it is today
@@ -65,6 +69,8 @@ export default function Walk({ colony: id, onEnd }) {
       // (What draws it all, and its pictures, are in the graphics card before it is first drawn.)
       size(); afoot.step(0, {}); await sceneReady(walk.renderer, walk.scene, walk.camera, { gone: () => gone }); if (gone) return;
       afoot.draw(); await afoot.fill().catch((error) => console.warn("[walk] the people could not be fetched", error)); await wild.comes; if (gone) return; grows(0.001, true);
+      // (He stands on that world from now on, and hasn't only flown there.)
+      void mutateWorldState((world) => withStood(world, colony.place, now.date));
       before = performance.now(); setStage("walk"); frame = requestAnimationFrame(turn);
     })().catch((error) => { console.warn("[walk]", error); if (!gone) setStage("none"); });
     window.addEventListener("resize", size);
