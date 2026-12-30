@@ -14,7 +14,7 @@
 // person is, which the AI reads. No flag and no area: one person holds neither.
 
 import ColorPicker from "../../runtime/ColorPicker.jsx";
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { isTouchPrimary } from "../../runtime/mobileUi.js";
 import { useBackToClose } from "../../runtime/backToClose.js";
@@ -66,21 +66,26 @@ const PERSON_CREATOR_TEXTS = {
   descriptionPlaceholder: "Who are you? Your age, your life, where you live and what you want. The AI reads this.",
 };
 
-const FactionCreator = ({ regionsGeojson, ownerOverrides = null, customBackground = null, colors = null, onCreate, onCancel, busy, mode = "faction", homeOptions = [], defaultHome = "", homeSet = false }) => {
+const FactionCreator = ({ regionsGeojson, ownerOverrides = null, customBackground = null, colors = null, onCreate, onCancel, busy, mode = "faction", homeOptions = [], defaultHome = "", homeSet = false, drafts = null }) => {
   const person = mode === "person";
   const group = mode === "group";
-  const [name, setName] = useState("");
-  const [color, setColor] = useState("#a1a1aa");
-  const [flag, setFlag] = useState(null); // string (URL / data URL) or null
-  const [lore, setLore] = useState("");
+  // What was written so far, kept by the new-game window (`drafts`, by mode) while the difficulty step stands in this form's place.
+  const [draft] = useState(() => drafts?.get(mode) ?? {});
+  const [name, setName] = useState(draft.name ?? "");
+  const [color, setColor] = useState(draft.color ?? "#a1a1aa");
+  const [flag, setFlag] = useState(draft.flag ?? null); // string (URL / data URL) or null
+  const [lore, setLore] = useState(draft.lore ?? "");
   // A person's home country (runtime/person.js): the scenario's own unless he picks another; "" for none chosen. `homeSet`: its story says where
   // he lives, so it isn't asked (startForm.js).
-  const [home, setHome] = useState(null);
+  const [home, setHome] = useState(draft.home ?? null);
   const homes = [...new Set(homeOptions)].sort((a, b) => a.localeCompare(b));
   const chosenHome = home ?? (homes.includes(defaultHome) ? defaultHome : "");
-  const [landless, setLandless] = useState(true);
-  const [regionIds, setRegionIds] = useState(() => new Set());
+  const [landless, setLandless] = useState(draft.landless ?? true);
+  const [regionIds, setRegionIds] = useState(() => new Set(draft.regionIds));
   const [flagOpen, setFlagOpen] = useState(false);
+  useEffect(() => {
+    drafts?.set(mode, { name, color, flag, lore, home, landless, regionIds });
+  }, [drafts, mode, name, color, flag, lore, home, landless, regionIds]);
   // On a phone, Back closes the flag picker and leaves the form as it was.
   useBackToClose(flagOpen, () => setFlagOpen(false));
 
