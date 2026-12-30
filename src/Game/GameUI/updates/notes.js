@@ -54,6 +54,19 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    id: "2026-12-what-you-are-worth",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "What you are worth",
+        items: [
+          "What you are worth, on You, shows its lines in full. \"Your companies' accounts\", \"Businesses (your share)\" and long lines of money were cut off with dots.",
+        ],
+      },
+    ],
+  },
+  {
     id: "2026-12-starting-and-editing-a-game",
     kind: "minor",
     date: "2026-12-30",
