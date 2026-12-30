@@ -63,7 +63,8 @@ const NEW_UPDATES = [
       items: [
         "Walk here opens your colony in smaller steps: streets, houses, machines and people come without the page catching in between.",
         "The shops you can look into light up while you walk, without a stop.",
-        "The towns look as they did.",
+        "On stations and in colonies nothing catches any more when a lamp goes on, somebody comes in or your ship is being mended.",
+        "Everything looks as it did.",
       ],
     }],
   },
