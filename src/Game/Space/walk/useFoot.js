@@ -18,7 +18,7 @@ const KEYS = { KeyW: "ahead", KeyS: "back", KeyA: "left", KeyD: "right", ShiftLe
 
 /** Everything somebody on foot has about him. `busy`: he talks or looks through his things. */
 export const useFoot = () => {
-  const [near, setNear] = useState(null), [shut, setShut] = useState(false), [talk, setTalk] = useState(null), [things, setThings] = useState(false), [hand, setHand] = useState(""), [free, setFree] = useState(false), [said, setSaid] = useState("");
+  const [near, setNear] = useState(null), [shut, setShut] = useState(false), [talk, setTalk] = useState(null), [things, setThings] = useState(false), [hand, setHand] = useState(""), [free, setFree] = useState(false), [said, setSaid] = useState(""), [digs, setDigs] = useState(false);
   const it = useRef(null), box = useRef(null), held = useRef({}), latest = useRef({}), over = useRef({}), tally = useRef(null), town = useRef(""), hush = useRef(0);
   const character = useRuntimeState("world", (world) => world?.character || null), arms = useMemo(() => armsWithHim(normalizeCharacter(character)), [character]);
   // (Nothing is in his hands that he hasn't with him any more.)
@@ -29,14 +29,16 @@ export const useFoot = () => {
     const count = (leaves = false) => { const on = it.current; if (on && tally.current) void writeFought(town.current, tally.current.take(on.air, leaves), on.folk).catch((error) => setSaid(String(error?.message || error))); };
     const rest = () => { held.current = {}; it.current?.sounds.beam(false); it.current?.sounds.wind(0); };
     return {
-      begin: (afoot, { colony, box: canvas }) => { it.current = afoot; box.current = canvas; town.current = colony; },
-      end: () => { window.clearTimeout(hush.current); count(true); const had = it.current; it.current = null; tally.current = null; setNear(null); setShut(false); setTalk(null); setThings(false); setHand(""); setSaid(""); had?.dispose(); return had; },
+      begin: (afoot, { colony, box: canvas }) => { it.current = afoot; box.current = canvas; town.current = colony; setDigs(Boolean(afoot.dig)); },
+      end: () => { window.clearTimeout(hush.current); count(true); const had = it.current; it.current = null; tally.current = null; setNear(null); setShut(false); setTalk(null); setThings(false); setHand(""); setSaid(""); setDigs(false); had?.dispose(); return had; },
       tell: (what, more) => { tally.current ||= createTally({ lives: (one) => one.row?.lives !== false }); tally.current.told(what, more); if (what === "hurt" && over.current.red) over.current.red.style.opacity = "0.7"; if (what === "choked") it.current.wake(); if (SAID[what]) { setSaid(SAID[what]); window.clearTimeout(hush.current); hush.current = window.setTimeout(() => setSaid(""), 5000); } },
       // (Everything stands still with the menus, the map or his things before him; while he talks the others go on.)
       moves: () => Boolean(it.current) && latest.current.mode === "in" && (latest.current.plays || Boolean(it.current.talks)),
       turn: (dt, tall) => { const on = it.current; inSteps(dt, (by) => on.step(by, held.current, { tall })); on.draw(); tally.current ||= createTally({ lives: (one) => one.row?.lives !== false }); if (tally.current.due(dt)) count(); held.current.load = false; const { near: next, passes, shut: doors } = on.see(); setNear((had) => (had === next ? had : next)); setShut(doors); write(over.current, on, passes, dt); },
       speak: (one) => { it.current.talk(one); setNear(null); setTalk(one); }, hush: () => { it.current?.talk(null); setTalk(null); },
       take: (n) => { const { arms: all, hand: has } = latest.current, one = all[n]; if (!one || !it.current) return; if (one.id === has) { it.current.fight.forget([]); setHand(""); return; } it.current.fight.draw(one.id, one.arm, armLookOf(one)); setHand(one.id); },
+      // (The cutter he mines with, out and away again: walk/dig/.)
+      cutter: () => { const { dig } = it.current || {}; if (!dig) return; if (dig.out) dig.away(); else { setHand(""); dig.take(); } },
       now: (state) => { latest.current = state; }, count, rest, open: () => setThings(true), shut: () => setThings(false),
       // (Where the mouse can't be kept in the picture he looks round with a button held down.)
       lock: () => { const picture = box.current; if (!picture?.requestPointerLock) { setFree(true); return; } Promise.resolve(picture.requestPointerLock()).then(() => setFree(false)).catch(() => setFree(true)); },
@@ -44,7 +46,7 @@ export const useFoot = () => {
   }, []);
   // (Time stands still while he talks or looks through his things; with the map or the menus open it does by seat/useSeat.js.)
   const busy = Boolean(talk || things); useEffect(() => { if (!busy) return undefined; holdTime(); return goOn; }, [busy]);
-  return { ...own, own, it, box, held, latest, over, near, doors: shut, talk, things, arms, hand, free, said, busy };
+  return { ...own, own, it, box, held, latest, over, near, doors: shut, talk, things, arms, hand, free, said, busy, digs };
 };
 
 /** The keys and the mouse, while `plays`; with the menus, the map, a talk or his things before him the mouse is his again. */
@@ -57,7 +59,7 @@ export const useFootKeys = (foot, { plays, mode }) => {
     const onKey = (event) => {
       const { plays: may, near: one } = latest.current, does = KEYS[event.code]; if (event.type === "keyup") { if (does) held.current[does] = false; return; }
       if (!may || event.ctrlKey || event.metaKey || event.altKey || isTyping(event.target)) return; it.current.sounds.wake(); const n = /^Digit[1-9]$/.test(event.code) ? Number(event.code.at(-1)) - 1 : -1;
-      if (does) held.current[does] = true; else if (event.repeat) return; else if (event.code === "KeyE" && one) speak(one); else if (event.code === "KeyI") own.open(); else if (event.code === "KeyR") held.current.load = true; else if (n >= 0) take(n); else return; event.preventDefault(); event.stopPropagation();
+      if (does) held.current[does] = true; else if (event.repeat) return; else if (event.code === "KeyE" && one) speak(one); else if (event.code === "KeyI") own.open(); else if (event.code === "KeyG") own.cutter(); else if (event.code === "KeyR") held.current.load = true; else if (n >= 0) take(n); else return; event.preventDefault(); event.stopPropagation();
     };
     const onDown = (event) => { if (!latest.current.plays || event.target !== canvas.current) return; it.current.sounds.wake(); if (document.pointerLockElement !== canvas.current) { lock(); if (!latest.current.hand) return; } if (BUTTONS[event.button]) { held.current[BUTTONS[event.button]] = true; event.preventDefault(); } }, onUp = (event) => { if (BUTTONS[event.button]) held.current[BUTTONS[event.button]] = false; };
     // (Closer up the same hand turns him less.)
@@ -72,7 +74,7 @@ export const useFootKeys = (foot, { plays, mode }) => {
 const write = (on, it, passes, dt) => {
   const { fight, walker, air } = it, { gun } = fight, tall = window.innerHeight, wide = gun ? gun.arm.wide[0] + (gun.arm.wide[1] - gun.arm.wide[0]) * gun.aim : 0, scoped = Boolean(gun?.arm.scope && gun.aim > 0.86); if (!on.cross) return;
   const gap = 5 + (Math.tan((wide * Math.PI) / 180) / Math.tan((SEES * Math.PI) / 360)) * (tall / 2) * (1 + Math.min(1, Math.hypot(walker.me.vx, walker.me.vz) / 4) * 0.6);
-  on.cross.hidden = !gun; on.cross.style.opacity = gun && gun.aim < 0.4 ? "0.85" : "0"; on.cross.style.setProperty("--gap", `${Math.round(gap)}px`); on.scope.hidden = !scoped; const red = Number(on.red.style.opacity || 0); if (red) on.red.style.opacity = String(Math.max(0, red - dt * 1.4));
+  on.cross.hidden = !gun && !it.dig?.out; on.cross.style.opacity = it.dig?.out || (gun && gun.aim < 0.4) ? "0.85" : "0"; on.cross.style.setProperty("--gap", `${Math.round(gap)}px`); on.scope.hidden = !scoped; const red = Number(on.red.style.opacity || 0); if (red) on.red.style.opacity = String(Math.max(0, red - dt * 1.4));
   const bar = (box, shown, part) => { box.hidden = !shown; if (!shown) return; box.querySelector("div i").style.width = `${Math.round(part * 100)}%`; if (part < 0.5) box.dataset.low = ""; else delete box.dataset.low; };
   bar(on.health, fight.health < 100, fight.health / 100); const dome = air.domes[air.under(walker.me.x, walker.me.z)], leaks = Boolean(dome && (dome.holes || dome.open.length || dome.air < 0.995)); bar(on.air, leaks, it.breath); if (leaks) on.air.querySelector("b").textContent = `${Math.round(it.breath * 100)}%`;
   on.passes.hidden = !passes; if (passes) { const [x, y] = it.over(passes); on.passes.textContent = passes.says; const half = on.passes.offsetWidth / 2 + 12; on.passes.style.transform = `translate(calc(${Math.round(Math.max(half, Math.min(window.innerWidth - half, x * window.innerWidth)))}px - 50%), calc(${Math.round(Math.max(tall * 0.24, y * tall))}px - 100%))`; }
