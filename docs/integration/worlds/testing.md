@@ -1,6 +1,6 @@
 # Long test games of 0.0.30: the faults
 
-Played by the Worlds team, branch `worlds/testing`. Newest state: 30 December 2026, 09:00 London; the part for the 30th is below.
+Played by the Worlds team, branch `worlds/testing`. Newest state: 30 December 2026, 10:50 London; the part for the 30th is below.
 
 - **Commit played:** the lag measured on `94874a0cc`. From 22:50 on `737a37053` (superweapons, space port, command room, two more worlds, horns and skin). From 22:06 `d97cb9184` (three more faces, Rise to Power as the only scenario). From 20:23 `80b65511f`, the big joined version with the new worlds and cities. From 19:25 `e134839c4` (the same but for word lists and a new face). From 17:30 `011d232a1` of `try/editor`. Before that `f547e7197`, on which faults 1 to 33 were found. Built with `npx vite build`, in Chromium at 1600 by 900, with the pretend AI, no graphics card.
 - **Game A:** a new game of Rise to Power from the start form, 1 January 2016, strength "Full power".
@@ -56,6 +56,9 @@ Played again with one change: what is found is mended at once, in small pull req
 - **71** (2) On a phone "Markers" and "Look back" on the map answered no tap: an unseen box lay over them. At 360 wide "Look back" also lay under the button beside it, and Search over the open Timeline. PR 216.
 - **72** (2) Elections gave the wrong office: whoever won Austria's presidency became "Chancellor"; "President" was offered for votes that are only for parliament (Russia, Argentina, Colombia, South Korea); Brazil and Kenya made one "Head of state". PR 220.
 - **73** (3) JAX, a machine, on the Architect's lists of women; an inner note as Taiwan's next election. PR 225.
+- **74** (2) The game menu and Settings showed no date, since the menu's new look of 30 December, 02:28. PR 243.
+- **75** (3) JAX was offered as a country to live in; long names of jobs, powers and injuries on You were cut off. PR 243.
+- **76** (3) The news of America's election of 2016 said that the winner takes office in January, also where the player is President and stays it. PR 251.
 
 **Seen again and mended:** 33 (the bank's year and the skip agree, in four games).
 
@@ -70,6 +73,8 @@ Played again with one change: what is found is mended at once, in small pull req
 - On `711e4acb7` and `24f5623a6`: orders to the Advisor (9 of 10 records filed right, the nonsense left out, Undo exact); a real year skipped in the very full life in 10 seconds; wars on the map and in Power; an evening at the bar from hello to goodnight; every app of the phone; every page of every window read; about 1,000 presses at random and seven more games of random orders: no fault.
 - Playing on without closing: 18 weeks, 144 windows and 24 changes of map later it is as quick, and the page's memory levels off at about 290 MB.
 - On `c8cfc00b6`: a fresh new game from the start form with a long name of unusual letters; all 45 pages; the Power pages of 200 countries and the map's cards of 202 (words, people, money and faiths add up); leaders who changed in January and February 2016 are the right ones; standing for a council, losing it, standing abroad; the little robot, weapons, two robots and a research paid to the pound; no covered button on any page at 360 wide, nor on four kinds of map at four sizes.
+- On `54119e3c1`, most of it by programs (`/mnt/project-files/testing/tools/play3/`): a month lived in each of the 204 countries; the same year lived by weeks, months and in one go (the money within half a percent); two lives of 74 and 113 years; four time zones (the same game to the last field); every event of 2016 to 2028 read; nine years as leader of five countries; 27 kinds of business run for three years against what the form promises; all 55 discoveries reachable.
+- In the browser, in the fullest games: 2,700 random presses, at computer and phone width; 280 different buttons pressed once each, none dead; no cut-off word; no label with nothing beside it; every page opens within 0.3 s; windows, maps and the Editor give their memory back; opening a game changes nothing in it; Undo after a month is exact; the same game in two tabs keeps in step.
 
 **For the owner to say (nothing was changed)**
 - A company taken over whole goes on paying dividends on its shares out of nowhere (about £6.4m a quarter in this game), also after it is sold again.
@@ -88,6 +93,9 @@ Played again with one change: what is found is mended at once, in small pull req
 - In a country the player took and leads, a crisis still says "Their own side is turning on them. Back who comes next." The page of the war counts the regions at home (101), "Your own army" also those overseas (112).
 - A vote he lost names the three first and not his own share.
 - On a phone The Net's panel lies over Phone and Advisor and can't be folded away, as it can on a computer.
+- 140 countries have Britain's income tax (30%), also some that have none in real life, such as Oman, Brunei and Vanuatu.
+- Old age takes only the player's own family: Sir Julian Marchbank would be 129 and active in 2090.
+- Whoever wins Austria's vote for president is a party without a name for its candidate, so the page keeps the old president.
 - São Tomé stands after Syria in the list of countries. The sign of a war hides the name of Iraq.
 
 ## Faults, worst first
