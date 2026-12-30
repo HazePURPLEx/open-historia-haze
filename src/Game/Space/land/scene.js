@@ -63,7 +63,7 @@ import { createLamps } from "./lamps.js";
 import { lieOn, padsOf, roofsOf } from "./lie.js";
 import { createStanding } from "./ship.js";
 import { picturesReady } from "../zoom/madeReady.js";
-import { between, byItself, createWay, FOOT, goesDown, highOf, liftOff, moveTo, placesOn, ROOM, setDown, shownHigh, siteOn, smooth, spotUnder, standAt, step, upAt } from "./way.js";
+import { between, byItself, createWay, FOOT, goesDown, hangOver, highOf, liftOff, moveTo, placesOn, ROOM, roomNear, setDown, shownHigh, siteOn, smooth, spotUnder, standAt, step, upAt } from "./way.js";
 
 const ballAt = ({ lng, lat }) => { const a = (lng * Math.PI) / 180, b = (lat * Math.PI) / 180; return [Math.sin(a) * Math.cos(b), Math.sin(b), Math.cos(a) * Math.cos(b)]; };
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), ease = (rate, dt) => 1 - Math.exp(-rate * dt), LENS = 52, ON_FOOT = 65, GLIDE = 2.4, STREWN = 900, LOST = 4;
@@ -262,10 +262,12 @@ export const createLanding = ({ fly, on: renderer, canvas, place, mark, city, cr
       const from = fly.state; { const up = from.at.clone().normalize(), next = placeFor(up, (from.at.length() - ball.r) * site.unit); next.shown = next.high; laid = 0; counted(next); } state = createWay({ site, row: from.row, at: site.here(from.at), turn: site.turnHere(from.turn), way: site.wayHere(from.way), stand: (standing?.stand || 0.4) * FOOT, air: painted?.heavens.bare ? 0 : air }); Object.assign(state, { yaw: from.yaw, pitch: from.pitch, bank: from.bank, burn: from.burn }); look = site.turnHere(fly.look); left = over ? 0 : 1; if (over) laid = 1; mode = "ship"; offFoot();
       ships.add(fly.ship.group); hulls = []; fly.ship.group.traverse((mesh) => { if (mesh.isMesh && !mesh.material.transparent) hulls.push(mesh.material); });
     },
-    /** His ship stands down here already, at a place { lng, lat, turn (its nose, by the compass) } where it once came down; once `near` has made the ground there. */
-    stand({ lng, lat, turn = 0 }) {
+    /** His ship stands down here already, at a place { lng, lat, turn (its nose, by the compass) } where it once came down; once `near` has made the ground there.
+        Gives the nearest place with room for it where there is none any more, as the land may have become another with a new version of the game: `near` makes the ground there, and it is asked again (`moved`). With none for kilometres it hangs in the air over it, level. */
+    stand({ lng, lat, turn = 0 }, moved = false) {
       const up = V(...ballAt({ lng, lat })), as = new THREE.Quaternion(); fly.rise({ at: up.multiplyScalar(ball.r + 0.01), turn: as, way: V(), eyes: as, burn: 0 }); this.begin({ over: true }); const { x, z } = state.at; state.at.set(x, lie.ground(x, z) + 30, z); state.over = 30;
-      const at = spotUnder(state, lie); if (!at) return; standAt(state, at, turn); look.copy(state.turn); looked(); /* (Its ground is there already: counted now, not at the first picture, or all that is set down here would be thrown away.) */ for (const one of [outdoors, wild]) { one.hole({ x: at.x, z: at.z, r: ROOM }); one.ahead(at.x, at.z, 1500); }
+      const at = spotUnder(state, lie), dry = at || moved ? null : roomNear(state, lie); if (dry) { const { x: a, y: b, z: c } = site.there(V(dry.x, dry.y, dry.z)).normalize(), deg = 180 / Math.PI; return { lng: Math.atan2(a, c) * deg, lat: Math.asin(b) * deg, turn }; }
+      if (!at) { hangOver(state, turn); look.copy(state.turn); return null; } standAt(state, at, turn); look.copy(state.turn); looked(); /* (Its ground is there already: counted now, not at the first picture, or all that is set down here would be thrown away.) */ for (const one of [outdoors, wild]) { one.hole({ x: at.x, z: at.z, r: ROOM }); one.ahead(at.x, at.z, 1500); } return null;
     },
     /** Out of this one, back to fly/ where he is. */
     leave() { offFoot(); fly.rise({ at: site.there(state.at), turn: site.turnThere(state.turn), way: site.wayThere(state.way), eyes: site.turnThere(look), burn: state.burn, boost: state.boost }); mode = "none"; }, get gazing() { return gazing; },

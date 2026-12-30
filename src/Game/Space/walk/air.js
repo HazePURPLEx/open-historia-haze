@@ -23,11 +23,12 @@ export const FAR = `float hazeTo(float l,float y0,float y1){float k=1.;if(thins.
 vec3 seenFar(vec3 c,vec3 at,vec3 eye){vec3 v=at-eye;float l=length(v);vec3 d=v/l;d.y=max(d.y,0.)*.4+.02;return mix(c,skyBare(normalize(d)),hazeTo(l,eye.y,at.y));}`;
 /**
  * The Sun on water: a path of glints that is as wide as the waves are steep, so it widens towards him, and breaks up on them. `v`: from the water to him; `g`: where on the water, in metres.
- * The waves that are looked for are always a few points of the picture wide, near by and far off. It stands in for the one highlight a smooth sheet would have.
+ * The waves that are looked for are always a few points of the picture wide, near by and far off. From high up each point of the picture holds many of them, and one sees their light as one soft path. It stands in for the one highlight a smooth sheet would have.
  */
 export const GLINT = `float waves(vec2 g,vec2 gx,vec2 gy,float size){vec2 p=g/(size*32.),w=vec2(seconds*.021,seconds*.013)/sqrt(size);return textureGrad(grain,p+w,gx/(size*64.),gy/(size*64.)).r*.55+textureGrad(grain,p.yx*1.37-w*1.2+.37,gx/(size*46.),gy/(size*46.)).r*.45;}
-float glint(vec3 v,vec2 g){vec3 h=normalize(v+toSun);vec2 m=h.xz/max(h.y,.02),gx=dFdx(g),gy=dFdy(g);float p=exp(-dot(m,m)/.022),f=.02+.98*pow(1.-clamp(dot(v,h),0.,1.),5.);if(p<.004)return 0.;
-float size=log2(clamp(sqrt(length(gx)*length(gy))*1.7,.3,400.)),k=floor(size),n=mix(waves(g,gx,gy,exp2(k)),waves(g+17.,gx,gy,exp2(k+1.)),size-k),t=mix(.66,.45,p);return f*(smoothstep(t,t+.07,n)*24.+p*p*.9);}`;
+float glint(vec3 v,vec2 g){vec3 h=normalize(v+toSun);vec2 m=h.xz/max(h.y,.02),gx=dFdx(g),gy=dFdy(g);float r=dot(m,m),p=exp(-r/.022),q=1./(1.+r/.028),f=.02+.98*pow(1.-clamp(dot(v,h),0.,1.),5.);q=max(q*q*q-.004,0.);if(q<=0.)return 0.;
+float size=log2(clamp(sqrt(length(gx)*length(gy))*1.7,.3,400.)),k=floor(size),n=mix(waves(g,gx,gy,exp2(k)),waves(g+17.,gx,gy,exp2(k+1.)),size-k),t=mix(.66,.45,p);float calm_=smoothstep(.5,3.5,sqrt(length(gx)*length(gy))*v.y),near_=p<.004?0.:f*(smoothstep(t,t+.07,n)*24.+p*p*.9);if(calm_<=0.)return near_;
+mat2 turn_=mat2(.8,.6,-.6,.8);float fine=waves(turn_*g+5.,turn_*gx,turn_*gy,exp2(size-1.2))*.6+waves(g+9.,gx,gy,exp2(size+1.7))*.4,u=mix(.6,.47,sqrt(q)),lit=f*(q*(1.4+3.6*n)+smoothstep(u,u+.12,fine)*smoothstep(.2,.42,v.y)*sqrt(q)*8.);return mix(near_,lit/(1.+lit*.9),calm_);}`;
 const CLOUDS = `uniform sampler2D grain;uniform float broad;uniform vec3 cloudLit,cloudDim;float bank(vec2 p){p=mix(p,vec2(.8*p.x+.6*p.y,1.9*(.8*p.y-.6*p.x))*vec2(.5,1.),veils);vec2 w=vec2(seconds*.0016,seconds*.0007);float a=texture2D(grain,p*.21+w).r*.55+texture2D(grain,p*.47+w*1.6+.3).r*.27+texture2D(grain,p*1.1+w*2.+.7).g*.13+texture2D(grain,p*2.9+w*3.).g*.07;return a;}`;
 /**
  * What an eye that has been there for a while takes for white, as three factors for what it sees. `all`: airOf()'s, as the heavens over it have left them; `own`: an ordinary world (open/ordinary.js); `sunny`: the light of its sun by day, or white for the time that sun is down.
