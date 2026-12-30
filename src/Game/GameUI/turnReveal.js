@@ -395,7 +395,7 @@ const describeMarkerUpdate = (op, { polity, note }) => {
     if (source.kind) writers.push((more) => `${name}: its kind is now ${source.kind}${more}`);
     if (coordinate(source.lng) && coordinate(source.lat)) writers.push((more) => `${name}: moved on the map${more}`);
     // A game date, read as one (BC spelled out); a prose date shows as written.
-    const foundedAt = source.foundedAt ? formatGameDateReadable(source.foundedAt, "MMM D, YYYY") || String(source.foundedAt) : "";
+    const foundedAt = source.foundedAt ? formatGameDateReadable(source.foundedAt, "D MMM YYYY") || String(source.foundedAt) : "";
     if (foundedAt) writers.push((more) => `${name}: founding date set to ${foundedAt}${more}`);
     if (!writers.length) return [description ? `${name}: description changed${note(description)}` : `${name} updated`];
     return writers.map((write, index) => write(index === 0 ? note(description) : ""));
