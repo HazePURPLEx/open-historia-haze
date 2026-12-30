@@ -742,6 +742,8 @@ let hand = {};
 // Whether he may write a part of a whole one ("0.5").
 export const mayPart = (id) => by.get(id).part === true;
 export const highestOf = (id) => by.get(id).high ?? (id.startsWith("m-") ? HIGHEST : MOST - 1);
+// Whether what he typed is a number this rule can have.
+export const fitsRule = (id, words) => (mayPart(id) ? /^\d{1,8}(\.\d{1,4})?$/ : /^\d{1,8}$/).test(words) && Number(words) <= highestOf(id);
 export const takeLimits = (world) => {
   const his = world?.builtInRules ? changesOf(world) : {}; hand = {};
   for (const { id, usual, high } of MOSTS) if (typeof his[id] === "string") {
