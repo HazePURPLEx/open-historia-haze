@@ -113,12 +113,13 @@ Look first whether the owner's own commits lie in between: those stay. Mend or `
 Say what is out, what you looked at and what you didn't. Then the top of [BOARD.md](BOARD.md), the line in [HANDOVER.md](HANDOVER.md) and section 11 here.
 
 ## 11. Where things stand
-*30 December, 11:42, London.*
+*30 December, 12:15, London.*
 
-**Sent last:** Windows 0.0.49, `23ad491a2` on `test-client` (pull request 263, the content of `try/editor` `fec47658b`), at 11:38. Its build is run 52742058534; look whether it went through, and whether 0.0.48 updates to it. **Every notice in it has shipped:** add no lines to them, write new ones.
+**Sent last:** Windows 0.0.50, `8dce90c69` on `test-client` (pull request 271, the content of `try/editor` `34e37fb5e`), at 12:12. Its build is run 52747023648; look whether it went through, and whether 0.0.49 updates to it. **Every notice in it has shipped:** add no lines to them, write new ones.
 
 **What went into each version:**
-- **0.0.49** (`23ad491a2`, `fec47658b`): 234, 236, 237 (four faces), 239, 241 (19 faces), 242 and 243 (but their last commits), 244, 245, 246 with the last mend of 232. Full tests: 17,444 and 2,084 pass, only the 26 known failures.
+- **0.0.50** (`8dce90c69`, `34e37fb5e`): the last commits of 242 and 243, 237 (Veronica, Xiulan, Rukmini; Haruka and Achara stay as 241 made them), 252, 253, 254, 255 (its first part), 256 (12 faces, the same as 268). Full tests: 17,446 and 2,180 pass, only the 26 known failures.
+- **0.0.49** (`23ad491a2`, `fec47658b`): 234, 236, 237 (four faces), 239, 241 (19 faces), 242 and 243 (but their last commits), 244, 245, 246 with the last mend of 232. Full tests: 17,444 and 2,084 pass, only the 26 known failures. Passed the Windows check; updates from 0.0.48 (154 MB).
 - **0.0.48** (`34ef1e8c6`, `54119e3c1`): 224, 225, the 19 faces of 229, 231, 232 (but its last mend), 235, the later mends of 216 and 220. Full tests: only the 26 known failures. Passed the Windows check; updates from 0.0.47 (123 MB).
 - **0.0.47** (`b6582d4df`, `bb257e9c2`): 167, 195 (its later count), 201, 206, 211, 213, 214, 216, 217, 218, 220, 221, 226. Full tests: only the 26 known failures. Passed the Windows check; updates from 0.0.46 (269 MB).
 - **0.0.46** (`2d9d52415`, `ee539de31`): 192, 193, 197, 199, 200, 203, 207, 210, 212 and the 54 faces of 157, 159, 163. Passed the Windows check; updates from 0.0.45 (230 MB).
@@ -128,9 +129,13 @@ Say what is out, what you looked at and what you didn't. Then the top of [BOARD.
 - **0.0.42** (`fbadd058e`, `try/editor` `711e4acb7`): 50, 65, 83, 104, 105, 108 to 114, 116, 117, 120, 122. There is no 0.0.41: it held 28 ready-made people the owner hadn't seen, and Alpha stopped its build.
 - **0.0.40** (`24680246a`, `b311299ec`): 87 to 90, 92, 94 to 101, 103. **0.0.39** (`587797330`, `4a8820224`): 57, 59, 60, 62, 63, 66, 68, 70, 71, 75 to 79, 82, 84 to 86. **0.0.38** is `d90494658`.
 
-**Next, 0.0.50, on `claude/alpha-join-19`** (`34e37fb5e`): the last commits of 242 and 243, 237 (Veronica, Xiulan, Rukmini; Haruka and Achara stay as 241 made them), 252, 253, 254, 255, 256 (12 faces). Build and full tests run since 11:29. Still to do: compare the list for the AI, play it (the snow planet by daylight), send it, close those.
+**The owner's yes, 30 December, 11:47:** 69, 102, 106, 153, 198, 222, the six changed sentences for the AI (exactly as shown), a search in the list of heads, and one tested version for all players (`release`). **`release` is not sent yet:** the owner is being told first that every installed copy updates itself, that Mac and Linux were never tried, and how far the step is. Playing as a country is not part of Fate.
 
-**After it:** 261 (specks beside the nose of seven women, looked at by the coordinator). **251 waits for the owner:** one sentence the AI reads, in the news of America's election of 2016: "... stays President".
+**Next, 0.0.51, on `claude/alpha-join-20`** (`895599a4d`): the last commit of 255, 258, 259, 261, 262, 264, 265, 266, 102, 106, 153, 69, 222 (198 is in it). The list for the AI is the same (4,767 rules). 106 adds one stricter line to `sceneGate.js`: it can only add "under 18". Built; full tests run since 11:53. Still to do: play it (family tree in a new game, Sezhira and the ready-made people in the Editor, faces by day and in a room at night, a skip of a year), send it, close those.
+
+**After it:** 269 (names on the map of space), 270 (search in the heads; the owner's yes). 268 is 256 again: close it, it is in. **251 waits for the owner:** one sentence the AI reads, in the news of America's election of 2016: "... stays President".
+
+**If a version for all players turned out bad:** section 8, on `release`. The version of 26 December (`7ed45791f`) opens games the new one saved, but forgets who has died, who the parents are, and the marks and dates of growing up that the age checks rest on. So mend forward; go back only as a last resort. The last three builds for all players had their Mac part cancelled.
 
 **Faces:** with 197 a running game keeps how many heads there were when it began. So new heads go only at the end of `heads-list.js`, and `BEFORE = 68` in `people/joined.js` never changes. After joining new heads run `python3 tools/scene-maker-heads/many.py` once and commit what it changed: it takes out of each file what all of them have in common (226). A face then weighs about 2 MB.
 
@@ -143,8 +148,6 @@ Say what is out, what you looked at and what you didn't. Then the top of [BOARD.
 - Not looked at in the built game: the Hrogarn's and the Ordin's worlds on foot, the Ouranth's gate, meeting the Liss, the alien cities, docking, animals close up, Talvenne, Orsithe and Sorvane.
 
 **208 (businesses stay where they are on a move to another country) waits for the owner:** after a move the AI reads new words, such as "in Galway, Ireland", for the businesses left behind.
-
-**153 (79 ready-made people) waits for the owner's look.** It takes the place of 115, 118, 119, 130, 133, 138 and 151.
 
 **After them:** what comes in. The owner wants everything that passes sent out through the night of 30 December, until about 13:30, and wants the list of open pull requests looked at before each group.
 
