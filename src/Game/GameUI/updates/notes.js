@@ -53,6 +53,21 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  {
+    id: "2026-12-map-on-narrow-phones",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "The map on a narrow phone",
+        items: [
+          "\"Look back\" is no longer half hidden under the button that shows where you are.",
+          "Places, Markers and Look back stand clear of the buttons beside them on every phone.",
+          "The search button no longer lies on top of the Timeline when you have it open.",
+        ],
+      },
+    ],
+  },
   // Reports 202, 204, 209: runtime/companyNames.js withIdentityFollowed, runtime/advisorThreads.js withIdentityNames, space/age/weapons.js.
   {
     id: "2027-01-identity-new-name",
