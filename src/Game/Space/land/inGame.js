@@ -7,6 +7,9 @@ import * as THREE from "three";
 import { nearestPort, standsAt } from "../port/list.js";
 import { landAt } from "../port/plain.js";
 import { createLanding } from "./scene.js";
+import { byLowSun } from "../made/join/arrive.js";
+import { groundOf } from "../fly/oddWorld.js";
+import { groundOfWorld } from "../open/real.js";
 import { createSkies } from "./skies.js";
 import { headingOf, siteOn } from "./way.js";
 import { sunWay } from "../talk/night.js";
@@ -49,8 +52,8 @@ export const createDown = ({ canvas, calm = false, city, hear = () => {}, start 
   const drop = () => { end(next); end(own); own = next = null; on = false; wants = ""; goes = null; asks = false; };
   return {
     get on() { return on; }, get landing() { return own?.landing || null; }, /** How long making the ground took of the last picture, in seconds. */ get making() { return making; }, get mark() { return own?.mark || null; }, get homes() { return Boolean(own?.homes); }, /** Whether real streets are to be seen: then their map is credited (Flight.jsx). */ get streets() { return on && Boolean(own?.landing.streets?.seen); },
-    /** Before fly/ takes a world: the sky over it, the same as on its ground. */
-    dress(place) { const first = those(place)[0] || (place.place === "earth" && ports()[0]) || null; if (!place.world || !first) return { place, skies: null, first: null }; if (hour && place.turns) place.sun = sunNow(place, first).toArray(); const its = createSkies({ made: place, mark: first, bars: place.world.look.bars }); place.heavens = its.sky; return { place, skies: its, first }; },
+    /** Before fly/ takes a world: the sky over it, the same as on its ground. (A planet that is made from a description he comes to where the sun stands low just then: made/join/arrive.js. The clock is still that of the first place on its map.) */
+    dress(place) { const first = those(place)[0] || (place.place === "earth" && ports()[0]) || null; if (!place.world || !first) return { place, skies: null, first: null }; if (hour && place.turns) place.sun = sunNow(place, first).toArray(); if (place.world.made) { const [ball] = place.balls, { airless, seaTint, made: say } = place.world; Object.assign(place, byLowSun(place, () => groundOfWorld({ ...groundOf(place.world, null), radius: ball.r * ball.km * 1000, airless, seaTint, made: say }))); } const its = createSkies({ made: place, mark: first, bars: place.world.look.bars }); place.heavens = its.sky; return { place, skies: its, first }; },
     /** He is there: `dressed` is what dress() gave. The Sun is put where the clock has it with the next picture: fly/ may still have it where it was before that world was turned. (He steps into his ship where he left it: stands it on the ground there, that is where he begins.) */
     arrive(from, ship, dressed) { drop(); const was = skies; fly = from; craft = ship; ({ place: made, skies, first: under } = dressed); marks = skies ? those(made) : []; broken = !skies; was?.dispose(); stands = first_ && !broken ? made.stands : null; first_ = false; lit = NaN; },
     /** He has changed to another of his ships, up in space: the ground is made ready for that one. */

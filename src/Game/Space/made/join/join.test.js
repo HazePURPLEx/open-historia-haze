@@ -6,7 +6,10 @@ import { placeAt } from "../../../../runtime/space/places.js";
 import { heightTo } from "../../world/worldMaps.js";
 import { groundOfWorld } from "../../open/real.js";
 import { cutsOf, longOf, makePiece, SIDE } from "../../open/tiles.js";
-import { madeAir } from "./airs.js";
+import { heavensOf } from "../../walk/heavens.js";
+import { paintHeavens } from "../../walk/heavensOn.js";
+import { airsOf } from "./airs.js";
+import { byLowSun, onGlobe } from "./arrive.js";
 import { chartsOf } from "./charts.js";
 import { madeOver } from "./heights.js";
 import { isThings, shared, squareName, squareOf } from "./squares.js";
@@ -61,7 +64,22 @@ test("a world with a sea has shores wherever its map has land, and open sea wher
   for (let n = 0; n < 600; n += 1) { const a = 0.3 + (n * 1500) / radius, h = heights.at(Math.sin(a), 0.1, Math.cos(a), 1.3); if (h.high < sea) wet += 1; else dry += 1; assert.ok(h.high < sea + 400); assert.equal(h.water, sea); if (heights.at(-Math.sin(a), 0.1, Math.cos(a), 1.3).high > sea) far += 1; }
   assert.ok(wet > 40 && dry > 200, `${wet} wet, ${dry} dry`); assert.equal(far, 0);
 });
-test("thin air takes its colours from the description, and air like ours stays as it is", () => {
-  const air = (x) => ({ dustLow: { value: new Color(1, 0, 0) }, dustHigh: { value: new Color(1, 0, 0) }, halo: { value: new Color(1, 1, 1) }, airy: { value: { x, y: 1, z: 0.0002, w: 0 } } }), thin = air(0), thick = air(1); madeAir(thin, madeOn(DESERT, barsOf(DESERT), true)); madeAir(thick, madeOn(SEA, barsOf(SEA), true)); assert.ok(thin.dustLow.value.g > 0.05); assert.notEqual(thin.airy.value.z, 0.0002); assert.equal(thick.airy.value.z, 0.0002);
-  const moon = air(0); madeAir(moon, JOINED.moon); assert.equal(moon.dustLow.value.g, 0);
+test("a planet's air has its description's colours, haze and light, whether thin or thick, and the Moon keeps the game's", () => {
+  const air = (x) => ({ dustLow: { value: new Color(1, 0, 0) }, dustHigh: { value: new Color(1, 0, 0) }, halo: { value: new Color(1, 1, 1) }, sunTint: { value: new Color(1, 0, 0) }, hung: { value: 0 }, airy: { value: { x, y: 1, z: 0.0002, w: 0 } } }), thin = air(0), ours = air(1), its = airsOf(madeOn(DESERT, barsOf(DESERT), true));
+  its.on(thin); airsOf(madeOn(SEA, barsOf(SEA), true)).on(ours); assert.equal(thin.hung.value, 1); assert.ok(thin.dustLow.value.g > 0.05 && thin.sunTint.value.g > 0.5); assert.equal(ours.hung.value, 0); assert.equal(ours.dustLow.value.g, 0); assert.equal(airsOf(JOINED.moon), null); assert.equal(airsOf(null), null);
+  // (A low sun lights as much as a high one, and one below the edge of the world nothing.)
+  const deg = Math.PI / 180; assert.ok(its.strong(9 * deg) > its.strong(45 * deg)); assert.equal(its.strong(-2 * deg), 0);
+});
+test("the suns in the sky are where made/join/airs.js looks for them", () => { const painted = paintHeavens(heavensOf(DESERT, barsOf(DESERT))), its = airsOf(madeOn(DESERT, barsOf(DESERT), true)); assert.notEqual(its.code(painted.code()), painted.code()); painted.dispose(); });
+test("where nobody lives he is led to ground with a low sun, at every hour, and the sun stays where it is", () => {
+  for (const id of [DESERT, SEA]) {
+    let found = 0; const heights = groundOfWorld({ ...halves(id === SEA ? 4600000 : 7000000, -1900), made: madeOn(id, barsOf(id), true) }), mark = { key: id, name: "x", lng: 20, lat: 12, land: "y" }, station = { key: "s", dock: true, lng: 0, lat: 0 }, made = madeOn(id, barsOf(id), true), high = made.sky.light.from[0];
+    for (let n = 0; n < 12; n += 1) {
+      const sun = onGlobe({ lng: n * 30, lat: 20 - n * 3 }), place = { place: id, world: { made }, marks: [mark, station], sun, from: "", stands: null, begin: { at: onGlobe(mark).map((v) => v * 700), ahead: [1, 0, 0] } }, to = byLowSun(place, () => heights), [now] = to.marks, up = onGlobe(now), stands = (Math.asin(up.reduce((sum, v, k) => sum + v * sun[k], 0)) * 180) / Math.PI;
+      // (With nothing but sea all round where it stands low, he comes to the place on the map.)
+      if (to === place) continue; found += 1; assert.ok(Math.abs(stands - high) < 7.5, `${id} ${n}: ${stands}`); assert.equal(to.sun, sun); assert.equal(to.marks[1], station); assert.equal(now.key, id); assert.ok(heights.at(...up, 20).high > heights.sea); assert.ok(Math.abs(Math.hypot(...to.begin.at) - 700) < 1e-6);
+      for (const kept of [{ stands: {} }, { from: "s" }, { giant: {} }, { marks: [{ ...mark, key: "colony-1" }] }]) { const one = { ...place, ...kept }; assert.equal(byLowSun(one, () => heights), one); }
+    }
+    assert.ok(found > 9, `${found} of 12`);
+  }
 });
