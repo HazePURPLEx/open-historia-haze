@@ -68,6 +68,257 @@ const NEW_UPDATES = [
       },
     ],
   },
+  // Game/Space/land/scene.js stand, send/whereTo.js, age/him.js moved, near/near.css.
+  {
+    id: "2027-01-where-your-ship-stands",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Your ship stands where you left it",
+      items: [
+        "Some worlds got land of a new shape. Where a sea now lies where you had parked your ship, it hung tilted over the water. Now it stands on the nearest dry ground.",
+        "The list of your ships said that your ship was on the ground when it was still flying round a world. It says so only when it has landed.",
+        "After you teleported home from a journey, your last order said that you stay on the Earth. Now it says that you are home.",
+        "In a small window the list of your ships and the way back to your ship no longer lie over the card of your ship.",
+      ],
+    }],
+  },
+  // The whole way down: Game/Space/open/glacier.js, fly/planet.js, land/scene.js, walk/air.js.
+  {
+    id: "2027-01-the-whole-way-down",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Smoother on the way down to a planet",
+      items: [
+        "Flying down to an ice planet, the ground changes colour slowly. It used to jump from white to grey in one go at about 14 km.",
+        "The last blue of the sky fades as you come down to a planet with hardly any air, and no longer goes out like a lamp.",
+        "Snow in low sun is no longer bright blue.",
+        "From high up, craters full of lava no longer show as single orange diamonds.",
+        "Diving into the air of a planet before its ground is ready no longer stops your flight with an error.",
+      ],
+    }],
+  },
+  {
+    id: "2026-12-taps-and-presidents",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Taps on the map, and presidents",
+      items: [
+        "Markers and Look back on the map answer a tap on a phone. Before, only their edges did.",
+        "In Brazil and Kenya, whoever wins the vote for president becomes President. Before, it said \"Head of state\".",
+      ],
+    }],
+  },
+  // Reports 227, 228, 230: runtime/character.js yearlyMoney by the day, character.jsx SPANS.
+  {
+    id: "2027-01-dates-that-count",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Your money and your dates add up",
+      items: [
+        "Your Bank and what you make a year no longer count a job you haven't started yet. Its pay and tax come in from its first day.",
+        "The same goes for regular money, such as a rent or an allowance: it counts from its first day to its last.",
+        "When studies, regular money or an injury end before they begin, the form tells you while you fill it in.",
+      ],
+    }],
+  },
+  // Game/Space/walk/air.js GLINT, open/scene.js.
+  {
+    id: "2027-01-sun-on-the-sea",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "The sun lies softly on the sea",
+      items: [
+        "Seen from a few kilometres up, the light of the sun on the water was a cloud of hard white specks, like torn paper. Now it is one soft path with a fine glitter in it. Low down it still glitters on the waves.",
+        "The sea no longer changes its colour along a straight line far below you.",
+      ],
+    }],
+  },
+  {
+    id: "2026-12-nineteen-more-faces",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Nineteen more women in the Editor",
+      items: [
+        "Nineteen more women, from 31 to 57, are in the Editor: Abeni, Agnes, Alejandra, Chiyo, Constance, Dina, Eunji, Guadalupe, Isla, Judith, Lailani, Milena, Nahla, Raffaella, Rukmini, Saskia, Simisola, Temwa and Valentina.",
+      ],
+    }],
+  },
+  {
+    id: "2026-12-small-slips-on-the-pages",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Small slips on the pages",
+        items: [
+          "The Architect's lists of women no longer offer the machine that runs your affairs, such as JAX, for the Roster, an arrangement or a training.",
+          "Taiwan's page no longer shows a note that was meant for the game itself where its next election stands.",
+          "Where nobody knows the day of the next election, the page leaves the line out, as it does for every other country.",
+        ],
+      },
+    ],
+  },
+  // Game/Space/stations/aboard.js, aboard/scene.js.
+  {
+    id: "2027-01-aboard-smoothly",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Going aboard without the stops",
+      items: [
+        "When you go aboard a station, the picture no longer stands still while its harbour is made ready for you.",
+        "The lift to the street and back goes without those stops too, and so does walking aboard your own ship.",
+        "Stations and ships look as they did.",
+      ],
+    }],
+  },
+  {
+    id: "2026-12-the-office-a-vote-is-for",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "You win the office you stand for",
+        items: [
+          "When you stand for President in a country led by a Chancellor or a Prime Minister, you now become its President. Before, Austria's election made you \"Chancellor\" while the old one stayed.",
+          "Somebody else's President no longer changes the government there.",
+          "Where a vote is only for parliament, as in Russia in September 2016, it says \"General election\". Before, it said \"President\", and winning it made you nothing.",
+        ],
+      },
+    ],
+  },
+  // Game/Space/spaceMap.css, on a phone.
+  {
+    id: "2027-01-space-on-a-phone",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Space fits on a phone",
+      items: [
+        "The card with what you can do no longer hangs off the side of the screen: it lies along the bottom, as wide as the screen, and you can read and press all of it.",
+        "Fold away works on a phone too, and leaves one line to open it again.",
+        "The space tree and the list of countries were a thin strip at the edge. Now they have the room over the card, or most of the screen once the card is folded away.",
+        "The path at the top and the scale from Galaxy to Ground no longer lie under other buttons.",
+      ],
+    }],
+  },
+  // docs/integration/humanoids/PROGRESS.md
+  {
+    id: "2027-01-thirty-six-faces",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Many more people in the Editor",
+      items: [
+        "Thirty-four women and two men, from 29 to 56, are new in the Editor: Aaliyah, Achara, Adwoa, Anneliese, Annika, Brenna, Clarissa, Claudia, Dominic, Haruka, Henrietta, Hyejin, Ivana, Kanya, Lakshmi, Latoya, Marisela, Meiling, Mireille, Morag, Ngozi, Nisha, Oluchi, Parisa, Patience, Patrice, Rosario, Rosemary, Samira, Sylvie, Tamar, Theodora, Veronica, Vikram, Xiulan and Yoshiko. Their features can be mixed with those of the others.",
+      ],
+    }],
+  },
+  {
+    id: "2026-12-map-on-narrow-phones",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "The map on a narrow phone",
+        items: [
+          "\"Look back\" is no longer half hidden under the button that shows where you are.",
+          "Places, Markers and Look back stand clear of the buttons beside them on every phone.",
+          "The search button no longer lies on top of the Timeline when you have it open.",
+        ],
+      },
+    ],
+  },
+  // Reports 202, 204, 209: runtime/companyNames.js withIdentityFollowed, runtime/advisorThreads.js withIdentityNames, space/age/weapons.js.
+  {
+    id: "2027-01-identity-new-name",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "An identity keeps what is his under a new name",
+      items: [
+        "Rename one of your identities, and his things, his companies, his streets and what he has posted go along. They used to stay with the old name.",
+        "A new identity by an old name starts with nothing of the other man's.",
+        "His chat goes by the name he has now.",
+        "When you destroy a world in Dev mode, the line at the foot of its card says so. It said only that your weapon had moved.",
+      ],
+    }],
+  },
+  // Game/Space/open/scene.js SHORE, tiles.js shoreAt.
+  {
+    id: "2027-01-natural-shores",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Lakes and coasts have natural shores from the air",
+      items: [
+        "On the way down to a planet its lakes and seas had straight edges and sharp corners. Now their shores are uneven, with shallows and sandy banks.",
+        "It is so on every world with such water, also while the finer ground is still on its way. On foot nothing changes.",
+      ],
+    }],
+  },
+  // SceneMaker/js/small/index.js.
+  {
+    id: "2027-01-scenes-stay-light",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Scenes no longer make the game heavier",
+      items: [
+        "Opening a scene with its small moving picture could leave the two people in it in memory for good, about 200 MB each time. The game grew heavier with every scene.",
+        "Now they are let go of when the scene closes, and everything looks as it did.",
+      ],
+    }],
+  },
+  {
+    id: "2026-12-a-law-book-for-each-country",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Each country has its own law book",
+        items: [
+          "On Power, under Votes and laws, every country you live in or lead shows its own laws. Before, they all showed the laws of the first country you lead, and said that you lead there.",
+          "A law you proclaim is made in the country whose page you have open. With two countries of yours, it always went to the first.",
+          "A law you're halfway through writing doesn't come along when you look at another country.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "2026-12-what-you-are-worth",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "What you are worth",
+        items: [
+          "What you are worth, on You, shows its lines in full. \"Your companies' accounts\", \"Businesses (your share)\" and long lines of money were cut off with dots.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "2026-12-starting-and-editing-a-game",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Starting and editing a game",
+        items: [
+          "Going back from the difficulty while you start a new game keeps your name, colour and everything you wrote about who you are. Before, it was all gone.",
+          "When you edit a saved game, the button says \"Saved ✓\" once everything is saved, and its words can be read on every colour.",
+          "Escape closes the game editor, and asks first when something isn't saved.",
+        ],
+      },
+    ],
+  },
   // window/ReadFirst.jsx, power/PowerScreen.jsx, power/AreaPart.jsx, character.jsx, YourWeek.jsx.
   {
     id: "2027-01-way-to-the-events",
@@ -462,9 +713,9 @@ const NEW_UPDATES = [
     kind: "minor",
     date: "2026-12-30",
     banners: [{
-      title: "Space stays quick all evening",
+      title: "Quicker arrivals in space",
       items: [
-        "Flying from world to world no longer fills up your graphics card. Every landing used to leave something behind there, and after an evening of it the game could become slow.",
+        "Flying from world to world needs less of your graphics card. What a landing had put there used to stay for a while after you left. Now it is given back at once.",
         "The game no longer stands still for a moment as you arrive at the Moon, at the moons of the giant planets, and at some worlds of other stars.",
         "Everything looks as it did.",
       ],

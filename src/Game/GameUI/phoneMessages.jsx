@@ -5,7 +5,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { formatGameDateReadable } from "../../runtime/gameDates.js";
 import { readAdvisorMessages, readChatsState, readEventsState } from "../../runtime/gameState.js";
 import { useTouchPrimary } from "../../runtime/mobileUi.js";
-import { CHIEF_ADVISOR_THREAD, advisorContacts, advisorGroups, advisorMessagesFor, chiefAdvisorProfile } from "../../runtime/advisorThreads.js";
+import { CHIEF_ADVISOR_THREAD, advisorContacts, advisorGroups, advisorMessagesFor, chiefAdvisorProfile, withIdentityNames } from "../../runtime/advisorThreads.js";
 import { normalizeRostra } from "../../runtime/rostraPeople.js";
 import { markOf, newSince } from "./phoneSeen.js";
 import { answerPhoneGift, answerPhoneText } from "./phoneText.js";
@@ -37,7 +37,7 @@ const theirMarks = (messages, theirs) => messages.filter(theirs).slice(-60).map(
 // `marks`: the other side's messages (markOf), for the badge.
 // In a game where he is one person the Advisor is the voice the game is played through, not someone who texts
 // him, so its own thread is left out (its contacts and groups are people and stay).
-export const conversationsOf = ({ chats, advisor, rostra, phone, person = false, onPhone = false }) => {
+export const conversationsOf = ({ chats, advisor, rostra, phone, identities = [], person = false, onPhone = false }) => {
   const list = [];
   // His texts with the people in his life (runtime/phoneTexts.js), opened here on the phone.
   for (const thread of normalizePhone(phone).threads) {
@@ -56,7 +56,7 @@ export const conversationsOf = ({ chats, advisor, rostra, phone, person = false,
   const chiefLast = lastSaid(chief);
   if (!person) list.push({ key: `advisor:${CHIEF_ADVISOR_THREAD}`, kind: "advisor", id: CHIEF_ADVISOR_THREAD, name: profile?.name || "Advisor", sub: profile?.title || "Your advisor",
     last: text(chiefLast?.text), mine: chiefLast?.role === "user", time: text(chiefLast?.time), marks: theirMarks(chief, (m) => m.role === "advisor"), pinned: 1 });
-  for (const entry of [...advisorContacts(advisor), ...advisorGroups(advisor)]) {
+  for (const entry of [...withIdentityNames(advisorContacts(advisor), identities), ...advisorGroups(advisor)]) {
     if (entry.archived) continue;
     const said = advisorMessagesFor(advisor, entry.id).filter((m) => m?.role === "user" || m?.role === "advisor");
     const last = lastSaid(said);
