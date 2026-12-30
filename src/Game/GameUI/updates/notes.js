@@ -53,6 +53,20 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Game/Space/fly/star.js, walk/oddSky.js, stations/beyond.js
+  {
+    id: "2027-01-stars-in-their-colours",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Stars that keep their colours",
+      items: [
+        "The stars of other systems keep their own colours when you look at them from your ship, from the windows of a station and from the ground.",
+        "You can see their surface now. The bright ones used to be a flat white patch.",
+        "Two stars that touch look like two when you fly up to them, and no longer like one yellow ball.",
+      ],
+    }],
+  },
   // scripts/scenarios/testing-mode.mjs
   {
     id: "2027-01-testing-mode",
