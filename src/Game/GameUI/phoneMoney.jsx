@@ -3,7 +3,7 @@
 // his ventures are doing (runtime/ventures.js, as the Ventures screen works it out). What each changes is
 // runtime/phoneLife.js's; only a gift's answer asks the AI, one request, as a text does.
 import React, { useMemo, useState } from "react";
-import { formatGameDateReadable } from "../../runtime/gameDates.js";
+import { compareGameDatesNewestFirst, formatGameDateReadable } from "../../runtime/gameDates.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { cardRoleOf } from "../../runtime/people.js";
 import { normalizeCircle } from "../../runtime/circle.js";
@@ -77,7 +77,7 @@ export const BankApp = ({ purse = null, world, fortune, sheet, fmt, currency, on
   const monthly = (income - costs) / 12;
   const lasts = fortune !== null && monthly < 0 ? (fortune + (sheet.cash || 0)) / -monthly : null; // (His cash pays what the bank can't.)
   const runway = fortune === null ? "" : monthly >= 0 ? "Money in covers money out." : lasts <= 0 ? "You have no money left to pay your bills." : lasts < 1 ? "At this rate your money runs out within a month." : `At this rate your money lasts about ${Math.floor(lasts)} month${Math.floor(lasts) === 1 ? "" : "s"}.`;
-  const statement = [...sheet.ledger].filter(onHisBank).reverse();
+  const statement = [...sheet.ledger].filter(onHisBank).reverse().sort((a, b) => compareGameDatesNewestFirst(a.date, b.date));
   return (
     <>
       <AppBar title="Bank" onHome={onHome} />
