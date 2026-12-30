@@ -271,6 +271,8 @@ const AdvisorButton = ({ isAdvisorOpen, isMobile, dockStyle, onToggle }) => (
     title="Advisor"
     aria-label="Advisor"
     data-oh-theme-hud=""
+    // (On a phone it makes way for a card of the map: window/bar.css.)
+    data-oh-over-map=""
     onClick={onToggle}
     style={{
       ...baseStyle,
@@ -327,6 +329,7 @@ const WarRoomButton = ({ open, isMobile, onToggle }) => {
     aria-label="War room"
     aria-pressed={open}
     data-oh-war-room-button=""
+    data-oh-over-map={open ? undefined : ""}
     onClick={onToggle}
     style={{
       ...baseStyle,
