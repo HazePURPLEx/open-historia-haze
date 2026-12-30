@@ -11,14 +11,14 @@
 // The smallest round the Earth is the station the game had before (a base with `place: "orbit"`, program.js), and stays one: stationBy and stationsOn give it as well,
 // so that nobody has to ask twice. What it costs and brings is program.js's. The prices, times and earnings of the others are his to change (rules/numbers.js STATION_NUMBERS).
 // Nothing here knows any station by name: a scenario brings them, or somebody builds them. Nothing is told to the AI. Pure.
-import { fortuneOf } from "../purse.js";
 import { spacePower } from "../../powerSpace.js";
 import { devModeOn } from "../../devMode.js";
 import { addGameDays } from "../../gameDates.js";
 import { ruleHolds, ruleNumber } from "../../rules/numbers.js";
 import { baseOn, clean, normalizeSpace } from "../atWork.js";
 import { placeAt, placeSaid, PLACES } from "../places.js";
-import { pay, priceOf, siteOf, waysTo } from "../program.js";
+import { priceOf, siteOf, waysTo } from "../program.js";
+import { payCredits, spaceHolds } from "./credits.js";
 import { isGone } from "./gone.js";
 import { knows } from "./knows.js";
 import { priceBy } from "./law.js";
@@ -97,7 +97,7 @@ export const withStation = (world, player, { size = "wheel", place = "earth", na
   if (!reachedWorld(world, place, date)) return { world, problem: `Nobody of yours has been to ${roundSaid(place)} yet.` };
   const plan = stationPlan(world, size, place, date); if (plan.lacks) return { world, problem: `You need ${plan.lacks} first.` }; if (plan.problem) return { world, problem: plan.problem };
   if (size === "outpost" && !devModeOn(world) && !siteOf(world)) return { world, problem: "Choose where your rockets leave from first." };
-  const called = clean(name, 40) || stationName(world, size, place), paid = pay(world, player, plan.price, `${called}, a station round ${roundSaid(place)}`, date); if (paid.problem) return { world, problem: paid.problem };
+  const called = clean(name, 40) || stationName(world, size, place), paid = payCredits(world, player, plan.price, `${called}, a station round ${roundSaid(place)}`, date); if (paid.problem) return { world, problem: paid.problem };
   const id = newAgeId(world, "station"), row = { id, name: called, size, owner: YOU, place, begun: date, since: plan.opens, parts: it.does.map((kind) => ({ kind, since: plan.opens })), people: 0 };
   const next = withAgeOn(paid.world, date, ({ stations }) => ({ stations: [...stations, row] })); return { world: plan.opens <= date ? opened(next, date).world : next, id };
 };
@@ -130,4 +130,4 @@ export const stationsPart = Object.freeze({
   moved: (was, now) => { const had = new Map(list(was.stations).map((one) => [one.id, one])), has = new Map(list(now.stations).map((one) => [one.id, one])); return was.stations === now.stations ? [] : [...[...has.values()].flatMap((one) => { const old = had.get(one.id); return !old ? [`${one.name}, a station round ${roundSaid(one.place)}`] : old.owner !== one.owner ? [`${one.name} has a new owner`] : old.name !== one.name ? [`${old.name} is called ${one.name} now`] : !old.open && one.open ? [`${one.name} is open`] : []; }), ...[...had.values()].filter((one) => !has.has(one.id)).map((one) => `${one.name} is gone`)]; },
 });
 /** Whether he could pay for one: null where the game keeps no fortune of his. */
-export const affords = (world, player, price) => { const has = fortuneOf(world, player); return !Number.isFinite(has) || has === null || has >= price; };
+export const affords = (world, player, price) => { const has = spaceHolds(world, player); return !Number.isFinite(has) || has === null || has >= price; };

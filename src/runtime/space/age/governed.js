@@ -5,7 +5,7 @@
 // `age.posts`: { <a world's key, "s:<star>" or "r<region>">: { run, since, who, loyal, mode, goal, spend, spent, more, may, green } }
 //   run     an id in his circle, "robots" (an AI), "local:…" (one of those who live there) or nothing   who   a local: { name, good, keen, born }
 //   seen, gift   whoever governs a sector: the day he last did something for them, and of his last present
-//   loyal   0 to 100, for a person              mode, goal   MODES, GOALS            spend   pounds a month, at the most    spent   of it, this month
+//   loyal   0 to 100, for a person              mode, goal   MODES, GOALS            spend   thousandths of a credit a month, at the most    spent   of it, this month
 //   guard   the fleet that is theirs, against pirates (governors.js)
 //   more    how many new colonies they may still start    may   the dearest thing he has said yes to    green   he has said they may make it green
 //   works   on a star or a sector: they begin great works by themselves (works.js)

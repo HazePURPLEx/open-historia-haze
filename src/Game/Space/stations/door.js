@@ -5,7 +5,7 @@ import { isYou, partyOf } from "../../../runtime/space/age/parties.js";
 import { fliesRound, flownShip, shipAt } from "../../../runtime/space/age/pilot.js";
 import { letsIn, monthOfStation, sizeOf, stationBy } from "../../../runtime/space/age/stations.js";
 import { peopleSaid } from "../colonySaid.js";
-import { daySaid, moneySaid } from "../spaceView.js";
+import { creditSaid, daySaid } from "../spaceView.js";
 
 /** How he gets in, by pressing: "aboard" (he is docked, and it has a street), "counters" (docked at one without), "dock" (his ship is over the same world, and brings itself in), or "" where he has to come there first or isn't let in. `seat`: what he is in with the map open over it, "ship" or "foot". */
 export const doorOf = (world, one, date, { player = "", seat = "" } = {}) => {
@@ -23,5 +23,5 @@ export const stationNear = (world, player, pick, date, { seat = "" } = {}) => {
   const one = pick ? stationBy(world, pick) : null; if (!one) return null;
   const yours = isYou(one.owner), open = one.since <= date, can = letsIn(world, one.id, date, player), door = doorOf(world, one, date, { player, seat }), month = yours && open ? monthOfStation(world, one) : 0, whose = yours ? "Your station" : partyOf(world, one.owner)?.name || "A station";
   const says = !open ? `${whose}, opens on ${daySaid(one.since)}` : !can.in ? can.why : `${whose}${one.people ? `, ${peopleSaid(one.people)}` : ""}`;
-  return { says, brings: month > 0 ? { text: `Brings you ${moneySaid(month)} a month`, good: true } : null, acts: door === "counters" ? [{ key: one.id, icon: "goods", label: "Counters" }] : door ? [ACTS[door]] : [] };
+  return { says, brings: month > 0 ? { text: `Brings you ${creditSaid(month)} a month`, good: true } : null, acts: door === "counters" ? [{ key: one.id, icon: "goods", label: "Counters" }] : door ? [ACTS[door]] : [] };
 };

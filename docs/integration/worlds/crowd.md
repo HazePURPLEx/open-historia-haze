@@ -22,5 +22,5 @@ Thinking for each picture in the city: about 1.2 ms for 500 people, 2.7 ms for 1
 
 ## Next
 
-1. The canal street and the night (thread "Try a new look for worlds"), the club, cafés and shops (thread "Give the Liss city a purpose"): look at the people there, mend `place.wrong`.
+1. Done: the canal street by night, over the bridges (a way that rises has its own height, `y` along it; a flat way ends before a bridge that crosses it), the club, the seats before the restaurant (a seat with a table before it is reached from beside or behind). Four places at the bar of the club can't be reached: something of the city stops people there.
 2. Not tested: a real graphics card, a phone, Windows' shader compiler; the finished models near by stay light doubles of 24,000 triangles.

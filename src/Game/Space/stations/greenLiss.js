@@ -4,7 +4,7 @@ import { createGrown, eased, grownPaints, mix, plus, unit } from "./grown.js";
 import { hollowCart, hollowHall, hollowMouth, hollowSeen } from "./hollowHall.js";
 import { HOLLOWS, hollowStreet } from "./hollowStreet.js";
 import { at, band, RIGHT, stood, TAU } from "./rings.js";
-import { createSlabs, slabsLit } from "./slabs.js";
+import { byLevel, createSlabs, slabsLit } from "./slabs.js";
 import { SPOKES } from "./wheel.js";
 
 const WARM = [1, 0.74, 0.36], BAYS = 60, STEP = TAU / BAYS, SILL = -6, HEAD = 8.5;
@@ -17,7 +17,6 @@ const BOLE = [[78, 8.5], [58, 10.5], [36, 13], [14, 18], [-8, 24], [-30, 31.5], 
 const LIGHT = `{ float r_ = length(o.xy); const vec3 WARM_ = vec3(1.3, .82, .36); if (r_ > 100.) own += c * WARM_ * (r_ > 118. ? .7 : .5) * exp(-max(0., abs(o.z - 1.) - 5.) * .3); else own += c * WARM_ * .25 * smoothstep(40., 10., r_) * smoothstep(20., 50., o.z) * smoothstep(95., 60., o.z); }`;
 // Its paints: those of the plates behind, and what is grown.
 const PAINTS = { ...slabsLit({ light: LIGHT, skin: [0.15, 0.085, 0.042], shade: [0.09, 0.052, 0.028], edge: [0.25, 0.145, 0.068], glow: [2.2, 1.45, 0.55], cyan: 0, lit: 88 }), earth: { paint: [0.04, 0.034, 0.018], rough: 0.95, metal: 0, plates: 0.2, seams: 0, more: "c = paint * (.4 + 1.1 * cloudy(o * .4, 4)); rough = .95;" }, ...grownPaints({ light: LIGHT }) };
-let made = null;
 const SOFTLY = { rough: 0.9, metal: 0, plates: 0, seams: 0 };
 /** Its harbour (tones.js): bark, moss and wood, and the light of fireflies. */
 export const HOLLOW = {
@@ -27,9 +26,9 @@ export const HOLLOW = {
     bough: { ...SOFTLY, paint: [0.125, 0.084, 0.048], more: `{ float n_ = cloudy(o * .22, 3), l_ = cloudy(vec3(atan(o.y, o.x) * 22., o.z * .12, length(o.xy) * .3), 3); c = paint * (.50 + .95 * smoothstep(.25, .7, l_)) * (.8 + .4 * n_); c = mix(c, vec3(.050, .066, .026), smoothstep(.58, .74, n_) * .6); own += c * vec3(1., .74, .42) * .7; }` }, moss: { ...SOFTLY, paint: [0.05, 0.08, 0.025], more: "c = paint * (.5 + 1.1 * cloudy(o * .8, 3)); own += c * vec3(1., .8, .35) * .8;" }, green: { ...SOFTLY, both: true, paint: [0.075, 0.135, 0.038], more: "{ float l_ = cloudy(o * 4.2, 2), m_ = cloudy(o * 1.3 + 5., 2); if (l_ * .6 + m_ * .5 < .56) discard; c = paint * (.25 + 1.3 * l_); own += c * vec3(1.1, .85, .35) * .8; }" } },
 };
 /** For LOOKS of look.js: worked out once. */
-export const GREEN = { size: "wheel", harbour: HOLLOW, parts: () => (made ??= greenParts()), paints: Object.fromEntries(Object.entries(PAINTS).map(([name, one]) => [`slab-${name}`, one])) };
+export const GREEN = { size: "wheel", harbour: HOLLOW, parts: byLevel((levels) => greenParts(levels)), paints: Object.fromEntries(Object.entries(PAINTS).map(([name, one]) => [`slab-${name}`, one])) };
 /** Its parts, as wheelParts of wheel.js gives them. */
-export const greenParts = () => [0, 1].flatMap((level) => [true, false].map((turns) => { const how = { seed: turns ? 23 : 41, fine: !level }, b = createSlabs(how), g = createGrown(how), lamps = []; (turns ? ring : tree)(b, g, lamps); return { level, turns, shapes: [...b.done(), ...g.done()], lamps }; }));
+export const greenParts = (levels = [0, 1]) => levels.flatMap((level) => [true, false].map((turns) => { const how = { seed: turns ? 23 : 41, fine: !level }, b = createSlabs(how), g = createGrown(how), lamps = []; (turns ? ring : tree)(b, g, lamps); return { level, turns, shapes: [...b.done(), ...g.done()], lamps }; }));
 
 // How high a wood is, along a line: 0 to 1.
 const wave1 = (x) => 0.5 + 0.25 * Math.sin(x) + 0.25 * Math.sin(x * 1.7 + 2);

@@ -6,7 +6,7 @@ import { settleSpace } from "../program.js";
 import { colonyBy, colonyOn, coloniesOf, metalOfDistrict, priceOfDistrict, withDistrict } from "./colony.js";
 import { fleetPart, priceOfShips, withShips } from "./fleets.js";
 import { ECONOMY_DIALS as DIALS, PEOPLE_DIALS } from "./dials.js";
-import { coverAt, earthBill, earthPrice, ECONOMY, flowOf, flowsAt, fromEarth, goodsMonth, heldBy, lineStage, metalFor, movesOn, powerOf, routesOf, storeAt, withoutRoute, withRoute } from "./economy.js";
+import { broughtTo, coverAt, earthBill, earthPrice, ECONOMY, flowOf, flowsAt, fromEarth, givesOn, goodsMonth, heldBy, lineStage, metalFor, movesOn, powerOf, routesOf, storeAt, withoutRoute, withRoute } from "./economy.js";
 import { barsAt, goodAt, LINES } from "./lines.js";
 import { ageOf, withAge } from "./record.js";
 import { NOVA } from "./novaWorld.js";
@@ -18,7 +18,7 @@ const colony = (n, place, people, ...what) => ({ id: `colony-${n}`, name: `Home 
 const world = (colonies, { money = 1e15, finds = [], ...age } = {}) => ({
   person: { home: "United Kingdom", stats: [{ key: "fortune", label: "Fortune", kind: "currency", decimals: 2, minimum: 0 }], values: { fortune: money } }, character: { settings: { fortuneStat: "fortune" } },
   science: { discoveries: NOW.map((name) => ({ name, date: "2020-01-01" })) },
-  hisSpace: { on: DAY, site: { name: "Unst", lng: 0, lat: 60, own: true }, bases: [], age: { on: DAY, colonies, ...(finds.length ? { tree: { found: finds.map((name) => ({ name, on: "2021-01-01" })) } } : {}), ...age } },
+  hisSpace: { on: DAY, site: { name: "Unst", lng: 0, lat: 60, own: true }, bases: [], age: { credits: money / 1000, on: DAY, colonies, ...(finds.length ? { tree: { found: finds.map((name) => ({ name, on: "2021-01-01" })) } } : {}), ...age } },
 });
 const run = (from, start, days, step = days) => { let next = from, at = start; for (let done = 0; done < days; done += step) { const to = addGameDays(at, Math.min(step, days - done)); next = JSON.parse(JSON.stringify(settleSpace(next, HIM, at, to).world)); at = to; } return next; };
 const people = (now) => coloniesOf(now).reduce((sum, one) => sum + one.people, 0);
@@ -73,6 +73,17 @@ test("a route takes what one star has to spare to another, from the day the firs
   const joined = goodsMonth(world(ageOf(now).colonies, { finds: [...finds, "First Wormhole"], money: 1e9, goods: { sun: { building: 500 } } }), DAY, HIM); assert.equal(coverAt(joined, nova, "building", DAY), 1); assert.deepEqual(storeAt(joined, nova, DAY), storeAt(joined, "sun", DAY));
 });
 
+test("an open route brings nothing where its other end has nothing to send, and what it can't cover stays short (GitHub report 368)", () => {
+  const nova = starOf(NOVA), finds = ["Antimatter Engine", "Warp One"], got = (row) => ({ ...row, got: 1 }), route = { id: "route-1", from: "sun", to: nova, line: "building", on: DAY }, lack = flowsAt(world([colony(2, NOVA, 1500)], { finds }), nova, DAY).building.need;
+  const sent = (here, goods = {}, more = {}) => { const now = world([got(colony(1, "moon", 1500, ...here)), got(colony(2, NOVA, 1500))], { finds, money: 0, goods, routes: [{ ...route, ...more }] }); return [givesOn(now, routesOf(now)[0], DAY) > 0, broughtTo(now, nova, DAY), coverAt(goodsMonth(now, DAY, HIM), nova, "building", DAY)]; };
+  assert.deepEqual(sent([]), [false, {}, 0]);
+  assert.deepEqual(sent(["mine", "mine"]), [true, { building: "sun" }, 1]); assert.deepEqual(sent([], { sun: { building: 500 } }), [true, { building: "sun" }, 1]);
+  // (Some, but not enough: what the next month says is the same.)
+  const some = sent([], { sun: { building: lack + lack / 2 } }); assert.deepEqual(some.slice(0, 2), [true, {}]); assert.ok(some[2] > 0 && some[2] < 1);
+  assert.deepEqual(sent([], { sun: { building: lack + lack / 2 }, [nova]: { building: lack / 2 } }), [true, { building: "sun" }, 1]);
+  assert.deepEqual(sent(["mine", "mine"], {}, { on: "2040-05-01" }).slice(1), [{}, 0]);
+});
+
 test("nobody comes from nowhere: who arrives left the Earth or a city of his, and the smallest place is filled first", () => {
   const now = world([colony(1, "mars", 2e6, "farm", "power", "power", "power", "power"), colony(2, "moon", 900, "park", "park"), colony(3, "ceres", 80, "park")]), moves = movesOn(now, DAY), all = [...moves.values()].reduce((sum, one) => sum + one, 0);
   assert.ok(all <= PEOPLE_DIALS.earth * 1000 + 1e-6); assert.ok(moves.get("colony-1") < moves.get("colony-2") * 1000 && moves.get("colony-3") > 0);
@@ -84,7 +95,7 @@ test("where there is no food people leave first, and die only after years of it;
   const poor = (many) => ({ ...world([{ ...colony(1, "moon", many), got: 1 }], { money: 0 }) }), start = poor(3000), told = (now) => ageOf(now).told.filter((one) => one.what === "hungry").map((one) => one.says);
   const soon = run(start, DAY, 100), later = run(start, DAY, 300), long = run(start, DAY, 365 * 2 + 100);
   assert.ok(people(soon) >= 3000 && !told(soon).length); assert.ok(people(later) < 3000 && people(later) > 3000 * 0.8, String(people(later))); assert.equal(told(later).length, 1); assert.match(told(later)[0], /leaving/); assert.match(told(long).at(-1), /dying/);
-  assert.ok(people(run(poor(40), DAY, 900)) >= 40); assert.equal(colonyBy(run({ ...later, person: { ...later.person, values: { fortune: 1e12 } } }, addGameDays(DAY, 300), 60), "colony-1").hungry, 0);
+  assert.ok(people(run(poor(40), DAY, 900)) >= 40); assert.equal(colonyBy(run(withAge(later, () => ({ credits: 1e9 })), addGameDays(DAY, 300), 60), "colony-1").hungry, 0);
 });
 
 test("its own power decides how fast it grows, and a size waits for what it is built of", () => {

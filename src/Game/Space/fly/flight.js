@@ -5,6 +5,7 @@
 import * as THREE from "three";
 import { sameDice } from "../../../runtime/space/age/galaxyShape.js";
 import { OWN_SHIPS } from "../../../runtime/space/age/ownShips.js";
+import { muzzleAt } from "./shots.js";
 
 export const EARTH = 1000, KM = 6371 / EARTH, LOWEST = EARTH + 28;
 const V = () => new THREE.Vector3(), clamp = (v, low, high) => Math.max(low, Math.min(high, v)), ease = (rate, dt) => 1 - Math.exp(-rate * dt);
@@ -68,7 +69,7 @@ const lookFor = (state, { from, way }) => {
 // The one nearest to the pointer, for a missile to go after.
 const nearestTo = (state, { from, way }) => { let best = null, most = 0.94; for (const one of state.targets) { const to = one.at.clone().sub(from), far = to.length(), c = to.dot(way) / far; if (far < 900 && c > most && groundAt(state, from, to.divideScalar(far)) === null) { most = c; best = one; } } return best; };
 
-const broken = (state, one) => {
+export const broken = (state, one) => {
   state.targets.splice(state.targets.indexOf(one), 1); state.hits[one.kind] += 1; state.events.push({ kind: "burst", what: one.kind, at: one.at.clone(), way: one.way.clone(), r: one.r, tone: one.tone });
   if (one.kind === "rock" && one.r > 5 && state.targets.length < MOST_ROCKS) for (let n = 0; n < 3; n += 1) { const { dice } = state, off = V().set(dice() - 0.5, dice() - 0.5, dice() - 0.5).normalize(), piece = rockAt(state, one.at.clone().addScaledVector(off, one.r * 0.55), one.r * (0.36 + 0.18 * dice()), one.way.clone().addScaledVector(off, 7 + 9 * dice())); piece.age = 9; piece.piece = true; piece.tone = one.tone; state.targets.push(piece); }
   if (!one.piece) state.waits.push({ kind: one.kind, at: state.seconds + 4 });
@@ -109,7 +110,7 @@ export const step = (state, input, dt) => {
 
   // Shooting. What leaves the ship goes to what the pointer is on, and to where that will be.
   const { on, off } = lookFor(state, input.aim), spot = input.aim.from.clone().addScaledVector(input.aim.way, off); state.goal = on ? on.at.clone() : spot; state.aimed = shot.kind === "missile" ? nearestTo(state, input.aim) : on; state.cool = Math.max(0, state.cool - dt); state.beam = null;
-  const muzzle = (n) => input.muzzles[n % input.muzzles.length].clone().applyQuaternion(turn).add(at);
+  const muzzle = (n) => muzzleAt(input.muzzles[n % input.muzzles.length], state);
   if (shot.kind === "beam") {
     state.open = clamp(state.open + (input.fire ? 3.4 : -2) * dt, 0, 1); state.charge += ((input.fire ? 0.35 + 0.65 * state.open : 0) - state.charge) * ease(7, dt);
     if (input.fire && state.open > 0.8) {

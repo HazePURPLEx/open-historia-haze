@@ -2,9 +2,9 @@
 // One picture (scripts/space-age/made-worlds/skins.py): a row for each surface, and in it four grey squares: how it leans, how light it is, how high it lies.
 import { DataArrayTexture, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping, RGBAFormat, UnsignedByteType } from "three";
 
-export const SKINS = Object.freeze(["sand", "grass", "rock", "gravel", "stone", "plaster", "wood", "bark", "cloth"]);
+export const SKINS = Object.freeze(["sand", "grass", "rock", "gravel", "stone", "plaster", "wood", "bark", "cloth", "snow", "ice", "salt", "plates", "crust", "slate"]);
 /** How many metres of the world one picture of it covers. */
-export const WIDE = Object.freeze({ sand: 2.6, grass: 2.0, rock: 5.5, gravel: 2.8, stone: 2.4, plaster: 3.2, wood: 1.5, bark: 1.4, cloth: 0.9 });
+export const WIDE = Object.freeze({ sand: 2.6, grass: 2.0, rock: 5.5, gravel: 2.8, stone: 2.4, plaster: 3.2, wood: 1.5, bark: 1.4, cloth: 0.9, snow: 7, ice: 8, salt: 7, plates: 6, crust: 9, slate: 5 });
 const made = (data, size) => { const t = new DataArrayTexture(data, size, size, SKINS.length); t.format = RGBAFormat; t.type = UnsignedByteType; t.wrapS = t.wrapT = RepeatWrapping; t.magFilter = LinearFilter; t.minFilter = LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 6; t.needsUpdate = true; return t; };
 /** Even everywhere, until the picture is there (or if it never comes). */
 export const evenSkins = () => made(new Uint8Array(4 * SKINS.length).fill(128), 1);

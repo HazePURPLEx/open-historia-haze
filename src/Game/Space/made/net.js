@@ -3,8 +3,8 @@ import { BufferAttribute, BufferGeometry } from "three";
 import { mix, rgb } from "./noise.js";
 import { SKINS, WIDE } from "./skins.js";
 
-// What a point is made of (look.js draws each): plain, window glass, a lamp, leaves, mother of pearl, cloth, plain in the colour of the piece, painted with the people's own art (art.js), cloth woven with it, leaves out of leaves.js, the hull of a great tower with its storeys of windows, and light itself.
-export const OF = Object.freeze({ plain: 0, glass: 1, lamp: 2, leaf: 3, shell: 4, cloth: 5, own: 6, painted: 7, woven: 8, leaves: 9, hull: 10, light: 11, paved: 14, metal: 15, water: 16 });
+// What a point is made of (look.js draws each): plain, window glass, a lamp, leaves, mother of pearl, cloth, plain in the colour of the piece, painted with the people's own art (art.js), cloth woven with it, leaves out of leaves.js, the hull of a great tower with its storeys of windows, light itself, what glows with heat (the first of `skin`: how hot), and ice (how much light goes through it).
+export const OF = Object.freeze({ plain: 0, glass: 1, lamp: 2, leaf: 3, shell: 4, cloth: 5, own: 6, painted: 7, woven: 8, leaves: 9, hull: 10, light: 11, ember: 12, ice: 13, paved: 14, metal: 15, water: 16 });
 const known = new Map(), hue_ = (hex) => { if (!known.has(hex)) known.set(hex, rgb(hex)); return known.get(hex); };
 /** Colours along a line: blend([[0, "#…"], [1, "#…"]]) gives (t) => [r, g, b]. */
 export const blend = (rows) => { const all = rows.map(([t, hex, k = 1]) => [t, hue_(hex).map((v) => v * k)]); return (t) => { let n = 1; while (n < all.length - 1 && t > all[n][0]) n += 1; const [a, p] = all[n - 1], [b, q] = all[n], k = Math.max(0, Math.min(1, (t - a) / (b - a || 1))); return p.map((v, i) => mix(v, q[i], k)); }; };
@@ -14,7 +14,7 @@ export const createNet = () => {
   const point = (p, n, c, kind, u, v, sway, lay) => { laid.push(...lay.slice(0, 4)); skins.push(lay[4], lay[5]); pos.push(p[0], p[1], p[2]); nor.push(n[0], n[1], n[2]); tint.push(c[0], c[1], c[2]); stuff.push(kind, u, v, sway); return pos.length / 3 - 1; };
   // What a sheet is covered with: what was said last (`as`), or what its kind is made of. How often the picture lies on it each way goes with how long it is; where its two ends meet, whole times.
   const layOf = (at, kind) => {
-    const skin = kind === OF.shell || kind === OF.painted ? "plaster" : kind === OF.cloth || kind === OF.woven ? "cloth" : kind === OF.plain || kind === OF.own ? as : null; if (!skin) return () => [0, 0, 0, 0, -1, 0];
+    const skin = kind === OF.shell || kind === OF.painted ? "plaster" : kind === OF.cloth || kind === OF.woven ? "cloth" : kind === OF.plain || kind === OF.own || kind === OF.ice ? as : null; if (!skin) return () => [0, 0, 0, 0, -1, 0];
     const far = (tell) => { let sum = 0, up = 0, last = tell(0); for (let n = 1; n <= 10; n += 1) { const p = tell(n / 10); sum += Math.hypot(p[0] - last[0], p[1] - last[1], p[2] - last[2]); up += Math.abs(p[1] - last[1]); last = p; } return [sum, up / (sum || 1)]; }, [wide] = [0.2, 0.5, 0.8].map((v) => far((u) => at(u, v))).sort((a, b) => b[0] - a[0])[0], [tall, up] = far((v) => at(0.31, v)), a = at(0, 0.5), b = at(1, 0.5), meets = Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < 1e-3, own = WIDE[skin];
     return (u, v) => [u, v, (meets ? -1 : 1) * (wide / own), tall / own, SKINS.indexOf(skin) + (skin === as ? faint : 0), up];
   };

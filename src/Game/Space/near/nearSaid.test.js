@@ -2,6 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import { withCreditsIn } from "../../../runtime/space/age/credits.js";
 import { withColonyOn } from "../../../runtime/devTools.js";
 import { withAge } from "../../../runtime/space/age/record.js";
 import { tidyFaction } from "../../../runtime/space/age/theirs.js";
@@ -47,4 +48,10 @@ test("A world whose people have left him says that they rule themselves, not tha
 
 test("What he is asked to do in a colony opens its card", () => {
   assert.match(code("../SpaceMap.jsx"), /colony: one\.id, page: "", form: to\.pick \|\| "", \.\.\.to/);
+});
+
+test("The solar system's card says how many credits he has, and opens where they are changed", () => {
+  const rich = { ...plain, person: { name: ME, ...plain.person, stats: [{ key: "fortune", label: "Fortune", kind: "currency", decimals: 2, minimum: 0 }], values: { fortune: 5e9 } }, character: { settings: { fortuneStat: "fortune" } } }, sun = at("", { level: 2 }), found = (world) => nearSaid(world, ME, sun, DAY).credits;
+  assert.equal(found(rich), "0 cr"); assert.equal(found(withCreditsIn(rich, 1200)), "1,200 cr");
+  assert.match(code("../ChangeMoney.jsx"), /<article data-form="credits">/); assert.match(code("../OverviewCard.jsx"), /<YourCredits /);
 });

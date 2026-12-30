@@ -19,7 +19,7 @@ export const createGlow = () => {
       vec3 o = hot(clamp(.22 + k * .75, 0., 1.)) * k * 1.05 + vec3(.62, .17, .075) * haze * (.55 + .7 * w); float hold = clamp(k * .75 + haze * .55, 0., .92); gl_FragColor = vec4((1. - exp(-o * 1.5)) * much, hold * much); }` });
   const flat = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), by), alone = new THREE.Scene(), eye = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), spot = new THREE.Vector3(); flat.frustumCulled = false; alone.add(flat);
   return {
-    group,
+    group, /** What it draws over the whole picture, to be made ready before. */ alone, eye,
     /** `at`: the ship's middle and `way` where it is going, as the camera's picture has them; `much`: how hot, 0 to 1. */
     set({ much, seconds, camera, at, way, long, calm }) { all.much.value = much; all.seconds.value = seconds; group.visible = much > 0.003; if (!group.visible) return; group.position.copy(at); group.quaternion.setFromUnitVectors(spot.set(0, 0, -1), way); group.scale.setScalar(long * 0.72); sheath.uniforms.eye.value.copy(camera.position); spot.copy(way).multiplyScalar(500).add(camera.position).project(camera); by.uniforms.from.value.set(Math.max(-1.5, Math.min(1.5, spot.x)), Math.max(-1.5, Math.min(1.5, spot.y))); by.uniforms.wide.value = camera.aspect; by.uniforms.calm.value = calm ? 1 : 0; },
     /** Over the whole picture, last of all. */

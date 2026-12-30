@@ -17,7 +17,9 @@ const chance = (key, n) => { let h = 2166136261 ^ n; for (let at = 0; at < key.l
 const KIND = { giant: "red giant", dead: "white dwarf" }, BESIDE = { red: ["red"], orange: ["orange", "red"], yellow: ["yellow", "orange", "red"], white: ["white", "dead"], giant: ["dead", "white"], dead: ["red", "dead"] };
 const TWO = { red: "two red dwarfs", orange: "two orange stars", yellow: "two stars like the Sun", white: "two white stars", dead: "two white dwarfs" }, WITH = { red: "a red dwarf", orange: "an orange star", white: "a white star", dead: "a white dwarf" };
 // (And a few that are like no other: oddStars.js. None with a green world, which wouldn't last there.)
-const oddOf = (key, look) => { let at = chance(key, 4); for (const [odd, { name, from, few }] of Object.entries(ODD_STARS)) if (from.includes(look)) { if (at < few) return { look: odd, kind: name }; at -= few; } return null; };
+// (And one that is made as it is on purpose: the star of the Liss.)
+const OWN = Object.freeze({ "r165-3": "jewel" });
+const oddOf = (key, look) => { const own = OWN[key]; if (own) return { look: own, kind: ODD_STARS[own].name }; let at = chance(key, 4); for (const [odd, { name, from, few }] of Object.entries(ODD_STARS)) if (from.includes(look)) { if (at < few) return { look: odd, kind: name }; at -= few; } return null; };
 export const seenAs = (key, was, called, green = false) => {
   const look = was === "white" && chance(key, 1) < 0.6 ? "giant" : was === "red" && chance(key, 1) < 0.13 ? "dead" : was, kind = KIND[look] || called; if (chance(key, 2) > 0.2) return (!green && oddOf(key, look)) || { look, kind };
   const pair = BESIDE[look][Math.floor(chance(key, 3) * BESIDE[look].length)]; return { look, pair, kind: pair === look ? TWO[look] : `${kind}, with ${WITH[pair]}` };

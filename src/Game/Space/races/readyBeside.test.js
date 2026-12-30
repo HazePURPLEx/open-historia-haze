@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import test from "node:test";
+import { nextTask } from "../../../runtime/nextTask.js";
 import { HIDE_AT } from "../../../SceneMaker/js/people/materials.js";
 import { BoxGeometry, DirectionalLight, Mesh, MeshStandardMaterial, PerspectiveCamera, PointLight, Scene } from "three";
 import { createFinish } from "../walk/finish.js";
@@ -48,4 +49,15 @@ test("the last steps of a picture are made ready too: those that end in a pictur
   card.compile = (things) => things.traverse(({ material }) => { if (!material) return; const its = { done: false, isReady: () => its.done }; made.set(material, { programs: new Map([["", its]]) }); asked.push({ its, material, screen: card.target === null }); });
   const finish = createFinish(card), first = finish.ready(); let over = false; void first.then(() => { over = true; }); assert.equal(asked.length, 5); assert.deepEqual(asked.filter(({ screen }) => screen).map(({ material }) => material), [finish.last]); assert.equal(card.target, "his");
   await wait(25); assert.equal(over, false); for (const { its } of asked) its.done = true; await first; finish.dispose();
+});
+test("lamps asked for together are made ready once, and what no lamp shines on goes on with what it is drawn with", async () => {
+  const { card, asked, done } = slowCard(), scene = new Scene(), sky = new Mesh(new BoxGeometry(), new MeshStandardMaterial()), one = new PointLight(), two = new PointLight(), camera = new PerspectiveCamera(); one.visible = two.visible = false; scene.add(sky, one, two);
+  const first = sceneReady(card, scene, camera); await wait(5); done(); await wait(20); done(); await first; const its = card.properties.get(sky.material), had = its.currentProgram; its.needsLights = false; asked.length = 0;
+  const all = Promise.all([lampsReady(card, scene, camera, [one], true), lampsReady(card, scene, camera, [two], true)]); await wait(5); assert.deepEqual(asked.map(({ key }) => key), ["MeshStandardMaterial 2"]); assert.equal(its.currentProgram, had); assert.equal(its.programs.size, 2); assert.equal(one.visible || two.visible, false);
+  done(); await all; assert.ok(one.visible && two.visible);
+});
+test("many things are made ready a few at a time, and the page goes on between", async () => {
+  const { card, done } = slowCard(), scene = new Scene(), camera = new PerspectiveCamera(), made = card.compile; let most = 0, now = 0, all_ = 0; card.compile = (...how) => { const end = performance.now() + 3; while (performance.now() < end); now += 1; all_ += 1; made(...how); };
+  for (let n = 0; n < 60; n += 1) scene.add(new Mesh(new BoxGeometry(), new MeshStandardMaterial())); let on = true; const turn = () => { most = Math.max(most, now); now = 0; if (on) void nextTask().then(turn); }; turn();
+  const all = sceneReady(card, scene, camera); await wait(120); done(); await wait(120); done(); await all; on = false; assert.ok(all_ >= 20); assert.ok(most <= 4, `${most} at once`);
 });

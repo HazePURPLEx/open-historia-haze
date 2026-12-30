@@ -13,7 +13,7 @@
 .oh-space-map[data-clear] > .oh-space-head p { font-size: .93rem; margin: .1rem 0 0; }
 
 /* The card. */
-.oh-space.oh-space-map[data-clear] > aside { background: #0d1117; border: 0; border-radius: 10px; box-sizing: border-box; display: block; font-size: 1rem; line-height: 1.4; max-height: calc(100vh - 8.6rem); padding: 1rem; right: auto; left: 0; top: 0; width: 18rem; }
+.oh-space.oh-space-map[data-clear] > aside { background: #0d1117; border: 0; border-radius: 10px; box-sizing: border-box; display: block; font-size: 1rem; line-height: 1.4; max-height: calc(100vh - 8.6rem); padding: 1rem; right: auto; left: 0; top: 0; width: 22.5rem; }
 .oh-space.oh-space-map[data-clear] > aside:is([data-more], :has(.oh-go-steps)) { width: 21.5rem; }
 .oh-space.oh-space-map[data-clear] > aside[hidden] { display: none; }
 /* (Of a star, or all of them, nothing is pressed: it stands under where he is. On the ground, and for a page of the menu, at the right.) */
@@ -35,7 +35,7 @@
 .oh-near-close:hover { background: #ffffff1a; color: #fff; }
 
 /* What he does there: a small picture and a word each. The ways to get there (Getting/GetRow.jsx) come first, in the same row. */
-.oh-near-acts { display: grid; gap: .3rem; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: .85rem -.4rem 0; }
+.oh-near-acts { display: grid; gap: .3rem; grid-template-columns: repeat(auto-fill, minmax(3.9rem, 1fr)); margin: .85rem -.4rem 0; }
 .oh-near-acts:empty { display: none; }
 .oh-near-acts > button, .oh-near-acts .oh-get-ways button, .oh-near-acts .oh-get-ways button:first-child { align-content: start; background: none; border: 0; border-radius: 7px; color: #f4f1ea; cursor: pointer; display: grid; flex: none; font: 400 .88rem/1.15 Figtree, system-ui, sans-serif; gap: .3rem; justify-items: center; min-height: 0; padding: .57rem .15rem; text-align: center; }
 .oh-near-acts > button:hover, .oh-near-acts .oh-get-ways button:hover { background: #ffffff1f; }
@@ -102,3 +102,45 @@
 .oh-space-map[data-clear] > aside[data-dock=strip] > .oh-space-back { background: none; border: 0; margin: 0; min-width: 100%; order: 3; padding: 0; position: static; width: 0; }
 .oh-space-map[data-clear] > aside[data-dock=strip] > .oh-space-back > span { flex: 0 1 auto; }
 .oh-space-map[data-clear] > aside[data-dock=strip] > .oh-space-back em { display: inline; margin-left: .5rem; }
+
+/* The bar at its top: put back, fold away, close. He takes the card by it, and by its name, which lies over it (cardPlace.js); it stays there while what is on the card is rolled. */
+.oh-card-tools { background: #0d1117; box-sizing: border-box; cursor: move; display: flex; gap: .1rem; height: 2.65rem; justify-content: flex-end; margin: -1rem -1rem -1.65rem; padding: .6rem .6rem 0; position: sticky; top: -1rem; touch-action: none; user-select: none; -webkit-user-select: none; z-index: 2; }
+.oh-card-tools .oh-near-close { position: static; }
+.oh-near-tool { align-items: center; background: none; border: 0; border-radius: 6px; color: #aab1b8; cursor: pointer; display: flex; height: 1.8rem; justify-content: center; padding: 0; width: 1.8rem; }
+.oh-near-tool:hover { background: #ffffff1a; color: #fff; }
+.oh-near-tool:focus-visible { outline: 2px solid #d6a54b; outline-offset: 1px; }
+.oh-near-tool > i { background: currentColor; border-radius: 1px; height: 2px; width: .85rem; }
+.oh-near-tool .oh-icon { height: 1.05rem; width: 1.05rem; }
+.oh-space-map[data-clear] > aside > .oh-card-tools ~ :is(h2, .oh-near-ship) { pointer-events: none; position: relative; z-index: 3; }
+.oh-space-map[data-clear] > aside > :is(.oh-near-says, .oh-near-brings), .oh-space-map[data-clear] > aside .oh-fold-strip { cursor: move; touch-action: none; user-select: none; -webkit-user-select: none; }
+.oh-space-map[data-clear] > aside > .oh-card-tools ~ h2 { padding-right: 3.7rem; }
+.oh-space-map[data-clear] > aside[data-moved] > .oh-card-tools ~ h2 { padding-right: 5.6rem; }
+.oh-space-map[data-clear] > aside[data-taken] { box-shadow: 0 0 0 1px #d6a54b; cursor: move; user-select: none; -webkit-user-select: none; }
+.oh-space.oh-space-map[data-clear] > aside[data-folded] { display: flex; min-width: 0; padding: 0; width: max-content; }
+.oh-space-map[data-clear] > aside .oh-fold-strip { font-size: 1.05rem; gap: .8rem; min-height: 2.65rem; padding: 0 1rem; }
+/* Where he left it. */
+.oh-space.oh-space-map[data-clear] > aside[data-moved] { bottom: auto !important; left: var(--card-x, 0) !important; max-height: var(--card-room, 80vh); right: auto !important; top: var(--card-y, 0) !important; transform: none !important; }
+
+/* Open, it is wide and low, and as large as he made it by its corners: never a long column. What is on it stands side by side where there is room. */
+.oh-space.oh-space-map[data-clear] > aside[data-opens]:not([hidden]) { --card-fits: calc(100vh - 8.6rem - var(--oh-bars-up, 0px)); container: oh-card / inline-size; max-height: min(var(--card-h, 36rem), var(--card-room, var(--card-fits))); width: var(--card-w, clamp(21.5rem, 31vw, 38rem)); }
+.oh-space.oh-space-map[data-clear] > aside[data-opens=""][data-page]:not([hidden]) { max-height: min(var(--card-h, 38rem), var(--card-room, var(--card-fits))); }
+.oh-space.oh-space-map[data-clear] > aside[data-opens=fleet]:not([hidden]) { width: var(--card-w, clamp(21.5rem, 42vw, 42rem)); }
+.oh-space.oh-space-map[data-clear] > aside[data-opens=table]:not([hidden]) { max-height: min(var(--card-h, 100vh), var(--card-room, var(--card-fits))); width: var(--card-w, 23rem); }
+.oh-space-map[data-clear] > aside[data-opens=fleet] > .oh-near-says { display: inline-block; margin: .2rem .9rem 0 0; }
+.oh-space.oh-space-map[data-clear] > aside > .oh-near-ship { float: left; margin: .1rem .9rem 0 0; }
+.oh-space-map[data-clear] > aside[data-opens] > .oh-near-acts { grid-template-columns: repeat(auto-fill, minmax(5rem, 1fr)); }
+@container oh-card (min-width: 26rem) {
+  .oh-rows:not([hidden]) { column-gap: 1.6rem; display: grid; grid-auto-flow: dense; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .oh-rows > * { grid-column: 1 / -1; min-width: 0; }
+  .oh-rows > [data-row=shut] { grid-column: auto; }
+  .oh-space-jobs, .oh-space-ways { grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); }
+}
+.oh-card-corners { bottom: 0; user-select: none; -webkit-user-select: none; height: 0; margin: 0 -1rem; position: sticky; z-index: 3; }
+.oh-card-corners > i { bottom: -1rem; cursor: nesw-resize; height: 1.15rem; left: 0; position: absolute; touch-action: none; width: 1.15rem; }
+.oh-card-corners > i::before { border: solid #8f98a1; border-width: 0 0 2px 2px; border-radius: 0 0 0 3px; bottom: .28rem; content: ""; height: .42rem; left: .28rem; position: absolute; width: .42rem; }
+.oh-card-corners > i[data-corner="1"] { cursor: nwse-resize; left: auto; right: 0; }
+.oh-card-corners > i[data-corner="1"]::before { border-radius: 0 0 3px; border-width: 0 2px 2px 0; left: auto; right: .28rem; }
+.oh-card-corners > i:hover::before { border-color: #d6a54b; }
+.oh-space-map[data-clear] > aside[data-dock=strip] > .oh-card-tools { background: none; height: auto; margin: 0; padding: 0; position: absolute; right: .6rem; top: .5rem; }
+.oh-space-map[data-clear] > aside[data-dock=strip][data-moved] { padding-right: 4.8rem !important; }
+.oh-space-map[data-clear] > aside[data-dock=strip] > .oh-card-tools ~ h2 { padding-right: 0; pointer-events: auto; cursor: move; touch-action: none; }

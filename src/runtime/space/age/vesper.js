@@ -5,7 +5,7 @@ import { findPerson } from "../../circle.js";
 import { addGameDays, formatGameDateReadable } from "../../gameDates.js";
 import { COMPUTER } from "../../robotPeople.js";
 import { fold } from "../atWork.js";
-import { wholeSaid } from "../coins.js";
+import { creditsWhole } from "../coins.js";
 import { whereIs } from "./aloft.js";
 import { JOBS } from "./crew.js";
 import { crewOf, shipCalled, wagesOf } from "./crewed.js";
@@ -36,7 +36,7 @@ export const reportOf = (world, ship, date) => {
   return [
     at ? `Welcome aboard. We are at ${whereSaid(world, at)}` : "Welcome aboard. We are still on our way",
     ...(hurt.length ? [`${all(hurt.map(({ name }) => name))} ${hurt.length > 1 ? "are" : "is"} hurt`] : crew.length ? ["Everybody aboard is well"] : ["There is nobody aboard but the two of us"]), ...missing.map((job) => POST[job]),
-    ...(wages > 0 ? [`The crew is paid on the 1st: ${wholeSaid(wages)}`] : []),
+    ...(wages > 0 ? [`The crew is paid on the 1st: ${creditsWhole(wages)}`] : []),
     ...(next ? [`${next.one.name} reaches ${whereSaid(world, next.now.to)} on ${day(next.now.due, date)}`] : []), ...news.map(({ says }) => says),
   ];
 };

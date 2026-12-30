@@ -53,6 +53,192 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Game/Space/fly/mine/, Game/Space/walk/dig/; runtime/space/age/ores.js
+  {
+    id: "2027-01-mining-by-hand",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Dig for ore yourself",
+        items: [
+          "Some of the asteroids you fly among have veins of ore in them. Fly up close and hold G: a beam from your ship breaks pieces loose and draws them aboard.",
+          "Where you land and get out, a few rocks with ore lie near your ship. Press G for your cutter, and hold the left mouse button to cut.",
+          "You find what that world is made of: ice, iron, copper, titanium, rare earth, crystal or platinum. Over Jupiter, Saturn and other giant planets the beam draws helium-3 out of the clouds.",
+          "Four pieces make a load in your ship, and a market on a space station buys it. The rarer an ore is, the longer it takes and the more it brings.",
+          "How quickly you dig, how many rocks lie where you land and how many pieces make a load can be changed on the Rules & AI page.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "2027-01-off-without-stops",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Taking the helm, without the stop",
+      items: [
+        "Pressing \"Fly home\" or \"Fly\" no longer holds the whole game up while your ship is made ready.",
+        "The first moments above a world run smoothly, also with a large space station there.",
+        "The same goes for steering one of your fleets.",
+        "Everything looks as it did.",
+      ],
+    }],
+  },
+  // What an open route can bring is reckoned before it is told (GitHub report 368).
+  {
+    id: "2027-01-routes-say-what-comes",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Supply routes say what really comes",
+        items: [
+          "A colony that is short of something keeps its warning when you open a supply route from a star that has nothing to spare.",
+          "It says that goods come every month only where the other star can send all that is missing.",
+          "A route that has nothing to send says so in the list of routes.",
+          "The list of your ships says which station a docked ship is in. It used to say that it stood on the ground of the world below.",
+        ],
+      },
+    ],
+  },
+  // Reports 365, 369 and 370: runtime/schedule.js withLastWeekCopied and endsBeforeItStarts, schedule.jsx Form
+  {
+    id: "2027-01-copy-week-keeps-times",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Your week, copied whole",
+      items: [
+        "Copy my last week keeps the exact time of each plan. A plan at 10:15 used to come over as in the morning.",
+        "Two plans in the same morning or afternoon are both copied. Only the first was.",
+        "In Your days, an Until that lies before its From is no longer saved, and the form tells you so.",
+      ],
+    }],
+  },
+  // runtime/space/coins.js, age/credits.js; Game/Space/ChangeMoney.jsx
+  {
+    id: "2027-01-space-pays-in-credits",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Space has money of its own",
+        items: [
+          "Everything in space is paid and earned in credits now: ships, crews, jobs, colonies, stations, space research, superweapons and great works. A Freighter is 120,000 cr where it was £120m.",
+          "What you pay and earn on the Earth stays in the money of home: rockets, satellites, your launch site, and what countries buy from you.",
+          "Your credits stand on the Space screen. Change money there, into credits or back, as often as you like. 1,000 cr is worth £1m, and changing is free.",
+          "If you haven't enough credits for a ship or a station, you can change what is missing right there.",
+          "In a game you have already begun, everything you own stays yours. You begin with no credits: change some money when you need more than space brings you.",
+        ],
+      },
+    ],
+  },
+  // Game/Space/fly/planet.js, land/scene.js, walk/groundLook.js; Flight.jsx (sharpness.js)
+  {
+    id: "2027-01-smoother-way-down",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Smoother flying near planets",
+        items: [
+          "Flying towards a planet and fast over its ground is lighter work for your graphics card, most of all over flat land. It looks the same.",
+          "On a slower computer the game now finds the right sharpness while you are still on your way in, not only once the ground is ready.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "2027-01-landing-without-stops",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Down to a world and out of the ship, without the stops",
+      items: [
+        "The small freeze as your ship touches down is much shorter. The game saves itself at that moment, and now does it in small pieces.",
+        "Getting out of the ship no longer holds the game up.",
+        "The way down is smoother too, above all on worlds with lava, water or lamps.",
+        "Every other time the game saves itself is lighter as well.",
+        "Everything looks as it did.",
+      ],
+    }],
+  },
+  // Game/Space/zoom/oddSuns.js jewel, runtime/space/age/farStars.js OWN
+  {
+    id: "2027-01-two-suns-of-the-liss",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "The two suns of the Liss",
+      items: [
+        "The Liss have two suns now, a blue one and a green one. They circle each other with a clear gap between them.",
+        "You see both on the map, from your ship, from their station and in the sky over their world.",
+        "By day the light on their world is white, no longer orange.",
+      ],
+    }],
+  },
+  // Game/Space/stations/beyond.js, Game/Space/world/homesGl.js
+  {
+    id: "2026-12-worlds-from-their-ports",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Their own worlds, seen from their stations",
+      items: [
+        "From the station of each people you have met, their own world hangs outside the window now. It was a plain planet before, whoever lived there.",
+        "The world of the Liss is sharp from close by: shallow seas with reefs and sandbanks, green islands with hills, woods and beaches, and single clouds.",
+        "You see the same as you fly down to the Liss, where there was only white haze.",
+        "The world of the green Liss is green much farther north and south.",
+        "The rim of a planet seen from a station is smooth, not a row of small steps.",
+      ],
+    }],
+  },
+  // A film of a superweapon on the map lasts as long as it should on a slow computer (zoom/owed.js).
+  {
+    id: "2027-01-films-in-time",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Superweapon films in time",
+        items: [
+          "The film of a superweapon at work over a world now lasts as long as it should on a slow computer. It could take minutes.",
+          "The same goes for a ship you see flying from one world to the next on the map.",
+          "On a quick computer the films play just as they did before.",
+        ],
+      },
+    ],
+  },
+  // Game/Space/fly/star.js, walk/oddSky.js, stations/beyond.js
+  {
+    id: "2027-01-stars-in-their-colours",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Stars that keep their colours",
+      items: [
+        "The stars of other systems keep their own colours when you look at them from your ship, from the windows of a station and from the ground.",
+        "You can see their surface now. The bright ones used to be a flat white patch.",
+        "Two stars that touch look like two when you fly up to them, and no longer like one yellow ball.",
+      ],
+    }],
+  },
+  // Space/open/tiles.js `was`, open/bog.js, open/height.js `dale`, walk/lava.js `melt`.
+  {
+    id: "2027-01-same-land",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Planets keep their shape as you fly closer",
+      items: [
+        "Venus and other worlds of lava: the rivers and lakes you see from above are the same ones down on the ground. No more ridges rise out of them.",
+        "Lava looks right from far and near: smooth and bright from high up, with drifting sheets of dark crust lower down, and plates with glowing cracks when you stand beside it.",
+        "On all planets hills, cracks and rocks no longer pop up in front of you on the way down. What is too small to see from high up grows in slowly, and so does the light on it.",
+        "Tall spikes of ice and slate, and rock towers in canyons, can be seen from much further off.",
+      ],
+    }],
+  },
   // scripts/scenarios/testing-mode.mjs
   {
     id: "2027-01-testing-mode",
@@ -67,6 +253,99 @@ const NEW_UPDATES = [
       ],
     }],
   },
+  // Reports 346 and 347: GameUI/tabInside.js, settings.jsx Toggle.
+  {
+    id: "2027-01-settings-by-keyboard",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Settings by keyboard",
+      items: [
+        "Tab stays inside Settings now. It used to go on to the buttons of the game behind it, and could open the Phone or your own page.",
+        "A screen reader is told whether each switch in Settings is on or off.",
+      ],
+    }],
+  },
+  // Game/Space/fly/battle: gas.js, debris.js, fire.js, models.js.
+  {
+    id: "2027-01-battles-look-real",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Battles in space look real",
+      items: [
+        "A shot is a sharp bolt with fire bursting out of the gun, and it lights up the hull beside it.",
+        "A shield flashes where it is hit: thin waves and small lightning run over it from there.",
+        "Hits leave burnt holes in large ships, right where they struck. They glow, then cool.",
+        "An exploding ship burns in several places, throws burning pieces and leaves smoke that thins away.",
+        "Wrecks show their decks and rooms inside, and plates and frames drift round them for a while.",
+        "Missiles are real missiles now, with a flame and a trail.",
+      ],
+    }],
+  },
+  // Game/GameUI/evening/eveningMoves.js, SceneMaker/js/stage/shot.js
+  {
+    id: "2027-01-an-evening-looks-like-one",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "An evening looks like an evening",
+      items: [
+        "Whoever you spend the evening with stands, talks and moves like somebody who is there: they turn to you, shift their weight, and their hands rest on something.",
+        "Lamps light the room now, and what is behind the two of you is a little out of focus.",
+        "The camera comes nearer, follows whoever gets up, and cuts nobody's head off.",
+        "Friends who are there too sit down with you if there is a free seat, and no longer stand in front of you.",
+      ],
+    }],
+  },
+  // The cards on the map of space: Space/near/ (cardPlace.js, NearCard.jsx), Space/Fleets.jsx
+  {
+    id: "2026-12-cards-you-can-move",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Move and stretch the cards in Space",
+      items: [
+        "Take a card on the map of space by its name and put it where you like. Drag one of its two lower corners to make it larger or smaller.",
+        "The next card opens where you left the last one, as large as you made it. The arrow at its top puts it back.",
+        "Opened, a card is wide and low now, with what is on it side by side, instead of one long column. The line at its top folds it away.",
+        "A fleet’s card shows every order once, with a picture. What its ships can’t do is one small line under them.",
+        "On a phone, what you press on a fleet’s card opens right under it, and the card can be folded from anywhere on it.",
+      ],
+    }],
+  },
+  // Game/Space/fly/shots.js
+  {
+    id: "2027-01-shots-from-the-guns",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Shots come out of the guns",
+        items: [
+          "Every shot leaves the gun you see on your ship. Shots used to begin behind the ship, or in the air ahead of it.",
+          "They fly to where your ring points, also in a sharp turn and at full speed low over the ground.",
+          "This goes for every ship and every design of your own, over a world, in space and in a fight.",
+          "The Splinter's beam can be seen over the ground too, from its open blades to where it burns.",
+          "What drifts where a pirate ship broke up comes aboard at full speed too. With few pictures a second it could hang beside your ship for ever.",
+        ],
+      },
+    ],
+  },
+  // electron/strayKeys.cjs, electron/lastRun.cjs
+  {
+    id: "2027-01-the-window-stays",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "The game no longer closes while you fly",
+      items: [
+        "On Windows, pressing Ctrl together with W, the key that flies you forward, closed the whole game at once. It no longer does.",
+        "Ctrl with R no longer loads the game again in the middle of a fight, and Ctrl with M no longer puts the window away.",
+        "If the game ever ends all by itself, its log says so the next time you start it, with what you were doing and how much memory was in use.",
+      ],
+    }],
+  },
   // Space/walk/scene.js (goesBy), walk/green.js (manyWide), walk/shops.js, SpaceMap.jsx (useShows), zoom/landsOn.js
   {
     id: "2026-12-colonies-run-easily",
@@ -78,6 +357,7 @@ const NEW_UPDATES = [
         "In your colonies, walking about asks far less of your computer: what stands round you is no longer set out again for every other picture, only when you have gone somewhere.",
         "Trees, bushes and the insides of shops behind your back are left out until you turn round.",
         "Over a world on the Space map, its colonies and borders are worked out when they change, not for every picture.",
+        "On the world of the lost machines, and on the map of the Earth while time runs with the seasons shown, your computer has less to do, too.",
         "Everything looks as it did.",
       ],
     }],

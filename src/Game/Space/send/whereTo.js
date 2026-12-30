@@ -7,26 +7,27 @@ import { fleetAt, fleetsOf, shipsSaid } from "../../../runtime/space/age/fleets.
 import { farStar, starsIn } from "../../../runtime/space/age/farStars.js";
 import { REGION_COUNT } from "../../../runtime/space/age/galaxyShape.js";
 import { isGone } from "../../../runtime/space/age/gone.js";
-import { spotsOn } from "../../../runtime/space/age/him.js";
+import { himOn, spotsOn } from "../../../runtime/space/age/him.js";
 import { knowsNova } from "../../../runtime/space/age/nova.js";
 import { NOVA_STAR } from "../../../runtime/space/age/novaWorld.js";
 import { isYou } from "../../../runtime/space/age/parties.js";
 import { ownAsFleet, OWN_SHIP } from "../../../runtime/space/age/ownWay.js";
-import { flownShip, ownShips, shipAt, shipNamed } from "../../../runtime/space/age/pilot.js";
+import { fliesRound, flownShip, ownShips, shipAt, shipNamed } from "../../../runtime/space/age/pilot.js";
 import { ageOf } from "../../../runtime/space/age/record.js";
 import { shipWithHim } from "../../../runtime/space/age/shipStays.js";
 import { seenOn } from "../../../runtime/space/age/starMap.js";
 import { coloniesOf } from "../../../runtime/space/age/standing.js";
+import { stationBy } from "../../../runtime/space/age/stations.js";
 import { lightYears, STARS, starNamed, starOf, worldsRound } from "../../../runtime/space/age/stars.js";
 import { sentBy } from "./fleet.js";
 import { ownSent } from "./ownShip.js";
 
-/** His ships: those he flies himself first, the one he flies now at the front, then his fleets. `at`: the world it is at, "" on its way `to` another, there on `due`. */
+/** His ships: those he flies himself first, the one he flies now at the front, then his fleets. `at`: the world it is at, "" on its way `to` another, there on `due`; `dock`: the station it is in, by name. */
 const lists = new WeakMap();
 export const shipsHad = (world, date) => { const had = lists.get(world); if (had?.date === date) return had.list; const list = listed(world, date); lists.set(world, { date, list }); return list; };
 const listed = (world, date) => {
-  const flown = flownShip(world), its = flown && ownAsFleet(world, date), here = flown && shipWithHim(world, date), stands = here && its?.at ? Boolean(shipAt(world, date)?.landed) : false;
-  const own = ownShips(world).map((one) => ({ key: one.id, own: true, kind: one.kind, name: shipNamed(world, one.kind).name, flown: one.id === flown.id, here, at: its?.at || "", to: its?.leg?.to || "", due: its?.leg?.due || "", landed: stands }));
+  const flown = flownShip(world), its = flown && ownAsFleet(world, date), here = flown && shipWithHim(world, date), stands = here && its?.at ? Boolean(shipAt(world, date)?.landed) : false, now = here && fliesRound(world, date) ? himOn(world, date) : null, dock = now?.state === "there" ? stationBy(world, now.at, date)?.name || "" : "";
+  const own = ownShips(world).map((one) => ({ key: one.id, own: true, kind: one.kind, name: shipNamed(world, one.kind).name, flown: one.id === flown.id, here, at: its?.at || "", to: its?.leg?.to || "", due: its?.leg?.due || "", landed: stands, dock }));
   const fleets = fleetsOf(world).map((one) => { const now = fleetAt(world, one.id, date), flies = now.state === "flying"; return { key: one.id, own: false, name: one.name, colour: one.colour, ships: shipsSaid(one.ships), at: flies ? "" : now.from, to: flies ? now.to : "", due: flies ? now.due : "", part: now.part }; });
   return [...own.filter((one) => one.flown), ...own.filter((one) => !one.flown), ...fleets];
 };
