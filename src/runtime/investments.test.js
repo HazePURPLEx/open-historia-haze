@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { BOARD_SEAT, businessCommand, ensureMarket, enterpriseOf, mandateReturn, portfolioReport, quoteOf, settleEnterprise, stakeOf } from "./enterprise.js";
+import { BOARD_SEAT, businessCommand, ensureMarket, enterpriseOf, mandateReturn, portfolio, portfolioReport, quoteOf, settleEnterprise, sharesHeld, stakeOf } from "./enterprise.js";
 import { registryOf } from "./marketRegistry.js";
 import { fortuneOf } from "./character.js";
 import { settleBusiness } from "./businessDays.js";
@@ -52,6 +52,20 @@ test("a takeover: refused below what the board wants at no cost; won, it is his 
   // Its earnings went to the company, not to him.
   assert.equal(fortuneOf(later, "P1"), fortuneOf(w, "P1") + (fortuneOf(later, "P1") - fortuneOf(w, "P1")));
   assert.ok(portfolioReport(later).find((row) => row.id === issuer.id).acquired);
+});
+
+test("a company he took over counts once in what he is worth: on its card, not as shares besides", () => {
+  let w = world(5e10);
+  const issuer = first(w, "retail"), other = first(w, "robotics");
+  w = cmd(w, { type: "stake", issuer: other.id, percent: 10 }, "o1");
+  const shares = sharesHeld(w), worth = portfolio(w, "P1", date).total / 100, had = fortuneOf(w, "P1");
+  assert.ok(shares > 0);
+  w = cmd(w, { type: "takeover", issuer: issuer.id, premium: 0.3 }, "o2");
+  const firm = w.character.businesses.find((row) => row.name === issuer.name), paid = had - fortuneOf(w, "P1");
+  assert.equal(sharesHeld(w), shares);
+  assert.ok(Math.abs(portfolio(w, "P1", date).total / 100 - (worth - paid + firm.value + firm.bank)) < 1);
+  // Sold again, its money is in his bank, and it is no longer among his shares either.
+  assert.equal(sharesHeld({ ...w, character: { ...w.character, businesses: w.character.businesses.map((row) => (row === firm ? { ...row, status: "sold" } : row)) } }), shares);
 });
 
 test("a Core negotiator from his future narrows the premium the board needs", () => {

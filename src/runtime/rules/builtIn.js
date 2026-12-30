@@ -7,7 +7,7 @@
 //
 // His words take the place of the game's where every request goes out (AI/main.jsx callAI), so no way of building one can go round them. Pure.
 import { ADULTS_ONLY } from "../bedroom.js";
-import { ALWAYS_ON } from "./alwaysOn.js";
+import { ALWAYS_ON, alwaysAsTold } from "./alwaysOn.js";
 
 export const RULE = Object.freeze({ id: 0, heading: 1, text: 2, fixed: 3 });
 
@@ -30,6 +30,11 @@ export const changesText = (changes) => { const ids = Object.keys(changes || {})
 export const normalizeBuiltInRules = (value) => changesText(changesOf({ builtInRules: value }));
 // `text` null: back to the game's own words.
 export const withRule = (world, id, text) => { const next = { ...changesOf(world) }; if (text === null) delete next[id]; else next[id] = text; return changesText(next); };
+// A rule as it stands on the page, with its number in it. `number`: that of numbers.js, for a rule that has one; `his`: what he wrote, "" for one he deleted.
+export const asShown = ([, , text, fixed, number], his) => {
+  const usual = number ? String(number.usual) : text, own = typeof his === "string" ? his.trim() : "", changed = Boolean(own) && own !== usual;
+  return number ? text.replace("{n}", changed ? own : usual) : fixed ? alwaysAsTold(text) : changed ? his : text;
+};
 export const isDeleted = (world, id) => changesOf(world)[id]?.trim() === "";
 
 const HOLE = /\{([^{}\n]*)\}/g;
