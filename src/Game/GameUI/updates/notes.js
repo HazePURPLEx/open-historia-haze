@@ -53,6 +53,19 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Stubble and beard: the edge over the lip.
+  {
+    id: "2027-01-moustache",
+    kind: "minor",
+    date: "2027-01-04",
+    banners: [{
+      title: "Moustaches with a natural shape",
+      items: [
+        "Stubble and beards no longer end over the lip in a brown box with straight sides.",
+        "The moustache now falls away to both corners of the mouth and runs into the beard, on every man.",
+      ],
+    }],
+  },
   // Game/Space/world/lightning.js.
   {
     id: "2026-12-space-opens-smoothly",
