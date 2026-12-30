@@ -23,8 +23,8 @@ const ways = (world, date) => {
 };
 
 const NODE = { background: "var(--oh-ui-overlay-card, rgba(255,255,255,0.05))", border: "1px solid var(--oh-ui-line, rgba(255,255,255,0.18))", borderRadius: "10px", color: "white", cursor: "pointer", padding: "0.38rem 0.6rem", textAlign: "center", width: "12.5rem" };
-const Line = () => <div style={{ background: "rgba(255,255,255,0.1)", height: "0.9rem", width: "2px" }} />;
-const Node = ({ name, under, disabled, onClick, warm = false }) => <button type="button" className="oh-tap-row" disabled={disabled} onClick={onClick} style={{ ...NODE, ...(warm ? { background: "rgba(180,83,9,0.18)", border: "1px solid rgba(245,158,11,0.5)", color: "#fcd9a8" } : {}), cursor: disabled ? "default" : "pointer", opacity: disabled ? 0.7 : 1 }}>
+const Line = () => <div className="oh-tl-join" style={{ background: "rgba(255,255,255,0.1)", height: "0.9rem", width: "2px" }} />;
+const Node = ({ name, under, disabled, onClick, warm = false }) => <button type="button" className="oh-tap-row oh-tl-step" disabled={disabled} onClick={onClick} style={{ ...NODE, ...(warm ? { background: "rgba(180,83,9,0.18)", border: "1px solid rgba(245,158,11,0.5)", color: "#fcd9a8" } : {}), cursor: disabled ? "default" : "pointer", opacity: disabled ? 0.7 : 1 }}>
   <div style={{ fontSize: "0.9rem", fontWeight: 600 }}>{name}</div>
   <div style={{ color: warm ? "#fcd9a8" : "#e4e4e7", fontSize: "0.72rem", lineHeight: 1.35 }}>{under}</div>
 </button>;
@@ -40,7 +40,7 @@ export default function SpaceTime({ world, date, left = "", busy = false, press,
   return <>
     <YearsGoing small />
     <Line />
-    <div role="status" style={{ color: "#e4e4e7", fontSize: "0.78rem", lineHeight: 1.45, maxWidth: "15rem", textAlign: "center" }}><b>The Earth is stopped</b> since {daySaid(now.since)}. Only space moves on.</div>
+    <div role="status" className="oh-tl-note" style={{ color: "#e4e4e7", fontSize: "0.78rem", lineHeight: 1.45, maxWidth: "15rem", textAlign: "center" }}><b>The Earth is stopped</b> since {daySaid(now.since)}. Only space moves on.</div>
     {now.asks && <><Line /><Node warm name="Something up there needs you" under="Open Space to answer it." disabled={busy} onClick={() => { close(); openSpace(); }} /></>}
     {now.short.slice(0, 2).map((one) => <React.Fragment key={one.key}><Line /><Node warm name={shortSaid(one)} under="See what it takes." disabled={busy} onClick={() => { close(); openSpace({ level: 2, star: one.stars[0], form: "short" }); }} /></React.Fragment>)}
     {now.up && now.skips.map((one, step) => <React.Fragment key={one.to}><Line /><Node name={lengthSaid(one)} under={daySaid(one.to)} disabled={busy} onClick={() => press({ what: "skip", step })} /></React.Fragment>)}
