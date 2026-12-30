@@ -188,12 +188,13 @@ export const formatGameDateReadable = (value, pattern = "D MMMM YYYY") => {
 
 // A short date in a player's language ("1 janv. 2016", "2016年1月1日"), its
 // order and month names the browser's own. Years before AD 1, and a language
-// the browser does not know, keep the English form ("D MMM YYYY").
+// the browser does not know, keep the English form ("D MMM YYYY"), the one the
+// rest of the game writes.
 export const formatGameDateShort = (value, language = "en") => {
   const parts = parseGameDate(value);
   if (!parts) return "";
   const { year, month, day } = parts;
-  if (year >= 1) {
+  if (year >= 1 && language !== "en") {
     try {
       const date = new Date(0);
       date.setUTCFullYear(year, month - 1, day);
