@@ -97,12 +97,14 @@ export const HOMES = Object.freeze({
   14: { reach: 1.16, head: UNTURNED + `
     // (Lamps, a few points of the screen each however near he is.)
     float lamps_(vec3 w){float e_=log2(R/1.5),f=floor(e_),a=st(.80,.93,n3(w*exp2(f)+3.)),b=st(.80,.93,n3(w*exp2(f+1.)+3.));return mix(a,b,fract(e_));}
-    float canyon(vec3 w,int o_){vec3 b=w+(vec3(fbm(w*2.1,5),fbm(w*2.1+9.,5),fbm(w*2.1+17.,5))-.5)*.62+(vec3(fbm(w*13.+1.,2),fbm(w*13.+8.,2),fbm(w*13.+15.,2))-.5)*.075;return ridge(b*1.45+3.,o_)*.66+ridge(b*4.3+1.,o_)*.34;}
+    float canyon(vec3 w,int o_){vec3 b=w;for(int i=0;i<6+still;i++){int k=i<3?i:i-3;float v=fbm(i<3?w*2.1+(k==0?0.:k==1?9.:17.):w*13.+(k==0?1.:k==1?8.:15.),i<3?5:2)-.5;b+=v*(i<3?.62:.075)*vec3(k==0,k==1,k==2);}float all=0.;for(int i=0;i<2+still;i++)all+=ridge(i==0?b*1.45+3.:b*4.3+1.,o_)*(i==0?.66:.34);return all;}
     // (How high it stands: tableland, cut down in steps to the floor. hold_: how much of a town lies there: they keep to the rims and the upper steps, and break up into spots at their edges.)
     float land_(vec3 w,int o_,out float cut_,out float hold_){float c0=canyon(w,o_);cut_=st(.655,.80,c0);float gully=ridge(w*17.+4.,o_),steps_=cut_*4.+(gully-.6)*.9*cut_*(1.-cut_)*4.,s=clamp((floor(steps_)+st(.30,1.,fract(steps_)))/4.,0.,1.);float h_=fbm(w*9.,o_)*.22+(gully-.6)*.16*(1.-cut_*.7)-s;
       hold_=st(.03,.12,cut_)*st(.62,.30,cut_)*st(.51,.60,fbm(w*21.+13.,4));if(hold_>0.)hold_*=st(.44,.62,hold_*.30+.70*fbm(w*150.+3.,o_));return h_;}`, ground: `
-    float cut_,hold_;float h0=land_(wp,6,cut_,hold_),e_=max(.0016,1.1/R);vec3 sunw=unturned(SUN),t1=normalize(cross(wp,vec3(.1,1.,.2))),t2=cross(wp,t1);float ca,cb;float hx=land_(normalize(wp+t1*e_),6,ca,cb)-h0,hy=land_(normalize(wp+t2*e_),6,ca,cb)-h0;
-    vec3 nw=normalize(wp-(t1*hx+t2*hy)/e_*.021);vec3 toSun=normalize(sunw-wp*dot(sunw,wp));float slope=max(.06,dot(wp,sunw))/max(.10,length(sunw-wp*dot(sunw,wp))),shade=1.;for(int i=1;i<10;i++){float away=.0026*float(i)*(1.+float(i)*.24);float ht=land_(normalize(wp+toSun*away),4,ca,cb);shade=min(shade,1.-st(.02,.14,ht-h0-away*slope*28.));}
+    // (How high it is here, a step to either side, and nine steps towards the Sun, which tell what lies in the shade: all in one loop, so that Windows' compiler writes the canyons out once and not four times.)
+    float cut_=0.,hold_=0.,h0=0.,hx=0.,hy=0.,e_=max(.0016,1.1/R),shade=1.;vec3 sunw=unturned(SUN),t1=normalize(cross(wp,vec3(.1,1.,.2))),t2=cross(wp,t1),toSun=normalize(sunw-wp*dot(sunw,wp));float slope=max(.06,dot(wp,sunw))/max(.10,length(sunw-wp*dot(sunw,wp)));
+    for(int i=0;i<12+still;i++){float n_=float(i-2),away=.0026*n_*(1.+n_*.24),ca,cb,ht=land_(i==0?wp:normalize(wp+(i==1?t1*e_:i==2?t2*e_:toSun*away)),i<3?6:4,ca,cb);if(i==0){h0=ht;cut_=ca;hold_=cb;}else if(i==1)hx=ht-h0;else if(i==2)hy=ht-h0;else shade=min(shade,1.-st(.02,.14,ht-h0-away*slope*28.));}
+    vec3 nw=normalize(wp-(t1*hx+t2*hy)/e_*.021);
     float layer=.5+.5*sin(h0*34.+fbm(wp*6.,3)*4.);vec3 rust=mix(vec3(.24,.058,.022),vec3(.47,.165,.062),fbm(wp*4.+2.,6));rust=mix(rust,vec3(.085,.026,.018),st(.46,.66,fbm(wp*2.6+31.,6))*.9);rust=mix(rust,vec3(.58,.31,.16),st(.60,.80,fbm(vec3(wp.x*5.,wp.y*15.,wp.z*5.)+(n2-.5)*2.,5))*.40);
     vec3 wallrock=mix(vec3(.12,.036,.022),vec3(.42,.19,.105),layer*.6+.4*n1);col=mix(rust,wallrock,st(.04,.25,cut_));col=mix(col,mix(vec3(.060,.022,.015),vec3(.20,.075,.035),fbm(wp*30.,4)),st(.70,.98,cut_)*.95);col*=.70+.6*n1;
     // (Nearer by: the lesser canyons between the great ones, hundreds of them, each with a dark side and a light one.)

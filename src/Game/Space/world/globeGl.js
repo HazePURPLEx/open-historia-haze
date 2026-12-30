@@ -7,10 +7,11 @@ import { oddParts } from "./exoticGl.js";
 import { growsOf } from "./worldLook.js";
 
 export const NOISE = `
+uniform highp int still;
 float hs(ivec3 p){uint n=uint(p.x)*374761393u+uint(p.y)*668265263u+uint(p.z)*2246822519u;n=(n^(n>>13))*1274126177u;return float((n^(n>>16))&0xffffffu)/16777216.;}
 float n3(vec3 p){ivec3 i=ivec3(floor(p));vec3 f=fract(p);f=f*f*f*(f*(f*6.-15.)+10.);
 return mix(mix(mix(hs(i),hs(i+ivec3(1,0,0)),f.x),mix(hs(i+ivec3(0,1,0)),hs(i+ivec3(1,1,0)),f.x),f.y),mix(mix(hs(i+ivec3(0,0,1)),hs(i+ivec3(1,0,1)),f.x),mix(hs(i+ivec3(0,1,1)),hs(i+ivec3(1,1,1)),f.x),f.y),f.z);}
-float fbm(vec3 p,int o){float s=0.,a=.5,t=0.;for(int i=0;i<o;i++){s+=a*n3(p);t+=a;a*=.5;p=vec3(p.x*1.6+p.y*1.2+7.1,-p.x*1.2+p.y*1.6+3.3,p.z*2.01+1.7);}return s/t;}`;
+float fbm(vec3 p,int o){float s=0.,a=.5,t=0.;for(int i=0;i<o+still;i++){s+=a*n3(p);t+=a;a*=.5;p=vec3(p.x*1.6+p.y*1.2+7.1,-p.x*1.2+p.y*1.6+3.3,p.z*2.01+1.7);}return s/t;}`;
 const fragmentOf = (odd) => `#version 300 es
 precision highp float;precision highp int;
 uniform sampler2D heights,rivers,clouds,base,lamps;uniform float lamped;uniform vec2 size,middle;uniform float R,lon,tilt,air,warm,wat,life,drift,sea,merc,veil,torn,iced,roof,mud;uniform vec3 veilColour,seaTint,grows[4],tinge;uniform float grain,frost;uniform vec4 pits[16];uniform int pitCount;uniform vec3 before;uniform vec4 towns[8];uniform int townCount;out vec4 done;

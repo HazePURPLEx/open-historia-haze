@@ -53,6 +53,20 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Game/Space/walk/scene.js, stuff.js and green.js, world/homesGl.js.
+  {
+    id: "2027-01-lighter-landings",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "Planets get ready faster",
+      items: [
+        "Landing on a planet no longer keeps you waiting so long on Windows. The game used to get houses and trees ready even where there are none.",
+        "The worlds of the Hurn and the Velune get ready faster on Windows too, and look the same as before.",
+        "Those two worlds also ask less of your graphics card while you walk about on them.",
+      ],
+    }],
+  },
   // Game/Space/world/lightning.js.
   {
     id: "2026-12-space-opens-smoothly",
