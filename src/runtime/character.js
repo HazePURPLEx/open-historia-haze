@@ -510,6 +510,10 @@ const withIds = (records, prefix, from = 0) => {
   });
 };
 
+// His money's lines as they are read: the newest day first, the last written first within a day. (A skip writes a business's week, on its own day, beside
+// what fell due at the skip's end.)
+export const newestFirst = (ledger) => [...list(ledger)].reverse().sort((a, b) => (isGameDate(a?.date) && isGameDate(b?.date) ? compareGameDates(b.date, a.date) : 0));
+
 // --- His date of birth ------------------------------------------------------------------------
 //
 // "we set his age but how would game handle DOB?" / "On this tab perhaps we could add a option to enter your custom

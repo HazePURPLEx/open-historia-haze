@@ -53,6 +53,22 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  {
+    id: "2026-12-windows-over-the-map",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [
+      {
+        title: "Windows, money and dates in order",
+        items: [
+          "Escape on a window closes only that window. The map under it keeps the country you had open and the colouring you picked.",
+          "Your money is listed newest day first, in the bank on your phone, under Money and on You.",
+          "Routines and the record of changes say their dates in words, such as 7 Feb 2016.",
+          "The number of people who work for your companies is easier to read once it's in the thousands.",
+        ],
+      },
+    ],
+  },
   // menu/OwnBar.jsx, menu/ownPages.js, chat.jsx's bar.
   {
     id: "2027-01-bars-on-a-phone",
