@@ -2,6 +2,7 @@
 // What scene.js needs of the land before the graphics card can have it: heights, slopes, hollows, ice, the depth of the sea and where trees can stand.
 // It is over a second of work, so a worker does it (numbersWorker.js, asked by laidOut.js) and nothing he sees stops. Pure, and a little at a time
 // (yield), so that a browser without workers can do it between two pictures.
+import { flatRows } from "./flat.js";
 import { hash, landNet, mix, netPlace, step, treesOn } from "./land.js";
 import { iceAt } from "./near.js";
 import { SHORES } from "./novaLand.js";
@@ -60,6 +61,8 @@ function* slopes(pos, index) {
 const OF_SPOT = ["x", "y", "ground", "r", "luck", "wood", "tall", "kind"];
 export const spotRows = (rows) => Array.from({ length: rows.length / OF_SPOT.length }, (_, n) => { const o = n * OF_SPOT.length; return { x: rows[o], y: rows[o + 1], ground: rows[o + 2], r: rows[o + 3], luck: rows[o + 4], wood: rows[o + 5], tall: rows[o + 6], kind: rows[o + 7] }; });
 
+// What the worker is asked for: a ground, or (`flat`) the picture of one from straight above (flat.js).
+export const workOf = (what) => (what.flat ? flatRows(what.flat) : groundNumbers(what));
 /** Everything of one ground: `many` points to a side; `noise`: with the picture of the noise too. What it gives is all plain arrays of numbers. */
 export function* groundNumbers({ many, place, seed = 0, near = "", shore = "", rings = 2, noise = false }) {
   const net = yield* landNet(many, seed, landOf(place, shore, near, rings)), side = many + 1, { line, height } = net;
