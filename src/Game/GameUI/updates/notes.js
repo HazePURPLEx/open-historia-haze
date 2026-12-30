@@ -53,6 +53,21 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // The first head that is no human's, and the skin as a part of the mixing (docs/integration/heads/sezhira.md).
+  {
+    id: "2026-12-kessari-face",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "A lizard woman in the Editor",
+      items: [
+        "There is a new face for women: Sezhira, one of the Kessari, with golden eyes, a crown of spikes and scales from head to foot. She talks, laughs and shuts her eyes like everybody else.",
+        "Skin is new where you mix somebody's features. Give Sezhira's scales to any woman or man: face, neck, arms and body. The face underneath stays their own.",
+        "Other women can wear her eyes and her nose as well, and she can wear any woman's ears, nose, mouth or jaw. Her own mouth and jaw stay hers.",
+        "Above the faces you can now choose whose you want to see: Human or Kessari.",
+      ],
+    }],
+  },
   // docs/integration/heads/ready-made-people.md: those that came after the first three.
   {
     id: "2027-01-more-ready-made-people",
