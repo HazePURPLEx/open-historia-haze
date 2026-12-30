@@ -1,22 +1,23 @@
 /*! Open Historia — made worlds: what the high graphics add to every material © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Pieces of shader that only stand in a program while `FINE` is set (scene.js `graphics("high")`): the shade of far towers, the light of all lamps in the streets, the light and
 // the reflections of what stands around, polished stone, metal, water, and rooms behind the windows. With low graphics none of it is compiled. film.js makes colours of the light.
-import { Matrix4, ShaderChunk, ShaderMaterial, Vector2, Vector4 } from "three";
+import { Matrix4, ShaderChunk, ShaderMaterial, Vector2, Vector3, Vector4 } from "three";
 
 /** What these pieces ask for, beside what every world has: far.js, gleam.js and scene.js fill it in. */
-export const fineOf = () => ({ mfShade: { value: null }, mfInto: { value: new Matrix4() }, mfCity: { value: null }, mfMirror: { value: null }, mfDots: { value: new Vector2(1, 1) }, mfSun: { value: 1 }, mfOver: { value: -1e4 }, mfFlat: { value: -1e4 }, mfPool: { value: null }, mfPoolAt: { value: new Vector4(0, 0, 0, 0) } });
+export const fineOf = () => ({ mfShade: { value: null }, mfInto: { value: new Matrix4() }, mfCity: { value: null }, mfMirror: { value: null }, mfDots: { value: new Vector2(1, 1) }, mfSun: { value: 1 }, mfBelow: { value: new Vector3() }, mfOver: { value: -1e4 }, mfFlat: { value: -1e4 }, mfPool: { value: null }, mfPoolAt: { value: new Vector4(0, 0, 0, 0) } });
 export const FINE_HEAD = `
-#ifdef FINE
-uniform highp sampler2DShadow mfShade;uniform mat4 mfInto;uniform highp samplerCube mfCity;uniform sampler2D mfPool;uniform vec4 mfPoolAt;uniform float mfSun,mfOver;float mfLit=1.;
-float mfFar(vec3 at,vec3 n){vec3 p=(mfInto*vec4(at+n*1.6,1.)).xyz;if(p.x<.004||p.y<.004||p.x>.996||p.y>.996||p.z>1.)return 1.;vec2 t=vec2(1.7/4096.);float s=texture(mfShade,p)*2.;s+=texture(mfShade,p+vec3(t.x,0.,0.))+texture(mfShade,p-vec3(t.x,0.,0.))+texture(mfShade,p+vec3(0.,t.y,0.))+texture(mfShade,p-vec3(0.,t.y,0.));s+=(texture(mfShade,p+vec3(t,0.))+texture(mfShade,p-vec3(t,0.))+texture(mfShade,p+vec3(t.x,-t.y,0.))+texture(mfShade,p+vec3(-t.x,t.y,0.)))*.5;float e=max(abs(p.x-.5),abs(p.y-.5));return mix(s*.125,1.,smoothstep(.44,.49,e));}
-vec3 mfSeen(vec3 r,float rough){return textureLod(mfCity,r,rough*6.).rgb;}
+uniform sampler2D mfPool;uniform vec4 mfPoolAt;
 // (All lamps of the streets, laid into one picture from above: how much light falls there. Its slope says from where.)
 vec3 mfLamps(vec3 at,vec3 n){if(mfPoolAt.z<=0.)return vec3(0.);vec2 u=(at.xz-mfPoolAt.xy)*mfPoolAt.zw;if(u.x<=0.||u.y<=0.||u.x>=1.||u.y>=1.)return vec3(0.);vec2 e=mfPoolAt.zw*2.;vec4 l=texture2D(mfPool,u+n.xz*e*.5);float a=l.a+.02;vec2 g=vec2(texture2D(mfPool,u+vec2(e.x,0.)).a-texture2D(mfPool,u-vec2(e.x,0.)).a,texture2D(mfPool,u+vec2(0.,e.y)).a-texture2D(mfPool,u-vec2(0.,e.y)).a)/a;float side=clamp(.42+dot(n.xz,g)*.9,.12,1.3),k=mix(side,1.,max(n.y,0.));k*=n.y<0.?1.+n.y*.55:1.;return l.rgb*k*exp(-max(0.,at.y-3.5)*.22)*.20;}
+#ifdef FINE
+uniform highp sampler2DShadow mfShade;uniform mat4 mfInto;uniform highp samplerCube mfCity;uniform float mfSun,mfOver;float mfLit=1.;
+float mfFar(vec3 at,vec3 n){vec3 p=(mfInto*vec4(at+n*1.6,1.)).xyz;if(p.x<.004||p.y<.004||p.x>.996||p.y>.996||p.z>1.)return 1.;vec2 t=vec2(1.7/4096.);float s=texture(mfShade,p)*2.;s+=texture(mfShade,p+vec3(t.x,0.,0.))+texture(mfShade,p-vec3(t.x,0.,0.))+texture(mfShade,p+vec3(0.,t.y,0.))+texture(mfShade,p-vec3(0.,t.y,0.));s+=(texture(mfShade,p+vec3(t,0.))+texture(mfShade,p-vec3(t,0.))+texture(mfShade,p+vec3(t.x,-t.y,0.))+texture(mfShade,p+vec3(-t.x,t.y,0.)))*.5;float e=max(abs(p.x-.5),abs(p.y-.5));return mix(s*.125,1.,smoothstep(.44,.49,e));}
+vec3 mfSeen(vec3 r,float rough){return textureLod(mfCity,r,rough*6.).rgb;}
 #endif`;
 /** Three's own list of lights, with the first (the sun) kept back where a far tower stands before it. */
 export const fineLights = (at) => ShaderChunk.lights_fragment_begin.replace(/(vDirectionalShadowCoord\[ i \] \) : 1\.0;)/, `$1\n#ifdef FINE\n#if UNROLLED_LOOP_INDEX == 0\nmfLit=dot(directLight.color,vec3(1.))/max(dot(directionalLight.color,vec3(1.)),.0001);if(mfLit>.004){float far_=mfFar(${at},inverseTransformDirection(normal,viewMatrix));mfLit*=far_;directLight.color*=far_;}\n#endif\n#endif`);
 /** The light that comes from all around: what the city, the sky and the sea send there, and the lamps. */
-export const fineAround = (diffuse, at) => `\n#ifdef FINE\n{vec3 n_=inverseTransformDirection(normal,viewMatrix);reflectedLight.indirectDiffuse+=${diffuse}*(mfSeen(n_,.93)*.55+mfSeen(vec3(n_.x,abs(n_.y)*.5+.5,n_.z),1.)*.18+mfLamps(${at},n_));}\n#endif\n`;
+export const fineAround = (diffuse, at) => `\n#ifdef FINE\n{vec3 n_=inverseTransformDirection(normal,viewMatrix);reflectedLight.indirectDiffuse+=${diffuse}*(mfSeen(n_,.93)*.55+mfSeen(vec3(n_.x,abs(n_.y)*.5+.5,n_.z),1.)*.18+mfLamps(${at},n_));}\n#else\nif(mfPoolAt.z>0.)reflectedLight.indirectDiffuse+=${diffuse}*mfLamps(${at},inverseTransformDirection(normal,viewMatrix))*.7;\n#endif\n`;
 
 // What a surface throws back: the city around it, as sharp as it is smooth, and the sun. `F0`: how much it does head on.
 export const SHEEN = `
@@ -55,9 +56,9 @@ else if(kind!=3.&&kind!=5.&&kind!=8.){vec3 s=sheen(N,look,F0_,clamp(rough_,.06,.
 /** What far.js draws the whole city with, for reflections: as plain as it can be. */
 export const farLook = (all, { set, turned, put, air }) => new ShaderMaterial({
   side: 2, uniforms: all, vertexShader: `${set}attribute vec3 dye;attribute vec4 stuff;varying vec3 vAt,vDye,vN;varying vec4 vStuff;varying float vWide;uniform float seconds,wind;void main(){vec3 transformed=position,n=normal;${turned}n=normalize(n/vec3(sizes.x,sizes.y,sizes.x));vN=vec3(ca_*n.x-sa_*n.z,n.y,sa_*n.x+ca_*n.z);${put}vAt=transformed;vDye=dye*dye*(stuff.x>2.5?dyes.rgb:vec3(1.));vStuff=vec4(stuff.xyz,dyes.w);vWide=sizes.x;gl_Position=projectionMatrix*viewMatrix*vec4(vAt,1.);}`,
-  fragmentShader: `precision highp float;varying vec3 vAt,vDye,vN;varying vec4 vStuff;varying float vWide;uniform float mfOver,mfSun;uniform highp sampler2DShadow mfShade;uniform mat4 mfInto;${air}
+  fragmentShader: `precision highp float;varying vec3 vAt,vDye,vN;varying vec4 vStuff;varying float vWide;uniform float mfOver,mfSun;uniform vec3 mfBelow;uniform highp sampler2DShadow mfShade;uniform mat4 mfInto;${air}
   void main(){if(vAt.y<mfOver)discard;vec3 look=normalize(vAt-eye),N=normalize(vN);if(dot(N,look)>0.)N=-N;float kind=floor(vStuff.x+.5),s_=floor(vStuff.z+.5);if(s_>2.5)s_=1.;vec3 p=(mfInto*vec4(vAt+N*2.5,1.)).xyz;float lit=p.x<.01||p.y<.01||p.x>.99||p.y>.99?1.:texture(mfShade,p);
-  vec3 light=sunlit*mfSun*max(dot(N,toSun),0.)*lit*.3183+mix(milk*.5*(1.-lamps*.8)+rim*.12,mix(rim,top,.35),N.y*.5+.5)*.62,c=vDye*light,r=reflect(look,N);r.y=abs(r.y);vec3 glass=skyAt(r)*(.10+.75*pow(1.-abs(dot(N,look)),3.))+vec3(.02,.10,.11)*light+sunlit*pow(max(dot(r,toSun),0.),90.)*lit*2.;
+  vec3 light=sunlit*mfSun*max(dot(N,toSun),0.)*lit*.3183+mix(mfBelow*.5*(1.-lamps*.8)+rim*.12,mix(rim,top,.35),N.y*.5+.5)*.62,c=vDye*light,r=reflect(look,N);r.y=abs(r.y);vec3 glass=skyAt(r)*(.10+.75*pow(1.-abs(dot(N,look)),3.))+vec3(.02,.10,.11)*light+sunlit*pow(max(dot(r,toSun),0.),90.)*lit*2.;
   if(kind==10.){float x=vStuff.y*vWide/6.,y=vAt.y/4.4,open_=s_<.5?smoothstep(.40,.52,texture2D(grain,vec2(vStuff.y*.11+vStuff.w*3.7,vAt.y*.0016+vStuff.w)).r+.10*sin(vAt.y*.021+vStuff.w*40.)):s_==2.?0.:1.;float px=fwidth(y),band=mix(smoothstep(.1,.25,fract(y)),s_<.5?.62:.86,smoothstep(.2,.6,px)),n=fract(sin(dot(floor(vec2(x,y)),vec2(12.9898,78.233))+vStuff.w*91.)*43758.5),nf=fract(sin(floor(y)*3.17+vStuff.w*57.)*917.3);glass+=lamps*vec3(1.,.72,.42)*mix(step(1.-(.07+.50*step(.84,nf)),n)*.55,.08,smoothstep(.4,1.5,max(px,fwidth(x))));c=mix(c,glass,open_*band);}else if(kind==1.)c=mix(glass,vDye*light,.25);else if(kind==11.||kind==2.)c=vDye*mix(1.4,5.,lamps);else if(kind==15.)c=vDye*(skyAt(r)*.8+sunlit*mfSun*pow(max(dot(r,toSun),0.),14.)*lit*.5);
   gl_FragColor=vec4(hazed(c,vAt)*thick.z,1.);}`,
 });
