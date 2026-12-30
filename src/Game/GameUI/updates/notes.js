@@ -53,6 +53,24 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // What is said when the AI can't answer: no credit left and server errors (AI/providerErrors.js refusalSaid, AI/fallbackRunner.js noCredit), and why where it was silent.
+  {
+    id: "2026-12-when-the-ai-cant-answer",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [
+      {
+        title: "Told plainly when the AI can't answer",
+        items: [
+          "When there is no credit left on your AI key, the game now says so and tells you to add some. It no longer names an hour to wait for.",
+          "Once you have added credit you can play on at once. Before, time skips could stay shut for up to an hour.",
+          "When the AI's own server breaks down, you are told that it isn't your game or your key.",
+          "A gift, an offer by text, ideas for your Actions, a talk with several countries and the posts of a time skip now say why no answer came.",
+          "What you write to a group chat stays in the box until somebody answers.",
+        ],
+      },
+    ],
+  },
   // Game/Space/walk/scene.js, skySkins.js.
   {
     id: "2027-01-space-all-evening",
