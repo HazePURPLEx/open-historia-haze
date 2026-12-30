@@ -366,7 +366,7 @@ export const PossessionsTab = ({ sheet, locked, busy, write, writeWorld, fmt, Re
     <>
       <WornPanel sheet={sheet} schedule={schedule} date={date} locked={locked} busy={busy} write={write} writeWorld={writeWorld} figure={figure} />
       <div style={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: "0.6rem", marginBottom: "0.8rem" }}>
-        <input value={find} onChange={(event) => setFind(event.target.value)} placeholder="Search your things" aria-label="Search your things"
+        <input value={find} onChange={(event) => setFind(event.target.value)} placeholder="Search your equipment" aria-label="Search your equipment"
           style={{ background: "rgba(0,0,0,0.3)", border: `1px solid ${LINE}`, borderRadius: "8px", color: INK, flex: "1 1 12rem", font: "inherit", fontSize: "0.95rem", minWidth: 0, padding: "0.45rem 0.65rem" }} />
         <select value={sort} onChange={(event) => setSort(event.target.value)} aria-label="Sort"
           style={{ background: "rgba(0,0,0,0.3)", border: `1px solid ${LINE}`, borderRadius: "8px", color: INK, font: "inherit", fontSize: "0.95rem", padding: "0.42rem 0.5rem" }}>

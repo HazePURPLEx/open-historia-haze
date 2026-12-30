@@ -5,6 +5,7 @@ import { createHeights, ripple, smooth } from "./height.js";
 import { createRelief, sheetFor } from "./relief.js";
 import { dunesAt, sandAt } from "./sands.js";
 import { BANK, createLying, laid } from "../streets/lying.js";
+import { createPlain } from "../port/plain.js";
 import { levelFor, spotsOf, underPort } from "../port/plan.js";
 import { hasStreets } from "../streets/where.js";
 
@@ -27,8 +28,8 @@ export const woodsAt = (lat, high, grows = 1) => { const warm = warmAt(lat, high
 /** Where the woods stand and where a clearing is, 0 to 1, by the place in metres from the middle of the world and how steep the land is there (people have cleared the flat land first): the same for the trees near him as for the dark patches he sees from high up. */
 export const woodedAt = (X, Y, Z, steep = 0) => smooth(-0.01, 0.05, ripple(X / 1500, Y / 1500, Z / 1500) * 0.7 + ripple(X / 480 + 3, Y / 480, Z / 480) * 0.5 + ripple(X / 150, Y / 150 + 9, Z / 150) * 0.28 - 0.03 + 0.3 * smooth(0.18, 0.5, steep));
 
-/** The ground of a world, whichever way it is known. `its`: as createHeights takes it, with `real` (relief.js) and `maps.water` where it was measured. */
-export const groundOfWorld = (its) => (its.real ? createReal(its) : createHeights(its));
+/** The ground of a world, whichever way it is known. `its`: as createHeights takes it, with `real` (relief.js) and `maps.water` where it was measured, or `plain`: only the land round a port (port/plain.js). */
+export const groundOfWorld = (its) => (its.plain ? createPlain(its) : its.real ? createReal(its) : createHeights(its));
 // (`ports`: his space port there, { lng, lat, freighters }, and his launch site, { lng, lat, launch }: the ground is levelled for each, on the height the land has there, and it lies the way the land is evenest, its road away from the water, unless its `turn` is given. port/plan.js)
 export const createReal = ({ maps, look, radius, real, take, ports: ports_ = [] }) => {
   const ports = ports_.map((one) => ({ ...one, high: 0 })), flats = ports.map((port) => levelFor(port, radius)), has = (i, j) => hasStreets(i, j) && !ports.some((port) => underPort(port, radius, i, j));
