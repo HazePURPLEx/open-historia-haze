@@ -106,6 +106,12 @@ test("his Action sets a place to what it says, and nowhere else moves", () => {
   near(here(play(now, [300], { from: "2016-01-20" }), YORKSHIRE, "out"), 3, 0.3, "and it rests there");
 });
 
+test("a place is found with its \"the\" or its country behind it, and the country feels it however it is called", () => {
+  const push = (words) => splitRegionLines(world(), [`country | ${words} | part: jobs | way: down | size: large | on: 2016-01-10 | why: The steelworks shut`], { country: UK });
+  for (const words of ["place: the UK | in: Yorkshire", "place: England | in: Yorkshire", "in: Yorkshire, United Kingdom"]) assert.deepEqual([push(words).regions[0]?.region, push(words).stats[0]?.share], [YORKSHIRE, 0.083], words);
+  assert.equal(push("in: the North East").regions[0]?.region, `${UK}|North East`);
+});
+
 test("the news of one place moves it by its size, the country by its share, and nobody else", () => {
   const { regions, stats } = splitRegionLines(world(), ["country | part: jobs | in: Yorkshire | way: down | size: large | lasts: lasts | on: 2016-01-10 | why: The steelworks shut", "country | part: jobs | way: down | size: small | on: 2016-01-10 | why: a slow month"], { country: UK });
   assert.deepEqual([regions[0].stat, regions[0].way, stats.length, stats[0].share], ["out", "up", 1, 0.083]);
