@@ -4507,6 +4507,7 @@ const withFormerSceneKeyMoved = (world) => {
 
 import { normalizeDomesticPolitics } from "./domesticPolitics.js";
 import { settledRows } from "./settledRows.js";
+import { nextTask } from "./nextTask.js";
 
 const polityAsIs = settledRows((value, key) => normalizePolityOverride(key, value));
 // What the whole of it is read against: the saved world with its polities and its regions' owners in order. For normalizeWorldState, and for the
@@ -5637,10 +5638,13 @@ export const mutateRuntimeDocument = (key, mutator, {
     assertRuntimeGeneration();
     if (writeOptions.expectedActor) assertActorIdentity(writeOptions.expectedActor,
       normalizeGameData(await readJson(JSON_URLS.game,{force:true})));
+    // (Reading a long game, changing it and writing it are three pieces of work, and the page draws between them.)
     const current = await document.read();
+    if (key === "world") await nextTask();
     const next = await apply(current);
     assertRuntimeGeneration();
     if (next === null || next === undefined) return null;
+    if (key === "world") { await nextTask(); assertRuntimeGeneration(); }
     return document.write(next, writeOptions);
   }));
 };

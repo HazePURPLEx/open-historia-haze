@@ -51,13 +51,15 @@ export const createNight = (walk, { hour, lamps, own = true, turn: turn_ = null 
     if (heavens) { all.skSpace.value = base.space + (1 - base.space) * look.stars; all.skThrough.value = throughOf(all); const true_ = all.toSun.value.clone(); all.toSun.value.copy(wayOf(sun || [-40, way])); heavens.place(); all.toSun.value.copy(true_); } else if (!stars) starsOut(); if (stars) { stars.visible = look.stars > 0; stars.material.opacity = look.stars; }
   };
   if (own) at(hour);
+  // (Where there is no lamp to stand for, none of them shines by night either: all that is drawn would be drawn for ten more that give no light.)
+  const turned = () => { const now = look.throws > 0 && sources.length > 0; if (shine === now) return; shine = now; if (turn_) turn_(lit, shine, () => gone); else for (const one of lit) one.visible = shine; };
   return {
     at, /** How wide his eyes are open: they get used to the dark. */ get eye() { return 1 + 0.9 * look.throws; },
-    /** How far it is night, 0 to 1, where the sun is somebody else's. */ dark(much) { look = { ...LOOK.day, throws: much }; },
+    /** How far it is night, 0 to 1, where the sun is somebody else's. */ dark(much) { look = { ...LOOK.day, throws: much }; turned(); },
     add(more) { sources.push(...more); }, /** The lights that go along with him: all of them shine, or by day none. */ lights: lit,
     /** He stands at x, z and looks along `turn`: the lights nearest to him, those ahead before those behind, are the ones that shine. */
     follow(x, z, turn = 0) {
-      if (stars) stars.position.set(x, 0, z); pools.much = look.throws; if (shine !== look.throws > 0) { shine = look.throws > 0; if (turn_) turn_(lit, shine, () => gone); else for (const one of lit) one.visible = shine; } if (!look.throws) { for (const one of lit) one.intensity = 0; return; } // (By day they cost nothing.)
+      if (stars) stars.position.set(x, 0, z); pools.much = look.throws; turned(); if (!look.throws) { for (const one of lit) one.intensity = 0; return; } // (By day they cost nothing.)
       const s = Math.sin(turn), c = -Math.cos(turn), near = sources.map((one) => { const dx = one.x - x, dz = one.z - z, far = Math.hypot(dx, dz); return { one, far, by: far - (dx * s + dz * c) * 0.35 }; }).filter((row) => row.far < FAR_OFF).sort((a, b) => a.by - b.by);
       lit.forEach((shines, n) => { const row = near[n]; if (!row) { shines.intensity = 0; return; } const { one, far } = row; shines.position.set(one.x, one.y, one.z); shines.color.set(one.tint); shines.distance = one.reach; shines.intensity = one.power * look.throws * (1 - step(NEAR, FAR_OFF, far)); });
     },
