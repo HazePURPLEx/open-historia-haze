@@ -3,7 +3,7 @@
 // shapes and its colours, each where it lies when he stands there, so that the crater beside the last house on the map is the crater beside the last house on foot. Pure, but for `seenThere`.
 import { MIDDLE, step } from "../../ground/land.js";
 import { METRES, plotMiddle } from "../../walk/plan.js";
-import { BRIGHT, OWN } from "./colours.js";
+import { BRIGHT, OWN, WHOLE } from "./colours.js";
 import { CLEAR, madeOver } from "./heights.js";
 
 const RAD = Math.PI / 180;
@@ -11,7 +11,7 @@ const RAD = Math.PI / 180;
 export const seenThere = async ({ place, bars, lng, lat }) => {
   const [{ placeToFly }, { groundOf }, { groundOfWorld }] = await Promise.all([import("../../fly/places.js"), import("../../fly/oddWorld.js"), import("../../open/real.js")]);
   const { balls: [ball], world } = await placeToFly({ place, bars, marks: [{ key: "", lng, lat }] }), radius = ball.r * ball.km * 1000, { airless, seaTint, made } = world; if (!made) return null; const heights = groundOfWorld({ ...groundOf(world, null), radius, airless, seaTint, made }), { to } = around(lng, lat, radius), hue = [0, 0, 0];
-  for (let n = 0; n < 9; n += 1) { const [x, y, z] = to((n % 3 - 1) * 900, (Math.floor(n / 3) - 1) * 900); heights.at(x, y, z, 200, true).hue.forEach((v, k) => { hue[k] += v / 9; }); } return { lng, lat, radius, hue, say: made };
+  for (let n = 0; n < 9; n += 1) { const [x, y, z] = to((n % 3 - 1) * 900, (Math.floor(n / 3) - 1) * 900); heights.at(x, y, z, 200, true).hue.forEach((v, k) => { hue[k] += v / 9; }); } return { lng, lat, radius, hue, say: made, tint: made.whole ? seaTint : null };
 };
 // From metres east and south of a place to a way from the globe's middle, one long.
 const around = (lng, lat, radius) => {
@@ -20,8 +20,8 @@ const around = (lng, lat, radius) => {
 };
 /** What the small shapes add to the height of each point of the net (`line`: ground/land.js landNet), some rows at a time. */
 export function* risesOn({ say, lng, lat, radius }, { line }) {
-  const land = madeOver({ radius, sea: -9000, at: () => ({ high: 0 }) }, { ...say, whole: false }, { cuts: 1 }), { to } = around(lng, lat, radius), side = line.length, rise = new Float32Array(side * side), apart = Float32Array.from(line, (v, n) => (line[Math.min(side - 1, n + 1)] - line[Math.max(0, n - 1)]) * 0.5 * METRES);
-  for (let j = 0; j < side; j += 1) { for (let i = 0; i < side; i += 1) { const [x, y, z] = to((line[i] - MIDDLE.x) * METRES, (line[j] - MIDDLE.y) * METRES); rise[j * side + i] = land.at(x, y, z, Math.max(apart[i], apart[j])).high / METRES; } if (j % 4 === 3) yield; }
+  const here = { x: 0, z: 0 }, town = { empty: false, here: () => here, beside: () => 1e9 }, land = madeOver({ radius, sea: -9000, at: () => ({ high: 0 }) }, { ...say, whole: false }, { cuts: 1, towns: [town] }), { to } = around(lng, lat, radius), side = line.length, rise = new Float32Array(side * side), apart = Float32Array.from(line, (v, n) => (line[Math.min(side - 1, n + 1)] - line[Math.max(0, n - 1)]) * 0.5 * METRES);
+  for (let j = 0; j < side; j += 1) { for (let i = 0; i < side; i += 1) { here.x = (line[i] - MIDDLE.x) * METRES; here.z = (line[j] - MIDDLE.y) * METRES; const [x, y, z] = to(here.x, here.z); rise[j * side + i] = land.at(x, y, z, Math.max(apart[i], apart[j])).high / METRES; } if (j % 4 === 3) yield; }
   return { rise, apart, land, to };
 }
 /** And its colours: four bytes a point, as heights.js `paint` gives them. `normal`: which way each point faces. */
@@ -40,5 +40,5 @@ export const createLevel = (net, shape) => {
   };
 };
 /** How it is coloured, in place of ground/scene.js LAND: the colour the picture from space has there with the description's own on it, as made/join/ground.js has it from close by. */
-export const FROM_ABOVE = `{float n1=texture2D(grain,vAt.xz*.1875).r,n2=texture2D(grain,vAt.zx*1.0625+.3).g,n4=texture2D(grain,vAt.xz*4.3+.7).r,close=smoothstep(30.,8.,vFar);vec3 seen_=hueThere*vec3(${BRIGHT.map((v) => v.toFixed(3)).join()})*(.80+.24*n1+.16*n2),own_=vDye*vDye;
-vec3 c=seen_*mix(own_/toneThere,own_/max(seen_,vec3(.02)),${OWN.toFixed(2)});c*=1.+(n4-.5)*(.24+.4*close);diffuseColor.rgb=c;dim=1.-.55*vHollow;}`;
+export const fromAbove = (whole) => `{float n1=texture2D(grain,vAt.xz*.1875).r,n2=texture2D(grain,vAt.zx*1.0625+.3).g,n4=texture2D(grain,vAt.xz*4.3+.7).r,close=smoothstep(30.,8.,vFar);vec3 seen_=hueThere*vec3(${BRIGHT.map((v) => v.toFixed(3)).join()})*(.80+.24*n1+.16*n2),own_=vDye*vDye;
+vec3 c=seen_*mix(own_/toneThere,own_/max(seen_,vec3(.02)),${(whole ? WHOLE.own : OWN).toFixed(2)})${whole ? `*${WHOLE.near.toFixed(2)}` : ""};c*=1.+(n4-.5)*(.24+.4*close);diffuseColor.rgb=c;dim=1.-.55*vHollow;}`;

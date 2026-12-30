@@ -9,11 +9,11 @@ import { SCANNED } from "../../walk/groundLook.js";
 import { scans } from "../../walk/scans.js";
 import { LAID, sharedOf } from "../look.js";
 import { ownOf } from "../ownLook.js";
-import { BRIGHT, OWN } from "./colours.js";
+import { BRIGHT, OWN, WHOLE } from "./colours.js";
 import { madeGrain, madeSkins } from "./surfaces.js";
 
-// (`whole`: a planet whose land is all its description's has that one's colours as well, and only leans to those of its map; from very far off it has the map's alone.)
-const NEAR = 1.3, WHOLE = { near: 0.95, own: 0.85 };
+// (`whole`, a planet whose land is all its description's: from very far off it has the colours of its map alone.)
+const NEAR = 1.3;
 // (Ripples of sand, as many as go into the stretch after which the grain begins anew; and rock in layers, each as thick as the description says: by how high it lies, so that a layer goes all round a mountain.)
 // (Sand that a description says nothing of has been blown over all the same; and what is on the whole one colour is mottled close by: finer and coarser, damper and drier.)
 const RIPPLED = 0.6, MOTTLED = `{float m_=smoothstep(.36,.64,some_.g*.55+near_.g*.45);c*=mix(1.,mix(.74,1.16,m_),smoothstep(420.,60.,off)*(1.-steep_));}`;

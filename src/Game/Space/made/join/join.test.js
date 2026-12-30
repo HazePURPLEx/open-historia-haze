@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { Color } from "three";
 import { placeAt } from "../../../../runtime/space/places.js";
+import { heightTo } from "../../world/worldMaps.js";
+import { groundOfWorld } from "../../open/real.js";
 import { cutsOf, longOf, makePiece, SIDE } from "../../open/tiles.js";
 import { madeAir } from "./airs.js";
 import { chartsOf } from "./charts.js";
@@ -44,8 +46,8 @@ test("ground and things share one crew, and each gets its own back", () => {
 
 // --- Planets of other stars, whose land is all their description's
 const DESERT = "p:trappist-1:1", SEA = "p:trappist-1:3", barsOf = (place) => Object.fromEntries(["air", "warmth", "water", "life"].map((name, n) => [name, placeAt(place).bars[n] / 100]));
-// (A world of land, 900 m over its sea, on one side and of sea on the other.)
-const halves = (radius, sea) => { const it = { high: 0, water: -1e9, hue: [0.1, 0.1, 0.1], patch: [1, 0], dent: 0 }; return { radius, sea, at: (x) => { it.high = sea + Math.max(-900, Math.min(900, x * 40000)); it.water = it.high < sea + 420 ? sea : -1e9; return it; } }; };
+// (A world of land, 900 m over its sea, on one half and of sea as deep on the other.)
+const halves = (radius, sea) => { const w = 64, h = 32, picture = (at) => { const data = new Uint8Array(w * h * 4); for (let n = 0; n < w * h; n += 1) data.set([...at(n % w), 0, 255].slice(0, 4), n * 4); return { w, h, data }; }; return { radius, maps: { heights: picture((x) => heightTo(sea + (x < w / 2 ? -900 : 900))), rivers: picture(() => [0, 0]), base: picture(() => [90, 90]) }, look: { bars: { air: 0.42, warmth: 0.6, water: 0.92, life: 0 }, sea } }; };
 test("a planet of another star is drawn from the description of its kind only while nobody has changed it", () => {
   for (const place of [DESERT, SEA]) { const bars = barsOf(place); assert.equal(madeOn(place, bars), null); assert.ok(madeOn(place, bars, true).whole); assert.equal(madeOn(place, { ...bars, life: 0.3 }, true), null); }
 });
@@ -55,7 +57,7 @@ test("its stones lie on the ground wherever on it he is, however far that chart 
   assert.ok(many > 40 && places.size > many * 0.8, `${places.size} of ${many} lie somewhere of their own`);
 });
 test("a world with a sea has shores wherever its map has land, and open sea where it has none", () => {
-  const radius = 4600000, sea = -1900, heights = madeOver(halves(radius, sea), madeOn(SEA, barsOf(SEA), true), { cuts: cutsOf(radius) }); let wet = 0, dry = 0, far = 0;
+  const radius = 4600000, sea = -1900, heights = groundOfWorld({ ...halves(radius, sea), made: madeOn(SEA, barsOf(SEA), true) }); let wet = 0, dry = 0, far = 0;
   for (let n = 0; n < 600; n += 1) { const a = 0.3 + (n * 1500) / radius, h = heights.at(Math.sin(a), 0.1, Math.cos(a), 1.3); if (h.high < sea) wet += 1; else dry += 1; assert.ok(h.high < sea + 400); assert.equal(h.water, sea); if (heights.at(-Math.sin(a), 0.1, Math.cos(a), 1.3).high > sea) far += 1; }
   assert.ok(wet > 40 && dry > 200, `${wet} wet, ${dry} dry`); assert.equal(far, 0);
 });

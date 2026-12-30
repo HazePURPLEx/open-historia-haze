@@ -23,7 +23,7 @@ import { NOISE, REACH, spotRows, WIDE } from "./numbers.js";
 import { claysOf, pavingOf } from "../human/tones.js";
 import { soilOf } from "./soils.js";
 import { bandsPicture, GLASS_PLAN } from "../walk/glass.js";
-import { createLevel, FROM_ABOVE, seenThere } from "../made/join/fromAbove.js";
+import { createLevel, fromAbove, seenThere } from "../made/join/fromAbove.js";
 
 const rgb = (hex) => new Color(hex);
 // (Bare ground of a strong colour is held back a little, so that from up here it looks as it does to somebody standing on it: walk/groundLook.js. A world with a theme of its own has its colours just as they should be.)
@@ -132,13 +132,15 @@ export const createGround = async (canvas, { place = "mars", seed = 0, near = ""
     ...Object.fromEntries(Object.entries(soil).filter(([, hex]) => typeof hex === "string").map(([key, hex]) => [key, { value: rgb(hex) }])), soil: { value: rgb(soil.sand) },
   };
 
+  if (there?.tint) for (const one of [u.shoal, u.deep]) one.value.multiply(new Color(...there.tint)); // (Its sea has the colour it has when he stands by it.)
+
   // --- The land
   const side = net.many + 1, own = net.height, { pos } = net;
   await breathe();
   const landShape = new BufferGeometry(); landShape.setAttribute("position", new BufferAttribute(pos, 3).setUsage(DynamicDrawUsage)); landShape.setAttribute("normal", new BufferAttribute(net.normal, 3)); landShape.setAttribute("hollow", new BufferAttribute(net.hollow, 1)); landShape.setAttribute("frost", new BufferAttribute(net.frost, 1)); landShape.setIndex(new BufferAttribute(net.index, 1));
   const its = net.made || null, level = its && createLevel(net, landShape); if (its) landShape.setAttribute("dye", new BufferAttribute(its.dye, 4, true));
   let bands = null; if (themeOf(place)?.glass) await new Promise((done) => { bands = bandsPicture(done); }); // (A world of glass has it as its land.)
-  const land = new Mesh(landShape, material(u, { key: its ? "land-made" : bands ? "land-glass" : "land", vertex: `attribute float hollow,frost;varying float vHollow,vFrost;${its ? "attribute vec4 dye;varying vec3 vDye;" : ""}`, place: `vHollow=hollow;vFrost=frost;${its ? "vDye=dye.rgb;" : ""}`, head: bands ? SOIL + GLASS_PLAN.head : its ? `${SOIL}varying vec3 vDye;uniform vec3 hueThere,toneThere;` : SOIL, colour: its ? FROM_ABOVE : bands ? LAND.replace("c*=mix(1.,.62,near*", `${GLASS_PLAN.colour}c*=mix(1.,.62,near*`) : LAND, own: its ? { hueThere: { value: new Vector3(...its.hue) }, toneThere: { value: new Vector3(...its.tone) } } : bands ? { bands: { value: bands } } : {} })); land.castShadow = land.receiveShadow = true; scene.add(land);
+  const land = new Mesh(landShape, material(u, { key: its ? `land-made${there.say.whole ? "-whole" : ""}` : bands ? "land-glass" : "land", vertex: `attribute float hollow,frost;varying float vHollow,vFrost;${its ? "attribute vec4 dye;varying vec3 vDye;" : ""}`, place: `vHollow=hollow;vFrost=frost;${its ? "vDye=dye.rgb;" : ""}`, head: bands ? SOIL + GLASS_PLAN.head : its ? `${SOIL}varying vec3 vDye;uniform vec3 hueThere,toneThere;` : SOIL, colour: its ? fromAbove(there.say.whole) : bands ? LAND.replace("c*=mix(1.,.62,near*", `${GLASS_PLAN.colour}c*=mix(1.,.62,near*`) : LAND, own: its ? { hueThere: { value: new Vector3(...its.hue) }, toneThere: { value: new Vector3(...its.tone) } } : bands ? { bands: { value: bands } } : {} })); land.castShadow = land.receiveShadow = true; scene.add(land);
   await breathe();
 
   // --- The sea
