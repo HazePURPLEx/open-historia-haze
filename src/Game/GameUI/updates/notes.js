@@ -53,6 +53,21 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // GameUI/settings.jsx (rowStatus), AI/providerConfig.js (entrySetupMissing)
+  {
+    id: "2026-12-ready-means-ready",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Settings says when an AI has no key",
+        items: [
+          "Under Settings, AI, a model whose key was never filled in no longer says “Ready”. It says what is missing, from the start.",
+          "The same for your own server, when its address is still empty.",
+        ],
+      },
+    ],
+  },
   // Report 281: SceneMaker/js/page/extras.js asNow.
   {
     id: "2027-01-parts-as-they-are",
