@@ -5,7 +5,7 @@ import Pbf from "pbf";
 import { SphereGeometry } from "three";
 import { groundOf } from "../fly/oddWorld.js";
 import { bridgesOf, deckAt, decksOf, footingOf, keptOn } from "./bridges.js";
-import { coarseShape } from "./coarse.js";
+import { coarseShape, coarseSlowly } from "./coarse.js";
 import { customsAt } from "./customs.js";
 import { frontsIn, housesOf, MADE, madeOf, windowsOf } from "./houses.js";
 import { LANDMARKS, marksIn, POINTED } from "./landmarks.js";
@@ -92,4 +92,9 @@ test("only the cities that are named have streets, round their middle and no fur
   const at = (lng, lat) => onNet(Math.sin((lng * Math.PI) / 180) * Math.cos((lat * Math.PI) / 180), Math.sin((lat * Math.PI) / 180), Math.cos((lng * Math.PI) / 180) * Math.cos((lat * Math.PI) / 180)).map(Math.floor);
   for (const { lng, lat, km } of CITIES) { assert.ok(hasStreets(...at(lng, lat))); assert.ok(hasStreets(...at(lng, lat + (km - 2) / 111.2))); assert.ok(!hasStreets(...at(lng, lat + (km + 3) / 111.2))); }
   assert.ok(!hasStreets(...at(2.2945, 48.8584)), "Paris"); assert.ok(!hasStreets(...at(-73.98, 40.76)), "New York");
+});
+
+test("a large shape is made coarser a part at a time, and comes out the same", () => {
+  const fine = new SphereGeometry(1, 160, 120), at_once = coarseShape(fine, 0.12, true), work = coarseSlowly(fine, 0.12, true); let stops = 0, now = work.next(); while (!now.done) { stops += 1; now = work.next(); }
+  assert.ok(stops >= 6, `${stops} stops`); assert.deepEqual([...now.value.index.array], [...at_once.index.array]); assert.deepEqual([...now.value.attributes.position.array], [...at_once.attributes.position.array]);
 });
