@@ -2,10 +2,11 @@
 // The same guns as in space (fly/flight.js SHIPS), here in metres round the place he is over. A shot goes from the gun to whatever lies under the pointer, which may be anywhere round him,
 // and ends where it meets the ground, the water or a house. It leaves nothing behind it.
 import * as THREE from "three";
+import { createBeam } from "../fly/beam.js";
 import { muzzleAt, trailOf } from "../fly/shots.js";
 import { createSparks } from "../fly/sparks.js";
 
-const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), dice = Math.random, TINT = { bolt: [1, 0.62, 0.22], slug: [0.45, 0.72, 1], missile: [1, 0.7, 0.4], beam: [1, 0.36, 0.06] }, FAR = 9000, WIDE = { bolt: 1.6, slug: 15, missile: 9 };
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), dice = Math.random, TINT = { bolt: [1, 0.62, 0.22], slug: [0.45, 0.72, 1], missile: [1, 0.7, 0.4] }, FAR = 9000, WIDE = { bolt: 1.6, slug: 15, missile: 9 };
 const any = () => V(dice() - 0.5, dice() - 0.5, dice() - 0.5).normalize();
 /** How far along `way` from `from` the ground or a house is met, or null within `far` metres. `lie`: lie.js lieOn. */
 export const metGround = (lie, from, way, far = FAR) => {
@@ -14,7 +15,7 @@ export const metGround = (lie, from, way, far = FAR) => {
 };
 /** `hear(one, { side, far })`: told of each shot and where it ends, as fly/scene.js createFly tells it. */
 export const createGuns = ({ row, hear = () => {} }) => {
-  const scene = new THREE.Scene(), sparks = createSparks(1800), { shot } = row, shots = []; let cool = 0, side = 0, open = 0, charge = 0, beam = null; const eyes = new THREE.Matrix4(), ear = V(); scene.add(sparks.mesh);
+  const scene = new THREE.Scene(), sparks = createSparks(1800), burns = createBeam(), { shot } = row, shots = []; let cool = 0, side = 0, open = 0, charge = 0, beam = null, seconds = 0; const eyes = new THREE.Matrix4(), ear = V(); scene.add(sparks.mesh, burns.mesh);
   const spray = (at, many, quick, tint, size, lives, up = null) => { for (let n = 0; n < many; n += 1) { const way = any().multiplyScalar(quick * (0.25 + dice())); if (up && way.dot(up) < 0) way.addScaledVector(up, -2 * way.dot(up)); sparks.add({ kind: 1, at: at.clone(), way, lives: lives * (0.4 + dice()), size, tint, streak: 0.06 }); } };
   const bang = (at, wide, up) => { sparks.add({ at: at.clone(), lives: 0.22, size: wide * 1.6, tint: [1, 0.75, 0.45] }); sparks.add({ kind: 2, at: at.clone().addScaledVector(up, wide * 0.15), way: up.clone().multiplyScalar(wide * 0.4), lives: 0.5 + wide * 0.05, size: wide * 0.2, to: wide * 0.8, tint: [1, 1, 1] }); spray(at, 6 + Math.round(wide), 8 + wide * 2.4, [1, 0.62, 0.28], 0.05 + wide * 0.008, 0.6, up); };
   const say = (kind, at, more = {}) => { ear.copy(at).applyMatrix4(eyes); const far = ear.length(); hear({ kind, at, ...more }, { side: far ? ear.x / far : 0, far: far / 6.4 }); };
@@ -32,11 +33,11 @@ export const createGuns = ({ row, hear = () => {} }) => {
         const long = one.way.length() * dt, to = one.way.clone().normalize(), t = metGround(lie, one.at, to, long); one.at.addScaledVector(to, t ?? long); one.flown += t ?? long; one.left -= dt; const ends = t !== null || one.left <= 0; if (ends) { shots.splice(shots.indexOf(one), 1); if (t !== null) { bang(one.at, WIDE[one.kind] * one.wide, upAt(one.at)); say(one.kind === "bolt" ? "hit" : "blast", one.at, { what: "ground", much: 1 }); } if (one.kind === "missile") continue; }
         const far = Math.max(1, one.at.distanceTo(aim.from) / 400), s = one.wide; if (one.kind === "missile") { sparks.show(one.at, 3.4 * s * far, TINT.missile); sparks.add({ kind: 1, at: one.at.clone().addScaledVector(one.way, -2.2 * dt), along: one.way.clone().multiplyScalar(2.2 * dt), lives: 0.8, size: 0.4 * s * far, to: 2 * s * far, tint: [0.42, 0.33, 0.27] }); } else { const l = trailOf((one.kind === "slug" ? 90 : 60) * s, one.quick, dt, one.flown); sparks.show(one.at.clone().addScaledVector(to, -l), (one.kind === "slug" ? 2 : 0.8) * s * far, TINT[one.kind], 1, to.clone().multiplyScalar(l)); }
       }
-      if (beam) { const by = beam.b.clone().sub(beam.a); sparks.show(beam.a, 1.4 * wide, TINT.beam, 1, by); sparks.show(beam.a, 0.5 * wide, [1, 0.92, 0.7], 1, by); if (beam.hit) sparks.show(beam.b, 9 * wide, [1, 0.6, 0.25]); }
+      seconds += dt; burns.set(beam && { from: beam.a, to: beam.b }, seconds, scale); if (beam?.hit) sparks.show(beam.b, 9 * wide, [1, 0.6, 0.25]);
       sparks.end(); return shots.length > 0 || Boolean(beam);
     },
     /** His ship is lost at `at`. */
     lost(at, up) { say("burst", at, { what: "ship" }); for (let n = 0; n < 5; n += 1) sparks.add({ kind: 2, at: at.clone().addScaledVector(any(), 6 + n * 5).addScaledVector(up, 3), way: any().multiplyScalar(5).addScaledVector(up, 6 + 8 * dice()), lives: 1.2 + 1.8 * dice(), size: 5, to: 16 + 16 * dice(), tint: [1, 1, 1] }); sparks.add({ at: at.clone(), lives: 0.35, size: 70, tint: [0.6, 0.45, 0.3] }); spray(at, 130, 75, [1, 0.6, 0.25], 0.3, 1.5, up); },
-    clear() { shots.length = 0; sparks.clear(); }, dispose() { sparks.dispose(); },
+    clear() { shots.length = 0; beam = null; burns.set(null); sparks.clear(); }, dispose() { sparks.dispose(); burns.dispose(); },
   };
 };

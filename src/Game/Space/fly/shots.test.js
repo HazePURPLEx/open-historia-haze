@@ -39,3 +39,7 @@ test("over the ground a shot leaves the gun as the ship is drawn, goes to where 
     near(tail, gun, 1e-2); near(V().fromBufferAttribute(spot, flash), gun, 1e-2); assert.ok(run.clone().normalize().dot(goal.clone().sub(gun).normalize()) > 0.99999); guns.dispose();
   }
 });
+test("the Splinter's beam is seen over the ground from its gun to where the ring points", () => {
+  const lie = { over: ({ y }) => y, stands: () => 0 }, eye = new THREE.PerspectiveCamera(), state = { at: V(0, 300, 0), turn: new THREE.Quaternion(), way: V(), bank: 0.4, scale: 6.4 }, from = V(0, 310, 30), goal = V(200, 0, -900), way = goal.clone().sub(from).normalize(), spot = V(0, 0, -0.98), guns = createGuns({ row: SHIPS.splinter, hear: () => {} }), beam = guns.scene.children[1], act = (fire) => guns.step(0.1, { state, fire, aim: { from, way }, muzzles: [spot], lie, upAt: () => V(0, 1, 0), eye });
+  act(false); assert.equal(beam.visible, false); for (let n = 0; n < 5; n += 1) act(true); assert.equal(beam.visible, true); near(beam.material.uniforms.from.value, drawn(spot, state)); near(beam.material.uniforms.to.value, goal, 1); act(false); assert.equal(beam.visible, false); guns.dispose();
+});

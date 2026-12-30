@@ -4,6 +4,7 @@
 import * as THREE from "three";
 import { NOISE } from "../works/real/kit.js";
 import { lumpOf, STONE } from "../zoom/rocks.js";
+import { createBeam } from "./beam.js";
 import { createBehind, fallsBack } from "./behind.js";
 import { createEyes, firstPerson } from "./firstPerson.js";
 import { bowOver, createArms } from "./arms.js";
@@ -32,11 +33,6 @@ const createRocks = (all) => {
   const kinds = Array.from({ length: SHAPES }, (_, n) => { const shape = lumpOf(n, 11), tone = new THREE.InstancedBufferAttribute(new Float32Array(MOST_ROCKS + 40), 1); shape.setAttribute("tone", tone); const mesh = new THREE.InstancedMesh(shape, material, MOST_ROCKS + 40); mesh.frustumCulled = false; return { mesh, tone }; }), group = new THREE.Group(), put = new THREE.Matrix4(), size = V();
   for (const { mesh } of kinds) group.add(mesh);
   return { group, set: (rows) => { for (const { mesh } of kinds) mesh.count = 0; for (const one of rows) { const { mesh, tone } = kinds[one.shape % SHAPES], n = mesh.count; if (n >= MOST_ROCKS + 40) continue; mesh.count += 1; tone.setX(n, one.tone); mesh.setMatrixAt(n, put.compose(one.at, one.turn, size.setScalar(one.r * Math.min(1, one.age / 1.2)))); } for (const { mesh, tone } of kinds) { mesh.instanceMatrix.needsUpdate = true; tone.needsUpdate = true; } }, dispose: () => { for (const { mesh } of kinds) { mesh.geometry.dispose(); mesh.dispose(); } material.dispose(); } };
-};
-const createBeam = () => {
-  const g = new THREE.PlaneGeometry(2, 1, 1, 1), m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, uniforms: { from: { value: V() }, to: { value: V() }, seconds: { value: 0 }, path: { value: 1 } }, vertexShader: "uniform vec3 from, to; varying vec2 q; void main() { q = vec2(position.x, position.y + .5); vec3 a = (viewMatrix * vec4(from, 1.)).xyz, b = (viewMatrix * vec4(to, 1.)).xyz; vec3 w = mix(a, b, q.y); w += normalize(cross(b - a, w)) * position.x * (.34 + .0022 * -w.z); gl_Position = projectionMatrix * vec4(w, 1.); }",
-    fragmentShader: `precision highp float; varying vec2 q; uniform float seconds, path; ${NOISE} void main() { float d = abs(q.x), n = cloudy(vec3(q.x * 2., q.y * path * .35 - seconds * 26., seconds * 3.), 3), heart = smoothstep(.2, .05, d), haze = exp(-d * 4.4) * (.55 + .7 * n) * smoothstep(1., .55, d); gl_FragColor = vec4(vec3(1., .92, .7) * heart * 1.2 + vec3(1., .36, .06) * haze * 1.5, 0.); }` });
-  const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = 9; mesh.visible = false; return { mesh, set: (beam, seconds) => { mesh.visible = Boolean(beam); if (!beam) return; m.uniforms.from.value.copy(beam.from); m.uniforms.to.value.copy(beam.to); m.uniforms.path.value = beam.from.distanceTo(beam.to); m.uniforms.seconds.value = seconds; }, dispose: () => { g.dispose(); m.dispose(); } };
 };
 
 // Where on a world a place is, for what he can land at.
@@ -194,13 +190,13 @@ export const createFly = (canvas, { place: first_, calm = false, craft: first = 
   const paintFar = () => { const { near: own } = camera; camera.near = 1; camera.updateProjectionMatrix(); renderer.clear(); renderer.render(far, camera); camera.near = own; camera.updateProjectionMatrix(); };
   const draw = (flying, dt) => {
     const { burn, open, charge } = state; if (blast?.told.shake > 0.004) { const k = blast.told.shake * state.row.long * (0.16 - 0.145 * sits); /* (Less from the bridge, or his eyes would be thrown into the ship's own hull.) */ camera.position.add(shaken.set(Math.sin(seconds * 41) + Math.sin(seconds * 67 + 1), Math.sin(seconds * 53 + 2) + Math.sin(seconds * 31), 0).multiplyScalar(k * 0.5).applyQuaternion(camera.quaternion)); } camera.updateMatrixWorld(true); lit.eye.value.copy(camera.position); down.copy(nearest(state, state.at).ball.at).sub(state.at).normalize(); lit.earth.value.copy(down);
-    ship.group.position.copy(state.at); ship.group.quaternion.copy(state.turn).multiply(flying ? leant.setFromAxisAngle(V(0, 0, 1), state.bank) : leant.setFromAxisAngle(V(0, 1, 0), Math.PI)); ship.set({ fires: blast?.told.fires || null, ends: blast ? state.at.distanceTo(ballOf().at) - (ballOf().whole || ballOf().r) * 0.99 : 0, burn: flying ? burn : 0.45, far: sits > 0.5 ? 1 : behind.far, aim: flying ? state.goal : null, open, charge, sun: SUN, eye: camera.position, earth: goings?.sheds?.way || down, below: goings?.sheds?.tint || BELOW, seconds });
+    ship.group.position.copy(state.at); ship.group.quaternion.copy(state.turn).multiply(flying ? leant.setFromAxisAngle(V(0, 0, 1), state.bank) : leant.setFromAxisAngle(V(0, 1, 0), Math.PI)); ship.set({ fires: blast?.told.fires || null, ends: blast ? state.at.distanceTo(ballOf().at) - (ballOf().whole || ballOf().r) * 0.99 : 0, burn: flying ? burn : 0.45, far: sits > 0.5 ? 1 : behind.far, aim: flying ? state.goal : null, open, charge, sun: SUN, eye: camera.position, earth: goings?.sheds?.way || down, below: goings?.sheds?.tint || BELOW, seconds, camera });
     // (Whichever is nearer lies over the other.)
     if (worlds[1]) worlds[1].shell.renderOrder = nearest(state, camera.position).ball === balls[1] ? -4 : -6;
     { const { ball, high } = nearest(state, state.at), much = Math.max(0, Math.min(1, (high / ball.r - NONE) / (ALL - NONE))); free = much * much * (3 - 2 * much); } stream.set({ want: flying && quick > 0 ? free * Math.min(1, quick / 2000) : 0, turn: state.turn, back: place.system?.drive.back || state.turn, eye: camera.position, dt, calm });
     const seen = { tall: height * ratio, aspect: camera.aspect, lens: (camera.fov * Math.PI) / 180, seconds }; for (const one of worlds) one.set({ ...seen, eye: camera.position, sun: SUN }); sky.set({ eye: camera.position, ratio, drawn: stream.much, ...seen }); beside?.set({ camera, sun: SUN, seconds, much: much < 0.995 ? 1 : 0 }); guns({ eye: camera.position, seconds, much: much < 0.995 ? 1 : 0 }); rush.set({ much, turn: state.turn, eye: camera.position, seconds, calm }); for (const one of worlds) one.shell.visible = much < 0.995; blow(dt);
-    for (const one of stations) { one.look.set({ seconds, sun: SUN, eye: camera.position, earth: down, below: BELOW }); one.guard?.set({ station: one, seconds, sun: SUN, eye: camera.position, earth: down, below: BELOW }); }
-    watch?.guard.set({ station: watch, seconds, sun: SUN, eye: camera.position, earth: down, below: BELOW });
+    for (const one of stations) { one.look.set({ seconds, sun: SUN, eye: camera.position, earth: down, below: BELOW }); one.guard?.set({ station: one, seconds, sun: SUN, eye: camera.position, earth: down, below: BELOW, camera }); }
+    watch?.guard.set({ station: watch, seconds, sun: SUN, eye: camera.position, earth: down, below: BELOW, camera });
     // (What comes between his eyes and his ship shrinks away: from as far behind it as he looks before a large world, a rock there would fill the picture.)
     { const clear = behind.far > 1.05 && sits < 0.5 ? camera.position.distanceTo(state.at) : 0; rocks.set([...state.targets, ...chips].map((one) => (clear ? { ...one, r: one.r * THREE.MathUtils.smoothstep(one.at.distanceTo(camera.position) - one.r, clear * 0.4, clear * 0.8) } : one))); }
     sparks.begin(dt);

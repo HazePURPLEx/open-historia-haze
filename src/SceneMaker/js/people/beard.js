@@ -1,6 +1,6 @@
 // A full beard for him: thick locks, each rooted at one place of his skin (three points of it, and how much of each), so that it goes with every face and with every
 // look on it. The skin's own paint is the stubble (look.beard); from GROWN on these tufts come out of it, longer the further the slider is pushed.
-import { BufferAttribute, BufferGeometry } from "three"; import { BEND, JAW, KIND } from "./mouth.js";
+import { BufferAttribute, BufferGeometry } from "three"; import { BEND, JAW, KIND, LOOKED, MIEN } from "./mouth.js";
 export const GROWN = .55;
 /** How long the tufts are, 0..1, for this much beard. */
 export const beardLength = (v) => { const t = Math.min(1, Math.max(0, ((Number.isFinite(+v) ? +v : 0) - GROWN) / (1 - GROWN))); return t && .30 + .70 * t; };
@@ -62,7 +62,6 @@ export const stubbleOn = (H, at) => {
     const burn = soft(1.5, 1.8, Math.abs(x)) * soft(ear - .1, ear + .15, z) * soft(-1.2, -.7, y) * soft(.75, .25, y); out[i] = Math.round(255 * k * Math.max(soft(.2, 10, sum), burn)); }
   return out;
 };
-const SMILED = "if(smile>0.&&hp.z>2.){float side=sign(hp.x);vec2 q=vec2(abs(hp.x),hp.y)-corner;transformed+=smile*unit*exp(-dot(q,q)/.095)*vec3(side*.0768,.1257,-.0559);q-=vec2(.373,.990);transformed+=smile*unit*exp(-dot(q,q)/.178)*vec3(side*.014,.0489,.0384);}";
 /** The tufts as a mesh on that head. */
 export const wholeBeard = (d, H, { at, much, each }) => {
   const n = d.off.length / 3, g = new BufferGeometry(), put = (k, a, s, u) => g.setAttribute(k, new BufferAttribute(a, s, u)), i8 = (a) => Int8Array.from(a), hp = new Float32Array(n * 3), lips = new Uint8Array(n * 4);
@@ -72,4 +71,4 @@ export const wholeBeard = (d, H, { at, much, each }) => {
 /** Where they stand on the head as it is now (`fit`, of heads.js). */
 export const fitWhole = (d, mesh, fit, long) => { const { attributes: a, userData: { at, much } } = mesh.geometry, P = a.position.array, each = P.length / 3 / at.length; for (let i = 0; i < P.length / 3; i++) { const t = (i / each) | 0, v = at[t], l = long * much[t]; for (let c = 0; c < 3; c++) P[i * 3 + c] = fit.pos[v * 3 + c] + d.off[i * 3 + c] * l; for (let c = 0; c < 4; c++) { a.skinIndex.array[i * 4 + c] = fit.si[v * 4 + c]; a.skinWeight.array[i * 4 + c] = fit.sw[v * 4 + c]; } } a.position.needsUpdate = a.skinIndex.needsUpdate = a.skinWeight.needsUpdate = true; };
 /** Their hair goes with the jaw and the smile of that head (`u`: its material's). */
-export const alongJaw = (mat, { jaw, hinge, unit, smile, corner }) => { for (const m of [mat, mat.userData.first]) { const was = m.onBeforeCompile, key = m.customProgramCacheKey(); m.onBeforeCompile = (s, r) => { was(s, r); Object.assign(s.uniforms, { jaw, hinge, unit, smile, corner }); s.vertexShader = s.vertexShader.replace("#include <common>", `#include <common>\nattribute vec3 hp;uniform float unit,smile;uniform vec2 corner;${JAW}`).replace("#include <begin_vertex>", `#include <begin_vertex>\n${SMILED}${BEND}`); }; m.customProgramCacheKey = () => `${key}-whole`; } return mat; };
+export const alongJaw = (mat, { jaw, hinge, unit, smile, brow, downs, corner }) => { for (const m of [mat, mat.userData.first]) { const was = m.onBeforeCompile, key = m.customProgramCacheKey(); m.onBeforeCompile = (s, r) => { was(s, r); Object.assign(s.uniforms, { jaw, hinge, unit, smile, brow, downs, corner }); s.vertexShader = s.vertexShader.replace("#include <common>", `#include <common>\nattribute vec3 hp;uniform float unit;${LOOKED}${JAW}`).replace("#include <begin_vertex>", `#include <begin_vertex>\n${MIEN}${BEND}`); }; m.customProgramCacheKey = () => `${key}-whole`; } return mat; };
