@@ -90,7 +90,7 @@ export const TermsText = ({ terms }) => {
         <div key={to}>Ceded to <span data-no-translate>{to}</span>: <span data-no-translate>{regions.join(", ")}</span>.</div>
       ))}
       {puppet ? <div><span data-no-translate>{`${puppet.subject} becomes ${puppet.overlord}'s ${puppetKindLabel(puppet.kind)}.`}</span></div> : null}
-      <div>{payment ? `${payment.payer} pays ${payment.receiver} reparations: ${share}% of its economy a year for ${payment.years} years.` : "Nobody pays reparations."}</div>
+      <div>{payment ? `${payment.payer} pays ${payment.receiver} reparations: ${share}% of its economy a year for ${payment.years} year${Number(payment.years) === 1 ? "" : "s"}.` : "Nobody pays reparations."}</div>
       {conditions.length > 0 ? (
         <div>
           <div>And:</div>

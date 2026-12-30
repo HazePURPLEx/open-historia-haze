@@ -5,6 +5,7 @@
 //
 // Nothing here reads the story's words: a line's named parts alone. Pure.
 import { addGameDays, compareGameDates, diffGameDays, formatGameDateReadable, isGameDate } from "./gameDates.js";
+import { withCountriesNow } from "./countryNow.js";
 import { SIZES, readPowerLine } from "./powerLines.js";
 import { armyOf, armyText, conditionWord } from "./warForces.js";
 import { contentWarId, mintWarId } from "./warRecord.js";
@@ -170,6 +171,8 @@ export const splitArmyLines = (world, lines, { events = [], orders = [], from = 
   const dates = new Map(list(events).flatMap((event) => list(event?.impacts?.actionIds).map((id) => [clean(id), clean(event.date)])));
   const ordered = new Set(list(orders).map(clean)), ops = [], rest = [], refused = [], units = [];
   let begun = 0, now = world;
+  // (Its countries by the names the map has: "the United States" is the United States.)
+  const asNow = (row) => (row?.kind === "army" ? withCountriesNow(world, row, ["country", "against", ...(row.do === "form" ? [] : ["by"])]) : row);
   // (Who he makes is there for his formations, and those for where they go, in whatever order an Action's lines were written.)
   const FIRST = { make: 0, lose: 0, form: 1 }, rank = (line) => { const row = readPowerLine(line); return row?.kind === "army" ? FIRST[row.do] ?? 2 : 2; };
   // (His Actions' lines alone, by their days: the story's stay where they were written.)
@@ -186,7 +189,7 @@ export const splitArmyLines = (world, lines, { events = [], orders = [], from = 
     return whoGoes(now, row, date, { figure: figureOf(row) });
   };
   for (const line of written.map((one) => (dayOf(one) ? mine.shift() : one))) {
-    const row = readPowerLine(line);
+    const row = asNow(readPowerLine(line));
     if (row?.kind !== "army") { rest.push(line); continue; }
     // (The same sending written twice for one Action is one.)
     if (dayOf(line) && ["send", "march"].includes(row.do)) { if (sentBy.has(clean(line))) continue; sentBy.add(clean(line)); }

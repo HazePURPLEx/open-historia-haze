@@ -396,3 +396,11 @@ test("one that is closed or sold is told as that, and never like one still runni
   assert.match(line("Copperfield"), /: WHAT IT IS: "It wrote stock software\."; closed$/);
   assert.match(line("Lantern"), /momentum rising/);
 });
+
+test("a line that sells a business does not make its price the price of what it sells", async () => {
+  const { fileVentureReply: file } = await import("./ventures.js");
+  const world = { ventures: { ventures: [{ name: "Corner Café", kind: "cafe", stage: "launched", price: 6 }] } };
+  const done = file(world, "[VENTURE] sell | name: Corner Café | price: £2m | to: Beta Ltd", { date: "2019-05-13" });
+  assert.equal(done.changed, false);
+  assert.ok(done.warnings.some((warning) => warning.startsWith("Corner Café: not sold")));
+});
