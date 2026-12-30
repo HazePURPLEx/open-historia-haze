@@ -15,6 +15,8 @@ export const prepareJumpAnswer = (taskKey, value, {fixedJumpWindow=null,customTu
   // that part: it was cut out, a new government or who was there with it (answerShape.js).
   const inShape=(answer)=>answerInShape(GAMEPLAY_SCHEMAS[taskKey],answer,{keep:true});
   const shaped=inShape(normalizeGameplayPayload(taskKey,inShape(structuredClone(value))));
+  // Nothing said is nothing written: the fixed jump's own metadata, below.
+  for(const field of ["stopDate","summary"])if(shaped?.[field]===null)delete shaped[field];
   // One line of his records that is no line costs that line, not all of them. (A law may come as a record.)
   const unread=[];
   for(const key of PLAYER_RECORD_LIST_KEYS){

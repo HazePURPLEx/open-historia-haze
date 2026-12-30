@@ -4,7 +4,7 @@
 // What can be read in one way only is read so; nothing is guessed, made up or rounded, and what is still wrong the schema's own check refuses. By the
 // schema and the type of each value, never by what the words say. Pure.
 // `keep`: what nobody asked for stays where it is (a time skip's answer, which has a reader of its own for what stands in the wrong place, and says
-// what it leaves out).
+// what it leaves out; so has a country's stats).
 
 const isRecord = (value) => Boolean(value) && typeof value === "object" && !Array.isArray(value);
 const holds = (record, key) => Object.hasOwn(record, key);
@@ -35,7 +35,7 @@ const inShape = (schema, value, keep, name = "") => {
       // (args where argsJson was asked: the same thing, under the plainer name.)
       const name = !holds(asked, written) && holds(asked, `${written}Json`) && !holds(value, `${written}Json`) ? `${written}Json` : written;
       if (!holds(asked, name)) return schema.additionalProperties === false && !keep ? [] : [[name, one]];
-      return one === null && !must.includes(name) ? [] : [[name, inShape(asked[name], one, keep, name)]];
+      return one === null && !must.includes(name) ? [] : [[name, keep && name === "stats" ? one : inShape(asked[name], one, keep, name)]];
     }));
   }
   if (schema.type === "array") {
