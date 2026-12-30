@@ -115,7 +115,7 @@ Say what is out, what you looked at and what you didn't. Then the top of [BOARD.
 ## 11. Where things stand
 *30 December, 12:58, London.*
 
-**Sent last:** Windows 0.0.62, `afc3a077c` on `test-client` (pull request 383, the content of `try/editor` `032bc8ee0`), at 19:50, run 52827179290; it is built after 0.0.61 (run 52822185034). **0.0.59 and 0.0.60 are built and published; 0.0.55 updates itself (81.6 MB).** GitHub gave no machine from 17:08 to 18:59: 0.0.56 to 0.0.58 were never built. Look whether 61 and 62 went through. **Every notice in it has shipped:** add no lines to them, write new ones.
+**Sent last:** Windows 0.0.62, `afc3a077c` on `test-client` (pull request 383, the content of `try/editor` `032bc8ee0`), at 19:50, run 52827179290. **Built and published at 20:12; an installed 0.0.55 updates itself to it (81.7 MB, checked).** GitHub gave no machine from 17:08 to 18:59: 0.0.56 to 0.0.58 were never built. Nothing waits to be built. **Every notice in it has shipped:** add no lines to them, write new ones.
 
 **What went into each version:**
 - **0.0.62** (`afc3a077c`, `032bc8ee0`): 372, mining by hand (the owner's yes to the look and the numbers, 19:24). Full tests: 17,672 and 2,192 pass, only the 26 known failures. Played at eight times the pace: a rock on Venus on foot and an asteroid by Ceres, every piece in the save. Not played: selling mined ore, a full hold.
