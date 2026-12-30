@@ -76,6 +76,8 @@ Played again with one change: what is found is mended at once, in small pull req
 - **91** (2) A party of the player's own was never on the ballot where seven bigger ones stand (the Netherlands), though the game said he leads it into the election. PR 297.
 - **92** (2) Years into a game the Power page still had Theresa May as Home Secretary, Manuel Valls as Prime Minister of France and Jeremy Corbyn as Leader of the Opposition; on the network Barack Obama was no "Former" president from about 2018. PR 301.
 - **93** (2) Nine countries abroad had the wrong leader once the other office changed hands: North Korea without Kim Jong Un from 2019, Portugal, Thailand, Mongolia, East Timor, Romania and São Tomé led by their head of state, Uzbekistan by its Prime Minister, Vietnam by each president. PR 303.
+- **94** (2) Whoever leads one of 22 republics whose record has no title for it (Brazil, Nigeria, Kenya, Indonesia) was "Head of state" and not President, also to the AI ("She is Head of state and Head of state"). Mended on `worlds/life-mends-26`, no pull request yet: a test, a notice and a report are missing.
+- **95** (3) An election whose day went by without being held could not be called: "It's as good as here already." Same branch.
 
 **Seen again and mended:** 33 (the bank's year and the skip agree, in four games).
 
@@ -124,7 +126,6 @@ Played again with one change: what is found is mended at once, in small pull req
 - The companies book their money on a weekly day of their own and at the turn of a month, so now and then "Your week" shows next to no income, and the week after shows both (22 to 29 April 2019: £460; then 9 days in one). Nothing is lost.
 - The map's own list of towns puts York 20 and Warsaw 40 kilometres from where they are.
 - São Tomé stands after Syria in the list of countries. The sign of a war hides the name of Iraq.
-- A company in "Cambridge, Canada" is told to the AI without its country, since the town is not on the map's own list. Mending it adds the country's name to one line for the AI (ready on `worlds/life-countries-by-town`).
 - When another power makes a breakthrough, the AI is asked for its field but never told which fields the game has. It then writes "Computing", and the game puts it under The Vault. Mending it adds a short list to what the AI reads.
 - A holding company sold leaves the companies under it with the player, though its worth counted them.
 - A royalty in percent ("rate: 5%") can't be kept in a deal: only so much money for each one sold.
@@ -460,6 +461,7 @@ The numbers stay as they were given, so the order isn't 1, 2, 3.
 
 ## Played, and right
 
+- He leads each of 203 countries from January 2016, or holds its other office: in January 2030 history has taken none from him. Seven countries taken by demand, somebody put in front, taken back, left again: right.
 - **A life of 44 years** (30 December, `24f5623a6`): 2016 to 2060, 2 to 5 seconds a year, no bad value, the save levels off at 1.43 MB.
 - **A war of his own army of 2 million** (worth 8 million) against France and its 26 friends: a week, a month and three months in 7 to 9 seconds each, no stop over 1.1 s, won in the fourth month. Undo of the last turn gives back exactly the same world.
 - **A job, laws, an institution and a move** (`98799971c`): wages to the pound, a law proclaimed, amended and repealed, the Reef Guard set up, the income tax of the new country from the next week on.
