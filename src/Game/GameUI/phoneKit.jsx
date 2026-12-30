@@ -2,7 +2,8 @@
 // Part of his phone (phone.jsx), kept apart so each piece stays readable (the review of 2026-12-12).
 
 import React from "react";
-import { diffGameDays, formatGameDateReadable } from "../../runtime/gameDates.js";
+import { diffGameDays } from "../../runtime/gameDates.js";
+import { shortDay } from "./shortDay.js";
 import { RS } from "./rostraLooks.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { PhotoOr } from "./people/FacePhoto.jsx";
@@ -85,7 +86,7 @@ export const weekdayOf = (date) => {
 };
 export const when = (time) => {
   const day = String(time || "").slice(0, 10);
-  return formatGameDateReadable(day, "D MMM") || "";
+  return shortDay(day) || "";
 };
 
 // --- The apps -----------------------------------------------------------------------------------

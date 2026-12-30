@@ -8,6 +8,7 @@
 
 import { ageNumber, ageOn, childByCard, isAgeless, normalizeBorn } from "./ages.js";
 import { findPerson, kinOf } from "./circle.js";
+import { bornUnder } from "./family/relatives.js";
 import { adultByRecords, inShape, normalizeHousehold } from "./household.js";
 import { isGameDate } from "./gameDates.js";
 import { keepsPerson } from "./person.js";
@@ -45,7 +46,7 @@ export const markOf = (world, name, { date = "", household = normalizeHousehold(
   const card = findPerson(world?.circle, name, { loose: false }), known = clean(card?.name) || name;
   const same = (record) => fold(record?.name) === fold(known) || fold(record?.name) === fold(name);
   const ages = [...household.brides, ...household.girlfriends, ...household.profiles, ...household.lovers, ...household.contacts].filter(same).map((record) => record.age);
-  const said = [bySaid(card?.born, date), ...ages.map(byAge), ...list(household.family).filter(same).map((row) => bySaid(row.born, date))];
+  const said = [bySaid(card?.born, date), ...ages.map(byAge), ...list(household.family).filter(same).map((row) => bySaid(row.born, date)), ...(bornUnder(world, name, date) ? ["under"] : [])];
   if (said.includes("under") || childByCard(card) || !adultByRecords(household, known)) return "child";
   const adult = said.includes("adult") || (card?.grown === "adult" && !bornOpen(card.born, date) && !ages.some(ageOpen));
   return !adult ? "" : isAgeless(card) ? "ageless" : "adult";
