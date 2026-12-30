@@ -69,6 +69,122 @@ const NEW_UPDATES = [
       ],
     }],
   },
+  // Game/Space/zoom/zoomView.js roomFor, watches
+  {
+    id: "2027-01-a-world-breaks-in-full-view",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "A world breaks before your eyes",
+        items: [
+          "When the Sunderer destroys a world, the picture stays still and the world stays large. It used to shrink and swell, and its card jumped across it.",
+          "Its name says what is left of it only once it has broken.",
+        ],
+      },
+    ],
+  },
+  // heads 316 to 331, tools/scene-maker-heads/blend
+  {
+    id: "2027-01-walk-without-stops",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "A colony opens for a walk without the long stops",
+      items: [
+        "Walk here opens your colony in smaller steps: streets, houses, machines and people come without the page catching in between.",
+        "The shops you can look into light up while you walk, without a stop.",
+        "On stations and in colonies nothing catches any more when a lamp goes on, somebody comes in or your ship is being mended.",
+        "Everything looks as it did.",
+      ],
+    }],
+  },
+  // Game/Space/yearsGoing.css
+  {
+    id: "2027-01-months-in-space-to-read",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "While time passes in space you can read what happens",
+        items: [
+          "When a month or more in space goes by, the box with the month and the news stands in the middle of the map. It used to lie half behind a card.",
+          "On a phone it stands under the date. There it could not be seen at all.",
+        ],
+      },
+    ],
+  },
+  // Game/Space/zoom/zoomView.js berthOf
+  {
+    id: "2027-01-weapons-keep-their-place",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Your superweapons keep their place",
+        items: [
+          "When you send one of your superweapons off, the others beside that star stay where they are. They used to jump to its other side.",
+          "One that comes to a star takes a free place beside it.",
+          "Close to a world you can press all of the middle of a superweapon to pick it. Before, only a small spot of it worked.",
+        ],
+      },
+    ],
+  },
+  // Game/AI/main.jsx (withoutFiledNote); PoliticalMap/paint.js; useEscape.js, time.jsx.
+  {
+    id: "2026-12-a-clean-start",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "A new life starts with a clean record",
+      items: [
+        "What you fill in on the first form is written down once. It was filed a second time as if you had typed it, and the record of changes began every new game with \"Not saved\".",
+        "On the map, the name of the country you live in no longer stands across the name of the country beside it.",
+        "Escape closes Events too, after whatever you opened last.",
+        "In the Timeline, Go stays grey for a number of days that isn't more than none.",
+      ],
+    }],
+  },
+  // Game/Space/walk/outdoors.js, walk/strewn.js, open/tiles.js levelAt, open/glacier.js, runtime/space/age/homeLandings.js.
+  {
+    id: "2027-01-stones-and-shores",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Stones, seas and ice sit right on other planets",
+      items: [
+        "Stones on slopes lie in the ground. Before, many of them stuck out with one side in the air.",
+        "Worlds with one great sea: every landing place is on dry land now. Some lay under water, and your ship hung over the waves there. A colony or ship you had at such a place moves with it.",
+        "The sea no longer climbs the foot of steep cliffs in bright green patches.",
+        "On steep ice the bare ice ends raggedly in the snow, not in dark teeth and diamonds.",
+      ],
+    }],
+  },
+  // The stand-in of the Editor made ready beforehand is not seen
+  {
+    id: "2026-12-no-stranger-in-the-editor",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Nobody else stands in for them",
+      items: [
+        "When you opened the Editor for somebody in your game, a woman in a green dress could stand there under their name until they were loaded. Now you see nobody until the right person is dressed.",
+        "On a slow connection, \"Getting them dressed\" stays on the screen until they are there. It used to go away after nine seconds and leave you with an empty room.",
+      ],
+    }],
+  },
+  // SceneMaker/js/people/heads.js STUBBLE (docs/integration/heads/light-stubble.md).
+  {
+    id: "2027-01-light-stubble",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Stubble in the colour of light hair",
+      items: [
+        "Men with white, grey or blond hair have real stubble now: single short hairs with the skin between them, instead of a pale patch round the mouth and chin. Dark stubble and longer beards are as they were.",
+      ],
+    }],
+  },
   // Report 281: SceneMaker/js/page/extras.js asNow.
   {
     id: "2027-01-parts-as-they-are",
