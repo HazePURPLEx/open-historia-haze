@@ -215,7 +215,7 @@ export const createWild = ({ all, place, bars }) => {
     holds.position.set(now.x, first || Math.abs(holds.position.y - now.y) > 6 ? now.y : holds.position.y + (now.y - holds.position.y) * ease(6, dt), now.z); holds.quaternion.setFromAxisAngle(UP, actor.turn).multiply(tilt.setFromAxisAngle(where.set(1, 0, 0), -Math.atan(actor.climbs) * 0.85)).multiply(spin.setFromAxisAngle(where.set(0, 0, 1), actor.leans));
     if (actor.aloft < 1) holds.quaternion.premultiply(tilt.setFromUnitVectors(UP, where.set(-actor.on.sx * (1 - aloft), 1, -actor.on.sz * (1 - aloft)).normalize()));
     if (sitting && d < one.how.shy + long * 0.3) { const { phase } = hunt(row.herd); if (phase > round.sat && phase < round.leaves) sooner.set(row.herd, (sooner.get(row.herd) || 0) + round.leaves - phase); }
-    const fine = d < long * 7 ? 0 : d < long * 28 ? 1 : 2; if (actor.fine !== fine) { actor.fine = fine; actor.mesh.geometry = one.it.fine[fine]; } const down = actor.aloft < 0.5;
+    const fine = d < long * 7 ? 0 : d < long * 28 ? 1 : 2; if (actor.fine !== fine) { actor.fine = fine; actor.mesh.geometry = actor.shade.geometry = one.it.fine[fine]; } const down = actor.aloft < 0.5;
    
     actor.gait.pose(dt, { speed: down ? 0 : actor.speed / actor.k, turn: down ? spun : 0, aloft: actor.aloft, floor: down && d < 60 ? land.height : null, flown: actor.flown, flaps: actor.flaps, dives: actor.dives });
   };
@@ -274,7 +274,7 @@ export const createWild = ({ all, place, bars }) => {
     const looks_ = d < 13 ? Math.max(-1, Math.min(1, short(Math.atan2(dx, dz) - faces(one, actor)))) : 0; actor.look += (looks_ - actor.look) * ease(2, dt);
     const { holds, on } = actor, over = how.over || 0, y = flat(actor, actor.x, actor.z) + (over ? over * (1 + 0.12 * Math.sin(seconds * 0.7 + row.id)) : 0); holds.position.set(actor.x, holds.position.y && Math.abs(holds.position.y - y) < 1 ? holds.position.y + (y - holds.position.y) * ease(8, dt) : y, actor.z);
     if (!over) tilt.setFromUnitVectors(UP, where.set(-on.sx, 1, -on.sz).normalize()); else tilt.identity(); holds.quaternion.slerp(tilt.multiply(spin.setFromAxisAngle(UP, faces(one, actor))), d < 0 ? 1 : ease(9, dt));
-    const fine = d < actor.long * 7 ? 0 : d < actor.long * 28 ? 1 : 2; if (actor.fine !== fine) { actor.fine = fine; actor.mesh.geometry = one.it.fine[fine]; }
+    const fine = d < actor.long * 7 ? 0 : d < actor.long * 28 ? 1 : 2; if (actor.fine !== fine) { actor.fine = fine; actor.mesh.geometry = actor.shade.geometry = one.it.fine[fine]; }
     if (actor.breath) actor.breath.value += dt * (actor.speed ? 1.5 : 1); if (!actor.gait) { actor.moves.value += dt * (actor.speed ? 1 : 0.6); return; } actor.late += dt; if (d > 90 && actor.late < 0.07) return;
     actor.gait.pose(actor.late, { speed: actor.speed / actor.k, turn: turns, looks: actor.look, floor: d < 60 && !over ? land.height : null }); actor.late = 0;
   };
