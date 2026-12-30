@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as THREE from "three";
 import { createFlight, SHIPS, step as fly } from "../fly/flight.js";
-import { between, byItself, CLEAR, createWay, FOOT, goesDown, headingOf, highOf, liftOff, moveTo, placesOn, scaleAt, setDown, siteOn, spotUnder, standAt, step, upAt } from "./way.js";
+import { between, byItself, CLEAR, createWay, FOOT, goesDown, hangOver, headingOf, highOf, liftOff, moveTo, placesOn, roomNear, scaleAt, setDown, siteOn, spotUnder, standAt, step, upAt } from "./way.js";
 
 const V = (...at) => new THREE.Vector3(...at), dt = 1 / 60, MARS = { lng: -39.6, lat: 22.9, r: 532, km: 3390 / 532, low: 20 }, open = { ground: () => 0, stands: () => 0, wet: () => false, pads: [] };
 const headed = (from, to) => new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(from, to, V(0, 1, 0)));
@@ -91,4 +91,8 @@ test("flying level he is never much faster than on his way down, and goes on int
 });
 test("a ship that was left standing stands there again, its nose the same way", () => {
   const site = siteOn(MARS), state = above(site, V(40, 30, -20)); state.over = 30; const spot = spotUnder(state, open); standAt(state, spot, 125); assert.equal(state.stage, "landed"); assert.ok(Math.abs(headingOf(state) - 125) < 1e-6); const { x, z } = state.at; run(state, {}, 2); assert.deepEqual([state.at.x, state.at.z], [x, z]); liftOff(state); run(state, {}, 20); assert.ok(state.stage === "air" && state.over > 60);
+});
+test("where the land under a ship that was left standing has become a sea, the nearest dry place is found, or it hangs level", () => {
+  const site = siteOn(MARS), state = above(site, V(40, 30, -20)), sea = { ...open, wet: (x) => x < 900 }; state.over = 30; assert.equal(spotUnder(state, sea), null); const spot = roomNear(state, sea); assert.ok(spot && spot.x > 900 && Math.hypot(spot.x - 40, spot.z + 20) < 1500, JSON.stringify(spot));
+  assert.equal(roomNear(state, { ...open, wet: () => true }), null); hangOver(state, 70); assert.ok(Math.abs(headingOf(state) - 70) < 1e-6); const up = V(0, 1, 0).applyQuaternion(state.turn); assert.ok(up.y > 0.999999); assert.equal(state.stage, "air");
 });
