@@ -53,6 +53,19 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // window/ReadFirst.jsx, power/PowerScreen.jsx, power/AreaPart.jsx, character.jsx, YourWeek.jsx.
+  {
+    id: "2027-01-way-to-the-events",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "One press to the events you haven't read",
+      items: [
+        "Power, an area on the map and your politics wait until you have read the latest events. They now have a button that opens them.",
+        "In the money of your week, small sums that came in stand under In and small sums that went out under Out. They were one line under Out.",
+      ],
+    }],
+  },
   // UpdateNotice.jsx, UpdateHistory.jsx, ventures.jsx's forecast, character.jsx's studies.
   {
     id: "2027-01-news-in-the-games-look",
