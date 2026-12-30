@@ -1,5 +1,5 @@
 // How a whole head (heads.js) sits on the body as it is now: its neck led onto our skin, its bones, its sliders. Pure numbers, no three.js, so that what takes long can be done beside the page (opened.js).
-import { reshape } from "./head-shape.js"; import { BUILD, across } from "./build.js";
+import { atOnce } from "./steps.js"; import { reshape } from "./head-shape.js"; import { BUILD, across } from "./build.js";
 
 const hold = (v) => Math.min(1, Math.max(0, v)), soft = (a, b, x) => { const k = hold((x - a) / (b - a)); return k * k * (3 - 2 * k); };
 // Files measure in half the distance between the eyes (u). UNIT: how much that is on somebody 168 cm tall (a woman) or 180 (a man); CHIN: how far below the neck's last joint the chin is.
@@ -23,7 +23,9 @@ export const neckOf = (pos, tri, low, high, x0, z0, most = .11) => {
 
 /** The head on this body as it is now: { pos, si, sw (every corner, on the body's own bones), lies (the places of the face, in the head's own space), sunk(y, x) } and what was cut where.
     Nothing of the face changes: only the neck, below the jaw, is led onto the skin of ours. `hung`: the bones of the last time, where only the shape has changed a little. `shape`: our face's sliders as they are set on this head (head-shape.js); `turn` is how each corner faces; `low`: how much it is neck, and goes over into the body's (colour, light, depth), and none of the face. */
-export const fitHead = (figure, head, hung = null, shape = null) => {
+export const fitHead = (...of) => atOnce(fitting(...of));
+/** The same a little at a time: next() until it is done. */
+export const fitting = function* (figure, head, hung = null, shape = null) {
   const { data: H } = head, { meta } = H, f = figure, B = f.data.meta.bones, J = (n) => { const o = B.indexOf(n) * 6; return [f.joints[o], f.joints[o + 1], f.joints[o + 2]]; }, k = (1 + .35 * (f.inner - TALL[meta.who])) * f.grown, unit = UNIT[meta.who] * k * (meta.size ?? 1), down = (.25 - meta.at.chin[1]) * unit / k, own = ["neck01", "neck02", "neck03", "head"], [n1, n2, n3, hd] = own.map(J), tall = (hd[1] - n1[1]) / .108;
   const cut = n1[1] + CUT * tall, band = BAND * tall, fade = FADE * tall, eye = hd[1] + (down - CHIN) * k, lift = head.mixed ? LIFT[meta.who] * k : 0, D = f.data, near = [];
   // (a very thick neck runs out into the shoulders before it: then as far out as that skin goes, or it stands round the head's as a step)
@@ -48,7 +50,7 @@ export const fitHead = (figure, head, hung = null, shape = null) => {
     return Array.from({ length: m }, (_, j) => [far[j], near[which[j]]]);
   };
   for (let i = 0; i < n; i++) {
-    const o = i * 3; let x = H.pos[o] * unit, y = H.pos[o + 1] * unit + eye, z = H.pos[o + 2] * unit; const face = i >= (H.skinned ?? n) ? 1 : jaw(y, z + .012), r = Math.hypot(x, z); y = i >= (H.skinned ?? n) ? y + lift : up(y, z);
+    if (i % 256 === 0) yield; const o = i * 3; let x = H.pos[o] * unit, y = H.pos[o + 1] * unit + eye, z = H.pos[o + 2] * unit; const face = i >= (H.skinned ?? n) ? 1 : jaw(y, z + .012), r = Math.hypot(x, z); y = i >= (H.skinned ?? n) ? y + lift : up(y, z);
     if (y < top + fade && y > cut - .03 && r < .09 * k) {
       // (it leaves our skin the way that was going, and comes round into hers: a corner there shows in the outline, beside the shoulders most)
       const a = Math.atan2(x, z), t = hold((y - from) / (top - from)), base = y < from ? neck(a, y) : neck(a, from), go = y < from ? 0 : ringed(a) - base, goes = (neck(a, from) - neck(a, from - fade * .4)) / (fade * .4) * (top - from), way = go < 0 ? Math.min(0, Math.max(3 * go, goes)) : Math.max(0, Math.min(3 * go, goes));
@@ -66,9 +68,10 @@ export const fitHead = (figure, head, hung = null, shape = null) => {
     let left = 255; l.forEach(([b, w], j) => { const v = j === l.length - 1 ? left : Math.min(left, Math.round(w / all * 255)); si[i * 4 + j] = b; sw[i * 4 + j] = v; left -= v; }); if (left) sw[i * 4] += left;
   }
   const lies = Object.fromEntries(Object.entries(meta.at).map(([name, [x, y, z]]) => [name, [x * unit, y * unit + eye + lift - hd[1], z * unit + z0 - hd[2]]]));
-  let turn = shape && reshape(D, H, shape, pos, lies, hd, k);   // (the sliders set on this head)
+  yield; let turn = shape && reshape(D, H, shape, pos, lies, hd, k);   // (the sliders set on this head)
   // the neck of a face put together is drawn out, and there are few corners in it: it is turned straight outwards, evenly, or what looked down under the chin is dark in streaks
   if (H.nor && lift) { turn ??= Int8Array.from(H.nor); for (let i = 0; i < n; i++) { const o = i * 3, w = plain[i] / 255; if (!w) continue; const x = pos[o], z = pos[o + 2] - z0, r = Math.hypot(x, z) || 1, v = [x / r, -.12, z / r].map((a, c) => a * w + turn[o + c] / 127 * (1 - w)), l = Math.hypot(...v) || 1; for (let c = 0; c < 3; c++) turn[o + c] = Math.round(v[c] / l * 127); } }
+  yield;
   // near the cut it is turned as the skin of the body there is, or the light would stop at the edge
   if (H.nor) { turn ??= Int8Array.from(H.nor); for (const [i, w, on] of ties) { const o = i * 3, v = [0, 0, 0]; for (const [b, e] of on) for (let c = 0; c < 3; c++) v[c] += f.nor[b * 3 + c] * e; const l = Math.hypot(...v); if (l < .1) continue; for (let c = 0; c < 3; c++) v[c] = v[c] / l * w + turn[o + c] / 127 * (1 - w); const m = Math.hypot(...v) || 1; for (let c = 0; c < 3; c++) turn[o + c] = Math.round(v[c] / m * 127); } }
   return { pos, si, sw, ties, low, lies, cut, fade, band, unit, z0, half, turn, round: neckOf(pos, H.I, cut, cut + fade * 3, 0, z0, most), ...(H.skull && { skull: H.skull }) };   // (`round`: how far out this neck is, where the two go over into each other, and just above)

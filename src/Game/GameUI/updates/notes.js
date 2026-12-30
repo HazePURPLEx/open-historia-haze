@@ -53,6 +53,125 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Report 281: SceneMaker/js/page/extras.js asNow.
+  {
+    id: "2027-01-parts-as-they-are",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Your own parts are kept as you made them",
+      items: [
+        "In the Editor, Keep it now keeps a part with the colour you just picked and the corners you just pulled. They were lost when you used it again.",
+        "Copy does the same.",
+      ],
+    }],
+  },
+  // SceneMaker/js/move/mover.js, move/pair.js, people/people.js, people/steps.js, page/page.js.
+  {
+    id: "2027-01-dressed-smoothly",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "People get dressed without holding up the game",
+      items: [
+        "In Make a scene, the page no longer catches while the small pictures of Talk, Hug, Dance and Kiss are drawn of the two of you.",
+        "Wherever people appear, in the Editor, on a station or in a town, their clothes, hair and faces are put on in smaller steps, so that the game goes on meanwhile.",
+        "Everybody looks as they did.",
+      ],
+    }],
+  },
+  {
+    id: "2026-12-called-by-any-name",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Called by any name",
+        items: [
+          "The United States, the UK, Holland: a country is now the same country however your Advisor or the story writes it. An army you sent against \"the United States\" could stay at home before.",
+          "Standing to lead \"the Labour Party\" no longer founds a second Labour Party.",
+          "What happens in \"the North East\" or in \"Yorkshire, United Kingdom\" is felt there, and in the whole country.",
+          "On the Net, \"banks and power\" are both of them, and religions find \"Leeds, United Kingdom\" on the map.",
+          "What you do for a side in secret stays secret when your Advisor writes \"Yes.\" with a full stop.",
+        ],
+      },
+    ],
+  },
+  // Game/PoliticalMap/PoliticalMap.jsx BARS, alongRow; whereLeft.js startOver; runtime/space/age/worthNow.js gainsSaid; governmentPortfolio.css.
+  {
+    id: "2026-12-names-clear-of-the-bars",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "The map opens where there is something to see",
+      items: [
+        "Left on a street of the Atlas, your game opened the next time as an empty sheet of one colour. Now it opens from high enough to see the towns round you.",
+        "The names of countries and towns are no longer written through the bars at the top and the bottom.",
+        "Where the row with People, Economy and Wars is too long for a small window, the mouse wheel moves it.",
+        "What your research does for your companies, your army and your Workshop says the same figure there as under Science, Found. It counted only a part of it before.",
+        "On a phone, a large Fortune under Projects is no longer broken over two lines.",
+        "One of a thing is said as one: 1 month, 1 vote, 1 soldier.",
+      ],
+    }],
+  },
+  // The rest of what-is-sold-is-paid: runtime/amounts.js scoreSaid.
+  {
+    id: "2026-12-ratings-as-told",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Ratings count as they are told",
+      items: [
+        "A director the story rates 5 out of 5 is a 5. Before, some ways of writing it made them a 3.",
+      ],
+    }],
+  },
+  // Game/Space/weapons/mover.js, runtime/space/age/weapons.js weaponOrders.
+  {
+    id: "2027-01-to-the-regions",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Get to the regions with the Scythe and the Long Stone",
+        items: [
+          "Once a superweapon stands by a world, press that world again and the map goes there. It used to do nothing.",
+          "There you press the region the Scythe or the Long Stone should strike.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "2026-12-as-old-as-you-said",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "A child is as old as you said",
+        items: [
+          "A child of six you take in is six. Before, a child told with an age or only a year of birth was written down as born that very day.",
+          "The same goes for \"born in June 2013\", \"six months old\" and \"three weeks ago\".",
+          "A child whose birthday is already known keeps it.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "2026-12-every-morning",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Every morning is every morning",
+        items: [
+          "A routine you do \"every morning\" or \"every evening\" now counts each day. It was taken for once a week, so it built a seventh of what it should.",
+          "Every other Sunday, every two weeks, the first Sunday of the month, the 1st of each month and quarterly now fall on those days.",
+          "\"Every night except Sunday\" leaves the Sunday out.",
+          "A routine that begins next Monday begins next Monday, not at once.",
+        ],
+      },
+    ],
+  },
   {
     id: "2026-12-who-stays-in-the-white-house",
     kind: "minor",
