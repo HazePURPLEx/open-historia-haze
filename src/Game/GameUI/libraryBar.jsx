@@ -302,6 +302,19 @@ const ButtonIcon = ({ kind, size = 15, strokeWidth = 1.9 }) => {
           <path d="m9 7 8 5-8 5z" fill="currentColor" stroke="none" />
         </svg>
       );
+    case "deleted":
+      return (
+        <svg aria-hidden="true" {...common}>
+          <path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l.9 12.5h9.2L17.5 7M10.2 10.8v5M13.8 10.8v5" />
+        </svg>
+      );
+    case "recent":
+      return (
+        <svg aria-hidden="true" {...common}>
+          <circle cx="12" cy="12" r="8" />
+          <path d="M12 7.5V12l3 2" />
+        </svg>
+      );
     case "archive":
       return (
         <svg aria-hidden="true" {...common}>
@@ -520,6 +533,7 @@ const inputStyle = {
 
 const textareaStyle = {
   ...inputStyle,
+  fontFamily: "inherit",
   minHeight: "8rem",
   resize: "vertical",
 };
@@ -1249,10 +1263,11 @@ const GameCard = ({ active, busy, game, onActivate, onArchive, onClone, onDelete
                   style={touchFit({
                     ...themeButtonStyle,
                     background: "rgba(255,255,255,0.06)",
-                    flex: 1,
+                    flex: "1 0 auto",
                     fontSize: "0.78rem",
                     minHeight: "2rem",
                     padding: "0 0.6rem",
+                    whiteSpace: "nowrap",
                   }, touch)}
                   title={"Move back into your library"}
                   type="button"
@@ -1269,10 +1284,11 @@ const GameCard = ({ active, busy, game, onActivate, onArchive, onClone, onDelete
                       background: "rgba(127,29,29,0.34)",
                       borderColor: "rgba(248,113,113,0.28)",
                       color: "#fecaca",
-                      flex: 1,
+                      flex: "1 0 auto",
                       fontSize: "0.78rem",
                       minHeight: "2rem",
                       padding: "0 0.6rem",
+                    whiteSpace: "nowrap",
                     }, touch)}
                     type="button"
                   >
@@ -1318,7 +1334,7 @@ const MenuRow = ({ action, children, description, emptyText, icon, title, layout
           {cards[0]}
         </div>
       ) : (
-        <div className={layout === "recent" ? "oh-menu-recent-strip" : undefined} style={isMobile
+        <div className={layout === "recent" ? "oh-menu-recent-strip" : undefined} style={layout === "recent" ? undefined : isMobile
           ? { display: "flex", gap: "0.9rem", overflowX: "auto", paddingBottom: "0.35rem", scrollbarWidth: "thin" }
           : { display: "grid", gap: "1rem", gridTemplateColumns: LIBRARY_GRID_TEMPLATE }}>
           {children}
@@ -1345,7 +1361,7 @@ const DeletedCard = ({ busy, entry, onRestore, touch }) => (
   <div
     style={{
       ...themeSurfaceStyle,
-      borderRadius: "24px",
+      borderRadius: "8px",
       display: "flex",
       flex: `0 0 ${SHELF_CARD_WIDTH}`,
       flexDirection: "column",
@@ -1441,7 +1457,7 @@ const RecentlyDeletedRow = ({ kind, onChanged, trash }) => {
           </button>
         )}
         description={confirmEmpty ? question : description}
-        icon="🗑️"
+        icon={<ButtonIcon kind="deleted" />}
         title="Recently deleted"
       >
         {entries.map((entry) => (
@@ -1489,7 +1505,7 @@ const LibraryCollection = ({ children, controls, description, emptyText, title, 
       </div>
       {hasChildren ? (
         <div className={kind==="game"?"oh-menu-campaign-list":"oh-menu-scenario-grid"}>
-          {kind==="game" && <div className="oh-menu-campaign-list-header" aria-hidden="true"><span>Country</span><span>Scenario</span><span>Date</span><span>Round</span><span/></div>}
+          {kind==="game" && <div className="oh-menu-campaign-list-header" aria-hidden="true"><span>Playing as</span><span>Scenario</span><span>Date</span><span>Round</span><span/></div>}
           {children}
         </div>
       ) : (
@@ -3678,6 +3694,8 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
   // When set, the country picker refines the country of this already-active game
   // (the Apply-&-Play flow) instead of creating a brand new game.
   const [playGameId, setPlayGameId] = useState(null);
+  // (Where a person is all one can start as, the window is as tall as that form, not as the map of countries.)
+  const formOnly = !playGameId && pickerStartOptions.length === 1 && pickerStartOptions[0] === "person";
   // Step two of the new-game dialog: the chosen country waits here while the
   // player picks a difficulty.
   const [difficultyPick, setDifficultyPick] = useState(null);
@@ -4464,6 +4482,7 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
               keyboard came up for the search box, and squeezed its map
               (mobileUi.js SCREEN_HEIGHT). */}
           <div
+            className="oh-menu-face"
             onClick={(e) => e.stopPropagation()}
             style={{
               ...themeSurfaceStyle,
@@ -4471,15 +4490,14 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
               border: "1px solid rgba(255,255,255,0.14)",
               boxShadow: "0 24px 64px rgba(0,0,0,0.85), 0 0 0 1px rgba(255,255,255,0.06)",
               borderRadius: 18,
-              width: difficultyPick ? "min(460px, 92vw)" : isMobile ? "min(640px, 94vw)" : "min(1120px, 95vw)",
+              width: difficultyPick ? "min(460px, 92vw)" : formOnly ? "min(640px, 94vw)" : isMobile ? "min(640px, 94vw)" : "min(1120px, 95vw)",
               maxHeight: isMobile ? `calc(${SCREEN_HEIGHT} - 1.5rem - ${SAFE_TOP} - ${SAFE_BOTTOM})` : "88vh",
-              height: isMobile || difficultyPick ? undefined : "min(720px, 86vh)",
+              height: isMobile || difficultyPick || formOnly ? undefined : "min(720px, 86vh)",
               marginTop: isMobile ? "0.75rem" : undefined,
               display: "flex",
               flexDirection: "column",
               padding: isMobile ? "1rem" : "1.25rem 1.5rem",
               color: "#fff",
-              fontFamily: "sans-serif",
               overflow: difficultyPick ? "visible" : isMobile ? "auto" : "hidden",
             }}
           >
@@ -4750,7 +4768,7 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
           >
             <div
               onClick={(event) => event.stopPropagation()}
-              style={{ ...themeSurfaceStyle, borderRadius: 16, color: "#fff", fontFamily: "sans-serif", padding: "1.1rem", width: "min(430px, 92vw)" }}
+              className="oh-menu-face" style={{ ...themeSurfaceStyle, borderRadius: 16, color: "#fff", padding: "1.1rem", width: "min(430px, 92vw)" }}
             >
               <div style={{ fontSize: "1rem", fontWeight: 800 }}>This game's scenario isn't here</div>
               <div style={{ color: "rgba(255,255,255,0.62)", fontSize: "0.82rem", lineHeight: 1.5, margin: "0.5rem 0 1rem" }}>
@@ -4827,7 +4845,7 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
               data-testid="bypass-limit-warning"
               onClick={(event) => event.stopPropagation()}
               role="dialog"
-              style={{ ...themeSurfaceStyle, borderRadius: 16, color: "#fff", fontFamily: "sans-serif", padding: "1.1rem", width: "min(430px, 92vw)" }}
+              className="oh-menu-face" style={{ ...themeSurfaceStyle, borderRadius: 16, color: "#fff", padding: "1.1rem", width: "min(430px, 92vw)" }}
             >
               <div style={{ fontSize: "1rem", fontWeight: 800 }}>Longer prompts</div>
               <div data-no-translate style={{ color: "rgba(255,255,255,0.86)", fontSize: "0.86rem", fontWeight: 700, marginTop: "0.35rem", overflowWrap: "anywhere" }}>
@@ -4869,7 +4887,7 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
               aria-modal="true"
               onClick={(event) => event.stopPropagation()}
               role="dialog"
-              style={{ ...themeSurfaceStyle, borderRadius: 16, color: "#fff", fontFamily: "sans-serif", padding: "1.1rem", width: "min(430px, 92vw)" }}
+              className="oh-menu-face" style={{ ...themeSurfaceStyle, borderRadius: 16, color: "#fff", padding: "1.1rem", width: "min(430px, 92vw)" }}
             >
               <div style={{ fontSize: "1rem", fontWeight: 800 }}>Replace your changes?</div>
               <div data-no-translate style={{ color: "rgba(255,255,255,0.86)", fontSize: "0.86rem", fontWeight: 700, marginTop: "0.35rem", overflowWrap: "anywhere" }}>
@@ -4930,14 +4948,13 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
           page by name. */}
       <Presence open={menuOpen}>
         <div inert={debugOpen||undefined}
-          className="oh-main-menu"
+          className="oh-main-menu oh-menu-face"
           style={{
             background:
               "var(--oh-ui-bg, #0f0f11)",
             color: "#fff",
             display: "flex",
             flexDirection: isMobile ? "column" : "row",
-            fontFamily: "sans-serif",
             inset: 0,
             position: "fixed",
             zIndex: 10046,
@@ -5123,7 +5140,7 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
             ) : (
               <>
                 {recentScenarios.length > 0 && (
-                  <MenuRow description="The scenarios behind your latest games and edits." icon="🕐" title="Recently Used" layout="recent">
+                  <MenuRow description="The scenarios behind your latest games and edits." icon={<ButtonIcon kind="recent" />} title="Recently Used" layout="recent">
                     {recentScenarios.slice(0,3).map((scenario) => (
                       <ScenarioCard
                         compact

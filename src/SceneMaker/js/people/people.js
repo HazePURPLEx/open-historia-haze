@@ -8,7 +8,7 @@ import { alongJaw, beardGeometry, beardLength, faceBeard, fitBeard, fitWhole, st
 import { skinMaterial, HIDES, clothMaterial, eyeMaterial, lashMaterial, hairMaterial, metalMaterial, glassMaterial, hairShadow, clothShadow, shadowMaterials, underSkirt, picture, flat, FABRICS, PATTERNS } from "./materials.js";
 import { glasses, faceOf, earrings, clasp } from "./extras.js"; import { jewels } from "./jewels.js"; import { edgeOf, tuckedAway, gathered, IN_CODE, METALS, SMALL, made, skullOf, underHat, underHood } from "./wear.js";
 import { createPress, pressOn } from "../move/press.js"; import { openPart } from "../parts/real.js";
-import { aside, atNape, throughNeck } from "./drape.js"; import { beside, laying, readyBeside } from "./laying.js"; import { closer, overBelt, slanting, above, hoodOf, movedOut, placesOn, belowCuff, easeOut, endAt, hidden, inside, intoBoot, intoCuff, hanging, intoSkirt, laidWith, movesWith, calmed, pairUp, rims, sharing, skirtLap, weighed, wholePieces, slitShut, slitSat, slitUnder, intoBand, evenly } from "./layers.js";
+import { aside, throughNeck } from "./drape.js"; import { beside, laying, readyBeside } from "./laying.js"; import { closer, overBelt, slanting, above, hoodOf, movedOut, placesOn, belowCuff, easeOut, endAt, hidden, inside, intoBoot, intoCuff, hanging, intoSkirt, laidWith, movesWith, calmed, pairUp, rims, sharing, skirtLap, weighed, wholePieces, slitShut, slitSat, slitUnder, intoBand, evenly } from "./layers.js";
 import { unpackSculpt } from "./sculpt.js"; import { between, plainFar, rounded } from "./round.js"; import { Clay, patchOf, withPatch } from "./clay.js";
 import { layMix, onPillow } from "./pillow.js"; import { pictured, WHOLE_HEADS, soundHead, openHead, headFrom, jawOf, fitHead, underHead, slimOn, hatOn, headGeometry, headMaterial, headShadow, openMouth, lookOf, paintHead, seat } from "./heads.js"; import { mixName, mixOf, wornMix } from "./mixed.js"; import { createMixing } from "./mixing.js"; import { toLay } from "./head-shape.js"; import { jawFor } from "./mouth.js"; import { again, spare } from "./spare.js";
 import { bandsOn, dyeOf, dyeOn, limbsOf, mendStrips, newBands, packBands } from "./strips.js";
@@ -151,10 +151,12 @@ class Person {
     const s = typeof L.sculpt === "string" ? L.sculpt : "", f = this.figure; if (s === (this.sculpted ?? "")) return false;
     this.sculpted = s; f.sculpt = s ? unpackSculpt(s, f.n, f.n + (this.patch?.pts.length || 0)) : null; return true;
   }
+  /** How high the shoes among `got` lift them, before they are on. */
+  #heels(got) { const f = this.figure, shoes = (got.find(([slot, , g]) => slot === "shoes" && g)?.[2] ?? this.worn.shoes)?.data.meta; f.lift = shoes?.lift ?? 0; f.heel = shoes?.heel ?? 0; f.bends = Boolean(shoes?.bends); }
   /** Somebody else in their place, all of whose things are here (`got`, as setLook has them): what the last one wore comes off, and the body is made once for the new one's head, face and heels. What they wear is put on after it. */
   #anew(got, own, head) {
     const f = this.figure; this.#from(this.look); for (const [slot, key, g] of got) if ((g || key === "none") && this.worn[slot]?.key !== key) { this.#off(slot); if (slot === "hair") this.#dropOld(); }
-    const shoes = (got.find(([slot, , g]) => slot === "shoes" && g)?.[2] ?? this.worn.shoes)?.data.meta; f.lift = shoes?.lift ?? 0; f.heel = shoes?.heel ?? 0; f.bends = Boolean(shoes?.bends);
+    this.#heels(got);
     this.shape = this.next; this.shapedAt = -9999; if (!this.#ownHead(own, head)) { this.turning = true; this.setShape(this.shape); this.turning = false; } if (this.whole) this.whole.shaped = JSON.stringify(this.look.heads?.[own]?.shape ?? null);
   }
   /** One of his own heads (look.head, heads.js) in the place of ours, hair and all; null: ours again. The body takes its skin. */
@@ -395,15 +397,17 @@ class Person {
     const turn = this.turn = {}, bring = (slot, key, tries = 3) => this.lib.garment(this.who, key).then(async (g) => { const wait = !whole && !g.tie && breath(); if (wait) { await wait; if (!this.gone) this.#tied(g, key); } return [slot, key, g]; }).catch((e) => tries > 1 && slot === "under" ? bring(slot, key, tries - 1) : (console.warn("people:", key, e.message), [slot, key, null]));
     const on = Promise.all(Object.entries(want).map(([slot, key]) => key === "none" ? [slot, key, null] : bring(slot, key))).then(async (got) => {
       const head = whole_ && await whole_; if (this.gone) return; if (this.turn !== turn) return this.settled; const unseen = !this.root.visible;
-      if (head && !head.data.meta.bald) got = got.map((g) => (g[0] === "hair" ? ["hair", "none", null] : g)); if (this.next) this.#anew(got, own, head); { const on = head && L.heads?.[own], now = JSON.stringify(on?.shape ?? null); if (!this.#ownHead(own, head) && head && now !== this.whole.shaped) this.#reface(); if (head) this.whole.shaped = now; this.skin.userData.u.tone.value.copy(head ? paintHead(this.whole.mesh.material, head, on ?? {}) : new Color(hexOf(SKINS, L.skin, d.skin))); this.#scales(head); }   // (a head that can't be had: our own face, and the choice is kept)
+      // (While nobody sees them yet: one thing at a time. True: they are gone or somebody else by now.)
+      const past = async () => { const wait = unseen && breath(); if (wait) await wait; return this.gone || this.turn !== turn; }, instead = () => (this.gone ? undefined : this.settled);
+      if (head && !head.data.meta.bald) got = got.map((g) => (g[0] === "hair" ? ["hair", "none", null] : g)); if (this.next) this.#anew(got, own, head); { const on = head && L.heads?.[own], now = JSON.stringify(on?.shape ?? null); const f = this.figure, stood = [f.lift, f.heel, f.bends]; if (unseen) this.#heels(got); /* (their shoes are known already: the body is made once with the new head on, not again for its heels) */ if (!this.#ownHead(own, head)) { [f.lift, f.heel, f.bends] = stood; if (head && now !== this.whole.shaped) this.#reface(); } if (head) this.whole.shaped = now; this.skin.userData.u.tone.value.copy(head ? paintHead(this.whole.mesh.material, head, on ?? {}) : new Color(hexOf(SKINS, L.skin, d.skin))); this.#scales(head); if (head && await past()) return instead(); }   // (a head that can't be had: our own face, and the choice is kept)
       for (const [slot, key, g] of got) {
         if (key !== "none" && !g) continue;                  // it could not be fetched: what they had on stays on
         if (this.worn[slot]?.key === key) continue;
         this.#off(slot, slot === "hair" && Boolean(g) && !whole); if (g) this.#on(slot, key, g); else if (slot === "hair") this.#dropOld();
-        const wait = unseen && breath(); if (wait) { await wait; if (this.gone) return; if (this.turn !== turn) return this.settled; }   // (nobody sees them yet: one thing at a time)
+        if (await past()) return instead();
       }
       this.skin.userData.u.scalp.value = L.hair === "none" ? .34 : .5; // soles lift the whole person; the floor stays where it is
-      const lift = this.worn.shoes?.data.meta.lift ?? 0, heel = this.worn.shoes?.data.meta.heel ?? 0, bends = Boolean(this.worn.shoes?.data.meta.bends); if (lift !== (this.figure.lift ?? 0) || heel !== (this.figure.heel ?? 0) || bends !== Boolean(this.figure.bends)) { this.figure.lift = lift; this.figure.heel = heel; this.figure.bends = bends; this.setShape(this.shape); }
+      const lift = this.worn.shoes?.data.meta.lift ?? 0, heel = this.worn.shoes?.data.meta.heel ?? 0, bends = Boolean(this.worn.shoes?.data.meta.bends); if (lift !== (this.figure.lift ?? 0) || heel !== (this.figure.heel ?? 0) || bends !== Boolean(this.figure.bends)) { if (await past()) return instead(); this.figure.lift = lift; this.figure.heel = heel; this.figure.bends = bends; this.turning = true; this.setShape(this.shape); this.turning = false; if (await past()) return instead(); }   // (their hair is laid once, below, with all of it on)
       const grows = this.#bearded(); this.#seen(); this.#small(); this.#tuckIn(true); this.#small(true); this.waits = unseen; this.#drape(whole); this.waits = false;
       if (unseen) while (this.lay) { await this.lay.ended; if (this.gone) return; if (this.turn !== turn) return this.settled; }   // (nobody sees them yet: they come with their hair laid)
       this.#colour(); this.#cover(); this.#extras();
@@ -471,18 +475,17 @@ class Person {
     const step = () => { if (this.lay !== lay) return; const from = performance.now(), long = Math.min(60, Math.max(6, (from - (lay.last ?? from)) / 3)); let r; do r = lay.work.next(); while (!r.done && (whole || document.hidden || performance.now() - from < long)); lay.last = performance.now();   // (a third of what a picture takes, where pictures are slow: it would go on for seconds otherwise)
       if (r.done) { h.bones = r.value; this.#laid(lay); } else lay.timer = setTimeout(step, 0); };
     // In a worker, beside the page (laying.js). `whole`: a new head, seen with its hair laid or not at all, so no picture is taken meanwhile (`held`, page.js): the one before stays.
-    // (Short hair has nothing to lie on: that is done at once.)
-    let low = 9; for (let i = 1; i < hair.length; i += 3) if (hair[i] < low) low = hair[i]; lay.away = low < work.top + .05 ? beside(work) : null; if (lay.away) { this.held = whole && this.root.visible; lay.away.done.then((r) => { if (this.lay !== lay) return; lay.hair = r.hair; lay.rests = r.rests; h.bones = r.bones; this.#laid(lay); }, (e) => { console.warn("people: hair", e.message); lay.away = null; this.held = false; step(); }); } else step(); if (this.lay !== lay) return;
+    // (Short hair has nothing to lie on: that is done at once, or beside the page as well while nobody sees them yet.)
+    let low = 9; for (let i = 1; i < hair.length; i += 3) if (hair[i] < low) low = hair[i]; lay.away = low < work.top + .05 || (work.nape && this.waits) ? beside(work) : null; if (lay.away) { this.held = whole && this.root.visible; lay.away.done.then((r) => { if (this.lay !== lay) return; lay.hair = r.hair; lay.rests = r.rests; h.bones = r.bones; this.#laid(lay); }, (e) => { console.warn("people: hair", e.message); lay.away = null; this.held = false; step(); }); } else step(); if (this.lay !== lay) return;
     if (h.laid) this.#fit(h, true); else if (!whole) h.mesh.visible = false;
   }
   #toLay(h, on, hair, rests, top) {
     const f = this.figure, d = f.data, names = f.meta.bones, as = names.map((n, i) => (/^(upper|lower)arm|^wrist|^finger/.test(n) ? names.indexOf(`shoulder01.${n.slice(-1)}`) : i));
-    return { hair, rests, on: h.data.meta.close ? [] : [{ pos: f.pos, nor: f.nor }, ...on.map((w) => ({ pos: without(w.pos, w.data?.lip), nor: w.nor }))], /* (a close cut lies on the skin already: a shirt's collar behind it pushed it out into the air) */ top, skins: [{ pos: f.pos, I: d.si, W: d.sw }, ...on.filter((w) => w.sk).map((w) => ({ pos: w.pos, I: w.sk.I, W: w.sk.W }))], ...this.#napeOf(h, hair), as, tris: h.data.I, ...(ROUNDED.test(h.key) ? { tan: h.data.tan, nor: h.data.nor } : {}), head: names.indexOf("head"), plaited: PLAITED.test(h.key) };
+    return { hair, rests, on: h.data.meta.close ? [] : [{ pos: f.pos, nor: f.nor }, ...on.map((w) => ({ pos: without(w.pos, w.data?.lip), nor: w.nor }))], /* (a close cut lies on the skin already: a shirt's collar behind it pushed it out into the air) */ top, skins: [{ pos: f.pos, I: d.si, W: d.sw }, ...on.filter((w) => w.sk).map((w) => ({ pos: w.pos, I: w.sk.I, W: w.sk.W }))], I: h.data.si, W: h.data.sw, ...(h.data.meta.close ? { nape: this.#napeOf() } : {}), as, tris: h.data.I, ...(ROUNDED.test(h.key) ? { tan: h.data.tan, nor: h.data.nor } : {}), head: names.indexOf("head"), plaited: PLAITED.test(h.key) };
   }
-  /** The bones hair goes with before it is laid: its own, and at the nape of a close cut those of the skin it lies on, the whole head's where one is on. */
-  #napeOf(h, hair) {
-    const f = this.figure, d = f.data, own = { I: h.data.si, W: h.data.sw }; if (!h.data.meta.close) return own; const w = this.whole?.fit;
-    return atNape(hair, w ? { pos: w.pos, I: w.si, W: w.sw } : { pos: f.pos, I: d.si, W: d.sw }, own.I, own.W, f.joints[f.meta.bones.indexOf("head") * 6 + 1] + .05);
+  /** The skin a close cut lies on, the whole head's where one is on: at the nape it goes with the bones of that, and elsewhere with its own. */
+  #napeOf() {
+    const f = this.figure, w = this.whole?.fit; return { skin: w ? { pos: w.pos, I: w.si, W: w.sw } : { pos: f.pos, I: f.data.si, W: f.data.sw }, top: f.joints[f.meta.bones.indexOf("head") * 6 + 1] + .05 };
   }
   #laid(lay) {
     const { h, hung, hair, rests } = lay, g = h.mesh.geometry.attributes; this.lay = null; this.held = false; clearTimeout(lay.timer); g.position.array.set(hair); g.position.needsUpdate = true; h.rests = rests; h.lies = lay.now; h.over = lay.over; h.laid = hair.map((v, i) => v - hung[i]); g.skinIndex.array.set(h.bones.I); g.skinWeight.array.set(h.bones.W); g.skinIndex.needsUpdate = g.skinWeight.needsUpdate = true; if (h.bones.tan) { g.tan.array.set(h.bones.tan); g.normal.array.set(h.bones.nor); g.tan.needsUpdate = g.normal.needsUpdate = true; }

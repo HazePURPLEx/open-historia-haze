@@ -7,7 +7,7 @@ import { normalizeCharacter } from "./character.js";
 import { isStranger, normalizeCircle } from "./circle.js";
 import { normalizeHousehold } from "./household.js";
 import { ageSaid } from "./sceneGate.js";
-import { normalizeSchedule } from "./schedule.js";
+import { PLAN_WITH, normalizeSchedule } from "./schedule.js";
 import { ventureSuggestions } from "./ventures.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
@@ -30,6 +30,8 @@ export const planSuggestions = (world, { date = "" } = {}) => {
   const circle = normalizeCircle(world?.circle);
   const household = normalizeHousehold(world?.household);
   const schedule = normalizeSchedule(world?.schedule);
+  // (A business that is a venture of his too is offered once, among the ventures.)
+  const ventures = ventureSuggestions(world?.ventures), offered = new Set(ventures.map((what) => what.toLowerCase()));
   const groups = [
     ["Studies and work", [
       ...list(character.studies).filter((study) => !["finished", "dropped out"].includes(study.status)).flatMap((study) => [
@@ -37,13 +39,13 @@ export const planSuggestions = (world, { date = "" } = {}) => {
         { what: `Study ${study.subject || "for my course"}`, kind: "study", where: study.name },
       ]),
       ...list(character.jobs).filter((job) => !["left", "fired"].includes(job.status)).map((job) => ({ what: `Shift at ${job.name}${job.role ? ` (${job.role})` : ""}`, kind: "work", where: job.name })),
-      ...list(character.businesses).filter((business) => !["closed", "sold"].includes(business.status)).map((business) => ({ what: `Work on ${business.name}`, kind: "project" })),
+      ...list(character.businesses).filter((business) => !["closed", "sold"].includes(business.status)).map((business) => ({ what: `Work on ${business.name}`, kind: "project" })).filter(({ what }) => !offered.has(what.toLowerCase())),
     ]],
     // His ventures (runtime/ventures.js): a plan named for one is work on it, and its audience grows by it.
-    ["Ventures", ventureSuggestions(world?.ventures).map((what) => ({ what, kind: "project" }))],
+    ["Ventures", ventures.map((what) => ({ what, kind: "project" }))],
     ["Routines", schedule.entries.filter((entry) => entry.active && entry.kind === "routine").map((entry) => ({ what: entry.what, kind: "training", where: entry.where, with: entry.with }))],
     ["People", circle.people.filter((person) => person.status !== "dead" && person.status !== "missing" && person.status !== "captured" && person.group !== "secret" && !isStranger(person))
-      .map((person) => ({ what: `See ${person.name}`, kind: "social", with: person.name }))],
+      .map((person) => ({ what: PLAN_WITH.see(person.name), kind: "social", with: person.name }))],
     // Whoever his cards say he is talking to, dating or with; of the household's, those the cards say nothing else of
     // (an ex or a friend is no date: runtime/circle.js STAGES).
     ["Dates", [...circle.people.filter((person) => DATED.has(person.stage) && person.status !== "dead"), ...[...household.girlfriends, ...household.brides, ...household.lovers, ...household.contacts]
@@ -51,11 +53,11 @@ export const planSuggestions = (world, { date = "" } = {}) => {
       .filter((name, at, all) => all.findIndex((other) => other.toLowerCase() === name.toLowerCase()) === at)
       // (Never one his records say is under 18: sceneGate.js.)
       .filter((name) => ageSaid(world, name, { date }) !== "under")
-      .map((name) => ({ what: `Date with ${name}`, kind: "date", with: name }))],
+      .map((name) => ({ what: PLAN_WITH.date(name), kind: "date", with: name }))],
     // (Not those only for a scene: "Train The Grip" read as work in his workshop.)
     ["Powers", list(character.powers).filter((power) => !power.scene).map((power) => named(power.name)).filter(Boolean).map((name) => ({ what: `Train ${name}`, kind: "training" }))],
     // (Somebody he hasn't met isn't offered as one he knows, and can still be planned for: BUGS.md B-549.)
-    ["Haven't met", circle.people.filter((person) => isStranger(person) && person.status !== "dead" && person.status !== "missing" && person.status !== "captured").map((person) => ({ what: `Meet ${person.name}`, kind: "social", with: person.name }))],
+    ["Haven't met", circle.people.filter((person) => isStranger(person) && person.status !== "dead" && person.status !== "missing" && person.status !== "captured").map((person) => ({ what: PLAN_WITH.meet(person.name), kind: "social", with: person.name }))],
     ["Everyday", EVERYDAY_PLANS.map((plan) => ({ ...plan }))],
   ];
   return groups.map(([group, plans]) => ({ group, plans: plans.map((plan) => ({ where: "", with: "", ...plan })) })).filter((entry) => entry.plans.length);
