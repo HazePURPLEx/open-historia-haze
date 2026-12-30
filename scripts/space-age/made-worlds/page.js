@@ -4,7 +4,7 @@ import { residents } from "./residents.js";
 const canvas = document.getElementById("c"), rest = (ms) => new Promise((go) => { setTimeout(go, ms); });
 const KINDS = {
   before: async () => { const { createIsles } = await import("../../../src/Game/Space/walk/isles/scene.js"); return createIsles({ canvas }); },
-  made: async ({ world }) => { const [{ createMade }, { default: say }] = await Promise.all([import("../../../src/Game/Space/made/scene.js"), import(`../../../src/Game/Space/made/worlds/${world}.js`)]); return createMade({ canvas, say, worker: () => new Worker("/landWorker.js", { type: "module" }) }); },
+  made: async ({ world }) => { const [{ createMade }, { default: say }] = await Promise.all([import("../../../src/Game/Space/made/scene.js"), import(`../../../src/Game/Space/made/worlds/${world}.js`)]); const { WebGLRenderer } = await import("three"), renderer = new WebGLRenderer({ canvas, antialias: true, stencil: true, preserveDrawingBuffer: true }); return createMade({ canvas, renderer, say, worker: () => new Worker("/landWorker.js", { type: "module" }) }); },
 };
 let it = null, kind = "";
 /** Makes a world: how long it took, and the longest time the page stood still meanwhile. */
@@ -25,9 +25,14 @@ const stand = async (rows) => {
 // (Who lives in the first town's place, for a picture or for measuring: `life` seconds of it have gone by.)
 let life = null;
 const live = async ({ life: seconds, bodies = 14, simple = false }) => { const { createLife } = await import("../../../src/Game/Space/made/life.js"), town = it.land.towns.near(0, 0)[0], { x, z } = it.camera.position; if (!life) { const from = performance.now(); life = createLife({ made: it, town, here: town.places[0], bodies, people: simple ? null : residents(it) }); await life.fill(); console.info(JSON.stringify({ lifeMs: Math.round(performance.now() - from) })); } for (let n = 0; n < seconds * 15; n += 1) { life.step(1 / 15, { x, z }, it.camera); } it.shadows(); console.info(JSON.stringify({ near: life.all.filter((one) => one.near).length, said: life.spoken.map((one) => one.text) })); };
+// (`crowd`: so many of the people of a huge city, made/crowd/, after so many seconds.)
+let crowd = null; const gather = async ({ crowd: many, after = 20 }) => {
+  if (!crowd) { const [{ createCrowd }, { placeOfCity }, { default: people }] = await Promise.all([import("../../../src/Game/Space/made/crowd/crowd.js"), import("../../../src/Game/Space/made/crowd/ofCity.js"), import("../../../src/Game/Space/made/crowd/peoples/liss.js")]), t = performance.now(), place_ = placeOfCity({ city: it.say.city, besides: it.land.besides, clear: it.solid().clear, near: { x: 0, z: -240, r: 400 } }); window.crowdPlace = place_; console.info(JSON.stringify({ placeMs: Math.round(performance.now() - t), wrong: place_.wrong.length, points: place_.points.length, edges: place_.edges.length, spots: place_.spots.length, some: place_.wrong.slice(0, 12) }).slice(0, 1500)); const file = await fetch(`/space-age/made/${people.pack}`).then((got) => got.arrayBuffer()); crowd = await createCrowd({ made: it, place: place_, people, file, most: 1500, hour: 10 }); crowd.many(many); crowd.figures.all?.(true); }
+  const { x, z } = it.camera.position, t = performance.now(); for (let n = 0; n < after * 10; n += 1) crowd.step(0.1, { x, y: 0, z }); console.info(JSON.stringify({ stepMs: ((performance.now() - t) / (after * 10)).toFixed(2), used: crowd.mind.used })); crowd.show(0.03); it.all.seconds.value = crowd.mind.seconds; it.shadows();
+};
 window.shoot = async (one) => {
   if (!it || kind !== one.kind || window.of_ !== one.world) { console.info(JSON.stringify({ opened: await window.open_(one) })); window.of_ = one.world; }
-  place(one); if (one.kind === "design") for (const fill of sketch.fill) fill(); if (one.people) await stand(one.people); it.all.seconds.value = one.seconds ?? 12; if (it.settled) await it.settled(); if (one.life) { await live(one); it.shadows(); } if (one.people) it.renderer.shadowMap.needsUpdate = true; const said = it.render(); it.renderer.getContext().finish(); return { url: canvas.toDataURL("image/jpeg", 0.93), said };
+  place(one); if (one.people) await stand(one.people); it.all.seconds.value = one.seconds ?? 12; if (it.settled) await it.settled(); if (one.life) { await live(one); it.shadows(); } if (one.crowd) await gather(one); if (one.people) it.renderer.shadowMap.needsUpdate = true; const said = it.render(); it.renderer.getContext().finish(); return { url: canvas.toDataURL("image/jpeg", 0.93), said };
 };
 // The same views of any world, so that worlds can be judged side by side: from high up, from a hill's height, and as he sees it from places where one can stand. All on one sheet.
 window.views = async (world) => {
@@ -39,7 +44,4 @@ window.views = async (world) => {
   for (const [n, one] of list.entries()) { place(one); it.all.seconds.value = 12; await it.settled(); said.push({ name: one.name, at: one.eye.map(Math.round), ...it.render() }); c.drawImage(canvas, (n % 2) * W, Math.floor(n / 2) * H, W, H); }
   return { first, said, url: sheet.toDataURL("image/jpeg", 0.9) };
 };
-// (Sketches of a whole city, designs/: a world with nothing on it, and in it what the sketch puts there.)
-const sketch = {}; KINDS.design = async ({ world }) => { const [{ createMade }, { DESIGNS }, { PEARLS }] = await Promise.all([import("../../../src/Game/Space/made/scene.js"), import("./designs/designs.js"), import("./designs/kitPearl.js")]), { say, rows, lamps = 0 } = DESIGNS[world](), made = createMade({ canvas, say, worker: () => new Worker("/landWorker.js", { type: "module" }) }); for (const [name, [make, far, casts, block]] of Object.entries(PEARLS())) made.rows[name] = { name, make, far, casts, block, nets: null }; made.all.lamps.value = lamps; sketch.fill = Object.entries(rows).map(([name, list]) => { const fill = made.moving(name); return () => fill(list, list.length / 10); }); return made; };
-KINDS.big = async () => { const [{ createMade }, { BIG, bigShapes }] = await Promise.all([import("../../../src/Game/Space/made/scene.js"), import("./designs/big.js")]); return createMade({ canvas, say: BIG, shapes: bigShapes(), worker: () => new Worker("/landWorker.js", { type: "module" }) }); };
 window.it = () => it; window.life_ = () => life; window.place_ = place; window.ready = true;

@@ -1,5 +1,6 @@
 /*! Open Historia — made worlds: how high the land lies and what colour it has © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Pure: a world's description in (worlds.js), heights and colours out. The same sums run in the page and in the worker. Metres, x east and z south.
+import { createCity } from "./city.js";
 import { clamp, cloudy, hash, mix, ridged, rgb, soft, step } from "./noise.js";
 import { WILD_LAND, WILD_WHERE } from "./landWild.js";
 import { createTowns, islandOf, REACH } from "./towns.js";
@@ -67,10 +68,10 @@ export const createLand = (say) => {
     out[at] = r; out[at + 1] = g; out[at + 2] = b;
   };
   /** How far outside what is paved or stands on stilts (under 0: on it). */
-  const besides = (x, z) => { let off = 1e9; if (!say.towns) return off; for (const town of towns.near(x, z, REACH + 20)) { const lx = x - town.x, lz = z - town.z; for (const one of town.paved) off = Math.min(off, one(lx, lz)); for (const one of town.high) off = Math.min(off, one(lx, lz)); } for (const way of towns.linksNear(x, z, 12)) off = Math.min(off, way.off(x, z) - say.towns.bridge); return off; };
+  const city = say.city ? createCity(say.city, seed) : null, besides = (x, z) => { if (city) return city.besides(x, z); let off = 1e9; if (!say.towns) return off; for (const town of towns.near(x, z, REACH + 20)) { const lx = x - town.x, lz = z - town.z; for (const one of town.paved) off = Math.min(off, one(lx, lz)); for (const one of town.high) off = Math.min(off, one(lx, lz)); } for (const way of towns.linksNear(x, z, 12)) off = Math.min(off, way.off(x, z) - say.towns.bridge); return off; };
   /** Whether something with level ground of its own is put down there. */
   const taken = (x, z) => level.some((one) => Math.hypot(x - one.x, z - one.z) < one.r);
   /** How much of a shape's own part lies there (landWild.js WILD_WHERE): the `n`-th of `land`. */
   const where = (n, what, x, z) => WILD_WHERE[what](x, z, say.land[n], seed + 101 * (n + 1));
-  return { say, sea, seed, towns, height, paint, besides, taken, where };
+  return { say, sea, seed, towns, height, paint, besides, taken, where, city };
 };

@@ -6,7 +6,9 @@
 //   under    { every, high: [least, most], shapes: [[shape, how many times higher than wide], …] }: what stands on the floor of the sea, nowhere higher than the water
 //   free     [{ at: [x, z], r } or { along: [[x, z], …], wide }]: squares, waters, streets
 //   marks    [{ shape, at: [x, z], y, turn, wide, tall }]
-//   ways     [{ shape, along: [[x, y, z], …], long, wide, walk }]: laid from pieces so long; `walk`: he can go there
+//   ways     [{ shape, along: [[x, y, z], …], long, wide, paved, walk }]: laid from pieces so long. `paved`: one can walk on it, at 0. `walk`: the people of the city go along it; such a way needs no shape, so a broad avenue may have several beside its trees and benches
+//   floors   [{ name, at: [x, z], r, shape, stem }]: round squares at 0, `floor` if no other shape is named ("none": something else is the floor). `rail`: the shape of 4 metres that is set along every edge of ways and floors where nothing joins
+//   places   [{ what, at: [x, z], turn }]: where the people of the city do something (crowd/ofCity.js); `trams`: the lanes that halt for them
 //   lanes    [{ shape, along, every, speed, size, loose, halts }]: a thing every so many metres; `halts`: all stand still together after each such stretch, as trams do
 import { clamp, hash, mix, rgb } from "./noise.js";
 import { ROW } from "./spread.js";
@@ -26,6 +28,11 @@ const beside = (along) => (x, z) => { let least = 1e9; for (let n = 1; n < along
 export const createCity = (say, seed = 1) => {
   const tints = say.districts.map((one) => (one.tints || []).map(rgb)), off = (say.free || []).map((one) => { if (one.at) return (x, z) => Math.hypot(x - one.at[0], z - one.at[1]) - one.r; const far = beside(one.along); return (x, z) => far(x, z) - one.wide / 2; }), ways = (say.ways || []).map((one) => ({ ...one, line: lineOf(one.along) }));
   const free = (x, z) => { let least = 1e9; for (const one of off) least = Math.min(least, one(x, z)); return least; };
+  // What is paved: how far outside it (under 0: on it).
+  const floors = say.floors || [], paved = ways.filter((one) => one.paved).map((one) => { const line = [], p = [0, 0, 0, 0], many = Math.max(1, Math.ceil(one.line.long / 40)); for (let k = 0; k <= many; k += 1) { one.line.at((k / many) * one.line.long, p); line.push([p[0], p[2]]); } const off_ = beside(line); return { ...one, off: (x, z) => off_(x, z) - one.wide / 2, box: [Math.min(...line.map((q) => q[0])) - one.wide, Math.max(...line.map((q) => q[0])) + one.wide, Math.min(...line.map((q) => q[1])) - one.wide, Math.max(...line.map((q) => q[1])) + one.wide] }; });
+  const besides = (x, z) => { let least = 1e9; for (const one of floors) least = Math.min(least, Math.hypot(x - one.at[0], z - one.at[1]) - one.r); for (const one of paved) { const [a, b, c, d] = one.box; if (x > a && x < b && z > c && z < d) least = Math.min(least, one.off(x, z)); } return least; };
+  // Rails: along every edge where the next step would lead nowhere.
+  const rails = []; if (say.rail) { const set = (x, z, turn, long) => { const a = Math.sin(turn), b = -Math.cos(turn), c = Math.cos(turn), d = Math.sin(turn), e = long / 2 - 0.2; if ([-e, 0, e].every((k) => besides(x + a * 0.9 + c * k, z + b * 0.9 + d * k) > 0.35)) rails.push([x, z, turn, long / 4]); }; for (const { at: [x, z], r } of floors) { const many = Math.round((TURN * (r - 0.35)) / 4); for (let k = 0; k < many; k += 1) { const a = (k / many) * TURN; set(x + Math.sin(a) * (r - 0.35), z - Math.cos(a) * (r - 0.35), a, (TURN * (r - 0.35)) / many); } } const p = [0, 0, 0, 0]; for (const { line, wide } of paved) { const many = Math.round(line.long / 4), long = line.long / many; for (let k = 0; k < many; k += 1) for (const side of [-1, 1]) { line.at((k + 0.5) * long, p); set(p[0] + Math.cos(p[3]) * side * (wide / 2 - 0.35), p[2] + Math.sin(p[3]) * side * (wide / 2 - 0.35), p[3] + (side * Math.PI) / 2, long); } } }
   /** Which district it is there, and how high one builds: [number of the district, metres]. */
   const at = (x, z) => { let which = 0, least = 1e9, high = say.low ?? 80; for (const [n, one] of say.districts.entries()) { const d = Math.hypot(x - one.at[0], z - one.at[1]) / one.wide; high += one.high * Math.exp(-d * d); if (d < least) { least = d; which = n; } } return [which, high]; };
   const towers = (put, i, j, every, k, own) => {
@@ -41,10 +48,12 @@ export const createCity = (say, seed = 1) => {
     if (Math.hypot(Math.max(0, Math.abs((i + 0.5) * CITY) - CITY / 2), Math.max(0, Math.abs((j + 0.5) * CITY) - CITY / 2)) < say.reach) { towers(put, i, j, say.every, 1, seed + 40); if (say.fill) towers(put, i, j, say.every * 0.56, say.fill, seed + 80); }
     if (say.under) { const { every, high, shapes, reach = say.reach } = say.under, own = seed + 120, x0 = i * CITY, z0 = j * CITY; for (let a = Math.ceil(x0 / every); a * every < x0 + CITY; a += 1) for (let b = Math.ceil(z0 / every); b * every < z0 + CITY; b += 1) { const x = (a + 0.8 * (hash(a, b, own) - 0.5)) * every, z = (b + 0.8 * (hash(a, b, own + 1) - 0.5)) * every; if (Math.hypot(x, z) > reach || !here(x, z)) continue; const [shape, slim] = shapes[Math.floor(hash(a, b, own + 2) * shapes.length)], tall = mix(high[0], high[1], hash(a, b, own + 3) ** 1.5); put(shape, x, say.foot, z, hash(a, b, own + 4) * TURN, tall / slim, tall, WHITE, hash(a, b, own + 5)); } }
     for (const [n, one] of (say.marks || []).entries()) if (here(...one.at)) put(one.shape, one.at[0], one.y ?? say.foot, one.at[1], one.turn ?? 0, one.wide ?? 1, one.tall ?? 1, one.tint ? rgb(one.tint) : WHITE, hash(n, 3, seed));
-    for (const [n, way] of ways.entries()) { const step = way.long - 0.4, p = [0, 0, 0, 0]; for (let k = 0; (k + 0.5) * step < way.line.long; k += 1) { way.line.at((k + 0.5) * step, p); if (here(p[0], p[2])) put(way.shape, p[0], p[1], p[2], p[3], 1, 1, WHITE, hash(k, n, seed)); } }
+    for (const [n, one] of floors.entries()) if (one.shape !== "none" && here(...one.at)) { put(one.shape || "floor", one.at[0], 0, one.at[1], one.turn ?? 0, one.r, 1, WHITE, hash(n, 4, seed)); if (one.stem) put(one.stem, one.at[0], say.foot, one.at[1], n, one.r * 0.3, -say.foot - 3, WHITE, hash(n, 5, seed)); }
+    for (const [x, z, turn, long] of rails) if (here(x, z)) put(say.rail, x, 0, z, turn, long, 1, WHITE, 0.5);
+    for (const [n, way] of ways.entries()) if (way.shape) { const step = way.long - 0.4, p = [0, 0, 0, 0]; for (let k = 0; (k + 0.5) * step < way.line.long; k += 1) { way.line.at((k + 0.5) * step, p); if (here(p[0], p[2])) put(way.shape, p[0], p[1] - (way.paved ? 0.045 : 0), p[2], p[3], 1, 1, WHITE, hash(k, n, seed)); } }
     return Object.fromEntries(Object.entries(out).map(([name, row]) => [name, new Float32Array(row)]));
   };
-  return { say, at, free, rowsIn, ways };
+  return { say, at, free, rowsIn, ways, besides, rails };
 };
 
 /** Where all is that moves in the lanes at a time: `rows(seconds)` gives { shape: [list, how many] }; the lists are used again. Nothing is carried from one picture to the next, and at both ends of a lane things grow out of nothing far off. */
