@@ -105,7 +105,7 @@ import { readPlayerAdvisorMessages } from "../../runtime/gameState.js";
 import { CHIEF_ADVISOR_THREAD, advisorMessagesFor } from "../../runtime/advisorThreads.js";
 import { MAP_SETTING_KEYS, getMapSettingDefaultOn, useMotionSetting } from "../../runtime/mapSettings.js";
 import { formatGameDateReadable, isGameDate, normalizeGameDate } from "../../runtime/gameDates.js";
-import { jumpDayStep, jumpTargetDate } from "../../runtime/jumpDates.js";
+import { jumpDaysFor, jumpDaysTold, jumpDayStep, jumpTargetDate } from "../../runtime/jumpDates.js";
 import {
     MAP_CHANGE_KIND_LABELS,
     SHOW_EVENT_ON_TIMELINE,
@@ -1467,17 +1467,14 @@ const TimelineSkipPanel = ({
     // Time stands still while an interactive event is being played: the skips
     // wait for it to end or be set aside, as the engine does.
     const blocked = busy || sceneInProgress;
-    const unitToDays = { hours: 1 / 24, days: 1, weeks: 7, months: 30, years: 365 };
     const runCustomJump = () => {
-        const amount = Number(customValue);
-        if (!Number.isFinite(amount) || amount <= 0 || blocked) return;
-        skipTo(amount * (unitToDays[customUnit] ?? 1), () => onJump(amount * (unitToDays[customUnit] ?? 1)));
+        if (!Number.isFinite(customDays) || customDays <= 0 || blocked) return;
+        skipTo(customDays, () => onJump(customDays, jumpDaysTold(customValue, customUnit)));
     };
     // Where a custom jump would land, shown under the row the way every preset
-    // shows its date (#718). "1 month" is 30 days, so from 1 January it lands on
-    // the 31st; a player aiming for the 1st of the next month can now see that
-    // before pressing Go instead of after a turn has been spent finding out.
-    const customDays = Number(customValue) * (unitToDays[customUnit] ?? 1);
+    // shows its date (#718). A month and a year go by the calendar
+    // (runtime/jumpDates.js jumpDaysFor): "1 month" from 1 January is 1 February.
+    const customDays = jumpDaysFor(currentDate, customValue, customUnit);
     const customLanding = Number.isFinite(customDays) && customDays > 0
         ? jumpLandingLabel(currentDate, lengthOf(customDays))
         : "";
@@ -1498,16 +1495,11 @@ const TimelineSkipPanel = ({
         if (isOpen && (error || parkedHeld || held)) noticesRef.current?.scrollIntoView?.({ block: "nearest" });
     }, [isOpen, error, parkedHeld, held]);
     const spaceTime = space && !sharedRound ? <React.Suspense fallback={null}><LazySpaceTime world={space.world} date={currentDate} left={space.left} busy={blocked} press={space.press} close={onClose} /></React.Suspense> : null;
-    const jumpOptions = [
-        { label: "6 hours", sublabel: jumpLandingLabel(currentDate, lengthOf(0.25)), days: 0.25 },
-        { label: "1 day", sublabel: jumpLandingLabel(currentDate, lengthOf(1)), days: 1 },
-        { label: "3 days", sublabel: jumpLandingLabel(currentDate, lengthOf(3)), days: 3 },
-        { label: "1 week", sublabel: jumpLandingLabel(currentDate, lengthOf(7)), days: 7 },
-        { label: "1 month", sublabel: jumpLandingLabel(currentDate, lengthOf(30)), days: 30 },
-        { label: "3 months", sublabel: jumpLandingLabel(currentDate, lengthOf(90)), days: 90 },
-        { label: "6 months", sublabel: jumpLandingLabel(currentDate, lengthOf(180)), days: 180 },
-        { label: "1 year", sublabel: jumpLandingLabel(currentDate, lengthOf(365)), days: 365 },
-    ];
+    const jumpOptions = [["6 hours", 6, "hours"], ["1 day", 1], ["3 days", 3], ["1 week", 7], ["1 month", 1, "months"], ["3 months", 3, "months"], ["6 months", 6, "months"], ["1 year", 1, "years"]]
+        .map(([label, amount, unit = "days"]) => {
+            const days = jumpDaysFor(currentDate, amount, unit);
+            return { label, days, told: jumpDaysTold(amount, unit), sublabel: jumpLandingLabel(currentDate, lengthOf(days)) };
+        });
     const firstStopped = stop ? jumpOptions.find((opt) => opt.days >= 1 && lengthOf(opt.days) < opt.days) : null;
 
     return (
@@ -1762,7 +1754,7 @@ const TimelineSkipPanel = ({
                 </div>
             )}
             <div className="oh-tl-join" style={{ background: "rgba(255,255,255,0.1)", height: "1.25rem", width: "2px" }} />
-            <JumpNode isLoading={blocked} opt={opt} onJump={(days) => skipTo(days, () => onJump(days))} />
+            <JumpNode isLoading={blocked} opt={opt} onJump={(days) => skipTo(days, () => onJump(days, opt.told))} />
             </React.Fragment>
         ))}
 
@@ -2767,7 +2759,7 @@ const DateWidget = ({
     // retryDirective: a whole skip run again from a turn held on the player's
     // events, telling the model what failed the first time.
     // `mode` "home": the Earth, stopped while he was in space, catches up with him (AI/spaceSkip.js startTheEarth); `fly`: once he is back on it.
-    const runJump = async (days, mode = "jump", { retryDirective = "", fly = false } = {}) => {
+    const runJump = async (days, mode = "jump", { told = days, retryDirective = "", fly = false } = {}) => {
         // A held turn's retry holds the controller too: a skip started under it
         // would run a second turn from the same pre-jump world, and the later
         // write would replace the earlier. The panel greys the buttons out
@@ -2863,6 +2855,7 @@ const DateWidget = ({
             ? await startTheEarth({ fly, signal: controller.signal, onProgress: showSkipPhase, onEvents })
             : await simulateTimelineJump({
                 days,
+                told,
                 retryDirective,
                 signal: controller.signal,
                 // What the skip is doing right now, in its own words
@@ -3278,7 +3271,7 @@ const DateWidget = ({
             events: (rerun.failures?.events ?? []).map((event) => event.title),
             orders: (rerun.failures?.orders ?? []).map((order) => order.title),
         });
-        await runJump(rerun.days, rerun.mode === "auto" ? "auto" : "jump", { retryDirective: rerun.directive });
+        await runJump(rerun.days, rerun.mode === "auto" ? "auto" : "jump", { told: rerun.told, retryDirective: rerun.directive });
     };
 
     const acceptModeSuggestion = () => {
@@ -4070,7 +4063,7 @@ const DateWidget = ({
         onApplyParked={applyHeldParked}
         onDiscardParked={discardHeldParked}
         parkedHeld={parkedHeld}
-        onJump={(days) => runJump(days, "jump")}
+        onJump={(days, told) => runJump(days, "jump", { told })}
         onRetryHeld={retryHeld}
         onRetryWholeSkip={retryWholeSkip}
         onUndo={runUndo}

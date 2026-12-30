@@ -53,6 +53,23 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // runtime/jumpDates.js (jumpDaysFor), GameUI/time.jsx
+  {
+    id: "2026-12-months-by-the-calendar",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "A month is a month",
+        items: [
+          "“1 month” on the Timeline goes to the same day of the next month: from 1 January to 1 February. It was always 30 days.",
+          "From the 31st it goes to the last day of a shorter month.",
+          "“1 year” goes to the same day of the next year, in a leap year too. So do months and years you type in yourself.",
+          "Money still counts by the day, so a month of 31 days costs and earns a little more than one of 28.",
+        ],
+      },
+    ],
+  },
   {
     id: "2026-12-the-town-in-its-country",
     kind: "minor",
