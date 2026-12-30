@@ -53,6 +53,20 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Game/Space/fly/pace.js, Game/Space/spaceView.js farSaid.
+  {
+    id: "2027-01-docking-in-seconds",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "Docking and distances, mended",
+      items: [
+        "Docking at a station no longer takes minutes on a slow computer. Your ship is in the harbour within seconds, even where the picture stutters.",
+        "The light on the way to another world passes just as quickly there.",
+        "Lists of stars show how far the near ones really are. Luhman 16 was given as 0 light years away, and it is 6.5.",
+      ],
+    }],
+  },
   // runtime/space/age/fields.js, Game/Space/ships/formation.js.
   {
     id: "2026-12-twin-worlds-no-crash",
