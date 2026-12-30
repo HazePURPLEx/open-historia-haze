@@ -53,6 +53,20 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // useEscape.js, phone.jsx, time.jsx, politicalMap.css's look-back strip.
+  {
+    id: "2027-01-one-escape",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "Escape, one thing at a time",
+      items: [
+        "Escape closes what you opened last and leaves the rest. It used to close a window and the country's card behind it in one go.",
+        "Escape closes the phone and the Timeline too.",
+        "On a low screen the phone and the Timeline no longer cover Settings and Exit game, and Look back stands beside the phone.",
+      ],
+    }],
+  },
   // menu/OwnBar.jsx, menu/ownPages.js, chat.jsx's bar.
   {
     id: "2027-01-bars-on-a-phone",

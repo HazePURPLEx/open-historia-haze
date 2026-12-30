@@ -21,6 +21,8 @@ export const opened = (close) => {
     if (!open.length && typeof window !== "undefined") window.removeEventListener("keydown", pressed);
   };
 };
+// Whether one stands open: the map, which hears the key first, leaves it to that one.
+export const somethingOpen = () => open.length > 0;
 export const useEscape = (onClose) => {
   const ref = useRef(onClose);
   ref.current = onClose;

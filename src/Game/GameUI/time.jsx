@@ -66,6 +66,7 @@ import { normalizeEventQuote } from "../../runtime/eventQuote.js";
 import { playerFacingJumpError } from "./jumpErrorCopy.js";
 import { Link } from "./window/Link.jsx";
 import { afresh, goTo, standAt, useWayBack } from "./window/trail.js";
+import { EscapeCloses } from "./useEscape.js";
 // (After the window's own, window.css, which it stands on: Link.jsx has asked for that.)
 import "./eventsWorkspace.css";
 import { filedFateLabel, normalizeFiledEvents } from "../../runtime/filedEvents.js";
@@ -900,7 +901,7 @@ const PanelChrome = ({
             // least 30rem while still capping at calc(100vh - 9rem) to fit. (The
             // min() already caps height, so no separate maxHeight is needed.)
             // The choices of a skip are as tall as they are, up to the whole screen: at 30rem two of them showed without scrolling (B-550).
-            ...(eventMode ? { height: `min(calc(${APP_HEIGHT} - 9rem - var(--oh-bars-up, 0px)), max(calc(${APP_HEIGHT} - 33rem), 30rem))` } : { maxHeight: `calc(${APP_HEIGHT} - 9rem - var(--oh-bars-up, 0px))` }),
+            ...(eventMode ? { height: `min(calc(${APP_HEIGHT} - 9rem - var(--oh-bars-up, 0px)), max(calc(${APP_HEIGHT} - 33rem), 30rem))` } : { maxHeight: `calc(${APP_HEIGHT} - 9rem - 1.6 * var(--oh-bars-up, 0px))` }),
             left: `calc(0.5rem + ${SAFE_LEFT})`,
             maxWidth: `calc(100vw - 1rem - ${SAFE_LEFT} - ${SAFE_RIGHT})`,
             minHeight: "10rem",
@@ -976,6 +977,7 @@ const PanelChrome = ({
         </div>
         )}
 
+        {isOpen && !eventMode && onClose && <EscapeCloses onClose={onClose} />}
         {eventToolbar}
         <div className={eventMode ? "oh-events-scroll" : undefined} data-events-scroll={eventMode ? "" : undefined} style={{ display: "flex", flex: eventMode ? 1 : "1 1 auto", flexDirection: "column", gap: "0.85rem", minHeight: 0, overflowY: "auto", padding: "0.95rem 1.25rem 1.25rem", scrollbarWidth: "none" }}>
         {children}

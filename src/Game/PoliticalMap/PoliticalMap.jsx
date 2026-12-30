@@ -93,6 +93,7 @@ import { AreaPart } from "../GameUI/power/AreaPart.jsx";
 import { partsOf } from "../../runtime/hisPart.js";
 import { readingWorld } from "../../runtime/worldLookups.js";
 import { coloursOf } from "./warScene.js";
+import { somethingOpen } from "../GameUI/useEscape.js";
 import "./politicalMap.css";
 
 // The outlines worked out so far: kept while he looks at another map.
@@ -436,7 +437,7 @@ export function PoliticalMap({ shapes, game = "", net = false, covered = false, 
   const leave = useCallback(() => { if (wants.current) placed(null); else setEntered(""); }, [placed]);
   useBackToClose(Boolean(net && (into || wanted)) && !covered, leave);
   useEffect(() => {
-    const onKey = (event) => { if (event.key === "Escape" && !event.defaultPrevented && (event.target === canvas.current || card.current?.contains(event.target) || event.target === document.body || event.target.closest?.("[data-oh-map-bar], .oh-flat"))) (onNet() ? leave : back)(); };
+    const onKey = (event) => { if (event.key === "Escape" && !event.defaultPrevented && !somethingOpen() && (event.target === canvas.current || card.current?.contains(event.target) || event.target === document.body || event.target.closest?.("[data-oh-map-bar], .oh-flat"))) (onNet() ? leave : back)(); };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [back, leave]);
