@@ -53,6 +53,20 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Game/Space/walk/stuff.js and around.js, cities/inCity.js, walk/hold/guests.js.
+  {
+    id: "2027-01-cities-open-sooner",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "The alien cities open sooner",
+      items: [
+        "The seven alien cities open much sooner on Windows, and the game no longer stands still while they do. They look the same as before.",
+        "The canyon city of the Hurn opens at all speeds: it used to keep you waiting for a minute or more. Its red tree and the two glowing stones by the landing can no longer be walked through.",
+        "On foot in a city or in one of your colonies, the picture no longer catches every few seconds as the sun moves on.",
+      ],
+    }],
+  },
   // Game/Space/walk/scene.js, stuff.js and green.js, world/homesGl.js.
   {
     id: "2027-01-lighter-landings",
