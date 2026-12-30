@@ -13,5 +13,5 @@ export function ForSpace({ world, map, player, date }) {
   const row = useMemo(() => FOR_EARTH[map]({ world, player, date, home: String(world?.person?.home || ""), near: () => backersAmong(world, { date, player }) }), [world, map, player, date]), busy = useSyncExternalStore(subscribeUnits, placing);
   // (Who backs one, and stolen designs, are for one person who plays: a country has the line on the Atlas alone, its port.)
   if (busy || (map !== "atlas" && isCountrys(world, player))) return null;
-  return <button type="button" className="oh-flat-watch oh-flat-space" onClick={() => goOnEarth(row.go)}><span>For space</span>: <span>{row.words}</span></button>;
+  return <button type="button" className="oh-flat-watch oh-flat-space" onClick={() => goOnEarth(row.go)}><span className="oh-space-words"><span>For space</span>: <span>{row.words}</span></span></button>;
 }
