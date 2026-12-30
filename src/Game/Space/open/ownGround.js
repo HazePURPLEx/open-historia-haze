@@ -1,5 +1,5 @@
 /*! Open Historia — ground that is like no other: what each of them puts into the ground's sums © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// For a world whose theme says so (runtime/space/age/worldThemes.js): canyons.js, shell.js, dunes.js, streets.js, mossy.js, tide.js, sulphur.js. The ground is walk/groundLook.js as everywhere, and what is asked for here comes last of all in it. It may change `c`, the colour; `glow_`, light of its own; `rough_`, how rough it is; and `flat_`, how much of the grain's
+// For a world whose theme says so (runtime/space/age/worldThemes.js): canyons.js, shell.js, dunes.js, streets.js, mossy.js, tide.js, sulphur.js, steps.js, whorls.js. The ground is walk/groundLook.js as everywhere, and what is asked for here comes last of all in it. It may change `c`, the colour; `glow_`, light of its own; `rough_`, how rough it is; and `flat_`, how much of the grain's
 // leaning is left. `broad`: whether each point has its two numbers of height.js `patch` (as `vOwn`); `zero`: how high the place everything is counted from lies.
 import { STRATA, strataOf } from "./canyons.js";
 import { DUNES, DUNES_HEAD, SANDSTONE } from "./dunes.js";

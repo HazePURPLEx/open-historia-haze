@@ -53,6 +53,35 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Home worlds with a ground of their own that were joined after 0.0.38 went out (docs/integration/worlds/home-worlds.md). The day is that of the newest notice players have seen, or this one would stand under it and not be shown.
+  {
+    id: "2027-01-more-home-worlds",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "One city from pole to pole",
+      items: [
+        "Once you have met the Ordin, their world is one black city from pole to pole, with lights that never go out.",
+        "Land on one of its great squares and walk between the towers. The largest of them stand 1,400 metres high.",
+        "From space you see hair-thin avenues, and the light gathered round the great towers.",
+      ],
+    }, {
+      title: "Land among the stepped hills of the Berrotur",
+      items: [
+        "Once you have met the Berrotur, the hills of their world are cut into level fields from the water to the top, with stone walls between them.",
+        "Still water stands on many of the fields and shows the sky. On others there are young shoots, ripe grain or grass.",
+        "You land on a field above a bay. Paths lead up and down the hill from there.",
+        "Woods stand only on the tops of the hills.",
+      ],
+    }, {
+      title: "Inside the shell of ice",
+      items: [
+        "Once you have met the Hrogarn, the ice of their world is wound into one great shell, ridge upon ridge, and you see it from space.",
+        "You land inside a coil of ice three kilometres wide. Walk along its floor, between a round white slope and a cliff of old blue ice.",
+        "Fine ice in the air draws a ring of light round the sun.",
+      ],
+    }],
+  },
   // Game/Space/world/lightning.js.
   {
     id: "2026-12-space-opens-smoothly",
@@ -63,6 +92,7 @@ const NEW_UPDATES = [
       items: [
         "Zooming out from the Earth no longer freezes the game for half a minute. You can carry on while space gets ready behind the map.",
         "The lightning on storm planets now loads only when you visit one. You see the planet first, and its lightning a little later.",
+        "Taking off in your ship no longer freezes the game for up to a minute on Windows.",
       ],
     }],
   },
@@ -196,21 +226,6 @@ const NEW_UPDATES = [
         "Once you have met the Velune, you can stand by a still lake on their world, where it is always dusk.",
         "Their town hangs over the water with all its lamps lit, and the lake shows it once more, with the sky and both suns.",
         "Trees with long pale flowers grow along the shore. Silver grass and flowers cover the meadows behind it.",
-      ],
-    }, {
-      title: "One city from pole to pole",
-      items: [
-        "Once you have met the Ordin, their world is one black city from pole to pole, with lights that never go out.",
-        "Land on one of its great squares and walk between the towers. The largest of them stand 1,400 metres high.",
-        "From space you see hair-thin avenues, and the light gathered round the great towers.",
-      ],
-    }, {
-      title: "Land among the stepped hills of the Berrotur",
-      items: [
-        "Once you have met the Berrotur, the hills of their world are cut into level fields from the water to the top, with stone walls between them.",
-        "Still water stands on many of the fields and shows the sky. On others there are young shoots, ripe grain or grass.",
-        "You land on a field above a bay. Paths lead up and down the hill from there.",
-        "Woods stand only on the tops of the hills.",
       ],
     }, {
       title: "The command room over the doors",
@@ -354,22 +369,6 @@ const NEW_UPDATES = [
       ],
     }],
   },
-  // The Earth's towns (Game/Space/streets/, docs/integration/worlds/earth-cities.md).
-  {
-    id: "2027-01-earth-cities",
-    kind: "minor",
-    date: "2027-01-03",
-    banners: [{
-      title: "Walk through the middle of London",
-      items: [
-        "Fly your ship down to London and its middle is there: its streets, houses, parks and bridges, each in its real place, with no loading screen on the way.",
-        "You will find Big Ben, Parliament, the Shard, the London Eye, and Trafalgar Square with its column, lions and fountains.",
-        "Get out and walk the pavements and the bridges. Cars, cabs and buses drive on the left and stop for you.",
-        "By night the street lamps and the windows are lit.",
-        "The map comes over the internet as you fly; without it you land on open ground. The map knows where a house stands and often how high it is. Its walls, windows and roof, and the trees and lamps in the street, are made up.",
-      ],
-    }],
-  },
   // docs/integration/humanoids/PROGRESS.md: the heads that came after the last notice of theirs get their line here until this one has reached players.
   {
     id: "2026-12-fresh-faces-3",
@@ -379,6 +378,7 @@ const NEW_UPDATES = [
       title: "Still more fresh faces in the Editor",
       items: [
         "Roxy, 26, with grey-green eyes, long lashes and full lips, is a new face for women. Her features can be mixed with those of the other women, and new people you meet can have her face.",
+        "Jia, 25, with dark brown eyes, long lashes and full rosy lips, is a new face for women. Her features can be mixed with those of the other women, and new people you meet can have her face.",
       ],
     }],
   },

@@ -55,7 +55,17 @@ Branch `worlds/home-worlds`, from `claude/project-thread-smw9wf` `3d3bfc1f7`. Ea
 - `src/Game/Space/walk/shoots.js`: shoots, grain and grass, only within 62 m of him.
 - From space: how near the ship's own bars start (`far.air` of its row in `world/youngGl.js`), so that the sea is there close by as well.
 
+**The Hrogarn's, Arudis VI, `p:r166-1:6`: "Its ice is wound into one great shell."** Built, and the owner has said yes to the look.
+
+- One idea: the whole ball is one shell, and where ships come down the ice does the same once more, small enough to be seen whole from the air: a coil two miles across, cliffs of old blue ice on one side of each turn, a round slope of snow on the other, a level floor between.
+- `src/Game/Space/open/whorls.js`: the heights (`wound`, `whorl`, the coil `COIL`) and the colours (`WHORLS`), both from how far behind the last crest a place lies. Its row in `worldThemes.js` has the key `whorls`. `COIL.stands`: how far along between two crests he lands.
+- The cliffs: pieces of broken ice (`piece_`), beds of snow, clear ice, clefts.
+- `sky.ring` in a row (`walk/air.js`, `walk/heavensOn.js`): the ring of light round the Sun that fine ice makes in the air.
+- `walk/dust.js`: the plumes off the edges are left out where one looks down on them. The Hurn's world has them too.
+- From space: look 2 in `world/youngGl.js`, the shell round the whole ball.
+
 ## Tested
+- The Hrogarn's, in the built game: the ship on the floor between the cliffs, out, a walk, in again, lifted off. `open/whorls.test.js`: every landing place is level and wide enough, the cliffs stand and the floor can be walked, every turn is wider and higher than the one inside it, nothing tears. From the ship and the way down: on the test page only.
 - The Berrotur's, in the built game: the ship on its field, out, a walk, in again, lifted off. `open/steps.test.js`: every one of its 28 landing places is level, dry and wide enough; a path leads up and down from each, nowhere steeper than one can walk. The way down from space: on the test page only.
 
 - The Ordin's, in the built game (state e48a97e14, before the last merge): the ship on the great square, out, a walk, in again, lifted off; its page in the notice at both widths. The way down from space and flying between the towers: on the test page only. Its globe had dark seams where two faces of the cube meet (`fwidth` jumps there): mended, looked at on the test page.
@@ -83,7 +93,7 @@ A real graphics card; how fast it runs there; the night there. The canyons are t
 6. `land-test`: `stand.mjs` takes `home`, and `build.mjs` copies the photographs of the ground too.
 
 ## Next
-1. The Hrogarn's ice wound like a shell (on `worlds/home-worlds`, look approved), then the Naiun's lights under the sea (on the same branch, waits for the owner's yes).
+1. The Naiun's lights under the sea (on `worlds/home-worlds`): waits for the owner's yes.
 2. What each home world costs beside an ordinary planet, and lighter where it is heavy. The other young peoples' worlds are not begun: they are to use what is made for ordinary planets.
 
 ## Traps
@@ -95,3 +105,5 @@ A real graphics card; how fast it runs there; the night there. The canyons are t
 - `look.canyons` also leaves out craters and most of the hills (`calmer` in `height.js`).
 - `open/steps.js`: a step's number is counted from the one he is on (`vFrom_`), or the steepness worked out from it is too coarse close by. How wide a wall is must come out the same in the heights and in the colours: whatever changes a hill belongs into `tallAt`, which both slopes are taken from.
 - A picture painted on a canvas has black where nothing is painted, and at a distance that black mixes in (`walk/shoots.js` fills it with the plant's own colour).
+- Small shapes on coarse ground come out as a woven pattern (the ribs of `open/whorls.js` did, seen from the ship). `seen(wide, fine)` leaves a shape out where the ground is asked for too coarsely to show it: every new small shape needs it.
+- In a saved game made for trying, a young people is met by its id, `young-2`, not by its name. Else the world is drawn as an ordinary one.
