@@ -122,7 +122,7 @@ import "./spaceMap.css";
 const Flight = lazy(() => import("./fly/Flight.jsx"));
 const FleetFlight = lazy(() => import("./fly/FleetFlight.jsx"));
 const Walk = lazy(() => import("./walk/Walk.jsx"));
-const StationWalk = lazy(() => import("./stations/StationWalk.jsx"));
+const StationWalk = lazy(() => import("./made/join/AtStation.jsx"));
 const CityWalk = lazy(() => import("./cities/CityWalk.jsx"));
 const Aboard = lazy(() => import("./aboard/Aboard.jsx"));
 const dateOf = (game) => String(game?.gameDate ?? "").slice(0, 10), playerOf = (game) => String(game?.country ?? ""), roundOf = (game) => Number(game?.round) || 0;
