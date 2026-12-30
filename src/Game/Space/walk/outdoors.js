@@ -38,7 +38,7 @@ export const MOST_GRASS = 14000;
 /** Grass gets thinner and lower towards the edge of what is drawn round x, z, so that it has no edge. */
 export const thinned = (x, z) => (one) => { const k = 1 - step(12, 34, Math.hypot(one.x - x, one.z - z)); return hash(one.id, 9, 88) > k * 1.15 ? null : k > 0.95 ? one : { ...one, tall: one.tall * (0.35 + 0.65 * k), r: one.r * (0.6 + 0.4 * k) }; };
 /** What strewn.js is told of a world with a theme of its own (runtime/space/age/worldThemes.js). */
-export const themed = (theme) => (theme ? { woods: theme.woods, shrubs: theme.bushes, reeds: Boolean(theme.bog && !theme.bog.lava && !theme.bog.ice), molten: Boolean(theme.bog?.lava), bare: Boolean(theme.lost || theme.glass || theme.springs), stones: theme.stones ?? true, grassy: !theme.meadow && !theme.steps } : {});
+export const themed = (theme) => (theme ? { woods: theme.woods, shrubs: theme.bushes, reeds: Boolean(theme.bog && !theme.bog.lava && !theme.bog.ice), molten: Boolean(theme.bog?.lava), bare: Boolean(theme.lost || theme.glass || theme.springs), stones: theme.stones ?? true, grassy: !theme.meadow && !theme.isle && !theme.steps } : {});
 const split = (rows, n) => { const out = Array.from({ length: n }, () => []); for (const one of rows) out[one.id % n].push(one); return out; };
 
 /**
