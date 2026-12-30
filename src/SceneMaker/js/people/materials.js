@@ -54,7 +54,7 @@ const PUSHED = PRESS_PARS + "\nattribute float arm, high; uniform float deep;", 
 const pushed = (kind, bars, deep = 0) => bars ? { bars, deep: { value: deep }, pars: PUSHED, line: push(kind) } : null;
 // What lies under a garment is drawn a little further off than it is, so that the garment always wins, in any pose.
 const BEHIND = (v) => `{ vec4 far = projectionMatrix * vec4(mvPosition.xy, mvPosition.z - ${v}, 1.); gl_Position.z = far.z / far.w * gl_Position.w; }`;
-const build = (params, put, uniforms, key, more) => {
+export const build = (params, put, uniforms, key, more) => {
   const press = more?.push; if (press) { uniforms.bars = press.bars; uniforms.deep = press.deep; }
   const mat = new MeshStandardMaterial(params);
   mat.userData.u = uniforms; if (more?.defines) mat.defines = { ...mat.defines, ...more.defines };
