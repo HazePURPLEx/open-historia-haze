@@ -19,6 +19,7 @@
 import { keptOf, mostOf, noneTooMany } from "./rules/numbers.js";
 import { parseAmount, sumEvery, sumPer } from "./amounts.js";
 import { scheduleOf as everySaid } from "./paySchedule.js";
+import { saidWhen } from "./saidDay.js";
 import { keepLive } from "./keepLive.js";
 import { ageNumber, ageOn, statedAges } from "./ages.js";
 import { personalRecords, appearanceRecords, careFields, routineProgress } from "./personalRecords.js";
@@ -1023,7 +1024,8 @@ const applyOne = (household, { kind, op, fields: written, soft = false, resolved
   // A day that has been (a night, a chronicle line, since, born) is the latest such day; one ahead (due, from, until)
   // the next (review, 2026-12-10).
   const when = (value) => pastDate(value, date) || "";
-  const ahead = (value) => parseLooseDate(value, date) || "";
+  // ("from: next Sunday" began at once: saidDay.js reads the day's name.)
+  const ahead = (value) => saidWhen(value, date) || "";
   if (kind === "bride") {
     const name = oneLine(fields.name, 80);
     if (!name) return { household: h, notes };

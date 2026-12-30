@@ -920,3 +920,9 @@ test("how often something is done is read as it is written", async () => {
   assert.deepEqual(days("every other Sunday", "2019-05-01", "2019-06-05", "2019-05-08"), ["2019-05-12", "2019-05-26"]);
   assert.deepEqual([...days("every other Sunday", "2019-05-01", "2019-05-12", "2019-05-08"), ...days("every other Sunday", "2019-05-12", "2019-05-19", "2019-05-08"), ...days("every other Sunday", "2019-05-19", "2019-06-05", "2019-05-08")], ["2019-05-12", "2019-05-26"]);
 });
+
+test("a standing arrangement that begins next Sunday begins then", async () => {
+  const { fileReply } = await import("./household.js");
+  const [kept] = fileReply({}, "[HOUSEHOLD] arrangement add | with: Beth | every: weekly | from: next Sunday | until: 30 June", { date: "2019-05-13" }).household.arrangements;
+  assert.deepEqual([kept.from, kept.until], ["2019-05-19", "2019-06-30"]);
+});

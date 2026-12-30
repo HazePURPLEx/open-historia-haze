@@ -15,6 +15,6 @@ How often a routine, a standing night or a place comes round is read from what t
 
 "Most days" as five and "a few times" as three are my reading; the rest is as written. All the forms that were read before give the same as before (their tests are unchanged).
 
-`from: next Monday` and `until: 30 June` on such a line were left out without a word, so it began at once and never ended. They are read now, as they are for a day away; one that can't be read is said.
+`from: next Monday` and `until: 30 June` on such a line were left out without a word, so it began at once and never ended. They are read now, as they are for a day away, and so they are for a standing arrangement; one that can't be read is said.
 
 Tests: `household.test.js`, `schedule.test.js`. Pretend AI only.
