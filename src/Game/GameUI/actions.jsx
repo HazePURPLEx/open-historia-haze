@@ -1,6 +1,7 @@
 /*! Open Historia — portions (panel sizing on small screens) © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import React from "react";
 import { APP_HEIGHT, APP_HEIGHT_VAR, useTouchPrimary } from "../../runtime/mobileUi.js";
+import { EscapeCloses } from "./useEscape.js";
 import { isComposerSendKey } from "../../runtime/composerKeys.js";
 import "./governmentPortfolio.css";
 import dayjs from "dayjs";
@@ -1864,6 +1865,7 @@ const Actions = ({ onOpenAdvisor, mapRef, requestedTab = null, hovered, setHover
 
     return (
         <>
+        {isOpen && <EscapeCloses onClose={onToggle} />}
         {hasOpened && (
             <ActionsPanel
             key={actorEpoch}

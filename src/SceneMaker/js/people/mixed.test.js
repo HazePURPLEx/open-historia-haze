@@ -72,3 +72,11 @@ test("horns stand on the skull where they grew, go along with the skin under the
   const width = 4, of = (v, high) => ({ width, height: high, data: new Uint8ClampedArray(width * high * 4).fill(v) }), base = { colour: of(1, 8), slopes: of(2, 8) }; hornsOn(K, base, { colour: of(7, 2), slopes: of(8, 2) }); for (const [q, was, now] of [[base.colour, 1, 7], [base.slopes, 2, 8]]) q.data.forEach((v, i) => assert.equal(v, i >= 48 && i < 80 ? now : was));
 });
 test("every head that says it has horns has them, in their own part of the picture", async () => { for (const h of WHOLE_HEADS.filter((x) => x.horns)) { assert.ok(h.mixes, h.key); const K = await openPack(`${h.key}.horns.bin`), S = await openPack(`shared.${h.who}.bin`); assert.ok(K.at.every(Number.isFinite)); assert.ok(K.I.every((i) => i < K.on.length)); assert.ok(K.on.every((p) => p < S.at.length / 3)); for (const f of ["horns-c", "horns-n"]) assert.ok(fs.existsSync(`${at}${h.key}.${f}.webp`)); } });
+test("a head that isn't human lends its eyes, nose and skin, keeps the mouth and jaw that its line says it keeps, and wears anybody's", () => {
+  const own = WHOLE_HEADS.find((h) => h.keeps); assert.ok(own); assert.deepEqual(own.keeps, ["mouth", "jaw"]); for (const p of FEATURES) { assert.equal(canMix(own.who, own.key, p), !own.keeps.includes(p), p); assert.equal(mixesWith(WHOLE_HEADS, a, p).includes(own), !own.keeps.includes(p), p); assert.ok(mixesWith(WHOLE_HEADS, own, p).includes(a), p); }
+  assert.deepEqual(mixOf(a.key, { eyes: own.key, nose: own.key, mouth: own.key, jaw: own.key, skin: own.key }), { eyes: own.key, nose: own.key, skin: own.key }); assert.deepEqual(mixOf(own.key, { mouth: a.key, jaw: a.key }), { mouth: a.key, jaw: a.key });
+});
+test("eyes that stand aslant take the way they stand along to another's face, and people's have none", async () => {
+  const own = WHOLE_HEADS.find((h) => h.keeps), S = await openPack("shared.her.bin"), [A, L] = await Promise.all([a, own].map(async (h) => ({ ...await openPack(`${h.key}.mix.bin`), ...await openRims("", h.key) })));
+  assert.equal(L.meta.slant.length, 2); assert.equal(A.meta.slant, undefined); assert.deepEqual(mixShape(S, A, { eyes: L }).meta.slant, L.meta.slant); assert.equal(mixShape(S, A, { nose: L }).meta.slant, undefined); assert.equal(mixShape(S, L, { eyes: A }).meta.slant, undefined);
+});

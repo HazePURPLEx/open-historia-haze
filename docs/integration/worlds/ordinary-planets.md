@@ -94,8 +94,27 @@ Found and mended:
 
 - **Craters full of lava stood out as single orange diamonds from 8 to 12 km up.** One point of the coarse ground lay in a crater and glowed on its own. In `open/landforms.js` a crater glows once the ground is fine enough to show its shape.
 
+- **Straight lines of light dots across lakes from 10 to 5 km up.** Where two pieces of the ground meet, the pale lake bed showed between their waters. On ordinary worlds the bed now has the water's own colour where it lies deeper than 4 to 9 m and not beside a shore (`makePiece` in `open/tiles.js`).
+
 No fault after all: rivers of lava that seemed to appear in one go below 1 km. The recorder flew faster than the ground could be made. With as many pieces as the game takes in at 60 pictures a second they come in smoothly.
+
+No fault either: square shores and white squares on lakes in the built game without a graphics card. The ground is late there; once it is there the shores are round.
+
+In the built game, without a graphics card, each from about 600 km down to the ground: a planet of lava (landed, got out, walked), snow, water and canyons (landed, got out, climbed back in, took off). No errors. The lines on lakes were mended after that and looked at in the test page.
 
 Left as it is, shared by every world: the ground of a moon without air is darker than the moon from space (18 to 12 km), and a cloud ends within a tenth of a second at full speed.
 
 Tools, beside the others: `flight2.mjs` (records a flight), `jumps.py` (the greatest sudden changes, with pictures), `seam.py` (the ground's colour by height), `early.mjs` (comes down before the ground is made).
+
+## Craters and white of ice from high up, 30 Dec
+
+Branch `worlds/ice-from-high`, on top of the one above. On a planet of ice the ground turned flat and warm grey between 16 and 12 km, and the craters seen from space were gone.
+
+- **The craters.** The land of ice planets is level and has none (`smooth` in `open/ordinary.js`), and still has none for landing and walking. From high up its pieces now take the light as if the very craters of the picture from space were there, by the same sums, and their colour too (`dent` in `open/height.js`, the normals in `open/tiles.js`). All of it where the points lie 110 m apart or more (about 12 km up), nothing below 25 m (about 3 km). No point of the ground is moved.
+- **The white.** `open/glacier.js` capped the colour from high up at 1, so snow could not be as light as from space. The cap is gone.
+
+The snow planet's mean colour by height, before: 230 at 24 km, 189 at 12 km, 178 at 2 km. Now: 229, 216, 178.
+
+Cost: a piece of ice ground seen from high up takes about 2 ms longer to make, in the worker, not in the picture. No change to the shader but the cap.
+
+The moon that is darker from close by has another cause: its ground has its craters already. Left as it is.

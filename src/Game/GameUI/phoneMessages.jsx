@@ -3,6 +3,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { formatGameDateReadable } from "../../runtime/gameDates.js";
+import { shortDay } from "./shortDay.js";
 import { readAdvisorMessages, readChatsState, readEventsState } from "../../runtime/gameState.js";
 import { useTouchPrimary } from "../../runtime/mobileUi.js";
 import { CHIEF_ADVISOR_THREAD, advisorContacts, advisorGroups, advisorMessagesFor, chiefAdvisorProfile, withIdentityNames } from "../../runtime/advisorThreads.js";
@@ -164,7 +165,7 @@ export const PlanChip = ({ plan }) => {
     <div data-oh-phone-plan="" style={{ alignItems: "center", background: "rgba(56,189,248,0.1)", border: "1px solid rgba(56,189,248,0.35)", borderRadius: "12px", display: "flex", gap: "0.5rem", marginTop: "0.3rem", padding: "0.35rem 0.6rem" }}>
       <span style={{ flex: 1, minWidth: 0 }}>
         <span style={{ color: "#7dd3fc", display: "block", fontSize: "0.75rem", fontWeight: 700 }}>In your calendar</span>
-        <span data-no-translate style={{ color: INK, display: "block", fontSize: "0.75rem" }}>{[plan.what, [`${weekdayOf(plan.date)} ${formatGameDateReadable(plan.date, "D MMM") || plan.date}`, whenInDay(plan)].filter(Boolean).join(", "), plan.where && !plan.what.toLowerCase().includes(plan.where.toLowerCase()) ? plan.where : ""].filter(Boolean).join(" · ")}</span>
+        <span data-no-translate style={{ color: INK, display: "block", fontSize: "0.75rem" }}>{[plan.what, [`${weekdayOf(plan.date)} ${shortDay(plan.date) || plan.date}`, whenInDay(plan)].filter(Boolean).join(", "), plan.where && !plan.what.toLowerCase().includes(plan.where.toLowerCase()) ? plan.where : ""].filter(Boolean).join(" · ")}</span>
       </span>
       <button type="button" className="oh-tap" disabled={busy} onClick={() => void remove()} style={{ background: "none", border: "none", color: INK_FAINT, cursor: "pointer", fontFamily: FONT, fontSize: "0.75rem", fontWeight: 700, padding: "0.15rem" }}>Remove</button>
     </div>

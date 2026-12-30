@@ -11,6 +11,7 @@
 import React, { useMemo, useState } from "react";
 import { HOME_KINDS, homeKindOf, nextHome } from "../../runtime/homeRise.js";
 import { formatGameDateReadable } from "../../runtime/gameDates.js";
+import { shortDay } from "./shortDay.js";
 import { ageNow, hasStopped } from "../../runtime/ages.js";
 import { newestFirst, powerIsOff, monthsBehind, nextBirthday, normalizeCharacter, powerReadiness, withoutCharacterRecord, withCharacterRecord, withPropertyEdit } from "../../runtime/character.js";
 import { workersOf } from "../../runtime/workers.js";
@@ -228,28 +229,28 @@ export const OverviewTab = ({ sheet, worth, fortune, fmt, date, person, schedule
         </Card>
         <Card title="Education & Work">
           {!studying.length && !working.length && !posts.length && <Line left="Not studying or working." />}
-          {studying.map((st) => <Line key={st.id} left={`${st.subject ? `${st.subject}, ` : ""}${st.name}`} right={st.year ? `Year ${st.year}` : undefined} />)}
-          {working.map((job) => <Line key={job.id} left={`${job.role ? `${job.role}, ` : ""}${job.name}`} right={job.pay ? `${fmt(job.pay)} a year` : undefined} />)}
+          {studying.map((st) => <Line key={st.id} whole left={`${st.subject ? `${st.subject}, ` : ""}${st.name}`} right={st.year ? `Year ${st.year}` : undefined} />)}
+          {working.map((job) => <Line key={job.id} whole left={`${job.role ? `${job.role}, ` : ""}${job.name}`} right={job.pay ? `${fmt(job.pay)} a year` : undefined} />)}
           {/* His offices, his seats and the companies that pay him (runtime/posts.js). */}
           {posts.map((post) => <Line key={post.key} whole left={[post.title, post.at].filter(Boolean).join(", ")} right={post.pay ? `${fmt(post.pay)} a year` : undefined} />)}
         </Card>
         <Card title="Wearing now">
           {!worn.length && <Line left="Nothing marked as worn." />}
-          {worn.map((item) => <Line key={item.id} left={item.name} />)}
+          {worn.map((item) => <Line key={item.id} whole left={item.name} />)}
           {carried.length > 0 && <div style={{ color: SOFT, fontSize: "0.86rem", marginTop: "0.35rem" }}>On you: <span data-no-translate>{carried.map((item) => item.name).join(", ")}</span></div>}
         </Card>
         <Card title="Powers">
           {!sheet.powers.length && <Line left="No powers recorded." />}
           {on.slice(0, POWERS_SHOWN).map((power) => {
             const readiness = powerReadiness(power, date);
-            return <Line key={power.id} left={power.name} right={readiness ? (readiness.ready ? "Ready" : "Not ready") : undefined} tone={readiness && !readiness.ready ? RED : GREEN} />;
+            return <Line key={power.id} whole left={power.name} right={readiness ? (readiness.ready ? "Ready" : "Not ready") : undefined} tone={readiness && !readiness.ready ? RED : GREEN} />;
           })}
           {on.length > POWERS_SHOWN && onPowers && <div style={{ marginTop: "0.35rem" }}><button type="button" onClick={onPowers} style={{ background: "none", border: 0, color: ACCENT, cursor: "pointer", font: "inherit", fontSize: "0.86rem", padding: 0 }}>{`Show all ${on.length}`}</button></div>}
           {sheet.powers.some(powerIsOff) && <div style={{ color: SOFT, fontSize: "0.86rem", marginTop: "0.35rem" }}>Off: <span data-no-translate>{sheet.powers.filter(powerIsOff).map((power) => power.name).join(", ")}</span></div>}
         </Card>
         <Card title="Health">
-          <Line left={sheet.health.condition || "Well"} />
-          {sheet.health.injuries.map((injury) => <Line key={injury.id} left={injury.what} right={injury.heals ? `heals ${formatGameDateReadable(injury.heals, "D MMM")}` : undefined} />)}
+          <Line whole left={sheet.health.condition || "Well"} />
+          {sheet.health.injuries.map((injury) => <Line key={injury.id} whole left={injury.what} right={injury.heals ? `heals ${shortDay(injury.heals)}` : undefined} />)}
           {next && <div style={{ color: SOFT, fontSize: "0.86rem", marginTop: "0.35rem" }}>{`${next.turns} on ${formatGameDateReadable(next.date)}.`}</div>}
         </Card>
         <Card title="Money in and out">

@@ -4,7 +4,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { isRecentReport, reportKey, reportsFor, talliesOf, turningPointsOf, daysFought } from "./afterActionData.js";
+import { actorOf, isRecentReport, lastSkipFrom, reportKey, reportsFor, talliesOf, turningPointsOf, daysFought } from "./afterActionData.js";
 
 const moment = (d, k, s, at, extra = {}) => ({ d, k, s, at, ...extra });
 const chronicle = {
@@ -37,6 +37,12 @@ test("what each side came to: its towns, the largest first, the walls it broke a
   assert.equal(first.breached, 1);
   assert.equal(second.surrendered, 1);
   assert.equal(second.towns.length, 0);
+  assert.deepEqual([first.lost, second.lost.map((town) => town.at)], [[], ["city: Midford", "city: Eastholm"]]);
+  // A town taken, lost and taken back is no town lost.
+  const back = talliesOf({ moments: [0, 1, 0].map((s) => moment("2024-03-09", "city", s, "city: Midford")) });
+  assert.deepEqual(back.map((side) => side.lost.length), [0, 1]);
+  // A line has the colour of whoever did it: of troops surrounded, the enemy.
+  assert.deepEqual(["city", "pocket", "siege", "breached"].map((k) => actorOf({ k, s: 0 })), [0, 1, 1, 0]);
 });
 
 test("a report is there for a closed battlefield the player fought on that kept its chronicle, and is put before them only lately", () => {
@@ -54,5 +60,10 @@ test("a report is there for a closed battlefield the player fought on that kept 
   assert.equal(reportKey("campaign", battlefields[0]), "campaign|the border|2024-04-30");
   assert.equal(isRecentReport(battlefields[0], "2024-05-15"), true);
   assert.equal(isRecentReport(battlefields[0], "2025-05-15"), false, "a war of long ago is in the list, not put before them");
+  // Unless one long time skip went over its whole end.
+  const from = lastSkipFrom({ simulationHistory: [{ fromDate: "2024-04-01", toDate: "2025-05-15" }, { fromDate: "2024-01-01", toDate: "2024-04-01" }] }, "2025-05-15");
+  assert.equal(from, "2024-04-01");
+  assert.equal(isRecentReport(battlefields[0], "2025-05-15", from), true);
+  assert.equal(isRecentReport(battlefields[0], "2026-05-15", "2025-05-15"), false);
   assert.equal(daysFought(battlefields[0]), 60);
 });

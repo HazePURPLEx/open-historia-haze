@@ -32,14 +32,15 @@ def collar_of(s,C,high,part=1,edge=.0062):
     o=[standing(P,hi,lean=lean,part=part,closed=True,flare=.0,free=True,neck=True)]; c=P.mean(0); O=P-c; O[:,1]=0; O/=np.linalg.norm(O,axis=1,keepdims=True); top=P+np.array([0,1.,.10])*(hi*.93)[:,None]+O*(.0036+.0012-lean*hi*.93)[:,None]; ring=np.r_[top,top[:1]]; Nn=np.r_[O,O[:1]]; b=strip(ring,Nn,edge,.0016,part=2); f=np.cross(b['V'][b['F'][:,1]]-b['V'][b['F'][:,0]],b['V'][b['F'][:,2]]-b['V'][b['F'][:,0]])
     if (f*np.tile(Nn,(4,1))[b['F'][:,0]]).sum()<0: b['F']=b['F'][:,::-1]
     b.update(stiff=False,free=True,neck=True); return o+[b]
-def long_coat(key,trim,flare=.17,ease=.0165,meta=None,low=.115,shut=.155,open_=.050):
-    who='her'; s=fit(who); h=s.h; yl=s.waisty-shut*h; yh=s.leg['L'][1][1]-low*h
-    half=lambda y:np.where(y<yl,open_*h*np.clip((yl-y)/(yl-yh),0,1)-.001,-.02)
+def long_coat(key,trim,flare=.17,ease=.0165,meta=None,low=.115,shut=.155,open_=None,laps=0.):
+    """laps: how far to her left the edge of the left front lies, that laps over the right one; the slit is straight under that, and narrow (`slitShut`, layers.js, lays one side over the other). open_: one that stands open instead, wider and wider"""
+    who='her'; s=fit(who); h=s.h; yl=s.waisty-shut*h; yh=s.leg['L'][1][1]-low*h; xl=laps*h
+    half=lambda y:np.where(y<yl,.0030+.0035*np.clip((yl-y)/.09,0,1) if open_ is None else open_*h*np.clip((yl-y)/(yl-yh),0,1)-.001,-.02)
     def sew(s,w):
         w.seams(.0007,.0018); d,a=hem_line(w,s,yh+.05); w.h+=(1-sm(.035,.037,d))*.0005; d,a=cuffs(w,s); w.h+=(1-sm(.075,.077,d))*.0010; w.sh-=ridge(d,.077,.0016)*.14
         fr=np.isin(w.lab,(1,7)); ln=(w.y>yl-.02)&fr; w.h-=np.where(ln,ridge(w.x,.046*h/1.7*1.7,.0018)*.0016,0); w.sh-=np.where(ln,ridge(w.x,.046*h/1.7*1.7,.0020)*.18,0); bk=np.isin(w.lab,(0,6)); w.h-=np.where(bk,ridge(w.x,0,.0018)*.0009,0); w.sh-=np.where(bk,ridge(w.x,0,.0016)*.10,0)
         dart=.088*h; m=(fr|bk)&(w.y<s.shy-.15*h)&(w.y>s.hipy-.03); w.h-=np.where(m,ridge(np.abs(w.x),dart,.0018)*.0009,0); w.sh-=np.where(m,ridge(np.abs(w.x),dart,.0016)*.09,0); w.sh-=.010*np.abs(w.noise(.03,1)); return w.done()
-    return over(who,key,ease,(.009,.014,.0135),lambda s,P:yh,half,dict(rx=.060,rf=.066,rb=.058,front=.016,back=.006),sew,lambda s,X,F_:trim(s,Cloth(X,F_),h,yl,yh),fabric='wool',slope=.62,field=lambda s,g:fall(s,g,s.hipy+.045,flare),follows=dict(split=yl),dense=(lambda P:(P[:,2]>-.02)&(P[:,1]<yl+.13)&(np.abs(P[:,0])<.24),.012),meta=dict(long=1,split=1,**(meta or {})),target=14000,size=1024,detail=.7,ex=lambda s,V:crease(s,V,.0018,.0020,.0012)+.010*flutes(np.arctan2(V[:,0],V[:,2]-s.zmid(np.array([s.hipy]))[0]),np.clip((s.hipy+.05-V[:,1])/(s.hipy+.05-yh),0,1),7,21)*(np.abs(V[:,0])>.03)*(sleeve_t(s,V)<=0),rise=.75,cover2=None)
+    return over(who,key,ease,(.009,.014,.0135),lambda s,P:yh,half,dict(rx=.060,rf=.066,rb=.058,front=.016,back=.006),sew,lambda s,X,F_:trim(s,Cloth(X,F_),h,yl,yh),fabric='wool',slope=.62,field=lambda s,g:fall(s,g,s.hipy+.045,flare,**({} if open_ else dict(ahead=.25,hem=yh))),open_at=lambda y:xl,follows=dict(split=yl,split_at=xl),dense=(lambda P:(P[:,2]>-.02)&(P[:,1]<yl+.13)&(np.abs(P[:,0])<.24),.012),meta=dict(long=1,split=1,laps=round(xl,4),slit=round(yl-.019,4),**(meta or {})),target=14000,size=1024,detail=.7,ex=lambda s,V:crease(s,V,.0018,.0020,.0012)+.010*flutes(np.arctan2(V[:,0],V[:,2]-s.zmid(np.array([s.hipy]))[0]),np.clip((s.hipy+.05-V[:,1])/(s.hipy+.05-yh),0,1),7,21)*(np.abs(V[:,0])>.03)*(sleeve_t(s,V)<=0),rise=.75,cover2=None)
 def uniform(who='her'):
     def trim(s,C,h,yl,yh):
         o=collar_of(s,C,.046); yn=throat(s,C); x0=.046*h; w=s.waisty
@@ -51,7 +52,7 @@ def uniform(who='her'):
             a=np.array([q*.066*h,s.shy+.030*h,s.zmid(np.array([s.shy]))[0]+.004]); b=np.array([q*.122*h,s.shy+.004*h,a[2]]); o.append(line(C,across(a,b,14),.0085,n=14))   # the shoulders
         for q in 'LR': o.append(line(C,round_arm(s,C,q,.70),.0065,n=44))
         return o+buttons(C,[(x0+.012,w+.075*h-i*.052*h) for i in range(2)],.0075)
-    return long_coat('uniform',trim,meta=dict(hard='#a88a4c',trim='#17171a'))
+    return long_coat('uniform',trim,laps=.046,meta=dict(hard='#a88a4c',trim='#17171a'))
 def chaincoat(who='her'):
     s=fit('her'); h=s.h; w=s.waisty; side=lambda y:np.interp(y,[w-.155*h,w-.02*h,w+.10*h,s.shy+.035*h],[.064*h,.046*h,.068*h,.036*h])
     def trim(s,C,h,yl,yh):
@@ -61,7 +62,7 @@ def chaincoat(who='her'):
         o+=[hung(C,(-side(y),y),(side(y),y),d) for y,d in((y1,.018),(y1,.034),(y2,.016),(y2,.030))]
         for q in 'LR': o.append(line(C,round_arm(s,C,q,.56),.0045,n=44))
         return o
-    return long_coat('chaincoat',trim,meta=dict(hard='#a9adb3',trim='#17171a'))
+    return long_coat('chaincoat',trim,laps=.064,meta=dict(hard='#a9adb3',trim='#17171a'))
 def scroll(C,x0,y0,x1,y1,many,wide,side_,r=.0033):
     """embroidery: a stem in one long wave with a curl on every bend of it and a leaf between"""
     t=np.linspace(0,1,20*many); x=x0+(x1-x0)*t+wide*.22*np.sin(np.pi*many*t); y=y0+(y1-y0)*t; o=[line(C,in_front(C,np.c_[x,y]),r*.85,n=20*many,thick=.0012)]

@@ -53,17 +53,421 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
-  // SceneMaker/js/page/page.js, move/starts.js, stage/stage.js.
   {
-    id: "2027-01-scenes-smoothly",
+    // projectBudgetControls.jsx, projects.jsx, advisor.jsx, advisorTypedRequests.jsx: a person's limit in his own money
+    id: "2026-12-your-projects-in-your-money",
+    date: "2026-12-30",
+    kind: "minor",
+    banners: [
+      {
+        title: "Your projects, in your own money",
+        items: [
+          "The most a project of yours may cost a month is now asked for and shown in your own money, like its cost. Before, it was in dollars.",
+          "You can write it in words too, such as \"300 thousand\".",
+        ],
+      },
+    ],
+  },
+  {
+    // PoliticalMap/timeline.js, PoliticalMap.jsx, paint.js, GameUI/shortDay.js, GameUI/settings.jsx, Map/World.jsx, regions/stats.js
+    id: "2026-12-map-and-days-mended",
+    date: "2026-12-30",
+    kind: "minor",
+    banners: [
+      {
+        title: "The map and its days, mended",
+        items: [
+          "Look back shows the wars that were going on at the time. Before, they all vanished while it played.",
+          "Escape closes Look back, and so does Back on a phone.",
+          "Things from other years say their year, in a town's card, your messages, politicians' pages and more.",
+          "Settings, Map: Hide country labels works, and the basemap you pick is the one the Atlas shows. What did nothing there is gone.",
+          "The map's money colours say a small sum in full, not £0k.",
+        ],
+      },
+    ],
+  },
+  // Game/Space/fly/flight.css .oh-flight-corner, fly/jobs/jobs.css, walk/walk.css.
+  {
+    id: "2027-01-clear-in-a-small-window",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "In a small window you can read your speed and the time",
+        items: [
+          "When you fly your own ship or a fleet, the time always stands below your speed. It used to be hidden behind it.",
+          "What your ship's computer says no longer lies over the row that says what the keys do.",
+        ],
+      },
+    ],
+  },
+  // Game/Space/fly/Met.jsx, fly/Flight.jsx, fly/flight.css.
+  {
+    id: "2027-01-read-about-them",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Read about those you just met",
+        items: [
+          "When you meet a new people while you fly, Read about them opens the page of that people. It used to open the page of the Liss, or the list of all of them.",
+          "In a low window their picture is smaller, so the buttons below it are always in view.",
+        ],
+      },
+    ],
+  },
+  // Words for the AI: ages by the day in texts, groups and Rostra (AI/gameplay.js, runtime/phoneTexts.js cardLineOf), and the scenario's rules without fixed ages or 2016.
+  {
+    id: "2026-12-the-ai-knows-the-year",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "The AI knows how old everybody is",
+        items: [
+          "People you text or write to in a group know their own age and yours, as the years go by.",
+          "Somebody you know who answers you on Rostra now knows who they are to you, as they do on the phone.",
+          "In a new game of Rise to Power you grow older in the rules too, and two husbands no longer keep their age of 2016.",
+          "In a new game of Rise to Power the rest of the world has the technology of the current year, not of 2016.",
+        ],
+      },
+    ],
+  },
+  // The search over the list of heads in the Editor (SceneMaker/js/page/tools.js findable)
+  {
+    id: "2026-12-editor-head-search",
     kind: "minor",
     date: "2026-12-30",
     banners: [{
-      title: "Make a scene without the stops",
+      title: "Find a face by its name",
       items: [
-        "In Make a scene, the page no longer stands still for a second or more while the scenes to begin with are drawn for you.",
-        "When you begin one, such as Kiss or Asleep, the page goes on while the two are dressed, laid down and covered.",
-        "Rooms and people look as they did.",
+        "Over the heads in the Editor there is now a field to search by name. Write a name or a part of it, and only those heads are left in the list.",
+        "It works for women and men and in every race, on a phone too. The cross beside it brings all the heads back.",
+      ],
+    }],
+  },
+  // Game/Space/SpaceMap.jsx BARS, near/useBeside.js place.
+  {
+    id: "2027-01-clear-of-the-bars",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "The map of space keeps clear of the bars at the bottom",
+      items: [
+        "The names of worlds, stars and fleets are no longer written through the bars at the bottom and the date at the top.",
+        "A long card beside a ship or a world ends above the bar with Powers and Your legend. Its last lines used to lie under it, \"Take it back\" among them.",
+        "What doesn't fit on the card is there when you scroll.",
+      ],
+    }],
+  },
+  // Game/Space/intoView.js, ColonyCard.jsx, YourShip.jsx, aboard/Crew.jsx, weapons/Picked.jsx.
+  {
+    id: "2027-01-buttons-in-view",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "The button you need is in view",
+        items: [
+          "Pick a district for a colony, another ship, a great work or a superweapon, and the button that builds or buys it comes into view at once.",
+          "The Crew window opens on the ship you fly, and whoever you hire at a station comes aboard it, also when you have more than one ship.",
+          "A colony that more people leave than come to now says how many move away each month.",
+          "The Maw's card names the place where you see it on the map.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "2026-12-what-is-sold-is-paid",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "What you sell is paid for",
+        items: [
+          "When a time skip marks a company of yours as sold, the price now comes into your Fortune. Before, the company went and you got nothing.",
+          "The same goes for part of a company, and for shares you buy.",
+          "A thing you sold, or used up to the last one, leaves your possessions. And 1,200 of something is 1,200: such a number was read as one.",
+          "When you graduate, resign or are let go, your studies and your job say so. Before, some words for it were not understood, and you were still at school or at work.",
+        ],
+      },
+    ],
+  },
+  // src/runtime/restorePointStore.js; docs/integration/big-saves.
+  {
+    id: "2027-01-undo-in-long-games",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Undo in long games",
+      items: [
+        "After you undo a turn, the Timeline says how many more you can really undo. If you had left the Earth for a while, it also counted turns that couldn't be reached.",
+        "A long game takes far less memory once you skip time: only the last turn is kept at hand for Undo, and the others stay on your disk until you want them.",
+      ],
+    }],
+  },
+  // heads 316 to 331, tools/scene-maker-heads/blend
+  {
+    id: "2027-01-walk-without-stops",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "A colony opens for a walk without the long stops",
+      items: [
+        "Walk here opens your colony in smaller steps: streets, houses, machines and people come without the page catching in between.",
+        "The shops you can look into light up while you walk, without a stop.",
+        "On stations and in colonies nothing catches any more when a lamp goes on, somebody comes in or your ship is being mended.",
+        "Everything looks as it did.",
+      ],
+    }],
+  },
+  {
+    id: "2027-01-sixteen-more-faces",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Sixteen more faces, some of them older",
+      items: [
+        "Seven more women are in the Editor, from 29 to 60: Doreen, Ligaya, Naima, Nawal, Oksana, Revathi and Setsuko.",
+        "Nine more men, from 28 to 56, some with softer and rounder faces: Bayu, Dawit, Eusebio, Gennaro, Harbir, Quang, Tarek, Tomasz and Winston.",
+        "They talk, smile, wear every hairstyle, hat and pair of glasses, and can be mixed with all the others.",
+      ],
+    }],
+  },
+  // heads 301 to 315, tools/scene-maker-heads/blend
+  {
+    id: "2027-01-fifteen-new-faces",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Fifteen new faces, women and men",
+      items: [
+        "Seven new women are in the Editor, from 28 to 48: Aigerim, Illari, Laleh, Ragna, Saoirse, Sina and Soomin.",
+        "Eight new men, from 25 to 58: Bataar, Caio, Karim, Lachlan, Leif, Minjae, Obinna and Sione. There are twice as many men's faces now.",
+        "Their eyes, noses, mouths, jaws and ears can be mixed with everybody else's, and new people you meet can have their faces.",
+      ],
+    }],
+  },
+  // The first head that is no human's, and the skin as a part of the mixing (docs/integration/heads/sezhira.md).
+  {
+    id: "2026-12-kessari-face",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "A lizard woman in the Editor",
+      items: [
+        "There is a new face for women: Sezhira, one of the Kessari, with golden eyes, a crown of spikes and scales from head to foot. She talks, laughs and shuts her eyes like everybody else.",
+        "Skin is new where you mix somebody's features. Give Sezhira's scales to any woman or man: face, neck, arms and body. The face underneath stays their own.",
+        "Other women can wear her eyes and her nose as well, and she can wear any woman's ears, nose, mouth or jaw. Her own mouth and jaw stay hers.",
+        "Above the faces you can now choose whose you want to see: Human or Kessari.",
+      ],
+    }],
+  },
+  // docs/integration/heads/ready-made-people.md: those that came after the first three.
+  {
+    id: "2027-01-more-ready-made-people",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "79 more people, ready to use",
+      items: [
+        "79 more people are ready to use in the Editor, under People, \"Made for you\". Each has a face, hair and clothes of their own, and you can change anything about them.",
+      ],
+    }],
+  },
+  // The families of the scenario's own people (scripts/scenarios/rise-to-power/families.mjs, runtime/family/relatives.js).
+  {
+    id: "2027-01-everybody-has-a-family",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Everybody has a family",
+      items: [
+        "Everybody you meet in Rise to Power has a family now: Clemency, Harriet, Imogen, Saskia, Katya, Ingrid, Livia, Delphine and Sir Julian have their mothers and fathers, brothers and sisters.",
+        "Delphine and Sir Julian have two small children, and Sophie has a grown stepdaughter.",
+        "Valeria has a boyfriend, and Seraphina has a girlfriend.",
+        "To see them, open the family tree and pick somebody under Another family.",
+        "The families are there in every new game. A game you have already begun stays as it is.",
+      ],
+    }],
+  },
+  // Game/Space/walk/rails.js.
+  {
+    id: "2027-01-rails-hold",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "The rails of the hanging towns hold",
+      items: [
+        "In the hanging towns of the green Liss and the Velune, a jump no longer carries you over the rail and down into nothing, with no way back up.",
+      ],
+    }],
+  },
+  // SceneMaker/js/people/heads.js vThroat (docs/integration/heads/light-through-the-face.md).
+  {
+    id: "2027-01-faces-in-better-light",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Faces in better light",
+      items: [
+        "The blue light from the window behind people no longer shines through their heads onto the side of the nose. The shine on hair, neck and shoulders is as it was.",
+      ],
+    }],
+  },
+  {
+    id: "2026-12-your-places-in-their-towns",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Your places stand in their own towns",
+        items: [
+          "A home, a company or a trip of yours in Moscow is now shown in Moscow. It was put in the middle of Siberia.",
+          "The same goes for Washington, Vienna, Birmingham, Cologne, Bath, Delhi and other towns.",
+          "A home in Cambridge in the United States is no longer taken for the one in England.",
+        ],
+      },
+    ],
+  },
+  // move/ready.js alongside
+  {
+    id: "2026-12-lying-alongside",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Two who lie down lie side by side",
+      items: [
+        "In the Editor, whoever lies down where the other one lies already now lies alongside them. Before, their legs went through each other.",
+      ],
+    }],
+  },
+  {
+    id: "2026-12-a-job-seen-ahead",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Flying a job, you see ahead",
+      items: [
+        "When you fly a job, the panel with your task keeps clear of the middle, and your speed no longer lies over the time.",
+      ],
+    }],
+  },
+  // tools/scene-maker-heads/made/make.py donor (docs/integration/heads/nose-specks.md).
+  {
+    id: "2027-01-five-faces-mended",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Five faces in the Editor are mended",
+      items: [
+        "Tiana, Latoya, Kavita, Eugenie and Makena no longer have small dark specks beside the nose. Nothing else about them has changed.",
+      ],
+    }],
+  },
+  {
+    id: "2026-12-events-have-their-place",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Events in Moscow, Rome and Kyiv",
+        items: [
+          "An event in Moscow, Rome, Vienna, Kyiv, Washington or Birmingham now names the town on its card.",
+          "The map goes there when the event is shown, and when you press the town's name.",
+          "Before, the game did not find these and many other towns.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "2026-12-an-event-in-france",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "France is where it should be",
+        items: [
+          "An event in France now moves the map to France. It went to a group of islands near Antarctica.",
+          "A press on France on an event's card goes there too.",
+          "Every other country is shown as before.",
+        ],
+      },
+    ],
+  },
+  // runtime/countryDays.js runDaysSlowly, runtime/polityIdentity.js besideThePage, runtime/warLand.js landMade.
+  {
+    id: "2027-01-long-skips-smoothly",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Long time skips without the long stops",
+      items: [
+        "While a skip was worked out, the game stood still, for a whole year over two seconds at once. Now it goes on meanwhile, and the longest stop is about a quarter of a second.",
+        "What happens in a skip is the same as before.",
+      ],
+    }],
+  },
+  {
+    id: "2026-12-twelve-broader-faces",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Twelve more women in the Editor",
+      items: [
+        "Twelve more women, from 38 to 58, are in the Editor: Bettina, Carmela, Ernestine, Farah, Folasade, Henrike, Imelda, Junghee, Marguerite, Nasreen, Rosalie and Sachiko. They have broader faces.",
+      ],
+    }],
+  },
+  // tools/scene-maker-heads/made/recipes.json: woman-36-east-asian-243, 242, 244, woman-43-white-230, and five more (docs/integration/heads/nine-faces-mended.md).
+  {
+    id: "2026-12-three-faces-mended",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Three more faces in the Editor are mended",
+      items: [
+        "Veronica, Xiulan and Rukmini no longer have a small dark crack beside the nose. They are still themselves, with a slightly different nose.",
+      ],
+    }],
+  },
+  // Game/Space/walk/walk.css, fly/battle/battle.css.
+  {
+    id: "2027-01-keys-out-of-the-way",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "In a small window nothing lies over your buttons or your aim",
+      items: [
+        "When you walk about, the row that says what the keys do no longer lies over \"Your equipment\", \"Map\", \"Menus\" and \"Leave\".",
+        "In a fight in space it no longer lies over your own ship and what you aim at. It stands along the bottom, or at the top right when a fleet is with you.",
+        "In a large window everything is where it was.",
+      ],
+    }],
+  },
+  // Reports 247, 249: runtime/phoneLife.js paidByTheDay, paragonsLedgerTab.jsx.
+  {
+    id: "2027-01-gifts-and-royalties",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Your Bank counts your royalties",
+      items: [
+        "What you make a year, and how long your money lasts, now count the royalties on what you gave the world, what a lover pays you and what your trading AIs earn. The money itself always came in.",
+        "As the Paragon, an invention that isn't out yet no longer says it was given away. It says how it is to be released.",
+      ],
+    }],
+  },
+  // GameUI/window/MoreButton.jsx, hudDock.js phoneDock, stats.jsx failedSheets.
+  {
+    id: "2026-12-more-on-a-phone",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Playing as a country on a phone",
+      items: [
+        "A new button, More, on the bar of a phone: Laws, Government, You, People, Business, Plan and Science are behind it. Before, a phone had no way to them.",
+        "When the AI's answer for a country's Economy page could not be used, the page waits for you to press Try again. It no longer asks the AI again each time you open it.",
       ],
     }],
   },
@@ -80,16 +484,153 @@ const NEW_UPDATES = [
       ],
     }],
   },
-  // runtime/countryDays.js runDaysSlowly, runtime/polityIdentity.js besideThePage, runtime/warLand.js landMade.
   {
-    id: "2027-01-long-skips-smoothly",
+    id: "2026-12-told-in-full",
     kind: "minor",
     date: "2026-12-30",
     banners: [{
-      title: "Long time skips without the long stops",
+      title: "The end of a front, told in full",
+      items: [
+        "When a front ends, its report says from whom each town was taken, and which towns each side lost.",
+        "On You, long names of jobs, studies, powers and injuries are shown in full.",
+      ],
+    }],
+  },
+  // Game/Space/open/height.js, open/tiles.js, open/glacier.js.
+  {
+    id: "2027-01-ice-from-high",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Ice planets keep their craters as you fly down",
+      items: [
+        "Coming down to an ice planet, you see the same craters close by that you saw from space, and its snow stays as white. They used to vanish at about 14 km.",
+        "No more thin dotted lines across lakes when you look down on them from high up.",
+      ],
+    }],
+  },
+  // docs/integration/humanoids/PROGRESS.md
+  {
+    id: "2027-01-nineteen-bold-faces",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Many more people in the Editor",
+      items: [
+        "Nineteen more women, from 33 to 57, are in the Editor: Aoife, Edith, Esther, Giselle, Hoshiko, Hyunjoo, Layla, Ludmila, Monique, Octavia, Padma, Philomena, Ratna, Roxana, Sarita, Suling, Ursula, Wanjiru and Yolanda. They have bolder features: strong noses, long or square jaws, high cheekbones.",
+      ],
+    }],
+  },
+  // SceneMaker/js/page/page.js, move/starts.js, stage/stage.js.
+  {
+    id: "2027-01-scenes-smoothly",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Make a scene without the stops",
+      items: [
+        "In Make a scene, the page no longer stands still for a second or more while the scenes to begin with are drawn for you.",
+        "When you begin one, such as Kiss or Asleep, the page goes on while the two are dressed, laid down and covered.",
+        "Rooms and people look as they did.",
+      ],
+    }],
+  },
+  // Game/Space/hideout: cave, town, yard, build, light, ways, hide, rooms.
+  {
+    id: "2026-12-the-date-in-the-menu",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "The date in the menu",
+        items: [
+          "The game menu and Settings say the date of your game again, beside who you play. It was blank.",
+          "The list of countries to live in no longer offers JAX, who is no country.",
+          "Nothing in your game changes with this: only what these pages show.",
+        ],
+      },
+    ],
+  },
+  // Game/Map/restedSteps.js, GameUI/warRoomRail.jsx, afterAction.jsx, useEscape.js, chat.jsx, stats.jsx.
+  {
+    id: "2026-12-a-country-game-mended",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Playing as a country, mended",
+      items: [
+        "Going aboard the pirates' hideout made the game stand still again and again, twice for three seconds. Now it is made ready beside the picture you see, and the longest stop is a fifth of that.",
+        "What stands there is the same as before.",
+      ],
+    }],
+  },
+  // runtime/countryDays.js runDaysSlowly, runtime/polityIdentity.js besideThePage, runtime/warLand.js landMade.
+        "The war room opens on a slow computer too. It could stay empty there. The keys for your troops show their whole words.",
+        "When a front ends in the middle of a long time skip, its report now opens by itself.",
+        "Escape closes Diplomacy, Actions, Laws, Government, the notifications and the country's page.",
+        "On a phone, a conversation shows what it is about, and no round button lies over a country's card.",
+        "Plainer words on the country's page, \"Regions held\" in the ranking, and a flag for Macedonia.",
+      ],
+    }],
+  },
+  // Game/Space/SpaceMap.jsx far, near/useBeside.js looks, zoom/shipsOn.js plan.
+  {
+    id: "2027-01-the-end-of-the-way",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "The map of space shows where your ships arrive",
       items: [
         "While a skip was worked out, the game stood still, for a whole year over two seconds at once. Now it goes on meanwhile, and the longest stop is about a quarter of a second.",
         "What happens in a skip is the same as before.",
+      ],
+    }],
+  },
+        "Send a ship to a star far off, and the map goes after it once it is there. It used to stay at the star the ship had left.",
+        "\"See the way there\" on the card of a world shows the road, and the card stays beside it with the way back. It used to vanish.",
+        "\"More\" on the card of a ship that is far from what the map shows opens the card. It used to vanish as well.",
+        "Beside Jupiter and other giants no golden ring with a date hangs in space any more.",
+      ],
+    }],
+  },
+  // tools/scene-maker-heads/made/recipes.json: woman-36-east-asian-243, 242, 244, woman-43-white-230.
+  {
+    id: "2027-01-four-faces-mended",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Four faces in the Editor are mended",
+      items: [
+        "Minji, Dewi and Lihua no longer have a small dark crack beside the nose, and Irena no longer has two dents in her neck. They are still themselves, with a slightly different nose, and Irena a slightly different jaw.",
+      ],
+    }],
+  },
+  // The ship is shown once the ground under it stands.
+  {
+    id: "2026-12-ship-on-its-ground",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Your ship stands on the ground",
+      items: [
+        "When you step into your ship where it stands on another world, the ground is all there before you see it. Your ship and the stones around it no longer hang in the air for the first seconds, and the hills are there at once.",
+        "Getting your ship ready can take a few seconds longer for that.",
+      ],
+    }],
+  },
+  // docs/integration/worlds/clothes.md, fifth part
+  {
+    id: "2027-01-hoods-zips-coats",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Hoods, zips and long coats",
+      items: [
+        "A hoodie's hood is smaller and looks like cloth: it has an opening, folds and a hem.",
+        "The bomber jacket closes with a straight zip, with teeth and a pull.",
+        "Long coats close beside their buttons. They stay shut when somebody stands or walks, and lie over the lap when they sit.",
+        "A top goes neatly into the denim skirt, and a shirt's collar stays inside a blazer.",
+        "A hoodie under the open denim jacket has a clean edge, and its hem is level all round.",
       ],
     }],
   },

@@ -4,6 +4,7 @@
 // here too ("add, move or cancel plans from the phone", HazePURPLEx, 2026-12-16).
 import React, { useMemo, useState } from "react";
 import { formatGameDateReadable } from "../../runtime/gameDates.js";
+import { shortDay } from "./shortDay.js";
 import { timeLabel, timeOf, whenInDay, withPlan, withoutPlan } from "../../runtime/schedule.js";
 import { CALENDAR_DAYS, calendarOf, dayWord, reachablePeople } from "../../runtime/phoneLife.js";
 import { calendarWith, comingUp } from "../../runtime/comingUp.js";
@@ -81,7 +82,7 @@ export const CalendarApp = ({ world, today, onHome }) => {
           {shown.every.length > 0 && <Section title="Every day"><Line title={shown.every.join(", ")} /></Section>}
           {nothing && <Empty>Nothing else in the next two weeks.</Empty>}
           {days.filter((day) => day.index > 0 || day.ahead.length || day.plans.length || day.items.length || day.birthdays.length || day.votes.length || day.family || day.where).map((day) => (
-            <Section key={day.date} title={[dayWord(day.date, today), `${dayWord(day.date, today) && day.index > 1 ? "" : `${weekdayOf(day.date)} `}${formatGameDateReadable(day.date, "D MMM")}`].filter(Boolean).join(" · ")}>
+            <Section key={day.date} title={[dayWord(day.date, today), `${dayWord(day.date, today) && day.index > 1 ? "" : `${weekdayOf(day.date)} `}${shortDay(day.date)}`].filter(Boolean).join(" · ")}>
               {(day.where || day.away) && <Line title={day.away ? (day.where ? `Away: ${day.where}` : "Away") : `In ${day.where}`} />}
               {day.votes.map((vote) => <VoteLine key={vote.id} vote={vote} when={vote.won ? "" : "Vote"} />)}
               {day.birthdays.map((entry) => <Line key={entry.name} tone="#fbbf24" title={<><Link to={{ kind: "person", name: entry.name }}>{entry.name}</Link>{"'s birthday"}</>} sub={entry.turns === null ? "" : `Turns ${entry.turns}`} />)}

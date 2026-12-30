@@ -34,8 +34,18 @@
 .oh-battle-ask button { background: var(--gold); border: 1px solid var(--gold); border-radius: 12px; color: #14181d; cursor: pointer; font: 700 1rem Figtree, system-ui, sans-serif; min-height: 2.75rem; }
 .oh-battle-ask button[data-quiet] { background: transparent; border-color: #3f4a55; color: var(--ink); }
 .oh-battle-ask button:disabled { cursor: default; opacity: .55; }
-/* The panels in the corners need room: with little of it, what the keys do stands over them. */
-@media (max-width: 1100px) { .oh-battle-keys { bottom: 12rem; max-width: calc(100vw - 2rem); } .oh-battle-ship { width: 16rem; } .oh-battle-fleet { width: 14rem; } }
+/* In a small window what the keys do stands beside the panels in the corners, never over what he aims at: along the bottom, and with a fleet, where there's no room between the two, at the top right. */
+@media (max-width: 1100px) {
+  .oh-battle-ship { width: 16rem; }
+  .oh-battle-fleet { width: 14rem; }
+  .oh-battle-keys { left: 18rem; max-width: none; right: 1rem; transform: none; width: auto; }
+  .oh-battle-fleet + .oh-battle-keys { right: 16rem; }
+}
+@media (max-width: 860px) {
+  .oh-battle-sides { max-width: calc(50vw - 1.5rem); }
+  .oh-battle-fleet + .oh-battle-keys { bottom: auto; left: 50vw; right: 1rem; top: 1rem; }
+  .oh-battle-fleet ~ .oh-battle-call { max-width: calc(100vw - 2rem); top: 8.7rem; width: max-content; }
+}
 /* That there are pirates to fight here, in his own ship. */
 .oh-flight-foes { background: rgba(15, 19, 24, .9); border: 1px solid #a14f42; border-radius: 14px; bottom: 4.4rem; display: grid; gap: .35rem; left: 50%; max-width: min(34rem, calc(100vw - 2rem)); padding: .8rem 1rem; position: absolute; text-align: center; transform: translateX(-50%); width: max-content; }
 .oh-flight-foes b { font-size: 1.1rem; }

@@ -3305,6 +3305,7 @@ const DateWidget = ({
 
         if (!stayOnHistory) setPanel("skip");
         setIsLoading(true);
+        setJumpProgress("Undoing the turn…");
         setError("");
         setFallbackWarning("");
 
@@ -3328,6 +3329,7 @@ const DateWidget = ({
             console.error("Failed to undo turn:", undoError);
             setError(undoError.message || "Failed to undo the last turn.");
         } finally {
+            setJumpProgress("");
             setIsLoading(false);
         }
         return false;

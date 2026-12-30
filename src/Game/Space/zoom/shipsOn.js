@@ -21,7 +21,7 @@ import { alongWay, endsAt, flightOn, glideOfOwn, glidesOf, goneBy, seenAt as see
 import { fewOf, inFormation, seatOn, shareOn, wayOf } from "../ships/formation.js";
 import { sized } from "../../../runtime/interfaceSize.js";
 import { daySaid, skyOf, spanSaid } from "../spaceView.js";
-import { clamp, ln, outOf, REACH, smooth } from "./levels.js";
+import { clamp, ln, outOf, REACH, smooth, wholeWorld } from "./levels.js";
 import { weaponsSeen } from "../weapons/onMap.js";
 import { drawWorks, plannedWork, withLinks, worksDrawn, worksNear } from "./worksOn.js";
 
@@ -197,8 +197,8 @@ export const createShipsOn = (canvas, { onPick = () => {}, onAloft = () => {} } 
 
     // --- A flight he is thinking of.
     if (plan) {
-      // (A superweapon sets off from where it lies, which may be beside the star.)
-      const close = !plan.weapon && plan.aim && beside(plan), its = close ? spot(plan.from) : plan.weapon && weapons.find(({ id }) => id === plan.weapon)?.ground, goal = its && spot(plan.to), curve = goal && ((t) => { const dx = goal.x - its.x, dy = goal.y - its.y, bow = Math.sin(t * Math.PI) * 0.14; return { x: its.x + dx * t - dy * bow, y: its.y + dy * t + dx * bow }; }), road = curve ? { way: curve, points: Array.from({ length: 49 }, (_, n) => curve(n / 48)), far: Boolean((starOf(plan.from) || "") !== (starOf(plan.to) || "")) } : roadOfOne("plan", plan), much = close ? 1 : Math.max(road.far ? apart : among, 0);
+      // (A superweapon sets off from where it lies, which may be beside the star. Close to the very world it goes to, a giant above all, nothing of the road is seen but its end, which says nothing there: SeeWay.jsx goes out to it.)
+      const close = !plan.weapon && plan.aim && beside(plan), its = close ? spot(plan.from) : plan.weapon && weapons.find(({ id }) => id === plan.weapon)?.ground, goal = its && spot(plan.to), curve = goal && ((t) => { const dx = goal.x - its.x, dy = goal.y - its.y, bow = Math.sin(t * Math.PI) * 0.14; return { x: its.x + dx * t - dy * bow, y: its.y + dy * t + dx * bow }; }), road = curve ? { way: curve, points: Array.from({ length: 49 }, (_, n) => curve(n / 48)), far: Boolean((starOf(plan.from) || "") !== (starOf(plan.to) || "")) } : roadOfOne("plan", plan), by = plan.aim || plan.weapon ? 0 : spot(plan.to)?.size || 0, much = close ? 1 : Math.max(road.far ? apart : among, 0) * (by ? smooth(ln(wholeWorld(by) * 1.6), ln(wholeWorld(by) * 2.6), l) : 1);
       if (road.way && much > 0.02) {
         plan.begun ??= seconds; const t = still || plan.aim ? 1 : clamp((seconds - plan.begun) / PLAN, 0, 1), n = Math.max(1, Math.round(48 * ease(t)));
         line(road.points.slice(0, n + 1), `rgba(${GOLD},${much})`, 2, [6, 5]); if (t >= 1 && !still) { const p = seen(road.way((seconds / 2.6) % 1)); if (inside(p)) light(p.x, p.y, 1.8, { alpha: much }); }

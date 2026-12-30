@@ -79,6 +79,9 @@ export const SmallPicture = ({ picture, him = null, her = null }) => {
   return <div className="oh-scene-stage" role="img" aria-label="A small moving picture of the scene" data-picture={picture} data-loading={!there || undefined}><div ref={box} /><span className="veil" data-gone={there || undefined}>{state === "loading" ? "Getting the room ready…" : ""}</span></div>;
 };
 
+// Asked for out here and not in the window: the page keeps whoever asks for a stylesheet for good, and with the window it would keep the first maker he opened, about 160 MB.
+const makerFiles = () => Promise.all([import("../../SceneMaker/js/main.js"), import("../../SceneMaker/js/page/describe.js"), import("../../SceneMaker/style.css")]);
+
 // The maker itself, over everything. `here`: who is in the scene (runtime/sceneMoves.js hereNow), whom it begins with; `only`: "people" to change how they
 // look and nothing else, before a scene; "portrait" for a real politician of Power, who is in no scene.
 export const SceneMakerWindow = ({ you = "", here = null, only = "", checked = [], scene = "", onClose }) => {
@@ -87,7 +90,7 @@ export const SceneMakerWindow = ({ you = "", here = null, only = "", checked = [
   const box = React.useRef(null), close = React.useRef(onClose), begins = React.useRef({ here, only }), first = React.useRef(scene), asked = React.useRef(checked), [failed, setFailed] = React.useState(false); close.current = onClose;
   React.useEffect(() => {
     let made = null, gone = false; const root = box.current, closed = makerOpened();
-    (async () => { const [{ openMaker }, { askFor, readPerson, soundRules }, , world] = await Promise.all([import("../../SceneMaker/js/main.js"), import("../../SceneMaker/js/page/describe.js"), import("../../SceneMaker/style.css"), readWorldState().catch(() => null), roomsReady()]), date = String(getRuntimeValue("game")?.gameDate ?? ""), barred = (name) => notInScenes(world, name, date, { ageOnly: Boolean(only), checked: asked.current });
+    (async () => { const [[{ openMaker }, { askFor, readPerson, soundRules }], world] = await Promise.all([makerFiles(), readWorldState().catch(() => null), roomsReady()]), date = String(getRuntimeValue("game")?.gameDate ?? ""), barred = (name) => notInScenes(world, name, date, { ageOnly: Boolean(only), checked: asked.current });
       // Whoever truly lived, and his own family, are in ordinary scenes: dressed, and nothing intimate (SceneMaker/js/page/ordinary.js).
       const kin = (name) => (barred(name) && !notInScenes(world, name, date, { ageOnly: true }) ? { name, his: true } : null), ordinary = (name) => trulyLives(world, name) || kin(name);
       const portraits = only ? [] : await portraitsDrawn();

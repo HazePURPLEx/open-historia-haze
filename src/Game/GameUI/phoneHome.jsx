@@ -2,7 +2,7 @@
 // What he wants to know at a glance, over his apps: his next plan (or a birthday within the week), his balance and who
 // has texted him. Each opens its app. And whom to send a story to, from News.
 import React from "react";
-import { formatGameDateReadable } from "../../runtime/gameDates.js";
+import { shortDay } from "./shortDay.js";
 import { dayWord } from "../../runtime/phoneLife.js";
 import { whenInDay } from "../../runtime/schedule.js";
 import { AppBar, Avatar, Empty, FONT, INK, INK_FAINT, LINE, Scroll } from "./phoneKit.jsx";
@@ -14,7 +14,7 @@ const Card = ({ label, title, sub = "", onClick, tone = "white" }) => (
     {sub && <span data-no-translate style={{ display: "block", fontSize: "0.75rem", opacity: 0.7, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{sub}</span>}
   </button>
 );
-const onDay = (date, today) => dayWord(date, today) || formatGameDateReadable(date, "D MMM");
+const onDay = (date, today) => dayWord(date, today) || shortDay(date);
 
 export const HomeCards = ({ next, birthday, today, balance, unread, unreadCount, onCalendar, onBank, onMessages }) => (
   <div style={{ display: "grid", gap: "0.45rem", padding: "0.4rem 0.7rem 0" }}>
