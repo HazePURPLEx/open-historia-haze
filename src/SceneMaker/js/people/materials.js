@@ -89,7 +89,7 @@ export const HIDE_AT = /* glsl */`
 uniform int hideKind; uniform highp int hideStill; uniform vec3 hideB, hideGlow; uniform vec4 hideSet; vec2 hideP;
 vec3 hh(vec3 p) { p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.xxy + p.yxx) * p.zyx); }
 float hn(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); float a = 0.; for (int k = 0; k < 8 + hideStill; k++) { vec3 o = vec3(k & 1, (k >> 1) & 1, k >> 2), w = mix(1. - f, f, o); a += hh(i + o).x * w.x * w.y * w.z; } return a; }
-vec3 hc(vec3 p) { vec3 i = floor(p), f = fract(p); float a = 9., b = 9., id = 0.; for (int k = 0; k < 27 + hideStill; k++) { vec3 o = vec3(k / 9, (k / 3) % 3, k % 3) - 1., h = hh(i + o), d = o + h * .85 - f; float e = dot(d, d); if (e < a) { b = a; a = e; id = h.y; } else if (e < b) b = e; } return vec3(sqrt(a), sqrt(b), id); }
+vec3 hc(vec3 p) { vec3 i = floor(p), f = fract(p); float a = 9., b = 9., id = 0.; for (int k = 0; k < 27 + hideStill; k++) { vec3 o = vec3(k / 9, (k / 3) % 3, k % 3) - 1., h = hh(i + o), d = o + h * .85 - f; float e = dot(d, d); if (hideKind == 2) { e = max(0., sqrt(e) + .30 * (1. - h.y)); e *= e; } if (e < a) { b = a; a = e; id = h.y; } else if (e < b) b = e; } return vec3(sqrt(a), sqrt(b), id); }
 ` + SCALES_AT + /* glsl */`vec2 hideAt(vec3 p) {
   float s = hideSet.y, back = smoothstep(.06, -.10, p.z), n = hn(p * 7. / s), m = 0.; vec3 c = vec3(0.), q = p, w = vec3(0.), g = vec3(0.); vec2 to = vec2(0.);
   if (hideKind < 3 || hideKind == 4) c = hc((hideKind == 1 ? p * 150. : hideKind == 2 ? p * 21. : p * vec3(1., .72, 1.) * 78.) / s);
@@ -100,7 +100,7 @@ vec3 hc(vec3 p) { vec3 i = floor(p), f = fract(p); float a = 9., b = 9., id = 0.
   }
   float wide = min(fwidth(n), .12);   // (6: a fine vein is never thinner than a point of the picture, but fainter, or from afar they are rows of dots)
   if (hideKind == 1) to.x = smoothstep(.36, .16, c.x) * step(.45, c.z) * smoothstep(.35, .7, n + .25 * (1. - back)) * .8;
-  else if (hideKind == 2) { float r = .20 + .30 * c.z; to.x = smoothstep(r + .05, r - .05, c.x + (n - .5) * .16) * (.82 + .18 * back); }
+  else if (hideKind == 2) to.x = smoothstep(.55, .45, c.x + (n - .5) * .16) * (.82 + .18 * back);   // (hc has already put on how much smaller each spot is than the biggest: the spot that reaches furthest counts, or a small one beside a big one cuts it off straight)
   else if (hideKind == 3) { float side = abs(p.x) * 9., v = (p.y * 58. + side * 1.6 * sign(back + .5) + (n - .5) * 7.) / s, k = abs(fract(v / 3.1416) - .5) * 2.; to.x = smoothstep(.50, .60, k * (.80 + .35 * m)) * (.84 + .16 * back); }
   else if (hideKind == 4) to = vec2(.35 + .65 * c.z * smoothstep(.25, .8, n), smoothstep(.16, .02, c.y - c.x));
   else if (hideKind == 5) to.x = smoothstep(.38, .62, m);

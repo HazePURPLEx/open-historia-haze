@@ -59,9 +59,10 @@ const NEW_UPDATES = [
     kind: "minor",
     date: "2027-01-04",
     banners: [{
-      title: "Fine veins no longer break into dots",
+      title: "Skin patterns: whole veins and round spots",
       items: [
         "The thin lines of the skin pattern Veins are whole lines from near and from afar. Before, they broke up into rows of dots, most of all when they glowed.",
+        "The spots of the skin pattern Spots are round. Where a small one lay beside a big one, the big one was cut off straight.",
       ],
     }],
   },
