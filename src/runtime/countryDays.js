@@ -130,5 +130,6 @@ export const daysBeside = (world, options = {}, as = world) => {
     .flatMap((venture) => [landOf(venture, one?.person?.home), ...list(venture.openIn).map((said) => whereSaid(said)?.country)])).map(fold).filter(Boolean);
   if (!trades.length) return null;
   const wars = list(options.given?.wars).length > 0 || list(world?.warOrders).length > 0 || toldToFight(world, trades) || liveWars(world).some((war) => [...list(war.sideA), ...list(war.sideB)].some((name) => trades.includes(fold(name))));
-  return (books) => runDays(world, { ...options, books, wars });
+  // (And its `steps`: the same a day at a time.)
+  return Object.assign((books) => runDays(world, { ...options, books, wars }), { steps: (books) => daysOf(world, { ...options, books, wars }) });
 };

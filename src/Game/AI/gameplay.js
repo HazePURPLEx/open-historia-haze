@@ -366,7 +366,7 @@ import { recordChangeFor, withRecordChange } from "../../runtime/recordChanges.j
 import { grown } from "../../runtime/growing.js";
 import { statsAtWork, withUnpaid } from "../../runtime/yourStats.js";
 import { forecastRecruitment, settleCommitments, skipCommitmentsBlock } from "../../runtime/commitments.js";
-import { booksDaysIn, nextBooks, settleBusiness } from "../../runtime/businessDays.js";
+import { booksDaysIn, businessSteps, nextBooks } from "../../runtime/businessDays.js";
 import { SKIP_MARKET_RULE, enterpriseOf as marketEnterpriseOf, firmsForecastText, withMarketLines } from "../../runtime/enterprise.js";
 import { engineRunOf } from "../../runtime/engineRun.js";
 import { researchForecastText } from "../../runtime/skipForecast.js";
@@ -11693,7 +11693,7 @@ const applySimulationResult = async ({
       // (A war the story began is in the world by now, and its days are the country's too.)
       const days = !result.loop || away ? null : daysBeside(baseWorld, { ...result.loop, dayCache, beats: calendarBeats(), fired: nextGame.scriptedEventState, land: await warLandOf(baseWorld, baseGame, { may: wars.length > 0 }),
         given: { ...result.loop.given, wars, leaders: leadersInEvents(baseWorld, recordEvents) } }, worldWithImpacts);
-      const done = settleBusiness(worldWithImpacts, player, { from: normalizeString(baseGame.gameDate), to: stop, lines: skipLines, orders: hisOrders, days });
+      const done = await besideThePage(businessSteps(worldWithImpacts, player, { from: normalizeString(baseGame.gameDate), to: stop, lines: skipLines, orders: hisOrders, days }), BESIDE.rest, BESIDE.most);
       recordEffectsApplied ||= done.managed.length > 0 || done.changed;
       worldWithImpacts = done.world;
       staffDays = done.staffDays;
@@ -15733,8 +15733,8 @@ const hintText = (world, scene, date) => {
 };
 // Worked out as the settlement will work it out, on a copy (runtime/businessDays.js): the preview never writes approvals,
 // payroll, site plans or books to the live world.
-const ventureForecast = (world, player, from, to, days = null) => {
-  const forecast = settleBusiness(world, player, { from, to, days });
+const ventureForecast = async (world, player, from, to, days = null) => {
+  const forecast = await besideThePage(businessSteps(world, player, { from, to, days }), BESIDE.rest, BESIDE.most);
   return skipVenturesReminder(world.ventures, {
     player: leaderOf(world, player) || player, owners: venturesOwners(world, leaderOf(world, player) || player), to,
     after: forecast.steps.length ? forecast.world.ventures : null, next: nextBooks(to),
@@ -21580,7 +21580,7 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state, d
       const spend = jumpTaskOptions(state.requests, "jump");
       const statuses = [];
 
-      const askSegment = (folded) => runJsonTask(mode === "auto" ? "autoJumpForward" : "jumpForward", {
+      const askSegment = async (folded) => runJsonTask(mode === "auto" ? "autoJumpForward" : "jumpForward", {
         // Function calling, when the player has it on (lookupFunctionsEnabled):
         // the only thing that makes a skip more than one request, and bounded
         // by the skip's budget (runJsonTask).
@@ -21647,7 +21647,7 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state, d
           // His plans for the day it lands on and after, which wait for him (schedule.js waitingPlansBlock).
           !context.amend ? waitingPlansBlock(bundle.world, segmentTarget, { leader: leaderOf(bundle.world, normalizeString(bundle.game?.country)) || normalizeString(bundle.game?.country) }) : "",
           // His ventures' numbers, near the end, where the events are written by them (ventures.js skipVenturesReminder).
-          keepsVentures(bundle.world) && !context.amend ? ventureForecast(bundle.world, normalizeString(bundle.game?.country), originDate, segmentTarget, votesWorld ? daysBeside(ledgerWorld, { from: skipFrom, to: segmentTarget, dayCache, beats: calendarBeats(), land: warLand }) : null) : "",
+          keepsVentures(bundle.world) && !context.amend ? await ventureForecast(bundle.world, normalizeString(bundle.game?.country), originDate, segmentTarget, votesWorld ? daysBeside(ledgerWorld, { from: skipFrom, to: segmentTarget, dayCache, beats: calendarBeats(), land: warLand }) : null) : "",
           buildScriptedEventsInstruction(scriptedBeats, { language: scriptedLanguage, life: Boolean(state.life) }), buildScriptedImpactsInstruction(scriptedBeats), scriptedPoliticalInstruction, WRITING_REMINDER,
           // What he has settled, which no event goes against (runtime/deals.js).
           keepsDeals(bundle.world) && !context.amend ? decisionsBlock(bundle.world.deals, { player: leaderOf(bundle.world, normalizeString(bundle.game?.country)) || normalizeString(bundle.game?.country), grammar: false }) : "",
