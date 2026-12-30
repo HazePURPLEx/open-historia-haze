@@ -96,7 +96,8 @@ vec3 hc(vec3 p) { vec3 i = floor(p), f = fract(p); float a = 9., b = 9., id = 0.
   if (hideKind == 3) { float side = abs(p.x) * 9., w = (p.y * 58. + side * 1.6 * sign(back + .5) + (n - .5) * 7.) / s, k = abs(fract(w / 3.1416) - .5) * 2.; return vec2(smoothstep(.50, .60, k * (.80 + .35 * hn(p * 16. / s + 3.))) * (.84 + .16 * back), 0.); }
   if (hideKind == 4) { vec3 c = hc(p * vec3(1., .72, 1.) * 78. / s); float e = c.y - c.x; return vec2(.35 + .65 * c.z * smoothstep(.25, .8, n), smoothstep(.16, .02, e)); }
   if (hideKind == 5) { vec3 q = p * 6. / s; float m = hn(q + 2.2 * vec3(hn(q + 3.1), hn(q + 7.7), hn(q + 11.3))); return vec2(smoothstep(.38, .62, m), 0.); }
-  vec3 q = p * 11. / s; q += .9 * vec3(hn(q * 1.3), hn(q * 1.3 + 5.), hn(q * 1.3 + 9.)); float e = .06, a = hn(q), g = length(vec3(hn(q + vec3(e, 0., 0.)), hn(q + vec3(0., e, 0.)), hn(q + vec3(0., 0., e))) - a) / e, v = abs(a - .5) / max(g, .35), u = abs(hn(q * 2.3 + 4.) - .5); return vec2(max(smoothstep(.060, .018, v), .55 * smoothstep(.016, .003, u)), 0.);
+  vec3 q = p * 11. / s; q += .9 * vec3(hn(q * 1.3), hn(q * 1.3 + 5.), hn(q * 1.3 + 9.)); float e = .06, a = hn(q), g = length(vec3(hn(q + vec3(e, 0., 0.)), hn(q + vec3(0., e, 0.)), hn(q + vec3(0., 0., e))) - a) / e, v = abs(a - .5) / max(g, .35), b = hn(q * 2.3 + 4.), u = abs(b - .5), wide = min(fwidth(b), .12);   // (never thinner than a point of the picture, but fainter, or from afar the fine ones are rows of dots)
+  return vec2(max(smoothstep(.060, .018, v), .55 * smoothstep(.016 + wide, .003, u) * .016 / (.016 + wide * .5)), 0.);
 }`;
 const HIDE = /* glsl */`
 varying vec3 vRest; uniform float aged, freckled, carved, lively; uniform sampler2D lines; uniform vec3 beautyAt; uniform vec4 scarAt; vec4 oldS;` + HIDE_AT;

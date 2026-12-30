@@ -53,6 +53,18 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Skin pattern Veins: the thin lines from afar.
+  {
+    id: "2027-01-fine-veins",
+    kind: "minor",
+    date: "2027-01-04",
+    banners: [{
+      title: "Fine veins no longer break into dots",
+      items: [
+        "The thin lines of the skin pattern Veins are whole lines from near and from afar. Before, they broke up into rows of dots, most of all when they glowed.",
+      ],
+    }],
+  },
   // Game/Space/world/lightning.js.
   {
     id: "2026-12-space-opens-smoothly",
