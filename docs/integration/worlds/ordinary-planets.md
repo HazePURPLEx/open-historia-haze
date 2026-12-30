@@ -33,9 +33,9 @@ An ordinary world is one without a theme, that is nobody's home, no giant's moon
 
 Counted in Chromium without a graphics card, standing on the ground: 1.1 to 1.8 million triangles on most worlds and about 2.1 million in a green wood, where it was 1.2 to 1.5 million before. That is not speed: the real speed is not measured.
 
-Tested: the server's tests (none fails), the tests of `ordinary.test.js`, the linter.
+Tested: the server's tests (none fails), the tests of `ordinary.test.js`, the linter. The new grounds take 0.5 to 0.6 s in Windows' own shader compiler (`d3dcompiler_47.dll`, on a quiet machine).
 
-Still to do: the whole suite on the final state, compile times of the final grounds in Windows' own compiler on a quiet machine (an earlier state took 0.5 to 0.7 s), a landing in the built game, the pull request. Not tested: a real graphics card, a phone, a settlers' town looked at on such a world.
+Still to do: the whole suite on the final state, a landing in the built game, the pull request. Not tested: a real graphics card, a phone, a settlers' town looked at on such a world.
 
 ## Traps
 
