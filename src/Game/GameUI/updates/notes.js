@@ -53,6 +53,18 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // A row of spikes on the head follows the skull
+  {
+    id: "2027-01-spikes-over-the-head",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "Spikes along the head",
+      items: [
+        "A row of spikes on the crown, the forehead or the temples now stands along the head, back over the skull like a crest. Before, most of the spikes were hidden inside the head.",
+      ],
+    }],
+  },
   {
     id: "2026-12-weekly-training-counts",
     kind: "minor",
