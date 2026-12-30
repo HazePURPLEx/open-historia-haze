@@ -1003,7 +1003,24 @@ const smallNote = (name) => `${name} is a child in your family, so nothing was f
 const withFamilyRow = (h, row, change) => ({ ...h, children: h.children.map((one) => (one === row ? normalizeChild({ ...one, ...change }) : one)), ...(h.family ? { family: relativesOf(h.family.map((one) => (one === row ? { ...one, ...change } : one))) } : {}) });
 // A child line about somebody who comes after his children, by the records and never by a word: one whose mother or father is a child of his, or of
 // theirs, or who is kept there already. Null where it is about a child of his own.
-const laterChild = (h, { name, mother, fields, op, date, born }) => {
+// The day a child was born where its line gives no whole date: its age ("age: 6", "born: 6 years ago", "3 months old") or its year or month
+// ("2013", "June 2013", the last of its days, so never older than it was said to be). "" for none. (It was born that very day: a boy of six
+// taken in was a newborn.)
+const bornLoosely = (fields, date) => {
+  const born = oneLine(fields.born, 60), told = oneLine(fields.age, 40) || (/\b(?:ago|old)\b/i.test(born) ? born : "");
+  if (!isGameDate(date)) return "";
+  if (told) {
+    const many = Number(told.match(/\d+/)?.[0] ?? { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12 }[told.toLowerCase().match(/[a-z]+/)?.[0]] ?? NaN);
+    if (!(many >= 0 && many <= 130)) return "";
+    if (/\b(?:day|week)s?\b/i.test(told)) return addGameDays(date, -many * (/week/i.test(told) ? 7 : 1)) || "";
+    return addGameMonths(date, -many * (/\bmonths?\b/i.test(told) ? 1 : 12)) || "";
+  }
+  const year = born.match(/\b\d{4}\b/)?.[0];
+  if (!year) return "";
+  const month = monthOf(born.match(/[a-z]{3,9}/i)?.[0]), next = month ? addGameMonths(iso(Number(year), month, 1), 1) : iso(Number(year) + 1, 1, 1), last = next && addGameDays(next, -1);
+  return !last ? "" : diffGameDays(last, date) >= 0 ? last : diffGameDays(iso(Number(year), month || 1, 1), date) >= 0 ? date : "";
+};
+const laterChild = (h, { name, mother, fields, op, date, born, loosely = "" }) => {
   const father = oneLine(fields.father, 80), parent = ofHisFamily(h, mother, date) || ofHisFamily(h, father, date), rows = h.family || [];
   const mine = (row) => !parent || row.parents.some((one) => same(one, parent.row.name));
   const at = rows.findIndex((row) => (name ? same(row.name, name) : !row.name) && mine(row)), unnamed = name && parent ? rows.findIndex((row) => !row.name && mine(row)) : -1;
@@ -1011,7 +1028,7 @@ const laterChild = (h, { name, mother, fields, op, date, born }) => {
   const found = at >= 0 ? at : unnamed, said = name || `${parent.row.name}'s child`;
   if (op === "remove") return found >= 0 ? { household: { ...h, family: rows.filter((_, index) => index !== found) }, notes: [`${said} off the family tree`] } : { household: h, notes: [] };
   const other = parent && oneLine([mother, father].find((one) => one && !same(ofHisFamily(h, one, date)?.row.name, parent.row.name)) || "", 80) || (parent && !(found >= 0) ? partnerNow(parent.row)?.name || "" : "");
-  const given = { ...pick({ ...fields, born }, ["name", "born", "notes"]), ...(fields.newName ? { name: fields.newName } : {}), ...(fields.adopted !== undefined ? { adopted: yes(fields.adopted) } : {}), ...(parent ? { parents: [parent.row.name, other || (found >= 0 ? rows[found].parents[1] : "")] } : {}) };
+  const given = { ...pick({ ...fields, born: born || (rows[found]?.born ? "" : loosely) }, ["name", "born", "notes"]), ...(fields.newName ? { name: fields.newName } : {}), ...(fields.adopted !== undefined ? { adopted: yes(fields.adopted) } : {}), ...(parent ? { parents: [parent.row.name, other || (found >= 0 ? rows[found].parents[1] : "")] } : {}) };
   if (found >= 0) return { household: kinFollow({ ...h, family: relativesOf(rows.map((row, index) => (index === found ? { ...row, ...given } : row))) }, rows[found].name, given.name), notes: [`${said} updated`] };
   const next = parent.row.due ? withFamilyRow(h, parent.row, { due: "" }) : h;
   return { household: { ...next, family: withIds(relativesOf([...rows, { born: date, ...given }]), "kin", (row) => row.name || row.parents[0]) }, notes: [`${name || "a child"} born to ${parent.row.name}${other ? ` and ${other}` : ""}`] };
@@ -1107,7 +1124,8 @@ const applyOne = (household, { kind, op, fields: written, soft = false, resolved
     const name = oneLine(fields.name, 80);
     const mother = oneLine(fields.mother, 80);
     if (!name && !mother) return { household: h, notes };
-    const after = laterChild(h, { name, mother, fields, op, date, born: fields.born ? when(fields.born) : "" });
+    const born = fields.born ? when(fields.born) : "", loosely = born ? "" : bornLoosely(fields, date);
+    const after = laterChild(h, { name, mother, fields, op, date, born, loosely });
     if (after) return after;
     if (op !== "remove" && isSmall(h, mother, date)) return { household: h, notes, refused: smallNote(mother) };
     // A child is found by name, and by its mother too when she is given ("Leo" of Mia is not Ava's Leo: review,
@@ -1123,7 +1141,7 @@ const applyOne = (household, { kind, op, fields: written, soft = false, resolved
     })();
     const label = name || `${mother}'s child`;
     if (op === "remove") return at >= 0 ? { household: { ...h, children: h.children.filter((_, index) => index !== at) }, notes: [`${label} off the ledger`] } : { household: h, notes };
-    const given = pick({ ...fields, born: fields.born ? when(fields.born) : undefined, secret: fields.secret !== undefined ? yes(fields.secret) : undefined, suspicion: suspicionSaid({ suspicion: fields.suspicion }), adopted: fields.adopted !== undefined ? yes(fields.adopted) : undefined }, ["name", "born", "mother", "father", "adopted", "secret", "raisedBy", "suspicion", "notes", "path"]);
+    const given = pick({ ...fields, born: born || (h.children[at]?.born ? "" : loosely) || undefined, secret: fields.secret !== undefined ? yes(fields.secret) : undefined, suspicion: suspicionSaid({ suspicion: fields.suspicion }), adopted: fields.adopted !== undefined ? yes(fields.adopted) : undefined }, ["name", "born", "mother", "father", "adopted", "secret", "raisedBy", "suspicion", "notes", "path"]);
     const existed = at >= 0;
     const pregnancy = mother ? h.pregnancies.find((entry) => same(entry.mother, mother)) : null;
     // An update naming the child of a mother still pregnant, with no born date and no "born": the name is kept on the
