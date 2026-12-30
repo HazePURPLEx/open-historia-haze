@@ -53,6 +53,19 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // SceneMaker/js/small/index.js.
+  {
+    id: "2027-01-scenes-stay-light",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Scenes no longer make the game heavier",
+      items: [
+        "Every time you opened a scene with its small moving picture, the game kept those two people in memory for good, about 200 MB each time. After a few scenes in one evening it could become slow or run out of memory.",
+        "Now they are let go of when the scene closes, and everything looks as it did.",
+      ],
+    }],
+  },
   {
     id: "2026-12-a-law-book-for-each-country",
     kind: "minor",
