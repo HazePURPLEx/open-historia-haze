@@ -53,6 +53,23 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // The land of ordinary worlds (docs/integration/worlds/ordinary-planets.md).
+  {
+    id: "2027-01-land-of-their-own",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Every planet has land of its own",
+      items: [
+        "Ordinary planets no longer share the same few hills. Each one now has its own land, by the kind of planet it is, and two of a kind differ.",
+        "Deserts have table mountains, canyons and seas of dunes. Slate stands up in sharp blades, and black rock lies in thick old flows under dead volcanoes.",
+        "On planets of ice you walk among jagged blue peaks and deep crevasses. Dry seas of salt lie flat and white, with turquoise pools.",
+        "Lava runs in rivers past where you land, falls over ledges and fills the craters.",
+        "Seas come into the land in bays with cliffs and rocks standing in them. Green planets have valleys with streams, and trees nobody knows from Earth.",
+        "The planets that already had a look of their own stay as they are.",
+      ],
+    }],
+  },
   // Game/Space/world/lightning.js.
   {
     id: "2026-12-space-opens-smoothly",
