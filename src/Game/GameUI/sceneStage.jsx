@@ -79,7 +79,7 @@ export const SmallPicture = ({ picture, him = null, her = null }) => {
   return <div className="oh-scene-stage" role="img" aria-label="A small moving picture of the scene" data-picture={picture} data-loading={!there || undefined}><div ref={box} /><span className="veil" data-gone={there || undefined}>{state === "loading" ? "Getting the room ready…" : ""}</span></div>;
 };
 
-// Asked for out here and not in the window: the page keeps whoever asks for a stylesheet for good, and with the window it would keep the first maker he opened, about 190 MB.
+// Asked for out here and not in the window: the page keeps whoever asks for a stylesheet for good, and with the window it would keep the first maker he opened, about 160 MB.
 const makerFiles = () => Promise.all([import("../../SceneMaker/js/main.js"), import("../../SceneMaker/js/page/describe.js"), import("../../SceneMaker/style.css")]);
 
 // The maker itself, over everything. `here`: who is in the scene (runtime/sceneMoves.js hereNow), whom it begins with; `only`: "people" to change how they
