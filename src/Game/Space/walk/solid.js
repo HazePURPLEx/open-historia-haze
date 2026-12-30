@@ -48,7 +48,7 @@ export const createSolid = (later = false) => {
   const made = {
     line, taken: (x, z) => { rest(); return taken(Math.floor(x / CELL), Math.floor(z / CELL)); }, get size() { rest(); return tiles.size * TILE * TILE; },
     /** Goes through what was added, some thousand triangles at a time. */
-    *work(many = 6000) { while (todo.length) { const [{ shape: { index } }] = todo; net(todo[0], at, at + many * 3); at += many * 3; if (at >= index.length) { todo.shift(); at = 0; } yield; } },
+    *work(many = 1200) { while (todo.length) { const [{ shape: { index } }] = todo; net(todo[0], at, at + many * 3); at += many * 3; if (at >= index.length) { todo.shift(); at = 0; } yield; } },
     /** A round thing: a trunk, a leg, somebody standing there. */
     post(x, z, r, top = 1e9) { for (let i = Math.floor((x - r) / WIDER); i <= Math.floor((x + r) / WIDER); i += 1) for (let j = Math.floor((z - r) / WIDER); j <= Math.floor((z + r) / WIDER); j += 1) rise(i, j, between(WIDER, top)); const many = Math.max(6, Math.ceil((r * 6.3) / CELL)); for (let n = 0; n < many; n += 1) { const a = (n / many) * Math.PI * 2, b = ((n + 1) / many) * Math.PI * 2; line(x + Math.cos(a) * r, z + Math.sin(a) * r, x + Math.cos(b) * r, z + Math.sin(b) * r); } return made; },
     /** A closed line and all that lies within it, so that nobody is ever set down inside a house. (Every second square is enough to be noticed.) */
