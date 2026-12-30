@@ -75,11 +75,12 @@ const hold = (ars, row, field, dt) => {
 const FLY = {
   pellet: (ars, one, field, dt) => { const hit = along(field, one, dt, 0.6); if (hit) { field.harm(hit, one.harm, one.at, "pellet"); return true; } return one.left <= 0; },
   missile: (ars, one, field, dt) => {
-    const goal = one.goal && field.foes().find(({ id }) => id === one.goal), quick = one.way.length(); head.copy(one.way).divideScalar(quick || 1);
-    if (goal) { if (one.age > 0.22) { a.copy(goal.at).addScaledVector(goal.way, goal.at.distanceTo(one.at) / one.row.quick).sub(one.at).normalize(); head.lerp(a, ease(6.5, dt)).normalize(); } } else if (one.age > 0.5) one.left -= dt * 2;
+    const goal = one.goal && field.foes().find(({ id }) => id === one.goal), quick = one.way.length(); let most = one.row.quick; head.copy(one.way).divideScalar(quick || 1);
+    // (Turned away from what it is after it slows down, so that it comes round and doesn't circle it.)
+    if (goal) { if (one.age > 0.22) { a.copy(goal.at).addScaledVector(goal.way, goal.at.distanceTo(one.at) / one.row.quick).sub(one.at).normalize(); most *= Math.max(0.3, head.dot(a)); head.lerp(a, ease(6.5, dt)).normalize(); } } else if (one.age > 0.5) one.left -= dt * 2;
     // (They weave a little on their way, no two alike.)
-    a.set(0, 1, 0).cross(head).normalize(); b.copy(head).cross(a); const t = one.age * 9 + one.sway; head.addScaledVector(a, Math.sin(t) * 0.05).addScaledVector(b, Math.cos(t) * 0.05).normalize(); one.way.copy(head).multiplyScalar(quick + (one.row.quick - quick) * ease(2.4, dt));
-    const hit = along(field, one, dt, 1.1) || (goal && !field.size(goal).big && gapTo(field, goal, one.at) < 3 ? goal : null); if (!hit && one.left > 0) return false; tell(ars, "popped", { at: one.at.clone(), hit: Boolean(hit), his: true }); if (hit) field.harm(hit, one.row.harm, one.at, "missile"); return true;
+    a.set(0, 1, 0).cross(head).normalize(); b.copy(head).cross(a); const t = one.age * 9 + one.sway; head.addScaledVector(a, Math.sin(t) * 0.05).addScaledVector(b, Math.cos(t) * 0.05).normalize(); one.way.copy(head).multiplyScalar(quick + (most - quick) * ease(most < quick ? 5 : 2.4, dt));
+    const hit = along(field, one, dt, 1.1) || (goal && !field.size(goal).big && gapTo(field, goal, one.at) < 4 ? goal : null); if (!hit && one.left > 0) return false; tell(ars, "popped", { at: one.at.clone(), hit: Boolean(hit), his: true }); if (hit) field.harm(hit, one.row.harm, one.at, "missile"); return true;
   },
   mine: (ars, one, field, dt) => {
     one.way.multiplyScalar(1 - ease(0.5, dt)); one.live = one.age > one.row.arms; let near = null, gap = one.row.reach; if (one.live) for (const it of field.foes()) { const far = gapTo(field, it, one.at); if (far < gap) { gap = far; near = it; } }
@@ -122,7 +123,7 @@ export const stepArsenal = (ars, input, field, dt) => {
     const { held } = input, let_ = ars.held && !held, waits = row.key === "rail" || row.key === "swarm"; ars.held = Boolean(held); if (held) hold(ars, row, field, dt);
     if ((waits ? let_ : held) && row.cool <= 0 && FIRES[row.key](ars, row, field)) row.cool = row.every; if (!held) { ars.charge = 0; ars.marks = []; }
   }
-  while (ars.waits.length && ars.waits[0].at <= field.now) { const { row: its, goal, n } = ars.waits.shift(), { ship } = field, from = field.muzzle(n), t = n * 2.4 + 0.6, out = V(Math.cos(t), Math.abs(Math.sin(t)) * 0.8 + 0.25, -0.75).applyQuaternion(ship.turn).normalize(); thing(ars, { kind: "missile", at: from.clone(), way: ship.way.clone().addScaledVector(out, 62), row: its, goal, left: its.lives, sway: n * 1.7 }); tell(ars, "swarm", { at: from, way: out, his: true }); }
+  while (ars.waits.length && ars.waits[0].at <= field.now) { const { row: its, goal, n } = ars.waits.shift(), { ship } = field, from = field.muzzle(n), t = n * 2.4 + 0.6, out = V(Math.cos(t) * 0.5, Math.abs(Math.sin(t)) * 0.4 + 0.12, -1).applyQuaternion(ship.turn).normalize(); thing(ars, { kind: "missile", at: from.clone(), way: ship.way.clone().addScaledVector(out, 62), row: its, goal, left: its.lives, sway: n * 1.7 }); tell(ars, "swarm", { at: from, way: out, his: true }); }
   for (const one of [...ars.things]) { one.age += dt; one.left -= dt; if (FLY[one.kind](ars, one, field, dt)) one.gone = true; }
   if (ars.things.some((one) => one.gone)) ars.things = ars.things.filter((one) => !one.gone);
   return ars;
