@@ -1,0 +1,42 @@
+# Freezes and slow parts: the list, worst first
+
+**2026-12-30 · Claude, "Fix freezes and slow parts" · `claude/project-thread-qpg9fb`.** Built on `try/editor`.
+
+## For the owner
+Everything that made the game stand still for more than a second has been mended, or its mend waits to be joined. What is left are many short stops of up to 0.6 seconds while a place is opened. The list below has the worst first, with how long the game stands still in all and at once.
+
+How it was measured: the built game with drawing switched off, on a computer without a graphics card, with the pretend AI. Every stop of the page longer than 0.05 seconds is counted. One run each, so a few tenths up or down mean nothing. A real computer is faster at most of it.
+
+## What is left, worst for the player first
+
+| Where | stops together | the longest | before the mends | state |
+|---|---|---|---|---|
+| Skipping a year | 3.5 s | 0.26 s | 7.2 s / 2.2 s | pull request 258 |
+| Skipping a month | 3.4 s | 0.27 s | 7.5 s / 1.4 s | 108 is in, 258 waits |
+| Skipping a day | 2.8 s | 0.45 s, on the first skip after opening the game | 7.5 s / 2.0 s | 108 is in, 258 waits |
+| "Make a scene" opens | 8.2 s | 0.62 s | 10.4 s / 1.6 s | pull request 245 |
+| Going aboard a station | 5.8 s | 0.36 s | 6.8 to 9.5 s / 1.5 s | in |
+| "Walk here" in a colony | 5.5 s | 0.30 s | 17 s / 8.8 s | in |
+| "Fly there" | 4.8 s | 0.44 s | 10.9 s / 2.1 s | in |
+| Going aboard the pirates' hideout | 4.4 s | 0.62 s | 12.1 s / 2.9 s | pull request 252 |
+| The lift of a station | 4.3 s | 0.34 s | not measured | in |
+| Opening the Editor | 4.2 s | 0.35 s | longest 1.75 s | in |
+| Changing the hair in the Editor | 0.3 to 0.66 s | 0.66 s | the same | not mended |
+| Resuming a save | 3.0 s | 0.37 s | the same | not mended |
+| Opening Space | 2.4 s | 0.43 s | 4.2 s | in |
+| A scene of two lying asleep begins | 2.6 s | 0.37 s | 8.0 s / 2.9 s | pull request 245 |
+| A kiss begins | 1.9 s | 0.29 s | 2.5 s / 1.5 s | pull request 245 |
+| A new game | 1.1 s | 0.17 s | the same | fine |
+| Start-up, zooming, every window, Atlas, Globe, The Net | under 1 s | 0.11 to 0.43 s | the same | fine |
+
+Waits beside the game, no stops: Windows' own compiler takes about 4 s for an ordinary planet from space and 6.5 s for a human town's material. Nobody works on these yet.
+
+Alien cities on foot stood still for 2.4 to 5.5 s; the mend for these came from another thread (pull request 165) and was not measured again here.
+
+## Tests
+See each pull request. The full suite was not run for them; what names the changed files was.
+
+## Open
+- Not measured: landing by hand, the game's own scenes with people, docking by itself, a phone.
+- Report 219 (leaving an alien town takes minutes): with drawing off it is one stop of 0.12 s. It comes from a computer that draws without its graphics card.
+- What the graphics card itself takes can't be seen here.
