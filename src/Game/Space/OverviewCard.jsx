@@ -79,7 +79,7 @@ export function OverviewCard({ world, player, when, said, at, go, map, onTree, o
     <RelicsCard {...{ world, player, when, said }} />
     <SalesCard key={at.form} world={world} player={player} when={when} said={said} sent={at.form} />
     {(knows(world, "Star Gates", date) || gateOn(world, "sun")) && <Gate star="sun" {...{ world, player, when, said, onTree }} />}
-    {back.length > 0 && <article><small>What has happened</small>{(all ? back : back.slice(0, 4)).map((row) => <p key={`${row.id}:${row.what}:${row.date}:${row.part || row.place || ""}`} className="oh-space-news"><em data-no-translate="">{daySaid(row.date)}</em>{row.says || saidOf(row)}.</p>)}{back.length > 4 && <button type="button" className="oh-win-quiet" onClick={() => setAll(!all)}>{all ? "Show less" : `Show all ${back.length}`}</button>}</article>}
+    {back.length > 0 && <article><small>What has happened</small>{(all ? back : back.slice(0, 4)).map((row, n) => <p key={`${back.length - n}:${row.id}`} className="oh-space-news"><em data-no-translate="">{daySaid(row.date)}</em>{row.says || saidOf(row)}.</p>)}{back.length > 4 && <button type="button" className="oh-win-quiet" onClick={() => setAll(!all)}>{all ? "Show less" : `Show all ${back.length}`}</button>}</article>}
   </>;
 }
 

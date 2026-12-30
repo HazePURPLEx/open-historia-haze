@@ -96,7 +96,9 @@ export const cityLike = (id) => {
 export const placeNamed = (name, country = "") => {
   const key = fold(name), from = (id) => fold(id.split("|")[0]);
   if (!key) return null;
-  const found = named().flatMap((kind) => kind.get(key) || []).filter((one) => !country || from(one.id) === fold(country));
+  const known = named().flatMap((kind) => kind.get(key) || []);
+  // ("the North East" is the province North East. A town is never meant so: the Strand is a street.)
+  const found = (known.length || !key.startsWith("the ") ? known : named().slice(0, 2).flatMap((kind) => kind.get(key.slice(4)) || [])).filter((one) => !country || from(one.id) === fold(country));
   // (In one country a province goes before a city, and a city before an area. Between countries, the one with more people.)
   const first = found.filter((one, at) => found.findIndex((other) => from(other.id) === from(one.id)) === at);
   const live = (one) => one.people || tableProvince(one.id).people * (one.area ? 0.01 : 1), best = first.sort((a, b) => live(b) - live(a))[0];
