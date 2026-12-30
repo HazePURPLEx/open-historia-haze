@@ -53,6 +53,19 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Edit how they look: Save without a change; the top row at tablet width.
+  {
+    id: "2027-01-save-how-they-look",
+    kind: "minor",
+    date: "2027-01-04",
+    banners: [{
+      title: "Save keeps how they look",
+      items: [
+        "Open somebody from your game with Edit how they look and press Save: they are kept as they stand there, and their picture shows in your game, even if you changed nothing. Before, it said everybody was saved and kept nothing.",
+        "On a tablet the buttons Front, Back and Faces are no longer cut off at the edge.",
+      ],
+    }],
+  },
   // Game/Space/world/lightning.js.
   {
     id: "2026-12-space-opens-smoothly",
