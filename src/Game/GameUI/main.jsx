@@ -2,6 +2,7 @@
 import { SCENE_ASKED } from "./sceneOpen.js";
 import { EVENING_ASKED } from "./evening/eveningOpen.js";
 import { ADVISOR_PROMPT_EVENT } from "../../runtime/quickCommands.js";
+import { formatGameDateReadable } from "../../runtime/gameDates.js";
 import React, { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { GenerationRatingToast } from "./generationRatingToast.jsx";
 import { SettingsButton, SettingsMenu } from "./settings";
@@ -1195,7 +1196,7 @@ const Main = ({
             scenarioName: runtimeScenario?.name || "",
             countryName: activeCountryName || activeGame?.country || "",
             // (As it is now: the library's own entry is not refreshed every turn, and stayed a skip behind.)
-            date: liveGameDate || activeGame?.currentDate || "",
+            date: formatGameDateReadable(liveGameDate || activeGame?.currentDate || "", "D MMMM YYYY"),
           }}
           initialSection={settingsInitialSection}
           scope={settingsScope}

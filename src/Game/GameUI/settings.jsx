@@ -3721,7 +3721,7 @@ const SettingsMenu = ({
         );
     } else {
         panelContent = (
-            <QuickMenuPanel title="Tools" description="High-frequency in-game tools should stay one click away.">
+            <QuickMenuPanel title="Tools" description="Cheats, what has happened, and every call to your AI.">
                 <div style={grid}>
                     {typeof onOpenCheats === "function" && (
                         <QuickAction title="Cheats" description="Game master tools and world editing" symbol="⌁" tone="slate" onClick={() => runAndClose(onOpenCheats)} />
