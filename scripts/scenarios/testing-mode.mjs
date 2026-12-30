@@ -28,7 +28,7 @@ Object.assign(pack.scenario, {
   heroSubtitle: "The same start as Fate: Rise to Power 1.2, for looking for bugs. Dev mode is on, a ship of your own is waiting, and every alien people has been met, so you can visit them all from the first day.",
   description: [
     "For testing, not for a normal game. It is Fate: Rise to Power 1.2 (adults only, 18+) with three things changed:", "",
-    "- Dev mode is on from the start. Going anywhere takes no time, and ships, superweapons and great works cost nothing. The Dev mode sign beside Exit Game opens its page.",
+    "- Dev mode is on from the start. Going anywhere takes no time, and ships, superweapons and great works cost nothing. The Dev mode button at the bottom of the screen opens its page.",
     "- You have a ship of your own, the Orionis.",
     "- You have met every alien people: the twelve great ones and all thirty young ones. Their worlds are on the map of the galaxy, and you can fly there.", "",
     "Everything else is as in 1.2. To play the story as it is meant, take Fate: Rise to Power 1.2 instead.", "",
