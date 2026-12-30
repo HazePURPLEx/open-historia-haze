@@ -6,7 +6,7 @@ import * as THREE from "three";
 import { asFound } from "../../../../runtime/space/age/green.js";
 import { ADDED } from "../../works/real/kit.js";
 import { barsNow } from "../../world/worldLook.js";
-import { createEarth, createSky } from "../earth.js";
+import { createEarth, createSky, earthAhead } from "../earth.js";
 import { placeToFly } from "../places.js";
 import { createGiant, createWorld } from "../planet.js";
 import { createDrive } from "./drive.js";
@@ -41,7 +41,7 @@ export const createSystem = ({ star = "", heavens = null, own: ownLooks = {}, to
   const ballsOf = (place) => [false, true].map((big) => balls.find(({ one }) => one.place === place && Boolean(one.giant) === big));
   // The look of a world, and of the giant with it where it is the moon of one. (It is made again where he has changed the world. As large as it is whole: one that is destroyed can be taken back.)
   const make = async (place) => {
-    const own = lookOf(place), its = await placeToFly({ place, ...own, date: how.date, towns: place === "earth" ? await towns() : [] }), [ball, giant] = ballsOf(place); if (gone) return; const pictures = [[ball, its.earth ? createEarth(its.earth.maps, its.earth.towns, ball.whole) : createWorld({ ...its.world, sunny: its.sunny }, ball.whole)]];
+    const own = lookOf(place), its = await placeToFly({ place, ...own, date: how.date, towns: place === "earth" ? await towns() : [] }), [ball, giant] = ballsOf(place); const earth = its.earth && !gone ? await earthAhead(its.earth.maps) : null; if (gone) return; const pictures = [[ball, its.earth ? createEarth(its.earth.maps, its.earth.towns, ball.whole, earth) : createWorld({ ...its.world, sunny: its.sunny }, ball.whole)]];
     if (giant && !giant.ready) pictures.push([giant, createGiant({ ...its.giant, pole: [0, 1, 0], sunny: its.sunny }, giant.whole, V())]);
     const twin = its.twin && balls.find(({ one }) => one.of === place && !one.place); if (twin) pictures.push([twin, createWorld({ ...its.twin, sunny: its.sunny }, twin.whole)]);
     for (const [one, look] of pictures) { if (renderer) { for (const { value } of Object.values(look.shell.material.uniforms)) if (value?.isTexture) { renderer.initTexture(value); await new Promise((done) => { setTimeout(done, 30); }); } const wait = new THREE.Scene(); wait.add(look.shell); await renderer.compileAsync(wait, new THREE.PerspectiveCamera()); } if (gone) { look.dispose(); continue; } wear(one, look); one.ready = true; }
@@ -83,7 +83,7 @@ export const createSystem = ({ star = "", heavens = null, own: ownLooks = {}, to
     star, drive, below, ready, ballsOf, comeTo, get gone() { return gone; },
     // What scene.js hangs up: one thing for all the worlds, and the sky, which stands still while the frame turns.
     look: { shell: all, solid: solids, set: hang, dispose: () => { gone = true; for (const one of looks.values()) one.dispose(); g.dispose(); dots.material.dispose(); } },
-    sky: (with_) => { renderer = with_; sky = heavens ? heavens(with_) : createSky(with_, V(1), { ours: false, bare: true, balls: [] }); return { group: sky.group, set: (seen) => { sky.set(seen); sky.group.quaternion.copy(drive.back); dots.material.uniforms.ratio.value = seen.ratio; }, dispose: sky.dispose }; },
+    sky: (with_) => { renderer = with_; sky = heavens ? heavens(with_) : createSky(with_, V(1), { ours: false, bare: true, balls: [] }); return { group: sky.group, set: (seen) => { sky.set(seen); sky.group.quaternion.copy(drive.back); dots.material.uniforms.ratio.value = seen.ratio; }, ready: sky.ready, dispose: sky.dispose }; },
     /** For scene.js: how a world is drawn; what stands at it, { made: as places.js made it, arms, gone, was: it was gone before he came }; and that it breaks up. */
     lookOf: (ball) => looks.get(ball), at: (ball) => { const { arms = [], gone: went = "" } = lookOf(ball.one.place); return { made: made.get(ball.one.place)?.its || null, arms, gone: went, was: ballsOf(ball.one.place)[0].was }; }, breaks,
     /** What he can land at on a world, as marks.js has them. */

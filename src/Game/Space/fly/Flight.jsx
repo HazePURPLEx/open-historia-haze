@@ -7,6 +7,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useDoing } from "../../../runtime/useDoing.js";
 import { createPortal } from "react-dom";
 import { mutateWorldState } from "../../../runtime/gameState.js";
+import { nextTask } from "../../../runtime/nextTask.js";
 import { madeLists } from "../../../runtime/makerKeep.js";
 import { reduceMotionEnabled } from "../../../runtime/mapSettings.js";
 import { getRuntimeValue } from "../../../runtime/runtimeStore.js";
@@ -57,6 +58,7 @@ import { craftFor } from "./craft.js";
 import { useJobFlight } from "./jobs/useJobFlight.jsx";
 import { portsOn } from "../port/list.js";
 import { landingsOn, PORT } from "./marks.js";
+import { platesAhead } from "../stations/look.js";
 import { Meetings } from "./Met.jsx";
 import { foundReady } from "./found.js";
 import { placeToFly } from "./places.js";
@@ -103,7 +105,7 @@ export default function Flight({ said, player, go, bars, onEnd, aboard, city: vi
   // --- Where he comes to, made ready
   const asIs = useCallback((place, { world, when: { date } }) => ({ place, bars: latest.current.bars(place), marks: isGone(world, place, date) ? [] : landingsOn(world, place, date), gone: isGone(world, place, date) ? "was" : "", arms: armsAt(world, place, date) }), []);
   const standsAt = useCallback((place, is) => { stood.current = { place, gone: is.gone, arms: JSON.stringify(is.arms), as: JSON.stringify(is) }; }, []);
-  const placed = useCallback(async (place, now, spot = null) => { await foundReady([flownShip(now.world)?.kind]); const is = asIs(place, now), had = stood.current, own = roundTheSun(place) && roam.current, lies = spot || shipAt(now.world, now.when.date), docked = !lies || lies.landed ? is.marks.find((one) => one.dock && one.key === himOn(now.world, now.when.date)?.at)?.key || "" : "", made = own ? await own.open(place, lies, docked) : await placeToFly({ ...is, gone: is.gone && had?.place === place && !had.gone ? "now" : is.gone, over: himOn(now.world, now.when.date)?.at || "", spot: spot || shipAt(now.world, now.when.date), towns: place === "earth" ? await townsOf() : [], home: homeWorldOf(now.world, place, now.when.date)?.look || "" }); if (!own) await skyAhead(made, 24); if (!own && starOf(place) && wonder.current) made.wonders = wonder.current.elsewhere(starOf(place)); standsAt(place, is); return made; }, [asIs, standsAt]);
+  const placed = useCallback(async (place, now, spot = null) => { await foundReady([flownShip(now.world)?.kind]); const is = asIs(place, now), had = stood.current, own = roundTheSun(place) && roam.current, lies = spot || shipAt(now.world, now.when.date), docked = !lies || lies.landed ? is.marks.find((one) => one.dock && one.key === himOn(now.world, now.when.date)?.at)?.key || "" : "", made = own ? await own.open(place, lies, docked) : await placeToFly({ ...is, gone: is.gone && had?.place === place && !had.gone ? "now" : is.gone, over: himOn(now.world, now.when.date)?.at || "", spot: spot || shipAt(now.world, now.when.date), towns: place === "earth" ? await townsOf() : [], home: homeWorldOf(now.world, place, now.when.date)?.look || "" }); if (!own) await skyAhead(made, 24); await platesAhead(is.marks); if (!own && starOf(place) && wonder.current) made.wonders = wonder.current.elsewhere(starOf(place)); standsAt(place, is); return made; }, [asIs, standsAt]);
   // On a way between two worlds round the Sun, or from one star to another, he is out there where his ship has come to, and steers it from there: the place for that, or null where there is none.
   const onWay = useCallback(async (now) => { const road = roam.current && OWN_HELM.road(now.world, now.when.date, partOfDay()); if (!steered(road)) return null; await foundReady([flownShip(now.world)?.kind]); const made = await roam.current.openOn(road); stood.current = { place: "", gone: "", arms: "[]", as: "" }; return made; }, []);
   const nothingUnder = useCallback(() => { setAway(true); setLand(null); ground.current.arrive(fly.current, craftFor(today().world), { place: { marks: [] }, skies: null, first: null }); }, []);
@@ -264,7 +266,9 @@ export default function Flight({ said, player, go, bars, onEnd, aboard, city: vi
       // (Between two worlds round the Sun, or two stars, he is where his ship has come to.)
       const out = way ? null : await onWay(now), made = out || await placed(way || "earth", now); if (gone) return;
       const craft = craftFor(now.world), calm = reduceMotionEnabled(), its = createDown({ canvas: canvas.current, calm, hear, feet, folk: MAKER_BASE, hour: hourNow, ports: () => { const { world, when: { date } } = today(); return portsOn(world, date); }, city: (mark) => { const { world, when: { date } } = today(), place = fliesRound(world, date); return hisCity(world, place, mark.key, date); } }), under = out ? { place: { marks: [] }, skies: null, first: null } : its.dress((made.system ? roam.current.ground() : made) || { marks: [] });
-      fly.current = createFly(canvas.current, { place: made, calm, craft, under: !way, hear, hum: (near) => spaceSound().hole(near) }); its.arrive(fly.current, craft, under); ground.current = its; void roam.current.fill(); size(); latest.current.jobs.made(fly.current, canvas.current); fly.current.begin(); before = performance.now(); frame = requestAnimationFrame(turn);
+      // (Each piece of it with a breath between, and nothing is drawn before the graphics card has what draws it: so opening it never holds the game up.)
+      await nextTask(); if (gone) { its.dispose(); under.skies?.dispose(); return; }
+      fly.current = createFly(canvas.current, { place: made, calm, craft, under: !way, hear, hum: (near) => spaceSound().hole(near) }); its.arrive(fly.current, craft, under); ground.current = its; size(); latest.current.jobs.made(fly.current, canvas.current); await fly.current.ready(); if (gone) return; void roam.current.fill(); fly.current.begin(); before = performance.now(); frame = requestAnimationFrame(turn);
       if (out) nothingUnder(); if (way || out) setStage("fly"); else void leave("", him?.state === "coming" ? "the Earth" : him?.to || "");
     })().catch((error) => { console.warn("[flight]", error); if (!gone) setStage("none"); });
     const letGo = () => { held.current = {}; away = true; }, back = () => { away = false; }, onMove = (event) => {

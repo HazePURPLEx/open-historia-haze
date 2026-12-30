@@ -120,5 +120,5 @@ export const createWonders = ({ seen, design = () => null, calm = false, light =
     const sky = lives !== "maw" ? null : (renderer, had) => { const gas = createHeavens(renderer, { side: light ? 768 : 1536, glory: 2.1, many: light ? 9000 : 26000 }); had.group.children[0].visible = false; had.group.children[1].visible = false; const group = new THREE.Group(); group.add(gas.group, had.group); return { group, set: (how) => { gas.set(how); had.set(how); }, dispose: () => { gas.dispose(); had.dispose(); } }; };
     return { ...holder(rows), sky };
   };
-  return { heavens: (renderer) => createHeavens(renderer, light ? { side: 768, many: 9000 } : {}), own: { io: (size) => createMoon("io", size), enceladus: (size) => createMoon("enceladus", size) }, round, elsewhere };
+  return { heavens: (renderer) => createHeavens(renderer, { waits: true, ...(light ? { side: 768, many: 9000 } : {}) }), own: { io: (size) => createMoon("io", size), enceladus: (size) => createMoon("enceladus", size) }, round, elsewhere };
 };

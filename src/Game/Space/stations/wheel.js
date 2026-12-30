@@ -30,7 +30,7 @@ const LIGHT = `{ float r_ = length(o.xy), way_ = atan(o.y, o.x); const vec3 WARM
 /** For slabs.js slabsLit. */
 export const WHEEL = { light: LIGHT };
 /** Its parts: [{ level: 0 near or 1 far, turns, shapes: [[plate of slabs.js, shape]], lamps: [[x, y, z, how large, colour]] }]. */
-export const wheelParts = () => [0, 1].flatMap((level) => [true, false].map((turns) => { const b = createSlabs({ seed: turns ? 31 : 57, fine: !level }), lamps = []; (turns ? rim : core)(b, lamps); return { level, turns, shapes: b.done(), lamps }; }));
+export const wheelParts = (levels = [0, 1]) => levels.flatMap((level) => [true, false].map((turns) => { const b = createSlabs({ seed: turns ? 31 : 57, fine: !level }), lamps = []; (turns ? rim : core)(b, lamps); return { level, turns, shapes: b.done(), lamps }; }));
 
 // A beam from one place outward to another: `stations`: [how far out, half as wide, its foot, its top].
 const girder = (b, way, stations, { most = [8, 5], glass = [], channel = 0 } = {}) => {
