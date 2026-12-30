@@ -74,7 +74,7 @@ import { PlacesList } from "./places/PlacesList.jsx";
 import { SpotCard } from "./places/SpotCard.jsx";
 import { flyFlat, offNet, onFlyFlat, onFlatEnds, onNet, onShowOnFlat, onStrikeFlat, setFlatHas, takeShown } from "./store.js";
 import { createStrikesOver } from "./strikesOver.js";
-import { NOTHING_OPEN, readLeft, writeLeft } from "./whereLeft.js";
+import { NOTHING_OPEN, readLeft, startOver, writeLeft } from "./whereLeft.js";
 import { electorsAll, useWatching, wholeWar, wonBy } from "./useWatching.js";
 import { FoundReligion, ReligionHere } from "./ReligionHere.jsx";
 import { RobotsHere } from "./RobotsHere.jsx";
@@ -108,6 +108,10 @@ const NOTHING_OWNED = Object.freeze({ things: Object.freeze([]), waiting: Object
 const peopleIn = (id) => tableProvince(id)?.people || 0;
 const BUILT = { memory, colours: COLOURS_FIRST, people: peopleIn };
 const startOf = (game) => String(game?.startDate ?? "");
+// The bars of the game that lie over the map (GameUI/menu/Menu.jsx, time.jsx), and the map's own.
+const BARS = ".oh-menu-button,.oh-along,.oh-clear-date,.oh-live-buttons,.oh-flat-layers,.oh-flat-where>nav,.oh-under-path,.oh-flat-watch,.oh-flat-key,.oh-flat-zoom";
+// The mouse wheel goes along the row of colours where it is too long for the room it has (Events and a card open in a small window).
+const alongRow = (event) => { if (!event.shiftKey && Math.abs(event.deltaY) > Math.abs(event.deltaX)) event.currentTarget.scrollLeft += event.deltaY; };
 const PULSE_MOST = 60, NEAR_KM = 25, LEFT_MS = 300, TOWN_PX = 14, INTO_K = 8;
 // (A heading is as wide as the page: its words are not.)
 const words = (heading) => { const range = document.createRange(); range.selectNodeContents(heading); return range; };
@@ -216,11 +220,13 @@ export function PoliticalMap({ shapes, game = "", net = false, covered = false, 
   useTopRow(coloursRef, { phone, key: `${spreads.map((one) => one.layer.key).join()}|${Boolean(watch)}|${land}|${events}|${net}` });
 
   // (On a phone the buttons stand over the land itself: a name half under one can't be read, so none is begun there.)
-  const buttons = useRef([]);
+  // (The bars lie over the map on a computer: no name of a country or a town is written under them, half seen.)
+  const buttons = useRef([]), bars = useRef([]);
   useLayoutEffect(() => {
     const now = phone ? [...top.current.querySelectorAll("button, p"), ...zoom.current.querySelectorAll("button"), words(top.current.querySelector("h1"))].map((one) => one.getBoundingClientRect()).map(({ left, top: high, right, bottom }) => [left, high, right, bottom]) : [];
-    if (String(now) === String(buttons.current)) return;
-    buttons.current = now;
+    const over = phone ? [] : [...document.querySelectorAll(BARS)].map((one) => one.getBoundingClientRect()).filter(({ width }) => width).map(({ left, top: high, right, bottom }) => [left - 4, high - 2, right + 4, bottom + 2]);
+    if (String(now) === String(buttons.current) && String(over) === String(bars.current)) return;
+    buttons.current = now; bars.current = over;
     map.current?.draw();
   });
 
@@ -243,7 +249,7 @@ export function PoliticalMap({ shapes, game = "", net = false, covered = false, 
   useLayoutEffect(() => {
     let waiting = 0;
     const left = () => { waiting = 0; if (map.current) writeLeft(game, { view: map.current.place() }); };
-    const own = createFlatMap(canvas.current, { men: men.current, ball: (redraw) => createBall(globe.current, EARTH_LOOK, { redraw, still: reduceMotionEnabled }), onNoBall: () => setMapSettingValue(MAP_SETTING_KEYS.mapMode, "political"), room, off: () => buttons.current, names, still: reduceMotionEnabled, onClick: (province, how) => click.current?.(province, how), onTurf: (id, at) => { if (!putAt.current?.(at)) setStreet((was) => (was?.id === id ? null : { id, at })); }, onPlot: (one, at) => { if (!putAt.current?.(at)) { setHere(null); setStreet(null); setPiece(0); setSide(null); setPlot((was) => (was?.id === one.id ? null : one)); } }, onSpots: (places) => setTiles(places), onSpot: (spot, at) => { if (!putAt.current?.(at)) { setHere(null); setStreet(null); setPlot(null); toSpot.current = { at: [spot.x, spot.y] }; setSide((was) => (was?.spot?.id === spot.id ? null : { card: "spot", spot })); } }, onMarker: ({ id, name, colour, lng, lat }, at) => { if (!putAt.current?.(at)) { setHere(null); setStreet(null); setPlot(null); toSpot.current = { at: placeOf(lng, lat) }; setSide({ card: "markers" }); setDraft({ id, name, colour, lng, lat }); } }, onPut: ([x, y]) => { toSpot.current = { at: [x, y] }; setPlacing(false); setSide({ card: "markers" }); setDraft((was) => ({ ...(was || { id: `marker-${crypto.randomUUID()}`, name: "", colour: "gold" }), lng: lngOf(wrapped(x)), lat: latOf(y) })); }, onLife: (mark, at, pressed = at) => { if (putAt.current?.(pressed)) return; if (mark.rows.length > 1 || !openLife(mark.rows[0])) setHere({ rows: mark.rows, at }); }, onView: () => { looked.current?.(); setHere(null); setStreet(null); waiting ||= window.setTimeout(left, LEFT_MS); }, onOut: () => openSpace({ rise: spotNow() }), onEdge: warmSpace, start: readLeft(game).view, onDraw: window.__OH_FLAT_DRAWN__ || null });
+    const own = createFlatMap(canvas.current, { men: men.current, ball: (redraw) => createBall(globe.current, EARTH_LOOK, { redraw, still: reduceMotionEnabled }), onNoBall: () => setMapSettingValue(MAP_SETTING_KEYS.mapMode, "political"), room, off: () => buttons.current, bars: () => bars.current, names, still: reduceMotionEnabled, onClick: (province, how) => click.current?.(province, how), onTurf: (id, at) => { if (!putAt.current?.(at)) setStreet((was) => (was?.id === id ? null : { id, at })); }, onPlot: (one, at) => { if (!putAt.current?.(at)) { setHere(null); setStreet(null); setPiece(0); setSide(null); setPlot((was) => (was?.id === one.id ? null : one)); } }, onSpots: (places) => setTiles(places), onSpot: (spot, at) => { if (!putAt.current?.(at)) { setHere(null); setStreet(null); setPlot(null); toSpot.current = { at: [spot.x, spot.y] }; setSide((was) => (was?.spot?.id === spot.id ? null : { card: "spot", spot })); } }, onMarker: ({ id, name, colour, lng, lat }, at) => { if (!putAt.current?.(at)) { setHere(null); setStreet(null); setPlot(null); toSpot.current = { at: placeOf(lng, lat) }; setSide({ card: "markers" }); setDraft({ id, name, colour, lng, lat }); } }, onPut: ([x, y]) => { toSpot.current = { at: [x, y] }; setPlacing(false); setSide({ card: "markers" }); setDraft((was) => ({ ...(was || { id: `marker-${crypto.randomUUID()}`, name: "", colour: "gold" }), lng: lngOf(wrapped(x)), lat: latOf(y) })); }, onLife: (mark, at, pressed = at) => { if (putAt.current?.(pressed)) return; if (mark.rows.length > 1 || !openLife(mark.rows[0])) setHere({ rows: mark.rows, at }); }, onView: () => { looked.current?.(); setHere(null); setStreet(null); waiting ||= window.setTimeout(left, LEFT_MS); }, onOut: () => openSpace({ rise: spotNow() }), onEdge: warmSpace, start: startOver(readLeft(game).view, atlasNow()), onDraw: window.__OH_FLAT_DRAWN__ || null });
     map.current = own; const spotNow = () => ({ lng: lngOf(own.view.x), lat: latOf(own.view.y) }), unend = onFlatEnds({ spot: spotNow, land: ({ lng, lat, radius }) => { own.land(placeOf(lng, lat), scaleAsGlobe(radius, lat)); return true; } });
     over.current = createStrikesOver(sky.current, own.view, { still: reduceMotionEnabled });
     const fit = () => { own.resize(window.innerWidth, window.innerHeight, Math.min(2, window.devicePixelRatio || 1)); bring.current?.(); };
@@ -503,7 +509,7 @@ export function PoliticalMap({ shapes, game = "", net = false, covered = false, 
       </div>}
       {net && <><NetViews rowRef={coloursRef} risk={risk} onRisk={setRisk} /><NetKey risk={risk} /></>}
       {!net && !pick && !watch && <p>{land ? (phone ? "Now tap a province" : "Now click a province") : phone ? "Tap a country" : "Click a country"}</p>}
-      {!net && spreads.length > 0 && !watch && (!land || within.length > 1) && <div className="oh-flat-layers" ref={coloursRef} role="group" aria-label="Colour the map by">
+      {!net && spreads.length > 0 && !watch && (!land || within.length > 1) && <div className="oh-flat-layers" ref={coloursRef} onWheel={alongRow} role="group" aria-label="Colour the map by">
         {[{ key: "", name: "Plain" }, ...spreads.map((one) => one.layer)].map(({ key, name }) => <button key={key} type="button" aria-pressed={(layer?.key || "") === key} onClick={() => { if (key === "turf") setToTurf((times) => times + 1); choose({ layer: key }); }}>{name}</button>)}
       </div>}
       {on && !net && <MapKey on={on} />}

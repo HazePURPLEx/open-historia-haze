@@ -310,7 +310,7 @@ const PossessionCard = ({ item, withCategory, locked, fmt, write, onEdit, date =
         {item.usedBy && <span style={{ color: ACCENT }}>{`${item.use || "Premises"} of `}<Link to={{ kind: "company", name: item.usedBy }}>{item.usedBy}</Link>{item.paidBy ? <> · its costs paid by <span data-no-translate>{item.paidBy}</span></> : null}</span>}
         {item.residents && <span style={{ color: SOFT }}>Who lives there: <span data-no-translate>{item.residents}</span></span>}
         {item.boughtFor > 0 && item.boughtFor !== item.value && <span style={{ color: SOFT }}>Bought for <span data-no-translate>{fmt(item.boughtFor)}</span></span>}
-        {item.owed > 0 && <span style={{ color: RED }}>Mortgage: <span data-no-translate>{`${fmt(item.owed)} owed · ${fmt(item.payment)} a month${item.arrears ? ` · ${monthsBehind(item)} months behind` : ""}`}</span></span>}
+        {item.owed > 0 && <span style={{ color: RED }}>Mortgage: <span data-no-translate>{`${fmt(item.owed)} owed · ${fmt(item.payment)} a month${item.arrears ? ` · ${monthsBehind(item)} month${monthsBehind(item) === 1 ? "" : "s"} behind` : ""}`}</span></span>}
         {item.let > 0 && <span style={{ color: ACCENT }}>Let{item.usedBy || item.tenant ? <> to <span data-no-translate>{item.usedBy || item.tenant}</span></> : null} for <span data-no-translate>{`${fmt(item.let)} a year`}</span></span>}
         {item.features?.length ? <span style={{ color: SOFT }}>Added: <span data-no-translate>{item.features.join(", ")}</span></span> : null}
       </div>

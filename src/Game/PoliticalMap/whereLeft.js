@@ -34,5 +34,9 @@ export const writeLeft = (game, change, storage = storageHere()) => {
   try { storage?.setItem(key, JSON.stringify(left)); } catch { /* for this sitting */ }
   return left;
 };
+// A game opens on the political map, which draws no streets: left on a street of the Atlas, it would open as one plain sheet of colour. It opens
+// there from as high as shows the towns and borders round it.
+const PLAIN_K = 2;
+export const startOver = (view, streets) => (view && !streets && view.k > PLAIN_K ? { ...view, k: PLAIN_K } : view);
 // For the tests: as when the page is loaded again.
 export const forgetSitting = () => sitting.clear();

@@ -30,13 +30,13 @@ const BALL = 0.42, BALL_LEAST = 0.36, BALL_Y = 15500, BALL_LAT = 24;
 const MAP_END = 19971, WORN_PAST = 0.14, WORN_BY = 1.35, WORN_MOST = 4096, SETTLED_MS = 160;
 const between = (low, value, high) => Math.max(low, Math.min(high, value));
 
-// `room()`: [top, right, bottom, left], how much of each side something else covers. `off()`: the buttons names keep out from under. `onClick(province or null, view)`. `onLife(mark, [x, y], pressed)`: he pressed
+// `room()`: [top, right, bottom, left], how much of each side something else covers. `off()`: the buttons names and marks keep out from under; `bars()`: those only names do. `onClick(province or null, view)`. `onLife(mark, [x, y], pressed)`: he pressed
 // somebody or something of his (lifeMarks.js), where that is on the screen. `onTurf(area id, [x, y])`: he pressed a city's area while its streets are shown. `onPlot(plot, [x, y])`: a plot between the Atlas's streets (plots/plots.js). `still()`:
 // whether things should jump and not glide (Reduce motion). `start`: where he left it, { x, y, k }, or null for the whole world. `onDraw(ms)`: how long a picture took, for whoever measures it.
 // `onSpot(place, [x, y])`: a bar, a bank or a shop of the town he is in (places/placeMarks.js); `onSpots(places)`: there are others on the tiles than before; `onMarker(marker, [x, y])`: one of his own
 // markers; `onPut([x, y])`: where on the map he pressed while `shown.placing`, in kilometres: then a press does nothing else.
 // `ball(redraw)`: makes the world drawn as a ball under this canvas (Globe/ball.js), or gives null where that can't be: asked the first time the Globe is on. `onNoBall()`: there is none.
-export const createFlatMap = (canvas, { men = null, ball: makeBall = null, onNoBall = () => {}, room = () => [0, 0, 0, 0], off = () => [], onClick = () => {}, onLife = () => {}, onTurf = () => {}, onPlot = () => {}, onSpot = () => {}, onSpots = () => {}, onMarker = () => {}, onPut = () => {}, still = () => false, names, onView = () => {}, onOut = null, onEdge = () => {}, onDraw = null, start: left = null } = {}) => {
+export const createFlatMap = (canvas, { men = null, ball: makeBall = null, onNoBall = () => {}, room = () => [0, 0, 0, 0], off = () => [], bars = () => [], onClick = () => {}, onLife = () => {}, onTurf = () => {}, onPlot = () => {}, onSpot = () => {}, onSpots = () => {}, onMarker = () => {}, onPut = () => {}, still = () => false, names, onView = () => {}, onOut = null, onEdge = () => {}, onDraw = null, start: left = null } = {}) => {
   const g = canvas.getContext("2d"), over = men?.getContext("2d") || null;
   const view = { x: 0, y: 0, k: 0.04, width: 1, height: 1, ratio: 1, ball: false };
   const scene = createWarScene({ still });
@@ -106,7 +106,7 @@ export const createFlatMap = (canvas, { men = null, ball: makeBall = null, onNoB
       onDraw?.(performance.now() - from);
       return;
     }
-    const state = { ...shown, ...watched, ground: ground || view.ball, hover, lift, pulse, phone: phone(), off: off(), pointer: hoverAt, names, scene: scene.wars.length ? scene : null };
+    const state = { ...shown, ...watched, ground: ground || view.ball, hover, lift, pulse, phone: phone(), off: [...off(), ...bars()], bars: bars(), pointer: hoverAt, names, scene: scene.wars.length ? scene : null };
     if (view.ball) { dress(state); ball.draw(view); turns = paint(g, model, view, { ...state, part: "words" }); } else turns = paint(g, model, view, state);
     if (shown.turf && !view.ball) for (const one of turns) paintTurf(g, one, shown.turf, model.province.get(shown.turf.city.province).shape, streetOn || shown.turf.open, shown.him);
     if (plotsOn()) { plots.look(view); if (shown.own?.length) paintOwn(g, view, shown.own); if (plotOn && plotOn.id !== shown.plot?.id) paintPlot(g, view, plotOn); if (shown.plot) paintPlot(g, view, shown.plot, { open: true }); }
