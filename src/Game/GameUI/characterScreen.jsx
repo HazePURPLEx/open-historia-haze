@@ -41,7 +41,7 @@ export const ensureScreenStyles = () => {
   const style = document.createElement("style");
   style.id = STYLE_ID;
   style.textContent = `
-  .ohc-screen { background: #0f1318; border: 1px solid rgba(244,241,234,0.1); border-radius: 16px; box-shadow: 0 24px 64px rgba(0,0,0,0.55); color: ${INK}; display: flex; flex-direction: column; left: calc(0.5rem + var(--moved-x, 0px) + min(3.6rem, max(var(--oh-right-drawer-safe-offset, 0px), (78.125rem - 100vw) * 99))); margin: 0 auto; max-width: 1120px; position: fixed; right: calc(0.5rem + var(--oh-right-drawer-safe-offset, 0px) - var(--moved-x, 0px)); top: calc(var(--window-top, 0.75rem) + var(--moved-y, 0px)); bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px)); z-index: 9998; overflow: hidden; }
+  .ohc-screen { background: #0f1318; border: 1px solid rgba(244,241,234,0.1); border-radius: 16px; box-shadow: 0 24px 64px rgba(0,0,0,0.55); color: ${INK}; display: flex; flex-direction: column; left: calc(0.5rem + var(--moved-x, 0px) + min(3.6rem, max(var(--oh-right-drawer-safe-offset, 0px), (78.125rem - 100vw) * 99))); margin: 0 auto; max-width: 1120px; position: fixed; right: calc(0.5rem + var(--oh-right-drawer-safe-offset, 0px) - var(--moved-x, 0px)); top: calc(var(--window-top, 0.75rem) + var(--moved-y, 0px)); bottom: calc(4.75rem + var(--oh-bars-up, 0px) + env(safe-area-inset-bottom, 0px)); z-index: 9998; overflow: hidden; }
   .ohc-header { align-items: center; border-bottom: 1px solid ${LINE}; display: flex; gap: 1rem; padding: 1rem 1.25rem; }
   .ohc-body { display: grid; flex: 1; grid-template-columns: 12.5rem minmax(0, 1fr); min-height: 0; }
   .ohc-nav { border-right: 1px solid ${LINE}; display: flex; flex-direction: column; gap: 0.2rem; overflow-y: auto; padding: 0.8rem 0.6rem; }
@@ -364,7 +364,7 @@ export const PossessionsTab = ({ sheet, locked, busy, write, writeWorld, fmt, Re
     <>
       <WornPanel sheet={sheet} schedule={schedule} date={date} locked={locked} busy={busy} write={write} writeWorld={writeWorld} figure={figure} />
       <div style={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: "0.6rem", marginBottom: "0.8rem" }}>
-        <input value={find} onChange={(event) => setFind(event.target.value)} placeholder="Search your things" aria-label="Search your things"
+        <input value={find} onChange={(event) => setFind(event.target.value)} placeholder="Search your equipment" aria-label="Search your equipment"
           style={{ background: "rgba(0,0,0,0.3)", border: `1px solid ${LINE}`, borderRadius: "8px", color: INK, flex: "1 1 12rem", font: "inherit", fontSize: "0.95rem", minWidth: 0, padding: "0.45rem 0.65rem" }} />
         <select value={sort} onChange={(event) => setSort(event.target.value)} aria-label="Sort"
           style={{ background: "rgba(0,0,0,0.3)", border: `1px solid ${LINE}`, borderRadius: "8px", color: INK, font: "inherit", fontSize: "0.95rem", padding: "0.42rem 0.5rem" }}>

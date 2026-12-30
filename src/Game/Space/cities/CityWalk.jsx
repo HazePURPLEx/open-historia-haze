@@ -54,7 +54,7 @@ export default function CityWalk({ place, onShip, onEnd }) {
     (async () => {
       const now = today(), its = cityBy(now.world, place, now.date); if (!its) { latest.current.onEnd(); return; } await breath(); if (gone) return;
       const it = await createInCity({ canvas: canvas.current, streets: STREETS[its.people], folk: folkInCity(its.people, now.date, now.world), looks: (one) => lookOfRace(one.race, one, import.meta.env?.BASE_URL || "/"), hour: hourNow, pull: pullAt(place), base: MAKER_BASE, calm }); if (gone) { it.dispose(); return; }
-      on.current = it; size(); it.step(0); it.draw(); await Promise.race([it.filled.catch((error) => console.warn("[city] the people could not be fetched", error)), wait(6000)]); if (gone) return;
+      on.current = it; size(); it.step(0); await it.ready(); if (gone) return; it.draw(); await Promise.race([it.filled.catch((error) => console.warn("[city] the people could not be fetched", error)), wait(6000)]); if (gone) return;
       before = performance.now(); setStage("walk"); frame = requestAnimationFrame(turn);
     })().catch((error) => { console.warn("[city]", error); if (!gone) setStage("none"); });
     window.addEventListener("resize", size);

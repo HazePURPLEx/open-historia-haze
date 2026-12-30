@@ -5,7 +5,7 @@ import { SHIP_METRES } from "../../../runtime/space/shipSizes.js";
 import { hash } from "../ground/land.js";
 import { smooth } from "../open/height.js";
 import { readShips } from "../ships/pictures.js";
-import { coarseShape } from "../streets/coarse.js";
+import { coarseSlowly } from "../streets/coarse.js";
 import { createBroad, createTreeShapes, many as manyOf } from "../walk/green.js";
 import { createVehicles } from "../walk/vehicles.js";
 import { freighterParts, makePort, TREES } from "./build.js";
@@ -22,18 +22,23 @@ import { createVapour } from "./vapour.js";
 
 const FILE = `${import.meta.env?.BASE_URL || "/"}space-age/ships.bin`, V = (v) => new Vector3(...v);
 const CARS = [["hatch", "#7d1418"], ["saloon", "#26364e"], ["tall", "#9da2a6"], ["hatch", "#dfe0dd"], ["saloon", "#121416"], ["tall", "#4a4d50"], ["van", "#c9ccce"], ["saloon", "#8b8f90"]], OF_ONE = 40, CLOSE = 12;
+// How the cars are drawn: up to how far off, in metres, and how large what is left out may be there. Further off than the last nobody can tell them from the ground.
+const CAR_LEVELS = Object.freeze([[CLOSE, 0], [45, 4.4 / 34], [140, 0.3], [6000, 0.62]]);
+// From how far off all else is drawn with fewer triangles, which of it, by how many it has, and how large what is left out there may be; and from how far off nothing of it is drawn: all of it is a few points of the picture then.
+const AFAR = 2500, LARGE = 6000, ROUGH = 1.1, GONE = 40000;
 /** The cars before the hall, and two white vans at the court: all of a kind and colour are one thing to draw. Gives { own, seen, spots }: `seen(x, z)`: he looks from there now; `spots` as stands.js takes them. */
 const parked = function* (fleet, group, shadows, many, launch) {
+  const shapes = new Map(), rough = function* (shape, size) { const key = `${shape.uuid} ${size}`; if (!shapes.has(key)) { const its = size ? yield* coarseSlowly(shape, size, true) : shape; if (its !== shape) own.push(its); shapes.set(key, its); } return shapes.get(key); }; // (Its paint and its panes are one shape, and so are all of a kind.)
   const spots = new Map(CARS.map((one) => [one.join(), []])); const rows = launch ? COURT.rows : PARKED, [X, Z, bays, first] = launch ? [COURT.x, COURT.z, COURT.many, (COURT.many * 3) / 2 - 1.5] : [HALL.x, HALL.z, 100, 148.5]; for (const [row, way] of rows) for (let n = 0; n < bays; n += 1) if (hash(n, row + way, 91) < many) spots.get(CARS[Math.floor(hash(n, row * way, 92) * CARS.length)].join()).push([X - first + n * 3 + (hash(n, row, 93) - 0.5) * 0.3, Z + row + way * 2.6, (way * Math.PI) / 2 + (hash(n, way, 94) > 0.8 ? Math.PI : 0) + (hash(n, row, 95) - 0.5) * 0.03]); if (!launch) spots.get("van,#c9ccce").unshift([HALL.x - 34, HALL.z + 95, 0], [HALL.x + 26, HALL.z + 95, 0]);
   const own = [], sets = [], put = new Matrix4(), at = new Matrix4(), about = new Vector3(0, 1, 0); for (const [name, list] of spots) {
     yield; if (!list.length) continue; const [kind, colour] = name.split(","), made = fleet.make(kind, colour || undefined), its = list.slice(0, OF_ONE); made.updateMatrixWorld(true);
     for (const mesh of made.children) {
-      yield; const [near, far] = [0, 4.4 / 34].map((size) => { const shape = size ? coarseShape(mesh.geometry, size, true) : mesh.geometry; if (shape !== mesh.geometry) own.push(shape); const all = new InstancedMesh(shape, mesh.material, its.length); all.castShadow = shadows && mesh.castShadow; all.receiveShadow = true; all.frustumCulled = false; all.renderOrder = mesh.renderOrder; all.count = 0; group.add(all); return all; });
-      sets.push({ near, far, all: its.map(([x, z, turn]) => { at.makeRotationAxis(about, turn).setPosition(x, 0.07, z); return [x, z, put.multiplyMatrices(at, mesh.matrixWorld).clone()]; }) });
+      yield; const levels = []; for (const [, size] of CAR_LEVELS) { const all = new InstancedMesh(yield* rough(mesh.geometry, size), mesh.material, its.length); all.castShadow = shadows && mesh.castShadow; all.receiveShadow = true; all.frustumCulled = false; all.renderOrder = mesh.renderOrder; all.count = 0; group.add(all); levels.push(all); yield; }
+      sets.push({ levels, all: its.map(([x, z, turn]) => { at.makeRotationAxis(about, turn).setPosition(x, 0.07, z); return [x, z, put.multiplyMatrices(at, mesh.matrixWorld).clone()]; }) });
     }
   }
-  // (Those he stands among are drawn in full, those further off with fewer triangles.)
-  let was = null; const seen = (x, z) => { if (was && Math.hypot(was[0] - x, was[1] - z) < 4) return false; was = [x, z]; for (const { near, far, all } of sets) { near.count = far.count = 0; for (const [a, b, m] of all) { const to = Math.hypot(a - x, b - z) < CLOSE ? near : far; to.setMatrixAt(to.count, m); to.count += 1; } near.visible = near.count > 0; far.visible = far.count > 0; near.instanceMatrix.needsUpdate = far.instanceMatrix.needsUpdate = true; } return true; }; seen(1e6, 1e6);
+  // (Those he stands among are drawn in full, those further off with fewer triangles. `y`: how high he is over them.)
+  let was = null; const seen = (x, z, y = 0) => { if (was && Math.hypot(was[0] - x, was[1] - z, was[2] - y) < Math.max(4, 0.04 * y)) return false; was = [x, z, y]; for (const { levels, all } of sets) { for (const one of levels) one.count = 0; for (const [a, b, m] of all) { const off = Math.hypot(a - x, b - z, y), to = levels[CAR_LEVELS.findIndex(([far]) => off < far)]; if (!to) continue; to.setMatrixAt(to.count, m); to.count += 1; } for (const one of levels) { one.visible = one.count > 0; one.instanceMatrix.needsUpdate = one.visible; } } return true; }; seen(1e6, 1e6);
   return { own, seen, spots: [...spots.values()].flatMap((list) => list.slice(0, OF_ONE).map(([x, z, turn]) => [x, z, turn, 2.35, 0.95])) };
 };
 /** The trees along its court (walk/green.js), whole ones. */
@@ -56,6 +61,9 @@ export const makePortScene = function* ({ all, heights, port, shadows = true, fo
   const fleet = createVehicles({ sharp: 512 }); yield; const { own: own_, seen, spots: cars } = yield* parked(fleet, group, shadows, port.launch ? 0.7 : 0.15 + 0.4 * (port.busy ?? 1), !!port.launch); yield; const trees = port.launch ? launchTrees(kind) : its.trees ? TREES : [], wood = trees.length ? planted(all, group, shadows, trees) : null; yield; const stands = yield* createStands({ parts: all_, freighters: many, trees, cars, launch: !!port.launch }); let zero = 0, lit = 0;
   // (From here to the port's own metres, and how high here a height of its own is.)
   const into = (x, z) => p.set(x, zero, z).applyMatrix4(own), up_ = (x, y, z) => { const { elements: e } = group.matrixWorld; return e[1] * x + e[5] * y + e[9] * z + e[13]; };
+  // (What stands there, as it is drawn from afar. Three ships are one shape.)
+  const afar = [], made_ = new Map(); for (const mesh of group.children) { const { geometry: shape } = mesh; if (mesh.material !== stuff || (shape.index?.count ?? shape.attributes.position.count) / 3 < LARGE) continue; if (!made_.has(shape)) { const its = yield* coarseSlowly(shape, ROUGH, true); if (its !== shape) own_.push(its); made_.set(shape, its); yield; } afar.push([mesh, shape, made_.get(shape)]); }
+  let rough = false; const roughly_ = (is) => { if (is === rough) return false; rough = is; for (const [mesh, fine, less] of afar) mesh.geometry = is ? less : fine; return true; };
   const people = folk ? createPortPeople({ base: folk, stands, ships: many, kind, launch: !!port.launch, out: (x, z, y) => { p.set(x, y, z).applyMatrix4(group.matrixWorld); return [p.x, p.y, p.z]; } }) : null;
   return {
     group, crowd: people?.group || null, people, said, kind, /** Everything is counted from `site` now, `base` its height. */
@@ -71,9 +79,9 @@ export const makePortScene = function* ({ all, heights, port, shadows = true, fo
     clear(x, z, r, y, loose) { const { x: a, z: b } = into(x, z), high_ = up_(a, 0, b), by = people ? people.clear(a, b, r) : { x: a, z: b }, to = stands.solid.clear(by.x, by.z, r, y - high_, loose); if (to.x === a && to.z === b) return { x, z }; const { elements: e } = group.matrixWorld, u = to.x - a, v = to.z - b; return { x: x + e[0] * u + e[8] * v, z: z + e[2] * u + e[10] * v }; },
     floor(x, z, y) { const { x: a, z: b } = into(x, z), here = up_(a, 0, b); return here + stands.solid.floor(a, b, y - here); }, over(x, z, y) { const { x: a, z: b } = into(x, z); return stands.solid.over(a, b, y - up_(a, 0, b)); },
     /** Those who are there go about. `eye`: where he looks from, `over` so many metres up; `foot`: he stands there. Gives whether shadows have to be drawn anew. */
-    step(dt, eye, over, foot) { const { x, z } = into(eye.x, eye.z), other = seen(x, over > CLOSE ? 1e6 : z); return Boolean(people?.step(dt, x, z, over, foot)) || other; },
+    step(dt, eye, over, foot) { const { x, z } = into(eye.x, eye.z), off = Math.hypot(Math.max(0, offField(x, z, field)), over); group.visible = off < GONE; if (people) people.group.visible = group.visible; if (!group.visible) return false; const other = [seen(x, z, over), roughly_(off > AFAR)].some(Boolean); return Boolean(people?.step(dt, x, z, over, foot)) || other; },
     /** How much of the light round him is that of its lamps by night, 0 to 1. */ get much() { return lit; },
     /** Somebody looks from so many metres off its field. Gives how many times thicker the air is there (dust, salt or ice, and what the ships leave in it). */ near(off) { lit = 0.9 * smooth(2500, 500, off); return 1 + (its.haze - 1) * smooth(9000, 1500, off); },
-    dispose() { people?.dispose(); for (const mesh of group.children) { if (mesh.isInstancedMesh) mesh.dispose(); else mesh.geometry?.dispose(); } steam?.dispose(); glows.dispose(); for (const shape of own_) shape.dispose(); fleet.dispose(); wood?.dispose(); stuff.dispose(); group.removeFromParent(); },
+    dispose() { roughly_(false); people?.dispose(); for (const mesh of group.children) { if (mesh.isInstancedMesh) mesh.dispose(); else mesh.geometry?.dispose(); } steam?.dispose(); glows.dispose(); for (const shape of own_) shape.dispose(); fleet.dispose(); wood?.dispose(); stuff.dispose(); group.removeFromParent(); },
   };
 };

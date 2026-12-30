@@ -6,7 +6,7 @@ import { Icon } from "../GameUI/menu/icons.jsx";
 import "./getting.css";
 
 export const STAYS = [["7", "A week"], ["30", "A month"], ["open", "Until I say"], ["lives", "I live there now"]];
-export const Stay = ({ value, onChange, busy = false }) => <div className="oh-get-stay" role="group" aria-label="How long">{STAYS.map(([key, label]) => <button type="button" key={key} disabled={busy} aria-pressed={value === key} onClick={() => onChange(key)}>{label}</button>)}</div>;
+export const Stay = ({ value, onChange, busy = false, stays = STAYS }) => <div className="oh-get-stay" role="group" aria-label="How long">{stays.map(([key, label]) => <button type="button" key={key} disabled={busy} aria-pressed={value === key} onClick={() => onChange(key)}>{label}</button>)}</div>;
 
 // (On the small card of the map of space it is a row of small pictures: Space/near/near.css.)
 const ICONS = { go: "ship", fly: "fly", walk: "walk", beam: "portal", turn: "back" };
