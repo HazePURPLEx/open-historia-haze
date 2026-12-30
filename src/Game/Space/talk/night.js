@@ -54,7 +54,7 @@ export const createNight = (walk, { hour, lamps, own = true }) => {
   return {
     at, /** How wide his eyes are open: they get used to the dark. */ get eye() { return 1 + 0.9 * look.throws; },
     /** How far it is night, 0 to 1, where the sun is somebody else's. */ dark(much) { look = { ...LOOK.day, throws: much }; },
-    add(more) { sources.push(...more); },
+    add(more) { sources.push(...more); }, /** The lights that go along with him: all of them shine, or by day none. */ lights: lit,
     /** He stands at x, z and looks along `turn`: the lights nearest to him, those ahead before those behind, are the ones that shine. */
     follow(x, z, turn = 0) {
       if (stars) stars.position.set(x, 0, z); pools.much = look.throws; if (lit[0].visible !== look.throws > 0) for (const one of lit) one.visible = look.throws > 0; if (!look.throws) return; // (By day they cost nothing.)
