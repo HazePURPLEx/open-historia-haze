@@ -3,7 +3,7 @@ import sys, os, re, subprocess
 from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 from scipy.io import wavfile
-import effects, music, techno
+import arsenal, effects, music, techno
 from kit import SR, high, n_of
 # name: how it is made, how loud (LUFS), and whether it goes round
 ALL = {"exploring": (music.exploring, -20, True), "battle": (music.battle, -15, True), "techno-dive": (techno.dive, -15, True), "techno-dark": (techno.dark, -15, True), "black-hole": (effects.black_hole, -20, True), "hyperdrive": (effects.hyperdrive, -16, False),
@@ -14,7 +14,7 @@ SHIPS = ("kestrel", "anvil", "splinter", "bastion")
 GAME = {**{f"{s}-{n}": (effects.engine_round(s, b), -20, True) for s in SHIPS for n, b in (("flying", 0.62), ("full", 1.2))}, "way-begins": (effects.way_begins, -17, False), "way": (effects.way_round, -20, True), "way-ends": (effects.way_ends, -18, False), "beam": (effects.beam_round, -20, True), "beam-opens": (effects.beam_opens, -22, False),
         **{f"bolt-{k + 1}": ((lambda k=k: effects.alone(effects.bolt(100 + k), send=0.16)), -19, False) for k in range(3)}, "slug": (lambda: effects.alone(effects.slug(160), hall=2.2, tail=2), -17, False), **{f"missile-{k + 1}": ((lambda k=k: effects.alone(effects.missile(240 + 3 * k))), -20, False) for k in range(2)},
         **{f"burst-{k + 1}": ((lambda k=k: effects.alone(effects.boom(180 + 80 * k, 2.8, 50 - 8 * k, 2800, 0.5 + 0.2 * k), send=0.45, hall=2.4, tail=2)), -18, False) for k in range(2)}, "hit": (lambda: effects.alone(effects.tick()), -24, False), "bump": (lambda: effects.alone(effects.thud()), -20, False)}
-EVERY = {**ALL, **GAME}
+EVERY = {**ALL, **GAME, **arsenal.ARSENAL}
 EDGE = 0.1 # A round one has this much of its other end at each end, so that a player's own gap at the start of an MP3 is never heard.
 def loud(path): return float(re.findall(r"I:\s+(-?[\d.]+) LUFS", subprocess.run(["ffmpeg", "-i", path, "-af", "ebur128", "-f", "null", "-"], capture_output=True, text=True).stderr)[-1])
 def one(job):
