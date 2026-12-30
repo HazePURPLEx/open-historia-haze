@@ -83,7 +83,7 @@ vec2 sunk_=vec2(0.);if(off<42.&&steep_<.5)sunk_=sunk(flat_,(vAt-eye)/off,vSkin,o
 vec4 got=laid(flat_,side_,steep_,vSkin,off);vec3 c=vDye*(1.+.20*(wide_.r-.5)+.18*(near_.r-.5)*mid_)*(1.+got.b);
     c*=1.-.34*smoothstep(.55,.0,shore+.3*(near_.r-.5))*step(0.,shore);if(ripples>0.){float r_=vSkin.x*(1.-steep_)*close*ripples;vec2 g_=vAt.xz+vec2(1.6,1.1)*(wide_.r*9.+near_.r*1.1);float w_=sin(dot(g_,vec2(3.6,2.2)));got.rg+=vec2(.85,.52)*cos(dot(g_,vec2(3.6,2.2)))*.30*r_;c*=1.+.07*w_*r_;}${own?.colour || ""}
 #ifdef FINE
-c*=(1.-.44*sunk_.x)*(1.-.12*sunk_.y);
+got.rg*=mix(.5,1.,smoothstep(.10,.42,toSun.y));c*=(1.-.44*sunk_.x)*(1.-.12*sunk_.y);
 #endif
 diffuseColor.rgb=c;`, normal: "normal=normalize(normal+(viewMatrix*vec4(mix(vec3(got.r,0.,got.g),abs(up_.x)>abs(up_.z)?vec3(0.,-got.g,got.r):vec3(got.r,-got.g,0.),steep_)+vec3(near_.b-.5,0.,near_.a-.5)*-.35*mid_,0.)).xyz);" },
 });
