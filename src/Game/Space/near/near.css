@@ -22,6 +22,8 @@
 .oh-space.oh-space-map[data-clear] > aside[data-page] { width: 23rem; }
 .oh-near-line { background: #ffffffd9; height: 1px; left: 0; pointer-events: none; position: fixed; top: 0; z-index: 9989; }
 .oh-space-map[data-clear] > aside > h2 { font-size: 1.43rem; font-weight: 700; line-height: 1.15; margin: 0; padding-right: 1.6rem; }
+/* (What he has picked on the map is named at the top of the card: no line above it.) */
+.oh-space-map[data-clear] > aside > .oh-works:has(> h2) { border-top: 0; padding-top: 0; }
 /* (The card is a narrow one: a long line in it goes on under itself, and its number is never cut off.) */
 .oh-space-map[data-clear] > aside .oh-space-line > span { flex: 0 1 auto; min-width: 0; }
 .oh-space-map[data-clear] .oh-near-says { color: #c5cad0; font-size: 1rem; line-height: 1.4; margin: .15rem 0 0; }

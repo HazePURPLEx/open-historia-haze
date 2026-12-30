@@ -37,6 +37,7 @@ const OVER = Object.freeze({
   storm: { on: "Hang it over", go: "Hang it there", off: "Take it away", far: "Send it to the Sun, and it can hang over a country on the Earth.", soldiers: "n-storm-soldiers", ends: "They fight a movement there, with no land of its own. It ends that war for them the same day." },
   hush: { on: "Hang it over", go: "Hang it there", off: "Take it away", far: "Pirates who live at this star can't raid while it is here. Send it to the Sun, and it can hang over a country on the Earth." },
 });
+export const WARS = new Set(Object.keys(OVER));
 function OverCountry({ one, world, when, said }) {
   const its = OVER[one.kind], wars = warsFor(world, one.kind), [to, setTo] = useState(""), other = one.kind !== "legion" && dropped(world, one.kind, one.id), nameOf = (country) => polityDisplayName(country) || country, soldiers = its.soldiers && ruleNumber(world, its.soldiers).toLocaleString("en-GB");
   if (one.drop) return <><p>{one.kind === "legion" ? `It fights for ${nameOf(one.drop.country)} since ${daySaid(one.drop.on)}, and counts for ${soldiers} soldiers there.` : one.kind === "storm" ? `It hangs over ${nameOf(one.drop.country)} since ${daySaid(one.drop.on)}, and counts for ${soldiers} soldiers against it.` : `It hangs over ${nameOf(one.drop.country)} since ${daySaid(one.drop.on)}, and its army can't fight. Countries that came to help it still can.`}</p><Quiet said={said} change={(was) => withDropOff(was, one.id, when)}>{its.off}</Quiet></>;
