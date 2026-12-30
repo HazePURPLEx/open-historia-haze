@@ -1,0 +1,55 @@
+/*! Open Historia — the bars, banks and shops of the town he is in © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// The street map knows them by name (plots/plotWorker.js reads them, places/ shows them). What kind each is: placeKinds.js.
+// Going to one is the same going as anywhere on the Earth (goOnEarth.js), for the day: he is at "<its name>, <the town>", and one pin of his keeps where that is, so the
+// map finds him there. What he does there is written as what he does anywhere: the money on his statement, a drink among what he has had, and a plan in his week. The AI
+// is told of it by the sentences there were already, and of none of this besides. Pure.
+import { normalizeCharacter, purseOf, withMoneyOut } from "./character.js";
+import { isGameDate } from "./gameDates.js";
+import { earthNow, GONE, withHimGoing } from "./goOnEarth.js";
+import { ruleNumber } from "./rules/numbers.js";
+import { normalizeSchedule, withPlan } from "./schedule.js";
+import { amountOf, withTaken } from "./taking.js";
+
+const text = (value, most = 80) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, most).trim();
+const same = (a, b) => text(a, 200).toLowerCase() === text(b, 200).toLowerCase();
+
+// How it is said, in his schedule and his plans: "Cock Tavern, London". (`town`: the town it is in.)
+export const placeSaid = ({ name }, town) => [text(name), text(town, 38)].filter(Boolean).join(", ");
+const PIN = GONE, SAME_SPOT = 0.0005;
+/** Whether he is at this one, that day. (Two of a chain in one town have one name: the pin says which.) */
+export const isThere = (world, place, town, date) => {
+  const now = earthNow(world, date), pin = (world?.character?.places || []).find((one) => one.id === PIN);
+  return Boolean(now?.went) && same(now.where, placeSaid(place, town)) && Boolean(pin) && Math.abs(pin.lng - place.lng) < SAME_SPOT && Math.abs(pin.lat - place.lat) < SAME_SPOT;
+};
+/** He goes there. `stay` as goOnEarth.js has it: a day, unless he says. { world, on } or { world, problem }. */
+export const withHimAt = (world, place, { town = "", stay = 1 } = {}, { date }) => {
+  const where = placeSaid(place, town), gone = withHimGoing(world, { where, stay }, { date }); if (gone.problem) return gone;
+  // (First, so that where there are as many pins as can be it is never one of his others that goes.)
+  const character = normalizeCharacter(gone.world.character), pin = { id: PIN, name: where, near: "", lng: place.lng, lat: place.lat };
+  return { ...gone, world: { ...gone.world, character: normalizeCharacter({ ...character, places: [pin, ...character.places.filter((one) => one.id !== PIN && !same(one.name, where))] }) } };
+};
+
+const DRINK = "there-drink-";
+export const drinkCosts = (world) => ruleNumber(world, "n-drink");
+export const drinksToday = (world, date) => amountOf(world, "", "drink", date);
+/** A drink at the bar: paid out of his bank, or in cash where that has too little, and drunk. { world, paid } or { world, problem }. */
+export const withDrink = (world, player, where, { date }) => {
+  const cost = drinkCosts(world), { name, bank, cash } = purseOf(world, player), inCash = !(Number(bank) >= cost);
+  if (inCash && !(Number(cash) >= cost)) return { world, paid: 0, problem: "You don't have that much." };
+  const out = withMoneyOut(world, player, { amount: cost, text: `A drink at ${where}`, date, from: name, cash: inCash });
+  if (cost > 0 && !(out.paid > 0)) return { world, paid: 0, problem: "You don't have that much." };
+  // One line in his week for all he has at one bar that day.
+  const drunkOut = normalizeSchedule(out.world.schedule).plans.filter((one) => one.date === date && one.id.startsWith(DRINK)), had = drunkOut.find((one) => same(one.where, where)), many = (Number.parseInt(had?.what, 10) || (had ? 1 : 0)) + 1, id = had?.id || `${DRINK}${date}-${drunkOut.length + 1}`;
+  const drunk = withTaken(out.world, "", "drink", 1, date);
+  // (Done, and not a plan: nobody is asked to play it out again.)
+  return { world: { ...drunk, schedule: withPlan(drunk.schedule, { id, date, what: many > 1 ? `${many} drinks` : "A drink", kind: "social", where, status: "done" }) }, paid: out.paid };
+};
+/** Whether he has a session at the gym in his week that day already. */
+export const trainsToday = (world, where, date) => normalizeSchedule(world?.schedule).plans.some((one) => one.date === date && one.kind === "training" && same(one.where, where));
+/** Something he will do at a place. `what`, `day`, `part`, `who`: as he wrote it. { world } or { world, problem }. */
+export const withPlanThere = (world, where, { kind = "other", what = "", day = "", part = "", who = "" } = {}) => {
+  if (!text(what, 120)) return { world, problem: "Say what you will do." };
+  if (!isGameDate(day)) return { world, problem: "Pick a day." };
+  const before = normalizeSchedule(world?.schedule).plans.length, schedule = withPlan(world?.schedule, { date: day, what, kind, where, with: who, part });
+  return schedule.plans.length > before ? { world: { ...world, schedule } } : { world, problem: "Your diary is full." };
+};

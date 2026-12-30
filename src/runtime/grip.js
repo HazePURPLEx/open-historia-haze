@@ -25,6 +25,7 @@ import { doorSays } from "./doorsSay.js";
 import { ruleNumber } from "./rules/numbers.js";
 import { hisCountries, sayFrom, sayMost } from "./religions/says.js";
 import { religionsOf } from "./religions/kept.js";
+import { lookedUp } from "./worldLookups.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
@@ -59,8 +60,9 @@ const turfIn = (character, country, home) => character.turf.filter((one) => { co
 const GUARDED = 6;
 const guarding = (world, country, date) => (liveWars(world).some((war) => sideIn(war, country) >= 0) && fleetsOver(world, country, date || world?.hisSpace?.on || "").some((one) => one.do === "guard") ? [{ what: "Your fleet guards it", worth: GUARDED }] : []);
 
+const characterOf = (world) => lookedUp(world, "hisCharacter", () => normalizeCharacter(world?.character));
 export const gripOf = (world, country, { date = "", beats = [], player = "", people = null } = {}) => {
-  const home = clean(world?.person?.home), here = same(home, country), character = normalizeCharacter(world?.character), crowd = people || peopleInPower(world, country, { date, beats });
+  const home = clean(world?.person?.home), here = same(home, country), character = characterOf(world), crowd = people || peopleInPower(world, country, { date, beats });
   const office = hisOffices(world, player).find((one) => same(one.country, country)) || null;
   // --- Known there, under his own name or one that everybody has found out is him. Another he goes by is somebody else to them all, however
   // well known ("each is a man of its own": character.js), and only he is told so.
@@ -90,7 +92,7 @@ export const gripOf = (world, country, { date = "", beats = [], player = "", peo
 // The countries where he may have more than a name: a foothold, by gripOf, is never in any other. Asked first by whoever goes through all of them
 // (the map's gold edges), since to add up two hundred countries where he has nothing takes a good half second.
 export const gripsWorth = (world, countries, { date = "", player = "" } = {}) => {
-  const home = clean(world?.person?.home), character = normalizeCharacter(world?.character), offices = hisOffices(world, player), fronted = frontedFor(world), people = mayHoldPeople(world, { date });
+  const home = clean(world?.person?.home), character = characterOf(world), offices = hisOffices(world, player), fronted = frontedFor(world), people = mayHoldPeople(world, { date });
   const turf = new Set(character.turf.filter((one) => TURF[one.status]).map((one) => { const at = placeNamed(one.where); return clean(at ? at.id.split("|")[0] : home).toLowerCase(); }));
   const above = new Set([...countriesFromSpace(world, date), ...hisCountries(world).filter((country) => sayFrom(world, country, date) > 0)].map((name) => clean(name).toLowerCase()));
   return countries.filter((country) => above.has(clean(country).toLowerCase()) || guarding(world, country, date).length > 0 || [...offices, ...fronted].some((one) => same(one.country, country)) || turf.has(clean(country).toLowerCase()) || staffOf(world, country) > 0 || heldByHim(world, country) > 0
