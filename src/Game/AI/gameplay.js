@@ -482,6 +482,7 @@ import { findUnitByRef, newestTwinByRef, readNameRef, stripKindTags } from "./na
 import { areaRegionsFor, buildAreaIndex, findArea, readAreaName } from "./namedAreas.js";
 import { EVENT_PLACES_RULE, findEventPlace, findEventPlaces, readEventPlace } from "./eventPlaces.js";
 import { normalizeEventPlaces } from "../../runtime/eventPlaces.js";
+import { townListRead, townsNamed } from "../PoliticalMap/towns.js";
 import { describeTravelPace, eraOf, kmOnMap, seaShareOf } from "../../runtime/unitMotion.js";
 import { eraSettingOf } from "../../runtime/warSettings.js";
 import { PLACEMENT_DIRECTIVE, describeApproximatePlacement, describeOtherKind, distanceKm as placementDistanceKm, hashText as placementHash, homeWaters, isOpenSea, nearestInteriorPoint, nearestSea, pointInGeometry, regionWithinContainer, resolvePlacement, resolveRegionPlacement, seasForMap } from "./placement.js";
@@ -2511,6 +2512,7 @@ const readWorldCities = async () => {
   return worldCities;
 };
 
+const TOWN_OFF_COAST_KM = 8;
 const buildPlacementGazetteer = (context, world) => {
   const fold = (value) => foldRegionKey(value);
   const units = normalizeArray(world?.units).filter((unit) => Number.isFinite(unit?.lng) && Number.isFinite(unit?.lat));
@@ -2665,6 +2667,15 @@ const buildPlacementGazetteer = (context, world) => {
     // unfound: Georgia the region is never Georgia the country.
     return kind && context.resolveOwner(name) ? null : areaOf(name);
   };
+  // A town whose name the map writes (PoliticalMap/towns.js), in the country it
+  // was said to be in: the most important one of that name there. With no
+  // country, or one that holds no such town, nowhere.
+  const townIn = (towns, name, country) => {
+    const wanted = countryOf(country);
+    // (A harbour's point can lie just off the map's own coast.)
+    const regionOf = (point) => context.byId.get((regionAt(point) ?? nearestLand(point, TOWN_OFF_COAST_KM)?.region)?.id);
+    return wanted ? townsNamed(towns, name).find((point) => countryRank(regionOf(point), wanted) > 0) ?? null : null;
+  };
   // Reading one phrase asks for the same names again and again: an address asks
   // for each of its parts once for every way the phrase can be read, and a
   // failed lookup walks every city and region on the map. Nothing a lookup
@@ -2790,7 +2801,7 @@ const buildPlacementGazetteer = (context, world) => {
     unanswered = false;
     return true;
   };
-  return { find, findRegionId, suggest, sharedName, regionAt, nearestLand, seas, seaPoint, holdsLand, capitalOf, samePolity, worldCities: worldCitiesNamed, worldCitiesArrived };
+  return { find, findRegionId, suggest, sharedName, townIn, regionAt, nearestLand, seas, seaPoint, holdsLand, capitalOf, samePolity, worldCities: worldCitiesNamed, worldCitiesArrived };
 };
 
 const LAND_UNIT_TYPES = new Set(["infantry", "armor", "artillery", "garrison"]);
@@ -8495,8 +8506,14 @@ const resolveEventPlaces = async (containers, world, { lookupContext = null, pla
     }
   }
   const units = normalizeArray(world?.units);
+  // The names the map writes are a list of their own, read when a city is not in the map's.
+  const unknown = gazetteer && naming.some(({ event }) => normalizeArray(event.places).some((entry) => {
+    const ref = typeof entry === "string" ? readEventPlace(entry) : null;
+    return ref?.kind === "city" && !findEventPlace(ref, gazetteer);
+  }));
+  const towns = unknown ? await townListRead() : null;
   for (const { event, impacts } of naming) {
-    const found = normalizeEventPlaces(findEventPlaces(event.places, gazetteer, { impacts, units }));
+    const found = normalizeEventPlaces(findEventPlaces(event.places, gazetteer, { impacts, units, towns }));
     if (found.length) event.places = found;
     else delete event.places;
   }
