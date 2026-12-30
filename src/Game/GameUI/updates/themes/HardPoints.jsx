@@ -61,7 +61,7 @@ const Armor = ({ sections, narrow, still, grades }) => (
     <div style={{ display: "flex", flexWrap: "wrap", gap: "0.7rem", marginTop: "1.1rem" }}>
       {sections.map((one, n) => (
         <Reveal delay={240 + n * 90} key={one.heading} style={{ display: "flex", flex: narrow ? "1 1 100%" : n < 3 ? "1 1 30%" : "1 1 45%" }}>
-          <div style={{ background: PANEL, border: `1px solid ${EDGE}`, borderRadius: "10px", color: GOLD, display: "grid", gap: "0.2rem 0.8rem", gridTemplateColumns: "auto 1fr", padding: "0.8rem 0.95rem", width: "100%" }}>
+          <div style={{ background: PANEL, border: `1px solid ${EDGE}`, borderRadius: "10px", color: GOLD, display: "grid", gap: "0.2rem 0.8rem", alignContent: "start", gridTemplateColumns: "auto 1fr", padding: "0.8rem 0.95rem", width: "100%" }}>
             <WeaponSign kind={one.picture} /><div style={{ color: INK, fontSize: "1.02rem", fontWeight: 750 }}>{one.heading}</div>
             <div style={{ color: SOFT, fontSize: "0.92rem", gridColumn: 2, lineHeight: 1.45 }}>{(one.items ?? []).map((line) => <div key={line}>{line}</div>)}</div>
           </div>
