@@ -9,18 +9,22 @@ const n = (v) => (Number.isInteger(v) ? `${v}.` : String(v));
 /** How high the highest tide of the year stands, and that of most days, in metres. */
 export const TIDES = Object.freeze([15.5, 12.4]);
 export const STONE_VERTEX = "vPillar=pillar;";
+/** Columns go down into level ground slowly, over more than half of the way out to where that takes their place: so there is no line where they end. */
+export const STONE_SINKS = "mix(.78,.42,step(.2,pillar.z))";
 export const STONE_HEAD = `${PLATES}
 vec2 own_lean=vec2(0.);
 // The column under a place: x and z what it was thrown, y how far it is to its edge, in metres.
 vec3 column_(vec2 g){int row=int(floor(g.y/${n(DEEP)}));float a=99.,b=99.;vec2 A=vec2(0.),B=vec2(1.);uint own=0u;for(int k=0;k<9;k++){int j=row+k/3-1;float s=.5*float(j&1);int i=int(floor(g.x/${n(WIDE)}-s))+k%3-1;uint h=sown_(ivec2((i%${ALONG}+${ALONG})%${ALONG},(j%${ROWS}+${ROWS})%${ROWS}),61);
 vec2 to=vec2((float(i)+.5+s+${n(OUT_OF)}*(float(h&255u)/255.-.5))*${n(WIDE)},(float(j)+.5)*${n(DEEP)}+${n(OUT_OF * WIDE)}*(float((h>>8)&255u)/255.-.5))-g;float d=dot(to,to);if(d<a){b=a;B=A;a=d;A=to;own=h;}else if(d<b){b=d;B=to;}}return vec3(float((own>>16)&255u)/255.,(b-a)*.5/max(.01,distance(A,B)),float(own>>24)/255.);}`;
+/** What the ground's sums would look up in photographs of sand, crust, gravel and cliffs: nothing of it is seen here, where all is stone of one kind, and it costs more than all the rest. */
+export const NO_SAND = Object.freeze(["if(off<220.){if(loose>.05)sandy", "if(close>0.){vec4 s=scan(", "if(steps>0.){vec4 s=strewn(", "if(field_>0.){vec4 s=strewn(", "if(bare>0.){vec3 q="].map((line) => [line, line.replace(/if\([^)]*\)/, "if(false)")]));
 /** Last of all in the ground's sums. \`vPillar\`: what it was thrown; how far from its edge (a top, in metres) or how far along (a side, 0 to 1); 0 plain ground, about a half a top, 1 a side; how wide that side is. \`vOwn\`: of a top how much stands over it and how far it stands out, of a side how high over the one before it and how far under its own top; of plain ground how much of a cliff stands over it, and how near it is to the edge of one. */
 export const STONE = `{float side_=step(.75,vPillar.z),top_=step(.2,vPillar.z)*(1.-side_),plain_=1.-side_-top_,w_=max(1e-4,min(max(length(dFdx(vAt)),length(dFdy(vAt))),off*.004)),hy=vAt.y-sea+dot(vAt.xz,vAt.xz)/(2.*globe),wall_=max(side_,plain_*smoothstep(.20,.40,steep));bool turned_=abs(dot(N,along))>abs(dot(N,across));float t_=turned_?g.y:g.x;vec3 way_=turned_?across:along;
   float luck_=vPillar.x,edge_=vPillar.y,shut_=0.,up_=99.,down_=99.,own2_=fract(vPillar.x*7.31),face_=0.;
-  float by_=side_>.5?exp2((1.-vPillar.z)*255./8.):top_>.5?exp2((128./255.-vPillar.z)*255./8.):1.,plate_1=max(plain_,step(1.5,by_));
+  float by_=side_>.5?exp2((1.-vPillar.z)*255./8.):top_>.5?exp2(max(0.,(128./255.-vPillar.z)*255./8.)):1.,plate_1=max(plain_,max(step(1.5,by_),top_*step(.518,vPillar.z)));
   if(side_>.5){float long_=vPillar.w*${n(LONG)}*by_;edge_=min(vPillar.y,1.-vPillar.y)*long_;if(by_>1.5){float many_=max(1.,floor(long_/${n(WIDE)}+.5)),k_=vPillar.y*many_,i_=min(floor(k_),many_-1.);uint h_=sown_(ivec2(int(i_),int(luck_*255.+.5)),75);luck_=float(h_&255u)/255.;own2_=float((h_>>8)&255u)/255.;face_=k_-i_-.5;edge_=(.5-abs(face_))*long_/many_;}up_=vOwn.x*${n(FAR)};down_=vOwn.y*${n(FAR)};}else if(top_>.5)shut_=vOwn.x*${n(FAR)};
   if(side_>.5){}else if(wall_>.5&&plain_>.5){float k_=t_/${n(WIDE)},i_=floor(k_);uint h_=sown_(ivec2(int(mod(i_,${n(ALONG)})),turned_?3:4),71);luck_=float(h_&255u)/255.;own2_=float((h_>>8)&255u)/255.;face_=fract(k_)-.5;edge_=(.5-abs(face_))*${n(WIDE)};}
-  else if(plate_1>.5&&off<900.){vec3 q_=column_(g);luck_=q_.x;edge_=q_.y;own2_=fract(q_.x*7.31);}else if(plate_1>.5)edge_=.4;
+  else if(plate_1>.5&&off<900.&&w_<.76){vec3 q_=column_(g);luck_=q_.x;edge_=q_.y;own2_=fract(q_.x*7.31);}else if(plate_1>.5){edge_=.4;own2_=.5;}
   // (What is finer than a point of the picture runs together.)
   float one_=plate_1>.5?smoothstep(.75,.25,w_):1.;luck_=mix(.5,luck_,one_);
   vec4 a1=fine,a2=tiny,a3=mid;if(wall_>.5){a1=texture2D(grain,vec2(t_*.17,hy*.045+luck_*3.*one_));a2=texture2D(grain,vec2(t_*.9,hy*.55+own2_));a3=texture2D(grain,vec2(t_*.021,hy*.0062));}

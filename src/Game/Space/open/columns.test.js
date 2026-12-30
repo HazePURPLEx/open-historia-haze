@@ -22,7 +22,7 @@ test("along a coast there are the sea, flat pavement and high cliffs; where a to
 test("one walks over the tops: they lie in steps, and between two of them it goes up little by little", () => {
   const top = (face, i, j) => topOf(i, j, { high: 3, wall: 0, rim: 0, free: 1 }), on = walkedOver(top); let most = 0, tall = 0, was = on(0, 0, 0); for (let n = 1; n < 8000; n += 1) { const h = on(0, n * 0.05, n * 0.02); most = Math.max(most, Math.abs(h - was)); tall = Math.max(tall, Math.abs(h - 3)); was = h; } assert.ok(most < 0.25, String(most)); assert.ok(tall < 1.3, String(tall));
 });
-const shapes = (by, has = () => true) => makeColumns({ top: (i, j) => topOf(i, j, { high: 4, wall: 0, rim: 0, free: 1 }), by, x: 100, y: 40, step: 1.5 * by, side: 8, has, sinks: () => 0, range: 90, put: (x, y, high, out) => { out[0] = x; out[1] = y; out[2] = high; }, spot: { x: 100, y: 40 } });
+const shapes = (by, has = () => true, more = {}) => makeColumns({ top: (i, j) => topOf(i, j, { high: 4, wall: 0, rim: 0, free: 1 }), by, x: 100, y: 40, step: 1.5 * by, side: 8, has, level: () => null, range: 90, ...more, put: (x, y, high, out) => { out[0] = x; out[1] = y; out[2] = high; }, spot: { x: 100, y: 40 } });
 test("each has a top that looks up and sides that look outwards, and nothing is drawn from behind", () => {
   for (const by of [1, 4]) {
     const it = shapes(by), P = it.position, N = it.normal; assert.ok(it.index.length / 3 / ((8 * 1.5) ** 2 / (WIDE * DEEP)) < 40, "not too many"); let up = 0;
@@ -30,6 +30,12 @@ test("each has a top that looks up and sides that look outwards, and nothing is 
   }
   assert.equal(shapes(1, () => false), null);
 });
+test("on level land a little further off only those that stand out are left, and their feet reach down into it", () => {
+  const few = shapes(1, () => false, { fine: false, strays: () => true, level: () => 4 }), all = shapes(1), high = (it) => { const out = []; for (let n = 2; n < it.position.length; n += 3) out.push(it.position[n]); return out; }; assert.ok(few.index.length < all.index.length / 8, `${few.index.length} of ${all.index.length}`);
+  const tops = high(few).filter((_, n) => few.pillar[n * 4 + 2] < 200); assert.ok(tops.length && Math.min(...tops) > 4.05); assert.ok(Math.min(...high(few)) < 3.8);
+  // Close by the same ones stay as they are, and all the others go down into the ground.
+  const near = shapes(1, () => true, { level: () => 4 }); let stay = 0, sink = 0; for (let n = 0; n < near.low.length / 2; n += 1) if (near.pillar[n * 4 + 2] === 128) { if (Math.abs(near.position[n * 3 + 2] - near.low[n * 2] - 4) < 1e-3) sink += 1; else if (near.low[n * 2] === 0) stay += 1; } assert.ok(stay > 0 && sink > stay * 8);
+});
 test("far cliffs are drawn as whole bundles of them, level ground there not at all", () => {
-  for (let n = 1; n < SIZES; n += 1) assert.ok(bundled(n) >= bundled(n - 1)); assert.equal(bundled(0), 1); const of = (tall) => (i) => [i * tall, 0, 1]; assert.ok(pillared(of(30), 0, 0, 1, 12, false)); assert.ok(!pillared(of(1), 0, 0, 1, 12, false)); assert.ok(pillared(of(1), 0, 0, 1, 1.5, true)); assert.ok(!pillared(() => [-40, 0, 1], 0, 0, 1, 1.5, true), "deep in the sea");
+  for (let n = 1; n < SIZES; n += 1) assert.ok(bundled(n) >= bundled(n - 1)); assert.equal(bundled(0), 1); const of = (tall) => (i) => [i * tall, 0, 1]; assert.ok(pillared(of(30), 0, 0, 1, 12, false)); assert.ok(!pillared(of(1), 0, 0, 1, 12, false)); const foot = () => [3, 0.6, 1]; assert.ok(pillared(foot, 0, 0, 1, 12, false)); assert.ok(!pillared(foot, 0, 0, 1, 12, false, false), "nor what lies at the foot of one"); assert.ok(pillared(of(1), 0, 0, 1, 1.5, true)); assert.ok(!pillared(() => [-40, 0, 1], 0, 0, 1, 1.5, true), "deep in the sea");
 });

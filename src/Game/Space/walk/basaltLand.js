@@ -33,7 +33,7 @@ export const createBasaltLand = ({ land, sea, all, soil, bars, theme, highOf }) 
     /** All there is to see from a place, a piece at a time: before he comes there. */
     *lay(x, z) { for (let n = 0; n < MANY && round(x, z, 0, 1); n += 1) yield; while (falls.near(x, z, 12)) yield; },
     /** The picture in the sea, before his own; not while he stands among the houses, from where hardly any of it is seen. */
-    before(renderer, scene, camera) { const { x, y, z } = camera.position; mirror.before(renderer, scene, camera, { level: sea, over: y - sea, hidden: [open.wet], much: Math.max(step(0, 40, land.beside(x, z)), step(8, 20, y)) }); },
+    before(renderer, scene, camera) { const { x, y, z } = camera.position; mirror.before(renderer, scene, camera, { level: sea, over: y - sea, hidden: [open.wet], instead: () => open.asMirrored(sea), much: Math.max(step(0, 40, land.beside(x, z)), step(8, 20, y)) }); },
     heights, free, sea, dispose() { for (const one of [open, falls, mirror]) one.dispose(); },
   };
 };
