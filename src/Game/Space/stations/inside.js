@@ -14,6 +14,7 @@ import { createStation, LOOKS, roundStreet } from "./look.js";
 import { STEELS } from "./plates.js";
 import { tonesOf } from "./tones.js";
 import { LIFT, ROOF, streetOf } from "./street.js";
+import { joinsReady } from "../zoom/madeReady.js";
 
 const LAMPS = 0.3, UP = new Vector3(0, 1, 0);
 
@@ -83,17 +84,19 @@ export const makeInside = function* ({ house, size = "wheel", r = 131, reach = 1
   const posts = [...at.lamps.map(({ x, y, z }) => ({ x, z, lamp: { at: bend(r, [x, y, z]), down: bendWay(r, x, [0, -1, 0]), colour: tones.post, reach: 13, spread: 1.7 } })), ...at.glows.filter((_, n) => n % 2 === 0).map(({ x, y, z }) => ({ x, z, lamp: { at: bend(r, [x, y, z]), down: bendWay(r, x, [0, -1, 0]), colour: tones.table, reach: 9, spread: 1.5 } }))], lamplight = createLamplight();
   const nearest = (x, z) => { for (const one of posts) one.off = Math.hypot(one.x - x, one.z - z); lamplight.set([...posts].sort((a, b) => a.off - b.off).slice(0, MOST_LAMPS).map(({ lamp }) => lamp)); };
   const out = streetOut(size, second), eye = new Quaternion(), look = new Quaternion(), RIGHT = new Vector3(1, 0, 0); let shaded = false;
+  lamplight.over(town); let gone = false;
   return {
     scene, at, r, /** Where every point of it is while the street is flat. */ flat: at.shape.attributes.flatAt.array, bend: (v) => bend(r, v), lean: (x) => lean.setFromAxisAngle(Z, x / r).clone(), town,
     /** The eyes at a place of the flat street, looking `turn` round (0: across it, to -z) and `up`. */
     see([x, y, z], turn, up) { nearest(x, z); camera.position.set(...bend(r, [x, y, z])); camera.quaternion.copy(eye.setFromAxisAngle(Z, x / r)).multiply(look.setFromAxisAngle(UP, -turn)).multiply(look.setFromAxisAngle(RIGHT, up)); camera.updateMatrixWorld(); },
     /** Somebody drawn as if the street were flat (arms/people.js) stands where it bends: `box` holds them, x is where they are. */
     stand(box, x) { box.quaternion.setFromAxisAngle(Z, x / r); box.position.set(-x, 0, 0).applyQuaternion(box.quaternion).add(p.set(...bend(r, [x, 0, 0]))); box.updateMatrixWorld(true); },
+    /** Settles once `group`, which stands there unseen, can be seen without a stop. */ joins: (group) => joinsReady(renderer, scene, camera, group, { gone: () => gone }),
     /** What hangs on its boards is another now. */
     board(rows) { for (const mesh of papers) { mesh.material.map.dispose(); mesh.material.map = boardOf(rows, tones.ink); } },
     /** `seconds`: how long the wheel has turned, so far as what hangs outside shows it. `fresh`: the shadows are drawn again. */
     render(seconds = 0, fresh = false) { const a = -seconds; lit.copy(way).applyAxisAngle(Z, a); if (beyond) { if (beyond.parent !== scene) scene.add(beyond); beyond.position.copy(camera.position); beyond.material.uniforms.spin.value = a; beyond.material.uniforms.how.value = out; } rest.set({ sun: lit, eye: camera.position, earth: lit.clone().negate(), seconds: 0 }); if (fresh || !shaded) { lamplight.over(town); renderer.shadowMap.needsUpdate = true; shaded = true; } return house.draw(scene); },
-    dispose() { if (beyond?.parent === scene) scene.remove(beyond); scene.remove(rest.group); rest.dispose(); emptied(scene); },
+    dispose() { gone = true; if (beyond?.parent === scene) scene.remove(beyond); scene.remove(rest.group); rest.dispose(); emptied(scene); },
   };
 };
 /** The same in one go. */
