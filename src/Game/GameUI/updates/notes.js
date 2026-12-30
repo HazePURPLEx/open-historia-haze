@@ -95,6 +95,7 @@ const NEW_UPDATES = [
       items: [
         "Zooming out from the Earth no longer freezes the game for half a minute. You can carry on while space gets ready behind the map.",
         "The lightning on storm planets now loads only when you visit one. You see the planet first, and its lightning a little later.",
+        "Taking off in your ship no longer freezes the game for up to a minute on Windows.",
       ],
     }],
   },
@@ -371,22 +372,6 @@ const NEW_UPDATES = [
       ],
     }],
   },
-  // The Earth's towns (Game/Space/streets/, docs/integration/worlds/earth-cities.md).
-  {
-    id: "2027-01-earth-cities",
-    kind: "minor",
-    date: "2027-01-03",
-    banners: [{
-      title: "Walk through the middle of London",
-      items: [
-        "Fly your ship down to London and its middle is there: its streets, houses, parks and bridges, each in its real place, with no loading screen on the way.",
-        "You will find Big Ben, Parliament, the Shard, the London Eye, and Trafalgar Square with its column, lions and fountains.",
-        "Get out and walk the pavements and the bridges. Cars, cabs and buses drive on the left and stop for you.",
-        "By night the street lamps and the windows are lit.",
-        "The map comes over the internet as you fly; without it you land on open ground. The map knows where a house stands and often how high it is. Its walls, windows and roof, and the trees and lamps in the street, are made up.",
-      ],
-    }],
-  },
   // docs/integration/humanoids/PROGRESS.md: the heads that came after the last notice of theirs get their line here until this one has reached players.
   {
     id: "2026-12-fresh-faces-3",
@@ -396,6 +381,7 @@ const NEW_UPDATES = [
       title: "Still more fresh faces in the Editor",
       items: [
         "Roxy, 26, with grey-green eyes, long lashes and full lips, is a new face for women. Her features can be mixed with those of the other women, and new people you meet can have her face.",
+        "Jia, 25, with dark brown eyes, long lashes and full rosy lips, is a new face for women. Her features can be mixed with those of the other women, and new people you meet can have her face.",
       ],
     }],
   },
