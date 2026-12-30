@@ -65,6 +65,7 @@ const NEW_UPDATES = [
         "From high up you can see the ground of dark planets, which used to be lost in haze.",
         "Snow under a red sun is white, no longer the colour of sand.",
         "A planet you have given air has a sky by day. Some kept a black one.",
+        "Where a planet has no air, the sky stays black and full of stars when you lift off. It turned grey-blue.",
         "Wherever you land the rocks lie differently. They used to lie in the same spots on every planet.",
         "Your feet no longer sink into the ground in narrow gullies, and no stones hang over the edge of a cliff.",
       ],
