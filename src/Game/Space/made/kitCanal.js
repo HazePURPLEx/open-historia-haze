@@ -7,7 +7,7 @@ import { blend, createNet, OF } from "./net.js";
 
 const TURN = Math.PI * 2, less = (many, fine, least = 3) => Math.max(least, Math.round(many * fine)), hue = (hex, k = 1) => { const on = blend([[0, hex, k], [1, hex, k]])(0); return () => on; }, UP = () => [0, 1, 0];
 const PEARL = "#e9efee", STONE = "#8d979a", DARK = "#20282c", STEEL = "#6d7a80", BRONZE = "#b98a3e", GLOW = "#19d6d0", WARM = "#ffc070", SOFT = "#ffe2b0";
-const LEAF = blend([[0, "#0b2117", 0.7], [0.5, "#1f4a2a"], [1, "#4d7a3c"]]);
+const LEAF = blend([[0, "#0d2719", 0.8], [0.5, "#2a5c34"], [1, "#6a9a4c"]]);
 /** A profile from left to right, [[x, y], …], drawn out along z; it is seen from above. */
 const drawn = (n, points, dye, kind, z0 = -20, z1 = 20, more = {}) => { for (let k = 1; k < points.length; k += 1) { const [a, b] = [points[k - 1], points[k]]; n.sheet((u, v) => [mix(a[0], b[0], u), mix(a[1], b[1], u), mix(z0, z1, v)], 1, 1, dye, kind, { flip: true, ...more }); } };
 const flat = (n, x0, x1, z0, z1, y, dye, kind) => n.sheet((u, v) => [mix(x0, x1, u), y, mix(z0, z1, v)], 1, 1, dye, kind, { face: UP, flip: true });
