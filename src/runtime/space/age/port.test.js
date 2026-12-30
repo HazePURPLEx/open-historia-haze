@@ -15,6 +15,7 @@ import { FOR_EARTH } from "./forEarth.js";
 import { landOfPort, portOf } from "./port.js";
 import { portPart, withPort } from "./portBuilt.js";
 import { ageOf } from "./record.js";
+import { skiesOf } from "./skies.js";
 import { spaceLine } from "./spaceLine.js";
 
 const DAY = "2030-03-01", ME = "Zed Smith", when = { date: DAY, round: 3 }, LISBON = { name: "Lisbon", lng: -9.14, lat: 38.7, country: "Portugal" };
@@ -64,4 +65,13 @@ test("each of the Earth's maps says one thing to do for space from the first day
 
 test("what it takes to be backed is called on the maps as it is on the Power screen", () => {
   assert.equal(GRIP_STEPS.find(({ title }) => title === "Insider").at, BACKS_AT); assert.match(FOR_EARTH.political({ world: { person: {}, hisSpace: {} }, player: ME, date: DAY, home: "France", near: () => [] }).words, new RegExp(`an Insider there, with a grip of ${BACKS_AT}:`));
+});
+
+test("the days of a skip, asked for again: the same as the first time, and worked out anew when the world, a part of it or the days are others", () => {
+  const at = addGameDays(DAY, 1000), end = addGameDays(at, 400), middle = addGameDays(at, 200), later = skip(ok(withOrder(ok(withPort(world({ freighters: 5 }), ME, LISBON, when)), ME, "fleet-1", { do: "trade", from: "earth", to: "mars" }, when)), DAY, 1000);
+  const anew = (of, to) => skiesOf({ ...of }, at, to), first = skiesOf(later, at, end), again = skiesOf(later, at, end);
+  assert.equal(again(end), first(end)); assert.notEqual(anew(later, end)(end), first(end)); for (const day of [at, middle, end]) assert.deepEqual(again(day), anew(later, end)(day));
+  assert.deepEqual(skiesOf(later, at, middle)(middle), anew(later, middle)(middle));
+  const age = later.hisSpace.age, changed = { ...later }; skiesOf(changed, at, end); changed.hisSpace = { ...later.hisSpace, age: { ...age, fleets: age.fleets.map((fleet) => ({ ...fleet, name: "Blue Sails" })) } };
+  assert.equal(skiesOf(changed, at, end)(end).age.fleets[0].name, "Blue Sails"); assert.deepEqual(skiesOf(changed, at, end)(end), anew(changed, end)(end));
 });
