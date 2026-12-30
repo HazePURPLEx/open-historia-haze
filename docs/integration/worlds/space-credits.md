@@ -23,6 +23,6 @@ Update notice `2027-01-space-pays-in-credits`. Pictures are in the project threa
 
 ## Open
 - What is earned in credits is not taxed, and credits are not in the net worth on the You page or in the Bank.
-- A new game begins with no credits, so research in space stands still until some money is changed.
+- Every game begins with no credits. What space brings in pays for its research from the first day; where it brings too little, that research waits until some money is changed.
 - The galaxy Advisor's sheet no longer says what space brings at home; the approved words have no place for it.
 - Stations that sell the new weapons and armor, once those are in `try/editor`.

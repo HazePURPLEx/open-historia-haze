@@ -66,7 +66,7 @@ const NEW_UPDATES = [
           "What you pay and earn on the Earth stays in the money of home: rockets, satellites, your launch site, and what countries buy from you.",
           "Your credits stand on the Space screen. Change money there, into credits or back, as often as you like. 1,000 cr is worth £1m, and changing is free.",
           "If you haven't enough credits for a ship or a station, you can change what is missing right there.",
-          "In a game you have already begun, everything you own stays yours. You begin with no credits, so change some money first: until then space research stands still.",
+          "In a game you have already begun, everything you own stays yours. You begin with no credits: change some money when you need more than space brings you.",
         ],
       },
     ],
