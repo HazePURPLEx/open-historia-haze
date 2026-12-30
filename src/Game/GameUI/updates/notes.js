@@ -53,6 +53,21 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Pressing a star's name on the map of the near stars, and a press on two stars that stand very close (zoom/zoomView.js).
+  {
+    id: "2027-01-press-a-stars-name",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Press a star by its name",
+        items: [
+          "A press on a star's name goes to that star. Before, a press on Alpha Centauri could take you to Proxima Centauri.",
+          "Two stars of yours that stand close together both show their names, where there is room.",
+        ],
+      },
+    ],
+  },
   // Names that were hidden or covered on the map of the galaxy (zoom/zoomView.js, zoom/shipsOn.js).
   {
     id: "2027-01-names-on-the-galaxy",
