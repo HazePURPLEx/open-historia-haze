@@ -20,6 +20,7 @@ import { craftFor } from "../fly/craft.js";
 import { foundReady } from "../fly/found.js";
 import { landingsOn } from "../fly/marks.js";
 import { portsOn } from "../port/list.js";
+import { createPace, inSteps } from "../fly/pace.js";
 import { placeToFly } from "../fly/places.js";
 import { townsOf } from "../fly/towns.js";
 import { useSeat } from "../seat/useSeat.js";
@@ -73,20 +74,20 @@ export default function Aboard({ ship: id, bars, onEnd }) {
 
   // --- The ship, over the world he is at
   useEffect(() => {
-    let gone = false, frame = 0, before = 0, fov = SEES; const sharp = createSharpness(window.devicePixelRatio); const calm = reduceMotionEnabled(), box = canvas.current;
+    let gone = false, frame = 0, before = 0, fov = SEES; const sharp = createSharpness(window.devicePixelRatio), pace = createPace(); const calm = reduceMotionEnabled(), box = canvas.current;
     const size = () => it.current?.ship.size(Math.max(1, window.innerWidth), Math.max(1, window.innerHeight), sharp.ratio);
-    const draw = (dt) => {
-      const { ship, about, people, walker, inside } = it.current, { me } = walker, { camera } = ship, { talk: with_, plays: may } = latest.current; if (may) walker.step(dt, held.current); about.step(dt); people.step(dt, about.folk);
+    const draw = (dt, by = dt) => {
+      const { ship, about, people, walker, inside } = it.current, { me } = walker, { camera } = ship, { talk: with_, plays: may } = latest.current; if (may) inSteps(by, (one) => walker.step(one, held.current)); about.step(dt); people.step(dt, about.folk);
       if (with_) { const view = with_.id === VESPER ? { head: [with_.x, with_.y, with_.z] } : people.all.get(with_.id), [x, y, z] = view?.head || [with_.x, 1.5, with_.z], to = lookAt(me, { x, z, eyes: y + 0.07 }, 0.1); Object.assign(me, towards(me, to, calm ? 1 : 1 - Math.exp(-dt * 6))); } fov += ((with_ ? NEARER : SEES) - fov) * (calm ? 1 : 1 - Math.exp(-dt * 5));
       const { vesper } = ship, before_ = roomAt(inside, me.z).key === "bridge"; if (vesper) { vesper.looks(before_ ? me : null); vesper.talks = latest.current.says || with_?.id === VESPER ? 1 : 0; } if (vesper && before_ && !with_) tells.current?.();
       ship.outside.go(dt); const up = Math.cos(me.up); camera.fov = fov; camera.position.set(me.x, me.y + EYE, me.z); camera.lookAt(me.x + Math.sin(me.turn) * up, camera.position.y + Math.sin(me.up), me.z - Math.cos(me.turn) * up); camera.updateProjectionMatrix(); ship.render(dt);
       const next = with_ ? null : facing(me, [...about.folk.filter((one) => people.all.has(one.id)), ...(vesper ? it.current.computer : [])]); setNear((had) => (had === next ? had : next));
     };
     const turn = (now) => {
-      if (gone) return; frame = requestAnimationFrame(turn); const real = (now - before) / 1000; before = now; if (latest.current.mode !== "in" || !(latest.current.plays || latest.current.talk)) return;
+      if (gone) return; frame = requestAnimationFrame(turn); const real = (now - before) / 1000, by = pace(real); before = now; if (latest.current.mode !== "in" || !(latest.current.plays || latest.current.talk)) return;
       // (On a slow graphics card the picture is drawn with fewer points, until it goes smoothly: sharpness.js. Before it is drawn: a new size empties the canvas, and the screen would go black for a moment.)
       if (sharp.frame(real)) size();
-      draw(Math.min(0.05, Math.max(0, real)));
+      draw(Math.min(0.05, Math.max(0, real)), by);
     };
     (async () => {
       const { world: its, date: day } = today(), kind_ = ownShips(its).find((one) => one.id === id)?.kind, inside = kind_ ? insideFor(its, kind_) : null; if (!inside) { left.current.onEnd(); return; }

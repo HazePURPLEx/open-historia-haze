@@ -2,6 +2,11 @@
 @import "../../assets/fonts/figtree.css";
 /* The typeface of the game's own windows (window/window.css), in the menu and in what opens from it. */
 .oh-menu-face,.oh-menu-face :is(button,input,select,textarea) { font-family:Figtree,Inter,system-ui,sans-serif; }
+/* How hard a difficulty is: one bar for each, the higher the harder. */
+.oh-menu-hard { align-items:end;display:flex;gap:3px;height:1.5rem; }
+.oh-menu-hard i { background:var(--oh-ui-line,#333);border-radius:1px;height:30%;width:6px; }
+.oh-menu-hard i:nth-child(2) { height:44%; } .oh-menu-hard i:nth-child(3) { height:58%; } .oh-menu-hard i:nth-child(4) { height:72%; } .oh-menu-hard i:nth-child(5) { height:86%; } .oh-menu-hard i:nth-child(6) { height:100%; }
+.oh-menu-hard i[data-on] { background:var(--oh-ui-text,#fff); }
 .oh-main-menu { color:var(--oh-ui-text,#fff); }
 .oh-menu-header { background:var(--oh-ui-surface,#17171b); }
 .oh-menu-heading { min-width:0; }
