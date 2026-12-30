@@ -100,6 +100,8 @@ test("the Grasp carries a moon off for metal, or drops it, and what is below is 
   const down = same(work(at, "mars", "", { how: "drop" }), 32); assert.equal(colonyBy(down, "colony-2"), null); assert.deepEqual([...barsOf(down, "mars")], [0, 0, 0, 0]); assert.equal(ageOf(down).worlds.mars.named, undefined); assert.ok(canGreen("mars", down)); assert.ok(freeLands(down, "mars").length); assert.equal(metal(down) - metal(was) < metalNeed(at, DAY) * 50, true); assert.ok(isEaten(down, "mars")); assert.match(told(down)[0], /dropped the moon of Mars on it\. All 4,\d+ people got out first/);
   for (const place of ["mercury", "venus", "moon", "earth", "orbit", "ceres"]) assert.ok(problem(at, place), place); assert.match(told(run({ ...work(at, "mars", "", { how: "drop" }), builtInRules: { "n-grasp-out": "" } }, 32))[0], /people died there/);
   assert.deepEqual(weaponOrders(at, "weapon-1", { star: "sun", place: "mars" }, DAY).orders.map(({ key }) => key), ["do", "drop", "go"]);
+  // At work there, there is nothing more to tell it for that place; anywhere else it still goes.
+  const busy = work(at, "mars"); assert.deepEqual(weaponOrders(busy, "weapon-1", { star: "sun", place: "mars" }, DAY), { no: "It is at work already.", orders: [] }); assert.ok(weaponOrders(busy, "weapon-1", { star: "sun", place: "jupiter" }, DAY).orders.some(({ key }) => key === "go"));
   const sent = ok(withWeaponSent(at, "weapon-1", "mars", when, { then: { how: "drop" }, player: HIM })), there = run(sent, 300); assert.deepEqual([...barsOf(there, "mars")], [0, 0, 0, 0]);
 });
 

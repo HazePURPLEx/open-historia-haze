@@ -19,7 +19,9 @@ export const besideOf = ({ x, y, r, ships = null, name = null }, { wide, high },
   const from = side > 0 ? edge : back, at = Math.max(left, Math.min(right - wide, side > 0 ? after : before)), lineY = y - up, its = Math.max(top, Math.min(bottom - high, lineY - above));
   // (No room on either side of the words: under them, or over them.)
   if (name && at < name[2] && at + wide > name[0] && its < name[3] && its + high > name[1]) { const low = name[3] + CLEAR; return { left: Math.max(left, Math.min(right - wide, x - wide / 2)), top: low + high <= bottom ? low : Math.max(top, Math.min(name[1], y - r) - CLEAR - high), line: { x, y, long: 0 } }; }
-  return { left: at, top: its, line: { x: from, y: lineY, long: side > 0 ? at - from : at + wide - from } };
+  // (The line begins past the words, where they stand between: it was drawn through them.)
+  const past = name && lineY > name[1] - 2 && lineY < name[3] + 2 ? (side > 0 ? Math.max(from, name[2] + 4) : Math.min(from, name[0] - 4)) : from;
+  return { left: at, top: its, line: { x: past, y: lineY, long: side > 0 ? at - past : at + wide - past } };
 };
 /** `head`: the words at the top left, which stand right of whatever page is open there; the card does too. `on`: whether the card stands beside something now; `what`: the fleet it is about, or "" for the world or land the map is at. */
 export function useBeside({ card, line, zoom, box, head, on, what = "", right = 0 }) {
