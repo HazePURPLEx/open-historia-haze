@@ -57,10 +57,12 @@ const NEW_UPDATES = [
   {
     id: "2026-12-fresh-faces-4",
     kind: "minor",
-    date: "2026-12-29",
+    date: "2026-12-30",
     banners: [{
       title: "New faces in the Editor",
       items: [
+        "Zadie, 28, with brown eyes, arched brows and full lips, is a new face for women. Her features can be mixed with those of the other women, and new people you meet can have her face.",
+        "Harper, 30, with blue-grey eyes, straight brows and a strong jaw, is a new face for women. Her features can be mixed with those of the other women, and new people you meet can have her face.",
         "Selene, 27, with dark brown eyes, arched brows and full lips, is a new face for women. Her features can be mixed with those of the other women, and new people you meet can have her face.",
       ],
     }],
@@ -360,8 +362,6 @@ const NEW_UPDATES = [
       items: [
         "Roxy, 26, with grey-green eyes, long lashes and full lips, is a new face for women. Her features can be mixed with those of the other women, and new people you meet can have her face.",
         "Jia, 25, with dark brown eyes, long lashes and full rosy lips, is a new face for women. Her features can be mixed with those of the other women, and new people you meet can have her face.",
-        "Zadie, 28, with brown eyes, arched brows and full lips, is a new face for women. Her features can be mixed with those of the other women, and new people you meet can have her face.",
-        "Harper, 30, with blue-grey eyes, straight brows and a strong jaw, is a new face for women. Her features can be mixed with those of the other women, and new people you meet can have her face.",
       ],
     }],
   },
