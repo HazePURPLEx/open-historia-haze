@@ -4,7 +4,7 @@ import { residents } from "./residents.js";
 const canvas = document.getElementById("c"), rest = (ms) => new Promise((go) => { setTimeout(go, ms); });
 const KINDS = {
   before: async () => { const { createIsles } = await import("../../../src/Game/Space/walk/isles/scene.js"); return createIsles({ canvas }); },
-  made: async ({ world }) => { const [{ createMade }, { default: say }] = await Promise.all([import("../../../src/Game/Space/made/scene.js"), import(`../../../src/Game/Space/made/worlds/${world}.js`)]); const { WebGLRenderer } = await import("three"), renderer = new WebGLRenderer({ canvas, antialias: true, stencil: true, preserveDrawingBuffer: true }); return createMade({ canvas, renderer, say, worker: () => new Worker("/landWorker.js", { type: "module" }) }); },
+  made: async ({ world, hour, graphics }) => { const [{ createMade }, { default: say }] = await Promise.all([import("../../../src/Game/Space/made/scene.js"), import(`../../../src/Game/Space/made/worlds/${world}.js`)]); const { WebGLRenderer } = await import("three"), renderer = new WebGLRenderer({ canvas, antialias: true, stencil: true, preserveDrawingBuffer: true }); const made = createMade({ canvas, renderer, say, hour, worker: () => new Worker("/landWorker.js", { type: "module" }) }); if (graphics) made.graphics(graphics); return made; },
 };
 let it = null, kind = "";
 /** Makes a world: how long it took, and the longest time the page stood still meanwhile. */
@@ -31,7 +31,7 @@ let crowd = null; const gather = async ({ crowd: many, after = 20 }) => {
   const { x, z } = it.camera.position, t = performance.now(); for (let n = 0; n < after * 10; n += 1) crowd.step(0.1, { x, y: 0, z }); console.info(JSON.stringify({ stepMs: ((performance.now() - t) / (after * 10)).toFixed(2), used: crowd.mind.used })); crowd.show(0.03); it.all.seconds.value = crowd.mind.seconds; it.shadows();
 };
 window.shoot = async (one) => {
-  if (!it || kind !== one.kind || window.of_ !== one.world) { console.info(JSON.stringify({ opened: await window.open_(one) })); window.of_ = one.world; }
+  if (!it || kind !== one.kind || window.of_ !== `${one.world},${one.hour}`) { console.info(JSON.stringify({ opened: await window.open_(one) })); window.of_ = `${one.world},${one.hour}`; } if (one.graphics && it.graphics) it.graphics(one.graphics);
   place(one); if (one.people) await stand(one.people); it.all.seconds.value = one.seconds ?? 12; if (it.settled) await it.settled(); if (one.life) { await live(one); it.shadows(); } if (one.crowd) await gather(one); if (one.people) it.renderer.shadowMap.needsUpdate = true; const said = it.render(); it.renderer.getContext().finish(); return { url: canvas.toDataURL("image/jpeg", 0.93), said };
 };
 // The same views of any world, so that worlds can be judged side by side: from high up, from a hill's height, and as he sees it from places where one can stand. All on one sheet.
