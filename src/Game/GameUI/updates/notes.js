@@ -53,6 +53,19 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Reports 326 and 327: libraryBar.jsx handleSave, ScenarioStartingConditions.jsx, runtime/gameDates.js canKeepGameDate.
+  {
+    id: "2027-01-real-days-only",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Editing a game's date",
+      items: [
+        "A day that isn't on the calendar, such as 31 February, is no longer saved. The editor tells you, and the game keeps its old date. Before, play began on another day.",
+        "In your own life's game, the box with your name in it says Who you play. It said Player Country.",
+      ],
+    }],
+  },
   // The way into a harbour went by the plain wheel's shape, so that a ship flew through the fins of the Liss.
   {
     id: "2027-01-docking-round-the-station",
