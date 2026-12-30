@@ -56,7 +56,7 @@ const NEW_UPDATES = [
   {
     id: "2026-12-businesses-stay",
     kind: "minor",
-    date: "2027-01-03",
+    date: "2026-12-30",
     banners: [
       {
         title: "Your businesses stay where they are when you move",
