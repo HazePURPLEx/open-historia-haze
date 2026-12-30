@@ -2,7 +2,7 @@
 // "A page of somebody he hasn't met says only what he could know, and what he doesn't yet as a question mark; it fills in as he meets them"
 // (docs/integration/one-look/plan.md). Whoever has a card of theirs already is people/PersonPage.jsx.
 import React from "react";
-import { formatGameDateReadable } from "../../../runtime/gameDates.js";
+import { shortDay } from "../shortDay.js";
 import { withoutSomebody } from "../../../runtime/foundPeople.js";
 import { askAdvisor } from "../../../runtime/quickCommands.js";
 import { Card, FollowButton, Hero, LeadsTo, Row, WaysIn, lookWords, meetWords } from "./PersonPage.jsx";
@@ -29,7 +29,7 @@ export function StrangerPage({ one, world, people, onGone }) {
     <div className="oh-person-two"><div>
       <Card title="What you know" at={1}>
         <p className="oh-person-want" data-no-translate>{posts.length ? one.job || one.name : one.heard || one.said || one.job || "Only their name"}</p>
-        {posts.map((post) => <div className="oh-person-lately" key={post.id} data-no-translate><time>{post.date ? formatGameDateReadable(post.date, "D MMM") : ""}</time><span>{post.text || post.photo}</span></div>)}
+        {posts.map((post) => <div className="oh-person-lately" key={post.id} data-no-translate><time>{post.date ? shortDay(post.date) : ""}</time><span>{post.text || post.photo}</span></div>)}
       </Card>
       <WaysIn meet={one.meet} knows={one.knows} />
       </div><div>

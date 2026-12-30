@@ -3,7 +3,7 @@
 // the first (runtime/regions/, warFilm and worldOn). It is made from the save as it is, ends exactly where the save is, and changes
 // nothing in it. Pure.
 import { addGameDays, compareGameDates, diffGameDays, isGameDate } from "../../runtime/gameDates.js";
-import { FILM_MOST, warFilm, worldOn } from "../../runtime/regions/index.js";
+import { FILM_MOST, provinceAt, warFilm, worldOn } from "../../runtime/regions/index.js";
 import { regionsOf } from "../../runtime/regions/kept.js";
 import { normalizeFight } from "../../runtime/warFight.js";
 import { leadsOf } from "../../runtime/wars.js";
@@ -37,7 +37,13 @@ export const warsStanding = (world) => list(world?.wars).flatMap((war) => {
   return frame ? [{ id: war.id, title: warSaid(war), leads: leadsOf(war), ours: sidesOf(war), about: landOf(war, [frame], world.regionOwnershipOverrides, world.regionSovereigntyOverrides), day: frame.day, date: frame.date, going: frame.going, armies: frame.armies, over: false }] : [];
 });
 
-// `from`, `to`: the first and last day. { base (the world the day before), dates, days: [{ date, holders, wars }], heldAt(n) }.
+// The provinces fought over on a day by the wars whose ground is only named (warRecord.js, zones) and which have no days of their own.
+const zonesOf = (world) => {
+  const wars = list(world?.wars).filter((war) => list(war?.zones).length && isGameDate(war.startedDate)).map((war) => ({ from: war.startedDate, to: war.status === "ended" && isGameDate(war.endedDate) ? war.endedDate : "", provinces: [...new Set(war.zones.map((area) => provinceAt(area)).filter(Boolean))] }));
+  return (date) => wars.filter(({ from, to }) => compareGameDates(from, date) <= 0 && (!to || compareGameDates(date, to) < 0)).flatMap(({ provinces }) => provinces);
+};
+
+// `from`, `to`: the first and last day. { base (the world the day before), dates, days: [{ date, holders, wars, zones }], heldAt(n) }.
 export const timelineOf = (world, { from, to }) => {
   const long = diffGameDays(from, to);
   if (!isGameDate(from) || !isGameDate(to) || long === null || long < 0) return null;
@@ -48,12 +54,12 @@ export const timelineOf = (world, { from, to }) => {
   const undone = new Set();
   for (const { frames, leads, ours } of films) for (const { holders } of frames) for (const [area, who] of Object.entries(holders)) if (!undone.has(area)) { undone.add(area); if (owners[area] === who) { const lawful = world.regionSovereigntyOverrides?.[area]; owners[area] = lawful && lawful !== who ? lawful : leads[ours[0].has(who) ? 1 : 0]; } }
   // Land that changed hands in no war: by who had it next.
-  const { held } = regionsOf(world), moved = new Map();
+  const { held } = regionsOf(world), moved = new Map(), zones = zonesOf(world);
   held.forEach(([day, area], at) => { if (compareGameDates(day, first) >= 0) { const next = held.slice(at + 1).find((row) => row[1] === area)?.[2] || world.regionOwnershipOverrides?.[area] || ""; if (!moved.has(day)) moved.set(day, {}); moved.get(day)[area] = next; } });
   const days = Array.from({ length: count }, (_, n) => {
     const date = addGameDays(first, n), on = films.flatMap((film) => { const frame = film.by.get(date); return frame ? [{ ...film, frame }] : []; });
     return {
-      date, holders: Object.assign({}, ...on.map(({ frame }) => frame.holders), moved.get(date)),
+      date, holders: Object.assign({}, ...on.map(({ frame }) => frame.holders), moved.get(date)), zones: zones(date),
       wars: on.map(({ war, frame, frames, leads, ours, about }) => ({ id: war.id, title: warSaid(war), leads, ours, about, day: frame.day, date, going: frame.going, armies: frame.armies, strikes: frame.strikes, said: frame.said, over: war.status === "ended" && frame === frames[frames.length - 1] })),
     };
   });

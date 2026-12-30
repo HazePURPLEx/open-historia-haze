@@ -4,7 +4,7 @@
 // Undo in the history of changes, and the war decides how it goes in the next time skip.
 import React, { useMemo, useState } from "react";
 import { mutateWorldState } from "../../../runtime/gameState.js";
-import { formatGameDateReadable } from "../../../runtime/gameDates.js";
+import { shortDay } from "../shortDay.js";
 import { normalizeFormations } from "../../../runtime/formations.js";
 import { forcesOf, saysIn, whoGoes, withWarOrder } from "../../../runtime/hisPart.js";
 import { withThe } from "../../../runtime/hisOffice.js";
@@ -44,7 +44,7 @@ export function WarPart({ world, war, date, player, beats, round, home, names, o
   return <div className="oh-war-part">
     <small>Your part</small>
     {war.yours.map((one, at) => <div className="pol-line" key={at}>
-      <span><b data-no-translate>{one.order ? names(one.country) : one.text}</b><em data-no-translate>{one.order ? `${one.text}, from the next day` : own && one.country === first ? (one.coming ? "on the way" : "in it") + (one.coming ? "" : `, since ${formatGameDateReadable(one.since, "D MMM")}`) : `${one.word === "on the way" ? "for" : "beside"} ${names(one.country)}${one.coming ? "" : `, since ${formatGameDateReadable(one.since, "D MMM")}`}`}</em></span>
+      <span><b data-no-translate>{one.order ? names(one.country) : one.text}</b><em data-no-translate>{one.order ? `${one.text}, from the next day` : own && one.country === first ? (one.coming ? "on the way" : "in it") + (one.coming ? "" : `, since ${shortDay(one.since)}`) : `${one.word === "on the way" ? "for" : "beside"} ${names(one.country)}${one.coming ? "" : `, since ${shortDay(one.since)}`}`}</em></span>
       <b>{one.force ? <button type="button" className="oh-win-quiet" disabled={busy} onClick={() => void say({ do: "home", name: one.force.name })}>Bring them home</button> : null}{one.word && <span className="oh-win-badge">{one.word}</span>}</b>
     </div>)}
     {fleets.map((one) => <div className="pol-line" key={`${one.force.id}:${one.side}`}><span><b data-no-translate>{one.what}</b><em>{war.told ? "Over it now. Write an Action to say what it does here." : <>{one.guards ? "Guards from above" : "Fights from above"}{", worth "}{Math.round(one.thousands * 1000).toLocaleString("en-GB")}{" soldiers"}</>}</em></span></div>)}

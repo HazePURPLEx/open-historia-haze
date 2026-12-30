@@ -1,6 +1,7 @@
 /*! Prospective, reviewed Project financial amendments; no AI write authority. */
 import { actorStamp, assertActorStamp } from "../../server/runtimeActorTransition.js";
 import { canonicalMinorFromModeledMoney, validEconomicDisplayCurrency, economicDisplayMinorValue } from "../../server/economicDisplayCurrency.js";
+import { digitsOfSum } from "./amounts.js";
 import { canPlayerDirect, isBelief } from "./projects.js";
 import { acceptProjectPlanInWorld, dailyCostOf, normalizeProjectPlan, normalizeProjectMonthlyCeiling, projectFundingMode, PROJECT_BENEFIT_VERSION, DURATION_LEAST, DURATION_MOST, DAYS_PER_MONTH } from "./projectEngine.js";
 
@@ -8,9 +9,9 @@ const own = (value, key) => Object.hasOwn(value ?? {}, key);
 const canonical = value => JSON.stringify(value, (_key, item) => item && typeof item === "object" && !Array.isArray(item) ? Object.fromEntries(Object.keys(item).sort().map(key=>[key,item[key]])) : item);
 const equal = (a,b) => canonical(a) === canonical(b);
 export const parseProjectBudgetInput = (text, currency = "USD") => {
-  const value = String(text ?? "").trim();
+  const value = digitsOfSum(text);
   if (!value) return undefined;
-  if (value.length > 24 || !validEconomicDisplayCurrency(currency) || !/^\d+(?:\.\d{1,2})?$/.test(value)) throw new Error("Enter a nonnegative amount with at most two decimal places.");
+  if (value.length > 24 || !validEconomicDisplayCurrency(currency) || !/^\d+(?:\.\d{1,2})?$/.test(value)) throw new Error("Enter an amount in digits or with its size, such as 300000 or 300 thousand.");
   const [whole, fraction = ""] = value.split(".");
   const minor = BigInt(whole) * 100n + BigInt(fraction.padEnd(2,"0"));
   if (minor > BigInt(Number.MAX_SAFE_INTEGER)) throw new Error("Project budget exceeds safe accounting.");
