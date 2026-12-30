@@ -115,9 +115,10 @@ Say what is out, what you looked at and what you didn't. Then the top of [BOARD.
 ## 11. Where things stand
 *30 December, 12:58, London.*
 
-**Sent last:** Windows 0.0.51, `9503bd651` on `test-client` (pull request 282, the content of `try/editor` `2246bc9d0`), at 12:56. Its build is run 52754390036; look whether it went through, and whether 0.0.50 updates to it. **Every notice in it has shipped:** add no lines to them, write new ones.
+**Sent last:** Windows 0.0.52, `15faf6856` on `test-client` (pull request 289, the content of `try/editor` `a49507980`), at 13:22. Its build is run 52758897290; look whether it went through, and whether 0.0.51 updates to it (0.0.51 built without a fault, and 0.0.50 updates to it). **Every notice in it has shipped:** add no lines to them, write new ones.
 
 **What went into each version:**
+- **0.0.52** (`15faf6856`, `a49507980`): 255 (the rest), 269, 270, 272, 273 (its first part), 274, 275 (six changed sentences for the AI, the owner's yes), 276, 277. Full tests: 17,476 and 2,426 pass, only the 26 known failures. The two notices of 277 were lost in joining and put back: after a join, look whether each notice of a pull request is there.
 - **0.0.51** (`9503bd651`, `2246bc9d0`): 69, 102, 106, 153, 222 with 198, 258, 259, 261, 262, 264, 265, 266, and 255 but its last commit; a tuft of a beard on the nose of two new men mended here. Full tests: 17,461 and 2,425 pass, only the 26 known failures.
 - **0.0.50** (`8dce90c69`, `34e37fb5e`): the last commits of 242 and 243, 237 (Veronica, Xiulan, Rukmini; Haruka and Achara stay as 241 made them), 252, 253, 254, 255 (its first part), 256 (12 faces, the same as 268). Full tests: 17,446 and 2,180 pass, only the 26 known failures. Passed the Windows check; updates from 0.0.49 (118 MB).
 - **0.0.49** (`23ad491a2`, `fec47658b`): 234, 236, 237 (four faces), 239, 241 (19 faces), 242 and 243 (but their last commits), 244, 245, 246 with the last mend of 232. Full tests: 17,444 and 2,084 pass, only the 26 known failures. Passed the Windows check; updates from 0.0.48 (154 MB).
@@ -132,7 +133,7 @@ Say what is out, what you looked at and what you didn't. Then the top of [BOARD.
 
 **The owner's yes, 30 December, 11:47:** 69, 102, 106, 153, 198, 222, the six changed sentences for the AI (exactly as shown), a search in the list of heads, and one tested version for all players (`release`). **`release` is not sent yet:** the owner is being told first that every installed copy updates itself, that Mac and Linux were never tried, and how far the step is. Playing as a country is not part of Fate.
 
-**Next, 0.0.52, on `claude/alpha-join-22`:** 255 (the rest), 269, 270, 272, 273, 274, 275 (the six changed sentences for the AI; compared word for word with those the owner said yes to), 276, 277. The scenario Rise to Power was built again from 106 and 275 together, then the Community list: its commit has to stay in the history, so no squash. The list for the AI is the same (4,767 rules). Build and full tests run since 12:44. Still to do: play it (Undo in a long game, the search over the heads, Look back, the map of space with small windows), send it, close those.
+**Next, 0.0.53, on `claude/alpha-join-23`:** 273 (the later part), 278, 279, 280, 283, 285, 286, 288. Nothing new for the AI: the list is the same (4,767 rules). Build and full tests run since 13:18. Still to do: play it (a superweapon's second press, a game left on a street of the Atlas, "Make a scene", a routine every morning), send it, close those. 284 (the Naiun's world) is a draft until the owner has answered about its limits.
 
 **After it:** 280 (the regions beside the Scythe). **251 waits for the owner:** one sentence the AI reads, in the news of America's election of 2016: "... stays President".
 
