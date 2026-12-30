@@ -53,6 +53,21 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // three finished heads
+  {
+    id: "2027-01-ylva-signe-linnea",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "Ylva, Signe and Linnea look better",
+      items: [
+        "Ylva: the skin of her head is even all over, her jaw is broader, her red eye shadow shows, and her eyebrows run out to a point.",
+        "Signe: the fold of skin in front of her right ear is gone, and the skin round both ears is smoother.",
+        "Linnea: the small orange dots on her head and neck are gone.",
+        "People you have already made with one of these faces are mended too.",
+      ],
+    }],
+  },
   // Row of spikes: each on the skin or cloth at its own height.
   {
     id: "2027-01-row-of-spikes",
