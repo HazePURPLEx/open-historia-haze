@@ -582,7 +582,7 @@ const tookIn = (world, land, war, op, date) => {
   return { ...war, fight: noted({ ...war.fight, going, gained: war.fight.gained.map((day, side) => (side === to ? date : day)), woke: date }, { date, side: to, did: freed ? "freed" : "took", who: op.holder, place: land.at(op.id)?.name || op.id, id: op.id, ...(capital ? { capital } : {}) }) };
 };
 // What it is called: as he says, or as the last one was, or after him.
-export const armyName = (world, player = "", said = "") => clean(said).slice(0, 80) || hisArmies(world).at(-1) || `${clean(player) || clean(world?.person?.name) || "His"}'s army`;
+export const armyName = (world, player = "", said = "") => clean(said).slice(0, 80) || hisArmies(world).at(-1) || (((name) => (name ? `${name}'s army` : "His own army"))(clean(player) || clean(world?.person?.name)));
 const slug = (value) => fold(value).replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-+|-+$/g, "");
 // The war it is, or would be: { id, title, as, live }.
 export const ownWar = (world, country, { date = "", player = "", as = "" } = {}) => {
