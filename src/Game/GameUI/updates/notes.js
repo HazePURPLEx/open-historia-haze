@@ -53,6 +53,19 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // GameUI/window/MoreButton.jsx, hudDock.js phoneDock, stats.jsx failedSheets.
+  {
+    id: "2026-12-more-on-a-phone",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Playing as a country on a phone",
+      items: [
+        "A new button, More, on the bar of a phone: Laws, Government, You, People, Business, Plan and Science are behind it. Before, a phone had no way to them.",
+        "When the AI's answer for a country's Economy page could not be used, the page waits for you to press Try again. It no longer asks the AI again each time you open it.",
+      ],
+    }],
+  },
   // Game/Space/hideout: cave, town, yard, build, light, ways, hide, rooms.
   {
     id: "2027-01-hideout-smoothly",
