@@ -21,9 +21,10 @@ import { withHisDays } from "./him.js";
 import { takenFar } from "./farPirates.js";
 import { YOU } from "./parties.js";
 import { fliesRound, flownShip, withOwnTrip } from "./pilot.js";
-import { haulOf, poundsSaid, taken } from "./pirates.js";
+import { haulOf, taken } from "./pirates.js";
 import { isArmed, warshipsAt } from "./raids.js";
 import { withLairs } from "./lairs.js";
+import { shareSaid } from "./loot.js";
 import { ageOf, told, withAge } from "./record.js";
 import { coloniesOf } from "./standing.js";
 import { starNamed, worldsRound } from "./stars.js";
@@ -71,8 +72,6 @@ export const couldTake = (world, key, fleets, date) => worthOf(forceOf(world, fl
 
 // --- What comes of one --------------------------------------------------------------------------------------------------------------------------------------------
 const who = (names, flew) => { const all = [...(flew ? ["You"] : []), ...names]; return all.length > 1 ? `${all.slice(0, -1).join(", ")} and ${all.at(-1)}` : all[0] || "You"; };
-// What his fleets brought home beside it (loot.js withShare), as the end of a line.
-const shareSaid = (share) => { if (!share) return ""; const all = [...(share.money ? [`${poundsSaid(share.money)} of their goods`] : []), ...share.gear.map((one) => `a ${one.toLowerCase()}`)]; return `. They brought home ${all.length > 1 ? `${all.slice(0, -1).join(", ")} and ${all.at(-1)}` : all[0]}`; };
 /**
  * A battle with them that has ended: { world, row, battle, wakes, won }. (What taking their base brings is pirates.js's and farPirates.js's.)
  * `ship`: the id of the ship he flew himself, "" where he wasn't there.

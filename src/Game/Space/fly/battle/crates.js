@@ -47,7 +47,7 @@ export const CRATES = Object.freeze({
 });
 const HOW = Object.freeze({ crate: 1.05, strongbox: 0.62, gunrack: 1.3, plates: 0.9 });
 // What a container is painted in, by what is in it, and the light of one that has no grade.
-const PAINT = Object.freeze({ scrap: [0.2, 0.13, 0.08], food: [0.13, 0.24, 0.12], parts: [0.36, 0.19, 0.04], medicine: [0.46, 0.47, 0.45], electronics: [0.05, 0.15, 0.26], luxuries: [0.27, 0.05, 0.045], relic: [0.05, 0.18, 0.17], helium3: [0.42, 0.34, 0.1] }), ORE = [0.22, 0.2, 0.18], BOX = [0.42, 0.28, 0.07];
+const PAINT = Object.freeze({ scrap: [0.2, 0.13, 0.08], parts: [0.36, 0.19, 0.04], medicine: [0.46, 0.47, 0.45], electronics: [0.05, 0.15, 0.26], luxuries: [0.27, 0.05, 0.045], curio: [0.05, 0.18, 0.17], helium3: [0.42, 0.34, 0.1] }), ORE = [0.22, 0.2, 0.18], BOX = [0.42, 0.28, 0.07];
 const lookOf = (thing) => (thing.kind === "goods" ? "crate" : thing.kind === "money" ? "strongbox" : isArmor(thing) ? "plates" : "gunrack"), light = (hex) => [1, 3, 5].map((n) => (parseInt(hex.slice(n, n + 2), 16) / 255) ** 2.2);
 /** The colour of its light, as the page writes colours: white freight, gold money, a weapon or an armor by its grade. */
 export const tintOf = (thing) => (thing.kind === "goods" ? "#dfe9f2" : thing.kind === "money" ? "#f0b54a" : GRADES[thing.grade].tint);

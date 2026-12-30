@@ -55,6 +55,7 @@
 .oh-battle-gather { display: grid; gap: .5rem; justify-items: center; left: 50%; max-width: calc(100vw - 2rem); pointer-events: auto; text-align: center; top: 1rem; transform: translateX(-50%); width: max-content; }
 .oh-battle-gather button { background: var(--gold); border: 0; border-radius: 10px; color: #14181d; cursor: pointer; font: 700 1rem Figtree, system-ui, sans-serif; min-height: 2.75rem; padding: .3rem 1.1rem; }
 .oh-flight .oh-battle-gather button kbd { color: inherit; }
+.oh-battle-call[data-low] { top: 9.5rem; }
 .oh-battle-found { bottom: 1rem; max-height: calc(100vh - 8rem); overflow: auto; right: 1rem; width: min(24rem, calc(100vw - 2rem)); }
 .oh-loot-gear { border-left: 4px solid var(--grade); display: grid; gap: .35rem; padding-left: .8rem; }
 .oh-loot-gear > b { color: var(--grade); font-size: 1.1rem; }

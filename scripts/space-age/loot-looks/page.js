@@ -12,7 +12,7 @@ import { asFound } from "../../../src/runtime/space/age/green.js";
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), canvas = document.getElementById("space"), over = document.createElement("canvas"), pen = over.getContext("2d");
 let fly = null, eye = null, told = null, takes = () => null; const taken = [];
-const GEAR = { kind: "gear", item: "rail", grade: "rare" }, PLATE = { kind: "gear", item: "plate", grade: "fabled" }, MED = { kind: "goods", key: "medicine", many: 4 }, MONEY = { kind: "money", pounds: 2.4e6 }, SCRAP = { kind: "goods", key: "scrap", many: 2 }, ORE = { kind: "goods", key: "ore-titanium", many: 3 }, PARTS = { kind: "goods", key: "parts", many: 3 };
+const GEAR = { kind: "gear", item: "rail", grade: "rare" }, PLATE = { kind: "gear", item: "plate", grade: "fabled" }, MED = { kind: "goods", key: "medicine", many: 4 }, MONEY = { kind: "money", credits: 2400 }, SCRAP = { kind: "goods", key: "scrap", many: 2 }, ORE = { kind: "goods", key: "ore-titanium", many: 3 }, PARTS = { kind: "goods", key: "parts", many: 3 };
 const LEFT = { warship: [[GEAR, MED], [PLATE, MONEY]], raider: [[SCRAP], [ORE], [], [PARTS]] };
 const frame = (dt = 1 / 30, held = {}, pointer = { x: 0, y: 0 }) => { told = fly.frame(dt, held, pointer); }, run = (seconds, step = 1 / 30) => { for (let t = 0; t < seconds - 1e-6; t += step) frame(step); };
 const axes = () => { const { frame: f } = fly.state, side = V().copy(f.ahead).cross(f.up).normalize(); return (x, y, z) => f.at.clone().addScaledVector(side, x).addScaledVector(f.up, y).addScaledVector(f.ahead, -z); };
