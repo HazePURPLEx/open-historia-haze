@@ -14,8 +14,9 @@ import { homeOf } from "./homes.js";
 import { wayToFly } from "./pilot.js";
 import { othersOf } from "./others.js";
 import { peoples, youngId } from "./peoples.js";
-import { ageOf } from "./record.js";
+import { ageOf, withAge } from "./record.js";
 import { groundSeen, roomsOn } from "./rooms.js";
+import { shipWithHim, withShipLeft } from "./shipStays.js";
 import { seenOn } from "./starMap.js";
 
 const DAY = "2030-03-01", ME = "Zed Smith", when = { date: DAY, round: 3 };
@@ -175,6 +176,11 @@ test("the first of his at a star may be himself: it is found, he can fly on ther
   assert.equal(seenOn(before, "r165-3"), ""); assert.equal(seenOn(there, "r165-3"), way.arrives);
   const rows = ageOf(there).told.filter((row) => row.what === "star"); assert.equal(rows.length, 1); assert.match(rows[0].says, /^Your own ship is the first ship at /);
   const on = ok(withHim(there, { to: "p:r165-3:2", along: [], stay: "open" }, { ...when, date: way.arrives })); assert.equal(ageOf(on).told.filter((row) => row.what === "star").length, 1);
+});
+
+test("a star he comes to while his own ship stands somewhere else was not found by that ship", () => {
+  const far = "p:r165-3:1", owns = withAge(world({ found: [...TECHS, "Warp One", "Warp Two", "Warp Three", "Antimatter Power"] }), () => ({ pilot: { ships: [{ id: "own-1", kind: "kestrel", on: DAY }], flies: "own-1" } })), left = withShipLeft(owns, "mars", DAY), way = wayFor(left, far, DAY); assert.equal(shipWithHim(owns, DAY), true); assert.equal(shipWithHim(left, DAY), false);
+  for (const [from, name] of [[owns, "Your own ship"], [left, "The ship that took you"]]) { const there = skip(ok(withHim(from, { to: far, along: [], stay: "open" }, when)), DAY, diffGameDays(DAY, way.arrives)); assert.deepEqual(ageOf(there).told.filter((row) => row.what === "star").map(({ says }) => says.split(" is the first ship at ")[0]), [name]); }
 });
 
 test("whoever lives at the star he comes to himself meets him on that day, in his own ship: the Liss, and a young people", () => {
