@@ -53,6 +53,21 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Game/Space/spaceMap.css, on a phone.
+  {
+    id: "2027-01-space-on-a-phone",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Space fits on a phone",
+      items: [
+        "The card with what you can do no longer hangs off the side of the screen: it lies along the bottom, as wide as the screen, and you can read and press all of it.",
+        "Fold away works on a phone too, and leaves one line to open it again.",
+        "The space tree and the list of countries were a thin strip at the edge. Now they have the room over the card, or most of the screen once the card is folded away.",
+        "The path at the top and the scale from Galaxy to Ground no longer lie under other buttons.",
+      ],
+    }],
+  },
   // docs/integration/humanoids/PROGRESS.md
   {
     id: "2027-01-thirty-six-faces",
