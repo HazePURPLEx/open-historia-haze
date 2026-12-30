@@ -57,7 +57,7 @@ const NEW_UPDATES = [
   {
     id: "2027-01-aboard-smoothly",
     kind: "minor",
-    date: "2027-01-03",
+    date: "2026-12-30",
     banners: [{
       title: "Going aboard without the stops",
       items: [
