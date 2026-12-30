@@ -53,6 +53,20 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // menu/OwnBar.jsx, menu/ownPages.js, chat.jsx's bar.
+  {
+    id: "2027-01-bars-on-a-phone",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "The bars on a phone",
+      items: [
+        "The buttons along the bottom stand in the same order as on a computer: You, People, Actions, Power, Science, Business.",
+        "Open You or People and a second row stands over them: Powers, Your legend, The Mirrors, Your three lives and Love life. It slides sideways.",
+        "Love life holds Home and family, Memories, Lust, The bedroom and Make a scene. The lists of You and People are shorter for it.",
+      ],
+    }],
+  },
   // earth.css, bedroom.jsx Stages, phoneApps.jsx MapsApp, YourWeek.jsx moneyLines, character.jsx's money book.
   {
     id: "2027-01-windows-on-a-phone",

@@ -43,6 +43,9 @@ import { PlanScreen } from "./plan/PlanScreen.jsx";
 import { Government } from "./government.jsx";
 import { PowerScreen } from "./power/PowerScreen.jsx";
 import { BarButton } from "./window/BarButton.jsx";
+import { OwnBar } from "./menu/OwnBar.jsx";
+import { openRestOf, ownOpen } from "./menu/ownPages.js";
+import { useWhereHeIs } from "./window/trail.js";
 import { DockButton } from "./window/DockButton.jsx";
 import { ScienceScreen } from "./science/ScienceScreen.jsx";
 import { hasShips } from "../Space/waiting.js";
@@ -5877,7 +5880,7 @@ const Toolbar = memo(({ onOpenAdvisor, advisorOpen = false, onToggleAdvisor, adv
     // so the Search control beside it moves with it. Rostra is there only while
     // the game's social media feature is on (server/gameFeatures.js).
     const dock = useDockGeometry();
-    const mobile = useIsMobile(), [phoneOnBar, setPhoneOnBar] = useState(null), ships = useRuntimeState("world", hasShips);
+    const mobile = useIsMobile(), [phoneOnBar, setPhoneOnBar] = useState(null), ships = useRuntimeState("world", hasShips), own = ownOpen(activePanel, useWhereHeIs());
     const windows = <>
         {(activePanel === "you" || activePanel === "business") && <SheetScreen key={activePanel} which={activePanel} onClose={() => onTogglePanel(activePanel)} />}
         {activePanel === "people" && <PeopleScreen onClose={() => onTogglePanel("people")} />}
@@ -5899,8 +5902,9 @@ const Toolbar = memo(({ onOpenAdvisor, advisorOpen = false, onToggleAdvisor, adv
             </div>
             {!clear && <nav className="oh-bar" aria-label="Screens" data-small={dock.small ? "" : undefined} style={{ width: dock.width }}>
                 {!mobile && <>{advisor}{phone}<hr /></>}
-                {[["You", "you"], ["People", "people"], ["Business", "business"], ["Power", "power"], ["Science", "science"], ["Actions", "plan"], ...(ships ? [["Ships", "ships"]] : [])].map(([name, panel]) => <BarButton key={panel} name={name} open={activePanel === panel} onPress={() => onTogglePanel(panel)} />)}
+                {[["You", "you"], ["People", "people"], ["Actions", "plan"], ["Power", "power"], ["Science", "science"], ["Business", "business"], ...(ships ? [["Ships", "ships"]] : [])].map(([name, panel]) => <BarButton key={panel} name={name} open={activePanel === panel && own?.panel !== panel} onPress={() => (own?.panel === panel ? openRestOf(panel) : onTogglePanel(panel))} />)}
             </nav>}
+            {mobile && ["you", "people"].includes(activePanel) && <OwnBar panel={activePanel} own={own} onShut={onTogglePanel} />}
             {mobile && <div className="oh-bar-apart" style={activePanel || advisorOpen ? { visibility: "hidden" } : undefined}>{phone}{advisor}</div>}
         </>;
     }
