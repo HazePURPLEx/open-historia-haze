@@ -17,10 +17,10 @@
 import { addGameDays, compareGameDates, isGameDate } from "./gameDates.js";
 import { electionObligationOf } from "./electionSchedule.js";
 import { isKept } from "./leadersKept.js";
-import { ABROAD } from "./leadersAbroadRows.js";
-import { frontedFor, samePerson } from "./leadersChanged.js";
+import { ABROAD, BY_PARTY } from "./leadersAbroadRows.js";
+import { frontedFor, leaderOf, samePerson } from "./leadersChanged.js";
 import { applyPoliticalActorOperation } from "./politicalActorOps.js";
-import { getPoliticalProfile } from "./politicalActors.js";
+import { getPoliticalProfile, getPoliticalProfileKey } from "./politicalActors.js";
 import { officeChangeOps } from "./officeChanges.js";
 import { countryNow, votedHere } from "./votes.js";
 import { goesOn, isAbout, isGone, LATER_COUNTRIES } from "./votesLater.js";
@@ -72,12 +72,26 @@ const withRow = (world, line, at) => {
   // (Where the other office goes its own way here, it stays with whoever has it: Vučić had both of Serbia's for a month.)
   const alone = ABROAD.some((other) => other.country === line.country && other.office !== line.office);
   const ops = officeChangeOps(world, [{ polityKey: country, office: line.office, name: row.name }]).ops.filter((packed) => !alone || JSON.parse(packed.argsJson).office === line.office);
-  for (const packed of ops) if (!applyPoliticalActorOperation(next, { ...JSON.parse(packed.argsJson), op: packed.op, polityKey: packed.polityKey }).applied) return world;
+  // (Whoever leads it by the other office goes on leading it, under the title they had: Portugal's Prime Minister when its President changes, and
+  // Mirziyoyev, who had both of Uzbekistan's until he named somebody to the second. Kim Jong Un leads North Korea by neither.)
+  const other = line.office === STATE ? HEAD : STATE, led = leaderOf(world, country), byParty = (BY_PARTY[line.country] || []).some(([, name]) => samePerson(name, led.name)), stays = byParty || ops.every((packed) => JSON.parse(packed.argsJson).office === line.office) && samePerson(led.name, holderIn(world, country, other)) && (line.office === HEAD || led.office === HEAD);
+  for (const packed of ops) {
+    const args = JSON.parse(packed.argsJson);
+    if (!applyPoliticalActorOperation(next, { ...args, ...(stays ? { leader: { name: row.name } } : {}), op: packed.op, polityKey: packed.polityKey }).applied) return world;
+  }
+  if (stays) { const key = getPoliticalProfileKey(next, country); next.politicalActors.byPolity[key] = { ...next.politicalActors.byPolity[key], leader: { ...(actor.leader?.name ? actor.leader : {}), name: led.name, ...(led.title ? { title: led.title } : {}), office: byParty ? "other" : other } }; }
   // (Their party governs, where it didn't lead the government before; none does where they are of no party the record has. Who sits beside it
   // isn't known here, so nobody is said to. A president or a monarch who doesn't govern changes none of it: a line with no party in it.)
   const governs = list(actor.parties).some((party) => party.id === row.party) ? row.party : "";
   if (line.rows.some((one) => one.party) && list(actor.parties).length && (list(government.rulingPartyIds)[0] || "") !== governs) applyPoliticalActorOperation(next, { op: "set-government", polityKey: country, patch: { rulingPartyIds: governs ? [governs] : [], coalitionPartyIds: [], coalitionName: null } });
   return next;
+};
+// Whoever takes over the party that leads a country (BY_PARTY), from whoever really led it before.
+const withPartyRow = (world, name, at) => {
+  const country = countryNow(world, name), actor = getPoliticalProfile(world, country), rows = BY_PARTY[name], [, next] = rows[at], led = leaderOf(world, country);
+  if (!at || !actor || left(world, country) || samePerson(led.name, next) || !rows.slice(0, at).some(([, was]) => samePerson(was, led.name)) || !isAbout(world, country, next)) return world;
+  const key = getPoliticalProfileKey(world, country);
+  return { ...world, politicalActors: { ...world.politicalActors, byPolity: { ...world.politicalActors.byPolity, [key]: { ...actor, leader: { name: next, ...(led.title ? { title: led.title } : {}), office: "other" } } } } };
 };
 const withVote = (world, row, { beats, fired, date }) => {
   const country = countryNow(world, row.country);
@@ -111,6 +125,7 @@ export const abroadDay = (state, { date, from, beats, fired = null }) => {
   let world = state.world;
   for (const row of VOTES_ABROAD) if (falls(row)) world = withVote(world, row, { beats, fired, date });
   for (const line of ABROAD) line.rows.forEach((row, at) => { if (falls(row)) world = withRow(world, line, at); });
+  for (const name of Object.keys(BY_PARTY)) BY_PARTY[name].forEach(([day], at) => { if (falls({ date: day })) world = withPartyRow(world, name, at); });
   if (first) world = { ...world, leadersAbroad: true };
   return world === state.world ? state : { ...state, world };
 };
