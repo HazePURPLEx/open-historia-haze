@@ -28,7 +28,7 @@ import { ArchitectWomen, ParagonWomen, WarlordWomen } from "./threeForms.jsx";
 import { ShadowLedgerTab } from "./shadowLedgerTab.jsx";
 import { ParagonsLedgerTab } from "./paragonsLedgerTab.jsx";
 import { homeBeforeUnread, homeOf, personStatRow } from "../../runtime/person.js";
-import { formatGameDateReadable } from "../../runtime/gameDates.js";
+import { compareGameDates, formatGameDateReadable, isGameDate } from "../../runtime/gameDates.js";
 import { DateInput } from "./dateInput.jsx";
 import { IdentitiesTab } from "./identityTab.jsx";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
@@ -145,6 +145,9 @@ const LINE = {
 
 // Dates a new record usually starts on the game's own day.
 const FILL_DATES = new Set(["since", "started"]);
+// The first and the last day of a record, and what its form says while the last is before the first (GitHub reports 227, 230). It can be saved all the same.
+const SPANS = { injuries: ["since", "heals", "This heals before it happens. Check the two dates."], studies: ["started", "ends", "This ends before it starts. Check the two dates."], regular: ["from", "until", "This ends before it starts. Check the two dates."] };
+const backwards = (collection, values) => { const [from, to, says] = SPANS[collection] || []; return says && isGameDate(values[from]) && isGameDate(values[to]) && compareGameDates(values[to], values[from]) < 0 ? says : ""; };
 
 // `fields`: the boxes to show in place of the collection's own (a property's, on the Properties tab).
 export const RecordForm = ({ collection, initial, categories, busy, onSave, onCancel, fresh = false, identities = [], businesses = [], people = [], fields: shownFields = null }) => {
@@ -233,6 +236,7 @@ export const RecordForm = ({ collection, initial, categories, busy, onSave, onCa
           )}
         </label>
       ))}
+      {backwards(collection, values) && <p role="alert" className="oh-people-error" style={{ gridColumn: "1 / -1", margin: 0 }}>{backwards(collection, values)}</p>}
       <div style={{ display: "flex", gap: "0.5rem", gridColumn: "1 / -1", justifyContent: "flex-end" }}>
         <button type="button" onClick={onCancel} style={pill(false)}>Cancel</button>
         <button type="submit" disabled={!ready} style={{ ...pill(true), opacity: ready ? 1 : 0.5 }}>Save</button>
@@ -581,11 +585,11 @@ export const SheetScreen = ({ which, onClose }) => {
           </div>
           <div style={{ ...card, display: "flex", flexWrap: "wrap", gap: "1.2rem" }}>
             <div><div style={soft}>Business income a year</div><div data-no-translate style={{ fontSize: "1rem", fontWeight: 700 }}>{fmt(yearlyIncome(sheet) + own.in)}</div></div>
-            <div><div style={soft}>Pay a year</div><div data-no-translate style={{ fontSize: "1rem", fontWeight: 700 }}>{fmt(yearlyPay(sheet) + posts.reduce((sum, post) => sum + post.pay, 0))}</div></div>
-            <div><div style={soft}>Regular money in a year</div><div data-no-translate style={{ fontSize: "1rem", fontWeight: 700 }}>{fmt(yearlyRegular(sheet).in)}</div></div>
+            <div><div style={soft}>Pay a year</div><div data-no-translate style={{ fontSize: "1rem", fontWeight: 700 }}>{fmt(yearlyPay(sheet, game?.gameDate) + posts.reduce((sum, post) => sum + post.pay, 0))}</div></div>
+            <div><div style={soft}>Regular money in a year</div><div data-no-translate style={{ fontSize: "1rem", fontWeight: 700 }}>{fmt(yearlyRegular(sheet, game?.gameDate).in)}</div></div>
             {space !== null && <div data-oh-space-money=""><div style={soft}>Space a year, after its costs</div><div data-no-translate style={{ fontSize: "1rem", fontWeight: 700 }}>{fmt(space)}</div><button type="button" className="oh-win-quiet" onClick={() => { onClose(); openSpace({ level: 2, star: "sun" }); }}>Open Space</button></div>}
             {streets > 0 && <div><div style={soft}>Your streets a year</div><div data-no-translate style={{ fontSize: "1rem", fontWeight: 700 }}>{fmt(streets)}</div></div>}
-            <div><div style={soft}>Costs a year</div><div data-no-translate style={{ fontSize: "1rem", fontWeight: 700 }}>{fmt(yearlyUpkeep(sheet) + yearlyRegular(sheet).out + keepAYear(units, game?.gameDate || "", unitsPart) + own.out)}</div></div>
+            <div><div style={soft}>Costs a year</div><div data-no-translate style={{ fontSize: "1rem", fontWeight: 700 }}>{fmt(yearlyUpkeep(sheet) + yearlyRegular(sheet, game?.gameDate).out + keepAYear(units, game?.gameDate || "", unitsPart) + own.out)}</div></div>
           </div>
           {fortune === undefined && <div style={{ ...soft, marginBottom: "0.5rem" }}>This game has no Fortune stat by the key set in Settings, so income and purchases are recorded but not paid.</div>}
           {heading("Regular money")}
