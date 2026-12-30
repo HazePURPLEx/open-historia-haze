@@ -218,6 +218,13 @@ export class Tie {
     const on = this.sewn === undefined ? this.sewn = sewnOn(from, tri, n) : this.sewn; if (!on) return;
     for (let k = 0; k < on.at.length; k++) for (let e = 0; e < 3; e++) { let v = 0; for (let j = on.start[k]; j < on.start[k + 1]; j++) { const q = on.to[j] * 3 + e; v += (to[q] - from[q]) * on.w[j]; } to[on.at[k] * 3 + e] = from[on.at[k] * 3 + e] + v; }
   }
+  /** Which way a skirt faces (`nor`, changed in place), below `high`: as it was made (`out`), and turned by what the body has grown only as far as that is even over a hand's breadth. `plain`: evened out itself too. Its hem stays. */
+  calm(from, nor, out, tri, high, plain = false, times = 16) {
+    const n = this.n, { start, to: J, w: K, many } = this.beside ??= besideOf(tri, n, true), soft = (v) => { const k = Math.min(1, Math.max(0, v)); return k * k * (3 - 2 * k); }; let low = 9; for (let i = 1; i < from.length; i += 3) if (from[i] < low) low = from[i];
+    const even = (A) => { let B = new Float32Array(n * 3); for (let k = 0; k < times; k++) { for (let i = 0, o = 0; i < n; i++, o += 3) { const m = many[i]; if (!m) { B[o] = A[o]; B[o + 1] = A[o + 1]; B[o + 2] = A[o + 2]; continue; } let x = 0, y = 0, z = 0; for (let j = start[i], e = start[i + 1]; j < e; j++) { const q = J[j] * 3, v = K[j]; x += A[q] * v; y += A[q + 1] * v; z += A[q + 2] * v; } const f = .7 / m; B[o] = A[o] * .3 + x * f; B[o + 1] = A[o + 1] * .3 + y * f; B[o + 2] = A[o + 2] * .3 + z * f; } [A, B] = [B, A]; } return A; };
+    const D = even(Float32Array.from(nor, (v, i) => v - (plain ? 0 : out[i])));
+    for (let i = 0; i < n; i++) { const o = i * 3, y = from[o + 1], m = (1 - soft((y - high + .06) / .06)) * soft((y - low - .008) / .02); if (!m) continue; const v = [0, 1, 2].map((e) => nor[o + e] + ((plain ? 0 : out[o + e]) + D[o + e] - nor[o + e]) * m), l = Math.hypot(...v); if (l > .2) for (let e = 0; e < 3; e++) nor[o + e] = v[e] / l; }
+  }
   /** For a thick, stiff thing with more to it than a cloth (a hooded cape with its clasp): what lies near each other in the air goes the same way, so that it keeps its shape whatever the skin under it does. In boxes of `H` metres, evened out over some five of them. */
   static even(from, to, H = .02) {
     const n = from.length, lo = [9, 9, 9], hi = [-9, -9, -9]; let any = 0; for (let i = 0; i < n; i++) { any = Math.max(any, Math.abs(to[i] - from[i])); lo[i % 3] = Math.min(lo[i % 3], from[i]); hi[i % 3] = Math.max(hi[i % 3], from[i]); } if (any < 1e-4) return;
