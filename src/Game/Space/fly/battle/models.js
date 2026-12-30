@@ -7,6 +7,7 @@ import { BEAM, BOX, NOISE, SEEN } from "../../works/real/kit.js";
 import { box, hullOf, mirrored, nozzle, studs, tube, wingOf } from "../shapes.js";
 import { MAKE } from "../ships.js";
 import { AROUND, foundNow, foundShape, PLATED } from "../found.js";
+import { breathe } from "../../ground/laidOut.js";
 import { calmOf } from "./calm.js";
 import { fleetPaint, fleetShip, PICTURED, PLATES as LAID_OUT } from "../../ships/fleetShips.js";
 import { KINDS } from "../../../../runtime/space/battleKinds.js";
@@ -127,6 +128,8 @@ const bakeFound = (key, ship, fine) => {
   if (ship.built) { const whole = new Uint16Array(all * 4); whole.set(calmOf(part)); shape.setAttribute("calm", new THREE.BufferAttribute(whole, 4)); }
   shape.setIndex(new THREE.BufferAttribute(corners, 1)); extra.dispose(); return { shape, long, engines: mouths.engines, lamps: ship.lamps.map(({ at, tint }) => ({ at: V(...at), size: long < 4 ? 0.09 : 0.45, tint })), muzzles: [], pictures: ship };
 };
+/** Works out how those of `keys` that come out of a file look as a whole (calm.js), one after the other with a breath between: they are quickly made then. */
+export const calmReady = async (keys) => { for (const key of keys) { const ship = fleetShip(key); if (ship?.built) for (const part of Object.values(ship.parts)) { await breathe(); calmOf(part); } } };
 // One ship as one shape. `fine`: with all its small things; `open`: how far its blades stand open; `long`: how long it is to be, whatever it is made in; `plates`: its plates so much larger than they are written. Gives { shape, engines, lamps, muzzles }: `engines` [{ at, r, long, tint }].
 export const bake = (key, { make = MADE[key], fine = true, paints = {}, size = sizeOf(key), open = 0, long = 0, plates: larger = 1 } = {}) => {
   if (!make) return bakeFound(key, fleetShip(key), fine);

@@ -32,9 +32,7 @@ export const desertMoves = ({ by, rest, root, turn, wave }) => {
           const bites = Math.max(0, wave(1.3, 1)) ** 3; turn(`fang${side}`, X, -0.22 * bites * still - 0.05 * wave(2.1, k), Z, k * 0.08 * bites); turn(`palp${side}`, X, 0.16 * wave(1.7, k * 1.3), Y, k * 0.12 * wave(1.2, k)); turn(`pinch${side}`, X, 0.22 * wave(2.0, k * 1.3 - 0.8));
         }
       },
-      dragon(m, s, { looks = 0, aloft = 0, flown = 0, flaps = 0, dives = 0, ground: under = null }) {
-        // (Its hind legs are nearly straight: where the ground lies lower under them, all of it comes down with them.)
-        if (under && aloft < 1) root.position.y += (1 - aloft) * Math.min(0, ...["L2", "R2"].map((leg) => under(rest[`${leg}c`].to.x, rest[`${leg}c`].to.z + DESERT_GAITS.dragon.under[leg])));
+      dragon(m, s, { looks = 0, aloft = 0, flown = 0, flaps = 0, dives = 0 }) {
         const ground = 1 - aloft, sway = Math.sin(s) * m * ground, still = (1 - m) * ground, yawns = still * ease(3 * wave(0.23, 1) - 2);
         root.position.y += aloft * -0.07 * flaps * Math.sin(flown - 0.6); root.quaternion.multiply(q.setFromAxisAngle(Y, 0.05 * sway)).multiply(q.setFromAxisAngle(X, aloft * (-0.05 + 0.04 * flaps * Math.sin(flown) + 0.45 * dives) - 0.02 * yawns));
         const about = still * (0.24 * wave(0.31) + 0.12 * wave(0.83, 2)), up = ground * (0.05 + 0.1 * still * (0.5 + 0.5 * wave(0.27, 1)));

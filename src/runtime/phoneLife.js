@@ -249,10 +249,16 @@ export const companyAccounts = (world) => normalizeCharacter(world?.character).b
 // what has happened (their card's deeds), gifts, plans that came off, and the household's chronicle where it names her.
 // [{ date, kind, text }]; what has no day stands first.
 const STAGE_MEMORY = { met: "You met", known: "You got to know each other", talking: "You started talking", dating: "You started dating", girlfriend: "She became your girlfriend", wife: "You married", ex: "It ended", friend: "You became friends", family: "" };
-export const memoriesOf = (world, name) => {
-  const card = normalizeCircle(world?.circle).people.find((person) => fold(person.name) === fold(name));
+// (`memoriesIn` reads the world once for everyone asked about: the phone asks for all of them together.)
+export const memoriesIn = (world) => {
+  const { people } = normalizeCircle(world?.circle), h = normalizeHousehold(world?.household), { threads } = normalizePhone(world?.phone);
+  const done = normalizeSchedule(world?.schedule).plans.filter((plan) => plan.status === "done");
+  const chronicle = h.chronicle.map((entry) => ({ ...entry, folded: ` ${fold(entry.text)} ` }));
+  return (name) => memoriesWith({ card: people.find((person) => fold(person.name) === fold(name)), h, threads, done, chronicle }, name);
+};
+export const memoriesOf = (world, name) => memoriesIn(world)(name);
+const memoriesWith = ({ card, h, threads, done, chronicle }, name) => {
   if (!card) return [];
-  const h = normalizeHousehold(world?.household);
   const rows = [];
   const add = (date, kind, text) => { const said = clean(text, 600); if (said && !rows.some((row) => row.text === said && row.date === date)) rows.push({ date: isGameDate(date) ? date : "", kind, text: said }); };
   if (card.met) add(card.since, "met", `You met: ${card.met}`);
@@ -260,9 +266,9 @@ export const memoriesOf = (world, name) => {
   const gifts = list(h.profiles.find((profile) => fold(profile.name) === fold(name))?.gifts);
   for (const gift of gifts) add(gift.date, "gift", `You gave them ${gift.quantity > 1 ? `${gift.quantity}× ` : ""}${gift.item}`);
   for (const deed of card.deeds) if (!/^was sent a gift: /.test(deed.text) || !gifts.some((gift) => deed.text === `was sent a gift: ${gift.item}`)) add(deed.date, "deed", `${card.name.split(/\s+/)[0]} ${deed.text}`);
-  for (const plan of normalizeSchedule(world?.schedule).plans) if (plan.status === "done" && plan.with.split(/\s*(?:,|&|\band\b)\s*/i).some((who) => fold(who) === fold(name))) add(plan.date, "plan", plan.outcome ? `${plan.what}: ${plan.outcome}` : plan.what);
-  for (const entry of h.chronicle) if (` ${fold(entry.text)} `.includes(` ${fold(name)}`) && !/^he gave /i.test(entry.text)) add(entry.date, "chronicle", entry.text);
-  const first = list(textThreadWith(world?.phone, name)?.messages).find((message) => isGameDate(message.date));
+  for (const plan of done) if (plan.with.split(/\s*(?:,|&|\band\b)\s*/i).some((who) => fold(who) === fold(name))) add(plan.date, "plan", plan.outcome ? `${plan.what}: ${plan.outcome}` : plan.what);
+  for (const entry of chronicle) if (entry.folded.includes(` ${fold(name)}`) && !/^he gave /i.test(entry.text)) add(entry.date, "chronicle", entry.text);
+  const first = list(threads.find((thread) => fold(thread.author) === fold(name))?.messages).find((message) => isGameDate(message.date));
   if (first) add(first.date, "text", "Your first texts");
   return rows.map((row, index) => ({ ...row, index })).sort((a, b) => (a.date && b.date ? diffGameDays(b.date, a.date) : a.date ? 1 : b.date ? -1 : 0) || a.index - b.index).map(({ index: _index, ...row }) => row);
 };
