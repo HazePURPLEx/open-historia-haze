@@ -71,7 +71,7 @@ export const lifeGrown = (before, after) => {
     }
   }
   const studies = were(before?.character?.studies);
-  for (const study of list(after?.character?.studies)) if (study?.status === "finished" && studies.get(idOf(study))?.status !== "finished") { const taken = courseOf(study); facts.push({ ...(taken ? { stat: taken.builds, by: byACourse(taken) } : { what: "course" }), date: study.ends, why: `${study.name}, finished` }); }
+  for (const study of list(after?.character?.studies)) if (study?.status === "finished" && studies.get(idOf(study))?.status !== "finished") { const taken = courseOf(study); facts.push({ ...(taken ? { stat: taken.builds, by: byACourse(taken) } : { what: "course" }), date: study.ends, why: `${taken ? taken.subject : study.name}, finished` }); }
   const found = were(before?.science?.discoveries, (one) => fold(one.name));
   if (before?.science !== after?.science) for (const one of list(after?.science?.discoveries)) if (!one?.known && !found.has(fold(one?.name))) facts.push({ what: "research", date: one.date, why: `${one.name}, found` });
   // (And what he found in the space tree: space/age/tree.js.)
