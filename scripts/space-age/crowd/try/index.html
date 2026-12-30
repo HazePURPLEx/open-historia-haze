@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Fate: a street full of Liss</title>
+<meta name="claude:search" content="A playable trial of a crowd in a game. Walk along a street of a huge city by the sea among 50 to 1,000 blue and green people who go to work, sit, talk, shop and take the tram, and see how many pictures a second your computer makes.">
+<style>
+:root{color-scheme:dark;--ink:#f2f5f3;--dim:#b9cbca;--back:#0c2229;--line:#35606a;--hot:#8fe9ff}
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#0c2229;color:var(--ink);font:16px/1.45 "Segoe UI",system-ui,sans-serif}[hidden]{display:none!important}
+#c,#play{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none}
+h1{font-size:26px;line-height:1.15;margin:0 0 8px;font-weight:650}p{margin:0 0 14px;color:var(--dim)}
+button{font:inherit;font-weight:600;color:#06262e;background:var(--hot);border:0;padding:10px 20px;min-height:44px;cursor:pointer}button:hover{background:#c4f4ff}button:focus-visible,label:focus-within{outline:3px solid #fff;outline-offset:2px}button[disabled]{background:#28454d;color:var(--dim);cursor:default}
+#start{position:fixed;z-index:4;left:max(20px,4vw);bottom:max(24px,6vh);max-width:min(470px,calc(100vw - 40px));max-height:calc(100vh - 48px);overflow:auto;background:var(--back);border:1px solid var(--line);padding:20px 22px}
+fieldset{border:0;padding:0;margin:0 0 16px;display:flex;flex-wrap:wrap;gap:6px}legend{padding:0;margin-bottom:6px;font-size:14px;color:var(--dim)}fieldset label{position:relative;border:1px solid var(--line);padding:9px 14px;min-height:44px;cursor:pointer;min-width:58px;text-align:center;font-variant-numeric:tabular-nums}fieldset input{position:absolute;opacity:0;inset:0}fieldset label:has(input:checked){background:var(--ink);color:#06262e;font-weight:650}
+#told{position:fixed;left:calc(14px + env(safe-area-inset-left));top:calc(12px + env(safe-area-inset-top));z-index:2;font-size:13px;line-height:1.4;font-variant-numeric:tabular-nums;background:#0c2229;padding:6px 10px;pointer-events:none;white-space:pre-line;max-width:60vw}
+#choose{position:fixed;right:calc(14px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));z-index:2}
+.word{position:fixed;left:0;top:0;z-index:1;max-width:230px;background:#0c2229;color:var(--ink);padding:5px 10px;font-size:15px;pointer-events:none;text-align:center;will-change:transform}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas><div id="play" hidden></div>
+<div id="words"></div><div id="told" hidden></div><button id="choose" hidden>Change the crowd</button>
+<form id="start"><h1>A street full of Liss</h1>
+<p>Walk with W A S D or the arrow keys, Shift to run, the mouse to turn. On a phone the left side walks and the right side turns.</p>
+<fieldset><legend>How many people</legend><label><input type="radio" name="many" value="50">50</label><label><input type="radio" name="many" value="200">200</label><label><input type="radio" name="many" value="500" checked>500</label><label><input type="radio" name="many" value="1000">1,000</label><label><input type="radio" name="many" value="1500">1,500</label></fieldset>
+<fieldset><legend>What they do at this hour (the light stays the same)</legend><label><input type="radio" name="hour" value="7">Morning</label><label><input type="radio" name="hour" value="13">Noon</label><label><input type="radio" name="hour" value="16" checked>Afternoon</label><label><input type="radio" name="hour" value="20">Evening</label></fieldset>
+<p>The street is only a stand-in. The city's design is not chosen yet.</p>
+<button id="go" disabled>Loading</button></form>
+<script src="./page.js"></script>
+</body>
+</html>
