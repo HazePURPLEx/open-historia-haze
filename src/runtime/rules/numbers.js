@@ -4,7 +4,6 @@
 // limit. Left alone, each is what it always was. Pure.
 import { GALAXY_DIALS, RESEARCH, TREE_DIALS, WORK_DIALS } from "../space/age/dials.js";
 import { changesOf } from "./builtIn.js";
-import { globalTurn } from "./locks.js";
 
 export const NUMBERS = Object.freeze([
   { id: "n-asks", usual: 2, text: "At most {n} things a month wait for your answer: requests, offers, crises. The rest is told as news." },
@@ -70,6 +69,37 @@ export const NUMBERS = Object.freeze([
   { id: "n-seed-price", usual: 2, none: 0, text: "The price of the Black Seed, in years of what space brings you: {n}. A year counts as £100 billion at least." },
   { id: "n-seed-build", usual: 5, none: 0, text: "The Black Seed takes {n} years to build." },
   { id: "n-seed-regions", usual: 16, none: 0, text: "You need {n} regions of the galaxy to build the Black Seed." },
+  { id: "n-storm", usual: 1, only: true, text: "The Storm Crown, which winds up a storm over a country, can be built. Only you can have one. It works only on the Earth, and leaves when the war is over, or when you say so. Over a country that fights a movement with no land of its own, it ends that war the same day, for that country. The Falling Legion does this too. It isn't used up, and you can build more than one. Only one works on a planet at a time." },
+  { id: "n-storm-price", usual: 15, none: 0, text: "The price of the Storm Crown, in billions of pounds: {n}." },
+  { id: "n-storm-build", usual: 1, none: 0, text: "The Storm Crown takes {n} years to build." },
+  { id: "n-storm-soldiers", usual: 500000, none: 0, high: 99999999, text: "The Storm Crown counts for {n} soldiers against the country it hangs over, in a war that is on." },
+  { id: "n-scythe", usual: 1, only: true, text: "The Scythe, which burns a trench through a planet's ground, can be built. Only you can have one, and it can't be used on the Earth. You can settle again where it cut. Other peoples who live there are gone. It isn't used up, and you can build more than one. Only one works on a planet at a time." },
+  { id: "n-scythe-price", usual: 0.5, part: true, none: 0, text: "The price of the Scythe, in years of what space brings you: {n}. A year counts as £100 billion at least." },
+  { id: "n-scythe-build", usual: 2, none: 0, text: "The Scythe takes {n} years to build." },
+  { id: "n-scythe-wide", usual: 3, none: 1, text: "The Scythe empties {n} regions that lie side by side." },
+  { id: "n-scythe-months", usual: 1, none: 1, text: "Each cut of the Scythe takes {n} months." },
+  { id: "n-scythe-out", usual: 1, only: true, text: "Everybody gets out of the regions before the Scythe cuts them. Without this, those who live there die. You always come home." },
+  { id: "n-maw", usual: 1, only: true, text: "The Maw, which eats moons and builds ships from them, can be built. Only you can have one, and it can't eat the Earth's Moon. It eats a planet's moons, a field of asteroids, or the pirates who live at its star, and what the pirates had in store is yours. What it eats is gone for good, so each can be eaten once. Mercury, Venus and the Moon have no moons to eat. It never eats a moon your people live on, and always leaves a giant planet the one moon where ships land. Freighters can't fetch metal from a field it ate. Ceres stays. It isn't used up, and you can build more than one. Only one works on a planet at a time." },
+  { id: "n-maw-price", usual: 0.5, part: true, none: 0, text: "The price of the Maw, in years of what space brings you: {n}. A year counts as £100 billion at least." },
+  { id: "n-maw-build", usual: 2, none: 0, text: "The Maw takes {n} years to build." },
+  { id: "n-maw-ships", usual: 50, none: 0, text: "Each meal of the Maw gives you {n} Cruisers. They are a new fleet at that star, and cost as much to keep each month as any others." },
+  { id: "n-maw-months", usual: 1, none: 1, text: "A meal of the Maw takes {n} months." },
+  { id: "n-hush", usual: 1, only: true, text: "The Hush, which puts out every light and engine under it, can be built. Only you can have one. The army of the country it hangs over can't fight while it is there. Countries that came to help it still can. Pirates who live at its star can't raid while it is there. It hangs over one country at a time, and only over one that is at war. It can't hang over a country that only fights a movement with no land of its own. It isn't used up, and you can build more than one. Only one works on a planet at a time." },
+  { id: "n-hush-price", usual: 0.5, part: true, none: 0, text: "The price of the Hush, in years of what space brings you: {n}. A year counts as £100 billion at least." },
+  { id: "n-hush-build", usual: 2, none: 0, text: "The Hush takes {n} years to build." },
+  { id: "n-knell", usual: 1, only: true, text: "The Knell, which shakes a planet until everything on it falls, can be built. Only you can have one, and it can't be used on the Earth. The planet stays as green as it was, and you can settle there again. Other peoples who live on it are gone. Stations above it aren't touched. It isn't used up, and you can build more than one. Only one works on a planet at a time." },
+  { id: "n-knell-price", usual: 1, none: 0, text: "The price of the Knell, in years of what space brings you: {n}. A year counts as £100 billion at least." },
+  { id: "n-knell-build", usual: 3, none: 0, text: "The Knell takes {n} years to build." },
+  { id: "n-knell-regions", usual: 5, none: 0, text: "You need {n} regions of the galaxy to build the Knell." },
+  { id: "n-knell-months", usual: 1, none: 1, text: "The Knell flattens everything on the ground of a planet in {n} months." },
+  { id: "n-knell-out", usual: 1, only: true, text: "Everybody gets out before the Knell flattens a planet. Without this, those who live there die. You always come home." },
+  { id: "n-grasp", usual: 1, only: true, text: "The Grasp, a hand that closes round a moon, can be built. Only you can have one, and it can't be used on the Earth or its Moon. It carries a planet's moon off, or drops it. A planet it drops a moon on is dead rock again, and everything on its ground is destroyed. You can settle there and make it green again. Each planet's moon can be taken once. Mercury, Venus and the Moon have none, and what the Maw ate is gone for the Grasp too. It never takes a moon your people live on. It isn't used up, and you can build more than one. Only one works on a planet at a time." },
+  { id: "n-grasp-price", usual: 1, none: 0, text: "The price of the Grasp, in years of what space brings you: {n}. A year counts as £100 billion at least." },
+  { id: "n-grasp-build", usual: 3, none: 0, text: "The Grasp takes {n} years to build." },
+  { id: "n-grasp-regions", usual: 5, none: 0, text: "You need {n} regions of the galaxy to build the Grasp." },
+  { id: "n-grasp-months", usual: 1, none: 1, text: "The Grasp takes {n} months to carry a moon off, or to drop it." },
+  { id: "n-grasp-years", usual: 25, none: 0, text: "A moon the Grasp carries off gives as much metal as all your colonies use in {n} years." },
+  { id: "n-grasp-out", usual: 1, only: true, text: "Everybody gets out before the Grasp drops a moon. Without this, those who live there die. You always come home." },
   { id: "n-ship-starts", usual: 50, none: 100, text: "With a Main drive, the ship you fly is up to speed in {n}% of the usual time." },
   { id: "n-ship-turn", usual: 20, none: 0, text: "With a Cluster engine, the ship you fly turns {n}% quicker." },
   { id: "n-ship-speed", usual: 20, none: 0, text: "With a Long burner, the ship you fly is {n}% faster." },
@@ -663,9 +693,11 @@ export const SPACE_WAY = Object.freeze([
   part("w-rate", 110, "Your hyperdrive takes you {n}% of the way to the nearest world in a second, so it is slow near a world and fast far from any.", { none: 1000, high: 1000 }),
   part("w-away", 2.6, "Straight away from a world it goes {n} times as fast as that.", { none: 1, high: 10 }),
   part("w-most", 450, "It never goes faster than {n} million km a second.", { ...never, high: 99999 }),
+  part("w-stars", 8, "Between two stars it never goes faster than {n}% of the whole way in a second.", { ...never, high: 100 }),
   part("w-stop", 85, "It turns itself off when you come to a world, as high above it as {n}% of that world's radius.", { high: 1000 }),
   part("w-least", 1300, "It never turns itself off lower than {n} km above a world.", { high: 99999 }),
   part("w-point", 0.7, "Point your ship at another world for {n} seconds on the way, and you are bound for it.", { high: 60 }),
+  part("w-pull", 8, "With the hyperdrive on, a world within {n} degrees of where you point draws your ship onto it, so that you don't fly past. You can always steer away. With 0, none does.", { high: 45 }),
   part("w-rocket", 259, "When you fly there yourself, a rocket takes {n} days for 225 million km, about as far as Mars is.", { high: 9999 }),
   part("w-nuclear", 166, "When you fly there yourself, a nuclear engine takes {n} days for 225 million km.", { high: 9999 }),
 ]);
@@ -700,28 +732,25 @@ export const ruleNumber = (world, id) => {
   if (said === undefined) return usual;
   const number = parted ? Number(said) : Math.floor(Number(said)); return !said.trim() ? none : Number.isFinite(number) && number >= 0 ? Math.min(high, number) : usual;
 };
-export const ruleHolds = (world, id) => changesOf(world)[id]?.trim() !== "";
+export const ruleHolds = (world, id) => !(world?.builtInRules && changesOf(world)[id]?.trim() === "");
 
 export const HIGHEST = 99999999;
 // The most of a thing is asked for where only a record is at hand, so what the world at hand says is kept here (gameState.js normalizeWorldState takes it up).
 const seen = new Map();
-let hand = {}, lastWorld = {}, turn = 0;
+let hand = {};
 // Whether he may write a part of a whole one ("0.5").
 export const mayPart = (id) => by.get(id).part === true;
 export const highestOf = (id) => by.get(id).high ?? (id.startsWith("m-") ? HIGHEST : MOST - 1);
 export const takeLimits = (world) => {
-  const his = changesOf(world); hand = {}; turn = globalTurn();
-  lastWorld = { builtInRules: world?.builtInRules, lockedRules: world?.lockedRules };
+  const his = world?.builtInRules ? changesOf(world) : {}; hand = {};
   for (const { id, usual, high } of MOSTS) if (typeof his[id] === "string") {
     const said = his[id].trim(), number = Math.floor(Number(said)), most = !said ? high ?? Infinity : Number.isFinite(number) && number >= 0 ? Math.min(high ?? HIGHEST, number) : usual;
     hand[id] = most; if (most > (seen.get(id) ?? usual)) seen.set(id, most);
   }
 };
 // How many there can be before one more is refused; and how many a record keeps, never fewer than any world here has asked for, so that nothing of a game is lost.
-// (The global rules can come in after the world at hand did.)
-const fresh = () => { if (turn !== globalTurn()) takeLimits(lastWorld); };
-export const mostOf = (id) => { fresh(); return hand[id] ?? usualOf(id); };
-export const keptOf = (id) => { fresh(); return Math.max(usualOf(id), seen.get(id) ?? 0); };
+export const mostOf = (id) => hand[id] ?? usualOf(id);
+export const keptOf = (id) => Math.max(usualOf(id), seen.get(id) ?? 0);
 // `after` without what is one too many. What was there `before` always stays.
 export const noMore = (id, before, after) => {
   const most = mostOf(id); if (after.length <= most || after.length <= before.length) return after;
@@ -729,5 +758,3 @@ export const noMore = (id, before, after) => {
   return after.filter((one) => had.has(one.id) || (room -= 1) >= 0);
 };
 export const noneTooMany = (ids, before, after) => { let out = after; for (const [key, id] of Object.entries(ids)) { const rows = noMore(id, before[key] || [], after[key] || []); if (rows !== after[key] && after[key]) out = { ...out, [key]: rows }; } return out; };
-// All of them, whatever their kind: what can be locked or made global (GameUI/GlobalRules.jsx, server/gameRules.js).
-export const EVERY_NUMBER = Object.freeze([...by.values()]);

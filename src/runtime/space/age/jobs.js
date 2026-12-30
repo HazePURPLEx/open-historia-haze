@@ -123,9 +123,11 @@ function sourceOf(world, places, to, line, day) {
   const days = to.world === EARTH ? null : daysTo(world, EARTH, to.world, day); return days === null ? null : { place: THE_EARTH, days };
 }
 
+/** Whether there is a job board at a place, by its id. (A station that has other counters but not that one gives no work, and none is brought to it: the Thrum deal with nobody.) */
+export const hasBoard = (world, id) => { const parts = ageOf(world).stations?.find((one) => one.id === id)?.parts; return !parts?.length || parts.some(({ kind }) => kind === "jobs"); };
 // The month's offers, each once: what hangs there already for the same cause isn't written again.
 const offers = (world, day) => {
-  const places = placesNow(world, day); if (!places.length) return world;
+  const places = placesNow(world, day).filter(({ id }) => hasBoard(world, id)); if (!places.length) return world;
   const him = fliesRound(world, day) || heIsOn(world, day) || EARTH, had = new Set(jobsOf(world).filter((one) => !isOver(one)).map(({ kind, at, why }) => `${kind} ${at} ${why.what} ${why.id}`)), jobs = [], vessels = [];
   for (const cause of Object.values(CAUSES)) for (const one of cause(world, day, places)) {
     const key = `${one.kind} ${one.at.id} ${one.why.what} ${one.why.id}`; if (had.has(key) || !ruleHolds(world, JOB_KINDS[one.kind].pays)) continue; const there = daysTo(world, him, one.at.world, day); if (there === null) continue; had.add(key);

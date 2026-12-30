@@ -22,13 +22,23 @@ export const createClouds = (all, heaps) => {
     fragmentShader: `precision highp float;varying vec3 d;precision highp sampler3D;uniform sampler2D grain;uniform sampler3D heaps;uniform float much;uniform vec3 soot;${SKY}${FAR}
     const float LOW=${DECK.low.toFixed(1)},HIGH=${DECK.high.toFixed(1)};
     float dice(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
-    // How thick it is there: where there are any by a wide noise, their shape by heaps on heaps, flat below and round above, frayed by the same noise finer.
-    float thick(vec3 p,float fine){float h=(p.y-LOW)/(HIGH-LOW);if(h<0.||h>1.)return 0.;vec3 q=p+vec3(seconds*6.,0.,seconds*3.);float here=texture2D(grain,q.xz*.0000167+.21).r*.72+texture2D(grain,q.zx*.000061+.4).r*.28;
-      float few=mix(.62,.49,airy.w),k=smoothstep(few-.05,few+.13,here);if(k<=0.)return 0.;float body=texture(heaps,q*vec3(.000135,.00019,.000135)).r;float n=body*.95-(1.-k)*.62-.36-.30*h*h-.5*smoothstep(.10,0.,h);
-      if(fine>.5&&n>-.04)n-=(1.-texture(heaps,q*.00083+.3).r)*.24*(1.-.4*h)-.02;return clamp(n*3.8,0.,1.);}
-    void main(){vec3 w=normalize(d);float y=cameraPosition.y,a=(LOW-y)/w.y,b=(HIGH-y)/w.y;if(y>LOW&&y<HIGH){a=0.;b=abs(w.y)<1e-4?9000.:max(a,(w.y>0.?HIGH-y:LOW-y)/w.y);}float near=max(0.,min(a,b)),far=max(a,b);if(far<=0.||near>90000.)discard;far=min(far,near+9000.);
-      float many=34.,go=(far-near)/many,t=near+go*dice(gl_FragCoord.xy),clear=1.;vec3 c=vec3(0.);vec3 lit=soot*sunTint*2.7*mix(1.,.42,late),dim=skyBare(vec3(0.,1.,0.))*.75+skyBare(normalize(vec3(-w.z,.25,w.x)))*.4;dim*=mix(vec3(1.),soot,.6);float same=dot(w,toSun);float shine=.62+.5*pow(max(same,0.),6.)+.12*same*same;
-      for(float n=0.;n<many;n+=1.){vec3 p=cameraPosition+w*t;float k=thick(p,1.);if(k>.004){float to=0.;for(float m=1.;m<4.;m+=1.)to+=thick(p+toSun*m*m*70.,0.)*m;float light=exp(-to*.62)*.85+exp(-to*.16)*.24,h=(p.y-LOW)/(HIGH-LOW);vec3 own=lit*light*shine+dim*(.35+.75*h);own=mix(own,skyBare(normalize(vec3(w.x,.06,w.z))),hazeTo(t,y,p.y));float gone=exp(-k*go*.0085);c+=clear*(1.-gone)*own;clear*=gone;if(clear<.012)break;}t+=go;}
+    // How thick it is there: where there are any by a wide noise, their shape by heaps on heaps, flat below and round above, frayed by the same noise finer. What isn't in a cloud is less than nothing:
+    // the farther from one, the less. (off: how far from him: what is finer than a dot of the screen is left out.)
+    float fold=0.;// (How deep in a fold of it that was: little light comes in there.)
+    float thick(vec3 p,float off){float h=(p.y-LOW)/(HIGH-LOW);if(h<0.||h>1.)return -.1;vec3 q=p+vec3(seconds*6.,0.,seconds*3.);if(veils>0.){q.xz=vec2(.8*q.x+.6*q.z,2.4*(.8*q.z-.6*q.x))*vec2(.30,1.);h*=2.6;if(h>1.)return -.1;}/* (Read sharp, never by its small versions: those are chosen by how far apart two dots beside each other are, and here one can be a kilometre deeper than the other. It would then find no cloud between itself and the sun, and shine as a white grain in the shade.) */ float here=textureLod(grain,q.xz*.0000167+.21,0.).r*.72+textureLod(grain,q.zx*.000061+.4,0.).r*.28;
+      float few=mix(.62,.49,airy.w),k=smoothstep(few-.05,few+.13,here);if(k<=0.)return -.6;
+      // (Its foot is flat, and the more there is of it the higher it stands. The heaps lean over each other: a block of noise that isn't bent shows its rows.)
+      vec3 bent=q+vec3(here*5200.,0.,here*-3900.);float body=texture(heaps,bent*vec3(.000135,.00021,.000135)).r*.62+texture(heaps,bent.zyx*vec3(.00037,.00046,.00037)+.37).r*.38;
+      float n=body*1.02-(1.-k)*.60-.36-.50*h*h*(1.7-k)-.4*smoothstep(.72,1.,h)-.5*smoothstep(.09,0.,h);
+      if(off<40000.&&n>-.05){float curl=mix(.42,.20,smoothstep(.05,.45,h));/* (Ragged below, round as a cauliflower above.) */float a=texture(heaps,bent*.00105+.3).r,b=off<12000.?texture(heaps,bent.zxy*.0037+.6).r:.55;fold=clamp((1.-a)*.62+(1.-b)*.62-.30,0.,1.);n-=((1.-a)*.66+(1.-b)*.34)*curl*1.25*smoothstep(.42,.0,n)*smoothstep(40000.,22000.,off)-.03;}return n;}
+    void main(){vec3 w=normalize(d);float y=cameraPosition.y,a=(LOW-y)/w.y,b=(HIGH-y)/w.y;if(y>LOW&&y<HIGH){a=0.;b=abs(w.y)<1e-4?9000.:max(a,(w.y>0.?HIGH-y:LOW-y)/w.y);}float near=max(0.,min(a,b)),far=max(a,b);if(far<=0.||near>90000.)discard;far=min(far,near+14000.);
+      // Long steps where there is nothing, short ones in a cloud, and all of them longer the farther it is.
+      float t=near,least=max(38.,near*.009),clear=1.,luck=dice(gl_FragCoord.xy);t+=least*luck;vec3 c=vec3(0.);vec3 lit=soot*sunTint*2.7*mix(1.,.42,late),dim=skyBare(vec3(0.,1.,0.))*.75+skyBare(normalize(vec3(-w.z,.25,w.x)))*.4;dim*=mix(vec3(1.),soot,.6);float same=dot(w,toSun);float shine=.62+.5*pow(max(same,0.),6.)+.12*same*same;
+      float from=t,was=-1.;
+      for(int n=0;n<80;n++){if(t>far)break;least=max(least,t*.009);vec3 p=cameraPosition+w*t;float raw=thick(p,t);
+        // (Where a line of sight comes into a cloud it goes back to the cloud's very edge: else two dots beside each other begin at different depths of it, and far clouds fray into stripes.)
+        if(raw>0.&&was<=0.&&t>from){float lo=from,hi=t;for(int m=0;m<4;m++){float mid=(lo+hi)*.5;if(thick(cameraPosition+w*mid,mid)>0.)hi=mid;else lo=mid;}t=hi+least*.25;p=cameraPosition+w*t;raw=max(.004,thick(p,t));}was=raw;from=t;
+        float k=clamp(raw*4.6,0.,1.),go=least,open_=1.-.62*fold*smoothstep(40000.,15000.,t);if(k>.004){float to=max(0.,thick(p+toSun*60.,1e6))*3.4;for(float m=2.;m<4.;m+=1.)to+=max(0.,thick(p+toSun*m*m*75.,1e6))*3.8*m;float light=exp(-to*.80)*.92+exp(-to*.17)*.17,h=(p.y-LOW)/(HIGH-LOW);vec3 own=(lit*light*shine+dim*(.20+.85*h))*open_;own=mix(own,skyBare(normalize(vec3(w.x,.06,w.z))),hazeTo(t,y,p.y));float gone=exp(-k*go*.012);c+=clear*(1.-gone)*own;clear*=gone;if(clear<.012)break;}else go=max(least,min(-raw*430.,600.));t+=go;}
       float hold=(1.-clear)*much*smoothstep(90000.,30000.,near);gl_FragColor=vec4(c/max(1.-clear,1e-4)*hold,hold);}` });
   const mesh = new Mesh(new PlaneGeometry(2, 2), material); mesh.frustumCulled = false; mesh.renderOrder = 20;
   return {

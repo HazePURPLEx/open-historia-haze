@@ -37,6 +37,7 @@ import { firstWaits, regionName } from "./galaxy.js";
 import { goodSaid, piratesOn, starSaid } from "./pirates.js";
 import { ageOf } from "./record.js";
 import { isArmed } from "./raids.js";
+import { runsShort } from "./runsShort.js";
 import { daysTill, LONG, shipWait } from "./shipWait.js";
 import { coloniesOf, STAGES, stageOf } from "./standing.js";
 import { factionName } from "./factions.js";
@@ -71,11 +72,12 @@ const seenTo = ({ world, date }, one, what) => {
   const cost = what && rule.spend !== null ? priceOfDistrict(world, one, what, date) : 0; return cost > (rule.spend ?? Infinity) ? `Whoever governs it may spend ${money(rule.spend)} a month, and ${districtOf(what).name} costs ${money(cost)} there.` : "";
 };
 // A line his people go short of, or will within some months, round each star.
-const shorts = ({ world, date, homes }) => [...new Set(homes.map((one) => starAt(one.place)))].flatMap((star) => {
+// (`warned`: the lines he has been warned of there, by name. Those are said even where whoever governs sees to them.)
+const shorts = ({ world, date, homes, warned = [] }) => [...new Set(homes.map((one) => starAt(one.place)))].flatMap((star) => {
   const here = homes.filter((one) => starAt(one.place) === star), flows = flowsAt(world, star, date), store = storeAt(world, star, date), buys = fromEarth(world, date);
   return LINES.filter((line) => line.from && !line.stays).flatMap((line) => {
     const cover = coverAt(world, star, line.key, date), lacks = flows[line.key].need - flows[line.key].made, months = lacks > 0 && !(star === "sun" && buys[line.key]) ? store[line.key] / lacks : Infinity, where = star === "sun" ? "Your colonies" : `Your people round ${starNamed(star)?.name || "that star"}`;
-    const home = bestFor(world, line, here, date), own = seenTo({ world, date }, home, main(line)); if (cover > 0.95 && (own === "" || !(months < DIALS.soon && store[line.key] > 0))) return [];
+    const home = bestFor(world, line, here, date), own = seenTo({ world, date }, home, main(line)); if (!warned.includes(line.key) && cover > 0.95 && (own === "" || !(months < DIALS.soon && store[line.key] > 0))) return [];
     const name = here.length === 1 ? home.name : where;
     return [{ line: line.key, place: home.place, key: `short:${star}:${line.key}`, bad: cover > 0.95 ? 0.2 : 1 - cover + (line.key === "people" ? 1 : 0), words: `${name} ${cover > 0.95 ? `${here.length === 1 ? "has" : "have"} ${wordFor(line)} in store for ${span(Math.max(1, months * 30.4))}${star === "sun" ? ", and after that the Earth sends it for money" : ""}` : `${here.length === 1 ? "gets" : "get"} ${Math.round(cover * 100)}% of the ${wordFor(line)} ${here.length === 1 ? "it needs" : "they need"}`}. ${mend(here, main(line), date, own === "" ? "Whoever governs there sees to it." : own || `Build ${some(main(line), here)} in ${home.name}.${late(world, home, date)}`)}`, go: { colony: home.id, pick: main(line) } }];
   });
@@ -147,7 +149,8 @@ const people = (place) => ({ world }) => ["Life Support", ...(place === "moon" ?
 export const STEPS = Object.freeze([
   // (A great work his builders can begin, while there is one: works.js. It opens late, when the hints about the Earth still stand for whoever never took them, so it goes before them.)
   { key: "work", line: "building", place: "", done: ({ world, date }) => !openWork(world, date), words: ({ world, date }) => { const one = openWork(world, date); return `Your builders can build ${one.name}. ${one.brings} ${devModeOn(world) ? "It costs nothing and is ready at once." : `It takes ${span(one.months * 30.44)} and ${money(workPrice(world, one, date))}.`}`; }, go: ({ world, date }) => (openWork(world, date).in === "centre" ? { level: 4, region: centre() } : { level: 4 }) },
-  { key: "satellite", line: "ships", place: "orbit", done: ({ world, date }) => Object.values(satellitesOn(world, date)).some(Boolean) || anywhere(world, date).length > 0, words: ({ world, date, holds }) => `Put a satellite up${wayOf(world, date) === "ride" ? " on somebody else's rocket" : ""}: it earns or helps from its first day, and halves the days of every break-in on the Net. ${price(holds, priceOf.satellites(world, 1, date))}${short({ world, date, holds }) ? " A business of your own can earn that." : ""}`, go: (all) => (short(all) ? { screen: "business", tab: "ventures" } : { place: "orbit" }) },
+  { key: "satellite", line: "ships", place: "orbit", done: ({ world, date }) => Object.values(satellitesOn(world, date)).some(Boolean) || anywhere(world, date).length > 0, words: ({ world, date, holds }) => `Put a satellite up${wayOf(world, date) === "ride" ? " on somebody else's rocket" : ""}: it earns or helps from its first day, and halves the days of every break-in on the Net. ${price(holds, priceOf.satellites(world, 1, date))}${short({ world, date, holds }) ? " A business of your own can earn that." : ""}`,
+    brief: ({ world, date, holds }) => `Put a satellite up${wayOf(world, date) === "ride" ? " on somebody else's rocket" : ""}. ${price(holds, priceOf.satellites(world, 1, date))}${short({ world, date, holds }) ? " A business of your own can earn that." : ""}`, go: (all) => (short(all) ? { screen: "business", tab: "ventures" } : { place: "orbit" }) },
   { key: "rockets", line: "ships", place: "orbit", takes: () => ["Rocketry"], why: "Your own rockets take people and heavy things up." },
   { key: "site", line: "ships", place: "orbit", done: ({ world }) => Boolean(siteOf(world)), words: ({ holds }) => `Choose where your rockets leave from: people and bases need it. ${price(holds, priceOf.pad())}`, go: { place: "orbit", form: "site" } },
   { key: "reuse", line: "ships", place: "orbit", takes: () => ["Reusable Rockets"], why: "Every launch costs a quarter of what it does now." },
@@ -188,11 +191,11 @@ const findRow = ({ world, player, date, holds }, step, tech) => {
 const stepRow = (all, step) => {
   if (step.done?.(all)) return null;
   const lacks = (step.takes?.(all) || []).filter((name) => !knows(all.world, name)); if (lacks.length) return findRow(all, step, lacks[0]);
-  return step.words ? { line: step.line, place: step.place, key: step.key, words: step.words(all), go: typeof step.go === "function" ? step.go(all) : step.go } : null;
+  return step.words ? { line: step.line, place: step.place, key: step.key, words: step.words(all), ...(step.brief ? { brief: step.brief(all) } : {}), go: typeof step.go === "function" ? step.go(all) : step.go } : null;
 };
 
-// What his people round one star go short of, for that star's own card.
-export const shortRound = (world, star, date) => shorts({ world, date, homes: bySize(world, date).filter(({ place }) => starAt(place) === star) });
+// What his people round one star go short of, for that star's own card, and all the date bar warns of there (runsShort.js): "See what it takes" leads to it.
+export const shortRound = (world, star, date) => shorts({ world, date, homes: bySize(world, date).filter(({ place }) => starAt(place) === star), warned: runsShort(world, date).filter(({ stars }) => stars.includes(star)).map(({ line }) => line) });
 
 // The rows to show, the first the most pressing: no more than `most`, and always one step further out among them.
 // (For one person alone: a ship to fly, a country's grip, the Net. A country that is played isn't sent to them.)

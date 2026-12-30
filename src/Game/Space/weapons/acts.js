@@ -7,6 +7,7 @@ import { beside, createBeams, createFalling, createFlashes, createGround, create
 import { createComets } from "./look/comets.js";
 import { COMETS, OUT } from "./look/cometsBody.js";
 import { createDark } from "./look/dark.js";
+import { createDrawnIn } from "./look/drawnIn.js";
 import { along, createFlare, HOOPS } from "./look/flare.js";
 import { createLegion } from "./look/legion.js";
 import { createMoonship } from "./look/moonship.js";
@@ -14,11 +15,13 @@ import { createRaider, createSwarm } from "./look/raiders.js";
 import { createRookery } from "./look/rookery.js";
 import { createSatellite } from "./look/satellite.js";
 import { createHeldHole } from "./look/heldHole.js";
+import { createImpacts } from "./look/impact.js";
 import { createSeed, HELD } from "./look/seed.js";
 import { createShade } from "./look/shade.js";
 import { createShore } from "./look/shore.js";
 import { createStone } from "./look/stone.js";
 import { createThief } from "./look/thief.js";
+import { ACTS_LARGE } from "./actsLarge.js";
 import { HANGS, VEIL, veilTo } from "./onMap.js";
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), X = V(1), Y = V(0, 1), Z = V(0, 0, 1), turnTo = (from, to) => new THREE.Quaternion().setFromUnitVectors(from, to), clamp = (v) => Math.max(0, Math.min(1, v));
@@ -42,11 +45,11 @@ const ACTS = {
   // Three comets let go of by their tugs, one after another.
   comets: { lasts: 15, about: "world", make: () => {
     // (They come engines last, and go on as they fell: each strikes where it comes to the ground, one after another.)
-    const way = wayOf("comets"), { size, high } = HANGS.comets, facing = turnTo(V(...OUT), way), work = createComets(), ground = createGround(), flash = createFlashes(6), FALLS = 5.2, far = high + 0.5, down_ = high - 0.42, speed = (down_ * 1.7) / FALLS, from = (s) => (s < FALLS ? far - down_ * clamp(s / FALLS) ** 1.7 : far - down_ - speed * (s - FALLS));
-    const HITS = COMETS.map(({ at, r }) => { const off = V(...at).multiplyScalar(size).applyQuaternion(facing), up_ = off.dot(way), flat = off.clone().addScaledVector(way, -up_), high_ = Math.sqrt(1 - flat.lengthSq()), d = high_ - up_ + r * size * 0.6; return { at: d > far - down_ ? FALLS * ((far - d) / down_) ** (1 / 1.7) : FALLS + (far - down_ - d) / speed, way: flat.addScaledVector(way, high_).normalize(), big: 0.42 + r }; }), last = Math.max(...HITS.map(({ at }) => at)), up = HITS.map((_, n) => createThrown({ many: 1100, seed: 21 + n, wet: 1 }));
-    return { works: [work], parts: [ground.mesh, flash.mesh, ...up.map(({ mesh }) => mesh)], step: (s, on) => {
+    const way = wayOf("comets"), { size, high } = HANGS.comets, facing = turnTo(V(...OUT), way), work = createComets(), flash = createFlashes(6), FALLS = 5.2, far = high + 0.5, down_ = high - 0.42, speed = (down_ * 1.7) / FALLS, from = (s) => (s < FALLS ? far - down_ * clamp(s / FALLS) ** 1.7 : far - down_ - speed * (s - FALLS));
+    const HITS = COMETS.map(({ at, r }) => { const off = V(...at).multiplyScalar(size).applyQuaternion(facing), up_ = off.dot(way), flat = off.clone().addScaledVector(way, -up_), high_ = Math.sqrt(1 - flat.lengthSq()), d = high_ - up_ + r * size * 0.6; return { at: d > far - down_ ? FALLS * ((far - d) / down_) ** (1 / 1.7) : FALLS + (far - down_ - d) / speed, way: flat.addScaledVector(way, high_).normalize(), big: 0.05 + 0.24 * r, size: 0.42 + r }; }), last = Math.max(...HITS.map(({ at }) => at)), blows = createImpacts(HITS, { seed: 21, wet: 1 });
+    return { works: [work], parts: [blows.ground, ...blows.up, flash.mesh], step: (s, on) => {
       const at = way.clone().multiplyScalar(from(s)); work.set({ ...on, x: at.x, y: at.y, z: at.z, size, facing, seconds: s * 2, much: on.much * (1 - ease(last + 0.1, 0.6, s)) });
-      ground.set({ ...on, seconds: s, hits: HITS.map((one) => ({ way: one.way, since: s - one.at, big: one.big, wet: 1 })) }); up.forEach((one, n) => one.set({ ...on, way: HITS[n].way, since: s - HITS[n].at, big: HITS[n].big * 0.8 })); flash.set(HITS.flatMap((one) => [{ at: one.way.clone().multiplyScalar(1.12), size: one.big * 1.2, much: 1.3 * blink(one.at, s, 0.4), tint: [0.75, 0.88, 1] }, { at: one.way.clone().multiplyScalar(1.12), size: one.big * 0.5, much: 0.7 * blink(one.at, s, 2), tint: [1, 0.7, 0.4] }]), on.much);
+      blows.set({ ...on, seconds: s }); flash.set(HITS.flatMap((one) => [{ at: one.way.clone().multiplyScalar(1.12), size: one.size * 1.2, much: 1.3 * blink(one.at, s, 0.3), tint: [0.75, 0.88, 1] }, { at: one.way.clone().multiplyScalar(1.12), size: one.size * 0.5, much: 0.5 * blink(one.at, s, 1.2), tint: [1, 0.7, 0.4] }]), on.much);
     } };
   } },
   // The shaft goes down, the ground opens round it, and what comes up is white hot.
@@ -59,9 +62,12 @@ const ACTS = {
   } },
   // The pods go row by row, burn as they fall, and come down all over one land.
   legion: { lasts: 14, about: "world", make: () => {
-    const way = wayOf("legion"), { size, high } = HANGS.legion, work = createLegion(), ground = createGround(), facing = turnTo(Y, way);
-    return { works: [work], parts: [ground.mesh], step: (s, on) => {
-      const at = way.clone().multiplyScalar(high).addScaledVector(V(-1, 0.1, 0.1), 1.1 * (1 - ease(-1, 3.2, s)) ** 2); work.set({ ...on, x: at.x, y: at.y, z: at.z, size, facing, seconds: 20 + s * 2.6, charge: ease(2, 1.6, s) * (1 - ease(11.2, 1.6, s)) * 1.8, meet: 1 }); ground.set({ ...on, seconds: s * 1.7, hits: [{ way, since: -1 }], landed: ease(4, 2.6, s) * (1 - ease(12.2, 1.8, s)) });
+    const way = wayOf("legion"), { size, high } = HANGS.legion, work = createLegion(), facing = turnTo(Y, way), FROM = 20, PACE = 2.6, BEGINS = 3.2, hits = [];
+    // (Where the pods come down in the picture, there the ground is struck: as many of them as have room beside one another.)
+    const on_ = (at) => V(...at).multiplyScalar(size).applyQuaternion(facing).addScaledVector(way, high); for (const { at, seconds } of work.lands((one) => on_(one).lengthSq() < 1, FROM + BEGINS * PACE)) { const s = (seconds - FROM) / PACE, to = on_(at).normalize(), big = 0.009 + 0.019 * ((hits.length * 0.618) % 1) ** 2.5; if (hits.length < 90 && s < 11.8 && hits.every((one) => one.way.distanceTo(to) > (one.big + big) * 1.5)) hits.push({ way: to, at: s, big }); }
+    const blows = createImpacts(hits, { seed: 33, soil: [0.3, 0.26, 0.22], runs: 3.6, rays: 0.35, cloud: 2.4, dust: 170, rocks: 36, rings: 34, sides: 48 }), flash = createFlashes(24);
+    return { works: [work], parts: [blows.ground, ...blows.up, flash.mesh], step: (s, on) => {
+      const at = way.clone().multiplyScalar(high).addScaledVector(V(-1, 0.1, 0.1), 1.1 * (1 - ease(-1, 3.2, s)) ** 2); work.set({ ...on, x: at.x, y: at.y, z: at.z, size, facing, seconds: FROM + s * PACE, charge: ease(2, 1.6, s) * (1 - ease(11.2, 1.6, s)) * 1.8, meet: 1 }); blows.set({ ...on, seconds: s }); flash.set(hits.filter((one) => s > one.at && s < one.at + 1).map((one) => ({ at: one.way.clone().multiplyScalar(1.012), size: one.big * 5, much: 1.1 * blink(one.at, s, 0.22) })), on.much);
     } };
   } },
   // It opens leaf by leaf, night comes over the world, and then the ice.
@@ -91,12 +97,14 @@ const ACTS = {
       beams.set(from.map((at) => ({ from: at, to: spots[Math.max(0, n)], wide: 0.02, much: fires, tint: [0.55, 0.8, 1] })), { ...on, seconds: s }); flash.set([...from.map((at) => ({ at, size: 0.3, much: fires * 0.8, tint: [0.6, 0.82, 1] })), ...spots.map((at, k) => ({ at, size: 1.05, much: 1.6 * blink(FIRES + 0.3 + k * 0.75, s, 0.5), tint: [0.85, 0.75, 0.6] }))], on.much);
     } };
   } },
-  // Its rings turn faster and faster, let the hole go, and the star falls in on itself.
-  seed: { lasts: 16, about: "star", make: () => {
-    const work = createSeed(), LEFT = V(0, 0, 0), DISC = V(0.2, 1, 0.24).normalize(), hole = createHeldHole(), falls = createFalling(), flash = createFlashes(4), beams = createBeams(2), at = V(-2.05, 0.8, 2.2), GOES = 4.4, IN = 6, size = 0.8;
-    return { works: [work], parts: [falls.mesh, flash.mesh, beams.mesh, hole.mesh], step: (s, on) => {
-       const fall = ease(IN, 6, s), t = clamp((s - GOES) / (IN - GOES)) ** 1.8, spot = at.clone().multiplyScalar(1 - t); work.set({ ...on, x: at.x, y: at.y, z: at.z, size, facing: leant(0.1, 0.4, 0), seconds: s, spin: 7 * clamp((s - 0.4) / GOES) ** 2.4 + (s > GOES ? (s - GOES) * 1.5 * Math.exp(-(s - GOES) * 0.25) : 0), held: s < GOES }); (s < IN ? hole.set({ at: spot, unit: HELD * size, up: DISC, eye: on.eye, seconds: s, much: s >= GOES ? on.much : 0 }) : hole.set({ at: LEFT, unit: 0.17 * ease(11.4, 1.6, s), up: DISC, eye: on.eye, seconds: s, much: on.much * ease(11.4, 0.9, s) })); falls.set({ fall, tint: on.tint, seconds: s, much: on.much * (1 - ease(12.6, 1, s)) });
-      flash.set([{ at, size: 1.3, much: 1.2 * blink(GOES, s, 0.35), tint: [0.8, 0.85, 1] }, { at: spot, size: 0.5, much: s > GOES && s < IN ? 0.35 : 0, tint: [1, 0.8, 0.5] }, { at: V(0, 0, 0), size: 4, much: 1.5 * blink(12.2, s, 0.5) + 0.5 * ease(11, 1.2, s) * (s < 12.2 ? 1 : 0), tint: [1, 0.85, 0.65] }], on.much); beams.set([{ from: at, to: spot, wide: 0.03, much: s > GOES ? blink(GOES + 0.6, Math.max(s, GOES + 0.6), 0.6) : 0, tint: [1, 0.75, 0.45] }], { ...on, seconds: s });
+  // Its rings turn faster and faster and let the hole go; it pulls in the rock that drifts there and the star's own fire, goes down into the star, and the star falls in on itself.
+  seed: { lasts: 19.2, about: "star", make: () => {
+    const work = createSeed(), LEFT = V(0, 0, 0), DISC = V(0.2, 1, 0.24).normalize(), hole = createHeldHole(), falls = createFalling(), drawn = createDrawnIn(), flash = createFlashes(4), at = V(-2.05, 0.8, 2.2), BESIDE = V(-1.98, -0.12, 0.75), GOES = 4.4, DIVES = 8, IN = 9.2, size = 0.8, unit = HELD * size;
+    return { works: [work], parts: [falls.mesh, ...drawn.parts, flash.mesh, hole.mesh], step: (s, on) => {
+      const fall = ease(IN, 6, s), spot = at.clone().lerp(BESIDE, ease(GOES, 2, s)).multiplyScalar(1 - clamp((s - DIVES) / (IN - DIVES)) ** 1.8), gone = ease(IN - 0.25, 0.3, s), pull = ease(GOES + 1.2, 1.7, s);
+      work.set({ ...on, x: at.x, y: at.y, z: at.z, size, facing: leant(0.1, 0.4, 0), seconds: s, spin: 7 * clamp((s - 0.4) / GOES) ** 2.4 + (s > GOES ? (s - GOES) * 1.5 * Math.exp(-(s - GOES) * 0.25) : 0), held: s < GOES }); (s < IN ? hole.set({ at: spot, unit, up: DISC, eye: on.eye, seconds: s, much: s >= GOES ? on.much : 0 }) : hole.set({ at: LEFT, unit: 0.17 * ease(14.6, 1.6, s), up: DISC, eye: on.eye, seconds: s, much: on.much * ease(14.6, 0.9, s) }));
+      drawn.set({ ...on, hole: spot, unit, up: DISC, since: s - GOES, pull, seconds: s, much: on.much * ease(0, 0.8, s) * (1 - gone) }); falls.set({ fall, tint: on.tint, seconds: s, much: on.much * (1 - ease(15.8, 1, s)), to: spot, pull: pull * (1 - gone) });
+      flash.set([{ at, size: 1.3, much: 1.2 * blink(GOES, s, 0.35), tint: [0.8, 0.85, 1] }, { at: spot, size: 0.5, much: s > GOES && s < IN ? 0.35 : 0, tint: [1, 0.8, 0.5] }, { at: LEFT, size: 4, much: 1.5 * blink(15.4, s, 0.5) + 0.5 * ease(14.2, 1.2, s) * (s < 15.4 ? 1 : 0), tint: [1, 0.85, 0.65] }], on.much);
     } };
   } },
   // Its craft pour out, and make an end of those who came too near.
@@ -131,6 +139,7 @@ const ACTS = {
     const work = createSatellite();
     return { works: [work], parts: [], step: (s, on) => { const fires = ease(4.2, 0.3, s) * (1 - ease(9, 0.5, s)); work.set({ ...on, y: -4.05, facing: leant(0, 0, 0), seconds: s, open: ease(0.5, 2.6, s) * (1 - ease(9.6, 2.2, s)), charge: ease(1.8, 2.2, s) * (1 - ease(9, 1.2, s)), gather: ease(1.2, 1.6, s) * (1 - ease(3.7, 0.5, s)), rings: fires }); } };
   } },
+  ...ACTS_LARGE,
 };
 export const ACTED = Object.freeze(Object.fromEntries(Object.entries(ACTS).map(([key, { lasts, about }]) => [key, Object.freeze({ lasts, about })])));
 

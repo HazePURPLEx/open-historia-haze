@@ -20,6 +20,7 @@ export const windsOf = (dice) => {
 };
 
 // `winds(skin, la, lo, dx, dy, q, t)`: the colour of its clouds there. `q`: the place on the ball, for what is torn; `dx`, `dy`: how far the next dot is on the picture. Needs `cloudy(vec3, int)`.
+// `sparks` is there only where LIGHTNING is defined, for the few giants that have it: Windows takes some thirty seconds to make it ready for the graphics card, and one second for all the rest (lightning.js).
 // `dyed`: 0 where the picture has the colours; else how strong the whirls are that `belts` colours, the bands from the south pole to the north. The numbers: cloudSkin.js.
 export const WINDS = `
   uniform float edges[8], paces[9], starts[9], turns[8], dyed, mirror; uniform vec4 eyes[8]; uniform sampler2D belts;
@@ -43,14 +44,19 @@ export const WINDS = `
     if (much > .002) c = mix(c, bandAt(skin, lng, lat, int(side) + (to > 0. ? 0 : 1), stir, dx, dy, t), much);
     return c;
   }
+  #ifdef LIGHTNING
   // The lightning in the clouds of some giants (globes.js sparksOf), by day and by night: a net of thin bolts with their own light round them, which wanders slowly. Whole parts of it brighten and fade over some seconds, so that nothing flashes.
   // bolt: its colour, black for a giant without any; fine: how fine the net is; heart: where all of it comes from, and w is 1 where there is such a place; veils: how much of its light is slow glowing cloud and not bolts. foot: how much of the ball a dot of the picture covers.
   uniform vec3 bolt; uniform float fine, veils; uniform vec4 heart;
   // (A bolt runs where two noises are alike. How steeply they part there says how far off it is, so that it is as thin everywhere; and it is there only for a part of its way, so that it forks and ends and doesn't close into a ring.)
+  vec3 bends(vec3 p) { return p + (vec3(cloudy(p * 1.7 + 4., 2), cloudy(p * 1.7 + 11., 2), cloudy(p * 1.7 + 19., 2)) - .5) * .7 + (vec3(cloudy(p * 9. + 23., 3), cloudy(p * 9. + 37., 3), cloudy(p * 9. + 41., 3)) - .5) * .16; }
   float bolts(vec3 p, float t, float thin, float foot, float scale) {
-    vec3 bent = p + (vec3(cloudy(p * 1.7 + 4., 2), cloudy(p * 1.7 + 11., 2), cloudy(p * 1.7 + 19., 2)) - .5) * .7 + (vec3(cloudy(p * 9. + 23., 3), cloudy(p * 9. + 37., 3), cloudy(p * 9. + 41., 3)) - .5) * .16;
-    vec3 at = bent + vec3(0., 0., t * .010); float way = cloudy(at, 2) - .5, steep = length(vec3(cloudy(at + vec3(.04, 0., 0.), 2), cloudy(at + vec3(0., .04, 0.), 2), cloudy(at + vec3(0., 0., .04), 2)) - .5 - way) / .04, there = smoothstep(.40, .60, cloudy(p * 1.25 + vec3(51., t * .02, 0.), 3)), off = abs(way) / max(steep, .25), w = max(thin * (.25 + .75 * there), foot * scale * .9);
-    return smoothstep(.22, .70, steep) * there * ((thin / w) * exp(-off * off / (w * w)) + .15 * exp(-off / (thin * 6.)));
+    float there = smoothstep(.40, .60, cloudy(p * 1.25 + vec3(51., t * .02, 0.), 3)); if (there <= 0.) return 0.;
+    vec3 on = vec3(0., 0., t * .010), at = bends(p) + on;
+    float way = cloudy(at, 2) - .5, steep = length(vec3(cloudy(at + vec3(.04, 0., 0.), 2), cloudy(at + vec3(0., .04, 0.), 2), cloudy(at + vec3(0., 0., .04), 2)) - .5 - way) / .04, off = abs(way) / max(steep, .25), glow = .15 * exp(-off / (thin * 6.)), w = max(thin * (.25 + .75 * there), foot * scale * .9), much = thin / w;
+    // (What is bent is drawn out wide in some places, and a bolt there would be a white blot. So near one, how steeply they part is felt out once more along the ball itself, bending and all. Only for the bolt: its glow goes by the first, or it would go out in dots beside it.)
+    if (off < w * 2.5) { vec3 up = normalize(p), a = normalize(cross(up, vec3(.31, .2, .93))) * .05, b = cross(up, a); float own = length(vec2(cloudy(bends(p + a) + on, 2), cloudy(bends(p + b) + on, 2)) - .5 - way) / .05; w = max(w * clamp(own / .9, .22, 1.), foot * scale * .9); much *= smoothstep(.08, .65, own); off = abs(way) / max(min(steep, own), .10); }
+    return smoothstep(.22, .70, steep) * there * (much * exp(-off * off / (w * w)) + glow);
   }
   vec3 sparks(vec3 q, float t, float foot) {
     if (bolt.b <= 0.) return vec3(0.); vec3 p = q * 2.9 * fine; float near = 0., rays = 0., by = 2.9 * fine;
@@ -61,4 +67,5 @@ export const WINDS = `
     if (veils > 0.) { vec3 r = q * vec3(1.7, 1.7, 2.6), bend = vec3(cloudy(r + vec3(t * .012, 0., 5.), 4), cloudy(r + vec3(7., t * .010, 0.), 4), cloudy(r + vec3(0., 13., -t * .011), 4)) - .5; float e = 1. - abs(2. * cloudy(r * 1.3 + bend * 3.2, 5) - 1.), f = 1. - abs(2. * cloudy(r * 2.4 + bend * 4.6 + 21., 5) - 1.), glow = (.25 + .75 * awake) * (pow(e, 9.) * .75 + pow(f, 14.) * .5 + pow(e, 3.) * .10);
       seen += veils * (mix(bolt * bolt, vec3(.52, .62, 1.), some) * glow + vec3(.95, .9, 1.) * min(a * b * 3., 1.5)); }
     return seen;
-  }`;
+  }
+  #endif`;

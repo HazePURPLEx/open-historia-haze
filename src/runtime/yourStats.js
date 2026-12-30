@@ -279,7 +279,8 @@ const SAYS = {
   charm: (w) => `${part(w.likesBack)} of those you like on the dating app like you back, and your movements grow ${up(w.movement)} faster`,
   publicProfile: () => "Votes, Rostra, the press, investors and movements all go by it",
   connections: (w) => `The offers that come to you are ${up(w.offers)} bigger, and the big papers say yes sooner`,
-  reputation: (w) => `Loans and mortgages cost ${down(w.interest)} less, and people go ${up(w.asking)} further when you ask for more`,
+  // (At level 5 the loans are what it gives besides: said once, there.)
+  reputation: (w) => (w.interest <= LEVEL_FIVE.reputation.interest ? `People go ${up(w.asking)} further when you ask for more` : `Loans and mortgages cost ${down(w.interest)} less, and people go ${up(w.asking)} further when you ask for more`),
   business: (w) => `Your companies grow ${up(w.growth)} faster, and investors and buyers pay ${up(w.investors)} more`,
   leadership: (w) => `Your staff get ${up(w.staff)} more done, and your men count for ${up(w.soldiers)} more`,
   politicalInfluence: (w) => `What you do in a vote counts ${up(w.votes)} more`,

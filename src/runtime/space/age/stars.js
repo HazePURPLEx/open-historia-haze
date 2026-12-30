@@ -4,7 +4,10 @@
 // A made one has a number after its star's name (Tau Ceti II), a real one its letter (Proxima Centauri b), so that neither passes for the other.
 // A world's key is `p:<star>:<n>`, counted outwards. places.js placeAt gives one in the shape of any other place. Knows nothing of a game. Pure.
 
+import { GLASS, GLASS_SAID } from "./glassWorld.js";
 import { RED_SEA, RED_SEA_SAID } from "./redSea.js";
+import { SPRINGS, SPRINGS_SAID } from "./springsWorld.js";
+import { REEF, REEF_SAID } from "./reefWorld.js";
 import { exoticKey } from "./exotic.js";
 import { farStar } from "./farStars.js";
 import { regionAt, spotOf, SUN } from "./galaxyShape.js";
@@ -68,6 +71,8 @@ export const starSpot = (key) => { const one = BY_KEY.get(key); if (!one) return
 const isSun = (key) => !key || key === "sun";
 // Where any of them stands in the galaxy (galaxyShape.js), and the region that is in: the forty are all in the Sun's own.
 const inGalaxy = (key) => { const one = starNamed(key); return !one ? { x: SUN.x, y: SUN.y, z: 0 } : one.spot || spotOf(one.ra, one.dec, one.ly); };
+// In light years, all of them alike: the near ones from the Sun, or with `far`, for a way out of its region, any of them in the galaxy.
+export const spotAmong = (key, far = false) => (far ? inGalaxy(key) : starSpot(key));
 const HOME = regionAt(SUN.x, SUN.y).n;
 export const regionOfStar = (key) => (isSun(key) ? HOME : starNamed(key) ? starNamed(key).region || HOME : 0);
 // How far apart two of them are; null where there is no such star.
@@ -125,7 +130,7 @@ export const worldsOf = (one) => {
   // (One with air and water already, where there is one: the world that is the nearest to being as warm as ours, or one of its own.)
   if (one.green) { const near = rows.reduce((best, row) => (Math.abs(row.warm - 268) < Math.abs(best.warm - 268) ? row : best)), it = Math.abs(near.warm - 268) < 45 ? near : { }; if (it !== near) rows.push(it); Object.assign(it, { warm: 268, year: yearAt(one, 268), heavy: 0.9 + chance(key, "green") * 0.6, green: true }); }
   const all = rows.sort((a, b) => a.year - b.year).map(({ letter, heavy, year, warm, green }, at) => {
-    const n = at + 1, kind = green ? "green" : kindOf(one, n, heavy, warm), own = `p:${key}:${n}` === RED_SEA ? RED_SEA_SAID : null, is = own ? { ...KINDS[kind], ...own } : KINDS[kind], giant = kind === "giant", skin = kind === "rock" && warm > 380 ? "mercury" : pick(is.skin, chance(key, n, "skin")), finds = [...is.finds].sort((a, b) => chance(key, n, a) - chance(key, n, b)).slice(0, 2);
+    const n = at + 1, kind = green ? "green" : kindOf(one, n, heavy, warm), own = { [RED_SEA]: RED_SEA_SAID, [REEF]: REEF_SAID, [GLASS]: GLASS_SAID, [SPRINGS]: SPRINGS_SAID }[`p:${key}:${n}`] || null, is = own ? { ...KINDS[kind], ...own } : KINDS[kind], giant = kind === "giant", skin = kind === "rock" && warm > 380 ? "mercury" : pick(is.skin, chance(key, n, "skin")), finds = [...is.finds].sort((a, b) => chance(key, n, a) - chance(key, n, b)).slice(0, 2);
     return Object.freeze({
       key: `p:${key}:${n}`, name: `${one.name} ${letter || NUMBERS[at]}`, star: key, n, real: Boolean(letter), kind, year, warm: Math.round(warm), heavy,
       hard: is.hard, lands: is.lands, sites: Object.freeze([is.lands]), finds: Object.freeze(finds), says: is.says, about: `${sizeSaid(heavy, giant)}. Its year is ${yearSaid(year)}.`,

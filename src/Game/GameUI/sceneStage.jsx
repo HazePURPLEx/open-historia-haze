@@ -15,6 +15,7 @@ import { wornInScenes } from "../../runtime/figureClothes.js";
 import { readWorldState } from "../../runtime/gameState.js";
 import { peopleOfHisLife } from "../../runtime/phoneTexts.js";
 import { makerReach } from "../../runtime/makerKeep.js";
+import { racesForMaker } from "../../runtime/raceTags.js";
 import { trulyLives } from "../../runtime/inPower/leaders.js";
 import { keepPortrait, photosForMaker, portraitsDrawn } from "../../runtime/personPhotos.js";
 import { getRuntimeValue } from "../../runtime/runtimeStore.js";
@@ -22,19 +23,20 @@ import { reduceMotionEnabled } from "../../runtime/mapSettings.js";
 import { PAST_THE_ROOM, wearIn, wideView } from "../../runtime/smallScenes.js";
 
 const VEIL = 320;
-export const SceneStage = ({ move = null, shown = true, him = null, her = null, others = [], place = "living" }) => {
+export const SceneStage = ({ move = null, shown = true, him = null, her = null, others = [], place = "living", dark = false }) => {
   const box = React.useRef(null), player = React.useRef(null), last = React.useRef("");
   const [state, setState] = React.useState("loading"), [there, setThere] = React.useState(false);
   React.useEffect(() => {
     let gone = false; const shut = sceneOpened();
     (async () => {
       try {
-        const [{ openPlayer }] = await Promise.all([import("../../SceneMaker/js/player.js"), roomsReady()]); if (gone) return;
+        const [{ openPlayer }] = await Promise.all([import("../../SceneMaker/js/player.js"), roomsReady(null, { dark })]); if (gone) return;
         const made = await openPlayer(box.current, { base: BASE, still: reduceMotionEnabled() }); if (gone) { made?.dispose(); return; }
         player.current = made; setState("ready");
       } catch (error) { console.warn("The scene's picture can't be shown here.", error); if (!gone) setState("none"); }
     })();
     return () => { gone = true; player.current?.dispose(); player.current = null; shut(); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `dark` is as it was when the picture was opened
   }, []);
   const people = JSON.stringify([him, her, others]);
   React.useEffect(() => {
@@ -89,7 +91,7 @@ export const SceneMakerWindow = ({ you = "", here = null, only = "", checked = [
       // Whoever truly lived, and his own family, are in ordinary scenes: dressed, and nothing intimate (SceneMaker/js/page/ordinary.js).
       const kin = (name) => (barred(name) && !notInScenes(world, name, date, { ageOnly: true }) ? { name, his: true } : null), ordinary = (name) => trulyLives(world, name) || kin(name);
       const portraits = only ? [] : await portraitsDrawn();
-      if (gone) return; made = await openMaker(root, { base: BASE, reach: makerReach, photos: photosForMaker, portraits, real: (name) => (only === "portrait" ? trulyLives(world, name) : ordinary(name)), barred, portrait: only === "portrait" ? { keep: keepPortrait } : null, you, ...begins.current, wearing: only === "portrait" ? null : wornInScenes(normalizeCharacter(world?.character)), known: peopleOfHisLife(world).map((person) => person.name).filter((name) => ordinary(name) || !barred(name)), ask: { described: (name) => describedOnCard(world, name), send: describeSomebody, askFor, readPerson, rules: () => [soundRules(world?.makerRules), generationBlock(world)].filter(Boolean).join("\n\n") }, back: { label: "Back to the game", go: () => close.current() } }); if (gone) made?.dispose(); else if (first.current) void made?.page?.app.open(first.current); else if (begins.current.here?.her?.[0]?.away) made?.page?.app.openTool("people", { who: "him" }); })().catch((error) => { console.warn("The scene maker can't open here.", error); if (!gone) setFailed(true); });
+      if (gone) return; made = await openMaker(root, { base: BASE, reach: makerReach, photos: photosForMaker, portraits, races: racesForMaker(), real: (name) => (only === "portrait" ? trulyLives(world, name) : ordinary(name)), barred, portrait: only === "portrait" ? { keep: keepPortrait } : null, you, ...begins.current, wearing: only === "portrait" ? null : wornInScenes(normalizeCharacter(world?.character)), known: peopleOfHisLife(world).map((person) => person.name).filter((name) => ordinary(name) || !barred(name)), ask: { described: (name) => describedOnCard(world, name), send: describeSomebody, askFor, readPerson, rules: () => [soundRules(world?.makerRules), generationBlock(world)].filter(Boolean).join("\n\n") }, back: { label: "Back to the game", go: () => close.current() } }); if (gone) made?.dispose(); else if (first.current) void made?.page?.app.open(first.current); else if (begins.current.here?.her?.[0]?.away) made?.page?.app.openTool("people", { who: "him" }); })().catch((error) => { console.warn("The scene maker can't open here.", error); if (!gone) setFailed(true); });
     return () => { gone = true; made?.dispose(); closed(); };
   }, []);
   return createPortal(<div className="oh-maker" role="dialog" aria-modal="true" aria-label="Scene maker"><style>{".oh-maker{position:fixed;inset:0;z-index:10060;background:#1a1714}.oh-maker>.maker{position:absolute;inset:0}.oh-maker-none{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;padding:20px;text-align:center;background:#1a1714;color:#f4f1ea;font:16px/1.5 Inter,system-ui,sans-serif}.oh-maker-none p{margin:0;max-width:34ch}"}</style>

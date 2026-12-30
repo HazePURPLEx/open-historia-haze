@@ -3,7 +3,7 @@
 // Asked before it can be pressed, by the scene's own check (sceneGate.js), so the two can't disagree: whoever is Adult or Ageless by their mark there, and
 // nobody else (his word, 2026-12-25 and 2026-12-27). The maker holds a man and a woman; the seat that isn't theirs is empty (`away`).
 import { ageOn } from "./ages.js";
-import { findPerson, plainName } from "./circle.js";
+import { findPerson, plainName, withPerson } from "./circle.js";
 import { bornInPower } from "./inPower/born.js";
 import { inPowerNamed, inPowerWhere, realPolitician } from "./inPower/index.js";
 import { officeOf, trulyLives } from "./inPower/leaders.js";
@@ -65,6 +65,12 @@ export const describedOnCard = (world, name) => {
 export const drawnAs = (made, name, { hers = false } = {}) => {
   const was = savedAs(made, name);
   return was?.who || (hers ? "her" : "") || supplierNamed(name)?.who || "";
+};
+// The player's own answer to "a woman or a man?", kept on their card, so that it is asked once: "" where nobody was asked.
+export const drawnOnCard = (world, name) => findPerson(world?.circle, name, { loose: false })?.drawn || "";
+export const withDrawn = (world, name, drawn) => {
+  const card = findPerson(world?.circle, name, { loose: false });
+  return card && (drawn === "her" || drawn === "him") ? { ...world, circle: withPerson(world.circle, { ...card, drawn }) } : world;
 };
 // What the maker begins with (sceneMoves.js hereNow gives how they look): only them.
 export const aloneIn = (here, who) => (who === "him" ? { him: here.him, her: [{ away: true }] } : { him: { away: true }, her: list(here.her).slice(0, 1) });

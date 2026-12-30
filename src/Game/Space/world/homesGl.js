@@ -94,24 +94,27 @@ export const HOMES = Object.freeze({
         sum+=left*its*cover;left*=1.-cover;}
       o=sum;whole=r<1.?1.-left*st(.999,.80,r)*.35:0.;if(r>=1.)o=cold*exp(-(r-1.)/.035)*.05;}` },
   // The home of the Hurn: rust, wind, and canyons as deep as mountains are high. Five houses, and each has cut its hold into the rock.
-  14: { reach: 1.16, head: SQUARES + `
+  14: { reach: 1.16, head: UNTURNED + `
     // (Lamps, a few points of the screen each however near he is.)
-    float lamps_(vec3 w){float e_=log2(R/2.4),f=floor(e_),a=st(.70,.90,n3(w*exp2(f)+3.)),b=st(.70,.90,n3(w*exp2(f+1.)+3.));return mix(a,b,fract(e_));}
-    float canyon(vec3 w,int o_){vec3 b=w+(vec3(fbm(w*2.1,5),fbm(w*2.1+9.,5),fbm(w*2.1+17.,5))-.5)*.62;return ridge(b*1.45+3.,o_)*.66+ridge(b*4.3+1.,o_)*.34;}
-    // (How high it stands: tableland, cut down in steps to the floor, and on the steps the holds: towers and walls, shoulder to shoulder.)
-    float land_(vec3 w,int o_,out float cut_,out float hold_,out vec4 sq,out vec3 its){float c0=canyon(w,o_);cut_=st(.655,.80,c0);float gully=ridge(w*17.+4.,o_),steps_=cut_*4.+(gully-.6)*.9*cut_*(1.-cut_)*4.,s=clamp((floor(steps_)+st(.30,1.,fract(steps_)))/4.,0.,1.);float h_=fbm(w*9.,o_)*.22+(gully-.6)*.16*(1.-cut_*.7)-s;
-      sq=square(w,34.,4,.5,its);float where_=st(.02,.10,cut_)*st(.86,.62,cut_)*st(.47,.53,fbm(w*4.2+13.,3));hold_=where_*step(.22,its.z);h_+=hold_*(.12+.62*its.y*its.y+.35*step(.93,its.x));return h_;}`, ground: `
-    float cut_,hold_;vec3 its,k0;vec4 sq,q0;float h0=land_(wp,6,cut_,hold_,sq,its),e_=max(.0016,1.1/R),px=1./R;vec3 sunw=unturned(SUN),t1=normalize(cross(wp,vec3(.1,1.,.2))),t2=cross(wp,t1);float ca,cb;float hx=land_(normalize(wp+t1*e_),6,ca,cb,q0,k0)-h0,hy=land_(normalize(wp+t2*e_),6,ca,cb,q0,k0)-h0;
-    vec3 nw=normalize(wp-(t1*hx+t2*hy)/e_*.021);vec3 toSun=normalize(sunw-wp*dot(sunw,wp));float slope=max(.06,dot(wp,sunw))/max(.10,length(sunw-wp*dot(sunw,wp))),shade=1.;for(int i=1;i<10;i++){float away=.0026*float(i)*(1.+float(i)*.24);float ht=land_(normalize(wp+toSun*away),4,ca,cb,q0,k0);shade=min(shade,1.-st(.02,.14,ht-h0-away*slope*28.));}
+    float lamps_(vec3 w){float e_=log2(R/1.5),f=floor(e_),a=st(.80,.93,n3(w*exp2(f)+3.)),b=st(.80,.93,n3(w*exp2(f+1.)+3.));return mix(a,b,fract(e_));}
+    float canyon(vec3 w,int o_){vec3 b=w+(vec3(fbm(w*2.1,5),fbm(w*2.1+9.,5),fbm(w*2.1+17.,5))-.5)*.62+(vec3(fbm(w*13.+1.,2),fbm(w*13.+8.,2),fbm(w*13.+15.,2))-.5)*.075;return ridge(b*1.45+3.,o_)*.66+ridge(b*4.3+1.,o_)*.34;}
+    // (How high it stands: tableland, cut down in steps to the floor. hold_: how much of a town lies there: they keep to the rims and the upper steps, and break up into spots at their edges.)
+    float land_(vec3 w,int o_,out float cut_,out float hold_){float c0=canyon(w,o_);cut_=st(.655,.80,c0);float gully=ridge(w*17.+4.,o_),steps_=cut_*4.+(gully-.6)*.9*cut_*(1.-cut_)*4.,s=clamp((floor(steps_)+st(.30,1.,fract(steps_)))/4.,0.,1.);float h_=fbm(w*9.,o_)*.22+(gully-.6)*.16*(1.-cut_*.7)-s;
+      hold_=st(.03,.12,cut_)*st(.62,.30,cut_)*st(.51,.60,fbm(w*21.+13.,4));if(hold_>0.)hold_*=st(.44,.62,hold_*.30+.70*fbm(w*150.+3.,o_));return h_;}`, ground: `
+    float cut_,hold_;float h0=land_(wp,6,cut_,hold_),e_=max(.0016,1.1/R);vec3 sunw=unturned(SUN),t1=normalize(cross(wp,vec3(.1,1.,.2))),t2=cross(wp,t1);float ca,cb;float hx=land_(normalize(wp+t1*e_),6,ca,cb)-h0,hy=land_(normalize(wp+t2*e_),6,ca,cb)-h0;
+    vec3 nw=normalize(wp-(t1*hx+t2*hy)/e_*.021);vec3 toSun=normalize(sunw-wp*dot(sunw,wp));float slope=max(.06,dot(wp,sunw))/max(.10,length(sunw-wp*dot(sunw,wp))),shade=1.;for(int i=1;i<10;i++){float away=.0026*float(i)*(1.+float(i)*.24);float ht=land_(normalize(wp+toSun*away),4,ca,cb);shade=min(shade,1.-st(.02,.14,ht-h0-away*slope*28.));}
     float layer=.5+.5*sin(h0*34.+fbm(wp*6.,3)*4.);vec3 rust=mix(vec3(.24,.058,.022),vec3(.47,.165,.062),fbm(wp*4.+2.,6));rust=mix(rust,vec3(.085,.026,.018),st(.46,.66,fbm(wp*2.6+31.,6))*.9);rust=mix(rust,vec3(.58,.31,.16),st(.60,.80,fbm(vec3(wp.x*5.,wp.y*15.,wp.z*5.)+(n2-.5)*2.,5))*.40);
     vec3 wallrock=mix(vec3(.12,.036,.022),vec3(.42,.19,.105),layer*.6+.4*n1);col=mix(rust,wallrock,st(.04,.25,cut_));col=mix(col,mix(vec3(.060,.022,.015),vec3(.20,.075,.035),fbm(wp*30.,4)),st(.70,.98,cut_)*.95);col*=.70+.6*n1;
-    // (Black stone, and on the roofs the lacquer of the house whose hold it is: five of them, each in its own part of the world.)
-    float whose=hs(ivec3(floor(wp*1.5+20.)));vec3 house=whose<.3?vec3(.30,.014,.012):whose<.5?vec3(.27,.16,.02):whose<.7?vec3(.015,.085,.075):whose<.85?vec3(.26,.235,.20):vec3(.03,.055,.11);
-    vec3 stone=mix(vec3(.030,.022,.020),vec3(.125,.088,.070),its.y*.5+.5*n1);stone=mix(stone,house,step(.70,its.z)*.8);col=mix(col,stone*(1.-.5*st(px*1.4,0.,sq.y)),hold_*.94);ex=0.;shine=0.;`,
+    // (Nearer by: the lesser canyons between the great ones, hundreds of them, each with a dark side and a light one.)
+    float lesser=0.;for(int i=0;i<3;i++){float s=i==0?150.:i==1?560.:2300.,k=st(1.6,6.,R/s);if(k<=0.)break;vec3 w=wp*s+(n2-.5)*2.;float a=fbm(w+5.,4)-.5,b=fbm(w+5.+toSun*.10,4)-.5,in_=st(.062,.022,abs(a))*st(.42,.54,fbm(wp*s*.16+7.,3));lesser=max(lesser,in_*k);col*=1.+k*in_*clamp((abs(b)-abs(a))*14.,-.55,.55);}
+    col=mix(col,col*vec3(.50,.40,.38),lesser*.8);
+    // (Towns of black stone, from here no more than soot along the rims; low down one sees that it is roofs, with lanes between.)
+    float soot=.62+.5*fbm(wp*170.+9.,4),built=0.;vec3 stone=mix(vec3(.040,.026,.022),vec3(.105,.062,.046),fbm(wp*320.,3));if(hold_>.02){float s=5200.,k=st(3.,9.,R/s);if(k>0.){vec3 its;vec2 c1=cell(wp*s,its);built=k;stone*=mix(1.,(.55+1.1*its.x)*mix(.45,1.,st(.02,.16,c1.y-c1.x)),k);}}
+    col=mix(col,stone,clamp(hold_*soot*1.15,0.,.9));ex=0.;shine=0.;`,
     light: `
     {float m1=dot(nw,sunw);o=col*(li*max(0.,m1)*st(-.05,.1,mu)*mix(.05,1.,shade)+vec3(.05,.022,.012)*dl);float storm=st(.55,.76,fbm(vec3(wp.x*2.4,wp.y*6.5,wp.z*2.4)+vec3(drift*3.,0.,0.)+(n2-.5)*.7,6))*st(.75,.25,abs(wp.y+.1));o=mix(o,vec3(.60,.29,.145)*li*max(0.,mu),storm*.45);
-    float late=st(.14,-.10,mu),busy=.25+1.3*st(.42,.66,fbm(wp*20.,4));vec3 fire=vec3(1.,.42,.11);float lamps=hold_*(lamps_(wp)*2.4*busy+st(px*1.6,0.,sq.y)*.30*busy+.03+step(.965,its.x)*1.1);
-    o+=fire*lamps*(late*1.15+.07)*(1.-storm*.7);
+    float late=st(.14,-.10,mu),busy=.25+1.3*st(.42,.66,fbm(wp*20.,4));vec3 fire=vec3(1.,.42,.11);float many=st(.40,.66,fbm(wp*110.+4.,4))*busy,lamps=hold_*(lamps_(wp)*2.6*many+.016*many*many*hold_);
+    o+=fire*lamps*(late*1.15+.012)*(1.-storm*.7);
     // (On the floors of the deepest canyons the forges never go out.)
     float forge=st(.93,1.,cut_)*st(.55,.70,fbm(wp*8.+5.,4));o+=(vec3(1.,.22,.04)*forge*(.22+1.5*st(.80,.95,ridge(wp*40.+n1,3))))*(late*.8+.14);}`, end: "" },
   // The home of the Liss: one warm sea no deeper than a tree is high, with reefs, sand and gardens in it, towns on stilts, and a ring of docks as thin as a thread.
@@ -165,21 +168,27 @@ export const HOMES = Object.freeze({
   // The home of the Ouranth: a star that is nearly out, and round it the shell they were building when they fell asleep. Half of it is there.
   17: { reach: 1.5, head: TRIANGLES + `
     float built_(vec3 c){float side=dot(c,normalize(vec3(-.52,.30,.10)));return side+.42*(fbm(c*2.3+4.,4)-.5)+.10*(hs(ivec3(round(c*500.)))-.5);}
-    vec4 plate_(vec3 w,float px){vec4 t=triangle(w,15.);float b=built_(t.xyz),there=step(-.05,b),frame=step(-.30,b);float open_=step(.93,hs(ivec3(round(t.xyz*500.))+7));vec4 big=triangle(w,3.);float beam=st(.0060+px,.0060,big.w)*step(-.55,built_(big.xyz)+.25*(fbm(w*3.,3)-.5)),thin=st(.0016+px,.0016,t.w)*frame;float full=there*(1.-open_)*st(.0012,.0012+px,t.w);return vec4(max(full,max(beam,thin*.9)),t.w,hs(ivec3(round(t.xyz*500.))+3),beam);}`,
+    vec4 plate_(vec3 w,float px){vec4 t=triangle(w,15.);float b=built_(t.xyz),there=step(-.05,b),frame=step(-.30,b);float open_=step(.93,hs(ivec3(round(t.xyz*500.))+7));vec4 big=triangle(w,3.);float beam=st(.0060+px,.0060,big.w)*step(-.55,built_(big.xyz)+.25*(fbm(w*3.,3)-.5)),thin=st(.0016+px,.0016,t.w)*frame;float full=there*(1.-open_)*st(.0012,.0012+px,t.w),tone_=hs(ivec3(round(t.xyz*500.))+3);
+      // (Near by the great beams are girders: a rail on either side and one along the middle, struts between them, and plates over part of it.)
+      float all_=beam,close_=st(.0034,.0012,px);if(beam>.01&&close_>0.){vec4 m=triangle(w,130.);float rail=max(st(.0044-px,.0044,big.w),st(.0011+px,.0011,big.w)),strut=st(.0006+px,.0006,m.w)*.9,luck=hs(ivec3(round(m.xyz*5000.))+9),shut=step(.44,luck)*st(.0002,.0002+px,m.w);tone_=mix(tone_,max(rail*.75,shut*(.28+.34*luck)),close_*all_);beam*=mix(1.,max(rail,max(strut,shut)),close_);}
+      return vec4(max(full,max(beam,thin*.9)),t.w,tone_,all_);}`,
     ground: "", light: "", end: `
     {o=vec3(0.);whole=0.;float px=1./R,left=1.,core=.40;vec3 sum=vec3(0.),ember=vec3(1.5,.50,.12);vec3 cool=vec3(.34,.42,.52);
-      // Hoops, one in the other, that once turned.
-      for(int i=0;i<8;i++){bool front=i<4;int k_=front?i:7-i;if(i==4&&r<core){vec3 v=vec3(p,sqrt(core*core-r2))/core,w=own(v);float m=fbm(w*4.+drift*3.,6),vein=st(.80,.97,ridge(w*3.4+m+drift*2.,5)),gr=fbm(w*22.,4);vec3 s=mix(vec3(.24,.040,.010),vec3(1.05,.30,.06),st(.35,.72,m))*(.7+.6*gr);s+=vec3(2.4,1.35,.45)*vein;s*=.42+.70*v.z;sum+=left*s;left=0.;whole=1.;break;}
-        if(k_==0||k_==1){float rr=k_==0?1.:.86;if(r>=rr)continue;float zz=sqrt(rr*rr-r2)*(front?1.:-1.);vec3 v=vec3(p,zz)/rr,w=own(v);float pw=px/max(.16,abs(v.z))/rr;vec4 s=vec4(0.);if(k_==0)s=plate_(w,pw);else{float lat=dot(w,normalize(vec3(.35,.92,.15)));float b=abs(fract(lat*3.5+.5)-.5)/3.5;s=vec4(st(.012+pw,.012,b)*step(-.30,dot(w,vec3(-.5,.2,.3))+.3*fbm(w*2.,3)-.1),.02,.5,1.);}
+      // Hoops, one in the other, that once turned. (Of none of it is anything seen that lies behind him: when he comes down on it and looks up, his sky is black.)
+      for(int i=0;i<8;i++){bool front=i<4;int k_=front?i:7-i;if(i==4&&r<core&&sqrt(core*core-r2)<EYE){vec3 v=vec3(p,sqrt(core*core-r2))/core,w=own(v);float m=fbm(w*4.+drift*3.,6),vein=st(.80,.97,ridge(w*3.4+m+drift*2.,5)),gr=fbm(w*22.,4);vec3 s=mix(vec3(.24,.040,.010),vec3(1.05,.30,.06),st(.35,.72,m))*(.7+.6*gr);s+=vec3(2.4,1.35,.45)*vein;s*=.42+.70*v.z;sum+=left*s;left=0.;whole=1.;break;}
+        if(k_==0||k_==1){float rr=k_==0?1.:.86;if(r>=rr)continue;float zz=sqrt(rr*rr-r2)*(front?1.:-1.);if(zz>EYE)continue;vec3 v=vec3(p,zz)/rr,w=own(v);float pw=px/max(.16,abs(v.z))/rr;vec4 s=vec4(0.);if(k_==0)s=plate_(w,pw);else{float lat=dot(w,normalize(vec3(.35,.92,.15)));float b=abs(fract(lat*3.5+.5)-.5)/3.5;s=vec4(st(.012+pw,.012,b)*step(-.30,dot(w,vec3(-.5,.2,.3))+.3*fbm(w*2.,3)-.1),.02,.5,1.);}
           float cover=s.x*clamp((rr-r)*R,0.,1.);if(cover<.002)continue;vec3 slate=mix(vec3(.030,.034,.040),vec3(.105,.115,.130),s.z)*(.75+.5*fbm(w*26.,4));float seam=st(pw*2.2,pw*.4,s.y)*(1.-s.w),rough=fbm(w*70.,3);vec3 its;
           if(front){float m0=max(0.,dot(v,SUN));vec3 hv=normalize(SUN+vec3(0.,0.,1.));its=slate*(1.-.6*seam)*(vec3(1.15,1.2,1.3)*m0+.016)*(.7+.6*rough)+cool*pow(max(0.,dot(normalize(v+(vec3(s.z,rough,s.z*.5)-.5)*.10),hv)),34.)*.22*(1.-seam);its+=ember*st(.020,.0,abs(s.y-.0))*.0;}
           // (From inside it is lit by the star, and only by it.)
           else its=slate*ember*(k_==0?4.2:5.)*(.35+.65*rough)*(1.-.55*seam)*(.55+.45*abs(v.z));
           sum+=left*its*cover;left*=1.-cover;}
-        else{float f=float(k_);vec3 ax=normalize(k_==2?vec3(.30,.80,.52):vec3(-.55,.62,.45)),nv=seen(ax);float t=-(nv.x*p.x+nv.y*p.y)/nv.z;if((t>0.)!=front)continue;vec3 q=vec3(p,t);float d=length(q),rr=k_==2?.70:.56;float pw=px/max(.12,abs(nv.z));float cover=st(.020+pw,.020,abs(d-rr));if(cover<.002)continue;float edge_=st(.0,.02,.02-abs(d-rr));vec3 its=vec3(.055,.060,.068)*(ember*1.5+vec3(1.)*max(0.,.3+.5*dot(normalize(q),SUN))*.6)*(.6+.8*n3(own(q)*60.))+ember*.06*(1.-edge_);sum+=left*its*cover;left*=1.-cover;}}
-      sum+=ember*left*(exp(-max(0.,r-core)*9.)*.42+exp(-max(0.,r-core)*3.)*.09);
-      // (A few hoops outside, broken off where the work stopped, and what drifts there still.)
-      for(int i=0;i<3;i++){float f=float(i);vec3 ax=normalize(i==0?vec3(.20,.95,-.18):i==1?vec3(-.72,.60,.32):vec3(.60,.70,.38)),nv=seen(ax);float t=-(nv.x*p.x+nv.y*p.y)/nv.z;vec3 q=vec3(p,t),w=own(q);float d=length(q),rr=1.12+.13*f;bool hid=r<1.&&t<0.;float pw=px/max(.10,abs(nv.z));vec3 e1=normalize(cross(ax,vec3(1.,0.,.3))),e2_=cross(ax,e1);float a=atan(dot(w,e2_),dot(w,e1));float there=st(.01,.0,a-(1.4+f*.6))+st(-.01,.0,a-(2.6+f*.1));there=min(1.,there);
-        float cover=st(.0055+pw,.0055,abs(d-rr))*there*(hid?left:1.);if(cover<.002)continue;float m0=.30+.70*max(0.,dot(normalize(q),SUN));vec3 its=vec3(.11,.12,.135)*m0*(.6+.8*hs(ivec3(int(a*60.),i,3)));sum=mix(sum,its,cover);if(!hid)left*=1.-cover;else left*=1.-cover;}
+        else{float f=float(k_);vec3 ax=normalize(k_==2?vec3(.30,.80,.52):vec3(-.55,.62,.45)),nv=seen(ax);float t=-(nv.x*p.x+nv.y*p.y)/nv.z;if((t>0.)!=front||t>EYE)continue;vec3 q=vec3(p,t);float d=length(q),rr=k_==2?.70:.56;float pw=px/max(.12,abs(nv.z));float cover=st(.020+pw,.020,abs(d-rr));if(cover<.002)continue;float edge_=st(.0,.02,.02-abs(d-rr));vec3 its=vec3(.055,.060,.068)*(ember*1.5+vec3(1.)*max(0.,.3+.5*dot(normalize(q),SUN))*.6)*(.6+.8*n3(own(q)*60.))+ember*.06*(1.-edge_);sum+=left*its*cover;left*=1.-cover;}}
+      // (The star's own light in the dust round it; none of it when he stands on the shell and looks away from the star.)
+      sum+=ember*left*(exp(-max(0.,r-core)*9.)*.42+exp(-max(0.,r-core)*3.)*.09)*smoothstep(0.,.35,EYE);
+      // (A few hoops outside, broken off where the work stopped, and what drifts there still. Too near to be drawn so simply for a ship low over the shell.)
+      for(int i=0;i<3;i++){float f=float(i);vec3 ax=normalize(i==0?vec3(.20,.95,-.18):i==1?vec3(-.72,.60,.32):vec3(.60,.70,.38)),nv=seen(ax);float t=-(nv.x*p.x+nv.y*p.y)/nv.z;vec3 q=vec3(p,t),w=own(q);float d=length(q),rr=1.12+.13*f;bool hid=r<1.&&t<0.;float pw=px/max(.10,abs(nv.z));vec3 e1=normalize(cross(ax,vec3(1.,0.,.3))),e2_=cross(ax,e1);float a=atan(dot(w,e2_),dot(w,e1));float done_=max(1.4+f*.6-a,a-2.6-f*.1);if(done_<0.||t>EYE)continue;
+        // (Two beams with struts between, plated where the work was furthest: towards its ends the plates get fewer, then the struts, and one beam runs out before the other.)
+        float e_=(d-rr)/.0065,c_=a*150.,side_=step(0.,e_),near_=st(.6,.15,pw/.0065);ivec3 c0=ivec3(int(floor(c_)),i,3);float beam=st(1.+pw/.0065,1.,abs(e_))*st(.62-pw/.0065,.62,abs(e_))*step(.10*hs(ivec3(int(side_),i,8)),done_),strut=st(.30,.16,abs(abs(fract(c_*.5)*2.-1.)*2.-1.-e_))*step(abs(e_),1.)*step(.06+.30*hs(c0+1),done_),plated=step(abs(e_),1.)*step(.15+.9*hs(c0),done_);
+        float cover=max(plated,mix(.45*step(abs(e_),1.+pw/.0065)*step(.1,done_),max(beam,strut*.9),near_))*smoothstep(0.,.35,EYE)*(hid?left:1.);if(cover<.002)continue;float m0=.30+.70*max(0.,dot(normalize(q),SUN));vec3 its=vec3(.085,.095,.11)*m0*(.55+.9*fbm(vec3(a*38.,e_*1.5,f*7.),4))*mix(1.,.72+.28*st(.0,.08,min(fract(c_),1.-fract(c_))),near_*plated);its*=mix(.62,1.,plated)*(.86+.28*hs(c0+5));its*=mix(1.,.45+.55*st(.0,.10,min(1.-abs(e_),min(fract(c_),1.-fract(c_))*1.1)),near_*plated);its+=ember*(.018+.16*exp(-(1.+e_)*5.))*(.6+.5*fbm(vec3(a*90.,e_*2.,f),3));sum=mix(sum,its,cover);left*=1.-cover;}
       o=sum;whole=r<1.5?max(whole,1.-left):0.;}` },
 });

@@ -3,12 +3,17 @@
 // lands wherever a world has no map of them cut beforehand: ask lands.js, and not this. The Moon's are the game's own named sites (spaceSites.js), each good for what is
 // known of it: ice at the poles, light that hardly ever goes at the rims of the south pole. The Sun's other worlds have places that are really there too, of the
 // giants on the moon he lands on. A world round another star is looked over for them (madeGround.js). Pure.
+import { GLASS, GLASS_LANDS } from "./glassWorld.js";
 import { SPACE_SITES } from "../../spaceSites.js";
 import { placeAt } from "../places.js";
 import { LAND_DIALS } from "./dials.js";
 import { sameDice } from "./galaxyShape.js";
+import { LILY_COAST, LILY_SEA } from "./lilyWorld.js";
 import { madeGround, seaLevel, seedOf } from "./madeGround.js";
 import { NOVA } from "./novaWorld.js";
+import { SPRINGS, SPRINGS_LANDS } from "./springsWorld.js";
+import { SULPHUR, SULPHUR_LANDS } from "./sulphurMoon.js";
+import { REEF, REEF_SHORE } from "./reefWorld.js";
 
 // `what`: the district that does a quarter more there.
 export const GOODS = Object.freeze({
@@ -30,6 +35,9 @@ const KNOWN = Object.freeze({
 // [name, east, north, good, near], the first where a ship comes down that was told no more than the world. The names are
 // real ones. Where most of them are was looked up, and the rest is only near enough for a map. Of Venus it is what lies under a city in the clouds; of Nova Prime they are made up, on its own map.
 const PLACED = Object.freeze({
+  [GLASS]: GLASS_LANDS,
+  [SPRINGS]: SPRINGS_LANDS,
+  [SULPHUR]: SULPHUR_LANDS,
   mercury: [["Prokofiev", 63.7, 86, "ice", "crater"], ["Caloris", 162, 31.7, "metal", "plain"], ["Suisei", -147.8, 60.9, "flat", "plain"], ["Borealis", 32.6, 64, "flat", "ice"], ["Kuiper", -31.2, -11.3, "sun", "crater"], ["Beagle", 100.8, -3.2, "sun", "canyon"], ["Discovery", -37.2, -54.7, "view", "canyon"], ["Rembrandt", 87.8, -32.9, "metal", "crater"], ["Beethoven", -123.9, -20.8, "sun", "crater"], ["Tolstoj", -163.5, -16.3, "flat", "crater"], ["Raditladi", 119, 27, "view", "mountain"], ["Rachmaninoff", 57.6, 27.6, "metal", "crater"], ["Debussy", 12.5, -33.9, "view", "crater"], ["Vivaldi", -85.9, 13.8, "flat", "crater"], ["Chao Meng-Fu", -132, -86, "ice", "ice"]],
   venus: [["Aphrodite", 104.8, -5.8, "sun", "mountain"], ["Ishtar", 3.3, 67, "view", "mountain"], ["Atla", -159.9, 9.2, "metal", "mountain"], ["Beta", -77.2, 25.3, "metal", "mountain"], ["Phoebe", -77.2, -6, "view", "canyon"], ["Themis", -75.8, -37.4, "sun", "mountain"], ["Eistla", 21.5, 10.5, "sun", "mountain"], ["Alpha", 1.3, -25.5, "cloud", "mountain"], ["Lada", 20, -60, "metal", "canyon"], ["Guinevere", -35, 21.9, "flat", "plain"], ["Niobe", 112.3, 21, "flat", "plain"], ["Atalanta", 165.8, 45.6, "flat", "plain"], ["Aino", 94.5, -40.5, "cloud", "plain"], ["Kawelu", -113.5, 32.8, "view", "canyon"], ["Helen", -96.1, -60, "cloud", "plain"]],
   ceres: [["Occator", -120.7, 19.8, "metal", "crater"], ["Ahuna", -43.8, -10.5, "view", "mountain"], ["Juling", 168.5, -35.9, "ice", "ice"], ["Kerwan", 124, -10.8, "flat", "plain"], ["Haulani", 10.8, 5.8, "sun", "crater"]],
@@ -44,7 +52,8 @@ const PLACED = Object.freeze({
     ["The scattered islands", -118, 50, "view", "shore"], ["The twin islands", -116, 28, "sun", "shore"], ["The high lakes", 58, 31, "ice", "mountain"], ["The long coast", 82, -12, "sun", "shore"], ["The great forest", 50, -57, "flat", "plain"], ["The roof of the world", 57, -40, "ice", "mountain"], ["The long ridge", 58, -12, "metal", "mountain"], ["The sunset cape", 36, 15, "sun", "shore"], ["The wide plain", 85, 50, "flat", "plain"], ["The copper hills", 98, 33, "metal", "mountain"],
     ["The cold coast", 122, 55, "view", "shore"], ["The long arm", 127, 36, "sun", "shore"], ["The thousand bays", 62, 12, "flat", "shore"], ["The southern arm", 95, -36, "view", "shore"], ["The low hills", 22, -42, "metal", "plain"], ["The sleeping giant", -168, -52, "ice", "mountain"], ["The far coast", 177, -35, "flat", "shore"], ["The sunrise hills", -172, -12, "sun", "mountain"], ["The quiet land", -143, -40, "view", "shore"], ["The lone isle", 160, 10, "metal", "shore"]],
 });
-const slug = (name) => name.toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+/** The id of a place by its name. */
+export const slug = (name) => name.toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 const spot = (name, lng, lat, good, near, named) => Object.freeze({ id: slug(name), name, good, near, named, lng, lat });
 
 // --- Those of a made world ----------------------------------------------------------------------------------------------------------------------------
@@ -81,10 +90,11 @@ const lookedOver = (place) => {
     if (!kind) { room *= 0.7; continue; } had[kind] += 1; taken.push(best(free.filter((one) => one.near === kind)));
   }
   const names = Object.fromEntries(NEAR.map((key) => [key, key === "ice" ? [...CALLED.ice] : CALLED[key].map((name) => [dice(), name]).sort((a, b) => a[0] - b[0]).map(([, name]) => name)])), met = Object.fromEntries(NEAR.map((key) => [key, 0]));
-  return taken.map(({ near, lng, lat }, at) => {
+  const all_ = taken.map(({ near, lng, lat }, at) => {
     const left = names[near], name = !at ? place.lands : near === "ice" ? left.splice(Math.max(0, left.indexOf(lat > 0 ? "The north ice" : "The south ice")), 1)[0] : left.shift(), goods = GOOD_FOR[near].filter((key) => place.kind !== "lava" || (key !== "flat" && key !== "ice")), good = !at ? place.good : goods[met[near] % goods.length]; if (at || good === goods[0]) met[near] += 1;
+    if (!at && place.key === LILY_SEA) return spot(name, ...LILY_COAST, good, near, false);
     return spot(name, Math.round(lng * 10) / 10, Math.round(lat * 10) / 10, good, near, false);
-  });
+  }); return place.key === REEF ? all_.map((one, at) => (at ? one : Object.freeze({ ...one, id: REEF_SHORE }))) : all_;
 };
 
 // --- What the others ask --------------------------------------------------------------------------------------------------------------------------------
@@ -92,7 +102,7 @@ const NONE = Object.freeze([]), found = new Map();
 export const spotsOn = (place) => {
   if (found.has(place)) return found.get(place);
   const it = place === "orbit" ? null : placeAt(place); if (!it) return NONE;
-  const all = Object.freeze(SPACE_SITES[place] ? SPACE_SITES[place].map(({ name, lng, lat }) => spot(name, lng, lat, ...KNOWN[name], true)) : PLACED[place] ? PLACED[place].map((one) => spot(...one, place !== NOVA)) : lookedOver(it));
+  const all = Object.freeze(SPACE_SITES[place] ? SPACE_SITES[place].map(({ name, lng, lat }) => spot(name, lng, lat, ...KNOWN[name], true)) : PLACED[place] ? PLACED[place].map((one) => spot(...one, place !== NOVA && place !== GLASS && place !== SPRINGS && place !== SULPHUR)) : lookedOver(it));
   if (found.size > 600) found.clear(); found.set(place, all); return all;
 };
 /** What the ground of a base or a colony is good for: as it was chosen, or as its site is known for. */

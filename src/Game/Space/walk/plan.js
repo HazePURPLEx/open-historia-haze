@@ -9,6 +9,8 @@ import { officeOn } from "../ground/offices.js";
 
 // A plot is 70 metres from its middle to a corner.
 export const ACROSS = 70, METRES = ACROSS / SIZE, FLOOR = 3.4, GROUND_FLOOR = 4.6, DOME = 0.8 * ACROSS, DOME_HIGH = 0.66 * ACROSS;
+/** The plots nobody has paved. */
+export const BARE = Object.freeze(["mine", "site", "camp"]);
 export const plotMiddle = (at) => { const { x, y } = middleOf(at, ACROSS); return { x, z: y }; };
 /** From the map's own measure (ground/land.js) to metres here, and back. */
 export const toMap = (x, z) => ({ x: x / METRES + MIDDLE.x, y: z / METRES + MIDDLE.y });
@@ -31,7 +33,7 @@ export const officeAt = (at, tall, domed = false) => { const it = officeOn(at, t
 /** Everything a walk is drawn from. `plots`: [{ at, what }]; `bars`: 0 to 1; `towers`: the middle has grown into a city (as ground/scene.js show). */
 export const cityOf = ({ plots, bars, towers = false }) => {
   const has = new Map(plots.map((one) => [one.at, one.what])), tall = tallOf(bars), roof = domeOf(bars), quarters = quartersOf(plots, { towers, tall, life: bars.life }), rows = plots.filter((one) => one.what === "homes").map((one) => ({ at: one.at, how: quarters.get(one.at) || { towers: false } })), only = (key) => rows.find(({ how }) => how[key])?.at ?? -1;
-  const homes = rows.flatMap(({ at, how }) => housesOn(at, { ...how, tall, domed: roof > 0.01 })), offices = rows.filter(({ how }) => how.towers && !how.nights && !how.blooms && !how.estates).flatMap(({ at }) => officeAt(at, tall, roof > 0.01) || []);
+  const homes = rows.flatMap(({ at, how }) => housesOn(at, { ...how, tall, domed: roof > 0.01 })), offices = rows.filter(({ how }) => how.towers && !how.great && !how.nights && !how.blooms && !how.estates).flatMap(({ at }) => officeAt(at, tall, roof > 0.01) || []);
   const domes = roof > 0.01 ? plots.filter((one) => DOMED.includes(one.what)).map((one) => ({ at: one.at, ...plotMiddle(one.at) })) : [], covered = new Set(domes.map((one) => one.at));
   // A way through from each dome to the next one, and a lock out to the street where there is none beside it.
   const ways = domes.flatMap(({ at, x, z }) => besidePlot(at).filter((to) => covered.has(to) && to > at).map((to) => { const b = plotMiddle(to); return { from: at, to, x: (x + b.x) / 2, z: (z + b.z) / 2, turn: Math.atan2(b.z - z, b.x - x) }; }));

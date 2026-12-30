@@ -5,13 +5,13 @@ import { v3 } from "../../../SceneMaker/js/move/math.js";
 import { Body, FY, LEG, SIZE } from "../../../SceneMaker/js/move/rig.js";
 import { newcomer } from "../../../SceneMaker/js/people/newcomer.js";
 import { loadPeople } from "../../../SceneMaker/js/people/people.js";
-import { between, falls, goes, lies } from "../arms/gait.js";
+import { between, buildOf, falls, goes, lies } from "../arms/gait.js";
 import { INSIDES, spotBy as spotIn } from "./plan.js";
 import { eases, folds, liesDown, sits, works } from "./poses.js";
 
 const to = v3(), row = () => new Float64Array(SIZE);
 // (Hung at 0, as arms/people.js has it: whole heads are drawn wrong far from there otherwise.)
-const hangFree = (person) => person.root.traverse((mesh) => { if (mesh.isSkinnedMesh) { mesh.bindMode = "detached"; mesh.matrixWorldAutoUpdate = false; mesh.matrixWorld.identity(); mesh.bindMatrixInverse.copy(mesh.bindMatrix).invert(); } if (mesh.isMesh) { mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; } });
+const hangFree = (person) => person.root.traverse((mesh) => { if (mesh.isSkinnedMesh) { mesh.bindMode = "detached"; mesh.matrixWorldAutoUpdate = false; mesh.matrixWorld.identity(); mesh.bindMatrixInverse.copy(mesh.bindMatrix).invert(); } if (mesh.isMesh) { mesh.castShadow = mesh.receiveShadow = !mesh.userData.clear; mesh.frustumCulled = false; } });
 const pose = (body, x) => { body.x.set(x); body.trunk(); for (let k = 0; k < 2; k += 1) { body.handGoal(to, k); body.arm(k, to); body.leg(k); } body.write(); };
 /** What somebody has on aboard, over what goes with their name: their job shows. */
 const WEARS = Object.freeze({
@@ -35,8 +35,8 @@ export const createCrew = ({ scene, base, inside = INSIDES.bastion }) => {
     all,
     /** Somebody comes aboard: { id, name, who: "her" | "him", age, from, job, own: how he made them himself, if he did: { shape, look } }. */
     async add(row_) {
-      from ??= await loadPeople({ base, light: false }); const { who, name, age, from: born = "", job, own = null } = row_, person = from.create(who); await person.settled; const made = own || newcomer(who, name, { age, from: born }); person.setShape(made.shape); await person.setLook(own ? made.look : wearsFor(made.look, job)); await person.settled; if (gone) { person.dispose(); return null; }
-      const group = new Group(), body = new Body(who).attach(person); group.add(person.root); scene.add(group); const view = { person, group, body, x: row(), next: row(), was: row(), part: 1, how: "", stand: body.stand, wide: Math.abs(body.l[0].wide), eyes: 1.6 }; all.set(row_.id, view); view.first = true;
+      from ??= await loadPeople({ base, light: false }); const { who, name, age, from: born = "", job, own = null } = row_, person = from.create(who); person.strides = true; await person.settled; const made = own || newcomer(who, name, { age, from: born }); person.setShape(made.shape); await person.setLook(own ? made.look : wearsFor(made.look, job)); await person.settled; if (gone) { person.dispose(); return null; }
+      const group = new Group(), body = new Body(who).attach(person); group.add(person.root); scene.add(group); const view = { person, group, body, x: row(), next: row(), was: row(), part: 1, how: "", ...buildOf(body), eyes: 1.6 }; all.set(row_.id, view); view.first = true;
       // (The maker takes legs that lie level for legs that sit, and lays a loose hem out over the lap. Whoever lies flat has none, and it hangs as when they stand.)
       const before = person.skeleton.before; person.skeleton.before = () => { before(); if (view.how.endsWith("sickbed") || view.how === "dead") for (const { lap } of [person.worn.top, person.worn.over].filter(Boolean)) lap?.value.setScalar(0); };
       person.setFace(FACES.fine); return view;

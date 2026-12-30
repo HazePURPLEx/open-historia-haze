@@ -4,7 +4,7 @@
 import { BufferAttribute, BufferGeometry, Color, ShapeUtils, Vector2 } from "three";
 
 // What a thing is made of: a number stuff.js knows.
-export const KIND = Object.freeze({ printed: 0, panel: 1, metal: 2, glass: 3, wall: 4, paving: 5, road: 6, grass: 7, lamp: 8, wood: 9, water: 10, shop: 11, trodden: 12, solar: 13, paint: 14, crop: 15, blue: 16, advert: 17, tinted: 18, sign: 19, cloth: 40 });
+export const KIND = Object.freeze({ printed: 0, panel: 1, metal: 2, glass: 3, wall: 4, paving: 5, road: 6, grass: 7, lamp: 8, wood: 9, water: 10, shop: 11, trodden: 12, solar: 13, paint: 14, crop: 15, blue: 16, advert: 17, tinted: 18, sign: 19, cloth: 40, office: 103, darkOffice: 116 });
 const colours = new Map(), rgb = (hex) => { if (!colours.has(hex)) colours.set(hex, new Color(hex)); return colours.get(hex); };
 
 /** The corners of a box with rounded edges, seen from above, going round so that the outside is on the same hand all the way: [[x, z], …]. */
@@ -19,15 +19,15 @@ export const builder = () => {
   const pos = [], nor = [], tint = [], stuff = [], index = [], holds = [];
   const point = (x, y, z, nx, ny, nz, c, kind, luck, u, v) => { pos.push(x, y, z); nor.push(nx, ny, nz); tint.push(c.r, c.g, c.b); stuff.push(kind, luck, u, v); return pos.length / 3 - 1; };
   const make = {
-    /** Walls round `line` from y0 up to y1. Round corners are smooth and sharp ones sharp. `inside`: seen from within. `open`: not closed, and then `whole` is the line nobody can stand inside of. */
-    walls(line, y0, y1, kind, hex, { luck = 0, inside = false, open = false, whole = null } = {}) {
+    /** Walls round `line` from y0 up to y1. Round corners are smooth and sharp ones sharp. `inside`: seen from within. `open`: not closed, and then `whole` is the line nobody can stand inside of. `lift`: so much higher lies what it is made of, for a pane whose storey begins elsewhere. */
+    walls(line, y0, y1, kind, hex, { luck = 0, inside = false, open = false, whole = null, lift = 0 } = {}) {
       if (whole) holds.push(whole); else if (!inside && !open && y0 < 0.5 && y1 > 1.9) holds.push(line); const c = rgb(hex), many = line.length, face = (n) => { const [ax, az] = line[n], [bx, bz] = line[(n + 1) % many], l = Math.hypot(bx - ax, bz - az) || 1; return [(bz - az) / l, -(bx - ax) / l, l]; };
       const faces = line.map((_, n) => face(n)), sign = inside ? -1 : 1; let u = 0;
       for (let n = 0; n < many - (open ? 1 : 0); n += 1) {
         const [nx, nz, long] = faces[n], before = faces[(n + many - 1) % many], after = faces[(n + 1) % many], soft = (o) => { if (o[0] * nx + o[1] * nz < 0.75) return [nx * sign, nz * sign]; const x = o[0] + nx, z = o[1] + nz, l = Math.hypot(x, z); return [(x / l) * sign, (z / l) * sign]; };
         const [ax, az] = line[n], [bx, bz] = line[(n + 1) % many], [p, q] = [soft(before), soft(after)];
         // (u runs the way cross(up, out) does, as the rooms behind the windows are worked out by.)
-        const a = point(ax, y0, az, p[0], 0, p[1], c, kind, luck, -u * sign, y0), b = point(bx, y0, bz, q[0], 0, q[1], c, kind, luck, -(u + long) * sign, y0), e = point(bx, y1, bz, q[0], 0, q[1], c, kind, luck, -(u + long) * sign, y1), f = point(ax, y1, az, p[0], 0, p[1], c, kind, luck, -u * sign, y1);
+        const a = point(ax, y0, az, p[0], 0, p[1], c, kind, luck, -u * sign, y0 + lift), b = point(bx, y0, bz, q[0], 0, q[1], c, kind, luck, -(u + long) * sign, y0 + lift), e = point(bx, y1, bz, q[0], 0, q[1], c, kind, luck, -(u + long) * sign, y1 + lift), f = point(ax, y1, az, p[0], 0, p[1], c, kind, luck, -u * sign, y1 + lift);
         if (inside) index.push(a, b, e, a, e, f); else index.push(a, e, b, a, f, e); u += long;
       }
       return make;
@@ -62,6 +62,8 @@ export const builder = () => {
       const c = rgb(hex), [a, b, , d] = corners, u = b.map((v, n) => v - a[n]), v = d.map((w, n) => w - a[n]), n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], l = Math.hypot(...n) || 1, U = Math.hypot(...u), W = Math.hypot(...v);
       for (const s of both ? [1, -1] : [1]) { const i = corners.map((p, k) => point(...p, ...n.map((w) => (w / l) * s), c, kind, luck, on ? on[k][0] : k === 1 || k === 2 ? U : 0, on ? on[k][1] : k > 1 ? W : 0)); if (s > 0) index.push(i[0], i[1], i[2], i[0], i[2], i[3]); else index.push(i[0], i[2], i[1], i[0], i[3], i[2]); } return make;
     },
+    /** Three corners with a normal each, as they come out of a file; u and v are where they lie, seen from the side they look to most. */
+    tri(corners, normals, kind, hex, luck = 0) { const c = rgb(hex), i = corners.map((p, k) => { const [nx, ny, nz] = normals[k], x = Math.abs(nx), y = Math.abs(ny), z = Math.abs(nz), l = Math.hypot(nx, ny, nz) || 1; return point(...p, nx / l, ny / l, nz / l, c, kind, luck, x > y && x > z ? p[2] : p[0], y > x && y > z ? p[2] : p[1]); }); index.push(...i); return make; },
     /** A lit picture without words on four corners (bottom left, bottom right, top right, top left, as one stands before it): `picture` 0 to 5, stuff.js draws them. */
     advert(corners, picture, hex) { const c = rgb(hex), [a, b, , d] = corners, u = b.map((v, n) => v - a[n]), v = d.map((w, n) => w - a[n]), n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], l = Math.hypot(...n) || 1, tall = Math.hypot(...v) / Math.hypot(...u), i = corners.map((p, k) => point(...p, ...n.map((w) => w / l), c, KIND.advert, picture + Math.min(0.99, tall / 16), k === 1 || k === 2 ? 1 : 0, k > 1 ? tall : 0)); index.push(i[0], i[1], i[2], i[0], i[2], i[3]); return make; },
     /** A bent sheet: `at(u, v)` gives a point, u and v from 0 to 1. `skin(u, v)`: its two numbers for stuff.js. `thick`: with an inner side that far behind it and an edge all round, `inner` what that is made of. */

@@ -161,7 +161,9 @@ test("the scene screen's wiring: its own task, the end filed with its own Undo, 
   const advisor = readFileSync(new URL("../Game/GameUI/advisor.jsx", import.meta.url), "utf8");
   assert.match(advisor, /flushSceneCompletion\(pendingSceneCompletion\)/);
   assert.match(advisor, /if \(hasBootstrapped && !loadFailed && activeThreadIdRef\.current === CHIEF_ADVISOR_THREAD\)/);
-  assert.match(advisor, /const sceneAsk = requestMode === "chat" && .*imagine.* && bedroomKept && !scene && activeThreadId === CHIEF_ADVISOR_THREAD \? readSceneIntent\(text, everyoneKnown\) : null;/);
+  assert.match(advisor, /const sceneAsk = requestMode === "chat" && bedroomKept && !scene && activeThreadId === CHIEF_ADVISOR_THREAD \? readSceneIntent\(text, everyoneKnown\) : null;/);
+  // A power is used by the command's own form, and no word after it stops it (HazePURPLEx, 2026-12-29).
+  assert.match(advisor, /&& \/\^POWER\\s\*>\/i\.test\(text\)\) \{/);
   const gameplay = readFileSync(new URL("../Game/AI/gameplay.js", import.meta.url), "utf8");
   assert.match(gameplay, /const night = sceneNightReport\(scene, latest\.household/);
   assert.match(gameplay, /prepareHouseholdFiling\(\[night, \.\.\.keptTonight\(scene\)[\s\S]{0,200}sceneId: scene\.id/);
@@ -364,7 +366,7 @@ test("sex only on the scene screen: the Advisor never plays it, and nothing he w
 test("a night adds up under the Bedroom's labels; Fate's practices each have theirs", async () => {
   const m = await import("./scene.js");
   const { summaryLabelsOf, normalizeBedroom } = await import("./bedroom.js");
-  const fate = JSON.parse((await import("node:fs")).readFileSync(process.env.OH_TEST_SCENARIO_JSON || new URL("../../server/seed/bundled/fate/scenario.json", import.meta.url), "utf8")).data.world.household;
+  const fate = JSON.parse((await import("node:fs")).readFileSync(process.env.OH_TEST_SCENARIO_JSON || new URL("../../server/seed/bundled/rise-to-power/scenario.json", import.meta.url), "utf8")).data.world.household;
   assert.deepEqual(summaryLabelsOf(fate.bedroom), ["Oral (him)", "Sex", "Anal", "Cum inside (vaginal)", "Cum inside (anal)", "Swallowed cum"]);
   const practices = normalizeBedroom(fate.bedroom).practices;
   const labelOf = (name) => practices.find((p) => p.name === name)?.label || "";

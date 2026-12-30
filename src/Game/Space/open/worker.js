@@ -1,12 +1,16 @@
 /*! Open Historia — makes the pieces of a world's ground beside the picture, so that it never waits © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// First comes { world } with what crew.js puts together, then one name after another. Back come the pieces of tiles.js.
-import { createHeights } from "./height.js";
-import { makePiece } from "./tiles.js";
+// (A piece of a world that was measured waits until its heights have been fetched: relief.js.) First comes { world } with what crew.js puts together, then one name after another. Back come the pieces of tiles.js.
+import { groundOfWorld } from "./real.js";
+import { makePiece, pointsIn } from "./tiles.js";
 import { townOn } from "./town.js";
+import { isTown, makeTown } from "../streets/make.js";
 
-let heights = null;
+let heights = null, begun = null;
 const done = (work) => { let now; do now = work.next(); while (!now.done); return now.value; };
-self.onmessage = ({ data }) => {
-  if (data.world) { const { towns, ...world } = data.world; heights = createHeights({ ...world, towns: towns.map((one) => done(townOn(one))) }); return; }
+self.onmessage = async ({ data }) => {
+  if (data.world) { const { towns, ...world } = data.world; heights = groundOfWorld({ ...world, towns: towns.map((one) => done(townOn(one))) }); begun = heights.begin?.(); return; }
+  // (The houses and streets of a real town: streets/scene.js.)
+  if (isTown(data.name)) { const [, i, j] = data.name.split("/"); try { await begun; const { out, lent } = await makeTown(data.name, { lying: heights.lying, heights }); self.postMessage(out, lent); } catch { self.postMessage({ name: data.name, i: Number(i), j: Number(j), failed: true }); } return; }
+  if (heights.ready) { await begun; const { places, step } = pointsIn(data.name, heights.radius); await heights.ready(places, step); }
   const piece = makePiece(heights, data.name), lent = [piece.position, piece.normal, piece.hue, piece.spot, piece.low, piece.dry, piece.patch]; if (piece.water) lent.push(piece.water.position, piece.water.over); self.postMessage(piece, lent.map((one) => one.buffer));
 };

@@ -16,6 +16,15 @@ const keep = (key, make) => { if (!kept.has(key)) { const made = make(); kept.se
 // The middle of a picture's lower half, as the light it throws on whoever stands before the window.
 const lightOf = (image) => { const small = document.createElement("canvas"); small.width = small.height = 1; const brush = small.getContext("2d"); brush.drawImage(image, 0, image.height * 0.3, image.width, image.height * 0.7, 0, 0, 1, 1); const rgb = [...brush.getImageData(0, 0, 1, 1).data].slice(0, 3), most = Math.max(60, ...rgb); return `rgb(${rgb.map((one) => Math.round(70 + (one / most) * 185)).join()})`; };
 
+// The same picture in the evening: the land nearly black under a dark sky, with stars, and lamps where his colony stands.
+const DARK = "rgb(66, 74, 112)", STARS = 130, LAMPS = 34;
+const evening = ({ image: day, ...rest }, lit) => {
+  const image = document.createElement("canvas"); image.width = day.width; image.height = day.height; const brush = image.getContext("2d"); let n = 0; const next = () => { n += 1; const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); };
+  brush.drawImage(day, 0, 0); brush.globalCompositeOperation = "multiply"; brush.fillStyle = DARK; brush.fillRect(0, 0, image.width, image.height); brush.globalCompositeOperation = "source-over";
+  for (let i = 0; i < STARS; i += 1) { brush.fillStyle = `rgba(235, 240, 255, ${0.25 + next() * 0.6})`; brush.beginPath(); brush.arc(next() * image.width, next() * image.height * 0.36, 0.8 + next() * 1.1, 0, 7); brush.fill(); }
+  if (lit) for (let i = 0; i < LAMPS; i += 1) { brush.fillStyle = `rgba(255, 205, 130, ${0.6 + next() * 0.4})`; brush.beginPath(); brush.arc((0.28 + next() * 0.44) * image.width, (0.74 + next() * 0.12) * image.height, 2.4 + next() * 2.4, 0, 7); brush.fill(); }
+  return { ...rest, image, rim: lightOf(image) };
+};
 const groundPicture = async ({ place, colony, bars, plots, towers, seed, near, home }) => {
   const { createGround } = await import("./ground/scene.js"), own = document.createElement("canvas"), rings = ringsOf(plots), ground = await createGround(own, { place, seed, near, rings, home, fine: false, still: () => true }); if (!ground) return null;
   try {
@@ -26,12 +35,13 @@ const groundPicture = async ({ place, colony, bars, plots, towers, seed, near, h
     return { image, wide: ACROSS, rim: lightOf(image), dome: domeOf(bars) };
   } finally { ground.destroy(); }
 };
-const outsideFor = (world, date, now) => async (what) => {
+const outsideFor = (world, date, now, dark) => async (what) => {
   if (what === "space") { const over = now.kind === "earth" || !now.over ? "earth" : now.over, bars = greenSeen(world, over, date)?.map(Math.round) || null, home = homeWorldOf(world, over, date)?.look || ""; return keep(`space:${over}:${home}:${now.far}:${bars}`, async () => (await import("./spaceWindow.js")).spaceWindow({ place: over, bars, home, far: now.far })); }
   const { place, colony } = groundSeen(world, date), raw = greenSeen(world, place, date) || [0, 0, 0, 0], plots = (colony?.plots || []).map((one) => ({ at: one.at, what: standsOn(one, date) || "site" })), towers = colony ? colonyOn(world, colony, date).stage.rings >= 3 : false;
-  const { seed, near } = colony ? groundOf(colony) : { seed: 7, near: "" }, round = raw.map((one) => Math.round(one)), home = homeWorldOf(world, place, date)?.look || ""; return keep(`ground:${place}:${home}:${seed}:${near}:${round}:${towers}:${plots.map((one) => `${one.at}${one.what}`)}`, () => groundPicture({ place, colony, bars: barsNow(raw), plots, towers, seed, near, home }));
+  const { seed, near } = colony ? groundOf(colony) : { seed: 7, near: "" }, round = raw.map((one) => Math.round(one)), home = homeWorldOf(world, place, date)?.look || ""; const picture = () => keep(`ground:${place}:${home}:${seed}:${near}:${round}:${towers}:${plots.map((one) => `${one.at}${one.what}`)}`, () => groundPicture({ place, colony, bars: barsNow(raw), plots, towers, seed, near, home }));
+  return dark ? keep(`evening:${JSON.stringify([place, home, seed, near, round, towers, plots])}`, async () => { const day = await picture(); return day && evening(day, Boolean(colony)); }) : picture();
 };
-/** Tells the scene maker where he is. Called whenever a picture of a scene is about to be drawn; the rooms already drawn change with it. */
-export const roomsFor = (world, date) => {
-  const now = roomsOn(world, date); setAway({ key: JSON.stringify([now.kind, now.place || "", now.over, now.far, date]), there: (id) => roomThere(now.kind, id), outside: outsideFor(world, date, now), away: now.kind !== "earth" });
+/** Tells the scene maker where he is. Called whenever a picture of a scene is about to be drawn; the rooms already drawn change with it. `dark`: it is evening outside, for an evening with somebody (GameUI/evening/). */
+export const roomsFor = (world, date, { dark = false } = {}) => {
+  const now = roomsOn(world, date); setAway({ key: JSON.stringify([now.kind, now.place || "", now.over, now.far, date, dark]), there: (id) => roomThere(now.kind, id), outside: outsideFor(world, date, now, dark), away: now.kind !== "earth" });
 };

@@ -8,12 +8,15 @@ import { createAir, LEAK } from "../arms/leak.js";
 import { createPeople } from "../arms/people.js";
 import { createSounds } from "../arms/sounds.js";
 import { onBeat, wayFor } from "../races/beat.js";
+import { soilOf } from "../ground/soils.js";
+import { suited } from "../human/suits.js";
 import { lookOfRace } from "../races/looks.js";
 import { createTown } from "../talk/town.js";
 import { createKeepers } from "./keepers.js";
 import { createLocks, needsSuit } from "./locks.js";
 import { createMachines } from "./machines.js";
 import { plotMiddle } from "./plan.js";
+import { beforeDoors } from "./seatInside.js";
 import { createWalker, EYE } from "./walker.js";
 import { createWalkers } from "./walkers.js";
 
@@ -33,8 +36,8 @@ const FILES = import.meta.env?.BASE_URL || "/", GUARDS = Object.freeze([0, 1].ma
 export const createAfoot = ({ walk, city, place, people = [], made = [], looks = () => null, guards = false, base, hour, rules = LEAK, airless = [], at = null, outdoors = null, calm = false, tell = () => {} }) => {
   const solid = walk.solid(), { ground, sea, edge } = outdoors || walk, town = createTown({ walk, city, solid, people, hour, made, posts: false, light: !outdoors }), { folk } = town, air = createAir(city, rules, airless), sounds = createSounds();
   const taken = (x, z) => { const to = solid.clear(x, z, 1); return Math.hypot(to.x - x, to.z - z) > 1e-6; }, under = (x, z) => !city.domes.length || (air.under(x, z) >= 0 && air.airAt(x, z) > 0.9), breathes = (x, z) => (city.domes.length ? under(x, z) : !needsSuit(city));
-  // (Nobody is where there is no air: before the first dome stands on such a world they are all indoors.)
-  folk.splice(0, folk.length, ...folk.filter((one) => breathes(one.x, one.z)));
+  // (Nobody is where there is no air but in a suit: before the first dome stands on such a world all others are indoors.)
+  folk.splice(0, folk.length, ...folk.filter((one) => one.suit || breathes(one.x, one.z)));
   const seat = city.homes.find((one) => one.kind === "seat"), square = seat && { x: seat.x + 4, z: seat.z + (seat.look ? 27 : -27) };
   // (In a grown city he begins on the square before the seat of the government, elsewhere beside somebody in the street.)
   const begins = at || (square && under(square.x, square.z) && { ...roomBy((x, z) => !taken(x, z) && under(x, z), square.x, square.z), turn: seat.look ? 0 : Math.PI }) || (() => {
@@ -43,7 +46,7 @@ export const createAfoot = ({ walk, city, place, people = [], made = [], looks =
     const rows = [...folk.filter(({ spot }) => spot?.at === "street"), ...folk.filter(({ spot }) => spot?.at === "park")], one = rows.find((row) => sees(row, by(row))) || rows[0] || folk[0]; if (one) { const to = by(one); return { ...to, turn: Math.atan2(one.x - to.x, to.z - one.z) }; }
     const from = air.domes.find((dome) => dome.air > 0.9) || beforeIt(plotMiddle(city.plots[0]?.at ?? 0)); return { ...roomBy((x, z) => !taken(x, z) && under(x, z), from.x, from.z), turn: 0 };
   })();
-  const bodies = createPeople({ scene: walk.town, base, city, air, solid, looks: (row) => (row.race ? lookOfRace(row.race, row, FILES) : looks(row)), toSun: walk.all.toSun, airy: walk.all.airy }), locks = createLocks(city, begins), machines = [createMachines, createWalkers].map((make) => make({ town: walk.town, city, solid, stuff: walk.stuff, trees: walk.trees, calm })), barred = { ...(outdoors?.solid || solid), clear: (x, z, ...how) => { const to = (outdoors?.solid || solid).clear(x, z, ...how); if (!walker) return to;
+  const bodies = createPeople({ scene: walk.town, base, city, air, solid, looks: async (row) => (row.race ? lookOfRace(row.race, row, FILES) : row.suit ? suited(row, FILES, { role: row.suit, dust: soilOf(place).dust }, await looks(row)) : looks(row)), toSun: walk.all.toSun, airy: walk.all.airy }), locks = createLocks(city, begins), machines = [createMachines, createWalkers].map((make) => make({ town: walk.town, city, solid, stuff: walk.stuff, trees: walk.trees, calm, light: walk.inAir })), barred = { ...(outdoors?.solid || solid), clear: (x, z, ...how) => { const to = (outdoors?.solid || solid).clear(x, z, ...how); if (!walker) return to;
     // (Nobody is walked through. Whoever lies there is stepped over.)
     for (const one of bodies.all) { const dx = to.x - one.x, dz = to.z - one.z, far = Math.hypot(dx, dz); if (one.health > 0 && !one.awaits && far < ROOM && far > 1e-4 && Math.hypot(walker.me.x - one.x, walker.me.z - one.z) > far) { to.x = one.x + (dx / far) * ROOM; to.z = one.z + (dz / far) * ROOM; } }
     if (Math.hypot(walker.me.x - to.x, walker.me.z - to.z) > 1e-6) for (const one of machines) Object.assign(to, one.clear(to.x, to.z)); return air.stopped(walker.me, to.x, to.z); } }; let walker = null; walker = createWalker({ ...begins, solid: barred, air: locks ? locks.air : null, ground, sea, edge, gravity: pullAt(place) });
@@ -63,14 +66,14 @@ export const createAfoot = ({ walk, city, place, people = [], made = [], looks =
     /** It is another hour: the light of it, where the sun isn't somebody else's. */
     light(now) { if (!outdoors) town.night.at(now); },
     /** Others are about now: `next` is everybodyNow's, for this hour. Those who stay do, and nobody goes or comes before his eyes. */
-    about(next) { const rows = town.rows(next).filter((row) => breathes(row.x, row.z)), stays = (one) => rows.find((row) => row.name === one.name && sameWay(row, one)); going = folk.filter((one) => one.body && !stays(one)); coming = rows.filter((row) => !folk.some((one) => one.name === row.name && !going.includes(one))); for (const one of folk) { const now = stays(one); if (now) one.says = now.says; } },
+    about(next) { const rows = town.rows(next).filter((row) => row.suit || breathes(row.x, row.z)), stays = (one) => rows.find((row) => row.name === one.name && row.suit === one.suit && sameWay(row, one)); going = folk.filter((one) => one.body && !stays(one)); coming = rows.filter((row) => !folk.some((one) => one.name === row.name && !going.includes(one))); for (const one of folk) { const now = stays(one); if (now) one.says = now.says; } },
     /** Those who are about, one after the other; `each(one)` as somebody comes. */
     fill: async (each = () => {}) => {
       await bodies.fill(folk, each); if (!guards) return; const free = (x, z, r) => { const to = solid.clear(x, z, r); return Math.hypot(to.x - x, to.z - z) < 1e-6 && under(x, z); }, starts = [6, 9, 13].flatMap((far) => [0, 1, 2, 3, 4, 5, 6, 7].map((n) => ({ x: begins.x + Math.sin((n * Math.PI) / 4) * far, z: begins.z + Math.cos((n * Math.PI) / 4) * far }))), way = wayFor(free, starts, [0, Math.PI / 2]);
       if (way) await bodies.fill(onBeat(GUARDS, way, 0.74)).catch((error) => console.warn("[walk] the guard robots could not be fetched", error));
     },
-    /** Whom he could talk to, and who says something as he goes by. Nobody who runs for their life. */
-    see() { if (talks) return { near: null, passes: null }; const it = town.see(walker.me), good = (one) => (one?.body && one.body.health > 0 && !one.body.awaits && !one.body.afraid ? one : null); return { near: good(it.near), passes: good(it.passes) }; },
+    /** Whom he could talk to, who says something as he goes by, and whether he stands before doors that stay shut (`shut`). Nobody who runs for their life. */
+    see() { if (talks) return { near: null, passes: null, shut: false }; const it = town.see(walker.me), good = (one) => (one?.body && one.body.health > 0 && !one.body.awaits && !one.body.afraid ? one : null); return { near: good(it.near), passes: good(it.passes), shut: beforeDoors(city.homes, walker.me.x, walker.me.z) }; },
     /** He talks to one of them, or to nobody any more. */
     talk(one) { if (talks?.body) talks.body.talks = null; talks = one; if (!one) return; town.stepUp(walker.me, one); if (one.body) one.body.talks = walker.me; }, get talks() { return talks; },
     /** Where there was no air left for him: he comes to where there is some, as well as he was. */

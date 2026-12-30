@@ -1746,7 +1746,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
         // Once, for a new message: a retry is the same one.
         let momentId = "", heldUp = "";
         if (!replaceTrailingError && !typedRequest && threadId === CHIEF_ADVISOR_THREAD && !isSharedMultiplayerSession()
-            && /^POWER\s*>[^\n[\]"?]+$/i.test(text) && !/\b(imagine|pretend|suppose|if|would)\b/i.test(text)) {
+            && /^POWER\s*>/i.test(text)) {
             momentId = `moment-${globalThis.crypto?.randomUUID?.() || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`}`;
             const queued = await readJson(JSON_URLS.actions, { defaultValue: [], force: true }).catch(() => []);
             let kept = false;
@@ -2151,7 +2151,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
         if (!text || !hasBootstrapped || loadFailed || saveFailed || turnInFlightRef.current || sideEffectPendingRef.current || contactMutationRef.current || threadSwitchingRef.current || recipientLocked) return;
         // Asking for sex there and then (SEX >, "sex", "sleep with Clem", "take her to bed") starts it on the scene screen
         // at once: with whom he named, else the woman the story is with, else the picker. The Advisor never writes it in the chat.
-        const sceneAsk = requestMode === "chat" && !/[\[\]"“”?]|\b(imagine|pretend|suppose|would|if)\b/i.test(text) && bedroomKept && !scene && activeThreadId === CHIEF_ADVISOR_THREAD ? readSceneIntent(text, everyoneKnown) : null;
+        const sceneAsk = requestMode === "chat" && bedroomKept && !scene && activeThreadId === CHIEF_ADVISOR_THREAD ? readSceneIntent(text, everyoneKnown) : null;
         // Going back to earlier today (a power of his: runtime/rewind.js): he picks the moment.
         if (activeThreadId === CHIEF_ADVISOR_THREAD && goesBack && (/^\s*REWIND\s*$/i.test(text) || readPowerUse(text, characterRef.current)?.power.act === "back")) {
             setInput("");
@@ -2237,7 +2237,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
     // The scene screen (GameUI/scene.jsx, runtime/scene.js): a scene played on its own screen, kept on the world while
     // it lasts (world.scene), its beats from its own task (AI/gameplay.js playSceneBeat); nothing comes to this chat
     // until it ends, and then one summary, its records filed as a reply's are, with its own Undo. Started from SEX >,
-    // the header's Start a scene, her card, or a reply that opens a scene here (Play it on the scene screen).
+    // The bedroom's Start a scene, an evening's Go to my place, or a reply that opens a scene here (Play it on the scene screen).
     const sceneStored = useRuntimeState("world", selectScene);
     const pendingSceneCompletion = useRuntimeState("world", selectPendingSceneCompletion);
     const completionWrite = useRef(null);
@@ -2375,12 +2375,11 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
         setSceneHidden(false);
         await sceneStep("");
     };
-    // Who a scene would be with, as the story stands: whoever its latest reply is about. Offered under the chat with who, how old and where; nobody in it, or (where he asked himself, `asked`)
-    // somebody the gate is not open to: the picker, which says why.
-    const offerScene = async ({ asked = false } = {}) => {
+    // Who a scene would be with, as the story stands: whoever its latest reply is about. Offered under the chat with who, how old and where; nobody in it: the picker.
+    const offerScene = () => {
         const lastReply = [...messages].reverse().find((message) => message?.role === "advisor" && !message.scene)?.text || "";
-        const withWhom = [womanInStory(lastReply, everyoneKnown)].filter(Boolean).map(onRecord), gate = withWhom.length && asked ? await checkScene(withWhom) : null;
-        if (withWhom.length && (!gate || gate.ok || gate.needsAge.length)) setSexOffer({ with: withWhom }); else setScenePicker({ with: withWhom.length ? withWhom : [partner].filter(Boolean), place: "" });
+        const withWhom = [womanInStory(lastReply, everyoneKnown)].filter(Boolean).map(onRecord);
+        if (withWhom.length) setSexOffer({ with: withWhom }); else setScenePicker({ with: [partner].filter(Boolean), place: "" });
     };
     // A reply that played it in the chat after all, against its rules: offered the screen once (runtime/scene.js
     // playedInChat, by its tally line). His own messages are never held back.
@@ -2391,7 +2390,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
         if (!last || last.role !== "advisor" || last.streaming || last.scene || !last.id || repliesOffered.current.has(last.id)) return;
         if (!playedInChat(last.text)) return;
         repliesOffered.current.add(last.id);
-        void offerScene();
+        offerScene();
     }, [scene, bedroomKept, activeThreadId, isLoading, messages]);
     // The world commits the ending and journal first, with a durable chat
     // outbox. Upsert the same message ID on retry and clear only on success.
@@ -2835,7 +2834,6 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
         {(() => {
             const pill = { background: "#2a1620", border: "1px solid rgba(251,113,133,0.55)", borderRadius: "8px", color: "#fecdd3", cursor: "pointer", fontFamily: "sans-serif", fontSize: "0.84rem", fontWeight: 600, padding: "0.3rem 0.6rem", marginRight: "0.5rem" };
             if (scene) return sceneHidden ? <button type="button" className="oh-tap" style={pill} onClick={() => setSceneHidden(false)}>Continue in the scene</button> : null;
-            if (bedroomKept && activeThreadId === CHIEF_ADVISOR_THREAD) return <button type="button" className="oh-tap" style={{ ...pill, background: "transparent" }} onClick={() => void offerScene({ asked: true })}>Start a scene</button>;
             return null;
         })()}
         <button

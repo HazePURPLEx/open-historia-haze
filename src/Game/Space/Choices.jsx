@@ -4,7 +4,7 @@
 import React, { useMemo, useState } from "react";
 import { alwaysKey, alwaysOf, alwaysSaid, withAlways } from "../../runtime/space/age/always.js";
 import { askTerms, withAskAnswered } from "../../runtime/space/age/asks.js";
-import { choicesOf, findBrings, findSaid, FINDS, withChoice, withChoiceAlways } from "../../runtime/space/age/choices.js";
+import { choicesOf, findBrings, findSaid, FINDS, withAskAlways, withChoice, withChoiceAlways } from "../../runtime/space/age/choices.js";
 import { remembered, worthOf } from "../../runtime/space/age/meetings.js";
 import { asksOf, askSaid, KINDS } from "../../runtime/space/age/programmes.js";
 import { RICH, richBrings } from "../../runtime/space/age/surprises.js";
@@ -15,6 +15,7 @@ import { Raid } from "./Battles.jsx";
 import { SEA_NAMES } from "./greenSaid.js";
 import { asksSaid, factionAt, factionBy, factionName } from "../../runtime/space/age/factions.js";
 import { FactionAsk } from "./Factions.jsx";
+import { doesNow } from "./Governor.jsx";
 import { nameBy } from "../../runtime/space/age/named.js";
 import { answersTo } from "../../runtime/space/age/names.js";
 import { LeaderChoice, PersonAsk } from "./people/People.jsx";
@@ -42,7 +43,7 @@ function Runner({ one, world, when, said, answer, always, onWorld }) {
   return <>
     <h3>Who governs <span data-no-translate="">{placeSaid(one.about)}</span>?</h3>
     <p>Enough people live there now. Whoever you choose builds the small things by themselves, and asks you before anything big. You can let them do more.</p>
-    {shown.map((each) => <button type="button" className="oh-win-row" key={each.id} disabled={said.busy} onClick={() => answer(each.id)}><span>{each.from === "robots" ? "An AI" : <span data-no-translate="">{each.name}</span>}</span><em>{each.from === "robots" ? "Steady, but takes more power" : `${each.from === "local" ? "Lives there" : "You know them"}. Good at ${skills.find(({ key }) => key === each.good)?.name.toLowerCase()}`}</em></button>)}
+    {shown.map((each) => <button type="button" className="oh-win-row" key={each.id} disabled={said.busy} onClick={() => answer(each.id)}><span>{each.from === "robots" ? "An AI" : <span data-no-translate="">{each.name}</span>}</span><em>{each.from === "robots" ? "Steady, but takes more power" : `${each.from === "local" ? "Lives there" : doesNow(world, each) || "You know them"}. Good at ${skills.find(({ key }) => key === each.good)?.name.toLowerCase()}`}</em></button>)}
     {shown.length < people.length && <button type="button" className="oh-win-quiet" onClick={() => setAll(true)}>{`Show ${people.length - shown.length} more`}</button>}
     <button type="button" className="oh-win-row" disabled={said.busy} onClick={() => answer("")}><span>Nobody but you</span><em>You build it yourself</em></button>
     <button type="button" className="oh-win-quiet" disabled={said.busy} onClick={() => always("robots")}>An AI on Automatic, here and wherever nobody governs</button>
@@ -146,7 +147,7 @@ const keyOf = (one) => (one.kind === "country" ? `country:${one.ask.kind}` : alw
 // The first stands open, and the rest are a line each until he presses one: so what he needs next is never pushed off the card by what can wait.
 export function Choices({ world, player, when, said, onWorld, onFactions, onPeople, onOthers, onColony }) {
   const [chosen, setChosen] = useState(""), [forGood, setForGood] = useState(""), open = [...choicesOf(world).open, ...asksOf(world).map((ask) => ({ id: ask.id, kind: "country", ask }))]; if (!open.length) return null;
-  const write = (one, how, always) => void said.write((was) => { if (one.kind !== "country") return (always ? withChoiceAlways : withChoice)(was, player, one.id, how, when); const done = withAskAnswered(was, player, one.id, how, when); return always && !done.problem ? withAlways(done.world, keyOf(one), how, when) : done; });
+  const write = (one, how, always) => void said.write((was) => { const [once, forGood] = one.kind === "country" ? [withAskAnswered, withAskAlways] : [withChoice, withChoiceAlways]; return (always ? forGood : once)(was, player, one.id, how, when); });
   // (What can't wait for ever comes first.)
   const all = [...open].sort((a, b) => Number(Boolean(b.stops)) - Number(Boolean(a.stops))), shown = all.some(({ id }) => id === chosen) ? chosen : all[0].id;
   return <>{all.map((one, n) => { const Ask = KIND[one.kind], folded = one.id !== shown; return <article className="oh-lands-first oh-choice" data-folded={folded ? "" : undefined} key={one.id}>

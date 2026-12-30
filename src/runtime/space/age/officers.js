@@ -1,14 +1,14 @@
 /*! Open Historia — who could lead a fleet of his © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Three for a fleet, made as those who live on a world are (locals.js): the same three for five years, all grown up, and kept nowhere until one is chosen.
-// They come from the Earth, or from a colony of his once it is a town. Never somebody with the name of one he knows. Pure.
+// They come from the Earth, or from a colony of his that was a town (`town`, standing.js) when those five years began. Never somebody with the name of one he knows. Pure.
 import { WHOLE_HEADS } from "../../../SceneMaker/js/people/heads-list.js";
 import { newcomer } from "../../../SceneMaker/js/people/newcomer.js";
 import { yearsOf } from "../../../SceneMaker/js/people/anyhead.js";
 import { ageOn } from "../../ages.js";
 import { normalizeCircle } from "../../circle.js";
-import { drawnAs, localsAt } from "./locals.js";
+import { drawnAs, firstOf, localsAt } from "./locals.js";
 import { everNamed, OFFICER_SKILLS } from "./named.js";
-import { coloniesOf, stageOf, STAGES, TOWN } from "./standing.js";
+import { coloniesOf } from "./standing.js";
 import { leftWith } from "./theirs.js";
 import { pickOf } from "./waits.js";
 
@@ -31,13 +31,15 @@ export const newName = (id, who, date, { kind, from, home = "", good = "" }) => 
   const loyal = 55 + pickOf(`loyal ${id}`, 20), first = 5 + pickOf(`renown ${id}`, 15);
   return { id, name: who.name, born: who.born, who: drawnAs(who.name), from, home, since: date, good: good || OFFICER_SKILLS[pickOf(`leads ${id}`, OFFICER_SKILLS.length)].key, governs: who.good, keen: who.keen ? 1 : 0, wants: wishFor(id, kind), loyal, came: loyal, renown: first, first };
 };
+// Which of the towns up there they are from, or none (the Earth): each town and the Earth as likely as the other. What becomes of one town changes nothing for whoever is from another.
+const homeFor = (id, towns) => towns.reduce((most, town) => { const at = pickOf(`from ${town.id} ${id}`, 1e6); return at > most.at ? { at, town } : most; }, { at: pickOf(`from the Earth ${id}`, 1e6), town: null }).town;
 /** The three who offer to lead one of his fleets on a day: rows as they would be kept (named.js), each good at something else and after something else. */
 export const officersFor = (world, fleet, date) => {
-  const had = new Set([...everNamed(world).flatMap(({ id, name }) => [id, fold(name)]), ...normalizeCircle(world?.circle).people.map(({ name }) => fold(name))]), towns = coloniesOf(world, date).filter((one) => STAGES.indexOf(stageOf(one.people)) >= TOWN && !leftWith(world, one.id)), shown = [];
-  const pool = localsAt(fleet, date, POOL), right = new Set(pool.filter(({ who }) => looksRight(who, date)).map(({ id }) => id));
+  const had = new Set([...everNamed(world).flatMap(({ id, name }) => [id, fold(name)]), ...normalizeCircle(world?.circle).people.map(({ name }) => fold(name))]), five = `${firstOf(date)}-01-01`, towns = coloniesOf(world, date).filter((one) => one.town && one.town <= five && !leftWith(world, one.id)), shown = [];
+  const pool = localsAt(fleet, date, POOL), right = new Set(pool.filter(({ who }) => looksRight(who, five)).map(({ id }) => id));
   for (const { id, who } of [...pool].sort((a, b) => Number(right.has(b.id)) - Number(right.has(a.id)))) {
     if (shown.length >= THREE) break; if (had.has(id) || had.has(fold(who.name))) continue;
-    const at = pickOf(`from ${id}`, towns.length + 1), town = towns[at - 1], one = newName(id, who, date, { kind: "fleet", from: town ? town.name : townOf(who.name), home: town ? town.id : "" });
+    const town = homeFor(id, towns), one = newName(id, who, date, { kind: "fleet", from: town ? town.name : townOf(who.name), home: town ? town.id : "" });
     const free = (all, taken, now) => (taken.includes(now) ? all.find((key) => !taken.includes(key)) : now);
     shown.push({ ...one, good: free(OFFICER_SKILLS.map(({ key }) => key), shown.map(({ good }) => good), one.good), wants: free(WISHES.fleet, shown.map(({ wants }) => wants), one.wants) });
   }

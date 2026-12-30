@@ -2,6 +2,8 @@
 // The doors, the emblem over them, the entrance hall one sees through the doors and the council's chamber behind the great window (towers.js `seat` leaves both open).
 // Metres: x along the front, y up from the paving, z out to the square; the doors stand at 0, which is OUT metres before the middle of the house.
 import { InstancedMesh, BufferGeometry, Matrix4 } from "three";
+import { commandLights, GLOW, layCommand } from "../human/command.js";
+import { regalia } from "../human/regalia.js";
 import { SHIPPED } from "../human/tones.js";
 import { lightRoom, workOut } from "./roomLight.js";
 import { paneStuff, roomStuff } from "./roomStuff.js";
@@ -9,9 +11,11 @@ import { builder, circle, KIND, rounded } from "./shapes.js";
 import { createStuff } from "./stuff.js";
 
 // (Steel, white plates and walls cast from the ground of the place: `clays` is claysOf in human/tones.js.)
-const { panel, printed, metal, lamp, paint, trodden } = KIND, { orange: ORANGE, blue: BLUE, cool: COOL, dark: DARK } = SHIPPED, STEEL = "#a3a9ad", FINE = "#c3c8cb", PLATE = "#dcddda", CARPET = "#3a4147", SEATS = "#30363b";
+const { panel, printed, metal, lamp, paint, trodden } = KIND, { orange: ORANGE, blue: BLUE, cool: COOL, dark: DARK } = SHIPPED, STEEL = "#a3a9ad", FINE = "#c3c8cb", PLATE = "#dcddda", CARPET = "#3a4147", SEATS = "#30363b", RED = "#5e1218", BRASS = "#8a6a35", MARBLE = "#16181b";
 export const OUT = 7.2;
-const FLOOR = 0.82, CEIL = 6.2, HALF = 5.2, BACK = -10, UP = 6.62, TOP = 14.3, WIDE = 5.5, REAR = -9.2;
+/** Whether somebody at x, z stands before the doors of one of these (`homes`: plan.js cityOf). They never open: one looks in through the glass. */
+export const beforeDoors = (homes, x, z) => homes.some((one) => { if (one.kind !== "seat") return false; const out = (z - one.z) * (one.look ? 1 : -1) - OUT; return Math.abs(x - one.x) < 4 && out > -1 && out < 5; });
+const FLOOR = 0.82, CEIL = 6.2, HALF = 5.2, BACK = -10, UP = 6.62, TOP = 14.3, WIDE = 5.5, REAR = -9.2, CASE = -3.2;
 /** The great window: how far it reaches to each side at its foot, its middle and its top. */
 export const WINDOW = Object.freeze([[6.9, 4.3], [9.75, 5.6], [13.9, 3.9]]);
 const sideAt = (y) => { const [a, b, c] = WINDOW; if (y < a[0] || y > c[0]) return 0; const [p, q] = y < b[0] ? [a, b] : [b, c]; return p[1] + ((y - p[0]) / (q[0] - p[0])) * (q[1] - p[1]); };
@@ -54,10 +58,12 @@ export const doors = (clays) => {
 export const glass = () => {
   const b = builder(), put = (x0, x1, y0, y1, luck, z = 0) => b.quad([[x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z]], KIND.glass, "#ffffff", { luck }); put(-1.4, 1.4, 3.83, 4.6, 0.31); for (const e of [-1, 1]) { put(e * 0.665 - 0.55, e * 0.665 + 0.55, 1.42, 3.56, 0.5 + e * 0.2); put(e * 1.95 - 0.5, e * 1.95 + 0.5, 1.22, 3.7, 0.4 + e * 0.3); put(e * 1.95 - 0.5, e * 1.95 + 0.5, 3.83, 4.6, 0.45 + e * 0.13); }
   const lines = [-5.6, -2.6, 0, 2.6, 5.6]; for (const [[y0], [y1]] of [[WINDOW[0], WINDOW[1]], [WINDOW[1], WINDOW[2]]]) for (let n = 0; n < 4; n += 1) { const at = (l, y) => Math.max(-sideAt(y), Math.min(sideAt(y), l)); b.quad([[at(lines[n], y0), y0, -0.22], [at(lines[n + 1], y0), y0, -0.22], [at(lines[n + 1], y1), y1, -0.22], [at(lines[n], y1), y1, -0.22]], KIND.glass, "#ffffff", { luck: 0.13 * n + y0 / 40 }); }
+  // (And round the crown.)
+  { const w = 0.31, y0 = FLOOR + 0.9, y1 = FLOOR + 1.336; for (let n = 0; n < 4; n += 1) { const c = Math.cos(n * 1.5708), q = Math.sin(n * 1.5708), at = (u, y) => [u * c + w * q, y, CASE - u * q + w * c]; b.quad([at(-w, y0), at(w, y0), at(w, y1), at(-w, y1)], KIND.glass, "#ffffff", { luck: 0.2 * n }); } }
   return b.done();
 };
 
-const LAMPS = Object.freeze([[0, 4.75, -4.6, 7, 1.5], [-3.9, 4.4, -2.4, 3, 0.3], [3.9, 4.4, -2.4, 3, 0.3], [0, 5.6, -8.6, 4, 0.4], [-2.9, 11.6, -3.1, 8, 1.2], [2.9, 11.6, -3.1, 8, 1.2], [0, 11.6, -6.4, 9, 1.2]]);
+const LAMPS = Object.freeze([[0, 4.75, -4.6, 7, 1.5], [-3.9, 4.4, -2.4, 3, 0.3], [3.9, 4.4, -2.4, 3, 0.3], [0, 5.6, -8.6, 4, 0.4], [-2.9, 12.6, -2.2, 2.6, 1.2], [2.9, 12.6, -2.2, 2.6, 1.2]]);
 /** The hall and the chamber over it. */
 export const rooms = (clays) => {
   const STONE = clays[2], RUST = clays[0];
@@ -65,8 +71,15 @@ export const rooms = (clays) => {
   // --- The hall: a floor of polished stone with a carpet up to broad stairs, pillars, a ring of light.
   shell(HALF, BACK, FLOOR, CEIL, STONE, printed, PLATE); b.quad([[-HALF, FLOOR, 0], [HALF, FLOOR, 0], [HALF, FLOOR, BACK], [-HALF, FLOOR, BACK]], KIND.paving, "#bfbab1"); for (const e of [-1, 1]) b.quad([[e < 0 ? -HALF : DOORWAY.half, FLOOR, -0.36], [e < 0 ? -HALF : DOORWAY.half, CEIL, -0.36], [e < 0 ? -DOORWAY.half : HALF, CEIL, -0.36], [e < 0 ? -DOORWAY.half : HALF, FLOOR, -0.36]], panel, STONE);
   hoop(b, 0, -3.2, 1.7, 0.09, FLOOR, FLOOR + 0.004, metal, STEEL); hoop(b, 0, -3.2, 1.5, 0.03, FLOOR, FLOOR + 0.004, lamp, BLUE);
-  const rise = 0.165, run = 0.32, first = -6.1; for (let n = 0; n < 7; n += 1) { const z1 = first - n * run, y = FLOOR + (n + 1) * rise; b.box(0, (z1 + BACK) / 2, 2.9, (z1 - BACK) / 2, y - rise, y, panel, PLATE).box(0, z1 + 0.005, 2.9, 0.012, y - 0.035, y + 0.003, metal, STEEL); b.box(0, z1 - run / 2 + 0.006, 1.05, run / 2, y - rise, y + 0.012, trodden, CARPET); } const up = FLOOR + 7 * rise; b.box(0, (first - 7 * run + BACK) / 2, 1.05, (first - 7 * run - BACK) / 2, up, up + 0.012, trodden, CARPET);
-  b.box(0, -3.35, 1.05, 2.74, FLOOR, FLOOR + 0.014, trodden, CARPET); for (const e of [-1, 1]) b.box(e * 0.96, -3.35, 0.03, 2.74, FLOOR, FLOOR + 0.017, trodden, ORANGE);
+  const rise = 0.165, run = 0.32, first = -6.1; for (let n = 0; n < 7; n += 1) { const z1 = first - n * run, y = FLOOR + (n + 1) * rise; b.box(0, (z1 + BACK) / 2, 2.9, (z1 - BACK) / 2, y - rise, y, panel, PLATE).box(0, z1 + 0.005, 2.9, 0.012, y - 0.035, y + 0.003, metal, STEEL); b.box(0, z1 - run / 2 + 0.006, 1.05, run / 2, y - rise, y + 0.012, trodden, RED); } const up = FLOOR + 7 * rise; b.box(0, (first - 7 * run + BACK) / 2, 1.05, (first - 7 * run - BACK) / 2, up, up + 0.012, trodden, RED);
+  b.box(0, -3.35, 1.05, 2.74, FLOOR, FLOOR + 0.014, trodden, RED); for (const e of [-1, 1]) b.box(e * 0.96, -3.35, 0.03, 2.74, FLOOR, FLOOR + 0.017, trodden, BRASS);
+  // (Black marble and brass under the throne, and a pillar of it for the crown, which lies on a cushion under glass.)
+  for (const [w, d, y0, y1] of [[1, 0.72, up, up + 0.07], [0.9, 0.64, up + 0.07, up + 0.14]]) b.box(0, -9.2, w, d, y0, y1, paint, MARBLE).box(0, -9.2, w + 0.006, d + 0.006, y1 - 0.016, y1 - 0.004, metal, BRASS);
+  for (const [w, y0, y1, hex] of [[0.36, 0, 0.1, MARBLE], [0.365, 0.1, 0.115, BRASS], [0.27, 0.115, 0.82, MARBLE], [0.365, 0.82, 0.835, BRASS], [0.36, 0.835, 0.9, MARBLE]]) b.box(0, CASE, w, w, FLOOR + y0, FLOOR + y1, hex === BRASS ? metal : paint, hex, { r: 0.02 }); 
+  // (Plump, drawn in between its corners, pressed down where the crown lies.)
+  const PILLOW = 0.23, puff = (u, t, up_) => { const x = u * 2 - 1, z = 1 - t * 2, edge = Math.sqrt(Math.max(0, (1 - x ** 4) * (1 - z ** 4))), dent = up_ > 0 ? 0.018 * Math.exp(-((x * x + z * z) * 2.2)) : 0; return [x * PILLOW * (1 - 0.1 * (1 - z * z) * x * x), FLOOR + 0.948 + up_ * 0.046 * edge ** 0.7 - dent, CASE + z * PILLOW * (1 - 0.1 * (1 - x * x) * z * z)]; };
+  b.sheet((u, t) => puff(u, t, 1), 24, 24, KIND.cloth, RED).sheet((u, t) => puff(1 - u, t, -1), 24, 12, KIND.cloth, RED);
+  for (const s of [-1, 1]) for (const e of [-1, 1]) b.box(s * 0.31, CASE + e * 0.31, 0.005, 0.005, FLOOR + 0.9, FLOOR + 1.34, metal, BRASS); for (const e of [-1, 1]) b.box(0, CASE + e * 0.31, 0.31, 0.005, FLOOR + 1.332, FLOOR + 1.342, metal, BRASS).box(e * 0.31, CASE, 0.005, 0.31, FLOOR + 1.332, FLOOR + 1.342, metal, BRASS);
   for (const e of [-1, 1]) {
     // (Beside the stairs a rail on thin posts.)
     const y = (n) => FLOOR + (n + 1) * rise, z = (n) => first - (n + 0.5) * run; for (let n = 0; n < 7; n += 1) b.bar([e * 2.8, y(n), z(n)], [e * 2.8, y(n) + 0.9, z(n)], 0.016, metal, STEEL, { sides: 8 }); b.bar([e * 2.8, y(0) + 0.9, z(0) + 0.1], [e * 2.8, y(6) + 0.9, z(6)], 0.032, metal, FINE, { sides: 10 }).bar([e * 2.8, y(6) + 0.9, z(6)], [e * 2.8, y(6) + 0.9, BACK], 0.032, metal, FINE, { sides: 10 });
@@ -79,23 +92,21 @@ export const rooms = (clays) => {
     b.bar([e * 3.9, CEIL, -2.4], [e * 3.9, 4.75, -2.4], 0.012, metal, STEEL).lathe(e * 3.9, -2.4, [[4.45, 0.02], [4.47, 0.12], [4.55, 0.19], [4.65, 0.19], [4.73, 0.12], [4.75, 0.02]], lamp, COOL, { sides: 24 });
   }
   hoop(b, 0, -4.6, 1.25, 0.05, 4.86, 5, metal, STEEL, 48); hoop(b, 0, -4.6, 1.25, 0.04, 4.82, 4.86, lamp, COOL, 48); hoop(b, 0, -4.6, 0.7, 0.04, 5.2, 5.32, metal, STEEL, 40); hoop(b, 0, -4.6, 0.7, 0.032, 5.16, 5.2, lamp, COOL, 40); for (let n = 0; n < 6; n += 1) { const a = (n / 6) * 6.2832, c = Math.cos(a), s = Math.sin(a); b.bar([c * 1.25, 5, -4.6 + s * 1.25], [c * 0.7, 5.2, -4.6 + s * 0.7], 0.008, metal, STEEL, { sides: 4 }).bar([c * 0.7, 5.32, -4.6 + s * 0.7], [0, CEIL, -4.6], 0.008, metal, STEEL, { sides: 4 }); }
-  for (let n = 0; n < 5; n += 1) b.box(0, -1.2 - n * 1.95, HALF, 0.11, CEIL - 0.16, CEIL, panel, PLATE); emblem(b, 0, 4.05, BACK + 0.04, 1, clays[1]);
+  for (let n = 0; n < 5; n += 1) b.box(0, -1.2 - n * 1.95, HALF, 0.11, CEIL - 0.16, CEIL, panel, PLATE); emblem(b, 0, 5.32, BACK + 0.04, 0.7, clays[1]);
   for (const e of [-1, 1]) b.quad([[e * 2.3 - 0.55, up + 0.2, BACK + 0.05], [e * 2.3 + 0.55, up + 0.2, BACK + 0.05], [e * 2.3 + 0.55, CEIL - 0.3, BACK + 0.05], [e * 2.3 - 0.55, CEIL - 0.3, BACK + 0.05]], printed, RUST);
-  // --- The chamber: ribs of clay behind the chair, a ceiling in squares, three rings of light, a gallery on both sides.
-  shell(WIDE, REAR, UP, TOP, STONE, printed, PLATE); b.quad([[-WIDE, UP, 0], [WIDE, UP, 0], [WIDE, UP, REAR], [-WIDE, UP, REAR]], trodden, CARPET); for (const e of [-1, 1]) for (const [y0, y1, s0, s1] of [[UP, WINDOW[0][0], 0, 0], [WINDOW[0][0], WINDOW[1][0], WINDOW[0][1], WINDOW[1][1]], [WINDOW[1][0], WINDOW[2][0], WINDOW[1][1], WINDOW[2][1]], [WINDOW[2][0], TOP, 0, 0]]) { const row = [[e * s0, y0, -0.36], [e * s1, y1, -0.36], [e * WIDE, y1, -0.36], [e * WIDE, y0, -0.36]]; b.quad(e > 0 ? row : row.reverse(), panel, STONE); }
-  for (let n = 0; n < 30; n += 1) b.box(-4.35 + n * 0.3, REAR + 0.07, 0.1, 0.07, UP, TOP - 1.3, printed, n % 2 ? RUST : clays[3]); b.box(0, REAR + 0.1, 4.6, 0.12, TOP - 1.3, TOP - 1.12, metal, STEEL); emblem(b, 0, 11.1, REAR + 0.16, 1.35, clays[1]);
-  for (let n = 0; n < 5; n += 1) b.box(0, -0.9 - n * 1.95, WIDE, 0.13, TOP - 0.34, TOP, panel, PLATE); for (let n = 0; n < 6; n += 1) b.box(-4.9 + n * 1.96, REAR / 2, 0.13, -REAR / 2, TOP - 0.3, TOP, panel, PLATE);
+  // --- The command room (human/command.js): walls of the place's own clay, a ceiling in squares, a gallery on both sides, two rings of soft light.
+  shell(WIDE, REAR, UP, TOP, STONE, printed, "#4b5257"); for (const e of [-1, 1]) for (const [y0, y1, s0, s1] of [[UP, WINDOW[0][0], 0, 0], [WINDOW[0][0], WINDOW[1][0], WINDOW[0][1], WINDOW[1][1]], [WINDOW[1][0], WINDOW[2][0], WINDOW[1][1], WINDOW[2][1]], [WINDOW[2][0], TOP, 0, 0]]) { const row = [[e * s0, y0, -0.36], [e * s1, y1, -0.36], [e * WIDE, y1, -0.36], [e * WIDE, y0, -0.36]]; b.quad(e > 0 ? row : row.reverse(), panel, STONE); }
+  for (let n = 0; n < 5; n += 1) b.box(0, -0.9 - n * 1.95, WIDE, 0.13, TOP - 0.34, TOP, panel, "#5b6267"); for (let n = 0; n < 6; n += 1) b.box(-4.9 + n * 1.96, REAR / 2, 0.13, -REAR / 2, TOP - 0.3, TOP, panel, "#5b6267");
   for (const e of [-1, 1]) { b.box(e * 4.95, REAR / 2 - 0.3, 0.55, -REAR / 2 - 0.4, 9.6, 9.85, panel, PLATE); for (let n = 0; n < 9; n += 1) b.bar([e * 4.55, 9.85, -1 - n * 0.95], [e * 4.55, 10.7, -1 - n * 0.95], 0.018, metal, STEEL, { sides: 6 }); b.box(e * 4.55, REAR / 2 - 0.3, 0.05, -REAR / 2 - 0.4, 10.7, 10.77, metal, FINE); for (const z of [-2.2, -5, -7.8]) b.lathe(e * 4.7, z, [[UP, 0.2], [9.6, 0.17]], panel, PLATE, { sides: 20 }).lathe(e * 4.7, z, [[9.85, 0.17], [TOP - 0.3, 0.15]], panel, PLATE, { sides: 20 }); }
   for (const [x, y, z] of LAMPS.slice(4)) { hoop(b, x, z, 0.95, 0.055, y + 0.08, y + 0.24, metal, STEEL, 40); hoop(b, x, z, 0.95, 0.045, y + 0.03, y + 0.08, lamp, COOL, 40); for (let n = 0; n < 4; n += 1) { const a = n * 1.5708 + 0.4; b.bar([x + Math.cos(a) * 0.95, y + 0.24, z + Math.sin(a) * 0.95], [x, y + 1.5, z], 0.008, metal, STEEL, { sides: 4 }); } b.bar([x, y + 1.5, z], [x, TOP, z], 0.014, metal, STEEL); }
-  // (Seats in a half round before the chair, and its desk.)
-  for (const r of [2.6, 3.7]) for (let n = 0; n < 11; n += 1) { const a = 0.35 + (n / 10) * (Math.PI - 0.7), x = Math.cos(a) * r, z = -6.6 + Math.sin(a) * r, y = UP + (r > 3 ? 0.3 : 0); b.block(rounded(x, z, 0.24, 0.05, 0.04, Math.PI / 2 - a), y + 0.4, y + 1.15, paint, SEATS, { under: true }); } b.box(0, -7.6, 1.2, 0.35, UP, UP + 1.05, printed, clays[1], { r: 0.1 }).box(0, -7.24, 1.1, 0.012, UP + 0.86, UP + 0.89, lamp, BLUE).block(circle(0, -7.6, 0.12, 16), UP + 1.05, UP + 1.07, metal, STEEL);
+  layCommand(b, { wide: WIDE, rear: REAR });
   return b.done();
 };
 
-/** Sets it into the house: { meshes, dispose }. `seat`: { x, z, turn } where its doors stand. */
-export const createInside = (all, { x, z, turn }, clays) => {
+/** Sets it into the house: { meshes, dispose }. `seat`: { x, z, turn } where its doors stand. `town`, `haze`: commandLights in human/command.js. */
+export const createInside = (all, { x, z, turn }, clays, town, haze) => {
   const place = new Matrix4().makeRotationY(turn).setPosition(x, 0, z), one = (shape, stuff) => { const mesh = new InstancedMesh(shape, stuff, 1); mesh.setMatrixAt(0, place); return mesh; };
-  const front = one(doors(clays), createStuff(all)), pane = one(glass(), paneStuff(all)), room = one(new BufferGeometry(), roomStuff(all, { key: "seat", lamps: LAMPS })), meshes = [front, room, pane]; front.castShadow = front.receiveShadow = true; pane.renderOrder = 3; room.visible = false; let gone = false;
+  const front = one(doors(clays), createStuff(all)), pane = one(glass(), paneStuff(all)), room = one(new BufferGeometry(), roomStuff(all, { key: "seat", lamps: LAMPS, glow: GLOW })), finery = regalia([{ name: "throne", at: [0, FLOOR + 7 * 0.165 + 0.14, -9.24], reach: 130, own: [[0, 4.6, -7.4, 1.2]] }, { name: "crown", at: [0, FLOOR + 0.974, CASE], reach: 45, own: [[0.12, FLOOR + 1.75, CASE + 0.4, 1.6], [-0.5, FLOOR + 1.5, CASE + 0.5, 1]] }], { place, lamps: LAMPS.slice(0, 4), all }), command = commandLights({ place, town, haze }), meshes = [front, room, pane]; front.castShadow = front.receiveShadow = true; pane.renderOrder = 3; room.visible = false; let gone = false;
   workOut(lightRoom(rooms(clays), { lamps: LAMPS, from: [-6.1, 0.7, -10.2], to: [6.1, 14.5, 0.4], cell: 0.1, longest: 0.34, opening: (px, y) => (y > FLOOR && y < DOORWAY.high && Math.abs(px) < DOORWAY.half) || Math.abs(px) < sideAt(y) }), () => gone, (shape) => { room.geometry.dispose(); room.geometry = shape; room.visible = true; room.computeBoundingSphere(); });
-  return { meshes, dispose() { gone = true; for (const mesh of meshes) { mesh.geometry.dispose(); mesh.material.dispose(); mesh.dispose(); } } };
+  return { meshes: [...meshes, ...finery.meshes, ...command.meshes], dispose() { gone = true; finery.dispose(); command.dispose(); for (const mesh of meshes) { mesh.geometry.dispose(); mesh.material.dispose(); mesh.dispose(); } } };
 };

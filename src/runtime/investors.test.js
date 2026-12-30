@@ -2,6 +2,7 @@
 // Run: node --test src/runtime/investors.test.js
 import test from "node:test";
 import assert from "node:assert/strict";
+import { addGameDays } from "./gameDates.js";
 import { acceptOffer, askMore, floatCompany, floatOf, offersComing, publicPart, refuseOffer, seekOffers, settleInvestors, SHARES, skipInvestorsBlock, tradeShares } from "./investors.js";
 import { answerPress, momentComing, playedOut, pressComing, settlePress, showBuild, skipPressBlock, throwParty } from "./press.js";
 import { momentDue, MOMENTS } from "./moments.js";
@@ -149,4 +150,9 @@ test("he buys back only what the public holds: a gift and an investor's slice ar
   start.character.businesses[0] = { ...start.character.businesses[0], stake: 15 };
   const small = floatCompany(start, "Z Corpo", 40, { date: D, player: P, into: "him" });
   assert.deepEqual([company(small).stake, Math.round(fortuneOf(small, P))], [0, 51500000], "never more than he has");
+});
+
+test("one that came and ran out within the same skip is gone when it ends, and doesn't wait for an answer", () => {
+  const w = world(), { from, found } = firstOffer(w, "slice"), of = (to) => settleInvestors(w, from, to, { before: w }).world.deals.offers.find((offer) => offer.id === found.id).status;
+  assert.equal(of(found.until), "offered", "on its last day it is still open"); assert.equal(of(addGameDays(found.until, 1)), "gone"); assert.equal(of(addGameDays(from, 365)), "gone");
 });

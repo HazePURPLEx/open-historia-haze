@@ -164,6 +164,8 @@ test("a scene is in the room of where he is: a dome on the ground, a cabin on th
   // Whichever room he picks himself on the Earth looks out on what is his.
   assert.deepEqual([groundSeen(w, DAY).place, groundSeen(w, DAY).colony.id, groundSeen({ person: w.person }, DAY)], ["mars", "col-1", { place: "mars", colony: null }]);
   assert.equal(roomsOn({}, DAY).kind, "earth");
+  // (Where nothing of his stands he is aboard his ship, not in a home under a dome.)
+  assert.equal(roomsOn({ hisSpace: { age: { him: { at: "ganymede", since: DAY, left: addGameDays(DAY, -9), due: addGameDays(DAY, -2), with: [] } } } }, DAY).kind, "ship");
 });
 
 test("the first of his at a star may be himself: it is found, he can fly on there, and it is told once", () => {
