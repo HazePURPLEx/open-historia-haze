@@ -105,4 +105,14 @@ Sixty outfits, hers and his, on five adult builds each, standing, walking and si
 - Narrow skirts showed the belly and thighs under them in light and shade: a skirt's normals are evened out (`Tie.calm`, `#turned`).
 - Satin and crepe looked like latex: duller, more fuzz at the edge, and satin's shine has the cloth's own colour (`silk`, `materials.js`). Garments with their own colours are as they were.
 
-Still to do: leggings are torn at the top of ankle boots; a gap at the wrist of the laced gloves; nibbled cuffs of the blouse; the waistband of the denim skirt stands off a slim waist; a bag at the belt still shows beside a long coat.
+Second part, branch `worlds/clothes-refined-2` (begun): leather jackets are duller, with broad soft creases as well as grain (`worn`, `materials.js`); the top of an ankle boot no longer comes through a narrow trouser leg (`straps` and `thin` of shoes in `#cover`). Both looked at from the front and back only; no tests run on it yet, no notice written.
+
+Still to do, worst first:
+- The long brown coat opens as a square hole between the legs: its front should overlap further down, or show what is worn under it. Its bag sinks into the coat at the hip.
+- Sleeveless tops have ragged edges at the arm.
+- The front hem of a shirt is a hard straight step.
+- Flared jeans stick out a little over the top of long boots; the denim skirt's waistband stands off a slim waist.
+- Seated: the skirt over Shadow Rogue's boots is dark and torn over the knees (tall), a dress is uneven between the thighs (short), a jagged waist seam on the slip dress (short, full), white slivers of lining at the side of tops and under the mini skirt.
+- The camisole over belted briefs flares on full hips, a T-shirt over them bulges.
+- The lapel of the leather jacket has a jagged edge on a tall, full build.
+- Not yet photographed: underwear, swimwear, sarong, nightwear, belts, scarves. Then loading times (the evening dress has the biggest picture, 1.6 MB).
