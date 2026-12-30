@@ -113,20 +113,21 @@ Look first whether the owner's own commits lie in between: those stay. Mend or `
 Say what is out, what you looked at and what you didn't. Then the top of [BOARD.md](BOARD.md), the line in [HANDOVER.md](HANDOVER.md) and section 11 here.
 
 ## 11. Where things stand
-*30 December, 08:45, London.*
+*30 December, 09:00, London.*
 
-**Sent last:** Windows 0.0.45, `d5a8231cd` on `test-client` (pull request 215, the content of `try/editor` `c8cfc00b6`), at 08:27. Its build is run 52711769883; look whether it went through, and whether it updates from 0.0.44. **Every notice in it has shipped:** add no lines to them, write new ones.
+**Sent last:** Windows 0.0.46, `2d9d52415` on `test-client` (pull request 223, the content of `try/editor` `ee539de31`), at 08:57. Its build is run 52716400644; look whether it went through, and whether it updates from 0.0.45. **Every notice in it has shipped:** add no lines to them, write new ones.
 
 **What went into each version:**
-- **0.0.45:** 170, 175 to 186, 188 to 191, 195, and the notices' dates put right. Full tests: only the 26 known failures.
+- **0.0.46:** 192, 193, 197, 199, 200, 203, 207, 210, 212 and the 54 faces of 157, 159, 163. Full tests: only the 26 known failures.
+- **0.0.45** (`d5a8231cd`, `c8cfc00b6`): 170, 175 to 186, 188 to 191, 195, and the notices' dates put right. Passed the Windows check; updates from 0.0.44.
 - **0.0.44** (`30ab2db7c`, `98799971c`): 149, 164, 165, 166, 168, 169, 171, 172, 173, and the ear for glasses found under a wide skull (`extras.js`). Passed the Windows check; updates from 0.0.43.
 - **0.0.43:** 123, 125, 126, 131, 132, 135, 136, 137, 141 to 148, 150.
 - **0.0.42** (`fbadd058e`, `try/editor` `711e4acb7`): 50, 65, 83, 104, 105, 108 to 114, 116, 117, 120, 122. There is no 0.0.41: it held 28 ready-made people the owner hadn't seen, and Alpha stopped its build.
 - **0.0.40** (`24680246a`, `b311299ec`): 87 to 90, 92, 94 to 101, 103. **0.0.39** (`587797330`, `4a8820224`): 57, 59, 60, 62, 63, 66, 68, 70, 71, 75 to 79, 82, 84 to 86. **0.0.38** is `d90494658`.
 
-**Next, 0.0.46, on `claude/alpha-join-13` (`ee539de31`):** 192, 193, 197, 199, 200, 203, 207, 210, 212 and the 54 faces of 157, 159, 163. Build and full tests run since 08:24. The list for the AI is the same.
+**Next, 0.0.47, on `claude/alpha-join-14` (`8df1c82bd`):** 167, 201, 206, 211, 214, 216, 217, 218, 220, 221 and the 36 faces of 213 (instead of 187). Build and full tests run since 08:48. Compare the list for the AI once more (217, 218, 220, 221 came after the last comparison), measure how fast the Editor opens with 158 heads, play, send.
 
-**After it, 0.0.47, on `claude/alpha-join-14`:** 167, 201, 206, 211, 214, 216, 217 and the 36 faces of 213 (instead of 187). Joined, the list for the AI is the same; build and full tests still to run.
+**After it, on `claude/alpha-join-15`:** 224.
 
 **Faces:** with 197 a running game keeps how many heads there were when it began. So new heads go only at the end of `heads-list.js`, and `BEFORE = 68` in `people/joined.js` never changes. A face weighs about 2.6 MB in the download (the 54: 144 MB, the 36: 94 MB; the installer was 813 MB before them): later ones should come lighter.
 
