@@ -156,6 +156,7 @@ const NEW_UPDATES = [
           "They fly to where your ring points, also in a sharp turn and at full speed low over the ground.",
           "This goes for every ship and every design of your own, over a world, in space and in a fight.",
           "The Splinter's beam can be seen over the ground too, from its open blades to where it burns.",
+          "What drifts where a pirate ship broke up comes aboard at full speed too. With few pictures a second it could hang beside your ship for ever.",
         ],
       },
     ],
