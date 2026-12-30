@@ -64,6 +64,11 @@ Played again with one change: what is found is mended at once, in small pull req
 - **79** (2) A home, a company or a trip of the player's in Moscow counted as the middle of Siberia, in Washington as Kansas, in "Cambridge, United States" as England; a pin the Advisor had set rightly there was moved too. PR 265 (after 262).
 - **80** (2) A company the AI marked as sold went without its money, and so did a share sold or bought by an update. PR 273.
 - **81** (2) "1,200" or "two" of a thing was read as one; "graduated", "resigned" and "bankrupt" changed nothing or undid it; a director's "5/5" became a 3, a fame of "40/100" a 100, a suspicion of "40/100" none. PR 273.
+- **82** (2) A line that sold a good of a business made every single one cost what the whole sale brought in. PR 273.
+- **83** (2) A routine "every morning" counted once a week, "twice a month" and "first Sunday of the month" once a week too; one that begins "next Sunday" began at once. PR 278.
+- **84** (2) A child told as six years old, or with only a year of birth, was written down as born that day. PR 279.
+- **85** (2) "The United States", "the UK" or "Holland" in a record line was no country: an army sent there by an Action stayed at home, laws and numbers of the country didn't move. "The Labour Party" founded a second Labour Party. "The North East" was no region. PR 285.
+- **86** (2) "secret: Yes." with a full stop made what he did in secret known to all; "size: Large." wasn't read. PR 285.
 
 **Seen again and mended:** 33 (the bank's year and the skip agree, in four games).
 
@@ -80,9 +85,11 @@ Played again with one change: what is found is mended at once, in small pull req
 - On `c8cfc00b6`: a fresh new game from the start form with a long name of unusual letters; all 45 pages; the Power pages of 200 countries and the map's cards of 202 (words, people, money and faiths add up); leaders who changed in January and February 2016 are the right ones; standing for a council, losing it, standing abroad; the little robot, weapons, two robots and a research paid to the pound; no covered button on any page at 360 wide, nor on four kinds of map at four sizes.
 - On `54119e3c1`, most of it by programs (`/mnt/project-files/testing/tools/play3/`): a month lived in each of the 204 countries; the same year lived by weeks, months and in one go (the money within half a percent); two lives of 74 and 113 years; four time zones (the same game to the last field); every event of 2016 to 2028 read; nine years as leader of five countries; 27 kinds of business run for three years against what the form promises; all 55 discoveries reachable.
 - In the browser, in the fullest games: 2,700 random presses, at computer and phone width; 280 different buttons pressed once each, none dead; no cut-off word; no label with nothing beside it; every page opens within 0.3 s; windows, maps and the Editor give their memory back; opening a game changes nothing in it; Undo after a month is exact; the same game in two tabs keeps in step.
-- About 120 different record lines as an AI may write them (buying, selling, work, study, health, companies, people, deals, press, science, texts, trips, a death): after PR 273 each does what it says or is named under "What the game changed".
+- 875 random presses more and weeks of play on `34e37fb5e` with PRs 251 to 279 joined: no error.
+- About 180 different record lines as an AI may write them (buying, selling, work, study, health, companies, people, deals, press, science, texts, trips, a death): after PR 273 each does what it says or is named under "What the game changed".
 
 **For the owner to say (nothing was changed)**
+- The Advisor is told no way to sell one of his businesses: there are only the offers on the Investors page.
 - A company taken over whole goes on paying dividends on its shares out of nowhere (about £6.4m a quarter in this game), also after it is sold again.
 - A purchase told in the story for more than he has gives him the thing in full, and his money stops at £0.
 - The bank counts £1m a year of space research although it waits while he can't pay.
