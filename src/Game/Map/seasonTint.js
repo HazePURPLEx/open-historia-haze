@@ -341,6 +341,23 @@ export const zoneWeightGrid = (zone, grid) => {
   return { x0, y0, width, height, weights };
 };
 
+// Where a zone lies in the picture doesn't change with the date, and while time
+// runs the picture is made anew every few days: so the zones of the last one are
+// kept, by all they say, for the next. (Only those: a map has few of them.)
+let placedLast = new Map();
+const placedOnce = (zones, grid) => {
+  const size = `${grid.width}|${grid.height}|${grid.topLat}|`;
+  const now = new Map();
+  const all = zones.map((zone) => {
+    const key = size + JSON.stringify(zone);
+    const weights = now.has(key) ? now.get(key) : placedLast.has(key) ? placedLast.get(key) : zoneWeightGrid(zone, grid);
+    now.set(key, weights);
+    return { zone, weights };
+  });
+  placedLast = now;
+  return all;
+};
+
 // The tint over the whole map on a date: { width, height, topLat, data }
 // (RGBA, its alpha how strongly each pixel is tinted), or null for a date the
 // calendar cannot read. `zones` as the world keeps them; `topLat` how far
@@ -361,8 +378,7 @@ export const seasonTintField = ({ zones = [], date = "", width = 512, topLat = M
     worldRow.set([rgb[0] * strength, rgb[1] * strength, rgb[2] * strength, strength], row * 4);
   }
   const placed = [];
-  for (const zone of normalizeClimateZones(zones)) {
-    const weights = zoneWeightGrid(zone, grid);
+  for (const { zone, weights } of placedOnce(normalizeClimateZones(zones), grid)) {
     if (!weights) continue;
     // Its own seasons' tint, premultiplied, and how much of it is the world's own.
     const own = [0, 0, 0, 0];

@@ -4,7 +4,7 @@ import test from "node:test";
 import * as THREE from "three";
 import { armorNow, ARMORS, fittedOf, gearByChance, gearOf, gearPrice, gearSaid, GRADES, isFitted, slotsOf, weaponNow, WEAPONS, withGear, withGearFitted, withGearOff, withoutGear } from "../../../../runtime/space/age/gear.js";
 import { SHIPS } from "../flight.js";
-import { createBattle, stepBattle, there } from "../battle/battle.js";
+import { createBattle, gunOfHis, stepBattle, there } from "../battle/battle.js";
 import { choose, createTrigger } from "./fire.js";
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), STEP = 1 / 60;
@@ -62,4 +62,25 @@ test("chance gives mostly common ones, and every item and grade in time", () => 
 test("a press shorter than one picture still fires", () => {
   const held = {}, trigger = createTrigger(); trigger.down(held); trigger.up(held); assert.equal(held.second, true); trigger.seen(held); assert.equal(held.second, false);
   trigger.down(held); trigger.seen(held); assert.equal(held.second, true); trigger.up(held); assert.equal(held.second, false);
+});
+test("everything he fires leaves the gun he sees, also while the ship leans and flies on", () => {
+  for (const key of ["rail", "scatter", "swarm", "breaker", "well"]) {
+    const { state, foes, you } = make([key], { theirs: { warship: 1 } }), side = V(1.2, 0, -1); foes[0].at.copy(ahead(you, 300)); you.way.set(0, 0, -120); state.flight.bank = 0.8; let from = null, was = null;
+    for (let t = 0; t < 2.4 && !from; t += STEP) {
+      stepBattle(state, { x: 0, y: 0, aim: { from: you.at.clone(), way: V(0, 0, -1).applyQuaternion(you.turn) }, muzzles: [side], second: key === "rail" || key === "swarm" ? t < 1.5 : true }, STEP); was = gunOfHis(state, side);
+      from = state.arsenal.things[0]?.gun || state.events.find(({ kind, what }) => kind === "arms" && what === "rail")?.at || null; state.events.length = 0;
+    }
+    assert.ok(from, key); assert.ok(from.distanceTo(was) < 1e-6, `${key}: ${from.distanceTo(was)} away from its gun`); if (key !== "rail") assert.ok(state.arsenal.things[0].carry.distanceTo(you.way) < 8, key);
+  }
+});
+test("a ship at full burn never overtakes what it has sent off", () => {
+  for (const key of ["swarm", "breaker", "torpedo", "well"]) {
+    const { state, foes, you } = make([key], { theirs: { warship: 1 } }); let gap = Infinity, seen = 0;
+    for (let t = 0; t < 4.5; t += STEP) {
+      foes[0].at.copy(ahead(you, 600)); foes[0].way.copy(you.way); const fires = t > 2 && (key === "swarm" ? t < 2.6 : !seen);
+      stepBattle(state, { x: 0, y: 0, ahead: true, boost: true, aim: { from: you.at.clone(), way: V(0, 0, -1).applyQuaternion(you.turn) }, muzzles: [V(1.2, 0, -1)], second: fires }, STEP);
+      for (const one of state.arsenal.things) if (one.kind !== "hole" && one.age > 0.6) { seen += 1; gap = Math.min(gap, one.at.clone().sub(you.at).dot(V(0, 0, -1).applyQuaternion(you.turn))); }
+    }
+    assert.ok(seen, key); assert.ok(gap > 4, `${key}: ${gap}`);
+  }
 });
