@@ -53,6 +53,20 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // SceneMaker/js/page/page.js, move/starts.js, stage/stage.js.
+  {
+    id: "2027-01-scenes-smoothly",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Make a scene without the stops",
+      items: [
+        "In Make a scene, the page no longer stands still for a second or more while the scenes to begin with are drawn for you.",
+        "When you begin one, such as Kiss or Asleep, the page goes on while the two are dressed, laid down and covered.",
+        "Rooms and people look as they did.",
+      ],
+    }],
+  },
   // window/ReadFirst.jsx, power/PowerScreen.jsx, power/AreaPart.jsx, character.jsx, YourWeek.jsx.
   {
     id: "2027-01-way-to-the-events",
