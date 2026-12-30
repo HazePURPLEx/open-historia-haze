@@ -53,6 +53,18 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // docs/integration/humanoids/PROGRESS.md
+  {
+    id: "2027-01-twelve-broader-faces",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Many more people in the Editor",
+      items: [
+        "Twelve more women, from 38 to 58, are in the Editor: Bettina, Carmela, Ernestine, Farah, Folasade, Henrike, Imelda, Junghee, Marguerite, Nasreen, Rosalie and Sachiko. They have broader faces.",
+      ],
+    }],
+  },
   // Game/Space/open/height.js, open/tiles.js, open/glacier.js.
   {
     id: "2027-01-ice-from-high",
