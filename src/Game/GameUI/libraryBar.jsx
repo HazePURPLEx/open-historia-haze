@@ -2134,6 +2134,7 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
     setActiveTab(tab);
     if (!menuOpenDefault) setMenuOverGame(true);
     setMenuOpen(true);
+    refreshLibraryCatalog({ force: true }).catch(() => {}); // (Asked anew, as Exit game does: each game's date has moved on since.)
   };
   const [editorKind, setEditorKind] = useState(null);
   const [editorDetails, setEditorDetails] = useState(null);

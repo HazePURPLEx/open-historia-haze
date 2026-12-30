@@ -865,7 +865,7 @@ const buildAdvisorCatchUp = async (messages, moment, { publicOnly = false } = {}
 // dated the day before — and a BC date not at all.
 const formatAdvisorDate = (dateStr) => {
     if (!dateStr) return "";
-    return formatGameDateReadable(dateStr, "MMM D, YYYY") || String(dateStr);
+    return formatGameDateReadable(dateStr, "D MMM YYYY") || String(dateStr);
 };
 
 // One chat bubble, memoized. AdvisorPanel's `input` (the composer text) used to

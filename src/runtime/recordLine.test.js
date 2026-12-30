@@ -1,6 +1,7 @@
 // Run the tests: node --test src/runtime/recordLine.test.js
 import test from "node:test";
 import assert from "node:assert/strict";
+import { plainLine } from "./recordLine.js";
 
 // Review (2026-12-10): "**[HOUSEHOLD]** …", "1. [CHARACTER] …", "`[HOUSEHOLD] …`" and "_[CHARACTER]_ …" filed nothing,
 // "**Mia:**" in a night report was filed as a woman called "**Mia", and a quoted line kept its closing quote mark.
@@ -25,4 +26,12 @@ test("every record line is read and taken out of what he reads, however the AI s
   assert.deepEqual(ci.readCircleLines("1. circle update | name: Sable | deed: swore in", { tagged: false }).map((o) => o.fields.name), ["Sable"]);
   const report = ["**[NIGHT LOG]**", "**2016-02-01 | Rosehaven**", "- **Mia:** Bride | single | not first night", "  **Acts:** vaginal 2", "1. **Ava Klein:** lover | single | first night", "   **Acts:** vaginal 1"].join("\n");
   assert.deepEqual(h.readReports(report, { date: "2016-02-01" }).filter((o) => o.kind === "night").map((o) => o.fields.name), ["Mia", "Ava Klein"]);
+});
+
+test("a skip's line is the same however it was set off, and what is no such line is left alone", () => {
+  const line = "text | from: Ann Bell | says: Are you free on Friday?";
+  for (const set of [`- ${line}`, `• ${line}`, `3. ${line}`, `**${line}**`, `\`${line}\``, `| ${line} |`, line.replaceAll("|", "｜"), line.replace("text", "**text**"), `[CHARACTER] ${line}`, `- **text** | from: Ann Bell | says: Are you free on Friday?`]) {
+    assert.equal(plainLine(set), line, set);
+  }
+  for (const same of [line, "[CIRCLE] add | name: Ann Bell", "- Stronger than he looks", "body set | text: *Calm* and quiet", "item give | name: Ring | to: \"Ann\""]) assert.equal(plainLine(same), same);
 });
