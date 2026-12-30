@@ -277,6 +277,8 @@ export const withFold = (world, id, when) => {
   const said = { on: date, what: "weaponat", id, place: one.at, says: `${starSaid(one.at)} is a black hole now. Your worlds there will never be short of power` };
   return { world: withAgeOn(world, date, (age) => ({ weapons: age.weapons.filter((each) => each.id !== id), holes: { ...age.holes, [one.at]: date }, ...told(age, said) })) };
 };
+// A fleet whose order has nothing left to go for: it waits where it is, and one on its way goes on to where that ends.
+const stopped = ({ order: _order, round: _round, ...fleet }, day) => (fleet.leg?.left > day ? { ...fleet, leg: null } : fleet);
 // Some regions of a world emptied (`lands`), or all of its ground (null): whoever lives there gets out first where `out`, to the nearest world of his or home to the Earth where he has no other, or dies, but for those
 // still on their way, and him. Nothing of anybody's is left standing there. { world, homes, dead, says: what became of them }. (A world destroyed has more to it: withGone.)
 const emptied = (world, place, lands, out, day) => {
@@ -291,7 +293,7 @@ const emptied = (world, place, lands, out, day) => {
     return {
       colonies, yards: age.yards.filter(({ at }) => !ids.has(at)), ...(all ? { posts, routes: (age.routes || []).filter(({ from, to }) => stars.has(from) && stars.has(to)), ...(age.capital?.place === place ? { capital: null } : {}) } : {}),
       // (A fleet with an order there waits for him; one that is on its way comes to what is left.)
-      fleets: age.fleets.map((one) => { if (!lost(one)) return one; const { order: _order, aboard: _aboard, round: _round, ...rest } = one; return rest; }),
+      fleets: age.fleets.map((one) => { if (!lost(one)) return one; const { aboard: _aboard, ...rest } = one; return stopped(rest, day); }),
       factions: age.factions.map((one) => { const of = (one.of || []).filter((key) => !touches(key)); return { ...one, of, all: Boolean(one.of?.length) && !of.length }; }).filter(({ all: gone }) => !gone).map(({ all: _all, ...one }) => one),
     };
   });
@@ -327,7 +329,7 @@ const ate = (world, { id, name, at, work: { place = "" } }, day, player) => {
   } else {
     // (Whoever fetched metal from a field waits for him. Ceres is a world, and stays; so does what is his there.)
     const lost = ({ order }) => isGone(world, place) && [order?.from, order?.to].includes(place);
-    next = withAge(next, (age) => ({ ...withEaten(age, place, day), fleets: age.fleets.map((one) => { if (!lost(one)) return one; const { order: _order, round: _round, ...rest } = one; return rest; }) }));
+    next = withAge(next, (age) => ({ ...withEaten(age, place, day), fleets: age.fleets.map((one) => { if (!lost(one)) return one; return stopped(one, day); }) }));
   }
   const made = withCruisers(next, field || !place ? berthAt(next, at, field) : place, many, day), keeps = place && !stones ? (moonOf(place) || (placeAt(place).kind === "giant" ? "the one where ships land" : "")) : "";
   const what = !place ? "the pirates" : field ? field.name.replace(/^The /, "the ") : place === "ceres" ? "the asteroid belt" : stones ? `the field that ${placeSaid(place)} left` : `the moons of ${placeSaid(place)}${keeps ? `, all but ${keeps},` : ""}`;
