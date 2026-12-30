@@ -37,7 +37,7 @@ const patched = (material, all, key, { vertexHead, normal = "", place, head = ""
   material.toneMapped = false; material.customProgramCacheKey = () => `made-${key}`; return material;
 };
 // What the ground is laid with: up to four surfaces of the world, the higher grains of one over the lower of another. Twice as large far off, where the small ones would only shimmer. Gives how it leans, how much lighter it is and how high.
-const LAID = `varying vec3 vAt;varying vec3 vDye;varying vec3 vUp;varying vec4 vSkin;uniform float laidAs[4],wideAs[4],ripples;
+export const LAID = `varying vec3 vAt;varying vec3 vDye;varying vec3 vUp;varying vec4 vSkin;uniform float laidAs[4],wideAs[4],ripples;
 vec4 one_(vec2 a,vec2 dx,vec2 dy,float as_,float wide,float far_){vec2 p=a/wide,q=p*.19+.37;vec4 s=textureGrad(skins,vec3(p,as_),dx/wide,dy/wide),t=textureGrad(skins,vec3(q,as_),dx*.19/wide,dy*.19/wide);return vec4(mix(s.rg-.5,t.rg-.5,.25+.6*far_)*vec2(1.5),mix(s.b,t.b,.30+.5*far_)-.5,s.a);}
 vec4 laid(vec2 a,vec2 b,float steep,vec4 much,float off){float far_=smoothstep(18.,110.,off),all_=0.;vec2 ax_=dFdx(a),ay_=dFdy(a),bx_=dFdx(b),by_=dFdy(b);bool up=steep<.5;vec2 p_=up?a:b,dx_=up?ax_:bx_,dy_=up?ay_:by_;vec4 sum=vec4(0.);
 if(much.x>.02){vec4 s=one_(p_,dx_,dy_,laidAs[0],wideAs[0],far_);float w=much.x*much.x*(.15+s.a);sum+=s*w;all_+=w;}if(much.y>.02){vec4 s=one_(p_,dx_,dy_,laidAs[1],wideAs[1],far_);float w=much.y*much.y*(.15+s.a);sum+=s*w;all_+=w;}

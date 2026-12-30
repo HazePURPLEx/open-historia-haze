@@ -1,0 +1,40 @@
+/*! Open Historia — tests of made worlds in the game © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+import assert from "node:assert/strict";
+import test from "node:test";
+import { cutsOf, longOf, makePiece, SIDE } from "../../open/tiles.js";
+import { chartsOf } from "./charts.js";
+import { madeOver } from "./heights.js";
+import { isThings, shared, squareName, squareOf } from "./squares.js";
+import { JOINED, madeOn } from "./which.js";
+
+const R = 1737000, cuts = cutsOf(R), way = (n) => { const y = 1 - (2 * (n + 0.5)) / 4000, a = n * 2.399963, c = Math.sqrt(1 - y * y); return [Math.sin(a) * c, y, Math.cos(a) * c]; };
+// (A level ball in place of the world's own land.)
+const level = () => { const it = { high: 0, water: -1e9, hue: [0.1, 0.1, 0.1], patch: [1, 0], dent: 0 }; return { radius: R, sea: -1e9, at: () => { it.high = 100; return it; } }; };
+
+test("nothing of it is asked for unless the game was built for it", () => { const bare = { air: 0, life: 0 }; assert.equal(madeOn("moon", bare), null); assert.ok(madeOn("moon", bare, true)); assert.equal(madeOn("mars", bare, true), null); assert.equal(madeOn("moon", { air: 0.4, life: 0 }, true), null); });
+test("every place of a globe lies in a chart, the nearest one first, and comes back to where it was", () => {
+  const charts = chartsOf(R), back = [0, 0, 0]; let two = 0;
+  for (let n = 0; n < 4000; n += 1) { const p = way(n), at = charts.at(...p); assert.ok(at.many >= 1 && at.many <= 4); assert.ok(Math.abs(at.much.slice(0, at.many).reduce((a, b) => a + b) - 1) < 1e-9); if (at.many > 1) two += 1; for (let k = 0; k < at.many; k += 1) { assert.ok(at.much[k] <= at.much[0] + 1e-9); charts.back(at.id[k], at.x[k], at.z[k], back); assert.ok(Math.hypot(...back.map((v, m) => v - p[m])) * R < 1e-3); } }
+  assert.ok(two < 600, `${two} of 4000 lie between charts`);
+});
+test("the ground never jumps, not where two charts meet either", () => {
+  const heights = madeOver(level(), JOINED.moon, { cuts }); let most = 0;
+  for (let n = 0; n < 40; n += 1) { const [x, y, z] = way(n * 97 + 5); for (let k = 0; k < 4000; k += 1) { const a = (k * 50) / R, l = Math.hypot(x + a, y, z), p = [(x + a) / l, y / l, z / l]; if (heights.charts.at(...p).many < 2) continue; const near = [0, 0.05].map((by) => heights.at(p[0], p[1] + by / R, p[2], 1.3).high); most = Math.max(most, Math.abs(near[0] - near[1])); } }
+  assert.ok(most < 0.2, `${most} m within 5 cm`);
+});
+test("a piece brings its colours and what it is laid with, and its edge is its neighbour's", () => {
+  const heights = madeOver(level(), JOINED.moon, { cuts }), a = makePiece(heights, `0/${cuts}/9000/9000`), b = makePiece(heights, `0/${cuts}/9001/9000`), row = SIDE + 1; assert.ok(a.dyes.some((v) => v > 0 && v < 255)); for (let n = 0; n < row * row; n += 1) { const sum = a.skin.slice(n * 4, n * 4 + 4).reduce((x, y) => x + y); assert.ok(sum > 245 && sum < 262, `${sum}`); }
+  for (let j = 0; j < row; j += 1) { const p = j * row + SIDE, q = j * row, off = [0, 1, 2].map((k) => a.position[p * 3 + k] + a.middle[k] - b.position[q * 3 + k] - b.middle[k]); assert.ok(Math.hypot(...off) < 1e-3); for (let k = 0; k < 4; k += 1) assert.equal(a.dyes[p * 4 + k], b.dyes[q * 4 + k]); }
+});
+test("nothing of it lies on what is paved", () => {
+  const town = { empty: false, here: (x, y, z) => (z > 0 ? { x: x * R, z: -y * R } : null), beside: (x, z) => Math.hypot(x, z) - 200 }, heights = madeOver(level(), JOINED.moon, { cuts, towns: [town] }); let some = 0;
+  for (let n = 0; n < 400; n += 1) { const a = n * 2.4, r = n * 1.2, x = (Math.cos(a) * r) / R, y = (Math.sin(a) * r) / R, l = Math.hypot(x, y, 1), h = heights.at(x / l, y / l, 1 / l, 1.3).high; if (r < 228) assert.equal(h, 100); else if (Math.abs(h - 100) > 0.05) some += 1; } assert.ok(some > 20);
+});
+test("what lies there stands on the very ground that is drawn", () => {
+  const heights = madeOver(level(), JOINED.moon, { cuts }), at = heights.charts.at(...way(700)), id = at.id[0], size = 64, { middle, rows } = heights.things("mid", id, Math.floor(at.x[0] / size), Math.floor(at.z[0] / size), size); let many = 0; assert.ok(longOf(cuts, R) / SIDE < 2);
+  for (const list of Object.values(rows)) for (let n = 0; n < list.length; n += 10) { const p = [0, 1, 2].map((k) => middle[k] + list[n + k]), l = Math.hypot(...p), ground = heights.at(p[0] / l, p[1] / l, p[2] / l, longOf(cuts, R) / SIDE).high; assert.ok(Math.abs(l - R - ground + 0.3 * list[n + 4]) < 0.6, `${l - R - ground}`); many += 1; } assert.ok(many > 0);
+});
+test("ground and things share one crew, and each gets its own back", () => {
+  const asked = [], done = []; const { ground, things } = shared({ ask: (names) => { asked.push(names); }, take: () => done.shift(), waiting: 0, dispose() {} }), name = squareName("mid", 7, -3, 12, 64); assert.ok(isThings(name)); assert.deepEqual(squareOf(name), ["mid", 7, -3, 12, 64]);
+  ground.ask(["0/1/0/0", "0/1/0/1", "0/1/1/0"]); things.ask([name]); assert.deepEqual(asked.at(-1), ["0/1/0/0", "0/1/0/1", name, "0/1/1/0"]); done.push({ name }, { name: "0/1/0/0" }); assert.equal(ground.take().name, "0/1/0/0"); assert.equal(things.take().name, name); assert.equal(things.take(), undefined);
+});

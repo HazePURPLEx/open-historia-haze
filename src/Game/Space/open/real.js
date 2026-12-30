@@ -1,8 +1,10 @@
 /*! Open Historia — how high the ground of a measured world is, anywhere on it © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // The same questions as height.js answers for the worlds whose ground is made up, asked of a world that was measured (relief.js): its mountains, valleys and coasts are where they really are.
 // Only what is smaller than its points lie apart is made up here: humps and hollows of a few metres, rougher where the land is steep, none on a shore.
+import { madeOver } from "../made/join/heights.js";
 import { createHeights, ripple, smooth } from "./height.js";
 import { createRelief, sheetFor } from "./relief.js";
+import { cutsOf } from "./tiles.js";
 import { dunesAt, sandAt } from "./sands.js";
 import { BANK, createLying, laid } from "../streets/lying.js";
 import { createPlain } from "../port/plain.js";
@@ -31,7 +33,8 @@ export const woodsAt = (lat, high, grows = 1) => { const warm = warmAt(lat, high
 export const woodedAt = (X, Y, Z, steep = 0) => smooth(-0.01, 0.05, ripple(X / 1500, Y / 1500, Z / 1500) * 0.7 + ripple(X / 480 + 3, Y / 480, Z / 480) * 0.5 + ripple(X / 150, Y / 150 + 9, Z / 150) * 0.28 - 0.03 + 0.3 * smooth(0.18, 0.5, steep));
 
 /** The ground of a world, whichever way it is known. `its`: as createHeights takes it, with `real` (relief.js) and `maps.water` where it was measured, or `plain`: only the land round a port (port/plain.js). */
-export const groundOfWorld = (its) => (its.plain ? createPlain(its) : its.real ? createReal(its) : createHeights(its));
+// (`made`: the description it is drawn from, made/join/which.js.)
+export const groundOfWorld = (its) => (its.plain ? createPlain(its) : its.real ? createReal(its) : its.made ? madeOver(createHeights(its), its.made, { towns: its.towns, cuts: cutsOf(its.radius) }) : createHeights(its));
 // (`ports`: his space port there, { lng, lat, freighters }, and his launch site, { lng, lat, launch }: the ground is levelled for each, on the height the land has there, and it lies the way the land is evenest, its road away from the water, unless its `turn` is given. port/plan.js)
 export const createReal = ({ maps, look, radius, real, take, ports: ports_ = [] }) => {
   const ports = ports_.map((one) => ({ ...one, high: 0 })), flats = ports.map((port) => levelFor(port, radius)), has = (i, j) => hasStreets(i, j) && !ports.some((port) => underPort(port, radius, i, j));
