@@ -52,7 +52,7 @@ Nearly all of the triangles saved are the lighter port (with pull request 71 alo
 
 ## Players see
 
-`2026-12-earth-choose-a-port`. (The notices of the port and the launch site have gone out with Windows 0.0.38 and stay as they were.)
+`2027-01-earth-choose-a-port`. (The notices of the port and the launch site have gone out with Windows 0.0.38 and stay as they were.)
 
 ## Open
 

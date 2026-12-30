@@ -55,9 +55,9 @@ import { RELEASES } from "./notesReleases.js";
 const NEW_UPDATES = [
   // Near the Earth he chooses a space port and lands straight in it (Game/Space/port/list.js, plain.js; docs/integration/worlds/earth-ports.md).
   {
-    id: "2026-12-earth-choose-a-port",
+    id: "2027-01-earth-choose-a-port",
     kind: "minor",
-    date: "2026-12-30",
+    date: "2027-01-03",
     banners: [{
       title: "Land at the space ports of the Earth",
       items: [
