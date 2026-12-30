@@ -43,7 +43,7 @@ test("under a jacket a loose top goes in level, what looks out below goes in wit
 test("a hood lies outside a coat, all its layers together; a collar is not a hood", () => {
   const pos = [], P = [], N = []; for (const z of [-.06, -.066]) for (let x = -.18; x < .181; x += .02) for (let y = 1.3; y < 1.45; y += .02) pos.push(x, y, z);   // (its two sides, 6 mm apart, both inside the coat)
   for (let x = -.24; x < .241; x += .02) for (let y = 1.1; y < 1.5; y += .02) { P.push(x, y, -.075); N.push(0, 0, -1); }
-  const n = pos.length / 3, free = new Uint8Array(Math.ceil(n / 8)).fill(255), own = hoodOf({ pos, free }); assert.equal(own.length, n); assert.equal(hoodOf({ pos: pos.map((v, i) => (i % 3 ? v : v / 3)), free }), null); assert.equal(hoodOf({ pos }), null);
+  const n = pos.length / 3, free = new Uint8Array(Math.ceil(n / 8)).fill(255), own = hoodOf({ pos, free, meta: { hooded: 1 } }); assert.equal(own.length, n); assert.equal(hoodOf({ pos, free, meta: {} }), null);
   const on = placesOn(own, pos, P, N, new Float32Array(P.length / 3).fill(.08)), now = Float32Array.from(pos); assert.ok(movedOut(on, now, P, N)); for (let i = 0; i < n; i++) { assert.ok(now[i * 3 + 2] < -.0795, `${now[i * 3 + 2]}`); assert.ok(Math.abs(now[i * 3] - pos[i * 3]) < 1e-6); if (i < n / 2) assert.ok(Math.abs(now[i * 3 + 2] - now[(i + n / 2) * 3 + 2] - .006) < 1e-5); }
   const once = now.slice(); movedOut(on, now, P, N); assert.ok(now.every((v, i) => Math.abs(v - once[i]) < 1e-5));
 });
