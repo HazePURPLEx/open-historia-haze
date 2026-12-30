@@ -88,10 +88,11 @@ export const createWonders = ({ seen, design = () => null, calm = false, light =
   // What scene.js hangs up: `rows`: [{ near(how): whether he is near enough, make(how): the part or a promise of it }].
   const holder = (rows) => {
     const far = new THREE.Group(), group = new THREE.Group(), parts = new Map(); let gone = false, busy = false; const put = (one) => { const part = parts.get(one); parts.delete(one); if (!part) return; if (part.far) far.remove(part.far); if (part.group) group.remove(part.group); part.dispose(); };
+    // (`how.joins(part)`: settles once the graphics card has what draws it; until then it isn't there yet.)
     // (`sheds`: the light one of them throws on his ship, { way, tint }, where it is more than what a world throws on it.)
     return { far, group, get sheds() { for (const part of parts.values()) if (part.sheds) return part.sheds; return null; }, set: (how) => {
       if (how.still) return; for (const one of rows) { const near = one.near(how); if (!near) { if (parts.has(one)) put(one); one.failed = false; continue; } if (parts.has(one) || busy || one.failed) continue;
-        busy = true; Promise.resolve().then(() => one.make(how)).then((part) => { if (gone || !part) { part?.dispose(); if (!part) one.failed = true; return; } parts.set(one, part); if (part.far) far.add(part.far); if (part.group) group.add(part.group); }).catch((error) => { one.failed = true; console.warn("[wonders]", error); }).finally(() => { busy = false; }); }
+        busy = true; Promise.resolve().then(() => one.make(how)).then(async (part) => { if (part && !gone) await how.joins?.(part); if (gone || !part) { part?.dispose(); if (!part) one.failed = true; return; } parts.set(one, part); if (part.far) far.add(part.far); if (part.group) group.add(part.group); }).catch((error) => { one.failed = true; console.warn("[wonders]", error); }).finally(() => { busy = false; }); }
       for (const part of parts.values()) part.set(how);
     }, dispose: () => { gone = true; for (const one of [...parts.keys()]) put(one); } };
   };
@@ -120,5 +121,5 @@ export const createWonders = ({ seen, design = () => null, calm = false, light =
     const sky = lives !== "maw" ? null : (renderer, had) => { const gas = createHeavens(renderer, { side: light ? 768 : 1536, glory: 2.1, many: light ? 9000 : 26000 }); had.group.children[0].visible = false; had.group.children[1].visible = false; const group = new THREE.Group(); group.add(gas.group, had.group); return { group, set: (how) => { gas.set(how); had.set(how); }, dispose: () => { gas.dispose(); had.dispose(); } }; };
     return { ...holder(rows), sky };
   };
-  return { heavens: (renderer) => createHeavens(renderer, light ? { side: 768, many: 9000 } : {}), own: { io: (size) => createMoon("io", size), enceladus: (size) => createMoon("enceladus", size) }, round, elsewhere };
+  return { heavens: (renderer) => createHeavens(renderer, { waits: true, ...(light ? { side: 768, many: 9000 } : {}) }), own: { io: (size) => createMoon("io", size), enceladus: (size) => createMoon("enceladus", size) }, round, elsewhere };
 };

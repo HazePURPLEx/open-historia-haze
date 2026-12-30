@@ -53,6 +53,20 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  {
+    id: "2027-01-off-without-stops",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Taking the helm, without the stop",
+      items: [
+        "Pressing \"Fly home\" or \"Fly\" no longer holds the whole game up while your ship is made ready.",
+        "The first moments above a world run smoothly, also with a large space station there.",
+        "The same goes for steering one of your fleets.",
+        "Everything looks as it did.",
+      ],
+    }],
+  },
   // What an open route can bring is reckoned before it is told (GitHub report 368).
   {
     id: "2027-01-routes-say-what-comes",
