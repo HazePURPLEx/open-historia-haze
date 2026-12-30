@@ -18,6 +18,7 @@ import { peopleNamed } from "./peoples.js";
 import { ageOf } from "./record.js";
 import { coloniesOf } from "./standing.js";
 import { factionBy, leftWith } from "./theirs.js";
+import { whereNow } from "./lands.js";
 import { thinksOf as youngThink } from "./young.js";
 
 export const YOU = "you";
@@ -66,7 +67,7 @@ export const partyThinks = (world, ref, date, player = "") => {
  */
 export const placesOf = (world, date) => {
   const { others, stations } = ageOf(world), list = (value) => (Array.isArray(value) ? value : []), stands = (one) => Boolean(one?.id) && one.since <= date;
-  const row = (kind, owner) => (one) => ({ id: one.id, kind, name: one.name || "", owner, people: Math.max(0, Math.floor(Number(one.people)) || 0), at: { world: one.place || "", ...(Number.isFinite(one.spot?.lng) && Number.isFinite(one.spot?.lat) ? { lng: one.spot.lng, lat: one.spot.lat } : {}), level: "city", id: one.id } });
+  const row = (kind, owner) => (one) => ({ id: one.id, kind, name: one.name || "", owner, people: Math.max(0, Math.floor(Number(one.people)) || 0), at: { world: one.place || "", ...(Number.isFinite(one.spot?.lng) && Number.isFinite(one.spot?.lat) ? (({ lng, lat }) => ({ lng, lat }))(whereNow(one.place, one.spot)) : {}), level: "city", id: one.id } });
   return [
     ...coloniesOf(world, date).map((one) => { const left = leftWith(world, one.id); return row("colony", left ? partyRef("faction", left.id) : YOU)(one); }),
     ...normalizeSpace(world?.hisSpace).bases.filter((one) => !one.colony && baseOn(one, date)).map((one) => row("base", YOU)({ ...one, people: baseOn(one, date).people })),
