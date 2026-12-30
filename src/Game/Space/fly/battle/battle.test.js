@@ -6,6 +6,7 @@ import { SHIPS } from "../flight.js";
 import { createBattle, frontOf, giveOrder, metShip, powerOf, pushPower, stepBattle, there } from "./battle.js";
 import { FIGHT, KINDS } from "../../../../runtime/space/battleKinds.js";
 import { ENGINES, FIRST_DESIGN, HULLS } from "../../../../runtime/space/age/design.js";
+import { craftOfDesign } from "../design.js";
 import { cruiserOf } from "./designed.js";
 import { bake } from "./models.js";
 
@@ -62,4 +63,34 @@ test("Cruisers of his own design are as strong as any, as long, and carry every 
     for (const { at } of k.guns) for (const [x, y, z, face] of at) { assert.ok(Math.abs(x) <= k.half[0] && Math.abs(z) <= k.half[2] && Math.abs(y) <= k.half[1], `${hull} ${engine}`); assert.ok(face); }
   }
   const state = make({ sides: [{ ...OURS, looks: { cruiser: cruiserOf(FIRST_DESIGN).k } }, THEIRS] }); assert.equal(state.ships[0].k.look.startsWith("design-"), true); assert.ok(run(state, 400).over);
+});
+const ALONE = { party: "you", name: "", ships: {}, mends: true }, GUNBOAT = { party: "other:x", name: "", ships: { gunboat: 1 }, lead: "gunboat" }, UP = new THREE.Vector3(0, 1, 0);
+const beside = (key, craft = {}, more = {}) => createBattle({ seed: 7, frame, balls, sides: [ALONE, GUNBOAT], you: { side: 0, craft: { key, row: SHIPS[key], ...craft } }, rules: { waits: 999 }, ...more });
+test("a ship of his own design holds what the hull it is built on holds", () => {
+  for (const hull of Object.keys(HULLS)) { const craft = craftOfDesign({ ...FIRST_DESIGN, hull }), own = createBattle({ seed: 7, frame, balls, sides: [ALONE, GUNBOAT], you: { side: 0, craft } }).you, as = beside(hull).you; assert.equal(own.hull, as.hull, hull); assert.equal(own.shield, as.shield, hull); assert.deepEqual(own.k.half, as.k.half); }
+});
+test("a beam ends at the ground, and what lies behind a world isn't aimed at", () => {
+  for (const hidden of [false, true]) {
+    const state = beside("splinter", {}, { balls: [...balls, { at: new THREE.Vector3(0, 9000, 0), r: 60, low: 5, km: 6 }] }), foe = state.ships.find((one) => one.kind === "gunboat"), way = new THREE.Vector3(1, 0, 0); foe.comes = 0;
+    for (let n = 0; n < 40; n += 1) { state.you.at.set(-200, hidden ? 9000 : 9200, 0); foe.at.set(200, hidden ? 9000 : 9200, 0); stepBattle(state, { x: 0, y: 0, fire: true, aim: { from: state.you.at.clone(), way }, muzzles: [new THREE.Vector3()] }, dt); }
+    assert.equal(state.aimed, hidden ? null : foe); assert.equal(foe.shield < foe.full, !hidden); if (hidden) assert.ok(Math.abs(state.flight.beam.to.x + 60) < 1);
+  }
+});
+test("nobody flies through a large ship, however fast and however slow the pictures come", () => {
+  for (const step of [1 / 60, 1 / 20]) for (const kind of ["gunboat", "flagship"]) {
+    const state = createBattle({ seed: 7, frame, balls, sides: [ALONE, { ...GUNBOAT, ships: { [kind]: 1 }, lead: kind }], you: { side: 0, craft: { key: "kestrel", row: SHIPS.kestrel } }, rules: { waits: 999 } }), one = state.ships.find((it) => it.kind === kind), stands = one.at.clone(); let bumps = 0; one.comes = 0;
+    state.you.at.copy(stands).addScaledVector(UP, -150); state.you.turn.setFromUnitVectors(new THREE.Vector3(0, 0, -1), UP); state.you.way.copy(UP).multiplyScalar(270);
+    for (let n = 0; n < 1 / step; n += 1) { one.at.copy(stands); stepBattle(state, { ...idle(state), ahead: true, boost: true }, step); bumps += state.events.splice(0).filter((it) => it.kind === "bump").length; } assert.ok(bumps > 0, `${kind} ${step}`);
+  }
+});
+test("those he picked hold where they are, not where they began", () => {
+  const state = make({ you: "anvil" }), mine = state.ships.filter((one) => one.side === 0 && one.kind === "fighter"); run(state, 4); const at = mine[0].at.clone(); giveOrder(state, { do: "hold", on: 0 }, [mine[0].id]); assert.ok(mine[0].spot0.equals(at)); assert.ok(mine[0].spot0.distanceTo(mine[0].slot) > 100); assert.equal(mine[1].spot0, undefined);
+});
+test("once it is won, a shot that is still on its way doesn't lose it", () => {
+  const state = beside("kestrel"), foe = state.ships.find((one) => one.kind === "gunboat"); foe.gone = true; stepBattle(state, idle(state), dt); assert.ok(state.ends); state.you.shield = 0; state.you.hull = 1;
+  state.shots.push({ kind: "slug", by: foe.id, side: 1, at: state.you.at.clone().addScaledVector(UP, 20), way: UP.clone().multiplyScalar(-400), to: new THREE.Vector3(), quick: 400, harm: 50, left: 2, lives: 2, wide: 0, after: 0, his: false, big: true }); run(state, 5); assert.equal(state.over.won, "you"); assert.equal(state.you.down, 0);
+});
+test("those who are running as he goes down have fled, by kind", () => {
+  const state = beside("kestrel", {}, { sides: [ALONE, { ...GUNBOAT, ships: { gunboat: 1, raider: 3 } }] }); run(state, 3); for (const one of state.ships) { if (one.kind === "gunboat") one.gone = true; if (one.kind === "raider") one.leaves = state.seconds + 4; } state.down.ships[1].gunboat = 1; state.you.down = state.you.out = state.seconds; run(state, 6);
+  assert.deepEqual(state.over.sides[1], { party: "other:x", name: "", ships: { gunboat: 1, raider: 3 }, downed: { gunboat: 1 }, fled: 3, ran: { raider: 3 } });
 });
