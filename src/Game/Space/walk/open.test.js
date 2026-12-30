@@ -31,3 +31,7 @@ test("in a thick wood the far trees fit all round him, however he came there, an
   const spread = (list) => list.reduce((sum, one) => sum + (one.r * (one.wide || 1)) ** 2, 0); assert.ok(Math.abs(spread(beyond) / spread(all) - 1) < 0.05, "as thick as before");
   const few = rows.slice(0, 100); assert.equal(evenly(few, 0, 0, 9000), few);
 });
+test("no two landing places have the same stones and trees, and one of them always its own", () => {
+  const of = (seed) => { const one = createStrewn({ height, bars: GREEN, sea: -40, seed }); one.work(0, 0); return new Map(["big", "middle", "trees"].map((key) => [key, new Set(one.fields[key].round(0, 0).map(({ x, z }) => `${x.toFixed(2)} ${z.toFixed(2)}`))])); }, first = of(1234), again = of(1234), other = of(20011);
+  for (const [key, all] of first) { assert.ok(all.size > 0, key); assert.deepEqual([...all], [...again.get(key)]); assert.equal([...all].filter((one) => other.get(key).has(one)).length, 0, key); }
+});

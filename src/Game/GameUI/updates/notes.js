@@ -53,6 +53,21 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Game/Space/open/shell.js ontoEdge, walk/strewn.js, runtime/space/age/homeLandings.js.
+  {
+    id: "2027-01-home-worlds-refined",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "The peoples' home worlds look better from close by",
+      items: [
+        "On the world of the stepped hills you no longer land on a small round island in the middle of the sea: every landing place lies among the fields, on real land.",
+        "Every landing place on every world has stones, bushes and trees of its own, no longer the same ones in the same spots.",
+        "The great shell of the Ouranth has straight, sharp girders and deep pits, near by and far off, where the edges looked like saw teeth.",
+        "The evening sky over the Velune's meadows is clean: no more row of bright points, and no heaps of brown sand among the flowers.",
+      ],
+    }],
+  },
   // SceneMaker/js/people/ (layers.js placesOn and movedOut, materials.js upper, people.js #outside).
   {
     id: "2027-01-hoods-over-coats",
