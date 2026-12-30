@@ -13,8 +13,9 @@ import { addGameDays, diffGameDays, formatGameDateReadable, isGameDate } from ".
 import { mutateWorldState, readPlayerAdvisorMessages } from "../../../runtime/gameState.js";
 import { dayWord } from "../../../runtime/phoneLife.js";
 import { withRecordChange } from "../../../runtime/recordChanges.js";
-import { PLAN_PARTS, normalizeSchedule, pastPlans, plansOfWeek, routinesOfWeek, timeLabel, weekPlan, withLastWeekCopied, withPlan, withPlanAsRoutine, withWeekCleared, withoutPlan, withoutScheduleEntry } from "../../../runtime/schedule.js";
+import { PLAN_PARTS, normalizeSchedule, pastPlans, plansOfWeek, routinesOfWeek, timeLabel, weekPlan, withLastWeekCopied, withPlan, withPlanAsRoutine, withPlanOn, withWeekCleared, withoutPlan, withoutScheduleEntry } from "../../../runtime/schedule.js";
 import { storyAhead } from "../../../runtime/storyDate.js";
+import { weeklyWork } from "../../../runtime/workAndStudy.js";
 import { useRuntimeState } from "../../../runtime/useRuntimeState.js";
 import { planSuggestions } from "../../../runtime/weekPlanner.js";
 import { assertNoTurnRunning } from "../../AI/simulationStatus.js";
@@ -49,10 +50,12 @@ function Ideas({ group, plans, busy, onAdd }) {
 
 // What he adds to a day: something the game knows he does, or anything he types. `asked`: a plan with somebody, asked for from their page,
 // which wants only its time.
-function Picker({ date, asked, suggestions, busy, onAdd, onClose }) {
+// `week`: the days of the week he looks at. The same thing can go on several of them at once, and on those days of every week.
+function Picker({ date, week, asked, suggestions, busy, onAdd, onClose }) {
+  const [also, setAlso] = useState([]), [weekly, setWeekly] = useState(false), rest = week.filter((one) => one !== date);
   const [part, setPart] = useState(asked ? "evening" : "morning"), [time, setTime] = useState(""), [form, setForm] = useState({ what: "", with: "", where: "" });
   const said = (key) => ({ value: form[key], onChange: (event) => setForm((had) => ({ ...had, [key]: event.target.value })) });
-  const add = (plan) => onAdd({ ...plan, date, part, time });
+  const add = (plan) => onAdd({ ...plan, date, part, time }, { also, weekly });
   return <div className="oh-plan-picker" data-oh-week-picker="" role="group" aria-label="Add a plan">
     <div className="oh-plan-when">
       <div className="oh-win-top">{PLAN_PARTS.map((one) => <button type="button" key={one} aria-pressed={part === one} onClick={() => setPart(one)}>{PART_LABEL[one]}</button>)}</div>
@@ -60,6 +63,11 @@ function Picker({ date, asked, suggestions, busy, onAdd, onClose }) {
       <label><span>At (optional)</span> <input type="time" value={time} onChange={(event) => setTime(event.target.value)} /></label>
       <button type="button" className="oh-win-quiet" onClick={onClose}>Close</button>
     </div>
+    {!asked && <div className="oh-plan-when" role="group" aria-label="The same on other days"><span>Also on</span>
+      <div className="oh-win-top">{rest.map((one) => <button type="button" key={one} aria-pressed={also.includes(one)} aria-label={`${weekdayOf(one)}, ${shortDate(one)}`} onClick={() => setAlso((had) => (had.includes(one) ? had.filter((other) => other !== one) : [...had, one]))}>{weekdayOf(one)}</button>)}
+        {rest.length > 1 && <button type="button" className="oh-win-quiet" onClick={() => setAlso(also.length === rest.length ? [] : rest)}>{also.length === rest.length ? "None" : "All"}</button>}</div>
+      <label><input type="checkbox" checked={weekly} onChange={(event) => setWeekly(event.target.checked)} /> <span>And every week from now</span></label>
+    </div>}
     {asked ? <button type="button" className="oh-plan-do" disabled={busy} onClick={() => add(asked)}>Plan it</button> : <>
       <form onSubmit={(event) => { event.preventDefault(); if (form.what.trim()) add({ what: form.what.trim(), with: form.with.trim(), where: form.where.trim(), kind: "other" }); }}>
         <input {...said("what")} aria-label="Something else: what you'll do" placeholder="Something else: what you'll do" />
@@ -84,6 +92,8 @@ export function WeekPage({ game, locked, offset, asked, onAsked }) {
   const home = useMemo(() => normalizeSchedule(records.schedule).settings.home, [records.schedule]);
   const routines = useMemo(() => routinesOfWeek(records.schedule, start), [records.schedule, start]);
   const suggestions = useMemo(() => planSuggestions(records, { date: today }), [records, today]);
+  // (His jobs and the course he is on: they are every week's, and stand over the days.)
+  const always = useMemo(() => weeklyWork(records.character), [records.character]);
   const past = useMemo(() => pastPlans(records.schedule, today, 12), [records.schedule, today]);
   const votes = useVoteDays(today);
   const [open, setOpen] = useState(""), [busy, setBusy] = useState(false), [error, setError] = useState(""), [sure, setSure] = useState(""), [turning, setTurning] = useState("");
@@ -108,7 +118,7 @@ export function WeekPage({ game, locked, offset, asked, onAsked }) {
       return false;
     } finally { setBusy(false); }
   };
-  const add = async (plan) => { if (await write((s) => withPlan(s, { ...plan, source: "you" }))) { setOpen(""); if (asked) onAsked(null); } };
+  const add = async (plan, { also = [], weekly = false } = {}) => { if (await write((s) => withPlanOn(s, { ...plan, source: "you" }, [plan.date, ...also], { weekly, from: start }))) { setOpen(""); if (asked) onAsked(null); } };
 
   if (!start) return <p>The game has no date yet.</p>;
   return <div className="oh-plan-week">
@@ -117,6 +127,7 @@ export function WeekPage({ game, locked, offset, asked, onAsked }) {
     {error && <p role="alert" className="oh-plan-wrong">{error}</p>}
     {!locked && <CatchUpStrip compact date={ahead} gameDate={today} />}
     {asked && !locked && <div className="ohc-card oh-plan-asked" data-oh-week-asked=""><p><b data-no-translate>{asked.what}</b> <span>Press + Plan on the day you want.</span></p><button type="button" className="oh-win-quiet" onClick={() => onAsked(null)}>Cancel</button></div>}
+    {always.length > 0 && <div className="ohc-card oh-plan-always">{always.map((one) => <p key={one.id || one.name}><b data-no-translate>{one.role || one.subject || one.name}</b>{one.role || one.subject ? <span data-no-translate>, {one.name}</span> : null} <em data-no-translate>{one.hours}</em></p>)}</div>}
     <div className="ohc-card oh-plan-days" data-oh-week-panel="">{days.map((day) => {
       const own = plans.filter((plan) => plan.date === day.date).sort((a, b) => partOrder(a) - partOrder(b) || String(a.time || "").localeCompare(String(b.time || "")));
       const fixed = day.items.filter((item) => item.kind !== "plan"), said = votes.filter((vote) => vote.date === day.date);
@@ -152,7 +163,7 @@ export function WeekPage({ game, locked, offset, asked, onAsked }) {
           </div>)}
           {day.nights.length > 0 && <div className="oh-plan-line"><p><span>Night:</span> <Names names={day.nights} /></p></div>}
           {!place && !said.length && !fixed.length && !own.length && !day.nights.length && <p className="oh-plan-free">Nothing yet.</p>}
-          {open === day.date && !locked && <Picker date={day.date} asked={asked} suggestions={suggestions} busy={busy} onAdd={(plan) => void add(plan)} onClose={() => setOpen("")} />}
+          {open === day.date && !locked && <Picker date={day.date} week={days.map((one) => one.date)} asked={asked} suggestions={suggestions} busy={busy} onAdd={(plan, more) => void add(plan, more)} onClose={() => setOpen("")} />}
         </div>
         {!locked && open !== day.date && <button type="button" className="oh-win-quiet oh-plan-add" aria-label={`Plan something on ${weekdayOf(day.date)}`} disabled={busy} onClick={() => setOpen(day.date)}>+ Plan</button>}
       </div>;

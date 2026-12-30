@@ -21,6 +21,7 @@ const FOLDER = path.join(ROOT, "community");
 // What the page lists. A scenario keeps its number for good, whatever its version; a new one takes the next.
 const SCENARIOS = [
   { number: FIRST_COMMUNITY_POST, file: "Fate-Rise-to-Power-1.2-Scenario.zip", featured: true, bundled: "rise-to-power" },
+  { number: FIRST_COMMUNITY_POST + 1, file: "Fate-1.2-Testing-Mode-Scenario.zip" },
 ];
 const AUTHOR = { login: "HazePURPLEx", avatar_url: "https://avatars.githubusercontent.com/u/342094603?v=4" };
 

@@ -2,6 +2,7 @@
 // His own account and his companies' (runtime/character.js), money sent to someone, gifts ordered and paid for, and how
 // his ventures are doing (runtime/ventures.js, as the Ventures screen works it out). What each changes is
 // runtime/phoneLife.js's; only a gift's answer asks the AI, one request, as a text does.
+import { lastsFor, SHORT } from "./moneyLasts.jsx";
 import { newestFirst } from "../../runtime/character.js";
 import React, { useMemo, useState } from "react";
 import { formatGameDateReadable } from "../../runtime/gameDates.js";
@@ -76,8 +77,7 @@ export const BankApp = ({ purse = null, world, fortune, sheet, fmt, currency, on
   const yearKept = useRuntimeState("world", (kept) => JSON.stringify(moneyAYear(kept, player, { date })), `${player}|${date}`);
   const { in: income, out: costs, tax } = useMemo(() => JSON.parse(yearKept), [yearKept]);
   const monthly = (income - costs) / 12;
-  const lasts = fortune !== null && monthly < 0 ? (fortune + (sheet.cash || 0)) / -monthly : null; // (His cash pays what the bank can't.)
-  const runway = fortune === null ? "" : monthly >= 0 ? "Money in covers money out." : lasts <= 0 ? "You have no money left to pay your bills." : lasts < 1 ? "At this rate your money runs out within a month." : `At this rate your money lasts about ${Math.floor(lasts).toLocaleString("en-GB")} month${Math.floor(lasts) === 1 ? "" : "s"}.`;
+  const { months: lasts, said: runway } = lastsFor(fortune, sheet.cash, { in: income, out: costs });
   const statement = newestFirst(sheet.ledger.filter(onHisBank));
   return (
     <>
@@ -91,7 +91,7 @@ export const BankApp = ({ purse = null, world, fortune, sheet, fmt, currency, on
           <Section title="Money in and out">{!firm.books.length && <Empty>Nothing yet.</Empty>}<Statement lines={firm.books} fmt={fmt} /></Section>
         </> : <>
           <Balance label="Balance" value={fortune === null ? "—" : fmt(fortune)}>
-            {runway && <div style={{ color: lasts !== null && lasts < 3 ? BAD : INK_SOFT, fontSize: "0.75rem", marginTop: "0.25rem" }}>{runway}</div>}
+            {runway && <div style={{ color: lasts !== null && lasts < SHORT ? BAD : INK_SOFT, fontSize: "0.75rem", marginTop: "0.25rem" }}>{runway}</div>}
             {/* The cash on him, apart from the bank (runtime/character.js cash). */}
             <div style={{ color: INK_SOFT, fontSize: "0.78rem", marginTop: "0.35rem" }}>On you: <span data-no-translate style={{ color: INK, fontWeight: 700 }}>{fmt(sheet.cash || 0)}</span> in cash</div>
             {purse?.name && <div style={{ color: INK_SOFT, fontSize: "0.78rem" }}><span data-no-translate>{purse.name}</span> has <span data-no-translate style={{ color: INK, fontWeight: 700 }}>{fmt(purse.bank || 0)}</span> in the bank and <span data-no-translate style={{ color: INK, fontWeight: 700 }}>{fmt(purse.cash || 0)}</span> in cash. You are him now, so what you send and buy is paid by him.</div>}

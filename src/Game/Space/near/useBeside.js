@@ -41,11 +41,9 @@ export function useBeside({ card, line, zoom, box, head, on, what = "", right = 
       // (On the way there it is out of sight: what it is about isn't in the picture yet.)
       if (!spot || spot.moving) { if (was !== "away") { was = "away"; styled(its, { opacity: "0", pointerEvents: "none" }); styled(to, { opacity: "0" }); } return; }
       const least = Math.max(sized(EDGE), head?.current?.offsetLeft || 0);
-      const own = document.querySelector(".oh-along-own")?.getBoundingClientRect(), place = (low) => besideOf({ x: spot.x + from, y: spot.y, r: spot.r, ships: spot.ships && [spot.ships[0] + from, spot.ships[1], spot.ships[2] + from, spot.ships[3]], name: spot.name && [spot.name[0] + from, spot.name[1], spot.name[2] + from, spot.name[3]] }, { wide: its.offsetWidth, high: its.offsetHeight }, [least, sized(56), window.innerWidth - right - sized(EDGE), low], { gap: sized(GAP), above: sized(ABOVE), world: near && !near.moving ? { ...near, x: near.x + from } : null });
-      // (Never over the second bar at the bottom, with his own pages: the card ends above it, and what doesn't fit is scrolled to.)
-      let put = place(window.innerHeight - sized(64)); const over = own?.width > 0 && put.left < own.right && put.left + its.offsetWidth > own.left, low = over ? own.top - sized(8) : 0; if (over) put = place(low);
-      const now = [put.left, put.top, put.line.x, put.line.y, low].map(Math.round).join();
-      if (now === was) return; was = now; styled(its, { opacity: "1", pointerEvents: "", maxHeight: over ? `${Math.round(low - sized(56))}px` : "", translate: `${Math.round(put.left)}px ${Math.round(put.top)}px` });
+      const put = besideOf({ x: spot.x + from, y: spot.y, r: spot.r, ships: spot.ships && [spot.ships[0] + from, spot.ships[1], spot.ships[2] + from, spot.ships[3]], name: spot.name && [spot.name[0] + from, spot.name[1], spot.name[2] + from, spot.name[3]] }, { wide: its.offsetWidth, high: its.offsetHeight }, [least, sized(56), window.innerWidth - right - sized(EDGE), window.innerHeight - sized(64)], { gap: sized(GAP), above: sized(ABOVE), world: near && !near.moving ? { ...near, x: near.x + from } : null });
+      const now = [put.left, put.top, put.line.x, put.line.y].map(Math.round).join();
+      if (now === was) return; was = now; styled(its, { opacity: "1", pointerEvents: "", maxHeight: "", translate: `${Math.round(put.left)}px ${Math.round(put.top)}px` });
       const long = Math.abs(put.line.long), seen = long > 3 && put.line.y > put.top + 6 && put.line.y < put.top + its.offsetHeight - 6; styled(to, { opacity: "1", width: `${Math.round(long)}px`, visibility: seen ? "" : "hidden", translate: `${Math.round(Math.min(put.line.x, put.line.x + put.line.long))}px ${Math.round(put.line.y)}px` });
     };
     follow(); return () => { cancelAnimationFrame(frame); styled(its, { translate: "", opacity: "", pointerEvents: "", maxHeight: "" }); };

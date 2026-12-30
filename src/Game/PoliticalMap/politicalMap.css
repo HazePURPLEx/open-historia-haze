@@ -109,7 +109,7 @@
 .oh-flat-card .oh-flat-war { background: #20282f; border-radius: 12px; margin: 10px -10px 4px; padding: 0 10px 12px; }
 .oh-flat-card .oh-flat-war > div:first-child { border-top: 0; }
 .oh-flat-card .oh-flat-war > p { font-size: 14px; margin: 2px 0 0; }
-.oh-flat-card .oh-flat-war .oh-flat-more { margin-top: 10px; }
+.oh-flat-card .oh-flat-war .oh-flat-more { margin: 10px 8px 0 0; }
 .oh-flat-card h3 { font-size: 16px; font-weight: 700; margin: 16px 0 4px; }
 .oh-flat-card h3 + dl { margin-top: 4px; }
 .oh-flat-log { color: var(--soft); font-size: 14.5px; list-style: none; margin: 0; padding: 0; }
