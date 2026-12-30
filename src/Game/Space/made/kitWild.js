@@ -2,6 +2,7 @@
 // For kit.js, and built like it. Stone takes the colour of the piece (`tints` of a row of `grows`, `tint` of a find), so that it is the rock of the world it stands on. Metres, or 1 wide to each side where it is stretched to its size.
 import { clamp, hash, mix, ridged, soft, step } from "./noise.js";
 import { frostKit } from "./kitFrost.js";
+import { grownKit } from "./kitGrown.js";
 import { stoneKit } from "./kitStone.js";
 import { blend, createNet, OF } from "./net.js";
 
@@ -99,7 +100,7 @@ const post = () => { const n = createNet(); n.sheet((u, v) => [u * 1e-3, -40, v 
 export const wildKit = (dyes) => {
   const d = { ice: ["#2f7fa6", "#bfe6f4"], salt: ["#c9b79a", "#fbf6ea"], mats: ["#4c5a34", "#a0a47c"], ...dyes }, near = (...far) => far, big = near(140, 480, 6000), mid = near(60, 220, 1000), small = near(26, 80, 260);
   return {
-    ...stoneKit(), ...frostKit(dyes),
+    ...stoneKit(), ...frostKit(dyes), ...grownKit(dyes),
     crag0: [hewn({ seed: 5, sides: 17, tall: 1.5, taper: 0.30, rough: 0.12 }), mid, true, 0.8], crag1: [hewn({ seed: 9, sides: 15, tall: 2.3, taper: 0.45, rough: 0.14 }), mid, true, 0.75], crag2: [hewn({ seed: 14, sides: 16, tall: 0.95, taper: 0.1, rough: 0.12 }), mid, true, 0.85],
     needle0: [hewn({ seed: 21, sides: 15, wide: 0.30, tall: 1, taper: 0.72, rough: 0.22, steep: 0.5, v: 22 }), big, true, 0.24], needle1: [hewn({ seed: 27, sides: 13, wide: 0.24, tall: 1, taper: 0.60, rough: 0.25, steep: 0.6, v: 22, lean: [0.12, 0.05] }), big, true, 0.2],
     arch0: [arch(3), big, true, 0], arch1: [arch(8), big, true, 0], hoodoo0: [hoodoo(2), big, true, 0.22], hoodoo1: [hoodoo(5), big, true, 0.22], hoodoo2: [hoodoo(11), big, true, 0.22], columns0: [columns(4), big, true, 0.9], columns1: [columns(9), big, true, 0.9], slabs0: [slabs(3), mid, true, 0.6], slabs1: [slabs(8), mid, true, 0.6],

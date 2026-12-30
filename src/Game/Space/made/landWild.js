@@ -48,6 +48,8 @@ export const WILD_WHERE = {
   vein: (x, z, it, seed) => { const [up, dip] = veinAt(x, z, it, seed); return clamp(up * 0.8 + dip); },
   /** Where two pieces meet. */
   seam: (x, z, it, seed) => step((it.edge ?? 0.9) * 1.3, (it.edge ?? 0.9) * 0.2, pieceAt(x, z, it.wide, seed)[0]),
+  /** Below a coast: how far down he is. */
+  below: (x, z, { wide, way = 0, off = 0 }, seed) => step(wide * 0.2, wide * 0.8, x * Math.sin(way) - z * Math.cos(way) + (cloudy(x / (wide * 1.6), z / (wide * 1.6), seed, 4) - 0.5) * wide * 2.6 - off),
   /** Each piece for itself. */
   piece: (x, z, it, seed) => pieceAt(x, z, it.wide, seed)[1],
 };
