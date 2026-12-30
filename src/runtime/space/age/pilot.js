@@ -25,6 +25,7 @@ import { himOn, spotsOn, wayFor, withHim, withHimHome, withHisArrival, withHisCo
 import { isGone } from "./gone.js";
 import { everAboard } from "./named.js";
 import { knows } from "./knows.js";
+import { whereNow } from "./lands.js";
 import { OWN_SHIPS } from "./ownShips.js";
 import { ageOf, withAgeOn } from "./record.js";
 import { shipStays, shipWithHim } from "./shipStays.js";
@@ -97,7 +98,7 @@ export const withLanding = (world, key, when, player = "") => {
 };
 
 // Where his ship is, on the world he is at himself: as it was last written, or null.
-export const shipAt = (world, date) => { const at = flownShip(world) && ageOf(world).pilot.at; return at && at.place === fliesRound(world, date) ? at : null; };
+export const shipAt = (world, date) => { const at = flownShip(world) && ageOf(world).pilot.at; return at && at.place === fliesRound(world, date) ? (at.landed ? whereNow(at.place, at) : at) : null; };
 /** The world his ship is at, with him or not: "" while it is on its way. */
 export const shipIsAt = (world, date) => { const stays = shipStays(world); return stays && !shipWithHim(world, date) ? (stays.due <= date ? stays.place : "") : fliesRound(world, date); };
 // It is over a point of a world, or stands on it.
