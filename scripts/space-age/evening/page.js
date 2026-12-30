@@ -8,6 +8,7 @@ import { craftOf, createFly } from "../../../src/Game/Space/fly/scene.js";
 import { createDown } from "../../../src/Game/Space/land/inGame.js";
 import { cityOf } from "../../../src/Game/Space/walk/plan.js";
 import { createZoom } from "../../../src/Game/Space/zoom/zoomView.js";
+import { earthMaps } from "../../../src/Game/Space/zoom/earthMaps.js";
 import { AGES } from "../walk-test/cast.js";
 
 const ship = Object.keys(OWN_SHIPS)[0], W = 320, H = 180, ballAt = (lng, lat) => { const a = (lng * Math.PI) / 180, b = (lat * Math.PI) / 180; return new THREE.Vector3(Math.sin(a) * Math.cos(b), Math.sin(b), Math.cos(a) * Math.cos(b)); }, rest = (ms = 0) => new Promise((go) => { setTimeout(go, ms); });
@@ -28,6 +29,8 @@ const visit = async (world) => {
 };
 /** He leaves the seat for the maps: as Flight.jsx puts it all away. */
 const leave = async () => { down?.dispose(); fly?.dispose(); canvas?.remove(); down = fly = canvas = town = null; await rest(50); };
-/** The star map, opened, looked at, and closed. */
-const map = async (place) => { const t0 = performance.now(), box = document.createElement("div"); box.style.cssText = `position:relative;width:${W}px;height:${H}px`; document.body.append(box); let ready = false; const zoom = createZoom(box, { onReady: () => { ready = true; } }); zoom.start(); for (let n = 0; n < 900 && !ready; n += 1) await rest(20); const took = performance.now() - t0; if (place) { zoom.to({ level: 1, place }); await rest(6000); } zoom.destroy(); box.remove(); return { map: took, ready }; };
-window.evening = { visit, leave, map, THREE, get fly() { return fly; }, get down() { return down; } };
+/** The star map: opened once, and then from world to world, as long as he likes. */
+let zoom = null, box = null; const open = async () => { const t0 = performance.now(); let ready = false; box = document.createElement("div"); box.style.cssText = `position:relative;width:${W}px;height:${H}px`; document.body.append(box); zoom = createZoom(box, { earthMaps, onReady: () => { ready = true; } }); zoom.start(); for (let n = 0; n < 900 && !ready; n += 1) await rest(20); return { open: performance.now() - t0, ready }; };
+const look = async (place) => { const t0 = performance.now(); zoom.to({ level: 1, place }); for (let n = 0; n < 200; n += 1) { await rest(20); const { world, fly: flies, dressed, worlds } = zoom.at(); if (!flies && world?.place === place && dressed >= worlds.length) break; } const { dressed, worlds } = zoom.at(); return { took: performance.now() - t0, dressed: `${dressed} of ${worlds.length}` }; };
+const shut = async () => { zoom?.destroy(); box?.remove(); zoom = box = null; await rest(50); };
+window.evening = { visit, leave, open, look, shut, THREE, get fly() { return fly; }, get down() { return down; } };
