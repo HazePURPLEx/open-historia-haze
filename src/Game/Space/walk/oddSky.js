@@ -6,9 +6,9 @@ import { wideOf } from "../fly/star.js";
 import { createOddSuns, ODD_SUNS } from "../zoom/oddSuns.js";
 
 /** GLSL, inside heavensOn.js's `beyond`: `eye`, the way w as the camera has it, and what of the star lies there. (Its colours are a screen's; the sky's are light. By day much of the bright air is before it, so its dark parts are never black.) */
-export const ODD_HEAD = "uniform sampler2D skOdd;uniform vec4 skOddAt;", ODD_DRAWN = `if(skOddAt.w>0.&&ball>0.){vec3 eye=mat3(viewMatrix)*was;if(eye.z<-.01){vec2 p=(eye.xy/-eye.z-skOddAt.xy)*skOddAt.w;if(max(abs(p.x),abs(p.y))<1.){vec4 o=texture2D(skOdd,p*.5+.5);c=c*(1.-o.a*mix(.75,1.,skSpace))+pow(max(o.rgb,0.),vec3(2.2))*skOddAt.z;}}}`;
-// How much brighter each is than a sheet of paper in its light: the cool ones keep their colours through a bright sky, and the hot ones blaze.
-const BRIGHT = Object.freeze({ ember: 2.6, touching: 2.6, hyper: 4, pulsar: 7, magnet: 7, spiral: 9, blue: 16, flat_: 16 }), LEAST = 128, MOST = 1024;
+export const ODD_HEAD = "uniform sampler2D skOdd;uniform vec4 skOddAt;", ODD_DRAWN = `if(skOddAt.w>0.&&ball>0.){vec3 eye=mat3(viewMatrix)*was;if(eye.z<-.01){vec2 p=(eye.xy/-eye.z-skOddAt.xy)*skOddAt.w;if(max(abs(p.x),abs(p.y))<1.){vec4 o=texture2D(skOdd,p*.5+.5);vec3 s=pow(max(o.rgb,0.),vec3(2.2));s=max(mix(vec3(dot(s,vec3(.333))),s,1.35),0.);c=c*(1.-o.a*mix(.9,1.,skSpace))+s*skOddAt.z*mix(3.2,1.,skSpace);}}}`;
+// How much brighter each is than a sheet of paper in its light: bright enough for a day's sky, and no brighter, or the eye would see a white hole and nothing of its colours.
+const BRIGHT = Object.freeze({ ember: 2.2, touching: 1.2, hyper: 2.4, pulsar: 4, magnet: 2.4, spiral: 3, blue: 1.6, flat_: 1.5 }), LEAST = 128, MOST = 1024;
 /** Null for a plain round star. `sun`: { look, wide } (heavens.js). Gives { own: what ODD_HEAD asks for, before(renderer, camera, toSun, seconds): to call ahead of each picture, dispose }. */
 export const createOddSky = (sun) => {
   if (!ODD_SUNS[sun?.look]) return null;
