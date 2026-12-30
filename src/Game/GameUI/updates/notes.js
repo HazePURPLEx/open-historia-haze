@@ -53,6 +53,21 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // runtime/amounts.js digitsOfSum, runtime/gameDates.js shownGameDate, GameUI/projectFinance.jsx, MarketBorrowingPanel.jsx, chat.jsx (Intelligence).
+  {
+    id: "2026-12-government-money-in-words",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Projects, the Treasury and spies",
+      items: [
+        "Type a government's sums the way you say them: 300 million or 4.5 billion now works for what a project may cost, for a loan and for the Treasury's income and spending. Only bare digits were taken before.",
+        "Government Finances reads its figures again by itself after you change something. It used to say the campaign had changed and wait for you to press Refresh record.",
+        "Before your Treasury is opened, the buttons for loans are greyed out and say what to do first.",
+        "Days on the pages for spies, the Treasury and loans are written like everywhere else: 29 July 2017.",
+      ],
+    }],
+  },
   // GameUI/window/MoreButton.jsx, hudDock.js phoneDock, stats.jsx failedSheets.
   {
     id: "2026-12-more-on-a-phone",
