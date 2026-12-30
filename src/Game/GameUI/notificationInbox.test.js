@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {unreadNotificationItems,markNotificationItemsRead,isChatUnread,notificationPreview} from "./notificationInbox.js";
 import {withoutUnseenChats} from "../../runtime/unseenEvents.js";
-import {dockGeometry,dockLaunchers,DOCK_MOBILE_GAP_REM} from "./hudDock.js";
+import {dockGeometry,dockLaunchers,DOCK_MOBILE_GAP_REM,phoneDock,phoneDockRem} from "./hudDock.js";
 const message=(id,text,extra={})=>({id,role:"leader",speaker:"Republic of Finland",text,time:"2026-01-01",...extra});
 const thread=(id,messages,extra={})=>({id,status:"open",countries:[{name:"Republic of Finland"}],messages,...extra});
 test("notification center reconstructs unread threads from the existing seen baseline, not a transient toast list",()=>{
@@ -43,6 +43,16 @@ test("notification launcher participates in shared dock width; phone dock and se
   assert.ok(parseFloat(dock.besideWarRoomLeft)>parseFloat(dock.besideDockLeft));
  }
  assert.deepEqual(dockLaunchers({social:true,laws:false}),["chat","actions","social","notifications"]);
+});
+test("a phone has every window of a computer: four on its dock, the rest behind More, and Search still fits beside them",()=>{
+ const all=dockLaunchers({government:true,character:true,people:true,plan:true}),{launchers,more}=phoneDock(all);
+ assert.deepEqual(launchers,["chat","actions","social","notifications"]);
+ assert.deepEqual(more,["laws","government","you","people","business","plan","science"]);
+ for(const wide of [20,22.5,24]){
+  const dock=dockGeometry(5,DOCK_MOBILE_GAP_REM,phoneDockRem(5,wide));
+  assert.ok(parseFloat(dock.besideDockLeft)+3.2+.5<=wide+.001,JSON.stringify(dock));
+  assert.ok((parseFloat(dock.width)-.65)/5-DOCK_MOBILE_GAP_REM>=2.6);
+ }
 });
 test("actual dock, panel routing and read-state subscription use the projection",()=>{
  const src=readFileSync(new URL("./chat.jsx",import.meta.url),"utf8");
