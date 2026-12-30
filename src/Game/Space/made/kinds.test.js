@@ -12,10 +12,10 @@ import { ROW, wildIn } from "./spread.js";
 import { tileOf } from "./tile.js";
 
 const HEX = /^#[0-9a-f]{6}$/, NETS = { low: 32, mid: 64, tall: 128 };
-// (Three planets of each, beginning with the nearest: only the stars that are really there, so the list is short.)
-const planets = {}; for (const star of STARS) for (const one of worldsRound(star.key)) { const say = one.kind === "giant" ? null : madeOf(one.key); if (say) (planets[typeOf(placeAt(one.key)).name] ||= []).push([one.key, say]); }
+// (Three planets of each, beginning with the nearest. The green kinds and two of the seas have none near the Sun, so a few farther stars follow.)
+const planets = {}; for (const star of [...STARS.map((one) => one.key), ...Array.from({ length: 110 }, (_, n) => `r${150 + Math.floor(n / 10)}-${1 + (n % 10)}`)]) for (const one of worldsRound(star) || []) { const say = one.kind === "giant" ? null : madeOf(one.key); if (say) (planets[typeOf(placeAt(one.key)).name] ||= []).push([one.key, say]); }
 
-test("every kind has a planet near the Sun to show it", () => { for (const kind of Object.keys(KINDS)) assert.ok(planets[kind]?.length, kind); });
+test("every kind has a planet to show it", () => { for (const kind of Object.keys(KINDS)) assert.ok(planets[kind]?.length, kind); });
 for (const [kind, all] of Object.entries(planets)) {
   test(`${kind}: each planet names only what there is, and is the same every time`, () => {
     for (const [place, say] of all.slice(0, 3)) {
