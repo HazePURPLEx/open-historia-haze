@@ -53,6 +53,22 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  {
+    id: "2027-01-fairer-space-fights",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Space fights are fairer and clearer",
+      items: [
+        "Pirates fly better: they take turns, come from the side, swerve out of your sights, cover each other, and fall back when they are badly hit.",
+        "One ship is always your target. T takes the next one, and a gold ring shows where to aim to hit it.",
+        "Dodge with C, or press A or D twice. Your ship rolls aside, and missiles lose you.",
+        "Your shield and hull stand round your ship, arcs show where each hit came from, and red arrows show who is after you.",
+        "Your own fighters go first for whoever is after you. A band of small ships no longer runs when its first ship is shot down.",
+        "On a phone or tablet you fly a battle with your thumbs: a stick to steer, and buttons to fire, dodge and choose a target.",
+      ],
+    }],
+  },
   // Report 281: SceneMaker/js/page/extras.js asNow.
   {
     id: "2027-01-parts-as-they-are",
