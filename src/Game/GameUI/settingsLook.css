@@ -1,0 +1,12 @@
+/*! Open Historia — the game menu and Settings in the one look © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+/* In a game played as one person they have the face and the colours of the other windows (window/window.css), as the Advisor does (advisorLook.css), and nothing of the map
+   shows through them. In every other game, and from the main menu, they keep the interface's own theme. */
+:is(.oh-menu-card, .oh-ws-card)[data-one-look] {
+  --oh-ui-bg: #0f1318; --oh-ui-overlay: #0f1318; --oh-ui-surface: #1a2027; --oh-ui-raised: #1a2027; --oh-ui-hover: rgba(244, 241, 234, .07); --oh-ui-active: rgba(214, 165, 75, .16);
+  --oh-ui-accent: #d6a54b; --oh-ui-focus: #d6a54b; --oh-ui-line: rgba(244, 241, 234, .14); --oh-ui-muted: #bfc5cb; --oh-ui-text: #f4f1ea; --oh-ui-overlay-card: #171c22; --oh-ui-overlay-strong: #1a2027;
+  --oh-ui-glass-active: rgba(214, 165, 75, .16); --oh-ui-glass-active-line: rgba(214, 165, 75, .6); --oh-ui-glass-active-text: #f0cd8b; --oh-ui-switch-on: #b98a35;
+  color: #f4f1ea !important; color-scheme: dark; font-family: Figtree, Inter, system-ui, sans-serif !important;
+}
+:is(.oh-menu-card, .oh-ws-card)[data-one-look] :is(button, input, select, textarea):not([style*="monospace"]) { font-family: inherit !important; }
+:is(.oh-menu-card, .oh-ws-card)[data-one-look] select option { background: #171b20; }
+:is(.oh-menu-card, .oh-ws-card)[data-one-look] :is(button, a):hover:not(:disabled) { border-color: rgba(214, 165, 75, .6) !important; }

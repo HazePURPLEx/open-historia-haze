@@ -159,6 +159,7 @@ export const GiftsApp = ({ world, fmt, fortune, as = "", start = "", item = "", 
 // --- Business ------------------------------------------------------------------------------------------
 
 const count = (value) => Math.round(Number(value) || 0).toLocaleString("en-GB");
+const capital = (text) => `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
 // `onOpen`: opens the whole Business screen. Each name leads to its own page there.
 export const BusinessApp = ({ world, player, fmt, onHome, onOpen }) => {
   const rows = useMemo(() => businessesOf(world, player), [world, player]);
@@ -178,7 +179,7 @@ export const BusinessApp = ({ world, player, fmt, onHome, onOpen }) => {
               <span style={{ color: row.stage === "shrinking" ? BAD : INK_FAINT, fontSize: "0.75rem" }}>{STAGE_SAID[row.stage] || ""}</span>
             </div>
             <div style={{ display: "grid", gap: "0.5rem", gridTemplateColumns: "1fr 1fr", marginTop: "0.5rem" }}>
-              <div><div data-no-translate style={{ color: INK_FAINT, fontSize: "0.75rem" }}>{row.unit}</div><div data-no-translate style={{ color: INK, fontSize: "1rem", fontWeight: 700 }}>{count(row.people)}{row.gained ? <span style={{ color: row.gained < 0 ? BAD : GOOD, fontSize: "0.75rem" }}> {row.gained > 0 ? "+" : "−"}{count(Math.abs(row.gained))}</span> : null}</div></div>
+              <div><div data-no-translate style={{ color: INK_FAINT, fontSize: "0.75rem" }}>{capital(row.unit)}</div><div data-no-translate style={{ color: INK, fontSize: "1rem", fontWeight: 700 }}>{count(row.people)}{row.gained ? <span style={{ color: row.gained < 0 ? BAD : GOOD, fontSize: "0.75rem" }}> {row.gained > 0 ? "+" : "−"}{count(Math.abs(row.gained))}</span> : null}</div></div>
               <div><div style={{ color: INK_FAINT, fontSize: "0.75rem" }}>{row.share < 1 ? "Your share a month" : "A month"}</div><div data-no-translate style={{ color: row.month < 0 ? BAD : GOOD, fontSize: "1rem", fontWeight: 700 }}>{fmt(Math.round(row.month), { signed: true })}</div></div>
               <div><div style={{ color: INK_FAINT, fontSize: "0.75rem" }}>Quality</div><div data-no-translate style={{ color: INK, fontSize: "0.86rem" }}>{Math.round(row.venture.quality)}/100</div></div>
               <div><div style={{ color: INK_FAINT, fontSize: "0.75rem" }}>Expected next month</div><div data-no-translate style={{ color: row.grows < 0 ? BAD : INK, fontSize: "0.86rem" }}>{row.grows >= 0 ? "+" : "−"}{count(Math.abs(row.grows))}</div></div>

@@ -2,7 +2,7 @@
 // The same land, sea and woods as the 3D one, worked out in plain sums and laid on a picture in a few flat tones, for a machine without 3D and for
 // anybody who would rather build on a plan. GroundFlat.jsx puts the plots on it. Pure: gives the points, and draws nothing itself.
 import { coldOf, heightOn, MIDDLE, mix, seaOf, SIZE, step, treeNow } from "./land.js";
-import { coldAt, iceLeft } from "./near.js";
+import { coldAt, iceAt, iceLeft } from "./near.js";
 import { soilOf } from "./soils.js";
 
 // What the picture shows, in the land's own measure.
@@ -10,8 +10,9 @@ export const FLAT = Object.freeze({ x: -9.6, y: -7.3, w: 19.2, h: 14.6 });
 const rgb = (hex) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16)), blend = (a, b, t) => a.map((v, n) => mix(v, b[n], t));
 const in3 = (v, n) => Math.round(v * n) / n;
 
-/** Uint8 rgba, `w` by `h`. `net`: landNet's; `ice(x, y)`: where ice lies by itself, 0 to 1 (near.js). In steps, as a map is: no tone runs into the next. */
-export const flatPicture = (net, bars, place, w = 768, h = 584, ice = null, home = "") => {
+// (A few rows at a time, for a browser without workers: it is over a second of work.)
+export function* flatRows({ net, bars, place, w = 768, h = 584, ice = null, near = "", seed = 0, home = "" }) {
+  if (near === "ice") ice = (x, y) => iceAt(near, x, -y, seed);
   const out = new Uint8ClampedArray(w * h * 4), soil = Object.fromEntries(Object.entries(soilOf(place, home)).filter(([, v]) => typeof v === "string").map(([key, hex]) => [key, rgb(hex)])), sea = seaOf(bars), cold = coldAt(place, bars), dx = FLAT.w / w, dy = FLAT.h / h, OFF = Math.max(1, Math.round(w / 130)), last = [], left = ice ? iceLeft(cold) : 0;
   for (let j = -OFF; j < h; j += 1) {
     const row = new Float32Array(w + OFF); for (let i = 0; i < row.length; i += 1) row[i] = heightOn(net, FLAT.x + (i + 0.5) * dx, FLAT.y + (j + 0.5) * dy);
@@ -27,10 +28,12 @@ export const flatPicture = (net, bars, place, w = 768, h = 584, ice = null, home
       }
       const at = (j * w + i) * 4; out[at] = c[0]; out[at + 1] = c[1]; out[at + 2] = c[2]; out[at + 3] = 255;
     }
-    last.push(row);
+    last.push(row); if (j % 8 === 7) yield;
   }
   return { w, h, data: out };
-};
+}
+/** Uint8 rgba, `w` by `h`. `net`: landNet's; `ice(x, y)`: where ice lies by itself, 0 to 1 (near.js). In steps, as a map is: no tone runs into the next. */
+export const flatPicture = (net, bars, place, w, h, ice = null, home = "") => { const work = flatRows({ net, bars, place, w, h, ice, home }); for (;;) { const now = work.next(); if (now.done) return now.value; } };
 // The trees there are now, as dots: [{ x, y, r }] in the land's measure, at most `most`.
 export const flatTrees = (spots, bars, taken, most = 2600) => { if (bars.life < 0.02) return []; const sea = seaOf(bars), out = []; for (const spot of spots) { if (spot.luck * 0.94 > 1 || Math.abs(spot.x) > 9.6 || Math.abs(spot.y) > 7.3) continue; const grown = treeNow(spot, bars.life, sea); if (!grown || taken(spot.x - MIDDLE.x, spot.y - MIDDLE.y)) continue; out.push({ x: spot.x, y: spot.y, r: spot.r * grown * 1.15, dark: spot.kind <= 0.35 }); if (out.length >= most) break; } return out; };
 export { MIDDLE, SIZE };
