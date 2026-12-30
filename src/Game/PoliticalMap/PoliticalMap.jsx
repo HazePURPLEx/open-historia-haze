@@ -24,6 +24,7 @@ import { useUnseenEventIds } from "../GameUI/useUnseenEvents.js";
 import { countriesHeLeads } from "../../runtime/leadersChanged.js";
 import { elects } from "../../runtime/races.js";
 import { usesPhoneForChats } from "../GameUI/hudDock.js";
+import { escapeTaken } from "../GameUI/useEscape.js";
 import { openPower } from "../GameUI/power/openPower.js";
 import { useClear } from "../GameUI/menu/clear.js";
 import { useMapBack } from "../GameUI/window/trail.js";
@@ -436,7 +437,7 @@ export function PoliticalMap({ shapes, game = "", net = false, covered = false, 
   const leave = useCallback(() => { if (wants.current) placed(null); else setEntered(""); }, [placed]);
   useBackToClose(Boolean(net && (into || wanted)) && !covered, leave);
   useEffect(() => {
-    const onKey = (event) => { if (event.key === "Escape" && !event.defaultPrevented && (event.target === canvas.current || card.current?.contains(event.target) || event.target === document.body || event.target.closest?.("[data-oh-map-bar], .oh-flat"))) (onNet() ? leave : back)(); };
+    const onKey = (event) => { if (event.key === "Escape" && !event.defaultPrevented && !escapeTaken() && (event.target === canvas.current || card.current?.contains(event.target) || event.target === document.body || event.target.closest?.("[data-oh-map-bar], .oh-flat"))) (onNet() ? leave : back)(); };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [back, leave]);
@@ -518,7 +519,7 @@ export function PoliticalMap({ shapes, game = "", net = false, covered = false, 
     <div className="oh-flat-zoom" ref={zoom}>
       <button type="button" aria-label="Zoom in" onClick={() => map.current?.zoomBy(1.5)}>+</button>
       <button type="button" aria-label="Zoom out" onClick={() => map.current?.zoomBy(1 / 1.5)}>−</button>
-      <button type="button" onClick={() => { if (net) { setEntered(""); map.current?.goHome(); return; } if (land) asked.current = { out: true }; else map.current?.goHome(); setOpen(NOTHING_OPEN); }}>Whole world</button>
+      <button type="button" onClick={() => { if (net) { setEntered(""); map.current?.goHome(); return; } if (land) asked.current = { out: true }; else map.current?.goHome(); setOpen((now) => (now.land ? NOTHING_OPEN : now)); }}>Whole world</button>
       {world && !net && !watch && <span className="oh-spot-buttons">{personal && where && <button type="button" aria-pressed={side?.card === "list" || side?.card === "spot"} onClick={showPlaces}>Places</button>}
         <button type="button" aria-pressed={side?.card === "markers" || placing} onClick={showMarkers}>Markers</button></span>}
       {phone && !onBar && !watch && <button type="button" onClick={() => openPower()}>Power</button>}
