@@ -8,7 +8,7 @@ import { shapesOf } from "../kit.js";
 import { sharedOf, thingLook, thingShade } from "../look.js";
 import { ROW } from "../spread.js";
 import { squareName } from "./squares.js";
-import { madeGrain, madeSkins } from "./surfaces.js";
+import { madeGrain, madeLeaves, madeSkins } from "./surfaces.js";
 
 // The nets of squares: how wide one is, and how far out they are asked for, in metres, as made/scene.js has them.
 const NETS = { low: [32, 62], mid: [64, 200], tall: [128, 1000] }, FINE = [1, 0.5, 0.22], KEEP = 500, STOPS = 90;
@@ -23,7 +23,7 @@ const lit = (material, air) => { const own = material.onBeforeCompile, key = mat
 
 /** `all`: what the picture of a place shares; `heights`: heights.js madeOver; `radius`: half across the world; `crew`: squares.js shared().things. */
 export const createThings = ({ all: game, heights, radius, crew }) => {
-  const { made: say, charts } = heights, leaf = new DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1), all = { ...sharedOf(say, madeGrain()), skins: madeSkins(), leaves: { value: leaf }, art: { value: leaf }, lamps: { value: 0 }, toSun: game.toSun, seconds: game.seconds }, eye = all.eye.value, held = [leaf], shade = thingShade(all), looks = new Map(), rows = {}, meshes = []; leaf.needsUpdate = true; held.push(shade);
+  const { made: say, charts } = heights, leaf = new DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1), all = { ...sharedOf(say, madeGrain()), skins: madeSkins(), leaves: { value: say.dyes?.grass || say.dyes?.leaf || say.dyes?.weed ? madeLeaves() : leaf }, art: { value: leaf }, lamps: { value: 0 }, toSun: game.toSun, seconds: game.seconds }, eye = all.eye.value, held = [leaf], shade = thingShade(all), looks = new Map(), rows = {}, meshes = []; leaf.needsUpdate = true; held.push(shade);
   const lookFor = (from, to) => { const key = `${from},${to}`; if (!looks.has(key)) { const m = lit(thingLook(all, { value: { x: from, y: to, isVector2: true } }), say.whole ? game : null); looks.set(key, m); held.push(m); } return looks.get(key); };
   const grow = (it, room) => { const list = new Float32Array(room * ROW); if (it.list) list.set(it.list.subarray(0, it.many * ROW)); it.list = list; it.room = room; it.buffer = new InstancedInterleavedBuffer(list, ROW); it.buffer.setUsage(35048); it.shape.setAttribute("dyeAt", new InterleavedBufferAttribute(it.buffer, 4, 0)); it.shape.setAttribute("sizes", new InterleavedBufferAttribute(it.buffer, 2, 4)); it.shape.setAttribute("dyes", new InterleavedBufferAttribute(it.buffer, 4, 6)); };
   { const kinds = shapesOf(say.dyes), names = new Set(say.grows.flatMap((one) => (one.kinds ? Array.from({ length: one.kinds }, (_, n) => one.shape + n) : [one.shape])));
