@@ -18,7 +18,7 @@ export const JOINED = Object.freeze({
   moon: { ...greymoon, name: "The Moon", finds: [], trails: [], ground: GREY, grows: greymoon.grows.map((one) => ({ ...one, tints: ["#8b8985", "#6c6a67", "#9f9d98"] })) },
 });
 // Planets of other stars, each described by its kind (made/ofPlace.js). A first few, to try it on.
-const TRIED = new Set(["p:trappist-1:1", "p:trappist-1:3"]), known = new Map(), NAMES = ["air", "warmth", "water", "life"], near = (bars, own) => NAMES.every((name, n) => Math.abs((bars[name] ?? 0) - (own?.[n] ?? 0) / 100) < 0.05);
+const TRIED = new Set(["p:trappist-1:1", "p:trappist-1:3", "p:groombridge-34:2"]), known = new Map(), NAMES = ["air", "warmth", "water", "life"], near = (bars, own) => NAMES.every((name, n) => Math.abs((bars[name] ?? 0) - (own?.[n] ?? 0) / 100) < 0.05);
 // (A description with a sea shows one shore of it, the one he is set down at. A whole world of low land has wide bays as well, so that the sea is never far.)
 const BAYS = { shape: "rolling", high: 34, wide: 3400, turns: 2 };
 const planet = (place) => { if (!known.has(place)) { const say = madeOf(place); known.set(place, { ...say, whole: true, finds: [], trails: [], ...(say.sea ? { land: [...say.land, BAYS] } : {}) }); } return known.get(place); };

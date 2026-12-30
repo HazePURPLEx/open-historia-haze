@@ -10,6 +10,7 @@ import { groundName, placeAt, placeSaid } from "../../../runtime/space/places.js
 import { modelsReady } from "../stations/models.js";
 import { airOf, skinOf } from "../globes.js";
 import { finished } from "../world/moltenMaps.js";
+import { seaTintOf } from "../made/join/colours.js";
 import { madeOn } from "../made/join/which.js";
 import { loadGiant, loadMaps, loadSkin } from "../world/worldMaps.js";
 import { withLand } from "../open/ordinary.js";
@@ -73,5 +74,6 @@ export const placeToFly = async ({ place, bars, marks = [], over = "", arms = []
     twin = { maps: { ...(await worked(madeMaps({ key: other.key, kind: other.kind }, 1024, 512))), clouds }, look: withLand(worldLook(other.key, own), other.key), airless: bare, seaTint: what.sea || [1, 1, 1] }; balls.push({ at, r: size, low: size * 0.03, km: real / r, name: other.name });
   }
   const about = giant && exotic === "tail" ? "tail" : twin ? "twin" : "", star = far && place !== NOVA ? heavensOf(place, bars).suns[0] : null;
-  return { place, from: docked, name: giant ? (far ? `the moon of ${it.name}` : groundName(place)) : placeSaid(place), balls, world: { maps, look, airless, /* (A moon without air has no glow round it.) */ thin: giant && airless ? [0, 0, 0] : ["neptune", "pluto"].includes(place) || soilIce(it) ? [0.42, 0.58, 0.95] : themeOf(place, bars)?.air || [0.8, 0.46, 0.27], seaTint: type?.sea || [1, 1, 1], odd: giant ? 0 : type?.odd || 0, /** The description its ground is made from, or null (made/join/which.js). */ made: madeOn(place, bars) }, giant: beside, twin, beside: about, stands: spot?.landed && !docked ? { lng: spot.lng, lat: spot.lat, turn: spot.turn || 0 } : null, star, turns: !giant && !type?.locked && !type?.side, begin, sun: begin.sun, sunny, sunSize: star ? Math.max(0.3, Math.min(8, star.wide / 0.0112)) : far ? 1 : SUN_SIZE[place] || 1, below: thrownBy({ maps, look, seaTint: type?.sea, strength: airless ? 0.088 : 0.14 + 0.085 * bars.air }), marks, arms, gone };
+  const made = madeOn(place, bars);
+  return { place, from: docked, name: giant ? (far ? `the moon of ${it.name}` : groundName(place)) : placeSaid(place), balls, world: { maps, look, airless, /* (A moon without air has no glow round it.) */ thin: giant && airless ? [0, 0, 0] : ["neptune", "pluto"].includes(place) || soilIce(it) ? [0.42, 0.58, 0.95] : themeOf(place, bars)?.air || [0.8, 0.46, 0.27], seaTint: seaTintOf(made) || type?.sea || [1, 1, 1], odd: giant ? 0 : type?.odd || 0, /** The description its ground is made from, or null (made/join/which.js). */ made }, giant: beside, twin, beside: about, stands: spot?.landed && !docked ? { lng: spot.lng, lat: spot.lat, turn: spot.turn || 0 } : null, star, turns: !giant && !type?.locked && !type?.side, begin, sun: begin.sun, sunny, sunSize: star ? Math.max(0.3, Math.min(8, star.wide / 0.0112)) : far ? 1 : SUN_SIZE[place] || 1, below: thrownBy({ maps, look, seaTint: type?.sea, strength: airless ? 0.088 : 0.14 + 0.085 * bars.air }), marks, arms, gone };
 };
