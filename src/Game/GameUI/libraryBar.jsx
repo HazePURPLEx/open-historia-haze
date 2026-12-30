@@ -1660,9 +1660,9 @@ const EditorDrawer = ({
       >
         {isBusy ? "Saving..." : saved ? "Saved ✓" : "Save"}
       </button>
-      {promptsTooLong ? (
+      {promptsTooLong || editorError === NO_SUCH_DATE_TEXT ? (
         <div role="alert" style={{ color: "#fca5a5", flex: isMobile ? "1 1 100%" : undefined, fontSize: "0.72rem", lineHeight: 1.4 }}>
-          {PROMPT_TOO_LONG_TEXT}
+          {promptsTooLong ? PROMPT_TOO_LONG_TEXT : NO_SUCH_DATE_TEXT}
         </div>
       ) : null}
       {record.canDelete && (
@@ -2048,7 +2048,7 @@ const EditorDrawer = ({
         </div>
       )}
 
-      {editorError && (
+      {editorError && editorError !== NO_SUCH_DATE_TEXT && (
         <div style={{ background: "rgba(248,113,113,0.12)", border: "1px solid rgba(248,113,113,0.34)", borderRadius: "14px", color: "#fecaca", marginTop: "0.4rem", padding: "0.8rem 0.9rem" }}>
           {editorError}
         </div>
