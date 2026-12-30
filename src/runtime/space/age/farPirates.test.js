@@ -54,7 +54,7 @@ test("a Cruiser at any star of the region keeps it safe, and enough of them at t
   let now = run(world({ fleets: [cruiser("earth")] }), DAY, 260); const { region, base } = ageOf(now).farPirates, other = starsIn(region).find(({ key }) => key !== base).key;
   const safe = run(send(now, other), ageOf(now).on, 10 * YEAR); assert.equal(robbed(safe).length, 0); assert.equal(said(safe).filter(({ says }) => says.includes("turned back")).length, 1); assert.ok(farPiratesOn(safe, ageOf(safe).on).guard && farPiratesOn(safe, ageOf(safe).on).base);
   now = run(now, ageOf(now).on, 2 * YEAR); const haul = haulOf(ageOf(now).farPirates.took), left = run(now, ageOf(now).on, 3), done = run(send(now, base), ageOf(now).on, 3);
-  assert.match(said(done).at(-1).says, /^Red Sails took the pirates' base at /); assert.ok(Math.abs(spaceHolds(done, HIM) - spaceHolds(left, HIM) - haul - ageOf(done).battles[0].money) < 1e6); assert.equal(farPiratesOn(done, ageOf(done).on), null);
+  assert.match(said(done).at(-1).says, /^Red Sails took the pirates' base at /); assert.ok(Math.abs(spaceHolds(done, HIM) - spaceHolds(left, HIM) - haul - ageOf(done).battles[0].money - (ageOf(done).battles[0].share?.credits || 0) * 1000) < 1e6); assert.equal(farPiratesOn(done, ageOf(done).on), null);
   const quiet = run(done, ageOf(done).on, (DIALS.quiet - 1) * 30); assert.equal(said(quiet).length, said(done).length); assert.ok(said(run(quiet, ageOf(quiet).on, 2 * YEAR)).length > said(done).length);
 });
 

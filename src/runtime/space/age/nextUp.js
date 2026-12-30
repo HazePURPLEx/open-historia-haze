@@ -17,7 +17,9 @@ import { knows, needsFor, priceOf, siteOf, wayOf } from "../program.js";
 import { comes } from "./aloft.js";
 import { freePlots, homesFor, leftIn, mostFor, opensMore, priceOfDistrict, roomOf, SENDS, settlersFor, settlersWithin } from "./colony.js";
 import { GOVERNOR_DIALS, NEXT_DIALS as DIALS } from "./dials.js";
-import { coverAt, flowsAt, fromEarth, heldBy, powerOf, starAt, storeAt } from "./economy.js";
+import { coverAt, earthBill, earthPrice, flowsAt, fromEarth, heldBy, powerOf, starAt, storeAt } from "./economy.js";
+import { hasTwoPurses } from "./credits.js";
+import { monthOfAge } from "./money.js";
 import { backersAmong, BACKS_AT } from "./backers.js";
 import { districtOf } from "./districts.js";
 import { fleetsOf, priceOfShips } from "./fleets.js";
@@ -83,10 +85,19 @@ const shorts = ({ world, date, homes, warned = [] }) => [...new Set(homes.map((o
     return [{ line: line.key, place: home.place, key: `short:${star}:${line.key}`, bad: cover > 0.95 ? 0.2 : 1 - cover + (line.key === "people" ? 1 : 0), words: `${name} ${cover > 0.95 ? `${here.length === 1 ? "has" : "have"} ${wordFor(line)} in store for ${span(Math.max(1, months * 30.4))}${star === "sun" ? ", and after that the Earth sends it for money" : ""}` : `${here.length === 1 ? "gets" : "get"} ${Math.round(cover * 100)}% of the ${wordFor(line)} ${here.length === 1 ? "it needs" : "they need"}`}. ${mend(here, main(line), date, own === "" ? "Whoever governs there sees to it." : own || `Build ${some(main(line), here)} in ${home.name}.${late(world, home, date)}`)}`, go: { colony: home.id, pick: main(line) } }];
   });
 }).sort((a, b) => b.bad - a.bad);
+// What his colonies round the Sun lack comes from the Earth, for credits, whatever he has at home: said while what he has and what comes in still pay for less than two months of it.
+const unsupplied = ({ world, player, date, homes, held }) => {
+  if (!hasTwoPurses(world, player) || !homes.some(({ place }) => starAt(place) === "sun")) return [];
+  const flows = flowsAt(world, "sun", date), store = storeAt(world, "sun", date), asks = LINES.filter((line) => line.from && !line.stays).reduce((sum, { key }) => { const lacks = flows[key].need - flows[key].made - store[key]; return lacks > 0 ? sum + earthPrice(lacks) : sum; }, 0);
+  if (!(asks > 0)) return [];
+  const brings = monthOfAge(world, date).filter((row) => !row.home && !row.waits).reduce((sum, { amount }) => sum + amount, 0) + earthBill(world, date);
+  return held + 2 * brings < 2 * asks ? [{ line: "people", place: "", key: "credits", words: `What your colonies lack comes from the Earth for ${credits(asks)} a month${haveCredits(held)}. Change some money.`, go: { place: "", level: 2, star: "sun", form: "credits" } }] : [];
+};
 const TROUBLES = [
   // Somebody who has said they will leave him, and whom nothing he has done yet will keep.
   // (Not while they ask him what he says to it: that stands on the same card, with the answers.)
   ({ world }) => factionsOf(world).filter((one) => one.goes && !one.left && !(ageOf(world).choices?.open || []).some(({ kind, about, want }) => kind === "faction" && about === one.id && want === "go")).sort((a, b) => (a.goes < b.goes ? -1 : 1)).map((one) => ({ line: "people", place: "", key: `leaves:${one.id}`, words: `${factionName(world, one)} will leave you on ${daySaid(one.goes)}. Win them round before then.`, go: { page: "factions", pick: one.id } })),
+  unsupplied,
   shorts,
   // Pirates: how to end them once their star is known, and until then a road nobody guards.
   ({ world, date }) => {

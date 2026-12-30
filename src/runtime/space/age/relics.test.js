@@ -7,6 +7,7 @@ import { countriesFromSpace, needsFromSpace } from "./aloft.js";
 import { asksFor } from "./economy.js";
 import { factionsOf } from "./factions.js";
 import { luxuriesFor, luxuriesOn, luxuryOf, luxuryPull } from "./luxuries.js";
+import { spaceHolds } from "./credits.js";
 import { ageOf } from "./record.js";
 import { bidsFor, chartPrice, nextChart, nextRelic, relicPlaces, relicsOf, relicsPart, relicWorld, showrooms, withChart, withRelicShown, withRelicSold } from "./relics.js";
 import { canMake, fuelBuyers, fuelPays, sparePart, wantFuel, withFeast, withFuelSold, withFuelStopped, withMade } from "./spareGoods.js";
@@ -26,7 +27,7 @@ const fortune = (one) => one.person.values.fortune;
 test("each chart leads to the next world with relics, further out and dearer than the last", () => {
   let now = world(), last = 0; assert.deepEqual(relicPlaces(now, DAY), []);
   for (let n = 0; n < 4; n += 1) {
-    const costs = chartPrice(now), had = fortune(now), star = nextChart(now, DAY), done = withChart(now, ME, when); assert.equal(done.star, star); assert.equal(costs, (10 + 5 * n) * 1e9); assert.equal(had - fortune(done.world), costs);
+    const costs = chartPrice(now), had = spaceHolds(now, ME), star = nextChart(now, DAY), done = withChart(now, ME, when); assert.equal(done.star, star); assert.equal(costs, (10 + 5 * n) * 1e9); assert.equal(had - spaceHolds(done.world, ME), costs);
     now = done.world; const places = relicPlaces(now, DAY); assert.equal(places.length, n + 1); assert.ok(places.at(-1).ly >= last); last = places.at(-1).ly; assert.equal(places.at(-1).place, relicWorld(star));
   }
   assert.equal(relicsPart.moved(ageOf(world()), ageOf(now)).length, 4);

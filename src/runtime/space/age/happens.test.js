@@ -92,7 +92,7 @@ test("what waits up there counts among the two a month, and no more come while t
   assert.ok(roomToAsk(next, { date: at }) >= 0);
 });
 
-const full = () => { let { world } = withColony(game({ bases: [{ ...BASE, id: "s", name: "Station One", place: "orbit", people: 6 }] }), { name: "Ares", place: "mars", people: 49990 }, "2029-12-28"); world = wet(withColony(world, { name: "Tranquility", place: "moon", people: 1200 }, "2029-12-28").world); return withAge(world, (age) => ({ colonies: age.colonies.map((one) => (one.name === "Ares" ? { ...one, coming: [{ people: 100, on: "2030-02-05" }] } : one)) })); };
+const full = () => { let { world } = withColony(game({ bases: [{ ...BASE, id: "s", name: "Station One", place: "orbit", people: 6 }] }), { name: "Ares", place: "mars", people: 49990 }, "2029-12-28"); world = wet(withColony(world, { name: "Tranquility", place: "moon", people: 1200 }, "2029-12-28").world); return withAge(world, (age) => ({ credits: 4e9, colonies: age.colonies.map((one) => (one.name === "Ares" ? { ...one, coming: [{ people: 100, on: "2030-02-05" }] } : one)) })); };
 test("the line is facts only, with what will really come about, and never longer than the one agreed", () => {
   const agreed = readFileSync(new URL("../../../../docs/integration/space-age/told.txt", import.meta.url), "utf8"); assert.ok(agreed.includes("[In space, kept by the game]")); assert.equal(LINE_MOST, 457);
   assert.equal(spaceLine({}, HIM, { date: DAY }), ""); assert.equal(spaceLine(game({ bases: [] }), HIM, { date: DAY }), "");

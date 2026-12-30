@@ -104,3 +104,9 @@ test("how many to send is a number the card he comes to offers, and a Freighter 
   assert.ok(rich); const many = Number(/Send (\d+) from the Earth/.exec(rich.words)[1]); assert.ok(SENDS.includes(many)); assert.ok(many <= leftIn(world(own), home, DAY));
   const now = world({ ...own, money: 1e12 }), asks = priceOfShips(now, "freighter", 1, "earth", DAY); assert.ok(asks > priceOfShip(now, "freighter", DAY)); assert.ok(find(1e12, "ships").words.includes(inCredits(1e12, asks)));
 });
+
+test("without the credits for what his colonies get from the Earth he is told so in time, whatever he has at home", () => {
+  const poor = world({ money: 4e12, colonies: [colony(1, "mars", 5e4, "power", "homes")] }), at = (credits) => withAge(poor, () => ({ credits })), row = (now) => nextUp(now, HIM, DAY).find(({ key }) => key === "credits");
+  assert.match(row(at(0)).words, /^What your colonies lack comes from the Earth for .+ cr a month, and you have 0 cr\. Change some money\.$/); assert.equal(row(at(0)).go.form, "credits"); assert.equal(nextUp(at(0), HIM, DAY)[0].key, "credits");
+  assert.equal(row(at(1e9)), undefined); assert.equal(row({ ...world({ money: 4e12 }) }), undefined);
+});

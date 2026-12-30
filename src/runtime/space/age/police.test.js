@@ -29,7 +29,7 @@ const run = (from, start, days, step = days) => { let next = from, at = start; f
 
 test("police take what is banned there, and nothing else: no ship, no money, no prison", () => {
   const now = loaded(loaded(world()), { key: "metals", many: 3 }), { world: next, found, problem } = withDocked(now, "s1", when, ME);
-  assert.equal(problem, undefined); assert.equal(found.length, 2); assert.match(found[0], /Redwater.*4 loads of/); assert.match(found[1], /The Ring Company put a price on your head, £2\.5m$/); assert.doesNotMatch(found.join(), /undefined|other:/);
+  assert.equal(problem, undefined); assert.equal(found.length, 2); assert.match(found[0], /Redwater.*4 loads of/); assert.match(found[1], /The Ring Company put a price on your head, 2,500 cr$/); assert.doesNotMatch(found.join(), /undefined|other:/);
   assert.deepEqual(holdOf(next).map(({ key, many }) => [key, many]), [["metals", 3]]); assert.equal(spaceHolds(next, ME), 1e8); assert.equal(ageOf(next).pilot.ships.length, 1); assert.equal(himOn(next, DAY).at, "s1");
   assert.equal(price(next), 2.5e6); assert.ok(searchedOn(next, "s1", DAY)); assert.ok(!searchedOn(next, "s2", DAY)); assert.ok(!searchedOn(next, "s1", "2100-01-01")); assert.ok(!searchedOn(now, "s1", DAY));
 });

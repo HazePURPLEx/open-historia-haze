@@ -35,7 +35,7 @@ test("what it needs first, and that its owner can strike it", () => {
   const poor = game({ found: ["Rocketry", "Life Support"] }); assert.match(withStation(poor, ME, { size: "wheel" }, when).problem, /Orbital Dock/); assert.match(withStation(poor, ME, { size: "twin" }, when).problem, /Turning Cities/);
   assert.equal(withStation({ ...poor, builtInRules: '{"s-needs":""}' }, ME, { size: "twin" }, when).problem, undefined);
   assert.match(withStation(game(), ME, { size: "wheel", place: "mars" }, when).problem, /has been to Mars/); assert.equal(withStation(game({ age: { been: { mars: DAY } } }), ME, { size: "wheel", place: "mars" }, when).problem, undefined);
-  const broke = game({ money: 1e6 }); assert.match(withStation(broke, ME, { size: "wheel" }, when).problem, /costs £2,000,000,000/);
+  const broke = game({ money: 1e6 }); assert.match(withStation(broke, ME, { size: "wheel" }, when).problem, /costs 2,000,000 cr/);
   assert.equal(stationPlan({ ...game(), builtInRules: '{"s-wheel-price":"3.5"}' }, "wheel", "earth", DAY).price, 3.5e9);
 });
 test("who is let in goes by what its owner thinks; free ones take anybody; no station is needed to have none", () => {
