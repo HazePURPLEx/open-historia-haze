@@ -53,6 +53,21 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // timelineLook.css; gameDates.js formatRealDay.
+  {
+    id: "2027-01-the-timeline",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "The Timeline is easier to read",
+      items: [
+        "In a game played as one person, every skip is one line along a thread of days: how long it is on the left, the day it lands on at the right.",
+        "The map no longer shows through it, and your own length and its unit are no longer cut off.",
+        "On a phone the search button no longer lies over the dates.",
+        "Dates in the menus, in Settings and in the map editor are written day first, like everywhere else in the game.",
+      ],
+    }],
+  },
   // Game/PoliticalMap/politicalMap.css, places/places.css, Game/Net/country.css; the game's dates (runtime/gameDates.js).
   {
     id: "2026-12-maps-on-a-phone",
