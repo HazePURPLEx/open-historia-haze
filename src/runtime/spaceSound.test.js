@@ -80,3 +80,8 @@ test("the game's music goes out for space's and comes back after it; off or out 
 });
 
 test("the effects' volume is all of it until one is set", () => { assert.equal(effectsVolumeOf(""), 100); assert.equal(effectsVolumeOf("0"), 0); assert.equal(effectsVolumeOf("140"), 100); assert.equal(effectsVolumeOf("40"), 40); });
+
+test("the rail gun is heard to charge, and falls silent as it is let go", async () => {
+  const { sound, started } = stand(), flight = sound.flight(); flight.charge(0.1); flight.charge(0.4); await settle(); assert.deepEqual(started.map(({ name }) => name), [ARMS_CHARGE]); assert.equal(started[0].ends, undefined);
+  flight.charge(0); assert.ok(started[0].ends > 0); flight.arms("rail"); await settle(); assert.equal(started.at(-1).name, "arms-rail"); flight.arms("nothing of the kind"); await settle(); assert.equal(started.length, 2);
+});
