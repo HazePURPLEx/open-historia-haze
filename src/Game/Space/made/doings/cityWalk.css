@@ -29,7 +29,7 @@
 .oh-city-making { align-content: end; background: #04080b; color: #f4f1ea; display: grid; gap: .8rem; inset: 0; justify-items: center; overflow: hidden; padding: 0 1.5rem 3.2rem; position: absolute; }
 .oh-city-making-plan { left: 50%; position: absolute; top: 50%; transform: translate(-50%, -50%); width: max(100vw, var(--wide)); }
 .oh-city-making-plan canvas { height: 100%; inset: 0; opacity: .13; position: absolute; width: 100%; }
-.oh-city-making-plan canvas + canvas { opacity: .8; transition: clip-path .5s linear; }
+.oh-city-making-plan canvas + canvas { opacity: .5; transition: clip-path .5s linear; }
 .oh-city-making p { display: flex; font-size: 1.05rem; justify-content: space-between; margin: 0; max-width: 34rem; position: relative; text-shadow: 0 1px 8px #04080b, 0 0 3px #04080b; width: 100%; }
 .oh-city-making p span { font-variant-numeric: tabular-nums; }
 .oh-city-making > i { background: #7fe9f2; border-radius: 2px; height: 4px; max-width: 34rem; position: relative; transform-origin: left; transition: transform .3s linear; width: 100%; }
