@@ -5,14 +5,13 @@
 import { getPrimedScenarioRegionCatalog } from "../../runtime/assets.js";
 import { lifeOnMap, placeFinder, unplacedBlock } from "../../runtime/lifeOnMap.js";
 import { buildLocalPlaceEntries, getWorldPlaceIndex } from "../../runtime/placeSearch.js";
-import { townList, townsNamed } from "../PoliticalMap/towns.js";
 
 export const unplacedLifeBlock = (world, date) => {
   const index = getWorldPlaceIndex();
   if (!index.cities?.length) return "";
   try {
     const entries = buildLocalPlaceEntries({ cities: index.cities, polities: index.polities, markers: Array.isArray(world?.markers) ? world.markers : [], cityRenames: world?.cityRenames, polityOverrides: world?.polityOverrides });
-    const find = placeFinder({ entries, regions: getPrimedScenarioRegionCatalog() || [], remembered: world?.character?.places, towns: (name) => townsNamed(townList(), name) });
+    const find = placeFinder({ entries, regions: getPrimedScenarioRegionCatalog() || [], remembered: world?.character?.places });
     return unplacedBlock(lifeOnMap(world, date, find).unplaced);
   } catch {
     return "";

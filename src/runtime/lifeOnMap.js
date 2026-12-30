@@ -62,6 +62,7 @@ const SUPPLIER_TOWNS = new Map(SUPPLIERS.map(({ town, country, lng, lat }) => [n
 // `towns` (name) => [[lng, lat], …], the more important first: the towns whose names the map writes
 // (Game/PoliticalMap/towns.js), for a town with its country that the map's own list has under another name (Moscow is
 // Moskva there, and "Moscow, Russia" was the middle of Siberia) or only in another country ("Cambridge, United States").
+// Without it every name is found as before: so it is where the AI is told of his countries and of what has no place yet.
 export const placeFinder = ({ entries = [], regions = [], remembered = [], towns = null } = {}) => {
   const byName = new Map();
   const keep = (alias, place, weight) => {
@@ -92,12 +93,12 @@ export const placeFinder = ({ entries = [], regions = [], remembered = [], towns
     const names = parts.slice(0, -1), own = names.map(exact).find((found) => found && within(country, found.lng, found.lat));
     if (own) return own;
     for (const name of names) {
-      const at = towns?.(name)?.find(([lng, lat]) => within(country, lng, lat));
+      const at = towns(name)?.find(([lng, lat]) => within(country, lng, lat));
       if (at) return { lng: at[0], lat: at[1], name, spot: false };
     }
     return null;
   };
-  const inParts = (parts) => townOf(parts) || parts.map(exact).find(Boolean) || null;
+  const inParts = (parts) => (towns ? townOf(parts) : null) || parts.map(exact).find(Boolean) || null;
   const exactOrParts = (said) => exact(said) || SUPPLIER_TOWNS.get(normalizePlaceText(said)) || inParts(partsOf(said));
   const pins = new Map();
   for (const place of remembered ?? []) {
