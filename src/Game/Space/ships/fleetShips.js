@@ -6,8 +6,10 @@ import * as THREE from "three";
 
 // Which ship of a navy is which.
 export const NAVY = Object.freeze({ flagship: "navy-flagship", cruiser: "navy-cruiser", scout: "navy-escort", fighter: "navy-fighter", freighter: "hauler-freighter", ark: "hauler-ark", builder: "hauler-builder" });
+// The pirates' ships by the names they have in a battle (battleKinds.js `look`): built over the same outline, so whoever has the file draws that and nothing else about them changes (scripts/space-age/ship-looks/pirates.py).
+export const PIRATES = Object.freeze({ raider: "pirate-raider", gunboat: "pirate-gunboat", warship: "pirate-warship", flagship: "pirate-flagship" });
 // Those that were built plate by plate, and have no pictures.
-const BUILT = Object.freeze(["navy-cruiser", "navy-flagship", "navy-fighter", "navy-escort", "sovereign", "shadow", "saucer", "drone", "hauler-freighter", "hauler-ark", "hauler-builder"]);
+const BUILT = Object.freeze([...Object.values(PIRATES), "navy-cruiser", "navy-flagship", "navy-fighter", "navy-escort", "sovereign", "shadow", "saucer", "drone", "hauler-freighter", "hauler-ark", "hauler-builder"]);
 const FOLDER = `${import.meta.env?.BASE_URL || "/"}space-age/fleet-ships/`, had = new Map(), going = new Map();
 
 // { long, engines: [{ at, r, tint }], bare (its engines have their own mouths), lamps: [{ at, tint }], glow, smooth (grown or poured as one: no plates are drawn on it), forged (every plate of it is there in its shape, so none are drawn on it, but dirt and scratches are), silk (how far from its middle its wings begin that let the sun through, for whoever has such), parts: { near, far } } out of the .bin. A part: { places, normals, own (1: its decks are lit, 5: it wears its side's colour), uv (past 1: no picture there, but), tone, rough, corners }. One that was built plate by plate (`built`, build.py there) has no pictures: a part has `stuff` instead (how much of a metal, its own light, how open it lies there, how much of its own lamps falls on it).

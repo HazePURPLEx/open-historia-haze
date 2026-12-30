@@ -83,5 +83,5 @@ if __name__ == "__main__":
     all_of_it(); b.FAR = True; b.dice = np.random.default_rng(7); all_of_it(); b.FAR = False
     ys = np.concatenate([m[0][:, 1] for m in b.made]); print("from", ys.min(), "to", ys.max())
     there = lambda x, y, z: [round(v / b.METRES, 4) for v in (x, z, -y)]
-    TABLE = {"long": round(8 / b.METRES, 4), "soot": [0, 0], "glow": 0, "bare": True, "smooth": True, "cast": [.10, .82, .16], "engines": [{"at": there(s * .5, -2.99, .06), "r": round(.125 / b.METRES, 4), "long": 2, "tint": [.25, 1, .4]} for s in (-1, 1)], "lamps": []}
+    TABLE = {"long": round(8 / b.METRES, 4), "soot": [0, 0], "glow": 0, "bare": True, "forged": True, "cast": [.10, .82, .16], "engines": [{"at": there(s * .5, -2.99, .06), "r": round(.125 / b.METRES, 4), "long": 2, "tint": [.25, 1, .4]} for s in (-1, 1)], "lamps": []}
     print("near", sum(len(m[2]) for m in b.made if m[4] == "rest"), "far", sum(len(m[2]) for m in b.made if m[4] == "far")); b.save("drone", sys.argv[1], TABLE, "quick" in sys.argv, 1.4)

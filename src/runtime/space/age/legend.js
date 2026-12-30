@@ -40,15 +40,20 @@ const firstThere = (world, date) => {
   for (const one of ageOf(world).colonies) put(one.place, one.since);
   return first;
 };
+// The day he stood on one himself, by a date, or "": and what that day says. (`over`: he has only flown there so far.)
+const stoodOn = (age, place, date) => { const on = age.stood[place] || ""; return on && on <= date ? on : ""; };
+const REACHED = (place, stood) => (stood ? { says: `You stood on ${placeSaid(place)} yourself` } : { says: `You reached ${placeSaid(place)} yourself`, over: true });
+// One he had only flown to and has stood on since is that day from now on; with something put up for it, or kept each year, it stays the day it was.
+const standsNow = (age, date) => { const rows = legendIn(age), now = (one) => (one.over && !one.stone && !one.yearly ? stoodOn(age, one.place, date) : ""); return rows.some(now) ? rows.map((one) => { const on = now(one); if (!on) return one; const { over: _over, ...rest } = one; return { ...rest, on, ...REACHED(one.place, on) }; }) : rows; };
 const leader = (world, fleet) => (fleet && fleetNamed(world, fleet)?.lead) || "";
 // Every great day there has been by a date, those that are kept already left out: rows as legendKept.js has them.
 const greatNew = (world, date) => {
   const age = ageOf(world), had = new Set(legendIn(age).map(({ id }) => id)), all = [], add = (row) => { if (!had.has(row.id) && isGameDate(row.on) && row.on <= date) { had.add(row.id); all.push(tidyDay(row)); } };
-  const been = age.been || {}, firsts = firstThere(world, date);
+  const been = age.been || {}, firsts = firstThere(world, date), on = (place) => stoodOn(age, place, date);
   for (const place of new Set([...firsts.keys(), ...Object.keys(been).filter((key) => PLACES[key] && key !== "orbit")])) {
     const his = been[place] <= date ? been[place] : "", theirs = firsts.get(place) || "", mine = Boolean(his) && (!theirs || his <= theirs);
     add({ id: `first:${place}`, on: mine ? his : theirs, what: "first", place, mine, says: mine ? `You were the first of all on ${placeSaid(place)}` : `The first people of yours stood on ${placeSaid(place)}` });
-    if (his && !greatDay(world, `first:${place}`)?.mine && !mine) add({ id: `you:${place}`, on: his, what: "you", place, says: `You stood on ${placeSaid(place)} yourself` });
+    if (his && !greatDay(world, `first:${place}`)?.mine && !mine) add({ id: `you:${place}`, on: on(place) || his, what: "you", place, ...REACHED(place, on(place)) });
   }
   // (Who led the ships, or governed the world, is known while the day is still told of.)
   const row = (what, id, on) => age.told.find((one) => one.what === what && one.id === id && one.on === on), seen = Object.entries(age.stars).filter(([key, one]) => key !== "sun" && one?.seen).map(([key, { seen: on }]) => [key, on]).sort((a, b) => (a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : a[0] < b[0] ? -1 : 1));
@@ -140,7 +145,7 @@ export const legendNews = (world, homes, day) => {
 export const LEGEND = Object.freeze({
   key: "legend",
   // (A great day comes about on a day another part has, or is found on a skip's last one with the day it was on.)
-  onDay: (world, day) => { const more = greatNew(world, day); return { world: more.length ? withAge(world, (age) => ({ legend: [...legendIn(age).map(tidyDay), ...more] })) : world, happened: [] }; },
+  onDay: (world, day) => { const more = greatNew(world, day), age = ageOf(world), rows = standsNow(age, day); return { world: more.length || rows !== legendIn(age) ? withAge(world, () => ({ legend: [...rows.map(tidyDay), ...more] })) : world, happened: [] }; },
   moved: (was, now) => {
     const had = new Map(legendIn(was).map((one) => [one.id, one])), said = [];
     for (const one of legendIn(now)) { const old = had.get(one.id); if (!old) continue; if (one.stone && !old.stone) said.push(`${one.says}: ${one.stone.kind === "arch" ? "an" : "a"} ${STONE_NAME[one.stone.kind].toLowerCase()} for it`); if (one.yearly && !old.yearly) said.push(`${one.name}, kept every year`); if (!one.yearly && old.yearly) said.push(`${old.name}: no longer kept`); if (one.quiet && !old.quiet) said.push(`${one.says}: left as it is`); }

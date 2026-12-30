@@ -80,7 +80,7 @@ export const withOwnTrip = (world, place, when, to = "") => {
   if (!flownShip(world)) return { world, problem: "You need a ship of your own first." };
   if (!shipWithHim(world, date)) return { world, problem: AWAY };
   if (place === "earth") return goingHome(world, date);
-  const next = withHim(world, { to: to || spotAt(world, place, date), along: now ? now.with.map((one) => one.id) : [], stay: "open" }, when);
+  const next = withHim(world, { to: to || spotAt(world, place, date), along: now ? now.with.map((one) => one.id) : [], stay: "open", flown: true }, when);
   return next.problem ? { world, problem: next.problem } : { world: next.world, due: ageOf(next.world).him.due };
 };
 // The way he steers himself between the worlds of the Sun: he is bound for whichever he points at, `days` from now, and is there when he has flown there. (A spot of his own there as with withOwnTrip; `off` and `by` as in him.js.)
@@ -94,7 +94,7 @@ export const withLanding = (world, key, when, player = "") => {
   if (!key) return now ? withHimHome(world, when) : { world };
   if (now?.at === key && now.state === "there") return { world };
   const open = letsIn(world, key, date, player); if (!open.in) return { world, problem: open.why };
-  return withHim(world, { to: key, along: now ? now.with.map((one) => one.id) : [], stay: "open" }, when);
+  return withHim(world, { to: key, along: now ? now.with.map((one) => one.id) : [], stay: "open", flown: true }, when);
 };
 
 /** Where his ship was last written to be, on whichever world, or null: on the ground, it goes with the landing place it stands at (lands.js). */

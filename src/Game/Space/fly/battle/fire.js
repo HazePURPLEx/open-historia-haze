@@ -3,11 +3,11 @@
 import * as THREE from "three";
 import { ADDED, NOISE, OVER } from "../../works/real/kit.js";
 
-// A list of the same shape, many times. `parts`: { name: how many numbers }.
+// A list of the same shape, many times. `parts`: { name: how many numbers }. (With none in it there is nothing to send: a row of no length would send all of it.)
 const listOf = (shape, material, parts, most) => {
   const g = new THREE.InstancedBufferGeometry(); g.index = shape.index; for (const name of Object.keys(shape.attributes)) g.setAttribute(name, shape.attributes[name]);
   const rows = Object.entries(parts).map(([name, size]) => { const one = new THREE.InstancedBufferAttribute(new Float32Array(most * size), size); one.setUsage(THREE.DynamicDrawUsage); g.setAttribute(name, one); return one; }), mesh = new THREE.Mesh(g, material); mesh.frustumCulled = false; let used = 0; g.instanceCount = 0;
-  return { mesh, begin: () => { used = 0; }, add: (...values) => { if (used >= most) return; rows.forEach((one, n) => one.array.set(values[n], used * one.itemSize)); used += 1; }, end: () => { g.instanceCount = used; for (const one of rows) { one.clearUpdateRanges(); one.addUpdateRange(0, used * one.itemSize); one.needsUpdate = true; } }, dispose: () => { g.dispose(); shape.dispose(); material.dispose(); } };
+  return { mesh, begin: () => { used = 0; }, add: (...values) => { if (used >= most) return; rows.forEach((one, n) => one.array.set(values[n], used * one.itemSize)); used += 1; }, end: () => { g.instanceCount = used; for (const one of rows) { one.clearUpdateRanges(); if (!used) continue; one.addUpdateRange(0, used * one.itemSize); one.needsUpdate = true; } }, dispose: () => { g.dispose(); shape.dispose(); material.dispose(); } };
 };
 
 // --- Explosions: a ball of burning gas with depth to it. The line of sight is walked through it, a few steps, and what glows and what hides is gathered on the way.

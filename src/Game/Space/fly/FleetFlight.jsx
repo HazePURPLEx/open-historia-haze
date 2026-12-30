@@ -3,6 +3,7 @@
 // it round him (convoy.js). It flies by the same keys as his own ship (Flight.jsx) and in the same system (system/inGame.js), and stays together wherever he goes. He lets go of it and it goes on by itself,
 // from where it is then, to where it is bound. He himself stays where he is: nothing of him is changed here, and ships as large as these don't land.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useDoing } from "../../../runtime/useDoing.js";
 import { createPortal } from "react-dom";
 import { mutateWorldState } from "../../../runtime/gameState.js";
 import { reduceMotionEnabled } from "../../../runtime/mapSettings.js";
@@ -57,6 +58,7 @@ const facesIt = (made, room) => { const { r } = made.system ? made.system.drive.
 export default function FleetFlight({ fleet = "", weapon = "", kind, seen = null, said, bars, onEnd }) {
   const id = weapon || fleet, its_ = useMemo(() => seatOf(id, Boolean(weapon), kind), [id, weapon, kind]), [target, setTarget] = useState(null);
   const [stage, setStage] = useState("wait"), [talk, setTalk] = useState(""), /* (Round another star there is nowhere for the hyperdrive to take it.) */ [drives, setDrives] = useState(true);
+  useDoing("flying a fleet"); useDoing(stage === "wait" ? "opening it" : "");
   const canvas = useRef(null), over = useRef(null), speed = useRef(null), low = useRef(null), fly = useRef(null), roam = useRef(null), latest = useRef({}), held = useRef({}), pointer = useRef({ x: 0, y: 0 }), ships = useRef(""), trip = useRef(null), /* The world of another star it has come to. */ stands = useRef("");
   // It goes on by itself from where he has brought it.
   const keep = useCallback(async () => { if (roam.current && fly.current) await roam.current.letGo(fly.current.state.at).catch((error) => console.warn("[fleet]", error)); }, []);

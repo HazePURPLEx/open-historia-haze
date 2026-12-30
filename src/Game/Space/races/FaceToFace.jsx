@@ -1,6 +1,7 @@
 /*! Open Historia — somebody of another people, face to face, on a card © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // The still picture of the people stands there from the first moment; the one who speaks for them comes over it, alive, once they are made. Where the browser gives no 3D the still stays.
 import React, { useEffect, useRef, useState } from "react";
+import { useDoing } from "../../../runtime/useDoing.js";
 import { reduceMotionEnabled } from "../../../runtime/mapSettings.js";
 import { speakerOf } from "../../../runtime/space/age/races.js";
 import { MAKER_BASE } from "../../GameUI/makerReady.js";
@@ -10,6 +11,7 @@ import "./races.css";
 /** `id`: the people, as others.js has them. */
 export function FaceToFace({ id }) {
   const canvas = useRef(null), [there, setThere] = useState(false), who = speakerOf(id);
+  useDoing(who ? there ? "somebody of another people on a card" : "making somebody of another people for a card" : "");
   useEffect(() => {
     if (!who || !canvas.current) return undefined; let gone = false, it = null; const box = canvas.current;
     const size = () => it?.size(Math.max(1, box.clientWidth), Math.max(1, box.clientHeight), Math.min(window.devicePixelRatio || 1, 2));

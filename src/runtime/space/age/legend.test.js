@@ -12,7 +12,9 @@ import { homesOf } from "./news.js";
 import { peoples, youngId } from "./peoples.js";
 import { ageOf, withAge } from "./record.js";
 import { spaceLine } from "./spaceLine.js";
+import { himOn, withHim, withStood } from "./him.js";
 import { withOfficer } from "./names.js";
+import { fliesRound, withOwnTrip } from "./pilot.js";
 import { nameBy } from "./named.js";
 import { officersFor } from "./officers.js";
 
@@ -84,4 +86,26 @@ test("the first people he meets, and the first of the young ones, are great days
   assert.equal(calledOf(world), "The first to meet the Liss"); assert.equal(spotsFor(world, days[0], LATER)[0].name, "First Light"); assert.equal(holidayNames(world, days[0]).length, 3);
   assert.equal(legendPiece(world), legendPiece(met({}))); assert.deepEqual(ids(run(world, LATER, "2037-02-20")).filter((id) => id.startsWith("met")), ["met:liss", "met:young"]);
   const seen = later({}, { others: { liss: { ...others.liss, knows: "seen", met: "" } } }); assert.ok(!ids(seen).includes("met:liss"));
+});
+
+// (After a crew of his was there, so that he isn't the first of all.)
+const CREW = { id: "craft-1", kind: "crew", name: "Dawn", people: 3, to: "moon", left: "2034-01-01", due: "2034-01-05", back: { left: "2034-01-10", due: "2034-01-14" } };
+const crewed = () => { const world = run(game({}, { been: {}, stars: { sun: {} }, worlds: {}, pilot: { ships: [{ id: "own-1", kind: "kestrel", on: DAY }], flies: "own-1" } }), DAY, LATER); return { ...world, hisSpace: { ...world.hisSpace, craft: [CREW] } }; };
+const nextDay = (world, date) => { const to = addGameDays(date, 1); return { world: settleSpace(world, HIM, date, to).world, to }; };
+const flownThere = () => { const { world, due } = withOwnTrip(crewed(), "moon", when(LATER)), there = settleSpace(world, HIM, LATER, due).world; assert.equal(fliesRound(there, due), "moon"); return { ...nextDay(there, due), due }; };
+test("a world he has only flown to is reached, and stood on from the day he gets out", () => {
+  const { world, to, due } = flownThere(), row = greatDay(world, "you:moon"); assert.equal(row.says, "You reached the Moon yourself"); assert.equal(row.on, due); assert.ok(row.over); assert.equal(ageOf(world).stood.moon, undefined);
+  const only = (from) => withAge(from, (age) => ({ legend: age.legend.filter(({ id }) => id === "you:moon") })); assert.match(legendPiece(only(world)), /remember: he reached the Moon \(/); assert.equal(calledOf(only(world)), "The one who reached the Moon");
+  assert.equal(withStood(world, "mars", to), world); const out = withStood(world, "moon", to); assert.equal(ageOf(out).stood.moon, to); assert.equal(withStood(out, "moon", addGameDays(to, 3)), out);
+  const after = nextDay(out, to).world, stood = greatDay(after, "you:moon"); assert.equal(stood.says, "You stood on the Moon yourself"); assert.equal(stood.on, to); assert.ok(!stood.over); assert.match(legendPiece(only(after)), /remember: he stood on the Moon \(/); assert.equal(calledOf(only(after)), "The one who stood on the Moon");
+  assert.deepEqual(ids(after), ids(world));
+});
+test("one with a holiday of its own stays the day it was", () => {
+  const { world, to } = flownThere(), kept = withHoliday(world, "you:moon", { name: "Visit Day" }, when(to)); assert.equal(kept.problem, undefined); const after = nextDay(withStood(kept.world, "moon", to), to).world;
+  assert.equal(greatDay(after, "you:moon").says, "You reached the Moon yourself"); assert.equal(greatDay(after, "you:moon").on, greatDay(world, "you:moon").on);
+});
+test("one he went to himself, to stay there, he has stood on; what an older save says stays", () => {
+  const gone = withHim(crewed(), { to: "moon" }, when(LATER)), due = gone.him.due, there = nextDay(settleSpace(gone.world, HIM, LATER, due).world, due).world; assert.equal(himOn(there, due).state, "there");
+  assert.equal(greatDay(there, "you:moon").says, "You stood on the Moon yourself"); assert.equal(ageOf(there).stood.moon, due);
+  const old = withAge(there, () => ({ stood: {} })); assert.equal(greatDay(nextDay(old, addGameDays(due, 1)).world, "you:moon").says, "You stood on the Moon yourself");
 });
