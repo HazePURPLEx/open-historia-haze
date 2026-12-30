@@ -39,7 +39,7 @@ void main(){
     float lkOn=st(.30,.65,wat);bool isSea=hh<sea,isLake=!isSea&&lkOn>.02&&lk>mix(1700.,430.,lkOn);
     float temp=mix(-52.,15.,warm)+30.*(cos(la)*cos(la)-.45)-(isSea?0.:max(0.,(hh+2000.)/1000.)*3.4*st(.1,.8,air))+(n2-.5)*9.;
     // The ground, and how it comes to life.
-    float v=merc>.5?clamp(.5-log(tan(PI/4.+clamp(la,-1.4748,1.4748)/2.))/(2.*PI),.0003,.9997):uv.y;vec4 own=textureLod(base,vec2(uv.x,v),0.);vec3 col=lin(own.rgb)*vec3(.92,.98,1.06);float glow=(1.-own.a)*1.275*mix(1.,veil,torn),cold=iced*(1.-torn*min(1.,veil*1.05));
+    float v=merc>.5?clamp(.5-log(tan(PI/4.+clamp(la,-1.4748,1.4748)/2.))/(2.*PI),.0003,.9997):uv.y;/* (Seen small, as fine as there are points to show it: rivers of lava broke up into squares.) */vec4 own=textureLod(base,vec2(uv.x,v),max(0.,log2(float(textureSize(base,0).x)/(2.*PI*R*max(z,.25)))));vec3 col=lin(own.rgb)*vec3(.92,.98,1.06);float glow=(1.-own.a)*1.275*mix(1.,veil,torn),cold=iced*(1.-torn*min(1.,veil*1.05));
     // (A made world's map is a coarse one: close to, its ground has a grain of its own.)
     if(grain>0.)col*=1.+grain*((fbm(wp*140.,4)-.5)*1.1+(n1-.5)*.7);
     float moist=clamp(ws*1.5+.44*(n2-.5)+.10*wat+.62*mud,0.,1.);col*=mix(1.,.66,st(.25,.8,moist)*st(.2,.6,wat));
@@ -116,7 +116,7 @@ export const createGlobe = (canvas) => {
       MAPS.forEach((name, n) => {
         const { w, h, data } = maps[name]; gl.activeTexture(gl.TEXTURE0 + n); if (worn[n]) gl.deleteTexture(worn[n]); worn[n] = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, worn[n]); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(data.buffer, data.byteOffset, data.byteLength));
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); if (name === "base") gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, name === "base" ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
       });
       merc = maps.base.merc ? 1 : 0;
       // (Only the Earth is lit all over: zoom/earthMaps.js `lights`.)
