@@ -17,13 +17,14 @@ export default {
   ground: [
     { colours: ["#e2cfa4", "#f3e6c8"], wide: 40 },
     { skin: "gravel", colours: ["#2f6f62", "#4a7f5c"], below: [-1.2, -2.6], patch: [34, 0.52, 0.60], much: 0.8 },
-    { skin: "grass", colours: ["#4c7a3c", "#8fa65a"], above: [1.4, 2.6], wide: 22 },
-    { skin: "grass", colours: ["#35663a", "#5b8848"], above: [1.8, 5], patch: [60, 0.42, 0.56], much: 0.8 },
+    { skin: "grass", colours: ["#5c6b38", "#a09a5c"], above: [1.4, 2.6], wide: 22 },
+    { skin: "grass", colours: ["#43582f", "#6f7c42"], above: [1.8, 5], patch: [60, 0.42, 0.56], much: 0.8 },
     { colours: ["#a8977a", "#efe2c4"], steep: [0.24, 0.40], bands: 2.6 },
-    { skin: "grass", colours: ["#47794a", "#7f9f5a"], above: [14, 26], steep: [0.42, 0.30], much: 0.9 },
+    { skin: "gravel", colours: ["#8f7f5c", "#c4b184"], above: [1.6, 3], patch: [26, 0.56, 0.66], much: 0.7 },
+    { skin: "grass", colours: ["#4d6036", "#8a8d50"], above: [14, 26], steep: [0.42, 0.30], much: 0.9 },
     { skin: "rock", colours: ["#5c7a5a", "#7d9a68"], below: [2.2, 0.4], steep: [0.3, 0.4] },
   ],
-  dyes: { leaf: ["#33593a", "#7f9a54"], grass: ["#48653a", "#97a565"], bark: ["#8a6a4a", "#c3a27a"], fan: ["#9f4a38", "#cf7a50", "#e8c08a"], accent: ["#e08a3a"], flower: ["#d9694f", "#efe2c0", "#dba93f"], weed: ["#2f7f5c", "#8fcf7a"], reef: ["#c96a5c", "#f2b79a"], soil: ["#4a3524"], shell: ["#e9dcc6", "#d3b89c", "#cf8a70", "#b5634c"], glass: ["#1f8f97"], metal: ["#7d5a38", "#b98d58"], wood: ["#86694c", "#a5865f"], stone: ["#a99a80", "#c9bb9f"], tile: ["#4a8583", "#b97250"], pool: ["#2fc0c0"], lamp: ["#ffd79a"], fruit: ["#e2532f", "#f2b134", "#7fae3c", "#f3e3c0", "#a83232"] },
+  dyes: { leaf: ["#39512f", "#8a9550"], grass: ["#535f34", "#a59f63"], bark: ["#8a6a4a", "#c3a27a"], fan: ["#9f4a38", "#cf7a50", "#e8c08a"], accent: ["#e08a3a"], flower: ["#d9694f", "#efe2c0", "#dba93f"], weed: ["#2f7f5c", "#8fcf7a"], reef: ["#c96a5c", "#f2b79a"], soil: ["#4a3524"], shell: ["#e9dcc6", "#d3b89c", "#cf8a70", "#b5634c"], glass: ["#1f8f97"], metal: ["#7d5a38", "#b98d58"], wood: ["#86694c", "#a5865f"], stone: ["#a99a80", "#c9bb9f"], tile: ["#4a8583", "#b97250"], pool: ["#2fc0c0"], lamp: ["#ffd79a"], fruit: ["#e2532f", "#f2b134", "#7fae3c", "#f3e3c0", "#a83232"] },
   grows: [
     { net: "tall", shape: "palm", kinds: 2, every: 9, above: [1.3, 26], level: 0.7, patch: [70, 0.36, 0.6], size: [0.85, 1.35], clear: 2.4 },
     { net: "tall", shape: "crown", kinds: 2, every: 10, above: [6, 160], level: 1.1, patch: [80, 0.4, 0.62], size: [0.7, 1.3], clear: 5 },
@@ -34,10 +35,10 @@ export default {
     { net: "mid", shape: "coral", every: 6, above: [-9, -1.6], patch: [36, 0.46, 0.6], size: [0.7, 1.9] },
     { net: "mid", shape: "brain", every: 9, above: [-9, -1.4], patch: [36, 0.44, 0.6], size: [0.5, 1.7] },
     { net: "mid", shape: "weed", every: 5, above: [-9, -2.6], patch: [46, 0.48, 0.58], size: [0.7, 1.3] },
-    { net: "low", shape: "grass", every: 0.95, above: [1.7, 90], level: 0.9, size: [0.7, 1.3], clear: 0.25 },
+    { net: "low", shape: "grass", every: 0.8, above: [1.7, 90], level: 0.9, size: [0.7, 1.3], clear: 0.25 },
     { net: "low", shape: "flower", every: 2.6, above: [1.8, 60], level: 0.7, patch: [16, 0.5, 0.62], size: [0.8, 1.4], clear: 0.4 },
   ],
-  wears: ["#b5583c", "#e6dabf", "#4f8480", "#cf9a48", "#5d6f8f", "#8f4f5f", "#7d8f5a"],
+  wears: ["#e6e2d8", "#1f4e79", "#2a5d86", "#e2dccb"],
   // What they call out to whoever walks there: fixed lines.
   says: {
     greet: ["Calm water to you.", "Good tide, stranger.", "First time under two suns?", "You came down with the light, didn't you?", "Welcome to the quay."],

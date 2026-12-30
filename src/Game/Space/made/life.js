@@ -1,25 +1,24 @@
 /*! Open Historia — made worlds: who lives in a place, and what moves there © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // For a place made with care (quarter.js): people who go their ways, sell, sit and work, boats, birds and fish. A crowd is simple figures (kitQuarter.js `folk`); whoever of them is near gets
 // one of a few real bodies of the game (arms/people.js), always the same for the same somebody. They step aside, look, greet and call out: `say.says`, fixed lines and nothing for the AI.
+import { DataTexture, InstancedMesh, Matrix4, MeshBasicMaterial, PlaneGeometry, RedFormat } from "three";
 import { hand, strideOf } from "../arms/gait.js";
 import { eases, folds, sits, works } from "../aboard/poses.js";
 import { N, NN, NT } from "../../../SceneMaker/js/move/rig.js";
 import { hash, mix, rgb } from "./noise.js";
 import { ROW } from "./spread.js";
+import { fitted } from "./look.js";
 import { thinned } from "./thinner.js";
 
-/** Everyday clothes for somebody of a people's looks (`own`: { look }): the dyes of this world, `n` which. */
-export const dressed = (own, dyes, n) => { const { colours, wear } = own.look; if (wear.onepiece && wear.onepiece !== "none") colours.onepiece = dyes[n % dyes.length]; else { colours.top = dyes[n % dyes.length]; colours.bottom = dyes[(n * 3 + 4) % dyes.length]; } return own; };
 const TURN = Math.PI * 2, NEAR = 27, turned = (a) => Math.atan2(Math.sin(a), Math.cos(a)), SEAT = 0.46;
 /** `made`: scene.js's; `town`, `here`: a town and one of its places; `crowd`: how many go about; `bodies`: how many of them can be near at once. `people`: async (rows, solid) => arms/people.js's, or null for simple figures only. */
-export const createLife = ({ made, town, here, crowd = 60, bodies = 14, people = null, seed = 7 }) => {
+export const createLife = ({ made, town, here, crowd = 72, bodies = 14, people = null, seed = 7 }) => {
   const X = town.x, Z = town.z, says = made.say.says || {}, dyes = (made.say.wears || ["#b5583c", "#e6dabf", "#4f8480", "#cf9a48", "#5d6f8f", "#8f4f5f", "#7d8f5a"]).map(rgb), at = ([x, z]) => [X + x, Z + z], all = [], spoken = []; let folk = null, gone = false, seconds = 0, quiet = 3;
   const roads = here.ways.map((loop) => { const points = loop.map(at), long = [0]; for (let n = 0; n < points.length; n += 1) { const [a, b] = [points[n], points[(n + 1) % points.length]]; long.push(long[n] + Math.hypot(b[0] - a[0], b[1] - a[1])); } return { points, long, whole: long.at(-1) }; });
   const along = (road, t) => { const s = ((t % road.whole) + road.whole) % road.whole; let n = 0; while (road.long[n + 1] < s) n += 1; const a = road.points[n], b = road.points[(n + 1) % road.points.length], k = (s - road.long[n]) / (road.long[n + 1] - road.long[n]), l = road.long[n + 1] - road.long[n]; return [mix(a[0], b[0], k), mix(a[1], b[1], k), (b[0] - a[0]) / l, (b[1] - a[1]) / l]; };
   // Those with a place of their own, each with a body; then those who walk, who share the rest.
   here.stands.forEach((one, n) => { const [x, z] = at([one.x, one.z]); all.push({ n, does: one.does, body: n, x, z, turn: one.turn, home: one.turn, speed: 0, step: 0, look: null, wave: 0 }); });
   for (let n = 0; n < crowd; n += 1) { const lengths = roads.reduce((sum, road) => sum + road.whole, 0); let pick = ((n + hash(n, 1, seed)) / crowd) * lengths, r = 0; while (pick > roads[r].whole) { pick -= roads[r].whole; r += 1; } all.push({ n: all.length, does: "walks", body: here.stands.length + (n % bodies), road: roads[r], t: pick, way: hash(n, 2, seed) > 0.5 ? 1 : -1, pace: 0.85 + 0.55 * hash(n, 3, seed), side: 0.35 + 1.1 * hash(n, 4, seed), aside: 0, rests: 0, x: 0, z: 0, turn: 0, speed: 1, step: hash(n, 5, seed), look: null, wave: 0 }); }
-  // (What they wear here: the colours of the place instead of those they receive guests in: `dressed`.)
   for (const one of all) Object.assign(one, { her: one.body % 2 === 0, luck: hash(one.body, 6, seed), dye: dyes[one.body % dyes.length], shy: hash(one.n, 7, seed), said: -99, seen: false });
   const slots = Array.from({ length: here.stands.length + bodies }, (_, n) => ({ n, who: n < here.stands.length ? all[n] : null }));
   // What a body does: it goes where its somebody is.
@@ -33,6 +32,10 @@ export const createLife = ({ made, town, here, crowd = 60, bodies = 14, people =
     },
   });
   const nets = { folk0: made.moving("folk0"), folk1: made.moving("folk1"), bird: made.moving("bird"), glider: made.moving("glider"), swims0: made.moving("swims0"), swims1: made.moving("swims1"), fisher0: made.moving("fisher0"), fisher1: made.moving("fisher1"), fisher2: made.moving("fisher2"), boat: made.moving("boat") }, lists = Object.fromEntries(Object.keys(nets).map((name) => [name, { list: new Float32Array(ROW * 160), many: 0 }]));
+  // The dim place under whoever stands there, where the sky's light doesn't come.
+  const dots = new Uint8Array(1024).map((_, n) => { const d = Math.hypot((n % 32) - 15.5, (n >> 5) - 15.5) / 15.5; return 255 * Math.max(0, 1 - d) ** 1.6; }), round = new DataTexture(dots, 32, 32, RedFormat); round.magFilter = 1006; round.minFilter = 1006; round.needsUpdate = true;
+  const flat = new PlaneGeometry(1, 1).rotateX(-Math.PI / 2), dim = new MeshBasicMaterial({ color: "#0a0d14", alphaMap: round, transparent: true, opacity: 0.62, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); dim.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace("#include <alphamap_fragment>", "diffuseColor.a*=texture2D(alphaMap,vAlphaMapUv).r;"); };
+  const feet = new InstancedMesh(flat, dim, slots.length), where = new Matrix4(); feet.frustumCulled = false; feet.count = 0; feet.renderOrder = 1; made.scene.add(feet);
   const put = (name, x, y, z, turn, wide, tall, tint, luck) => { const to = lists[name], o = to.many * ROW; to.list.set([x, y, z, turn, wide, tall, tint[0], tint[1], tint[2], luck], o); to.many += 1; };
   const speaks = (one, kind) => { const rows = says[kind]; if (!rows?.length || seconds - one.said < 25 || quiet > 0) return false; one.said = seconds; quiet = 2.6 + 2.5 * hash(Math.floor(seconds * 7), one.n, seed); const text = rows[Math.floor(hash(Math.floor(seconds * 13), one.n, seed + 1) * rows.length)]; spoken.push({ one, text, until: seconds + 2.4 + text.length * 0.045 }); return true; };
   const walks = (one, dt, me) => {
@@ -48,7 +51,7 @@ export const createLife = ({ made, town, here, crowd = 60, bodies = 14, people =
     /** Settles once their bodies are there. They come one after another; until then they are simple figures. */
     async fill(each) {
       if (!people) return; folk = await people(); if (gone) { folk.dispose(); return; }
-      const rows = slots.map((slot) => ({ age: 32, stays: true, lit: 1, kind: "liss", nth: slot.n, drawn: slot.n % 2 ? "him" : "her", name: `${made.say.name} ${slot.n}`, x: (all[slot.n]?.x ?? X) || X, z: (all[slot.n]?.z ?? Z) || Z, turn: 0, acts: acts(slot), slot })); await folk.fill(rows, (row) => { row.slot.has = true; row.body.awaits = true; const { person } = row.body.view, inner = []; person.root.traverse((mesh) => { if (mesh.isMesh && mesh.material.isMeshPhysicalMaterial) inner.push(mesh); }); for (const mesh of inner) mesh.userData.clear = true; thinned(person.root).then((far) => { row.slot.thin = far; }); each?.(row); });
+      const rows = slots.map((slot) => ({ age: 32, stays: true, lit: 1, kind: "liss", nth: slot.n, drawn: slot.n % 2 ? "him" : "her", name: `${made.say.name} ${slot.n}`, x: (all[slot.n]?.x ?? X) || X, z: (all[slot.n]?.z ?? Z) || Z, turn: 0, acts: acts(slot), slot })); await folk.fill(rows, (row) => { row.slot.has = true; row.body.awaits = true; const { person } = row.body.view, inner = []; person.root.traverse((mesh) => { if (mesh.isMesh && mesh.material.isMeshPhysicalMaterial) inner.push(mesh); }); for (const mesh of inner) mesh.userData.clear = true; person.root.traverse((mesh) => { for (const material of [mesh.material].flat()) fitted(material, made.all); }); thinned(person.root).then((far) => { row.slot.thin = far; }); each?.(row); });
     },
     /** One moment. `me`: { x, z }, where he stands. */
     step(dt, me, camera) {
@@ -57,6 +60,7 @@ export const createLife = ({ made, town, here, crowd = 60, bodies = 14, people =
       // Whose turn it is to have a body: the nearest of those who share it, but not away from somebody he sees near by.
       for (const slot of slots) { if (slot.n >= here.stands.length) { let best = null; for (const one of all) if (one.body === slot.n && (!best || one.far < best.far)) best = one; if (best && best !== slot.who && (!slot.who || slot.who.far > NEAR + 3)) { if (slot.who) slot.who.near = false; slot.who = best; } } const { who } = slot; if (who) who.near = Boolean(slot.has) && who.far < (who.near ? NEAR + 3 : NEAR); if (who?.near) slot.thin?.(who.far); }
       for (const one of all) if (!one.near && one.far < 420) put(one.her ? "folk0" : "folk1", one.x, one.does === "sits" ? -0.42 : 0.02, one.z, one.turn, 1, 1, one.dye, one.speed > 0.05 ? one.step : 0);
+      let under = 0; for (const { who } of slots) if (who?.near && who.does !== "sits") { where.makeScale(0.95, 1, 0.95).setPosition(who.x, 0.035, who.z); feet.setMatrixAt(under, where); under += 1; } feet.count = under; feet.instanceMatrix.needsUpdate = true;
       // The boats: those that lie there rock, the others go round.
       for (const [n, one] of here.moored.entries()) { const [x, z] = at([one.x, one.z]); put(`fisher${one.kind}`, x, made.sea + 0.05 * Math.sin(seconds * 1.1 + n * 1.7), z, one.turn + 0.03 * Math.sin(seconds * 0.5 + n), 1, 1, [1, 1, 1], 0.5); }
       for (const [r, loop] of here.sails.entries()) { const road = (loop.road ||= (() => { const points = loop.map(at), long = [0]; for (let k = 0; k < points.length; k += 1) long.push(long[k] + Math.hypot(points[(k + 1) % points.length][0] - points[k][0], points[(k + 1) % points.length][1] - points[k][1])); return { points, long, whole: long.at(-1) }; })()); for (let k = 0; k < 4; k += 1) { const t = seconds * (2.1 + 0.3 * k) + (k / 4) * road.whole + r * 60, [x, z] = [-14, -5, 5, 14].map((d) => along(road, t + d)).reduce((a, b) => [a[0] + b[0] / 4, a[1] + b[1] / 4], [0, 0]), [x2, z2] = [-10, -1, 9, 18].map((d) => along(road, t + d)).reduce((a, b) => [a[0] + b[0] / 4, a[1] + b[1] / 4], [0, 0]); put(k % 2 ? "boat" : `fisher${(k + r) % 3}`, x, made.sea + 0.06 * Math.sin(seconds + k * 2 + r), z, Math.atan2(x2 - x, z - z2), 1, 1, dyes[(k * 2 + r) % dyes.length], 0.5); } }
@@ -68,6 +72,6 @@ export const createLife = ({ made, town, here, crowd = 60, bodies = 14, people =
     },
     /** Where the head of whoever speaks is, for the words over it. */
     headOf: (one) => { const body = one.near && folk?.all.find((it) => it.row.slot.who === one)?.view.body; return [one.x, body ? body.P[N.head][1] + 0.32 : one.does === "sits" ? 1.5 : 2.05, one.z]; },
-    dispose() { gone = true; folk?.dispose(); },
+    dispose() { gone = true; folk?.dispose(); made.scene.remove(feet); feet.dispose(); flat.dispose(); dim.dispose(); round.dispose(); },
   };
 };

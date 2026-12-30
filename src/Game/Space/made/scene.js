@@ -4,6 +4,7 @@
 import { BufferAttribute, BufferGeometry, Color, DirectionalLight, Frustum, HemisphereLight, InstancedBufferGeometry, InstancedInterleavedBuffer, InterleavedBuffer, InterleavedBufferAttribute, Matrix4, Mesh, PCFShadowMap, PerspectiveCamera, Scene, Sphere, Vector3, WebGLRenderer } from "three";
 import { paintArt } from "./art.js";
 import { createAsker } from "./asked.js";
+import { paintLeaves } from "./leaves.js";
 import { heavensOn } from "./heavens.js";
 import { cloudLook, domeOf, grainOf, landLook, seaLook, sharedOf, skyLook, thingLook, thingShade } from "./look.js";
 import { createClouds } from "./clouds.js";
@@ -27,7 +28,7 @@ export const createMade = ({ canvas, say, worker = beside, workers = 3, renderer
 
   // What everything is covered with. Until it is there all is even.
   all.skins.value = evenSkins(); held.push({ dispose: () => all.skins.value.dispose() }); const skinned = loadSkins(skins).then((made) => { if (gone) { made.dispose(); return; } all.skins.value.dispose(); all.skins.value = made; }, (error) => console.warn("[made] the surfaces didn't come", error));
-  if (say.art) { all.art.value = paintArt(say.art, say.seed); held.push(all.art.value); }
+  all.leaves = { value: paintLeaves() }; held.push(all.leaves.value); if (say.art) { all.art.value = paintArt(say.art, say.seed); held.push(all.art.value); }
   // The sky's own light comes from straight above and throws a wide soft shadow: so it is dim under roofs and trees.
   const above = new DirectionalLight(new Color(...rgb(say.sky.shade[0])), say.sky.shade[2] * 1.15); above.castShadow = true; above.shadow.autoUpdate = false; above.shadow.mapSize.set(1024, 1024); above.shadow.bias = -0.0012; above.shadow.radius = 3.2; from.intensity = say.sky.shade[2] * 0.52; scene.add(above, above.target);
 

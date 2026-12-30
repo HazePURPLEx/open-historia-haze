@@ -2,6 +2,7 @@
 // Houses in rows with shops, doors, balconies and washing, and all that stands about on a quay and a market. quarter.js puts them down. Metres; every front looks north (-z) at turn 0.
 import { PLACES } from "./art.js";
 import { hash, mix, soft, step } from "./noise.js";
+import { leafy } from "./leaves.js";
 import { blend, createNet, OF } from "./net.js";
 
 const TURN = Math.PI * 2, less = (many, fine, least = 3) => Math.max(least, Math.round(many * fine)), near = (...far) => far, even = (hex, k = 1) => { const c = blend([[0, hex, k], [1, hex, k]])(0); return () => c; };
@@ -16,7 +17,7 @@ const WHITE = "#ffffff", WOOD = "#7d6046", OLD = "#5b4a3a", IRON = "#3a3d40", TR
 /** Plaster in the house's own colour (kit's `own`): dirty at its foot, washed out under the roof, darker below each sill. */
 const wall = (y, luck = 0.5) => { const k = mix(0.56, 0.95, step(0, 1.5, y + luck * 0.5)) * (0.96 + 0.07 * luck); return [k, k * mix(0.93, 1, step(0, 2, y)), k * mix(0.84, 1, step(0, 2, y))]; };
 /** Leaves hanging or standing in a heap. */
-const green = (n, x, y, z, r, seed, fine, flower = "") => { const hue = blend([[0, LEAF, 0.5], [0.6, LEAF], [1, LEAF2]]); n.sheet((u, v) => { const a = -u * TURN, e = (v - 0.5) * Math.PI, c = Math.cos(e), px = Math.cos(a) * c, pz = Math.sin(a) * c, py = Math.sin(e), k = r * (0.75 + 0.5 * soft(px * 2.3 + 9 + seed, pz * 2.3 + py * 2 + 9, 70 + seed)); return [x + px * k, y + py * k * 0.8, z + pz * k]; }, less(9, fine, 5), less(6, fine, 3), (_, v) => hue(v), OF.leaf, { skin: () => [1, 0], sway: () => 0.15 }); if (flower && fine > 0.5) for (let k = 0; k < 7; k += 1) { const a = k * 2.4, h = hash(k, seed, 41); n.lathe([[y + r * (0.2 + 0.5 * h), 0.01], [y + r * (0.24 + 0.5 * h), 0.05], [y + r * (0.27 + 0.5 * h), 0.01]], 5, flower, OF.plain, { x: x + Math.cos(a) * r * 0.8, z: z + Math.sin(a) * r * 0.8 }); } };
+const green = (n, x, y, z, r, seed, fine, flower = "") => { const hue = blend([[0, LEAF, 0.6], [0.6, LEAF], [1, LEAF2]]); n.sheet((u, v) => { const a = -u * TURN, e = (v - 0.5) * Math.PI, c = Math.cos(e), k = r * 0.66; return [x + Math.cos(a) * c * k, y + Math.sin(e) * k * 0.8, z + Math.sin(a) * c * k]; }, less(8, fine, 4), less(5, fine, 2), (_, v) => hue(v * 0.5).map((m) => m * 0.6), OF.leaf, { skin: () => [0, 0], sway: () => 0.15 }); leafy(n, OF, [x, y, z], r, { many: Math.max(6, Math.round(22 * fine)), size: r * 0.85 / Math.sqrt(Math.max(0.3, fine)), seed: seed + 1, hue, sway: 0.2, name: seed % 3 === 1 ? "fern" : "twig" }); if (flower && fine > 0.5) for (let k = 0; k < 7; k += 1) { const a = k * 2.4, h = hash(k, seed, 41); n.lathe([[y + r * (0.2 + 0.5 * h), 0.01], [y + r * (0.24 + 0.5 * h), 0.05], [y + r * (0.27 + 0.5 * h), 0.01]], 5, flower, OF.plain, { x: x + Math.cos(a) * r * 0.8, z: z + Math.sin(a) * r * 0.8 }); } };
 
 /** One bay of a wall: a hole with an arch, a frame, and what one sees in it. `at(p, y, out)`: a point of the wall. */
 const bay = (n, at, { p, y, w, h, hole: [hw, hy, hh], arch = 0.5, what = "window", luck = 0, fine, sill = true }) => {
