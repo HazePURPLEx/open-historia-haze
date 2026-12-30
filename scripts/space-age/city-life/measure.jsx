@@ -15,7 +15,7 @@ export const listen = (walk) => {
     while (asked.length && gl.getQueryParameter(asked[0], gl.QUERY_RESULT_AVAILABLE)) { const one = asked.shift(); if (!gl.getParameter(timer.GPU_DISJOINT_EXT)) { const ms = gl.getQueryParameter(one, gl.QUERY_RESULT) / 1e6; card = card === null ? ms : card * 0.9 + ms * 0.1; } gl.deleteQuery(one); } worked += performance.now() - now; return told;
   };
   walk.small = (...a) => { if (out.has("map")) { a[0].getContext("2d").clearRect(0, 0, 4000, 4000); return; } const now = performance.now(); small(...a); worked += performance.now() - now; };
-  const { crowd } = walk, crowdStep = crowd?.step, crowdShow = crowd?.show, parts = [["people", "People"], ["rooms", "Insides of shops and club"], ["traffic", "Trains and ships"], ["map", "Small map"]];
+  const { crowd } = walk, crowdStep = crowd?.step, crowdShow = crowd?.show, parts = [["people", "People"], ["rooms", "Gun shop, restaurant and club"], ["traffic", "Trains and ships"], ["map", "Small map"]];
   const turn = (id) => { const goes = out.has(id); if (goes) out.delete(id); else out.add(id); if (id === "people" && crowd) { crowd.step = goes ? crowdStep : () => {}; crowd.show = goes ? crowdShow : () => {}; if (!goes) { crowd.figures.all(false); for (const { one } of crowd.near?.bodies || []) if (one) one.view.group.visible = false; } } if (id === "rooms") { walk.rooms.show = goes ? show : () => {}; if (!goes) for (const { it } of walk.rooms.all) if (it) it.group.visible = false; } if (id === "traffic") made.traffic(goes); };
   return {
     parts, out, stops, turn, get tier() { return made.tier || (made.high ? "maximum" : "low"); },
