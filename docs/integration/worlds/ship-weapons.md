@@ -17,7 +17,7 @@ Seven weapons and five kinds of armor for the ship you fly yourself, each in fou
 ## Where it meets others
 - Containers from pirates (`worlds/pirate-loot`) stand on this branch: without them nobody finds a weapon, so the two belong in the same version.
 - Markets (`worlds/space-trade`) can sell them.
-- `worlds/space-combat`: C and T are its keys; F, X, the right button and the wheel are the weapons'. With its `state.chosen` the guided ones can go for whom he chose.
+- `worlds/space-combat` (pull request 320) is merged in here. C and T are its keys; F, X, the right button and the wheel are the weapons'. The guided weapons go for whoever is under the pointer, not for his chosen target.
 - `worlds/battle-looks` and `worlds/battle-speed` change `battle/scene.js` and `battle/battle.js` too. Of this work only a few lines are in those files.
 
 ## Traps
@@ -27,7 +27,7 @@ Seven weapons and five kinds of armor for the ship you fly yourself, each in fou
 ## Tested
 - The 595 tests beside the changed files, and the notice, no-gradients and interface-strings tests, pass. Two tests of `src/runtime/rules` fail, and fail the same on `try/editor`: "no secret rules" and "only the four that are always on are fixed".
 - Played in the built game in Chromium, at the pirates' base with 24 raiders, 4 gunboats and a warship: fitted, taken off, taken back and swapped on the ship's card (kept in the save), all seven weapons fired, the battle left and begun again, the notice opened. No error in the console.
-- Phone size (844×390, touch): the rack and its Fire button, on the battle screen alone.
+- Phone size (844×390 and 390×844, touch): on the battle screen alone, with the thumb buttons of `worlds/space-combat`. A weapon's own button fires it for as long as it is held.
 
 ## Not tested
 The whole suite, a battle fought to its end in the built game, a real graphics card, speed, a real phone, Windows, and the sounds by ear (only that each is asked for when its weapon fires).

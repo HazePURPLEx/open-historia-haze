@@ -51,6 +51,37 @@
 .oh-flight-foes b { font-size: 1.1rem; }
 .oh-flight-foes p { color: #d3d8dc; font-size: .95rem; }
 .oh-flight-foes button { background: var(--gold); border: 0; border-radius: 12px; color: #14181d; cursor: pointer; font: 700 1rem Figtree, system-ui, sans-serif; margin-top: .3rem; min-height: 2.75rem; padding: .4rem 1.2rem; }
+button.oh-battle-keys { color: var(--ink); cursor: pointer; font: 600 .9rem Figtree, system-ui, sans-serif; pointer-events: auto; }
+.oh-battle-ship i[data-low=half]::before { background: #f2b84b; }
+.oh-battle-ship i[data-low=bad]::before { background: #ff7a5c; }
+/* With two thumbs (Thumbs.jsx): the stick at the lower left, the buttons at the lower right, and the panels along the top. The keys' words are left out. The right edge, half way up, is kept free for his other weapons. */
+.oh-battle[data-touch] > canvas { cursor: auto; touch-action: none; }
+.oh-battle[data-touch] :is(kbd, .oh-battle-keys) { display: none; }
+.oh-battle-thumbs { -webkit-user-select: none; user-select: none; }
+.oh-battle-thumbs button { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; color: var(--ink); font: 600 .95rem Figtree, system-ui, sans-serif; min-height: 2.75rem; padding: 0 .7rem; touch-action: none; }
+.oh-battle-thumbs button[data-on] { background: #2b2517; border-color: var(--gold); }
+.oh-battle-stick { background: rgba(15, 19, 24, .5); border: 2px solid rgba(219, 169, 76, .5); border-radius: 50%; bottom: calc(1.2rem + env(safe-area-inset-bottom)); height: 9rem; left: calc(1.2rem + env(safe-area-inset-left)); position: absolute; touch-action: none; width: 9rem; }
+.oh-battle-stick i { background: rgba(219, 169, 76, .85); border-radius: 50%; height: 3.4rem; left: calc(50% - 1.7rem); pointer-events: none; position: absolute; top: calc(50% - 1.7rem); width: 3.4rem; }
+.oh-battle-press { bottom: calc(1.2rem + env(safe-area-inset-bottom)); display: grid; gap: .5rem; grid-template-columns: 5rem 5rem 5.6rem; position: absolute; right: calc(1rem + env(safe-area-inset-right)); }
+.oh-battle-press .oh-battle-fire { background: rgba(120, 38, 26, .9); border-color: #ff7a5c; border-radius: 16px; font-size: 1.15rem; grid-column: 3; grid-row: 1 / 3; }
+.oh-battle-top { display: flex; gap: .5rem; position: absolute; right: calc(1rem + env(safe-area-inset-right)); top: 1rem; }
+.oh-battle[data-touch] .oh-battle-ship { bottom: auto; font-size: .85rem; left: 50%; padding: .4rem .7rem; top: .6rem; transform: translateX(-50%); width: 15rem; }
+.oh-battle[data-touch] .oh-battle-ship > b { display: none; }
+.oh-battle[data-touch] .oh-battle-ship > p span { align-content: center; min-height: 2.2rem; pointer-events: auto; touch-action: none; }
+.oh-battle[data-touch] .oh-battle-sides { font-size: .8rem; left: calc(.8rem + env(safe-area-inset-left)); max-width: 13rem; padding: .4rem .7rem; top: .6rem; }
+.oh-battle[data-touch] .oh-battle-fleet { bottom: auto; font-size: .85rem; left: calc(.8rem + env(safe-area-inset-left)); gap: .3rem; grid-template-columns: 1fr 1fr; padding: .35rem; right: auto; top: 7.2rem; width: 13rem; }
+.oh-battle[data-touch] .oh-battle-fleet > b { display: none; }
+.oh-battle[data-touch] .oh-battle-fleet span { border-color: var(--line); align-items: center; display: grid; font-size: .8rem; line-height: 1.15; min-height: 2.2rem; pointer-events: auto; touch-action: none; }
+.oh-battle[data-touch] .oh-battle-call { font-size: 1rem; max-width: calc(100vw - 30rem); top: 8.2rem; width: max-content; }
+@media (max-width: 600px) {
+  .oh-battle[data-touch] .oh-battle-sides { max-width: 9.6rem; }
+  .oh-battle[data-touch] .oh-battle-fleet { top: 10.6rem; width: 10.2rem; }
+  .oh-battle[data-touch] .oh-battle-ship { left: auto; right: .8rem; top: 4.4rem; transform: none; width: 12rem; }
+  .oh-battle[data-touch] .oh-battle-call { max-width: calc(100vw - 2rem); top: 17.5rem; }
+  .oh-battle[data-touch] .oh-battle-stick { height: 8.4rem; left: .8rem; width: 8.4rem; }
+  .oh-battle[data-touch] .oh-battle-press { grid-template-columns: 4.3rem 4.3rem 4.7rem; right: .6rem; }
+  .oh-battle[data-touch] .oh-battle-press button { font-size: .85rem; padding: 0 .2rem; }
+}
 /* What drifts about once the fight is won, and what he has of it. */
 .oh-battle-gather { display: grid; gap: .5rem; justify-items: center; left: 50%; max-width: calc(100vw - 2rem); pointer-events: auto; text-align: center; top: 1rem; transform: translateX(-50%); width: max-content; }
 .oh-battle-gather button { background: var(--gold); border: 0; border-radius: 10px; color: #14181d; cursor: pointer; font: 700 1rem Figtree, system-ui, sans-serif; min-height: 2.75rem; padding: .3rem 1.1rem; }
@@ -83,3 +114,10 @@
 .oh-loot-choice output { font-variant-numeric: tabular-nums; min-width: 4.2rem; text-align: center; }
 .oh-loot-choice li button { background: transparent; border-color: #3f4a55; color: var(--ink); min-width: 2.75rem; }
 .oh-loot-choice p[data-over] { color: #ff9c86; }
+/* With two thumbs the lower corners are the stick's and the buttons': what he found is shown at the top. */
+.oh-battle[data-stage=gather] .oh-battle-call[data-low] { top: 9.5rem; }
+.oh-battle[data-touch] .oh-battle-found { bottom: auto; max-height: calc(100vh - 9.5rem); top: 1rem; width: min(24rem, calc(50vw - 11rem)); }
+@media (max-width: 600px) {
+  .oh-battle[data-stage=gather][data-touch] .oh-battle-call[data-low] { top: 8.6rem; }
+  .oh-battle[data-touch] .oh-battle-found { max-height: calc(100vh - 23rem); top: 12.6rem; width: calc(100vw - 2rem); }
+}

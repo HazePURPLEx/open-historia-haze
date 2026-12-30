@@ -2,6 +2,7 @@
 // Drawn on a canvas of its own over scene.js's, out of what its `frame` tells: { marks, you, from, ready }. While he flies: whom he aims at, whoever is near, how the large ships of both sides
 // do, and which way to what he can't see. From above: every ship as a sign, whom he has picked, and where each goes. `pen`: the canvas's; `large`: how large its letters are, in pixels.
 import { KINDS } from "../../../../runtime/space/battleKinds.js";
+import { drawBehind, drawGauges, drawHits, drawLead, drawThreats } from "./readings.js";
 
 export const GOLD = "#dba94c", RED = "#ff7a5c", BLUE = "#7fb2dd", INK = "#f1f4f6";
 export const lengthOf = (metres) => (metres < 995 ? `${Math.round(metres / 10) * 10} m` : `${(metres / 1000).toFixed(1)} km`);
@@ -14,21 +15,24 @@ export const arrow = (pen, [x, y], said, tint, w, h) => { const far = Math.hypot
 /** Wipes it, and sets the letters. */
 export const clearMarks = (pen, w, h, large = 14) => { pen.clearRect(0, 0, w, h); pen.font = `600 ${large}px Figtree, system-ui, sans-serif`; pen.textAlign = "center"; };
 
-/** While he flies. `slug`: his gun is one that takes a moment to load again; `arms`: his fitted weapons (../arsenal/inBattle.js weaponsTold). */
-export const markFlying = (pen, { marks, ready, from }, { pointer, w, h, slug = false, arms = null }) => {
-  const foes = marks.filter((one) => one.foe && !one.leaves), near = new Set(foes.filter((one) => !one.big).sort((a, b) => a.far - b.far).slice(0, 8).map((one) => one.id)); let aimed = null;
+/** While he flies. `slug`: his gun is one that takes a moment to load again; `arms`: his fitted weapons (../arsenal/inBattle.js weaponsTold); `calm`: nothing blinks; `behind`: how it is said that somebody is behind him. */
+export const markFlying = (pen, told, { pointer, w, h, slug = false, arms = null, calm = false, behind = "" }) => {
+  const { marks, ready } = told; drawGauges(pen, told, { w, h, calm });
+  const foes = marks.filter((one) => one.foe && !one.leaves), near = new Set(foes.filter((one) => !one.big).sort((a, b) => a.far - b.far).slice(0, 8).map((one) => one.id)); let aimed = null, chosen = null;
   for (const one of marks) {
     if (!one.front || one.x < -50 || one.x > w + 50 || one.y < -50 || one.y > h + 50) continue; const r = Math.min(220, Math.max(one.big ? 14 : 9, one.wide * 1.1));
     if (!one.foe) { if (one.big) bar(pen, one.x, one.y + r + 7, 46, one.hull, BLUE); else if (one.far > 1900) { pen.fillStyle = BLUE; pen.beginPath(); pen.arc(one.x, one.y, 2, 0, 7); pen.fill(); } continue; }
-    if (one.aimed) { aimed = { ...one, r }; continue; }
+    if (one.chosen) { chosen = { ...one, r }; continue; } if (one.aimed) { aimed = { ...one, r }; continue; }
     if (one.big) { corners(pen, one.x, one.y, r, RED, one.lead ? 2 : 1.25); if (one.lead) written(pen, KINDS[one.kind].name, one.x, one.y + r + 18, RED); bar(pen, one.x, one.y + r + (one.lead ? 24 : 7), 46, one.hull, RED); } else if (near.has(one.id)) corners(pen, one.x, one.y, r, RED, 1.25); else { pen.fillStyle = RED; pen.beginPath(); pen.arc(one.x, one.y, 1.75, 0, 7); pen.fill(); }
   }
-  // (What he aims at, over all the others: its name above it where his own ship would be in the way.)
-  if (aimed) { const { x, y, r } = aimed, low = y + r + 40 < h * 0.6 || y - r < 60, top = low ? y + r + 20 : y - r - 24; corners(pen, x, y, r, GOLD, 2); written(pen, `${KINDS[aimed.kind].name}, ${lengthOf(aimed.far)}`, x, top, GOLD); bar(pen, x, top + 9, 60, aimed.shield, BLUE); bar(pen, x, top + 15, 60, aimed.hull, INK); }
-  const lead = foes.find((one) => one.lead), seen = (one) => one.front && one.x > 0 && one.x < w && one.y > 0 && one.y < h; if (lead && !seen(lead)) arrow(pen, lead.to, KINDS[lead.kind].name, RED, w, h);
-  const close = foes.filter((one) => !one.big).sort((a, b) => a.far - b.far)[0]; if (close && !close.lead && !foes.some((one) => !one.big && seen(one))) arrow(pen, close.to, KINDS[close.kind].name, RED, w, h);
-  // (Whoever hits him: an arc round the middle, on that side.)
-  if (from) { const a = Math.atan2(from[1], from[0]); pen.strokeStyle = RED; pen.lineWidth = 5; pen.beginPath(); pen.arc(w / 2, h / 2, Math.min(w, h) * 0.2, a - 0.35, a + 0.35); pen.stroke(); }
+  // (What he aims at, and the one he has chosen, over all the others: its name above it where his own ship would be in the way.)
+  if (aimed) corners(pen, aimed.x, aimed.y, aimed.r, GOLD, 1.5);
+  if (chosen) drawLead(pen, told.lead, chosen);
+  if (chosen) { const { x, y, r } = chosen, low = y + r + 40 < h * 0.6 || y - r < 60, top = low ? y + r + 20 : y - r - 24; corners(pen, x, y, r, GOLD, 2); written(pen, `${KINDS[chosen.kind].name}, ${lengthOf(chosen.far)}`, x, top, GOLD); if (chosen.shield > 0) bar(pen, x, top + 9, 60, chosen.shield, BLUE); bar(pen, x, top + (chosen.shield > 0 ? 15 : 9), 60, chosen.hull, INK); }
+  const lead = foes.find((one) => one.lead), seen = (one) => one.front && one.x > 0 && one.x < w && one.y > 0 && one.y < h; if (lead?.big && !lead.chosen && !seen(lead)) arrow(pen, lead.to, KINDS[lead.kind].name, RED, w, h);
+  // (The one he has chosen is always pointed out, in gold, however it lies.)
+  const goal = marks.find((one) => one.chosen); if (goal && !seen(goal)) arrow(pen, goal.to, `${KINDS[goal.kind].name}, ${lengthOf(goal.far)}`, GOLD, w, h);
+  drawThreats(pen, told, { w, h }); drawHits(pen, told, { w, h }); drawBehind(pen, told, { w, h, said: behind });
   const x = ((pointer.x + 1) / 2) * w, y = ((1 - pointer.y) / 2) * h, on = marks.some((one) => one.aimed), ring = () => { pen.beginPath(); pen.arc(x, y, 11, 0, Math.PI * 2); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { pen.moveTo(x + a * 11, y + b * 11); pen.lineTo(x + a * 17, y + b * 17); } pen.stroke(); }; pen.strokeStyle = "rgb(0 0 0 / 55%)"; pen.lineWidth = 4; ring(); pen.strokeStyle = on ? GOLD : INK; pen.lineWidth = 1.75; ring(); pen.fillStyle = on ? GOLD : INK; pen.beginPath(); pen.arc(x, y, 1.75, 0, Math.PI * 2); pen.fill();
   // (Whoever has a missile of the swarm coming: a turned square round it; and how far the rail gun is charged, round the pointer.)
   if (arms?.marks.length) for (const one of marks) { if (!one.front || !arms.marks.includes(one.id)) continue; const r = Math.min(120, Math.max(16, one.wide * 1.3)); pen.strokeStyle = GOLD; pen.lineWidth = 2; pen.beginPath(); pen.moveTo(one.x, one.y - r); pen.lineTo(one.x + r, one.y); pen.lineTo(one.x, one.y + r); pen.lineTo(one.x - r, one.y); pen.closePath(); pen.stroke(); }
