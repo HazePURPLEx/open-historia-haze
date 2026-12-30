@@ -53,6 +53,21 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Report 196: Game/Space/fly/pace.js inSteps.
+  {
+    id: "2027-01-walk-by-the-clock",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "You walk at your own pace on a slow computer too",
+      items: [
+        "In cities, in colonies, on stations, on other worlds and aboard your ship you now walk as fast on a slow computer as on a quick one.",
+        "It used to be slower the fewer pictures a second your computer drew. On the slowest you hardly moved at all.",
+        "The people of a city or a colony, and any fight you are in, keep the same pace.",
+        "On a quick computer nothing changes.",
+      ],
+    }],
+  },
   // UpdateNotice.jsx, UpdateHistory.jsx, ventures.jsx's forecast, character.jsx's studies.
   {
     id: "2027-01-news-in-the-games-look",
