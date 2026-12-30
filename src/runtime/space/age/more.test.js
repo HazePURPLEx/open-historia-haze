@@ -7,7 +7,7 @@ import { withRecordChange, undoRecordChange } from "../../recordChanges.js";
 import { scienceSheetText } from "../../science.js";
 import { contractParts, neededFor, worksBetter } from "../../stateContracts.js";
 import { techAtWork } from "../../techAtWork.js";
-import { settleSpace, spaceAYear } from "../program.js";
+import { settleSpace, allSpaceAYear } from "../program.js";
 import { RESEARCH } from "./dials.js";
 import { gainOf, lessBy, moreBy } from "./gains.js";
 import { knows, normalizeTree, stepsBy } from "./knows.js";
@@ -93,7 +93,7 @@ test("a line with nothing left goes on in steps for ever, each a little longer, 
 test("late research costs by what space brings him in, settled the day it is begun, and all of it never more than a third", () => {
   const { from, half, full, least, space, earth } = RESEARCH.late, sum = LINES.reduce((all, one) => all + (EARTH_LINES.includes(one) ? earth : space), 0); assert.ok(sum * full <= 1 / 3 + 1e-9 && sum >= 0.25, sum);
   // So many billions a month from the galaxy; and every line at its first step.
-  const every = found(TREE.map((one) => one.name)), rich = (many, world = every) => withAge(world, () => ({ regions: { 1: { begun: "2000-01-01", at: 0 } }, galaxy: { grown: 0, pace: 0, wait: 0, to: 0, brings: many * 1e9 } })), brings = (world) => spaceAYear(world, DAY).in;
+  const every = found(TREE.map((one) => one.name)), rich = (many, world = every) => withAge(world, () => ({ regions: { 1: { begun: "2000-01-01", at: 0 } }, galaxy: { grown: 0, pace: 0, wait: 0, to: 0, brings: many * 1e9 } })), brings = (world) => allSpaceAYear(world, DAY).in;
   const all = (world, funding = "standard") => { const on = ok(withFunding(ok(withAllLines(ok(withAllLines(world, true, when, "earth")), true, when)), funding)); assert.equal(going(on).length, LINES.length); return going(on).reduce((cost, name) => cost + costOf(on, name) * 12, 0); };
   let last = 0; for (const many of [40, 80, 160, 320]) { const world = rich(many), part = all(world) / brings(world); assert.ok(brings(world) > half && part > last && all(world, "crash") / brings(world) <= 1 / 3, `${many}: ${part}`); last = part; } assert.ok(last > 0.25, last);
   // Whoever has little still has one line going, and nothing with a level costs less than that says.

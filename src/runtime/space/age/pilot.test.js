@@ -1,7 +1,7 @@
 /*! Open Historia — the ships he flies himself: buying, going and coming home © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { fortuneOf } from "../../character.js";
+import { spaceHolds } from "./credits.js";
 import { withDevMode } from "../../devMode.js";
 import { FIRST_DESIGN, withDesign } from "./design.js";
 import { daysByHand, straightDays } from "../orbits.js";
@@ -13,14 +13,14 @@ import { goingHome, settleSpaceOnly, stoppedOf } from "./stopped.js";
 const ME = "Zed Smith", DAY = "2030-03-01", when = { date: DAY, round: 3, player: ME };
 const world = ({ found = ["Life Support"], site = { name: "Sutherland", lng: -4.5, lat: 58.5, own: true }, money = 2e8, ...more } = {}) => ({
   person: { name: ME, home: "United Kingdom", stats: [{ key: "fortune", label: "Fortune", kind: "currency", decimals: 2, minimum: 0 }], values: { fortune: money } }, character: { settings: { fortuneStat: "fortune" }, builds: [], identities: [], businesses: [], movements: [] }, ventures: { ventures: [] }, schedule: { entries: [], plans: [] },
-  hisSpace: { on: DAY, ...(site ? { site } : {}), age: { on: DAY, tree: { found: found.map((name) => ({ name, on: "2029-01-01" })) } } }, ...more,
+  hisSpace: { on: DAY, ...(site ? { site } : {}), age: { credits: money / 1000, on: DAY, tree: { found: found.map((name) => ({ name, on: "2029-01-01" })) } } }, ...more,
 });
 const owned = (more) => withShipBought(world(more), ME, "kestrel", when).world, NEAR = ["Life Support", "Living off the Land", "Orbital Dock", "Lift Engine", "Fusion Engine"];
 
 test("he buys each of them once, for what the Rules & AI page says, and flies the last he bought", () => {
-  assert.equal(ownShipPrice(world()), 5e7); let now = world({ money: 5e8 }); const had = fortuneOf(now, ME);
+  assert.equal(ownShipPrice(world()), 5e7); let now = world({ money: 5e8 }); const had = spaceHolds(now, ME);
   for (const kind of Object.keys(OWN_SHIPS)) { const next = withShipBought(now, ME, kind, when); assert.equal(next.problem, undefined, kind); now = next.world; assert.equal(flownShip(now).kind, kind); }
-  assert.equal(fortuneOf(now, ME), had - 5e7 * ownShips(now).length); assert.match(withShipBought(world({ money: 1e6 }), ME, "kestrel", when).problem, /It costs £50,000,000, and you have £1,000,000/); assert.match(withShipBought(now, ME, "kestrel", when).problem, /already/); assert.match(withShipBought(now, ME, "teapot", when).problem, /no such/);
+  assert.equal(spaceHolds(now, ME), had - 5e7 * ownShips(now).length); assert.match(withShipBought(world({ money: 1e6 }), ME, "kestrel", when).problem, /It costs £50,000,000, and you have £1,000,000/); assert.match(withShipBought(now, ME, "kestrel", when).problem, /already/); assert.match(withShipBought(now, ME, "teapot", when).problem, /no such/);
   const back = withShipFlown(now, "own-1", when).world; assert.equal(flownShip(back).kind, "orionis"); assert.deepEqual(pilotPart.moved(ageOf(now), ageOf(back)), ["You fly the Orionis"]); assert.ok(withShipFlown(now, "own-9", when).problem);
   const cheap = { ...world({ money: 1e6 }), builtInRules: { "n-own-ship-price": "1" } }; assert.equal(ownShipPrice(cheap), 1e6); assert.equal(withShipBought(cheap, ME, "anvil", when).problem, undefined);
 });
@@ -55,7 +55,7 @@ test("he comes down at any place of his on the world he flies round, the same da
 test("his own design is one more ship to fly, for nothing, once he has bought any", () => {
   const drawn = withDesign(world(), FIRST_DESIGN, when).world; assert.deepEqual(ownShips(drawn), []); assert.equal(flownShip(drawn), null); assert.equal(shipNamed(world(), "design"), null);
   const bought = withShipBought(drawn, ME, "anvil", when).world; assert.equal(flownShip(bought).kind, "anvil"); assert.deepEqual(ownShips(bought).map(({ kind }) => kind), ["anvil", "design"]);
-  const flown = withShipFlown(bought, "design", when).world; assert.equal(flownShip(flown).kind, "design"); assert.equal(fortuneOf(flown, ME), fortuneOf(bought, ME)); assert.deepEqual(pilotPart.moved(ageOf(bought), ageOf(flown)), ["You fly your own design"]);
+  const flown = withShipFlown(bought, "design", when).world; assert.equal(flownShip(flown).kind, "design"); assert.equal(spaceHolds(flown, ME), spaceHolds(bought, ME)); assert.deepEqual(pilotPart.moved(ageOf(bought), ageOf(flown)), ["You fly your own design"]);
   assert.deepEqual(ageOf(flown).pilot.ships, ageOf(bought).pilot.ships); assert.equal(flownShip(withShipFlown(flown, "own-1", when).world).kind, "anvil");
 });
 test("a design he uses is the ship he flies from then on, and without one he flies what he bought", () => {

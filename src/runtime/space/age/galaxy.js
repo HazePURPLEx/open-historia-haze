@@ -8,8 +8,8 @@
 // at as a region began. How full one is comes from the two, and is kept nowhere. What the money comes to: numbers.md. Nothing up there is ever lost. Nothing here is told to the AI. Pure.
 import { addGameDays, diffGameDays } from "../../gameDates.js";
 import { clean } from "../atWork.js";
-import { pay } from "../program.js";
 import { ruleNumber } from "../../rules/numbers.js";
+import { payCredits } from "./credits.js";
 import { deedSaid, firstRegionAt, starsLived } from "./deeds.js";
 import { GALAXY_DIALS as DIALS } from "./dials.js";
 import { coloniesOf } from "./standing.js";
@@ -145,7 +145,7 @@ export const withDoor = (world, player, n, when) => {
   if (ageOf(world).regions[one.n]) return { world, problem: "Your people are there already." };
   if (!settled && !knows(world, "The Far Door", date)) return { world, problem: "You need The Far Door first, or a colony there." };
   const waits = firstWaits(world, date); if (waits && !knows(world, "The Far Door", date)) return { world, problem: `Your first region needs ${deedSaid(waits)}` };
-  const paid = pay(world, player, doorPrice(world, one.n, date), settled ? `Filling ${one.name}` : `The door to ${one.name}`, date);
+  const paid = payCredits(world, player, doorPrice(world, one.n, date), settled ? `Filling ${one.name}` : `The door to ${one.name}`, date);
   return paid.problem ? { world, problem: paid.problem } : { world: withSpeed(withBegun(withAgeOn(paid.world, date, () => ({})), [[one.n, settled ? "ark" : "door"]], date).world, date) };
 };
 export const withTowards = (world, towards, when) => (towards && towards !== "stop" && !aimOf(towards) ? { world, problem: "Choose where to." } : { world: withAgeOn(world, when.date, () => ({ towards: towards || "" })) });

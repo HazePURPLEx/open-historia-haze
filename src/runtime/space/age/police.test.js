@@ -1,7 +1,7 @@
 /*! Open Historia — police at the dock, and a price on the player's own head: tests © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { fortuneOf } from "../purse.js";
+import { spaceHolds } from "./credits.js";
 import { addGameDays } from "../../gameDates.js";
 import { settleSpace } from "../program.js";
 import { himOn, withHim } from "./him.js";
@@ -18,7 +18,7 @@ const station = (id, name, owner, place, more = {}) => ({ id, name, size: "wheel
 const world = ({ money = 1e8, rules = {}, him = { at: "mars", since: DAY, left: DAY, due: DAY }, ...age } = {}) => ({
   person: { home: "United Kingdom", stats: [{ key: "fortune", label: "Fortune", kind: "currency", decimals: 2, minimum: 0 }], values: { fortune: money } }, character: { settings: { fortuneStat: "fortune" } }, builtInRules: { "j-search": "1", "j-adrift": "", ...rules },
   science: { discoveries: ["Rocketry", "Reusable Rockets", "Life Support", "Nuclear Engine", "Fusion Engine"].map((name) => ({ name, date: "2020-01-01" })) },
-  hisSpace: { on: DAY, bases: [], age: {
+  hisSpace: { on: DAY, bases: [], age: { credits: money / 1000,
     on: DAY, tree: { found: ["Orbital Dock"].map((name) => ({ name, on: "2050-01-01" })) }, others: { carriers: { kind: "firm", name: "The Ring Company" }, crows: { kind: "band", name: "The Crows" } }, laws: { [RING]: ["weed"], "other:crows": ["weed"], you: ["weed"] },
     stations: [station("s1", "Redwater", RING, "mars"), station("s2", "Open Dock", RING, "mars", { free: true }), station("s3", "Low Harbour", "other:crows", "mars"), station("s4", "Home", "you", "mars")],
     pilot: { ships: [{ id: "own-1", kind: "kestrel", on: DAY }], flies: "own-1" }, him, ...age,
@@ -30,7 +30,7 @@ const run = (from, start, days, step = days) => { let next = from, at = start; f
 test("police take what is banned there, and nothing else: no ship, no money, no prison", () => {
   const now = loaded(loaded(world()), { key: "metals", many: 3 }), { world: next, found, problem } = withDocked(now, "s1", when, ME);
   assert.equal(problem, undefined); assert.equal(found.length, 2); assert.match(found[0], /Redwater.*4 loads of/); assert.match(found[1], /The Ring Company put a price on your head, £2\.5m$/); assert.doesNotMatch(found.join(), /undefined|other:/);
-  assert.deepEqual(holdOf(next).map(({ key, many }) => [key, many]), [["metals", 3]]); assert.equal(fortuneOf(next, ME), 1e8); assert.equal(ageOf(next).pilot.ships.length, 1); assert.equal(himOn(next, DAY).at, "s1");
+  assert.deepEqual(holdOf(next).map(({ key, many }) => [key, many]), [["metals", 3]]); assert.equal(spaceHolds(next, ME), 1e8); assert.equal(ageOf(next).pilot.ships.length, 1); assert.equal(himOn(next, DAY).at, "s1");
   assert.equal(price(next), 2.5e6); assert.ok(searchedOn(next, "s1", DAY)); assert.ok(!searchedOn(next, "s2", DAY)); assert.ok(!searchedOn(next, "s1", "2100-01-01")); assert.ok(!searchedOn(now, "s1", DAY));
 });
 test("nobody is searched with nothing to find, at a place without a law, at a band's or at the player's own", () => {
@@ -60,7 +60,7 @@ test("bringing down a ship for pirates puts a price on his head, and for anybody
 test("with a price on his head their stations are shut, and free ones and everybody else's are open; paid, all is well", () => {
   const now = withPriceSet(world(), RING, "found", DAY).world, more = withPriceSet(now, RING, "raid", DAY).world; assert.equal(price(more), 1e7); assert.equal(pricesOn(more, DAY).length, 1);
   assert.match(letsIn(now, "s1", DAY, ME).why, /^The Ring Company won't let you in while there is a price/); for (const id of ["s2", "s3", "s4"]) assert.ok(letsIn(now, id, DAY, ME).in, id);
-  const paid = withPricePaid(now, ME, RING, when).world; assert.equal(fortuneOf(paid, ME), 1e8 - 2.5e6); assert.equal(price(paid), 0); assert.ok(letsIn(paid, "s1", DAY, ME).in);
+  const paid = withPricePaid(now, ME, RING, when).world; assert.equal(spaceHolds(paid, ME), 1e8 - 2.5e6); assert.equal(price(paid), 0); assert.ok(letsIn(paid, "s1", DAY, ME).in);
   assert.ok(withPricePaid(withPriceSet(world({ money: 5 }), RING, "found", DAY).world, ME, RING, when).problem); assert.ok(withPricePaid(world(), ME, RING, when).problem);
   assert.equal(jobsAt(now, "s1", DAY).length, 0); assert.equal(jobsAt(now, "s4", DAY).length, 0);
 });

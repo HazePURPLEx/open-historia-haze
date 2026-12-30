@@ -35,7 +35,7 @@ const his = (found = TREE.map(({ name }) => name).filter((name) => !LEFT.include
   household: { contacts: ["Amara Cole", "Mia Reed", "Mia Stone"].map((name) => ({ name, adult: true })) },
   hisSpace: {
     on: DAY, site: { name: "Hackney Pad", lng: -0.05, lat: 51.55, own: true }, bases: [{ id: "moon-base", name: "Moon Base", place: "moon", site: "Shackleton Crater", left: "2025-06-01", since: "2025-06-04", people: 16, adds: [] }],
-    age: {
+    age: { credits: money / 1000,
       tree: { found: found.filter((name) => !spaceTechNamed(name)).map((name) => ({ name, on: "2030-01-01" })) },
       colonies: [{ id: "colony-1", name: "Ares", place: "mars", since: "2028-01-01", people: 60000, plots: [{ at: 0, what: "shipyard", since: "2029-01-01", on: "2029-02-01" }] }, { id: "colony-2", name: "Haven", place: "p:tau-ceti:2", since: "2033-01-01", people: 60 }],
       fleets: [{ id: "fleet-1", name: "Red Sails", ships: { freighter: 12 }, at: "earth" }, { id: "fleet-2", name: "First Fleet", ships: { cruiser: 20, scout: 4, flagship: 1 }, at: "earth" }, { id: "fleet-3", name: "The Long Road", ships: { ark: 10 }, at: "earth" }, { id: "fleet-4", name: "The Seeders", ships: { builder: 12 }, at: "earth" }],

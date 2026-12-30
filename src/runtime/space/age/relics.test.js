@@ -18,7 +18,7 @@ const colony = (id, place, people) => ({ id: `colony-${id}`, name: `Home ${id}`,
 const world = ({ age = {}, homes = [colony(1, "mars", 9e4)], rules = "" } = {}) => ({
   person: { name: ME, home: "United Kingdom", stats: [{ key: "fortune", label: "Fortune", kind: "currency", decimals: 2, minimum: 0 }], values: { fortune: 1e13 } }, ...(rules ? { builtInRules: rules } : {}),
   character: { settings: { fortuneStat: "fortune" }, businesses: [], possessions: [{ id: "item-1", name: "Mill House", category: "Properties", value: 4e5 }] },
-  hisSpace: { on: DAY, age: { on: DAY, tree: { found: ["Domes", "Fusion Engine", "Star Gates", "First Wormhole"].map((name) => ({ name, on: "2040-01-01" })) }, colonies: homes, ...age } },
+  hisSpace: { on: DAY, age: { credits: 1e13 / 1000, on: DAY, tree: { found: ["Domes", "Fusion Engine", "Star Gates", "First Wormhole"].map((name) => ({ name, on: "2040-01-01" })) }, colonies: homes, ...age } },
 });
 const play = (start, cuts) => { let now = start, at = DAY; for (const days of cuts) { const to = addGameDays(at, days); now = JSON.parse(JSON.stringify(settleSpace(now, ME, at, to).world)); at = to; } return now; };
 const fortune = (one) => one.person.values.fortune;

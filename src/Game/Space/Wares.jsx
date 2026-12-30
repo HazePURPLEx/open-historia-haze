@@ -14,7 +14,7 @@ import { canMake, feastMood, fuelBuyers, fuelEach, fuelPays, MADE_OF, takesOf, w
 import { starOf } from "../../runtime/space/age/stars.js";
 import { placeName } from "../../runtime/space/places.js";
 import { useOwn } from "./ownSaid.jsx";
-import { daySaid, farSaid, moneySaid } from "./spaceView.js";
+import { creditSaid, daySaid, farSaid, moneySaid } from "./spaceView.js";
 
 export function WaresCard({ world, date, when, said, go }) {
   const homes = coloniesOf(world, date), comes = comesIn(world, date), [bad, setBad] = useState(""); if (!homes.length) return null;
@@ -51,7 +51,7 @@ export function ChartsCard({ world, player, when, said: every, go }) {
     <small>Star charts</small>
     <p>Somebody lived round a few of the far stars long ago, and left things in the ground. Each chart leads you to the next of them, further out than the last.</p>
     {places.map((one) => <button type="button" className="oh-win-row" key={one.star} onClick={() => go({ place: one.place })}><span>Relics on {one.name}</span><em>{one.his ? "Your people dig there" : farSaid(one.star)}</em></button>)}
-    {next && <button type="button" className="oh-space-go" data-quiet={places.length ? "" : undefined} disabled={said.busy} onClick={() => void said.write((was) => withChart(was, player, when))}>Buy a star chart, {moneySaid(chartPrice(world))}</button>}
+    {next && <button type="button" className="oh-space-go" data-quiet={places.length ? "" : undefined} disabled={said.busy} onClick={() => void said.write((was) => withChart(was, player, when))}>Buy a star chart, {creditSaid(chartPrice(world))}</button>}
     {said.error && <p role="alert" className="oh-space-no">{said.error}</p>}
   </article>;
 }
@@ -116,7 +116,7 @@ export function HoleWorks({ hole, world, player, when, said, go }) {
     <p>{WARES.crystals.does}</p>
     {!near ? <><p>Your people have to be in {hole.region ? regionName(world, hole.region) : "its region"} first.</p>{hole.region > 0 && <button type="button" className="oh-win-quiet" onClick={() => go({ region: hole.region, level: 4 })}>See {REGIONS[hole.region - 1].name}</button>}</>
       : near.on ? <p>Your works here have stood since <span data-no-translate="">{daySaid(near.on)}</span>. They grow {loadsSaid(near.loads)} a month.</p>
-        : <><p>Works here grow {loadsSaid(near.loads)} a month.</p><button type="button" className="oh-space-go" disabled={said.busy} onClick={() => void said.write((was) => withCrystalWorks(was, player, hole.key, when))}>Build crystal works here, {moneySaid(crystalPrice(world))}</button></>}
+        : <><p>Works here grow {loadsSaid(near.loads)} a month.</p><button type="button" className="oh-space-go" disabled={said.busy} onClick={() => void said.write((was) => withCrystalWorks(was, player, hole.key, when))}>Build crystal works here, {creditSaid(crystalPrice(world))}</button></>}
     {near && <div className="oh-space-line"><span>You have</span><b>{loadsSaid(hasOf(world, "crystals"))}</b></div>}
     {said.error && <p role="alert" className="oh-space-no">{said.error}</p>}
   </article>;

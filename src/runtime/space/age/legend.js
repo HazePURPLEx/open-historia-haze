@@ -14,7 +14,7 @@ import { normalizeCircle } from "../../circle.js";
 import { ruleNumber } from "../../rules/numbers.js";
 import { baseOn, clean, normalizeSpace } from "../atWork.js";
 import { groundName, PLACES, placeSaid } from "../places.js";
-import { pay } from "../program.js";
+import { payCredits } from "./credits.js";
 import { coloniesOf } from "./standing.js";
 import { fleetNamed } from "./fleets.js";
 import { governorAt } from "./governed.js";
@@ -99,7 +99,7 @@ export const withStone = (world, player, id, { kind = "statue", of = "you", at =
   const { date } = when, one = greatDay(world, id), spots = one ? spotsFor(world, one, date) : [], spot = at ? spots.find((each) => each.id === at) : spots[0], who = one && choicesFor(world, one).find((each) => each.of === of);
   if (!one || one.stone) return { world, problem: "Something stands for that day already." };
   if (!spot) return { world, problem: "Nobody of yours lives anywhere it could stand. Build a base first." }; if (!STONE_NAME[kind] || !who) return { world, problem: "Choose one of these." };
-  const price = stonePrice(world), paid = price ? pay(world, player, price, `${capital(stoneSaid(world, { ...one, stone: { kind, of } }))}, at ${spot.name}`, date) : { world }; if (paid.problem) return { world, problem: paid.problem };
+  const price = stonePrice(world), paid = price ? payCredits(world, player, price, `${capital(stoneSaid(world, { ...one, stone: { kind, of } }))}, at ${spot.name}`, date) : { world }; if (paid.problem) return { world, problem: paid.problem };
   let next = change(paid.world, id, { stone: { kind, of, at: spot.id, on: date } }, date);
   if (nameBy(next, of)) next = withKnownFor(feels(next, of, "stone", ruleNumber(world, "l-loyal"), date), of, { on: date, key: `stone:${id}`, says: `Has ${kind === "arch" ? "an" : "a"} ${STONE_NAME[kind].toLowerCase()} at ${spot.name}`, by: ruleNumber(world, "l-renown") }, date);
   else if (of === "you") { const first = didIt(world, one).find(({ still }) => still), by = ruleNumber(world, "l-forgot"); if (first && by) next = feels(next, first.id, "forgot", -by, date); }

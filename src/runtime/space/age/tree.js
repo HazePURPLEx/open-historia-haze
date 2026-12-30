@@ -10,8 +10,8 @@
 //
 // Nothing found is ever lost, and one put aside keeps what is done. Pure.
 import { yearlyLettings } from "../../character.js";
-import { fortuneOf } from "../purse.js";
 import { diffGameDays, addGameDays } from "../../gameDates.js";
+import { spaceHolds } from "./credits.js";
 import { galaxyLearns } from "./galaxy.js";
 import { wondersSeen } from "./starMap.js";
 import { FUNDING, hisPace } from "../../science.js";
@@ -21,7 +21,7 @@ import { foundOn, knows, normalizeTree, stepsBy, TREE_FUNDING, treeEmpty, treeOf
 import { DEED_TECHS, deedLacking, deedSaid } from "./deeds.js";
 import { RESEARCH } from "./dials.js";
 import { gainOf } from "./gains.js";
-import { spaceAYear } from "../program.js";
+import { allSpaceAYear } from "../program.js";
 import { ageOf, told, withAge, withAgeOn } from "./record.js";
 import { leftWith } from "./theirs.js";
 import { costsOf, daysOf, EARTH_LINES, FAR, isLate, leastOf, LINES, needsOf, sideOf, stepName, techNamed, techsOf, TREE } from "./techs.js";
@@ -99,7 +99,7 @@ const deedWaits = (world, name, date) => !treeOf(world).going.some((row) => row.
 // What a late one would cost a year if it were begun on a day, with standard money, to three figures (dials.js RESEARCH.late). It is settled there and then and
 // kept with it, so that what a day costs changes only when something is found or taken up.
 const LATE = RESEARCH.late;
-const lateCosts = (world, tech, date = "") => { const { in: brings } = spaceAYear(world, date); return Math.max(costsOf(tech), Number((LATE[tech.side] * brings * (brings / (brings + LATE.half) || 0)).toPrecision(3))); };
+const lateCosts = (world, tech, date = "") => { const { in: brings } = allSpaceAYear(world, date); return Math.max(costsOf(tech), Number((LATE[tech.side] * brings * (brings / (brings + LATE.half) || 0)).toPrecision(3))); };
 const started = (world, tech, date) => ({ name: tech.name, since: date, done: 0, ...(isLate(tech) ? { costs: lateCosts(world, tech, date) } : {}) });
 // What one costs a month while it is under way; one that isn't begun, as it would if it were now.
 export const costOf = (world, name, funding = treeOf(world).funding) => {
@@ -188,7 +188,7 @@ export const withFound = (world, names, date) => {
 // --- A skip's days (settle.js) ------------------------------------------------------------------------------------------------------------------------
 const FAR_AHEAD = 40000;
 // What a day of all that is under way costs, and what he holds (null where the game keeps no fortune of his).
-export const purseOf = (world, player) => { const tree = treeOf(world), has = fortuneOf(world, player); return { day: (active(tree).reduce((sum, one) => sum + costOf(world, one.name, tree.funding), 0) * 12) / 365, has: Number.isFinite(has) && has !== null ? Math.max(0, has) : null }; };
+export const purseOf = (world, player) => { const tree = treeOf(world), has = spaceHolds(world, player); return { day: (active(tree).reduce((sum, one) => sum + costOf(world, one.name, tree.funding), 0) * 12) / 365, has: Number.isFinite(has) && has !== null ? Math.max(0, has) : null }; };
 /** Research he takes up on a day without the money for one day of it stands still from that day on (settle.js): `was` before he pressed, `now` after. */
 export const withHeldUp = (was, now, player, date) => { if (was === now || ageOf(now).unpaid || purseOf(was, player).day) return now; const { day, has } = purseOf(now, player); return day && has !== null && has < day ? withAgeOn(now, date, () => ({ unpaid: date })) : now; };
 // Why nothing goes on, where that is for want of money: { day, has }, or null.
@@ -222,7 +222,7 @@ export const daysToFirst = (world, player, date) => { const tree = treeOf(world)
 export const withDaysFound = (world, player, days, date) => { const going = moved(world, player, date, date, days), next = put(world, () => ({ going })); return withFound(next, going.filter((one) => one.done >= 100 && !one.rests).map((one) => one.name), date); };
 // The rent his homes bring beyond what is agreed for them (dials.js `rent`): by the day, as the rest of this is, so that it begins the day it is found.
 const lettings = keptBy("rent", (world) => [world.character], (world) => yearlyLettings(world.character));
-const moreRent = (world, date) => { const by = gainOf(world, "rent", date), rent = by && world.character ? lettings(world, date) : 0; return rent ? [{ key: "rent", name: "More rent from your homes", amount: (rent * by) / 12 }] : []; };
+const moreRent = (world, date) => { const by = gainOf(world, "rent", date), rent = by && world.character ? lettings(world, date) : 0; return rent ? [{ key: "rent", name: "More rent from your homes", amount: (rent * by) / 12, home: true }] : []; };
 export const treePart = {
   key: "tree",
   begin: (world, player, from) => ({ world, player, from }),

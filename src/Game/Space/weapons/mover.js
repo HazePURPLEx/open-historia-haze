@@ -7,7 +7,7 @@ import { coloniesOf } from "../../../runtime/space/age/colony.js";
 import { moonPlace, starOf } from "../../../runtime/space/age/stars.js";
 import { fieldNamed } from "../../../runtime/space/age/fields.js";
 import { atSaid, firePrice, legSaid, starSaid, weaponNamed, weaponOrders, weaponsIn, withWeaponSent } from "../../../runtime/space/age/weapons.js";
-import { daySaid, moneySaid } from "../spaceView.js";
+import { creditSaid, daySaid } from "../spaceView.js";
 
 // (Those that empty all of a world's ground: he is told of his colonies there.)
 const LOSES = new Set(["sunderer", "knell", "grasp"]);
@@ -24,7 +24,7 @@ export const weaponSent = (world, player, id, on, when) => {
   const due = orders[0].due, homes = place && LOSES.has(one.kind) ? coloniesOf(world, date).filter((each) => each.place === place).length : 0, price = one.kind === "sunderer" && !devModeOn(world) ? firePrice(world, date) : 0, to = (!field && place) || (star === "sun" ? "orbit" : moonPlace(star)), from = one.by || (one.at === "sun" ? "orbit" : moonPlace(one.at)), goes = orders.some(({ key }) => key === "go");
   return { state: "goes", name: upper(name), due, days: Math.max(0, diffGameDays(date, due)), first: "", note: no, asks: orders.some(({ key }) => key !== "go"),
     plan: goes && from !== to ? { weapon: id, from, to, engine: "", leaves: date, arrives: due, leavesSaid: "", arrivesSaid: `${upper(name)}, ${daySaid(due)}`, aim: true } : null,
-    acts: orders.map(({ key, says }) => ({ key, label: key !== "go" ? [says, (key === "drop" || one.kind !== "grasp") && homes > 0 && (homes === 1 ? "with your colony there" : `with your ${homes} colonies there`), price > 0 && moneySaid(price)].filter(Boolean).join(", ") : says, change: (was) => withWeaponSent(was, id, (!field && place) || star, when, key !== "go" ? { then: { place, ...(land ? { land } : {}), ...(key === "drop" ? { how: key } : {}) }, player } : { player }) })) };
+    acts: orders.map(({ key, says }) => ({ key, label: key !== "go" ? [says, (key === "drop" || one.kind !== "grasp") && homes > 0 && (homes === 1 ? "with your colony there" : `with your ${homes} colonies there`), price > 0 && creditSaid(price)].filter(Boolean).join(", ") : says, change: (was) => withWeaponSent(was, id, (!field && place) || star, when, key !== "go" ? { then: { place, ...(land ? { land } : {}), ...(key === "drop" ? { how: key } : {}) }, player } : { player }) })) };
 };
 // The one he has pressed on the map, or picked on its card. (What is round a star for good can't be sent.)
 export const weaponMover = (world, player, at, when) => {

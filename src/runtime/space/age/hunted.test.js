@@ -1,7 +1,7 @@
 /*! Open Historia — a ship somebody pays to have brought down: tests © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { fortuneOf } from "../../character.js";
+import { spaceHolds } from "./credits.js";
 import { settleSpace } from "../program.js";
 import { huntOf, withHunted } from "./hunted.js";
 import { jobBy, jobsOf, vesselBy, withJobTaken } from "./jobs.js";
@@ -12,7 +12,7 @@ const ME = "Zed Smith", NOW = "2060-02-01", holds = (id, name, place, people) =>
 const world = (rules = {}) => ({
   person: { home: "United Kingdom", stats: [{ key: "fortune", label: "Fortune", kind: "currency", decimals: 2, minimum: 0 }], values: { fortune: 1e6 } }, character: { settings: { fortuneStat: "fortune" } }, builtInRules: rules,
   science: { discoveries: ["Rocketry", "Reusable Rockets", "Life Support", "Living off the Land", "Nuclear Engine", "Fusion Engine"].map((name) => ({ name, date: "2020-01-01" })) },
-  hisSpace: { on: "2060-01-01", bases: [], age: { on: "2060-01-01", tree: { found: ["Orbital Dock", "Antimatter Engine", "Warp One"].map((name) => ({ name, on: "2050-01-01" })) }, pilot: { ships: [{ id: "own-1", kind: "kestrel", on: "2060-01-01" }], flies: "own-1" },
+  hisSpace: { on: "2060-01-01", bases: [], age: { credits: 1e6 / 1000, on: "2060-01-01", tree: { found: ["Orbital Dock", "Antimatter Engine", "Warp One"].map((name) => ({ name, on: "2050-01-01" })) }, pilot: { ships: [{ id: "own-1", kind: "kestrel", on: "2060-01-01" }], flies: "own-1" },
     others: { carriers: { kind: "firm", name: "The Ring Company", holds: [holds("h1", "Tethys Yard", "saturn", 4000), holds("h2", "Redwater", "mars", 90000)] }, crows: { kind: "band", name: "The Crows", holds: [holds("h3", "Low Harbour", "jupiter", 300)] } } } },
 });
 // Two hunts hang there after a month: the company pays for a ship of the Crows, and they for one of the company's.
@@ -29,7 +29,7 @@ test("the ship of a job comes with a few small ones, of whoever it belongs to", 
 test("once it is down the job is paid, by itself and once", () => {
   const { now, job } = taken("other:crows"), fight = huntOf(now, job, NOW), came = fought(now, job, fight, ended(fight)), row = ageOf(came.world).battles.at(-1);
   assert.deepEqual(row.downed.filter(({ vessel }) => vessel), [{ party: "other:crows", ship: "gunboat", many: 1, vessel: job.goal.target }]); assert.equal(came.pay, job.pays.money); assert.equal(jobBy(came.world, job.id).state, "done"); assert.ok(came.won);
-  assert.equal(fortuneOf(came.world, ME) - fortuneOf(now, ME), came.pay + came.battle.money); assert.equal(ageOf(came.world).told.filter(({ what, id }) => what === "job" && id === job.id).length, 1);
+  assert.equal(spaceHolds(came.world, ME) - spaceHolds(now, ME), came.pay + came.battle.money); assert.equal(ageOf(came.world).told.filter(({ what, id }) => what === "job" && id === job.id).length, 1);
   const later = settleSpace(came.world, ME, NOW, "2060-02-10").world; assert.equal(ageOf(later).told.filter(({ what, id }) => what === "job" && id === job.id).length, 1);
 });
 test("beaten, he wakes somewhere else and the job is still his; with it down before he was, it is paid all the same", () => {

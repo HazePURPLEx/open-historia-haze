@@ -18,7 +18,7 @@ const colony = (n, place, people, ...what) => ({ id: `colony-${n}`, name: `Home 
 const world = ({ money = 3e6, science = [], finds = [], space = {}, ...age } = {}) => ({
   person: { home: "United Kingdom", stats: [{ key: "fortune", label: "Fortune", kind: "currency", decimals: 2, minimum: 0 }], values: { fortune: money } }, character: { settings: { fortuneStat: "fortune" } },
   science: { discoveries: science.map((name) => ({ name, date: "2020-01-01" })) },
-  hisSpace: { on: DAY, site: null, bases: [], ...space, ...(finds.length || Object.keys(age).length ? { age: { on: DAY, ...(finds.length ? { tree: { found: finds.map((name) => ({ name, on: "2021-01-01" })) } } : {}), ...age } } : {}) },
+  hisSpace: { on: DAY, site: null, bases: [], ...space, ...(finds.length || Object.keys(age).length ? { age: { credits: money / 1000, on: DAY, ...(finds.length ? { tree: { found: finds.map((name) => ({ name, on: "2021-01-01" })) } } : {}), ...age } } : {}) },
 });
 const site = { name: "Unst", lng: 0, lat: 60, own: true }, keys = (rows) => rows.map(({ key }) => key);
 

@@ -15,13 +15,13 @@
 // and can be won back. THEY NEVER ATTACK, SINK, TAKE WHAT IS HIS OR HURT ANYBODY, and nobody is made up to speak for them.
 //
 // Every number is in dials.js, how it is kept and what it does to money in theirs.js. What the AI is told: factionsTold.js. Pure.
-import { withMoneyIn } from "../purse.js";
 import { addGameDays, diffGameDays } from "../../gameDates.js";
 import { settlersMood } from "../../religions/settlers.js";
 import { normalizeSpace } from "../atWork.js";
 import { placeAt, placeSaid } from "../places.js";
-import { pay, two } from "../program.js";
+import { two } from "../program.js";
 import { colonyBy, coloniesOf, moneyOf } from "./colony.js";
+import { payCredits, withCreditsFor } from "./credits.js";
 import { FACTION_DIALS as DIAL } from "./dials.js";
 import { coverFor, flowOf, goodsFor, lineStage, starAt, withGoods } from "./economy.js";
 import { regionBrings, regionName, regionOf } from "./galaxy.js";
@@ -193,9 +193,9 @@ export const withFactionAnswer = (world, player, id, answer, when) => {
   const one = factionBy(world, id), key = one?.wants, { date } = when;
   if (!key) return { world, problem: "They ask for nothing now." };
   const how = answersOf(world, one, key, date)[answer]; if (!how) return { world, problem: "Choose what to answer." };
-  const { thing, goods } = WANTS[one.kind][key], name = factionName(world, one), paid = how.costs ? pay(world, player, how.costs, `${name}: ${key === "go" ? "to keep them" : thing}`, date) : { world };
+  const { thing, goods } = WANTS[one.kind][key], name = factionName(world, one), paid = how.costs ? payCredits(world, player, how.costs, `${name}: ${key === "go" ? "to keep them" : thing}`, date) : { world };
   if (paid.problem) return { world, problem: paid.problem };
-  let next = how.gets ? withMoneyIn(paid.world, player, { amount: how.gets, text: `${name}, for ${thing}`, date, taxable: true }).world : paid.world;
+  let next = how.gets ? withCreditsFor(paid.world, player, { amount: how.gets, text: `${name}, for ${thing}`, date, taxable: true }).world : paid.world;
   const asked = { wants: "", on: "", line: "", loads: null }, has = goods ? one.has : [...one.has, key];
   if (goods && answer !== "no") next = withGoods(next, storeOf(world, one), one.line, one.loads, date);
   if (key === "go") next = put(next, id, (now) => (answer === "give" ? { ...asked, has, no: [], goes: "", mood: Math.max(now.mood, DIAL.ruleMood) } : answer === "trade" ? { ...asked, no: [], goes: "", mood: Math.max(now.mood, DIAL.stayMood) } : asked), date);
@@ -212,7 +212,7 @@ export const giftFor = (world, one, date) => (one.kind === "governor" && present
 export const withGift = (world, player, id, when) => {
   const one = factionBy(world, id); if (!one || one.left) return { world, problem: "They are with you no more." };
   const { costs, from } = giftFor(world, one, when.date); if (from) return { world, problem: `They had a present of you not long ago. From ${dayIn(from)} you can give another.` };
-  const paid = pay(world, player, costs, `A present for ${lower(factionName(world, one))}`, when.date);
+  const paid = payCredits(world, player, costs, `A present for ${lower(factionName(world, one))}`, when.date);
   return paid.problem ? { world, problem: paid.problem } : { world: put(thanked(paid.world, one, when.date, { gift: when.date }), id, (now) => ({ gift: when.date, mood: bound(now.mood + DIAL.gift) }), when.date) };
 };
 // Better thought of at once, by so much of a hundred (the feast food of spareGoods.js).
@@ -222,7 +222,7 @@ export const winBack = (world, one, date) => ({ costs: one.mood >= DIAL.back.fre
 export const withWonBack = (world, player, id, when) => {
   const one = factionBy(world, id); if (!one?.left) return { world, problem: "They are with you." };
   const { costs, from } = winBack(world, one, when.date); if (from) return { world, problem: `Give them time. From ${dayIn(from)} they will talk to you.` };
-  const name = factionName(world, one), paid = pay(world, player, costs, `Winning back ${lower(name)}`, when.date); if (paid.problem) return { world, problem: paid.problem };
+  const name = factionName(world, one), paid = payCredits(world, player, costs, `Winning back ${lower(name)}`, when.date); if (paid.problem) return { world, problem: paid.problem };
   if (one.kind === "person") return { world: withAge(withFollowersBack(paid.world, one, when.date), (age) => told(age, { on: when.date, what: "returned", id, says: `${name} are with you again` })) };
   return { world: withAge(put(thanked(paid.world, one, when.date), id, (now) => ({ left: "", goes: "", no: [], asked: when.date, mood: Math.max(now.mood, DIAL.back.mood) }), when.date), (age) => told(age, { on: when.date, what: "returned", id, says: `${name} are with you again` })) };
 };

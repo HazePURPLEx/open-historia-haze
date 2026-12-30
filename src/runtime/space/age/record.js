@@ -2,7 +2,7 @@
 // `world.hisSpace.age`: what he has beyond the satellites, craft and bases of atWork.js. Settled in docs/integration/space-age/build.md:
 //
 //   on        the last day it was all worked out to
-//   pence     { in, out }: what was left under a penny, in thousandths of one, for the next day (money.js)
+//   pence     { in, out, home }: what was left under a penny, in thousandths of one, for the next day (money.js)
 //   unpaid    the day since when he hasn't had the money for his research, which stands still till he has (settle.js)
 //   tree      { found: [{ name, on }], going: [{ name, since, done }], goal, funding }
 //   yards     [{ id, at, what, count, since, on }]                ships being built; at: "earth" or a colony's id
@@ -63,7 +63,7 @@ const rows = (value, key, fits = () => true) => { const had = new Set(), all = l
 const under = (value) => Math.max(0, Math.min(999, Math.floor(Number(value)) || 0));
 const READ = {
   on: day,
-  pence: (raw) => { const all = { in: under(raw?.in), out: under(raw?.out) }; return all.in || all.out ? all : null; },
+  pence: (raw) => { const all = { in: under(raw?.in), out: under(raw?.out), ...(under(raw?.home) ? { home: under(raw.home) } : {}) }; return all.in || all.out || all.home ? all : null; },
   unpaid: day,
   tree: (raw) => {
     if (!object(raw)) return null;
@@ -74,7 +74,7 @@ const READ = {
   yards: (raw) => rows(raw, "id"), fleets: (raw) => rows(raw, "id"), colonies: (raw) => rows(raw, "id"), factions: (raw) => rows(raw, "id", (one) => day(one.since)), weapons: (raw) => rows(raw, "id", (one) => day(one.since)), gone: object, were: object, craters: object, holes: object, swept: object, eaten: object,
   design: object, goods: object, routes: (raw) => rows(raw, "id", (one) => day(one.on)),
   names: (raw) => rows(raw, "id", (one) => day(one.since)), legend: (raw) => rows(raw, "id", (one) => day(one.on)),
-  credits: (raw) => Math.max(0, Math.round(Number(raw)) || 0), markets: object,
+  credits: (raw) => Math.max(0, Math.round(Number(raw) * 1e5) / 1e5 || 0), markets: object,
   stands: (raw) => (day(raw?.day) && raw.id ? raw : null),
   sells: (raw) => rows(raw, "id", (one) => typeof one.country === "string" && day(one.on)), helped: object,
   pilot: (raw) => { const ships = rows(raw?.ships, "id", (one) => day(one.on) && typeof one.kind === "string"); if (!ships.length) return null; const { at, stays, ...rest } = raw, sure = typeof at?.place === "string" && at.place && Number.isFinite(at.lng) && Number.isFinite(at.lat); return { ...rest, ships, ...(sure ? { at } : {}), ...(typeof stays?.place === "string" && stays.place && day(stays.due) ? { stays } : {}) }; },

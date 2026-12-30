@@ -16,8 +16,8 @@
 // Nothing here is told to the AI. Pure.
 import { ruleHolds, ruleNumber } from "../../rules/numbers.js";
 import { addGameDays } from "../../gameDates.js";
-import { pay } from "../program.js";
 import { TIDEMOTHERS } from "./councilLiss.js";
+import { payCredits } from "./credits.js";
 import { goneWorlds } from "./gone.js";
 import { hasMet, monthsOn, moodOf, otherBy, POWERS, withMark, withOther } from "./others.js";
 import { ageOf, told, withAge, withAgeOn } from "./record.js";
@@ -92,7 +92,7 @@ export const withDeed = (world, player, id, what, { voice = "", some = 1 } = {},
   const now = governOn(world, id, date); if (!now) return { world, problem: noneYet }; const deed = now.does.find((each) => each.id === what && (each.voice || "") === voice), much = deed?.most === undefined ? 1 : Math.floor(Number(some)) || 0;
   if (!deed) return { world, problem: "That can't be done now." }; if (deed.no) return { world, problem: deed.no.from ? `Not before ${deed.no.from}.` : deed.no }; if (deed.most !== undefined && (much < 1 || much > deed.most)) return { world, problem: deed.most ? `Choose from 1 to ${deed.most}.` : "There are none left to buy." };
   if (deed.asks) { const asks = canAsk(now); if (asks) return { world, problem: asks }; }
-  const price = Math.round(deed.price?.(much) || 0), paid = price ? pay(world, player, price, `${deed.label}: ${called(id)}`, date) : { world }; if (paid.problem) return { world, problem: paid.problem };
+  const price = Math.round(deed.price?.(much) || 0), paid = price ? payCredits(world, player, price, `${deed.label}: ${called(id)}`, date) : { world }; if (paid.problem) return { world, problem: paid.problem };
   const gone = deed.relic ? relicsOf(paid.world).findLast((each) => !isOut(each)).id : ""; let next = deedDone(paid.world, id, { on: date, what, ...(gone ? { relic: gone } : {}), ...(voice ? { voice } : {}), ...(deed.most !== undefined ? { many: much } : {}) }); const months = Math.round((deed.years || 0) * 12);
   if (deed.ware) next = withAge(next, ({ wares }) => ({ wares: { ...wares, [deed.ware]: hasOf(next, deed.ware) - 1 } }));
   if (gone) next = withAge(next, ({ relics }) => { const { [gone]: _gone, ...rest } = relics; return { relics: rest }; });
@@ -111,7 +111,7 @@ const answered = (world, id, date) => {
 };
 export const withAsked = (world, player, id, { date }) => {
   const now = governOn(world, id, date); if (!now) return { world, problem: noneYet }; const no = canAsk(now); if (no) return { world, problem: no };
-  const paid = now.price ? pay(world, player, now.price, `A treaty with ${called(id)}`, date) : { world }; if (paid.problem) return { world, problem: paid.problem };
+  const paid = now.price ? payCredits(world, player, now.price, `A treaty with ${called(id)}`, date) : { world }; if (paid.problem) return { world, problem: paid.problem };
   return { world: withAgeOn(asking(paid.world, player, id, { date }), date, () => ({})) };
 };
 const without = (world, id) => withOther(world, id, ({ marks }) => ({ treaty: "", marks: marks.filter(({ kind }) => kind !== "treaty") }));

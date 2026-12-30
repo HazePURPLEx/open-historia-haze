@@ -10,7 +10,7 @@ import { spaceSound } from "../../../../runtime/spaceSound.js";
 import { designOf } from "../../../../runtime/space/age/design.js";
 import { looksOf } from "../../../../runtime/space/age/races.js";
 import { goOn, holdTime } from "../../../Live/clock.js";
-import { moneySaid } from "../../spaceView.js";
+import { creditSaid } from "../../spaceView.js";
 import { giveOrder, pushPower, there } from "./battle.js";
 import { loadLair } from "./lair.js";
 import { clearMarks, markAbove, markFlying } from "./marks.js";
@@ -136,7 +136,7 @@ function End({ end: { result, came }, onOn }) {
     {came?.wakes && <p>{won ? "Your own ship went down, but the others fought on without you. " : ""}You wake at <span data-no-translate="">{came.wakes}</span>. Your ship is mended, and you are back in it.{came.lost ? " What was in its hold is gone." : ""}</p>}
     <table><tbody>
       {row(`${theirs.name} brought down`, forceSaid(theirs.downed) || "None")}{theirs.fled > 0 && row("Ran", whole.format(theirs.fled))}{row("By your own hand", whole.format(result.his))}
-      {Object.keys(ours.ships).length > 0 && row(ours.party === YOU ? "Yours that dropped out" : `${ours.name} lost`, forceSaid(ours.downed) || "None")}{came?.mended && row("Back in their fleet", came.mended)}{came?.money > 0 && row("What was left of their ships is worth", moneySaid(came.money))}{came?.pay > 0 && row("Your pay for the job", moneySaid(came.pay))}
+      {Object.keys(ours.ships).length > 0 && row(ours.party === YOU ? "Yours that dropped out" : `${ours.name} lost`, forceSaid(ours.downed) || "None")}{came?.mended && row("Back in their fleet", came.mended)}{came?.money > 0 && row("What was left of their ships is worth", creditSaid(came.money))}{came?.pay > 0 && row("Your pay for the job", creditSaid(came.pay))}
     </tbody></table>
     <button type="button" autoFocus disabled={!came} onClick={onOn}>{beaten ? "Go on" : "Fly on"}</button>
   </div>;

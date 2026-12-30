@@ -14,11 +14,11 @@
 // on meanwhile, by the same clock (Game/Live/clock.js), unless he has stopped it himself (stopped.js). What a ship costs, and what he needs before
 // he can buy one, are his to change on the Rules & AI page (rules/numbers.js). Nothing here is told to the AI. Pure.
 import { devModeOn } from "../../devMode.js";
-import { wholeSaid } from "../coins.js";
-import { fortuneOf, withMoneyOut } from "../purse.js";
+import { creditsWhole } from "../coins.js";
 import { ruleHolds, ruleNumber } from "../../rules/numbers.js";
 import { PLACES, placeAt, placeName, placeSaid } from "../places.js";
 import { siteOf } from "../program.js";
+import { spaceHolds, withCreditsPaid } from "./credits.js";
 import { designOf, GUNS, HULLS, OWN_DESIGN } from "./design.js";
 import { goingHome } from "./stopped.js";
 import { himOn, spotsOn, wayFor, withHim, withHimHome, withHisArrival, withHisCourse } from "./him.js";
@@ -55,8 +55,8 @@ export const withShipBought = (world, player, kind, when) => {
   if (!ship) return { world, problem: "There is no such ship." };
   if (all.some((one) => one.kind === kind)) return { world, problem: "You have that one already." };
   if (needs) return { world, problem: needs.tech ? "You need Life Support first." : "You need a launch site of your own first." };
-  const amount = ownShipCosts(world), has = fortuneOf(world, player); if (Number.isFinite(has) && has !== null && has < amount) return { world, problem: `It costs ${wholeSaid(amount)}, and you have ${wholeSaid(has)}.` };
-  const paid = amount ? withMoneyOut(world, player, { amount, text: `Your own ship, the ${ship.name}`, date }).world : world, id = `own-${Math.max(0, ...all.map((one) => Number(String(one.id).replace("own-", "")) || 0), ...everAboard(world).map(({ crew }) => Number(String(crew.ship).replace("own-", "")) || 0)) + 1}`; // (never one that was taken from him)
+  const amount = ownShipCosts(world), has = spaceHolds(world, player); if (Number.isFinite(has) && has !== null && has < amount) return { world, problem: `It costs ${creditsWhole(amount)}, and you have ${creditsWhole(has)}.` };
+  const paid = amount ? withCreditsPaid(world, player, { amount, text: `Your own ship, the ${ship.name}`, date }).world : world, id = `own-${Math.max(0, ...all.map((one) => Number(String(one.id).replace("own-", "")) || 0), ...everAboard(world).map(({ crew }) => Number(String(crew.ship).replace("own-", "")) || 0)) + 1}`; // (never one that was taken from him)
   return { world: withAgeOn(paid, date, () => ({ pilot: { ...withoutStays(ageOf(world).pilot), ships: [...all, { id, kind, on: date }], flies: id } })), id };
 };
 export const withShipFlown = (world, id, when) => (ownShips(world).some((one) => one.id === id) ? { world: withAgeOn(world, when.date, ({ pilot }) => ({ pilot: { ...pilot, flies: id } })) } : { world, problem: "You don't have that ship." });

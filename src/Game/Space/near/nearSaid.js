@@ -22,13 +22,17 @@ import { monthOn, needsFor } from "../../../runtime/space/program.js";
 import { leftWith } from "../../../runtime/space/age/theirs.js";
 import { peopleSaid } from "../colonySaid.js";
 import { stationNear } from "../stations/door.js";
-import { moneySaid } from "../spaceView.js";
+import { creditSaid, moneySaid } from "../spaceView.js";
 
 const sum = (rows, of) => rows.reduce((all, one) => all + of(one), 0);
 // (Those who have left him rule themselves: theirs.js. What they bring still is what they trade with him.)
 const ruleThemselves = (people) => `They rule themselves${people ? `, ${peopleSaid(people)}` : ""}`, stillHis = (world, date) => coloniesOf(world, date).filter((one) => !leftWith(world, one.id));
 const inAll = (world, colonies, date) => sum(colonies, (one) => { const now = colonyOn(world, one, date); return now.made - now.costs; });
-const brings = (amount) => (Math.round(amount) > 0 ? { text: `Brings you ${moneySaid(amount)} a month`, good: true } : Math.round(amount) < 0 ? { text: `Costs you ${moneySaid(amount)} a month`, good: false } : null);
+// (What is earned in space is in credits, and the rest, `home`, in the money of the Earth.)
+const brings = (credits, home = 0) => {
+  const all = [[credits, creditSaid], [home, moneySaid]].filter(([amount]) => Math.round(amount) !== 0), some = (sign) => all.filter(([amount]) => Math.sign(amount) === sign).map(([amount, say]) => say(Math.abs(amount))).join(" and "), more = some(1), less = some(-1);
+  return all.length ? { text: [more && `Brings you ${more} a month`, less && `${more ? "costs" : "Costs"} you ${less} a month`].filter(Boolean).join(", "), good: credits + home > 0 } : null;
+};
 // The bases there that are no colony, by the month's rows.
 const bases = (world, homes, date) => { const ids = new Set(homes.filter((one) => !one.colony).map((one) => one.id)); return sum(monthOn(world, date).filter((row) => ids.has(row.base)), (row) => row.amount); };
 const SEND = { key: "send", icon: "fight", label: "Send a fleet" }, BUILD = { key: "base", icon: "dome", label: "Build" }, CITY = (into) => ({ key: "city", icon: "walk", label: into }), GOVERNOR = { key: "governor", icon: "you", label: "Governor" }, down = (id) => ({ ...BUILD, key: `down:${id}` });
@@ -46,23 +50,23 @@ export function nearSaid(world, player, { level, star, place, spot, colony, regi
   const station = place && !spot && !colony ? stationNear(world, player, pick, date, { seat }) : null; if (station) return station;
   const fleets = fleetsOf(world).length > 0;
   if (colony) {
-    const one = colonyBy(world, colony); if (!one) { const home = homesOn(world, place).find(({ id }) => id === colony); return { says: home ? peopleSaid(home.people) : "", brings: home ? brings(bases(world, [home], date)) : null, acts: [BUILD_THERE, ...THERE] }; }
+    const one = colonyBy(world, colony); if (!one) { const home = homesOn(world, place).find(({ id }) => id === colony); return { says: home ? peopleSaid(home.people) : "", brings: home ? brings(0, bases(world, [home], date)) : null, acts: [BUILD_THERE, ...THERE] }; }
     const now = colonyOn(world, one, date); return { says: leftWith(world, one.id) ? ruleThemselves(one.people) : `${now.stage.name}, ${peopleSaid(one.people)}`, brings: brings(now.made - now.costs), acts: [BUILD_THERE, ...THERE] };
   }
   if (place === "orbit") return { says: "Home", waits: waiting(world), brings: null, acts: [...(!flownShip(world) ? [{ key: "ship", icon: "ship", label: "Get a ship" }] : []), { key: "satellites", icon: "net", label: "Satellites" }, { ...BUILD, key: "station" }] };
   if (place && (isGone(world, place) || fieldNamed(place))) return { says: "", brings: null, acts: [] };
   if (place && spot && landAt(place, spot)) {
     const home = homeAt(world, place, spot), holder = holderOf(world, place, spot, date), his = holder.kind === "his", left = holder.kind === "left", own = home?.colony ? coloniesOf(world, date).filter((one) => one.id === home.id) : [], soon = tooSoon(world, player, place, date);
-    return { says: his ? `Yours${home?.people ? `, ${peopleSaid(home.people)}` : ""}` : left ? ruleThemselves(home?.people) : holder.kind ? "Somebody is there" : home ? "Yours soon" : "Nobody's yet", brings: his || left ? brings(own.length ? inAll(world, own, date) : bases(world, [home].filter(Boolean), date)) : null, acts: [...(own.length && !left ? [down(home.id)] : home || starOf(place) || soon ? [] : [BUILD]), ...(fleets || (starOf(place) && !soon) ? [SEND] : [])] };
+    return { says: his ? `Yours${home?.people ? `, ${peopleSaid(home.people)}` : ""}` : left ? ruleThemselves(home?.people) : holder.kind ? "Somebody is there" : home ? "Yours soon" : "Nobody's yet", brings: his || left ? (own.length ? brings(inAll(world, own, date)) : brings(0, bases(world, [home].filter(Boolean), date))) : null, acts: [...(own.length && !left ? [down(home.id)] : home || starOf(place) || soon ? [] : [BUILD]), ...(fleets || (starOf(place) && !soon) ? [SEND] : [])] };
   }
   if (place) {
     const there = homesOn(world, place, date), homes = there.filter((one) => !one.left), gone = there.filter((one) => one.left), his = coloniesOf(world, date).filter((one) => one.place === place && homes.some(({ id }) => id === one.id)), people = sum(homes, (one) => one.people || 0), lived = homeWorldOf(world, place, date), others = othersOn(world, place, date).length, soon = tooSoon(world, player, place, date), city = seat === "foot" ? null : cityBy(world, place, date);
-    return { says: homes.length ? `Yours${people ? `, ${peopleSaid(people)}` : ""}` : gone.length ? ruleThemselves(sum(gone, (one) => one.people || 0)) : lived ? `Home of the ${lived.name}` : others ? (others === 1 ? "One base, not yours" : `${others} bases, none yours`) : "Nobody lives here", brings: brings(inAll(world, his.length || !gone.length ? his : coloniesOf(world, date).filter((one) => gone.some(({ id }) => id === one.id)), date) + bases(world, homes, date)), acts: [...(city ? [CITY(city.into)] : []), ...(fleets || (starOf(place) && !soon) ? [SEND] : []), ...(his.length || !soon ? buildOn(world, place, his) : []), ...(hasPost(world, place, date) ? [GOVERNOR] : [])] };
+    return { says: homes.length ? `Yours${people ? `, ${peopleSaid(people)}` : ""}` : gone.length ? ruleThemselves(sum(gone, (one) => one.people || 0)) : lived ? `Home of the ${lived.name}` : others ? (others === 1 ? "One base, not yours" : `${others} bases, none yours`) : "Nobody lives here", brings: brings(inAll(world, his.length || !gone.length ? his : coloniesOf(world, date).filter((one) => gone.some(({ id }) => id === one.id)), date), bases(world, homes, date)), acts: [...(city ? [CITY(city.into)] : []), ...(fleets || (starOf(place) && !soon) ? [SEND] : []), ...(his.length || !soon ? buildOn(world, place, his) : []), ...(hasPost(world, place, date) ? [GOVERNOR] : [])] };
   }
   if (level === 4 || (level === 3 && region)) { const rows = regionsOf(world); return { says: region ? (rows.some((one) => one.n === region) ? "One of your regions" : "") : rows.length ? (rows.length === 1 ? "1 region is yours" : `${rows.length} regions are yours`) : "", brings: null, acts: [] }; }
   if (level === 3) { const n = new Set(stillHis(world, date).map((one) => starOf(one.place) || "sun")).size; return { says: n > 1 ? `People of yours live at ${n} of them` : "", brings: null, acts: [] }; }
   const sun = star === "sun", all = coloniesOf(world, date).filter((one) => (starOf(one.place) || "sun") === star), his = all.filter((one) => !leftWith(world, one.id)), worlds = sun ? Object.keys(PLACES).length - 1 : worldsRound(star).length, people = sum(his, (one) => one.people), gone = all.length > his.length && !his.length;
-  return { waits: sun ? waiting(world) : 0, says: [people ? `${peopleSaid(people)} of yours` : gone ? ruleThemselves(sum(all, (one) => one.people)) : "", !sun && worlds ? (worlds === 1 ? "1 world" : `${worlds} worlds`) : ""].filter(Boolean).join(", "), brings: sun ? brings(sum(monthOn(world, date), (row) => row.amount)) : brings(inAll(world, all, date)), acts: [] };
+  return { waits: sun ? waiting(world) : 0, says: [people ? `${peopleSaid(people)} of yours` : gone ? ruleThemselves(sum(all, (one) => one.people)) : "", !sun && worlds ? (worlds === 1 ? "1 world" : `${worlds} worlds`) : ""].filter(Boolean).join(", "), brings: sun ? brings(...[false, true].map((home) => sum(monthOn(world, date), (row) => (Boolean(row.home) === home ? row.amount : 0)))) : brings(inAll(world, all, date)), acts: [] };
 }
 // (What he does in a colony is its own card's three pages: ColonyCard.jsx.)
 const BUILD_THERE = { key: "colony:build", icon: "dome", label: "Build" }, THERE = [{ key: "colony:people", icon: "people", label: "People" }, { key: "colony:green", icon: "leaf", label: "Green" }];
