@@ -75,3 +75,13 @@ Next:
 5. An update notice or lines in the one of the ports, the full tests once, then the pull request. When pull request 71 and the others are in `try/editor`, merge it into 76 (`land/scene.js` and `notes.js` clash).
 
 Not tested yet: any of the above in the built game, a real graphics card, the Windows application.
+
+### Where it stands, 30 December, 03:56
+
+- Merged with `try/editor` at `b311299ec` (0.0.40). The choice of ports itself (pull request 76) is in there already; that pull request is closed.
+- Tests: the 191 of port, open, land and walk pass after the merge. Not run yet on this branch: the notice, gradient and catalog tests, and the full suite.
+- Windows' compiler, all of the materials of the port at Kourou with the cut by kinds: about 11 s together, the longest 4.7 s (one alone took 30 s before).
+- The car park: about 3.2 million triangles in an ordinary picture; the 4.3 million counted before held the shadows, which are only drawn again when something moved. Left as it is.
+- Looked at on the test page: the launch site, dry and cold, and the port with three Freighters.
+- Played in the built game, without a graphics card (under one picture a second, so slow to fly): the launch site by day and night, getting out, walking, climbing in, lifting off, turning round, the question and its six places, Kourou by its number (33 s until the ship stood there), and a saved game opened again with the ship at the launch site.
+- Next: at Kourou, look why the forest stands far off from the field in the game (on the test page it closes round the port); get out, walk and lift off there; save and load with the ship at a port; then a notice of its own (new id, at the top), the tests, the pull request.
