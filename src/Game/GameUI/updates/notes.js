@@ -53,6 +53,21 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // SceneMaker/js/page/page.js begin_ (only), people.js setLook step by step, laying.js nape.
+  {
+    id: "2027-01-editor-opens-smoothly",
+    kind: "minor",
+    date: "2027-01-04",
+    banners: [{
+      title: "The Editor opens more smoothly",
+      items: [
+        "When you open the Editor to change how somebody looks, the picture no longer stands still for a second or two.",
+        "Whoever you change is given their head, clothes and hair one after the other before you see them.",
+        "Hands find where to rest on somebody more quickly while you move people in a scene.",
+        "Everybody looks as they did.",
+      ],
+    }],
+  },
   // Game/Space/walk/scene.js, skySkins.js.
   {
     id: "2027-01-space-all-evening",
