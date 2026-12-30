@@ -848,10 +848,10 @@ export const delegateLine = (character, name, player = "") => {
 // (units.js keepAYear). `seats`: what his seats pay him (seatPay.js). `own`: what the businesses he owns himself bring and take (ventures.js hisOwnBusinesses), which the Overview and
 // the Bank left out, so that he was broke within a month on one screen and rich on the next (BUGS.md B-64). `given`: what those who follow a religion of his
 // give, untaxed (religions/religions.js). { in, out }
-// `date`: the day it is asked on. A job not begun yet, and regular money not begun or over, are left out, as the skips leave them out (GitHub report 228).
-export const yearlyMoney = (character, player = "", { press = 0, units = 0, own = null, space = null, seats = 0, given = 0, date = "" } = {}) => {
+// `trading`: what his trading AIs earn him (ais.js aiTakings), taxed like the rest. `date`: the day it is asked on. A job not begun yet, and regular money not begun or over, are left out, as the skips leave them out (GitHub report 228).
+export const yearlyMoney = (character, player = "", { press = 0, units = 0, own = null, space = null, seats = 0, given = 0, trading = 0, date = "" } = {}) => {
   const c = normalizeCharacter(character), regular = regularIn(c, date), made = (own?.in || 0) + (space?.in || 0), lost = (own?.out || 0) + (space?.out || 0);
-  const income = incomeIn(c), pay = payIn(c, date), salary = salaryIn(c, player) + seats, lettings = lettingsIn(c), tax = taxOn(c, income + pay + salary + lettings, (own?.in || 0) - (own?.out || 0), (space?.in || 0) - (space?.out || 0));
+  const income = incomeIn(c), pay = payIn(c, date), salary = salaryIn(c, player) + seats + trading, lettings = lettingsIn(c), tax = taxOn(c, income + pay + salary + lettings, (own?.in || 0) - (own?.out || 0), (space?.in || 0) - (space?.out || 0));
   return { in: income + pay + regular.in + salary + lettings + given + made, out: upkeepIn(c) + regular.out + mortgagesIn(c) + tax + press + units + lost, tax };
 };
 // His income tax a year, as the skips take it (settleTaxes): on his businesses, jobs, salaries and rent with what the businesses he owns himself
