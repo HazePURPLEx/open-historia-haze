@@ -8,7 +8,7 @@ import { createPlace } from "./place.js";
 
 /** `made`: made/scene.js's world, drawn by a renderer with a stencil; `file`: what `people.pack` names, as an ArrayBuffer; `most`: how many there can be; `hour`: of the day, 0 to 24; `folk`: arms/people.js createPeople's, if whoever is close to him shall be one of the game's whole models, `whole` of them at most (near.js). */
 export const createCrowd = async ({ made, place, people, file, most = 1000, seed = 1, hour = 13, folk = null, whole = 8 }) => {
-  const pack = await readPack(file), here = place.paved ? place : createPlace(place), mind = createMind({ place: here, people, looks: pack.looks, most, seed, hour }), figures = createFigures({ made, pack, most }), near = folk ? createNear({ folk, all: made.all, pack, most: whole, rowOf: people.body }) : null;
+  const pack = await readPack(file), here = place.paved ? place : createPlace(place), mind = createMind({ place: here, people, looks: pack.looks, most, seed, hour }), figures = createFigures({ made, pack, most, arm: people.arm }), near = folk ? createNear({ folk, all: made.all, pack, most: whole, rowOf: people.body }) : null;
   return {
     mind, place: here, pack, figures, near, /** `many(n, him)`: so many of them; in a huge place round about him, { x, z, turn }. */ many: mind.many, /** He comes out somewhere else at once (a beam, a train): it fills round about there. */ comes: mind.comes, /** Who says what just now: [{ one, text, until }]. */ get spoken() { return mind.spoken; },
     /** `him`: where he stands, { x, y, z }, or null while nobody is there to see. */

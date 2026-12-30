@@ -1,8 +1,8 @@
 /*! Open Historia — made worlds, crowds: how people walk, stand, talk, sit and carry things © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Rows of numbers for the scene maker's bodies, as in arms/gait.js. Each clip goes round by itself: `row(x, t, build)` with t from 0 to 1 is the same at 0 and at 1. The far figures have these
 // written down once (scripts/space-age/crowd/bake.js), the real bodies near by are posed by the same rows, so that one passes into the other without a jump. Pure.
-import { BEND, CL, CS, CT, ELB, FDIR, FING, FX, FY, FZ, HANDS, HX, HY, HZ, KNEE, LEAN, LEG, LIFT, NK, NN, NT, PALM, ROLL, TILT, YAW, AF, AO, ARM, AU } from "../../../../SceneMaker/js/move/rig.js";
-import { goes, hand, strideOf } from "../../arms/gait.js";
+import { BEND, CL, CS, CT, ELB, FDIR, FING, FX, FY, FZ, HANDS, HX, HY, HZ, KNEE, LEAN, LEG, LIFT, NK, NN, NT, PALM, ROLL, SIZE, TILT, YAW, AF, AO, ARM, AU } from "../../../../SceneMaker/js/move/rig.js";
+import { falls, goes, hand, lies, strideOf } from "../../arms/gait.js";
 
 const RAD = Math.PI / 180, TURN = Math.PI * 2, s_ = (t, times, off = 0) => Math.sin((t * times + off) * TURN), soft = (t) => { const k = Math.min(1, Math.max(0, t)); return k * k * (3 - 2 * k); };
 /** How high a seat is, a rail one leans on, and a counter. */
@@ -27,6 +27,12 @@ const sip = (t) => soft((t - 0.22) * 9) * soft((0.52 - t) * 9), sips = (x, t, at
 const dance = (row) => ({ many: 56, seconds: 4, beat: true, row });
 /** From one foot to the other with the beat, each heel up when the weight is on the other side. */
 const sways = (x, t, { stand, wide }, much) => { x.fill(0); const s = s_(t, 4), dip = 0.5 + 0.5 * s_(t, 8, 0.25); x[HY] = stand * (0.975 - 0.028 * dip); x[HX] = much * s; x[TILT] = -7 * s * RAD; x[CS] = 6 * s * RAD; x[CL] = 2 * RAD; for (let k = 0; k < 2; k += 1) { const up = Math.max(0, k ? s : -s); foot(x, k, wide + 0.055, k ? 0.02 : -0.02, { turn: 12, knee: 8, lift: 22 * up, up: 0.012 * up }); } };
+
+/** How a rifle is held: at the shoulder, both hands in one line before the eye, or low across the body. (figures.js puts it between the hands.) */
+const shoulders = (x) => { hand(x, 1, [-0.10, -0.12, 0.42], { elbow: 26, bend: 6, palm: 60, shape: "hold" }); hand(x, 0, [-0.44, -0.08, 0.80], { elbow: 10, bend: 4, palm: 90, shape: "hold" }); x[YAW] += 10 * RAD; x[CT] -= 24 * RAD; x[NT] += 14 * RAD; x[NN] += 7 * RAD; x[NK] -= 6 * RAD; };
+const low = (x, bob = 0) => { hand(x, 1, [0.02, -0.62 + bob, 0.36], { elbow: 24, bend: 4, palm: 50, shape: "hold" }); hand(x, 0, [-0.12, -0.70 + bob, 0.58], { elbow: 14, bend: 4, palm: 80, shape: "hold" }); };
+/** Lying where they fell, and falling so (`way`: 1 on the front, -1 on the back). Without a wound to be seen. */
+const down = (x, way, build) => lies(x, way, build, way > 0 ? 0.62 : 0.34, (row) => (build.body ? build.body.rest(row) - 0.02 : 0.12)), from_ = new Float64Array(SIZE), to_ = new Float64Array(SIZE), fall = (way) => ({ many: 16, seconds: 0.95, once: true, row(x, t, build) { stands(from_, 0, build, {}); falls(x, from_, down(to_, way, build), t); } }), lain = (way) => ({ many: 2, seconds: 9, row(x, t, build) { down(x, way, build); } });
 
 /** The clips of somebody drawn like that. */
 export const clipsFor = (drawn) => {
@@ -53,6 +59,15 @@ export const clipsFor = (drawn) => {
     // (Once, not round and round.)
     waves: still(2.6, (x, t, b) => { stands(x, 0, b, { on: 1 }); const w = soft(t * 5) * soft((1 - t) * 4.5), s = Math.sin(t * 24); mixHand(x, 1, [0.36 + 0.10 * s, 0.50, 0.26], w, { elbow: 18, bend: -6, palm: 80, shape: "open" }); head(x, 0, -2 * w, 4 * w); }, { once: true }),
     points: still(3, (x, t, b) => { stands(x, 0, b, { on: -1 }); const w = soft(t * 5) * soft((1 - t) * 4); mixHand(x, 1, [0.24, -0.06, 0.88], w, { elbow: 6, bend: 0, palm: 0, shape: "point" }); head(x, -14 * w, 0); x[CT] += -7 * w * RAD; }, { once: true }),
+    // When there is shooting. (`wary`: goes back from a weapon that somebody holds; the way back is this one's rows from the end to the beginning.)
+    flees: gait(4.5, (x) => { x[NN] -= 3 * RAD; }), wary: still(5, (x, t, b) => { stands(x, t, b, { on: -1, deep: 0.5 }); x[LEAN] -= 4 * RAD; x[CL] -= 2 * RAD; for (let k = 0; k < 2; k += 1) hand(x, k, [0.06 + 0.02 * s_(t, 2, k * 0.4), -0.36 + 0.03 * s_(t, 3, k * 0.3), 0.50], { elbow: 20, bend: -34, palm: 0, shape: "open" }); head(x, 5 * s_(t, 1), 2); }),
+    backs: gait(0.95, (x, t) => { swings(0.5)(x); x[LEAN] -= 4 * RAD; for (let k = 0; k < 2; k += 1) hand(x, k, [0.08, -0.38 + 0.02 * s_(t, 2), 0.48], { elbow: 20, bend: -30, palm: 0, shape: "open" }); }),
+    handsUp: still(6, (x, t, b) => { stands(x, t, b, { on: 1, deep: 0.4 }); for (let k = 0; k < 2; k += 1) hand(x, k, [0.34 + 0.01 * s_(t, 3, k * 0.4), 0.46 + 0.01 * s_(t, 2, k * 0.3), 0.16], { elbow: 62, bend: -8, palm: 0, shape: "open" }); head(x, 4 * s_(t, 1), 3); }),
+    cowers: still(5, (x, t, b) => { x.fill(0); const j = 0.004 * s_(t, 23); x[HY] = 0.36 * (b.stand / 0.95) + j; x[HZ] = -0.10; x[LEAN] = 30 * RAD; x[CL] = 30 * RAD; foot(x, 0, b.wide + 0.04, 0.10, { turn: 10, knee: 10, lift: 12 }); foot(x, 1, b.wide + 0.05, -0.14, { turn: 12, knee: 14, lift: 48 }); for (let k = 0; k < 2; k += 1) hand(x, k, [-0.12 + j, 0.34, 0.36], { elbow: 24, bend: 10, palm: 80, shape: "flat" }); head(x, 4 * s_(t, 2), 26 + 2 * s_(t, 3)); breath(x, t, 5); }),
+    fallsFront: fall(1), fallsBack: fall(-1), liesFront: lain(1), liesBack: lain(-1),
+    // With a rifle.
+    aims: still(6, (x, t, b) => { stands(x, t, b, { on: 1, deep: 0.3 }); foot(x, 0, b.wide + 0.03, 0.20, { turn: 6, knee: 12 }); foot(x, 1, b.wide + 0.05, -0.17, { turn: 32, knee: 6 }); x[HY] -= 0.025; x[LEAN] += 5 * RAD; shoulders(x); }), aimsWalk: gait(1.15, (x) => { swings(0.35)(x); x[CT] = 0; x[NT] = 0; x[LEAN] += 4 * RAD; x[HY] -= 0.02; shoulders(x); }),
+    rifle: still(9, (x, t, b) => { stands(x, t, b, { on: 1, deep: 0.6 }); low(x); head(x, 20 * s_(t, 1), 1); }), rifleRuns: gait(3.6, (x, t) => { x[CT] *= 0.4; low(x, 0.02 * s_(t, 2)); }),
     // An evening out: with a glass, and dancing (8 beats in 4 seconds; written down closer together, or the beat would be lost).
     drinks: still(9, (x, t, b) => { stands(x, t, b, { on: -1, deep: 1.1 }); sips(x, t, [-0.10, -0.50, 0.44]); head(x, 14 * s_(t, 1, 0.55), 1 - 5 * sip(t)); }), bars: still(9, (x, t, b) => { stands(x, t, b, { on: 1, deep: 1.2 }); x[LEAN] += 7 * RAD; hand(x, 0, [-0.06, -0.47, 0.50], { elbow: 30, bend: 0, palm: 15, shape: "relaxed" }); sips(x, t, [-0.02, -0.44, 0.52]); head(x, 26 * s_(t, 1, 0.5), 4 - 9 * sip(t)); }),
     danceA: dance((x, t, b) => { sways(x, t, b, 0.05); for (let k = 0; k < 2; k += 1) hand(x, k, [0.12 + 0.10 * s_(t, 4, k * 0.5), -0.44 + 0.07 * s_(t, 8, 0.2), 0.42 + 0.14 * s_(t, 4, 0.25 + k * 0.5)], { elbow: 24, bend: 8, palm: 40, shape: "relaxed" }); head(x, 12 * s_(t, 2), 4 + 5 * s_(t, 8, 0.1), 4 * s_(t, 4)); }),
