@@ -19,7 +19,7 @@ import { paceOfLine } from "./tree.js";
 const HIM = "Zed Smith", DAY = "2040-01-01", when = { date: DAY, round: 3 }, json = (value) => JSON.parse(JSON.stringify(value));
 const world = (found = [], fleets = [], age = {}) => ({
   person: { name: HIM, home: "United Kingdom", stats: [{ key: "fortune", label: "Fortune", kind: "currency", decimals: 2, minimum: 0 }], values: { fortune: 9e11 } }, character: { settings: { fortuneStat: "fortune" } }, science: { discoveries: [] },
-  hisSpace: { on: DAY, age: { tree: { found: ["Orbital Dock", "Ark Ships", "Domes", ...found].map((name) => ({ name, on: "2030-01-01" })) }, fleets, ...age } },
+  hisSpace: { on: DAY, age: { credits: 9e11 / 1000, tree: { found: ["Orbital Dock", "Ark Ships", "Domes", ...found].map((name) => ({ name, on: "2030-01-01" })) }, fleets, ...age } },
 });
 const fleet = (ships, more = {}) => ({ id: "fleet-1", name: "Red Sails", colour: "red", ships, at: "earth", ...more });
 const ok = (done) => { assert.equal(done.problem, undefined, done.problem); return done.world; };

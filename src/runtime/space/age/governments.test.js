@@ -13,7 +13,7 @@ import { RULED } from "./ruled.js";
 const DAY = "2060-03-05", HIM = "Zed Smith", when = (date) => ({ date, round: 1 }), PEOPLES = Object.keys(RULED);
 const world = (rules = {}, age = {}) => ({
   person: { home: "United Kingdom", stats: [{ key: "fortune", label: "Fortune", kind: "currency", decimals: 2, minimum: 0 }], values: { fortune: 1e15 } }, character: { settings: { fortuneStat: "fortune" } }, science: { discoveries: ["Rocketry", "Reusable Rockets", "Life Support"].map((name) => ({ name, date: "2020-01-01" })) },
-  hisSpace: { on: DAY, site: { name: "Unst", lng: 0, lat: 60, own: true }, bases: [], age: { on: DAY, colonies: [], ...age } }, builtInRules: JSON.stringify(rules),
+  hisSpace: { on: DAY, site: { name: "Unst", lng: 0, lat: 60, own: true }, bases: [], age: { credits: 1e15 / 1000, on: DAY, colonies: [], ...age } }, builtInRules: JSON.stringify(rules),
 });
 const met = (id, rules, age, on = DAY) => withKnown(world(rules, age), id, "met", on), on = (now, id, date = DAY) => governOn(now, id, date), does = (now, id, what, more = {}, date = DAY) => { const done = withDeed(now, HIM, id, what, more, when(date)); assert.ok(!done.problem, `${id} ${what}: ${done.problem}`); return done.world; };
 const run = (from, start, days, step = days) => { let next = from, at = start; for (let done = 0; done < days; done += step) { const to = addGameDays(at, Math.min(step, days - done)); next = JSON.parse(JSON.stringify(settleSpace(next, HIM, at, to).world)); at = to; } return next; };
@@ -32,7 +32,7 @@ test("nothing can be done before they have met; then every one of them has a rul
 
 test("the Kessari: with the most shares the chair is his, each share costs more than the last, and the clans can close the roads", () => {
   let now = met("kessari", { "o-kessari-swing": "" }); const deed = on(now, "kessari").does.find(({ voice }) => voice === "small"); assert.equal(deed.price(1), 1e9); assert.equal(deed.price(3), 3.75e9); assert.equal(deed.most, 35); assert.ok(withDeed(now, HIM, "kessari", "share", { voice: "small", some: 36 }, when(DAY)).problem);
-  const held = now.person.values.fortune; now = does(now, "kessari", "share", { voice: "small", some: 35 }); assert.equal(held - now.person.values.fortune, deed.price(35)); assert.equal(on(now, "kessari").who.id, "you"); assert.equal(on(now, "kessari").price, 0); assert.equal(on(now, "kessari").voices.reduce((sum, { weight }) => sum + weight, 0), 100);
+  const held = Math.round(ageOf(now).credits * 1000); now = does(now, "kessari", "share", { voice: "small", some: 35 }); assert.equal(held - Math.round(ageOf(now).credits * 1000), deed.price(35)); assert.equal(on(now, "kessari").who.id, "you"); assert.equal(on(now, "kessari").price, 0); assert.equal(on(now, "kessari").voices.reduce((sum, { weight }) => sum + weight, 0), 100);
   let other = does(met("kessari", { "o-kessari-swing": "" }), "kessari", "clans"); assert.ok(withDeed(other, HIM, "kessari", "roads", {}, when("2065-03-04")).problem); other = does(other, "kessari", "roads", {}, "2065-03-05"); assert.equal(rulerOf(other, "kessari", "2065-03-05").id, "gorzhun"); assert.deepEqual(stateOf(other, "kessari", "2065-03-05").shares, { ozhara: 17, gorzhun: 22, ruzhan: 9, small: 52, you: 0 });
   const signed = withAsked(met("kessari"), HIM, "kessari", when(DAY)).world; assert.equal(saved(signed, "kessari").treaty, DAY); assert.equal(moodOf(signed, "kessari", DAY).mood, 55);
 });

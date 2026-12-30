@@ -16,7 +16,7 @@ const DAY = "2020-01-01", HIM = "Alex Reed", when = { date: DAY, round: 3 };
 const world = ({ opened = "2019-06-01", found = ["Warp Three", "Star Gates", "Arks"], ...age } = {}) => ({
   groups: { [HIM]: { kind: "person" } }, person: { values: { fortune: 9e12 } },
   household: { mirrors: [{ name: "First Woman", form: "warlord", knows: "yes", back: true }, { name: "Second Woman", form: "architect", knows: "suspects" }, { name: "Third Woman", form: "paragon", knows: "no" }] },
-  hisSpace: { on: DAY, age: { ...(opened === null ? {} : { vault: { place: "moon", lng: 1, lat: 2, ...(opened ? { opened } : {}) } }), tree: { found: found.map((name) => ({ name, on: "2019-01-01" })) }, fleets: [{ id: "fleet-1", name: "Red Sails", colour: "red", ships: { ark: 1, scout: 1 }, at: "earth" }], ...age } },
+  hisSpace: { on: DAY, age: { credits: 9e12 / 1000, ...(opened === null ? {} : { vault: { place: "moon", lng: 1, lat: 2, ...(opened ? { opened } : {}) } }), tree: { found: found.map((name) => ({ name, on: "2019-01-01" })) }, fleets: [{ id: "fleet-1", name: "Red Sails", colour: "red", ships: { ark: 1, scout: 1 }, at: "earth" }], ...age } },
 });
 const home = { id: "colony-1", name: "Landfall", place: NOVA, since: "2019-07-01", people: 5000, plots: [] };
 

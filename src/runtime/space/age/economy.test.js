@@ -18,7 +18,7 @@ const colony = (n, place, people, ...what) => ({ id: `colony-${n}`, name: `Home 
 const world = (colonies, { money = 1e15, finds = [], ...age } = {}) => ({
   person: { home: "United Kingdom", stats: [{ key: "fortune", label: "Fortune", kind: "currency", decimals: 2, minimum: 0 }], values: { fortune: money } }, character: { settings: { fortuneStat: "fortune" } },
   science: { discoveries: NOW.map((name) => ({ name, date: "2020-01-01" })) },
-  hisSpace: { on: DAY, site: { name: "Unst", lng: 0, lat: 60, own: true }, bases: [], age: { on: DAY, colonies, ...(finds.length ? { tree: { found: finds.map((name) => ({ name, on: "2021-01-01" })) } } : {}), ...age } },
+  hisSpace: { on: DAY, site: { name: "Unst", lng: 0, lat: 60, own: true }, bases: [], age: { credits: money / 1000, on: DAY, colonies, ...(finds.length ? { tree: { found: finds.map((name) => ({ name, on: "2021-01-01" })) } } : {}), ...age } },
 });
 const run = (from, start, days, step = days) => { let next = from, at = start; for (let done = 0; done < days; done += step) { const to = addGameDays(at, Math.min(step, days - done)); next = JSON.parse(JSON.stringify(settleSpace(next, HIM, at, to).world)); at = to; } return next; };
 const people = (now) => coloniesOf(now).reduce((sum, one) => sum + one.people, 0);
@@ -84,7 +84,7 @@ test("where there is no food people leave first, and die only after years of it;
   const poor = (many) => ({ ...world([{ ...colony(1, "moon", many), got: 1 }], { money: 0 }) }), start = poor(3000), told = (now) => ageOf(now).told.filter((one) => one.what === "hungry").map((one) => one.says);
   const soon = run(start, DAY, 100), later = run(start, DAY, 300), long = run(start, DAY, 365 * 2 + 100);
   assert.ok(people(soon) >= 3000 && !told(soon).length); assert.ok(people(later) < 3000 && people(later) > 3000 * 0.8, String(people(later))); assert.equal(told(later).length, 1); assert.match(told(later)[0], /leaving/); assert.match(told(long).at(-1), /dying/);
-  assert.ok(people(run(poor(40), DAY, 900)) >= 40); assert.equal(colonyBy(run({ ...later, person: { ...later.person, values: { fortune: 1e12 } } }, addGameDays(DAY, 300), 60), "colony-1").hungry, 0);
+  assert.ok(people(run(poor(40), DAY, 900)) >= 40); assert.equal(colonyBy(run(withAge(later, () => ({ credits: 1e9 })), addGameDays(DAY, 300), 60), "colony-1").hungry, 0);
 });
 
 test("its own power decides how fast it grows, and a size waits for what it is built of", () => {

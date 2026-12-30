@@ -19,7 +19,7 @@ import { FactionRow } from "../Factions.jsx";
 import { Governor } from "../Governor.jsx";
 import { RegionPirates } from "../Roads.jsx";
 import { YoungRow } from "../life/LifePage.jsx";
-import { farSaid, moneySaid, spanSaid } from "../spaceView.js";
+import { creditSaid, farSaid, spanSaid } from "../spaceView.js";
 import { HolesHere } from "../Wares.jsx";
 import { WorksHere } from "../works/Works.jsx";
 import { lightYears, manySaid, shareSaid } from "./galaxySaid.js";
@@ -42,7 +42,7 @@ export function RegionCard({ world, player, when, said, at, go, onTree, onFactio
         <Line says="How full">{shareSaid(own.share)}</Line>
         <Line says="Worlds with your people">{manySaid(own.worlds)}</Line>
         {days !== null && <Line says="Full in">{spanSaid(days)}</Line>}
-        <Line says="Brings you">{own.share > 0.0001 ? <>{moneySaid(regionBrings(world, own, date))} a month</> : "Nothing yet"}</Line>
+        <Line says="Brings you">{own.share > 0.0001 ? <>{creditSaid(regionBrings(world, own, date))} a month</> : "Nothing yet"}</Line>
         <label className="oh-space-line"><span>Called</span><input key={own.name} defaultValue={own.name} maxLength={40} disabled={said.busy} onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); }} onBlur={(event) => { const name = event.target.value; if (name.trim() !== own.name) act((was) => withRegionName(was, n, name, when)); }} /></label>
         {holder && <FactionRow one={holder} world={world} onOpen={() => onFactions(holder.id)} />}
       </> : <>
@@ -50,9 +50,9 @@ export function RegionCard({ world, player, when, said, at, go, onTree, onFactio
         <Line says="Worlds worth living on">{`About ${manySaid(REGION_WORLDS)}`}</Line>
       </>}
       {waits && <p>Your first region begins by itself, for nothing, where you settled another star first. It needs {waits.says}: you have {waits.has}.</p>}
-      {!own && (can ? <><button type="button" className="oh-space-go" disabled={said.busy || Boolean(tried.problem)} onClick={() => act((was) => withDoor(was, player, n, when))}>{settled ? "Fill it from your colony" : "Open a door here"}, {moneySaid(doorPrice(world, n, date))}</button><p className="oh-space-under">{tried.problem || (settled ? "People go out from there the same day. It costs half of what a door does." : "People go through the same day, and it begins to fill.")} The next region costs more.</p></>
+      {!own && (can ? <><button type="button" className="oh-space-go" disabled={said.busy || Boolean(tried.problem)} onClick={() => act((was) => withDoor(was, player, n, when))}>{settled ? "Fill it from your colony" : "Open a door here"}, {creditSaid(doorPrice(world, n, date))}</button><p className="oh-space-under">{tried.problem || (settled ? "People go out from there the same day. It costs half of what a door does." : "People go through the same day, and it begins to fill.")} The next region costs more.</p></>
         : !begun ? null
-        : <><p>Send an Ark to one of its stars, and you can fill the region from your colony there, for {moneySaid(doorPrice(world, n, date) * GALAXY_DIALS.fromColony)}. The Far Door would open the way in a day.</p><button type="button" className="oh-win-quiet" onClick={() => onTree("The Far Door")}>See what The Far Door takes</button></>)}
+        : <><p>Send an Ark to one of its stars, and you can fill the region from your colony there, for {creditSaid(doorPrice(world, n, date) * GALAXY_DIALS.fromColony)}. The Far Door would open the way in a day.</p><button type="button" className="oh-win-quiet" onClick={() => onTree("The Far Door")}>See what The Far Door takes</button></>)}
       {!own && begun && sendsOn(world, date) && <button type="button" className="oh-space-go" data-quiet="" disabled={said.busy} aria-pressed={towards} onClick={() => act((was) => withTowards(was, towards ? "" : `r${n}`, when))}>{towards ? "They are spreading this way" : "Spread this way"}</button>}
       {own?.sent > 0 && <p className="oh-space-under">{own.sent === 1 ? "It has sent people on to one more region." : `It has sent people on to ${own.sent} more.`}</p>}
       {said.error && <p className="oh-space-no" role="alert">{said.error}</p>}

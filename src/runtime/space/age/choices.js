@@ -18,7 +18,6 @@
 //
 // What finds no room is asked on the next month's day. Every answer gets him something, there is no "no" but to a wish of a governor's or a faction's, and nothing is lost by waiting: the find he
 // leaves is dug a year later by itself. As it is kept: waits.js. EVERY SIZE HERE IS A FIRST GUESS. Pure.
-import { withMoneyIn } from "../purse.js";
 import { addGameDays, diffGameDays } from "../../gameDates.js";
 import { baseOn, handedOver, normalizeSpace } from "../atWork.js";
 import { placeAt, placeName, placeSaid } from "../places.js";
@@ -26,6 +25,7 @@ import { alwaysAt, alwaysKey, alwaysMoved, withAlways, withDone } from "./always
 import { withAskAnswered } from "./asks.js";
 import { withRaidAnswer } from "./bands.js";
 import { colonyBy, leftIn, roomOf, withPeople } from "./colony.js";
+import { withCreditsFor } from "./credits.js";
 import { ASK_DIALS } from "./dials.js";
 import { withDid } from "./did.js";
 import { goalOf, governorAt, ruleAt } from "./governed.js";
@@ -71,7 +71,7 @@ export const findSaid = (brings, money) => (brings.gives === "room" ? (brings.ba
 const homeNow = (world, about, date) => { const base = normalizeSpace(world?.hisSpace).bases.find((one) => one.id === about); return base?.colony && handedOver(base, date) ? base.colony : about; };
 const dug = (world, player, { about, name, find: key }, date) => {
   const id = homeNow(world, about, date), brings = findBrings(world, id, key, date), text = `${FINDS[key].name}, at ${name}`; let next = world;
-  if (brings.gives === "money") next = withMoneyIn(next, player, { amount: brings.money, text, date, taxable: true }).world;
+  if (brings.gives === "money") next = withCreditsFor(next, player, { amount: brings.money, text, date, taxable: true }).world;
   else if (brings.gives === "mind") next = withAge(next, (age) => ({ tree: { ...age.tree, going: age.tree.going.map((one) => (one.rests ? one : { ...one, done: Math.min(99.9, one.done + brings.points) })) } }));
   else if (brings.base) { const space = normalizeSpace(next.hisSpace); next = { ...next, hisSpace: { ...space, bases: space.bases.map((one) => (one.id === id && baseOn(one, date) ? { ...one, adds: [...one.adds, { what: "homes", count: 1, left: date, on: date }] } : one)) } }; }
   else next = withPeople(next, id, brings.people, date).world;

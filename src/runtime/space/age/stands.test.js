@@ -28,7 +28,7 @@ const game = (more = {}, rules = {}) => {
     person: { home: "United Kingdom", stats: [{ key: "fortune", label: "Fortune", kind: "currency", decimals: 2, minimum: 0 }], values: { fortune: 4e11 } },
     character: { settings: { fortuneStat: "fortune" }, born: "1990-01-01" }, science: { discoveries: ["Rocketry", "Reusable Rockets", "Life Support", "Living off the Land"].map((name) => ({ name, date: "2020-01-01" })) },
     builtInRules: { "p-asks": "", ...rules }, circle: { people: [] },
-    hisSpace: { on: DAY, site: { name: "Unst", lng: 0, lat: 60, own: true }, bases: [], age: { on: DAY, tree: { found, going: [] }, stars: { "tau-ceti": { seen: "2035-01-01" } }, fleets: [{ id: "fleet-1", name: "Home Guard", colour: "gold", ships: { cruiser: 4, freighter: 2 }, at: "earth" }] } },
+    hisSpace: { on: DAY, site: { name: "Unst", lng: 0, lat: 60, own: true }, bases: [], age: { credits: 4e11 / 1000, on: DAY, tree: { found, going: [] }, stars: { "tau-ceti": { seen: "2035-01-01" } }, fleets: [{ id: "fleet-1", name: "Home Guard", colour: "gold", ships: { cruiser: 4, freighter: 2 }, at: "earth" }] } },
   };
   for (const [name, place] of [["Ares", "mars"], ["Selene", "moon"], ["Farpoint", "p:tau-ceti:3"]]) world = withColony(world, { name, place, people: 900 }, "2038-01-01").world;
   const [one] = officersFor(world, "fleet-1", DAY), led = withOfficer(world, HIM, "fleet-1", one.id, when(DAY)).world;

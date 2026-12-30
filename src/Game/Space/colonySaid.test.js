@@ -15,7 +15,7 @@ test("every district says something it brings, on an empty camp and on a busy on
 });
 test("homes say how many more can live there, a works what it makes, and a good plot says why", () => {
   const { now, colony } = seen(["homes", "visitors", "works"], 12);
-  assert.match(gainSaid(gainOf(now, colony, 3, "homes", DAY), "homes")[0], /^Room for \d+ more people$/); assert.match(gainSaid(gainOf(now, colony, 3, "works", DAY), "works")[0], /^Makes £.+ more a month$/);
+  assert.match(gainSaid(gainOf(now, colony, 3, "homes", DAY), "homes")[0], /^Room for \d+ more people$/); assert.match(gainSaid(gainOf(now, colony, 3, "works", DAY), "works")[0], /^Makes .+ cr more a month$/);
   assert.deepEqual(whySaid(wouldDo(colony, 2, "homes", DAY), "homes"), ["Beside a park, it does a quarter more"]); assert.match(whySaid(wouldDo(colony, 5, "park", DAY), "park")[0], /with a view/);
 });
 test("it opens on what the colony needs, in a line of its own", () => {
@@ -24,7 +24,7 @@ test("it opens on what the colony needs, in a line of its own", () => {
 });
 
 test("the metal it takes: what is in store, and what the rest costs from the Earth", () => {
-  assert.equal(metalSaid({ loads: 30, has: 30, price: 0 }), "30 loads, all in store"); assert.match(metalSaid({ loads: 30, has: 12, price: 18.6e6 }), /^30 loads: 12 in store, the rest from the Earth for £18\.6m of that$/); assert.match(metalSaid({ loads: 3, has: 0, price: 3e6 }), /^3 loads from the Earth, £3m of that$/);
+  assert.equal(metalSaid({ loads: 30, has: 30, price: 0 }), "30 loads, all in store"); assert.match(metalSaid({ loads: 30, has: 12, price: 18.6e6 }), /^30 loads: 12 in store, the rest from the Earth for 18,600 cr of that$/); assert.match(metalSaid({ loads: 3, has: 0, price: 3e6 }), /^3 loads from the Earth, 3,000 cr of that$/);
 });
 
 test("how many live there: to a head, and from ten million in words", () => { assert.deepEqual([1, 2676, 9999999, 239062560, 2e9, 3787500012].map(said), ["1 person", "2,676 people", "9,999,999 people", "239 million people", "2 billion people", "3.78 billion people"]); });

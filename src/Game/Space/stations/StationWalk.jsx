@@ -31,7 +31,7 @@ import { townsOf } from "../fly/towns.js";
 import { setMode } from "../seat/seat.js";
 import { useSeat } from "../seat/useSeat.js";
 import { lookOfRace } from "../races/looks.js";
-import { moneySaid } from "../spaceView.js";
+import { creditSaid } from "../spaceView.js";
 import { TalkHint } from "../talk/TalkPanel.jsx";
 import { createAboard, COUNTERS, SEES, streetsOf } from "./aboard.js";
 import { tileThere } from "../zoom/sunSkin.js";
@@ -48,7 +48,7 @@ const today = () => { const game = getRuntimeValue("game"); return { world: getR
 const wait = (ms) => new Promise((go) => { window.setTimeout(go, ms); }), breath = () => new Promise((go) => { requestAnimationFrame(() => { setTimeout(go, 30); }); });
 // What each says as he comes near, and what is over its counter.
 const HINTS = { ship: "Fly out", jobs: "Read the job board", bar: "Sit down at the bar", market: "See what is for sale", mend: "Go to the workshop", bed: "Ask for a room", yard: "Go to the yard" }, NAMES = { ...COUNTERS, jobs: "Job board", lift: "The lift" };
-const boardRows = (world, id, date) => jobsAt(world, id, date).slice(0, ROWS).map((job) => [jobSaid(world, job, date).title, moneySaid(job.pays.money)]);
+const boardRows = (world, id, date) => jobsAt(world, id, date).slice(0, ROWS).map((job) => [jobSaid(world, job, date).title, creditSaid(job.pays.money)]);
 const roomName = (name, streets, lair) => (lair ? (name === "harbour" ? "The deck" : "The market") : name === "harbour" ? "The harbour" : streets < 2 ? "The street" : name === "street 0" ? "The first street" : "The second street, with the yard");
 
 // Whoever holds the pointer has it back as he goes on.

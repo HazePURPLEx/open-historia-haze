@@ -6,7 +6,7 @@ import { regionName } from "../../../runtime/space/age/galaxy.js";
 import { powerSeen } from "../../../runtime/space/age/powers.js";
 import { starName, whySaid } from "../../../runtime/space/age/powerWars.js";
 import { helpOf, withHelp, withWord, wordOf } from "../../../runtime/space/age/powerWord.js";
-import { daySaid, moneySaid } from "../spaceView.js";
+import { creditSaid, daySaid } from "../spaceView.js";
 import { moodWord, pointsSaid } from "./peopleSaid.js";
 import "./others.css";
 
@@ -54,7 +54,7 @@ function Word({ world, id, one, when, said }) {
 function Help({ world, player, id, when, said }) {
   const it = helpOf(world, id, when.date); if (!it) return null;
   return <>
-    <button type="button" className="oh-space-go" data-quiet="" disabled={said.busy || Boolean(it.again)} onClick={() => void said.write((was) => withHelp(was, player, id, when))}>{`Send them ${many(it.loads)} loads of ${it.name.toLowerCase()}, ${it.price ? moneySaid(it.price) : "from your stores"}`}</button>
+    <button type="button" className="oh-space-go" data-quiet="" disabled={said.busy || Boolean(it.again)} onClick={() => void said.write((was) => withHelp(was, player, id, when))}>{`Send them ${many(it.loads)} loads of ${it.name.toLowerCase()}, ${it.price ? creditSaid(it.price) : "from your stores"}`}</button>
     <p className="oh-space-under">{it.again ? `You can send them something again from ${daySaid(it.again)}.` : it.short ? "They go short of it. They will remember who helped." : "It is what they have least of."}</p>
   </>;
 }

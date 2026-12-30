@@ -9,7 +9,7 @@ import { fliesRound } from "../../../runtime/space/age/pilot.js";
 import { whereSaid } from "../../../runtime/space/age/roads.js";
 import { coloniesOf } from "../../../runtime/space/age/standing.js";
 import { leftWith } from "../../../runtime/space/age/theirs.js";
-import { daySaid, moneySaid } from "../spaceView.js";
+import { creditSaid, daySaid } from "../spaceView.js";
 
 const count = (value) => Math.round(value).toLocaleString("en-GB"), upper = (text) => text.charAt(0).toUpperCase() + text.slice(1), short = (date) => daySaid(date).replace(/ \S+$/, "");
 /** The first day of the next month: when wages are paid. */
@@ -22,6 +22,6 @@ export const shownOn = (world, ship, date) => {
     adds: [["Turns", "turn"], ["Shots", "aim"], ["Mending", "mend"], ["Healing", "heal"]].map(([name, key]) => [name, `+${Math.round((adds[key] - 1) * 100)}%`]),
     aboard: `${crew.length} aboard`, crew: crew.slice(0, 4).map((one) => ({ name: one.name, what: `${JOBS[one.job].name}, skill ${Math.round(one.skill)}`, hurt: one.hurt > 0, loyal: Math.round(one.loyal) / 100 })),
     fleetCount: count(fleets.length), fleets: fleets.slice(0, 6).map(({ name, where, flies }) => [name, where, flies]), colonyCount: count(colonies.length), colonies: colonies.slice(0, 7).map(({ name, people }) => [name, count(people)]),
-    payDay: short(nextPayDay(date)), wages: moneySaid(wages), next: next ? { name: next.name, where: next.to, day: short(next.due) } : null,
+    payDay: short(nextPayDay(date)), wages: creditSaid(wages), next: next ? { name: next.name, where: next.to, day: short(next.due) } : null,
   };
 };

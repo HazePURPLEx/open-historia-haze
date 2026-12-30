@@ -35,7 +35,7 @@ const his = (found = TREE.map(({ name }) => name).filter((name) => !LEFT.include
   household: { contacts: ["Amara Cole", "Mia Reed", "Mia Stone"].map((name) => ({ name, adult: true })) },
   hisSpace: {
     on: DAY, site: { name: "Hackney Pad", lng: -0.05, lat: 51.55, own: true }, bases: [{ id: "moon-base", name: "Moon Base", place: "moon", site: "Shackleton Crater", left: "2025-06-01", since: "2025-06-04", people: 16, adds: [] }],
-    age: {
+    age: { credits: money / 1000,
       tree: { found: found.filter((name) => !spaceTechNamed(name)).map((name) => ({ name, on: "2030-01-01" })) },
       colonies: [{ id: "colony-1", name: "Ares", place: "mars", since: "2028-01-01", people: 60000, plots: [{ at: 0, what: "shipyard", since: "2029-01-01", on: "2029-02-01" }] }, { id: "colony-2", name: "Haven", place: "p:tau-ceti:2", since: "2033-01-01", people: 60 }],
       fleets: [{ id: "fleet-1", name: "Red Sails", ships: { freighter: 12 }, at: "earth" }, { id: "fleet-2", name: "First Fleet", ships: { cruiser: 20, scout: 4, flagship: 1 }, at: "earth" }, { id: "fleet-3", name: "The Long Road", ships: { ark: 10 }, at: "earth" }, { id: "fleet-4", name: "The Seeders", ships: { builder: 12 }, at: "earth" }],
@@ -86,7 +86,7 @@ test("every order said in chat comes to what its button does", () => {
 test("what can't be done is left, and says why in the game's own words", () => {
   const why = (line, says, world = his()) => { const { world: next, answers: [one] } = tell(world, line); assert.equal(one.done, false, line); assert.match(one.says, says); assert.equal(next, world, line); };
   why("research | tech: Time Travel", /no such technology/); why("research | tech: Ark Ships", /You have Ark Ships already/); why("build | what: Statue | where: Ares", /Statue is nothing that can be built/); why("build | what: door | where: The Core 3", /You need The Far Door first/);
-  why("build | what: Cruiser | count: 5", /costs £/, his(undefined, {}, 1000)); why("settle | world: Nowhere", /no world called Nowhere/); why("settle | world: Nova Prime", /no world called Nova Prime/); why("calling | colony: Haven | for: factory", /town first/);
+  why("build | what: Cruiser | count: 5", /costs [\d,]+ cr/, his(undefined, {}, 1000)); why("settle | world: Nowhere", /no world called Nowhere/); why("settle | world: Nova Prime", /no world called Nova Prime/); why("calling | colony: Haven | for: factory", /town first/);
   why("run by | what: Ares | who: Mia", /More than one is called that: Mia Reed, Mia Stone/); why("run by | what: Ares | who: Zoe Kane", /no person who can called Zoe Kane/); why("fleet | name: First Fleet | do: fight | to: France", /You are at peace with France/); why("fleet | name: Red Sails | do: guard | to: Japan", /no Cruiser in it/);
   why("fleet | name: Blue Fleet | do: go | to: Mars", /no fleet called Blue Fleet/); why("spread | towards: Atlantis", /no region called Atlantis/); why("sell | what: power | to: Narnia", /no country called Narnia/); why("dance", /no such order/); why("name | what: the sea of the Moon | call it: X", /no sea there yet/); why("answer | to: Japan | say: yes", /Nothing from there/);
 });

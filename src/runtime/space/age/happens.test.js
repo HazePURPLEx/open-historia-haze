@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { fortuneOf } from "../../character.js";
+import { spaceHolds } from "./credits.js";
 import { addGameDays, diffGameDays } from "../../gameDates.js";
 import { normalizeSocialFeed, promptPosts, spokenPosts } from "../../socialFeed.js";
 import { roomToAsk, waitingFor } from "../../waiting.js";
@@ -26,7 +26,7 @@ const HIM = "Zed Smith", DAY = "2030-01-01", json = (value) => JSON.parse(JSON.s
 const BASE = { id: "base-1", name: "Halley", place: "moon", site: "Peary Crater", left: "2029-10-20", since: "2029-10-24", people: 4, engine: "rocket", adds: [] };
 const game = ({ bases = [BASE], techs = ["Rocketry", "Life Support"], age = null, ...more } = {}) => ({
   person: { home: "United Kingdom", stats: [{ key: "fortune", label: "Fortune", kind: "currency", decimals: 2, minimum: 0 }], values: { fortune: 4e12 } },
-  character: { settings: { fortuneStat: "fortune" } }, science: { discoveries: techs.map((name) => ({ name, date: "2020-01-01" })) }, hisSpace: { on: DAY, site: { name: "Unst", lng: 0, lat: 60, own: true }, bases, ...(age ? { age } : {}) }, ...more,
+  character: { settings: { fortuneStat: "fortune" } }, science: { discoveries: techs.map((name) => ({ name, date: "2020-01-01" })) }, hisSpace: { on: DAY, site: { name: "Unst", lng: 0, lat: 60, own: true }, bases, ...(age ? { age: { credits: 4e9, ...age } } : {}) }, ...more,
 });
 const run = (from, start, end, step) => { let next = from, at = start; while (at < end) { const day = addGameDays(at, Math.min(step, diffGameDays(at, end))); next = settleSpace(next, HIM, at, day).world; at = day; } return next; };
 const lives = (world) => ageOf(world).told.filter(({ what }) => what === "life");
@@ -40,7 +40,7 @@ test("two years with a base on the Moon and nothing pressed: something new to re
   assert.ok(choicesOf(next).open.length === 1 && choicesOf(next).open[0].kind === "dig");
 });
 test("two years in one skip, by the month and by the day: the very same record and money", () => {
-  const end = "2032-01-01", start = game(), once = run(start, DAY, end, 4000); for (const step of [30, 7, 1]) { const cut = run(start, DAY, end, step); assert.deepEqual(json(cut.hisSpace), json(once.hisSpace)); assert.ok(Math.abs(fortuneOf(cut, HIM) - fortuneOf(once, HIM)) < 0.05); }
+  const end = "2032-01-01", start = game(), once = run(start, DAY, end, 4000); for (const step of [30, 7, 1]) { const cut = run(start, DAY, end, step); assert.deepEqual(json(cut.hisSpace), json(once.hisSpace)); assert.ok(Math.abs(spaceHolds(cut, HIM) - spaceHolds(once, HIM)) < 0.05); }
 });
 test("news is only what is true where it is told, and there is enough of it everywhere", () => {
   assert.equal(new Set(NEWS.map(({ key }) => key)).size, NEWS.length); assert.ok(NEWS.every(({ says }) => says.includes("{n}") && !says.endsWith(".")));
@@ -76,7 +76,7 @@ test("two finds: never one that was made there before, while there is another of
 });
 test("two finds: the one he digs is his at once, the other a year later, and neither is ever lost", () => {
   const end = "2030-08-01", asked = run(game(), DAY, end, 30), one = choicesOf(asked).open.find(({ kind }) => kind === "dig"), when = { date: end }; assert.equal(one.finds.length, 2); assert.notEqual(FINDS[one.finds[0]].gives, FINDS[one.finds[1]].gives);
-  const gains = (was, now) => ({ money: fortuneOf(now, HIM) - fortuneOf(was, HIM), homes: normalizeSpace(now.hisSpace).bases[0].adds.filter(({ what }) => what === "homes").length });
+  const gains = (was, now) => ({ money: spaceHolds(now, HIM) - spaceHolds(was, HIM), homes: normalizeSpace(now.hisSpace).bases[0].adds.filter(({ what }) => what === "homes").length });
   for (const first of one.finds) {
     const done = withChoice(asked, HIM, one.id, first, when).world, now = gains(asked, done), brings = findBrings(asked, "base-1", first, end); assert.equal(now.homes, brings.gives === "room" ? 1 : 0); assert.ok(brings.gives === "room" ? now.money === 0 : now.money > 1e6);
     const later = run(done, end, "2031-08-05", 45); assert.equal(choicesOf(later).later.length, 0); assert.equal(ageOf(later).told.filter(({ what }) => what === "dug").length, 2); assert.equal(gains(asked, later).homes, 1);
@@ -92,7 +92,7 @@ test("what waits up there counts among the two a month, and no more come while t
   assert.ok(roomToAsk(next, { date: at }) >= 0);
 });
 
-const full = () => { let { world } = withColony(game({ bases: [{ ...BASE, id: "s", name: "Station One", place: "orbit", people: 6 }] }), { name: "Ares", place: "mars", people: 49990 }, "2029-12-28"); world = wet(withColony(world, { name: "Tranquility", place: "moon", people: 1200 }, "2029-12-28").world); return withAge(world, (age) => ({ colonies: age.colonies.map((one) => (one.name === "Ares" ? { ...one, coming: [{ people: 100, on: "2030-02-05" }] } : one)) })); };
+const full = () => { let { world } = withColony(game({ bases: [{ ...BASE, id: "s", name: "Station One", place: "orbit", people: 6 }] }), { name: "Ares", place: "mars", people: 49990 }, "2029-12-28"); world = wet(withColony(world, { name: "Tranquility", place: "moon", people: 1200 }, "2029-12-28").world); return withAge(world, (age) => ({ credits: 4e9, colonies: age.colonies.map((one) => (one.name === "Ares" ? { ...one, coming: [{ people: 100, on: "2030-02-05" }] } : one)) })); };
 test("the line is facts only, with what will really come about, and never longer than the one agreed", () => {
   const agreed = readFileSync(new URL("../../../../docs/integration/space-age/told.txt", import.meta.url), "utf8"); assert.ok(agreed.includes("[In space, kept by the game]")); assert.equal(LINE_MOST, 457);
   assert.equal(spaceLine({}, HIM, { date: DAY }), ""); assert.equal(spaceLine(game({ bases: [] }), HIM, { date: DAY }), "");

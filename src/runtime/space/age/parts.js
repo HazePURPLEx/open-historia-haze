@@ -53,10 +53,10 @@ import { youngPart } from "./young.js";
 //   nextDay(age, from, kept)                         the next day after `from` on which something of it happens, or ""
 //   onDay(world, day, { from, player, kept, paid, room })
 //                                                    { world, happened: [rows] }: all that is due by `day`. `from` is the last day worked out to,
-//                                                    `paid`: how many of the days since then a row that `waits` was paid for
+//                                                    `paid`: how many of the days since then the rows that `wait` were paid for: { space, home }
 //                                                    `room(world)`: how many more things may be asked of him this month (waiting.js)
 //   after(world, day, kept)                         once all parts have had that day: to look at what the days after go by
-//   month(world, date)                               [{ key, name, amount }], pounds a month, less than nothing for what it costs.
+//   month(world, date)                               [{ key, name, amount }], thousandths of a credit a month, less than nothing for what it costs. `home`: money of home
 //                                                    `waits`: taken after all the rest, a whole day of it or none (research)
 //   moved(was, now, world)                           lines for the history of changes, from the two records (ageOf)
 //   first                                            its lines stand before those of all other parts: what he ordered, before what came of it
