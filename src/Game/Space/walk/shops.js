@@ -47,6 +47,6 @@ export const createShops = (all, renderer, shops, clays) => {
     dispose() { gone = true; own.labels.value.dispose(); target.dispose(); for (const mesh of meshes) { mesh.geometry.dispose(); mesh.material.dispose(); mesh.dispose?.(); } },
   };
   // (Its light takes a second or so to work out: a little at every picture, and until then all shops are far ones.)
-  if (shops.length) workOut(lightRoom(grocer(clays), { lamps: LAMPS, from: [-ROOM.half - 0.1, 0, -ROOM.deep - 0.1], to: [ROOM.half + 0.1, 3.6, 0.3], opening: (x, y) => y > 0.5 && y < 2.9 && Math.abs(x) < ROOM.half }), () => gone, (shape) => { room.geometry = shape; ready = true; if (here) made.near(...here); });
+  if (shops.length) workOut(lightRoom(() => grocer(clays), { lamps: LAMPS, from: [-ROOM.half - 0.1, 0, -ROOM.deep - 0.1], to: [ROOM.half + 0.1, 3.6, 0.3], opening: (x, y) => y > 0.5 && y < 2.9 && Math.abs(x) < ROOM.half }), () => gone, (shape) => { room.geometry = shape; ready = true; if (here) made.near(...here); });
   return made;
 };
