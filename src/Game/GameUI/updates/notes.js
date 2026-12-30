@@ -155,6 +155,7 @@ const NEW_UPDATES = [
         "Twenty more women, from 28 to 55, are in the Editor: Anjali, Beatriz, Delia, Dewi, Esperanza, Eugenie, Golnaz, Ifeoma, Inaya, Josephine, Lihua, Makena, Michiko, Minji, Paola, Rania, Tiana, Yara, Yuna and Zahra.",
         "Sixteen more women, from 34 to 53, are in the Editor: Bernadette, Bernice, Bridget, Claudine, Consuelo, Fatima, Fumiko, Graciela, Gwendolyn, Hedda, Lorna, Marjorie, Maryam, Nomvula, Renelle and Siti. They have fuller, rounder faces.",
         "Glasses rest on the ears of every face. On nine faces with a wide head their arms hung in the air above one ear.",
+        "Women you know who never had a look chosen for them may have one of the new faces now. A look you chose stays as it is.",
       ],
     }],
   },
