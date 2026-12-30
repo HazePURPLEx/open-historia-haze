@@ -1272,8 +1272,14 @@ const scanCharacterLines = (reply) => {
         if (part.trim()) bare.push(bareName(part));
         continue;
       }
-      const key = keyOf(part.slice(0, colon));
-      if (key) fields[key] = part.slice(colon + 1).trim();
+      const written = part.slice(0, colon), key = keyOf(written), value = part.slice(colon + 1).trim();
+      // A job with both its name and its employer ("name: Tutor | employer: Birkbeck") is that role there: the second took the first's place.
+      if (kind === "job" && key === "name" && fields.name && fold(fields.name) !== fold(value)) {
+        const named = /^\W*name\W*$/i.test(written);
+        fields.role ??= named ? value : fields.name;
+        if (named) continue;
+      }
+      if (key) fields[key] = value;
     }
     // A name written without its "name:" ("item add | Rolex Daytona | category: Wardrobe") is still its name: the
     // item was dropped, and its line taken out of the reply, so it was never anywhere.
