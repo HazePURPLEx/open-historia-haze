@@ -11,6 +11,7 @@ import { yearlyLettings } from "../../character.js";
 import { enterpriseOf } from "../../enterprise.js";
 import { forcesOf } from "../../hisPart.js";
 import { contractsOf } from "../../stateContracts.js";
+import { techAtWork } from "../../techAtWork.js";
 import { costsToRun, normalizeVentures } from "../../ventures.js";
 import { normalizeSpace, satellitesOn } from "../atWork.js";
 import { siteOf } from "../program.js";
@@ -79,4 +80,10 @@ export const worthNow = (world, name, date = "") => {
   const key = tech.step ? ageOf(world).tree?.steps?.[tech.line]?.last || Object.keys(RESEARCH.steps[tech.line])[0] : Object.keys(tech.does || {})[0], of = NOW[tech.name] || GAIN_USE[key];
   return of ? of({ world, date }) : NOTHING;
 };
-export const gainsSaid = (world, keys, date = "") => keys.map((key) => [key, gainOf(world, key, date)]).filter(([, by]) => by > 0).map(([key, by]) => `${gainSaid(key, by)}.`);
+// Those that all his research moves, on Earth as well as here: said as they are at work in full (techAtWork.js), so that a page of his and
+// Science say the same figure.
+const IN_FULL = Object.freeze({
+  healing: (all) => all.healing - 1, training: (all) => all.training - 1, learning: (all) => all.learning - 1, costs: (all) => 1 - all.companies.costs, growth: (all) => all.companies.growth - 1, making: (all) => all.making.capacity - 1,
+  workshop: (all) => all.workshop - 1, parts: (all) => 1 - all.parts, robots: (all) => all.robots - 1, soldiers: (all) => all.soldiers - 1, holding: (all) => all.holding - 1, guardsHold: (all) => all.guardsHold - 1, recovery: (all) => all.recovery - 1, lasting: (all) => 1 - all.lasting,
+});
+export const gainsSaid = (world, keys, date = "") => { const all = world && keys.some((key) => IN_FULL[key]) ? techAtWork(world, { date }) : null; return keys.map((key) => [key, all && IN_FULL[key] ? IN_FULL[key](all) : gainOf(world, key, date)]).filter(([, by]) => by > 0.0005).map(([key, by]) => `${gainSaid(key, by)}.`); };

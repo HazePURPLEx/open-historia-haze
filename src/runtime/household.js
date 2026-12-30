@@ -17,7 +17,7 @@
 // appear. Pure, and runs in bare node.
 
 import { keptOf, mostOf, noneTooMany } from "./rules/numbers.js";
-import { parseAmount, sumEvery, sumPer } from "./amounts.js";
+import { parseAmount, scoreSaid, sumEvery, sumPer } from "./amounts.js";
 import { keepLive } from "./keepLive.js";
 import { ageNumber, ageOn, statedAges } from "./ages.js";
 import { personalRecords, appearanceRecords, careFields, routineProgress } from "./personalRecords.js";
@@ -34,6 +34,8 @@ import { THROAT, bandsOf, bedroomBlock, countsByLabel, keepsBedroom, normalizeBe
 import { EXPERIENCE, SIZE_TASTE } from "./sceneEase.js";
 import { BEGINS, NIGHT_CAME, OWN_LINES, childrenOf, expectedText, inRoom, lifeFields, lifeToChild, normalizeLife, saidSex } from "./expectingRecords.js";
 import { childsOwn, partnerNow, relativesOf } from "./family/records.js";
+import { scheduleOf as everySaid } from "./paySchedule.js";
+import { saidWhen } from "./saidDay.js";
 import { personStatRow, personStatValue, withPersonStat } from "./person.js";
 
 // The mark on a night a time skip's story logged (skipNights.js), kept where a standing arrangement's id is.
@@ -976,6 +978,8 @@ const keyOf = (raw) => {
   const flat = String(raw || "").toLowerCase().replace(/[^a-z]/g, "");
   return KEY_ALIASES[flat] || flat;
 };
+// Out of 100, as the record itself is told ("suspicion 40/100"): "55/100" and "55%" were read as none at all. undefined for no number.
+const suspicionSaid = (fields) => scoreSaid(fields.level ?? fields.suspicion, 100) ?? undefined;
 const RECORD_KINDS = new Set(["bride", "girlfriend", "lover", "pregnancy", "child", "chronicle", "night", "suspicion", "sister", "member", "cult", "contact", "arrangement", "profile", "spoke"]);
 
 const upsert = (records, match, make, update) => {
@@ -999,7 +1003,24 @@ const smallNote = (name) => `${name} is a child in your family, so nothing was f
 const withFamilyRow = (h, row, change) => ({ ...h, children: h.children.map((one) => (one === row ? normalizeChild({ ...one, ...change }) : one)), ...(h.family ? { family: relativesOf(h.family.map((one) => (one === row ? { ...one, ...change } : one))) } : {}) });
 // A child line about somebody who comes after his children, by the records and never by a word: one whose mother or father is a child of his, or of
 // theirs, or who is kept there already. Null where it is about a child of his own.
-const laterChild = (h, { name, mother, fields, op, date, born }) => {
+// The day a child was born where its line gives no whole date: its age ("age: 6", "born: 6 years ago", "3 months old") or its year or month
+// ("2013", "June 2013", the last of its days, so never older than it was said to be). "" for none. (It was born that very day: a boy of six
+// taken in was a newborn.)
+const bornLoosely = (fields, date) => {
+  const born = oneLine(fields.born, 60), told = oneLine(fields.age, 40) || (/\b(?:ago|old)\b/i.test(born) ? born : "");
+  if (!isGameDate(date)) return "";
+  if (told) {
+    const many = Number(told.match(/\d+/)?.[0] ?? { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12 }[told.toLowerCase().match(/[a-z]+/)?.[0]] ?? NaN);
+    if (!(many >= 0 && many <= 130)) return "";
+    if (/\b(?:day|week)s?\b/i.test(told)) return addGameDays(date, -many * (/week/i.test(told) ? 7 : 1)) || "";
+    return addGameMonths(date, -many * (/\bmonths?\b/i.test(told) ? 1 : 12)) || "";
+  }
+  const year = born.match(/\b\d{4}\b/)?.[0];
+  if (!year) return "";
+  const month = monthOf(born.match(/[a-z]{3,9}/i)?.[0]), next = month ? addGameMonths(iso(Number(year), month, 1), 1) : iso(Number(year) + 1, 1, 1), last = next && addGameDays(next, -1);
+  return !last ? "" : diffGameDays(last, date) >= 0 ? last : diffGameDays(iso(Number(year), month || 1, 1), date) >= 0 ? date : "";
+};
+const laterChild = (h, { name, mother, fields, op, date, born, loosely = "" }) => {
   const father = oneLine(fields.father, 80), parent = ofHisFamily(h, mother, date) || ofHisFamily(h, father, date), rows = h.family || [];
   const mine = (row) => !parent || row.parents.some((one) => same(one, parent.row.name));
   const at = rows.findIndex((row) => (name ? same(row.name, name) : !row.name) && mine(row)), unnamed = name && parent ? rows.findIndex((row) => !row.name && mine(row)) : -1;
@@ -1007,7 +1028,7 @@ const laterChild = (h, { name, mother, fields, op, date, born }) => {
   const found = at >= 0 ? at : unnamed, said = name || `${parent.row.name}'s child`;
   if (op === "remove") return found >= 0 ? { household: { ...h, family: rows.filter((_, index) => index !== found) }, notes: [`${said} off the family tree`] } : { household: h, notes: [] };
   const other = parent && oneLine([mother, father].find((one) => one && !same(ofHisFamily(h, one, date)?.row.name, parent.row.name)) || "", 80) || (parent && !(found >= 0) ? partnerNow(parent.row)?.name || "" : "");
-  const given = { ...pick({ ...fields, born }, ["name", "born", "notes"]), ...(fields.newName ? { name: fields.newName } : {}), ...(fields.adopted !== undefined ? { adopted: yes(fields.adopted) } : {}), ...(parent ? { parents: [parent.row.name, other || (found >= 0 ? rows[found].parents[1] : "")] } : {}) };
+  const given = { ...pick({ ...fields, born: born || (rows[found]?.born ? "" : loosely) }, ["name", "born", "notes"]), ...(fields.newName ? { name: fields.newName } : {}), ...(fields.adopted !== undefined ? { adopted: yes(fields.adopted) } : {}), ...(parent ? { parents: [parent.row.name, other || (found >= 0 ? rows[found].parents[1] : "")] } : {}) };
   if (found >= 0) return { household: kinFollow({ ...h, family: relativesOf(rows.map((row, index) => (index === found ? { ...row, ...given } : row))) }, rows[found].name, given.name), notes: [`${said} updated`] };
   const next = parent.row.due ? withFamilyRow(h, parent.row, { due: "" }) : h;
   return { household: { ...next, family: withIds(relativesOf([...rows, { born: date, ...given }]), "kin", (row) => row.name || row.parents[0]) }, notes: [`${name || "a child"} born to ${parent.row.name}${other ? ` and ${other}` : ""}`] };
@@ -1022,7 +1043,8 @@ const applyOne = (household, { kind, op, fields: written, soft = false, resolved
   // A day that has been (a night, a chronicle line, since, born) is the latest such day; one ahead (due, from, until)
   // the next (review, 2026-12-10).
   const when = (value) => pastDate(value, date) || "";
-  const ahead = (value) => parseLooseDate(value, date) || "";
+  // ("from: next Sunday" began at once: saidDay.js reads the day's name.)
+  const ahead = (value) => saidWhen(value, date) || "";
   if (kind === "bride") {
     const name = oneLine(fields.name, 80);
     if (!name) return { household: h, notes };
@@ -1046,7 +1068,7 @@ const applyOne = (household, { kind, op, fields: written, soft = false, resolved
     if (op === "remove") return h.girlfriends.some(match) ? { household: { ...h, girlfriends: h.girlfriends.filter((girlfriend) => !match(girlfriend)) }, notes: [`${name} is no longer his girlfriend`] } : { household: h, notes };
     // Already his Bride: she is more than that.
     if (h.brides.some((bride) => same(bride.name, name))) return { household: h, notes };
-    const given = pick({ ...fields, since: fields.since ? when(fields.since) : undefined, foundOut: fields.foundOut ? when(fields.foundOut) : undefined, suspicion: fields.suspicion ?? fields.level }, ["age", "job", "looks", "since", "notes", "secret", "deceiving", "cover", "suspicion", "foundOut", "foundBy"]);
+    const given = pick({ ...fields, since: fields.since ? when(fields.since) : undefined, foundOut: fields.foundOut ? when(fields.foundOut) : undefined, suspicion: suspicionSaid(fields) }, ["age", "job", "looks", "since", "notes", "secret", "deceiving", "cover", "suspicion", "foundOut", "foundBy"]);
     const existed = h.girlfriends.some(match);
     const girlfriends = upsert(h.girlfriends, match, () => normalizeGirlfriend({ name, since: date, ...given }), (girlfriend) => normalizeGirlfriend({ ...girlfriend, ...given, ...(fields.newName ? { name: fields.newName } : {}) }));
     const next = { ...h, girlfriends };
@@ -1102,7 +1124,8 @@ const applyOne = (household, { kind, op, fields: written, soft = false, resolved
     const name = oneLine(fields.name, 80);
     const mother = oneLine(fields.mother, 80);
     if (!name && !mother) return { household: h, notes };
-    const after = laterChild(h, { name, mother, fields, op, date, born: fields.born ? when(fields.born) : "" });
+    const born = fields.born ? when(fields.born) : "", loosely = born ? "" : bornLoosely(fields, date);
+    const after = laterChild(h, { name, mother, fields, op, date, born, loosely });
     if (after) return after;
     if (op !== "remove" && isSmall(h, mother, date)) return { household: h, notes, refused: smallNote(mother) };
     // A child is found by name, and by its mother too when she is given ("Leo" of Mia is not Ava's Leo: review,
@@ -1118,7 +1141,7 @@ const applyOne = (household, { kind, op, fields: written, soft = false, resolved
     })();
     const label = name || `${mother}'s child`;
     if (op === "remove") return at >= 0 ? { household: { ...h, children: h.children.filter((_, index) => index !== at) }, notes: [`${label} off the ledger`] } : { household: h, notes };
-    const given = pick({ ...fields, born: fields.born ? when(fields.born) : undefined, secret: fields.secret !== undefined ? yes(fields.secret) : undefined, suspicion: fields.suspicion !== undefined ? Number(fields.suspicion) : undefined, adopted: fields.adopted !== undefined ? yes(fields.adopted) : undefined }, ["name", "born", "mother", "father", "adopted", "secret", "raisedBy", "suspicion", "notes", "path"]);
+    const given = pick({ ...fields, born: born || (h.children[at]?.born ? "" : loosely) || undefined, secret: fields.secret !== undefined ? yes(fields.secret) : undefined, suspicion: suspicionSaid({ suspicion: fields.suspicion }), adopted: fields.adopted !== undefined ? yes(fields.adopted) : undefined }, ["name", "born", "mother", "father", "adopted", "secret", "raisedBy", "suspicion", "notes", "path"]);
     const existed = at >= 0;
     const pregnancy = mother ? h.pregnancies.find((entry) => same(entry.mother, mother)) : null;
     // An update naming the child of a mother still pregnant, with no born date and no "born": the name is kept on the
@@ -1150,7 +1173,8 @@ const applyOne = (household, { kind, op, fields: written, soft = false, resolved
   if (kind === "suspicion") {
     const name = oneLine(fields.child || fields.name, 80);
     const mother = oneLine(fields.mother, 80);
-    const level = Math.max(0, Math.min(100, Math.trunc(Number(fields.level ?? fields.suspicion) || 0)));
+    const level = suspicionSaid(fields);
+    if (level === undefined) return { household: h, notes };
     // By its name (of that mother, when she is given), or by its mother alone: her unnamed child, else her only one
     // (review, 2026-12-10: an unnamed child could not be reached).
     let at = name ? h.children.findIndex((child) => same(child.name, name) && (!mother || same(child.mother, mother))) : -1;
@@ -2079,45 +2103,79 @@ export const birthsDue = (household, date, { say = null } = {}) => {
 //
 // How often an arrangement comes round, from how it is written: { interval: days } or { weekdays: [0 = Monday …] }.
 // "daily", "nightly", "every 3 days", "every 2 weeks", "fortnightly", "weekly", "monthly", "weekends", "weekdays",
-// "Tuesday", "Mon, Thu"; anything else is weekly.
+// "Tuesday", "Mon, Thu", "every morning", "every other Sunday" ({ weekdays, weeks }), "first Sunday of the month"
+// ({ weekdays, nth }), "the 1st of each month" ({ monthDay }), "quarterly"; anything else is weekly.
 // Each day by its whole word ("monthly" is not Monday, "wedding" not Wednesday: review, 2026-12-10).
 const WEEKDAY_WORDS = ["mon|monday", "tue|tues|tuesday", "wed|weds|wednesday", "thu|thur|thurs|thursday", "fri|friday", "sat|saturday", "sun|sunday"];
 const weekdayIn = (word) => WEEKDAY_WORDS.findIndex((words) => new RegExp(`^(?:${words})s?\\.?$`).test(word));
 const A_MONDAY = "2001-01-01";
 const weekdayOf = (date) => ((diffGameDays(A_MONDAY, date) % 7) + 7) % 7;
-export const scheduleOf = (every) => {
-  const said = oneLine(every, 60).toLowerCase();
-  if (/\b(daily|nightly|every\s+(day|night)|each\s+(day|night))\b/.test(said) || /^(day|night)$/.test(said)) return { interval: 1 };
-  if (/\bevery\s+other\s+(day|night)\b/.test(said)) return { interval: 2 };
-  // "twice a week", "3 nights a week", "four times per week", "3 times weekly": that many days, spread over the week.
-  const perWeek = said.match(/\b(once|twice|one|two|three|four|five|six|seven|\d+)\s*(times|nights|days)?\s*(?:(?:a|per|each)\s+week\b|weekly\b)/);
-  if (perWeek && (perWeek[2] || /^(once|twice)$/.test(perWeek[1]))) {
-    const many = { once: 1, one: 1, twice: 2, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7 }[perWeek[1]] ?? Number(perWeek[1]);
-    const spread = [[0], [0, 3], [0, 2, 4], [0, 1, 3, 5], [0, 1, 2, 3, 4], [0, 1, 2, 3, 4, 5]][Math.max(1, Math.min(7, many)) - 1];
-    return spread ? { weekdays: spread } : { interval: 1 };
-  }
-  // "every 3 days", "every 3rd day".
-  const days = said.match(/(\d+)(?:st|nd|rd|th)?\s*(day|night)s?/);
-  if (days) return { interval: Math.max(1, Math.min(365, Number(days[1]))) };
-  const weeks = said.match(/(\d+)(?:st|nd|rd|th)?\s*weeks?/);
-  if (weeks) return { interval: Math.max(1, Math.min(52, Number(weeks[1]))) * 7 };
-  if (/fortnight/.test(said)) return { interval: 14 };
-  if (/month/.test(said)) return { interval: 30 };
-  if (/weekends?\b/.test(said)) return { weekdays: [5, 6] };
-  if (/weekdays?\b/.test(said)) return { weekdays: [0, 1, 2, 3, 4] };
-  // Weekly before the days' names: "after the wedding, weekly" is once a week.
-  if (/\b(weekly|every\s+week|each\s+week|once\s+a\s+week)\b/.test(said)) return { interval: 7 };
-  const words = said.split(/[^a-z.]+/).filter(Boolean);
-  // A range: "Mon-Fri", "Monday to Friday", "Fri through Sun".
+// A range ("Mon-Fri", "Monday to Friday", "Fri through Sun"), the weekend, the weekdays, or the days named. null for none.
+const weekdaysSaid = (said) => {
+  if (/weekends?\b/.test(said)) return [5, 6];
+  if (/weekdays?\b/.test(said)) return [0, 1, 2, 3, 4];
   const range = said.match(/\b([a-z]+)\.?\s*(?:-|–|to|through|thru|until|till)\s*([a-z]+)\.?\b/);
   if (range && weekdayIn(range[1]) >= 0 && weekdayIn(range[2]) >= 0) {
     const from = weekdayIn(range[1]);
     const span = (weekdayIn(range[2]) - from + 7) % 7;
-    return { weekdays: Array.from({ length: span + 1 }, (_, index) => (from + index) % 7).sort((a, b) => a - b) };
+    return Array.from({ length: span + 1 }, (_, index) => (from + index) % 7).sort((a, b) => a - b);
   }
-  const named = [...new Set(words.map(weekdayIn).filter((index) => index >= 0))].sort((a, b) => a - b);
-  if (named.length) return { weekdays: named };
-  return { interval: 7 };
+  const named = [...new Set(said.split(/[^a-z.]+/).filter(Boolean).map(weekdayIn).filter((index) => index >= 0))].sort((a, b) => a - b);
+  return named.length ? named : null;
+};
+const MANY = { once: 1, one: 1, twice: 2, two: 2, three: 3, few: 3, several: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12 };
+const EACH_NTH = { other: 2, second: 2, third: 3, fourth: 4 };
+const NTH = { first: 1, "1st": 1, second: 2, "2nd": 2, third: 3, "3rd": 3, fourth: 4, "4th": 4, last: -1 };
+const spreadOver = (many) => [[0], [0, 3], [0, 2, 4], [0, 1, 3, 5], [0, 1, 2, 3, 4], [0, 1, 2, 3, 4, 5]][Math.max(1, Math.min(7, many)) - 1];
+const UNIT_DAYS = { week: 7, month: 30, quarter: 91, term: 122, year: 365 };
+export const scheduleOf = (every) => {
+  // ("every two weeks" and "every third day" as "every 2 weeks" and "every 3 day": they were once a week.)
+  const said = oneLine(every, 60).toLowerCase()
+    .replace(/\b(?:a\s+)?couple\s+(?:of\s+)?/g, "2 ")
+    .replace(/\bevery\s+(other|second|third|fourth)\b/g, (_, word) => `every ${EACH_NTH[word]}`)
+    .replace(/\b(two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\s+(days?|nights?|weeks?|months?)\b(?!\s*(?:a|per|each)\s+(?:week|month|year)\b|\s*weekly\b)/g, (_, word, unit) => `${MANY[word]} ${unit}`);
+  // "first Sunday of the month", "last Friday of each month", "on the 1st of the month".
+  if (/month/.test(said)) {
+    const nth = said.match(/\b(first|1st|second|2nd|third|3rd|fourth|4th|last)\s+([a-z]+)\b/);
+    if (nth && weekdayIn(nth[2]) >= 0) return { weekdays: [weekdayIn(nth[2])], nth: NTH[nth[1]] };
+    const day = said.match(/\b(\d{1,2})(?:st|nd|rd|th)\b(?!\s*(?:day|night|week|month))/) || (/\bfirst\s+(?:day\s+)?of\b/.test(said) && [0, 1]) || (/\blast\s+day\s+of\b/.test(said) && [0, 31]);
+    if (day && Number(day[1]) >= 1 && Number(day[1]) <= 31) return { monthDay: Number(day[1]) };
+  }
+  if (/\b(daily|nightly|(?:every|each)\s+(?:single\s+)?(day|night|morning|afternoon|evening|lunchtime))\b/.test(said) || /^(day|night|mornings|afternoons|evenings|nights)$/.test(said) || /\b(?:once|twice|times|\d+x)\s+(?:a|per|each)\s+day\b/.test(said)) {
+    // "every night except Sunday", "every morning, Monday to Friday".
+    const off = weekdaysSaid(said.split(/\b(?:except|excluding|but|apart from|other than)\b/)[1] || "");
+    if (off && off.length < 7) return { weekdays: [0, 1, 2, 3, 4, 5, 6].filter((day) => !off.includes(day)) };
+    const only = off ? null : weekdaysSaid(said);
+    return only && only.length > 1 ? { weekdays: only } : { interval: 1 };
+  }
+  if (/\bmost\s+(?:days|nights|mornings|evenings)\b/.test(said)) return { weekdays: spreadOver(5) };
+  // "twice a week", "3 nights a week", "four times per week", "3 times weekly", "3x a week": that many days, spread over the week.
+  const perWeek = said.match(/\b(once|twice|one|two|three|few|several|four|five|six|seven|\d+)\s*(times|nights|days|x)?\s*(?:(?:a|per|each)\s+week\b|weekly\b)/);
+  if (perWeek && (perWeek[2] || /^(once|twice)$/.test(perWeek[1]))) {
+    const spread = spreadOver(MANY[perWeek[1]] ?? Number(perWeek[1]));
+    return spread ? { weekdays: spread } : { interval: 1 };
+  }
+  // "twice a month", "4 times a year".
+  const inAll = said.match(/\b(twice|two|three|four|five|six|\d+)\s*(?:times|x)?\s*(?:a|per|each)\s+(month|year)\b/);
+  if (inAll && (inAll[1] === "twice" || /times|x/.test(inAll[0]))) return { interval: Math.max(1, Math.round(UNIT_DAYS[inAll[2]] / (MANY[inAll[1]] ?? (Number(inAll[1]) || 1)))) };
+  // "every 3 days", "every 3rd day".
+  const days = said.match(/(\d+)(?:st|nd|rd|th)?\s*(day|night|morning|evening)s?\b/);
+  if (days) return { interval: Math.max(1, Math.min(365, Number(days[1]))) };
+  // "every 2 weeks", "every other Sunday", "fortnightly on Fridays": on the days it names, that many weeks apart.
+  const apart = said.match(/(\d+)(?:st|nd|rd|th)?\s*weeks?\b/) || (said.split(/\bevery\b/).length === 2 && said.match(/\bevery\s+(\d+)(?:st|nd|rd|th)?\s+(?:weekend|[a-z]+day)s?\b/)) || (/fortnight/.test(said) && [0, 2]);
+  if (apart) {
+    const weeks = Math.max(1, Math.min(52, Number(apart[1]))), on = weekdaysSaid(said);
+    return on ? { weekdays: on, ...(weeks > 1 ? { weeks } : {}) } : { interval: weeks * 7 };
+  }
+  // "quarterly", "yearly", "every 6 months".
+  const paid = everySaid(said.replace(/\bbi-?annual(?:ly)?\b/, "half-yearly"));
+  if (paid && UNIT_DAYS[paid.every] && paid.every !== "week") return { interval: UNIT_DAYS[paid.every] * paid.count };
+  if (/month/.test(said)) return { interval: 30 };
+  if (/weekends?\b|weekdays?\b/.test(said)) return { weekdays: weekdaysSaid(said) };
+  // Weekly before the days' names: "after the wedding, weekly" is once a week.
+  if (/\b(weekly|every\s+week|each\s+week|once\s+a\s+week)\b/.test(said)) return { interval: 7 };
+  const named = weekdaysSaid(said);
+  return named ? { weekdays: named } : { interval: 7 };
 };
 // The days an arrangement comes round after `from` and up to `to`: within its own from and until, at most 400.
 export const occasionsOf = (arrangement, from, to) => {
@@ -2134,7 +2192,11 @@ export const occasionsOf = (arrangement, from, to) => {
     if (!day) continue;
     if (arrangement.from && diffGameDays(arrangement.from, day) < 0) continue;
     if (arrangement.until && diffGameDays(day, arrangement.until) < 0) continue;
-    const hits = schedule.weekdays ? schedule.weekdays.includes(weekdayOf(day)) : ((diffGameDays(anchor, day) % schedule.interval) + schedule.interval) % schedule.interval === 0;
+    const gone = diffGameDays(anchor, day), round = (number, by) => ((number % by) + by) % by === 0, ofMonth = Number(day.slice(-2));
+    const hits = schedule.monthDay ? ofMonth === schedule.monthDay || (ofMonth < schedule.monthDay && addGameDays(day, 1).endsWith("-01"))
+      : !schedule.weekdays ? round(gone, schedule.interval)
+        : schedule.weekdays.includes(weekdayOf(day)) && (!schedule.weeks || round(Math.floor(gone / 7), schedule.weeks))
+          && (!schedule.nth || (schedule.nth > 0 ? Math.ceil(ofMonth / 7) === schedule.nth : addGameDays(day, 7).slice(0, -3) !== day.slice(0, -3)));
     if (hits) days.push(day);
   }
   return days;
