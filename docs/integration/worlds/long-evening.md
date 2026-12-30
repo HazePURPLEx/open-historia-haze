@@ -35,3 +35,9 @@ No landing got slower from round to round, before or after.
 - `dispose()` of a scene's meshes doesn't touch its lights: a light that throws a shadow needs `light.dispose()`, wherever its renderer lives on.
 - The page doesn't draw (it only counts), so it says nothing about the look or about pictures a second.
 - Never tried on a real graphics card or in the Windows program.
+
+## Next (stopped 2026-12-30, 04:00)
+1. Pictures before and after with a stopped clock were begun: the Moon, a station with the ship docked, the glass world, an ordinary planet, a storm giant and a colony, on a first and a second visit. No error in the console in any of them. From space, landed, and docked at the station, the Moon's and the station's pictures are the same in every dot.
+2. Still open: the Moon seen on foot differs between before and after. It isn't known yet whether that is this change or only the order in which the ground gets ready; run the version from before twice and compare those two first. The colony wasn't walked in yet (nobody got out there in the test).
+3. Until that is answered, the pull request shouldn't be joined.
+4. Then the same hunt for alien cities, the Editor, and rooms and people on Earth: in and out twenty times.
