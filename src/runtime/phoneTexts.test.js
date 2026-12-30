@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import {
   textThreadLines,
   withTextLeft,
-  cardLineOf, latestSceneText, normalizePhone, peopleOfHisLife, phoneTextsPromptBlock, placesOfHisLife, readTextLines, textChancePerMinute,
+  cardLineOf, latestSceneText, normalizePhone, peopleOfHisLife, peopleOthersKnow, phoneTextsPromptBlock, placesOfHisLife, readTextLines, textChancePerMinute,
   textThreadWith, unreadTexts, withSkipTexts, withText, withTextOften, withTextsRead,
 } from "./phoneTexts.js";
 
@@ -239,4 +239,25 @@ test("a text of his waits for its answer until one comes, or it is read and left
   assert.equal(last(withText(null, { author: "Ana Ruiz" }, { from: "them", text: "Hey", waits: true })).waits, undefined);
   const told = (phone) => [textThreadLines(textThreadWith(phone, "Ana Ruiz")), phoneTextsPromptBlock({ phone }, { round: 2 })];
   assert.deepEqual(told(asked), told(his(null)), "the AI reads the same words either way");
+});
+
+test("whoever writes with him is told nothing of his secret agents or a secret girlfriend, nor which of his past lives a woman is from", () => {
+  const world = {
+    circle: { people: [
+      { name: "Jax", group: "secret", title: "Quantum intelligence", role: "Lives in his ring" }, { name: "Mia Cole", group: "people", stage: "girlfriend", hush: true, role: "Barrister" },
+      { name: "Seraphina Gaskell", group: "people", title: "The Warlord's Mirror", role: "Head of Gaskell Group" }, { name: "Ann Bell", group: "friend", title: "Pilot", role: "Flies for a small line" },
+    ] },
+    household: { mirrors: [{ name: "Seraphina Gaskell", form: "warlord" }], girlfriends: [{ name: "Mia Cole" }] },
+  };
+  const told = (to) => peopleOthersKnow(world, to);
+  assert.deepEqual(told("Ann Bell").map((one) => one.name), ["Seraphina Gaskell", "Ann Bell"]);
+  assert.equal(told("Ann Bell")[0].role, "Head of Gaskell Group");
+  assert.ok(told("Mia Cole").some((one) => one.name === "Mia Cole"), "she knows of herself");
+  assert.equal(told("Mia Cole").some((one) => one.name === "Jax"), false);
+  assert.equal(peopleOfHisLife(world).length, 4, "and his own list still has them all");
+});
+
+test("a card's own words for somebody are kept whole on his phone", () => {
+  const role = "Parliamentary researcher, Researcher for a backbench MP at Westminster, someone in his life";
+  assert.equal(normalizePhone({ threads: [{ author: "Imogen", role, messages: [] }] }).threads[0].role, role);
 });

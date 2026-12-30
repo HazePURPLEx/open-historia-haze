@@ -1022,3 +1022,8 @@ test("money between him and an identity has a line in his bank, as with a compan
   // What it earned itself is its own, and never on his.
   assert.deepEqual(told(fileCharacterReply(start, "[CHARACTER] identity money | name: Nightshade | amount: 70 | from: a client", options).world), []);
 });
+
+test("a life without a business of its own is told nothing of business income, rather than none", () => {
+  assert.doesNotMatch(characterSheetText(normalizeCharacter({ cash: 5 }), { fortune: 100 }), /business income/);
+  assert.match(characterSheetText(normalizeCharacter({ businesses: [{ name: "Rose Media", income: 5e6 }] }), { fortune: 100 }), /cash on him: 0; business income 5m a year; living costs/);
+});
