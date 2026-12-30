@@ -53,6 +53,20 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  {
+    id: "2027-01-more-new-faces",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "54 more women in the Editor",
+      items: [
+        "Eighteen more women, from 28 to 52, are in the Editor: Akiko, Beatrice, Bianca, Dagny, Elodie, Fiona, Frances, Irena, Johanna, Katrin, Keiko, Liesel, Linh, Maeve, Margaret, Solveig, Sujin and Tamsin. Many of them are past 35.",
+        "Twenty more women, from 28 to 55, are in the Editor: Anjali, Beatriz, Delia, Dewi, Esperanza, Eugenie, Golnaz, Ifeoma, Inaya, Josephine, Lihua, Makena, Michiko, Minji, Paola, Rania, Tiana, Yara, Yuna and Zahra.",
+        "Sixteen more women, from 34 to 53, are in the Editor: Bernadette, Bernice, Bridget, Claudine, Consuelo, Fatima, Fumiko, Graciela, Gwendolyn, Hedda, Lorna, Marjorie, Maryam, Nomvula, Renelle and Siti. They have fuller, rounder faces.",
+        "People you know already keep the face they have. Whoever comes into your game from now on may have one of the new ones.",
+      ],
+    }],
+  },
   // The legs of the wild animals: src/Game/Space/life/wild/gait.js.
   {
     id: "2027-01-animals-longer-steps",
