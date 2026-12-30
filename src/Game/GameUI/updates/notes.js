@@ -53,6 +53,22 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // One skin for every star (Game/Space/zoom/sunSkin.js, docs/integration/worlds/suns.md).
+  {
+    id: "2026-12-suns-of-boiling-gas",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "The suns look real",
+      items: [
+        "Every kind of sun is drawn anew, on the map and from your ship: boiling gas with a darker rim, in the colours that kind of star has.",
+        "Red giants have great soft cells of hot gas. Suns like ours have fine grain, dark spots and small arches of fire at the edge.",
+        "Two stars that touch now share one bright neck, and their light runs together.",
+        "Blue and white stars no longer look grey or greenish when you fly up to them.",
+        "On the map, lava on a small planet no longer breaks up into squares, and a planet has one rim instead of two.",
+      ],
+    }],
+  },
   // Game/Space/walk/stuff.js and around.js, cities/inCity.js, walk/hold/guests.js.
   {
     id: "2027-01-cities-open-sooner",
