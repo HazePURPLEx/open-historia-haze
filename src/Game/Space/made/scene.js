@@ -9,6 +9,7 @@ import { shapesOf } from "./kit.js";
 import { createLand } from "./land.js";
 import { rgb } from "./noise.js";
 import { ROW } from "./spread.js";
+import { createStops } from "./stops.js";
 import { MANY, pieces } from "./tile.js";
 
 const LEAST = 64, MOST = 8192, SPLIT = 1.05, SHADE = 120, KEEP = 260;
@@ -50,17 +51,17 @@ export const createMade = ({ canvas, say, worker = beside, workers = 3, renderer
   const shade = thingShade(all), rows = {}, looks = new Map(); held.push(shade);
   const lookFor = (a, b) => { const key = `${a},${b}`; if (!looks.has(key)) { const m = thingLook(all, { value: { x: a, y: b, isVector2: true } }); looks.set(key, m); held.push(m); } return looks.get(key); };
   for (const [name, [make, far, casts, block]] of Object.entries(shapesOf(say.dyes))) rows[name] = { name, make, far, casts, block, nets: null };
-  const FINE = [1, 0.5, 0.22];
+  const FINE = [1, 0.5, 0.22], stops = createStops(land, (name) => rows[name]?.block || 0);
   const netsOf = (row) => { if (!row.nets) row.nets = row.far.map((to, n) => { if (!to) return null; const own = row.make(FINE[n]), g = new InstancedBufferGeometry(); for (const [key, one] of Object.entries(own.attributes)) g.setAttribute(key, one); g.setIndex(own.index); const mesh = new Mesh(g, lookFor(n ? row.far[n - 1] : 0, to)); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.receiveShadow = true; mesh.castShadow = row.casts && n < 2; mesh.customDepthMaterial = shade; mesh.visible = false; scene.add(mesh); held.push(g); const it = { mesh, g, from: n ? row.far[n - 1] * 0.86 : 0, to, room: 0, many: 0, list: null, buffer: null }; grow(it, 16); return it; }); return row.nets; };
   const grow = (it, room) => { const list = new Float32Array(room * ROW); if (it.list) list.set(it.list.subarray(0, it.many * ROW)); it.list = list; it.room = room; it.buffer = new InstancedInterleavedBuffer(list, ROW); it.buffer.setUsage(35048); it.g.setAttribute("dyeAt", new InterleavedBufferAttribute(it.buffer, 4, 0)); it.g.setAttribute("sizes", new InterleavedBufferAttribute(it.buffer, 2, 4)); it.g.setAttribute("dyes", new InterleavedBufferAttribute(it.buffer, 4, 6)); };
   const cells = new Map(), lists = {}; say.grows.forEach((one) => { lists[one.net] = true; });
-  const cell = (key, ask, x, z, r, first) => { let it = cells.get(key); if (!it) { it = { key, x, z, r, rows: null, seen: turn, low: 0, high: 0 }; cells.set(key, it); const mine = it; asker.ask(ask, first, () => mine.gone).then((out) => { if (out && !gone) { mine.rows = Object.entries(out.rows); filled = null; let low = 1e9, high = -1e9; for (const [, list] of mine.rows) for (let n = 0; n < list.length; n += ROW) { if (list[n + 1] < low) low = list[n + 1]; if (list[n + 1] + list[n + 5] * 12 > high) high = list[n + 1] + list[n + 5] * 12; } mine.low = low; mine.high = high; } }); } it.seen = turn; return it; };
+  const cell = (key, ask, x, z, r, first) => { let it = cells.get(key); if (!it) { it = { key, x, z, r, rows: null, seen: turn, low: 0, high: 0 }; cells.set(key, it); const mine = it; asker.ask(ask, first, () => mine.gone).then((out) => { if (out && !gone) { mine.rows = Object.entries(out.rows); if (!ask[1] || ask[1] !== "low") stops.add(key, mine.rows); filled = null; let low = 1e9, high = -1e9; for (const [, list] of mine.rows) for (let n = 0; n < list.length; n += ROW) { if (list[n + 1] < low) low = list[n + 1]; if (list[n + 1] + list[n + 5] * 12 > high) high = list[n + 1] + list[n + 5] * 12; } mine.low = low; mine.high = high; } }); } it.seen = turn; return it; };
   let spot = null, near = []; const reach = say.towns ? 7000 : 0;
   const around = () => {
     if (spot && Math.hypot(spot.x - eye.x, spot.z - eye.z) < 8 && Math.abs(spot.y - eye.y) < 40) return; spot = eye.clone(); near = [];
     for (const net of Object.keys(lists)) { const [size, far] = NETS[net]; if (eye.y > far * 1.2 + 60) continue; const i0 = Math.floor((eye.x - far) / size), i1 = Math.floor((eye.x + far) / size), j0 = Math.floor((eye.z - far) / size), j1 = Math.floor((eye.z + far) / size); for (let i = i0; i <= i1; i += 1) for (let j = j0; j <= j1; j += 1) { const x = (i + 0.5) * size, z = (j + 0.5) * size, d = Math.hypot(x - eye.x, z - eye.z); if (d < far + size * 0.7) near.push(cell(`${net},${i},${j}`, ["wild", net, i, j, size], x, z, size * 0.75, 1 + d / 60 + (net === "tall" ? 0 : 1))); } }
     if (reach) for (const town of land.towns.near(eye.x, eye.z, reach)) near.push(cell(`town,${town.i},${town.j}`, ["town", town.i, town.j], town.x, town.z, town.first ? 1600 : 1600, 0.5 + Math.hypot(town.x - eye.x, town.z - eye.z) / 900));
-    if (cells.size > near.length + 400) for (const it of [...cells.values()].sort((a, b) => a.seen - b.seen).slice(0, cells.size - near.length - 200)) if (!near.includes(it)) { it.gone = true; cells.delete(it.key); } filled = null;
+    if (cells.size > near.length + 400) for (const it of [...cells.values()].sort((a, b) => a.seen - b.seen).slice(0, cells.size - near.length - 200)) if (!near.includes(it)) { it.gone = true; cells.delete(it.key); if (it.rows) stops.drop(it.key, it.rows); } filled = null;
   };
   const seenIn = new Frustum(), both = new Matrix4(), ball = new Sphere(); let filled = null, filledAt = new Vector3();
   const fill = () => {
@@ -78,7 +79,7 @@ export const createMade = ({ canvas, say, worker = beside, workers = 3, renderer
   const moment = () => { camera.updateMatrixWorld(); all.eye.value.copy(eye); layAll(); around(); fill(); };
   const settled = async () => { for (let calm = 0; calm < 2 && !gone;) { moment(); calm = asker.waiting || want ? 0 : calm + 1; stale = true; filled = null; await new Promise((go) => { setTimeout(go, 8); }); } moment(); };
   return {
-    say, land, renderer, scene, camera, light, all, sea: land.sea, edge: 1e9, settled, rows, lamps: [],
+    say, land, renderer, scene, camera, light, all, sea: land.sea, edge: 1e9, settled, rows, lamps: [], solid: () => stops,
     follow(x, z, now = false) { moment(); return shine(x, z, now); },
     /** How high he stands there: on what is paved or on stilts, else on the ground. */
     ground: (x, z, y = 0) => { const h = land.height(x, z); return land.besides(x, z) <= 0 && (y > -1.2 || h > -2.5) ? Math.max(0, h) : h; },
