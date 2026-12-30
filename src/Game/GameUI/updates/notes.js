@@ -61,8 +61,7 @@ const NEW_UPDATES = [
     banners: [{
       title: "Many new people in the Editor",
       items: [
-        "Twelve new women, from 27 to 44, are in the Editor: Adaeze, Amina, Carmen, Keisha, Lucia, Meera, Nadia, Naledi, Priya, Simone, Soraya and Zuri. Their features can be mixed with those of the other women, and new people you meet can have their faces.",
-        "Twelve new women, from 27 to 44, are in the Editor: Adaeze, Amina, Carmen, Keisha, Lucia, Meera, Nadia, Naledi, Priya, Simone, Soraya and Zuri. Their features can be mixed with those of the other women, and new people you meet can have their faces.",
+        "Twelve new women, from 27 to 44, are in the Editor: Amina, Carmen, Chioma, Kavita, Keisha, Lerato, Nadia, Priya, Shirin, Ximena, Yvette and Zuri. Their features can be mixed with those of the other women, and new people you meet can have their faces.",
       ],
     }],
   },
