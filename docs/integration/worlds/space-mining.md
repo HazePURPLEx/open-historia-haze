@@ -1,6 +1,6 @@
 # Mining ore by hand
 
-**30 December 2026 · Worlds team · branch `worlds/space-mining`,** on top of `worlds/space-trade` (pull request 342), which has to be joined first.
+**30 December 2026 · Worlds team · branch `worlds/space-mining`,** on top of the markets in space (pull request 342), which are in `try/editor`.
 
 ## For the owner
 
