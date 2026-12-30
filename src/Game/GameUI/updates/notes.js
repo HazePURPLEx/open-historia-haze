@@ -53,6 +53,21 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // On a slow computer the way to a world took up to a minute, and its card waited for the end of it (report 298).
+  {
+    id: "2027-01-card-comes-soon",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Slow computers reach a world sooner",
+        items: [
+          "On a slow computer, the way to a world or a star in space no longer drags on for up to a minute.",
+          "The card of the world, with everything you can do there, comes as soon as on a quick computer.",
+        ],
+      },
+    ],
+  },
   // Game/Space/fly/battle/models.js MIRRORED, THROAT, spun
   {
     id: "2027-01-alien-ships-out-of-the-dark",
