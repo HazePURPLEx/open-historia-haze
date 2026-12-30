@@ -53,6 +53,21 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Names that were hidden or covered on the map of the galaxy (zoom/zoomView.js, zoom/shipsOn.js).
+  {
+    id: "2027-01-names-on-the-galaxy",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Names on the map of the galaxy",
+        items: [
+          "The name of a great people stays on its regions, also when your ships or superweapons stand close by.",
+          "Your own ship no longer lies over the name of the superweapons that stand at the same star.",
+        ],
+      },
+    ],
+  },
   {
     // projectBudgetControls.jsx, projects.jsx, advisor.jsx, advisorTypedRequests.jsx: a person's limit in his own money
     id: "2026-12-your-projects-in-your-money",
