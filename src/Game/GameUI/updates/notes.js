@@ -63,7 +63,6 @@ const NEW_UPDATES = [
         title: "Smoother flying near planets",
         items: [
           "Flying towards a planet and fast over its ground is lighter work for your graphics card, most of all over flat land. It looks the same.",
-          "Coming down over lava or water no longer holds the picture up as the first of it comes into view.",
           "On a slower computer the game now finds the right sharpness while you are still on your way in, not only once the ground is ready.",
         ],
       },
