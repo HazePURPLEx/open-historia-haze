@@ -1501,6 +1501,13 @@ const seedGameJsonFilesFromGame = (gameId, sourceGameId) => {
 
   copyGameOptionalJsonAssets(gameId, sourceGameId);
   copyGameOptionalAssets(gameId, sourceGameId);
+  // What his spies have, and the turns he can take back, as an export carries
+  // them: a copy without them is less than the game it was made of. (Not a
+  // shared game's session or a parked turn: those are the original's own.)
+  const taken = readJsonFile(getGameJsonPath(sourceGameId, "intercepts"), null);
+  if (taken) writeJsonFile(getGameJsonPath(gameId, "intercepts"), movedCampaign(taken, sourceGameId, gameId));
+  const points = readRestorePoints(sourceGameId);
+  if (points.length) storeRestorePoints(gameId, movedCampaign(points, sourceGameId, gameId), { reuse: false });
 };
 
 const readBuiltInSeedStamp = () => {
