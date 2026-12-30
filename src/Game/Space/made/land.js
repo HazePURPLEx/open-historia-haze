@@ -1,0 +1,60 @@
+/*! Open Historia — made worlds: how high the land lies and what colour it has © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// Pure: a world's description in (worlds.js), heights and colours out. The same sums run in the page and in the worker. Metres, x east and z south.
+import { clamp, cloudy, hash, mix, ridged, rgb, soft, step } from "./noise.js";
+import { createTowns, islandOf, REACH } from "./towns.js";
+
+// Things that stand here and there: one in each square of `every` metres that has any. Calls back with how far from its middle (0 to 1, more is outside), its luck, and how large it is.
+const each = (x, z, { every, wide, chance = 1, rough = 0 }, seed, tell) => {
+  const X = x / every, Z = z / every, i = Math.floor(X), j = Math.floor(Z), wave = rough ? (soft(x / (wide[1] * 0.55), z / (wide[1] * 0.55), seed + 3) - 0.5) * rough + (soft(x / (wide[1] * 0.2), z / (wide[1] * 0.2), seed + 4) - 0.5) * rough * 0.4 : 0;
+  for (let a = i - 1; a <= i + 1; a += 1) for (let b = j - 1; b <= j + 1; b += 1) {
+    if (hash(a, b, seed) > chance) continue; const luck = hash(a, b, seed + 1), r = mix(wide[0], wide[1], luck * luck), px = (a + 0.2 + 0.6 * hash(a, b, seed + 5)) * every, pz = (b + 0.2 + 0.6 * hash(a, b, seed + 6)) * every, d = Math.hypot(x - px, z - pz) / r + wave;
+    if (d < 1.6) tell(d, hash(a, b, seed + 2), r, luck);
+  }
+};
+/** What land can be shaped with. Each takes how high the land lies so far and gives it back changed. */
+export const SHAPES = {
+  /** Soft ups and downs. */
+  rolling: (x, z, h, { high, wide, turns = 4 }, seed) => h + (cloudy(x / wide, z / wide, seed, turns) - 0.5) * 2 * high,
+  /** Sharp mountain ridges, in some places (`some`: 0 none to 1 all over). */
+  ridges: (x, z, h, { high, wide, some = 0.5, turns = 5 }, seed) => { const where = step(1 - some - 0.18, 1 - some + 0.18, soft(x / (wide * 3.1), z / (wide * 3.1), seed + 9)); return where <= 0 ? h : h + where * high * ridged(x / wide, z / wide, seed, turns); },
+  /** Islands with beaches and green hills. */
+  islands: (x, z, h, it, seed, { sea }) => { let top = h; each(x, z, { rough: 0.5, ...it }, seed, (d, luck, r) => { if (d > 1.5) return; const high = mix(it.high[0], it.high[1], luck * luck), shore = d < 0.86 ? mix(1.6, 0.25, step(0.62, 0.86, d)) : mix(0.25, h - sea, step(0.86, 1.5, d)), hills = d < 0.8 ? high * step(0.82, 0.12, d) * (0.35 + 0.95 * ridged(x / (r * 0.7), z / (r * 0.7), seed + 7, 4)) : 0; top = Math.max(top, sea + shore + hills); }); return top; },
+  /** Tall rocks with steep sides and round heads. */
+  stacks: (x, z, h, it, seed) => { let top = h; const where = step(0.42, 0.62, soft(x / (it.every * 5), z / (it.every * 5), seed + 8)); if (where <= 0) return h; each(x, z, { rough: 0.45, ...it }, seed, (d, luck) => { if (d > 1.25) return; const high = mix(it.high[0], it.high[1], luck) * where, side = 0.24 * step(1.2, 0.9, d) + 0.76 * step(0.98, 0.74, d), head = 1 - 0.26 * clamp(d) ** 2; top = Math.max(top, h + high * side * head * (0.9 + 0.2 * soft(x / 9, z / 9, seed + 11))); }); return top; },
+  /** Table mountains with ledges. */
+  mesas: (x, z, h, it, seed) => { const v = cloudy(x / it.wide, z / it.wide, seed, 4), ledges = it.ledges || 3; let up = 0; for (let n = 0; n < ledges; n += 1) up += step(it.from + n * 0.035, it.from + 0.014 + n * 0.035, v + 0.012 * soft(x / 14, z / 14, seed + 2)) / ledges; return h + up * it.high; },
+  /** Rings with a floor sunk in. */
+  craters: (x, z, h, it, seed) => { let out = h; each(x, z, { rough: 0.12, ...it }, seed, (d, luck, r) => { const deep = r * (it.deep || 0.22), wall = d < 1 ? -deep * (1 - d ** 3.2) + deep * 0.36 * step(0.55, 1, d) : deep * 0.36 * step(1.5, 1, d); out += wall; }); return out; },
+  /** Long crests of sand, steep on one side. */
+  dunes: (x, z, h, { high, wide, way = 0.6 }, seed) => { const u = (x * Math.cos(way) + z * Math.sin(way)) / wide + (cloudy(x / (wide * 3), z / (wide * 3), seed, 3) - 0.5) * 3.2, t = u - Math.floor(u), crest = t < 0.72 ? step(0, 0.72, t) : 1 - step(0.72, 1, t); return h + high * crest * (0.35 + 0.9 * soft(x / (wide * 2.2), z / (wide * 2.2), seed + 5)); },
+  /** Deep winding valleys. */
+  canyons: (x, z, h, { deep, wide, broad = 0.07 }, seed) => { const v = Math.abs(cloudy(x / wide, z / wide, seed, 3) - 0.5); return h - deep * step(broad, broad * 0.45, v) * (0.8 + 0.2 * step(broad * 0.6, 0, v)); },
+};
+
+export const createLand = (say) => {
+  const sea = say.sea?.at ?? -1e4, seed = say.seed, towns = createTowns(say.towns, seed), shapes = say.land.map((one, n) => [SHAPES[one.shape], one, seed + 101 * (n + 1)]), tell = { sea };
+  const wild = (x, z) => { let h = say.base; for (const [shape, one, own] of shapes) h = shape(x, z, h, one, own, tell); return h; };
+  const waves = (x, z) => ({ slow: soft(x / 74, z / 74, 1), mid: soft(x / 23, z / 23, 2), fine: soft(x / 7, z / 7, 3) });
+  /** How high the land lies there. */
+  const height = (x, z) => {
+    let h = wild(x, z); if (!say.towns) return h;
+    for (const town of towns.near(x, z, REACH + 90)) { const lx = x - town.x, lz = z - town.z, d = Math.hypot(lx, lz), keep = step(REACH + 80, REACH - 30, d); if (keep <= 0) continue; const wave = waves(lx, lz), floor = say.base - 0.4 - 1.5 * (soft(lx / 48, lz / 48, 4) - 0.5) - 0.7 * (wave.mid - 0.5) - 2.6 * step(0.56, 0.74, soft(lx / 90, lz / 90, 5)) * step(150, 220, d); h = mix(h, islandOf(town, lx, lz, floor, sea, wave), keep); }
+    if (h > sea - 2) for (const way of towns.linksNear(x, z, 22)) { const d = way.off(x, z); h = Math.min(h, mix(sea - 2.2, h, step(6, 22, d))); }
+    return h;
+  };
+  // Colours: each row of `ground` covers what lies under it where it may (`above` and `below` the sea's height, `steep`, `flat`: [where there is none of it, where all of it]; `patch`: [how wide, from, to] of noise), softly.
+  const rows = say.ground.map((one, n) => ({ ...one, a: rgb(one.colours[0]), b: rgb(one.colours[1] || one.colours[0]), own: seed + 900 + n * 7, base: Number.isFinite(sea) && sea > -1e3 ? sea : 0 }));
+  const paint = (x, z, y, up, out, at = 0) => {
+    let r = 0, g = 0, b = 0; const jag = (soft(x / 5.5, z / 5.5, seed + 77) - 0.5);
+    for (const one of rows) {
+      let much = one.much ?? 1; const tall = y - one.base + jag * (one.jag ?? 1.2); if (one.above) much *= step(one.above[0], one.above[1], tall); if (one.below) much *= step(one.below[0], one.below[1], tall); if (one.steep) much *= step(one.steep[0], one.steep[1], 1 - up + jag * 0.08); if (one.flat) much *= step(one.flat[0], one.flat[1], 1 - up + jag * 0.08);
+      if (one.patch && much > 0) { const [wide, from, to] = one.patch; much *= step(from, to, cloudy(x / wide, z / wide, one.own, 3)); } if (much <= 0) continue;
+      const t = one.bands ? 0.5 + 0.5 * Math.sin((y + jag * 2.2 + 3 * soft(x / 60, z / 60, one.own + 1)) / one.bands) : cloudy(x / (one.wide || 26), z / (one.wide || 26), one.own + 2, 3), k = clamp((t - 0.5) * 1.7 + 0.5);
+      r = mix(r, mix(one.a[0], one.b[0], k), much); g = mix(g, mix(one.a[1], one.b[1], k), much); b = mix(b, mix(one.a[2], one.b[2], k), much);
+    }
+    out[at] = r; out[at + 1] = g; out[at + 2] = b;
+  };
+  /** How far outside what is paved or stands on stilts (under 0: on it). */
+  const besides = (x, z) => { let off = 1e9; if (!say.towns) return off; for (const town of towns.near(x, z, REACH + 20)) { const lx = x - town.x, lz = z - town.z; for (const one of town.paved) off = Math.min(off, one(lx, lz)); for (const one of town.high) off = Math.min(off, one(lx, lz)); } for (const way of towns.linksNear(x, z, 12)) off = Math.min(off, way.off(x, z) - say.towns.bridge); return off; };
+  return { say, sea, seed, towns, height, paint, besides };
+};

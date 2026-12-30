@@ -1,0 +1,40 @@
+/*! Open Historia — made worlds: the home of the Liss © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// Warm seas no deeper than a tree is high, towns like flowers on them, and a thin ring of docks. A blue sun and a green one, close together.
+const RING = `vec3 hangs(vec3 c,vec3 w){if(w.y<0.)return c;vec3 pole=normalize(vec3(-.30,.52,.66)),stand=vec3(0.,1.,0.);float down=dot(w,pole),t=-dot(stand,pole)/(abs(down)<1e-4?1e-4:down),thin=smoothstep(.0,.16,w.y);
+if(t>0.&&t<9.){vec3 q=stand+w*t,e1=normalize(cross(pole,vec3(0.,1.,0.))),e2=cross(pole,e1);float r=length(q),a=atan(dot(q,e1),dot(q,e2)),e=min(fwidth(r),.02)+.0008,on=smoothstep(1.690-e,1.690,r)*smoothstep(1.724+e,1.724,r)*.9,out_=smoothstep(1.732-e,1.732,r)*smoothstep(1.748+e,1.748,r)*.6,s=fract(a*46.),id=fract(sin(floor(a*46.)*12.9898)*43758.5),dock=step(.35,id)*smoothstep(1.744-e,1.744,r)*smoothstep(1.756+.012*id+e,1.756+.012*id,r)*step(.22,s)*step(s,.48+.3*id)*.4;c=mix(c,c*.6+vec3(.75,.74,.70)*.55,max(on,max(out_,dock))*thin*.8);}
+vec3 m=normalize(vec3(-.52,.36,-.75));float b=dot(w,m),r=.082,q=sqrt(max(0.,1.-b*b));if(b>0.&&q<r){vec3 n=normalize((w-m*b)/r-m*sqrt(max(0.,1.-q*q/(r*r))));float lit=smoothstep(-.1,.5,dot(n,toSun));c+=vec3(.52,.50,.44)*lit*(.55+.6*texture2D(grain,n.xy*.5).r)*thin*smoothstep(r,r*.98,q);}return c;}`;
+
+export const LISS = {
+  name: "Home of the Liss", seed: 61, base: -8.6,
+  sea: { at: -3, colour: "#1fb5b0", drink: [0.20, 0.035, 0.03], foam: "#ffffff" },
+  sky: { top: "#1a6fc4", rim: "#a9dcea", warm: "#ffe2b8", far: 5200, deep: 700, light: { colour: "#fff1dc", strong: 3.9, from: [38, 236] }, suns: [{ from: [39, 238], colour: "#8fc4ff", wide: 0.034 }, { from: [35, 229], colour: "#a6ffc4", wide: 0.026 }], shade: ["#bfe0f5", "#e8d4ae", 1.75], clouds: { many: 60 }, hangs: RING },
+  land: [
+    { shape: "rolling", high: 3.2, wide: 190 },
+    { shape: "islands", every: 620, wide: [70, 250], high: [14, 95], chance: 0.62 },
+    { shape: "stacks", every: 170, wide: [16, 46], high: [30, 125], chance: 0.6 },
+  ],
+  ground: [
+    { colours: ["#e2cfa4", "#f3e6c8"], wide: 40 },
+    { colours: ["#2f6f62", "#4a7f5c"], below: [-1.2, -2.6], patch: [46, 0.48, 0.58], much: 0.85 },
+    { colours: ["#4f9a3c", "#8cc24a"], above: [1.4, 2.6], wide: 34 },
+    { colours: ["#2f7d3a", "#4f9a3c"], above: [4, 9], patch: [60, 0.42, 0.56], much: 0.8 },
+    { colours: ["#a8977a", "#efe2c4"], steep: [0.24, 0.40], bands: 2.6 },
+    { colours: ["#3f8f3f", "#6fb548"], above: [14, 26], steep: [0.42, 0.30], much: 0.9 },
+    { colours: ["#5c7a5a", "#7d9a68"], below: [2.2, 0.4], steep: [0.3, 0.4] },
+  ],
+  dyes: { leaf: ["#2f7f3a", "#a5cf4c"], grass: ["#4d8f38", "#b9dc63"], bark: ["#8a6a4a", "#c3a27a"], fan: ["#c2503a", "#f58a55", "#ffd9a0"], accent: ["#e08a3a"], flower: ["#ff7a5c", "#fff1c9", "#ffc13d"], weed: ["#2f7f5c", "#8fcf7a"], reef: ["#c96a5c", "#f2b79a"], soil: ["#4a3524"], shell: ["#fff4e4", "#ecd0b8", "#ff9f86", "#f0705c"], glass: ["#1f8f97"], metal: ["#9a6638", "#d9a566"], wood: ["#a87e56", "#c9a176"], stone: ["#cdbb9c", "#eee0c4"], tile: ["#2f9c98", "#e58a5a"], pool: ["#2fc0c0"], lamp: ["#ffd79a"], fruit: ["#e2532f", "#f2b134", "#7fae3c", "#f3e3c0", "#a83232"] },
+  grows: [
+    { net: "tall", shape: "palm", kinds: 2, every: 9, above: [1.3, 26], level: 0.7, patch: [70, 0.36, 0.6], size: [0.85, 1.35], clear: 2.4 },
+    { net: "tall", shape: "crown", kinds: 2, every: 10, above: [6, 160], level: 1.1, patch: [80, 0.4, 0.62], size: [0.7, 1.3], clear: 5 },
+    { net: "tall", shape: "cups", every: 13, above: [0.9, 14], level: 0.6, patch: [40, 0.45, 0.66], size: [0.7, 1.6], clear: 1.6 },
+    { net: "tall", shape: "rock", kinds: 2, every: 26, above: [-6, 40], size: [0.6, 3.4], sink: 0.35, tints: ["#cfc6ad", "#b9b299"], chance: 0.5, clear: 3 },
+    { net: "mid", shape: "bush", every: 5, above: [1.8, 90], level: 0.9, patch: [30, 0.42, 0.62], size: [0.6, 1.5], clear: 1.2 },
+    { net: "mid", shape: "fern", every: 4, above: [1.6, 60], level: 0.8, patch: [22, 0.42, 0.6], size: [0.7, 1.4], clear: 0.7 },
+    { net: "mid", shape: "coral", every: 6, above: [-9, -1.6], patch: [36, 0.46, 0.6], size: [0.7, 1.9] },
+    { net: "mid", shape: "brain", every: 9, above: [-9, -1.4], patch: [36, 0.44, 0.6], size: [0.5, 1.7] },
+    { net: "mid", shape: "weed", every: 5, above: [-9, -2.6], patch: [46, 0.48, 0.58], size: [0.7, 1.3] },
+    { net: "low", shape: "grass", every: 0.95, above: [1.7, 90], level: 0.9, size: [0.7, 1.3], clear: 0.25 },
+    { net: "low", shape: "flower", every: 2.6, above: [1.8, 60], level: 0.7, patch: [16, 0.5, 0.62], size: [0.8, 1.4], clear: 0.4 },
+  ],
+  towns: { plan: "rings", every: 2300, chance: 0.75, seed: 61, square: 34, level: 80, path: 2.3, bridge: 2.6, shore: 26, near: ["tower", "homes", "garden", "homes", "market", "tower", "garden", "homes"], far: ["homes", "tower", "homes", "port", "tower", "homes", "homes", "tower", "homes", "tower", "homes", "homes"], tones: ["#ffffff", "#ffe2cc", "#ffd0c2", "#d6f2e6", "#fff0c4"], cloths: ["#2f9c98", "#f0a13c", "#e0563a", "#fff0d0"], garden: ["fern", "cups"], trees: ["palm0", "crown0"] },
+};
