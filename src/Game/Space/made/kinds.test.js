@@ -25,6 +25,9 @@ for (const [kind, all] of Object.entries(planets)) {
       assert.ok(say.finds.length >= 3 && say.finds.length < 70, `${place}: ${say.finds.length} things to find`); for (const one of say.finds) { there(one.shape); assert.ok(Number.isFinite(one.size) && one.size > 0 && Number.isFinite(one.sink || 0), one.shape); if (one.tint) assert.match(one.tint, HEX); }
     }
   });
+  test(`${kind}: every shape it names can be made, fine and plain`, () => {
+    const [, say] = all[0], shapes = shapesOf(say.dyes); for (const name of new Set([...say.finds.map((one) => one.shape), ...say.grows.flatMap((one) => (one.kinds ? Array.from({ length: one.kinds }, (_, n) => one.shape + n) : [one.shape]))])) for (const fine of [1, 0.2]) { const at = shapes[name][0](fine).attributes.position; assert.ok(at.count > 0 && at.array.every(Number.isFinite), `${name} at ${fine}`); }
+  });
   test(`${kind}: he starts dry and level, and sees the first thing`, () => {
     for (const [place, say] of all.slice(0, 3)) {
       const land = createLand({ ...say, finds: [] }), { x, z } = say.start, y = land.height(x, z), first = say.finds[0], [a, b] = first.at, top = land.height(a, b) - (first.sink || 0) + first.size * 0.75 * (first.tall || 1);
