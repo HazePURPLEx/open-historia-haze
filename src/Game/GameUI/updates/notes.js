@@ -53,6 +53,34 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // heads 316 to 331, tools/scene-maker-heads/blend
+  {
+    id: "2027-01-sixteen-more-faces",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Sixteen more faces, some of them older",
+      items: [
+        "Seven more women are in the Editor, from 29 to 60: Doreen, Ligaya, Naima, Nawal, Oksana, Revathi and Setsuko.",
+        "Nine more men, from 28 to 56, some with softer and rounder faces: Bayu, Dawit, Eusebio, Gennaro, Harbir, Quang, Tarek, Tomasz and Winston.",
+        "They talk, smile, wear every hairstyle, hat and pair of glasses, and can be mixed with all the others.",
+      ],
+    }],
+  },
+  // heads 301 to 315, tools/scene-maker-heads/blend
+  {
+    id: "2027-01-fifteen-new-faces",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Fifteen new faces, women and men",
+      items: [
+        "Seven new women are in the Editor, from 28 to 48: Aigerim, Illari, Laleh, Ragna, Saoirse, Sina and Soomin.",
+        "Eight new men, from 25 to 58: Bataar, Caio, Karim, Lachlan, Leif, Minjae, Obinna and Sione. There are twice as many men's faces now.",
+        "Their eyes, noses, mouths, jaws and ears can be mixed with everybody else's, and new people you meet can have their faces.",
+      ],
+    }],
+  },
   // The first head that is no human's, and the skin as a part of the mixing (docs/integration/heads/sezhira.md).
   {
     id: "2026-12-kessari-face",
