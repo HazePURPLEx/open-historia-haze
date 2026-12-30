@@ -120,7 +120,10 @@ const MAX_LOCAL_CACHE_COMPONENTS = 64;
 // they belong to or past Android asking for memory back.
 const MAX_MEMORY_SHEETS = 24;
 const memoryCache = new Map();
+// The sheets that failed, and why: the page then says so and waits for Try again, and asks the AI no second time by being opened again.
+const failedSheets = new Map();
 const rememberSheet = (key, entry) => {
+    failedSheets.delete(key);
     memoryCache.delete(key);
     memoryCache.set(key, entry);
     while (memoryCache.size > MAX_MEMORY_SHEETS) memoryCache.delete(memoryCache.keys().next().value);
@@ -2236,7 +2239,12 @@ const StatsPaneBody = ({ active, mapRef, requestedTarget = "", onConsumeTarget, 
                 setState({ status: "idle", sheet: null, error: "" });
                 return;
             }
+            if (failedSheets.has(cacheKey)) {
+                setState({ status: "error", sheet: null, error: failedSheets.get(cacheKey) });
+                return;
+            }
         }
+        failedSheets.delete(cacheKey);
         statsLoadRef.current.controller?.abort?.(
             new DOMException("Superseded by another country selection.", "AbortError")
         );
@@ -2316,6 +2324,7 @@ const StatsPaneBody = ({ active, mapRef, requestedTarget = "", onConsumeTarget, 
             return;
         } catch (error) {
             if (controller.signal.aborted || error?.name === "AbortError") return;
+            failedSheets.set(cacheKey, error?.message || "The stat sheet failed.");
             if (statsLoadRef.current.sequence !== sequence) return;
             setState((current) =>
                 targetCountry === code
