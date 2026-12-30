@@ -109,6 +109,7 @@ Second part, branch `worlds/clothes-refined-2` (begun): leather jackets are dull
 
 Still to do, worst first:
 - The long brown coat opens as a square hole between the legs: its front should overlap further down, or show what is worn under it. Its bag sinks into the coat at the hip.
+- A bra worn with nothing over it: one looks through her in a gap along its lower edge (the skin hidden under it reaches below its hem, `#cover`), and one strap ends short of the band behind.
 - Sleeveless tops have ragged edges at the arm.
 - The front hem of a shirt is a hard straight step.
 - Flared jeans stick out a little over the top of long boots; the denim skirt's waistband stands off a slim waist.
