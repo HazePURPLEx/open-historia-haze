@@ -11,6 +11,7 @@ import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { moneyWith } from "./characterScreen.jsx";
 import { barDoes, barExtra, hasYourStats } from "../../runtime/yourStats.js";
 import { Moved, Why } from "./YourBars.jsx";
+import { MoneyLasts } from "./moneyLasts.jsx";
 import { Link } from "./window/Link.jsx";
 import { spotOfTab } from "./characterTabs.js";
 import { goTo } from "./window/trail.js";
@@ -92,7 +93,7 @@ const Business = ({ business, fmt }) => (<>
 export const YourWeek = ({ from, to, open: startOpen = true }) => {
   const schedule = useRuntimeState("world", selectSchedule);
   const person = useRuntimeState("world", selectPerson);
-  const fortuneStat = useRuntimeState("world", selectFortuneStat);
+  const fortuneStat = useRuntimeState("world", selectFortuneStat), player = useRuntimeState("game", (game) => String(game?.country ?? ""));
   const recap = useMemo(() => recapFor(schedule, from, to), [schedule, from, to]);
   const [open, setOpen] = useState(startOpen);
   const row = personStatRow(person, fortuneStat);
@@ -170,6 +171,8 @@ export const YourWeek = ({ from, to, open: startOpen = true }) => {
               {recap.money.unpaid > 0 && <Row said={<Change value={-1}>{fmt(recap.money.unpaid)}</Change>}><b>Bills you couldn't pay</b></Row>}
               {recap.money.unpaid > 0 && (recap.money.research > 0 || hasYourStats({ person })) && <Row soft>{recap.money.research > 0 && <>Your space research took <span data-no-translate>{fmt(recap.money.research)}</span> meanwhile. It is paid out of whatever you hold, and puts nothing by for your bills. </>}{hasYourStats({ person }) && "A month with a bill unpaid brings you no Trust."}</Row>}
               </>}
+              {/* (Of today, so under the newest skip alone.) */}
+              {startOpen && <MoneyLasts player={player} date={to} quiet className="oh-week-lasts" />}
               {/* One of his identities' own, in none of the sums above. */}
               {(recap.theirs || []).map((row) => <React.Fragment key={`theirs-${row.name}`}>
                 {row.amount > 0 && <Row said={<Change value={1}>{fmt(row.amount, { signed: true })}</Change>}><b data-no-translate>{row.name}</b> <span>took in</span></Row>}

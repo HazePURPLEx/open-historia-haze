@@ -1,0 +1,32 @@
+/*! Open Historia — You, Work and study. AGPL-3.0-or-later. Flat colours, never purple. */
+.oh-going h3 { align-items: baseline; color: #f4f1ea; display: flex; flex-wrap: wrap; font-size: 1.05rem; gap: .2rem .8rem; justify-content: space-between; margin: 1.3rem 0 .6rem; }
+.oh-going > h3:first-child { margin-top: 0; }
+.oh-going h3 em { color: #bfc5cb; font-size: .88rem; font-style: normal; font-weight: 500; }
+.oh-going p { line-height: 1.45; margin: 0; }
+.oh-going-note { color: #bfc5cb; }
+.oh-going .oh-going-said { background: rgba(134, 239, 172, .08); border: 1px solid rgba(134, 239, 172, .4); border-radius: 11px; margin: 0 0 .7rem; padding: .6rem .9rem; }
+.oh-going .oh-going-said[data-wrong] { background: rgba(242, 139, 130, .08); border-color: rgba(242, 139, 130, .45); }
+.oh-going-grid { display: grid; gap: .7rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 16.5rem), 1fr)); }
+.oh-going-one { background: rgba(244, 241, 234, .045); border: 1px solid rgba(244, 241, 234, .16); border-radius: 13px; display: flex; flex-direction: column; gap: .2rem; padding: .85rem 1rem; }
+.oh-going-one header { align-items: baseline; display: flex; gap: .6rem; justify-content: space-between; }
+.oh-going-one h4 { font-size: 1rem; margin: 0; }
+.oh-going-one header b { color: #f0cd8b; font-size: 1.1rem; white-space: nowrap; }
+.oh-going-one header + p { display: flex; gap: .6rem; justify-content: space-between; }
+.oh-going-one header + p em { color: #bfc5cb; font-size: .84rem; font-style: normal; white-space: nowrap; }
+.oh-going-one .oh-going-hours { color: #bfc5cb; font-size: .88rem; }
+.oh-going-builds { font-size: .9rem; }
+.oh-going-builds i { color: var(--bar); display: inline-block; font-style: normal; width: 1.3em; }
+.oh-going-one footer { align-items: center; display: flex; flex-wrap: wrap; gap: .3rem .8rem; margin-top: auto; padding-top: .6rem; }
+.oh-going-one footer small { color: #bfc5cb; font-size: .84rem; }
+.oh-going-one button { background: #d6a54b; border: 1px solid #d6a54b; border-radius: 999px; color: #14181c; cursor: pointer; font: inherit; font-size: .9rem; font-weight: 700; min-height: var(--tap, 2.6rem); padding: .3rem 1.1rem; }
+.oh-going-one button:disabled { cursor: default; opacity: .5; }
+/* (What he can't have yet is still there to be read: something to work towards.) */
+.oh-going-one[data-fits="false"] { background: transparent; border-style: dashed; }
+.oh-going-one[data-fits="false"] header { opacity: .75; }
+.oh-going-one ul { border-top: 1px solid rgba(244, 241, 234, .12); font-size: .9rem; list-style: none; margin: auto 0 0; padding: .55rem 0 0; }
+.oh-going-one ul b { color: #f0cd8b; }
+.oh-going button.oh-going-leave { background: transparent; border: 1px solid rgba(244, 241, 234, .3); border-radius: 999px; color: #f4f1ea; cursor: pointer; font: inherit; font-size: .88rem; font-weight: 600; margin-top: .55rem; min-height: var(--tap, 2.6rem); padding: .2rem .95rem; }
+.oh-going-far { align-items: center; display: flex; gap: .8rem; margin-top: .5rem; }
+.oh-going-far > div { background: rgba(244, 241, 234, .14); border-radius: 999px; flex: 1; height: .45rem; overflow: hidden; }
+.oh-going-far i { background: #60a5fa; border-radius: 999px; display: block; height: 100%; }
+.oh-going-far small { color: #bfc5cb; font-size: .84rem; white-space: nowrap; }

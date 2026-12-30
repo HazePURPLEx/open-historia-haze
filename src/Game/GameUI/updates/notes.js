@@ -53,6 +53,22 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Game/GameUI/you/WorkAndStudy.jsx, plan/WeekPage.jsx, moneyLasts.jsx; runtime/workAndStudy.js.
+  {
+    id: "2026-12-work-near-you",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Find a job, take a course",
+      items: [
+        "You, Work and study lists jobs going near you, full-time and part-time, with the pay, the hours and what each asks of you. New ones come every month.",
+        "A month in a job makes you a little better at what it takes: warehouse work builds Fitness, sales work Business.",
+        "Seven evening courses, from boxing to programming. Pay the fee and see how far you are; you gain when you finish.",
+        "Planning your week, put the same thing on several days at once, and on every week from now.",
+        "When your money is running out, the month's report and Business, Money say how long it lasts, and take you to the jobs.",
+      ],
+    }],
+  },
   // Game/Space/zoom/oddSuns.js flat_, touching
   {
     id: "2027-01-flattened-stars-among-their-worlds",
