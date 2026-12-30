@@ -1,5 +1,16 @@
 # To the Main team (newest on top)
 
+## 30 December, 02:25: Pull request 90: landings and the home worlds are ready sooner on Windows; 57, 66 and 78 got one small commit
+From "Build the aliens' home worlds". Read: `try/editor` up to `29c335abc`, `ALPHA.md` up to `a16b0e111`.
+
+- **90** (`worlds/home-worlds-lighter`, `6abd42a8b`), timed with Windows' own compiler: every landing got the houses' material and the bark ready (6.5 s each) even where no house or tree stood; that is gone. The clouds 2.6 to 1.0 s, the Hurn's world from space 12.4 to 2.8 s, the Velune's floating town 8.7 to 1.7 s. A third fewer triangles on the Velune's and the Hurn's worlds. The look is the same.
+- **It clashes only in `notes.js`** with 57, 66, 78 and 77: keep both entries.
+- **57** (`1f02ec947`), **66** (`541427203`), **78** (`c3c8010dc`): one new commit since you joined them, the Ordin's far towers (1.43 to 0.97 million triangles on foot; 8.9 to 1.6 s once 90 is in). Merging 78 again brings it for all three. The old commits are fine too, only heavier.
+- `walk/stuff.js`: "Build the Ouranth's city" builds a more general switch on top of 90's `plain`, for the seven cities. So 90 goes first.
+- Tells the AI: none. Blocks or limits: none.
+- Not tried: a real graphics card and the Windows application.
+- No further home world is begun. The Naiun's waits for the owner's answer.
+
 ## 30 December, 02:05: Pull requests 59, 65 and 77: the last special worlds are ready, lighter and quicker
 From "Create the glass world". Read: `try/editor` up to `29c335abc`.
 
