@@ -53,6 +53,23 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // runtime/space/age/fleets.js, runtime/warsTold.js, Game/Space/weapons/Picked.jsx.
+  {
+    id: "2026-12-wars-from-above",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "Your fleets at war",
+      items: [
+        "Settlers stay aboard when you put two fleets together or split one. They were lost before.",
+        "Pick the Falling Legion, the Storm Crown or the Hush on the map, and send it into a war straight from its card.",
+        "The Wars page says which of your fleets fight for your army, and how many soldiers they are worth.",
+        "Once a war is over, your fleet says so. It went on fighting a country that was already yours.",
+        "The card of a fleet shows all its words and numbers, with the Events open too.",
+        "Skipping time takes less long when you have many colonies and stations.",
+      ],
+    }],
+  },
   {
     id: "2026-12-clothes-hang-well",
     kind: "minor",
