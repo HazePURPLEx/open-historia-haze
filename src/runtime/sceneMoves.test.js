@@ -59,3 +59,9 @@ test("the maker begins with who is in the scene, as they look, with their names"
   const people = [{ id: "p1", name: "Priya", what: JSON.stringify({ who: "her", npc: "Priya Nair", look: { hair: "bob" } }) }], here = hereNow({ made: people, you: "Rowan Marsh", names: ["Priya Nair", "Ana Lopez"] });
   assert.deepEqual([here.him.name, here.him.npc], ["Rowan Marsh", "Rowan Marsh"]); assert.deepEqual(here.her.map((one) => [one.name, one.npc, one.id]), [["Priya", "Priya Nair", "p1"], ["Ana Lopez", "Ana Lopez", undefined]]); assert.equal(here.her[0].look.hair, "bob"); assert.equal(hereNow().him, null);
 });
+
+test("the women of Rise to Power whose card says how they look have that look, in a game that runs already too, and one he has saved comes first", () => {
+  const eight = { "Imogen Thursfield": ["espresso", 178], "Saskia Lowther-Hale": ["blonde", 171], "Clemency Ashworth": ["#83401f", 157], "Harriet Penrose": ["brown", 180], "Delphine Marchbank": ["#96713f", 173], "Katya Voronova": ["#735a3a", 183], "Ingrid Lindqvist": ["#6e3420", 180], "Livia Marchetti": ["raven", 178] };
+  for (const [name, [hairColour, height]] of Object.entries(eight)) { const [her] = looksOf([], [name], null, agesIn({ circle: { people: [{ name, born: "1990" }] } }, "2023-07-17")); assert.equal(her.look.hairColour, hairColour, name); assert.equal(her.shape.height, height, name); }
+  const own = [{ id: "p1", name: "Delphine Marchbank", what: JSON.stringify({ who: "her", name: "Delphine Marchbank", npc: "Delphine Marchbank", shape: {}, look: { hair: "bob", hairColour: "black" } }) }]; assert.equal(looksOf(own, ["Delphine Marchbank"])[0].look.hair, "bob");
+});
