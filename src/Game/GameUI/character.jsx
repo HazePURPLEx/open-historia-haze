@@ -28,7 +28,7 @@ import { ArchitectWomen, ParagonWomen, WarlordWomen } from "./threeForms.jsx";
 import { ShadowLedgerTab } from "./shadowLedgerTab.jsx";
 import { ParagonsLedgerTab } from "./paragonsLedgerTab.jsx";
 import { homeBeforeUnread, homeOf, personStatRow } from "../../runtime/person.js";
-import { formatGameDateReadable } from "../../runtime/gameDates.js";
+import { compareGameDatesNewestFirst, formatGameDateReadable } from "../../runtime/gameDates.js";
 import { DateInput } from "./dateInput.jsx";
 import { IdentitiesTab } from "./identityTab.jsx";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
@@ -133,7 +133,7 @@ const LINE = {
     ].filter(Boolean).join(" · ");
   },
   injuries: (r) => [r.since && `since ${dayOf(r.since)}`, r.heals && `heals by ${dayOf(r.heals)}`].filter(Boolean).join(" · "),
-  studies: (r) => [r.kind, r.subject, r.year && `year ${r.year}`, r.status, r.started && `since ${dayOf(r.started)}`, r.ends && `until ${dayOf(r.ends)}`].filter(Boolean).join(" · "),
+  studies: (r) => [r.kind, r.subject, r.year && (Number(r.year) ? `year ${r.year}` : r.year), r.status, r.started && `since ${dayOf(r.started)}`, r.ends && `until ${dayOf(r.ends)}`].filter(Boolean).join(" · "),
   jobs: (r, date, fmt = money) => [r.status, r.pay ? `pays ${fmt(r.pay)} a year` : "", r.hours, r.started && `since ${dayOf(r.started)}`].filter(Boolean).join(" · "),
   regular: (r, date, fmt = money) => [`${fmt(r.kind === "income" ? r.amount : -r.amount, { signed: true })} ${regularSaid(r.every)}`, r.from && `from ${dayOf(r.from)}`, r.until && `until ${dayOf(r.until)}`, r.secret ? "secret" : "", r.notes].filter(Boolean).join(" · "),
   identities: (r) => [r.status, r.exposure && `exposure ${r.exposure}`, r.cover, r.knownBy ? `known by ${r.knownBy}` : "known by nobody", r.notes].filter(Boolean).join(" · "),
@@ -588,7 +588,8 @@ export const SheetScreen = ({ which, onClose }) => {
           <RecordList collection="regular" records={sheet.regular} empty="Nothing regular yet. Money that comes in or goes out on its own (a student loan, an allowance, rent, bills, living costs) is paid and charged by every time skip. Add it here, or tell the Advisor." defaults={{ kind: "cost", every: "month" }} {...common} />
           {heading("Money in and out")}
           {sheet.ledger.length === 0 && <div style={soft}>Nothing yet.</div>}
-          {[...sheet.ledger].reverse().slice(0, 60).map((line, index) => {
+          {/* (A skip writes what it paid by kind and not by day: put in the order of the days here.) */}
+          {[...sheet.ledger].reverse().sort((a, b) => compareGameDatesNewestFirst(a.date, b.date)).slice(0, 60).map((line, index) => {
             // A cash line moved a wallet, not the bank: shown as cash.
             const sum = line.cash ? line.cash : line.amount;
             return (

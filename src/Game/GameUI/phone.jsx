@@ -64,6 +64,7 @@ import { cardRoleOf } from "../../runtime/people.js";
 import { birthdaysAhead, businessesOf, nextUp, placesOf, reachablePeople, storiesAboutHim } from "../../runtime/phoneLife.js";
 import { waitingTextOf, withNextDayTexts } from "../../runtime/sceneHer.js";
 import { publicEvents } from "../../runtime/lifeEvents.js";
+import { findHim } from "../Space/findHim.js";
 
 // --- The phone ----------------------------------------------------------------------------------
 const selectGame = (game) => `${String(game?.country ?? "")}\u0000${String(game?.gameDate ?? "")}`;
@@ -90,6 +91,8 @@ const selectKeeper = (world) => String(world?.household?.settings?.recordsKeeper
 export const PhonePanel = ({ full = false, isOpen, onClose, onOpenAdvisor, onOpenSheet = null, rostraOn = true, conversations, events, seen, onSeenThread, newPosts, onPostsSeen, phone, openWith = null }) => {
   const [country, gameDate] = useRuntimeState("game", selectGame).split("\u0000");
   const keeper = useRuntimeState("world", selectKeeper);
+  // (On another world or on his way to one: Maps shows him there.)
+  const up = useRuntimeState("world", (whole) => (whole?.hisSpace?.age?.him ? findHim(whole, gameDate) : null), gameDate);
   const storedSheet = useRuntimeState("world", selectCharacter);
   const personRecord = useRuntimeState("world", selectPersonRecord);
   const countryStats = useRuntimeState("world", selectCountryStats);
@@ -352,7 +355,7 @@ export const PhonePanel = ({ full = false, isOpen, onClose, onOpenAdvisor, onOpe
         {screen === "dating" && <DatingApp phone={phone} adult={(ageOn(sheet.born, gameDate) ?? 0) >= 18} onMatch={(entry) => openText({ author: entry.name, role: entry.job })} onHome={() => setScreen("home")} />}
         {screen === "news" && <NewsApp events={events} about={aboutHim} onShare={(event) => { setSharing(event); setScreen("share"); }} onHome={() => setScreen("home")} />}
         {screen === "share" && sharing && <SharePicker people={reachablePeople(world)} title={sharing.title} onPick={(person) => openText({ author: person.name, role: cardRoleOf(person), draft: `Did you see this? "${sharing.title}"` })} onBack={() => setScreen("news")} />}
-        {screen === "maps" && <MapsApp home={home} today={week[0]?.where || home} places={placesOf(world, { home, today: gameDate })} onHome={() => setScreen("home")} onShow={onClose} />}
+        {screen === "maps" && <MapsApp home={home} today={week[0]?.where || home} places={placesOf(world, { home, today: gameDate })} up={up} onHome={() => setScreen("home")} onShow={onClose} />}
         {screen === "business" && <BusinessApp world={world} player={country} fmt={fmt} onHome={() => setScreen("home")} onOpen={() => (onOpenSheet ? onOpenSheet("business") : openCharacterTab("corporation"))} />}
         {screen === "gifts" && <GiftsApp world={world} fmt={fmt} as={purse.name} fortune={purse.bank} start={openFor.gifts} item={openFor.gift} onGiven={(gift) => void giftSent(gift)} onHome={() => setScreen("home")} />}
         {screen === "shop" && <ShopApp world={shopWorld} date={gameDate} fmt={fmt} as={purse.name} fortune={purse.bank} cash={purse.cash} purse={purse} onGift={(gift) => { setOpenFor({ gift }); setScreen("gifts"); }} onOffer={(offer) => void offered(offer)} onHome={() => setScreen("home")} />}
