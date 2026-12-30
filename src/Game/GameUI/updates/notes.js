@@ -53,6 +53,19 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // The ship is shown once the ground under it stands.
+  {
+    id: "2026-12-ship-on-its-ground",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Your ship stands on the ground",
+      items: [
+        "When you step into your ship where it stands on another world, the ground is all there before you see it. Your ship and the stones around it no longer hang in the air for the first seconds, and the hills are there at once.",
+        "Getting your ship ready can take a few seconds longer for that.",
+      ],
+    }],
+  },
   // The underside of the chin is no longer faded out with the neck
   {
     id: "2027-01-no-hole-under-the-chin",
