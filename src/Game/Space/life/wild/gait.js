@@ -133,7 +133,7 @@ export const createGait = (kind, rows, { on = null, low = 0 } = {}) => {
         if (!high && aloft <= 0) { const most_ = (leg.a + leg.b) * 0.997, flat = Math.hypot(goal.x - from.x, goal.z - from.z), tall = from.y - goal.y; if (Math.hypot(flat, tall) > most_) leg.tight = true, low_ = Math.max(low_, tall - Math.sqrt(Math.max(0, most_ * most_ - flat * flat))); }
         const knee = joint(from, goal, leg.a, leg.b, leg.out); w.setFromUnitVectors(up.copy(leg.upper).normalize(), V().subVectors(knee, from).normalize()); up_.quaternion.copy(p).invert().multiply(w); const mid = V().subVectors(goal, knee).normalize(), t = new Quaternion().setFromUnitVectors(up.copy(leg.lower).normalize(), mid); low.quaternion.copy(w).invert().multiply(t); foot.quaternion.copy(t).invert().multiply(face); if (high) foot.quaternion.multiply(q.setFromAxisAngle(X, 0.35 * high));
       }
-      sunk += (Math.min(0.2 * (home.y - base), low_ ? sunk + low_ : sunk * 0.98) - sunk) * (1 - Math.exp(-14 * dt));
+      sunk += (Math.min(0.3 * (home.y - base), low_ ? sunk + low_ : sunk * 0.98) - sunk) * (1 - Math.exp(-14 * dt));
       more.ends[kind]?.(m, s, how);
     },
   };
