@@ -53,6 +53,18 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // The underside of the chin is no longer faded out with the neck
+  {
+    id: "2027-01-no-hole-under-the-chin",
+    kind: "minor",
+    date: "2027-01-04",
+    banners: [{
+      title: "No hole under the chin",
+      items: [
+        "Seen from below, small women had a hole under the chin, and Sophie had one at any height: the wall or her hair showed through. The skin is whole there now.",
+      ],
+    }],
+  },
   // Game/Space/walk/scene.js, skySkins.js.
   {
     id: "2027-01-space-all-evening",
