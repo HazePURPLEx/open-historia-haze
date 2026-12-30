@@ -53,6 +53,18 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Game/Space/walk/dusk/look.js duskTo.
+  {
+    id: "2027-01-no-flashing-dots",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "No more flashing dots among the Velune",
+      items: [
+        "In the town of the Velune, small black dots with a white glow no longer flash up on houses, floors and lanterns when you look away from the sun.",
+      ],
+    }],
+  },
   // Row of spikes: each on the skin or cloth at its own height.
   {
     id: "2027-01-row-of-spikes",
