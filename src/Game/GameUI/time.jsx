@@ -2163,6 +2163,9 @@ const TimelineHistoryPanel = ({
             return;
         }
 
+        // (One that is wholly in sight already stays where it is: a week of one event was pushed up by an inch, and lost its heading.)
+        const at = scrollAnchorRef.current.getBoundingClientRect(), room = scrollAnchorRef.current.closest("[data-events-scroll]")?.getBoundingClientRect();
+        if (room && at.top >= room.top && at.bottom <= room.bottom) return;
         scrollAnchorRef.current.scrollIntoView({
             behavior: "smooth",
             block: "start",

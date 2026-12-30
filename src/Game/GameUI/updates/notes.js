@@ -53,6 +53,20 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // yourStats.js RISES, plan/WeekPage.jsx, time.jsx, libraryBar.jsx's difficulty tiles, gameLoadingScreen.jsx.
+  {
+    id: "2027-01-the-first-day",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "A better first day",
+      items: [
+        "A part of you that is still at nothing says what it gives as it rises, not that everything is 0% better.",
+        "After a short skip the Events stay at the top, so the heading of your week is no longer pushed out of sight.",
+        "Copy my last week is there once you have a week to copy. The difficulties show how hard they are in bars.",
+      ],
+    }],
+  },
   // The underside of the chin is no longer faded out with the neck
   {
     id: "2027-01-no-hole-under-the-chin",
