@@ -321,8 +321,13 @@ def clothes(k):
     # Overhead: hoops of light that float and slowly turn, and long lengths of silk from rib to rib.
     for x, y_, z, r in ((-2.0, 3.12, 5.0, .62), (-2.0, 3.36, 5.0, .38), (1.35, 3.05, 4.75, .48), (.10, 2.86, 7.3, .40)):
         with k.at((x, 0, z)), k.moving(0, .02): P.hoop(k, (0, y_, 0), r)
-    for z0 in (2.35, 7.65):
-        for q, x in enumerate((-3.0, -1.0, 1.0, 3.0)): b = lin(["#8ed0c8", "#f1ede2"][q % 2]); k.sheet(lambda u, v, x=x: (x + (u - .5) * 1.0, 3.95 - .22 * (np.abs(x) > 2) - .34 * np.sin(np.pi * v) ** .8 + .03 * np.sin(u * TURN * 4), z0 + 2.0 * v), 26, 12, "silk", lambda u, v, b=b: b * (.8 + .25 * np.sin(u * TURN * 4))[:, None], out=(0, -1, 0), small=False)
+    # (Gathered where they are held, wide and deep in the middle, so that they hang soft.)
+    def swag(x, z0, dye, q, long=2.36, wide=1.24, sag=.50):
+        b = lin(dye); fold = lambda u, v: np.sin(u * TURN * 3.5 + q * 2 + .8 * np.sin(v * 3 + q)) + .45 * np.sin(u * TURN * 6.2 + q + 1.4 * v); held = lambda v: np.sin(np.pi * np.clip(v, 0, 1)) ** .55; top = 3.98 - .20 * (abs(x) > 2)
+        for o in (0, .016): k.sheet(lambda u, v, o=o: (x + (u - .5) * wide * (.42 + .58 * held(v)) + .03 * np.sin(v * 5 + q), top - sag * np.sin(np.pi * v) ** .9 * (1 - .30 * np.abs(2 * u - 1) ** 2.2) + fold(u, v) * (.040 - .018 * held(v)) + o, z0 + long * v), 36, 16, "velvet", lambda u, v: b * (.88 + .10 * fold(u, v))[:, None], out=(0, 1 if o else -1, 0), small=bool(o))
+        for v in (.01, .99): k.tube([(x - wide * .25, top + .02, z0 + long * v), (x + wide * .25, top + .02, z0 + long * v)], .017, "gold", GOLD, 8, 1)
+    for z0 in (2.12, 7.32):
+        for q, x in enumerate((-3.0, -1.0, 1.0, 3.0)): swag(x, z0, ["#7cc6be", "#f1ede2"][q % 2], q + z0)
 
 
 SHOPS = dict(food=dict(make=food, counter=dict(at=(0.6, 6.75), turn=0.0), lamps=[dict(at=(-2.35, 2.62, 6.95), power=26), dict(at=(-.45, 2.58, 6.95), power=30), dict(at=(1.45, 2.64, 6.95), power=26), dict(at=(-2.55, 2.85, 4.15), power=34), dict(at=(.35, 2.78, 4.35), power=34)]),

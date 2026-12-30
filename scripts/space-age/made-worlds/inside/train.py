@@ -76,8 +76,8 @@ def seat(k, e, z, dye=TEAL):
         # (Towards the aisle is -x here.)
         def shell(u, v, o=0.0):
             a = (u - .5) * 2; q = v * 3; x = np.interp(q, [0, .8, 1.6, 2.0, 2.4, 3.0], [-.60, -.50, -.22, -.12, -.075, -.02]); y = np.interp(q, [0, .8, 1.6, 2.0, 2.4, 3.0], [.425, .43, .42, .50, .70, .99]); w = np.interp(q, [0, .08, .3, 1.6, 2.3, 2.65, 2.85, 2.95, 3.0], [.15, .20, .255, .27, .275, .25, .205, .15, .06]); lift = np.abs(a) ** 2.6 * np.interp(q, [0, .6, 1.8, 3], [.02, .07, .13, .03]); lean = np.abs(a) ** 2.6 * np.interp(q, [0, 1.2, 2.2, 3], [0, .02, .13, .05]); return x - lean - o * .6, y + lift + o * (q < 1.8), a * w
-        k.sheet(lambda u, v: shell(u, v ** .9, .0), 16, 26, "pearl", PEARL, out=(.3, -1, 0), small=True)
-        ribs = lambda u, v: .030 + .012 * np.abs(np.sin(u * np.pi * 7)) ** .6 * np.clip(v * 6, 0, 1); k.sheet(lambda u, v: (lambda p: (p[0], p[1], p[2]))(shell(.04 + .92 * u, .02 + .965 * v ** .9, ribs(u, v))), 42, 20, "velvet", dye, out=(-.6, 1, 0), small=True)
+        k.sheet(lambda u, v: shell(u, v ** .9, .0), 16, 26, "matte", PEARL, out=(.3, -1, 0), small=True)
+        ribs = lambda u, v: .030 + .012 * np.abs(np.sin(u * np.pi * 7)) ** .6 * np.clip(v * 6, 0, 1); k.sheet(lambda u, v: (lambda p: (p[0], p[1], p[2]))(shell(.04 + .92 * u, .02 + .965 * v ** .9, ribs(u, v))), 42, 20, "hide", dye, out=(-.6, 1, 0), small=True)
         k.tube([tuple(float(c[0]) for c in shell(np.array([a]), np.array([b]), .012)) for a, b in [(0, q) for q in arc(22)] + [(q, 1) for q in arc(6)][1:-1] + [(1, 1 - q) for q in arc(22)] + [(1 - q, 0) for q in arc(6)][1:-1]], .010, "gold", GOLD, 5, 40, shut=True)
         k.ball((-.26, .36, 0), [.16, .05, .13], "pearl", PEARL, 14, 6); k.tube([(-.24, .345, 0), (-.05, .32, 0), (.16, .34, 0)], .045, "pearl", PEARL, 9, 6); k.sheet(lambda u, v: (-.26 + np.cos(u * TURN) * .13 * v, .306, np.sin(u * TURN) * .10 * v), 16, 1, "glow", lin(SEA, 3.0), out=(0, -1, 0))
 
@@ -136,6 +136,10 @@ def _carriage(k, head):
         for a, b in spans:
             many = int((b - a - .5) / .66)
             for i in range(many): seat(k, e, (a + b) / 2 + (i - (many - 1) / 2) * .66, TEAL if (i + (e > 0)) % 4 else "#c9824a")
+            # (Under the windows a line of light: from the street it falls on the seats' white backs.)
+            k.sheet(lambda u, v, a=a, b=b: (e * (1.875 - .035 * v), FLOOR + .479, a + .06 + (b - a - .12) * u), 1, 1, "glow", lin("#ffe6c0", 6.0), out=(0, 1, 0))
+            # And outside one of the sea's colour, from door to door.
+            k.part = "front"; k.sheet(lambda u, v, a=a, b=b: skin(e * (.655 + .0055 * (v - .5) * 2), a + .10 + (b - a - .20) * u, -.010 * np.sin(np.pi * np.clip(v, .001, .999)) ** .5), 24, 4, "glow", lin(SEA, 5.5), away=(0, 1.8, (a + b) / 2)); k.part = "room"
         # Over the seats a rail of gold from which rings hang by nothing.
         k.tube([(e * 1.02, 2.93, z0 + .3), (e * 1.02, 2.93, END - .4)], .014, "gold", GOLD, 7, 1)
         for z in np.arange(z0 + 1.0, END - .8, .74):
@@ -165,6 +169,7 @@ def nose(k):
     for e in (-1, 1):
         k.part = "front"; k.sheet(lambda u, v: skin(e * (T + (1 - T) * v), NOSE - LONG * .985 * u, 0, True), k.less(30, 8), 16, "pearl", PEARL, away=(0, 1.3, NOSE - 1.5), small=False)
         for t, w, mat, dye in ((.812, .010, "glow", lin(SEA, 5.5)), (.792, .004, "gold", GOLD)): k.sheet(lambda u, v, t=t, w=w: skin(e * (t - (t - .62) * u ** 2.4 + w * (v - .5) * 2), NOSE - LONG * .97 * u, -.012 * np.sin(np.pi * np.clip(v, .001, .999)) ** .5, True), 40, 4, mat, dye, away=(0, 1.3, NOSE - 1.5), small=mat == "glow")
+        k.sheet(lambda u, v: skin(e * (.655 + .010 * u + .0055 * (v - .5) * 2), NOSE - LONG * .64 * u, -.010 * np.sin(np.pi * np.clip(v, .001, .999)) ** .5, True), 40, 4, "glow", lin(SEA, 5.5), away=(0, 1.3, NOSE - 1.5))
         # (Its eyes: two thin bows of white light.)
         k.sheet(lambda u, v: skin(e * (.665 + .012 * (v - .5) * 2 * np.sin(np.pi * np.clip(u, .001, .999)) ** .5), NOSE - LONG * (.62 + .30 * u), -.012, True), 24, 2, "glow", lin("#fff6e4", 9.0), away=(0, 1.3, NOSE - 1.5))
         k.part = "room"; k.sheet(lambda u, v: skin(e * (T + (.80 - T) * v), NOSE - LONG * .985 * u, .12, True), k.less(30, 8), 6, "shell", PEARL, out=(-e, 0, .4), small=False)

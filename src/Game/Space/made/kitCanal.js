@@ -2,6 +2,7 @@
 // Water between two banks, a train beside it, gardens, houses of two storeys with lit shops, and the towers behind them: dark glass drawn round with light, round ones with a ledge for each storey, bullets of glass
 // held by white loops, terraces with gardens. Lengths in metres; towers are 1 high and 1 wide to each side. A bank runs along z; what stands in a row looks to -z. worlds/liss-city.js puts it together and says where light falls.
 import { hash, mix } from "./noise.js";
+import { along } from "./inside/stops.js";
 import { leafy, onLeaf } from "./leaves.js";
 import { venueShapes } from "./doings/liss/fronts.js";
 import { blend, createNet, OF } from "./net.js";
@@ -72,6 +73,8 @@ const ware = (n, sort, x, y, z, r, h, dye, luck, fine) => {
 };
 /** A dress on a stand behind the glass. */
 const figure = (n, x, z, dye, fine) => { n.lathe([[0.02, 0.24], [0.05, 0.22], [0.06, 0.03], [0.5, 0.025]], less(10, fine, 5), BRONZE, OF.metal, { x, z }); n.lathe([[0.35, 0.40], [0.7, 0.29], [1.05, 0.17], [1.2, 0.15], [1.38, 0.19], [1.5, 0.17], [1.56, 0.07], [1.62, 0.05], [1.66, 0.01]], less(16, fine, 6), dye, OF.cloth, { x, z, ruffle: (a, v) => 1 + 0.10 * (1 - v) ** 2 * Math.sin(a * 7) }); };
+/** What stops him at a house of the street: its columns; and at one with its own plain shop the glass on both sides of the door, the walls, the shelves at the back and both counters. */
+const COLUMNS = [-9.2, -3.1, 3.1, 9.2].map((x) => [x, 0.1, 0.28]), WALLED = [...COLUMNS, ...along(-9.8, 1.85, -1.3, 1.85, 0.2, 0.3), ...along(1.3, 1.85, 9.8, 1.85, 0.2, 0.3), ...along(-10.1, 2, -10.1, 8.4), ...along(10.1, 2, 10.1, 8.4), ...along(-9.6, 7.9, 9.6, 7.9, 0.34), ...along(-6.9, 3.85, -4.1, 3.85, 0.45), ...along(3.8, 3.85, 6.6, 3.85, 0.45)];
 /** A house of the street, 20 wide and 22 deep, two storeys, its front at z 0 looking to -z: shops behind glass one can look into, a balcony with a white lip and light under it, a garden on the roof. `sort` 0 to 3: what they sell. `shops`: two shops of inside/ stand in it. */
 const house = ({ sort = 0, seed = 1, own = false, shops = false } = {}) => (fine) => {
   const n = createNet(), G = 4.9, T = 9.6, inside = ["#8a6a48", "#2f5a5e", "#6b5a78", "#7a7468"][sort], sign = [WARM, GLOW, "#ff8f6a", SOFT][sort], lip = (y, out, thick, round = less(6, fine, 2)) => { n.sheet((u, v) => { const a = v * Math.PI; return [mix(-10, 10, u), y + 0.5 * thick - Math.cos(a) * thick * 0.5, -out - Math.sin(a) * thick * 0.7]; }, 1, round, PEARL, OF.shell, { flip: false, face: (u, v) => { const a = v * Math.PI; return [0, -Math.cos(a), -Math.sin(a)]; } }); };
@@ -191,9 +194,9 @@ const HIGH = [260, 900, 2600, 30000], LONG = [110, 420, 1700, 6000], mid = [45, 
 /** As kitLiss.js has them; the last says that it is water and shows what stands above it. */
 export const canalShapes = () => ({
   bankwest: [bankWest, LONG, true, 0], bankeast: [bankEast, LONG, true, 0], bed4: [bed, [1700, 6000], true, 0], bedend: [bedend, [900], false, 0], canal: [canal, [6000], false, 0, true], arch: [arch, LONG, true, sides], car0: [train(true), [150, 700, 6000], true, 0], car1: [train(false), [150, 700, 6000], true, 0], portal: [portal, LONG, true, 0], shell: [shell, LONG, true, 0],
-  house0: [house({ sort: 0, seed: 3 }), [70, 260, 1600, 5000], true, 0], house1: [house({ sort: 1, seed: 7 }), [70, 260, 1600, 5000], true, 0], house2: [house({ sort: 2, seed: 11 }), [70, 260, 1600, 5000], true, 0], house3: [house({ sort: 3, seed: 5 }), [70, 260, 1600, 5000], true, 0],
+  house0: [house({ sort: 0, seed: 3 }), [70, 260, 1600, 5000], true, WALLED], house1: [house({ sort: 1, seed: 7 }), [70, 260, 1600, 5000], true, WALLED], house2: [house({ sort: 2, seed: 11 }), [70, 260, 1600, 5000], true, WALLED], house3: [house({ sort: 3, seed: 5 }), [70, 260, 1600, 5000], true, WALLED],
   gable0: [gable(1), [70, 260, 1600, 5000], true, 0], gable1: [gable(-1), [70, 260, 1600, 5000], true, 0],
-  house4: [house({ own: true, seed: 9 }), [70, 260, 1600, 5000], true, 0], house5: [house({ shops: true, seed: 4 }), [70, 260, 1600, 5000], true, 0], ...venueShapes(),
+  house4: [house({ own: true, seed: 9 }), [70, 260, 1600, 5000], true, COLUMNS], house5: [house({ shops: true, seed: 4 }), [70, 260, 1600, 5000], true, COLUMNS], ...venueShapes(),
   tree0: [parasol({ seed: 1 }), [40, 150, 900], true, 0.3], tree1: [weeper({ seed: 4 }), [40, 150, 900], true, 0.3], tree2: [parasol({ seed: 7, stems: 4 }), [40, 150, 900], true, 0.3], tree3: [silver({ seed: 3 }), [40, 150, 900], true, 0.2], green0: [green({ seed: 1 }), green_, true, 0], green1: [green({ seed: 6 }), green_, true, 0], garden0: [garden({ seed: 1 }), [45, 150, 700, 3000], true, 4.25], garden1: [garden({ seed: 4 }), [45, 150, 700, 3000], true, 4.25], pot0: [garden({ r: 2.1, seed: 2, many: [9, 3, 5] }), [45, 150, 700], true, 2.25], rear: [rear, [70, 260, 1600, 5000], true, 0], lantern: [lantern, mid, false, 0], mast: [mast, mid, true, 0.2],
   slab0: [slab(), HIGH, true, 0], slab1: [slab({ deep: 0.85, crown: 0.22, bend: 1.8, seed: 5 }), HIGH, true, 0], slab2: [slab({ deep: 0.6, crown: 0.0, slot: false, seed: 2 }), HIGH, true, 0], round0: [round(), HIGH, true, 0], round1: [round({ storeys: 52, waist: -0.05, top: 0.6, seed: 4 }), HIGH, true, 0], bullet0: [bullet(), HIGH, true, 0], bullet1: [bullet({ slim: 0.95, seed: 3, gardens: 7 }), HIGH, true, 0], swing: [swing, HIGH, true, 0],
 });
