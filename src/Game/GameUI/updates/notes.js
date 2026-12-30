@@ -53,6 +53,18 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // tools/scene-maker-heads/made/recipes.json: woman-36-east-asian-243, 242, 244, woman-43-white-230, and five more (docs/integration/heads/nine-faces-mended.md).
+  {
+    id: "2026-12-three-faces-mended",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Three more faces in the Editor are mended",
+      items: [
+        "Veronica, Xiulan and Rukmini no longer have a small dark crack beside the nose. They are still themselves, with a slightly different nose.",
+      ],
+    }],
+  },
   // Game/Space/walk/walk.css, fly/battle/battle.css.
   {
     id: "2027-01-keys-out-of-the-way",
