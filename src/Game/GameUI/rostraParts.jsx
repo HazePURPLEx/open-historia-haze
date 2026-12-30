@@ -302,7 +302,7 @@ export const PollCard = ({ poll }) => {
       <div style={{ alignItems: "center", color: INK_FAINT, display: "flex", fontSize: "0.78rem", gap: "0.5rem", justifyContent: "space-between", marginTop: "0.45rem" }}>
         {results ? (
           <>
-            <span>{votes ? `${votes} votes` : ""}</span>
+            <span>{votes ? `${votes} vote${votes === "1" ? "" : "s"}` : ""}</span>
             <span>Final results</span>
           </>
         ) : (

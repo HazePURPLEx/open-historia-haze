@@ -204,7 +204,7 @@ const drawTag = (g, whole, text, { box }, lift = 0) => {
 // Gives those turns as views, each with where its names and marks are: `named`, `homeAt`, `netAt`; the first is `view`'s own, which has them too.
 const STICKS_OUT = 90;
 export const paint = (g, model, view, state) => {
-  const { part = "", land, pick, hover, coloured = null, hurt = NONE, wars = false, him = null, places = [], scene = null, ground = false, taken = NONE, recolour = NONE, beside = NOBODY_ELSE, pulse = null, strong = null, wired = null, redraw, lift = 1, phone = false, off = [], pointer = null, noNames = false, names = (name) => name } = state;
+  const { part = "", land, pick, hover, coloured = null, hurt = NONE, wars = false, him = null, places = [], scene = null, ground = false, taken = NONE, recolour = NONE, beside = NOBODY_ELSE, pulse = null, strong = null, wired = null, redraw, lift = 1, phone = false, off = [], bars = [], pointer = null, noNames = false, names = (name) => name } = state;
   const far = view.k < FAR_SCALE, whole = !ground && view.k < WHOLE_SCALE, px = 1 / view.k, k = view.k * view.ratio;
   g.setTransform(1, 0, 0, 1, 0, 0);
   // (`ground`: the Atlas is under it, with a sea of its own.)
@@ -341,6 +341,11 @@ export const paint = (g, model, view, state) => {
       // (Where he is standing on it, it goes just above him. A little smaller than the room it has, so that it stays inside its borders, but where it would be too small to read.)
       const down = him && !ground && (view.k > PROVINCE_LINES || open) ? (him.y - y) * view.k : NaN, over = down > -16 && down < 24 && Math.abs(him.x - x) * view.k < Math.min(half * view.k, 60) + 6 ? 24 - down : 0;
       const how = { most: 26, least: 9.5, weight: 700, shade: !open || country === open ? 0.95 : globe ? 0.65 : ground ? 0.35 : 0.95 - quiet * 0.6, edge: ground || (Boolean(shade) && !open), taken: spaces, lift: over };
+      // (Under a bar of the game it goes lower, clear of it, while that is still on its own land.)
+      const [nameX, nameY] = put(x, y), under = bars.filter(([l, , r]) => nameX > l - 40 && nameX < r + 40);
+      let lower = 0;
+      for (const [, t, , b] of [...under].sort((one, two) => one[1] - two[1])) if (nameY + lower > t - 14 && nameY + lower < b + 14) lower = b + 18 - nameY;
+      if (lower > 0 && lower < 90 && isIn(country, ...spotOn(view, nameX, nameY + lower))) how.lift = -lower;
       if (noNames || (!(!ground && drawName(g, view, text, [x, y, half * 0.86], how)) && !drawName(g, view, text, [x, y, half], how))) unnamed.add(country);
       else if (spaces.length > had) carried.set(country.name, spaces.at(-1));
     }
