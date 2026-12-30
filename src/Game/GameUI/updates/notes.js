@@ -56,7 +56,7 @@ const NEW_UPDATES = [
   {
     id: "2026-12-starting-and-editing-a-game",
     kind: "minor",
-    date: "2027-01-03",
+    date: "2026-12-30",
     banners: [
       {
         title: "Starting and editing a game",
