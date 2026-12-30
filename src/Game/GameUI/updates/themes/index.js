@@ -62,6 +62,7 @@ import { ONE_MAP_CHROME } from "./oneMapChrome.js";
 import { ARCHITECTS_WEB_CHROME } from "./architectsWebChrome.js";
 import { CLEAR_VIEW_CHROME } from "./clearViewChrome.js";
 import { SIX_WEAPONS_CHROME } from "./sixWeaponsChrome.js";
+import { HARD_POINTS_CHROME } from "./hardPointsChrome.js";
 import { SPACE_AGE_CHROME } from "./spaceAgeChrome.js";
 import { SPACE_BATTLE_CHROME } from "./spaceBattleChrome.js";
 import { THE_NET_CHROME } from "./theNetChrome.js";
@@ -79,6 +80,7 @@ const PLANETS_CHROME = { button: { background: "#d6a54b", border: "1px solid #d6
 export const THEMES = Object.freeze({
   clearView: { Page: lazy(() => import("./ClearView.jsx")), chrome: CLEAR_VIEW_CHROME },
   spaceBattle: { Page: lazy(() => import("./SpaceBattle.jsx")), chrome: SPACE_BATTLE_CHROME },
+  hardPoints: { Page: lazy(() => import("./HardPoints.jsx")), chrome: HARD_POINTS_CHROME },
   sixWeapons: { Page: lazy(() => import("./SixWeapons.jsx")), chrome: SIX_WEAPONS_CHROME },
   spaceAge: { Page: lazy(() => import("./SpaceAge.jsx")), chrome: SPACE_AGE_CHROME },
   theNet: { Page: lazy(() => import("./TheNet.jsx")), chrome: THE_NET_CHROME },

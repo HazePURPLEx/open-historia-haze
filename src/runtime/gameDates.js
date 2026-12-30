@@ -74,6 +74,10 @@ export const parseGameDate = (value) => {
 
 export const isGameDate = (value) => parseGameDate(value) !== null;
 
+// Whether an editor may keep `value` as the date, `was` being the one it holds now: a day on the calendar, or what was
+// there already, so that an old odd date never holds up another change (GitHub report 327: 31 February was kept, and play began on 2 March).
+export const canKeepGameDate = (value, was = "") => isGameDate(value) || text(value) === text(was);
+
 // Canonical text: four-digit year (more when needed), leading minus for BC.
 export const formatGameDate = (parts) => {
   if (!parts) return "";
