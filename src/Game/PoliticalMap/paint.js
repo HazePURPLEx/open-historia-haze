@@ -357,11 +357,14 @@ export const paint = (g, model, view, state) => {
       g.font = `700 11px ${FONT}`;
       const wide = g.measureText(text).width, much = view.ball ? insideRim(view, x - wide / 2 - 6, y, wide / 2) : 1;
       if (unnamed.has(his) && far && much > 0.25 && !noNames) {
+        // (On its left where that is free, or else on the right, on itself, under it or over it: "Kenya" stood across the name of South Sudan.)
+        const middle = (left + right) / 2, boxAt = ([at, down]) => [at - wide / 2 - 3, down - 9, at + wide / 2 + 3, down + 7], spots = [[x - wide / 2 - 6, y + 2], [right + wide / 2 + 6, (y + low) / 2], [middle, (y + low) / 2], [middle, low + 11], [middle, y - 9]];
+        const [nameX, nameY] = spots.find((one) => { const its = boxAt(one); return its[0] > 0 && its[2] < view.width && spaces.every((other) => its[0] >= other[2] || its[2] <= other[0] || its[1] >= other[3] || its[3] <= other[1]); }) || spots[0], its = boxAt([nameX, nameY]);
         g.globalAlpha = much;
-        g.lineWidth = 3; g.strokeStyle = "rgba(16,22,27,.85)"; g.strokeText(text, x - wide / 2 - 6, y + 2); g.fillStyle = "#fff"; g.fillText(text, x - wide / 2 - 6, y + 2); g.globalAlpha = 1;
+        g.lineWidth = 3; g.strokeStyle = "rgba(16,22,27,.85)"; g.strokeText(text, nameX, nameY); g.fillStyle = "#fff"; g.fillText(text, nameX, nameY); g.globalAlpha = 1;
         unnamed.delete(his);
-        spaces.push([x - wide - 9, y - 7, x - 3, y + 9]);
-        view.homeAt = [Math.min(x - wide - 12, left - 8), y - 10, Math.max(x, right) + 8, low + 8];
+        spaces.push(its);
+        view.homeAt = [Math.min(its[0], left - 8), Math.min(its[1], y - 10), Math.max(its[2], right + 8), Math.max(its[3], low + 8)];
       } else view.homeAt = [left - 10, y - 10, right + 10, low + 10];
     }
     // (The picked one's name first, then the ones with the most room: a name that would run into one of those is left for the pointer to tell.)
