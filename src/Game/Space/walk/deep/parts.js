@@ -106,10 +106,11 @@ const ground = (b) => {
   for (let n = 0; n <= 14; n += 1) { const a = from + (n / 14) * all, foot = rail(a, -0.1), knee = rail(a + 0.01, 0.42); tube(b, [[...foot, 0.15], [...rail(a, 0.08), 0.095], [...knee, 0.065]], skin, MAUVE, { sides: 9, many: 3 }); for (const s of [-1, 1]) tube(b, [[...knee, 0.066], [...rail(a + s * 0.045, 0.72), 0.05], [...rail(a + s * 0.10, 1.06), 0.055]], skin, MAUVE, { sides: 8, many: 4 }); if (n % 2) { const [x, y, w] = rail(a, 0.66); b.lathe(x, w, [[y - 0.10, 0.004], [y - 0.07, 0.045], [y, 0.066], [y + 0.07, 0.045], [y + 0.10, 0.004]], KIND.lamp, LIGHT, { sides: 12 }); } }
   return b;
 };
-/** The whole city but its trees and homes: { shapes, lamps, lights }. */
-export const cityParts = () => {
-  const b = builder(), lamps = [], lights = []; ground(b); hall(b); for (const { x, z, turn, s } of STALKS) lamps.push({ x: x + Math.sin(turn) * 1.08 * s, y: (TALL - 1.1) * s, z: z - Math.cos(turn) * 1.08 * s, tint: LIGHT, power: 26, reach: 14, pool: 7, bright: 0.11 }); const { flesh, b: rest, lights: own } = tree({ roots: 8, foot: 23, hall: 14.5, waist: 7.4, tall: 60, thick: 1.95, seed: 1, cell: 0.6, soft: 0.8, off: 0.5, homes: [[0.35, 27, 27, 10.2], [2.55, 25, 35.5, 8.4], [4.25, 28, 22.5, 9.2], [5.45, 22, 44, 6.4], [1.45, 21.5, 48, 5.6]] });
+/** The whole city but its trees and homes: { shapes, lamps, lights }. `cell`: how finely the great tree's skin is worked out, in metres. */
+export const cityInSteps = function* (cell = 0.6) {
+  const b = builder(), lamps = [], lights = []; ground(b); yield; hall(b); yield; for (const { x, z, turn, s } of STALKS) lamps.push({ x: x + Math.sin(turn) * 1.08 * s, y: (TALL - 1.1) * s, z: z - Math.cos(turn) * 1.08 * s, tint: LIGHT, power: 26, reach: 14, pool: 7, bright: 0.11 }); const { flesh, b: rest, lights: own } = tree({ roots: 8, foot: 23, hall: 14.5, waist: 7.4, tall: 60, thick: 1.95, seed: 1, cell, soft: 0.8, off: 0.5, homes: [[0.35, 27, 27, 10.2], [2.55, 25, 35.5, 8.4], [4.25, 28, 22.5, 9.2], [5.45, 22, 44, 6.4], [1.45, 21.5, 48, 5.6]] });
   lights.push(...own); lamps.push({ x: 0, y: 9.4, z: 0, tint: LIGHT, power: 420, reach: 30, pool: 19, bright: 0.16 }, { x: 0, y: 3.4, z: -3.2, tint: LIGHT, power: 30, reach: 11, pool: 5, bright: 0.10 }); for (const { x, z } of TREES) lamps.push({ x, y: 4.6, z, tint: LIGHT, power: 95, reach: 19, pool: 10, bright: 0.13 });
-  return { shapes: [b.done(), flesh.done(skin, MAUVE), rest.done()], lamps, lights };
+  yield; const skin_ = flesh.done(skin, MAUVE); yield; return { shapes: [b.done(), skin_, rest.done()], lamps, lights };
 };
+export const cityParts = () => { const work = cityInSteps(); for (;;) { const now = work.next(); if (now.done) return now.value; } };
 export { HALL, PALE };

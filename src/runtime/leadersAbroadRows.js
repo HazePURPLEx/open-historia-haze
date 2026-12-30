@@ -295,3 +295,5 @@ const ROWS = [
   ["Yemen", HEAD, "Khaled Bahah", ["2026-01-15", "Shaea al-Zindani"]],
 ];
 export const ABROAD = Object.freeze(ROWS.map(([country, office, was, ...rows]) => ({ country, office, was, rows: rows.map(([date, name, party = ""]) => ({ date, name, party })) })));
+// Who leads their country by an office of their party's, whoever is its head of state: who did on 1 January 2016, and who took over from them.
+export const BY_PARTY = Object.freeze({ "North Korea": [["2016-01-01", "Kim Jong Un"]], Vietnam: [["2016-01-01", "Nguyen Phu Trong"], ["2024-08-03", "To Lam"]] });
