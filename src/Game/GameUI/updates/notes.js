@@ -53,6 +53,22 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // In a narrow window the buttons at the top lay over the speed, and the box of a job over the clock.
+  {
+    id: "2027-01-flying-on-a-phone",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Flying on a phone: nothing lies over the speed",
+        items: [
+          "In a narrow window or on a phone, the Map button no longer covers how fast and how high you fly.",
+          "The box with a job begins below the clock now, so the pause button is free.",
+          "On a touch screen the buttons at the top no longer name keys, which leaves more of the picture to see.",
+        ],
+      },
+    ],
+  },
   // GameUI/power/WarsTab.jsx, WarGlance.jsx, WarPart.jsx; runtime/warGlance.js; PoliticalMap/warScene.js, WarBox.jsx
   {
     id: "2027-01-wars-at-one-look",
