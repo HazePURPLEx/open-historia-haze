@@ -966,8 +966,8 @@ const MessageBubble = ({ msg, onRetry, compact = false, showTime = true }) => {
         )}
 
         {!isPlayer && showTime && msg.time && (
-            <span style={{ fontSize: ".63rem", color: "rgba(255,255,255,.27)", marginTop: ".28rem", display: "block" }}>
-            {formatGameDateReadable(msg.time, "MMM D, YYYY") || msg.time}
+            <span style={{ fontSize: ".75rem", color: "rgba(255,255,255,.55)", marginTop: ".28rem", display: "block" }}>
+            {formatGameDateReadable(msg.time, "D MMM YYYY") || msg.time}
             </span>
         )}
         </div>
@@ -2932,15 +2932,9 @@ const formatChatDateLabel = (value) => {
     const raw = String(value ?? "").trim();
     if (!raw) return "";
 
-    const parts = parseGameDate(raw);
-    // Years before 1000 (BC included) go through the game-date formatter: the
-    // locale formatter has no era unless asked and Date reads 0-99 as 1900+.
-    if (parts && parts.year < 1000) return formatGameDateReadable(raw, "MMMM D, YYYY");
-    // Bare YYYY-MM-DD parses as UTC in browsers, which can shift a displayed day in
-    // some time zones. Noon-local keeps an in-game calendar date exactly on that day.
-    const parsed = parts
-        ? new Date(parts.year, parts.month - 1, parts.day, 12, 0, 0)
-        : new Date(raw);
+    // A game date is written as everywhere in the game (BC included).
+    if (parseGameDate(raw)) return formatGameDateReadable(raw, "D MMMM YYYY");
+    const parsed = new Date(raw);
 
     return Number.isNaN(parsed.getTime())
         ? raw

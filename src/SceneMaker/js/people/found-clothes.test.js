@@ -1,6 +1,6 @@
 // Clothes from found models: who may be put in them by chance (nobody), and how they lie over and under others (layers.js overBelt, intoCuff).
 import assert from "node:assert/strict"; import test from "node:test";
-import { Tie } from "./figure.js"; import { underHood } from "./wear.js"; import { anybody } from "./anybody.js"; import { belowCuff, calmed, closer, hanging, intoCuff, overBelt, pairUp, weighed, wholePieces } from "./layers.js"; import { WARDROBE } from "./names.js"; import { PORTRAIT_WARDROBE } from "../page/portrait.js";
+import { Tie } from "./figure.js"; import { underHood } from "./wear.js"; import { anybody } from "./anybody.js"; import { belowCuff, calmed, closer, hanging, intoCuff, overBelt, pairUp, weighed, wholePieces, slitShut } from "./layers.js"; import { WARDROBE } from "./names.js"; import { PORTRAIT_WARDROBE } from "../page/portrait.js";
 
 const painted = ["him", "her"].flatMap((who) => Object.entries(WARDROBE[who]).flatMap(([kind, rows]) => rows.filter((r) => r.painted).map((r) => [who, kind, r.key])));
 test("only the player puts them on somebody: not a name, not a portrait, not an AI", () => {
@@ -84,4 +84,12 @@ test("the edge of a belly does not draw itself on the skirt that hangs over it, 
   const out = tube(rows, round, (k, a) => { const b = a + .3 * Math.sin(a * 12); return [Math.sin(b), 0, Math.cos(b)]; }), nor = out.slice(), crease = 30 * round; for (let i = crease; i < crease + round; i += 1) { nor[i * 3 + 1] = -.7; for (const e of [0, 2]) nor[i * 3 + e] *= .714; }
   const calm = (plain) => { const N = nor.slice(); Tie.prototype.calm.call({ n }, pos, N, out, Uint32Array.from(tri), .85, plain); return N; }, folded = calm(false), smooth = calm(true), across = (N, k) => { let m = 0; for (let j = 0; j < round; j += 1) { const a = j / round * 2 * Math.PI, o = (k * round + j) * 3; m = Math.max(m, Math.abs(N[o] * Math.cos(a) - N[o + 2] * Math.sin(a))); } return m; };
   assert.ok(Math.abs(folded[crease * 3 + 1]) < .2, "the crease is gone"); assert.ok(across(folded, 20) > .25, "its folds are not"); assert.ok(across(smooth, 20) < .12, "but a plain one has none"); for (let i = 0; i < round * 3; i += 1) assert.equal(folded[i], nor[i]); for (let i = (rows - 3) * round * 3; i < n * 3; i += 1) assert.equal(folded[i], nor[i]);
+});
+
+test("the slit of a long coat closes, one edge past the other, and what is above it and behind stays", () => {
+  // a front from the hem at .4 to .9, open from .8 down, wider and wider, and a back
+  const front = [], back = []; for (let y = .4; y < .901; y += .02) for (let k = 0; k <= 10; k++) for (const s of [-1, 1]) { const gap = Math.max(0, .8 - y) * .17; front.push(s * (gap + (.2 - gap) * k / 10), y, .15 - .01 * k); back.push(s * .02 * k, y, -.15); }
+  const rest = Float32Array.from([...front, ...back]), pos = rest.slice(); slitShut(rest, pos, 0, .95);
+  for (let i = 0; i < rest.length; i += 3) { const y = rest[i + 1], moved = Math.hypot(pos[i] - rest[i], pos[i + 1] - y, pos[i + 2] - rest[i + 2]); if (rest[i + 2] < 0 || y > .88) assert.ok(moved < 1e-6, `${y}`); if (rest[i + 2] > 0 && y < .7 && Math.abs(rest[i]) > .199) assert.ok(moved < .002, "its side seam moved"); }
+  for (let i = 0; i < 26; i++) { const o = i * 22 * 3, y = rest[o + 1]; if (y > .74) continue; assert.ok(pos[o] > 0 && pos[o + 3] < 0, `still open at ${y}`); assert.ok(pos[o + 5] > pos[o + 2] + .005, "the left edge isn't in front"); }
 });

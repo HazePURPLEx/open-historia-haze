@@ -16,11 +16,12 @@ const same = (a, b) => text(a, 200).toLowerCase() === text(b, 200).toLowerCase()
 // How it is said, in his schedule and his plans: "Cock Tavern, London". (`town`: the town it is in.)
 export const placeSaid = ({ name }, town) => [text(name), text(town, 38)].filter(Boolean).join(", ");
 const PIN = GONE, SAME_SPOT = 0.0005;
-/** Whether he is at this one, that day. (Two of a chain in one town have one name: the pin says which.) */
-export const isThere = (world, place, town, date) => {
-  const now = earthNow(world, date), pin = (world?.character?.places || []).find((one) => one.id === PIN);
-  return Boolean(now?.went) && same(now.where, placeSaid(place, town)) && Boolean(pin) && Math.abs(pin.lng - place.lng) < SAME_SPOT && Math.abs(pin.lat - place.lat) < SAME_SPOT;
+/** Which of these he is at, that day, if any. (Two of a chain in one town have one name: the pin says which. A town has thousands: where he is gets worked out once.) */
+export const thereOf = (world, places, town, date) => {
+  const pin = (world?.character?.places || []).find((one) => one.id === PIN), now = pin && places.length ? earthNow(world, date) : null;
+  return now?.went ? places.find((place) => same(now.where, placeSaid(place, town)) && Math.abs(pin.lng - place.lng) < SAME_SPOT && Math.abs(pin.lat - place.lat) < SAME_SPOT) : undefined;
 };
+export const isThere = (world, place, town, date) => Boolean(thereOf(world, [place], town, date));
 /** He goes there. `stay` as goOnEarth.js has it: a day, unless he says. { world, on } or { world, problem }. */
 export const withHimAt = (world, place, { town = "", stay = 1 } = {}, { date }) => {
   const where = placeSaid(place, town), gone = withHimGoing(world, { where, stay }, { date }); if (gone.problem) return gone;
