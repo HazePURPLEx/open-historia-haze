@@ -7,7 +7,7 @@ import React, { useMemo, useState } from "react";
 import { askAdvisor } from "../../runtime/quickCommands.js";
 import { partsOf } from "../../runtime/hisPart.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
-import { formatGameDateReadable } from "../../runtime/gameDates.js";
+import { shortDay } from "./shortDay.js";
 import { AI_TIERS, aisOf } from "../../runtime/ais.js";
 import { brainOf, COMPANION, companionOf, couldWork, doesOf, headsOf, jobText, talkersOf, talks, tierName, withCompanionFound, workersOf } from "../../runtime/workers.js";
 import { roleOfRobot, robotTexting } from "../../runtime/robotPeople.js";
@@ -24,7 +24,7 @@ const row = { display: "flex", flexWrap: "wrap", gap: "0.4rem", marginTop: "0.5r
 const said = (text) => String(text ?? "").replace(/[|\n]+/g, " ").trim();
 // i18n-ignore: who it is to him, for the AI.
 const upper = (text) => (text ? text[0].toUpperCase() + text.slice(1) : "");
-const day = (date) => (date ? formatGameDateReadable(date, "D MMM") || date : "");
+const day = (date) => (date ? shortDay(date) || date : "");
 
 // i18n-ignore: a record line, read by the game.
 const jobLine = (build, job) => `[CHARACTER] worker job | name: ${said(build.name)} | what: ${said(job.what)} | place: ${said(job.place) || "none"} | with: ${said(job.with) || "none"}`;

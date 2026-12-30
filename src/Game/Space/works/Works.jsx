@@ -6,6 +6,7 @@ import { centre, readingOf, standsAt, starSaid, withReading, withWork, worksAt, 
 import { ageOf } from "../../../runtime/space/age/record.js";
 import { REACHING, workDone } from "../../../runtime/space/age/workDone.js";
 import { knownHere } from "./worksSaid.js";
+import { useIntoView } from "../intoView.js";
 import { planWork } from "../zoom/worksOn.js";
 import { daySaid, moneySaid, spanSaid } from "../spaceView.js";
 import { devModeOn } from "../../../runtime/devMode.js";
@@ -15,7 +16,7 @@ import "./works.css";
 const MONTH = 30.4;
 // `part`: only what stands or is being built ("here"), or only what he can begin ("can"), for a card with something between them.
 export function WorksHere({ world, when, said, at, part = "" }) {
-  const where = at.region ? `r${at.region}` : at.star || "sun", { date } = when, here = part === "can" ? [] : worksAt(world, where, date).sort((a, b) => (a.status === "done") - (b.status === "done")), can = part === "here" ? [] : worksFor(world, where, date), [open, setOpen] = useState("");
+  const where = at.region ? `r${at.region}` : at.star || "sun", { date } = when, here = part === "can" ? [] : worksAt(world, where, date).sort((a, b) => (a.status === "done") - (b.status === "done")), can = part === "here" ? [] : worksFor(world, where, date), [open, setOpen] = useState(""), begin = useIntoView(open);
   // (What it would reach is on the map while he reads of it, and what one that stands here does reach.)
   const read = can.find(({ key }) => key === open) || (can.length === 1 && !here.length && !worksAt(world, where, date).length ? can[0] : null), stood = read ? null : here.find(({ key }) => REACHING.includes(key)), plan = read ? `${read.key}|${standsAt(read, where)}` : stood ? `${stood.key}|${stood.at}|1` : "";
   useEffect(() => { const [key, star, stands] = plan.split("|"); planWork(key ? { key, at: star, stands: Boolean(stands) } : null); return () => planWork(null); }, [plan]);
@@ -30,7 +31,7 @@ export function WorksHere({ world, when, said, at, part = "" }) {
           <div className="oh-space-line"><span>It takes</span><b>{spanSaid(one.months * MONTH)}</b></div>
           <div className="oh-space-line"><span>It costs</span><b>{moneySaid(one.month)} a month, {moneySaid(one.price)} in all</b></div>
         </>}
-        <button type="button" className="oh-space-go" disabled={said.busy} onClick={() => void said.write((was) => withWork(was, one.key, where, when))}>Build it here</button>
+        <button type="button" ref={begin} className="oh-space-go" disabled={said.busy} onClick={() => void said.write((was) => withWork(was, one.key, where, when))}>Build it here</button>
         <p className="oh-space-under">There is only ever one.{devModeOn(world) ? "" : " A month you can't pay it stands still, and nothing is lost."}</p>
       </>}
     </div>; })}

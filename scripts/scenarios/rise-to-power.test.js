@@ -89,8 +89,15 @@ test("the world, the women and the bedroom are 6.7's", () => {
   for (const part of ["politicalActors", "institutions", "powerStatus", "regionOwnershipOverrides", "wars", "regions"]) assert.deepEqual(world[part], was[part], part);
   // (What raised his Scientific reputation raises Trust, which took its place.)
   assert.deepEqual(world.science, JSON.parse(JSON.stringify(was.science).replaceAll("\"scientificReputation\"", "\"reputation\"")));
-  assert.deepEqual(world.household.mirrors, was.household.mirrors);
+  // (But for one husband's age, which only held on the first day.)
+  assert.deepEqual(world.household.mirrors, JSON.parse(JSON.stringify(was.household.mirrors).replace("\"62, shipping", "\"shipping")));
   assert.deepEqual(world.household.bedroom.practices, was.household.bedroom.practices);
+});
+test("what the AI is told holds in any year: no husband with a fixed age, no technology of 2016, and he grows older", () => {
+  const told = [world.simulationRules, world.chatRules, JSON.stringify(world.circle.people.map((one) => one.partner)), JSON.stringify(world.household.mirrors), JSON.stringify(world.character.powers)].join("\n");
+  for (const gone of ["Marchbank, 54", "Harcastle, 62", "2016's technology", "Technology is 2016's", "made in 2016", "holds in 2016", "is 18 and one"]) assert.ok(!told.includes(gone), gone);
+  assert.match(world.simulationRules, /is 18 when it begins, and grows older with the years as his records say\. He is one private person, however high he climbs:/);
+  assert.match(world.simulationRules, /Technology is the current year's for everyone else, as history brought it\./);
 });
 test("his things have their places, and nobody he meets is told of the ring", async () => {
   const { presenceCharacterBlock, normalizeCharacter } = await import("../../src/runtime/character.js"), JSZip = (await import("jszip")).default, { readFileSync } = await import("node:fs");

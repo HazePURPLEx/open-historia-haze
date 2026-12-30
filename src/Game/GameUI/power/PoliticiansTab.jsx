@@ -5,7 +5,8 @@
 // nothing by themselves. Who they are is runtime/inPower/; once he has met one, their card in his circle is the one that is kept.
 // Real or invented, everybody has the same page.
 import React, { useState } from "react";
-import { diffGameDays, formatGameDateReadable } from "../../../runtime/gameDates.js";
+import { diffGameDays } from "../../../runtime/gameDates.js";
+import { shortDay } from "../shortDay.js";
 import { lookFor } from "../../../runtime/lookAlone.js";
 import { askAdvisor } from "../../../runtime/quickCommands.js";
 import { mix } from "../../PoliticalMap/paint.js";
@@ -71,7 +72,7 @@ export function PersonPage({ person, listens, famous = false, date = "", world =
         {person.asks.map((ask) => { const open = ask.open || listens; return <button type="button" key={ask.say} className="oh-win-row" disabled={!open} onClick={() => askAdvisor(askOf(person, ask.say))}><span data-no-translate>{ask.say}</span>{!open && <em>{LOCKED[ask.needs] || "Not yet"}</em>}</button>; })}
       </section>}
       {lately.length > 0 && <section className="ohc-card"><small>Lately</small>
-        {lately.map((one) => <div className="oh-person-lately" key={`${one.date}:${one.text}`} data-no-translate><time>{formatGameDateReadable(one.date, "D MMM")}</time><span>{one.text}</span></div>)}
+        {lately.map((one) => <div className="oh-person-lately" key={`${one.date}:${one.text}`} data-no-translate><time>{shortDay(one.date)}</time><span>{one.text}</span></div>)}
       </section>}
       {person.leans.length > 0 && <section className="ohc-card"><small>How they lean</small>
         {person.leans.map((lean) => <div className="pol-line" key={lean.vote}><span data-no-translate>{lean.vote}</span><b data-no-translate>{lean.side}</b></div>)}

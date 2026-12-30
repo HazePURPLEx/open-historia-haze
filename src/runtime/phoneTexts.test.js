@@ -51,6 +51,12 @@ test("the people in his life and where he studies and works come from his cards"
   assert.deepEqual(people.map((p) => p.name), ["Margaret Hale", "Ava Moreno", "Ellie Ward"]);
   assert.match(cardLineOf(world, "Ava Moreno"), /his girlfriend, Barista/);
   assert.match(cardLineOf(world, "margaret hale"), /Mum.*Worries about him/);
+  // With the day given, their age then, where it is known.
+  const aged = { circle: { people: [{ id: "p1", name: "Ines Calder", group: "people", role: "Pilot", born: "1990-05-02", status: "active" }, { id: "p2", name: "Otto Finch", group: "people", role: "Cook", status: "active" }] } };
+  assert.match(cardLineOf(aged, "Ines Calder", { date: "2023-07-17" }), /^Ines Calder, 33: Pilot/);
+  assert.match(cardLineOf(aged, "Ines Calder", { date: "2024-05-03" }), /^Ines Calder, 34: /);
+  assert.match(cardLineOf(aged, "Ines Calder"), /^Ines Calder: Pilot/);
+  assert.match(cardLineOf(aged, "Otto Finch", { date: "2023-07-17" }), /^Otto Finch: Cook/);
   assert.deepEqual(placesOfHisLife(world), ["studies at UCL (Economics, year 2)", "works at The Crown as Barman"]);
   // A graduate studies nowhere now, and the people who text him are told so (Fate London's mum asked when term starts).
   const graduate = { character: { studies: [

@@ -3,6 +3,7 @@
 // and names no stat of its own, so a new one shows here by being there.
 import React, { useState } from "react";
 import { formatGameDateReadable } from "../../runtime/gameDates.js";
+import { shortDay } from "../GameUI/shortDay.js";
 
 const ROWS = 6, HIS = 4, LOW = 45;
 const ARROW = { up: " ↑", down: " ↓" };
@@ -62,7 +63,7 @@ export function PlaceCard({ view, within = [], back = "", by = "", first = "", s
     {mine.length > 0 && <Titled name="Yours here"><dl>{mine.map((one, at) => <div key={`${one.kind}:${one.name}:${at}`} data-row="his"><dt data-no-translate>{one.name}{one.count > 1 && !["movement", "faith"].includes(one.kind) ? ` ×${one.count}` : ""}</dt><dd data-no-translate>{one.open && onOpen ? <button type="button" className="oh-flat-row" onClick={() => onOpen(one)}>{one.say || "›"}</button> : one.say}</dd></div>)}</dl></Titled>}
     {(rest.length > ROWS || his.length > HIS) && <button type="button" className="oh-flat-more" onClick={() => setAll(!all)}>{all ? "Show fewer" : "Show all"}</button>}
     {only.length > 0 && <Titled name="Only you see this"><dl>{only.map((row) => <React.Fragment key={row.key}><Row row={row} />{row.note && <p data-no-translate>{row.note}</p>}</React.Fragment>)}</dl></Titled>}
-    {view.log?.length > 0 && <Titled name="What happened here"><ul className="oh-flat-log">{view.log.map((row, at) => <li key={`${row.date}:${at}`} data-no-translate><time>{formatGameDateReadable(row.date, "D MMM") || row.date}</time> {row.what}</li>)}</ul></Titled>}
+    {view.log?.length > 0 && <Titled name="What happened here"><ul className="oh-flat-log">{view.log.map((row, at) => <li key={`${row.date}:${at}`} data-no-translate><time>{shortDay(row.date) || row.date}</time> {row.what}</li>)}</ul></Titled>}
     {children}
     {within.length > 1 && <select aria-label="Pick a province" value="" onChange={(event) => event.target.value && onPick(event.target.value)}>
       <option value="">Or pick a province</option>

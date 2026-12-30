@@ -1,7 +1,7 @@
 /*! Open Historia — sums as they are written, tests © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseAmount, sumEvery, sumPer, yearlySum } from "./amounts.js";
+import { countSaid, parseAmount, sumEvery, sumPer, yearlySum } from "./amounts.js";
 import { fileCharacterReply, normalizeCharacter } from "./character.js";
 import { applyDealOps, readDealLines } from "./deals.js";
 import { applyVentureOps, readVentureLines } from "./ventures.js";
@@ -50,6 +50,38 @@ test("part of a company sold leaves him the rest of it, and its bank", () => {
   }
 });
 
+test("a share or a whole company sold or bought by an update is paid for", () => {
+  const from = world({ businesses: [{ id: "co", name: "Orion Ltd", stake: 60, account: true, bank: 5000 }] });
+  for (const [line, stake, status, sum] of [
+    ["stake: 50 | price: 20000", 50, "running", 21000], ["stake: 80 | price: 400 | status: growing", 80, "growing", 600],
+    ["status: sold | price: 20000", 60, "sold", 21000], ["stake: 0 | price: 20000", 0, "sold", 21000],
+    ["stake: 60 | price: 20000", 60, "running", 1000], ["stake: 50", 50, "running", 1000],
+  ]) {
+    const next = filed(`[CHARACTER] business update | name: Orion Ltd | ${line}`, from).world, [firm] = next.character.businesses;
+    assert.deepEqual([firm.stake, firm.status, firm.bank, fortune(next)], [stake, status, 5000, sum], line);
+  }
+  const sold = filed("[CHARACTER] business update | name: Orion Ltd | status: sold | price: 20000", from).world;
+  assert.equal(fortune(filed("[CHARACTER] business update | name: Orion Ltd | status: sold | price: 20000", sold).world), 21000, "told again, it is paid once");
+});
+
+test("a thing sold, or none of it left, told by an update is gone", () => {
+  const from = world({ possessions: [{ name: "Rolex", value: 5000 }, { name: "Cigar", quantity: 3 }] });
+  const sold = filed("[CHARACTER] item update | name: Rolex | status: sold | price: 6500", from).world;
+  assert.deepEqual([sold.character.possessions.map((item) => item.name), fortune(sold)], [["Cigar"], 7500]);
+  assert.deepEqual(filed("[CHARACTER] item update | name: Cigar | quantity: 0", from).world.character.possessions.map((item) => item.name), ["Rolex"]);
+  assert.equal(filed("[CHARACTER] item update | name: Cigar | quantity: 1", from).world.character.possessions[1].quantity, 1);
+});
+
+test("a company's, a job's or a study's state in other words is that state, and one nobody knows changes nothing", () => {
+  const from = world({ businesses: [{ name: "Orion Ltd", status: "struggling" }], jobs: [{ name: "Tesco", status: "working" }], studies: [{ name: "Leeds", status: "attending" }] });
+  const after = (kind, name, status) => filed(`[CHARACTER] ${kind} update | name: ${name} | status: ${status}`, from);
+  for (const [kind, name, said, status] of [["business", "Orion Ltd", "bankrupt", "closed"], ["business", "Orion Ltd", "growing fast", "growing"], ["job", "Tesco", "resigned", "left"], ["job", "Tesco", "made redundant", "fired"], ["study", "Leeds", "graduated", "finished"]])
+    assert.equal(after(kind, name, said).world.character[{ business: "businesses", job: "jobs", study: "studies" }[kind]][0].status, status, said);
+  const odd = after("business", "Orion Ltd", "in talks");
+  assert.equal(odd.world.character.businesses[0].status, "struggling");
+  assert.ok(odd.notes.some((note) => note.includes("in talks")), "and it is said");
+});
+
 test("a deal's millions and billions are millions and billions, and its month is a month", () => {
   const offered = (said) => applyDealOps({}, readDealLines(["[DEAL] add | with: Beta Ltd | about: a licence", `[DEAL] offer | with: Beta Ltd | from: them | ${said}`].join("\n")), { date: DATE }).deals.deals[0].offers.theirs;
   assert.equal(offered("once: £1.2 million").once, 1200000);
@@ -86,4 +118,12 @@ test("a word after a sum is no million or billion", async () => {
   for (const [said, sign, amount] of [["10% back", "", 10], ["£3,000 more", "", 3000], ["-£50,000 moved", "-", 50000], ["+£1.2 million", "+", 1.2e6], ["£40k", "", 40000]]) assert.deepEqual(firstSum(said), { sign, amount }, said);
   assert.equal(firstSum("none"), null);
   for (const [said, sum] of [["£500 more", 500], ["500 back", 500], ["£1.2 million", 1.2e6], ["-900", -900], ["1 500", 1500], ["£5k a month", 5000]]) assert.equal(sumIn(said), sum, said);
+});
+
+test("how many of a thing is read as a figure, however it is written", () => {
+  for (const [said, count] of [["3", 3], ["1,200", 1200], ["1,200 bricks", 1200], ["2 bottles", 2], ["3 cases of 12", 3], ["x3", 3], ["two", 2], ["a dozen", 12], ["half a dozen", 6], ["2 dozen", 24], ["a pair", 2], ["about 40", 40], ["0", 0], [4, 4]]) assert.equal(countSaid(said), count, String(said));
+  for (const said of ["several", "all", "half", "", undefined]) assert.ok(Number.isNaN(countSaid(said)), String(said));
+  const from = world({ possessions: [{ name: "Cigar", quantity: 500 }] });
+  const cigars = (line) => filed(`[CHARACTER] item ${line}`, from).world.character.possessions[0]?.quantity;
+  assert.deepEqual([cigars("update | name: Cigar | quantity: 1,200"), cigars("give | name: Cigar | to: Mia Stone | quantity: two"), cigars("update | name: Cigar | quantity: several"), cigars("add | name: Cigar | quantity: a dozen | price: 60")], [1200, 498, 500, 512]);
 });

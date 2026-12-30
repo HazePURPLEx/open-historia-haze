@@ -4,7 +4,7 @@
 // record line (character.js `build`), so the money moves as it does for one.
 
 import { mostOf } from "../../runtime/rules/numbers.js";
-import { formatGameDateReadable } from "../../runtime/gameDates.js";
+import { shortDay } from "./shortDay.js";
 import { ARMS } from "../../runtime/carriedArms.js";
 import { homeFits, HOME_KINDS, NEEDS_HOME } from "../../runtime/homeRise.js";
 import { Link } from "./window/Link.jsx";
@@ -91,7 +91,7 @@ export const WorkshopTab = ({ character = null, builds, fortune, fmt, locked, bu
           <div key={build.id} data-oh-build={build.name} style={card}>
             <div style={{ alignItems: "baseline", display: "flex", gap: "0.5rem" }}>
               <span data-no-translate style={{ flex: 1, fontSize: "1rem", fontWeight: 700 }}>{buildTitle(build)}{countOf(build) > 1 ? ` ×${countOf(build)}` : ""}</span>
-              <span style={{ ...soft, color: build.status === "building" ? "#fbbf24" : "#86efac" }}>{build.status === "building" ? `Ready ${formatGameDateReadable(build.ready, "D MMM") || build.ready}` : "Ready"}</span>
+              <span style={{ ...soft, color: build.status === "building" ? "#fbbf24" : "#86efac" }}>{build.status === "building" ? `Ready ${shortDay(build.ready) || build.ready}` : "Ready"}</span>
             </div>
             <div data-no-translate style={{ ...soft, marginTop: "0.2rem" }}>{build.does}</div>
             {build.status === "ready" && !locked ? (better.id === build.id ? (

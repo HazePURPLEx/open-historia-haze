@@ -24,6 +24,7 @@ import { priceOf, waysTo } from "../../runtime/space/program.js";
 import { daysOf, firstSaid, gainSaid, groundOf, lowerName, manySaid, metalSaid, peopleSaid, whySaid } from "./colonySaid.js";
 import { GovernedLine, Governor, whoGoes } from "./Governor.jsx";
 import { GreenCard } from "./GreenCard.jsx";
+import { useIntoView } from "./intoView.js";
 import { Lines } from "./Lines.jsx";
 import { GoYourself } from "./Him.jsx";
 import { LuxuriesHere } from "./Wares.jsx";
@@ -95,6 +96,8 @@ function OnFoot({ id, colony, world, when, said, map, go }) {
 function Build({ world, colony, player, date, now, first, at, what, stands, said, act, setMine, setTab, go }) {
   const size = Math.max(now.size, now.built), holds = fortuneOf(world, player), rich = (price) => !(Number.isFinite(holds) && holds !== null && holds < price), prices = useMemo(() => Object.fromEntries(DISTRICTS.map(({ key }) => [key, priceOfDistrict(world, colony, key, date)])), [world, colony, date]), ready = useMemo(() => readyOn(world, colony, date), [world, colony, date]);
   const busy = stands && stands.on > date, waits = colony.next.find((one) => one.at === at), under = colony.plots.filter((one) => one.on > date).sort((a, b) => (a.on < b.on ? -1 : 1)), own = what && !busy && stands?.what !== what;
+  // (Below the kinds and what it brings lies the button that builds it: it comes into view with each kind he presses.)
+  const sure = useIntoView(own ? `${at} ${what}` : "");
   const gain = own ? gainOf(world, colony, at, what, date) : null, would = own ? wouldDo(colony, at, what) : null, all = { at: null, what: "" }, more = opensMore(world, colony, date);
   // (Why it takes so long to a planet, and where it would stand sooner: said before he pays.)
   const wait = shipWait(world, colony, date), sooner = wait ? soonerAt(world, colony, what, coloniesOf(world, date), date) : null;
@@ -115,7 +118,7 @@ function Build({ world, colony, player, date, now, first, at, what, stands, said
         {own && <>
           <ul className="oh-colony-gain">{gainSaid(gain, what).map((line) => <li key={line}>{line}</li>)}{whySaid(would, what).map((line) => <li key={line} data-why="">{line}</li>)}</ul>
           {wait && <p className="oh-space-under">It takes {daysOf(wait.days).replace(/^in /, "")}. Until {peopleSaid(wait.own)} live here everything comes from the Earth, and {wait.now ? "the ship is that long on its way" : <>the next ship leaves on <span data-no-translate="">{daySaid(wait.leaves)}</span>, when the two planets stand right for it</>}.{sooner && <> {`In ${sooner.name} it is ready ${daysOf(sooner.days)}.`} <button type="button" className="oh-win-quiet" onClick={() => go({ colony: sooner.id, pick: what })}>Build it there</button></>}</p>}
-          <button type="button" className="oh-space-go" disabled={said.busy} onClick={() => act((was, own1) => withDistrict(was, player, { colony: own1, at, what, wait: !rich(prices[what]) }, { date }), () => setMine(all))}>{rich(prices[what]) ? `Build ${lowerName(what)}, ${moneySaid(prices[what])}` : `Build ${lowerName(what)} when there is money`}</button>
+          <button type="button" ref={sure} className="oh-space-go" disabled={said.busy} onClick={() => act((was, own1) => withDistrict(was, player, { colony: own1, at, what, wait: !rich(prices[what]) }, { date }), () => setMine(all))}>{rich(prices[what]) ? `Build ${lowerName(what)}, ${moneySaid(prices[what])}` : `Build ${lowerName(what)} when there is money`}</button>
           <div className="oh-space-line"><span>Metal it takes</span><b>{metalSaid(metalOfDistrict(world, colony, what, date))}</b></div>
           <p className="oh-space-under">Ready {daysOf(diffGameDays(date, ready))}, on <span data-no-translate="">{daySaid(ready)}</span>.{rich(prices[what]) ? "" : ` It costs ${moneySaid(prices[what])}, and you have ${moneySaid(holds)}.`}</p>
         </>}
@@ -146,7 +149,9 @@ function People({ world, colony, player, when, now, said, act, go }) {
       {/* (With more people than homes, what that means stands above.) */}
       {left < 0 ? null : left === 0 ? <p>It is full. Build more homes and it grows again.</p> : <>
         <div className="oh-space-line"><span>Born each month</span><b>{grows.born < 1000 ? "One now and then" : now.born.toLocaleString("en-GB")}</b></div>
-        <div className="oh-space-line"><span>Come to live there each month</span><b>{grows.come < 1000 ? "One now and then" : now.come.toLocaleString("en-GB")}</b></div>
+        {/* (Below nothing: more of them move on to his other worlds than come.) */}
+        {now.come < 0 ? <div className="oh-space-line"><span>Move away each month</span><b>{(-now.come).toLocaleString("en-GB")}</b></div>
+          : <div className="oh-space-line"><span>Come to live there each month</span><b>{grows.come < 1000 ? "One now and then" : now.come.toLocaleString("en-GB")}</b></div>}
       </>}
       <p className="oh-space-under">Parks bring more people, and farms more children.</p>
       <FromResearch of={["come", "colonyKeep", "colonyMoney", "aloft"]} />

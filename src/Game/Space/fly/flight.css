@@ -9,9 +9,11 @@
 .oh-flight-word { font-size: 1.15rem; font-weight: 600; left: 50%; position: absolute; top: 50%; transform: translate(-50%, -50%); }
 .oh-flight-word[data-low] { background: rgba(15, 19, 24, .86); border-radius: 12px; margin: 0; padding: .6rem 1.1rem; top: calc(100% - 5rem); }
 
-.oh-flight-speed { background: rgba(15, 19, 24, .82); border-radius: 12px; display: flex; font-size: .95rem; font-variant-numeric: tabular-nums; gap: .8rem; left: calc(1rem + env(safe-area-inset-left, 0px)); padding: .55rem .9rem; pointer-events: none; position: absolute; top: calc(1rem + env(safe-area-inset-top, 0px)); }
+/* (The time stands below the speed, however many lines that takes in a small window.) */
+.oh-flight-corner { display: grid; gap: .5rem; grid-template-rows: minmax(2.7rem, auto) auto; justify-items: start; left: calc(1rem + env(safe-area-inset-left, 0px)); pointer-events: none; position: absolute; top: calc(1rem + env(safe-area-inset-top, 0px)); }
+.oh-flight-speed { align-self: start; background: rgba(15, 19, 24, .82); border-radius: 12px; display: flex; font-size: .95rem; font-variant-numeric: tabular-nums; gap: .8rem; padding: .55rem .9rem; }
 .oh-flight-speed b { color: var(--gold); font-weight: 700; }
-.oh-flight-time { background: rgba(15, 19, 24, .82); border-radius: 12px; left: calc(1rem + env(safe-area-inset-left, 0px)); max-width: 22rem; padding: .4rem .5rem .4rem .9rem; position: absolute; top: calc(4.2rem + env(safe-area-inset-top, 0px)); }
+.oh-flight-time { background: rgba(15, 19, 24, .82); border-radius: 12px; max-width: 22rem; padding: .4rem .5rem .4rem .9rem; pointer-events: auto; }
 .oh-flight-low { bottom: 24%; color: #ffb0a3; font-size: 1rem; font-weight: 600; left: 50%; pointer-events: none; position: absolute; text-shadow: 0 1px 4px #000; transform: translateX(-50%); }
 .oh-flight[data-stands] > canvas { cursor: default; }
 .oh-flight-does { bottom: max(12%, 6rem); display: grid; gap: .7rem; justify-items: center; left: 50%; position: absolute; transform: translateX(-50%); }
@@ -58,11 +60,13 @@ button.oh-flight-keys:is(:hover, :focus-visible) { opacity: 1; }
 .oh-flight-ask { display: grid; gap: .9rem; left: 50%; max-width: 26rem; top: 50%; transform: translate(-50%, -50%); width: calc(100vw - 2rem); }
 .oh-flight-ask button { background: var(--gold); border: 0; border-radius: 12px; color: #14181d; cursor: pointer; font: 700 1rem Figtree, system-ui, sans-serif; min-height: 2.75rem; }
 .oh-flight-met { max-height: calc(100vh - 2rem); max-width: 34rem; overflow-y: auto; }
+/* (In a low window the picture is smaller, so that what he can do stays in view below the words.) */
+@media (max-height: 36rem) { .oh-flight-met > :first-child { justify-self: center; width: min(100%, 70vh); } }
 .oh-flight-met h2 { font-size: 1.35rem; font-weight: 800; }
 .oh-flight-met p { line-height: 1.5; }
 .oh-flight-met nav { display: flex; flex-wrap: wrap; gap: .5rem; }
 .oh-flight-met button { padding: .4rem 1rem; }
 .oh-flight-met button[data-quiet] { background: none; border: 1px solid #3f4a55; color: var(--ink); font-weight: 600; }
 
-@media (max-width: 760px) { .oh-flight-speed { flex-direction: column; font-size: .85rem; gap: .1rem; max-width: 42vw; } .oh-flight-time { top: calc(5.6rem + env(safe-area-inset-top, 0px)); } }
+@media (max-width: 760px) { .oh-flight-speed { flex-wrap: wrap; font-size: .85rem; gap: .1rem .6rem; max-width: 42vw; } .oh-flight-speed span:last-child { flex-basis: 100%; } }
 @media (prefers-reduced-motion: reduce) { .oh-flight-veil { transition: none; } }

@@ -327,8 +327,14 @@ const jsonByteLengths = new Map();
 // deciding this after an await would compare the old URL against the new value,
 // judge it cacheable, and pin a copy under a URL nothing can reach or sweep
 // again — resurrecting the exact leak, on the scenario-switch path.
+// Nor are the restore points, all of them whole: up to a score of worlds with every event, 250 MB in a long game. What a turn and an Undo
+// need of the others is in the index, and one alone is read by its id (loadRollbackSnapshot).
 const isNoStoreJsonUrl = (url) =>
-  url === JSON_URLS.regionsGeojson || url === JSON_URLS.citiesGeojson;
+  url === JSON_URLS.regionsGeojson || url === JSON_URLS.citiesGeojson || url === JSON_URLS.snapshots;
+
+// The newest of them stays, as the turn made it: the reveal and Intervene ask for it right after.
+let newestRestorePoint = null;
+export const holdRestorePoint = (snap) => { newestRestorePoint = snap ?? null; };
 
 // But a time skip asks for the same two files again and again within a few
 // seconds (eight times each, 5.5 MB for the one, a tenth of a second and tens of MB of
@@ -620,6 +626,7 @@ export const setRuntimeAssetEndpoints = ({ token = "" } = {}) => {
   // Sweep BEFORE the URLs are rebuilt below — the old strings are the only
   // handles to those entries.
   if (nextToken !== runtimeAssetToken) {
+    holdRestorePoint(null);
     for (const url of Object.values(JSON_URLS)) {
       if (!url) continue;
       jsonValueCache.delete(url);
@@ -1999,16 +2006,25 @@ export const loadRollbackSnapshotIndex = async () => {
   return Array.isArray(data?.entries) ? data.entries : [];
 };
 
-// One restore point by id, or null when the game has none by that id. From the
-// archive when this tab already holds it (a turn's capture primes it), else just
-// that one from the store (/api/runtime/snapshots/:id): the staged reveal and
+// The same, but a read that failed says so: for a turn, that puts its own before them and must not take a failed read for a game with none.
+export const readRollbackSnapshotIndex = async () => {
+  try {
+    const data = await readJson(JSON_URLS.snapshotsIndex, { force: true, clone: false });
+    return Array.isArray(data?.entries) ? data.entries : [];
+  } catch (error) {
+    if (/HTTP 404\b/.test(String(error?.message))) return [];
+    throw error;
+  }
+};
+
+// One restore point by id, or null when the game has none by that id. The
+// newest from memory (a turn's capture leaves it there), else just that one from the store (/api/runtime/snapshots/:id): the staged reveal and
 // viewAsSeen want one world, and the archive is up to twelve. Shared, not a
 // copy: a caller that changes any of it copies that part first.
 export const loadRollbackSnapshot = async (snapshotId) => {
   const id = String(snapshotId ?? "").trim();
   if (!id) return null;
-  const held = jsonValueCache.get(JSON_URLS.snapshots);
-  if (Array.isArray(held)) return held.find((snap) => snap?.id === id) ?? null;
+  if (newestRestorePoint?.id === id) return newestRestorePoint;
   try {
     const { response } = await fetchWithPersistence(withRuntimeToken(`/api/runtime/snapshots/${encodeURIComponent(id)}`), {
       bypassPersistentCache: true,
@@ -2024,8 +2040,7 @@ export const loadRollbackSnapshot = async (snapshotId) => {
 // in the index and read alone, or null. Only one that holds a world counts.
 export const loadTurnRestorePoint = async ({ fromDate, toDate } = {}) => {
   const spans = (entry) => entry?.fromDate === fromDate && entry?.toDate === toDate;
-  const held = jsonValueCache.get(JSON_URLS.snapshots);
-  if (Array.isArray(held)) return held.find((snap) => snap?.state?.world && spans(snap)) ?? null;
+  if (newestRestorePoint?.state?.world && spans(newestRestorePoint)) return newestRestorePoint;
   const entry = (await loadRollbackSnapshotIndex()).find(spans);
   const snap = entry?.id ? await loadRollbackSnapshot(entry.id) : null;
   return snap?.state?.world && spans(snap) ? snap : null;
