@@ -53,6 +53,21 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Space/walk/scene.js (goesBy), walk/green.js (manyWide), walk/shops.js, SpaceMap.jsx (useShows), zoom/landsOn.js
+  {
+    id: "2026-12-colonies-run-easily",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Colonies and the Space map run more easily",
+      items: [
+        "In your colonies, walking about asks far less of your computer: what stands round you is no longer set out again for every other picture, only when you have gone somewhere.",
+        "Trees, bushes and the insides of shops behind your back are left out until you turn round.",
+        "Over a world on the Space map, its colonies and borders are worked out when they change, not for every picture.",
+        "Everything looks as it did.",
+      ],
+    }],
+  },
   // Eight more of page/cast.js, by the words on their cards
   {
     id: "2026-12-they-look-as-their-page-says",
