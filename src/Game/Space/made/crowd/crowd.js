@@ -13,9 +13,9 @@ export const createCrowd = async ({ made, place, people, file, most = 1000, seed
   const pack = await readPack(file), near = folk ? createNear({ folk, all: made.all, pack, most: whole, kept, rowOf: people.body }) : null, early = near && kept ? near.ready([], null, tell) : null; /* (They are made while the place is still being worked out.) */
   const got = await place, here = got.paved ? got : createPlace(got), mind = createMind({ place: here, people, looks: pack.looks, most, seed, hour }), figures = createFigures({ made, pack, most, arm: people.arm }); await early;
   return {
-    mind, place: here, pack, figures, near, /** `many(n, him)`: so many of them; in a huge place round about him, { x, z, turn }. */ many: mind.many, /** He comes out somewhere else at once (a beam, a train): it fills round about there. */ comes: mind.comes, /** Who says what just now: [{ one, text, until }]. */ get spoken() { return mind.spoken; },
+    mind, place: here, pack, figures, near, /** `many(n, him)`: so many of them; in a huge place round about him, { x, z, turn }. */ many: mind.many, /** He comes out somewhere else at once (a beam, a train): it fills round about there. */ comes: mind.comes, /** Who says what just now: [{ one, text, until }]. */ get spoken() { return mind.spoken; }, /** People are solid: clear(to, r, y), before what the walls have to say (mind.js). */ clear: mind.clear,
     /** `him`: where he stands, { x, y, z }, or null while nobody is there to see. */
-    step(dt, him = null) { mind.step(dt, him, made.camera.position); }, /** Before each picture. */ show(dt, fine = PLAINER[made.tier] ?? 1) { near?.step(dt, mind.list, made.camera); figures.show(mind.list, dt, fine); },
+    step(dt, him = null) { mind.step(dt, him, made.camera.position); }, /** Before each picture. */ show(dt, fine = PLAINER[made.tier] ?? 1) { near?.step(dt, mind.list, made.camera, mind.seconds); figures.show(mind.list, dt, fine); },
     dispose() { near?.dispose(); figures.dispose(); pack.dispose(); },
   };
 };
