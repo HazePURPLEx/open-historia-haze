@@ -53,6 +53,21 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Game/Space/fly/Met.jsx, fly/Flight.jsx, fly/flight.css.
+  {
+    id: "2027-01-read-about-them",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Read about those you just met",
+        items: [
+          "When you meet a new people while you fly, Read about them opens the page of that people. It used to open the page of the Liss, or the list of all of them.",
+          "In a low window their picture is smaller, so the buttons below it are always in view.",
+        ],
+      },
+    ],
+  },
   // Words for the AI: ages by the day in texts, groups and Rostra (AI/gameplay.js, runtime/phoneTexts.js cardLineOf), and the scenario's rules without fixed ages or 2016.
   {
     id: "2026-12-the-ai-knows-the-year",
