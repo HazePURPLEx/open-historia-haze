@@ -2,9 +2,10 @@
 // Every weapon and every armor is a thing of its own, found, bought or sold, and fitted or not. A ship keeps its own gun; these come beside it.
 //
 //   age.pilot.gear     [{ id, item, grade, on, from }]     item   a key of WEAPONS or ARMORS     grade   a key of GRADES     on   the day he got it     from   where, in a few words ("" where that isn't known)
-//   age.pilot.fitted   { weapons: [ids, up to SLOTS], armor: id or "" }                          What is fitted goes with him to whichever ship of his he flies.
+//   age.pilot.fitted   { weapons: [ids, up to slotsOf], armor: id or "" }                          What is fitted goes with him to whichever ship of his he flies.
 //
 // WEAPONS and ARMORS are lists of numbers and words: Game/Space/fly/arsenal/fire.js fires the first, and works out what the second does. Nothing here is told to the AI. Pure.
+import { ruleNumber } from "../../rules/numbers.js";
 import { ageOf, withAgeOn } from "./record.js";
 
 const row = (all) => Object.freeze(Object.fromEntries(all.map((one) => [one.key, Object.freeze(one)]))), NONE = Object.freeze([]);
@@ -37,14 +38,14 @@ export const ARMORS = row([
   { key: "mending", name: "Mending armor", what: "Metal that flows back into its own holes.", good: "Your hull mends itself between hits", bad: "Slow, and no stronger than bare hull", price: 16, mends: 0.02 },
 ]);
 export const GEAR = Object.freeze({ ...WEAPONS, ...ARMORS });
-/** How many weapons he can have fitted at once, beside the ship's own gun. */
-export const SLOTS = 3;
+/** How many weapons he can have fitted at once, beside the ship's own gun (rule b-fitted). */
+export const slotsOf = (world) => Math.max(0, Math.round(ruleNumber(world, "b-fitted")));
 export const isWeapon = (one) => Boolean(WEAPONS[one?.item]);
 
 // --- What he has -------------------------------------------------------------------------------------------------------------------------------------------
 export const gearOf = (world) => ageOf(world).pilot?.gear?.filter((one) => GEAR[one?.item] && GRADES[one.grade]) || NONE;
 /** { weapons: [rows of gear], armor: a row or null }. */
-export const fittedOf = (world) => { const all = gearOf(world), { weapons, armor } = ageOf(world).pilot?.fitted || {}, by = (id) => all.find((one) => one.id === id); return { weapons: (weapons || NONE).map(by).filter(isWeapon).slice(0, SLOTS), armor: (ARMORS[by(armor)?.item] && by(armor)) || null }; };
+export const fittedOf = (world) => { const all = gearOf(world), { weapons, armor } = ageOf(world).pilot?.fitted || {}, by = (id) => all.find((one) => one.id === id); return { weapons: (weapons || NONE).map(by).filter(isWeapon).slice(0, slotsOf(world)), armor: (ARMORS[by(armor)?.item] && by(armor)) || null }; };
 export const isFitted = (world, id) => { const { weapons, armor } = fittedOf(world); return armor?.id === id || weapons.some((one) => one.id === id); };
 /** "Rare rail gun". */
 export const gearSaid = ({ item, grade }) => `${GRADES[grade].name} ${GEAR[item].name.toLowerCase()}`;
@@ -69,7 +70,7 @@ const NOT = "You don't have that."; const idsOf = (world) => { const { weapons, 
 export const withGear = (world, { item, grade = "common", from = "" }, when) => {
   if (!GEAR[item] || !GRADES[grade]) return { world, problem: "There is no such thing." }; if (!ageOf(world).pilot?.ships?.length) return { world, problem: "You need a ship of your own first." };
   const all = ageOf(world).pilot.gear || NONE, id = `gear-${Math.max(0, ...all.map((one) => Number(String(one?.id).replace("gear-", "")) || 0), ageOf(world).pilot.gears || 0) + 1}`, one = { id, item, grade, on: when.date, from }, had = idsOf(world);
-  const fitted = isWeapon(one) ? (had.weapons.length < SLOTS ? { ...had, weapons: [...had.weapons, id] } : had) : had.armor ? had : { ...had, armor: id };
+  const fitted = isWeapon(one) ? (had.weapons.length < slotsOf(world) ? { ...had, weapons: [...had.weapons, id] } : had) : had.armor ? had : { ...had, armor: id };
   return { world: write(world, when.date, () => ({ gear: [...all, one], gears: Number(id.slice(5)), fitted })), one };
 };
 /** Fitted: a weapon in the place of `out` (an id), or in one that is empty; an armor in the place of the one he has. */
@@ -77,7 +78,7 @@ export const withGearFitted = (world, id, when, out = "") => {
   const one = gearOf(world).find((it) => it.id === id), had = idsOf(world); if (!one) return { world, problem: NOT }; if (isFitted(world, id)) return { world };
   if (!isWeapon(one)) return { world: write(world, when.date, () => ({ fitted: { ...had, armor: id } })) };
   if (out && had.weapons.includes(out)) return { world: write(world, when.date, () => ({ fitted: { ...had, weapons: had.weapons.map((it) => (it === out ? id : it)) } })) };
-  return had.weapons.length < SLOTS ? { world: write(world, when.date, () => ({ fitted: { ...had, weapons: [...had.weapons, id] } })) } : { world, problem: `Your ship has room for ${SLOTS} weapons. Take one off first.` };
+  return had.weapons.length < slotsOf(world) ? { world: write(world, when.date, () => ({ fitted: { ...had, weapons: [...had.weapons, id] } })) } : { world, problem: `Your ship has room for ${slotsOf(world)} weapons. Take one off first.` };
 };
 export const withGearOff = (world, id, when) => { const had = idsOf(world); return isFitted(world, id) ? { world: write(world, when.date, () => ({ fitted: { weapons: had.weapons.filter((it) => it !== id), armor: had.armor === id ? "" : had.armor } })) } : { world }; };
 /** Sold, or lost: it is gone, off the ship too. Whoever buys it pays for it. */

@@ -106,7 +106,7 @@ const NEW_UPDATES = [
       theme: "hardPoints",
       scene: "armor",
       title: "Armor for its hull",
-      lead: "One armor at a time, and you can change it whenever you like. Your weapons and armor are on the card of your own ship, under Fleets.",
+      lead: "One armor at a time, and you can change it whenever you like. Your weapons and armor are on the card of your own ship, under Fleets. How many weapons fit, and how many mines can be out, is on the Rules & AI page, where you can change it.",
       sections: [
         { heading: "Plate armor", icon: "wall", picture: "plate", items: ["Half as much hull again. Your ship turns a little slower."] },
         { heading: "Charged armor", icon: "wall", picture: "charged", items: ["Half as much shield again."] },

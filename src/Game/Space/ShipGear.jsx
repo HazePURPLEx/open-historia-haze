@@ -1,7 +1,7 @@
 /*! Open Historia — the weapons and the armor of the ship you fly: what is fitted, what else you have, and changing it © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import React, { useState } from "react";
 import { battleRules } from "../../runtime/space/age/battles.js";
-import { armorNow, fittedOf, GEAR, gearOf, GRADES, isFitted, isWeapon, SLOTS, weaponNow, withGearFitted, withGearOff } from "../../runtime/space/age/gear.js";
+import { armorNow, fittedOf, GEAR, gearOf, GRADES, isFitted, isWeapon, slotsOf, weaponNow, withGearFitted, withGearOff } from "../../runtime/space/age/gear.js";
 import { WeaponSign } from "./fly/arsenal/signs.jsx";
 import { useIntoView } from "./intoView.js";
 import "./shipGear.css";
@@ -16,7 +16,7 @@ const Named = ({ one }) => <><b>{GEAR[one.item].name}</b><i>{GRADES[one.grade].n
 
 /** `said`: the card's, whose `write` keeps what a press does. */
 export function ShipGear({ world, when, said }) {
-  const all = gearOf(world), { weapons, armor } = fittedOf(world), [at, setAt] = useState(null), strong = battleRules(world).his, places = [...Array.from({ length: SLOTS }, (_, n) => ({ key: `${n}`, one: weapons[n] || null, of: "weapon" })), { key: "armor", one: armor, of: "armor" }];
+  const all = gearOf(world), { weapons, armor } = fittedOf(world), [at, setAt] = useState(null), strong = battleRules(world).his, places = [...Array.from({ length: slotsOf(world) }, (_, n) => ({ key: `${n}`, one: weapons[n] || null, of: "weapon" })), { key: "armor", one: armor, of: "armor" }];
   const place = places.find(({ key }) => key === at), here = place?.one, others = place ? all.filter((one) => !isFitted(world, one.id) && isWeapon(one) === (place.of === "weapon")) : [], shown = useIntoView(at);
   const press = (does) => void said.write(does, () => setAt(null));
   return <section className="oh-ship-gear" aria-label="Weapons and armor">

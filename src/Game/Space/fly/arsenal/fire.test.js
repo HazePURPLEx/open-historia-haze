@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import * as THREE from "three";
-import { armorNow, ARMORS, fittedOf, gearByChance, gearOf, gearPrice, gearSaid, GRADES, isFitted, SLOTS, weaponNow, WEAPONS, withGear, withGearFitted, withGearOff, withoutGear } from "../../../../runtime/space/age/gear.js";
+import { armorNow, ARMORS, fittedOf, gearByChance, gearOf, gearPrice, gearSaid, GRADES, isFitted, slotsOf, weaponNow, WEAPONS, withGear, withGearFitted, withGearOff, withoutGear } from "../../../../runtime/space/age/gear.js";
 import { SHIPS } from "../flight.js";
 import { createBattle, stepBattle, there } from "../battle/battle.js";
 import { choose, createTrigger } from "./fire.js";
@@ -53,7 +53,7 @@ test("armor: more hull, more shield, less of what it is made against, and mendin
 });
 test("what he finds is kept, fitted, taken off and sold", () => {
   const when = { date: "2030-01-01" }, start = { hisSpace: { age: { pilot: { ships: [{ id: "own-1", kind: "kestrel", on: "2029-01-01" }], flies: "own-1" } } } }; let world = start; assert.ok(withGear({ hisSpace: { age: {} } }, { item: "rail" }, when).problem);
-  const had = []; for (const item of ["rail", "swarm", "mines", "torpedo", "plate"]) { const next = withGear(world, { item, grade: "rare", from: "a pirate" }, when); assert.ok(!next.problem); ({ world } = next); had.push(next.one); } assert.equal(gearOf(world).length, 5); assert.equal(gearSaid(had[0]), "Rare rail gun"); assert.equal(fittedOf(world).weapons.length, SLOTS); assert.equal(fittedOf(world).armor.id, had[4].id);
+  const had = []; for (const item of ["rail", "swarm", "mines", "torpedo", "plate"]) { const next = withGear(world, { item, grade: "rare", from: "a pirate" }, when); assert.ok(!next.problem); ({ world } = next); had.push(next.one); } assert.equal(gearOf(world).length, 5); assert.equal(gearSaid(had[0]), "Rare rail gun"); assert.equal(fittedOf(world).weapons.length, slotsOf(world)); assert.equal(slotsOf(world), 3); assert.equal(fittedOf(world).armor.id, had[4].id);
   assert.ok(withGearFitted(world, had[3].id, when).problem); world = withGearFitted(world, had[3].id, when, had[0].id).world; assert.ok(isFitted(world, had[3].id) && !isFitted(world, had[0].id)); world = withGearOff(world, had[4].id, when).world; assert.equal(fittedOf(world).armor, null); world = withoutGear(world, had[3].id, when).world; assert.equal(gearOf(world).length, 4); assert.equal(fittedOf(world).weapons.length, 2);
   world = withoutGear(world, had[4].id, when).world; assert.notEqual(withGear(world, { item: "well" }, when).one.id, had[4].id); assert.ok(gearPrice(had[0]) > gearPrice({ item: "rail", grade: "common" }));
 });

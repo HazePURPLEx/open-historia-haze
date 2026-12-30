@@ -343,6 +343,8 @@ export const SPACE_BATTLES = Object.freeze([
   part("b-power", 50, "Power put into engines, guns or shield makes that one {n}% stronger:"),
   part("b-less", 15, "and the other two {n}% weaker."),
   part("b-bastion", 35, "Your ships that are near you shoot {n}% faster while you fly a Bastion."),
+  part("b-fitted", 3, "Your own ship takes {n} weapons beside its own gun, and one armor.", { none: 5, high: 5 }),
+  part("b-mines", 5, "Of the mines you drop, {n} can be out at once. One more, and the oldest is gone.", { none: 40, high: 40 }),
   part("b-fighters", 3, "Each Cruiser of yours brings {n} fighters to a battle.", { high: 20 }),
   part("b-lances", 50, "Once you have Star Lances, the guns of your fleet do {n}% more harm."),
   part("b-shields", 50, "Once you have Shields, the shields of your ships hold {n}% more."),
