@@ -40,7 +40,7 @@ const inShape = (schema, value, keep, name = "") => {
   }
   if (schema.type === "array") {
     const items = schema.items || {};
-    if (Array.isArray(value)) return value.map((one) => inShape(items, one, keep));
+    if (Array.isArray(value)) return value.filter((one) => one !== null).map((one) => inShape(items, one, keep));
     if (items.type === "object" && isRecord(value)) return [inShape(items, value, keep)];
     return items.type === "string" && typeof value === "string" ? (value.trim() ? [value] : []) : value;
   }

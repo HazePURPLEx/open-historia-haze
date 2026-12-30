@@ -6252,11 +6252,16 @@ const looksLikeBareEvent = (entry) => isPlainRecord(entry)
   && [entry.title, entry.headline].some((text) => typeof text === "string" && text.trim())
   && [entry.description, entry.summary, entry.date].some((text) => typeof text === "string" && text.trim());
 
-// The answers of one small form each, read in the shape they were asked in (answerShape.js). The others have readers of their own, below.
-const SMALL_FORMS = new Set(["phoneText", "phoneGroup", "rostraMessage", "datingProfiles", "newPerson", "makerPerson", "actions", "descriptionToAction"]);
+// Whose answers are not read in the shape they were asked in (answerShape.js) here: a time skip's goes through a reader of its own
+// (jumpAnswerPipeline.js), and those that write a country's or the world's record, or a government's word, are taken as strictly as before.
+const STRICT_FORMS = new Set(["jumpForward", "autoJumpForward", "gameMaster", "pregameHistory", "countryStatSheet", "chatActions", "idleDiplomacy", "unitDirector", "structureDirector", "territoryDirector", "worldMotionRepair"]);
 
+// Read in shape, by the readers of its own below, and what nobody asked for left out last, as one of those may know it by another name.
 export const normalizeGameplayPayload = (taskKey, value) => {
-  if (SMALL_FORMS.has(taskKey)) value = answerInShape(GAMEPLAY_SCHEMAS[taskKey], value);
+  const schema = STRICT_FORMS.has(taskKey) ? null : GAMEPLAY_SCHEMAS[taskKey];
+  return schema ? answerInShape(schema, normalizeOwnShape(taskKey, answerInShape(schema, value, { keep: true }))) : normalizeOwnShape(taskKey, value);
+};
+const normalizeOwnShape = (taskKey, value) => {
   if (taskKey === "chatActions") return normalizeChatActionsShape(value);
   if (taskKey === "pregameHistory") return normalizePregameHistoryShape(value);
   if (taskKey === "idleDiplomacy") return normalizeIdleDiplomacyShape(value);
