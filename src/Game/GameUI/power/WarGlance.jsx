@@ -19,7 +19,7 @@ export function WarGlance({ war, glance, last, names }) {
       {glance.odds && <p className="oh-war-odds" data-no-translate>{glance.odds}</p>}
       {glance.doing.map((line) => <p key={line} data-no-translate>{line}</p>)}
     </>}
-    {war.held && <p data-no-translate>{war.held}.</p>}
+    {war.held && !war.over && <p data-no-translate>{war.held}.</p>}
     {last && <div className="oh-war-last"><small><span>Since</span> <span data-no-translate>{day(last.from)}</span></small>{last.lines.map((line) => <p key={line} data-no-translate>{line}</p>)}</div>}
   </div>;
 }

@@ -280,17 +280,24 @@ const stuck = (war, world) => {
   return Object.values(fight.going || {}).some((one) => one.by === 0) ? "" : `${army} has taken no ground: ${withThe(target)} is too strong for it. Send more of yours, or bring it home.`;
 };
 const leadsIt = (world, country, player) => Boolean(player) && samePerson(leaderOf(world, country).name, player);
+// Whether a war has to do with him: his own army's, one of a country he lives in or leads, or one he has sent somebody to.
+export const isHisWar = (world, war, player = "") => { const home = clean(world?.person?.home); return war.own === true || (home && sideIn(war, home) >= 0) || leadsOf(war).some((country) => leadsIt(world, country, player)) || normalizeFight(war.fight)?.help.some((one) => one.his && !one.to) || false; };
+// Who won one that is over, and what they hold of the other's land.
+export const warEnd = (war) => {
+  const leads = leadsOf(war), lost = list(war.outcome?.lost), side = [0, 1].find((at) => lost.includes(leads[at]) && !lost.includes(leads[1 - at])), fight = normalizeFight(war.fight), held = fight ? heldText({ ...war, fight }) : "";
+  return side === undefined ? "" : `${upper(withThe(leads[1 - side]))} won.${held ? ` ${held}.` : ""}`;
+};
 // The wars' part of the "what changed" page (whatChanged.js): those of his own country first.
 export const warsChanged = (before, after, { player = "" } = {}) => {
-  const had = new Map(list(before?.wars).map((war) => [war.id, war])), home = clean(after?.person?.home);
+  const had = new Map(list(before?.wars).map((war) => [war.id, war]));
   return list(after?.wars).flatMap((war) => {
     const fight = normalizeFight(war.fight), was = had.get(war.id), old = normalizeFight(was?.fight);
     if (!fight || (was && !["active", "ceasefire"].includes(was.status))) return [];
     const own = war.own === true, target = leadsOf(war)[1], said = warSaid(war);
-    const his = own || (home && sideIn(war, home) >= 0) || leadsOf(war).some((country) => leadsIt(after, country, player)) || fight.help.some((one) => one.his && !one.to);
+    const his = isHisWar(after, war, player);
     const { rows } = happened({ ...war, fight }, { from: old?.on || "" }), ground = rows.filter((one) => ["took", "freed"].includes(one.did)), held = heldText({ ...war, fight });
     const back = rows.filter((one) => one.did === "home").map((one) => `${one.who} came home from the war, worn out.`).join(" ");
-    const news = war.status === "ended" ? `${own ? `The war between ${withThe(leadsOf(war)[0])} and ${withThe(target)}` : said} is over${war.note ? `: ${war.note}` : ""}.${own && takenByHim(after, target) ? ` ${upper(withThe(target))} is yours.` : ""}`
+    const news = war.status === "ended" ? `${own ? `The war between ${withThe(leadsOf(war)[0])} and ${withThe(target)}` : said} is over${war.note ? `: ${war.note}` : ""}.${own && takenByHim(after, target) ? ` ${upper(withThe(target))} is yours.` : ""}${his && !own && warEnd(war) ? ` ${warEnd(war)}` : ""}`
       : !was ? own ? `${upper(withThe(leadsOf(war)[0]))} went to war with ${withThe(target)}.${held ? ` ${held}.` : ""}` : `${said} has begun.${held ? ` ${held}.` : ""}`
       : rows.some((one) => one.did === "asked") ? `${said}: ${howItGoes({ ...war, fight }, fight.on)}`
       : ground.some((one) => one.capital) ? `${said}: ${ground.find((one) => one.capital).place} has ${ground.find((one) => one.capital).did === "freed" ? "been taken back" : "fallen"}. ${held}${held ? "." : ""}`

@@ -4,8 +4,8 @@
 // Politics. It takes the War Room's place in a one-person game. Only a war that has to do with where he lives, or that changed,
 // is open; the rest fold into a line. It only draws what the game keeps (runtime/warsTold.js warCards).
 import React, { useEffect, useMemo, useState } from "react";
-import { warCards } from "../../../runtime/warsTold.js";
-import { formatGameDateReadable } from "../../../runtime/gameDates.js";
+import { isHisWar, warCards, warEnd } from "../../../runtime/warsTold.js";
+import { addGameDays, formatGameDateReadable } from "../../../runtime/gameDates.js";
 import { seenFromAbove, seenSaid } from "../../../runtime/space/seen.js";
 import { lastSkipIn, warGlance } from "../../../runtime/warGlance.js";
 import { useRuntimeState } from "../../../runtime/useRuntimeState.js";
@@ -40,6 +40,7 @@ function War({ war, raw, world, land, when, names, open, onToggle, part, above, 
     </button>
     <p className="country-said" data-no-translate>{war.how}</p>
     {open && <>
+      {war.over && raw && !war.told && warEnd(raw) && <p className="country-said" data-no-translate>{warEnd(raw)}</p>}
       <WarGlance war={war} glance={glance} last={last} names={names} />
       {part && !war.over && war.leads.length > 0 && part(war, glance)}
       <div className="oh-war-more">
@@ -63,10 +64,13 @@ export function WarsTab({ world, part = null, own = null, when = NOTHING, names 
   const cards = useMemo(() => warCards(world), [world]), land = useWarLand(world, cards.some((war) => !war.told && !war.over));
   const [turned, setTurned] = useState({});
   if (!cards.length) return <div className="oh-country">{own}<p>No war is being fought. When one is, you'll see here who is winning and why.</p></div>;
-  const first = cards.filter((war) => war.open), rest = cards.filter((war) => !war.open);
-  const card = (war) => { const open = turned[war.id] ?? war.open; return <War key={war.id} {...{ war, world, land, when, names, open, part }} raw={world?.wars?.find((one) => one.id === war.id)} above={war.armies.filter(({ who }) => world?.forces?.[who]).map(({ who }) => ({ who, said: seenSaid(seenFromAbove(world, who)) })).filter(({ said }) => said)} onToggle={() => setTurned((was) => ({ ...was, [war.id]: !open }))} onMap={onClose && ((one) => { showOnFlat({ country: one.leads.at(-1) }); onClose(); })} />; };
+  // (One of his that is over stays with his own for a year, and open until he passes time again.)
+  const rawOf = (war) => world?.wars?.find((one) => one.id === war.id), since = when.date ? addGameDays(when.date, -365) : "", ended = (war) => !war.open && war.over && !war.told && since && rawOf(war)?.endedDate >= since && isHisWar(world, rawOf(war), when.player);
+  const first = cards.filter((war) => war.open), over = cards.filter(ended), rest = cards.filter((war) => !war.open && !over.includes(war)), last = world?.whatChanged?.from || "";
+  const card = (war) => { const open = turned[war.id] ?? (war.open || (over.includes(war) && Boolean(last) && rawOf(war).endedDate >= last)); return <War key={war.id} {...{ war, world, land, when, names, open, part }} raw={rawOf(war)} above={war.armies.filter(({ who }) => world?.forces?.[who]).map(({ who }) => ({ who, said: seenSaid(seenFromAbove(world, who)) })).filter(({ said }) => said)} onToggle={() => setTurned((was) => ({ ...was, [war.id]: !open }))} onMap={onClose && ((one) => { showOnFlat({ country: one.leads.at(-1) }); onClose(); })} />; };
   return <div className="oh-country">
     {first.map(card)}
+    {over.map(card)}
     {own}
     {rest.length > 0 && <h3 className="oh-war-rest">Other wars</h3>}
     {rest.map(card)}
