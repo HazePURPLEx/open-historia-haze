@@ -2,12 +2,12 @@
 // In three to six lines, for a world, a star or a region: what they built, what it cost and what is better since he last looked. What a skip reports stays one
 // line a world (reports.js).
 //
-//   age.did: { <post>: { on, was, n, spent } }     on      the day they first did something there        was    how it stood that day: [people, pounds a month, and of each line how many hundredths of the need are made]
-//                                                  n       a district's key, or one of DEEDS, to how many    spent  pounds
+//   age.did: { <post>: { on, was, n, spent } }     on      the day they first did something there        was    how it stood that day: [people, thousandths of a credit a month, and of each line how many hundredths of the need are made]
+//                                                  n       a district's key, or one of DEEDS, to how many    spent  thousandths of a credit
 //
 // It only ever adds up, so looking at it changes nothing in the game: what he saw when he last looked is remembered by his own screen (src/Game/Space/looks.js),
 // and a card shows the difference. Nothing is told to the AI. Pure.
-import { coined } from "../coins.js";
+import { credited } from "../coins.js";
 import { isGameDate } from "../../gameDates.js";
 import { moneyOf } from "./colony.js";
 import { districtOf } from "./districts.js";
@@ -25,12 +25,12 @@ export const DEEDS = Object.freeze({
   find: (many) => (many === 1 ? "chose which find was dug first" : `chose ${many} times which find was dug first`), people: (many) => `sent for ${count(many)} people from the Earth`,
 });
 const count = (value) => Math.round(value).toLocaleString("en-GB"), cap = (text) => text.charAt(0).toUpperCase() + text.slice(1);
-const money = coined((value) => { const size = Math.abs(value); return size >= 1e12 ? `${Number((size / 1e12).toPrecision(3))}tn` : size >= 1e9 ? `${Number((size / 1e9).toPrecision(3))}bn` : size >= 1e6 ? `${Number((size / 1e6).toPrecision(3))}m` : `${count(size)}`; });
+const money = credited((value) => { const size = Math.abs(value); return size >= 1e12 ? `${Number((size / 1e12).toPrecision(3))}tn` : size >= 1e9 ? `${Number((size / 1e9).toPrecision(3))}bn` : size >= 1e6 ? `${Number((size / 1e6).toPrecision(3))}m` : `${count(size)}`; });
 const heads = (value) => (value >= 1e9 ? `${Number((value / 1e9).toPrecision(3))} billion` : value >= 1e6 ? `${Number((value / 1e6).toPrecision(3))} million` : count(value));
 const listed = (all) => (all.length > 1 ? `${all.slice(0, -1).join(", ")} and ${all.at(-1)}` : all[0] || "");
 const daySaid = (date) => new Date(`${date}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
-/** How it stands under a post on a day, small enough to keep: [people, pounds a month, hundredths of each line's need made, and of a region how much of it is his]. */
+/** How it stands under a post on a day, small enough to keep: [people, thousandths of a credit a month, hundredths of each line's need made, and of a region how much of it is his]. */
 export const standsAt = (world, post, date) => {
   const homes = homesUnder(world, post, date), region = rankOf(post) === "sector" ? regionOf(world, post.slice(1)) : null, sums = LINES.map(() => ({ made: 0, need: 0 })); let people = 0, brings = region ? regionBrings(world, region, date) : 0;
   for (const one of homes) { const flow = flowOf(world, one, date), { makes, costs } = moneyOf(world, one, date); people += one.people; brings += makes - costs; LINES.forEach(({ key }, n) => { sums[n].made += flow[key].made; sums[n].need += flow[key].need; }); }

@@ -2,7 +2,7 @@
 // The game's own maps of the Earth (public/earth), seen from anywhere over it: globeGl.js draws it from one side only and flat, this follows the eye down to
 // the top of its air. The ground is met by a sum for every point of the screen, so its edge is round at any height; the air is added up along the line of sight.
 // Everything here is measured in the Earth's own size (1 is from its middle to its ground).
-import { createStar } from "./star.js";
+import { createRound, createStar } from "./star.js";
 import * as THREE from "three";
 import { sameDice } from "../../../runtime/space/age/galaxyShape.js";
 import { ADDED, LOOPED } from "../works/real/kit.js";
@@ -105,7 +105,7 @@ export const createEarth = (maps, towns, size) => {
 // `bare`: nothing but the stars, for a sky in which he can fly to the Sun himself (system/picture.js).
 // `star`: what hangs there in place of the Sun: { look, tint, wide } (walk/heavens.js).
 export const createSky = (renderer, sun, { size: large = 1, ours = true, star = null, bare = false, balls }) => {
-  const odd = createStar(star, sun), light = `vec3(${(star?.tint || [1, 1, 1]).map((n) => n.toFixed(3)).join(", ")})`;
+  const odd = createStar(star, sun) || (star ? createRound(star, sun, 0.0054 * (0.35 + 0.65 * large)) : null), light = `vec3(${(star?.tint || [1, 1, 1]).map((n) => n.toFixed(3)).join(", ")})`;
   const group = new THREE.Group(), own = [], keep = (one) => { own.push(one); return one; }, dice = sameDice(77), FAR = 9000, many = 5200;
   // (The gas is worked out once, on the six sides of a box.)
   const box = keep(new THREE.BoxGeometry(1, 1, 1)), gas = keep(new THREE.ShaderMaterial({ side: THREE.BackSide, depthTest: false, depthWrite: false, vertexShader: "varying vec3 d; void main() { d = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }", fragmentShader: `precision highp float; varying vec3 d; ${LOOPED} void main() { vec3 n = normalize(d); float bend = cloudy(n * 2.1 + 4., 4), a = cloudy(n * 2.6 + bend * 1.7, 7), band = exp(-pow(dot(n, normalize(vec3(.35, .8, -.3))) * 2.1 + (bend - .5) * 1.1, 2.)), dark = smoothstep(.42, .62, cloudy(n * 3.7 + 11. + bend, 6)); vec3 c = mix(vec3(.30, .15, .075), vec3(.20, .045, .05), smoothstep(.35, .65, cloudy(n * 1.4 + 20., 3))) * smoothstep(.34, .8, a) * band * (1. - .72 * dark); gl_FragColor = vec4(c * .62, 1.); }` }));
@@ -117,7 +117,7 @@ export const createSky = (renderer, sun, { size: large = 1, ours = true, star = 
   // The Sun as large as it looks from here, with the shine it leaves in a lens; the Moon likewise.
   const flat = keep(new THREE.PlaneGeometry(2, 2)), glow = (reach, code, depth) => { const one = new THREE.Mesh(flat, keep(new THREE.ShaderMaterial({ ...ADDED, depthTest: depth, uniforms: { much: { value: 1 } }, vertexShader: "varying vec2 q; void main() { q = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }", fragmentShader: `varying vec2 q; uniform float much; void main() { float d = length(q); if (d > 1.) discard; ${code} }` }))); one.position.copy(sun).multiplyScalar(FAR * 0.45); one.lookAt(0, 0, 0); one.scale.setScalar(FAR * 0.45 * reach * (0.35 + 0.65 * large)); return one; };
   const disc = glow(0.03, `gl_FragColor = vec4(${light} * vec3(1., .97, .9) * (smoothstep(.2, .16, d) * 1.4 + exp(-d * 6.) * 1.1) * smoothstep(1., .5, d), 0.);`, false); disc.renderOrder = -8; group.add(odd ? odd.group : disc);
-  const shine = glow(0.5, `gl_FragColor = vec4(${light} * vec3(1., .88, .7) * (.012 / (.02 + d * d * 3.) * .33 + exp(-d * 5.) * .2) * smoothstep(1., .2, d) * much, 0.);`, false); shine.renderOrder = 40; group.add(shine);
+  const shine = glow(0.5, `gl_FragColor = vec4(${light} * vec3(1., .88, .7) * (.012 / (.02 + d * d * 3.) * .33 + exp(-d * 5.) * .2) * smoothstep(1., .2, d) * much, 0.);`, false); shine.renderOrder = odd ? -8 : 40; /* (The light in a lens lies over the Sun. Over another star it would wash out its colours and all there is to see on it.) */ group.add(shine);
   const moon = new THREE.Mesh(keep(new THREE.SphereGeometry(1, 32, 20)), keep(new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { sun: { value: sun } }, vertexShader: "varying vec3 n; void main() { n = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }", fragmentShader: `varying vec3 n; uniform vec3 sun; ${LOOPED} void main() { float a = cloudy(n * 2.2 + 3., 5); gl_FragColor = vec4(vec3(.8, .78, .74) * mix(.45, 1., smoothstep(.4, .6, a)) * (max(0., dot(n, sun)) * 1.1 + .01), 1.); }` }))); moon.position.set(-0.55, 0.28, -0.78).normalize().multiplyScalar(FAR * 0.45); moon.scale.setScalar(FAR * 0.45 * 0.0046); moon.renderOrder = -7; if (ours) group.add(moon); if (bare) group.remove(disc, shine);
   const to = new THREE.Vector3(), HERE = new THREE.Vector3();
   return {

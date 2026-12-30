@@ -2,7 +2,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { jobPlay, jobSaid, jobsHere, withJobFlown } from "../../../../runtime/space/age/jobs.js";
 import { getRuntimeValue } from "../../../../runtime/runtimeStore.js";
-import { moneySaid } from "../../spaceView.js";
+import { creditSaid } from "../../spaceView.js";
 import { createFlown } from "./flown.js";
 import "./jobs.css";
 
@@ -30,7 +30,7 @@ export const useJobFlight = ({ said, flying, away = false, lands, onFight }) => 
   useEffect(() => { if (!came || came.again) return undefined; const clock = window.setTimeout(() => setCame(null), 10000); return () => window.clearTimeout(clock); }, [came]);
   const view = !flying ? null : now ? <div className="oh-job-task"><p role="status">{now.now}</p>{now.bars.map((one) => <div key={one.name}><span>{one.name}</span><b>{one.says}</b><i style={{ "--much": one.much, "--tint": one.tint }} /></div>)}</div>
     : came || (!away && here.length > 0) ? <div className="oh-job-task" data-waits="">
-      {came && <><p role="status"><b>{came.good ? "Done" : "Not this time"}.</b> {came.why}</p>{came.money > 0 && <p className="oh-job-pay">{moneySaid(came.money)} is yours</p>}</>}
+      {came && <><p role="status"><b>{came.good ? "Done" : "Not this time"}.</b> {came.why}</p>{came.money > 0 && <p className="oh-job-pay">{creditSaid(came.money)} is yours</p>}</>}
       {!away && here.map(({ job, title }, at) => <React.Fragment key={job.id}>{came?.again !== job.id && <p>{title}</p>}<button type="button" onClick={() => press(job.id)}>{came?.again === job.id ? <span>Try again</span> : <span>Begin</span>}{at === 0 && !lands && <> <kbd>E</kbd></>}</button></React.Fragment>)}
     </div> : null;
   return { made, gone, press, view, flies: Boolean(now), on: () => Boolean(flown.current?.play), step: (dt) => flown.current?.step(dt), heard: (one) => flown.current?.heard(one), draw: (pen) => flown.current?.draw(pen, window.innerWidth, window.innerHeight) };

@@ -3,7 +3,7 @@
 //   lissCount    a line in the galaxy Advisor's count, with one order (galaxyAdvisor.js, orders.js)
 //   lissPrompt   the talk with them on their own page (LissTalk.jsx): one request for one message of his, and none by itself
 // Facts only, as the game keeps them. Nothing said in the talk changes a number: all that is done between them is done by its buttons. i18n-ignore: model instructions. Pure.
-import { wholeSaid } from "../coins.js";
+import { creditsWhole } from "../coins.js";
 import { TOLD } from "./dials.js";
 import { goodsOfTrade, lissOn, lissPresent, lissRule, regionsSaid } from "./liss.js";
 
@@ -16,7 +16,7 @@ export const COUNT_MOST = 220, PROMPT_MOST = 2200, SAID_MOST = 16;
 export const LISS_ORDER = "[SPACE] liss | do: trade, present, sign or end | want: <goods> | give: <goods>";
 export const lissCount = (world, date, { on = TOLD.liss } = {}) => {
   const now = on ? lissOn(world, date) : null; if (!now) return "";
-  return `The Liss: ${feels(now.mood)}, ${now.mood} of 100; ${now.treaty ? "a treaty" : "no treaty"}; ${now.tradeFrom ? `trade again from ${dayIn(now.tradeFrom)}` : `will trade now, in ${goodsOfTrade(world, date).map(({ name }) => name.toLowerCase()).join(", ")}`}; ${now.giftFrom ? `a present again from ${dayIn(now.giftFrom)}` : `a present costs ${wholeSaid(lissPresent(world))}`}.`;
+  return `The Liss: ${feels(now.mood)}, ${now.mood} of 100; ${now.treaty ? "a treaty" : "no treaty"}; ${now.tradeFrom ? `trade again from ${dayIn(now.tradeFrom)}` : `will trade now, in ${goodsOfTrade(world, date).map(({ name }) => name.toLowerCase()).join(", ")}`}; ${now.giftFrom ? `a present again from ${dayIn(now.giftFrom)}` : `a present costs ${creditsWhole(lissPresent(world))}`}.`;
 };
 
 /** What the AI is told for one message in the talk; "" where there is nobody to talk to. */

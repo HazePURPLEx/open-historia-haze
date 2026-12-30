@@ -32,7 +32,7 @@ export const createAmongStars = ({ from, to, meant, heavens = null, dials, at: b
     }
     g.attributes.position.needsUpdate = true; g.attributes.hue.needsUpdate = true; const its = wear(near), size = near.r / least; way.copy(near.at).sub(eye).divideScalar(least); its.shell.visible = size * (tall / 2 / Math.tan(lens / 2)) > 0.7; its.solid.visible = least - near.r < 20000; its.solid.position.copy(near.at);
     const from_ = Math.min(least, near.r * FROM), hung = Math.min(least, HUNG); its.shell.position.copy(eye).addScaledVector(way, hung); its.shell.scale.setScalar(size * hung); its.shell.renderOrder = -7; its.fire.renderOrder = -6.99; its.set({ eye: told.copy(way).multiplyScalar(-from_), tall, aspect, lens: (lens * least) / from_, seconds });
-    const shines = clamp(Math.log(SHINES / least) / Math.log(SHINES / FULL), 0, 1); its.light({ eye, at: way, wide: Math.asin(Math.min(1, size)), seconds, much: shines }); its.fire.visible = shines > 0;
+    const shines = clamp(Math.log(SHINES / least) / Math.log(SHINES / FULL), 0, 1); its.light({ eye, at: way, wide: Math.asin(Math.min(1, size)), seconds, much: shines, tall, lens, aspect }); its.fire.visible = shines > 0;
   };
   const system = {
     stars: true, drive, below, ballsOf, comeTo, ready: async () => {}, get gone() { return gone; },

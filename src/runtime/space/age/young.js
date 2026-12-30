@@ -50,7 +50,7 @@ export const thinksOf = (world, id, date) => {
 };
 
 // --- What he does --------------------------------------------------------------------------------------------------------------------------------------------------
-/** What a month of it is worth to him or costs him, in pounds. */
+/** What a month of it is worth to him or costs him, in thousandths of a credit. */
 export const youngMonth = (world, { step, deal }) => 1e6 * (deal === "trade" ? (step >= TOWNS ? n(world, `earn${step}`) : 0) : deal === "watch" ? -n(world, "watch") : deal === "help" ? -n(world, "cost") : 0);
 /** Why he can't do it, or "". */
 export const heldFrom = (one, deal) => (!YOUNG_DEALS.includes(deal) ? "Choose what to do." : one.step >= YOUNG_STEPS.length - 1 && deal === "help" ? "They have reached the stars, and need no help." : one.shut && deal !== "alone" && deal !== "watch" ? "They have shut their door to everybody." : deal === "trade" && one.step < TOWNS ? "They have no cities yet, and nothing to trade." : "");

@@ -15,6 +15,7 @@ import { addGameDays, compareGameDates, diffGameDays, formatGameDateReadable, is
 import { normalizeHousehold } from "./household.js";
 import { normalizePerson } from "./person.js";
 import { RECAPS_KEPT, normalizeRecap, normalizeSchedule } from "./schedule.js";
+import { creditsOf } from "./space/age/credits.js";
 import { stoppedOf } from "./space/age/stopped.js";
 import { whereOn } from "./tidyLife.js";
 import { votesRecap } from "./votes.js";
@@ -153,6 +154,9 @@ export const buildRecap = ({ before = {}, after = {}, ventureTotals, unpaid = 0,
     : null;
   const seen = sheet.ledger.filter((line) => line.date === to).length;
 
+  // How many credits, the money of space, he has more or less than when it began.
+  const credits = creditsOf(after) - creditsOf(before);
+
   // The people whose lives touched his: those of his circle whose record changed, and those he made plans with.
   // (Not one he has never met who only got on with her own life: the Mirrors' weeks, mirrors.js, stood in every skip of a new game.)
   const record = (person) => JSON.stringify(person.group === "people" && neverMet(person) ? { ...person, deeds: null, lastSeen: "" } : person);
@@ -170,8 +174,8 @@ export const buildRecap = ({ before = {}, after = {}, ventureTotals, unpaid = 0,
   // His streets (turf/trade.js).
   const streets = streetsRecap(before, after);
 
-  if (!streets && !places.length && !plans.length && !routines.length && !stats.length && !money && !theirs.length && !people.length && !nights.length && !business) return null;
-  return normalizeRecap({ from, to, days, places, plans, routines, stats, money, people, nights, business, seen, ...(theirs.length ? { theirs } : {}), ...(streets ? { streets } : {}) });
+  if (!streets && !places.length && !plans.length && !routines.length && !stats.length && !money && !credits && !theirs.length && !people.length && !nights.length && !business) return null;
+  return normalizeRecap({ from, to, days, places, plans, routines, stats, money, people, nights, business, seen, ...(credits ? { credits } : {}), ...(theirs.length ? { theirs } : {}), ...(streets ? { streets } : {}) });
 };
 
 // His schedule with `recap` kept (one of the same period replaced), the newest RECAPS_KEPT.

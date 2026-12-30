@@ -4,7 +4,7 @@ import test from "node:test";
 import { addGameDays, diffGameDays } from "../../gameDates.js";
 import { spaceTechNamed } from "../places.js";
 import { settleSpace } from "../program.js";
-import { fortuneOf } from "../../character.js";
+import { spaceHolds } from "./credits.js";
 import { choicesOf, withChoice } from "./choices.js";
 import { chooses, colonyBy, roomOf } from "./colony.js";
 import { GOVERNOR_DIALS } from "./dials.js";
@@ -22,7 +22,7 @@ const colony = (n, place, people, land = "", ...what) => ({ id: `colony-${n}`, n
 const world = (colonies, { money = 4e12, finds = ["Domes"], ...age } = {}) => ({
   person: { home: "United Kingdom", stats: [{ key: "fortune", label: "Fortune", kind: "currency", decimals: 2, minimum: 0 }], values: { fortune: money } }, character: { settings: { fortuneStat: "fortune" } },
   circle: { people: [{ id: "p1", name: "Mia Reed", group: "circle" }, { id: "p2", name: "Amara Cole", group: "circle" }] }, science: { discoveries: ["Rocketry", "Life Support", "Living off the Land", "Fusion Engine", ...finds.filter((name) => spaceTechNamed(name))].map((name) => ({ name, date: "2020-01-01" })) },
-  hisSpace: { on: DAY, site: { name: "Unst", lng: 0, lat: 60, own: true }, bases: [], age: { on: DAY, colonies, tree: { found: finds.filter((name) => !spaceTechNamed(name)).map((name) => ({ name, on: "2021-01-01" })) }, ...age } },
+  hisSpace: { on: DAY, site: { name: "Unst", lng: 0, lat: 60, own: true }, bases: [], age: { credits: money / 1000, on: DAY, colonies, tree: { found: finds.filter((name) => !spaceTechNamed(name)).map((name) => ({ name, on: "2021-01-01" })) }, ...age } },
 });
 const run = (from, end, step = 366, start = from.hisSpace.on) => { let next = from, at = start; while (at < end) { const day = addGameDays(at, Math.min(step, diffGameDays(at, end))); next = JSON.parse(JSON.stringify(settleSpace(next, HIM, at, day).world)); at = day; } return next; };
 const ok = (done) => { assert.equal(done.problem, undefined); return done.world; };
@@ -51,18 +51,18 @@ test("locals are the same whenever they are looked at, all grown up, and only wh
 test("by hand nothing is done; help me does small things and asks; automatic keeps to its limits", () => {
   const start = ok(withGovernor(world([MARS], { money: 1.2e10 }), "mars", "robots", when)), after = (mode, more = {}) => run(ok(withRule(start, "mars", { mode, ...more }, when)), "2041-01-01"), many = (one) => colonyBy(one, "colony-1").plots.length;
   assert.equal(many(after("hand")), 6); assert.ok(many(after("auto")) > 8, String(many(after("auto")))); assert.equal(many(after("auto", { spend: 0 })), 6);
-  const dear = ok(withRule(start, "mars", { mode: "help" }, when)), asked = run(dear, "2040-02-20"), wish = choicesOf(asked).open.find(({ what }) => what === "build"); assert.ok(wish, JSON.stringify(choicesOf(asked).open)); assert.match(wish.says, /^Your AI wants to build .+ in Home 1, for £/);
+  const dear = ok(withRule(start, "mars", { mode: "help" }, when)), asked = run(dear, "2040-02-20"), wish = choicesOf(asked).open.find(({ what }) => what === "build"); assert.ok(wish, JSON.stringify(choicesOf(asked).open)); assert.match(wish.says, /^Your AI wants to build .+ in Home 1, for [\d.,]+m? cr$/);
   const yes = ok(withChoice(asked, HIM, wish.id, "yes", { date: "2040-02-20" })), no = ok(withChoice(asked, HIM, wish.id, "no", { date: "2040-02-20" })); assert.ok(postOf(yes, "mars").may > 0); assert.ok(many(run(yes, "2040-08-01")) > many(run(no, "2040-08-01")));
   assert.ok(!choicesOf(run(no, "2041-12-01", 60)).open.some(({ what }) => what === "build"), "a no stands for two years");
 });
 test("what is a large part of his money is asked each time and begun on a yes; what he can't pay is said on their card", () => {
   const few = (money, more = {}) => ok(withRule(ok(withGovernor(world([MARS], { money }), "mars", "robots", when)), "mars", { mode: "help", ...more }, when)), wishes = (one) => choicesOf(one).open.filter(({ what }) => what === "build"), many = (one) => colonyBy(one, "colony-1").plots.length;
-  const rich = few(1.2e10), { cost } = wishes(run(rich, "2040-02-20"))[0], start = few(cost * 4), asked = run(start, "2040-02-20"), [wish] = wishes(asked); assert.ok(wish, "asked, though it is more than a tenth of what he holds"); assert.ok(wish.cost > fortuneOf(asked, HIM) / 10); assert.match(wish.more, /they ask you each time/);
-  assert.match(heldUp(asked, HIM, "mars", "2040-02-20"), /^Next they want to build .+ in Home 1, for £.+\. They wait for your answer\.$/); assert.equal(many(asked), 6);
-  const yes = ok(withChoice(asked, HIM, wish.id, "yes", { date: "2040-02-20" })); assert.equal(many(yes), 7); assert.ok(fortuneOf(yes, HIM) <= fortuneOf(asked, HIM) - wish.cost * 0.9); assert.equal(postOf(yes, "mars").may, undefined, "it is only that one");
+  const rich = few(1.2e10), { cost } = wishes(run(rich, "2040-02-20"))[0], start = few(cost * 4), asked = run(start, "2040-02-20"), [wish] = wishes(asked); assert.ok(wish, "asked, though it is more than a tenth of what he holds"); assert.ok(wish.cost > spaceHolds(asked, HIM) / 10); assert.match(wish.more, /they ask you each time/);
+  assert.match(heldUp(asked, HIM, "mars", "2040-02-20"), /^Next they want to build .+ in Home 1, for [\d.,]+m? cr\. They wait for your answer\.$/); assert.equal(many(asked), 6);
+  const yes = ok(withChoice(asked, HIM, wish.id, "yes", { date: "2040-02-20" })); assert.equal(many(yes), 7); assert.ok(spaceHolds(yes, HIM) <= spaceHolds(asked, HIM) - wish.cost * 0.9); assert.equal(postOf(yes, "mars").may, undefined, "it is only that one");
   assert.ok(wishes(run(yes, "2040-04-20")).length, "and they come with the next"); const no = ok(withChoice(asked, HIM, wish.id, "no", { date: "2040-02-20" })); assert.equal(wishes(run(no, "2041-02-20")).length, 0); assert.match(heldUp(no, HIM, "mars", "2040-02-21"), /You said no when they asked\.$/);
   const poor = few(cost / 4), later = run(poor, "2040-02-20"); assert.equal(wishes(later).length, 0); assert.match(heldUp(later, HIM, "mars", "2040-02-20"), /You haven't the money for it now\.$/);
-  const kept = few(cost * 4, { spend: 1000 }); assert.equal(wishes(run(kept, "2040-02-20")).length, 0); assert.match(heldUp(kept, HIM, "mars", DAY), /You let them spend £1,000 a month at most\.$/);
+  const kept = few(cost * 4, { spend: 1000 }); assert.equal(wishes(run(kept, "2040-02-20")).length, 0); assert.match(heldUp(kept, HIM, "mars", DAY), /You let them spend 1 cr a month at most\.$/);
   assert.match(heldUp(ok(withRule(start, "mars", { mode: "auto" }, when)), HIM, "mars", DAY), /10% of your money at most on Automatic\.$/); assert.equal(heldUp(few(4e12), HIM, "mars", DAY), ""); assert.equal(heldUp(ok(withRule(start, "mars", { mode: "hand" }, when)), HIM, "mars", DAY), "");
 });
 test("with every plot built on, what runs short takes the place of what there is too much of, and nothing goes round in circles", () => {
@@ -117,5 +117,5 @@ test("somebody who wants nothing for themselves never wants to rise, and is whol
 test("two years in one skip and in many are the same, with everything automatic, and what changed is said", () => {
   const [near] = worldsRound("proxima-centauri"), finds = TREE.map(({ name }) => name).filter((name) => !["First Wormhole", "The Far Door", "Seed Ships"].includes(name)), start0 = world([{ ...MARS, people: 9e4 }, MOON, { ...colony(3, near.key, 7e4, "", "power", "homes"), since: "2039-06-01" }], { finds, money: 5e11 }), start = ok(withRule(ok(withGovernor(ok(withGovernor(start0, "s:sun", "p1", when)), near.key, "p2", when)), "s:sun", { mode: "auto", spend: 4e9 }, when)), end = "2042-01-20";
   const once = run(start, end, 1000), weeks = run(start, end, 7), odd = run(start, end, 41); assert.deepEqual(weeks.hisSpace, once.hisSpace); assert.deepEqual(odd.hisSpace, once.hisSpace);
-  const said = GOVERNORS.moved(ageOf(start0), ageOf(start)); assert.ok(said.includes("Somebody new governs the Sun's worlds") && said.some((line) => /automatic/.test(line)) && said.some((line) => /£4bn a month/.test(line)), said.join(" | ")); assert.ok(governedReport(start, once, "mars").some((line) => /districts built/.test(line)));
+  const said = GOVERNORS.moved(ageOf(start0), ageOf(start)); assert.ok(said.includes("Somebody new governs the Sun's worlds") && said.some((line) => /automatic/.test(line)) && said.some((line) => /4m cr a month/.test(line)), said.join(" | ")); assert.ok(governedReport(start, once, "mars").some((line) => /districts built/.test(line)));
 });

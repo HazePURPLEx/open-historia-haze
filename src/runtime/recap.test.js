@@ -236,3 +236,8 @@ test("home from an Earth that stood still, his fortune is told from what he held
   // Another skip up there, with the Earth still stopped, is told as it always was.
   const on = buildRecap({ before: start, after: { ...home, hisSpace: space(true) }, ...days }); assert.equal(on.stats[0].change, -1667); assert.deepEqual(on.money.lines.map(({ text }) => text), ["Tax"]);
 });
+
+test("Your week says how many credits, the money of space, he has more or less", () => {
+  const world = { ...before, hisSpace: { age: { credits: 1200 } } }, later = (credits) => ({ ...afterSkip(), hisSpace: { age: { credits } } }), said = (after) => buildRecap({ before: world, after, from: "2016-01-01", to: "2016-01-08" });
+  assert.equal(said(later(3700)).credits, 2500); assert.equal(said(later(200)).credits, -1000); assert.equal("credits" in said(later(1200)), false);
+});

@@ -6,8 +6,8 @@
 import { devModeOn } from "../../devMode.js";
 import { addGameDays } from "../../gameDates.js";
 import { AGE_ENGINE_KEYS, AGE_ENGINES } from "../orbits.js";
-import { pay } from "../program.js";
 import { coloniesOf } from "./colony.js";
+import { payCredits } from "./credits.js";
 import { fleetAt, fleetsOf } from "./fleets.js";
 import { knows } from "./knows.js";
 import { NOVA_STAR } from "./novaWorld.js";
@@ -56,7 +56,7 @@ export const withGate = (world, player, star, when) => {
   if (!knows(world, "Star Gates", date)) return { world, problem: "You need Star Gates first." };
   if (gateOn(world, star)) return { world, problem: gateOpen(world, star, date) ? "There is a gate there already." : "It is being built." };
   if (!sun && !gateFleets(world, star, date).length) return { world, problem: "A fleet of yours has to bring the ring there first." };
-  const paid = pay(world, player, GATE, `The gate at ${sun ? "the Sun" : one.name}`, date), on = addGameDays(date, GATE_DAYS);
+  const paid = payCredits(world, player, GATE, `The gate at ${sun ? "the Sun" : one.name}`, date), on = addGameDays(date, GATE_DAYS);
   return paid.problem ? { world, problem: paid.problem } : { world: withAgeOn(paid.world, date, (age) => ({ stars: { ...age.stars, [star]: { ...age.stars[star], gate: on } } })), on };
 };
 

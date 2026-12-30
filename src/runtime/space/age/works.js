@@ -7,11 +7,11 @@
 // How it is kept, and what one that stands does for the other parts, is workDone.js. Whoever governs a star or a region can be told to begin them by themselves
 // (`works`, governed.js). It all comes about on the first of a month, so a year in one skip and in 365 is the same. Every number is dials.js WORK_DIALS; how many regions each step takes is on the Rules & AI page as well.
 // Nothing is told to the AI. Pure.
-import { coined } from "../coins.js";
+import { credited } from "../coins.js";
 import { devModeOn } from "../../devMode.js";
-import { fortuneOf, withMoneyOut } from "../purse.js";
 import { addGameDays } from "../../gameDates.js";
 import { ruleNumber } from "../../rules/numbers.js";
+import { spaceHolds, withCreditsPaid } from "./credits.js";
 import { WORK_DIALS as DIALS } from "./dials.js";
 import { starsIn } from "./farStars.js";
 import { withColony } from "./colony.js";
@@ -55,7 +55,7 @@ export const centre = () => (middle ||= REGIONS.find(({ n }) => greatIn(n).some(
 // (Its name within a sentence: the Lighthouse.)
 export const midway = ({ name }) => name.replace(/^The /, "the ");
 const first = (date) => `${date.slice(0, -2)}01`, monthAfter = (date) => first(addGameDays(first(date), 32));
-const poundsSaid = coined((value) => (value >= 1e12 ? `${Number((value / 1e12).toPrecision(2))}tn` : `${Number((value / 1e9).toPrecision(2))}bn`));
+const sumSaid = credited((value) => (value >= 1e12 ? `${Number((value / 1e12).toPrecision(2))}tn` : value >= 1e9 ? `${Number((value / 1e9).toPrecision(2))}bn` : `${Number((value / 1e6).toPrecision(2))}m`));
 export const starSaid = (key) => (key === "sun" ? "the Sun" : starNamed(key)?.name || key);
 const held = (world) => regionsOf(world).filter(({ n }) => !leftWith(world, `r${n}`));
 const finished = (world) => Object.values(ageOf(world).works).filter((one) => one.on).length;
@@ -158,9 +158,9 @@ export const worksPart = Object.freeze({
     const happened = []; let next = world;
     for (const one of WORKS) {
       const row = ageOf(next).works[one.key]; if (!row?.at || row.on || row.since >= day) continue;
-      const due = row.paid === row.months - 1 ? row.price - Math.round(row.price / row.months) * (row.months - 1) : Math.round(row.price / row.months), has = fortuneOf(next, player);
+      const due = row.paid === row.months - 1 ? row.price - Math.round(row.price / row.months) * (row.months - 1) : Math.round(row.price / row.months), has = spaceHolds(next, player);
       if (Number.isFinite(has) && has !== null && has < due) { if (!row.still) next = put(next, one.key, { still: day }); continue; }
-      const paid = (row.paid || 0) + 1, text = `Building ${midway(one)}`; next = oneLine(withMoneyOut(next, player, { amount: due, text, date: day }).world, text, kept?.from || day);
+      const paid = (row.paid || 0) + 1, text = `Building ${midway(one)}`; next = oneLine(withCreditsPaid(next, player, { amount: due, text, date: day }).world, text, kept?.from || day);
       const whole = { ...without(ageOf(next).works[one.key]), paid, ...(paid === row.months ? { on: day } : {}) }; next = withAge(next, ({ works }) => ({ works: { ...works, [one.key]: whole } }));
       if (whole.on) { const done = stands(next, one, whole, day); next = done.world; happened.push(...done.happened); }
     }
@@ -176,12 +176,12 @@ export const worksPart = Object.freeze({
     // (How fast his regions fill may go by one of them: the same from this day on, however the skip is cut.)
     return { world: withSpeed(next, day), happened };
   },
-  moved: (was, now) => WORKS.flatMap((one) => { const a = was.works?.[one.key], b = now.works?.[one.key]; return b?.at && !a?.at && b.on ? [`${one.name} built, at ${starSaid(b.at)}`] : b?.at && !a?.at ? [`${one.name} begun, at ${starSaid(b.at)}, for ${poundsSaid(b.price)}`] : a?.at && !b?.at ? [`${one.name} is not being built`] : b?.on && !a?.on ? [`${one.name} finished`] : []; }),
+  moved: (was, now) => WORKS.flatMap((one) => { const a = was.works?.[one.key], b = now.works?.[one.key]; return b?.at && !a?.at && b.on ? [`${one.name} built, at ${starSaid(b.at)}`] : b?.at && !a?.at ? [`${one.name} begun, at ${starSaid(b.at)}, for ${sumSaid(b.price)}`] : a?.at && !b?.at ? [`${one.name} is not being built`] : b?.on && !a?.on ? [`${one.name} finished`] : []; }),
 });
 // Whoever may: one at a time, of what he could begin, once a year of it is there to be paid. { world, said }, or null.
 const byGovernors = (world, player, day) => {
   if (worksOf(world, day).some(({ status }) => status === "building")) return null;
-  const has = fortuneOf(world, player), posts = Object.keys(ageOf(world).posts).filter((key) => mayBegin(world, key)).sort();
-  for (const post of posts) { const where = post.startsWith("s:") ? post.slice(2) : post, one = worksFor(world, where, day)[0]; if (one && (!Number.isFinite(has) || has === null || has >= one.month * 12)) { const done = withWork(world, one.key, where, { date: day }); if (!done.problem) { const row = ageOf(done.world).works[one.key], said = { on: day, what: "canwork", id: one.key, says: `Your governors began ${midway(one)}, at ${starSaid(row.at)}. It costs ${poundsSaid(one.month)} a month, ${poundsSaid(row.price)} in all` }; return { world: withAge(done.world, (age) => told(age, said)), said }; } } }
+  const has = spaceHolds(world, player), posts = Object.keys(ageOf(world).posts).filter((key) => mayBegin(world, key)).sort();
+  for (const post of posts) { const where = post.startsWith("s:") ? post.slice(2) : post, one = worksFor(world, where, day)[0]; if (one && (!Number.isFinite(has) || has === null || has >= one.month * 12)) { const done = withWork(world, one.key, where, { date: day }); if (!done.problem) { const row = ageOf(done.world).works[one.key], said = { on: day, what: "canwork", id: one.key, says: `Your governors began ${midway(one)}, at ${starSaid(row.at)}. It costs ${sumSaid(one.month)} a month, ${sumSaid(row.price)} in all` }; return { world: withAge(done.world, (age) => told(age, said)), said }; } } }
   return null;
 };

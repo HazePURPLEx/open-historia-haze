@@ -16,7 +16,7 @@ import { worksOf } from "./works.js";
 const DAY = "2030-01-01", HIM = "Rowan Marsh", when = { date: DAY, round: 3 }, json = (value) => JSON.parse(JSON.stringify(value));
 const NEAR = ["tau-ceti:3", "proxima-centauri:2", "vega:1", "sirius:1", "wolf-359:1"].map((key, n) => ({ id: `colony-${n + 1}`, name: `Near ${n + 1}`, place: `p:${key}`, since: "2029-12-01", people: 100 }));
 const world = (without = [], more = {}, rules = null) => ({ person: { name: HIM, home: "United Kingdom", stats: [{ key: "fortune", label: "Fortune", kind: "currency", decimals: 2, minimum: 0 }], values: { fortune: 9e14 } }, character: { settings: { fortuneStat: "fortune" } }, science: { discoveries: [] }, ...(rules ? { builtInRules: rules } : {}),
-  hisSpace: { on: DAY, bases: [], age: { on: DAY, tree: { found: TREE.map(({ name }) => name).filter((name) => !without.includes(name)).map((name) => ({ name, on: "2029-01-01" })) }, ...more } } });
+  hisSpace: { on: DAY, bases: [], age: { credits: 9e14 / 1000, on: DAY, tree: { found: TREE.map(({ name }) => name).filter((name) => !without.includes(name)).map((name) => ({ name, on: "2029-01-01" })) }, ...more } } });
 const run = (from, days, step = days) => { let at = DAY, next = from; const end = addGameDays(DAY, days); while (at < end) { const to = addGameDays(at, Math.min(step, diffGameDays(at, end))); next = json(settleSpace(next, HIM, at, to).world); at = to; } return next; };
 const city = (people, place = "mars") => ({ id: `c-${place}`, name: "Ares", place, since: "2029-01-01", people });
 
