@@ -59,7 +59,11 @@ const SUPPLIER_TOWNS = new Map(SUPPLIERS.map(({ town, country, lng, lat }) => [n
 // `remembered` his pinned places (character.places). Returns (name) => { lng, lat, name, spot } or null: `spot` true
 // where it is the place's own spot (a structure, or where the Advisor pinned it), false where it is only its town's,
 // country's or region's middle (and a thing there is set round it, never on its dot and name: ringed).
-export const placeFinder = ({ entries = [], regions = [], remembered = [] } = {}) => {
+// `towns` (name) => [[lng, lat], …], the more important first: the towns whose names the map writes
+// (Game/PoliticalMap/towns.js), for a town with its country that the map's own list has under another name (Moscow is
+// Moskva there, and "Moscow, Russia" was the middle of Siberia) or only in another country ("Cambridge, United States").
+// Without it every name is found as before: so it is where the AI is told of his countries and of what has no place yet.
+export const placeFinder = ({ entries = [], regions = [], remembered = [], towns = null } = {}) => {
   const byName = new Map();
   const keep = (alias, place, weight) => {
     if (!alias || !finite(place.lng, place.lat)) return;
@@ -75,7 +79,27 @@ export const placeFinder = ({ entries = [], regions = [], remembered = [] } = {}
     const found = byName.get(normalizePlaceText(said));
     return found ? { lng: found.lng, lat: found.lat, name: found.name, spot: found.spot } : null;
   };
-  const exactOrParts = (said) => exact(said) || SUPPLIER_TOWNS.get(normalizePlaceText(said)) || partsOf(said).map(exact).find(Boolean) || null;
+  // Whether a spot is in a country: inside the box of one of its regions (one across the date line has none to speak of).
+  const boxes = new Map();
+  for (const { country, bounds } of regions ?? []) {
+    const key = normalizePlaceText(country);
+    if (key && Array.isArray(bounds) && bounds[1][0] - bounds[0][0] < 180) boxes.set(key, [...(boxes.get(key) ?? []), bounds]);
+  }
+  const within = (list, lng, lat) => list.some(([[west, south], [east, north]]) => lng >= west && lng <= east && lat >= south && lat <= north);
+  // The town of an address that ends with its country, in that country; null where the last part is no country of the map.
+  const townOf = (parts) => {
+    const last = parts.at(-1), country = parts.length > 1 ? boxes.get(normalizePlaceText(last)) ?? boxes.get(normalizePlaceText(exact(last)?.name)) : null;
+    if (!country) return null;
+    const names = parts.slice(0, -1), own = names.map(exact).find((found) => found && within(country, found.lng, found.lat));
+    if (own) return own;
+    for (const name of names) {
+      const at = towns(name)?.find(([lng, lat]) => within(country, lng, lat));
+      if (at) return { lng: at[0], lat: at[1], name, spot: false };
+    }
+    return null;
+  };
+  const inParts = (parts) => (towns ? townOf(parts) : null) || parts.map(exact).find(Boolean) || null;
+  const exactOrParts = (said) => exact(said) || SUPPLIER_TOWNS.get(normalizePlaceText(said)) || inParts(partsOf(said));
   const pins = new Map();
   for (const place of remembered ?? []) {
     const key = normalizePlaceText(place?.name);

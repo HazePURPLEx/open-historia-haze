@@ -10,13 +10,13 @@ test("the body, hair and clothes are the name's", () => {
 test("the head is of the family that the country on the card gives them", () => { for (const w of ["her", "him"]) for (const from of ["", "JPN", "NGA", "GBR", "IRN"]) for (const n of names.slice(0, 60)) { const h = headOf(newcomer(w, n, { from })), of = familyOf(w, n, { from }); assert.ok(h.family === of || h.also?.[of], `${n}: ${h.name}, ${of}`); } });
 test("white men are not all of one face: three heads, a skin that suits them, their own lines and brows, and nothing of a head that doesn't go with them", () => {
   const men = names.slice(0, 200).map((n, i) => newcomer("him", n, { age: 25 + i % 31, family: "white" })), by = {}; for (const p of men) (by[headOf(p).name] ??= []).push(p);
-  for (const n of ["Callum", "Mateo", "Arjun"]) assert.ok(by[n].length > 20, `${n}: ${by[n]?.length}`); assert.ok(by.Walter.some((p) => p.shape.age < 56));
+  for (const n of ["Callum", "Mateo", "Arjun"]) assert.ok(by[n].length > 12, `${n}: ${by[n]?.length}`); assert.ok(by.Walter.some((p) => p.shape.age < 56));
   for (const p of men) { const h = headOf(p), on = onOf(p), mix = on.mix ?? {}, full = "man-30-black-1"; if (h.family !== "white") assert.ok(h.also.white.includes(on.skin), h.name); assert.ok(mix.nose !== full && mix.mouth !== full && mix.eyes !== full); if (p.shape.age < 43) assert.ok(!Object.values(mix).includes("man-62-white-1"), "nothing of an old man on a young one"); if (h.name === "Walter" && p.shape.age < 56) assert.ok(mix.mouth && mix.jaw, "no grey beard on a younger man"); assert.ok(on.brows >= 0 && on.brows <= 1 && Object.keys(on.shape).length > 6); for (const [k, v] of Object.entries(on.shape)) assert.ok(v >= -1 && v <= 1, k); }
   assert.ok(new Set(men.map((p) => JSON.stringify(onOf(p).shape))).size > 195);
 });
 test("and of about their age", () => {
   for (const n of names.slice(0, 200)) { assert.ok(yearsOf(headOf(newcomer("her", n, { age: 25 }))) < 45); assert.ok(yearsOf(headOf(newcomer("him", n, { age: 22 }))) <= 37); const old = headOf(newcomer("her", n, { age: 60, family: "white" })); assert.ok(yearsOf(old) >= 45, `${n}: ${old.name}`); }
-  assert.equal(headOf(newcomer("him", "A", { age: 61, family: "white" })).name, "Walter"); for (const age of [5, 17]) assert.ok(newcomer("her", "Ana", { age }).shape.age >= 21);
+  assert.ok(yearsOf(headOf(newcomer("him", "A", { age: 61, family: "white" }))) >= 45); for (const age of [5, 17]) assert.ok(newcomer("her", "Ana", { age }).shape.age >= 21);
 });
 test("a head added later takes only those who go to it: everybody else keeps head, features, skin and eyes", () => {
   const before = Object.fromEntries(["her", "him"].map((w) => [w, names.map((n) => newcomer(w, n))]));

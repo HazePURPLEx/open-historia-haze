@@ -47,7 +47,7 @@ def dressed(V,T,w,B,by=.3):
     return np.isfinite(dijkstra(G,indices=k[big[l]],min_only=True,limit=by))
 def outgrowths(V,T,lobe,least=.15):
     """Which places of a head are horns, spikes or a crest: thin things that stand out from its skull (not its ears, and nothing of the face). None on a human's."""
-    from scipy.sparse.csgraph import connected_components; from ears import standsOut,earsOf,web,OUT; d=standsOut(V,T); on=(d>OUT)&((V[:,1]>.9)|((V[:,2]<.8)&(V[:,1]>-1.5))); far=earsOf(V,T,lobe)
+    from scipy.sparse.csgraph import connected_components; from ears import standsOut,earsOf,web,OUT; d=standsOut(V,T); on=(d>OUT)&((V[:,1]>.9)|((V[:,2]<.8)&(V[:,1]>-1.2))); far=earsOf(V,T,lobe)
     for g in far or (): on&=g>.15
     k=np.where(on)[0]; out=np.zeros(len(V),bool)
     if len(k): l=connected_components(web(V,T)[k][:,k],directed=False)[1]; top=np.zeros(l.max()+1); np.maximum.at(top,l,d[k]); out[k[top[l]>least]]=True
