@@ -64,7 +64,7 @@ const NEW_UPDATES = [
         "Everybody you meet in Rise to Power has a family now: Clemency, Harriet, Imogen, Saskia, Katya, Ingrid, Livia, Delphine and Sir Julian have their mothers and fathers, brothers and sisters.",
         "Delphine and Sir Julian have two small children, and Sophie has a grown stepdaughter.",
         "Valeria has a boyfriend, and Seraphina has a girlfriend.",
-        "To see them, open People, Home and family, Family tree, and pick somebody under Another family.",
+        "To see them, open the family tree and pick somebody under Another family.",
         "The families are there in every new game. A game you have already begun stays as it is.",
       ],
     }],
