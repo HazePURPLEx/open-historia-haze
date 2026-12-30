@@ -41,6 +41,7 @@ test("the Marchbanks' children are of the two of them, once each, and grow up", 
   for (const name of ["Delphine Marchbank", "Sir Julian Marchbank"]) assert.deepEqual(names(childrenIn(tree, tree.key(name))), ["Beatrix Marchbank", "Rufus Marchbank"]);
   const age = (date, name) => { const then = treeOn(date); return then.people.get(then.key(name)).age; };
   assert.deepEqual([age(START, "Beatrix Marchbank"), age(START, "Rufus Marchbank"), age("2031-08-24", "Beatrix Marchbank")], [2, 1, 18]);
+  assert.deepEqual(["Delphine Marchbank", "Sir Julian Marchbank", "Sophie Sterling"].map((name) => tree.people.get(tree.key(name)).sex), ["girl", "boy", "girl"]);
   const later = treeOn("2030-01-01"), before = treeOn("2013-01-01");
   assert.equal(later.people.get(later.key("Beatrix Marchbank")).does, "", "nobody is at nursery for good");
   assert.equal(before.key("Beatrix Marchbank"), "", "nobody is there before they are born");

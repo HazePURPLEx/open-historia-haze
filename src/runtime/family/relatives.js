@@ -2,10 +2,11 @@
 // The family of somebody in his life, as their scenario gives it: a row each on their card, drawn on the family tree (tree.js) and told with the card
 // (circle.js personLine). A relative has no card of their own till the story gives them one, so they are on no list of people to meet, text or be with.
 //
-//   relatives: [{ id, name, is, born, died, does, until, with }]
+//   relatives: [{ id, name, is, born, died, does, until, with, to }]
 //     is      what they are to whoever's card it is, one of RELATIONS
 //     does    their work or school, in a few words; `until`: the day that stops being so (a school, a university)
 //     with    of a child, their other parent; of a stepchild, the parent they are the child of
+//     to      of a child or a stepchild, what whoever's card it is is to them, one of OVER
 //
 // Nothing here is worked out from anybody's words but bornUnder's, which reads a name as he typed it. Pure.
 import { ageOn } from "../ages.js";
@@ -15,6 +16,7 @@ import { settledRows } from "../settledRows.js";
 export const RELATIONS = Object.freeze({
   mother: "girl", father: "boy", sister: "girl", brother: "boy", daughter: "girl", son: "boy", stepdaughter: "girl", stepson: "boy", wife: "girl", husband: "boy", girlfriend: "girl", boyfriend: "boy",
 });
+export const OVER = Object.freeze({ mother: "girl", stepmother: "girl", father: "boy", stepfather: "boy" });
 export const PARTNERS = Object.freeze(["wife", "husband", "girlfriend", "boyfriend"]);
 const MOST = 20;
 const list = (value) => (Array.isArray(value) ? value : []);
@@ -24,7 +26,7 @@ const dateOf = (value) => (isGameDate(line(value, 20)) ? normalizeGameDate(line(
 const normalizeRelative = (raw) => {
   const name = line(raw?.name, 60), is = line(raw?.is, 20).toLowerCase();
   if (!name || !Object.hasOwn(RELATIONS, is)) return null;
-  const facts = { born: dateOf(raw.born), died: dateOf(raw.died), does: line(raw.does, 120), until: dateOf(raw.until), with: line(raw.with, 60) };
+  const facts = { born: dateOf(raw.born), died: dateOf(raw.died), does: line(raw.does, 120), until: dateOf(raw.until), with: line(raw.with, 60), to: Object.hasOwn(OVER, line(raw.to, 20)) ? line(raw.to, 20) : "" };
   return { id: line(raw.id, 60), name, is, ...Object.fromEntries(Object.entries(facts).filter(([, value]) => value)) };
 };
 const settled = settledRows(normalizeRelative);

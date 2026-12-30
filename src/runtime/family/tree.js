@@ -6,7 +6,7 @@ import { ageNow, hasStopped, isAgeless } from "../ages.js";
 import { doesOf, kinOf, knowsAge, normalizeCircle, parentsOf } from "../circle.js";
 import { saidSex } from "../expectingRecords.js";
 import { foldName, normalizeHousehold } from "../household.js";
-import { PARTNERS, RELATIONS, doesNow, relativesIn } from "./relatives.js";
+import { OVER, PARTNERS, RELATIONS, doesNow, relativesIn } from "./relatives.js";
 import { isTheirs, partnerSaid } from "./said.js";
 
 export const YOU = "you";
@@ -104,10 +104,11 @@ export const familyOf = (world, date, player = "") => {
     const [parentsOfTheirs, others] = [rows.filter((row) => row.is === "mother" || row.is === "father"), rows.filter((row) => row.is !== "mother" && row.is !== "father")];
     const over = parentsOfTheirs.map(add);
     for (const one of over) link(who, one);
-    if (over.length > 1) join(over[0], over[1], { how: parentsOfTheirs.some((row) => row.died) ? "" : "together" });
+    if (over.length > 1) join(over[0], over[1], { how: "together" });
     for (const row of others) {
       // (Whom they are with is the card's own to say; here is only what is known of that one.)
       if (PARTNERS.includes(row.is)) { if (key(row.name)) add(row); continue; }
+      if (row.to) named(card.name, { sex: OVER[row.to] });
       const one = add(row), other = row.with ? named(row.with, {}, { born: row.born, older: true }) : "";
       if (row.is === "sister" || row.is === "brother") for (const parent of list(parents.get(who))) link(one, parent);
       else if (!row.is.startsWith("step")) { link(one, who); link(one, other); }

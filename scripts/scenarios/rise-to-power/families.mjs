@@ -23,18 +23,18 @@ const FAMILIES = {
   "Sir Julian Marchbank": { rows: [
     ["mother", "Maureen Marchbank", "1934-05-02", "Retired schoolteacher"], ["father", "Kenneth Marchbank", "1930-08-19", "", { died: "2009-01-30" }],
     ["brother", "Graham Marchbank", "1963-09-25", "Runs a chemist's shop in Croydon"],
-    ["daughter", "Beatrix Marchbank", "2013-08-24", "At nursery", { until: "2017-09-04", with: "Delphine Marchbank" }], ["son", "Rufus Marchbank", "2014-11-09", "At home with his nanny", { until: "2017-09-04", with: "Delphine Marchbank" }],
+    ["daughter", "Beatrix Marchbank", "2013-08-24", "At nursery", { until: "2017-09-04", with: "Delphine Marchbank", to: "father" }], ["son", "Rufus Marchbank", "2014-11-09", "At home with his nanny", { until: "2017-09-04", with: "Delphine Marchbank", to: "father" }],
   ] },
   "Delphine Marchbank": { rows: [
     ["mother", "Judith Vasseur", "1962-06-30", "Runs a ballet school in Bath"], ["father", "Laurent Vasseur", "1958-01-22", "Plays the cello in an orchestra"],
     ["sister", "Camille Vasseur", "1992-12-11", "Physiotherapist in Bristol"],
-    ["daughter", "Beatrix Marchbank", "2013-08-24", "At nursery", { until: "2017-09-04", with: "Sir Julian Marchbank" }], ["son", "Rufus Marchbank", "2014-11-09", "At home with his nanny", { until: "2017-09-04", with: "Sir Julian Marchbank" }],
+    ["daughter", "Beatrix Marchbank", "2013-08-24", "At nursery", { until: "2017-09-04", with: "Sir Julian Marchbank", to: "mother" }], ["son", "Rufus Marchbank", "2014-11-09", "At home with his nanny", { until: "2017-09-04", with: "Sir Julian Marchbank", to: "mother" }],
   ] },
   "Seraphina Gaskell": { partner: "Astrid Kane, her girlfriend, an air ambulance pilot", notes: " Bisexual.", rows: [["girlfriend", "Astrid Kane", "1986-06-03", "Air ambulance pilot"]] },
   "Valeria Thorne": { partner: "Adrian Sloane, her boyfriend, a heart surgeon in London", rows: [["boyfriend", "Adrian Sloane", "1979-07-07", "Heart surgeon in London"]] },
   "Sophie Sterling": { rows: [
     ["husband", "Edmund Harcastle", "1953-04-02", "Shipping and commodities"],
-    ["stepdaughter", "Rosalind Harcastle", "1997-06-14", "Studies history at Columbia University", { until: "2019-06-01", with: "Edmund Harcastle" }],
+    ["stepdaughter", "Rosalind Harcastle", "1997-06-14", "Studies history at Columbia University", { until: "2019-06-01", with: "Edmund Harcastle", to: "stepmother" }],
   ] },
   "Katya Voronova": { rows: [
     ["mother", "Irina Voronova", "1959-08-12", "Teaches the piano in St Petersburg"], ["father", "Andrei Voronov", "1955-02-23", "Retired naval engineer in St Petersburg"],
