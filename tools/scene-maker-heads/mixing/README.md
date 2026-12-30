@@ -14,7 +14,7 @@ After the head itself is finished ([add-a-head.md](../../../docs/integration/hea
 
 Look at her beside the original, front and turned: put her four features and her ears on Clara, and Clara's on her. `python3 shared.py new` does every head whose files are missing or older than the head. **A head made again has to be done again here too.** Sophie can't be mixed (she has her own hair). A man with a beard needs `"beard": true` in `heads.json`, so that it goes on whole.
 
-It needs `numpy scipy opencv-python matplotlib mediapipe xatlas` (on a bare machine also `libegl1 libgles2`), and Google's [face_landmarker.task](https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task) as `face.task` in `/tmp/heads-mixing/`, or the folder that `MIX_WORK` names.
+It needs `numpy scipy opencv-python matplotlib mediapipe xatlas pyfqmr` (on a bare machine also `libegl1 libgles2`), and Google's [face_landmarker.task](https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task) as `face.task` in `/tmp/heads-mixing/`, or the folder that `MIX_WORK` names.
 
 ## A head that isn't human
 
