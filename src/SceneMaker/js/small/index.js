@@ -1,6 +1,6 @@
 // THE SMALL SCENES: little moving pictures of the two of them, close and quiet, for the side of the game's scene screen.
 //   const small = await openSmall(canvas, { base, people: { him: { shape, look }, her: … }, hand }) ; await small.show("above-him") ; small.dispose()
-import * as THREE from "three"; import { createStage } from "../stage/stage.js"; import { roomHere } from "../stage/away.js"; import { createCovers } from "../stage/covers.js"; import { loadPeople } from "../people/people.js"; import { headed } from "../people/newcomer.js"; import { createCrew, firstTwo } from "../crew.js"; import { blankPose } from "../move/pose.js";
+import * as THREE from "three"; import { createStage } from "../stage/stage.js"; import { roomHere } from "../stage/away.js"; import { createCovers } from "../stage/covers.js"; import { loadPeople } from "../people/people.js"; import { headed } from "../people/newcomer.js"; import { createCrew, firstTwo } from "../crew.js"; import { createMover } from "../move/move.js"; import { blankPose } from "../move/pose.js";
 import { mendAll } from "../parts/parts.js"; import { ABED, WHO, alive, quiet } from "./kit.js"; import { BED } from "../stage/bed-covers.js"; import { LYING } from "./lying.js"; import { MOODS } from "./moods.js"; import { SITTING } from "./sitting.js";
 // How long the most that is waited for till a room, and those in it, can be drawn (ms).
 const READY = 20000, pause = () => new Promise((on) => setTimeout(on, 0));
@@ -29,7 +29,8 @@ export const openSmall = async (canvas, { base = "assets/", people: first = {}, 
     },
     dispose() { gone = true; cancelAnimationFrame(raf); scene?.forget?.(c.people); scene = move = null; covers?.dispose(); crew.dispose(); cast.dispose(); stage.dispose(); },
   };
-  // The first go at a move is the slow one: got over with now, a little at a time, as in the player.
-  await new Promise((yes) => { const on = () => { if (c.mover.warm?.(4) !== false) yes(); else setTimeout(on, 0); }; on(); });
+  // The first go at a move is the slow one: got over with now, a little at a time, as in the player. By a mover of its own, as the hands are laid from where they last lay.
+  const trial = createMover({ ground: stage.ground, places: () => stage.places }); for (const w of WHO) trial.attach(w, c.people[w]);
+  await new Promise((yes) => { const on = () => { if (gone || trial.warm(4) !== false) yes(); else setTimeout(on, 0); }; on(); }); trial.dispose();
   if (!hand && !still) raf = requestAnimationFrame(tick); return api;
 };
