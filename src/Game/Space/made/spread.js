@@ -20,7 +20,7 @@ export const wildIn = (land, rows, ci, cj, size) => {
       if (one.level !== undefined || one.steep !== undefined) { const lean = Math.hypot(land.height(x + 1.2, z) - y, land.height(x, z + 1.2) - y) / 1.2; if (one.level !== undefined && lean > one.level) continue; if (one.steep !== undefined && lean < one.steep) continue; }
       if (land.besides(x, z) < (one.clear ?? 1) || (one.size[1] > 0.4 && land.taken(x, z))) continue;
       const s = mix(one.size[0], one.size[1], luck ** 1.6), tint = one.tints ? tintOf(one.tints[Math.floor(hash(i, j, seed + 5) * one.tints.length)]) : WHITE, k = 0.86 + 0.28 * hash(i, j, seed + 6);
-      put(one.shape + (one.kinds ? Math.floor(hash(i, j, seed + 8) * one.kinds) : ""), x, y - (one.sink ?? 0) * s, z, hash(i, j, seed + 7) * TURN, s, s * (0.86 + 0.3 * hash(i, j, seed + 9)), [tint[0] * k, tint[1] * k, tint[2] * k], luck);
+      put(one.shape + (one.kinds ? Math.floor(hash(i, j, seed + 8) * one.kinds) : ""), x, y - (one.sink ?? 0) * s, z, one.turn === undefined ? hash(i, j, seed + 7) * TURN : (one.turn * Math.PI) / 180 + 0.3 * (hash(i, j, seed + 7) - 0.5), s, s * (0.86 + 0.3 * hash(i, j, seed + 9)), [tint[0] * k, tint[1] * k, tint[2] * k], luck);
     }
   }
   return packed(out);
