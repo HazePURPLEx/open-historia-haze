@@ -53,6 +53,20 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // atWork.js fold, age/port.js holderOf, age/aloft.js boughtBy, age/skies.js.
+  {
+    id: "2027-01-quicker-skips",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "Long skips are quicker",
+      items: [
+        "In a big game with a realm in space, a skip of a year takes about half the time it did.",
+        "The game stands still for shorter moments while the days go by.",
+        "What happens in a skip is exactly the same as before.",
+      ],
+    }],
+  },
   // Row of spikes: each on the skin or cloth at its own height.
   {
     id: "2027-01-row-of-spikes",
