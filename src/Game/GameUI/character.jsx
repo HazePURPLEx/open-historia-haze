@@ -48,6 +48,7 @@ import { HOME_KINDS } from "../../runtime/homeRise.js";
 import { MAP_LOOKS } from "../../runtime/mapLook.js";
 import { TABS, WINDOWS, mirrorFormOf, onWantedTab, placeOfTab, spotOfTab, takeWantedTab } from "./characterTabs.js";
 import { OneWindow } from "./window/OneWindow.jsx";
+import { ReadFirst } from "./window/ReadFirst.jsx";
 import "./window/openSpot.js";
 import { goTo } from "./window/trail.js";
 import { InvestorsTab } from "./investors.jsx";
@@ -554,7 +555,7 @@ export const SheetScreen = ({ which, onClose }) => {
         {wrong && <p role="alert" className="oh-people-error oh-sheet-said">{wrong}</p>}
         {done && <p role="status" className="oh-sheet-said" data-done="" data-no-translate>{done}</p>}
         {showPolitics && (hiddenPolitics
-          ? <p>Finish reading the latest events to see political developments.</p>
+          ? <ReadFirst onClose={onClose}>Finish reading the latest events to see political developments.</ReadFirst>
           : <PoliticsPage page={tab} openTab={openTab} view={publicPolitics} world={politicalWorld} playerId={game.country} today={game.gameDate}
               fmt={fmt} restoreAsk={returning && resume.tab === tab} onAsk={question => {
                 asked = { campaign, player: game.country, tab };
