@@ -9,6 +9,7 @@ import { createCrowd } from "../deep/crowd.js";
 import { createAround } from "../around.js";
 import { createFinish } from "../finish.js";
 import { builder } from "../shapes.js";
+import { railed } from "../rails.js";
 import { createSolid } from "../solid.js";
 import { createGrain, createStuff } from "../stuff.js";
 import { beamsOver, createBeyond, createShine } from "./light.js";
@@ -56,7 +57,7 @@ export const createGreen = async ({ canvas, samples = 4, sun = [318, 34] }) => {
       if (!now && last && Math.hypot(x - last.x, z - last.z) < 14) return false; last = { x, z }; const square = (2 * reach) / light.shadow.mapSize.x, on = (w) => Math.round((x * w.x + z * w.z) / square) * square, s = light.shadow.camera;
       middle.copy(side).multiplyScalar(on(side)).addScaledVector(over, on(over)).addScaledVector(to, x * to.x + z * to.z); light.target.position.copy(middle); light.position.copy(middle).addScaledVector(to, 400); light.target.updateMatrixWorld(); Object.assign(s, { left: -reach, right: reach, top: reach, bottom: -reach * 0.8, near: 60, far: 800 }); s.updateProjectionMatrix(); light.shadow.normalBias = 0.06; renderer.shadowMap.needsUpdate = true; return true;
     },
-    solid() { const made = createSolid(); for (const shape of walls) made.add({ position: shape.attributes.position.array, stuff: shape.attributes.stuff.array, index: shape.index.array }); return made; },
+    solid() { const made = createSolid(); for (const shape of walls) made.add({ position: shape.attributes.position.array, stuff: shape.attributes.stuff.array, index: shape.index.array }); return railed(made, groundOf); },
     set({ full }) { finish.set({ samples: full ? 4 : 0, shade: full }); light.shadow.mapSize.setScalar(full ? 4096 : 2048); light.shadow.map?.dispose(); light.shadow.map = null; reach = full ? 105 : 75; last = null; },
     size(w, h, ratio = 1) { renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); shine.tall = h * ratio; },
     hourAt, ground: groundOf, sea: -Infinity, edge: 190, lamps: shines, lights: [], renderer, scene, camera, light, dim, all, stuff, finish,

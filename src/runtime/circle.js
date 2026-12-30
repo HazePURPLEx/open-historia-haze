@@ -27,6 +27,7 @@ import { normalizeFigure } from "./firstLook.js";
 import { ADVISOR_WANTS, WANTS_ASKED, WANTS_ROOM, WANTS_TOLD, byLatest, fitting, ownWantText, skipWantsText, wantBits, wantOf, withWantLine } from "./wants.js";
 import { statsAtWork } from "./yourStats.js";
 import { settledRows } from "./settledRows.js";
+import { relativesIn, relativesTold } from "./family/relatives.js";
 import { facesOnJoining, soundFaces } from "../SceneMaker/js/people/joined.js";
 export const CIRCLE_GROUPS = Object.freeze(["circle", "friend", "secret", "people"]);
 // "if theres is a women / a teacher / a boss we want to keep track of theres no real system for this" (HazePURPLEx,
@@ -188,6 +189,8 @@ export const normalizePerson = (raw) => {
   const adultBorn = normalizeBorn(raw.adultBefore?.born), adultName = oneLine(raw.adultBefore?.name, FIELD_MOST.name); if (adultBorn && adultName) person.adultBefore = { name: adultName, born: adultBorn };
   // Somebody with no birth date whose card says in words that they are under 18 is marked a child from then on: no line, form or new words lift it.
   if (!person.born && childByCard(person)) person.grown = "child";
+  // Their family, where their scenario names it (family/relatives.js): only where there is any.
+  const relatives = relativesIn(raw); if (relatives.length) person.relatives = relatives;
   // The country their family is from (his yes, 2026-12-25), for how somebody he has made no look for looks (sceneMoves.js agesIn): only where it is said.
   const origin = oneLine(raw.origin, 60); if (origin) person.origin = origin;
   // How they are described, as choices of his (firstLook.js): for how they are drawn, and never told to the AI.
@@ -288,14 +291,14 @@ export const nameTaken = (circle, person) => {
 
 // --- The panel's own edits ---------------------------------------------------------------------------
 
-const factsOf = (person) => Object.fromEntries(["stopped", "human", "ageless", "grown", "adultBefore"].filter((key) => person[key] !== undefined).map((key) => [key, person[key]]));
+const factsOf = (person) => Object.fromEntries(["stopped", "human", "ageless", "grown", "adultBefore", "relatives"].filter((key) => person[key] !== undefined).map((key) => [key, person[key]]));
 export const withPerson = (circle, person) => {
   const c = normalizeCircle(circle);
   const read = normalizePerson(person);
   if (!read) return c;
   // (The day somebody stopped growing older is never set by what is said of them: only ageless.js gives it, and their card keeps it.)
   // (Nor is it ever made up here that somebody is ageless, or grown: those facts stay as their card has them, and a new card has none.)
-  const { stopped: _said, human: _human, ageless: _ageless, grown: _grown, adultBefore: _before, ...next } = read;
+  const { stopped: _said, human: _human, ageless: _ageless, grown: _grown, adultBefore: _before, relatives: _family, ...next } = read;
   // By its id first: a card renamed onto another's name overwrote that one. Such a rename is refused (nameTaken).
   const byId = next.id ? c.people.findIndex((p) => p.id === next.id) : -1;
   if (byId >= 0 && nameTaken(c, next)) return c;
@@ -656,7 +659,7 @@ const stageTold = (p) => {
 };
 const personLine = (p, { deeds = 0, date = "", wants = false, owes = false } = {}) => {
   // Their age today, from when they were born (runtime/ages.js); "about" where only the year is known. The dead grow no older.
-  const age = p.status === "dead" ? null : ageNow(p, date);
+  const age = p.status === "dead" ? null : ageNow(p, date), family = relativesTold(p, date);
   const bits = [
     p.title ? `${p.name}, ${p.title}` : p.name,
     p.role,
@@ -672,6 +675,7 @@ const personLine = (p, { deeds = 0, date = "", wants = false, owes = false } = {
     p.since ? `known since ${p.since}` : "",
     p.relationship && !saysStage(p) ? `between them: ${p.relationship}` : "",
     p.partner ? `their own relationship: with ${p.partner}` : "",
+    family ? `their family: ${family}` : "",
     // (Not of his wife, whom he goes home to.)
     p.lastSeen && p.stage !== "wife" ? `last seen ${p.lastSeen}` : "",
     p.orders ? `standing orders: ${p.orders}` : "",

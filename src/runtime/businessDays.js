@@ -160,8 +160,9 @@ const asOneLine = (rows, posted, made) => {
 // in its place among them, so his businesses read each country as it stands that day (goodTimes.js) and the country the people
 // they have by then. What the days come to by themselves is not kept: the turn settles them after, with these people.
 const staffOn = (record, home) => { const abroad = staffAbroad(record, home), does = companyDoes(record, home); return { staff: staffIn(record, home, home), ...(Object.keys(abroad).length ? { abroad } : {}), ...(Object.keys(does).length ? { does } : {}) }; };
-export const settleBusiness = (world, player, options) => withSameMap(() => settledBusiness(world, player, options));
-const settledBusiness = (world, player, { from = "", to = "", lines = [], orders = [], days = null } = {}) => {
+export const settleBusiness = (world, player, options) => withSameMap(() => { const steps = businessSteps(world, player, options); let at = steps.next(); while (!at.done) at = steps.next(); return at.value; });
+// The same, a stretch of days at a time, for a skip that lets the page go on meanwhile (polityIdentity.js besideThePage).
+export const businessSteps = function* (world, player, { from = "", to = "", lines = [], orders = [], days = null } = {}) {
   const began = normalizeVentures(world?.ventures);
   const steps = booksSteps(began, from, to);
   const totals = new Map();
@@ -265,14 +266,15 @@ const settledBusiness = (world, player, { from = "", to = "", lines = [], orders
     posted.splice(0, posted.length, ...made);
   };
   let booked = 0, said = 0;
-  days?.((date, countrySums) => {
+  const beside = (date, countrySums) => {
     next = { ...next, countrySums };
     while (booked < steps.length && compareGameDates(steps[booked][1], date) <= 0) { doBooks(booked++); inOneLine(); }
     const rows = staffDays.slice(said);
     said = staffDays.length;
     return rows;
-  });
-  while (booked < steps.length) { doBooks(booked++); inOneLine(); }
+  };
+  if (days?.steps) yield* days.steps(beside); else days?.(beside);
+  while (booked < steps.length) { doBooks(booked++); inOneLine(); yield; }
   if (netOn) next = { ...next, net: world.net };
   // (The country's numbers are the turn's to settle: as they were given.)
   if (days) { next = { ...next, countrySums: world.countrySums }; if (world.countrySums === undefined) delete next.countrySums; }
