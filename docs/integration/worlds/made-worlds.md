@@ -65,7 +65,7 @@ Without a graphics card (a software renderer, 1280 by 720), so compare the rows 
 | `liss` | 3.7 to 4.5 s | 1.0 to 1.5 s | 7 | 1.0 to 2.6 million |
 | `redland` | 1.8 to 2.1 s | 0.7 to 1.0 s | 6 | 0.2 to 1.4 million |
 
-| A huge city (trial, `designs/big.js`) | 5.2 to 5.9 s | 1.6 to 3.9 s | 7 | 1.2 to 4 million |
+| A huge city (trial, `designs/big.js`) | 5.2 to 5.9 s | 1.6 to 3.9 s | 7 | 1.2 to 4.3 million |
 
 The longest stop is mostly the software drawing its first pictures; the page's own work in it is under a second. `node scripts/space-age/made-worlds/weigh.mjs <kind> <world>` tells what stops the page and what a flight costs. For the huge city that is 1.4 ms for a usual picture and 7.5 ms for the worst, and no square within 3 km came late.
 
