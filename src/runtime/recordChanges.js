@@ -798,12 +798,18 @@ export const normalizeRecordChanges = (value) => list(value)
   }))
   .slice(-RECORD_CHANGES_MOST);
 
-// Only the newest RECORD_UNDO_MOST undoable entries keep what they need to be undone.
+// Only the newest RECORD_UNDO_MOST undoable entries keep what they need to be undone, and none that no undo can reach any more: a time skip has changed the
+// same records since (undoPlanFor: that turn is rolled back instead, which brings back the save as it was). In a long game each of his orders in space kept
+// a third of a megabyte, twelve of them two thirds of the save, and all of it was written again at every press.
 const trimSnapshots = (entries) => {
   let kept = 0;
+  // Of the entries after the one looked at: what those that can't be undone have changed, and what goes back with any that would have to go back too.
+  const shut = new Set();
   return entries.slice().reverse().map((entry) => {
+    const lost = !entry.undone && (!entry.undoable || entry.sections.some((key) => shut.has(key)));
+    if (lost) for (const key of entry.sections) shut.add(key);
     if (!entry.snapshot) return entry;
-    if (entry.undoable && !entry.undone && kept < RECORD_UNDO_MOST) {
+    if (!lost && entry.undoable && !entry.undone && kept < RECORD_UNDO_MOST) {
       kept += 1;
       return entry;
     }
@@ -898,7 +904,7 @@ export const undoPlanFor = (world, id) => {
     plan.push(entry);
     for (const key of entry.sections) touched.add(key);
   }
-  const stuck = plan.find((entry) => !entry.undoable || !entry.snapshot);
+  const stuck = plan.find((entry) => !entry.undoable) || plan.find((entry) => !entry.snapshot);
   if (stuck) {
     return {
       entries: plan,
