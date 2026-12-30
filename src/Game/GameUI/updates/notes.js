@@ -54,6 +54,22 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    id: "2026-12-every-morning",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Every morning is every morning",
+        items: [
+          "A routine you do \"every morning\" or \"every evening\" now counts each day. It was taken for once a week, so it built a seventh of what it should.",
+          "Every other Sunday, every two weeks, the first Sunday of the month, the 1st of each month and quarterly now fall on those days.",
+          "\"Every night except Sunday\" leaves the Sunday out.",
+          "A routine that begins next Monday begins next Monday, not at once.",
+        ],
+      },
+    ],
+  },
+  {
     id: "2026-12-twelve-broader-faces",
     kind: "minor",
     date: "2026-12-30",

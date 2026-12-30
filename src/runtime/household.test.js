@@ -898,3 +898,25 @@ test("the player's own first or last name alone is never offered as a new person
   assert.ok(names.includes("Priya Shah"), JSON.stringify(names));
   assert.ok(newPeopleIn({}, "Rowan walks into the bar, where Zandar Vale is waiting. Marsh nods at her.", { known: ["Rowan Marsh"], self: "Rowan Marsh" }).includes("Zandar Vale"), "Zandar is just another name");
 });
+
+test("how often something is done is read as it is written", async () => {
+  const { scheduleOf, occasionsOf } = await import("./household.js");
+  const daily = { interval: 1 }, many = [0, 1, 2, 3, 4];
+  for (const [said, read] of [
+    ["every morning", daily], ["every evening", daily], ["mornings", daily], ["twice a day", daily], ["every day after work", daily],
+    ["every morning, Monday to Friday", { weekdays: many }], ["every night except Sunday", { weekdays: [0, 1, 2, 3, 4, 5] }], ["most days", { weekdays: many }],
+    ["every Sunday morning", { weekdays: [6] }], ["every weekday morning", { weekdays: many }], ["a few times a week", { weekdays: [0, 2, 4] }], ["3x a week", { weekdays: [0, 2, 4] }],
+    ["every other Sunday", { weekdays: [6], weeks: 2 }], ["every second Tuesday", { weekdays: [1], weeks: 2 }], ["fortnightly on Fridays", { weekdays: [4], weeks: 2 }], ["every other weekend", { weekdays: [5, 6], weeks: 2 }],
+    ["every Monday and every other Friday", { weekdays: [0, 4] }],
+    ["every two weeks", { interval: 14 }], ["every other week", { interval: 14 }], ["every six weeks", { interval: 42 }], ["every two days", { interval: 2 }], ["every third day", { interval: 3 }],
+    ["first Sunday of the month", { weekdays: [6], nth: 1 }], ["last Friday of each month", { weekdays: [4], nth: -1 }], ["on the 1st of each month", { monthDay: 1 }], ["the 31st of every month", { monthDay: 31 }],
+    ["twice a month", { interval: 15 }], ["every 3 months", { interval: 90 }], ["quarterly", { interval: 91 }], ["yearly", { interval: 365 }], ["once a week", { weekdays: [0] }],
+  ]) assert.deepEqual(scheduleOf(said), read, said);
+  const days = (every, from, to, begins = "") => occasionsOf({ every, from: begins }, from, to);
+  assert.deepEqual(days("first Sunday of the month", "2019-05-01", "2019-06-30"), ["2019-05-05", "2019-06-02"]);
+  assert.deepEqual(days("last Friday of the month", "2019-05-01", "2019-06-30"), ["2019-05-31", "2019-06-28"]);
+  assert.deepEqual(days("the 31st of every month", "2019-05-01", "2019-06-30"), ["2019-05-31", "2019-06-30"]);
+  // From its own first day on, the same in one long skip as in many short ones.
+  assert.deepEqual(days("every other Sunday", "2019-05-01", "2019-06-05", "2019-05-08"), ["2019-05-12", "2019-05-26"]);
+  assert.deepEqual([...days("every other Sunday", "2019-05-01", "2019-05-12", "2019-05-08"), ...days("every other Sunday", "2019-05-12", "2019-05-19", "2019-05-08"), ...days("every other Sunday", "2019-05-19", "2019-06-05", "2019-05-08")], ["2019-05-12", "2019-05-26"]);
+});
