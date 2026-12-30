@@ -29,7 +29,7 @@ export const REGION_STATS = Object.freeze([
     notice: "Staff are quick to find where many are out of work, and whoever brings jobs there is thanked for it.", card: 2, colour: true, tell: (v) => `${v.toFixed(1)}% out of work`,
   },
   {
-    key: "made", name: "Made per person each year", button: "Economy", of: (p) => p.made, all: (c) => c.made, say: (v) => `£${whole(v)}`, short: (v) => `£${Math.round(v / 1000)}k`, step: 1, kind: "ramp",
+    key: "made", name: "Made per person each year", button: "Economy", of: (p) => p.made, all: (c) => c.made, say: (v) => `£${whole(v)}`, short: (v) => (v < 1000 ? `£${whole(v)}` : `£${Math.round(v / 1000)}k`), step: 1, kind: "ramp",
     parts: ["growth", "pay", "trade"], sizes: { small: 1.5, medium: 4, large: 10, huge: 25 }, share: true,
     notice: "How much people there have to spend with him.", card: 3, colour: true, tell: (v) => `£${whole(v)} made a head`,
   },
