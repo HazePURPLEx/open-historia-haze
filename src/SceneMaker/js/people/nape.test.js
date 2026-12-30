@@ -1,4 +1,4 @@
-import test from "node:test"; import assert from "node:assert/strict"; import fs from "node:fs"; import { fileURLToPath } from "node:url"; import { openPack, withFaces } from "./data.js"; import { Figure, Tie } from "./figure.js"; import { besideNeck, collarDown, shorter, layDown, lieOn, strapsUp, without } from "./nape.js"; import { fitHead, WHOLE_HEADS, WHOLLY } from "./heads.js";
+import test from "node:test"; import assert from "node:assert/strict"; import fs from "node:fs"; import { fileURLToPath } from "node:url"; import { wornData } from "./worn.checks.js"; import { openPack, withFaces } from "./data.js"; import { Figure, Tie } from "./figure.js"; import { besideNeck, collarDown, shorter, layDown, lieOn, strapsUp, without } from "./nape.js"; import { fitHead, WHOLE_HEADS, WHOLLY } from "./heads.js";
 const dir = fileURLToPath(new URL("../../../../public/scene-maker/assets/people/", import.meta.url)); globalThis.fetch = async (f) => new Response(fs.readFileSync(dir + f));
 const body = async (who, much) => new Figure(shorter(withFaces(await openPack(`${who}.bin`), await openPack(`${who}.faces.bin`)), much));
 const root = (f) => f.joints[f.data.meta.bones.indexOf("neck01") * 6 + 1];
@@ -12,7 +12,7 @@ for (const who of ["her", "him"]) test(`${who}: the neck slopes into the shoulde
   for (const i of ids) assert.ok(P[i * 3 + 2] < .09 || P[i * 3 + 1] < y + .05, `a point of the face moved: ${i}`);
 });
 for (const h of WHOLE_HEADS.filter((x) => x.who === "her")) test(`${h.name}: no step at the sides of the neck where the head and the body meet`, async () => {
-  const f = await body(h.who), head = { data: await openPack(`${h.key}.head.bin`) }; f.set({}); const t = fitHead(f, head), y = t.cut + t.fade, all = [], neck = [...Array(t.pos.length / 3).keys()].filter((i) => Math.abs(t.pos[i * 3]) < .06);   // (four stray points float beside Sophie's neck in Meshy's own file)
+  const f = await body(h.who), head = { data: await wornData(h) }; f.set({}); const t = fitHead(f, head), y = t.cut + t.fade, all = [], neck = [...Array(t.pos.length / 3).keys()].filter((i) => Math.abs(t.pos[i * 3]) < .06);   // (four stray points float beside Sophie's neck in Meshy's own file)
   for (let up = .002; up < .030; up += .004) all.push(wide(t.pos, y + up, neck)); const say = `${h.name}: ${all.map((v) => (v * 1e3).toFixed(1))}`; assert.ok(Math.max(...all.slice(0, 4)) - all[0] < .001, say); all.forEach((v, i) => assert.ok(!i || v - all[i - 1] < .0026, say));   // (upwards it gets narrower, or stays as it is, and then goes out to the jaw little by little: it never stands out over the body)
 });
 test("her neck is shorter, she is as tall as before, her face goes down with her head, and his is as it was", async () => {
@@ -79,7 +79,7 @@ for (const h of WHOLE_HEADS) test(`${h.name}: the outline of the neck has no cor
   const under = at(0) - at(-.004), over = at(.004) - at(0); assert.ok(over - under > -.0009, `${under} ${over}`);   // (it may flare out into the shoulders below, and not turn in above)
 });
 for (const h of WHOLE_HEADS.filter((h) => h.bald)) test(`${h.name}: the back of the neck bends in one curve when the head goes back, with no fold in it`, async () => {
-  const f = await body(h.who), data = await openPack(`${h.key}.head.bin`); f.set({}); const { pos, si, sw, cut, z0 } = fitHead(f, { data }), B = f.data.meta.bones, J = (n) => { const o = B.indexOf(n) * 6; return [f.joints[o + 1], f.joints[o + 2]]; };
+  const f = await body(h.who), data = await wornData(h); f.set({}); const { pos, si, sw, cut, z0 } = fitHead(f, { data }), B = f.data.meta.bones, J = (n) => { const o = B.indexOf(n) * 6; return [f.joints[o + 1], f.joints[o + 2]]; };
   // each bone of the neck a little further back than the one below it, as in the Talk scene
   const turns = new Map(); let to = ([y, z]) => [y, z]; for (const n of ["neck01", "neck02", "neck03", "head"]) { const [y0, z1] = J(n), before = to, a = .15, c = Math.cos(a), s = Math.sin(a); to = ([y, z]) => before([y0 + (y - y0) * c + (z - z1) * s, z1 - (y - y0) * s + (z - z1) * c]); turns.set(B.indexOf(n), to); }
   const line = []; for (let i = 0; i < pos.length / 3; i++) { const y = pos[i * 3 + 1], z = pos[i * 3 + 2]; if (Math.abs(pos[i * 3]) > .012 || z > z0 - .01 || y < cut + .008 || y > cut + .065) continue; const at = [0, 0]; for (let j = i * 4; j < i * 4 + 4; j++) { const q = (turns.get(si[j]) ?? ((p) => p))([y, z]); at[0] += q[0] * sw[j] / 255; at[1] += q[1] * sw[j] / 255; } line.push([y, at[0] - y, at[1] - z]); }

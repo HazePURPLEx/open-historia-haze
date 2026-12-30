@@ -15,7 +15,7 @@ import { battlefieldSideOf, foldBattlefieldName } from "../../runtime/fronts/rec
 import { formatGameDateReadable } from "../../runtime/gameDates.js";
 import { SAFE_BOTTOM, SAFE_TOP } from "../../runtime/mobileUi.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
-import { daysFought, isRecentReport, reportKey, reportsFor, talliesOf, turningPointsOf } from "./afterActionData.js";
+import { actorOf, daysFought, isRecentReport, lastSkipFrom, reportKey, reportsFor, talliesOf, turningPointsOf } from "./afterActionData.js";
 import { placeName } from "./warRoomData.js";
 import { AMBER, BONE, BONE_FAINT, BONE_SOFT, RED, STEEL, keyStyle, linkStyle, plateStyle, rivetStyle, stencilStyle, trayStyle } from "./warRoomTheme.js";
 import { useTurnRunning } from "./useTurnRunning.js";
@@ -53,7 +53,7 @@ const Moment = ({ moment, names }) => {
   switch (moment.k) {
     case "offensive": return moment.at === "the whole line" ? <>{who} went over to the attack along the whole line.</> : <>{who} went over to the attack in the <Place at={moment.at} />.</>;
     case "counter": return <>{who} answered a breakthrough at {at} with a counter-offensive.</>;
-    case "city": return moment.capital ? <>{who} took {at}, a capital.</> : <>{who} took {at}.</>;
+    case "city": return moment.capital ? <>{who} took {at}, a capital, from {enemy}.</> : <>{who} took {at} from {enemy}.</>;
     case "pocket": return <>{enemy} surrounded troops of {who} near {at}, and they surrendered.</>;
     case "siege": return <>{enemy} shut troops of {who} in at {at}.</>;
     case "breached": return <>{who} broke through {at}.</>;
@@ -151,7 +151,7 @@ export const AfterActionReport = ({ record, mine, onClose }) => {
           {points.length === 0 && <div style={{ color: BONE_SOFT, fontSize: "0.74rem", marginTop: "0.3rem" }}>Nothing that turned the war was kept of it.</div>}
           <ol style={{ listStyle: "none", margin: "0.3rem 0 0", padding: 0 }}>
             {points.map((moment) => (
-              <li key={`${moment.order}`} style={{ borderLeft: `2px solid ${tones[moment.s] ?? BONE_FAINT}`, color: BONE_SOFT, fontSize: "0.76rem", lineHeight: 1.4, marginTop: "0.35rem", paddingLeft: "0.55rem" }}>
+              <li key={`${moment.order}`} style={{ borderLeft: `2px solid ${tones[actorOf(moment)] ?? BONE_FAINT}`, color: BONE_SOFT, fontSize: "0.76rem", lineHeight: 1.4, marginTop: "0.35rem", paddingLeft: "0.55rem" }}>
                 <div style={{ color: BONE_FAINT, fontSize: "0.66rem" }}>{formatGameDateReadable(moment.d) || moment.d}</div>
                 <Moment moment={moment} names={names} />
               </li>
@@ -164,6 +164,7 @@ export const AfterActionReport = ({ record, mine, onClose }) => {
               {tallies[at].towns.length > 0
                 ? <>took {tallies[at].towns.length} {tallies[at].towns.length === 1 ? <>town</> : <>towns</>} (<span data-no-translate>{tallies[at].towns.slice(0, 4).map((town) => placeName(town.at) || town.at).join(", ")}</span>{tallies[at].towns.length > 4 && <> and more</>})</>
                 : <>took no town</>}
+              {tallies[at].lost.length > 0 && <>; lost {tallies[at].lost.length} {tallies[at].lost.length === 1 ? <>town</> : <>towns</>} (<span data-no-translate>{tallies[at].lost.slice(0, 4).map((town) => placeName(town.at) || town.at).join(", ")}</span>{tallies[at].lost.length > 4 && <> and more</>})</>}
               {tallies[at].breached > 0 && <>; broke through a fortified line {tallies[at].breached === 1 ? <>once</> : <>{tallies[at].breached} times</>}</>}
               {tallies[at].surrendered > 0 && <>; had troops surrounded and surrender {tallies[at].surrendered === 1 ? <>once</> : <>{tallies[at].surrendered} times</>}</>}
               .
@@ -194,11 +195,11 @@ export const AfterActionReports = () => {
   // A war just over: its report, once.
   const due = useMemo(() => {
     if (turnRunning) return null;
-    const seen = new Set(readSeen());
-    return reports.find((record) => !seen.has(reportKey(campaign, record)) && isRecentReport(record, game?.gameDate)) ?? null;
+    const seen = new Set(readSeen()), from = lastSkipFrom(world, game?.gameDate);
+    return reports.find((record) => !seen.has(reportKey(campaign, record)) && isRecentReport(record, game?.gameDate, from)) ?? null;
     // (`closed` reads what was seen again.)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [reports, campaign, game?.gameDate, turnRunning, closed]);
+  }, [reports, campaign, game?.gameDate, world?.simulationHistory, turnRunning, closed]);
   // One asked for.
   useEffect(() => {
     const open = (event) => setAsked(foldBattlefieldName(event?.detail?.name));

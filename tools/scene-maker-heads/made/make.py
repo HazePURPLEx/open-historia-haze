@@ -19,6 +19,7 @@ class Maker(Shared):
         if k not in s.known:
             while len(s.known)>9: s.known.pop(next(iter(s.known)))   # (their pictures are large)
             h,a,_=unpack(P+k+'.mix.bin'); m=h['meta']; n=s.A['n'][s.first] if k==s.key else a['nor']/127.; s.known[k]=dict(off=offs(s,k),nor=n,meta=m,C=lin(cv2.imread(P+k+'.mix-c.webp').astype(np.float32)),S=cv2.imread(P+k+'.mix-n.webp').astype(np.float32),tone=np.array(m['tone'])[::-1],nose=np.array(m.get('nose',m['tone']))[::-1])
+            d=s.known[k]; g=normals(s.V+d['off'],s.ok); m=d['nor']/np.maximum(np.linalg.norm(d['nor'],axis=1,keepdims=True),1e-9); odd=(soft(14,26,np.degrees(np.arccos((m*g).sum(1).clip(-1,1))))*(s.parts[:,1]>.02)*(s.V[:,2]>1.5))[:,None]; d['nor']=d['nor']*(1-odd)+g*odd   # (in the fold beside the nose a few places of some look another way than their skin lies: more than all of such a nose, and they show as dark specks)
         return s.known[k]
     def form(s,R,off=None):
         """Where every place of the mesh lies on this person: each part keeps its own form, and what doesn't meet between two of them is spread out evenly; then the reshaping."""
@@ -51,6 +52,8 @@ class Maker(Shared):
             d=s.donor(R['skin'][p]); t=b['tone']/d['tone']; t=(b['nose']/d['nose'])**.5*t**.5 if p=='nose' else t; C=C+s.M[...,i:i+1]*d['C']*(t*(1-eye)+eye); S=S+s.M[...,i:i+1]*d['S']
         want=lin(tone(R['tone'])); C=C*(want/b['tone']*(1-eye)+eye); m=s.donor(R['skin']['eyes'])['meta']; eyes=m.get('eyes','#4a3a30')
         front_=soft(1.5,2.2,xyz[...,2:3])
+        if 'lines' in R:   # (how much is left of the lines under the eyes, which look cut in on fuller cheeks than those they come from: the skin there is made even, the eye itself is not looked at)
+            y=xyz[...,1:2]; x=abs(xyz[...,:1]); on=(1-eye)*soft(-.17,-.26,y)*soft(1.5,2.0,xyz[...,2:3]); z=on*soft(-.24,-.40,y)*soft(-1.0,-.75,y)*soft(.28,.42,x)*soft(1.85,1.6,x)*(1-R['lines']); even=lambda a: cv2.GaussianBlur(a*on,(0,0),22)/np.maximum(cv2.GaussianBlur(on,(0,0),22)[...,None],1e-3); C,S=C+(even(C)-C)*z,S+(even(S)-S)*z
         if 'brows' in R:   # (how strong they are, and their colour beside what it was)
             k=R['brows']; low=cv2.GaussianBlur(C,(0,0),45); y=xyz[...,1:2]; z=front_*soft(.30,.42,y)*soft(1.5,1.25,y)*soft(2.3,2.0,abs(xyz[...,:1])); hair=z*np.clip(1-C.mean(2,keepdims=True)/np.maximum(low.mean(2,keepdims=True),1e-4)-.12,0,.5)*2; C=C*(1-hair)+hair*np.clip(want+(C-want)*k[0],.002,1)*np.array(k[3:0:-1])
         if 'lips' in R: C=C*(1-s.lips)+C*s.lips*np.array(R['lips'][::-1])
