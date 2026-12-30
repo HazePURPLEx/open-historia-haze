@@ -12,7 +12,7 @@ const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), "
 test("a game card's date is in the player's language, and English where it cannot be", () => {
   assert.equal(formatGameDateShort("2016-01-01", "fr"), "1 janv. 2016");
   assert.equal(formatGameDateShort("2016-01-01", "ja"), "2016年1月1日");
-  assert.equal(formatGameDateShort("0045-03-15", "en"), "Mar 15, 45", "a year below 100 is that year");
+  assert.equal(formatGameDateShort("0045-03-15", "en"), "15 Mar 45", "a year below 100 is that year");
   assert.equal(formatGameDateShort("-0218-03-05", "nl"), "5 Mar 218 BC", "before AD 1: the English form");
   assert.equal(formatGameDateShort("not a date", "en"), "");
   assert.match(read("src/Game/GameUI/libraryBar.jsx"), /formatGameDateShort\(game\.currentDate, getStoredLanguage\(\)\)/);
