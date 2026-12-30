@@ -183,6 +183,15 @@ export const greenShare = (world, place, line, date, { takes, works: { ground, b
 
 // Routes: what one star has to spare goes to another. { world, on } or { world, problem }.
 export const routesOf = (world) => ageOf(world).routes || [];
+// What the people of a store make and need, and have in it.
+const livesOn = (world, store, line, date) => { const { made = 0, need = 0 } = adding(coloniesOf(world, date).filter((one) => storeKey(world, starAt(one.place), date) === store).map((one) => flowOf(world, one, date)))[line] || {}; return { made, need, has: goodsOf(world, store)[line] || 0 }; };
+/** How much a route could bring in a month as things stand: what its one end has over what it needs itself, and has in store. 0 where nothing goes. */
+export const givesOn = (world, { from, to, line }, date) => { const store = storeKey(world, from, date); if (store === storeKey(world, to, date)) return 0; const { made, need, has } = livesOn(world, store, line, date), over = has + made - need; return over >= 0.05 ? over : 0; };
+/** Where what a star lacks comes from, { <line>: a star }: only the lines of which its routes can bring all that is missing. An open route alone brings nothing. */
+export const broughtTo = (world, star, date) => {
+  const comes = {}; for (const one of routesOf(world)) { const goes = one.to === star && one.on <= date ? givesOn(world, one, date) : 0; if (goes) comes[one.line] = { from: one.from, goes: goes + (comes[one.line]?.goes || 0) }; }
+  return Object.fromEntries(Object.entries(comes).filter(([line, { goes }]) => { const { made, need, has } = livesOn(world, storeKey(world, star, date), line, date); return goes + has + 0.05 >= need - made; }).map(([line, { from }]) => [line, from]));
+};
 export const withRoute = (world, { from, to, line }, date) => {
   if (!shared(LINES).some(({ key }) => key === line)) return { world, problem: "Choose what it carries." };
   if (from === to || ![from, to].every((star) => (star === SUN || starNamed(star)) && somewhere(world, star, date) && (star === SUN || coloniesOf(world, date).some((one) => starAt(one.place) === star)))) return { world, problem: "You need people at both ends." };
