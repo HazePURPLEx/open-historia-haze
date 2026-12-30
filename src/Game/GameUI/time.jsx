@@ -67,7 +67,9 @@ import { playerFacingJumpError } from "./jumpErrorCopy.js";
 import { Link } from "./window/Link.jsx";
 import { afresh, goTo, standAt, useWayBack } from "./window/trail.js";
 // (After the window's own, window.css, which it stands on: Link.jsx has asked for that.)
+import { usesPhoneForChats } from "./hudDock.js";
 import "./eventsWorkspace.css";
+import "./timelineLook.css";
 import { filedFateLabel, normalizeFiledEvents } from "../../runtime/filedEvents.js";
 import { useUnseenEventIds } from "./useUnseenEvents.js";
 import { isMainMenuOpen, useMainMenuOpen } from "./libraryBar";
@@ -883,13 +885,15 @@ const PanelChrome = ({
     back = null,
 }) => {
     const hasHeaderText = Boolean(eyebrow || title || subtitle);
+    // The choices of a skip have the look of the other windows in a game played as one person (timelineLook.css), as Settings do.
+    const oneLook = useRuntimeState("world", usesPhoneForChats) && !eventMode;
 
     return (
         <div
-        className={eventMode ? "oh-events-workspace oh-win" : undefined}
+        className={eventMode ? "oh-events-workspace oh-win" : oneLook ? "oh-timeline oh-win" : undefined}
         data-reading-mode={eventMode || undefined}
-        data-open={eventMode ? isOpen : undefined}
-        inert={eventMode && !isOpen ? true : undefined}
+        data-open={eventMode || oneLook ? isOpen : undefined}
+        inert={!isOpen ? true : undefined}
         style={{
             ...panelSurface,
             bottom: isOpen ? `calc(4.9rem + var(--oh-bars-up, 0px) + ${SAFE_BOTTOM})` : "-34rem",
@@ -909,7 +913,7 @@ const PanelChrome = ({
             transition: "bottom 0.35s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.35s ease",
         }}
         >
-        {eventMode ? (
+        {eventMode || oneLook ? (
             <header className="oh-events-heading">
             {back && <button type="button" className="oh-win-back" aria-label="Back" onClick={back.go}><span aria-hidden="true">‹ </span><span data-no-translate>{back.said}</span></button>}
             <h2>{title}</h2>
@@ -1009,6 +1013,7 @@ const RequestsTodayCaption = () => {
     return (
         <div
         title="Counted on this device since midnight Pacific time. Change what the game spends in Settings → AI → AI requests."
+        className="oh-tl-note oh-tl-count"
         style={{ color: nearlyOut ? "#fbbf24" : "rgba(255,255,255,0.42)", fontSize: "0.68rem", lineHeight: 1.45, marginTop: "0.45rem", textAlign: "center", width: "12.5rem" }}
         >
             {day.noLimit
@@ -1033,7 +1038,7 @@ const JumpNode = ({ isLoading, opt, onJump }) => {
     return (
         <button
         type="button"
-        className="oh-tap-row"
+        className="oh-tap-row oh-tl-step oh-tl-skip"
         onMouseEnter={() => setHovered(true)}
         onMouseLeave={() => setHovered(false)}
         onClick={() => {
@@ -1609,6 +1614,7 @@ const TimelineSkipPanel = ({
         )}
         {!space?.stopped && <VoteCards votes={votes} at={stepInAt} />}
         <div
+        className="oh-tl-steps"
         style={{
             alignItems: "center",
             display: "flex",
@@ -1648,7 +1654,7 @@ const TimelineSkipPanel = ({
             <>
             <button
             type="button"
-            className="oh-tap-row"
+            className="oh-tap-row oh-tl-step oh-tl-undo"
             disabled={busy}
             onClick={() => { if (!busy) onUndo(); }}
             style={{
@@ -1668,10 +1674,11 @@ const TimelineSkipPanel = ({
             {undoCount} turn{undoCount === 1 ? "" : "s"} can be undone
             </div>
             </button>
-            <div style={{ background: "rgba(255,255,255,0.1)", height: "1.25rem", width: "2px" }} />
+            <div className="oh-tl-join" style={{ background: "rgba(255,255,255,0.1)", height: "1.25rem", width: "2px" }} />
             </>
         )}
         <div
+        className="oh-tl-now"
         style={{
             background: "var(--oh-ui-overlay-card, rgba(255,255,255,0.07))",
             border: "2px solid var(--oh-ui-line, rgba(255,255,255,0.28))",
@@ -1690,7 +1697,7 @@ const TimelineSkipPanel = ({
 
         {sharedRound ? (
             <>
-            <div style={{ background: "rgba(255,255,255,0.1)", height: "1.25rem", width: "2px" }} />
+            <div className="oh-tl-join" style={{ background: "rgba(255,255,255,0.1)", height: "1.25rem", width: "2px" }} />
             <div style={{ background: "var(--oh-ui-overlay-card, rgba(255,255,255,0.04))", border: "1px solid var(--oh-ui-line, rgba(255,255,255,0.1))", borderRadius: "12px", color: "rgba(255,255,255,0.78)", display: "grid", fontSize: "0.74rem", gap: "0.35rem", lineHeight: 1.45, padding: "0.6rem 0.7rem", textAlign: "center", width: "12.5rem" }}>
             {sharedRound.days > 0 && (
                 <div style={{ color: "#e4e4e7", fontWeight: 700 }}>
@@ -1705,7 +1712,7 @@ const TimelineSkipPanel = ({
         ) : space?.stopped ? spaceTime : (
         <>
         {asking && !blocked && (
-            <div ref={bringIntoView} role="alertdialog" aria-label="You have a plan first" style={{ background: "rgba(180,83,9,0.18)", border: "1px solid rgba(245,158,11,0.5)", borderRadius: "12px", color: "#fcd9a8", display: "grid", fontSize: "0.74rem", gap: "0.4rem", lineHeight: 1.4, marginBottom: "0.4rem", padding: "0.6rem 0.7rem", textAlign: "center", width: "12.5rem" }}>
+            <div ref={bringIntoView} role="alertdialog" className="oh-tl-plan" aria-label="You have a plan first" style={{ background: "rgba(180,83,9,0.18)", border: "1px solid rgba(245,158,11,0.5)", borderRadius: "12px", color: "#fcd9a8", display: "grid", fontSize: "0.74rem", gap: "0.4rem", lineHeight: 1.4, marginBottom: "0.4rem", padding: "0.6rem 0.7rem", textAlign: "center", width: "12.5rem" }}>
             <div style={{ fontWeight: 700 }}>You have a plan first</div>
             <div data-no-translate>{meeting.what}{meeting.what.toLowerCase().includes(meeting.with.toLowerCase()) ? "" : ` (${meeting.with})`}<br />{formatGameDateReadable(meeting.date) || meeting.date}{meeting.time ? `, ${timeLabel(meeting.time)}` : ""}</div>
             <div>Skipping past it lets the AI play it for you.</div>
@@ -1719,7 +1726,7 @@ const TimelineSkipPanel = ({
         {upcoming && (
             <button
             type="button"
-            className="oh-tap-row"
+            className="oh-tap-row oh-tl-step oh-tl-best"
             disabled={blocked}
             onClick={() => { if (!blocked) onJump(upcoming.days); }}
             title="Skip to the morning of that day, with the plan still yours to play"
@@ -1745,20 +1752,20 @@ const TimelineSkipPanel = ({
             <React.Fragment key={opt.label}>
             {/* (Three months, six and a year all said 5 May 2016, with no word why: BUGS.md B-550.) */}
             {opt === firstStopped && (
-                <div style={{ color: "#fde68a", fontSize: "0.7rem", lineHeight: 1.4, marginTop: "0.4rem", textAlign: "center", width: "12.5rem" }}>
+                <div className="oh-tl-note" style={{ color: "#fde68a", fontSize: "0.7rem", lineHeight: 1.4, marginTop: "0.4rem", textAlign: "center", width: "12.5rem" }}>
                 <div>Longer skips stop on {jumpLandingLabel(currentDate, lengthOf(opt.days))}</div>
                 {stop.id !== "net" && <div data-no-translate>{stop.name}</div>}
                 </div>
             )}
-            <div style={{ background: "rgba(255,255,255,0.1)", height: "1.25rem", width: "2px" }} />
+            <div className="oh-tl-join" style={{ background: "rgba(255,255,255,0.1)", height: "1.25rem", width: "2px" }} />
             <JumpNode isLoading={blocked} opt={opt} onJump={(days) => skipTo(days, () => onJump(days))} />
             </React.Fragment>
         ))}
 
-        <div style={{ background: "rgba(255,255,255,0.1)", height: "1.25rem", width: "2px" }} />
+        <div className="oh-tl-join" style={{ background: "rgba(255,255,255,0.1)", height: "1.25rem", width: "2px" }} />
         <button
         type="button"
-        className="oh-tap-row"
+        className="oh-tap-row oh-tl-step"
         onClick={() => {
             if (blocked) {
                 return;
@@ -1781,8 +1788,9 @@ const TimelineSkipPanel = ({
         <div style={{ fontSize: "0.85rem", fontWeight: 700 }}>Auto-jump</div>
         </button>
 
-        <div style={{ background: "rgba(255,255,255,0.1)", height: "1.25rem", width: "2px" }} />
+        <div className="oh-tl-join" style={{ background: "rgba(255,255,255,0.1)", height: "1.25rem", width: "2px" }} />
         <div
+        className="oh-tl-own"
         style={{
             alignItems: "center",
             background: "var(--oh-ui-overlay-card, rgba(255,255,255,0.04))",
@@ -1791,7 +1799,7 @@ const TimelineSkipPanel = ({
             display: "flex",
             gap: "0.35rem",
             padding: "0.45rem 0.5rem",
-            width: "12.5rem",
+            width: "14.5rem",
         }}
         >
         <input
@@ -1810,10 +1818,10 @@ const TimelineSkipPanel = ({
             borderRadius: "8px",
             color: "#fff",
             fontSize: "0.8rem",
+            flex: 1,
             minWidth: 0,
             outline: "none",
             padding: "0.3rem 0.4rem",
-            width: "4.6rem",
         }}
         />
         <select
@@ -1861,7 +1869,7 @@ const TimelineSkipPanel = ({
         </button>
         </div>
         {customLanding && (
-            <div style={{ color: "rgba(255,255,255,0.55)", fontSize: "0.72rem", marginTop: "0.3rem", textAlign: "center", width: "12.5rem" }}>
+            <div className="oh-tl-note" style={{ color: "rgba(255,255,255,0.55)", fontSize: "0.72rem", marginTop: "0.3rem", textAlign: "center", width: "12.5rem" }}>
             Lands on {customLanding}
             </div>
         )}
@@ -3503,6 +3511,8 @@ const DateWidget = ({
 // Player focus the player just changed in Settings.
     const activeFeatures = useActiveFeatures();
     const playerCountryCode = gameData?.country || "";
+    // (Its lettering is the other windows' in a game played as one person, as the Timeline's is.)
+    const onePerson = useRuntimeState("world", usesPhoneForChats);
     const playerCountry = playerCountryCode
     ? (worldState?.polityOverrides?.[playerCountryCode]?.name
         || polityLookup.get(playerCountryCode)
@@ -4119,6 +4129,7 @@ const DateWidget = ({
         data-oh-clear={clear ? "" : undefined}
         style={clear ? { ...dockStyle, top: topOffset } : {
             ...widgetSurface,
+            ...(onePerson ? { fontFamily: "Figtree, Inter, system-ui, sans-serif", "--oh-ui-accent": "#f0cd8b" } : null),
             ...dockStyle,
             top: topOffset,
             height: isMobile ? "3.2rem" : "3.5rem",
