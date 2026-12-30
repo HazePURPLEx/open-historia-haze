@@ -119,10 +119,11 @@ Each world was looked at from two to four landing places by day and at one by ni
 - **City:** `walk/drownedTown.js`, a picture of its own that is taken before the sea's skin is drawn; the town he can walk in stays the one of `Game/Space/cities/`.
 - **Heights are counted from the sea** (`height.js`, `level`). Asked of the map, the place everything is counted from came out up to 2.9 km over the island after a change of the maps, and the ship was put that much too high.
 - **Windows' compiler:** the ground took 3.4 s, now 1.3: one loop for "here and a step to either side", `+still_` in the loops, and four of the five photographs of sand and gravel left out, of which nothing was seen. All 49 programs together about 20 s, less than the Ordin's or the Velune's, and made ready beside the game.
+- **Lighter:** the city is made in some forty small steps (`function*`), the longest 0.2 s in Node; it was one of 1.9 s. Its shapes are coarser than the ones he walks among (`cityInSteps(cell)`, `coarse`), the columns have no foot: 1.69 million triangles for each picture on foot instead of 2.24, about as heavy as the Ordin's (1.34).
 - **Trap:** what stands deep under water still shows through the sea, as the sea goes by how deep the *ground* is. Columns that don't come out of it are left out, and those that do go dark below it.
 
 ## Not tested
-A real graphics card; how fast it runs there; the night there. The canyons are too small to be seen in the look from space: they come into sight some five kilometres up.
+A real graphics card (the Naiun's sunken city draws a second, half-size picture each time); how fast it runs there; the night there. The canyons are too small to be seen in the look from space: they come into sight some five kilometres up.
 
 ## Not asked for in so many words
 1. The ironthorn shrubs.
@@ -130,7 +131,8 @@ A real graphics card; how fast it runs there; the night there. The canyons are t
 3. The ribs of the shell, and the joints that glow.
 4. The Kessari's: the giant fans round the city, the houses in scales, the gorge of the road, the tents.
 5. The Velune's: the trees along the shore and in groves, the silver grass and flowers, the small islands, the lake as a mirror.
-6. `land-test`: `stand.mjs` takes `home`, and `build.mjs` copies the photographs of the ground too.
+6. The Naiun's: the cliffs beside the columns are drawn as columns as well.
+7. `land-test`: `stand.mjs` takes `home`, and `build.mjs` copies the photographs of the ground too.
 
 ## Next
 1. What each home world costs beside an ordinary planet, and lighter where it is heavy. The other young peoples' worlds are not begun: they are to use what is made for ordinary planets.
