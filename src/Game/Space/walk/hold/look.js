@@ -1,6 +1,7 @@
 /*! Open Historia — what the Hurn build with: cooled lava, cast iron, horn and fire, in a canyon of red rock © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // More kinds for ../stuff.js (its `extra`). The only light but the sun is fire. Deep in the canyon little of the sky is seen, and what the forge pours down the street lights the walls.
 import { DataTexture, FloatType, RGBAFormat, ShaderChunk } from "three";
+import { KIND } from "../shapes.js";
 import { marks } from "./marks.js";
 import { axis, CITY, HOLD, PANE, PANES, STOREY, STOREYS, TOP } from "./plan.js";
 
@@ -137,5 +138,5 @@ export const layMore = (material) => {
     s.fragmentShader = s.fragmentShader.replace("#include <lights_fragment_begin>", SUNS).replace("#include <aomap_fragment>", "{float seen_=openTo(vAt,N);reflectedLight.indirectDiffuse*=seen_;reflectedLight.indirectSpecular*=seen_*seen_;reflectedLight.indirectDiffuse+=material.diffuseContribution*(thrown(vAt,N)+BOUNCE*(1.25-seen_));}").replace("BOUNCE", "vec3(.60,.34,.21)*airy.y*sunTint.r");
   }; const key = material.customProgramCacheKey; material.customProgramCacheKey = () => `${key()}-hold`; return material;
 };
-export const HURN = Object.freeze({ key: "hold", head: HEAD, kinds: KINDS, seen: "seenFar", chips: 0 });
+export const HURN = Object.freeze({ key: "hold", uses: [KIND.wood, KIND.water, KIND.trodden, KIND.cloth], head: HEAD, kinds: KINDS, seen: "seenFar", chips: 0 });
 export { FIRE, SUNS };

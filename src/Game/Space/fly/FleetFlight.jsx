@@ -28,6 +28,7 @@ import { partOfDay } from "../../Live/liveClock.js";
 import { TimeHere } from "../../Live/LiveTime.jsx";
 import { setMode } from "../seat/seat.js";
 import { useSeat } from "../seat/useSeat.js";
+import { createPace } from "./pace.js";
 import { createSharpness } from "../sharpness.js";
 import { hourNow } from "../walk/company.js";
 import { seatsOf } from "../near/TakeControl.jsx";
@@ -90,12 +91,12 @@ export default function FleetFlight({ fleet = "", weapon = "", kind, seen = null
   // --- The picture
   useEffect(() => {
     const sounds = spaceSound().flight(), hear = (one, where) => { if (one.kind === "shot") sounds.shot(one.what, where); else sounds[one.kind](where); }; spaceSound().hole(0);
-    let gone = false, away = false, frame = 0, before = 0; const sharp = createSharpness(window.devicePixelRatio), pen = over.current.getContext("2d");
+    let gone = false, away = false, frame = 0, before = 0; const sharp = createSharpness(window.devicePixelRatio), pace = createPace(), pen = over.current.getContext("2d");
     const size = () => { const w = Math.max(1, window.innerWidth), h = Math.max(1, window.innerHeight), dots = window.devicePixelRatio || 1; fly.current?.size(w, h, sharp.ratio); over.current.width = w * dots; over.current.height = h * dots; pen.setTransform(dots, 0, 0, dots, 0, 0); };
     const turn = (now) => {
-      if (gone) return; frame = requestAnimationFrame(turn); const real = (now - before) / 1000, dt = Math.min(0.05, Math.max(0, real)), { stage: is, mode: seat } = latest.current; before = now;
+      if (gone) return; frame = requestAnimationFrame(turn); const real = (now - before) / 1000, dt = Math.min(0.05, Math.max(0, real)), alone = pace(real), { stage: is, mode: seat } = latest.current; before = now;
       if (seat !== "in") { sounds.stop(); return; } if (is === "fly" && sharp.frame(real)) size();
-      if (is === "trip") { pen.clearRect(0, 0, window.innerWidth, window.innerHeight); if (fly.current.trip(dt) >= 1 && trip.current) { const covered = trip.current; trip.current = null; covered(); } return; }
+      if (is === "trip") { pen.clearRect(0, 0, window.innerWidth, window.innerHeight); if (fly.current.trip(alone) >= 1 && trip.current) { const covered = trip.current; trip.current = null; covered(); } return; }
       const steers = is === "fly"; roam.current.step(dt, fly.current.state.at); const told = fly.current.frame(dt, steers ? { ...held.current, power: Boolean(held.current.power && (latest.current.may || latest.current.fires)) } : {}, steers ? pointer.current : { x: 0, y: 0 }, give); latest.current.fires = told.firing; if (weapon && steers) aimsAt(told.firing ? null : told.target);
       if (steers && told.clear && !told.firing) { draw(pen, boundTo({ ...told, places: [] }, roam.current.bound), pointer.current, fly.current.state); if (told.system) { const large = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16; drawWorlds(pen, told.system.worlds, pointer.current, { w: window.innerWidth, h: window.innerHeight, large, foot: large * 7, fleets: roam.current.fleets(), bound: roam.current.bound }); } } else pen.clearRect(0, 0, window.innerWidth, window.innerHeight);
       if (speed.current) speed.current.textContent = told.system?.on ? wayWords({ quick: told.speed, high: told.high, over: told.over }) : `Speed ${number.format(Math.round(told.speed))} km a second${!told.over ? "" : told.high >= 1e6 ? ` · ${farSaid(told.high)} from ${told.over}` : ` · ${number.format(Math.round(told.high / 10) * 10)} km above ${told.over}`}`;

@@ -892,7 +892,7 @@ const PanelChrome = ({
         inert={eventMode && !isOpen ? true : undefined}
         style={{
             ...panelSurface,
-            bottom: isOpen ? `calc(4.9rem + ${SAFE_BOTTOM})` : "-34rem",
+            bottom: isOpen ? `calc(4.9rem + var(--oh-bars-up, 0px) + ${SAFE_BOTTOM})` : "-34rem",
             display: "flex",
             flexDirection: "column",
             // Match the Actions/Chat panels: on short laptop screens the sliver
@@ -900,7 +900,7 @@ const PanelChrome = ({
             // least 30rem while still capping at calc(100vh - 9rem) to fit. (The
             // min() already caps height, so no separate maxHeight is needed.)
             // The choices of a skip are as tall as they are, up to the whole screen: at 30rem two of them showed without scrolling (B-550).
-            ...(eventMode ? { height: `min(calc(${APP_HEIGHT} - 9rem), max(calc(${APP_HEIGHT} - 33rem), 30rem))` } : { maxHeight: `calc(${APP_HEIGHT} - 9rem)` }),
+            ...(eventMode ? { height: `min(calc(${APP_HEIGHT} - 9rem - var(--oh-bars-up, 0px)), max(calc(${APP_HEIGHT} - 33rem), 30rem))` } : { maxHeight: `calc(${APP_HEIGHT} - 9rem - var(--oh-bars-up, 0px))` }),
             left: `calc(0.5rem + ${SAFE_LEFT})`,
             maxWidth: `calc(100vw - 1rem - ${SAFE_LEFT} - ${SAFE_RIGHT})`,
             minHeight: "10rem",
