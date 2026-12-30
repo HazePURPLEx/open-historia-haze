@@ -97,7 +97,9 @@ export default function BattleScreen({ ref, fight, world, place, craft, name, ow
   // --- The keys, before anything else of the game hears them: its maps have keys of their own
   useEffect(() => {
     const onKey = (event) => {
-      const { stage: is, asks: waits } = latest.current, { code } = event; if (waits || !["fly", "above"].includes(is) || event.ctrlKey || event.metaKey || event.altKey || !fly.current) return; const does = KEYS[code];
+      const { stage: is, asks: waits } = latest.current, { code } = event;
+      // (A key let go is let go, whatever else is held down with it: or he would fly on by himself.)
+      if (event.type === "keyup" && KEYS[code]) held.current[KEYS[code]] = false; if (waits || !["fly", "above"].includes(is) || event.ctrlKey || event.metaKey || event.altKey || !fly.current) return; const does = KEYS[code];
       if (does) { held.current[does] = event.type === "keydown"; event.preventDefault(); event.stopPropagation(); return; }
       if (code === "KeyV" && is === "fly") { event.preventDefault(); event.stopPropagation(); if (event.type === "keydown" && !event.repeat) firstPerson.on = !firstPerson.on; return; }
       if (code !== "Space" && !POWER[code] && !ORDERS[code]) return; event.preventDefault(); event.stopPropagation(); if (event.type === "keyup" || event.repeat) return; const { state } = fly.current;
