@@ -53,6 +53,20 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  {
+    id: "2026-12-liss-ring-whole",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [
+      {
+        title: "The ring of the Liss",
+        items: [
+          "The great ring round the home of the Liss is one unbroken line on the space map, from every side. From afar it used to break into dots.",
+          "On its dark side you see its lamps as a line of light from afar, and one by one when you come close.",
+        ],
+      },
+    ],
+  },
   // runtime/phoneLife.js memoriesIn, runtime/townPlaces.js thereOf, runtime/rostraPeople.js normalizeMessage.
   {
     id: "2026-12-full-life-no-stops",
