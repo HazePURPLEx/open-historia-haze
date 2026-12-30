@@ -43,7 +43,7 @@ A full hold of 20 loads, worked out from the numbers with ten seconds from rock 
 
 ## Tested
 
-- In the game in Chromium: on foot on Mars (24 pieces of two ores dug, and all of them in the save, as five loads and four pieces over), the beam at an asteroid by Ceres, helium-3 over Jupiter.
+- In the game in Chromium: on foot on Mars (24 pieces of two ores dug, and all of them in the save, as five loads and four pieces over), an asteroid by Ceres cut out with the beam (its eight pieces are in the save), helium-3 over Jupiter.
 - Windows' own shader compiler: 1.0 s for the asteroids, 2.4 s for the rocks on the ground. Both are made beside the game before they are seen.
 - `ores.test.js`, `mine.test.js`, `dig.test.js`.
 
@@ -51,5 +51,4 @@ A full hold of 20 loads, worked out from the numbers with ten seconds from rock 
 
 - A real graphics card, a real Windows computer, a phone, and the sound by ear.
 - A full hold dug by hand from beginning to end: the times are worked out.
-- In the game itself, no piece was seen coming aboard the ship; on its test page and in the tests it does.
 - On foot on ice, on the Moon and by other suns.
