@@ -8,7 +8,7 @@ export const DUSK = Object.freeze({ silk: 84, wing: 85, wood: 86, down: 87, floo
 export const HUES = Object.freeze({ cream: "#efe6d2", lavender: "#b7a6cf", violet: "#5b4a72", amber: "#f0a63c", wood: "#c9b08a", rock: "#7d6f8d", moss: "#6d5f86" });
 
 const LIT = "vec3(1.,.50,.13)", SKY_ = `uniform float dusk;
-vec3 duskTo(vec3 d){float u=d.y,s=dot(normalize(d.xz+1e-5),normalize(toSun.xz+1e-5))*.5+.5,near_=pow(s,2.2);vec3 high=mix(vec3(.115,.090,.235),vec3(.030,.026,.080),dusk),mid=mix(vec3(.40,.285,.50),vec3(.135,.095,.215),dusk),low=mix(mix(vec3(.50,.33,.50),vec3(1.15,.56,.26),near_),mix(vec3(.18,.115,.235),vec3(.62,.27,.13),near_),dusk);
+vec3 duskTo(vec3 d){float u=d.y,s=max(0.,dot(normalize(d.xz+1e-5),normalize(toSun.xz+1e-5))*.5+.5),near_=pow(s,2.2);vec3 high=mix(vec3(.115,.090,.235),vec3(.030,.026,.080),dusk),mid=mix(vec3(.40,.285,.50),vec3(.135,.095,.215),dusk),low=mix(mix(vec3(.50,.33,.50),vec3(1.15,.56,.26),near_),mix(vec3(.18,.115,.235),vec3(.62,.27,.13),near_),dusk);
 float t=clamp(abs(u),0.,1.);vec3 c=mix(low,mid,smoothstep(0.,.26,t));c=mix(c,high,smoothstep(.12,.85,t));return (u<0.?mix(c,mid*.62,smoothstep(0.,-.35,u)):c)*mix(.46,.36,dusk);}
 vec3 seenDusk(vec3 c,vec3 at,vec3 eye){vec3 v=at-eye;float l=length(v);vec3 d=v/l;return mix(c,duskTo(normalize(vec3(d.x,d.y*.5+.03,d.z)))*.92,1.-exp(-max(0.,l-12.)*.00125));}
 `;
@@ -40,7 +40,7 @@ else if(k==85.){// A wing: q.x from -1 to 1 across, q.y from its root to its edg
  float vn=abs(fract(a*4.5*(1.+.25*sin(a*2.))+.5)-.5)/4.5,vein=smoothstep(.016+px*.4,.006,vn*(.35+v))*smoothstep(1.4,.2,px*20.);c=mix(c,vec3(.27,.175,.10),vein*.75);c*=.90+.16*texture2D(grain,q*vec2(6.,7.)).r;lean.x+=(smoothstep(.02,.0,vn)-.3)*.10;
  float through=max(0.,dot(-N,toSun));glow=c*(vec3(1.,.55,.25)*through*.55*(1.-dusk*.6)+${LIT}*.30*smoothstep(.75,.0,v)*step(luck,.96));rough_=.72;bump_=.03;}
 else if(k==86.){float px=max(fwidth(q.x),fwidth(q.y));float gr=texture2D(grain,vec2(q.x*1.6,q.y*.09)+luck).r,g2=ROUND(.09,.2).r;float ln=sin(q.x*38.+gr*9.)*.5+.5;c*=.70+.30*g2+.22*(gr-.4)+.10*(ln-.5)*smoothstep(.06,.01,px);rough_=.58+.2*fine.r;bump_=.05;}
-else if(k==87.){float n_=ROUND(1.6,.0).g,n2=ROUND(.45,.2).r;c*=.72+.40*n2+.22*n_;c+=.10*pow(1.-abs(dot(N,look)),2.);rough_=1.;bump_=1.1;}
+else if(k==87.){float n_=ROUND(1.6,.0).g,n2=ROUND(.45,.2).r;c*=.72+.40*n2+.22*n_;c+=.10*pow(max(0.,1.-abs(dot(N,look))),2.);rough_=1.;bump_=1.1;}
 else if(k==88.){// Pale stone in rings of feathers, and round the middle eight great eyes laid in.
  float r=length(q),a=atan(q.y,q.x),px=max(fwidth(q.x),fwidth(q.y)),R=1.30,row=floor(r/R),y=fract(r/R),cnt=max(5.,floor((row+.5)*R*6.2832/.62)),lean_=mod(row,2.)*2.-1.,t=a/6.2832*cnt+lean_*y*1.05,ca=floor(t),x=fract(t);vec2 id_=vec2(mod(ca,cnt),row);float wide_=(row+.5)*R*6.2832/cnt,side_=min(x,1.-x)*wide_,best=1.-2.*min(y,1.-y);
  float one=dice(id_+luck*17.),gone=smoothstep(.06,.4,px);vec3 st=one<.16?vec3(.20,.15,.29):one<.55?vec3(.40,.345,.30):vec3(.31,.265,.36);st*=.78+.36*mid.r+.12*(fine.r-.5);st*=1.-.10*(1.-gone)*smoothstep(.4,1.,abs(fract(x*4.)-.5)*2.);st=mix(st,vec3(.105,.078,.135),max(smoothstep(.022+px*.5,.008,side_),smoothstep(.966-px,.985,best))*.85*(1.-gone));c=mix(st,vec3(.32,.275,.31)*(.8+.4*mid.r),gone);
