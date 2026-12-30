@@ -100,6 +100,18 @@ Triangles on foot (480x270, software drawing, everything loaded): Velune 2.18 to
 - **Trap:** what a loop works out can't be left out by the compiler if part of it isn't used. The map of the Hurn's world uses no shade, so `fly/oddWorld.js` ends its loop after the first height; without that the map takes 8 seconds longer without a graphics card.
 - Stones more than about eighteen times their size away have fewer corners (`walk/outdoors.js`), and ironthorn between 15 and 34 m has half the leaves, each larger (`walk/thorn.js`). Pictures before and after differ in at most 0.12 percent of their points.
 
+## Faults found on a round of all seven worlds (30 December, 03:40), none mended yet
+Each world was looked at from two to four landing places by day, and at one by night, on the test page. A landing was tried at all 95 landing places: 92 work.
+
+1. **The same stones, bushes and trees at every landing place of a world.** `land/scene.js` gives the strewn things `seed: 0` wherever `site.home` is true, and an empty landing place counts as home. Take the seed from the place's `lng` and `lat` where the town is `empty`.
+2. **The Berrotur's world: many landing places lie under its sea**, and each is a small round disc of an island there (`open/steps.js` `landings`: `the-south-ice`, `the-deep-valley`, `the-open-land` and others). Plan: where `landAt` is under the sea, take about 95 m for `near.land`, so that a hill in steps with a coast of its own rises out of the sea, `off` bent so that it is no circle, and its field some 12 steps up.
+3. **Mounds of blown sand by the great stones** (`walk/outdoors.js` `banks`) are bare and brown on the Velune's meadow. They should take the meadow's colour there.
+4. **The Velune's: small bright points in a straight upright row** beside the ship's place, some with a dark middle, up into the sky. Not yet known what draws them.
+5. **The Hurn's: a thin bright line on the ground along the foot of a cliff** (landing place 1, seen from 25 m up).
+6. **The Ouranth's: the edges of the long girders and trenches are saw-toothed** from the air.
+7. **No room for the ship** at the Ouranth's `the-south-ice` and `the-high-cliffs`, and at the Ordin's `the-sleeping-hills`, when it is put there at once (`landing.stand`).
+8. **The Velune's world is drawn white with the sun under the rim** on the test page. In its theme the sun `stands`, so first find out whether that can happen in the game at all.
+
 ## Not tested
 A real graphics card; how fast it runs there; the night there. The canyons are too small to be seen in the look from space: they come into sight some five kilometres up.
 
