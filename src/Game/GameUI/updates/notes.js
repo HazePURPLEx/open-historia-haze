@@ -53,6 +53,19 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // people/mouth.js MIEN: brows and the corners of the mouth on the ready-made heads
+  {
+    id: "2026-12-faces-show-more",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Faces show more than a smile",
+      items: [
+        "The ready-made faces can now look serious, cross, sad, worried and surprised. Their brows move and the corners of the mouth can hang. Before, they could only smile and shut their eyes.",
+        "You find these under Expression in the Editor. People with such a face show them in scenes too.",
+      ],
+    }],
+  },
   // Eight more of page/cast.js, by the words on their cards
   {
     id: "2026-12-they-look-as-their-page-says",

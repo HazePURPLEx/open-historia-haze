@@ -30,8 +30,8 @@ export const describedOn = (look, head, got, shapes) => setOnHead(look, head, (r
   if (can(head, "face")) rec.shape = Object.fromEntries(shapes.filter((s) => s.group === "Face" && moves(head, s) && typeof got.shape?.[s.key] === "number" && got.shape[s.key] !== s.default).map((s) => [s.key, got.shape[s.key]])); for (const k of ["skin", "eyes", "makeup"]) if (can(head, k) && got.look?.[k] !== undefined) rec[k] = got.look[k];
 });
 const said = (list) => (list.length > 1 ? `${list.slice(0, -1).join(", ")} and ${list.at(-1)}` : list[0] || ""), big = (t) => t.charAt(0).toUpperCase() + t.slice(1);
-/** A face that such a head can make: it smiles and shuts its eyes, and nothing else. */
-export const canMake = (key) => { const f = LOOKS_LIKE[key] || {}; return key === "calm" || ["smile", "smirk", "blink", "blinkL", "blinkR"].some((k) => f[k] > .1); };
+/** A face that such a head can make: it smiles, shuts its eyes, moves its brows and lets the corners of its mouth hang. */
+export const canMake = (key) => { const f = LOOKS_LIKE[key] || {}; return key === "calm" || ["smile", "smirk", "blink", "blinkL", "blinkR", "browUp", "browIn", "browL", "frown", "down"].some((k) => f[k] > .1); };
 const NAMES = [["hair", "hair"], ["skin", "skin colour"], ["eyes", "eye colour"], ["makeup", "make-up"]];
 export const headWords = (W, head) => {
   const off = NAMES.filter(([k]) => !can(head, k)).map(([, l]) => l), own = [...(can(head, "face") ? [] : ["face"]), ...off];
