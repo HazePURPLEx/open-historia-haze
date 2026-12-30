@@ -1,5 +1,14 @@
 /*! Open Historia — made worlds: the kinds of empty worlds © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // By the names world/worldTypes.js gives them.
+import ourMoon from "./ourMoon.js";
+import mercury from "./mercury.js";
+import venus from "./venus.js";
+import mars from "./mars.js";
+import ceres from "./ceres.js";
+import titan from "./titan.js";
+import titania from "./titania.js";
+import triton from "./triton.js";
+import pluto from "./pluto.js";
 import amberMoon from "./amberMoon.js";
 import scorchedMoon from "./scorchedMoon.js";
 import struckMoon from "./struckMoon.js";
@@ -39,4 +48,6 @@ export const KINDS = Object.freeze({
   snowball, "cracked shell": crackedShell, "frozen plains": frozenPlains, "dirty ice": dirtyIce, "dark water": darkWater, sulphur,
   "a black crust": blackCrust, "half melted": halfMelted, "half dark, half bright": halfDark, mild, "red soil": redSoil, "dry plains": dryPlains, "dark shores": darkShores, "deep blue": deepBlue, turquoise,
   "amber moon": amberMoon, "scorched moon": scorchedMoon, "struck moon": struckMoon, "furrowed moon": furrowedMoon, "dyed moon": dyedMoon,
+  // Round our own Sun each has its own, by the name of the place he goes to (runtime/space/places.js). Callisto is a struck moon.
+  moon: ourMoon, mercury, venus, mars, ceres, saturn: titan, uranus: titania, neptune: triton, pluto, jupiter: struckMoon,
 });

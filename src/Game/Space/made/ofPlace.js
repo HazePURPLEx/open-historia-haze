@@ -4,7 +4,7 @@
 import { sameDice } from "../../../runtime/space/age/galaxyShape.js";
 import { seedOf } from "../../../runtime/space/age/madeGround.js";
 import { starNamed, starOf, worldsRound } from "../../../runtime/space/age/stars.js";
-import { placeAt } from "../../../runtime/space/places.js";
+import { groundName, placeAt } from "../../../runtime/space/places.js";
 import { heavensOf } from "../walk/heavens.js";
 import { typeOf } from "../world/worldTypes.js";
 import { KINDS } from "./kinds/index.js";
@@ -25,7 +25,7 @@ export const knownOf = (place) => {
   const bodies = sky.bodies.map((one) => { const { lean, way } = poleOf(one.pole); return { skin: one.skin, from: turnOf(one.dir), wide: one.wide / DEG, lean, way, spin: one.spin, ...(one.rings ? { rings: [dyed(one.rings[0]), ...one.rings.slice(1)] } : {}) }; });
   if (star && !bodies.length) for (const { one, wide } of beside(place, star)) bodies.push({ skin: one.globe || one.skin, from: [span(14, 44), span(0, 360)], wide: Math.min(2.2, wide), lean: span(0, 24), way: span(0, 360), spin: dice() });
   const { lean, way } = poleOf(sky.band.pole);
-  return { place, name: world.name, kind: world.kind === "giant" ? moonKind(world, type) : type.name, moon: type.moon || "", seed, dice, span, pick: (list) => list[Math.floor(dice() * list.length)], paint: type.paint || ["#3a352f", "#7a7064", "#b0a698", "#5a5248"], seaTint: type.sea, air: bars.air, bars, suns: sky.suns.map((one) => ({ colour: dyed(one.tint), wide: one.wide, off: one.off.map((v) => v / DEG) })), bodies, band: { lean, way, middle: 25, much: Math.min(1.7, sky.band.much), heart: Math.min(1.2, sky.band.heart) }, gas: { from: turnOf(sky.gas.dir), wide: sky.gas.wide, much: Math.min(0.5, sky.gas.much), colours: [dyed(sky.gas.a), dyed(sky.gas.b)] }, skies: sky.air ? [sky.air.low, sky.air.high] : null };
+  return { place, name: world.name, kind: !star ? place : world.kind === "giant" ? moonKind(world, type) : type.name, moon: type.moon || "", seed, dice, span, pick: (list) => list[Math.floor(dice() * list.length)], paint: type.paint || ["#3a352f", "#7a7064", "#b0a698", "#5a5248"], seaTint: type.sea, air: bars.air, bars, suns: sky.suns.map((one) => ({ colour: dyed(one.tint), wide: one.wide, off: one.off.map((v) => v / DEG) })), bodies, band: { lean, way, middle: 25, much: Math.min(1.7, sky.band.much), heart: Math.min(1.2, sky.band.heart) }, gas: { from: turnOf(sky.gas.dir), wide: sky.gas.wide, much: Math.min(0.5, sky.gas.much), colours: [dyed(sky.gas.a), dyed(sky.gas.b)] }, skies: sky.air ? [sky.air.low, sky.air.high] : null };
 };
 /** The description of a planet, or null where its kind has none yet. `kind`: another one than its own, to look at. */
-export const madeOf = (place, kind = "") => { const p = knownOf(place), make = KINDS[kind || p.kind]; return make ? { ...make(p), place, title: p.name } : null; };
+export const madeOf = (place, kind = "") => { const p = knownOf(place), make = KINDS[kind || p.kind]; return make ? { ...make(p), place, title: groundName(place) } : null; };
