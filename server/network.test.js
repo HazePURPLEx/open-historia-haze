@@ -9,7 +9,7 @@
 // is what should stop them.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import http from "node:http";
 import net from "node:net";
 import os from "node:os";
@@ -120,6 +120,20 @@ describe("LAN sharing", () => {
     const state = await (await fetch(`http://127.0.0.1:${port}/api/server/network`)).json();
     assert.equal(state.lanEnabled, false);
     assert.equal(state.lockedByEnv, false);
+  });
+
+  // Seen on a locked down Linux: the system refuses to list its network, and the
+  // question whether other devices may connect came back as an error.
+  test("a system that won't list its network addresses can still answer, with none", async () => {
+    await stop();
+    const refuses = path.join(dataDir, "no-network-list.cjs");
+    writeFileSync(refuses, 'require("node:os").networkInterfaces = () => { throw new Error("uv_interface_addresses returned Unknown system error 1"); };');
+    await start({ NODE_OPTIONS: `--require "${refuses}"` });
+    const response = await fetch(`http://127.0.0.1:${port}/api/server/network`), state = await response.json();
+    assert.equal(response.status, 200);
+    assert.deepEqual([state.lanEnabled, state.addresses], [false, []]);
+    await stop();
+    await start();
   });
 
   // DNS rebinding: a page on attacker.example re-points its name at 127.0.0.1.

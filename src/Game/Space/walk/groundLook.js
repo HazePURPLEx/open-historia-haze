@@ -2,7 +2,7 @@
 // Sand lies in the hollows and blows into ripples, stones and crusts show where it is thin, layers of rock show where it is steep. Everything is worked out
 // from the place and the slope, so one look serves any net of points, near or far, of any world: its colours come from ground/soils.js. Near him lie
 // photographed sand, crust and gravel (scans.js), each where it belongs, and photographed rock where it is steep and on every stone.
-import { Color, MeshStandardMaterial, Vector4 } from "three";
+import { Color, CustomBlending, MeshStandardMaterial, Vector4 } from "three";
 import { coldOf, mix, step } from "../ground/land.js";
 import { FAR, SKY } from "./air.js";
 import { CLEAR, COLD_NIGHT, FROZEN } from "./ice.js";
@@ -118,8 +118,9 @@ export const rockStuff = (all, look, ice = false, hue = null) => {
   }; m.customProgramCacheKey = () => `walk-rock${ice ? "-ice" : ""}${hue || ""}`; return m;
 };
 /** The sand that lies against a stone's foot, going over into the ground at its rim: outdoors.js drift(). Its instance colour is the world's own there, seen from far off (red under 0: none is known). */
+// (It is drawn among what is solid, right after the ground, `renderOrder` 5, and not after everything: for it stands higher than the ground that is walked on, and would hide the feet of an animal in it. The animals come after it, `renderOrder` 6.)
 export const driftStuff = (all, look, ice = false) => {
-  const m = new MeshStandardMaterial({ roughness: 1, transparent: true, depthWrite: false, ...OVER });
+  const m = new MeshStandardMaterial({ roughness: 1, blending: CustomBlending, depthWrite: false, ...OVER });
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, all, look, { scans }); s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute float edge;varying vec3 vAt,vOut;varying float vFoot,vEdge;").replace("#include <project_vertex>", `#include <project_vertex>\nvEdge=edge;${PLACED}`);
     s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\nvarying float vFoot,vEdge;${HEAD}`)
