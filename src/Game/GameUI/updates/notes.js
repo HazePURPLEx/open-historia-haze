@@ -63,6 +63,7 @@ const NEW_UPDATES = [
       items: [
         "Zooming out from the Earth no longer freezes the game for half a minute. You can carry on while space gets ready behind the map.",
         "The lightning on storm planets now loads only when you visit one. You see the planet first, and its lightning a little later.",
+        "Taking off in your ship no longer freezes the game for up to a minute on Windows.",
       ],
     }],
   },
@@ -348,6 +349,7 @@ const NEW_UPDATES = [
       title: "Still more fresh faces in the Editor",
       items: [
         "Roxy, 26, with grey-green eyes, long lashes and full lips, is a new face for women. Her features can be mixed with those of the other women, and new people you meet can have her face.",
+        "Jia, 25, with dark brown eyes, long lashes and full rosy lips, is a new face for women. Her features can be mixed with those of the other women, and new people you meet can have her face.",
       ],
     }],
   },
