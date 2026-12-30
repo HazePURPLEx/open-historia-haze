@@ -53,6 +53,22 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Game/Map/restedSteps.js, GameUI/warRoomRail.jsx, afterAction.jsx, useEscape.js, chat.jsx, stats.jsx.
+  {
+    id: "2026-12-a-country-game-mended",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Playing as a country, mended",
+      items: [
+        "The war room opens on a slow computer too. It could stay empty there. The keys for your troops show their whole words.",
+        "When a front ends in the middle of a long time skip, its report now opens by itself.",
+        "Escape closes Diplomacy, Actions, Laws, Government, the notifications and the country's page.",
+        "On a phone, a conversation shows what it is about, and no round button lies over a country's card.",
+        "Plainer words on the country's page, \"Regions held\" in the ranking, and a flag for Macedonia.",
+      ],
+    }],
+  },
   // Game/Space/stations/aboard.js, aboard/scene.js.
   {
     id: "2027-01-aboard-smoothly",
