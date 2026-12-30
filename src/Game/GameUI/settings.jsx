@@ -991,6 +991,7 @@ const STATUS_COLORS = {
 };
 
 const describeRowStatus = (status, at) => {
+    if (status.status === "spent" && status.reason) return "No credit left";
     if (status.status === "spent") return `Spent until ${formatResetTime(status.until)}`;
     if (status.status === "unusable") return `Unusable: ${status.reason}`;
     // Not a skip: the next call still starts here (fallbackRunner.js). It says
