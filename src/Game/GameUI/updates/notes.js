@@ -63,7 +63,7 @@ const NEW_UPDATES = [
       items: [
         "On a phone, Places, Markers and Look back stand side by side, and no longer under the buttons of the other maps.",
         "The Net on a phone has the buttons of the other maps above its card, so you can go back to them.",
-        "The line about space is shorter on a phone, and leaves you more of the map.",
+        "The line about space is three lines at most on a phone. A tap shows the rest of it, and the next one takes you there.",
         "Dates are written one way everywhere, as 12 March 2070.",
       ],
     }],

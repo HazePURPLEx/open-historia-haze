@@ -186,6 +186,7 @@
   .oh-flat-layers { flex-wrap: nowrap; overflow-x: auto; padding: 3px; scrollbar-width: none; width: 100%; }
   .oh-flat-layers button { flex: none; }
   .oh-space-words { -webkit-box-orient: vertical; display: -webkit-box; -webkit-line-clamp: 3; overflow: hidden; }
+  .oh-space-words[data-whole] { -webkit-line-clamp: none; }
   .oh-flat-zoom { bottom: calc(5.9rem + env(safe-area-inset-bottom, 0px)); flex-wrap: wrap-reverse; left: 14px; max-width: 15rem; }
   .oh-flat[data-card] .oh-flat-zoom { display: none; }
   /* (Over the bar of six, whose own two buttons are to its right: GameUI/window/bar.css.) */
