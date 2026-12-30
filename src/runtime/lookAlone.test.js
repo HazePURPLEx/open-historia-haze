@@ -68,7 +68,7 @@ test("only them: the other seat is empty", () => {
 });
 // ("the males cloths dont seem to change in the editor", HazePURPLEx, 2026-12-25: it opened on the woman who wasn't there, and dressed her.)
 test("opened for a man alone, the page begins with him", () => {
-  const page = readFileSync(new URL("../SceneMaker/js/page/page.js", import.meta.url), "utf8"), begins = page.match(/if \(only\) \{ begin_\(\); app\.openTool\("people", \{ who: (.+?) \}\);/)[1], who = (here) => new Function("here", `return ${begins};`)(here);
+  const page = readFileSync(new URL("../SceneMaker/js/page/page.js", import.meta.url), "utf8"), begins = page.match(/if \(only\) \{ const who = (.+?); app\.who = who; .*?begin_\(\); app\.openTool\("people", \{ who \}\);/)[1], who = (here) => new Function("here", `return ${begins};`)(here);
   assert.deepEqual([who(aloneIn(hereNow({ you: "Rory Vale" }), "him")), who(aloneIn(hereNow({ names: ["Mara Finch"] }), "her")), who(hereNow({ you: "Rory Vale", names: ["Mara Finch"] })), who(null)], ["him", "her", "her", "him"]);
 });
 test("the player's answer is kept on their card, told to no AI, and stays through a change", () => {

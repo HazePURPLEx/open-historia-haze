@@ -57,7 +57,7 @@ const NEW_UPDATES = [
   {
     id: "2027-01-clearer-pages",
     kind: "minor",
-    date: "2027-01-03",
+    date: "2026-12-30",
     banners: [{
       title: "Clearer pages for your companies",
       items: [
@@ -72,7 +72,7 @@ const NEW_UPDATES = [
   {
     id: "2027-01-the-first-day",
     kind: "minor",
-    date: "2027-01-03",
+    date: "2026-12-30",
     banners: [{
       title: "A better first day",
       items: [
@@ -82,11 +82,23 @@ const NEW_UPDATES = [
       ],
     }],
   },
+  // The underside of the chin is no longer faded out with the neck
+  {
+    id: "2027-01-no-hole-under-the-chin",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "No hole under the chin",
+      items: [
+        "Seen from below, small women had a hole under the chin, and Sophie had one at any height: the wall or her hair showed through. The skin is whole there now.",
+      ],
+    }],
+  },
   // mainMenuV2.css, libraryBar.jsx, FactionCreator.jsx, settings.jsx's face.
   {
     id: "2027-01-main-menu-in-line",
     kind: "minor",
-    date: "2027-01-03",
+    date: "2026-12-30",
     banners: [{
       title: "A tidier main menu",
       items: [
@@ -96,25 +108,87 @@ const NEW_UPDATES = [
       ],
     }],
   },
+  // three finished heads
+  {
+    id: "2027-01-ylva-signe-linnea",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Ylva, Signe and Linnea look better",
+      items: [
+        "Ylva: the skin of her head is even all over, her jaw is a touch broader, her red eye shadow shows, and her eyebrows run out to a point.",
+        "Signe: the fold of skin in front of her right ear is gone, and the skin round both ears is smoother.",
+        "Linnea: the small orange dots on her head and neck are gone.",
+        "People you have already made with one of these faces are mended too.",
+      ],
+    }],
+  },
+  // Game/Space/open/shell.js ontoEdge, walk/strewn.js, runtime/space/age/homeLandings.js.
+  {
+    id: "2027-01-home-worlds-refined",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "The peoples' home worlds look better from close by",
+      items: [
+        "On the world of the stepped hills you no longer land on a small round island in the middle of the sea: every landing place lies among the fields, on real land.",
+        "Every landing place on every world has stones, bushes and trees of its own, no longer the same ones in the same spots.",
+        "The great shell of the Ouranth has straight, sharp girders and deep pits, near by and far off, where the edges looked like saw teeth.",
+        "The evening sky over the Velune's meadows is clean: no more row of bright points, and no heaps of brown sand among the flowers.",
+      ],
+    }],
+  },
+  // SceneMaker/js/people/ (layers.js placesOn and movedOut, materials.js upper, people.js #outside).
+  {
+    id: "2027-01-hoods-over-coats",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Hoods lie over coats",
+        items: [
+          "A hoodie's hood lies whole on the back of a coat or a jacket. Its edge used to be torn there.",
+          "A blouse's wide collar no longer comes through the shoulders of a blazer or a long coat.",
+          "A shirt sleeve looks whole where the arm hangs close beside a waistcoat.",
+          "The bomber jacket is made of a dull, close weave. It used to shine like plastic.",
+        ],
+      },
+    ],
+  },
   // useEscape.js, phone.jsx, time.jsx, politicalMap.css's look-back strip.
   {
     id: "2027-01-one-escape",
     kind: "minor",
-    date: "2027-01-03",
+    date: "2026-12-30",
     banners: [{
       title: "Escape, one thing at a time",
       items: [
-        "Escape closes what you opened last and leaves the rest. It used to close a window and the country's card behind it in one go.",
         "Escape closes the phone and the Timeline too.",
         "On a low screen the phone and the Timeline no longer cover Settings and Exit game, and Look back stands beside the phone.",
       ],
     }],
   },
+  {
+    id: "2026-12-windows-over-the-map",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Windows, money and dates in order",
+        items: [
+          "Escape on a window closes only that window. The map under it keeps the country you had open and the colouring you picked.",
+          "Your money is listed newest day first, in the bank on your phone, under Money and on You.",
+          "Routines and the record of changes say their dates in words, such as 7 Feb 2016.",
+          "The number of people who work for your companies is easier to read once it's in the thousands.",
+        ],
+      },
+    ],
+  },
   // menu/OwnBar.jsx, menu/ownPages.js, chat.jsx's bar.
   {
     id: "2027-01-bars-on-a-phone",
     kind: "minor",
-    date: "2027-01-03",
+    date: "2026-12-30",
     banners: [{
       title: "The bars on a phone",
       items: [
@@ -128,7 +202,7 @@ const NEW_UPDATES = [
   {
     id: "2027-01-windows-on-a-phone",
     kind: "minor",
-    date: "2027-01-03",
+    date: "2026-12-30",
     banners: [{
       title: "The windows on a phone",
       items: [
@@ -140,11 +214,133 @@ const NEW_UPDATES = [
       ],
     }],
   },
+  // Game/Space/open/ordinary.js HOMES, fly/oddWorld.js GREEN.
+  {
+    id: "2027-01-liss-shores",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "The home of the Liss is green and blue on the ground too",
+      items: [
+        "From space the home of the Liss is a turquoise sea with green islands, but you used to land on a bare brown plain. Now you land among grass and woods, with a bay in sight.",
+        "Warm shallow water runs into the land in bays with pale beaches, and rocks stand in it.",
+        "On the way down the islands stay green, with sand between.",
+      ],
+    }],
+  },
+  // A row of spikes on the head follows the skull
+  {
+    id: "2027-01-spikes-over-the-head",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Spikes along the head",
+      items: [
+        "A row of spikes on the crown, the forehead or the temples now stands along the head, back over the skull like a crest. Before, most of the spikes were hidden inside the head.",
+      ],
+    }],
+  },
+  {
+    id: "2026-12-weekly-training-counts",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Weekly training counts",
+        items: [
+          "\"Do this every week\" now counts: a gym session, a study session or training a power that you make weekly builds you each time, as it did when you planned it once.",
+          "\"Whole world\" on the map keeps the colouring you picked, such as Economy or Wars.",
+          "A business that is one of your ventures too is offered only once when you plan a day.",
+          "Skipping a long time with many businesses takes less time.",
+        ],
+      },
+    ],
+  },
+  // SceneMaker/js/page/page.js begin_ (only), people.js setLook step by step, laying.js nape.
+  {
+    id: "2027-01-editor-opens-smoothly",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "The Editor opens more smoothly",
+      items: [
+        "When you open the Editor to change how somebody looks, the picture no longer stands still for a second or two.",
+        "Whoever you change is given their head, clothes and hair one after the other before you see them.",
+        "Hands find where to rest on somebody more quickly while you move people in a scene.",
+        "Everybody looks as they did.",
+      ],
+    }],
+  },
+  // The space ports of the Earth, gone over once more (docs/integration/worlds/earth-ports.md).
+  {
+    id: "2027-01-space-ports-finished",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "The Earth's space ports, finished off",
+        items: [
+          "The space ports get ready much sooner on Windows.",
+          "Andøya lies in snow between its mountains, Baikonur in sandy steppe, and the rainforest stands all round Kourou from the moment you arrive.",
+          "The sea beside the ports is blue out to the horizon, no longer pale like fog.",
+          "The great hall has gates, doors and windows at both its ends. The tower has a door, and a ladder up its back.",
+          "Every parked car has a number plate of its own.",
+          "A thick wood no longer ends on one side of you, on any world.",
+        ],
+      },
+    ],
+  },
+  // stage.js under: the soft dark under people.
+  {
+    id: "2027-01-soft-dark-on-rugs",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "People stand and lie on the rug",
+      items: [
+        "In the Editor, the soft dark where somebody touches the floor now lies on the rug too. Before, it was hidden under the rug, or came and went as you moved the view.",
+        "When a foot or a leg is taken off, no dark patch stays on the floor in its place.",
+      ],
+    }],
+  },
+  // timelineLook.css; gameDates.js formatRealDay.
+  {
+    id: "2027-01-the-timeline",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "The Timeline is easier to read",
+      items: [
+        "In a game played as one person, every skip is one line along a thread of days: how long it is on the left, the day it lands on at the right.",
+        "The map no longer shows through it, and your own length and its unit are no longer cut off.",
+        "On a phone the search button no longer lies over the dates.",
+        "Dates in the menus, in Settings and in the map editor are written day first, like everywhere else in the game.",
+      ],
+    }],
+  },
+  // What is said when the AI can't answer: no credit left and server errors (AI/providerErrors.js refusalSaid, AI/fallbackRunner.js noCredit), and why where it was silent.
+  {
+    id: "2026-12-when-the-ai-cant-answer",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Told plainly when the AI can't answer",
+        items: [
+          "When there is no credit left on your AI key, the game now says so and tells you to add some. It no longer names an hour to wait for.",
+          "Once you have added credit you can play on at once. Before, time skips could stay shut for up to an hour.",
+          "When the AI's own server breaks down, you are told that it isn't your game or your key.",
+          "A gift, an offer by text, ideas for your Actions, a talk with several countries and the posts of a time skip now say why no answer came.",
+          "What you write to a group chat stays in the box until somebody answers.",
+        ],
+      },
+    ],
+  },
   // Game/Space/walk/scene.js, skySkins.js.
   {
     id: "2027-01-space-all-evening",
     kind: "minor",
-    date: "2027-01-03",
+    date: "2026-12-30",
     banners: [{
       title: "Space stays quick all evening",
       items: [
@@ -158,7 +354,7 @@ const NEW_UPDATES = [
   {
     id: "2026-12-wars-from-above",
     kind: "minor",
-    date: "2027-01-03",
+    date: "2026-12-30",
     banners: [{
       title: "Your fleets at war",
       items: [
@@ -176,7 +372,7 @@ const NEW_UPDATES = [
   {
     id: "2027-01-sleeves-keep-their-cuffs",
     kind: "minor",
-    date: "2027-01-03",
+    date: "2026-12-30",
     banners: [
       {
         title: "Sleeves keep their cuffs",
@@ -194,7 +390,7 @@ const NEW_UPDATES = [
   {
     id: "2027-01-people-by-name",
     kind: "minor",
-    date: "2027-01-03",
+    date: "2026-12-30",
     banners: [{
       title: "People keep their plans, their family and their page",
       items: [
@@ -210,7 +406,7 @@ const NEW_UPDATES = [
   {
     id: "2027-01-no-flashing-dots",
     kind: "minor",
-    date: "2027-01-03",
+    date: "2026-12-30",
     banners: [{
       title: "No more flashing dots among the Velune",
       items: [
@@ -222,7 +418,7 @@ const NEW_UPDATES = [
   {
     id: "2027-01-quicker-skips",
     kind: "minor",
-    date: "2027-01-03",
+    date: "2026-12-30",
     banners: [{
       title: "Long skips are quicker",
       items: [
@@ -236,7 +432,7 @@ const NEW_UPDATES = [
   {
     id: "2027-01-whole-copies",
     kind: "minor",
-    date: "2027-01-03",
+    date: "2026-12-30",
     banners: [{
       title: "A copy is the whole game",
       items: [
@@ -249,7 +445,7 @@ const NEW_UPDATES = [
   {
     id: "2027-01-walking-in-smoothly",
     kind: "minor",
-    date: "2027-01-03",
+    date: "2026-12-30",
     banners: [{
       title: "Walking into a colony without the stops",
       items: [
@@ -263,7 +459,7 @@ const NEW_UPDATES = [
   {
     id: "2027-01-cities-in-steps",
     kind: "minor",
-    date: "2027-01-03",
+    date: "2026-12-30",
     banners: [{
       title: "No more hanging on the way into a city",
       items: [
@@ -275,7 +471,7 @@ const NEW_UPDATES = [
   {
     id: "2027-01-rules-page-mends",
     kind: "minor",
-    date: "2027-01-03",
+    date: "2026-12-30",
     banners: [{
       title: "Your own numbers on the Rules & AI page stay",
       items: [
@@ -291,7 +487,7 @@ const NEW_UPDATES = [
   {
     id: "2026-12-nothing-lost",
     kind: "minor",
-    date: "2027-01-03",
+    date: "2026-12-30",
     banners: [{
       title: "Nothing lost on the way",
       items: [
@@ -308,7 +504,7 @@ const NEW_UPDATES = [
   {
     id: "2027-01-animals-stand-firm",
     kind: "minor",
-    date: "2027-01-03",
+    date: "2026-12-30",
     banners: [{
       title: "Animals that stand on the ground",
       items: [
@@ -325,7 +521,7 @@ const NEW_UPDATES = [
   {
     id: "2026-12-coats-close-in-front",
     kind: "minor",
-    date: "2027-01-03",
+    date: "2026-12-30",
     banners: [
       {
         title: "Coats close, and belts fit",
@@ -343,7 +539,7 @@ const NEW_UPDATES = [
   {
     id: "2026-12-many-new-faces",
     kind: "minor",
-    date: "2027-01-03",
+    date: "2026-12-30",
     banners: [{
       title: "Many new people in the Editor",
       items: [
@@ -354,7 +550,7 @@ const NEW_UPDATES = [
   {
     id: "2026-12-small-slips-in-space",
     kind: "minor",
-    date: "2027-01-03",
+    date: "2026-12-30",
     banners: [
       {
         title: "Small slips in space",
@@ -369,7 +565,7 @@ const NEW_UPDATES = [
   {
     id: "2026-12-ship-left-behind",
     kind: "minor",
-    date: "2027-01-03",
+    date: "2026-12-30",
     banners: [
       {
         title: "Your ship stays where you left it",
@@ -383,7 +579,7 @@ const NEW_UPDATES = [
   {
     id: "2026-12-maps-on-a-phone",
     kind: "minor",
-    date: "2027-01-03",
+    date: "2026-12-30",
     banners: [{
       title: "The maps on a phone",
       items: [
@@ -398,7 +594,7 @@ const NEW_UPDATES = [
   {
     id: "2026-12-taken-over-counted-once",
     kind: "minor",
-    date: "2027-01-03",
+    date: "2026-12-30",
     banners: [{
       title: "What you are worth, counted right",
       items: [
@@ -412,7 +608,7 @@ const NEW_UPDATES = [
   {
     id: "2027-01-save-how-they-look",
     kind: "minor",
-    date: "2027-01-03",
+    date: "2026-12-30",
     banners: [{
       title: "Save keeps how they look",
       items: [
@@ -426,7 +622,7 @@ const NEW_UPDATES = [
   {
     id: "2027-01-three-more-to-meet",
     kind: "minor",
-    date: "2027-01-03",
+    date: "2026-12-30",
     banners: [{
       title: "Three more people to meet",
       items: [
@@ -442,7 +638,7 @@ const NEW_UPDATES = [
   {
     id: "2027-01-fine-veins",
     kind: "minor",
-    date: "2027-01-03",
+    date: "2026-12-30",
     banners: [{
       title: "Skin patterns: whole veins and round spots",
       items: [
@@ -455,7 +651,7 @@ const NEW_UPDATES = [
   {
     id: "2027-01-moustache",
     kind: "minor",
-    date: "2027-01-03",
+    date: "2026-12-30",
     banners: [{
       title: "Moustaches with a natural shape",
       items: [
@@ -468,7 +664,7 @@ const NEW_UPDATES = [
   {
     id: "2027-01-still-wet-streets",
     kind: "minor",
-    date: "2027-01-03",
+    date: "2026-12-30",
     banners: [{
       title: "Calm light on the Ordin's wet streets",
       items: [
@@ -479,7 +675,7 @@ const NEW_UPDATES = [
   {
     id: "2026-12-liss-ring-whole",
     kind: "minor",
-    date: "2027-01-03",
+    date: "2026-12-30",
     banners: [
       {
         title: "The ring of the Liss",
@@ -494,7 +690,7 @@ const NEW_UPDATES = [
   {
     id: "2026-12-full-life-no-stops",
     kind: "minor",
-    date: "2027-01-03",
+    date: "2026-12-30",
     banners: [{
       title: "A full life runs smoother",
       items: [
@@ -509,7 +705,7 @@ const NEW_UPDATES = [
   {
     id: "2026-12-flying-off-smoothly",
     kind: "minor",
-    date: "2027-01-03",
+    date: "2026-12-30",
     banners: [{
       title: "Flying off without the stops",
       items: [
@@ -524,7 +720,7 @@ const NEW_UPDATES = [
   {
     id: "2027-01-row-of-spikes",
     kind: "minor",
-    date: "2027-01-03",
+    date: "2026-12-30",
     banners: [{
       title: "A row of spikes stands on the back",
       items: [
@@ -538,7 +734,7 @@ const NEW_UPDATES = [
   {
     id: "2027-01-landing-in-seconds",
     kind: "minor",
-    date: "2027-01-03",
+    date: "2026-12-30",
     banners: [{
       title: "Landing no longer takes minutes",
       items: [
@@ -551,7 +747,7 @@ const NEW_UPDATES = [
   {
     id: "2027-01-ready-made-people",
     kind: "minor",
-    date: "2027-01-03",
+    date: "2026-12-30",
     banners: [{
       title: "Three new people, ready to use",
       items: [
@@ -563,7 +759,7 @@ const NEW_UPDATES = [
   {
     id: "2026-12-skipping-time-smoothly",
     kind: "minor",
-    date: "2027-01-03",
+    date: "2026-12-30",
     banners: [{
       title: "Skipping time runs more smoothly",
       items: [
@@ -577,7 +773,7 @@ const NEW_UPDATES = [
   {
     id: "2027-01-nostrils",
     kind: "minor",
-    date: "2027-01-03",
+    date: "2026-12-30",
     banners: [{
       title: "Noses from below",
       items: [
@@ -590,7 +786,7 @@ const NEW_UPDATES = [
   {
     id: "2027-01-arm-along-the-sofa",
     kind: "minor",
-    date: "2027-01-03",
+    date: "2026-12-30",
     banners: [{
       title: "An arm along the back of the sofa",
       items: [
@@ -602,7 +798,7 @@ const NEW_UPDATES = [
   {
     id: "2026-12-dry-landing-on-home-worlds",
     kind: "minor",
-    date: "2027-01-03",
+    date: "2026-12-30",
     banners: [{
       title: "Dry land on the home worlds",
       items: [
@@ -615,7 +811,7 @@ const NEW_UPDATES = [
   {
     id: "2027-01-people-move",
     kind: "minor",
-    date: "2027-01-03",
+    date: "2026-12-30",
     banners: [{
       title: "People move like people",
       items: [
@@ -632,7 +828,7 @@ const NEW_UPDATES = [
   {
     id: "2027-01-black-columns",
     kind: "minor",
-    date: "2027-01-03",
+    date: "2026-12-30",
     banners: [{
       title: "The coast of black columns",
       items: [
@@ -648,7 +844,7 @@ const NEW_UPDATES = [
   {
     id: "2026-12-settings-look",
     kind: "minor",
-    date: "2027-01-03",
+    date: "2026-12-30",
     banners: [{
       title: "Settings you can read",
       items: [
@@ -661,7 +857,7 @@ const NEW_UPDATES = [
   {
     id: "2026-12-easier-to-read",
     kind: "minor",
-    date: "2027-01-03",
+    date: "2026-12-30",
     banners: [{
       title: "Easier to read",
       items: [
@@ -677,7 +873,7 @@ const NEW_UPDATES = [
   {
     id: "2026-12-secrets-kept",
     kind: "minor",
-    date: "2027-01-03",
+    date: "2026-12-30",
     banners: [{
       title: "Your secrets stay secret",
       items: [
@@ -691,7 +887,7 @@ const NEW_UPDATES = [
   {
     id: "2026-12-steadier-answers",
     kind: "minor",
-    date: "2027-01-03",
+    date: "2026-12-30",
     banners: [{
       title: "Steadier answers from the AI",
       items: [
@@ -706,7 +902,7 @@ const NEW_UPDATES = [
   {
     id: "2026-12-life-small-faults-1",
     kind: "minor",
-    date: "2027-01-03",
+    date: "2026-12-30",
     banners: [{
       title: "What a business costs before it opens",
       items: [
@@ -720,7 +916,7 @@ const NEW_UPDATES = [
   {
     id: "2027-01-land-of-their-own",
     kind: "minor",
-    date: "2027-01-03",
+    date: "2026-12-30",
     banners: [{
       title: "Every planet has land of its own",
       items: [
@@ -737,7 +933,7 @@ const NEW_UPDATES = [
   {
     id: "2027-01-juno-laughs",
     kind: "minor",
-    date: "2027-01-03",
+    date: "2026-12-30",
     banners: [{
       title: "Juno laughs like everybody",
       items: [
@@ -753,7 +949,7 @@ const NEW_UPDATES = [
   {
     id: "2026-12-clothes-hang-well",
     kind: "minor",
-    date: "2027-01-03",
+    date: "2026-12-30",
     banners: [
       {
         title: "Clothes that hang as they should",
@@ -771,7 +967,7 @@ const NEW_UPDATES = [
   {
     id: "2026-12-ships-on-the-bar",
     kind: "minor",
-    date: "2027-01-03",
+    date: "2026-12-30",
     banners: [{
       title: "Your ships, one press away",
       items: [
@@ -786,7 +982,7 @@ const NEW_UPDATES = [
   {
     id: "2027-01-phone-says-who",
     kind: "minor",
-    date: "2027-01-03",
+    date: "2026-12-30",
     banners: [{
       title: "Your phone says who",
       items: [
@@ -799,7 +995,7 @@ const NEW_UPDATES = [
   {
     id: "2026-12-lighter-long-games",
     kind: "minor",
-    date: "2027-01-03",
+    date: "2026-12-30",
     banners: [{
       title: "Long games run lighter",
       items: [
@@ -813,7 +1009,7 @@ const NEW_UPDATES = [
   {
     id: "2027-01-shape-his-hips",
     kind: "minor",
-    date: "2027-01-03",
+    date: "2026-12-30",
     banners: [{
       title: "The Shape brushes work on his hips",
       items: [
@@ -826,7 +1022,7 @@ const NEW_UPDATES = [
   {
     id: "2026-12-people-without-a-hitch",
     kind: "minor",
-    date: "2027-01-03",
+    date: "2026-12-30",
     banners: [{
       title: "People appear without a hitch",
       items: [
@@ -840,7 +1036,7 @@ const NEW_UPDATES = [
   {
     id: "2026-12-suns-of-boiling-gas",
     kind: "minor",
-    date: "2027-01-03",
+    date: "2026-12-30",
     banners: [{
       title: "The suns look real",
       items: [
@@ -856,7 +1052,7 @@ const NEW_UPDATES = [
   {
     id: "2027-01-cities-open-sooner",
     kind: "minor",
-    date: "2027-01-03",
+    date: "2026-12-30",
     banners: [{
       title: "The alien cities open sooner",
       items: [
@@ -870,7 +1066,7 @@ const NEW_UPDATES = [
   {
     id: "2027-01-lighter-landings",
     kind: "minor",
-    date: "2027-01-03",
+    date: "2026-12-30",
     banners: [{
       title: "Planets get ready faster",
       items: [
@@ -884,7 +1080,7 @@ const NEW_UPDATES = [
   {
     id: "2026-12-your-ship-stays-in-sight",
     kind: "minor",
-    date: "2027-01-03",
+    date: "2026-12-30",
     banners: [{
       title: "Your ship stays in sight",
       items: [
@@ -898,7 +1094,7 @@ const NEW_UPDATES = [
   {
     id: "2026-12-second-bar",
     kind: "minor",
-    date: "2027-01-03",
+    date: "2026-12-30",
     banners: [{
       title: "A second bar, and Love life",
       items: [
@@ -913,7 +1109,7 @@ const NEW_UPDATES = [
   {
     id: "2027-01-docking-in-seconds",
     kind: "minor",
-    date: "2027-01-03",
+    date: "2026-12-30",
     banners: [{
       title: "Docking and distances, mended",
       items: [
@@ -927,7 +1123,7 @@ const NEW_UPDATES = [
   {
     id: "2026-12-twin-worlds-no-crash",
     kind: "minor",
-    date: "2027-01-03",
+    date: "2026-12-30",
     banners: [{
       title: "Far stars with twin worlds open again",
       items: [
@@ -940,7 +1136,7 @@ const NEW_UPDATES = [
   {
     id: "2026-12-more-on-the-bars",
     kind: "minor",
-    date: "2027-01-03",
+    date: "2026-12-30",
     banners: [{
       title: "More within reach",
       items: [
@@ -955,7 +1151,7 @@ const NEW_UPDATES = [
   {
     id: "2027-01-horns-sit-right",
     kind: "minor",
-    date: "2027-01-03",
+    date: "2026-12-30",
     banners: [{
       title: "Ridged horns sit right",
       items: [
@@ -969,7 +1165,7 @@ const NEW_UPDATES = [
   {
     id: "2026-12-meeting-without-a-freeze",
     kind: "minor",
-    date: "2027-01-03",
+    date: "2026-12-30",
     banners: [{
       title: "Meeting other peoples without a freeze",
       items: [
@@ -983,7 +1179,7 @@ const NEW_UPDATES = [
   {
     id: "2026-12-places-and-markers",
     kind: "minor",
-    date: "2027-01-03",
+    date: "2026-12-30",
     banners: [{
       title: "Bars, banks and shops on the map",
       items: [
@@ -1004,7 +1200,7 @@ const NEW_UPDATES = [
   {
     id: "2026-12-fresh-faces-4",
     kind: "minor",
-    date: "2027-01-03",
+    date: "2026-12-30",
     banners: [{
       title: "New faces in the Editor",
       items: [
@@ -1018,7 +1214,7 @@ const NEW_UPDATES = [
   {
     id: "2026-12-worlds-ready-sooner",
     kind: "minor",
-    date: "2027-01-03",
+    date: "2026-12-30",
     banners: [{
       title: "Special worlds are ready sooner",
       items: [
@@ -1032,7 +1228,7 @@ const NEW_UPDATES = [
   {
     id: "2027-01-choose-a-space-port",
     kind: "minor",
-    date: "2027-01-03",
+    date: "2026-12-30",
     banners: [{
       title: "Land at the space ports of the Earth",
       items: [
@@ -1047,7 +1243,7 @@ const NEW_UPDATES = [
   {
     id: "2027-01-worlds-of-stone-and-salt",
     kind: "minor",
-    date: "2027-01-03",
+    date: "2026-12-30",
     banners: [{
       title: "One city from pole to pole",
       items: [
@@ -1092,7 +1288,7 @@ const NEW_UPDATES = [
   {
     id: "2027-01-dress-and-leathers",
     kind: "minor",
-    date: "2027-01-03",
+    date: "2026-12-30",
     banners: [{
       title: "A black evening dress with silver chains",
       items: [
@@ -1151,7 +1347,7 @@ const NEW_UPDATES = [
   {
     id: "2027-01-earth-launch-site",
     kind: "minor",
-    date: "2027-01-03",
+    date: "2026-12-30",
     banners: [{
       title: "Your launch site on the Earth",
       items: [
@@ -1167,7 +1363,7 @@ const NEW_UPDATES = [
   {
     id: "2027-01-earth-port",
     kind: "minor",
-    date: "2027-01-03",
+    date: "2026-12-30",
     banners: [{
       title: "Your space port on the Earth",
       items: [
