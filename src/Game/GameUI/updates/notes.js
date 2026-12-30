@@ -53,6 +53,23 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // SceneMaker/js/people/ (layers.js placesOn and movedOut, materials.js upper, people.js #outside).
+  {
+    id: "2027-01-hoods-over-coats",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [
+      {
+        title: "Hoods lie over coats",
+        items: [
+          "A hoodie's hood lies whole on the back of a coat or a jacket. Its edge used to be torn there.",
+          "A blouse's wide collar no longer comes through the shoulders of a blazer or a long coat.",
+          "A shirt sleeve looks whole where the arm hangs close beside a waistcoat.",
+          "The bomber jacket is made of a dull, close weave. It used to shine like plastic.",
+        ],
+      },
+    ],
+  },
   // useEscape.js, phone.jsx, time.jsx, politicalMap.css's look-back strip.
   {
     id: "2027-01-one-escape",
