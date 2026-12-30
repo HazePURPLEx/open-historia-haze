@@ -10,7 +10,7 @@ import { createRequire } from "node:module";
 import { provinceTable, tableProvince } from "../../runtime/regions/provinces.js";
 import { boxOf, inside, latOf, lngOf, outlineOf, placeOf, pointsOf, readShapes } from "./geometry.js";
 import { buildModel, COLOURS, hasSpread, provinceAt, spreadOf } from "./model.js";
-import { forgetSitting, readLeft, writeLeft } from "./whereLeft.js";
+import { forgetSitting, readLeft, startOver, writeLeft } from "./whereLeft.js";
 
 const require = createRequire(import.meta.url);
 const shapes = readShapes(JSON.parse(readFileSync(new URL("../../../public/maps/fate-provinces.json", import.meta.url), "utf8")));
@@ -253,6 +253,13 @@ test("each game keeps its own place, on his device; one never opened, or a broke
   const none = { getItem() { throw new Error("no"); }, setItem() { throw new Error("no"); } };
   writeLeft("g4", { land: "Spain" }, none);
   assert.equal(readLeft("g4", none).land, "Spain", "for this sitting");
+});
+
+test("left on a street of the Atlas, the political map opens from high enough to show towns and borders", () => {
+  assert.deepEqual(startOver({ x: 1, y: 2, k: 800 }, false), { x: 1, y: 2, k: 2 });
+  assert.equal(startOver({ x: 1, y: 2, k: 800 }, true).k, 800);
+  assert.equal(startOver({ x: 1, y: 2, k: 0.5 }, false).k, 0.5);
+  assert.equal(startOver(null, false), null);
 });
 
 // --- The card --------------------------------------------------------------------------------------------------------------------

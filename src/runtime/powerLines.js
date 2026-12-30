@@ -59,8 +59,10 @@ export const readPowerLine = (line) => {
     else if (said) row[said[1].toLowerCase()] = clean(said[2], form.most);
     else row[SIZES.includes(fold(part)) || fold(part) === "wins" ? "size" : form.about] ??= clean(part);
   }
+  // (A name or a word of the game's own, without the emphasis round it or the full stop that ended the line.)
+  for (const key of ["vote", "side", "size", "way", "part", "do", "for", "op", "secret", "threat"]) if (row[key]) row[key] = row[key].replace(/^[*_`"'“‘]+|[*_`"'”’.,;!]+$/g, "");
   for (const key of ["size", "way", "part", "do"]) if (row[key]) row[key] = fold(row[key]);
-  if ("secret" in row) row.secret = /^(yes|true)$/i.test(row.secret);
+  if ("secret" in row) row.secret = /^(yes|true)(?![\p{L}\p{N}])/iu.test(row.secret);
   // An id set off as the list of Actions sets it ("(a12)", "[a12]").
   if (row.action) row.action = row.action.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "");
   return row;

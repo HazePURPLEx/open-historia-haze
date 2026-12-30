@@ -8,6 +8,7 @@ import { LAW_AREAS, lawsOf, ofOldLaw, withAmendedLaw, withProclaimedLaw, withRep
 import { countriesHeLeads, frontedFor, hisOffices, takenByArmy, leaderOf, withOfficeGivenUp } from "./leadersChanged.js";
 import { isPowerLine, readPowerLine } from "./powerLines.js";
 import { withThe } from "./withThe.js";
+import { withCountriesNow } from "./countryNow.js";
 
 const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
 const fold = (value) => clean(value).toLowerCase();
@@ -41,7 +42,7 @@ export const fileLawReply = (world, reply, { player = "", date = "", round = 0, 
   let laws = world.laws;
   for (const [at, line] of lines.entries()) {
     if (!isLaw(line)) { kept.push(line); continue; }
-    const done = lawBy(laws, readPowerLine(line), { countries, date, round, now: `${now}-${at}` });
+    const done = lawBy(laws, withCountriesNow(world, readPowerLine(line), ["place"]), { countries, date, round, now: `${now}-${at}` });
     if (done.laws) laws = done.laws;
     if (done.note) notes.push(done.note);
     if (done.problem) missed.push(done.problem);
