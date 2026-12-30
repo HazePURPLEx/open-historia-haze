@@ -53,6 +53,21 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Game/PoliticalMap/politicalMap.css, places/places.css, Game/Net/country.css; the game's dates (runtime/gameDates.js).
+  {
+    id: "2026-12-maps-on-a-phone",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "The maps on a phone",
+      items: [
+        "On a phone, Places, Markers and Look back stand side by side, and no longer under the buttons of the other maps.",
+        "The Net on a phone has the buttons of the other maps above its card, so you can go back to them.",
+        "The line about space is three lines at most on a phone. A tap shows the rest of it, and the next one takes you there.",
+        "Dates are written one way everywhere, as 12 March 2070.",
+      ],
+    }],
+  },
   // runtime/enterprise.js held, GameUI/companyDesk.jsx MarketSearch, GameUI/phoneMessages.jsx.
   {
     id: "2026-12-taken-over-counted-once",
