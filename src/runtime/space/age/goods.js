@@ -5,7 +5,7 @@
 //   price   what a load costs where it is neither made nor wanted, in credits (credits.js): never write a sum of it anywhere else
 //   kind    "mined" out of the ground, "made" by people, or "found" in wrecks and with pirates
 //   from, use   one sentence each for the player: where it comes from, and what it is good for
-//   rich    the sorts of ground (lines.js sortOf: rock, soil, ice, cloud, gas) it is cheap on; made goods are cheap round "earth" as well
+//   rich    the sorts of ground (lines.js sortOf: rock, soil, ice, cloud, gas) it is cheap on; round the Earth "earth", and where pirates live "lair"
 //   wants   the sorts of ground whose people pay well for it
 //
 // Pure, and it asks for no other file. Nothing is told to the AI.
@@ -24,8 +24,8 @@ export const GOODS = Object.freeze(Object.fromEntries([
   good("medicine", "Medicine", "made", 1100, ["earth", "soil"], ["rock", "ice"], "Made in laboratories.", "Small places far out have none of their own."),
   good("electronics", "Electronics", "made", 1400, ["earth"], ["soil", "gas", "ice"], "Made in the factories of large places.", "Ships and homes are run by them."),
   good("luxuries", "Fine goods", "made", 1800, ["earth", "cloud"], ["rock", "soil"], "Cloth, wine and glass from old workshops.", "People far from home pay well for them."),
-  good("scrap", "Ship scrap", "found", 150, [], ["earth", "rock"], "Left over where ships were shot apart.", "Yards melt it down again."),
-  good("curio", "Alien curios", "found", 3000, [], ["earth", "soil"], "Pirates take them from travellers.", "Collectors want them."),
+  good("scrap", "Ship scrap", "found", 150, ["lair"], ["earth", "rock"], "Left over where ships were shot apart.", "Yards melt it down again."),
+  good("curio", "Alien curios", "found", 3000, ["lair"], ["earth", "soil"], "Pirates take them from travellers.", "Collectors want them."),
 ]));
 /** One of them by its id, or null. */
 export const goodBy = (id) => (Object.hasOwn(GOODS, id) ? GOODS[id] : null);

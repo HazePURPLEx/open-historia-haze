@@ -87,7 +87,7 @@ test("from a ship under way he is gone as well, and it flies on to where it was 
 });
 test("what he can't do without his ship he can't: buying loads; and nobody looks through one that isn't there", () => {
   const now = withLoaded(world({ has: ["go"], him: at("moon") }), { key: "weed", many: 3, from: "x" }).world, there = go(now, "s1").world; assert.equal(holdOf(there).length, 1); assert.equal(withSearched(there, "s1", DAY).found, null); assert.equal(policeAt(there, "s1", DAY).has, "");
-  assert.match(withBought(there, ME, { at: "s4", key: "food", many: 1 }, when).problem, /ship isn't here|sells that/); assert.ok(withSearched({ ...now, hisSpace: withHim(now, { to: "moon" }, when).world.hisSpace }, "s1", DAY).found);
+  assert.match(withBought(there, { at: "s4", key: "food", many: 1 }, when).problem, /ship isn't here|sells that/); assert.ok(withSearched({ ...now, hisSpace: withHim(now, { to: "moon" }, when).world.hisSpace }, "s1", DAY).found);
 });
 test("whoever is with him comes, and nobody else unless he picks them", () => {
   const people = [{ id: "ann", name: "Ann Lee", status: "active", group: "circle", born: "2030-01-01" }], now = { ...world({ has: ["go"], him: at("mars", { with: ["ann"] }) }), circle: { people } }; assert.deepEqual(ageOf(go(now, "moon").world).him.with, ["ann"]); assert.equal(ageOf(go(now, "moon", { along: [] }).world).him.with, undefined);
