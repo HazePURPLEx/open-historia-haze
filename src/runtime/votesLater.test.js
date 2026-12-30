@@ -369,3 +369,24 @@ test("after the last of the real years whoever the story puts in office stays th
   assert.deepEqual([US, "France", "Germany", UK].map((country) => leads(later, country)), ["Alice Monroe", "Claire Dubois", "Jonas Weber", "Priya Holt"]);
   assert.deepEqual([US, "France", "Germany"].map((country) => leads(go(later, "2030-04-30", "2033-06-01"), country)), ["Alice Monroe", "Claire Dubois", "Jonas Weber"]);
 });
+
+test("after a last round of two, France's parties stand as in its first, and the one that governs is in the next vote", () => {
+  const w = go(go(world("France"), "2016-10-01", "2017-05-20"), "2017-05-20", "2022-05-20"), of = (id) => getPoliticalProfile(w, "France").parties.find((one) => one.id === id)?.support?.percent;
+  assert.deepEqual([of("en-marche"), of("national-front")], [28, 23]);
+  const next = openVotes(w, { date: "2022-05-20", beats }).find((vote) => vote.country === "France");
+  assert.equal(next.sides[0].name, EM);
+  // A party of his keeps who backs it.
+  const his = withStand(world("France"), { for: "party", party: FN }, { date: "2016-10-01", beats, player: "Rowan Marsh" }).world, led = go({ ...his, votes: his.votes.map((vote) => ({ ...vote, pushes: [{ date: "2016-10-01", side: "Rowan Marsh", size: "wins", points: 0, what: "x" }] })) }, "2016-10-01", "2017-05-20");
+  const before = getPoliticalProfile(his, "France").parties.find((one) => one.name === FN).support.percent;
+  assert.equal(getPoliticalProfile(led, "France").parties.find((one) => one.name === FN).support.percent, before);
+});
+
+test("nobody is President of America or France a third time, also after the votes that are written", () => {
+  let w = go(world(US), "2016-10-01", "2028-11-01"), title = "";
+  assert.equal(leads(w, US), "Donald Trump");
+  const { world: after, events } = play(w, "2028-11-01", "2028-11-20"); w = reload(after); title = events.find((event) => /presidential election/.test(event.title));
+  assert.ok(title && !/Donald Trump (stays|becomes)/.test(title.description), title?.description);
+  assert.ok(leads(w, US) && leads(w, US) !== "Donald Trump");
+  const f = go(world("France"), "2016-10-01", "2027-06-10");
+  assert.notEqual(leads(f, "France"), "Emmanuel Macron");
+});
