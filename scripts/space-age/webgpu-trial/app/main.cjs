@@ -21,7 +21,7 @@ app.whenReady().then(async () => {
   Menu.setApplicationMenu(null);
   protocol.handle("trial", (request) => { const file = path.normalize(path.join(pages, decodeURIComponent(new URL(request.url).pathname))); return file.startsWith(pages + path.sep) && fs.existsSync(file) ? net.fetch(pathToFileURL(file).href) : new Response("", { status: 404 }); });
   session.defaultSession.webRequest.onBeforeRequest((d, done) => done({ cancel: !/^(trial|file|blob|data|devtools):/.test(d.url) }));
-  const win = new BrowserWindow({ width: 1600, height: 900, backgroundColor: "#020a0d", title: "Fate Street Test", show: false, webPreferences: { preload: path.join(__dirname, "preload.cjs"), backgroundThrottling: false } }); win.maximize(); win.show();
+  const win = new BrowserWindow({ width: 1600, height: 900, backgroundColor: "#020a0d", title: "Fate Street Test", show: false, webPreferences: { preload: path.join(__dirname, "preload.cjs"), backgroundThrottling: false, spellcheck: false } }); win.maximize(); win.show();
   win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
   win.webContents.on("render-process-gone", (_, d) => { fs.appendFileSync(notes(), `\nThe page went away: ${d.reason}\n`); win.reload(); });
   let shown = 0; const open = (n) => { shown = n; return win.loadURL(`trial://app/${trials()[n]?.page || trials()[0].page}`); }, panel = fs.readFileSync(path.join(__dirname, "panel.js"), "utf8"); win.webContents.on("dom-ready", () => win.webContents.executeJavaScript(panel).catch((e) => console.error(e)));
