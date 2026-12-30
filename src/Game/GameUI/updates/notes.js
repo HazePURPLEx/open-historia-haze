@@ -53,6 +53,21 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Game/Space/open/isle.js, open/tide.js, walk/drownedTown.js, walk/columns.js, world/homesGl.js.
+  {
+    id: "2027-01-naiun-home-world",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Land over the city of the Naiun",
+      items: [
+        "Once you have met the Naiun, every place to land on their world is a low island of dark rock in one great sea, and the night there is lit from below.",
+        "Their city shines up through the water beside the island: towers, trees and lamps, bent by the waves. You see it from the shore and from the air.",
+        "Black six-sided columns stand along the shore like the pipes of an organ, and small lights live in the pools between the rocks.",
+        "From space, chains of lights run through their sea on the night side.",
+      ],
+    }],
+  },
   // Game/Space/zoom/zoomView.js roomFor, watches
   {
     id: "2027-01-a-world-breaks-in-full-view",
