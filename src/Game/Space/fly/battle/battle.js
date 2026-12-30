@@ -131,7 +131,7 @@ const bare = (state, one, much, at) => { if (!there(one) || one.shield <= 0) ret
 // The weapons fitted beside his own gun (arsenal/): fired with a key of their own.
 const secondGun = (state, input, dt) => {
   const { you } = state; if (!state.arsenal || !input) return; const strong = powerOf(state, "guns") * state.rules.his * state.sides[you.side].guns;
-  stepWeapons(state, you.down ? { ...input, second: false } : input, { meets: metShip, harm: (one, much, at, what) => harm(state, one, much, at, you.id, what), bare: (one, much, at) => bare(state, one, much, at), foes: () => state.ships.filter((one) => !one.you && there(one) && isFoe(state, you.side, one.side) && state.seconds > one.comes), low: (at) => state.balls.some((ball) => at.distanceTo(ball.at) < ball.r), aim: aimOf(state, input.aim) }, strong, dt);
+  stepWeapons(state, you.down ? { ...input, second: false } : input, { gun: (spot) => gunOfHis(state, spot), meets: metShip, harm: (one, much, at, what) => harm(state, one, much, at, you.id, what), bare: (one, much, at) => bare(state, one, much, at), foes: () => state.ships.filter((one) => !one.you && there(one) && isFoe(state, you.side, one.side) && state.seconds > one.comes), low: (at) => state.balls.some((ball) => at.distanceTo(ball.at) < ball.r), aim: aimOf(state, input.aim) }, strong, dt);
 };
 
 // --- How they move
@@ -226,6 +226,8 @@ export const aimAhead = (state) => { const one = chosenOf(state), { shot } = sta
 const onLead = (state, { from, way }) => { const one = chosenOf(state), at = one && !one.k.big && !one.k.still ? aimAhead(state) : null; if (!one || !at) return null; const near = (to) => a.copy(to).sub(from).angleTo(way) < (state.helps || WITS.onLead); return near(at) || near(one.at) ? one : null; };
 const aimOf = (state, { from, way }) => { const ground = groundAt(state, from, way) ?? Infinity; let best = null, off = Math.min(760, ground); for (const one of state.ships) { if (one.you || one.gone || one.dying || one.out || !isFoe(state, state.you.side, one.side) || state.seconds < one.comes) continue; const far = one.at.distanceTo(from), t = metShip(from, way, one, 0.4 + far * (one.k.big ? 0.002 : state.rules.aim)); if (t !== null && t < off) { off = t; best = one; } } if (!best) { best = onLead(state, { from, way }); if (best) { const far = best.at.distanceTo(from); if (ground < far) best = null; else off = far; } } return { on: best, off: Math.min(off, 620) }; };
 const nearTo = (state, { from, way }) => { let best = null, most = 0.94; for (const one of state.ships) { if (one.you || !there(one) || !isFoe(state, state.you.side, one.side) || state.seconds < one.comes) continue; const to = a.copy(one.at).sub(from), far = to.length(), near = to.dot(way) / far + (one.k.big ? -0.004 : 0); if (far < 900 && near > most && !((groundAt(state, from, to.divideScalar(far)) ?? Infinity) < far)) { most = near; best = one; } } return best; };
+/** Where one of his guns is just now, as his ship is drawn. `spot`: its place on the ship. */
+export const gunOfHis = (state, spot) => muzzleOfHis(spot, { turn: state.you.turn, at: state.you.at, bank: state.flight.bank + rolled(state) });
 const flyYou = (state, input, dt) => {
   const { you, flight } = state, base = state.row, { shot } = base, quick = powerOf(state, "engine"), strong = powerOf(state, "guns") * state.rules.his * state.sides[you.side].guns;
   if (you.down) { you.at.addScaledVector(you.way, dt); return; }
@@ -237,7 +239,7 @@ const flyYou = (state, input, dt) => {
   const gone = you.at.clone().sub(was), long = gone.length(); if (long > 0) gone.divideScalar(long);
   for (const one of state.large) { if (one.gone) continue; const near = one.k.half[2] + 8 + long; if (one.at.distanceToSquared(you.at) > near * near) continue; const met = metShip(was, gone, one, 1.1); if (met > 0 && met < long) you.at.copy(was).addScaledVector(gone, met); const far = outOf(one, you.at, 1.2, b); if (far < 1) { const way = b.clone(); you.at.addScaledVector(way, (1 - far) * Math.min(...one.k.half) + 0.02); const into = a.copy(you.way).sub(one.way).dot(way); if (into < 0) { you.way.addScaledVector(way, -1.5 * into); if (into < -8) tell(state, "bump", { at: you.at.clone().addScaledVector(way, -1) }); } } }
   const { on, off } = aimOf(state, input.aim); state.aimed = shot.kind === "missile" ? nearTo(state, input.aim) || on : on; flight.cool = Math.max(0, flight.cool);
-  const muzzle = (n) => muzzleOfHis(input.muzzles[n % input.muzzles.length], { turn: you.turn, at: you.at, bank: flight.bank + rolled(state) }), spot = input.aim.from.clone().addScaledVector(input.aim.way, off);
+  const muzzle = (n) => gunOfHis(state, input.muzzles[n % input.muzzles.length]), spot = input.aim.from.clone().addScaledVector(input.aim.way, off);
   if (shot.kind === "beam") {
     flight.beam = null; if (!input.fire || flight.open <= 0.8) return; const from = muzzle(0), way = (on && !on.k.big ? on.at.clone() : spot).sub(from).normalize(); let end = Math.min(shot.reach, groundAt(state, from, way) ?? Infinity), hit = null;
     for (const one of state.ships) if (!one.you && there(one) && isFoe(state, you.side, one.side)) { const t = metShip(from, way, one, 0.3); if (t !== null && t < end) { end = t; hit = one; } }
