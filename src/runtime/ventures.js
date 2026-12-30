@@ -782,6 +782,10 @@ export const monthlyIncome = (venture, boost = NO_BOOST) => {
   const month = businessTrade(venture, 30, venture.audience, { boost });
   return cents(month.revenue - (month.promo + month.making + month.wages + month.rent) * (boost?.costs || 1));
 };
+// What a month of it brings or takes in all, its running costs too. One not open yet earns nothing but pays its staff, as the books do
+// (settleVentures): it stood at £0 a month beside a café paying £1,900 a week. Its worth doesn't go by this (companyWorth).
+export const monthInAll = (venture, boost = NO_BOOST) =>
+  cents(monthlyIncome(venture, boost) - ((venture.costs || 0) + (beforeLaunch(venture) ? wagesOf(venture, 30) : 0)) * (boost?.costs || 1));
 export const unitOf = (venture) => VENTURE_KINDS[venture.kind]?.unit || "audience";
 // --- Owning the chain ------------------------------------------------------------------------------------------------------------
 // "One of your companies can supply another: the farm, the roastery, the lorries, the cafés. Each link makes the next one cheaper to
@@ -1645,7 +1649,7 @@ export const hisOwnBusinesses = (world, player = "", { date = "" } = {}) => {
     if (saved.stage === "closed") continue;
     const venture = withAiStaff(saved, routines), payer = payerOf(venture, owners), share = shareOf(venture, owners), boost = boostOf(venture, owners);
     if (payer.identity || share <= 0) continue;
-    const year = (monthlyIncome(venture, boost) - venture.costs * boost.costs) * share * 12;
+    const year = monthInAll(venture, boost) * share * 12;
     if (!payer.company && !venture.cash) all[year < 0 ? "out" : "in"] += Math.abs(year);
     if (!under.has(venture.id) && EARNING_STAGES.includes(venture.stage)) all.worth += ventureWorth(venture, date) * share;
   }
@@ -1754,7 +1758,9 @@ const ventureLine = (saved, { plans = [], routines = null, owners = null, days =
   const grows = days ? growthOf(venture, days, { work: assignedWork(venture, days, plans, routines).work }).change : 0;
   const typed = VENTURE_KINDS[venture.kind];
   const place = isPlace(venture);
-  const parts = [
+  // (One that is closed or sold is that and no more: with its clients, its staff and its momentum it read like one still running.)
+  const over = venture.stage === "closed";
+  const parts = over ? [venture.about ? `WHAT IT IS: "${venture.about}"` : "", venture.stage].filter(Boolean) : [
     venture.country ? `in ${venture.place && venture.place !== venture.country ? `${venture.place}, ` : ""}${venture.country}` : "",
     venture.about ? `WHAT IT IS: "${venture.about}"` : "",
     knownSaidOf(venture, all, owners),

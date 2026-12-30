@@ -431,7 +431,7 @@ import { settleSuppliers } from "../../runtime/turf/suppliers.js";
 import { fileLedgerSkipLines, speakerLedgerBlock, turfPaymentsFor, warlordsLedgerBlock } from "../../runtime/warlordsLedger.js";
 import { fileParagonSkipLines, giftRoyaltiesFor, paragonsLedgerBlock, speakerParagonBlock } from "../../runtime/paragonsLedger.js";
 import { appearanceText, withTraining } from "../../runtime/appearance.js";
-import { cardLineOf, datingLikesLine, groupLooksLine, hisLooksLine, pastWithHimLine, strangerToHim, diedOnHisCards, isWaitingOnHim, lastSenders, notesFromPeople, sceneHoldsTexts, latestSceneText, normalizePhone, peopleOfHisLife, phoneTextsPromptBlock, placesOfHisLife, resolveTextName, textThreadLines, textThreadWith, withTextLeft, waitingOnHim, withSkipTexts, withText, withTextsRead } from "../../runtime/phoneTexts.js";
+import { cardLineOf, datingLikesLine, groupLooksLine, hisLooksLine, pastWithHimLine, strangerToHim, diedOnHisCards, isWaitingOnHim, lastSenders, notesFromPeople, sceneHoldsTexts, latestSceneText, normalizePhone, peopleOfHisLife, peopleOthersKnow, phoneTextsPromptBlock, placesOfHisLife, resolveTextName, textThreadLines, textThreadWith, withTextLeft, waitingOnHim, withSkipTexts, withText, withTextsRead } from "../../runtime/phoneTexts.js";
 import { groupPlanLine, readTextAnswer, settledPlan, textAskLines, withTextAnswer } from "../../runtime/phoneReplies.js";
 import { cameDown, dealerBlock, withoutDeals } from "../../runtime/talk/dealer.js";
 import { crewLine } from "../../runtime/space/age/crewed.js";
@@ -15363,7 +15363,8 @@ const phoneVariables = async (bundle, { author = "", role = "", thread = null, a
   const places = placesOfHisLife(world);
   // (Up in space, that is where he is: the one place in this line, not another beside it. space/age/him.js.)
   const home = upThereSaid(world, normalizeString(bundle.game?.gameDate)) || homeOf(world), lives = upThereSaid(world, normalizeString(bundle.game?.gameDate)) ? "is at" : "lives in";
-  const people = peopleOfHisLife(world);
+  // (Whoever keeps his records, and the text nobody has written yet, are told of everybody: the first knows, the second is one of them.)
+  const people = author && !keeps ? peopleOthersKnow(world, author) : peopleOfHisLife(world);
   // Whoever texts him knows of his private life only what they were there for (runtime/lifeEvents.js).
   const variables = await buildTemplateVariables(bundle, { taskKey: "phoneText", eventsKnownBy: author });
   // The last few events, not the campaign's whole history: a text needs what is going on (review, 2026-12-12).

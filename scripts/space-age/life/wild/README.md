@@ -31,6 +31,9 @@ And from seven more, made with Meshy and given by the owner on 29 December 2026:
 | Mercy Machine | `nurse` | 12000 and 2048, `skin` 0.0028; its red crosses replaced: `mark.py` |
 | Iron Sentinel | `guard` | 12000 and 2048, `skin` 0.0028; rusted: `TINTS` |
 | Steel Sentinel | `keeper` | 12000 and 2048, `skin` 0.0028; rusted: `TINTS` |
+| Azure Heartstone | `darkrock` | 7000 and 1024; for ordinary planets |
+| Infernal Peaks | `spires` | 9000 and 1024, `skin` 0.0045 (without it the far shapes do not get lighter); glows: `GLOW`; for ordinary planets |
+| Frozen Waterfall Column | `icefall` | 9000 and 1024; for ordinary planets |
 
 Their colours were brought into those of the world each is on (`TINTS`). The last three are no animals: they go their rounds on the lost world (`src/Game/Space/open/lost/rounds.js`). `rtable rfan rhorn rpipes rdome lglobe lcrook lmoss` have no file at all but their card: they are made in the game (`life/wild/reef.js`, `glade.js`).
 
