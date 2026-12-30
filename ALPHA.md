@@ -113,18 +113,18 @@ Look first whether the owner's own commits lie in between: those stay. Mend or `
 Say what is out, what you looked at and what you didn't. Then the top of [BOARD.md](BOARD.md), the line in [HANDOVER.md](HANDOVER.md) and section 11 here.
 
 ## 11. Where things stand
-*30 December, 01:20, London.*
+*30 December, 01:55, London.*
 
 **Out:** Windows 0.0.38, `d90494658` on `test-client` (the content of `try/editor` `29c335abc`), sent at 00:42. It updates from 0.0.37 and its server starts; not tried on a real PC by us. **Every notice in `29c335abc` has shipped:** add no lines to them.
 
-**Next: nine pull requests, joined on the branch `claude/alpha-join-4` (`78bf6b3ac`), not yet in `try/editor`:** 57, 59, 60, 62, 63, 66, 68, 70, 71. Their news stands in two new notices.
-- Done: the changes read; the shaders timed in Windows' compiler; the full tests on `020b13f3f` (18,148 passed, only the 26 known failures); the build of `db903cf7c`.
-- Played and good: a saved game, the zoom to the galaxy, flying, getting out on the rose lakes, a month's skip, Undo (the save is exactly as before).
-- Found and mended (`db903cf7c`): 59 gave the air a uniform named `glow`, which the guns in his hands have too, so no gun was drawn on any world. There is a test for it now.
-- Under way: the tests of the space part after that mend, and a look at the gun.
-- To do: walk on the Ordin's and the Berrotur's worlds, the Editor (the dress, the leathers, Zadie), a new game; push to `try/editor`; open the next pull request into `test-client` and merge it.
+**Next, on the branch `claude/alpha-join-5` (`4a8820224`), not yet in `try/editor`:** 57, 59, 60, 62, 63, 66, 68, 70, 71 (these nine passed the full tests by themselves, `claude/alpha-join-4` `78bf6b3ac`), and 75, 76, 77, 78, 79, 82, 84, 85, 86.
+- Under way since 01:55: its build and its full tests. If only the 26 known failures are there: a short look at the built game, then push it to `try/editor`, open the pull request into `test-client` and merge it.
+- If they fail: find the one that causes it, or push `claude/alpha-join-4` alone, which is tested.
+- Played on the nine: a saved game, the zoom to the galaxy, flying, getting out on the rose lakes and on the Berrotur's fields, a month's skip, Undo (the save is exactly as before).
+- Mended on the way (`db903cf7c`): 59 gave the air a uniform named `glow`, which the guns in his hands have too, so no gun was drawn on any world. A new uniform in `walk/air.js` needs a name nobody else has.
+- Notices: a new one must have the day 2027-01-03 or later, or it stands under those that have gone out and nobody is shown it.
 
-**After them:** 76 (choose a space port; it clashes in `land/scene.js`, and its words stand in two notices that have shipped: give it a new one), 77 (special worlds sooner on Windows), 78 (the Hrogarn's world; new name for the uniform `glow` in `walk/air.js`: `rimGlow`), 79 (places and markers), 75 (Harper), then 65 and 50. The owner has said yes to 76, 78 and 79.
+**After them:** the ships button and what the bug threads send, then 83 (its thread says when it is ready), 65 (heavy in memory: 441 MB of ground), 50. The owner wants everything that passes sent out through the night of 30 December, until about 13:30; reports on GitHub are mended by the thread "Fix bugs reported on GitHub".
 
 **Left out:** 69 (the Kessari woman), until the owner has read one line of its text about who never gets her face by chance.
 
