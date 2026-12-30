@@ -1,5 +1,6 @@
 /*! Open Historia — community browse UX architecture © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Run: node --test src/Game/GameUI/communityHubBrowseUx.test.js
+import { formatRealDay } from "../../runtime/gameDates.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -35,7 +36,7 @@ test("N054 detail renders the actual full author description, constrained artwor
   const { code } = transformSync(excerpt + "\nmodule.exports = { ScenarioDetail, FeaturedShelf, ScenarioCard };", { loader: "jsx", jsx: "automatic", format: "cjs" });
   const module = { exports: {} };
   const load = (takesPosts) => {
-    new Function("require", "module", "LANGUAGES", "COMMUNITY_TAKES_POSTS", code)(require, module, [{ code: "en", native: "English" }], takesPosts);
+    new Function("require", "module", "LANGUAGES", "COMMUNITY_TAKES_POSTS", "formatRealDay", code)(require, module, [{ code: "en", native: "English" }], takesPosts, formatRealDay);
     return module.exports;
   };
   // Our own community takes no posts: nothing leads to one (server/ourCommunity.js).

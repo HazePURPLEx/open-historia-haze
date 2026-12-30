@@ -18,7 +18,7 @@ import { openTextsWith } from "./personOpen.js";
 import { card, field, pill as kitPill, soft } from "./window/kit.js";
 
 const button = kitPill();
-const main = { ...button, background: "#fbbf24", border: 0, color: "#1a1405" };
+const main = { ...button, background: "#d6a54b", border: 0, color: "#14100a" };
 const row = { display: "flex", flexWrap: "wrap", gap: "0.4rem", marginTop: "0.5rem" };
 // Words put into a record line: a bar would end the field.
 const said = (text) => String(text ?? "").replace(/[|\n]+/g, " ").trim();

@@ -70,7 +70,7 @@ import { toGeminiSchema } from "./geminiSchema.js";
 import { buildAnswerFormatBlock } from "./schemaOutline.js";
 import { readGeminiStreamedResponse } from "./streamAssembly.js";
 import { geminiContentsFromHistory, lookupCallsFromGemini } from "./toolTurns.js";
-import { classifyProviderFailure, errorPayloadText, extractErrorMessage, isBusyErrorPayload, toolStreamRefusalError } from "./providerErrors.js";
+import { classifyProviderFailure, errorPayloadText, extractErrorMessage, isBusyErrorPayload, refusalSaid, toolStreamRefusalError } from "./providerErrors.js";
 import { logDebugEvent } from "../../runtime/debugLog.js";
 
 export const geminiJsonAnswerRefusals = new Set();
@@ -314,7 +314,7 @@ export async function askGeminiAnswer(io, {
                 continue;
             }
             throw io.refusedRequestError(
-                extractErrorMessage(payload, `Gemini API request failed (${response.status})`),
+                refusalSaid("Gemini", extractErrorMessage(payload, `Gemini API request failed (${response.status})`), { failure, status: response.status }),
                 failure,
             );
         }
