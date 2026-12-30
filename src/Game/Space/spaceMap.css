@@ -94,6 +94,8 @@
   .oh-space-head nav button:last-child { font-size: 1.05rem; }
   .oh-space.oh-space-map > aside { bottom: calc(15.8rem + env(safe-area-inset-bottom, 0px)); box-sizing: border-box; height: auto; left: calc(.5rem + env(safe-area-inset-left, 0px)); max-height: min(46vh, calc(100vh - 24.5rem)); padding: .9rem 1rem 1rem; right: calc(.5rem + env(safe-area-inset-right, 0px)); top: auto; width: auto; }
   .oh-space.oh-space-map > aside[data-folded] { bottom: calc(12.4rem + env(safe-area-inset-bottom, 0px)); max-width: calc(100vw - 8rem); padding: 0; right: auto; }
+  /* (Folded away from wherever he has rolled it to.) */
+  .oh-space-map:not([data-clear]) > aside > .oh-fold { background: #1b222a; justify-self: end; margin: 0 -.5rem -2.3rem 0; position: sticky; right: auto; top: -.5rem; z-index: 3; }
   .oh-space-map > aside > .oh-space-back { bottom: -1rem; margin: .6rem -1rem -1rem; }
   /* (Research and the countries have what is over the card, and all of it once that is folded away.) */
   .oh-space.oh-space-map:has(> .oh-space-over) > aside:not([data-folded]) { max-height: min(28vh, 16rem); }

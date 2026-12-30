@@ -54,3 +54,8 @@ test("whoever is in the game's scene takes the places, and one kept keeps its ow
 test("Save keeps somebody of the game who was never kept, though nothing was changed; whoever is kept already is left alone", () => {
   const kept = { a: { what: { face: "x" } }, b: { what: {} } }, get = (id) => kept[id]; assert.equal(notKept({ npc: "Ann" }, get), true); assert.equal(notKept({ npc: "Ann", id: "gone" }, get), true); assert.equal(notKept({ npc: "Ann", id: "b" }, get), true); assert.equal(notKept({ npc: "Ann", id: "a" }, get), false); assert.equal(notKept({ name: "Only made here" }, get), false);
 });
+test("whoever joins two who sit takes the nearest free seat, turned to them; without one, or where the two stand, they stand", () => {
+  const seats = [{ kind: "seat", at: [-1.9, .42, -1.2], yaw: 60 }, { kind: "seat", at: [0, .42, -1.5], yaw: 0 }], sitting = () => { const s = scene(); for (const m of s.moves) for (const p of m.poses) { p.him.hips.up = .05; p.her.hips.up = .05; p.him.hips.z = p.her.hips.z = -1.5; } return s; }, guest = [{ name: "N", shape: {}, look: {} }];
+  const of = (s, list) => { const t = joinedBy(s, guest, blankPose(), () => true, list), id = idsOf(t).find((i) => i !== "1"); return poseOf(t, t.moves[0].poses[0], id); };
+  const on = of(sitting(), seats); near(inRoom(on, "her"), [-1.9, -1.2], .05); assert.ok(on.her.hips.up < .3); assert.ok(on.her.hips.yaw > 60 && on.her.hips.yaw < 100); assert.ok(of(sitting(), []).her.hips.up > .3); assert.ok(of(scene(), seats).her.hips.up > .3);
+});
