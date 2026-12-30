@@ -161,6 +161,8 @@ export const nextElectionOf = (world, country, { date = "", beats = [] } = {}) =
   const near = openVotes(world, { date, beats }).find((vote) => vote.country === country && vote.race?.later && vote.race.kind === "country" && !yearsOff(vote, date));
   if (near) return { day: near.date, when: formatGameDateReadable(near.date), dated: true };
   const government = getPoliticalProfile(world, country)?.government || {}, due = electionObligationOf(government);
+  // (One whose day has gone by, with no new one written yet, is not the next: a game in 2069 was told of 7 May 2020.)
+  if (due && isGameDate(date) && isGameDate(due.latestDate) && compareGameDates(due.latestDate, date) < 0) return { day: "", when: "", dated: false };
   return { day: due?.precision === "day" && isGameDate(due.earliestDate) ? due.earliestDate : "", when: electionWhen(government), dated: Boolean(due) };
 };
 // Whether a vote is his to follow: in the country he lives in, or one he has had a hand in.

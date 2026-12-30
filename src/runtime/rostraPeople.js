@@ -97,7 +97,8 @@ const normalizeThread = (raw, most = ROSTRA_MESSAGES_MOST) => {
     ...threadExtras(raw, every.length - messages.length),
     id: clip(raw?.id, 40),
     author,
-    role: clip(raw?.role, 90),
+    // (As long as a card's own words for them: people.js cardRoleOf.)
+    role: clip(raw?.role, 120),
     country: clip(raw?.country, 80),
     // (The id of a robot he built, where it is one and no person: robotPeople.js.)
     ...(clip(raw?.robot, 60) ? { robot: clip(raw.robot, 60) } : {}),
