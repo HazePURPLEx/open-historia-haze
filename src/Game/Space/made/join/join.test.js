@@ -14,6 +14,7 @@ import { chartsOf } from "./charts.js";
 import { madeOver } from "./heights.js";
 import { isThings, shared, squareName, squareOf } from "./squares.js";
 import { JOINED, madeOn } from "./which.js";
+import { cityUnder, lightAt } from "./cities.js";
 
 const R = 1737000, cuts = cutsOf(R), way = (n) => { const y = 1 - (2 * (n + 0.5)) / 4000, a = n * 2.399963, c = Math.sqrt(1 - y * y); return [Math.sin(a) * c, y, Math.cos(a) * c]; };
 // (A level ball in place of the world's own land.)
@@ -82,4 +83,10 @@ test("where nobody lives he is led to ground with a low sun, at every hour, and 
     }
     assert.ok(found > 9, `${found} of 12`);
   }
+});
+
+test("a city lies under its own people's station at their home, and nowhere else; it has all that CityWalk takes", async () => {
+  const at = { id: "race-celestial-ring", owner: "other:liss", place: "p:r165-3:3" }, city = cityUnder(at, true);
+  assert.equal(city.name, "The city of the Liss"); assert.equal(cityUnder(at, false), null); assert.equal(cityUnder({ ...at, place: "earth" }, true), null); assert.equal(cityUnder({ ...at, owner: "you" }, true), null); assert.equal(cityUnder(null, true), null);
+  const got = await city.load(); assert.ok(got.city.say && got.city.doings.length && got.city.rooms.length); assert.equal(typeof got.crowd, "function"); assert.equal(typeof await got.dressed(), "function"); assert.equal(lightAt(5.9), "night"); assert.equal(lightAt(6), "day"); assert.equal(lightAt(18), "night");
 });
