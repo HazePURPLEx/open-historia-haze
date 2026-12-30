@@ -24,7 +24,7 @@ import { useUnseenEventIds } from "../GameUI/useUnseenEvents.js";
 import { countriesHeLeads } from "../../runtime/leadersChanged.js";
 import { elects } from "../../runtime/races.js";
 import { usesPhoneForChats } from "../GameUI/hudDock.js";
-import { coverAtPress, escapeTaken } from "../GameUI/useEscape.js";
+import { ROUND_THE_MAP, coverAtPress, escapeTaken } from "../GameUI/useEscape.js";
 import { openPower } from "../GameUI/power/openPower.js";
 import { useClear } from "../GameUI/menu/clear.js";
 import { useMapBack } from "../GameUI/window/trail.js";
@@ -443,11 +443,13 @@ export function PoliticalMap({ shapes, game = "", net = false, covered = false, 
   const leave = useCallback(() => { if (wants.current) placed(null); else setEntered(""); }, [placed]);
   useBackToClose(watched && !covered && !net, stopWatching);
   useBackToClose(Boolean(net && (into || wanted)) && !covered, leave);
+  // What Escape closes on the map; on the Net the country he is in or the town he is asked for, its own card stays.
+  const shuts = Boolean(net ? into || wanted : land || side || plot || placing || watched);
   useEffect(() => {
-    const onKey = (event) => { if (event.key === "Escape" && !event.defaultPrevented && !escapeTaken() && !coverAtPress() && (event.target === canvas.current || card.current?.contains(event.target) || event.target === document.body || event.target.closest?.("[data-oh-map-bar], .oh-flat"))) { if (land || side || plot || placing || watched || onNet()) event.preventDefault(); (onNet() ? leave : watched && !land && !side && !plot && !placing ? stopWatching : back)(); } };
+    const onKey = (event) => { if (event.key === "Escape" && !event.defaultPrevented && !escapeTaken() && !coverAtPress() && (event.target === canvas.current || card.current?.contains(event.target) || event.target === document.body || event.target.closest?.(ROUND_THE_MAP))) { if (shuts) event.preventDefault(); (onNet() ? leave : watched && !land && !side && !plot && !placing ? stopWatching : back)(); } };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [back, leave, stopWatching, watched, land, side, plot, placing]);
+  }, [back, leave, stopWatching, watched, land, side, plot, placing, shuts]);
 
   // The search box, Find me and the rest ask for a place: he is taken there.
   useEffect(() => onFlyFlat(({ lng, lat, zoom, bounds, open, province: id }) => {
@@ -492,7 +494,7 @@ export function PoliticalMap({ shapes, game = "", net = false, covered = false, 
   // (On a phone the country's card would have half the city under it.)
   const showCard = Boolean(view) && !net && !(phone && (covered || (turf && !pick))), plotIn = plot ? provinceAt(model, (plot.box[0] + plot.box[2]) / 2, (plot.box[1] + plot.box[3]) / 2, NEAR_KM) : null;
   const showSide = Boolean(side) && !placing && !net && !watched && !(phone && covered);
-  return <div className="oh-flat" data-bar={onBar ? "" : undefined} data-card={!folded && (showSide || showCard || plot || (net && (into || !phone))) ? "" : undefined} data-events={events ? "" : undefined} data-back={land || side || plot || placing || watch || net ? "" : undefined}>
+  return <div className="oh-flat" data-bar={onBar ? "" : undefined} data-card={!folded && (showSide || showCard || plot || (net && (into || !phone))) ? "" : undefined} data-events={events ? "" : undefined} data-back={shuts ? "" : undefined}>
     <canvas ref={men} className="oh-flat-sky" aria-hidden="true" />
     <OrbitsOver world={world} player={player} date={date} view={viewNow} shown={showRobots && !net} />
     <FleetsOver world={world} date={date} model={model} view={viewNow} shown={showRobots && !net} />

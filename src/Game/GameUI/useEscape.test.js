@@ -39,5 +39,8 @@ test("Events, beside the map, closes by Escape once no window and nothing on the
   assert.equal(pressedBeside(key(), page(true)), false);
   assert.equal(pressedBeside({ ...key(), target: { closest: (what) => (what.startsWith("input") ? {} : null) } }, page(false)), false);
   assert.equal(closed, 0); assert.equal(pressedBeside(key(), page(false)), true); assert.equal(closed, 1);
+  // From a button of the bars too, where the focus is once its window has closed; from anywhere else it isn't theirs.
+  const on = (where) => ({ ...key(), target: { closest: (what) => (what.includes(where) ? {} : null) } });
+  assert.equal(pressedBeside(on(".oh-menu"), page(false)), true); assert.equal(pressedBeside(on(".oh-another"), page(false)), false);
   shut(); assert.equal(pressedBeside(key(), page(false)), false);
 });
