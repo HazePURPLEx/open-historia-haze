@@ -962,6 +962,7 @@ const Main = ({
   // The scene maker is got ready while he plays, so that it opens sooner (makerReady.js).
   const makerWanted = gameEntered && !mainMenuOpen && !hasNoGames;
   useEffect(() => (makerWanted ? keepMakerReady() : undefined), [makerWanted]);
+  const closeCountry = useCallback(() => setIsCountryOpen(false), []);
   const toggleAdvisor = useCallback(() => { setIsWarRoomOpen(false); setIsCountryOpen(false); setIsAdvisorOpen((open) => !open); }, []);
   // What he opens or shuts himself begins his way back afresh (window/trail.js).
   useEffect(() => { panelIs(activeBottomPanel); }, [activeBottomPanel]);
@@ -1110,7 +1111,7 @@ const Main = ({
         {shouldLoadCountry && (
           <LazyCountryPanel
             open={isCountryOpen}
-            onClose={() => setIsCountryOpen(false)}
+            onClose={closeCountry}
             requestedTarget={pendingCountryTarget}
             onConsumeTarget={consumeCountryTarget}
             width={advisorCssWidth}

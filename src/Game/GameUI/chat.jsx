@@ -1,6 +1,7 @@
 /*! Open Historia — portions (era diplomacy + mobile panel sizing) © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import React, { lazy, memo, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { APP_HEIGHT, SAFE_BOTTOM, SAFE_LEFT, SAFE_RIGHT, SAFE_TOP, isTouchPrimary, useCanHover, useTouchPrimary } from "../../runtime/mobileUi.js";
+import { EscapeCloses } from "./useEscape.js";
 import { isComposerSendKey } from "../../runtime/composerKeys.js";
 import { useIsMobile } from "../../runtime/useIsMobile.js";
 import { useBackToClose } from "../../runtime/backToClose.js";
@@ -5020,7 +5021,7 @@ const ChatPanel = ({ isOpen, onClose, requestedCountry, requestedDraft = "", onC
                 <div className="oh-diplomacy-search-header">
                     <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: ".6rem", marginBottom: ".48rem" }}>
                         <span className="oh-diplomacy-inbox-heading">Recent correspondence</span>
-                        <span className="oh-diplomacy-inbox-count" style={{ fontSize: ".68rem" }}>{searchedChats.length} conversations</span>
+                        <span className="oh-diplomacy-inbox-count" style={{ fontSize: ".68rem" }}>{searchedChats.length === 1 ? "1 conversation" : `${searchedChats.length} conversations`}</span>
                     </div>
                     <input className="oh-diplomacy-search" type="search" value={contactQuery} onChange={(e) => setContactQuery(e.target.value)} placeholder="Search governments or subjects" aria-label="Search diplomatic conversations" />
                 </div>
@@ -5765,6 +5766,7 @@ const Chat = ({ onPhone = false, hovered, setHovered, isOpen, onToggle, onOpenCh
 
             {notificationCenterOpen && !isOpen && (
                 <section className="oh-notification-center" role="region" aria-label="Diplomatic notifications">
+                    <EscapeCloses onClose={onToggleNotifications} />
                     <header className="oh-notification-heading">
                         <div><strong>Diplomatic notifications</strong><span>{unseenCount > 0 ? "Diplomatic messages" : "No unread messages"}</span></div>
                         <button type="button" className="oh-notification-icon oh-tap" aria-label="Close" onClick={onToggleNotifications}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg></button>
@@ -5800,6 +5802,7 @@ const Chat = ({ onPhone = false, hovered, setHovered, isOpen, onToggle, onOpenCh
         return (
             <>
             {notificationPortal}
+            {isOpen && <EscapeCloses onClose={onToggle} />}
             {hasOpened && <ChatPanel isOpen={isOpen} onClose={onToggle} requestedCountry={pendingCountry} requestedDraft={pendingDraft} requestedChatId={pendingChatId} onConsumeRequestedChat={() => setPendingChatId("")} onConsumeRequest={() => { setPendingCountry(null); setPendingDraft(""); }} isGenerating={isGenerating} />}
             <button type="button" title={isGenerating ? "Chat — diplomacy in progress" : "Chat"} style={{
                 alignItems: "center",
