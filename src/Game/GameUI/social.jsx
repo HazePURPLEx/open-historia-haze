@@ -69,7 +69,7 @@ import { roleNow } from "../../runtime/rostraNow.js";
 import { wornIdentity } from "../../runtime/character.js";
 import { DM_MAX_CHARS, followingPosts, normalizeRostra, threadWith, threadsByNewest, unreadThreads, withFollow, withThreadRead } from "../../runtime/rostraPeople.js";
 import { answerRostraMessage } from "./rostraMessage.js";
-import { useAnswering } from "./phoneAnswering.js";
+import { useAnswering, useWhyNoAnswer } from "./phoneAnswering.js";
 import { EARTH_WAITS, isEarthStopped } from "../../runtime/space/age/earthWaits.js";
 import { RetryButton } from "./RetryButton.jsx";
 import { AccountChips, ExplorePage, MyProfile, NotificationsPage, PostPage, ProfileView, StoriesStrip, StoryViewer, Tabs } from "./rostraPages.jsx";
@@ -232,7 +232,7 @@ const ThreadView = ({ person, rostra, flags, author, playerFlag, onBack, onProfi
   const [sending, setSending] = useState(false);
   const [note, setNote] = useState("");
   // (Asked before he left this conversation.)
-  const answering = useAnswering(`rostra:${person.author}`);
+  const answering = useAnswering(`rostra:${person.author}`), whyNot = useWhyNoAnswer(`rostra:${person.author}`);
   const endRef = useRef(null);
   const messages = thread?.messages ?? [];
   useEffect(() => { endRef.current?.scrollIntoView?.({ block: "end" }); }, [messages.length, sending, answering]);
@@ -298,7 +298,7 @@ const ThreadView = ({ person, rostra, flags, author, playerFlag, onBack, onProfi
             <span data-no-translate>{person.author}</span> <span>is typing…</span>
           </div>
         )}
-        {note && <div role="status" style={{ color: INK_FAINT, fontSize: "0.8rem", fontStyle: "italic" }}>{note}</div>}
+        {(note || (cutOff && whyNot)) && <div role="status" style={{ color: INK_FAINT, fontSize: "0.8rem", fontStyle: "italic" }}>{note || whyNot}</div>}
         <div ref={endRef} />
       </div>
       <div style={{ alignItems: "flex-end", background: SCREEN, borderTop: `1px solid ${LINE}`, bottom: 0, display: "flex", gap: "0.5rem", padding: "0.55rem 0.75rem", position: "sticky" }}>
@@ -582,6 +582,7 @@ const SocialPanel = ({ isOpen, onClose, onSeen, embedded = false, startTab = "",
     setStoriesSeen(new Set(seenStories));
   }, []);
   // The last skip's posts, where none came (the request failed, or the game was closed on it): asked for again on a press.
+  const [postsSaid, setPostsSaid] = useState({ round: 0, said: "" });
   const missing = life && canAct && !writingMore && Boolean(lastSkip?.fromDate) && lastSkip.fromDate !== lastSkip.date && feed.length > 0
     && !feed.some((post) => post.kind !== "player" && Number(post.round) === Number(lastSkip.round));
   const length = Array.from(draft.trim()).length;
@@ -1062,7 +1063,7 @@ const SocialPanel = ({ isOpen, onClose, onSeen, embedded = false, startTab = "",
           {tab === "all" && homeView === "all" && !shared && (posts.length > 0 || stories.length > 0) && (
             <StoriesStrip stories={stories} seen={storiesSeen} flags={flags} onOpen={setViewing} onAdd={startStory} canPost={canPost} />
           )}
-          {missing && <MissingPosts skip={lastSkip} />}
+          {missing && <MissingPosts skip={lastSkip} said={postsSaid.round === lastSkip.round ? postsSaid.said : ""} onSaid={(said) => setPostsSaid({ round: lastSkip.round, said })} />}
           {tab === "all" && homeView === "all" && (
             <div style={{ alignItems: "center", borderBottom: `1px solid ${LINE}`, color: INK_FAINT, display: "flex", flexWrap: "wrap", fontFamily: FONT, fontSize: "0.8rem", gap: "0.5rem", justifyContent: "space-between", padding: "0.4rem 1.1rem" }}>
               <span role="status" aria-live="polite">{writingMore ? <>Writing more posts for the last time skip…</> : null}</span>
