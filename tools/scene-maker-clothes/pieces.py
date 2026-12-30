@@ -56,8 +56,8 @@ def standing(path,high,lean=.12,part=0,thick=.004,rows=5,closed=False,flare=0.,s
     prof=[(0,.0005),(.15,.0035),(.5,.0040),(.85,.0040),(1.,.0030),(1.015,.0008),(.96,-.0022),(.5,-.0028),(-.05,-.0028)]
     for u,o in prof: R.append(path+up*(h*u)[:,None]+O*(o+thick*.3-lean*h*u+flare*max(0,u-.5)**2)[:,None]); Ns.append(O if o>0 else -O); f.append(u if o>0 or u>1 else 2-u)
     V=np.stack(R); r=len(R); L=np.r_[0,np.cumsum(np.linalg.norm(np.diff(path,axis=0),axis=1))]; flat=np.stack([np.tile(L,(r,1)),np.array(f)[:,None]*np.mean(h)*np.ones((r,n))],2).reshape(-1,2); return piece(V.reshape(-1,3),grid_faces(r,n,closed),np.stack(Ns).reshape(-1,3),flat,part,np.full(r*n,sh),light=True,**kw)
-def patch(C,poly,at,out=np.array([0,0,1.]),up=np.array([0,1.,0]),lift=.0035,n=9,part=0,sh=None,**kw):
-    """a flat piece laid on the cloth. poly(a,b), a and b 0..1: where in the piece's own plane (metres right and up of `at`), as seen from `out`"""
+def patch(C,poly,at,out=np.array([0,0,1.]),up=np.array([0,1.,0]),lift=.0035,n=9,part=0,sh=None,hides=False,**kw):
+    """a flat piece laid on the cloth. poly(a,b), a and b 0..1: where in the piece's own plane (metres right and up of `at`), as seen from `out`. hides: the cloth under it is left out"""
     right=np.cross(up,out); right/=np.linalg.norm(right); a,b=np.meshgrid(np.linspace(0,1,n),np.linspace(0,1,n)); x,y=poly(a,b); P=at+right*x[...,None]+up*y[...,None]; r=Rays((C.X,C.F)); t,d,_,_=r.run(P.reshape(-1,3)+out*.25,np.tile(-out,(n*n,1))); q=P.reshape(-1,3)+out*.25-out*np.where(t>=0,d,.25)[:,None]; S,N_=C.on(q); e=np.minimum.reduce([a,b,1-a,1-b]).ravel(); V=S+N_*np.where(e<1e-6,-.0008,lift)[:,None]
     # the rim is doubled so that its edge is crisp
     g=np.arange(n*n).reshape(n,n); inner=S+N_*lift; rim=e<1e-6; V2=inner; F2=grid_faces(n,n); ring=np.r_[g[0,:-1],g[:-1,-1],g[-1,:0:-1],g[:0:-1,0]]; m=len(ring); low=S[ring]-N_[ring]*.0015; k=np.arange(m); j=(k+1)%m; F3=np.concatenate([F2,np.stack([ring[k],n*n+k,ring[j]],1),np.stack([ring[j],n*n+k,n*n+j],1)])
@@ -65,10 +65,22 @@ def patch(C,poly,at,out=np.array([0,0,1.]),up=np.array([0,1.,0]),lift=.0035,n=9,
     if sh is not None: s_[:n*n]+=sh(a,b).ravel()
     o=piece(V,F2,Nn,flat,part,s_,**kw); 
     # rim walls face sideways: wound to match the top
-    c=S.mean(0); W=F3[len(F2):]; wn=np.cross(V[W[:,1]]-V[W[:,0]],V[W[:,2]]-V[W[:,0]]); bad=(wn*(V[W].mean(1)-c)).sum(1)<0; W[bad]=W[bad][:,::-1]; o['F']=np.r_[o['F'],W]; return o
+    c=S.mean(0); W=F3[len(F2):]; wn=np.cross(V[W[:,1]]-V[W[:,0]],V[W[:,2]]-V[W[:,0]]); bad=(wn*(V[W].mean(1)-c)).sum(1)<0; W[bad]=W[bad][:,::-1]; o['F']=np.r_[o['F'],W]; o['hides']=np.where(e>.1)[0] if hides else None; return o
 def line(C,P,wide,part=2,thick=.0018,n=40,**kw):
     """a zip or a strap laid along points P of the cloth"""
     assert np.isfinite(P).all(); P,_=even_path(P,n); P=smoothly(P,3); S,N_=C.on(P); N_=smoothly(N_,4); N_/=np.linalg.norm(N_,axis=1,keepdims=True); o=strip(S,N_,wide,thick,part=part); f=np.cross(o['V'][o['F'][:,1]]-o['V'][o['F'][:,0]],o['V'][o['F'][:,2]]-o['V'][o['F'][:,0]])
     if (f*np.tile(N_,(4,1))[o['F'][:,0]]).sum()<0: o['F']=o['F'][:,::-1]
     o['stiff']=False; o.update(kw); return o
+def teeth(x,y,wide=.0052,pitch=.0050):
+    """a zip's teeth, painted on its strip (finish): light and dark, and how the light falls on them. Those of the one side lie between those of the other"""
+    w=2*np.pi*y/pitch+np.where(x>0,np.pi,0); on=1-sm(wide*.62,wide*.80,np.abs(x)); return on*(.17*np.sin(w)-.16*np.exp(-(x/.0006)**2))-.30*(1-on),0*x,on*.22*np.cos(w)
+def block(at,half,down=0.,part=3,**kw):
+    """a little box of metal, seen from in front; down: how far its lower end comes forward"""
+    V=np.array([[x,y,z] for x in(-1,1) for y in(-1,1) for z in(-1,1)],float)*half; V[:,2]+=np.where(V[:,1]<0,down,0); return dict(V=V+at,F=np.array([[0,1,3],[0,3,2],[4,6,7],[4,7,5],[0,4,5],[0,5,1],[2,3,7],[2,7,6],[1,5,7],[1,7,3],[0,2,6],[0,6,4]]),part=part,stiff=True,light=True,**kw)
+def zipper(X,F_,y0,y1,wide=.0052,n=64):
+    """a closed zip down the middle of the front, from y0 down to y1: straight, over the cloth all the way, with its slider and pull at the top"""
+    y=np.linspace(y0,y1,n); z=np.max([[on_surface(X,F_,np.array([x,v]))[0][2] for v in y] for x in(-.005,0.,.005)],0); z=np.maximum(ndi.gaussian_filter1d(ndi.maximum_filter1d(z,3),2.,mode='nearest'),z)+.0008; prof=((-1.12,-.0024),(-1.,.0010),(-.3,.0021),(.3,.0021),(1.,.0010),(1.12,-.0024))
+    V=np.stack([np.c_[np.full(n,x*wide),y,z+o] for x,o in prof]); flat=np.stack([np.broadcast_to(np.array([x*wide for x,_ in prof])[:,None],(6,n)),np.broadcast_to(y,(6,n))],2).reshape(-1,2)
+    o=piece(V.reshape(-1,3),grid_faces(6,n),np.tile([0,0,1.],(6*n,1)),flat,3,light=True,stiff=False,paint=lambda a,b:teeth(a,b,wide)); tilt=(z[6]-z[1])/(y[6]-y[1]); top=np.array([0,y[1],z[1]+.0040])
+    return [o,block(top,[.0046,.0062,.0024],-tilt*.0124),block(top-[0,.0150,tilt*.0150-.0022],[.0026,.0125,.0007],-tilt*.025)]
 def buttons(C,xy,r,side=1,part=2): return [button(C.X,C.F,np.array([x,y,.5]),r,part=part,n=10) for x,y in xy]

@@ -18,6 +18,7 @@ import { madeMaps } from "../zoom/madeMaps.js";
 import { createHeights } from "./height.js";
 import { ordinaryOf, withLand } from "./ordinary.js";
 import { ownGround, ownLines, stillOf } from "./ownGround.js";
+import { faceAt, makePiece, nameOf, SIDE } from "./tiles.js";
 import { townOn } from "./town.js";
 
 const done = (work) => { let now; do now = work.next(); while (!now.done); return now.value; }, RAD = Math.PI / 180;
@@ -57,6 +58,19 @@ test("a town of his stands dry on all of them", () => {
 });
 test("no water hangs over the land: beside every shore the ground comes up through it", () => {
   for (const place of EACH) for (const land of landsOn(place).slice(0, 3)) { const { at, ...rest } = ground(place, land), heights = createHeights(rest); for (let x = -4000; x <= 4000; x += 160) { let last = null; for (let z = -4000; z <= 4000; z += 40) { const one = at(heights, x, z, 8), wet = one.water > one.high; if (last && wet && !(last.water > last.high)) assert.ok(one.water < last.high + 14, `${place} ${land.name} at ${x}, ${z}: water ${(one.water - last.high).toFixed(0)} m over the shore`); last = one; } } }
+});
+
+test("deep under a lake the ground has the water's colour, and by the shore and on land its own", () => {
+  const place = EACH.find((one) => ordinaryOf(one).forms?.bays), [land] = landsOn(place), { at: _, ...rest } = ground(place, land), heights = createHeights({ ...rest, seaTint: [0.5, 1, 0.7] }), [face, a, b] = faceAt(...rest.up, rest.radius, [], true), row = SIDE + 1; let deep = 0, dry = 0;
+  for (const cut of [6, 8, 10]) for (let k = 0; k < 6; k += 1) { const many = 2 ** cut, on = (v) => Math.max(0, Math.min(many - 1, Math.floor(((v / rest.radius / (Math.PI / 4) + 1) / 2) * many) + k - 3)), name = nameOf(face, cut, on(a), on(b)), one = makePiece(heights, name), plain = makePiece({ ...heights, under: null }, name);
+    for (let j = 1; j < SIDE; j += 1) for (let i = 1; i < SIDE; i += 1) { const n = j * row + i, over = [n, n + 1, n - 1, n + row, n - row].map((q) => one.dry[q]), hue = [0, 1, 2].map((c) => one.hue[n * 3 + c]), was = [0, 1, 2].map((c) => plain.hue[n * 3 + c]); if (over.every((v) => v < -9.01)) { deep += 1; hue.forEach((v, c) => assert.ok(Math.abs(v - heights.under[c]) < 1e-6)); } else if (over.some((v) => v > -4)) { dry += 1; assert.deepEqual(hue, was); } } }
+  assert.ok(deep > 100 && dry > 100, `${deep} deep, ${dry} by the shore or dry`);
+});
+
+test("from high up a world of ice has the craters it shows from space, as light and shade only, and close by it has none", () => {
+  const place = EACH.find((one) => ordinaryOf(one).ice && ordinaryOf(one).forms.smooth), [land] = landsOn(place), { at: _, ...rest } = ground(place, land), heights = createHeights(rest), plain = createHeights({ ...rest, look: { ...rest.look, forms: { ...rest.look.forms, ice: false } } }); let seen = 0;
+  for (const cut of [5, 6, 7]) for (const [i, j] of [[3, 5], [9, 11], [14, 20]]) { const name = nameOf(0, cut, i, j), [one, was] = [heights, plain].map((its) => makePiece(its, name)); assert.deepEqual(one.position, was.position); if (one.normal.some((v, n) => Math.abs(v - was.normal[n]) > 0.02)) seen += 1; }
+  assert.ok(seen > 5, `${seen} of 9`); for (let n = 0; n < 200; n += 1) { const a = n * 0.1, b = Math.sin(n) * 1.4, up = [Math.sin(a) * Math.cos(b), Math.sin(b), Math.cos(a) * Math.cos(b)]; assert.equal(heights.at(...up, 25, true).dent, 0); }
 });
 
 test("where nothing lives the ground's grass, snow and woods are written in as numbers, and where something lives they are not", () => {
