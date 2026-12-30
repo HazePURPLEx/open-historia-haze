@@ -18,7 +18,7 @@ import { asColony } from "../../../runtime/space/age/colony.js";
 import { fightsHere, withFought } from "../../../runtime/space/age/bands.js";
 import { huntOf, withHunted } from "../../../runtime/space/age/hunted.js";
 import { forceSaid } from "../../../runtime/space/age/battles.js";
-import { himOn } from "../../../runtime/space/age/him.js";
+import { himOn, withStood } from "../../../runtime/space/age/him.js";
 import { airlessIn, leakRules } from "../../../runtime/space/age/onFoot.js";
 import { colonyBy } from "../../../runtime/space/age/standing.js";
 import { cityBy } from "../../../runtime/space/age/greatCities.js";
@@ -236,6 +236,8 @@ export default function Flight({ said, player, go, bars, onEnd, aboard, city: vi
       begin: ({ home, ...on }) => {
         const now = whoNow(), hour = hourNow(), its = home && ground.current.homes ? asColony(now.world, ground.current.mark.key, now.date) : {}, colony = its.id ? colonyBy(its.world, its.id) : null, id = colony ? its.id : "";
         const one = createAfoot({ ...on, place: fliesRound(now.world, now.date), people: colony ? peopleAt(id, hour) : [], made, guards: colony?.people > 0, looks: looksIn(made, now), base: MAKER_BASE, hour, rules: leakRules(colony ? its.world : now.world, LEAK), airless: colony ? airlessIn(colony, now.date) : [], calm: reduceMotionEnabled(), tell: his.tell });
+        // (He stands on that world from now on, and hasn't only flown there.)
+        void mutateWorldState((world) => withStood(world, fliesRound(world, now.date), now.date));
         his.begin(one, { colony: id, box: canvas.current }); setCity(id); pass = id ? goesOn(one, id, hour) : null; one.fill().catch((error) => console.warn("[flight] the people could not be fetched", error)); return one;
       },
       moves: () => his.moves(), turn: (dt, tall) => { pass?.(); his.turn(dt, tall); }, end: () => his.end(),

@@ -53,6 +53,21 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // A great day says 'reached' where the player only flew to a world (space/age/legend.js).
+  {
+    id: "2027-01-reached-or-stood",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Reached, or stood on",
+        items: [
+          "If you only flew to a world in your own ship, your legend says that you reached it. Once you get out and walk there, it says that you stood on it.",
+          "Great days you already have stay as they are.",
+        ],
+      },
+    ],
+  },
   // runtime/jumpDates.js (jumpDaysFor), GameUI/time.jsx
   {
     id: "2026-12-months-by-the-calendar",

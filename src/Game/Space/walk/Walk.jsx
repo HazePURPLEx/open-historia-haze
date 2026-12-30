@@ -5,8 +5,10 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { madeLists } from "../../../runtime/makerKeep.js";
+import { mutateWorldState } from "../../../runtime/gameState.js";
 import { reduceMotionEnabled } from "../../../runtime/mapSettings.js";
 import { asColony } from "../../../runtime/space/age/colony.js";
+import { withStood } from "../../../runtime/space/age/him.js";
 import { airlessIn, leakRules } from "../../../runtime/space/age/onFoot.js";
 import { colonyBy } from "../../../runtime/space/age/standing.js";
 import { overgrown } from "../../../runtime/space/age/swampWorld.js";
@@ -65,6 +67,8 @@ export default function Walk({ colony: id, onEnd }) {
       // (What draws it all, and its pictures, are in the graphics card before it is first drawn.)
       size(); afoot.step(0, {}); await sceneReady(walk.renderer, walk.scene, walk.camera, { gone: () => gone }); if (gone) return;
       afoot.draw(); await afoot.fill().catch((error) => console.warn("[walk] the people could not be fetched", error)); await wild.comes; if (gone) return; grows(0.001, true);
+      // (He stands on that world from now on, and hasn't only flown there.)
+      void mutateWorldState((world) => withStood(world, colony.place, now.date));
       before = performance.now(); setStage("walk"); frame = requestAnimationFrame(turn);
     })().catch((error) => { console.warn("[walk]", error); if (!gone) setStage("none"); });
     window.addEventListener("resize", size);
