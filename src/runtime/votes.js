@@ -31,6 +31,7 @@ import { castIn } from "./regions/real.js";
 import { electorsOf } from "./regions/votesHere.js";
 import { keptOf } from "./leadersKept.js";
 import { countryNow, homeNow, withCountriesNow } from "./countryNow.js";
+import { oneSaid } from "./countrySaid.js";
 import { pushedBy } from "./politicsDoor.js";
 import { ruleNumber } from "./rules/numbers.js";
 import { areaNamed, CITIES } from "./turf/areas.js";
@@ -115,7 +116,7 @@ const bare = (value) => fold(value).replace(/^the /, "");
 const num = (value) => (typeof value === "number" && Number.isFinite(value) ? value : null);
 // The calendar's own, one its scenario wrote (scenarioVotes.js), or one of races.js, both by what is saved of it.
 const defOf = (entry) => VOTES.find((vote) => vote.id === entry?.id) || keptVote(entry?.def) || (entry?.race && normalizeRace(entry.race) ? raceVote({ id: entry.id, race: normalizeRace(entry.race) }) : null);
-const sideOf = (vote, name) => vote?.sides.find((side) => !side.rest && [side.name, side.short, side.lead].some((text) => text && bare(text) === bare(name)))?.name || "";
+const sideOf = (vote, name) => oneSaid(list(vote?.sides).filter((side) => !side.rest), (side) => [side.name, side.short, side.lead], name, vote?.country || vote?.race?.country)?.name || "";
 // A side as it is said: a party by its short name.
 const sayOf = (vote, name) => vote.sides.find((side) => side.name === name)?.short || name;
 // The country a vote began in, by the name its figures have.

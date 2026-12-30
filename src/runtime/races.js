@@ -31,6 +31,7 @@ import { personStatValue } from "./person.js";
 import { getPoliticalProfile, getPoliticalProfileKey, isParliamentarySystem } from "./politicalActors.js";
 import { applyPoliticalActorOperation, withOwnPolitics } from "./politicalActorOps.js";
 import { withCountriesNow } from "./countryNow.js";
+import { oneSaid } from "./countrySaid.js";
 import { resolveScriptedPolityIdentity } from "./polityIdentity.js";
 import { withSumsAt, withSumsBegun } from "./countrySums.js";
 import { dayOf, figuresOf } from "./regions/figures.js";
@@ -69,7 +70,7 @@ const aboutCountry = (world, name) => (clean(name) ? countryNow(world, name) : c
 const partiesOf = (world, country) => list(getPoliticalProfile(world, country)?.parties);
 // (A party by its name or its short one: "the Labour Party" is the Labour Party, and no new one beside it.)
 const bare = (value) => fold(value).replace(/^the /, "");
-const partyNamed = (world, country, name) => partiesOf(world, country).find((party) => [party.name, party.shortName].some((text) => bare(text) && bare(text) === bare(name))) || null;
+const partyNamed = (world, country, name) => oneSaid(partiesOf(world, country), (party) => [party.name, party.shortName], name, country);
 // Whether a country votes anybody in at all, by its own record.
 export const elects = (world, country) => Boolean(country) && getPoliticalProfile(world, country)?.politicalSystem?.representation === "electoral";
 export const governed = (world, country) => Boolean(country) && Boolean(getPoliticalProfile(world, country)?.politicalSystem?.representation);
@@ -89,7 +90,7 @@ const standoffOf = (raw) => {
 };
 export const normalizeRace = (raw) => {
   if (!raw || !KINDS.includes(raw.kind) || !clean(raw.country) || !isGameDate(raw.date)) return null;
-  const sides = list(raw.sides).map((side) => ({ name: clean(side?.name), start: num(side?.start) ?? 0, ...(clean(side?.short, 40) ? { short: clean(side.short, 40) } : {}), ...(clean(side?.lead, 80) ? { lead: clean(side.lead, 80) } : {}), ...(side?.rest === true ? { rest: true } : {}) })).filter((side) => side.name).slice(0, SIDES_MOST + 2);
+  const sides = list(raw.sides).map((side) => ({ name: clean(side?.name), start: num(side?.start) ?? 0, ...(clean(side?.short, 40) ? { short: clean(side.short, 40) } : {}), ...(clean(side?.lead, 80) ? { lead: clean(side.lead, 80) } : {}), ...(side?.rest === true ? { rest: true } : {}) })).filter((side) => side.name).slice(0, SIDES_MOST + LED_MOST + 1);
   if (!sides.some((side) => !side.rest)) return null;
   return {
     kind: raw.kind, country: clean(raw.country), date: raw.date, begun: isGameDate(raw.begun) ? raw.begun : raw.date, title: clean(raw.title), who: clean(raw.who), sides,
@@ -139,9 +140,11 @@ export const raceVote = (entry, country = entry.race.country) => {
 // Whether a vote for its parliament says who governs; else its own day says who is president.
 const picks = (world, country, kind) => { const system = getPoliticalProfile(world, country)?.politicalSystem; return kind === "head-of-state" || kind === "head-of-government" ? "president" : isParliamentarySystem(system) ? "government" : ""; };
 const WINDOW_MOST = 100; // an election only known to be some time in a year is on no day yet
-// The parties as they stand now, and everybody else.
+// The parties as they stand now, and everybody else: the biggest, and one that he or somebody of his leads however small it is.
+const LED_MOST = 2;
 const standingIn = (world, country) => {
-  const rows = partiesOf(world, country).map((party) => ({ name: party.name, ...(clean(party.shortName) && party.shortName !== party.name ? { short: clean(party.shortName, 40) } : {}), start: num(party.support?.percent) ?? 0 })).filter((row) => row.start > 0).sort((a, b) => b.start - a.start).slice(0, SIDES_MOST), sum = rows.reduce((all, row) => all + row.start, 0);
+  const led = new Set(seatsOf(world).filter((seat) => seat.kind === "party" && seat.country === country).map((seat) => fold(seat.party)));
+  const rows = partiesOf(world, country).map((party) => ({ name: party.name, ...(clean(party.shortName) && party.shortName !== party.name ? { short: clean(party.shortName, 40) } : {}), start: num(party.support?.percent) ?? 0 })).filter((row) => row.start > 0).sort((a, b) => b.start - a.start).filter((row, at) => at < SIDES_MOST || led.has(fold(row.name))).slice(0, SIDES_MOST + LED_MOST), sum = rows.reduce((all, row) => all + row.start, 0);
   if (!rows.length) return [];
   return sum >= 99.5 ? rows.map((row) => ({ ...row, start: one((100 * row.start) / sum) })) : [...rows, { name: OTHERS, start: one(100 - sum), rest: true }];
 };
