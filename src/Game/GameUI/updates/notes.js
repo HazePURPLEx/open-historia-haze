@@ -53,6 +53,18 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // SceneMaker/page/cast.js.
+  {
+    id: "2027-01-thirteen-ready-made-people",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "13 new people, ready to use",
+      items: [
+        "13 new people are ready to use in the Editor, under People, \"Made for you\": Noelia Ferrant, Adaeze Whitcombe, Talia Brandao, Ines Calloway, Odessa Lark, Folami Adair, Viviana Rosetti, Helena Marsh, Corinne Hale, Samir Daoudi, Desmond Oyelaran, Augustin Prewitt and Rafael Montalvar. Each has a face, hair and clothes of their own, and you can change anything about them.",
+      ],
+    }],
+  },
   // Game/Map/weatherBeside.js, Game/Space/ground/laidOut.js.
   {
     id: "2026-12-skipping-time-smoothly",
