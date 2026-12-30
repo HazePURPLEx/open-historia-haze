@@ -141,7 +141,7 @@ export const InteractiveTranscript = ({ event, sourceEvent, onOpenSource }) => {
                         <div>
                             <SceneText style={{ fontSize: "1.3rem", lineHeight: 1.35, fontWeight: 800 }}>{transcript.title}</SceneText>
                             <div style={{ ...caption, marginTop: "0.35rem", display: "flex", flexWrap: "wrap", gap: "0.5rem" }}>
-                                {transcript.startedOn && <span>{isGameDate(transcript.startedOn) ? formatGameDateReadable(transcript.startedOn, "MMMM Do, YYYY") : transcript.startedOn}</span>}
+                                {transcript.startedOn && <span>{isGameDate(transcript.startedOn) ? formatGameDateReadable(transcript.startedOn, "D MMMM YYYY") : transcript.startedOn}</span>}
                                 <span>{transcript.beats.length} <span>moves</span></span>
                                 <span>{transcript.endedBy === "player" ? "Ended by the player" : "Resolved by the scene"}</span>
                             </div>
@@ -355,7 +355,7 @@ export const InteractivePanel = ({ open = true, onClose, onOpenTimeline }) => {
                             <div>
                                 <div style={caption}>The last time skip offers this moment to be played out</div>
                                 <SceneText style={{ fontSize: "1.3rem", lineHeight: 1.35, fontWeight: 800, marginTop: "0.35rem" }}>{offerShown.title}</SceneText>
-                                {offerShown.date && <div style={{ ...caption, marginTop: "0.1rem" }}>{isGameDate(offerShown.date) ? formatGameDateReadable(offerShown.date, "MMMM Do, YYYY") : offerShown.date}</div>}
+                                {offerShown.date && <div style={{ ...caption, marginTop: "0.1rem" }}>{isGameDate(offerShown.date) ? formatGameDateReadable(offerShown.date, "D MMMM YYYY") : offerShown.date}</div>}
                                 {offerShown.description && (
                                     <SceneText style={{ color: "rgba(255,255,255,0.72)", fontSize: "0.92rem", marginTop: "0.8rem", lineHeight: 1.7 }}>{offerShown.description}</SceneText>
                                 )}

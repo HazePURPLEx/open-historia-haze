@@ -8,15 +8,15 @@ import { roundDatesOf } from "./roundDates.js";
 import { jumpTargetDate } from "../../runtime/jumpDates.js";
 
 test("the round bar names the date and where the round lands, by the skip's own rule", () => {
-  assert.deepEqual(roundDatesOf("1914-08-01", 30), { now: "August 1st, 1914", lands: "August 31st, 1914", days: 30 });
+  assert.deepEqual(roundDatesOf("1914-08-01", 30), { now: "1 August 1914", lands: "31 August 1914", days: 30 });
   assert.equal(jumpTargetDate("1914-08-01", 30), "1914-08-31", "the date the host's skip lands on");
-  assert.deepEqual(roundDatesOf("1914-12-20", 14), { now: "December 20th, 1914", lands: "January 3rd, 1915", days: 14 });
-  assert.deepEqual(roundDatesOf("-0049-01-10", 1), { now: "January 10th, 49 BC", lands: "January 11th, 49 BC", days: 1 }, "BC dates step as AD ones do");
+  assert.deepEqual(roundDatesOf("1914-12-20", 14), { now: "20 December 1914", lands: "3 January 1915", days: 14 });
+  assert.deepEqual(roundDatesOf("-0049-01-10", 1), { now: "10 January 49 BC", lands: "11 January 49 BC", days: 1 }, "BC dates step as AD ones do");
 });
 
 test("with no length known the date stands alone, and with no date there is nothing to say", () => {
-  assert.deepEqual(roundDatesOf("1914-08-01", undefined), { now: "August 1st, 1914", lands: "", days: 0 });
-  assert.deepEqual(roundDatesOf("1914-08-01", 0), { now: "August 1st, 1914", lands: "", days: 0 });
+  assert.deepEqual(roundDatesOf("1914-08-01", undefined), { now: "1 August 1914", lands: "", days: 0 });
+  assert.deepEqual(roundDatesOf("1914-08-01", 0), { now: "1 August 1914", lands: "", days: 0 });
   assert.equal(roundDatesOf("", 30), null);
   assert.equal(roundDatesOf("soon", 30), null);
 });
