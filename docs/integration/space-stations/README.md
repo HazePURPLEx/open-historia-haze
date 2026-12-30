@@ -29,7 +29,7 @@ Every number is on the Rules & AI page under "Space stations".
 
 ## What changed
 - Records and rules: `src/runtime/space/age/stations.js` (who owns what, sizes, money, who gets in), `buying.js` (the market), `stationFolk.js` (who is about and what they say), `STATION_NUMBERS` in `rules/numbers.js`.
-- Drawing: `src/Game/Space/stations/` (`look.js` outside, `hall.js` the harbour, `street.js`, `inside.js` and `bend.js` the street, `beyond.js` what is seen outside, `near.js` docking and keeping clear).
+- Drawing: `src/Game/Space/stations/` (`look.js` outside, `hall.js` the harbour, `street.js`, `inside.js` and `bend.js` the street, `beyond.js` what is seen outside, `near.js` docking and keeping clear, `solid.js` what of each people's station is solid, worked out from its own plates, `wayIn.js` a free way round it). A new look is solid by itself; `near.test.js` flies into the harbour of every one from all sides.
 - The outside of the two large ones is built in plates: `slabs.js` (plates, windows with rooms behind them, pipes, and their paints), `rings.js` (rings, arms, harbours out of them), `wheel.js` and `twin.js`. The scans of both are out of the game; the Outpost still is its model (`public/space-age/stations/outpost.*`, `models.js`), made of the owner's file Cosmic Crossroads.
 - Other peoples' stations: a station's row can have a `look`, one of `LOOKS` in `look.js` ({ size, parts, paints }), on the street, spokes and docks of a size. No row has one yet.
 - Whoever works in a harbour: `hands.js` (cart, mender, watcher, strollers), `atWork` for their clothes.

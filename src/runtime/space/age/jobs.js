@@ -24,6 +24,7 @@ import { drugById, drugWord } from "../../taking.js";
 import { lineStage, starAt, withMore } from "./economy.js";
 import { farPiratesOn } from "./farPirates.js";
 import { withCheered } from "./factions.js";
+import { goodBy } from "./goods.js";
 import { holdOf, withLoaded, withUnloaded } from "./hold.js";
 import { lawAt, placesNow } from "./law.js";
 import { partyOf, ROAD_PIRATES, YOU } from "./parties.js";
@@ -142,7 +143,7 @@ const offers = (world, day) => {
 };
 
 // --- What he reads ----------------------------------------------------------------------------------------------------------------------------------------------
-export const goodName = (world, key, date) => { const line = LINES.find((one) => one.key === key), drug = drugById(key); return line ? goodAt(line, lineStage(world, line, date)).toLowerCase() : drug ? drugWord(drug) : key; };
+export const goodName = (world, key, date) => { const line = LINES.find((one) => one.key === key), drug = drugById(key); return line ? goodAt(line, lineStage(world, line, date)).toLowerCase() : drug ? drugWord(drug) : goodBy(key)?.name.toLowerCase() || key; };
 const lower = (text) => text.replace(/^The /, "the ");
 export const placeCalled = (world, id, date) => (id === EARTH ? "the Earth" : lower(placesNow(world, date).find((one) => one.id === id)?.name || id));
 const whose = (world, party) => (party === YOU ? "Your people" : party === ROAD_PIRATES ? "Pirates" : partyOf(world, party)?.name || "Somebody");
