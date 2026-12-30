@@ -25,11 +25,12 @@ export const paintLeaves = () => {
   const t = new DataTexture(out, SIZE, SIZE, RGBAFormat); t.magFilter = LinearFilter; t.minFilter = LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
 };
 /** Cards of leaves on a ball of them: `n` a net, [x, y, z] its middle, `r` how wide, `flat` how much flatter. `size`: of a card. They face outwards, so the ball is lit as one. */
-export const leafy = (n, OF, [x, y, z], r, { many = 24, size = 0.9, flat = 0.8, seed = 1, hue, name = "twig", sway = 0.35, low = -0.55 } = {}) => {
-  const on = onLeaf(name); for (let k = 0; k < many; k += 1) {
+export const leafy = (n, OF, [x, y, z], r, { many = 24, size = 0.9, flat = 0.8, seed = 1, hue, name = "twig", sway = 0.35, low = -0.55, at: foot = null, k: big = null } = {}) => {
+  // (`at` and `k`: the ball is put there, so many times as large each way: for shapes that are stretched afterwards.)
+  const on = onLeaf(name), laid = foot ? (p) => p.map((v, i) => foot[i] + v * big[i]) : (p) => p; for (let k = 0; k < many; k += 1) {
     const h = 1 - (1 - low) * ((k + 0.5) / many), a = k * 2.39996 + seed, c = Math.sqrt(Math.max(0, 1 - h * h)), out = [Math.cos(a) * c, h, Math.sin(a) * c], far = r * (0.72 + 0.3 * hash(k, seed, 73)), at = [x + out[0] * far, y + out[1] * far * flat, z + out[2] * far];
     // (It grows out and up, and lies aslant to the ball.)
     const b = hash(k, seed, 74) * 6.283, side = [-Math.sin(a), 0, Math.cos(a)], up = [side[1] * out[2] - side[2] * out[1], side[2] * out[0] - side[0] * out[2], side[0] * out[1] - side[1] * out[0]].map((v) => -v), lean = 0.55 + 0.5 * hash(k, seed, 75), p = side.map((v, i) => v * Math.cos(b) + up[i] * Math.sin(b)), q = side.map((v, i) => -v * Math.sin(b) + up[i] * Math.cos(b) + out[i] * lean), s = size * (0.75 + 0.5 * hash(k, seed, 76)), k_ = hue((h * 0.5 + 0.5) * 0.8 + 0.2 * hash(k, seed, 77)), dark = 0.62 + 0.38 * Math.min(1, h * 0.6 + 0.7);
-    n.sheet((u, v) => at.map((m, i) => m + p[i] * (u - 0.5) * s + q[i] * (v - 0.5) * s + out[i] * s * 0.16 * (1 - (u * 2 - 1) ** 2)), 2, 1, () => k_.map((v) => v * dark), OF.leaves, { skin: on, sway: (_, v) => sway * (0.6 + 0.6 * v), face: () => { const f = [out[0], out[1] + 0.25, out[2]], l = Math.hypot(...f); return f.map((v) => v / l); } });
+    n.sheet((u, v) => laid(at.map((m, i) => m + p[i] * (u - 0.5) * s + q[i] * (v - 0.5) * s + out[i] * s * 0.16 * (1 - (u * 2 - 1) ** 2))), 2, 1, () => k_.map((v) => v * dark), OF.leaves, { skin: on, sway: (_, v) => sway * (0.6 + 0.6 * v), face: () => { const f = [out[0], out[1] + 0.25, out[2]], l = Math.hypot(...f); return f.map((v) => v / l); } });
   }
 };

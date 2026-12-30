@@ -1,12 +1,12 @@
 /*! Open Historia — a made world to walk through: everything out of one description © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // `say`: one of worlds.js. It gives what walk/scene.js createWalk gives, so that the same walker, people and page can use it. The land is cut into squares, small ones near
 // by and large ones far off (tile.js); what stands on it comes square by square as well (spread.js). Both are worked out beside the page and join when they are ready.
-import { BufferAttribute, BufferGeometry, Color, DirectionalLight, Frustum, HemisphereLight, InstancedBufferGeometry, InstancedInterleavedBuffer, InterleavedBuffer, InterleavedBufferAttribute, Matrix4, Mesh, PCFShadowMap, PerspectiveCamera, Scene, Sphere, Vector3, WebGLRenderer } from "three";
+import { BufferAttribute, BufferGeometry, Color, DirectionalLight, Frustum, HemisphereLight, InstancedBufferGeometry, InstancedInterleavedBuffer, InterleavedBuffer, InterleavedBufferAttribute, Matrix4, Mesh, HalfFloatType, PCFShadowMap, PerspectiveCamera, Scene, Sphere, Vector3, WebGLRenderer, WebGLRenderTarget } from "three";
 import { paintArt } from "./art.js";
 import { createAsker } from "./asked.js";
 import { paintLeaves } from "./leaves.js";
 import { heavensOn } from "./heavens.js";
-import { cloudLook, domeOf, grainOf, landLook, seaLook, sharedOf, skyLook, thingLook, thingShade } from "./look.js";
+import { cloudLook, domeOf, grainOf, landLook, PARTS, refine, seaLook, sharedOf, skyLook, thingLook, thingShade } from "./look.js";
 import { createClouds } from "./clouds.js";
 import { KITS, shapesOf } from "./kit.js";
 import { CITY, createLanes } from "./city.js";
@@ -15,6 +15,9 @@ import { rgb } from "./noise.js";
 import { evenSkins, loadSkins } from "./skins.js";
 import { ROW } from "./spread.js";
 import { createStops } from "./stops.js";
+import { createFar } from "./far.js";
+import { createFilm } from "./film.js";
+import { layLights } from "./gleam.js";
 import { MANY, pieces } from "./tile.js";
 
 const LEAST = 64, MOST = 8192, SPLIT = 1.05, SHADE = 120, KEEP = 260;
@@ -22,16 +25,21 @@ const LEAST = 64, MOST = 8192, SPLIT = 1.05, SHADE = 120, KEEP = 260;
 const NETS = { low: [32, 62], mid: [64, 200], tall: [128, 1000] };
 const beside = () => new Worker(new URL("./landWorker.js", import.meta.url), { type: "module" });
 
-export const createMade = ({ canvas, say, worker = beside, workers = 3, renderer: given = null, base = "/", skins = `${base}space-age/made/skins.webp`, shapes = null }) => {
-  const renderer = given || new WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance", preserveDrawingBuffer: true }); renderer.shadowMap.enabled = true; renderer.shadowMap.type = PCFShadowMap; renderer.shadowMap.autoUpdate = true; renderer.info.autoReset = false;
-  const scene = new Scene(), camera = new PerspectiveCamera(65, 1, 0.15, 16000), land = createLand(say), grain = grainOf(), all = { ...sharedOf(say, grain), lamps: { value: 0 } }, asker = createAsker(say, { many: workers, worker }), held = [grain], sun = all.toSun.value;
-  const light = new DirectionalLight(new Color(...rgb(say.sky.light.colour)), say.sky.light.strong); light.castShadow = true; light.shadow.autoUpdate = false; light.shadow.mapSize.set(2048, 2048); light.shadow.bias = -0.0006; light.shadow.radius = say.sky.airless ? 0.6 : 1.5; const from = new HemisphereLight(new Color(...rgb(say.sky.shade[0])), new Color(...rgb(say.sky.shade[1])), say.sky.shade[2]); scene.add(light, light.target, from);
+/** The same world at another hour: `say.night` says what is otherwise then. */
+export const atHour = (say, hour) => (hour === "night" && say.night ? { ...say, sky: { ...say.sky, ...say.night }, sea: say.sea && { ...say.sea, ...say.night.sea } } : say.night ? { ...say, lights: null } : say);
+
+export const createMade = ({ canvas, say: given_, hour = "day", worker = beside, workers = 3, renderer: given = null, base = "/", skins = `${base}space-age/made/skins.webp`, shapes = null }) => {
+  const say = atHour(given_, hour), renderer = given || new WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance", preserveDrawingBuffer: true }); renderer.shadowMap.enabled = true; renderer.shadowMap.type = PCFShadowMap; renderer.shadowMap.autoUpdate = true; renderer.info.autoReset = false;
+  const scene = new Scene(), camera = new PerspectiveCamera(65, 1, 0.15, 16000), land = createLand(say), grain = grainOf(), all = sharedOf(say, grain), asker = createAsker(say, { many: workers, worker }), held = [grain], sun = all.toSun.value;
+  const light = new DirectionalLight(new Color(...rgb(say.sky.light.colour)), say.sky.light.strong * (say.sky.light.dim ?? 1)); light.castShadow = true; light.shadow.autoUpdate = false; light.shadow.mapSize.set(2048, 2048); light.shadow.bias = -0.0006; light.shadow.radius = say.sky.airless ? 0.6 : 1.5; const from = new HemisphereLight(new Color(...rgb(say.sky.shade[0])), new Color(...rgb(say.sky.shade[1])), say.sky.shade[2]); scene.add(light, light.target, from);
 
   // What everything is covered with. Until it is there all is even.
   all.skins.value = evenSkins(); held.push({ dispose: () => all.skins.value.dispose() }); const skinned = loadSkins(skins).then((made) => { if (gone) { made.dispose(); return; } all.skins.value.dispose(); all.skins.value = made; }, (error) => console.warn("[made] the surfaces didn't come", error));
   all.leaves = { value: paintLeaves() }; held.push(all.leaves.value); if (say.art) { all.art.value = paintArt(say.art, say.seed); held.push(all.art.value); }
   // The sky's own light comes from straight above and throws a wide soft shadow: so it is dim under roofs and trees.
   const above = new DirectionalLight(new Color(...rgb(say.sky.shade[0])), say.sky.shade[2] * 1.15); above.castShadow = true; above.shadow.autoUpdate = false; above.shadow.mapSize.set(1024, 1024); above.shadow.bias = -0.0012; above.shadow.radius = 3.2; from.intensity = say.sky.shade[2] * 0.52; scene.add(above, above.target);
+
+  if (say.lights) { const area = say.lights.over, laid_ = layLights(say.lights.all, area); all.mfPool.value = laid_; held.push(laid_); all.mfPoolAt.value.set(area[0], area[1], 1 / (area[2] - area[0]), 1 / (area[3] - area[1])); }
 
   // The sky.
   const heavens = say.sky.heavens ? heavensOn(say.sky, asker.ask) : null; if (heavens) { heavens.place(sun); held.push(heavens); } const dome = domeOf(), skyM = skyLook(all, heavens ? heavens.code : say.sky.hangs, heavens?.uniforms), sky = new Mesh(dome, skyM); sky.frustumCulled = false; sky.renderOrder = 5; scene.add(sky); held.push(dome, skyM); const cloudM = cloudLook(all), clouds = say.sky.clouds ? createClouds(say.sky.clouds, cloudM, say.seed) : null; held.push(cloudM); if (clouds) { scene.add(clouds.group); held.push(clouds); }
@@ -61,7 +69,7 @@ export const createMade = ({ canvas, say, worker = beside, workers = 3, renderer
   // What stands on it: one net of points for every shape and distance, drawn as often as it stands there.
   const shade = thingShade(all), rows = {}, looks = new Map(); held.push(shade);
   const lookFor = (a, b) => { const key = `${a},${b}`; if (!looks.has(key)) { const m = thingLook(all, { value: { x: a, y: b, isVector2: true } }); looks.set(key, m); held.push(m); } return looks.get(key); };
-  for (const [name, [make, far, casts, block]] of Object.entries({ ...shapesOf(say.dyes), ...(say.kit ? KITS[say.kit]() : null), ...shapes })) rows[name] = { name, make, far, casts, block, nets: null };
+  for (const [name, [make, far, casts, block, water = false]] of Object.entries({ ...shapesOf(say.dyes), ...(say.kit ? KITS[say.kit]() : null), ...shapes })) rows[name] = { name, make, far, casts, block, water, nets: null };
   // (Four steps: near, middle, far, and as little as makes a tower on the horizon. A shape has as many as it has distances.)
   const FINE = [1, 0.5, 0.22, 0.1], stops = createStops(land, (name) => rows[name]?.block || 0);
   const netsOf = (row) => { if (!row.nets) row.nets = row.far.map((to, n) => { if (!to) return null; const own = row.make(FINE[n]), g = new InstancedBufferGeometry(); for (const [key, one] of Object.entries(own.attributes)) g.setAttribute(key, one); g.setIndex(own.index); const mesh = new Mesh(g, lookFor(n ? row.far[n - 1] : 0, to)); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.receiveShadow = true; mesh.castShadow = row.casts && n < 2; mesh.customDepthMaterial = shade; mesh.visible = false; scene.add(mesh); held.push(g); const it = { mesh, g, from: n ? row.far[n - 1] * 0.8 : 0, to, room: 0, many: 0, list: null, buffer: null }; grow(it, 16); return it; }); return row.nets; };
@@ -95,16 +103,31 @@ export const createMade = ({ canvas, say, worker = beside, workers = 3, renderer
   const shine = (x, z, now) => { const y = Math.max(0, land.height(x, z)); if (!now && shone && Math.hypot(x - shone.x, z - shone.z) < 10 && !fresh) return false; fresh = false; shone = { x, z }; const cut = (2 * SHADE) / light.shadow.mapSize.x, on = (w) => Math.round((x * w.x + y * w.y + z * w.z) / cut) * cut, s = light.shadow.camera; middle.copy(side).multiplyScalar(on(side)).addScaledVector(over, on(over)).addScaledVector(sun, x * sun.x + y * sun.y + z * sun.z); light.target.position.copy(middle); light.position.copy(middle).addScaledVector(sun, 500); light.target.updateMatrixWorld(); Object.assign(s, { left: -SHADE, right: SHADE, top: SHADE, bottom: -SHADE, near: 60, far: 900 }); s.updateProjectionMatrix(); light.shadow.normalBias = 0.07; { const cut_ = (2 * SHADE) / 1024, ax = Math.round(x / cut_) * cut_, az = Math.round(z / cut_) * cut_, t = above.shadow.camera; above.target.position.set(ax, y, az); above.position.set(ax + 0.01, y + 400, az); above.target.updateMatrixWorld(); Object.assign(t, { left: -SHADE, right: SHADE, top: SHADE, bottom: -SHADE, near: 1, far: 520 }); t.updateProjectionMatrix(); above.shadow.normalBias = 0.25; } light.shadow.needsUpdate = above.shadow.needsUpdate = true; return true; };
   const moment = () => { camera.updateMatrixWorld(); all.eye.value.copy(eye); layAll(); around(); fill(); drive(); };
   const settled = async () => { for (let calm = 0; calm < 2 && !gone;) { moment(); calm = asker.waiting || want ? 0 : calm + 1; stale = true; filled = null; await new Promise((go) => { setTimeout(go, 8); }); } moment(); };
+  // High graphics: the whole city once more for shade and reflections (far.js), the water's mirror, and the film (film.js). `graphics("light")` takes all of it away again.
+  let far_ = null, film = null, mirror = null, twin = null; const seenWide = [1, 1], flip = new Matrix4(), sheets = say.sheets || (say.sea ? [{ at: say.sea.at }] : []);
+  const graphics = (how) => {
+    const high = how === "high"; if (high === Boolean(film)) return; stale = true; fresh = true; light.shadow.map?.dispose(); light.shadow.map = null; light.shadow.mapSize.setScalar(high ? 4096 : 2048); light.shadow.radius = say.sky.airless ? 0.6 : high ? 2.2 : 1.5; refine(all, high); all.mfSun.value = say.sky.light.strong; from.intensity = say.sky.shade[2] * (high ? 0.10 : 0.52); above.intensity = say.sky.shade[2] * (high ? 0.75 : 1.15);
+    if (!high) { film.dispose(); far_.dispose(); mirror.dispose(); film = far_ = mirror = null; return; } film = createFilm({ renderer, ...say.sky.film }); far_ = createFar({ renderer, rows, cells: () => cells.values(), all, say, parts: PARTS, dome, skyM, clouds: clouds?.group }); mirror = new WebGLRenderTarget(8, 8, { type: HalfFloatType }); twin = new PerspectiveCamera(); twin.matrixAutoUpdate = twin.matrixWorldAutoUpdate = false; all.mfMirror.value = mirror.texture; fit();
+  };
+  const fit = () => { if (!film) return; const [w, h] = seenWide; film.size(w, h); mirror.setSize(Math.max(8, w >> 1), Math.max(8, h >> 1)); all.mfDots.value.set(w, h); };
+  // (The water shows the world itself, seen from as far under it as he is above: the canal while he is near it, else the sea.)
+  const mirrored = () => {
+    const sheet = sheets.find((one) => eye.y > one.at && (!one.over || (eye.x > one.over[0] && eye.z > one.over[1] && eye.x < one.over[2] && eye.z < one.over[3]))); if (!sheet) { all.mfFlat.value = -1e4; return; } const at = sheet.at, was = renderer.getRenderTarget(), own = all.eye.value.clone(), hidden = []; all.mfFlat.value = at; all.mfMirror.value = null;
+    flip.set(1, 0, 0, 0, 0, -1, 0, 2 * at, 0, 0, 1, 0, 0, 0, 0, 1); twin.matrixWorld.multiplyMatrices(flip, camera.matrixWorld); twin.matrixWorldInverse.copy(twin.matrixWorld).invert(); twin.projectionMatrix.copy(camera.projectionMatrix); twin.projectionMatrixInverse.copy(camera.projectionMatrixInverse); all.eye.value.y = 2 * at - own.y; all.mfOver.value = at + 0.02; sky.position.copy(all.eye.value);
+    for (const it of squares.values()) if (it.sea?.visible) { it.sea.visible = false; hidden.push(it.sea); } for (const row of Object.values(rows)) if (row.water && row.nets) for (const net of row.nets) if (net?.mesh.visible) { net.mesh.visible = false; hidden.push(net.mesh); }
+    renderer.setRenderTarget(mirror); renderer.clear(); renderer.render(scene, twin); renderer.setRenderTarget(was); for (const one of hidden) one.visible = true; all.mfMirror.value = mirror.texture; all.mfOver.value = -1e4; all.eye.value.copy(own); sky.position.copy(own);
+  };
+  const draw = () => { if (!film) { renderer.render(scene, camera); return; } far_.step(!far_.ready); mirrored(); film.render(camera, () => { renderer.clear(); renderer.render(scene, camera); }); };
   return {
-    say, land, renderer, scene, camera, light, all, moving, sea: land.sea, edge: 1e9, /** The sun's shadows are thrown anew with the next picture. */ shadows() { light.shadow.needsUpdate = true; }, settled, rows, lamps: [], solid: () => stops, /** How many squares he should already see things in, but nothing has come yet. */ waits: () => near.reduce((n, it) => n + (!it.rows && Math.hypot(it.x - eye.x, it.z - eye.z) < 3000 ? 1 : 0), 0),
+    say, land, renderer, scene, camera, light, all, moving, graphics, get high() { return Boolean(film); }, sea: land.sea, edge: 1e9, /** The sun's shadows are thrown anew with the next picture. */ shadows() { light.shadow.needsUpdate = true; }, settled, rows, lamps: [], solid: () => stops, /** How many squares he should already see things in, but nothing has come yet. */ waits: () => near.reduce((n, it) => n + (!it.rows && Math.hypot(it.x - eye.x, it.z - eye.z) < 3000 ? 1 : 0), 0),
     follow(x, z, now = false) { moment(); return shine(x, z, now); },
     /** How high he stands there: on what is paved or on stilts, else on the ground. */
     ground: (x, z, y = 0) => { const h = land.height(x, z); return land.besides(x, z) <= 0 && (y > -1.2 || h > -2.5) ? Math.max(0, h) : h; },
-    size(w, h, ratio) { renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); },
+    size(w, h, ratio) { renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); seenWide[0] = Math.round(w * ratio); seenWide[1] = Math.round(h * ratio); fit(); },
     /** Settles once all that is seen from here is there, and the graphics card has ready what it is drawn with. */
     async ready() { await skinned; await heavens?.ready; await settled(); await renderer.compileAsync(scene, camera); },
-    render() { renderer.info.reset(); moment(); if (fresh) shine(eye.x, eye.z, true); sky.position.copy(eye); renderer.render(scene, camera); const { calls, triangles } = renderer.info.render, { geometries: shapes, textures: pictures } = renderer.info.memory; return { calls, triangles, land: [...squares.values()].reduce((n, it) => n + (it.mesh?.visible ? it.g.index.count / 3 : 0), 0), shapes, pictures, squares: squares.size, cells: cells.size }; },
-    dispose() { gone = true; asker.dispose(); for (const it of squares.values()) it.g?.dispose(); for (const one of held) one.dispose(); if (!given) { renderer.dispose(); renderer.forceContextLoss(); } },
+    render() { renderer.info.reset(); moment(); if (fresh) shine(eye.x, eye.z, true); sky.position.copy(eye); draw(); const { calls, triangles } = renderer.info.render, { geometries: shapes, textures: pictures } = renderer.info.memory; return { calls, triangles, land: [...squares.values()].reduce((n, it) => n + (it.mesh?.visible ? it.g.index.count / 3 : 0), 0), shapes, pictures, squares: squares.size, cells: cells.size }; },
+    dispose() { gone = true; graphics("light"); asker.dispose(); for (const it of squares.values()) it.g?.dispose(); for (const one of held) one.dispose(); if (!given) { renderer.dispose(); renderer.forceContextLoss(); } },
   };
 };
 export { MANY };
