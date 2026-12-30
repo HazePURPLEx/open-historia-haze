@@ -58,3 +58,20 @@ Nearly all of the triangles saved are the lighter port (with pull request 71 alo
 
 - Not tried on a computer with a graphics card, nor in the Windows client. How long the dark screen lasts there isn't known. Here it lasted 45 to 70 seconds, with the processor doing the drawing.
 - The four real ports are our own space port in the style of each place, not copies of the real ones.
+
+## Going on: worlds/ports-ready-sooner (stands on this branch)
+
+Done:
+
+- The concrete and all that stands on it have a material each, which know only the kinds they draw (`port/apart.js`). In Windows' own compiler the port's material took 30 seconds; with `extra.uses` of pull request 96 it is two of about 3. The pictures are the same. Without 96 it works too, only without that half of the gain. 90 mends the bark and the empty city (9 seconds each).
+- Looks: snow on the land and wheel tracks on the road of a cold port, its mountains nearer; sand on the land of a dry one; a rainforest closes at the ground, Kourou's sea is nearer (`port/list.js`); the sea is no longer a white strip (`open/scene.js` ROUGH_SEA); doors, gates, windows, lamps, a ladder on the tower and the hall's ends; a number plate for each parked car (`walk/vehicles.js` `parked`); what looks down is lit by the land that is there (`walk/air.js` landLight).
+
+Next:
+
+1. Look at the launch site and at a port with three Freighters on foot and from above, mend what is weak.
+2. Fewer triangles in the car park (3.2 to 3.7 million in a picture with shadows).
+3. Merge 96 in a copy and time the materials again; compare pictures.
+4. Play it in the built game: choose a port, load in, get out, walk, take off, save and load with the ship at a port.
+5. An update notice or lines in the one of the ports, the full tests once, then the pull request. When pull request 71 and the others are in `try/editor`, merge it into 76 (`land/scene.js` and `notes.js` clash).
+
+Not tested yet: any of the above in the built game, a real graphics card, the Windows application.
