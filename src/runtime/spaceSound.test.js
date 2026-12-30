@@ -3,7 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { createSpaceSound, IN_TURN, MUSIC, ROUNDS } from "./spaceSound.js";
+import { ARMS, ARMS_CHARGE, createSpaceSound, IN_TURN, MUSIC, ROUNDS } from "./spaceSound.js";
 import { createMusicDirector } from "./ambientMusic.js";
 import { effectsVolumeOf } from "./vaultSounds.js";
 
@@ -22,7 +22,7 @@ const stand = ({ music = 0.25, effects = 1 } = {}) => {
 };
 
 test("every file it plays is there, and nothing is there that it doesn't play", () => {
-  const once = ["hyperdrive", "way-begins", "way-ends", "beam-opens", "bolt-1", "bolt-2", "bolt-3", "slug", "missile-1", "missile-2", "hit", "bump", "burst-1", "burst-2"];
+  const once = ["hyperdrive", "way-begins", "way-ends", "beam-opens", "bolt-1", "bolt-2", "bolt-3", "slug", "missile-1", "missile-2", "hit", "bump", "burst-1", "burst-2", ARMS_CHARGE, ...Object.values(ARMS).map(([name]) => name).filter((name) => name.startsWith("arms-"))];
   assert.deepEqual(fs.readdirSync(new URL("../../public/audio/space/", import.meta.url)).sort(), ["CREDITS.txt", ...[...Object.keys(MUSIC), ...Object.keys(ROUNDS), ...once].map((name) => `${name}.mp3`)].sort());
 });
 
@@ -80,3 +80,8 @@ test("the game's music goes out for space's and comes back after it; off or out 
 });
 
 test("the effects' volume is all of it until one is set", () => { assert.equal(effectsVolumeOf(""), 100); assert.equal(effectsVolumeOf("0"), 0); assert.equal(effectsVolumeOf("140"), 100); assert.equal(effectsVolumeOf("40"), 40); });
+
+test("the rail gun is heard to charge, and falls silent as it is let go", async () => {
+  const { sound, started } = stand(), flight = sound.flight(); flight.charge(0.1); flight.charge(0.4); await settle(); assert.deepEqual(started.map(({ name }) => name), [ARMS_CHARGE]); assert.equal(started[0].ends, undefined);
+  flight.charge(0); assert.ok(started[0].ends > 0); flight.arms("rail"); await settle(); assert.equal(started.at(-1).name, "arms-rail"); flight.arms("nothing of the kind"); await settle(); assert.equal(started.length, 2);
+});

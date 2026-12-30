@@ -136,6 +136,7 @@ import { effectsVolumeOf } from "../../runtime/vaultSounds.js";
 import { creditSiteOf } from "../../runtime/scenarioMusic.js";
 import { clearKeptMusic, keptMusicUsage } from "../../runtime/keptMusic.js";
 import { inSharedGame, sharedGameRole, subscribeSharedGameRole } from "../../multiplayer/client/sharedGameBridge.js";
+import { useTabInside } from "./tabInside.js";
 import {
     APP_UPDATE_MANUAL_CHECK_RESULT_EVENT,
     appUpdateCheckDescription,
@@ -604,6 +605,8 @@ const Toggle = ({ label, enabled, onToggle, disabled = false, inactive = "" }) =
     type="button"
     onClick={touch || disabled ? undefined : onToggle}
     disabled={disabled}
+    role="switch"
+    aria-checked={Boolean(enabled)}
     aria-label={label}
     style={{
         width: "2.75rem",
@@ -3096,6 +3099,7 @@ const SettingsWorkspace = ({
     // is stored, so they show on and stay put (mapSettings.js).
     const systemReducedMotion = useSystemReducedMotion();
     useWorkspaceMorph(cardRef, fromRect, closing);
+    useTabInside(cardRef);
 
     useEffect(() => {
         const priorOverflow = document?.body?.style?.overflow ?? "";

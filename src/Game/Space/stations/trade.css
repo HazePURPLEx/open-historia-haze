@@ -1,0 +1,55 @@
+/*! Open Historia — the market of a station (Trade.jsx). AGPL-3.0-or-later. */
+/* The colours and buttons are the Space screen's (space.css). It goes by the room it has: three columns in the window of a station, one on a card and on a phone. */
+.oh-station-panel[data-what=market] > aside { width: min(74rem, calc(100% - 4.5rem)); }
+.oh-trade { color: var(--ink); container-type: inline-size; }
+.oh-trade small { color: var(--soft); display: block; font-size: .84rem; font-weight: 600; }
+.oh-trade-top { border-bottom: 1px solid var(--line); display: grid; gap: 1.4rem; grid-template-columns: auto minmax(0, 1fr); padding: .3rem 0 .8rem; }
+.oh-trade-top b { font-size: 1.35rem; font-variant-numeric: tabular-nums; font-weight: 800; }
+.oh-trade-top > div:first-child b { color: #f0cd8b; }
+.oh-trade-top em { color: var(--soft); font-size: .84rem; font-style: normal; margin-left: .6rem; }
+.oh-trade-hold { background: rgba(244, 241, 234, .12); border-radius: 4px; display: block; height: .5rem; margin-top: .35rem; overflow: hidden; }
+.oh-trade-hold u { background: var(--gold); display: block; height: 100%; }
+.oh-trade ul { list-style: none; margin: .4rem 0 0; padding: 0; }
+.oh-trade section { padding-top: .9rem; }
+.oh-trade-row { align-items: center; background: transparent; border: 1px solid transparent; border-radius: 12px; color: var(--ink); cursor: pointer; display: grid; font: inherit; gap: .75rem; grid-template-columns: 3.1rem minmax(0, 1fr) auto; min-height: 3.7rem; padding: .3rem .7rem .3rem .4rem; text-align: left; width: 100%; }
+.oh-trade-row:hover { background: rgba(244, 241, 234, .06); }
+.oh-trade-row[aria-pressed=true] { background: rgba(214, 165, 75, .14); border-color: var(--gold); }
+.oh-trade-row:focus-visible, .oh-trade-many button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.oh-trade-row img { height: 3.1rem; object-fit: contain; width: 3.1rem; }
+.oh-trade-row b { display: block; font-size: 1rem; font-weight: 700; }
+.oh-trade-row i { color: var(--soft); display: block; font-size: .84rem; font-style: normal; }
+.oh-trade-row i[data-good] { color: #9fd3a4; }
+.oh-trade-row i[data-bad] { color: #f6a49b; }
+.oh-trade-price { font-variant-numeric: tabular-nums; text-align: right; }
+.oh-trade .oh-trade-deal > header { align-items: center; display: grid; gap: 1rem; grid-template-columns: 6.5rem minmax(0, 1fr); margin-bottom: .5rem; }
+.oh-trade-deal > header img { height: 6.5rem; object-fit: contain; width: 6.5rem; }
+.oh-trade-deal h3 { margin: 0; }
+.oh-trade-deal header p { color: var(--soft); font-size: .92rem; margin: .2rem 0 0; }
+.oh-trade-many { align-items: center; display: grid; gap: .6rem; grid-template-columns: 2.6rem minmax(0, 1fr) 2.6rem 4.6rem; padding: .5rem 0 .1rem; }
+.oh-trade-many button { background: rgba(244, 241, 234, .06); border: 1px solid rgba(244, 241, 234, .22); border-radius: 999px; color: var(--ink); cursor: pointer; font: inherit; font-size: 1.2rem; font-weight: 700; height: 2.6rem; line-height: 1; }
+.oh-trade-many button:disabled { cursor: default; opacity: .4; }
+.oh-trade-many input { accent-color: var(--gold); min-width: 0; width: 100%; }
+.oh-trade-many b { font-variant-numeric: tabular-nums; text-align: right; }
+.oh-trade-press { display: grid; gap: .6rem; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; }
+.oh-trade-press .oh-space-go span { display: block; font-size: .86rem; font-variant-numeric: tabular-nums; font-weight: 600; }
+.oh-trade .oh-trade-gain { color: #9fd3a4; font-weight: 600; margin: .6rem 0 0; }
+.oh-trade .oh-trade-gain[data-less] { color: #f6a49b; }
+.oh-space .oh-trade-change .oh-space-line input { text-align: right; width: 9rem; }
+.oh-trade .oh-space-go[data-quiet]:disabled { border-color: rgba(244, 241, 234, .2); color: rgba(244, 241, 234, .45); }
+.oh-trade-ways > div { background: rgba(0, 0, 0, .3); border: 1px solid rgba(244, 241, 234, .2); border-radius: 999px; display: grid; gap: .2rem; grid-template-columns: 1fr 1fr; padding: .2rem; }
+.oh-trade-ways button { background: transparent; border: 1px solid transparent; border-radius: 999px; color: var(--soft); cursor: pointer; font: inherit; font-size: .92rem; font-weight: 700; min-height: 2.4rem; }
+.oh-trade-ways button[aria-pressed=true] { background: rgba(214, 165, 75, .14); border-color: var(--gold); color: var(--ink); }
+.oh-trade-beside { display: none; }
+.oh-trade-under { border-bottom: 1px solid var(--line); margin-bottom: .4rem; padding: 0 .4rem .6rem; }
+.oh-space .oh-trade .oh-trade-deal { border-top: 0; }
+@container (min-width: 40rem) {
+  .oh-trade-lists { display: grid; gap: 1.4rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container (min-width: 58rem) {
+  .oh-trade-all { display: grid; gap: 1.6rem; grid-template-columns: minmax(0, 1fr) 22rem; }
+  .oh-trade-row[data-beside] { background: rgba(214, 165, 75, .14); border-color: var(--gold); }
+  .oh-trade-beside { display: block; }
+  .oh-trade-under { display: none; }
+  .oh-trade-side { align-self: start; background: rgba(244, 241, 234, .04); border: 1px solid var(--line); border-radius: 14px; margin-top: .3rem; padding: .3rem 1.1rem .4rem; position: sticky; top: 0; }
+}
+@media (max-width: 760px) { .oh-station .oh-station-panel.oh-space[data-what=market] > aside { height: auto; max-height: 92%; padding-top: 1rem; width: auto; } }

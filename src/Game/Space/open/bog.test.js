@@ -28,10 +28,18 @@ test("from high up no pool is left that the ground's points are too far apart fo
 });
 
 // --- The molten world: the same steps, with lava in them
-const along = (heat, fine = 1) => Array.from({ length: 4000 }, (_, n) => cracked(ripple, n * 7, 0, 0, fine, heat)), under = (rows) => rows.filter((up) => up < 0).length / rows.length;
+const along = (heat, fine = 1) => Array.from({ length: 4000 }, (_, n) => cracked(ripple, n * 7, 0, 0, fine, heat).up), under = (rows) => rows.filter((up) => up < 0).length / rows.length;
 test("its rivers are narrow between wide plates, and where its own map glows it is mostly lava", () => { assert.ok(under(along(0)) > 0.01 && under(along(0)) < 0.2, `${under(along(0))}`); assert.ok(under(along(1)) > 0.4, `${under(along(1))}`); });
 test("no river has a bed where the ground's points lie further apart than it is wide", () => { assert.equal(under(along(0, 40)), 0); assert.ok(under(along(0, 5)) > 0 && under(along(0, 5)) < under(along(0))); });
 test("every point of a molten world's ground knows where on the globe it is, to the centimetre", () => {
   const radius = 6371000, flat = { at: () => ({ high: 100, water: -1e9, hue: [0, 0, 0], patch: [0, 1] }), radius, plates: true }, made = makePiece(flat, "3/14/9000/300"); assert.equal(makePiece({ ...flat, plates: false }, "3/14/9000/300").near, null);
   for (const n of [0, 500, 1088]) { const at = [0, 1, 2].map((k) => made.from[n * 3 + k] + made.near[n * 3 + k]); assert.ok(at.every((v, k) => Number.isInteger(made.from[n * 3 + k]) && Math.abs((v / radius) * (radius + 100) - made.middle[k] - made.position[n * 3 + k]) < 0.01)); }
+});
+test("lava lies on the slope of the land, with no steps and no banks in it", () => {
+  const lava = { step: 5, dry: 0, deep: 1.6, lava: true };
+  for (const hump of [-3, 0, 4]) { let last = null; for (let h = -30; h < 30; h += 0.05) { const { high, water } = bogged(h, hump, lava); assert.equal(water, h); if (last !== null) assert.ok(Math.abs(high - last - 0.05) < 1e-9, `${h} ${hump}`); last = high; } }
+});
+test("how much a place lies in the dale of a wide river is the same from near and from far, and it goes over into the land softly", () => {
+  let last = null, most = 0; for (let n = 0; n < 6000; n += 1) { const one = cracked(ripple, n * 5, 0, 0, 1, 0.5).dale; for (const fine of [20, 80, 400]) assert.equal(cracked(ripple, n * 5, 0, 0, fine, 0.5).dale, one); if (last !== null) assert.ok(Math.abs(one - last) < 0.08, `${n}: ${last} ${one}`); last = one; most = Math.max(most, one); }
+  assert.ok(most > 0.9);
 });

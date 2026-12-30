@@ -92,3 +92,8 @@ test("the Advisor he has, a skip, his phone and the chronicle are told nothing o
   assert.deepEqual(replaceAdvisorThread(all, GALAXY_THREAD, []), chief);
 });
 test("it isn't there before his galaxy is open", () => { assert.equal(galaxyOpen({}), false); assert.equal(galaxyOpen(his(6, { colonies: [{ id: "c1", name: "Ares", place: "mars", since: "2028-01-01", people: 60000, plots: [] }] })), false); assert.equal(galaxyOpen(small()), true); });
+
+test("what a fleet brought home of the pirates' loot is not told to it", () => {
+  const brought = ". They brought home 3,400 cr for their goods and a rare rail gun", row = { on: "2034-02-20", what: "pirates", id: "sirius", says: `Your fleet took the pirates' base at Sirius. The roads are safe${brought}`, brought };
+  const text = sheetOf(his(6, { told: [row] }), HIM, DAY); assert.match(text, /took the pirates' base at Sirius\. The roads are safe/); assert.doesNotMatch(text, /brought home|rail gun/);
+});

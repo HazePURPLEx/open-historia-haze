@@ -68,8 +68,8 @@ const without = (world, ...keys) => withAge(world, ({ pirates }) => ({ pirates: 
 const row = (on, id, says, more = {}) => ({ on, what: "pirates", id, ...more, says });
 
 // Their base is taken: that is the end of them. (`by`: whoever did it, `fleet` the first of the fleets that were there; `burnt`: it was the Flare Hook, and no ship; `eaten`: the Maw, and it is told as what a weapon did.)
-export const taken = (world, player, day, { by, fleet = "", burnt = false, eaten = false }) => {
-  const { pirates } = ageOf(world), haul = haulOf(pirates.took), said = row(day, pirates.base, `${by} ${burnt ? "burned" : eaten ? "ate" : "took"} the pirates' base at ${starSaid(pirates.base)}, and ${poundsSaid(haul)} was in its stores. The roads are safe`, { ...(fleet ? { fleet } : {}), ...(eaten ? { what: "weaponat" } : {}) });
+export const taken = (world, player, day, { by, fleet = "", burnt = false, eaten = false, more = "" }) => {
+  const { pirates } = ageOf(world), haul = haulOf(pirates.took), said = row(day, pirates.base, `${by} ${burnt ? "burned" : eaten ? "ate" : "took"} the pirates' base at ${starSaid(pirates.base)}, and ${poundsSaid(haul)} was in its stores. The roads are safe${more}`, { ...(fleet ? { fleet } : {}), ...(eaten ? { what: "weaponat" } : {}), ...(more ? { brought: more } : {}) });
   const next = withMoneyIn(world, player, { amount: haul, text: `The pirates' stores, at ${starSaid(pirates.base)}`, date: day }).world;
   return { world: withLairs(withAge(next, (age) => ({ pirates: { quiet: monthAfter(day, DIALS.quiet), beaten: (pirates.beaten || 0) + 1 }, ...told(age, said) })), day), row: said };
 };
