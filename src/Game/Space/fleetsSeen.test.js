@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { fewOf } from "./ships/formation.js";
 import { drawOnGlobe, fleetsOnGlobe } from "./ships/overLand.js";
-import { fleetsIn } from "./spaceView.js";
+import { doingSaid, fleetsIn } from "./spaceView.js";
+import { fleetsOf } from "../../runtime/space/age/fleets.js";
 
 const DAY = "2030-01-01", ships = { cruiser: 5 };
 const world = { hisSpace: { on: DAY, age: { fleets: [
@@ -20,6 +21,14 @@ test("each fleet is where its orders have it that day, and says so", () => {
   // On the day it is due it stands at the end of its road.
   assert.equal(fleetsIn(world, "2030-01-04")[1].at, "mars");
   assert.equal(fewOf(ships).length, 3);
+});
+
+test("a fleet told to fight a country says that the war there has ended, once it has", () => {
+  const war = { id: "w", title: "Mine", status: "active", own: true, sideA: ["My army"], sideB: ["France"], startedDate: "2029-06-01", fight: { on: DAY } }, on = (wars) => ({ regionOwnershipOverrides: { a: "France" }, wars, hisSpace: { on: DAY, age: { fleets: [{ id: "fleet-1", name: "Red Sails", ships, at: "earth", order: { do: "fight", to: "France", on: "2029-06-01", war: true } }] } } }), says = (world) => doingSaid(world, fleetsOf(world)[0], DAY);
+  assert.equal(says(on([])), "Fighting France"); assert.equal(says(on([war])), "Fighting France");
+  assert.equal(says(on([{ ...war, status: "ended", endedDate: "2029-12-01" }])), "Over France, where the war has ended");
+  // (An older war that ended before he said so has nothing to do with it.)
+  assert.equal(says(on([{ ...war, status: "ended", endedDate: "2028-12-01" }])), "Fighting France");
 });
 
 test("at the pirates' star his warships take their base, and don't wait for him", () => {
