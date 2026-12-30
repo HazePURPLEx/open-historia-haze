@@ -92,3 +92,13 @@ Not tested yet: any of the above in the built game, a real graphics card, the Wi
 - Thick woods ended on one side, on any world: up to 9,000 far trees are drawn, and the first of the list were taken, in the order in which the squares had been worked out. Now all within 350 m are drawn and of those further off so many that it fits, evenly all round, each as much wider (`walk/strewn.js` evenly, with a test). As many triangles as before.
 - The woods round a port came some seconds after the ship stood there: `stand` set everything down, and the first picture counted the place anew and threw it away. It is counted before now (`land/scene.js` stand). It holds for every measured or level ground on which a ship is put down by the game.
 - The notice: `2027-01-space-ports-finished`.
+
+### Report: `worlds/ports-ready-sooner` into `try/editor`
+
+- **What it is:** mends and finishing of the space ports of the Earth, no new feature. Two materials that each know only what they draw; the land, sea, hall, tower and number plates; woods that close all round; the forest there from the first picture; the notice.
+- **Tests:** the full suite once, on the merge with 0.0.42: 18,337 tests, 26 failures, all of them on `try/editor` too (22 language packs, institution translations, the two of the rules' list, the line of the skip). After the merge with 0.0.43 (`24f5623a6`): the 244 of port, open, land, walk, notices, gradients and catalog pass.
+- **Windows' compiler:** all materials at Kourou about 11 s together, the longest 4.7 s; one alone took 30 s before.
+- **Played in the built game, on the merge with 0.0.42, in Chromium without a graphics card:** Kourou, Andøya, Baikonur, Cape Canaveral and the player's own port chosen by their numbers one after the other, landed at and left again; walked at Kourou and at the player's own; 33 to 38 s from the press until the ship stood there. Left the ship at the player's own port, closed the game, opened it again: it stands there.
+- **Not tested:** a real graphics card, the Windows application, the merge with 0.0.43 in the built game.
+- **Known, left as it is:** the first picture of a port counts its place three times while it loads (about a fifth of a second each here).
+- **Saves:** nothing new is saved.

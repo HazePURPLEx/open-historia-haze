@@ -15,6 +15,7 @@ import { createComet, createFarFight, createFlare } from "./rare.js";
 import { createMaw } from "./maw.js";
 import { createRingIce } from "./rings.js";
 import { createTraffic, createYard } from "./traffic.js";
+import { calmReady } from "../battle/models.js";
 import { createWeaver } from "./weaver.js";
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion(), NORTH = V(0, 1), BASE = import.meta.env?.BASE_URL || "/", clamp = (v, low = 0, high = 1) => Math.max(low, Math.min(high, v)), soft = (v) => { const t = clamp(v); return t * t * (3 - 2 * t); };
@@ -38,11 +39,12 @@ export const createWonders = ({ seen, design = () => null, calm = false, light =
   // Ships on their way round a world, each on a great circle of its own, high enough to be over the air. Most of the way the world hides them, so none of them comes from nowhere.
   const traffic = async (ball, drive, homes) => {
     await convoyReady(design()); const its = looksOfFleet(ROUND, design()), dice = sameDice(seedOf(ball.one.key) + 7), many = Math.min(light ? 8 : 16, 4 + 2 * homes), LOOK = [its.look.freighter, "liner", its.look.freighter, its.look.cruiser, its.look.freighter, its.look.scout], rows = Array.from({ length: many }, (_, n) => { const z = dice() * 1.4 - 0.7, a = dice() * 6.283, r = Math.sqrt(1 - z * z), axis = V(r * Math.cos(a), z, r * Math.sin(a)), from = level(axis); return { look: LOOK[n % LOOK.length], from, to: across(axis, from), high: ball.r + ball.low + 75 + 150 * dice(), quick: 14 + 10 * dice(), off: dice() * 6.283 }; });
+    await calmReady(Object.keys(its.how));
     return shipsBy(ball, drive, (seconds) => rows.map((one) => { const a = one.off + (seconds * one.quick) / one.high, up = one.from.clone().multiplyScalar(Math.cos(a)).addScaledVector(one.to, Math.sin(a)), front = one.from.clone().multiplyScalar(-Math.sin(a)).addScaledVector(one.to, Math.cos(a)); return { look: one.look, at: up.clone().multiplyScalar(one.high), front, up, burn: 0.7, mark: its.mark }; }), ["liner", ...Object.keys(its.how)], its.how);
   };
   // His own fleets that lie there: drawn up ahead of where he comes, a few of each.
   const fleet = async (ball, drive, all, how) => {
-    await convoyReady(design()); const its = looksOfFleet(DRAWN.filter((key) => all.some(({ ships }) => ships?.[key])), design()), mine = nearHim(ball, drive, how), high = Math.max(ball.r + ball.low + 60, Math.min(mine.length() + 14, ball.r * 1.5 + 200)), front = level(mine.normalize(), V(0, 0, -1).applyQuaternion(how.turn).applyQuaternion(drive.turned(ball, Q()).invert())), rows = [], side = across(front, mine);
+    await convoyReady(design()); const its = looksOfFleet(DRAWN.filter((key) => all.some(({ ships }) => ships?.[key])), design()), mine = nearHim(ball, drive, how), high = Math.max(ball.r + ball.low + 60, Math.min(mine.length() + 14, ball.r * 1.5 + 200)), front = level(mine.normalize(), V(0, 0, -1).applyQuaternion(how.turn).applyQuaternion(drive.turned(ball, Q()).invert())), rows = [], side = across(front, mine); await calmReady(Object.keys(its.how));
     all.slice(0, 4).forEach(({ ships }, f) => { const list = DRAWN.flatMap((key) => Array.from({ length: Math.min(MOST, ships?.[key] || 0) }, () => key)).slice(0, MOST); list.forEach((key, n) => { const row = Math.ceil(n / 2), part = n % 2 ? 1 : -1, at = mine.clone().multiplyScalar(high + 12 * (row % 3)).addScaledVector(front, 420 + f * 260 - row * 46).addScaledVector(side, 150 + f * 60 + part * row * 40); at.setLength(high + 12 * (row % 3)); rows.push({ look: its.look[key], at, up: at.clone().normalize() }); }); });
     return shipsBy(ball, drive, () => rows.map((one) => ({ look: one.look, at: one.at.clone(), front: level(one.up, front), up: one.up.clone(), burn: 0.25, mark: its.mark })), Object.keys(its.how), its.how);
   };
