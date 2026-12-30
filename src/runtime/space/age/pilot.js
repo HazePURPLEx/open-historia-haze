@@ -97,8 +97,10 @@ export const withLanding = (world, key, when, player = "") => {
   return withHim(world, { to: key, along: now ? now.with.map((one) => one.id) : [], stay: "open" }, when);
 };
 
-// Where his ship is, on the world he is at himself: as it was last written, or null.
-export const shipAt = (world, date) => { const at = flownShip(world) && ageOf(world).pilot.at; return at && at.place === fliesRound(world, date) ? (at.landed ? whereNow(at.place, at) : at) : null; };
+/** Where his ship was last written to be, on whichever world, or null: on the ground, it goes with the landing place it stands at (lands.js). */
+export const shipLeft = (world) => { const at = (flownShip(world) && ageOf(world).pilot.at) || null; return at?.landed ? whereNow(at.place, at) : at; };
+// The same on the world he is at himself, or null.
+export const shipAt = (world, date) => { const at = shipLeft(world); return at && at.place === fliesRound(world, date) ? at : null; };
 /** The world his ship is at, with him or not: "" while it is on its way. */
 export const shipIsAt = (world, date) => { const stays = shipStays(world); return stays && !shipWithHim(world, date) ? (stays.due <= date ? stays.place : "") : fliesRound(world, date); };
 // It is over a point of a world, or stands on it.
