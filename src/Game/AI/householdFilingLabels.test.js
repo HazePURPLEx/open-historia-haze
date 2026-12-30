@@ -40,3 +40,9 @@ test("the Advisor's steps take a labelled line as a record line, not a stray one
   assert.equal(fixed.lines.get(1).length, 3);
   assert.equal(fixed.stray.length, 0);
 });
+
+test("a colon after the tag, or the bars of a table round the line, leave it the record line it is", () => {
+  const line = "[CHARACTER] item add | name: Red bicycle | price: 300";
+  for (const said of [line.replace("]", "]:"), line.replace("[CHARACTER]", "**[CHARACTER]:**"), `| ${line} |`]) assert.equal(unlabelRecordLines(said).replace(/\*/g, ""), line, said);
+  for (const same of [line, "[NIGHT LOG]\n2023-05-04 | London", "She said: [laughing]: no", "| Item | Price |", "```\n[CHARACTER]: item add | name: X\n```"]) assert.equal(unlabelRecordLines(same), same);
+});

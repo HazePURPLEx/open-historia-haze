@@ -1,6 +1,6 @@
 // Run: node --test js/page/others.test.js
 import { usualOf } from "../../../runtime/rules/numbers.js";
-import test from "node:test"; import assert from "node:assert/strict"; import { blankPose } from "../move/pose.js"; import { givenBack, recast, addOne, asKept, bringBack, bringFront, everybody, fitMove, idsOf, inRoom, joinedBy, moveOf, poseKept, poseOf, putWith, reframe, someoneInFront, standIns, takeOut } from "./others.js"; import { soundScene } from "./scene.js";
+import test from "node:test"; import assert from "node:assert/strict"; import { blankPose } from "../move/pose.js"; import { givenBack, recast, addOne, asKept, bringBack, bringFront, everybody, fitMove, idsOf, inRoom, joinedBy, moveOf, poseKept, poseOf, putWith, reframe, someoneInFront, standIns, takeOut, notKept } from "./others.js"; import { soundScene } from "./scene.js";
 const scene = () => soundScene({ name: "A", place: "living", people: {}, moves: [{ name: "One", poses: [blankPose(), blankPose()] }] }), near = (a, b, e = 1e-6) => assert.ok(Math.hypot(...a.map((v, i) => v - b[i])) < e, `${a} ${b}`);
 test("up to six, each where there is room, and nobody else is changed", () => {
   const s = scene(), was = JSON.stringify(s.people); let n = 2; while (addOne(s, n % 2 ? "him" : "her", { name: `N${n}` }, blankPose())) n += 1; assert.equal(n, usualOf("m-cast")); assert.equal(everybody(s).length, usualOf("m-cast")); assert.equal(JSON.stringify(s.people), was);
@@ -50,4 +50,7 @@ test("whoever is in the game's scene takes the places, and one kept keeps its ow
   assert.equal(givenBack(s, lent).people.her.name, "Sophie"); assert.equal(s.people.her.name, "Priya"); s.people.her.look.hair = "curls"; assert.equal(givenBack(s, lent).people.her.look.hair, "curls");
   const all = scene(); recast(all, here, blankPose()); assert.deepEqual(everybody(all).filter((o) => o.w === "her").map((o) => o.p.name), ["Priya", "Ana"]);
   const bed = scene(); bed.covers = { up: .5 }; bed.people.her.look = { wear: { top: "none" } }; recast(bed, here, blankPose(), undefined, { more: false }); assert.equal(bed.people.her.look.wear.top, "none"); assert.equal(bed.people.her.clothes.top, "tee"); assert.equal(here.her[0].look.wear.top, "tee");
+});
+test("Save keeps somebody of the game who was never kept, though nothing was changed; whoever is kept already is left alone", () => {
+  const kept = { a: { what: { face: "x" } }, b: { what: {} } }, get = (id) => kept[id]; assert.equal(notKept({ npc: "Ann" }, get), true); assert.equal(notKept({ npc: "Ann", id: "gone" }, get), true); assert.equal(notKept({ npc: "Ann", id: "b" }, get), true); assert.equal(notKept({ npc: "Ann", id: "a" }, get), false); assert.equal(notKept({ name: "Only made here" }, get), false);
 });

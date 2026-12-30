@@ -185,7 +185,7 @@ const NoticePages = ({ updates = [], onClose }) => {
       role="dialog"
       style={{
         alignItems: "center",
-        background: "rgba(4, 6, 9, 0.84)",
+        background: "rgba(4, 6, 9, 0.94)",
         boxSizing: "border-box",
         display: "flex",
         inset: 0,
