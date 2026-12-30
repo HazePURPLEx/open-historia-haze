@@ -69,6 +69,21 @@ const NEW_UPDATES = [
       },
     ],
   },
+  // Space/open/tiles.js `was`, open/bog.js, open/height.js `dale`, walk/lava.js `melt`.
+  {
+    id: "2027-01-same-land",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Planets keep their shape as you fly closer",
+      items: [
+        "Venus and other worlds of lava: the rivers and lakes you see from above are the same ones down on the ground. No more ridges rise out of them.",
+        "Lava looks right from far and near: smooth and bright from high up, with drifting sheets of dark crust lower down, and plates with glowing cracks when you stand beside it.",
+        "On all planets hills, cracks and rocks no longer pop up in front of you on the way down. What is too small to see from high up grows in slowly, and so does the light on it.",
+        "Tall spikes of ice and slate, and rock towers in canyons, can be seen from much further off.",
+      ],
+    }],
+  },
   // scripts/scenarios/testing-mode.mjs
   {
     id: "2027-01-testing-mode",
@@ -82,6 +97,221 @@ const NEW_UPDATES = [
         "You have met every alien people already, so you can fly to all of their worlds.",
       ],
     }],
+  },
+  // Reports 346 and 347: GameUI/tabInside.js, settings.jsx Toggle.
+  {
+    id: "2027-01-settings-by-keyboard",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Settings by keyboard",
+      items: [
+        "Tab stays inside Settings now. It used to go on to the buttons of the game behind it, and could open the Phone or your own page.",
+        "A screen reader is told whether each switch in Settings is on or off.",
+      ],
+    }],
+  },
+  // Game/Space/fly/battle: gas.js, debris.js, fire.js, models.js.
+  {
+    id: "2027-01-battles-look-real",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Battles in space look real",
+      items: [
+        "A shot is a sharp bolt with fire bursting out of the gun, and it lights up the hull beside it.",
+        "A shield flashes where it is hit: thin waves and small lightning run over it from there.",
+        "Hits leave burnt holes in large ships, right where they struck. They glow, then cool.",
+        "An exploding ship burns in several places, throws burning pieces and leaves smoke that thins away.",
+        "Wrecks show their decks and rooms inside, and plates and frames drift round them for a while.",
+        "Missiles are real missiles now, with a flame and a trail.",
+      ],
+    }],
+  },
+  // Game/GameUI/evening/eveningMoves.js, SceneMaker/js/stage/shot.js
+  {
+    id: "2027-01-an-evening-looks-like-one",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "An evening looks like an evening",
+      items: [
+        "Whoever you spend the evening with stands, talks and moves like somebody who is there: they turn to you, shift their weight, and their hands rest on something.",
+        "Lamps light the room now, and what is behind the two of you is a little out of focus.",
+        "The camera comes nearer, follows whoever gets up, and cuts nobody's head off.",
+        "Friends who are there too sit down with you if there is a free seat, and no longer stand in front of you.",
+      ],
+    }],
+  },
+  // The cards on the map of space: Space/near/ (cardPlace.js, NearCard.jsx), Space/Fleets.jsx
+  {
+    id: "2026-12-cards-you-can-move",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Move and stretch the cards in Space",
+      items: [
+        "Take a card on the map of space by its name and put it where you like. Drag one of its two lower corners to make it larger or smaller.",
+        "The next card opens where you left the last one, as large as you made it. The arrow at its top puts it back.",
+        "Opened, a card is wide and low now, with what is on it side by side, instead of one long column. The line at its top folds it away.",
+        "A fleet’s card shows every order once, with a picture. What its ships can’t do is one small line under them.",
+        "On a phone, what you press on a fleet’s card opens right under it, and the card can be folded from anywhere on it.",
+      ],
+    }],
+  },
+  // Game/Space/fly/shots.js
+  {
+    id: "2027-01-shots-from-the-guns",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Shots come out of the guns",
+        items: [
+          "Every shot leaves the gun you see on your ship. Shots used to begin behind the ship, or in the air ahead of it.",
+          "They fly to where your ring points, also in a sharp turn and at full speed low over the ground.",
+          "This goes for every ship and every design of your own, over a world, in space and in a fight.",
+          "The Splinter's beam can be seen over the ground too, from its open blades to where it burns.",
+          "What drifts where a pirate ship broke up comes aboard at full speed too. With few pictures a second it could hang beside your ship for ever.",
+        ],
+      },
+    ],
+  },
+  // electron/strayKeys.cjs, electron/lastRun.cjs
+  {
+    id: "2027-01-the-window-stays",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "The game no longer closes while you fly",
+      items: [
+        "On Windows, pressing Ctrl together with W, the key that flies you forward, closed the whole game at once. It no longer does.",
+        "Ctrl with R no longer loads the game again in the middle of a fight, and Ctrl with M no longer puts the window away.",
+        "If the game ever ends all by itself, its log says so the next time you start it, with what you were doing and how much memory was in use.",
+      ],
+    }],
+  },
+  // Space/walk/scene.js (goesBy), walk/green.js (manyWide), walk/shops.js, SpaceMap.jsx (useShows), zoom/landsOn.js
+  {
+    id: "2026-12-colonies-run-easily",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Colonies and the Space map run more easily",
+      items: [
+        "In your colonies, walking about asks far less of your computer: what stands round you is no longer set out again for every other picture, only when you have gone somewhere.",
+        "Trees, bushes and the insides of shops behind your back are left out until you turn round.",
+        "Over a world on the Space map, its colonies and borders are worked out when they change, not for every picture.",
+        "On the world of the lost machines, and on the map of the Earth while time runs with the seasons shown, your computer has less to do, too.",
+        "Everything looks as it did.",
+      ],
+    }],
+  },
+  // Reports 326 and 327: libraryBar.jsx handleSave, ScenarioStartingConditions.jsx, runtime/gameDates.js canKeepGameDate.
+  {
+    id: "2027-01-real-days-only",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Editing a game's date",
+      items: [
+        "A day that isn't on the calendar, such as 31 February, is no longer saved. The editor tells you, and the game keeps its old date. Before, play began on another day.",
+        "In your own life's game, the box with your name in it says Who you play. It said Player Country.",
+      ],
+    }],
+  },
+  // The way into a harbour went by the plain wheel's shape, so that a ship flew through the fins of the Liss.
+  {
+    id: "2027-01-docking-round-the-station",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Your ship docks round the station, not through it",
+        items: [
+          "Your ship now finds a free way round a station and in through the open harbour, from wherever you start.",
+          "The stations of every people are solid just as you see them: fins, spokes, rings and towers. Nobody flies through them any more, however fast.",
+          "While you fly close to a station or dock, the view stays on your side of its walls.",
+        ],
+      },
+    ],
+  },
+  // Game/Space/fly/battle/crates.js, Loot.jsx; runtime/space/age/loot.js
+  {
+    id: "2027-01-pirates-drop-loot",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Pirates leave loot behind",
+        items: [
+          "When a pirate ship breaks up near you it can leave containers behind. Each has a small light. Fly close to one and it comes aboard.",
+          "Inside are goods, a strongbox with credits, or a weapon or armor for your ship. A bigger ship leaves more, and a flagship always leaves a weapon or armor.",
+          "Weapons and armor come in grades from common to fabled. A card shows what each one does beside what your ship carries now.",
+          "Their base holds the largest haul. Win there and it drifts in front of you.",
+          "When your hold is full you choose what to keep and what to leave.",
+          "Fleets of yours that beat pirates without you bring a share home.",
+        ],
+      },
+    ],
+  },
+  // Weapons and armor for the ship he flies himself (runtime/space/age/gear.js, Game/Space/fly/arsenal; docs/integration/worlds/ship-weapons.md).
+  {
+    id: "2027-01-arm-your-ship",
+    kind: "major",
+    date: "2026-12-30",
+    banners: [{
+      theme: "hardPoints",
+      scene: "weapons",
+      title: "Seven weapons for your ship",
+      lead: "Fit up to three of them beside your ship's own gun. In a battle, X or the wheel changes between them, and F or the right button fires. On a phone they have buttons of their own.",
+      sections: [
+        { heading: "Rail gun", icon: "swords", picture: "rail", items: ["Hold to charge, let go to fire. It goes through every ship in its line."] },
+        { heading: "Swarm missiles", icon: "swords", picture: "swarm", items: ["Hold to mark up to eight ships, let go, and each gets a missile."] },
+        { heading: "Scatter gun", icon: "swords", picture: "scatter", items: ["Sixteen hot pellets at once. Terrible close up, useless from afar."] },
+        { heading: "Mines", icon: "swords", picture: "mines", items: ["You drop them behind you, and they go after whoever comes near. Five can be out at once."] },
+        { heading: "Engine breaker", icon: "swords", picture: "breaker", items: ["Lightning that leaps from ship to ship, eats their shields and shuts engines and guns down for five seconds."] },
+        { heading: "Torpedo", icon: "swords", picture: "torpedo", items: ["One slow, heavy torpedo with a very large blast, for the largest ships."] },
+        { heading: "Gravity well", icon: "swords", picture: "well", items: ["It drags every ship near it into one heap for three seconds, then bursts."] },
+      ],
+    }, {
+      theme: "hardPoints",
+      scene: "armor",
+      title: "Armor for its hull",
+      lead: "One armor at a time, and you can change it whenever you like. Your weapons and armor are on the card of your own ship, under Fleets. How many weapons fit, and how many mines can be out, is on the Rules & AI page, where you can change it.",
+      sections: [
+        { heading: "Plate armor", icon: "wall", picture: "plate", items: ["Half as much hull again. Your ship turns a little slower."] },
+        { heading: "Charged armor", icon: "wall", picture: "charged", items: ["Half as much shield again."] },
+        { heading: "Mirror armor", icon: "wall", picture: "mirror", items: ["Beams do half the harm."] },
+        { heading: "Layered armor", icon: "wall", picture: "layered", items: ["Missiles, heavy shells and blasts do a third less."] },
+        { heading: "Mending armor", icon: "wall", picture: "mending", items: ["Your hull mends itself between hits."] },
+      ],
+      items: [
+        "What most of them are",
+        "A fifth stronger",
+        "Almost half as strong again, and quicker to load",
+        "Nearly twice as strong. Three in a hundred are like this",
+      ],
+      button: "To your ship",
+    }],
+  },
+  // Game/Space/stations/Trade.jsx; runtime/space/age/goods.js, credits.js, buying.js
+  {
+    id: "2027-01-markets-in-space",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Buy cheap, fly far, sell dear",
+        items: [
+          "The market on a space station has a new window, with fourteen new goods: ores, ice, crystal, helium-3, medicine, electronics and more, each with its picture.",
+          "Every station sells what comes from near it and pays well for what it lacks. The market tells you where else they pay well for a thing.",
+          "Prices move as you trade: what you buy gets dearer there, what you sell gets cheaper, and it wears off with time.",
+          "Markets use credits. You can change money into credits and back at any market, at the same rate both ways.",
+          "Your ship carries 20 loads. The market shows how many you have on board and what you paid for them.",
+        ],
+      },
+    ],
   },
   // Game/Space/fly/found.js LIVED, battle/models.js
   {

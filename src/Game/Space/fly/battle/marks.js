@@ -9,14 +9,14 @@ export const lengthOf = (metres) => (metres < 995 ? `${Math.round(metres / 10) *
 
 const corners = (pen, x, y, r, tint, wide) => { const k = Math.max(0.5, 1 - 16 / r); pen.strokeStyle = tint; pen.lineWidth = wide; pen.beginPath(); for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { pen.moveTo(x + a * r, y + b * r * k); pen.lineTo(x + a * r, y + b * r); pen.lineTo(x + a * r * k, y + b * r); } pen.stroke(); };
 const bar = (pen, x, y, wide, much, tint) => { pen.fillStyle = "rgb(0 0 0 / 60%)"; pen.fillRect(x - wide / 2 - 1, y - 1, wide + 2, 5); pen.fillStyle = tint; pen.fillRect(x - wide / 2, y, wide * Math.max(0, much), 3); };
-const written = (pen, said, x, y, tint) => { const wide = pen.measureText(said).width; pen.fillStyle = "rgb(8 12 16 / 72%)"; pen.beginPath(); pen.roundRect(x - wide / 2 - 6, y - 15, wide + 12, 21, 5); pen.fill(); pen.fillStyle = tint; pen.fillText(said, x, y); };
+export const written = (pen, said, x, y, tint) => { const wide = pen.measureText(said).width; pen.fillStyle = "rgb(8 12 16 / 72%)"; pen.beginPath(); pen.roundRect(x - wide / 2 - 6, y - 15, wide + 12, 21, 5); pen.fill(); pen.fillStyle = tint; pen.fillText(said, x, y); };
 // (Towards what is out of the picture: on an oval round the middle, clear of the panels in the corners.)
-const arrow = (pen, [x, y], said, tint, w, h) => { const far = Math.hypot(x, y) || 1, dx = x / far, dy = y / far, px = w / 2 + dx * w * 0.3, py = h / 2 + dy * h * 0.33; pen.fillStyle = tint; pen.beginPath(); pen.moveTo(px + dx * 12, py + dy * 12); pen.lineTo(px - dy * 8 - dx * 4, py + dx * 8 - dy * 4); pen.lineTo(px + dy * 8 - dx * 4, py - dx * 8 - dy * 4); pen.fill(); written(pen, said, px - dx * 34, py - dy * 24 + 5, tint); };
+export const arrow = (pen, [x, y], said, tint, w, h) => { const far = Math.hypot(x, y) || 1, dx = x / far, dy = y / far, px = w / 2 + dx * w * 0.3, py = h / 2 + dy * h * 0.33; pen.fillStyle = tint; pen.beginPath(); pen.moveTo(px + dx * 12, py + dy * 12); pen.lineTo(px - dy * 8 - dx * 4, py + dx * 8 - dy * 4); pen.lineTo(px + dy * 8 - dx * 4, py - dx * 8 - dy * 4); pen.fill(); written(pen, said, px - dx * 34, py - dy * 24 + 5, tint); };
 /** Wipes it, and sets the letters. */
 export const clearMarks = (pen, w, h, large = 14) => { pen.clearRect(0, 0, w, h); pen.font = `600 ${large}px Figtree, system-ui, sans-serif`; pen.textAlign = "center"; };
 
-/** While he flies. `slug`: his gun is one that takes a moment to load again; `calm`: nothing blinks; `behind`: how it is said that somebody is behind him. */
-export const markFlying = (pen, told, { pointer, w, h, slug = false, calm = false, behind = "" }) => {
+/** While he flies. `slug`: his gun is one that takes a moment to load again; `arms`: his fitted weapons (../arsenal/inBattle.js weaponsTold); `calm`: nothing blinks; `behind`: how it is said that somebody is behind him. */
+export const markFlying = (pen, told, { pointer, w, h, slug = false, arms = null, calm = false, behind = "" }) => {
   const { marks, ready } = told; drawGauges(pen, told, { w, h, calm });
   const foes = marks.filter((one) => one.foe && !one.leaves), near = new Set(foes.filter((one) => !one.big).sort((a, b) => a.far - b.far).slice(0, 8).map((one) => one.id)); let aimed = null, chosen = null;
   for (const one of marks) {
@@ -34,6 +34,9 @@ export const markFlying = (pen, told, { pointer, w, h, slug = false, calm = fals
   const goal = marks.find((one) => one.chosen); if (goal && !seen(goal)) arrow(pen, goal.to, `${KINDS[goal.kind].name}, ${lengthOf(goal.far)}`, GOLD, w, h);
   drawThreats(pen, told, { w, h }); drawHits(pen, told, { w, h }); drawBehind(pen, told, { w, h, said: behind });
   const x = ((pointer.x + 1) / 2) * w, y = ((1 - pointer.y) / 2) * h, on = marks.some((one) => one.aimed), ring = () => { pen.beginPath(); pen.arc(x, y, 11, 0, Math.PI * 2); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { pen.moveTo(x + a * 11, y + b * 11); pen.lineTo(x + a * 17, y + b * 17); } pen.stroke(); }; pen.strokeStyle = "rgb(0 0 0 / 55%)"; pen.lineWidth = 4; ring(); pen.strokeStyle = on ? GOLD : INK; pen.lineWidth = 1.75; ring(); pen.fillStyle = on ? GOLD : INK; pen.beginPath(); pen.arc(x, y, 1.75, 0, Math.PI * 2); pen.fill();
+  // (Whoever has a missile of the swarm coming: a turned square round it; and how far the rail gun is charged, round the pointer.)
+  if (arms?.marks.length) for (const one of marks) { if (!one.front || !arms.marks.includes(one.id)) continue; const r = Math.min(120, Math.max(16, one.wide * 1.3)); pen.strokeStyle = GOLD; pen.lineWidth = 2; pen.beginPath(); pen.moveTo(one.x, one.y - r); pen.lineTo(one.x + r, one.y); pen.lineTo(one.x, one.y + r); pen.lineTo(one.x - r, one.y); pen.closePath(); pen.stroke(); }
+  if (arms?.charge > 0) { pen.strokeStyle = arms.charge >= 1 ? GOLD : "#8fbfff"; pen.lineWidth = 3; pen.beginPath(); pen.arc(x, y, 29, -Math.PI / 2, -Math.PI / 2 + arms.charge * Math.PI * 2); pen.stroke(); }
   if (slug && ready < 1) { pen.strokeStyle = "#8fbfff"; pen.lineWidth = 3; pen.beginPath(); pen.arc(x, y, 23, -Math.PI / 2, -Math.PI / 2 + ready * Math.PI * 2); pen.stroke(); }
 };
 /** From above. `picked`: the ids of those he has picked; `box`: { x, y, to } while he drags one. */
@@ -47,4 +50,15 @@ export const markAbove = (pen, { marks, you }, { picked, box }) => {
   }
   if (you && !you.down) { pen.fillStyle = INK; pen.beginPath(); pen.arc(you.at.x, you.at.y, 6, 0, 7); pen.fill(); pen.fillText("You", you.at.x, you.at.y + 22); }
   if (box) { pen.strokeStyle = GOLD; pen.lineWidth = 1; pen.strokeRect(Math.min(box.x, box.to.x), Math.min(box.y, box.to.y), Math.abs(box.to.x - box.x), Math.abs(box.to.y - box.y)); }
+};
+// What drifts about for him to take (crates.js): each a small sign in the colour of its light. Only the nearest has its name written, or the one he points at (`pointer`); once the fight is over (`won`) the way to the nearest is shown where he can't see it.
+const NEAR = 900, POINTED = 46;
+export const markLoot = (pen, { loot }, { w, h, pointer, won = false }) => {
+  const near = [...loot].sort((a, b) => a.far - b.far), first = near.find((one) => !one.waits) || near[0], inside = (one) => one.front && one.x > 0 && one.x < w && one.y > 0 && one.y < h, px = ((pointer.x + 1) / 2) * w, py = ((1 - pointer.y) / 2) * h, off = (one) => Math.hypot(one.x - px, one.y - py);
+  const seen = near.filter(inside), at = seen.filter((one) => off(one) < Math.max(POINTED, one.r * one.scale)).sort((a, b) => off(a) - off(b))[0], named = at || (first && (won || first.far < NEAR) ? first : null);
+  for (const one of seen.reverse()) {
+    const r = Math.max(7, Math.min(60, one.r * one.scale * 1.25)); pen.strokeStyle = one.tint; pen.globalAlpha = one.waits ? 0.5 : 1; pen.lineWidth = one === named ? 2 : 1.25; pen.beginPath(); pen.moveTo(one.x, one.y - r); pen.lineTo(one.x + r, one.y); pen.lineTo(one.x, one.y + r); pen.lineTo(one.x - r, one.y); pen.closePath(); pen.stroke();
+    if (one === named) written(pen, `${one.said}, ${lengthOf(one.far)}`, one.x, one.y + r + 20, one.tint); pen.globalAlpha = 1;
+  }
+  if (won && first && !inside(first)) arrow(pen, first.to, `${first.said}, ${lengthOf(first.far)}`, first.tint, w, h);
 };

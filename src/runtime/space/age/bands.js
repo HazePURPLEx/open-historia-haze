@@ -24,6 +24,7 @@ import { fliesRound, flownShip, withOwnTrip } from "./pilot.js";
 import { haulOf, taken } from "./pirates.js";
 import { isArmed, warshipsAt } from "./raids.js";
 import { withLairs } from "./lairs.js";
+import { shareSaid } from "./loot.js";
 import { ageOf, told, withAge } from "./record.js";
 import { coloniesOf } from "./standing.js";
 import { starNamed, worldsRound } from "./stars.js";
@@ -80,12 +81,12 @@ export const withFought = (world, player, { fight, result, ship = "" }, date) =>
   if (won && kind === "base") {
     // (What was in their stores is paid by whoever ends them; the battle's own row keeps it beside what was left of the ships, so that both can be told as one sum.)
     const stores = haulOf(ageOf(world)[key].took), battle = stores ? { ...done.row, stores } : done.row, noted = stores ? withAge(done.world, ({ battles }) => ({ battles: battles.map((one) => (one.id === battle.id ? battle : one)) })) : done.world;
-    const end = (key === "pirates" ? taken : takenFar)(noted, player, date, { by, fleet: fight.fleets[0] || "" }); return { ...end, battle, wakes: done.wakes, won };
+    const end = (key === "pirates" ? taken : takenFar)(noted, player, date, { by, fleet: fight.fleets[0] || "", more: shareSaid(done.row.share) }); return { ...end, battle, wakes: done.wakes, won };
   }
   const now = ageOf(world)[key], fresh = now.hurt && diffGameDays(now.hurt.on, date) < ruleNumber(world, "b-hurt") * 30.4 ? now.hurt.worth : 0, finds = won && !now.found, out = kind === "raid";
   const says = won ? `${by} beat the pirates at ${fight.at}, and the load is safe${finds ? `. It is known now where they live: at ${starSaid(now.base)}` : ""}` : out ? `${by} lost to the pirates at ${fight.at}. The load got away while they fought` : `${by} lost to the pirates at their base, at ${fight.at}${fight.fleets.length ? ". They try again once their ships are mended" : ""}`;
   const next = setBand(done.world, key, { ...(worth ? { hurt: { on: date, worth: fresh + worth } } : {}), ...(out ? { meet: null, ...(key === "pirates" ? { next: null, got: null } : {}) } : {}), ...(finds ? { found: date } : {}), ...(won ? { turned: null } : {}) });
-  const row = { on: date, what: "battle", id: done.row.id, place: fight.place, says }; return { world: withLairs(withAge(next, (age) => told(age, row)), date), row, battle: done.row, wakes: done.wakes, won };
+  const row = { on: date, what: "battle", id: done.row.id, place: fight.place, says: `${says}${shareSaid(done.row.share)}` }; return { world: withLairs(withAge(next, (age) => told(age, row)), date), row, battle: done.row, wakes: done.wakes, won };
 };
 /** His warships at their star, or where he sent them against a raid, on a day nobody waits for: the same with no hand of his in it, or null where there is no battle. */
 export const foughtBySum = (world, player, key, kind, day) => {

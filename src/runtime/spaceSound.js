@@ -19,6 +19,9 @@ export const ROUNDS = Object.freeze({ "black-hole": 24, way: 5.01889, beam: 2.22
 // How loud each kind is beside the others, at full volume.
 const LOUD = Object.freeze({ music: 0.7, hole: 0.5, jump: 0.45, engine: 0.35, guns: 0.4 });
 // Whose engine one sounds like that has none of its own.
+// The weapons fitted beside a ship's own gun (Game/Space/fly/arsenal/fire.js), by what it tells of them: [its file, how loud beside a gun]. The rail gun's charging is ARMS_CHARGE, for as long as it charges.
+export const ARMS = Object.freeze({ rail: ["arms-rail", 1.1], scatter: ["arms-scatter", 0.9], marked: ["arms-mark", 0.6], swarm: ["missile-1", 0.5], popped: ["burst-1", 0.45], dropped: ["arms-mine", 0.9], mined: ["burst-2", 1.1], sparked: ["arms-spark", 0.9], leapt: ["arms-leap", 1.2], fizzled: ["hit", 0.6], torpedo: ["arms-torpedo", 1], dud: ["bump", 0.6], wrecked: ["arms-wreck", 1.5], seeded: ["slug", 0.7], opened: ["arms-well", 1.2], closed: ["arms-shut", 1.4] });
+export const ARMS_CHARGE = "arms-charge";
 const LIKE = Object.freeze({ orionis: "bastion" });
 const clamp = (v) => Math.max(0, Math.min(1, v)), FAR = 150, HITS_APART = 0.06, AHEAD = 8, WATCH_MS = 1000, WAY_MS = 1500;
 const either = (name, many) => `${name}-${1 + Math.floor(Math.random() * many)}`;
@@ -93,7 +96,9 @@ export const createSpaceSound = ({ makeContext, fetchBytes, read, timers = { set
     jump: () => once("hyperdrive", LOUD.jump),
     // A ship he flies. `set` with every picture: { ship, burn (0 to 1.2, as flight.js has it), beam (it is on), way (he is between two worlds) }. The rest once each, as they happen: `far` in the lengths of flight.js, `side` from -1 (left) to 1.
     flight: () => {
-      let key = "", flying = null, full = null, beam = null, lit = false, going = null, last = 0; const road = lasting("way", LOUD.jump), out = () => { flying?.set(0); full?.set(0); beam?.set(0); road.set(0); timers.clear(going); going = null; };
+      let key = "", flying = null, full = null, beam = null, lit = false, going = null, last = 0, charging = null; const road = lasting("way", LOUD.jump), out = () => { flying?.set(0); full?.set(0); beam?.set(0); road.set(0); timers.clear(going); going = null; charge(0); };
+      // (Let go of too soon, it falls silent at once.)
+      const charge = (much) => { if (much > 0 && !charging) { if (read().effects <= 0 || !ready()) return; const mine = (charging = { one: null }); void file(ARMS_CHARGE).then((buffer) => { if (charging === mine && !hidden) mine.one = start(ARMS_CHARGE, buffer, desks.effects, { level: LOUD.guns * 0.8 }); }).catch(() => {}); } else if (!(much > 0) && charging) { if (charging.one) stop(charging.one, ctx.currentTime, 0.08); charging = null; } };
       return {
         set: ({ ship: asked, burn = 0, beam: on = false, way = false }) => {
           const ship = `${asked}-flying` in ROUNDS ? asked : LIKE[asked] || "kestrel"; // (A ship with no engine of its own here has the small one's.)
@@ -103,6 +108,7 @@ export const createSpaceSound = ({ makeContext, fetchBytes, read, timers = { set
         },
         // (Thirteen bolts a second lie over each other: each is quieter, so that together they are as loud as another gun.)
         shot: (what, { side = 0, far = 0 } = {}) => once(what === "bolt" ? either("bolt", 3) : what === "missile" ? either("missile", 2) : "slug", LOUD.guns * (what === "bolt" ? 0.45 : 1), { side, far }),
+        arms: (what, { side = 0, far = 0 } = {}) => { if (ARMS[what]) once(ARMS[what][0], LOUD.guns * ARMS[what][1], { side, far }); }, charge,
         hit: ({ side = 0, far = 0 } = {}) => { const now = ctx?.currentTime ?? 0; if (now - last < HITS_APART) return; last = now; once("hit", LOUD.guns, { side, far }); },
         blast: ({ side = 0, far = 0 } = {}) => once("burst-1", LOUD.guns * 0.8, { side, far }), burst: ({ side = 0, far = 0 } = {}) => once("burst-2", LOUD.guns, { side, far }), bump: () => once("bump", LOUD.guns), stop: out,
       };
