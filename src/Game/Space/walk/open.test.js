@@ -23,3 +23,7 @@ test("every sky can be drawn: its bodies are up, its suns have a size, and it is
   }
 });
 test("the Earth hangs over the Moon, a giant over its moon, and two suns where there are two", () => { assert.equal(heavensOf("moon", DEAD).bodies[0].skin, "earth"); assert.equal(heavensOf("jupiter", DEAD).bodies[0].skin, "jupiter"); assert.equal(heavensOf("p:alpha-centauri:3", DEAD).suns.length, 2); assert.ok(STARS.flatMap(({ key }) => worldsRound(key)).filter((one) => one.kind === "giant" && ringsOver(one.key)).length > 5); });
+test("no two landing places have the same stones and trees, and one of them always its own", () => {
+  const of = (seed) => { const one = createStrewn({ height, bars: GREEN, sea: -40, seed }); one.work(0, 0); return new Map(["big", "middle", "trees"].map((key) => [key, new Set(one.fields[key].round(0, 0).map(({ x, z }) => `${x.toFixed(2)} ${z.toFixed(2)}`))])); }, first = of(1234), again = of(1234), other = of(20011);
+  for (const [key, all] of first) { assert.ok(all.size > 0, key); assert.deepEqual([...all], [...again.get(key)]); assert.equal([...all].filter((one) => other.get(key).has(one)).length, 0, key); }
+});
