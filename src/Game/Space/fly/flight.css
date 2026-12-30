@@ -58,6 +58,8 @@ button.oh-flight-keys:is(:hover, :focus-visible) { opacity: 1; }
 .oh-flight-ask { display: grid; gap: .9rem; left: 50%; max-width: 26rem; top: 50%; transform: translate(-50%, -50%); width: calc(100vw - 2rem); }
 .oh-flight-ask button { background: var(--gold); border: 0; border-radius: 12px; color: #14181d; cursor: pointer; font: 700 1rem Figtree, system-ui, sans-serif; min-height: 2.75rem; }
 .oh-flight-met { max-height: calc(100vh - 2rem); max-width: 34rem; overflow-y: auto; }
+/* (In a low window the picture is smaller, so that what he can do stays in view below the words.) */
+@media (max-height: 36rem) { .oh-flight-met > :first-child { justify-self: center; width: min(100%, 70vh); } }
 .oh-flight-met h2 { font-size: 1.35rem; font-weight: 800; }
 .oh-flight-met p { line-height: 1.5; }
 .oh-flight-met nav { display: flex; flex-wrap: wrap; gap: .5rem; }

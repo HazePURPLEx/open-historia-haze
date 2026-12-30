@@ -26,7 +26,7 @@ function Met({ world, date, id, onGo, onPage, onClose }) {
     <nav>
       {way && <button type="button" onClick={() => onGo(home, placeName(home))}>Fly to <span data-no-translate="">{placeName(home)}</span></button>}
       <button type="button" data-quiet={way ? "" : undefined} onClick={onClose}>Fly on</button>
-      <button type="button" data-quiet="" onClick={() => onPage(young ? "life" : "peoples")}>Read about them</button>
+      <button type="button" data-quiet="" onClick={() => onPage(young ? "life" : "peoples", id)}>Read about them</button>
     </nav>
   </div>;
 }
@@ -37,5 +37,5 @@ export function Meetings({ shows, onOpen, onGo, onPage }) {
   const { date } = useTime(), world = useSyncExternalStore(onWorld, worldNow, worldNow), was = useRef(world), [met, setMet] = useState([]), id = (shows && met[0]) || "", next = () => setMet((all) => all.slice(1));
   useEffect(() => { if (was.current === world) return; const more = metBetween(was.current, world); was.current = world; if (more.length) setMet((all) => [...all, ...more]); }, [world]);
   useEffect(() => { if (!id) return undefined; onOpen(() => () => setMet((all) => all.slice(1))); holdTime(); return () => { onOpen(null); goOn(); }; }, [id, onOpen]);
-  return id ? <Met key={id} id={id} world={world} date={date} onGo={(place, name) => { next(); onGo(place, name); }} onPage={(page) => { next(); onPage(page); }} onClose={next} /> : null;
+  return id ? <Met key={id} id={id} world={world} date={date} onGo={(place, name) => { next(); onGo(place, name); }} onPage={(page, who) => { next(); onPage(page, who); }} onClose={next} /> : null;
 }
