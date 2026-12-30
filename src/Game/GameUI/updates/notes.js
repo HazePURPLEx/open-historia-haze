@@ -53,6 +53,21 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Game/Space/fly/battle/models.js createHulls, battle.js flyShots
+  {
+    id: "2027-01-lighter-battles",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Lighter battles in space",
+        items: [
+          "The largest battles ask far less of your graphics card: ships behind you, and shades that fall nowhere near you, are no longer worked out.",
+          "With hundreds of shots in the air a battle takes about half the work it did. How it looks and how it ends stay the same.",
+        ],
+      },
+    ],
+  },
   // Game/Space/zoom/zoomView.js roomFor, watches
   {
     id: "2027-01-a-world-breaks-in-full-view",
