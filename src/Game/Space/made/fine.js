@@ -1,10 +1,10 @@
 /*! Open Historia — made worlds: what the high graphics add to every material © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Pieces of shader that only stand in a program while `FINE` is set (scene.js `graphics("high")`): the shade of far towers, the light of all lamps in the streets, the light and
 // the reflections of what stands around, polished stone, metal, water, and rooms behind the windows. With low graphics none of it is compiled. film.js makes colours of the light.
-import { Matrix4, ShaderChunk, ShaderMaterial, Vector2, Vector4 } from "three";
+import { Matrix4, ShaderChunk, ShaderMaterial, Vector2, Vector3, Vector4 } from "three";
 
 /** What these pieces ask for, beside what every world has: far.js, gleam.js and scene.js fill it in. */
-export const fineOf = () => ({ mfShade: { value: null }, mfInto: { value: new Matrix4() }, mfCity: { value: null }, mfMirror: { value: null }, mfDots: { value: new Vector2(1, 1) }, mfSun: { value: 1 }, mfOver: { value: -1e4 }, mfFlat: { value: -1e4 }, mfPool: { value: null }, mfPoolAt: { value: new Vector4(0, 0, 0, 0) } });
+export const fineOf = () => ({ mfShade: { value: null }, mfInto: { value: new Matrix4() }, mfCity: { value: null }, mfMirror: { value: null }, mfDots: { value: new Vector2(1, 1) }, mfSun: { value: 1 }, mfBelow: { value: new Vector3() }, mfOver: { value: -1e4 }, mfFlat: { value: -1e4 }, mfPool: { value: null }, mfPoolAt: { value: new Vector4(0, 0, 0, 0) } });
 export const FINE_HEAD = `
 #ifdef FINE
 uniform highp sampler2DShadow mfShade;uniform mat4 mfInto;uniform highp samplerCube mfCity;uniform sampler2D mfPool;uniform vec4 mfPoolAt;uniform float mfSun,mfOver;float mfLit=1.;
@@ -55,13 +55,15 @@ else if(kind!=3.&&kind!=5.&&kind!=8.){vec3 s=sheen(N,look,F0_,clamp(rough_,.06,.
 /** What far.js draws the whole city with, for reflections: as plain as it can be. */
 export const farLook = (all, { set, turned, put, air }) => new ShaderMaterial({
   side: 2, uniforms: all, vertexShader: `${set}attribute vec3 dye;attribute vec4 stuff;varying vec3 vAt,vDye,vN;varying vec4 vStuff;varying float vWide;uniform float seconds,wind;void main(){vec3 transformed=position,n=normal;${turned}n=normalize(n/vec3(sizes.x,sizes.y,sizes.x));vN=vec3(ca_*n.x-sa_*n.z,n.y,sa_*n.x+ca_*n.z);${put}vAt=transformed;vDye=dye*dye*(stuff.x>2.5?dyes.rgb:vec3(1.));vStuff=vec4(stuff.xyz,dyes.w);vWide=sizes.x;gl_Position=projectionMatrix*viewMatrix*vec4(vAt,1.);}`,
-  fragmentShader: `precision highp float;varying vec3 vAt,vDye,vN;varying vec4 vStuff;varying float vWide;uniform float mfOver,mfSun;uniform highp sampler2DShadow mfShade;uniform mat4 mfInto;${air}
+  fragmentShader: `precision highp float;varying vec3 vAt,vDye,vN;varying vec4 vStuff;varying float vWide;uniform float mfOver,mfSun;uniform vec3 mfBelow;uniform highp sampler2DShadow mfShade;uniform mat4 mfInto;${air}
   void main(){if(vAt.y<mfOver)discard;vec3 look=normalize(vAt-eye),N=normalize(vN);if(dot(N,look)>0.)N=-N;float kind=floor(vStuff.x+.5),s_=floor(vStuff.z+.5);if(s_>2.5)s_=1.;vec3 p=(mfInto*vec4(vAt+N*2.5,1.)).xyz;float lit=p.x<.01||p.y<.01||p.x>.99||p.y>.99?1.:texture(mfShade,p);
-  vec3 light=sunlit*mfSun*max(dot(N,toSun),0.)*lit*.3183+mix(milk*.5*(1.-lamps*.8)+rim*.12,mix(rim,top,.35),N.y*.5+.5)*.62,c=vDye*light,r=reflect(look,N);r.y=abs(r.y);vec3 glass=skyAt(r)*(.10+.75*pow(1.-abs(dot(N,look)),3.))+vec3(.02,.10,.11)*light+sunlit*pow(max(dot(r,toSun),0.),90.)*lit*2.;
+  vec3 light=sunlit*mfSun*max(dot(N,toSun),0.)*lit*.3183+mix(mfBelow*.5*(1.-lamps*.8)+rim*.12,mix(rim,top,.35),N.y*.5+.5)*.62,c=vDye*light,r=reflect(look,N);r.y=abs(r.y);vec3 glass=skyAt(r)*(.10+.75*pow(1.-abs(dot(N,look)),3.))+vec3(.02,.10,.11)*light+sunlit*pow(max(dot(r,toSun),0.),90.)*lit*2.;
   if(kind==10.){float x=vStuff.y*vWide/6.,y=vAt.y/4.4,open_=s_<.5?smoothstep(.40,.52,texture2D(grain,vec2(vStuff.y*.11+vStuff.w*3.7,vAt.y*.0016+vStuff.w)).r+.10*sin(vAt.y*.021+vStuff.w*40.)):s_==2.?0.:1.;float px=fwidth(y),band=mix(smoothstep(.1,.25,fract(y)),s_<.5?.62:.86,smoothstep(.2,.6,px)),n=fract(sin(dot(floor(vec2(x,y)),vec2(12.9898,78.233))+vStuff.w*91.)*43758.5),nf=fract(sin(floor(y)*3.17+vStuff.w*57.)*917.3);glass+=lamps*vec3(1.,.72,.42)*mix(step(1.-(.07+.50*step(.84,nf)),n)*.55,.08,smoothstep(.4,1.5,max(px,fwidth(x))));c=mix(c,glass,open_*band);}else if(kind==1.)c=mix(glass,vDye*light,.25);else if(kind==11.||kind==2.)c=vDye*mix(1.4,5.,lamps);else if(kind==15.)c=vDye*(skyAt(r)*.8+sunlit*mfSun*pow(max(dot(r,toSun),0.),14.)*lit*.5);
   gl_FragColor=vec4(hazed(c,vAt)*thick.z,1.);}`,
 });
 /** The same, only how far from the sun. */
 export const farDepth = (all, { set, turned, put }) => new ShaderMaterial({ side: 2, uniforms: all, vertexShader: `${set}attribute vec4 stuff;uniform float seconds,wind;void main(){vec3 transformed=position;${turned}${put}gl_Position=projectionMatrix*viewMatrix*vec4(transformed,1.);}`, fragmentShader: "void main(){gl_FragColor=vec4(1.);}" });
+/** The land itself, only how far from the sun: hills throw their shade over the plain. It bends as look.js landLook does. */
+export const hillDepth = (all) => new ShaderMaterial({ side: 2, uniforms: { eye: all.eye }, vertexShader: "attribute float low;attribute float level;uniform vec3 eye;void main(){vec3 at=position+modelMatrix[3].xyz;float s=64.*exp2(level),d=distance(at,eye);gl_Position=projectionMatrix*viewMatrix*vec4(at.x,mix(position.y,low,smoothstep(s*1.4,s*2.05,d))+modelMatrix[3].y,at.z,1.);}", fragmentShader: "void main(){gl_FragColor=vec4(1.);}" });
 /** What lies under all of it, to the horizon, in a reflection: the sea, or the ground's own colour. */
 export const belowLook = (all, air, ground) => new ShaderMaterial({ side: 2, uniforms: { ...all, ground: { value: ground } }, vertexShader: "varying vec3 vAt;void main(){vAt=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(vAt,1.);}", fragmentShader: `precision highp float;varying vec3 vAt;uniform vec3 ground;${air}void main(){vec3 v=normalize(vAt-eye);float f=.03+.97*pow(1.-abs(v.y),5.);vec3 c=mix(ground,skyAt(vec3(v.x,abs(v.y),v.z)),min(f,.8));gl_FragColor=vec4(hazed(c,vAt)*thick.z,1.);}` });

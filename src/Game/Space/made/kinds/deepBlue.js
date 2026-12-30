@@ -1,0 +1,18 @@
+/*! Open Historia — made worlds: a deep blue sea © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// Water with no floor, and the last tops of drowned mountains: steep islands with green heads, tall stacks far out, long swell, and a wind that never had land to stop it.
+import { settled, skyOf, traces } from "./parts.js";
+
+export default (p) => {
+  const wind = p.span(0, 360), rock = p.pick([["#6a604e", "#a0927a", "#4c463a"], ["#7a6450", "#b89a7c", "#574636"], ["#5c5c58", "#94908a", "#403f3e"]]), [leafA, leafB] = p.pick([["#40562e", "#8c944c"], ["#365640", "#789468"]]), say = {
+    name: "Deep blue", seed: p.seed, base: -26, skins: ["gravel", "grass", "rock", "sand"], sea: { at: 0, colour: "#1c4f86", drink: [0.34, 0.11, 0.045], foam: "#ffffff" },
+    sky: skyOf(p, { high: [24, 38], strong: 4.9, far: 9000, haze: "#cfdfe8", top: "#2c68a8", ripples: 1, clouds: { many: 30, high: [800, 1700], wide: [500, 2000], tall: 0.42 }, shade: ["#a8c8e6", "#7a8478", 1.1] }),
+    land: [{ shape: "rolling", high: 9, wide: 700 }, { shape: "islands", every: p.span(640, 860), wide: [130, 290], high: [70, 190], chance: 0.7 }, { shape: "stacks", every: p.span(240, 340), wide: [22, 60], high: [44, 150], chance: 0.55 }, { shape: "rolling", high: 0.7, wide: 11, turns: 3 }],
+    ground: [{ skin: "gravel", colours: [rock[0], rock[1]], wide: 40 }, { skin: "sand", colours: ["#b8a888", "#d8ccb0"], below: [2.2, 0.8], much: 0.7 }, { skin: "gravel", colours: ["#3a4a4c", "#5a6a66"], below: [-1, -4], much: 0.8 }, { skin: "grass", colours: ["#56682f", "#98984e"], above: [2.6, 5], flat: [0.44, 0.24], patch: [60, 0.30, 0.44] }, { skin: "grass", colours: ["#7a7838", "#b0a45c"], above: [10, 24], flat: [0.44, 0.24], patch: [120, 0.52, 0.64], much: 0.7 }, { skin: "rock", colours: [rock[2], rock[1]], steep: [0.26, 0.42], strata: 8 }, { skin: "rock", colours: ["#2c3230", "#4a524a"], steep: [0.2, 0.34], below: [2.4, 0.9], much: 0.85 }],
+    dyes: { leaf: [leafA, leafB], grass: ["#5c6a32", "#a8a458"], bark: ["#5c4c3e", "#947e68"], flower: ["#f2eee0", "#e8c858", "#d8785a"], weed: ["#2c4a34", "#6a8a4c"] }, grows: [
+      { net: "tall", shape: "umbrella", kinds: 2, every: 15, above: [4, 190], level: 0.7, patch: [90, 0.50, 0.62], size: [0.6, 1.2], sink: 0.02, chance: 0.6 }, { net: "tall", shape: "crag", kinds: 3, every: 19, above: [-5, 190], level: 0.8, patch: [90, 0.44, 0.58], size: [0.6, 4], sink: 0.35, tints: rock, chance: 0.6 },
+      { net: "mid", shape: "bush", every: 5, above: [2.6, 190], level: 0.9, patch: [34, 0.46, 0.60], size: [0.5, 1.4], chance: 0.8 }, { net: "mid", shape: "weed", every: 4, above: [-7, -1.2], patch: [34, 0.46, 0.60], size: [0.7, 1.5] }, { net: "mid", shape: "block", kinds: 3, every: 5, above: [-1, 190], level: 0.9, patch: [36, 0.44, 0.58], size: [0.14, 0.8], sink: 0.3, tints: rock, chance: 0.65 },
+      { net: "low", shape: "grass", every: 0.8, above: [2.6, 190], level: 0.9, patch: [24, 0.32, 0.44], size: [0.6, 1.2] }, { net: "low", shape: "flower", every: 2.4, above: [2.8, 190], level: 0.8, patch: [14, 0.52, 0.62], size: [0.7, 1.2] }, { net: "low", shape: "pebble", kinds: 2, every: 1.2, above: [-0.6, 5], patch: [12, 0.40, 0.56], size: [0.04, 0.17], sink: 0.2, tints: [...rock, "#cfc4ac"], chance: 0.7 },
+    ],
+  };
+  return settled(say, p, [{ shape: "arch0", near: [90, 190], size: [26, 38], level: 0.9, over: -9, under: 3, sink: 0.08, tint: rock[1], broad: true, foot: 0.85, feet: [[-0.80, 0, 0.20], [0.80, 0, 0.20]] }, { shape: "needle0", near: [90, 200], size: [26, 44], level: 0.9, over: -12, under: 4, sink: 0.06, tint: rock[0], part: 50 }, { shape: "umbrella0", near: [16, 40], size: [1.1, 1.5], level: 0.6, over: 2.4, sink: 0.02, room: 4, part: 90 }, ...traces(p, rock[1])], { over: 48 });
+};

@@ -1,0 +1,34 @@
+/*! Open Historia — the page to try the empty made worlds on: pick one, walk, look from the air © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// Not part of the game. wildBuild.mjs puts it, its worker, the descriptions and their pictures into one file.
+import { createMade } from "../../../src/Game/Space/made/scene.js";
+import { inSteps } from "../../../src/Game/Space/fly/pace.js";
+import { createWalker, EYE } from "../../../src/Game/Space/walk/walker.js";
+
+const $ = (id) => document.getElementById(id), KEYS = { KeyW: "ahead", ArrowUp: "ahead", KeyS: "back", ArrowDown: "back", KeyA: "left", ArrowLeft: "left", KeyD: "right", ArrowRight: "right", ShiftLeft: "fast", ShiftRight: "fast", Space: "jump" }, held = {}, ratio = Math.min(window.devicePixelRatio || 1, 1.5);
+const worker = () => new Worker(URL.createObjectURL(new Blob([window.WORKER], { type: "text/javascript" }))); let hands = worker; try { worker().terminate(); } catch { hands = null; }
+const skins = new Blob([Uint8Array.from(atob(window.SKINS), (c) => c.charCodeAt(0))], { type: "image/webp" });
+let it = null, walker = null, fly = null, frame = 0, before = 0, busy = false, now_ = [0, 0], spent = 0; const took = [];
+const size = () => it?.size(window.innerWidth, window.innerHeight, ratio);
+const look = () => { const { me } = walker, c = it.camera, at = fly || { x: me.x, y: me.y + EYE + Math.sin(me.steps * 4.4) * 0.016 * Math.min(1, Math.hypot(me.vx, me.vz)), z: me.z }, level = Math.cos(me.up); c.position.set(at.x, at.y, at.z); c.lookAt(at.x + Math.sin(me.turn) * level, at.y + Math.sin(me.up), at.z - Math.cos(me.turn) * level); it.follow(at.x, at.z); };
+const turn = (now) => {
+  frame = requestAnimationFrame(turn); const real = Math.min(0.5, (now - before) / 1000); before = now; if (!it) return; const t0 = performance.now(); it.all.seconds.value += real;
+  if (fly) { const { me } = walker, s = (held.fast ? 260 : 55) * real, f = (held.ahead ? 1 : 0) - (held.back ? 1 : 0), r = (held.right ? 1 : 0) - (held.left ? 1 : 0), level = Math.cos(me.up); fly.x += (Math.sin(me.turn) * level * f + Math.cos(me.turn) * r) * s; fly.z += (-Math.cos(me.turn) * level * f + Math.sin(me.turn) * r) * s; fly.y += (Math.sin(me.up) * f + (held.jump ? 0.7 : 0)) * s; fly.y = Math.max(Math.max(it.sea, it.land.height(fly.x, fly.z)) + 2, Math.min(1500, fly.y)); } else inSteps(real, (dt) => walker.step(dt, held));
+  look(); const told = it.render(); spent += performance.now() - t0; took.push(now); while (took.length > 1 && now - took[0] > 1000) took.shift(); if (now - (turn.said || 0) > 500) { let most = 0; for (let n = 1; n < took.length; n += 1) most = Math.max(most, took[n] - took[n - 1]); $("told").textContent = `${took.length - 1} pictures a second, longest ${Math.round(most)} ms, ${(told.triangles / 1e6).toFixed(1)} million triangles`; turn.said = now; }
+};
+const shut = () => { cancelAnimationFrame(frame); it?.dispose(); it = null; const old = $("c"), next = old.cloneNode(); old.replaceWith(next); };
+/** To the `n`-th planet of the `k`-th kind. */
+const go = async (k, n) => {
+  if (busy) return; busy = true; const { worlds } = window.KINDS[k], say = worlds[n], from = performance.now(); now_ = [k, n]; $("name").textContent = say.title; $("kind").textContent = `${window.KINDS[k].kind}, planet ${n + 1} of ${worlds.length} on this page`; $("wait").hidden = false; $("list").hidden = true; $("play").hidden = true; await new Promise((ok) => { setTimeout(ok, 60); });
+  shut(); it = createMade({ canvas: $("c"), say, worker: hands, skins }); size(); const { x, z, turn: way } = say.start; walker = createWalker({ x, z, turn: way, solid: it.solid(), ground: it.ground, sea: it.sea, ...(say.pull ? { gravity: say.pull } : {}) }); walker.me.up = 0.06; fly = null; $("fly").textContent = "Look from the air"; look(); await it.ready(); look(); it.render();
+  $("play").hidden = false; $("wait").hidden = true; $("loaded").textContent = `${say.title}: ready in ${((performance.now() - from) / 1000).toFixed(1)} s`; $("next").hidden = worlds.length < 2; before = performance.now(); frame = requestAnimationFrame(turn); busy = false;
+};
+const back = () => { if (busy) return; document.exitPointerLock?.(); $("play").hidden = true; $("list").hidden = false; shut(); };
+window.KINDS.forEach((one, k) => { const b = document.createElement("button"), i = document.createElement("img"), s = document.createElement("span"); i.src = one.seen; i.alt = ""; s.textContent = one.kind; b.append(i, s); b.onclick = () => go(k, 0); $("kinds").append(b); });
+$("back").onclick = back; $("next").onclick = () => { $("next").blur(); go(now_[0], (now_[1] + 1) % window.KINDS[now_[0]].worlds.length); };
+$("fly").onclick = () => { fly = fly ? null : { x: walker.me.x, y: walker.me.y + 60, z: walker.me.z }; if (!fly) { const c = it.camera.position; Object.assign(walker.me, { x: c.x, z: c.z, y: it.ground(c.x, c.z), air: false }); } $("fly").textContent = fly ? "Walk here" : "Look from the air"; $("fly").blur(); };
+window.addEventListener("keydown", (e) => { if ($("play").hidden) return; if (e.code === "KeyF" && !busy && it) $("fly").click(); const k = KEYS[e.code]; if (k) { held[k] = true; e.preventDefault(); } }); window.addEventListener("keyup", (e) => { const k = KEYS[e.code]; if (k) held[k] = false; }); window.addEventListener("blur", () => { for (const k of Object.keys(held)) held[k] = false; }); window.addEventListener("resize", size);
+// Turning: the mouse or a finger drawn over the picture; on a phone the left part walks.
+const fingers = new Map(); $("play").addEventListener("pointerdown", (e) => { if (e.target.closest("button")) return; const walks = e.pointerType !== "mouse" && e.clientX < window.innerWidth * 0.4; fingers.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, walks }); if (e.pointerType === "mouse") Promise.resolve($("play").requestPointerLock?.()).catch(() => {}); });
+window.addEventListener("pointermove", (e) => { if (!walker) return; const f = fingers.get(e.pointerId); if (document.pointerLockElement === $("play")) { walker.look(e.movementX * 0.0022, -e.movementY * 0.0022); return; } if (!f) return; if (f.walks) { const dx = e.clientX - f.x0, dy = e.clientY - f.y0; Object.assign(held, { ahead: dy < -14, back: dy > 14, left: dx < -22, right: dx > 22, fast: dy < -70 }); } else walker.look(-(e.clientX - f.x) * 0.005, (e.clientY - f.y) * 0.005); f.x = e.clientX; f.y = e.clientY; });
+for (const kind of ["pointerup", "pointercancel"]) window.addEventListener(kind, (e) => { if (fingers.get(e.pointerId)?.walks) Object.assign(held, { ahead: false, back: false, left: false, right: false, fast: false }); fingers.delete(e.pointerId); });
+window.trial = { get it() { return it; }, get walker() { return walker; }, held, go, back, spent: () => { const v = spent; spent = 0; return v; } };
