@@ -24,6 +24,7 @@ import { PLACE_FEED_MAX_TRENDS } from "../../runtime/placeFeed.js";
 import { AIR_ROLES, OPERATION_APPROACHES, WAR_ROOM_ORDERS, WAR_ROOM_STANCES } from "../../runtime/fronts/constants.js";
 import { FRONT_ORDERS_FIELD } from "./nativeFrontLedger.js";
 import { answerInShape } from "./answerShape.js";
+import { dateWritten } from "../../runtime/storyDate.js";
 import { SEAT_ADVICE_ANSWER_SCHEMA, SEAT_ADVICE_FIELD } from "./seatAdvice.js";
 import { PARTY_ROLES } from "../../runtime/politics.js";
 import { POLITICAL_SYSTEM_TYPES } from "../../runtime/politicalActors.js";
@@ -6284,7 +6285,7 @@ const normalizeOwnShape = (taskKey, value) => {
   if (taskKey === "rostraFeed") {
     // A post's words as a list of lines (DeepSeek, 2026-12-18: "$.posts[1].text must be string; received array", a second
     // request each time): the lines, one under another.
-    const joined = (posts) => (Array.isArray(posts) ? posts.map((post) => (isPlainRecord(post) && Array.isArray(post.text) ? { ...post, text: post.text.map((line) => String(line ?? "")).join("\n") } : post)) : posts);
+    const joined = (posts) => (Array.isArray(posts) ? posts.map((post) => (typeof post?.date === "string" && dateWritten(post.date) ? { ...post, date: dateWritten(post.date) } : post)).map((post) => (isPlainRecord(post) && Array.isArray(post.text) ? { ...post, text: post.text.map((line) => String(line ?? "")).join("\n") } : post)) : posts);
     if (Array.isArray(value)) return { posts: joined(value) };
     if (isPlainRecord(value) && !Array.isArray(value.posts) && Array.isArray(value.socialPosts)) return { posts: joined(value.socialPosts) };
     return isPlainRecord(value) ? { ...value, ...(Array.isArray(value.posts) ? { posts: joined(value.posts) } : {}), ...(Array.isArray(value.managerPosts) ? { managerPosts: joined(value.managerPosts) } : {}) } : value;

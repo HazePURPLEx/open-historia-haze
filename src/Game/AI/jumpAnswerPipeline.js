@@ -9,7 +9,9 @@ import { reshelveJumpAnswer } from "./jumpAnswerShelves.js";
 import { completeFixedJumpMetadata } from "./timelineDates.js";
 import { placesAsWritten } from "./eventPlaces.js";
 import { decodeTaskFixedCompositions } from "./customStatsAssessment.js";
+import { isCanonicalGameDate, isGameDate } from "../../runtime/gameDates.js";
 import { plainLine } from "../../runtime/recordLine.js";
+import { dateWritten } from "../../runtime/storyDate.js";
 
 export const prepareJumpAnswer = (taskKey, value, {fixedJumpWindow=null,customTurnRows=null,statSheetDefinition=null}={}) => {
   // A single slip in how a part is written ("Others" for others, one name where a list was asked, lines as a list) cost
@@ -18,6 +20,10 @@ export const prepareJumpAnswer = (taskKey, value, {fixedJumpWindow=null,customTu
   const shaped=inShape(normalizeGameplayPayload(taskKey,inShape(structuredClone(value))));
   // Nothing said is nothing written: the fixed jump's own metadata, below.
   for(const field of ["stopDate","summary"])if(shaped?.[field]===null)delete shaped[field];
+  // "20 July 2023" for 2023-07-20: a day that couldn't be read was made the period's last, and every later event's with it.
+  for(const event of Array.isArray(shaped?.events)&&(!fixedJumpWindow||isGameDate(fixedJumpWindow.originDate))?shaped.events:[]){
+    if(typeof event?.date==="string"&&!isCanonicalGameDate(event.date))event.date=dateWritten(event.date)||event.date;
+  }
   // One line of his records that is no line costs that line, not all of them. (A law may come as a record.)
   const unread=[];
   for(const key of PLAYER_RECORD_LIST_KEYS){

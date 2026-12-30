@@ -49,3 +49,8 @@ test("his records' lines come without what set them off, as text or as a list", 
   assert.equal(whole({}, { characterUpdates: "- night | with: Ann Bell\n**away** | date: 2023-05-09 | where: Paris" }).answer.characterUpdates, "night | with: Ann Bell\naway | date: 2023-05-09 | where: Paris");
   assert.deepEqual(whole({}, { characterUpdates: ["| night | with: Ann Bell |"] }).answer.characterUpdates, ["night | with: Ann Bell"]);
 });
+
+test("a day written out in words is that day", () => {
+  for (const date of ["4 May 2023", "Thursday 4 May 2023", "May 4th, 2023", "2023/05/04", "2023-05-04T09:00:00Z"]) assert.equal(whole({ date }).event.date, "2023-05-04", date);
+  for (const date of ["04/05/2023", "in May", "4 May 218 BC"]) assert.equal(read({ date }).event.date, date);
+});
