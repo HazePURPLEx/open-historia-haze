@@ -18,7 +18,7 @@
 // read off that ship's own row and off age.battles; nothing here fights. Every number is on the Rules & AI page (rules/numbers.js SPACE_JOBS). Nothing is told to the
 // AI. Pure.
 import { withMoneyIn } from "../purse.js";
-import { addGameDays } from "../../gameDates.js";
+import { addGameDays, diffGameDays } from "../../gameDates.js";
 import { ruleHolds, ruleNumber } from "../../rules/numbers.js";
 import { drugById, drugWord } from "../../taking.js";
 import { lineStage, starAt, withMore } from "./economy.js";
@@ -56,7 +56,7 @@ const isOver = ({ state }) => state === "done" || state === "failed";
 
 // --- Where, and how far -----------------------------------------------------------------------------------------------------------------------------------
 const THE_EARTH = Object.freeze({ id: EARTH, name: "The Earth", world: EARTH, party: "", kind: "", partyName: "", people: 0 });
-const daysTo = (world, one, other, date) => { if (one === other) return 1; const road = roadOn(world, one, other, date); if (!road) return null; let days = 0; for (let on = date; on < road.arrives && days < 4000; on = addGameDays(on, 1)) days += 1; return Math.max(1, days); };
+const daysTo = (world, one, other, date) => { if (one === other) return 1; const road = roadOn(world, one, other, date); if (!road) return null; return Math.max(1, Math.min(4000, diffGameDays(date, road.arrives) ?? 0)); };
 const lawful = (one) => one.kind !== "band", near = (one, other) => starAt(one.world) === starAt(other.world);
 
 // --- What each is worth, and how long there is ---------------------------------------------------------------------------------------------------------------

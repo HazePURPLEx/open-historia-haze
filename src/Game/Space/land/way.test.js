@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as THREE from "three";
 import { createFlight, SHIPS, step as fly } from "../fly/flight.js";
-import { between, CLEAR, createWay, FOOT, goesDown, headingOf, highOf, liftOff, moveTo, placesOn, scaleAt, setDown, siteOn, spotUnder, standAt, step, upAt } from "./way.js";
+import { between, byItself, CLEAR, createWay, FOOT, goesDown, headingOf, highOf, liftOff, moveTo, placesOn, scaleAt, setDown, siteOn, spotUnder, standAt, step, upAt } from "./way.js";
 
 const V = (...at) => new THREE.Vector3(...at), dt = 1 / 60, MARS = { lng: -39.6, lat: 22.9, r: 532, km: 3390 / 532, low: 20 }, open = { ground: () => 0, stands: () => 0, wet: () => false, pads: [] };
 const headed = (from, to) => new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(from, to, V(0, 1, 0)));
@@ -28,6 +28,12 @@ test("he lands on the pad he is near, gets off again and comes out into space", 
   const site = siteOn(MARS), lie = { ...open, pads: [{ x: 315, z: -182 }] }, state = above(site, V(340, 150, -150)); assert.ok(spotUnder(state, lie).pad); assert.ok(setDown(state, lie)); run(state, {}, 40, lie); assert.equal(state.stage, "landed"); assert.deepEqual([state.at.x, state.at.y, state.at.z], [315, 2.6, -182]); assert.equal(state.legs, 1);
   assert.ok(V(0, 1, 0).applyQuaternion(state.turn).y > 0.9999); run(state, { ahead: true }, 1, lie); assert.equal(state.stage, "landed"); liftOff(state); run(state, {}, 20, lie); assert.equal(state.stage, "air"); assert.equal(state.legs, 0);
   let seconds = 0; while (state.stage === "air" && seconds < 90) { const front = V(0, 0, -1).applyQuaternion(state.turn).dot(upAt(site, state.at)); step(state, { x: 0, y: front < 0.8 ? 0.6 : 0, ahead: true, boost: true }, lie, dt); seconds += dt; } assert.equal(state.stage, "out"); assert.ok(seconds < 60, `${seconds}`);
+});
+test("setting down and taking off take seconds by the clock, however few pictures are drawn", () => {
+  const site = siteOn(MARS), clock = (state, each, until) => { let took = 0; while (state.stage !== until && took < 600) { step(state, { x: 0, y: 0 }, open, Math.min(0.05, each)); byItself(state, open, each - Math.min(0.05, each)); took += each; } return took; };
+  const begun = () => { const state = above(site, V(10, 220, -10)); assert.ok(setDown(state, open)); return state; }, smoothly = begun(), slowly = begun(), quick = clock(smoothly, 1 / 60, "landed"), slow = clock(slowly, 4, "landed");
+  assert.ok(quick > 5 && quick < 60, `${quick}`); assert.ok(slow < quick + 8, `${slow} against ${quick}`); assert.ok(slowly.at.distanceTo(smoothly.at) < 0.1);
+  liftOff(slowly); assert.ok(clock(slowly, 4, "air") < 30); assert.ok(slowly.over < 110, "and it stops there: from then on he flies it"); assert.equal(byItself(slowly, open, 5), 0);
 });
 test("no landing on roofs, in water, on a slope or from high up", () => {
   const site = siteOn(MARS), state = above(site, V(0, 100, 0)); assert.ok(spotUnder(state, open)); assert.equal(spotUnder(state, { ...open, stands: (x) => (x > -90 ? 20 : 0) }), null); { const beside = spotUnder(state, { ...open, stands: (x) => (x > 5 ? 20 : 0) }); assert.ok(beside.x < -5 && beside.x > -60, "a few steps off there is room"); } assert.equal(spotUnder(state, { ...open, wet: () => true }), null); assert.equal(spotUnder(state, { ...open, ground: (x) => x * 0.3 }), null); assert.ok(Math.abs(spotUnder(state, { ...open, ground: (x) => x * 0.2 }).up.x + 0.196) < 0.01, "he stands along with a gentle slope"); assert.equal(spotUnder(state, { ...open, ground: (x, z) => 2 * Math.sin(x / 3) * Math.cos(z / 3) }), null); assert.equal(spotUnder(above(site, V(0, 900, 0)), open), null);

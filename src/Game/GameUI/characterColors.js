@@ -3,8 +3,9 @@
 export const ACCENT = "#d6a54b";
 export const ACCENT_SOFT = "rgba(214,165,75,0.14)";
 export const INK = "#f4f1ea";
-export const SOFT = "rgba(244,241,234,0.62)";
-export const FAINT = "rgba(244,241,234,0.42)";
+// (The greys of every other window: window.css --soft, window/kit.js faint. Darker ones could hardly be read.)
+export const SOFT = "#bfc5cb";
+export const FAINT = "rgba(244,241,234,0.6)";
 export const LINE = "rgba(244,241,234,0.09)";
 export const GREEN = "#4ade80";
 export const RED = "#f87171";
