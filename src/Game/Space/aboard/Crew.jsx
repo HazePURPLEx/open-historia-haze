@@ -48,7 +48,7 @@ const Row = ({ one, date, onOpen }) => <button type="button" onClick={onOpen}>
 
 /** Those for hire at a place, with one more look round as often as he likes. `at`: a place or a station; `ship`: which of his they would come aboard, or his own choice of them. */
 export function ForHire({ at, ship = "", world, player, when, said, onHired }) {
-  const { date } = when, his = ownShips(world), [on, setOn] = useState(ship), [from, setFrom] = useState(0), aboard = his.some(({ id }) => id === (ship || on)) ? ship || on : his[0]?.id || "", some = forHire(world, at, date, { from });
+  const { date } = when, his = ownShips(world), [on, setOn] = useState(ship), [from, setFrom] = useState(0), aboard = his.some(({ id }) => id === (ship || on)) ? ship || on : flownShip(world)?.id || "", some = forHire(world, at, date, { from });
   if (!his.length) return <p>You need a ship of your own before anybody works on it.</p>;
   return <>
     {!ship && his.length > 1 && <label className="oh-crew-ship"><span>Aboard</span><select value={aboard} onChange={(event) => setOn(event.target.value)}>{his.map(({ id }) => <option key={id} value={id}>{shipCalled(world, id)}</option>)}</select></label>}
@@ -88,8 +88,9 @@ function Computer({ world, when, said }) {
     <form className="oh-crew-name" onSubmit={(event) => { event.preventDefault(); void said.write((was) => withComputerNamed(was, text, when)); }}><input value={text} maxLength={NAME_MOST} aria-label="Her name" onChange={(event) => setText(event.target.value)} data-no-translate="" /><button type="submit" className="oh-win-quiet" disabled={said.busy || text.trim() === name || Boolean(problem)}>Rename her</button></form>{problem && <p className="oh-space-under">{problem}</p>}</article>;
 }
 
+// (The ship he flies first: its part stands open.)
 export function CrewCard({ world, player, when, said, pick, onPick, map }) {
-  const { date } = when, one = crewBy(world, pick), his = ownShips(world), gone = crewGone(world), idle = hisCrew(world).filter(({ ship }) => !ship), wages = wagesOf(world), holds = fortuneOf(world, player), wrong = said.error && <p role="alert" className="oh-space-no">{said.error}</p>;
+  const { date } = when, one = crewBy(world, pick), flown = flownShip(world), his = [...ownShips(world)].sort((a, b) => (b.id === flown.id) - (a.id === flown.id)), gone = crewGone(world), idle = hisCrew(world).filter(({ ship }) => !ship), wages = wagesOf(world), holds = fortuneOf(world, player), wrong = said.error && <p role="alert" className="oh-space-no">{said.error}</p>;
   if (one) return <CrewPerson key={one.id} {...{ one, world, when, said, onPick }} />;
   if (pick.startsWith(HIRE_PICK) && his.length) { const ship = pick.slice(HIRE_PICK.length); return <article><button type="button" className="oh-win-quiet" onClick={() => onPick("")}>‹ Your crew</button><small>For hire here</small><ForHire at={hiresAt(world, date)} ship={ship} {...{ world, player, when, said }} onHired={() => onPick("")} />{wrong}</article>; }
   return <>

@@ -11,7 +11,7 @@ import { DestroyIt, FreezeIt } from "./Weapons.jsx";
 const upper = (text) => text.replace(/^the /, "The ");
 export function Picked({ id, ...shared }) {
   const { world, player, go, when, said, map } = shared;
-  const one = weaponsIn(world).find((each) => each.id === id); if (!one) return null; const at = one.aim?.place || one.over || one.work?.place || one.by;
+  const one = weaponsIn(world).find((each) => each.id === id); if (!one) return null; const at = one.aim?.place || one.over || (one.kind !== "maw" && one.work?.place) || one.by; // (The Maw eats from beside its star, where the map has it: onMap.js.)
   return <><article className="oh-works">
     <h2>{one.name}</h2>
     <p>{weaponBrings(world, one.kind)}</p>
