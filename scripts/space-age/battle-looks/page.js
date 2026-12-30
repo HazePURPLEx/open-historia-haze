@@ -50,6 +50,6 @@ window.stand = { fight, others: OTHERS, other: (name, w, h, guards) => other(doc
     const { camera } = fly, was = camera.updateMatrixWorld.bind(camera); camera.updateMatrixWorld = (...all) => { if (eye) { hold(); camera.position.copy(eye.at); camera.up.copy(eye.up); camera.lookAt(eye.to); if (camera.fov !== eye.lens) { camera.fov = eye.lens; camera.updateProjectionMatrix(); } } was(...all); };
     fly.size(w, h, 1); const t = performance.now(); await fly.ready(); return Math.round(performance.now() - t);
   },
-  show: (name, w, h) => { fly.size(64, 36, 1); const big = fly.frame; let last = null; fly.frame = (...all) => { last = all; return big(...all); }; MOMENTS[name](); fly.frame = big; fly.size(w, h, 1); const sums = window.sums; if (sums) { sums.calls = 0; sums.corners = 0; } fly.frame(0.0001, {}, { x: 0, y: 0 }); return { ...sums, last: last?.[0] }; },
+  show: (name, w, h) => { fly.size(64, 36, 1); const big = fly.frame; let last = null; fly.frame = (...all) => { last = all; return big(...all); }; MOMENTS[name](); fly.frame = big; fly.size(w, h, 1); fly.frame(0.0001, {}, { x: 0, y: 0 }); const sums = window.sums; if (sums) { sums.calls = 0; sums.corners = 0; } fly.frame(0.0001, {}, { x: 0, y: 0 }); return { ...sums, last: last?.[0] }; },
   picture: () => canvas.toDataURL("image/png"),
 };
