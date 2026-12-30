@@ -5,8 +5,10 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { madeLists } from "../../../runtime/makerKeep.js";
+import { mutateWorldState } from "../../../runtime/gameState.js";
 import { reduceMotionEnabled } from "../../../runtime/mapSettings.js";
 import { asColony } from "../../../runtime/space/age/colony.js";
+import { withStood } from "../../../runtime/space/age/him.js";
 import { airlessIn, leakRules } from "../../../runtime/space/age/onFoot.js";
 import { colonyBy } from "../../../runtime/space/age/standing.js";
 import { overgrown } from "../../../runtime/space/age/swampWorld.js";
@@ -61,7 +63,7 @@ export default function Walk({ colony: id, onEnd }) {
       // (A step at a time, so that the page goes on meanwhile. Whoever has left by then is not there to see it.)
       const built = await between(makeWalk({ canvas: box, city, painted, place: stands.place, seed: stands.seed, near: stands.near, sun: sunAt(hour) })), solid = built.solid(true); await between(solid.work()); await between(readyHands()); if (gone) { built.dispose(); painted.dispose(); return; } walk = built;
       wild = wildRound(walk, { place: stands.place, bars: city.bars, seed: stands.seed }); turf = createTurf(walk, { bars: overgrown(stands.place, city.bars), seed: stands.seed }); if (walk.theme?.sky.mist) { mist = createMist(walk.all, walk.theme); mist.from({ height: (x, z) => walk.ground(x, z), sea: walk.sea, seed: stands.seed }); walk.scene.add(mist.group); }
-      const afoot = createAfoot({ walk, solid, city, place: stands.place, people: peopleAt(id, hour), made, guards: colony.people > 0, looks: looksIn(made, now), base: MAKER_BASE, hour, rules: leakRules(its.world, LEAK), airless: airlessIn(colony, now.date), calm, tell: own.tell }); his = afoot.walker.me; own.begin(afoot, { colony: its.id, box }); pass = goesOn(afoot, id, hour);
+      const afoot = createAfoot({ walk, solid, city, place: stands.place, people: peopleAt(id, hour), made, guards: colony.people > 0, looks: looksIn(made, now), base: MAKER_BASE, hour, rules: leakRules(its.world, LEAK), airless: airlessIn(colony, now.date), calm, tell: own.tell }); his = afoot.walker.me; own.begin(afoot, { colony: its.id, box }); void mutateWorldState((world) => withStood(world, colony.place, now.date)); pass = goesOn(afoot, id, hour);
       // (What draws it all, and its pictures, are in the graphics card before it is first drawn.)
       size(); afoot.step(0, {}); await sceneReady(walk.renderer, walk.scene, walk.camera, { gone: () => gone }); if (gone) return;
       afoot.draw(); await afoot.fill().catch((error) => console.warn("[walk] the people could not be fetched", error)); await wild.comes; if (gone) return; grows(0.001, true);
