@@ -53,6 +53,24 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Game/Space/fly/mine/, Game/Space/walk/dig/; runtime/space/age/ores.js
+  {
+    id: "2027-01-mining-by-hand",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Dig for ore yourself",
+        items: [
+          "Some of the asteroids you fly among have veins of ore in them. Fly up close and hold G: a beam from your ship breaks pieces loose and draws them aboard.",
+          "Where you land and get out, a few rocks with ore lie near your ship. Press G for your cutter, and hold the left mouse button to cut.",
+          "You find what that world is made of: ice, iron, copper, titanium, rare earth, crystal or platinum. Over Jupiter, Saturn and other giant planets the beam draws helium-3 out of the clouds.",
+          "Four pieces make a load in your ship, and a market on a space station buys it. The rarer an ore is, the longer it takes and the more it brings.",
+          "How quickly you dig, how many rocks lie where you land and how many pieces make a load can be changed on the Rules & AI page.",
+        ],
+      },
+    ],
+  },
   {
     id: "2027-01-off-without-stops",
     kind: "minor",
