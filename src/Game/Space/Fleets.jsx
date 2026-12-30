@@ -8,7 +8,7 @@ import { PLACE_KEYS, placeName } from "../../runtime/space/places.js";
 import { knows } from "../../runtime/space/program.js";
 import { PEOPLE_DIALS } from "../../runtime/space/age/dials.js";
 import { designOf } from "../../runtime/space/age/design.js";
-import { burnersOf, canBuild, fleetAt, FLEET_COLOURS, fleetsOf, fuelledOf, hasDock, howMany, keepOf, metalOfShips, orderSaid, ORDERS, priceOfShip, priceOfShips, settlersEach, SHIP_KEYS, SHIPS, shipsSaid, soldiersEach, tradePlaces, withFleet, withJoined, withOrder, withShips, yardDone, yardsOf } from "../../runtime/space/age/fleets.js";
+import { burnersOf, canBuild, fleetAt, FLEET_COLOURS, fleetsOf, fuelledOf, hasDock, howMany, keepOf, metalOfShips, ORDERS, priceOfShip, priceOfShips, settlersEach, SHIP_KEYS, SHIPS, shipsSaid, soldiersEach, tradePlaces, withFleet, withJoined, withOrder, withShips, yardDone, yardsOf } from "../../runtime/space/age/fleets.js";
 import { againstHim } from "../../runtime/space/age/aloft.js";
 import { monthOfAge } from "../../runtime/space/age/money.js";
 import { runnerSaid, whoCanRun } from "../../runtime/space/age/people.js";
@@ -42,7 +42,7 @@ const Dot = ({ colour }) => <i className="oh-fleet-dot" data-colour={colour} ari
 // What a fleet is doing on a day, in a line.
 export const fleetSaid = (world, fleet, date) => {
   const now = fleetAt(world, fleet.id, date), on = (key) => (key === "earth" ? "over the Earth" : `at ${whereSaid(world, key)}`);
-  if (now.over) return orderSaid(world, fleet.order);
+  if (now.over) return doingSaid(world, fleet, date);
   if (now.state === "flying") return `On its way to ${whereSaid(world, now.to)}`;
   if (now.state === "loading") return `${capital(on(now.from))}, loading`;
   return capital(on(now.from));
