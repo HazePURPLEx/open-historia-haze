@@ -95,5 +95,6 @@ A page of its own; the game doesn't load any of it. You come down to a town of 5
 - **Making it:** both light files, then `trial/bakePeople.mjs <folder> 0,1,…,13` and the same with `moves`, then `scripts/space-age/crowd/pack.mjs`, then `trial/tryBuild.mjs`. The large files stay out of the repository.
 - **Numbers** are not made up: price, days and what it brings come from the game's own functions (`withDistrict`, `settleSpace`), for a town as the game would keep it. Only where it stands is new, and the game has no place to save that yet.
 - **Checks:** `trial/walk.mjs` walks everywhere with the game's own walker (nobody gets through a wall or stuck); `trial/play.mjs` plays the page through and takes pictures.
+- **Not tested:** a real graphics card (4 million triangles in about 200 pieces) and a real phone (only its size).
 - **One glasshouse only.** Other buildings, founding, growing and the page for each colony are later steps.
 - **Shared files touched:** `made/scene.js` and `made/street/street.js` take `mirrors: false` (a floor that doesn't mirror is not drawn a second time); `made-worlds/street/bake.py` leaves empty rows between kinds in the picture of the light (the last leaves had the colour of the ground).
