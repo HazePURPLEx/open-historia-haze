@@ -8,11 +8,11 @@ There is still one system. The weapons, their numbers, prices and saves are what
 
 | | |
 | --- | --- |
-| **In the hand** | It is thrown back, up and round by springs and swings back; his aim climbs, then wanders while he holds the button; the picture jerks and widens for a moment (not with Reduce motion, and the fire is dimmer then). On its way to his eye it goes in a bow. While he loads, each thing struck home is felt. It smokes after a long burst |
-| **Fire and sound** | New fire at the muzzle, never the same twice. It lights walls, floor and people 20 m round. The shot is a crack, a deep blow, the works of the weapon and an echo |
+| **In the hand** | A short push back and a small climb: the owner wants no heavy recoil, but weapons that sound and destroy (31 December). On its way to his eye it goes in a bow. While he loads, each thing struck home is felt. It smokes after a long burst. With Reduce motion nothing shakes and the fire is dimmer |
+| **Fire and sound** | New fire at the muzzle, never the same twice. It lights walls, floor and people 20 m round. The shot is a crack, a deep blow, the works of the weapon and an echo that the street throws back |
 | **Sign of a hit** | Four strokes round the middle: white; larger and golden for the head; red when it killed. A small sound with each |
-| **Walls** | Holes with a pale chipped rim on stone, dents with a bright lip on metal, chips that fly, fall and lie there |
-| **Glass** | A star of cracks. After three shots close together the pane breaks: a jagged hole, splinters on the ground, and the next shots fly through it |
+| **Walls** | Holes with a pale chipped rim on stone, dents with a bright lip on metal, chips that fly, fall and lie there. **After four shots close together a piece of the wall's face comes off** in rubble and dust (the wall stands and still stops shots) |
+| **Glass** | A star of cracks. With the second shot close by the pane breaks: a jagged hole over 2 m wide at most, splinters on the ground, and the next shots fly through it |
 | **Lamps** | The piece that was hit flickers and stays dark, also in the signs over shops |
 | **People** | They jerk by where it struck them (head, body, arm, leg), stagger, wince, limp after a leg. Seven ways to go down, by where and how hard they were hit, never the same twice running; with a wall at their back they slide down it |
 | **Blood** | A spray the way the shot went, splashes on the wall behind and on the ground, wounds that spread through the clothes, a pool under whoever lies dead. "Full" also: more of it, it runs down walls, whoever is hurt leaves drops. The Liss' is blue. Robots have none |
@@ -28,13 +28,17 @@ There is still one system. The weapons, their numbers, prices and saves are what
 - `impact.test.js` checks all of it.
 - Changed: `hold.js`, `sounds.js`, `sparks.js`, `people.js`, `fight.js`, `made/law/gun.js`; one line in `walk/scene.js` (a town keeps four bytes a triangle, so that a shot still knows glass from stone after the shape's own numbers are let go of).
 
+## What the owner said about the example
+
+"We don't need heavy recoil, just weapons to feel like weapons when they shoot, sound and cause devastation." So for every weapon that follows: little kick, a full sound, and damage one sees. `FEEL.rifle.climb` went from 1.25 to 0.4 and what his eyes feel to a third.
+
 ## Limits
 
 | What | At most | What happens then |
 | --- | --- | --- |
 | Marks, blood included | 260, 9,000 triangles | The oldest quarter fades, the newest take their room |
 | Marks laid in one picture | 3 | The rest come in the next pictures |
-| Chips and splinters | 140, 9 seconds each | The newest replace the oldest |
+| Chips and splinters | 260, 9 seconds each | The newest replace the oldest |
 | Sparks, dust, drops of blood | 900 (as before) | The same |
 | Wounds on one body | 6 | The same |
 | Broken panes one can shoot through | 40 | The oldest close again |

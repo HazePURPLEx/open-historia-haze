@@ -5,7 +5,7 @@
 import { AdditiveBlending, BufferAttribute, BufferGeometry, CustomBlending, DoubleSide, DstColorFactor, DynamicDrawUsage, Mesh, ShaderMaterial, SrcColorFactor } from "three";
 
 export const MOST = 260; const CORNERS = 3 * 9000, EACH = 3 * 90, WAITS = 60, A_PICTURE = 3;
-export const MARK = Object.freeze({ hole: 0, dent: 1, star: 2, pane: 3, soot: 4, splash: 5, pool: 6, drip: 7, dead: 8 });
+export const MARK = Object.freeze({ hole: 0, dent: 1, star: 2, pane: 3, soot: 4, splash: 5, pool: 6, drip: 7, dead: 8, crater: 9 });
 
 const NOISE = `float h1(float n){return fract(sin(n*127.1)*43758.5453);}float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1.,0.)),f.x),mix(h2(i+vec2(0.,1.)),h2(i+vec2(1.,1.)),f.x),f.y);}`;
 // How thick the blood lies at a point, 0 to 1 and more. A splash: one large blot, and drops thrown on along +y; a pool grows; what runs down a wall runs along -y.
@@ -34,6 +34,7 @@ else if(kind<2.5){c*=1.-.92*(1.-vTint.x)*smoothstep(.045+px,.02,r);c*=1.-.25*cra
 else if(kind<3.5){float gone=smoothstep(px*.6+.004,-px*.6-.004,gap(q,luck));c*=1.-.62*gone*(1.-vTint.x);}
 else if(kind<4.5){float a=atan(q.y,q.x),ray=.5+.5*sin(a*9.+luck*31.+sin(a*4.+luck*17.)*2.),far=mix(.62,1.,ray*h1(floor(a*5.)+luck));c*=1.-.9*smoothstep(far,far*.2,r)*(.75+.5*ns(q*6.+luck*20.));}
 else if(kind<7.5){float d=kind<5.5?splash(q,luck):kind<6.5?pool(q,luck,age):drip(q,luck,age);float dry=smoothstep(8.,70.,age),thick=clamp(d,0.,1.5);vec3 wet=mix(vec3(1.),vTint*(1.-.35*dry),smoothstep(.02,.65,thick));wet*=1.-.35*smoothstep(.8,1.45,thick);c=wet;}
+else if(kind>8.5){float a=atan(q.y,q.x),k=.66+.13*sin(a*3.+luck*20.)+.10*sin(a*5.+luck*47.)+.07*sin(a*9.+luck*13.)+.10*(ns(q*7.+luck*30.)-.5);vec2 p=q*6.+luck*40.;float lump=ns(p)*.6+ns(p*2.3)*.3+ns(p*5.1)*.1,up_=ns(p+vec2(.10,.22))*.6+ns(p*2.3+vec2(.23,.5))*.3+ns(p*5.1+vec2(.5,1.1))*.1,in_=smoothstep(k+px,k-.025-px,r),deep=smoothstep(k,k*.35,r);vec3 raw=vec3(1.18+(lump-up_)*3.2+.35*(lump-.5))*mix(1.,.62,deep*lump);float lip=smoothstep(k-.13,k-.01,r),side=dot(q/max(r,.01),vec2(.25,.97));raw*=1.-lip*max(side,0.)*.72;raw*=1.+lip*max(-side,0.)*.45;c*=mix(1.,.80,smoothstep(1.,k,r)*(.4+.6*ns(q*9.+luck*17.)));c=mix(c,raw,in_);float a2=0.;for(int i=0;i<6;i++){float f=float(i),t=6.2832*(f+h1(f+luck*9.))/6.;a2=max(a2,step(0.,cos(a-t))*smoothstep(.007+px*.6,.001,abs(sin(a-t+.12*sin(r*12.+f)))*r)*smoothstep(.80+.2*h1(f+luck),.6,r));}c*=1.-.6*a2*(1.-in_);}
 else{float on_=smoothstep(1.,.86,max(abs(q.x)*.0,r));float flick=age<.7?step(.45,h1(floor(age*34.)+luck*70.))*(1.-age*.6):0.;c*=mix(1.,mix(.035,.9,flick),on_);}
 c=mix(vec3(1.),c,much*fade);c=mix(c,pow(max(c,0.),vec3(.4545)),flat_);gl_FragColor=vec4(clamp(c*.5,0.,1.),1.);}` });
 const shineStuff = (own) => new ShaderMaterial({ name: "marks-shine", transparent: true, depthWrite: false, side: DoubleSide, blending: AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -3, uniforms: own, vertexShader: VERTEX, fragmentShader: `${HEAD}${BLOOD}${CRACKS}

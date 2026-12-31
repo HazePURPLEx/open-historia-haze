@@ -33,9 +33,9 @@ test("there are never more marks than MOST, and none beyond the wall's edge", ()
   marks.put(MARK.pool, [10, 0, -5], [0, 0, 1], 1); marks.step(0.016); for (let n = 0; n < marks.corners; n += 1) assert.ok(at.getX(n) <= 10.0001); marks.put(MARK.hole, [0, 0, 5], [0, 0, 1], 0.1); const had = marks.many; marks.step(0.016); assert.equal(marks.many, had, "nothing hangs in the air");
 });
 test("chips have a fixed most and go away by themselves", () => { const debris = createDebris({ scene: new Scene(), ground: () => 0 }); for (let n = 0; n < 60; n += 1) debris.throws([0, 1, 0], [0, 0, 1], 6); assert.equal(debris.many, CHIPS); for (let n = 0; n < 700; n += 1) debris.step(0.016); assert.equal(debris.many, 0); });
-test("three shots break a pane, and the next one flies through", () => {
+test("two shots break a pane, and the next one flies through", () => {
   const scene = new Scene(), pane = wallAt(-5, new MeshLambertMaterial({ transparent: true, depthWrite: false })), many = pane.geometry.attributes.position.count; pane.geometry.setAttribute("stuff", new BufferAttribute(new Float32Array(many * 4).map((_, n) => (n % 4 ? 0 : 3)), 4)); scene.add(pane, wallAt(-8)); const it = createImpact({ scene: new Scene(), world: scene, camera, ground: () => 0, sparks: silent, sounds: silent, sun: light }), way = [0, 0, -1];
-  for (let n = 0; n < 3; n += 1) { const hit = it.ray([0, 0, 0], way, 50); close(hit.far, 5); assert.equal(hit.of, "glass"); it.lands(hit, way, FEEL.rifle); it.step(0.016); } close(it.ray([0, 0, 0], way, 50).far, 8); close(it.ray([4, 0, 0], way, 50).far, 5);
+  for (let n = 0; n < 2; n += 1) { const hit = it.ray([0, 0, 0], way, 50); close(hit.far, 5); assert.equal(hit.of, "glass"); it.lands(hit, way, FEEL.rifle); it.step(0.016); } close(it.ray([0, 0, 0], way, 50).far, 8); close(it.ray([4, 0, 0], way, 50).far, 5);
 });
 test("blood is what he has chosen, the Liss' is blue, and what is built has none", () => {
   assert.equal(goreNow(), "normal"); assert.equal(bloodOf("liss", true), null); const [r, , b] = bloodOf("liss"); assert.ok(b > r * 5); assert.ok(bloodOf()[0] > bloodOf()[2] * 5);
