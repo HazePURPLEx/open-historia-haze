@@ -19,6 +19,8 @@ One system in `src/Game/Space/fly/traffic/`; a people is a block of data.
 
 Ships are files in `public/space-age/fleet-ships/`, made by `scripts/space-age/traffic/ships/*.py`. A people's files are only loaded at its home.
 
+**The home of the Liss** has the ships of its ring instead (`made/planet/ring/sailing.js`, told in `liss-ring.md`).
+
 **A colony:** add rows `{ place, owner: "other:liss", calling, folk }` to the list in `here.js`. **A portal:** give its row a `door` (`{ at, forward }`, `at` in halves of the world's width); ships that call then come out of it and go into it, and `doorAt(seconds)` of what `createTravels` made gives `{ open: 0..1, way: 1 out / -1 in }` for its doors.
 
 ## Tools

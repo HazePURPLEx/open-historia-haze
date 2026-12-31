@@ -15,7 +15,7 @@ import { createRingSolid } from "./solid.js";
 const dot = (a, b) => a.reduce((sum, v, k) => sum + v * b[k], 0);
 test("the ring closes: every row of 18 the same, all at one distance, square to its axis", () => {
   assert.equal(PLAN.length, PIECES); for (const { n, kind, a } of PLAN) { assert.equal(kind, kindOf(n + PIECES / ARCS)); const p = pointOf(a); assert.ok(Math.abs(Math.hypot(...p) - OUT) < 1e-6 && Math.abs(dot(p, AXIS)) < 1e-6); }
-  assert.ok(SHIELD < OUT - 100); assert.ok(berths().length > 60);
+  assert.ok(SHIELD < OUT - 100); assert.ok(berths().length > 30);
 });
 test("its arch: whatever of the ring stands over an island's horizon lies in one of the pieces that are drawn", () => {
   const none = [];

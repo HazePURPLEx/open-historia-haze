@@ -21,8 +21,8 @@ export const angleOf = (n) => (n / PIECES) * TURN;
 /** All of its pieces: { n, kind, a (radians round) }. */
 export const PLAN = Object.freeze(Array.from({ length: PIECES }, (_, n) => Object.freeze({ n, kind: kindOf(n), a: angleOf(n) })));
 
-/** The fleets that lie round the world, each at its own height and way: `a` round the ring's axis, `up` over its plane, `out`. */
-export const FLEETS = Object.freeze(Array.from({ length: 6 }, (_, n) => Object.freeze({ a: ((n + 0.36) / 6) * TURN, up: [230, -260, 330, -190, 280, -320][n], out: [1640, 1560, 1700, 1600, 1520, 1660][n], lead: n % 2 ? 1 : -1 })));
+/** The fleets that cruise round the world (sailing.js): `a`: where each begins, `lead`: which way round, `winds`: how often it goes over the ring and under it on the way, `begins`: where in that. */
+export const FLEETS = Object.freeze([{ a: 0.4, lead: 1, winds: 1, begins: 0.9 }, { a: 2.6, lead: -1, winds: 2, begins: 0.2 }, { a: 4.6, lead: 1, winds: 1, begins: 3.6 }].map(Object.freeze));
 /** The watch posts, far out. */
 export const POSTS = Object.freeze(Array.from({ length: 7 }, (_, n) => Object.freeze({ a: ((n + 0.5) / 7) * TURN + 0.17, up: [520, -610, 380, -430, 640, -350, -560][n], out: 1950 })));
 /** The shield, when it is up: over the clouds and under the ring. */

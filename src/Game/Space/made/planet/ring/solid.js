@@ -1,6 +1,6 @@
 /*! Open Historia — what of the ring of docks is solid, for whoever flies there © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // As at every other station (stations/solid.js) it is worked out from the very shapes it is drawn in: one goes round what one sees there, and through what is open, the gates among it. Each kind of piece once, a little with every picture.
-// The ships that lie or fly at it, and the leaves of the folded cannons, are not solid.
+// (The ships under way: shipSolid.js. Those that lie in the gates, and the leaves of the folded cannons, are not solid.)
 import { createSolid } from "../../../stations/solid.js";
 import { frameOf, OUT, PIECES, PLAN, pointOf, UNIT } from "./plan.js";
 
@@ -14,7 +14,7 @@ export const createRingSolid = (shapes, metres) => {
   if (made?.metres !== metres) made = { metres, kinds: Object.fromEntries([...new Set(PLAN.map(({ kind }) => kind))].map((kind) => [kind, bodyOf(kind === "gate" ? ["gate", "collar"] : [kind])])) };
   const { kinds } = made, rest = Object.values(kinds), one = (n, x, y, z) => { const it = FRAMES[n], u = x - it.at[0], v = y - it.at[1], w = z - it.at[2], k = metres / STEP; return kinds[PLAN[n].kind].off(dot(it.x, u, v, w) * k, dot(it.y, u, v, w) * k, dot(it.z, u, v, w) * k) * STEP; };
   return {
-    get ready() { return rest.every(({ ready }) => ready); }, work: (ms = 3) => { const next = rest.find(({ ready }) => !ready); if (next) next.work(ms); return !next; },
+    /* (How far out any of it is, in halves of the world's width.) */ half: (OUT + WIDE) / 1000, get ready() { return rest.every(({ ready }) => ready); }, work: (ms = 3) => { const next = rest.find(({ ready }) => !ready); if (next) next.work(ms); return !next; },
     off(px, py, pz) {
       const x = px / metres, y = py / metres, z = pz / metres, up = dot(AXIS, x, y, z), a = dot(E1, x, y, z), b = dot(E2, x, y, z), away = Math.hypot(Math.hypot(a, b) - OUT, up); if (away > WIDE) return (away - WIDE) * metres + 63 * STEP;
       // (The piece he is at, and the one its other half is nearest to.)

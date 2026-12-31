@@ -2,6 +2,7 @@
 // Sums only. Out of a people's rows (peoples.js) and where its station hangs come the ways of all its ships. Places are said as [north, east, higher] of the station (lanes.js groundOf). He comes from the west.
 // Three ships of theirs go round the station already (races/guard.js), so whoever flies nearer than SHIPS_ROUND keeps between the heights they have.
 import { Vector3 } from "three";
+import { hangs, overOf } from "../../stations/near.js";
 import { groundOf, PERIOD, poseNew, poseOf, ROUNDS, wayOf } from "./lanes.js";
 import { PEOPLES, REACH } from "./peoples.js";
 
@@ -21,17 +22,21 @@ const LOOPS = Object.freeze({
 });
 const chance = (seed) => { let s = seed >>> 0 || 1; return () => { s = Math.imul(s ^ (s >>> 15), 2246822519) ^ Math.imul(s ^ (s >>> 13), 3266489917); s >>>= 0; return s / 4294967296; }; };
 
-/** `travel`: as travelAt gives it; `station`: { at, turn } (stations/near.js hangs), or where one would hang; `harbour`: whether there is a station with a harbour; `begin`: where he arrives; `r`, `low`: the world, and how low a ship flies over it; `door`: { at, forward } in the world's frame, or null: the way through space they come and go by (its two sides are the way in and the way out), instead of out of the dark.
+const placeOf = (lng, lat) => { const a = (lng * TAU) / 360, b = (lat * TAU) / 360; return new Vector3(Math.sin(a) * Math.cos(b), Math.sin(b), Math.cos(a) * Math.cos(b)); };
+/** Where the station of a world hangs in its own frame, or where one would, a little east of where one lands first: { at, turn, there }. `place`: as places.js gives it. */
+export const middleOf = ({ marks = [], balls: [ball] }) => { const dock = marks.find((one) => one.dock && one.size !== "lair"), one = dock || { lng: (marks[0]?.lng || 0) + 24, lat: Math.max(-55, Math.min(55, (marks[0]?.lat || 0) + 7)) }; return { ...hangs(placeOf(one.lng, one.lat), ball.r + ball.low + overOf(dock?.size)), there: Boolean(dock) }; };
+
+/** `travel`: as travelAt gives it (or with `rows` and `reach` of its own: made/planet/ring/sailing.js); `station`: { at, turn } (stations/near.js hangs), or where one would hang; `harbour`: whether there is a station with a harbour; `begin`: where he arrives; `r`, `low`: the world, and how low a ship flies over it; `door`: { at, forward } in the world's frame, or null: the way through space they come and go by (its two sides are the way in and the way out), instead of out of the dark.
     Gives { ground, rows: [{ row, ship, way, from, ends: [how it comes, how it goes], wide, high, shoal: [{ late, beside, over, seed }] }], quay }: rows for lanes.js `fitted`. */
 export const planOf = ({ travel, station, harbour = true, begin, r, low, door = null, light = false }) => {
-  const its = PEOPLES[travel.people], ground = groundOf(station), { lay, read, R } = ground, came = read(begin instanceof Vector3 ? begin : new Vector3(...begin)), a = [came[0], Math.min(-150, came[1]), came[2]], rows = [];
+  const its = travel.rows || PEOPLES[travel.people], reaches = travel.reach || REACH, ground = groundOf(station), { lay, read, R } = ground, came = read(begin instanceof Vector3 ? begin : new Vector3(...begin)), a = [came[0], Math.min(-150, came[1]), came[2]], rows = [];
   // (`high`: over all of them instead.)
   // (A place, kept between the heights of the ships that go round the station.)
   const to = (n, e, h, high = false) => { const far = Math.hypot(n, e), near_ = 1 - soft(SHIPS_ROUND, SHIPS_ROUND + 45, far); return lay(n, e, h + ((high ? h : Math.max(-LEVEL, Math.min(LEVEL, h))) + R / Math.cos(Math.min(1.2, far / R)) - R - h) * near_); }, near = (n, e, h) => new Vector3(n, h, e).applyQuaternion(station.turn).add(station.at), down = r + low * 0.15 - R, stop = (at, more = {}) => ({ at, ...more }), about = Math.min(1, R / 900);
   // Where they come out of the dark and go into it again: far off to the south and the north, above the bend of the world. Or through a door: straight out of it, and straight into it.
   const afar = (side, nth) => lay(side * (420 + 90 * nth) * about, (-60 + 170 * (nth % 3)) * about, 330 + 70 * nth), berthAt = (n, along = 0) => { const { h, side } = QUAY.berths[n]; return near(QUAY.n + along, QUAY.e + side, h); };
   const put = (row, stops, more = {}, ends = ["", ""]) => {
-    const { ship, many = 1, shoal = 1, v, gain, gap = 0, wide: beside = 0, sway = [0, 0] } = row, [w, h, l] = REACH[ship], much = travel.much[row.goods] ?? 1, all = Math.max(much > 0 ? 1 : 0, Math.round(many * much * (light ? 0.6 : 1))), one = Math.max(1, Math.round(shoal * (light ? 0.6 : 1))); if (!all) return;
+    const { ship, many = 1, shoal = 1, v, gain, gap = 0, wide: beside = 0, sway = [0, 0] } = row, [w, h, l] = reaches[ship], much = travel.much[row.goods] ?? 1, all = Math.max(much > 0 ? 1 : 0, Math.round(many * much * (light ? 0.6 : 1))), one = Math.max(1, Math.round(shoal * (light ? 0.6 : 1))); if (!all) return;
     const way = wayOf({ stops, v, gain, ...more }), room = Math.max(l, w) + sway[0] + (one > 1 ? Math.max(beside * Math.ceil(one / 2), (gap * one) / 2) : 0), dice = chance(rows.length * 97 + ship.length * 13 + 5);
     for (let k = 0; k < all; k += 1) rows.push({ row, ship, way, ends, ...(row.does === "errand" ? { room: 0.3 } : {}), pad: ((one - 1) / 2) * (gap / v), from: (more.first || 0) + (way.round * k) / all + (row.does === "road" && !its.even ? (dice() - 0.5) * way.round * 0.3 / all : 0), wide: room, high: h + sway[0] * 0.7 + (one > 1 ? beside * 0.7 : 0), shoal: Array.from({ length: one }, (_, i) => ({ late: ((i - (one - 1) / 2) * gap) / v, beside: one > 1 ? (i % 2 ? 1 : -1) * Math.ceil(i / 2) * beside * (0.75 + 0.5 * dice()) : 0, over: one > 1 ? (dice() - 0.5) * beside * 1.2 : 0, seed: dice() * 9 })) });
   };
