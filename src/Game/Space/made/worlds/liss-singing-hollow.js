@@ -7,6 +7,7 @@ import { hoursOf } from "../lissHours.js";
 import { hash } from "../noise.js";
 import { placeOf } from "../planet/liss.js";
 import home from "./liss.js";
+import { HOLLOW } from "../wildlife/islands.js";
 
 const SEED = 311, finds = [], lights = [], DEG = 180 / Math.PI, h = (n, q) => hash(n, q, SEED), put = (shape, at, turn = 0, more = {}) => finds.push({ shape, at, turn: turn * DEG, ...more }), glow = (x, y, z, hex = "#4fe6d6", strong = 2.4) => lights.push([x, y, z, hex, strong]);
 for (const one of ["vault", "face", "cap", "inward", "chimney", "treadstones", "stars", "starsin"]) put(one, [0, 0], 0, { y: 0 });
@@ -45,6 +46,7 @@ const NEEDLES = [[-86, -178, 17, 62], [-62, -236, 21, 88], [-128, -262, 24, 80],
 const { dusk, night } = hoursOf({ way: 338, moon: [38, 334] }), HOURS = { dusk: { ...dusk, glow: (dusk.glow || [1, 1, 1]).map((v) => v * 4) }, night: { ...night, glow: [6.4, 6.4, 6.4] } };
 export default {
   ...home, name: "The Singing Hollow", seed: SEED, base: -24, kit: "hollow", towns: null, finds, skins: ["sand", "grass", "rock", "gravel"],
+  wildlife: HOLLOW,
   land: [{ shape: "rolling", high: 5, wide: 220 }, { shape: "isle", at: [16, 26], wide: 84, long: 1.1, rough: 0.4, high: 12, hill: 40, beach: 10, shelf: [46, 3.6], bays: [[-1.75, 0.5, 0.5]] }, { shape: "isle", at: [92, -150], wide: 26, long: 1.6, turn: 0.2, rough: 0.4, high: 2, hill: 30, beach: 12, shelf: [30, 2.6] }, { shape: "needles", all: NEEDLES }, { shape: "hollow" }],
   ...HOURS, lights: { byDay: true, all: lights, over: [-46, -46, 74, 74] },
   start: { x: LANDING[0], z: LANDING[1], turn: 0.1 },

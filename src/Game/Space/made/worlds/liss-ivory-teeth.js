@@ -6,6 +6,7 @@ import { BRIDGE, GREAT, LEDGE_R, POST_R, PULPIT, sagAt, STAIR, TOP, wayAt, wayUp
 import { createLand } from "../land.js";
 import { placeOf } from "../planet/liss.js";
 import { hash, mix } from "../noise.js";
+import { TEETH } from "../wildlife/islands.js";
 
 const WIND = 105, SEED = 907, DEG = 180 / Math.PI, TURN = Math.PI * 2, finds = [], treads = [], lights = [], put = (shape, at, more = {}) => finds.push({ shape, at, y: 0, ...more });
 const STEPS = wayUp(STAIR.long), FOOT = STEPS[0].at, REST = wayAt(27), OVER = wayAt(PULPIT.high - BRIDGE.up), from = (it, far, side = 0) => [it.out[0] * far - it.out[1] * side, it.out[1] * far + it.out[0] * side], outwards = (it) => Math.atan2(it.out[0], -it.out[1]);
@@ -84,6 +85,7 @@ const land = createLand(world), FLOOR = land.height(...LANDING) + 0.14;
 finds.push({ shape: "landing", at: LANDING, y: FLOOR, turn: 20 }, { shape: "post", at: LANDING, size: 0.01, flat: 6.2 }, { shape: "lamppost", at: [LANDING[0] + 4.4, LANDING[1] + 3.6], turn: 200 }, { shape: "sign0", at: [FOOT[0] + 2.6, FOOT[1] + 1.6], turn: -60 }, { shape: "drift0", at: [41, 24], turn: 60 }); treads.push({ at: LANDING, r: 4.9, y: FLOOR });
 export default {
   ...world, finds, treads,
+  wildlife: TEETH,
   trails: [{ shape: "tread", kinds: 3, every: 1.0, loose: 0.22, sink: 0.08, bend: 0.8, along: [[LANDING[0] - 5.4, LANDING[1] - 2.4], [FOOT[0] + 2.0, FOOT[1] - 0.4]] }],
   lights: { over: [-90, -90, 90, 90], all: [[LANDING[0] + 4.4, 3.6, LANDING[1] + 3.6, "#ffd9a4", 1.5]] },
   start: { x: LANDING[0] + 0.6, z: LANDING[1], turn: -1.1 },

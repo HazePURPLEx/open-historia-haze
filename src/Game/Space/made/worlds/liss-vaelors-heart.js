@@ -5,6 +5,7 @@ import { placeOf } from "../planet/liss.js";
 import { duskOf } from "../dusk.js";
 import { createLand } from "../land.js";
 import { fireAt, firesEnd, onFire, trailAt } from "../landPeaks.js";
+import { VAELOR } from "../wildlife/islands.js";
 
 const PEAK = [0, -590], WIND = 64;
 const FIRE = { shape: "fire", at: PEAK, wide: 610, high: 350, mouth: 78, sunk: 44, rough: 0.30, furrows: 0, deep: 46, shelf: [80, 3.0], bays: [[1.56, 0.20, 0.13], [0.2, 0.16, 0.10], [3.6, 0.2, 0.12]], cliffs: [[0.86, 0.30, 26], [2.62, 0.42, 34], [-1.2, 0.6, 30]], small: [[1.02, 372, 74, 46], [2.75, 420, 58, 34], [-0.95, 330, 80, 50]],
@@ -78,6 +79,7 @@ const HOT = [{ shape: "post", at: PEAK, size: FIRE.mouth * 0.66 }]; for (const [
 for (let k = 0; k < 96; k += 1) { const a = (k / 96) * Math.PI * 2, at = (r) => [PEAK[0] + Math.cos(a) * r, PEAK[1] + Math.sin(a) * r]; let best = 0, top = -1; for (let r = 50; r < 104; r += 1) { const y = land.height(...at(r)); if (y > top) { top = y; best = r; } } const [px, pz] = at(58), near = Math.hypot(px - TERRACE.at[0], pz - TERRACE.at[1]) < 6.5; HOT.push({ shape: "post", at: at(near ? 48.6 : best - 3.6), size: 2.7, tall: 12 }); }
 export default {
   ...world, land: SHAPED, treads: TREADS, trails: STONES, ground: [...world.ground, { skin: "gravel", colours: ["#2e2724", "#4d433d"], where: [3, "plate"] }, { skin: "sand", colours: ["#4a413c", "#5f544d"], where: [4, "trail"], much: 0.8 }, { skin: "sand", colours: ["#4a413c", "#5f544d"], where: [5, "trail"], much: 0.8 }], finds: [...spat, ...heat.filter(({ at, size }) => Math.min(trailAt(...at, WAY).off, trailAt(...at, SIDE).off) > 1.8 + size * 0.45), ...COAST, ...PORT, ...BRINK, ...HOT],
+  wildlife: VAELOR,
   lights: { over: [-40, -110, 50, -20], all: [[1.4, 3.6, -66.2, "#ffd9a4", 1.5], [12.6, 3.6, -75.8, "#ffd9a4", 1.5], [HUT[0] - 0.6, 2.4, HUT[1], "#ffbf78", 2.4]] },
   start: { x: LANDING[0], z: LANDING[1] + 1.5, turn: -0.35 },
   plumes: [{ at: PEAK, y: 238, high: 230, wide: 58, lean: 0.35, up: 0.026, colour: "#a2a4a8", glow: 1.5 }, { at: PEAK, y: 330, high: 640, wide: 200, lean: 0.75, up: 0.010, colour: "#a4a7ab", glow: 0.3 }, ...firesEnd(FIRE, SEED, land.height).map((at, n) => ({ at, y: 0, high: 90 - 14 * (n % 2), wide: 26, lean: 0.8, up: 0.045, colour: "#d3d6da", glow: 0.3 })), ...spat.map(({ at, size }) => ({ at, y: land.height(...at) + size * 0.8, high: 16, wide: 2.6, lean: 0.6, up: 0.09, colour: "#6a5a50", glow: 1.1 }))],

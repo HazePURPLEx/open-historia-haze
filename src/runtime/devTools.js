@@ -6,6 +6,7 @@ import { normalizeGameDate } from "./gameDates.js";
 import { withPlotsBuilt } from "./plots.js";
 import { applyScienceOps, isDiscovered, normalizeScience } from "./science.js";
 import { withAllBuilt } from "./space/age/allBuilt.js";
+import { livedOn, noColony } from "./space/age/homes.js";
 import { knows } from "./space/age/knows.js";
 import { withColony } from "./space/age/colony.js";
 import { withBegun, withFull } from "./space/age/galaxy.js";
@@ -44,12 +45,12 @@ const withWorkshopReady = (world, date) => {
 export const withEverythingBuilt = (world, date) => [withAllBuilt, withUnitsReady, withWorkshopReady, withPlotsBuilt].reduce((next, finish) => finish(next, date), world);
 
 // --- Places in space ----------------------------------------------------------------------------------------------------------------------------------
-/** The worlds round a star a colony can still be put on: their keys. */
-export const worldsFor = (world, star, date) => (star === "sun" ? PLACE_KEYS.filter((key) => !["orbit", "earth"].includes(key)) : worldsRound(star).map(({ key }) => key)).filter((key) => !isGone(world, key) && freeBest(world, key, date).length > 0);
+/** The worlds round a star a colony can still be put on, and the homes of other peoples there: their keys. */
+export const worldsFor = (world, star, date) => (star === "sun" ? PLACE_KEYS.filter((key) => !["orbit", "earth"].includes(key)) : worldsRound(star).map(({ key }) => key)).filter((key) => !isGone(world, key) && (freeBest(world, key, date).length > 0 || livedOn(world, key, date)));
 export const COLONY_PEOPLE = 1000;
 /** A colony of his on a world, on the best ground still free there. */
 export const withColonyOn = (world, place, date) => {
-  const [land] = freeBest(world, place, date); if (!land) return { world, problem: "There is no room left there." };
+  const [land] = freeBest(world, place, date); if (!land) return { world, problem: noColony(world, place, date) || "There is no room left there." };
   const known = land.named ? land.name : placeName(place), taken = ageOf(world).colonies.some(({ name }) => name === known);
   return withColony(withAgeOn(world, date, () => ({})), { name: taken ? land.name : known, place, site: land.name, spot: { lng: land.lng, lat: land.lat }, land: land.id, good: land.good, people: COLONY_PEOPLE, exact: true }, date);
 };
