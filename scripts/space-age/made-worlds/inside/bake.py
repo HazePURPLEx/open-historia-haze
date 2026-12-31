@@ -1,5 +1,6 @@
 # Open Historia — made worlds: lays the light into the insides of houses, with Blender's path tracer (c) 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE).
 # python3 bake.py <people> <shop> <folder> [--look <file.png> <eye> <to>] [--samples n]      needs: pip install bpy numpy pillow
+# `--panes`: only what a passer-by sees from the front, anew.
 # Without --look it writes <shop>.bin, its picture of light, what a passer-by sees of it from the front with how deep it is, and what smooth things in it mirror.
 import importlib
 import json
@@ -145,8 +146,8 @@ RANGE, BACK, DEEP, PANE, FACE = 6.0, 7.0, 8.9, (1.94, 4.94, 3.98), (1.35, 5.0, 4
 webp = lambda a, f, q=88: Image.fromarray(np.clip(np.round(a * 255), 0, 255).astype("u1")).save(f, quality=q, method=5)
 
 
-def everything(clay, shop, made, folder, name, samples):
-    """Bakes lamps and daylight, takes the pictures, writes them all."""
+def lit(clay, shop, made, folder, name, samples):
+    """Lays the light of its lamps and of the day on all of it, and takes what smooth things mirror."""
     s = bpy.context.scene; back = s.world.node_tree.nodes["Background"].inputs[1]; lamps = [o for o in bpy.data.objects if o.type == "LIGHT"]; onto = bpy.data.images.new("onto", 1024, 1024, float_buffer=True, alpha=False); shine = [n for m in bpy.data.materials for n in m.node_tree.nodes if n.type == "EMISSION"]
     for (_p, how, _s), (o, _j) in made.items(): o.hide_render = how == HOLO
     back.default_value = 0; rgb, points = baked(made, onto, 1024, samples); rgb = calmed(rgb, clay, 1024); points = {key: evened(v, made[key][1], 10 if shop.get("apart") else 1) for key, v in points.items()}; back.default_value = 1; s.world.node_tree.nodes["Background"].inputs[0].default_value = (1, 1, 1, 1)
@@ -158,16 +159,27 @@ def everything(clay, shop, made, folder, name, samples):
     webp(np.hstack([np.sqrt(np.clip(rgb / RANGE, 0, 1)), np.sqrt(np.clip(day, 0, 1))]), os.path.join(folder, f"{name}-light.webp"), 97)
     # What smooth things mirror: all round, from the middle of the room.
     mid = shop.get("box", {}).get("mid", (0, 1.75, 5.6)); e = eye(mid, (mid[0], mid[1], mid[2] + 4)); e.data.type = "PANO"; e.data.panorama_type = "EQUIRECTANGULAR"; webp(np.sqrt(np.clip(picture(folder, 256, 128, 48) / 8, 0, 1)), os.path.join(folder, f"{name}-round.webp"), 90)
+    return rgb, points, day, points2
+
+
+def everything(clay, shop, made, folder, name, samples, panes=False):
+    """Bakes lamps and daylight, takes the pictures, writes them all."""
+    if not panes: rgb, points, day, points2 = lit(clay, shop, made, folder, name, samples)
+    bpy.context.scene.world.node_tree.nodes["Background"].inputs[1].default_value = 0
     # What one sees of it from the street, and how deep: the room alone (for behind the real front), and with its front (for far off).
     keep = {} if shop.get("apart") else {key: o.data.materials[0] for key, (o, _j) in made.items()}
     far = depth_of()
     # (What moves has no such pane: from afar it is a simple shape of the street's own kit.)
     for label, parts, (z, wide, high) in () if shop.get("apart") else (("seen", ("room",), PANE), ("whole", ("room", "front"), FACE)):
+        # (From far off its front has to bring the light of the street along: two wide soft lamps stand in for that.)
+        if label == "whole":
+            for x in (-3.5, 3.5): d = bpy.data.lights.new("street", "AREA"); d.energy = 420; d.size = 5; d.color = lin("#ffe6cc"); o = bpy.data.objects.new("street", d); bpy.context.collection.objects.link(o); o.location = B(np.array([[-x, 3.4, -5.0]]))[0]; o.rotation_euler = (np.radians(-90), 0, 0); o.visible_camera = o.visible_glossy = False
         e = eye((0, high / 2, z - BACK), (0, high / 2, 9)); e.data.lens_unit = "MILLIMETERS"; e.data.sensor_fit = "HORIZONTAL"; e.data.sensor_width = 36; e.data.lens = 36 * BACK / (2 * wide); w = 768; h = 320; bpy.context.scene.render.pixel_aspect_x, bpy.context.scene.render.pixel_aspect_y = 1, max(1, (high / h) / (2 * wide / w)); bpy.context.scene.render.pixel_aspect_x = max(1, (2 * wide / w) / (high / h))
         for key, (o, _j) in made.items(): o.hide_render = key[0] not in parts; o.data.materials[0] = keep[key]
         seen = picture(folder, w, h, 48)
         for key, (o, _j) in made.items(): o.hide_render = key[0] not in parts or key[1] in (CLEAR, HOLO); o.data.materials[0] = far
         deep = (picture(folder, w, h, 1, True)[..., :1] - z) / DEEP; webp(np.vstack([np.sqrt(np.clip(seen / RANGE, 0, 1)), np.repeat(np.clip(deep, 0, 1), 3, 2)]), os.path.join(folder, f"{name}-{label}.webp"), 96)
+    if panes: return
     # The points.
     head, body, at = {"counter": shop["counter"], **({"box": shop["box"]} if "box" in shop else {}), "moves": [[round(v, 4) for v in one] for one in clay.moves], "parts": {}}, [], 0
     for label, want in (("room", lambda k: k[0] == "room" and k[1] not in (CLEAR, HOLO)), ("roomGlass", lambda k: k[0] == "room" and k[1] in (CLEAR, HOLO)), ("front", lambda k: k[0] == "front" and k[1] not in (CLEAR, HOLO)), ("frontGlass", lambda k: k[0] == "front" and k[1] in (CLEAR, HOLO))):
@@ -184,6 +196,6 @@ if __name__ == "__main__":
     clay = own.build(name); dots = clay.laid(1024); shop = own.SHOPS[name]; samples = int(opt("--samples", 1, ["64"])[0]); s = scene(samples, 1120, 630); sheet = sheet_of(os.path.join(folder, "art.webp")); made = groups(clay, sheet); light(shop); s.world.node_tree.nodes["Background"].inputs[0].default_value = (.10, .22, .25, 1); s.world.node_tree.nodes["Background"].inputs[1].default_value = .5
     print("triangles", sum(len(j["t"]) for _, j in made.values()), "dots a metre", round(dots))
     views = opt("--look", 3)
-    if not views: everything(clay, shop, made, folder, name, samples)
+    if not views: everything(clay, shop, made, folder, name, samples, "--panes" in more)
     if views:
         s.view_settings.view_transform = "AgX"; s.view_settings.exposure = float(opt("--open", 1, ["0"])[0]); eye([float(v) for v in views[1].split(",")], [float(v) for v in views[2].split(",")], fov=float(opt("--fov", 1, ["70"])[0])); s.render.filepath = views[0]; bpy.ops.render.render(write_still=True)

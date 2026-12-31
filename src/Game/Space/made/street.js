@@ -1,7 +1,9 @@
 /*! Open Historia — made worlds: what stands in the streets of the Liss © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Benches that hang over a plate of light, lamps like stalks of lilies, low lanterns, the sign of a halt and the teleporter: white shells with gold where they end, light where something floats. Lengths in metres.
 import { mix } from "./noise.js";
+import { HALTSIGN, TELERING } from "./doings/liss/solid.js";
 import { createNet, OF } from "./net.js";
+import { wall } from "./solids.js";
 
 const TURN = Math.PI * 2, less = (many, fine, least = 3) => Math.max(least, Math.round(many * fine)), UP = () => [0, 1, 0];
 // (Gold is lit from within a little: by night all that is mirrored in the street is turquoise, and metal would turn green.)
@@ -78,4 +80,4 @@ const telering = (fine) => {
 };
 
 /** For a kit of shapes (kitCanal.js), as that has them; it goes last, for some of these stand in the place of plainer ones. */
-export const streetShapes = () => ({ bench: [bench, [24, 70, 200, 700], true, [[-0.65, 0.05, 0.42], [0, 0.05, 0.42], [0.65, 0.05, 0.42]]], mast: [mast, [45, 160, 900], true, 0.2], lantern: [lantern, [30, 120, 700], false, 0], haltsign: [haltSign, [45, 200], true, 0.2], telering: [telering, [45, 160, 900], true, 0] });
+export const streetShapes = () => ({ bench: [bench, [24, 70, 200, 700], true, [wall(-1.12, -0.42, 1.12, 0.46)]], mast: [mast, [45, 160, 900], true, 0.2], lantern: [lantern, [30, 120, 700], false, 0.11], haltsign: [haltSign, [45, 200], true, HALTSIGN], telering: [telering, [45, 160, 900], true, TELERING] });
