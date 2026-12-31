@@ -50,7 +50,9 @@ lean=vec3(0.);rough=.3;return;
 #endif
 vec2 g=at.xz/vec2(2.4,1.2),w=fwidth(g);g.x+=.5*mod(floor(g.y),2.);vec2 id=floor(g),f=fract(g);float n=fract(sin(dot(id,vec2(12.9898,78.233)))*43758.5),m=fract(n*57.31);vec2 j=min(f,1.-f)*vec2(2.4,1.2);float px=max(w.x*2.4,w.y*1.2),seam=1.-smoothstep(.004,.010+px,min(j.x,j.y)),near=smoothstep(.55,.06,px);
 vec4 vein=texture2D(grain,at.xz*.31+n*7.),fleck=texture2D(grain,at.xz*2.7+m*5.);c*=mix(1.,.90+.17*n,near)*(1.+.12*(vein.r-.5))*(1.+.22*(fleck.g-.5)*smoothstep(.10,.01,px))*(1.+s.b*.35*near);c=mix(c,c*vec3(1.03,1.,.95),step(.8,m)*near);c*=1.-.55*seam*near*min(1.,.02/max(px,.004)+.25);
-lean=vec3((n-.5)*.006+(vein.b-.5)*.012,0.,(m-.5)*.006+(vein.a-.5)*.012)*near;rough=mix(.30,.20+.16*m+.22*(vein.g-.5)+.10*(fleck.g-.5),near)+.4*seam*near;}
+lean=vec3((n-.5)*.006+(vein.b-.5)*.012,0.,(m-.5)*.006+(vein.a-.5)*.012)*near;rough=mix(.30,.20+.16*m+.22*(vein.g-.5)+.10*(fleck.g-.5),near)+.4*seam*near;
+// (By evening it is wet: darker, and one long soft light in it, not many small ones.)
+if(lamps>.5){c*=.46;lean*=.3;rough=mix(.36,.34+.08*m+.06*(vein.g-.5),near)+.3*seam*near;}}
 // (A room behind each window, six metres wide: floor, ceiling with its lights, walls, a blind here and there. \`q\`: where on the wall, in rooms and storeys; \`d\`: the look, the same way, and inwards; \`on_\`: whether its lights burn.)
 uniform highp sampler2DArray mfRooms;uniform float mfFurnished;
 // (A room with furniture (furnished.js): the eye goes on through the window until it meets something, how deep each thing lies says the picture. Every second one is the other way round; no two have quite the same light.)
@@ -100,11 +102,12 @@ if(all_>.5&&!clear_)pearl=mix(pearl,pearl*.35,.8);if(clear_){float a=.16+.84*f;d
 outgoingLight=mix(pearl,glass,pane);${GREAT("own")}float led=step(.60,own)*all_*lamps*mfLines((y_+floor(own*50.)-.075)/7.,.045/7.,py/7.);outgoingLight+=led*(clear_?0.:1.)*vec3(.10,.95,.92)*2.2;}
 else if(kind==17.){${LITSHELL}outgoingLight+=sheen(N,look,vec3(.045),.34);}
 else if(kind!=3.&&kind!=5.&&kind!=8.){vec3 s=sheen(N,look,of_==15.?vec3(.92):F0_,clamp(rough_,.06,.95));
+if(of_==14.&&lamps>.5){vec3 to_=vec3(look.x,0.,look.z)*.045;s=(s+sheen(normalize(N+to_),look,F0_,rough_)+sheen(normalize(N-to_),look,F0_,rough_))*.3333;}
 // (Gold stays gold: under a teal sky it would else mirror nothing but dark green.)
 if(of_==15.)s=(mix(s,vec3(dot(s,vec3(.3,.5,.2))),.78)+mix(.10,.035,lamps))*F0_*1.1;float t=1.-edge;outgoingLight+=s*(kind==4.&&of_!=15.?mix(vec3(1.),vec3(1.05,.97,.93)+.12*cos(6.2832*(t*1.3+vStuff.z*.7+vec3(0.,.33,.67))),.65):vec3(1.));
 // (Polished paving mirrors the lamps too: where the look would go up to them, there the picture of all lamps' light is asked, and what is bright in it counts for more: a streak, not a fog.)
-if(of_==14.&&mfWarm.x>1.01){float b_=max(0.,outgoingLight.b-max(outgoingLight.r,outgoingLight.g));outgoingLight=outgoingLight*.80+vec3(.26,.20,-.50)*b_;} // (At dusk the sky would dye it all blue: the stone stays stone. Turquoise light stays as it is.)
-if(of_==14.&&lamps>.5&&N.y>.8&&mfPoolAt.z>0.){vec3 r_=reflect(look,N);vec2 up_=r_.xz/max(r_.y,.07);vec3 g_=texture2D(mfPool,(vAt.xz+up_*3.3-mfPoolAt.xy)*mfPoolAt.zw).rgb*.65+texture2D(mfPool,(vAt.xz+up_*4.4-mfPoolAt.xy)*mfPoolAt.zw).rgb*.35;outgoingLight+=g_*mfWarm*smoothstep(1.2,6.5,dot(g_,vec3(.3,.55,.15)))*(.05+.75*pow(1.-clamp(-dot(look,N),0.,1.),4.))*smoothstep(170.,60.,off)*.50;}}`;
+if(of_==14.&&mfWarm.x>1.01){float b_=max(0.,outgoingLight.b-max(outgoingLight.r,outgoingLight.g));outgoingLight=outgoingLight*.90+vec3(.14,.15,-.55)*b_;outgoingLight=mix(outgoingLight,vec3(dot(outgoingLight,vec3(.3,.55,.15))),.25*step(outgoingLight.g,outgoingLight.r));} // (At dusk the sky would dye it all blue: the stone stays stone. Turquoise light stays as it is.)
+if(of_==14.&&lamps>.5&&N.y>.8&&mfPoolAt.z>0.){vec3 r_=reflect(look,N);vec2 up_=r_.xz/max(r_.y,.07);vec3 g_=texture2D(mfPool,(vAt.xz+up_*3.3-mfPoolAt.xy)*mfPoolAt.zw).rgb*.65+texture2D(mfPool,(vAt.xz+up_*4.4-mfPoolAt.xy)*mfPoolAt.zw).rgb*.35;outgoingLight+=g_*mfWarm*smoothstep(1.2,6.5,dot(g_,vec3(.3,.55,.15)))*(.05+.75*pow(1.-clamp(-dot(look,N),0.,1.),4.))*smoothstep(170.,60.,off)*.62;}}`;
 
 /** What far.js draws the whole city with, for reflections: as plain as it can be. `own`: its heap's uniforms (heap.js). */
 export const farLook = (all, { set, turned, put, air }, own) => new ShaderMaterial({
