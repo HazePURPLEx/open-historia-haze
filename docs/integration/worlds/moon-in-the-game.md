@@ -54,14 +54,14 @@ Nobody flies down to a home world: he docks at its station, and the station's li
 - `join/InCity.jsx` gives the city what the game has: his save, the clock, the hour, the keys to the map and the menus, the people as the game draws them. It gives `doings/CityWalk.jsx` four things that a page doesn't: `mode` ("in" while he plays, else all of it stands still and hears no keys), `clock` (the hour now), `onBusy` (time stands still at a counter), `children` (the three ways out).
 - **For the save he is at the station all the time.** Nothing new is written, so old saves need nothing, and a game saved in the city goes on in the station.
 - **A cell:** the days go by as those of a flight do (`passTime` in `Live/clock.js`), once he has read what it cost.
-- Played in the built game, with the pretend AI: flying out, docking, lift, beam down, walking, buying a rifle (the credits and the rifle are in the save), food, market, job board, club, a teleporter, a train ride, the space port, and back up.
+- Played in the built game, with the pretend AI: flying out, docking, lift, beam down, walking, buying a rifle (the credits and the rifle are in the save), food, market, job board, club, a teleporter, a train ride, the space port, back up at the lift, and flying off. A purchase taken back on the map of space is gone again, money and rifle. The law: the weapon is asked away, somebody is hurt, somebody is killed, he is caught; 5,000 credits and the rifle are gone from the save, 30 days go by. The game closed and opened again: he is at the station with everything as it was.
 
 ## From space it has to look like what one finds
 `join/fromSpace.js` gives the globe the colours of the described land, air and sea. `scripts/space-age/made-worlds/agree.mjs <built test page> <out> <place>` photographs one place from space, on the way down and on the ground, side by side, and says how far the colours are apart (under 10 is the same, over 20 another). TRAPPIST-1 d and Groombridge 34 II agree. The red desert is at 22 to 25: its globe is lighter, and has a white polar cap, pale canyons and dark rings that the ground doesn't have.
 
 ## NEXT
-1. Build again (`VITE_MADE_WORLDS=1 npx vite build --outDir <folder> --minify false`, about 5 minutes) and play a crime, the cell, and coming up at the lift: written, tested by nobody.
-2. In the city: save and load, Undo, an old save, coming back later, in and out ten times with memory measured.
+1. A build: `VITE_MADE_WORLDS=1 npx vite build --outDir <folder> --minify false`, about 5 minutes; `VITE_MADE_GRAPHICS=low` as well where there is no graphics card.
+2. After the cell he stands in a planted bed: `law.free` in `doings/liss/city.js` is older than the beds. Day and night are chosen as he enters and don't change while he is there. Undo of a whole day while he is in the city isn't tried.
 3. Going to the Liss' home by "Fly" or "walk in the city" still leads to the old ground. It must go through the station.
 4. A separate Windows app of this copy for the owner, with its own name and its own folder for saves.
 5. The foam on a flat beach is a broad white sheet (TRAPPIST-1 d). The red desert's globe, see above. The ground between 8 and 3 km up is blurred for a while without a graphics card.
