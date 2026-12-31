@@ -1,12 +1,13 @@
 /*! Open Historia — made worlds: Oravel, with what there is to find in it, for doings/cityWalk.js © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import { feetOf } from "../feet.js";
+import { FOLK } from "./folk.js";
 import { CARGO_FEET } from "../../kitCargo.js";
 import { ISLE_FEET } from "../../kitIsles.js";
 import say, { CRANES, HALLS, LANDING, SHIP, WALKS_AT } from "../../worlds/liss-oravel.js";
 
 const P = (r, a) => [Math.sin((a * Math.PI) / 180) * r, -Math.cos((a * Math.PI) / 180) * r];
 export default {
-  say, start: { x: LANDING[0], z: LANDING[1] - 1.6, turn: 1.12, up: 0.10 }, door: LANDING, box: [-190, 190, -230, 190], part: [-150, 150, -165, 110],
+  say, folk: FOLK.oravel, start: { x: LANDING[0], z: LANDING[1] - 1.6, turn: 1.12, up: 0.10 }, door: LANDING, box: [-190, 190, -230, 190], part: [-150, 150, -165, 110],
   // (Its houses are shut, and no work is given out here yet: cargo contracts and the smuggling are the owner's to say.)
   doings: [
     { id: "port", kind: "port", name: "The landing", at: LANDING, turn: 0, reach: 3.2, says: "The western horn of the harbour. From here you are taken up again." },
