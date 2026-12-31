@@ -14,13 +14,16 @@ const unpacked = async ({ image, flipY, premultiplyAlpha }) => {
   if (typeof HTMLImageElement === "undefined" || !(image instanceof HTMLImageElement) || image.naturalWidth * image.naturalHeight < 1 << 18 || typeof createImageBitmap === "undefined") return null;
   try { const answer = await fetch(image.currentSrc || image.src); return answer.ok ? await createImageBitmap(await answer.blob(), { imageOrientation: flipY ? "flipY" : "none", premultiplyAlpha: premultiplyAlpha ? "premultiply" : "none", colorSpaceConversion: "none" }) : null; } catch { return null; }
 };
-// (A pile of pictures, each as large as the others: some hundred megabytes at once would stop the page and everything else that draws. So it goes over a few at a time, and is made smaller for far off once, at the end.)
+// (A pile of pictures, each as large as the others: some hundred megabytes at once would stop the page and everything else that draws. So it goes over a few at a time, and is made smaller for far off once, at the end.
+// That is asked of the graphics card itself: with `mipmapsAutoUpdate` changed between two pieces three.js would begin a new, empty pile, and what went over before were lost.)
 const MOST = 6 << 20;
 export const inLayers = async (renderer, picture, gone = () => false) => {
   const { data, depth } = picture.image, each = data.byteLength / depth, some = Math.max(1, Math.floor(MOST / each)), auto = picture.mipmapsAutoUpdate; if (depth <= some) { renderer.initTexture(picture); return; }
   for (let at = 0; at < depth; at += some) {
     if (gone()) { /* (Half of it is there: whoever draws it all the same gets it whole.) */ picture.clearLayerUpdates(); picture.needsUpdate = true; break; }
-    for (let n = at; n < Math.min(depth, at + some); n += 1) picture.addLayerUpdate(n); picture.mipmapsAutoUpdate = auto && at + some >= depth; if (at) picture.needsUpdate = true; renderer.initTexture(picture); await nextTask();
+    for (let n = at; n < Math.min(depth, at + some); n += 1) picture.addLayerUpdate(n); picture.mipmapsAutoUpdate = false; if (at) picture.needsUpdate = true; renderer.initTexture(picture);
+    if (auto && picture.generateMipmaps && at + some >= depth) { const gl = renderer.getContext(); renderer.state.bindTexture(gl.TEXTURE_2D_ARRAY, renderer.properties.get(picture).__webglTexture); gl.generateMipmap(gl.TEXTURE_2D_ARRAY); }
+    await nextTask();
   }
   picture.mipmapsAutoUpdate = auto;
 };
