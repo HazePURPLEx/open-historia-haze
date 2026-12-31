@@ -71,7 +71,8 @@ float k=on.z,h=on.y,o=smoothstep(k*.07,k*.07+.62,own.x),wind=seconds+own.y*40.+k
 p.x+=on.w*(1.-o)*(-.55)*(on.x-.5)*(on.x-.5)*.30;
 float a=mix(1.50,-.05+.05*sin(wind*.31),o),s=sin(a),c=cos(a);p.yz=vec2(p.y*c-p.z*s*(o*2.-1.>0.?1.:.35),p.y*s+p.z*c);n.yz=vec2(n.y*c-n.z*s,n.y*s+n.z*c);a=-on.w*mix(.34,root.w+.05*sin(wind*.4),o);s=sin(a);c=cos(a);p.xy=vec2(p.x*c-p.y*s,p.x*s+p.y*c);n.xy=vec2(n.x*c-n.y*s,n.x*s+n.y*c);p+=root.xyz;p.y+=(1.-o)*.004*k;out3(p,n);vOwn.x=o;}`,
   fragment: `varying vec4 vOn;varying vec3 vN,vOwn;
-void main(){vec3 v=normalize(vAt-eye),n=normalize(vN);if(dot(n,v)>0.)n=-n;vec3 c,glow=vec3(0.),h_=normalize(toSun-v);float solid;
+// (The water mirrors what stands out of it, not what has dived: while it is drawn the eye lies under it.)
+void main(){if(eye.y<waterAt&&vAt.y<waterAt)discard;vec3 v=normalize(vAt-eye),n=normalize(vN);if(dot(n,v)>0.)n=-n;vec3 c,glow=vec3(0.),h_=normalize(toSun-v);float solid;
 if(vOn.z<-.5){vec4 g=texture2D(grain,vAt.xz*.21+vec2(seconds*.03,-seconds*.02)),f=texture2D(grain,vAt.xz*.71-vec2(seconds*.05,seconds*.04));float r=vOn.y;solid=smoothstep(.42+.5*r,.86+.25*r,g.r*.6+f.g*.5+.22*(1.-r)+.10*sin(seconds*1.1+vAt.x*.3))*smoothstep(1.,.55,r)*smoothstep(0.,.10,r)*.85*vOn.w;c=foam*(wlSun*(max(toSun.y,0.)*.8+.1)+around_(vec3(0.,1.,0.))*.9);gl_FragColor=out_(c,vec3(0.),solid);return;}
 float x=(vOn.x-.5)*2.,y=vOn.y,k=vOn.z,o=vOwn.x,ax=abs(x),slant=1.-abs(dot(n,v));vec4 g=texture2D(grain,vec2(x*.35+k*.37,y*.8+vOn.w*.21)),f=texture2D(grain,vec2(x*1.9+k,y*3.7));
 // (Veins: one up the middle, from it others that run up and outwards and fork.)
@@ -79,5 +80,5 @@ float q=(y-.42*ax-.10*ax*ax+.03*(g.r-.5))*13.,w=fwidth(q),vein=smoothstep(.10+w*
 vec3 a=mix(${v3(petal)},${v3(petal2)},smoothstep(.25,.95,y+.30*(ax-.4)+.35*(g.r-.5)+.06*(k-2.5)));a=mix(a,${v3(heart)},root);c=mix(a,${v3(line)},max(vein*.45,mid*.7)+.18*fork);c=mix(c,${v3(edge)},rim_*.75);c*=mix(vec3(1.),.72+.62*cos(6.2832*(slant*.7+y*.6+vec3(.0,.33,.66))),.26*slant);
 solid=clamp(.36+.22*vein+.10*fork+.30*mid+.45*root+.32*rim_+.32*pow(slant,3.)+.20*(g.r-.5)+.10*(f.r-.5)+.22*(1.-o),0.,.95);
 float sun=max(dot(n,toSun),0.),through=max(-dot(n,toSun),0.);c=c*(wlSun*(sun*.60+.10)+around_(n)*.95)+mix(a,a*a*1.4,.4)*wlSun*(through*1.05+.6*pow(max(dot(v,toSun),0.),5.))+wlSun*pow(max(dot(n,h_),0.),70.)*.35;
-float run=exp(-pow((y-fract(seconds*.11+k*.07)*1.7+.3)*4.,2.));glow=${v3(glow)}*(rim_*(.22+1.0*run)*(.5+.9*f.g)+vein*(.02+.34*run)*(.35+1.1*g.b)+fork*(.01+.08*run))+${v3(glow2)}*(root*.50+mid*.30)+a*.10*(1.-y*.5);glow*=lamps*1.6*(.35+.65*o);if(vWet.x>0.)wet_(c,glow,solid);gl_FragColor=out_(c,glow,clamp(solid,0.,1.));}`,
+float run=exp(-pow((y-fract(seconds*.11+k*.07)*1.7+.3)*4.,2.));glow=${v3(glow)}*(rim_*(.22+1.0*run)*(.5+.9*f.g)+vein*(.02+.34*run)*(.35+1.1*g.b)+fork*(.01+.08*run))+${v3(glow2)}*(root*.50+mid*.30)+a*.10*(1.-y*.5);glow*=lamps*1.6*(.35+.65*o);if(vWet.x>0.){/* (Laid down they lie many deep: each counts for less there, or together they would hide the water.) */solid*=mix(.22,1.,o);glow*=mix(.5,1.,o);wet_(c,glow,solid);}gl_FragColor=out_(c,glow,clamp(solid,0.,1.));}`,
 });

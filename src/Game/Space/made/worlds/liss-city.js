@@ -95,9 +95,10 @@ floors.push(...HOME_FLOORS); ways.push(...HOME_WAYS); marks.push(...HOME_MARKS);
 { const kinds = [["wave0", 6.0], ["sail0", 7.2], ["bullet0", 5.8], ["eye0", 7.4], ["flower0", 6.6], ["sail1", 7.0], ["wave0", 6.4]], away = (x, z, r) => Math.hypot(x - MX, z - MARKET) > 84 + r && Math.hypot(x - PX, z - POOLS) > 96 + r, halls = [];
   for (const side of [-1, 1]) for (let row = 0; row < 3; row += 1) for (let k = 0; k < 15; k += 1) {
     const n = k * 3 + row * 5 + (side > 0 ? 2 : 0), [shape, slim] = kinds[(n * 5 + (side > 0 ? 1 : 0)) % 7], r = [25, 30, 36][row] * (0.82 + 0.2 * ((n * 0.618) % 1)), z = -104 - k * 66 - row * 21, x = side * ([104, 190, 286][row] + 6 * Math.sin(n * 2.1) + (side > 0 && !row && Math.abs(z + 560) < 60 ? 10 : 0));
-    if (z < TO + 20 || !away(x, z, r * 1.1) || Math.abs(z + 694) < r + 12) continue; put(shape, x, z, shape === "eye0" ? 1.57 : side < 0 ? 1.57 * ((n % 2) + 1) : 1.57 * (n % 2), r, r * slim * (0.80 + 0.66 * ((n * 0.382 + 0.2) % 1)) + (row ? 60 : 0), row ? FOOT : 0);
-    // (Each stands on a hall of its own, where there is room for one.)
-    const wide = r * 1.3; if (Math.abs(x) - wide > 65 && away(x, z, wide - 4) && halls.every(([a, b, c]) => Math.hypot(a - x, b - z) > c + wide)) { halls.push([x, z, wide]); put("hall0", x, z, 0, r / 25, r / 25); light(x, 7, z, "#ffc888", 1.5, 40); }
+    if (z < TO + 20 || !away(x, z, r * 1.1) || Math.abs(z + 694) < r + 12) continue; const wide = r * 1.3, big = r / 25, hall = Math.abs(x) - wide > 65 && away(x, z, wide - 4) && halls.every(([a, b, c]) => Math.hypot(a - x, b - z) > c + wide), foot = row ? FOOT : 0, from = hall ? 10.35 * big : foot;
+    put(shape, x, z, shape === "eye0" ? 1.57 : side < 0 ? 1.57 * ((n % 2) + 1) : 1.57 * (n % 2), r, r * slim * (0.80 + 0.66 * ((n * 0.382 + 0.2) % 1)) + (row ? 60 : 0) + foot - from, from);
+    // (Each stands on the roof of a hall of its own, where there is room for one.)
+    if (hall) { halls.push([x, z, wide]); put("hall0", x, z, 0, r / 25, r / 25); light(x, 7, z, "#ffc888", 1.5, 40); for (let n = 0; n < 16; n += 1) { const a = (n / 16) * Math.PI * 2, b = a + Math.PI / 16; light(x + Math.cos(a) * 30.4 * big, 3.6, z + Math.sin(a) * 30.4 * big, "#ffd29a", n % 4 ? 2.2 : 3, 0); light(x + Math.cos(b) * 25.4 * big, 3.4, z + Math.sin(b) * 25.4 * big, "#ffd8a4", 1.8, 0); } }
   } put("swing", 66, -170, 0.6, 26, 150, 0); put("swing", -68, -330, 3.6, 24, 130, 0); }
 for (const [x, w] of [[(WEST + MX + 80) / 2 - 1, 0], [(EAST + PX - 92) / 2 + 1, 1]]) footway([w ? 36 : -38, w ? POOLS : MARKET], [x, w ? POOLS : MARKET], [w ? PX - 86 : MX + 74, w ? POOLS : MARKET]);
 // The market hall: goods from other worlds, in two rings round a sky of light.
