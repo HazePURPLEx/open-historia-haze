@@ -40,6 +40,12 @@ for (const people of Object.keys(PEOPLES)) test(`the ships of the ${people} neve
   }
 });
 
+test("those that greet him are all there, and the watch flies beside the great one", () => {
+  for (const people of ["liss", "hurn"]) for (const [r, low] of [[1300, 26], [1110, 23], [595, 20]]) {
+    const { ships } = flown(people, r, low), greets = PEOPLES[people].flies.filter((row) => row.does === "greet"), there = ships.filter((one) => one.does === "greet"), pose = poseNew(), at = (key) => { assert.ok(poseOf(there.find((one) => one.ship === key), 5.2, pose), `${key} ${r}`); return pose.at.clone(); }, { ship, with: great } = greets.find((row) => row.pass === "along");
+    for (const row of greets) assert.ok(there.some((one) => one.ship === row.ship), `${row.ship} ${r}`); assert.ok(at(ship).distanceTo(at(great)) < 45);
+  }
+});
 test("where a ship is follows from the time alone, and all of it begins anew after PERIOD", () => { const { ships } = flown("hurn", 700, 20), a = poseNew(), z = poseNew(); for (const one of ships) for (const t of [3, 200, 511]) { assert.equal(poseOf(one, t, a), poseOf(one, t + PERIOD, z)); if (poseOf(one, t, a)) assert.ok(a.at.distanceTo(z.at) < 1e-3); } });
 test("those that call lie still at a berth of the quay", () => { const { ships, plan } = flown("liss", 1110, 23), one = ships.find(({ does }) => does === "call"), pose = poseNew(); let still = 0; for (let t = 0; t < PERIOD; t += 0.5) if (poseOf(one, t, pose) && pose.way.length() < 0.01) { still += 0.5; const off = pose.at.clone().sub(plan.quay.at).applyQuaternion(plan.quay.turn.clone().invert()); assert.ok(QUAY.berths.some(({ h, side }) => Math.abs(off.y - h) < 1 && Math.abs(off.z - side) < 1 && Math.abs(off.x) < 1)); } assert.ok(still > 60); });
 test("less goes about a small colony, more watch keeps a fortress, and nobody is where nobody lives", () => {
