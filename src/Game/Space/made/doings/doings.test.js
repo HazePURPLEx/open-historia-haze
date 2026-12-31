@@ -21,6 +21,11 @@ test("the way goes round what stands in it, and there is none where nothing lead
   const way = ways.find([0, 10], [80, -10]); assert.ok(way.long > 82 && way.long < 100, String(way.long)); for (let k = 1; k < way.length; k += 1) for (let q = 0; q <= 20; q += 1) { const x = way[k - 1][0] + ((way[k][0] - way[k - 1][0]) * q) / 20, z = way[k - 1][1] + ((way[k][1] - way[k - 1][1]) * q) / 20; assert.ok(ways.roomAt(x, z) > 0.2, `${x}, ${z}`); }
   assert.equal(ways.find([0, 0], [0, 90]), null); const left = wayLeft(way, 40, 4); assert.ok(left.long < way.long && left.long > 35); assert.ok(left.off < 4);
 });
+test("whoever stands in a nook that no way of the net leads out of is still shown one", () => {
+  // (Posts round one point of the net, close enough that nobody as wide as the net wants it gets out between them, but he does.)
+  const posts = [[1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5], [1.5, 1.5], [-1.5, 1.5], [1.5, -1.5], [-1.5, -1.5]].map(([x, z]) => [x, z, 0.5]), ways = createWays({ off: () => -9, solids: posts, box: [-30, 30, -30, 30] });
+  const way = ways.find([0.2, 0.1], [21, 0]); assert.ok(way, "none"); assert.ok(way.long > 20 && way.long < 30, `${way.long} m`); assert.equal(createWays({ off: (x) => (Math.abs(x - 10) < 4 ? 9 : -9), box: [-30, 30, -30, 30] }).find([0, 0], [21, 0]), null);
+});
 test("where a great many ways are as long as one another the search still ends", () => {
   // (Six shops' worth of close points over one another in an alley-wide net: this very one hung the page.)
   let r = 60 * 7919; const luck = () => { r = (r * 16807) % 2147483647; return r / 2147483647; }, x = -420 + luck() * 5, narrow = Array.from({ length: 6 }, () => { const a = x + 5 + luck() * 60, b = 5 + luck() * 60, l = 14 + luck() * 14; return [a, a + l, b, b + l]; }), ways = createWays({ off: () => -1.4, box: [x, x + 100, 0, 100], narrow }), from = performance.now(), way = ways.find([x + 3, 3], [x + 97, 90]); assert.ok(way.long < 140); assert.ok(performance.now() - from < 1500);
