@@ -20,17 +20,17 @@ const did = (now, crime) => withCrime(now, ME, "liss", crime, { date: DAY });
 
 test("nothing done, nothing changes", () => { const was = world(); assert.equal(did(was, { step: 0 }).world, was); });
 
-test("caught: he pays, loses his weapons and not his coat, and sits his days", () => {
+test("caught: he pays, loses his weapons and not his coat, and goes to prison", () => {
   const was = world(1e7), got = did(was, { step: 3, ended: "caught", killed: 1, names: ["Aeline"] });
-  assert.equal(got.fine, 5e6); assert.equal(got.paid, 5e6); assert.equal(got.owed, 0); assert.equal(got.days, 30); assert.deepEqual(got.taken, ["A rifle"]); assert.deepEqual(got.world.character.possessions, [COAT]);
+  assert.equal(got.fine, 5e6); assert.equal(got.paid, 5e6); assert.equal(got.owed, 0); assert.equal(got.days, 0); assert.ok(got.prison); assert.deepEqual(got.taken, ["A rifle"]); assert.deepEqual(got.world.character.possessions, [COAT]);
   assert.equal(spaceHolds(got.world, ME), 5e6); assert.equal(pricesOn(got.world, DAY).length, 0); assert.deepEqual(got.world.circle.people.map(({ status }) => status), ["dead", "alive"]);
   assert.equal(moodOf(was, "liss", LATER).mood - moodOf(got.world, "liss", LATER).mood, 15); assert.match(ageOf(got.world).told.at(-1).says, /You killed somebody in a city of the Liss\. They caught you/);
 });
 test("a shot costs money only: his weapons stay with him", () => { const got = did(world(), { step: 1, ended: "caught" }); assert.equal(got.paid, 1e5); assert.equal(got.days, 0); assert.equal(got.world.character.possessions.length, 2); });
 test("what he can't pay stays as a price on his head", () => { const got = did(world(1e6), { step: 3, ended: "caught", killed: 1 }); assert.equal(got.paid, 1e6); assert.equal(got.price, 4e6); assert.equal(pricesOn(got.world, DAY)[0].pays.money, 4e6); });
-test("giving himself up halves the fine, and the days only where nobody died", () => { const got = did(world(1e8), { step: 4, ended: "gaveUp", guards: 1 }); assert.equal(got.fine, 7.5e6); assert.equal(got.days, 90); assert.equal(got.years, 25); const none = did(world(1e9), { step: 5, ended: "gaveUp", attacked: "docks" }); assert.equal(none.days, 183); assert.equal(none.years, 0); });
+test("giving himself up halves the fine, and the days only where nobody died", () => { const got = did(world(1e8), { step: 4, ended: "gaveUp", guards: 1 }); assert.equal(got.fine, 7.5e6); assert.equal(got.days, 0); assert.equal(got.years, 25); const none = did(world(1e9), { step: 5, ended: "gaveUp", attacked: "docks" }); assert.equal(none.days, 183); assert.equal(none.years, 0); });
 test("everybody he killed is counted, said and paid for with years; away, nobody is sentenced", () => {
-  const got = did(world(), { step: 4, ended: "caught", killed: 12, guards: 1 }); assert.equal(got.years, 325); assert.match(got.says[0], /^You killed 12 people and 1 guard in a city of the Liss$/); assert.match(got.says.join(". "), /sentenced to 325 years in prison, 25 for each of the 13 you killed/); assert.equal(got.days, 90);
+  const got = did(world(), { step: 4, ended: "caught", killed: 12, guards: 1 }); assert.equal(got.years, 325); assert.match(got.says[0], /^You killed 12 people and 1 guard in a city of the Liss$/); assert.match(got.says.join(". "), /sentenced to 325 years in prison, 25 for each of the 13 you killed/); assert.equal(got.days, 0);
   assert.equal(did(world(), { step: 5, ended: "caught", attacked: "docks", killed: 1, guards: 2 }).says[0], "You attacked the Tidemother of the docks and killed somebody and 2 guards in a city of the Liss"); assert.equal(did(world(), { step: 5, ended: "caught", attacked: "docks", died: ["docks"], killed: 3, guards: 1 }).years, 125);
   assert.equal(did(world(), { step: 4, ended: "away", killed: 5 }).years, 0);
 });
