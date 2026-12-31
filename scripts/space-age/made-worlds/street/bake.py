@@ -67,8 +67,8 @@ ROOMS = arg("rooms", "")   # (only | without: a place with rooms (its ROOMS: zon
 
 def lights():
     for i, (at, power, size, *own) in enumerate(street.LAMPS):
-        if ROOMS == "only": zones, (x0, x1, y0, y1) = street.ROOMS; off = np.hypot(max(x0 - at[0], at[0] - x1, 0), max(y0 - at[1], at[1] - y1, 0))
-        if ROOMS == "only" and off > .3: continue
+        if ROOMS: _, (x0, x1, y0, y1) = street.ROOMS; off = np.hypot(max(x0 - at[0], at[0] - x1, 0), max(y0 - at[1], at[1] - y1, 0))
+        if ROOMS == "only" and off > .3 or ROOMS == "without" and at[0] > street.F and off == 0 and not (at[2] < 3.3 and at[1] > .55): continue   # (the rooms' own lamps, and only those, stay out of the street's run)
         d = bpy.data.lights.new(f"l{i}", "POINT"); d.energy = power * 2.6; d.color = own[0] if own else (1., .62, .30); d.shadow_soft_size = size; d.cycles.is_caustics_light = False; o = bpy.data.objects.new(d.name, d); o.location = at; o.visible_camera = False; o.visible_glossy = False; bpy.context.collection.objects.link(o)
 
 
@@ -105,7 +105,7 @@ GROUNDS = street.GROUNDS   # the floors: from where to where, and how many dots 
 
 def lay(folder):
     """Light for every point, and for the floor a picture of its own. --near x0,x1,y0,y1;…: only there, for a quick look; all else gets one even light."""
-    s = scene(int(arg("samples", "32"))); s.cycles.use_denoising = False; s.cycles.use_adaptive_sampling = False; j = shaped(); say("shaped", len(j["p"])); stone = j["mat"] == clay.STONE; made = {k: put(j, k, j["mat"] == k) for k in range(11) if k != clay.STONE}; water(); lights()
+    s = scene(int(arg("samples", "32"))); s.cycles.use_denoising = False; s.cycles.use_adaptive_sampling = False; j = shaped(); say("shaped", len(j["p"])); stone = j["mat"] == clay.STONE; outside = ~np.isin(j["zone"], street.ROOMS[0]) if ROOMS == "without" else np.ones(len(j["zone"]), bool); made = {k: put(j, k, (j["mat"] == k) & outside) for k in range(11) if k != clay.STONE}; water()   # (the rooms are left out of the street's run: walls stand round them, and the whole needs more memory than there is); lights()
     if made[clay.LEAF]: made[clay.LEAF][0].visible_shadow = False   # (Leaves dim the sky, but throw no hard shade of the lamps: that looked like dirt.)
     n = clay.Net(); [n.sheet(lambda u, v: (clay.mix(x0, x1, u), clay.mix(y0, y1, v), 0 * u + (more[0] if more else 0)), nx - 1, ny - 1, clay.lin("#5c5a56" if more else "#8b8b8a"), clay.STONE) for x0, x1, y0, y1, nx, ny, *more in GROUNDS]; g = n.joined(); made[clay.STONE] = (mesh("ground", g, material(clay.CLAY)), g); lit = [k for k in (clay.CLAY, clay.PEARL, clay.SHELL, clay.LEAF, clay.STEEL, clay.ROCK, clay.STONE) if made.get(k)]
     # (Between the kinds some rows of it stay empty: Blender draws a dot over the row beside it as well, and the last leaves had the colour of the ground.)

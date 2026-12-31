@@ -141,13 +141,21 @@ def lies(j): return (j["n"][:, 2] > .9) & (np.abs(j["p"][:, 2]) < .2) & (np.abs(
 def placed(j, uv):
     """Where each point lies on its square or sheet. Sheets are 16 wide here, so that they keep their sharpness beside walls of many metres; what needs no place has none."""
     uv = uv.astype(float).copy(); sheet = np.isin(j["look"], (SIGN, PRINT)); uv[sheet] *= 16; uv[~sheet & ~np.isin(j["look"], (*range(1, 11), PANES, ROAD, CLOTH))] = 0; return uv
+def named():
+    """Spots a story asks for by name: where, in the game's measures, and which way whoever stands there looks (0: back up the street, pi: down to the bridge)."""
+    back = F + 4.86; R = lambda x, y, z, turn: [back - y, STOREY + z, -(HOME + x), turn]; W, E, S, pi = -np.pi / 2, np.pi / 2, np.pi, np.pi   # (R: from the room's own measures)
+    at = dict(bed=R(.72, 2.4, 0, E), desk=R(.35, 3.5, 0, W), window=R(-.55, 3.62, 0, W), photo=R(-.50, 4.33, .74, 0), watch=R(-.62, 4.02, .75, 0), robot=R(-.10, 4.235, .74, 0), letter=R(.42, 4.03, .75, 0), keys=R(.72, 4.00, .75, 0), flatdoor=R(-.91, .45, 0, E), stairtop=[14.75, STOREY, 0., W], stairfoot=[9.9, H.FOOT, 0., W], frontdoor=[9.35, H.FOOT, 0., W],
+              reflection=[7.35, UP, -9.2, S], buzz=[6.9, UP, -20.5, S], group=[5.8, UP, -26.5, 0], stranger=[7.2, UP, -33.5, 0], end=[6.7, UP, -44., S])
+    return {k: [round(float(v), 3) for v in q] for k, q in at.items()}
+
+
 def more(j):
     """What else the game wants to know: which look (street/wet.js), lamps with a haze round them, where rain doesn't fall."""
     turn = lambda q: [round(float(q[0]), 2), round(float(q[2]), 2), round(float(-q[1]), 2), *[round(float(v), 3) for v in q[3:]]]; y0, y1 = SPOTS["canal"]
     fronts = [(1, -170, -.43), (1, .43, SPOTS["lane"][0]), (1, SPOTS["lane"][1], END + 60), (-1, -170, END + 60)]; a, b = SPOTS["lane"]
     walls = [[*sorted((s * (F - .03), s * (F + .22))), y0_, y1_, -1, 9] for s, y0_, y1_ in fronts] + [[F + .2, F + 34, a - .3, a, -1, 9], [F + .2, F + 34, b, b + .3, -1, 9], [F + 34, F + 34.3, a, b, -1, 9], *H.solids(STOREY, HOME, F)]
     box = lambda q: [round(float(v), 3) for v in ((q[0] + q[1]) / 2, -(q[2] + q[3]) / 2, (q[1] - q[0]) / 2, (q[3] - q[2]) / 2, q[4], q[5])]
-    return dict(look="wet", boxes=[box(q) for q in walls], floors=[[round(float(v), 3) for v in (q[0], q[1], -q[3], -q[2], q[4], q[5])] for q in H.floors(STOREY)], doors=[dict(zone=d["zone"], hinge=[round(d["hinge"][0], 3), round(-d["hinge"][1], 3)], swing=d["swing"]) for d in H.DOORS.values()], moves=RUNS, run=[FROM, TO], plane=STONES, sheets="prints", halos=[turn(h) for h in HALOS], shops=[turn([s * (F - .4), sum(SPOTS[n]) / 2, 1.9, w, *c]) for s, n, w, c in ((1, "bep", 5., (1., .6, .3)), (1, "canal", 6., (.92, .97, 1.)), (1, "tony", 3.5, (1., .88, .7)), (1, "cafe", 3., (1., .64, .34)))], stops=[[round(x, 2), round(-y, 2), r, z, h] for x, y, r, z, h in STOPS], dry=[[F - 1.75, F + .1, -y1, -y0, 2.75], [F - .05, 60, -200, 200, 99]], spots={k: [round(float(q), 2) for q in v] for k, v in SPOTS.items()}, walls=[-F, F, K, UP])
+    return dict(look="wet", boxes=[box(q) for q in walls], floors=[[round(float(v), 3) for v in (q[0], q[1], -q[3], -q[2], q[4], q[5])] for q in H.floors(STOREY)], doors=[dict(zone=d["zone"], hinge=[round(d["hinge"][0], 3), round(-d["hinge"][1], 3)], swing=d["swing"]) for d in H.DOORS.values()], moves=RUNS, run=[FROM, TO], named=named(), plane=STONES, sheets="prints", halos=[turn(h) for h in HALOS], shops=[turn([s * (F - .4), sum(SPOTS[n]) / 2, 1.9, w, *c]) for s, n, w, c in ((1, "bep", 5., (1., .6, .3)), (1, "canal", 6., (.92, .97, 1.)), (1, "tony", 3.5, (1., .88, .7)), (1, "cafe", 3., (1., .64, .34)))], stops=[[round(x, 2), round(-y, 2), r, z, h] for x, y, r, z, h in STOPS], dry=[[F - 1.75, F + .1, -y1, -y0, 2.75], [F - .05, 60, -200, 200, 99]], spots={k: [round(float(q), 2) for q in v] for k, v in SPOTS.items()}, walls=[-F, F, K, UP])
 
 
 def street():

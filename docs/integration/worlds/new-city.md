@@ -1,5 +1,7 @@
 # A new city street on the Fate Engine
 
+**State, 31 December 2026: put away for the future.** The opening scene that needed this street is banked by the owner's decision. The street, the house and all makers stay here; what the engine gained (wet stone and brick, rain and its sound, umbrellas, winter clothes, doors that open, vehicles that drive) stays in the engine for the next cities. Read NEXT at the end before you go on with it.
+
 How a street of an earthly city is made so that one walks from a room, down the stair, out of the door and along the pavement without a cut. The first is Kingsland Road in London (`london-street`). Read [made-worlds.md](made-worlds.md) for the engine and [liss-dusk-street.md](liss-dusk-street.md) for the lessons on light; this page is what a further street needs.
 
 **Rule: no drawing, crowd, rain, light, sound or walking of your own beside it.** What is missing is added to the engine, so that the next street has it too.
@@ -39,9 +41,38 @@ How a street of an earthly city is made so that one walks from a room, down the 
 - People in twos and threes who laugh, gold and tinsel on a few, umbrellas in the distance. Four in a row are a clump.
 - Rain is fine and long, seen before lamps; drops lie on hair and shoulders.
 
+- **Judge it from the first still at walking height.** The first try at 24 m wide with a brown-black sky was "London", but not the picture. Three changes brought it close: the blue sky, the narrower street, dark shop frames with wood and pictures behind the glass.
+- One plain bright wall behind a window reads as a flat patch of orange. Boards up to 1.1 m, a rail, framed pictures and guests break it up.
+- Guests in a room are, to the engine, a train that stands still (`riders.js`): seats as rows, `who` says which looks may sit there. Nobody sits there in a hat and coat.
+- Hats from the game's wardrobe grow large in a light double: beanies hold, brimmed hats don't. Grey hair under a grey hat shows through at the edge.
+- Whoever watches from under a roof stands closer to a group than one thinks: keep groups 6 m and more from every spot a story sends the player to.
+
+## Measured, without a graphics card
+
+| What | How much |
+| --- | --- |
+| Shape of the whole | 5.0 million points, 7.8 million triangles, 180 lamps; 16 seconds to make |
+| Files | street 20 MB, 22 people 18 MB, surfaces and prints 3.4 MB |
+| Drawn at once in the street, at maximum, 52 people | 5.9 million triangles, 320 calls (all passes together); in the flat 4.4 million, on the stair 2.8 |
+| Light | rooms at 12 samples 2 minutes, street at 8 samples under 4 minutes, up to 11 GB of memory |
+| Walking (`scripts/space-age/london/walk.mjs`) | bed, stair, door, both pavements and back to bed in 73 seconds; 8 km of aimless walks: nobody through a wall, nobody stuck |
+| Rain sound | -35 dB outside, -40 dB inside at the usual loudness; no person has heard it yet |
+
 ## Traps
+
+- **More memory than there is ends the light run without a word** (`Killed` in the log). `--rooms without` leaves the rooms out of the street's run for that reason. Draw nothing beside it.
+- A shot sets the second before the place, or bus and passengers are in two places (`page.js`).
 
 - A sheet that faces the wrong way is black in the game. `cross(du, dv)` has to look at him.
 - A room behind a wall must be hidden from the light's ways in: thin gaps let the street's lamps through.
 - Doors are pieces (zones) of their own, so are vehicles: light is worked out with doors shut.
 - No file of a page over 32 MB, no call over 64 MB.
+
+## NEXT, when somebody goes on with this street
+
+1. **The street in `street.bin` is dark.** The last light run gave the street the sky's light alone, none of the lamps; the flat, stair and hall are right. The run before it, with nearly the same shapes and the same command, was lit. Ruled out: something standing before the lamps (rays from three of them to road, pavements and shops are free), lamps with broken numbers, the light tree, the large soft lamps of the rooms, leaving the rooms out. Not looked at: whether the machine had changed (Windows' compiler tools were installed between the two runs). Start with a fresh machine and `--near 5,8.3,-2,8 --samples 4` (one minute).
+2. **The bus doesn't show where its passengers sit** in the first picture of a page; it did in later ones. The order in `page.js` was changed since and didn't mend it. Look at how a loose piece is placed before the first picture (`street.js` `step`, `Piece.goes`).
+3. Look at the changes nobody has seen lit: longer streaks on the ground, finer rain, smaller drops on clothes, dark frames, boards and pictures in the restaurant.
+4. Faces at two to five metres with the game's whole models (`whole: 8` in a shot): they load, but make the first picture take twice as long.
+5. A film with `made-worlds/film.mjs`, eight stills, load time in a real browser, and Windows' compiler with `made-worlds/shaders.mjs` (written, neither has been run yet).
+6. The named spots for a story are in the head of `street.bin` (`named`: bed, desk, window, photo, watch, robot, letter, keys, flat door, stair, front door, reflection, buzz, group, stranger, end). A photograph that follows the player's looks still needs a piece of its own.
