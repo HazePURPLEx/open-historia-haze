@@ -17,7 +17,7 @@ const battery = (up, fires = false) => (fine) => {
     if (up > 0.5) for (const u of [0.26, 0.74]) n.sheet((p, q) => at(u + (p - 0.5) * 0.02, 0.10 + q * 0.72, -0.42), 1, less(12, fine, 4), "#8ffaf0", OF.light, { flip: true });
   }
   // What bears it: a fluted trunk out of the sea with bands of gold and light, and the cup the petals stand in.
-  const flute = (a) => 1 + 0.045 * Math.abs(Math.cos(a * 7)); n.lathe([[-9, 7.2], [Math.min(-0.4, high), 6.4], [mix(-8, 4, up), 5.4], [mix(-7.9, 13, up), 4.7], [high - 2.6, 5.0], [high - 0.6, 7.3], [high + 0.2, 7.5], [high + 0.4, 6.6], [high + 0.5, 1]], less(84, fine, 20), (u, v) => by(PEARL, (0.80 + 0.2 * Math.abs(Math.cos(u * TURN * 7))) * (v < 0.4 ? 0.82 : 1)), OF.shell, { ruffle: flute });
+  const flute = (a) => 1 + 0.045 * Math.abs(Math.cos(a * 7)); n.lathe([[-16, 7.2], [Math.min(-0.4, high), 6.4], [mix(-8, 4, up), 5.4], [mix(-7.9, 13, up), 4.7], [high - 2.6, 5.0], [high - 0.6, 7.3], [high + 0.2, 7.5], [high + 0.4, 6.6], [high + 0.5, 1]], less(84, fine, 20), (u, v) => by(PEARL, (0.80 + 0.2 * Math.abs(Math.cos(u * TURN * 7))) * (v < 0.4 ? 0.82 : 1)), OF.shell, { ruffle: flute });
   if (up > 0.5) { for (const [y, r, w] of [[3.4, 5.75, 0.26], [12.6, 4.95, 0.22], [high - 2.7, 5.2, 0.30], [high - 0.2, 7.6, 0.24]]) hoop(n, y, r, w, round, GOLD, OF.metal); for (const [y, r] of [[4.1, 5.66], [high - 2.1, 5.75]]) n.lathe([[y, r + 0.06], [y + 0.18, r + 0.06]], round, "#8ffaf0", OF.light); }
   else n.lathe([[0.30, 9.42], [0.46, 9.40]], round, "#8ffaf0", OF.light);
   if (up < 0.5) return n.done();

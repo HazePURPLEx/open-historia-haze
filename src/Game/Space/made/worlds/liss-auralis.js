@@ -1,6 +1,7 @@
 /*! Open Historia — made worlds: Auralis, the lighthouse town of the Liss © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Alone in deep water: a round harbour open to the south, white cottages on the slopes round it, over them the great light. One lands at the end of the jetty and has all of it before him. Metres, x east, z south, the sea at 0.
 import { placeOf } from "../planet/liss.js";
+import { guardsOf } from "../planet/guard.js";
 import { hash } from "../noise.js";
 import { createWaysOver } from "../isleWays.js";
 import { hoursOf } from "../lissHours.js";
@@ -58,7 +59,7 @@ for (const [shape, r, a, turn] of [["crates", R + 1.5, -1.95, 0.3], ["barrel", R
 for (let k = 0; k < 46; k += 1) { const h = (q) => hash(k, q, SEED), [x, , z, turn] = up.line[2 + Math.floor(h(1) * (up.line.length - 6))], s = h(2) < 0.5 ? -1 : 1, o = 1.9 + 1.4 * h(3), p = [x + Math.cos(turn) * s * o, z + Math.sin(turn) * s * o]; if (Math.hypot(p[0] - COURT[0], p[1] - COURT[1]) > 7) put(`agave${k % 2}`, p, h(4) * 6, { size: 0.45 + 0.5 * h(5) }); }
 
 export default {
-  ...home, name: "Auralis", wildlife: AURALIS, ...ground, kit: "isles", towns: null, finds, treads,
+  ...home, name: "Auralis", wildlife: AURALIS, ...ground, kit: "isles", towns: null, finds: [...finds, ...guardsOf("auralis")], treads,
   ...hoursOf({ way: 318, moon: [38, 196] }), lights: { all: lights, over: [-70, -72, 80, 190] },
   start: { x: LANDING[0], z: LANDING[1] - 1, turn: 0 },
   sea: { at: 0, colour: "#1c8f9a", drink: [0.19, 0.036, 0.024], foam: "#ffffff", ledge: 1 },

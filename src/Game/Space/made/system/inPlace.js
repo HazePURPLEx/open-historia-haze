@@ -103,4 +103,4 @@ export const worksOf = async (place) => {
   };
 };
 /** Several things that hang round one world, as one. */
-export const together = (makers) => (how) => { const all = makers.map((make) => make(how)), group = new Group(); for (const one of all) group.add(one.group); return { group, all, set: (now) => { for (const one of all) one.set(now); }, dispose: () => { for (const one of all) one.dispose(); } }; };
+export const together = (makers) => (how) => { const all = makers.map((make) => make(how)), group = new Group(); for (const one of all) group.add(one.group); return { group, all, solid: all.find((one) => one.solid)?.solid || null, set: (now) => { for (const one of all) one.set(now); }, dispose: () => { for (const one of all) one.dispose(); } }; };

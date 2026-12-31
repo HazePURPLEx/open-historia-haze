@@ -2,6 +2,7 @@
 // A sickle of land round a lagoon, open to the east: houses under great shells all along its inner shore, the fishers' hall in the middle, golden sails hung out to dry on the ridge behind. One lands in the middle of the lagoon and has
 // the whole town round him. Metres, x east, z south, the sea at 0. Most is said round the middle of the lagoon: at_(r, a), a = 0 to the west, growing to the north.
 import { placeOf } from "../planet/liss.js";
+import { guardsOf } from "../planet/guard.js";
 import { hash, mix } from "../noise.js";
 import { bedParts, createWaysOver } from "../isleWays.js";
 import { hoursOf } from "../lissHours.js";
@@ -66,7 +67,7 @@ for (const [x, z] of [[64, 13], [64, -13], [92, 16], [92, -16]]) { put("buoy", [
 for (let k = 0; k < 40; k += 1) { const h = (q) => hash(k, q, SEED), way = ups[k % 2], [x, , z, turn] = way.line[3 + Math.floor(h(1) * (way.line.length - 6))], s = h(2) < 0.5 ? -1 : 1, o = 2.1 + 1.5 * h(3), p = [x + Math.cos(turn) * s * o, z + Math.sin(turn) * s * o]; if (Math.hypot(p[0] - TOP[0], p[1] - TOP[1]) > 8 && Math.hypot(p[0] - HALL_AT[0], p[1] - HALL_AT[1]) > 16) put(`agave${k % 2}`, p, h(4) * 6, { size: 0.5 + 0.5 * h(5) }); }
 
 export default {
-  ...home, name: "Seyara", ...ground, kit: "seyara", dyes: { ...home.dyes, leaf: ["#30504e", "#93ab98"], grass: ["#3d6a5e", "#9fb89a"] }, towns: null, finds, treads,
+  ...home, name: "Seyara", ...ground, kit: "seyara", dyes: { ...home.dyes, leaf: ["#30504e", "#93ab98"], grass: ["#3d6a5e", "#9fb89a"] }, towns: null, finds: [...finds, ...guardsOf("seyara")], treads,
   ...hoursOf({ way: 282, moon: [40, 118] }), lights: { all: lights, over: [-130, -92, 60, 92] },
   start: { x: LANDING[0] - 1, z: 0, turn: -Math.PI / 2 },
   sea: { at: 0, colour: "#1f9aa0", drink: [0.20, 0.036, 0.026], foam: "#ffffff", ledge: 1 },
