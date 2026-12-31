@@ -15,7 +15,7 @@ const NETS = { low: 32, mid: 64, tall: 128 };
 
 for (const [id, say] of all) {
   test(`${id}: names only what there is`, () => {
-    assert.match(id, /^[a-z][a-z0-9-]*$/); assert.ok(say.name && Number.isInteger(say.seed)); const shapes = { ...shapesOf(say.dyes), ...(say.kit ? KITS[say.kit]() : {}) }; if (say.city) for (const { shape } of [...say.city.marks, ...say.city.lanes, ...say.city.ways.filter((one) => one.shape)]) assert.ok(shapes[shape], `city: ${shape}`);
+    assert.match(id, /^[a-z][a-z0-9-]*$/); assert.ok(say.name && Number.isInteger(say.seed)); const shapes = { ...shapesOf(say.dyes), ...(say.kit ? KITS[say.kit]() : {}) }; if (say.city) for (const { shape } of [...say.city.marks, ...(say.city.lanes || []), ...say.city.ways.filter((one) => one.shape)]) assert.ok(shapes[shape], `city: ${shape}`);
     for (const one of say.land) assert.ok(SHAPES[one.shape], `land: ${one.shape}`);
     for (const one of say.ground) for (const hex of one.colours) assert.match(hex, HEX);
     for (const [name, list] of Object.entries(say.dyes)) for (const hex of list) assert.match(hex, HEX, name);

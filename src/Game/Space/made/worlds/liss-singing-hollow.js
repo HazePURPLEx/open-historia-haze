@@ -40,7 +40,9 @@ edge((t) => [-24 + 37 * t, -1], (t) => [-24 + 37 * t, 12], 30, 31); edge((t) => 
 for (let k = 0; k < 26; k += 1) { const t = k / 26, a = [[-20 + 34 * t, 16 + 5 * h(k, 5)], [18 + 6 * h(k, 6), -25 + 16 * t]][k % 2]; if (hallOff(a[0], a[1]) > -1.4 || passageOff(a[0], a[1]) < 1.5) continue; put(["songvase0", "songvase1", "songplume0", "songplume1"][Math.floor(h(k, 7) * 4)], a, k, { y: 0.95, size: 0.45 + 0.4 * h(k, 8) }); }
 // The wood on the hill goes on over the cave (there the hill is laid over it, so the trees are put there one by one).
 for (let k = 0; k < 150; k += 1) { const x = -40 + 104 * h(k, 21), z = -25 + 97 * h(k, 22), off = Math.min(hallOff(x, z), passageOff(x, z)); if (off > 4.6 || shaftOff(x, z) < 7) continue; const y = hillAt(x, z, -9), big = h(k, 23); put(big < 0.42 ? `songloft${k % 3}` : `songmound${k % 3}`, [x, z], k, { y: y - 0.4, size: big < 0.42 ? 0.45 + 0.5 * h(k, 24) : 0.9 + 0.8 * h(k, 24) }); }
-export const LANDING = [-1.5, 9.4]; put("skiff", [-8.2, -2.4], 0.62, { y: -0.02 }); glow(-8, 1, -2, "#3fe8dc", 1.0);
+export const LANDING = [-1.5, 9.4];
+// (The boat on the water before one is the one that one takes: doings/liss/singing-hollow.js.)
+glow(-8, 1, -2, "#3fe8dc", 1.0);
 
 const NEEDLES = [[-86, -178, 17, 62], [-62, -236, 21, 88], [-128, -262, 24, 80], [-14, -352, 20, 58], [70, -262, 16, 56], [122, -206, 20, 88], [52, -330, 18, 74], [168, -286, 26, 104], [-140, -148, 22, 66], [-118, -280, 26, 90], [20, -520, 28, 80], [160, -300, 28, 100], [-210, -240, 26, 78], [190, -150, 22, 70], [96, -400, 28, 90], [-60, -420, 30, 96], [170, 40, 20, 64], [-150, 60, 22, 70], [-120, 160, 18, 52], [130, 170, 24, 72]];
 const { dusk, night } = hoursOf({ way: 338, moon: [38, 334] }), HOURS = { dusk: { ...dusk, glow: (dusk.glow || [1, 1, 1]).map((v) => v * 4) }, night: { ...night, glow: [6.4, 6.4, 6.4] } };

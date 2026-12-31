@@ -94,7 +94,7 @@ Land has one height at every spot, so a cave is a pit in the hill (`landHollow.j
 
 ## NEXT
 
-1. The sleeping sea cannons (branch `claude/project-thread-vqimf0`) and fish for the last islands (`claude/project-thread-cfuqai`), when they are pushed.
+1. Newer bushes, ferns and a jetty for Auralis (branch `claude/project-thread-3hplfe`), when they are pushed. Then `folk.mjs` for the changed towns.
 2. What one can do, earn and decide in each place: only proposals so far, the owner says what is built.
 3. Rows for `made/join/cities.js`, so that the game itself has the places. Then the update notice.
 4. Auralis by day: thinner sails with seams, darker wood, shade, washing, a stall. The boat plain inside in the Singing Hollow; a sound for it.
