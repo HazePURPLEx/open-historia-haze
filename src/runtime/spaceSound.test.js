@@ -22,7 +22,7 @@ const stand = ({ music = 0.25, effects = 1 } = {}) => {
 };
 
 test("every file it plays is there, and nothing is there that it doesn't play", () => {
-  const once = ["hyperdrive", "way-begins", "way-ends", "beam-opens", "bolt-1", "bolt-2", "bolt-3", "slug", "missile-1", "missile-2", "hit", "bump", "burst-1", "burst-2", ARMS_CHARGE, ...Object.values(ARMS).map(([name]) => name).filter((name) => name.startsWith("arms-"))];
+  const once = ["hyperdrive", "way-begins", "way-ends", "beam-opens", "bolt-1", "bolt-2", "bolt-3", "slug", "missile-1", "missile-2", "ray-1", "ray-2", "glint-1", "glint-2", "glint-3", "hit", "bump", "burst-1", "burst-2", ARMS_CHARGE, ...Object.values(ARMS).map(([name]) => name).filter((name) => name.startsWith("arms-"))];
   assert.deepEqual(fs.readdirSync(new URL("../../public/audio/space/", import.meta.url)).sort(), ["CREDITS.txt", ...[...Object.keys(MUSIC), ...Object.keys(ROUNDS), ...once].map((name) => `${name}.mp3`)].sort());
 });
 
@@ -59,6 +59,7 @@ test("a ship's engine, its beam and its shots", async () => {
   const { sound, started } = stand(), ship = sound.flight(); ship.set({ ship: "kestrel", burn: 0.07 }); await settle(); assert.deepEqual(started.map((one) => one.name), ["kestrel-flying"]);
   ship.set({ ship: "kestrel", burn: 1.2 }); await settle(); assert.equal(started[1].name, "kestrel-full"); ship.set({ ship: "splinter", burn: 0.6, beam: true }); await settle(); assert.ok(started[0].ends || started[1].ends);
   assert.deepEqual(started.slice(2).map((one) => one.name).sort(), ["beam", "beam-opens", "splinter-flying"]); ship.shot("bolt"); ship.shot("slug"); ship.shot("missile"); await settle(); assert.deepEqual(started.slice(5).map((one) => one.name.replace(/-\d/, "")), ["bolt", "slug", "missile"]);
+  for (const what of ["bolt", "slug", "missile"]) ship.shot(what, {}, true); await settle(); assert.deepEqual(started.slice(8).map((one) => one.name.replace(/-\d/, "")), ["glint", "ray", "ray"]);
 });
 
 test("the way between two worlds: it begins, goes on for as long as it takes, and ends; let go of half way, it only stops", async () => {

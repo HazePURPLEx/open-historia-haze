@@ -25,6 +25,9 @@ New to the codebase? Read **[Architecture Overview](architecture.md)** first —
 - [World State & Turn Model](world-state.md) — The `world.json`/`game.json` schema, normalizers, AI impact application, state distribution, country tags, and games-vs-scenarios storage.
 - [Projects Funding & Canonical Integrity](projects-funding-and-integrity.md) — Deterministic Projects clock, scenario funding modes, no-GDP policy, stable IDs, secrecy boundaries, fail-closed territory settlement, and future Statistics V2 integration.
 
+### Design
+- [Design documents](design/README.md) — Every design document of the game (the races, space, Earth, the whole game), with dates and which one wins where two differ. Contains story secrets.
+
 ### AI & Prompts
 - [Advisor Group Chat: Participation, Memory & Action Continuity](advisor-group-participation.md) - Native Group Chat ownership, individual versus shared-batch participation, strict pass and memory contracts, stable Action review, and scoped 2026-11-11 live acceptance evidence.
 - [Individual Advisor Action History & Canonical Queue](advisor-action-history.md) - Historical JSON replay boundaries, strict queued-vs-resolved Action validation, native review-card continuity, and stale-ID regression evidence.
