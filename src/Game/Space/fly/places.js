@@ -20,7 +20,7 @@ import { barsNow, worldLook } from "../world/worldLook.js";
 import { homeBars, typeOf } from "../world/worldTypes.js";
 import { earthGround, earthMaps } from "../zoom/earthMaps.js";
 import { madeMaps } from "../zoom/madeMaps.js";
-import { hungAt } from "../made/system/stands.js";
+import { hungAt, settledLook } from "../made/system/stands.js";
 import { EARTH, KM } from "./flight.js";
 import { thrownBy } from "./thrown.js";
 import { sunOverEarth } from "./system/worlds.js";
@@ -50,7 +50,7 @@ export const placeToFly = async ({ place, bars, marks = [], over = "", arms = []
   await modelsReady(marks.filter((one) => one.dock).map((one) => one.size));
   const clouds = (await loadMaps("mars")).clouds, first = spot || marks.find(({ key }) => key === over) || marks[0], docked = !spot || spot.landed ? marks.find((one) => one.dock && one.key === over)?.key || "" : "";
   if (place === "earth") { const begin = beginOver({ lng: first?.lng ?? -34, lat: first?.lat ?? 22 }, EARTH, 105), maps = await earthMaps(clouds), ground = await earthGround(maps); return { place, from: docked, name: "the Earth", balls: [{ r: EARTH, low: 28, km: KM }], earth: { maps: { ...maps, base: ground.seen }, towns }, world: ground, turns: true, sunOn: (hour) => sunOverEarth(date || "2016-03-20", hour / 24), stands: spot?.landed && !docked ? { lng: spot.lng, lat: spot.lat, turn: spot.turn || 0 } : null, begin, sun: begin.sun, sunny: 1, sunSize: 1, marks, arms }; }
-  const worn = homeBars(home)?.near; if (worn) bars = worn;
+  home ||= settledLook(place, settled); const worn = homeBars(home)?.near; if (worn) bars = worn;
   const it = placeAt(place) || {}, far = Boolean(starOf(place)), giant = far ? it.kind === "giant" : Boolean(GIANTS[place]), type = far && place !== NOVA && it.kind ? typeOf({ ...it, home }) : null;
   const real = far ? 6371 * (giant ? 0.35 : Math.cbrt(it.heavy || 0.3)) : RADIUS[place] || 1737, r = Math.max(LEAST, Math.min(1300, real / KM)), sunny = SUNNY[place] || (themeOf(place, bars)?.springs ? 0.7 : 1); // (White stone all round, by day: his eyes take in less of it.)
   const maps = it.moonship ? await loadMaps("moon") : far && place !== NOVA ? (giant ? await loadSkin(type.moon || it.skin) : { ...(await finished(it.key, await worked(madeMaps({ key: it.key, kind: it.kind, home })))), clouds }) : await loadMaps(place);

@@ -40,7 +40,7 @@ import { darkUnder, GREAT_FROM, HOLES, holeNamed, holeSize, holeUnder, LIGHT_WID
 import { ODD_SUNS } from "./oddSuns.js";
 import { LIGHT, createStars } from "./sky.js";
 import { createOwed, STEP } from "./owed.js";
-import { hungAt, WORLDS } from "../made/system/stands.js";
+import { hungAt, withSettled, WORLDS } from "../made/system/stands.js";
 import { ACTED } from "../weapons/acts.js";
 import { createActsOn } from "../weapons/drawActs.js";
 import { eased, hopsBegun, lastsFor, wayAt } from "../weapons/flights.js";
@@ -580,7 +580,7 @@ export const createZoom = (box, { still = () => false, onTell = () => {}, onPick
         people of his · spots(place): where he can go down, [{ id, name, lng, lat, his, left: his no more (theirs.js), others, people }] · ground(place, spot): what stands there · marks:
         names in the galaxy · ships: { world, player, date, plan, pick } · ship: where his own is, { place ("orbit" the Earth), lng, lat } or { way: { from, to, part } }, or null · regions: rows for its gold · region: the one he has open · nova: it is known · homes: { place: how it looks } of the peoples he has met. */
     show: (next) => {
-      const was = has; has = { ...has, ...next };
+      if (next.homes) next = { ...next, homes: withSettled(next.homes) }; const was = has; has = { ...has, ...next };
       // (A world that has gone, or is there again; the Errant Moon come or left. A world that went while he had this map open is seen to go, if he is at its star.)
       if (next.weapons && next.weapons !== was.weapons) { const were = was.weapons, are = has.weapons, went = Object.keys(are.gone).filter((place) => !were.gone[place]), back = Object.keys(were.gone).some((place) => !are.gone[place]); if (breaks && !are.gone[breaks.place]) endBreak(); if (opened && !still()) setOff(hopsBegun(were, are)); if (went.length || back || Object.keys(were.eaten || {}).join() !== Object.keys(are.eaten || {}).join() || were.moons.map(({ place }) => place).join() !== are.moons.map(({ place }) => place).join()) { const here = opened && went.find((place) => worlds.some((one) => one.place === place)); if (here) { const mine = { place: here, whole: here, made: false, running: false, s: 0, held: 0 }; endBreak(); breaks = mine; again(); onceThere(here, "", () => { if (breaks === mine) breakUp(here); }); } else again(); } const begun = opened && !breaks && actsBegun(were, are).find((one) => (one.place ? worlds.some(({ place }) => place === one.place) : one.star === star.key)); if (begun) onceThere(begun.place, begun.star, () => play(begun)); opened = true; }
       if (next.date && next.date !== was.date && star.sun) for (const one of ofSun(has.date)) { const mine = worlds.find((it) => it.key === one.key); if (mine) { mine.turn = one.turn; mine.out = one.out; } }

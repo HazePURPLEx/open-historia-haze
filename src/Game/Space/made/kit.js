@@ -6,6 +6,7 @@ import { boatShapes } from "./kitBoats.js";
 import { guardShapes } from "./kitGuard.js";
 import { seyaraShapes } from "./kitLissSeyara.js";
 import { velisseShapes } from "./kitLissVelisse.js";
+import { iceShapes } from "./kitLissIce.js";
 import { ismereShapes } from "./kitLissIsmere.js";
 import { isleShapes } from "./kitIsles.js";
 import { cargoShapes } from "./kitCargo.js";
@@ -150,7 +151,7 @@ export const shapesOf = (dyes) => {
 export const KITS = Object.freeze({
   liss: () => ({ ...lissShapes(), ...canalShapes(), ...streetShapes(), ...spireShapes(), ...homeShapes(), ...laidShapes(), ...boatShapes() }),
   isles: () => { const { pad, bench, fountain } = lissShapes(); return { pad, ...(bench ? { bench } : {}), ...(fountain ? { fountain } : {}), ...isleShapes(), ...guardShapes(), ...boatShapes() }; },
-  ismere: () => ({ ...KITS.liss(), ...ismereShapes() }),
+  ismere: () => ({ ...KITS.liss(), ...ismereShapes(), ...iceShapes() }),
   seyara: () => { const all = { ...KITS.isles(), ...seyaraShapes() }; return { ...all, ...lit(all), ...lightShapes() }; },
   auralis: () => ({ ...KITS.isles(), ...treeShapes(), ...woodShapes() }),
   salt: () => ({ ...KITS.isles(), ...treeShapes(), ...saltShapes() }),

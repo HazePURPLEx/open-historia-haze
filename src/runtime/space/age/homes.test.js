@@ -15,7 +15,7 @@ const DAY = "2080-05-01", fresh = { gameDate: DAY }, LISS = "p:r165-3:3", first 
 test("every people's home is a world there is, with a look and a line of its own, and is no exotic world besides", () => {
   const all = homeWorlds(); assert.equal(all.length, 41); assert.equal(new Set(all).size, 41);
   for (const place of all) { const it = starWorld(place); assert.ok(it, place); assert.notEqual(it.kind, "giant", place); assert.equal(exoticKey(it), "", place); }
-  const looks = [...Object.values(GREAT_HOMES).map(({ look }) => look), ...peoples().map(({ n }) => `y${n}`)]; assert.deepEqual([...looks].sort(), Object.keys(HOME_LOOKS).sort());
+  const looks = [...Object.values(GREAT_HOMES).map(({ look }) => look), ...peoples().map(({ n }) => `y${n}`), /* (No home: a world the Liss settled beside theirs, made/system/stands.js.) */ "ismere"]; assert.deepEqual([...looks].sort(), Object.keys(HOME_LOOKS).sort());
   const says = [...Object.values(GREAT_HOMES).map((one) => one.says), ...YOUNG_HOMES]; assert.equal(new Set(says).size, 41);
   for (const look of looks) { const it = typeOf({ ...starWorld(LISS), home: look }); assert.equal(it, HOME_LOOKS[look]); assert.equal(it.paint.length, 4); assert.ok(it.paint.every((one) => /^#[0-9a-f]{6}$/.test(one)), look); const { near, far } = homeBars(look); assert.ok([near, far].every((bars) => Object.values(bars).every((v) => v >= 0 && v <= 1)), look); }
 });
