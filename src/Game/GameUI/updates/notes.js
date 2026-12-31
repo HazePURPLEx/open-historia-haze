@@ -61,7 +61,7 @@ const NEW_UPDATES = [
     banners: [{
       title: "Things happen to you",
       items: [
-        "Play without AI and small things happen in your life: a neighbour at the door, a wallet in a taxi, a letter from an old boss. There are fifty.",
+        "Play without AI and small things happen in your life: a neighbour at the door, a wallet on the bus, a letter from your old professor. There are fifty.",
         "Each is a card with a few choices. You find it at the top of your events after a time skip, and with your Advisor.",
         "What you choose counts: your bars, your money, a favour owed, somebody new among your people. The card tells you what it brought.",
         "Many come from what you did: your job, your firm, your robots, your dates. One comes a week at most, and none twice in a year.",
