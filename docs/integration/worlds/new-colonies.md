@@ -107,6 +107,9 @@ A page of its own; the game doesn't load any of it. You come down to a town of 5
 - Light is known only at the points of a shape. A long pole with points at its two ends only is black when both ends stand in something; `stuff.py` puts points along it. A table top needs points every 8 cm (`even=.085`), or what stands on it seems to float.
 - A wall's openings are cut 10 cm too wide; the lime round them (`reveal`) covers the torn edge.
 - The picture of the floor's light (`GROUND` in `bake.py`) also throws shade: it must not reach past the street.
+- Where two sheets of sand meet, their light differed and drew a hard line; `seamless` in `bake.py` brings both to the middle.
+- A large flat thing with a hole (a door with a round window) needs its points on a grid. Rows that run out from the hole draw a star in the lamplight.
+- A window set into a hull that isn't cut open is hidden by the hull. On a round hull it sits on the outside and leans with it.
 - Sand, stones and paths sink to one height at walls (`level` in `town.py` and in `trial/ground.js`: the same sum, change both).
 - No loading screen: everything starts to come while the first words are read; until the town is whole one circles over the land, always lower.
 

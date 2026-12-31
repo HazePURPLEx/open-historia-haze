@@ -23,11 +23,28 @@ def sun():
     d = bpy.data.lights.new("sun", "SUN"); d.energy = 5.; d.angle = np.radians(5.); d.color = (1., .66, .38); o = bpy.data.objects.new("sun", d); s, up = np.radians(nave.SUN[0]), np.radians(nave.SUN[1]); to = np.array([np.sin(s) * np.cos(up), np.cos(s) * np.cos(up), np.sin(up)]); o.rotation_euler = B.Vector(to).to_track_quat("Z", "Y").to_euler(); bpy.context.collection.objects.link(o)
 
 
+def seamless(j, light, wide=2.):
+    """The sand is made of several sheets, some finer than others: where two meet, both get the light halfway between theirs, and come to it over `wide` metres."""
+    light = light.copy(); p = j["p"]; own = np.flatnonzero((j["mat"] == town.SAND_) & (p[:, 2] < 1.5))
+    for ax, at, a, b in ((0, -14., -48., 40.), (1, 40., -14., 48.), (0, 48., -48., 60.), (1, -48., -14., 48.)):
+        o = 1 - ax; some = own[(np.abs(p[own, ax] - at) < wide) & (p[own, o] >= a) & (p[own, o] <= b)]; sides = []; every = np.arange(a, b + .01, .5)
+        for s in (-1, 1):
+            q = some[(p[some, ax] - at) * s > -.001]; e = q[np.abs(p[q, ax] - at) < .002]; e = e[np.argsort(p[e, o], kind="stable")]; q = q[np.abs(p[q, ax] - at) >= .002]; sides.append((q, e))
+        edge = sides[0][1]; zones = np.unique(j["zone"][edge]); lines = [edge[j["zone"][edge] == z] for z in zones]; zones, lines = [z for z, e in zip(zones, lines) if np.ptp(p[e, o]) > 20], [e for e in lines if np.ptp(p[e, o]) > 20]
+        if len(lines) < 2: continue
+        lit = [np.stack([np.interp(every, p[e, o], light[e, c]) for c in range(3)], 1) for e in lines]; mid = sum(lit) / len(lit)
+        for z, e, l in zip(zones, lines, lit):
+            q = np.concatenate([sides[0][0], sides[1][0], e]); q = q[j["zone"][q] == z]; k = np.clip(1 - np.abs(p[q, ax] - at) / wide, 0, 1); k = k * k * (3 - 2 * k)
+            for c in range(3): light[q, c] = np.maximum(0, light[q, c] + np.interp(p[q, o], every, mid[:, c] - l[:, c]) * k)
+    return light
+
+
 def pack(folder, j, *light):
     """Zones from 3 on are things that move: each its own pieces. Those of the house that is built come in the order in which they are made: its foot from below, ribs and glass from the front."""
     if SCENE == "house":
         mid = j["p"][j["t"]].mean(1); z = j["zone"][j["t"][:, 0]]; key = np.where(z == 3, mid[:, 2], np.where((z == 4) | (z == 5), mid[:, 1], 0)); j = {**j, "t": j["t"][np.argsort(key, kind="stable")]}
     if "own" in j: j = {**j, "mat": j["own"]}
+    if SCENE == "town": light = (seamless(j, light[0]), *light[1:])
     B.range = lambda *a: range(10) if a == (3,) else range(*a)
     try: packed(folder, j, *light)
     finally: del B.range
