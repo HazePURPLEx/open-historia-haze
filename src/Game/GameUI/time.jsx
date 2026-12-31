@@ -2174,6 +2174,8 @@ const TimelineHistoryPanel = ({
         // (One that is wholly in sight already stays where it is: a week of one event was pushed up by an inch, and lost its heading.)
         const at = scrollAnchorRef.current.getBoundingClientRect(), room = scrollAnchorRef.current.closest("[data-events-scroll]")?.getBoundingClientRect();
         if (room && at.top >= room.top && at.bottom <= room.bottom) return;
+        // (Nor is he taken past a card that waits for his answer, at the top: the first event is under it.)
+        if (visibleEvents.length === 1 && scrollAnchorRef.current.closest("[data-events-scroll]")?.querySelector("[data-life-cards] .oh-ne-pending")) return;
         scrollAnchorRef.current.scrollIntoView({
             behavior: "smooth",
             block: "start",

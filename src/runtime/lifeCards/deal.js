@@ -1,6 +1,6 @@
 /*! Open Historia — which card comes on which day, and what he chose © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // The small things that happen to him in a life played without the AI (aiSwitch.js), each a card with a few choices. No AI has a hand in any of it, and
-// nothing here is told to one. One card a week at the most, none a second time within a year, and one left alone costs nothing: it is gone in two weeks.
+// nothing here is told to one. One card a week at the most, none a second time within a year, and one left alone costs nothing: it is gone two weeks after he could first see it.
 //
 // Day after day, by a lot drawn from the game and the day, so that a month skipped at once and thirty days of one bring the same cards wherever his
 // records stood the same. (Within one long skip his records are those of its last day: life.js.)
@@ -9,7 +9,7 @@
 //   seed     what the lots are drawn by
 //   last     the day the last card came
 //   given    [{ card, on }]                       which has come and when, for a year; one that comes once in a life, for good
-//   open     [{ id, card, on, facts }]            waiting for him
+//   open     [{ id, card, on, seen, facts }]      waiting for him, `seen` the day the skip that brought it was over
 //   done     [{ id, card, on, at, option, facts, gains }]   the last he answered, `at` the day he did: shown till that day is over
 //   later    [{ card, on, facts }]                what follows from a choice
 //   pays     [{ on, amount, text, by }]           money on its way to him (`by`, here and in `facts`: the card whose answer it comes of)
@@ -31,8 +31,8 @@ import { gymSince, lifeOf } from "./life.js";
 import { LIFE_CARD_NOTE_TEXTS as NOTE, LIFE_CARD_TEXTS } from "./texts.js";
 
 // A card a week at the most; after that, one day in four brings the next, and one in two while he has had fewer than two: a new life has some at once. How long it waits for him, and one of a day of its own or that follows from
-// another. How long until the same one may come again. What comes of something he did, against the rest.
-export const APART = 7, CHANCE = 1 / 4, FIRST = 2, CHANCE_FIRST = 1 / 2, KEEPS = 14, KEEPS_LONG = 45, AGAIN = 365, YOURS = 3;
+// another. How many wait at once: after a skip of a year, the newest. How long until the same one may come again. What comes of something he did, against the rest.
+export const APART = 7, CHANCE = 1 / 4, FIRST = 2, CHANCE_FIRST = 1 / 2, KEEPS = 14, KEEPS_LONG = 45, AGAIN = 365, YOURS = 3, OPEN_MOST = 5;
 // (The people on them have phones, a television and a bus to catch.)
 const FROM = 2005, UNTIL = 2080;
 
@@ -68,7 +68,7 @@ export const landLifeCards = (given, { player = "", from = "", to = "", seed = "
   const deal = (card, date, facts) => {
     const id = `${card.key}-${date}`;
     if (card.comes) { world = card.comes(world, { date, player, facts, why: titleOf(card) }); he = null; }
-    state = { ...state, last: date, given: [...state.given, { card: card.key, on: date }], open: [...state.open, { id, card: card.key, on: date, facts }] };
+    state = { ...state, last: date, given: [...state.given, { card: card.key, on: date }], open: [...state.open, { id, card: card.key, on: date, seen: to, facts }] };
     came.push(card.key);
   };
   for (let date = addGameDays(from, 1); !later(date, to); date = addGameDays(date, 1)) {
@@ -94,7 +94,7 @@ export const landLifeCards = (given, { player = "", from = "", to = "", seed = "
     const [card, facts] = able.map((one) => [one, draw(one[0].key, date) ** (1 / (one[0].yours ? YOURS : 1))]).reduce((best, one) => (one[1] > best[1] ? one : best))[0];
     deal(card, date, facts);
   }
-  state = { ...state, given: state.given.filter((one) => cardOf(one.card).once || diffGameDays(one.on, to) < AGAIN), open: state.open.filter((one) => diffGameDays(one.on, to) <= keepsFor(cardOf(one.card))) };
+  state = { ...state, given: state.given.filter((one) => cardOf(one.card).once || diffGameDays(one.on, to) < AGAIN), open: state.open.filter((one) => diffGameDays(isGameDate(one.seen) ? one.seen : one.on, to) <= keepsFor(cardOf(one.card))).slice(-OPEN_MOST) };
   return { world: { ...world, lifeCards: state }, came };
 };
 
@@ -129,6 +129,9 @@ export const chooseLifeCard = (given, { id = "", option = "" } = {}, { player = 
   ];
   return { world: { ...filed, lifeCards: { ...filed.lifeCards, done: filed.lifeCards.done.map((one) => (one.id === id ? { ...one, gains } : one)) } } };
 };
+
+/** Those waiting that weren't among `had` (their ids), as what running time brought: { id, date, title } (live/liveChain.js). */
+export const cardsCame = (world, had) => lifeCardsOf(world).open.filter((one) => !had.has(one.id)).map((one) => ({ id: one.id, date: one.on, title: LIFE_CARD_TEXTS[one.card].title }));
 
 // --- For the screen ------------------------------------------------------------------------------------------------------------------------------------------
 /** The cards as GameUI/nativeEvents/EventCard.jsx shows them: those waiting, and what he answered today. */

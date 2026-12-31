@@ -10,7 +10,7 @@ import { undoRecordChange } from "../recordChanges.js";
 import { ageSaid } from "../sceneGate.js";
 import { barValue, withYourStatsBegun, yourStatRows } from "../yourStats.js";
 import { cardOf, CARDS } from "./cards.js";
-import { AGAIN, APART, chooseLifeCard, KEEPS, KEEPS_LONG, landLifeCards, lifeCardsOf, lifeCardsShown } from "./deal.js";
+import { AGAIN, APART, chooseLifeCard, KEEPS, KEEPS_LONG, landLifeCards, lifeCardsOf, lifeCardsShown, OPEN_MOST } from "./deal.js";
 import { lifeOf } from "./life.js";
 import { LIFE_CARD_NOTE_TEXTS, LIFE_CARD_TEXTS } from "./texts.js";
 
@@ -173,10 +173,17 @@ test("the same cards come however the days are cut, and others in another game",
   assert.notDeepEqual(run(long(), "2016-01-01", "2016-12-31", 30, { seed: "h" }).came, whole);
 });
 
-test("one left alone goes by itself and costs nothing; one of a day of its own waits longer", () => {
-  const start = long(), { world } = landLifeCards(start, { player: HIM, from: "2016-01-01", to: "2016-12-31", seed: "g" }), { open } = lifeCardsOf(world);
-  for (const one of open) assert.ok(diffGameDays(one.on, "2016-12-31") <= (cardOf(one.card).follows ? KEEPS_LONG : cardOf(one.card).keeps || KEEPS));
-  const { lifeCards: _cards, ...rest } = world; assert.deepEqual(rest, start);
+test("one left alone goes by itself two weeks after he could see it, and costs nothing; a month's skip shows him all of its cards, a year's the last five", () => {
+  const start = long(), land = (world, from, to) => landLifeCards(world, { player: HIM, from, to, seed: "g" }).world, open = (world) => lifeCardsOf(world).open.map((one) => `${one.card} ${one.on}`);
+  const month = land(start, "2016-01-01", "2016-02-01"), all = lifeCardsOf(month).given.map((one) => `${one.card} ${one.on}`);
+  assert.ok(all.length > 1); assert.deepEqual(open(month), all);
+  const first = lifeCardsOf(month).open.find((one) => !cardOf(one.card).keeps);
+  assert.ok(open(land(month, "2016-02-01", addGameDays("2016-02-01", KEEPS))).includes(`${first.card} ${first.on}`));
+  assert.ok(!open(land(month, "2016-02-01", addGameDays("2016-02-01", KEEPS + 1))).includes(`${first.card} ${first.on}`));
+  const year = land(start, "2016-01-01", "2016-12-31"), { lifeCards, ...rest } = year;
+  assert.equal(lifeCards.open.length, OPEN_MOST); assert.deepEqual(lifeCards.open.map((one) => one.card), lifeCards.given.slice(-OPEN_MOST).map((one) => one.card)); assert.deepEqual(rest, start);
+  // One with a day of its own waits longer.
+  assert.ok(cardOf("yearToday").keeps > KEEPS && KEEPS_LONG > KEEPS);
 });
 
 test("what follows comes: a loan paid back or not, the money for a boiler, a gym session that counts double", () => {

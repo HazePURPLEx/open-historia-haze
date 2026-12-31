@@ -102,7 +102,7 @@ const through = async (me, stretch) => {
     if (!passed) continue;
     const from = me.day;
     me.day = addGameDays(from, passed);
-    tellNews(stretch.events.filter((event) => event.date > from && event.date <= me.day));
+    tellNews([...stretch.events, ...(stretch.cards || [])].filter((event) => event.date > from && event.date <= me.day));
     tellLive({ day: me.day });
   }
   return me.off ? "off" : "on";
