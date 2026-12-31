@@ -17,12 +17,12 @@ Branch `claude/project-thread-0bim5m`, from `claude/project-thread-qezx2r`. No p
 | Oravel | 165 E, 19 N, straight under the ring of docks | 8,250 km | not built |
 | Vaelor's Heart | 52 W, 37 S | 10,100 km | not built |
 | Velisse | 38 E, 46 N | 10,350 km | not built |
-| Auralis | 2 E, 15 N, alone in deep water | 10,950 km | not built |
+| Auralis | 2 E, 15 N, alone in deep water | 10,950 km | built (`doings/liss/auralis.js`) |
 | The Rose Spiral | 172 E, 33 S | 11,050 km | not built |
 | Neritha | 112 E, 30 N | 11,400 km | not built |
 | The Ivory Teeth | 122 E, 20 S | 14,550 km | not built |
 | The Singing Hollow | 44 E, 12 S | 16,350 km | not built |
-| The Drowned Council | 72 E, 40 S, the far side | 19,450 km | not built |
+| The Drowned Council | 72 E, 40 S, the far side | 19,450 km | built (`doings/liss/drowned-council.js`) |
 
 ## How a place is built (so that several can be built side by side)
 
@@ -37,6 +37,20 @@ Land that lies at one certain spot: `made/landIsles.js` (`isle` with beach, bays
 Then one line in `LOADS` of `planet/list.js`. A place without that line can't be chosen, and nobody is told that it is finished.
 
 What stands on the ground must fit what is drawn from space: the same kind of land round it, the same colour of sea.
+
+## Ways, houses, checks
+
+- `made/isleWays.js` lays a paved way or stairs over the land and gives its `bed` (`landIsles.js` `way`), which goes into the description's `land`: without it the hill covers the stones. Lay stairs with `long: 0.8, rise: 0.27`; leave 10 metres or more between two bends at different heights.
+- Order in `land` counts: what must stay level (a square, a harbour) comes after the hills round it.
+- The guide line to a chosen place keeps off slopes over 45 degrees and out of deep water (`doings/way.js` `footing`).
+- `scripts/space-age/liss-planet/walk.mjs <key>`: how much of a place can be reached, and what is drawn where one can walk. `build.mjs <folder>`, then `play.mjs <folder> <pictures> <key> [hour]`: the page played by script, every sight on foot and up again.
+- Not tested: a real graphics card and its speed, Windows' shader compiler, a phone.
+
+## NEXT
+
+1. The Singing Hollow, then Seyara, Velisse, Neritha, Oravel from `kitIsles.js`. (Vaelor's Heart, the Twin Veils, the Ivory Teeth and the Rose Spiral are built on `claude/project-thread-3hplfe`.)
+2. From space: the flower towns varied, finer and fewer; the Rose Spiral's arms broken up.
+3. Rows for `made/join/cities.js`, so that the game itself has the places.
 
 ## What this changes
 
