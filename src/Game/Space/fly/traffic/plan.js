@@ -33,15 +33,15 @@ export const planOf = ({ travel, station, harbour = true, begin, r, low, gates =
   const put = (row, stops, more = {}, ends = ["", ""]) => {
     const { ship, many = 1, shoal = 1, v, gain, gap = 0, wide: beside = 0, sway = [0, 0] } = row, [w, h, l] = REACH[ship], much = travel.much[row.goods] ?? 1, all = Math.max(much > 0 ? 1 : 0, Math.round(many * much * (light ? 0.6 : 1))), one = Math.max(1, Math.round(shoal * (light ? 0.6 : 1))); if (!all) return;
     const way = wayOf({ stops, v, gain, ...more }), room = Math.max(l, w) + sway[0] + (one > 1 ? Math.max(beside * Math.ceil(one / 2), (gap * one) / 2) : 0), dice = chance(rows.length * 97 + ship.length * 13 + 5);
-    for (let k = 0; k < all; k += 1) rows.push({ row, ship, way, ends, pad: ((one - 1) / 2) * (gap / v), from: (more.first || 0) + (way.round * k) / all + (row.does === "road" ? (dice() - 0.5) * way.round * 0.3 / all : 0), wide: room, high: h + sway[0] * 0.7 + (one > 1 ? beside * 0.7 : 0), shoal: Array.from({ length: one }, (_, i) => ({ late: ((i - (one - 1) / 2) * gap) / v, beside: one > 1 ? (i % 2 ? 1 : -1) * Math.ceil(i / 2) * beside * (0.75 + 0.5 * dice()) : 0, over: one > 1 ? (dice() - 0.5) * beside * 1.2 : 0, seed: dice() * 9 })) });
+    for (let k = 0; k < all; k += 1) rows.push({ row, ship, way, ends, ...(row.does === "errand" ? { room: 0.3 } : {}), pad: ((one - 1) / 2) * (gap / v), from: (more.first || 0) + (way.round * k) / all + (row.does === "road" ? (dice() - 0.5) * way.round * 0.3 / all : 0), wide: room, high: h + sway[0] * 0.7 + (one > 1 ? beside * 0.7 : 0), shoal: Array.from({ length: one }, (_, i) => ({ late: ((i - (one - 1) / 2) * gap) / v, beside: one > 1 ? (i % 2 ? 1 : -1) * Math.ceil(i / 2) * beside * (0.75 + 0.5 * dice()) : 0, over: one > 1 ? (dice() - 0.5) * beside * 1.2 : 0, seed: dice() * 9 })) });
   };
   let calls = 0;
   for (const row of its.flies) {
     const { does, v, wait } = row;
     if (does === "call") {
       const { h, side, way } = QUAY.berths[row.berth], line = (n, e = QUAY.e + side) => to(n * way + (Math.abs(n) > 60 ? 0 : QUAY.n), e, h), nth = calls; calls += 1;
-      // (The one that comes by where he arrives, on his right and a little ahead: it is there as he looks up.)
-      const past = row.past && [lay(a[0] - 120, a[1] - 620 * about, a[2] + 170), lay(a[0] - 84, a[1] - 100, a[2] + 30), lay(a[0] - 52, a[1] + 58, a[2] + 5), lay(a[0] - 4, a[1] + 150, a[2] - 10), to(a[0] * 0.3 - way * 70, a[1] * 0.4 - 50, 12)];
+      // (The one that comes by where he arrives, on his right and a little ahead: it is there as he looks up. Over a small world he arrives too near the station for that.)
+      const past = row.past && a[1] < -260 && [lay(a[0] - 120, a[1] - 620 * about, a[2] + 170), lay(a[0] - 84, a[1] - 100, a[2] + 30), lay(a[0] - 52, a[1] + 58, a[2] + 5), lay(a[0] - 4, a[1] + 150, a[2] - 10), to(a[0] * 0.3 - way * 70, a[1] * 0.4 - 50, 12)];
       const stops = [...(past || [afar(-way, nth), to(-way * 330, -150, 70 + 20 * nth)]).map((at) => stop(at)), stop(line(-205, QUAY.e + side - 26)), stop(line(-120)), stop(berthAt(row.berth, -way * 24), { v: v * 0.42 }), stop(berthAt(row.berth), { wait }), stop(berthAt(row.berth, way * 24), { v: v * 0.5 }), stop(line(120)), stop(line(215, QUAY.e + side + 30)), stop(to(way * 330, 40, 90 + 20 * nth)), stop(afar(way, nth + 1))];
       const way_ = wayOf({ stops, v, gain: row.gain }), p = new Vector3(), goal = past && past[2]; let first = 0; if (past) { let best = Infinity; for (let n = 0; n < way_.many; n += 1) { p.fromArray(way_.places, n * 3); const d = p.distanceTo(goal); if (d < best) { best = d; first = 4 - n * 0.5; } } } put(row, stops, { first }, ["afar", "afar"]);
     } else if (does === "hop") {

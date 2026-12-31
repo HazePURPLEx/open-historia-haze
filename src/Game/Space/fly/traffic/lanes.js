@@ -66,7 +66,7 @@ export const poseNew = () => ({ at: new Vector3(), turn: new Quaternion(), way: 
 // --- That no two ever meet.
 /** Where the middle of a group is at every second of PERIOD (NaN while it isn't there; `pad`: for so many seconds before and after, some of its group are). */
 const trackOf = (way, from, grain, pad = 0) => { const many = PERIOD / grain, out = new Float32Array(many * 3), p = new Vector3(); for (let n = 0; n < many; n += 1) { let t = n * grain - from; if (pad && !way.shut) { const s = ((t % way.round) + way.round) % way.round; if (s > way.seconds) t = s < way.seconds + pad ? way.seconds - 1e-3 : s > way.round - pad ? 0 : t; } const there = placeOn(way, t, p); out[n * 3] = there ? p.x : NaN; out[n * 3 + 1] = p.y; out[n * 3 + 2] = p.z; } return out; };
-/** The groups of `rows` ([{ way, from, wide, high }]: how far each reaches to its sides and up from the middle of its way, sway and all) begin when none of them comes near another; one that finds no such time is left out. Gives those that fly, each with its `from`. `grain`: how many seconds between two looks. A generator: it rests after every one. */
+/** The groups of `rows` ([{ way, from, wide, high, room }]: how far each reaches to its sides and up from the middle of its way, sway and all; `room`: how much more it needs, where that is another than for all) begin when none of them comes near another; one that finds no such time is left out. Gives those that fly, each with its `from`. `grain`: how many seconds between two looks. A generator: it rests after every one. */
 export function* fitted(rows, { grain = 0.5, room = 1.5 } = {}) {
   const placed = [];
   for (const row of rows) {
@@ -74,7 +74,7 @@ export function* fitted(rows, { grain = 0.5, room = 1.5 } = {}) {
     for (let k = 0; k < tries && !found; k += 1) {
       const shift = (k % 2 ? 1 : -1) * Math.ceil(k / 2) * step, from = (((row.from + shift) % way.round) + way.round) % way.round, track = trackOf(way, from, grain, row.pad); let free = true;
       for (const other of placed) {
-        const wide = 1 / (row.wide + other.wide + room) ** 2, high = 1 / (row.high + other.high + room * 0.6) ** 2, its = other.track;
+        const apart = Math.min(row.room ?? room, other.room ?? room), wide = 1 / (row.wide + other.wide + apart) ** 2, high = 1 / (row.high + other.high + apart * 0.6) ** 2, its = other.track;
         for (let n = 0; n < track.length; n += 3) { const x = track[n], y = track[n + 1], z = track[n + 2], a = its[n] - x, b = its[n + 1] - y, c = its[n + 2] - z, d = a * a + b * b + c * c; if (!(d * wide < 1)) continue; const l = x * x + y * y + z * z, u = (a * x + b * y + c * z) ** 2 / l; if ((d - u) * wide + u * high < 1) { free = false; break; } }
         if (!free) break;
       }
