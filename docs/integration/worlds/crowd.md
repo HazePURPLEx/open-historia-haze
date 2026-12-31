@@ -7,8 +7,23 @@
 - `mind.js`: who does what, pure. `peoples/liss.js`: one people (who is seen, a day, walks, how long, the lines they call out). Another people is another file like it.
 - `moves.js`: the movements. `pack.js` reads, `figures.js` draws (four finenesses, shadows laid on the ground, what they carry). `crowd.js` puts it together. The renderer needs a stencil.
 - `scripts/space-age/crowd/bake.mjs`, then `pack.mjs`, make `public/space-age/made/crowd-liss.bin` (24 of the scene maker's Liss, 5 finished models). They need meshoptimizer (`MESHOPT`).
-- `peoples/lissClothes.js`: the 24 sets of street clothes, of the game's own pieces. `near.js`: whoever is within 8 m is one of the game's whole models (arms/people.js), moved by the same rows; `createCrowd({ folk, whole })`.
+- `peoples/lissClothes.js`: the 24 sets of street clothes, of the game's own pieces. `near.js`: whoever is within 5 m is one of the game's whole models (arms/people.js), moved by the same rows; `createCrowd({ folk, whole, kept })`: `whole` of them at once, of `kept` looks that are made before he walks.
+- `alarm.js`: what a weapon, a shot, a wound and guards do to them. All through `crowd.mind`: `scare(at, { how: "gun" or "shot" })`, `met(from, way, far)` (who is in the line of a shot, and which part), `down(one, way)`, `guards(many, him)`, `lead(one, (one, dt, hands) => …)`, `free(one)`. The page's own example: `happens` in `scripts/space-age/crowd/page.js`.
+- `scripts/space-age/crowd/foundMoves.js`: every movement but talking and standing for the finished models, whose files hold only a walk, a stand and a talk.
 - `scripts/space-age/crowd/film.mjs` takes pictures in the Liss' city (`one`), films it, or measures it (`cost`); `page.js` is its page. (The stand-in street and its trial page are gone since the city is there.)
+
+## Walking
+
+- Ten walks for people who go somewhere, five more for whoever carries, runs, flees, backs off or takes a small step (`moves.js`, `strides`; how often each is seen: `walks` in the people's description). First and last steps and turns on the spot are small steps (`treads`).
+- A foot on the ground must go back exactly as fast as its owner goes on. A finished model's own walk says a wrong length of step: `strideBy` in foundMoves.js measures it.
+- `gait.js` makes a round of one and a half steps in a long skirt; here a clip must close, so skirts are left out (`hem: false`).
+- `pack.mjs` `eased`: corners of a hem that hung on a toe were drawn out into spikes.
+- Planted ground (`green…` among the city's marks) is no way, and people begin to step round him 5 m ahead and keep about 1.5 m.
+- `mind.step` does nothing for a picture of no time. Without that the first two pictures of a page made his speed 0/0, and whoever met him afterwards had no direction and no pose: gone, but for the soft shadow.
+
+## By night
+
+`GLOW` in `figures.js`: what a lit city throws back, on doubles and whole models alike, more on dark skins, whose faces were black under lamps of one colour. It is there only where the world has lamps (`mw_lamps`).
 
 ## What a place can ask for
 
@@ -23,4 +38,4 @@ Thinking for each picture in the city: about 1.2 ms for 500 people, 2.7 ms for 1
 ## Next
 
 1. Done: the canal street by night, over the bridges (a way that rises has its own height, `y` along it; a flat way ends before a bridge that crosses it), the club, the seats before the restaurant (a seat with a table before it is reached from beside or behind). Four places at the bar of the club can't be reached: something of the city stops people there.
-2. Not tested: a real graphics card, a phone, Windows' shader compiler; the finished models near by stay light doubles of 24,000 triangles.
+2. Not tested: a real graphics card, a phone, Windows' shader compiler; the finished models near by stay light doubles of 24,000 triangles; the crowd together with the city's newest film.js.

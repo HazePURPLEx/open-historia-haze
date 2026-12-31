@@ -5,17 +5,21 @@ import { BufferAttribute, BufferGeometry, Color, CubeCamera, DepthTexture, HalfF
 import { belowLook, farDepth, farLook, hillDepth } from "./fine.js";
 import { ROW } from "./spread.js";
 
-const WIDE = 1500, SHARP = 4096, FACE = 256, LARGE = 900, NEAR = 700, REACH = 4200;
+const WIDE = 1500, SHARP = 4096, FACE = 256, LARGE = 900, NEAR = 700, REACH = 4200, PIECE = 2500, PAUSE = 60;
 /** `rows`: scene.js's shapes; `cells()`: all squares of them that are there; `parts`: the pieces of shader both share; `sky`: the dome's net and look; `clouds`: their group. */
 export const createFar = ({ renderer, rows, cells, all, say, parts, dome, skyM, clouds, land = null }) => {
   const scene = new Scene(), look = farLook(all, parts), depth = farDepth(all, parts), base = say.sea ? say.sea.at : say.base, ground = say.sea && !say.sky.below ? all.milk.value.clone().multiplyScalar(0.8) : new Color(say.sky.below || say.sky.shade[1]), under = belowLook(all, parts.air, ground), hills = land ? hillDepth(all) : null, held = [look, depth, under, ...(hills ? [hills] : [])], nets = {};
   const sky = new Mesh(dome, skyM), flat = new BufferGeometry(); flat.setAttribute("position", new BufferAttribute(new Float32Array([-1, 0, -1, 1, 0, -1, 1, 0, 1, -1, 0, 1].map((v) => v * 14000)), 3)); flat.setIndex([0, 2, 1, 0, 3, 2]); const below = new Mesh(flat, under); for (const one of [sky, below]) { one.frustumCulled = false; scene.add(one); } sky.renderOrder = 5; held.push(flat);
   const netOf = (row, fine) => { const own = row.make(fine), g = new InstancedBufferGeometry(); for (const key of ["position", "normal", "dye", "stuff"]) g.setAttribute(key, own.attributes[key]); g.setIndex(own.index); const mesh = new Mesh(g, look); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; scene.add(mesh); held.push(g); return { mesh, g, room: 0, many: 0, list: new Float32Array(0) }; };
   const put = (net, list, n) => { if (net.many >= net.room) { net.room = Math.max(16, net.room * 2); const more = new Float32Array(net.room * ROW); more.set(net.list); net.list = more; net.fresh = true; } for (let k = 0; k < ROW; k += 1) net.list[net.many * ROW + k] = list[n + k]; net.many += 1; };
-  /** Puts together what stands around there. */
-  const gather = (x, z) => {
-    for (const pair of Object.values(nets)) for (const net of pair) net.many = 0;
-    for (const it of cells()) { if (!it.rows || Math.hypot(it.x - x, it.z - z) > REACH + it.r) continue; for (const [name, list] of it.rows) { const row = rows[name]; if (!row || Math.max(...row.far) < LARGE) continue; const pair = nets[name] ||= [netOf(row, 0.22), netOf(row, 0.1)]; for (let n = 0; n < list.length; n += ROW) { const d = Math.hypot(list[n] - x, list[n + 2] - z); if (d < REACH) put(pair[d < NEAR ? 0 : 1], list, n); } } }
+  /** Puts together what stands around there, some squares at a time: it stops after each, so that no single picture has to wait for the whole city. What is drawn stays as it was until the end. */
+  const gather = function* (x, z) {
+    for (const pair of Object.values(nets)) for (const net of pair) net.many = 0; let done = 0;
+    for (const it of [...cells()]) {
+      if (!it.rows) continue; const cx = it.x - x, cz = it.z - z; if (Math.sqrt(cx * cx + cz * cz) > REACH + it.r) continue;
+      for (const [name, list] of it.rows) { const row = rows[name]; if (!row || Math.max(...row.far) < LARGE) continue; const pair = nets[name] ||= [netOf(row, 0.22), netOf(row, 0.1)]; for (let n = 0; n < list.length; n += ROW) { const dx = list[n] - x, dz = list[n + 2] - z, dd = dx * dx + dz * dz; if (dd < REACH * REACH) { put(pair[dd < NEAR * NEAR ? 0 : 1], list, n); done += 1; } } }
+      if (done > PIECE) { done = 0; yield; }
+    }
     for (const pair of Object.values(nets)) for (const net of pair) { net.mesh.visible = net.many > 0; net.g.instanceCount = net.many; if (!net.many) continue; if (net.fresh || !net.buffer) { net.fresh = false; net.buffer = new InstancedInterleavedBuffer(net.list, ROW); net.g.setAttribute("dyeAt", new InterleavedBufferAttribute(net.buffer, 4, 0)); net.g.setAttribute("sizes", new InterleavedBufferAttribute(net.buffer, 2, 4)); net.g.setAttribute("dyes", new InterleavedBufferAttribute(net.buffer, 4, 6)); } net.buffer.needsUpdate = true; }
   };
 
@@ -27,14 +31,15 @@ export const createFar = ({ renderer, rows, cells, all, say, parts, dome, skyM, 
   const cube = new WebGLCubeRenderTarget(FACE, { type: HalfFloatType, generateMipmaps: true, minFilter: LinearMipmapLinearFilter }), eyes = new CubeCamera(1.5, 15000, cube); cube.texture.generateMipmaps = false; eyes.coordinateSystem = renderer.coordinateSystem; eyes.updateCoordinateSystem(); all.mfCity.value = cube.texture; held.push(cube);
   const at = new Vector3(), side = (n) => { const eye = all.eye.value, own = eye.clone(), was = renderer.getRenderTarget(), film = renderer.autoClear; eye.copy(at); eyes.position.copy(at); eyes.updateMatrixWorld(); sky.position.copy(at); below.position.set(at.x, base, at.z); cube.texture.generateMipmaps = n === 5; renderer.setRenderTarget(cube, n); renderer.autoClear = true; renderer.render(scene, eyes.children[n]); if (clouds) { renderer.autoClear = false; renderer.render(clouds, eyes.children[n]); } renderer.autoClear = film; renderer.setRenderTarget(was); eye.copy(own); };
 
-  let shaded = null, seen = null, next = 6, count = -1;
+  let shaded = null, seen = null, next = 6, count = -1, since = 0, work = null; const middle = () => { const eye = all.eye.value; seen = eye.clone(); at.set(eye.x, Math.max(eye.y, base + 2) + 1.2, eye.z); next = 0; }, off = (one) => { const eye = all.eye.value, x = eye.x - one.x, z = eye.z - one.z; return Math.sqrt(x * x + z * z); };
   return {
-    /** Before each picture. `now`: all of it at once (the first time, or after a jump). */
+    /** Before each picture: one piece of work at most, some squares put together, the shade, or one side of what is around. `now`: all of it at once (the first time, or after a jump). */
     step(now = false) {
-      const eye = all.eye.value; let there = 0; for (const it of cells()) if (it.rows) there += 1; if (land) there += land() * 1e4; const jump = !shaded || Math.hypot(eye.x - shaded.x, eye.z - shaded.z) > 160;
-      if (now || jump || there !== count) { count = there; gather(eye.x, eye.z); shaded = { x: eye.x, z: eye.z }; shadeAll(eye.x, eye.z); seen = null; }
-      if (!seen || Math.hypot(eye.x - seen.x, eye.y - seen.y, eye.z - seen.z) > 14) { if (next > 5) { next = 0; seen = eye.clone(); at.set(eye.x, Math.max(eye.y, base + 2) + 1.2, eye.z); } }
-      const first = now || !this.ready; if (first) { next = 0; seen = eye.clone(); at.set(eye.x, Math.max(eye.y, base + 2) + 1.2, eye.z); for (let n = 0; n < 6; n += 1) side(n); next = 6; this.ready = true; } else if (next < 6) { side(next); next += 1; }
+      const eye = all.eye.value; let there = 0; for (const it of cells()) if (it.rows) there += 1; if (land) there += land() * 1e4; since += 1;
+      if (now || !this.ready || !shaded || off(shaded) > 500) { count = there; since = 0; work = null; for (const step of gather(eye.x, eye.z)) void step; shaded = eye.clone(); shadeAll(eye.x, eye.z); middle(); for (let n = 0; n < 6; n += 1) side(n); next = 6; this.ready = true; return; }
+      if (!work && (off(shaded) > 160 || (there !== count && since > PAUSE))) { count = there; since = 0; shaded = eye.clone(); work = gather(shaded.x, shaded.z); }
+      if (work && next > 5) { if (work.shade) { shadeAll(shaded.x, shaded.z); work = seen = null; } else if (work.next().done) work.shade = true; return; }
+      if (next > 5 && (!seen || seen.distanceToSquared(eye) > 196)) middle(); if (next < 6) { side(next); next += 1; }
     },
     ready: false, scene, dispose() { for (const one of held) one.dispose(); all.mfShade.value = all.mfCity.value = null; },
   };
