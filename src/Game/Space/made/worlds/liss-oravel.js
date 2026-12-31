@@ -6,6 +6,7 @@ import { createWaysOver } from "../isleWays.js";
 import { BRIDGE, bridgeAt, LIFT, REACH, TERRACES, WALK } from "../kitCargo.js";
 import { hoursOf } from "../lissHours.js";
 import { placeOf } from "../planet/liss.js";
+import { guardsOf } from "../planet/guard.js";
 import home from "./liss.js";
 
 const SEED = 881, D = Math.PI / 180, finds = [], treads = [], lights = [], P = (r, a) => [Math.sin(a * D) * r, -Math.cos(a * D) * r];
@@ -67,7 +68,7 @@ const lanes = [
 ];
 
 export default {
-  ...home, name: "Oravel", ...ground, kit: "cargo", towns: null, finds, treads,
+  ...home, name: "Oravel", ...ground, kit: "cargo", towns: null, finds: [...finds, ...guardsOf("oravel")], treads,
   lanes,
   sheets: [{ at: 0 }],
   ...hoursOf({ way: 254, moon: [34, 206] }), lights: { all: lights, over: [-150, -160, 150, 110] },

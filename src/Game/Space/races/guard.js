@@ -7,7 +7,7 @@ import { createHulls, FLASHES } from "../fly/battle/models.js";
 import { fleetShip, fleetShipsReady } from "../ships/fleetShips.js";
 
 // Each: how far out it goes round, how high over the station's middle, where it begins, how fast (under 0: the other way round), and how much its round is tipped.
-const ROUNDS = Object.freeze([[92, 34, 3.6, 2.2, 0.05], [128, -40, 5.4, -1.9, -0.07], [168, 62, 1.2, 1.7, 0.04]]);
+export const ROUNDS = Object.freeze([[92, 34, 3.6, 2.2, 0.05], [128, -40, 5.4, -1.9, -0.07], [168, 62, 1.2, 1.7, 0.04]]);
 // (`awayFrom`: how far off a scanned ship keeps whoever flies up to it: twice its length and never less than 130 metres, for its surface doesn't bear being stood beside. One built plate by plate keeps nobody off.)
 const METRES = 6.4, awayFrom = (long) => Math.max(130 / METRES, long * 2), CLOSE = 420, BURN = 0.45, UP = new Vector3(0, 1, 0), ONE = new Vector3(1, 1, 1);
 

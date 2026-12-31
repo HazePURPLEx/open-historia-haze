@@ -30,9 +30,9 @@ test("a home shows from the day he meets its people, and nothing is kept for it"
   assert.deepEqual(homesSeen(young, DAY), { [LISS]: "liss", [first.world]: `y${first.n}` }); assert.equal(homeWorldOf(young, first.world, DAY).name, first.name);
 });
 
-test("where people of his live round the same star, a great power's world stays an ordinary one", () => {
-  const met = withKnown(fresh, "liss", "met", "2075-03-01"), lived = withAge(met, () => ({ colonies: [{ id: "c1", name: "New", place: "p:r165-3:2", since: "2076-01-01", people: 100, plots: [] }] }));
-  assert.equal(homeWorldOf(met, LISS, DAY).look, "liss"); assert.equal(homeWorldOf(lived, LISS, DAY), null);
+test("where people of his live round the same star, or on the world itself, it is still their home", () => {
+  const met = withKnown(fresh, "liss", "met", "2075-03-01"), lived = (place) => withAge(met, () => ({ colonies: [{ id: "c1", name: "New", place, since: "2076-01-01", people: 100, plots: [] }] }));
+  for (const now of [met, lived("p:r165-3:2"), lived(LISS)]) assert.equal(homeWorldOf(now, LISS, DAY).look, "liss");
 });
 
 test("the machines have three worlds, and one house of the Hurn is enough", () => {

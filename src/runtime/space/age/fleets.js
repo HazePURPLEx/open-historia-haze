@@ -30,6 +30,7 @@ import { billOf, metalFor, restAt, starAt, withMetal } from "./economy.js";
 import { docksAt, fillsUp } from "./exoticGifts.js";
 import { lessBy, moreBy } from "./gains.js";
 import { fieldsLeft, isGone } from "./gone.js";
+import { livedOn, noColony } from "./homes.js";
 import { foundOn, knows } from "./knows.js";
 import { withFreed, withPost } from "./governed.js";
 import { shareSold } from "./market.js";
@@ -167,6 +168,8 @@ const comeIn = (world, fleet, day, out) => {
   const home = at === placeOf(world, order.from), there = at === placeOf(world, order.to);
   if (order.do === "carry" && there && next.aboard) {
     const colony = theirs(world, order);
+    // (Sent before that could not be done any more: whoever is aboard stays aboard.)
+    const lived = colony ? null : livedOn(world, at, day); if (lived) { say("reached", `${fleet.name} reached ${whereSaid(world, at)}. ${lived.name ? `The ${lived.name} live` : "Somebody lives"} there, so nobody got off`); return { ...next, order: null, round: 0 }; }
     if (!colony) out.founded.push({ fleet, place: at, land: order.land || "", people: next.aboard });
     if (colony) { out.landed.push({ id: colony.id, people: next.aboard }); if (!next.brought) say("landed", `${fleet.name} brought ${count(next.aboard)} people to ${colony.name}`, { people: next.aboard }); }
     return { ...next, brought: (next.brought || 0) + next.aboard, aboard: 0 };
@@ -328,6 +331,7 @@ export const withOrder = (world, player, id, { do: what = "", from = "earth", to
   if (kind.round && (!start || start === goal)) return { world, problem: "Choose two different places." };
   if (["carry", "green"].includes(what) && isGone(world, goal)) return { world, problem: "That world is gone. Only asteroids are left." };
   const ground = what === "carry" && land ? landAt(goal, land) : null, own = ground && homeAt(world, goal, ground.id); if (what === "carry" && land && !ground) return { world, problem: "Choose where." };
+  if (what === "carry" && !(ground ? own : colonyAt(world, to)) && noColony(world, goal, date)) return { world, problem: noColony(world, goal, date) };
   if (what === "carry" && !ground && !colonyAt(world, to) && !starOf(goal)) return { world, problem: "You have no colony there yet." };
   if (what === "trade" && ![start, goal].every((place) => tradePlaces(world, date).some((key) => placeOf(world, key) === place))) return { world, problem: "Nobody of yours is there to trade with yet." };
   if (what === "green" && (goal === "earth" || goal === "orbit")) return { world, problem: "The Earth is green already." };

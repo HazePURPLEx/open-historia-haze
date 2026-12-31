@@ -4,7 +4,7 @@
 
 These apply to every agent working in this repository: Claude Code, Codex, Copilot and any other. Read them before you change anything. The repo's conventions are in [docs/conventions.md](docs/conventions.md), and the developer documentation starts at [docs/README.md](docs/README.md).
 
-**First read [START-HERE.md](START-HERE.md)**: what the project is and what the owner has decided. **Then read the live [agent board](https://github.com/HazePURPLEx/open-historia-haze/blob/agents/board/BOARD.md)** (`git fetch origin "+refs/heads/agents/board:refs/remotes/origin/agents/board" && git show origin/agents/board:BOARD.md`) and claim your work on it before you change anything: other agents are working at the same time.
+**First read the live [master page](https://github.com/HazePURPLEx/open-historia-haze/blob/agents/board/MASTER.md)**: what the game is now, what the owner has decided, who works on what and what isn't joined yet (`git fetch origin "+refs/heads/agents/board:refs/remotes/origin/agents/board" && git show origin/agents/board:MASTER.md`). Add one line to its list of changes when you finish a stage. **Then claim your work on the [agent board](https://github.com/HazePURPLEx/open-historia-haze/blob/agents/board/BOARD.md)** before you change anything: other agents are working at the same time. What the owner decided early on is in [START-HERE.md](START-HERE.md).
 
 ## The owner's rules
 
