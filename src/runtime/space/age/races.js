@@ -12,6 +12,9 @@ export const OWNERS = Object.freeze({
   "liss-folk": "liss",
   "celestial-ring": "liss",
   golden: "liss",
+  "liss-lance": "liss",
+  "liss-warden": "liss",
+  "liss-wing": "liss",
   drovhan: "hurn",
   "hurn-folk": "hurn",
   "great-hold": "hurn",
@@ -146,7 +149,7 @@ const STATIONS = Object.freeze({ "celestial-ring": Object.freeze({ name: "Celest
   "sum-ring": Object.freeze({ name: "The Sum", size: "wheel", look: "sum", people: 1500 }), "gnawed-moon": Object.freeze({ name: "The Gnawed Moon", size: "wheel", look: "maw", people: 2000, parts: Object.freeze([Object.freeze({ kind: "dock" })]) }) });
 
 // Their ships, by their names in Game/Space/ships/fleetShips.js, and which kind of a battle (battleKinds.js) each is.
-const SHIPS = Object.freeze({ golden: "cruiser", shadow: "cruiser", demon: "escort", sovereign: "cruiser", void: "cruiser", talon: "cruiser", dragon: "cruiser", patrol: "cruiser", dreadwing: "cruiser", glasswing: "cruiser", leviathan: "fighter", saucer: "escort", seraph: "escort" });
+const SHIPS = Object.freeze({ golden: "cruiser", "liss-lance": "flagship", "liss-warden": "warship", "liss-wing": "fighter", shadow: "cruiser", demon: "escort", sovereign: "cruiser", void: "cruiser", talon: "cruiser", dragon: "cruiser", patrol: "cruiser", dreadwing: "cruiser", glasswing: "cruiser", leviathan: "fighter", saucer: "escort", seraph: "escort" });
 
 const theirs = (id, rows) => Object.keys(rows).filter((key) => OWNERS[key] === id);
 /** Who speaks for a people, or null where nobody is made yet. */

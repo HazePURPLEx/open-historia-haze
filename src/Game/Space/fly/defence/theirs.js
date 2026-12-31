@@ -24,7 +24,7 @@ export const theirsAt = (r) => {
 /** The rows of `all` from the nearest to `at` to the furthest. */
 export const nearestTo = (all, at) => [...all].sort((a, b) => long(less(a.at, at)) - long(less(b.at, at)));
 // (How far before the gate the middle of it is, in radians round the ring, and how far outside of it, in mil.)
-const APART = 0.27, BESIDE = 230;
+const APART = 0.27, BESIDE = 230, /* (And how far from that he begins, about: battle.js.) */ START = 520;
 /**
  * Where a battle with them lies: `at`: where he is, `r`: half the world's width. He comes along the outside of the ring, and what comes for him out of the nearest gate ahead of him; two of their houses of light lie between.
  * { battle: { at, up, ahead } as where.js gives it, gate: the number of that gate }.
@@ -33,3 +33,7 @@ export const battleBy = (at, r) => {
   const { gates } = theirsAt(r), { a } = byRing(at, r), gate = [...gates].sort((x, y) => Math.abs(round(x.a - a)) - Math.abs(round(y.a - a)))[0], s = Math.sign(round(gate.a - a)) || 1, mid = gate.a - s * APART, k = r / 1000, { x, y } = frameOf(mid);
   return { battle: { at: pointOf(mid, OUT + BESIDE).map((v) => v * k), up: [...y], ahead: x.map((v) => v * s) }, gate: gate.n };
 };
+/** Such a battle with the numbers of their cannons and sea cannons, the nearest to where he begins first: age/defences.js attackOf takes them. */
+export const fightBy = (at, r) => { const its = theirsAt(r), by = battleBy(at, r), start = add(by.battle.at, by.battle.ahead, -START); return { ...by, cannons: nearestTo(its.cannons, start).map(({ n }) => n), seas: nearestTo(its.seas, start).map(({ n }) => n) }; };
+/** What battle/defended.js takes, out of that and the fight itself (`fight`: age/defences.js attackOf). */
+export const defenceFor = (fight, { gate }, r) => { const its = theirsAt(r), { cannons, seas, shield } = fight.defends; return { cannons: cannons.map((n) => its.cannons[n]), seas: seas.map((n) => its.seas[n]), shield: shield > 0 ? { at: [0, 0, 0], r: its.shield, holds: shield } : null, whole: fight.war, gate: { n: gate, at: its.gates[gate].at } }; };

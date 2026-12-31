@@ -66,6 +66,7 @@ void main(){
   else if(kind>.5&&kind<1.5){c=vDye*.35;rough=.07;metal=.12;lit=vec3(.06,.30,.30)*.25;}
   else if(kind>2.5&&kind<3.5){rough=.95;float f_=smoothstep(1.4,.3,far*1.),l1=soft_(vec2(dot(at,vec3(1.7,.9,.3)),dot(at,vec3(-.4,1.1,1.6)))*1.6),l2=soft_(vec2(dot(at,vec3(1.1,-.9,1.3)),dot(at,vec3(-1.4,.6,1.1)))*4.2);c*=mix(.62,(.30+.85*l1)*(.45+1.1*l2),f_);}
   else {/* Mother of pearl, and paint: bands of growth in it, as on a shell, and a little of what the years left. */ float t=1.-abs(dot(n,v)),g1=soft_(vec2(at.x+at.z*.7,at.y*1.3-at.z*.4)*.16),g2=soft_(vec2(at.x-at.y*.6,at.z+at.y*.8)*1.3);c*=mix(vec3(1.),vec3(.93,1.02,1.05),t);c*=.90+.12*g1;c*=1.-.10*smoothstep(1.2,.4,far)*smoothstep(.5,.9,g2);rough=.32+.16*g1;}
+  if(vOwn.z>0.){/* Shot to pieces: burnt, and nothing in it shines any more. */ float ash=.80+.20*soft_(vec2(at.x+at.z*.6,at.y-at.z*.5)*.9);c*=1.-vOwn.z*.95*ash;lit*=1.-vOwn.z;rough=mix(rough,.9,vOwn.z);}
   // --- Light
   float nv=clamp(dot(n,v),.03,1.);vec3 up=at/length(at),F0=mix(vec3(.045),c,metal),r=reflect(-v,n),h=normalize(sun+v);float a2=rough*rough;a2*=a2;float nh=max(dot(n,h),0.),d=nh*nh*(a2-1.)+1.,D=a2/(3.14159*d*d)*.25/mix(max(direct*nv,.02),1.,rough);vec3 F=F0+(max(vec3(1.-rough),F0)-F0)*pow(1.-nv,5.);
   vec3 light=vec3(1.27,1.24,1.17)*direct*sh*sunny,body=c*(1.-metal);float s=BALL/length(at),low=clamp(.5-.5*dot(n,up),0.,1.);

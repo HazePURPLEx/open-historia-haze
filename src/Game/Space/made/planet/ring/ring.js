@@ -64,7 +64,7 @@ export const createRing = (shapes, { size = 1000, shadows = true, light = false 
     paint.all.shade.value = null; renderer.setRenderTarget(target); renderer.autoClear = true; renderer.clear(); renderer.render(group, still); renderer.setRenderTarget(had); renderer.autoClear = auto; paint.all.shade.value = target.depthTexture; for (const one of hidden) one.visible = true; for (const one of turned) one.material = paint.solid;
   };
   return {
-    group, paint, more, still,
+    group, paint, more, still, act: more.act,
     /** `camera`: who looks at it; `sun`: which way its suns are, in the scene; `tall`: how many points the picture is high. For a flat picture of it (onMap.js) `flat`: { whole: from mil to the picture, eye, point }. */
     set({ renderer, camera, sun, seconds = 0, tall = 1080, flat = null }) {
       const { all } = paint; now = seconds; group.updateMatrixWorld(true); back.copy(group.matrixWorld).invert(); all.sun.value.copy(sun).transformDirection(back); all.seconds.value = seconds;
