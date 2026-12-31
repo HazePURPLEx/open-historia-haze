@@ -352,3 +352,19 @@ Verdict: architectural scale excellent; procedural generation excellent foundati
 - BatchedMesh (4C) only if the breakdown shows many small different things; test in Electron.
 
 **Not now:** another engine or WebGPU. It agrees with our own tests.
+
+# Targets agreed afterwards (31 December, 00:51)
+ChatGPT accepted the correction. Proposed targets:
+
+| Priority | Target |
+|---|---|
+| Combat | 110–120 pictures a second before graphical upgrades |
+| Draw calls | Investigate reducing towards 600 |
+| Minimum | 90 in demanding play |
+| Vegetation | No shimmer left |
+| Lighting | Inexpensive coloured bounce light |
+| New capitals | One 50–100 metre trial street each |
+
+Every optimisation comes with before and after pictures and measurements, combat included. The ambition of the twelve concepts is not lowered.
+
+Our addition: the speed work happens in the shared builder before the other capitals start, and only one team changes the shared builder at a time.
