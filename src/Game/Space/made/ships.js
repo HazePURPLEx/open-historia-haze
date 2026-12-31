@@ -4,7 +4,7 @@
 //   every    about so many metres from one place in the lane to the next (a whole number of them fills it); `empty`: how many of the places nobody flies in (0 to 1), so that there are gaps; `flock`: up to so many fly close together in one place
 //   loose    so many metres to each side they keep their own way in; `tall`: so many up and down (0.6 of `loose` if it isn't said)
 //   heavy    how little it leans into a bend: 0 as a bird does, 1 hardly at all
-//   halt     { at, down, stays, away }: one ship that comes down: at so many metres of the lane it stands in the air, sinks by `down` metres, stays so many seconds, rises and goes on; the next comes `away` seconds after it
+//   halt     { at, down, aside, falls, stays, away, many }: ships that call somewhere: at so many metres of the lane each stands in the air, sinks by `down` metres and slides `aside` metres to its right (less than 0: to its left) in `falls` seconds, stays so many seconds, comes back and goes on; the next comes `away` seconds after it. `many`: so many are on their way at once, evenly apart
 // A row is as spread.js has it, but for a ship the last number is 2 and more, and the three before it are how far it leans to its side, how far its nose is up, and nothing (look.js).
 import { AdditiveBlending, BufferAttribute, DynamicDrawUsage, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, ShaderMaterial } from "three";
 import { lineOf } from "./city.js";
@@ -17,7 +17,7 @@ const G = 9.8, soft = (t) => { const k = clamp(t); return k * k * (3 - 2 * k); }
 export const TRAIL = 14;
 /** Where all ships are at a time: `rows(seconds)` gives { shape: [list, how many] } and fills `trails`. */
 export const createShips = (lanes, seed = 1) => {
-  const all = lanes.filter((one) => one.ship).map((one, n) => { const line = lineOf(one.along), { flock = 1, halt = null } = one, places = halt ? 1 : Math.max(1, Math.floor(line.long / one.every)); return { flock, halt, empty: 0, heavy: 0, loose: 0, ends: 260, size: [1, 1], trail: null, ...one, n: n + 1, line, places, every: line.long / places, many: places * flock }; });
+  const all = lanes.filter((one) => one.ship).map((one, n) => { const line = lineOf(one.along), { flock = 1, halt = null } = one, places = halt ? halt.many ?? 1 : Math.max(1, Math.floor(line.long / one.every)); return { flock, halt, empty: 0, heavy: 0, loose: 0, ends: 260, size: [1, 1], trail: null, ...one, n: n + 1, line, places, every: line.long / places, many: places * flock }; });
   const sums = {}; for (const one of all) sums[one.shape] = (sums[one.shape] || 0) + one.many; const out = Object.fromEntries(Object.entries(sums).map(([name, many]) => [name, [new Float32Array(many * ROW), many]])), most = all.reduce((sum, one) => sum + (one.trail ? one.many : 0), 0), trails = { list: new Float32Array(most * TRAIL), many: 0 }, p = [0, 0, 0, 0], q = [0, 0, 0, 0], from = {};
   const put = (one, way, side, up, big, sink, still, luck) => {
     const { line, speed, heavy, shape, trail } = one, o = (from[shape] = (from[shape] ?? -ROW) + ROW), list = out[shape][0]; line.at(way + 14, q); const y1 = q[1], t1 = q[3]; line.at(way - 14, q); const run = Math.min(line.long, way + 14) - Math.max(0, way - 14) || 1, rate = ((t1 - q[3]) / run) * speed * still, climb = (y1 - q[1]) / run; line.at(way, p); const c = Math.cos(p[3]), s = Math.sin(p[3]);
@@ -29,8 +29,12 @@ export const createShips = (lanes, seed = 1) => {
     for (const one of all) {
       const { line, speed, every, places, flock, n, loose, empty, ends, size, halt, tall = loose * 0.6 } = one;
       if (halt) { // (It comes to rest and goes off again as evenly as it can.)
-        const there = halt.at, after = line.long - there, comes = (2 * there) / speed, goes = (2 * after) / speed, falls = halt.falls ?? 9, round = comes + falls + halt.stays + falls + goes + halt.away, t = (((seconds + (one.first ?? 0)) % round) + round) % round, who = Math.floor((seconds + (one.first ?? 0)) / round), a = t - comes, b = a - falls, c = b - halt.stays, d = c - falls; let way = there, still = 0, sink = 0;
-        if (a < 0) { const k = t / comes; way = there * (1 - (1 - k) ** 2); still = 1 - k; } else if (b < 0) sink = halt.down * soft(a / falls); else if (c < 0) sink = halt.down; else if (d < 0) sink = halt.down * (1 - soft(c / falls)); else { const k = Math.min(1, d / goes); way = there + after * k * k; still = k; } put(one, way, 0, 0, d > goes ? 0 : mix(size[0], size[1], hash(who, n, seed + 9)) * clamp(Math.min(way, line.long - way) / ends), sink, still, hash(who, n, seed + 3)); continue;
+        const { at: there, down = 0, aside = 0, falls = 9, stays, away } = halt, after = line.long - there, comes = (2 * there) / speed, goes = (2 * after) / speed, round = comes + falls + stays + falls + goes + away;
+        for (let j = 0; j < places; j += 1) {
+          const now = seconds + (one.first ?? 0) + (j * round) / places, turn = Math.floor(now / round), t = now - turn * round, who = turn * places - j, a = t - comes, b = a - falls, c = b - stays, d = c - falls; let way = there, still = 0, in_ = 0;
+          if (a < 0) { const k = t / comes; way = there * (1 - (1 - k) ** 2); still = 1 - k; } else if (b < 0) in_ = soft(a / falls); else if (c < 0) in_ = 1; else if (d < 0) in_ = 1 - soft(c / falls); else { const k = Math.min(1, d / goes); way = there + after * k * k; still = k; }
+          put(one, way, aside * in_, 0, d > goes ? 0 : mix(size[0], size[1], hash(who, n, seed + 9)) * clamp(Math.min(way, line.long - way) / ends), down * in_, still, hash(who, n, seed + 3));
+        } continue;
       }
       const round = places * every, gone = (one.first ?? 0) + seconds * speed;
       for (let k = 0; k < places; k += 1) {
