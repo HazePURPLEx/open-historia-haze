@@ -1,6 +1,7 @@
 # Open Historia — made worlds: draws a place with bounced light, or works that light out for the game, with Blender's path tracer (c) 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE).
 # python bake.py look <out.png> [--samples n] [--eye x,y,z] [--to x,y,z] [--fov degrees across] [--size w,h] [--region x0,x1,y0,y1]      needs: pip install bpy numpy pillow scipy
 # python bake.py lay <folder> [--samples n]      writes street.bin (and laid.npz, the light alone; `pack <folder>` makes street.bin out of that again)
+import gzip
 import json
 import os
 import warnings
@@ -112,8 +113,13 @@ def pieces(t, mid, many):
     m = mid[t[:, 0]]; k = int(np.argmax(m.max(0) - m.min(0))); left = m[:, k] <= np.median(m[:, k]); return pieces(t[left], mid, many) + pieces(t[~left], mid, many)
 
 
+def steps(q):
+    """Column after column, each number as its step from the one before (of two bytes, first all low ones, then all high ones): that packs to half. street.js `whole` puts it back."""
+    q = q.reshape(len(q), -1); d = (q - np.vstack([np.zeros((1, q.shape[1]), q.dtype), q[:-1]])).astype(q.dtype).T; return (d & 255).astype("u1").tobytes() + (d >> 8).astype("u1").tobytes() if q.dtype.itemsize == 2 else d.tobytes()
+
+
 def pack(folder, j, light, ground):
-    """24 bytes for each point, kind after kind: where, within the piece's box (6), sway and what of (2), which way and roughness (4), colour (4), light as a root with its scale (4), place on the pane (4). As the game has it: x, up, and z towards whoever looks."""
+    """24 bytes for each point, kind after kind: where, within the piece's box (6), sway and what of (2), which way and roughness (4), colour (4), light as a root with its scale (4), place on the pane (4). As the game has it: x, up, and z towards whoever looks. Then packed (gzip)."""
     os.makedirs(folder, exist_ok=True); out = []; at = 0; parts = []; kind = np.where(j["mat"] == clay.STONE, 1, np.where(j["mat"] == clay.GLASS, 2, 0)); uv = j["uv"].copy(); uv[(j["mat"] != clay.PANES) & (j["mat"] != clay.LEAF)] = 0; turn = lambda v: np.stack([v[:, 0], v[:, 2], -v[:, 1]], 1); P, N = turn(j["p"]), turn(j["n"]); byte = lambda v: np.round(np.clip(v, 0, 1) * 255).astype("u1")
     for z in range(3):
         for k in (0, 2):
@@ -121,8 +127,8 @@ def pack(folder, j, light, ground):
             if not len(every): continue
             for t in pieces(every, P, 65000):
                 own, t = np.unique(t, return_inverse=True); t = t.reshape(-1).astype("<u2"); m = len(own); p = P[own]; a, b = p.min(0), p.max(0); size = np.maximum(b - a, 1e-3); ua = uv[own].min(0); us = np.maximum(uv[own].max(0) - ua, 1e-3); l = np.sqrt(np.clip(light[own], 0, 60)); most = np.maximum(l.max(1, keepdims=True), 1e-3); most = np.ceil(np.minimum(most / 8, 1) * 255) / 255; blocks = [np.round((p - a) / size * 65535).astype("<u2"), np.stack([byte(j["sway"][own]), j["mat"][own].astype("u1")], 1), np.hstack([np.round(N[own] * 127).astype("i1").view("u1"), (byte(j["rough"][own]) >> 1)[:, None]]), np.hstack([byte(np.sqrt(np.clip(j["dye"][own], 0, 1))), np.zeros((m, 1), "u1")]), np.hstack([byte(l / (most * 8)), byte(most)]), np.round((uv[own] - ua) / us * 65535).astype("<u2"), t]
-                raw = b"".join(q.tobytes() for q in blocks); raw += b"\0" * (-len(raw) % 4); parts.append(dict(zone=z, clear=k == 2, at=at, many=m, count=t.size, low=a.round(4).tolist(), size=size.round(4).tolist(), on=[*ua.round(3).tolist(), *us.round(3).tolist()], r=round(float(np.linalg.norm(p - (a + b) / 2, axis=1).max()), 2))); out.append(raw); at += len(raw)
-    g = np.ones((*ground.shape[1::-1], 4), "<f2"); g[..., :3] = ground.transpose(1, 0, 2); head = dict(parts=parts, ground=dict(at=at, size=GROUND), lamps=[[*np.round([p[0], p[2], -p[1]], 2).tolist(), round(float(w), 1)] for p, w, _ in street.LAMPS], stops=street.STOPS, bow=[street.OPEN - .2, 16.6, 37., 1.8, 2.6]); out.append(g.tobytes()); h = json.dumps(head).encode(); h += b" " * (-(len(h) + 4) % 16); open(os.path.join(folder, "street.bin"), "wb").write(np.uint32(len(h)).tobytes() + h + b"".join(out)); say("written", round(os.path.getsize(os.path.join(folder, "street.bin")) / 1e6, 1), "MB", len(parts), "pieces", sum(p["count"] for p in parts) // 3, "triangles")
+                raw = b"".join(steps(q) for q in blocks); raw += b"\0" * (-len(raw) % 4); parts.append(dict(zone=z, clear=k == 2, at=at, many=m, count=t.size, low=a.round(4).tolist(), size=size.round(4).tolist(), on=[*ua.round(3).tolist(), *us.round(3).tolist()], r=round(float(np.linalg.norm(p - (a + b) / 2, axis=1).max()), 2))); out.append(raw); at += len(raw)
+    g = np.ones((*ground.shape[1::-1], 4), "<f2"); g[..., :3] = ground.transpose(1, 0, 2); head = dict(parts=parts, ground=dict(at=at, size=GROUND), lamps=[[*np.round([p[0], p[2], -p[1]], 2).tolist(), round(float(w), 1)] for p, w, _ in street.LAMPS], stops=street.STOPS, bow=[street.OPEN - .2, 16.6, 37., 1.8, 2.6]); out.append(g.tobytes()); h = json.dumps(head).encode(); h += b" " * (-(len(h) + 4) % 16); open(os.path.join(folder, "street.bin"), "wb").write(gzip.compress(np.uint32(len(h)).tobytes() + h + b"".join(out), 9, mtime=0)); say("written", round(os.path.getsize(os.path.join(folder, "street.bin")) / 1e6, 1), "MB", len(parts), "pieces", sum(p["count"] for p in parts) // 3, "triangles")
 
 
 if __name__ == "__main__" and sys.argv[1] == "look": look(sys.argv[2])
