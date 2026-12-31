@@ -32,7 +32,7 @@ export const cityRules = (world) => Object.freeze({
   warn: n(world, "warn"), sees: n(world, "sees"), hears: n(world, "hears"), found: n(world, "found"), many: n(world, "many"), more: n(world, "more"), lost: n(world, "lost"), shut: n(world, "shut"), shops: n(world, "shops"), escort: Math.round(n(world, "escort")),
   health: Object.freeze({ guard: n(world, "guard-health"), best: n(world, "best-health"), drone: n(world, "drone-health") }), harm: Object.freeze({ guard: n(world, "guard-harm"), best: n(world, "best-harm"), drone: n(world, "drone-harm") }),
   guards: [0, 1, 2, 3, 4, 5].map((step) => (step ? n(world, `guards-${step}`) : 0)), drones: [0, 1, 2, 3, 4, 5].map((step) => (step > 1 ? n(world, `drones-${step}`) : 0)),
-  shield: Object.freeze({ holds: n(world, "shield"), hit: n(world, "shield-hit"), rests: n(world, "shield-rests"), mends: n(world, "shield-mends"), beam: n(world, "beam") }),
+  shield: Object.freeze({ holds: n(world, "shield"), hit: n(world, "shield-hit"), rests: n(world, "shield-rests"), mends: n(world, "shield-mends"), beam: n(world, "beam"), pace: n(world, "withdraws") }),
 });
 
 const DID = Object.freeze({ 1: "fired a weapon", 2: "hurt somebody", 3: "killed somebody", 4: "killed a guard", 5: "attacked" });

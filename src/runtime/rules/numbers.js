@@ -748,8 +748,9 @@ export const CITY_LAW = Object.freeze([
   part("city-escort", 4, "{n} of their best guards stay with each of their high people.", { high: 12 }),
   part("city-shield", 3000, "The shield of a high person takes {n} harm before anything reaches them.", { high: 99999999 }),
   part("city-shield-hit", 150, "One hit never takes more than {n} of it.", { none: Infinity, high: 99999999 }),
-  part("city-shield-rests", 3, "It mends itself once nothing has hit it for {n} seconds.", { ...never, high: 9999 }),
-  part("city-shield-mends", 400, "Then it gets {n} back each second.", { high: 99999999 }),
+  part("city-shield-rests", 1.5, "It mends itself once nothing has hit it for {n} seconds.", { ...never, high: 9999 }),
+  part("city-shield-mends", 800, "Then it gets {n} back each second.", { high: 99999999 }),
+  part("city-withdraws", 1.5, "Attacked, they walk to a safe house near by, {n} metres a second, with two guards between you and them. Once they are inside nobody reaches them.", { high: 100 }),
   part("city-beam", 30, "{n} seconds after the first hit a beam takes them to safety.", { ...never, high: 9999 }),
 ]);
 // Flying between the planets by himself (Game/Space/fly/system/). A deleted one is that nothing holds it back, or that it takes no time.

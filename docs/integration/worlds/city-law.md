@@ -18,7 +18,7 @@ State: trial, on the walkable page of the Liss' city by night. Not in the game: 
 - `H`: he puts up his hands. Nobody shoots, a guard takes him, and it costs half.
 - Their weapons stun. With no health left he is caught, not dead.
 - What he can't pay becomes a price on his head.
-- High people have a personal shield (3,000 harm, mends after 3 seconds, one shot takes at most 150 of it). A beam takes them to safety after 30 seconds. If one dies, the next one has the place the same day (`highOnes.js`).
+- High people have a personal shield (3,000 harm, mends 800 a second after 1.5 seconds without a hit, one hit takes at most 150 of it). Attacked, they walk into a safe house near by (1.5 m a second); two of their four guards stay between him and them, the others close in. If they reach no house, a beam takes them after 30 seconds. If one dies, the next one has the place the same day (`highOnes.js`).
 
 Every number is on the Rules & AI page ("Crimes in the cities of other peoples") and can be changed there, also so that something never happens.
 
@@ -35,7 +35,7 @@ Every number is on the Rules & AI page ("Crimes in the cities of other peoples")
 
 ## Another people's city
 
-`law` in its `city.js`: `{ people, free: [x, z, turn], high: [{ id, name, x, z, turn, tall, row }], dress: { shell, hull, metal, light } }` (`dress`: how their drones look), and its high people in `highOnes.js` `HIGH`. Whom nobody has named a follower for gets one only with the owner's yes.
+`law` in its `city.js`: `{ people, free: [x, z, turn], high: [{ id, name, x, z, turn, tall, houses: [[x, z]], row }], dress: { shell, hull, metal, light } }` (`dress`: how their drones look), and its high people in `highOnes.js` `HIGH`. Whom nobody has named a follower for gets one only with the owner's yes.
 
 ## Traps
 
@@ -46,3 +46,23 @@ Every number is on the Rules & AI page ("Crimes in the cities of other peoples")
 ## Not tested
 
 A real graphics card, a phone, Windows' shader compiler, sound by ear.
+
+## NEXT, for whoever goes on
+
+State: the law works in the Liss' city and is handed to the page's thread (`claude/project-thread-qezx2r`). Begin nothing in the game itself: trial, no pull request.
+
+Open:
+
+1. How hard it is to kill a high person was measured only in fast-forward (`LAW_PLAYS=60`). The goal is about 1 in 10 for a very good shot, close to nothing for an average one. Nobody has tried it by hand.
+2. A name for the next First Light (`highOnes.js`, `HIGH.liss`), which the owner picks.
+3. A real graphics card, sound by ear, a phone.
+4. With the update for all worlds: the update notice, and a wanted person's city as part of the game (today only the trial page opens it).
+
+Another people's law and guards, in this order:
+
+1. Their city stands on `made/doings/` with places and a crowd (`city-life.md`, `crowd.md`). The crowd's description names who their guards are (`guard` in `crowd/peoples/<people>.js`) and what they carry; without that nobody comes.
+2. `law` in their `city.js`, as above. Put a high person where guards can walk to, 20 to 40 m from two doors, and name those doors in `houses` (`crowd.place.by.door` lists all doors, `bx`, `bz`).
+3. `dress` for their drones' colours. Another shape is another function in `law/look.js`.
+4. Their high people in `highOnes.js` `HIGH`, with who follows whom. Ask the owner first where no follower is named.
+5. The numbers on the Rules & AI page are shared by all peoples. Numbers of their own are a new rule: ask first.
+6. Play it: `crime.mjs` and `hold.mjs` in `scripts/space-age/city-life/` with the coordinates changed, then look at every picture.
