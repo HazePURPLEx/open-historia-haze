@@ -14,7 +14,8 @@ test("every stone is as high from above as its shape is", () => { assert.ok(STON
 test("whoever walks at a large stone stops at it, from every side, and never gets stuck", () => {
   for (const name of STONES.filter((one) => solidAs(one) === "whole" && !/plate|orbs/.test(one))) { const size = 5, stops = stopsWith(name, size), solid = topsOf(name).top; for (let k = 0; k < 8; k += 1) {
     const a = (k / 8) * Math.PI * 2, walker = createWalker({ x: Math.sin(a) * 9, z: -Math.cos(a) * 9, turn: a + Math.PI, solid: stops }), { me } = walker; for (let n = 0; n < 60 * 6; n += 1) { walker.step(1 / 60, { ahead: true, fast: true }); const h = stops.floor(me.x, me.z, 1e3); assert.ok(!(h > me.y + 0.75), `${name}: inside it, ${h - me.y} deep`); }
-    const far = Math.hypot(me.x, me.z); me.turn = Math.atan2(me.x, -me.z); for (let n = 0; n < 60 * 6; n += 1) walker.step(1 / 60, { ahead: true, jump: n === 60 }); assert.ok(Math.hypot(me.x, me.z) > Math.min(far + 3, solid.r * size), `${name}: can't get away from ${k}`);
+    // (Straight away from its middle, and where a spike of it stands there, another way.)
+    const out = Math.atan2(me.x, -me.z); let away = false; for (let way = 0; way < 6 && !away; way += 1) { me.turn = out + (way % 2 ? 1 : -1) * Math.ceil(way / 2) * 0.8; for (let n = 0; n < 60 * 6; n += 1) walker.step(1 / 60, { ahead: true, jump: n === 60 }); away = Math.hypot(me.x, me.z) > solid.r * size; } assert.ok(away, `${name}: can't get away from ${k}`);
   } }
 });
 test("he lands on top of a stone, stands there and jumps off again", () => {

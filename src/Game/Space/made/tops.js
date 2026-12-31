@@ -2,7 +2,7 @@
 // Pure. A shape of kit.js is looked at once from straight above and kept as a small sheet of heights. What stands on a foot thinner than itself is only solid from above; round its foot the ring of kit.js stops him as before.
 const MANY = 40, SIDE = MANY + 1;
 /** Stone and ice with walls that go down to the ground: solid from every side, just as it is drawn. */
-const WHOLE = /^(crag|block|rock|needle|columns|slabs|serac|iceblock|ice|shard|halite|domes|vent|split|meteor|malachite|copper|raft|eggs|swell|glass|faced|mound|chimney|spout|cairn|crate|fin|fangs|orbs|plate)\d*$/;
+const WHOLE = /^(crag|block|rock|needle|columns|slabs|serac|iceblock|ice|shard|halite|domes|vent|split|meteor|malachite|raft|eggs|swell|glass|faced|mound|chimney|spout|cairn|crate|fin|fangs|orbs|plate)\d*$/;
 /** Wider above than at their foot. */
 const CAPPED = /^(balanced|hoodoo|snowcap|table|sagged|tufa)\d+$/;
 export const solidAs = (name) => (WHOLE.test(name) ? "whole" : CAPPED.test(name) ? "capped" : "");

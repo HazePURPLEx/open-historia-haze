@@ -5,7 +5,7 @@ import { ROW } from "./spread.js";
 
 const CELL = 8, RAIL = 0.42, UP = -1.2;
 // How high a stone he steps onto without a jump, in metres.
-const STEP = 0.16;
+const STEP = 0.16, ROUND = Array.from({ length: 8 }, (_, n) => [Math.sin((n * Math.PI) / 4), Math.cos((n * Math.PI) / 4)]);
 /** `land`: land.js's; `wide(name)`: how wide a shape stops him, times its own width; 0: not at all; or several rings [x, z, r, how high up] as the shape has them, turned and widened with it. `tops(name)`: how high a stone is at each spot (tops.js) and whether it is "whole" or "capped": { top, as }, or null for what isn't stone. */
 export const createStops = (land, wide, tops = () => null) => {
   const cells = new Map(), key = (i, j) => `${i},${j}`;
@@ -14,8 +14,11 @@ export const createStops = (land, wide, tops = () => null) => {
   const put = (x, z, y, turn, w, tall, { top, as }, foot, tell) => { const r = top.r * w, one = { x, z, y, r, high: y + top.high * tall, c: Math.cos(turn), s: Math.sin(turn), w, tall, top, whole: as === "whole" }; for (let i = Math.floor((x - r) / CELL); i <= Math.floor((x + r) / CELL); i += 1) for (let j = Math.floor((z - r) / CELL); j <= Math.floor((z + r) / CELL); j += 1) tell(key(i, j), one); };
   const topAt = (one, x, z) => { const dx = x - one.x, dz = z - one.z; if (dx * dx + dz * dz > one.r * one.r) return -Infinity; return one.y + one.top.at((dx * one.c + dz * one.s) / one.w, (dz * one.c - dx * one.s) / one.w) * one.tall; };
   const here = (x, z) => cells.get(key(Math.floor(x / CELL), Math.floor(z / CELL))) || [];
-  // (Out of a stone the way he came from its middle, a little at a time; where that doesn't help he may not go there at all.)
-  const outOf = (one, to, r, y) => { const dx = to.x - one.x, dz = to.z - one.z, d = Math.hypot(dx, dz); if (d < 1e-4) return; const ux = dx / d, uz = dz / d, high = (at) => topAt(one, one.x + ux * at, one.z + uz * at) > y + STEP, rests = (k) => high(Math.max(0, d + k - r)) || high(d + k); if (!rests(0)) return; for (let k = 0.04; k < 0.6; k += 0.04) if (!rests(k)) { to.x += ux * k; to.z += uz * k; return; } to.x += ux; to.z += uz; };
+  // (Out of a stone to the side where there is less of it, a little at a time; where that doesn't help he may not go there at all.)
+  const outOf = (one, to, r, y) => {
+    for (let turn = 0; turn < 10; turn += 1) { let ux = 0, uz = 0, many = topAt(one, to.x, to.z) > y + STEP ? 1 : 0; for (const [a, b] of ROUND) if (topAt(one, to.x + a * r * 0.5, to.z + b * r * 0.5) > y + STEP) { ux -= a; uz -= b; many += 1; } if (!many) return; const l = Math.hypot(ux, uz); if (l < 0.1) break; to.x += (ux / l) * 0.05; to.z += (uz / l) * 0.05; }
+    to.x += 1;
+  };
   const each = (list, name, tell) => { const k = wide(name), stone = tops(name); if (!k && !stone) return; for (let n = 0; n < list.length; n += ROW) { const [x, y, z, turn, w, tall] = list.subarray(n, n + 6), high = y + Math.max(1.2, tall); if (stone) put(x, z, y, turn, w, tall, stone, k, tell); if (!k || stone?.as === "whole") continue; if (typeof k === "number") { ring(x, z, y, w * k, high, tell); continue; } const c = Math.cos(turn), s = Math.sin(turn); for (const [a, b, r, up = 0] of k) ring(x + (a * c - b * s) * w, z + (a * s + b * c) * w, y + up, r * w, high + up, tell); } };
   const railed = (to, y) => {
     // (Up there he stays on what is paved or on planks, unless the ground beside it lies as high.)
