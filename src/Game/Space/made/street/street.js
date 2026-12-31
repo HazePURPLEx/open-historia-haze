@@ -1,8 +1,10 @@
 /*! Open Historia — made worlds: a place whose light was worked out beforehand © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // scripts/space-age/made-worlds/street/ shapes it and lets the light bounce in it with a path tracer; every point keeps how bright it is. So shells that shine through, warm light on stone and shade under leaves cost nothing while drawing: no lamp, no
 // shadow. Drawn are only what changes with where one stands: gold, glass, polish, and the stone floor that mirrors the street (a second, small picture of it from below). A world has it by `street: "folder/"`.
-import { BufferAttribute, BufferGeometry, CubeCamera, DataTexture, DirectionalLight, Group, HalfFloatType, HemisphereLight, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, PerspectiveCamera, PlaneGeometry, RGBAFormat, ShaderMaterial, Sphere, Vector2, Vector3, Vector4, WebGLCubeRenderTarget, WebGLRenderTarget } from "three";
+import { BufferAttribute, BufferGeometry, CubeCamera, DataTexture, DirectionalLight, Frustum, Group, HalfFloatType, HemisphereLight, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, PerspectiveCamera, PlaneGeometry, RGBAFormat, ShaderMaterial, Sphere, Vector2, Vector3, Vector4, WebGLCubeRenderTarget, WebGLRenderTarget } from "three";
 import { AIR, noted } from "../look.js";
+import { cutOf } from "./plainer.js";
+import { headOf, whole } from "./unpack.js";
 
 const VERTEX = `attribute vec4 way,dye,light;attribute vec2 stuff,on;varying vec3 vAt,vWay,vLight;varying vec4 vDye;varying vec2 vOn;varying float vKind;uniform float seconds,wind;uniform vec4 onAs;
 void main(){vec3 p=(modelMatrix*vec4(position,1.)).xyz;if(stuff.x>0.){float t=seconds*1.3+dot(p.xz,vec2(.9,.7));p+=vec3(sin(t)+.4*sin(t*2.7+p.y*3.),.25*sin(t*1.7+p.x*4.),.6*cos(t*.83)+.3*sin(t*3.1))*stuff.x*wind*.028;}vAt=p;vWay=way.xyz;vKind=stuff.y*255.;vDye=vec4(dye.rgb*dye.rgb,way.w);vec3 l=light.rgb*light.a*8.;vLight=l*l;vOn=onAs.xy+on*onAs.zw;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`;
@@ -15,15 +17,16 @@ vec3 seen(vec3 r,float rough){if(probed<.5)return skyAt(vec3(r.x,abs(r.y),r.z))*
 `;
 const FRAGMENT = `${HEAD}
 // (Glass towers: dark panes in thin frames, floors, and rooms behind them, a few lit from their ceiling, each a little otherwise. Far off a window is one even tone.)
-vec3 panes(vec3 n,vec3 look){vec2 p=vOn/vec2(.95,1.6),w=fwidth(p),f=fract(p),id=floor(p);vec2 room=floor(vec2(p.x/2.,p.y));float a=hash_(room+floor(vDye.r*90.)),b=hash_(id+3.7),fl=hash_(vec2(room.y,7.)),far_=smoothstep(.6,2.2,max(w.x,w.y)),lit=step(.78-.14*step(.7,fl),a)*step(.45,b)*(.4+.6*b);lit=mix(lit,.10,far_);
+vec3 panes(vec3 n,vec3 look){vec2 p=vOn/vec2(.95,1.6),w=fwidth(p),f=fract(p),id=floor(p);vec2 room=floor(vec2(p.x/2.,p.y));float a=hash_(room+floor(vDye.r*90.)),b=hash_(id+3.7),fl=hash_(vec2(room.y,7.)),far_=smoothstep(.6,2.2,max(w.x,w.y)),lit=step(.64-.18*step(.7,fl),a)*step(.36,b)*(.45+.6*b);lit=mix(lit,.19,far_);
 float edge=min(min(f.x,1.-f.x)/max(w.x*1.2,.05),1.)*min(1.,min(f.y,1.-f.y)/max(w.y*1.5,.09)),F=.10+.60*pow(1.-abs(dot(n,look)),4.);vec3 r=reflect(look,n);float up=clamp(abs(r.y)+vOn.y*.0025,0.,1.);vec3 sky_=mix(vec3(.15,.19,.30),vec3(.03,.075,.16),smoothstep(0.,.6,up));
 vec3 warm_=mix(vec3(1.,.52,.18),vec3(1.,.70,.36),b)*lit*(.25+1.*smoothstep(.1,.9,f.y))*step(.22,f.y)*step(f.y,.80);vec3 c=vec3(.004,.028,.046)*(.7+.6*b)+warm_*.80+sky_*(F+.18*b);return mix(c,vec3(.05,.09,.12)+sky_*.25,(1.-edge)*(1.-far_)*.75);}
 void main(){if(vAt.y<over_)discard;vec3 look=normalize(vAt-eye),n=normalize(vWay);float kind=floor(vKind+.5),off=length(vAt-eye);if(dot(n,look)>0.)n=-n;vec3 c=vLight;float rough=max(vDye.a,min(1.,length(fwidth(normalize(vWay)))*2.2)),nv=clamp(-dot(n,look),0.,1.),fr=pow(1.-nv,5.);
 vec4 fine=texture2D(grain,vAt.xz*.9+vAt.y*vec2(.61,.37)),small=texture2D(grain,vAt.zy*3.1+vAt.x*.7);float near_=smoothstep(14.,2.,off);
+/* (Lamp light on ivory is peach, not yellow.) */ if(kind==2.||kind==0.)c*=mix(vec3(1.),kind==2.?vec3(1.34,1.05,1.52):vec3(1.10,.97,1.10),smoothstep(1.4,3.2,vLight.r/max(vLight.b,1e-4)));
 if(kind==2.){if(vLight.r>vLight.b*1.3)c*=mix(vec3(.85,.52,.24),vec3(1.05,1.02,.95),nv*nv);}
 else if(kind==1.||kind==8.){vec3 F0=kind==1.?vec3(1.25,.80,.29):vDye.rgb;vec3 m=normalize(n+(vec3(fine.b,small.g,fine.a)-.5)*.035*near_);vec3 q=seen(reflect(look,m),rough*.8);c=vLight*(kind==1.?1.:.55)+(q*1.15+vec3(.035,.028,.022))*(F0+(1.-F0)*fr*.6);}
 else if(kind==5.)c=panes(n,look)+vLight;
-else if(kind==3.){float l=lum(vLight);vec2 q=vec2(vOn.x-1.,vOn.y),wq=fwidth(q);float side_=abs(sin((q.y-abs(q.x)*1.1)*34.)),fine_=smoothstep(.030,.006,max(wq.x,wq.y)),vein_=(1.-smoothstep(.0,.22,side_))*.22+(1.-smoothstep(.008,.02,abs(q.x)))*.5;c=vDye.rgb*.06+vLight*1.45*(1.+vein_*fine_)*(.92+.30*fine.r)*(1.+.25*(small.r-.5));c+=seen(reflect(look,normalize(n+(vec3(small.g,fine.r,small.b)-.5)*.35*near_)),.6)*(.03+.22*fr)*smoothstep(.0,.10,l);}
+else if(kind==3.){float l=lum(vLight);vec2 q=vec2(vOn.x-1.,vOn.y),wq=fwidth(q);float side_=abs(sin((q.y-abs(q.x)*1.1)*34.)),fine_=smoothstep(.030,.006,max(wq.x,wq.y)),vein_=(1.-smoothstep(.0,.22,side_))*.22+(1.-smoothstep(.008,.02,abs(q.x)))*.5;c=vDye.rgb*.11+vLight*1.45*(1.+vein_*fine_)*(.92+.30*fine.r)*(1.+.25*(small.r-.5));c+=seen(reflect(look,normalize(n+(vec3(small.g,fine.r,small.b)-.5)*.35*near_)),.6)*(.03+.22*fr)*smoothstep(.0,.10,l);}
 else{vec3 m=normalize(n+(vec3(fine.b,small.g,fine.a)-.5)*.045*near_);float open_=smoothstep(.0,.22,lum(vLight/max(vDye.rgb,vec3(.03))));c*=1.+.10*(fine.r-.5)+.07*(small.g-.5)*near_;if(kind==9.){vec4 a=texture2D(grain,vec2(vAt.x*.013+vAt.z*.011,vAt.y*.004)),b=texture2D(grain,vAt.xy*.05);c*=.55+.6*a.r+.4*b.g;}else c+=seen(reflect(look,m),rough)*(.04+(1.-rough)*.75*fr)*open_;}
 gl_FragColor=vec4(shown(hazed(c,vAt)),1.);
 #include <colorspace_fragment>
@@ -43,18 +46,32 @@ float nv=clamp(-look.y,0.,1.),F=.055+.80*pow(1.-nv,4.2);F*=1.-.45*rough;c=c*(1.-
 #include <colorspace_fragment>
 }`;
 
-export const createStreet = ({ folder, renderer, scene, all, base = "/" }) => {
+// How large a cube of plainer.js may be, in points of the screen: for him, and in the mirrors, which are blurred.
+const TRUE = 1.1, BLURRED = 3.6;
+/** A piece of the street that draws only those of its blocks that are in view, each as plain as it may be (three's own way to draw many parts of one shape at once). */
+class Piece extends Mesh {
+  constructor(g, material, blocks, own) { super(g, material); this.isBatchedMesh = true; this.blocks = blocks; this.own = own; this._multiDrawStarts = new Int32Array(blocks.length); this._multiDrawCounts = new Int32Array(blocks.length); this._multiDrawCount = 0; this._multiDrawInstances = this._matricesTexture = this._indirectTexture = this._colorsTexture = null; this.frustumCulled = false; }
+  /** What of it that camera sees. `high`: how many points high its picture is; `may`: how many points a cube may be wide. */
+  looks(camera, high, may) {
+    const { own } = this, over = own.over_.value, eye = seesFrom.setFromMatrixPosition(camera.matrixWorld), point = (2 * may) / (camera.projectionMatrix.elements[5] * high); sees.setFromProjectionMatrix(both.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); order.length = 0;
+    for (const it of this.blocks) { if (it.top < over) continue; ball.center.set(it.x, it.y, it.z); ball.radius = it.r; if (!sees.intersectsSphere(ball)) continue; it.off = Math.max(0.05, ball.center.distanceTo(eye) - it.r); order.push(it); }
+    order.sort((a, b) => a.off - b.off); let n = 0; for (const { steps, off } of order) { let one = steps[0]; for (const next of steps) if (next[2] <= off * point) one = next; if (!one[1]) continue; this._multiDrawStarts[n] = one[0] * 2; this._multiDrawCounts[n] = one[1]; n += 1; } this._multiDrawCount = n;
+  }
+}
+const sees = new Frustum(), both = new Matrix4(), seesFrom = new Vector3(), ball = new Sphere(), order = [];
+
+export const createStreet = ({ folder, renderer, scene, all, base = "/", ask = null }) => {
   const group = new Group(), held = [], own = { onAs: { value: new Vector4() }, over_: { value: -1e4 }, probed: { value: 0 }, around0: { value: null }, around1: { value: null }, around2: { value: null }, spots: { value: new Vector3(4, 14, 34) } }; let gone = false, floor = null, made = null;
   const look = (fragmentShader, more = {}, uniforms = {}) => { const m = noted(new ShaderMaterial({ side: 2, toneMapped: false, vertexShader: VERTEX, fragmentShader, uniforms: { ...all, ...own, ...uniforms }, ...more }), all); held.push(m); return m; };
   const low = new WebGLRenderTarget(8, 8, { type: HalfFloatType, generateMipmaps: true, minFilter: LinearMipmapLinearFilter, magFilter: LinearFilter }), twin = new PerspectiveCamera(), flip = new Matrix4().set(1, 0, 0, 0, 0, -1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1), dots = new Vector2(1, 1), at = new Vector4(); twin.matrixAutoUpdate = twin.matrixWorldAutoUpdate = false; held.push(low);
   // (Whoever stands there is lit warm from the shops and cool from the water; nothing else in the street looks at these.)
-  const folk = [[-1, 0.55, 0.25, "#ffc188", 1.45], [0.8, 0.9, -0.5, "#7f9be0", 0.9], [0.5, 0.7, 1, "#ffd9b0", .7]].map(([x, y, z, colour, strong]) => { const l = new DirectionalLight(colour, strong); l.position.set(x, y, z); return l; }); folk.push(new HemisphereLight("#8fa0c8", "#c98d5c", 0.8)); for (const l of folk) group.add(l);
+  const folk = [[-1, 0.55, 0.25, "#ffb478", 2.3], [0.8, 0.9, -0.5, "#7f9be0", 0.6], [0.5, 0.7, 1, "#ffd0a0", .42]].map(([x, y, z, colour, strong]) => { const l = new DirectionalLight(colour, strong); l.position.set(x, y, z); return l; }); folk.push(new HemisphereLight("#8fa0c8", "#c98d5c", 0.5)); for (const l of folk) group.add(l);
   const loaded = (async () => {
-    const file = await (await fetch(`${base}${folder}street.bin`)).arrayBuffer(); if (gone) return; const long = new Uint32Array(file, 0, 1)[0], say = JSON.parse(new TextDecoder().decode(new Uint8Array(file, 4, long))), from = 4 + long, solid = look(FRAGMENT), clear = look(CLEAR, { transparent: true, depthWrite: false, forceSinglePass: true }); made = say;
-    for (const { zone, clear: seeThrough, at: byte, many, count, low: corner, size, on, r } of say.parts) {
+    const packed = await whole(await fetch(`${base}${folder}street.bin`)); if (gone) return; const { rows, blocks } = await (ask ? ask(["street", packed], -1) : cutOf(packed)); if (gone) return; const file = rows.file.buffer, { say, from } = headOf(file), solid = look(FRAGMENT), clear = look(CLEAR, { transparent: true, depthWrite: false, forceSinglePass: true }); made = say;
+    for (const [n, { zone, clear: seeThrough, at: byte, many, count, low: corner, size, on, r }] of say.parts.entries()) {
       const g = new BufferGeometry(), start = from + byte, bytes = (o, size, Type = Uint8Array) => new BufferAttribute(new Type(file, start + many * o, many * size), size, true); g.setAttribute("position", new BufferAttribute(new Uint16Array(file, start, many * 3), 3, true)); g.setAttribute("stuff", bytes(6, 2)); g.setAttribute("way", bytes(8, 4, Int8Array)); g.setAttribute("dye", bytes(12, 4)); g.setAttribute("light", bytes(16, 4));
-      g.setAttribute("on", new BufferAttribute(new Uint16Array(file, start + many * 20, many * 2), 2, true)); g.setIndex(new BufferAttribute(new Uint16Array(file, start + many * 24, count), 1)); g.boundingSphere = new Sphere(new Vector3(0.5, 0.5, 0.5), r / Math.max(...size));
-      const mesh = new Mesh(g, seeThrough ? clear : solid); mesh.renderOrder = seeThrough ? 12 : zone; mesh.matrixAutoUpdate = false; mesh.matrix.makeScale(...size).setPosition(...corner); mesh.userData.zone = zone; mesh.onBeforeRender = () => { own.onAs.value.set(...on); (seeThrough ? clear : solid).uniformsNeedUpdate = true; }; group.add(mesh); held.push(g);
+      g.setAttribute("on", new BufferAttribute(new Uint16Array(file, start + many * 20, many * 2), 2, true)); g.setIndex(new BufferAttribute(rows[n], 1)); g.boundingSphere = new Sphere(new Vector3(0.5, 0.5, 0.5), r / Math.max(...size));
+      const mesh = new Piece(g, seeThrough ? clear : solid, blocks[n], own); mesh.renderOrder = seeThrough ? 12 : zone; mesh.matrixAutoUpdate = false; mesh.matrix.makeScale(...size).setPosition(...corner); mesh.userData.zone = zone; mesh.onBeforeRender = (_, __, camera) => { mesh.looks(camera, renderer.getRenderTarget()?.height || renderer.domElement.height, own.over_.value > -9e3 ? BLURRED : TRUE); own.onAs.value.set(...on); (seeThrough ? clear : solid).uniformsNeedUpdate = true; }; group.add(mesh); held.push(g);
     }
     const [x0, x1, y0, y1, w, h] = say.ground.size, t = new DataTexture(new Uint16Array(file, from + say.ground.at, w * h * 4), w, h, RGBAFormat, HalfFloatType); t.minFilter = t.magFilter = LinearFilter; t.needsUpdate = true; const plane = new PlaneGeometry(x1 - x0, y1 - y0, 1, 1).rotateX(-Math.PI / 2).translate((x0 + x1) / 2, 0, -(y0 + y1) / 2); for (const [name, size] of [["way", 4], ["dye", 4], ["light", 4], ["stuff", 2], ["on", 2]]) plane.setAttribute(name, new BufferAttribute(new Float32Array(4 * size), size));
     floor = new Mesh(plane, look(FLOOR, {}, { ground: { value: t }, mirror: { value: low.texture }, lies: { value: at.set(x0, x1, y0, y1) }, dots_: { value: dots } })); floor.renderOrder = 3; group.add(floor); held.push(t, plane);

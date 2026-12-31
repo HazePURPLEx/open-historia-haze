@@ -3,7 +3,9 @@
 // Later, and nothing of it is here yet: the vote in the house of the seven, a court north-east of it, a quiet terrace west of the port.
 import { ARMS_SHOWN, FOOD_SHOWN, clubRoom, foodRoom } from "./rooms.js";
 import { fillArms } from "../showArms.js";
+import { homeOfThe } from "../../../../../runtime/space/age/cityHomes.js";
 import { SHOP_WARES } from "../../inside/wares.js";
+import { HOME_DOORS } from "./homes.js";
 import { BEAMS, HALTS, HOUSES, inside, JOBS, SHOPS } from "./venues.js";
 
 export { inside };
@@ -25,6 +27,7 @@ export const lissDoings = (houses = HOUSES) => {
       keeper: { name: "Maristelle", who: "cuts and sews", says: ["Hold it to the light. Then decide.", "Nothing here pinches. We gave that up long ago.", "Take the colour you would be afraid of. It is the right one."] } },
     { id: "club", kind: "club", name: "The Low Tide", at: p(dance(-12.6, 10)), turn: dance(0, 0, -Math.PI / 2)[2], reach: 2.4, open: [18, 5], who: "liss", menu: ["moon-foam", "gold-tide", "first-water"], says: "Music, light and drinks from evening until morning. Crews look for work at the bar.",
       keeper: { name: "Sorael", who: "keeps the bar", says: ["The floor listens. Dance badly, it doesn't mind.", "Half the crews on the ring drink here. The better half.", "They sing until the sun is up. Then they sing for the sun."] } },
+    ...Object.entries(HOME_DOORS).map(([id, { at, turn }]) => { const { name, says } = homeOfThe("liss", id); return { id, kind: "home", name, at, turn, reach: 2.6, who: "liss", says: `${says} Walk in and look round.` }; }),
     { id: "market", kind: "market", name: "The market hall", at: [-150, -388], turn: 0, reach: 5, says: "Buy and sell by the load, at the prices of the station above." },
     { id: "jobs", kind: "jobs", name: "The job board", at: [JOBS.at[0] - Math.sin(JOBS.turn) * 1.5, JOBS.at[1] + Math.cos(JOBS.turn) * 1.5], turn: JOBS.turn, says: "The same board as up on the station." },
     { id: "port", kind: "port", name: "The space port", at: [0, 100], turn: Math.PI, reach: 6, says: "Back up to the station." },

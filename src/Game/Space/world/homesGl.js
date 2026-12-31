@@ -155,11 +155,18 @@ export const HOMES = Object.freeze({
       vec3 land_=mix(wood,meadow,st(.50,.66,crest+(bits_[0]-.5)*.5));land_=mix(land_,stone,st(.76,.90,crest)*rise_);land_=mix(land_,vec3(.30,.10,.085),st(.60,.68,fbm(wp*20.+3.,3))*st(.56,.44,crest)*.55);leaf=mix(leaf,land_*(.75+.5*bits_[1]),sees_);}
     col=mix(mix(water,sand,dry),leaf,green_);{float surf=mix(.012,.0035,sees2_);col=mix(col,vec3(.80,.86,.82),st(surf,.0,abs(up_-.566))*mix(.5,.5*st(.40,.62,bits_[1]),sees2_));}
     col=mix(col,tint_.rgb,clamp(tint_.a,0.,1.));
-    // The towns: white flowers of piers and roofs on the shallows, each with its lagoon, and causeways between them.
-    float pier=0.,lamp=0.;for(int i=0;i<16;i++){float f=float(i);float y_=1.-(f+.5)/8.*.92-.04,th=f*2.399963;vec3 c=normalize(vec3(sqrt(max(0.,1.-y_*y_))*cos(th),y_*.72,sqrt(max(0.,1.-y_*y_))*sin(th)));if(i==2)c=SPOTS[0].xyz;/* (The capital's.) */vec3 k=h3(ivec3(i,9,4));float size=.055+.050*k.x,a;vec2 t=town(wp,c,size,a);if(t.x>1.15)continue;
-      float petals=5.+floor(k.y*4.),curl=a+t.x*1.1*(k.z>.5?1.:-1.),leaf_=.62+.36*abs(cos(curl*petals*.5)),w_=px/size;float rim_=st(.030+w_,.030,abs(t.x-leaf_)),rib=st(.030+w_,.012,abs(sin(curl*petals*.5))*t.x/petals*2.)*step(.20,t.x)*step(t.x,leaf_),rings=st(.016+w_,.008,abs(fract(t.x*6.)-.5)/6.)*step(t.x,leaf_)*step(.22,t.x),hub=st(.150,.138,abs(t.x-.05)),roof_=step(.45,hs(ivec3(ivec2(floor(vec2(a*petals*3.,t.x*22.))),i)))*step(t.x,leaf_-.05)*step(.24,t.x)*(1.-st(.35,.55,abs(sin(curl*petals*.5))));
-      float it=max(max(rim_,rib),max(max(rings*.7,hub),roof_*.75));pier=max(pier,it);lamp=max(lamp,max(max(rim_,rib)*1.,max(rings*.6,max(hub*1.3,roof_*.55))));}
-    col=mix(col,vec3(.86,.85,.80),pier*.92);ex=0.;shine=(1.-dry)*(1.-pier);`,
+    // The floating towns: rafts of white roofs, each cluster grown its own way, with water between them; some so small that one only sees their lights by night. (The nearest one is looked for first and drawn once.)
+    float pier=0.,lamp=0.;{vec2 at_=vec2(9.);float of_=0.,size=1.;vec3 k=vec3(0.);for(int i=0;i<16+still;i++){float f=float(i),y_=1.-(f+.5)/8.*.92-.04,th=f*2.399963;vec3 c=normalize(vec3(sqrt(max(0.,1.-y_*y_))*cos(th),y_*.72,sqrt(max(0.,1.-y_*y_))*sin(th)));if(i==2)c=SPOTS[0].xyz;/* (The capital's.) */vec3 k_=h3(ivec3(i,9,4));float s_=i==2?.050:.010+.034*k_.x*k_.x,a;vec2 t=town(wp,c,s_,a);if(t.x<length(at_)){at_=t.x*vec2(cos(a),sin(a));of_=f;size=s_;k=k_;}}
+    if(length(at_)<1.6){float w_=px/size,turn_=k.y*6.2831853;vec2 q=mat2(cos(turn_),-sin(turn_),sin(turn_),cos(turn_))*at_;vec3 id=vec3(q,of_*3.7);
+      // Where it has grown: longer one way than the other, arms out along the shallows, a harbour or two bitten out of it.
+      float arm=n3(id*vec3(2.1,2.1,1.)+3.),bite=n3(id*vec3(3.3,3.3,1.)+20.),grown=st(.86,.42,length(q*vec2(.80,1.15+.7*k.z))+(arm-.5)*1.15)*st(.26,.40,bite),heart=st(.62,.10,length(q-vec2(.12,-.08)))*grown;
+      vec3 one,small,tiny_;vec2 c2=cell(vec3(q*9.,of_),one),c3=cell(vec3(q*26.,of_+.5),small);float see2=st(.09,.03,w_),see3=st(.034,.012,w_);
+      float raft=mix(.42,st(.03,.09+w_*9.,c2.y-c2.x)*step(.34-.30*heart,one.x),see2),see4=st(.010,.0035,w_),own_=.20+.34*small.x+.10*heart,roofs=mix(.50,st(own_+.03+w_*13.,own_-.03-w_*13.,c3.x+(n3(id*vec3(60.,60.,1.))-.5)*.22)*(.62+.38*small.z)*step(.18-.15*heart,small.y),see3);
+      if(see4>0.){vec2 c4=cell(vec3(q*96.,of_+.2),tiny_);roofs*=mix(1.,mix(.34,1.12,st(.05,.16,c4.y-c4.x)*step(.28,tiny_.x)*(.55+.45*tiny_.y)),see4);}
+      pier=grown*raft*roofs*(.55+.45*heart);
+      // By night: single lamps, close together in its heart, few at its edge.
+      float dots=mix(.10,st(.30,.10,c3.x)*step(.50-.25*heart,small.y)*1.5,see3);lamp=(st(.98,.5,length(q)+(arm-.5)*1.1)*.16+grown*(.35+1.3*heart))*dots*(.6+.8*one.y);}}
+    col=mix(col,vec3(.84,.83,.77),clamp(pier,0.,.9));ex=0.;shine=(1.-dry)*(1.-pier);`,
     light: `
     {vec3 sunw=unturned(SUN);vec3 hv=normalize(SUN+vec3(0.,0.,1.));float q=max(0.,dot(normalize(n+vec3((n1-.5)*.06,(n2-.5)*.06,0.)),hv));o=col*(li*(max(0.,dot(slope_,sunw))*.86+.14*max(0.,mu))*st(-.05,.1,mu)+sky*.05*dl)+li*shine*(pow(q,180.)*.75+pow(q,18.)*.07)*mix(1.,.10+.9*bits_[1]*bits_[2],sees2_)*st(0.,.15,mu);
     // (High thin cloud and a few great white wheels.)

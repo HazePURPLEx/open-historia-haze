@@ -1,18 +1,28 @@
 /*! Open Historia — made worlds: the shapes everything is put together from © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Each is made once for a world, in the colours of its description (`say.dyes`), and drawn many times: near by finely, further off plainly, and beyond its last
 // distance not at all. `fine` goes from 1 down. Metres, unless a shape says that it is stretched to its size: then it is 1 wide to each side and 1 high.
+import { hollowShapes } from "./kitHollow.js";
 import { guardShapes } from "./kitGuard.js";
+import { seyaraShapes } from "./kitLissSeyara.js";
+import { velisseShapes } from "./kitLissVelisse.js";
 import { isleShapes } from "./kitIsles.js";
+import { cargoShapes } from "./kitCargo.js";
+import { saltShapes } from "./kitSalt.js";
 import { ruinShapes } from "./kitRuins.js";
 import { canalShapes } from "./kitCanal.js";
 import { spireShapes } from "./kitSpires.js";
 import { lissShapes } from "./kitLiss.js";
+import { lightShapes, lit, treeShapes } from "./kitLissLight.js";
 import { streetShapes } from "./street.js";
+import { homeShapes } from "./kitHomes.js";
+import { laidShapes } from "./street/laid.js";
 import { hash, mix, soft, step } from "./noise.js";
 import { leafy, onLeaf } from "./leaves.js";
 import { fallShapes } from "./kitFalls.js";
 import { jungleShapes } from "./kitJungle.js";
 import { lissWildShapes } from "./kitLissWild.js";
+import { teethShapes } from "./kitTeeth.js";
+import { coralShapes } from "./kitCoral.js";
 import { wayShapes } from "./kitWay.js";
 import { LEFT } from "./kitLeft.js";
 import { QUARTER } from "./kitQuarter.js";
@@ -133,5 +143,5 @@ export const shapesOf = (dyes) => {
   };
 };
 /** What only one people builds with: a description names it as `kit`. */
-export const KITS = Object.freeze({ liss: () => ({ ...lissShapes(), ...canalShapes(), ...streetShapes(), ...spireShapes() }), isles: () => { const { pad, bench, fountain } = lissShapes(); return { pad, ...(bench ? { bench } : {}), ...(fountain ? { fountain } : {}), ...isleShapes(), ...guardShapes() }; }, ruins: () => { const { pad, lamppost } = lissShapes(); return { pad, lamppost, ...ruinShapes() }; }, lissWild: () => { const { pad, lamppost } = lissShapes(); return { pad, lamppost, ...lissWildShapes(), ...jungleShapes(), ...wayShapes(), ...fallShapes() }; } });
+export const KITS = Object.freeze({ liss: () => ({ ...lissShapes(), ...canalShapes(), ...streetShapes(), ...spireShapes(), ...homeShapes(), ...laidShapes() }), isles: () => { const { pad, bench, fountain } = lissShapes(); return { pad, ...(bench ? { bench } : {}), ...(fountain ? { fountain } : {}), ...isleShapes(), ...guardShapes() }; }, seyara: () => { const all = { ...KITS.isles(), ...seyaraShapes() }; return { ...all, ...lit(all), ...lightShapes() }; }, salt: () => ({ ...KITS.isles(), ...treeShapes(), ...saltShapes() }), cargo: () => ({ ...KITS.isles(), ...treeShapes(), ...cargoShapes() }), hollow: () => { const { pad } = lissShapes(), { yacht, twinlamp, bench } = isleShapes(); return { pad, yacht, twinlamp, ...(bench ? { bench } : {}), ...jungleShapes(), ...hollowShapes() }; }, ruins: () => { const { pad, lamppost } = lissShapes(); return { pad, lamppost, ...ruinShapes() }; }, lissWild: () => { const { pad, lamppost } = lissShapes(); return { pad, lamppost, ...lissWildShapes(), ...jungleShapes(), ...wayShapes(), ...fallShapes(), ...teethShapes(), ...coralShapes() }; }, velisse: () => { const { tree0, tree2, tree3 } = canalShapes(); const all = { ...KITS.isles(), tree0, tree1: tree2, tree3, ...velisseShapes() }; return { ...all, ...lit(all), ...lightShapes() }; } });
 export { step };

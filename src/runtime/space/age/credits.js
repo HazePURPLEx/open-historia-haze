@@ -4,7 +4,7 @@
 // to the money of home. Nothing is ever changed for him by itself: he changes money at a market or on the Space screen (buying.js). What one is worth in the money of home is on the
 // Rules & AI page (`s-credit`). Pure.
 import { ruleNumber } from "../../rules/numbers.js";
-import { creditsWhole, PER_CREDIT } from "../coins.js";
+import { creditsApart, PER_CREDIT } from "../coins.js";
 import { fortuneOf, isCountrys, withFortune, withMoneyIn, withMoneyOut } from "../purse.js";
 import { ageOf, withAge } from "./record.js";
 
@@ -35,6 +35,6 @@ export const withCreditsPaid = (world, player, sum) => { if (byPurse(world, play
 /** What he presses a button for: { world } or { problem }. */
 export const payCredits = (world, player, amount, text, date) => {
   const holds = spaceHolds(world, player);
-  if (Number.isFinite(holds) && holds !== null && holds < amount) return { problem: `That costs ${creditsWhole(amount)}, and you have ${creditsWhole(holds)}.` };
+  if (Number.isFinite(holds) && holds !== null && holds < amount) return { problem: `That costs ${creditsApart(amount, holds)}, and you have ${creditsApart(holds, amount)}.` };
   return { world: amount ? withCreditsPaid(world, player, { amount, text, date }).world : world };
 };

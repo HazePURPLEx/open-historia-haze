@@ -49,6 +49,9 @@ Each shape says beside itself what of it is solid (the fourth entry in a kit: `k
 `made/stops.js` keeps him out of all of it, `walk/walker.js` lets him slide along and out of narrow chinks, `crowd.clear` does the same with people, before the walls. Ways of light, the crowd's ways and the halts ask the same solids, so a wall across a way shows at once.
 
 - `node scripts/space-age/city-life/solid.mjs [part,…]` goes everywhere he can get to and lists what is drawn where he can stand, places he can't get back from, and places of `doings` he can't reach. All parts should say 0 and 0 (a leaf or two is all right). Run it after every change of a shape or a way.
+- What flies and comes down (ships with a `halt` in `ships.js`) is solid too while it is low and near: `stops.lands` before each picture, and `stops.makesRoom` moves whoever stands under it gently out. Small ships say their solids in `kitShips.js` (`grows`: heights grow with the shape). Parked ones hover a hand and a half over their light.
+- `node scripts/space-age/city-life/play.mjs <built folder> <pictures> [ids of places]` walks to every place along the lights with the keys held, uses it, rides, beams, and says where he stood still. Give it three to six places a run: a run takes minutes.
+- Narrow doors: the points of `way.js` lie 3 m apart, so shops give `narrow` (`aboutHouse` in `doings/rooms.js`), where they lie closer.
 - The station's roof is open below: glass only over his head, ribs every six metres, both ends open.
 
 ## Bought straight from the display
@@ -61,8 +64,9 @@ The shops of `made/inside/` are shaped beforehand, so a script reads where every
 
 ## NEXT (for whoever goes on)
 
-1. The restaurant and then the club get new rooms from the branch `mfzfm4`, shaped beforehand like the weapon shop (`halls` in `liss-city.js`). What lies on show (`FOOD_SHOWN`) moves along with them.
-2. The law comes from `o6qh1j`; the city itself from `7gh6fi`; people from `ih0guh`; the place in the game from `sd66se`. Merge, then run the checks below.
+0. State of 31 December, 04:00. Joined: the law (`o6qh1j`), railings, rings and the drawing in one go (`7gh6fi`, `heap.js`), dusk (`5zzemz`: `hour: "dusk"`, a choice on the trial page), the craft under water (`6gocqz`), the bug hunt's ten mends (`astra/bug-hunt`), three homes to buy (`fdbh6g`, a trial), the new shopfronts and the new insides of restaurant, club and trains (`mfzfm4`: halls `plate` and `tide`, `car0`, `car1`, passengers in `crowd/riders.js`), people drawn in batches (`astra/crowd-speed`). Files of halls, shops and trains are squeezed (`inside/squeeze.py`, opened with `inside/squeezed.js`). Golden lamps stand along the canal and round the squares; at dusk and by night the paving is grey stone with their light in streaks (`fine.js`, `of_==14.`).
+1. Open: three seats of the restaurant have no way for the street's people ((50.2, -193), (46, -207), (50.2, -207)). One spot of 15 cm each, in the homes (168, -69) and in the flats (-113, -26), lets nobody out again; the homes' insides are being made anew. Not tested: a real graphics card with all of it, dusk as the clock runs on (the hour of the light is chosen before one walks in).
+2. To come from `5zzemz`, each as a file of its own: planters, shell shops, boats, the bridge, flowing clothes for the crowd. Better insides of the homes from `fdbh6g`. Merge, then run the checks below.
 3. Later: council vote, Ilvane's court, other peoples' cities.
 
 Making the page: `node scripts/space-age/city-life/build.mjs <folder>`; copy its files into the folder of the page, and out of `public/` whatever a page of this folder asks for (serve it with `serve()` of `build.mjs`: it copies what is missing, but never renews what is there, so begin with an empty folder). Then `stalls.mjs` (0 programs late), `solid.mjs`, `buy.mjs`, `crime.mjs`, and publish the folder to the same artifact.

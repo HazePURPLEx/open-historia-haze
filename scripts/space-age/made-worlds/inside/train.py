@@ -58,14 +58,28 @@ def pane(k, field, hole, head=False, power=5.0, many=88, glass=True, rim=GOLD, l
 
 
 def door(k, e, z, wide=.84):
-    """Two leaves of glass in gold under a bow of light, a step of white before it."""
-    t0, t1 = e * .30, e * .735; lo, hi = min(t0, t1), max(t0, t1); k.part = "front"
+    """A step of white before a door, light under its edge."""
+    k.part = "front"
     # (The step: over the gap to the quay, light under its edge.)
     k.sheet(lambda u, v: (e * (1.94 + .42 * v), FLOOR + .002 - .05 * v ** 2, z + (u - .5) * 1.66 * (1 - .06 * v ** 4)), 6, 5, "stone", PEARL, out=(0, 1, 0), small=False); k.sheet(lambda u, v: (e * 2.36, FLOOR - .05 - .035 * v, z + (u - .5) * 1.56), 1, 1, "glow", lin(SEA, 5.0), out=(e, 0, 0)); k.sheet(lambda u, v: (e * (1.94 + .42 * v), FLOOR - .10 + .01 * v, z + (u - .5) * 1.6), 1, 1, "pearl", "#9fb4b4", out=(0, -1, 0), small=False)
+    k.part = "room"
+
+
+def leaves(k, doors, e):
+    """The leaves of the doors of one side: white, a pane in gold in each, a staff to hold. They lie on the outside of the skin; when the train stands they come out a little and slide apart (insides.js `doors`)."""
+    k.part = "front"
     for side in (-1, 1):
-        edge = [(t, z + side * w) for t, w in ((e * .728, .012), (e * .31, .012))]; n = 14
-        line = lambda w, i, a=e * .728, b=e * .308: [tuple(c[0] for c in skin(np.array([a + (b - a) * q]), np.array([z + side * w]), i)) for q in arc(n)]
-        k.tube(line(.016, .03), .011, "gold", BRONZE, 5, n - 1); k.tube([tuple(c[0] for c in skin(np.array([e * q]), np.array([z + side * .10]), -.045)) for q in arc(9, .50, .60)], .014, "gold", GOLD, 7, 8)
+        with k.moving(slide=side * .86, side=e):
+            for d in doors:
+                on = lambda q, w, o, d=d, side=side: skin(e * (.5130 + .2210 * q), d + side * w, o)
+                def rim(u): a = np.pi / 2 - np.clip(u * 1.5, 0, 1) * np.pi; c, s_ = np.maximum(np.cos(a), 0), -np.sin(a); r = (c ** 4 + np.abs(s_) ** 4) ** -.25; back = np.clip(u * 3 - 2, 0, 1); return np.where(u < 2 / 3, s_ * r, 1 - 2 * back), np.where(u < 2 / 3, np.maximum(.88 * c * r, .006), .006)
+                def inner(u): q, w = rim(u); return -.14 + q * .72, .435 + (w - .435) * .76
+                def band(u, v, o): (a, b), (c, f) = rim(u), inner(u); return on(a + (c - a) * v, b + (f - b) * v, o)
+                k.sheet(lambda u, v: band(u, v, -.060 - .010 * np.sin(np.pi * v)), 45, 3, "pearl", PEARL, out=(e, 0, 0), small=False); k.sheet(lambda u, v: band(u, v, -.034), 45, 2, "shell", PEARL, out=(-e, 0, 0), small=False)
+                k.sheet(lambda u, v: (lambda p: on(-.14 + (p[0] + .14) * v, .435 + (p[1] - .435) * v, -.048))(inner(u)), 33, 3, "glass", "#dff2f0", out=(e, 0, 0))
+                loop = lambda f, o, m=39: [tuple(float(c[0]) for c in on(*f(np.array([u])), o)) for u in arc(m + 1)[:-1]]
+                k.tube(loop(rim, -.047), .0135, "gold", BRONZE, 5, 39, shut=True); k.tube(loop(inner, -.050), .013, "gold", GOLD, 5, 39, shut=True)
+                k.tube([tuple(float(c[0]) for c in on(np.array([q]), np.array([.115]), -.10)) for q in arc(6, -.30, .30)], .013, "gold", GOLD, 6, 5); [k.tube([tuple(float(c[0]) for c in on(np.array([q]), np.array([.115]), o)) for o in (-.06, -.10)], .010, "gold", GOLD, 6, 1) for q in (-.24, .24)]
     k.part = "room"
 
 
@@ -123,7 +137,7 @@ def _carriage(k, head):
             field = (*f(SIDE0, SIDE1), a, b)
             if what is None:
                 for part, inset, mat in (("front", 0, "pearl"), ("room", .12, "shell")): k.part = part; k.sheet(lambda u, v, inset=inset: skin(field[0] + (field[1] - field[0]) * v, a + (b - a) * u, inset), 1, 14, mat, PEARL, away=(0, 1.8, (a + b) / 2) if part == "front" else None, out=None if part == "front" else (-e, 0, 0), small=False)
-            elif what: pane(k, field, (*f(.300, .7349), a + .16, b - .16), power=4.0, lit=None); door(k, e, (a + b) / 2)
+            elif what: pane(k, field, (*f(.300, .7349), a + .16, b - .16), power=4.0, glass=False); door(k, e, (a + b) / 2)
             else: pane(k, field, (*f(.275, .585), a + .13, b - .13), power=4.5)
             # Between two windows a rib of light runs up the wall inside and on over the ceiling.
         k.part = "front"
@@ -155,6 +169,7 @@ def _carriage(k, head):
             k.sheet(lambda u, v, a=a, b=b: (e * (1.875 - .035 * v), FLOOR + .479, a + .06 + (b - a - .12) * u), 1, 1, "glow", lin("#ffe6c0", 6.0), out=(0, 1, 0))
             # And outside one of the sea's colour, from door to door.
             k.part = "front"; k.sheet(lambda u, v, a=a, b=b: skin(e * (.655 + .0055 * (v - .5) * 2), a + .10 + (b - a - .20) * u, -.034 - .008 * np.sin(np.pi * v)), 24, 4, "line", lin(SEA, 5.5), away=(0, 1.8, (a + b) / 2)); k.part = "room"
+        leaves(k, doors, e)
         # Over the seats a rail of gold from which rings hang by nothing.
         k.tube([(e * 1.02, 2.93, z0 + .3), (e * 1.02, 2.93, END - .4)], .014, "gold", GOLD, 7, 1)
         for z in np.arange(z0 + 1.0, END - .8, .74):
