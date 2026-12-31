@@ -72,7 +72,7 @@ The street itself has 1.9 million triangles; they are drawn once, once more for 
 Shell shops (`shelljewels`, `shellfood`, `shellvases`), planted beds (`strip0` to `strip2`, 4 m long and 6 m wide, and `stripend`), `planter` and `boat` are shapes of the Liss' kit: `put("shellfood", x, z, turn)`. A shop's opening looks to +z, so `Math.PI / 2` turns it to the west. A world that uses them says `laid: "street/liss/pieces.bin"` (12 MB).
 
 - **How they get their light:** `pieces.py` works out for each point, for the thing standing alone, how much light its own lamps send there and how open it lies to all around. While drawing (`vLit` in `look.js`, `mfAir` in `fine.js`) the first is added when lamps burn, the second dims what sky, sun and city send. So they hold by day, at dusk and by night. Light that they throw on the paving is a line in the world's `light(...)`.
-- **What they cost:** no piece, only triangles; everything stands in the city's one heap (`heap.js`). Near, 11 to 34, to 120 and beyond: shop 65,000 / 19,000 / 5,000 / 1,000; bed 19,000 / 7,000 / 1,800 / 330. The canal street with 220 beds and 15 shops instead of the old bed: 7.28 million triangles, 7.17 before (dusk, maximum, 1504 × 856).
+- **What they cost:** no piece, only triangles; everything stands in the city's one heap (`heap.js`). Near (to 9 or 10 m), to 25 or 30, to 80 or 100, and beyond: shop 92,000 / 24,000 / 6,500 / 1,000; bed 66,000 / 17,000 / 4,600 / 500. The canal street with 220 beds and 15 shops instead of the old bed: 7.28 million triangles, 7.17 before (dusk, maximum, 1504 × 856).
 - **To make them anew:** `python pieces.py <folder> --samples 16` (100 s; `--only a,b` for some), then `node packPieces.mjs <folder> public/space-age/made/street/liss/pieces.bin`. A new thing: a function in `PIECES`, a line in `LAID` (how far it is seen, what is solid) and one in `AS` of `packPieces.mjs`.
 
 ## In the city now
@@ -98,6 +98,8 @@ Everything that stands about is grown out of coral, shell, light and water; noth
 - **The city's lamps** on squares are `lamppost` out of this family, at the same spots as the golden ones. Columns, shopfronts and paving of the city are the old ones, on purpose, until after the release (NEXT).
 - **Ships** over the street fly (`lanes` in `worlds/liss-street.js`): two rays through the ring, two pearls, a ferry, a carrier. Nothing hangs still in the sky.
 - **The full light** takes about twelve minutes and up to 11 GB: run nothing heavy beside it. `--near "x0,x1,y0,y1;…"` works the light out only there, for a quick look.
+
+- **What they cost in the city** (counted, dusk, maximum, 1504 x 856, 250 people, two views of the canal street): 11.2 and 11.3 million triangles with the new things, 9.7 with the old ones. The street alone: 6.0 million at its start.
 
 Added unasked: a table with a bowl of light and a pot of green in the boat, bubbles of light over it, the quay's low wall and the veil of light as single pieces.
 
