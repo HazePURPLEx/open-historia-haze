@@ -19,14 +19,17 @@ Branch `claude/project-thread-mfzfm4`, on top of the city (`claude/project-threa
 - **The halls under the towers** (`kitHall.js`, 47 of them): real rooms 7 m deep behind arches (books, a window into the sea, a round seat, a gallery), lit columns, four gates like shells. The rooms are painted in their light (`OF.light` with `white: true`); from 190 m on only a warm pane. **A tower that has a hall stands on the hall's roof** (`from` in `worlds/liss-city.js`), not in it, so that the rooms are free; its top is where it was. Nobody can go in. At most 65,535 points for a shape, and this one has 65,201: take something out before you add.
 - **The port** (`kitPort.js`): rows of lit scallop shells to wait under (`shells7`, `shells3`) with departure boards, four ribs round each pad (`cradle`), goods on sleds, lamps along the ways, and the tower of the harbour watch in the water at (0, 190). The rays' lane was bent a little so that it passes the tower; `lanes.mjs` finds only the three old ones under water.
 - **The hall of the house of the seven** (`kitSeven.js`): `sevenwall` outside, `sevenhall` (wall, ceiling, lamps) and `seventhings` (floor, rows, the seven's seats, basin with their world) inside; one walks in through the gate. Its solids are in `SOLIDS` there; the old round one of `council` is gone. The seats are empty: the vote of the council is still to be made. **`OF.litshell` deep in a house**: 2 more in the first number of its skin lets its lamps burn by day too (fine.js).
+  Its second pass: the ceiling is painted in its light, from night blue at the wall to white in the middle; **`kitWorld.js` (`sevenworld`)** reckons the planet's true coasts with the same noise the ball from space is drawn with (`reef` in `world/homesGl.js`: if that changes, change it here too) and stands the twelve places of `planet/liss.js` on it; **`kitSevenSides.js`** has the windows as rooms of water (`sevensea`, with the still shapes of `wildlife/`), the hollows with benches under the rows and the falling water at their ends (`sevensides`). The floor mirrors (`HALLFLOOR` in fine.js, for plain with the skin 200 + distance from the middle): it is reckoned from the hall's measures, so **whoever moves a window, a row or the ball must change the numbers there**.
+- **The garden of pools** (`kitPools.js`): `lagoon0`, `lagoon1` (pools with a cascade of shell dishes), `cabana` (a shell to sit under), `lilylamp` (hip-high lamps), `meadow0`, `meadow1` (low beds with flowers that shine).
+- **The far towers** (`kitFar.js`, `districts` in `worlds/liss-city.js`): lily, spiral, arch, pearls and bud, nine in all, in place of the pointed `blade` and `fin` (those are still in `kitLiss.js`, but no longer stand anywhere in the city). From the ground they cost about as much as before to 0.8 million triangles more; from 420 m up 3.9 million in place of 2.7.
 
 ## Next, in this order
-1. What still looks plain: the garden of pools (dark), then the far towers over the water (by day sharp grey cones; agreed with "Give the Liss city a purpose").
+1. Nothing plain is known of any more. Walk through the city once by day and once by night and write down what still looks bare.
 2. Passengers and guests in flowing clothes (`robed` in `street/clothes.js`); passengers who get on and off; `made.aboard` and the older carriage room in `doings/` can go.
 3. The light without grain for the smaller shops and the train too: lay it in anew (2 to 5 minutes each).
 
 ## Not tested
-A real graphics card, how smooth it runs, low and medium graphics, a phone, Windows. By day only the halls under the towers, the port and the hall of the seven were looked at.
+A real graphics card, how smooth it runs, low and medium graphics, a phone, Windows. By day only the halls under the towers, the port, the hall of the seven, the garden of pools and the far towers were looked at.
 
 ## How a shop is made
 All in `scripts/space-age/made-worlds/inside/`. Needs `pip install bpy numpy pillow`.
