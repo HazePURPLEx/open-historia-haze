@@ -68,7 +68,8 @@ export const createMade = ({ canvas, say: given_, hour = "day", worker = beside,
   const show = (it) => { it.mesh.visible = true; if (it.sea) it.sea.visible = true; };
   /** Shows a square or its four quarters; false if something of it is not there. */
   const lay = (it) => {
-    if (it.size > LEAST && off(it) < it.size * SPLIT) { const half = it.size / 2, four = [square(it.x, it.z, half), square(it.x + half, it.z, half), square(it.x, it.z + half, half), square(it.x + half, it.z + half, half)]; if (four.every((one) => one.mesh)) { for (const one of four) lay(one); return; } want += 1; }
+    // (Under a city the ground is the bed of the sea: seen only through water, and in larger squares.)
+    if (it.size > LEAST && off(it) < it.size * SPLIT * (say.city && it.most < land.sea - 3 ? 0.4 : 1)) { const half = it.size / 2, four = [square(it.x, it.z, half), square(it.x + half, it.z, half), square(it.x, it.z + half, half), square(it.x + half, it.z + half, half)]; if (four.every((one) => one.mesh)) { for (const one of four) lay(one); return; } want += 1; }
     if (it.mesh) show(it); else want += 1;
   };
   let want = 0, laid = new Vector3(1e9, 0, 0), turns = 0, summed = 0;
