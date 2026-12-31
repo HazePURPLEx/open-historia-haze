@@ -52,7 +52,7 @@ for (let k = 0; k < 12; k += 1) { const a = -OPEN + 0.35 + (k / 11) * (2 * OPEN 
 for (const a of [0.7, 2.44, 3.84, 5.58]) { const [x, z] = [SQUARE[0] + Math.sin(a) * 7.9, SQUARE[1] - Math.cos(a) * 7.9]; put("twinlamp", [x, z], a, { y: QUAY + 0.12 }); glow(x, 3, z, "#ffcf92", 2.6); } for (const a of [1.57, -1.57]) put("bench", [SQUARE[0] + Math.sin(a) * 7.4, SQUARE[1] - Math.cos(a) * 7.4], a, { y: QUAY + 0.12 });
 for (let n = 6; n < up.line.length - 3; n += 11) { const [x, y, z, turn] = up.line[n], s = ((n - 6) / 11) % 2 < 1 ? -1 : 1, p = [x + Math.cos(turn) * s * 1.95, z + Math.sin(turn) * s * 1.95]; put("twinlamp", p, turn, { y: y - 0.1 }); glow(p[0], 3, p[1], "#ffcf92", 2.4); }
 // Boats, most of them in the harbour; buoys that show the way in; nets and catch on the quay.
-for (const [shape, x, z, turn] of [["yacht", 8.6, 72, 0.06], ["yacht", -15.0, 25, 2.3], ["sailer0", 22.6, 36, -0.55], ["sailer1", 13.4, 12.6, 0.95], ["sailer0", -10, 43, 0.2], ["sailer1", 66, 118, 2.2], ["sailer0", -92, 96, 1.1], ["yacht", 48, 150, -0.7]]) put(shape, [x, z], turn, { y: 0 });
+for (const [shape, x, z, turn] of [["yacht", 10.2, 69, 0.06], ["yacht", -15.0, 25, 2.3], ["sailer0", 22.6, 36, -0.55], ["sailer1", 13.4, 12.6, 0.95], ["sailer0", -10, 43, 0.2], ["sailer1", 66, 118, 2.2], ["sailer0", -92, 96, 1.1], ["yacht", 48, 150, -0.7]]) put(shape, [x, z], turn, { y: 0 });
 for (let k = 0; k < 8; k += 1) { const s = k % 2 ? 1 : -1, z = 72 + (k >> 1) * 34; put("buoy", [HARBOUR[0] + s * (19 + 2 * (k >> 1)), z], k, { y: 0.05 }); glow(HARBOUR[0] + s * (19 + 2 * (k >> 1)), 1.4, z, "#ffd9a0", 1.2); }
 for (const [shape, r, a, turn] of [["crates", R + 1.5, -1.95, 0.3], ["barrel", R + 1.6, -1.86, 0], ["nets", R + 1.7, 1.93, 1.2], ["basket1", R + 1.4, 1.80, 0], ["crates", R + 1.7, 0.95, 1.2], ["basket0", R + 1.5, 1.02, 0], ["basket2", R + 1.6, -0.52, 0], ["barrel", R + 1.4, 2.02, 0]]) { put(shape, at_(R + 1.55 + (r - R - 1.55), a), turn, { y: QUAY }); }
 // Green by the houses and along the stairs.
@@ -68,19 +68,19 @@ export default {
     { colours: ["#ecdcb6", "#f9f0d8"], wide: 40 },
     { skin: "gravel", colours: ["#5b8a72", "#8fae86"], below: [-0.8, -2.0], patch: [22, 0.46, 0.60], much: 0.7 },
     { skin: "gravel", colours: ["#2f6f62", "#4a7f5c"], below: [-1.8, -3.0], patch: [26, 0.50, 0.60], much: 0.75 },
-    { skin: "grass", colours: ["#7d8446", "#b3a862"], above: [1.35, 2.3], wide: 22 },
-    { skin: "grass", colours: ["#4a6a30", "#7f9146"], above: [1.8, 4.2], patch: [46, 0.36, 0.54], much: 0.85 },
+    { skin: "grass", colours: ["#7c8c66", "#c8bc88"], above: [1.35, 2.3], wide: 22 },
+    { skin: "grass", colours: ["#3f7060", "#86ac80"], above: [1.8, 4.2], patch: [46, 0.36, 0.54], much: 0.85 },
     { colours: ["#c8b795", "#f2e8cf"], steep: [0.20, 0.36], bands: 2.4 },
   ],
   grows: [
     { net: "tall", shape: "sunstair", kinds: 2, every: 9, above: [1.3, 30], level: 0.7, patch: [44, 0.34, 0.54], size: [0.75, 1.2], clear: 3.2 },
     { net: "tall", shape: "sundish", kinds: 2, every: 11, above: [4.5, 60], level: 0.9, patch: [52, 0.46, 0.62], size: [0.5, 0.95], clear: 5 },
     { net: "tall", shape: "rock", kinds: 2, every: 26, above: [-3, 20], size: [0.5, 1.9], sink: 0.35, tints: ["#d8cfb8", "#c4bca4"], chance: 0.34, clear: 3 },
-    { net: "mid", shape: "bush", every: 4.5, above: [1.5, 60], level: 1.0, patch: [26, 0.36, 0.56], size: [0.5, 1.3], clear: 1.2 },
-    { net: "mid", shape: "fern", every: 4, above: [1.5, 60], level: 0.9, patch: [22, 0.42, 0.58], size: [0.6, 1.2], clear: 0.7 },
+    { net: "mid", shape: "sunmound", kinds: 3, every: 4.5, above: [1.5, 60], level: 1.0, patch: [26, 0.36, 0.56], size: [0.5, 1.3], clear: 1.2 },
+    { net: "mid", shape: "sunplume", kinds: 2, every: 4, above: [1.5, 60], level: 0.9, patch: [22, 0.42, 0.58], size: [0.6, 1.2], clear: 0.7 },
     { net: "mid", shape: "coral", every: 4, above: [-7, -1.2], patch: [22, 0.50, 0.62], size: [0.4, 1.2] },
     { net: "mid", shape: "weed", every: 3.4, above: [-7, -1.5], patch: [26, 0.50, 0.60], size: [0.4, 0.9] },
-    { net: "low", shape: "grass", every: 0.8, above: [1.4, 60], level: 0.9, size: [0.6, 1.1], clear: 0.25 },
-    { net: "low", shape: "flower", every: 1.9, above: [1.5, 60], level: 0.7, patch: [16, 0.44, 0.58], size: [0.8, 1.4], clear: 0.4 },
+    { net: "low", shape: "sunpads", every: 0.8, above: [1.4, 60], level: 0.9, size: [0.6, 1.1], clear: 0.25 },
+    { net: "low", shape: "sunfrill", every: 1.9, above: [1.5, 60], level: 0.7, patch: [16, 0.44, 0.58], size: [0.8, 1.4], clear: 0.4 },
   ],
 };
