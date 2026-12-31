@@ -79,7 +79,7 @@ export const ringShape = (fine = 1) => {
 export const HINGE = Object.freeze([3.70, 0.44]);
 
 // --- The shells. In the frame of one: x outwards from the ring, y along its rim, z to the front.
-const RIBS = 17, REST = { lean: 1.86, half: 0.50, bend: 1.18, pleat: 0.075, roll: 0.20 }, OPEN = { lean: 0.52, half: 0.93, bend: 0.98, pleat: 0.040, roll: 0 };
+const RIBS = 17, REST = { lean: 1.98, half: 0.62, bend: 0.86, pleat: 0.070, roll: 0.24 }, OPEN = { lean: 0.52, half: 0.93, bend: 0.98, pleat: 0.040, roll: 0 };
 const ease = (t) => t * t * (3 - 2 * t);
 /** How a shell stands while the portal is so far open, 0 to 1. */
 export const poseOf = (open) => { const k = ease(Math.min(1, Math.max(0, open))); return Object.fromEntries(Object.keys(REST).map((key) => [key, mix(REST[key], OPEN[key], k)])); };
