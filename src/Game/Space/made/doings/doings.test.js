@@ -33,4 +33,8 @@ test("the Liss' city: every place has a kind, says something, and there is a sta
   const places = createPlaces(city.doings); for (const one of places.all) { assert.ok(KINDS[one.kind].tint, one.id); assert.ok(one.name && one.says, one.id); } assert.ok(places.of("beam").length >= 5 && places.of("train").length === 4);
   const kept = places.all.filter(({ keeper }) => keeper); assert.deepEqual(kept.map(({ keeper }) => keeper.name).sort(), city.keepers.map(({ row }) => row.name).sort()); for (const { row, at } of city.keepers) { assert.ok(row.age >= 18); const [stand] = kept.find(({ keeper }) => keeper.name === row.name).stands, far = Math.hypot(stand.x - at[0], stand.z - at[1]); assert.ok(far > 1.5 && far < 4, `${row.name}: ${far}`); }
 });
+test("nobody is set down or has to stand in what is planted, least of all somebody who is let go", () => {
+  const beds = city.say.city.marks.filter(({ shape }) => shape.startsWith("green")).map(({ at, wide = 1 }) => [...at, 3 * wide]), planted = ([x, z]) => beds.find(([a, b, half]) => Math.abs(x - a) < half + 0.4 && Math.abs(z - b) < half + 0.4); assert.ok(beds.length > 5);
+  assert.equal(planted(city.law.free), undefined, "where he is let go"); for (const one of createPlaces(city.doings).all) for (const { x, z } of one.stands) assert.equal(planted([x, z]), undefined, one.id); for (const { x, z, name } of city.law.high) assert.equal(planted([x, z]), undefined, name);
+});
 test("music and lights keep one beat, two in a second", () => { const at = [0, 0.5, 1].map((s) => beatAt(s)); for (const one of at) assert.ok(Math.abs(one.hit - at[0].hit) < 1e-6); assert.ok(beatAt(0.25).hit < at[0].hit); });

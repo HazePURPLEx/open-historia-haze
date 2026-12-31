@@ -14,7 +14,7 @@ let crowd = null; const gather = async (it, { folk, after = 20, whole = 8, hour_
 };
 let rooms = null, of = null;
 window.shoot = async (one) => {
-  if (!window.it() || window.of_ !== `${one.world},${one.hour}`) { console.info(JSON.stringify({ opened: await window.open_(one) })); window.of_ = `${one.world},${one.hour}`; } const it = window.it();
+  if (!window.it() || window.of_ !== `${one.world},${one.hour},${one.sun}`) { console.info(JSON.stringify({ opened: await window.open_(one) })); window.of_ = `${one.world},${one.hour},${one.sun}`; } const it = window.it();
   if (of !== it) { rooms?.dispose(); const [{ createRooms }, { lissRooms }] = await Promise.all([import("../../../src/Game/Space/made/doings/rooms.js"), import("../../../src/Game/Space/made/doings/liss/doings.js")]); rooms = createRooms({ made: it, rooms: lissRooms() }); of = it; window.rooms = rooms; const render = it.render; it.render = (...a) => { rooms.show(it.all.seconds.value, () => one_.beat || null); return render(...a); }; }
   one_ = one; if (one.folk) { window.place_(one); await it.settled(); await gather(it, one); } return plain({ ...one, seconds: one.folk ? crowd.mind.seconds : one.seconds });
 };

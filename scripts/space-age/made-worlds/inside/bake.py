@@ -148,12 +148,12 @@ webp = lambda a, f, q=88: Image.fromarray(np.clip(np.round(a * 255), 0, 255).ast
 
 def lit(clay, shop, made, folder, name, samples):
     """Lays the light of its lamps and of the day on all of it, and takes what smooth things mirror."""
-    s = bpy.context.scene; back = s.world.node_tree.nodes["Background"].inputs[1]; lamps = [o for o in bpy.data.objects if o.type == "LIGHT"]; onto = bpy.data.images.new("onto", 1024, 1024, float_buffer=True, alpha=False); shine = [n for m in bpy.data.materials for n in m.node_tree.nodes if n.type == "EMISSION"]
+    wide = shop.get("sheet", 1024); s = bpy.context.scene; back = s.world.node_tree.nodes["Background"].inputs[1]; lamps = [o for o in bpy.data.objects if o.type == "LIGHT"]; onto = bpy.data.images.new("onto", wide, wide, float_buffer=True, alpha=False); shine = [n for m in bpy.data.materials for n in m.node_tree.nodes if n.type == "EMISSION"]
     for (_p, how, _s), (o, _j) in made.items(): o.hide_render = how == HOLO
-    back.default_value = 0; rgb, points = baked(made, onto, 1024, samples); rgb = calmed(rgb, clay, 1024); points = {key: evened(v, made[key][1], 10 if shop.get("apart") else 1) for key, v in points.items()}; back.default_value = 1; s.world.node_tree.nodes["Background"].inputs[0].default_value = (1, 1, 1, 1)
+    back.default_value = 0; rgb, points = baked(made, onto, wide, samples); rgb = calmed(rgb, clay, wide); points = {key: evened(v, made[key][1], 10 if shop.get("apart") else 1) for key, v in points.items()}; back.default_value = 1; s.world.node_tree.nodes["Background"].inputs[0].default_value = (1, 1, 1, 1)
     for o in lamps: o.hide_render = True
     for n in shine: n.inputs[1].default_value = 0
-    day, points2 = baked(made, onto, 1024, max(8, samples // 2)); day = calmed(day, clay, 1024); back.default_value = 0
+    day, points2 = baked(made, onto, wide, max(8, samples // 2)); day = calmed(day, clay, wide); back.default_value = 0
     for o in lamps: o.hide_render = False
     for n in shine: n.inputs[1].default_value = 1
     webp(np.hstack([np.sqrt(np.clip(rgb / RANGE, 0, 1)), np.sqrt(np.clip(day, 0, 1))]), os.path.join(folder, f"{name}-light.webp"), 97)
@@ -193,7 +193,7 @@ def everything(clay, shop, made, folder, name, samples, panes=False):
 
 if __name__ == "__main__":
     people, name, folder = sys.argv[1:4]; more = sys.argv[4:]; opt = lambda key, many=1, other=None: more[more.index(key) + 1:more.index(key) + 1 + many] if key in more else other; own = importlib.import_module(people); os.makedirs(folder, exist_ok=True)
-    clay = own.build(name); dots = clay.laid(1024); shop = own.SHOPS[name]; samples = int(opt("--samples", 1, ["64"])[0]); s = scene(samples, 1120, 630); sheet = sheet_of(os.path.join(folder, "art.webp")); made = groups(clay, sheet); light(shop); s.world.node_tree.nodes["Background"].inputs[0].default_value = (.10, .22, .25, 1); s.world.node_tree.nodes["Background"].inputs[1].default_value = .5
+    clay = own.build(name); shop = own.SHOPS[name]; dots = clay.laid(shop.get("sheet", 1024)); samples = int(opt("--samples", 1, ["64"])[0]); s = scene(samples, 1120, 630); sheet = sheet_of(os.path.join(folder, "art.webp")); made = groups(clay, sheet); light(shop); s.world.node_tree.nodes["Background"].inputs[0].default_value = (.10, .22, .25, 1); s.world.node_tree.nodes["Background"].inputs[1].default_value = .5
     print("triangles", sum(len(j["t"]) for _, j in made.values()), "dots a metre", round(dots))
     views = opt("--look", 3)
     if not views: everything(clay, shop, made, folder, name, samples, "--panes" in more)

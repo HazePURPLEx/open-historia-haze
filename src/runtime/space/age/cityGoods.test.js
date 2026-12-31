@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { ARMOURY } from "../../shop.js";
 import { takenRows } from "../../taking.js";
-import { armsSoldBy, heardAt, menuOf, ownsArm, withCityArm, withMeal } from "./cityGoods.js";
+import { figureDressed } from "../../figureClothes.js";
+import { armsSoldBy, clothOf, heardAt, menuOf, ownsArm, ownsCloth, withCityArm, withCityCloth, withMeal } from "./cityGoods.js";
 import { creditsOf, spaceHolds } from "./credits.js";
 
 const DAY = "2040-02-01", when = { date: DAY, round: 1 }, him = "Alex Carter";
@@ -20,3 +21,8 @@ test("a meal is paid for, water is free, and a drink goes to his head", () => {
   assert.ok(menuOf("liss").some(({ drink }) => drink)); const had = takenRows(withMeal(start, him, { who: "liss", id: "moon-foam" }, when).world); assert.equal(had.length, 1); assert.equal(had[0].what, "drink"); assert.equal(takenRows(ate).length, 0);
 });
 test("what is said at the next table is of that day and stays the same all day", () => { const here = world(1), one = heardAt(here, "st-moon", DAY); assert.ok(one.length); assert.deepEqual(heardAt(here, "st-moon", DAY), one); for (const line of one) assert.match(line, /\.$/); });
+test("a coat of theirs is paid for, is among his clothes, and is worn like any other", () => {
+  const start = world(10), got = withCityCloth(start, him, { who: "liss", id: "coat-gold" }, when); assert.ok(!got.problem, got.problem); const row = clothOf("liss", "coat-gold"); assert.equal(row.name, "Golden harbour coat"); assert.equal(ownsCloth(got.world, him, row), 1); assert.equal(ownsCloth(got.world, him, clothOf("liss", "coat-deep")), 0); assert.ok(Math.abs(spaceHolds(start, him) - spaceHolds(got.world, him) - row.price) < 0.01);
+  const [item] = got.world.character.possessions; assert.equal(item.category, "Wardrobe"); const { look } = figureDressed({ possessions: [{ ...item, wearing: true }] }); assert.equal(look.wear.over, "coat"); assert.equal(look.colours.over, "mustard");
+  assert.equal(clothOf("liss", "coat"), null); assert.ok(withCityCloth(start, him, { who: "liss", id: "coat-none" }, when).problem); assert.ok(withCityCloth(world(0), him, { who: "liss", id: "hat-straw" }, when).problem);
+});

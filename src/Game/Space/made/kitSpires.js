@@ -1,6 +1,7 @@
 /*! Open Historia — made worlds: the towers of the Liss along the canal © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Towers as they build them: floors that flow in waves, gardens open to the air between two parts of a tower, bays of glass, white ribs with a golden edge that run from the ground past the roof, their golden ring with water
 // falling from it; and the hall every tower stands on. A tower is 1 high and 1 wide to each side, about seven times as high as wide once it stands (`A`); the hall is in metres for a tower 25 wide to each side. worlds/liss-city.js puts them up.
+import { wall as solid } from "./solids.js";
 import { hash, mix } from "./noise.js";
 import { leafy } from "./leaves.js";
 import { blend, createNet, OF } from "./net.js";
@@ -130,5 +131,5 @@ const roof = ({ kind = 0 } = {}) => (fine) => {
 const HIGH = [200, 700, 2300, 30000];
 /** As kitLiss.js has them. */
 export const spireShapes = () => ({
-  sail0: [sail(), HIGH, true, 0], sail1: [sail({ deep: 0.86, twist: -0.5, breaks: [0.42], high: [0.94, 1], seed: 2 }), HIGH, true, 0], wave0: [wave(), HIGH, true, 0], flower0: [flower(), HIGH, true, 0], eye0: [eye(), HIGH, true, 0], lanterns: [lanterns, [60, 220, 900, 3000], true, [-0.8, -0.4, 0, 0.4, 0.8].map((a, k) => { const q = 24 + (k % 2 ? -0.6 : 0.6); return [Math.sin(a) * q, 24 - Math.cos(a) * q, 0.62]; })], gateway: [gateway, [160, 600, 2000, 9000], true, [[-11.2, 0, 2.6], [11.2, 0, 2.6], ...[-1, 1].flatMap((s) => [18, 23, 28, 33, 38, 43].map((x) => [s * x, 1.5, 5]))]], roof0: [roof(), [130, 4000], false, 0], roof1: [roof({ kind: 1 }), [130, 4000], false, 0], hall0: [hall, [90, 360, 1300, 9000], true, 0],
+  sail0: [sail(), HIGH, true, 0], sail1: [sail({ deep: 0.86, twist: -0.5, breaks: [0.42], high: [0.94, 1], seed: 2 }), HIGH, true, 0], wave0: [wave(), HIGH, true, 0], flower0: [flower(), HIGH, true, 0], eye0: [eye(), HIGH, true, 0], lanterns: [lanterns, [60, 220, 900, 3000], true, [-0.8, -0.4, 0, 0.4, 0.8].map((a, k) => { const q = 24 + (k % 2 ? -0.6 : 0.6); return [Math.sin(a) * q, 24 - Math.cos(a) * q, 0.62]; })], gateway: [gateway, [160, 600, 2000, 9000], true, [[-11.2, 0, 2.6], [11.2, 0, 2.6], /* (Its two pools.) */ solid(-45.5, -3, -15.4, 6.4), solid(15.4, -3, 45.5, 6.4)]], roof0: [roof(), [130, 4000], false, 0], roof1: [roof({ kind: 1 }), [130, 4000], false, 0], hall0: [hall, [90, 360, 1300, 9000], true, 0],
 });
