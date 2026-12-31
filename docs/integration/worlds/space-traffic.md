@@ -21,6 +21,10 @@ Ships are files in `public/space-age/fleet-ships/`, made by `scripts/space-age/t
 
 **A colony:** add rows `{ place, owner: "other:liss", calling, folk }` to the list in `here.js`. **A portal:** give its row a `door` (`{ at, forward }`, `at` in halves of the world's width); ships that call then come out of it and go into it, and `doorAt(seconds)` of what `createTravels` made gives `{ open: 0..1, way: 1 out / -1 in }` for its doors.
 
+**What a flight does** (`does` in `peoples.js`): `call` (a freighter docks), `hop` (a ferry to the ground), `errand` and `visit` (small craft to the quay and the station), `giant`, `roam` and `beat` (rounds; the police come out of `beat`), `road` (a stream of lights both ways, from beyond one bend of the world to beyond the other; `every`: how far apart) and `greet` (those that come by him in his first ten seconds, and every three minutes after: `broad` across his bow, `under` his keel, `beside` him). `greet` begins at a fixed second and is never moved by `fitted`.
+
+**Dark peoples:** `fill` in a people's data is light from where he looks, as if their ships were lit by lamps. The others have none.
+
 ## Tools
 - `PLAYWRIGHT=<path> node scripts/space-age/traffic/shoot.mjs <out> <list.json> [pattern]`: pictures and films of an arrival. `sheet.mjs`: one ship by itself.
 - `node --test src/Game/Space/fly/traffic/traffic.test.js`: no ship meets another, the ground, the station or the guards' rounds, for every people.
@@ -32,7 +36,7 @@ Ships are files in `public/space-age/fleet-ships/`, made by `scripts/space-age/t
 - At some homes (Hurn, Kessari) the Maw gathers its cloud over the station about 14 s after he arrives and hides it. That was so before.
 
 ## Measured
-Moving all ships: 0.1 ms a picture in the middle, 1 to 2 ms at worst in one of a hundred (without a graphics card). The whole picture on arrival takes 65 to 79 draw calls.
+Moving all ships: 0.1 to 0.2 ms a picture in the middle, 1 to 2.3 ms in the slowest of a hundred (Liss and Thrum, without a graphics card). The whole picture on arrival takes 60 to 80 draw calls and 0.3 to 1.1 million triangles. Finding times for all ships takes up to 0.3 s, in small pieces between two pictures.
 
 ## Not tried
 A real graphics card, a Windows PC, a phone, and the finished built game.
