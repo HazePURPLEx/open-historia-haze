@@ -9,7 +9,7 @@ export const TURN = Math.PI * 2, MANY = 7;
 export const STUFF = Object.freeze({ pearl: 0, gold: 1, light: 2, hull: 3, glass: 4, warm: 5, garden: 6, litshell: 7, crystal: 8 });
 const { pearl, gold, light, hull, glass, warm, garden, litshell, crystal } = STUFF;
 // (The colours of the ring round their world, planet/ring/clay.js on the branch of that ring: to be fetched from there once both are joined.)
-const CREAM = "#eadfc9", WHITE = "#efe6d4", GOLD = "#dba645", GLOW = "#6fe9e4", DEEP = "#0d3440", AMBER = "#ffc27a", GREEN = "#3f7d3a";
+const CREAM = "#efe6d4", WHITE = "#f4ecdd", GOLD = "#dba645", GLOW = "#6fe9e4", DEEP = "#0d3440", AMBER = "#ffc27a", GREEN = "#3f7d3a";
 /** How large: the way through, the middle of the ring's hull, how thick that is outwards and along the way, and how long a shell is. */
 export const WIDE = Object.freeze({ door: 3.06, ring: 3.46, out: 0.36, deep: 0.44, shell: 3.5, whole: 7.3 });
 
@@ -70,8 +70,9 @@ export const ringShape = (fine = 1) => {
     const a = wayOf(k), o = round(a, 1, 0), t = [-Math.sin(a), Math.cos(a), 0], on = (x, y, z) => [o[0] * x + t[0] * y, o[1] * x + t[1] * y, z], [X, Z] = HINGE;
     n.sheet((u, v) => { const w = u * TURN, r = [0.001, 0.13, 0.15, 0.15, 0.13, 0.001][Math.round(v * 5)]; return on(X + Math.cos(w) * r, [-0.40, -0.40, -0.37, 0.37, 0.40, 0.40][Math.round(v * 5)], Z + Math.sin(w) * r); }, 24, 5, gold, GOLD, { from: () => on(X, 0, Z), exact: true });
     for (const s of [-1, 1]) n.sheet((u, v) => { const w = u * TURN, r = 0.25 * Math.sqrt(Math.max(0, 1 - (v * 2 - 1) ** 2)) ** 0.7 + 0.001; return on(X - 0.04 + Math.cos(w) * r * 1.15, s * 0.50 + (v - 0.5) * 0.17, Z - 0.05 + Math.sin(w) * r); }, 26, 8, pearl, CREAM, { from: () => on(X, s * 0.50, Z) });
-    // (Behind it, to the outside, a crest of five gold blades: the crown every ring of theirs wears.)
-    for (const b of [-2, -1, 0, 1, 2]) { const l = 0.62 - 0.13 * Math.abs(b), lean = b * 0.30; n.sheet((u, v) => { const w = (u - 0.5) * 2, y = 0.055 * Math.sin(Math.PI * Math.min(1, 0.12 + v * 0.88)) ** 0.8 * w, r = R + out * 1.28 + l * v; return on(r, b * 0.085 + Math.sin(lean) * l * v * 0.8 + y, -0.10 + 0.045 * (1 - w * w) * (1 - v)); }, 4, 8, gold, GOLD); n.sheet((u, v) => { const w = (u - 0.5) * 2, y = 0.055 * Math.sin(Math.PI * Math.min(1, 0.12 + v * 0.88)) ** 0.8 * w, r = R + out * 1.28 + l * v; return on(r, b * 0.085 + Math.sin(lean) * l * v * 0.8 + y, -0.10 - 0.045 * (1 - w * w) * (1 - v)); }, 4, 8, gold, GOLD, { flip: true }); }
+    // (Behind it, to the outside, the crest that the small gates on the ring of their world wear too: a needle of gold between two horns of pearl.)
+    const root = R + out * 1.25; n.rope((v) => on(root + 1.35 * v, 0, -0.14), (v) => 0.055 * (1 - v) ** 0.75 + 0.002, 14, gold, GOLD, { sides: 9 }); n.sheet((u, v) => { const w = u * TURN, e = (v - 0.5) * Math.PI; return on(root + 0.34 + Math.sin(e) * 0.09, Math.cos(w) * Math.cos(e) * 0.10, -0.14 + Math.sin(w) * Math.cos(e) * 0.10); }, 14, 8, pearl, CREAM, { from: () => on(root + 0.34, 0, -0.14) });
+    for (const s of [-1, 1]) { n.rope((v) => on(root - 0.10 + 0.86 * v ** 1.7, s * (0.62 * (1 - v) ** 1.25 + 0.05), -0.14), (v) => 0.050 * (1 - v * 0.55), 16, pearl, CREAM, { sides: 8, flat: 0.7 }); n.rope((v) => on(root - 0.045 + 0.86 * v ** 1.7, s * (0.62 * (1 - v) ** 1.25 + 0.06), -0.14), 0.012, 16, gold, GOLD, { sides: 4 }); }
   }
   return n.done();
 };
@@ -127,6 +128,6 @@ export const pierShape = (fine = 1) => { const n = clay(fine); n.rope((v) => [0,
 export const buoyShape = (fine = 1) => { const n = clay(fine); n.sheet((u, v) => { const a = u * TURN, e = (v - 0.5) * Math.PI; return [Math.cos(a) * Math.cos(e) * 0.022, Math.sin(e) * 0.022, Math.sin(a) * Math.cos(e) * 0.022]; }, 12, 8, warm, "#ffe2b0", { from: () => [0, 0, 0] }); n.rope((v) => { const a = v * TURN; return [Math.cos(a) * 0.034, 0, Math.sin(a) * 0.034]; }, 0.005, 20, gold, GOLD, { sides: 5 }); n.rope((v) => [0, -0.02 - v * 0.05, 0], (v) => 0.008 * (1 - v) + 0.001, 2, gold, GOLD, { sides: 5 }); return n.done(); };
 /** Where all that stands on the ring is: { spires: [[kind, matrix-like: at, way (outwards), long, wide]], gardens: [angle], piers: [angle] }. */
 export const standsOn = () => {
-  const spires = [], gardens = [], piers = []; for (let k = 0; k < MANY; k += 1) { const mid = wayOf(k) + TURN / MANY / 2; for (let i = 0; i < 11; i += 1) { const off = (i - 5) / 5, tall = (0.98 - 0.62 * Math.abs(off) ** 0.9) * (0.62 + 0.45 * hash(i, k, 5)); spires.push({ kind: Math.floor(hash(i, k, 9) * 3), a: mid + off * 0.235 + 0.01 * hash(i, k, 3), z: (hash(i, k, 7) - 0.5) * 0.30, long: Math.max(0.20, tall), wide: 0.8 + 0.5 * hash(i, k, 2), turn: hash(i, k, 4) * 6 }); } gardens.push(mid); for (let i = 0; i < 16; i += 1) piers.push(wayOf(k) + (i / 16) * (TURN / MANY)); }
+  const spires = [], gardens = [], piers = []; for (let k = 0; k < MANY; k += 1) { const mid = wayOf(k) + TURN / MANY / 2; for (let i = 0; i < 7; i += 1) { const off = (i - 3) / 3, tall = (0.98 - 0.62 * Math.abs(off) ** 0.9) * (0.62 + 0.45 * hash(i, k, 5)); spires.push({ kind: Math.floor(hash(i, k, 9) * 3), a: mid + off * 0.235 + 0.01 * hash(i, k, 3), z: (hash(i, k, 7) - 0.5) * 0.30, long: Math.max(0.20, tall), wide: 1.35 + 0.5 * hash(i, k, 2), turn: hash(i, k, 4) * 6 }); } gardens.push(mid); for (let i = 0; i < 16; i += 1) piers.push(wayOf(k) + (i / 16) * (TURN / MANY)); }
   return { spires, gardens, piers };
 };

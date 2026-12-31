@@ -60,6 +60,8 @@ export const doorLook = (all, beyond, radius) => new ShaderMaterial({
       vec3 sea=vec3(.08,.62,.72);c*=1.25-.45*rim;c+=sea*(.018+.018*web*r*r+.30*pow(flat_,4.)+.50*pow(r,16.))+vec3(.55,.95,1.)*(1.7*pow(r,46.)+lit*.55);
       // (While it is drawn: white where the light still runs, and bright behind that.)
       float young=1.-smoothstep(.0,.42,edge)*smoothstep(.55,1.,open);c+=(vec3(.35,.95,1.)*exp(-edge*7.)*2.2+vec3(1.)*exp(-edge*34.)*6.)*young*(1.-smoothstep(.9,1.,open));c+=vec3(.6,.97,1.)*(1.-smoothstep(.3,1.,open))*exp(-r*5.)*3.;
+      // (Fine threads of light drawn inward from the rim, as in the small gates: strong while it opens, a breath of them after that.)
+      float way=atan(q.y,q.x)*98./6.2832,px=fwidth(way);px=min(px,fwidth(fract(way*.5)*2.)+1e-3);float thread=exp(-pow((fract(way)-.5)/.13,2.))*smoothstep(.9,.35,px),comes=.6+.4*sin(r*46.+seconds*2.2+floor(way)*2.4);c+=vec3(.25,.92,.98)*thread*comes*smoothstep(.30,1.,r)*mix(.95,.10,smoothstep(.8,1.,open));
       gl_FragColor=vec4(sent(c),1.);}`,
 });
 
