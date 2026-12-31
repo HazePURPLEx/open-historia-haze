@@ -53,6 +53,20 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Live/LiveTime.jsx useBoxes, Live/liveClock.js seeBoxes
+  {
+    id: "2027-01-news-boxes-go",
+    kind: "minor",
+    date: "2026-12-31",
+    banners: [{
+      title: "The news makes room",
+      items: [
+        "The boxes of news under the date go away by themselves, one after the other, once you have had about ten seconds to read them. Why time stopped stays for twenty.",
+        "Each has a ✕ to close it at once. Hold the pointer on them and they stay.",
+        "Nothing is lost: everything that happened is still in Events.",
+      ],
+    }],
+  },
   // GameUI/choose/ChooseYou.jsx, runtime/chooseYou.js
   {
     id: "2026-12-who-are-you",
