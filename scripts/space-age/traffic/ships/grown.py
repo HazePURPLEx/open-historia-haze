@@ -10,10 +10,10 @@ def both(f):
 def mantle(P, mats, around, along, t0=.03, t1=.97, u0=0.0, u1=1.0, th=.05, **more):
     """Plates, scales or strips of bark over a body that `limb` gave, between two of its angles."""
     if not b.FAR: [clad(lambda u, v, i=i: P(u0 + (u1 - u0) * (i + 1 - u) / around, t0 + (t1 - t0) * v), mats, 1, along, base=None, nu=3, nv=3, th=th, **{"gap": .05, "steps": .03, **more}) for i in range(around)]
-def ribbed(P, cells, ribs, mats, r=.05, rib="rib", th=.03):
+def ribbed(P, cells, ribs, mats, r=.05, rib="rib", th=.03, n=3):
     """A sheet P(u, v) as an insect's wing or a leaf has it: stiff ribs, and between them panes. `cells`: [(four corners as (u, v), material)]; `ribs`: [[(u, v), ...]]."""
     for q, mat in cells:
-        f = flat(*[(*c_, 0) for c_ in q]); g = lambda u, v, f=f: P(*f(u, v)[:2]); patch(g, mat, th, .01, .03, 3, 3, .0); patch(lambda u, v, g=g: g(1 - u, v), mat, th * .5, .01, .03, 3, 3, .0)
+        f = flat(*[(*c_, 0) for c_ in q]); g = lambda u, v, f=f: P(*f(u, v)[:2]); patch(g, mat, th, .01, .03, n, n, .0); patch(lambda u, v, g=g: g(1 - u, v), mat, th * .5, .01, .03, n, n, .0)
     for i, line in enumerate(ribs): pipe([P(*c_) for c_ in line], r * (1.7 if i == 0 else 1), rib, 5)
 
 # --- The Thrum: wet black and dark purple, plates of bone over red flesh.
@@ -105,10 +105,10 @@ def leaf_(u, v, p): k = max(band(u + .5, .018, .02), .6 * band(v * 8 - abs(u - .
 def leaf(foot, tip, w, up=(0, 0, 1), curl=.25, nu=10, nv=14, many=7):
     f, t = np.asarray(foot, float), np.asarray(tip, float); way = t - f; long = np.linalg.norm(way); s = unit(np.cross(way, up)); n = np.cross(s, way / long); P = lambda u, v: f + way * v + s * (u - .5) * 2 * w * S(math.pi * min(1, .04 + .95 * v)) ** .8 + n * (long * curl * S(v * 2.6) - w * .5 * abs(2 * u - 1) ** 2 * curl * 2)
     if b.FAR or many < 2: skin(P, nu, nv, leaf_, False, True); return
-    cut = lambda i, a: min(1, max(0, i / many * .95 + .03 + (.10 * a if 0 < i < many else 0))); ribbed(P, [(((.5, cut(i, 0)), (.5 + s_ * .5, cut(i, 1)), (.5 + s_ * .5, cut(i + 1, 1)), (.5, cut(i + 1, 0)))[::s_], ("leaf", "leaf", "young")[int(b.dice.integers(3))]) for i in range(many) for s_ in (-1, 1)], [[(.5, 0), (.5, .3), (.5, .6), (.5, .99)], *[[(.5, cut(i, 0)), (.5 + s_ * .25, cut(i, .5)), (.5 + s_ * .5, cut(i, 1))] for i in range(1, many) for s_ in (-1, 1)]], None, .028 * w, "vein")
+    cut = lambda i, a: min(1, max(0, i / many * .95 + .03 + (.10 * a if 0 < i < many else 0))); ribbed(P, [(((.5, cut(i, 0)), (.5 + s_ * .5, cut(i, 1)), (.5 + s_ * .5, cut(i + 1, 1)), (.5, cut(i + 1, 0)))[::s_], ("leaf", "leaf", "young")[int(b.dice.integers(3))]) for i in range(many) for s_ in (-1, 1)], [[(.5, 0), (.5, .3), (.5, .6), (.5, .99)], *[[(.5, cut(i, 0)), (.5 + s_ * .25, cut(i, .5)), (.5 + s_ * .5, cut(i, 1))] for i in range(1, many) for s_ in (-1, 1)]], None, .028 * w, "vein", n=2 if many < 6 else 3)
 def leaf_plate(P, many=11, across=3):
     """A great leaf one can land on."""
-    cut = lambda i, a: min(1, max(0, i / many * .97 + .02 + (.10 * a if 0 < i < many else 0))); x = lambda j, s_: .5 + s_ * .5 * j / across; ribbed(P, [(((x(j, s_), cut(i, j / across)), (x(j + 1, s_), cut(i, (j + 1) / across)), (x(j + 1, s_), cut(i + 1, (j + 1) / across)), (x(j, s_), cut(i + 1, j / across)))[::s_], ("leaf", "leaf", "young")[int(b.dice.integers(3))]) for i in range(many) for j in range(across) for s_ in (-1, 1)], [[(.5, v) for v in np.linspace(0, .99, 12)], *[[(.5 + s_ * .5 * a, cut(i, a)) for a in np.linspace(0, 1, 6)] for i in range(1, many) for s_ in (-1, 1)], [(0, v) for v in np.linspace(.02, .99, 20)], [(1, v) for v in np.linspace(.02, .99, 20)]], None, .13, "vein", .08)
+    cut = lambda i, a: min(1, max(0, i / many * .97 + .02 + (.10 * a if 0 < i < many else 0))); x = lambda j, s_: .5 + s_ * .5 * j / across; ribbed(P, [(((x(j, s_), cut(i, j / across)), (x(j + 1, s_), cut(i, (j + 1) / across)), (x(j + 1, s_), cut(i + 1, (j + 1) / across)), (x(j, s_), cut(i + 1, j / across)))[::s_], ("leaf", "leaf", "young")[int(b.dice.integers(3))]) for i in range(many) for j in range(across) for s_ in (-1, 1)], [[(.5, v) for v in np.linspace(0, .99, 12)], *[[(.5 + s_ * .5 * a, cut(i, a)) for a in np.linspace(0, 1, 6)] for i in range(1, many) for s_ in (-1, 1)], [(0, v) for v in np.linspace(.02, .99, 20)], [(1, v) for v in np.linspace(.02, .99, 20)]], None, .13, "vein", .08, 2)
 def samara():
     """A seed with one wing, as they fall from a maple."""
     mantle(limb([(0, 2.8, 0), (0, 1.2, 0), (0, -1.0, 0)], spindle(.75, .6, .5), gourd(8)), ("rind", "rind2"), 7, 4, th=.04); leaf((0, .3, .2), (.2, -5.0, 1.8), 1.15, (0, .1, 1), .12); both(lambda: leaf((.3, .6, 0), (3.4, -2.2, .5), .75)); bead(0, 2.3, .28, .2, SAP, 1); both(lambda: bead(.5, 1.5, .25, .13, SAP, 1))

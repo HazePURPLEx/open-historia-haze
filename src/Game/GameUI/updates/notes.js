@@ -53,6 +53,22 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Game/Space/fly/traffic/
+  {
+    id: "2027-01-ships-at-their-homes",
+    kind: "minor",
+    date: "2026-12-31",
+    banners: [{
+      title: "Ships travel about the aliens' home worlds",
+      items: [
+        "Fly to the home world of one of the nine great peoples you have met, and its sky is busy: freighters, liners, small private craft and guards, already moving as you arrive.",
+        "Freighters come in, tie up at a berth beside the station, unload and leave again. Ferries go down to the ground and come back up.",
+        "Police fly their rounds. Now and then a pair turns off, comes over to look at your ship and goes on its way.",
+        "Every people has ships of its own: ore trains of the Hurn, floating markets of the Kessari, great whale-shaped ships of the Naiun, winged ships of the Velune and many more.",
+        "For now they are there to be seen: you cannot trade with them, and your shots go through them.",
+      ],
+    }],
+  },
   // runtime/space/age/homes.js noColony; Game/Space/SpaceMap.jsx
   {
     id: "2027-01-homes-stay-theirs",
