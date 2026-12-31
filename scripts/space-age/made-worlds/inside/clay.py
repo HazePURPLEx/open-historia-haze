@@ -10,7 +10,7 @@ PLAIN, GLOW, ART, CLEAR, HOLO = 0, 1, 2, 3, 4
 # What something is made of: how rough (0 to 1), how much metal, which surface lies on it (net.js SKINS), how strongly, and how it is drawn.
 MATS = dict(
     pearl=(0.30, 0, None, 0, PLAIN), shell=(0.42, 0, "plaster", 0.12, PLAIN), gold=(0.24, 1, None, 0, PLAIN), bronze=(0.36, 1, "stone", 0.25, PLAIN), steel=(0.30, 1, None, 0, PLAIN), stone=(0.12, 0, "stone", 0.6, PLAIN), rough=(0.7, 0, "stone", 1.0, PLAIN), lacquer=(0.10, 0, None, 0, PLAIN), wood=(0.45, 0, "wood", 1.0, PLAIN), cloth=(0.95, 0, "cloth", 1.0, PLAIN), silk=(0.38, 0, "cloth", 0.35, PLAIN), velvet=(0.85, 0, "cloth", 0.5, PLAIN), mirror=(0.02, 1, None, 0, PLAIN), shoal=(0.18, 0, None, 0.3, ART), holo=(1, 0, None, 0, HOLO), holoart=(1, 0, None, 1, HOLO), matte=(0.75, 0, None, 0, PLAIN), hide=(0.42, 0, None, 0, PLAIN),
-    crust=(0.62, 0, "sand", 0.8, PLAIN), skin=(0.30, 0, None, 0, PLAIN), wet=(0.14, 0, None, 0, PLAIN), leaf=(0.45, 0, None, 0, PLAIN), glaze=(0.12, 0, None, 0, PLAIN), ice=(0.18, 0, "salt", 0.9, PLAIN), glow=(1, 0, None, 0, GLOW), art=(0.22, 0, None, 0, ART), print=(0.6, 0, None, 0, ART), screen=(1, 0, None, 1, ART), glass=(0.05, 0, None, 0, CLEAR), water=(0.05, 0, None, 0, CLEAR))
+    crust=(0.62, 0, "sand", 0.8, PLAIN), skin=(0.30, 0, None, 0, PLAIN), wet=(0.14, 0, None, 0, PLAIN), leaf=(0.45, 0, None, 0, PLAIN), glaze=(0.12, 0, None, 0, PLAIN), ice=(0.18, 0, "salt", 0.9, PLAIN), glow=(1, 0, None, 0, GLOW), line=(.12, 0, None, 0, GLOW), art=(0.22, 0, None, 0, ART), print=(0.6, 0, None, 0, ART), screen=(1, 0, None, 1, ART), glass=(0.05, 0, None, 0, CLEAR), water=(0.05, 0, None, 0, CLEAR))
 
 
 def lin(hex_, k=1.0):
@@ -111,12 +111,12 @@ class Clay:
             self.sheet(fn, nseg + 2, nseg + 2, mat, dye, away=mid, small=small)
         return self
 
-    def tube(self, points, r, mat, dye="#ffffff", sides=8, many=None, shut=False, ends=False, small=None, flat=1.0):
-        """A round bar along points; r: how thick, or (t) => how thick."""
+    def tube(self, points, r, mat, dye="#ffffff", sides=8, many=None, shut=False, ends=False, small=None, flat=1.0, about=None):
+        """A round bar along points; r: how thick, or (t) => how thick. `about`: a point a bent ring goes round (else it could twist where it stands upright)."""
         p = np.array(points, float); m = len(p) - (0 if shut else 1); many = many or m; own = p - p.mean(0); size, axis = np.linalg.svd(own, full_matrices=False)[1:]; even = axis[2] if len(p) > 3 and size[1] > 1e-3 * size[0] and size[2] < 1e-3 * size[0] else None
         def on(t): i = np.clip((t * m).astype(int), 0, m - 1); f = (t * m - i)[:, None]; g = lambda n: p[n % m] if shut else p[np.clip(n, 0, m)]; return p[i] + (p[i + 1] - p[i]) * f if m == 1 or many == m and m < 3 else 0.5 * (2 * g(i) + (g(i + 1) - g(i - 1)) * f + (2 * g(i - 1) - 5 * g(i) + 4 * g(i + 1) - g(i + 2)) * f ** 2 + (3 * g(i) - g(i - 1) - 3 * g(i + 1) + g(i + 2)) * f ** 3)
         def fn(u, v):
-            c = on(v); d = on(np.where(v + 0.01 > 1, v - .99, v + 0.01)) - on(np.where(v - 0.01 < 0, v + .99, v - 0.01)) if shut else on(np.minimum(1, v + 0.01)) - on(np.maximum(0, v - 0.01)); d /= np.maximum(np.linalg.norm(d, axis=1), 1e-9)[:, None]; up = np.where(np.abs(d[:, 1:2]) < 0.93, [[0., 1, 0]], [[1., 0, 0]]) if even is None else np.broadcast_to(even, d.shape); e = np.cross(d, up); e /= np.linalg.norm(e, axis=1)[:, None]; g = np.cross(e, d); w = r(v) if callable(r) else np.full(len(v), r)
+            c = on(v); d = on(np.where(v + 0.01 > 1, v - .99, v + 0.01)) - on(np.where(v - 0.01 < 0, v + .99, v - 0.01)) if shut else on(np.minimum(1, v + 0.01)) - on(np.maximum(0, v - 0.01)); d /= np.maximum(np.linalg.norm(d, axis=1), 1e-9)[:, None]; up = np.where(np.abs(d[:, 1:2]) < 0.93, [[0., 1, 0]], [[1., 0, 0]]) if even is None else np.broadcast_to(even, d.shape); up = up if about is None else c - np.asarray(about, float); e = np.cross(d, up); e /= np.linalg.norm(e, axis=1)[:, None]; g = np.cross(e, d); w = r(v) if callable(r) else np.full(len(v), r)
             if ends: w = w * np.where((v < 1e-4) | (v > 1 - 1e-4), 0.0, 1.0)
             a = u * TURN; return tuple((c + (e * np.cos(a)[:, None] + g * np.sin(a)[:, None] * flat) * w[:, None]).T)
         self.sheet(fn, self.less(sides, 3), many, mat, dye, small=small); s = self.sheets[-1]; M, T = self.stack[-1]; o = s["p"] - (on(s["v"]) @ M.T + T)

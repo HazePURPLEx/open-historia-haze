@@ -69,16 +69,31 @@ def door(k, e, z, wide=.84):
     k.part = "room"
 
 
+def bow(t, at, to):
+    """Bent through all of the points, without going past any of them."""
+    at, to = np.array(at, float), np.array(to, float); d = np.diff(to) / np.diff(at); m = np.concatenate([[d[0]], np.where(d[1:] * d[:-1] > 0, 2 * d[1:] * d[:-1] / np.where(d[1:] + d[:-1] == 0, 1, d[1:] + d[:-1]), 0), [d[-1]]]); t = np.clip(t, at[0], at[-1]); i = np.clip(np.searchsorted(at, t, side="right") - 1, 0, len(at) - 2); h = at[i + 1] - at[i]; f = (t - at[i]) / h
+    return to[i] * (1 + 2 * f) * (1 - f) ** 2 + m[i] * h * f * (1 - f) ** 2 + to[i + 1] * f * f * (3 - 2 * f) + m[i + 1] * h * f * f * (f - 1)
+
+
 def seat(k, e, z, dye=TEAL):
-    """A seat like an open shell, held by the wall: nothing under it but light."""
+    """A seat like an open shell, held by the wall: nothing under it but light. Whoever looks in from the quay sees its back: white, a cushion of its own colour let into it, gold round that and down its middle."""
     x0 = 1.80
     with k.at((e * x0, FLOOR, z), 0 if e > 0 else np.pi):
         # (Towards the aisle is -x here.)
         def shell(u, v, o=0.0):
-            a = (u - .5) * 2; q = v * 3; x = np.interp(q, [0, .8, 1.6, 2.0, 2.4, 3.0], [-.60, -.50, -.22, -.12, -.075, -.02]); y = np.interp(q, [0, .8, 1.6, 2.0, 2.4, 3.0], [.425, .43, .42, .50, .70, .99]); w = np.interp(q, [0, .08, .3, 1.6, 2.3, 2.65, 2.85, 2.95, 3.0], [.15, .20, .255, .27, .275, .25, .205, .15, .06]); lift = np.abs(a) ** 2.6 * np.interp(q, [0, .6, 1.8, 3], [.02, .07, .13, .03]); lean = np.abs(a) ** 2.6 * np.interp(q, [0, 1.2, 2.2, 3], [0, .02, .13, .05]); return x - lean - o * .6, y + lift + o * (q < 1.8), a * w
-        k.sheet(lambda u, v: shell(u, v ** .9, .0), 16, 26, "matte", PEARL, out=(.3, -1, 0), small=True)
-        ribs = lambda u, v: .030 + .012 * np.abs(np.sin(u * np.pi * 7)) ** .6 * np.clip(v * 6, 0, 1); k.sheet(lambda u, v: (lambda p: (p[0], p[1], p[2]))(shell(.04 + .92 * u, .02 + .965 * v ** .9, ribs(u, v))), 42, 20, "hide", dye, out=(-.6, 1, 0), small=True)
-        k.tube([tuple(float(c[0]) for c in shell(np.array([a]), np.array([b]), .012)) for a, b in [(0, q) for q in arc(22)] + [(q, 1) for q in arc(6)][1:-1] + [(1, 1 - q) for q in arc(22)] + [(1 - q, 0) for q in arc(6)][1:-1]], .010, "gold", GOLD, 5, 40, shut=True)
+            a = (u - .5) * 2; q = v * 3; x = bow(q, [0, .8, 1.6, 2.0, 2.4, 3.0], [-.60, -.50, -.22, -.12, -.075, -.02]); y = bow(q, [0, .8, 1.6, 2.0, 2.4, 3.0], [.425, .43, .432, .50, .70, .99]); w = bow(q, [0, .8, 1.6, 2.3, 3.0], [.225, .262, .272, .274, .215]); lift = np.abs(a) ** 2.6 * bow(q, [0, .6, 1.8, 3], [.02, .07, .13, .03]); lean = np.abs(a) ** 2.6 * bow(q, [0, 1.2, 2.2, 3], [0, .02, .13, .05]); return x - lean - o * .6, y + lift + o * np.clip((2.15 - q) / .6, 0, 1), a * w
+        # (Its outline is one bow all round, with no corner in it.)
+        def round_(q): c, s = np.cos(q * TURN), np.sin(q * TURN); r = (np.abs(c) ** 4.2 + np.abs(s) ** 4.2) ** (-1 / 4.2); return .5 + .5 * c * r, .5 + .5 * s * r
+        def field(u, v, much=1.0): a, b = round_(u); return .5 + (a - .5) * v * much, .5 + (b - .5) * v * much
+        k.sheet(lambda u, v: shell(*field(u, v ** .8), .0), 34, 9, "matte", PEARL, away=(-.45, .85, 0), small=True)
+        def hide(u, v): h = -np.cos(v * np.pi); b = .5 + .4775 * h; w = np.maximum(1 - np.abs(h) ** 4.2, 0) ** (1 / 4.2); a = .5 + (u - .5) * .955 * w; edge = np.clip(np.minimum(np.minimum(u, 1 - u) * 16, (1 - np.abs(h)) * 22), 0, 1); return shell(a, b, .010 + (.018 + .013 * np.abs(np.sin(u * np.pi * 7)) ** .55) * edge ** .6)
+        k.sheet(hide, 42, 16, "hide", dye, out=(-.6, 1, 0), small=True)
+        ring = lambda many, f: [tuple(float(c[0]) for c in f(np.array([q]))) for q in arc(many + 1)[:-1]]
+        k.tube(ring(72, lambda q: shell(*round_(q), .012)), .0105, "gold", GOLD, 5, 76, shut=True, about=(-.42, .75, 0))
+        # Its back.
+        def panel(u, v, o): a, b = round_(u); return shell(.5 + (a - .5) * .66 * v, .835 + (b - .5) * .235 * v, o)
+        k.sheet(lambda u, v: panel(u, v ** .8, -.014 - .022 * (1 - v ** 3)), 26, 3, "hide", dye, away=(-.5, .75, 0), small=True); k.tube(ring(40, lambda q: panel(q, np.ones(1), -.014)), .0065, "gold", GOLD, 4, 40, shut=True, about=(-.10, .74, 0))
+        k.tube([tuple(float(c[0]) for c in shell(np.array([.5]), np.array([b]), -.012)) for b in np.linspace(.712, .56, 9)], .006, "gold", GOLD, 4, 6)
         k.ball((-.26, .36, 0), [.16, .05, .13], "pearl", PEARL, 14, 6); k.tube([(-.24, .345, 0), (-.05, .32, 0), (.16, .34, 0)], .045, "pearl", PEARL, 9, 6); k.sheet(lambda u, v: (-.26 + np.cos(u * TURN) * .13 * v, .306, np.sin(u * TURN) * .10 * v), 16, 1, "glow", lin(SEA, 3.0), out=(0, -1, 0))
 
 
@@ -115,7 +130,7 @@ def _carriage(k, head):
         for a, b in [(z0, END)]:
             k.sheet(lambda u, v: skin(e * (SIDE1 + (1 - SIDE1) * v), a + (b - a) * u, 0), k.less(14, 4), 10, "pearl", PEARL, away=(0, 1.8, 0), small=False)
             # The line of light low on its side, one of gold over it.
-            for t, w, mat, dye, o in ((.812, .010, "glow", lin(SEA, 5.5), -.012), (.792, .004, "gold", GOLD, -.012), (.246, .0035, "gold", GOLD, -.012)): k.sheet(lambda u, v, t=t, w=w, o=o: skin(e * (t + w * (v - .5) * 2), a + (b - a) * u, o * np.sin(np.pi * np.clip(v, .001, .999)) ** .5), 24, 4, mat, dye, away=(0, 1.8, 0), small=mat == "glow")
+            for t, w, mat, dye, o in ((.812, .010, "line", lin(SEA, 5.5), -.012), (.792, .004, "gold", GOLD, -.012), (.246, .0035, "gold", GOLD, -.012)): k.sheet(lambda u, v, t=t, w=w, o=o: skin(e * (t + w * (v - .5) * 2), a + (b - a) * u, o - .008 * np.sin(np.pi * v)), 24, 4, mat, dye, away=(0, 1.8, 0), small=mat == "line")
     # The roof: white, and inside a ceiling like the inside of a wave, light along both its edges.
     k.part = "front"; k.sheet(lambda u, v: skin((v - .5) * 2 * SIDE0, z0 + (END - z0) * u, 0), k.less(14, 4), 14, "pearl", PEARL, out=(0, 1, 0), small=False)
     k.part = "room"; Z = lambda u, a=z0: a + (END - .16 - a) * u
@@ -139,7 +154,7 @@ def _carriage(k, head):
             # (Under the windows a line of light: from the street it falls on the seats' white backs.)
             k.sheet(lambda u, v, a=a, b=b: (e * (1.875 - .035 * v), FLOOR + .479, a + .06 + (b - a - .12) * u), 1, 1, "glow", lin("#ffe6c0", 6.0), out=(0, 1, 0))
             # And outside one of the sea's colour, from door to door.
-            k.part = "front"; k.sheet(lambda u, v, a=a, b=b: skin(e * (.655 + .0055 * (v - .5) * 2), a + .10 + (b - a - .20) * u, -.010 * np.sin(np.pi * np.clip(v, .001, .999)) ** .5), 24, 4, "glow", lin(SEA, 5.5), away=(0, 1.8, (a + b) / 2)); k.part = "room"
+            k.part = "front"; k.sheet(lambda u, v, a=a, b=b: skin(e * (.655 + .0055 * (v - .5) * 2), a + .10 + (b - a - .20) * u, -.034 - .008 * np.sin(np.pi * v)), 24, 4, "line", lin(SEA, 5.5), away=(0, 1.8, (a + b) / 2)); k.part = "room"
         # Over the seats a rail of gold from which rings hang by nothing.
         k.tube([(e * 1.02, 2.93, z0 + .3), (e * 1.02, 2.93, END - .4)], .014, "gold", GOLD, 7, 1)
         for z in np.arange(z0 + 1.0, END - .8, .74):
@@ -168,10 +183,10 @@ def nose(k):
     pane(k, (-T, T, NOSE - LONG * .985, NOSE), (-.46, .46, NOSE - LONG * .935, NOSE - LONG * .20), head=True, power=3.0, many=110)
     for e in (-1, 1):
         k.part = "front"; k.sheet(lambda u, v: skin(e * (T + (1 - T) * v), NOSE - LONG * .985 * u, 0, True), k.less(30, 8), 16, "pearl", PEARL, away=(0, 1.3, NOSE - 1.5), small=False)
-        for t, w, mat, dye in ((.812, .010, "glow", lin(SEA, 5.5)), (.792, .004, "gold", GOLD)): k.sheet(lambda u, v, t=t, w=w: skin(e * (t - (t - .62) * u ** 2.4 + w * (v - .5) * 2), NOSE - LONG * .97 * u, -.012 * np.sin(np.pi * np.clip(v, .001, .999)) ** .5, True), 40, 4, mat, dye, away=(0, 1.3, NOSE - 1.5), small=mat == "glow")
-        k.sheet(lambda u, v: skin(e * (.655 + .010 * u + .0055 * (v - .5) * 2), NOSE - LONG * .64 * u, -.010 * np.sin(np.pi * np.clip(v, .001, .999)) ** .5, True), 40, 4, "glow", lin(SEA, 5.5), away=(0, 1.3, NOSE - 1.5))
+        for t, w, mat, dye in ((.812, .010, "line", lin(SEA, 5.5)), (.792, .004, "gold", GOLD)): k.sheet(lambda u, v, t=t, w=w: skin(e * (t - (t - .62) * u ** 2.4 + w * (v - .5) * 2), NOSE - LONG * .97 * u, -.016 - .008 * np.sin(np.pi * v), True), 40, 4, mat, dye, away=(0, 1.3, NOSE - 1.5), small=mat == "line")
+        k.sheet(lambda u, v: skin(e * (.655 + .010 * u + .0055 * (v - .5) * 2), NOSE - LONG * .64 * u, -.034 - .008 * np.sin(np.pi * v), True), 40, 4, "line", lin(SEA, 5.5), away=(0, 1.3, NOSE - 1.5))
         # (Its eyes: two thin bows of white light.)
-        k.sheet(lambda u, v: skin(e * (.665 + .012 * (v - .5) * 2 * np.sin(np.pi * np.clip(u, .001, .999)) ** .5), NOSE - LONG * (.62 + .30 * u), -.012, True), 24, 2, "glow", lin("#fff6e4", 9.0), away=(0, 1.3, NOSE - 1.5))
+        k.sheet(lambda u, v: skin(e * (.665 + .012 * (v - .5) * 2 * np.sin(np.pi * np.clip(u, .001, .999)) ** .5), NOSE - LONG * (.62 + .30 * u), -.026, True), 24, 2, "glow", lin("#fff6e4", 9.0), away=(0, 1.3, NOSE - 1.5))
         k.part = "room"; k.sheet(lambda u, v: skin(e * (T + (.80 - T) * v), NOSE - LONG * .985 * u, .12, True), k.less(30, 8), 6, "shell", PEARL, out=(-e, 0, .4), small=False)
     k.part = "front"; tip = NOSE - LONG * .985; k.sheet(lambda u, v: (lambda p: (p[0] * v, 1.02 + (p[1] - 1.02) * v, tip - .05 * (1 - v ** 2)))(skin((u - .5) * 2, tip + 0 * u, 0, True)), 32, 3, "pearl", PEARL, out=(0, 0, -1), small=False)
     k.part = "room"; edge = lambda q: skin(np.array([.80]), np.array([NOSE - LONG * q]), .12, True)[0][0]
