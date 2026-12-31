@@ -8,6 +8,8 @@ const float BALL=1000.;
 vec3 tone(vec3 c){c=max(c,0.)*.8;c=c*(2.51*c+.03)/(c*(2.43*c+.59)+.14);c=clamp(c,0.,1.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(.0031308,c));}`;
 export const AIR = `float past(vec3 at){float a=dot(at,sun);return a>0.?1.:smoothstep(BALL*.985,BALL*1.045,length(at-sun*a));}
 float seenPast(vec3 at){vec3 d=at-eye;float l=length(d);d/=l;float t=-dot(eye,d);if(t<=0.||t>=l)return 1.;float by=length(eye+d*t);return smoothstep(BALL-.6*l*point,BALL+.6*l*point,by);}`;
+/** How much of the suns the place itself lets through (inPlace.js shade). */
+export const OWN = `float own_(vec3 at,vec3 n){if(shaded<.5)return 1.;vec3 p=(into*vec4(at+n*shaded*.0022,1.)).xyz;vec2 e=abs(p.xy-.5);if(max(e.x,e.y)>.495||p.z>1.)return 1.;vec2 t=vec2(1.1/2048.);return (texture(shade,p)+texture(shade,p+vec3(t.x,t.y*.4,0.))+texture(shade,p+vec3(-t.x*.4,t.y,0.))+texture(shade,p+vec3(-t.x,-t.y*.4,0.))+texture(shade,p+vec3(t.x*.4,-t.y,0.)))*.2;}`;
 const VERTEX = `${HEAD}
 in vec3 position,normal,tint;in vec4 what,row0,row1,row2;
 #ifdef OPENS
@@ -23,7 +25,7 @@ const FRAGMENT = `${HEAD}precision highp sampler2DShadow;
 in vec3 vAt,vN,vTint;in vec4 vWhat;flat in float vWide;out vec4 done;uniform vec3 eye,sun,ground;uniform float point,seconds,awake,km,shaded;uniform highp sampler2DShadow shade;uniform mat4 into;
 ${AIR}
 float mfLines(float x,float w,float p){p=max(p,1e-4);float a=x+w-.5*p,b=a+p;return clamp(((floor(b)-floor(a))*2.*w+min(fract(b),2.*w)-min(fract(a),2.*w))/p,0.,1.);}float lot(vec2 p){p=fract(p*vec2(.1031,.1130));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x*7.13);}
-float own_(vec3 at,vec3 n){if(shaded<.5)return 1.;vec3 p=(into*vec4(at+n*shaded*.0022,1.)).xyz;vec2 e=abs(p.xy-.5);if(max(e.x,e.y)>.495||p.z>1.)return 1.;vec2 t=vec2(1.1/2048.);return (texture(shade,p)+texture(shade,p+vec3(t.x,t.y*.4,0.))+texture(shade,p+vec3(-t.x*.4,t.y,0.))+texture(shade,p+vec3(-t.x,-t.y*.4,0.))+texture(shade,p+vec3(t.x*.4,-t.y,0.)))*.2;}
+${OWN}
 void main(){
   float past_=seenPast(vAt);if(past_<.01)discard;vec3 at=vAt,to=normalize(eye-at),n=normalize(vN);if(dot(n,to)<0.)n=-n;
   int k=int(floor(vWhat.x+.5));vec2 q=vWhat.yz*vWide,p=vec2(length(vec2(dFdx(q.x),dFdy(q.x))),length(vec2(dFdx(q.y),dFdy(q.y))));vec3 c=vTint,own=vec3(0.);float edge=1.-abs(dot(to,n)),rough=.5,metal=0.,high=0.;
