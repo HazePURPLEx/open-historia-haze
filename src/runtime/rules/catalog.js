@@ -1942,6 +1942,8 @@ export default {"headings":[["simulationRules","How the AI lays out its answers"
 ["a51a36466e",104,"These {list}, so somebody new holds the office. Make up a fitting name for each, in one event dated {from} whose officeChanges name them all:"],
 ["54385912c4",89,"[In space, kept by the game]"],
 ["6ce8f4a828",89,"What is built, moved or found up there is the game's to say: tell it as it stands and never change it."],
+["b0cfb2d398",89,"He is held in the prison of {people}{…}, with {left} still to serve."],
+["8c6bfacaac",89,"If one of his Actions gets him out, it happens exactly as he wrote it: give the day he is out as prisonEscape (YYYY-MM-DD). Otherwise leave prisonEscape out."],
 ["ad7b9dae7e",63,", and you are there with him"],
 ["65174b2874",105,"[Unless events in play have already changed or prevented it, it happens as it really did.]"],
 ["946811c29e",105,"NASA announces seven planets the size of Earth circling one small star, TRAPPIST-1, about forty light years away. Three of them could have water."],

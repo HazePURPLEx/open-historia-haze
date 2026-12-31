@@ -73,6 +73,9 @@
 .oh-city-spot:hover, .oh-city-spot:focus-visible { border-color: #fff; outline: none; }
 .oh-city-about { background: rgba(15, 19, 24, .95); border: 1px solid rgba(244, 241, 234, .16); border-radius: 14px; bottom: 1.2rem; max-width: 24rem; padding: 1rem 1.2rem; position: absolute; right: 1.2rem; }
 .oh-city-about .oh-space-go { margin-top: .8rem; }
+.oh-city-about .oh-city-goes { align-items: baseline; display: flex; flex-wrap: wrap; gap: .4rem .9rem; margin: 0; }
+.oh-city-stuck { border-bottom: 1px solid rgba(244, 241, 234, .16); margin-bottom: .6rem; padding-bottom: .8rem; }
+.oh-city-stuck p { margin: 0 0 .5rem; }
 /* What he looks at on show: a small card beside it. */
 .oh-city .oh-city-ware { animation: oh-city-ware .16s ease-out; background: var(--back); border: 1px solid var(--gold); border-radius: 12px; display: grid; gap: .5rem; left: 0; padding: .8rem 1rem; position: absolute; top: 0; width: min(19rem, 70vw); }
 @keyframes oh-city-ware { from { opacity: 0; } }

@@ -2,6 +2,7 @@
 // Pure. A people's list says of each place:
 //   id, kind, name     `kind`: one of kinds.js
 //   at, turn           where he stands to use it, and where he then looks (0: to -z, as everywhere); `spots`: more such points, [[x, z, turn], …], where there are several
+//   y                  how high the floor is there, where another lies over it
 //   reach              how near he has to be, in metres (2.4 if not said)
 //   open               [from, to] in hours of their day, over midnight too; left out: always
 //   says               one line about it, for the map
@@ -14,7 +15,7 @@ export const openAt = ({ open }, hour) => { if (!open) return true; const [from,
 const clock = (h) => `${String(Math.floor(h) % 24).padStart(2, "0")}:${String(Math.round((h % 1) * 60)).padStart(2, "0")}`;
 /** "Open until 05:00", "Opens at 18:00", "Always open". */
 export const hoursSaid = (one, hour) => (!one.open ? "Always open" : openAt(one, hour) ? `Open until ${clock(one.open[1])}` : `Opens at ${clock(one.open[0])}`);
-export const spotsOf = (one) => (one.spots ? one.spots.map(([x, z, turn = 0]) => ({ x, z, turn })) : [{ x: one.at[0], z: one.at[1], turn: one.turn ?? 0 }]);
+export const spotsOf = (one) => (one.spots ? one.spots.map(([x, z, turn = 0]) => ({ x, z, turn })) : [{ x: one.at[0], z: one.at[1], turn: one.turn ?? 0, ...(one.y === undefined ? {} : { y: one.y }) }]);
 
 export const createPlaces = (list) => {
   const all = list.map((one, n) => ({ ...one, n, spots: undefined, stands: spotsOf(one) })), by = new Map(all.map((one) => [one.id, one]));
