@@ -147,7 +147,7 @@ if(kind==1.){vec3 r=reflect(look,N);r.y=abs(r.y)*.9+.04;vec3 deep_=vDye*.45;if(v
     // (A ship: plates in its hull, gold that stays gold by night, and the light that comes up from the city it flies over, which goes along its belly as it passes: here a square's turquoise, there a street's pale lamps.)
     if(vStuff.w>1.9&&kind!=11.&&kind!=2.){float up_=max(0.,-N.y);
 if(kind==4.&&of_!=15.&&vLaid.z>=0.){vec2 q_=vLaid.xy*vec2(1.7,.8);q_.y+=.5*mod(floor(q_.x),2.);vec2 w_=max(fwidth(vLaid.xy)*vec2(1.7,.8),1e-4);float n_=fract(sin(dot(floor(q_),vec2(12.9898,78.233)))*43758.5),seen_=smoothstep(.55,.12,max(w_.x,w_.y));vec2 e_=min(fract(q_),1.-fract(q_));float seam_=max(1.-smoothstep(.012,.02+w_.x,e_.x),1.-smoothstep(.008,.014+w_.y,e_.y));outgoingLight*=(1.-.42*seam_*seen_)*mix(1.,.90+.18*n_,seen_);}
-float a_=texture2D(grain,vAt.xz*.0017).r,b_=texture2D(grain,vAt.zx*.0031+.3).r;vec3 city_=mix(vec3(.035,.175,.195),vec3(.185,.19,.175),smoothstep(.42,.66,a_))*(.45+1.0*smoothstep(.34,.68,b_));outgoingLight*=1.-.60*lamps*(kind==1.?.4:1.);outgoingLight+=vDye*mix(vec3(.15,.19,.19)*up_,city_*(.10+up_*up_),lamps)*(kind==1.?.3:1.);if(of_==15.)outgoingLight+=vDye*vec3(.34,.21,.09)*lamps*(.4+.6*edge);}
+float a_=texture2D(grain,vAt.xz*.0017).r,b_=texture2D(grain,vAt.zx*.0031+.3).r;vec3 city_=mix(vec3(.035,.175,.195),vec3(.15,.19,.185),smoothstep(.42,.66,a_))*(.45+1.0*smoothstep(.34,.68,b_));outgoingLight*=1.-.60*lamps*(kind==1.?.4:1.);outgoingLight+=vDye*mix(vec3(.15,.19,.19)*up_,city_*(.20+1.3*up_*up_),lamps)*(kind==1.?.3:1.);if(of_==15.)outgoingLight+=vDye*vec3(.34,.21,.09)*lamps*(.4+.6*edge);}
     outgoingLight+=glow_;`,
   });
 };
