@@ -2,7 +2,57 @@
 
 # The new worlds: who has what, and how to go on
 
-**For any Claude that takes over a piece of it, on whatever account.** State of 31 December 2026, 01:45 London time. Alpha keeps this page true whenever a stage is finished; what moves faster stands in each branch's own note, named in the table. The present game (`try/editor`, sent versions, open pull requests) is in [ALPHA.md](ALPHA.md), section 11.
+**For any Claude that takes over a piece of it, on whatever account.** State of 31 December 2026, 01:45 London time; the first chapter is of 23:50 that day and is the newest. Alpha keeps this page true whenever a stage is finished; what moves faster stands in each branch's own note, named in the table. The present game (`try/editor`, sent versions, open pull requests) is in [ALPHA.md](ALPHA.md), section 11.
+
+## Found while playing trial app 3, 31 December
+
+State of 31 December 2026, 23:50. The owner played the third trial app that evening on a PC with an RTX 3070: the game with the Liss' city in it, branch `sd66se`. Here is everything that came out of it, for whoever goes on. Short branch names stand for `claude/project-thread-…`; guides lie on the branch named, in `docs/integration/worlds/` unless another folder is given.
+
+**Being mended**
+
+| What was found | Where | State |
+|---|---|---|
+| 59 seconds behind the clouds before the Liss' city, and one stop of 1.6 seconds | `sd66se`, `liss-descent.md` | Most of it is now made during the flight. Expected on that PC: 10 to 15 seconds, a guess until it is measured there |
+| "The ground is being made ready" could hang for ever, on every world one lands on | `sd66se`, `liss-descent.md` | Built: begun on the way there, kept through a look at the map, begun again if it fails |
+| The Liss' ships stood still and could be flown through, the portal, yard and mirrors too | `worlds/liss-ships-live`, `liss-ring.md` | Built and joined into `sd66se`: fleets cruise, freighters dock and use the portal, all of it is solid |
+| Escape, or loading a game, falls back to the map of the Earth, and the player's place is not kept | No branch pushed yet | Being built: a small menu on Escape, and one stays where one was. Cause: the game never writes down that one is in space |
+| The Maw (the great creature, not the weapon of that name) popped up anywhere and vanished; the jellyfish appeared from nowhere | `worlds/creatures-from-afar`, `docs/integration/space-age/next/wonders.md` | Built, not joined: the Maw is always at one place, WR 104 V, and nowhere else; the jellyfish drift in from far off, once on a visit |
+| The twin world of Alotis 337 IV is large in the sky in flight and gone after landing; dark patches round the sun | `worlds/twin-in-the-sky`, pull request 418 | Ready, waits for Alpha's tests |
+| How to get into the seven older cities of the peoples is not plain: today only by F in the landed ship | No branch pushed yet | Follows 418, from the same thread |
+| The ship stays where it was left, however far one walks or drives | `3cnyvr`, `driving.md` | Built on the trial page: C on foot or in the rover, and a button. Not in the game |
+| The portal of the Liss can only be looked at | `sttnyp`, `liss-system.md` | Being built: one flies in and comes out at another of their worlds, Ismere first, for a small toll. The owner sees the toll before it goes in |
+
+**Done**
+
+| What | Where |
+|---|---|
+| News boxes go away by themselves and have a ✕; the map stops at the globe on other peoples' home worlds | Version 0.0.68, pull request 415 |
+| No new colony in space another people holds, no exception | Version 0.0.68, pull request 414 |
+| Vehicles and space suits black from afar, with black dots and a pale glow | Pull request 417, in `try/editor`, goes out with 0.0.69 |
+
+**Decided, to be built from Saturday 2 January**
+
+All of it is described in `new-colonies.md` on `f1265l`, in the order of its list "Next". Nothing of it is in the game.
+
+| What | State |
+|---|---|
+| How a colony grows, from forty people to twenty million | Approved |
+| The town seen from above, building with the mouse | Works in the trial; the owner tried it and it holds |
+| Roads and paths, laid by themselves to each door or drawn by the player | To be built first |
+| The looks of the buildings: today's kinds, improved, on the Fate Engine | To be built |
+| Every parked buggy can be driven | To be built, with the rover's driving from `3cnyvr` |
+| A political map for planets, the peoples' home worlds first | A draft is there. It has to follow what one sees of the planet from space |
+
+**Later**
+
+- The older peoples' cities on the ground, made like the city of the Liss.
+- Colonies for the peoples themselves.
+- Winning a region from a people, by war or by treaty. Today no player can, so the Carina Nebula, in Hurn space, is out of reach in a new game. The plan goes to the owner first.
+
+**Open questions to the owner**
+
+1. Is the Maw dangerous when one comes too close?
+2. Does it get a name of its own? A weapon is called the Maw too.
 
 ## In short
 

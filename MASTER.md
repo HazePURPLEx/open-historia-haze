@@ -153,6 +153,7 @@ Newest on top: date, from whom, to whom, what you need, in at most three lines. 
 
 ## 6. What changed
 **31 December**
+- 23:50 · What the owner found while playing the trial app with the Liss' city, who mends it and where, what is decided from 2 January, and what is open: first chapter of [WORLDS.md](WORLDS.md).
 - 23:43 · Vehicles and space suits in colonies look the same from afar as from near, without black dots and a pale glow: a fault the owner reported (417). In `try/editor`, goes out with the next version.
 - 23:24 · Version 0.0.68 is out: no new colony in another people's space, the owner's rule (414); the news boxes under the date go away by themselves and have a ✕, and the map of space stops at the globe on others' home worlds (415).
 - 22:31 · Things of all peoples: light shelves for shops. 30 things are three drawings instead of about 48, with about 8 MB of pictures instead of 145. Tried in the Fate Engine without a graphics card. `createShelf`, guide `things.md` on `items/loot-and-artifacts`, commit `27dcbb603`.
