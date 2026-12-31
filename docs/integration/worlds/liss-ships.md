@@ -37,7 +37,27 @@ Two ferries and a carrier at a time also call at the ring: each slides in beside
 - Low, medium and maximum looked at in pictures. Every ship's path was measured for jerks: a line of `lineOf` is straight for 8 metres at a time, so `ships.js` makes a true curve of it.
 - Not measured: pictures a second on a real card. Not looked at: Windows, a phone, the city from the air.
 
+## Under water (2026-12-31, second round)
+
+**State: finished, being judged; not yet joined into the city.** It replaces the old `shuttle` that swam under the streets.
+
+| Kind | What it is | How it swims |
+| --- | --- | --- |
+| `minnow` | 8 m, one or two people, a lit cabin, fins and a tail | shoals of up to four, 4 m under the surface, along the canal's side |
+| `turtle` | 22 m, a round family boat under a vault of coloured panes, four flippers | alone, 10 m down, from the south west round the arrival square |
+| `whale` | 66 m, the bus, two lit decks and a broad fluke | about 17 m down, close to the ground, under the port and west |
+
+- `kitSwim.js`: the shapes. `SWIMS_` in `worlds/liss-city.js`: the lanes, flown by `ships.js` with `swims: true`.
+- `look.js`: `swum()` beats the tail and moves the fins. It needs the craft's length, which stands in the row's ninth number as 1 and a thousandth of it. Under water a ship gets light from above instead of the city's light from below.
+- The soft light in the water round each is the same ribbon as the trails of the ships in the air (`trail`, drawn differently for what swims). No further draw.
+- Depths are chosen so that no two kinds can touch: keep them apart when changing sizes.
+- Counted at maximum, two views from the arrival square, by night: 672 things drawn (was 668) and 4.09 million triangles (was 4.14); 627 (was 607) and 3.71 (was 3.70).
+- Not looked at: low graphics, a real card, a phone, from under water.
+
+**Found, not mended, and there before:** from `[-53, 2.1, 14]` towards `[-140, -48, 40]` by night the towers' reflections on the sea vanish with the fifth picture drawn, on medium and maximum. A state of the city before this work (8fe9ce48b) does the same.
+
 ## Next
 
 1. Measure on the owner's PC; it must stay over 90 at maximum.
-2. The old `shuttle` still swims under water; `liner` still lies in the harbour. Everything else of the old ships can go.
+2. The old `shuttle` is no longer used in this city; `liner` still lies in the harbour. Look whether another world uses `shuttle` before taking it out.
+3. Join the craft under water once they are judged good.
