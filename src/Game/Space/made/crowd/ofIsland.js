@@ -61,7 +61,7 @@ function* placing({ kept = null, ...of }) {
   const { land, clear } = of, sea = land.sea ?? 0, known = new Map(), ROOMS = [0.08, 0.2, 0.3, 0.45, 0.9], net = kept?.mark === markOf(of) ? kept : yield* netting(of);
   /** How much room there is round about a point, in steps, asked for each quarter of a metre once. */
   const roomAt = (x, z) => { const i = Math.round(x * 4), j = Math.round(z * 4), key = i * 65536 + j; let got = known.get(key); if (got === undefined) { const a = i / 4, b = j / 4, y = Math.max(land.height(a, b), land.tread(a, b, 1e9)); got = 0; if (y > sea + 0.05) for (const r of ROOMS) { const to = clear(a, b, r, y); if (to.tight || Math.abs(to.x - a) + Math.abs(to.z - b) > 0.06) break; got = r; } known.set(key, got); } return got; };
-  return yield* placed({ ...net, open: (x, z, room) => roomAt(x, z) >= Math.min(0.9, room) });
+  const place = yield* placed({ ...net, open: (x, z, room) => roomAt(x, z) >= Math.min(0.9, room) }); place.winds = true; return place;
 }
 export const placeOfIsland = (of) => { const work = placing(of); for (;;) { const { done, value } = work.next(); if (done) return value; } };
 /** The same a little at a time, so that no picture has to wait for it. `each`: milliseconds at a time. */
