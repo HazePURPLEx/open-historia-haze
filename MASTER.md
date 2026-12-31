@@ -158,7 +158,7 @@ Newest on top: date, from whom, to whom, what you need, in at most three lines. 
   - Boats of the Liss: drive one in the city or from any of the eleven islands across the sea. `7aoq9a`.
   - The ring round their world: solid, with sleeping cannons. `vqimf0`.
   - Their star system: a warp portal, and Ismere, a town under glass. `sttnyp`.
-  - Laser weapons of their warships: draft 403. Gold signs on the map of space: draft 401. Ship traffic at nine home worlds: draft 402. All three wait for the owner's look.
+  - Laser weapons of their warships: 403. Gold signs on the map of space: 401. Ship traffic at nine home worlds: draft 402. The first two are joined since 15:42.
   - New colonies on foot: a plan and a small trial. `f1265l`, waits for the owner's choice.
   - Weapons on foot are begun. `weapons/on-foot`.
 - 05:48 · Things of all twelve peoples: 720 on the list and in 3D (60 each: artifacts, loot, trade goods, explorer's things), 128 MB. Not in the game, never seen on a real graphics card; the owner has only seen the first three. What shops, worlds, law and markets will be asked for: `docs/integration/items/things.md`, on `items/loot-and-artifacts`.
