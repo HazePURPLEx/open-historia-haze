@@ -55,9 +55,9 @@ At maximum, 1920 x 1080, each at the heaviest of the places one goes to there. "
 
 | Place | Pieces, usual / most | Million triangles, usual / most |
 |---|---|---|
-| City, market, 500 people | 154 | 3.99 (was 246 pieces, 5.63) |
-| City, shoot-out, 500 people | 168 | 4.22 (was 250, 5.51) |
-| City, canal street, 500 people | 209 | 3.51 (was 4.30) |
+| City, market, 500 people | 140 | 3.23 (was 246 pieces, 5.63) |
+| City, shoot-out, 500 people | 192 | 4.60 (was 250, 5.51) |
+| City, canal street, 500 people | 219 | 3.73 (was 4.30) |
 | Velisse | 160 / 193 | 2.75 / 4.81 |
 | Drowned Council | 241 / 277 | 2.53 / 3.20 |
 | Ismere | 160 / 200 | 2.45 / 3.97 |
@@ -75,6 +75,7 @@ At maximum, 1920 x 1080, each at the heaviest of the places one goes to there. "
 | Added by the city's animals | 8 | 0.28 |
 | Added by a boat close by | none (they are in the heap) | 0.02 |
 
+- The city as it is with the work of all threads up to 08:00. The lighter insides alone, with everything else the same: market 154 pieces and 3.99 million, shoot-out 168 and 4.22, canal street 209 and 3.51.
 - What had made the city heavier again: the insides of the three great shops and the homes (`inside/`, a quarter to half a million triangles each) were drawn in full as far as 130 to 155 m, also from behind and beside; so were the weapons on show, in the water's mirror too. Now each is drawn only where the picture has it and only from before its front (`inside/seen.js`), and plainer the farther off: never more than about a point of the screen (`inside/plainRoom.js`, worked out beside the page while it loads). Before and after can't be told apart by eye: at five places at most 0.6 % of the dots differ at all visibly, all of them along edges.
 - Open water over deep ground is drawn as one square on the islands too: 15 to 25 pieces less, the same dot for dot.
 - `parts.mjs` counts at a player's size now, without drawing: how plain a part is depends on how many points high the picture is. A small picture says too little.
