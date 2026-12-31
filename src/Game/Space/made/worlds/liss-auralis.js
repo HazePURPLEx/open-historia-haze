@@ -1,6 +1,7 @@
 /*! Open Historia — made worlds: Auralis, the lighthouse town of the Liss © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Alone in deep water: a round harbour open to the south, white cottages on the slopes round it, over them the great light. One lands at the end of the jetty and has all of it before him. Metres, x east, z south, the sea at 0.
 import { placeOf } from "../planet/liss.js";
+import { guardsOf } from "../planet/guard.js";
 import { hash } from "../noise.js";
 import { createWaysOver } from "../isleWays.js";
 import { hoursOf } from "../lissHours.js";
@@ -58,7 +59,7 @@ for (const [shape, r, a, turn] of [["crates", R + 1.5, -1.95, 0.3], ["barrel", R
 for (let k = 0; k < 46; k += 1) { const h = (q) => hash(k, q, SEED), [x, , z, turn] = up.line[2 + Math.floor(h(1) * (up.line.length - 6))], s = h(2) < 0.5 ? -1 : 1, o = 1.9 + 1.4 * h(3), p = [x + Math.cos(turn) * s * o, z + Math.sin(turn) * s * o]; if (Math.hypot(p[0] - COURT[0], p[1] - COURT[1]) > 7) put(`agave${k % 2}`, p, h(4) * 6, { size: 0.45 + 0.5 * h(5) }); }
 
 export default {
-  ...home, name: "Auralis", wildlife: AURALIS, ...ground, kit: "isles", towns: null, finds, treads,
+  ...home, name: "Auralis", wildlife: AURALIS, ...ground, kit: "auralis", towns: null, finds: [...finds, ...guardsOf("auralis")], treads,
   ...hoursOf({ way: 318, moon: [38, 196] }), lights: { all: lights, over: [-70, -72, 80, 190] },
   start: { x: LANDING[0], z: LANDING[1] - 1, turn: 0 },
   sea: { at: 0, colour: "#1c8f9a", drink: [0.19, 0.036, 0.024], foam: "#ffffff", ledge: 1 },
@@ -72,8 +73,8 @@ export default {
     { colours: ["#c8b795", "#f2e8cf"], steep: [0.20, 0.36], bands: 2.4 },
   ],
   grows: [
-    { net: "tall", shape: "palm", kinds: 2, every: 9, above: [1.3, 30], level: 0.7, patch: [44, 0.34, 0.54], size: [0.8, 1.35], clear: 2.4 },
-    { net: "tall", shape: "crown", kinds: 2, every: 11, above: [4.5, 60], level: 0.9, patch: [52, 0.46, 0.62], size: [0.5, 0.95], clear: 5 },
+    { net: "tall", shape: "sunstair", kinds: 2, every: 9, above: [1.3, 30], level: 0.7, patch: [44, 0.34, 0.54], size: [0.75, 1.2], clear: 3.2 },
+    { net: "tall", shape: "sundish", kinds: 2, every: 11, above: [4.5, 60], level: 0.9, patch: [52, 0.46, 0.62], size: [0.5, 0.95], clear: 5 },
     { net: "tall", shape: "rock", kinds: 2, every: 26, above: [-3, 20], size: [0.5, 1.9], sink: 0.35, tints: ["#d8cfb8", "#c4bca4"], chance: 0.34, clear: 3 },
     { net: "mid", shape: "bush", every: 4.5, above: [1.5, 60], level: 1.0, patch: [26, 0.36, 0.56], size: [0.5, 1.3], clear: 1.2 },
     { net: "mid", shape: "fern", every: 4, above: [1.5, 60], level: 0.9, patch: [22, 0.42, 0.58], size: [0.6, 1.2], clear: 0.7 },

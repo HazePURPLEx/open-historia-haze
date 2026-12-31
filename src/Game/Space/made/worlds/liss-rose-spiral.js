@@ -1,10 +1,11 @@
 /*! Open Historia — made worlds: the Rose Spiral, a reef of pink coral that one sees from space © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// Two arms of coral wind inwards through turquoise shallows, their backs just out of the water. One comes down on a small cay with palms, and walks along an arm, among corals as tall as trees and under the jaw of something that hunted here, to the pool in the middle where the Rose stands.
+// Two arms of coral wind inwards through turquoise shallows, their backs just out of the water. One comes down on a small cay with trees like open shells, and walks along an arm, among corals as tall as trees and under the jaw of something that hunted here, to the pool in the middle where the Rose stands.
 // Planet, place 172 E, 33 S: planet/liss.js. The reef: landSpiral.js; the corals: kitCoral.js. North is -z.
 import { duskOf } from "../dusk.js";
 import { createLand } from "../land.js";
 import { alongArm, WOUND } from "../landSpiral.js";
 import { hash } from "../noise.js";
+import { SPIRAL } from "../wildlife/islands.js";
 
 const WIND = 120, SEED = 977, DEG = 180 / Math.PI;
 export const REEF = { shape: "spiral", at: [0, 0], wide: 190, way: 2.05, ring: 17, pool: 11, top: 0.8 };
@@ -34,7 +35,7 @@ const world = {
   ],
   dyes: { leaf: ["#23441f", "#648a3c"], grass: ["#4a6426", "#9ab054"], flower: ["#fff1e0", "#f2a0a8", "#f2c14a"], weed: ["#7a3a4c", "#c87a86"], reef: ["#8a4a54", "#d08a86"], fan: ["#c04a68", "#f0a0a4", "#ffe0d4"] },
   grows: [
-    { net: "tall", shape: "coco", kinds: 3, every: 5.6, above: [1.6, 6], level: 0.6, size: [0.6, 0.95], chance: 0.5, clear: 2 },
+    { net: "tall", shape: "rosefan", kinds: 3, every: 5.6, above: [1.6, 6], level: 0.6, size: [0.7, 1.1], chance: 0.5, clear: 2.4 },
     { net: "tall", shape: "arbour", kinds: 3, every: 11.5, above: [-1.1, 1.7], where: [1, "arm"], size: [0.55, 1.15], sink: 0.08, chance: 0.62, not: [1, "middle"], tints: ["#ffffff", "#f6e4dc", "#e8d2d8", "#fff0e2", "#d8c4bc"] },
     { net: "mid", shape: "antler", kinds: 3, every: 2.7, above: [-1.9, 1.5], where: [1, "arm"], patch: [13, 0.34, 0.52], size: [0.55, 1.35], not: [1, "middle"], tints: ["#ffffff", "#f6e4dc", "#e8d2d8", "#fff0e2", "#d8c4bc"] },
     { net: "mid", shape: "posy", kinds: 3, every: 2.1, above: [-1.9, 1.6], where: [1, "arm"], patch: [11, 0.32, 0.50], size: [0.35, 1.05], not: [1, "middle"], tints: ["#ffffff", "#f6e4dc", "#e8d2d8", "#fff0e2", "#d8c4bc"] },
@@ -56,6 +57,7 @@ const land = createLand(world), FLOOR = land.height(...LANDING) + 0.14, jaw = at
 export const JAW = jaw.at;
 export default {
   ...world, treads: [{ at: LANDING, r: 4.9, y: FLOOR }],
+  wildlife: SPIRAL,
   finds: [{ shape: "landing", at: LANDING, y: FLOOR, turn: 40 }, { shape: "post", at: LANDING, size: 0.01, flat: 6.2 }, { shape: "lamppost", at: [LANDING[0] + OUT[1] * 5.4 + OUT[0] * 2, LANDING[1] - OUT[0] * 5.4 + OUT[1] * 2], turn: 120 },
     { shape: "rose", at: ROSE, y: -1.7, size: 8.6, tall: 1.05 }, { shape: "jaw", ...jaw, y: 0.7 }, ...[0.08, 0.30, 0.46].map((t, k) => { const one = at(Math.round(ARM.length * t) + 1, k % 2 ? 2.2 : -2.2); return { shape: `sign${k % 2}`, at: one.at, turn: one.turn + 90 }; }),
     ...Array.from({ length: 7 }, (_, k) => { const a = TURNS - 0.35 - k * 0.42; return { shape: "bowl", at: [Math.cos(a) * 14.2, Math.sin(a) * 14.2], turn: k * 40, size: 0.9 }; }), { shape: "chest1", at: at(Math.round(ARM.length * 0.52) + 2, 2.6).at, turn: 20 }],

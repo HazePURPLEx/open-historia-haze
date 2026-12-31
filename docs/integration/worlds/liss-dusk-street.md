@@ -77,14 +77,22 @@ Shell shops (`shelljewels`, `shellfood`, `shellvases`), planted beds (`strip0` t
 
 ## In the city now
 
-- **Clothes:** `crowd-liss.bin` holds the city's 24 dressed looks, the five finished models and the street's 16 in flowing clothes (29 MB, was 21). `node joinPeople.mjs <crowd without them> street/liss/people.bin <out>` joins two such files with the same movements; those of the street have 100 more to their number. `robes` in `crowd/peoples/liss.js` says who that is, how they walk and what they do instead of what would tear a long skirt; `who` how often each is seen (about 6 of 10). The same 16 faces also go about in the city's clothes. To give somebody these clothes elsewhere: `robed({ drawn, name, nth })` from `street/clothes.js` as `dressed`, or `node bakePeople.mjs` for light doubles.
+- **Clothes:** `crowd-liss.bin` holds the city's 24 dressed looks, the five finished models and the street's 16 in flowing clothes (24 MB, packed with gzip; `readPack` opens packed and unpacked files). `node joinPeople.mjs <crowd without them> street/liss/people.bin <out>` joins two such files with the same movements; those of the street have 100 more to their number. `robes` in `crowd/peoples/liss.js` says who that is, how they walk and what they do instead of what would tear a long skirt; `who` how often each is seen (about 6 of 10). The same 16 faces also go about in the city's clothes. To give somebody these clothes elsewhere: `robed({ drawn, name, nth })` from `street/clothes.js` as `dressed`, or `node bakePeople.mjs` for light doubles.
 - **West bank of the canal street:** two walks, by the shops and by the bed, and between them, 34 m west of the middle of the water, `isle` (a round bed with a lamp) and `cafe` (a table for three under a roof like a shell). `ISLES` in `worlds/liss-city.js` says where; they keep away from bridges, the market's way and the teleporters. A keeper stands behind each shell shop, and two can stand before it.
 - **Cost, maximum, 1504 x 856, the same view without people:** 6.95 million triangles before the beds, tables and new leaves, 7.52 after; 124 and 128 pieces. With 750 people 9.0 to 9.4 million in 157 to 171 pieces. Not measured on a graphics card.
 - **Fades:** what has its own light changes its fineness over the last 6 % of a distance (`look.js`, `in_`), else dots show in the leaves.
 
+## People close by, and whoever sits
+
+- **A fifth fineness** (`CLOSE` in `crowd/figures.js`, 3.6 m): 17,000 triangles and 7,000 of hair, with a picture of 1024 x 1024 dots. `LEVELS` in `bakePeople.mjs`: each pair is a shape of its own, each single number one skin. Looks with four finenesses go on as before; looks with as many finenesses and the same size of picture are drawn together.
+- **Skirts on a bench:** the clothes are put together anew when somebody sits, and the dress came back under the skirt. `cut` and `covered` in `street/clothes.js` therefore hang on `setIndex` itself. The doubles keep corners where the cloth goes over from one bone to the next (`limbs` in `crowd/bake.js`), else a lap breaks into boards.
+- **To make them anew:** `bakePeople.mjs <folder> <numbers>` (about a minute each; three at once), `<folder> moves`, `crowd/pack.mjs`, `joinPeople.mjs`.
+- **Towers and ships:** `ledge`, `tower`, `craft` in `street.py`. With them the page draws 3.6 million triangles at its start (3.4 before).
+
 ## NEXT
 
-1. The city's paving is large and dull beside the street's: smaller stones, and lamps that mirror in them as streaks.
-2. The same on the east bank and the squares; boats on the canal; a bow of a bridge like the street's.
-3. Light doubles show corners and torn cloth within two or three metres: more whole models, or finer doubles for the nearest.
-4. The street itself: the other bank's paving, its bare end behind the start, towers and ships (the plainest part of the picture), a second light for the day.
+1. The number of pictures a second on a real graphics card, at maximum: not measured. The larger pictures of the people should take about 90 MB there (worked out, not measured).
+2. A choice that is open: the clothes in the city as they are, or everybody in the flowing ones (`who` in `crowd/peoples/liss.js`: 0.7 becomes 0).
+3. More kinds of flowing clothes: other lengths and layers. All have one cut now.
+4. The east bank and the squares; boats on the canal; a bow of a bridge like the street's.
+5. The street itself: the other bank's paving, its bare end behind the start, a second light for the day.

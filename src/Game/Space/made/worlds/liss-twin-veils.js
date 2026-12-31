@@ -8,6 +8,7 @@ import { createLand } from "../land.js";
 import { trailAt } from "../landPeaks.js";
 import { fallAt, shoreAt } from "../landVeils.js";
 import { hash } from "../noise.js";
+import { FALLS } from "../wildlife/islands.js";
 
 const WIND = 70, SEED = 811, LAGOON = { at: [44, -352], wide: 66, long: 1.18, turn: 0.3, deep: 5 };
 export const ISLE = { shape: "veils", at: [10, -345], wide: 262, long: 1.16, turn: 0.2, rough: 0.62, high: 50, top: 34, beach: 15, shelf: [80, 3.2], bays: [[1.62, 0.34, 0.16], [-0.3, 0.3, 0.12]], lagoon: LAGOON, shore: 5.2, shores: [[1.75, 0.75, 24], [2.95, 0.4, 13]],
@@ -35,8 +36,8 @@ const world = {
   ],
   dyes: { leaf: ["#1f3f1f", "#5a8038"], grass: ["#33501f", "#7a9446"], flower: ["#e25a78", "#fff1d8", "#f0a83c"], weed: ["#2a6a4c", "#6fa070"], reef: ["#8a7a5c", "#c0ae84"], fan: ["#c0506a", "#e8a0a0", "#ffe0c8"] },
   grows: [
-    { net: "tall", shape: "coco", kinds: 3, every: 7.5, above: [1.5, 9], level: 0.6, patch: [40, 0.36, 0.52], size: [0.8, 1.2], clear: 2 },
-    { net: "tall", shape: "giant", kinds: 3, every: 8.6, above: [3.2, 125], level: 1.1, patch: [90, 0.28, 0.42], size: [0.6, 1.25], clear: 3, not: [1, "gorge"] },
+    { net: "tall", shape: "mistveil", kinds: 2, every: 7.5, above: [1.5, 9], level: 0.6, patch: [40, 0.36, 0.52], size: [0.8, 1.2], clear: 3.4 },
+    { net: "tall", shape: "mistloft", kinds: 3, every: 8.6, above: [3.2, 125], level: 1.1, patch: [90, 0.28, 0.42], size: [0.6, 1.25], clear: 3, not: [1, "gorge"] },
     { net: "tall", shape: "drape", kinds: 2, every: 4.6, above: [5, 100], steep: 1.2, patch: [34, 0.36, 0.50], size: [0.9, 2.4] },
     { net: "tall", shape: "group", kinds: 3, every: 13, above: [-3.5, 60], level: 1.1, patch: [38, 0.46, 0.60], size: [0.7, 2.8], sink: 0.1, tints: ["#7d7a68", "#96927e", "#5d6048"], chance: 0.7 },
     { net: "mid", shape: "thicket", kinds: 3, every: 4.0, above: [1.8, 110], level: 0.95, patch: [50, 0.34, 0.46], size: [0.65, 1.35], sink: 0.12 },
@@ -64,6 +65,7 @@ const LEFT_ = [{ shape: "awning", at: CAMP, turn: 20, flat: 4 }, { shape: "chest
 void SPOT; void hash; void trailAt;
 export default {
   ...world, land: SHAPED, treads: [{ at: LANDING, r: 4.9, y: FLOOR }], ground: [...world.ground, { skin: "gravel", colours: ["#4e4230", "#6f5f44"], where: [3, "trail"], above: [1.4, 2.6], much: 0.85 }], finds: [...falls, ...brooks, ...PORT, ...LEFT_],
+  wildlife: FALLS,
   trails: [{ shape: "tread", kinds: 3, every: 1.0, loose: 0.22, sink: 0.08, bend: 0.8, along: [[-28, -204.5], [-44, -210], [-60, -224]] }],
   lights: { over: [-130, -430, 140, -180], all: [...LAMPS.map(([x, z]) => [x, 1.5, z, "#ffb45e", 2.6]), [...GATE.slice(0, 1), 3.6, GATE[1], "#ffd9a4", 1.5]] },
   start: { x: LANDING[0], z: LANDING[1] + 1.5, turn: -0.9 },

@@ -5,6 +5,7 @@ import { placeOf } from "../planet/liss.js";
 import { duskOf } from "../dusk.js";
 import { createLand } from "../land.js";
 import { fireAt, firesEnd, onFire, trailAt } from "../landPeaks.js";
+import { VAELOR } from "../wildlife/islands.js";
 
 const PEAK = [0, -590], WIND = 64;
 const FIRE = { shape: "fire", at: PEAK, wide: 610, high: 350, mouth: 78, sunk: 44, rough: 0.30, furrows: 0, deep: 46, shelf: [80, 3.0], bays: [[1.56, 0.20, 0.13], [0.2, 0.16, 0.10], [3.6, 0.2, 0.12]], cliffs: [[0.86, 0.30, 26], [2.62, 0.42, 34], [-1.2, 0.6, 30]], small: [[1.02, 372, 74, 46], [2.75, 420, 58, 34], [-0.95, 330, 80, 50]],
@@ -16,7 +17,7 @@ const world = {
   name: "Vaelor's Heart", seed: 733, base: -30, even: true, kit: "lissWild", skins: ["sand", "grass", "rock", "gravel"],
   sea: { at: 0, colour: "#17626e", drink: [0.20, 0.060, 0.050], foam: "#ffffff" },
   own: { look: "flowing", of: 1, drift: "#77706b", blows: [WIND, 0.10] },
-  sky: { docks: { at: placeOf("vaelors-heart").at }, top: "#2a68ad", rim: "#c2d5da", warm: "#ffd9a4", far: 6400, deep: 620, light: { colour: "#ffe2c0", strong: 5.0, from: [24, 262] }, suns: [{ from: [24, 262], colour: "#8fc4ff", wide: 0.030 }, { from: [20, 270], colour: "#a6ffc4", wide: 0.024 }], shade: ["#b2c9de", "#8a7a6a", 1.12], clouds: { many: 16 }, film: { bright: 0.86 } },
+  sky: { docks: { at: placeOf("vaelors-heart").at }, top: "#2a68ad", rim: "#c2d5da", warm: "#ffd9a4", far: 6400, deep: 620, light: { colour: "#ffe2c0", strong: 5.0, from: [24, 262] }, suns: [{ from: [24, 262], colour: "#8fc4ff", wide: 0.030 }, { from: [20, 270], colour: "#a6ffc4", wide: 0.024 }], shade: ["#bcd2e2", "#a08f78", 1.75], clouds: { many: 16 }, film: { bright: 0.86 } },
   dusk: { ...duskOf({ way: 246, far: 6200, deep: 460, sea: { colour: "#0b5a68" }, film: { bright: 1.34, shine: 0.22 } }), shade: ["#8f9cc0", "#7a6250", 1.15] },
   land: [
     { shape: "rolling", high: 5, wide: 260 },
@@ -37,9 +38,9 @@ const world = {
   ],
   dyes: { leaf: ["#223c1e", "#5f7d38"], grass: ["#4c5c2c", "#98a058"], bark: ["#4a3c32", "#7d6a56"], fan: ["#8f3a30", "#c86a48", "#e8b088"], accent: ["#d98a42"], flower: ["#d9543f", "#efc9a0", "#e0a13f"], weed: ["#27594a", "#5f9a6a"], reef: ["#5a4a48", "#8f7a70"], crystal: ["#7a1f10", "#ffb070"] },
   grows: [
-    { net: "tall", shape: "coco", kinds: 3, every: 8, above: [2.4, 30], level: 0.55, patch: [90, 0.40, 0.56], size: [0.8, 1.2], clear: 2 },
-    { net: "tall", shape: "giant", kinds: 3, every: 12, above: [6, 84], level: 0.85, patch: [110, 0.42, 0.56], size: [0.6, 1.1], clear: 3 },
-    { net: "tall", shape: "snag", kinds: 2, every: 17, above: [30, 130], level: 0.75, patch: [100, 0.46, 0.60], size: [0.7, 1.25], chance: 0.7 },
+    { net: "tall", shape: "emberfan", kinds: 2, every: 8, above: [2.4, 30], level: 0.55, patch: [90, 0.40, 0.56], size: [0.8, 1.2], clear: 2 },
+    { net: "tall", shape: "emberloft", kinds: 3, every: 12, above: [6, 84], level: 0.85, patch: [110, 0.42, 0.56], size: [0.6, 1.1], clear: 3 },
+    { net: "tall", shape: "emberhorn", kinds: 2, every: 17, above: [30, 130], level: 0.75, patch: [100, 0.46, 0.60], size: [0.7, 1.25], chance: 0.7 },
     { net: "tall", shape: "crag", kinds: 3, every: 21, above: [-8, 220], level: 0.95, patch: [130, 0.44, 0.60], size: [0.7, 4.2], sink: 0.32, tints: ["#3a3230", "#4c423d", "#2c2624"], chance: 0.62 },
     { net: "tall", shape: "group", kinds: 3, every: 11, above: [-3, 250], level: 0.95, patch: [48, 0.44, 0.58], size: [0.7, 3.4], sink: 0.08, tints: ["#3d3532", "#564b45", "#2a2422", "#4a3a33"], chance: 0.8 },
     { net: "mid", shape: "thicket", kinds: 3, every: 4.2, above: [2.5, 90], level: 0.8, patch: [70, 0.42, 0.52], size: [0.65, 1.3], sink: 0.12 },
@@ -78,6 +79,7 @@ const HOT = [{ shape: "post", at: PEAK, size: FIRE.mouth * 0.66 }]; for (const [
 for (let k = 0; k < 96; k += 1) { const a = (k / 96) * Math.PI * 2, at = (r) => [PEAK[0] + Math.cos(a) * r, PEAK[1] + Math.sin(a) * r]; let best = 0, top = -1; for (let r = 50; r < 104; r += 1) { const y = land.height(...at(r)); if (y > top) { top = y; best = r; } } const [px, pz] = at(58), near = Math.hypot(px - TERRACE.at[0], pz - TERRACE.at[1]) < 6.5; HOT.push({ shape: "post", at: at(near ? 48.6 : best - 3.6), size: 2.7, tall: 12 }); }
 export default {
   ...world, land: SHAPED, treads: TREADS, trails: STONES, ground: [...world.ground, { skin: "gravel", colours: ["#2e2724", "#4d433d"], where: [3, "plate"] }, { skin: "sand", colours: ["#4a413c", "#5f544d"], where: [4, "trail"], much: 0.8 }, { skin: "sand", colours: ["#4a413c", "#5f544d"], where: [5, "trail"], much: 0.8 }], finds: [...spat, ...heat.filter(({ at, size }) => Math.min(trailAt(...at, WAY).off, trailAt(...at, SIDE).off) > 1.8 + size * 0.45), ...COAST, ...PORT, ...BRINK, ...HOT],
+  wildlife: VAELOR,
   lights: { over: [-40, -110, 50, -20], all: [[1.4, 3.6, -66.2, "#ffd9a4", 1.5], [12.6, 3.6, -75.8, "#ffd9a4", 1.5], [HUT[0] - 0.6, 2.4, HUT[1], "#ffbf78", 2.4]] },
   start: { x: LANDING[0], z: LANDING[1] + 1.5, turn: -0.35 },
   plumes: [{ at: PEAK, y: 238, high: 230, wide: 58, lean: 0.35, up: 0.026, colour: "#a2a4a8", glow: 1.5 }, { at: PEAK, y: 330, high: 640, wide: 200, lean: 0.75, up: 0.010, colour: "#a4a7ab", glow: 0.3 }, ...firesEnd(FIRE, SEED, land.height).map((at, n) => ({ at, y: 0, high: 90 - 14 * (n % 2), wide: 26, lean: 0.8, up: 0.045, colour: "#d3d6da", glow: 0.3 })), ...spat.map(({ at, size }) => ({ at, y: land.height(...at) + size * 0.8, high: 16, wide: 2.6, lean: 0.6, up: 0.09, colour: "#6a5a50", glow: 1.1 }))],

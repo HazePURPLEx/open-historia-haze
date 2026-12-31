@@ -2,7 +2,7 @@
 // Pure: a world's description in (worlds.js), heights and colours out. The same sums run in the page and in the worker. Metres, x east and z south.
 import { createCity } from "./city.js";
 import { clamp, cloudy, hash, mix, ridged, rgb, soft, step } from "./noise.js";
-import { createTreads, ISLE_LAND } from "./landIsles.js";
+import { createTreads, ISLE_LAND, ISLE_WHERE } from "./landIsles.js";
 import { PEAK_LAND, PEAK_WHERE, trailAt } from "./landPeaks.js";
 import { HOLLOW_LAND, HOLLOW_WHERE } from "./landHollow.js";
 import { SPIRAL_LAND, SPIRAL_WHERE } from "./landSpiral.js";
@@ -20,7 +20,7 @@ const each = (x, z, { every, wide, chance = 1, rough = 0 }, seed, tell, most = 1
 };
 /** How deep inside a crack a place is: 0 outside, 1 on its floor. */
 const crackAt = (x, z, { from: [ax, az], to: [bx, bz], wide }, seed) => { const dx = bx - ax, dz = bz - az, l = Math.hypot(dx, dz), u = ((x - ax) * dx + (z - az) * dz) / l; if (u < 0 || u > l) return 0; const v = ((z - az) * dx - (x - ax) * dz) / l; if (Math.abs(v) > wide * 6) return 0; const bend = (soft(u / (wide * 6), 1.5, seed) - 0.5) * wide * 7 + (soft(u / (wide * 1.3), 4.5, seed) - 0.5) * wide * 1.6, half = wide * 0.5 * Math.sin((Math.PI * u) / l) ** 0.5 * (0.7 + 0.7 * soft(u / (wide * 2), 8.5, seed)); return half < 0.3 ? 0 : step(half, half * 0.45, Math.abs(v - bend)); };
-const WHERE = { ...WILD_WHERE, ...PEAK_WHERE, ...VEIL_WHERE, ...SPIRAL_WHERE, ...HOLLOW_WHERE };
+const WHERE = { ...ISLE_WHERE, ...WILD_WHERE, ...PEAK_WHERE, ...VEIL_WHERE, ...SPIRAL_WHERE, ...HOLLOW_WHERE };
 /** What land can be shaped with. Each takes how high the land lies so far and gives it back changed. */
 export const SHAPES = {
   /** Soft ups and downs. */
@@ -31,6 +31,8 @@ export const SHAPES = {
   islands: (x, z, h, it, seed, { sea }) => { let top = h; each(x, z, { rough: 0.5, ...it }, seed, (d, luck, r) => { if (d > 1.5) return; const high = mix(it.high[0], it.high[1], luck * luck), shore = d < 0.86 ? mix(1.6, 0.25, step(0.62, 0.86, d)) : mix(0.25, h - sea, step(0.86, 1.5, d)), hills = d < 0.8 ? high * step(0.82, 0.12, d) * (0.35 + 0.95 * ridged(x / (r * 0.7), z / (r * 0.7), seed + 7, 4)) : 0; top = Math.max(top, sea + shore + hills); }); return top; },
   /** Tall rocks with steep sides and round heads. */
   stacks: (x, z, h, it, seed) => { let top = h; const where = step(0.42, 0.62, soft(x / (it.every * 5), z / (it.every * 5), seed + 8)); if (where <= 0) return h; each(x, z, { rough: 0.45, ...it }, seed, (d, luck) => { if (d > 1.25) return; const high = mix(it.high[0], it.high[1], luck) * where, side = 0.24 * step(1.2, 0.9, d) + 0.76 * step(0.98, 0.74, d), head = 1 - 0.26 * clamp(d) ** 2; top = Math.max(top, h + high * side * head * (0.9 + 0.2 * soft(x / 9, z / 9, seed + 11))); }); return top; },
+  /** Deep water kept open along a winding way from north to south: `half` as wide, `edge` until all is as it was, `deep`: how high its bed lies at the most; it winds `bend` metres to either side, once in 6.28 times `long`. */
+  seaway: (x, z, h, { half, edge, deep, bend, long }) => { const off = Math.abs(x - bend * Math.sin(z / long)); return off > half + edge ? h : mix(Math.min(h, deep), h, step(half, half + edge, off)); },
   /** Table mountains with ledges. */
   mesas: (x, z, h, it, seed) => { const v = cloudy(x / it.wide, z / it.wide, seed, 4), ledges = it.ledges || 3; let up = 0; for (let n = 0; n < ledges; n += 1) up += step(it.from + n * 0.035, it.from + 0.014 + n * 0.035, v + 0.012 * soft(x / 14, z / 14, seed + 2)) / ledges; return h + up * it.high; },
   /** One long crack, jagged: `from` and `to` [x, z], how `wide` and `deep`. */

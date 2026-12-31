@@ -8,7 +8,8 @@ import { fitted } from "../look.js";
 
 export const ROW = 12;
 // How far off each fineness ends, in metres, for somebody of a man's height on a screen of 1,080 lines; beyond the last there is nobody.
-export const FAR = [13, 32, 85, 420], SHADE = 75, BLEND = 0.3;
+// (`CLOSE`: who has a fifth, for a talk face to face.)
+export const FAR = [13, 32, 85, 420], CLOSE = 3.6, SHADE = 75, BLEND = 0.3;
 const HEAD = `attribute vec4 aAt,aHow,aRows,bone,much;attribute float heady;uniform sampler2D moves;uniform vec2 movesIn;uniform vec3 neck;uniform float chest;
 vec4 bone_(float n,float r,float y){return textureLod(moves,vec2((n*3.+r+.5)*movesIn.x,(y+.5)*movesIn.y),0.);}
 void line_(float n,out vec4 X,out vec4 Y,out vec4 Z){X=bone_(n,0.,aRows.x);Y=bone_(n,1.,aRows.x);Z=bone_(n,2.,aRows.x);if(aRows.z>.004){X=mix(X,bone_(n,0.,aRows.y),aRows.z);Y=mix(Y,bone_(n,1.,aRows.y),aRows.z);Z=mix(Z,bone_(n,2.,aRows.y),aRows.z);}}
@@ -47,11 +48,12 @@ const skinOf = (all, look, bones) => {
   m.customProgramCacheKey = () => `crowd-${bones}`; fitted(m, all); return m;
 };
 const shadeOf = (all, look, batched = false) => {
+  // (By evening and by night the light in the sky is low and weak, and lamps light the ground from all sides: shadows are half as long then, light, and gone where the head would be.)
   // (In one go: three.js draws a clear thing with two sides twice and works out its program anew each time, which took more time than all the rest of the crowd.)
   const m = new ShadowMaterial({ transparent: true, depthWrite: false, forceSinglePass: true, side: 2, polygonOffset: true, polygonOffsetFactor: -1.5, polygonOffsetUnits: -6 }), { moves } = look; Object.assign(m, { toneMapped: false, defines: { BONES: 1 }, blending: CustomBlending, blendSrc: DstColorFactor, blendDst: ZeroFactor, stencilWrite: true, stencilRef: 1, stencilFunc: NotEqualStencilFunc, stencilFail: KeepStencilOp, stencilZFail: KeepStencilOp, stencilZPass: ReplaceStencilOp });
   m.onBeforeCompile = (s) => {
     base(s, { moves: { value: moves.picture }, movesIn: { value: [1 / moves.wide, 1 / moves.many] }, neck: { value: moves.neck }, chest: { value: moves.chest }, sunAt: all.toSun, eyeAt: all.eye });
-    s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nuniform vec3 sunAt,eyeAt;varying float vThere;").replace("#include <beginnormal_vertex>", "vec3 at_=position.xyz/8192.,objectNormal=normal;posed_(at_,objectNormal);objectNormal=vec3(0.,1.,0.);").replace("#include <begin_vertex>", `vec3 transformed=at_+aAt.xyz;{vec3 s_=sunAt/max(.2,sunAt.y);transformed-=s_*max(0.,transformed.y-aAt.y);transformed.y=aAt.y+.015;float d_=distance(transformed,eyeAt);transformed+=normalize(eyeAt-transformed)*min(.15,d_*.004);vThere=1.-smoothstep(${SHADE * 0.6}.,${SHADE}.,d_);}`);
+    s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nuniform vec3 sunAt,eyeAt;varying float vThere;").replace("#include <beginnormal_vertex>", "vec3 at_=position.xyz/8192.,objectNormal=normal;posed_(at_,objectNormal);objectNormal=vec3(0.,1.,0.);").replace("#include <begin_vertex>", `vec3 transformed=at_+aAt.xyz;{vec3 s_=sunAt/max(.2,sunAt.y);float low_=1.-smoothstep(.45,.7,sunAt.y),up_=max(0.,transformed.y-aAt.y);transformed-=s_*up_*mix(1.,.5,low_);transformed.y=aAt.y+.015;float d_=distance(transformed,eyeAt);transformed+=normalize(eyeAt-transformed)*min(.15,d_*.004);vThere=(1.-smoothstep(${SHADE * 0.6}.,${SHADE}.,d_))*mix(1.,.55*(1.-min(1.,up_*.5)),low_);}`);
     s.fragmentShader = s.fragmentShader.replace("uniform vec3 color;", "uniform vec3 color;varying float vThere;").replace(/gl_FragColor = [^;]*;/, "/* (only where the sun itself comes, the first light; the sky's own shade is another matter) */ DirectionalLightShadow sun_=directionalLightShadows[0];float lit_=getShadow(directionalShadowMap[0],sun_.shadowMapSize,sun_.shadowIntensity,sun_.shadowBias,sun_.shadowRadius,vDirectionalShadowCoord[0])*vThere;if(lit_<.03)discard;gl_FragColor=vec4(mix(vec3(1.),vec3(.45,.47,.55),lit_),1.);").replace("#include <colorspace_fragment>", "").replace("#include <tonemapping_fragment>", "");
     if (batched) batchShader(s);
   };
@@ -95,12 +97,12 @@ export const createFigures = ({ made, pack, most, arm: arm_ = null }) => {
     if (!set.nets.length) {
       const near = skinOf(all, look, 4), far = skinOf(all, look, 1);
       held.push(near, far);
-      set.nets = look.levels.map((g, n) => many(g, 8, n < 3 ? near : far));
+      set.nets = look.levels.map((g, n) => many(g, 8, n < look.levels.length - 1 ? near : far));
     }
     if (set.shades.length) continue;
     const shade = shadeOf(all, look);
     held.push(shade);
-    set.shades = [1, 2].map(n => many(look.levels[n], 8, shade, { order: 2 }));
+    set.shades = [3, 2].map(n => many(look.levels.at(-n), 8, shade, { order: 2 }));
   }
   const carried = {}; for (const moves of Object.values(pack.moves)) if (moves.hands) { const material = skinOf(all, { moves, sheet: pack.looks[0].sheet }, 1); held.push(material); for (const what of Object.keys(HELD_IN)) if (moves.clips[HELD_IN[what]] && (arm || !ARMED.includes(what))) { const g = heldOn(moves, what, ARMED.includes(what) ? arm : null); held.push(g); carried[moves.name + what] = many(g, 8, material); } }
   // The dim place under whoever stands there, where the sky's own light doesn't come.
@@ -116,16 +118,16 @@ export const createFigures = ({ made, pack, most, arm: arm_ = null }) => {
     if (to.stream) { to.stream.put(to); triangles += to.triangles; }
     else to.n += 1;
   };
-  let drawn = [0, 0, 0, 0], triangles = 0;
+  const LEVELS = Math.max(...pack.looks.map((look) => look.levels.length)), none = () => new Array(LEVELS).fill(0), ENDS = new Map([[4, FAR], [5, [CLOSE, ...FAR]]]); let drawn = none(), triangles = 0;
   return {
     sets, get drawn() { return drawn; }, get triangles() { return triangles; },
     /** `list`: whoever is there: { which: number of the look, x, y, z, tall, turn, look, rowA, rowB, mix, own: how much (0 to 1) a body of the game's own stands in for them }; `fine`: 1, more where the computer has room. */
     show(list, dt, fine = 1) {
-      camera.updateMatrixWorld(); seen.setFromProjectionMatrix(both.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); const eye = camera.position; for (const to of plain) to.n = 0; drawn = [0, 0, 0, 0]; triangles = 0;
+      camera.updateMatrixWorld(); seen.setFromProjectionMatrix(both.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); const eye = camera.position; for (const to of plain) to.n = 0; drawn = none(); triangles = 0;
       for (const one of list) {
         if (one.away) { one.net = -1; continue; } const d = Math.hypot(one.x - eye.x, one.y + 1 - eye.y, one.z - eye.z); one.off = d; if (d > FAR[3] * Math.max(1, fine)) { one.net = -1; continue; }
         // (Each fineness is held a little longer than it was taken, so that nobody goes to and fro between two.)
-        let net = 0; while (net < 3 && d > FAR[net] * fine * (one.net > net ? 0.94 : 1.04)) net += 1; if (one.net === undefined || one.net < 0) { one.net = one.was = net; one.part = 1; } else if (net !== one.net && one.part >= 1) { one.was = one.net; one.net = net; one.part = 0; } if (one.part < 1) one.part = Math.min(1, one.part + dt / BLEND);
+        const ends = ENDS.get(sets[one.which].look.levels.length), last = ends.length - 1; let net = 0; while (net < last && d > ends[net] * fine * (one.net > net ? 0.94 : 1.04)) net += 1; if (one.net === undefined || one.net < 0) { one.net = one.was = net; one.part = 1; } else if (net !== one.net && one.part >= 1) { one.was = one.net; one.net = net; one.part = 0; } if (one.part < 1) one.part = Math.min(1, one.part + dt / BLEND);
         ball.center.set(one.x, one.y + 1, one.z); ball.radius = one.state === "down" ? 2.2 : 1.3; const set = sets[one.which], there = seen.intersectsSphere(ball); if (d < SHADE) { ball.radius = 4.2; if (there || seen.intersectsSphere(ball)) put(set.shades[d < 16 ? 0 : 1], one, 1); } if (!there) continue; if (d < 55) put(feet, one, 1);
         if (d < 45 && HELD[one.name]) { const to = carried[set.look.moves.name + HELD[one.name]]; if (to) put(to, one, 1); } const own = one.own || 0; if (own >= 1) continue; drawn[one.net] += 1; if (own > 0) { put(set.nets[one.net], one, -own); continue; } if (one.part < 1) { put(set.nets[one.net], one, Math.max(0.001, one.part)); put(set.nets[one.was], one, -Math.max(0.001, one.part)); } else put(set.nets[one.net], one, 1);
       }

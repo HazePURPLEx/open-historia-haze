@@ -1,57 +1,80 @@
-/*! Open Historia — made worlds: Oravel, the cargo town of the Liss © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// A great paved yard on the south side of a green island, straight under the ring of docks: golden cranes with necks like birds over the ships, a row of curved warehouses, stacks of containers, the harbour tower; behind them the houses of those who work here. One lands on a jetty west of the ships. Metres, x east, z south, the sea at 0.
+/*! Open Historia — made worlds: Oravel, the harbour of the Liss under the ring of docks © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// A round harbour open to the south, in its middle an isle with the lift of light that goes up to the ring. Round the water three terraces, one above the other: below the quay with the cranes, on the middle one the halls and a narrow lane behind them, on the uppermost the houses and the green. All of it lies round the middle of the water, [0, 0]: `P(r, a)` is a place r metres from there, `a` degrees from north over east. Metres, x east, z south, the sea at 0.
 // Planet, place 165 E, 19 N: planet/liss.js. What it is built of: kitCargo.js beside kitIsles.js.
 import { hash } from "../noise.js";
 import { createWaysOver } from "../isleWays.js";
+import { BRIDGE, bridgeAt, LIFT, REACH, TERRACES, WALK } from "../kitCargo.js";
 import { hoursOf } from "../lissHours.js";
 import { placeOf } from "../planet/liss.js";
+import { guardsOf } from "../planet/guard.js";
 import home from "./liss.js";
+import { ORAVEL } from "../wildlife/islands.js";
 
-const SEED = 881, DEG = 180 / Math.PI, finds = [], treads = [], lights = [], put = (shape, at, turn = 0, more = {}) => finds.push({ shape, at, turn: turn * DEG, ...more }), glow = (x, y, z, hex = "#ffc27a", strong = 2.6) => lights.push([x, y, z, hex, strong]);
-export const YARD = 1.7; const X0 = -52, X1 = 52, Z0 = -32, Z1 = 24, GROUND = YARD - 0.32;
-const land = [
-  { shape: "rolling", high: 6, wide: 240 },
-  { shape: "isle", at: [6, -22], wide: 76, long: 1.22, rough: 0.40, high: 8, hill: 56, beach: 12, shelf: [44, 3.4], bays: [[1.57, 0.5, 0.2]] },
-  { shape: "plate", at: [0, (Z0 + Z1) / 2], half: [(X1 - X0) / 2 + 1, (Z1 - Z0) / 2 + 1], y: GROUND, edge: 11 },
-  // (Before the quay it is dug deep enough for the ships.)
-  { shape: "plate", at: [8, 78], r: 46, y: -5.2, edge: 34 }, { shape: "plate", at: [3, Z1 + 0.9 + 9], half: [40, 9], y: -5.0, edge: 1.4 },
+const SEED = 881, D = Math.PI / 180, finds = [], treads = [], lights = [], P = (r, a) => [Math.sin(a * D) * r, -Math.cos(a * D) * r];
+/** Puts a shape at r metres and `a` degrees. `face`: 180 its front to the water, 0 outward, 90 along the shore. */
+const put = (shape, r, a, face = 180, more = {}) => finds.push({ shape, at: P(r, a), turn: a + face, ...more }), glow = (r, a, y, hex = "#ffc27a", strong = 2.6) => { const [x, z] = P(r, a); lights.push([x, y, z, hex, strong]); };
+const { low, mid, high } = TERRACES, land = [
+  { shape: "rolling", high: 5, wide: 240 },
+  { shape: "isle", at: [0, -86], wide: 142, long: 1.10, rough: 0.34, high: 26, hill: 60, beach: 12, shelf: [44, 3.4], bays: [[1.57, 0.5, 0.2]] },
+  { shape: "plate", at: [0, 74], r: 62, y: -8, edge: 40 }, { shape: "plate", at: [0, 0], r: low.r0 + 6, y: -7.5, edge: 1.6 },
 ];
+// The ground under the terraces, the uppermost first, so that each keeps its own height before the next.
+const bed = (from, to, r0, r1, y, edge) => { const line = [], many = Math.ceil((to - from) / 4); for (let k = 0; k <= many; k += 1) { const a = from + ((to - from) * k) / many, [x, z] = P((r0 + r1) / 2, a); line.push([x, y, z, (a + 90) * D]); } const far = r1 + edge + 6; land.push({ shape: "way", line, half: (r1 - r0) / 2 - 0.6, edge, box: [-far, -far, far, far] }); };
+// (Each step of the ground lies a little behind the wall that hides it.)
+bed(-64, 64, high.r0 - 6, high.r1 + 16, high.y - 0.35, 14); bed(-90, 90, mid.r0 - 6, mid.r1 + 2.2, mid.y - 0.45, 0.7); bed(-115, 115, low.r0 + 1.8, low.r1 + 2.2, low.y - 0.5, 0.7);
 const ground = { seed: SEED, base: -44, sea: { at: 0 }, land };
+for (const [name, { r0, r1, y, step }, far] of [["low", low, 115], ["mid", mid, 90], ["high", high, 64]]) { const m = (r0 + r1) / 2; for (let a = -far + step / 2; a < far; a += step) put(`${name}ring`, m, a, 0, { y }); for (const s of [-1, 1]) { const end = s * far; put(`${name}end`, m, end, s > 0 ? 0 : 180, { y }); treads.push({ at: P(m, end), r: (r1 - r0) / 2 - 0.05, y }); } treads.push({ at: [0, 0], ring: [r0 + 0.05, r1], part: [(360 - far) * D, (360 + far) * D], y }); }
 
-// The yard: slabs, the rails of the cranes along its edge, the quay before it and round its western corner.
-const TRACK = Z1 - 4; for (let x = X0 + 4, i = 0; x < X1; x += 8, i += 1) for (let z = Z0 + 4, j = 0; z < Z1; z += 8, j += 1) put(z === TRACK ? "slabrail" : `slab${(i * 3 + j * 5) % 2}`, [x, z], hash(i, j, SEED) < 0.5 ? 0 : Math.PI, { y: YARD });
-treads.push({ at: [(X0 + X1) / 2, (Z0 + Z1) / 2], half: [(X1 - X0) / 2, (Z1 - Z0) / 2], y: YARD }); for (let x = X0 + 2.5, k = 0; x < X1; x += 5, k += 1) put(`quay${k % 2}`, [x, Z1 + 0.02], 0, { y: YARD + 0.02 }); treads.push({ at: [0, Z1 - 0.8], half: [(X1 - X0) / 2, 1.0], y: YARD + 0.02 });
+// Stairs: `a` where, from which terrace to the next. Broad treads lie over each flight.
+const flight = (a, r, y, face = 180) => { put("stair", r, a, face, { y }); const [x, z] = P(r + (face === 180 ? -3.6 : 3.6), a); treads.push({ at: [x, z], half: [3.1, 3.65], turn: (a + face) * D, y, to: y - 3.6 }); };
+export const STAIRS = [-79, -11, 34, 79]; for (const a of STAIRS) flight(a, mid.r0 + 0.1, mid.y); for (const a of [-55, 11, 57]) flight(a, high.r0 + 0.1, high.y);
 
-// The cranes, their necks over the ship.
-export { TRACK }; export const CRANES = [[-6, "crane0", 1], [22, "crane1", 1.06]]; for (const [x, shape, size] of CRANES) { put(shape, [x, TRACK], Math.PI + (x > 0 ? 0.10 : -0.05), { size, y: YARD }); glow(x, 8, TRACK + 3, "#ffd9a4", 2.6); } put("crane1", [44, TRACK], Math.PI / 2 + 0.55, { size: 0.86, y: YARD });
-export const SHIP = [10, Z1 + 6.4]; put("freighter", SHIP, Math.PI / 2, { y: 0 }); for (const x of [-10, 4, 18, 30]) glow(SHIP[0] + x - 8, 5, SHIP[1] - 4.8, "#ffd9a4", 1.4);
-// The warehouses, their gates to the yard.
-export const STORES = [[-40, "warehouse0"], [-22, "warehouse1"], [-4, "warehouse2"], [14, "warehouse1"], [32, "warehouse0"]].map(([x, shape]) => [x, Z0 + 11.4, shape]); for (const [x, z, shape] of STORES) { put(shape, [x, z], Math.PI, { y: YARD }); glow(x, 4.2, z + 12.4, "#ffc88a", 3.2); if (shape === "warehouse1") glow(x, 3, z + 6, "#ffc27a", 3.4); }
-// Containers in blocks, with lanes between them; here and there one is missing.
-const DYES = ["#c98a74", "#86b4b4", "#efe4cc", "#dcb67c", "#aec6ba", "#f6efe0", "#b88674"]; const stack = (x, z, high, turn = 0) => { for (let y = 0; y < high; y += 1) put("container", [x + 0.12 * (hash(x, y, SEED) - 0.5), z + 0.12 * (hash(z, y, SEED) - 0.5)], turn, { y: YARD + 0.01 + y * 2.5, tint: DYES[Math.floor(hash(Math.round(x * 3), Math.round(z * 7) + y, SEED + 3) * DYES.length)] }); };
-for (const [x0, z0, nx, nz] of [[-20, 6.4, 2, 3], [-1.6, 6.4, 3, 3], [22, 6.4, 3, 3]]) for (let i = 0; i < nx; i += 1) for (let j = 0; j < nz; j += 1) { const h = hash(i + x0, j, SEED + 1); if (h < 0.12) continue; stack(x0 + i * 5.5, z0 + (j - 1) * 2.72, h < 0.45 ? 1 : h < 0.85 ? 2 : 3); } stack(41.5, 5, 2, Math.PI / 2); stack(44.4, 5, 1, Math.PI / 2); stack(-46.6, -3, 1, Math.PI / 2);
-// The harbour tower on the corner by the jetty, lamps, what stands about.
-export const TOWER = [-45, 14.4]; put("harbourtower", TOWER, 2.2, { y: YARD }); glow(TOWER[0] + 2.8, 2.8 + YARD, TOWER[1] + 3.6, "#ffd9a4", 2.4); for (const [x, z, turn] of [[-31, 11.6, Math.PI], [-9.0, 11.6, Math.PI], [16.6, 11.6, Math.PI], [40, 11.2, Math.PI], [-31, 1.2, 0], [-8.4, 1.2, 0], [17, 1.2, 0], [47.6, -3, 0]]) { put("arclamp", [x, z], turn, { y: YARD }); glow(x, 9.2, z - Math.cos(turn) * 2, "#ffe0b4", 4.2); }
-for (const [shape, x, z, turn] of [["crates", -27.6, -6.6, 0.2], ["crates", -16.4, -6.4, 1.8], ["barrel", -15.4, -5.6, 0], ["barrel", -14.9, -6.6, 0], ["nets", -33.4, 21.2, 0.4], ["crates", 8.8, -6.6, 1.2], ["basket1", 9.9, -5.6, 0], ["basket0", 19.4, -6.4, 0], ["barrel", 20.2, -5.6, 0], ["crates", -36.6, 20.6, 2.4], ["basket2", -35, 21.4, 0], ["crates", 38.2, -6.6, 0.4], ["bench", -39.6, 9.6, 1.6], ["bench", -41.2, 7.8, 0]]) put(shape, [x, z], turn, { y: YARD + 0.01 });
+// The halls, the greatest in the middle, their mouths to the water; racks inside and before them.
+export const HALLS = [[-67, "hall0", 1], [-44, "hall1", 1.06], [-22, "hall0", 1], [0, "hall2", 1.2], [22, "hall1", 1], [44, "hall0", 1.06], [67, "hall1", 1]]; for (const [n, [a, shape, size]] of HALLS.entries()) { const r = 91.5; put(shape, r, a, 180, { y: mid.y, size }); put(`garland${shape.at(-1)}`, r, a, 180, { y: mid.y, size }); for (const [d, s] of [[-13, 2.4], [-4, 3.2], [5, 3]]) glow(r + d * size, a, mid.y + 3.4, "#ffc685", s); for (const s of [-1, 1]) if (hash(n, s + 2, SEED) < 0.8) put(`rack${(n + s + 3) % 3}`, r - 1.5 * size + (s > 0 ? 1.6 : 0), a + s * 2.9 * size, 180 + s * 68, { y: mid.y, size: 0.72 }); }
+for (const [r, a, k] of [[73.2, -104, 0], [73.2, -95, 1], [73.4, -68, 2], [73.4, -59, 0], [73.4, -32, 1], [73.4, -23, 2], [73.4, 2, 0], [73.4, 11, 1], [73.4, 22, 2], [73.4, 48, 0], [73.4, 57, 1], [73.4, 66, 2], [73.2, 92, 1], [73.2, 101, 0]]) { put(`rack${k}`, r, a, 180, { y: low.y }); glow(r - 3, a, low.y + 3, "#ffd6a0", 1.7); }
+for (const [shape, r, a, y] of [["cases0", 72.6, -39, 0], ["roe0", 72.8, -41.6, 0], ["cases1", 72.4, -44.4, 0], ["roe1", 72.6, -47.6, 0], ["cases1", 72.4, 41, 0], ["roe0", 72.6, 43.6, 0], ["cases0", 72.4, 16.4, 0], ["cases0", 72, 86, 0], ["roe1", 72, 108, 0], ["cases0", 72, -87, 0], ["cases1", 80.5, -32, 1], ["roe0", 80, -35, 1], ["cases0", 80.6, 12.5, 1], ["cases1", 80.8, 51.2, 1], ["cases0", 108.6, -33, 1], ["cases1", 108.8, 20, 1], ["roe0", 108.8, 36, 1], ["cases0", 106.5, 52, 1], ["roe1", 107.4, -13, 1]]) { put(shape, r, a, 180 + hash(r, a, SEED) * 90, { y: y ? mid.y : low.y }); if (shape.startsWith("roe")) glow(r, a, (y ? mid.y : low.y) + 1.8, "#8fe3da", 1.6); }
 
-// The houses behind, on the green side, and a lane to them between two warehouses.
-const HOUSES = [["cottage1", -34, -52, 3.0, 3.0], ["cottage0", -16, -56, 3.15, 3.6], ["cottage2", 4, -57, 3.2, 3.8], ["cottage0", 24, -54, 3.4, 3.4], ["cottage3", 42, -49, 3.7, 2.8]];
-for (const [, x, z, , y] of HOUSES) land.push({ shape: "plate", at: [x, z], r: 7, y, edge: 7 }); for (const [shape, x, z, turn] of HOUSES) { put(shape, [x, z], turn, { flat: 6.4 }); glow(x + Math.sin(turn) * 6.4, 3 + 2.4, z - Math.cos(turn) * 6.4, "#ffb868", 2.6); }
-const under = createWaysOver({ ...ground, finds: finds.filter((one) => one.flat) }), lay = (along, more = {}) => { const way = under.lay({ along, seed: SEED + finds.length, long: 0.8, rise: 0.24, ...more }); finds.push(...way.finds); treads.push(...way.treads); land.push(way.bed); return way; };
-const LANE = -40.5, street = lay([[-45, LANE], [-34, LANE - 1.5], [-15, LANE - 3.4], [4, LANE - 4], [24, LANE - 3], [40, LANE], [47, LANE + 3]], { long: 1.5, rise: 0.1 }); const level = (x) => street.line.reduce((best, p) => (Math.abs(p[0] - x) < Math.abs(best[0] - x) ? p : best)); for (const [, x, z, turn, y] of HOUSES) { const p = level(x + Math.sin(turn) * 8); lay([[x + Math.sin(turn) * 6.3, z - Math.cos(turn) * 6.3], [p[0], p[2] - 1.5]], { half: 1.2, edge: 2.5, from: y + 0.05, to: p[1] }); }
-for (const x of [-49.6, 23]) { const p = level(x); lay([[Math.max(p[0], x), p[2] + (x < -48 ? 0.4 : 1.5)], [x, LANE + 4.5], [x, Z0 + 0.4]], { half: 1.2, edge: 2.5, from: p[1], to: YARD }); } for (const x of [-40, -24, -5, 14, 34]) { const p = level(x); put("twinlamp", [p[0], p[2] + 2.1], 0, {}); glow(p[0], p[1] + 3, p[2] + 2.1, "#ffcf92", 2.4); }
-// The jetty and the landing.
-const JX = -45, LONG = 6; export const LANDING = [JX, Z1 + LONG * 8 + 6.6]; for (let k = 0; k < LONG; k += 1) put(`jetty${k % 2}`, [JX, Z1 + 4.1 + k * 8], 0, { y: YARD + 0.02 }); treads.push({ at: [JX, Z1 + LONG * 4], half: [1.6, LONG * 4 + 0.6], y: YARD + 0.02 }, { at: LANDING, r: 6.7, y: YARD + 0.02 }); put("jettyend", LANDING, 0, { y: YARD + 0.02 }); put("pad", LANDING, 0, { y: YARD + 0.03, size: 2.4 }); for (let k = 0; k < LONG; k += 2) glow(JX, 3.4, Z1 + 6 + k * 8, "#ffcf92", 1.7); for (const s of [-1, 1]) { put("twinlamp", [JX + s * 4.6, LANDING[1] - 4.4], 0, { y: YARD }); glow(JX + s * 4.6, 4.6, LANDING[1] - 4.4, "#ffcf92", 2.4); }
-// Other ships: one waits outside, small boats lie at the jetty and go about.
-for (const [shape, x, z, turn, size = 1] of [["freighter", 96, 128, 2.2], ["yacht", JX + 4.4, Z1 + 26, 0.04], ["yacht", JX - 4.2, Z1 + 14, 3.1], ["sailer0", -92, 60, 0.9], ["sailer1", 18, 112, -0.8], ["yacht", -14, 78, 1.9]]) put(shape, [x, z], turn, { y: 0, size }); for (let k = 0; k < 8; k += 1) { const s = k % 2 ? 1 : -1, z = 60 + (k >> 1) * 34, x = 46 + (k >> 1) * 6 + s * 17; put("buoy", [x, z], k, { y: 0.05 }); glow(x, 1.4, z, "#ffd9a0", 1.2); }
-// Green between the warehouses and along the lane.
-for (const x of [-49.4, -31, -13, 5, 23, 41, 49.2]) for (let k = 0; k < 3; k += 1) { if (x === 23) continue; const z = Z0 - 1.6 - k * 1.9; put(["agave0", "bush", "agave1"][k], [x + (hash(x, k, SEED) - 0.5) * 4, z], k * 2, { size: 0.7 + 0.5 * hash(k, x, SEED) }); } for (let k = 0; k < 15; k += 1) { const x = -48 + k * 7, z = LANE + 4.6 + 1.2 * hash(k, 1, SEED + 5); if (Math.abs(x + 49.6) < 3.4 || Math.abs(x - 23) < 3.4) continue; put(`palm${k % 2}`, [x, z], hash(k, 2, SEED) * 6, { size: 0.95 + 0.4 * hash(k, 3, SEED) }); }
+// The cranes over the freighter, and one that sleeps.
+export const SHIP = { r: 42.6, a: 3 }; put("hauler", SHIP.r, SHIP.a, 90, { y: 0 }); for (const a of [-30, -11, 17, 36]) glow(SHIP.r + 7, a, 5, "#8fe9ff", 1.2);
+export const CRANES = [[-17, "heron0", 1], [3, "heron1", 1], [23, "heron0", 0.94], [-50, "heron2", 0.96], [54, "heron2", 0.86]]; for (const [a, shape, size] of CRANES) { put(shape, 64.6, a, 180 + (shape === "heron2" ? 34 : 0), { y: low.y, size }); glow(64.6, a, low.y + 5, "#ffd9a4", 2.6); } void REACH;
+
+// The isle of the lift, the bridge to it, and what climbs.
+export const BRIDGE_AT = -76; put("lift", 0, 0, 0, { y: low.y }); put("liftbeam", 0, 0, 0, { y: low.y }); treads.push({ at: [0, 0], r: LIFT.r, y: low.y }); const mid_ = (LIFT.r + low.r0) / 2; put("bridge", mid_, BRIDGE_AT, 0, { y: low.y }); for (let k = 0; k < 12; k += 1) { const z0 = -BRIDGE.long / 2 + k * 4 - (k ? 0.02 : 0.6), z1 = -BRIDGE.long / 2 + (k + 1) * 4 + (k < 11 ? 0.02 : 0.6), z = (z0 + z1) / 2; treads.push({ at: P(mid_ - z, BRIDGE_AT), half: [BRIDGE.half, (z1 - z0) / 2], turn: BRIDGE_AT * D, y: low.y + Math.max(0, bridgeAt(z1)), to: low.y + Math.max(0, bridgeAt(z0)) }); } for (let k = 0; k < 6; k += 1) glow(16 + k * 8.4, BRIDGE_AT, low.y + 3, "#8fe9ff", 1.3); for (let k = 0; k < 6; k += 1) glow(8.5, k * 60, low.y + 3.4, "#9ff0ff", 3.2);
+// The walks above: from the uppermost terrace over the lane, out between two halls.
+export const WALKS_AT = [-33, 33]; for (const a of WALKS_AT) { const r = high.r0 - WALK.from + 0.6; put("highwalk", r, a, 180, { y: high.y }); treads.push({ at: P(r - (WALK.from + WALK.to) / 2 * -1, a), half: [WALK.half, (WALK.from - WALK.to) / 2 + 0.3], turn: (a + 180) * D, y: high.y }, { at: P(r + WALK.to - WALK.r, a), r: WALK.r, y: high.y }); glow(r + WALK.to - WALK.r, a, high.y + 2.4, "#8fe9ff", 1.4); }
+
+// The lane behind the halls, arches over it; lamps; bowls with plants; what hangs from the walls.
+for (let a = -84, k = 0; a <= 84; a += 8, k += 1) { if (STAIRS.length && [-55, 11, 57].some((s) => Math.abs(a - s) < 4) || WALKS_AT.some((s) => Math.abs(a - s) < 3)) continue; if (Math.abs(a) < 66) { put(`lanearch${k % 2}`, 108.1, a, 0, { y: mid.y }); glow(108, a, mid.y + 3, "#ffb568", 1.5); } }
+for (let a = -110, k = 0; a <= 110; a += 11, k += 1) { if (Math.abs(a - BRIDGE_AT) > 4) { put("lily", 61.6, a + (k % 2 ? 1 : -1), 0, { y: low.y, size: 0.82 }); glow(61.8, a, low.y + 4.2, "#ffd9a4", 2.6); } } for (const a of [-86, -56, -33, -10.5, 10.5, 33, 56, 86]) { put("lily", 78, a + 4.2, 0, { y: mid.y }); glow(78, a + 4.2, mid.y + 4.2, "#ffd9a4", 2.4); } for (let a = -60; a <= 60; a += 15) { put("lily", 113.4, a + 3, 0, { y: high.y }); glow(113.6, a + 3, high.y + 4.2, "#ffd9a4", 2.2); }
+const plant = (r, a, y, n, tree = null) => { put("tub", r, a, 0, { y }); const [x, z] = P(r, a); if (tree) finds.push({ shape: tree, at: [x, z], turn: n * 77, y: y + 0.7, size: 0.86 + 0.25 * hash(n, 9, SEED) }); for (const [k, shape] of [["agave0", 1.0], ["bush", 0.62], ["agave1", 0.7], ["bush", 0.5]].entries()) { const b = n + k * 1.9, o = k ? 0.85 : 0; finds.push({ shape: shape[0], at: [x + Math.cos(b) * o, z + Math.sin(b) * o], turn: b * 57, y: y + 0.72, size: shape[1] * (0.9 + 0.3 * hash(n, k, SEED)) }); } };
+for (const [n, a] of [-108, -99.5, -72, -63.5, -27.5, 6.5, 26.5, 52.5, 61.5, 96.5, 106].entries()) plant(73.6, a, low.y, n); for (const [n, a] of [-83, -57.5, -53, -29, -15, 15, 29, 37, 57.5, 83].entries()) plant(79.6, a, mid.y, n + 20, ["tree1", "tree0", "tree3"][n % 3]); for (const [n, a] of [-50, -28, -6, 20, 42].entries()) plant(115, a, high.y, n + 40);
+for (let a = -88, k = 0; a <= 88; a += 3.4, k += 1) { if (STAIRS.some((s) => Math.abs(a - s) < 4) || hash(k, 1, SEED) < 0.38) continue; put(`vine${k % 2}`, mid.r0 - 0.42, a, 180, { y: mid.y + 0.02, size: 0.55 + 0.25 * hash(k, 2, SEED) }); } for (let a = -62, k = 0; a <= 62; a += 3.1, k += 1) { if ([-55, 11, 57].some((s) => Math.abs(a - s) < 4) || hash(k, 3, SEED) < 0.4) continue; put(`vine${k % 2}`, high.r0 - 0.42, a, 180, { y: high.y + 0.02, size: 0.55 + 0.25 * hash(k, 4, SEED) }); }
+
+for (let a = -87, k = 0; a <= 87; a += 5.8, k += 1) if (!STAIRS.some((s) => Math.abs(a - s) < 5.2)) put(`spill${k % 2}`, mid.r0 - 0.02, a + 1.5 * hash(k, 5, SEED), 180, { y: mid.y + 0.05 }); for (let a = -60, k = 0; a <= 60; a += 7.5, k += 1) if (![-55, 11, 57].some((s) => Math.abs(a - s) < 5)) put(`spill${(k + 1) % 2}`, high.r0 - 0.02, a, 180, { y: high.y + 0.05 });
+// At both ends of the middle terrace a garden with a fountain.
+for (const s of [-1, 1]) { const [x, z] = P(94, s * 96); finds.push({ shape: "fountain", at: [x, z], turn: s * 60, y: mid.y }); lights.push([x, mid.y + 3, z, "#8fe9ff", 2.4]); for (let k = 0; k < 9; k += 1) { const b = (s * 96 + 180 + (k - 4) * 27) * D, o = 10.6, at = [x - Math.sin(b) * o, z + Math.cos(b) * o]; finds.push({ shape: "tub", at, turn: k * 40, y: mid.y }, { shape: ["tree1", "tree0", "tree3"][k % 3], at, turn: k * 71, y: mid.y + 0.7, size: 0.92 + 0.2 * hash(k, s + 2, SEED) }); for (let q = 0; q < 3; q += 1) finds.push({ shape: q ? "bush" : "agave1", at: [at[0] + Math.cos(q * 2.1 + k) * 0.95, at[1] + Math.sin(q * 2.1 + k) * 0.95], turn: q * 90, y: mid.y + 0.7, size: 0.5 }); } }
+// Houses on the green above, each with a short way to the terrace.
+const HOUSES = [["cottage1", -52], ["cottage0", -36], ["cottage2", -19], ["cottage3", 1], ["cottage0", 18], ["cottage2", 35], ["cottage1", 52]].map(([shape, a], n) => [shape, 139 + 2.5 * (n % 2), a, high.y + 0.5 + 0.3 * (n % 2)]); for (const [, r, a, y] of HOUSES) land.push({ shape: "plate", at: P(r, a), r: 7.5, y, edge: 7 }); for (const [shape, r, a] of HOUSES) { put(shape, r, a, 180, { flat: 6.4 }); glow(r - 6.6, a, high.y + 3, "#ffb868", 2.6); }
+const under = createWaysOver({ ...ground, finds: finds.filter((one) => one.flat) }); for (const [, r, a, y] of HOUSES) { const way = under.lay({ along: [P(r - 6.2, a), P(high.r1 - 0.3, a)], seed: SEED + finds.length, long: 0.8, rise: 0.24, half: 1.2, edge: 2.5, from: y + 0.05, to: high.y }); finds.push(...way.finds); treads.push(...way.treads); land.push(way.bed); }
+for (let k = 0; k < 34; k += 1) { const a = -62 + k * 3.75; if (HOUSES.some(([, , b]) => Math.abs(a - b) < 3.6)) continue; put(k % 5 === 2 ? `veiltree${k % 2}` : `stairtree${k % 2}`, 130.5 + 2.5 * hash(k, 1, SEED), a, hash(k, 2, SEED) * 360, { size: k % 5 === 2 ? 0.6 + 0.3 * hash(k, 3, SEED) : 0.85 + 0.45 * hash(k, 3, SEED) }); }
+
+// The landing, on the western horn; ships that lie and pass.
+export const LANDING = P(68, -115); put("pad", 68, -115, 0, { y: low.y + 0.02, size: 2.4 }); for (const s of [-1, 1]) { put("lily", 68 + s * 6.6, -119, 90, { y: low.y, size: 0.8 }); glow(68 + s * 6.6, -119, low.y + 3.6, "#ffd9a4", 2.4); }
+for (const [shape, x, z, turn] of [["yacht", -47, 22, 40], ["yacht", -52.5, 9.5, 14], ["sailer0", -96, 66, 60], ["sailer1", 34, 124, -46], ["yacht", 20, 66, 200]]) finds.push({ shape, at: [x, z], turn, y: 0 }); for (let k = 0; k < 8; k += 1) { const s = k % 2 ? 1 : -1, z = 62 + (k >> 1) * 34, x = s * (24 + (k >> 1) * 3); finds.push({ shape: "buoy", at: [x, z], turn: k * 57, y: 0.05 }); lights.push([x, 1.4, z, "#ffd9a0", 1.2]); }
+// Barges wind up to the ring round the light and down again; pearls climb in it; some ships call at the western quay.
+const helix = (r, from, to, y0, y1, turns, grow = 0) => Array.from({ length: 25 }, (_, k) => { const t = k / 24, a = from + (to - from) * t * turns, q = r + grow * t; return [Math.sin(a * D) * q, y0 + (y1 - y0) * t ** 1.15, -Math.cos(a * D) * q]; });
+const lanes = [
+  { ship: true, shape: "carrier", every: 420, speed: 13, size: [0.62, 0.72], heavy: 0.9, trail: [90, 1.6, 0.35], ends: 120, along: helix(150, 200, 560, 62, 760, 2.1, 90) }, { ship: true, shape: "ferry", every: 260, speed: 19, size: [0.8, 0.95], heavy: 0.6, trail: [70, 1.2, 0.4], ends: 90, along: helix(105, 60, 420, 700, 74, 1.9, 0) }, { ship: true, shape: "pearl", every: 74, speed: 21, size: [0.9, 1.1], heavy: 0.3, loose: 5, trail: [34, 0.5, 0.5], ends: 60, along: helix(62, 150, 510, 60, 620, 2.6, 10) },
+  { shape: "climber", every: 46, speed: 11, ends: 90, along: [[1.1, 6, 0], [1.1, 200, 0], [1.1, 420, 0], [1.1, 700, 0]] }, { shape: "climber", every: 58, speed: 9, ends: 90, along: [[-1.1, 700, 0], [-1.1, 420, 0], [-1.1, 200, 0], [-1.1, 6, 0]] },
+];
 
 export default {
-  ...home, name: "Oravel", ...ground, kit: "cargo", towns: null, finds, treads,
+  ...home, name: "Oravel", ...ground, kit: "cargo", towns: null, finds: [...finds, ...guardsOf("oravel")], treads,
+  wildlife: ORAVEL,
+  lanes,
   sheets: [{ at: 0 }],
-  ...hoursOf({ way: 254, moon: [34, 206] }), lights: { all: lights, over: [-75, -75, 80, 100] },
-  start: { x: LANDING[0], z: LANDING[1] - 1, turn: 0.35 },
+  ...hoursOf({ way: 254, moon: [34, 206] }), lights: { all: lights, over: [-150, -160, 150, 110] },
+  start: { x: LANDING[0], z: LANDING[1], turn: 1.12 },
   sea: { at: 0, colour: "#1a8c98", drink: [0.19, 0.038, 0.026], foam: "#ffffff", ledge: 1 },
   sky: { ...home.sky, docks: { at: placeOf("oravel").at }, light: { colour: "#ffe8c6", strong: 5.0, from: [40, 206] }, suns: [{ from: [41, 208], colour: "#8fc4ff", wide: 0.034 }, { from: [36, 199], colour: "#a6ffc4", wide: 0.026 }] },
   ground: [
@@ -60,11 +83,11 @@ export default {
     { skin: "gravel", colours: ["#2f6f62", "#4a7f5c"], below: [-1.8, -3.0], patch: [26, 0.50, 0.60], much: 0.75 },
     { skin: "grass", colours: ["#7d8446", "#b3a862"], above: [1.75, 2.4], wide: 22 },
     { skin: "grass", colours: ["#4a6a30", "#7f9146"], above: [1.9, 3.8], patch: [40, 0.32, 0.50], much: 0.88 },
-    { colours: ["#c8b795", "#f2e8cf"], steep: [0.20, 0.36], bands: 2.4 },
+    { colours: ["#c8b795", "#f2e8cf"], steep: [0.24, 0.40], bands: 2.4 },
   ],
   grows: [
-    { net: "tall", shape: "palm", kinds: 2, every: 8, above: [1.7, 30], level: 0.7, patch: [40, 0.32, 0.52], size: [0.8, 1.4], clear: 2.6 },
-    { net: "tall", shape: "crown", kinds: 2, every: 10, above: [2.6, 60], level: 0.9, patch: [48, 0.42, 0.58], size: [0.5, 1.0], clear: 5 },
+    { net: "tall", shape: "stairtree", kinds: 2, every: 10, above: [1.7, 14], level: 0.7, patch: [40, 0.34, 0.54], size: [0.75, 1.25], clear: 3.2 },
+    { net: "tall", shape: "dishtree", kinds: 2, every: 12, above: [6, 60], level: 0.9, patch: [48, 0.36, 0.54], size: [0.6, 1.2], clear: 5 },
     { net: "tall", shape: "rock", kinds: 2, every: 26, above: [-3, 1.2], size: [0.5, 1.7], sink: 0.35, tints: ["#d8cfb8", "#c4bca4"], chance: 0.30, clear: 3 },
     { net: "mid", shape: "bush", every: 4.2, above: [1.75, 60], level: 1.0, patch: [26, 0.34, 0.54], size: [0.5, 1.3], clear: 1.4 },
     { net: "mid", shape: "fern", every: 3.8, above: [1.75, 60], level: 0.9, patch: [22, 0.40, 0.56], size: [0.6, 1.2], clear: 0.7 },
@@ -74,5 +97,11 @@ export default {
     { net: "low", shape: "flower", every: 1.9, above: [1.8, 60], level: 0.7, patch: [16, 0.44, 0.58], size: [0.8, 1.4], clear: 0.4 },
   ],
 };
-// (Walked by scripts/space-age/made-worlds/walks.mjs: along the quay under the cranes, back between the stacks and the warehouses, and to the houses.)
-export const WALKS = [[[JX, Z1], [-38, 21.6], [-14, 21.6], [-14, 14.6], [8, 14.6], [8, 21.6], [14, 21.6], [14, 14.6], [36, 14.6], [36, 12.8], [0, 13], [-6.6, 13], [-6.6, -3], [32, -4]], [[JX, Z1], [-38, 21.6], [-38, 0], [-49.6, -8], [-49.6, Z0], [-49.6, LANE + 4.5], [-34, LANE - 1.5], [4, LANE - 4], [23, LANE - 2.6], [23, Z0], [23, -6]]];
+// (Walked by scripts/space-age/made-worlds/walks.mjs: over the bridge round the lift; along the quay under the cranes, up through the great hall's front into the lane and to the houses; and out on a walk above.)
+const quay = (from, to) => { const out = [P(68, -114)], many = Math.ceil(Math.abs(to - from) / 9); for (let k = 0; k <= many; k += 1) out.push(P(66, from + ((to - from) * k) / many)); return out; };
+export const WALKS = [
+  [...quay(-104, -76), P(58, -76), P(36, -76), P(14, -76), P(10, -30), P(10, 40)],
+  [...quay(-104, -11), P(80, -11), P(78.6, -8), P(78.6, 0), P(78.6, 8), P(84, 11), P(103, 11.6), P(107.5, 4), P(108, -5), P(108, -11), P(104, -12)],
+  [...quay(-104, 79), P(77.4, 79), P(77.3, 73), P(77.3, 62), P(81, 55.2), P(103, 57), P(114, 57), P(119, 52), P(119, 33), P(110, 33), P(96, 33), P(80, 33)],
+  [...quay(-104, 34), P(77.4, 34), P(77.3, 40), P(77.3, 50), P(81, 55.2), P(103, 57), P(114, 57), P(119, 52), P(119, 40), P(119, 27), P(119, 14), P(119, 1), P(131, 1)],
+];

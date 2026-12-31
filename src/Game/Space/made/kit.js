@@ -2,8 +2,11 @@
 // Each is made once for a world, in the colours of its description (`say.dyes`), and drawn many times: near by finely, further off plainly, and beyond its last
 // distance not at all. `fine` goes from 1 down. Metres, unless a shape says that it is stretched to its size: then it is 1 wide to each side and 1 high.
 import { hollowShapes } from "./kitHollow.js";
+import { boatShapes } from "./kitBoats.js";
 import { guardShapes } from "./kitGuard.js";
 import { seyaraShapes } from "./kitLissSeyara.js";
+import { velisseShapes } from "./kitLissVelisse.js";
+import { ismereShapes } from "./kitLissIsmere.js";
 import { isleShapes } from "./kitIsles.js";
 import { cargoShapes } from "./kitCargo.js";
 import { saltShapes } from "./kitSalt.js";
@@ -11,6 +14,8 @@ import { ruinShapes } from "./kitRuins.js";
 import { canalShapes } from "./kitCanal.js";
 import { spireShapes } from "./kitSpires.js";
 import { lissShapes } from "./kitLiss.js";
+import { lightShapes, lit, treeShapes } from "./kitLissLight.js";
+import { woodShapes } from "./kitLissWood.js";
 import { streetShapes } from "./street.js";
 import { homeShapes } from "./kitHomes.js";
 import { laidShapes } from "./street/laid.js";
@@ -141,5 +146,18 @@ export const shapesOf = (dyes) => {
   };
 };
 /** What only one people builds with: a description names it as `kit`. */
-export const KITS = Object.freeze({ liss: () => ({ ...lissShapes(), ...canalShapes(), ...streetShapes(), ...spireShapes(), ...homeShapes(), ...laidShapes() }), isles: () => { const { pad, bench, fountain } = lissShapes(); return { pad, ...(bench ? { bench } : {}), ...(fountain ? { fountain } : {}), ...isleShapes(), ...guardShapes() }; }, seyara: () => ({ ...KITS.isles(), ...seyaraShapes() }), salt: () => ({ ...KITS.isles(), ...saltShapes() }), cargo: () => ({ ...KITS.isles(), ...cargoShapes() }), hollow: () => { const { pad } = lissShapes(), { yacht, twinlamp, bench } = isleShapes(); return { pad, yacht, twinlamp, ...(bench ? { bench } : {}), ...jungleShapes(), ...hollowShapes() }; }, ruins: () => { const { pad, lamppost } = lissShapes(); return { pad, lamppost, ...ruinShapes() }; }, lissWild: () => { const { pad, lamppost } = lissShapes(); return { pad, lamppost, ...lissWildShapes(), ...jungleShapes(), ...wayShapes(), ...fallShapes(), ...teethShapes(), ...coralShapes() }; } });
+// (One line for each, so that two who add a kit at the same time do not meet in the same line.)
+export const KITS = Object.freeze({
+  liss: () => ({ ...lissShapes(), ...canalShapes(), ...streetShapes(), ...spireShapes(), ...homeShapes(), ...laidShapes(), ...boatShapes() }),
+  isles: () => { const { pad, bench, fountain } = lissShapes(); return { pad, ...(bench ? { bench } : {}), ...(fountain ? { fountain } : {}), ...isleShapes(), ...guardShapes(), ...boatShapes() }; },
+  ismere: () => ({ ...KITS.liss(), ...ismereShapes() }),
+  seyara: () => { const all = { ...KITS.isles(), ...seyaraShapes() }; return { ...all, ...lit(all), ...lightShapes() }; },
+  auralis: () => ({ ...KITS.isles(), ...treeShapes(), ...woodShapes() }),
+  salt: () => ({ ...KITS.isles(), ...treeShapes(), ...saltShapes() }),
+  cargo: () => ({ ...KITS.isles(), ...treeShapes(), ...cargoShapes() }),
+  hollow: () => { const { pad } = lissShapes(), { yacht, twinlamp, bench } = isleShapes(); return { pad, yacht, twinlamp, ...(bench ? { bench } : {}), ...jungleShapes(), ...hollowShapes(), ...woodShapes(), ...boatShapes() }; },
+  ruins: () => { const { pad, lamppost } = lissShapes(); return { pad, lamppost, ...ruinShapes(), ...woodShapes(), ...boatShapes() }; },
+  lissWild: () => { const { pad, lamppost } = lissShapes(); return { pad, lamppost, ...boatShapes(), ...lissWildShapes(), ...jungleShapes(), ...wayShapes(), ...fallShapes(), ...teethShapes(), ...coralShapes(), ...woodShapes() }; }, // (The boats' `landing` comes first: here it is the round floor of kitWay.js.)
+  velisse: () => { const { tree0, tree2, tree3 } = canalShapes(); const all = { ...KITS.isles(), tree0, tree1: tree2, tree3, ...velisseShapes() }; return { ...all, ...lit(all), ...lightShapes() }; },
+});
 export { step };

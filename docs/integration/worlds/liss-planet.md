@@ -16,7 +16,7 @@ Branch `claude/project-thread-0bim5m`, from `claude/project-thread-qezx2r`. No p
 | The Twin Veils | 52 W, 3 S | 7,450 km | built (`doings/liss/twin-veils.js`) |
 | Oravel | 165 E, 19 N, straight under the ring of docks | 8,250 km | built (`doings/liss/oravel.js`) |
 | Vaelor's Heart | 52 W, 37 S | 10,100 km | built (`doings/liss/vaelors-heart.js`) |
-| Velisse | 38 E, 46 N | 10,350 km | not built |
+| Velisse | 38 E, 46 N | 10,350 km | built (`doings/liss/velisse.js`) |
 | Auralis | 2 E, 15 N, alone in deep water | 10,950 km | built (`doings/liss/auralis.js`) |
 | The Rose Spiral | 172 E, 33 S | 11,050 km | built (`doings/liss/rose-spiral.js`) |
 | Neritha | 112 E, 30 N | 11,400 km | built (`doings/liss/neritha.js`) |
@@ -45,6 +45,7 @@ What stands on the ground must fit what is drawn from space: the same kind of la
 - The guide line to a chosen place keeps off slopes over 45 degrees and out of deep water (`doings/way.js` `createTrails`): it goes as the walker does, also up stairs that wind over themselves.
 - `scripts/space-age/liss-planet/walk.mjs <key>`: how much of a place can be reached, and what is drawn where one can walk. `build.mjs <folder>`, then `play.mjs <folder> <pictures> <key> [hour]`: the page played by script, every sight on foot and up again.
 - A long winding way: push `...bedParts(way.bed)` instead of `way.bed`, else every point of the island is measured against all of it (Seyara: 9.5 to 2.7 microseconds for one height). A crescent of land round a lagoon: `sickle` in `landIsles.js`.
+- Terraces: the land is a plain slope (`slope` in `landIsles.js`), and the walls and fields are shapes 6.2 metres long that stand on it side by side (`kitLissVelisse.js` `field`); the ground's own squares are 2 metres wide and can't draw a wall. A sight has to lie 0.6 metres clear of anything solid, else the guide line says that there is no way.
 - Not tested: a real graphics card and its speed, Windows' shader compiler, a phone.
 
 ## Building a town from these shapes (`kit: "isles"`, made/kitIsles.js)
@@ -67,15 +68,37 @@ Say what stands on the ground in `ISLE_FEET` for a new shape: the map draws it f
 
 For later in Auralis: sails of thin cloth with seams; darker wood, shade, nets, washing, a stall by day; fuller water plants; the hall is bare round its globe.
 
+## What makes a place the Liss' own (made/kitLissLight.js)
+
+- `lightShapes()`: their trees (`veiltree`, `stairtree`, `dishtree`, two kinds each), `agave` as a plant of the sea floor, a lamp that floats under the old name `twinlamp` (nothing solid), `ray` and `rayfoot`, `telering`.
+- `lit(kit)`: thin lines of light in paths, landings, squares and boats, and landing stages of bone and pearl in place of the wooden ones, under the same names. In kit.js `seyara` and `velisse` show how a kit takes both.
+- A teleporter: a row in the doings with `kind: "beam"`, and a `telering` where it stands.
+- Stairs: keep each step under 0.27 metres (run times slope), or the guide line avoids them: Velisse's way to the top went round over the terraces and got caught.
+- Where a floor ends, the ground beside it must lie less than 0.3 metres lower, or more than 0.5: in between one gets down and not up again. Two terraces that open towards the hill get a path between them (`between`).
+
 ## A cave
 
-Land has one height at every spot, so a cave is a pit in the hill (`landHollow.js`) with a vault of rock over it and the hill's own top laid on that (`kitHollow.js`); both read the same measures. `lights: { byDay: true }` keeps lamps lit by day, `sky.glow` says how strong at that hour, `sea.calm: [x, z, r]` is water without surf. One can't leave the cave on foot: great stones close the ledge, because over the cave there is nothing to stand on. For later: the boat plain inside, the corals' lower edges, a sound for the place.
+Land has one height at every spot, so a cave is a pit in the hill (`landHollow.js`) with a vault of rock over it and the hill's own top laid on that (`kitHollow.js`); both read the same measures. `lights: { byDay: true }` keeps lamps lit by day, `sky.glow` says how strong at that hour, `sea.calm: [x, z, r]` is water without surf. One can't leave the cave on foot: great stones close the ledge, because over the cave there is nothing to stand on. For later: the boat plain inside, the corals' lower edges, a sound for the place. The corals, threads, specks and hanging crystals are in `kitHollowLife.js`; the shaft over the inner pool (`SHAFT`) needs 7 metres round it without trees.
+
+## The people of the towns
+
+- `made/doings/liss/folk.js`: who lives in each of the five towns (38 to 52) and what they do there: beside which things they work (`work`), where three stand and talk (`rings`), what a day of theirs is (`ofTown`). The wild islands have none: nobody lives there.
+- `made/crowd/ofIsland.js` finds their ways by itself: between the sights and to every rack, bench and door, with the same search that leads the player. That takes 1 to 20 seconds, so it is worked out beforehand and kept in `made/doings/liss/folk/<town>.js`.
+- **After every change to a town** (land, `finds`, `treads`, `grows`, sights): `node scripts/space-age/liss-planet/folk.mjs <town>` and commit what it writes. If one forgets it the town still works, but opens some seconds later.
+- They are the capital's crowd (`crowd/peoples/liss.js`, its file `crowd-liss.bin`, 28 MB, loaded once). On the page they are the light doubles only; in the game give `residents` to `townCrowd`, then whoever is close is one of the game's whole people.
+- Known: about one walker in ten stands still for some seconds at a narrow bend.
+
+## Boats
+
+`boat/Sea.jsx` stands where `CityWalk.jsx` was ([liss-boats.md](liss-boats.md)). `without`: places one can't sail to; the planet's page leaves out the capital, which has a page of its own.
 
 ## NEXT
 
-1. Seyara, Velisse, Neritha, Oravel: other threads.
-2. From space: the flower towns varied, finer and fewer.
-3. Rows for `made/join/cities.js`, so that the game itself has the places.
+1. The sleeping sea cannons (branch `claude/project-thread-vqimf0`) and fish for the last islands (`claude/project-thread-cfuqai`), when they are pushed.
+2. What one can do, earn and decide in each place: only proposals so far, the owner says what is built.
+3. Rows for `made/join/cities.js`, so that the game itself has the places. Then the update notice.
+4. Auralis by day: thinner sails with seams, darker wood, shade, washing, a stall. The boat plain inside in the Singing Hollow; a sound for it.
+5. From space: the flower towns varied, finer and fewer.
 
 ## What this changes
 
