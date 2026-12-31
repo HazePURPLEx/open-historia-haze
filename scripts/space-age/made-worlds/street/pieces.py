@@ -66,6 +66,7 @@ PIECES = dict(
     shelljewels=(shop("jewels"), False), shellfood=(shop("food", plants=.3), False), shellvases=(shop("vases", seed=5), False),
     strip0=(strip(0), False), strip1=(strip(1), False), strip2=(strip(2), False), stripend=(end, False),
     isle=(isle, False), cafe=(lambda n: nook(n, 3, seed=0), False), cafe1=(lambda n: nook(n, 3, seed=1), False), coraltable=(table, False), shellseat=(seat, False), bellroof=(parasol, False), seabell=(seabell, False),
+    lamppost=(twinbell, False), pillar=(pillar, False),
     reeflanding=(lambda n: S.landing(n, (0, 0, 0), 0.), True), landbud=(bud, False), quaywall=(lambda n: S.parapet(n, -.24, -2., 2.), False), lightveil=(lambda n: S.veil(n, 0., -3.8, 3.8), False),
     planter=(lambda n: garden(n, 2.4, 1.35), False), clampot=(pot, False), belltree0=(tree("rose", 5.5), False), belltree1=(tree("jade", 4.6), False), belltree2=(tree("ivory", 7.), False), boat=(lambda n: S.boat(n, (0, 0, .02), 0.), True),
 )
