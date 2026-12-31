@@ -1,3 +1,5 @@
+**First read [MASTER.md](MASTER.md): what the game is now, what the owner decided, who works on what, and what changed. This page is of 27 December; where they differ, MASTER.md holds.**
+
 **Do not include unrequested features, debug hotkeys, easter eggs, hardcoded bypasses, or undocumented logic.**
 
 # Handover: read this first

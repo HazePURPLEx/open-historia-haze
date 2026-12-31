@@ -1,3 +1,5 @@
+**First read [MASTER.md](MASTER.md): what the game is now, what the owner decided, who works on what, and what changed. Where they differ, MASTER.md holds.**
+
 **Do not include unrequested features, debug hotkeys, easter eggs, hardcoded bypasses, or undocumented logic.**
 
 # New here? Start with this

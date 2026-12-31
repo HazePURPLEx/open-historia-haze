@@ -120,7 +120,7 @@ Newest on top: date, from whom, to whom, what you need, in at most three lines. 
 - 20:12 · **0.0.62 is out:** mining by hand. With it came 0.0.56 to 0.0.61: space pays in credits, markets at stations, seven ship weapons and five kinds of armor, pirates' loot, better battles, jobs and homes on Earth, the Wars page, and far fewer freezes.
 - 02:24 to 16:36 · 0.0.39 to 0.0.55. What was in each: [ALPHA.md](ALPHA.md), section 11.
 
-**Before that:** [BOARD.md](BOARD.md) and the archives it links to.
+**Before that:** [ARCHIVE-DECEMBER.md](ARCHIVE-DECEMBER.md), and older still [ARCHIVE.md](ARCHIVE.md).
 
 ## 7. Where the details are
 | Page | For |

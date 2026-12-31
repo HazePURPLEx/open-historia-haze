@@ -1,3 +1,5 @@
+**First read [MASTER.md](MASTER.md): what the game is now, what the owner decided, who works on what, and what changed.**
+
 # The new worlds: who has what, and how to go on
 
 **For any Claude that takes over a piece of it, on whatever account.** State of 31 December 2026, 01:45 London time. Alpha keeps this page true whenever a stage is finished; what moves faster stands in each branch's own note, named in the table. The present game (`try/editor`, sent versions, open pull requests) is in [ALPHA.md](ALPHA.md), section 11.

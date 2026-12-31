@@ -1,3 +1,5 @@
+**First read [MASTER.md](MASTER.md): what the game is now, what the owner decided, who works on what, and what changed.**
+
 **Do not include unrequested features, debug hotkeys, easter eggs, hardcoded bypasses, or undocumented logic.**
 
 # Alpha's job: test, join, build, send
