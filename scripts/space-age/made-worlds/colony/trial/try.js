@@ -9,13 +9,14 @@ import { createWalker, EYE } from "../../../../../src/Game/Space/walk/walker.js"
 import { addGameDays } from "../../../../../src/runtime/gameDates.js";
 import { carStops, createCars } from "./cars.js";
 import { chosen, createGlasshouse, FOLDER } from "./glasshouse.js";
-import { FIELD, fieldPlace, groundOf, HOUSE, inside, LOCK, NEAR, streetPlace } from "./ground.js";
+import { FAR, FIELD, fieldPlace, groundOf, HOUSE, inside, LOCK, NEAR, streetPlace } from "./ground.js";
 import { createBook } from "./rules.js";
 import settlers, { SUITED } from "./settlers.js";
 import { createStrewn } from "./strewn.js";
 
 const $ = (id) => document.getElementById(id), KEYS = { KeyW: "ahead", ArrowUp: "ahead", KeyS: "back", ArrowDown: "back", KeyA: "left", ArrowLeft: "left", KeyD: "right", ArrowRight: "right", ShiftLeft: "fast", ShiftRight: "fast", Space: "jump" }, held = {}, TIERS = ["low", "medium", "maximum"];
 const START = { x: 5.6, z: 26.6, turn: innerWidth < innerHeight ? -0.5 : -0.12, up: 0.04 }, DOWN = 11, ROUND = 105, DOORS = [{ z: LOCK - 0.14, zones: [3, 4] }, { z: NEAR - 0.25, zones: [5, 6] }], WINGS = 1.0, FREE = 1.9;
+const aside = [];
 let it = null, walker = null, crowds = [], glasshouse = null, book = null, strewn = null, before = 0, tier = matchMedia("(pointer: coarse)").matches ? "low" : "maximum", said = 0, down = 0, spot = null, walls = null, cars = null, there = false, waited = 0, from = "", shown = "", brings = 0, hinted = 0; const took = [], doors = [];
 const size = () => it.size(window.innerWidth, window.innerHeight, Math.min(window.devicePixelRatio || 1, 1.5)), smooth = (k) => k * k * (3 - 2 * k), mix = (a, b, k) => a + (b - a) * k;
 const number = (n) => Math.round(n).toLocaleString("en-GB"), date = (day) => new Date(`${day}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
@@ -38,6 +39,8 @@ const place = () => {
   const level = Math.cos(me.up), y = me.y + EYE + Math.sin(me.steps * 4.4) * 0.016 * Math.min(1, Math.hypot(me.vx, me.vz)); c.position.set(me.x, y, me.z); c.lookAt(me.x + Math.sin(me.turn) * level, y + Math.sin(me.up), me.z - Math.cos(me.turn) * level); it.follow(me.x, me.z);
 };
 /** The two doors of the way out: each draws aside for whoever comes, and shuts behind them. */
+/** What nobody can see from where he stands is left out: from outside what lies deep in the shops (unless he looks in through the glass at the street's far end), from the street what stands beside its walls. (town.py's INNER and OUTER.) */
+const seen = () => { const { x, z } = walker.me, home = down >= DOWN && inside(x, z), street = home && z < NEAR; for (const [mesh, zone] of aside) mesh.visible = zone === 7 ? home || (down >= DOWN && z < FAR + 2) : !street; };
 const opens = (dt) => { const all = [walker.me, ...crowds.flatMap((crowd) => crowd.mind.list)]; for (const door of doors) { const near = all.some((one) => Math.abs(one.x) < 1.6 && Math.abs(one.z - door.z) < FREE), was = door.open; door.open = Math.min(1, Math.max(0, was + (near ? dt : -dt) * 2.4)); if (door.open !== was) for (const { mesh, x, side } of door.wings) { mesh.matrix.elements[12] = x + side * WINGS * smooth(door.open); mesh.matrixWorldNeedsUpdate = true; } } };
 
 const card = (html) => { if (html === shown) return; shown = html; $("card").hidden = !html; $("card").innerHTML = html; for (const one of $("card").querySelectorAll("button")) one.onclick = () => { act(one.dataset.key); one.blur(); }; };
@@ -59,7 +62,7 @@ const says = () => {
 const turn = (now) => {
   requestAnimationFrame(turn); const real = Math.min(0.5, (now - before) / 1000), some = Math.min(real, 0.1); before = now; if (!there) { waited += some; it.all.seconds.value += real; place(); it.render(); return; } if (down < DOWN) { waited += some; down += some; if (down >= DOWN) $("hint").hidden = false; } else inSteps(real, (dt) => { opens(dt); walker.step(dt, held); if (Math.hypot(walker.me.x, walker.me.z) > ROUND) { const k = ROUND / Math.hypot(walker.me.x, walker.me.z); walker.me.x *= k; walker.me.z *= k; } });
   for (const crowd of crowds) crowd.step(some, walker.me); it.all.seconds.value += real; if (glasshouse.step(real, walker.me)) { book.pass(60); it.shadows(); top(); } else if (glasshouse.state === "builds") top();
-  place(); if (down >= DOWN) says(); if (!$("hint").hidden) { hinted += some; if (hinted > 20 || glasshouse.state !== "none" || spot || inside(walker.me.x, walker.me.z)) $("hint").hidden = true; } for (const crowd of crowds) crowd.show(some); cars?.near(walker.me.x, walker.me.z); const drawn = it.render(); took.push(now); while (took.length > 1 && now - took[0] > 1000) took.shift();
+  place(); if (down >= DOWN) says(); if (!$("hint").hidden) { hinted += some; if (hinted > 20 || glasshouse.state !== "none" || spot || inside(walker.me.x, walker.me.z)) $("hint").hidden = true; } for (const crowd of crowds) crowd.show(some); cars?.near(walker.me.x, walker.me.z); seen(); const drawn = it.render(); took.push(now); while (took.length > 1 && now - took[0] > 1000) took.shift();
   if (now - said > 500) { let most = 0; for (let n = 1; n < took.length; n += 1) most = Math.max(most, took[n] - took[n - 1]); $("told").textContent = `${took.length - 1} pictures a second, longest ${Math.round(most)} ms`; $("more").textContent = `${(drawn.triangles / 1e6).toFixed(1)} million triangles in ${drawn.calls} pieces`; said = now; }
 };
 const say = () => { for (const one of TIERS) $(one).setAttribute("aria-pressed", String(one === tier)); }, graphics = (how) => { if (!it || tier === how) return; tier = how; say(); it.graphics(tier); took.length = 0; };
@@ -70,7 +73,7 @@ const world = (async () => { const skins = await got("skins.webp"); it = createM
 const town = (async () => {
   const folk = got("people.bin"); await world; glasshouse = createGlasshouse({ made: it }); await glasshouse.ready(); book = createBook(); await it.ready(); strewn = createStrewn({ made: it });
   const wings = new Map(); it.scene.traverse((mesh) => { const zone = mesh.userData.zone; if (zone >= 3 && zone <= 6 && mesh.parent !== glasshouse.group) wings.set(zone, [...(wings.get(zone) || []), mesh]); }); for (const { z, zones } of DOORS) doors.push({ z, open: 0, wings: zones.flatMap((zone, n) => (wings.get(zone) || []).map((mesh) => ({ mesh, x: mesh.matrix.elements[12], side: n ? 1 : -1 }))) });
-  const file = await (await folk).arrayBuffer(), indoors = await createCrowd({ made: it, place: streetPlace(it), people: settlers, file, most: 34, hour: 12 }), outdoors = await createCrowd({ made: it, place: fieldPlace(it), people: { ...settlers, who: ({ nth }) => (SUITED.includes(nth) ? 1 : 0), pairs: 0, day: [{ till: 24, does: { view: 3, stroll: 2 } }] }, file: file.slice(0), most: 2, seed: 5, hour: 12 }); indoors.many(34); outdoors.many(2); crowds = [indoors, outdoors];
+  const file = await (await folk).arrayBuffer(), indoors = await createCrowd({ made: it, place: streetPlace(it), people: settlers, file, most: 34, hour: 12 }), outdoors = await createCrowd({ made: it, place: fieldPlace(it), people: { ...settlers, who: ({ nth }) => (SUITED.includes(nth) ? 1 : 0), pairs: 0, day: [{ till: 24, does: { view: 3, stroll: 2 } }] }, file: file.slice(0), most: 2, seed: 5, hour: 12 }); indoors.many(34); outdoors.many(2); crowds = [indoors, outdoors]; it.scene.traverse((mesh) => { const zone = mesh.userData.zone; if ((zone === 7 || zone === 8) && mesh.parent !== glasshouse.group) aside.push([mesh, zone]); });
   walker = createWalker({ ...START, solid: solidOf(), ground: groundOf(() => (glasshouse.state === "stands" ? glasshouse.site : null)), sea: -1e9 }); walker.me.up = START.up; for (let n = 0; n < 300; n += 1) for (const crowd of crowds) crowd.step(0.1, walker.me); place(); for (const crowd of crowds) crowd.show(0.03); glasshouse.shows({ x: 28, z: 0 }, true); it.render(); glasshouse.shows(null); it.render(); top(); there = true;
   createCars({ made: it }).then((some) => { cars = some; }, (error) => console.error(error));
 })();

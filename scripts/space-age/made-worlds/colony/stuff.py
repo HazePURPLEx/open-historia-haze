@@ -3,7 +3,7 @@
 import clay
 from clay import *
 
-SAND_, PRINT, PLASTER, BRICK, WOODEN, CLOTH, ROOM, RUBBLE, PAINT, HULL, GLAZED, SOLAR = range(20, 32)
+SAND_, PRINT, PLASTER, BRICK, WOODEN, CLOTH, ROOM, RUBBLE, PAINT, HULL, GLAZED, SOLAR, WORN = range(20, 33)
 COLOURS = dict(RED="#b4603c", PALE="#cf8a5e", DEEP="#8c4428", LIME="#e9d9bf", BLUE="#27448f", INK="#1a2a55", OCHRE="#d99a35", CREAM="#efe4cf", BAMBOO="#cda45a", WOOD="#8a5a34", FRAME="#dcd6ca", IRON="#5a5f66")
 OF = dict(LIME=PLASTER, BAMBOO=WOODEN, WOOD=WOODEN, BLUE=PAINT, OCHRE=PAINT, INK=PAINT, FRAME=PAINT, CREAM=PAINT)   # what is made of what, where nothing else is said
 WAYS = [(unit(lin(COLOURS[k])), kind) for k, kind in OF.items()]

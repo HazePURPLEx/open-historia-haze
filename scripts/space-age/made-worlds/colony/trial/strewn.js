@@ -4,8 +4,8 @@ import { BufferAttribute, BufferGeometry, CanvasTexture, Color, CustomBlending, 
 import { fitted } from "../../../../../src/Game/Space/made/look.js";
 import { HOUSE, inside, level, PAD } from "./ground.js";
 
-const STONES = 8000, WAYS = [[[5.6, 27], [2.2, 23.6], [0.4, 20], [0, 17.4]], [[1.6, 20.5], [6, 22.4], [10.8, 20.6], [12.4, 12], [12.8, 0], [12.7, -12], [12.9, -24], [12.6, -33]], [[12.6, 14], [17, 11.5], [22, 12.4], [27, 8]], [[13, -8], [19, -10.5], [25, -9]]], CLEAR = 10,
-  TRACKS = [[[17.6, 30.6], [14.9, 26], [14.3, 18], [18, 10.5], [27, 4], [37, -4], [42.5, -15], [44.6, -24.5]], [[21, 26.4], [33, 26.8], [47, 25.4], [60, 29], [82, 34]]];
+const STONES = 8000, WAYS = [[[5.6, 27], [2.2, 23.6], [0.4, 20.6], [0, 18.4]], [[1.6, 20.5], [6, 22.4], [10.8, 20.6], [12.4, 12], [12.8, 0], [12.7, -12], [12.9, -24], [12.6, -33]], [[12.6, 14], [17, 11.5], [22, 12.4], [27, 8]], [[13, -8], [19, -10.5], [25, -9]]], CLEAR = 10,
+  TRACKS = [[[17, 30], [14.2, 25], [13.8, 16], [13.7, 6], [13.4, -8], [13.7, -24], [13.4, -40], [11, -53]], [[14.5, 30.5], [21, 30.5], [24.5, 26.8], [30, 25.8], [47, 24.8], [54, 18], [56, 0], [56.5, -20], [56, -34]], [[14, 22], [5, 21.5], [-6, 22], [-13, 20.5], [-20.3, 12], [-20.5, -12], [-19, -30]], [[47, -28], [52, -36], [52, -60]]];
 const luck = (seed) => { let n = seed; return () => (n = (n * 16807) % 2147483647) / 2147483647; };
 /** A stone: a ball knocked flat on some sides, each side in one plain tone. */
 const stone = (r) => {
@@ -23,7 +23,7 @@ const marks = () => {
   out.getContext("2d").putImageData(all, 0, 0); const t = new CanvasTexture(out); t.anisotropy = 6; return t;
 };
 export const createStrewn = ({ made }) => {
-  const { scene, all } = made, r = luck(77), solid = made.solid(), free = (x, z, room) => { if (inside(x, z) || Math.abs(x) < CLEAR && z < 17.3 && z > -49 || Math.hypot(x - PAD.x, z - PAD.z) < 8.5) return false; const to = solid.clear(x, z, room, 0); return Math.hypot(to.x - x, to.z - z) < 1e-3; };
+  const { scene, all } = made, r = luck(77), solid = made.solid(), free = (x, z, room) => { if (inside(x, z) || Math.abs(x) < CLEAR && z < 18.6 && z > -51 || Math.hypot(x - PAD.x, z - PAD.z) < 8.5) return false; const to = solid.clear(x, z, room, 0); return Math.hypot(to.x - x, to.z - z) < 1e-3; };
   const sun = all.toSun.value, flat = Math.hypot(sun.x, sun.z), away = Math.atan2(-sun.x, -sun.z), many = Math.min(6.5, flat / sun.y), kinds = [stone(r), stone(r), stone(r)], put = [[], [], []], flats = [];
   // (Many in some places, few in others; the smallest are the most. On the ways they were kicked aside.)
   const thick = (x, z) => 0.5 + 0.5 * Math.sin(x * 0.31 + 1.7 * Math.sin(z * 0.17)) * Math.sin(z * 0.27 + 1.3 * Math.sin(x * 0.21)), trodden = (x, z) => WAYS.some((way) => way.slice(1).some(([bx, bz], n) => { const [ax, az] = way[n], k = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2))); return Math.hypot(x - ax - (bx - ax) * k, z - az - (bz - az) * k) < 0.8; }));

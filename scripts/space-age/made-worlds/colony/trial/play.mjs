@@ -24,6 +24,8 @@ const steps = {
   async ground() { for (const [n, x, z, turn, up] of [[1, 5.6, 26.6, 0.35, -0.42], [2, 12.6, 6, 0.5, -0.3], [3, 20, -4, 1.8, -0.12]]) { await at(x, z, turn, up); await goes(6); await shot(`ground-${n}`); } },
   /** Somebody in a suit, from close by: from in front, and from behind. */
   async suits() { for (const [n, who, way] of [[1, 0, -1], [2, 1, -1], [3, 1, 1]]) { for (const many of [16, 1]) { const to = await page.evaluate((who) => { const { x, z, turn } = window.trial.crowds[1].mind.list[who]; return { x, z, turn }; }, who); await at(to.x + Math.sin(to.turn) * 2 * way, to.z + Math.cos(to.turn) * 2 * way, way > 0 ? -to.turn : Math.PI - to.turn, -0.2); await goes(many, 0.05, many === 1); } await shot(`suit-${n}`); } },
+  /** What each view costs: pieces and triangles as they were drawn. */
+  async count() { for (const [name, x, z, turn, up] of [["landing", 5.6, 26.6, -0.12, 0], ["front", 9.5, 33, -0.33, 0.09], ["from the yard", 24, 27, -0.6, 0], ["along the wall", 12.8, 14, 0, 0], ["free ground", 30, -28, 2.9, 0], ["street, near end", 0, 10, 0, 0], ["street, middle", 0, -18, 0, 0], ["street, looking back", 0, -44, Math.PI, 0]]) { await at(x, z, turn, up); await goes(2); console.log("costs", name, JSON.stringify(await page.evaluate(() => { const { calls, triangles } = window.trial.it.render(); return { calls, triangles }; }))); } },
   /** Without the words over it. */
   async bare() { await page.addStyleTag({ content: "#top,#how,#hint,#card,#bar{visibility:hidden}" }); },
   /** Any places: `AT="name,x,z,turn,up name,…"`. */
