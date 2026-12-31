@@ -1,6 +1,7 @@
 /*! Open Historia — the trial of a colony one walks in: the glasshouse, before it stands, while it is built and after © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Not part of the game. town.py's house() shaped it, its light was worked out beforehand (made/street/street.js draws it). Its parts come in the order in which they are made, so building it is showing more of them.
 import { BufferAttribute, BufferGeometry, CatmullRomCurve3, Color, CustomBlending, DstColorFactor, Group, Mesh, MeshBasicMaterial, PlaneGeometry, ShaderMaterial, SrcColorFactor, TubeGeometry, Vector3 } from "three";
+import { EARTHEN } from "../../../../../src/Game/Space/made/street/earthen.js";
 import { createStreet } from "../../../../../src/Game/Space/made/street/street.js";
 import { FIELD, footing, HOUSE, level, PARK } from "./ground.js";
 
@@ -17,7 +18,7 @@ const outline = () => {
 };
 
 export const createGlasshouse = ({ made, base = "" }) => {
-  const { renderer, scene, all } = made, inner = createStreet({ folder: FOLDER, renderer, scene, all, base, mirrors: false }), zones = {}, held = [], group = inner.group; let state = "none", t = 0, site = null, open = 0, dim = 1;
+  const { renderer, scene, all } = made, inner = createStreet({ folder: FOLDER, renderer, scene, all, base, mirrors: false, kinds: EARTHEN }), zones = {}, held = [], group = inner.group; let state = "none", t = 0, site = null, open = 0, dim = 1;
   for (const one of [...group.children]) if (one.isLight) group.remove(one); scene.add(group);
   const lines = new Mesh(outline(), new MeshBasicMaterial({ color: YES.clone(), toneMapped: false, transparent: true, depthWrite: false, fog: false })), bed = new Mesh(new PlaneGeometry(HOUSE.wide, HOUSE.long, 12, 18).rotateX(-Math.PI / 2), new MeshBasicMaterial({ color: YES.clone(), toneMapped: false, transparent: true, opacity: 0.16, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })), ghost = new Group(); ghost.add(lines, bed); ghost.visible = false; lines.renderOrder = 11; bed.renderOrder = 10; scene.add(ghost); held.push(lines.geometry, lines.material, bed.geometry, bed.material);
   // What it takes from the sand round it: its shade in the low sun, and the light of its lamps.

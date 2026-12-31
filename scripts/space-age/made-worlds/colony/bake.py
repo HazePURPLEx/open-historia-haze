@@ -5,9 +5,9 @@ import os
 import sys
 import numpy as np
 here = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, here)
-import nave as nave_, edge
+import nave as nave_
 import town
-SCENE = os.environ.get("SCENE", ""); nave = {"edge": edge, "town": town, "house": town}.get(SCENE, nave_)   # (SCENE=edge: the other picture; town and house: what one walks through.)
+SCENE = os.environ.get("SCENE", ""); nave = town if SCENE in ("town", "house") else nave_   # (town and house: what one walks through.)
 sys.modules["street"] = nave; spec = importlib.util.spec_from_file_location("bake_of_street", os.path.join(here, "../street/bake.py")); B = importlib.util.module_from_spec(spec); spec.loader.exec_module(B)
 import bpy
 import clay
@@ -27,7 +27,7 @@ def pack(folder, j, *light):
     """Zones from 3 on are things that move: each its own pieces. Those of the house that is built come in the order in which they are made: its foot from below, ribs and glass from the front."""
     if SCENE == "house":
         mid = j["p"][j["t"]].mean(1); z = j["zone"][j["t"][:, 0]]; key = np.where(z == 3, mid[:, 2], np.where((z == 4) | (z == 5), mid[:, 1], 0)); j = {**j, "t": j["t"][np.argsort(key, kind="stable")]}
-    if SCENE == "town": j = {**j, "mat": np.where((j["mat"] == clay.CLAY) & (np.abs(j["rough"] - .95) < 1e-3) & (j["n"][:, 2] > .8) & (j["p"][:, 2] < .3), 10, j["mat"])}   # (Open sand: street.js lays the worlds' own grain over it.)
+    if "own" in j: j = {**j, "mat": j["own"]}
     B.range = lambda *a: range(10) if a == (3,) else range(*a)
     try: packed(folder, j, *light)
     finally: del B.range
@@ -42,6 +42,14 @@ def ground():
 
 
 B.dusk, B.lights, B.water = sky, lights, ground
+class Plain:
+    """The place as the light sees it: every material of stuff.py is plain clay there."""
+    LAMPS, STOPS, OPEN, LONG, WATER = nave.LAMPS, nave.STOPS, nave.OPEN, nave.LONG, -60.
+    @staticmethod
+    def street(): n = nave.street(); made = n.joined; n.joined = lambda keep=None: made(keep, True); return n
+
+
+B.street = Plain
 if sys.argv[1] == "look": B.look(sys.argv[2])
 if sys.argv[1] == "lay": B.lay(sys.argv[2])
-if sys.argv[1] == "pack": z = np.load(os.path.join(sys.argv[2], "laid.npz")); B.pack(sys.argv[2], nave.street().joined(), z["light"].astype("f"), z["ground"].astype("f"))
+if sys.argv[1] == "pack": z = np.load(os.path.join(sys.argv[2], "laid.npz")); B.pack(sys.argv[2], Plain.street().joined(), z["light"].astype("f"), z["ground"].astype("f"))
