@@ -53,6 +53,21 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Space/fly/twins.js, Space/land/skies.js, Space/walk/heavensOn.js place, Space/zoom/zoomView.js
+  {
+    id: "2027-01-the-other-world-stays",
+    kind: "minor",
+    date: "2026-12-31",
+    banners: [{
+      title: "The other world stays in the sky",
+      items: [
+        "Where two worlds circle each other, the other one no longer disappears when you land. The whole of it hangs over the horizon just as you saw it from your ship, and the same when you walk into your city there.",
+        "By day you see it pale through the air, and by night with the light of its sun on it.",
+        "Where a star has a second one beside it, that one now sets with the first. It used to shine all night, with dark scraps of cloud in front of it.",
+        "On the map of space, the names of two such worlds no longer lie across each other.",
+      ],
+    }],
+  },
   // public/space-age/vehicles, suits (scripts/space-age/suits/far.py), Space/directions.js
   {
     id: "2027-01-cars-from-afar",
