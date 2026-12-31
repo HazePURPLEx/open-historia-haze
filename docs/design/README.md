@@ -33,7 +33,7 @@ These are designs. They say what was planned, and **a page can be older than the
 | [The first twelve finds](races/first-twelve-finds.md) | Throne, crowns, clothes and a wolf: owner and work left | 28 |
 | [Governments of the galaxy](races/governments.md) | How twelve peoples and the young ones are ruled, and what you can do there | 28 |
 | [Governments: how to build them](races/governments-how-to-build.md) | The same for whoever builds it, with numbers | 28 to 29 |
-| [Target pictures for the peoples' cities](races/cities/README.md) | What the capitals should look like and what one can do there. [The Hurn](races/cities/hurn.md) so far; the [Ordin](races/cities/ordin.md) and the [Ouranth](races/cities/ouranth.md) follow | 31 |
+| [Target pictures for the peoples' cities](races/cities/README.md) | What the capitals should look like and what one can do there. [The Hurn](races/cities/hurn.md) and [the Ordin](races/cities/ordin.md) so far; [the Ouranth](races/cities/ouranth.md) follow | 31 |
 | [Dealing with the powers](races/diplomacy.md) | Moods, language, oaths, the Long Table, your own coalition | 28 |
 | [Diplomacy: every number](races/diplomacy-numbers.md) | Limits, moods, ships, the endless war | 28 |
 | [The races live by themselves](races/living-universe.md) | Economies, trade and wars between the races. A plan | 29 |

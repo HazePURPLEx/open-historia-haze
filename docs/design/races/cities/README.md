@@ -5,7 +5,7 @@ What the great city of each people should look like and what one should be able 
 | People | Page | State |
 | --- | --- | --- |
 | The Hurn | [hurn.md](hurn.md) | Four pictures and a list of ideas |
-| The Ordin | [ordin.md](ordin.md) | Empty, waiting for its pictures |
+| The Ordin | [ordin.md](ordin.md) | Four pictures and a list of ideas. The faces in them clash with what was agreed |
 | The Ouranth | [ouranth.md](ouranth.md) | Empty, waiting for its pictures |
 
 ## For all of them
