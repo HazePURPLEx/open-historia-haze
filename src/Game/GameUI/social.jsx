@@ -587,6 +587,8 @@ const SocialPanel = ({ isOpen, onClose, onSeen, embedded = false, startTab = "",
   }, []);
   // The last skip's posts, where none came (the request failed, or the game was closed on it): asked for again on a press.
   const [postsSaid, setPostsSaid] = useState({ round: 0, said: "" });
+  // Without the AI nobody posts (runtime/aiSwitch.js): the feed says so where it asks how much is to be posted.
+  const off = useAiOff();
   const missing = life && canAct && !writingMore && Boolean(lastSkip?.fromDate) && lastSkip.fromDate !== lastSkip.date && feed.length > 0
     && !feed.some((post) => post.kind !== "player" && Number(post.round) === Number(lastSkip.round));
   const length = Array.from(draft.trim()).length;
@@ -1067,8 +1069,9 @@ const SocialPanel = ({ isOpen, onClose, onSeen, embedded = false, startTab = "",
           {tab === "all" && homeView === "all" && !shared && (posts.length > 0 || stories.length > 0) && (
             <StoriesStrip stories={stories} seen={storiesSeen} flags={flags} onOpen={setViewing} onAdd={startStory} canPost={canPost} />
           )}
-          {missing && <MissingPosts skip={lastSkip} said={postsSaid.round === lastSkip.round ? postsSaid.said : ""} onSaid={(said) => setPostsSaid({ round: lastSkip.round, said })} />}
-          {tab === "all" && homeView === "all" && (
+          {missing && !off && <MissingPosts skip={lastSkip} said={postsSaid.round === lastSkip.round ? postsSaid.said : ""} onSaid={(said) => setPostsSaid({ round: lastSkip.round, said })} />}
+          {tab === "all" && homeView === "all" && off && <AiOffNote style={{ margin: "0.6rem 0.75rem" }}><span>You're playing without AI, so nobody posts anything new here.</span></AiOffNote>}
+          {tab === "all" && homeView === "all" && !off && (
             <div style={{ alignItems: "center", borderBottom: `1px solid ${LINE}`, color: INK_FAINT, display: "flex", flexWrap: "wrap", fontFamily: FONT, fontSize: "0.8rem", gap: "0.5rem", justifyContent: "space-between", padding: "0.4rem 1.1rem" }}>
               <span role="status" aria-live="polite">{writingMore ? <>Writing more posts for the last time skip…</> : null}</span>
               <label style={{ alignItems: "center", display: "flex", gap: "0.35rem" }}>
