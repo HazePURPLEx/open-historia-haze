@@ -11,6 +11,5 @@ for name in sorted(os.listdir(src)):
         read = lambda what, kind, many: np.fromfile(f"{src}/{key}-{part}-{what}", kind).reshape(-1, many); v, n, dye, stuff, t = read("at", "<f4", 3), read("n", "i1", 3) / 127, read("dye", "u1", 3) / 255, read("stuff", "<f4", 4), read("index", "<u4", 3); kind = np.round(stuff[:, 0]).astype(int)
         # (Glass can't be seen through out there: where it holds water, the water itself is what one sees.)
         sea = (kind == 1) & (abs(dye - np.array([.0, .46, .50])).sum(1) < .25)
-        if key == "carrier": t = t[~sea[t[:, 0]]]
         made = np.array([MADE.get(k, MADE[0]) for k in kind]); tone = (dye ** 2 * made[:, 3:]) ** (1 / 2.2); look = np.concatenate([tone, made[:, :3]], 1); used = np.unique(t); back = np.zeros(len(v), int); back[used] = np.arange(len(used)); parts[part] = (v[used] / METRES, n[used], look[used], back[t], np.zeros(len(used)))
     save(f"{out}/liss-{key}.bin", parts, {"long": told["long"] / METRES, "bare": True, "smooth": True, "soot": [99, 100], "cast": [.10, .55, .75], "engines": [{"at": [q / METRES for q in (x, y, z)], "r": r / METRES, "tint": [.45, .86, 1], "long": 1.1} for x, y, z, r in told["engines"]], "lamps": []}, min(5, max(.25, told["long"] / METRES * .09)))

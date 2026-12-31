@@ -12,7 +12,7 @@ export const REACH = Object.freeze({
   "liss-ray": [1.2, 0.26, 1.65], "liss-pearl": [0.66, 0.68, 0.95], "liss-watch": [1.6, 0.6, 2.5], "liss-ferry": [1.5, 1.4, 4.6], "liss-carrier": [2.3, 2.2, 8.4], "liss-great": [10.6, 9.8, 35.2],
   "hurn-hauler": [3.35, 3.35, 10.5], "hurn-hall": [1.7, 1.4, 5.15], "hurn-spark": [1, 0.9, 1.95], "hurn-warden": [1.8, 1, 3.5],
   "kessari-trader": [4.5, 3.4, 8.5], "kessari-tug": [1.22, 1.15, 4.55], "kessari-stall": [2.8, 2.4, 2.85], "kessari-caravan": [2.8, 2.35, 5.3], "kessari-watch": [2, 1.55, 2.6],
-  "ordin-bar": [2.25, 2.25, 9.4], "ordin-cell": [1.3, 0.8, 4.8], "ordin-unit": [0.8, 0.5, 1.9], "ordin-rule": [1.7, 1.9, 3.1], "ouranth-hoop": [12.5, 11.3, 7.4], "ouranth-thought": [1.15, 1.3, 2.3],
+  "ordin-bar": [2.3, 2.3, 9.9], "ordin-cell": [1.3, 0.8, 4.8], "ordin-unit": [0.8, 0.5, 1.9], "ordin-rule": [1.7, 1.9, 3.1], "ouranth-hoop": [12.5, 11.3, 7.4], "ouranth-thought": [1.15, 1.3, 2.3],
   "thrum-drone": [1.3, 0.65, 2.05], "thrum-mule": [4, 4.6, 8.6], "thrum-hunter": [1.9, 1.25, 3.35], "naiun-lantern": [1.15, 0.8, 1.85], "naiun-whale": [5.6, 3.1, 10], "naiun-squid": [1.9, 0.95, 8], "naiun-orca": [1.85, 1.5, 3.5],
   "green-samara": [1.65, 1.1, 2.4], "green-gourd": [4.2, 3, 9.3], "green-pod": [2.65, 2.9, 4.9], "green-beetle": [2.65, 1.4, 3.45], "velune-moth": [2.15, 0.95, 1.85], "velune-barge": [5.5, 6.7, 8.6], "velune-lamp": [3.65, 1.95, 5.3], "velune-guard": [2.45, 1, 3.4],
 });

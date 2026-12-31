@@ -1,6 +1,6 @@
 /*! Open Historia — the Liss' ships as they travel in space, out of the ones that fly over their city © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // node liss.mjs <the folder of src/Game/Space/made> <out folder>     writes each ship's shape for liss.py. (That folder comes with the made city: branch claude/project-thread-6gocqz.)
-// The same five as over the city, and one more in the same clay: the boat of those who keep order.
+// The same five as over the city, and one more in the same clay: the boat of those who keep order. (Their freighter passes close by and has its own maker: liss_carrier.py.)
 import fs from "node:fs";
 import path from "node:path";
 const [from, out] = process.argv.slice(2), { ship, body, mouth, shipShapes, TURN, PEARL, SHADE, GOLD, SEA, DEEP, GLOW } = await import(path.resolve(from, "kitShips.js")), { OF } = await import(path.resolve(from, "net.js")), { mix } = await import(path.resolve(from, "noise.js"));
@@ -43,7 +43,7 @@ const quay = (fine) => {
 };
 const kinds = { ...Object.fromEntries(Object.entries(shipShapes()).map(([key, [make]]) => [key, make])), watch, quay };
 // Which are wanted, how finely, how long, where their fire comes out: [x, y, z, half across], and how much larger than over the city: out here the small ones have room for a longer way.
-const WANTED = { ray: [1.1, 10, [[0.62, 0.02, 1.95, 0.24], [-0.62, 0.02, 1.95, 0.24]], 1.5], pearl: [1.1, 9, [[0.55, 0, 3.25, 0.3], [-0.55, 0, 3.25, 0.3]], 1.45], watch: [1.15, 34, [[1.15, -0.1, 14.6, 0.56], [-1.15, -0.1, 14.6, 0.56], [0, 0.65, 15.2, 0.38]]], ferry: [1.15, 58, [[2, 0.3, 26.4, 0.86], [-2, 0.3, 26.4, 0.86], [0, 1.6, 26.6, 0.62]]], carrier: [1.1, 104, [[2.5, 6, 48.6, 1.12], [-2.5, 6, 48.6, 1.12]]], great: [1, 420, [[53, -2, 181, 2.4], [-53, -2, 181, 2.4]]], quay: [1, 330, []] };
+const WANTED = { ray: [1.1, 10, [[0.62, 0.02, 1.95, 0.24], [-0.62, 0.02, 1.95, 0.24]], 1.5], pearl: [1.1, 9, [[0.55, 0, 3.25, 0.3], [-0.55, 0, 3.25, 0.3]], 1.45], watch: [1.15, 34, [[1.15, -0.1, 14.6, 0.56], [-1.15, -0.1, 14.6, 0.56], [0, 0.65, 15.2, 0.38]]], ferry: [1.15, 58, [[2, 0.3, 26.4, 0.86], [-2, 0.3, 26.4, 0.86], [0, 1.6, 26.6, 0.62]]], great: [1, 420, [[53, -2, 181, 2.4], [-53, -2, 181, 2.4]]], quay: [1, 330, []] };
 fs.mkdirSync(out, { recursive: true });
 for (const [key, [fine, long, engines, larger = 1]] of Object.entries(WANTED)) {
   const told = { key, long, larger, engines, parts: {} };
