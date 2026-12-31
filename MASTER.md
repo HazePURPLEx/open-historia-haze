@@ -2,7 +2,7 @@
 
 **Read this first, whoever you are and whatever account you work on. Then read the page for your job, linked below.** It is short on purpose: what the game is now, what the owner has decided, who works on what, what isn't in the game yet, and what changed, newest on top.
 
-*Last checked against GitHub: 31 December 2026, 15:45. All times are London.*
+*Last checked against GitHub: 31 December 2026, 18:30. All times are London.*
 
 **Don't judge the state of the game by what is in `try/editor`.** The biggest new work, the new worlds with the Liss' city, is on branches of its own and has no pull request yet. See section 4.
 
@@ -21,8 +21,8 @@
 
 | Version | State |
 |---|---|
-| **Windows test version** (`test-client`) | **0.0.64**, out since 31 December, 16:00. The owner plays this one |
-| **`try/editor`** | `2a7650aca`: the game of 0.0.64. **All work on the present game starts here** |
+| **Windows test version** (`test-client`) | **0.0.65**, sent 31 December, 18:29. The owner plays this one |
+| **`try/editor`** | `17f723cf2`: the game of 0.0.65. **All work on the present game starts here** |
 | **Version for all players** (`release`) | Still that of 26 December. It has none of the work since, and waits for the owner |
 
 What went into each version: [ALPHA.md](ALPHA.md), section 11.
@@ -135,7 +135,7 @@ A piece of street of 50 to 100 metres for each people. The owner judges how it l
 **For the present game, waiting for the owner's look (drafts, don't join them):**
 - [Ships that travel about nine peoples' home worlds](https://github.com/HazePURPLEx/open-historia-haze/pull/402) (402). The owner wants the ships improved first.
 
-**Also waiting for the owner:** [children take after both parents](https://github.com/HazePURPLEx/open-historia-haze/pull/328), [a clearer start](https://github.com/HazePURPLEx/open-historia-haze/pull/330), [report 367](https://github.com/HazePURPLEx/open-historia-haze/issues/367) (a weekly plan loses its time; mending it changes a line the AI reads), and the version for all players.
+**Also waiting for the owner:** [children take after both parents](https://github.com/HazePURPLEx/open-historia-haze/pull/328), [report 367](https://github.com/HazePURPLEx/open-historia-haze/issues/367) (a weekly plan loses its time; mending it changes a line the AI reads), and the version for all players.
 
 ## 5. Notes between teams
 Newest on top: date, from whom, to whom, what you need, in at most three lines. Take your note out once it is settled. A note here is never the owner's yes.
@@ -148,6 +148,7 @@ Newest on top: date, from whom, to whom, what you need, in at most three lines. 
 
 ## 6. What changed
 **31 December**
+- 18:29 · Version 0.0.65, with the owner's yes: the game can be played without AI and without a key, by a switch in Settings, AI, and time skips work without it (405); a clearer start for new players (330).
 - 18:18 · Liss city: fast travel, clock, prison and solid islands joined on `claude/project-thread-qezx2r`; waits for homes and lamps, then goes into the real game. On trial, no pull request yet.
 - 16:29 · An escape from that prison, written as an Action, happens in a skip: three sentences go to the AI, only while he is held, with the owner's yes. Same branch, `claude/project-thread-o6qh1j`. On trial.
 - 16:17 · The Liss' prison under the sea and the quiet way out of it are built, look approved by the owner: `claude/project-thread-o6qh1j`, joins `qezx2r` next. On trial, not in the players' game.
