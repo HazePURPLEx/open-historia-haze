@@ -333,7 +333,7 @@ test("playing without AI is offered under the three cards, and only where the ga
   const html = render({ onWithoutAi: () => {} });
   assert.deepEqual(cards(html).map((card) => card.choice), ["gemini", "commandcode", "custom"], "it is no fourth provider");
   assert.match(html, /data-setup-action="without-ai"[^>]*>Play without AI</);
-  assert.match(words(html), /missing\. Set one up here, or play without AI\./);
+  assert.match(words(html), /still needs an API key\. Set one up here, or play without AI\./);
   // A guest in a shared game plays by the host's AI: nothing is offered.
   assert.equal(render().includes("without-ai"), false);
   assert.match(words(render()), /no time skip will start/);

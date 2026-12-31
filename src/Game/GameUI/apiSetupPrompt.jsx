@@ -433,7 +433,7 @@ export const ApiSetupPrompt = ({ providerLabel = "the selected provider", missin
         </>
       ) : (
         <div style={{ color: "rgba(255,255,255,0.64)", fontSize: "0.8rem", lineHeight: 1.55, marginTop: "0.5rem" }}>
-          Fate writes every turn, advisor reply and diplomatic message with an AI model, and {providerLabel} has {missing} missing.{" "}
+          Fate writes every turn, advisor reply and diplomatic message with an AI model. {providerLabel} still needs {missing}.{" "}
           {onWithoutAi ? "Set one up here, or play without AI." : "Until it is set, nobody can answer you and no time skip will start."}
         </div>
       )}
@@ -455,7 +455,7 @@ export const ApiSetupPrompt = ({ providerLabel = "the selected provider", missin
             <div style={{ fontWeight: 800 }}>No key? You can still play.</div>
             <div style={{ color: "rgba(255,255,255,0.64)" }}>Time passes, and your work, money, plans and wars go on. Nobody can write back to you, and no new stories are written. You can turn the AI on later in Settings → AI.</div>
           </div>
-          <button type="button" className="oh-tap-row" data-setup-action="without-ai" onClick={onWithoutAi} style={quietButtonStyle}>Play without AI</button>
+          <button type="button" className="oh-tap-row" data-setup-action="without-ai" onClick={onWithoutAi} style={primaryButtonStyle}>Play without AI</button>
         </div>
       ) : null}
     </>
