@@ -20,7 +20,7 @@ export const createFar = ({ renderer, rows, cells, all, say, parts, dome, skyM, 
       for (const [name, list] of it.rows) { const row = rows[name]; if (!row || Math.max(...row.far) < LARGE) continue; const pair = nets[name] ||= [netOf(row, 0.22), netOf(row, 0.1)]; for (let n = 0; n < list.length; n += ROW) { const dx = list[n] - x, dz = list[n + 2] - z, dd = dx * dx + dz * dz; if (dd < REACH * REACH) { put(pair[dd < NEAR * NEAR ? 0 : 1], list, n); done += 1; } } }
       if (done > PIECE) { done = 0; yield; }
     }
-    for (const pair of Object.values(nets)) for (const net of pair) { net.mesh.visible = net.many > 0; net.g.instanceCount = net.many; if (!net.many) continue; if (net.fresh || !net.buffer) { net.fresh = false; net.buffer = new InstancedInterleavedBuffer(net.list, ROW); net.g.setAttribute("dyeAt", new InterleavedBufferAttribute(net.buffer, 4, 0)); net.g.setAttribute("sizes", new InterleavedBufferAttribute(net.buffer, 2, 4)); net.g.setAttribute("dyes", new InterleavedBufferAttribute(net.buffer, 4, 6)); } net.buffer.needsUpdate = true; }
+    for (const pair of Object.values(nets)) for (const net of pair) { net.mesh.visible = net.many > 0; net.g.instanceCount = net.many; if (!net.many) continue; if (net.fresh || !net.buffer) { net.fresh = false; net.buffer = new InstancedInterleavedBuffer(net.list, ROW); net.g.setAttribute("dyeAt", new InterleavedBufferAttribute(net.buffer, 4, 0)); net.g.setAttribute("sizes", new InterleavedBufferAttribute(net.buffer, 2, 4)); net.g.setAttribute("dyes", new InterleavedBufferAttribute(net.buffer, 4, 6)); net.g._maxInstanceCount = undefined; /* (as in scene.js `roomier`) */ } net.buffer.needsUpdate = true; }
   };
 
   // The shade of all of it.
@@ -37,6 +37,8 @@ export const createFar = ({ renderer, rows, cells, all, say, parts, dome, skyM, 
     step(now = false) {
       const eye = all.eye.value; let there = 0; for (const it of cells()) if (it.rows) there += 1; if (land) there += land() * 1e4; since += 1;
       if (now || !this.ready || !shaded || off(shaded) > 500) { count = there; since = 0; work = null; for (const step of gather(eye.x, eye.z)) void step; shaded = eye.clone(); shadeAll(eye.x, eye.z); middle(); for (let n = 0; n < 6; n += 1) side(n); next = 6; this.ready = true; return; }
+      // (After a jump, a teleporter's, glass and water would show the place he left for some pictures: then all sides at once.)
+      if (seen && seen.distanceToSquared(eye) > 1600) { middle(); for (; next < 6; next += 1) side(next); }
       if (!work && (off(shaded) > 160 || (there !== count && since > PAUSE))) { count = there; since = 0; shaded = eye.clone(); work = gather(shaded.x, shaded.z); }
       if (work && next > 5) { if (work.shade) { shadeAll(shaded.x, shaded.z); work = seen = null; } else if (work.next().done) work.shade = true; return; }
       if (next > 5 && (!seen || seen.distanceToSquared(eye) > 196)) middle(); if (next < 6) { side(next); next += 1; }
