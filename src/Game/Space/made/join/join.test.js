@@ -93,7 +93,7 @@ test("a city lies under its own people's station at their home, and nowhere else
 
 test("over a home whose city lies under its station he is asked to go in by that, and nobody flies down; over every other world he does", () => {
   const station = { id: "race-celestial-ring", name: "Celestial Ring", owner: "other:liss", place: "p:r165-3:3", since: "2015-01-01", parts: [] }, world = { hisSpace: { age: { stations: [station] } } }, at = (place, date = "2016-01-01", on = true) => citiesAt(world, place, date, on);
-  assert.deepEqual(at("p:r165-3:3"), [{ key: "race-celestial-ring", name: "The city of the Liss", under: "By their station, Celestial Ring", dock: true }]); assert.deepEqual(at("p:r165-3:3", "2016-01-01", false), []);
+  assert.deepEqual(at("p:r165-3:3"), [{ key: "race-celestial-ring", name: "The city of the Liss", under: "By their station, Celestial Ring", dock: true, down: { place: "capital", lng: -111, lat: 36 } }]); assert.deepEqual(at("p:r165-3:3", "2016-01-01", false), []);
   for (const place of ["earth", "moon", "p:trappist-1:1", ""]) assert.deepEqual(at(place), []);
 });
 test("whoever knows the Liss may land in their town on the ice, and it has its people and all three hours", async () => {

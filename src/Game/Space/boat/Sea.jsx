@@ -5,20 +5,18 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { beam } from "../beam/beam.js";
 import CityWalk from "../made/doings/CityWalk.jsx";
 import { fetchPlace, placesFrom, PRISONS } from "../made/planet/list.js";
+import { beside, canBeside } from "../made/travel/passage.js";
 import { heldOn } from "../../../runtime/space/age/held.js";
 import { createHum } from "./hum.js";
 import "./sea.css";
 
 const LEAST = 9000, wait = (ms) => new Promise((go) => { window.setTimeout(go, ms); }), SIDES = { KeyA: "left", ArrowLeft: "left", KeyD: "right", ArrowRight: "right" }, sizeNow = () => [window.innerWidth, window.innerHeight, Math.min(window.devicePixelRatio || 1, 1.5)];
-const beside = () => new Worker(new URL("./crossingWorker.js", import.meta.url), { type: "module" });
+const apart = () => new Worker(new URL("./crossingWorker.js", import.meta.url), { type: "module" });
 
 /** The crossing on `canvas`: beside the page, or in it where that can't be. `tell("ready" | "over")`. */
-const begins = (canvas, { hour, time, graphics, base, calm, crossing: { worker = beside, land = "" } = {} }, tell) => {
-  const [w, h, ratio] = sizeNow(), how = { hour, time, base: new URL(base || "/", window.location.href).href, calm, graphics: ["low", "light"].includes(graphics) ? "low" : "medium" }; let own = null, sea = null, gone = false, frame = 0, held = {}, goes = false;
-  if (canvas.transferControlToOffscreen && typeof Worker !== "undefined") {
-    const off = canvas.transferControlToOffscreen(); own = worker(); own.onmessage = ({ data }) => { if (gone) return; if (data?.wrong) { console.error("[crossing]", data.wrong); tell("wrong"); } else tell(data); }; own.onerror = (error) => { console.error("[crossing]", error.message); if (!gone) tell("wrong"); }; own.postMessage({ start: { ...how, canvas: off, w, h, ratio }, land }, [off]);
-    return { size: () => own.postMessage({ size: sizeNow() }), held: (to) => own.postMessage({ held: to }), goes: () => own.postMessage({ goes: true }), ends: () => own.postMessage({ ends: true }), dispose() { gone = true; own.postMessage({ stop: true }); } };
-  }
+const begins = (canvas, { hour, time, graphics, base, calm, crossing: { worker = apart, land = "" } = {} }, tell) => {
+  const [w, h, ratio] = sizeNow(), how = { hour, time, base: new URL(base || "/", window.location.href).href, calm, graphics: ["low", "light"].includes(graphics) ? "low" : "medium" }; let sea = null, gone = false, frame = 0, held = {}, goes = false;
+  if (canBeside()) return beside(canvas, { worker, start: how, more: { land }, name: "crossing" }, tell);
   void import("./crossing.js").then(async ({ createCrossing }) => { if (gone) return; sea = createCrossing({ ...how, canvas, ...(land ? { worker: () => new Worker(land, { type: "module" }) } : {}) }); sea.size(w, h, ratio); await sea.ready(); if (gone) return; let last = performance.now(), told = false; const turn = (now) => { if (gone) return; frame = requestAnimationFrame(turn); const dt = Math.min(0.25, Math.max(0, (now - last) / 1000)); last = now; if (!goes) return; sea.step(dt, held); sea.draw(dt); if (sea.over && !told) { told = true; tell("over"); } }; frame = requestAnimationFrame(turn); tell("ready"); }).catch((error) => { console.error("[crossing]", error); if (!gone) tell("wrong"); });
   return { size: () => sea?.size(...sizeNow()), held: (to) => { held = to; }, goes: () => { goes = true; }, ends: () => sea?.ends(), dispose() { gone = true; cancelAnimationFrame(frame); sea?.dispose(); } };
 };
@@ -29,12 +27,12 @@ function Left({ km, ends }) {
   return <span>{`${(Math.round(left / 10) * 10).toLocaleString("en-GB")} km`}</span>;
 }
 
-/** `first`: where he begins; `options(key)`: made/doings/CityWalk.jsx's, for that place; `load(key)`: gives the place; the rest goes on to it. */
-export default function Sea({ first: comes = "capital", options, without = [], load = fetchPlace, onReady = null, still = false, ...rest }) {
+/** `first`: where he begins; `options(key)`: made/doings/CityWalk.jsx's, for that place; `load(key)`: gives the place; `comes`: he comes down to the first out of the sky, as CityWalk.jsx has it; the rest goes on to it. */
+export default function Sea({ first: begins_ = "capital", options, without = [], load = fetchPlace, onReady = null, still = false, comes = null, ...rest }) {
   // (Whoever sits in a prison of theirs is there and nowhere else.)
-  const [first] = useState(() => PRISONS[heldOn(rest.world, rest.when?.date || "")?.people] || comes);
+  const [first] = useState(() => PRISONS[heldOn(rest.world, rest.when?.date || "")?.people] || begins_);
   const [here, setHere] = useState(null), [trip, setTrip] = useState(null), [canvas, setCanvas] = useState(0), [veil, setVeil] = useState(false), ref = useRef(null), sea = useRef(null), now = useRef({}), walk = useRef(null), hum = useRef(null), gone = useRef(false), light = useRef(null), [lit, setLit] = useState(false);
-  useEffect(() => { gone.current = false; void Promise.resolve(load(first)).then((got) => { if (got && !gone.current) setHere({ key: first, city: got.default, sails: false }); }); return () => { gone.current = true; sea.current?.dispose(); sea.current = null; hum.current?.dispose(); hum.current = null; }; }, [first, load]);
+  useEffect(() => { gone.current = false; void Promise.resolve(load(first)).then((got) => { if (got && !gone.current) setHere({ key: first, city: got.default, sails: false, falls: first === begins_ }); }); return () => { gone.current = true; sea.current?.dispose(); sea.current = null; hum.current?.dispose(); hum.current = null; }; }, [first, begins_, load]);
   // It is made ready while he reads the map, so that it can begin at once.
   useEffect(() => { if (!canvas || !ref.current || sea.current) return; const { hour, moves, clock, graphics, base, crossing } = options(now.current.key), time = moves ? walk.current?.hour ?? clock : null; now.current.got = {}; const steps = now.current.got; for (const key of ["ready", "over"]) steps[key] = new Promise((go) => { steps[`${key}Is`] = go; }); sea.current = begins(ref.current, { hour, time, graphics, base, crossing, calm: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches }, (what) => { if (what === "wrong") { steps.wrong = true; steps.readyIs(); steps.overIs(); } else steps[`${what}Is`](); }); }, [canvas, options]);
   const opens = useCallback(() => { if (!sea.current) setCanvas((n) => n || Date.now()); }, []), puts = useCallback(() => { sea.current?.dispose(); sea.current = null; setCanvas(0); }, []);
@@ -59,7 +57,7 @@ export default function Sea({ first: comes = "capital", options, without = [], l
   };
   const latest = useRef({ go, flies }); useEffect(() => { latest.current = { go, flies }; });
   const places = here && placesFrom(here.key).filter((one) => one.built && !without.includes(one.key)), roads = here && { places, opens, closes: () => { if (!now.current.trip) puts(); }, go: (key) => void latest.current.go(places.find((one) => one.key === key)), /** (He points at it: it is fetched already.) */ points: (key) => void Promise.resolve(load(key)).catch(() => {}), flies: (key) => void latest.current.flies(places.find((one) => one.key === key)) };
-  return <>{here && <CityWalk key={here.key} {...rest} still={still} city={here.city} options={here.start ? { ...options(here.key), start: here.start } : options(here.key)} onPlace={(key, start) => void jumps(key, start)} sea={roads} sails={here.sails} onReady={(it) => { walk.current = it; now.current.came?.(); onReady?.(it, here.key); }} onWrong={() => now.current.came?.()} />}
+  return <>{here && <CityWalk key={here.key} {...rest} still={still} city={here.city} options={here.start ? { ...options(here.key), start: here.start } : options(here.key)} onPlace={(key, start) => void jumps(key, start)} sea={roads} sails={here.sails} comes={here.falls ? comes : null} onReady={(it) => { walk.current = it; now.current.came?.(); onReady?.(it, here.key); }} onWrong={() => now.current.came?.()} />}
     {canvas > 0 && <div className="oh-sea" data-mode={rest.mode} data-on={trip ? "" : undefined}><canvas key={canvas} ref={ref} />{trip && <div className="oh-sea-way"><b data-no-translate="">{trip.name}</b><Left km={trip.km} ends={trip.ends} /><i data-ends={trip.ends || undefined} /><small><kbd>A</kbd><kbd>D</kbd> steer</small></div>}</div>}
     <canvas ref={light} width="960" height="540" className="oh-sea-light" data-mode={rest.mode} data-on={lit ? "" : undefined} />
     <div className="oh-sea-veil" data-mode={rest.mode} data-on={veil ? "" : undefined} data-now={veil === "now" || undefined} /></>;

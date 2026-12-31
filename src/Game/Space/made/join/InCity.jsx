@@ -4,17 +4,23 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useDoing } from "../../../../runtime/useDoing.js";
+import { getRuntimeValue } from "../../../../runtime/runtimeStore.js";
 import { useRuntimeState } from "../../../../runtime/useRuntimeState.js";
+import { heldOn } from "../../../../runtime/space/age/held.js";
 import { himOn } from "../../../../runtime/space/age/him.js";
-import { fliesRound } from "../../../../runtime/space/age/pilot.js";
+import { fliesRound, flownShip } from "../../../../runtime/space/age/pilot.js";
 import { stationBy } from "../../../../runtime/space/age/stations.js";
 import { MAKER_BASE } from "../../../GameUI/makerReady.js";
-import { goOn, holdTime, hourExactly, passTime, slowTime, timeNow } from "../../../Live/clock.js";
+import { goOn, holdTime, hourExactly, letTimeGo, passTime, slowTime, timeNow } from "../../../Live/clock.js";
+import { liveSpeed } from "../../../Live/liveClock.js";
 import { addGameDays } from "../../../../runtime/gameDates.js";
+import { pressSpaceTime } from "../../spaceTimePress.js";
 import { setMode } from "../../seat/seat.js";
 import { useSeat } from "../../seat/useSeat.js";
 import Sea from "../../boat/Sea.jsx";
 import CityWalk from "../doings/CityWalk.jsx";
+import { craftFor } from "../../fly/craft.js";
+import { descentNow } from "../travel/passage.js";
 import "../../../GameUI/window/window.css";
 import "../../../GameUI/power/power.css";
 import "../../space.css";
@@ -25,18 +31,23 @@ import "./inCity.css";
 const BASE = import.meta.env?.BASE_URL || "/", GRAPHICS = import.meta.env?.VITE_MADE_GRAPHICS || "high";
 const packOf = (name) => fetch(`${BASE}space-age/made/${name}`).then((got) => { if (!got.ok) throw new Error(`${name}: ${got.status}`); return got.arrayBuffer(); });
 
-/** `station`: the id of the one it lies under, or `place`: the world of a town he landed at; `under`: cities.js's; `said`: as at every counter; `onUp()`: back up to the station or his ship; `onEnd()`: back to the map. */
-export default function InCity({ station: id = "", place = "", under, said, onUp, onEnd }) {
-  const [its, setIts] = useState(null), [ready, setReady] = useState(false), [busy, setBusy] = useState(false), [days, setDays] = useState(0), latest = useRef({});
+/** `station`: the id of the one it lies under, or `place`: the world of a town he landed at; `under`: cities.js's; `said`: as at every counter; `falls`: he comes down out of the sky in his ship, under what travel/passage.js draws; `onUp()`: back up to the station or his ship; `onEnd()`: back to the map. */
+export default function InCity({ station: id = "", place = "", under, said, falls = false, onUp, onEnd: leaves }) {
+  const [its, setIts] = useState(null), [ready, setReady] = useState(false), [busy, setBusy] = useState(false), [days, setDays] = useState(0), [goes, setGoes] = useState(false), latest = useRef({});
+  const onEnd = useCallback(() => { descentNow()?.dispose(); leaves(); }, [leaves]);
   const world = useRuntimeState("world", (value) => value), date = useRuntimeState("game", (game) => String(game?.gameDate ?? "").slice(0, 10)) || "", player = useRuntimeState("game", (game) => String(game?.country ?? "")) || "", round = useRuntimeState("game", (game) => Number(game?.round) || 0), when = useMemo(() => ({ date, round }), [date, round]);
+  const [comes] = useState(() => { const now = falls && getRuntimeValue("world"); return now && flownShip(now) ? craftFor(now) : null; });
   const row = stationBy(world, id, date), stays = place ? fliesRound(world, date) === place : Boolean(row) && himOn(world, date)?.at === id;
   useDoing("on foot in a city"); useDoing(ready ? "" : "opening it");
-  const mode = useSeat({ kind: "foot", can: ready && !busy && !days, onEsc: () => { if (!latest.current.busy && !days) latest.current.onEnd(); } }); useEffect(() => { latest.current = { busy, onEnd }; });
+  const mode = useSeat({ kind: "foot", can: ready && !busy && !days, onEsc: () => { if (!latest.current.busy && !days) latest.current.onEnd(); } }); useEffect(() => { latest.current = { ...latest.current, busy, onEnd }; });
   useEffect(() => slowTime(), []);
   // (Time stands still at a counter and over the map of the city, as everywhere on foot.)
   useEffect(() => { if (!busy) return undefined; holdTime(); return goOn; }, [busy]);
   // What he got for a crime: the days go by as those of a flight do, once he has read it. Where time stops by itself for what needs him, he is out sooner.
   useEffect(() => { if (!days || busy) return undefined; let gone = false; void passTime(addGameDays(timeNow().date, days)).catch((error) => console.warn("[city]", error)).then(() => { if (!gone) setDays(0); }); return () => { gone = true; }; }, [days, busy]);
+  // In his cell he lets time go by himself (prison/KeepScreen.jsx): that is the Timeline's own skip, and with the Earth stopped only space moves on. Gives why it didn't, or "".
+  const waits = useCallback(async (long) => { const { date: from } = timeNow(), went = liveSpeed(); setGoes(true); const why = await pressSpaceTime({ what: "wait", days: long, from: "space" }).catch((caught) => String(caught?.message || caught)); setGoes(false); if (went) void letTimeGo(); return why || (timeNow().date > from ? "" : "The Timeline says why: open your menus"); }, []);
+  const onDays = useCallback((long) => (heldOn(getRuntimeValue("world"), timeNow().date) ? waits(long) : void setDays(long)), [waits]);
   // (He is no longer there: he has gone home, or a turn was taken back.)
   useEffect(() => { if (world && !stays) latest.current.onEnd(); }, [world, stays]);
   useEffect(() => {
@@ -48,8 +59,9 @@ export default function InCity({ station: id = "", place = "", under, said, onUp
   }, [under]);
   const began = useCallback(() => setReady(true), []); if (!its || !(row || place)) return null;
   const Way = its.one ? CityWalk : Sea, to = its.one ? { city: its.one, options: its.options(its.city) } : { first: its.city, options: its.options };
-  return createPortal(<Way {...to} {...{ world, player, when, said, onUp }} station={row} mode={days && !busy ? "cell" : mode} clock={hourExactly} onBusy={setBusy} onDays={setDays} onReady={began}>
+  return createPortal(<Way {...to} {...{ world, player, when, said, onUp, comes }} station={row} mode={days && !busy ? "cell" : mode} clock={hourExactly} onBusy={setBusy} onDays={onDays} onReady={began}>
+    {goes && <div className="oh-in-cell" role="status"><p>Time goes by in your cell</p></div>}
     {days > 0 && !busy && <div className="oh-in-cell" role="status"><p>{days === 1 ? "A day in a cell" : `${days} days in a cell`}</p></div>}
-    <nav className="oh-walk-ways oh-in-city" hidden={mode !== "in" || busy || days > 0}>{ready && <><button type="button" onClick={() => setMode("map")}>Map <kbd>M</kbd></button><button type="button" onClick={() => setMode("menus")}>Menus <kbd>Tab</kbd></button></>}<button type="button" onClick={onEnd}>Leave <kbd>Esc</kbd></button></nav>
+    <nav className="oh-walk-ways oh-in-city" hidden={mode !== "in" || busy || days > 0 || Boolean(comes && !ready)}>{ready && <><button type="button" onClick={() => setMode("map")}>Map <kbd>M</kbd></button><button type="button" onClick={() => setMode("menus")}>Menus <kbd>Tab</kbd></button></>}<button type="button" onClick={onEnd}>Leave <kbd>Esc</kbd></button></nav>
   </Way>, document.body);
 }
