@@ -7,8 +7,9 @@ const MIDDLE = 0.60, LOW = 0.30, TURNS = [1.08, 1.30, 0.75], STEP = 1 / 120;
 const DROOP = 0.12, RISE = 0.15, STIFF = 20.5, END = 320, IN = 2.1, OUT = 2.8;
 /** The fastest it goes on level ground: slower where it hardly weighs anything, or it would be in the air more than on its wheels. */
 export const fastest = (gravity) => Math.min(24, 12 * gravity ** 0.4);
-// How well its cleats hold: better than their weight alone where that is little.
-const holds = (gravity) => 0.95 * Math.max(1, Math.sqrt(3.4 / gravity)), BRAKE = 1, STEER = 0.58;
+// Where a world pulls less than PRESS, small jets on its frame press it onto the ground, so that it steers, brakes and lands there as on a heavier one. They let go of it as it rises: from FREE to GONE metres up. Higher up only
+// the world pulls, and the jets no more than it takes to bring it down again (FALLS).
+const PRESS = 7, FREE = 0.3, GONE = 1.3, FALLS = 1.6, GRIP = 0.95, BRAKE = 1, STEER = 0.58;
 // Where it is solid besides its tyres.
 const KICK = 5;
 const SOLID = [[0.5, 0.55, 1.82], [-0.5, 0.55, 1.82], [0, 0.6, 1.9], [0.55, 0.6, -1.66], [-0.55, 0.6, -1.66], [0, 0.6, -1.68], [1.02, 0.5, AXLE], [-1.02, 0.5, AXLE], [1.02, 0.5, -AXLE], [-1.02, 0.5, -AXLE], [0.86, 0.46, 1.48], [-0.86, 0.46, 1.48], [0.86, 0.46, -1.48], [-0.86, 0.46, -1.48], [0.72, 0.5, 0], [-0.72, 0.5, 0], [0, 0.36, 0], [0, 0.38, 1.3], [0, 0.38, -1.3], [0.54, 2.06, 0], [-0.54, 2.06, 0], [0.54, 2.06, -0.62], [-0.54, 2.06, -0.62], [0, 0.9, 1.3]];
@@ -18,7 +19,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), dot = (a, b) => a[0] * b
 /** `floor`: floor.js; `gravity`: runtime/space/pull.js. `yaw` 0 looks along z and grows to the left. */
 export const createCar = ({ x, z, yaw = 0, floor, gravity }) => {
   const car = { x, y: 0, z, turn: [0, 0, 0, 1], v: [0, 0, 0], w: [0, 0, 0], steer: 0, /** How fast it goes ahead. */ speed: 0, /** How many wheels stand on something. */ down: 0, /** How hard it was hit last, for whoever shakes the picture. */ knock: 0, wheels: WHEELS.map(() => ({ lift: -DROOP, spin: 0, turns: 0, steer: 0, down: false, slip: 0, x: 0, y: 0, z: 0 })) };
-  const grip = holds(gravity), most = fastest(gravity), stiff = STIFF * Math.max(1, gravity / 9.81), swallow = Math.sqrt(stiff / STIFF); let time = 0, axes = null, lying = 0;
+  const grip = GRIP, felt = Math.max(gravity, PRESS), falls = Math.max(gravity, FALLS), light = clamp((PRESS - gravity) / PRESS, 0, 1), most = fastest(gravity), stiff = STIFF * Math.max(1, gravity / 9.81), swallow = Math.sqrt(stiff / STIFF); let time = 0, axes = null, lying = 0;
   const turned = () => { const [a, b, c, d] = car.turn; axes = [[1 - 2 * (b * b + c * c), 2 * (a * b + c * d), 2 * (a * c - b * d)], [2 * (a * b - c * d), 1 - 2 * (a * a + c * c), 2 * (b * c + a * d)], [2 * (a * c + b * d), 2 * (b * c - a * d), 1 - 2 * (a * a + b * b)]]; };
   const out = ([a, b, c]) => { const [X, Y, Z] = axes; return [X[0] * a + Y[0] * b + Z[0] * c, X[1] * a + Y[1] * b + Z[1] * c, X[2] * a + Y[2] * b + Z[2] * c]; };
   // (Its middle is at x, y, z; r: from there. A push at r changes how it moves and how it turns.)
@@ -56,13 +57,13 @@ export const createCar = ({ x, z, yaw = 0, floor, gravity }) => {
   };
   const once = (held) => {
     turned(); const ahead = axes[2], up = axes[1]; car.speed = dot(car.v, ahead); const v = car.speed, fast = Math.abs(v), ask = (held.ahead ? 1 : 0) - (held.back ? 1 : 0), way = (held.left ? 1 : 0) - (held.right ? 1 : 0);
-    const can = Math.min(STEER, Math.atan((2 * AXLE * grip * gravity * 0.92) / Math.max(1, v * v)) + 0.012); car.steer += clamp(way * can - car.steer, -STEP * 2.6, STEP * 2.6) * (way ? 1 : 1.4);
+    const can = Math.min(STEER, Math.atan((2 * AXLE * grip * felt * 0.92) / Math.max(1, v * v)) + 0.012); car.steer += clamp(way * can - car.steer, -STEP * 2.6, STEP * 2.6) * (way ? 1 : 1.4);
     // (Against the way it goes the pedal brakes first; with none held it rolls out, and on a slope it stands.)
-    const against = ask && v * ask < -0.6, stands = !ask && fast < 0.8, brake = held.jump || against || stands ? BRAKE : 0, top = ask < 0 ? Math.min(6, most * 0.5) : most, drive = brake ? 0 : ask ? ask * (4.5 + 0.35 * gravity) * clamp((top - v * ask) / (top * 0.35), -0.3, 1) : -clamp(v * 0.35, -1.1, 1.1);
-    car.v[1] -= gravity * STEP; let down = 0; car.wheels.forEach((one, n) => { down += wheel(one, n, drive, brake); }); const rose = car.v[1]; for (const [r, p] of todo) push(r, p); todo.length = 0; if (hard) car.v[1] = Math.min(car.v[1], Math.max(rose, KICK)); hard = false; car.down = down;
+    const against = ask && v * ask < -0.6, stands = !ask && fast < 0.8, brake = held.jump || against || stands ? BRAKE : 0, top = ask < 0 ? Math.min(6, most * 0.5) : most, drive = brake ? 0 : ask ? ask * (4.5 + 0.35 * felt) * clamp((top - v * ask) / (top * 0.35), -0.3, 1) : -clamp(v * 0.35, -1.1, 1.1);
+    const up0 = car.down ? 0 : clamp((car.y - MIDDLE - floor.ground(car.x, car.z) - FREE) / (GONE - FREE), 0, 1); car.v[1] -= (felt + (falls - felt) * up0) * STEP; let down = 0; car.wheels.forEach((one, n) => { down += wheel(one, n, drive, brake); }); const rose = car.v[1]; for (const [r, p] of todo) push(r, p); todo.length = 0; if (hard) car.v[1] = Math.min(car.v[1], Math.max(rose, KICK)); hard = false; car.down = down;
     car.knock *= 0.97; SOLID.forEach((spot, n) => bump(spot, n > 5 && n < 14));
     // In the air it is kept level by a wheel that spins inside it; on the ground that only takes the worst out of its swaying.
-    const right = cross(up, [0, 1, 0]), hold = down ? 0.8 : 4.5, calm = Math.exp(-STEP * (down ? 0.5 : 1.8)); for (let k = 0; k < 3; k += 1) car.w[k] = (car.w[k] + right[k] * hold * STEP) * calm;
+    const right = cross(up, [0, 1, 0]), hold = down ? 0.8 + light : 4.5 + 4 * light, calm = Math.exp(-STEP * (down ? 0.5 + light : 1.8 + 1.4 * light)); for (let k = 0; k < 3; k += 1) car.w[k] = (car.w[k] + right[k] * hold * STEP) * calm;
     car.x += car.v[0] * STEP; car.y += car.v[1] * STEP; car.z += car.v[2] * STEP; const [a, b, c, d] = car.turn, [p, q, r] = car.w, h = STEP / 2, t = [a + h * (p * d + q * c - r * b), b + h * (q * d + r * a - p * c), c + h * (r * d + p * b - q * a), d - h * (p * a + q * b + r * c)], l = Math.hypot(...t); car.turn = t.map((one) => one / l);
     // (On its side or its roof, and lying still: it is set on its wheels again.)
     lying = up[1] < 0.35 && Math.hypot(...car.v) < 1.5 ? lying + STEP : 0; if (lying > 1.1) put({});
