@@ -5,10 +5,10 @@ import { BufferAttribute } from "three";
 import { hash, mix } from "../noise.js";
 import { animalLook, clay, SEEN } from "./light.js";
 
-const TURN = Math.PI * 2, LOW = -0.022, WIDE = 0.125, HIGH = 0.078, full = (t) => Math.sin(Math.PI * Math.min(1, 0.03 + t ** 0.62 * 0.97)) ** 0.72 * (1 - 0.28 * t) + 0.004;
+const TURN = Math.PI * 2, LOW = -0.022, WIDE = 0.150, HIGH = 0.082, full = (t) => Math.sin(Math.PI * Math.min(1, 0.05 + t ** 0.52 * 0.95)) ** 0.62 * (1 - 0.36 * t) + 0.004;
 // (Its back isn't smooth: folds run along it, and it lies higher in the middle.)
-const skin = (t, a, k = 1) => { const f = full(t), up = Math.sin(a), fold = 1 + 0.030 * Math.cos(a * 14 + 3 * t) * Math.max(0, up) * Math.sin(Math.PI * t); return [Math.cos(a) * f * WIDE * k * fold, LOW + up * f * HIGH * k * (up > 0 ? 1 : 0.9) * fold + 0.012 * Math.max(0, up) * Math.sin(t * 9), t - 0.5]; };
-export const PETALS = [[0.20, 0.27, 0.17], [0.30, 0.37, 0.21], [0.41, 0.42, 0.24], [0.52, 0.39, 0.23], [0.63, 0.30, 0.19], [0.73, 0.20, 0.14]];
+const skin = (t, a, k = 1) => { const f = full(t), up = Math.sin(a), fold = 1 + (0.045 * Math.cos(a * 11 + 3 * t) * Math.max(0, up) + 0.050 * Math.sin(t * 31 + 2 * Math.cos(a)) * Math.max(0, up) + 0.030 * Math.sin(t * 19 + a * 3)) * Math.sin(Math.PI * t); return [Math.cos(a) * f * WIDE * k * fold, LOW + up * f * HIGH * k * (up > 0 ? 1 : 0.9) * fold + 0.012 * Math.max(0, up) * Math.sin(t * 9), t - 0.5]; };
+export const PETALS = [[0.20, 0.27, 0.20], [0.30, 0.37, 0.25], [0.41, 0.42, 0.28], [0.52, 0.39, 0.26], [0.63, 0.30, 0.22], [0.73, 0.20, 0.16]];
 const RIBBONS = [{ angle: -0.05, from: 0.10, to: 0.97, out: 0.13, back: 0.16, peak: 0.42 }, { angle: -0.55, from: 0.30, to: 0.95, out: 0.10, back: 0.30, peak: 0.6 }, { angle: 0.15, from: 0.84, to: 1, out: 0.10, back: 3.6, tail: 1 }];
 
 /** `on`: how far along, how far out (or up), what it is (0 body, 1 hem, 2 feeler, 3 stalk), which way it stands out. */
@@ -29,8 +29,8 @@ export const bloomBody = (fine = 1) => {
 export const bloomPetals = (fine = 1) => {
   const net = clay(), roots = [], less = (n, least) => Math.max(least, Math.round(n * fine)), mark = (root) => { while (roots.length < (net.pos.length / 3) * 4) roots.push(...root); };
   for (const [n, [t, tall, wide]] of PETALS.entries()) for (const s of [-1, 1]) {
-    const a = Math.PI / 2 - s * (0.55 + 0.10 * (n % 2)), foot = skin(t, a, 0.96), half = (v) => wide * 0.5 * (0.10 + 0.90 * Math.sin(Math.PI * v ** 0.78 * 0.985 + 0.012) ** 0.62) * (1 - 0.15 * v), luck = hash(n, s + 2, 5);
-    net.sheet((u, v) => { const w = (u - 0.5) * 2, ruffle = Math.abs(w) ** 3 * v; return [s * (0.10 * tall * Math.sin(v * 2.4) - 0.22 * wide * w * w * (1 - 0.5 * v)) + ruffle * 0.012 * Math.sin(v * 22 + w * 4 + luck * 9), tall * v * (1 - 0.06 * w * w), w * half(v) + 0.16 * tall * v * v + 0.012 * v * Math.sin(v * 12 + luck * 6)]; }, less(20, 6), less(26, 7), (u, v) => [u, v, n, s]); mark([...foot, 0.42 + 0.20 * (n % 2) + 0.10 * luck]);
+    const a = Math.PI / 2 - s * (0.55 + 0.10 * (n % 2)), foot = skin(t, a, 0.96), half = (v) => wide * 0.5 * (0.10 + 0.90 * Math.sin(Math.PI * v ** 0.78 * 0.985 + 0.012) ** 0.62) * Math.sqrt(Math.max(0, 1 - v ** 7)), luck = hash(n, s + 2, 5);
+    net.sheet((u, v) => { const w = (u - 0.5) * 2, ruffle = Math.abs(w) ** 3 * v; return [s * (0.10 * tall * Math.sin(v * 2.4) - 0.44 * half(v) * w * w * (1 - 0.4 * v)) + ruffle * 0.009 * Math.sin(v * 22 + w * 4 + luck * 9), tall * (v - 0.06 * w * w * v * (1 - v)), w * half(v) + 0.16 * tall * v * v + 0.007 * v * Math.sin(v * 12 + luck * 6)]; }, less(20, 6), less(26, 7), (u, v) => [u, v, n, s]); mark([...foot, 0.42 + 0.20 * (n % 2) + 0.10 * luck]);
   }
   // (Foam: a collar where the water stands against its body, drawn out behind it.)
   net.sheet((u, v) => { const a = u * TURN, t = 0.5 - 0.5 * Math.cos(a), x = Math.sin(a) * (full(Math.min(1, t * 0.98 + 0.01)) * WIDE * mix(0.80, 1, v) + 0.075 * v * (0.35 + t)), z = t - 0.5 + (t > 0.5 ? (t - 0.5) * 2 : (t - 0.5) * 0.16) * v * 0.35; return [x, 0, z]; }, less(64, 20), 4, (u, v) => [u, v, -1, 0]); mark([0, 0, 0, 0]);
@@ -53,10 +53,10 @@ out3(p,n);}`,
   fragment: `varying vec4 vOn;varying vec3 vN,vOwn;
 void main(){vec3 v=normalize(vAt-eye),n=normalize(vN);float part=vOn.z,t=vOn.x,solid=1.;if(part<.5&&dot(n,v)>.25)discard;if(dot(n,v)>0.)n=-n;vec3 c,glow=vec3(0.),h=normalize(toSun-v);float wetness=0.,run=fract(seconds*.09+vOwn.y);
 if(part<.5){float up=sin(vOn.y*6.2832),a=vOn.y;vec4 g=texture2D(grain,vec2(t*1.7,a*2.2)),f=texture2D(grain,vec2(t*7.,a*8.)),e=texture2D(grain,vec2(t*23.,a*26.));vec3 b=normalize(cross(n,vec3(0.,0.,1.)+1e-4));n=normalize(n+((f.r-.5)*.55+(e.r-.5)*.40)*b+((f.g-.5)*.55+(e.g-.5)*.40)*vec3(0.,.3,1.));
-// (Dark slate that goes over into sea green, with pale rings as on the inside of a shell, and moss in its folds where it lies dry.)
-float ring=abs(fract((length(vec2((t-.45)*2.2,(abs(a-.25))*3.2))+.10*g.r)*7.)-.5),fold=.5+.5*cos(a*6.2832*14.+3.*t);c=mix(${v3(back)},${v3(hem)}*.55,smoothstep(.35,.75,g.g+.25*(1.-up)));c=mix(c,${v3(line)},smoothstep(.13,.03,ring)*smoothstep(.0,.5,up)*(.35+.4*f.b));c=mix(c,${v3(moss)},smoothstep(.45,.75,g.b+.35*(1.-fold)-.10)*smoothstep(.45,.8,up)*.75);c=mix(c,${v3(belly)},smoothstep(-.05,-.6,up));c*=.62+.38*smoothstep(.1,.8,fold)+.25*(e.b-.5);
-float wash=smoothstep(.9,.1,vAt.y-(vAt.y+vWet.x)+.0);wetness=.55+.45*smoothstep(.55,.35,g.r);
-float side=min(abs(a-.03),abs(a-.47)),dots=smoothstep(.030,.012,length(vec2((fract(t*30.)-.5)*.042,side)))*smoothstep(.06,.12,t)*smoothstep(.96,.86,t);c=mix(c,${v3(edge)},dots*.7);glow+=${v3(glow)}*dots*(1.2+3.*exp(-pow((t-run*1.6+.3)*6.,2.)))+${v3(glow2)}*smoothstep(.10,.02,ring)*smoothstep(.1,.6,up)*.16;
+// (Dark slate that goes over into sea green, with pale spots in swarms, larger ones along its middle, and moss in its folds where it lies dry.)
+vec2 s_=vec2(t*34.,a*30.)+(g.rg-.5)*2.2,c_=floor(s_);vec2 j_=fract(sin(vec2(dot(c_,vec2(12.9,78.2)),dot(c_,vec2(39.3,11.1))))*43758.5);float spot=smoothstep(.34,.20,length(fract(s_)-.5-(j_-.5)*.35)/(.45+.75*j_.x))*step(.30,j_.y+.35*(g.b-.5))*smoothstep(.55,.2,fwidth(s_.x)),fold=.5+.5*cos(a*6.2832*14.+3.*t);c=mix(${v3(back)},${v3(hem)}*.55,smoothstep(.35,.75,g.g+.25*(1.-up)));c=mix(c,${v3(line)},spot*smoothstep(-.1,.5,up)*(.45+.4*f.b));c=mix(c,${v3(moss)},smoothstep(.45,.75,g.b+.35*(1.-fold)-.10)*smoothstep(.45,.8,up)*.75);c=mix(c,${v3(belly)},smoothstep(-.05,-.6,up));c*=.62+.38*smoothstep(.1,.8,fold)+.25*(e.b-.5);
+wetness=.55+.45*smoothstep(.55,.35,g.r);
+float side=min(abs(a-.03),abs(a-.47)),row_=t*74.+3.*g.r,lot_=fract(sin(floor(row_)*12.9)*437.5),dots=smoothstep(.011,.003,length(vec2((fract(row_)-.5)*.016,side-.030*lot_+.006)))*step(.25,lot_)*(.4+.6*lot_)*smoothstep(.05,.12,t)*smoothstep(.96,.80,t);c=mix(c,${v3(edge)},dots*.7);glow+=${v3(glow)}*dots*(1.2+3.*exp(-pow((t-run*1.6+.3)*6.,2.)))+${v3(glow2)}*spot*smoothstep(.1,.6,up)*.30;
 float sun=max(dot(n,toSun),0.);c=c*(wlSun*(sun*.92+.06)*(1.+net_(vAt)*.8*step(0.001,vWet.x))+around_(n)*1.1);c+=(wlSun*(pow(max(dot(n,h),0.),44.)*.55+pow(max(dot(n,h),0.),300.)*2.)+around_(reflect(v,n))*.30*pow(1.-abs(dot(n,v)),3.))*wetness;}
 else if(part<1.7){float r=part<1.2?vOn.y:abs(vOn.y-.5)*2.,ray=smoothstep(.40,.10,abs(fract(t*90.)-.5))*smoothstep(.5,.2,fwidth(t)*90.);c=mix(${v3(hem)},${v3(edge)},smoothstep(.55,1.,r));solid=mix(.92,.42,smoothstep(0.,.5,part<1.2?r:t*2.))+.20*ray*(1.-r)+.35*smoothstep(.90,1.,r);solid=clamp(solid,0.,.96);float through=max(-dot(n,toSun),0.);c=c*(wlSun*(max(dot(n,toSun),0.)*.8+through*.6+.1)*(1.+.7*net_(vAt))+around_(n)*1.1);glow+=${v3(glow)}*(smoothstep(.72,1.,r)*(.5+1.6*exp(-pow((t-run*1.6+.3)*5.,2.)))+.10*ray);}
 else if(part<2.5){float tip=smoothstep(.93,.96,vOn.y);c=mix(${v3(hem)},${v3(edge)},tip)*(wlSun*.6+around_(n));solid=.85;glow=${v3(glow)}*tip*3.;}
@@ -79,5 +79,5 @@ float q=(y-.42*ax-.10*ax*ax+.03*(g.r-.5))*13.,w=fwidth(q),vein=smoothstep(.10+w*
 vec3 a=mix(${v3(petal)},${v3(petal2)},smoothstep(.25,.95,y+.30*(ax-.4)+.35*(g.r-.5)+.06*(k-2.5)));a=mix(a,${v3(heart)},root);c=mix(a,${v3(line)},max(vein*.45,mid*.7)+.18*fork);c=mix(c,${v3(edge)},rim_*.75);c*=mix(vec3(1.),.72+.62*cos(6.2832*(slant*.7+y*.6+vec3(.0,.33,.66))),.26*slant);
 solid=clamp(.36+.22*vein+.10*fork+.30*mid+.45*root+.32*rim_+.32*pow(slant,3.)+.20*(g.r-.5)+.10*(f.r-.5)+.22*(1.-o),0.,.95);
 float sun=max(dot(n,toSun),0.),through=max(-dot(n,toSun),0.);c=c*(wlSun*(sun*.60+.10)+around_(n)*.95)+mix(a,a*a*1.4,.4)*wlSun*(through*1.05+.6*pow(max(dot(v,toSun),0.),5.))+wlSun*pow(max(dot(n,h_),0.),70.)*.35;
-float run=exp(-pow((y-fract(seconds*.11+k*.07)*1.7+.3)*4.,2.));glow=${v3(glow)}*(rim_*(.7+1.6*run)+vein*(.14+.75*run)+fork*(.03+.16*run))+${v3(glow2)}*(root*.55+mid*.5);glow*=lamps*1.6*(.35+.65*o);if(vWet.x>0.)wet_(c,glow,solid);gl_FragColor=out_(c,glow,clamp(solid,0.,1.));}`,
+float run=exp(-pow((y-fract(seconds*.11+k*.07)*1.7+.3)*4.,2.));glow=${v3(glow)}*(rim_*(.22+1.0*run)*(.5+.9*f.g)+vein*(.02+.34*run)*(.35+1.1*g.b)+fork*(.01+.08*run))+${v3(glow2)}*(root*.50+mid*.30)+a*.10*(1.-y*.5);glow*=lamps*1.6*(.35+.65*o);if(vWet.x>0.)wet_(c,glow,solid);gl_FragColor=out_(c,glow,clamp(solid,0.,1.));}`,
 });
