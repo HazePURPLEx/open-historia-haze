@@ -46,17 +46,16 @@ export const SHEEN = `
 uniform sampler2D mfMirror;uniform vec2 mfDots;uniform float mfFlat;
 vec3 mfOpen(vec3 c){return c/max(1.-.4*max(c.r,max(c.g,c.b)),.02);}
 vec3 sheen(vec3 n,vec3 v,vec3 F0,float rough){float in_=.2+.8*smoothstep(0.,.45,mfAir);if(mfOver>-9e3)return mfSeen(reflect(v,n),max(rough,.4))*F0*in_;float nv=clamp(-dot(n,v),.03,1.);vec3 r=reflect(v,n),F=F0+(max(vec3(1.-rough),F0)-F0)*pow(1.-nv,5.),h=normalize(toSun-v);float a=max(rough*rough,.003),a2=a*a,nh=max(dot(n,h),0.),d=nh*nh*(a2-1.)+1.,nl=max(dot(n,toSun),0.);return mix(mfSeen(r,rough),mfAiry(mfSeen(r,rough)),smoothstep(.12,.3,rough))*F*in_+sunlit*mfSun*mfLit*nl*min(a2/(3.1416*d*d)*.25/mix(max(nl*nv,.02),1.,a),24.)*F;}
-// (Polished stone as it grows on a shell: scales 1.6 wide that lie over each other in rows, each with its fine rings, a little of its own in colour, in how it leans and how smooth it is. Towards its joint both fade out, so that a streak of light runs on from one to the next.)
+// (Slabs of polished stone, 1.6 by 0.8, each a little of its own: its colour, how it leans and how smooth it is.)
 void slabs(vec3 at,vec4 s,inout vec3 c,out vec3 lean,out float rough){
 #ifdef NO_SLABS
 lean=vec3(0.);rough=.3;return;
 #endif
-const float R=.80;vec2 p=at.xz,w=fwidth(p),id=vec2(0.);float row=floor(p.y/(R*.5)),edge=9.,ring=0.,px=max(w.x,w.y),near=smoothstep(.40,.05,px);for(int i=0;i<3;i++){float k=row-1.+float(i),o=.5*mod(k,2.),q=floor(p.x/(2.*R)-o),d=length(p-vec2((q+.5+o)*2.*R,k*R*.5));edge=min(edge,abs(d-R));if(d<R){id=vec2(q*2.+mod(k,2.),k);ring=d/R;break;}}
-float n=fract(sin(dot(id,vec2(12.9898,78.233)))*43758.5),m=fract(n*57.31),seam=1.-smoothstep(.004,.010+px,edge),own=smoothstep(.0,.16,edge)*near,grown=pow(fract(ring*6.+n*.5),2.5)*smoothstep(.10,.02,px);
-vec4 vein=texture2D(grain,at.xz*.31+n*7.),fleck=texture2D(grain,at.xz*2.7+m*5.);c*=mix(1.,.88+.20*n,near)*(1.+.12*(vein.r-.5))*(1.+.18*(fleck.g-.5)*smoothstep(.10,.01,px))*(1.+s.b*.22*near)*mix(1.,.95+.11*ring-.11*grown,near);c=mix(c,c*vec3(1.09,.98,.93),step(.74,m)*near*.7);c=mix(c,c*vec3(.90,1.03,1.05),step(m,.20)*near*.7);c*=1.-.58*seam*near*min(1.,.014/max(px,.004)+.12);
-lean=vec3((n-.5)*.006*own+(vein.b-.5)*.012*near,0.,(m-.5)*.006*own+(vein.a-.5)*.012*near);rough=mix(.30,.26+.10*(m-.5)*own+.20*(vein.g-.5)+.10*(fleck.g-.5),near)+.25*seam*near;
+vec2 g=at.xz/vec2(1.6,.8),w=fwidth(g);g.x+=.5*mod(floor(g.y),2.);vec2 id=floor(g),f=fract(g);float n=fract(sin(dot(id,vec2(12.9898,78.233)))*43758.5),m=fract(n*57.31);vec2 j=min(f,1.-f)*vec2(1.6,.8);float px=max(w.x*1.6,w.y*.8),seam=1.-smoothstep(.004,.010+px,min(j.x,j.y)),near=smoothstep(.55,.06,px);
+vec4 vein=texture2D(grain,at.xz*.31+n*7.),fleck=texture2D(grain,at.xz*2.7+m*5.);c*=mix(1.,.90+.17*n,near)*(1.+.12*(vein.r-.5))*(1.+.22*(fleck.g-.5)*smoothstep(.10,.01,px))*(1.+s.b*.35*near);c=mix(c,c*vec3(1.03,1.,.95),step(.8,m)*near);c*=1.-.55*seam*near*min(1.,.02/max(px,.004)+.25);
+lean=vec3((n-.5)*.006+(vein.b-.5)*.012,0.,(m-.5)*.006+(vein.a-.5)*.012)*near;rough=mix(.30,.20+.16*m+.22*(vein.g-.5)+.10*(fleck.g-.5),near)+.4*seam*near;
 // (By evening it is wet: darker, and one long soft light in it, not many small ones.)
-if(lamps>.5){c*=.46;lean*=.3;rough=mix(.36,.36+.05*(m-.5)*own+.06*(vein.g-.5),near)+.12*seam*near;}}
+if(lamps>.5){c*=.46;lean*=.3;rough=mix(.36,.34+.08*m+.06*(vein.g-.5),near)+.3*seam*near;}}
 // (A room behind each window, six metres wide: floor, ceiling with its lights, walls, a blind here and there. \`q\`: where on the wall, in rooms and storeys; \`d\`: the look, the same way, and inwards; \`on_\`: whether its lights burn.)
 uniform highp sampler2DArray mfRooms;uniform float mfFurnished;
 // (A room with furniture (furnished.js): the eye goes on through the window until it meets something, how deep each thing lies says the picture. Every second one is the other way round; no two have quite the same light.)

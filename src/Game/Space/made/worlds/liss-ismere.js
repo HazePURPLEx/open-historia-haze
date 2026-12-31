@@ -5,7 +5,6 @@ import { duskOf } from "../dusk.js";
 import { hash } from "../noise.js";
 import { bowed, SPAN } from "../kitLissIsmere.js";
 import { GREAT, SMALL } from "../shellGlass.js";
-import { columnsOf } from "../kitCanal.js";
 import liss from "./liss.js";
 
 const TURN = Math.PI * 2, SEED = 407, R = GREAT.r, marks = [], lights = [], places = [], floors = [], ways = [], panes = [], land = [];
@@ -14,8 +13,6 @@ const put = (shape, x, z, turn = 0, wide = 1, tall = wide, y = 0) => { marks.pus
 const used = (shape, x, z, turn, at) => { put(shape, x, z, turn); const c = Math.cos(turn), s = Math.sin(turn); for (const [what, a, b, t] of at) places.push({ what, at: [x + a * c - b * s, z + a * s + b * c], turn: turn + t }); };
 const bench = (x, z, turn) => used("bench", x, z, turn, [["seat", -0.5, -0.05, 0], ["seat", 0.5, -0.05, 0]]), arc = (x, z, turn) => used("arcseat", x, z, turn, [-0.5, -0.17, 0.17, 0.5].map((a) => ["seat", Math.sin(a) * 5.3, Math.cos(a) * 5.3 - 5, Math.PI + a + Math.PI]));
 const stall = (x, z, turn, sort) => { used("stall", x, z, turn, [["counter", -0.8, -0.95, Math.PI], ["counter", 0.75, -0.95, Math.PI], ["behind", 0.7, 1.05, 0]]); put(`goods${sort}`, x, z, turn); light(x, 2.3, z, "#ffc880", 2.4); }, talk = (x, z, many, a0 = 0) => { for (let k = 0; k < many; k += 1) { const a = a0 + (k / many) * TURN; places.push({ what: "talk", at: [x + Math.sin(a) * 0.72, z - Math.cos(a) * 0.72], turn: a + Math.PI }); } };
-/** A house or a gable, with what carries its balcony. */
-const built = (shape, x, z, turn) => { put(shape, x, z, turn); const c = Math.cos(turn), s = Math.sin(turn); columnsOf(shape).forEach(([a, b], k) => put("pillar", x + a * c - b * s, z + a * s + b * c, turn + (k % 2) * Math.PI)); };
 const lamp = (x, z, turn = 0) => { put("lamppost", x, z, turn); light(x, 3.6, z, "#ffc081", 3.4); }, tree = (x, z, k, tall = 1.2) => { put(`tree${k % 4}`, x, z, k * 1.7, tall, tall * (0.96 + 0.12 * Math.sin(k * 2.3)), -0.1); }, bed = (x, z, k, tall = 1.25) => { put(`garden${k % 2}`, x, z, k * 1.9); put(`tree${k % 4}`, x + Math.cos(k * 2.1) * 1.2, z + Math.sin(k * 2.1) * 1.2, k, tall, tall, 0.28); light(x, 1.1, z, "#ffd9a0", 1.8); };
 const path = (...along) => ways.push({ shape: "path", long: 8.4, wide: 4.6, paved: true, walk: true, along: along.map(([x, z]) => [x, 0, z]) }), stroll = (wide, ...along) => ways.push({ wide, walk: true, along: along.map(([x, z]) => [x, 0, z]) });
 
@@ -36,9 +33,9 @@ for (const side of SIDES) { stroll(7, [at(side, -5.6), SOUTH], [at(side, -5.6), 
 for (const side of SIDES) for (const [from, to] of [[SOUTH, 33], [17, NORTH + 10]]) ways.push({ wide: 23, paved: true, own: true, along: [[side * 50, 0, from], [side * 50, 0, (from + to) / 2], [side * 50, 0, to]] });
 const HOUSES = [88, 68, 48, 2, -18, -38], KINDS = [["tea", 0, "#ffc98a"], ["medicine", 0, "#b8f0e4"], ["library", 3.05, "#ffc384"], ["glass", -2.95, "#9fe8e0"], ["garden", 0, "#e4efc4"], ["pearls", 3.05, "#ffdcb0"], ["music", -2.95, "#ffba7c"], ["shipyard", 0, "#9fdcf0"]], units = []; let nth = 0;
 for (const side of SIDES) for (const [k, z] of HOUSES.entries()) {
-  const x = at(side, FRONT), turn = looks(side); built(`house${(k + (side > 0 ? 1 : 0)) % 3}`, x, z, turn); put("rear", x, z, turn); const flip = (k + (side > 0 ? 1 : 0)) % 2; put(`roof${flip}`, x + (flip ? side * 22 : 0), z, turn + (flip ? Math.PI : 0), 1, 1, 10.32);
+  const x = at(side, FRONT), turn = looks(side); put(`house${(k + (side > 0 ? 1 : 0)) % 3}`, x, z, turn); put("rear", x, z, turn); const flip = (k + (side > 0 ? 1 : 0)) % 2; put(`roof${flip}`, x + (flip ? side * 22 : 0), z, turn + (flip ? Math.PI : 0), 1, 1, 10.32);
   for (const q of [0, 1]) { const [name, door, glow] = KINDS[(nth * 3 + (side > 0 ? 2 : 0)) % 8], a = z + side * (q ? -5 : 5); nth += 1; units.push([name, x, a, turn]); light(x + side * (q ? -2.6 : 3.4), q ? 4.6 : 4.2, a, glow, q ? 1.5 : 3.4, q ? 16 : 14); if (!q) places.push({ what: "door", at: [x + side * 1.5, a + side * door], turn: -turn }); }
-  for (const d of [-1, 1]) if (!HOUSES.includes(z + d * 20)) { built(d * side < 0 ? "gable0" : "gable1", x, z, turn); light(x + side * 8, 7, z + d * 18, "#ffd9a0", 1.6, 8); }
+  for (const d of [-1, 1]) if (!HOUSES.includes(z + d * 20)) { put(d * side < 0 ? "gable0" : "gable1", x, z, turn); light(x + side * 8, 7, z + d * 18, "#ffd9a0", 1.6, 8); }
 }
 // The long bed between promenade and water: shell shops in it, trees, lamps, benches; it leaves the way to the bridge open.
 const open = (z) => Math.abs(z - BRIDGE) < 6, KIOSKS = { "-1": [[79, "shellfood"], [55, "shellvases"], [-9, "shelljewels"], [-37, "shellfood"]], 1: [[67, "shelljewels"], [43, "shellfood"], [3, "shellvases"], [-25, "shellfood"]] };
