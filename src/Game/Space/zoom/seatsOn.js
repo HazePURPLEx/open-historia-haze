@@ -52,9 +52,11 @@ export const createSeatsOn = (names) => {
         if (world) rows.push({ ...one, x: world.x, y: world.y - world.r - 7 - WIDE[one.rank] / 2, seen: world.seen * (1 - among) });
         if (among > 0) { const spot = spotOf(one.star), p = spot && starSeen(spot); if (p?.deep > 0.1) rows.push({ ...one, x: p.x, y: p.y - up * high, seen: among }); }
       }
+      // (On a phone the whole galaxy is no wider than a hand, and they are smaller over it.)
+      const large = W < 700 ? mix(1, 0.7, smooth(ln(4000), ln(40000), l)) : 1;
       drawn = apart(rows.filter(({ x, y }) => x > -20 && y > -20 && x < W + 20 && y < H + 20)).map((one) => ({ ...one, y: one.y - lift(one, words) }));
       while (pool.length < drawn.length) { const on = document.createElement("s"); names.prepend(on); pool.push(on); }
-      pool.forEach((on, n) => { const it = drawn[n]; on.style.opacity = it ? clamp(it.seen, 0, 1) : 0; if (!it) return; const key = `${it.rank}|${it.owner}`; if (on.dataset.sign !== key) { on.dataset.sign = key; on.className = it.rank; on.style.backgroundImage = pictureOf(it.rank, it.owner); } on.style.transform = `translate(${it.x.toFixed(1)}px,${it.y.toFixed(1)}px)`; });
+      pool.forEach((on, n) => { const it = drawn[n]; on.style.opacity = it ? clamp(it.seen, 0, 1) : 0; if (!it) return; const key = `${it.rank}|${it.owner}`; if (on.dataset.sign !== key) { on.dataset.sign = key; on.className = it.rank; on.style.backgroundImage = pictureOf(it.rank, it.owner); } on.style.transform = `translate(${it.x.toFixed(1)}px,${it.y.toFixed(1)}px) scale(${large.toFixed(2)})`; });
     },
     /** Where they lie, for no name to be written over one: [left, top, right, bottom]. */
     covers: () => drawn.filter(({ seen }) => seen > 0.3).map(({ x, y, rank }) => { const half = WIDE[rank] * 0.36; return [x - half, y - half, x + half, y + half]; }),
