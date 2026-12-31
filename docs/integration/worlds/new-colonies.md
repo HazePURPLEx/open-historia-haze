@@ -72,6 +72,10 @@ The same colony for everyone, with another owner and another look.
 
 It comes together with the new worlds, because it needs their ground.
 
+**Where it stands (31 December 2026, 21:51):** steps 1 and 2 have a first version. The owner has played the cleaned-up trial and it plays fine; a word on its look and the pictures a second at maximum are still open.
+
+**Next, only after that word:** a camp of six with its own small beginnings, shapes for the other kinds of buildings, the look of the largest cities, other kinds of ground, real old saves. With the next bake of the outside: the lander's stair ends above the pad, the walls' orange is too strong under the lamps, the pale patches on the walls look like blobs instead of wear.
+
 ## For the owner to decide
 
 Decided on 31 December 2026: way A.
