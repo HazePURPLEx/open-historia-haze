@@ -54,6 +54,17 @@ Each shape says beside itself what of it is solid (the fourth entry in a kit: `k
 - Narrow doors: the points of `way.js` lie 3 m apart, so shops give `narrow` (`aboutHouse` in `doings/rooms.js`), where they lie closer.
 - The station's roof is open below: glass only over his head, ribs every six metres, both ends open.
 
+## To any place on the map at once
+
+- The map (C) has "Go there now" beside "Show me the way": free, from anywhere, on foot or out of a boat, a train or a seat (`cityWalk.js` `to`, in the light of the teleporters). Other islands are on the same map everywhere, not only out at sea: `boat/Sea.jsx` `flies` keeps the light before everything until he can walk there. Sailing there is as it was.
+- `doings/firm.js` finds where he stands: level, dry, free on most sides, no edge beside him, as near to the place as there is such ground. A place under another floor says how high it lies (`y`, places.js).
+- Two exceptions (`stays`): not while guards are after him, and not out of a prison. Then the map offers "Back to firm ground" (`frees`: the nearest from which a way leads on; the guards don't lose him by it) or "Back to your cell".
+- `node scripts/space-age/city-life/travel.mjs <built folder> [places]` goes to every place of the city and of all islands and looks whether he stands well there. Run it for every new place.
+
+## Trains
+
+- He gets off at any stop: E while the train stands there, or out of an open door on foot; E on the way says it before. People get on and off only at open doors, by the world's own seconds (`crowd/mind.js` `clocked`), and whoever sits in a carriage that is in the tunnel isn't drawn.
+
 ## Bought straight from the display
 
 He looks at something on show, it gets a light frame and comes a little towards him, and a card beside it says name, price and the numbers that matter. `E` buys it (food is eaten or drunk there), `F` takes a weapon he owns in his hand. `doings/wares.js` does it for any shop: a room gives `wares: [{ id, at, size }]` in its own metres (`FOOD_SHOWN` in `liss/rooms.js`; weapons: `showArms.js`). `id` is one of `cityGoods.js`. Only what is really sold belongs in the list.

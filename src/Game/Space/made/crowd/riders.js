@@ -18,9 +18,10 @@ export const createRiders = ({ line, tram, seats, floor = 0, people, looks, most
     step(dt, him, at, now) {
       let best = -1, near = NEAR; for (let k = 0; k < line.many; k += 1) { line.at(k, at, p); const [lo, hi] = tram.seen || [0, Infinity], d = Math.hypot(p[0] - him.x, p[2] - him.z); if (p.s > lo - 40 && p.s < hi + 40 && d < near) { best = k; near = d; } }
       if (best < 0) { for (const one of list) { one.away = true; one.own = 1; } train = -1; return; } if (best !== train) { fills(best, now); train = best; }
-      cars.forEach(({ ahead, turn }, c) => { const it = (from[c] ||= [0, 0, 0, 0]); line.at(best, at, it, ahead); it[3] += turn; });
+      // (A carriage that is in the tunnel already isn't drawn: city.js createLanes. Whoever sits in it isn't either, or they would sit in the open over it.)
+      const [first, last] = tram.seen || [-Infinity, Infinity]; cars.forEach(({ ahead, turn }, c) => { const it = (from[c] ||= [0, 0, 0, 0]); line.at(best, at, it, ahead); it[3] += turn; it.gone = it.s + ahead < first || it.s + ahead > last; });
       for (const one of list) {
-        const [x, y, z, turn] = from[one.seat.car], [a, b, look] = one.seat.seat, c = Math.cos(turn), s = Math.sin(turn), there = Math.max(0, Math.min(1, (far - Math.hypot(x - him.x, z - him.z)) / (far - whole))); one.x = x + a * c - b * s; one.y = y + floor; one.z = z + a * s + b * c; one.turn = turn + look; one.away = there <= 0; one.fade = there; one.own = Math.max(1 - there, one.near); one.off = Math.hypot(one.x - him.x, one.z - him.z);
+        const [x, y, z, turn] = from[one.seat.car], [a, b, look] = one.seat.seat, c = Math.cos(turn), s = Math.sin(turn), there = from[one.seat.car].gone ? 0 : Math.max(0, Math.min(1, (far - Math.hypot(x - him.x, z - him.z)) / (far - whole))); one.x = x + a * c - b * s; one.y = y + floor; one.z = z + a * s + b * c; one.turn = turn + look; one.away = there <= 0; one.fade = there; one.own = Math.max(1 - there, one.near); one.off = Math.hypot(one.x - him.x, one.z - him.z);
         if (now > one.next) { one.next = now + own.long[0] + (own.long[1] - own.long[0]) * hash(one.n, Math.floor(now), 27); plays(one, own.clips[Math.floor(hash(one.n, Math.floor(now), 29) * own.clips.length)]); }
         if (one.mix > 0) { one.mix = Math.max(0, one.mix - dt / SWAP); one.rowB = one.clipB.from + one.phaseB * one.clipB.many; } one.phase += dt / (one.clip.seconds || 8); one.phase -= Math.floor(one.phase); one.rowA = one.clip.from + one.phase * one.clip.many;
         // (Whoever comes and stands before them is looked at, once.)

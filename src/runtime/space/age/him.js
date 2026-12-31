@@ -34,6 +34,7 @@ import { vaultSince } from "./vault.js";
 import { youngGreet } from "./young.js";
 import { ruleHolds, ruleNumber } from "../../rules/numbers.js";
 import { isFull, spacePower } from "../../powerSpace.js";
+import { cantLeave } from "./held.js";
 import { homeOf } from "./homes.js";
 import { othersOf, withMark } from "./others.js";
 import { shipWithHim, withShipAlong } from "./shipStays.js";
@@ -112,6 +113,7 @@ export const wayFor = (world, key, date) => {
   const now = himOn(world, date), to = worldOf(world, key, date);
   if (!to) return { problem: "That is not there any more." };
   if (to === NOVA && !vaultSince(world, date)) return { problem: "Choose where." };
+  const held = cantLeave(world, date); if (held) return { problem: held };
   if (!hasShip(world, date) && !devModeOn(world)) return ageOf(world).pilot ? { problem: "Your ship isn't here." } : { problem: "You need a ship of your own first. Any will do.", ship: true };
   if (now && !["there", "waiting"].includes(now.state)) return { problem: "You are on your way. Wait until you are there, or turn round." };
   const from = startOf(world, now, date);
@@ -140,6 +142,7 @@ export const withHimHome = (world, when) => {
   const { date } = when, now = himOn(world, date), { him } = ageOf(world);
   if (!now) return { world, problem: "You are on the Earth." };
   if (now.state === "coming") return { world, problem: "You are on your way home." };
+  const held = cantLeave(world, date); if (held) return { world, problem: held };
   const { off: _off, ...kept } = him || {};
   const back = now.state === "waiting" && !him.from ? null : now.state === "waiting" ? homeFrom(world, worldOf(world, him.from, date), date) : now.state === "going" ? { left: date, due: addGameDays(date, Math.max(0, diffGameDays(him.left, date))) } : homeFrom(world, worldOf(world, him.at, date), date);
   const at = now.state === "waiting" && him.from ? him.from : him.at, next = !back || back.due <= date ? null : { ...kept, at, ...(now.state === "going" ? { turned: true } : {}), left: now.state === "waiting" ? date : him.left, due: now.state === "there" ? him.due : date, back };
@@ -151,6 +154,7 @@ export const withHisCourse = (world, to, days, when, off = null, by = null) => {
   const { date } = when, { him } = ageOf(world), now = himOn(world, date), due = addGameDays(date, Math.max(1, Math.round(days)));
   if (to === "earth" && !now) return { world };
   if (to !== "earth" && !worldOf(world, to, date)) return { world, problem: "That is not there any more." };
+  const held = cantLeave(world, date); if (held) return { world, problem: held };
   const under = now && ["going", "coming"].includes(now.state), left = !under ? date : now.state === "coming" ? him.back.left : him.left, { back: _back, lives: _lives, there: _there, turned: _turned, from: _from, off: _off, by: _by, on: _on, ...rest } = him || {}, from = !now ? "" : now.state === "going" ? him.from || "" : now.state === "waiting" ? him.from || "" : him.at;
   const next = to === "earth" ? { ...rest, ...(from && now.state === "going" ? { from } : {}), ...(now.state === "going" ? { turned: true, due: date } : { there: true }), back: { left: now.state === "coming" ? left : date, due } } : { ...rest, at: to, since: date, left, due, flown: true, ...(from ? { from } : {}) };
   return { world: withHisDays(withAgeOn(withShipAlong(world, date), date, () => ({ him: off ? { ...next, off } : by ? { ...next, by, on: date } : next })), date), due };

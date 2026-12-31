@@ -66,3 +66,9 @@ test("warned again and again, only one comes for it; whoever is left behind by a
   const b = city({ people: 60 }); b.watch.shot(); b.run(4); const led = [...b.watch.guards.keys()]; assert.ok(led.length > 1 && led.every((one) => one.led)); b.watch.jumped(); assert.ok(led.every((one) => !one.led)); assert.equal(b.watch.guards.size, 0);
   const c = city(), one = c.someone(); assert.equal(c.watch.hit(one, 80, [1, 0, 0]), false); c.mind.comes({ x: 60, z: 0, turn: 0 }); assert.equal(one.hurt, undefined); assert.equal(c.watch.hit(one, 20, [1, 0, 0]), false);
 });
+
+test("whoever escaped from their prison is known by a guard who has his face before them close by, and by nobody else; it is no new crime", () => {
+  const fled = { hisSpace: { on: "2040-01-01", age: { on: "2040-01-01", others: { liss: { prison: { out: "2040-01-05", left: 900, killed: 1 } } } } } }; assert.equal(cityRules({}, "liss").face, 0); assert.equal(cityRules(fled, "liss").face, 15); assert.equal(cityRules(fled).face, 0);
+  const play = (rules, turned) => { const it = city({ people: 60, rules }), guard = it.mind.list.find((one) => it.mind.isGuard(one)); assert.ok(guard); it.run(6, () => { /* (He keeps 8 metres before that guard, looking at them or away.) */ it.him.x = guard.x + Math.sin(guard.turn) * 8; it.him.z = guard.z - Math.cos(guard.turn) * 8; it.him.turn = guard.turn + (turned ? 0 : T); }); return it; };
+  assert.equal(play(cityRules({}), false).watch.step, 0); const known = play(cityRules(fled, "liss"), false); assert.equal(known.watch.step, 2); assert.ok(known.watch.face); known.watch.gives(true); known.run(120); assert.equal(known.watch.over?.ended, "gaveUp"); assert.equal(known.watch.over.step, 0);
+});

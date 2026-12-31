@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import test from "node:test";
-import { between, createTimes, DUSK, moonAt, NIGHT, PLAIN, TIMES, toneBetween, toneCopy, toneInto, toneOf } from "./hours.js";
+import { between, createTimes, DUSK, lateOf, moonAt, NIGHT, PLAIN, TIMES, toneBetween, toneCopy, toneInto, toneOf } from "./hours.js";
 import { sharedOf } from "./look.js";
 
 // (As scene.js has it; it can't be fetched here, for it needs a page.)
@@ -25,7 +25,7 @@ test("on the way every number lies between the two hours, and nothing of the fir
 
 const timesOf = (say) => createTimes(Object.fromEntries(["day", "dusk", "night"].filter((hour) => hour === "day" || say[hour]).map((hour) => { const one = atHour(say, hour), all = sharedOf(one, null); if (say.lights && !one.lights) { all.mfOn.value.set(0, 0); all.mfWarm.value.setScalar(0); } return [hour, toneOf(one, all, FILM)]; }))), nights = worlds.filter((one) => one.night && !one.sky.heavens), DEG = 180 / Math.PI;
 test("the hours follow one another without a gap, and the day begins and ends in the night", () => {
-  for (const times of [TIMES, PLAIN]) { assert.equal(times[0][0], 0); assert.equal(times.at(-1)[0], 24); assert.equal(times[0][1], times.at(-1)[1]); for (let n = 1; n < times.length; n += 1) assert.ok(times[n][0] > times[n - 1][0]); } assert.deepEqual(between(12), { from: "day", to: "day", part: (12 - 8.4) / (16.6 - 8.4) }); assert.equal(between(24.5).from, "night"); assert.equal(between(-1).from, "night");
+  for (const times of [TIMES, PLAIN]) { assert.equal(times[0][0], 0); assert.equal(times.at(-1)[0], 24); assert.equal(times[0][1], times.at(-1)[1]); for (let n = 1; n < times.length; n += 1) assert.ok(times[n][0] > times[n - 1][0]); } assert.deepEqual(between(12), { from: "day", to: "day", part: (12 - 8.6) / (16.2 - 8.6) }); assert.equal(between(24.5).from, "night"); assert.equal(between(-1).from, "night");
 });
 test("all round the clock nothing jumps: from one second to the next every number changes only a little", () => {
   assert.ok(nights.length > 5);
@@ -45,6 +45,10 @@ test("in the middle of its dusk and of its night a world is lit as if it had bee
   }
 });
 test("lamps come on one after another, each as bright as it will be, and the moon climbs slowly", () => {
-  const say = nights.find((one) => one.lights && one.dusk && !one.lights.byDay), times = timesOf(say); let was = 0; for (let h = 12; h <= 18.9; h += 0.05) { const { x, y } = times.at(h).tone.on; assert.ok(x >= was - 1e-9); if (x > 0) assert.ok(Math.abs(y - say.dusk.lamps) < 1e-9, `${say.name} ${h}: ${x}, ${y}, ${say.dusk.lamps}`); was = x; } assert.equal(was, 1); assert.equal(times.at(12).tone.on.x, 0);
+  const say = nights.find((one) => one.lights && one.dusk && !one.lights.byDay), times = timesOf(say); let was = 0; for (let h = 12; h <= 19.15; h += 0.05) { const { x, y } = times.at(h).tone.on; assert.ok(x >= was - 1e-9); if (x > 0) assert.ok(Math.abs(y - say.dusk.lamps) < 1e-9, `${say.name} ${h}: ${x}, ${y}, ${say.dusk.lamps}`); was = x; } assert.equal(was, 1); assert.equal(times.at(12).tone.on.x, 0);
   const out = times.moon.clone(), high = (h) => moonAt(times.moon.clone().set(0, 0.37, -0.929), h, out).y; assert.ok(high(20) < high(22) && high(22) < high(2));
+});
+test("around half past five the sun stands low and golden, and in the dead of night most windows are dark", () => {
+  for (const say of nights.filter((one) => one.dusk)) { const times = timesOf(say), high = (h) => (Math.asin(times.at(h).sun.y) * DEG); const low = high(17.5), dusk = high(DUSK); assert.ok(low > dusk && low < 26 && high(16.3) > low, `${say.name}: ${low.toFixed(1)}, at dusk ${dusk.toFixed(1)}`); const { x, z } = times.at(17.5).tone.each.sunlit; assert.ok(x > z * 1.5, say.name); }
+  assert.equal(lateOf(21), 0); assert.equal(lateOf(NIGHT), 0); assert.equal(lateOf(2), 1); assert.equal(lateOf(12), 0); assert.ok(lateOf(0) > 0 && lateOf(0) < 1);
 });

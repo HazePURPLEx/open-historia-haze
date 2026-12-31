@@ -26,7 +26,13 @@ function* placing({ city, besides, clear, near = { x: 0, z: 0, r: 400 } }) {
   // Those who stand close to one another belong together.
   let rings = 0; const talks = []; for (const { what, at: [x, z], turn, y = 0, hours } of city.places || []) { if (!within(x, z)) continue; const does = DOES[what] || what, spot = { x, y, z, turn, does, hours }; if (does === "door" && !open(x, z, 0.3)) { /* (a door that lies inside its house: they vanish at the threshold) */ for (let d = 0.3; d < 3.6; d += 0.3) { const way = [1, -1].find((k) => open(x + Math.sin(turn) * d * k, z - Math.cos(turn) * d * k, 0.3)); if (way) { spot.x += Math.sin(turn) * d * way; spot.z -= Math.cos(turn) * d * way; break; } } } if (does === "talk") { const with_ = talks.find((one) => Math.hypot(one.x - x, one.z - z) < 1.7); spot.ring = with_ ? with_.ring : (rings += 1); talks.push(spot); } spots.push(spot); }
   // When a tram stands where: from the same sum that moves it (city.js createLanes): after each `every` metres it halts for a part of the round.
-  for (const { along, every, speed, halts = 0 } of city.trams || []) { if (!halts) continue; const line = lineOf(along), round = every / speed; for (let s = 0; s < line.long; s += every) { const [x, , z, turn] = line.at(s); if (!within(x, z)) continue; const doors = []; for (const d of DOORS) for (const side of [-1, 1]) for (const off of [2.4, 3.2, 4]) { const px = x + Math.sin(turn) * d + Math.cos(turn) * off * side, pz = z - Math.cos(turn) * d + Math.sin(turn) * off * side; if (!open(px, pz, 0.2)) continue; doors.push({ x: px, y: 0, z: pz, turn: turn - (Math.PI / 2) * side }); break; } if (doors.length) trams.push({ round, from: round / (1 + halts), to: round, doors }); } }
+  // One goes in only at a carriage's own doors, on the side where one waits (`quay`), and is out of sight only in there (`in`).
+  for (const { along, every, speed, halts = 0, from: start = 0, cars = [["", 0]], doors: each = DOORS, quay = null, floor = null } of city.trams || []) {
+    if (!halts) continue; const line = lineOf(along), round = every / speed, many = Math.max(1, Math.floor(line.long / every)); for (let k = 0; k < many; k += 1) {
+      const doors = []; for (const [, ahead] of cars) for (const d of each) for (const side of [-1, 1]) { const [x, h, z, turn] = line.at((k * every + start + ahead + d + line.long) % line.long), ax = Math.cos(turn) * side, az = Math.sin(turn) * side; if (!within(x, z) || (quay && ax * quay[0] + az * quay[1] < 0)) continue; const off = [2.4, 3.2, 4].find((far) => open(x + ax * far, z + az * far, 0.2)); if (off) doors.push({ x: x + ax * off, y: 0, z: z + az * off, turn: turn - (Math.PI / 2) * side, in: [x + ax * 0.5, floor === null ? 0 : h + floor, z + az * 0.5] }); }
+      if (doors.length) trams.push({ round, from: round / (1 + halts), to: round, doors });
+    }
+  }
   return yield* placed({ points, ways, spots, trams, open });
 }
 /** In one go. */
