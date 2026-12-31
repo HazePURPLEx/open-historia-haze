@@ -12,7 +12,7 @@ export const createAlarm = ({ place, people, looks, all, now, used, luck, among,
   const calm = () => alarms.reduce((till, it) => (it.how === "shot" ? Math.max(till, it.until) : till), 0), near = (x, z) => alarms.some((it) => it.how === "shot" && it.until > now() && Math.hypot(x - it.x, z - it.z) < it.r * 0.7);
   const alone = (one) => { const { mate } = one; if (mate) { mate.mate = one.mate = null; mate.leads = one.leads = true; } }, forgets = (one) => { one.fear = null; one.hurry = false; one.led = null; one.duty = false; one.comes = null; one.aim = null; };
   /** Crouches down where they are, or, in a robe to the floor or without that movement, goes back step by step. */
-  const crouches = (one) => Boolean(one.clips.cowers && !people.upright?.includes(looks[one.which].name)), ducks = (one) => { one.hurry = false; one.state = crouches(one) ? "cowers" : "backs"; };
+  const crouches = (one) => Boolean(one.clips.cowers && !people.upright?.includes(looks[one.which].name) && !people.robes?.who(looks[one.which])), ducks = (one) => { one.hurry = false; one.state = crouches(one) ? "cowers" : "backs"; };
   /** Back to their own business from wherever they stand. */
   const calmed = (one) => { one.fear = null; one.hurry = false; one.stuck = 0; one.v = Math.max(0, one.v); one.edge = place.edgeAt(one.x, one.z) ?? one.edge; wants(one); starts(one); };
   /** Runs to a door, not past where the danger is; or, if there is none (or `back`: their way led them up to it), only away. */

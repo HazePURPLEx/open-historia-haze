@@ -16,7 +16,7 @@ const world = {
   name: "Vaelor's Heart", seed: 733, base: -30, even: true, kit: "lissWild", skins: ["sand", "grass", "rock", "gravel"],
   sea: { at: 0, colour: "#17626e", drink: [0.20, 0.060, 0.050], foam: "#ffffff" },
   own: { look: "flowing", of: 1, drift: "#77706b", blows: [WIND, 0.10] },
-  sky: { docks: { at: placeOf("vaelors-heart").at }, top: "#2a68ad", rim: "#c2d5da", warm: "#ffd9a4", far: 6400, deep: 620, light: { colour: "#ffe2c0", strong: 5.0, from: [24, 262] }, suns: [{ from: [24, 262], colour: "#8fc4ff", wide: 0.030 }, { from: [20, 270], colour: "#a6ffc4", wide: 0.024 }], shade: ["#b2c9de", "#8a7a6a", 1.12], clouds: { many: 16 }, film: { bright: 0.86 } },
+  sky: { docks: { at: placeOf("vaelors-heart").at }, top: "#2a68ad", rim: "#c2d5da", warm: "#ffd9a4", far: 6400, deep: 620, light: { colour: "#ffe2c0", strong: 5.0, from: [24, 262] }, suns: [{ from: [24, 262], colour: "#8fc4ff", wide: 0.030 }, { from: [20, 270], colour: "#a6ffc4", wide: 0.024 }], shade: ["#bcd2e2", "#a08f78", 1.75], clouds: { many: 16 }, film: { bright: 0.86 } },
   dusk: { ...duskOf({ way: 246, far: 6200, deep: 460, sea: { colour: "#0b5a68" }, film: { bright: 1.34, shine: 0.22 } }), shade: ["#8f9cc0", "#7a6250", 1.15] },
   land: [
     { shape: "rolling", high: 5, wide: 260 },

@@ -1,5 +1,6 @@
 /*! Open Historia — made worlds: Seyara, with what there is to find in it, for doings/cityWalk.js © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import { feetOf } from "../feet.js";
+import { FOLK } from "./folk.js";
 import { ISLE_FEET } from "../../kitIsles.js";
 import { SEYARA_FEET } from "../../kitLissSeyara.js";
 import say, { at_, BEAMS, HALL_AT, LANDING, SLIP, TOP } from "../../worlds/liss-seyara.js";
@@ -7,7 +8,7 @@ import say, { at_, BEAMS, HALL_AT, LANDING, SLIP, TOP } from "../../worlds/liss-
 const beam = ([id, name, x, z]) => ({ id: `beam-${id}`, kind: "beam", name, at: [x, z], turn: 0, reach: 2.2, says: "Step in, choose another one, and you are there. It costs nothing." });
 
 export default {
-  say, start: { x: LANDING[0] - 1.6, z: 0, turn: -Math.PI / 2, up: 0.06 }, door: LANDING, box: [-175, 150, -150, 150], part: [-130, 60, -92, 92],
+  say, folk: FOLK.seyara, start: { x: LANDING[0] - 1.6, z: 0, turn: -Math.PI / 2, up: 0.06 }, door: LANDING, box: [-175, 150, -150, 150], part: [-130, 60, -92, 92],
   // (Its houses are shut, and nothing is sold here yet: what one might do in Seyara is the owner's to say.)
   doings: [
     { id: "port", kind: "port", name: "The landing", at: LANDING, turn: -Math.PI / 2, reach: 3.2, says: "The round end of the jetty, in the middle of the lagoon. From here you are taken up again." },
