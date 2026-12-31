@@ -53,6 +53,20 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Space/land/call.js
+  {
+    id: "2027-01-call-your-ship",
+    kind: "minor",
+    date: "2027-01-01",
+    banners: [{
+      title: "Your ship comes when you call it",
+      items: [
+        "Walked too far on a moon, an empty planet or at a colony of yours? Press C, or the button at the top, and your ship flies over to you by itself.",
+        "It comes down on level, free ground 20 to 40 metres from you, or as near as it can, and tells you how far. It never comes down on you, on people or on buildings.",
+        "On the Earth it stays at its space port.",
+      ],
+    }],
+  },
   // Space/fly/twins.js, Space/land/skies.js, Space/walk/heavensOn.js place, Space/zoom/zoomView.js
   {
     id: "2027-01-the-other-world-stays",
