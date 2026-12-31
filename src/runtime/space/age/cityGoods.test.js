@@ -4,6 +4,7 @@ import { ARMOURY } from "../../shop.js";
 import { takenRows } from "../../taking.js";
 import { figureDressed } from "../../figureClothes.js";
 import { armsSoldBy, clothOf, heardAt, menuOf, ownsArm, ownsCloth, withCityArm, withCityCloth, withMeal } from "./cityGoods.js";
+import { creditsApart } from "../coins.js";
 import { creditsOf, spaceHolds } from "./credits.js";
 
 const DAY = "2040-02-01", when = { date: DAY, round: 1 }, him = "Alex Carter";
@@ -25,4 +26,10 @@ test("a coat of theirs is paid for, is among his clothes, and is worn like any o
   const start = world(10), got = withCityCloth(start, him, { who: "liss", id: "coat-gold" }, when); assert.ok(!got.problem, got.problem); const row = clothOf("liss", "coat-gold"); assert.equal(row.name, "Golden harbour coat"); assert.equal(ownsCloth(got.world, him, row), 1); assert.equal(ownsCloth(got.world, him, clothOf("liss", "coat-deep")), 0); assert.ok(Math.abs(spaceHolds(start, him) - spaceHolds(got.world, him) - row.price) < 0.01);
   const [item] = got.world.character.possessions; assert.equal(item.category, "Wardrobe"); const { look } = figureDressed({ possessions: [{ ...item, wearing: true }] }); assert.equal(look.wear.over, "coat"); assert.equal(look.colours.over, "mustard");
   assert.equal(clothOf("liss", "coat"), null); assert.ok(withCityCloth(start, him, { who: "liss", id: "coat-none" }, when).problem); assert.ok(withCityCloth(world(0), him, { who: "liss", id: "hat-straw" }, when).problem);
+});
+test("where two sums differ by less than one sees, both are said to the thousandth", () => {
+  assert.equal(creditsApart(105, 100), "0.105 cr"); assert.equal(creditsApart(100, 105), "0.1 cr"); assert.equal(creditsApart(100, 100), "0.1 cr"); assert.equal(creditsApart(1200, 900000), "1.2 cr");
+});
+test("nobody pays for one more than the game can keep", () => {
+  const [row] = armsSoldBy("liss"), one = withCityArm(world(100), him, { who: "liss", id: row.id }, when).world, full = { ...one, character: { ...one.character, possessions: one.character.possessions.map((item) => ({ ...item, quantity: 1e6 })) } }, got = withCityArm(full, him, { who: "liss", id: row.id }, when); assert.match(got.problem, /as many/); assert.equal(spaceHolds(got.world, him), spaceHolds(full, him));
 });
