@@ -1,6 +1,7 @@
 /*! Open Historia — London: midnight on London Bridge © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Who stands there, what they hold, the show over the river, and the ring. bridge.py shapes the place: x to the south along the bridge, -z ahead, down the river.
-import { BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, Color, CylinderGeometry, Group, LatheGeometry, Mesh, MeshBasicMaterial, PlaneGeometry, Quaternion, SRGBColorSpace, SphereGeometry, TorusGeometry, Vector2, Vector3 } from "three";
+import { BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, Color, CylinderGeometry, Group, LatheGeometry, Matrix3, Mesh, MeshBasicMaterial, PlaneGeometry, Quaternion, SRGBColorSpace, SphereGeometry, TorusGeometry, Vector2, Vector3 } from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { goes, hand } from "../arms/gait.js";
 import { ARM, CL, CS, CT, FING, FY, FZ, HY, LEAN, LEG, LIFT, NK, NN, NT, TILT } from "../../../SceneMaker/js/move/rig.js";
 import { MADE } from "./look.js";
@@ -12,18 +13,23 @@ import { createFolk, wetted } from "./folk.js";
 import { BLUE, GOLD, createBolts } from "./bolts.js";
 
 const lin = (hex) => [1, 3, 5].map((i) => { const v = parseInt(hex.slice(i, i + 2), 16) / 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; });
+/** Everything opaque in `all` as one shape: one call instead of twenty. */
+const oneOf = (all, solid) => {
+  const rows = [], n = new Vector3(), turn = new Matrix3(); all.updateMatrixWorld(true); all.traverse((mesh) => { if (mesh.material !== solid) return; const g = mesh.geometry.clone(), way = g.attributes.way; turn.getNormalMatrix(mesh.matrixWorld); g.attributes.position.applyMatrix4(mesh.matrixWorld); for (let i = 0; i < way.count; i += 1) { n.fromBufferAttribute(way, i).applyMatrix3(turn).normalize(); way.setXYZ(i, n.x, n.y, n.z); } rows.push([mesh, g]); });
+  for (const [mesh] of rows) mesh.removeFromParent(); all.add(new Mesh(mergeGeometries(rows.map(([, g]) => g)), solid)); return all;
+};
 /** An umbrella over (0, 0, 0): eight ribs, cloth that sags between them, a steel shaft; the hand is at its foot. */
 const umbrella = (solid, { colour = "#0d0e11", wide = .54, up = .64 }) => {
   const P = [], N = [], T = [], U = [], ROUND = 64, RINGS = 9, at = (i, j) => { const a = (j / ROUND) * Math.PI * 2, k = i / RINGS, sag = Math.abs(Math.sin(a * 4)), r = wide * Math.sin(k * 1.32) / Math.sin(1.32) * (1 - .075 * sag * k * k), y = wide * .36 * (Math.cos(k * 1.32) - Math.cos(1.32)) / (1 - Math.cos(1.32)) - sag * .022 * Math.sin(k * 3.1) - .012 * k ** 6; return new Vector3(Math.cos(a) * r, y + up, Math.sin(a) * r); };
   for (let i = 0; i <= RINGS; i += 1) for (let j = 0; j <= ROUND; j += 1) { const p = at(i, j), a = at(Math.min(RINGS, i + .2), j).sub(at(Math.max(0, i - .2), j)), b = at(Math.max(i, .3), j + .3).sub(at(Math.max(i, .3), j - .3)), n = b.cross(a).normalize(); if (n.y < 0) n.negate(); P.push(p.x, p.y, p.z); N.push(n.x, n.y, n.z); U.push((j / ROUND) * 3, i / RINGS); if (i < RINGS && j < ROUND) { const c = i * (ROUND + 1) + j; T.push(c, c + 1, c + ROUND + 1, c + 1, c + ROUND + 2, c + ROUND + 1); } }
   const g = new BufferGeometry(); g.setAttribute("position", new BufferAttribute(new Float32Array(P), 3)); g.setAttribute("normal", new BufferAttribute(new Float32Array(N), 3)); g.setAttribute("uv", new BufferAttribute(new Float32Array(U), 2)); g.setIndex(T); const all = new Group(), put = (shape, how) => all.add(new Mesh(solidOf(shape, how), solid)), steel = { dye: [.55, .56, .58], mat: MADE.METAL, rough: .25 };
   put(g, { dye: lin(colour), mat: MADE.CLOTH, rough: .5 }); put(new CylinderGeometry(.0048, .0048, up + .22 + wide * .30, 8).translate(0, (up + wide * .30) / 2 - .03, 0), steel); put(new CylinderGeometry(.014, .012, .11, 12).translate(0, -.03, 0), { dye: [.02, .02, .02], rough: .4 });
-  for (let n = 0; n < 8; n += 1) { const a = (n / 8) * Math.PI * 2, mid = at(RINGS * .55, (n / 8) * ROUND), low = new Vector3(0, up - .10, 0), way = mid.clone().sub(low), rod = new CylinderGeometry(.0018, .0018, way.length(), 5); rod.applyQuaternion(new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), way.clone().normalize())).translate(...low.clone().add(mid).multiplyScalar(.5).toArray()); put(rod, steel); const end = at(RINGS, (n / 8) * ROUND); put(new CylinderGeometry(.0035, .0035, .03, 6).rotateZ(Math.PI / 2).rotateY(-a).translate(end.x, end.y, end.z), steel); } return all;
+  for (let n = 0; n < 8; n += 1) { const a = (n / 8) * Math.PI * 2, mid = at(RINGS * .55, (n / 8) * ROUND), low = new Vector3(0, up - .10, 0), way = mid.clone().sub(low), rod = new CylinderGeometry(.0018, .0018, way.length(), 5); rod.applyQuaternion(new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), way.clone().normalize())).translate(...low.clone().add(mid).multiplyScalar(.5).toArray()); put(rod, steel); const end = at(RINGS, (n / 8) * ROUND); put(new CylinderGeometry(.0035, .0035, .03, 6).rotateZ(Math.PI / 2).rotateY(-a).translate(end.x, end.y, end.z), steel); } return oneOf(all, solid);
 };
 /** A paper hat: a cone with a band, spots of foil and a tuft. */
 const partyHat = (solid, colour) => {
   const all = new Group(), cone = new CylinderGeometry(.004, .058, .165, 40, 1, true).translate(0, .0825, 0), foil = [.85, .72, .35]; all.add(new Mesh(solidOf(cone, { dye: lin(colour), mat: MADE.PAINT, rough: .30 }), solid), new Mesh(solidOf(new CylinderGeometry(.0535, .0590, .014, 40, 1, true).translate(0, .007, 0), { dye: foil, mat: MADE.METAL, rough: .3 }), solid), new Mesh(solidOf(new SphereGeometry(.013, 12, 10).translate(0, .166, 0), { dye: foil, mat: MADE.METAL, rough: .5 }), solid));
-  for (let n = 0; n < 16; n += 1) { const a = n * 2.4, y = .026 + .118 * ((n + .5) / 16), r = .058 - .054 * (y / .165), dot = new Mesh(solidOf(new CylinderGeometry(.0052, .0052, .0012, 12).rotateX(Math.PI / 2), { dye: foil, mat: MADE.METAL, rough: .25 }), solid); dot.position.set(Math.sin(a) * r, y, Math.cos(a) * r); dot.rotation.set(-.33, a, 0, "YXZ"); all.add(dot); } return all;
+  for (let n = 0; n < 16; n += 1) { const a = n * 2.4, y = .026 + .118 * ((n + .5) / 16), r = .058 - .054 * (y / .165), dot = new Mesh(solidOf(new CylinderGeometry(.0052, .0052, .0012, 12).rotateX(Math.PI / 2), { dye: foil, mat: MADE.METAL, rough: .25 }), solid); dot.position.set(Math.sin(a) * r, y, Math.cos(a) * r); dot.rotation.set(-.33, a, 0, "YXZ"); all.add(dot); } return oneOf(all, solid);
 };
 // What its screen shows: the fireworks over the river, as a telephone sees them.
 let filmed = null; const film_ = () => {
@@ -57,7 +63,7 @@ const ARMS = {
   bottle: (x, k) => hand(x, k, k ? [-.10, .10, .62] : [-.18, -.06, .56], { elbow: 30, bend: 0, palm: 20, shape: "fist" }),
   pocket: (x, k) => hand(x, k, [.14, -.66, .16], { elbow: 30, bend: 6, palm: 0, shape: "curled" }),
   chest: (x, k) => hand(x, k, [-.20, -.18, .40], { elbow: 30, bend: 6, palm: 0, shape: "relaxed" }),
-  offers: (x, k) => hand(x, k, [.10, -.18, .66], { elbow: 24, bend: -6, palm: 130, shape: "open" }),
+  offers: (x, k) => hand(x, k, [.16, -.34, .62], { elbow: 28, bend: -16, palm: 120, shape: "open" }),
   // The other hand, open, for what wakes in it.
   lifts: (x, k, row) => { hand(x, k, row.reach2 ?? [.02, .10, .74], { elbow: 30, bend: -16, palm: 120, shape: "open" }); },
   // His own hand before him, its back to his eyes: he looks at the ring.
@@ -103,6 +109,7 @@ export const createBridge = async ({ renderer, base: from, people: assets, rows,
   // (What hangs under the rail, and what stands on the stone.)
   const hang = []; for (let x = -9; x < 9; x += .018 + .07 * go() ** 2) { hang.push([(me?.x ?? 0) + x, 1.17 - .052 - .003, -16 + (go() - .5) * .012, .0022 + .0030 * go()]); if (go() < .3) hang.push([(me?.x ?? 0) + x, .795, -15.779, .002 + .0022 * go()]); } const beads = createBeads(all, hang); scene.add(beads); unseen.ground.push(beads); unseen.river.push(beads); unseen.round.push(beads);
   const folk = createFolk({ scene, base: assets, all, ground: say.plane, less }), held = new Group(); scene.add(held); await folk.fill([...rows.map((row) => ({ ...row, pose: posed })), ...(me ? [{ ...me, arms: ["mine", me.other ?? null], ownHand: true, pose: posed }] : [])]);
+  unseen.river.push(held, ...folk.people.map((view) => view.group)); /* (The parapet hides them from the river.) */
   const { up, hold, middle } = handed({ folk, held, solid, clear: place.clear, all, go });
   // A bottle that has just been opened, and what comes out of it; a sparkler. Both hang in the air when time stops.
   const fine = []; for (const view of folk.people) {
@@ -132,7 +139,7 @@ export const createBridge = async ({ renderer, base: from, people: assets, rows,
     const seen = createBeads(all, hung, 12), many = createBolts(all, { people: folk.people.filter((view) => view !== own && !view.row.light).map((view) => [view.group.position.x, view.group.position.z]), stone: say.plane }), hands = ["finger3-1.L", "finger3-1.R"], lit = [GOLD, BLUE].map((hue) => ({ at: [0, -9, 0], power: 0, hue: hue === GOLD ? [1, .66, .26] : [.30, .52, 1], strong: true })); scene.add(seen, many.mesh); unseen.round.push(seen, many.mesh); seen.visible = many.mesh.visible = false; let skin = null;
     bolts = { /** `much` 0 to 1, `beat`: which moment of it. */ charge(beat, much) {
       seen.visible = many.mesh.visible = much > 0; if (!place.small.includes(lit[0])) place.small.push(...lit); const dx = own.group.position.x - first[0], dz = own.group.position.z - first[1]; seen.position.set(dx, 0, dz); skin ??= covered(folk, own, say.plane + .75, say.plane + 1.62); const at = hands.map((name) => new Vector3(...folk.where(own, name))); many.strikes(beat, much, { hands: at, drops: drops.map((p) => p.clone().add(new Vector3(dx, 0, dz))), skin });
-      lit.forEach((one, n) => { const near = many.touched.filter(([, hue]) => hue === (n ? BLUE : GOLD)).slice(0, 3).map(([p]) => p), p = near.reduce((a, b) => a.add(b), at[n].clone()).divideScalar(near.length + 1); one.at = p.toArray(); one.power = (n ? 1.5 : 1.1) * much * (.75 + .5 * Math.abs(Math.sin(beat * 12.9))); });
+      lit.forEach((one, n) => { const near = many.touched.filter(([, hue]) => hue === (n ? BLUE : GOLD)).slice(0, 3).map(([p]) => p), p = near.reduce((a, b) => a.add(b), at[n].clone()).divideScalar(near.length + 1); one.at = p.toArray(); one.power = (n ? .95 : .70) * much * (.75 + .5 * Math.abs(Math.sin(beat * 12.9))); });
     }, forget() { skin = null; } };
   }
   // Whoever is made of light has it running over him.

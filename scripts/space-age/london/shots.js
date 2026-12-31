@@ -51,7 +51,7 @@ export const OUT = [
   P("her", "Mei Lin Chu", 8.42, -24.05, .06, ["hangs", "behind"], "coat", "wine", { walks: { speed: 1.25, step: .18 }, hair: "straight", face: LAUGH, head: [24, 2, 4] }),
   P("him", "Daniel Osei", 7.86, -24.0, .02, ["shaft", "hangs"], "coat", "navy", { umbrella: { colour: "#7c1519", lean: [.16, -.02] }, walks: { speed: 1.25, step: .66 }, wear: { top: "turtleneck", bottom: "trousers", shoes: "smart" }, colours: { top: "charcoal", bottom: "charcoal" }, face: LAUGH, head: [-22, 2, 0] }),
   // By the travel agent's: they sing.
-  P("him", "Marek Nowak", 9.75, -29.4, .75, ["over", "fist"], "leather", "black", { wear: { top: "hoodie" }, colours: { top: "grey" }, face: SHOUT, head: [-6, 10, 0], party: "#1f8a5a" }),
+  P("him", "Marek Nowak", 9.75, -29.4, .75, ["over", "fist"], "leather", "black", { wear: { top: "hoodie", glasses: "none" }, colours: { top: "grey" }, face: SHOUT, head: [-6, 10, 0], party: "#1f8a5a" }),
   P("her", "Priya Nair", 10.42, -29.75, .05, ["cup", "over"], "coat", "camel", { wear: { scarf: "wound" }, colours: { scarf: "wine", shoes: "brown" }, hair: "wavy", face: LAUGH, head: [12, 8, 6], party: "#c22a5a" }),
   P("her", "Ella Whitcombe", 11.05, -29.3, -.7, ["spark", "toast"], "leather", "black", { wear: { shoes: "ankleboots" }, colours: { top: "red", bottom: "black" }, hair: "ponytail", face: LAUGH, head: [-10, 10, 10] }),
   // Five in a row come up the road arm in arm.

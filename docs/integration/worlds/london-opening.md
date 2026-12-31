@@ -1,36 +1,43 @@
 # London: the opening scene
 
-State: pictures. Nothing of this is in the game, and nothing in the game was changed. Test page only.
+State: a test page one can walk from the flat to "Hello, sir." Nothing of this is in the game, and no file of the game was changed. The scene goes in only after it has been walked and approved.
 
 ## What it is
 
-The start of the game on foot, in three places with cuts between them: a flat above a shop on Kingsland Road, a stretch of the walk with its shops, and London Bridge at midnight on New Year's Eve, where time stands still.
+The start of the game on foot, in three places with cuts between them: a flat above a shop on Kingsland Road, a stretch of the walk with its shops, and London Bridge at midnight on New Year's Eve, where time stands still. The clock moves at checkpoints only, so midnight always falls at the bridge.
+
+What happens, in order: four things to look at in the flat, one of them a watch that ticks on the bridge again; the street with a buzz of the telephone, a group that wants its picture taken, somebody who asks whether one is all right, and one's own reflection in the shop windows, a third of a second late; the bridge with an old voicemail and the countdown; the flash; three figures of light with one's own face, one after the other; one key, "Yes."; they become one; gold and blue lightning; an oath; the ring; a voice.
+
+Kept: no method is shown or told, no fall, no ending in which it happens; nothing dangerous lies in a window or a room; nobody in the crowd is a child.
 
 ## Where things are
 
-- `src/Game/Space/london/`: what draws it. `look.js` one shader for everything solid (skins, lamps, rain on it, what it mirrors), `place.js` a place put together (mirrors for the ground and the river, what is seen all round, shadows once while time stands still), `sky.js` night and fireworks, `water.js` the river, `rain.js` drops falling or standing still, splashes, beads, `folk.js` the game's own people in one pose each, `bridge.js` who stands on the bridge.
-- `scripts/space-age/london/`: what makes the files. `skins.py` ten materials, `mapped.py` the real town out of the open map, `forms.py` the shapes and how they are saved, `bridge.py` the bridge and what one sees from it, `shots.js` and `shoot.mjs` for pictures.
+- `src/Game/Space/london/`: what draws it. `opening.js` the scene as one plays it, `openingWords.js` all its words, `flat.js`, `street.js`, `bridge.js` the three places and who stands there, `place.js` a place put together (mirrors, what is seen all round, shadows), `look.js` one shader for everything solid and one for glass, `folk.js` the game's own people (also as light and as a reflection), `bolts.js` the lightning, `sky.js`, `water.js`, `rain.js`, `hand.js`.
+- `scripts/space-age/london/`: what makes the files. `mapped.py` the real town out of the open map, `skins.py` materials, `signs.py` and `prints.py` lettering, `forms.py` shapes, `flat.py`, `street.py`, `shops.py`, `bridge.py` the places, `light.py` their light, `fewer.mjs` people with fewer triangles for further off; `shots.js` who is where, `page.js` and `shoot.mjs` single pictures; `play.html`, `play.js`, `sounds.js` the page, `make-page.mjs` puts it together, `play.mjs` walks it.
 
 ```bash
-python scripts/space-age/london/skins.py <folder>
-python scripts/space-age/london/mapped.py <folder>
-cd scripts/space-age/london && python bridge.py <folder>
-node scripts/space-age/london/shoot.mjs <folder> <pictures> few,ring,rail 1280 720
+node scripts/space-age/london/shoot.mjs <made> <pictures> walk,room,frozen 1920 1080
+MESHOPT=<folder with meshoptimizer> node scripts/space-age/london/fewer.mjs <made> room,walk,frozen
+node scripts/space-age/london/make-page.mjs <made> <page>
+node scripts/space-age/london/play.mjs <page> <pictures> flat     # then street, then bridge: one after the other, never two at once on a new folder
 ```
 
-Needs python with numpy, scipy, shapely, mapbox_earcut, mapbox-vector-tile and Pillow.
+The makers need python with numpy, scipy, shapely, mapbox_earcut, mapbox-vector-tile, Pillow and bpy. The light of the flat takes about 6 minutes, that of the street 6 to 8 and 8.5 GB of memory: draw nothing beside it.
 
 ## To know
 
-- The town comes from OpenStreetMap through OpenFreeMap. Whoever ships it writes "© OpenStreetMap contributors, OpenMapTiles, OpenFreeMap" in the credits.
-- The map is of today. What was built after 2015 is left out by hand (`LATER` in `mapped.py`), other changes may have been missed. Heights nobody has written down are guessed.
-- The show over the river is an invention: the real one is further up the river, at the big wheel.
+- The town comes from OpenStreetMap by OpenMapTiles and OpenFreeMap; the page names them, and whatever shows this must. The map is of today, not of 2015. Shop names are invented.
+- The bridge has no light worked out beforehand; the flat and the street have. What people carry there has none either: it takes what comes from all round (`look.js`).
+- `people-<cut>.bin` belongs to exactly those people: after a change of who stands there or what they wear, make it again. Whoever isn't in it is drawn whole.
+- What can be left out without anything else changing: `low` in `createOpening` (head bowed, colours fading).
+- The three figures, the mother's photograph and the reflection are one face for now. In the game they must follow the player's own looks, and so must "sir" or "ma'am" (`woman`).
+
+## Not tested
+
+A real graphics card (pictures a second), a telephone, Windows, the sounds by ear.
 
 ## Next
 
-1. The flat: `prints.py` (all that is printed), `things.py` (things on tables and shelves) and `flat.py` (the room) are written; its light (`light.py`) is being tried for the first time, no picture yet. `look.js` still needs the prints, clear glass and light worked out beforehand.
-2. The walk with its shops.
-3. A page to walk it: clock at checkpoints, the one-way thought, flash, frozen world.
-4. Cost: with 24 people the bridge draws about 17.5 million triangles in all its passes. That is for pictures only: the far people have to become doubles before anybody walks here. A real graphics card has not been tried.
-5. A bus and a cab on the bridge.
-6. The bridge, third round, people first: raised upper arms swell; the man who jumps has a calm face; the cream coat behind him pokes through his legs as a flat sheet; champagne glasses look grey, not clear; a held-up phone shows a white screen instead of a picture; the thumb is missing from the ring view; the green-tinted tower on the left looks like wallpaper; the shops along the far bank are plain lit boxes.
+1. What is found when it is walked.
+2. A second stretch of the way (Bishopsgate) and recorded or better made sound, if wanted.
+3. The new opening text of the scenario, once its exact words are approved; then the scene in the game, with its update notice.

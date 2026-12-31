@@ -1,6 +1,6 @@
 /*! Open Historia — London: the people of the opening, how they stand and what they hold © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // The game's own people (scene maker), each in one pose with a little life in it. Their light is that of the place: its nearest lamps and the fireworks.
-import { BufferAttribute, Group, Vector3 } from "three";
+import { BufferAttribute, Frustum, Group, Matrix4, Sphere, Vector3 } from "three";
 import { Body, FY, LEG, N, SIZE } from "../../../SceneMaker/js/move/rig.js";
 import { v3 } from "../../../SceneMaker/js/move/math.js";
 import { newcomer } from "../../../SceneMaker/js/people/newcomer.js";
@@ -13,7 +13,7 @@ const free = (person) => person.root.traverse((mesh) => { if (mesh.isSkinnedMesh
 // The film wants light pressed together (film.js), and out in the rain hair and cloth are darker and smoother.
 export const wetted = (material, all, wet, own = null) => {
   if (!material || material.userData.london || !material.isMaterial) return; material.userData.london = true; const was = material.onBeforeCompile, key = material.customProgramCacheKey?.() ?? "";
-  material.onBeforeCompile = function (s, r) { was?.call(this, s, r); s.uniforms.raw = all.raw; s.uniforms.rain = all.rain; s.uniforms.wetHere = wet; s.uniforms.stands = all.stands; Object.assign(s.uniforms, own?.uniforms); s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\nuniform float raw,rain,wetHere,stands;\n${own?.head ?? ""}`).replace("#include <tonemapping_fragment>", `{vec3 c=gl_FragColor.rgb;${own?.end ?? ""}gl_FragColor.rgb=raw>.5?min(c,vec3(60.)):c/(1.+.4*max(c.r,max(c.g,c.b)));}`).replace("#include <lights_physical_fragment>", `${own?.body ?? ""}
+  material.onBeforeCompile = function (s, r) { was?.call(this, s, r); s.uniforms.raw = all.raw; s.uniforms.rain = all.rain; s.uniforms.wetHere = wet; s.uniforms.stands = all.stands; Object.assign(s.uniforms, own?.uniforms); if (own?.vertex) s.vertexShader = s.vertexShader.replace("#include <project_vertex>", `#include <project_vertex>\n${own.vertex}`); s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\nuniform float raw,rain,wetHere,stands;\n${own?.head ?? ""}`).replace("#include <tonemapping_fragment>", `{vec3 c=gl_FragColor.rgb;${own?.end ?? ""}gl_FragColor.rgb=raw>.5?min(c,vec3(60.)):c/(1.+.4*max(c.r,max(c.g,c.b)));}`).replace("#include <lights_physical_fragment>", `${own?.body ?? ""}
 float soaked=rain*wetHere;roughnessFactor=mix(roughnessFactor,max(.2,roughnessFactor*.80),soaked);diffuseColor.rgb*=1.-.35*soaked;
 {/* (Beads of rain on it, near by, while the world stands still.) */vec3 at_=cameraPosition-transpose(mat3(viewMatrix))*vViewPosition,g_=normalize(transpose(mat3(viewMatrix))*normal);float off_=length(vViewPosition);if(stands*soaked>.05&&off_<3.5){vec3 a_=abs(g_);vec2 q_=a_.y>max(a_.x,a_.z)?at_.xz:a_.x>a_.z?at_.zy:at_.xy;for(int k=0;k<2;k++){vec2 c_=q_*(k==0?190.:330.)*mix(2.1,1.,smoothstep(.45,1.,wetHere))+float(k)*3.3,i_=floor(c_),f_=fract(c_)-.5;vec3 h_=fract(sin(vec3(dot(i_,vec2(12.98,78.23)),dot(i_,vec2(39.34,11.13)),dot(i_,vec2(73.15,52.23))))*43758.5453);vec2 o_=f_-(h_.xy-.5)*.5;float r_=.12+.26*h_.z*h_.z,d_=length(o_);if(h_.z>mix(.93,.66,smoothstep(.45,1.,wetHere))-.25*max(g_.y,0.)*wetHere&&d_<r_&&fwidth(c_.x)+fwidth(c_.y)<1.3){vec3 t_=a_.y>max(a_.x,a_.z)?vec3(o_.x,0.,o_.y):a_.x>a_.z?vec3(0.,o_.y,o_.x):vec3(o_,0.);normal=normalize(normal+mat3(viewMatrix)*(t_/r_)*.6);roughnessFactor=.07;}}}}
 #include <lights_physical_fragment>`); };
@@ -30,12 +30,13 @@ const lighter = (people, less) => {
 
 /** `rows`: [{ drawn, name, age, x, z, turn, wear, colours, hair, face, pose(x, view), wet, holds(place) }]; turn 0 looks to +z. */
 // Somebody as a dark shop window gives him back.
-const inGlass = { name: "-glass", uniforms: {}, end: "gl_FragColor.a*=.38;" };
+// (Its depth is that of a point just behind the pane, so that no shelf stands before it.)
+const inGlass = { name: "-glass", uniforms: {}, vertex: "{vec4 q_=projectionMatrix*vec4(mvPosition.xyz*.56,1.);gl_Position.z=q_.z/q_.w*gl_Position.w;}", end: "gl_FragColor.a*=.34;" };
 // Somebody made of light: his own shape and face, brightest at its edges, with threads of the other colour running up through him.
-const ofLight = ([r, g, b], [r2, g2, b2], much) => ({ name: "-light", uniforms: { lightA: { value: new Vector3(r, g, b) }, lightB: { value: new Vector3(r2, g2, b2) }, lightMuch: much }, head: "uniform vec3 lightA,lightB;uniform float lightMuch;", end: `{float nv_=abs(dot(normalize(vViewPosition),normal)),rim_=pow(1.-nv_,2.4),l_=dot(c,vec3(.3,.55,.15));c=lightMuch*(mix(c*vec3(1.35),lightA*l_*2.4,.40)+lightA*(.010+1.5*rim_)+lightB*.30*smoothstep(.55,.95,rim_));gl_FragColor.a*=min(1.,lightMuch)*clamp(.80+rim_,0.,1.);}` });
+const ofLight = ([r, g, b], [r2, g2, b2], much) => ({ name: "-light", uniforms: { lightA: { value: new Vector3(r, g, b) }, lightB: { value: new Vector3(r2, g2, b2) }, lightMuch: much }, head: "uniform vec3 lightA,lightB;uniform float lightMuch;", end: `{float nv_=abs(dot(normalize(vViewPosition),normal)),rim_=pow(1.-nv_,2.4),l_=dot(c,vec3(.3,.55,.15));c=lightMuch*(mix(c*vec3(1.5),lightA*l_*2.2,.24)+lightA*(.004+1.15*pow(rim_,1.5))+lightB*.25*smoothstep(.55,.95,rim_));gl_FragColor.a*=min(1.,lightMuch)*clamp(.93+rim_,0.,1.);}` });
 
 export const createFolk = ({ scene, base, all, ground = 0, less = null }) => {
-  const cast = createCast(base), people = [];
+  const cast = createCast(base), people = [], field = new Frustum(), sees = new Matrix4(), ball = new Sphere(), to_ = new Vector3();
   return {
     people,
     async fill(rows, each = () => {}) {
@@ -48,8 +49,8 @@ export const createFolk = ({ scene, base, all, ground = 0, less = null }) => {
       for (let n = 0; n < 8; n += 1) this.step(1 / 30, n / 30);
       if (less) lighter(people, less);
     },
-    /** Whoever is further off is drawn with fewer triangles (people.bin). */
-    far(eye) { for (const view of people) for (const one of view.levels || []) { const d = Math.hypot(view.group.position.x - eye.x, view.group.position.z - eye.z), n = d < 2.2 ? 0 : d < 5 ? 1 : d < 12 ? 2 : 3, index = one.index[Math.min(n, one.index.length - 1)]; if (one.geometry.index !== index) one.geometry.setIndex(index); } },
+    /** Whoever is further off is drawn with fewer triangles (people.bin), and whoever is out of the picture not at all; the shadows of those far away are left out. */
+    far(camera) { const eye = camera.position; field.setFromProjectionMatrix(sees.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); for (const view of people) { const { position: p } = view.group; view.person.root.visible = view.row.ownHand || Math.hypot(p.x - eye.x, p.z - eye.z) < 2 || field.intersectsSphere(ball.set(to_.set(p.x, p.y + 1, p.z), 1.5)); } for (const view of people) { const near = Math.hypot(view.group.position.x - eye.x, view.group.position.z - eye.z) < 14; if (near === (view.near ?? true)) continue; view.near = near; view.person.root.traverse((mesh) => { if (mesh.isMesh && mesh.receiveShadow) mesh.castShadow = near; }); } for (const view of people) if (view.person.root.visible) for (const one of view.levels || []) { const d = Math.hypot(view.group.position.x - eye.x, view.group.position.z - eye.z), n = d < 2.2 ? 0 : d < 5 ? 1 : d < 12 ? 2 : 3, index = one.index[Math.min(n, one.index.length - 1)]; if (one.geometry.index !== index) one.geometry.setIndex(index); } },
     /** A finger of theirs where a ring goes: its middle there, which way it points, and how thick it is. */
     finger(view, name, along = .55) {
       const e = view.person.bones[name].matrixWorld.elements, way = new Vector3(e[4], e[5], e[6]).normalize(), from = new Vector3(e[12], e[13], e[14]), found = [], p = new Vector3();
