@@ -30,6 +30,7 @@ import { SHIPS } from "./kitShips.js";
 import { createShips, createTrails, TRAIL } from "./ships.js";
 import { createShots } from "./shots.js";
 import { createStops } from "./stops.js";
+import { solidAs, topOf } from "./tops.js";
 import { createFar } from "./far.js";
 import { createFilm } from "./film.js";
 import { layLamps, layLights } from "./gleam.js";
@@ -119,7 +120,7 @@ export const createMade = ({ canvas, say: given_, hour: asked_ = "day", time = n
   // (Things with the light of their own lamps come out of a file, street/laid.js: until it is there they are not drawn.)
   const things_ = say.laid ? loadLaid(`${base}space-age/made/${say.laid}`).then(() => { filled = null; }, (error) => console.warn("[made] the things with their own light didn't come", error)) : null;
   // (Four steps: near, middle, far, and as little as makes a tower on the horizon. A shape has as many as it has distances.)
-  const FINE = [1, 0.5, 0.22, 0.1], stops = createStops(say.street ? { ...land, besides: () => -9 } : land, (name) => rows[name]?.block || 0);
+  const FINE = [1, 0.5, 0.22, 0.1], tops = {}, stops = createStops(say.street ? { ...land, besides: () => -9 } : land, (name) => rows[name]?.block || 0, (name) => { if (!(name in tops)) { const as = rows[name] && solidAs(name); tops[name] = as ? { as, top: topOf(rows[name].make(0.5)) } : null; } return tops[name]; });
   const forShots = (row) => Math.min(2, row.far.filter(Boolean).length - 1), boxed = (row, g) => { if (!row.box) { g.computeBoundingBox(); row.box = g.boundingBox; } return g; };
   const levels = (row) => row.far.map((to, n) => { if (!to) return null; const g = boxed(row, row.make(FINE[n])), it = spans({ piece: heap.piece(g, `${row.name}/${n}`), /* (One of its drawings is kept, for shots.js.) */ g: n === forShots(row) ? g : null, casts: Boolean(row.casts && n < 2), begins: n ? row.far[n - 1] : 0, ends: to, last: n === row.far.length - 1, room: 0, many: 0, list: null, kinds: null }); it.piece.order = n * 4096 + Object.keys(rows).indexOf(row.name); netted.push(it); grow(it, 16); return it; }), netsOf = (row) => (row.nets ||= levels(row));
   const grow = (it, room) => { const list = new Float32Array(room * ROW), kinds = new Uint8Array(room); if (it.list) { list.set(it.list.subarray(0, it.many * ROW)); kinds.set(it.kinds.subarray(0, it.many)); } it.list = list; it.kinds = kinds; it.room = room; };

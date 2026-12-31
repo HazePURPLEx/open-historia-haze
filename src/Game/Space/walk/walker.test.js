@@ -49,3 +49,8 @@ test("jumping about, he never leaves the domes' air, falls into nothing and alwa
   const solid = solidOf(YOUNG), air = airIn(YOUNG), walker = createWalker({ ...free(YOUNG, solid), solid, air, gravity: 3.71 }); let aloft = 0;
   for (let n = 0; n < 300 * 30; n += 1) { if (n % 40 === 0) walker.look(1.7 + n * 0.013, 0); walker.step(1 / 30, { ahead: true, fast: n % 300 < 150, jump: n % 90 < 3 }); const { me } = walker, to = air(me.x, me.z); assert.ok(Math.hypot(to.x - me.x, to.z - me.z) < 0.05); assert.ok(me.y >= 0 && me.y < 9, String(me.y)); aloft = me.air ? aloft + 1 : 0; assert.ok(aloft < 30 * 9); }
 });
+test("a second press carries him higher on every world, once for each jump, and only where he has a pack", () => {
+  const fly = (gravity, boost) => { const walker = createWalker({ x: 0, z: 0, solid: createSolid(), gravity, boost }); let top = 0, burns = 0, was = 0; walker.step(1 / 60, { jump: true }); for (let n = 0; n < 60 * 90 && walker.me.air; n += 1) { walker.step(1 / 60, { jump: n % 20 === 10 }); top = Math.max(top, walker.me.y); if (walker.me.burn > was) burns += 1; was = walker.me.burn; } return { top, burns, air: walker.me.air }; };
+  for (const pull of [1.62, 3.71, 9.81, 22]) { const plain = fly(pull, 0), more = fly(pull, 4); assert.equal(plain.burns, 0); assert.equal(more.burns, 1); assert.ok(more.top > plain.top + 2.5, `${pull}: ${plain.top} and ${more.top}`); assert.ok(!more.air); }
+  const held = createWalker({ x: 0, z: 0, solid: createSolid(), boost: 4 }); let burns = 0; for (let n = 0; n < 20; n += 1) { held.step(1 / 60, { jump: true }); if (held.me.burn) burns += 1; } assert.equal(burns, 0, "holding the key is one press");
+});

@@ -30,6 +30,8 @@ import { himOn } from "../../runtime/space/age/him.js";
 import { fleetHelm, OWN_HELM } from "../../runtime/space/age/helm.js";
 import { weaponHelm } from "../../runtime/space/age/weaponHelm.js";
 import { fliesRound, flownShip, shipIsAt, shipLeft } from "../../runtime/space/age/pilot.js";
+import { roverOut } from "../../runtime/space/age/rover.js";
+import { madeWorlds } from "./made/join/which.js";
 import { shipWithHim } from "../../runtime/space/age/shipStays.js";
 import { hisStars } from "../../runtime/space/age/starMap.js";
 import { starNamed, starOf } from "../../runtime/space/age/stars.js";
@@ -443,7 +445,7 @@ function useShows(world, player, date, at, ground, plan, sends) {
     // (With the bases countries have there beside it, or alone. Asked for with every picture as well, so worked out once for each place.)
     const known = new Map(), all = (place, spot) => { const key = `${place}|${spot}`; if (!known.has(key)) known.set(key, whole(place, spot)); return known.get(key); };
     const whole = (place, spot) => { if (base.homes?.[place]) return standsAt(place, spot); const is = campedOn({ ...standsAt(place, spot), ...(ground && place === at.place && spot === at.spot ? ground : {}) }, homeAt(world, place, spot), spot, date), flags = (spot && base.spots?.(place).find((one) => one.id === spot)?.flags) || []; if (!flags.length) return is; const theirs = theirBases(flags, [...(is.plots || []).map((one) => one.at), ...(is.free || [])]); return { towers: false, free: [], pick: -1, ...is, plots: [...(is.plots || []), ...theirs.plots], flags: [...(is.flags || []), ...theirs.flags] }; };
-    const ship = shipOnMap(world, date); return { ...base, sends, region: at.level === 4 ? at.region : 0, ship, ships: { world, player, date, plan: plan && !plan.near ? plan : null, pick: at.page === "fleets" ? at.pick : "", weapon: at.page ? "" : at.pick }, ground: all };
+    const ship = shipOnMap(world, date); return { ...base, sends, region: at.level === 4 ? at.region : 0, ship, rover: madeWorlds() ? roverOut(world) : null, ships: { world, player, date, plan: plan && !plan.near ? plan : null, pick: at.page === "fleets" ? at.pick : "", weapon: at.page ? "" : at.pick }, ground: all };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [base, ground, plan, sends, player, at.level, at.region, at.place, at.spot, at.page, at.pick]);
 }
