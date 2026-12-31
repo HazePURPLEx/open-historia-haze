@@ -55,7 +55,9 @@ export const createCity = (say, seed = 1) => {
     for (const [n, one] of (say.marks || []).entries()) if (here(...one.at)) put(one.shape, one.at[0], one.y ?? say.foot, one.at[1], one.turn ?? 0, one.wide ?? 1, one.tall ?? 1, one.tint ? rgb(one.tint) : WHITE, hash(n, 3, seed));
     for (const [n, one] of floors.entries()) if (one.shape !== "none" && here(...one.at)) { put(one.shape || "floor", one.at[0], 0, one.at[1], one.turn ?? 0, one.r, 1, WHITE, hash(n, 4, seed)); if (one.stem) put(one.stem, one.at[0], say.foot, one.at[1], n, one.r * 0.3, -say.foot - 3, WHITE, hash(n, 5, seed)); }
     for (const [x, z, turn, long] of rails) if (here(x, z)) put(say.rail, x, 0, z, turn, long, 1, WHITE, 0.5);
-    for (const [n, way] of ways.entries()) if (way.shape) { const step = way.long - 0.4, p = [0, 0, 0, 0]; for (let k = 0; (k + 0.5) * step < way.line.long; k += 1) { way.line.at((k + 0.5) * step, p); if (here(p[0], p[2])) put(way.shape, p[0], p[1] - (way.paved ? 0.045 : 0), p[2], p[3], 1, 1, WHITE, hash(k, n, seed)); } }
+    for (const [n, way] of ways.entries()) if (way.shape) { const step = way.long - 0.4, p = [0, 0, 0, 0]; for (let k = 0; (k + 0.5) * step < way.line.long; k += 1) { way.line.at((k + 0.5) * step, p); if (here(p[0], p[2])) put(way.shape, p[0], p[1] - (way.paved ? 0.045 : 0), p[2], p[3], 1, 1, WHITE, hash(k, n, seed)); }
+      // (What is left of it at its end gets a piece too, a little lower where it lies under the last one: else people walk on air there.)
+      const laid = Math.ceil(way.line.long / step - 0.5) * step; if (way.paved && way.line.long - laid > 0.2) { way.line.at(way.line.long - step / 2, p); if (here(p[0], p[2])) put(way.shape, p[0], p[1] - 0.06, p[2], p[3], 1, 1, WHITE, hash(99, n, seed)); } }
     return Object.fromEntries(Object.entries(out).map(([name, row]) => [name, new Float32Array(row)]));
   };
   return { say, at, free, rowsIn, ways, besides, deck, rails };
