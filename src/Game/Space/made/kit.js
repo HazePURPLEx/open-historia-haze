@@ -160,7 +160,7 @@ export const KITS = Object.freeze({
   salt: () => ({ ...KITS.isles(), ...treeShapes(), ...plantShapes("tide"), ...saltShapes() }),
   cargo: () => ({ ...KITS.isles(), ...treeShapes(), ...plantShapes("tide"), ...cargoShapes() }),
   hollow: () => { const { pad } = lissShapes(), { yacht, twinlamp, bench } = isleShapes(); return { pad, yacht, twinlamp, ...(bench ? { bench } : {}), ...jungleShapes(), ...hollowShapes(), ...woodShapes(), ...plantShapes("song"), ...boatShapes() }; },
-  ruins: () => { const { pad, lamppost } = lissShapes(); return { pad, lamppost, ...ruinShapes(), ...woodShapes(), ...plantShapes("deep"), ...boatShapes() }; },
+  ruins: () => { const { pad, lamppost } = lissShapes(), { shells0, shells1 } = fallShapes(); return { pad, lamppost, shells0, shells1, ...ruinShapes(), ...woodShapes(), ...plantShapes("deep"), ...boatShapes() }; },
   lissWild: () => { const { pad, lamppost } = lissShapes(); return { pad, lamppost, ...boatShapes(), ...lissWildShapes(), ...jungleShapes(), ...wayShapes(), ...fallShapes(), ...teethShapes(), ...coralShapes(), ...woodShapes(), ...plantShapes("ember", "mist", "rose", "ivory") }; }, // (The boats' `landing` comes first: here it is the round floor of kitWay.js.)
   velisse: () => { const { tree0, tree2, tree3 } = canalShapes(); const all = { ...KITS.isles(), tree0, tree1: tree2, tree3, ...velisseShapes(), "home-velisse": cottageShapes()["home-velisse"] }; return { ...all, ...lit(all), ...lightShapes() }; },
 });

@@ -6,7 +6,7 @@ import { Vector3, Vector4 } from "three";
 export const MOST = 16, COLUMNS = 4;
 /** What each hour makes of it. By day a pale band, at dusk gold where its suns still reach it, by night a thread of small lights. */
 export const AIRS = Object.freeze({
-  day: { fill: [0.55, 0.55, 0.55], sunny: 1, tint: [1, 1, 1], pale: [0.80, 0.92, 1.05], air: [0.80, 0.34, 1.0, 3.4] },
+  day: { fill: [0.55, 0.55, 0.55], sunny: 1, tint: [1, 1, 1], pale: [0.95, 1.02, 1.08], air: [0.97, 0.62, 0.0, 6.0] },
   dusk: { fill: [0.03, 0.03, 0.05], sunny: 1, tint: [1.75, 0.76, 0.20], pale: [0.13, 0.17, 0.40], air: [0.76, 0.66, 1.3, 3.4] },
   night: { fill: [0.01, 0.015, 0.025], sunny: 0.26, tint: [1, 1, 1], pale: [0.03, 0.06, 0.12], air: [0.95, 0.92, 0.2, 5] },
 });

@@ -82,7 +82,9 @@ export default {
     { net: "mid", shape: "coral", every: 4, above: [-7, -1.0], patch: [22, 0.46, 0.6], size: [0.4, 1.3] },
     { net: "mid", shape: "brain", every: 5, above: [-7, -0.9], patch: [22, 0.44, 0.6], size: [0.4, 1.2] },
     { net: "mid", shape: "weed", every: 3.2, above: [-7, -1.4], patch: [26, 0.48, 0.58], size: [0.4, 0.9] },
-    { net: "low", shape: "deeppads", every: 0.8, above: [1.3, 90], level: 0.9, size: [0.7, 1.3], clear: 0.25 },
+    { net: "low", shape: "deeppads", every: 1.15, above: [2.8, 90], level: 0.9, patch: [9, 0.50, 0.62], size: [0.6, 1.1], clear: 0.25 },
+    { net: "low", shape: "shells", kinds: 2, every: 2.0, above: [0.2, 2.8], level: 0.5, patch: [8, 0.44, 0.58], size: [1.0, 1.7], chance: 0.8, clear: 0.2 },
+    { net: "low", shape: "pebble", kinds: 2, every: 1.6, above: [0.1, 4], patch: [11, 0.46, 0.60], size: [0.04, 0.15], sink: 0.2, tints: ["#d8cfb8", "#b9b19c", "#ece4d2"], chance: 0.6, clear: 0.2 },
     { net: "low", shape: "deepfrill", every: 2.6, above: [1.4, 60], level: 0.7, patch: [16, 0.5, 0.62], size: [0.8, 1.4], clear: 0.4 },
   ],
 };
