@@ -28,7 +28,7 @@ By day one looks down into the canal: slabs, sand and the net of light on its fl
 - `wildlife.js` explains every field at its top; `perches.js` explains how gliders find where to rest (`rails`, `on`, `tops`, `cliffs`, or places said one by one).
 - `shoals.js` and `flocks.js` move them, `fish.js`, `bells.js`, `sails.js` build and paint them, `light.js` is what all share.
 
-For a new place: give `shoals` a ring or a way through water that is deep enough, `drifts` a middle and how wide, `birds` a round to fly and somewhere to rest. Then photograph it.
+For a new place: give `shoals` a ring or a way through water that is deep enough, `drifts` a middle and how wide, `gliders` a round to fly and somewhere to rest. Then photograph it.
 
 ## Joining it into another branch
 
@@ -52,7 +52,7 @@ Counted at maximum, without and with the animals:
 | Auralis, pier | 287 → 293 | 1.13 → 1.21 million |
 | Drowned Council | 384 → 389 | 2.48 → 2.57 million |
 
-(The last two were counted before the gliders took the place of the birds; a glider has fewer triangles than the bird had.)
+(The last two were counted before the gliders took the place of the birds; a glider has about as many triangles as the bird had.)
 
 Moving them takes the processor about 0.6 to 0.9 ms a picture on the canal (667 animals near), in a test machine without a graphics card. What is far away rests. Everything is made before one walks.
 
