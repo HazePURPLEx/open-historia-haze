@@ -164,6 +164,9 @@ def lit(clay, shop, made, folder, name, samples):
 
 def everything(clay, shop, made, folder, name, samples, panes=False):
     """Bakes lamps and daylight, takes the pictures, writes them all."""
+    # (What the game cannot read is found before the long work, not after it.)
+    for key, (_o, j) in made.items():
+        if key[0] != "street": packed(j, None, None, key[1] in (GLOW, ART + 10))
     if not panes: rgb, points, day, points2 = lit(clay, shop, made, folder, name, samples)
     bpy.context.scene.world.node_tree.nodes["Background"].inputs[1].default_value = 0
     # What one sees of it from the street, and how deep: the room alone (for behind the real front), and with its front (for far off).

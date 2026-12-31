@@ -263,7 +263,7 @@ def sleeping(k):
         with k.at((W - .48, 0, z + q)): P.disc(k, .27, .52, .04)
         P.lamp_bubble(k, (W - .48, 1.18, z + q), .14)
     with k.at((W - .48, .52, z - 1.42)): P.bowl(k, .07, .06, dye=TEAL)
-    with k.at((W - .52, .52, z + 1.36), .4): k.box((-.09, 0, -.07), (.09, .03, .07), "print", "#1d6a6e", r=.004, small=True); k.box((-.08, .03, -.06), (.08, .055, .065), "print", "#d98a66", r=.004, small=True)
+    with k.at((W - .52, .52, z + 1.36), .4): k.box((-.09, 0, -.07), (.09, .03, .07), "cloth", "#1d6a6e", r=.004, small=True); k.box((-.08, .03, -.06), (.08, .055, .065), "cloth", "#d98a66", r=.004, small=True)
     with k.at((2.35, 0, z), np.pi / 2): k.box((-.80, .30, -.20), (.80, .44, .20), "velvet", "#c9714f", r=.07, small=False, nseg=2); [k.box((x - .03, 0, -.14), (x + .03, .31, .14), "gold", GOLD, r=.012, small=True) for x in (-.6, .6)]; k.box((-.1, .44, -.19), (.30, .475, .19), "cloth", PEARL, r=.015, small=True)
     P.hoop(k, (3.0, 3.35, z), .55, "#ffdca6", 5.0)
 
@@ -286,7 +286,7 @@ def living(k):
     with k.at((x, 0, z - 1.55), np.pi): sofa(k)
     with k.at((x + .05, 0, z + .35)): P.disc(k, .62, .38)
     with k.at((x - .15, .38, z + .25)): P.bowl(k, .16, .09, dye="#d98a66"); P.heap(k, .12, .07, lambda n: P.fruit_round(k, .042, "#8fae3c", "#e8b23a"), 7, .043)
-    with k.at((x + .30, .38, z + .45), .3): k.box((-.15, 0, -.11), (.15, .025, .11), "print", "#f1ede2", r=.004, small=True); k.box((-.13, .025, -.10), (.14, .05, .10), "print", "#1d6a6e", r=.004, small=True)
+    with k.at((x + .30, .38, z + .45), .3): k.box((-.15, 0, -.11), (.15, .025, .11), "cloth", "#f1ede2", r=.004, small=True); k.box((-.13, .025, -.10), (.14, .05, .10), "cloth", "#1d6a6e", r=.004, small=True)
     with k.at((x + .02, .38, z + .68)): P.cup(k, .036, .07, "#8ed0c8")
     for a, b, t in ((-1.45, 1.55, .75), (1.35, 1.60, 2.4)):
         with k.at((x + a, 0, z + b), t, 1.08): R.chair(k)

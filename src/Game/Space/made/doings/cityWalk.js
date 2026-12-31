@@ -3,7 +3,7 @@
 // CityWalk.jsx has the screen, and what is bought there goes through the game's own rules. The same for every people; only `city` differs:
 //   say                 the world's description        doings   its places (places.js)        rooms   the insides of its houses (rooms.js)
 //   keepers  [{ row, at: [x, z], turn }]: whom arms/people.js draws       club    the id of the place with music, door: where it is heard
-//   shops   [{ id, house: { at, turn }, size, from, wares }]: shops of inside/ one buys in (wares.js)
+//   shops   [{ id, house: { at, turn }, size, from, wares }]: shops of inside/ one buys in (wares.js)       homes   [{ id, house, size, from }]: homes to buy he can walk into
 //   carriage            { half, long, doors }: how far he can go in a carriage of its trains from its middle, and where along it its doors are      seat     { at: [x, z], turn }: where he sits to eat      box, houses, stands, pools, look    for its map (map.js)
 import { InstancedMesh, Matrix4, PlaneGeometry, Quaternion, ShaderMaterial, Vector3 } from "three";
 import { createWares, waresIn } from "./wares.js";
@@ -27,7 +27,7 @@ export const createCityWalk = ({ canvas, city, hour = "day", graphics = "high", 
   // (People too: they push gently and step aside, and the walls have the last word.)
   const past = { ...solid, clear: (x, z, r, y, loose) => { const to = { x, z }; crowd?.clear(to, r, y); return clear(to.x, to.z, r, y, loose); } };
   const places = createPlaces(city.doings), line = say.city.trams?.length ? createLine(say.city.trams[0], places.of("train")) : null, walker = createWalker({ ...start, solid: past, ground: made.ground, sea: made.sea }), { me } = walker; me.up = start.up || 0;
-  const rooms = createRooms({ made, rooms: city.rooms }), lying = new Map((city.shops || []).map((one) => [one.id, waresIn(one.wares, one.house)])), within = (x, z) => rooms.within(x, z) || city.shops?.find((one) => isIn(one, x, z))?.id || "", wares = createWares({ made, lists: () => [...(city.shops || []).map(({ id }) => ({ place: id, wares: lying.get(id) })), ...rooms.all.map((one) => { if (!lying.has(one.id) && one.it) lying.set(one.id, waresIn(one.it.own?.wares || one.wares || [], one.house)); return { place: one.id, wares: lying.get(one.id) || [] }; })] }), seconds = () => made.all.seconds.value, music = createMusic({ seconds }), club = city.club ? places.by(city.club) : null;
+  const rooms = createRooms({ made, rooms: city.rooms }), lying = new Map((city.shops || []).map((one) => [one.id, waresIn(one.wares, one.house)])), within = (x, z) => rooms.within(x, z) || [...(city.shops || []), ...(city.homes || [])].find((one) => isIn(one, x, z))?.id || "", wares = createWares({ made, lists: () => [...(city.shops || []).map(({ id }) => ({ place: id, wares: lying.get(id) })), ...rooms.all.map((one) => { if (!lying.has(one.id) && one.it) lying.set(one.id, waresIn(one.it.own?.wares || one.wares || [], one.house)); return { place: one.id, wares: lying.get(one.id) || [] }; })] }), seconds = () => made.all.seconds.value, music = createMusic({ seconds }), club = city.club ? places.by(city.club) : null;
   let day = clock, chosen = null, way = null, ways = null, waits = null, ride = null, crowd = null, keepers = null, gone = false, painted = null, looked = 0, volume = 0.6, law = null, tall = 900; const took = {}; const isOpen = (one) => openAt(one, day) && !law?.shut(one);
 
   // The way there: soft lights on the ground before him, brighter the nearer they are, running on towards the place.
