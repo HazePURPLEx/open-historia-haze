@@ -1,8 +1,8 @@
 /*! Open Historia — the trial of a colony one walks in: buildings in lines of light © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Not part of the game. How large each of the twelve would be and what it is roughly made of; only the glasshouse has its real shape (glasshouse.js). A building in his hand is drawn so, and one that was built stays so.
 import { BufferAttribute, BufferGeometry, CatmullRomCurve3, Color, Group, Mesh, MeshBasicMaterial, PlaneGeometry, TorusGeometry, TubeGeometry, Vector3 } from "three";
-import { HOUSE, level, placed } from "./ground.js";
-import { LOTS, ROOM } from "./lots.js";
+import { placed } from "../plan/boxes.js";
+import { HOUSE, level } from "./ground.js";
 
 const YES = new Color("#ffe2a0"), NO = new Color("#ff5a30"), STANDS = new Color("#e8d9c0"), TAU = Math.PI * 2;
 // Each in its own frame, x across and z towards its door: box [x, z, wide, long, high], drum [x, z, r, high, r at the top], dome [x, z, r, high], vault [x, z, wide, long, high].
@@ -30,21 +30,19 @@ const linesOf = (what) => {
   const { long } = sizeOf(what); line([-0.9, 0.06, long / 2 + 0.5], [0, 0.06, long / 2 + 1.7]); line([0.9, 0.06, long / 2 + 0.5], [0, 0.06, long / 2 + 1.7]); return joined(all);
 };
 
-export const createOutlines = ({ made, taken }) => {
+export const createOutlines = ({ made }) => {
   const { scene, all } = made, shapes = new Map(), held = [], shapeOf = (what) => { if (!shapes.has(what)) shapes.set(what, linesOf(what)); return shapes.get(what); }, glow = (colour, opacity = 1) => { const m = new MeshBasicMaterial({ color: colour.clone(), toneMapped: false, transparent: true, opacity, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }); held.push(m); return m; }, bright = () => (all.film.value > 0.5 ? 1.6 : 1);
   const ghost = new Group(), ink = glow(YES), under = glow(YES, 0.16), bed = new Mesh(new PlaneGeometry(1, 1, 16, 16).rotateX(-Math.PI / 2), under), flat = Float32Array.from(bed.geometry.attributes.position.array), own = new Mesh(shapeOf("farm"), ink); own.renderOrder = 11; bed.renderOrder = 10; bed.frustumCulled = false; ghost.add(own); ghost.visible = bed.visible = false; scene.add(ghost, bed); held.push(bed.geometry);
-  // The free places: a ring on the sand, and a thin line upwards by which he finds them from further off.
-  const mark = glow(YES, 0.75), rings = LOTS.map((lot) => { const g = new TorusGeometry(ROOM, 0.05, 4, 90).rotateX(Math.PI / 2), p = g.attributes.position; for (let n = 0; n < p.count; n += 1) p.setY(n, p.getY(n) + level(lot.x + p.getX(n), lot.z + p.getZ(n)) + 0.05); const mesh = new Mesh(joined([g, new TubeGeometry(new CatmullRomCurve3([new Vector3(0, 0, 0), new Vector3(0, 16, 0)]), 1, 0.05, 5)]), mark); mesh.position.set(lot.x, 0, lot.z); mesh.visible = false; mesh.renderOrder = 9; scene.add(mesh); held.push(mesh.geometry); return { lot, mesh }; });
   const built = new Map(), white = glow(STANDS, 0.85); let last = "";
   return {
-    /** The building in his hand on a site ({ at, x, y, z, way, wide, long, why }), or nothing (null). */
+    /** The building in his hand on a site ({ x, y, z, turn, wide, long, why }), or nothing (null). */
     shows(what, site) {
-      ghost.visible = bed.visible = Boolean(site); for (const { lot, mesh } of rings) mesh.visible = Boolean(site) && lot.at !== site.at && !taken(lot.at); if (!site) return; own.geometry = shapeOf(what); ghost.position.set(site.x, site.y, site.z); ghost.rotation.y = (site.way * Math.PI) / 2;
-      const good = site.why ? NO : YES; ink.color.copy(good).multiplyScalar(bright()); under.color.copy(good); mark.color.copy(YES).multiplyScalar(bright());
-      const key = `${site.x.toFixed(2)},${site.z.toFixed(2)},${site.way},${what}`; if (key === last) return; last = key; const p = bed.geometry.attributes.position; for (let n = 0; n < p.count; n += 1) { const to = placed(site, flat[n * 3] * site.wide, flat[n * 3 + 2] * site.long); p.setXYZ(n, to.x, level(to.x, to.z) + 0.03, to.z); } p.needsUpdate = true;
+      ghost.visible = bed.visible = Boolean(site); if (!site) return; own.geometry = shapeOf(what); ghost.position.set(site.x, site.y, site.z); ghost.rotation.y = site.turn;
+      const good = site.why ? NO : YES; ink.color.copy(good).multiplyScalar(bright()); under.color.copy(good);
+      const key = `${site.x.toFixed(2)},${site.z.toFixed(2)},${site.turn.toFixed(3)},${what}`; if (key === last) return; last = key; const p = bed.geometry.attributes.position; for (let n = 0; n < p.count; n += 1) { const to = placed(site, flat[n * 3] * site.wide, flat[n * 3 + 2] * site.long); p.setXYZ(n, to.x, level(to.x, to.z) + 0.03, to.z); } p.needsUpdate = true;
     },
     /** How far one that he built has come, 0 to 1; null takes it away. */
-    stands(what, site, part) { let mesh = built.get(site.at); if (part === null) { if (mesh) scene.remove(mesh); built.delete(site.at); return; } if (!mesh) { mesh = new Mesh(shapeOf(what), white); mesh.position.set(site.x, site.y, site.z); mesh.rotation.y = (site.way * Math.PI) / 2; mesh.renderOrder = 9; scene.add(mesh); built.set(site.at, mesh); } white.color.copy(STANDS).multiplyScalar(all.film.value > 0.5 ? 0.9 : 1); mesh.scale.y = Math.max(0.01, part); },
-    dispose() { scene.remove(ghost, bed); for (const { mesh } of rings) scene.remove(mesh); for (const mesh of built.values()) scene.remove(mesh); for (const one of [...held, ...shapes.values()]) one.dispose(); },
+    stands(what, site, part) { let mesh = built.get(site.at); if (part === null) { if (mesh) scene.remove(mesh); built.delete(site.at); return; } if (!mesh) { mesh = new Mesh(shapeOf(what), white); mesh.position.set(site.x, site.y, site.z); mesh.rotation.y = site.turn; mesh.renderOrder = 9; scene.add(mesh); built.set(site.at, mesh); } white.color.copy(STANDS).multiplyScalar(all.film.value > 0.5 ? 0.9 : 1); mesh.scale.y = Math.max(0.01, part); },
+    dispose() { scene.remove(ghost, bed); for (const mesh of built.values()) scene.remove(mesh); for (const one of [...held, ...shapes.values()]) one.dispose(); },
   };
 };

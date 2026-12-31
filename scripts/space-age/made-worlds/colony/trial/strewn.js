@@ -1,10 +1,11 @@
 /*! Open Historia — the trial of a colony one walks in: what lies on its sand © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Not part of the game. Small stones with the long shadows of the low sun, and the prints of boots on the ways people take. Each of the two is drawn in one go.
-import { BufferAttribute, BufferGeometry, CanvasTexture, Color, CustomBlending, DstColorFactor, Euler, IcosahedronGeometry, InstancedMesh, Matrix4, Mesh, MeshLambertMaterial, Quaternion, ShaderMaterial, SrcColorFactor, Vector3, Vector4 } from "three";
+import { BufferAttribute, BufferGeometry, CanvasTexture, Color, CustomBlending, DstColorFactor, Euler, IcosahedronGeometry, InstancedMesh, Matrix4, Mesh, MeshLambertMaterial, Quaternion, ShaderMaterial, SrcColorFactor, Vector2, Vector3, Vector4 } from "three";
 import { fitted } from "../../../../../src/Game/Space/made/look.js";
-import { covers, inside, level, PAD } from "./ground.js";
+import { covers } from "../plan/boxes.js";
+import { inside, level, PAD } from "./ground.js";
 
-const STONES = 8000, WAYS = [[[5.6, 27], [2.2, 23.6], [0.4, 20.6], [0, 18.4]], [[1.6, 20.5], [6, 22.4], [10.8, 20.6], [12.4, 12], [12.8, 0], [12.7, -12], [12.9, -24], [12.6, -33]], [[12.6, 14], [17, 11.5], [22, 12.4], [27, 8]], [[13, -8], [19, -10.5], [25, -9]]], CLEAR = 10,
+const STONES = 8000, WAYS = [[[5.6, 27], [2.2, 23.6], [0.4, 20.6], [0, 18.4]], [[1.6, 20.5], [6, 22.4], [10.8, 20.6], [12.4, 12], [12.8, 0], [12.7, -12], [12.9, -24], [12.6, -33]], [[12.6, 14], [17, 11.5], [22, 12.4], [27, 8]], [[13, -8], [19, -10.5], [25, -9]]], CLEAR = 10, MOST = 24, FLAT = 0.035,
   TRACKS = [[[17, 30], [14.2, 25], [13.8, 16], [13.7, 6], [13.4, -8], [13.7, -24], [13.4, -40], [11, -53]], [[14.5, 30.5], [21, 30.5], [24.5, 26.8], [30, 25.8], [47, 24.8], [54, 18], [56, 0], [56.5, -20], [56, -34]], [[14, 22], [5, 21.5], [-6, 22], [-13, 20.5], [-20.3, 12], [-20.5, -12], [-19, -30]], [[47, -28], [52, -36], [52, -60]]];
 const luck = (seed) => { let n = seed; return () => (n = (n * 16807) % 2147483647) / 2147483647; };
 /** A stone: a ball knocked flat on some sides, each side in one plain tone. */
@@ -22,7 +23,7 @@ const marks = () => {
   }
   out.getContext("2d").putImageData(all, 0, 0); const t = new CanvasTexture(out); t.anisotropy = 6; return t;
 };
-export const createStrewn = ({ made }) => {
+export const createStrewn = ({ made, town }) => {
   const { scene, all } = made, r = luck(77), solid = made.solid(), free = (x, z, room) => { if (inside(x, z) || Math.abs(x) < CLEAR && z < 18.6 && z > -51 || Math.hypot(x - PAD.x, z - PAD.z) < 8.5) return false; const to = solid.clear(x, z, room, 0); return Math.hypot(to.x - x, to.z - z) < 1e-3; };
   const sun = all.toSun.value, flat = Math.hypot(sun.x, sun.z), away = Math.atan2(-sun.x, -sun.z), many = Math.min(6.5, flat / sun.y), kinds = [stone(r), stone(r), stone(r), stone(r, 0), stone(r, 0), stone(r, 0)] /* (The small ones, by far the most, have few sides.) */, put = kinds.map(() => []), flats = [];
   // (Many in some places, few in others; the smallest are the most. On the ways they were kicked aside.)
@@ -35,13 +36,22 @@ export const createStrewn = ({ made }) => {
   // (Every mark lies on the sand as it is there, its four corners at their own height.)
   const g = new BufferGeometry(), place = new Float32Array(flats.length * 12), on = new Float32Array(flats.length * 8), order = new Uint32Array(flats.length * 6); flats.forEach(([x, z, w, l, turn, which, from], n) => { const s = Math.sin(turn), c = Math.cos(turn); [[-1, 0], [1, 0], [1, 1], [-1, 1]].forEach(([a, b], k) => { const u = a * w, v = which ? (b * 2 - 1) * l : b * l - from, px = x + c * u + s * v, pz = z - s * u + c * v, o = n * 4 + k; place.set([px, level(px, pz) + 0.008, pz], o * 3); on.set([which * 0.25 + (a > 0 ? 0.247 : 0.003), which ? b : 1 - b], o * 2); }); order.set([0, 3, 2, 0, 2, 1].map((k) => k + n * 4), n * 6); });
   g.setAttribute("position", new BufferAttribute(place, 3)); g.setAttribute("uv", new BufferAttribute(on, 2)); g.setIndex(new BufferAttribute(order, 1));
-  const look2 = new ShaderMaterial({ transparent: true, depthWrite: false, toneMapped: false, side: 2, blending: CustomBlending, blendSrc: DstColorFactor, blendDst: SrcColorFactor, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, uniforms: { marks: { value: marks() }, bare: { value: Array.from({ length: 12 }, () => new Vector4(0, 0, 0, 0)) }, film: all.film, eye: all.eye }, vertexShader: "varying vec2 vOn;varying vec3 vAt;void main(){vOn=uv;vAt=position;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}", fragmentShader: "varying vec2 vOn;varying vec3 vAt;uniform sampler2D marks;uniform vec4 bare[12];uniform float film;uniform vec3 eye;void main(){for(int n=0;n<12;n++)if(abs(vAt.x-bare[n].x)<bare[n].z&&abs(vAt.z-bare[n].y)<bare[n].w)discard;float k=mix(1.,texture2D(marks,vOn).r*1.992,smoothstep(60.,25.,length(vAt-eye)));gl_FragColor=vec4(vec3(film<.5?pow(k,.4545):k)*.5,1.);}" });
+  const look2 = new ShaderMaterial({ transparent: true, depthWrite: false, toneMapped: false, side: 2, blending: CustomBlending, blendSrc: DstColorFactor, blendDst: SrcColorFactor, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, uniforms: { marks: { value: marks() }, bare: { value: Array.from({ length: MOST }, () => new Vector4(0, 0, 0, 0)) }, turns: { value: Array.from({ length: MOST }, () => new Vector2(0, 1)) }, film: all.film, eye: all.eye }, vertexShader: "varying vec2 vOn;varying vec3 vAt;void main(){vOn=uv;vAt=position;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}", fragmentShader: `varying vec2 vOn;varying vec3 vAt;uniform sampler2D marks;uniform vec4 bare[${MOST}];uniform vec2 turns[${MOST}];uniform float film;uniform vec3 eye;void main(){for(int n=0;n<${MOST};n++){vec2 d=vAt.xz-bare[n].xy,t=turns[n];if(abs(d.x*t.y-d.y*t.x)<bare[n].z&&abs(d.x*t.x+d.y*t.y)<bare[n].w)discard;}float k=mix(1.,texture2D(marks,vOn).r*1.992,smoothstep(60.,25.,length(vAt-eye)));gl_FragColor=vec4(vec3(film<.5?pow(k,.4545):k)*.5,1.);}` });
   const shades = new Mesh(g, look2); shades.frustumCulled = false; shades.renderOrder = 3; scene.add(shades);
+  // The stones that were baked with the town: their triangles over the sand are folded up where a building stands, and put back when it goes.
+  const swept = [], sweeps = (sites) => {
+    for (const [index, n, a, b] of swept.splice(0)) { index.array[n + 1] = a; index.array[n + 2] = b; index.needsUpdate = true; } if (!sites.length) return;
+    for (const mesh of town.children) {
+      const { zone } = mesh.userData; if (!(zone < 3)) continue; const e = mesh.matrix.elements, { index, attributes: { position: p } } = mesh.geometry, near = sites.filter((one) => { const r = Math.hypot(one.wide, one.long) / 2; return one.x + r > e[12] && one.x - r < e[12] + e[0] && one.z + r > e[14] && one.z - r < e[14] + e[10]; }); if (!near.length) continue;
+      const over = new Uint8Array(p.count); for (let n = 0; n < p.count; n += 1) { const x = (p.array[n * 3] / 65535) * e[0] + e[12], z = (p.array[n * 3 + 2] / 65535) * e[10] + e[14]; if (near.some((one) => covers(one, x, z, 0.1))) over[n] = (p.array[n * 3 + 1] / 65535) * e[5] + e[13] > level(x, z) + FLAT ? 2 : 1; }
+      const { array: i } = index; for (let n = 0; n < index.count; n += 3) if (over[i[n]] && over[i[n + 1]] && over[i[n + 2]] && Math.max(over[i[n]], over[i[n + 1]], over[i[n + 2]]) === 2) { swept.push([index, n, i[n + 1], i[n + 2]]); i[n + 1] = i[n + 2] = i[n]; index.needsUpdate = true; }
+    }
+  };
   return {
-    /** Nothing lies where buildings stand ([{ x, z, way, wide, long }]); everything else is back. */
+    /** Nothing lies where buildings stand ([{ x, z, turn, wide, long }]); everything else is back. */
     clears(sites) {
       for (const [mesh, n, was] of gone.splice(0)) { mesh.setMatrixAt(n, was); mesh.instanceMatrix.needsUpdate = true; }
-      look2.uniforms.bare.value.forEach((bare, n) => { const site = sites[n], turned = site && site.way % 2; bare.set(site?.x || 0, site?.z || 0, site ? (turned ? site.long : site.wide) / 2 + 0.1 : 0, site ? (turned ? site.wide : site.long) / 2 + 0.1 : 0); });
+      look2.uniforms.bare.value.forEach((bare, n) => { const site = sites[n]; bare.set(site?.x || 0, site?.z || 0, site ? site.wide / 2 + 0.1 : 0, site ? site.long / 2 + 0.1 : 0); look2.uniforms.turns.value[n].set(Math.sin(site?.turn || 0), Math.cos(site?.turn || 0)); }); sweeps(sites);
       if (sites.length) put.forEach((list, k) => list.forEach(([x, z], n) => { if (!sites.some((site) => covers(site, x, z, 0.4))) return; const was = new Matrix4(); stones[k].getMatrixAt(n, was); gone.push([stones[k], n, was]); stones[k].setMatrixAt(n, none); stones[k].instanceMatrix.needsUpdate = true; }));
     },
     dispose() { for (const one of [...stones, shades]) scene.remove(one); for (const one of [...kinds, g, look, look2, look2.uniforms.marks.value]) one.dispose(); },

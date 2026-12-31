@@ -25,7 +25,7 @@ vec3 from_(vec3 n,vec3 look){return normalize(mix(vec3(0.,.85,0.)-look*.35,toSun
 // Printed earth: bead on bead, each a hair otherwise, pressed out where the machine slowed, a joint where it began again.
 vec3 printed_(vec3 e,vec3 dye,vec3 n,vec3 look,float off){const float one=.064;float s=vOn.x;vec4 w=texture2D(grain,vec2(s*.045,vAt.y*.021)),v=texture2D(grain,vec2(s*.33,floor(vAt.y/one)*.137));float h=vAt.y+(w.r-.5)*.070+(v.g-.5)*.011,px=fwidth(h)/one,row=floor(h/one),f=fract(h/one),a=hash_(vec2(row,3.1)),b=hash_(vec2(row,7.7)),near_=smoothstep(.75,.18,px);
 vec3 lean;vec4 q=round_(n,0.,1.3,lean),q2=texture2D(grain,vec2(s*1.9,h*.8));float x=f*2.-1.,bulge=sqrt(max(0.,1.-x*x*.94)),fat=.9+.35*(v.r-.5);lean+=vec3(0.,x*fat*.50*near_,0.);vec3 L=from_(n,look);float lit=clamp(1.+dot(lean,L)*1.15,.35,1.7),groove=mix(.74,smoothstep(.02,.62,bulge*fat+(q2.r-.5)*.30),near_);
-vec3 d=dye*(.86+.28*a)*mix(vec3(1.),vec3(1.10,1.02,.90),b*.6)*(1.+.9*q.b)*(1.+.34*(w.g-.5)+.22*(v.b-.5));d=mix(d,dye*vec3(1.35,1.32,1.30),smoothstep(.62,.78,w.b)*.30);
+vec3 d=dye*(.86+.28*a)*mix(vec3(1.),vec3(1.10,1.02,.90),b*.6)*(1.+.9*q.b)*(1.+.34*(w.g-.5)+.22*(v.b-.5));d=mix(d,dye*vec3(1.35,1.32,1.30),smoothstep(.55,.85,w.b*.55+texture2D(grain,vec2(s*.55,vAt.y*.06)).g*.45)*.22);
 return e*d*lit*mix(.46,1.,groove);}
 // Lime, put on by hand: strokes, hair cracks, rubbed off low down where people pass, so that the red earth shows.
 vec3 limed(vec3 e,vec3 dye,vec3 n,vec3 look,float off){vec3 lean,l2;vec4 q=round_(n,5.,1.9,lean),p=round_(n,12.,2.3,l2);vec4 g=texture2D(grain,vec2(around_(n)*.21,vAt.y*.17)),f=texture2D(grain,vec2(around_(n)*1.3,vAt.y*1.1));float near_=smoothstep(12.,2.5,off),lit=clamp(1.+dot(lean*1.5+(vec3(f.b,f.a,f.g)-.5)*.10,from_(n,look))*1.0,.6,1.4);

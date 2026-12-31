@@ -1,4 +1,6 @@
 /*! Open Historia — the trial of a colony one walks in: how high its ground is, and where people go © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+import { local, placed } from "../plan/boxes.js";
+
 // Not part of the game. Pure. town.py beside this has shaped the place; here it is what one walks on. (x to the right, z towards him: town.py's y is -z.)
 const smooth = (a, b, v) => { const k = Math.min(1, Math.max(0, (v - a) / (b - a))); return k * k * (3 - 2 * k); };
 export const PAD = { x: 8, z: 38 }, HOUSE = { wide: 9, long: 14 }, PARK = { x: 37, z: -30 }, OUT = 9.6, LOCK = 16.6, NEAR = 12.3, FAR = -48;
@@ -9,17 +11,9 @@ export const level = (x, z) => {
 };
 /** Whether somebody there is under the roof: in the street, or between its two doors. */
 export const inside = (x, z) => (Math.abs(x) < OUT && z < NEAR && z > FAR) || (Math.abs(x) < 2.2 && z >= NEAR && z < LOCK + 0.2);
-/** Which way it looks: `way` quarter turns; its door is at `z` 0, 1 when it isn't turned. */
-export const facing = (way) => [{ x: 0, z: 1 }, { x: 1, z: 0 }, { x: 0, z: -1 }, { x: -1, z: 0 }][way & 3];
-/** A point of the ground as the building has it: x across, z towards its door. */
-export const local = (site, x, z) => { const to = facing(site.way), dx = x - site.x, dz = z - site.z; return { x: dx * to.z - dz * to.x, z: dx * to.x + dz * to.z }; };
-/** And back. */
-export const placed = (site, x, z) => { const to = facing(site.way); return { x: site.x + x * to.z + z * to.x, z: site.z - x * to.x + z * to.z }; };
-export const covers = (site, x, z, more = 0) => { const on = local(site, x, z); return Math.abs(on.x) < site.wide / 2 + more && Math.abs(on.z) < site.long / 2 + more; };
-
-/** Of the ground under a building ({ x, z, way, wide, long }) the highest: that is where its floor lies. */
+/** Of the ground under a building ({ x, z, turn, wide, long }) the highest: that is where its floor lies. */
 export const footing = (site) => { let most = -1; for (let a = -site.wide / 2; a <= site.wide / 2; a += 0.75) for (let b = -site.long / 2; b <= site.long / 2 + 0.8; b += 0.75) { const on = placed(site, a, b); most = Math.max(most, level(on.x, on.z)); } return most - 0.02; };
-/** `house()`: { x, y, z, way } of the glasshouse that stands, or null. */
+/** `house()`: { x, y, z, turn } of the glasshouse that stands, or null. */
 export const groundOf = (house) => (x, z) => { if (inside(x, z)) return 0.014; if (Math.hypot(x - PAD.x, z - PAD.z) < 8.1) return 0.035; const h = house(), on = h && local(h, x, z); if (h && Math.abs(on.x) < HOUSE.wide / 2 && on.z < HOUSE.long / 2 + 0.95 && on.z > -HOUSE.long / 2) return h.y + (Math.abs(on.x) < (on.z > HOUSE.long / 2 - 0.1 ? 1.2 : 0.75) ? 0.085 : 0.03); return level(x, z); };
 
 /** The street under the glass, in the words of made/crowd/place.js. */
@@ -33,8 +27,9 @@ export const streetPlace = (made) => {
     ...[[-1.2, -45.6], [1.6, -45.6]].map(([x, z]) => ({ does: "view", at: [x, z], turn: 0 }))].map(({ at: [x, z], ...rest }) => ({ x, y: 0.014, z, ...rest })).filter((one) => one.does === "cafe" || open(one.x, one.z, 0.25));
   return { points, ways, spots, open };
 };
-/** Where the two in suits go: from the door past the free ground to the ship. */
+/** Where the two in suits go: from the door along the town's wall to the ship. */
+export const LANE = [[1.6, 21], [6, 22.5], [11.4, 20], [12.6, 11], [12.8, 0], [12.8, -11], [12.8, -22], [12.8, -33]];
 export const fieldPlace = (made) => {
-  const solid = made.solid(), open = (x, z, room) => { const to = solid.clear(x, z, room, 0); return Math.hypot(to.x - x, to.z - z) < 1e-3; }, line = [[1.6, 21], [6, 22.5], [11.4, 20], [12.6, 11], [12.8, 0], [12.8, -11], [12.8, -22], [12.8, -33]], points = line.map(([x, z]) => [x, level(x, z), z, 0]), ways = points.slice(1).map((_, n) => [n, n + 1, 1.6]);
+  const solid = made.solid(), open = (x, z, room) => { const to = solid.clear(x, z, room, 0); return Math.hypot(to.x - x, to.z - z) < 1e-3; }, points = LANE.map(([x, z]) => [x, level(x, z), z, 0]), ways = points.slice(1).map((_, n) => [n, n + 1, 1.6]);
   const spots = [[14.2, 6, 1.57], [14.2, -8, 1.57], [14.2, -26, 1.9], [11.4, -30, -1.57], [4.4, 24, 2.9], [11, 24, 2.7]].map(([x, z, turn]) => ({ does: "view", x, y: level(x, z), z, turn })).filter((one) => open(one.x, one.z, 0.25)); return { points, ways, spots, open };
 };

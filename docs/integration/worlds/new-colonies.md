@@ -72,15 +72,16 @@ The same colony for everyone, with another owner and another look.
 
 It comes together with the new worlds, because it needs their ground.
 
-**Where it stands (31 December 2026, 22:15):** the owner has played the cleaned-up trial and said yes to its look and to the way one chooses a building: first what, then where. That way is built in the trial (below). The page for each colony has a first version. Nothing is in the game.
+**Where it stands (31 December 2026, 23:00):** the owner has played the cleaned-up trial and said yes to its look, to the way one chooses a building (first what, then where) and, after that, to building anywhere: no fixed places. All of it is built in the trial (below), with the save's new shape and the rule for "beside" as pure sums beside it. The page for each colony has a first version. Nothing is in the game.
 
 **Next:**
 
 1. A camp of six with its own small beginnings, instead of the long street.
-2. Real shapes for the other eleven buildings. `colony/trial/outlines.js` says how large each is so far; every one needs its light worked out for four ways it can face (`WAY=0` to `3`, as the glasshouse has).
-3. With the next bake of the outside: the lander's stair ends above the pad, the walls' orange is too strong under the lamps, the pale patches on the walls look like blobs instead of wear.
+2. Real shapes for the other eleven buildings. `colony/trial/outlines.js` says how large each is so far; every one needs its light worked out for eight ways it can look (`turns.mjs`, as the glasshouse has).
+3. The town plan (`colony/plan/townPlan.js`) still lays its roads to lots only; it has to lay them to a building that stands anywhere, and around it.
 4. The look of the largest cities, other kinds of ground, real old saves; the rest of the page for each colony.
-5. Which way a building faces has no place in a save yet: a small new field, or always towards its road.
+5. Joining the save's new shape (below) to the game: `spot` in a plot's row, and "beside" by distance.
+6. Closed worlds, decided on 31 December 2026: nobody founds a colony on a world where another people has its home or a colony. It goes through `noColony` (`homes.js`), so that every way of founding asks it. For the future: the zoomed-in view of the ground is off on their worlds. Whether the empty planets round a people's own star are closed too is still open.
 
 ## For the owner to decide
 
@@ -92,14 +93,14 @@ Decided on 31 December 2026: way A.
 
 - **Not asked for:** the page for each colony, and the printing machine in the picture.
 - **Tells the AI:** none. The peoples' colonies would be new facts for it. Those words are shown first.
-- **Blocks or limits:** worlds on which a people has a colony are closed for founding. Their home worlds are closed already, since 0.0.63.
+- **Blocks or limits:** worlds on which a people has its home or a colony are closed for founding (decided by the owner on 31 December 2026; their home worlds are closed already, since 0.0.63). A building can't stand where something is in its way, before a door, on a road, on ground too steep or further than 55 m from the town; one is told which.
 - **The pictures** are drawn by the game's own engine, on land made like the red desert world TRAPPIST-1 b, with its hills placed for the picture. The street and the building site are models made for these pictures. The card is painted on, and nothing in them can be played yet.
 - **Not tested:** speed on a real graphics card, old saves in a new town (only read in the code), and everything else that doesn't exist yet.
 - The two pictures were made with an earlier state of `scripts/space-age/made-worlds/colony/` (before 31 December 2026, in the history of the branch); the trial has taken their place.
 
 ## The first small trial (step 1)
 
-A page of its own; the game doesn't load any of it. You come down to a town of 5,000 on a red desert world, walk through both doors into its street, press B and pick one of the twelve buildings, walk it to its place, press E, and sixty days go by in about eleven seconds. The glasshouse is built in full, and you can go in; the others stand in lines of light. R takes the last one back, with its price and its days.
+A page of its own; the game doesn't load any of it. You come down to a town of 5,000 on a red desert world, walk through both doors into its street, press B and pick one of the twelve buildings, put it anywhere round the town, turned as one likes, press E, and sixty days go by in about eleven seconds. The glasshouse is built in full, and you can go in; the others stand in lines of light. R takes the last one back, with its price and its days.
 
 - **Files:** `scripts/space-age/made-worlds/colony/`: `stuff.py` says what things are made of, `making.py` has every single thing (jars, benches, windows, the ten shops), `nave.py` the street under glass, `hard.py` thick leaning walls, deep windows and plates of steel for the outside, `town.py` everything outside and the glasshouse, `bake.py` works out the light (`SCENE=town` and `SCENE=house`, then `lay <folder>`). `trial/` is the page (`try.js`; `ground.js` the ground and where people go; `glasshouse.js` thin lines, building, taking back; `cars.js` the two cars; `rules.js` the numbers; `settlers.js` who lives there). The land: `src/Game/Space/made/worlds/colony-town.js`.
 - **Making it:** both light files, then `trial/bakePeople.mjs <folder> 0,1,…,13` and the same with `moves`, then `scripts/space-age/crowd/pack.mjs`, then `trial/tryBuild.mjs`. The large files stay out of the repository.
@@ -109,8 +110,11 @@ A page of its own; the game doesn't load any of it. You come down to a town of 5
 - **Not tested:** a real graphics card (pictures a second are not known) and a real phone (only its size, played through on low).
 - **What nobody can see is left out.** From outside what lies deep in the shops isn't drawn, from the street nothing that stands beside its walls (`INNER` and `OUTER` in `town.py`, `seen` in `try.js`). `trial/play.mjs … count` says what eight views cost.
 - **The look of the outside** (second round, 31 December 2026): a building made to keep people alive, not a castle. Walls lean and step back, buttresses, an airlock with a deep throat of steel, few deep windows, pipes, plates over leaks, what ran down, sand blown against the foot. No domes, no white frames, no pure colours: everything of metal and paint out there is `WORN` (bleached, scratched, dusty). The lander has open tanks, a burnt skirt, slits for windows.
-- **Choosing what and where:** `trial/lots.js` has the eight free places, each one plot number of the game, and finds which one he means; the building snaps to it. `trial/outlines.js` draws the twelve in lines. Days go by one at a time, by the game's own `settleSpace`, and give the same sums as one skip. Several can be built at once.
-- **The glasshouse four times:** the sun stays where it is, so each way it can face has its own light file (`SCENE=house WAY=0 python3 bake.py lay <folder>/w0`, and so on to `w3`; `tryBuild.mjs` takes the folder that holds the four). The machine builds only on the two places inside the flags; elsewhere the parts come without it.
+- **Choosing what and where:** `trial/places.js` says where the building in his hand stands (where he looks on the ground, up to 30 m off) and why it can't be there: the town, another building, the landing place, too far, he himself, a road, the lane where people walk, before a door, too steep (more than 0.8 m from the lowest to the highest ground under it), something large, no room before its own door, or people couldn't get through any more. Small stones never refuse: they go, and come back when the building is taken back. For the ways it floods the ground metre by metre from the landing place: the town's door and every building's must stay within reach. `trial/outlines.js` draws the twelve in lines. Q held or the mouse wheel turns. Days go by one at a time, by the game's own `settleSpace`, and give the same sums as one skip. Several can be built at once.
+- **How many** a colony may have is the game's own rule (`freePlots`): each takes the next free number.
+- **"Beside" goes by distance:** 15 m from wall to wall (`NEAR` in `plan/spots.js`). Colonies built outwards at random have 2.7, 3.3, 4 and 4.7 neighbours that way with 5, 7, 12 and 37 buildings; the plots gave 2.8, 3.4, 3.8 and 4.9. For this one page `tryBuild.mjs` puts `trial/beside.js` in the place of `plots.js`, so all other sums are the game's.
+- **The glasshouse, turned any way:** the sun stays where it is, so its light depends on where it looks. It is worked out for eight ways (`SCENE=house WAY=<degrees> python3 bake.py lay <folder>/<degrees>`, 0 to 315 in steps of 45, about 25 seconds each), `turns.mjs` puts them into one file (`turns.bin`, 4.6 MB, beside `street.bin`, 1.2 MB), and `glasshouse.js` turns its points and mixes the two ways beside the one it has; the picture of its shade on the sand too. Checked half-way between two against a light worked out for just that turn: 1.4 percent off on average, no difference to be seen.
+- **The machine** is taken apart where it is kept and put together over the site, if its legs have room there; else the building comes without it.
 - **One glasshouse in full only.** Other buildings, founding, growing and life in it are later steps.
 
 ## The page for each colony (step 2, a proposal)
@@ -123,8 +127,9 @@ A page of its own; the game doesn't load any of it. You come down to a town of 5
 
 `scripts/space-age/made-worlds/colony/plan/townPlan.js`, pure sums: from the numbers a save already holds it works out a town of any size, up to all 61 plots. `townPlan.check.js` checks it (`node --test`), `draw.mjs` draws it from above.
 
-- **Each plot number is one lot of ground,** always the same one. So old saves need nothing new, nothing moves as the colony grows, and lots whose numbers touch lie beside each other: that counts for what they do.
-- **Choosing a spot on foot** can give the number of the lot one looks at (`lotAt`), so the save needs no new field for it. The trial still lets one choose freely within its field; which of the two it is to be is open.
+- **Each plot number is one lot of ground,** always the same one. Old saves, what is built from the page and what somebody else builds for him take these lots; nothing moves as the colony grows, and lots whose numbers touch lie beside each other.
+- **The save's new shape** (`plan/spots.js`, not joined): a plot's row `{ at, what, since, on, was }` gets `spot: { x, z, turn }`, metres from the middle of the town and which way its door looks (radians; 0 towards z, a quarter turn towards x). `at` stays: it counts how many there are. Building on foot writes the spot. `withSpots(plots, seed)` gives one to every row that has none: the lot of its number, or the nearest free ground where something stands on that already, never moving what has one. It runs when an old save is first opened and whenever something is built without a spot; so one that is never opened stays as it is.
+- **Old saves lose nothing:** two buildings that both stand on the lots of their numbers count as beside each other by these numbers, as they always did; everything else by the 15 m (`besideOf`). `plan/spots.check.js` checks it with up to all 61.
 - **Under one roof:** homes, parks, laboratories and works join the glass street through the nearest neighbour that hangs on it, in the order in which they were built. Everything else, and those no such neighbour reaches, stands outside with a road to the airlock. Roads run between the lots; where one meets a glass street it goes beneath.
 - **Open:** a colony of six people gets the same long street as one of thousands; it needs small beginnings. Twenty million people don't fit into 61 buildings one can count: the largest need towers or a skyline. A building whose kind changes from roofed to open can cut off those behind it. No shapes are made for any of this yet but the street, the glasshouse and what stands in the trial.
 

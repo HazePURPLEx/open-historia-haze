@@ -8,7 +8,7 @@ from nave import *
 from hard import *
 SUN = (14., 9.); nave.SUN = SUN; OPEN, LONG, WATER = nave.OPEN, nave.LONG, -60.
 OUT, NEAR, FAR, LOCK = 9.0, -12.3, 48., -16.6     # the outer walls; where they begin and end; how far out the lock comes
-FIELD = (15., 45., -22., 36.)                      # the free ground: from, to (across), from, to (ahead)
+FIELD = (15., 45., -22., 36.)                      # open ground beside the town, with only small stones: from, to (across), from, to (ahead)
 PAD = (8., -38.)                                   # the landing place
 HOUSE = (9., 14., 4.6)                             # the glasshouse: wide, long, high
 ENDS = 9                                           # the zone of the sand that runs out into the land (street.js draws it see-through towards its edge)
@@ -442,6 +442,7 @@ def lander(n, x, y):
         n.box((-.95, -2.46, 4.5), (.26, .12, .40), .03, SOOT, PAINT, 2); n.box((-.95, -2.525, 4.56), (.14, .02, .12), .004, "#bff0d0", GLOW, 1, glow=np.array([.3, .9, .5]) * .8); n.box((0, -2.92, 3.26), (1.3, .66, .07), .015, IRON, STEEL, 1, .5, even=.3)
         for k in range(11): n.box((0, -3.28 - k * .215, 3.24 - (k + 1) * .268), (1.0, .24, .04), .008, IRON, STEEL, 1, .5, even=.4); n.box((0, -3.395 - k * .215, 3.255 - (k + 1) * .268), (1.0, .03, .03), .006, OCHRE, PAINT, 1)
         for s in (-1, 1): n.tube([[s * .54, -3.16, 3.20], [s * .54, -5.70, .04]], .055, 6, STEELY, HULL, .5); n.tube([[s * .54, -2.62, 4.28], [s * .54, -3.22, 4.26], [s * .54, -5.62, 1.10], [s * .54, -5.70, .10]], .026, 8, OCHRE, PAINT, .5); [n.tube([[s * .54, q, 3.20 + (q + 3.16) * 1.244], [s * .54, q, 4.26 + (q + 3.22) * 1.317]], .018, 6, OCHRE, PAINT, .5) for q in (-3.4, -4.1, -4.8, -5.4)]
+        n.box((0, -5.72, .035), (1.36, .62, .11), .02, IRON, STEEL, 2, .5, even=.3); [n.box((s * .54, -5.72, .12), (.16, .30, .16), .02, SOOT, HULL, 1, .6) for s in (-1, 1)]   # (Its foot stands on the pad.)
         row(n, (0, -2.5), (0, -5.35), .5); light(n, 0, -2.70, 5.34, 60., .09)
         with at(n, 0, 2.36, 3.55, BACKW): radiator(n, 2.5, 1.5, GREY)
         for s in (-1, 1): rail(n, [(s * 2.55, -1.0, 3.3), (s * 2.55, 1.0, 3.3)], .8, OCHRE); [n.tube([[s * 1.42, -.45, z], [s * (1.42 + .10), 0, z], [s * 1.42, .45, z]], .02, 6, OCHRE, PAINT) for z in (6.36,)]
@@ -475,16 +476,6 @@ def way(n, path, wide=1.7):
 def post(n, x, y, power=34., high=2.5):
     z = z_(x, y)
     with at(n, x, y, z): n.lathe([(-.1, .20), (.10, .18), (.14, .09), (.16, .055)], 16, PALE, PLASTER, rough=.8); n.tube([[0, 0, .1], [0, 0, high], [-.10, 0, high + .16], [-.42, 0, high + .20]], [.045, .04, .035, .03], 8, IRON, STEEL, .4); light(n, -.44, 0, high + .10, power, .10); n.box((0, 0, .95), (.12, .10, .22), .02, OCHRE, PAINT, 1, .4); stop(n, 0, 0, .14, 2.6)
-
-
-def field(n):
-    """The free ground: canes with small flags at its edge, a cord between them."""
-    x0, x1, y0, y1 = FIELD; line = [(x0, y) for y in np.arange(y0, y1 + .1, 9.67)] + [(x, y1) for x in np.arange(x0 + 10, x1 + .1, 10.)] + [(x1, y) for y in np.arange(y1 - 9.67, y0 - .1, -9.67)] + [(x, y0) for x in np.arange(x1 - 10, x0 + 1, -10.)]
-    for k, (x, y) in enumerate(line):
-        n.zone = 1; z = z_(x, y); n.tube([[x, y, z - .05], [x, y, z + 1.05]], .028, 7, BAMBOO, WOODEN, .5)
-        for f in (0, 1): n.sheet(lambda u, v: (x + .42 * u, y + .05 * np.sin(u * 7) + .004 * f, z + 1.02 - .28 * v - .05 * u), 10, 5, OCHRE, CLOTH, rough=.8, sway=lambda u, v: u * .5); face(n, way=(0, -1 + 2 * f, 0))
-        b = line[(k + 1) % len(line)]; q = np.linspace(0, 1, 15); zb = z_(*b)
-        if not (abs(x - x0) < .1 and abs(b[0] - x0) < .1): n.tube(np.stack([mix(x, b[0], q), mix(y, b[1], q), mix(z, zb, q) + .62 - .5 * q * (1 - q)], -1), .008, 4, CREAM, PAINT)
 
 
 def yard(n):
@@ -625,10 +616,11 @@ def hall(n, wide, long, high, zone=lambda k: k, fine=True):
 def house():
     """The glasshouse he builds, its middle at 0, 0; and the machine."""
     n = Net(23); LAMPS.clear(); STOPS.clear(); wide, long, high = HOUSE; sand(n, ((0, -30., 30., -30., 30., .3),)); n.parts[-1]["n"][:] = (0, 0, 1.); n.parts[-1]["p"][:, 2] = -.02
-    with at(n, turn=int(os.environ.get("WAY", 0)) * np.pi / 2): hall(n, wide, long, high)   # (WAY: which way its door looks, in quarter turns; each has its own light.)
+    way = np.radians(float(os.environ.get("WAY", 0)))   # (WAY: how far both are turned, in degrees. turns.py puts the light of all turns together.)
+    with at(n, turn=way): hall(n, wide, long, high)
     # The machine: a frame on four wheels that goes along the house; its head goes across.
     n.zone = 7; w = 8.4; keep = len(STOPS)   # (It stands beside for its light; the page puts it where it works.)
-    n.push((44., 0, 0))
+    n.push((44., 0, 0), way)
     for s in (-1, 1):
         n.box((s * w, 0, 3.9), (.30, .34, 6.9), .04, OCHRE, PAINT, 2, .35, even=.4); [n.tube([[s * w, y, .55], [s * w, y * .12, 3.8]], .10, 9, OCHRE, PAINT, .35) for y in (-1.5, 1.5)]; n.box((s * w, 0, .58), (.34, 3.5, .30), .05, IRON, STEEL, 2, .4, even=.4); n.box((s * (w + .32), .1, 1.45), (.36, .8, 1.1), .05, HULLED, HULL, 2, .4, even=.3); n.box((s * (w + .51), .1, 1.65), (.02, .4, .3), .004, DARK, PAINT, 1)
         for y in (-1.45, 1.45):
@@ -656,9 +648,9 @@ def town():
     n = nave.street(); g = n.r; hides = lambda q, zone: q["zone"].fill(zone) if isinstance(q["zone"], np.ndarray) else q.update(zone=zone)
     for q in n.parts:
         if np.abs(q["p"][:, 0]).min() > 5.15 and q["p"][:, 2].max() < 4.75: hides(q, INNER)
-    for part in (shell, lock, pad, field, yard, far):
+    for part in (shell, lock, pad, yard, far):
         first = len(n.parts); part(n); print("  ", part.__name__, sum(len(q["t"]) for q in n.parts), flush=True)
-        for q in n.parts[first:] if part in (shell, pad, field, yard) else (): p = q["p"]; p[:, 2].max() < 9.2 and p[:, 1].max() < FAR - .6 and (np.abs(p[:, 0]).min() > 8.6 or p[:, 1].max() < NEAR + .1) and hides(q, OUTER)
+        for q in n.parts[first:] if part in (shell, pad, yard) else (): p = q["p"]; p[:, 2].max() < 9.2 and p[:, 1].max() < FAR - .6 and (np.abs(p[:, 0]).min() > 8.6 or p[:, 1].max() < NEAR + .1) and hides(q, OUTER)
     n.zone = 0; way(n, [(5.4, -30.2), (3.2, -26.5), (.9, -22.), (0., -18.7)]); way(n, [(1.4, -20.2), (5.5, -22.), (10.4, -21.2), (12.6, -16.5), (12.9, -8.)]); way(n, [(12.9, -8.), (12.6, 6.), (12.9, 20.), (12.7, 34.), (12.9, 45.)], 1.4); way(n, [(9.8, -29.8), (15., -26.8), (20.5, -27.)], 1.4)
     for x, y in ((3.6, -27.6), (-3.2, -22.5), (3.7, -19.), (13.2, -25.), (14.2, -14.), (14.1, -1.), (14.1, 14.), (14.1, 31.), (24.6, -27.2), (-12.6, 7.), (-20.4, 48.)): post(n, x, y, 34.)
     sand(n, ((0, -14., 48., -48., 40., .25), (1, -14., 48., 40., 60., .4), (1, 48., 80., -48., 60., .5), (1, -52., -14., -48., 60., .5), (ENDS, -52., 104., 60., 164., 1.3), (ENDS, -200., -52., 60., 230., 3.), (ENDS, 104., 200., 60., 230., 3.), (ENDS, -52., 104., 164., 230., 3.), (ENDS, -200., -52., -140., 60., 2.), (ENDS, 80., 200., -140., 60., 3.), (ENDS, -52., 80., -140., -48., 2.)), ((-8.9, 8.9, NEAR - 1.1, FAR + .1), (-2.2, 2.2, LOCK - .1, NEAR)))

@@ -54,7 +54,10 @@ packed, B.pack = B.pack, pack
 if SCENE == "town": B.GROUND = (-7.5, 7.5, -9., 47.9, 48, 320)   # (Its floor is brick and has its light at its points; this lies hidden under it.)
 if SCENE == "house": B.GROUND = (-18., 18., -20., 14., 288, 272)
 was = B.lights
-def lights(): was(); sun()
+def lights():
+    was(); sun()
+    for o in bpy.data.objects:   # (Outside the lamps are paler: on the red walls the street's warm ones came out orange.)
+        if o.type == "LIGHT" and o.data.type == "POINT" and (abs(o.location.x) > 9.7 or o.location.y < -17.): o.data.color = (1., .78, .56)
 def ground():
     me = bpy.data.meshes.new("sand"); me.from_pydata([(-3000, -3000, -.6), (3000, -3000, -.6), (3000, 3000, -.6), (-3000, 3000, -.6)], [], [(0, 1, 2, 3)]); o = bpy.data.objects.new("sand", me); bpy.context.collection.objects.link(o); m = bpy.data.materials.new("sand"); m.use_nodes = True; m.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (.46, .17, .07, 1); m.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 1.; me.materials.append(m)
 
