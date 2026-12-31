@@ -7,7 +7,7 @@ import { createPortal } from "react-dom";
 import { reduceMotionEnabled } from "../../../runtime/mapSettings.js";
 import { getRuntimeValue } from "../../../runtime/runtimeStore.js";
 import { useRuntimeState } from "../../../runtime/useRuntimeState.js";
-import { homeWorldOf } from "../../../runtime/space/age/homes.js";
+import { homeWorldOf, settledFrom } from "../../../runtime/space/age/homes.js";
 import { himOn } from "../../../runtime/space/age/him.js";
 import { jobSaid, jobsAt } from "../../../runtime/space/age/jobs.js";
 import { designOf } from "../../../runtime/space/age/design.js";
@@ -61,15 +61,15 @@ function Panel({ what, keeper, line, onClose, children }) {
   </aside></section>;
 }
 
-/** `station`: its id; `said`, `go`: as everywhere on the map of space; `map`: its ways of flying; `bars(place)`: how green a world is; `onFly()`: out of the harbour in his ship; `onEnd()`: back to the map. */
-export default function StationWalk({ station: id, said, go, map, bars, onFly, onEnd }) {
+/** `station`: its id; `said`, `go`: as everywhere on the map of space; `map`: its ways of flying; `bars(place)`: how green a world is; `onFly()`: out of the harbour in his ship; `onEnd()`: back to the map; `onBeam()`: down to the city under it, where there is one, `below` its name, and `byLift` once he has come up from there (made/join/AtStation.jsx). */
+export default function StationWalk({ station: id, said, go, map, bars, onFly, onEnd, onBeam = null, below = "", byLift = false }) {
   const [stage, setStage] = useState("wait"), [near, setNear] = useState(null), [talk, setTalk] = useState(null), [open, setOpen] = useState(""), [free, setFree] = useState(false), [dark, setDark] = useState(false), [room, setRoom] = useState("");
   useDoing("on foot on a station"); useDoing(stage === "wait" ? "opening it" : "");
   const canvas = useRef(null), bubble = useRef(null), aboard = useRef(null), held = useRef({}), latest = useRef({}), asked = useRef(new Map());
   const world = useRuntimeState("world", (value) => value), date = useRuntimeState("game", (game) => String(game?.gameDate ?? "").slice(0, 10)) || "", player = useRuntimeState("game", (game) => String(game?.country ?? "")) || "", round = useRuntimeState("game", (game) => Number(game?.round) || 0), when = useMemo(() => ({ date, round }), [date, round]);
   const row = stationBy(world, id, date), name = row?.name || "", does = world ? doesAt(world, id, date) : [], streets = row ? streetsOf(row.size, does) : [[]], rooms = ["harbour", ...streets.map((_, n) => `street ${n}`)].filter((one) => one !== room), stays = himOn(world, date)?.at === id;
   const ready = stage === "walk" && !dark, mode = useSeat({ kind: "foot", can: !open && stage !== "wait", onEsc: () => (talk ? hush() : latest.current.onEnd()) }), plays = ready && mode === "in" && !open;
-  useEffect(() => { latest.current = { plays, near, talk, mode, onEnd, onFly, bars }; });
+  useEffect(() => { latest.current = { plays, near, talk, mode, onEnd, onFly, bars, byLift }; });
   // (He has gone home from his room, or on from his menus.)
   useEffect(() => { if (world && !stays) latest.current.onEnd(); }, [world, stays]);
   const rest = useCallback(() => { held.current = {}; }, []), lock = useCallback(() => { const box = canvas.current; if (!box?.requestPointerLock) { setFree(true); return; } Promise.resolve(box.requestPointerLock()).then(() => setFree(false)).catch(() => setFree(true)); }, []);
@@ -92,11 +92,11 @@ export default function StationWalk({ station: id, said, go, map, bars, onFly, o
     };
     (async () => {
       const now = today(), its = stationBy(now.world, id, now.date); if (!its) { latest.current.onEnd(); return; } await breath(); if (gone) return;
-      const mark = landingsOn(now.world, its.place, now.date).find(({ key }) => key === id), made = await placeToFly({ place: its.place, bars: latest.current.bars(its.place), marks: [mark], towns: its.place === "earth" ? await townsOf() : [], home: homeWorldOf(now.world, its.place, now.date)?.look || "" }); if (gone) return;
+      const mark = landingsOn(now.world, its.place, now.date).find(({ key }) => key === id), made = await placeToFly({ place: its.place, bars: latest.current.bars(its.place), marks: [mark], towns: its.place === "earth" ? await townsOf() : [], home: homeWorldOf(now.world, its.place, now.date)?.look || "", settled: settledFrom(now.world, its.place, now.date) }); if (gone) return;
       const ship = himOn(now.world, now.date)?.at === id && shipWithHim(now.world, now.date) ? flownShip(now.world) : null, craft = ship && (ship.kind === OWN_DESIGN ? craftOfDesign(designOf(now.world), now.world) : craftOf(ship.kind)), can = doesAt(now.world, id, now.date); await foundReady([ship?.kind]); if (gone) return;
       await tileThere(); if (gone) return; const beyond = await createBeyond({ place: made, mark }); await breath(); if (gone) { beyond.dispose(); return; }
       const it = aboard.current = createAboard({ canvas: canvas.current, size: its.size, look: its.look, does: can, craft, beyond, folk: (n, many) => (n < 0 ? folkAboard({ ...its, id: `${id}/dock` }, now.date, []) : folkAboard(its, now.date, it.streets[n], n, many)), board: boardRows(now.world, id, now.date), police: searchedOn(now.world, id, now.date), duty: onDutyAt(now.world, its, now.date), looks: (one) => (one.race ? lookOfRace(one.race, one, import.meta.env?.BASE_URL || "/") : newcomer(one.drawn, one.name, { age: one.age })), base: MAKER_BASE, calm });
-      size(); await it.ready; if (gone) return; await it.readied("harbour"); if (gone) return; it.into("harbour"); it.step(0); it.draw(); await Promise.race([it.filled, wait(6000)]).catch((error) => console.warn("[station] the people could not be fetched", error)); if (gone) return;
+      size(); await it.ready; if (gone) return; await it.readied("harbour"); if (gone) return; it.into("harbour", latest.current.byLift); it.step(0); it.draw(); await Promise.race([it.filled, wait(6000)]).catch((error) => console.warn("[station] the people could not be fetched", error)); if (gone) return;
       setRoom("harbour"); before = performance.now(); setStage("walk"); frame = requestAnimationFrame(turn);
     })().catch((error) => { console.warn("[station]", error); if (!gone) setStage("none"); });
     window.addEventListener("resize", size);
@@ -107,7 +107,7 @@ export default function StationWalk({ station: id, said, go, map, bars, onFly, o
   const ride = async (to) => { const it = aboard.current; setOpen(""); setNear(null); setDark(true); await wait(FADE); if (aboard.current !== it) return; await it.readied(to); if (aboard.current !== it) return; it.into(to, true); it.step(0); it.draw(); await Promise.race([it.filled, wait(6000)]).catch(() => {}); if (aboard.current !== it) return; setRoom(to); setDark(false); };
   const hush = () => { aboard.current?.talk(null); setTalk(null); };
   const speak = (one) => { const times = asked.current.get(one.name) || 0; asked.current.set(one.name, times + 1); aboard.current.talk(one); setNear(null); setTalk({ one, says: saysAboard(world, row, one, date, times) }); };
-  const press = () => { if (talk) { speak(talk.one); return; } if (!near) return; if (near.what === "person") speak(near.one); else if (near.what === "ship") onFly(); else if (near.what === "lift" && rooms.length < 2) void ride(rooms[0]); else setOpen(near.what); };
+  const press = () => { if (talk) { speak(talk.one); return; } if (!near) return; if (near.what === "person") speak(near.one); else if (near.what === "ship") onFly(); else if (near.what === "lift" && rooms.length < 2 && !onBeam) void ride(rooms[0]); else setOpen(near.what); };
   const does_ = useRef(press); useEffect(() => { does_.current = press; });
   useEffect(() => {
     const onKey = (event) => {
@@ -122,7 +122,7 @@ export default function StationWalk({ station: id, said, go, map, bars, onFly, o
     return () => { window.removeEventListener("keydown", onKey, true); window.removeEventListener("keyup", onKey, true); window.removeEventListener("blur", rest); document.removeEventListener("mousedown", onDown); document.removeEventListener("mousemove", onMove); };
   }, [lock, rest]);
 
-  const street = Number(room.split(" ")[1]) || 0, keeper = open && row ? folkAboard(row, date, streets[street] || [], street).find((one) => one.keeps === open) : null, hint = near && (near.what === "lift" ? (row?.size === "lair" ? (room === "harbour" ? "Take the lift down to the market" : "Take the lift up to the deck") : streets.length < 2 ? (room === "harbour" ? "Take the lift to the street" : "Take the lift to the harbour") : "Take the lift") : HINTS[near.what]);
+  const street = Number(room.split(" ")[1]) || 0, keeper = open && row ? folkAboard(row, date, streets[street] || [], street).find((one) => one.keeps === open) : null, hint = near && (near.what === "lift" ? (row?.size === "lair" ? (room === "harbour" ? "Take the lift down to the market" : "Take the lift up to the deck") : streets.length < 2 && !onBeam ? (room === "harbour" ? "Take the lift to the street" : "Take the lift to the harbour") : "Take the lift") : HINTS[near.what]);
   return createPortal(<section className="oh-walk oh-seat oh-station" data-mode={mode} data-stage={stage} data-steers={plays ? "" : undefined} aria-label={`On foot in ${name}`}>
     <canvas ref={canvas} />
     <i className="oh-station-dark" data-on={dark ? "" : undefined} aria-hidden="true" />
@@ -136,7 +136,7 @@ export default function StationWalk({ station: id, said, go, map, bars, onFly, o
     </div>
     <nav className="oh-walk-ways" hidden={mode !== "in" || Boolean(open)}>{ready && <><button type="button" onClick={() => setMode("map")}>Map <kbd>M</kbd></button><button type="button" onClick={() => setMode("menus")}>Menus <kbd>Tab</kbd></button></>}<button type="button" onClick={onEnd}>Leave <kbd>Esc</kbd></button></nav>
     {plays && <p className="oh-walk-keys"><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> walk <kbd>Shift</kbd> run <kbd>Space</kbd> jump</p>}
-    {open === "lift" && <Panel what="lift" onClose={() => setOpen("")}><div className="oh-station-lift">{rooms.map((to) => <button type="button" key={to} className="oh-space-go" onClick={() => void ride(to)}>{roomName(to, streets.length, row?.size === "lair")}</button>)}</div></Panel>}
+    {open === "lift" && <Panel what="lift" onClose={() => setOpen("")}><div className="oh-station-lift">{rooms.map((to) => <button type="button" key={to} className="oh-space-go" onClick={() => void ride(to)}>{roomName(to, streets.length, row?.size === "lair")}</button>)}{onBeam && <button type="button" className="oh-space-go" onClick={() => { setOpen(""); onBeam(); }}>Beam down: <span data-no-translate="">{below}</span></button>}</div></Panel>}
     {open && open !== "lift" && row && <Panel what={open} keeper={keeper} line={keeper ? saysAboard(world, row, keeper, date) : ""} onClose={() => { said.clear(); setOpen(""); }}>
       <Counter what={open} {...{ world, player, when, said, go, map, does }} station={row} onTree={(tech) => { setOpen(""); setMode("map"); go({ page: "research", pick: tech }); }} onFleets={() => { setOpen(""); setMode("map"); }} />
     </Panel>}

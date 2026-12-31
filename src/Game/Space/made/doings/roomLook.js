@@ -1,12 +1,12 @@
 /*! Open Historia — made worlds: how the inside of a house is drawn © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// The sun and the sky of the world don't reach in here: a room has lamps of its own, up to ten, worked out at every point, so that they can be moved and coloured while he watches and cost the same everywhere.
+// The sun and the sky of the world don't reach in here: a room has lamps of its own, up to fourteen, worked out at every point, so that they can be moved and coloured while he watches and cost the same everywhere.
 // What is polished throws the lamps back; the floor shows the whole room once more, upside down (rooms.js). One program for all rooms of all worlds.
 import { DoubleSide, ShaderMaterial, Vector3, Vector4 } from "three";
 import { rgb } from "../noise.js";
 
 /** What something is made of, as a room draws it (given to net.js as its kind). */
-export const MADE = Object.freeze({ stone: 20, pearl: 21, gold: 22, cloth: 23, light: 24, pulse: 25, glass: 26, floor: 27, dance: 28, dark: 29, water: 30, sea: 31, ray: 32, lacquer: 33 });
-export const LAMPS = 10;
+export const MADE = Object.freeze({ stone: 20, pearl: 21, gold: 22, cloth: 23, light: 24, pulse: 25, glass: 26, floor: 27, dance: 28, dark: 29, water: 30, sea: 31, ray: 32, lacquer: 33, steam: 34, flame: 35 });
+export const LAMPS = 14;
 const HEAD = `precision highp float;varying vec3 vIn;varying vec3 vAt;varying vec3 vUp;varying vec3 vDye;varying vec3 vHow;`;
 const VERTEX = `attribute vec3 dye;attribute vec4 stuff;${HEAD.replace("precision highp float;", "")}
 void main(){vIn=position;vDye=dye*dye;vHow=stuff.xyz;vUp=normal;vec4 at=modelMatrix*vec4(position,1.);vAt=at.xyz;gl_Position=projectionMatrix*viewMatrix*at;}`;
@@ -33,6 +33,9 @@ else if(of_==23.){base*=.82+.36*fine;c=lit(vIn,n,v,base,.95,0.)*shut;}
 else if(of_==29.){c=lit(vIn,n,v,base,.30,.3)+around(reflect(-v,n))*(.05+.4*pow(1.-max(0.,dot(n,v)),4.));c*=shut;}
 else if(of_==31.){c=deepSea(vHow.yz,room.x*2.,seconds)*(1.15+.6*beat.x)+around(reflect(-v,n))*.5*pow(1.-max(0.,dot(n,v)),4.);}
 else if(of_==32.){float k=vHow.z;c=base*(.35+.65*beat.x);alpha=.20*pow(1.-k,1.5)*pow(max(0.,abs(dot(n,v))),1.6);}
+// (Steam over a pot and a small flame, each on a sheet that knows how far across and up it is: 0 to 1. The steam wanders up and thins out.)
+else if(of_==34.){float u=vHow.y,k=vHow.z,o=vIn.x*.7+vIn.z*.3,a=texture2D(grain,vec2(u*.16+o+k*.05*sin(seconds*.3+o*9.),k*.20-seconds*.055)).r,b=texture2D(grain,vec2(u*.31-o,k*.34-seconds*.085)).g,side=(u-.5+.16*(b-.5)*k*4.)*mix(3.4,2.1,k);c=vec3(1.,.93,.84)*.62;alpha=.62*smoothstep(.34,.72,a*.6+b*.5)*smoothstep(1.,.15,abs(side))*smoothstep(0.,.12,k)*pow(1.-k,1.3);}
+else if(of_==35.){float u=(vHow.y-.5)*2.,k=vHow.z,w=texture2D(grain,vec2(vIn.x*3.1+vIn.z*2.3,k*.12-seconds*.30)).r-.5,tall=.62+.30*sin(seconds*9.+vIn.x*40.+vIn.z*23.)*.5+.3*w,f=k/max(tall,.2),body=smoothstep(1.,.45,abs(u+w*k*1.2)/max(.02,(1.-f)*(.55+1.1*f)))*step(f,1.);c=mix(vec3(.12,.42,1.)*1.3,vec3(1.,.55,.16)*2.6,smoothstep(.12,.55,f));alpha=body*.85;}
 else if(of_==33.){float f=pow(1.-max(0.,dot(n,v)),5.);c=lit(vIn,n,v,base,.12,0.)+around(reflect(-v,n))*(.06+.6*f);c*=shut;}
 else if(of_==26.){float f=pow(1.-max(0.,dot(n,v)),4.);c=around(reflect(-v,n))*(.3+1.6*f)+lit(vIn,n,v,base*.2,.04,0.);alpha=.10+.55*f;}
 else if(of_==27.||of_==28.||of_==30.){float f=pow(1.-max(0.,dot(n,v)),5.),back=.30+.60*f;base*=.90+.16*g;float line=1.;

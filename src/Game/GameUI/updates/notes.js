@@ -53,6 +53,51 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Game/Space/fly/traffic/
+  {
+    id: "2027-01-ships-at-their-homes",
+    kind: "minor",
+    date: "2026-12-31",
+    banners: [{
+      title: "Ships travel about the aliens' home worlds",
+      items: [
+        "Fly to the home world of one of the nine great peoples you have met, and its sky is busy: freighters, liners, small private craft and guards, already moving as you arrive.",
+        "Freighters come in, tie up at a berth beside the station, unload and leave again. Ferries go down to the ground and come back up.",
+        "Police fly their rounds. Now and then a pair turns off, comes over to look at your ship and goes on its way.",
+        "Every people has ships of its own: ore trains of the Hurn, floating markets of the Kessari, great whale-shaped ships of the Naiun, winged ships of the Velune and many more.",
+        "For now they are there to be seen: you cannot trade with them, and your shots go through them.",
+      ],
+    }],
+  },
+  // runtime/space/age/homes.js noColony; Game/Space/SpaceMap.jsx
+  {
+    id: "2027-01-homes-stay-theirs",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "The aliens' home worlds stay theirs",
+      items: [
+        "No new colony can be founded on a world where another people lives. Try it, and one line tells you whose home it is.",
+        "This holds for your fleets, your Advisor, your governors and the Worldships of the Mother Yard. Every other world of the same star is still free to settle.",
+        "Zoom in on such a world and you see its own ground, never your domes and streets. It also keeps its own look when you have a colony near it.",
+        "A colony you already have on one stays, with its people and all you built. You run it from its card.",
+      ],
+    }],
+  },
+  // Game/Space/fly/battle/rays.js; Game/Space/guns/looks.js beamOf
+  {
+    id: "2027-01-liss-beams",
+    kind: "minor",
+    date: "2026-12-31",
+    banners: [{
+      title: "The Liss fight with light",
+      items: [
+        "In a battle in space the ships of the Liss fire beams of light now, instead of shells and missiles.",
+        "Their guns are lenses between two pearl shells. A beam stands on the gun, burns where it strikes and lights up the hull, and their homing shots bend after their target.",
+        "It has a sound of its own. Nothing else has changed: their shots do as much, reach as far and fly as fast as before.",
+      ],
+    }],
+  },
   // Game/Space/fly/mine/, Game/Space/walk/dig/; runtime/space/age/ores.js
   {
     id: "2027-01-mining-by-hand",

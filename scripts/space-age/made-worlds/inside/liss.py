@@ -2,7 +2,14 @@
 # A unit is half a house of the street: 10 wide, its glass 1.8 behind the columns, 8.4 deep behind that. SHOPS says what each is; `front`, `room` and what follows are theirs to share.
 # `counter`: where the front of its counter is and how he stands at it, for whoever makes places of it. `lamps`: what lights it, for bake.py.
 import numpy as np
+import arms
+import cottages
+import homes
 import parts as P
+import plate
+import shops
+import tide
+import train
 from art import place
 from clay import TURN, Clay, blend, lin, luck
 
@@ -43,7 +50,7 @@ def mouth(t, w, h, r, y0=0.):
     a = np.clip((t - .3) / .4, 0, 1) * np.pi; up = h - r; return np.where(t < .3, -w, np.where(t > .7, w, -np.sign(np.cos(a)) * np.abs(np.cos(a)) ** .8 * w)), np.where(t < .3, y0 + (up - y0) * t / .3, np.where(t > .7, y0 + (up - y0) * (1 - t) / .3, up + r * np.sin(a) ** .8))
 
 
-def front(k, door=2.75, glow="#ffcf94", sign=0, base=GREEN):
+def front(k, door=2.75, glow="#fff0dc", sign=0, base=GREEN):
     """White round a wide window and a door, both under bows; a base of dark stone with a gold line, thin gold bars that open like a fan, a band over it with their writing."""
     k.part = "front"; top, zf = 3.98, Z0; win = -1.35; W = 3.05; holes = [(win, W, 3.72, .95, .52), (door, .92, 3.12, .80, .0)]
     # The white: a sheet round each hole out to its own field, thick towards the street.
@@ -52,10 +59,13 @@ def front(k, door=2.75, glow="#ffcf94", sign=0, base=GREEN):
         def field(t, a=a, b=b, y0=y0): q = np.clip((t - .3) / .4, 0, 1); return np.where(t < .3, a, np.where(t > .7, b, a + (b - a) * q)), np.where(t < .3, y0 + (top - y0) * t / .3, np.where(t > .7, y0 + (top - y0) * (1 - t) / .3, top))
         def fn(u, v, x=x, w=w, h=h, r=r, y0=y0, field=field): p, q = mouth(u, w, h, r, y0); f, g = field(u); e = np.clip(v * 1.25 - .25, 0, 1); lip = np.clip(1 - v * 5, 0, 1); return p + x + (f - p - x) * e, q + (g - q) * e, zf - .16 + .10 * lip ** 2 * 1.4 - .05 * np.sin(np.clip(v * 3, 0, 1) * np.pi)
         k.sheet(fn, k.less(72, 20), 14, "pearl", PEARL, out=(0, 0, -1), small=False)
+        # (And its side towards the room, up to the ceiling.)
+        def inner(u, v, x=x, w=w, h=h, r=r, y0=y0, a=a, b=b): p, q = mouth(u, w, h, r, y0); f, g = (np.where(u < .3, a, np.where(u > .7, b, a + (b - a) * np.clip((u - .3) / .4, 0, 1))), np.where(u < .3, y0 + (4.42 - y0) * u / .3, np.where(u > .7, y0 + (4.42 - y0) * (1 - u) / .3, 4.42))); return p + x + (f - p - x) * v, q + (g - q) * v, zf + .16 + 0 * u
+        k.sheet(inner, k.less(72, 20), 4, "shell", PEARL, out=(0, 0, 1), small=False)
         k.sheet(lambda u, v, x=x, w=w, h=h, r=r, y0=y0: (mouth(u, w, h, r, y0)[0] + x, mouth(u, w, h, r, y0)[1], zf - .03 + .22 * v), k.less(60, 18), 2, "pearl", PEARL, small=False); s = k.sheets[-1]; mid = np.array([x, h * .5, zf])
         if np.einsum("ij,ij->i", s["n"], mid - s["p"]).mean() < 0: s["n"] = -s["n"]; s["q"] = s["q"][:, ::-1]
         for o, rr, zz in ((.0, .016, -.085), (.13, .007, -.215)): k.tube([(mouth(t, w + o, h + o, r + o * .5, y0)[0] + x, mouth(t, w + o, h + o, r + o * .5, y0)[1], zf + zz) for t in np.array(arc(61))], rr, "gold", GOLD, 6, 60)
-        k.sheet(lambda u, v, x=x, w=w, h=h, r=r, y0=y0: (mouth(u, w - .012, h - .012, r, y0)[0] + x, mouth(u, w - .012, h - .012, r, y0)[1], zf + .10 + .03 * v), 60, 1, "glow", lin(glow, 5.0), away=None, out=None)
+        k.sheet(lambda u, v, x=x, w=w, h=h, r=r, y0=y0: (mouth(u, w - .012, h - .012, r, y0)[0] + x, mouth(u, w - .012, h - .012, r, y0)[1], zf + .10 + .03 * v), 60, 1, "glow", lin(glow, 3.6), away=None, out=None)
     # The base under the window.
     k.sheet(lambda u, v: (-5.0 + 6.72 * u, np.interp(v, [0, .1, .2, .75, .9, 1], [0, .10, .12, .42, .50, .52]), zf - np.interp(v, [0, .1, .2, .75, .9, 1], [.30, .30, .26, .22, .26, .02])), k.less(8, 1), 10, "stone", base, out=(0, 0, -1), small=False); k.box((-5.0, .505, zf - .28), (1.72, .54, zf + .30), "stone", PEARL, r=.012, small=False); k.tube([(-5.0, .435, zf - .245), (1.72, .435, zf - .245)], .010, "gold", GOLD, 6, 1); [k.box((x - .004, .14, zf - .262), (x + .004, .42, zf - .236), "gold", GOLD, r=.002, small=True) for x in np.arange(-4.7, 1.6, .42)]
     # Bars: uprights, and a fan in the bow.
@@ -90,16 +100,17 @@ def word(k, x, y, z, h, seed, many, glow):
             k.sheet(halo, max(2, n), 1, "glow", lin(glow, 3.6), out=(0, 0, -1))
 
 
-def counter(k, x0, x1, z, deep=.8, high=1.05, dye=PEARL):
-    """A counter whose ends bow back: fluted white, a top of marble, a foot of dark stone with light over it, a rail of gold."""
+def counter(k, x0, x1, z, deep=.8, high=1.05, dye=PEARL, floats=False):
+    """A counter whose ends bow back: fluted white, a top of marble, a foot of dark stone with light over it, a rail of gold. `floats`: no foot and no rail, it hangs over its own light."""
     c, w = (x0 + x1) / 2, (x1 - x0) / 2; R = .42
     def line(u, o=0.0): t = (u * 2 - 1); L = w - R; s = t * (L + R * np.pi / 2); a = np.clip((np.abs(s) - L) / R, 0, np.pi / 2); return c + np.sign(s) * (np.minimum(np.abs(s), L) + np.sin(a) * (R + o)), z + R - np.cos(a) * (R + o)
-    n = 60; f = lambda u: .016 * np.abs(np.sin(u * n * np.pi)) ** .7
-    k.sheet(lambda u, v: (*((line(u, f(u))[0]), .15 + (high - .23) * v), line(u, f(u))[1]), k.less(n * 5, 40), 1, "pearl", dye, away=(c, .5, z + deep), small=False)
-    for o, y0, y1, mat, col in ((-.05, 0, .11, "stone", "#10292d"), (.045, high - .08, high - .05, "gold", GOLD)): k.sheet(lambda u, v, o=o, y0=y0, y1=y1: (line(u, o)[0], y0 + (y1 - y0) * v, line(u, o)[1]), k.less(60, 12), 1, mat, col, away=(c, .5, z + deep), small=False)
-    k.sheet(lambda u, v: (line(u, .01)[0], .128 + .012 * v, line(u, .01)[1]), 60, 1, "glow", lin("#ffd9a0", 5.0), away=(c, .1, z + deep)); k.sheet(lambda u, v: (line(u, .06)[0], high - .05, z + deep + (line(u, .06)[1] - z - deep) * v), 60, 1, "stone", PEARL, out=(0, -1, 0), small=False)
+    low = .34 if floats else .15; n = 60; f = lambda u: .016 * np.abs(np.sin(u * n * np.pi)) ** .7
+    k.sheet(lambda u, v: (*((line(u, f(u))[0]), low + (high - .08 - low) * v), line(u, f(u))[1]), k.less(n * 5, 40), 1, "pearl", dye, away=(c, .5, z + deep), small=False)
+    for o, y0, y1, mat, col in (*(() if floats else ((-.05, 0, .11, "stone", "#10292d"),)), (.045, high - .08, high - .05, "gold", GOLD)): k.sheet(lambda u, v, o=o, y0=y0, y1=y1: (line(u, o)[0], y0 + (y1 - y0) * v, line(u, o)[1]), k.less(60, 12), 1, mat, col, away=(c, .5, z + deep), small=False)
+    k.sheet(lambda u, v: (line(u, .01)[0], low - .022 + .014 * v, line(u, .01)[1]), 60, 1, "glow", lin("#a8f4ec" if floats else "#ffd9a0", 5.0), away=(c, .1, z + deep)); k.sheet(lambda u, v: (line(u, .06)[0], high - .05, z + deep + (line(u, .06)[1] - z - deep) * v), 60, 1, "stone", PEARL, out=(0, -1, 0), small=False)
     edge = [[.06, -.05], [.075, -.04], [.075, -.012], [.062, 0]]; k.sheet(lambda u, v: (line(u, np.interp(v * 3, [0, 1, 2, 3], [e[0] for e in edge]))[0], high + np.interp(v * 3, [0, 1, 2, 3], [e[1] for e in edge]), line(u, np.interp(v * 3, [0, 1, 2, 3], [e[0] for e in edge]))[1]), k.less(60, 12), 3, "stone", "#f4f2ea", away=(c, high - .03, z + deep), small=False)
-    k.sheet(lambda u, v: (line(u, .062)[0], high + 0 * u, z + deep + (line(u, .062)[1] - z - deep) * v), k.less(60, 12), 6, "art", "#ffffff", out=(0, 1, 0), small=False, uv=lambda u, v: place("marble", .004)((line(u, .062)[0] - x0 + .08) / (x1 - x0 + .16), .1 + .28 * v)); k.box((x0, 0, z + deep - .03), (x1, high, z + deep), "wood", "#6b4a2c", r=.004, small=False)
+    k.sheet(lambda u, v: (line(u, .062)[0], high + 0 * u, z + deep + (line(u, .062)[1] - z - deep) * v), k.less(60, 12), 6, "art", "#ffffff", out=(0, 1, 0), small=False, uv=lambda u, v: place("marble", .004)((line(u, .062)[0] - x0 + .08) / (x1 - x0 + .16), .1 + .28 * v)); k.box((x0, low if floats else 0, z + deep - .03), (x1, high - .05, z + deep), "wood", "#6b4a2c", r=.004, small=False); k.box((x0, high - .05, z + deep - .01), (x1, high - .001, z + deep + .014), "stone", "#f4f2ea", r=.006, small=False)
+    if floats: k.sheet(lambda u, v: (c + (line(u, .0)[0] - c) * (1 - .12 * v), low - .008 - .14 * np.sin(v * 1.5), z + deep * .5 + (line(u, .0)[1] - z - deep * .5) * (1 - v)), k.less(60, 12), 6, "pearl", dye, out=(0, -1, 0), small=False); return
     k.tube([(line(u, .13)[0], .24, line(u, .13)[1]) for u in arc(41, .04, .96)], .018, "gold", GOLD, 8, 40)
     for u in arc(6, .08, .92): k.tube([(line(np.array(u), .13)[0], .24, line(np.array(u), .13)[1]), (line(np.array(u), .0)[0], .24, line(np.array(u), .0)[1])], .010, "gold", GOLD, 6, 1)
 
@@ -164,7 +175,10 @@ def food(k):
     # The back: a tide of gold on deep water, shelves with bottles before it, two boards that say what there is.
     k.box((-2.35, 1.42, Z1 - .02), (2.35, 3.62, Z1 - .06), "gold", GOLD, r=.02, small=False); k.flat((-2.30, 1.46, Z1 - .064), (2.30, 1.46, Z1 - .064), (-2.30, 3.58, Z1 - .064), "art", lin("#ffffff", 1.0), out=(0, 0, -1), nu=6, nv=3, uv=place("tide"), small=False)
     k.box((-4.3, 0, Z1 - .52), (4.3, .92, Z1 - .02), "wood", "#7a5230", r=.01, small=False); k.box((-4.34, .92, Z1 - .56), (4.34, .96, Z1), "stone", PEARL, r=.01, small=False); [k.box((x - .004, .08, Z1 - .528), (x + .004, .88, Z1 - .515), "gold", GOLD, r=.002, small=True) for x in np.arange(-4.0, 4.1, .8)]; [k.ball((x + .1, .55, Z1 - .535), .018, "gold", GOLD, 8, 5) for x in np.arange(-4.0, 3.9, .8)]
-    for x, w in ((-3.55, "menu"), (3.55, "menu2")): k.box((x - .56, 1.38, Z1 - .02), (x + .56, 3.42, Z1 - .07), "gold", GOLD, r=.014, small=False); k.flat((x - .53, 1.41, Z1 - .074), (x + .53, 1.41, Z1 - .074), (x - .53, 3.39, Z1 - .074), "screen", lin("#ffffff", 1.15), out=(0, 0, -1), uv=place(w))
+    for x, w in ((-3.55, "menu"), (3.55, "menu2")): 
+        k.box((x - .56, 1.38, Z1 - .02), (x + .56, 3.42, Z1 - .07), "gold", GOLD, r=.014, small=False)
+        for n, page in enumerate((w, "menu2" if w == "menu" else "menu")):
+            with k.moving(0, 0, (n, 2)): k.flat((x - .53, 1.41, Z1 - .076 + n * .003), (x + .53, 1.41, Z1 - .076 + n * .003), (x - .53, 3.39, Z1 - .076 + n * .003), "screen", lin("#ffffff", 1.15), out=(0, 0, -1), uv=place(page))
     for i in range(15):
         with k.finely(.55), k.at((-3.9 + i * .37 + .55 * (i > 7) + (.3 if i > 11 else 0), .96, Z1 - .28 + .06 * np.sin(i * 2.1)), i): [lambda: P.bottle(k, .30, .042, ["#1d6a5c", "#17454f", "#7a3b1a"][i % 3], i % 8, shape=i % 3), lambda: P.cup(k), lambda: P.jar(k, .19, .058, pots[i % 8], label=i % 8)][(i * 7 // 3) % 3]()
     # The counter: fish on ice under glass, cakes, scales, a slate of light, parcels.
@@ -177,8 +191,9 @@ def food(k):
     for x, z in ((-1.24, .56), (-.72, .24), (-1.66, .60)):
         with k.at((x, y + .06, zc + z), x * 5): P.bowl(k, .075, .045); [k.ball((np.cos(a * 2.4) * .0105 * a ** .5 * 1.6, .036 + .012 * (1 - a / 30), np.sin(a * 2.4) * .0105 * a ** .5 * 1.6), .0095, "wet", "#f07a2a", 6, 4) for a in range(26)]
     for i, (x, h, t) in enumerate(((-.22, .10, "#2f8f8a"), (.12, .20, "#c65f3c"), (.44, .09, "#e9d9b0"))):
-        with k.at((x, y, zc + .30 + .12 * (i % 2))): P.stand(k, .15, h);
-        with k.at((x, y + h, zc + .30 + .12 * (i % 2)), i): P.cake(k, .115, .07, top=t, seed=i)
+        # (Cakes that hover over rings of light.)
+        with k.at((x, y, zc + .30 + .12 * (i % 2))): P.ring(k, .12, beam=.16 + h)
+        with k.at((x, y + h + .02, zc + .30 + .12 * (i % 2)), i), k.moving(3.0 - i, .010): P.cake(k, .115, .07, top=t, seed=i)
     with k.at((.88, y, zc + .32)): P.scales(k)
     with k.at((1.42, y, zc + .42), .25): P.till(k)
     for i, (x, z, s) in enumerate(((1.86, .34, 1), (1.88, .36, .72))):
@@ -198,6 +213,13 @@ def food(k):
             for q in range(6):
                 a = q * TURN / 6
                 with k.at((np.cos(a) * .22, 1.166, np.sin(a) * .22), a * 1.3): P.loaf_shell(k, .095, a) if (q + i) % 2 else P.loaf_long(k, .26, .05, q)
+        # (Over each a ring of fruit that goes round.)
+        with k.finely(1.5), k.at((x, 1.60, z)), k.moving(2.4 * (-1) ** i, .02):
+            for q in range(9):
+                a = q * TURN / 9
+                with k.at((np.cos(a) * .33, .03 * np.sin(a * 2), np.sin(a) * .33), a): fruits[(q + i) % 6](q)
+    # A fish of light that swims over the ice.
+    with k.at((-1.68, 1.72, zc + .40)), k.moving(5.0, .03), k.at((0, 0, .26), 0, 1, np.pi / 2): P.fish(k, .52, light=True)
     # In the window: steps of white with the best of the day.
     k.box((-4.25, 0, 2.12), (1.55, .60, 2.72), "pearl", PEARL, r=.02, small=False); k.box((-4.28, .60, 2.09), (1.58, .635, 2.75), "stone", PEARL, r=.01, small=False)
     for i, x in enumerate(arc(7, -3.85, 1.15)):
@@ -212,8 +234,10 @@ def food(k):
         if i % 3 == 2:
             with k.at((x, .775, 2.42 + .06 * (-1) ** i), i): P.cake(k, .165, .10, top=["#c65f3c", "#2f8f8a"][i % 2], seed=i)
         with k.at((x + .02, .635, 2.13)): P.card(k, .12)
-    # Overhead: lamps of blown glass, sea grapes and herbs hung from a rail, green in hanging bowls.
-    for i, (x, y_, z, r) in enumerate(((-2.35, 2.62, 6.95, .13), (-1.45, 2.86, 7.0, .10), (-.45, 2.58, 6.95, .14), (.55, 2.84, 7.0, .10), (1.45, 2.64, 6.95, .13), (-2.55, 2.85, 4.15, .17), (.35, 2.78, 4.35, .17), (-2.15, 3.12, 4.5, .10), (.75, 3.10, 4.05, .10))): P.lamp_bubble(k, (x, y_, z), 4.25, r)
+    # Overhead: lamps of blown glass that float, sea grapes and herbs hung from a rail, green in hanging bowls.
+    for i, (x, y_, z, r) in enumerate(((-2.35, 2.62, 6.95, .13), (-1.45, 2.86, 7.0, .10), (-.45, 2.58, 6.95, .14), (.55, 2.84, 7.0, .10), (1.45, 2.64, 6.95, .13), (-2.55, 2.85, 4.15, .17), (.35, 2.78, 4.35, .17), (-2.15, 3.12, 4.5, .10), (.75, 3.10, 4.05, .10))):
+        if i % 3 == 0: float_ = k.moving(0, .02)
+        with float_: P.lamp_bubble(k, (x, y_, z), r)
     k.tube([(-4.1, 3.30, 2.42), (1.4, 3.30, 2.42)], .014, "gold", GOLD, 7, 1); [k.tube([(x, 3.30, 2.42), (x, 4.0, 2.42)], .007, "gold", GOLD, 5, 1) for x in (-3.9, -1.35, 1.2)]
     for i, x in enumerate(arc(12, -3.8, 1.1)):
         with k.at((x, 3.29, 2.42), i): P.bunch(k, .26 + .10 * luck(i, 4), .015, ["#2f8f86", "#a83a46", "#c9a83a"][i % 3], ["#c5eadb", "#f2b8a8", "#f4ecc0"][i % 3], i, 34) if i % 2 == 0 else P.leafy(k, (0, 0, 0), 4, .34, i, wide=.07)
@@ -225,7 +249,104 @@ def food(k):
         with k.at((3.95, .0 + i * .055, 5.6), i * .1): P.basket(k, .20, .16)
 
 
-SHOPS = dict(food=dict(make=food, counter=dict(at=(0.6, 6.75), turn=0.0), lamps=[dict(at=(-2.35, 2.62, 6.95), power=26), dict(at=(-.45, 2.58, 6.95), power=30), dict(at=(1.45, 2.64, 6.95), power=26), dict(at=(-2.55, 2.85, 4.15), power=34), dict(at=(.35, 2.78, 4.35), power=34)]))
+def clothes(k):
+    """A tailor by the sea. What is best hovers and turns over rings of light; coats and gowns hang from bars of light in the arches; a wall of shells under moving water; a dark glass that shows outfits as pictures of light."""
+    room(k, wall="#ebe4d8", base="#1c5f63", floor="floor2", sides=False); front(k, sign=11)
+    silks = ["#f1ede2", "#1d7f84", "#0f4552", "#8ed0c8", "#d9b26a", "#e08a62", "#c9ddd6", "#28566f"]; cuts = [P.GOWN, P.COAT, P.TUNIC]; lit = "#a8f4ec"
+    def pair(dye, gap=.055):
+        for e in (-gap, gap):
+            with k.at((e, 0, 0), e * 2.5): P.shoe(k, dye)
+    def hung(which):
+        def one(k_, n):
+            q = (n * 3 + which) % 8; cut = cuts[(which + n // 5) % 3]
+            with k.finely(.42): P.garment(k, cut, silks[q], GOLD if q != 4 else TEAL, print_=[None, None, None, "cloth0", None, "cloth1", None, None][(n + which) % 8], sleeve=(.5, .52, .40)[cuts.index(cut)], flat=.62, seed=n + which)
+        return lambda n, x0, x1, y, z: P.rail(k, x0 + .06, x1 - .06, y + 1.46, z, one, 9)
+    def laid(which):
+        def fill(n, x0, x1, y, z):
+            for i in range(5 if n else 4):
+                w = (x1 - x0) / (5 if n else 4); q = luck(i, n, which)
+                with k.finely(.5), k.at((x0 + (i + .5) * w, y, z), (q - .5) * .1):
+                    if n == 3: P.hat(k, .15, ["#efe4cc", "#d9c39a", "#f4f1e8"][i % 3], silks[(i + which + 1) % 8])
+                    elif not n: P.bag(k, silks[(i * 3 + which + 1) % 8], .25, .17)
+                    elif (i + n + which) % 4 == 3: pair(silks[(i * 5 + which) % 8], .05)
+                    else: P.folded(k, 3 + int(q * 3), .29, .22, [silks[(i + n + which) % 8], silks[(i * 2 + which) % 8]], seed=i + n * 7 + which)
+        return fill
+    for e in (-1, 1):
+        for q, z in enumerate((3.3, 5.9, 8.62)):
+            n = q * 2 + (e > 0); bar = n % 2 == 0 or n == 5
+            with k.at((e * X, 0, z), e * np.pi / 2): P.niche(k, 0, .98, 2.76, 0, 1.98, .36, 1 if bar else 4, None, fill=hung(n) if bar else laid(n), field=(-1.31, 1.31, .92, SPRING), lit="#d8fbf2")
+    # The back: great shells behind moving water, between two rooms to change in.
+    k.box((-1.85, 1.22, Z1 - .02), (2.25, 3.74, Z1 - .06), "gold", GOLD, r=.02, small=False); k.flat((-1.80, 1.27, Z1 - .064), (2.20, 1.27, Z1 - .064), (-1.80, 3.69, Z1 - .064), "shoal", "#ffffff", out=(0, 0, -1), nu=6, nv=3, uv=place("shells"), small=False); k.box((-1.86, 1.12, Z1 - .30), (2.26, 1.20, Z1 - .02), "stone", PEARL, r=.02, small=False)
+    for y_, o in ((3.72, -.10), (1.215, -.10)): k.flat((-1.80, y_, Z1 + o), (2.20, y_, Z1 + o), (-1.80, y_, Z1 + o + .03), "glow", lin(lit, 5.0), out=(0, -1 if y_ > 2 else 1, 0))
+    for x0, x1 in ((-4.42, -2.25), (2.65, 4.42)):
+        k.box((x0, 2.66, 8.30), (x1, 2.86, 8.44), "pearl", PEARL, r=.03, small=False); k.box((x0, 2.67, 8.285), (x1, 2.70, 8.30), "gold", GOLD, r=.004, small=False); k.box((x0 if x0 > 0 else x1 - .10, 0, 8.32), (x0 + .10 if x0 > 0 else x1, 2.66, Z1), "pearl", PEARL, r=.02, small=False); c = (x0 + x1) / 2
+        P.curtain(k, x0 + .12, x1 - .12, .05, 2.60, 8.36, "#1c6c70", 11, part=.42); k.flat((c - .35, 2.655, 9.0), (c + .35, 2.655, 9.0), (c - .35, 2.655, 9.35), "glow", lin("#ffe2b0", 5.0), out=(0, -1, 0))
+    # Boards that float before the shells, cloth folded on them.
+    for x0, x1, y_ in ((-1.70, -.15, .84), (.50, 2.10, .84)):
+        k.box((x0, y_ - .045, Z1 - .52), (x1, y_, Z1 - .10), "stone", PEARL, r=.018, small=False); k.box((x0 - .004, y_ - .030, Z1 - .526), (x1 + .004, y_ - .014, Z1 - .516), "gold", GOLD, r=.003, small=True); k.flat((x0 + .05, y_ - .048, Z1 - .46), (x1 - .05, y_ - .048, Z1 - .46), (x0 + .05, y_ - .048, Z1 - .43), "glow", lin(lit, 5.0), out=(0, -1, 0))
+        for i in range(3):
+            with k.finely(.55), k.at((x0 + .27 + i * .50, y_, Z1 - .30), .06 * (-1) ** i): P.folded(k, 5 + i, .36, .26, [silks[i + 1], silks[(i + 4) % 8]], seed=i + 40 + x0) if i != 1 else P.hat(k, .19, "#f4f1e8", silks[5])
+    # The counter floats too: cloth on a roll, a slate of light, a parcel that waits, and over it a card of light.
+    zc = 7.05; counter(k, -1.5, 1.7, zc, .78, floats=True); y = 1.05
+    for x, d in ((-1.05, "#1d7f84"), (-.80, "#f1ede2"), (-.55, "#e08a62")):
+        with k.at((x, y + .055, zc + .42), 0, 1, np.pi / 2): k.lathe([[-.30, .012], [-.30, .052], [.30, .052], [.30, .012]], "silk", d, 20, small=True); k.lathe([[-.34, 0], [-.34, .014], [.34, .014], [.34, 0]], "gold", GOLD, 10)
+    k.sheet(lambda u, v: (-.42 + .62 * u, y + .004 + .010 * np.sin(u * 9 + v * 4) ** 2, zc + .08 + .52 * v), 14, 10, "silk", "#e08a62", out=(0, 1, 0), small=True)
+    with k.at((.55, y, zc + .34), .3): P.folded(k, 3, .34, .26, ["#f1ede2", "#1d7f84"], seed=3)
+    with k.at((.98, y, zc + .40), .25): P.till(k)
+    with k.at((1.38, y, zc + .36), -.3): P.parcel(k)
+    with k.at((-1.28, 0, zc + .20)), k.moving(0, .015): k.flat((-.17, 1.52, 0), (.17, 1.52, 0), (-.17, 1.80, 0), "holoart", lin("#9ff5ea", 2.2), out=(0, 0, -1), uv=place("till", .004)); k.box((-.175, 1.505, -.004), (.175, 1.513, .004), "gold", GOLD, r=.002, small=True)
+    # A gown, a coat or a tunic with nobody in it, over a ring of light, turning.
+    def shown(x, z, turn, cut, dye, trim=GOLD, y=0.0, speed=2.2, beam=1.5, **o):
+        with k.finely(.8), k.at((x, y, z), turn):
+            P.ring(k, .30, lit, beam)
+            with k.moving(speed, .022), k.at((0, 1.56, 0)): P.garment(k, cut, dye, trim, flat=1.12, **o)
+    with k.at((-2.0, 0, 5.0)): k.lathe([[0, 1.02], [.10, 1.04], [.13, 1.02], [.13, 0]], "stone", "#28686c", 48, small=False); k.lathe([[.03, 1.044], [.05, 1.044]], "glow", lin(lit, 4.0), 48)
+    for i, (cut, dye, o) in enumerate(((P.GOWN, "#1d7f84", dict(sleeve=.5, seed=1)), (P.COAT, "#f1ede2", dict(seed=2, open_=True)), (P.GOWN, "#e08a62", dict(print_="cloth2", sleeve=0, seed=5)))): a = i * TURN / 3 + 1.9; shown(-2.0 + np.cos(a) * .56, 5.0 + np.sin(a) * .56, -a - np.pi / 2, cut, dye, y=.13, speed=(2.2, -1.8, 2.6)[i], **o)
+    # Two round stones that float over each other, with shoes and bags; the upper one turns.
+    with k.finely(.55), k.at((1.35, 0, 4.75), .6):
+        with k.finely(1.7): P.disc(k, .68, .72)
+        for q in range(6):
+            a = q * TURN / 6
+            with k.at((np.cos(a) * .46, .72, np.sin(a) * .46), -a - np.pi / 2): P.bag(k, silks[(q * 3 + 1) % 8], .24, .17) if q % 2 else pair(silks[(q + 2) % 8])
+        with k.moving(-3.0, .012):
+            with k.finely(1.5): P.disc(k, .30, 1.20, .04)
+            with k.at((0, 1.25, 0)): P.hat(k, .19, "#efe4cc", "#1d7f84")
+    # The glass that shows an outfit on him, by turns three of them, and a seat before it.
+    def light_(cut, dye, **o):
+        def one(k):
+            with k.finely(.75), k.at((0, 1.72, 0)): P.garment(k, cut, lin(dye, 1.5), "#ffe6a8", "holo", flat=1.0, bare=True, **o)
+        return one
+    with k.at((3.35, 0, 7.35), .35): P.mirror(k, .95, 2.15, .16, (light_(P.GOWN, "#7ff0e6", seed=2), light_(P.COAT, "#ffd9a0", seed=4), light_(P.TUNIC, "#c4fff4", seed=6)))
+    with k.at((3.45, 0, 5.55)): P.pouf(k, .36, .40, "#d98a66")
+    with k.at((-3.75, 0, 7.05)): P.pouf(k, .34, .40, "#1c6c70")
+    # The window: four that turn over their rings on a white step, shoes and a bag at their feet.
+    k.box((-4.25, 0, 2.12), (1.55, .30, 2.98), "pearl", PEARL, r=.02, small=False); k.box((-4.28, .30, 2.09), (1.58, .335, 3.01), "stone", PEARL, r=.01, small=False)
+    for x, turn, cut, dye, o in ((-3.35, .25, P.COAT, "#0f4552", dict(seed=3, open_=True)), (-1.95, -.1, P.GOWN, "#f4f1e8", dict(sleeve=.5, seed=7)), (-.45, .15, P.GOWN, "#8ed0c8", dict(print_="cloth3", sleeve=0, seed=4)), (.85, -.3, P.COAT, "#d9b26a", dict(seed=8, print_="cloth1"))): shown(x, 2.56, turn, cut, dye, y=.335, speed=1.6 * (1 if x < -1 else -1), beam=1.2, **o)
+    for i, x in enumerate((-2.65, -1.2, .2)):
+        with k.finely(.6), k.at((x, .335, 2.40), .2 * (-1) ** i): P.bag(k, "#e08a62", .30, .21) if i == 1 else pair(silks[(i + 1) % 8], .06)
+    # Overhead: hoops of light that float and slowly turn, and long lengths of silk from rib to rib.
+    for x, y_, z, r in ((-2.0, 3.12, 5.0, .62), (-2.0, 3.36, 5.0, .38), (1.35, 3.05, 4.75, .48), (.10, 2.86, 7.3, .40)):
+        with k.at((x, 0, z)), k.moving(0, .02): P.hoop(k, (0, y_, 0), r)
+    # (Gathered where they are held, wide and deep in the middle, so that they hang soft.)
+    def swag(x, z0, dye, q, long=2.36, wide=1.24, sag=.50):
+        b = lin(dye); fold = lambda u, v: np.sin(u * TURN * 3.5 + q * 2 + .8 * np.sin(v * 3 + q)) + .45 * np.sin(u * TURN * 6.2 + q + 1.4 * v); held = lambda v: np.sin(np.pi * np.clip(v, 0, 1)) ** .55; top = 3.98 - .20 * (abs(x) > 2)
+        for o in (0, .016): k.sheet(lambda u, v, o=o: (x + (u - .5) * wide * (.42 + .58 * held(v)) + .03 * np.sin(v * 5 + q), top - sag * np.sin(np.pi * v) ** .9 * (1 - .30 * np.abs(2 * u - 1) ** 2.2) + fold(u, v) * (.040 - .018 * held(v)) + o, z0 + long * v), 36, 16, "velvet", lambda u, v: b * (.88 + .10 * fold(u, v))[:, None], out=(0, 1 if o else -1, 0), small=bool(o))
+        for v in (.01, .99): k.tube([(x - wide * .25, top + .02, z0 + long * v), (x + wide * .25, top + .02, z0 + long * v)], .017, "gold", GOLD, 8, 1)
+    for z0 in (2.12, 7.32):
+        for q, x in enumerate((-3.0, -1.0, 1.0, 3.0)): swag(x, z0, ["#7cc6be", "#f1ede2"][q % 2], q + z0)
 
 
-def build(name): k = Clay(); SHOPS[name]["make"](k); street(k); return k
+SHOPS = dict(food=dict(make=food, counter=dict(at=(0.6, 6.75), turn=0.0), lamps=[dict(at=(-2.35, 2.62, 6.95), power=26), dict(at=(-.45, 2.58, 6.95), power=30), dict(at=(1.45, 2.64, 6.95), power=26), dict(at=(-2.55, 2.85, 4.15), power=34), dict(at=(.35, 2.78, 4.35), power=34)]),
+    clothes=dict(make=clothes, counter=dict(at=(.1, 7.05), turn=0.0), lamps=[dict(at=(-2.0, 2.95, 5.0), power=40, size=.4), dict(at=(1.35, 2.9, 4.75), power=32, size=.35), dict(at=(.10, 2.66, 7.3), power=26, size=.3), dict(at=(-1.4, 3.2, 2.5), power=24, size=.3), dict(at=(-3.3, 2.5, 9.2), power=10), dict(at=(3.5, 2.5, 9.2), power=10)]))
+
+
+SHOPS.update({name: dict(counter=None, apart=True, **one) for name, one in (*train.CARS.items(), *arms.HALLS.items(), *plate.HALL.items(), *tide.HALL.items(), *homes.HOMES.items(), *cottages.COTTAGES.items())})
+
+SHOPS.update(shops.STREET)
+
+
+def build(name):
+    k = Clay(); SHOPS[name]["make"](k)
+    if not SHOPS[name].get("apart"): street(k)
+    if len(k.moves) > 16: raise ValueError(f"{len(k.moves)} things float by themselves: insides.js has room for 16")
+    return k

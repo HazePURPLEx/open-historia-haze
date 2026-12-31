@@ -324,6 +324,8 @@ export const mergeSegmentPayloads = (payloads, { targetDate = "" } = {}) => {
   const characterUpdates = [];
   // And rivals' breakthroughs, thefts, labs and scientists (runtime/science.js), a line each.
   const scienceUpdates = [];
+  // The day an Action of his got him out of prison (runtime/space/age/prisonTold.js): the first part that says one.
+  let prisonEscape = "";
   const summaries = [];
   // Whether every segment's answer carried its record lines' field at all, even empty (review, 2026-12-10): an answer
   // cut before it, or kept from the events before a loop, says nothing of who was at work, and the apply marks nobody
@@ -356,6 +358,7 @@ export const mergeSegmentPayloads = (payloads, { targetDate = "" } = {}) => {
     characterUpdates.push(...hisRecords);
     if (payload.characterUpdates === undefined || payload.characterUpdates === null) recordsAnswered = false;
     scienceUpdates.push(...hisScience);
+    prisonEscape ||= normalizeString(payload.prisonEscape);
     for (const id of [...hisRecords, ...hisScience].map(namedAction).filter(Boolean)) filed.add(id);
     if (typeof payload.spiesOnPlayer === "string" || Array.isArray(payload.spiesOnPlayer)) {
       const named = (Array.isArray(payload.spiesOnPlayer) ? payload.spiesOnPlayer : String(payload.spiesOnPlayer).split(/[,\n;]/))
@@ -394,6 +397,7 @@ export const mergeSegmentPayloads = (payloads, { targetDate = "" } = {}) => {
     characterUpdates,
     recordsAnswered,
     scienceUpdates,
+    ...(prisonEscape ? { prisonEscape } : {}),
     summary: summaries.join("\n\n"),
   };
 };

@@ -75,6 +75,8 @@ Programs are what a Windows computer spends most of its loading on. All made wor
 
 `land.js` sums up height and colour for any place, `towns.js` lays out towns, `spread.js` says what stands where, `tile.js` cuts the land into squares. All of that is pure and runs in three workers (`landWorker.js`, `asked.js`). `kit.js` makes every shape once for a world, in three finenesses. `look.js` has the few materials. `scene.js` puts it together: small squares near him and large ones far off, which change into each other without a jump; things fade between their three nets. `stops.js` says what he bumps into. `scene.js` gives the same as `walk/scene.js`, so the game's walker and people can be used in it.
 
+Everything that stands on a world is drawn out of one heap (`heap.js`), so a new shape costs no piece of its own: only its triangles count. A sheet of water may say `water: [x0, z0, x1, z1]`, the part of it that is really water; when none of that is in view, its mirror isn't drawn.
+
 ## A huge city
 
 - Towers are thrown square by square of 512 m, in the workers. Their feet, their districts and the hills of the skyline are pure sums of a place, so nothing has to be stored.
@@ -82,7 +84,24 @@ Programs are what a Windows computer spends most of its loading on. All made wor
 - Storeys are drawn, not built: `OF.hull` puts windows in rows 4.4 m high on any wall, however tall it is, and lights them with `lamps`. `OF.light` is light itself.
 - Lanes are a function of time alone: nothing is carried from one picture to the next. Things grow out of nothing at both ends of a lane, so let lanes begin and end far off or inside something.
 - Under the sea: `under`, lanes below the water, and a low `drink`, so that one sees 40 m down.
-- Not there yet: what stops whoever walks in it (`block` in the kit works for single shapes, ways have no rails), and lists of places for the people in the streets.
+- What stops whoever walks in it is said with each shape in the kit (its fourth value) and summed in `stops.js`; `places` in the description are where people sit, stand, talk or look out.
+- What comes next, and what is only half done: [made-worlds-next.md](made-worlds-next.md).
+
+## The Liss' city: the measure for all others
+
+`worlds/liss-city.js` puts it up; the shapes are in `kitLiss.js` (skyline, squares, council), `kitCanal.js` (the canal street) and `kitSpires.js` (towers by the canal, their halls, lanterns, the council's gate).
+
+**Day and night.** `createMade({ hour: "day" | "night" })`. The description's `night` says only what is otherwise at night. `lights` are lamps, `[x, height, z, colour, how strong, how long along z]`; `gleam.js` lays them into one picture of the ground, so a hundred more cost nothing while drawing. By day `mfDay` takes the blue out of the shade and lets glass mirror more.
+
+**Three settings.** `made.graphics("low" | "medium" | "maximum")`. They change only the look, never people, places or what one can do. `made.effect(name, false)` leaves out one effect, to measure it. On an RTX 3070 maximum must stay above 90 pictures a second, also with the crowd, in shops and in the club.
+
+**Surfaces.** `OF.hull` draws windows: its second skin value is 0 for a white wall with glass where it opens, 1 for glass all over, 2 for a closed wall, 3 for clear glass, 4 for floors that flow in waves. `OF.glass` with skin `[metres across, 12]` is falling water that moves. `OF.metal` stays gold under any sky. `OF.light` is a line or a ball of light: make each line one flat strip or bar, then it stays whole from any distance.
+
+**What keeps a tower from looking like an office block:** floors that swell or flow, gardens open to the air between two parts, white ribs with a golden edge from the ground past the roof, a top of its own, and a hall with gates where it meets the street.
+
+**No flicker.** Whatever is finer than a point of the screen must fade into its own mean: use `lines()` in `fine.js` for patterns, never let a glowing line get thinner than a point (it gets dimmer instead), and round any number that is drawn by lot after it came through a varying.
+
+**Ships and trains.** `node scripts/space-age/made-worlds/lanes.mjs` follows every lane and lists what is run through. Run it whenever a building or a lane moves; it must say 0.
 
 Traps:
 
