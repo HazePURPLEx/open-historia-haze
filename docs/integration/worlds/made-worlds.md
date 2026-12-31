@@ -109,6 +109,18 @@ Traps:
 - People keep their own materials and need the renderer's tone mapping; the world's materials have theirs built in.
 - The look from high up ends at about 8 km in haze. The planet seen from space is still drawn by `fly/planet.js`; the two aren't joined yet.
 
+## The time of day
+
+`hours.js` turns the three hours a description knows (day, `dusk`, `night`) into light for every moment. Day, dusk (18.6), dawn (6.35) and night (from 20.8) look exactly as they are described; between them everything passes over smoothly, with a golden hour before dusk.
+
+- `createMade({ time })` or `made.time = 17.5` (0 to 24) sets it, as often as one likes. `made.time` is null where the light stays: a world without a night, one whose sky holds real bodies (`sky.heavens`), the dusk street's own page (`street`).
+- `createCityWalk({ moves: true, clock })` lets the light follow the city's clock. In the game that is the game's own clock (`Live/clock.js`, `hourExactly()`). There is one number for its speed, `DAY_MS.slow` in `Live/liveClock.js`: a day in 24 minutes, one second a minute. A page without the game uses `doings/ownClock.js`, which takes the same number.
+- **One light.** The sun hands over to the moon at a moment when neither casts a shadow. Never let the light turn while its shadows are seen; `hours.test.js` finds that, and any number that jumps.
+- **Lamps come on one by one.** `mfOn` holds how many burn (0 to 1) and how brightly each. A shader asks `mfWave(xz)` in the streets, so that a lamp and its light on the ground come together, or `mfTurn(n)` for a room or a thing. Never write `lamps > .5`: that is a jump.
+- **Nothing is made on the way.** All skies stand ready over one another; shadows, far shade and mirrors are taken anew in steps too small to see.
+- A new number shared by the shaders needs its line in `hours.js`; the test names a forgotten one.
+- `node scripts/space-age/made-worlds/day.mjs <folder> <view.json> <from> <to> <many>` draws a row or a film between two hours and says what it cost.
+
 ## Many worlds at once
 
 The game's ordinary planets come in kinds (`open/ordinary.js`), and each planet's own name throws its details. So one description per kind is enough for all of them: the planet's name gives the `seed`. Only homes of peoples and themed worlds need a description of their own.

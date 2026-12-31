@@ -81,6 +81,12 @@ At maximum, 1920 x 1080, each at the heaviest of the places one goes to there. "
 - `parts.mjs` counts at a player's size now, without drawing: how plain a part is depends on how many points high the picture is. A small picture says too little.
 - Still the most in the city: bodies close by (up to 0.9 million triangles in the market), the farthest towers (`blade`, `stack`, about 0.7).
 
+## Done: a clock in the cities
+
+The light goes with the time of day in the city, on all islands and on the crossing (see "The time of day" in made-worlds.md). Counted in the city with 500 people at 1920 x 1080: usually as before (4.5 million triangles), on average 1.8 % more, in one picture of twenty up to 6.5 million, when shadows are thrown anew (as also while walking). Played through half a day in the built page: no programme, shape or picture is made on the way. Not measured on a real graphics card.
+
+Left: worlds whose sky holds real bodies (they need the true turning of that body), the dusk street's page, whose light is worked out for one hour, and the pages of the planet and of Ismere, which still ask for day, dusk or night. Opening hours, keepers and the crowd belong to the city's life (city-life.md).
+
 ## Next, in this order
 1. The owner's measurement on the real card, at maximum, in a shoot-out (120 wanted, never under 90). If the card is the limit: finding 10.
 2. The crowd's result, when it comes. The farthest step of the people can be left out of the water: `userData.dry = true` on its mesh.
