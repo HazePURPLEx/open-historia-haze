@@ -86,9 +86,12 @@ def wood(a="#5a3a22", b="#8a5f3a", along=0, scale=1., dark="#26170c"):
     c = s.mix(s.step(grain, .30, .70), a, b); c = s.mix(s.sum("MULTIPLY", pore, .55), c, dark); c = s.mix(s.sum("MULTIPLY", w, .45), c, s.mix(.5, b, "#cbb08a")); c = s.mix(s.sum("MULTIPLY", d, .7), c, dark); return s.done(c, s.between(grain, .52, .74), 0., s.sum("SUBTRACT", s.sum("MULTIPLY", grain, .5), pore), .05)
 
 
+def _paler(h, k=1.22): return "#" + "".join(f"{min(255, int(int(h[i:i + 2], 16) * k + 5)):02x}" for i in (1, 3, 5))
+
+
 def cloth(a, b=None, scale=9., rough=.88, sheen=0.):
     """Woven: fine threads crossing. `sheen`: silk."""
-    s = Stuff("cloth"); t = s.sum("MULTIPLY", s.noise(scale, 2, .5, stretch=(1, .06, 1)), s.noise(scale, 2, .5, stretch=(.06, 1, 1))); d = s.step(s.hollow(1.2), .2, .8); c = s.mix(s.step(s.noise(.7, 4), .3, .7), a, b or a); c = s.mix(s.sum("MULTIPLY", s.step(t, .18, .34), .25), c, "#ffffff"); c = s.mix(s.sum("MULTIPLY", d, .55), c, "#100d0b"); return s.done(c, s.between(sheen, rough, .30), 0., t, .03)
+    s = Stuff("cloth"); t = s.sum("MULTIPLY", s.noise(scale, 2, .5, stretch=(1, .06, 1)), s.noise(scale, 2, .5, stretch=(.06, 1, 1))); d = s.step(s.hollow(1.2), .2, .8); c = s.mix(s.step(s.noise(.7, 4), .3, .7), a, b or a); c = s.mix(s.sum("MULTIPLY", s.step(t, .20, .42), .45), c, _paler(b or a)); c = s.mix(s.sum("MULTIPLY", d, .55), c, "#100d0b"); return s.done(c, s.between(sheen, rough, .30), 0., t, .03)
 
 
 def sacking(a="#a58d63", b="#c0a97e"):
@@ -117,7 +120,7 @@ def rock(a, b, dark=None, rough=.82, scale=1.):
 
 
 def crystal(a, b, rough=.10):
-    s = Stuff("crystal"); n = s.noise(1.2, 5, .55, bent=1.5); f = s.sum("SUBTRACT", 1., s.step(s.cells(.7, "Distance", "DISTANCE_TO_EDGE"), 0., .05)); c = s.mix(s.step(n, .3, .7), a, b); c = s.mix(s.sum("MULTIPLY", f, .35), c, "#ffffff"); c = s.mix(s.sum("MULTIPLY", s.step(s.edge(.08), .02, .15), .6), c, "#ffffff"); return s.done(c, s.between(f, rough, .3), 0., n, .015)
+    s = Stuff("crystal"); n = s.noise(1.2, 5, .55, bent=1.5); f = s.sum("SUBTRACT", 1., s.step(s.cells(.7, "Distance", "DISTANCE_TO_EDGE"), 0., .05)); c = s.mix(s.step(n, .3, .7), a, b); c = s.mix(s.sum("MULTIPLY", f, .16), c, "#ffffff"); c = s.mix(s.sum("MULTIPLY", s.step(s.edge(.08), .02, .15), .35), c, "#ffffff"); return s.done(c, s.between(f, rough, .3), 0., n, .015)
 
 
 def shell(a="#e4d6bd", b="#b98e6a", c_="#f3e9d9", rough=.34, ridges=2.2):

@@ -338,8 +338,9 @@ def ear_comb():
 
 
 def low_tide_veil():
-    t = Thing("low-tide-veil"); c = cloth("#6f7a7e", "#9aa4a6", 9, .55, .5); folded(t, 22, 16, 3.4, c, 5, 2); si = silver(); L = lambda x, y: 3.3 + .25 * math.sin(x * .7 + y * .4) + .18 * math.sin(y * 1.1); drape(t, 13, 20, c, lambda x, y: (L(x, y) if y > -8.6 else max(.1, 3.3 - (-8.6 - y) * 2.6)), 3, .10); t.tube([(x, -8.2, 3.75 + .1 * math.sin(x)) for x in np.linspace(-6, 6, 30)], .12, si, 6)
-    for k in range(7): t.ball((-5.4 + k * 1.8, -8.9, 3.4), .26, si, many=10)
+    t = Thing("low-tide-veil"); c = cloth("#6f7a7e", "#9aa4a6", 9, .55, .5); si = silver(); ring(t, 4.6, .16, si, (0, 0, 6.6), many=48, sides=8)
+    L = [[((4.6 + 3.6 * u ** 1.6 + (.25 + 1.5 * u) * math.sin(9 * a + 2 * u) * .5 + .5 * u * math.sin(4 * a)) * math.cos(a), (4.6 + 3.6 * u ** 1.6 + (.25 + 1.5 * u) * math.sin(9 * a + 2 * u) * .5) * math.sin(a), max(.1, 6.6 - 6.4 * u ** .8)) for a in np.arange(120) / 120 * TAU] for u in np.linspace(0, 1, 18)]; t.sheet(L, c, round_v=True, smooth=85); t.sheet([[(x * .985, y * .985, z) for x, y, z in r] for r in L], c, round_v=True, smooth=85, flip=True)
+    for k in range(12): a = TAU * k / 12; t.ball((4.6 * math.cos(a), 4.6 * math.sin(a), 6.9), .22, nacre(), "pearl", 12)
     t.held = ("palm",); return t
 
 

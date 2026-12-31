@@ -57,10 +57,10 @@ class Stuff:
 
     def between(self, f, a, b): return self.sum("ADD", self.sum("MULTIPLY", a, self.sum("SUBTRACT", 1., f)), self.sum("MULTIPLY", b, f))
 
-    def hollow(self, far): n = self.new("ShaderNodeAmbientOcclusion", samples=16, only_local=True); n.inputs["Distance"].default_value = far; return self.sum("SUBTRACT", 1., n.outputs["AO"])   # 1 deep in a corner
+    def hollow(self, far): n = self.new("ShaderNodeAmbientOcclusion", samples=6, only_local=True); n.inputs["Distance"].default_value = far; return self.sum("SUBTRACT", 1., n.outputs["AO"])   # 1 deep in a corner
 
     def edge(self, r=.06):   # 1 on an edge: how far a rounded normal lies from the true one
-        b = self.new("ShaderNodeBevel", samples=8); b.inputs["Radius"].default_value = r; g = self.new("ShaderNodeNewGeometry"); d = self.new("ShaderNodeVectorMath", operation="DOT_PRODUCT"); self.put(d.inputs[0], b.outputs[0]); self.put(d.inputs[1], g.outputs["Normal"]); return self.sum("SUBTRACT", 1., d.outputs["Value"], clamp=True)
+        b = self.new("ShaderNodeBevel", samples=4); b.inputs["Radius"].default_value = r; g = self.new("ShaderNodeNewGeometry"); d = self.new("ShaderNodeVectorMath", operation="DOT_PRODUCT"); self.put(d.inputs[0], b.outputs[0]); self.put(d.inputs[1], g.outputs["Normal"]); return self.sum("SUBTRACT", 1., d.outputs["Value"], clamp=True)
 
     def up(self): g = self.new("ShaderNodeNewGeometry"); s = self.new("ShaderNodeSeparateXYZ"); self.put(s.inputs[0], g.outputs["Normal"]); return s.outputs[2]
 
@@ -117,7 +117,7 @@ class Thing:
         o = bpy.data.objects.new("plate", cu); bpy.context.collection.objects.link(o); me = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); bpy.data.objects.remove(o); pts = [tuple(v.co) for v in me.vertices]; f = [tuple(p.vertices) for p in me.polygons]; bpy.data.meshes.remove(me); return self.add(pts, f, stuff, skin, smooth)
 
     def ball(self, at, r, stuff, skin="solid", many=24, squash=(1, 1, 1)):
-        L = [[(at[0] + r * squash[0] * math.sin(t) * math.cos(a), at[1] + r * squash[1] * math.sin(t) * math.sin(a), at[2] - r * squash[2] * math.cos(t)) for a in np.arange(many) / many * TAU] for t in np.linspace(.03, math.pi - .03, many // 2)]
+        L = [[(at[0] + r * squash[0] * math.sin(t) * math.cos(a), at[1] + r * squash[1] * math.sin(t) * math.sin(a), at[2] - r * squash[2] * math.cos(t)) for a in np.arange(many) / many * TAU] for t in np.linspace(.004, math.pi - .004, many // 2)]
         return self.sheet(L, stuff, skin, round_v=True)
 
     def melted(self, make, grain, soft=6, faces=None, stuff=None):
@@ -158,7 +158,7 @@ def start():
     Stuff.ALL.clear();     bpy.ops.wm.read_factory_settings(use_empty=True); s = bpy.context.scene; s.render.engine = "CYCLES"; s.cycles.device = "CPU"; s.cycles.use_denoising = False; return s
 
 
-def finish(thing, out, size=1024, samples=24, most=30000, far=.09):
+def finish(thing, out, size=1024, samples=24, most=30000, far=.09, quality=88):
     """Joins the parts of each skin, takes away what is more than `most` triangles, unwraps all of them onto one sheet, bakes, and writes <name>.glb. `far`: how many of its triangles are left from further off."""
     import os
     scene = bpy.context.scene; made = {}
@@ -179,13 +179,15 @@ def finish(thing, out, size=1024, samples=24, most=30000, far=.09):
     for o in baked: o.data.uv_layers.new(name="UVMap"); o.select_set(True)
     bpy.context.view_layer.objects.active = baked[0]; bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_all(action="SELECT"); bpy.ops.uv.smart_project(angle_limit=math.radians(62), island_margin=.003, area_weight=.2, scale_to_bounds=False); bpy.ops.uv.select_all(action="SELECT"); bpy.ops.uv.average_islands_scale(); bpy.ops.uv.pack_islands(margin=.004, rotate=True); bpy.ops.object.mode_set(mode="OBJECT")
     stuffs = [Stuff.ALL[m.name] for m in {m for o in baked for m in o.data.materials}]; pictures = {}
-    for what in ("color", "rough", "metal", "normal", "shade"):
+    for what in ("color", "how", "normal", "shade"):
         im = bpy.data.images.new(what, size, size, float_buffer=what != "color"); im.colorspace_settings.name = "sRGB" if what == "color" else "Non-Color"; pictures[what] = im
         for s in stuffs:
             t = s.t
             for n in [n for n in t.nodes if n.name.startswith("out")]: t.nodes.remove(n)
             tex = t.nodes.new("ShaderNodeTexImage"); tex.name = "out-image"; tex.image = im; o_ = t.nodes.new("ShaderNodeOutputMaterial"); o_.name = "out-put"
-            if what in ("color", "rough", "metal"):
+            if what == "how":   # (how rough in red, how much metal in green)
+                e = t.nodes.new("ShaderNodeEmission"); e.name = "out-e"; b = t.nodes.new("ShaderNodeCombineColor"); b.name = "out-c"; s.put(b.inputs[0], s.rough); s.put(b.inputs[1], s.metal); t.links.new(b.outputs[0], e.inputs[0]); t.links.new(e.outputs[0], o_.inputs[0])
+            elif what == "color":
                 e = t.nodes.new("ShaderNodeEmission"); e.name = "out-e"; v = getattr(s, what)
                 if isinstance(v, str): v = lin(v)
                 if isinstance(v, (int, float)): v = (v, v, v, 1)
@@ -194,7 +196,7 @@ def finish(thing, out, size=1024, samples=24, most=30000, far=.09):
                 p = t.nodes.new("ShaderNodeBsdfDiffuse"); p.name = "out-p"; t.links.new(p.outputs[0], o_.inputs[0])
                 if what == "normal" and s.high is not None: b = t.nodes.new("ShaderNodeBump"); b.name = "out-b"; b.inputs["Strength"].default_value = 1; b.inputs["Distance"].default_value = s.deep; s.put(b.inputs["Height"], s.high); t.links.new(b.outputs[0], p.inputs["Normal"])
             t.nodes.active = tex
-        scene.cycles.samples = samples if what != "shade" else samples * 3; scene.render.bake.margin = 8
+        scene.cycles.samples = samples if what != "shade" else samples * 2; scene.render.bake.margin = 8
         if what == "shade" and scene.world is None: scene.world = bpy.data.worlds.new("w"); scene.world.light_settings.distance = 6
         for n, o in enumerate(baked):
             bpy.ops.object.select_all(action="DESELECT"); o.select_set(True); bpy.context.view_layer.objects.active = o
@@ -203,7 +205,7 @@ def finish(thing, out, size=1024, samples=24, most=30000, far=.09):
             bpy.ops.object.bake(type={"normal": "NORMAL", "shade": "AO"}.get(what, "EMIT"), use_clear=n == 0)
         print(thing.name, what, flush=True)
     get = lambda k: np.array(pictures[k].pixels[:], np.float32).reshape(size, size, 4)
-    orm = np.ones((size, size, 4), np.float32); orm[..., 0] = get("shade")[..., 0]; orm[..., 1] = np.clip(get("rough")[..., 0], .04, 1); orm[..., 2] = get("metal")[..., 0]
+    orm = np.ones((size, size, 4), np.float32); orm[..., 0] = get("shade")[..., 0]; how = get("how"); orm[..., 1] = np.clip(how[..., 0], .04, 1); orm[..., 2] = how[..., 1]
     im = bpy.data.images.new("orm", size, size, float_buffer=False); im.colorspace_settings.name = "Non-Color"; im.pixels = orm.ravel(); os.makedirs(out, exist_ok=True)
     for k, i in (("color", pictures["color"]), ("orm", im), ("normal", pictures["normal"])): i.filepath_raw = os.path.join(out, f"{thing.name}-{k}.png"); i.file_format = "PNG"; i.save(); i.source = "FILE"
     for skin, o in whole.items():
@@ -221,5 +223,5 @@ def finish(thing, out, size=1024, samples=24, most=30000, far=.09):
     bpy.ops.object.select_all(action="DESELECT")
     for o in whole.values(): o.hide_render = False; o.scale = (.01,) * 3; o.select_set(True)
     bpy.context.view_layer.objects.active = next(iter(whole.values())); bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
-    file = os.path.join(out, f"{thing.name}.glb"); bpy.ops.export_scene.gltf(filepath=file, export_format="GLB", use_selection=True, export_image_format="WEBP", export_image_quality=88, export_tangents=False, export_yup=True)
+    file = os.path.join(out, f"{thing.name}.glb"); bpy.ops.export_scene.gltf(filepath=file, export_format="GLB", use_selection=True, export_image_format="WEBP", export_image_quality=quality, export_tangents=False, export_yup=True)
     count = lambda far: sum(len(f.vertices) - 2 for k, o in whole.items() if k.endswith("-far") == far for f in o.data.polygons); import json; json.dump(dict(glow=thing.glow, glass=thing.glass, held=thing.held), open(os.path.join(out, f"{thing.name}.json"), "w")); print(thing.name, "triangles", count(False), "far", count(True), "KB", os.path.getsize(file) // 1024, flush=True)
