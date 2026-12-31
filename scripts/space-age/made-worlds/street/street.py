@@ -69,7 +69,7 @@ def shop(n, at, turn, sort, k=1., seed=0, wide=2.35, high=3.55, plants=1., brigh
     if alone:
         # (Its back: the outside of a scallop, folded and grown band over band, with coral settled on it, warm light along its foot.)
         fold = lambda s, v: (.055 * np.abs(np.sin(s * np.pi * 20)) ** .7 + .050 * grew(v, 7)) * np.sin(np.pi * np.clip(v * .9 + .1, 0, 1)) ** .5
-        lie = lambda s, v: (arch(s, wb + .10, hb + .10)[0] * np.cos(v * np.pi / 2) ** .8, back - .03 + .85 * np.sin(v * np.pi / 2) + fold(s, v), arch(s, wb + .10, hb + .10)[1] * np.cos(v * np.pi / 2) ** .8); n.sheet(lambda s, v: lie(s, v * .995), 160, 56, lambda s, v: tuple(c * (.58 + .42 * np.abs(np.sin(s * np.pi * 20)) ** .6) * (.66 + .34 * grew(v, 7)) for c in hue("#fbf4ec", "#f3dccf", "#dfeee8", "#f6e2d6", "#e9b7a4")(v)), PEARL, False, .2, glow=lambda s, v: tuple(c * .20 * np.exp(-lie(s, v)[2] / .35) for c in SOFT)); t = np.linspace(0, .97, 14)
+        lie = lambda s, v: (arch(s, wb + .10, hb + .10)[0] * np.cos(v * np.pi / 2) ** .8, back - .03 + .85 * np.sin(v * np.pi / 2) + fold(s, v), arch(s, wb + .10, hb + .10)[1] * np.cos(v * np.pi / 2) ** .8); n.sheet(lambda s, v: lie(s, v * .995), 160, 56, lambda s, v: tuple(c * (.58 + .42 * np.abs(np.sin(s * np.pi * 20)) ** .6) * (.66 + .34 * grew(v, 7)) for c in hue("#fbf4ec", "#f3dccf", "#dfeee8", "#f6e2d6", "#e9b7a4")(v)), PEARL, False, .36, glow=lambda s, v: tuple(c * .20 * np.exp(-lie(s, v)[2] / .35) for c in SOFT)); t = np.linspace(0, .97, 14)
         for s in np.linspace(.08, .92, 9): w = np.linspace(0, .97, 43); s = np.round(s * 20) / 20; n.tube(np.stack(lie(np.full(43, s), w), -1) + [0, .030, 0], .016, 7, MILK, PEARL, .15)
         for s, v, many in ((.10, .34, 5), (.17, .20, 4), (.90, .30, 5), (.80, .14, 3), (.46, .10, 3)):
             p = np.array(lie(s, v)); out = unit(p - [0, back - .4, high * .3])
@@ -138,7 +138,7 @@ def shoal(n, at, long, wide, trees, turn=0.):
 
 GROUNDS = [(-7.5, OPEN + .05, -9., LONG, 240, 1700), (16.4, 44., 18., 70., 480, 900)]   # the floors that game and light have as a picture each
 KIT = {}
-def game(n, name, at=(0, 0, 0), turn=0., keep=None):
+def game(n, name, at=(0, 0, 0), turn=0., keep=None, dark=False):
     """A shape of the game's own kits (fromGame.mjs), its x and z as here x and -y."""
     if not KIT:
         import json, os, subprocess, tempfile
@@ -147,17 +147,20 @@ def game(n, name, at=(0, 0, 0), turn=0., keep=None):
     if name == "dome": U, V = q["U"], q["V"]; p = v("p").reshape(V + 1, U + 1, 3); d = np.cross(np.gradient(p, axis=1), np.gradient(p, axis=0)); i = np.arange((U + 1) * (V + 1)).reshape(V + 1, U + 1); a, b, c, e = i[:-1, :-1].ravel(), i[:-1, 1:].ravel(), i[1:, :-1].ravel(), i[1:, 1:].ravel(); n.add(p.reshape(-1, 3), d.reshape(-1, 3), np.concatenate([np.stack([a, b, e], 1), np.stack([a, e, c], 1)]), lin("#c8f2ee"), GLASS, .03); n.pop(); return
     p, d, dye, kind, t = v("p"), v("n"), np.array(q["dye"], float).reshape(-1, 3), np.array(q["kind"]), np.array(q["t"], int).reshape(-1, 3)
     for k in np.unique(kind):   # (OF.… of made/net.js: 11 and 2 shine, 15 is metal, 4 and 17 are pearl; its metal is pearl here too, and what is lit from within glows warm.)
-        w = (kind[t[:, 0]] == k) & (True if keep is None else keep(p)[t].all(1)); own, i = np.unique(t[w], return_inverse=True); c = dye[own]; shines = k in (2, 11); n.add(p[own], d[own], i.reshape(-1, 3), c if k != 15 else np.tile(lin("#f0c9b6"), (len(own), 1)), GLOW if shines else PEARL, .16, glow=c * (1.7 if k == 11 else 2.2) if shines else c * AMBER * .55 if k == 17 else None)
+        w = (kind[t[:, 0]] == k) & (True if keep is None else keep(p)[t].all(1)); own, i = np.unique(t[w], return_inverse=True); c = dye[own]; shines = k in (2, 11)
+        if shines and dark: continue
+        n.add(p[own], d[own], i.reshape(-1, 3), c if k != 15 else np.tile(lin("#f0c9b6"), (len(own), 1)), GLOW if shines else PEARL, .16, glow=c * (1.7 if k == 11 else 2.2) if shines else c * AMBER * .55 if k == 17 else None)
     n.pop()
 
 
 def landing(n, at, turn):
     """The landing of the boats (kitBoats.js) with a floor grown in rings, lit lines in it, and a bud of light at both ends."""
-    n.push(at, turn); game(n, "landing", keep=lambda p: (p[:, 2] < .03) & (np.abs(p[:, 2] - .004) > 1e-3)); H, D, C = 6.2, 3.3, np.array([0, -1.6]); x = np.linspace(-H, H, 241); k = np.maximum(0, (np.abs(x) - H + 1.4) / 1.4); front = np.stack([x, -mix(-D + 1.15 * np.exp(-(x / 3.4) ** 4) + .25 * (np.abs(x) / H) ** 2, 0, k ** 2.2) - .03], -1); a = np.arctan2(front[:, 0] - C[0], front[:, 1] - C[1]); o = np.argsort(a); a, far = a[o], np.hypot(*(front - C).T)[o]; to = lambda u: mix(a[0], a[-1], u); R = lambda w: np.interp(w, a, far); wall = lambda w: (C[1] * -1 - .36) / np.maximum(np.cos(w), .05); inn = lambda w: np.minimum(wall(w), R(w) - .02)
+    n.push(at, turn); game(n, "landing", keep=lambda p: (p[:, 2] < .03) & (np.abs(p[:, 2] - .004) > 1e-3), dark=True); H, D, C = 6.2, 3.3, np.array([0, -1.6]); x = np.linspace(-H, H, 241); k = np.maximum(0, (np.abs(x) - H + 1.4) / 1.4); front = np.stack([x, -mix(-D + 1.15 * np.exp(-(x / 3.4) ** 4) + .25 * (np.abs(x) / H) ** 2, 0, k ** 2.2) - .03], -1); a = np.arctan2(front[:, 0] - C[0], front[:, 1] - C[1]); o = np.argsort(a); a, far = a[o], np.hypot(*(front - C).T)[o]; to = lambda u: mix(a[0], a[-1], u); R = lambda w: np.interp(w, a, far); wall = lambda w: (C[1] * -1 - .36) / np.maximum(np.cos(w), .05); inn = lambda w: np.minimum(wall(w), R(w) - .02)
     # (Its floor: grown in rings round one spot by the wall, three of them lit.)
     def lie(u, v): w = to(u); q = mix(inn(w), R(w), v); return C[0] + np.sin(w) * q, C[1] + np.cos(w) * q, .008 + .010 * grew(q / 6.6, 14), q
-    n.sheet(lambda u, v: lie(u, v)[:3], 120, 84, lambda u, v: tuple(k * (.70 + .30 * grew(lie(u, v)[3] / 6.6, 14)) for k in hue("#f0d2c4", "#f8ece2", "#e3f1eb", "#fbf4ec", "#f3dccf")(np.clip(lie(u, v)[3] / 6.6, 0, 1))), PEARL, False, .16)
-    for g in (5, 7, 9): q = 6.6 * g / 14 - .02; w = np.linspace(a[0], a[-1], 160); some = (q > inn(w) + .02) & (q < R(w) - .10); n.tube(np.stack([C[0] + np.sin(w) * q, C[1] + np.cos(w) * q, np.full(160, .020)], -1)[some], .009, 5, TEAL, GLOW, glow=TEAL * 1.5)
+    n.sheet(lambda u, v: lie(u, v)[:3], 120, 84, lambda u, v: tuple(k * (.70 + .30 * grew(lie(u, v)[3] / 6.6, 14)) for k in hue("#f0d2c4", "#f8ece2", "#e3f1eb", "#fbf4ec", "#f3dccf")(np.clip(lie(u, v)[3] / 6.6, 0, 1))), PEARL, False, .30)
+    n.tube(np.c_[front + [0, .012], np.full(len(front), .004)], .020, 7, TEAL, GLOW, glow=TEAL * 1.7)
+    for g in (5, 7, 9): q = 6.6 * g / 14 - .02; w = np.linspace(a[0], a[-1], 160); some = (q > inn(w) + .02) & (q < R(w) - .10); line = np.stack([C[0] + np.sin(w) * q, C[1] + np.cos(w) * q, np.full(160, .020)], -1); [n.tube(line[c], .009, 5, TEAL, GLOW, glow=TEAL * 1.5) for c in np.split(np.arange(160), np.flatnonzero(np.diff(some.astype(int))) + 1) if some[c[0]] and len(c) > 3]
     for s in (-1, 1): n.push((s * 4.35, 2.45, 0)); bud(n); n.pop()
     n.pop()
 
