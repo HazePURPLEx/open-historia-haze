@@ -103,8 +103,8 @@ else if(kind!=3.&&kind!=5.&&kind!=8.){vec3 s=sheen(N,look,of_==15.?vec3(.92):F0_
 // (Gold stays gold: under a teal sky it would else mirror nothing but dark green.)
 if(of_==15.)s=(mix(s,vec3(dot(s,vec3(.3,.5,.2))),.78)+mix(.10,.035,lamps))*F0_*1.1;float t=1.-edge;outgoingLight+=s*(kind==4.&&of_!=15.?mix(vec3(1.),vec3(1.05,.97,.93)+.12*cos(6.2832*(t*1.3+vStuff.z*.7+vec3(0.,.33,.67))),.65):vec3(1.));
 // (Polished paving mirrors the lamps too: where the look would go up to them, there the picture of all lamps' light is asked, and what is bright in it counts for more: a streak, not a fog.)
-if(of_==14.&&mfWarm.x>1.01){float b_=max(0.,outgoingLight.b-max(outgoingLight.r,outgoingLight.g));outgoingLight+=vec3(.42,.20,-.62)*b_;} // (At dusk the sky would dye it all blue: the stone stays stone. Turquoise light stays as it is.)
-if(of_==14.&&lamps>.5&&N.y>.8&&mfPoolAt.z>0.){vec3 r_=reflect(look,N);vec2 up_=r_.xz/max(r_.y,.07);vec3 g_=texture2D(mfPool,(vAt.xz+up_*3.3-mfPoolAt.xy)*mfPoolAt.zw).rgb*.65+texture2D(mfPool,(vAt.xz+up_*4.4-mfPoolAt.xy)*mfPoolAt.zw).rgb*.35;outgoingLight+=g_*mfWarm*smoothstep(.5,4.5,dot(g_,vec3(.3,.55,.15)))*(.05+.75*pow(1.-clamp(-dot(look,N),0.,1.),4.))*smoothstep(170.,60.,off)*.55;}}`;
+if(of_==14.&&mfWarm.x>1.01){float b_=max(0.,outgoingLight.b-max(outgoingLight.r,outgoingLight.g));outgoingLight=outgoingLight*.80+vec3(.26,.20,-.50)*b_;} // (At dusk the sky would dye it all blue: the stone stays stone. Turquoise light stays as it is.)
+if(of_==14.&&lamps>.5&&N.y>.8&&mfPoolAt.z>0.){vec3 r_=reflect(look,N);vec2 up_=r_.xz/max(r_.y,.07);vec3 g_=texture2D(mfPool,(vAt.xz+up_*3.3-mfPoolAt.xy)*mfPoolAt.zw).rgb*.65+texture2D(mfPool,(vAt.xz+up_*4.4-mfPoolAt.xy)*mfPoolAt.zw).rgb*.35;outgoingLight+=g_*mfWarm*smoothstep(1.2,6.5,dot(g_,vec3(.3,.55,.15)))*(.05+.75*pow(1.-clamp(-dot(look,N),0.,1.),4.))*smoothstep(170.,60.,off)*.50;}}`;
 
 /** What far.js draws the whole city with, for reflections: as plain as it can be. `own`: its heap's uniforms (heap.js). */
 export const farLook = (all, { set, turned, put, air }, own) => new ShaderMaterial({
