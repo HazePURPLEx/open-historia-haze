@@ -53,6 +53,24 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // runtime/space/age/theirSpace.js; Game/Space/galaxy/RegionCard.jsx, stars/SendHere.jsx
+  {
+    id: "2026-12-their-space-stays-theirs",
+    kind: "minor",
+    date: "2026-12-31",
+    banners: [
+      {
+        title: "Another people's space is closed",
+        items: [
+          "No colony can be founded on any world in the space of another people, not only on their home worlds. On the galaxy map it is every region in their colour.",
+          "Your people don't fill such a region either, by a door, by spreading or by the Long Bridge. They go round it.",
+          "A people you haven't met has its space too. Where you can't settle, one line says why.",
+          "The Carina Nebula lies in Hurn space, and it can't be won from them yet.",
+          "The Sun's region and every star near the Earth stay free. The regions and colonies you have already stay yours.",
+        ],
+      },
+    ],
+  },
   // GameUI/choose/ChooseYou.jsx, runtime/chooseYou.js
   {
     id: "2026-12-who-are-you",
