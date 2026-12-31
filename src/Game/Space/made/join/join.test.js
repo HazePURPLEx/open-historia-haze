@@ -88,7 +88,7 @@ test("where nobody lives he is led to ground with a low sun, at every hour, and 
 test("a city lies under its own people's station at their home, and nowhere else; it has all that CityWalk takes", async () => {
   const at = { id: "race-celestial-ring", owner: "other:liss", place: "p:r165-3:3" }, city = cityUnder(at, true);
   assert.equal(city.name, "The city of the Liss"); assert.equal(cityUnder(at, false), null); assert.equal(cityUnder({ ...at, place: "earth" }, true), null); assert.equal(cityUnder({ ...at, owner: "you" }, true), null); assert.equal(cityUnder(null, true), null);
-  const got = await city.load(); assert.ok(got.city.say && got.city.doings.length && got.city.rooms.length); assert.equal(typeof got.crowd, "function"); assert.equal(typeof await got.dressed(), "function"); assert.equal(lightAt(5.9), "night"); assert.equal(lightAt(6), "day"); assert.equal(lightAt(18), "night");
+  const got = await city.load(); assert.ok(got.city.say && got.city.doings.length && got.city.rooms.length); assert.equal(typeof got.crowd, "function"); assert.equal(typeof await got.dressed(), "function"); assert.equal(lightAt(5.9), "night"); assert.equal(lightAt(6), "day"); assert.equal(lightAt(17), "dusk"); assert.equal(lightAt(20), "night"); assert.ok(got.city.say.night && got.city.say.dusk);
 });
 
 test("over a home whose city lies under its station he is asked to go in by that, and nobody flies down; over every other world he does", () => {

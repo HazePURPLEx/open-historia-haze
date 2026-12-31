@@ -16,5 +16,5 @@ export const citiesAt = (world, place, date, on = ON) => {
   if (!on || place === "earth" || !GREAT_HOMES[place]) return []; if (asked?.world === world && asked.place === place && asked.date === date) return asked.rows;
   asked = { world, place, date, rows: stationsOn(world, date, { place }).flatMap((one) => { const city = cityUnder(one, on); return city ? [{ key: one.id, name: city.name, under: `By their station, ${one.name}`, dock: true }] : []; }) }; return asked.rows;
 };
-/** From when to when it is light in a city that has a day and a night. */
-export const lightAt = (hour) => (hour >= 6 && hour < 18 ? "day" : "night");
+/** Which of its three hours a city has: day, dusk once the sun is down, night. */
+export const lightAt = (hour) => (hour >= 6 && hour < 17 ? "day" : hour >= 17 && hour < 20 ? "dusk" : "night");

@@ -4,6 +4,7 @@
 import { lineOf } from "../city.js";
 import { BOW, bow } from "../kitCanal.js";
 import { duskOf } from "../dusk.js";
+import { hash } from "../noise.js";
 import liss from "./liss.js";
 import { HOUSES, inside, VENUE_LIGHTS, VENUE_MARKS, VENUE_PLACES, VENUE_WAYS } from "../doings/liss/venues.js";
 
@@ -42,14 +43,23 @@ const FROM = -58, TO = -1070, MARKET = -420, POOLS = -700, MX = -150, PX = 165, 
 /** Houses that are somebody's: made/doings/ builds into them. `front`: the middle of the front, on the promenade; `turn`: where one looks who comes out of it; `wide` along the street, `deep` behind the front. */
 export const VENUES = [{ name: "gun shop", front: [WEST, -140], turn: Math.PI / 2, wide: 20, deep: 22 }, { name: "restaurant", front: [EAST, -200], turn: -Math.PI / 2, wide: 20, deep: 22 }, { name: "dance club", front: [EAST, -560], turn: -Math.PI / 2, wide: 60, whole: true, deep: 22 }, ...HALTS.map((z, k) => ({ name: `station ${k + 1}`, front: [23, z], turn: -Math.PI / 2, wide: 60, deep: 17 }))];
 for (const [shape, x, wide, paved, y] of [["bankwest", -30, 24, true, 0], ["bankeast", 31.5, 17, true, 0], ["canal", 0, 28, false, -2]]) ways.push({ shape, long: 40, wide, paved, square: true, along: [[x, y, paved ? FROM + 10 : FROM], [x, y, (FROM + TO) / 2], [x, y, paved ? TO - 7.5 : TO]] });
+// (The banks end a few metres before the square: over the water between them.)
+for (const x of [-34, 32]) footway([x, FROM + 22], [x, FROM + 13], [x, FROM + 4]);
 ways.push({ wide: 9, walk: true, along: [[-35, 0, FROM + 4], [-35, 0, (FROM + TO) / 2], [-35, 0, TO - 20]] });
 // (On the east bank one walks round the feet of the bridges, close by the shops; the narrow walk by the water ends at them.)
 { const cuts = [FROM - 6, ...BRIDGES.flatMap((z) => [z + 6.5, z - 6.5]), TO + 6], east = [FROM + 4, ...BRIDGES.flatMap((z) => [z + 34, z + 9, z - 9, z - 34]), TO - 20]; /* (At a halt it goes in under the roof between its last two ribs, and out again.) */ ways.push({ wide: 5.6, walk: true, along: [...east.map((z) => [BRIDGES.some((b) => Math.abs(z - b) < 10) ? 36.8 : 32.5, 0, z]), ...HALTS.flatMap((h) => [[42, 32.5], [31, 30.6], [20, 32.5], [-20, 32.5], [-31, 30.6], [-42, 32.5]].map(([d, x]) => [x, 0, h + d]))].sort((a, b) => b[2] - a[2]) }); /* (And one along the platform.) */ for (const h of HALTS) ways.push({ wide: 2.6, walk: true, along: [[30.6, 31], [27, 26], [27, -26], [30.6, -31]].map(([x, d]) => [x, 0, h + d]) }); for (let k = 0; k < cuts.length; k += 2) ways.push({ wide: 3.4, walk: true, along: [[-20.2, 0, cuts[k]], [-20.2, 0, (cuts[k] + cuts[k + 1]) / 2], [-20.2, 0, cuts[k + 1]]] }); }
 for (const z of BRIDGES) { put("arch", 0.5, z, 0, 1, 1); ways.push({ wide: 7, walk: true, paved: true, own: true, along: [[-24, 0, z], ...Array.from({ length: 23 }, (_, k) => { const x = BOW[0] + ((BOW[1] - BOW[0]) * k) / 22; return [x + 0.5, bow(x), z]; }), [35, 0, z]] }); light(0.5, 3, z, "#8fded8", 0.6, 6); }
 const gate = (side, z) => (side < 0 ? Math.abs(z - MARKET) < 24 : Math.abs(z - POOLS) < 24), club = (side, z) => side > 0 && Math.abs(z + 560) < 21;
-// The shops one can go into (inside/): which two stand in which house, counted from the square, west (-1) and east (1); in the order they stand, from the square on.
-const SHOPS = { "-1,5": ["food", "clothes"] }, insides = [];
-for (const side of [-1, 1]) for (let k = 0; k < 49; k += 1) { const z = -80 - k * 20; if (gate(side, z)) continue; const x = side < 0 ? WEST : EAST, his = VENUES.find((one) => one.front[0] === x && Math.abs(z - one.front[1]) < one.wide / 2); if (his) { if (!his.whole) put("house4", x, z, his.turn); continue; } const shops = SHOPS[`${side},${k}`]; if (shops) { insides.push([shops[0], x, z + 5 * side, side < 0 ? Math.PI / 2 : -Math.PI / 2], [shops[1], x, z - 5 * side, side < 0 ? Math.PI / 2 : -Math.PI / 2]); for (const d of [-5, 5]) ways.push({ wide: 10, paved: true, own: true, along: [[x - side * 0.6, 0, z + d], [x + side * 5, 0, z + d], [x + side * 10.4, 0, z + d]] }); } const sort = (k * 7 + (side > 0 ? 2 : 0) + Math.floor(k / 3)) % 4; put(shops ? "house5" : `house${sort}`, x, z, side < 0 ? Math.PI / 2 : -Math.PI / 2, 1, 1); light(x + side * 3.4, 4.2, z, ["#ffb060", "#7fe0dc", "#ff9a78", "#ffd9a0"][sort], 3.4, 14); light(x - side * 2.6, 4.6, z, ["#ffb060", "#5fd8d2", "#ff9a78", "#ffd9a0"][sort], 1.5, 16); if (k % 2 && !club(side, z)) places.push({ what: "view", at: [x - side * 0.9, z + 2], turn: side < 0 ? -Math.PI / 2 : Math.PI / 2 }); places.push({ what: "door", at: [x + side * 2.4, z], turn: side < 0 ? -Math.PI / 2 : Math.PI / 2 }); }
+// The shops along the street (inside/), two in every house. Which one can go into, counted from the square, west (-1) and east (1), in the order they stand, from the square on; all others are looked into. `door`: how far beside its middle each has its door; `glow`: its light on the street; `form`: its kind of front.
+const ENTERED = { "-1,5": ["food", "clothes"] }, insides = [], KINDS = { food: { door: 2.75, glow: "#ffcf96" }, clothes: { door: 2.75, glow: "#ffd9b8" }, tea: { door: 0, glow: "#ffc98a", form: 0 }, medicine: { door: 0, glow: "#b8f0e4", form: 1 }, library: { door: 3.05, glow: "#ffc384", form: 2 }, glass: { door: -2.95, glow: "#9fe8e0", form: 3 }, shipyard: { door: 0, glow: "#9fdcf0", form: 0 }, garden: { door: 0, glow: "#e4efc4", form: 1 }, pearls: { door: 3.05, glow: "#ffdcb0", form: 2 }, music: { door: -2.95, glow: "#ffba7c", form: 3 } };
+// (No shop has its like among the four before it or across the water, nor a neighbour with the same front.)
+const drawn = { "-1": [], 1: [] }, next = (side, at) => { const row = drawn[side], over = drawn[-side], fits = Object.keys(KINDS).filter((name) => KINDS[name].form !== undefined && ![1, 2, 3, 4].some((q) => row[at - q] === name) && ![-1, 0, 1].some((q) => over[at + q] === name) && KINDS[name].form !== KINDS[row[at - 1]]?.form); return fits.sort((a, b) => hash(at, a.charCodeAt(0) + a.length, side + 5) - hash(at, b.charCodeAt(0) + b.length, side + 5))[0]; };
+for (const side of [-1, 1]) for (let k = 0; k < 49; k += 1) {
+  const z = -80 - k * 20, x = side < 0 ? WEST : EAST, turn = side < 0 ? Math.PI / 2 : -Math.PI / 2, his = VENUES.find((one) => one.front[0] === x && Math.abs(z - one.front[1]) < one.wide / 2); if (gate(side, z)) continue; if (his) { if (!his.whole) put("house4", x, z, his.turn); continue; }
+  const entered = ENTERED[`${side},${k}`], two = [0, 1].map((q) => (drawn[side][k * 2 + q] = entered ? entered[q] : next(side, k * 2 + q)));
+  two.forEach((name, q) => { const at = z + (entered ? side : 1) * (q ? -5 : 5), { door, glow } = KINDS[name]; insides.push([name, x, at, turn]); if (entered) ways.push({ wide: 10, paved: true, own: true, along: [[x - side * 0.6, 0, at], [x + side * 5, 0, at], [x + side * 10.4, 0, at]] }); light(x + side * (q ? -2.6 : 3.4), q ? 4.6 : 4.2, at, glow, q ? 1.5 : 3.4, q ? 16 : 14); if (!q) places.push({ what: "door", at: [x + side * 1.5, at + side * door], turn: -turn }); });
+  put(entered ? "house5" : `house${k % 3}`, x, z, turn, 1, 1); if (k % 2 && !club(side, z)) places.push({ what: "view", at: [x - side * 0.9, z + 2], turn: -turn });
+}
 // Where no rail may stand: before the doors of the trains, at the feet of the bridges, which bring their own sides, and along the houses with their rounded ends.
 const gaps = [...HALTS.map((z) => [22, z - 30.6, 25, z + 30.6]), ...BRIDGES.map((z) => [-24, z - 5.3, 35, z + 5.3])];
 for (const side of [-1, 1]) for (let k = 0; k < 49; k += 1) { const z = -80 - k * 20, x = side < 0 ? WEST : EAST; if (gate(side, z)) continue; gaps.push([x - 1, z - (k === 48 || gate(side, z - 20) ? 11.4 : 10.1), x + 1, z + (!k || gate(side, z + 20) ? 11.4 : 10.1)]); }
@@ -99,7 +109,12 @@ const ship = (shape, along, more) => ({ ship: true, shape, along, ...more }), RA
   ship("carrier", [[-3600, 940, 1500], [-1700, 890, -700], [-700, 888, -1230], [0, 883, -1284], [700, 896, -1230], [1900, 950, -600], [3900, 1080, 900]], { size: [1, 1], speed: 26, heavy: 0.9, trail: [120, 1.6, 0.6], back: 50, ends: 900, half: 14, halt: { at: 4765, down: 160, aside: -131, falls: 60, stays: 140, away: 10, many: 2 } }),
   ];
 for (const [x, y] of [[-124, 704], [0, 723], [124, 704]]) put("mooring", x, RING + 59, 0, 1, 1, y);
-const swim = (along) => ({ shape: "shuttle", every: 46, speed: 16, size: 1.1, loose: 4, along });
+// What swims under the city (kitSwim.js), each kind at a depth of its own: shoals of minnows close under the surface, turtles in the middle, the whales that are its buses near the ground.
+const swims = (shape, along, more) => ship(shape, along, { swims: true, heavy: 0.5, ...more }), SWIMS_ = [
+  swims("minnow", [[-900, SEA - 4, 500], [-260, SEA - 4, 60], [-150, SEA - 4, -30], [-84, SEA - 4, -78], [-44, SEA - 4, -160], [-20, SEA - 4, -345], [30, SEA - 4, -900], [30, SEA - 4, -1040], [190, SEA - 5, -1200], [330, SEA - 5, -1400]], { every: 120, speed: 9, size: [1.1, 1.5], loose: 4, tall: 0.4, flock: 5, shoal: true, empty: 0.2, trail: [32, 3, 0.42], back: -5, ends: 120, half: 3 }),
+  swims("turtle", [[-700, SEA - 10, 330], [-300, SEA - 10, 130], [-100, SEA - 10, 0], [-40, SEA - 10, -72], [70, SEA - 10, -60], [160, SEA - 10, 0], [260, SEA - 10, -10], [385, SEA - 10, -30]], { every: 118, speed: 3.6, size: [0.95, 1.2], loose: 3, tall: 0.3, empty: 0.15, trail: [48, 12, 0.40], back: -14, ends: 90, half: 9 }),
+  swims("whale", [[520, SEA - 17.4, 420], [330, SEA - 17.4, 300], [208, SEA - 17.4, 170], [146, SEA - 17.4, 84], [118, SEA - 17.4, 0], [40, SEA - 17.4, -62], [-60, SEA - 17.4, -72], [-150, SEA - 17.4, -16], [-250, SEA - 17.4, 70], [-430, SEA - 17.4, 110], [-900, SEA - 17.4, 60]], { every: 330, speed: 6, size: [0.95, 1.05], loose: 1, tall: 0.2, heavy: 0.8, trail: [130, 13, 0.42], back: -42, ends: 160, half: 9 }),
+  ];
 // What stands in the water: the ring, the great houses on both sides of it, islands of gardens.
 put("hoop", 0, RING, 0, 430, 430, FOOT - 40); put("blade0", 0, -2350, 0.3, 150, 1250, FOOT); for (const s of [-1, 1]) for (const k of [0, 1, 2]) put(`blade${k}`, s * (400 + k * 90), -880 - k * 300, s * 1.1 + k, 78 + 12 * k, 520 + 130 * k, FOOT); round(9, 660, (x, z, a, k) => { if (z < 300) put(`isle${k % 2}`, x, RING + z, a, 85, 85, SEA + 5); }, 0.35); for (const [x, z, r] of [[-230, -90, 52], [220, -200, 58], [-240, -640, 60], [205, 60, 44]]) put("isle0", x, z, r, r, r, SEA + 5); put("liner", 215, 250, 0.9, 70, 70, 14);
 
@@ -126,6 +141,6 @@ export default {
       // (Open water across the city, from the south west to the north east: towers there would cost more than they show.)
       { along: [[-4200, 800], [-900, -700], [0, RING], [700, -2700], [3800, -4600]], wide: 1240 }],
     marks, floors, places, trams: [tram], ways: [...ways, { shape: "tube", long: 40, along: high }],
-    lanes: [tram, { shape: "tram", every: 520, speed: 38, halts: 0.35, ends: 20, along: high }, ...SHIPS_, swim([[-900, SEA - 12, 500], [-230, SEA - 11, 60], [-139, SEA - 12, -170], [-130, SEA - 12, -236], [-103, SEA - 13, -269], [-50, SEA - 13, -345], [40, SEA - 12, -900], [30, SEA - 12, -1040], [190, SEA - 13, -1200], [330, SEA - 13, -1400]])],
+    lanes: [tram, { shape: "tram", every: 520, speed: 38, halts: 0.35, ends: 20, along: high }, ...SHIPS_, ...SWIMS_],
   },
 };

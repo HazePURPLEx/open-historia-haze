@@ -5,10 +5,10 @@ import { mix } from "./noise.js";
 import { blend, createNet, OF } from "./net.js";
 import { wall } from "./solids.js";
 
-const TURN = Math.PI * 2, less = (many, fine, least = 3) => Math.max(least, Math.round(many * fine)), PEARL = "#eef1f0", SHADE = "#a9bcc0", GOLD = "#dba645", SEA = "#167f86", DEEP = "#0f3a44", GLOW = "#8fe9ff", AMBER = "#ffc684", GREEN = "#4f9f7e";
+export const TURN = Math.PI * 2, less = (many, fine, least = 3) => Math.max(least, Math.round(many * fine)), PEARL = "#eef1f0", SHADE = "#a9bcc0", GOLD = "#dba645", SEA = "#167f86", DEEP = "#0f3a44", GLOW = "#8fe9ff", AMBER = "#ffc684", GREEN = "#4f9f7e";
 const WATER = blend([[0, "#01161d"], [0.35, "#053c46"], [0.7, "#0d7c80"], [1, "#4fc7bb"]]);
 /** The clay, with a sheet that finds out for itself which of its sides is the outer one: the one away from `from(v)`. */
-const ship = (fine) => {
+export const ship = (fine) => {
   const n = createNet(); n.skin = (at, nu, nv, hue, kind = OF.shell, { from = () => [0, 0, 0], ...more } = {}) => { const e = 0.01, [p, a, b, c, d] = [at(0.5, 0.5), at(0.5 + e, 0.5), at(0.5 - e, 0.5), at(0.5, 0.5 + e), at(0.5, 0.5 - e)], s = a.map((v, k) => v - b[k]), t = c.map((v, k) => v - d[k]), m = from(0.5), o = p.map((v, k) => v - m[k]), w = (s[1] * t[2] - s[2] * t[1]) * o[0] + (s[2] * t[0] - s[0] * t[2]) * o[1] + (s[0] * t[1] - s[1] * t[0]) * o[2]; return n.sheet(at, less(nu, fine, nu > 1 ? 3 : 1), less(nv, fine, nv > 1 ? 4 : 1), hue, kind, { ...more, flip: w < 0 }); };
   /** A round edge along a line of points. */
   n.edge = (line, r, many, hue, kind = OF.metal, sides = 6) => n.sheet((u, v) => { const p = line(v), a = line(Math.max(0, v - 0.01)), b = line(Math.min(1, v + 0.01)), d = b.map((x, k) => x - a[k]), l = Math.hypot(...d) || 1, w = d.map((x) => x / l), s = Math.abs(w[1]) < 0.9 ? [w[2], 0, -w[0]] : [1, 0, 0], m = Math.hypot(...s) || 1, q = s.map((x) => x / m), t = [w[1] * q[2] - w[2] * q[1], w[2] * q[0] - w[0] * q[2], w[0] * q[1] - w[1] * q[0]], c = u * TURN, k = typeof r === "function" ? r(v) : r; return p.map((x, i) => x + (q[i] * Math.cos(c) + t[i] * Math.sin(c)) * k); }, less(sides, fine, 3), less(many, fine, 4), hue, kind);
@@ -17,11 +17,11 @@ const ship = (fine) => {
   return n;
 };
 /** A body drawn out along z: closed and round at both ends, half as wide as `wide(v)`, `high(v)` over and `low(v)` under its line `lift(v)`; `square`: 2 round, more: fuller. */
-const body = ({ long, wide, high, low = high, lift = () => 0, square = 2, at = 0 }) => (a, v, k_ = 1) => { const c = Math.cos(a), s = Math.sin(a), e = 2 / square, end = Math.max(0, 1 - Math.min(v / 0.045, (1 - v) / 0.02)), k = k_ * Math.sqrt(1 - Math.min(0.9999, end * end)); return [Math.sign(c) * Math.abs(c) ** e * wide(v) * k, lift(v) + Math.sign(s) * Math.abs(s) ** e * (s > 0 ? high(v) : low(v)) * k, at + (v - 0.5) * long]; };
+export const body = ({ long, wide, high, low = high, lift = () => 0, square = 2, at = 0 }) => (a, v, k_ = 1) => { const c = Math.cos(a), s = Math.sin(a), e = 2 / square, end = Math.max(0, 1 - Math.min(v / 0.045, (1 - v) / 0.02)), k = k_ * Math.sqrt(1 - Math.min(0.9999, end * end)); return [Math.sign(c) * Math.abs(c) ** e * wide(v) * k, lift(v) + Math.sign(s) * Math.abs(s) ** e * (s > 0 ? high(v) : low(v)) * k, at + (v - 0.5) * long]; };
 /** Rows of lit windows along both sides of a body: each by itself lit or dark. */
 const windows = (n, on, { rows, from, to, many, tall = 0.7, long = 0.62, k = 1.02, hue = AMBER }) => { const step = (to - from) / many; for (const [r, a] of rows.entries()) for (const s of [0, 1]) for (let i = 0; i < many; i += 1) { const v = from + i * step, own = i * 3 + r * 7 + s; n.sheet((u, w) => on(s ? Math.PI - a - (u - 0.5) * tall : a + (u - 0.5) * tall, v + w * step * long, k), 1, 1, hue, OF.light, { skin: () => [own, 3] }); } };
 /** Where the fire comes out: a gold ring, a dark throat and light in it. */
-const mouth = (n, x, y, z, r, flat = 1) => { const ring = (u, v, r0, r1, z0, z1) => { const a = u * TURN, k = mix(r0, r1, v); return [x + Math.cos(a) * k, y + Math.sin(a) * k * flat, z + mix(z0, z1, v)]; }; n.skin((u, v) => ring(u, v, r * 1.25, r * 1.05, -r * 1.6, 0), 16, 2, GOLD, OF.metal, { from: () => [x, y, z] }); n.sheet((u, v) => ring(u, v, r * 1.05, r * 0.7, 0, -r * 0.5), 14, 1, DEEP, OF.metal); n.sheet((u, v) => ring(u, v, 0.001, r * 0.86, -r * 0.35, -r * 0.35), 14, 1, GLOW, OF.light); };
+export const mouth = (n, x, y, z, r, flat = 1) => { const ring = (u, v, r0, r1, z0, z1) => { const a = u * TURN, k = mix(r0, r1, v); return [x + Math.cos(a) * k, y + Math.sin(a) * k * flat, z + mix(z0, z1, v)]; }; n.skin((u, v) => ring(u, v, r * 1.25, r * 1.05, -r * 1.6, 0), 16, 2, GOLD, OF.metal, { from: () => [x, y, z] }); n.sheet((u, v) => ring(u, v, r * 1.05, r * 0.7, 0, -r * 0.5), 14, 1, DEEP, OF.metal); n.sheet((u, v) => ring(u, v, 0.001, r * 0.86, -r * 0.35, -r * 0.35), 14, 1, GLOW, OF.light); };
 
 /** A ray: one or two people under a drop of glass, wings that thin out into clear skin, a tail of two threads. 10 across. */
 const ray = (fine) => {
@@ -121,8 +121,8 @@ const mooring = (fine) => {
   for (const x of [-9, 9]) { n.skin((u, v) => [x + Math.cos(u * TURN) * 1.5, 0.4 + Math.sin(u * TURN) * 1.5, mix(-9, 10.6, v)], 12, 4, SEA, OF.glass, { from: () => [x, 0.4, 0], skin: () => [0, 9] }); for (const z of [1, 5.5, 10.4]) n.edge((v) => [x + Math.cos(v * TURN) * 1.6, 0.4 + Math.sin(v * TURN) * 1.6, z], 0.2, 14, z > 10 ? GOLD : PEARL, z > 10 ? OF.metal : OF.shell, 4); n.lit((v) => [x, 1.6, mix(0, 10, v)], 0.6, 1, AMBER, [1, 0, 0]); } return n.done();
 };
 
-/** As kitLiss.js has its shapes; `half`: how far to each side, down, up and to each end a ship reaches (lanes.mjs, and what may be built under a lane). */
-export const SHIPS = Object.freeze({ ray: [5, -0.8, 1, 5], pearl: [3, -2.6, 2.8, 4.2], ferry: [9, -3.2, 9, 29], carrier: [14, -9, 13, 53], great: [66, -61, 60, 212] });
+/** As kitLiss.js has its shapes; `half`: how far to each side, down, up and to each end a ship reaches, those of kitSwim.js too (lanes.mjs, and what may be built under a lane). */
+export const SHIPS = Object.freeze({ ray: [5, -0.8, 1, 5], pearl: [3, -2.6, 2.8, 4.2], ferry: [9, -3.2, 9, 29], carrier: [14, -9, 13, 53], great: [66, -61, 60, 212], minnow: [3.1, -0.9, 1.6, 4.3], turtle: [12.3, -1.8, 2.8, 12.5], whale: [11.6, -3.5, 4.4, 34] });
 /** What of a small ship is solid where it stands on a pad: [from x, to x, from z, to z, from y, to y] of its right side, the left is the same. One can walk under what is high enough. */
 const both = (rows) => rows.flatMap(([x0, x1, z0, z1, y, high]) => (x0 ? [1, -1] : [1]).map((s) => wall(x0 ? s * x0 : -x1, z0, s * x1, z1, { y, high, grows: true })));
 const RAY = both([[0, 0.5, -2.45, 2.2, -0.30, 0.79], [0.35, 0.65, 2.2, 5.1, 0, 0.42], [0.35, 0.95, 5, 6.2, 0.39, 0.75], [0.5, 1, -2.1, 2, -0.18, 0.67], [1, 1.5, -1.8, 2, 0.11, 0.78], [1.5, 2, -1.6, 2.2, 0.28, 0.84], [2, 2.5, -1.4, 2.3, 0.41, 0.86], [2.5, 3, -1, 2.5, 0.52, 0.88], [3, 3.5, -0.7, 2.6, 0.45, 0.8], [3.5, 4, -0.1, 2.7, 0.3, 0.66], [4, 4.5, 0.3, 2.7, 0.02, 0.5], [4.5, 5, 0.9, 2.6, -0.29, 0.2]]);

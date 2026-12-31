@@ -16,7 +16,7 @@ import { drawLarge, drawSmall, paintCity } from "./map.js";
 import { beatAt, createMusic } from "./music.js";
 import { createPlaces, openAt } from "./places.js";
 import { createLine } from "./ride.js";
-import { createRooms, isIn } from "./rooms.js";
+import { aboutHouse, createRooms, isIn } from "./rooms.js";
 import { WIDE } from "../../walk/solid.js";
 import { createWays, wayLeft } from "./way.js";
 
@@ -59,7 +59,7 @@ export const createCityWalk = ({ canvas, city, hour = "day", graphics = "high", 
     async ready(tell = () => {}) {
       let done = 0; const does = async (name, share, work) => { tell({ part: done, does: name }); if (gone) return; await nextTask(); const from = performance.now(); await work((k) => tell({ part: done + share * k, does: name })); done += share; took[name] = Math.round(performance.now() - from); };
       await does("city", 0.22, async () => { look(); await made.ready(); }); await does("rooms", 0.08, (on) => rooms.prepare(on)); await does("people", 0.38, gathered);
-      await does("ways", 0.05, async () => { painted = paintCity({ city: { ...say.city, pools: city.pools }, houses: city.houses, box, dots: 2, look: city.look }); await nextTask(); ways = createWays({ off: made.land.besides, clear: (x, z, r) => clear(x, z, r, 0), solids: city.stands || [], box }); });
+      await does("ways", 0.05, async () => { painted = paintCity({ city: { ...say.city, pools: city.pools }, houses: city.houses, box, dots: 2, look: city.look }); await nextTask(); ways = createWays({ off: made.land.besides, clear: (x, z, r) => clear(x, z, r, 0), solids: city.stands || [], box, narrow: [...(city.shops || []), ...city.rooms].map(aboutHouse) }); });
       await does("card", 0.27, async (on) => { crowd?.show(0.016); law?.show(0.016, tall); rooms.show(seconds(), () => beatAt(seconds())); for (const [n, far] of [6, 0].entries()) { crowd?.near?.thin(far); await made.prepare((k) => on((n + k) * 0.45)); if (gone) return; } /* (And once all round, as he will see it.) */ const { turn } = me; for (let n = 0; n < 8 && !gone; n += 1) { me.turn = turn + (n / 8) * Math.PI * 2; api.draw(0.016); on(0.9 + n / 80); await nextTask(); } me.turn = turn; api.draw(0.016); });
       tell({ part: 1, does: "" });
     },
