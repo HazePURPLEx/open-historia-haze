@@ -473,14 +473,14 @@ def first_water():
 
 
 def radio_tapes():
-    t = Thing("radio-tapes"); card = paper("#b08a58", "#93703f"); m, br = steel(), plain("#3b2416", .3, 0., "#54341f"); x, y, h = 40, 34, 22
+    t = Thing("radio-tapes"); card = earth.paper("#b08a58", "#93703f"); m, br = earth.steel(), plain("#3b2416", .3, 0., "#54341f"); x, y, h = 40, 34, 22
     for s in (-1, 1): box(t, (0, s * y / 2, 0), (x, .6, h), card, .15); box(t, (s * x / 2, 0, 0), (.6, y, h), card, .15)
     box(t, (0, 0, 0), (x, y, .6), card, .1)
     for (px, py, l, w, a, hx, hy) in ((0, -y / 2, x, 13, .55, 1, 0), (0, y / 2, x, 13, .35, 1, 0)):
         s = 1 if py > 0 else -1; t.sheet([[(u, py + s * v * math.cos(a), h + v * math.sin(a) * (-1 if s < 0 else 1) * .8) for v in np.linspace(0, w, 5)] for u in (-l / 2, l / 2)], card); t.sheet([[(u, py + s * v * math.cos(a), h + .5 + v * math.sin(a) * (-1 if s < 0 else 1) * .8) for v in np.linspace(0, w, 5)] for u in (-l / 2, l / 2)], card, flip=True)
     g = random.Random(3); cols = [plain("#c9c2ae", .5), plain("#8f2f24", .5), plain("#2f5a78", .5), plain("#d0a23a", .5)]
     for k in range(8):   # (reels in flat boxes, standing in a row, and one lying on top)
-        with t.moved(shift(-15.5 + k * 4.3, 0, 1) @ turn("Y", g.uniform(-.06, .12))): box(t, (0, 0, 0), (2.4, 28, 27 + g.uniform(-.6, .6)), cols[k % 4], .15); box(t, (-1.22, 0, 6), (.06, 20, 9), paper("#e6dcc0", "#d5c79f", "#2b2118", 1.5, .5, 2), .02)
+        with t.moved(shift(-15.5 + k * 4.3, 0, 1) @ turn("Y", g.uniform(-.06, .12))): box(t, (0, 0, 0), (2.4, 28, 27 + g.uniform(-.6, .6)), cols[k % 4], .15); box(t, (-1.22, 0, 6), (.06, 20, 9), earth.paper("#e6dcc0", "#d5c79f", "#2b2118", 1.5, .5, 2), .02)
     with t.moved(shift(1, 0, 29.4) @ turn("X", .06) @ turn("Y", -.05)):
         [at(t, (0, 0, z), lambda: t.plate(flat(12.6, 64), .3, m, [flat(1.1, 20), *[flat(3.0, 24, 7 * math.cos(a), 7 * math.sin(a)) for a in np.arange(3) / 3 * TAU]], .08)) for z in (0, 1.7)]; t.turned([[3.4, .2], [10.6, .2], [10.6, 1.5], [3.4, 1.5], [3.4, .2]], br, 64, smooth=30)
     t.tube(curve([(9, -5, 30.3), (14, -10, 30), (18, -16, 26), (19, -20, 12), (15, -24, .6), (6, -25, .4)], 9), .5, br, 6, flat=.1); return t

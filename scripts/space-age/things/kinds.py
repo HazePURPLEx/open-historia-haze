@@ -356,7 +356,7 @@ def roll(t, long, r, s, core=None):
 
 
 def jars(t, r, h, liquid, glass, cap, n=(3, 2), w=48, d=34, wood_=None, hay=True, glow=None):
-    t.glass = glass; t.glow = glow; crate(t, w, d, h * .7, wood_ or pine(), gd(), 3, .4)
+    t.glass = glass; t.glow = glow; crate(t, w, d, h * .7, wood_ or wood("#a8864f", "#d0b07a"), brass(.2), 3, .4)
     for k in range(n[0] * n[1]):
         with t.moved(shift((k % n[0] - (n[0] - 1) / 2) * w / n[0] * .94, (k // n[0] - (n[1] - 1) / 2) * d / n[1] * .94, 2)): bottle(t, curve([[r * .8, 0], [r, h * .06], [r, h * .62], [r * .62, h * .78], [r * .62, h * .92]], 3), cap, r * .06, 30); t.turned(curve([[.02, h * .04], [r * .84, h * .07], [r * .88, h * .5], [.02, h * .52]], 3), liquid, 24, "glow" if glow else "solid"); t.turned([[.05, h * .88], [r * .72, h * .88], [r * .72, h * 1.0], [.05, h * 1.02]], cap, 24, smooth=30)
     if hay: _hay(t, w * .9, d * .9, 2, wood("#b89a55", "#dcc27c", 0, 2.), 80, 3, 4)

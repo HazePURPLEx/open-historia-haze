@@ -41,19 +41,17 @@ M["lunaras-feather"] = lambda t: feather_scale(t)
 
 M["moon-in-a-box"] = lambda t: (pot(t, [[5.6, 0], [6, .4], [6, 5.4]], sg(), 52, thick=.4, full=(grains("#8f8f94", "#c4c4c8", 14, .95), 4.2)), [ring(t, 6.05, .18, gd(), (0, 0, z), many=52, sides=6) for z in (.8, 5.2)], at(t, (8.6, -4, 5.2), lambda: (t.turned([[.05, .9], [6, .6], [6.3, 0], [6.3, -.9], [6.0, -.9], [5.9, .2], [.05, .4]], sg(), 52), t.sheet([[(2.6 * r * math.cos(a), 2.6 * r * math.sin(a), 1.02 - .02 * r) for a in np.arange(26) / 26 * TAU] for r in (.02, .6, 1)], gd(), round_v=True, flip=True)), (.62, -.25, .5)), setattr(t, "held", ("palm",)))
 M["snuffer"] = lambda t: (at(t, (0, -17, 3.2), lambda: t.turned(curve([[2.9, -4], [3.2, -3.8], [2.4, 0], [1.0, 3.4], [.35, 5.4], [.05, 6]], 5), dark(), 40)), at(t, (0, -17, 3.2), lambda: t.turned(curve([[2.8, -4], [2.1, 0], [.05, 3]], 4), plain("#030304", .95), 36)), t.tube(curve([(0, -17, 8.6), (0, -14, 9.4), (0, -8, 6), (0, 6, 2.4), (0, 20, 2)], 9), np.linspace(.4, .75, 37), dark(), 11), t.tube(curve([(0, 20, 2), (2.2, 23, 2.2), (0, 25.4, 2.4), (-2.2, 23, 2.6), (0, 20.6, 2.6)], 7), .4, dark(), 9), t.ball((0, -17, 9.4), .7, stone("#1b1a24", "#3a3850"), many=14), setattr(t, "held", ("bar", (0, 12, 2.2))))
-M["book-of-the-dark"] = lambda t: (book(t, 15, 21, 3.6, plain("#0b0a0c", .35, 0., "#17151a"), paper("#141316", "#1f1d22"), dark()), [t.tube([(r * math.cos(a), r * math.sin(a) + 1, 3.62) for a in np.arange(50) / 50 * TAU], .09, plain("#2a272e", .2), 5, closed=True) for r in (2.4, 4.4)], setattr(t, "held", ("palm",)))
 # Loot
 M["dance-card"] = lambda t: ([t.sheet([[(x, y + 1.2 * math.sin(x * .5) , .3 + .9 * abs(math.sin(x * .55)) + o) for y in (-1, 0, 1)] for x in (np.linspace(-11, 11, 60))], silk("#e0b02c", "#f6d264"), smooth=80, flip=o == 0) for o in (0, .07)], [t.tube([(x, 1.2 * math.sin(x * .5) + .4 * math.sin(x * 6), .42 + .9 * abs(math.sin(x * .55))) for x in np.linspace(-3.6, 3.4, 60)], .07, plain("#5a2a14", .8), 4)], setattr(t, "held", ("palm",)))
 M["amber-drops"] = lambda t: heap(t, (0, 0, .7), 9, 7, 1.4, 17, lambda k, p, g: lump(t, p, g.uniform(.7, 1.25), k, amb(), (1.2, .9, .75), .08, 16), 5) or [t.tube([(.6 + math.cos(a) * .4, -.6, 2.5 + .1 * math.sin(a)) for a in np.linspace(0, 3, 6)], .08, plain("#120a04", .8), 4)] and None
 M["wing-dust"] = lambda t: (pot(t, [[2.8, 0], [3.4, .6], [3.4, 3], [2.9, 3.6]], cream(), 40, thick=.35, full=(grains("#d8b050", "#f4dc94", 18, .6), 2.9)), at(t, (4.4, -2.4, .4), lambda: t.turned([[.05, 0], [3.2, 0], [3.3, .3], [3, .8], [.5, 1.1], [.4, 1.7], [.05, 1.8]], cream(), 36)), at(t, (-1, -6, .6), lambda: (rod(t, (-4, 0, 0), (3, 0, 0), .32, gd()), t.tube([(3, 0, 0), (4, 0, .1), (5.4, 0, 0)], [.45, .9, .2], grains("#c9b48c", "#e8d8b4", 8), 14)), (0, 0, 1), .3), setattr(t, "held", ("palm",)))
 
 
-def cocoon(t): s = _wool("#d8ccb0", "#f2ead6"); C = curve([(-16, 0, 5), (-6, 0, 5.6), (6, 0, 5.4), (16, 0, 5)], 10); t.tube(C, np.interp(np.arange(31), [0, 6, 16, 26, 30], [1.4, 4.6, 5.4, 4.2, 1.2]), s, 34); t.tube(curve([(-11, -1.4, 9.8), (-3, -.6, 11), (6, -1.2, 10.8), (12, -.8, 9.2)], 8), np.interp(np.arange(25), [0, 12, 24], [.1, .85, .1]), plain("#0c0a08", .95), 8, flat=.5); [t.tube(curve([(q * 16, 0, 5), (q * 20, 2, 5.6), (q * 24, -1, 4)], 5), .16, s, 5) for q in (-1, 1)]
+def empty_cocoon(t): s = _wool("#d8ccb0", "#f2ead6"); C = curve([(-16, 0, 5), (-6, 0, 5.6), (6, 0, 5.4), (16, 0, 5)], 10); t.tube(C, np.interp(np.arange(31), [0, 6, 16, 26, 30], [1.4, 4.6, 5.4, 4.2, 1.2]), s, 34); t.tube(curve([(-11, -1.4, 9.8), (-3, -.6, 11), (6, -1.2, 10.8), (12, -.8, 9.2)], 8), np.interp(np.arange(25), [0, 12, 24], [.1, .85, .1]), plain("#0c0a08", .95), 8, flat=.5); [t.tube(curve([(q * 16, 0, 5), (q * 20, 2, 5.6), (q * 24, -1, 4)], 5), .16, s, 5) for q in (-1, 1)]
 def _wool(a, b): s = Stuff("wool"); n = s.noise(5, 6, .7, bent=1.5, stretch=(.5, 1.6, 1.6)); c = s.mix(n, a, b); c = s.mix(s.sum("MULTIPLY", s.step(s.hollow(1.2), .2, .8), .5), c, "#5a4a34"); return s.done(c, .95, 0., n, .16)
-M["moth-cocoon"] = cocoon
+M["moth-cocoon"] = empty_cocoon
 M["honey-stick"] = lambda t: ([at(t, (x, y, z), lambda: (t.tube([(-4.6, 0, .5), (4.6, 0, .5)], .5, crystal("#c9781a", "#f4b850", .06), 12), [t.tube([(q * 4.6, 0, .5), (q * 5.2, 0, .5), (q * 6.2, 0, .5)], [.45, .16, .6], paper("#efe2c0", "#d8c490"), 10) for q in (-1, 1)]), (0, 0, 1), a) for x, y, z, a in ((0, 0, 0, .1), (.4, 1.6, 0, .24), (0, .8, .9, -.3))], setattr(t, "held", ("palm",)))
 M["spent-wick"] = lambda t: (sheet_map(t, 9, 6, paper("#efe2c0", "#d8c490"), [(plain("#4a2a14", .8), .05, [(x, -.5 + .1 * math.sin(x * 22)) for x in np.linspace(-.6, .4, 50)], False)], .5, 2), rope(t, curve([(-3, .8, .8), (0, 1.4, .8), (3, .7, .7)], 8), .22, cord()), t.ball((3.2, .7, .7), .3, plain("#0c0a08", .95), many=10))
-M["lamp-shard"] = lambda t: (t.plate([(-3, -3.4), (2.2, -4), (4, .4), (1.4, 4.4), (-1, 2.4), (-3.6, 3)], .5, crystal("#5a2a94", "#a874e0", .04), bevel=.10), t.plate([(-2, .2), (.8, -.4), (-.8, 2.0)], .7, crystal("#7a44b8", "#c8a0f0", .04), bevel=.10), setattr(t, "held", ("palm",)))
 M["resin-plug"] = lambda t: (pot(t, [[5, 0], [6, 1], [6, 7], [6.4, 7.6]], tin_m(), 44, thick=.3), lump(t, (0, 0, 6.4), 5, 3, amb(), (1, 1, .6), .12, 30), at(t, (1, 0, 8), lambda: rod(t, (0, 0, -2), (0, 0, 8), .5, pine()), (.3, .2, 1)), setattr(t, "held", ("palm",)))
 def tin_m(): return metal("#8d9294", "#b4b7b6", "#dfe2e0", "#2a261f", "#7c4a24", .3, .3)
 
@@ -71,7 +69,7 @@ M["key-of-wax"] = lambda t: (key(t, wax("#e8d49c", "#c9a85a"), "moth", 7.6, ((.2
 def _living_halo(t): t.glow = AMBER; [at(t, (8.6 * math.cos(a), 8.6 * math.sin(a), 4 + .9 * math.sin(a * 3)), lambda: (t.tube([(0, -.8, 0), (0, 0, .1), (0, .8, 0)], [.14, .3, .2], gd(), 8), [wing(t, gd(), 1.9, 2.1, (q * .12, 0, .08), q, .55) for q in (-1, 1)], t.ball((0, 0, .35), .2, gd(), "glow", 8)), (.3 * math.cos(a), .3 * math.sin(a), 1), a) for a in np.arange(19) / 19 * TAU]; t.tube([(8.6 * math.cos(a), 8.6 * math.sin(a), 4 + .9 * math.sin(a * 3)) for a in np.arange(110) / 110 * TAU], .05, gd(), 4, closed=True); t.turned(curve([[.05, 0], [5, 0], [5.4, .5], [2, 1.2], [.6, 2.4], [.05, 2.6]], 4), blackw(), 36); [t.tube(curve([(0, 0, 2.2), (5 * math.cos(a), 5 * math.sin(a), 2.4), (8.6 * math.cos(a), 8.6 * math.sin(a), 3.6)], 6), .08, gd(), 5) for a in np.arange(3) / 3 * TAU]
 M["crown-of-moths"] = _living_halo
 # Trade
-M["night-honey"] = lambda t: jars(t, 6, 17, gd(), "#fff4d0", gd(), glow=dict(color="#ffe9a8", edge="#f0b440", bright=.9))
+M["night-honey"] = lambda t: jars(t, 6, 17, gd(), "#fff4d0", gd(), hay=False, glow=dict(color="#ffe9a8", edge="#f0b440", bright=.9))
 
 
 M["moth-silk"] = lambda t: bales(t, lambda k: folded(t, 30, 38, 11, silk(("#e8dcc0", "#d8c8e4", "#f0d8b0")[k % 3], ("#fbf4e2", "#f0e8f8", "#fff0d4")[k % 3]), 7, k + 1), 30, 38, 11, 2, 3, lav())
@@ -81,12 +79,11 @@ M["lamp-herbs"] = lambda t: (crate_of(t, 52, 38, 16, pine(), gd(), lambda k, p, 
 
 def quilts(t): [at(t, (0, 0, z), lambda k=k: (folded(t, 54, 38, 13, silk(*c), 2, k + 2), [rod(t, (-26, y, 13.2), (26, y, 13.2), .16, gd(), 5) for y in np.arange(-14, 30, 7)])) for k, (z, c) in enumerate(((0, ("#e8dcc0", "#fbf4e2")), (13.4, ("#c8b8dc", "#e6dcf0"))))]
 M["feather-quilts"] = quilts
-M["glow-paint"] = lambda t: (setattr(t, "glow", dict(color="#fff6c8", edge="#e8d060", bright=1.0)), [at(t, (x, y, 0), lambda: (t.turned([[.05, .3], [9.4, .3], [9.6, 0], [10, .2], [9.8, 1], [9.8, 17], [10.1, 17.4], [9.7, 17.8], [9.2, 17], [9.0, 14], [.05, 14]], tin_m(), 48), t.sheet([[(q * 9.1 * math.cos(a), q * 9.1 * math.sin(a), 14.4 + .15 * math.sin(3 * a + q * 7)) for a in np.arange(36) / 36 * TAU] for q in np.linspace(.02, 1, 7)], gd(), "glow", round_v=True, flip=True), t.sheet([[(9.0 * math.cos(a), 9.0 * math.sin(a), 15.4), (10.3 * math.cos(a), 10.3 * math.sin(a), 17.9), (10.15 * math.cos(a), 10.15 * math.sin(a), 12 - 4 * math.sin((a + 1.9) * 7))] for a in np.linspace(-1.9, -1.2, 18)], gd(), "glow", smooth=80))) for x, y in ((-12, 3), (12, 4), (0, -15))], at(t, (9, -21, 1.4), lambda: (rod(t, (-12, 0, 0), (2, 0, 0), .8, pine()), box(t, (4, 0, -1.2), (4, 2, 2.4), gd(), .3), t.tube([(6, 0, 0), (8, 0, 0), (10, 0, -.4)], [1.5, 1.7, .6], gd(), 12, "glow", flat=1.3)), (0, 0, 1), .3))
 
 
 M["bat-fruit"] = lambda t: (t.turned(curve([[14, 0], [17, 3], [19, 11], [20, 12], [18.6, 12], [16, 3], [.05, 1]], 4), wicker("#2a262c", "#4a444e"), 60), t.tube([(19 * math.cos(a), 0, 12 + 20 * math.sin(a)) for a in np.linspace(0, math.pi, 30)], .9, wicker("#2a262c", "#4a444e"), 9), heap(t, (0, 0, 9), 30, 30, 8, 34, lambda k, p, g: (lump(t, p, 3.4, k, plain("#14111c", .22, 0., "#2a2238"), (1, 1, 1.05), .04, 20), t.tube([(p[0], p[1], p[2] + 3.3), (p[0] + .4, p[1], p[2] + 4.6)], .2, bark(), 5)), 4), at(t, (13, -21, 3.2), lambda: (lump(t, (0, 0, 0), 3.3, 4, plain("#14111c", .22, 0., "#2a2238"), (1, 1, .95), .03, 24), at(t, (0, -2.0, 0), lambda: t.turned([[.05, 1.3], [2.6, 1.2], [2.7, 1.0]], plain("#d8dce4", .15, 0., "#ffffff"), 24), (0, -1, .3)))))
 M["prayer-ribbons"] = lambda t: [at(t, (x, y, z), lambda k=k: t.sheet([[((2.6 + a * .16) * math.cos(a), (2.6 + a * .16) * math.sin(a), h) for h in (0, 5)] for a in np.linspace(0, TAU * 5, 90)], silk(*[("#c0402c", "#dc6444"), ("#e0b02c", "#f6d264"), ("#a894c4", "#d8c8ec"), ("#e8dcc0", "#fbf4e2"), ("#3a7a8a", "#64a8b4")][k % 5]), smooth=85) or t.turned([[7.7, 0], [7.8, .1], [7.8, 4.9], [7.7, 5], [2.4, 5], [2.4, 0], [7.7, 0]], silk(*[("#c0402c", "#dc6444"), ("#e0b02c", "#f6d264"), ("#a894c4", "#d8c8ec"), ("#e8dcc0", "#fbf4e2"), ("#3a7a8a", "#64a8b4")][k % 5]), 40)) for k, (x, y, z) in enumerate([(-17, -9, 0), (0, -9, 0), (17, -9, 0), (-17, 8, 0), (0, 8, 0), (17, 8, 0), (-9, 0, 5.1), (9, 0, 5.1), (0, 1, 10.2)])]
-M["clear-varnish"] = lambda t: jars(t, 6, 15, plain("#c98a2c", .03, 0., "#f0c060"), "#fff4dc", tin_m())
+M["clear-varnish"] = lambda t: jars(t, 6, 15, plain("#c98a2c", .03, 0., "#f0c060"), "#fff4dc", tin_m(), hay=False)
 M["night-orchids"] = lambda t: [at(t, (x, y, 0), lambda k=k: plant(t, leaf("#22362c", "#3c5a44"), leaf("#3a5a3c", "#5a7a50"), 9, 24, (cream(), grains("#2a1c12", "#4a3422", 8), 7, 9), k + 2, .5, plain(("#e8dcf8", "#5a3a94", "#f4e4c4")[k], .4, 0., ("#ffffff", "#8a64c8", "#fff8e8")[k]))) for k, (x, y) in enumerate(((-15, 3), (14, 5), (0, -13)))]
 M["smoked-glass"] = lambda t: (setattr(t, "glass", "#6a4422"), case(t, 40, 28, 9, pine(), gd(), lav(), lambda z: [at(t, (-13 + (k % 6) * 5.2, 0, z + 5.6), lambda: (t.turned(curve([[.02, .7], [4, .5], [5.6, 0], [4, -.5], [.02, -.7]], 4), sg(), 40, "glass"), ring(t, 5.6, .16, gd(), many=40, sides=6)), (1, 0, .12)) for k in range(6)]))
 
@@ -230,5 +227,22 @@ M["dark-spectacles"] = moon_glasses
 def logs_of_night(t):
     g = random.Random(4); [(lambda C: t.tube(C, 4.4 * (1 + .10 * np.sin(np.arange(len(C)) * .8 + k)), plain("#0b090d", .8, 0., "#19141c"), 11))(curve([(-38 + g.uniform(-4, 4), y, z), (-13, y + g.uniform(-1.6, 1.6), z + g.uniform(-.8, .8)), (13, y + g.uniform(-1.6, 1.6), z), (38 + g.uniform(-4, 4), y, z)], 8)) for k, (y, z) in enumerate(((-10, 4.4), (0, 4.4), (10, 4.4), (-5, 12), (5, 12), (0, 19.4)))]; [t.tube([(x + math.sin(a), 16.4 * math.cos(a) * (1 - .3 * max(0, math.sin(a))), 11 + 13.6 * math.sin(a) * (1 if math.sin(a) > 0 else .80)) for a in np.arange(50) / 50 * TAU], .8, cocoon(), 7, closed=True) for x in (-20, 0, 20)]; t.held = None
 M["dark-wood"] = logs_of_night
+
+
+def black_wings(t):
+    """Its boards and its leaves are the wings of something that never saw a lamp."""
+    b = lambda: plain("#0a090c", .30, 0., "#1a161e")
+    for k in range(9): f = lambda u, v, k=k: (-7.4 + 15.4 * u * (.86 + .14 * math.sin(v * 2.2 + .6)), -11 + 22 * (v * .5 + .5) * (.72 + .28 * math.sin(min(1, u + .2) * 1.7)) + 2.6 * (1 - u), .3 + k * .42 + .12 * math.sin(u * 5 + v * 3 + k)); G = [[f(u, v) for v in np.linspace(-1, 1, 13)] for u in np.linspace(0, 1, 15)]; t.sheet(ways.solid(G, .30 if k in (0, 8) else .14), b(), round_v=True, smooth=70); k in (0, 8) and [t.tube([r[j] for r in G], np.linspace(.26, .10, 15), dawnchitin(), 6) for j in (0, 3, 6, 9, 12)]
+    t.tube([(-7.4, y, 2.0 + .3 * math.sin(y)) for y in np.linspace(-9, 12, 26)], [1.5 + .25 * (k % 2) for k in range(26)], dawnchitin(), 11); t.held = ("palm",)
+M["book-of-the-dark"] = black_wings
+M["lamp-shard"] = lambda t: (t.plate([(-3, -3.4), (2.2, -4), (4, .4), (1.4, 4.4), (-1, 2.4), (-3.6, 3)], .5, plain("#5a2a9c", .04, 0., "#8450c8"), bevel=.10), setattr(t, "held", ("palm",)))
+
+
+def night_paint(t):
+    t.glow = dict(color="#fff6c8", edge="#e8d060", bright=1.0)
+    for x, y, o in ((-12, 6, 0), (12, 6, 0), (0, -10, 1)):
+        with t.moved(shift(x, y, 0)): way.tub(t, 19, 19, 15, .76); t.sheet([[(q * 8.3 * math.cos(a), q * 8.3 * math.sin(a), 11.6 + .15 * math.sin(3 * a + q * 7)) for a in np.arange(36) / 36 * TAU] for q in np.linspace(.02, 1, 8)], plain("#f0e6a0", .3), "glow", round_v=True, flip=True)
+    t.tube(curve([(14, -14, .6), (20, -10, .8), (26, -9, .6)], 5), np.linspace(.4, .6, 11), dawnchitin(), 8); at(t, (13, -14.6, .6), lambda: t.turned(curve([[.05, 0], [.9, .6], [.7, 2.0], [.05, 3.4]], 5), cocoon(), 16), (-1, -.6, 0)); t.held = None
+M["glow-paint"] = night_paint
 FINE = {"lamp-of-the-east", "lamp-of-the-guest", "lamp-without-oil", "painted-lamp", "lunaras-feather", "lunaras-shoe", "moon-in-a-box", "snuffer", "book-of-the-dark", "bell-of-dusk"}
 if __name__ == "__main__": every(M, FINE)

@@ -47,7 +47,6 @@ M["sleeping-gardener"] = gardener
 
 
 def graft(t): b = bronze(.35); t.plate(curve([(0, -9, 0), (1.2, -5, 0), (1.5, 0, 0), (.7, 2.4, 0), (-.7, 2.4, 0), (-.8, -2, 0), (-.6, -6, 0)], 6, True)[:, :2], .26, b, bevel=.1); t.tube(curve([(0, 2, .2), (.3, 6, .4), (-.2, 10, .3)], 7), np.interp(np.arange(15), [0, 7, 14], [.8, 1.05, .85]), wd(), 16); [ring(t, .92, .12, gl(), (0, y, .22), (0, 1, 0), 22, 6) for y in (2.4, 2.9, 9.8)]; lump(t, (.2, -7.2, .3), 1.6, 3, br(), (1.4, .8, .7), .4, 18); t.held = ("palm",)
-M["graft-knife"] = graft
 
 
 def helm(t):
@@ -97,7 +96,6 @@ M["star-seeds"] = lambda t: [at(t, (x, y, 0), lambda: (lump(t, (0, 0, .5), .5, 3
 
 def antler(t):
     s = wood("#d8ccb0", "#f4ecd8"); A = curve([(-14, -4, 2), (-8, 2, 3), (2, 6, 3), (12, 4, 4), (19, -4, 5)], 9); t.tube(A, np.interp(np.arange(37), [0, 3, 30, 36], [2.0, 1.5, .8, .12]), s, 14); g = random.Random(2); [t.tube(curve([tuple(A[k]), tuple(A[k] + np.array([dx * .5, dy * .5, dz * .4])), tuple(A[k] + np.array([dx, dy, dz]))], 6), np.linspace(.9, .10, 13), s, 10) for k, dx, dy, dz in ((6, -5, 8, 2), (13, -1, 11, 2), (20, 4, 10, 3), (26, 7, 7, 4), (31, 7, 2, 4))]; ring(t, 2.0, .6, s, (-13.4, -3.4, 2.1), (1, 1, .2), 24, 8); [t.ball(tuple(A[k] + np.array([g.uniform(-.4, .4), 1.0, .9])), .5, lf("#8ab860", "#c0e090"), many=10, squash=(1, 1, 1.4)) for k in (9, 16, 23, 28, 33)]; t.held = ("bar", (-9, 1.4, 3))
-M["stag-heart-antler"] = antler
 
 
 def rootship(t):
@@ -111,7 +109,7 @@ M["mushrooms-dried"] = lambda t: crate_of(t, 52, 38, 14, wd(), gl(), lambda k, p
 M["living-fence"] = lambda t: ([at(t, (-15 + (k % 4) * 10, -7 + (k // 4) * 14, 4), lambda k=k: (sack(t, (0, 0, -3), 9, 11, sacking(), k + 1, cord()), plant(t, lf("#4a7a30", "#7aa850"), br(), 12, 20, None, k + 2, .35))) for k in range(8)], box(t, (0, 0, 0), (46, 32, 2), wd(), .4), [box(t, (0, q * 15.4, 2), (46, 1.2, 5), wd(), .2) for q in (-1, 1)], [box(t, (q * 22.4, 0, 2), (1.2, 30, 5), wd(), .2) for q in (-1, 1)])
 M["spider-linen"] = lambda t: bales(t, lambda k: folded(t, 30, 38, 11, lin(("#c8d4ac", "#dce4c8", "#a8bc8c")[k % 3], ("#e4ecd0", "#f4f8e8", "#c8d8b0")[k % 3]), 6, k + 1), 30, 38, 11, 2, 3, cord())
 M["green-dye"] = lambda t: [at(t, (-18 + (k % 4) * 12, -7 + (k // 4) * 14, 0), lambda k=k: pot(t, [[4, 0], [5, 1], [5.4, 7], [5.8, 7.6]], cream(), 36, thick=.4, full=(plain(("#1f5a24", "#4a8a2c", "#8ab83c", "#2c6a5a", "#6a7a1c", "#a8c86a", "#143a20", "#3a7a4c")[k], .06), 6.4))) for k in range(8)] and box(t, (0, 0, -1.6), (52, 32, 1.6), wd(), .3)
-M["saplings"] = lambda t: [at(t, (x, y, 0), lambda k=k: (sack(t, (0, 0, 0), 15, 14, sacking(), k + 1, cord()), t.tube(curve([(0, 0, 11), (.5, .3, 24), (-.3, 0, 42)], 7), np.linspace(.8, .25, 15), br(), 9), (lambda g: [(lambda a, z, l: (t.tube(curve([(0, 0, z), (l * .5 * math.cos(a), l * .5 * math.sin(a), z + 3), (l * math.cos(a), l * math.sin(a), z + 5)], 4), np.linspace(.25, .06, 9), br(), 5), [one_leaf(t, lf(*(("#4a7a30", "#8ab84a") if k % 2 else ("#5a8a3a", "#a0c860"))), 4.4, 2.4, (l * u * math.cos(a), l * u * math.sin(a), z + 4.6 * u + .6), a + e, .3) for u, e in ((.6, .8), (1.0, 0), (.85, -.9))]))(g.uniform(0, TAU), 20 + j * 2.6, 9 - j * .7) for j in range(8)])(random.Random(k)))) for k, (x, y) in enumerate(((-12, 3), (11, 5), (0, -11)))]
+M["saplings"] = lambda t: [at(t, (x, y, 0), lambda k=k: (sack(t, (0, 0, 0), 15, 14, sacking(), k + 1, cord()), t.tube(curve([(0, 0, 11), (.5, .3, 24), (-.3, 0, 42)], 7), np.linspace(.8, .25, 15), br(), 9), (lambda g: [(lambda a, z, l: (t.tube(curve([(0, 0, z), (l * .5 * math.cos(a), l * .5 * math.sin(a), z + 3), (l * math.cos(a), l * math.sin(a), z + 5)], 4), np.linspace(.25, .06, 9), br(), 5), [one_leaf(t, lf(*(("#4a7a30", "#8ab84a") if k % 2 else ("#5a8a3a", "#a0c860"))), 4.4, 2.4, (l * u * math.cos(a), l * u * math.sin(a), z + 4.6 * u + .6), a + e, .3) for u, e in ((.6, .8), (1.0, 0), (.85, -.9))]))(g.uniform(0, TAU), 20 + j * 3.4, 9 - j * .9) for j in range(6)])(random.Random(k)))) for k, (x, y) in enumerate(((-12, 3), (11, 5), (0, -11)))]
 M["resin-incense"] = lambda t: (t.turned(curve([[13, 0], [16, 2], [17, 9], [17.6, 9.6], [16.4, 9.6], [15, 2.4], [.05, 1]], 4), bask(), 52), heap(t, (0, 0, 6), 27, 27, 7, 48, lambda k, p, g: lump(t, p, g.uniform(1.8, 3.2), k, sap(), (1.1, .9, .85), .18, 16), 5), at(t, (0, 0, 13), lambda: [one_leaf(t, lf("#3a5a24", "#5a7a38"), 6, .7, (x, y, 0), a, .1) for x, y, a in ((-3, 2, .4), (4, -1, 2), (0, -5, 1))]))
 M["nut-oil"] = lambda t: (setattr(t, "glass", "#e8f0c0"), crate(t, 50, 24, 14, wd(), gl(), 3, .4), [at(t, (-18 + k * 9, 0, 2), lambda: (bottle(t, curve([[2.6, 0], [3.4, .6], [3.4, 15], [1.2, 21], [1.1, 27], [1.5, 28]], 4), gl(), .2, 30), t.turned([[.02, .4], [3.0, .7], [3.0, 14.6], [.02, 14.8]], plain("#a8b83c", .03, 0., "#d8e070"), 26), at(t, (0, 0, 27), lambda: cork(t, (0, 0, 0), 1.0, 2.6, wood("#a07a4c", "#c8a470", 2))))) for k in range(5)], _hay(t, 44, 18, 2, wood("#9a9a5a", "#c8c88a", 0, 2.), 70, 2, 4))
 M["singing-birds"] = lambda t: (cage(t, 48, 34, 42, wood("#a08050", "#caa872"), wood("#a08050", "#caa872"), None, 11), rod(t, (-21, 0, 16), (21, 0, 16), .7, br()), rod(t, (-21, 6, 27), (21, 6, 27), .7, br()), [bird(t, plain(c, .8, 0., d), plain("#c98a2c", .4), p, 2.6, s_, plain(e, .8)) for c, d, e, p, s_ in (("#d8b02c", "#f0d060", "#6a7a2c", (-12, 0, 16.6), .5), ("#3a7ab0", "#7ab0dc", "#24405a", (2, 0, 16.6), 2.8), ("#b8442c", "#e0704c", "#5a2418", (13, 0, 16.6), -.4), ("#5a9a4a", "#a0d080", "#2c5a28", (-5, 6, 27.6), 3.4), ("#e8e0cc", "#ffffff", "#8a7a5c", (9, 6, 27.6), -.8))], _hay(t, 40, 26, 3.6, wood("#9a9a5a", "#c8c88a", 0, 2.), 50, 2, 1))
@@ -126,9 +124,6 @@ def _truffle(): return grains("#0f0b09", "#2c221a", 3.2, .8)
 M["butterfly-eggs"] = lambda t: case(t, 38, 27, 8, wd(), gl(), ms(), lambda z: [at(t, (x, y, z + .6), lambda k=k, a=a: (one_leaf(t, lf(), 14, 7, (0, 0, 0), 0, .10), [t.ball((-4 + i * 1.1, (.9 + .9 * j) * q, .75), .38, plain(("#f4e8a0", "#a8d8e8", "#f0b8c8", "#e8e8e0")[k % 4], .2, 0., "#ffffff"), many=10, squash=(1, 1, 1.2)) for i in range(7) for j in range(2) for q in (-1, 1)]), (0, 0, 1), a) for k, (x, y, a) in enumerate(((-9, 5, .1), (8, 6, -.2), (-8, -6, 3.3), (9, -5, 2.9)))])
 
 
-def canoe(t):
-    s, i = lf("#5a7a34", "#8aa850"), lf("#7a9a4a", "#a8c070"); w = lambda u: 15 * math.sin(math.pi * min(.992, .012 + .98 * u)) ** .6; L = [[(u * 150 - 75, v * w(u), 3 + 15 * abs(v) ** 2.2 + 18 * abs(u - .5) ** 3 * 5) for v in np.linspace(-1, 1, 21)] for u in np.linspace(0, 1, 50)]; t.sheet(L, i, smooth=85); t.sheet([[(x, y * 1.04, z - 1.4) for x, y, z in r] for r in L], s, smooth=85, flip=True); t.tube([r[0] for r in L] + [r[-1] for r in L[::-1]], .9, wd(), 8, closed=True); t.tube([(u * 150 - 75, 0, 3.4 + 18 * abs(u - .5) ** 3 * 5) for u in np.linspace(-.03, 1.02, 30)], np.linspace(1.6, .5, 30), wd(), 9); [box(t, (x, 0, 11), (7, 24, 1.4), wd(), .3) for x in (-26, 20)]; at(t, (0, 6, 16), lambda: (rod(t, (-40, 0, 0), (26, 0, 0), 1.0, wd()), one_leaf(t, wd(), 26, 10, (38, 0, 0), 0, 0)), (0, .15, 1), .05)
-M["hollow-canoes"] = canoe
 # Explorer's things
 M["seed-lamp"] = lambda t: (setattr(t, "glow", LEAFY), t.turned(curve([[.05, 0], [1.6, .5], [2.9, 2.6], [2.8, 5], [1.4, 7], [.05, 7.6]], 5), sap(), 36, "glow", bend=lambda r, z, a, n: (r * (1 + .04 * math.cos(6 * a)), z)), [t.tube(curve([(2.0 * math.cos(a), 2.0 * math.sin(a), .8), (3.05 * math.cos(a), 3.05 * math.sin(a), 3.4), (1.6 * math.cos(a), 1.6 * math.sin(a), 7)], 5), np.linspace(.3, .16, 11), lf("#3f6a2c", "#5f8f40"), 7) for a in np.arange(6) / 6 * TAU], t.tube(curve([(0, 0, 7.4), (.6, 0, 10), (-.4, 0, 13), (1.8, 0, 14.6)], 7), np.linspace(.5, .3, 22), br(), 8), one_leaf(t, lf(), 5, 2.6, (2, .6, 8.4), .4, .4), setattr(t, "held", ("stem", 11)))
 M["vine-line"] = lambda t: (coil(t, 12, 1.0, lf("#4a6a2c", "#7a9a4a"), 5, (0, 0, 0), 2), (lambda g: [one_leaf(t, lf(), 3.6, 2, (12.4 * math.cos(a), 12.4 * math.sin(a), g.uniform(2, 9)), a, .3) for a in np.arange(13) / 13 * TAU])(random.Random(3)), t.tube(curve([(12, 2, 9), (16, -4, 5), (13, -13, 1), (5, -16, .9), (-1, -13, 1), (0, -10, 1.2), (2, -11, 1.4)], 8), np.linspace(1.0, .2, 49), lf("#4a6a2c", "#7a9a4a"), 9), setattr(t, "held", ("bar", (0, 12, 9))))
@@ -207,7 +202,7 @@ def bundles(t):
     g = random.Random(6)
     for k, (x, y, z, a) in enumerate(((-15, 0, 6.6, .1), (15, 2, 6.6, -.15), (0, 0, 18, 1.4))):
         with t.moved(shift(x, y, z) @ turn("Z", a)):
-            for j in range(64): b, r = g.uniform(0, TAU), 5.6 * math.sqrt(g.random()); u, v = r * math.cos(b), r * math.sin(b) * .95; t.tube([(u * 1.4, -15, v * 1.3), (u, -3, v), (u * 1.2, 7, v * 1.1), (u * 2.1 + g.uniform(-1, 1), 17 + g.uniform(-3, 3), v * 1.9)], [.35, .4, .4, .2], plain(("#6a7a34", "#8a9a48", "#a8a864", "#5a6a2c")[j % 4], .85), 4); j % 3 == 0 and one_leaf(t, leafskin(), 5.4, 2.4, (u * 2.0, 14 + g.uniform(-3, 4), v * 1.8), g.uniform(0, 3)); j % 9 == 0 and t.ball((u * 2.1, 18, v * 1.9), .9, plain(("#b07ac0", "#e8d060", "#f0e8f4")[j % 3], .7), many=8)
+            for j in range(42): b, r = g.uniform(0, TAU), 5.6 * math.sqrt(g.random()); u, v = r * math.cos(b), r * math.sin(b) * .95; t.tube([(u * 1.4, -15, v * 1.3), (u, -3, v), (u * 1.2, 7, v * 1.1), (u * 2.1 + g.uniform(-1, 1), 17 + g.uniform(-3, 3), v * 1.9)], [.35, .4, .4, .2], plain(("#6a7a34", "#8a9a48", "#a8a864", "#5a6a2c")[j % 4], .85), 4); j % 3 == 0 and one_leaf(t, leafskin(), 5.4, 2.4, (u * 2.0, 14 + g.uniform(-3, 4), v * 1.8), g.uniform(0, 3)); j % 9 == 0 and t.ball((u * 2.1, 18, v * 1.9), .9, plain(("#b07ac0", "#e8d060", "#f0e8f4")[j % 3], .7), many=8)
             [t.tube([(6.6 * math.cos(b), y_, 6.4 * math.sin(b)) for b in np.arange(30) / 30 * TAU], .8, grown(.4), 7, closed=True) for y_ in (-5, -3.4)]
     t.held = None
 M["herb-bales"] = bundles
@@ -231,5 +226,25 @@ M["moss-carpet"] = rolls_of_moss
 
 def pitch(t): t.glow = SAPLIGHT; way.tub(t, 13, 13, 11, .74); t.turned([[.05, 8.3], [5.6, 8.1]], plain("#0a0706", .05, 0., "#1c1410"), 40); bough(t, [(1, 0, 6), (2.6, -1, 11), (5, -2.4, 17)], .7, .4); t.ball((1, 0, 7.8), 1.4, plain("#0a0706", .05), many=16); t.held = ("stem", 5)
 M["pitch-pot"] = pitch
+
+
+def kind_blade(t):
+    """A leaf of bronze on the twig it grew on."""
+    b = earth.bronze(.35); f = lambda u, v: (1.7 * v * math.sin(math.pi * min(.985, .06 + .92 * u)) ** .8, -11 + 13 * u, 1.0 + .10 * abs(v) + .5 * (u - .5) ** 2); t.sheet(ways.solid([[f(u, v) for v in np.linspace(-1, 1, 11)] for u in np.linspace(0, 1, 24)], .16), b, round_v=True, smooth=70); t.tube([(0, y, 1.14 + .5 * ((y + 11) / 13 - .5) ** 2) for y in np.linspace(-10.4, 2, 12)], np.linspace(.08, .26, 12), b, 7); [t.tube([f(u, 0), f(u - .10, q * .82)], .06, b, 5) for u in np.linspace(.3, .92, 6) for q in (-1, 1)]
+    bough(t, [(0, 1.6, 1.1), (.4, 5, 1.3), (-.3, 9, 1.2), (.5, 12.6, 1.5)], .62, .8); [t.tube([(.86 * math.cos(a), 2 + a * .22, 1.15 + .86 * math.sin(a)) for a in np.linspace(q, q + 9, 40)], .14, leaf(), 6) for q in (0, 3.1)]; one_leaf(t, leafskin(), 4.4, 2.2, (.4, 12, 1.8), 1.0, .4); t.held = ("bar", (0, 7, 1.2))
+M["graft-knife"] = kind_blade
+
+
+def white_antler(t):
+    s = plain("#ece4d2", .55, 0., "#fbf7ec"); A = curve([(-16, -5, 2), (-8, 3, 3.4), (3, 7, 4), (13, 4, 4.4), (20, -5, 5)], 9); t.tube(A, np.interp(np.arange(len(A)), [0, 4, 30, len(A) - 1], [2.1, 1.6, .9, .14]) * (1 + .05 * np.sin(np.arange(len(A)) * 1.9)), s, 14); t.glow = SAPLIGHT
+    for k, (i, d, l) in enumerate(((7, (-.5, 1, .4), 8), (13, (-.1, 1, .2), 11), (19, (.3, 1, .5), 10), (25, (.7, .8, .3), 8), (30, (1, .4, .5), 5))): d = np.array(d) / np.linalg.norm(d); B = curve([tuple(A[i]), tuple(A[i] + d * l * .5 + np.array([0, 0, .6])), tuple(A[i] + d * l + np.array([.8, -.4, 1.8]))], 7); t.tube(B, np.linspace(1.0, .12, len(B)), s, 10); t.ball(tuple(B[7]), .5, gsap() if k % 2 else leafskin(), "glow" if k % 2 else "solid", 12, (1, 1, 1.5)); k in (1, 3) and one_leaf(t, leafskin(), 4, 2, tuple(B[9]), 1.2 + k, .4)
+    ring(t, 2.2, .7, s, tuple(A[1]), tuple(A[2] - A[0]), 24, 9); t.held = ("bar", (-6, 4, 3.2))
+M["stag-heart-antler"] = white_antler
+
+
+def leaf_boat(t):
+    """One leaf as long as two men, bent up at the sides, its stalk for a stern."""
+    f = lambda u, v: (-190 + 380 * u, 42 * v * math.sin(math.pi * min(.985, .03 + .94 * u)) ** .62 * (1 - .22 * abs(v)), 4 + 34 * abs(v) ** 2.2 * math.sin(math.pi * min(1, .06 + .9 * u)) ** .4 + 46 * abs(2 * u - 1) ** 5 + 1.2 * math.sin(u * 30) * abs(v)); G = [[f(u, v) for v in np.linspace(-1, 1, 19)] for u in np.linspace(0, 1, 46)]; t.sheet(ways.solid(G, 2.4), leafskin("#4a7a34", "#9cc658"), round_v=True, smooth=80); t.tube([f(u, 0) for u in np.linspace(0, 1, 30)], np.linspace(4.4, 1.2, 30), grown(), 9); [t.tube(curve([f(u, 0), f(u + .05, q * .5), f(u + .08, q * .97)], 6), np.linspace(1.6, .5, 13), grown(.6), 7) for u in np.linspace(.08, .84, 9) for q in (-1, 1)]; [t.tube([r[k] for r in G], 1.5, grown(), 8) for k in (0, -1)]; bough(t, [(-188, 0, 48), (-206, 0, 62), (-212, 6, 84)], 4.2, 1.8); [bough(t, [f(u, -.93), (f(u, 0)[0], 0, 30), f(u, .93)], 3.4, 3.4) for u in (.36, .64)]; t.held = None
+M["hollow-canoes"] = leaf_boat
 FINE = {"husk-of-the-first-seed", "watering-can", "sleeping-gardener", "graft-knife", "helm-of-the-seedship", "heartwood-log", "last-leaf-pressed", "spring-bottle", "winter-box", "empty-frame"}
 if __name__ == "__main__": every(M, FINE)
