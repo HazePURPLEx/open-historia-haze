@@ -10,7 +10,7 @@ import { createMany, METRE, rowsOf } from "./many.js";
 import { post, SHIPS_OF_WAR, warship } from "./warships.js";
 
 const TURN = Math.PI * 2, add = (a, b, k = 1) => a.map((v, n) => v + b[n] * k), less = (a, b) => a.map((v, n) => v - b[n]), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit = (a) => { const l = Math.hypot(...a) || 1; return a.map((v) => v / l); }, soft = (v) => { const t = Math.max(0, Math.min(1, v)); return t * t * (3 - 2 * t); }, neg = (v) => v.map((c) => -c);
-const GLOW = [0.16, 0.86, 0.84], WARM = [1, 0.62, 0.28];
+const SHUT = Object.freeze([0.3, 0, 0, 0]), GLOW = [0.16, 0.86, 0.84], WARM = [1, 0.62, 0.28];
 /** A frame whose -z looks along `ahead`, its y as near to `up` as may be. */
 export const facing = (ahead, up) => { const z = neg(unit(ahead)), x = unit(cross(up, z)); return { x, y: cross(z, x), z }; };
 /** Shapes of what is here, each in the finenesses of many.js, for ring.js shapes(). */
@@ -43,9 +43,9 @@ export const createDefences = (paint, shapes) => {
       for (const one of Object.values(many)) one.begin(); glare.begin();
       const light = [0.5, 0, 0, 0];
       cannons.forEach((it, n) => {
-        const away = far(it.foot), aims = does.fire?.find(([who]) => who === n)?.[1], much = does.open?.includes(n) || aims ? does.much ?? 1 : 0, o = soft(much);
+        const away = far(it.foot); if (away < 0 && !does.fire) return; const aims = does.fire?.find(([who]) => who === n)?.[1], much = does.open?.includes(n) || aims ? does.much ?? 1 : 0, o = soft(much);
         // (Open, a petal leans out about its foot, and the crystal rises and turns to what it aims at.)
-        petals.forEach((k) => { const c = Math.cos(k), s = Math.sin(k), out = add(it.f.x.map((v) => v * s), it.f.z, c), side = add(it.f.x.map((v) => v * c), it.f.z, -s), lean = 1.18 * o, C = Math.cos(lean), S = Math.sin(lean), y = add(it.f.y.map((v) => v * C), out, S), z = add(out.map((v) => v * C), it.f.y, -S), hinge = add(it.foot, out, 7.4 * UNIT); many.petal.put(rowsOf({ x: side, y, z }, add(hinge, z, -7.4 * UNIT), UNIT), [0.3, o * 0.5, 0, 0], away); });
+        if (o === 0 && it.shut) for (const rows of it.shut) many.petal.put(rows, SHUT, away); else { const all = petals.map((k) => { const c = Math.cos(k), s = Math.sin(k), out = add(it.f.x.map((v) => v * s), it.f.z, c), side = add(it.f.x.map((v) => v * c), it.f.z, -s), lean = 1.18 * o, C = Math.cos(lean), S = Math.sin(lean), y = add(it.f.y.map((v) => v * C), out, S), z = add(out.map((v) => v * C), it.f.y, -S), hinge = add(it.foot, out, 7.4 * UNIT); const rows = rowsOf({ x: side, y, z }, add(hinge, z, -7.4 * UNIT), UNIT); many.petal.put(rows, [0.3, o * 0.5, 0, 0], away); return rows; }); if (o === 0) it.shut = all; }
         const rise = add(it.foot, it.f.y, (0.6 + 7 * o) * UNIT); let f = it.f; if (aims) { const want = unit(less(aims, rise)), y = unit(add(it.f.y.map((v) => v * (1 - o)), want, o)), x = unit(cross(y, it.f.z)); f = { x, y, z: cross(x, y) }; } const large = (0.60 + 0.34 * o) * UNIT; many.lens.put(rowsOf(f, rise, large), [0.6, o, 0, 0], away);
         const mouth = add(rise, f.y, 18.5 * large); if (o > 0.05) glare.one(mouth, null, 11 * o * UNIT, GLOW, 0.6 * o, 2); else glare.one(add(it.foot, it.f.y, 19 * UNIT), null, 5, GLOW, 0.28);
         if (aims && o > 0.9) { const beat = 0.9 + 0.1 * Math.sin(seconds * 40 + n); glare.one(mouth, aims, 9, GLOW, beat, 1); glare.one(mouth, null, 26, GLOW, beat * 0.8, 2); glare.one(aims, null, 60, WARM, beat, 2); glare.one(aims, null, 90, GLOW, 0.7 * beat); }
