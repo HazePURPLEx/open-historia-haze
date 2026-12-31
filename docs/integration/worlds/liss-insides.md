@@ -12,16 +12,17 @@ Branch `claude/project-thread-mfzfm4`, on top of the city (`claude/project-threa
 - **The restaurant** (`inside/plate.py`, file `plate`) and **the dance club** (`inside/tide.py`, file `tide`): halls like the weapon shop. In `doings/liss/rooms.js` only what moves is left: the sea behind the restaurant's far wall; the club's sea, lines of light, rings, rays and the floor that lights up. New tables stand before the restaurant (`fronts.js` `outTable`).
 - **Floors that mirror**: the fifth number of a line in `halls` (`worlds/liss-city.js`) says how much. Within 30 m the hall is drawn once more upside down under its floor (one more time its triangles, about 280,000). Only what is made of `polish` mirrors.
 - **The train's doors** (`train.py` `leaves`): they slide apart on the side of `insides.quay` while the train stands (`city.js` `doorsAt`). **Passengers** (`crowd/riders.js`, their seats: `doings/liss/train.js`): 40 in the train nearest to him, drawn within 30 m of their carriage; whoever is close is one of the game's whole models. Nobody gets on or off yet, and a weapon does nothing to them.
+- **The street from below**: the halt's roof (`kitHalt.js`: five feet, a net of ribs, mother of pearl between round windows; its solids go with `STANDS`); the arcade's ceiling, the balconies' rail, hanging plants, columns and soffit, and the beds' kerb and carpet of leaves (`kitFront.js`). A sheet of `OF.light` with `white: true` is no lamp but a white wall that throws light back: dim, and bright by day too (net.js, look.js, fine.js).
 
 ## Next, in this order
-1. **What is plain still in the street**: the flat feet of the halt's roof (`kitCanal.js` `shell`), the arcade's ceiling, the balconies' rooms from close by.
+1. **The restaurant, a second pass**: it is wide and rather empty. More tables with cloths, lamps and dishes in the middle and along the windows (each with its line in `solid.js` `FOOD`, and free ways to the counter), hanging plants, a kitchen at work.
 2. The weapon shop's floor could mirror too: give it `polish` in `arms.py`, lay its light in again, and a fifth number in `halls`.
 3. Passengers who get on and off; `made.aboard` and the older carriage room in `doings/` can go.
 4. Three of the restaurant's seats have no way to them for the people of the street (`place.wrong`: cafe at 50.2, -193; 46, -207; 50.2, -207); it was so before the new hall.
-5. Flower beds and soil; fewer triangles.
+5. Fewer triangles. Passengers in flowing Liss clothes, once there are some.
 
 ## Not tested
-A real graphics card, how smooth it runs, daylight, low and medium graphics, a phone, Windows.
+A real graphics card, how smooth it runs, low and medium graphics, a phone, Windows.
 
 ## How a shop is made
 All in `scripts/space-age/made-worlds/inside/`. Needs `pip install bpy numpy pillow`.

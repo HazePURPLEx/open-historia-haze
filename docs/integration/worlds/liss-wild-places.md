@@ -34,7 +34,7 @@ What can be looked at on foot: `made/doings/liss/<key>.js`. Each has its line in
 
 - Triangles in one picture, all passes, without a graphics card: Twin Veils 1.4 to 4.3 million, Ivory Teeth 1.1 to 2.8, Rose Spiral 1.1 to 4.8 (up to 466 pieces).
 - Walked by script: Twin Veils 154 s; Ivory Teeth, beach to top, 98 s; Rose Spiral, landing to Rose, 248 s.
-- Not tested: a real graphics card, Windows' shader compiler, a phone, the game itself, the full `npm test`. Vaelor's Heart was not walked again after the floors changed.
+- Not tested: a real graphics card, Windows' shader compiler, a phone, the game itself, the full `npm test`.
 
 ## Added without being asked
 
@@ -49,8 +49,7 @@ The landings, a boat, a shelter, signs, the camp and its awning, the stair, the 
 
 ## NEXT
 
-1. A second pass over each, the visible things first (Rose Spiral: petals, domes, more colours).
-2. The towns Neritha and Oravel.
+The second pass is done, and the towns Neritha and Oravel stand: `liss-neritha-oravel.md`, with the newest checks.
 
 ## What this changes
 

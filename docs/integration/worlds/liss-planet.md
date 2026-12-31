@@ -12,14 +12,14 @@ Branch `claude/project-thread-0bim5m`, from `claude/project-thread-qezx2r`. No p
 | Place | Where | From the capital | State |
 |---|---|---|---|
 | The city of the Liss | 111 W, 36 N, under their station | | built (`doings/liss/city.js`) |
-| Seyara | 88 W, 19 N | 2,950 km | not built |
+| Seyara | 88 W, 19 N | 2,950 km | built (`doings/liss/seyara.js`) |
 | The Twin Veils | 52 W, 3 S | 7,450 km | built (`doings/liss/twin-veils.js`) |
-| Oravel | 165 E, 19 N, straight under the ring of docks | 8,250 km | not built |
+| Oravel | 165 E, 19 N, straight under the ring of docks | 8,250 km | built (`doings/liss/oravel.js`) |
 | Vaelor's Heart | 52 W, 37 S | 10,100 km | built (`doings/liss/vaelors-heart.js`) |
 | Velisse | 38 E, 46 N | 10,350 km | not built |
 | Auralis | 2 E, 15 N, alone in deep water | 10,950 km | built (`doings/liss/auralis.js`) |
 | The Rose Spiral | 172 E, 33 S | 11,050 km | built (`doings/liss/rose-spiral.js`) |
-| Neritha | 112 E, 30 N | 11,400 km | not built |
+| Neritha | 112 E, 30 N | 11,400 km | built (`doings/liss/neritha.js`) |
 | The Ivory Teeth | 122 E, 20 S | 14,550 km | built (`doings/liss/ivory-teeth.js`) |
 | The Singing Hollow | 44 E, 12 S | 16,350 km | built (`doings/liss/singing-hollow.js`) |
 | The Drowned Council | 72 E, 40 S, the far side | 19,450 km | built (`doings/liss/drowned-council.js`) |
@@ -42,8 +42,9 @@ What stands on the ground must fit what is drawn from space: the same kind of la
 
 - `made/isleWays.js` lays a paved way or stairs over the land and gives its `bed` (`landIsles.js` `way`), which goes into the description's `land`: without it the hill covers the stones. Lay stairs with `long: 0.8, rise: 0.27`; leave 10 metres or more between two bends at different heights.
 - Order in `land` counts: what must stay level (a square, a harbour) comes after the hills round it.
-- The guide line to a chosen place keeps off slopes over 45 degrees and out of deep water (`doings/way.js` `footing`).
+- The guide line to a chosen place keeps off slopes over 45 degrees and out of deep water (`doings/way.js` `createTrails`): it goes as the walker does, also up stairs that wind over themselves.
 - `scripts/space-age/liss-planet/walk.mjs <key>`: how much of a place can be reached, and what is drawn where one can walk. `build.mjs <folder>`, then `play.mjs <folder> <pictures> <key> [hour]`: the page played by script, every sight on foot and up again.
+- A long winding way: push `...bedParts(way.bed)` instead of `way.bed`, else every point of the island is measured against all of it (Seyara: 9.5 to 2.7 microseconds for one height). A crescent of land round a lagoon: `sickle` in `landIsles.js`.
 - Not tested: a real graphics card and its speed, Windows' shader compiler, a phone.
 
 ## Building a town from these shapes (`kit: "isles"`, made/kitIsles.js)
