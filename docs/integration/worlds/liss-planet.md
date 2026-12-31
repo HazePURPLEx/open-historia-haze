@@ -13,9 +13,9 @@ Branch `claude/project-thread-0bim5m`, from `claude/project-thread-qezx2r`. No p
 |---|---|---|---|
 | The city of the Liss | 111 W, 36 N, under their station | | built (`doings/liss/city.js`) |
 | Seyara | 88 W, 19 N | 2,950 km | not built |
-| The Twin Veils | 52 W, 3 S | 7,450 km | not built |
+| The Twin Veils | 52 W, 3 S | 7,450 km | built (`doings/liss/twin-veils.js`) |
 | Oravel | 165 E, 19 N, straight under the ring of docks | 8,250 km | not built |
-| Vaelor's Heart | 52 W, 37 S | 10,100 km | not built |
+| Vaelor's Heart | 52 W, 37 S | 10,100 km | built (`doings/liss/vaelors-heart.js`) |
 | Velisse | 38 E, 46 N | 10,350 km | not built |
 | Auralis | 2 E, 15 N, alone in deep water | 10,950 km | built (`doings/liss/auralis.js`) |
 | The Rose Spiral | 172 E, 33 S | 11,050 km | not built |
@@ -46,9 +46,29 @@ What stands on the ground must fit what is drawn from space: the same kind of la
 - `scripts/space-age/liss-planet/walk.mjs <key>`: how much of a place can be reached, and what is drawn where one can walk. `build.mjs <folder>`, then `play.mjs <folder> <pictures> <key> [hour]`: the page played by script, every sight on foot and up again.
 - Not tested: a real graphics card and its speed, Windows' shader compiler, a phone.
 
+## Building a town from these shapes (`kit: "isles"`, made/kitIsles.js)
+
+`made/worlds/liss-auralis.js` is the example to copy. All sizes in metres; what has a front looks to -z at turn 0; turns of `finds` are in degrees, clockwise.
+
+| Shape | What | To know |
+|---|---|---|
+| `cottage0` to `cottage3` | white houses under shell roofs | `flat: 6.4` makes level ground; the door is about 5 in front of the middle, a way ends 6.2 in front of it; shut inside |
+| `quay0`, `quay1` | 5 of quay wall along x, the water on its +z side | y = how high one walks; a tread of [2.62, 1.06] behind the edge |
+| `jetty0`, `jetty1`, `jettyend` | 8 of jetty along z; a round end, r 7, to land on | legs go down 6; treads: half 1.6 wide, r 6.7 |
+| `flags0` to `flags2` | paving and steps, laid by `isleWays.js` | never by hand |
+| `place` | round paved square, r 9 | tread r 9 (times `size`) |
+| `twinlamp`, `buoy` | lamps | each needs its row in `lights.all` as well, else it lights nothing |
+| `sailer0`, `sailer1`, `yacht` | boats, y: 0 | at least 3 of water |
+| `agave0`, `agave1`, `bench`, `crates`, `barrel`, `nets`, `basket0` to `basket2` | what stands about | |
+| `beacon`, `clockwork` | the great light and what stands in it | only Auralis |
+
+Say what stands on the ground in `ISLE_FEET` for a new shape: the map draws it from there. Two rows of houses need terraces (`plate`, r 7 to 8.5) at heights a lane can reach.
+
+For later in Auralis: sails of thin cloth with seams; darker wood, shade, nets, washing, a stall by day; fuller water plants; the hall is bare round its globe.
+
 ## NEXT
 
-1. The Singing Hollow, then Seyara, Velisse, Neritha, Oravel from `kitIsles.js`. (Vaelor's Heart, the Twin Veils, the Ivory Teeth and the Rose Spiral are built on `claude/project-thread-3hplfe`.)
+1. The Singing Hollow. (The Ivory Teeth and the Rose Spiral: `claude/project-thread-3hplfe`. Seyara, Velisse, Neritha, Oravel: a thread of their own.)
 2. From space: the flower towns varied, finer and fewer; the Rose Spiral's arms broken up.
 3. Rows for `made/join/cities.js`, so that the game itself has the places.
 
