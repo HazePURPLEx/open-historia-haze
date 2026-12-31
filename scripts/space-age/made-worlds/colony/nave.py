@@ -230,7 +230,8 @@ def glasshouse(n, at, long, wide=13., high=6., turn=0.):
     n.sheet(lambda u, v: ((u - .5) * wide * .5, (v - .5) * long, high * .72 + 0 * u), 2, 12, CREAM, GLOW, True, glow=np.array([1., .74, .62]) * 2.2); n.pop()
 
 
-def street(quick=False):
+def street(quick=False, alone=True):
+    """alone: with what is seen of the world round it, for its own picture; else only the street (town.py builds round it)."""
     n = Net(7); LAMPS.clear(); STOPS.clear(); END = LONG - 2; Y0 = -12.
     n.sheet(lambda u, v: (mix(-7.5, OPEN + .05, u), mix(-9., LONG, v), 0 * u), 26, 160, lin("#8b8b8a"), STONE, False, .2, uv=lambda u, v: (mix(-7.5, OPEN + .05, u), mix(-9., LONG, v)))
     # Burnt tiles, each a hair otherwise, a pale row along both sides and down the middle.
@@ -283,6 +284,7 @@ def street(quick=False):
         for q in np.linspace(-3.6, 3.6, 5): lantern(n, (q, y, float(w(q)) - .36), .21 + .05 * (int(q * 7 + k) % 2), 14. if y < 40 else 20.)
     for k, y in enumerate(np.arange(6., 31., 6.)): n.zone = 0 if y < 14 else 1; s = 1 if k % 2 else -1; cloth(n, y + .2, -BACK + .4, BACK - .4, 9.0 + .8 * s, 9.0 - .8 * s, 1.0, 1.75, [BLUE, CREAM, OCHRE, CREAM][k % 4], [CREAM, BLUE, None, OCHRE][k % 4])
     n.zone = 1; vault(n, Y0, END); end(n, END)
+    if not alone: return n
     # Behind him the street is shut, so that no sky comes in from there.
     n.sheet(lambda u, v: (mix(-9, 9, u), Y0 + 0 * u, 16 * v), 20, 20, PALE, CLAY, True, .8); face(n, way=(0, 1, 0))
     # Outside: glasshouses, the ship on its field, low round houses of the first years.

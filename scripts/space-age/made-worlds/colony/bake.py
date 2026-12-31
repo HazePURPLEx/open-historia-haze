@@ -6,7 +6,8 @@ import sys
 import numpy as np
 here = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, here)
 import nave as nave_, edge
-nave = {"edge": edge}.get(os.environ.get("SCENE"), nave_)   # (SCENE=edge: the other picture.)
+import town
+SCENE = os.environ.get("SCENE", ""); nave = {"edge": edge, "town": town, "house": town}.get(SCENE, nave_)   # (SCENE=edge: the other picture; town and house: what one walks through.)
 sys.modules["street"] = nave; spec = importlib.util.spec_from_file_location("bake_of_street", os.path.join(here, "../street/bake.py")); B = importlib.util.module_from_spec(spec); spec.loader.exec_module(B)
 import bpy
 import clay
@@ -22,6 +23,17 @@ def sun():
     d = bpy.data.lights.new("sun", "SUN"); d.energy = 5.; d.angle = np.radians(5.); d.color = (1., .66, .38); o = bpy.data.objects.new("sun", d); s, up = np.radians(nave.SUN[0]), np.radians(nave.SUN[1]); to = np.array([np.sin(s) * np.cos(up), np.cos(s) * np.cos(up), np.sin(up)]); o.rotation_euler = B.Vector(to).to_track_quat("Z", "Y").to_euler(); bpy.context.collection.objects.link(o)
 
 
+def pack(folder, j, *light):
+    """Zones from 3 on are things that move: each its own pieces. Those of the house that is built come in the order in which they are made: its foot from below, ribs and glass from the front."""
+    if SCENE == "house":
+        mid = j["p"][j["t"]].mean(1); z = j["zone"][j["t"][:, 0]]; key = np.where(z == 3, mid[:, 2], np.where((z == 4) | (z == 5), mid[:, 1], 0)); j = {**j, "t": j["t"][np.argsort(key, kind="stable")]}
+    B.range = lambda *a: range(10) if a == (3,) else range(*a)
+    try: packed(folder, j, *light)
+    finally: del B.range
+
+
+packed, B.pack = B.pack, pack
+if SCENE == "house": B.GROUND = (-18., 18., -20., 14., 288, 272)
 was = B.lights
 def lights(): was(); sun()
 def ground():
