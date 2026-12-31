@@ -27,6 +27,8 @@ import { latestTurnEventIds, unseenEvents } from "../../runtime/unseenEvents.js"
 import { useUnseenEventIds } from "./useUnseenEvents.js";
 import { interactiveTranscriptIsComplete } from "../../runtime/interactiveTranscript.js";
 import { showEventOnTimeline } from "./turnReveal.js";
+import { useAiOff } from "../../runtime/aiSwitch.js";
+import { AiOffNote } from "./aiOffNote.jsx";
 
 const YELLOW = "#facc15";
 // A scene the player never took up (one a time skip proposed, before skips
@@ -193,6 +195,7 @@ export const InteractivePanel = ({ open = true, onClose, onOpenTimeline }) => {
         return () => clearTimeout(timer);
     }, [confirmingAside, touch]);
 
+    const off = useAiOff();
     const choices = interactiveChoiceTexts(scene?.choices);
     const beats = Array.isArray(scene?.history) ? scene.history : [];
     const offered = offeredEvent({ offer, events, sceneInProgress: Boolean(scene) });
@@ -254,7 +257,7 @@ export const InteractivePanel = ({ open = true, onClose, onOpenTimeline }) => {
     };
 
     if (!open) return null;
-    const idle = !busy;
+    const idle = !busy, playable = idle && !off;
 
     return (
         <div style={{ alignItems: "center", background: "rgba(0,0,0,0.63)", display: "flex", inset: 0, justifyContent: "center", padding: `calc(1rem + ${SAFE_TOP}) calc(1rem + ${SAFE_RIGHT}) calc(1rem + ${SAFE_BOTTOM}) calc(1rem + ${SAFE_LEFT})`, position: "fixed", zIndex: 10001 }}>
@@ -309,7 +312,7 @@ export const InteractivePanel = ({ open = true, onClose, onOpenTimeline }) => {
 
                             <div style={{ display: "flex", flexDirection: "column", gap: "0.45rem" }}>
                                 {choices.map((choice) => (
-                                    <button type="button" className="oh-tap-row" key={choice} onClick={() => play(choice)} disabled={!idle} style={choiceButton(!idle)}>
+                                    <button type="button" className="oh-tap-row" key={choice} onClick={() => play(choice)} disabled={!playable} style={choiceButton(!playable)}>
                                         <span data-no-translate>{choice}</span>
                                     </button>
                                 ))}
@@ -318,18 +321,18 @@ export const InteractivePanel = ({ open = true, onClose, onOpenTimeline }) => {
                             <div style={{ display: "flex", gap: "0.5rem" }}>
                                 <input
                                     value={move}
-                                    disabled={!idle}
+                                    disabled={!playable}
                                     onChange={(event) => setMove(event.target.value)}
                                     onKeyDown={(event) => { if (event.key === "Enter") play(move); }}
                                     placeholder="Or write your own move…"
                                     style={{ ...inputStyle, minWidth: 0, resize: "none" }}
                                 />
-                                <button type="button" className="oh-tap-row" onClick={() => play(move)} disabled={!idle || !move.trim()} style={primaryButton(!idle || !move.trim())}>Play</button>
+                                <button type="button" className="oh-tap-row" onClick={() => play(move)} disabled={!playable || !move.trim()} style={primaryButton(!playable || !move.trim())}>Play</button>
                             </div>
                             <div style={caption}>Each move is one AI request. The scene ends when it reaches its outcome, or when you end it.</div>
 
                             <div style={{ alignItems: "center", borderTop: "1px solid rgba(255,255,255,0.07)", display: "flex", flexWrap: "wrap", gap: "0.6rem", paddingTop: "0.8rem" }}>
-                                <button type="button" className="oh-tap-row" onClick={end} disabled={!idle || !beats.length} title={beats.length ? "Write what has happened into the record — one request" : "Play a move first; with none played there is nothing to record"} style={quietButton(!idle || !beats.length)}>End the scene</button>
+                                <button type="button" className="oh-tap-row" onClick={end} disabled={!playable || !beats.length} title={beats.length ? "Write what has happened into the record — one request" : "Play a move first; with none played there is nothing to record"} style={quietButton(!idle || !beats.length)}>End the scene</button>
                                 <button
                                     type="button"
                                     className="oh-tap-row"
@@ -372,7 +375,7 @@ export const InteractivePanel = ({ open = true, onClose, onOpenTimeline }) => {
                             />
                             {revealing && <div style={{ ...caption, color: "#fde68a" }}>The last time skip has more events to show. Playing this out shows them all first.</div>}
                             <div style={{ alignItems: "center", display: "flex", gap: "0.75rem", flexWrap: "wrap", borderTop: "1px solid rgba(255,255,255,0.1)", paddingTop: "1rem" }}>
-                                <button type="button" className="oh-tap-row" onClick={begin} disabled={!idle} style={primaryButton(!idle)}>Play it out</button>
+                                <button type="button" className="oh-tap-row" onClick={begin} disabled={!playable} style={primaryButton(!playable)}>Play it out</button>
                                 <button type="button" className="oh-tap-row" onClick={letPass} disabled={!idle} title="Let the moment pass as it happened — free" style={quietButton(!idle)}>Let it pass</button>
                                 <span style={{ ...caption, flexBasis: "100%" }}>Playing it out is one AI request, and each move is one more. Ending it yourself is one more; a scene that reaches its own end is usually written up with its last move. Letting it pass costs nothing.</span>
                             </div>
@@ -383,6 +386,7 @@ export const InteractivePanel = ({ open = true, onClose, onOpenTimeline }) => {
                         </div>
                     )}
 
+                    {(scene || offerShown) && <AiOffNote>{scene ? <span>You're playing without AI, so this scene waits. It goes on from here once the AI is on.</span> : <span>You're playing without AI, so this can't be played out. You can still let it pass.</span>}</AiOffNote>}
                     {busy && <div style={{ color: YELLOW, fontSize: "0.78rem", fontWeight: 700 }}>{busy}</div>}
                     {error && <div style={{ color: "#fca5a5", fontSize: "0.78rem", lineHeight: 1.45 }}>{error}</div>}
                 </div>

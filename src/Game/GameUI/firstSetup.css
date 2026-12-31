@@ -1,13 +1,14 @@
 /* The first-time setup (FirstSetup.jsx): over everything but the download
    prompt, in the interface theme's colours (runtime/uiTheme.js), the original
    greys without one. */
+@import "../../assets/fonts/figtree.css";
 .oh-setup {
   background: var(--oh-ui-bg, #0f0f11);
   box-sizing: border-box;
   color: var(--oh-ui-text, #f4f4f5);
   display: flex;
   flex-direction: column;
-  font-family: sans-serif;
+  font-family: Figtree, Inter, system-ui, sans-serif;
   inset: 0;
   overflow-y: auto;
   padding: calc(1.5rem + env(safe-area-inset-top, 0px)) calc(1rem + env(safe-area-inset-right, 0px)) calc(1.2rem + env(safe-area-inset-bottom, 0px)) calc(1rem + env(safe-area-inset-left, 0px));

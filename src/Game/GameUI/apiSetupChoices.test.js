@@ -224,7 +224,7 @@ test("the Custom card: any provider, a local server to start with, and full sett
   const prompt = fs.readFileSync(new URL("./apiSetupPrompt.jsx", import.meta.url), "utf8");
   assert.match(prompt, /data-setup-action="full-settings" onClick=\{onConfigure\}/);
   const main = fs.readFileSync(new URL("./main.jsx", import.meta.url), "utf8");
-  assert.match(main, /<ApiSetupPrompt[\s\S]{0,400}onConfigure=\{\(\) => \{\s*answerApiPrompt\(\);\s*setSettingsScope\("game"\);\s*setSettingsInitialSection\("ai"\);\s*setIsSettingsOpen\(true\);/);
+  assert.match(main, /<ApiSetupPrompt[\s\S]{0,400}onConfigure=\{\(\) => \{\s*answerApiPrompt\(\);\s*setSettingsScope\(mainMenuOpen \? "app" : "game"\);\s*setSettingsInitialSection\("ai"\);\s*setIsSettingsOpen\(true\);/);
 });
 
 test("saving the Custom choice writes what was typed", () => {
@@ -309,7 +309,7 @@ test("a shared game's guest is asked too, in the words of that game's rules", ()
   assert.equal(cards(html).length, 3, "the same three choices");
   assert.ok(words(render()).includes("nobody can answer you and no time skip will start"), "and nothing changes for anyone else");
   const main = fs.readFileSync(new URL("./main.jsx", import.meta.url), "utf8");
-  assert.match(main, /&& \(sharedRole !== "guest" \|\| Boolean\(sharedRules\)\);/);
+  assert.match(main, /&& \(sharedRole !== "guest" \|\| Boolean\(sharedRules\)\)\);/);
   assert.match(main, /lead=\{sharedRole === "guest" && sharedRules \? ownAiUsesOf\(sharedRules\) : ""\}/);
 });
 
@@ -327,4 +327,36 @@ test("a guest is set up by what no Agent answers, and one with an Agent alone is
   assert.match(html, /<div style="[^"]*">In this shared game your own AI answers your advisor\.<\/div><div data-setup-note=""[^>]*>Your own Agent answers only/);
   assert.equal(render({ lead }).includes("data-setup-note"), false, "no note, no line");
   assert.equal(render({ note }).includes("data-setup-note"), false, "and none without a game's lead");
+});
+
+test("playing without AI is offered under the three cards, and only where the game can be played so", () => {
+  const html = render({ onWithoutAi: () => {} });
+  assert.deepEqual(cards(html).map((card) => card.choice), ["gemini", "commandcode", "custom"], "it is no fourth provider");
+  assert.match(html, /data-setup-action="without-ai"[^>]*>Play without AI</);
+  assert.match(words(html), /still needs an API key\. Set one up here, or play without AI\./);
+  // A guest in a shared game plays by the host's AI: nothing is offered.
+  assert.equal(render().includes("without-ai"), false);
+  assert.match(words(render()), /no time skip will start/);
+});
+
+test("while he plays without AI no request leaves the game, whatever asks and whatever key is set", async () => {
+  saveSetupChoice("commandcode", { apiKey: "made-up-key-for-the-test" });
+  const real = globalThis.fetch;
+  let sent = 0;
+  globalThis.fetch = async () => { sent += 1; throw new Error("sent"); };
+  try {
+    store.set("ai_play_without", "1");
+    await assert.rejects(loaded.callAI("Hello", [], {}), (error) => error.aiOff === true && /playing without AI/.test(error.message));
+    assert.equal(sent, 0);
+  } finally {
+    globalThis.fetch = real;
+    store.delete("ai_play_without");
+  }
+});
+
+test("setting an AI up while he plays without one turns it on again", () => {
+  store.set("ai_play_without", "1");
+  saveSetupChoice("commandcode", { apiKey: "made-up-key-for-the-test" });
+  assert.notEqual(store.get("ai_play_without"), "1");
+  store.delete("ai_play_without");
 });

@@ -11,6 +11,7 @@ import {
   politiesReady,
 } from "../../runtime/mapReadiness.js";
 import { useGameEntered } from "../../runtime/gameEntry.js";
+import { useCoverPlace } from "./coverPlace.js";
 
 // The screen a game opens under: the logo turning over a dark ground until the
 // map has read the world, derived and drawn its borders and labels, and gone
@@ -121,7 +122,9 @@ const textShadow = "0 2px 14px rgba(0,0,0,0.7)";
 // The scenario's cover, full bleed, with the logo turning in the bottom corner
 // and the name and status beside it on a flat dark strip: the picture is the
 // screen, and the strip stays legible whatever the picture is.
-export const GameLoadingScreen = ({ gameName = "", scenarioName = "", countryName = "", coverUrl = "", phase = "world" }) => (
+export const GameLoadingScreen = ({ gameName = "", scenarioName = "", countryName = "", coverUrl = "", phase = "world" }) => {
+  const coverPlace = useCoverPlace(String(coverUrl || DEFAULT_COVER));
+  return (
   <div
     className="oh-loading-screen oh-menu-face"
     role="status"
@@ -140,7 +143,7 @@ export const GameLoadingScreen = ({ gameName = "", scenarioName = "", countryNam
     <div
       aria-hidden="true"
       style={{
-        background: `url("${String(coverUrl || DEFAULT_COVER).replaceAll('"', "%22")}") center/cover no-repeat, `
+        background: `url("${String(coverUrl || DEFAULT_COVER).replaceAll('"', "%22")}") ` + coverPlace + "/cover no-repeat, "
           + `url("${DEFAULT_COVER}") center/cover no-repeat #0c0c0e`,
         inset: 0,
         position: "absolute",
@@ -177,6 +180,7 @@ export const GameLoadingScreen = ({ gameName = "", scenarioName = "", countryNam
       <img className="oh-loading-logo" src="/logo.png" alt="" style={{ flexShrink: 0, height: "4rem", width: "4rem" }} />
     </div>
   </div>
-);
+  );
+};
 
 export default GameLoadingScreen;

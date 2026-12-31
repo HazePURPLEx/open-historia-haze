@@ -6,10 +6,12 @@ import React, { useEffect, useState } from "react";
 import { filedFateLabel } from "../../../runtime/filedEvents.js";
 import { buildActionDisplayText } from "../../../runtime/gameState.js";
 import { uiString } from "../../../runtime/translator.js";
+import { useAiOff } from "../../../runtime/aiSwitch.js";
 import { ORDER_MAX_CHARS } from "../../../multiplayer/game/messages.js";
 import { EarthWaits } from "../../Space/EarthWaits.jsx";
 import { TURN_RUNNING_NOTE } from "../../AI/simulationStatus.js";
 import { onWantedPlan, takeDraft } from "./plan.js";
+import { AiOffNote } from "../aiOffNote.jsx";
 import { ActionEditor, AiFailureNote, StandingGoal, aiFailureIncident, genericSuggestionsSaid } from "../actions.jsx";
 
 const LONG = 260;
@@ -39,18 +41,19 @@ export function ActionsPage(panel) {
     handleDelete, handleEdit, onOpenAdvisor, refreshSuggestions, isSuggesting, hasRequestedSuggestions, suggestionError, suggestionFallback, fellBack, suggestions, queued, handleQueueSuggestion } = panel;
   // (Words from another page, his three lives or the years to come: after whatever he had begun himself, and not twice.)
   useEffect(() => { const take = () => { const words = takeDraft(); if (words) { const had = inputRef.current?.value ?? ""; if (!had.trim()) write(words); else if (!had.includes(words.trim())) write(`${had.trim()}\n${words}`); inputRef.current?.focus(); } }; take(); return onWantedPlan(take); }, [write, inputRef]);
-  const [goal, setGoal] = useState(true), empty = !inputValue.trim();
+  const [goal, setGoal] = useState(true), empty = !inputValue.trim(), off = useAiOff();
   return <div className="oh-plan-parts oh-acts">
     <section className="ohc-card" aria-label="On your next skip">
       <small>On your next skip</small>
       <EarthWaits kind="actions" />
-      {orders.length === 0 ? <p>Nothing yet. Write what you do, and it happens on the next time skip.</p>
+      <AiOffNote><span>You're playing without AI. What you write here waits on the list, and is played once the AI is on again.</span></AiOffNote>
+      {orders.length === 0 ? !off && <p>Nothing yet. Write what you do, and it happens on the next time skip.</p>
         : <ol>{orders.map((row, at) => <Order key={row.order.id || row.index} row={row} at={at} refusal={refused[row.order.id] ?? null} shared={sharedGame} onEdit={(fields) => handleEdit(row.order.id, fields)} onRemove={() => void handleDelete(row.index)} />)}</ol>}
       <textarea ref={inputRef} rows={3} aria-label="Your action" className="actions-composer" placeholder={isTouch ? "Enter your action…" : "Enter your action…  (Shift+Enter for a new line)"} maxLength={sharedGame ? ORDER_MAX_CHARS : undefined}
         value={inputValue} enterKeyHint="enter" onChange={(event) => write(event.target.value)} onKeyDown={handleKeyDown} />
       <div className="oh-acts-press">
         <button type="button" className="oh-plan-do" disabled={empty || isSubmitting || isImproving} onClick={() => void handleSubmit()}>{isSubmitting ? "Adding…" : "Add an action"}</button>
-        <button type="button" className="oh-win-quiet" disabled={empty && !isImproving} title="Improve action text" onClick={() => (isImproving ? handleStopImprove() : void handleImprove())}>{isImproving ? "Stop improving" : "Improve it"}</button>
+        {!off && <button type="button" className="oh-win-quiet" disabled={empty && !isImproving} title="Improve action text" onClick={() => (isImproving ? handleStopImprove() : void handleImprove())}>{isImproving ? "Stop improving" : "Improve it"}</button>}
         {/* What the box holds is something that already happened (text pasted from an [EVENT SUMMARY] is, by itself):
             the time skip writes it as done, not as his attempt. Not in a shared game, where orders are the host's. */}
         {!sharedGame && <label title="Something that already happened, as you write it: the next time skip writes it as an event, as done, instead of as something you try"><input type="checkbox" checked={happened} onChange={() => setHappened((value) => !value)} /><span>It happened</span></label>}
@@ -60,7 +63,7 @@ export function ActionsPage(panel) {
       {saveError && <p role="alert" className="oh-plan-wrong">{saveError}</p>}
       {improveFailure && <AiFailureNote incident={aiFailureIncident("improve-failed", "Improve action failed", improveFailure)}>{improveFailure.reason ? `Improve failed, so your text was left as you wrote it: ${improveFailure.reason}` : "Improve failed, so your text was left as you wrote it."}</AiFailureNote>}
     </section>
-    <section aria-label="Ideas"><small>Ideas</small>
+    {!off && <section aria-label="Ideas"><small>Ideas</small>
       <div className="oh-win-top">
         {/* The Advisor, with a first message in its box, not sent: it can add, change and take away Actions from there (advisor.jsx). */}
         <button type="button" onClick={() => onOpenAdvisor(uiString("Let's brainstorm a plan of concrete actions for this round. Ask me what I'm trying to accomplish, then propose specific ones we can queue."))}>Brainstorm</button>
@@ -74,7 +77,7 @@ export function ActionsPage(panel) {
         {topic.actions.map((action) => { const has = queued?.has(action.id), title = action.title && action.title !== action.text ? action.title : "";
           return <div key={action.id} className="oh-acts-idea"><div>{title && <b>{title}</b>}<p>{action.text}</p></div><button type="button" className="oh-win-quiet" disabled={has} onClick={() => void handleQueueSuggestion(action)}>{has ? "✓ Added" : "Add it"}</button></div>; })}
       </article>)}
-    </section>
+    </section>}
     <section className="oh-acts-goal"><StandingGoal country={game.country} round={game.round} gameDate={game.gameDate} isOpen open={goal} onToggle={() => setGoal((was) => !was)} /></section>
   </div>;
 }

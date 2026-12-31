@@ -53,6 +53,39 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // runtime/aiSwitch.js; Game/AI/gameplay.js simulateTimelineJump
+  {
+    id: "2027-01-play-without-ai",
+    kind: "minor",
+    date: "2026-12-31",
+    banners: [{
+      title: "Play with or without AI",
+      items: [
+        "You can play without AI and without a key now. Turn it off or on in Settings, AI, at any time: nothing is lost.",
+        "Time skips work without it. Your work, money, plans, businesses, wars and elections go on, and so do the big events of the world.",
+        "Without AI nobody writes back and no new stories are written. Every place that needs it says so.",
+        "What you write under Actions waits on its list, and is played once the AI is on again.",
+        "No key yet, or the AI can't answer? The game offers to go on without it, instead of stopping.",
+      ],
+    }],
+  },
+  // GameUI/setUpAi.jsx, coverPlace.js, libraryBar.jsx, gameLoadingScreen.jsx, firstSetup.css, apiSetupPrompt.jsx
+  {
+    id: "2026-12-a-clearer-start",
+    kind: "minor",
+    date: "2026-12-31",
+    banners: [
+      {
+        title: "A clearer start",
+        items: [
+          "Where the game says there is no AI to answer yet, a button “Set up the AI” opens the window that helps you add one. It is on top of Settings, AI too.",
+          "A new story that comes with an update stands first in the list of scenarios.",
+          "The window for a new game speaks of you, one person. The choice of currency says what it is for: countries' money.",
+          "Cover pictures show the whole face, and the first pages are in the same letters as the rest of the game.",
+        ],
+      },
+    ],
+  },
   // Game/Space/fly/battle/rays.js; Game/Space/guns/looks.js beamOf
   {
     id: "2027-01-liss-beams",

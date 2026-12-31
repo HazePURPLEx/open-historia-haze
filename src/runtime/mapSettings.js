@@ -98,6 +98,8 @@ export const MAP_SETTING_KEYS = {
     // outcome, is held for the player to retry (AI/playerTurnFailures.js). OFF
     // by default: the skip lands and the orders carry over as overdue.
     stopOnPlayerFailures: "ai_stop_on_player_failures",
+    // The game played with no AI at all (runtime/aiSwitch.js). Off unless he turns it on.
+    playWithoutAi: "ai_play_without",
     // The game's music (runtime/ambientMusic.js). ON by default — read with
     // getMapSettingDefaultOn. Settings → General → Sound.
     ambientMusic: "audio_ambient_music",
@@ -208,6 +210,7 @@ const SETTING_LABELS = {
     [MAP_SETTING_KEYS.liveSkipEvents]: "Show time skip events as they are written",
     [MAP_SETTING_KEYS.idleDiplomacy]: "Countries write to me between time skips",
     [MAP_SETTING_KEYS.stopOnPlayerFailures]: "Stop when my events fail",
+    [MAP_SETTING_KEYS.playWithoutAi]: "Play without AI",
     [MAP_SETTING_KEYS.ambientMusic]: "Music",
     [MAP_SETTING_KEYS.soundEffects]: "Sound effects",
     // "Every time the game opens" in the panel; named in full here, where the
