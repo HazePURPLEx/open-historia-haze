@@ -1,0 +1,19 @@
+/*! Open Historia — the crossing of the open sea of the Liss © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+.oh-sea { inset: 0; opacity: 0; pointer-events: none; position: fixed; visibility: hidden; z-index: 10021; }
+.oh-sea[data-on] { background: #06262c; opacity: 1; visibility: visible; }
+/* (His menus lie over it, as over the place itself.) */
+.oh-sea[data-mode=menus], .oh-sea-veil[data-mode=menus] { z-index: 2; }
+.oh-sea canvas { display: block; height: 100%; width: 100%; }
+/* (White water over everything, while one picture gives way to the other.) */
+.oh-sea-veil { background: #dcfbf8; inset: 0; opacity: 0; pointer-events: none; position: fixed; transition: opacity .8s; z-index: 10022; }
+.oh-sea-veil[data-on] { opacity: 1; transition: opacity .5s; }
+.oh-sea-veil[data-now] { transition: none; }
+.oh-sea-way { bottom: 6vh; color: #f3fbfa; display: grid; font-family: Figtree, system-ui, sans-serif; gap: 4px; justify-items: center; left: 50%; position: absolute; text-align: center; text-shadow: 0 1px 8px rgb(0 20 26 / .8); transform: translateX(-50%); width: min(420px, 80vw); }
+.oh-sea-way b { font-size: 26px; font-weight: 600; }
+.oh-sea-way span { font-size: 16px; font-variant-numeric: tabular-nums; }
+.oh-sea-way i { background: #d9b45c; height: 2px; margin: 6px 0; transform-origin: left; animation: oh-sea-way 24s cubic-bezier(.1, .6, .3, 1) both; width: 100%; }
+.oh-sea-way i[data-ends] { animation: none; transform: none; transition: transform 2.4s; }
+.oh-sea-way small { font-size: 13px; opacity: .85; }
+.oh-sea-way kbd { background: rgb(4 28 34 / .7); border: 1px solid #8fd8d4; border-radius: 4px; margin-right: 3px; padding: 1px 6px; }
+@keyframes oh-sea-way { from { transform: scaleX(0); } to { transform: scaleX(.94); } }
+@media (prefers-reduced-motion: reduce) { .oh-sea-veil, .oh-sea-veil[data-on] { transition: opacity .2s; } }

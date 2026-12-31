@@ -10,8 +10,8 @@ export default {
   doings: [
     { id: "port", kind: "port", name: "The landing", at: LANDING, turn: 0, reach: 3.2, says: "The stone ledge by the water. From here you are taken up again." },
     { id: "fans", kind: "sight", name: "The shining fans", at: [17.4, 8.2], says: "Corals taller than a grown Liss. They shine by day and by night." },
-    { id: "passage", kind: "sight", name: "The passage", at: [DOOR.x, DOOR.z], says: "A way with light along its edges, into the rock." },
-    { id: "pool", kind: "sight", name: "The inner pool", at: [POOL[0] + 4.6, POOL[1] - 7.2], says: "A quiet hall with a pool. The oldest corals stand here, and living pearls lie at their feet." },
+    { id: "passage", kind: "sight", name: "The passage", at: [DOOR.x, DOOR.z], says: "Old stepping stones lead into the rock. Small lights on the walls show the way." },
+    { id: "pool", kind: "sight", name: "The inner pool", at: [POOL[0] + 4.6, POOL[1] - 7.2], says: "Crystals hang over the water. The Liss say that they ring when the air moves them. By day the sun reaches them through a shaft in the roof, and living pearls lie among the oldest corals." },
   ],
   houses: [],
 };
