@@ -6,7 +6,9 @@ What the great city of each people should look like and what one should be able 
 | --- | --- | --- |
 | The Hurn | [hurn.md](hurn.md) | Four pictures and a list of ideas |
 | The Ordin | [ordin.md](ordin.md) | Four pictures and a list of ideas |
-| The Ouranth | [ouranth.md](ouranth.md) | Empty, waiting for its pictures |
+| The Ouranth | [ouranth.md](ouranth.md) | Four pictures and a list of ideas |
+
+What the three have in common, and in which order to build them: [three-capitals.md](three-capitals.md).
 
 ## For all of them
 - **These are aims, not orders to build.** The city of the Liss is finished first. The others follow on the same shared builder of the made worlds (`src/Game/Space/made/`, not in `try/editor` yet).
