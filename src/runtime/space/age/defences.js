@@ -16,7 +16,7 @@ import { ruleHolds, ruleNumber } from "../../rules/numbers.js";
 import { creditsWhole, PER_CREDIT } from "../coins.js";
 import { METRES } from "../shipSizes.js";
 import { forceOf, starAt, withBattle } from "./battles.js";
-import { payCredits, spaceHolds, withCreditsPaid } from "./credits.js";
+import { spaceHolds, withCreditsPaid } from "./credits.js";
 import { homeOf } from "./homes.js";
 import { priceBy } from "./law.js";
 import { otherBy, POWERS, withKnown, withMark, withOther } from "./others.js";
@@ -50,16 +50,13 @@ export const defenceAt = (world, place, date) => {
   return { people, party, name: POWERS[people].name, in: POWER_ROWS[people].in, war, price: job?.pays.money || 0, broken, fleets: Math.min(6, Math.ceil((6 * warshipsOf(world, people, date)) / full)), open: !war || broken.shield || !(n(world, "shield") > 0) };
 };
 /** The numbers the flight there goes by, in its lengths and seconds. */
-export const watchRules = (world) => Object.freeze({ near: lengths(n(world, "near")), answers: n(world, "answers"), patrol: whole(n(world, "patrol")), beam: lengths(n(world, "beam")), slows: Math.min(0.95, n(world, "slows") / 100), holds: n(world, "holds"), sight: lengths(n(world, "sight")), opens: Math.max(0.1, n(world, "opens")) });
+export const watchRules = (world) => Object.freeze({ near: lengths(n(world, "near")), answers: n(world, "answers"), patrol: whole(n(world, "patrol")), fast: n(world, "fast") / METRES, beam: lengths(n(world, "beam")), slows: Math.min(0.95, n(world, "slows") / 100), holds: n(world, "holds"), sight: lengths(n(world, "sight")), cannons: whole(n(world, "cannons")), opens: Math.max(0.1, n(world, "opens")) });
 /** What a shot by their ring costs, in thousandths of a credit: the same as in their city. */
 export const shotFine = (world) => whole(ruleNumber(world, "city-fine-1") * PER_CREDIT);
 
 const said = (world, date, people, says) => withAge(world, (age) => told(age, { on: date, what: "crime", id: people, says })), met = (world, people, date) => (otherBy(world, people)?.met ? world : withKnown(world, people, "met", date)), titled = (people) => `by the ring of ${POWER_ROWS[people].in}`;
-/** He pays while they still only call him. `why`: "shot" or "wanted". { world, paid } or { world, problem }. */
-export const withAnswerPaid = (world, player, people, why, { date }) => {
-  const party = partyRef("other", people), sum = why === "shot" ? shotFine(world) : priceBy(world, party, date)?.pays.money || 0; if (why !== "shot") return { ...withPricePaid(world, player, party, { date }), paid: sum };
-  if (!sum) return { world, paid: 0 }; const paid = payCredits(world, player, sum, `A fine ${titled(people)}`, date); return paid.problem ? { world, problem: paid.problem } : { world: said(paid.world, date, people, `You fired a weapon ${titled(people)} and paid ${creditsWhole(sum)} for it`), paid: sum };
-};
+/** He pays what is on his head while they call him. { world, paid } or { world, problem }. */
+export const withAnswerPaid = (world, player, people, { date }) => { const party = partyRef("other", people), paid = priceBy(world, party, date)?.pays.money || 0; return { ...withPricePaid(world, player, party, { date }), paid }; };
 /** Their patrol has him: he pays as far as he can, and the rest is a price on his head. { world, paid, owed, says }. */
 export const withHeld = (was, player, people, why, { date }) => {
   let world = met(was, people, date); const party = partyRef("other", people), job = priceBy(world, party, date), sum = why === "shot" ? shotFine(world) : job?.pays.money || 0, has = spaceHolds(world, player), paid = has === null || !Number.isFinite(has) ? sum : Math.min(sum, Math.floor(Math.max(0, has))), owed = sum - paid;

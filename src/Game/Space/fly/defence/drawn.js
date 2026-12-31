@@ -15,13 +15,13 @@ export const createGuard = ({ docks, r, at, seen = null }) => {
     /** It breaks: from where it was struck last, all over. */
     breaks: (place) => { const way = mil(place), l = Math.hypot(...way) || 1; hits.length = 0; for (let n = 0; n < HITS; n += 1) { const a = n * 2.4, wide = n ? 0.16 + 0.09 * n : 0, p = way.map((v) => v / l), side = [Math.cos(a), Math.sin(a * 1.3), Math.sin(a)], to = p.map((v, i) => v + side[i] * wide), long = Math.hypot(...to); hits.push([to.map((v) => v / long), seconds + n * 0.12]); } },
     /**
-     * What is to be seen now. `cannons`, `seas`: [{ n, at, open (0 to 1), aim (a way), mark (where its line of gold goes), fired: { to, much (1 to 0) }, gone }], those that do anything; `fleets`: how many of theirs lie round the world; `gates`: { number: how far open }; `ships`: [{ look, at, ahead, up }].
+     * What is to be seen now. `cannons`, `seas`: [{ n, at, open (0 to 1), aim (a way), mark (where its line of gold goes), fired: { to, much (1 to 0) }, gone }], those that do anything; `fleets`: how many of theirs lie round the world; `gates`: { number: how far open }; `ships`: [{ look, at, ahead, up }]; `light`: [[from, to, much]], beams that do no harm.
      */
-    show: (dt, { cannons = [], seas = [], fleets = seen?.fleets, gates = null, ships = null } = {}) => {
+    show: (dt, { cannons = [], seas = [], fleets = seen?.fleets, gates = null, ships = null, light = null } = {}) => {
       seconds += dt; const all = Object.fromEntries(broken.cannon.map((n) => [n, { broken: true }])); for (const it of cannons) all[it.n] = one(it, it.at);
       const sea = broken.sea.filter((n) => !seas.some((it) => it.n === n)).map((n) => ({ n, gone: true })).concat(seas).map((it) => { const { up: way } = its.seas[it.n]; return { ...one(it, it.at), at: way.map((v) => v * 1000), up: way }; });
       while (hits.length && seconds - hits[0][1] > STAYS) hits.shift();
-      docks.act({ cannons: all, seas: sea, fleets, hits: hits.filter(([, since]) => since <= seconds).map(([way, since]) => [way, seconds - since]), ...(gates ? { gates } : {}), ...(ships ? { ships: ships.map((ship) => ({ ...ship, at: mil(ship.at) })) } : {}) });
+      docks.act({ cannons: all, seas: sea, fleets, hits: hits.filter(([, since]) => since <= seconds).map(([way, since]) => [way, seconds - since]), ...(gates ? { gates } : {}), ...(ships ? { ships: ships.map((ship) => ({ ...ship, at: mil(ship.at) })) } : {}), ...(light ? { light: light.map(([from, to, much]) => [mil(from), mil(to), much]) } : {}) });
     },
   };
 };

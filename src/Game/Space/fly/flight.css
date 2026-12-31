@@ -40,6 +40,9 @@ button.oh-flight-keys { border: 0; cursor: pointer; font-size: .8rem; opacity: .
 button.oh-flight-keys:is(:hover, :focus-visible) { opacity: 1; }
 .oh-flight-risk { background: rgba(15, 19, 24, .9); border: 1px solid #a14f42; border-radius: 12px; color: var(--ink); margin: 0; max-width: 24rem; padding: .6rem .9rem; position: absolute; right: calc(1rem + env(safe-area-inset-right, 0px)); top: 4.6rem; }
 .oh-flight-owed { bottom: calc(.4rem + env(safe-area-inset-bottom, 0px)); color: #e6eaed; font-size: .7rem; left: calc(.7rem + env(safe-area-inset-left, 0px)); line-height: 1.35; max-width: 46vw; opacity: .85; position: absolute; text-shadow: 0 1px 3px #000; }
+/* What the watch of a guarded world says to him (defence/useWatch.jsx). Of one width, so that it doesn't jump as its words change. */
+.oh-flight-watch { width: min(34rem, calc(100vw - 2rem)); }
+.oh-flight-watch .oh-flight-left { color: var(--gold); font-size: 1.15rem; font-variant-numeric: tabular-nums; font-weight: 700; }
 .oh-flight-talk { background: rgba(15, 19, 24, .9); border: 1px solid #a14f42; border-radius: 12px; left: 50%; max-width: 32rem; padding: .7rem 1rem; position: absolute; top: 6rem; transform: translateX(-50%); }
 
 /* Where on the Earth he wants to land (PortChoice.jsx), and the name of the port while it is made. */

@@ -20,11 +20,12 @@ const over = (fight, won, downed = {}, more = {}) => ({ won: won ? YOU : LISS, h
 
 test("a stranger or a friend: nobody wants anything of him", () => { const at = defenceAt(world(), HOME, DAY); assert.equal(at.price, 0); assert.equal(at.war, false); assert.equal(at.open, true); assert.equal(at.fleets, 6); assert.equal(defenceAt(world(), "mars", DAY), null); });
 test("switched off, nobody guards anything", () => assert.equal(defenceAt(world(1e8, { "d-on": "" }), HOME, DAY), null));
-test("a shot: he pays it, or is brought in and pays, or gets away and it is on his head", () => {
-  const has = spaceHolds(world(), ME), paid = withAnswerPaid(world(), ME, "liss", "shot", when); assert.equal(paid.paid, 1e5); assert.equal(spaceHolds(paid.world, ME), has - 1e5); assert.equal(pricesOn(paid.world, DAY).length, 0);
+test("a shot: he is brought in and pays, or gets away and it is on his head", () => {
+  const has = spaceHolds(world(), ME);
   const held = withHeld(world(4e4), ME, "liss", "shot", when); assert.equal(held.paid, 4e4); assert.equal(held.owed, 6e4); assert.equal(pricesOn(held.world, DAY)[0].pays.money, 6e4);
   const away = withSlipped(world(), "liss", "shot", when); assert.equal(spaceHolds(away.world, ME), has); assert.equal(pricesOn(away.world, DAY)[0].pays.money, 1e5);
 });
+test("wanted: he pays what is on his head", () => { const has = spaceHolds(world(), ME), paid = withAnswerPaid(withPriceSet(world(), LISS, "crime", DAY, { sum: 5e5 }).world, ME, "liss", when); assert.equal(paid.paid, 5e5); assert.equal(spaceHolds(paid.world, ME), has - 5e5); assert.equal(pricesOn(paid.world, DAY).length, 0); assert.ok(withAnswerPaid(withPriceSet(world(10), LISS, "crime", DAY, { sum: 5e5 }).world, ME, "liss", when).problem); });
 test("wanted: held he pays the price as far as he can, and away it stays as it was", () => {
   const was = withPriceSet(world(3e5), LISS, "crime", DAY, { sum: 5e5 }).world, held = withHeld(was, ME, "liss", "wanted", when); assert.equal(held.paid, 3e5); assert.equal(pricesOn(held.world, DAY)[0].pays.money, 2e5);
   assert.equal(withSlipped(was, "liss", "wanted", when).world, was); const rich = withHeld(withPriceSet(world(), LISS, "crime", DAY, { sum: 5e5 }).world, ME, "liss", "wanted", when); assert.equal(pricesOn(rich.world, DAY).length, 0);

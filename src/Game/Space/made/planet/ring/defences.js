@@ -36,8 +36,8 @@ export const createDefences = (paint, shapes) => {
   /** Where one of a fleet is: `f` its fleet, `one` its place in ORDER. Each fleet goes slowly round, on its own height. */
   const shipAt = (f, one, seconds) => { const { a, up, out, lead } = FLEETS[f], [look, right, high, back] = one, way = a + lead * seconds * 0.0016 - (lead * back) / out, { x, y } = frameOf(way), ahead = x.map((v) => v * lead), side = cross(ahead, y), sway = 1.4 * Math.sin(seconds * 0.21 + right + f), at = add(add(pointOf(way, out, up), side, right), y, high + sway); return { look, at, frame: facing(ahead, y) }; };
   return {
-    group, cannons, gates, posts: posts.map(({ at }) => at), fleetAt: (f, seconds) => ORDER.map((one) => shipAt(f, one, seconds)),
-    /** What there is to see, till it is told anew: { cannons: { number: as `cannon` below takes it }, seas: [the same, with { at, up } in mil], fleets: how many lie there, open: [numbers of cannons], much: how far (0 to 1), fire: [[cannon or point, point]], hits: [[way, seconds since]], gates: { number: how far open }, ships: [{ look, at, ahead, up }] }. */
+    group, cannons, gates, posts: posts.map(({ at }) => at), fleetAt: (f, seconds) => ORDER.map((one) => { const it = shipAt(f, one, seconds), { long, size } = SHIPS_OF_WAR[it.look]; return { ...it, r: long * WAR * size * 0.3 }; }),
+    /** What there is to see, till it is told anew: { cannons: { number: as `cannon` below takes it }, seas: [the same, with { at, up } in mil], fleets: how many lie there, open: [numbers of cannons], much: how far (0 to 1), fire: [[cannon or point, point]], light: [[point, point, much]] (a beam that does no harm), hits: [[way, seconds since]], gates: { number: how far open }, ships: [{ look, at, ahead, up }] }. */
     act(what) { does = what || {}; },
     set({ seconds, far }) {
       for (const one of Object.values(many)) one.begin(); glare.begin();
@@ -56,6 +56,7 @@ export const createDefences = (paint, shapes) => {
       cannons.forEach((it, n) => { const point = does.fire?.find(([who]) => who === n)?.[1] || null; cannon(it, does.cannons?.[n] || (does.open?.includes(n) || point ? { open: does.much ?? 1, fire: point } : NOTHING), 1, n); });
       for (const [n, one] of (does.seas || []).entries()) { const y = unit(one.up), x = unit(cross(Math.abs(y[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0], y)); cannon({ foot: add(one.at, y, (-6 + 5 * Math.min(1, one.open || 0)) * SEA), f: { x, y, z: cross(x, y) } }, one, SEA, 40 + n); }
       for (const [from, to] of does.fire || []) if (Array.isArray(from)) { glare.one(from, to, 6, GLOW, 1, 1); glare.one(from, null, 14, GLOW, 0.9, 2); glare.one(to, null, 34, WARM, 0.9, 2); }
+      for (const [from, to, much = 1] of does.light || []) { glare.one(from, to, 0.9, GLOW, 0.45 * much, 1); glare.one(from, null, 6, GLOW, 0.8 * much, 2); glare.one(to, null, 3.5, GLOW, 0.35 * much); }
       for (const { at, rows } of posts) { many.post.put(rows, light, far(at)); glare.one(at, null, 15, GLOW, 0.34 + 0.08 * Math.sin(seconds * 0.8 + at[0])); }
       const put = (look, at, frame, burn = 1) => { const { long, size } = SHIPS_OF_WAR[look], W = WAR * size, stern = add(at, frame.z, long * 0.42 * W); many[look].put(rowsOf(frame, at, W), light, far(at, 40)); glare.one(stern, null, long * W * 0.26 * burn, GLOW, 0.75 * burn); };
       FLEETS.forEach((_, f) => { if (f >= (does.fleets ?? FLEETS.length)) return; for (const one of ORDER) { const it = shipAt(f, one, seconds); put(it.look, it.at, it.frame); } }); for (const { look, at, ahead, up } of does.ships || []) put(look, at, facing(ahead, up), 1.5);

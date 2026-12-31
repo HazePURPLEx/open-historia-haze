@@ -706,6 +706,7 @@ export const SPACE_DEFENCES = Object.freeze([
   part("d-near", 3, "They hear a shot less than {n} kilometres from their ring, and call whoever is wanted when he comes as near as that.", { high: 9999 }),
   part("d-answers", 30, "Once they have called you, you have {n} seconds to pay, to put your weapons away or to leave.", { none: Infinity, high: 9999 }),
   much("d-patrol", 3, "Then {n} small ships come out of the nearest gate for you.", { high: 12 }),
+  part("d-fast", 960, "They fly {n} metres a second: slower than your ship at its fastest.", { high: 99999 }),
   part("d-beam", 1, "Their beam of light slows your ship from {n} kilometres away,", { high: 9999 }),
   part("d-slows", 60, "by {n}%."),
   part("d-holds", 6, "Held in it for {n} seconds altogether, you are brought to the dock and pay: for a shot the same fine as in their city, or the price on your head.", { none: Infinity, high: 9999 }),
