@@ -39,6 +39,10 @@ export const createRide = async ({ made, walker, gravity, base = "/" }) => {
     },
     /** Puts the camera behind it, over whatever lies between. */
     view(camera) { const way = seen.yaw - orbit, back = BACK + Math.min(2.2, Math.hypot(...car.v) * 0.09), low = 0.26 + tilt, x = car.x - Math.sin(way) * Math.cos(low) * back, z = car.z - Math.cos(way) * Math.cos(low) * back, focus = seen.y + FOCUS - 0.6; let y = focus + Math.sin(low) * back; for (let k = 1; k <= 8; k += 1) { const t = k / 8, h = floor.top(car.x + (x - car.x) * t, car.z + (z - car.z) * t, 1e9) + 0.55; y = Math.max(y, k < 4 ? focus + (h - focus) : focus + (h - focus) / t); } eye.set(x, y, z); if (shake > 0.002) eye.y += Math.sin(all.seconds.value * 61) * shake; camera.position.copy(eye); camera.lookAt(to.set(car.x + Math.sin(way) * 1.5, focus, car.z + Math.cos(way) * 1.5)); return eye; },
+    /** To him, wherever he is now: it waits beside him again. */
+    bring() { it.put(parking()); trail.lifted(); show(); },
+    /** Everything of it drawn once with `render` before it is needed, so that getting in and the first dust don't hold up the picture. */
+    warm(render) { const were = trail.meshes.map((one) => one.visible); for (const one of trail.meshes) one.visible = true; model.driver(true); render(); trail.meshes.forEach((one, n) => { one.visible = were[n]; }); model.driver(driving); },
     dispose() { model.dispose(); trail.dispose(); shade.removeFromParent(); plane.dispose(); dim.dispose(); },
   };
 };
