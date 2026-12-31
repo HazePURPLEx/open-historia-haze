@@ -45,13 +45,14 @@ const skinOf = (all, look, bones) => {
   };
   m.customProgramCacheKey = () => `crowd-${bones}`; fitted(m, all); return m;
 };
-const shadeOf = (all, look) => {
+const shadeOf = (all, look, batched = false) => {
   // (In one go: three.js draws a clear thing with two sides twice and works out its program anew each time, which took more time than all the rest of the crowd.)
   const m = new ShadowMaterial({ transparent: true, depthWrite: false, forceSinglePass: true, side: 2, polygonOffset: true, polygonOffsetFactor: -1.5, polygonOffsetUnits: -6 }), { moves } = look; Object.assign(m, { toneMapped: false, defines: { BONES: 1 }, blending: CustomBlending, blendSrc: DstColorFactor, blendDst: ZeroFactor, stencilWrite: true, stencilRef: 1, stencilFunc: NotEqualStencilFunc, stencilFail: KeepStencilOp, stencilZFail: KeepStencilOp, stencilZPass: ReplaceStencilOp });
   m.onBeforeCompile = (s) => {
     base(s, { moves: { value: moves.picture }, movesIn: { value: [1 / moves.wide, 1 / moves.many] }, neck: { value: moves.neck }, chest: { value: moves.chest }, sunAt: all.toSun, eyeAt: all.eye });
     s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nuniform vec3 sunAt,eyeAt;varying float vThere;").replace("#include <beginnormal_vertex>", "vec3 at_=position.xyz/8192.,objectNormal=normal;posed_(at_,objectNormal);objectNormal=vec3(0.,1.,0.);").replace("#include <begin_vertex>", `vec3 transformed=at_+aAt.xyz;{vec3 s_=sunAt/max(.2,sunAt.y);transformed-=s_*max(0.,transformed.y-aAt.y);transformed.y=aAt.y+.015;float d_=distance(transformed,eyeAt);transformed+=normalize(eyeAt-transformed)*min(.15,d_*.004);vThere=1.-smoothstep(${SHADE * 0.6}.,${SHADE}.,d_);}`);
     s.fragmentShader = s.fragmentShader.replace("uniform vec3 color;", "uniform vec3 color;varying float vThere;").replace(/gl_FragColor = [^;]*;/, "/* (only where the sun itself comes, the first light; the sky's own shade is another matter) */ DirectionalLightShadow sun_=directionalLightShadows[0];float lit_=getShadow(directionalShadowMap[0],sun_.shadowMapSize,sun_.shadowIntensity,sun_.shadowBias,sun_.shadowRadius,vDirectionalShadowCoord[0])*vThere;if(lit_<.03)discard;gl_FragColor=vec4(mix(vec3(1.),vec3(.45,.47,.55),lit_),1.);").replace("#include <colorspace_fragment>", "").replace("#include <tonemapping_fragment>", "");
+    if (batched) batchShader(s);
   };
   m.customProgramCacheKey = () => "crowd-shade"; return m;
 };
@@ -87,7 +88,7 @@ export const createFigures = ({ made, pack, most, arm: arm_ = null }) => {
   const many = (g, room, material, { order = 0, takes = true } = {}) => { const own = new InstancedBufferGeometry(); for (const [key, value] of Object.entries(g.attributes)) own.setAttribute(key, value); own.setIndex(g.index); const it = { own, room: 0, n: 0, list: null, buffer: null, mesh: new Mesh(own, material) }; grow(it, room); it.mesh.userData.dry = order > 0; Object.assign(it.mesh, { frustumCulled: false, matrixAutoUpdate: false, receiveShadow: takes, renderOrder: order, visible: false }); scene.add(it.mesh); group.push(it.mesh); held.push(own); plain.push(it); return it; };
   const grow = (it, room) => { const list = new Float32Array(room * ROW); if (it.list) list.set(it.list); const buffer = new InstancedInterleavedBuffer(list, ROW); buffer.setUsage(35048); ["aAt", "aHow", "aRows"].forEach((key, n) => it.own.setAttribute(key, new InterleavedBufferAttribute(buffer, 4, n * 4))); Object.assign(it, { list, buffer, room }); it.own.instanceCount = 0; };
   const sets = pack.looks.map(look => ({ look, nets: [], shades: [] }));
-  const streams = batchLooks({ made, sets, most, group, held, skinOf });
+  const streams = batchLooks({ made, sets, most, group, held, skinOf, shadeOf });
   for (const set of sets) {
     const { look } = set;
     if (!set.nets.length) {
@@ -95,6 +96,7 @@ export const createFigures = ({ made, pack, most, arm: arm_ = null }) => {
       held.push(near, far);
       set.nets = look.levels.map((g, n) => many(g, 8, n < 3 ? near : far));
     }
+    if (set.shades.length) continue;
     const shade = shadeOf(all, look);
     held.push(shade);
     set.shades = [1, 2].map(n => many(look.levels[n], 8, shade, { order: 2 }));

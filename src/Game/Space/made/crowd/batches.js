@@ -37,6 +37,7 @@ export function batchShader(s) {
 }
 
 function batch(sets, levels, capacity, material, group, held, scene) {
+  const shadow = material.isShadowMaterial;
   let vertices = 0, indices = 0;
   for (const { look } of sets) for (const level of levels) {
     const g = look.levels[level];
@@ -47,6 +48,8 @@ function batch(sets, levels, capacity, material, group, held, scene) {
   Object.assign(mesh, { visible: false, matrixAutoUpdate: false, frustumCulled: false, perObjectFrustumCulled: false,
     sortObjects: false, receiveShadow: true, boundingSphere: new Sphere() });
   mesh.userData.crowdBatch = true;
+  mesh.userData.dry = Boolean(shadow);
+  if (shadow) mesh.renderOrder = 2;
   group.push(mesh);
   held.push(mesh, material);
   scene.add(mesh);
@@ -70,16 +73,17 @@ function batch(sets, levels, capacity, material, group, held, scene) {
       used = 0;
     },
   };
-  sets.forEach(({ look, nets }, layer) => {
+  sets.forEach(({ look, nets, shades }, layer) => {
+    const targets = shadow ? shades : nets;
     for (const level of levels) {
       const g = look.levels[level];
-      nets[level] = { stream, id: mesh.addGeometry(g), layer, list: matrix.elements, triangles: g.index.count / 3 };
+      targets[shadow ? level - 1 : level] = { stream, id: mesh.addGeometry(g), layer, list: matrix.elements, triangles: g.index.count / 3 };
     }
   });
   return stream;
 }
 
-export function batchLooks({ made, sets, most, group, held, skinOf }) {
+export function batchLooks({ made, sets, most, group, held, skinOf, shadeOf }) {
   const streams = [];
   // Without the extension Three would issue one draw per person. Keep instancing there.
   if (!made.renderer?.extensions?.has("WEBGL_multi_draw")) return streams;
@@ -98,7 +102,8 @@ export function batchLooks({ made, sets, most, group, held, skinOf }) {
     held.push(sheet);
     const skin = bones => skinOf(made.all, { moves, sheet }, bones);
     streams.push(batch(same, [0, 1, 2], most * 2, skin(4), group, held, made.scene),
-      batch(same, [3], most, skin(1), group, held, made.scene));
+      batch(same, [3], most, skin(1), group, held, made.scene),
+      batch(same, [1, 2], most, shadeOf(made.all, { moves }, true), group, held, made.scene));
   }
   return streams;
 }

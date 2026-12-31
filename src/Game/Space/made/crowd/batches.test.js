@@ -21,7 +21,11 @@ test("batching preserves the instanced population, pose rows and triangle count 
   }
   const fast = build(true), plain = build(false);
   const batches = fast.made.scene.children.filter(m => m.isBatchedMesh);
-  assert.ok(batches.length > 0);
+  assert.equal(batches.length, 3);
+  const shadow = batches.find(m => m.material.isShadowMaterial);
+  assert.equal(shadow.userData.dry, true);
+  assert.equal(shadow.material.forceSinglePass, true);
+  assert.equal(shadow.renderOrder, 2);
   assert.ok(!plain.made.scene.children.some(m => m.isBatchedMesh));
   const person = (which, z) => ({ which, x: 0, y: 0, z, tall: 1, turn: 0.5, look: 0.25, rowA: 3, rowB: 4, mix: 0.75 });
   const people = [person(1, -9), person(0, -15), person(0, -40), person(1, -140), person(2, -21)];
