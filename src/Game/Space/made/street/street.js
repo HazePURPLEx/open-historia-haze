@@ -1,9 +1,10 @@
 /*! Open Historia — made worlds: a place whose light was worked out beforehand © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // scripts/space-age/made-worlds/street/ shapes it and lets the light bounce in it with a path tracer; every point keeps how bright it is. So shells that shine through, warm light on stone and shade under leaves cost nothing while drawing: no lamp, no
 // shadow. Drawn are only what changes with where one stands: gold, glass, polish, and the stone floor that mirrors the street (a second, small picture of it from below). A world has it by `street: "folder/"`.
-import { BufferAttribute, BufferGeometry, CubeCamera, DataTexture, DirectionalLight, Group, HalfFloatType, HemisphereLight, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, PerspectiveCamera, PlaneGeometry, RGBAFormat, ShaderMaterial, Sphere, Vector2, Vector3, Vector4, WebGLCubeRenderTarget, WebGLRenderTarget } from "three";
+import { BufferAttribute, BufferGeometry, CubeCamera, DataTexture, DirectionalLight, Frustum, Group, HalfFloatType, HemisphereLight, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, PerspectiveCamera, PlaneGeometry, RGBAFormat, ShaderMaterial, Sphere, Vector2, Vector3, Vector4, WebGLCubeRenderTarget, WebGLRenderTarget } from "three";
 import { AIR, noted } from "../look.js";
-import { whole } from "./unpack.js";
+import { cutOf } from "./plainer.js";
+import { headOf, whole } from "./unpack.js";
 
 const VERTEX = `attribute vec4 way,dye,light;attribute vec2 stuff,on;varying vec3 vAt,vWay,vLight;varying vec4 vDye;varying vec2 vOn;varying float vKind;uniform float seconds,wind;uniform vec4 onAs;
 void main(){vec3 p=(modelMatrix*vec4(position,1.)).xyz;if(stuff.x>0.){float t=seconds*1.3+dot(p.xz,vec2(.9,.7));p+=vec3(sin(t)+.4*sin(t*2.7+p.y*3.),.25*sin(t*1.7+p.x*4.),.6*cos(t*.83)+.3*sin(t*3.1))*stuff.x*wind*.028;}vAt=p;vWay=way.xyz;vKind=stuff.y*255.;vDye=vec4(dye.rgb*dye.rgb,way.w);vec3 l=light.rgb*light.a*8.;vLight=l*l;vOn=onAs.xy+on*onAs.zw;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`;
@@ -45,18 +46,32 @@ float nv=clamp(-look.y,0.,1.),F=.055+.80*pow(1.-nv,4.2);F*=1.-.45*rough;c=c*(1.-
 #include <colorspace_fragment>
 }`;
 
-export const createStreet = ({ folder, renderer, scene, all, base = "/" }) => {
+// How large a cube of plainer.js may be, in points of the screen: for him, and in the mirrors, which are blurred.
+const TRUE = 1.1, BLURRED = 3.6;
+/** A piece of the street that draws only those of its blocks that are in view, each as plain as it may be (three's own way to draw many parts of one shape at once). */
+class Piece extends Mesh {
+  constructor(g, material, blocks, own) { super(g, material); this.isBatchedMesh = true; this.blocks = blocks; this.own = own; this._multiDrawStarts = new Int32Array(blocks.length); this._multiDrawCounts = new Int32Array(blocks.length); this._multiDrawCount = 0; this._multiDrawInstances = this._matricesTexture = this._indirectTexture = this._colorsTexture = null; this.frustumCulled = false; }
+  /** What of it that camera sees. `high`: how many points high its picture is; `may`: how many points a cube may be wide. */
+  looks(camera, high, may) {
+    const { own } = this, over = own.over_.value, eye = seesFrom.setFromMatrixPosition(camera.matrixWorld), point = (2 * may) / (camera.projectionMatrix.elements[5] * high); sees.setFromProjectionMatrix(both.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); order.length = 0;
+    for (const it of this.blocks) { if (it.top < over) continue; ball.center.set(it.x, it.y, it.z); ball.radius = it.r; if (!sees.intersectsSphere(ball)) continue; it.off = Math.max(0.05, ball.center.distanceTo(eye) - it.r); order.push(it); }
+    order.sort((a, b) => a.off - b.off); let n = 0; for (const { steps, off } of order) { let one = steps[0]; for (const next of steps) if (next[2] <= off * point) one = next; if (!one[1]) continue; this._multiDrawStarts[n] = one[0] * 2; this._multiDrawCounts[n] = one[1]; n += 1; } this._multiDrawCount = n;
+  }
+}
+const sees = new Frustum(), both = new Matrix4(), seesFrom = new Vector3(), ball = new Sphere(), order = [];
+
+export const createStreet = ({ folder, renderer, scene, all, base = "/", ask = null }) => {
   const group = new Group(), held = [], own = { onAs: { value: new Vector4() }, over_: { value: -1e4 }, probed: { value: 0 }, around0: { value: null }, around1: { value: null }, around2: { value: null }, spots: { value: new Vector3(4, 14, 34) } }; let gone = false, floor = null, made = null;
   const look = (fragmentShader, more = {}, uniforms = {}) => { const m = noted(new ShaderMaterial({ side: 2, toneMapped: false, vertexShader: VERTEX, fragmentShader, uniforms: { ...all, ...own, ...uniforms }, ...more }), all); held.push(m); return m; };
   const low = new WebGLRenderTarget(8, 8, { type: HalfFloatType, generateMipmaps: true, minFilter: LinearMipmapLinearFilter, magFilter: LinearFilter }), twin = new PerspectiveCamera(), flip = new Matrix4().set(1, 0, 0, 0, 0, -1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1), dots = new Vector2(1, 1), at = new Vector4(); twin.matrixAutoUpdate = twin.matrixWorldAutoUpdate = false; held.push(low);
   // (Whoever stands there is lit warm from the shops and cool from the water; nothing else in the street looks at these.)
   const folk = [[-1, 0.55, 0.25, "#ffb478", 2.3], [0.8, 0.9, -0.5, "#7f9be0", 0.6], [0.5, 0.7, 1, "#ffd0a0", .42]].map(([x, y, z, colour, strong]) => { const l = new DirectionalLight(colour, strong); l.position.set(x, y, z); return l; }); folk.push(new HemisphereLight("#8fa0c8", "#c98d5c", 0.5)); for (const l of folk) group.add(l);
   const loaded = (async () => {
-    const file = await whole(await fetch(`${base}${folder}street.bin`)); if (gone) return; const long = new Uint32Array(file, 0, 1)[0], say = JSON.parse(new TextDecoder().decode(new Uint8Array(file, 4, long))), from = 4 + long, solid = look(FRAGMENT), clear = look(CLEAR, { transparent: true, depthWrite: false, forceSinglePass: true }); made = say;
-    for (const { zone, clear: seeThrough, at: byte, many, count, low: corner, size, on, r } of say.parts) {
+    const packed = await whole(await fetch(`${base}${folder}street.bin`)); if (gone) return; const { rows, blocks } = await (ask ? ask(["street", packed], -1) : cutOf(packed)); if (gone) return; const file = rows.file.buffer, { say, from } = headOf(file), solid = look(FRAGMENT), clear = look(CLEAR, { transparent: true, depthWrite: false, forceSinglePass: true }); made = say;
+    for (const [n, { zone, clear: seeThrough, at: byte, many, count, low: corner, size, on, r }] of say.parts.entries()) {
       const g = new BufferGeometry(), start = from + byte, bytes = (o, size, Type = Uint8Array) => new BufferAttribute(new Type(file, start + many * o, many * size), size, true); g.setAttribute("position", new BufferAttribute(new Uint16Array(file, start, many * 3), 3, true)); g.setAttribute("stuff", bytes(6, 2)); g.setAttribute("way", bytes(8, 4, Int8Array)); g.setAttribute("dye", bytes(12, 4)); g.setAttribute("light", bytes(16, 4));
-      g.setAttribute("on", new BufferAttribute(new Uint16Array(file, start + many * 20, many * 2), 2, true)); g.setIndex(new BufferAttribute(new Uint16Array(file, start + many * 24, count), 1)); g.boundingSphere = new Sphere(new Vector3(0.5, 0.5, 0.5), r / Math.max(...size));
-      const mesh = new Mesh(g, seeThrough ? clear : solid); mesh.renderOrder = seeThrough ? 12 : zone; mesh.matrixAutoUpdate = false; mesh.matrix.makeScale(...size).setPosition(...corner); mesh.userData.zone = zone; mesh.onBeforeRender = () => { own.onAs.value.set(...on); (seeThrough ? clear : solid).uniformsNeedUpdate = true; }; group.add(mesh); held.push(g);
+      g.setAttribute("on", new BufferAttribute(new Uint16Array(file, start + many * 20, many * 2), 2, true)); g.setIndex(new BufferAttribute(rows[n], 1)); g.boundingSphere = new Sphere(new Vector3(0.5, 0.5, 0.5), r / Math.max(...size));
+      const mesh = new Piece(g, seeThrough ? clear : solid, blocks[n], own); mesh.renderOrder = seeThrough ? 12 : zone; mesh.matrixAutoUpdate = false; mesh.matrix.makeScale(...size).setPosition(...corner); mesh.userData.zone = zone; mesh.onBeforeRender = (_, __, camera) => { mesh.looks(camera, renderer.getRenderTarget()?.height || renderer.domElement.height, own.over_.value > -9e3 ? BLURRED : TRUE); own.onAs.value.set(...on); (seeThrough ? clear : solid).uniformsNeedUpdate = true; }; group.add(mesh); held.push(g);
     }
     const [x0, x1, y0, y1, w, h] = say.ground.size, t = new DataTexture(new Uint16Array(file, from + say.ground.at, w * h * 4), w, h, RGBAFormat, HalfFloatType); t.minFilter = t.magFilter = LinearFilter; t.needsUpdate = true; const plane = new PlaneGeometry(x1 - x0, y1 - y0, 1, 1).rotateX(-Math.PI / 2).translate((x0 + x1) / 2, 0, -(y0 + y1) / 2); for (const [name, size] of [["way", 4], ["dye", 4], ["light", 4], ["stuff", 2], ["on", 2]]) plane.setAttribute(name, new BufferAttribute(new Float32Array(4 * size), size));
     floor = new Mesh(plane, look(FLOOR, {}, { ground: { value: t }, mirror: { value: low.texture }, lies: { value: at.set(x0, x1, y0, y1) }, dots_: { value: dots } })); floor.renderOrder = 3; group.add(floor); held.push(t, plane);
