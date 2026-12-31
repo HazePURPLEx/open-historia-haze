@@ -142,11 +142,9 @@ Say what is out, what you looked at and what you didn't. Then the top of [BOARD.
 - **0.0.42** (`fbadd058e`, `try/editor` `711e4acb7`): 50, 65, 83, 104, 105, 108 to 114, 116, 117, 120, 122. There is no 0.0.41: it held 28 ready-made people the owner hadn't seen, and Alpha stopped its build.
 - **0.0.40** (`24680246a`, `b311299ec`): 87 to 90, 92, 94 to 101, 103. **0.0.39** (`587797330`, `4a8820224`): 57, 59, 60, 62, 63, 66, 68, 70, 71, 75 to 79, 82, 84 to 86. **0.0.38** is `d90494658`.
 
-**The owner's yes, 30 December, 11:47:** 69, 102, 106, 153, 198, 222, the six changed sentences for the AI (exactly as shown), a search in the list of heads, and one tested version for all players (`release`). **`release` is not sent yet:** the owner is being told first that every installed copy updates itself, that Mac and Linux were never tried, and how far the step is. Playing as a country is not part of Fate.
+**The owner's yes, 30 December, 11:47:** 69, 102, 106, 153, 198, 222, the six changed sentences for the AI (exactly as shown), a search in the list of heads (all of these are in), and one tested version for all players (`release`). **`release` is not sent yet:** the owner is being told first that every installed copy updates itself, that Mac and Linux were never tried, and how far the step is. Playing as a country is not part of Fate.
 
-**Next:** nothing is being put together. 330 is a draft and 328 says itself that the owner has not said yes to the finished thing: they wait. 385 (all design documents, `docs/design/`) is in `try/editor` since 23:20, with the owner's yes to their being public; documents only, so no version of its own: it goes along with the next one. 393 (target pictures for the Hurn's capital, `docs/design/races/cities/`) is in too, since 31 December, 00:15, and 394 (the same for the Ordin) since 00:21, and 395 (the owner's word: the Ordin's Hosts have human faces) since 00:23, and 396 (the Ouranth, and a page for the three capitals together) since 00:27, and 397 (advice on graphics for the new worlds, documents only), then 398 (assignments for outside agents) at 01:00 since 00:51. **The new worlds have a page of their own, [WORLDS.md](WORLDS.md):** update it when the coordinator says that a stage is finished; none of them is joined before all are ready and the owner says yes. New reports of 19:14 to 19:17: 378, 379 (the calendar), 380 (star maps without a graphics card); 367 needs the owner first. The version for all players (`release`) waits until the owner has tried a new one. The owner, 17:43: finish what is going, begin nothing new, say when all is done.
-
-**After it:** 280 (the regions beside the Scythe). **251 waits for the owner:** one sentence the AI reads, in the news of America's election of 2016: "... stays President".
+**Next:** nothing is being put together. 330 is a draft and 328 says itself that the owner has not said yes to the finished thing: they wait. **In `try/editor`, not in a version yet, documents only:** 385 (all design documents, `docs/design/`; the owner said yes to their being public), 393, 394, 395, 396 (target pictures for the capitals of the Hurn, the Ordin and the Ouranth, `docs/design/races/cities/`), 397 and 398 (advice on graphics, assignments for outside agents). They go along with the next version, 0.0.64. **The new worlds have a page of their own, [WORLDS.md](WORLDS.md):** update it when the coordinator says that a stage is finished; none of them is joined before all are ready and the owner says yes. New reports of 19:14 to 19:17: 378, 379 (the calendar), 380 (star maps without a graphics card); 367 needs the owner first. The version for all players (`release`) waits until the owner has tried a new one. The owner, 17:43: finish what is going, begin nothing new, say when all is done.
 
 **If a version for all players turned out bad:** section 8, on `release`. The version of 26 December (`7ed45791f`) opens games the new one saved, but forgets who has died, who the parents are, and the marks and dates of growing up that the age checks rest on. So mend forward; go back only as a last resort. The last three builds for all players had their Mac part cancelled.
 
@@ -160,25 +158,16 @@ Say what is out, what you looked at and what you didn't. Then the top of [BOARD.
 - A new notice bears the day it goes out, and never an earlier one than the newest notice there is. "2027-01-03" is gone from all of them.
 - Not looked at in the built game: the Hrogarn's and the Ordin's worlds on foot, the Ouranth's gate, meeting the Liss, the alien cities, docking, animals close up, Talvenne, Orsithe and Sorvane.
 
-**208 (businesses stay where they are on a move to another country) waits for the owner:** after a move the AI reads new words, such as "in Galway, Ireland", for the businesses left behind.
-
-**After them:** what comes in. The owner wants everything that passes sent out through the night of 30 December, until about 13:30, and wants the list of open pull requests looked at before each group.
-
-**106 (families) waits for the owner:** it puts new facts about people on the cards the AI reads, word for word at the top of the pull request, and one line that makes the age check read the birth dates of relatives too (it can only add "under 18").
-
-**102 waits for the owner:** its limit is "In the towns of the green Liss and the Velune one can no longer jump over the rails at the edge."
-
-**Left out:** 69 (the Kessari woman), until the owner has read one line of its text about who never gets her face by chance.
-
 **Decided by the owner, 29 December:**
 - **London stays out** until they ask for it. The work is on `worlds/london`.
 - **The Earth's ground goes.** Coming near the Earth, one chooses a space port from a list and loads straight into it; one can get out and walk there and fly off again. No other ground of the Earth is drawn. The thread "Build Earth's cities and streets" in the owner's main project has this; the owner sees pictures first. Don't build it too.
 
-**Open pull requests** (trial merges against `29c335abc`):
+**Open pull requests, 31 December, 01:45:**
 | Number | What | What it needs |
 |---|---|---|
-| 69 | A Kessari woman and her skin | the owner's answer to one line. Small clash with 70 in the two head lists: keep both |
-| 3, 4 | Rover, water terraces | drafts |
+| 328 | Children take after both parents | the owner's yes to the finished thing |
+| 330 | A clearer start | a draft; the owner's yes |
+| 3, 4 | Rover, water terraces | old drafts |
 | 2 | CLAUDE.md | waits for the owner's pick |
 
 Pull requests that are closed but not "merged" were closed because all of their work is in `try/editor`.

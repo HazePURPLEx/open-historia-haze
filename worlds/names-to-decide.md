@@ -4,13 +4,13 @@ Built and working on `claude/project-thread-o6qh1j`, not in the game. Every numb
 
 **Added without being asked for:**
 - H gives oneself up: nobody shoots then, and it costs half.
-- The people of that city ask higher prices for 10 years after a crime, 5 % for each step.
+- The people of that city ask higher prices for one year after a crime, 5 % for each step.
 - Shops, food, club, market and job board are shut from the first shot until it is over.
 - Nobody minds a drawn weapon in their weapon shop.
 - Their weapons stun: one is caught and doesn't die.
 - What one can't pay becomes a price on one's head, to be paid at any job board.
 
-**Who follows a dead leader.** Built: after Ilvane the Tidemother of the docks, who has no name of her own yet. Only proposals:
+**Who follows a dead leader.** Built: after Ilvane the Tidemother of the docks, called Ondrielle for now; the owner may still change it. Only proposals:
 
 | People | Who would follow |
 | --- | --- |
