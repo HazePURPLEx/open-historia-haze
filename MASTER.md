@@ -1,0 +1,134 @@
+# Fate: the master page
+
+**Read this first, whoever you are and whatever account you work on. Then read the page for your job, linked below.** It is short on purpose: what the game is now, what the owner has decided, who works on what, what isn't in the game yet, and what changed, newest on top.
+
+*Last checked against GitHub: 31 December 2026, 01:42. All times are London.*
+
+**Don't judge the state of the game by what is in `try/editor`.** The biggest new work, the new worlds with the Liss' city, is on branches of its own and has no pull request yet. See section 4.
+
+## Keep this page true
+- **Read it before you begin** a piece of work, and again before you hand it over.
+- **When you finish a stage, add one line** at the top of section 6: date and time, what is different now, branch or pull request. Mend any line in sections 1 to 5 that your work made untrue. Alpha adds a line at every join and every version.
+- One line means one line. The details go into your branch's own guide.
+- It is on the branch `agents/board`, which holds no code. Fetch right before you push, never force. If the push is refused, fetch, put your line in again, push again.
+- The repository is public: no private details, chat quotes, private links, keys or saves.
+
+## 1. The game now
+**Fate: Rise to Power** is a Windows game made from the open-source game Open Historia (JavaScript, React, Three.js, Electron). The player is one person, from 1 January 2016, and an AI tells the world's story. There are three sides to it:
+- **On Earth:** jobs, companies, politics, wars, science, family and friends, the phone and the Net.
+- **In space:** your own ship, stations, markets, mining, pirates and battles, colonies, and other peoples with worlds and leaders of their own. Space pays in credits.
+- **The Editor:** people are made, dressed and posed in 3D.
+
+| Version | State |
+|---|---|
+| **Windows test version** (`test-client`) | **0.0.63**, out since 30 December, 22:58. The owner plays this one |
+| **`try/editor`** | `f81848772`: the game of 0.0.63, plus documents. **All work on the present game starts here** |
+| **Version for all players** (`release`) | Still that of 26 December. It has none of the work since, and waits for the owner |
+
+What went into each version: [ALPHA.md](ALPHA.md), section 11.
+
+## 2. What the owner has decided
+The rules for all code are in [AGENTS.md](https://github.com/HazePURPLEx/open-historia-haze/blob/try/editor/AGENTS.md) on `try/editor`. These are the decisions that matter most now.
+
+**How we work**
+- **Picture first, then the owner's yes, then build.** The same goes for new rules, limits, prices and every word the game's AI is told: show the exact words first.
+- **Clear faults are mended without asking.** Changes to looks, rules or balance are asked first.
+- **Nothing nobody asked for.** If something came in anyway, list it openly when you hand over, and say what you didn't test.
+- **Only Alpha joins** into `try/editor` and sends versions. One exception: finished heads for the Editor. Nobody touches `release`.
+- **Push after every step to your own branch,** half-done work too. Never push to somebody else's.
+- Test in Chromium and the Windows app, not in Firefox. No phone work. No work on saves from before the big update of December.
+
+**The new worlds**
+- **All worlds change in one update.** Never half new and half old, and no pull request with new worlds before that.
+- **The Liss' city is finished first.** It sets the standard for all the others.
+- **Never under 90 pictures a second** at maximum on the owner's PC, with crowd and shops. The goal in a shoot-out is 110 to 120. **Speed comes before new effects.**
+- **WebGL stays.** WebGPU was measured and dropped.
+- **Where a people lives, nobody flies down:** one docks at the station and is beamed to the city. Nobody else can settle there. Empty worlds are still landed on.
+- **A place seen from space, on the way down and on the ground must fit together.**
+- **A big place needs a reason to go there,** and must look like the home of star travellers.
+- **In shops one buys straight from the display:** look at a thing, see its price, press one key.
+- **People keep their faces, hair and bodies.** Only the owner puts an outfit on somebody.
+- **The Ordin's Hosts have human faces.**
+
+**Earth**
+- One lands by choosing a space port from a list. Nobody flies down over the ground, and big cities aren't drawn. London stays out.
+
+## 3. Who works on what
+| Who | Has |
+|---|---|
+| **The Fate worlds project** | The Liss' city, the shared builder of all new worlds, its speed, and all joining. Alpha is a thread there |
+| **The team leads on the owner's second account,** from Saturday 2 January | One trial street each for the Hurn, the Ordin and the Ouranth. See below |
+| **Three outside agents (ChatGPT)** | [Three assignments](https://github.com/HazePURPLEx/open-historia-haze/tree/try/editor/docs/integration/worlds/assignments): a cheaper crowd, a review of the drawing, a hunt for bugs |
+| **Other Claudes on accounts of their own** | Heads, hair and movement for the Editor: [BOARD.md](BOARD.md), section 2 |
+
+### For the team leads: the three trial streets
+A piece of street of 50 to 100 metres for each people. The owner judges how it looks and its speed is measured on the owner's PC. A whole city comes only after that yes.
+
+1. **Read:** [WORLDS.md](WORLDS.md) from top to bottom, then [the three capitals together](https://github.com/HazePURPLEx/open-historia-haze/blob/try/editor/docs/design/races/cities/three-capitals.md), then your people's page: [Hurn](https://github.com/HazePURPLEx/open-historia-haze/blob/try/editor/docs/design/races/cities/hurn.md), [Ordin](https://github.com/HazePURPLEx/open-historia-haze/blob/try/editor/docs/design/races/cities/ordin.md) or [Ouranth](https://github.com/HazePURPLEx/open-historia-haze/blob/try/editor/docs/design/races/cities/ouranth.md). Speed: [graphics advice](https://github.com/HazePURPLEx/open-historia-haze/blob/try/editor/docs/integration/worlds/graphics-advice.md).
+2. **Ask the owner first which picture is the target.** Not confirmed yet. Proposed: Hurn 4, Ordin 3 and 1, Ouranth 2 and 3. Each people's page ends with what else to settle.
+3. **Start from the newest `claude/project-thread-qezx2r`,** not from `try/editor`: the builder, crowd, shops and law are only there. One branch per people.
+4. **Add files for your people only.** The shared builder is being made faster at the same time, so don't change it. If you need something from it, write it in section 5. Leave `made/crowd/` alone until the outside agent's work on it has been checked.
+5. **Fetch that branch again before each new step,** as the speed work will arrive there.
+
+## 4. Not in the game yet
+**The new worlds.** They run on trial pages and in private builds only. [WORLDS.md](WORLDS.md) has each branch, what is done, what is next, and how to build and see it. Branch names are `claude/project-thread-…`.
+
+| Piece | Branch | Where it stands |
+|---|---|---|
+| The Liss' city and the shared builder | `7gh6fi` | One can walk all of it, by day and night. Next: floating feet and missing railings, then speed |
+| What one can do there | `qezx2r` | Shops, restaurant, club, market, jobs, trains, teleporters, map. **The best branch to see the city on** |
+| Walking people | `ih0guh` | Done for the Liss. Other peoples need crowds of their own |
+| Shops and rooms inside | `mfzfm4` | Food, clothes and weapon shop done. Next: the older shopfronts, then restaurant and club |
+| Crimes, guards, prison | `o6qh1j` | Works. A way to escape from prison is wanted, not designed yet |
+| Ships over the city | `6gocqz` | Done and joined into the city. The ships under water are still the old ones |
+| Moons and empty planets | `g08fmv` | All 27 kinds done, look approved. Next: the one-of-a-kind worlds |
+| Jumping and a rover | `3cnyvr` | Works on a trial page |
+| All of it inside the real game | `sd66se` | The Moon, three planets and the Liss' city work in a private build |
+| Capitals of the Hurn, Ordin and Ouranth | `try/editor` | Target pictures and designs only. **Nothing is built** |
+| A battle against a swarm of bugs, on foot | `ha72os` | A trial the owner liked. Its place in the game is open: don't build on it |
+
+**Outside agents' results that nobody has checked yet.** Prove each claim before you act on it: `astra/crowd-speed` (code, still moving), [bugs in the Liss' city](https://github.com/HazePURPLEx/open-historia-haze/blob/astra/bug-hunt/docs/integration/worlds/findings/bug-hunt.md), [review of the drawing](https://github.com/HazePURPLEx/open-historia-haze/blob/astra/engine-review/docs/integration/worlds/findings/engine-review.md).
+
+**For the present game, waiting for the owner:** [children take after both parents](https://github.com/HazePURPLEx/open-historia-haze/pull/328), [a clearer start](https://github.com/HazePURPLEx/open-historia-haze/pull/330), [report 367](https://github.com/HazePURPLEx/open-historia-haze/issues/367) (a weekly plan loses its time; mending it changes a line the AI reads), and the version for all players.
+
+## 5. Notes between teams
+Newest on top: date, from whom, to whom, what you need, in at most three lines. Take your note out once it is settled. A note here is never the owner's yes.
+
+**Until Saturday 2 January:** the lead on the owner's second account answers short questions about the game, the designs and what the owner decided. No building or testing. Write to it at the top of [TO-MAIN.md](https://github.com/HazePURPLEx/open-historia-haze/blob/worlds/messages/TO-MAIN.md) on the branch `worlds/messages`, with date and time. Its answers are in [TO-WORLDS.md](https://github.com/HazePURPLEx/open-historia-haze/blob/claude/project-thread-a4h0n8/TO-WORLDS.md) on `claude/project-thread-a4h0n8`. It looks about twice a day, so don't wait for it. What it writes is advice, not the owner's yes.
+
+**From Saturday on:** notes go here.
+
+*None now.*
+
+## 6. What changed
+**31 December**
+- 01:42 · This page is new. Old news from the board moved to an archive.
+- 01:45 · The Liss' city: guards and drones no longer shoot through walls. On `o6qh1j`, not on the playable page's branch yet.
+- 01:39 · An outside agent draws the crowd in fewer pieces. On `astra/crowd-speed`, not checked.
+- 01:16 · The Liss' city: a new weapon shop, and buying straight from the display in the weapon, food and clothes shops and the restaurant. `qezx2r`.
+- 01:00 · Assignments for three outside agents are in `try/editor` (398).
+- 00:55 · The Liss' city: new ships, a new train, furnished rooms, street furniture and solid walls are joined into one city. `7gh6fi`.
+- 00:51 · Advice on graphics and the agreed speed targets are in `try/editor` (397, 398).
+- 00:36 · Empty planets: jumping, and a rover to drive. `3cnyvr`.
+- 00:27 · Target pictures for the capitals of the Hurn, the Ordin and the Ouranth are in `try/editor` (393 to 396).
+- 00:21 · Empty planets: every kind has a night. `g08fmv`.
+- 00:16 · The Liss' city can be entered through its station in a private build of the game. `sd66se`.
+
+**30 December**
+- 23:20 · All design documents are in `try/editor`, in [docs/design/](https://github.com/HazePURPLEx/open-historia-haze/blob/try/editor/docs/design/README.md) (385). They hold story secrets.
+- 22:58 · **0.0.63 is out:** no colonies on other peoples' home worlds.
+- 20:12 · **0.0.62 is out:** mining by hand. With it came 0.0.56 to 0.0.61: space pays in credits, markets at stations, seven ship weapons and five kinds of armor, pirates' loot, better battles, jobs and homes on Earth, the Wars page, and far fewer freezes.
+- 02:24 to 16:36 · 0.0.39 to 0.0.55. What was in each: [ALPHA.md](ALPHA.md), section 11.
+
+**Before that:** [BOARD.md](BOARD.md) and the archives it links to.
+
+## 7. Where the details are
+| Page | For |
+|---|---|
+| [WORLDS.md](WORLDS.md) | The new worlds: jobs, owners of files, how to build and look, lessons that cost hours |
+| [ALPHA.md](ALPHA.md) | Testing, joining and sending. Section 11: what is in which version |
+| [AGENTS.md](https://github.com/HazePURPLEx/open-historia-haze/blob/try/editor/AGENTS.md) | The rules for all code |
+| [Design documents](https://github.com/HazePURPLEx/open-historia-haze/blob/try/editor/docs/design/README.md) | What was planned, and which page wins where two differ |
+| [Guides to what is built](https://github.com/HazePURPLEx/open-historia-haze/tree/try/editor/docs/integration) | One page for most features |
+| [BUGS.md](BUGS.md) and [the reports](https://github.com/HazePURPLEx/open-historia-haze/issues) | Known faults |
+| [BOARD.md](BOARD.md), [HANDOVER.md](HANDOVER.md), [TEAM.md](TEAM.md), [JOIN.md](JOIN.md) | How the earlier teams worked. Where they differ from this page, this page holds |
