@@ -25,6 +25,7 @@ import { mutateWorldState } from "../../runtime/gameState.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
 import { RecordOfficeChange } from "./recordOfficeChange.jsx";
 import NativeEventsHost from "./nativeEvents/NativeEventsHost.jsx";
+import LifeCardsHost from "./lifeCards/LifeCardsHost.jsx";
 import { applyParkedTurn, backToTheDayYouLeft, canInterveneInLastTurn, declineInteractiveOffer, discardKeptTurn, heldSkipToRerun, interveneAfterEvent, loadParkedTurn, maybeGeneratePregameHistory, maybeOpenScenarioFronts, pauseLive, retryHeldPlayerEvents, retryPendingJumpSegment, retryPendingProjectsJump, retryPendingChecksJump, rollBackToSnapshot, runLive, simulateAutoJump, simulateTimelineJump, skipInSpace, startTheEarth, stopTheEarth } from "../AI/gameplayLazy.js";
 import { HELD_TURN, PARKED_TURN_STALE_NOTE, discardHeldTurn, discardParkedTurn, getHeldTurn, getParkedTurn, isResponseBodyNote } from "../AI/simulationStatus.js";
 import { hadHisSay } from "../../runtime/hisOwnDoing.js";
@@ -2173,6 +2174,8 @@ const TimelineHistoryPanel = ({
         // (One that is wholly in sight already stays where it is: a week of one event was pushed up by an inch, and lost its heading.)
         const at = scrollAnchorRef.current.getBoundingClientRect(), room = scrollAnchorRef.current.closest("[data-events-scroll]")?.getBoundingClientRect();
         if (room && at.top >= room.top && at.bottom <= room.bottom) return;
+        // (Nor is he taken past a card that waits for his answer, at the top: the first event is under it.)
+        if (visibleEvents.length === 1 && scrollAnchorRef.current.closest("[data-events-scroll]")?.querySelector("[data-life-cards] .oh-ne-pending")) return;
         scrollAnchorRef.current.scrollIntoView({
             behavior: "smooth",
             block: "start",
@@ -2259,6 +2262,8 @@ const TimelineHistoryPanel = ({
         {/* (A skip with no events has no last one for it to stand under.) */}
         {!live && !archiveMode && <WhileYouWereAway page={away} />}
         {(!readingOn || !totalEvents) && changedCard}
+        {/* The cards of a life without the AI (GameUI/lifeCards), first of all: one may be waiting for him. */}
+        {!live && !pastTurn && <LifeCardsHost compact />}
         {/* "Your week": his own period, where the game kept one for this turn's (GameUI/YourWeek.jsx). Open on the newest. */}
         {record && !live && <YourWeek key={record.id} from={record.fromDate} to={record.date} open={!pastTurn} />}
         {/* Native event cards (GameUI/nativeEvents): the same as the Advisor's, on the newest turn only. */}

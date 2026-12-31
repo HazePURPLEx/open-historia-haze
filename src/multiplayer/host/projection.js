@@ -144,6 +144,8 @@ export const HOST_ONLY_WORLD_KEYS = Object.freeze([
   "devMode",
   // Native event cards: one player's private choices and memories (runtime/nativeEvents; refused in a shared game).
   "nativeEvents",
+  // The cards of a life without the AI, his alone (runtime/lifeCards; none come in a shared game).
+  "lifeCards",
   "actionSuggestions", "chargedRefusals", "chatKnowledgeCursors", "consolidatedHistory",
   "gmAudit", "gmChanges", "historyDocument", "idlePulseTick", "lastJumpSummary", "naviesRaised", "notes",
   "cancelledPublicDrafts", "pendingEventOutreach", "politicalSimulation", "seatBoards", "seatSeals", "seenFleetPostures",

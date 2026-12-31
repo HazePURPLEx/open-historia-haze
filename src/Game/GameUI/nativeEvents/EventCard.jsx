@@ -94,6 +94,7 @@ export default function EventCard({ card, onChoose, onDismiss }) {
             <>
               <p className="oh-ne-chose">{uiString(T.chosen, { choice: say(card.chosen.label) })}</p>
               {card.chosen.outcome ? <p className="oh-ne-outcome">{say(card.chosen.outcome)}</p> : null}
+              {card.chosen.gains?.length ? <p className="oh-ne-gains">{card.chosen.gains.map(say).join(" · ")}</p> : null}
             </>
           ) : (
             <p className="oh-ne-chose">{uiString(T.expired)}</p>
