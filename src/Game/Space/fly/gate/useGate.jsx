@@ -30,10 +30,10 @@ export const useGate = ({ said, load, there, talk }) => {
     return {
       /** `told`: gate.js told(), or null where he can't go through just now (a job of his, on the ground). */
       step(told, fly) {
-        const its = it.current; if (!told) { fly.gate.open = false; show(null); return; }
+        const its = it.current; if (!told && !its.writes) { fly.gate.open = false; if (its.goal) letGo(fly); show(null); return; } if (!told) return;
         // (He is on his way in: that he is there is written down first, and then he is.)
         if (its.writes) { if (its.writes === "no") { its.writes = ""; fly.gate.back(); latest.current.talk(its.why || "The portal didn't let you through."); } else if (its.writes === "done" && told.over && its.got) { const { got, goal } = its; if (!fly.gate.through()) return; Object.assign(its, { writes: "", got: null, goal: "" }); its.busy += 1; pick.current = ""; show(null); latest.current.there(goal, got); } return; }
-        const now = read(), goal = goalOf(now), may = Boolean(goal) && !now.why; fly.gate.open = may; if (!goal) { show(null); return; }
+        const now = read(), goal = goalOf(now), may = Boolean(goal) && !now.why; fly.gate.open = may; if (!goal) { if (its.goal) letGo(fly); show(null); return; }
         if (its.goal && its.goal !== "-" && (!may || its.goal !== goal.place || told.far > 5200)) letGo(fly); if (may && told.soon && !its.goal) void ready(fly, goal.place);
         if (told.passed) { show(null); write(goal.place); if (!its.goal) void ready(fly, goal.place); return; }
         show(told.near ? { to: now.to, goal: goal.place, name: goal.name, why: now.why, toll: now.toll } : null);
