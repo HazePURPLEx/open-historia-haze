@@ -1,5 +1,5 @@
 /*! Open Historia — on foot in a made city, as his game has it © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// Round doings/CityWalk.jsx, which knows no game: his save, the clock, the two keys to the map and his menus, and the people as the game draws them. While he is down there he is at their station
+// Round boat/Sea.jsx (doings/CityWalk.jsx and the way over the sea to the other islands), which knows no game: his save, the clock, the two keys to the map and his menus, and the people as the game draws them. While he is down there he is at their station
 // for the save, so that nothing new is written: a game saved in the city is one saved at the station.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -13,7 +13,7 @@ import { addGameDays } from "../../../../runtime/gameDates.js";
 import { setMode } from "../../seat/seat.js";
 import { useSeat } from "../../seat/useSeat.js";
 import { hourNow } from "../../walk/company.js";
-import CityWalk from "../doings/CityWalk.jsx";
+import Sea from "../../boat/Sea.jsx";
 import { lightAt } from "./cities.js";
 import "../../../GameUI/window/window.css";
 import "../../../GameUI/power/power.css";
@@ -40,13 +40,15 @@ export default function InCity({ station: id, under, said, onUp, onEnd }) {
   // (He is no longer there: he has gone home, or a turn was taken back.)
   useEffect(() => { if (world && !stays) latest.current.onEnd(); }, [world, stays]);
   useEffect(() => {
-    let gone = false; (async () => { const { city, crowd, dressed } = await under.load(), own = await dressed(); const { peopleIn } = await import("./peopleIn.js"), folk = ({ made }) => peopleIn(made, { base: BASE, assets: MAKER_BASE, dressed: own }), hour = hourNow(); if (gone) return;
-      setIts({ city, options: { base: BASE, hour: lightAt(hour), light: lightAt, clock: hour, graphics: GRAPHICS, start: under.from, folk, crowd: crowd({ file: packOf, residents: (made, wears) => peopleIn(made, { base: BASE, assets: MAKER_BASE, dressed: wears }) }) } });
+    let gone = false; (async () => { const { city, crowd, town, dressed } = await under.load(), own = await dressed(); const { peopleIn } = await import("./peopleIn.js"), folk = ({ made }) => peopleIn(made, { base: BASE, assets: MAKER_BASE, dressed: own }); if (gone) return;
+      // (The same thing each time it is asked for the same place; the hour is the one it is when he comes there.)
+      const residents = (made, wears) => peopleIn(made, { base: BASE, assets: MAKER_BASE, dressed: wears }), had = new Map(), optionsOf = (key) => ({ base: BASE, get hour() { return lightAt(hourNow()); }, light: lightAt, get clock() { return hourNow(); }, graphics: GRAPHICS, ...(key === city ? { start: under.from, folk, crowd: crowd({ file: packOf, residents }) } : town(key, { file: packOf, residents })) });
+      setIts({ city, options: (key) => { if (!had.has(key)) had.set(key, optionsOf(key)); return had.get(key); } });
     })().catch((error) => { console.warn("[city]", error); if (!gone) latest.current.onEnd(); }); return () => { gone = true; };
   }, [under]);
   const began = useCallback(() => setReady(true), []); if (!its || !row) return null;
-  return createPortal(<CityWalk city={its.city} options={its.options} {...{ world, player, when, said, onUp }} station={row} mode={days && !busy ? "cell" : mode} clock={hourNow} onBusy={setBusy} onDays={setDays} onReady={began}>
+  return createPortal(<Sea first={its.city} options={its.options} {...{ world, player, when, said, onUp }} station={row} mode={days && !busy ? "cell" : mode} clock={hourNow} onBusy={setBusy} onDays={setDays} onReady={began}>
     {days > 0 && !busy && <div className="oh-in-cell" role="status"><p>{days === 1 ? "A day in a cell" : `${days} days in a cell`}</p></div>}
     <nav className="oh-walk-ways oh-in-city" hidden={mode !== "in" || busy || days > 0}>{ready && <><button type="button" onClick={() => setMode("map")}>Map <kbd>M</kbd></button><button type="button" onClick={() => setMode("menus")}>Menus <kbd>Tab</kbd></button></>}<button type="button" onClick={onEnd}>Leave <kbd>Esc</kbd></button></nav>
-  </CityWalk>, document.body);
+  </Sea>, document.body);
 }

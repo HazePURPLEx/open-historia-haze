@@ -42,7 +42,7 @@ export const madeOver = (under, say, { towns = [], cuts }) => {
   const nets = {}; say.grows.forEach((one, id) => { (nets[one.net] ||= []).push({ ...one, id }); }); let net = null; const p = [0, 0, 0], m = [0, 0, 0];
   const things = (kind, id, i, j, size) => {
     net ||= netUnder((x, y, z, far) => at(x, y, z, far, false), radius, cuts); charts.back(id, (i + 0.5) * size, (j + 0.5) * size, m); const rest = zero ?? net.high(m[0], m[1], m[2]), far = radius + rest; for (let n = 0; n < 3; n += 1) m[n] *= far;
-    const on = { seed: say.seed, sea: -1e4, besides: () => 1e9, taken: () => false, height: (x, z) => { charts.back(id, x, z, p); return charts.at(p[0], p[1], p[2]).id[0] === id ? net.high(p[0], p[1], p[2]) - rest : 1e9; } }, found = wildIn(on, nets[kind] || [], i, j, size, Float64Array), rows = {}; let high = 0, low = 0;
+    const on = { seed: say.seed, sea: -1e4, besides: () => 1e9, taken: () => false, tread: () => -Infinity, trodden: () => 1e9, height: (x, z) => { charts.back(id, x, z, p); return charts.at(p[0], p[1], p[2]).id[0] === id ? net.high(p[0], p[1], p[2]) - rest : 1e9; } }, found = wildIn(on, nets[kind] || [], i, j, size, Float64Array), rows = {}; let high = 0, low = 0;
     for (const [name, list] of Object.entries(found)) { for (let n = 0; n < list.length; n += 10) { charts.back(id, list[n], list[n + 2], p); const up = list[n + 1], l = radius + rest + up; if (up > high) high = up; if (up < low) low = up; for (let k = 0; k < 3; k += 1) list[n + k] = p[k] * l - m[k]; } rows[name] = new Float32Array(list); }
     const { east, south } = charts.chart(id); return { middle: [...m], east: [...east], south: [...south], rows, high, low };
   };
