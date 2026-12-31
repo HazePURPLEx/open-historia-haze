@@ -1,0 +1,46 @@
+# Homes to buy in the city of the Liss
+
+Three homes stand in the city, each with a door that is open, furnished rooms, and a price. Whoever buys one owns an ordinary property.
+
+| Home | Where | Price (proposal) |
+|---|---|---|
+| Garden flat | ground floor of a round house with planted balconies, terrace west of the arrival square | 650 cr |
+| House with the bent roof | terrace over the water, east of the square | 2,400 cr |
+| Villa under the shell | its own terrace on a stem, north-east of that | 9,000 cr |
+
+## Rules, all proposals until the owner says yes
+
+- Paid at once, in credits. No mortgage, no upkeep, no way to lose it.
+- On the sheet it is a property like any other (Properties: name, where, worth, what it has). It can be renamed, let or parted with there. Once it is off the sheet, the home is for sale again.
+- "Live here" makes it the one home he lives in, as the game has it for every property.
+- Nothing new is told to the AI. A property of his is in his list of things as every property is; that list went to it before.
+- Walking in and looking round is free before he buys.
+- A teleporter stands on the west and on the east terrace.
+
+## Where things are
+
+| What | File |
+|---|---|
+| Shapes, furniture, lamps | `scripts/space-age/made-worlds/inside/homes.py` |
+| Light, points, pictures (made, never edited) | `public/space-age/made/inside/liss/{shore,villa,flats}*` |
+| How they are drawn near by | `src/Game/Space/made/inside/insides.js`, `homes` |
+| From 150 m on, and what of them is solid | `src/Game/Space/made/kitHomes.js` |
+| Terraces, ways, trees, lamps, doors | `src/Game/Space/made/doings/liss/homes.js` |
+| Names, prices, what is written when one is bought | `src/runtime/space/age/cityHomes.js` (kept in `age.homes`) |
+| The panel at the door | `Home` in `src/Game/Space/made/doings/CityWalk.jsx` |
+
+## To change or add one
+
+1. Shape it in `homes.py`: what is under `with outside(k):` is the outside. Nothing farther than 15.9 m from its middle (the points are kept in 16 bits).
+2. `python3 bake.py liss <name> <folder> --samples 32` (in `scripts/space-age/made-worlds/inside`, needs `bpy`, `art.webp` in the folder). It takes 6 to 10 minutes on four processors; what the game can't read is said at once. It is finished when the line with "MB" has come. Copy `.bin`, `-light.webp`, `-round.webp`.
+3. Far shape and solids in `kitHomes.js`, place in `liss/homes.js`, price in `cityHomes.js`.
+4. `node scripts/space-age/city-life/solid.mjs homes,flats` (nothing may be walked through but leaves), then `build.mjs` and `home.mjs` (looks, buys, moves in, walks in), then photographs with `made-worlds/shoot.mjs`.
+
+Another people gets homes the same way: its own list in `cityHomes.js`, its own `doings/<people>/homes.js`.
+
+## Traps
+
+- Water is drawn as something clear that mirrors. Its colour is a sheet of light under it.
+- `dim` in a home's `box`: how bright its light is taken in the game; the pale walls burn out without it.
+- A floor with stone laid into it comes through the floor of a house: homes stand on `terrace`, which is bare in the middle and 3 cm lower.
+- A wall behind a niche hides it: the niche's `field` is the wall there.

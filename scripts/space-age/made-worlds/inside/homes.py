@@ -113,10 +113,10 @@ def rolled(k, line, prof, mat, dye, many=40, cap=.2, soft=4, ribs=0, deep=.05, s
 def sofa(k, dye="#1f7a7c", r=2.0, wide=.80):
     """A quarter ring of soft parts on a white foot, light under it; one sits at -z of it."""
     line = lambda o=0: lambda t: ((lambda a: (np.sin(a) * (r + o), r * .30 - r + np.cos(a) * (r + o)))((.5 - t) * 2 * wide))
-    rolled(k, line(), [[-.44, .13], [-.44, .27], [.40, .27], [.40, .13]], "pearl", PEARL, 44, .14, 4); rolled(k, line(-.12), [[-.42, .28], [-.44, .40], [-.30, .47], [.18, .46], [.24, .36], [.20, .27]], "velvet", dye, 132, .20, 4, 9, .07); rolled(k, line(), [[.08, .30], [.14, .62], [.22, .86], [.36, .90], [.44, .78], [.42, .50], [.40, .28]], "velvet", dye, 200, .24, 4, 15, .09)
+    rolled(k, line(), [[-.44, .13], [-.44, .27], [.40, .27], [.40, .13]], "pearl", PEARL, 44, .14, 4); rolled(k, line(-.12), [[-.42, .28], [-.44, .40], [-.30, .47], [.18, .46], [.24, .36], [.20, .27]], "velvet", dye, 82, .20, 3, 9, .07); rolled(k, line(), [[.08, .30], [.14, .62], [.22, .86], [.36, .90], [.44, .78], [.42, .50], [.40, .28]], "velvet", dye, 122, .24, 3, 15, .09)
     k.sheet(lambda u, v: (np.sin((.5 - u) * 1.9 * wide) * (r - .34 + .68 * v), .125 + 0 * u, r * .30 - r + np.cos((.5 - u) * 1.9 * wide) * (r - .34 + .68 * v)), 30, 1, "glow", lin(LIT, 2.6), out=(0, -1, 0))
     for q, (a, d) in enumerate(((-.66, "#d98a66"), (-.54, PEARL), (.60, "#8ed0c8"), (.04, "#e2c25a"))):
-        with k.at((np.sin(a) * (r - .02), .66, r * .30 - r + np.cos(a) * (r - .02)), a, 1, -.30, (.5 - luck(q, 3)) * .5): rolled(k, lambda t: ((t - .5) * .44, 0), [[-.085, 0], [0, .20], [.085, 0], [0, -.20]], "velvet", d, 34, .19, 4)
+        with k.at((np.sin(a) * (r - .02), .66, r * .30 - r + np.cos(a) * (r - .02)), a, 1, -.30, (.5 - luck(q, 3)) * .5): rolled(k, lambda t: ((t - .5) * .44, 0), [[-.085, 0], [0, .20], [.085, 0], [0, -.20]], "velvet", d, 26, .19, 3)
 
 
 def bed(k):
@@ -124,9 +124,9 @@ def bed(k):
     k.box((-.98, .20, -2.12), (.98, .30, .02), "pearl", PEARL, r=.045, small=False); k.flat((-.86, .195, -2.0), (.86, .195, -2.0), (-.86, .195, -.1), "glow", lin(LIT, 3.2), out=(0, -1, 0)); rolled(k, lambda t: (0, -.02 - 2.06 * t), [[-.94, .32], [-.96, .48], [-.90, .58], [0, .60], [.90, .58], [.96, .48], [.94, .32], [0, .30]], "cloth", "#f7f3ea", 40, .12, 4); q = np.array([[-1.01, .20], [-1.0, .50], [-.93, .612], [0, .632], [.93, .612], [1.0, .50], [1.01, .20]]); long = np.r_[0, np.cumsum(np.hypot(*np.diff(q, axis=0).T))]
     def over(z0, z1, dye, lift=0.0, mat="velvet", seed=0, drop=1.0):
         c = lin(dye); fall = lambda u: np.clip(np.abs(2 * u - 1) * 1.7 - .95, 0, 1); fold = lambda u, v: fall(u) * .018 * np.sin(v * 21 + seed + 1.5 * np.sin(v * 5)); x = lambda u: np.interp(u * long[-1], long, q[:, 0]); y = lambda u: np.interp(u * long[-1], long, q[:, 1]); k.sheet(lambda u, v: (x(u) * (1 + lift * .3) + np.sign(u - .5) * (fold(u, v) + .075 * fall(u)), np.where(fall(u) > 0, .6 - (.6 - y(u)) * drop, y(u)) + lift + .008 * np.sin(u * 17 + v * 9 + seed) * (1 - fall(u)), z0 + (z1 - z0) * v + .02 * np.sin(u * 7 + seed)), 56, 40, mat, lambda u, v: c * (.90 + 5.0 * fold(u, v))[:, None], out=(0, 1, 0), small=False)
-    over(-2.02, -.92, "#1f6f74"); over(-1.02, -.80, "#e9c98a", .012, "silk", 2)
+    over(-2.02, -.92, "#1f6f74", .010); over(-1.02, -.80, "#e9c98a", .030, "silk", 2)
     for x, y, z, t, d in ((-.46, .70, -.26, -.38, "#fbf8ef"), (.46, .70, -.26, -.38, "#fbf8ef"), (-.40, .75, -.46, -.55, "#d98a66"), (.42, .75, -.46, -.55, "#8ed0c8")):
-        with k.at((x, y, z), .06 * x, 1, t): rolled(k, lambda t, w=.70 if d == "#fbf8ef" else .44: ((t - .5) * w, 0), [[-.10, 0], [0, .20], [.10, 0], [0, -.20]], "silk" if d == "#fbf8ef" else "velvet", d, 34, .15, 4)
+        with k.at((x, y, z), .06 * x, 1, t): rolled(k, lambda t, w=.70 if d == "#fbf8ef" else .44: ((t - .5) * w, 0), [[-.10, 0], [0, .20], [.10, 0], [0, -.20]], "silk" if d == "#fbf8ef" else "velvet", d, 28, .15, 3)
     for n in range(9): a = np.pi * (n + .5) / 9; k.sheet(lambda u, v, a=a: (np.cos(a + (u - .5) * .345) * 1.28 * v * (1 + .035 * np.sin(np.pi * u)), .42 + np.sin(a + (u - .5) * .345) * 1.38 * v * (1 + .035 * np.sin(np.pi * u)), .06 - .085 * np.sin(np.pi * u) ** .7 * (.3 + .7 * v)), 8, 8, "velvet", "#efdfc4" if n % 2 else "#dcb98a", out=(0, 0, -1), small=False)
     k.tube([(np.cos(a) * 1.315, .42 + np.sin(a) * 1.415, .05) for a in arc(41, 0, np.pi)], .020, "gold", GOLD, 7, 40)
 
@@ -330,7 +330,7 @@ def around(k):
 def lounger(k):
     """A long seat bent in one sweep: a white shell and soft cushions on it; its head at -z."""
     zs, ys = [np.convolve(np.pad(np.interp(arc(61), [0, .30, .50, .76, 1], q), 5, "reflect", reflect_type="odd"), np.ones(11) / 11, "valid") for q in ([-1.0, -.42, -.05, .55, 1.05], [.98, .50, .36, .43, .35])]; at = lambda v: (np.interp(v, arc(61), zs), np.interp(v, arc(61), ys))
-    def body(w, y0, y1, mat, dye, v0=0.0, v1=1.0, ribs=0): ring = np.array([[-w, y0], [-w * 1.03, (y0 + y1) / 2], [-w * .94, y1], [0, y1 + .012], [w * .94, y1], [w * 1.03, (y0 + y1) / 2], [w, y0], [0, y0], [-w, y0]]); end = lambda v: np.sqrt(np.clip(1 - (1 - np.clip(np.minimum(v, 1 - v) * 22, 0, 1)) ** 2, .02, 1)); k.sheet(lambda u, v: (np.interp(u * 8, range(9), ring[:, 0]) * (.55 + .45 * end(v)), at(v0 + (v1 - v0) * v)[1] + (y0 + y1) / 2 + (np.interp(u * 8, range(9), ring[:, 1]) - (y0 + y1) / 2) * end(v) * (1 - .22 * np.abs(np.cos(v * ribs * np.pi)) ** 10 if ribs else 1), at(v0 + (v1 - v0) * v)[0]), 32, 120 if ribs else 40, mat, dye, away=(0, .42, .1), small=False)
+    def body(w, y0, y1, mat, dye, v0=0.0, v1=1.0, ribs=0): ring = np.array([[-w, y0], [-w * 1.03, (y0 + y1) / 2], [-w * .94, y1], [0, y1 + .012], [w * .94, y1], [w * 1.03, (y0 + y1) / 2], [w, y0], [0, y0], [-w, y0]]); end = lambda v: np.sqrt(np.clip(1 - (1 - np.clip(np.minimum(v, 1 - v) * 22, 0, 1)) ** 2, .02, 1)); k.sheet(lambda u, v: (np.interp(u * 8, range(9), ring[:, 0]) * (.55 + .45 * end(v)), at(v0 + (v1 - v0) * v)[1] + (y0 + y1) / 2 + (np.interp(u * 8, range(9), ring[:, 1]) - (y0 + y1) / 2) * end(v) * (1 - .22 * np.abs(np.cos(v * ribs * np.pi)) ** 10 if ribs else 1), at(v0 + (v1 - v0) * v)[0]), 20, 78 if ribs else 28, mat, dye, away=(0, .42, .1), small=False)
     body(.36, -.07, .0, "pearl", PEARL); body(.32, .0, .09, "velvet", "#f3ead8", .02, .98, 11); k.lathe([[0, .27], [.02, .27], [.05, .10], [.31, .08]], "gold", GOLD, 30)
     with k.at((0, at(np.array(.10))[1] + .15, at(np.array(.10))[0] - .02), 0, 1, .75): rolled(k, lambda t: ((t - .5) * .46, 0), [[-.10, 0], [0, .075], [.10, 0], [0, -.075]], "velvet", "#1f7a7c", 18, .10, 4)
 
@@ -347,7 +347,7 @@ FAN, HINGE, RING = 11, np.array([0, 0, 8.6]), 15.5
 
 def fan(a, t, o=0.0):
     """The shell: `a` from side to side (0 to 1), `t` from the hinge to the rim, `o`: so far outside it."""
-    a, t = np.broadcast_arrays(np.asarray(a, float), np.asarray(t, float)); b = (a - .5) * np.pi; s, c = np.sin(b), np.maximum(np.cos(b), 0); high = .12 + 8.6 * c ** .92; R = np.stack([9.6 * s, high, 3.0 - 10.2 * c], -1); C = np.stack([8.4 * s, high * 1.07, 9.4 - 1.2 * s ** 2], -1); k = t[..., None]
+    a, t = np.broadcast_arrays(np.asarray(a, float), np.asarray(t, float)); b = (a - .5) * np.pi; s, c = np.sin(b), np.maximum(np.cos(b), 0); high = .02 + 8.7 * c ** .92; R = np.stack([9.6 * s, high, 3.0 - 10.2 * c], -1); C = np.stack([8.4 * s, high * 1.07, 9.4 - 1.2 * s ** 2], -1); k = t[..., None]
     p = (1 - k) ** 2 * HINGE + 2 * k * (1 - k) * C + k * k * R; d = p - np.array([0, 1.2, 1.5]); return p + (np.asarray(o, float) / np.maximum(np.linalg.norm(d, axis=-1), 1e-6))[..., None] * d
 
 
@@ -383,12 +383,15 @@ def pane(k):
             x, z = front(s)
             if abs(x) > gap + .3: k.box((x - .035, 0, z - .035), (x + .035, tall(s) + .1, z + .035), "gold", GOLD, r=.012, small=False)
         for e in (-1, 1): z = float(front(np.arcsin(gap / 9.15) / np.pi * 2)[1]); k.box((e * gap - .10, 0, z - .12), (e * gap + .10, beam, z + .12), "pearl", PEARL, r=.05, small=False); k.box((e * gap - e * .115 - .008, .05, z - .02), (e * gap - e * .115 + .008, beam - .05, z + .02), "glow", lin(LIT, 5.0), r=.002, small=True)
-        lim = [s for s in arc(200, -.95, .95) if tall(s) > beam + .05]; k.tube([(*[float(front(s)[0])], beam, float(front(s)[1])) for s in np.linspace(lim[0], lim[-1], 60)], .085, "pearl", PEARL, 10, 60); k.tube([(float(front(s)[0]), beam - .02, float(front(s)[1]) - .085) for s in np.linspace(lim[0], lim[-1], 60)], .018, "gold", GOLD, 6, 60)
+        lim = [s for s in arc(200, -.95, .95) if tall(s) > beam - .30]; k.tube([(*[float(front(s)[0])], beam, float(front(s)[1])) for s in np.linspace(lim[0], lim[-1], 60)], .085, "pearl", PEARL, 10, 60); k.tube([(float(front(s)[0]), beam - .02, float(front(s)[1]) - .085) for s in np.linspace(lim[0], lim[-1], 60)], .018, "gold", GOLD, 6, 60)
         mid = np.arcsin(gap / 9.15) / np.pi * 2
         for s0, s1, low in ((-.95, -mid, 0), (mid, .95, 0), (-mid, mid, beam)): k.sheet(lambda u, v, s0=s0, s1=s1, low=low: (lambda s: (front(s)[0], low + (np.interp(s, list(top), list(top.values())) + .05 - low) * v, front(s)[1]))(s0 + (s1 - s0) * u), 40, 1, "glass", "#ffffff", out=(0, 0, -1), small=False)
         k.tube([(float(front(s)[0]), .05, float(front(s)[1])) for s in np.linspace(-.95, -mid, 40)], .05, "gold", GOLD, 6, 40); k.tube([(float(front(s)[0]), .05, float(front(s)[1])) for s in np.linspace(mid, .95, 40)], .05, "gold", GOLD, 6, 40)
     foot = fan(1.0, arc(80)); back = lambda x: np.interp(np.abs(x), foot[:, 0], foot[:, 2])
-    k.sheet(lambda u, v: (lambda s: (front(s)[0], .006 + 0 * u, front(s)[1] + (back(front(s)[0]) - front(s)[1]) * v))(2 * u - 1), 60, 12, "wood", "#97877a", out=(0, 1, 0), small=False)
+    k.sheet(lambda u, v: (lambda s: (front(s)[0], .006 + 0 * u, front(s)[1] + (back(front(s)[0]) + .35 - front(s)[1]) * v))(2 * u - 1), 60, 12, "wood", "#97877a", out=(0, 1, 0), small=False)
+    for e in (-1, 1): k.tube([(e * (q[0] - .20), .07, q[2] - .12) for q in foot[2:-1:3]], .075, "pearl", PEARL, 10, 60, small=False)
+    # (Warm light up the walls from behind it.)
+    for e in (-1, 1): k.tube([(e * (q[0] - .17), .165, q[2] - .09) for q in foot[4:-6:3]], .022, "glow", lin(WARM, 9.0), 6, 60, small=False)
     for r in (3.2, 6.4): k.tube([(np.sin(a) * r, .008, 3.2 - np.cos(a) * min(r, 5.4 + r * .02)) for a in arc(61, -1.5, 1.5)], .012, "gold", GOLD, 4, 60)
 
 
@@ -439,7 +442,7 @@ def villa(k):
         with k.at((x, 0, z)): P.disc(k, .27, .52, .04)
         P.lamp_bubble(k, (x, 1.05, z), .13)
     with k.at((-3.85, .52, 5.0)): P.bowl(k, .07, .06, dye=TEAL)
-    R.rug(k, -5.0, .35, 1.5, "floor2")
+    with k.at((0, .014, 0)): R.rug(k, -5.0, .35, 1.5, "floor2")
     with k.at((-5.0, 0, .45), 1.1): tub(k)
     with k.at((-3.45, 0, -.45)): P.pouf(k, .27, .42, PEARL)
     with k.at((-3.45, .42, -.45), .3): P.folded(k, 4, .30, .24, [PEARL, "#8ed0c8", "#e8b9a0"], seed=4)
@@ -458,7 +461,7 @@ def villa(k):
     for a in range(1, FAN): p, q = fan(a / FAN, .42, -.20), fan(a / FAN, .47, -.20); k.tube([tuple(p + (q - p) * t) for t in (0, .5, 1)], .05, "glow", lin(WARM, 6.0), 6, 2, small=False)
     with outside(k):
         # Before it: the table under the rim, two beds by the pool, plants that hang from the shell and grow along its feet.
-        with k.at((4.7, 0, -5.6)):
+        with k.at((5.7, 0, -5.0)):
             P.disc(k, .95, .74)
             for n in range(5):
                 a = n * TURN / 5 + .3
@@ -477,6 +480,131 @@ def villa(k):
         k.sheet(lambda u, v: (np.cos(u * np.pi) * 2.5 * v, .012 + 0 * u, -2.5 - np.sin(u * np.pi) * 2.4 * v), 40, 3, "art", "#f4ecdc", out=(0, 1, 0), small=False, uv=lambda u, v: place("marble", .004)(.5 + .48 * np.cos(u * np.pi) * v, .98 * np.sin(u * np.pi) * v)); k.tube([(np.cos(a) * 2.5, .012, -2.5 - np.sin(a) * 2.4) for a in arc(41, 0, np.pi)], .018, "gold", GOLD, 5, 40)
 
 
+# The round house with the planted balconies, and the flat on its garden side that is for sale. ---------------------------------------------------------------
+LEVELS, SIDES, MIDDLE = (3.5, 6.75, 10.0, 13.25), 14, 3.0
+
+
+def oval(a, wide, deep): c, s = np.cos(a), np.sin(a); return np.sign(s) * np.abs(s) ** .82 * wide, MIDDLE - np.sign(c) * np.abs(c) ** .82 * deep
+def corners():
+    """The walls of it stand on fourteen sides of one length; the middle one looks to the front."""
+    a = arc(4001, 0, TURN); x, z = oval(a, 10.6, 6.5); l = np.r_[0, np.cumsum(np.hypot(np.diff(x), np.diff(z)))]; at = ((np.arange(SIDES) - .5) / SIDES % 1) * l[-1]; return [(float(np.interp(q, l, x)), float(np.interp(q, l, z))) for q in at]
+def balcony(a, n, o=0.0):
+    """The edge of the balconies of one storey: it swings out and in, each storey at another place."""
+    k = 1 + .035 * np.cos(a * 5 + n * 1.9); x, z = oval(a, (12.6 + o) * k, (8.5 + o) * k); return x, z
+
+
+def lit_window(k, wide, y0, y1, seed, field):
+    """An arched window with somebody at home: warm light, curtains, a lamp or a plant. The wall round it is `field`."""
+    deep, h, w = .75, y1 - y0, wide / 2; r = min(w, .46 * h); was, k.fine = k.fine, .5; P.niche(k, 0, y0, y1, 0, wide, deep, 1, "#f0d3a0", PEARL, "#ffe2b0", None, .46, field); tone = lin(["#ffb65c", "#ffc67c", "#ffa94e", "#ffd08c"][seed % 4], [1.0, 1.2, .72, 1.1][(seed * 3) % 4])
+    edge = lambda u: (-w + 2 * w * u, y1 - r + r * np.sqrt(np.clip(1 - np.clip((np.abs(2 * u - 1) * w - (w - r)) / r, 0, 1) ** 2, 0, 1)))
+    k.sheet(lambda u, v: (edge(u)[0], y0 + (edge(u)[1] - y0) * v, deep - .02 + 0 * u), 12, 4, "glow", lambda u, v: np.array(tone)[None] * (.45 + .75 * v ** 1.4 + .25 * np.exp(-((u - .5) * 3) ** 2))[:, None], out=(0, 0, -1), small=False)
+    for e in (-1, 1):
+        if luck(seed, e + 2) > .25: b = .16 + .22 * luck(seed, e + 5); k.sheet(lambda u, v, e=e, b=b: (e * (w - .03 - b * w * u), y0 + .02 + (y1 - y0 - .30 - .22 * h * (1 - u)) * v, .16 + .035 * np.sin(u * 19) + 0 * v), 16, 1, "cloth", "#efe2c8", out=(0, 0, -1), small=True)
+    kind = seed % 5
+    if kind in (0, 3):
+        with k.at((.3 * w, y0 + .02, .38)): k.lathe([[0, .10], [.04, .12], [.20, .13], [.21, .10], [.21, 0]], "glaze", TEAL, 14); blades(k, (0, .2, 0), 7, .8, .10, seed, seed % 3, .8)
+    elif kind == 1: P.lamp_bubble(k, (-.25 * w, y0 + .62 * h, .40), .13)
+    elif kind == 2: P.lamp_bubble(k, (.35 * w, y0 + .50 * h, .45), .16)
+    k.tube([(0, y0, .02), (0, y1, .02)], .018, "gold", GOLD, 5, 1); k.fine = was
+
+
+def house(k, V):
+    """All of it from outside: walls with their windows, white bands of balconies with green hanging from them, a garden on the roof."""
+    mid = lambda i: ((V[i][0] + V[(i + 1) % SIDES][0]) / 2, (V[i][1] + V[(i + 1) % SIDES][1]) / 2); own = {SIDES - 1, 0, 1}
+    with outside(k):
+        for n, y in enumerate((0, *LEVELS[:-1])):
+            top = LEVELS[n] - .30
+            for i in range(SIDES):
+                if n == 0 and i in own: continue
+                (x0, z0), (x1, z1) = V[i], V[(i + 1) % SIDES]; x, z = mid(i); half = np.hypot(x1 - x0, z1 - z0) / 2; d = np.array([x1 - x0, z1 - z0]) / half / 2; into = np.array([-d[1], d[0]]); into = into if np.dot(into, [0 - x, MIDDLE - z]) > 0 else -into
+                with k.at((x, 0, z), float(np.arctan2(into[0], into[1]))): lit_window(k, 2.5 if (i + n) % 3 else 1.7, y + .10, y + (2.72 if (i + n) % 3 else 2.5), i * 7 + n * 3, (-half, half, y, top))
+            for i in range(SIDES):
+                if n or i not in (0, 1): k.tube([(V[i][0], y, V[i][1]), (V[i][0], top, V[i][1])], .13, "pearl", PEARL, 12, 1, small=False)
+        a_ = lambda u: u * TURN
+        for n, y in enumerate(LEVELS):
+            roof_ = n == len(LEVELS) - 1; prof = [[-.30, -.34], [-.06, -.36], [.10, -.26], [.20, 0], [.24, .34], [.20, .66], [.08, .84], [-.06, .82], [-.12, .66], [-.12, .02]]; f = lambda u, v, y=y, n=n: (lambda m: (lambda q: (q[0], y + np.interp(m, range(len(prof)), [p[1] for p in prof]), q[1]))(balcony(a_(u), n, np.interp(m, range(len(prof)), [p[0] for p in prof]))))(v * (len(prof) - 1))
+            k.sheet(f, 120, len(prof) - 1, "pearl", PEARL, away=None, small=False); s = k.sheets[-1]; c = np.stack([*balcony(a_(s["u"]), n, .05)], 1); c = np.stack([c[:, 0], np.full(len(c), y + .25), c[:, 1]], 1)
+            if np.einsum("ij,ij->i", s["n"], s["p"] - c).mean() < 0: s["n"] = -s["n"]; s["q"] = s["q"][:, ::-1]
+            line = lambda o, h, n=n, y=y: [(*(lambda q: (float(q[0]), y + h, float(q[1])))(balcony(a, n, o)),) for a in arc(121, 0, TURN)]; k.tube(line(.02, .87), .030, "gold", GOLD, 6, 120, small=False); k.tube(line(.23, .10), .012, "gold", GOLD, 5, 120); k.sheet(lambda u, v, n=n, y=y: (lambda q: (q[0], y - .37 + 0 * u, q[1]))(balcony(a_(u), n, -.22 + .10 * v)), 120, 1, "glow", lin(LIT, 5.0), out=(0, -1, 0), small=False)
+            k.sheet(lambda u, v, n=n, y=y: (lambda p, q: (p[0] + (q[0] - p[0]) * v, y - .33 + 0 * u, p[1] + (q[1] - p[1]) * v))(oval(a_(u), 10.2, 6.1), balcony(a_(u), n, -.28)), 120, 2, "shell", "#f4ead6", out=(0, -1, 0), small=False)
+            if not roof_: k.sheet(lambda u, v, n=n, y=y: (lambda p, q: (p[0] + (q[0] - p[0]) * v, y + 0 * u, p[1] + (q[1] - p[1]) * v))(oval(a_(u), 10.2, 6.1), balcony(a_(u), n, -.10)), 120, 1, "stone", "#d9d6cc", out=(0, 1, 0), small=False)
+            # What grows over the edge: thick in some places, a few strands in others.
+            for q in range(26):
+                a = (q + .6 * luck(q, n)) / 26 * TURN; x, z = balcony(np.array(a), n, .10); thick = np.sin(a * 3 + n * 2.2) + .5 * np.sin(a * 7 + n)
+                if thick > -.35: vine(k, (float(x), y + .84, float(z)), .6 + .8 * max(0, thick) + .4 * luck(q, n, 3), q + n * 40, 2 + 2 * int(thick > .3), .42 if thick > .3 else .30, .135)
+                if thick > .1: blades(k, (float(x) * .985, y + .76, float(z)), 6, .85, .17, q + n * 9, q % 3, 1.0)
+                if thick > .9 and q % 3 == 0: bougain(k, (float(x), y + .88, float(z)), .9, q + n * 5)
+        # The garden on the roof.
+        y = LEVELS[-1]; k.sheet(lambda u, v: (lambda q: (q[0] * v, y + .10 + 0 * u, MIDDLE + (q[1] - MIDDLE) * v))(balcony(a_(u), 3, -.10)), 80, 4, "rough", "#3d5a38", out=(0, 1, 0), small=False)
+        for q in range(30): a = q * 2.4; r = .30 + .62 * np.sqrt(luck(q, 91)); x, z = balcony(np.array(a), 3, -.6); blades(k, (float(x) * r, y + .10, MIDDLE + (float(z) - MIDDLE) * r), 9, 1.0 + .7 * luck(q, 92), .17, q + 70, q % 3, .8)
+        # Round feet under the lowest band.
+        for a in (.62, 1.45, 2.3, TURN - .62, TURN - 1.45, TURN - 2.3, np.pi):
+            x, z = balcony(np.array(a), 0, -.45)
+            with k.at((float(x), 0, float(z))): k.lathe([[0, .30], [.05, .31], [.12, .19], [1.2, .15], [2.6, .17], [3.0, .30], [3.22, .62]], "pearl", PEARL, 24, soft=2, small=False); k.lathe([[.13, .20], [.17, .19]], "gold", GOLD, 24)
+
+
+def flat(k, V):
+    """Three sides of the ground floor, open to the garden: one room for living and cooking, the bed and the bath behind a screen."""
+    A, B, C, D = V[SIDES - 1], V[0], V[1], V[2]; X, back, high, beam = float(D[0]), 7.1, 3.12, 2.75; line = [A, B, C, D]; front_ = lambda x: np.interp(x, [p[0] for p in line], [p[1] for p in line])
+    with outside(k):
+        for (x0, z0), (x1, z1), door in ((A, B, 0), (B, C, 1), (C, D, 0)):
+            k.tube([(x0, beam, z0), (x1, beam, z1)], .07, "pearl", PEARL, 10, 1, small=False); k.tube([(x0, beam - .02, z0 - .07), (x1, beam - .02, z1 - .07)], .014, "gold", GOLD, 5, 1); k.sheet(lambda u, v, x0=x0, z0=z0, x1=x1, z1=z1: (x0 + (x1 - x0) * u, beam + .45 * v, z0 + (z1 - z0) * u), 1, 1, "shell", PEARL, out=(0, 0, -1), small=False)
+            if door: continue
+            k.tube([(x0, .04, z0), (x1, .04, z1)], .04, "gold", GOLD, 6, 1); k.sheet(lambda u, v, x0=x0, z0=z0, x1=x1, z1=z1: (x0 + (x1 - x0) * u, .05 + (beam - .05) * v, z0 + (z1 - z0) * u), 1, 1, "glass", "#ffffff", out=(0, 0, -1), small=False)
+            for q in (1 / 3, 2 / 3): k.tube([(x0 + (x1 - x0) * q, 0, z0 + (z1 - z0) * q), (x0 + (x1 - x0) * q, beam, z0 + (z1 - z0) * q)], .024, "gold", GOLD, 6, 1)
+        for x, z in (B, C): k.box((x - .09, 0, z - .11), (x + .09, beam, z + .11), "pearl", PEARL, r=.05, small=False); s_ = np.sign(x); k.box((x - s_ * .102 - .006, .05, z - .02), (x - s_ * .102 + .006, beam - .05, z + .02), "glow", lin(LIT, 5.0), r=.002, small=True)
+    k.sheet(lambda u, v: (-X + 2 * X * u, .006 + 0 * u, front_(-X + 2 * X * u) + (back - front_(-X + 2 * X * u)) * v), 36, 6, "wood", "#97877a", out=(0, 1, 0), small=False); k.sheet(lambda u, v: (-X + 2 * X * u, high + 0 * u, front_(-X + 2 * X * u) + (back - front_(-X + 2 * X * u)) * v), 36, 6, "shell", "#f4ead6", out=(0, -1, 0), small=False)
+    # Walls; the right one keeps its field free for the shelves.
+    k.flat((-X, 0, float(front_(-X))), (-X, 0, back), (-X, high, float(front_(-X))), "shell", "#efe6d4", out=(1, 0, 0), nu=3, small=False); k.flat((-X, 0, back), (X, 0, back), (-X, high, back), "shell", "#efe6d4", out=(0, 0, -1), nu=4, small=False)
+    for z0, z1 in ((float(front_(X)), -.10), (2.30, back)): k.flat((X, 0, z0), (X, 0, z1), (X, high, z0), "shell", "#efe6d4", out=(-1, 0, 0), nu=2, small=False)
+    # A ledge all round with light over it, a round field of light in the ceiling.
+    for p, q in (((-X, float(front_(-X))), (-X, back)), ((-X, back), (X, back)), ((X, back), (X, float(front_(X))))):
+        d = np.array([q[0] - p[0], q[1] - p[1]]); d /= np.hypot(*d); n = np.array([-d[1], d[0]]); n = n if np.dot(n, [-p[0], 2 - p[1]]) > 0 else -n; w_ = lambda o: [(p[0] + n[0] * o, 2.80, p[1] + n[1] * o), (q[0] + n[0] * o, 2.80, q[1] + n[1] * o)]; k.tube(w_(.10), .05, "pearl", PEARL, 8, 1, small=False); k.tube(w_(.155), .012, "gold", GOLD, 5, 1); k.tube([(x, 2.86, z) for x, _y, z in w_(.05)], .016, "glow", lin(WARM, 9.0), 5, 1, small=False)
+        k.tube([(x, .05, z) for x, _y, z in w_(.03)], .035, "pearl", PEARL, 6, 1, small=False)
+    # Left: cooking and eating. Right: the seats before the shelves. Behind a bent screen the bed, and the bath beside it.
+    with k.at((-X + .13, 0, .45), -np.pi / 2): worktop(k, 1.6)
+    with k.at((-2.55, 0, .30)):
+        P.disc(k, .70, .74)
+        for n in range(4):
+            a = n * TURN / 4 + .78
+            with k.at((np.cos(a) * 1.05, 0, np.sin(a) * 1.05), -a + np.pi, .94): R.chair(k)
+            with k.at((np.cos(a) * .47, .74, np.sin(a) * .47)): k.lathe([[.002, .13], [.012, .135], [.010, .10], [.006, 0]], "glaze", PEARL, 24)
+        with k.at((0, .74, 0)): k.lathe([[0, .07], [.04, .10], [.16, .11], [.26, .05], [.30, .06]], "glaze", "#d98a66", 24, soft=3); P.leafy(k, (0, .26, 0), 7, .42, 3, GREENS[0], False, .11); flowers(k, (0, .26, 0), 7, .20, .34, "#ff8fae", 4, .06, (0, 1, 0))
+    P.hoop(k, (-2.55, 2.45, .30), .55, "#ffdca6", 5.0); x, z = 2.75, .95; R.rug(k, x, z - .1, 1.75, "shells")
+    with k.at((x - .15, 0, z + 1.05)): sofa(k, "#1f7a7c", 1.75, .72)
+    with k.at((x, 0, z - .35)): P.disc(k, .50, .36)
+    with k.at((x - .1, .36, z - .40)): P.bowl(k, .15, .08, dye="#d98a66"); P.heap(k, .11, .06, lambda n: P.fruit_round(k, .040, "#8fae3c", "#e8b23a"), 7, .043)
+    with k.at((X, 0, 1.10), np.pi / 2): P.niche(k, 0, .62, 2.22, 0, 1.9, .30, 3, "#1d5a62", "#efe6d4", "#ffe2b0", lambda n, a, b, y, w: R.wares(k, a, b, y, w, n * 7 + 5), .34, (-1.20, 1.20, 0, high))
+    P.hoop(k, (x, 2.60, z), .70, "#ffdca6", 5.0); n = 40; curve = lambda u: (-1.0 + (X + .98) * u, 3.35 - .28 * np.sin(np.pi * u) - .5 * np.clip((.16 - u) / .16, 0, 1) ** 2); f = lambda u: .020 * np.abs(np.sin(u * n * np.pi)) ** .7
+    for e in (-1, 1): k.sheet(lambda u, v, e=e: (curve(u)[0], .10 + 2.10 * v, curve(u)[1] + e * (.05 + f(u))), n * 5, 1, "shell", "#e9dcc2" if e > 0 else PEARL, out=(0, 0, e), small=False)
+    for y0, y1, o in ((0, .10, .085), (2.18, 2.26, .085)): k.sheet(lambda u, v, y0=y0, y1=y1, o=o: (lambda m: (curve(u)[0], np.interp(m, range(6), [y0, y0, y1, y1, y0, y0]), curve(u)[1] + np.interp(m, range(6), [0, -o, -o, o, o, 0])))(v * 5), 40, 5, "gold" if y0 else "pearl", GOLD if y0 else PEARL, away=(2.2, (y0 + y1) / 2, 3.2), small=False)
+    k.tube([(-1.0, 0, 2.86), (-1.0, 2.34, 2.86)], .10, "pearl", PEARL, 16, 1, small=False); k.ball((-1.0, 2.46, 2.86), .12, "glow", lin("#ffe2b4", 5.0), 18, 10)
+    R.rug(k, 2.5, 5.3, 1.6, "shells")
+    with k.at((2.6, 0, back - .10)): bed(k)
+    for q in (-1.38, 1.38):
+        with k.at((2.6 + q, 0, back - .42)): P.disc(k, .25, .52, .04)
+        P.lamp_bubble(k, (2.6 + q, 1.15, back - .42), .13)
+    with k.at((-3.35, 0, 5.35), 2.2): tub(k)
+    with k.at((-1.75, 0, 6.45)): P.pouf(k, .25, .40, PEARL)
+    with k.at((-1.75, .40, 6.45), .3): P.folded(k, 4, .28, .22, [PEARL, "#8ed0c8", "#e8b9a0"], seed=4)
+    with k.at((-3.3, 0, back), 0): R.picture(k, 0, 1.75, 2.0, 1.0, "tide", z=0)
+    bush(k, -X + .55, 2.95, 1.6, 3); bush(k, X - .55, -1.35, 1.7, 5, TEAL); bush(k, -X + .55, -1.55, 1.3, 9, "#d98a66"); bush(k, .55, 6.45, 1.4, 11)
+
+
+def flats(k):
+    ground(k, 15.8); V = corners(); house(k, V); flat(k, V)
+    with outside(k):
+        # Its piece of garden: beds to both sides of the way in, two to lie on, a mat.
+        for e in (-1, 1):
+            planter(k, [(e * (1.9 + 6.4 * t), -7.2 + 1.9 * t ** 2) for t in arc(9)], .46, .86, 21 + e, tall=1.1); planter(k, [(e * (10.9 + .5 * np.sin(np.pi * t)), -1.8 + 8.6 * t) for t in arc(9)], .46, .9, 25 + e, ("#ff8f6a", "#ff7aa6"), 1.2)
+        for x, t in ((3.0, .30), (4.7, .45)):
+            with k.at((x, 0, -5.15), t + np.pi, .92): lounger(k)
+        with k.at((-3.6, 0, -4.9)): P.disc(k, .42, .72)
+        for a in (.4, 3.5):
+            with k.at((-3.6 + np.cos(a) * .86, 0, -4.9 + np.sin(a) * .86), -a + np.pi, .94): R.chair(k)
+        k.flat((-.7, .014, -4.75), (.7, .014, -4.75), (-.7, .014, -4.05), "print", "#ffffff", out=(0, 1, 0), small=False, uv=place("mat"))
+
+
 def shore(k):
     with outside(k):
         roof(k); glass(k, FRONT, -1, DOOR, BEAM); glass(k, BACK, 1, WIDE, BEAM); around(k)
@@ -489,7 +617,11 @@ HOMES = dict(shore=dict(make=shore, sheet=2048, box=dict(lo=[-W, 0, FRONT], hi=[
     lamp(2.75, 2.35, -3.85, 46), lamp(-2.05, 1.7, -3.7, 30), lamp(-2.75, 2.9, 2.75, 60), lamp(3.0, 3.0, .78, 34), lamp(3.5, 2.9, 4.6, 26), lamp(0, 3.6, -1.0, 40, size=.6),
     # (Under both rims, and soft light on the shell from the terrace, as its lanterns give it.)
     lamp(0, 3.9, -8.0, 60), lamp(-3.2, 2.6, -7.6, 18), lamp(3.2, 2.6, -7.6, 18), lamp(0, 3.9, 8.3, 70), lamp(-9.6, 1.6, -5, 60, "#ffd9a0", .5), lamp(9.6, 1.6, -5, 60, "#ffd9a0", .5), lamp(-9.6, 1.6, 5, 60, "#bff0ea", .5), lamp(9.6, 1.6, 5, 60, "#bff0ea", .5), lamp(-5, 4.5, -13, 110, "#ffe2b8", .8), lamp(6, 7.5, -12, 110, "#ffe2b8", .8)]),
-    villa=dict(make=villa, sheet=2048, box=dict(lo=[-8.6, 0, -2.4], hi=[8.6, 6.4, 8.2], mid=[0, 1.9, 2.6], near=[140, 155], dim=.62), lamps=[
+    villa=dict(make=villa, sheet=2048, box=dict(lo=[-8.6, 0, -2.4], hi=[8.6, 6.4, 8.2], mid=[0, 1.9, 2.6], near=[140, 155], dim=.7), lamps=[
     lamp(0, 4.2, 3.2, 120, size=.8), lamp(-5.2, 2.5, 3.2, 44), lamp(-5.0, 2.6, .5, 34), lamp(4.7, 1.8, 2.9, 40), lamp(5.0, 2.7, 4.2, 40), lamp(0, 3.4, -.6, 40, size=.6),
     # (Under the rim, and soft light on the shell from round about.)
-    lamp(0, 4.6, -4.8, 110, size=.6), lamp(4.7, 3.2, -5.6, 46), lamp(-5.0, 3.0, -4.4, 40), lamp(-9.6, 1.4, -8.4, 40, "#9ff0e6", .5), lamp(-12, 2.2, 5, 90, "#ffd9a0", .6), lamp(12, 2.2, 5, 90, "#ffd9a0", .6), lamp(-7, 3.0, 13.6, 90, "#bff0ea", .6), lamp(7, 3.0, 13.6, 90, "#bff0ea", .6), lamp(9, 8.0, -13, 160, "#ffe2b8", .9), lamp(-9, 8.0, -13, 130, "#ffe2b8", .9)]))
+    lamp(0, 4.6, -4.8, 110, size=.6), lamp(5.7, 3.2, -5.0, 46), lamp(-5.0, 3.0, -4.4, 40), lamp(-9.6, 1.4, -8.4, 40, "#9ff0e6", .5), lamp(-12, 2.2, 5, 90, "#ffd9a0", .6), lamp(12, 2.2, 5, 90, "#ffd9a0", .6), lamp(-7, 3.0, 13.6, 90, "#bff0ea", .6), lamp(7, 3.0, 13.6, 90, "#bff0ea", .6), lamp(9, 8.0, -13, 160, "#ffe2b8", .9), lamp(-9, 8.0, -13, 130, "#ffe2b8", .9)]),
+    flats=dict(make=flats, sheet=2048, box=dict(lo=[-5.6, 0, -3.4], hi=[5.6, 3.1, 7.1], mid=[0, 1.6, 2.2], near=[140, 155], dim=.7), lamps=[
+    lamp(-2.55, 2.2, .3, 30), lamp(2.75, 2.35, .95, 34), lamp(2.6, 2.4, 5.0, 26), lamp(-3.0, 2.4, 5.2, 24), lamp(0, 2.7, -1.6, 24, size=.6),
+    # (Under the lowest band, along the storeys, and from the garden round about.)
+    lamp(-4.5, 2.7, -4.6, 26), lamp(4.5, 2.7, -4.6, 26), *[lamp(x, y + 2.3, z, 24) for y in LEVELS[:3] for x, z in ((-6.5, -4.4), (0, -4.8), (6.5, -4.4), (-12, 3), (12, 3), (0, 10.8))], lamp(-9, 3, -13, 90, "#ffd9a0", .6), lamp(9, 3, -13, 90, "#bff0ea", .6), lamp(-14.5, 5, 6, 80, "#bff0ea", .6), lamp(14.5, 5, 6, 80, "#ffd9a0", .6), lamp(0, 11, -15, 260, "#ffe2b8", 1.2)]))

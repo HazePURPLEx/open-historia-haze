@@ -12,7 +12,9 @@ import { ageOf, withAge } from "./record.js";
 const home = (name, price, kind, where, says, sees, has) => Object.freeze({ name, price, kind, where, says, sees, has: Object.freeze(has) });
 const HOMES = Object.freeze({
   liss: {
+    garden: home("Garden flat", 6.5e5, "flat", "The garden terrace, in the city of the Liss", "The ground floor of a round house with green hanging from every balcony.", "Its own garden and the lights of the arrival square", ["Kitchen and a table for four", "Bed behind a bent screen", "Round bath", "Garden with two loungers"]),
     shore: home("House with the bent roof", 2.4e6, "house", "The shore terrace, in the city of the Liss", "One long room under a white shell, open to the water behind it.", "The sea, the ships of the port, the towers behind the square", ["Kitchen with an island of stone", "Bed under a shell", "Round bath by the glass", "Terrace with a pool"]),
+    villa: home("Villa under the shell", 9e6, "house", "The shell terrace, in the city of the Liss", "One great round room under a shell of eleven parts, on a terrace of its own.", "The arrival square, the ships of the port and the first towers of the canal", ["Terrace of its own on a stem over the sea", "Pool that runs over the edge", "Table for five under the rim of the shell", "Kitchen with a round bar", "Bed under a shell", "Round bath by the glass"]),
   },
 });
 const keyOf = (who, id) => `${who}:${id}`;
