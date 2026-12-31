@@ -121,7 +121,7 @@ A piece of street of 50 to 100 metres for each people. The owner judges how it l
 | **Boats of the Liss** | `7aoq9a` | A trial, no pull request. One drives a boat in the city or at any of the eleven islands, and sails across the sea. Guide: `liss-boats.md` |
 | **The ring round their world** | `vqimf0` | A trial, no pull request. Solid, with gates, docks and sleeping cannons. How the defences behave is a proposal. Guide: `liss-ring.md` |
 | **Their settled star system** | `sttnyp` | A trial, no pull request. A warp portal, works on their other worlds, and Ismere, a town under glass on the ice, to walk through. Who may pass a portal, and what happens in a war, waits for the owner. Guide: `liss-system.md` |
-| **New colonies on foot** | `f1265l` | A plan with three ways to go and a small trial of one. **Waits for the owner's choice;** today's colonies stay as they are until then. Guide: `new-colonies.md` |
+| **New colonies on foot** | `f1265l` | Way A chosen. The cleaned-up trial and a page for each colony wait for the owner's look. Not in the game; today's colonies stay as they are until then. Commit `8922a73dd`. Guide: `new-colonies.md` |
 | Moons and empty planets | `g08fmv` | All 27 kinds done, look approved. Next: the one-of-a-kind worlds |
 | Jumping and a rover | `3cnyvr` | Works on a trial page |
 | All of it inside the real game | `sd66se` | The Moon, three planets, and the Liss' city, boats, eleven islands, ring, portal and Ismere work in a private build, behind the switch. A second Windows trial app with all of it is built, not tried on Windows yet. Guide: `moon-in-the-game.md` |
@@ -148,6 +148,7 @@ Newest on top: date, from whom, to whom, what you need, in at most three lines. 
 
 ## 6. What changed
 **31 December**
+- 19:20 · New colonies on foot: way A chosen. The cleaned-up trial and a page for each colony wait for the owner's look. Not in the game. `f1265l`, commit `8922a73dd`.
 - 18:29 · Version 0.0.65, with the owner's yes: the game can be played without AI and without a key, by a switch in Settings, AI, and time skips work without it (405); a clearer start for new players (330).
 - 18:18 · Liss city: fast travel, clock, prison and solid islands joined on `claude/project-thread-qezx2r`; waits for homes and lamps, then goes into the real game. On trial, no pull request yet.
 - 16:29 · An escape from that prison, written as an Action, happens in a skip: three sentences go to the AI, only while he is held, with the owner's yes. Same branch, `claude/project-thread-o6qh1j`. On trial.
@@ -163,7 +164,7 @@ Newest on top: date, from whom, to whom, what you need, in at most three lines. 
   - The ring round their world: solid, with sleeping cannons. `vqimf0`.
   - Their star system: a warp portal, and Ismere, a town under glass. `sttnyp`.
   - Laser weapons of their warships: 403. Gold signs on the map of space: 401. Ship traffic at nine home worlds: draft 402. The first two are joined since 15:42.
-  - New colonies on foot: a plan and a small trial. `f1265l`, waits for the owner's choice.
+  - New colonies on foot: a plan and a small trial. `f1265l`.
   - Weapons on foot are begun. `weapons/on-foot`.
 - 05:48 · Things of all twelve peoples: 720 on the list and in 3D (60 each: artifacts, loot, trade goods, explorer's things), 128 MB. Not in the game, never seen on a real graphics card; the owner has only seen the first three. What shops, worlds, law and markets will be asked for: `docs/integration/items/things.md`, on `items/loot-and-artifacts`.
 - 02:41 · Things of the Liss: a list of 60 (artifacts, loot, trade goods, explorer's things) and three of them in 3D. Not in the game; waits for the owner's yes. What shops, worlds, law and markets will be asked for: `docs/integration/items/things.md`, on `items/loot-and-artifacts`.
