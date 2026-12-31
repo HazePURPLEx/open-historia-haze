@@ -2,7 +2,7 @@
 
 **Read this first, whoever you are and whatever account you work on. Then read the page for your job, linked below.** It is short on purpose: what the game is now, what the owner has decided, who works on what, what isn't in the game yet, and what changed, newest on top.
 
-*Last checked against GitHub: 31 December 2026, 01:42. All times are London.*
+*Last checked against GitHub: 31 December 2026, 01:45. All times are London.*
 
 **Don't judge the state of the game by what is in `try/editor`.** The biggest new work, the new worlds with the Liss' city, is on branches of its own and has no pull request yet. See section 4.
 
@@ -56,10 +56,35 @@ The rules for all code are in [AGENTS.md](https://github.com/HazePURPLEx/open-hi
 ## 3. Who works on what
 | Who | Has |
 |---|---|
-| **The Fate worlds project** | The Liss' city, the shared builder of all new worlds, its speed, and all joining. Alpha is a thread there |
-| **The team leads on the owner's second account,** from Saturday 2 January | One trial street each for the Hurn, the Ordin and the Ouranth. See below |
+| **The Fate worlds project** | Until it pauses: the Liss' city, the shared builder of all new worlds, its speed, and all joining (Alpha is a thread there). It is back on 6 January |
+| **The team leads on the owner's second account,** from Saturday 2 January | **All of that while Fate worlds pauses,** and one trial street each for the Hurn, the Ordin and the Ouranth. Both are below |
 | **Three outside agents (ChatGPT)** | [Three assignments](https://github.com/HazePURPLEx/open-historia-haze/tree/try/editor/docs/integration/worlds/assignments): a cheaper crowd, a review of the drawing, a hunt for bugs |
 | **Other Claudes on accounts of their own** | Heads, hair and movement for the Editor: [BOARD.md](BOARD.md), section 2 |
+
+### For the team leads: taking over from Saturday to 6 January
+The owner's decision: the second account carries on while the Fate worlds project pauses, and the work comes back on 6 January. Everything is pushed; nothing you need lies outside GitHub.
+
+**On the first day**
+1. Read this page and [WORLDS.md](WORLDS.md). Whoever joins and sends versions reads all of [ALPHA.md](ALPHA.md) too.
+2. **One Alpha only.** Write in the first lines of [BOARD.md](BOARD.md) who is Alpha now, with date and time, before anything is joined. If something was joined or pushed to these branches in the last hours, Fate worlds is still at work: ask the owner first.
+3. **Go on from the newest commit of a branch, on a new branch of your own.** The old ones stay as they are, so that both sides can be merged on 6 January.
+
+**What to carry on, in the owner's order.** The guides are in `docs/integration/worlds/` on the branch named; the part to read first is in brackets.
+
+| Order | Work | Branch | Guide |
+|---|---|---|---|
+| 1 | Finish the Liss' city: floating feet, railings, ends of footways | `claude/project-thread-7gh6fi` | `made-worlds-next.md` ("First: what was found while walking the city") |
+| 2 | Its speed, before any new effect | the same, and `astra/crowd-speed` once checked | `made-worlds-next.md` ("Next, in this order") |
+| 3 | Shopfronts, restaurant and club inside | `claude/project-thread-mfzfm4` | `liss-insides.md` ("Next, in this order") |
+| 3 | The newest law onto the playable page | `claude/project-thread-o6qh1j` into `claude/project-thread-qezx2r` | `city-law.md` and `city-life.md` ("NEXT" in both) |
+| 4 | The three trial streets | new, see below | below |
+| 5 | All of it inside the real game | `claude/project-thread-sd66se` | `moon-in-the-game.md` ("NEXT") |
+| Resting | Crowds, ships, empty planets, the rover | `ih0guh`, `6gocqz`, `g08fmv`, `3cnyvr` | `crowd-next.md`, `liss-ships.md`, `empty-planets.md`, `driving.md` ("Next" or "Open" in each) |
+| Always | Joining and sending versions of the present game. Next is 0.0.64, and nothing is being put together now | `try/editor` | [ALPHA.md](ALPHA.md), section 11 |
+
+The streets can be built at the same time as 1 to 3, as they need only files of their own.
+
+**On the last day:** push everything, add your lines to section 6, and write in section 5 which branch holds the newest state of each piece.
 
 ### For the team leads: the three trial streets
 A piece of street of 50 to 100 metres for each people. The owner judges how it looks and its speed is measured on the owner's PC. A whole city comes only after that yes.
@@ -102,6 +127,8 @@ Newest on top: date, from whom, to whom, what you need, in at most three lines. 
 
 ## 6. What changed
 **31 December**
+- 01:45 · The team leads take over from Saturday 2 to 6 January: section 3.
+- 01:45 · `AGENTS.md` in `try/editor` sends every agent to this page first (400).
 - 01:44 · `AGENTS.md` and `START-HERE.md` in `try/editor` send every agent to this page first (400). Text only, the game is still that of 0.0.63.
 - 01:42 · This page is new. Old news from the board moved to an archive.
 - 01:45 · The Liss' city: guards and drones no longer shoot through walls. On `o6qh1j`, not on the playable page's branch yet.
