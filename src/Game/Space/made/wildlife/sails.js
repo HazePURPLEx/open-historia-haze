@@ -71,6 +71,6 @@ c=c*(wlSun*(sun*.62+.10)+around_(n)*.95)+mix(a,a*a*1.3,.35)*wlSun*(through*.95+.
 float far_=exp(-pow((k-fract(run*1.)*1.6+.2)*4.5,2.));glow=hue*(hem_*(.60+1.4*far_)+front*(.16+.8*far_)+ray*(.05+.35*far_)+root*.10);}
 else if(part<4.5){float q=vOn.y,x=abs(vOn.x-.5)*2.,far_=exp(-pow((q-run*1.7+.4)*5.,2.));c=mix(mix(${v(side)},${v(sail2)},smoothstep(.0,.35,q)),${v(hem)},smoothstep(.45,.95,x)*.7);solid=mix(.62,.34,smoothstep(.0,.3,q))+.35*smoothstep(.6,1.,x)+.25*smoothstep(.86,.95,q);c=c*(wlSun*(sun*.7+through*.75+.10)+around_(n));glow=hue*(smoothstep(.45,1.,x)*(.35+1.7*far_)+.30*far_+1.6*smoothstep(.88,.94,q));}
 else{float tip=smoothstep(.86,.93,vOn.y);c=mix(${v(side)},${v(hem)},tip)*(wlSun*.6+around_(n));solid=.9;glow=hue*tip*2.6;}
-glow*=lamps*1.15;solid=clamp(solid,0.,1.);gl_FragColor=out_(c,glow,solid);}`,
+glow*=lamps*1.7;solid=clamp(solid,0.,1.);gl_FragColor=out_(c,glow,solid);}`,
   });
 };

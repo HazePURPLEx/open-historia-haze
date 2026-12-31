@@ -95,7 +95,7 @@ export const createMade = ({ canvas, say: given_, hour = "day", worker = beside,
   // (The plainest of a shape is seen as far as ever, however near the finer ones end: `all.room`.)
   const spans = (it) => { const k = all.room.value; it.from = it.begins * 0.8 * k; it.to = it.last ? it.ends : it.ends * k; it.reach = it.last ? it.ends / k : it.ends; return it; }, roomy = (k) => { if (all.room.value === k) return; all.room.value = k; for (const it of netted) spans(it); filled = null; spot = null; }, netted = [];
   for (const [name, [make, far, casts, block, water = false]] of Object.entries({ ...shapesOf(say.dyes), ...(say.kit ? KITS[say.kit]() : null), ...shapes })) rows[name] = { name, make, far, casts, block, water, nets: null };
-  // Fish, jellyfish and birds, only to look at (wildlife/).
+  // Fish, jellyfish and gliders, only to look at (wildlife/).
   const wild = say.wildlife ? createWildlife({ say, all, land, rows: () => rows, seed: say.seed }) : null; if (wild) { for (const mesh of wild.meshes) scene.add(mesh); held.push(wild); }
   // (Things with the light of their own lamps come out of a file, street/laid.js: until it is there they are not drawn.)
   const things_ = say.laid ? loadLaid(`${base}space-age/made/${say.laid}`).then(() => { filled = null; }, (error) => console.warn("[made] the things with their own light didn't come", error)) : null;

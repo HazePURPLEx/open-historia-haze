@@ -22,6 +22,7 @@ test("a shoal keeps together, under the water, and parts before whoever comes ne
 });
 test("jellyfish stay in their field and under the water", () => {
   const one = createDrift({ many: 20, water: -2, at: [5, 5], wide: [10, 6], deep: [0.4, 1.4], size: [0.4, 0.9] }, 5); run(one, 0, 20, { each: () => { for (let n = 0; n < 20; n += 1) { const o = n * EACH; assert.ok(Math.abs(one.list[o] - 5) < 13 && Math.abs(one.list[o + 2] - 5) < 9 && one.list[o + 1] < -2); } } }); assert.ok(whole(one.list));
+  const two = createDrift({ many: 40, water: 0, at: [0, 0], wide: [20, 20], deep: [1, 2], size: [1, 2], stands: [[3, 2, 6]] }, 5); run(two, 0, 20, { each: () => { for (let n = 0; n < 40; n += 1) assert.ok(Math.hypot(two.list[n * EACH] - 3, two.list[n * EACH + 2] - 2) > 6, "none hangs in what stands there"); } });
 });
 test("gliders rest each on a perch of its own, fly up when someone comes near, and come down again", () => {
   const one = createFlock(flock, 4), t = run(one, 0, 2), on = () => one.gliders.filter((b) => b.sits).map((b) => b.on); assert.equal(new Set(on()).size, 12, "all sit, no two on one perch");
