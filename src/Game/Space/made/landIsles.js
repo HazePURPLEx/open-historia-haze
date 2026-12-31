@@ -9,6 +9,8 @@ export const inland = (x, z, { at: [ax, az], wide, long = 1, turn = 0, rough = 0
   const dx = x - ax, dz = z - az, far = Math.hypot(dx, dz); if (far > wide * long * 2.2 + 60) return -far; const c = Math.cos(turn), s = Math.sin(turn), u = (dx * c + dz * s) / long, v = dz * c - dx * s, d = Math.hypot(u, v), a = Math.atan2(v, u), k = wide * 0.7, wave = (soft(x / k, z / k, seed) - 0.5) * 0.9 + (soft(x / (k * 0.36), z / (k * 0.36), seed + 1) - 0.5) * 0.42 + (soft(x / (k * 0.13), z / (k * 0.13), seed + 2) - 0.5) * 0.14;
   let edge = 1 + wave * rough; for (const [way, broad, deep] of bays) edge -= deep * Math.exp(-((near(a - way) / broad) ** 2)); return (edge - d / wide) * wide;
 };
+/** The outline of a hill: how much wider than round it is at an angle. `lobes`: [[how many, from where, how much], …]; round `front` it stays round. */
+export const lobed = (a, lobes, front = Math.PI / 2) => 1 + step(0.45, 1.15, Math.abs(near(a - front))) * lobes.reduce((sum, [many, from, much]) => sum + much * Math.sin(a * many + from), 0);
 /** How high broken rings lie there: whole parts at their top, broken ones sloping down to `low` from both ends. */
 const RINGS = ({ rings, low = -0.4, edge = 1.9 }, l, a, seed, x, z) => {
   let best = -1e9; for (const [n, [r, half, top, whole = 1, parts = 9]] of rings.entries()) {
@@ -28,6 +30,10 @@ export const ISLE_LAND = {
     const inner = l - r + wave * 0.22 * rough, outer = r + wide + wave * rough - l, s = Math.min(inner, outer, wide * 0.5) - past * 1.3, inside = l < r + 2 ? step(ends + 0.30, ends - 0.25, a) : 0, deep = mix(shelf[1], lagoon, inside), run = mix(shelf[0], 15, inside);
     if (s <= 0) { const y = sea - deep * step(0, run, -s) ** 0.8; return Math.max(h, l < r ? Math.max(y, h) : mix(y, h, step(shelf[0] * 0.9, shelf[0] * 2.2, -s))); }
     const crag = ridged(x / 34, z / 34, seed + 7, 4), up = step(level, level + 15, inner) * step(3, 17, outer); return Math.max(h, sea + Math.min(s * 0.11, 1.45 + s * 0.012) * step(-1, beach, s + beach) + high * up * (0.55 + 0.65 * crag));
+  },
+  /** A hill to lay terraces on (kitLissVelisse.js): a plain slope from `low` at `r` metres from its middle up to `high` at `inner`, its outline bent by `lobes`. On the side away from `front` (radians, 0 east, to the south) it stays wild: so far round as `wild` says it is `heap` metres higher and rough. */
+  slope: (x, z, h, { at: [ax, az], r, inner, low, high, lobes, front = Math.PI / 2, wild = 2.4, heap = 3 }, seed) => {
+    const dx = x - ax, dz = z - az, l = Math.hypot(dx, dz); if (l > r * 1.5) return h; const a = Math.atan2(dz, dx), q = l / lobed(a, lobes), back = step(wild - 0.12, wild + 0.16, Math.abs(near(a - front))); return Math.max(h, mix(low, high, clamp((r - q) / (r - inner))) + back * (heap + 5 * (ridged(x / 26, z / 26, seed, 3) - 0.35)) * step(r, r * 0.9, q));
   },
   /** A level place, round (`r`) or long (`half`: [half as long, half as wide], `turn`): it lies at `y` whatever was there, and goes over into the land round it within `edge` metres. */
   plate: (x, z, h, { at: [ax, az], r = 0, half = null, turn = 0, y, edge = 4 }) => { const dx = x - ax, dz = z - az; if (Math.abs(dx) + Math.abs(dz) > (half ? half[0] + half[1] : r * 1.5) * 1.5 + edge * 3) return h; const c = Math.cos(turn), s = Math.sin(turn), d = half ? Math.hypot(Math.max(0, Math.abs(dx * c + dz * s) - half[0]), Math.max(0, Math.abs(dz * c - dx * s) - half[1])) : Math.max(0, Math.hypot(dx, dz) - r); return mix(y, h, step(0, edge, d)); },

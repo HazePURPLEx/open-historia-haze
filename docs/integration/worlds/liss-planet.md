@@ -16,7 +16,7 @@ Branch `claude/project-thread-0bim5m`, from `claude/project-thread-qezx2r`. No p
 | The Twin Veils | 52 W, 3 S | 7,450 km | not built |
 | Oravel | 165 E, 19 N, straight under the ring of docks | 8,250 km | not built |
 | Vaelor's Heart | 52 W, 37 S | 10,100 km | not built |
-| Velisse | 38 E, 46 N | 10,350 km | not built |
+| Velisse | 38 E, 46 N | 10,350 km | built (`doings/liss/velisse.js`) |
 | Auralis | 2 E, 15 N, alone in deep water | 10,950 km | built (`doings/liss/auralis.js`) |
 | The Rose Spiral | 172 E, 33 S | 11,050 km | not built |
 | Neritha | 112 E, 30 N | 11,400 km | not built |
@@ -45,11 +45,12 @@ What stands on the ground must fit what is drawn from space: the same kind of la
 - The guide line to a chosen place keeps off slopes over 45 degrees and out of deep water (`doings/way.js` `footing`).
 - `scripts/space-age/liss-planet/walk.mjs <key>`: how much of a place can be reached, and what is drawn where one can walk. `build.mjs <folder>`, then `play.mjs <folder> <pictures> <key> [hour]`: the page played by script, every sight on foot and up again.
 - A long winding way: push `...bedParts(way.bed)` instead of `way.bed`, else every point of the island is measured against all of it (Seyara: 9.5 to 2.7 microseconds for one height). A crescent of land round a lagoon: `sickle` in `landIsles.js`.
+- Terraces: the land is a plain slope (`slope` in `landIsles.js`), and the walls and fields are shapes 6.2 metres long that stand on it side by side (`kitLissVelisse.js` `field`); the ground's own squares are 2 metres wide and can't draw a wall. A sight has to lie 0.6 metres clear of anything solid, else the guide line says that there is no way.
 - Not tested: a real graphics card and its speed, Windows' shader compiler, a phone.
 
 ## NEXT
 
-1. The Singing Hollow, then Seyara, Velisse, Neritha, Oravel from `kitIsles.js`. (Vaelor's Heart, the Twin Veils, the Ivory Teeth and the Rose Spiral are built on `claude/project-thread-3hplfe`.)
+1. The Singing Hollow, Neritha, Oravel from `kitIsles.js`. (Vaelor's Heart, the Twin Veils, the Ivory Teeth and the Rose Spiral are built on `claude/project-thread-3hplfe`.)
 2. From space: the flower towns varied, finer and fewer; the Rose Spiral's arms broken up.
 3. Rows for `made/join/cities.js`, so that the game itself has the places.
 

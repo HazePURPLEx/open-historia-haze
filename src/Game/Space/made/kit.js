@@ -2,6 +2,7 @@
 // Each is made once for a world, in the colours of its description (`say.dyes`), and drawn many times: near by finely, further off plainly, and beyond its last
 // distance not at all. `fine` goes from 1 down. Metres, unless a shape says that it is stretched to its size: then it is 1 wide to each side and 1 high.
 import { seyaraShapes } from "./kitLissSeyara.js";
+import { velisseShapes } from "./kitLissVelisse.js";
 import { isleShapes } from "./kitIsles.js";
 import { ruinShapes } from "./kitRuins.js";
 import { canalShapes } from "./kitCanal.js";
@@ -129,5 +130,5 @@ export const shapesOf = (dyes) => {
   };
 };
 /** What only one people builds with: a description names it as `kit`. */
-export const KITS = Object.freeze({ liss: () => ({ ...lissShapes(), ...canalShapes(), ...streetShapes(), ...spireShapes() }), isles: () => { const { pad, bench, fountain } = lissShapes(); return { pad, ...(bench ? { bench } : {}), ...(fountain ? { fountain } : {}), ...isleShapes() }; }, seyara: () => ({ ...KITS.isles(), ...seyaraShapes() }), ruins: () => { const { pad, lamppost } = lissShapes(); return { pad, lamppost, ...ruinShapes() }; } });
+export const KITS = Object.freeze({ liss: () => ({ ...lissShapes(), ...canalShapes(), ...streetShapes(), ...spireShapes() }), isles: () => { const { pad, bench, fountain } = lissShapes(); return { pad, ...(bench ? { bench } : {}), ...(fountain ? { fountain } : {}), ...isleShapes() }; }, seyara: () => ({ ...KITS.isles(), ...seyaraShapes() }), velisse: () => { const { tree0, tree2, tree3 } = canalShapes(); return { ...KITS.isles(), tree0, tree1: tree2, tree3, ...velisseShapes() }; }, ruins: () => { const { pad, lamppost } = lissShapes(); return { pad, lamppost, ...ruinShapes() }; } });
 export { step };
