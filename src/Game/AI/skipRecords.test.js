@@ -23,7 +23,7 @@ test("a retry of the player's failed events files none of the first answer's rec
   const amend = between("if (context.amend) {\n        // Added to the period", "const nextLedgerWorld = advanceLedgerWorld(");
   assert.match(amend, /for \(const key of \["characterUpdates", "scienceUpdates", "lawUpdates"\]\) payload\[key\] = \[\];/);
   // Nor is it asked for them, or told who is at work.
-  assert.match(gameplay, /\.\.\.\(context\.amend \? \{ amendRetry: true, playerRecords: \{ character: false, science: false \} \} : \{\}\)/);
+  assert.match(gameplay, /\.\.\.\(context\.amend \? \{ amendRetry: true, playerRecords: \{ character: false, science: false, prison: false \} \} : \{\}\)/);
   const live = between("const buildJumpLiveState = async", "const PLAYER_GROUP_TASKS");
   assert.match(live, /if \(amendRetry\) blocks\.push\("\[The Player's Records\]/);
   assert.match(live, /if \(keepsCharacter\(world\) && !amendRetry\)/);

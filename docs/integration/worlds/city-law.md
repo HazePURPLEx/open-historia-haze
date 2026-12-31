@@ -89,4 +89,10 @@ Whoever has killed goes to a prison under the capital's sea (`worlds/liss-prison
 - Bent ways are given in short pieces, else the floor has holes. Guards who walk stay light doubles (`one.plain`): the found model can only stand.
 - Pictures by script: a guard's fineness changes only in pictures that are drawn. Draw several before taking one of somebody near, else he looks coarse.
 
-NEXT: 1. join it into the city page's branch; 2. in the real game: a held person must land here, waiting must run the game's own skip; 3. by force, then with help (the plan's second and third way); 4. an escape written as an Action has no record in the save yet. Not tested: a real graphics card, sound by ear, a phone. (The arrest after two real killings was played through into the cell: 50 years, weapons taken.)
+NEXT: 1. join it into the city page's branch; 2. in the real game: a held person must land here, waiting must run the game's own skip; 3. by force, then with help (the plan's second and third way); 4. an escape written as an Action is built (below); after it he still counts as being on that people's world until he travels. Not tested: a real graphics card, sound by ear, a phone. (The arrest after two real killings was played through into the cell: 50 years, weapons taken.)
+
+## An escape he writes as an Action
+
+The owner chose on 31 December 2026 that the AI is told of his prison, only while he is held, and saw the words first. `src/runtime/space/age/prisonTold.js` has them (`prisonLine`, listed on the Rules & AI page under Space); a skip's answer then has one more field, `prisonEscape` (`gameplaySchemas.js`, `withPlayerRecords`), and `gameplay.js` frees him from that day with `withEscape`, before what happens in space over the same days is worked out. A turn that is cut short keeps the escape only where its day still belongs to it. A skip with the Earth stopped asks the AI nothing, so an escape can't be written there. Nothing reads his words.
+
+Proof (mock AI, `scripts/demo/nativeEvents.sh` before and after): without a prison both skips send exactly the same prompt, history and format. In prison there are those sentences and `"prisonEscape": { "type": "string" }` more, and nothing else; in the skip after the escape neither is there. No real AI has been asked.
