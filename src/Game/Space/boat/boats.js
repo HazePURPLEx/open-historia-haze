@@ -16,7 +16,7 @@ import { createWake } from "./wake.js";
 import { createWaterline } from "./waterline.js";
 import { createWaters, waveAt } from "./waters.js";
 
-const REACH = 2.7, /* (By a beach he wades out to it.) */ WADES = 6.4, UP = 2.7, GLIDE = 0.95, BACK = 8.6, SLOW = 1.6, FILE = "space-age/made/boat-riders.bin", clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = (t) => t * t * (3 - 2 * t), nearer = (from, to, k) => from + Math.atan2(Math.sin(to - from), Math.cos(to - from)) * k;
+const REACH = 4.2, /* (As far as the map leads him: cityWalk.js, arrived.) */ /* (By a beach he wades out to it.) */ WADES = 6.4, UP = 2.7, GLIDE = 0.95, BACK = 8.6, SLOW = 1.6, FILE = "space-age/made/boat-riders.bin", clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = (t) => t * t * (3 - 2 * t), nearer = (from, to, k) => from + Math.atan2(Math.sin(to - from), Math.cos(to - from)) * k;
 /** How far somebody at x, z is from the side of a boat. */
 export const besideBoat = ({ x, z, turn }, px, pz) => { const s = Math.sin(turn), c = Math.cos(turn), dx = px - x, dz = pz - z, on = clamp(dx * s - dz * c, -2.8, 2.6); return Math.hypot(dx - s * on, dz + c * on) - 1.36; };
 
