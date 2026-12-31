@@ -84,6 +84,6 @@ export const createDescent = ({ canvas, ship: of = { key: "kestrel" }, hour = "d
     draw() { if (gone) return; stands(); paint(Boolean(ship) && ["through", "closes", "white"].includes(stage)); },
     /** What lies below is ready: the clouds close once more. */ ends() { if (stage !== "through") return; stage = "closes"; since = 0; from = all.fill.value; },
     /** And open over it. */ opens() { if (stage !== "white") return; stage = "opens"; since = 0; all.behind.value = 0; },
-    dispose() { gone = true; glow.dispose(); ship?.dispose(); all.heaps.value?.dispose(); small.dispose(); plate.dispose(); for (const one of [cloud, laid, torn]) one.dispose(); renderer.dispose(); renderer.forceContextLoss?.(); },
+    dispose() { gone = true; glow.dispose(); ship?.dispose(); all.heaps.value?.dispose(); small.dispose(); plate.dispose(); for (const one of [cloud, laid, torn]) one.dispose(); renderer.dispose(); renderer.forceContextLoss(); },
   };
 };
