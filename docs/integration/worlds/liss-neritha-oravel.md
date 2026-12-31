@@ -13,6 +13,7 @@ Both have a day, a dusk and a night, the ring of docks at its right place in the
 
 - Neritha's fields mirror the sky on their own level: `sheets` in its world names which water is mirrored where he stands. Only one at a time.
 - Everything in Oravel stands by `P(r, a)`: distance from the middle of the harbour and angle in degrees. The three heights are `TERRACES` in `kitCargo.js`; the ship is `SHIP`, the cranes `CRANES`, and a crane's load must hang over the ship: move the two together.
+- Neritha's jetty is its own (`pier`, `pierEnd` in `kitSalt.js`), under the isles' names `jetty0`, `jetty1`, `jettyend`: same width, height and landing, so boats need no change.
 - Trees in both towns are the Liss' own (`treeShapes()` in `kitLissLight.js`): stair trees along the ways, small veil trees between them, dish trees on the green.
 - Beds and plates of the quays must overlap and end behind a wall. Where they don't, the isle's raw ground shows through as teeth of rock.
 - Barges and climbers are lanes (`city.lanes`), the same as ships over the capital.

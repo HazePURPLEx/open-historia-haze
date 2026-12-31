@@ -30,7 +30,7 @@ export const createBoatLooks = (made, most = 48) => {
     show(list, many = list.length) {
       let k = 0; for (let n = 0; n < many && k < most; n += 1) {
         const one = list[n], o = k * ROW, { lean = 0, nose = 0, luck = 0.5, fold = 1, steer = 0, wet = 0 } = one; row(parts.skiff.list, o, one.x, one.y, one.z, one.turn, lean, nose, luck);
-        for (const s of [-1, 1]) { const p = spotOf(one, s * fin.x, fin.y, -fin.z), own = s * (fold * 0.95 - 0.08) - steer * 0.10; row(parts[s < 0 ? "skiffFin0" : "skiffFin1"].list, o, ...p, one.turn, lean + own, nose, luck); }
+        for (const s of [-1, 1]) { const p = spotOf(one, s * fin.x, fin.y, -fin.z), own = s * (fold * 1.38 - 0.08) - steer * 0.10; row(parts[s < 0 ? "skiffFin0" : "skiffFin1"].list, o, ...p, one.turn, lean + own, nose, luck); }
         row(parts.skiffHelm.list, o, ...spotOf(one, helm.x, helm.y, -helm.z), one.turn, lean - steer * 1.1, nose, luck); at.array.set([one.x, one.y, one.z, one.turn], k * 4); how.array.set([lean, nose, wet], k * 3); k += 1;
       }
       for (const { put, list: rows } of Object.values(parts)) put(rows, k); g.instanceCount = k; dome.visible = k > 0; for (const one of [at, how]) { one.clearUpdateRanges(); one.addUpdateRange(0, k * one.itemSize); one.needsUpdate = true; }
