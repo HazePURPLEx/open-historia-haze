@@ -69,6 +69,14 @@ Counted at the maximum setting without a graphics card; pictures a second are no
 4. Thick cloaks for the people in the cold: they need `made/street/clothes.js` and the people baked anew (`scripts/space-age/made-worlds/street/bakePeople.mjs`).
 5. The colours are copied from `planet/ring/clay.js`; fetch them from there. The tips of the beams are hard.
 
+## Tests that fail, and whose they are
+The same six test files were run on 31 December on `try/editor` (7fe70fa7d), on the commit this branch started from (299a290ed) and on this branch.
+
+- **26 fail on all three.** They are the known ones in section 5 of `ALPHA.md` on `agents/board` (`AGENTS.md` still says 23): 22 language packs (`languagePacks.test.js`), the institution translations (`institutionLocalizationCoverage.test.js`), "no secret rules" and "only the four that are always on are fixed" (`rules.test.js`), "the skip is told the line only where there is someone it could be for" (`skipNights.test.js`). The last three look for sentences the owner's own commits replaced. Leave them, and don't commit what `scripts/rules/build.mjs` makes for them.
+- **One comes from the city's branches, not from here:** "every interface string in the source is in the committed catalog" (`i18nCatalog.test.js`). It passes on `try/editor`. 60 strings were missing at the start, and 14 came in with the homes to buy. All 74 are in `made/doings/CityWalk.jsx`, the city's screen. Whoever joins the city into the game runs `scripts/i18n/build-catalog.mjs` once its words are settled.
+- **One was mended here:** "every key of the world the game's code reads" (`projection.test.js`). It failed at the start too.
+- Not finished here: the slow head-shape tests, cut off at the time limit.
+
 ## Not tested
 
 A real graphics card, a phone, Windows, walking in Ismere by hand in the running game. All pictures were drawn without a graphics card.
