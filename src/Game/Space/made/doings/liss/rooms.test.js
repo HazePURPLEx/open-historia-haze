@@ -8,6 +8,7 @@ import city from "../../worlds/liss-city.js";
 import { ARMS_SHOWN, clubRoom, foodRoom } from "./rooms.js";
 import { venueShapes } from "./fronts.js";
 import { fillArms } from "../showArms.js";
+import { openFile } from "../../inside/squeezed.js";
 
 const EPS = 0.004;
 /** The triangles of each thing: { name, tris: [[a, b, c]], low, high }. */
@@ -30,10 +31,11 @@ const standing = (house) => within(house, ["counter", "view", "dance", "bar"]).m
 // (Floors are stood on; what hangs, hangs from the room; what is let into a wall or stands against it is part of the wall; dishes stand on the counter, players' things on the stage.)
 const sits = (a, b) => a === "floor" || (a === "room" && /^(lamp|wreath|ring|niche|recess|shell|sea wall|pipe|bottles)/.test(b)) || (a === "stage" && /^(drum|harp|pipe|room|sea wall)/.test(b)) || (a === "counter" && /^dish/.test(b));
 
+const read = (name) => { const file = fs.readFileSync(new URL(`../../../../../../public/space-age/made/inside/liss/${name}.bin`, import.meta.url)); return openFile(file.buffer.slice(file.byteOffset, file.byteOffset + file.length)); }, opened = { arms: await read("arms") };
 /** A hall that was shaped beforehand (made/inside/), in its house's own measures: its triangles near `spots`, [x, z]; what turns or floats by itself is left out. */
 const hall = (name, spots, middle = 10) => {
-  const file = fs.readFileSync(new URL(`../../../../../../public/space-age/made/inside/liss/${name}.bin`, import.meta.url)), buffer = file.buffer.slice(file.byteOffset, file.byteOffset + file.length), long = new Uint32Array(buffer, 0, 1)[0], { parts } = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 4, long))), out = [];
-  for (const [at, many, index, count] of Object.values(parts)) { const p = new Int16Array(buffer, 4 + long + at, many * 16), t = new Uint32Array(buffer, 4 + long + index, count), of = (n) => new Vector3(p[n * 16] / 2048, p[n * 16 + 1] / 2048, p[n * 16 + 2] / 2048 + middle); for (let k = 0; k < count; k += 3) { if (p[t[k] * 16 + 3]) continue; const tri = [of(t[k]), of(t[k + 1]), of(t[k + 2])]; if (spots.some(([x, z]) => tri.some((v) => Math.hypot(v.x - x, v.z - z) < 1.4))) out.push(tri); } } return bundle(name, out);
+  const { head: { parts }, body: buffer, from } = opened[name], out = [];
+  for (const [at, many, index, count] of Object.values(parts)) { const p = new Int16Array(buffer, from + at, many * 16), t = new Uint32Array(buffer, from + index, count), of = (n) => new Vector3(p[n * 16] / 2048, p[n * 16 + 1] / 2048, p[n * 16 + 2] / 2048 + middle); for (let k = 0; k < count; k += 3) { if (p[t[k] * 16 + 3]) continue; const tri = [of(t[k]), of(t[k + 1]), of(t[k + 2])]; if (spots.some(([x, z]) => tri.some((v) => Math.hypot(v.x - x, v.z - z) < 1.4))) out.push(tri); } } return bundle(name, out);
 };
 test("the gun shop: each weapon has room in its case, and nobody stands in anything", () => {
   const group = new Group(), own = fillArms("liss", ARMS_SHOWN)({ group, look: null, made: { all: {} } }), arms = []; assert.equal(own.all.length, ARMS_SHOWN.length); const turns = [0, 0.9, 1.9, 2.8, 4.1, 5.3];

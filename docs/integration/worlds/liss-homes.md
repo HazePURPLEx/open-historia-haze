@@ -51,7 +51,11 @@ Done: all three homes stand in the city with their light, were looked at, bought
 
 Next:
 
-1. Measure on a real graphics card (budget: never under 90 pictures a second at maximum), and the loading: the three `.bin` files are 33 MB together.
+1. Measure on a real graphics card (budget: never under 90 pictures a second at maximum), and the loading there.
 2. The interface strings of the homes are not in `public/lang/catalog-en.json`, as those of the whole city walk are not. One pass over all of them before a pull request, together with the update notice.
 3. In each of the two parts `homes` and `flats`, `solid.mjs` finds one single spot of 15 cm from which its walker finds no way back; what else it lists is mostly leaves hanging over beds and tables.
 4. Two more kinds of home would fit: one under the water, one high in a tower. Not begun, not asked for.
+
+## Size of the files
+
+`bake.py` now writes its `.bin` files squeezed (`squeeze.py`), and `inside/squeezed.js` opens them. Nothing is lost: every value at every corner of every face is the same as before. The three homes went from 32.7 MB to 3.7 MB (4.9 MB with their pictures of light), and each opens in 0.05 to 0.15 seconds. Files that are not squeezed still work. `python3 squeeze.py <files>` does it to older ones. What the graphics card holds is as large as before.
