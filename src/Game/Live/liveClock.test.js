@@ -2,7 +2,7 @@
 // Run: node --test src/Game/Live/liveClock.test.js
 import test from "node:test";
 import assert from "node:assert/strict";
-import { DAY_MS, forgetLive, holdLive, partGone, partOfDay, runOver, stillAgain, takeWay, tellLive, tellPart, tellWay } from "./liveClock.js";
+import { DAY_MS, boxGoes, forgetLive, holdLive, liveNow, partGone, partOfDay, runOver, seeBoxes, stillAgain, takeWay, tellLive, tellNews, tellPart, tellWay } from "./liveClock.js";
 
 test("the hour goes with the day at its speed, and stands where he paused", () => {
   const real = performance.now;
@@ -49,5 +49,21 @@ test("what goes beyond a stretch is kept to the hour", () => {
   forgetLive(); tellLive({ speed: "way", day: "2030-05-05" });
   const part = runOver(5.25, 3, "way"); tellPart(part); assert.equal(part, 0.25); assert.equal(part + takeWay(), 2.25);
   assert.equal(runOver(5.25, 3, "fast"), 0.999); assert.equal(takeWay(), 0); assert.equal(runOver(0.5, 0, "way"), 0.5);
+  forgetLive();
+});
+
+test("the boxes go one at a time, the oldest first and why time stopped last, and each has its own time on the screen", () => {
+  forgetLive(); tellLive({ speed: "fast", day: "2016-06-01" });
+  tellNews([{ id: "a", date: "2016-05-01", title: "First" }, { id: "b", date: "2016-05-20", title: "Second" }]);
+  stillAgain("Time stopped: a vote.");
+  const there = () => [...(liveNow().read ? [] : ["why"]), ...liveNow().news.map((one) => one.id)], went = [];
+  assert.deepEqual(there(), ["why", "b", "a"]);
+  for (let ms = 250; ms <= 30000; ms += 250) { const goes = seeBoxes(there(), 250); if (goes) { went.push([goes, ms / 1000]); boxGoes(goes); } }
+  assert.deepEqual(went, [["a", 10], ["b", 11], ["why", 20]]);
+  assert.equal(liveNow().why, "Time stopped: a vote.", "whoever asks why time stands still finds it");
+  // The next stop is said again.
+  tellLive({ speed: "fast", day: "2016-06-02", why: "", news: [] }); stillAgain("Time stopped: another vote.");
+  assert.equal(liveNow().read, false);
+  assert.equal(seeBoxes(["why"], 250), "", "and has its whole time again");
   forgetLive();
 });

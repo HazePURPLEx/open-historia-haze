@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import { fleetAt, fleetsOf, ORDERS, settlersEach, shipsSaid, SHIPS, withOrder } from "../../../runtime/space/age/fleets.js";
 import { coloniesOf } from "../../../runtime/space/age/colony.js";
 import { canGreen } from "../../../runtime/space/age/green.js";
-import { noColony } from "../../../runtime/space/age/homes.js";
+import { noColony } from "../../../runtime/space/age/theirSpace.js";
 import { homeAt } from "../../../runtime/space/age/settled.js";
 import { placeOf } from "../../../runtime/space/age/roads.js";
 import { peopleSaid } from "../colonySaid.js";

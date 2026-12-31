@@ -53,6 +53,51 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Space/zoom/zoomView.js lived, Space/zoom/levels.js nearHome
+  {
+    id: "2027-01-homes-from-above",
+    kind: "minor",
+    date: "2026-12-31",
+    banners: [{
+      title: "Their worlds from above",
+      items: [
+        "On the map of space you come as near to a people's home world as its globe looks good, and no nearer. The bare ground that showed no city is gone from there.",
+        "To see their cities, press Go there and land, as before.",
+      ],
+    }],
+  },
+  // Live/LiveTime.jsx useBoxes, Live/liveClock.js seeBoxes
+  {
+    id: "2027-01-news-boxes-go",
+    kind: "minor",
+    date: "2026-12-31",
+    banners: [{
+      title: "The news makes room",
+      items: [
+        "The boxes of news under the date go away by themselves, one after the other, once you have had about ten seconds to read them. Why time stopped stays for twenty.",
+        "Each has a ✕ to close it at once. Hold the pointer on them and they stay.",
+        "Nothing is lost: everything that happened is still in Events.",
+      ],
+    }],
+  },
+  // runtime/space/age/theirSpace.js; Game/Space/galaxy/RegionCard.jsx, stars/SendHere.jsx
+  {
+    id: "2026-12-their-space-stays-theirs",
+    kind: "minor",
+    date: "2026-12-31",
+    banners: [
+      {
+        title: "Another people's space is closed",
+        items: [
+          "No colony can be founded on any world in the space of another people, not only on their home worlds. On the galaxy map it is every region in their colour.",
+          "Your people don't fill such a region either, by a door, by spreading or by the Long Bridge. They go round it.",
+          "A people you haven't met has its space too. Where you can't settle, one line says why.",
+          "The Carina Nebula lies in Hurn space, and it can't be won from them yet.",
+          "The Sun's region and every star near the Earth stay free. The regions and colonies you have already stay yours.",
+        ],
+      },
+    ],
+  },
   // GameUI/choose/ChooseYou.jsx, runtime/chooseYou.js
   {
     id: "2026-12-who-are-you",
