@@ -33,9 +33,19 @@ Ships are files in `public/space-age/fleet-ships/`, made by `scripts/space-age/t
 - A ship longer than its row in `REACH` can touch others: the test compares the files with the rows.
 - A new flight in a people's data must leave room for the rest: when `fitted` finds no free time, the test fails.
 - The Ouranth have no quay, on purpose: nothing docks there.
-- At some homes (Hurn, Kessari) the Maw gathers its cloud over the station about 14 s after he arrives and hides it. That was so before.
+- A sheet that is seen from both sides needs a thickness (`THIN` in `hullwork.py`), in the lengths of its own ship, or its two sides flicker through each other.
+- A large flat face covered at its corners is drawn dark all over: how open it lies is only known at its corners. Cut it into pieces (`beam`, `crate` in `plain.py`).
+- `sheet.mjs` draws its first picture with the shape for far off: give it one to throw away.
+
+## The dark cloud over some stations
+It is the Maw, one of the wonders (`fly/wonder/index.js`, `maw`; `docs/integration/space-age/next/wonders.md`). Looked up, nothing changed.
+- Meant: that it comes at all. A cloud gathers about 2,500 lengths ahead of him 6 s after he arrives and stays about 95 s, then again after 70 s.
+- Not thought of, as far as the code and its notes show: that somebody lives there. Which star has one is fixed by dice (`livesAt`, 22 in 100 stars). Neither the dice nor the place of the cloud ask for a home world or a station, and no note or test speaks of it.
+- It falls on four of the nine peoples' homes: Hurn, Kessari, Velune and Naiun. There the way he looks on arrival is the way to the station, so the cloud lies over it from about 8 to 14 s after he arrives. That was so before there were ships.
+- Ways to mend it, for the owner to choose: none at home worlds of peoples, or the cloud gathers to the side of station and quay.
 
 ## Measured
+The three freighters that were made again for close up have 87,000 (Ordin), 97,000 (Liss) and 98,000 (green Liss) triangles from close by, before 17,000, 16,000 and 53,000; under 200 points on the screen the game draws its own lighter shape, far off 2,600 to 6,000. The whole picture on arrival stays at 65 to 100 draw calls, with 0.5 to 1.25 million triangles there.
 Moving all ships: 0.1 to 0.2 ms a picture in the middle, 1 to 2.3 ms in the slowest of a hundred (Liss and Thrum, without a graphics card). The whole picture on arrival takes 60 to 80 draw calls and 0.3 to 1.1 million triangles. Finding times for all ships takes up to 0.3 s, in small pieces between two pictures.
 
 ## Not tried

@@ -1,6 +1,7 @@
 """The Liss' freighter, made to be seen from close by: a spine of dark pearl with ribs, crescent windows and a line of light, five globes of their sea held in claws of shell, and scallops on its back, as they build in their towns.
 python liss_carrier.py <public/space-age/fleet-ships>          In metres. Its measures are those of `carrier` in src/Game/Space/made/kitShips.js, which flies over their city."""
-import sys; from hullwork import *
+import sys, hullwork; from hullwork import *
+hullwork.THIN = .07
 S, C, T = math.sin, math.cos, 2 * math.pi
 PEARL, NACRE, SLATE, INK, GOLD, PEACH, CREAM, LIGHT, WARM = (.80, .83, .83), (.40, .52, .57), (.17, .26, .31), (.05, .10, .13), (.93, .70, .30), (.84, .53, .34), (.90, .80, .65), (.62, .93, 1), (1, .84, .62)
 gold = lambda u, v, p: (*mixed(GOLD, (.55, .34, .12), .7 * noise(p, 1.9)), .26, .85, .02); rib = lambda u, v, p: (*mixed(SLATE, NACRE, .55 * noise(p, .9)), .30, .45, .01); lit = lambda tone, much=1.0: (lambda u, v, p: (*tone, .4, 0, much))

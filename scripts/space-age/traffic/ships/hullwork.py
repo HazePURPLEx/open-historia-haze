@@ -89,6 +89,7 @@ def cloudy(p, scale, octaves=4, seed=0):
         out += v * much; all_ += much; much *= .52
     return out / all_
 GRAIN = {"deep": .0, "fine": 1.0, "tone": .0, "veins": None, "more": 1.0}  # how a people's skins are worked: how deep their wrinkles go, how fine they are, how much their colour changes with them, veins of light in them: (r g b, how wide, how many), and how much finer they are made
+THIN = .012  # how thick a sheet is that is seen from both sides
 def skin(P, nu, nv, look, wrap=True, two=False, heart=None, plain=False):
     """The surface P(u, v): `look(u, v, p)` gives (r g b as on a screen, rough, how much of a metal, light of its own). `wrap`: u runs back into itself; `two`: it is a sheet, seen from both sides; `heart(v)`: what it lies round, so that its outside is known."""
     nu, nv = (max(5 if wrap else 2, nu // 3), max(2, nv // 4)) if b.FAR else (round(nu * GRAIN["more"]), round(nv * GRAIN["more"])) if not plain else (nu, nv)
@@ -104,7 +105,7 @@ def skin(P, nu, nv, look, wrap=True, two=False, heart=None, plain=False):
         if GRAIN["veins"]: tone, wide, many = GRAIN["veins"]; g = np.clip(1 - np.abs(2 * cloudy(at_, many, 3, 9) - 1) / wide, 0, 1)[:, None] ** 1.5 * (.25 + .75 * np.clip(cloudy(at_, many * .4, 2, 3) * 3 - 1.1, 0, 1))[:, None]; looks[:, :3] = looks[:, :3] * (1 - g) + np.array(tone) * g; looks[:, 5:6] = np.maximum(looks[:, 5:6], g * .85)
     m = b.stack[-1]; s = np.linalg.norm(m[:3, 0]); put = lambda a, g, t: b.made.append((a @ m[:3, :3].T + m[:3, 3], g @ m[:3, :3].T / s, t, np.clip(looks, 0, 1), "far" if b.FAR else "rest"))
     put(at_, n, T)
-    if two: put(at_ - n * .012, -n, T[:, ::-1])
+    if two: put(at_ - n * THIN, -n, T[:, ::-1])
 def limb(points, size, look, up=(0, 0, 1), nu=14, nv=24, bend=None):
     """A body along a bent line: `size(t)` gives (half its width, half its height) there, t from 0 to 1; or three numbers, the last how much flatter it is below. `bend(a, t)`: more or less of it at the angle a."""
     p = np.asarray(points, float); d = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]); f = CubicSpline(d / d[-1], p) if len(p) > 2 else (lambda t: p[0] + (p[1] - p[0]) * t); g = lambda t: unit(np.asarray(f(min(1, t + .01))) - np.asarray(f(max(0, t - .01))))
