@@ -18,10 +18,10 @@ Branch `claude/project-thread-0bim5m`, from `claude/project-thread-qezx2r`. No p
 | Vaelor's Heart | 52 W, 37 S | 10,100 km | built (`doings/liss/vaelors-heart.js`) |
 | Velisse | 38 E, 46 N | 10,350 km | not built |
 | Auralis | 2 E, 15 N, alone in deep water | 10,950 km | built (`doings/liss/auralis.js`) |
-| The Rose Spiral | 172 E, 33 S | 11,050 km | not built |
+| The Rose Spiral | 172 E, 33 S | 11,050 km | built (`doings/liss/rose-spiral.js`) |
 | Neritha | 112 E, 30 N | 11,400 km | not built |
-| The Ivory Teeth | 122 E, 20 S | 14,550 km | not built |
-| The Singing Hollow | 44 E, 12 S | 16,350 km | not built |
+| The Ivory Teeth | 122 E, 20 S | 14,550 km | built (`doings/liss/ivory-teeth.js`) |
+| The Singing Hollow | 44 E, 12 S | 16,350 km | built (`doings/liss/singing-hollow.js`) |
 | The Drowned Council | 72 E, 40 S, the far side | 19,450 km | built (`doings/liss/drowned-council.js`) |
 
 ## How a place is built (so that several can be built side by side)
@@ -66,10 +66,14 @@ Say what stands on the ground in `ISLE_FEET` for a new shape: the map draws it f
 
 For later in Auralis: sails of thin cloth with seams; darker wood, shade, nets, washing, a stall by day; fuller water plants; the hall is bare round its globe.
 
+## A cave
+
+Land has one height at every spot, so a cave is a pit in the hill (`landHollow.js`) with a vault of rock over it and the hill's own top laid on that (`kitHollow.js`); both read the same measures. `lights: { byDay: true }` keeps lamps lit by day, `sky.glow` says how strong at that hour, `sea.calm: [x, z, r]` is water without surf. One can't leave the cave on foot: great stones close the ledge, because over the cave there is nothing to stand on. For later: the boat plain inside, the corals' lower edges, a sound for the place.
+
 ## NEXT
 
-1. The Singing Hollow. (The Ivory Teeth and the Rose Spiral: `claude/project-thread-3hplfe`. Seyara, Velisse, Neritha, Oravel: a thread of their own.)
-2. From space: the flower towns varied, finer and fewer; the Rose Spiral's arms broken up.
+1. Seyara, Velisse, Neritha, Oravel: other threads.
+2. From space: the flower towns varied, finer and fewer.
 3. Rows for `made/join/cities.js`, so that the game itself has the places.
 
 ## What this changes

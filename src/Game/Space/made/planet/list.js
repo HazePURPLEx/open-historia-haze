@@ -7,6 +7,7 @@ const LOADS = Object.freeze({
   auralis: () => import("../doings/liss/auralis.js"),
   "vaelors-heart": () => import("../doings/liss/vaelors-heart.js"),
   "twin-veils": () => import("../doings/liss/twin-veils.js"),
+  "singing-hollow": () => import("../doings/liss/singing-hollow.js"),
   "ivory-teeth": () => import("../doings/liss/ivory-teeth.js"),
   "rose-spiral": () => import("../doings/liss/rose-spiral.js"),
   "drowned-council": () => import("../doings/liss/drowned-council.js"),
