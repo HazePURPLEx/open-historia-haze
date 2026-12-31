@@ -32,6 +32,7 @@ import { createFar } from "./far.js";
 import { createFilm } from "./film.js";
 import { layLights } from "./gleam.js";
 import { MANY, pieces } from "./tile.js";
+import { createPanes } from "./panes.js";
 import { createWeather } from "./weather.js";
 
 const PLANTS = /tree|green|kelp|bush|fern|grass|palm/, LEAST = 64, MOST = 8192, SPLIT = 1.05, SHADE = 120, KEEP = 260;
@@ -62,6 +63,8 @@ export const createMade = ({ canvas, say: given_, hour = "day", worker = beside,
   const arch = docks ? import("./planet/ring/onSky.js").then(({ drawDocks }) => { const { at } = say.sky.docks, from_ = say.sky.docksFrom; const { fill, sunny, tint, pale, air } = AIRS[hour] || AIRS.day; docks.dkTint.value.set(...tint); docks.dkPale.value.set(...pale); docks.dkAir.value.set(...air); return gone ? null : drawDocks({ renderer, into: docks, at, sun: from_ ? dir(from_) : sun, fill, sunny, gone: () => gone }); }).then((made) => { if (!made) return; if (gone) { made.dispose(); return; } held.push(made); docks.dkMuch.value = 1; }, (error) => console.warn("[made] the ring of docks didn't come", error)) : null;
 
   if (say.weather || say.plumes) { const own = createWeather(say, all, AIR); for (const mesh of own.meshes) scene.add(mesh); held.push(own); }
+
+  if (say.panes) { const own = createPanes(say, all, AIR); for (const mesh of own.meshes) scene.add(mesh); held.push(own); }
 
   // The land: a square is cut in four when he is near. What isn't there yet is shown by the larger square it is part of.
   const own_ = ownOf(say); held.push(...(own_?.held || [])); const landM = landLook(all, own_), seaM = say.sea ? (say.sea.look === "lava" ? lavaLook(all, AIR) : seaLook(all)) : null, order = [1, 2, 8].map((each) => new BufferAttribute(pieces(each), 1)), squares = new Map(), eye = camera.position; held.push(landM); if (seaM) held.push(seaM); let turn = 0, stale = true;

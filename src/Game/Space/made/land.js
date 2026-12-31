@@ -2,7 +2,7 @@
 // Pure: a world's description in (worlds.js), heights and colours out. The same sums run in the page and in the worker. Metres, x east and z south.
 import { createCity } from "./city.js";
 import { clamp, cloudy, hash, mix, ridged, rgb, soft, step } from "./noise.js";
-import { createTreads, ISLE_LAND } from "./landIsles.js";
+import { createTreads, ISLE_LAND, ISLE_WHERE } from "./landIsles.js";
 import { PEAK_LAND, PEAK_WHERE, trailAt } from "./landPeaks.js";
 import { HOLLOW_LAND, HOLLOW_WHERE } from "./landHollow.js";
 import { SPIRAL_LAND, SPIRAL_WHERE } from "./landSpiral.js";
@@ -20,7 +20,7 @@ const each = (x, z, { every, wide, chance = 1, rough = 0 }, seed, tell, most = 1
 };
 /** How deep inside a crack a place is: 0 outside, 1 on its floor. */
 const crackAt = (x, z, { from: [ax, az], to: [bx, bz], wide }, seed) => { const dx = bx - ax, dz = bz - az, l = Math.hypot(dx, dz), u = ((x - ax) * dx + (z - az) * dz) / l; if (u < 0 || u > l) return 0; const v = ((z - az) * dx - (x - ax) * dz) / l; if (Math.abs(v) > wide * 6) return 0; const bend = (soft(u / (wide * 6), 1.5, seed) - 0.5) * wide * 7 + (soft(u / (wide * 1.3), 4.5, seed) - 0.5) * wide * 1.6, half = wide * 0.5 * Math.sin((Math.PI * u) / l) ** 0.5 * (0.7 + 0.7 * soft(u / (wide * 2), 8.5, seed)); return half < 0.3 ? 0 : step(half, half * 0.45, Math.abs(v - bend)); };
-const WHERE = { ...WILD_WHERE, ...PEAK_WHERE, ...VEIL_WHERE, ...SPIRAL_WHERE, ...HOLLOW_WHERE };
+const WHERE = { ...ISLE_WHERE, ...WILD_WHERE, ...PEAK_WHERE, ...VEIL_WHERE, ...SPIRAL_WHERE, ...HOLLOW_WHERE };
 /** What land can be shaped with. Each takes how high the land lies so far and gives it back changed. */
 export const SHAPES = {
   /** Soft ups and downs. */

@@ -46,6 +46,7 @@ export const ISLE_LAND = {
     let top = y; for (const [from, long, low] of gaps) top = mix(top, low, step(long / 2 + 1.6, long / 2 - 0.4, Math.abs(at - from) + (soft(x / 1.9, z / 1.9, seed) - 0.5) * 1.8)); return Math.max(h, top - Math.max(0, least - half + (soft(x / 1.7, z / 1.7, seed + 1) - 0.5) * 0.4) * 1.9);
   },
 };
+export const ISLE_WHERE = { /** On a round level place (`plate`), up to `less` metres from its edge. */ within: (x, z, { at: [ax, az], r, less = 0 }) => step(r - less + 0.4, r - less - 0.4, Math.hypot(x - ax, z - az)) };
 /** Whether a ring of `rings` still stands there, for whoever sets walls on it: the `n`-th ring, at the angle `a` (0 is east, to the south). */
 export const stillStands = (it, n, a, seed) => { const [, , , whole = 1, parts = 9] = it.rings[n]; return hash(Math.floor(((a / TURN + 1) % 1) * parts), n, seed) < whole; };
 /** Floors one stands on that are no land: `treads` of a description. Each { at, y } with `ring`: [from, to] metres from its middle and `part`: [from, to] of the round (0 north, clockwise), or `r`, or `half`: [half as wide, half as long] with `turn`, there `to` for one that slopes: how high its far end lies (`y`: the near one, against its turn). Gives how high the floor is there, or -Infinity; for somebody whose feet are at `feet` the highest he can step on, so that one floor may lie over another. The land lies lower under them. */
