@@ -25,8 +25,6 @@ const FAR = 0.78;
 /** After how many seconds those that greet him come by again. */
 export const AGAIN = 180;
 // How far off a great one of the length `l` and the height `h` passes.
-// How much higher one is than it is long (those that fly upright), as far as that counts for where it goes by.
-const tall = (w, h, l) => Math.min(8, Math.max(0, h - Math.max(w, l)));
 const farOff = (h, l, R) => Math.max(l, h) * (R < 1000 ? 3.6 : 4.4), across = (far, y, l, back = 0) => [[-560, y + 125, -60 - back], [-300, y + 49, far * 0.7 - back * 0.3], [-l * 2.2, y + 9, far * 0.95], [0, y, far], [l * 2.4, y - 3, far * 0.9], [260, y + 23, far], [420, y + 100, far * 1.6], [520, y + 175, far * 2.3]];
 // How a great one may come: how much nearer than that, and how much of the way down to where he looks. The first of them that is clear is taken.
 const FITS = [1, 0.85, 0.7].flatMap((near) => [0.6, 0.3, 0].map((much) => [near, much]));
@@ -35,9 +33,9 @@ const PASSES = Object.freeze({
   // The great one: out from behind his left shoulder, and broadside across the way before him.
   broad: ({ w, h, l }) => { const far = Math.min(Math.max(8, (h - 1.2) * 6), Math.max(13, l * 1.2 + 2.5, h * 2.6)) + w * 0.5, y = Math.min(3.6 + h * 0.75, Math.max(1 + far * 0.22, 6.6 - h)); return { at: 5.2, quick: Math.max(8, l * 0.95), goal: 3, places: [[-330, y + 60, -330], [-150, y + 20, -120], [-l * 2.6 - 6, y + 2, far * 0.72], [0, y, far], [l * 2.4 + 6, y + 3, far * 1.5], [150, y + 46, 130], [300, y + 125, 300], [420, y + 200, 460]] }; },
   // One of hundreds of metres: broadside too, but so far off that it takes a fifth of what he sees, and slowly. (The nearer it is, the more it looks like a toy. `R`: how far from the middle of the world the station hangs; at a small one the ships that go round it are nearer to him.)
-  far: ({ w, h, l }, _, R, { near, sinks }) => { const far = farOff(h, Math.max(w, l), R) * near + w; return { at: 5.2, quick: 17, goal: 3, places: across(far, 10 - tall(w, h, l) * 0.9 - far * sinks, Math.max(l, h)) }; },
+  far: ({ w, h, l }, _, R, { near, sinks }) => { const far = farOff(h, l, R) * near + w; return { at: 5.2, quick: 17, goal: 3, places: across(far, 10 - Math.max(0, h - l) * 0.9 - far * sinks, Math.max(l, h)) }; },
   // Beside the one of them it goes `with`, at its pace, nearer to him and clear above it: what shows how large that one is.
-  along: (own, [w, h, l], R, { near, sinks }) => { const far = farOff(h, Math.max(w, l), R) * near; return { at: 5.2, quick: 17, goal: 3, places: across(far - 20 + (h > 12 ? Math.max(0, w - 12) : 0) * 1.2 - tall(w, h, l), Math.max(28, h > l ? 0 : Math.min(41, h * 2.8)) - tall(w, h, l) * 0.9 - far * sinks, Math.max(l, h), tall(w, h, l) * 6) }; },
+  along: (own, [w, h, l], R, { near, sinks }) => { const far = farOff(h, l, R) * near; return { at: 5.2, quick: 17, goal: 3, places: across(far - 20 + (h > 12 ? Math.max(0, w - 12) : 0) * 1.2 - Math.max(0, h - l), Math.max(28, h > l ? 0 : Math.min(41, h * 2.8)) - Math.max(0, h - l) * 0.9 - far * sinks, Math.max(l, h), Math.max(0, h - l) * 6) }; },
   // Small ones, together: from behind on his right, under his bow, and away to the left.
   under: () => ({ at: 2.6, quick: 26, goal: 3, places: [[300, 40, -330], [120, -2, -120], [26, -6, -16], [3, -5.5, 15], [-26, -3, 52], [-120, 16, 120], [-280, 60, 180], [-460, 120, 230]] }),
   // One that is quicker than he: past him on his right and on towards the station.

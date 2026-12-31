@@ -3,7 +3,7 @@ python naiun_found.py [great] [orca] [whale] [squid] [lantern]"""
 import found as F; from found import *
 np.seterr(all="ignore"); mix = lambda a, b, w: a * (1 - np.clip(w, 0, 1)[..., None]) + b * np.clip(w, 0, 1)[..., None]
 DEEP, WATER, MAUVE, LIGHT = (np.array(q) for q in ((.0035, .0060, .0105), (.016, .045, .072), (.110, .056, .120), (.10, .52, 1.0)))
-OUT = sys.argv[sys.argv.index("to") + 1] if "to" in sys.argv else HOME
+OUT = sys.argv[sys.argv.index("to") + 1] if "to" in sys.argv else FILES
 def sunk(sheet, grain=1.0):
     """The owner's pictures of it, darker: wet plates with growth and scratches, and less light, bluer."""
     c, m, f = sheet; n = c.shape[0]; y, x = np.mgrid[0:n, 0:n] / 2048 * grain; big = lambda s, o, q: noise(np.stack([x.ravel() * s, y.ravel() * s, np.zeros(n * n)], 1), 1, o, q).reshape(n, n); fine, cloud, line = big(170, 4, 3), big(24, 4, 5), np.clip(1 - np.abs(big(75, 3, 11) - .5) / .022, 0, 1)

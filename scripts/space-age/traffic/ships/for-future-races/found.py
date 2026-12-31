@@ -1,11 +1,11 @@
 """Ships put together out of those the game has already (public/space-age/fleet-ships, made from the owner's own models by ship-looks/fleet.py): taken apart, stretched, bent and joined into larger ones, painted anew, on one sheet.
 All in metres; x right, y ahead, z up. A piece is { near, far } of (places, normals, where on its picture, faces)."""
 import json, math, os, struct, sys, numpy as np
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 from PIL import Image; from scipy.ndimage import gaussian_filter, zoom
 from scipy.spatial import cKDTree
 import pack
-HOME = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../../../public/space-age/fleet-ships"); METRES = pack.METRES
+HOME = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../../../../public/space-age/fleet-ships"); FILES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "files"); METRES = pack.METRES
 unit = lambda v: np.asarray(v, float) / (np.linalg.norm(v, axis=-1, keepdims=True) + 1e-12)
 light_ = lambda c: np.where(c <= .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4)
 shown_ = lambda c: np.where(c <= .0031308, c * 12.92, 1.055 * np.clip(c, 1e-9, None) ** (1 / 2.4) - .055)
@@ -133,7 +133,7 @@ def faced(high, deep):
 
 def save(key, piece, sheet, metres, out, engines=(), tint=(1, .3, .1), lights=(), reach=12, folder=None, quality=84, **more):
     """Writes it: `sheet` is the three pictures, `piece` lies on them."""
-    folder = folder or HOME; big = max(np.abs(p[0]).max() for p in piece.values()) / METRES * 1.02; data = b""; table = {"long": metres / METRES, "big": float(big), "glow": 1.6, "bare": True, "smooth": True, "shut": True, "engines": [{"at": [round(x / METRES, 4), round(z / METRES, 4), round(-y / METRES, 4)], "r": round(r / METRES, 4), "tint": list(tint)} for x, y, z, r in engines], "lamps": [], "lights": [{"at": [round(x / METRES, 4), round(z / METRES, 4), round(-y / METRES, 4)], "r": round(r / METRES, 4), "tint": list(t)} for x, y, z, r, t in lights], **more, "parts": {}}
+    folder = folder or FILES; big = max(np.abs(p[0]).max() for p in piece.values()) / METRES * 1.02; data = b""; table = {"long": metres / METRES, "big": float(big), "glow": 1.6, "bare": True, "smooth": True, "shut": True, "engines": [{"at": [round(x / METRES, 4), round(z / METRES, 4), round(-y / METRES, 4)], "r": round(r / METRES, 4), "tint": list(tint)} for x, y, z, r in engines], "lamps": [], "lights": [{"at": [round(x / METRES, 4), round(z / METRES, 4), round(-y / METRES, 4)], "r": round(r / METRES, 4), "tint": list(t)} for x, y, z, r, t in lights], **more, "parts": {}}
     turn = lambda q: np.stack([q[:, 0], q[:, 2], -q[:, 1]], 1)
     near = piece["near"]; glow = sheet[1][..., 0]; H, W = glow.shape; mid = near[2][near[3]].mean(1); shine = glow[np.clip((mid[:, 1] * H).astype(int), 0, H - 1), np.clip((mid[:, 0] * W).astype(int), 0, W - 1)]; open_ = pack.shut_in(near[0], near[3], shine, near[0], near[1], reach); tree = cKDTree(near[0])
     for name, (v, n, uv, f) in piece.items():

@@ -30,7 +30,7 @@ def sheet_of(rows, W, H):
     for three, (x, y) in rows:
         for a, one in zip(out, three): h, w = one.shape[:2]; a[y:y + h, x:x + w] = one
     return out
-OUT = sys.argv[sys.argv.index("to") + 1] if "to" in sys.argv else HOME
+OUT = sys.argv[sys.argv.index("to") + 1] if "to" in sys.argv else FILES
 
 def hunter():
     f = read("grown"); v = max(np.abs(p[0][:, 1]).max() for p in f.values()) * 2; k = 52 / v; f = put(f, size=(k * .92, k, k * .95))

@@ -2,7 +2,7 @@
 python ordin_found.py [great] [rule] [bar] [cell] [unit]"""
 from found import *
 np.seterr(all="ignore"); mix = lambda a, b, w: a * (1 - np.clip(w, 0, 1)[..., None]) + b * np.clip(w, 0, 1)[..., None]
-OUT = sys.argv[sys.argv.index("to") + 1] if "to" in sys.argv else HOME
+OUT = sys.argv[sys.argv.index("to") + 1] if "to" in sys.argv else FILES
 def halved(n, seed, least, uneven=.12):
     """A picture cut in halves, and those in halves again, down to `least` points: how light each piece is, and how near to a seam every point lies."""
     dice = np.random.default_rng(seed); tone, seam = np.zeros((n, n), np.float32), np.zeros((n, n), np.float32); todo = [(0, 0, n, n)]

@@ -1,7 +1,7 @@
 """The Kessari's ships, put together out of the owner's own model of theirs (`sovereign`): a slim hull that hangs in rings made of its two bent arms. Dark bronze, brass, blue enamel, orange lamps, as they are on it.
 python kessari_found.py [great] ..."""
 import found as F; from found import *
-OUT = sys.argv[sys.argv.index("to") + 1] if "to" in sys.argv else HOME
+OUT = sys.argv[sys.argv.index("to") + 1] if "to" in sys.argv else FILES
 def pieces(cell=0):
     """Hull and right arm; `cell`: what is smaller than so many metres on the owner's model is left out."""
     p = read_built("sovereign"); p = {**p, "near": fewer(p["near"], cell)} if cell else p; arm = cut(p, lambda q: q[:, 0] > 21); return cut(p, lambda q: np.abs(q[:, 0]) < 23), {**arm, "near": fewer(arm["near"], cell * 2)} if cell else arm

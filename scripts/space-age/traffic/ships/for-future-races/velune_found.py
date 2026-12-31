@@ -3,7 +3,7 @@ python velune_found.py [great] [guard] [barge] [lamp] [moth]"""
 import found as F; from found import *
 np.seterr(all="ignore"); mix = lambda a, b, w: a * (1 - np.clip(w, 0, 1)[..., None]) + b * np.clip(w, 0, 1)[..., None]
 IVORY, LAVENDER, PLUM, SMOKE, LAMP = (np.array(q) for q in ((.74, .67, .55), (.40, .345, .53), (.060, .044, .085), (.55, .485, .465), (1., .50, .15)))
-OUT = sys.argv[sys.argv.index("to") + 1] if "to" in sys.argv else HOME
+OUT = sys.argv[sys.argv.index("to") + 1] if "to" in sys.argv else FILES
 def aged(sheet, grain=1.0):
     """The owner's pictures of its body in deeper colours: ivory that has aged, lavender, plum in what lies deep, with fine lines and stains."""
     c, m, f = sheet; n = c.shape[0]; y, x = np.mgrid[0:n, 0:n] / 2048 * grain; big = lambda s, o, q: noise(np.stack([x.ravel() * s, y.ravel() * s, np.zeros(n * n)], 1), 1, o, q).reshape(n, n)

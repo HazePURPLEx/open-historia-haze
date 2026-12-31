@@ -2,7 +2,7 @@
 python hurn_found.py [great] ..."""
 import found as F; from found import *
 np.seterr(all="ignore"); mix = lambda a, b, w: a * (1 - np.clip(w, 0, 1)[..., None]) + b * np.clip(w, 0, 1)[..., None]
-OUT = sys.argv[sys.argv.index("to") + 1] if "to" in sys.argv else HOME
+OUT = sys.argv[sys.argv.index("to") + 1] if "to" in sys.argv else FILES
 def burnt(sheet, fire=.55, grain=1.0):
     """The owner's pictures, blacker: iron with scale and rust upon it, and less of the fire, redder at its edge."""
     c, m, f = sheet; n = c.shape[0]; y, x = np.mgrid[0:n, 0:n] / 2048 * grain; big = lambda s, o, q: noise(np.stack([x.ravel() * s, y.ravel() * s, np.zeros(n * n)], 1), 1, o, q).reshape(n, n); fine, cloud = big(190, 4, 3), big(26, 4, 5); shine = np.clip((m[..., 0] - .5) * 2, 0, 1); much = c.mean(-1); k = np.clip(much / np.median(much[much > .01]), .15, 2.6)

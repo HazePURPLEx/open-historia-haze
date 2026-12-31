@@ -2,7 +2,7 @@
 python ouranth_found.py [great] ..."""
 import found as F; from found import *
 np.seterr(all="ignore"); mix = lambda a, b, w: a * (1 - np.clip(w, 0, 1)[..., None]) + b * np.clip(w, 0, 1)[..., None]
-OUT = sys.argv[sys.argv.index("to") + 1] if "to" in sys.argv else HOME
+OUT = sys.argv[sys.argv.index("to") + 1] if "to" in sys.argv else FILES
 def pearl(size):
     """The owner's model painted anew: porcelain, a little grey, with a breath of rose and blue; gold where his has it, but laid as a smith lays it: along the keen edges, as a thin line beside them, and on the strands and joints that lie deep inside."""
     import pack; p = read("seraph"); c, m, f = pictures("seraph", size); v, n, _, t = p["near"]; at = laid(p, size, pack.shut_in(v, t, np.zeros(len(t)), v, n, 12)[:, 0]); q, open_ = at[..., :3].reshape(-1, 3), at[..., 3]; big = lambda s, o, k: noise(q * s, 1, o, k).reshape(size, size); d = cKDTree(edges(p)).query(q, workers=-1)[0].reshape(size, size)
