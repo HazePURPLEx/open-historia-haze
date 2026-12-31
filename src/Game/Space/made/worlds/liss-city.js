@@ -4,6 +4,7 @@
 import { lineOf } from "../city.js";
 import { BOW, bow } from "../kitCanal.js";
 import { duskOf } from "../dusk.js";
+import { CITY } from "../wildlife/liss.js";
 import liss from "./liss.js";
 import { HOUSES, inside, VENUE_LIGHTS, VENUE_MARKS, VENUE_PLACES, VENUE_WAYS } from "../doings/liss/venues.js";
 
@@ -114,7 +115,7 @@ put("gateway", 0, HOUSE + 88); light(0, 6, HOUSE + 92, "#ffc888", 3.6); for (con
 beds();
 
 export default {
-  ...liss, towns: undefined, says: undefined, name: "The city of the Liss", kit: "liss", base: FOOT - 1, sea: { ...liss.sea, at: SEA, colour: "#1fa3a6", drink: [0.060, 0.010, 0.010] }, land: [{ shape: "rolling", high: 8, wide: 260 }], grows: [],
+  ...liss, towns: undefined, wildlife: CITY, says: undefined, name: "The city of the Liss", kit: "liss", base: FOOT - 1, sea: { ...liss.sea, at: SEA, colour: "#1fa3a6", drink: [0.060, 0.010, 0.010] }, land: [{ shape: "rolling", high: 8, wide: 260 }], grows: [],
   sky: { ...liss.sky, far: 8200, deep: 1500, top: "#1f69b8", rim: "#cfe3ea", light: { colour: "#fff0d8", strong: 4.9, from: [57, 188] }, suns: [{ from: [58, 190], colour: "#8fc4ff", wide: 0.034 }, { from: [54, 181], colour: "#a6ffc4", wide: 0.026 }], shade: ["#b9d6ee", "#aebfc2", 1.25], clouds: { many: 20 } },
   insides: { folder: "space-age/made/inside/liss/", bright: 1.6, units: insides, halls: [["arms", ...inside(HOUSES.arms)(0, 10)]], cars: ["car0", "car1"], rooms: "rooms" }, night, dusk: duskOf({ way: 14 }), lights: { all: lights, over: [-240, -1370, 265, 195] }, sheets: [{ at: -2, over: [-60, -1100, 60, 60] }, { at: SEA }],
   city: {

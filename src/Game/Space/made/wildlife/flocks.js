@@ -6,7 +6,7 @@ import { roundOf } from "./shoals.js";
 
 const TURN = Math.PI * 2, G = 9.8, turned = (a) => a - TURN * Math.round(a / TURN), SHY = 3.4;
 export const createFlock = (say, seed) => {
-  const { many, size = [0.85, 1.05], air, perches = [], sit = 0.6, stays = [14, 70], flies = [16, 46] } = say, way = roundOf(air.way), list = new Float32Array(many * EACH), h = (n, k) => hash(n, k, seed), taken = new Array(perches.length).fill(false), p = [0, 0];
+  const { many, size = [0.85, 1.05], air, perches = [], sit: often = 0.6, stays: calm = [14, 70], flies = [16, 46], dark = 0 } = say, sit = often && often + (1 - often) * dark * 0.8, stays = calm.map((v) => v * (1 + 2.5 * dark)), way = roundOf(air.way), list = new Float32Array(many * EACH), h = (n, k) => hash(n, k, seed), taken = new Array(perches.length).fill(false), p = [0, 0];
   const middle = air.way.reduce((sum, [x, z]) => [sum[0] + x / air.way.length, sum[1] + z / air.way.length], [0, 0]), reach = Math.max(...air.way.map(([x, z]) => Math.hypot(x - middle[0], z - middle[1])), ...perches.map(([x, , z]) => Math.hypot(x - middle[0], z - middle[1]))) + air.wide;
   let clock = 0, seen = null;
   const birds = Array.from({ length: many }, (_, n) => ({ n, luck: h(n, 1), size: mix(size[0], size[1], h(n, 2)), sits: false, on: -1, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, head: 0, lean: 0, nose: 0, fold: 0, beats: 0, go: h(n, 3), rate: 2.6, until: 0, alarm: 0, look: 0, looks: 0, lookAt: 0, up: 0, ox: (h(n, 4) - 0.5) * 2, oz: (h(n, 5) - 0.5) * 2, oy: h(n, 6), lag: h(n, 7) }));

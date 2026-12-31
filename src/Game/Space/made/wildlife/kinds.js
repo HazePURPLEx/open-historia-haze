@@ -4,7 +4,7 @@ export const FISH = {
   /** The hemmed runner: as long as a hand and a forearm, in shoals. A slate back with a line of gold light, turquoise hems. */
   runner: {
     body: { wide: 0.085, high: 0.075, front: 0.62 }, ribbons: [{ angle: 0.12, from: 0.14, to: 0.93, out: 0.15, back: 0.10, peak: 0.45 }, { angle: 0.35, from: 0.86, to: 1.0, out: 0.34, back: 0.95, tail: 1, waves: 0.8 }],
-    dyes: { back: "#1f4a5c", side: "#86b9bd", belly: "#f4efe2", line: "#f2c76a", skin: "#4fb9b6", edge: "#f3e3bd", glow: "#5ff0e0", clear: 0.42 }, far: [16, 95],
+    dyes: { back: "#1f4a5c", side: "#86b9bd", belly: "#f4efe2", line: "#f2c76a", skin: "#4fb9b6", edge: "#f3e3bd", glow: "#5ff0e0", clear: 0.42 }, far: [15, 190],
   },
   /** The veil: long as an arm, alone or in families of a few. Bars of coral on cream, four veils that trail far behind it. */
   veil: {
@@ -18,5 +18,5 @@ export const BELLS = {
 };
 export const BIRDS = {
   /** The twin wing: a sea bird as large as a gull, with four narrow wings and two long quills for a tail. Pearl white, petrol at the ends of its wings, a throat that turns from blue to green. */
-  twinwing: { dyes: { white: "#f6f1e6", back: "#7f9aa8", tip: "#123f4c", band: "#d9a441", neck: "#1f7fd0", neck2: "#2fd08a", beak: "#e08158", leg: "#c4694a", glow: "#ffffff" }, far: [26, 420] },
+  twinwing: { dyes: { white: "#f6f1e6", back: "#7f9aa8", tip: "#123f4c", band: "#d9a441", neck: "#2a78b8", neck2: "#2fae82", beak: "#c9694a", leg: "#6f5a52", glow: "#5ff0dc" }, far: [26, 420] },
 };
