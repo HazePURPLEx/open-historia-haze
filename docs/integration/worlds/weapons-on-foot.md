@@ -23,14 +23,18 @@ There is still one system. The weapons that were there, their numbers, prices an
 
 The owner: "the plan was to have dozens and dozens of weapons". So each of the 52 weapons (each look of `runtime/carriedArms.js`) has a row of its own in **`arms/sheets.js`**: its shot, its kick, its fire, what it does to walls and how it wounds. **What a row leaves out is as its kind has it** (`feel.js`), so a row can be empty and is filled one word at a time.
 
-**A new weapon:** its look in `ARM_LOOKS`, who carries it in `CARRIED_BY`, its shape (`models.js`), and a row in `SHEETS`, `{}` at first. For a sound of its own: a line in `SHOTS` (or `BEAMS`) of `scripts/space-age/sound/arms.py`, then `python arms.py <folder> shot-<name>`, the files into `public/audio/arms`, and `sound: "<name>"` in its row. `sheets.test.js` says what is missing.
+**A new weapon:** its look in `ARM_LOOKS`, who carries it in `CARRIED_BY`, its shape (`models.js`), and a row in `SHEETS`, `{}` at first. For a sound of its own: a line in `SHOTS` (or `BEAMS`) of `scripts/space-age/sound/arms.py`, then `python arms.py <the library> <folder> shot-<name>`, the files into `public/audio/arms`, and `sound: "<name>"` in its row. `sheets.test.js` says what is missing.
 
 **Harm, speed and reach are not in a row**, and a test keeps them out: they are those of the kind, as before. Whether weapons of one kind should differ in them is the owner's to say; he has been asked.
 
 ## Sound (31 December, evening)
 
-The owner: "they sound a bit cartooney atm and not like real weapons". The tones that slid down and the beeps are gone. The weapons and what they strike are now **147 files, 2.4 MB, in `public/audio/arms`**, made by `scripts/space-age/sound/arms.py`: the push of air of a real blast, the gas that tears after it, the crack of the ball, the weapon's own metal (slide, bolt, pump), and what the ground and the houses throw back. Each weapon has two or three of its own shot, never the same twice running. Farther off it is quieter, duller and later. **No recordings are in it.** If the owner brings real ones ("The Free Firearm Sound Library", CC0), they take the place of these files under the same names, with their credit in `CREDITS.txt`.
+The owner: "they sound a bit cartooney atm and not like real weapons". The tones that slid down and the beeps are gone. The weapons and what they strike are now **147 files, 2.4 MB, in `public/audio/arms`**, made by `scripts/space-age/sound/arms.py`.
 
+- **Shots and bursts are recordings of real guns.** The owner gave us "The Free Firearm Sound Library" (CC0, credited in `CREDITS.txt`): 22 guns, close by and from some way off. Which weapon has which gun is `SHOTS` in `arms.py`: the dark grey rifle an AR-15, the plain one an AK-47, the light grey one an SKS, the white long rifle a Tikka, the white and grey shotgun a Benelli Nova, the white and orange pistol a Walther. The weapons of other peoples have a real gun too, slower or faster, with something of their own over it. Coil rifles have a real crack with lightning in it; a rocket's burst is a shotgun and a rifle slowed to less than half.
+- **Not recordings:** beams, the laser sword, blades, the metal of a weapon that moves, and what a shot meets (stone, metal, glass, a body). The library has none of those.
+- The library itself (330 MB) is not in the repository. To make the files again one needs it: `python arms.py <the library> <folder> [names…]`.
+- Each weapon has two or three of its own shot, never the same twice running. Farther off it is quieter, duller and later.
 - Fetched when he takes a weapon in his hands: some 60 files that every weapon needs, and the few of that one.
 - **New: they obey Settings, "Sound effects" and its volume.** Until now sounds on foot ignored both.
 - Steps, wind, the alarm and the animals are as they were.

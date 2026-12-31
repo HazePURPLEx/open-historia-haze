@@ -1,5 +1,5 @@
 /*! Open Historia — what a fight on foot sounds like © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// The weapons and what they strike are heard from files (public/audio/arms, made by scripts/space-age/sound/arms.py): tones made on the spot sounded like a cartoon (the owner, 31 December 2026). Which shot belongs to which weapon: sheets.js `sound`.
+// The weapons and what they strike are heard from files (public/audio/arms, made by scripts/space-age/sound/arms.py, the shots from recordings of real guns): tones made on the spot sounded like a cartoon (the owner, 31 December 2026). Which shot belongs to which weapon: sheets.js `sound`.
 // What isn't a weapon (his steps, the wind, the alarm, the animals) is still made of noise and tones as it is heard.
 import { musicAddress } from "../../../runtime/ambientMusic.js";
 import { effectsVolume } from "../../../runtime/vaultSounds.js";

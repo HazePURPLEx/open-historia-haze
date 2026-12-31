@@ -1,4 +1,13 @@
 The sounds of the weapons on foot, Open Historia.
 
-Every file here is worked out from sums and noise by scripts/space-age/sound/arms.py.
-No recording, sample or melody of anybody else is in them.
+shot-*, burst-*: made from "The Free Firearm Sound Library" by Ben Jaszczak,
+Brian Nelson, Kevin Heras and Matthew Nanney, CC0 1.0 (public domain):
+recordings of real guns.
+https://opengameart.org/content/the-free-firearm-sound-library
+CC0: https://creativecommons.org/publicdomain/zero/1.0/
+Changes: single shots cut out, from close by and from some way off laid over
+each other, made even; for weapons of other peoples slower or faster, with
+sounds of our own over them.
+
+All others are worked out from sums and noise, with no recording in them.
+Both by scripts/space-age/sound/arms.py.

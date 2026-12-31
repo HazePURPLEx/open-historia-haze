@@ -1,13 +1,15 @@
-"""The sounds of the weapons on foot, made ahead as files: python arms.py <folder> [names…]  (numpy, scipy, ffmpeg)
+"""The sounds of the weapons on foot, made ahead as files: python arms.py <the library> <folder> [names…]  (numpy, scipy, ffmpeg)
 
 The owner, 31 December 2026: "they sound a bit cartooney atm and not like real weapons". What made them so were tones that slide
-down and beeps. A gun has none. What one hears of it is: the blast (one push of air of a thousandth of a second, and the gas that
-tears after it), the crack of the ball where that is faster than sound, the metal of the weapon itself, and above all the place:
-the ground a few thousandths later, the walls, and the street that rings after it. So each shot is put together here from just that.
-No recording of anybody's is in it. How the game plays them: src/Game/Space/arms/sounds.js."""
-import json, os, subprocess, sys
+down and beeps. He then gave us "The Free Firearm Sound Library", recordings of real guns that anybody may use for anything (CC0),
+and every weapon that shoots or bursts is made of those. What nobody can record (beams, a blade of light, lightning in a coil)
+and what a shot meets (stone, metal, glass, a body) is still put together here from noise, with no slides and no beeps.
+`<the library>`: the folder "Prepared SFX Library" as it comes. How the game plays them: src/Game/Space/arms/sounds.js."""
+import json, os, subprocess, sys, warnings
 import numpy as np
-from scipy.signal import fftconvolve
+from fractions import Fraction
+from scipy.io import wavfile
+from scipy.signal import fftconvolve, resample_poly
 from kit import SR, TAU, rng, n_of, t_of, noise, low, high, band, unit, sweep_noise
 
 def pad(x, n): return x[:n] if len(x) >= n else np.concatenate([x, np.zeros((n - len(x),) + x.shape[1:])])
@@ -69,27 +71,40 @@ def works(kind, seed, size=1.0):
     if kind == "claw": return [(0.08, clack(seed, 2.2 * size, 1)), (2.35, clack(seed + 1, 2.6 * size, 1.1)), (2.62, clack(seed + 2, 1.8 * size, 0.9) * 0.9)]
     return []
 
-# ---- A shot ----
-# `T`: how long its push lasts, in thousandths (a small case 0.4, a shotgun 1.6). `crack`: how much of the ball's own crack. `gas`: how long what tears after it goes on, in seconds. `low`: how much one feels it.
-# `bright`: how sharp it is; `ring`, `wide`: the place; `echo`: how loud that answers; `works`: how much of its own metal; `drive`: how far it is pushed. `arc`: lightning in it; `hiss`: gas or steam after it; `hollow`: [Hz, how much] a chamber that rings with it.
-BASE = dict(T=0.6, crack=0.6, gas=0.016, low=0.8, bright=1.0, ring=1.0, wide=1.0, echo=1.0, works=0.35, drive=2.2, size=1.0, moves="", arc=0.0, hiss=0.0, hollow=None, s=1.9)
-def shot(seed, **more):
-    p = {**BASE, **more}; s = p["s"]; n = n_of(s); r = rng(seed); T = p["T"] / 1000 * r.uniform(0.94, 1.06); src = np.zeros(n)
-    put(src, push(T), 0, 1.5); put(src, push(T * 1.7), T * 2.2, 0.45); put(src, push(T * 2.6), T * 5.5, -0.3)
-    # The gas tears: bright at first, then darker, and gone.
-    g = p["gas"] * r.uniform(0.92, 1.1); m = 0.34; t = t_of(m); cut = 900 + 11500 * p["bright"] * np.exp(-t / (g * 0.9)); put(src, sweep_noise(m, seed + 11, cut) * np.minimum(1, t / 0.00025) * (np.exp(-t / g) + 0.20 * np.exp(-t / (g * 4.5))), 0, 0.62)
-    # The ball's own crack: two sharp edges a quarter of a thousandth apart.
-    if p["crack"]: c = np.zeros(n_of(0.004)); k = n_of(0.00026); c[:k] = np.linspace(1, -1, k); put(src, high(c, 1500, 1), r.uniform(0.0004, 0.0012), 1.5 * p["crack"]); put(src, burst(0.03, seed + 13, 3500, 15000, 0.0035), 0, 0.5 * p["crack"])
-    # What one feels: a slow push, no note.
-    if p["low"]: put(src, low(push(0.0085 * (0.6 + p["T"] * 0.55)), 260, 2), 0, 1.25 * p["low"]); put(src, burst(0.4, seed + 17, 38, 170, 0.045 + 0.02 * p["T"], 0.002), 0, 0.55 * p["low"])
-    if p["arc"]: put(src, lightning(seed + 19, 0.10) * 1.0, 0, p["arc"])
-    if p["hollow"]: f, k = p["hollow"]; put(src, unit(band(noise(0.35, seed + 23), f * 0.90, f * 1.12)) * np.exp(-t_of(0.35) / 0.05), 0.0006, 0.4 * k)
-    dry = np.tanh(src * p["drive"]) / np.tanh(p["drive"]); dry = low(dry, 15500, 1)
-    wet = np.stack([fftconvolve(dry, street(int(p.get("where", 1)), p["wide"], p["ring"])[:, c])[:n] for c in range(2)], 1); out = np.stack([dry, dry], 1) * 0.95 + wet * 0.23 * p["echo"]
-    if p["hiss"]: q = burst(0.9, seed + 29, 1500, 9000, 0.22, 0.02); put(out, np.stack([q, np.roll(q, 60)], 1), 0.03, 0.10 * p["hiss"])
-    out = squash(out, 0.30, 3.2, back=0.07); peak = np.abs(out).max()
-    for at, x in works(p["moves"], seed + 31, p["size"]): put(out, np.stack([x * 0.95, x * 0.75], 1), at, 0.42 * p["works"] * peak)
-    return ends(level(out), 0.12)
+# ---- A shot: real guns ----
+# "The Free Firearm Sound Library" (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney; CC0): each gun from close by and from some way off, some shots of each. The library itself is not in the repository; `LIB` is where it lies.
+LIB = ""; NEAR = {"1911": "1911/A_42P", "1917": "1917/B_24P", "ak": "AK-47/C_28P", "ar": "AR-15/D_32P", "arisaka": "Arisaka/E_25P", "bersa": "Bersa/F_47P", "gustav": "Carl Gustav M45/G_31P", "daly": "CD/H_21P", "marlin": "Marlin 336/I_22P", "model12": "Model 12/K_22P", "1894": "Model 1894/L_23P", "mosin": "Mosin Nagant/M_21P", "mossberg": "Mossberg/N_30P", "nova": "Nova/O_21P", "ppsh": "PPSh/P_30P", "savage": "Savage 10 .300 Blackout/T_27P", "sks": "SKS/U_14P", "sw": "Smith & Wesson 642/V_27P", "tikka": "Tikka/W_29P", "walther": "Walther PPQ/X_39P"}
+FAR = {"1911": "1911/A_34P", "1917": "1917/B_16P", "ak": "AK-47/C_31P", "ar": "AR-15/D_24P", "arisaka": "Arisaka/E_18P", "bersa": "Bersa/F_41P", "gustav": "Carl Gustav M45/G_20P", "daly": "CD/H_16P", "marlin": "Marlin 336/I_17P", "model12": "Model 12/K_17P", "1894": "Model 1894/L_17P", "mosin": "Mosin Nagant/M_26P", "mossberg": "Mossberg/N_26P", "nova": "Nova/O_17P", "ppsh": "PPSh/P_16P", "savage": "Savage 10 .300 Blackout/T_17P", "sks": "SKS/U_19P", "sw": "Smith & Wesson 642/V_22P", "tikka": "Tikka/W_24P", "walther": "Walther PPQ/X_31P"}
+_takes = {}
+def takes(name):
+    """The single shots in one recording, each from its blast on: (rate, [stereo, …])."""
+    if name in _takes: return _takes[name]
+    rate, x = wavfile.read(os.path.join(LIB, name + ".wav")); x = x.astype(np.float64) / np.iinfo(x.dtype).max; m = np.abs(x).max(axis=1); h = rate // 200; e = m[:len(m) // h * h].reshape(-1, h).max(axis=1); out = []; last = -10 ** 9; hits = []
+    for i, v in enumerate(e):
+        if v > 0.35 * e.max() and i - last > 260: hits.append(i); last = i
+    for k, i in enumerate(hits):
+        # (From some way off the ball is heard before the blast: it begins with the blast.)
+        a = i * h; near = np.convolve(m[a:a + rate // 12] ** 2, np.ones(rate // 400), "same"); a += max(0, int(np.argmax(near > near.max() * 0.35)) - rate // 700); z = min(len(x), a + int(3.2 * rate), (hits[k + 1] * h - rate // 10) if k + 1 < len(hits) else len(x)); y = x[a:z].copy(); n = rate // 1500; y[:n] *= np.linspace(0, 1, n)[:, None]; out.append(y / np.abs(y).max())
+    _takes[name] = (rate, out); return _takes[name]
+def gun(name, n, pitch=1.0, far=0.55):
+    """One real shot, close by, and under it the same gun from some way off: that is where the land is heard."""
+    def one(which, k): rate, all_ = takes(which); q = Fraction(SR / (rate * pitch)).limit_denominator(640); return resample_poly(all_[k % len(all_)], q.numerator, q.denominator, axis=0)
+    a, b = one(NEAR[name], n), one(FAR[name], n + n // 2); out = np.zeros((max(len(a), len(b)), 2)); out[:len(a)] += a; b = b * far; out[:len(b)] += b; return out
+# `gun`: which; `pitch`: under 1 larger and slower; `far`: how much of the land; `street`: how much of a street of stone; `low`: how much one feels it; `works`, `moves`, `size`: its own metal; `long`: seconds.
+# What no gun of ours has: `arc`: lightning in it; `hiss`: gas or steam after it; `hollow`: [Hz, how much] a chamber that rings with it.
+BASE = dict(gun="ar", pitch=1.0, far=0.55, street=0.16, low=0.3, works=0.3, size=1.0, moves="", arc=0.0, hiss=0.0, hollow=None, long=1.6)
+def shot(seed, n, **more):
+    p = {**BASE, **more}; N = n_of(p["long"]); out = pad(gun(p["gun"], n, p["pitch"], p["far"]), N); mid = out[:n_of(0.12)].mean(axis=1); mid = mid * np.linspace(1, 0, len(mid)); add = np.zeros(N)
+    if p["low"]: put(add, low(push(0.010 / p["pitch"]), 200, 2), 0.0008, 0.9 * p["low"]); put(add, burst(0.35, seed + 17, 38, 150, 0.05 / p["pitch"], 0.002), 0, 0.5 * p["low"])
+    if p["arc"]: put(add, lightning(seed + 19, 0.12), 0.001, 0.6 * p["arc"])
+    if p["hollow"]: f, k = p["hollow"]; put(add, unit(band(noise(0.35, seed + 23), f * 0.90, f * 1.12)) * np.exp(-t_of(0.35) / 0.05), 0.0006, 0.3 * k)
+    if p["hiss"]: put(add, burst(0.9, seed + 29, 1500, 9000, 0.22, 0.02), 0.03, 0.10 * p["hiss"])
+    out = out + add[:, None]; place = street(1, 1.0, 1.0); src = mid + add[:len(mid)]; wet = np.stack([fftconvolve(src, place[:, c])[:N] if len(src) + len(place) > N else pad(fftconvolve(src, place[:, c]), N) for c in range(2)], 1); out = np.tanh((out + wet * p["street"]) * 1.7)
+    out = squash(low(high(out, 32), 17000, 1), 0.22, 4.0, back=0.09)
+    # (Each is as loud to the ear as the others, whatever gun it comes from: measured over its first quarter of a second.)
+    out = level(out); near = np.sqrt((out[:n_of(0.25)] ** 2).mean()); out = np.tanh(out * float(np.clip(0.20 / near, 0.6, 2.4)) * 1.1) * 0.9; peak = np.abs(out).max()
+    for at, x in works(p["moves"], seed + 31, p["size"]): put(out, np.stack([x * 0.95, x * 0.75], 1), at, 0.36 * p["works"] * peak)
+    return ends(level(out), 0.25)
 def lightning(seed, s=0.10, density=2600):
     """Something that jumps: hundreds of tiny snaps, thick at first."""
     r = rng(seed); n = n_of(s); t = t_of(s); x = (r.random(n) < density / SR * np.exp(-t / (s * 0.28))) * r.normal(0, 1, n); return np.tanh((high(x, 1400) * 2.4 + band(x, 300, 1800) * 2.0) * 3) * np.exp(-t / (s * 0.42))
@@ -154,38 +169,38 @@ def clang(seed): s = 1.1; x = rings(s, seed, 30, 900, 9000, 0.6, 0.3) * 0.7 + bu
 
 # ---- What bursts ----
 def bang(seed, s=3.4, big=1.0):
-    n = n_of(s); src = np.zeros(n); r = rng(seed); put(src, push(0.0035 * big), 0, 1.5); put(src, push(0.010 * big), 0.004, 1.1); t = t_of(1.4); put(src, sweep_noise(1.4, seed + 1, 160 + 9000 * np.exp(-t / (0.035 * big))) * np.minimum(1, t / 0.0006) * (np.exp(-t / (0.045 * big)) + 0.32 * np.exp(-t / (0.26 * big))), 0, 0.95); put(src, burst(1.6, seed + 2, 24, 120, 0.22 * big, 0.004), 0, 1.0)
-    dry = np.tanh(src * 2.6); wet_ = np.stack([fftconvolve(dry, street(5, 1.5, 1.35)[:, c])[:n] for c in range(2)], 1); out = np.stack([dry, dry], 1) * 0.8 + wet_ * 0.95; rain = grains(s, seed + 3, 220, 300, 4200, 0.55, 0.5, (0.002, 0.010)); out += np.stack([rain, np.roll(rain, 400)], 1) * 0.10; return ends(level(squash(out, 0.18, 5, back=0.25)), 0.4)
+    """(Under it a real shotgun and a real rifle, slowed down to less than half.)"""
+    n = n_of(s); r = rng(seed); src = gun("daly", seed // 10, 0.40, 0.8)[:, 0] * 0.9; src = pad(src, n) + pad(gun("mosin", seed // 10, 0.52, 1.0)[:, 1], n) * 0.6; put(src, push(0.0035 * big), 0, 1.5); put(src, push(0.010 * big), 0.004, 1.1); t = t_of(1.4); put(src, sweep_noise(1.4, seed + 1, 160 + 9000 * np.exp(-t / (0.035 * big))) * np.minimum(1, t / 0.0006) * (np.exp(-t / (0.045 * big)) + 0.32 * np.exp(-t / (0.26 * big))), 0, 0.95); put(src, burst(1.6, seed + 2, 24, 120, 0.22 * big, 0.004), 0, 1.0)
+    dry = np.tanh(src * 2.6); wet_ = np.stack([fftconvolve(dry, street(5, 1.5, 1.35)[:, c])[:n] for c in range(2)], 1); out = np.stack([dry, dry], 1) * 0.8 + wet_ * 0.95; rain = grains(s, seed + 3, 220, 300, 4200, 0.55, 0.5, (0.002, 0.010)); out = high(out, 26, 3) + np.stack([rain, np.roll(rain, 400)], 1) * 0.10; return ends(level(squash(out, 0.18, 5, back=0.25)), 0.4)
 def doom(seed):
     """A great deal of air: the first push goes on for a tenth of a second, and then the whole sky rolls."""
-    s = 11.0; n = n_of(s); t = t_of(s); src = np.zeros(n); put(src, push(0.004), 0, 1.4); put(src, push(0.030), 0.006, 1.6); put(src, push(0.090), 0.05, 1.0); put(src, sweep_noise(3.0, seed, 110 + 7000 * np.exp(-t_of(3.0) / 0.09)) * (np.exp(-t_of(3.0) / 0.13) + 0.5 * np.exp(-t_of(3.0) / 0.8)), 0, 1.0); dry = np.tanh(src * 2.8); out = np.zeros((n, 2))
+    s = 11.0; n = n_of(s); t = t_of(s); src = pad(gun("daly", 1, 0.20, 1.0)[:, 0], n) * 1.1 + pad(gun("mosin", 1, 0.30, 1.0)[:, 1], n) * 0.7; put(src, push(0.004), 0, 1.4); put(src, push(0.030), 0.006, 1.6); put(src, push(0.090), 0.05, 1.0); put(src, sweep_noise(3.0, seed, 110 + 7000 * np.exp(-t_of(3.0) / 0.09)) * (np.exp(-t_of(3.0) / 0.13) + 0.5 * np.exp(-t_of(3.0) / 0.8)), 0, 1.0); dry = np.tanh(src * 2.8); out = np.zeros((n, 2))
     for c in range(2):
         slow = 0.62 + 0.38 * np.clip(low(noise(s, seed + 20 + c), 1.6) * 42, -1, 1); roar = (unit(band(noise(s, seed + 2 + c), 22, 95)) * 1.0 + unit(band(noise(s, seed + 4 + c), 95, 330)) * 0.60 * np.exp(-t / 4.5) + unit(band(noise(s, seed + 6 + c), 330, 1500)) * 0.20 * np.exp(-t / 2.4)) * slow; swell = np.clip(t / 0.35, 0, 1) * np.exp(-np.clip(t - 1.2, 0, None) / 3.1); out[:, c] = dry * 0.85 + fftconvolve(dry, street(5, 2.4, 2.2)[:, c])[:n] * 0.8 + roar * swell * 0.62
-    rubble = grains(s, seed + 9, 420, 160, 2600, 1.5, 0.7, (0.003, 0.018)); out += np.stack([rubble, np.roll(rubble, 900)], 1) * 0.12; return ends(level(squash(np.tanh(out * 0.9), 0.22, 4, back=0.5)), 1.5)
+    rubble = grains(s, seed + 9, 420, 160, 2600, 1.5, 0.7, (0.003, 0.018)); out = high(out, 24, 3) + np.stack([rubble, np.roll(rubble, 900)], 1) * 0.12; return ends(level(squash(np.tanh(out * 0.9), 0.22, 4, back=0.5)), 1.5)
 def rocket(seed, size=1.0):
-    s = 2.6; n = n_of(s); src = np.zeros(n); t = t_of(2.2); put(src, push(0.0028 * size), 0, 1.5); put(src, push(0.009 * size), 0.002, 0.9); put(src, sweep_noise(2.2, seed, 500 + 5200 * np.exp(-t / 0.5)) * np.clip(t / 0.010, 0, 1) * (np.exp(-t / 0.42) + 0.5 * np.exp(-t / 0.05)) * (1 + 0.25 * unit(low(noise(2.2, seed + 1), 40))), 0.004, 0.75); put(src, burst(0.6, seed + 2, 34, 160, 0.10, 0.002), 0, 0.9)
+    s = 2.6; n = n_of(s); src = pad(gun("model12", seed % 2, 0.60 / size ** 0.5, 0.7)[:, 0], n); t = t_of(2.2); put(src, push(0.0028 * size), 0, 1.5); put(src, push(0.009 * size), 0.002, 0.9); put(src, sweep_noise(2.2, seed, 500 + 5200 * np.exp(-t / 0.5)) * np.clip(t / 0.010, 0, 1) * (np.exp(-t / 0.42) + 0.5 * np.exp(-t / 0.05)) * (1 + 0.25 * unit(low(noise(2.2, seed + 1), 40))), 0.004, 0.75); put(src, burst(0.6, seed + 2, 34, 160, 0.10, 0.002), 0, 0.9)
     dry = np.tanh(src * 2.2); out = np.stack([dry * 0.9 + fftconvolve(dry, street(1, 1.1, 1.1)[:, c])[:n] * 0.8 for c in range(2)], 1); out = squash(out, 0.2, 4); peak = np.abs(out).max()
     for at, x in works("tube" if size <= 1 else "claw", seed + 5): put(out, np.stack([x, x * 0.8], 1), at, 0.30 * peak)
     return ends(level(out), 0.2)
 def winds(seed, s=0.30): t = t_of(s); u = t / s; x = torch(seed, s, 140 + 900 * u ** 2, 0.8, 0.8) * u ** 1.4 + unit(band(noise(s, seed + 1), 2500, 9000)) * u ** 3 * 0.5; return placed(x, 2, 0.1)
 
 # ---- What the weapons are ----
-P = dict(moves="slide", works=0.55); G = dict(T=1.6, crack=0.15, gas=0.030, low=1.25, bright=0.72, drive=2.6, moves="pump", works=0.8, size=1.1, s=2.3)
-R = dict(T=0.55, crack=1.0, gas=0.013, low=0.75, moves="bolt", works=0.4, s=1.7); L = dict(T=1.25, crack=1.25, gas=0.026, low=1.25, drive=3.0, echo=1.3, ring=1.15, moves="hand", works=0.55, s=2.5)
-C = dict(T=0.8, crack=1.5, gas=0.012, low=1.0, bright=1.25, arc=0.9, echo=1.25, drive=2.6, s=2.2)
-# One for each weapon there is, by its look; "" is our own make of that kind. (What each is made of and who carries it: runtime/carriedArms.js.)
+P = dict(moves="slide", works=0.4, long=1.4); G = dict(moves="pump", works=0.45, size=1.1, low=0.5, long=1.9)
+R = dict(moves="bolt", works=0.28, long=1.3); L = dict(moves="hand", works=0.45, low=0.55, far=0.8, street=0.22, long=2.4); C = dict(arc=0.8, low=0.5, far=0.7, street=0.22, long=1.9)
+# One for each weapon there is, by its look; "" is our own make of that kind. (What each is made of and who carries it: runtime/carriedArms.js.) Those that people make are one real gun each; the others are a real gun too, larger or smaller, and something of their own.
 SHOTS = {
-    "pistol": P | dict(T=0.62), "calibrator": P | dict(T=0.55, bright=1.15, crack=0.8, works=0.45), "hazard": P | dict(T=0.75, bright=0.8, works=0.95, size=1.25, gas=0.021), "abyss": P | dict(T=1.15, low=1.3, crack=0.3, bright=0.62, gas=0.034, hollow=(170, 0.9), works=0.3, size=1.7),
-    "shotgun": G, "compact": G | dict(T=1.45, bright=0.85, size=0.95), "field": G | dict(T=1.8, gas=0.036, works=1.0, size=1.25), "forge": G | dict(T=2.3, low=1.6, bright=0.55, gas=0.050, hollow=(120, 1.0), size=1.8),
-    "rifle": R, "patrol": R | dict(T=0.50, bright=1.05), "warden": R | dict(T=0.62, low=0.9, gas=0.015), "reef": R | dict(T=0.40, crack=0.7, bright=0.9, low=0.55, hiss=0.7, works=0.15, hollow=(520, 0.5)), "bellows": R | dict(T=0.95, bright=0.6, low=1.2, gas=0.028, hollow=(150, 0.9), works=0.5, size=1.7), "lintel": R | dict(T=0.8, low=1.1, works=0.85, size=1.6, bright=0.85), "broker": R | dict(T=0.48, works=0.7, size=0.8, bright=1.1), "salvage": R | dict(T=0.7, works=1.1, size=1.3, bright=0.8, gas=0.020), "moon": R | dict(T=0.6, bright=0.85, arc=0.35, hollow=(310, 0.6), works=0.2),
-    "long": L, "longreach": L | dict(T=1.15, bright=1.05), "willow": L | dict(T=1.0, bright=0.8, works=0.35, hollow=(230, 0.4)), "rose": L | dict(T=1.1, arc=0.3, bright=1.1, works=0.3),
-    "coil": C, "railgun": C | dict(T=0.9, low=1.2), "quantum": C | dict(T=0.6, arc=1.2, hiss=0.5), "undertow": C | dict(T=1.0, bright=0.8, low=1.35, hollow=(95, 0.9)), "current": C | dict(T=0.55, arc=0.6, hiss=0.6, bright=0.95), "slab": C | dict(T=1.2, arc=0.5, low=1.5, bright=0.85), "wheel": C | dict(T=0.7, arc=0.8, bright=1.1), "ash": C | dict(T=0.85, arc=1.1, bright=0.95, low=1.15),
+    "pistol": P | dict(gun="bersa"), "calibrator": P | dict(gun="walther"), "hazard": P | dict(gun="1911", works=0.8, size=1.25), "abyss": P | dict(gun="sw", pitch=0.70, low=0.7, hollow=(170, 0.8), size=1.7),
+    "shotgun": G | dict(gun="mossberg"), "compact": G | dict(gun="nova", size=0.95), "field": G | dict(gun="model12", works=0.6, size=1.25), "forge": G | dict(gun="daly", pitch=0.66, low=0.9, hollow=(120, 0.9), size=1.8),
+    "rifle": R | dict(gun="ak"), "patrol": R | dict(gun="ar"), "warden": R | dict(gun="sks"), "reef": R | dict(gun="ppsh", pitch=1.12, low=0.15, works=0.12, hiss=0.7, hollow=(520, 0.4)), "bellows": R | dict(gun="ak", pitch=0.70, low=0.7, hollow=(150, 0.8), size=1.7), "lintel": R | dict(gun="savage", pitch=0.85, low=0.5, works=0.6, size=1.6), "broker": R | dict(gun="gustav", works=0.5, size=0.8), "salvage": R | dict(gun="ppsh", pitch=0.84, low=0.4, works=0.8, size=1.3), "moon": R | dict(gun="ar", pitch=0.86, arc=0.35, hollow=(310, 0.5), works=0.15),
+    "long": L | dict(gun="mosin"), "longreach": L | dict(gun="tikka"), "willow": L | dict(gun="arisaka", works=0.3), "rose": L | dict(gun="1917", arc=0.3, works=0.25),
+    "coil": C | dict(gun="marlin"), "railgun": C | dict(gun="1917", pitch=0.88), "quantum": C | dict(gun="savage", pitch=1.15, arc=1.1, hiss=0.5), "undertow": C | dict(gun="mosin", pitch=0.62, low=0.9, hollow=(95, 0.8)), "current": C | dict(gun="1894", pitch=1.2, arc=0.5, hiss=0.6, low=0.3), "slab": C | dict(gun="arisaka", pitch=0.60, arc=0.5, low=1.0), "wheel": C | dict(gun="1894", arc=0.7), "ash": C | dict(gun="tikka", pitch=0.80, arc=1.0, low=0.6),
 }
 BEAMS = {"beam": (110, 0.5, 0.7, 0), "pulse": (120, 0.45, 0.7, 0), "storm": (92, 1.3, 0.8, 0), "crucible": (64, 0.9, 1.3, 0), "tempest": (100, 1.6, 0.6, 0), "tide": (74, 0.15, 0.9, 0), "furnace": (55, 0.8, 1.5, 0), "lantern": (138, 0.25, 0.5, 0), "wing": (156, 0.2, 0.55, 0)}
 MANY = {"rifle": 3, "patrol": 3, "warden": 3, "reef": 3, "bellows": 3, "lintel": 3, "broker": 3, "salvage": 3, "moon": 3}
 def everything():
     for k, (name, p) in enumerate(SHOTS.items()):
-        for n in range(MANY.get(name, 2)): yield f"shot-{name}-{n + 1}", lambda p=p, s=1000 + k * 40 + n: shot(s, **p), 88
+        for n in range(MANY.get(name, 2)): yield f"shot-{name}-{n + 1}", lambda p=p, s=1000 + k * 40 + n, n=n: shot(s, n, **p), 96
     for k, (name, (buzz, rough, air, whine)) in enumerate(BEAMS.items()): yield f"beam-{name}", lambda a=(buzz, rough, air, whine), s=5000 + k * 20: level(np.tanh(around(lambda q: torch(s, q, *a), 3.0) * 1.3), 0.6), 80
     yield "beam-lit", lambda: level(lit(5300, True) + 0, 0.8), 72; yield "beam-out", lambda: level(lit(5310, False), 0.6), 64
     for n in range(2): yield f"shot-launcher-{n + 1}", lambda s=5400 + n: rocket(s), 88
@@ -200,7 +215,7 @@ def everything():
     for name, x in [("mag-out", lambda: clack(7500, 1.3, 0.6) * 0.8 + pad(slides(7501, 0.12), n_of(0.16))), ("mag-in", lambda: clack(7510, 1.7, 1.0)), ("bolt", lambda: clack(7520, 1.2, 1.1)), ("shell", lambda: clack(7530, 0.9, 0.7))]: yield name, lambda x=x: ends(level(placed(x(), 2, 0.12, 0.35), 0.6)), 72
 
 if __name__ == "__main__":
-    out = sys.argv[1]; only = sys.argv[2:]; os.makedirs(out, exist_ok=True); said = {}
+    LIB, out = sys.argv[1:3]; only = sys.argv[3:]; warnings.simplefilter("ignore"); os.makedirs(out, exist_ok=True); said = {}
     for name, work, rate in everything():
         if only and not any(name.startswith(q) for q in only): continue
         x = work(); assert np.isfinite(x).all(), name; pcm = (np.clip(x, -1, 1) * 32767).astype("<i2").tobytes()
