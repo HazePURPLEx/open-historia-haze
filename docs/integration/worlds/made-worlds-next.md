@@ -83,7 +83,7 @@ At maximum, 1920 x 1080, each at the heaviest of the places one goes to there. "
 
 ## Done: a clock in the cities
 
-The light goes with the time of day in the city, on all islands and on the crossing (see "The time of day" in made-worlds.md). Counted in the city with 500 people at 1920 x 1080: usually as before; while shadows are thrown anew, five pictures out of some twenty-five are up to 8 % heavier (it was one picture, 28 % heavier). Played through half a day in the built page: no programme, shape or picture is made on the way. Not measured on a real graphics card.
+The light goes with the time of day in the city, on all islands and on the crossing (see "The time of day" in made-worlds.md). Counted in the city with 500 people at 1920 x 1080: usually as before, on average 0.8 % more; while shadows are thrown anew, five pictures out of some twenty-five are up to 8 % heavier (it was one picture, 28 % heavier), and every three seconds six pictures are up to 17 % heavier, for the six sides of what glass and water mirror, as also while walking. Played through half a day in the built page: no programme, shape or picture is made on the way. Not measured on a real graphics card.
 
 Left: worlds whose sky holds real bodies (they need the true turning of that body), the dusk street's page, whose light is worked out for one hour, and the pages of the planet and of Ismere, which still ask for day, dusk or night. Opening hours, keepers and the crowd belong to the city's life (city-life.md).
 
