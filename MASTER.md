@@ -59,7 +59,7 @@ The rules for all code are in [AGENTS.md](https://github.com/HazePURPLEx/open-hi
 - **Peoples who travel in space are to have colonies of their own** and be seen at work in their regions. How is still open.
 
 **Earth**
-- One lands by choosing a space port from a list. Nobody flies down over the ground, and big cities aren't drawn, with one exception since 31 December: **London is being rebuilt on the Fate Engine for the opening scene.** The old London (`worlds/london`, pull request 52) stays out.
+- One lands by choosing a space port from a list. Nobody flies down over the ground, and big cities aren't drawn. **London and the opening scene are banked for the future and not being built** (31 December): story, words, pictures and what exists are in `docs/design/opening-scene/` (pull request 413). The game starts on 1 January 2016 as before. The old London (`worlds/london`, pull request 52) stays out.
 
 **Passed on by the main team, decided 28 and 29 December**
 - **New space features work by the game itself.** The AI is for talking to people and for big story moments.
@@ -153,6 +153,7 @@ Newest on top: date, from whom, to whom, what you need, in at most three lines. 
 
 ## 6. What changed
 **31 December**
+- 21:45 · The opening scene in London is banked by the owner's decision: nothing more is built. Its story, script, nine target pictures, branches and what was refused are saved in `docs/design/opening-scene/`, documents only (413, waits to be joined).
 - 21:37 · Version 0.0.67 sent, with the owner's yes: before a new life begins one chooses face, hair and name on a screen of its own, "Who are you?" (411). A man for now.
 - 21:05 · "Who are you?": New Game for one person ends on a screen where the player chooses his face, hair and name, and the full Editor opens from there (411), look approved by the owner. Waits to be joined into `try/editor`. The chosen man is one of the Editor's people under his name; the London scene takes him from there. `claude/project-thread-1j64tq`.
 - 21:06 · Version 0.0.66 is out, with the owner's yes: fifty cards for a life without AI, small things that happen to you, each with choices (407). The owner's ship designs for the Hurn and three Liss peoples are saved in `docs/design/races/ships/`, documents only (408).
