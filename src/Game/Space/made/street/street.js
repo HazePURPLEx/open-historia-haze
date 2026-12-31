@@ -15,15 +15,15 @@ vec3 seen(vec3 r,float rough){if(probed<.5)return skyAt(vec3(r.x,abs(r.y),r.z))*
 `;
 const FRAGMENT = `${HEAD}
 // (Glass towers: dark panes in thin frames, floors, and rooms behind them, a few lit from their ceiling, each a little otherwise. Far off a window is one even tone.)
-vec3 panes(vec3 n,vec3 look){vec2 p=vOn/vec2(.86,2.7),w=fwidth(p),f=fract(p),id=floor(p);vec2 room=floor(vec2(p.x/2.,p.y));float a=hash_(room+floor(vDye.r*90.)),b=hash_(id+3.7),fl=hash_(vec2(room.y,7.)),far_=smoothstep(.6,2.2,max(w.x,w.y)),lit=step(.86-.16*step(.7,fl),a)*step(.25,b)*(.4+.6*b);lit=mix(lit,.09,far_);
+vec3 panes(vec3 n,vec3 look){vec2 p=vOn/vec2(.95,1.6),w=fwidth(p),f=fract(p),id=floor(p);vec2 room=floor(vec2(p.x/2.,p.y));float a=hash_(room+floor(vDye.r*90.)),b=hash_(id+3.7),fl=hash_(vec2(room.y,7.)),far_=smoothstep(.6,2.2,max(w.x,w.y)),lit=step(.78-.14*step(.7,fl),a)*step(.45,b)*(.4+.6*b);lit=mix(lit,.10,far_);
 float edge=min(min(f.x,1.-f.x)/max(w.x*1.2,.05),1.)*min(1.,min(f.y,1.-f.y)/max(w.y*1.5,.09)),F=.10+.60*pow(1.-abs(dot(n,look)),4.);vec3 r=reflect(look,n);float up=clamp(abs(r.y)+vOn.y*.0025,0.,1.);vec3 sky_=mix(vec3(.15,.19,.30),vec3(.03,.075,.16),smoothstep(0.,.6,up));
 vec3 warm_=mix(vec3(1.,.52,.18),vec3(1.,.70,.36),b)*lit*(.25+1.*smoothstep(.1,.9,f.y))*step(.22,f.y)*step(f.y,.80);vec3 c=vec3(.004,.028,.046)*(.7+.6*b)+warm_*.80+sky_*(F+.18*b);return mix(c,vec3(.05,.09,.12)+sky_*.25,(1.-edge)*(1.-far_)*.75);}
 void main(){if(vAt.y<over_)discard;vec3 look=normalize(vAt-eye),n=normalize(vWay);float kind=floor(vKind+.5),off=length(vAt-eye);if(dot(n,look)>0.)n=-n;vec3 c=vLight;float rough=max(vDye.a,min(1.,length(fwidth(normalize(vWay)))*2.2)),nv=clamp(-dot(n,look),0.,1.),fr=pow(1.-nv,5.);
 vec4 fine=texture2D(grain,vAt.xz*.9+vAt.y*vec2(.61,.37)),small=texture2D(grain,vAt.zy*3.1+vAt.x*.7);float near_=smoothstep(14.,2.,off);
-if(kind==2.){c*=1.;}
-else if(kind==1.||kind==8.){vec3 F0=kind==1.?vec3(1.,.66,.26):vDye.rgb;vec3 m=normalize(n+(vec3(fine.b,small.g,fine.a)-.5)*.035*near_);vec3 q=seen(reflect(look,m),rough*.8);c=vLight*(kind==1.?1.:.55)+(q*1.15+vec3(.035,.028,.022))*(F0+(1.-F0)*fr*.6);}
+if(kind==2.){if(vLight.r>vLight.b*1.3)c*=mix(vec3(.85,.52,.24),vec3(1.05,1.02,.95),nv*nv);}
+else if(kind==1.||kind==8.){vec3 F0=kind==1.?vec3(1.25,.80,.29):vDye.rgb;vec3 m=normalize(n+(vec3(fine.b,small.g,fine.a)-.5)*.035*near_);vec3 q=seen(reflect(look,m),rough*.8);c=vLight*(kind==1.?1.:.55)+(q*1.15+vec3(.035,.028,.022))*(F0+(1.-F0)*fr*.6);}
 else if(kind==5.)c=panes(n,look)+vLight;
-else if(kind==3.){float l=lum(vLight);c=vDye.rgb*.03+vLight*(.92+.30*fine.r)*(1.+.25*(small.r-.5));c+=seen(reflect(look,n),.45)*(.035+.35*fr)*smoothstep(.0,.10,l);}
+else if(kind==3.){float l=lum(vLight);vec2 q=vec2(vOn.x-1.,vOn.y),wq=fwidth(q);float side_=abs(sin((q.y-abs(q.x)*1.1)*34.)),fine_=smoothstep(.030,.006,max(wq.x,wq.y)),vein_=(1.-smoothstep(.0,.22,side_))*.22+(1.-smoothstep(.008,.02,abs(q.x)))*.5;c=vDye.rgb*.06+vLight*1.45*(1.+vein_*fine_)*(.92+.30*fine.r)*(1.+.25*(small.r-.5));c+=seen(reflect(look,normalize(n+(vec3(small.g,fine.r,small.b)-.5)*.35*near_)),.6)*(.03+.22*fr)*smoothstep(.0,.10,l);}
 else{vec3 m=normalize(n+(vec3(fine.b,small.g,fine.a)-.5)*.045*near_);float open_=smoothstep(.0,.22,lum(vLight/max(vDye.rgb,vec3(.03))));c*=1.+.10*(fine.r-.5)+.07*(small.g-.5)*near_;if(kind==9.){vec4 a=texture2D(grain,vec2(vAt.x*.013+vAt.z*.011,vAt.y*.004)),b=texture2D(grain,vAt.xy*.05);c*=.55+.6*a.r+.4*b.g;}else c+=seen(reflect(look,m),rough)*(.04+(1.-rough)*.75*fr)*open_;}
 gl_FragColor=vec4(shown(hazed(c,vAt)),1.);
 #include <colorspace_fragment>
@@ -36,9 +36,9 @@ const CLEAR = `${HEAD}void main(){if(vAt.y<over_)discard;vec3 look=normalize(vAt
 const FLOOR = `${HEAD}uniform sampler2D ground,mirror;uniform vec4 lies;uniform vec2 dots_;vec3 open_(vec3 c){return c/max(1.-.4*max(c.r,max(c.g,c.b)),.02);}
 void main(){if(over_>-9e3)discard;vec3 look=vAt-eye;float off=length(look);look/=off;vec2 g=vec2(vAt.x+.3,-vAt.z)/vec2(1.56,.78),w=fwidth(g);g.x+=.5*mod(floor(g.y),2.)+.12*hash_(vec2(floor(g.y),2.));vec2 id=floor(g),f=fract(g),j=min(f,1.-f)*vec2(1.56,.78);float a=hash_(id),b=hash_(id+9.1),px=max(w.x*1.56,w.y*.78),seam=1.-smoothstep(.003,.008+px,min(j.x,j.y)),near_=smoothstep(.40,.04,px),bevel=smoothstep(.022,.0,min(j.x,j.y))*near_;
 vec4 vein=texture2D(grain,vAt.xz*.23+a*7.),fine=texture2D(grain,vAt.xz*1.7+b*5.),wide_=texture2D(grain,vAt.xz*.045);vec3 l=texture2D(ground,vec2((vAt.x-lies.x)/(lies.y-lies.x),(-vAt.z-lies.z)/(lies.w-lies.z))).rgb;
-vec3 c=l*(.88+.20*a)*(1.+.16*(vein.r-.5)+.10*(fine.g-.5));c=mix(c,c*vec3(1.05,.99,.93),step(.7,b)*.6);c*=1.-.62*seam*mix(.35,1.,near_)*min(1.,.012/max(px,.003)+.12);
+l=mix(vec3(lum(l))*vec3(.97,1.,1.06),l,.62);vec3 c=l*1.22*(.88+.20*a)*(1.+.16*(vein.r-.5)+.10*(fine.g-.5));c=mix(c,c*vec3(1.05,.99,.93),step(.7,b)*.6);c*=1.-.62*seam*mix(.35,1.,near_)*min(1.,.012/max(px,.003)+.12);
 vec2 lean=(vec2(a,b)-.5)*.010+(vein.ba-.5)*.016+(fine.ba-.5)*.010*near_;float rough=.13+.10*b+.16*(wide_.r-.5)+.10*(vein.g-.5);rough=clamp(rough+.35*seam*near_,.05,.6);vec2 u=gl_FragCoord.xy/dots_+vec2(lean.x*.8,lean.y*1.1);
-float long_=(.030+.26*rough)*mix(.65,1.25,smoothstep(1.,14.,off)),t=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5;vec3 s=vec3(0.);float sum=0.,lod=1.+rough*9.;for(int i=-3;i<=3;i++){float k=(float(i)+t*.35)/3.,q=exp(-k*k*1.6);vec2 v=u+vec2(k*.10*rough*.12,k*long_);s+=open_(textureLod(mirror,clamp(v,.002,.998),lod*(.55+.45*abs(k))).rgb)*q;sum+=q;}s/=sum;s=mix(vec3(lum(s)),s,mix(.62,1.,smoothstep(.0,.15,s.r-s.b)));
+float long_=(.050+.40*rough)*mix(.65,1.25,smoothstep(1.,14.,off));vec3 s=vec3(0.);float sum=0.,lod=1.7+rough*9.;for(int i=-5;i<=5;i++){float k=float(i)/5.,q=exp(-k*k*1.6);vec2 v=u+vec2(k*.10*rough*.12,k*long_);vec3 h_=open_(textureLod(mirror,clamp(v,.002,.998),lod*(.55+.45*abs(k))).rgb);s+=h_*mix(vec3(1.),vec3(7.,4.4,2.1),smoothstep(.30,1.9,lum(h_)))*q;sum+=q;}s/=sum;s=mix(vec3(lum(s)),s,mix(.62,1.,smoothstep(.0,.15,s.r-s.b)));
 float nv=clamp(-look.y,0.,1.),F=.055+.80*pow(1.-nv,4.2);F*=1.-.45*rough;c=c*(1.-F*.55)+s*F*(1.-.55*seam*near_)+s*bevel*.03;gl_FragColor=vec4(shown(hazed(c,vAt)),1.);
 #include <colorspace_fragment>
 }`;
@@ -48,7 +48,7 @@ export const createStreet = ({ folder, renderer, scene, all, base = "/" }) => {
   const look = (fragmentShader, more = {}, uniforms = {}) => { const m = noted(new ShaderMaterial({ side: 2, toneMapped: false, vertexShader: VERTEX, fragmentShader, uniforms: { ...all, ...own, ...uniforms }, ...more }), all); held.push(m); return m; };
   const low = new WebGLRenderTarget(8, 8, { type: HalfFloatType, generateMipmaps: true, minFilter: LinearMipmapLinearFilter, magFilter: LinearFilter }), twin = new PerspectiveCamera(), flip = new Matrix4().set(1, 0, 0, 0, 0, -1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1), dots = new Vector2(1, 1), at = new Vector4(); twin.matrixAutoUpdate = twin.matrixWorldAutoUpdate = false; held.push(low);
   // (Whoever stands there is lit warm from the shops and cool from the water; nothing else in the street looks at these.)
-  const folk = [[-1, 0.55, 0.25, "#ffc188", 1.7], [0.8, 0.9, -0.5, "#7f9be0", 0.9], [0.5, 0.7, 1, "#ffd9b0", .7]].map(([x, y, z, colour, strong]) => { const l = new DirectionalLight(colour, strong); l.position.set(x, y, z); return l; }); folk.push(new HemisphereLight("#8fa0c8", "#c98d5c", 0.8)); for (const l of folk) group.add(l);
+  const folk = [[-1, 0.55, 0.25, "#ffc188", 1.45], [0.8, 0.9, -0.5, "#7f9be0", 0.9], [0.5, 0.7, 1, "#ffd9b0", .7]].map(([x, y, z, colour, strong]) => { const l = new DirectionalLight(colour, strong); l.position.set(x, y, z); return l; }); folk.push(new HemisphereLight("#8fa0c8", "#c98d5c", 0.8)); for (const l of folk) group.add(l);
   const loaded = (async () => {
     const file = await (await fetch(`${base}${folder}street.bin`)).arrayBuffer(); if (gone) return; const long = new Uint32Array(file, 0, 1)[0], say = JSON.parse(new TextDecoder().decode(new Uint8Array(file, 4, long))), from = 4 + long, solid = look(FRAGMENT), clear = look(CLEAR, { transparent: true, depthWrite: false, forceSinglePass: true }); made = say;
     for (const { zone, clear: seeThrough, at: byte, many, count, low: corner, size, on, r } of say.parts) {
@@ -61,6 +61,10 @@ export const createStreet = ({ folder, renderer, scene, all, base = "/" }) => {
   })();
   return {
     group, get lamps() { return made?.lamps || []; }, ready: () => loaded,
+    /** What stops him there, as made/stops.js `fixed` has it. */
+    get stops() { return (made?.stops || []).map(([x, z, r, y, high]) => ({ x, z, r, y, high: y + high })); },
+    /** How high he stands: on the bridge over it, else on the stone. */
+    ground(x, z) { const [x0, x1, y, half, rise] = made?.bow || [0, 0, 0, 0, 0], k = (x - x0) / (x1 - x0 || 1); return k > 0 && k < 1 && Math.abs(-z - y) < half + 0.2 ? 0.02 + rise * Math.sin(Math.PI * k) ** 1.15 : 0; },
     /** Looks once all round from three spots: that is what gold and glass mirror from then on. */
     around() { if (!floor || own.probed.value) return; const was = all.eye.value.clone(), film = all.film.value, shade = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false; const cubes = [[-0.2, 1.7, -4], [-0.2, 1.7, -14], [1.2, 2.2, -34]].map((spot) => { const t = new WebGLCubeRenderTarget(256, { type: HalfFloatType, generateMipmaps: true, minFilter: LinearMipmapLinearFilter }), c = new CubeCamera(0.1, 16000, t); c.position.set(...spot); all.eye.value.set(...spot); all.film.value = 1; c.update(renderer, scene); held.push(t); return t.texture; }); all.eye.value.copy(was); all.film.value = film; renderer.shadowMap.autoUpdate = shade; [own.around0.value, own.around1.value, own.around2.value] = cubes; own.probed.value = 1; },
     /** The street from under its floor, for the floor to mirror. */

@@ -159,7 +159,7 @@ export const seaLook = (all) => noted(new ShaderMaterial({
   vertexShader: "attribute float low;varying vec3 vAt;varying float vDeep,vLean;uniform float waterAt,seconds;uniform vec3 eye;void main(){vec3 p=position+modelMatrix[3].xyz;vDeep=waterAt-p.y;vLean=max(length(normal.xz)/max(normal.y,.1),.035);float off=distance(p,eye);p.y=waterAt+(sin(p.x*.21+seconds*.9)+sin(p.z*.27-seconds*1.1+p.x*.07))*.045*smoothstep(260.,60.,off)*smoothstep(.1,1.6,vDeep);vAt=p;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}",
   fragmentShader: `precision highp float;varying vec3 vAt;varying float vDeep,vLean;uniform float ledge; /* (1: a wall that ends under the water makes no surf.) */ ${AIR}
 #ifdef FINE
-uniform sampler2D mfMirror;uniform highp samplerCube mfCity;uniform vec2 mfDots;uniform float mfSun,mfFlat;vec3 mfOpen(vec3 c){return c/max(1.-.4*max(c.r,max(c.g,c.b)),.02);}
+uniform sampler2D mfMirror;uniform highp samplerCube mfCity;uniform vec2 mfDots;uniform float mfSun,mfFlat;uniform vec3 mfTeal;vec3 mfOpen(vec3 c){return c/max(1.-.4*max(c.r,max(c.g,c.b)),.02);}
 #endif
   void main(){if(vDeep<-.6)discard;vec3 v=vAt-eye;float off=length(v);v/=off;vec2 g=vAt.xz,w=vec2(seconds*.012,seconds*.008);vec4 a=texture2D(grain,g*.018+w*.6),b=texture2D(grain,g*.083-w*1.7),c_=texture2D(grain,g*.37+w*3.3);float mid=smoothstep(500.,60.,off),close=smoothstep(80.,8.,off);
   vec2 s=(a.ba-.5)*.42+(b.ba-.5)*.5*mid+(c_.ba-.5)*.30*close;s*=mix(.34,.16,smoothstep(80.,1500.,off));vec3 n=normalize(vec3(-s.x,1.,-s.y));float f=.03+.97*pow(1.-max(dot(n,-v),0.),5.);f=min(f,.80);vec3 r=reflect(v,n);r.y=abs(r.y);vec3 c=skyAt(r);
@@ -168,7 +168,11 @@ vec2 u_=gl_FragCoord.xy/mfDots+n.xz*vec2(.55,-.9)*vec2(.35,.5);c=abs(mfFlat-wate
 #endif
 vec3 h=normalize(toSun-v);float glint=pow(max(dot(n,h),0.),mix(420.,130.,smoothstep(40.,900.,off)))*step(0.,toSun.y);
   float rag=b.r*.7+c_.g*.5,shore=vDeep/vLean,line=shore+2.2*(rag-.6),swell=sin(shore*.75+seconds*.95+a.r*9.);float white=smoothstep(1.1,.35,line)+smoothstep(.80,.97,swell+.5*(rag-.6))*smoothstep(13.,2.,shore)*.8;white=clamp(white,0.,1.)*mix(1.,.6,smoothstep(100.,900.,off))*smoothstep(-.6,-.1,vDeep);white*=1.-ledge*smoothstep(.16,.42,vLean)*smoothstep(.16,.34,vDeep);
-  vec3 light=c*f+sunlit*glint*1.6;float solid=f;light=mix(light,foam*(sunlit*1.15+rim*.45),white*.88);solid=mix(solid,1.,white*.88);solid=clamp(solid,0.,1.);
+  vec3 light=c*f+sunlit*glint*1.6;float solid=f;
+#ifdef FINE
+{float t_=step(.001,mfTeal.g);light*=mix(vec3(1.),vec3(.50,.86,.92),t_*.8);}light+=mfTeal*(1.-f);solid=mix(solid,1.,.8*step(.001,mfTeal.g));
+#endif
+light=mix(light,foam*(sunlit*1.15+rim*.45),white*.88);solid=mix(solid,1.,white*.88);solid=clamp(solid,0.,1.);
   vec3 out_=light/max(solid,.02);out_=shown(hazed(out_,vAt));float veil=max(1.-exp(-pow(off*thick.x,1.35)),smoothstep(5000.,8100.,length(vAt.xz-eye.xz)));solid=clamp(max(solid,veil),0.,1.);if(eye.y<waterAt){out_=milk;solid=.6;}
   gl_FragColor=vec4(out_,1.);\n#include <colorspace_fragment>\ngl_FragColor=vec4(gl_FragColor.rgb*solid,solid);}`,
 }), all);

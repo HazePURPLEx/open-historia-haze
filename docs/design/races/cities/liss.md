@@ -39,4 +39,18 @@ In the order of what brought most when we tried it:
 
 ChatGPT adds: the capital's upright docking ring and the planet-wide orbital docks are separate landmarks, and the smaller towns reuse the capital's foundations, so one shared set of parts builds the region.
 
-Still to do: compare these names and stories with our own pages about the Liss.
+### Beside our own pages about the Liss (31 December 2026)
+Compared with `docs/design/races/` (the-races.md, the-plan.md, living-universe.md, who-has-what.md, governments.md). None of the eleven names is used there or in the game's code.
+
+| Place | Fits? |
+| --- | --- |
+| Seyara, Velisse, Oravel, Neritha | Fit. The sea Liss build, trade and live on warm shallow water. Velisse's green farms should stay fields and gardens: houses that are *grown* belong to the green Liss, not to these. |
+| Auralis | Fits, but ChatGPT gave it a job our ring of docks already has, guiding ships in. Better: a light for boats on the sea. |
+| The Ivory Teeth | Fits. |
+| Vaelor's Heart | **The name sounds like Caelor,** who is already one of our Liss. Another name is needed. Lava beside the warm, calm sea is new for this world; a black, burnt-out island would fit without changing it. |
+| The Singing Hollow | Fits, and it is picture 5. "Living pearls" to harvest or protect: the Liss themselves would always protect them, so the choice is the player's, with their mood at stake. |
+| The Rose Spiral | Fits. Pink coral seen from space is new and good. |
+| The Drowned Council | **Clashes twice.** Our council has a history of its own that is told differently, and deep places belong to another people: by an old promise the Liss don't go below 200 metres. As ruins in the shallows, and as a *town* that sank instead of a council, it works. |
+| The Twin Veils | Fits. |
+
+Two more things to keep in mind: the eleven islands lie in one neat circle in the picture and the owner isn't sure about that; and workers' disputes, smugglers and missing people are stories that need the owner's yes, one by one.

@@ -21,7 +21,7 @@ const at_ = (r, a) => [HARBOUR[0] + Math.sin(a) * r, HARBOUR[1] - Math.cos(a) * 
 const HOUSES = [["cottage1", ...at_(38, -0.62), 0.05], ["cottage0", ...at_(37, 0.60), -0.1], ["cottage2", ...at_(39, 1.02), 0], ["cottage3", ...at_(37, 1.50), 0.1], ["cottage0", ...at_(38, -1.12), 0.1], ["cottage2", ...at_(39.5, -1.62), 0],
   ["cottage3", ...at_(55, -0.72), 0.2], ["cottage0", ...at_(56, -1.10), 0.1], ["cottage1", ...at_(57, -1.46), 0], ["cottage0", ...at_(54, 0.86), -0.1], ["cottage1", ...at_(56, 1.24), 0]].map(([shape, x, z, more]) => [shape, x, z, down(x, z, more)]);
 for (const [shape, x, z, turn] of HOUSES) { put(shape, [x, z], turn, { flat: 6.4 }); const s = Math.sin(turn), c = Math.cos(turn); glow(x + s * 6.4, 2.2, z - c * 6.4, "#ffb868", 2.6); }
-put("beacon", TOWER, Math.PI, { flat: 0 }); put("clockwork", TOWER, 0); treads.push({ at: TOWER, r: 6.0, y: TOP + 0.02 });
+put("beacon", TOWER, Math.PI, { flat: 13.5 }); put("clockwork", TOWER, Math.PI, { y: TOP + 0.02 }); treads.push({ at: TOWER, r: 6.0, y: TOP + 0.05 }, { at: [TOWER[0], TOWER[1] + 7], half: [1.9, 2.2], y: TOP + 0.05 });
 glow(...[TOWER[0], 3, TOWER[1]], "#ffc98a", 3.4); glow(TOWER[0], 3, TOWER[1] + 12, "#ffc27a", 3);
 
 // The quay round the harbour, and the way along it.
@@ -32,7 +32,8 @@ const round = (r, from, to) => Array.from({ length: 15 }, (_, k) => at_(r, from 
 lay(round(R + 3.3, -OPEN + 0.25, OPEN - 0.25), { half: 1.4, over: 0.10, rise: 0.05, from: QUAY, to: QUAY });
 // The place before the harbour, and the stairs up to the light.
 const SQUARE = at_(R + 9.5, 0.02); put("place", SQUARE, 0, { y: QUAY + 0.12 }); treads.push({ at: SQUARE, r: 9, y: QUAY + 0.12 });
-const up = lay([[SQUARE[0], SQUARE[1] - 8.4], [SQUARE[0] - 1, SQUARE[1] - 14], [TOWER[0] + 9, TOWER[1] + 26], [TOWER[0] + 6, TOWER[1] + 20], [TOWER[0], TOWER[1] + 15], [TOWER[0], TOWER[1] + 7.4]], { from: QUAY + 0.2, to: TOP + 0.04 });
+const up = lay([[SQUARE[0], SQUARE[1] - 8.4], [SQUARE[0] - 1, SQUARE[1] - 14], [TOWER[0] + 9, TOWER[1] + 26], [TOWER[0] + 6, TOWER[1] + 20], [TOWER[0], TOWER[1] + 15], [TOWER[0], TOWER[1] + 14]], { from: QUAY + 0.2, to: TOP + 0.06 });
+const COURT = [TOWER[0], TOWER[1] + 13.2]; put("place", COURT, Math.PI, { y: TOP + 0.08, size: 0.62 }); treads.push({ at: COURT, r: 5.58, y: TOP + 0.08 });
 // Ways to the upper houses, on both sides.
 for (const [from, r, a, b] of [[-0.86, 47.5, -0.80, -1.62], [0.80, 46.8, 0.66, 1.40]]) { lay([at_(R + 4.4, from), at_(R + 12, from), at_(r, a)], { from: QUAY + 0.05 }); lay(round(r, a, b)); }
 
