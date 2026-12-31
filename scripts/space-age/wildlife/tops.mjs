@@ -1,4 +1,4 @@
-/*! Open Historia — finds where birds could sit on a shape of a made world's kit © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+/*! Open Historia — finds where gliders could rest on a shape of a made world's kit © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // node scripts/space-age/wildlife/tops.mjs <liss|isles> <shape> [step in metres]: looks straight down on the shape and lists its highest places, each [x, height, z] in the shape's own metres, for `on` in a world's `wildlife` (perches.js).
 import { DoubleSide, Mesh, MeshBasicMaterial, Raycaster, Vector3 } from "three";
 import { KITS, shapesOf } from "../../../src/Game/Space/made/kit.js";

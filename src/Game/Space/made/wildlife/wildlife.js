@@ -2,16 +2,16 @@
 // A world's description says who lives where (`wildlife`): 
 //   shoals: [{ kind, many, water, closed, deep: [least, most], size: [least, most] in metres, speed, ring: { at: [x, z], r } | way: [[x, z], …], wide, long }]
 //   drifts: [{ kind, many, water, closed, at: [x, z], wide: [x, z], deep, size, beat }]
-//   birds:  [{ kind, many, size, air: { way: [[x, z], …], high: [least, most], wide }, perches: [[x, y, z, which way they look], …], sit: how many of them sit (0 to 1) }] (flocks.js)
+//   gliders: [{ kind, many, size, air: { way: [[x, z], …], high: [least, most], wide }, perches: [[x, y, z, which way they look], …], sit: how many of them rest (0 to 1) }] (flocks.js)
 // `water`: how high its water lies (the sea's if it isn't said), `closed`: water one can't see into, as a canal that only mirrors.
 // Nobody can hunt, catch or harm them, and nothing about them is told to the game's AI. All is made before he walks; what is far away rests.
 import { bellLook, bellShape } from "./bells.js";
-import { birdLook, birdShape } from "./feathers.js";
 import { fishLook, fishShape } from "./fish.js";
 import { createFlock } from "./flocks.js";
-import { BELLS, BIRDS, FISH } from "./kinds.js";
+import { BELLS, FISH, GLIDERS } from "./kinds.js";
 import { createDrawn, lightOf } from "./light.js";
 import { perchesOf } from "./perches.js";
+import { sailLook, sailShape } from "./sails.js";
 import { createDrift, createShoal } from "./shoals.js";
 import { Vector4 } from "three";
 
@@ -24,8 +24,8 @@ export const createWildlife = ({ say, all, land = null, rows = null, seed = 1 })
   const add = (kinds, list, make, build, reaches = 130) => { for (const name of new Set(list.map((one) => one.kind))) { const kind = kinds[name]; drawn[name] = createDrawn({ name, most: sum(list, name), ...build(kind) }); } list.forEach((one, n) => { groups.push({ ...one, far: Math.min(kinds[one.kind].far.at(-1), one.far ?? (one.size?.[1] ?? 1) * reaches), mind: make({ water: sea, ...one }, seed * 31 + groups.length * 7 + n + 1) }); }); };
   add(FISH, own.shoals || [], createShoal, (kind) => ({ shapes: [[fishShape(kind, 1), kind.far[0]], [fishShape(kind, 0.4), kind.far[1]]], look: fishLook(all, light, kind.dyes) }));
   add(BELLS, own.drifts || [], createDrift, (kind) => ({ shapes: [[bellShape(1), kind.far[0]], [bellShape(0.4), kind.far[1]]], look: bellLook(all, light, kind.dyes), order: 12 }));
-  add(BIRDS, own.birds || [], (one, luck) => createFlock({ dark: say.sky.lamps ?? 0, ...one, perches: perchesOf(one, { say, land, rows }) }, luck), (kind) => ({ shapes: [[birdShape(1), kind.far[0]], [birdShape(0.4), kind.far[1]]], look: birdLook(all, light, kind.dyes), order: 9 }), 400);
-  const nets = Object.values(drawn), meshes = nets.flatMap((one) => one.meshes); for (const [name, one] of Object.entries(drawn)) if (!BIRDS[name]) for (const mesh of one.meshes) mesh.userData.dry = true; // (The water mirrors the birds, but not what swims in it.)
+  add(GLIDERS, own.gliders || [], (one, luck) => createFlock({ dark: say.sky.lamps ?? 0, ...one, perches: perchesOf(one, { say, land, rows }) }, luck), (kind) => ({ shapes: [[sailShape(1), kind.far[0]], [sailShape(0.4), kind.far[1]]], look: sailLook(all, light, kind.dyes), order: 9 }), 400);
+  const nets = Object.values(drawn), meshes = nets.flatMap((one) => one.meshes); for (const [name, one] of Object.entries(drawn)) if (!GLIDERS[name]) for (const mesh of one.meshes) mesh.userData.dry = true; // (The water mirrors the gliders, but not what swims in it.)
   const seen = (x, y, z) => { for (const p of lens) if (p.x * x + p.y * y + p.z * z + p.w < -4) return false; return true; };
   return {
     meshes, groups, get many() { return nets.reduce((n, one) => n + one.many, 0); },

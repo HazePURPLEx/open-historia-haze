@@ -1,5 +1,5 @@
 /*! Open Historia — made worlds: how animals are lit, in water and in the air © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// Animals have looks of their own (fish.js, bells.js, birds.js), but the light, the air and the water of the world they live in (look.js). Each kind is one net of points, drawn once for all of it.
+// Animals have looks of their own (fish.js, bells.js, sails.js), but the light, the air and the water of the world they live in (look.js). Each kind is one net of points, drawn once for all of it.
 import { InstancedBufferGeometry, InstancedInterleavedBuffer, InterleavedBufferAttribute, BufferAttribute, Mesh, ShaderMaterial, Vector3 } from "three";
 import { AIR } from "../look.js";
 import { rgb } from "../noise.js";

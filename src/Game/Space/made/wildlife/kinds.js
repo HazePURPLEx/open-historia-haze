@@ -16,7 +16,7 @@ export const BELLS = {
   /** The lantern bell: clear as glass by day; from dusk on its beat runs as light from its heart to its hem. */
   lantern: { dyes: { skin: "#cfeae6", rib: "#f6fbf6", heart: "#4aa6ff", heart2: "#5cf0a8", band: "#f3c3a6", glow: "#3fe6e0", glow2: "#ffbf74" }, far: [30, 260] },
 };
-export const BIRDS = {
-  /** The twin wing: a sea bird as large as a gull, with four narrow wings and two long quills for a tail. Pearl white, petrol at the ends of its wings, a throat that turns from blue to green. */
-  twinwing: { dyes: { white: "#f6f1e6", back: "#7f9aa8", tip: "#123f4c", band: "#d9a441", neck: "#2a78b8", neck2: "#2fae82", beak: "#c9694a", leg: "#6f5a52", glow: "#5ff0dc" }, far: [26, 420] },
+export const GLIDERS = {
+  /** The sail glider: no bird, but a kin of the fish that took to the air. Two pairs of sails of clear skin, from rose to sea green, a ribbon for a tail; at dusk light runs along its hems. */
+  sailer: { dyes: { back: "#2f6a80", side: "#9cc3c4", belly: "#f6efe0", line: "#f6cf7c", sail: "#eaa690", sail2: "#86cfc4", hem: "#fff3dc", glow: "#ffb884", glow2: "#58f0e0" }, far: [26, 420] },
 };

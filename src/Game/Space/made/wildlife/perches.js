@@ -1,4 +1,4 @@
-/*! Open Historia — made worlds: where birds sit © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+/*! Open Historia — made worlds: where gliders rest © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // `perches`: places said one by one, [x, y, z, which way they look]. `on`: { shape: [[x, y, z, which way], …] }: the same places on every such shape that stands there (a city's `marks`, a world's `finds`), in the shape's own metres.
 // `rails`: { every, within: [x, z, r] }: along the rails of a city's squares and ways, on every so many-th piece. `tops`: { shapes: a pattern of names, many, high: [least, most] }: the highest spot of any such shape, found in its own net of points (ruins, columns).
 // `cliffs`: { at: [x, z], r, high: [least, most], many }: edges of rock over the sea, looked for in the land once, before he walks.
