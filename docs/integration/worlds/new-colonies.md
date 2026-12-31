@@ -97,4 +97,6 @@ A page of its own; the game doesn't load any of it. You come down to a town of 5
 - **Checks:** `trial/walk.mjs` walks everywhere with the game's own walker (nobody gets through a wall or stuck); `trial/play.mjs` plays the page through and takes pictures.
 - **Not tested:** a real graphics card (4 million triangles in about 200 pieces) and a real phone (only its size).
 - **One glasshouse only.** Other buildings, founding, growing and the page for each colony are later steps.
+- **The ground close by:** open sand is a kind of its own (10, set in `colony/bake.py` when packing, no new light needed); `made/street/street.js` lays the worlds' own surfaces over it (`skins`: grain, depth, small shadows). `trial/strewn.js` adds the small stones, their shadows and the boot prints.
+- **The suits:** the two outside have 34,000 triangles close by; `trial/look.js` closes the golden visor (a light double has no glass one looks through) and keeps the dust low (much pink dust made the boots look like bare feet).
 - **Shared files touched:** `made/scene.js` and `made/street/street.js` take `mirrors: false` (a floor that doesn't mirror is not drawn a second time); `made-worlds/street/bake.py` leaves empty rows between kinds in the picture of the light (the last leaves had the colour of the ground).
