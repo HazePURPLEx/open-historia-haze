@@ -4522,7 +4522,8 @@ const autoCheckRecords = async (text, question, campaign, recordChangeId = "", f
 // "Check replies for missed records" on (the Personal screens).
 export const checkSkipForRecords = async ({ events = [], from = "", to = "", round, ordered = false } = {}) => {
     const about = (Array.isArray(events) ? events : []).filter((event) => event?.playerRelated === true);
-    if (!about.length || !autoRecordCheckOn() || aiOff()) return;
+    if (!about.length || !autoRecordCheckOn()) return;
+    if (aiOff()) return;
     const campaign = campaignIdentity();
     const text = about.map((event) => `${event.date ? `${event.date}: ` : ""}${String(event.title || "").trim()}\n${String(event.description || "").trim()}`).join("\n\n");
     let release;

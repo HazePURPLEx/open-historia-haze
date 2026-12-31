@@ -23175,7 +23175,7 @@ const finishTimelineJump = async ({ context, signal, state, dayCache }) => {
     // written, as it would on a board that did not move.
     boardProvisionalEventIds: review.parts?.board ? state.boardProvisionalEventIds : [],
     receipt: state.receipt,
-    covertOperations: normalizeString(state.generation?.source) === "fallback" || byTheGame(state.generation) ? [] : normalizeArray(state.covertOperations),
+    covertOperations: normalizeString(state.generation?.source) === "fallback" ? [] : normalizeArray(state.covertOperations),
     scriptedEventState: state.scriptedEventState,
     scriptedNativeOutcomes: state.segmentPayloads.flatMap(payload => normalizeArray(payload.scriptedNativeOutcomes)),
     electionAttention: state.segmentPayloads.flatMap(payload => normalizeArray(payload.electionAttention)),
@@ -23463,7 +23463,8 @@ export const simulateTimelineJump = async ({ days, told = days, mode = "jump", o
   };
   const jumpState = {
     generatedSoFar: [],
-    ...(withoutAi ? { folded: false } : {}),
+    // (And no agent's work is decided that nobody would tell.)
+    ...(withoutAi ? { folded: false, covertOperations: [] } : {}),
     generation: { source: "ai", fallbackReason: "" },
     nextSegment: 0,
     segmentOrigin: originDate,
@@ -26138,7 +26139,8 @@ export const maybeGeneratePregameHistory = async ({ waitForIdle = false, signal 
     // and nothing is read out of the briefing. Only the asking is switched off:
     // a pre-history the scenario keeps is its author's own, written above
     // whatever the switch says.
-    if (!isActiveFeatureEnabled("pregameHistory") || aiOff()) return null;
+    if (!isActiveFeatureEnabled("pregameHistory")) return null;
+    if (aiOff()) return null;
 
     // The backstory now doubles as the round-zero bootstrap of the war and
     // diplomacy ledgers: a campaign that opens mid-war starts with that war on
