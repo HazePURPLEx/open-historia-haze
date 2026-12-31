@@ -20,6 +20,10 @@ const km = (key) => 1 / KM[WORLDS[key]];
 // --- The great portal: beyond everything that belongs to the ring (which stays within 3).
 const DOOR = unit(wayTo(-92, 16)), DOOR_AT = times(DOOR, 3.45), SIZE = 0.4;
 export const PORTAL = Object.freeze({ at: DOOR_AT, /* Ships go out through it this way. */ forward: unit(plus(times(across(DOOR)[0], 0.90), times(DOOR, 0.32), times(across(DOOR)[1], 0.08))), size: SIZE, r: (2.9 * SIZE) / KM[WORLDS.portal] });
+// The portals at their other worlds, as large as that one, clear of everything else that stands there: `lng`, `lat`: over which place; `high`: how many kilometres over the ground; who comes out of one flies down towards the world, and past it on the north side (`past`), so that he has it before him, and so has whoever looks through the door.
+const stand = ([place, lng, lat, high, past]) => { const up = unit(wayTo(lng, lat)), at = times(up, 1 + high / KM[place]); return [place, Object.freeze({ at, forward: unit(plus(times(across(up)[0], 0.12), times(up, -1), times(across(up)[1], past))), size: SIZE, r: (2.9 * SIZE) / KM[place] })]; };
+/** Where the great portal stands at each of their worlds. */
+export const PORTALS = Object.freeze({ [WORLDS.portal]: PORTAL, ...Object.fromEntries([[WORLDS.towns, -4, 30, 8.5, 0.30], [WORLDS.yard, -20, 4, 9.5, 0.42], [WORLDS.mirrors, -40, 0, 15, 0.42], [WORLDS.bells, -138, -10, 13, 0.55]].map(stand)) });
 
 // --- The mirrors: rings of different sizes about a great one, bowed round the world; a ring has gaps, and the outer ones are small and many.
 export const MIRRORS = (() => {
