@@ -81,6 +81,12 @@ const pointsOf = (buffer, from, [at, many, index, count]) => {
 };
 /** The same shape once more, to stand in other places. */
 const again = (shape) => { const g = new InstancedBufferGeometry(); for (const [name, one] of Object.entries(shape.attributes)) if (name !== "stood") g.setAttribute(name, one); g.setIndex(shape.index); return g; };
+/** Whether the water can show a room that stands there ([x, z, turn], `box`: from where to where it reaches, metres) to who looks from `eye`: `sheet` = { at, over, water }, the water, how high and where it lies. */
+export const waterShows = ([x, z, turn], { lo, hi }, eye, { at, over, water: where = over }) => {
+  if (!where) return true; const c = Math.cos(turn), s = Math.sin(turn), up = eye.y - at, all = [Infinity, Infinity, -Infinity, -Infinity], WAVES = 3;
+  for (const u of [lo[0], hi[0]]) for (const v of [lo[2], hi[2]]) for (const y of [lo[1], hi[1]]) { const k = up / (up + Math.max(0.01, y - at)), px = eye.x + (c * u - s * v + x - eye.x) * k, pz = eye.z + (s * u + c * v + z - eye.z) * k; all[0] = Math.min(all[0], px); all[1] = Math.min(all[1], pz); all[2] = Math.max(all[2], px); all[3] = Math.max(all[3], pz); }
+  return all[0] - WAVES < where[2] && all[2] + WAVES > where[0] && all[1] - WAVES < where[3] && all[3] + WAVES > where[1];
+};
 /** A list that says where something stands: x, z, turn, which shop. */
 const listOf = (most) => new InstancedBufferAttribute(new Float32Array(Math.max(1, most) * 4), 4).setUsage(35048);
 
@@ -92,7 +98,7 @@ export const createInsides = ({ say, all, base = "/", noted }) => {
   const loaded = (async () => {
     const [sheet, ...shops] = await Promise.all([pictured(at("art.webp")), ...names.map((name) => Promise.all([fetch(at(`${name}.bin`)).then((got) => got.arrayBuffer()).then(openFile), ...["light", "round", ...(fixed.includes(name) ? ["seen", "whole"] : [])].map((one) => pictured(at(`${name}-${one}.webp`)))]))]); if (gone) return; const painted = flat(sheet, { colorSpace: SRGBColorSpace }); held.push(painted);
     shops.forEach(([file, light, round], n) => {
-      const { head: { parts, moves = [], box = BOX }, body, from } = file, moved = { value: Array.from({ length: 32 }, (_, m) => new Vector4(...(moves[m >> 1] || [0, 0, 0, 0, 0, 0, 0, 0]).slice(m % 2 ? 4 : 0, m % 2 ? 8 : 4))) }, laid = flat(light, { generateMipmaps: false, minFilter: LinearFilter }), around = flat(round), car = cars.includes(names[n]), many = car ? CARS : [...units, ...halls, ...homes].filter(([name]) => name === names[n]).length, it = { rooms: listOf(many), fronts: listOf(many), below: listOf(many), inside: [], outside: [], under: [], near: box.near }, wet = halls.find(([name]) => name === names[n])?.[4] || 0; held.push(laid, around);
+      const { head: { parts, moves = [], box = BOX }, body, from } = file, moved = { value: Array.from({ length: 32 }, (_, m) => new Vector4(...(moves[m >> 1] || [0, 0, 0, 0, 0, 0, 0, 0]).slice(m % 2 ? 4 : 0, m % 2 ? 8 : 4))) }, laid = flat(light, { generateMipmaps: false, minFilter: LinearFilter }), around = flat(round), car = cars.includes(names[n]), many = car ? CARS : [...units, ...halls, ...homes].filter(([name]) => name === names[n]).length, it = { rooms: listOf(many), fronts: listOf(many), below: listOf(many), inside: [], outside: [], under: [], near: box.near, box }, wet = halls.find(([name]) => name === names[n])?.[4] || 0; held.push(laid, around);
       for (const [part, own] of Object.entries(parts)) { const outer = part.startsWith("front"), clear = part.endsWith("Glass"); const drawn = (under) => look({ moves: moved, doors, grain_: { value: box.grain || 2048 }, bright: { value: bright * (box.bright || box.dim || 1) }, painted: { value: painted }, laid: { value: laid }, around: { value: around }, clear: { value: clear ? 1 : 0 }, outer: { value: outer ? (car || whole.includes(names[n]) ? 2 : 1) : 0 }, low: { value: new Vector3(...box.lo) }, high_: { value: new Vector3(...box.hi) }, middle: { value: new Vector3(...box.mid) }, dance: { value: new Vector3(...(box.dance || [0, 0, 0])) }, inlaid: { value: new Vector3(...(box.inlaid || [0, 0, 0])) }, to_: { value: new Vector2(...(under ? [BELOW - 3, BELOW] : box.near || (outer ? front : near))) }, under: { value: under }, wet: { value: wet } }, { vertexShader: VERTEX, fragmentShader: FRAGMENT, transparent: clear || (wet > 0 && !under), depthWrite: !clear }), shape = pointsOf(body, from, own);
         (outer ? it.outside : it.inside).push(put(shape, drawn(0), outer ? it.fronts : it.rooms, clear ? (outer ? 2 : 1) : 0).geometry); if (wet) it.under.push(put(again(shape), drawn(1), it.below, clear ? -1 : 0).geometry); } solids.push(it);
     });
@@ -112,8 +118,11 @@ export const createInsides = ({ say, all, base = "/", noted }) => {
     /** How far the doors of the trains are open, 0 to 1. */ opens(k) { doors.value.x = k; },
     /** What goes along a lane, as the lanes give it (city.js, `row` numbers each): those near him are drawn here, and are taken out of the list the simple shape is drawn from. */
     goes(name, list, many, row, eye) { const it = solids[names.indexOf(name)]; if (!it || !cars.includes(name) || !solids.panes) return; const [close, gone_] = it.near, here = []; for (let o = 0; o < many * row && here.length < CARS; o += row) { if (!list[o + 4]) continue; const off = Math.hypot(list[o] - eye.x, list[o + 2] - eye.z); if (off > gone_) continue; here.push([list[o], list[o + 2], list[o + 3], 0]); if (off < close) list[o + 4] = list[o + 5] = 0; } fill(it.rooms, it.inside, here); fill(it.fronts, it.outside, here); },
-    /** For the water's mirror each shop is only its pane from afar: near ones too. (A hall has none and stays.) */
-    mirrored(on) { if (!solids.panes) return; const whole_ = solids.panes[1].mesh, stays = new Set([...open, ...whole].flatMap((name) => [...solids[names.indexOf(name)].inside, ...solids[names.indexOf(name)].outside])); for (const mesh of group.children) mesh.visible = !on || mesh === whole_ || stays.has(mesh.geometry); whole_.material.uniforms.from_.value.set(...(on ? [0, 0] : front)); },
+    /** For the water's mirror each shop is only its pane from afar: near ones too. A hall has none and stays, where the water can show it (`sheet`: the water, `eye`: from where). */
+    mirrored(on, eye, sheet) {
+      if (!solids.panes) return; const whole_ = solids.panes[1].mesh, stays = new Set(); if (on) for (const [name, ...stood] of [...halls, ...homes]) { const it = solids[names.indexOf(name)]; if (waterShows(stood, it.box, eye, sheet)) for (const g of [...it.inside, ...it.outside]) stays.add(g); }
+      for (const mesh of group.children) mesh.visible = !on || mesh === whole_ || stays.has(mesh.geometry); whole_.material.uniforms.from_.value.set(...(on ? [0, 0] : front));
+    },
     dispose() { gone = true; for (const one of held) one.dispose(); },
   };
 };

@@ -20,7 +20,7 @@ export default {
     { till: 12, does: { door: 5, tram: 2, stall: 3, counter: 3, tend: 3, talk: 3, screen: 2, stroll: 3, seat: 1, view: 1, cafe: 2, queue: 2, guard: 5 } },
     { till: 14, does: { seat: 7, view: 5, talk: 4, counter: 2, stall: 1, stroll: 2, door: 1, cafe: 6, queue: 2, guard: 5 } },  // (At noon they rest.)
     { till: 18, does: { door: 4, tram: 3, stall: 3, counter: 3, tend: 3, talk: 3, screen: 2, stroll: 3, seat: 2, view: 2, cafe: 3, queue: 2, guard: 5 } },
-    { till: 24, does: { counter: 4, stall: 2, talk: 5, seat: 3, stroll: 4, view: 3, tram: 4, door: 2, cafe: 8, bar: 5, dance: 7, queue: 2, guard: 5 } }, // (In the evening they trade, eat, dance and tell each other things.)
+    { till: 24, does: { counter: 4, stall: 2, talk: 9, seat: 4, stroll: 7, view: 4, tram: 3, door: 1, cafe: 8, bar: 5, dance: 7, queue: 2, guard: 5 } }, // (In the evening they trade, eat, dance and tell each other things.)
   ],
   /** What only those can do who know a movement, and what is only for some. */
   needs: { seat: "sits", cafe: "sits", dance: "danceA", bar: "drinks" }, only: { guard: ["sea-liss-city-guard"] },
