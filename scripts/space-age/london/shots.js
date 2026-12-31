@@ -53,7 +53,7 @@ export const OUT = [
   P("him", "Daniel Osei", 7.86, -24.0, .02, ["shaft", "hangs"], "coat", "navy", { umbrella: { colour: "#7c1519", lean: [.16, -.02] }, walks: { speed: 1.25, step: .66 }, wear: { top: "turtleneck", bottom: "trousers", shoes: "smart" }, colours: { top: "charcoal", bottom: "charcoal" }, face: LAUGH, head: [-22, 2, 0] }),
   // By the travel agent's: they sing.
   P("him", "Marek Nowak", 9.75, -29.4, .50, ["over", "fist"], "leather", "black", { wear: { top: "hoodie", glasses: "none" }, colours: { top: "grey" }, face: CHEER, head: [-19, 1, -5], party: "#1f8a5a" }),
-  P("her", "Priya Nair", 10.42, -29.75, .05, ["cup", "over"], "coat", "camel", { wear: { scarf: "wound" }, colours: { scarf: "wine", shoes: "brown" }, hair: "wavy", face: CHEER, head: [-8, 0, 7], party: "#c22a5a" }),
+  P("her", "Priya Nair", 10.42, -29.75, .05, ["cup", "over"], "coat", "camel", { wear: { scarf: "wound" }, colours: { scarf: "wine", shoes: "brown" }, hair: "wavy", face: { ...CHEER, browUp: .5, narrow: .3 }, head: [-8, 0, 7], party: "#c22a5a" }),
   P("her", "Ella Whitcombe", 11.05, -29.3, -.52, ["spark", "toast"], "leather", "black", { wear: { shoes: "ankleboots" }, colours: { top: "red", bottom: "black" }, hair: "ponytail", face: CHEER, head: [10, 0, 9] }),
   // Five in a row come up the road arm in arm.
   P("him", "Luke Brannigan", 3.9, -29.6, .10, ["over", "high"], "bomber", "olive", { wear: { top: "hoodie", shoes: "trainers" }, colours: { top: "grey" }, walks: { speed: 1.0, step: .1 }, face: SHOUT, head: [10, 10, 0], party: "#d9a21c" }),

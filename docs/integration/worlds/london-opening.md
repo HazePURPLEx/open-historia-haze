@@ -29,6 +29,8 @@ The makers need python with numpy, scipy, shapely, mapbox_earcut, mapbox-vector-
 - The town comes from OpenStreetMap by OpenMapTiles and OpenFreeMap; the page names them, and whatever shows this must. The map is of today, not of 2015. Shop names are invented.
 - The bridge has no light worked out beforehand; the flat and the street have. What people carry there has none either: it takes what comes from all round (`look.js`).
 - `people-<cut>.bin` belongs to exactly those people: after a change of who stands there or what they wear, make it again. Whoever isn't in it is drawn whole.
+- The new midnight (`selves.js`), the passer-by who comes up and stops, and the three who laugh into the telephone are on this branch and walked by script, but not on the page yet: it waits for a yes to the pictures. To put them there: `make-page.mjs` into a new folder that holds the old `asked.json`, then send up `index.html`, `in.js`, the workers, `packs.json` and whatever pack changed.
+- The lightning in the selves is drawn once for each of them (`runsIn` in `folk.js`), as seen from in front; it branches and never closes.
 - What can be left out without anything else changing: `low` in `createOpening` (head bowed, colours fading).
 - The three figures, the mother's photograph and the reflection are one face for now. In the game they must follow the player's own looks, and so must "sir" or "ma'am" (`woman`).
 
