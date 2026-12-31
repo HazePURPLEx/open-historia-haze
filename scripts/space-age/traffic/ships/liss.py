@@ -3,7 +3,7 @@ import json, os, sys, numpy as np; sys.path.insert(0, os.path.dirname(os.path.ab
 from pack import save
 src, out = sys.argv[1:3]
 # How rough, how much of a metal, how much light of its own, and how light its colour: by the kinds of made/net.js.
-MADE = {0: (.5, .1, 0, 1), 1: (.10, .35, .05, .8), 2: (.18, 0, .42, 1), 3: (.8, 0, 0, .8), 4: (.30, .04, 0, .92), 7: (.4, .1, 0, 1), 11: (.4, 0, .9, 1.25), 15: (.26, .50, .02, 1.5), 16: (.12, 0, .1, 1)}
+MADE = {0: (.5, .1, 0, 1), 1: (.10, .35, .05, .8), 2: (.14, 0, .10, 1.7), 3: (.8, 0, 0, .8), 4: (.30, .04, 0, .92), 7: (.4, .1, 0, 1), 11: (.4, 0, .9, 1.25), 15: (.26, .50, .02, 1.5), 16: (.12, 0, .1, 1)}
 for name in sorted(os.listdir(src)):
     if not name.endswith(".json"): continue
     told = json.load(open(f"{src}/{name}")); METRES = 6.4 / told["larger"]; key, parts = told["key"], {}
