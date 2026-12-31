@@ -11,6 +11,7 @@ import bpy
 from PIL import Image
 import art
 from clay import ART, CLEAR, GLOW, HOLO, MATS, lin
+from squeeze import squeeze
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 B = lambda p: np.stack([p[:, 0], -p[:, 2], p[:, 1]], 1)
@@ -164,6 +165,9 @@ def lit(clay, shop, made, folder, name, samples):
 
 def everything(clay, shop, made, folder, name, samples, panes=False):
     """Bakes lamps and daylight, takes the pictures, writes them all."""
+    # (What the game cannot read is found before the long work, not after it.)
+    for key, (_o, j) in made.items():
+        if key[0] != "street": packed(j, None, None, key[1] in (GLOW, ART + 10))
     if not panes: rgb, points, day, points2 = lit(clay, shop, made, folder, name, samples)
     bpy.context.scene.world.node_tree.nodes["Background"].inputs[1].default_value = 0
     # What one sees of it from the street, and how deep: the room alone (for behind the real front), and with its front (for far off).
@@ -188,7 +192,7 @@ def everything(clay, shop, made, folder, name, samples, panes=False):
             if want(key): rows.append(packed(j, points.get(key), points2[key].mean(1) if key in points2 else None, key[1] in (GLOW, ART + 10))); index.append(j["t"] + n); n += len(j["p"])
         if not rows: continue
         v = np.concatenate(rows).tobytes(); i = np.concatenate(index).astype("<u4").tobytes(); head["parts"][label] = [at, n, at + len(v), len(i) // 4]; body += [v, i]; at += len(v) + len(i)
-    text = json.dumps(head).encode(); text += b" " * (-len(text) % 4); open(os.path.join(folder, f"{name}.bin"), "wb").write(np.array([len(text)], "<u4").tobytes() + text + b"".join(body)); print({k: (v[1], v[3] // 3) for k, v in head["parts"].items()}, round(at / 1e6, 2), "MB")
+    text = json.dumps(head).encode(); text += b" " * (-len(text) % 4); open(os.path.join(folder, f"{name}.bin"), "wb").write(squeeze(np.array([len(text)], "<u4").tobytes() + text + b"".join(body))); print({k: (v[1], v[3] // 3) for k, v in head["parts"].items()}, round(at / 1e6, 2), "MB")
 
 
 if __name__ == "__main__":

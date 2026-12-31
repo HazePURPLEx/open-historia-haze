@@ -6,6 +6,7 @@ import { BOW, bow } from "../kitCanal.js";
 import { duskOf } from "../dusk.js";
 import { hash } from "../noise.js";
 import liss from "./liss.js";
+import { HOME_FLOORS, HOME_LIGHTS, HOME_MARKS, HOME_PLACES, HOME_UNITS, HOME_WAYS } from "../doings/liss/homes.js";
 import { HOUSES, inside, VENUE_LIGHTS, VENUE_MARKS, VENUE_PLACES, VENUE_WAYS } from "../doings/liss/venues.js";
 
 
@@ -72,6 +73,8 @@ for (const [k, z] of [-51, -56, -61, -66.5].entries()) put(`green${k % 2}`, -25,
 light(-18, 0.8, (FROM + TO) / 2, "#ffc880", 1.3, 960); light(22.6, 0.7, (FROM + TO) / 2, "#19d6d0", 0.8, 960); light(15.6, 0.6, (FROM + TO) / 2, "#ffb060", 0.35, 960);
 for (const z of HALTS) { put("shell", 31.5, z, 0); light(30, 5.5, z, "#c4f4ea", 1.2, 50); for (let k = 0; k < 14; k += 1) places.push({ what: "tram", at: [24.2 + (k % 3) * 0.8, z - 26 + k * 4], turn: -Math.PI / 2 }); for (const d of [-18, -6, 6, 18]) bench(29.5, z + d, -Math.PI / 2 + Math.PI); }
 for (const { shape, at, turn } of VENUE_MARKS) put(shape, ...at, turn); lights.push(...VENUE_LIGHTS); places.push(...VENUE_PLACES); ways.push(...VENUE_WAYS);
+// Homes to buy, over the water east of the square where he arrives.
+floors.push(...HOME_FLOORS); ways.push(...HOME_WAYS); marks.push(...HOME_MARKS); lights.push(...HOME_LIGHTS); places.push(...HOME_PLACES);
 // The towers behind the houses, on both sides, closer together than anywhere else in the city.
 { const kinds = [["wave0", 6.0], ["sail0", 7.2], ["bullet0", 5.8], ["eye0", 7.4], ["flower0", 6.6], ["sail1", 7.0], ["wave0", 6.4]], away = (x, z, r) => Math.hypot(x - MX, z - MARKET) > 84 + r && Math.hypot(x - PX, z - POOLS) > 96 + r, halls = [];
   for (const side of [-1, 1]) for (let row = 0; row < 3; row += 1) for (let k = 0; k < 15; k += 1) {
@@ -133,7 +136,7 @@ beds();
 export default {
   ...liss, towns: undefined, says: undefined, name: "The city of the Liss", kit: "liss", base: FOOT - 1, sea: { ...liss.sea, at: SEA, colour: "#1fa3a6", drink: [0.060, 0.010, 0.010] }, land: [{ shape: "rolling", high: 8, wide: 260 }], grows: [],
   sky: { ...liss.sky, far: 8200, deep: 1500, top: "#1f69b8", rim: "#cfe3ea", light: { colour: "#fff0d8", strong: 4.9, from: [57, 188] }, suns: [{ from: [58, 190], colour: "#8fc4ff", wide: 0.034 }, { from: [54, 181], colour: "#a6ffc4", wide: 0.026 }], shade: ["#b9d6ee", "#aebfc2", 1.25], clouds: { many: 20 } },
-  insides: { folder: "space-age/made/inside/liss/", bright: 1.6, units: insides, halls: [["arms", ...inside(HOUSES.arms)(0, 10)]], cars: ["car0", "car1"], rooms: "rooms" }, night, dusk: duskOf({ way: 14 }), lights: { all: lights, over: [-240, -1370, 265, 195] }, sheets: [{ at: -2, over: [-60, -1100, 60, 60] }, { at: SEA }],
+  insides: { folder: "space-age/made/inside/liss/", bright: 1.6, units: insides, halls: [["arms", ...inside(HOUSES.arms)(0, 10)]], homes: HOME_UNITS, cars: ["car0", "car1"], rooms: "rooms" }, night, dusk: duskOf({ way: 14 }), lights: { all: lights, over: [-240, -1370, 265, 195] }, sheets: [{ at: -2, over: [-60, -1100, 60, 60], water: [-14.5, -1100, 14.5, 60] }, { at: SEA }],
   city: {
     foot: FOOT, reach: 7800, low: 190, every: 220, fill: 0.40, rail: "glassrail", gaps, under: { every: 80, high: [6, 20], shapes: [["dome", 0.9], ["dome", 1.3]], reach: 3200 },
     districts: [{ name: "the council's side", at: [-1100, -1500], wide: 800, high: 560, shapes: BLADES, tints: WHITES }, { name: "the harbour side", at: [1250, -1500], wide: 850, high: 600, shapes: [...BLADES, ["fin0", 4.6]], tints: WHITES }, { name: "garden towers", at: [800, -300], wide: 480, high: 300, shapes: [["stack0", 5.2], ["stack1", 4.8], ["blade2", 5]], tints: WHITES }, { name: "west gardens", at: [-820, -250], wide: 480, high: 280, shapes: [["stack1", 4.8], ["blade0", 5.4]], tints: WHITES }, { name: "far north", at: [300, -4600], wide: 1700, high: 700, shapes: BLADES, tints: WHITES }, { name: "far west", at: [-3400, -2600], wide: 1300, high: 520, shapes: BLADES, tints: WHITES }, { name: "south", at: [-1800, 1900], wide: 1200, high: 420, shapes: [...BLADES, ["stack0", 5.2]], tints: WHITES }, { name: "south east", at: [2200, 1700], wide: 1200, high: 460, shapes: BLADES, tints: WHITES }],
