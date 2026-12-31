@@ -1,12 +1,13 @@
 /*! Open Historia — made worlds, crowd draw counts and same-camera comparisons, AGPL-3.0-or-later (see LICENSE). */
 // Run from the repository root: node scripts/space-age/crowd/count.mjs <output folder> [day|night] [maximum|medium|low]
 // CROWD_ONLY=poses isolates just the pose comparisons. CROWD_ONLY=1 also skips the city for the street views.
+// Set CROWD_GPU=1 to leave the graphics backend to Chromium, COUNTS_ONLY=1 to omit the posed pictures.
 // Set PLAYWRIGHT and CHROMIUM for external installations. The game itself does not import this harness.
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { createRequire } from "node:module";
-import { build } from "esbuild";
+import { build, stop } from "esbuild";
 import { serve, watched } from "../made-worlds/shoot.mjs";
 
 const [, , out, hour, graphics = "maximum"] = process.argv;
@@ -14,11 +15,13 @@ fs.mkdirSync(out, { recursive: true });
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "crowd-"));
 const { server, url } = await serve(tmp, "../crowd/page.js");
 await build({ entryPoints: ["src/SceneMaker/js/people/opening-worker.js"], outdir: tmp, bundle: true, format: "esm", define: { "import.meta.env": "undefined" } });
+await stop(); // Release the bundler before the city and full models load.
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT || "playwright");
-const browser = await chromium.launch({ executablePath: process.env.CHROMIUM, args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM, args: process.env.CROWD_GPU === "1" ? [] : ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
 try {
   for (const light of hour ? [hour] : ["day", "night"]) {
     const page = await watched(browser, url);
+    page.on("crash", () => { console.error("Crowd capture crashed", light); void browser.close(); });
     page.on("response", r => { if (!r.ok()) console.warn(r.status(), r.url()); });
     const at = [30, -190];
     console.log("loading", light);
