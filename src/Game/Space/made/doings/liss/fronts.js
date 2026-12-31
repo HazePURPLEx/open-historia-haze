@@ -20,6 +20,8 @@ const sign = (n, fine, what, x, y, out, r, dye) => {
   n.sheet((u, v) => { const c = v * TURN, a = u * TURN, k = r + Math.cos(c) * 0.07; return [x + Math.sin(c) * 0.10, y + Math.sin(a) * k, -out + Math.cos(a) * k]; }, less(40, fine, 12), less(8, fine, 4), BRONZE, OF.metal); n.bar([x, y + r, -out], [x, 4.95, -out], 0.035, 0.035, 6, BRONZE, OF.metal);
   if (fine > 0.2) for (const s of [-1, 1]) for (const line of SIGNS[what]) { const many = line.length - 1, on = (t) => { const k = Math.min(many - 1, Math.floor(t * many)), f = t * many - k; return [mix(line[k][0], line[k + 1][0], f), mix(line[k][1], line[k + 1][1], f)]; }; n.sheet((u, v) => { const p = on(u), a = on(Math.max(0, u - 0.03)), b = on(Math.min(1, u + 0.03)), l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, w = (v - 0.5) * 0.085; return [x + s * 0.085, y + (p[1] + ((b[0] - a[0]) / l) * w) * r * 0.95, -out + s * (p[0] - ((b[1] - a[1]) / l) * w) * r * 0.95]; }, Math.max(2, many), 1, "#fff0d0", OF.light, { face: () => [s, 0, 0] }); }
 };
+/** What one steps on under the arcade, from the promenade to the glass; an edge of bronze towards the street. */
+const ground = (n) => { n.sheet((u, v) => [mix(-10, 10, u), 0, mix(-0.35, 1.9, v)], 1, 1, "#56666a", OF.paved, { face: () => [0, 1, 0] }); n.sheet((u, v) => [mix(-10, 10, u), 0.003, mix(-0.31, -0.28, v)], 1, 1, BRONZE, OF.metal, { face: () => [0, 1, 0] }); };
 /** The gun shop: a white shell round the door, clear glass to both sides, the sword over it. */
 const armsFront = (fine) => {
   const n = createNet(), Z = 1.75, G = 4.9, round = (a, r, high) => { const c = Math.cos(a), s = Math.sin(a); return [-Math.sign(c) * Math.abs(c) ** 0.7 * r, Math.max(0, s) ** 0.75 * high]; };
@@ -30,6 +32,7 @@ const armsFront = (fine) => {
   for (const s of [-1, 1]) { for (let k = 0; k < 4; k += 1) { const x0 = 3.35 + k * 1.66, x1 = x0 + 1.6; n.sheet((u, v) => [s * mix(x0, x1, u), mix(0.36, 4.0, v), Z], 1, 1, "#7fb7c0", OF.glass, { face: () => [0, 0, -1], skin: () => [0, 9] }); n.bar([s * (x1 + 0.03), 0.3, Z], [s * (x1 + 0.03), 4.0, Z], 0.035, 0.035, less(6, fine, 4), BRONZE, OF.metal); }
     n.sheet((u, v) => { const a = v * 1.57; return [s * mix(3.1, 9.98, u), 0.36 * Math.sin(a), Z - 0.42 * Math.cos(a)]; }, 1, less(6, fine, 2), PEARL, OF.shell); n.sheet((u, v) => [s * mix(3.1, 9.98, u), 0.05 + v * 0.05, Z - 0.44], 1, 1, GLOW, OF.light, { face: () => [0, 0, -1] }); n.sheet((u, v) => [s * mix(3.3, 9.9, u), 4.05 + v * 0.05, Z - 0.03], 1, 1, WARM, OF.light, { face: () => [0, 0, -1] });
     if (fine > 0.2) for (let k = 0; k < 7; k += 1) { const x = s * (4.1 + k * 0.62), h = 0.20 + 0.12 * Math.sin(k * 2.1); stroke(n, curve((t) => [x + 0.16 * Math.sin(t * 3 + k), 4.30 + h * t * 1.4], 6), 0.05, Z - 0.03, "#ffe0a8"); } }
+  ground(n);
   sign(n, fine, "arms", 4.6, 3.75, 2.6, 0.82, GLOW); return n.done();
 };
 /** The restaurant: three wide round openings without glass, warm light round each, a low rail of green stone between them. */
@@ -41,12 +44,32 @@ const foodFront = (fine) => {
     n.sheet((u, v) => { const p = at(u, x, r, 4.6, -0.02); return [p[0], p[1], Z - 0.5 + v * 0.62]; }, less(60, fine, 18), 1, "#e9d9c0", OF.shell); n.sheet((u, v) => { const c = v * TURN, p = at(u, x, r, 4.6, 0.05 * Math.cos(c)); return [p[0], p[1], Z - 0.53 + 0.05 * Math.sin(c)]; }, less(60, fine, 18), less(6, fine, 4), BRONZE, OF.metal); n.sheet((u, v) => { const p = at(u, x, r, 4.6, -0.035); return [p[0], p[1], Z - 0.30 + v * 0.05]; }, less(60, fine, 18), 1, WARM, OF.light);
     if (x) { n.sheet((u, v) => { const a = v * 1.57; return [mix(x - r, x + r, u), 0.80 * Math.sin(a), Z - 0.30 * Math.cos(a)]; }, 1, less(6, fine, 2), "#1d4a4c", OF.shell); n.bar([x - r, 0.84, Z - 0.05], [x + r, 0.84, Z - 0.05], 0.045, 0.045, less(8, fine, 4), BRONZE, OF.metal); n.sheet((u, v) => [mix(x - r, x + r, u), 0.05 + v * 0.04, Z - 0.32], 1, 1, WARM, OF.light, { face: () => [0, 0, -1] }); }
   }
+  ground(n);
+  // (Where the hall is narrower than its openings: a panel in the wall's own colour, bars of gold on it, light down its edge.)
+  for (const s of [-1, 1]) { n.sheet((u, v) => [s * mix(8.2, 9.5, u), mix(0, 4.6, v), 1.80 - 0.05 * Math.abs(Math.sin(u * 4 * Math.PI)) ** 0.7], less(24, fine, 4), 1, "#e9d9c0", OF.shell, { face: () => [0, 0, -1] }); n.bar([s * 8.2, 0, 1.76], [s * 8.2, 4.6, 1.76], 0.04, 0.04, less(8, fine, 4), BRONZE, OF.metal); n.sheet((u, v) => [s * (8.27 + 0.035 * u), mix(0.9, 4.2, v), 1.735], 1, 1, WARM, OF.light, { face: () => [0, 0, -1] }); }
   // Lanterns of glass hang under the balcony.
   if (fine > 0.2) for (let k = 0; k < 12; k += 1) { const x = -9.1 + k * 1.655, y = 3.55 + 0.25 * Math.sin(k * 2.3); n.lathe([[y - 0.14, 0.02], [y - 0.09, 0.09], [y + 0.02, 0.11], [y + 0.12, 0.05]], less(12, fine, 6), k % 3 ? "#ffd59a" : "#9ff2f0", OF.light, { x, z: -0.9 }); n.bar([x, y + 0.12, -0.9], [x, G, -0.9], 0.008, 0.008, 3, BRONZE, OF.metal); }
   sign(n, fine, "food", 4.6, 3.75, 2.6, 0.82, WARM); return n.done();
 };
 /** A table on the promenade for four, with what one sits on. */
-const outTable = (fine) => { const n = createNet(), m = less(28, fine, 10); n.lathe([[0, 0.30], [0.03, 0.29], [0.08, 0.05], [0.70, 0.05], [0.71, 0.55], [0.735, 0.58], [0.75, 0.56], [0.752, 0]], m, PEARL, OF.shell); n.lathe([[0.685, 0.50], [0.69, 0.54]], m, WARM, OF.light); n.lathe([[0.752, 0.06], [0.80, 0.075], [0.95, 0.07], [0.97, 0.0]], less(12, fine, 6), "#ffcf8a", OF.light); for (let k = 0; k < 4; k += 1) { const a = k * TURN / 4 + 0.785, x = Math.cos(a) * 1.15, z = Math.sin(a) * 1.15; n.lathe([[0, 0.19], [0.03, 0.19], [0.06, 0.04], [0.36, 0.05], [0.40, 0.23], [0.44, 0.24], [0.46, 0.18], [0.462, 0]], less(18, fine, 7), PEARL, OF.shell, { x, z }); n.sheet((u, v) => { const b = a + (u - 0.5) * 2.1, r = 0.235 + 0.05 * v; return [x + Math.cos(b) * r, 0.44 + v * 0.36, z + Math.sin(b) * r]; }, less(12, fine, 5), 3, "#1f6a70", OF.cloth); if (fine > 0.3) { n.lathe([[0.753, 0.03], [0.757, 0.10], [0.772, 0.13], [0.765, 0]], 16, "#f4f6f2", OF.shell, { x: Math.cos(a) * 0.36, z: Math.sin(a) * 0.36 }); n.lathe([[0.766, 0.08], [0.80, 0.05], [0.81, 0]], 9, ["#c8683a", "#3f8f6a", "#d9a24a", "#e2b98a"][k], OF.cloth, { x: Math.cos(a) * 0.36, z: Math.sin(a) * 0.36 }); } } return n.done(); };
+const outTable = (fine) => {
+  const n = createNet(), m = less(36, fine, 10), CORAL = "#b4553a", SEA = "#1f6a70";
+  // (A stone top with a rim of gold on a foot that opens like a lily; light under its edge.)
+  n.lathe([[0, 0.34], [0.03, 0.345], [0.05, 0.30], [0.09, 0.12], [0.30, 0.06], [0.52, 0.08], [0.64, 0.20], [0.70, 0.44]], m, PEARL, OF.shell, { ruffle: (a, v) => 1 - 0.05 * Math.abs(Math.sin(a * 6)) * v }); n.lathe([[0.70, 0.54], [0.715, 0.585], [0.735, 0.59], [0.75, 0.57]], m, BRONZE, OF.metal); n.lathe([[0.752, 0.575], [0.754, 0]], m, "#f3efe4", OF.paved); n.lathe([[0.692, 0.47], [0.694, 0.52]], m, WARM, OF.light);
+  n.lathe([[0.754, 0.075], [0.768, 0.078], [0.79, 0.03], [0.80, 0.045]], less(16, fine, 6), BRONZE, OF.metal); n.lathe([[0.80, 0.036], [0.86, 0.066], [0.93, 0.05], [0.97, 0.02], [0.975, 0]], less(16, fine, 6), "#ffcf8a", OF.light);
+  for (let k = 0; k < 4; k += 1) {
+    const a = k * TURN / 4 + 0.785, x = Math.cos(a) * 1.15, z = Math.sin(a) * 1.15, dye = k % 2 ? CORAL : SEA, ribs = 9, rib = (u) => Math.abs(Math.sin(u * ribs * Math.PI)), high = (u) => 0.60 + 0.30 * Math.sin(u * Math.PI) ** 0.9, back = (u, y, o) => { const b = a + (u - 0.5) * 3.0, lean = 0.05 * Math.max(0, y - 0.45); return [x + Math.cos(b) * (0.225 + o + lean), y, z + Math.sin(b) * (0.225 + o + lean)]; };
+    // (A chair: foot of gold, a round cushion, its back a scallop in grooves with an edge of gold.)
+    n.lathe([[0, 0.19], [0.015, 0.195], [0.03, 0.17], [0.05, 0.035], [0.34, 0.03], [0.38, 0.12]], less(18, fine, 7), BRONZE, OF.metal, { x, z }); n.lathe([[0.37, 0.13], [0.38, 0.215], [0.42, 0.235], [0.46, 0.215], [0.475, 0.15], [0.478, 0]], less(20, fine, 7), dye, OF.cloth, { x, z });
+    n.sheet((u, v) => back(u, mix(0.42, high(u) + 0.02 * rib(u) * v, v), -0.028 * rib(u) ** 0.7), less(ribs * 4, fine, 6), less(6, fine, 2), dye, OF.cloth); n.sheet((u, v) => back(u, mix(0.40, high(u), v), 0.035), less(20, fine, 5), 1, PEARL, OF.shell); if (fine > 0.15) n.sheet((u, v) => { const c = v * TURN; return back(u, high(u) + 0.02 * rib(u) + 0.018 * Math.sin(c), 0.012 + 0.022 * Math.cos(c)); }, less(ribs * 4, fine, 8), less(6, fine, 3), BRONZE, OF.metal);
+    if (fine > 0.3) {
+      const px = Math.cos(a) * 0.36, pz = Math.sin(a) * 0.36, gx = Math.cos(a + 0.5) * 0.45, gz = Math.sin(a + 0.5) * 0.45; n.lathe([[0.755, 0.07], [0.760, 0.10], [0.772, 0.135], [0.768, 0.10], [0.765, 0]], 20, k % 2 ? "#f4f6f2" : SEA, OF.shell, { x: px, z: pz }); n.lathe([[0.771, 0.137], [0.776, 0.135]], 20, BRONZE, OF.metal, { x: px, z: pz });
+      for (let q = 0; q < 5; q += 1) { const b = q * 2.4, r = 0.026 * Math.sqrt(q), y = 0.768 + (q ? 0 : 0.012); n.lathe([[y, 0], [y + 0.012, 0.028], [y + 0.032, 0.024], [y + 0.042, 0]], 8, [["#c8683a", "#e8b26a"], ["#3f8f6a", "#a8cf8a"], ["#d9a24a", "#c9452e"], ["#e2b98a", "#5aa8a0"]][k][q % 2], OF.cloth, { x: px + Math.cos(b) * r * 1.6, z: pz + Math.sin(b) * r * 1.6 }); }
+      n.lathe([[0.755, 0.03], [0.760, 0.006], [0.83, 0.006]], 10, "#dff6f8", OF.shell, { x: gx, z: gz }); n.lathe([[0.83, 0.008], [0.85, 0.028], [0.90, 0.034], [0.902, 0]], 12, k % 2 ? "#5fe0e4" : "#ffb14a", OF.light, { x: gx, z: gz });
+    }
+  }
+  return n.done();
+};
 /** The dance club, 60 wide and a house of its own: a wall of dark glass, waves of white that rise over the door and past it, light along every one of them. */
 const clubFront = (fine) => {
   const n = createNet(), top = (x) => 12.2 + 3.4 * Math.sin(x * 0.062 + 0.9) + 1.2 * Math.sin(x * 0.15), Z = 0.5, mouth = (a, r, h) => [-Math.cos(a) * r, Math.max(0, Math.sin(a)) ** 0.8 * h];

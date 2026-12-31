@@ -6,6 +6,7 @@ import arms
 import parts as P
 import plate
 import shops
+import tide
 import train
 from art import place
 from clay import TURN, Clay, blend, lin, luck
@@ -337,7 +338,7 @@ SHOPS = dict(food=dict(make=food, counter=dict(at=(0.6, 6.75), turn=0.0), lamps=
     clothes=dict(make=clothes, counter=dict(at=(.1, 7.05), turn=0.0), lamps=[dict(at=(-2.0, 2.95, 5.0), power=40, size=.4), dict(at=(1.35, 2.9, 4.75), power=32, size=.35), dict(at=(.10, 2.66, 7.3), power=26, size=.3), dict(at=(-1.4, 3.2, 2.5), power=24, size=.3), dict(at=(-3.3, 2.5, 9.2), power=10), dict(at=(3.5, 2.5, 9.2), power=10)]))
 
 
-SHOPS.update({name: dict(counter=None, apart=True, **one) for name, one in (*train.CARS.items(), *arms.HALLS.items(), *plate.HALL.items())})
+SHOPS.update({name: dict(counter=None, apart=True, **one) for name, one in (*train.CARS.items(), *arms.HALLS.items(), *plate.HALL.items(), *tide.HALL.items())})
 
 SHOPS.update(shops.STREET)
 

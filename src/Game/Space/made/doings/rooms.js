@@ -13,7 +13,7 @@ export const createRooms = ({ made, rooms }) => {
   const all = rooms.map((one) => ({ ...one, it: null })), into = ([x, z], turn, p, to) => { const dx = p.x - x, dz = p.z - z, c = Math.cos(turn), s = Math.sin(turn); return to.set(dx * c + dz * s, p.y, -dx * s + dz * c); };
   const make = (one) => {
     const kit = one.build(), look = createRoomLook(made.all, kit), group = new Group(), mesh = (g, m, order = 0) => { const it = new Mesh(g, m); it.castShadow = it.receiveShadow = false; it.renderOrder = order; group.add(it); return it; };
-    group.position.set(one.house.at[0], 0, one.house.at[1]); group.rotation.y = -one.house.turn; if (kit.solid) mesh(kit.solid, look.solid); /* (Without: the room itself is made/inside/'s, and only what is put into it is made here.) */ if (kit.clear) mesh(kit.clear, look.clear, 4); if (kit.floor) { mesh(kit.floor, look.floor, 1); mesh(kit.solid, look.below).scale.y = -1; }
+    group.position.set(one.house.at[0], 0, one.house.at[1]); group.rotation.y = -one.house.turn; if (kit.solid) mesh(kit.solid, look.solid); /* (Without: the room itself is made/inside/'s, and only what is put into it is made here.) */ if (kit.clear) mesh(kit.clear, look.clear, 4); if (kit.floor) mesh(kit.floor, look.floor, 1); if (kit.floor || kit.mirrored) mesh(kit.solid, look.below).scale.y = -1; /* (`mirrored`: in the floor of a hall that is made/inside/'s.) */
     made.scene.add(group); return { kit, look, group, own: kit.fill?.({ group, look, made }) || null };
   };
   return {
