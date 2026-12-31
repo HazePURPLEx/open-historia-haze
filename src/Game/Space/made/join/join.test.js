@@ -1,5 +1,6 @@
 /*! Open Historia — tests of made worlds in the game © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import { Color } from "three";
 import { placeAt } from "../../../../runtime/space/places.js";
@@ -12,6 +13,7 @@ import { airsOf } from "./airs.js";
 import { byLowSun, onGlobe } from "./arrive.js";
 import { chartsOf } from "./charts.js";
 import { madeOver } from "./heights.js";
+import { DOTTED } from "./things.js";
 import { isThings, shared, squareName, squareOf } from "./squares.js";
 import { JOINED, madeOn } from "./which.js";
 import { citiesAt, cityUnder, lightAt, townOn } from "./cities.js";
@@ -107,4 +109,9 @@ test("the card of that world says who lives there; without the switch, or for wh
   const { card } = townOn(world, ICE, DAY, true); assert.match(card.near, /The Liss live here/); assert.ok(card.says && card.is && card.lands === "Ismere"); assert.equal(nearSaid(world, "", { place: ICE, star: "r165-3", level: 1 }, DAY).says, "Nobody lives here");
   // (With people of his own there he flies down to them as he always did.)
   const { world: his, problem } = withColonyOn(world, ICE, DAY); assert.equal(problem, undefined); assert.equal(citiesAt(his, ICE, DAY, true)[0].only, false);
+});
+
+test("what the game changes in the builder's stones is still there to be changed", () => {
+  const look = readFileSync(new URL("../look.js", import.meta.url), "utf8");
+  for (const [from] of DOTTED) assert.ok(look.includes(from), from);
 });

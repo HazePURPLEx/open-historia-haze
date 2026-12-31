@@ -19,7 +19,8 @@ const OPEN = { besides: () => -9, height: () => 0, towns: { say: null } };
 // (The game makes a picture of the light by itself, in its last steps; and what air there is he looks through is the game's, as for all else there.)
 const LAST = "outgoingLight=wetted(outgoingLight,vAt);outgoingLight=shown(hazed(outgoingLight,vAt));";
 // (Where one shape of a stone takes the place of a coarser one both are drawn in dots. A stone he stands and looks at would stay dotted, so that is kept to the last twentieth of the way.)
-const FADES = 0.95, DOTTED = [["smoothstep(r0_*.80,r0_,d_)", `smoothstep(r0_*${FADES},r0_,d_)`], ["(reach.y<0.?.55:.80)", `(reach.y<0.?.55:${FADES})`]];
+const FADES = 0.95;
+export const DOTTED = [["float in_=skin.x<-1.5?.94:.80;", `float in_=skin.x<-1.5?.94:${FADES};`]];
 const SEEN = `${SKY.replace("toSun,", "").replace("uniform float seconds;", "")}${FAR}`;
 const lit = (material, air) => { const own = material.onBeforeCompile, key = material.customProgramCacheKey(); material.onBeforeCompile = (s, renderer) => { own.call(material, s, renderer); s.fragmentShader = changed(s.fragmentShader, [[LAST, air ? "outgoingLight=seenFar(outgoingLight,vAt,cameraPosition);" : ""], ...(air ? [["void main() {", `${SEEN}\nvoid main() {`]] : [])]); if (air) for (const [name, one] of Object.entries(air)) s.uniforms[name] ||= one; s.vertexShader = changed(s.vertexShader, DOTTED); }; material.customProgramCacheKey = () => `${key}-game${air ? "-air" : ""}`; return material; };
 
