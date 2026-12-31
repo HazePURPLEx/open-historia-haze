@@ -4,6 +4,7 @@ import { apart, PLACES, placeOf } from "./liss.js";
 
 const LOADS = Object.freeze({
   capital: () => import("../doings/liss/city.js"),
+  auralis: () => import("../doings/liss/auralis.js"),
   "vaelors-heart": () => import("../doings/liss/vaelors-heart.js"),
   "twin-veils": () => import("../doings/liss/twin-veils.js"),
   "ivory-teeth": () => import("../doings/liss/ivory-teeth.js"),
