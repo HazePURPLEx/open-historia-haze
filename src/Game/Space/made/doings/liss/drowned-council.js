@@ -4,7 +4,7 @@ import say, { LANDING } from "../../worlds/liss-drowned-council.js";
 
 const RAD = Math.PI / 180;
 export default {
-  say, start: { x: 1, z: 181, turn: 0, up: 0.03 }, door: LANDING, box: [-190, 190, -160, 240], part: [-150, 150, -130, 226],
+  say, start: { x: 1, z: 181, turn: 0, up: 0.03 }, door: LANDING, box: [-250, 250, -210, 290], part: [-150, 150, -130, 226],
   // (Nobody lives here. Two of its places are only to be looked at; what one might do there is the owner's to say.)
   doings: [
     { id: "port", kind: "port", name: "The landing", at: LANDING, turn: 0, reach: 3.4, says: "A white floor on the sand. From here you are taken up again." },

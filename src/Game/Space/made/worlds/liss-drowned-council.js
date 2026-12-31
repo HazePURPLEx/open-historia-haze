@@ -5,6 +5,7 @@ import { ROUNDS } from "../kitRuins.js";
 import { hash, soft } from "../noise.js";
 import { stillStands } from "../landIsles.js";
 import home from "./liss.js";
+import { hoursOf } from "./lissHours.js";
 
 const TURN = Math.PI * 2, DEG = 180 / Math.PI, SEED = 713, on = (r, a) => [Math.sin(a) * r, -Math.cos(a) * r], finds = [], treads = [], put = (shape, at, turn = 0, more = {}) => finds.push({ shape, at, turn: turn * DEG, y: 0, ...more });
 // The two broken rings as land (landIsles.js `rings`: 0 is east there), and the causeways: [from, to] metres from the middle, which way (0 north, clockwise).
@@ -39,8 +40,9 @@ export const LANDING = [1, 186]; put("pad", LANDING, 0, { y: undefined, size: 2.
 
 export default {
   ...home, name: "The Drowned Council", seed: SEED, base: -7, kit: "ruins", towns: null, finds, treads,
+  ...hoursOf({ way: 330 }),
   start: { x: 1, z: 182.4, turn: 0 },
-  sea: { at: 0, colour: "#1f9aa0", drink: [0.20, 0.034, 0.026], foam: "#ffffff" },
+  sea: { at: 0, colour: "#1f9aa0", drink: [0.20, 0.034, 0.026], foam: "#ffffff", ledge: 1 },
   sky: { ...home.sky, light: { colour: "#ffe2b8", strong: 5.0, from: [31, 236] }, suns: [{ from: [32, 238], colour: "#8fc4ff", wide: 0.034 }, { from: [28, 230], colour: "#a6ffc4", wide: 0.026 }] },
   land: [
     { shape: "rolling", high: 2.2, wide: 150 },

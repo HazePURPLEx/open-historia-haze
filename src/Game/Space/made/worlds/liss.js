@@ -1,6 +1,6 @@
 /*! Open Historia — made worlds: the home of the Liss © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Warm seas no deeper than a tree is high, towns like flowers on them, and a thin ring of docks. A blue sun and a green one, close together.
-const RING = `vec3 hangs(vec3 c,vec3 w){if(w.y<0.)return c;vec3 pole=normalize(vec3(-.30,.52,.66)),stand=vec3(0.,1.,0.);float down=dot(w,pole),t=-dot(stand,pole)/(abs(down)<1e-4?1e-4:down),thin=smoothstep(.0,.16,w.y);
+export const RING = `vec3 hangs(vec3 c,vec3 w){if(w.y<0.)return c;vec3 pole=normalize(vec3(-.30,.52,.66)),stand=vec3(0.,1.,0.);float down=dot(w,pole),t=-dot(stand,pole)/(abs(down)<1e-4?1e-4:down),thin=smoothstep(.0,.16,w.y);
 if(t>0.&&t<9.){vec3 q=stand+w*t,e1=normalize(cross(pole,vec3(0.,1.,0.))),e2=cross(pole,e1);float r=length(q),a=atan(dot(q,e1),dot(q,e2)),e=min(fwidth(r),.02)+.0008,on=smoothstep(1.690-e,1.690,r)*smoothstep(1.724+e,1.724,r)*.9,out_=smoothstep(1.732-e,1.732,r)*smoothstep(1.748+e,1.748,r)*.6,s=fract(a*46.),id=fract(sin(floor(a*46.)*12.9898)*43758.5),dock=step(.35,id)*smoothstep(1.744-e,1.744,r)*smoothstep(1.756+.012*id+e,1.756+.012*id,r)*step(.22,s)*step(s,.48+.3*id)*.4;c=mix(c,c*.6+vec3(.75,.74,.70)*.55,max(on,max(out_,dock))*thin*.8);}
 vec3 m=normalize(vec3(-.52,.36,-.75));float b=dot(w,m),r=.082,q=sqrt(max(0.,1.-b*b));if(b>0.&&q<r){vec3 n=normalize((w-m*b)/r-m*sqrt(max(0.,1.-q*q/(r*r))));float lit=smoothstep(-.1,.5,dot(n,toSun));c+=vec3(.52,.50,.44)*lit*(.55+.6*texture2D(grain,n.xy*.5).r)*thin*smoothstep(r,r*.98,q);}return c;}`;
 
