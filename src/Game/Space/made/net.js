@@ -27,9 +27,9 @@ export const createNet = () => {
   const net = {
     /** What the next plain sheets are made of: a name of SKINS, or null for bare; `light`: only a breath of it, as on paint. */
     as(skin, light = false) { as = skin; faint = light ? 0.25 : 0; return net; },
-    /** A bent sheet: at(u, v) gives a point, u and v from 0 to 1. `hue`: a colour, or (u, v) => [r, g, b]; `sway(u, v)`: how much the wind moves it; `skin(u, v)`: two numbers for the look. `face(u, v)`: where it faces, if not as it lies; `cut(u, v)`: whether it has a hole there. */
-    sheet(at, nu, nv, hue, kind = OF.plain, { sway = null, skin = null, flip = false, face = null, cut = null } = {}) {
-      const dye = typeof hue === "string" ? () => hue_(hue) : Array.isArray(hue) ? () => hue : hue, first = pos.length / 3, e = 1e-3, lay = layOf(at, kind);
+    /** A bent sheet: at(u, v) gives a point, u and v from 0 to 1. `hue`: a colour, or (u, v) => [r, g, b]; `sway(u, v)`: how much the wind moves it; `skin(u, v)`: two numbers for the look. `face(u, v)`: where it faces, if not as it lies; `cut(u, v)`: whether it has a hole there; `metres(u, v)`: where on the rock (or what `as` says) a point lies, in metres, for a sheet that is wide at one end and narrow at the other: else its picture is drawn out. */
+    sheet(at, nu, nv, hue, kind = OF.plain, { sway = null, skin = null, flip = false, face = null, cut = null, metres = null } = {}) {
+      const dye = typeof hue === "string" ? () => hue_(hue) : Array.isArray(hue) ? () => hue : hue, first = pos.length / 3, e = 1e-3, even = layOf(at, kind), lay = metres && as && kind === OF.plain ? (u, v) => { const [a, b] = metres(u, v), own = WIDE[as]; return [a / own, b / own, 1, 1, SKINS.indexOf(as) + faint, 0]; } : even;
       for (let j = 0; j <= nv; j += 1) for (let i = 0; i <= nu; i += 1) {
         const u = i / nu, v = j / nv, p = at(u, v), a = at(Math.min(1, u + e), v), b = at(Math.max(0, u - e), v), c = at(u, Math.min(1, v + e)), d = at(u, Math.max(0, v - e)), s = [a[0] - b[0], a[1] - b[1], a[2] - b[2]], t = [c[0] - d[0], c[1] - d[1], c[2] - d[2]]; let n = [s[1] * t[2] - s[2] * t[1], s[2] * t[0] - s[0] * t[2], s[0] * t[1] - s[1] * t[0]], l = Math.hypot(...n);
         if (l < 1e-12) { n = [0, v > 0.5 ? 1 : -1, 0]; l = 1; } const k = (flip ? -1 : 1) / l; point(p, face ? face(u, v) : [n[0] * k, n[1] * k, n[2] * k], dye(u, v), kind, skin ? skin(u, v)[0] : u, skin ? skin(u, v)[1] : v, sway ? sway(u, v) : 0, lay(u, v));

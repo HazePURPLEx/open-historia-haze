@@ -53,6 +53,20 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Game/Space/fly/battle/rays.js; Game/Space/guns/looks.js beamOf
+  {
+    id: "2027-01-liss-beams",
+    kind: "minor",
+    date: "2026-12-31",
+    banners: [{
+      title: "The Liss fight with light",
+      items: [
+        "In a battle in space the ships of the Liss fire beams of light now, instead of shells and missiles.",
+        "Their guns are lenses between two pearl shells. A beam stands on the gun, burns where it strikes and lights up the hull, and their homing shots bend after their target.",
+        "It has a sound of its own. Nothing else has changed: their shots do as much, reach as far and fly as fast as before.",
+      ],
+    }],
+  },
   // Game/Space/fly/mine/, Game/Space/walk/dig/; runtime/space/age/ores.js
   {
     id: "2027-01-mining-by-hand",

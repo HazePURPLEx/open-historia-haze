@@ -8,15 +8,15 @@ import { blend, createNet, OF } from "./net.js";
 
 const TURN = Math.PI * 2, less = (many, fine, least = 3) => Math.max(least, Math.round(many * fine));
 /** A crystal with six sides that are never as broad as each other, from a point along a way: its head cut by six planes that meet aside of its middle; `broken`: snapped off slantwise instead. `skin` tells the look how far up one is and which one it is (OF.gem). */
-const prism = (n, from, way, long, thick, seed, lot, hue, { broken = false } = {}) => {
+export const prism = (n, from, way, long, thick, seed, lot, hue, { broken = false, kind = OF.gem } = {}) => {
   const l = Math.hypot(...way), w = way.map((v) => v / l), side = Math.abs(w[1]) > 0.95 ? [1, 0, 0] : [-w[2] / Math.hypot(w[0], w[2]), 0, w[0] / Math.hypot(w[0], w[2])], up = [w[1] * side[2] - w[2] * side[1], w[2] * side[0] - w[0] * side[2], w[0] * side[1] - w[1] * side[0]];
   const flat = 0.72 + 0.5 * hash(1, 1, seed), corner = Array.from({ length: 6 }, (_, k) => { const a = (k / 6) * TURN + 0.55 * (hash(k, 1, seed) - 0.5), q = 0.80 + 0.36 * hash(k, 2, seed); return [Math.cos(a) * q, Math.sin(a) * q * flat]; }), at = ([a, b], t, r) => from.map((v, i) => v + w[i] * t + (side[i] * a + up[i] * b) * r), tipAt = [(hash(7, 1, seed) - 0.5) * 0.7, (hash(8, 1, seed) - 0.5) * 0.7];
   // (Where a side ends: high on some, low on others, so that no two heads are alike.)
   const ends = corner.map(([a, b], k) => (broken ? 0.80 + 0.13 * (a * Math.cos(seed) + b * Math.sin(seed)) + 0.05 * hash(k, 5, seed) : 0.72 + 0.17 * hash(k, 3, seed))), grow = (v) => thick * (1.10 - 0.16 * v), tip = at(tipAt, long * (broken ? 0.86 : 1), thick);
   for (let k = 0; k < 6; k += 1) { const p = corner[k], q = corner[(k + 1) % 6], a = ends[k], b = ends[(k + 1) % 6], tone = 0.8 + 0.4 * hash(k, 4, seed), dye = hue.map((c) => c * tone), told = (v) => ({ skin: (_, t) => [v(t), lot] }), faced = (m, o, v) => { const x = m[0] + o[0], y = m[1] + o[1], d = side.map((c, i) => c * x + up[i] * y), f = Math.hypot(...d) || 1; return { ...told(v), face: () => d.map((c) => c / f) }; }, step_ = 0.45 + 0.3 * hash(k, 6, seed), out = 1 + 0.05 * hash(k, 7, seed);
     // (Growth has left a step across a side here and there.)
-    n.sheet((u, v) => { const t = [0, step_, step_ + 0.012, 1][Math.round(v * 3)], r = grow(t) * (Math.round(v * 3) < 2 ? out : 1), m = at(p, t * a * long, r), o = at(q, t * b * long, r); return m.map((c, i) => mix(c, o[i], u)); }, 1, 3, () => dye, OF.gem, faced(p, q, (v) => [0, step_, step_ + 0.012, 1][Math.round(v * 3)] * 0.8));
-    n.sheet((u, v) => { const m = at(p, a * long, grow(1)), o = at(q, b * long, grow(1)); return m.map((c, i) => mix(mix(c, o[i], u), tip[i], v * 0.97)); }, 1, 1, () => dye, OF.gem, told((v) => 0.8 + 0.2 * v)); }
+    n.sheet((u, v) => { const t = [0, step_, step_ + 0.012, 1][Math.round(v * 3)], r = grow(t) * (Math.round(v * 3) < 2 ? out : 1), m = at(p, t * a * long, r), o = at(q, t * b * long, r); return m.map((c, i) => mix(c, o[i], u)); }, 1, 3, () => dye, kind, faced(p, q, (v) => [0, step_, step_ + 0.012, 1][Math.round(v * 3)] * 0.8));
+    n.sheet((u, v) => { const m = at(p, a * long, grow(1)), o = at(q, b * long, grow(1)); return m.map((c, i) => mix(mix(c, o[i], u), tip[i], v * 0.97)); }, 1, 1, () => dye, kind, told((v) => 0.8 + 0.2 * v)); }
 };
 /** Crystals the heat has grown: clear and deep red, still hot at the foot, small ones on the flanks of great ones, some snapped off, out of a rough burst crust with splinters round it. 1 high. */
 const heatglass = (seed, { many: all = 15, wide = 0.34, lean: tilt = 1.5 } = {}) => (fine) => {
