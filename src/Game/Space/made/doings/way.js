@@ -32,6 +32,11 @@ export const createWays = ({ off, clear: solid = null, solids = [], box, every =
     },
   };
 };
+/** `off` for open land without streets: one walks where the ground isn't under `least` and not so steep that nobody gets up (`ground`: how high at (x, z)). Asked once for each half metre of `box`. */
+export const footing = ({ ground, least, box: [x0, x1, z0, z1], steep = 1.0 }) => {
+  const w = Math.ceil((x1 - x0) * 2) + 1, d = Math.ceil((z1 - z0) * 2) + 1, known = new Uint8Array(w * d), O = 0.6;
+  return (x, z) => { const i = Math.round((x - x0) * 2), j = Math.round((z - z0) * 2); if (i < 0 || j < 0 || i >= w || j >= d) return 1; const k = j * w + i; if (!known[k]) { const px = x0 + i / 2, pz = z0 + j / 2; known[k] = ground(px, pz) < least || Math.hypot(ground(px + O, pz) - ground(px - O, pz), ground(px, pz + O) - ground(px, pz - O)) > steep * 2 * O ? 1 : 2; } return known[k] === 1 ? 1 : -2; };
+};
 /** What of a way is still before him: from the point on it nearest to him. */
 export const wayLeft = (way, x, z) => {
   if (!way || way.length < 2) return way; let best = 1, least = 1e9, at = way[0]; for (let n = 1; n < way.length; n += 1) { const [ax, az] = way[n - 1], dx = way[n][0] - ax, dz = way[n][1] - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))), p = [ax + dx * t, az + dz * t], far = Math.hypot(p[0] - x, p[1] - z); if (far <= least) { least = far; best = n; at = p; } }

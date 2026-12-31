@@ -1,0 +1,58 @@
+# The four wild places of the Liss' planet
+
+Branch `claude/project-thread-3hplfe`, from `claude/project-thread-0bim5m`. No pull request: all worlds change in one update.
+
+| Place | What there is | Its files (`made/`) |
+|---|---|---|
+| Vaelor's Heart | a crater with a lake of fire in the jungle, a trail up to it, an old camp | `worlds/liss-vaelors-heart.js`, `landPeaks.js`, `ownFire.js`, `kitLissWild.js`, `kitJungle.js`, `kitWay.js` |
+| The Twin Veils | two falls into a lagoon, a cave behind one, lanterns of an expedition | `worlds/liss-twin-veils.js`, `landVeils.js`, `kitFalls.js` |
+| The Ivory Teeth | pale needles in the shallows, a stair round the greatest (96 m), a hanging bridge, two old posts | `worlds/liss-ivory-teeth.js`, `kitTeeth.js` |
+| The Rose Spiral | a reef of coral in two broken arms, a jaw over the way, the great Rose in its pool | `worlds/liss-rose-spiral.js`, `landSpiral.js`, `kitCoral.js` |
+
+What can be looked at on foot: `made/doings/liss/<key>.js`. Each has its line in `LOADS` of `made/planet/list.js`. They all build with the kit `lissWild` (`made/kit.js`).
+
+## What the builder can do since then
+
+- `treads` may lie over one another: `land.tread(x, z, feet)` gives the highest floor up to 0.7 above his feet. So a stair can wind round a rock and a bridge can cross a path. `scene.ground(x, z, y)` passes the feet on.
+- A row of `grows` takes `where` and `not`: `[number of the land shape, "name"]`. The names are in the WHERE functions of each land file (`landSpiral.js`: arm, middle, between).
+- `lights` also work in worlds with a `dusk`, at dusk only.
+- Skin 14 of the net kind "glass" is boiling foam (`fine.js`).
+- A world may export `WALKS`, lists of points that `walks.mjs` walks.
+
+## Tools (`scripts/space-age/made-worlds/`)
+
+- `walks.mjs`: walks a place's ways with the game's own walker and says where he is stopped.
+- `trail.mjs`: finds a trail over the land.
+- `shoot.mjs <folder> <shots.json>`: pictures, with how much is drawn.
+
+## Traps
+
+- A step of more than 0.3 m stops the walker.
+- Never use `Math.round(v * …)` inside a net's `at()`: the normals fail and the surface goes black. Interpolate.
+
+## Measured
+
+- Triangles in one picture, all passes, without a graphics card: Twin Veils 1.4 to 4.3 million, Ivory Teeth 1.1 to 2.8, Rose Spiral 1.1 to 4.8 (up to 466 pieces).
+- Walked by script: Twin Veils 154 s; Ivory Teeth, beach to top, 98 s; Rose Spiral, landing to Rose, 248 s.
+- Not tested: a real graphics card, Windows' shader compiler, a phone, the game itself, the full `npm test`. Vaelor's Heart was not walked again after the floors changed.
+
+## Added without being asked
+
+The landings, a boat, a shelter, signs, the camp and its awning, the stair, the bridge, the spyglasses, the two posts and their charts, the jaw, the bowls, the glowing buds, the great Rose.
+
+## For the owner to decide (nothing of it is built)
+
+- Vaelor's Heart: what one can bring back from the fire.
+- Twin Veils: what drove the expedition inland, and what is in its chests.
+- Ivory Teeth: whether one may take the old charts, and what they show.
+- Rose Spiral: the hunt for reef predators, gathering medicine from the buds, the rewards; whether the place is holy to the Liss.
+
+## NEXT
+
+1. A second pass over each, the visible things first (Rose Spiral: petals, domes, more colours).
+2. The towns Neritha and Oravel.
+
+## What this changes
+
+- Tells the AI: none.
+- Blocks or limits: rock is solid; the lake of fire and the crater's inner edge stop him; from the stair and the bridge he can't fall or jump into the sea.
