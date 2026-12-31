@@ -7,8 +7,8 @@ import { createField } from "../../walk/strewn.js";
 import { hash, rgb } from "../noise.js";
 import { createWeather } from "../weather.js";
 
-// (What made/look.js AIR says there, said with the game's own sky.)
-const AIR = `uniform vec3 eye;uniform sampler2D grain;${SKY}${FAR}vec3 hazed(vec3 c,vec3 at){return seenFar(c,at,eye);}vec3 shown(vec3 c){return c;}\n#define sunlit sunTint\n#define rim (dustLow*airy.y)\n`;
+// (What made/look.js AIR says there, said with the game's own sky. `lamps`: how much of the night there is.)
+const AIR = `uniform vec3 eye;uniform sampler2D grain;uniform float lamps;${SKY}${FAR}vec3 hazed(vec3 c,vec3 at){return seenFar(c,at,eye);}vec3 shown(vec3 c){return c;}\n#define sunlit sunTint\n#define rim (dustLow*airy.y)\n`;
 // (One of these squares in so many has a whirl in it, and as far off as this one still sees it, in metres.)
 const CELL = 900, SOME = 0.34, REACH = 4200, MOST = 12;
 /** `all`: walk/scene.js; `say`: which.js; `calm`: he wants less that moves. Null where nothing is in the air. */
