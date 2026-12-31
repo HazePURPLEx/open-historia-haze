@@ -72,7 +72,7 @@ The same colony for everyone, with another owner and another look.
 
 It comes together with the new worlds, because it needs their ground.
 
-**Where it stands (31 December 2026, midnight):** nothing is in the game. Built in the trial and approved by the owner: its look, choosing a building (first what, then where), building anywhere. New tonight: how a colony grows (approved), the town from above (tried by the owner, who finds it fine and wants roads and pathways), and a planet's political map (pictures only, no yes yet).
+**Where it stands (31 December 2026, midnight):** nothing is in the game. Built in the trial and approved by the owner: its look, choosing a building (first what, then where), building anywhere. New tonight: how a colony grows (approved), the town from above (tried by the owner, who finds it fine and wants roads and pathways), and a planet's political map (pictures only; roughly what the owner meant, to be based on the planet's own look: "Next", 4).
 
 ### How a colony grows (approved on 31 December 2026)
 
@@ -110,7 +110,10 @@ For many colonies: one list of all of them with what each needs most, one button
 1. **Roads and pathways in the trial** (the owner's wish). A new building gets a path from its door to the nearest road or path by itself, round what stands there. From above he draws his own: Road or Path in the list, point by point, soft bends, ending on a double click or at another road; taken away the same way. Roads wide enough for the rover, with wheel tracks, edge stones and lamps; paths of slabs like those before the dome. No building on a road. No price for now. *Save:* paths to doors are sums and need nothing; drawn ones need one new field for each colony, `ways: [{ kind, points: [[x, z], …] }]`.
 2. **The sheet of the buildings:** all of today's kinds standing in the red town, each known at one glance, and homes as they become in a city. `grow/twelve.mjs <folder> <shots.json> <street.bin>` draws them already; to better: windows and materials close by, the white glint of the domes. Good place for the camera: building at [90, -175] turned 3.14, seen from the north.
 3. **Every parked vehicle can be driven** (the owner's wish), with the rover's driving (`driving.md` and `vehicles.md` on `claude/project-thread-3cnyvr`): the open buggy first, six wheels later.
-4. The planet's political map, once the owner has said yes.
+4. **The planet's political map** (the owner's answer to the draft, 31 December 2026: roughly right, but it has to be based on the planet's own map; areas may be generated; it may begin with the home planets of the great civilisations).
+   - One must recognise the planet one sees from space: the same coasts, seas, ice, canyons and ridges. On an ordinary world the draft's coasts and ridges already come from the heights its globe is painted from (`madeGround.js`). **A people's home has a look of its own from space, and the draft of the Hurn's doesn't follow it:** its areas have to be cut from what that look shows.
+   - The planet's own ground shows faintly through the colours, above all on worlds without a sea, so that they are no flat sheet of colour.
+   - Order: the peoples' home worlds first, then every world with a colony on it, the rest when one opens them.
 5. A camp of six with its own small beginnings, instead of the long street.
 6. Real shapes for the other eleven buildings in the trial. `trial/outlines.js` says how large each is so far; every one needs its light worked out for eight ways it can look (`turns.mjs`).
 7. The town plan (`colony/plan/townPlan.js`) lays its roads to lots only; it has to lay them to a building that stands anywhere, and around it. Far shapes for 500,000 people and more (13 to 125 million triangles without them).
