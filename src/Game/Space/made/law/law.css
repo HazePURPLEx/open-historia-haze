@@ -23,4 +23,5 @@
 .oh-law-end h2 { font-size: 1.6rem; margin: 0 0 .5rem; }
 .oh-law-end ul { display: grid; gap: .3rem; list-style: none; margin: .8rem 0; padding: 0; }
 .oh-law-end .oh-space-go { margin-top: 1rem; }
-@media (max-width: 48rem) { .oh-law-top { top: 4rem; } }
+/* (Where there is no room beside the keys: under them.) */
+@media (max-width: 84rem) { .oh-law-top { top: 4.2rem; width: min(92vw, 34rem); } }
