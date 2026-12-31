@@ -22,7 +22,7 @@ land.push({ shape: "downs", high: 60, wide: 1100 }, { shape: "ridges", high: 420
 const TOWN = land.length; land.push({ shape: "plate", at: [0, 0], r: R + 7, y: -0.12, edge: 46, less: 8.5 });
 land.push({ shape: "plate", at: [0, R + 34], half: [4, 30], turn: 0, y: -0.8, edge: 34 }, { shape: "plate", at: LANDING, r: SMALL.r + 2, y: -0.12, edge: 26 });
 // The bed of the canal.
-const NORTH = -64, SOUTH = 104, BRIDGE = 25; land.push({ shape: "plate", at: [0, (NORTH + SOUTH) / 2], half: [13.2, (SOUTH - NORTH) / 2 - 1], y: -5.6, edge: 1.2 });
+export const NORTH = -64, SOUTH = 104, BRIDGE = 25; land.push({ shape: "plate", at: [0, (NORTH + SOUTH) / 2], half: [13.2, (SOUTH - NORTH) / 2 - 1], y: -5.6, edge: 1.2 });
 
 // ---- The two streets. All of it is said for the west one, `off` metres from the middle of its bank towards the water; the east one is the same, turned round.
 const BANK = 27, SIDES = [-1, 1], at = (side, off) => side * (BANK - off), looks = (side) => (side < 0 ? Math.PI / 2 : -Math.PI / 2), FRONT = -12;

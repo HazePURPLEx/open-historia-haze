@@ -1,9 +1,11 @@
 /*! Open Historia — made worlds: Ismere, with what there is to find in it, for doings/cityWalk.js © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-import say, { DOORS, GRAVITY, LANDING } from "../../worlds/liss-ismere.js";
+import say, { DOORS, GRAVITY, LANDING, NORTH, SOUTH } from "../../worlds/liss-ismere.js";
 
 const { marks } = say.city;
+/** Where the lights on the ground may lead him: over the lawns too, wherever it is warm, but not into the canal. How far outside of that a point is (under 0: in it); `besides`: the same for what is paved. */
+const off = (x, z, besides) => Math.min(besides(x, z), Math.max(Math.hypot(x, z) - 146, Math.min(15.4 - Math.abs(x), SOUTH + 0.6 - z, z - NORTH + 0.6)));
 export default {
-  say, gravity: GRAVITY, start: { x: LANDING[0], z: LANDING[1] - 1.6, turn: 0, up: 0.02 }, door: LANDING, box: [-165, 165, -165, 250], part: [-160, 160, -155, 240],
+  say, off, gravity: GRAVITY, start: { x: LANDING[0], z: LANDING[1] - 1.6, turn: 0, up: 0.02 }, door: LANDING, box: [-165, 165, -165, 250], part: [-160, 160, -155, 240],
   // (Its shops are looked into, not entered, and nothing is sold here yet: what one might do in Ismere is the owner's to say.)
   doings: [
     { id: "port", kind: "port", name: "The landing", at: LANDING, turn: 0, reach: 3.2, says: "The small dome on the ice. From here you are taken up again." },

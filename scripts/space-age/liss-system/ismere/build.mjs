@@ -1,0 +1,20 @@
+/*! Open Historia — makes the page to walk through Ismere, as a folder of files © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// node scripts/space-age/liss-system/ismere/build.mjs <folder> [picture for its first screen]      then liss-planet/play.mjs <folder> <pictures> ismere <hour>, which walks through it and copies what it loads out of public/
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { build } from "esbuild";
+
+const here = path.dirname(fileURLToPath(import.meta.url)), root = path.resolve(here, "../../../..");
+const STYLE = `:root{color-scheme:dark}*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#0b1730;color:#f8f4ea;font:16px/1.5 Figtree,"Segoe UI",system-ui,sans-serif}button{font:inherit;color:inherit;cursor:pointer}
+.chooser{height:100%;overflow:auto;display:grid;align-items:end;background:#0b1730 url(ismere.jpg) center/cover}.chooser>div{background:#0b1730;padding:1.6rem max(1.2rem,5vw) 1.8rem;display:grid;gap:.9rem;justify-items:start}.chooser h1{font-size:clamp(2.2rem,5vw,3.2rem);line-height:1.05;margin:0;font-weight:600}.chooser p{margin:0;max-width:66ch}
+.hours{display:flex;gap:.5rem;flex-wrap:wrap}.hours button{min-height:44px;padding:.4rem 1.1rem;border-radius:22px;border:1px solid #6f8fb5;background:none}.hours button[aria-pressed="true"]{background:#f8f4ea;color:#0b1730;border-color:#f8f4ea}.go{min-height:48px;padding:.6rem 1.6rem;border:0;border-radius:24px;background:#6fe9dc;color:#06252a;font-weight:700}.keys{color:#c4d2e6;font-size:.92rem}.keys b{color:#f8f4ea}button:focus-visible{outline:3px solid #f2c96b;outline-offset:2px}
+.measure{position:fixed;left:1rem;top:4.4rem;z-index:10030;width:21rem;background:rgba(10,17,21,.86);border-radius:12px;padding:.7rem .9rem;font-size:.86rem;line-height:1.4;color:#d3dbd9;pointer-events:none;font-variant-numeric:tabular-nums}.measure b{font-size:1.15rem;color:#f4f1ea}.measure p{margin:.2rem 0}.measure ul{list-style:none;margin:.5rem 0 0;padding:0}.measure li{display:flex;gap:.5rem;align-items:center;margin:.15rem 0}.measure i{margin-left:auto;font-style:normal}.measure li[data-out] i{color:#f0b48b}.measure kbd{border:1px solid #55707a;border-radius:4px;padding:0 .4rem;font:600 .8rem inherit}`;
+export const make = async (dir, picture) => {
+  fs.mkdirSync(dir, { recursive: true }); const how = { outdir: dir, bundle: true, format: "esm", minify: true, target: "es2022", nodePaths: [path.join(root, "node_modules")], logLevel: "error" };
+  await build({ ...how, entryPoints: [path.join(here, "try.jsx")], entryNames: "page", jsx: "transform", external: ["/fonts/*"], loader: { ".woff2": "dataurl", ".png": "dataurl", ".webp": "dataurl", ".svg": "dataurl" }, define: { "import.meta.env.BASE_URL": '"./"', "import.meta.env": "{}", "process.env.NODE_ENV": '"production"', "process.argv": "[]" } });
+  await build({ ...how, entryNames: "[name]", entryPoints: [...["laying-worker", "mixing-worker", "opening-worker"].map((name) => path.join(root, "src/SceneMaker/js/people", `${name}.js`)), path.join(root, "src/Game/Space/made/landWorker.js")], define: { "import.meta.env": "undefined" } });
+  const css = path.join(dir, "page.css"); fs.writeFileSync(css, fs.readFileSync(css, "utf8").replaceAll("/fonts/", "fonts/")); if (picture) fs.copyFileSync(picture, path.join(dir, "ismere.jpg"));
+  fs.writeFileSync(path.join(dir, "index.html"), `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fate: Ismere under glass</title><meta name="claude:search" content="A walkable 3D town from a space game: an alien town on a frozen sea under a great shell of glass, with a canal, two shop streets, a market hall, a garden and people in flowing clothes. You choose day, dusk or night and walk with W A S D."><link rel="stylesheet" href="page.css"><style>${STYLE}</style></head><body><div id="root"></div><script type="module" src="page.js"></script></body></html>`);
+};
+if (process.argv[1] === fileURLToPath(import.meta.url)) await make(process.argv[2], process.argv[3]);
