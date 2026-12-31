@@ -95,10 +95,15 @@ A page of its own; the game doesn't load any of it. You come down to a town of 5
 - **Making it:** both light files, then `trial/bakePeople.mjs <folder> 0,1,…,13` and the same with `moves`, then `scripts/space-age/crowd/pack.mjs`, then `trial/tryBuild.mjs`. The large files stay out of the repository.
 - **Numbers** are not made up: price, days and what it brings come from the game's own functions (`withDistrict`, `settleSpace`), for a town as the game would keep it. Only where it stands is new, and the game has no place to save that yet.
 - **Checks:** `trial/walk.mjs` finds every place one can get to (all twenty shops among them) and walks everywhere with the game's own walker (nobody gets through a wall or stuck); `trial/play.mjs` plays the page through and takes pictures, `AT="name,x,z,turn,up …"` with the step `at` from any spot.
-- **Not tested:** a real graphics card (5 million triangles in about 200 pieces) and a real phone (only its size).
+- **What it costs** at maximum, counted on 31 December 2026: outside 2.7 to 4.8 million triangles in 133 to 167 pieces (before that evening 6.6 million in 238), in the street up to 5.2 million. A shoot-out in the Liss city is 4.6 million in 192. If a graphics card can't keep up, these could be lighter: the street's upper storey (0.64 million), its lower things (0.58), far rockets, huts and glasshouses (0.66), the walls outside (0.72).
+- **Not tested:** a real graphics card (pictures a second are not known) and a real phone (only its size, played through on low).
 - **What nobody can see is left out.** From outside what lies deep in the shops isn't drawn, from the street nothing that stands beside its walls (`INNER` and `OUTER` in `town.py`, `seen` in `try.js`). `trial/play.mjs … count` says what eight views cost.
 - **The look of the outside** (second round, 31 December 2026): a building made to keep people alive, not a castle. Walls lean and step back, buttresses, an airlock with a deep throat of steel, few deep windows, pipes, plates over leaks, what ran down, sand blown against the foot. No domes, no white frames, no pure colours: everything of metal and paint out there is `WORN` (bleached, scratched, dusty). The lander has open tanks, a burnt skirt, slits for windows.
-- **One glasshouse only.** Other buildings, founding, growing and the page for each colony are later steps.
+- **One glasshouse only.** Other buildings, founding, growing and life in it are later steps.
+
+## The page for each colony (step 2, a proposal)
+
+`scripts/space-age/made-worlds/colony/page/`: `ColonyPage.jsx` and `colonyPage.css` are the page, `show.jsx` and `tryPage.mjs` show it with a made-up world. It stands in the place of the six-sided tiles and their long card: how the colony is, what it needs most, what is being built, build something else, let somebody run it, walk there. Every figure and every sentence about one comes from the game (`colony.js`, `colonySaid.js`, `governed.js`); it says nothing new to the AI and has no rule of its own. The game doesn't load it. Still to do: join it to the game's map and flight, and try it with old saves and with every kind of colony.
 
 ### Its materials
 
