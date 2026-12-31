@@ -32,3 +32,4 @@ Top speed 24 metres a second, less where a world pulls little (about 14.5 on the
 - **Two heights:** where a spot on the globe is told in degrees, go straight up from it to the ground (`here` in `land/rover.js`); taken at height nought it lies up to 25 metres beside.
 - **`walk.follow` without a height** draws the shadows for ground at nought.
 - The page's browser keeps old scripts: clear its cache after each build.
+- A picture set that goes to the graphics card in pieces (`zoom/madeReady.js` `inLayers`) must keep `mipmapsAutoUpdate` the same for all pieces: three.js begins a new, empty texture when it changes. It once made the ground near him black. The land test page doesn't use this way, so look in the built game as well.
