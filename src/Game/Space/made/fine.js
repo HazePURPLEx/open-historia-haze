@@ -7,7 +7,7 @@ import { Matrix4, ShaderChunk, ShaderMaterial, Vector2, Vector3, Vector4 } from 
 export const fineOf = () => ({ mfShade: { value: null }, mfInto: { value: new Matrix4() }, mfCity: { value: null }, mfMirror: { value: null }, mfDots: { value: new Vector2(1, 1) }, mfPoint: { value: new Vector2(500, 300) }, mfDay: { value: 0 }, mfSun: { value: 1 }, mfBelow: { value: new Vector3() }, mfOver: { value: -1e4 }, mfFlat: { value: -1e4 }, mfPool: { value: null }, mfPoolAt: { value: new Vector4(0, 0, 0, 0) } });
 export const FINE_HEAD = `
 // (How much of a point of the screen, \`p\` wide, lies on lines that stand at every whole number, each \`w\` to both sides: far off this comes to one even tone instead of dots.)
-float lines(float x,float w,float p){p=max(p,1e-4);float a=x+w-.5*p,b=a+p;return clamp(((floor(b)-floor(a))*2.*w+min(fract(b),2.*w)-min(fract(a),2.*w))/p,0.,1.);}
+float mfLines(float x,float w,float p){p=max(p,1e-4);float a=x+w-.5*p,b=a+p;return clamp(((floor(b)-floor(a))*2.*w+min(fract(b),2.*w)-min(fract(a),2.*w))/p,0.,1.);}
 uniform sampler2D mfPool;uniform vec4 mfPoolAt;uniform float mfDay;
 // (In a city by day the shade is lit by bright walls all round as well as by the blue sky, more than the few plain nets of far.js tell: mfDay 1.)
 vec3 mfAiry(vec3 c){return mix(c,vec3(dot(c,vec3(.25,.55,.20)))*vec3(1.05,1.,.94)*1.22,.62*mfDay);}
@@ -69,7 +69,7 @@ vec2 u=gl_FragCoord.xy/mfDots+vec2(n.x*.30,-n.z*1.5)*mix(1.,.5,smoothstep(30.,26
 else if(kind==1.){vec3 n=N;float f=.05+.95*pow(1.-edge,5.);diffuseColor.a=clamp(mix(vStuff.z<8.?.92:.30,1.,f*1.2+.05),0.,1.);outgoingLight=vDye*(outgoingLight*.35+mfSeen(-N,.8)*.10)+mfClear(reflect(look,n))*f/max(diffuseColor.a,.3)*vec3(.9,1.,1.)+sunlit*mfSun*mfLit*pow(max(dot(reflect(look,n),toSun),0.),500.)*1.2;}
 else if(kind==2.)outgoingLight=mix(outgoingLight*.8+vDye*(.32+.3*edge),vDye*4.,lamps);else if(kind==11.){float own_=1.;if(vStuff.z>2.)own_=mix(.05,1.,step(fract(floor(vStuff.w*255.+.5)*.0537+floor(vStuff.y+.5)*.37),.52));outgoingLight=vDye*mix(1.4,4.2,lamps)*own_+vec3(.35)*dot(vDye,vec3(.33))*own_*lamps;outgoingLight*=lined();}
 else if(kind==10.){float own=floor(vStuff.w*255.+.5)/255.,s_=floor(vStuff.z+.5);bool clear_=s_>2.5;if(clear_)s_=1.;float x_=vStuff.y*vShow.z/6.,y_=vAt.y/4.4,px=fwidth(x_),py=fwidth(y_);if(px>4.)px=.1;vec4 zone=textureLod(grain,vec2(vStuff.y*.11+own*3.7,vAt.y*.0016+own),0.);
-float open_=s_<.5?smoothstep(.40,.52,zone.r+.10*sin(vAt.y*.021+own*40.)):s_<1.5?1.:0.,all_=step(.5,s_)*step(s_,1.5),low_=mix(.20,.12,all_),high_=mix(.92,.985,all_),band=1.-lines(y_-(high_+1.+low_)*.5,(1.-high_+low_)*.5,py),x4=x_*4.,px4=px*4.,bar=1.-lines(x4,.075,px4)*.92;if(s_<.5)band*=smoothstep(.0,.35,sin(floor(y_)*.9+own*17.)+.75);float pane=open_*band*bar,big_=max(px,py),far_=smoothstep(.35,1.1,big_),flat_=smoothstep(.06,.16,big_);
+float open_=s_<.5?smoothstep(.40,.52,zone.r+.10*sin(vAt.y*.021+own*40.)):s_<1.5?1.:0.,all_=step(.5,s_)*step(s_,1.5),low_=mix(.20,.12,all_),high_=mix(.92,.985,all_),band=1.-mfLines(y_-(high_+1.+low_)*.5,(1.-high_+low_)*.5,py),x4=x_*4.,px4=px*4.,bar=1.-mfLines(x4,.075,px4)*.92;if(s_<.5)band*=smoothstep(.0,.35,sin(floor(y_)*.9+own*17.)+.75);float pane=open_*band*bar,big_=max(px,py),far_=smoothstep(.35,1.1,big_),flat_=smoothstep(.06,.16,big_);
 vec2 rm=floor(vec2(x_,y_)),pn=floor(vec2(x4,y_));float n=fract(sin(dot(rm,vec2(12.9898,78.233))+own*91.)*43758.5),nf=fract(sin(rm.y*3.17+own*57.)*917.3),nb=fract(sin(dot(vec2(floor(x_/5.),rm.y),vec2(7.13,41.7))+own*33.)*5371.7),j=fract(sin(dot(pn,vec2(39.3,11.1))+own*7.)*24634.6);
 float chance=mix(.45,clamp(.07+.50*step(.84,nf)+.38*step(.80,nb),0.,.9),lamps),on_=step(1.-chance,n);chance=mix(.45,.22,lamps);
 vec3 T=normalize(cross(vec3(0.,1.,0.),N)+vec3(1e-5)),B=cross(N,T);float s=dFdx(x_)*dot(dFdx(vAt),T)+dFdy(x_)*dot(dFdy(vAt),T)<0.?-1.:1.;vec3 d=vec3(dot(look,T)*s/6.,dot(look,B)/4.4,max(-dot(look,N),.02)/6.);
@@ -80,7 +80,7 @@ vec3 n2=normalize(N+(T*(j-.5)+B*(fract(j*17.)-.5))*.022*(1.-smoothstep(.05,.2,px
 glass*=mix(.55+.45*smoothstep(high_,high_-.14,fract(y_)),1.,smoothstep(.1,.4,py));float t=1.-edge;vec3 pearl=outgoingLight*mix(vec3(1.),vec3(1.03,.985,.96)+.055*cos(6.2832*(t*1.2+zone.g*.8+vec3(0.,.33,.67))),.8);
 pearl*=1.-.22*(1.-smoothstep(.0,.03+px,min(fract(x_*.25),1.-fract(x_*.25))))*smoothstep(.6,.1,px)-.16*(1.-smoothstep(.0,.04+py,min(fract(y_*.25),1.-fract(y_*.25))))*smoothstep(.6,.1,py);pearl+=sheen(N,look,vec3(.04),.34);
 if(all_>.5&&!clear_)pearl=mix(pearl,pearl*.35,.8);if(clear_){float a=.16+.84*f;diffuseColor.a=mix(1.,a,pane);glass=(seen*f+vDye*outgoingLight*.05+sunlit*mfSun*mfLit*pow(max(dot(reflect(look,N),toSun),0.),600.)*6.)/max(a,.2);}
-outgoingLight=mix(pearl,glass,pane);float led=step(.60,own)*all_*lamps*lines((y_+floor(own*50.)-.075)/7.,.045/7.,py/7.);outgoingLight+=led*(clear_?0.:1.)*vec3(.10,.95,.92)*2.2;}
+outgoingLight=mix(pearl,glass,pane);float led=step(.60,own)*all_*lamps*mfLines((y_+floor(own*50.)-.075)/7.,.045/7.,py/7.);outgoingLight+=led*(clear_?0.:1.)*vec3(.10,.95,.92)*2.2;}
 else if(kind!=3.&&kind!=5.&&kind!=8.){vec3 s=sheen(N,look,F0_,clamp(rough_,.06,.95));float t=1.-edge;outgoingLight+=s*(kind==4.&&of_!=15.?mix(vec3(1.),vec3(1.05,.97,.93)+.12*cos(6.2832*(t*1.3+vStuff.z*.7+vec3(0.,.33,.67))),.65):vec3(1.));}`;
 
 /** What far.js draws the whole city with, for reflections: as plain as it can be. */

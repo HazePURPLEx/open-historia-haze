@@ -736,8 +736,9 @@ export const CITY_LAW = Object.freeze([
   part("city-mood-4", 25, "For a guard killed, or so many people, {n}."),
   part("city-mood-5", 40, "For an attack on one of their high people, {n}."),
   part("city-mood-high", 60, "If one of their high people dies by your hand, they think {n} of 100 worse of you instead."),
-  part("city-years", 10, "They remember what you did there for {n} years.", { high: 9999 }),
-  part("city-dear", 5, "While they remember it, everything in their city costs {n}% more for each step.", { high: 1000 }),
+  part("city-years", 10, "They think worse of you for it for {n} years.", { high: 9999 }),
+  part("city-dear", 5, "After a crime everything in their city costs you {n}% more for each step.", { high: 1000 }),
+  part("city-dear-years", 1, "Their city stays dearer for you for {n} years after it.", { high: 9999 }),
   { id: "city-wide", usual: 1, only: true, text: "Whoever attacks one of their high people and gets away is wanted by everybody who keeps a law, not only by them. Pirates don't care." },
   part("city-guard-health", 100, "A guard falls after {n} harm. A rifle does 32 with each hit, and three times as much to the head.", { high: 99999 }),
   part("city-best-health", 250, "One of their best guards falls after {n}.", { high: 99999 }),
@@ -748,8 +749,9 @@ export const CITY_LAW = Object.freeze([
   part("city-escort", 4, "{n} of their best guards stay with each of their high people.", { high: 12 }),
   part("city-shield", 3000, "The shield of a high person takes {n} harm before anything reaches them.", { high: 99999999 }),
   part("city-shield-hit", 150, "One hit never takes more than {n} of it.", { none: Infinity, high: 99999999 }),
-  part("city-shield-rests", 3, "It mends itself once nothing has hit it for {n} seconds.", { ...never, high: 9999 }),
-  part("city-shield-mends", 400, "Then it gets {n} back each second.", { high: 99999999 }),
+  part("city-shield-rests", 1.5, "It mends itself once nothing has hit it for {n} seconds.", { ...never, high: 9999 }),
+  part("city-shield-mends", 800, "Then it gets {n} back each second.", { high: 99999999 }),
+  part("city-withdraws", 1.5, "Attacked, they walk to a safe house near by, {n} metres a second, with two guards between you and them. Once they are inside nobody reaches them.", { high: 100 }),
   part("city-beam", 30, "{n} seconds after the first hit a beam takes them to safety.", { ...never, high: 9999 }),
 ]);
 // Flying between the planets by himself (Game/Space/fly/system/). A deleted one is that nothing holds it back, or that it takes no time.

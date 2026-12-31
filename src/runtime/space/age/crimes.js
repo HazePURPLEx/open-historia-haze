@@ -5,10 +5,10 @@
 //   ended   "caught", "gaveUp" (then he pays and sits less) or "away"
 //
 // Caught, he pays the fine as far as he can, what he can't pay stays as a price on his head (wanted.js), he loses the weapons he has with him, and he spends his days in a cell. The days are only
-// said here (`days`): whoever runs the clock lets them go by. Away, the whole fine is a price on his head. Either way they think worse of him for years, and their city is dearer for as long.
+// said here (`days`): whoever runs the clock lets them go by. Away, the whole fine is a price on his head. Either way they think worse of him for years, and their city is dearer for him for a while.
 // His own life is never taken, nor his ship. Every number is on the Rules & AI page (rules/numbers.js CITY_LAW, "city-…"). Nothing is told to the AI. Pure.
 //
-// Kept in the people's row of the one record (others.js): crimes [{ on, step, killed, ended, till }].
+// Kept in the people's row of the one record (others.js): crimes [{ on, step, killed, ended, till }], `till`: their city is dearer for him until then.
 import { ruleHolds, ruleNumber } from "../../rules/numbers.js";
 import { armsWithHim } from "../../carriedArms.js";
 import { creditsWhole, PER_CREDIT } from "../coins.js";
@@ -32,7 +32,7 @@ export const cityRules = (world) => Object.freeze({
   warn: n(world, "warn"), sees: n(world, "sees"), hears: n(world, "hears"), found: n(world, "found"), many: n(world, "many"), more: n(world, "more"), lost: n(world, "lost"), shut: n(world, "shut"), shops: n(world, "shops"), escort: Math.round(n(world, "escort")),
   health: Object.freeze({ guard: n(world, "guard-health"), best: n(world, "best-health"), drone: n(world, "drone-health") }), harm: Object.freeze({ guard: n(world, "guard-harm"), best: n(world, "best-harm"), drone: n(world, "drone-harm") }),
   guards: [0, 1, 2, 3, 4, 5].map((step) => (step ? n(world, `guards-${step}`) : 0)), drones: [0, 1, 2, 3, 4, 5].map((step) => (step > 1 ? n(world, `drones-${step}`) : 0)),
-  shield: Object.freeze({ holds: n(world, "shield"), hit: n(world, "shield-hit"), rests: n(world, "shield-rests"), mends: n(world, "shield-mends"), beam: n(world, "beam") }),
+  shield: Object.freeze({ holds: n(world, "shield"), hit: n(world, "shield-hit"), rests: n(world, "shield-rests"), mends: n(world, "shield-mends"), beam: n(world, "beam"), pace: n(world, "withdraws") }),
 });
 
 const DID = Object.freeze({ 1: "fired a weapon", 2: "hurt somebody", 3: "killed somebody", 4: "killed a guard", 5: "attacked" });
@@ -50,14 +50,14 @@ export const withCrime = (was, player, people, { step = 0, ended = "away", kille
   let world = otherBy(was, people)?.met ? was : withKnown(was, people, "met", date);
   const dead = new Set(names.map(fold)), circle = list(world?.circle?.people); if (circle.some((one) => dead.has(fold(one.name)) && one.status !== "dead")) world = { ...world, circle: { ...world.circle, people: circle.map((one) => (dead.has(fold(one.name)) && one.status !== "dead" ? { ...one, status: "dead", died: date } : one)) } };
   const whom = attacked ? highNow(world, people, attacked, date)?.name : "", followed = []; for (const id of died) { const got = withHighDead(world, people, id, { date }); world = got.world; if (got.was) followed.push({ was: got.was, now: got.now }); }
-  const gaveUp = ended === "gaveUp", caught = gaveUp || ended === "caught", cost = priceOf(world, at, { gaveUp, high: followed.length > 0 }), months = Math.round(n(world, "years") * 12), says = [saidOf({ step: at, killed, guards, attacked: whom, died: followed.map((one) => one.was) }, people)];
+  const gaveUp = ended === "gaveUp", caught = gaveUp || ended === "caught", cost = priceOf(world, at, { gaveUp, high: followed.length > 0 }), months = Math.round(n(world, "years") * 12), dear = Math.round(n(world, "dear-years") * 12), says = [saidOf({ step: at, killed, guards, attacked: whom, died: followed.map((one) => one.was) }, people)];
   if (cost.mood && months) world = withMark(world, people, "crime", -cost.mood, date, months);
-  if (months) world = withOther(world, people, ({ crimes }) => ({ crimes: [...list(crimes).filter((one) => one.till > date), { on: date, step: at, killed: killed + guards + followed.length, ended, till: monthsOn(date, months) }] }));
+  if (dear) world = withOther(world, people, ({ crimes }) => ({ crimes: [...list(crimes).filter((one) => one.till > date), { on: date, step: at, killed: killed + guards + followed.length, ended, till: monthsOn(date, dear) }] }));
   let paid = 0, taken = [], days = 0;
   if (caught) {
     const has = spaceHolds(world, player); paid = has === null || !Number.isFinite(has) ? cost.fine : Math.min(cost.fine, Math.floor(Math.max(0, has))); if (paid) world = withCreditsPaid(world, player, { amount: paid, text: `A fine ${inCity(people)}`, date }).world; days = cost.days;
     if (cost.arms) { const arms = armsWithHim(world?.character), gone = new Set(arms); taken = arms.map(({ name }) => name); if (arms.length) world = { ...world, character: { ...world.character, possessions: world.character.possessions.filter((item) => !gone.has(item)) } }; }
-    says.push(gaveUp ? "You gave yourself up" : "They caught you", ...(paid ? [`You paid ${creditsWhole(paid)}`] : []), ...(taken.length ? [`They took your weapons: ${taken.join(", ")}`] : []), ...(days ? [`You spent ${many(days, "day", "days")} in a cell`] : []));
+    says.push(gaveUp ? "You gave yourself up" : "They caught you", ...(paid ? [`You paid ${creditsWhole(paid)}`] : []), ...(taken.length ? [`They took your weapons: ${taken.join(", ")}`] : []), ...(days ? [`You will spend ${many(days, "day", "days")} in a cell`] : []));
   } else says.push("You got away");
   const owed = cost.fine - paid; let price = 0;
   if (owed > 0) { const set = withPriceSet(world, partyRef("other", people), "crime", date, { sum: owed, wide: at === STEPS && ruleHolds(world, "city-wide") }); world = set.world; if (set.row) { price = owed; says.push(set.row.says); } }
@@ -66,7 +66,7 @@ export const withCrime = (was, player, people, { step = 0, ended = "away", kille
   return { world, step: at, fine: cost.fine, paid, owed, price, days, taken, followed, says };
 };
 
-/** What they remember of him on a day: the worst step of it, 0 where there is nothing. */
+/** What makes their city dearer for him on a day: the worst step of it, 0 where there is nothing. */
 export const rememberedOf = (world, people, date) => list(otherBy(world, people)?.crimes).filter((one) => one.on <= date && one.till > date).reduce((worst, { step }) => Math.max(worst, step), 0);
-/** What something costs him in their city, with what they remember of him. */
+/** What something costs him in their city, with what he did there. */
 export const dearFor = (world, people, sum, date) => Math.round(sum * (1 + (n(world, "dear") * rememberedOf(world, people, date)) / 100));

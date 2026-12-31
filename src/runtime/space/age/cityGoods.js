@@ -38,7 +38,7 @@ export const MENUS = Object.freeze({
 });
 export const menuOf = (who, ids = null) => (MENUS[who] || []).filter((one) => !ids || ids.includes(one.id));
 
-/** What something of theirs costs him on that day: more while they remember what he did there (crimes.js). */
+/** What something of theirs costs him on that day: more for a while after a crime of his there (crimes.js). */
 export const priceHere = (world, who, row, date) => dearFor(world, who, row.price, date);
 const has = (world, name, holder) => normalizeCharacter(world?.character).possessions.find((one) => one.name === name && one.category === "Weapons" && (one.heldBy || "") === holder && !one.secret);
 /** Whether he owns one of these already: how many. */

@@ -13,8 +13,8 @@ import { withRule } from "./rule.js";
 const high = (id, name, next, more = {}) => Object.freeze({ id, name, next, ...more });
 export const HIGH = Object.freeze({
   liss: Object.freeze([
-    // (The seven choose the First Light from among themselves. The one of the docks has sat there the longest after her.)
-    high("ilvane", "Ilvane, the First Light", ["The Tidemother of the docks, the First Light", "The Tidemother of the long voyages, the First Light", "The new First Light"], { seat: true, leads: true }),
+    // (The seven choose the First Light from among themselves. The one of the docks has sat there the longest after her: Ondrielle.)
+    high("ilvane", "Ilvane, the First Light", ["Ondrielle, the First Light", "The Tidemother of the long voyages, the First Light", "The new First Light"], { seat: true, leads: true }),
     // (When a seat is free, the next eldest woman comes ashore to it.)
     high("docks", "The Tidemother of the docks", ["The new Tidemother of the docks"], { seat: true }), high("voyages", "The Tidemother of the long voyages", ["The new Tidemother of the long voyages"], { seat: true }),
     high("shores", "The Tidemother of the far shores", ["The new Tidemother of the far shores"], { seat: true }), high("gardens", "The Tidemother of the gardens", ["The new Tidemother of the gardens"], { seat: true }),
