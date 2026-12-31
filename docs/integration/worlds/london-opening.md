@@ -12,8 +12,8 @@ Each place is made whole, at once, on the page's own thread, and the place befor
 | Pictures on the graphics card | 0.7 GB | 2.0 GB | 2.0 GB |
 | Programs made | 42 | 64 | 45 |
 | Windows' compiler for their fragment parts, one after the other | 16 s | 29 s | 18 s |
-| The same, each different one counted once (with vertex parts) | 18 s | 13 s | below 1 s (the rest are those of the street) |
-| Pieces and triangles in one picture, no second round of shadows left out | 245, 3.6 M | 778, 10.7 M | 598, 2.4 M |
+| The same, each different one counted once (with vertex parts) | 18 s | 13 s | below 1 s (the rest are the same as in flat and street) |
+| Pieces and triangles drawn for one picture | 245, 3.6 M | 778, 10.7 M | 598, 2.4 M |
 | Making it here, software drawing | 36 s | 82 s | 86 s |
 
 - The slowest shaders are the people's skins with `wetted` on them: 2.0 to 2.5 s each, made twice, because `still()` in `place.js` takes the surroundings away and puts them back.
