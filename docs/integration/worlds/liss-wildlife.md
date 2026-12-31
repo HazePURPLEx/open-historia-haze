@@ -91,6 +91,7 @@ Moving them takes the processor about 0.6 to 0.9 ms a picture on the canal (667 
 
 - Open water: a square of the sea was judged by its bed, 46 metres down, whether it is in view, so far out the sea vanished before one's feet. Mended in `scene.js` with the same line as on the boats' branch (`claude/project-thread-7aoq9a`).
 - `law.test.js` 5 ("caught, one of them stands right before him…") fails here and on `0bim5m`; on the city's branch `qezx2r` it passes, `law/watch.js` is newer there.
+- What the water mirrors is drawn with the eye under the water. Whatever both stands out of it and dives must leave out its wet part there (`petalLook` in `bloom.js`), or its picture floats above the water.
 - A flock's round should stay clear of cranes, needles and roofs: nothing looks that up while they fly.
 
 ## Not tested
