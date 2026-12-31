@@ -1,6 +1,6 @@
 # Jumping and driving on empty worlds: where it stands
 
-Branch `claude/project-thread-3cnyvr`, on top of `claude/project-thread-g08fmv`. Nothing of it is in the game and there is no pull request: all worlds change in one update.
+Branch `claude/project-thread-3cnyvr`, on top of `claude/project-thread-sd66se`, which has taken it in. The rover works in a game built with `VITE_MADE_WORLDS=1`; without that nothing of it is there. No pull request: all worlds change in one update. How a vehicle is made: `vehicles.md`.
 
 ## Done
 - **Jumping.** `made/ofPlace.js` gives every made world its own `pull` (most had Earth's). `made/tops.js` and `made/stops.js`: stones are solid as they are drawn; one lands on them and stands there. Fins, fangs and orbs are solid now too.
@@ -10,10 +10,16 @@ Branch `claude/project-thread-3cnyvr`, on top of `claude/project-thread-g08fmv`.
 - Speed: at 15 and 30 metres a second land and rocks are there before him; at 60 small stones come late now and then.
 
 - **A page to try it on**: `DRIVE=1 node scripts/space-age/made-worlds/wildBuild.mjs <folder>/index.html <pictures> "Mars=mars" …`. It writes `models.js` beside the page; both are published together. Without `DRIVE=1` the page is as before.
+- **In the game** (31 December, the owner's yes to the rules): V by his landed ship sets the rover down, E gets in and out, it stays where it is parked, the map of that world shows it, it is back aboard at the next landing. `land/rover.js`, `runtime/space/age/rover.js`, hooks in `land/scene.js`, `land/inGame.js`, `land/over.js`, `fly/Flight.jsx`, `walk/afoot.js`, `walk/useFoot.js`, `SpaceMap.jsx`, `zoom/zoomView.js`.
+- **Played in the built game** (Chromium, no graphics card, pretend AI): an old save opened, set down, driven, parked, left, seen on the map, loaded again, flown off without it, landed, aboard again; the save says the same.
+- **Seen on the test page of the ground** (`scripts/space-age/land-test`, `build({ rover })`): a colony (domes and walls stop it), the red desert of TRAPPIST-1 b, over the edge from one piece of land to the next.
+- **Mended on the way:** shadows fell beside the ground on foot on high land far from a colony; the whirls of dust on made worlds were not drawn.
 
 ## NEXT
-1. The owner said yes to the rover's look (2026-12-31), drove it and found it decent but awkward where a world pulls little: mended (braking on the Moon 47 to 16 metres, a turn of 90 degrees 10.8 to 3.9 seconds; on Ceres 20.8 to 2.4 seconds). Wait for the owner to drive it again and for a word on the boost, and for the pictures a second on a real graphics card: never under 90 at maximum.
-2. Join it to the game together with the new worlds (the thread that puts the new moon into the game shows how): `createRide` after the land is ready, `ride.warm`, the walker's `solid` wrapped with `ride.clear`, `ride.step` and `ride.view`; see `wildTry.js`.
+1. The owner drives it in a copy of the game on a real graphics card: never under 90 pictures a second at maximum. Not measured yet.
+2. A word from the owner on the jet boost. It is off.
+3. An update notice, together with all worlds.
+4. Later, the owner's wish: more kinds of vehicles (`vehicles.md`, "What the shared part can't do yet").
 
 ## Choices that are mine, for the owner to see
 Top speed 24 metres a second, less where a world pulls little (about 14.5 on the Moon); where a world pulls less than 7 metres a second squared, small jets on the rover press it onto the ground as if it did, so that it steers and brakes there (`PRESS` in `car.js`); from 1.3 metres up they let go and only the world pulls, never less than 1.6; it is set on its wheels again when it lies still on its side; deep water turns it back; a rock throws it up no faster than 5 metres a second.
@@ -23,3 +29,6 @@ Top speed 24 metres a second, less where a world pulls little (about 14.5 on the
 - `near` of `stops.js` tells `null` for stones without a height sheet.
 - `made.test.js` counts files in `worlds/` that are no worlds (`liss-doings`, `liss-venues`) and fails on them; seen here, not looked into.
 - Not tried: a real graphics card, Windows, a phone, the city.
+- **Two heights:** where a spot on the globe is told in degrees, go straight up from it to the ground (`here` in `land/rover.js`); taken at height nought it lies up to 25 metres beside.
+- **`walk.follow` without a height** draws the shadows for ground at nought.
+- The page's browser keeps old scripts: clear its cache after each build.
