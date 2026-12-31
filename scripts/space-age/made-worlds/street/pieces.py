@@ -34,7 +34,6 @@ def strip(seed):
             for i in range(3): S.mound(n, (s * r.uniform(2.2, 2.4), (i + r.uniform(.2, .8)) * 1.3 - 1.95, .42), .36, .28, 80, .13, bloom=[.02, .5, .02][(i + seed) % 3])
             S.vines(n, [(s * 2.72, r.uniform(-1.9, 1.9), .50) for _ in range(3)], .30, thick=.8, bloom=.1, size=.10); m = 5; p = np.stack([s * r.uniform(1.6, 2.4, m), r.uniform(-1.8, 1.8, m), r.uniform(.75, 1.1, m)], -1); S.flowers(n, p, np.stack([np.full(m, s * 1.), 0 * p[:, 0], np.full(m, .9)], -1), .12, np.array([S.ROSY, lin("#f2559a"), lin("#fff0e6")])[r.integers(0, 3, m)], heart=lin("#ffd36b"))
             for y in (-1, 1): S.LAMPS.append((n.frames[0][0] + [s * 2.35, y, .95], 5., .12))
-        S.stop(n, *[(x, y, 1.05) for x in (-2, 0, 2) for y in (-1., 1.)])
     return f
 
 
@@ -42,7 +41,8 @@ def end(n):
     """What shuts such a bed."""
     rows = np.array([(.20, 0), (.20, .07), (.18, .10), (.18, .36), (.21, .40), (.21, .46), (.18, .49), (-.18, .49), (-.21, .46), (-.21, .40), (-.18, .36), (-.18, .10), (-.20, .07), (-.20, 0)]); k = len(rows) - 1; n.sheet(lambda u, v: ((.5 - u) * 6.06, -np.interp(v * k, range(k + 1), rows[:, 0]), np.interp(v * k, range(k + 1), rows[:, 1])), 30, k * 2, S.MARBLE, CLAY, True, .22)
     for s in (-1, 1): n.tube([[x, s * .205, .415] for x in (-3, 0, 3)], .014, 6, S.GOLDEN); n.tube([[x, s * .20, .115] for x in (-3, 0, 3)], .020, 6, S.GOLDEN); n.sheet(lambda u, v: ((u - .5) * 6 * -s, s * .215, mix(.012, .05, v)), 8, 1, S.TEAL, GLOW, False, glow=S.TEAL * 2.8)
-    S.stop(n, (-2.9, 0, 2.9, 0, .22))
+    q = np.interp(np.linspace(0, 6.5, 27), range(k + 1), rows[:, 0]), np.interp(np.linspace(0, 6.5, 27), range(k + 1), rows[:, 1])
+    for s in (-1, 1): n.sheet(lambda u, v: (s * 3.03 + 0 * u, (u - .5) * 2 * np.interp(v * 26, range(27), q[0]) * -s, np.interp(v * 26, range(27), q[1])), 4, 26, S.MARBLE, CLAY, True, .22)
 
 
 # What there is: name: (how it is made, whether it lies in the water). A shop's opening looks back along y, in the game along z, towards whoever comes.
@@ -60,8 +60,8 @@ def ground():
 
 
 def lay(folder):
-    some = bake.arg("only", ""); [PIECES.pop(k) for k in list(PIECES) if some and k not in some.split(",")]; s = bake.scene(int(bake.arg("samples", "48"))); s.cycles.use_denoising = False; s.cycles.use_adaptive_sampling = False; S.LAMPS.clear(); S.STOPS.clear(); js, stops = [], []
-    for i, (name, (make, _)) in enumerate(PIECES.items()): n = Net(11 + i); n.zone = 1; n.push((i * FAR, 0, 0)); at = len(S.STOPS); make(n); n.pop(); j = n.joined(); j["which"] = np.full(len(j["p"]), i, "i4"); js.append(j); stops.append([[round(x - i * FAR, 2), z, r] for x, z, r, *_ in S.STOPS[at:]])
+    some = bake.arg("only", ""); [PIECES.pop(k) for k in list(PIECES) if some and k not in some.split(",")]; s = bake.scene(int(bake.arg("samples", "48"))); s.cycles.use_denoising = False; s.cycles.use_adaptive_sampling = False; S.LAMPS.clear(); S.STOPS.clear(); js = []
+    for i, (name, (make, _)) in enumerate(PIECES.items()): n = Net(11 + i); n.zone = 1; n.push((i * FAR, 0, 0)); make(n); n.pop(); j = n.joined(); j["which"] = np.full(len(j["p"]), i, "i4"); js.append(j)
     off = np.cumsum([0] + [len(j["p"]) for j in js]); j = {k: np.concatenate([q[k] for q in js]) for k in js[0] if k != "t"}; j["t"] = np.concatenate([q["t"] + o for q, o in zip(js, off)]); bake.say("shaped", len(j["p"]), "points,", len(j["t"]), "triangles"); ground()
     made = {k: bake.put(j, k, j["mat"] == k) for k in range(10)}; bake.lights(); lit = [k for k in (CLAY, SHELL, LEAF, STEEL, GOLD) if made.get(k)]
     if made[LEAF]: made[LEAF][0].visible_shadow = False
@@ -87,7 +87,7 @@ def lay(folder):
     for i, name in enumerate(PIECES):
         w = j["which"] == i; t = j["t"][w[j["t"][:, 0]]] - off[i]; p = j["p"][w] - [i * FAR, 0, 0]; n = j["n"][w]; turn = lambda v: np.stack([v[:, 0], v[:, 2], -v[:, 1]], 1); q = dict(p=turn(p), n=turn(n), t=t, dye=j["dye"][w], glow=j["glow"][w], mat=j["mat"][w], rough=j["rough"][w], sway=j["sway"][w], light=lamps[w], open=wide[w])
         with open(f"{folder}/{name}.bin", "wb") as f:
-            import json; head = json.dumps(dict(name=name, points=len(p), corners=int(t.size), stops=stops[i])).encode(); head += b" " * (-(len(head) + 4) % 4); f.write(np.uint32(len(head)).tobytes() + head); [f.write(np.ascontiguousarray(q[k]).astype("<f4").tobytes()) for k in ("p", "n", "dye", "glow", "light", "open", "rough", "sway", "mat")]; f.write(t.astype("<u4").tobytes())
+            import json; head = json.dumps(dict(name=name, points=len(p), corners=int(t.size))).encode(); head += b" " * (-(len(head) + 4) % 4); f.write(np.uint32(len(head)).tobytes() + head); [f.write(np.ascontiguousarray(q[k]).astype("<f4").tobytes()) for k in ("p", "n", "dye", "glow", "light", "open", "rough", "sway", "mat")]; f.write(t.astype("<u4").tobytes())
         bake.say(name, len(p), "points", len(t), "triangles; light up to", lamps[w].max().round(2), "open", wide[w].min().round(2), wide[w].mean().round(2))
 
 
