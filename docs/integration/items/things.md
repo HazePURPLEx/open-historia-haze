@@ -38,7 +38,7 @@ Needs `pip install bpy pillow` and `npm i gltfpack` somewhere outside the reposi
 4. Look at it: `python scenery.py <folder> chest` and `... shelf` once, then `node scripts/space-age/things/shoot.mjs <pictures> scripts/space-age/things/views.json . <folder>`.
 5. `node --test src/Game/Space/things/things.test.js` checks size, triangles and that nothing is missing.
 
-A thing has at most 33,000 triangles near by and under 5,000 from 1.8 metres on, and is drawn in one to three calls. Files are only fetched when a thing is shown. `createThing(id, { fit })` gives it; `fit` is called once for each of its materials, so that it takes the light of the place it is in (`fitted` in `made/look.js`).
+A thing has at most 33,000 triangles near by and a tenth of that from 1.8 metres on (at most 6,500, for crates full of small things), and is drawn in one to three calls. Files are only fetched when a thing is shown. `createThing(id, { fit })` gives it; `fit` is called once for each of its materials, so that it takes the light of the place it is in (`fitted` in `made/look.js`).
 
 ## What is needed
 Nothing here is changed by this branch. After the owner's yes:
