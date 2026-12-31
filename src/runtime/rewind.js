@@ -30,7 +30,9 @@ export const MOMENT_SECTIONS = Object.freeze(["household", "character", "science
   // The plots he has on the Atlas (plots.js).
   "plots",
   // The markers he put on the map (ownMarkers.js).
-  "ownMarkers"]);
+  "ownMarkers",
+  // The cards that come to him without the AI (lifeCards/).
+  "lifeCards"]);
 export const MOMENTS_MOST = 12;
 const list = (value) => (Array.isArray(value) ? value : []);
 const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();

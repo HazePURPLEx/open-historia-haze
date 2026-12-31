@@ -32,6 +32,7 @@ import { advanceProjectsInWorld, applyProjectOutcomesToWorld } from "../gameStat
 import { keepsHousehold, settleArrangements, withContactsTexted, withHouseholdStats } from "../household.js";
 import { leaderOf } from "../leadersChanged.js";
 import { activateNativeEvents, landNativeEvents } from "../nativeEvents/host/session.js";
+import { landLifeCards } from "../lifeCards/deal.js";
 import { settleInvestors } from "../investors.js";
 import { advanceInstitutionLifecycleCore } from "../institutionLifecycleCore.js";
 import { settleMirrors } from "../mirrors.js";
@@ -130,16 +131,17 @@ const spaceAlone = ({ world: before, game, births = [], ofAge = [] }, { to, roun
   return { world: { ...world, simulationHistory: withRow(world.simulationHistory, { from, to: done.to, round, events: [], mode: "space" }) }, game: { ...game, gameDate: done.to, round }, events: [], births: born, ofAge: grownUp };
 };
 
-// options: { to, beats, land, bounds, life, social, native, playsOut, campaignId, round, since }
+// options: { to, beats, land, bounds, life, social, native, cards, playsOut, campaignId, round, since }
 //   land     the ground the wars are fought over (warLand.js), where there is one
 //   bounds   the stats' own ranges (science.js statBoundsFrom)
 //   life     whether the game keeps to his life (Game/AI/lifeFocus.js lifeFocusOn)
 //   social   whether the game has Rostra
 //   playsOut whether the game's wars play out by themselves (gameFeatures.js warsPlayOut)
 //   native   whether it deals event cards (nativeEvents/host/switch.js)
+//   cards    whether it deals those of a life without the AI (lifeCards/deal.js)
 //   round    the round these days belong to: one from restore point to restore point, however many stretches it takes
 //   since    { world, date } where that round began, for "What changed"; else where these days do
-const daysOf = ({ world: before, game }, { to, beats = [], land = null, bounds = {}, life = true, social = true, native = false, playsOut = true, rolls = {}, round = (Number(game.round) || 1) + 1, campaignId = "", since = null } = {}) => {
+const daysOf = ({ world: before, game }, { to, beats = [], land = null, bounds = {}, life = true, social = true, native = false, cards = false, playsOut = true, rolls = {}, round = (Number(game.round) || 1) + 1, campaignId = "", since = null } = {}) => {
   const from = clean(game.gameDate), player = clean(game.country), days = diffGameDays(from, to), fired = game.scriptedEventState || {};
   if (!(days > 0)) return { world: before, game, events: [] };
   let world = { ...before, zoneWeather: zoneWeatherFor(before, { seed: campaignId, date: to }) }, bills = false;
@@ -226,6 +228,7 @@ const daysOf = ({ world: before, game }, { to, beats = [], land = null, bounds =
     const begun = world.nativeEvents ? world : activateNativeEvents(world, { ...game, gameDate: from }, options);
     world = landNativeEvents(begun, { ...game, gameDate: to, round }, from, { ...options, before }).world;
   }
+  if (cards) world = landLifeCards(world, { player, from, to, seed: campaignId, before, beats }).world;
   const lifecycle = advanceInstitutionLifecycleCore({ world, date: to, playerCountry: player, people: [player] });
   world = lifecycle.world;
   // The countries, the votes and the wars, on the world as his days left it.
