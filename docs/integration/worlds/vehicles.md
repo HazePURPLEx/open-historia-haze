@@ -66,6 +66,7 @@ In the game: `land/rover.js` puts it into the world, `runtime/space/age/rover.js
 - **Scripted drives:** `node --test src/Game/Space/drive/car.test.js`; `TELL=1` before it says how far it came on each world.
 - **Photographs:** `RATIO=2 node scripts/space-age/made-worlds/drive.mjs <folder> <shots.json> p:trappist-1:1 moon`. A shot is `{ name, keys, from, at, fov, get }`: which keys are held and for how long, and from where the picture is taken (`drivePage.js`).
 - **A page to try it on:** `DRIVE=1 node scripts/space-age/made-worlds/wildBuild.mjs <folder>/index.html <pictures> "Mars=mars"`.
+- **On the real ground of the game, in seconds:** `VITE_MADE_WORLDS=1 node scripts/space-age/land-test/build.mjs <folder>`, serve the folder, open `/#still` and call `land.build({ place, base, rover: null, mines: true })`, `land.landing.goOut()`, `.drop()`, `.ride()`, and `land.picture(1 / 20)` for each step of time.
 - **In the built game:** see `moon-in-the-game.md` for the build and the saves.
 
 ## Traps
