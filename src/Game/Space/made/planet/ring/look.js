@@ -28,7 +28,7 @@ float seenPast(vec3 at,out float air){vec3 d=at-eye;float l=length(d);d/=l;float
 
 export const FRAGMENT = `precision highp float;precision highp int;precision highp sampler2DShadow;
 in vec3 vAt,vN,vDye;in vec4 vStuff;flat in vec4 vOwn;in float vDim,vDeep;out vec4 done;
-uniform vec3 eye,sun,axis;uniform float point,seconds,bright,clear_;uniform highp sampler2DShadow shade;uniform mat4 into;uniform float shaded;
+uniform vec3 eye,sun,axis,fill;uniform float point,seconds,bright,clear_;uniform highp sampler2DShadow shade;uniform mat4 into;uniform float shaded;
 ${LIGHT}
 float own_(vec3 at,vec3 n){if(shaded<.5)return 1.;vec3 p=(into*vec4(at+n*shaded*.0016,1.)).xyz;vec2 e=abs(p.xy-.5);if(max(e.x,e.y)>.495||p.z>1.)return 1.;vec2 t=vec2(1.1/2048.);float s=texture(shade,p)+texture(shade,p+vec3(t.x,t.y*.4,0.))+texture(shade,p+vec3(-t.x*.4,t.y,0.))+texture(shade,p+vec3(-t.x,-t.y*.4,0.))+texture(shade,p+vec3(t.x*.4,-t.y,0.));return mix(s*.2,1.,smoothstep(.44,.495,max(e.x,e.y)));}
 // How much of a point of the picture lies on lines that stand at every whole number, each w to both sides.
@@ -68,7 +68,7 @@ void main(){
   // --- Light
   float nv=clamp(dot(n,v),.03,1.);vec3 up=at/length(at),F0=mix(vec3(.045),c,metal),r=reflect(-v,n),h=normalize(sun+v);float a2=rough*rough;a2*=a2;float nh=max(dot(n,h),0.),d=nh*nh*(a2-1.)+1.,D=a2/(3.14159*d*d)*.25/mix(max(direct*nv,.02),1.,rough);vec3 F=F0+(max(vec3(1.-rough),F0)-F0)*pow(1.-nv,5.);
   vec3 light=vec3(1.27,1.24,1.17)*direct*sh,body=c*(1.-metal);float s=BALL/length(at),low=clamp(.5-.5*dot(n,up),0.,1.);
-  vec3 o=body*(light+TEAL*day*s*s*low*2.6*open_+(vec3(.026,.032,.042)*(.35+.65*day)+vec3(.075,.068,.054)*(1.-abs(dot(n,axis)))*world*day)*open_+(vec3(.022,.050,.062)*(.7+.3*dot(n,axis))+vec3(.115,.070,.036)*deep_*deep_+floods(at,n)*(kind>20.5&&kind<21.5?.35:1.))*night*night*bright);
+  vec3 o=(body+c*metal*.45)*fill*open_*(.62+.38*max(dot(n,v),0.))+body*(light+TEAL*day*s*s*low*2.6*open_+(vec3(.026,.032,.042)*(.35+.65*day)+vec3(.075,.068,.054)*(1.-abs(dot(n,axis)))*world*day)*open_+(vec3(.022,.050,.062)*(.7+.3*dot(n,axis))+vec3(.115,.070,.036)*deep_*deep_+floods(at,n)*(kind>20.5&&kind<21.5?.35:1.))*night*night*bright);
   o+=around(r,at,rough,day)*F*mix(1.,open_,.8)+light*F*min(D,14.);if(metal>.5){/* (Gold lives from what it mirrors: its suns' broad sheen, the bright pearl on one side of it, dark space on the other.) */ float s1=max(dot(r,sun),0.),pearl=smoothstep(.15,-.35,dot(r,up)),side_=smoothstep(.25,.75,abs(dot(r,axis)));vec3 hot=vec3(1.9,1.75,1.5)*pow(s1,9.)+vec3(.55,.52,.46)*s1*s1;o+=c*((hot+vec3(.50,.46,.40)*pearl*(1.-side_))*world*mix(.22,1.,sh)*(.35+.65*open_)+vec3(.035,.036,.040)*open_+vec3(.080,.055,.030)*night*night*bright);}o+=lit*bright;
   if(glass>.5){float k=pow(1.-nv,3.);alpha=(.055+.62*k)*clear_;o=around(r,at,.05,day)*(.25+2.2*k)+light*min(D,14.)*.25+vec3(.010,.035,.040)*(.3+.7*day)+vec3(1.,.62,.30)*.03*night*night;done=vec4(tone(o)*past_,alpha*past_);return;}
   // (What is far off fades a little into the light of the world's air.)

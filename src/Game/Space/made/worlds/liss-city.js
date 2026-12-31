@@ -1,6 +1,7 @@
 /*! Open Historia — made worlds: the city of the Liss © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Their home as liss.js has it, and on its warm sea one city to the horizon: white houses with gold edges and turquoise glass, and an upright ring the ships fly through, as the ring of docks goes round their world.
 // He arrives on the round square at 0,0. North from it goes the avenue: market hall, garden of pools, and at its end, before the ring, the house of the seven. To the south lie the pads of the space port. All of that is on foot, at 0.
+import { placeOf } from "../planet/liss.js";
 import { lineOf } from "../city.js";
 import { BOW, bow } from "../kitCanal.js";
 import { duskOf } from "../dusk.js";
@@ -105,7 +106,7 @@ put("hoop", 0, RING, 0, 430, 430, FOOT - 40); put("blade0", 0, -2350, 0.3, 150, 
 const MOON = `vec3 hangs(vec3 c,vec3 w){vec3 m=toSun;float b=dot(w,m),r=.040,q=sqrt(max(0.,1.-b*b));vec3 e1=normalize(cross(m,vec3(0.,1.,0.))),e2=cross(e1,m);vec2 p=vec2(dot(w,e1),dot(w,e2))/r;if(b>0.&&q<r){float k=texture2D(grain,p*.11+.3).r,d=texture2D(grain,p*.42+.7).g;c=mix(c,vec3(.94,.90,.74)*(.42+.75*smoothstep(.34,.60,k))*(.72+.56*d)*(1.-.30*dot(p,p)),smoothstep(r,r*.97,q));}
 else{vec2 s_=w.xz/(max(w.y,0.)+.35)*150.;float n=fract(sin(dot(floor(s_),vec2(12.9898,78.233)))*43758.5);c+=vec3(.6,.9,1.)*step(.9955,n)*smoothstep(.15,.6,w.y)*(.15+.8*fract(n*7919.))*smoothstep(.17,.03,length(fract(s_)-.35-.3*fract(vec2(n*313.,n*717.))));}
 vec2 g=w.xz/(max(w.y,0.)+.16);vec4 a=texture2D(grain,g*.055+seconds*.0004),d2=texture2D(grain,g*.19-seconds*.0005);float veil=smoothstep(.40,.74,a.r*.72+d2.r*.34)*smoothstep(.02,.22,w.y),near=exp(-q*5.)*step(0.,b);c=mix(c,vec3(.020,.105,.120)+vec3(.12,.36,.36)*near*(.5+.9*d2.g),veil*.80);c+=vec3(.05,.20,.21)*(.5*exp(-q*7.)+.9*exp(-q*26.))*step(0.,b);return c;}`;
-const night = { lamps: 1, top: "#04141d", rim: "#12616a", warm: "#042a2f", far: 1150, deep: 300, light: { colour: "#9feaf0", strong: 4.2, dim: 0.075, from: [22, 6] }, suns: [{ from: [22, 6], colour: "#000000", wide: 0.0001 }], shade: ["#1a5560", "#06181d", 0.75], clouds: null, hangs: MOON, film: { bright: 1.0, shine: 0.20 }, sea: { colour: "#052a30", foam: "#0d4a50" } };
+const night = { lamps: 1, docksFrom: [-30, 260], top: "#04141d", rim: "#12616a", warm: "#042a2f", far: 1150, deep: 300, light: { colour: "#9feaf0", strong: 4.2, dim: 0.075, from: [22, 6] }, suns: [{ from: [22, 6], colour: "#000000", wide: 0.0001 }], shade: ["#1a5560", "#06181d", 0.75], clouds: null, hangs: MOON, film: { bright: 1.0, shine: 0.20 }, sea: { colour: "#052a30", foam: "#0d4a50" } };
 
 // Waves of lanterns over the squares, with warm light under them: [middle x, z, how far out, which way].
 for (const [x, z, far, ...ways_] of [[0, 0, 24, 1.57, -1.57], [PX, POOLS, 24, 0.9, 3.0, -1.2], [MX, MARKET, 62, 0.8, 2.35, -2.35, -0.8], [0, HOUSE, 116, 2.5, -2.5]]) for (const t of ways_) { const cx = x + Math.sin(t) * (far - 24), cz = z - Math.cos(t) * (far - 24); put("lanterns", x + Math.sin(t) * far, z - Math.cos(t) * far, t); for (const a of [-0.62, -0.2, 0.2, 0.62]) light(cx + Math.sin(t + a) * 24, 4.2, cz - Math.cos(t + a) * 24, "#ffb468", 3.6); }
@@ -115,7 +116,7 @@ beds();
 
 export default {
   ...liss, towns: undefined, says: undefined, name: "The city of the Liss", kit: "liss", base: FOOT - 1, sea: { ...liss.sea, at: SEA, colour: "#1fa3a6", drink: [0.060, 0.010, 0.010] }, land: [{ shape: "rolling", high: 8, wide: 260 }], grows: [],
-  sky: { ...liss.sky, far: 8200, deep: 1500, top: "#1f69b8", rim: "#cfe3ea", light: { colour: "#fff0d8", strong: 4.9, from: [57, 188] }, suns: [{ from: [58, 190], colour: "#8fc4ff", wide: 0.034 }, { from: [54, 181], colour: "#a6ffc4", wide: 0.026 }], shade: ["#b9d6ee", "#aebfc2", 1.25], clouds: { many: 20 } },
+  sky: { ...liss.sky, docks: { at: placeOf("capital").at }, far: 8200, deep: 1500, top: "#1f69b8", rim: "#cfe3ea", light: { colour: "#fff0d8", strong: 4.9, from: [57, 188] }, suns: [{ from: [58, 190], colour: "#8fc4ff", wide: 0.034 }, { from: [54, 181], colour: "#a6ffc4", wide: 0.026 }], shade: ["#b9d6ee", "#aebfc2", 1.25], clouds: { many: 20 } },
   insides: { folder: "space-age/made/inside/liss/", bright: 1.6, units: insides, halls: [["arms", ...inside(HOUSES.arms)(0, 10)]], cars: ["car0", "car1"], rooms: "rooms" }, night, dusk: duskOf({ way: 14 }), lights: { all: lights, over: [-240, -1370, 265, 195] }, sheets: [{ at: -2, over: [-60, -1100, 60, 60] }, { at: SEA }],
   city: {
     foot: FOOT, reach: 7800, low: 190, every: 220, fill: 0.40, rail: "glassrail", under: { every: 80, high: [6, 20], shapes: [["dome", 0.9], ["dome", 1.3]], reach: 3200 },

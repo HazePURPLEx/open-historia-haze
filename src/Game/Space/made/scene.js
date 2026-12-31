@@ -6,7 +6,7 @@ import { paintArt } from "./art.js";
 import { createAsker } from "./asked.js";
 import { paintLeaves } from "./leaves.js";
 import { heavensOn } from "./heavens.js";
-import { AIR, cloudLook, domeOf, grainOf, landLook, noted, PARTS, refine, seaLook, sharedOf, skyLook, thingLook, thingShade } from "./look.js";
+import { AIR, cloudLook, dir, domeOf, grainOf, landLook, noted, PARTS, refine, seaLook, sharedOf, skyLook, thingLook, thingShade } from "./look.js";
 import { createClouds } from "./clouds.js";
 import { KITS, shapesOf } from "./kit.js";
 import { CITY, createLanes } from "./city.js";
@@ -15,6 +15,7 @@ import { stopsOf } from "./inside/stops.js";
 import { createLand } from "./land.js";
 import { rgb } from "./noise.js";
 import { lavaLook, ownOf } from "./ownLook.js";
+import { docksIn, withDocks } from "./planet/ring/skyCode.js";
 import { prepared } from "./prepare.js";
 import { evenSkins, loadSkins } from "./skins.js";
 import { loadRooms } from "./furnished.js";
@@ -52,8 +53,9 @@ export const createMade = ({ canvas, say: given_, hour = "day", worker = beside,
   if (say.night && !say.lights) all.mfDay.value = 1;
   if (say.lights) { const area = say.lights.over, laid_ = layLights(say.lights.all, area); all.mfPool.value = laid_; held.push(laid_); all.mfPoolAt.value.set(area[0], area[1], 1 / (area[2] - area[0]), 1 / (area[3] - area[1])); }
 
-  // The sky.
-  const heavens = say.sky.heavens ? heavensOn(say.sky, asker.ask) : null; if (heavens) { heavens.place(sun); held.push(heavens); } const dome = domeOf(), skyM = skyLook(all, heavens ? heavens.code : say.sky.hangs, heavens?.uniforms), sky = new Mesh(dome, skyM); sky.frustumCulled = false; sky.renderOrder = 5; scene.add(sky); held.push(dome, skyM); const cloudM = cloudLook(all), clouds = say.sky.clouds ? createClouds(say.sky.clouds, cloudM, say.seed) : null; held.push(cloudM); if (clouds) { scene.add(clouds.group); held.push(clouds); }
+  // The sky. (`sky.docks`: { at: where on the Liss' world this is }: their ring of docks stands in it, planet/ring/onSky.js. `docksFrom`: where the suns are by night, [height, way], when the light here is the moon's.)
+  const heavens = say.sky.heavens ? heavensOn(say.sky, asker.ask) : null; if (heavens) { heavens.place(sun); held.push(heavens); } const dome = domeOf(), docks = say.sky.docks ? docksIn() : null, hangs = heavens ? heavens.code : say.sky.hangs, skyM = skyLook(docks ? { ...all, ...docks } : all, docks ? withDocks(hangs) : hangs, heavens?.uniforms), sky = new Mesh(dome, skyM); sky.frustumCulled = false; sky.renderOrder = 5; scene.add(sky); held.push(dome, skyM); const cloudM = cloudLook(all), clouds = say.sky.clouds ? createClouds(say.sky.clouds, cloudM, say.seed) : null; held.push(cloudM); if (clouds) { scene.add(clouds.group); held.push(clouds); }
+  const arch = docks ? import("./planet/ring/onSky.js").then(({ drawDocks }) => { const { at } = say.sky.docks, from_ = say.sky.docksFrom; if (hour === "dusk") docks.dkTint.value.set(0.86, 0.68, 0.56); return gone ? null : drawDocks({ renderer, into: docks, at, sun: from_ ? dir(from_) : sun, fill: hour === "night" ? [0.03, 0.045, 0.07] : hour === "dusk" ? [0.10, 0.075, 0.09] : [0.62, 0.59, 0.54], gone: () => gone }); }).then((made) => { if (!made) return; if (gone) { made.dispose(); return; } held.push(made); docks.dkMuch.value = 1; }, (error) => console.warn("[made] the ring of docks didn't come", error)) : null;
 
   if (say.weather || say.plumes) { const own = createWeather(say, all, AIR); for (const mesh of own.meshes) scene.add(mesh); held.push(own); }
 
@@ -166,7 +168,7 @@ export const createMade = ({ canvas, say: given_, hour = "day", worker = beside,
     ground: (x, z, y = 0) => { if (street) return street.ground(x, z); const h = Math.max(land.height(x, z), land.tread(x, z)); return land.besides(x, z) <= 0 && (y > -1.2 || h > -2.5) ? Math.max(0, h, land.city ? land.city.deck(x, z) : 0) : h; },
     size(w, h, ratio) { renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); seenWide[0] = Math.round(w * ratio); seenWide[1] = Math.round(h * ratio); all.mfPoint.value.set(seenWide[0] / 2, seenWide[1] / 2); fit(); },
     /** Settles once all that is seen from here is there, and the graphics card has ready what it is drawn with. */
-    async ready() { await skinned; await furnished; await heavens?.ready; await insides?.ready(); await street?.ready(); if (street && !street.stood) { street.stood = true; stops.fixed(street.stops); } await settled(); await renderer.compileAsync(scene, camera); },
+    async ready() { await skinned; await furnished; await heavens?.ready; await arch; await insides?.ready(); await street?.ready(); if (street && !street.stood) { street.stood = true; stops.fixed(street.stops); } await settled(); await renderer.compileAsync(scene, camera); },
     /** All that stands in the scene, seen or not, is made ready for the graphics card: programs, pictures and shapes (made/prepare.js), so that nothing stops the page when it is first seen. Again after `graphics`. `tell`: how far it is, 0 to 1. */
     prepare: (tell) => prepared({ renderer, scene, camera, screen: !film, first: () => { fresh = true; moment(); shine(eye.x, eye.z, true); draw(); }, gone: () => gone, tell }).then(() => { fresh = true; }),
     render() { renderer.info.reset(); moment(); since += 1; if (asked && (tier !== "medium" || since >= 3)) { light.shadow.needsUpdate = true; asked = false; since = 0; } if (fresh) shine(eye.x, eye.z, left.has("shadows") ? "no" : true); sky.position.copy(eye); draw(); const { calls, triangles } = renderer.info.render, { geometries: shapes, textures: pictures } = renderer.info.memory; return { calls, triangles, land: [...squares.values()].reduce((n, it) => n + (it.mesh?.visible ? it.g.index.count / 3 : 0), 0), shapes, pictures, squares: squares.size, cells: cells.size }; },
