@@ -1,7 +1,7 @@
 /*! Open Historia — made worlds: what one can do in the city of the Liss, and where © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Only data: doings/ knows what each kind of place does. liss-city.js says where a house was left free (its front, where it looks to, how wide); what is in it is told from there, so a house that moves takes everything along.
 // Later, and nothing of it is here yet: the vote in the house of the seven, a court north-east of it, a quiet terrace west of the port.
-import { ARMS_SHOWN, FOOD_SHOWN, armsRoom, clubRoom, foodRoom } from "./rooms.js";
+import { ARMS_SHOWN, FOOD_SHOWN, clubRoom, foodRoom } from "./rooms.js";
 import { fillArms } from "../showArms.js";
 import { SHOP_WARES } from "../../inside/wares.js";
 import { BEAMS, HALTS, HOUSES, inside, JOBS, SHOPS } from "./venues.js";
@@ -34,6 +34,6 @@ export const lissDoings = (houses = HOUSES) => {
 };
 
 /** The insides of their houses, for doings/rooms.js. */
-export const lissRooms = () => [{ id: "arms", size: [9, 19], house: HOUSES.arms, build: () => ({ ...armsRoom(), fill: fillArms("liss", ARMS_SHOWN, [0.6, 1.85, 14.2]) }) }, { id: "food", size: [9, 19], house: HOUSES.food, build: foodRoom, wares: FOOD_SHOWN }, { id: "club", size: [19, 21], house: HOUSES.club, build: clubRoom }];
+export const lissRooms = () => [{ id: "arms", size: [9, 19], house: HOUSES.arms, build: () => ({ size: [9, 6.4, 19], lamps: [], fill: fillArms("liss", ARMS_SHOWN, [0.6, 1.85, 14.2]) }) }, { id: "food", size: [9, 19], house: HOUSES.food, build: foodRoom, wares: FOOD_SHOWN }, { id: "club", size: [19, 21], house: HOUSES.club, build: clubRoom }];
 /** The shops of inside/ one buys in, for doings/cityWalk.js: what lies there is where inside/wares.js has it, and only what is sold. */
 export const lissShops = () => Object.entries(SHOPS).map(([id, { unit, ...house }]) => ({ id, unit, house, size: [4.9, 10.3], from: 1.9, wares: SHOP_WARES[unit].map(([what, x, y, z, ...size]) => ({ id: what, at: [-x, y, z], size })) }));

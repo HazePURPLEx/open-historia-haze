@@ -2,6 +2,7 @@
 # A unit is half a house of the street: 10 wide, its glass 1.8 behind the columns, 8.4 deep behind that. SHOPS says what each is; `front`, `room` and what follows are theirs to share.
 # `counter`: where the front of its counter is and how he stands at it, for whoever makes places of it. `lamps`: what lights it, for bake.py.
 import numpy as np
+import arms
 import parts as P
 import train
 from art import place
@@ -334,7 +335,7 @@ SHOPS = dict(food=dict(make=food, counter=dict(at=(0.6, 6.75), turn=0.0), lamps=
     clothes=dict(make=clothes, counter=dict(at=(.1, 7.05), turn=0.0), lamps=[dict(at=(-2.0, 2.95, 5.0), power=40, size=.4), dict(at=(1.35, 2.9, 4.75), power=32, size=.35), dict(at=(.10, 2.66, 7.3), power=26, size=.3), dict(at=(-1.4, 3.2, 2.5), power=24, size=.3), dict(at=(-3.3, 2.5, 9.2), power=10), dict(at=(3.5, 2.5, 9.2), power=10)]))
 
 
-SHOPS.update({name: dict(counter=None, apart=True, **one) for name, one in train.CARS.items()})
+SHOPS.update({name: dict(counter=None, apart=True, **one) for name, one in (*train.CARS.items(), *arms.HALLS.items())})
 
 
 def build(name):
