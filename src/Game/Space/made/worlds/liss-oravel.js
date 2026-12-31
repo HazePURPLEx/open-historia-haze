@@ -68,8 +68,7 @@ const lanes = [
 
 export default {
   ...home, name: "Oravel", ...ground, kit: "cargo", towns: null, finds, treads,
-  // (No city stands here: of what a city has, only its lanes.)
-  city: { districts: [], marks: [], ways: [], reach: -9000, lanes },
+  lanes,
   sheets: [{ at: 0 }],
   ...hoursOf({ way: 254, moon: [34, 206] }), lights: { all: lights, over: [-150, -160, 150, 110] },
   start: { x: LANDING[0], z: LANDING[1], turn: 1.12 },
