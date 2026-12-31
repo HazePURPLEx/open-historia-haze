@@ -1,9 +1,9 @@
 /*! Open Historia — made worlds: Ismere, with what there is to find in it, for doings/cityWalk.js © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-import say, { DOORS, LANDING } from "../../worlds/liss-ismere.js";
+import say, { DOORS, GRAVITY, LANDING } from "../../worlds/liss-ismere.js";
 
 const { marks } = say.city;
 export default {
-  say, start: { x: LANDING[0], z: LANDING[1] - 1.6, turn: 0, up: 0.02 }, door: LANDING, box: [-165, 165, -165, 250], part: [-160, 160, -155, 240],
+  say, gravity: GRAVITY, start: { x: LANDING[0], z: LANDING[1] - 1.6, turn: 0, up: 0.02 }, door: LANDING, box: [-165, 165, -165, 250], part: [-160, 160, -155, 240],
   // (Its shops are looked into, not entered, and nothing is sold here yet: what one might do in Ismere is the owner's to say.)
   doings: [
     { id: "port", kind: "port", name: "The landing", at: LANDING, turn: 0, reach: 3.2, says: "The small dome on the ice. From here you are taken up again." },
