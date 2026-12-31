@@ -1,6 +1,6 @@
 # The Liss' ring of docks, and what defends their world
 
-State: look only. Branch `claude/project-thread-vqimf0`, on top of `claude/project-thread-0bim5m` (the planet). No pull request: all worlds change in one update. Nothing here changes a rule, a number of the game or a word for its AI.
+State: look only. Pictures and the proposal for how the defences behave are with the owner. Branch `claude/project-thread-vqimf0`, on top of `claude/project-thread-0bim5m` (the planet). No pull request: all worlds change in one update. Nothing here changes a rule, a number of the game or a word for its AI.
 
 ## What there is
 

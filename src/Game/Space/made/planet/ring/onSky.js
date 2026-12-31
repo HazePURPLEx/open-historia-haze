@@ -31,7 +31,7 @@ export const drawDocks = async ({ renderer, into, at, sun, fill = [0, 0, 0], sun
   try {
     for (const [i, { f, wide, high }] of arch.looks.entries()) {
       camera.fov = (Math.atan(high) * 2) / RAD; camera.aspect = wide / high; camera.updateProjectionMatrix(); camera.lookAt(camera.position.x + f[0], camera.position.y + f[1], camera.position.z + f[2]); camera.updateMatrixWorld();
-      ring.set({ renderer, camera, sun: lit, seconds: 40, tall: side }); const had = renderer.getRenderTarget(), auto = renderer.autoClear, alpha = renderer.getClearAlpha(), colour = renderer.getClearColor(new Color());
+      ring.set({ renderer, camera, sun: lit, seconds: 20, tall: side }); const had = renderer.getRenderTarget(), auto = renderer.autoClear, alpha = renderer.getClearAlpha(), colour = renderer.getClearColor(new Color());
       const px = (i % COLUMNS) * side, py = Math.floor(i / COLUMNS) * side; picture.viewport.set(px, py, side, side); picture.scissor.set(px, py, side, side); picture.scissorTest = true; picture.texture.generateMipmaps = i === arch.count - 1; renderer.setClearColor(0, 0); renderer.autoClear = false; renderer.setRenderTarget(one); renderer.clear(); renderer.render(ring.group, camera); renderer.setRenderTarget(picture); renderer.render(laid, camera); renderer.setRenderTarget(had); renderer.autoClear = auto; renderer.setClearColor(colour, alpha);
       into.dkWay.value[i].set(...here(f).toArray(), wide); into.dkHigh.value[i] = high; await new Promise((done) => { setTimeout(done); }); if (gone()) { picture.dispose(); return null; }
     }

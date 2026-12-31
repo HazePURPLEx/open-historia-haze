@@ -81,14 +81,14 @@ export const SHADE_FRAGMENT = "precision highp float;in vec4 vStuff;out vec4 don
 
 // --- What is only light: beams, flashes, halos. One flat strip each, turned to him, laid over what is there.
 export const GLARE_VERTEX = `precision highp float;
-in vec2 position;in vec4 from_,to_,tint_;uniform mat4 whole;uniform vec3 eye;uniform float point;out vec2 q;out vec4 tint;out vec3 at;flat out float form;out float thick;
+in vec2 position;in vec4 from_,to_,tint_;uniform mat4 whole;uniform vec3 eye,axis;uniform float point,thin;out vec2 q;out vec4 tint;out vec3 at;flat out float form;out float thick;
 void main(){
   vec3 a=from_.xyz,b=to_.xyz;float w=from_.w,much=1.;q=position;tint=tint_;form=to_.w;vec3 p;thick=1.;
   // form 0: a halo round \`from\`; 1: a beam from one to the other; 2: a star of light (six rays) round it; 3: a disc that lies across the way \`to\` (a gate's skin of light).
   if(form<.5||form>1.5&&form<2.5){vec3 v=eye-a;float l=length(v);v/=l;float px=l*point*1.4;if(w<px){much=w*w/(px*px);w=px;}vec3 s=normalize(cross(vec3(.02,1.,.03),v)),u=cross(v,s);p=a+(s*position.x+u*position.y)*w+v*min(w*.35,l*.2);}
   else if(form<1.5){float k=position.y*.5+.5;p=mix(a,b,k);vec3 d=normalize(b-a),v=normalize(eye-p),s=normalize(cross(d,v));float px=distance(p,eye)*point*5.;if(w<px){much=.35+.65*w/px;w=px;}p+=s*position.x*w;q.y=k*distance(a,b)/w;thick=distance(a,b)/w;}
   else{vec3 d=normalize(b),s=normalize(cross(vec3(.013,1.,.02),d)),u=cross(d,s);p=a+(s*position.x+u*position.y)*w;}
-  tint.w*=much;at=p;gl_Position=whole*vec4(p,1.);
+  if(thin<1.){float h=dot(p,axis);vec3 o=p-axis*h;float l=length(o);p=o/l*(1450.+(l-1450.)*thin)+axis*h*thin;}tint.w*=much;at=p;gl_Position=whole*vec4(p,1.);
 }`;
 export const GLARE_FRAGMENT = `precision highp float;in vec2 q;in vec4 tint;in vec3 at;flat in float form;in float thick;out vec4 done;uniform vec3 eye,sun,axis;uniform float point,seconds;
 ${LIGHT}
