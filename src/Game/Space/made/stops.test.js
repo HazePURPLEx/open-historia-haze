@@ -26,3 +26,7 @@ test("a ship on its pad stops him as wide as it is where he meets it, and one th
   const ships = createShips([say]), free = cityOf(kit, {}), walker = createWalker({ x: 1, z: 0.6, solid: free, ground: () => 0 }), { me } = walker; let held = 0, most = 0; for (let t = 0, was = [me.x, me.z]; t < 120; t += 1 / 30) { free.lifts(); for (const [name, [list, many]] of Object.entries(ships.rows(t))) free.lands(name, list, many, { x: me.x, y: 1.6, z: me.z }); walker.step(1 / 30, {}); free.makesRoom(me, 0.32, 1 / 30); const far = Math.hypot(me.x - was[0], me.z - was[1]); if (far > 0.001) held += 1; most = Math.max(most, far); was = [me.x, me.z]; }
   assert.ok(held > 3 && Math.hypot(me.x - 1, me.z - 0.6) > 0.8, `${me.x}, ${me.z}`); assert.ok(most < 0.2, `thrown ${most} m`); free.lifts(); assert.ok(goes(free, 0, 6, 0).z < -4, "gone");
 });
+test("a car that has set down keeps him off it, but not out of the ways", () => {
+  const stops = cityOf({ car: 2 }, {}); stops.lands("car", new Float32Array([10, 0, 0, 0, 1, 1, 0, 0, 0, 0]), 1, { x: 9, y: 1.6, z: 0 }); const off = ({ x, z }) => Math.hypot(x - 10, z);
+  assert.ok(off(stops.clear(10.5, 0, 0.4, 0)) > 1); assert.equal(off(stops.still(10.5, 0, 0.4, 0)), 0.5); assert.ok(off(stops.clear(10.5, 0, 0.4, 0)) > 1);
+});
