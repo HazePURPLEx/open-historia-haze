@@ -37,9 +37,9 @@ const world = {
   ],
   dyes: { leaf: ["#223c1e", "#5f7d38"], grass: ["#4c5c2c", "#98a058"], bark: ["#4a3c32", "#7d6a56"], fan: ["#8f3a30", "#c86a48", "#e8b088"], accent: ["#d98a42"], flower: ["#d9543f", "#efc9a0", "#e0a13f"], weed: ["#27594a", "#5f9a6a"], reef: ["#5a4a48", "#8f7a70"], crystal: ["#7a1f10", "#ffb070"] },
   grows: [
-    { net: "tall", shape: "coco", kinds: 3, every: 8, above: [2.4, 30], level: 0.55, patch: [90, 0.40, 0.56], size: [0.8, 1.2], clear: 2 },
-    { net: "tall", shape: "giant", kinds: 3, every: 12, above: [6, 84], level: 0.85, patch: [110, 0.42, 0.56], size: [0.6, 1.1], clear: 3 },
-    { net: "tall", shape: "snag", kinds: 2, every: 17, above: [30, 130], level: 0.75, patch: [100, 0.46, 0.60], size: [0.7, 1.25], chance: 0.7 },
+    { net: "tall", shape: "emberfan", kinds: 2, every: 8, above: [2.4, 30], level: 0.55, patch: [90, 0.40, 0.56], size: [0.8, 1.2], clear: 2 },
+    { net: "tall", shape: "emberloft", kinds: 3, every: 12, above: [6, 84], level: 0.85, patch: [110, 0.42, 0.56], size: [0.6, 1.1], clear: 3 },
+    { net: "tall", shape: "emberhorn", kinds: 2, every: 17, above: [30, 130], level: 0.75, patch: [100, 0.46, 0.60], size: [0.7, 1.25], chance: 0.7 },
     { net: "tall", shape: "crag", kinds: 3, every: 21, above: [-8, 220], level: 0.95, patch: [130, 0.44, 0.60], size: [0.7, 4.2], sink: 0.32, tints: ["#3a3230", "#4c423d", "#2c2624"], chance: 0.62 },
     { net: "tall", shape: "group", kinds: 3, every: 11, above: [-3, 250], level: 0.95, patch: [48, 0.44, 0.58], size: [0.7, 3.4], sink: 0.08, tints: ["#3d3532", "#564b45", "#2a2422", "#4a3a33"], chance: 0.8 },
     { net: "mid", shape: "thicket", kinds: 3, every: 4.2, above: [2.5, 90], level: 0.8, patch: [70, 0.42, 0.52], size: [0.65, 1.3], sink: 0.12 },

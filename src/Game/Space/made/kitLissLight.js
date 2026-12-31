@@ -117,7 +117,7 @@ export const lit = (kit) => {
   add("jettyend", (fine) => { const n = createNet(); halo(n, fine, 0.014, 6.62, 0.045); halo(n, fine, 0.014, 3.05, 0.03); return n.done(); });
   add("place", (fine) => { const n = createNet(); halo(n, fine, 0.022, 8.78, 0.045); halo(n, fine, 0.022, 4.20, 0.03); return n.done(); }); add("yacht", keel(4.6, 1.35)); return out;
 };
-export { finboat, keel };
+export { BARK, dishtree, finboat, keel, stairtree, veiltree };
 
 const DISH = { dyes: [[0, "#1d4f56"], [0.55, "#2f8a86"], [0.86, "#8fd0b4"], [1, "#f4c58e"]], moss: [[0, "#123f48"], [0.6, "#2c7d78"], [1, "#9ad8b8"]] }, ROSY = { dyes: [[0, "#5c2f3a"], [0.5, "#b4574e"], [0.86, "#eb9d74"], [1, "#f8dcae"]], moss: [[0, "#4a2a38"], [0.6, "#a8524c"], [1, "#f0a878"]] };
 /** Only what grows: `veiltree`, `stairtree` and `dishtree` (two kinds each), and the plant of the shore under the names `agave0` and `agave1`. */

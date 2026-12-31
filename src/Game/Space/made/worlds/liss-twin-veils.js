@@ -35,8 +35,8 @@ const world = {
   ],
   dyes: { leaf: ["#1f3f1f", "#5a8038"], grass: ["#33501f", "#7a9446"], flower: ["#e25a78", "#fff1d8", "#f0a83c"], weed: ["#2a6a4c", "#6fa070"], reef: ["#8a7a5c", "#c0ae84"], fan: ["#c0506a", "#e8a0a0", "#ffe0c8"] },
   grows: [
-    { net: "tall", shape: "coco", kinds: 3, every: 7.5, above: [1.5, 9], level: 0.6, patch: [40, 0.36, 0.52], size: [0.8, 1.2], clear: 2 },
-    { net: "tall", shape: "giant", kinds: 3, every: 8.6, above: [3.2, 125], level: 1.1, patch: [90, 0.28, 0.42], size: [0.6, 1.25], clear: 3, not: [1, "gorge"] },
+    { net: "tall", shape: "mistveil", kinds: 2, every: 7.5, above: [1.5, 9], level: 0.6, patch: [40, 0.36, 0.52], size: [0.8, 1.2], clear: 3.4 },
+    { net: "tall", shape: "mistloft", kinds: 3, every: 8.6, above: [3.2, 125], level: 1.1, patch: [90, 0.28, 0.42], size: [0.6, 1.25], clear: 3, not: [1, "gorge"] },
     { net: "tall", shape: "drape", kinds: 2, every: 4.6, above: [5, 100], steep: 1.2, patch: [34, 0.36, 0.50], size: [0.9, 2.4] },
     { net: "tall", shape: "group", kinds: 3, every: 13, above: [-3.5, 60], level: 1.1, patch: [38, 0.46, 0.60], size: [0.7, 2.8], sink: 0.1, tints: ["#7d7a68", "#96927e", "#5d6048"], chance: 0.7 },
     { net: "mid", shape: "thicket", kinds: 3, every: 4.0, above: [1.8, 110], level: 0.95, patch: [50, 0.34, 0.46], size: [0.65, 1.35], sink: 0.12 },

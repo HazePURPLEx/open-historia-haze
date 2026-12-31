@@ -25,7 +25,7 @@ const END = wayAt(GREAT.high); treads.push({ at: from(END, END.r - 2.6), r: 1.7,
 for (const [x, z, y] of [[...from(OVER, MID + 0.5, -1.2), PULPIT.high + 1.4], [0.9, 0.9, GREAT.high + 1.6]]) lights.push([x, 1.6, z, "#ffbf78", 2.2]) && void y;
 // (On its far side the rock still stands higher: horns with green on them. And what the wind has brought grows between the slabs.)
 for (const [way, far, size, k] of [[2.1, 6.1, 0.55, 0], [2.7, 6.3, 0.70, 1], [3.35, 6.2, 0.62, 2], [3.85, 6.4, 0.40, 1]]) { const a = END.a + way; put(`horn${k}`, [Math.cos(a) * far, Math.sin(a) * far], { y: GREAT.high - 1, size, turn: way * 200 }); }
-for (let k = 0; k < 26; k += 1) { const way = 0.75 + 4.8 * (k / 26), a = END.a + way, far = 4.6 + 2.0 * hash(k, 1, SEED + 5); put(["bracken1", "cover0", "grass", "bracken1", "cover1"][k % 5], [Math.cos(a) * far, Math.sin(a) * far], { y: GREAT.high, size: 0.5 + 0.5 * hash(k, 2, SEED + 5), turn: k * 70 }); } put("coco2", [Math.cos(END.a + 1.5) * 6.1, Math.sin(END.a + 1.5) * 6.1], { y: GREAT.high - 0.1, size: 0.62, turn: 140 });
+for (let k = 0; k < 26; k += 1) { const way = 0.75 + 4.8 * (k / 26), a = END.a + way, far = 4.6 + 2.0 * hash(k, 1, SEED + 5); put(["bracken1", "cover0", "grass", "bracken1", "cover1"][k % 5], [Math.cos(a) * far, Math.sin(a) * far], { y: GREAT.high, size: 0.5 + 0.5 * hash(k, 2, SEED + 5), turn: k * 70 }); } put("ivoryhorn1", [Math.cos(END.a + 1.5) * 6.1, Math.sin(END.a + 1.5) * 6.1], { y: GREAT.high - 0.1, size: 0.62, turn: 140 });
 for (let k = 0; k < 9; k += 1) { const a = k * 0.7 + 0.35 + Math.atan2(SECOND[1], SECOND[0]); if (Math.cos(k * 0.7 + 0.35 - Math.PI) > 0.5) continue; put(k % 2 ? "bracken1" : "cover1", [SECOND[0] + Math.cos(a) * 3.9, SECOND[1] + Math.sin(a) * 3.9], { y: PULPIT.high, size: 0.6 }); }
 put("lantern", [1.1, 0.95], { y: GREAT.high + 0.28 }); put("lantern", from(OVER, MID - 0.6, -0.9), { y: PULPIT.high + 0.28 });
 
@@ -63,8 +63,8 @@ const world = {
   ],
   dyes: { leaf: ["#23441f", "#648a3c"], grass: ["#3a5822", "#8aa24c"], flower: ["#f0f0e0", "#f2c14a", "#e8788a"], weed: ["#2a6a4c", "#6fa070"], reef: ["#a08a66", "#d8c49a"], fan: ["#d0607a", "#f0b0a0", "#ffe0c8"] },
   grows: [
-    { net: "tall", shape: "coco", kinds: 3, every: 7, above: [1.5, 7], level: 0.6, patch: [26, 0.40, 0.54], size: [0.65, 1.0], clear: 2 },
-    { net: "tall", shape: "giant", kinds: 3, every: 8, above: [3.9, 40], level: 1.0, patch: [40, 0.28, 0.42], size: [0.45, 0.85], clear: 3 },
+    { net: "tall", shape: "ivoryhorn", kinds: 2, every: 8.5, above: [1.5, 7], level: 0.6, patch: [26, 0.40, 0.54], size: [0.65, 1.0], clear: 2 },
+    { net: "tall", shape: "ivorydish", kinds: 2, every: 9.5, above: [3.9, 40], level: 1.0, patch: [40, 0.32, 0.46], size: [0.6, 1.1], clear: 3 },
     { net: "tall", shape: "group", kinds: 3, every: 11, above: [-2.6, 20], level: 1.2, patch: [26, 0.46, 0.60], size: [0.6, 2.6], sink: 0.12, tints: ["#cfc4a6", "#b3a98c", "#8f886e"], chance: 0.7 },
     { net: "mid", shape: "thicket", kinds: 3, every: 3.8, above: [2.1, 40], level: 1.0, patch: [26, 0.32, 0.46], size: [0.5, 1.1], sink: 0.12 },
     { net: "mid", shape: "broad", kinds: 3, every: 3.4, above: [2.0, 40], level: 0.9, patch: [20, 0.42, 0.56], size: [0.5, 1.1] },
