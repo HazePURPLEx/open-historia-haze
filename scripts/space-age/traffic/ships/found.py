@@ -29,6 +29,19 @@ def cut(piece, keep):
     out = {}
     for name, (v, n, uv, f) in piece.items(): out[name] = tidy((v, n, uv, f[keep(v[f].mean(1))]))
     return out
+def closed(piece, near, out=.35):
+    """Its holes shut with a low dome wherever `near(places)` says that their edge lies where it was cut; `out`: how high, in the hole's own width."""
+    done = {}
+    for name, (v, n, uv, f) in piece.items():
+        _, first, same = np.unique(v.round(3), axis=0, return_index=True, return_inverse=True); same = same.ravel(); g = same[f]; e = np.concatenate([np.stack([g[:, a], g[:, b], f[:, a], f[:, b]], 1) for a, b in ((0, 1), (1, 2), (2, 0))]); there = {(a, b) for a, b in e[:, :2]}; edge = {a: (b, i) for a, b, i, _ in e if (b, a) not in there}; V, N, U, T, at = [v], [n], [uv], [f], len(v)
+        while edge:
+            a = next(iter(edge)); ring = []
+            while a in edge: b, i = edge.pop(a); ring.append(i); a = b
+            p = v[ring]
+            if len(ring) < 5 or not near(p).mean() > .6: continue
+            m = p.mean(0); w = np.cross(p - m, np.roll(p, -1, 0) - m).sum(0); w = -unit(w); wide = np.linalg.norm(p - m, axis=1).mean(); k = len(ring); rows = [(math.cos(q), math.sin(q)) for q in np.linspace(0, 1.45, 6)]; q = np.concatenate([m + (p - m) * c + w * wide * out * s for c, s in rows]); back = np.concatenate([unit((p - m) * c * out + w * wide * (s + .15)) for c, s in rows]); g = np.arange(6 * k).reshape(6, k) + at; r = np.roll(g, -1, 1); V.append(q); N.append(back); flat = np.cross(w, unit(p[0] - m)); U.append(np.clip(uv[ring[0]] + np.stack([(q - m) @ unit(p[0] - m), (q - m) @ flat], 1) / wide * .006, 0, 1)); T += [np.stack([r[:-1], g[:-1], g[1:]], -1).reshape(-1, 3), np.stack([r[:-1], g[1:], r[1:]], -1).reshape(-1, 3)]; at += 6 * k
+        done[name] = (np.concatenate(V), np.concatenate(N), np.concatenate(U), np.concatenate(T))
+    return done
 def finer(piece, times=1):
     """Every face of its near shape in four, bent round as its normals say."""
     v, n, uv, f = piece["near"]

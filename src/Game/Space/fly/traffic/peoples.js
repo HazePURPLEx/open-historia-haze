@@ -16,7 +16,7 @@ export const REACH = Object.freeze({
   "ordin-great": [10.6, 6.4, 34.4], "ordin-bar": [1.85, 1, 8.95], "ordin-cell": [1.2, 0.6, 5.8], "ordin-unit": [0.22, 0.15, 1.2], "ordin-rule": [2, 0.32, 3.8],
   "ouranth-great": [8.5, 32.2, 24.15], "ouranth-pilgrim": [3.75, 4.15, 9.55], "ouranth-warder": [0.65, 2.3, 3.5], "ouranth-thought": [0.3, 1.55, 1.3],
   "thrum-great": [11.6, 9.15, 34.4], "thrum-drone": [0.9, 0.4, 1.35], "thrum-mule": [3, 1.95, 8.8], "thrum-hunter": [3.45, 1.15, 4.1], "naiun-great": [11.55, 19, 32.55], "naiun-lantern": [0.82, 0.56, 2.12], "naiun-whale": [2.45, 2.35, 9.8], "naiun-squid": [1.9, 0.78, 5.4], "naiun-orca": [1.8, 0.75, 4.7],
-  "green-great": [16.2, 16.2, 32.95], "green-samara": [0.82, 0.82, 1.5], "green-gourd": [2.13, 2.38, 9.2], "green-pod": [2.77, 0.85, 3.2], "green-beetle": [1.4, 1.37, 4.1], "velune-great": [17.5, 11.7, 35.6], "velune-moth": [1.5, 0.9, 1.3], "velune-barge": [2.75, 3.7, 7.9], "velune-lamp": [2.6, 2.85, 4.8], "velune-guard": [3.1, 0.75, 3.3],
+  "green-great": [16.2, 16.2, 32.95], "green-samara": [0.82, 0.82, 1.5], "green-gourd": [2.13, 2.38, 9.2], "green-pod": [2.77, 0.85, 3.2], "green-beetle": [1.4, 1.37, 4.1], "velune-great": [13.5, 8.5, 34.45], "velune-moth": [1.55, 0.55, 1.35], "velune-barge": [2.45, 1.85, 7.95], "velune-lamp": [1.65, 1.2, 4.8], "velune-guard": [2.7, 1.1, 3.6],
 });
 export const PEOPLES = Object.freeze({
   // The sea in all they do: the small ones swim in shoals along bent ways, the large ones glide.
