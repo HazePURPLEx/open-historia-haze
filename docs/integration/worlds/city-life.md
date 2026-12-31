@@ -61,8 +61,8 @@ The shops of `made/inside/` are shaped beforehand, so a script reads where every
 
 ## NEXT (for whoever goes on)
 
-1. The new weapon shop of the branch `mfzfm4` (0df3ea56f) waits for the owner's yes; `ARMS_SHOWN` moves with it.
-2. Weapon shop, restaurant and club get new walls and cases from the branch `mfzfm4`; the law's mends come from `o6qh1j`; the city itself from `7gh6fi`; people from `ih0guh`; the place in the game from `sd66se`. Merge, then run the checks below.
+1. The restaurant and then the club get new rooms from the branch `mfzfm4`, shaped beforehand like the weapon shop (`halls` in `liss-city.js`). What lies on show (`FOOD_SHOWN`) moves along with them.
+2. The law comes from `o6qh1j`; the city itself from `7gh6fi`; people from `ih0guh`; the place in the game from `sd66se`. Merge, then run the checks below.
 3. Later: council vote, Ilvane's court, other peoples' cities.
 
 Making the page: `node scripts/space-age/city-life/build.mjs <folder>`; copy its files into the folder of the page, and out of `public/` whatever a page of this folder asks for (serve it with `serve()` of `build.mjs`: it copies what is missing, but never renews what is there, so begin with an empty folder). Then `stalls.mjs` (0 programs late), `solid.mjs`, `buy.mjs`, `crime.mjs`, and publish the folder to the same artifact.
