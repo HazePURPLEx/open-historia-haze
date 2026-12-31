@@ -9,7 +9,7 @@ import { stepped } from "../../../../src/Game/Space/made/street/laid.js";
 
 const [folder, out] = process.argv.slice(2), { MeshoptSimplifier: simple } = await import(process.env.MESHOPT ? pathToFileURL(path.join(process.env.MESHOPT, "meshoptimizer/index.js")).href : createRequire(import.meta.url).resolve("meshoptimizer")); await simple.ready;
 // What share of its triangles each has in its finenesses (how far each is seen: laid.js, LAID).
-const AS = { shell: [1, 0.30, 0.08, 0.014], stripend: [1, 0.4, 0.16, 0.12], strip: [1, 0.32, 0.055, 0.008], isle: [1, 0.35, 0.08, 0.02], cafe: [1, 0.35, 0.10, 0.03], planter: [1, 0.5, 0.2, 0.07], boat: [1, 0.36, 0.10, 0.03] };
+const AS = { shellseat: [1, 0.35, 0.10, 0.03], shell: [1, 0.30, 0.08, 0.014], stripend: [1, 0.4, 0.16, 0.12], strip: [1, 0.32, 0.055, 0.008], isle: [1, 0.35, 0.08, 0.02], cafe: [1, 0.35, 0.10, 0.03], coraltable: [1, 0.4, 0.12, 0.05], bellroof: [1, 0.4, 0.15, 0.06], seabell: [1, 0.45, 0.16, 0.06], clampot: [1, 0.45, 0.16, 0.06], reeflanding: [1, 0.4, 0.12, 0.05], landbud: [1, 0.45, 0.16, 0.06], quaywall: [1, 0.4, 0.14, 0.05], lightveil: [1, 0.5, 0.2, 0.08], belltree: [1, 0.5, 0.22, 0.10], planter: [1, 0.5, 0.2, 0.07], boat: [1, 0.36, 0.10, 0.03] };
 const LEAF = 3, GLOW = 2, KEYS = [["p", 3], ["n", 3], ["dye", 3], ["glow", 3], ["light", 3], ["open", 1], ["rough", 1], ["sway", 1], ["mat", 1]];
 const read = (file) => { const b = fs.readFileSync(file), long = b.readUInt32LE(0), say = JSON.parse(b.subarray(4, 4 + long)), all = new Uint8Array(b).buffer; let at = 4 + long; const q = { ...say }; for (const [key, wide] of KEYS) { q[key] = new Float32Array(all, at, say.points * wide); at += say.points * wide * 4; } q.t = new Uint32Array(all, at, say.corners);
   // (A leaf right beside a lamp doesn't glare.)
@@ -32,7 +32,7 @@ const level = (q, share) => {
     [soft, grown] = thinned(q, leaves, Math.max(share, 0.02));
   }
   // (Only the points that are still wanted, in the order in which they come.)
-  const t = [...hard, ...soft], as = new Map(), order = []; const index = Uint16Array.from(t, (n) => { if (!as.has(n)) { as.set(n, order.length); order.push(n); } return as.get(n); }); return { order, index, at: (n) => grown.get(n) || q.p.subarray(n * 3, n * 3 + 3) };
+  const t = [...hard, ...soft], as = new Map(), order = []; const index = Uint32Array.from(t, (n) => { if (!as.has(n)) { as.set(n, order.length); order.push(n); } return as.get(n); }); return { order, index, at: (n) => grown.get(n) || q.p.subarray(n * 3, n * 3 + 3) };
 };
 
 const things = [], chunks = []; let from = 0; const byte = (v) => Math.max(0, Math.min(255, Math.round(v * 255)));
@@ -44,7 +44,7 @@ for (const name of fs.readdirSync(folder).filter((one) => one.endsWith(".bin")).
       at(n).forEach((v, c) => { place[i * 3 + c] = Math.round(((v - low[c]) / size[c]) * 65535); }); const o = i * 16, l = [0, 1, 2].map((c) => Math.sqrt(q.light[n * 3 + c])), most = Math.max(...l, 1e-3), s = Math.ceil(Math.min(1, most / 4) * 255) / 255, glows = q.mat[n] === GLOW, leaf = q.mat[n] === LEAF, grey = leaf ? 0.3 * q.dye[n * 3] + 0.6 * q.dye[n * 3 + 1] + 0.1 * q.dye[n * 3 + 2] : 0, hue = [0, 1, 2].map((c) => (glows ? q.glow[n * 3 + c] : leaf ? [0.50, 0.60, 0.80][c] * (0.68 * q.dye[n * 3 + c] + 0.32 * grey) : q.dye[n * 3 + c])), k = glows ? Math.max(...hue, 1e-3) : 1;
       for (let c = 0; c < 3; c += 1) { bytes[o + c] = Math.round(q.n[n * 3 + c] * 127) & 255; bytes[o + 4 + c] = byte(Math.sqrt(Math.min(1, hue[c] / k))); bytes[o + 8 + c] = byte(l[c] / (s * 4)); } bytes[o + 3] = q.mat[n]; bytes[o + 7] = byte(q.sway[n]); bytes[o + 11] = byte(s); bytes[o + 12] = byte(q.open[n]); bytes[o + 13] = byte(q.rough[n]);
     });
-    const packed = [stepped(place, 3), stepped(bytes, 16), stepped(index, 1)]; finenesses.push({ at: from, points: m, corners: index.length, low: low.map((v) => +v.toFixed(4)), size: size.map((v) => +v.toFixed(4)) }); for (const c of packed) { chunks.push(c); from += c.length; }
+    const packed = [stepped(place, 3), stepped(bytes, 16), stepped(Uint16Array.from(index), 1)], big = m > 65535; if (big) packed.push(Uint8Array.from(index, (n) => n >> 16)); /* (Of more than 65,535 points: a third byte for each corner, behind the two others.) */ finenesses.push({ at: from, points: m, corners: index.length, ...(big && { big }), low: low.map((v) => +v.toFixed(4)), size: size.map((v) => +v.toFixed(4)) }); for (const c of packed) { chunks.push(c); from += c.length; }
   }
   things.push({ name: q.name, finenesses }); console.log(q.name, finenesses.map((f) => `${f.points} points ${f.corners / 3} triangles`).join(", "));
 }
