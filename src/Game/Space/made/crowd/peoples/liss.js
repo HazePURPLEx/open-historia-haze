@@ -1,12 +1,17 @@
 /*! Open Historia — made worlds, crowds: the Liss of the sea © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // One people as a crowd: who is seen, what they do at which hour, how they walk and stand, and the few things they call out. No rules and no code; another people is another file like this one.
+/** From this number on they wear the flowing clothes of the shopping street (scripts/space-age/made-worlds/street/joinPeople.mjs put them into the same file). */
+const ROBES = 100;
+
 export default {
   name: "liss", pack: "crowd-liss.bin",
   /** How often somebody who looks like that is seen, against each of the others. (0: never.) */
-  who: ({ name, kind }) => ({ "sea-liss-scholar": 1.3, "sea-liss-cup-bearer": 1.0, "sea-liss-city-guard": 0.7, "sea-liss-commander": 0.5, "green-liss-scout": 0.25 })[name] ?? (kind === "liss" ? 1 : 0),
+  who: ({ name, kind, nth }) => ({ "sea-liss-scholar": 1.3, "sea-liss-cup-bearer": 1.0, "sea-liss-city-guard": 0.7, "sea-liss-commander": 0.5, "green-liss-scout": 0.25 })[name] ?? (kind !== "liss" ? 0 : nth >= ROBES ? 1.5 : 0.7),
   /** Who somebody of that look is as one of the game's whole models (near.js), and what they wear; null: there is only the light double. */
-  body: ({ kind, nth, drawn }) => (kind === "liss" ? { kind, nth, drawn, name: `Home ${nth}`, age: 32, lit: 1 } : null),
-  dressed: async (row) => (row.kind === "found" ? null : (await import("./lissClothes.js")).dressed(row)),
+  body: ({ kind, nth, drawn }) => (kind === "liss" ? { kind, nth: nth % ROBES, robes: nth >= ROBES, drawn, name: `Home ${nth % ROBES}`, age: 32, lit: 1 } : null),
+  dressed: async (row) => (row.kind === "found" ? null : row.robes ? (await import("../../street/clothes.js")).robed(row) : (await import("./lissClothes.js")).dressed(row)),
+  /** Those in long skirts (made/street/clothes.js): how they walk, and what they never do: long strides. They don't crouch either. */
+  robes: { who: ({ kind, nth }) => kind === "liss" && nth >= ROBES, walks: { easy: 3.5, amble: 3, light: 2, stroll: 2, clasped: 1 }, never: ["proud", "brisk", "loose", "heavy"] },
   /** Who is there only once, however many there are. */
   once: { "sea-liss-commander": 1, "green-liss-scout": 2 },
   /** What their guards carry once they are called: one of the game's own rifles (arms/models.js). */
