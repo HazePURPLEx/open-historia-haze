@@ -2,6 +2,7 @@
 // Each is made once for a world, in the colours of its description (`say.dyes`), and drawn many times: near by finely, further off plainly, and beyond its last
 // distance not at all. `fine` goes from 1 down. Metres, unless a shape says that it is stretched to its size: then it is 1 wide to each side and 1 high.
 import { hollowShapes } from "./kitHollow.js";
+import { guardShapes } from "./kitGuard.js";
 import { isleShapes } from "./kitIsles.js";
 import { ruinShapes } from "./kitRuins.js";
 import { canalShapes } from "./kitCanal.js";
@@ -135,5 +136,5 @@ export const shapesOf = (dyes) => {
   };
 };
 /** What only one people builds with: a description names it as `kit`. */
-export const KITS = Object.freeze({ liss: () => ({ ...lissShapes(), ...canalShapes(), ...streetShapes(), ...spireShapes() }), isles: () => { const { pad, bench, fountain } = lissShapes(); return { pad, ...(bench ? { bench } : {}), ...(fountain ? { fountain } : {}), ...isleShapes() }; }, hollow: () => { const { pad } = lissShapes(), { yacht, twinlamp, bench } = isleShapes(); return { pad, yacht, twinlamp, ...(bench ? { bench } : {}), ...jungleShapes(), ...hollowShapes() }; }, ruins: () => { const { pad, lamppost } = lissShapes(); return { pad, lamppost, ...ruinShapes() }; }, lissWild: () => { const { pad, lamppost } = lissShapes(); return { pad, lamppost, ...lissWildShapes(), ...jungleShapes(), ...wayShapes(), ...fallShapes(), ...teethShapes(), ...coralShapes() }; } });
+export const KITS = Object.freeze({ liss: () => ({ ...lissShapes(), ...canalShapes(), ...streetShapes(), ...spireShapes() }), isles: () => { const { pad, bench, fountain } = lissShapes(); return { pad, ...(bench ? { bench } : {}), ...(fountain ? { fountain } : {}), ...isleShapes(), ...guardShapes() }; }, hollow: () => { const { pad } = lissShapes(), { yacht, twinlamp, bench } = isleShapes(); return { pad, yacht, twinlamp, ...(bench ? { bench } : {}), ...jungleShapes(), ...hollowShapes() }; }, ruins: () => { const { pad, lamppost } = lissShapes(); return { pad, lamppost, ...ruinShapes() }; }, lissWild: () => { const { pad, lamppost } = lissShapes(); return { pad, lamppost, ...lissWildShapes(), ...jungleShapes(), ...wayShapes(), ...fallShapes(), ...teethShapes(), ...coralShapes() }; } });
 export { step };
