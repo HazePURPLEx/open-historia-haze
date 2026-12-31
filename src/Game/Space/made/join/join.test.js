@@ -14,7 +14,7 @@ import { chartsOf } from "./charts.js";
 import { madeOver } from "./heights.js";
 import { isThings, shared, squareName, squareOf } from "./squares.js";
 import { JOINED, madeOn } from "./which.js";
-import { cityUnder, lightAt } from "./cities.js";
+import { citiesAt, cityUnder, lightAt } from "./cities.js";
 
 const R = 1737000, cuts = cutsOf(R), way = (n) => { const y = 1 - (2 * (n + 0.5)) / 4000, a = n * 2.399963, c = Math.sqrt(1 - y * y); return [Math.sin(a) * c, y, Math.cos(a) * c]; };
 // (A level ball in place of the world's own land.)
@@ -89,4 +89,10 @@ test("a city lies under its own people's station at their home, and nowhere else
   const at = { id: "race-celestial-ring", owner: "other:liss", place: "p:r165-3:3" }, city = cityUnder(at, true);
   assert.equal(city.name, "The city of the Liss"); assert.equal(cityUnder(at, false), null); assert.equal(cityUnder({ ...at, place: "earth" }, true), null); assert.equal(cityUnder({ ...at, owner: "you" }, true), null); assert.equal(cityUnder(null, true), null);
   const got = await city.load(); assert.ok(got.city.say && got.city.doings.length && got.city.rooms.length); assert.equal(typeof got.crowd, "function"); assert.equal(typeof await got.dressed(), "function"); assert.equal(lightAt(5.9), "night"); assert.equal(lightAt(6), "day"); assert.equal(lightAt(18), "night");
+});
+
+test("over a home whose city lies under its station he is asked to go in by that, and nobody flies down; over every other world he does", () => {
+  const station = { id: "race-celestial-ring", name: "Celestial Ring", owner: "other:liss", place: "p:r165-3:3", since: "2015-01-01", parts: [] }, world = { hisSpace: { age: { stations: [station] } } }, at = (place, date = "2016-01-01", on = true) => citiesAt(world, place, date, on);
+  assert.deepEqual(at("p:r165-3:3"), [{ key: "race-celestial-ring", name: "The city of the Liss", under: "By their station, Celestial Ring", dock: true }]); assert.deepEqual(at("p:r165-3:3", "2016-01-01", false), []);
+  for (const place of ["earth", "moon", "p:trappist-1:1", ""]) assert.deepEqual(at(place), []);
 });

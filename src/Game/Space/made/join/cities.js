@@ -2,11 +2,19 @@
 // Only in a game that is built with VITE_MADE_WORLDS=1 (which.js). A people's city lies under their own station at their home, and nowhere else. Pure; the city itself is fetched as he goes down.
 import { GREAT_HOMES } from "../../../../runtime/space/age/homes.js";
 import { partyRead } from "../../../../runtime/space/age/parties.js";
+import { stationsOn } from "../../../../runtime/space/age/stations.js";
 
 const ON = import.meta.env?.VITE_MADE_WORLDS === "1";
 /** `name`: as the button and the picture say it. `from`: where he comes down, before the port that takes him up again, looking into the city. `load`: { default: what doings/CityWalk.jsx takes, crowd: as cityWalk.js has it }. */
 const CITIES = Object.freeze({ liss: Object.freeze({ name: "The city of the Liss", from: Object.freeze({ x: 0, z: 93, turn: 0, up: 0.02 }), load: () => import("../doings/liss/city.js").then((got) => ({ city: got.default, crowd: got.lissCrowd, dressed: () => import("../crowd/peoples/liss.js").then((it) => it.default.dressed) })) }) });
 /** The city under a station (age/stations.js), or null. */
 export const cityUnder = (station, on = ON) => { const read = on && station ? partyRead(station.owner) : null; return read?.kind === "other" && GREAT_HOMES[station.place]?.people === read.id ? CITIES[read.id] || null : null; };
+// (Asked for with every picture of a flight.)
+let asked = null;
+/** The cities one gets into from up there, on a world whose people are asked for by their station and whose ground nobody flies down to: as the ports of the Earth (port/list.js), [{ key: the station, name, under, dock }]. Empty for every other world. */
+export const citiesAt = (world, place, date, on = ON) => {
+  if (!on || place === "earth" || !GREAT_HOMES[place]) return []; if (asked?.world === world && asked.place === place && asked.date === date) return asked.rows;
+  asked = { world, place, date, rows: stationsOn(world, date, { place }).flatMap((one) => { const city = cityUnder(one, on); return city ? [{ key: one.id, name: city.name, under: `By their station, ${one.name}`, dock: true }] : []; }) }; return asked.rows;
+};
 /** From when to when it is light in a city that has a day and a night. */
 export const lightAt = (hour) => (hour >= 6 && hour < 18 ? "day" : "night");
