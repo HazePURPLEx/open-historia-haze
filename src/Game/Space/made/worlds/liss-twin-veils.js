@@ -3,6 +3,7 @@
 // Planet, place 52 W, 3 S: planet/liss.js. Its shape is landVeils.js `veils`, the falls kitFalls.js, the green kitJungle.js. North is -z.
 import { placeOf } from "../planet/liss.js";
 import { duskOf } from "../dusk.js";
+import { hoursOf } from "../lissHours.js";
 import { FALL } from "../kitFalls.js";
 import { createLand } from "../land.js";
 import { trailAt } from "../landPeaks.js";
@@ -15,11 +16,14 @@ export const ISLE = { shape: "veils", at: [10, -345], wide: 262, long: 1.16, tur
   gate: { half: 11, along: [[90, -330], [140, -300], [170, -250], [225, -226], [330, -200]] }, gorge: { half: 5, along: [[-44, -206, 2.2], [-74, -236, 4.6], [-96, -270, 7.4], [-70, -300, 8.6], [-52, -330, 6.0], [-26, -346, 1.6]] },
   falls: [{ way: -1.78, half: 7.5, lip: 47, ledge: 3.6, river: [[28, -424, 0], [14, -452, 0.8], [30, -486, 2.0], [16, -520, 3.4]] }, { way: -1.02, half: 5, lip: 35, river: [[90, -412, 0], [104, -432, 0.8], [98, -462, 2.4]] }] };
 const WAY = { shape: "trail", half: 1.5, edge: 4, along: [[-30, -204, 1.6], [-44, -210, 2.4], [-74, -236, 4.8], [-96, -270, 7.6], [-70, -300, 8.8], [-52, -330, 6.2], [-38, -343, 3.2], ...[-2.98, -2.8, -2.6, -2.4, -2.2, -2.02].map((way) => [...shoreAt(ISLE, way, SEED + 202, 3.1), 1.0]), ...[-1.9, -1.8].map((way) => [...shoreAt(ISLE, way, SEED + 202, 2.6), 0.95])] };
+// (Nobody lives here: by night there is the moon, and the few lanterns that were left.)
+const NIGHT = hoursOf({ way: 236, moon: [42, 210] }).night;
 const world = {
   name: "The Twin Veils", seed: SEED, base: -26, even: true, kit: "lissWild", skins: ["sand", "grass", "rock", "gravel"],
   sea: { at: 0, colour: "#159a94", drink: [0.20, 0.036, 0.030], foam: "#ffffff" },
   sky: { docks: { at: placeOf("twin-veils").at }, top: "#2a6fb4", rim: "#c6dce0", warm: "#ffe0ae", far: 5200, deep: 460, light: { colour: "#ffe6c4", strong: 5.0, from: [48, 214] }, suns: [{ from: [48, 214], colour: "#8fc4ff", wide: 0.030 }, { from: [43, 206], colour: "#a6ffc4", wide: 0.024 }], shade: ["#aecbd4", "#7d8668", 1.45], clouds: { many: 18 }, film: { bright: 0.90 } },
   dusk: { ...duskOf({ way: 236, far: 5000, deep: 380, sea: { colour: "#0f8a88" }, film: { bright: 1.30, shine: 0.20 } }), shade: ["#94a6c4", "#6a6a50", 1.4] },
+  night: { ...NIGHT, light: { ...NIGHT.light, strong: 3.6 }, shade: ["#4d6c92", "#26302c", 1.05], sea: { ...NIGHT.sea, colour: "#083a42" } },
   land: [{ shape: "rolling", high: 4, wide: 240 }, ISLE, { shape: "rolling", high: 0.22, wide: 6, turns: 3 }],
   ground: [
     { skin: "sand", colours: ["#d8c69c", "#efe2c2"], wide: 34 },
