@@ -82,11 +82,11 @@ const KEYS = { KeyW: "ahead", KeyS: "back", KeyA: "left", KeyD: "right", ShiftLe
 // The light of the way lies over everything for at least so long, and he comes down over so many milliseconds.
 const LEAST = 2.6, DOWN = 750;
 const today = () => { const game = getRuntimeValue("game"); return { world: getRuntimeValue("world"), when: { date: String(game?.gameDate ?? "").slice(0, 10), round: Number(game?.round) || 0 }, player: String(game?.country ?? "") }; };
-// Where he can go in near a world whose ground nobody flies down to: the Earth's space ports, and the city of a people by its station.
+// Where he can go in near a world: the Earth's space ports and the city of a people by its station, where nobody flies down to the ground, and a town of theirs on another world of their star.
 const portsHere = (world, date) => { const place = fliesRound(world, date); return place === "earth" ? portsOn(world, date) : citiesAt(world, place, date); };
 const wait = (ms) => new Promise((done) => { window.setTimeout(done, ms); });
 
-// `said`: useSpaceSaid; `go`: the map's own way of going somewhere; `bars(place)`: how green a world is; `onEnd()`: back to the map; `aboard(id)`: into a station he has docked at; `city(place)`: into the city of a great people, on the world he has landed on. `wish`: { n, to }, where he pressed "Fly there" on the
+// `said`: useSpaceSaid; `go`: the map's own way of going somewhere; `bars(place)`: how green a world is; `onEnd()`: back to the map; `aboard(id)`: into a station he has docked at; `city(place)`: into the city of a great people, on the world he has landed on, or into the town he picked (made/join/cities.js townOn). `wish`: { n, to }, where he pressed "Fly there" on the
 // map (Getting/GetInSpace.jsx), another `n` each time, or no `to` where he only takes the controls. The map of space and his menus are a key away, and all this stands still meanwhile (seat/).
 export default function Flight({ said, player, go, bars, onEnd, aboard, city: visit, wish }) {
   const [stage, setStage] = useState("wait"), [talk, setTalk] = useState(""), [land, setLand] = useState(null), [bound, setBound] = useState(""), [below, setBelow] = useState(null), [meets, setMeets] = useState(null), [city, setCity] = useState(""), [fight, setFight] = useState(null), [found, setFound] = useState(null), [asked, setAsked] = useState(false), [heads, setHeads] = useState(null);
@@ -149,10 +149,10 @@ export default function Flight({ said, player, go, bars, onEnd, aboard, city: vi
   const press = useCallback(() => { const does = ground.current?.press(); if (does === "out") looks(); else if (does === "in" && document.pointerLockElement) document.exitPointerLock(); }, [looks]);
   // --- Into a space port of the Earth, and out of it again to space, behind the dark while it is made
   const landIn = useCallback(async (port) => {
-    if (latest.current.stage !== "fly" || !port || ground.current?.on) return; if (port.dock) { setAsked(false); void leave(fliesRound(today().world, today().when.date), port.name, { to: port.key, dock: true }); return; } if (stoppedOf(today().world)) { void leave("earth", "the Earth"); return; }
+    if (latest.current.stage !== "fly" || !port || ground.current?.on) return; if (port.dock) { setAsked(false); void leave(fliesRound(today().world, today().when.date), port.name, { to: port.key, dock: true }); return; } if (port.town) { intoCity(); return; } if (stoppedOf(today().world)) { void leave("earth", "the Earth"); return; }
     held.current = {}; setTalk(""); setLand(null); setAsked(false); setHeads(port); setStage("down"); await wait(reduceMotionEnabled() ? 0 : DOWN); ground.current?.land(port); while (ground.current?.comes) await wait(80); // eslint-disable-line no-await-in-loop
     if (!ground.current) return; held.current = {}; setHeads(null); setStage("fly"); if (!ground.current.on) setTalk("You can't land there now.");
-  }, [leave]);
+  }, [leave, intoCity]);
   const liftedOff = useCallback(async () => { if (latest.current.stage !== "fly") return; latest.current.stage = "down"; setStage("down"); await wait(reduceMotionEnabled() ? 0 : DOWN); ground.current?.up(); held.current = {}; setStage("fly"); }, []);
   // --- Down, to where he can land by itself: at his stations
   const down = useCallback(async (to) => {

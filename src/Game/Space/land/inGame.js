@@ -23,7 +23,7 @@ const AT_CITY = 1600;
 // From how near the Earth he is asked where he wants to land, in metres, as long as he doesn't fly away from it; how high he has lifted off when the port is left behind; how long its people are waited for, in seconds; and how high over it he is in space then, in lengths of fly/.
 const ASKED = 1e6, LEFT = 45, WAITS = 9, ABOVE = 70;
 /** `city(mark)`: { city, seed, near } of a place of his, `city` null for open ground; `hear`: as createFly's; `feet`, `folk`: scene.js createLanding's;
-    `ports()`: the space ports of the Earth he can land at (port/list.js), or on the home of a people whose city he gets into by their station, that one (made/join/cities.js citiesAt): nobody flies down there either; `hour()`: what the clock says (11.5 is half past eleven). The Sun stands by it over the place of his that he comes to, as it does for whoever walks there, and goes on with it. */
+    `ports()`: the space ports of the Earth he can land at (port/list.js), or on the home of a people whose city he gets into by their station, that one (made/join/cities.js citiesAt): nobody flies down there either. A town he lands at (`town`) stands beside the way down to the open ground; `hour()`: what the clock says (11.5 is half past eleven). The Sun stands by it over the place of his that he comes to, as it does for whoever walks there, and goes on with it. */
 export const createDown = ({ canvas, calm = false, city, hear = () => {}, start = undefined, feet = null, folk = null, hour = null, ports = () => [] }) => {
   let fly = null, craft = null, made = null, skies = null, under = null, marks = [], own = null, next = null, on = false, size = [1, 1, 1], wants = "", since = 0, broken = false, lost = 0, lit = -1, stands = null, moved = false, first_ = true, goes = null, waited = 0, asks = false, free = false, making = 0;
   // (Where he has places of his those count, and the open ground only where he has none.)
@@ -31,16 +31,18 @@ export const createDown = ({ canvas, calm = false, city, hear = () => {}, start 
   const bars = () => made.world.look.bars, plain = (mark) => ({ seed: 0, near: "", ...city(mark) });
   const begun = (mark) => { const { city: its, seed, near } = plain(mark), landing = createLanding({ fly, on: fly.renderer, canvas, place: made, mark, city: its || cityOf({ plots: [], bars: bars() }), craft, calm, seed, near, painted: skies.painted, over: under, others: marks.filter((one) => one !== mark), hear, feet, folk, ...(start ? { start } : {}) }); landing.size(...size); return { landing, mark, homes: Boolean(its) }; };
   // --- The Earth: a port, and the land round it
-  const onEarth = () => made?.place === "earth", byStation = () => Boolean(made) && !onEarth() && ports().length > 0, portAt = (port) => { const { lng, lat, sea, port: its, launch } = port, landing = createLanding({ fly, on: fly.renderer, canvas, place: { ...made, world: { ...made.world, plain: { port: { lng, lat, ...(its || { launch }) }, sea, land: landAt(made.world.maps.base, port) } } }, mark: port, city: cityOf({ plots: [], bars: bars() }), craft, calm, painted: skies.painted, over: under, hear, feet, folk, ...(start ? { start } : {}) }); landing.size(...size); return { landing, mark: port, homes: false }; };
+  const onEarth = () => made?.place === "earth", byStation = () => Boolean(made) && !onEarth() && ports().some(({ town }) => !town), portAt = (port) => { const { lng, lat, sea, port: its, launch } = port, landing = createLanding({ fly, on: fly.renderer, canvas, place: { ...made, world: { ...made.world, plain: { port: { lng, lat, ...(its || { launch }) }, sea, land: landAt(made.world.maps.base, port) } } }, mark: port, city: cityOf({ plots: [], bars: bars() }), craft, calm, painted: skies.painted, over: under, hear, feet, folk, ...(start ? { start } : {}) }); landing.size(...size); return { landing, mark: port, homes: false }; };
   // (Nothing is seen before all of it is there, its people as well: then it never stops while he looks round.)
   const comesTo = (dt) => {
     const at = standsAt(goes), [x, y, z] = onBall(at); own ||= portAt(goes); try { own.landing.prepare(SPENT * 6); } catch (error) { console.warn("[landing]", error); broken = true; } fly.renderer.setRenderTarget(null); fly.renderer.clear(); if (broken) { goes = null; end(own); own = null; return; }
     if (!own.landing.ready || !own.landing.near(new THREE.Vector3(x, y, z).multiplyScalar(made.balls[0].r), 3)) return; waited += dt; const peopled = own.landing.port?.all.map(({ people }) => !people || people.come()).every(Boolean) ?? true; if (!peopled && waited < WAITS) return; own.landing.stand(at); goes = null; on = true; free = false;
   };
+  // (Near it, and not flying away from it.)
+  const asksNow = () => { const { at, turn } = fly.state, { r, km } = made.balls[0], away = new THREE.Vector3(0, 0, -1).applyQuaternion(turn).dot(at.clone().normalize()), high = (at.length() - r) * km * 1000; return !broken && high < ASKED && away < (asks ? 0.4 : 0.2) && ports().length > 0; };
   const overEarth = (dt, held, pointer, alone) => {
     if (stands) { goes = nearestPort(ports(), stands); stands = null; waited = 0; } if (goes) comesTo(dt); if (goes) return { mode: "ship", stage: "waits", waits: true, speed: 0, high: 0, down: true };
     if (on) { const { landing } = own, { state } = landing; free ||= !held.ahead; if (free && state.stage === "landed" && landing.mode === "ship" && held.ahead) landing.rise(); const told = landing.frame(dt, held, pointer, alone); return { ...told, down: true, land: false, leaves: landing.mode === "ship" && (state.stage === "air" || (state.stage === "rising" && state.over > LEFT)) }; }
-    const told = fly.frame(dt, held, pointer), { at, turn } = fly.state, { r, km } = made.balls[0], away = new THREE.Vector3(0, 0, -1).applyQuaternion(turn).dot(at.clone().normalize()), high = (at.length() - r) * km * 1000; asks = !broken && high < ASKED && away < (asks ? 0.4 : 0.2) && ports().length > 0; return { ...told, ...(onEarth() || !told.places ? {} : { places: told.places.filter((one) => one.dock) }), down: false, open: true, earth: true, asks };
+    const told = fly.frame(dt, held, pointer); asks = asksNow(); return { ...told, ...(onEarth() || !told.places ? {} : { places: told.places.filter((one) => one.dock) }), down: false, open: true, earth: true, asks };
   };
   const end = (one) => { one?.landing.dispose(); };
   const work = (one) => { if (!one || one.landing.ready) return; const from = performance.now(); try { one.landing.prepare(SPENT); } catch (error) { console.warn("[landing]", error); broken = true; } making += (performance.now() - from) / 1000; };
@@ -69,7 +71,7 @@ export const createDown = ({ canvas, calm = false, city, hear = () => {}, start 
       if (!on) {
         const told = fly.frame(dt, held, pointer); lost = Math.max(0, lost - dt); if (broken) return { ...told, down: false };
         const { mark } = nearest(fly.state.at); if (!own || (own.mark !== mark && settles(mark, dt))) { end(own); own = begun(mark); } work(own);
-        if (!broken && own.landing.goesDown()) { own.landing.begin(); on = true; } return { ...told, down: false, open: !broken, lost: lost > 0 };
+        if (!broken && own.landing.goesDown()) { own.landing.begin(); on = true; } asks = Boolean(made) && asksNow(); return { ...told, down: false, open: !broken, lost: lost > 0, asks };
       }
       const { landing } = own; if (landing.state.stage === "landed" && landing.mode === "ship" && held.ahead) landing.rise(); const told = landing.frame(dt, held, pointer, alone); work(own);
       if (told.out) { on = false; lost = told.lost ? 5 : 0; end(next); next = null; return { ...fly.frame(0, held, pointer), down: false, open: true, lost: lost > 0 }; }

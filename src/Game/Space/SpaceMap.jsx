@@ -123,7 +123,7 @@ const Flight = lazy(() => import("./fly/Flight.jsx"));
 const FleetFlight = lazy(() => import("./fly/FleetFlight.jsx"));
 const Walk = lazy(() => import("./walk/Walk.jsx"));
 const StationWalk = lazy(() => import("./made/join/AtStation.jsx"));
-const CityWalk = lazy(() => import("./cities/CityWalk.jsx"));
+const CityWalk = lazy(() => import("./made/join/AtCity.jsx"));
 const Aboard = lazy(() => import("./aboard/Aboard.jsx"));
 const dateOf = (game) => String(game?.gameDate ?? "").slice(0, 10), playerOf = (game) => String(game?.country ?? ""), roundOf = (game) => Number(game?.round) || 0;
 // (Its picture is made only for somebody who opens it.)
@@ -338,7 +338,7 @@ export function SpaceMap({ game = "", onClose, onReady, drawer = 0, events = fal
     {leads && <Suspense fallback={null}><FleetFlight key={`${leads.n}`} {...(leads.weapon ? { weapon: leads.id } : { fleet: leads.id })} kind={leads.kind} seen={leads.seen} said={said} bars={(place) => shows.bars?.(place) || barsNow([])} onEnd={letGo} /></Suspense>}
     {walks && <Suspense fallback={null}><Walk key={walks} colony={walks} onEnd={() => setWalks("")} /></Suspense>}
     {station && <Suspense fallback={<div className="oh-space-aboard" />}><StationWalk key={station} station={station} {...{ said, go, map }} bars={(place) => shows.bars?.(place) || barsNow([])} onFly={flyOut} onEnd={() => setStation("")} /></Suspense>}
-    {city && <Suspense fallback={<div className="oh-space-aboard" />}><CityWalk key={city} place={city} onShip={flyOut} onEnd={() => setCity("")} /></Suspense>}
+    {city && <Suspense fallback={<div className="oh-space-aboard" />}><CityWalk key={city} place={city} said={said} onShip={flyOut} onEnd={() => setCity("")} /></Suspense>}
     {boards && <Suspense fallback={null}><Aboard key={boards} ship={boards} bars={(place) => shows.bars?.(place) || barsNow([])} onEnd={() => setBoards("")} /></Suspense>}
     {table && <div className="oh-space oh-space-over">{page === "research" ? <ResearchTree world={world} pick={picked} onPick={onTree} /> : <CountriesPage world={world} date={date} pick={picked} onPick={onOthers} looks={!runs} />}</div>}
     {clear && !dock && !hidden && !place.moved && <i className="oh-near-line" ref={line} aria-hidden="true" />}

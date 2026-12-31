@@ -8,7 +8,7 @@ export default {
   say, off, gravity: GRAVITY, start: { x: LANDING[0], z: LANDING[1] - 1.6, turn: 0, up: 0.02 }, door: LANDING, box: [-165, 165, -165, 250], part: [-160, 160, -155, 240],
   // (Its shops are looked into, not entered, and nothing is sold here yet: what one might do in Ismere is the owner's to say.)
   doings: [
-    { id: "port", kind: "port", name: "The landing", at: LANDING, turn: 0, reach: 3.2, says: "The small dome on the ice. From here you are taken up again." },
+    { id: "port", kind: "port", name: "The landing", at: LANDING, turn: 0, reach: 3.2, does: "Go back up to your ship", says: "The small dome on the ice. From here you are taken up again." },
     { id: "gate", kind: "sight", name: "The shell door", at: [DOORS[0], DOORS[1] - 6], says: "All ribs of the great dome start here. Behind it the air is warm." },
     { id: "watch", kind: "sight", name: "The watch", at: [-7.2, 134], says: "Whoever comes in from the ice is seen from here first." },
     { id: "bridge", kind: "sight", name: "The bridge", at: [0, 25], says: "From its middle one sees both streets, the hall and the door." },

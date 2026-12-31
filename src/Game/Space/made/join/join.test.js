@@ -14,7 +14,7 @@ import { chartsOf } from "./charts.js";
 import { madeOver } from "./heights.js";
 import { isThings, shared, squareName, squareOf } from "./squares.js";
 import { JOINED, madeOn } from "./which.js";
-import { citiesAt, cityUnder, lightAt } from "./cities.js";
+import { citiesAt, cityUnder, lightAt, townOn } from "./cities.js";
 
 const R = 1737000, cuts = cutsOf(R), way = (n) => { const y = 1 - (2 * (n + 0.5)) / 4000, a = n * 2.399963, c = Math.sqrt(1 - y * y); return [Math.sin(a) * c, y, Math.cos(a) * c]; };
 // (A level ball in place of the world's own land.)
@@ -95,4 +95,10 @@ test("over a home whose city lies under its station he is asked to go in by that
   const station = { id: "race-celestial-ring", name: "Celestial Ring", owner: "other:liss", place: "p:r165-3:3", since: "2015-01-01", parts: [] }, world = { hisSpace: { age: { stations: [station] } } }, at = (place, date = "2016-01-01", on = true) => citiesAt(world, place, date, on);
   assert.deepEqual(at("p:r165-3:3"), [{ key: "race-celestial-ring", name: "The city of the Liss", under: "By their station, Celestial Ring", dock: true }]); assert.deepEqual(at("p:r165-3:3", "2016-01-01", false), []);
   for (const place of ["earth", "moon", "p:trappist-1:1", ""]) assert.deepEqual(at(place), []);
+});
+test("whoever knows the Liss may land in their town on the ice, and it has its people and all three hours", async () => {
+  const ICE = "p:r165-3:4", DAY = "2016-01-01", { withKnown } = await import("../../../../runtime/space/age/others.js"), world = withKnown({ hisSpace: { on: DAY } }, "liss", "met", DAY), town = townOn(world, ICE, DAY, true);
+  assert.equal(town.name, "Ismere"); assert.equal(townOn(world, ICE, DAY, false), null); assert.equal(townOn({ hisSpace: { on: DAY } }, ICE, DAY, true), null); assert.equal(townOn(world, "p:r165-3:2", DAY, true), null);
+  assert.deepEqual(citiesAt(world, ICE, DAY, true), [{ key: "ismere", name: "Ismere", under: "A town of the Liss, under glass on the ice", town: true }]); assert.deepEqual(citiesAt(world, ICE, DAY, false), []);
+  const { one, city, crowd, dressed } = await town.load(); assert.equal(city, "ismere"); assert.ok(one.say.night && one.say.dusk && one.gravity > 0); assert.equal(typeof crowd({}), "function"); assert.equal(typeof await dressed(), "function"); assert.match(one.doings.find(({ kind }) => kind === "port").does, /your ship/);
 });
