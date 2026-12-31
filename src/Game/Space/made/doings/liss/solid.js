@@ -20,7 +20,7 @@ export const FOOD = [
 /** The dance club: the wave over its front, the mouth of its door, the bar on the left and what stands behind it, the stage, seats on the right. */
 const STAGE = 8, across = (z) => 6.6 * Math.sqrt(Math.max(0, 1 - ((21 - z) / 4.09) ** 2));
 export const CLUB = [
-  ...both([wall(5.3, -0.95, 30, 1.95), ...[0, 1, 2, 3, 4].map((k) => wall(4.6 - k * 0.42, -0.78 + k * 0.52, 5.6, -0.1 + k * 0.52)), wall(18.45, 1.9, 30, 22), wall(9.3, 20.1, 19, 22)]), wall(-10, 20.0, 10, 22),
+  ...both([wall(5.3, -0.95, 30, 1.95), ...[0, 1, 2, 3, 4].map((k) => wall(4.6 - k * 0.42, -0.78 + k * 0.52, 5.6, -0.1 + k * 0.52)), wall(18.2, 1.9, 30, 22), wall(6.15, 1.9, 17.4, 2.62), wall(9.3, 19.86, 19, 22)]), wall(-10, 20.0, 10, 22),
   ...Array.from({ length: STAGE }, (_, k) => { const z = 16.91 + (4.09 * k) / STAGE, w = across(z + 4.09 / STAGE * 0.75); return wall(-w, z, w, 21); }),
   wall(-14.7, 3.68, -13.6, 16.32), wall(-17.6, 4.1, -16.9, 15.9), ...Array.from({ length: 9 }, (_, k) => [-13.0, 4.8 + k * 1.3, 0.2]), ...[5.4, 9.6, 13.8].flatMap((z) => booth(14.6, z, -Math.PI / 2)),
 ];

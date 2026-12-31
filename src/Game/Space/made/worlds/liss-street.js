@@ -3,8 +3,11 @@
 import { duskOf } from "../dusk.js";
 import liss from "./liss.js";
 
+// (What falls on people comes from the lamps over them, not from a low sun: the houses stand before it. So their shadows are short.)
+const dusk = duskOf({ way: 24, disc: false, far: 2400, sea: { drink: [0.5, 0.05, 0.04] } });
+
 export default {
   name: "A street of the Liss", seed: 61, base: -14, street: "space-age/made/street/liss/",
-  sea: { ...liss.sea, at: -1.2 }, sky: { ...liss.sky, clouds: null }, dusk: duskOf({ way: 24, disc: false, far: 2400, sea: { drink: [0.5, 0.05, 0.04] } }),
+  sea: { ...liss.sea, at: -1.2 }, sky: { ...liss.sky, clouds: null }, dusk: { ...dusk, light: { ...dusk.light, from: [62, 24] } },
   land: [{ shape: "rolling", high: 1.2, wide: 190 }], ground: [{ colours: ["#3f6f70", "#4f8482"], wide: 40 }], grows: [], dyes: liss.dyes,
 };

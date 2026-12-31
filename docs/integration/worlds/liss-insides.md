@@ -9,12 +9,15 @@ Branch `claude/project-thread-mfzfm4`, on top of the city (`claude/project-threa
 - New arcade columns, and the street's furniture (`src/Game/Space/made/street.js`): benches, lamps, lanterns, the halt's sign, the teleporter.
 - **The weapon shop** (`inside/arms.py`, file `arms`): a hall as wide as a house. It is in. The real weapons hang in it (`ARMS_SHOWN` in `doings/liss/rooms.js`, `showArms.js`). The old room can be had back from the commit before.
 - **All shopfronts along the canal street** (`inside/shops.py`): eight kinds one looks into and can't enter (tea, library, medicine, shipyard, glass, garden, pearls, music), four forms of front (`facade`: wide, arches, round, pair), 172 of them. Which stands where is drawn by lot in `worlds/liss-city.js` (`KINDS`, `next`): none beside or opposite its like. The plain ground floors of `house0` to `house3` are gone from `kitCanal.js`; the arcade is open from house to house.
+- **The restaurant** (`inside/plate.py`, file `plate`) and **the dance club** (`inside/tide.py`, file `tide`): halls like the weapon shop. In `doings/liss/rooms.js` only what moves is left: the sea behind the restaurant's far wall; the club's sea, lines of light, rings, rays and the floor that lights up. New tables stand before the restaurant (`fronts.js` `outTable`).
+- **Floors that mirror**: the fifth number of a line in `halls` (`worlds/liss-city.js`) says how much. Within 30 m the hall is drawn once more upside down under its floor (one more time its triangles, about 280,000). Only what is made of `polish` mirrors.
+- **The train's doors** (`train.py` `leaves`): they slide apart on the side of `insides.quay` while the train stands (`city.js` `doorsAt`). **Passengers** (`crowd/riders.js`, their seats: `doings/liss/train.js`): 40 in the train nearest to him, drawn within 30 m of their carriage; whoever is close is one of the game's whole models. Nobody gets on or off yet, and a weapon does nothing to them.
 
 ## Next, in this order
-1. **Restaurant**: shaped (`inside/plate.py`, `plate`), its light is worked out next, then it goes in: `halls` in `worlds/liss-city.js`, `foodRoom` in `doings/liss/rooms.js` keeps only the moving sea behind the far wall (x ±7.45, y 1.36 to 4.42, z 18.96).
-2. **The club**, the way the weapon shop was made: a `HALLS` entry shaped in the house's own measures, `halls` in `worlds/liss-city.js`, and `build` in `doings/liss/doings.js` without a `solid` of its own. Keep every place in `doings/liss/venues.js`, `city.js` and `solid.js`, or move both together. The club's lights move with the music: those (rings, rays, floor, wall of water) stay in `doings/liss/rooms.js`; only what stands still is shaped beforehand.
-3. **Train**: passengers (real near by, simple far off) and doors that slide open while it stands. `made.aboard` and the older carriage room in `doings/` can go: the carriage carries its own inside (floor 1.02 over the rail's points, free to walk x ±0.95, z ±8.9, doors at z -6, 0, 6).
-4. **What is plain still in the street**: the flat feet of the halt's roof, the arcade's ceiling, the balconies' rooms from close by.
+1. **What is plain still in the street**: the flat feet of the halt's roof (`kitCanal.js` `shell`), the arcade's ceiling, the balconies' rooms from close by.
+2. The weapon shop's floor could mirror too: give it `polish` in `arms.py`, lay its light in again, and a fifth number in `halls`.
+3. Passengers who get on and off; `made.aboard` and the older carriage room in `doings/` can go.
+4. Three of the restaurant's seats have no way to them for the people of the street (`place.wrong`: cafe at 50.2, -193; 46, -207; 50.2, -207); it was so before the new hall.
 5. Flower beds and soil; fewer triangles.
 
 ## Not tested
@@ -42,6 +45,8 @@ It needs its own `<people>.py` with `SHOPS` and `build(name)`, its own painted s
 ## Traps
 - What is sold straight from the display hangs on `inside/wares.js` (food and clothes shops) and `ARMS_SHOWN`: move a thing in `liss.py` or `arms.py` and its line there moves too.
 - Never copy baked files while the bake still runs.
+- A hall that reaches further than 16 m from its middle needs `grain=1024` in its `box`, or its points don't fit into the file (`bake.py` says so before it begins).
+- `box`: `bright` dims a whole hall, `inlaid` (x, z, how wide) takes the lower floor away where another is laid into it, `dance` (x, z, how far out) lets three coloured lamps go round with the music.
 - A light that lies close to a wall draws rags on it: use the material `line` in place of `glow`.
 - A bent ring that isn't flat can twist: give `tube(..., about=<its middle>)`.
 - Smooth things with many points need `evened(..., 10)` (carriages have it: `apart`).

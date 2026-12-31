@@ -9,7 +9,7 @@ import { heavensOn } from "./heavens.js";
 import { AIR, cloudLook, domeOf, grainOf, landLook, noted, PARTS, refine, seaLook, sharedOf, skyLook, thingLook, thingShade } from "./look.js";
 import { createClouds } from "./clouds.js";
 import { KITS, shapesOf } from "./kit.js";
-import { CITY, createLanes } from "./city.js";
+import { CITY, createLanes, doorsAt } from "./city.js";
 import { createInsides } from "./inside/insides.js";
 import { stopsOf } from "./inside/stops.js";
 import { TAKES, toneBetween, toneCopy, toneInto, toneOf } from "./hours.js";
@@ -65,6 +65,8 @@ export const createMade = ({ canvas, say: given_, hour = "day", worker = beside,
 
   // The land: a square is cut in four when he is near. What isn't there yet is shown by the larger square it is part of.
   const landM = landLook(all, ownOf(say)), seaM = say.sea ? (say.sea.look === "lava" ? lavaLook(all, AIR) : seaLook(all)) : null, order = [1, 2, 8].map((each) => new BufferAttribute(pieces(each), 1)), squares = new Map(), eye = camera.position; held.push(landM); if (seaM) held.push(seaM); let turn = 0, stale = true;
+  // (The water of a square has a shape of its own over the same points, and would keep them on the graphics card. The order of the corners belongs to all squares, and stays.)
+  const cleared = (it) => { for (const g of [it.g, it.sea?.geometry]) if (g) { g.setIndex(null); g.dispose(); } };
   const joined = (it, out) => {
     const g = new BufferGeometry(), at = new InterleavedBuffer(out.pos, 4), to = new InterleavedBuffer(out.nor, 4); g.setAttribute("position", new InterleavedBufferAttribute(at, 3, 0)); g.setAttribute("low", new InterleavedBufferAttribute(at, 1, 3)); g.setAttribute("normal", new InterleavedBufferAttribute(to, 3, 0, true)); g.setAttribute("level", new InterleavedBufferAttribute(to, 1, 3)); g.setAttribute("dye", new BufferAttribute(out.tint, 4, true)); g.setAttribute("skin", new BufferAttribute(out.skin, 4, true)); g.setIndex(order[out.most < land.sea - 1 ? 1 : 0]);
     const high = (out.most - out.least) / 2 + 2; g.boundingSphere = new Sphere(new Vector3(it.size / 2, (out.most + out.least) / 2, it.size / 2), Math.hypot(it.size * 0.7072, high)); it.least = out.least; it.most = out.most; it.g = g; it.mesh = new Mesh(g, landM); it.mesh.userData.land = true; it.mesh.receiveShadow = true; it.mesh.castShadow = it.size <= 64; if (seaM && out.least < land.sea) { const flat = new BufferGeometry(); for (const key of ["position", "low", "normal"]) flat.setAttribute(key, g.attributes[key]); flat.setIndex(order[out.most < land.sea - 0.5 && it.size > LEAST ? 2 : 1]); flat.boundingSphere = g.boundingSphere; it.sea = new Mesh(flat, seaM); it.sea.renderOrder = 10; it.sea.userData.wet = true; }
@@ -83,7 +85,7 @@ export const createMade = ({ canvas, say: given_, hour = "day", worker = beside,
   const layAll = () => {
     if (!stale && laid.distanceToSquared(eye) < 2.5) return; stale = false; laid.copy(eye); turn += 1; want = 0; for (const it of squares.values()) if (it.mesh) { it.mesh.visible = false; if (it.sea) it.sea.visible = false; }
     const i = Math.floor(eye.x / MOST), j = Math.floor(eye.z / MOST); for (let a = -1; a <= 1; a += 1) for (let b = -1; b <= 1; b += 1) lay(square((i + a) * MOST, (j + b) * MOST, MOST)); let sum = 0; for (const it of squares.values()) if (it.mesh?.visible) sum += it.mesh.id * 1.37 + 1; if (sum !== summed) { summed = sum; turns += 1; }
-    if (squares.size > KEEP) for (const it of [...squares.values()].sort((a, b) => a.seen - b.seen).slice(0, squares.size - KEEP)) if (it.seen < turn - 3) { it.gone = true; squares.delete(it.key); if (it.mesh) { scene.remove(it.mesh); if (it.sea) scene.remove(it.sea); it.g.dispose(); } }
+    if (squares.size > KEEP) for (const it of [...squares.values()].sort((a, b) => a.seen - b.seen).slice(0, squares.size - KEEP)) if (it.seen < turn - 3) { it.gone = true; squares.delete(it.key); if (it.mesh) { scene.remove(it.mesh); if (it.sea) scene.remove(it.sea); cleared(it); } }
   };
 
   // What stands on it: one net of points for every shape and distance, all of them in one heap (heap.js).
@@ -143,7 +145,7 @@ export const createMade = ({ canvas, say: given_, hour = "day", worker = beside,
   const lanes = say.city?.lanes?.length ? createLanes(say.city.lanes, say.seed) : null, ships = say.city?.lanes?.some((one) => one.ship) ? createShips(say.city.lanes, say.seed) : null, trails = ships ? createTrails(all, ships.trails.list.length / TRAIL) : null, laneOf = {}; if (trails) { scene.add(trails.mesh); held.push(trails); } let drives = true;
   // (Ships throw no shadow: only those are drawn that he sees, or that the water shows him.)
   const round_ = Object.fromEntries(Object.entries(SHIPS).map(([name, [half, low, top, end]]) => [name, Math.hypot(half, Math.max(-low, top), end)])), seen = (list, o, name) => { ball.radius = round_[name] * list[o + 4]; ball.center.set(list[o], list[o + 1], list[o + 2]); return seenIn.intersectsSphere(ball) || sheets.some(({ at }) => { ball.center.y = 2 * at - list[o + 1]; return seenIn.intersectsSphere(ball); }); };
-  const drive = () => { if (lanes) for (const [name, [list, many]] of Object.entries(lanes.rows(all.seconds.value))) { if (!drives) { laneOf[name]?.(list, 0); continue; } insides?.goes(name, list, many, ROW, eye); (laneOf[name] ||= moving(name))(list, many); } if (ships) { seenIn.setFromProjectionMatrix(both.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); stops.lifts(); for (const [name, [list, many]] of Object.entries(ships.rows(all.seconds.value))) { if (drives) stops.lands(name, list, many, eye); (laneOf[name] ||= moving(name))(list, drives ? many : 0, seen); } trails.show(drives ? ships.trails : { list: ships.trails.list, many: 0 }); } };
+  const drive = () => { if (insides && say.city?.trams?.length) insides.opens(doorsAt(say.city.trams[0], all.seconds.value)); if (lanes) for (const [name, [list, many]] of Object.entries(lanes.rows(all.seconds.value))) { if (!drives) { laneOf[name]?.(list, 0); continue; } insides?.goes(name, list, many, ROW, eye); (laneOf[name] ||= moving(name))(list, many); } if (ships) { seenIn.setFromProjectionMatrix(both.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); stops.lifts(); for (const [name, [list, many]] of Object.entries(ships.rows(all.seconds.value))) { if (drives) stops.lands(name, list, many, eye); (laneOf[name] ||= moving(name))(list, drives ? many : 0, seen); } trails.show(drives ? ships.trails : { list: ships.trails.list, many: 0 }); } };
   // Shops one can look into and walk into (inside/insides.js).
   const insides = say.insides ? createInsides({ say: say.insides, all, base, noted }) : null, ahead = new Vector3(); if (insides) { stops.fixed(stopsOf(say.insides.units)); scene.add(insides.group); held.push(insides); }
   // A place whose light was worked out beforehand (street/street.js).
@@ -214,7 +216,7 @@ export const createMade = ({ canvas, say: given_, hour = "day", worker = beside,
     },
     /** The hour it is, "day", "dusk" or "night"; another one comes slowly. */ get hour() { return which; }, set hour(name) { turnTo(name); },
     render() { renderer.info.reset(); turning(); moment(); since += 1; if (asked && (tier !== "medium" || since >= 3)) { light.shadow.needsUpdate = true; asked = false; since = 0; } if (fresh) shine(eye.x, eye.z, left.has("shadows") ? "no" : true); sky.position.copy(eye); draw(); const { calls, triangles } = renderer.info.render, { geometries: shapes, textures: pictures } = renderer.info.memory; return { calls, triangles, land: [...squares.values()].reduce((n, it) => n + (it.mesh?.visible ? it.g.index.count / 3 : 0), 0), shapes, pictures, squares: squares.size, cells: cells.size }; },
-    dispose() { gone = true; if (goes) { goes.end(); goes.plain.dispose(); } graphics("light"); asker.dispose(); for (const it of squares.values()) it.g?.dispose(); for (const one of held) one.dispose(); if (!given) { renderer.dispose(); renderer.forceContextLoss(); } },
+    dispose() { gone = true; if (goes) { goes.end(); goes.plain.dispose(); } graphics("light"); asker.dispose(); for (const it of squares.values()) cleared(it); for (const one of held) one.dispose(); if (!given) { renderer.dispose(); renderer.forceContextLoss(); } },
   };
 };
 export { MANY };
