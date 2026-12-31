@@ -1,7 +1,7 @@
 /*! Open Historia — tests of the way down as the game has it. AGPL-3.0-or-later. */
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { stepOf } from "./inGame.js";
+import { goesOn } from "./inGame.js";
 import { sunAt, sunWay } from "../talk/night.js";
 import { siteOn } from "./way.js";
 
@@ -24,12 +24,16 @@ test("turned as his place lies on its world, it is noon there and night on the o
   assert.ok(sun.dot(place.up) > 0.6); assert.ok(sun.dot(other.up) < -0.6);
 });
 
-test("the Sun goes on in steps so small that no shadow is seen to jump, and never oftener than ten times in a second", () => {
+test("the Sun goes on in steps so small that no shadow is seen to jump, and never oftener than nine times in a second", () => {
   const A = Math.PI / 180;
-  for (let hour = 5.7; hour < 21.9; hour += 0.1) {
-    const from = sunWay(hour), step = stepOf(from.y), second = from.angleTo(sunWay(hour + 1 / 60)), up = Math.asin(from.y);
-    assert.ok(second / step < 10, `at ${hour.toFixed(1)}: ${(second / step).toFixed(1)} times in a second`);
-    // (The shadow of a man, two metres tall, once the Sun is high enough to throw one that ends somewhere near.)
-    if (up > 6 * A) assert.ok(2 / Math.tan(up - step) - 2 / Math.tan(up) < 0.1, `at ${hour.toFixed(1)}`);
+  for (let from = 5.7; from < 21.9; from += 0.4) {
+    let stood = sunWay(from), passed = 0, times = 0; const picture = 1 / 100;
+    for (let t = picture; t <= 2; t += picture) {
+      const to = sunWay(from + t / 60), by = to.angleTo(stood); passed += picture; if (!goesOn(by, passed)) continue;
+      // (The shadow of a man, two metres tall, once the Sun is high enough to throw one that ends somewhere near.)
+      const up = Math.asin(to.y); if (up > 6 * A) assert.ok(2 / Math.tan(up - by) - 2 / Math.tan(up) < 0.08, `at ${from.toFixed(1)}`); stood = to; passed = 0; times += 1;
+    }
+    assert.ok(times >= 12 && times <= 18, `at ${from.toFixed(1)}: ${times} times in two seconds`);
   }
+  assert.ok(goesOn(0.3, 0.01) && !goesOn(0, 5));
 });
