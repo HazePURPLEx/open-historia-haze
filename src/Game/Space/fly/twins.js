@@ -16,10 +16,17 @@ const worked = async (work) => { for (;;) { const until = performance.now() + 24
 
 /** The other of the two, a row of stars.js, or null where a place has none. */
 export const twinOf = (place) => { const it = starOf(place) ? placeAt(place) : null; return !it || it.kind === "giant" ? null : worldsRound(starOf(place)).find((row) => row.key === it.twinOf || row.twinOf === it.key) || null; };
-/** Where it stands, from the middle of the world he is at, and how large it is, both in the size of that one: as on the map (zoom/zoomView.js twinOf). `base`: { lng, lat } of his first place there. Low in the sky to the east of that one, so that he has it before him as he comes, and from the ground sees it over the hills. */
+const CLEAR = 4 * RAD;
+// How far over the ground's own level it has to be (1: as far up as on), for a ball `r` large, `far` from the middle of this one: from the ground it is nearer to the horizon than from the middle, by the size of this one.
+const lifted = (r, far) => {
+  let low = 0, high = 4;
+  for (let n = 0; n < 30; n += 1) { const up = (low + high) / 2, long = Math.hypot(1.005, up), on = (far * 1.005) / long, over = (far * up) / long - 1; if (Math.atan2(over, on) - Math.asin(Math.min(1, r / Math.hypot(on, over))) < CLEAR) low = up; else high = up; }
+  return high;
+};
+/** Where it stands, from the middle of the world he is at, and how large it is, both in the size of that one: as on the map (zoom/zoomView.js twinOf). `base`: { lng, lat } of his first place there. To the east of that one, so that he has it before him as he comes, and so high that from there the whole of it stands over a level horizon, its lower edge CLEAR above it. */
 export const twinAt = (twin, { lng, lat }) => {
-  const size = twin.twinOf ? 0.86 : 1 / 0.86, b = Math.max(-62, Math.min(62, lat)), up = onBall({ lng, lat: b }), east = [Math.cos(lng * RAD), 0.3 * Math.cos(b * RAD), -Math.sin(lng * RAD)], fore = unit(east.map((v, n) => v - up[n] * dot(east, up))), right = cross(fore, up);
-  return { at: times(unit(fore.map((v, n) => v + 0.1 * right[n] + 0.35 * up[n])), 2.5 * Math.max(1, size)), r: size };
+  const size = twin.twinOf ? 0.86 : 1 / 0.86, far = 2.5 * Math.max(1, size), up = onBall({ lng, lat }), east = [Math.cos(lng * RAD), 0.3 * Math.cos(lat * RAD), -Math.sin(lng * RAD)], fore = unit(east.map((v, n) => v - up[n] * dot(east, up))), right = cross(fore, up), high = lifted(size, far);
+  return { at: times(unit(fore.map((v, n) => v + 0.1 * right[n] + high * up[n])), far), r: size };
 };
 const maps = new Map();
 /** What it looks like, for planet.js createWorld: { maps, look, airless, seaTint }. */

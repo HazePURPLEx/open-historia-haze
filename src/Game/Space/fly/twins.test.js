@@ -13,8 +13,10 @@ test("each of two worlds that go round each other has the other one, and no othe
   assert.ok(twinAt(twinOf(one), BASE).r < 1 && twinAt(twinOf(two), BASE).r > 1);
 });
 
-test("the other one stands over the hills of his first place there, large and as near as on the map", () => {
-  for (const place of ["p:r119-2:3", "p:r119-2:5"]) { const twin = twinOf(place), { at, r } = twinAt(twin, BASE), { dir, wide } = over(twin, BASE), high = Math.asin(dir[1]); assert.ok(Math.abs(Math.hypot(...at) - 2.5 * Math.max(1, r)) < 1e-9); assert.ok(high + wide > 0.25, `${high + wide}`); assert.ok(wide > 0.3 && wide < 0.7); assert.ok(dir[0] > 0.8, "in the east"); }
+test("the whole of the other one stands over the level horizon of his first place there, large and as near as on the map", () => {
+  for (const place of ["p:r119-2:3", "p:r119-2:5"]) { const twin = twinOf(place), { at, r } = twinAt(twin, BASE), { dir, wide } = over(twin, BASE), high = Math.asin(dir[1]); assert.ok(Math.abs(Math.hypot(...at) - 2.5 * Math.max(1, r)) < 1e-9); assert.ok(high - wide > 0.05 && high - wide < 0.09, `${high - wide}`); assert.ok(wide > 0.3 && wide < 0.7); assert.ok(dir[0] > 0.8, "in the east"); }
+  // (However far north or south that place is.)
+  for (const lat of [-85, -40, 0, 70, 85]) { const { up, turn } = siteOn({ lng: 20, lat, r: 1, km: 1, low: 1 }), away = turn.clone().invert(), { at, r } = twinAt(twinOf("p:r119-2:5"), { lng: 20, lat }), { dir, wide } = hangs({ at: new Vector3(...at), r }, { r: 1 }, up, (way, out = false) => way.applyQuaternion(out ? turn : away)); assert.ok(Math.asin(dir[1]) - wide > 0.05, `${lat}`); }
 });
 
 test("it stands still over a place, and from another place it is seen where it is: higher the nearer he is to it", () => {
