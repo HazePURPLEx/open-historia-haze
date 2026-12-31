@@ -29,7 +29,7 @@ export default {
   keep: {
     people: "liss", out: "capital", /** Where he comes out in the city: behind the space port. */ docks: { x: -8, z: 96, turn: 0, up: 0.02 }, most: 24,
     shut: (x, z) => { const r = Math.hypot(x, z), a = Math.atan2(x, -z); return r < ISLE.r + 0.4 || (Math.abs(a) < SERVICE.half && r > WALK.rail - 0.4) || (Math.abs(x) < WAY.half + 0.3 && z < 0 && r < WALK.rail); },
-    rounds: ROUNDS, walk: [{ way: [stop(-184.5, 36.2, 1e9, 180)] }, { way: [stop(-175.5, 36.2, 1e9, 180)] }, { way: patrol, from: 3 }, { way: patrol, from: 10 }],
+    rounds: ROUNDS, walk: [{ way: [stop(-184.5, 36.2, 1e9, 180)], who: "sea-liss-city-guard" }, { way: [stop(-175.5, 36.2, 1e9, 180)] }, { way: patrol, from: 3 }, { way: patrol, from: 10 }],
   },
   doings: [
     { id: "cell", kind: "cell", name: "Your cell", at: [cx, cz], turn: Math.atan2(bed[0] - cx, -(bed[1] - cz)), reach: 1.7, says: "A bed in a shell, a table, and a window on the deep." },
@@ -41,8 +41,8 @@ export default {
   houses: CELLS.map((a) => [...at(a, (WALK.front + WALK.back) / 2), 6.6, 5.6, a]), pools: [],
 };
 /** Its guards, for cityWalk.js `crowd`: all of them are of the city's guard. `file`: the people's pack; `residents(made)`: the game's own whole models for whoever is close, or null. */
-export const prisonCrowd = ({ file, residents = null, whole = 2, most = 60 }) => async ({ made, clear, hour, tell }) => {
-  const [{ createCrowd }, { default: people }] = await Promise.all([import("../../crowd/crowd.js"), import("../../crowd/peoples/liss.js")]), guards = { ...people, pairs: 0, once: undefined, who: ({ name }) => (name === people.guard ? 1 : 0), /* (Those who only stand are the whole model of them from close by, not its light double.) */ body: ({ name, drawn }) => (name === people.guard ? { kind: "found", body: name, drawn, name: "A guard", age: 40, lit: 1 } : null) }, [pack, folk] = await Promise.all([file(people.pack), residents ? residents(made, people.dressed) : null]);
+export const prisonCrowd = ({ file, residents = null, whole = 4, most = 60 }) => async ({ made, clear, hour, tell }) => {
+  const [{ createCrowd }, { default: people }, { armoured }] = await Promise.all([import("../../crowd/crowd.js"), import("../../crowd/peoples/liss.js"), import("../../crowd/peoples/lissGuard.js")]), guards = { ...people, pack: "crowd-liss-guard.bin", pairs: 0, once: undefined, who: () => 1, body: ({ name, nth, drawn }) => (name === people.guard ? { kind: "found", body: name, drawn, name: "A guard", age: 40, lit: 1 } : { kind: "liss", nth, drawn, name: `Guard ${nth}`, age: 32, lit: 1 }), dressed: async (row) => (row.kind === "found" ? null : armoured(row)) }, [pack, folk] = await Promise.all([file(guards.pack), residents ? residents(made, guards.dressed) : null]);
   const open = (x, z, r) => { const to = clear(x, z, r, 0); return Math.hypot(to.x - x, to.z - z) < 1e-3; };
-  return createCrowd({ made, place: { ...PLACE, open }, people: guards, file: pack, most, hour, whole: folk ? whole : 0, kept: 1, same: whole, folk, tell });
+  return createCrowd({ made, place: { ...PLACE, open }, people: guards, file: pack, most, hour, whole: folk ? whole : 0, kept: 7, folk, tell });
 };

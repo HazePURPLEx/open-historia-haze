@@ -12,7 +12,7 @@ import city, { PLACE } from "../doings/liss/prison.js";
 import { prisonShapes } from "../kitPrison.js";
 import { createRounds } from "./keep.js";
 
-const file = gunzipSync(fs.readFileSync(new URL("../../../../../public/space-age/made/crowd-liss.bin", import.meta.url))), head = JSON.parse(file.subarray(4, 4 + file.readUInt32LE(0))), looks = head.looks.map((one) => ({ ...one, moves: head.moves[one.moves] })), DT = 1 / 30, guards = { ...liss, pairs: 0, once: undefined, who: ({ name }) => (name === liss.guard ? 1 : 0) };
+const file = gunzipSync(fs.readFileSync(new URL("../../../../../public/space-age/made/crowd-liss-guard.bin", import.meta.url))), head = JSON.parse(file.subarray(4, 4 + file.readUInt32LE(0))), looks = head.looks.map((one) => ({ ...one, moves: head.moves[one.moves] })), DT = 1 / 30, guards = { ...liss, pairs: 0, once: undefined, who: () => 1 };
 // What is solid there, each at its place.
 const shapes = prisonShapes(), SOLID = city.say.city.marks.filter(({ y }) => !y).flatMap(({ shape, at: [x, z], turn }) => { const c = Math.cos(turn), s = Math.sin(turn); return (shapes[shape][3] || []).map((it) => { const one = Array.isArray(it) ? { x: it[0], z: it[1], r: it[2] } : it; return { ...one, x: x + one.x * c - one.z * s, z: z + one.x * s + one.z * c, turn: (one.turn || 0) + turn }; }); });
 const LOW = SOLID.filter(({ high }) => high === undefined), open = (ax, _ay, az, bx, _by, bz) => { const l = Math.hypot(bx - ax, bz - az), n = Math.ceil(l / 0.25); for (let k = 1; k < n; k += 1) if (LOW.some((one) => outOf(one, ax + ((bx - ax) * k) / n, az + ((bz - az) * k) / n) < 0)) return false; return true; };
@@ -43,4 +43,8 @@ test("at the change of the guards he gets to the store and up, whatever the dice
   const steps = [[-38, 42.6], [-31.5, 43.6], [-26, 40.6], [-19, 39.6], [-13, 44.4], [-7.5, 43.4], [0, 41]].map(([a, r]) => [Math.sin((a * Math.PI) / 180) * r, -Math.cos((a * Math.PI) / 180) * r]); for (const seed of [1, 2, 3, 4, 5, 6]) for (const times of [1, 2]) {
     const { rounds, him, run, goes } = prison({ seed, times }), [x, z] = spot("hatch", 0); Object.assign(him, { x, z }); run(200, () => rounds.phase !== "away"); assert.equal(rounds.phase, "away"); const [a, b] = spot("hatch", 1); Object.assign(him, { x: a, z: b }); for (const [px, pz] of [...steps, [0, -14], spot("store"), spot("lift")]) goes(px, pz, 6); assert.ok(!rounds.alarm, `seed ${seed}, ${times}`); assert.equal(rounds.phase, "away");
   }
+});
+test("no two of a watch look alike, and each of them can do what is asked of them", () => {
+  const { rounds, run, mind, on, him } = prison(); const sound = () => { for (const { one } of rounds.all) if (!one.away) assert.ok(Number.isFinite(one.phase) && Number.isFinite(one.x) && one.clip, `${mind.named(one)}: ${one.name}`); };
+  run(5); assert.equal(new Set(on().map(({ one }) => mind.named(one))).size, 3); assert.ok(on().every(({ one }) => mind.named(one) !== liss.guard && !one.plain)); assert.ok(rounds.all.some(({ one }) => mind.named(one) === liss.guard)); run(200, sound); Object.assign(him, { x: 0, z: -30 }); run(20, sound); assert.ok(rounds.alarm);
 });
