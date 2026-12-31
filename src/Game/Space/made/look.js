@@ -64,7 +64,7 @@ export const fitted = (material, all) => {
   if (!(material?.isMeshStandardMaterial || material?.isMeshLambertMaterial) || material.userData.fitted) return; material.userData.fitted = true; material.toneMapped = false; const was = material.onBeforeCompile, key = material.customProgramCacheKey();
   material.onBeforeCompile = (s, r) => {
     was.call(material, s, r); for (const name of OUR) if (all[name.slice(3)]) s.uniforms[name] = all[name.slice(3)]; for (const name of Object.keys(fineOf())) s.uniforms[name] = all[name];
-    s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 mw_at;").replace("#include <project_vertex>", "#include <project_vertex>\nmw_at=(modelMatrix*vec4(transformed,1.)).xyz;");
+    s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 mw_at;").replace("#include <project_vertex>", "#include <project_vertex>\n#ifdef USE_INSTANCING\nmw_at=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;\n#else\nmw_at=(modelMatrix*vec4(transformed,1.)).xyz;\n#endif");
     s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\nvarying vec3 mw_at;\n${OURS}\n${FINE_HEAD}`).replace("#include <lights_fragment_begin>", fineLights("mw_at")).replace("#include <lights_fragment_end>", `#include <lights_fragment_end>${fineAround(material.isMeshStandardMaterial ? "material.diffuseColor" : "diffuseColor.rgb", "mw_at")}`).replace("#include <opaque_fragment>", "outgoingLight=mw_shown(mw_hazed(outgoingLight*.88,mw_at));\n#include <opaque_fragment>");
   };
   material.customProgramCacheKey = () => `${key}-fitted`; material.needsUpdate = true; noted(material, all);
