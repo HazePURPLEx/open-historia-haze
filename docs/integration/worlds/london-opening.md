@@ -33,3 +33,4 @@ Needs python with numpy, scipy, shapely, mapbox_earcut, mapbox-vector-tile and P
 3. A page to walk it: clock at checkpoints, the one-way thought, flash, frozen world.
 4. Cost: with 24 people the bridge draws about 17.5 million triangles in all its passes. That is for pictures only: the far people have to become doubles before anybody walks here. A real graphics card has not been tried.
 5. A bus and a cab on the bridge.
+6. The bridge, third round, people first: raised upper arms swell; the man who jumps has a calm face; the cream coat behind him pokes through his legs as a flat sheet; champagne glasses look grey, not clear; a held-up phone shows a white screen instead of a picture; the thumb is missing from the ring view; the green-tinted tower on the left looks like wallpaper; the shops along the far bank are plain lit boxes.

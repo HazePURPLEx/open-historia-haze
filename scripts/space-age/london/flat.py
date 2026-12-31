@@ -3,7 +3,7 @@
 import os
 import sys
 import numpy as np
-from forms import BOARDS, CLOTH, GLASS, GLOW, METAL, PAINT, PANES, PLASTER, PRINT, RED, RENDER, ROAD, SLAB, STOCK, TILE, Town, save
+from forms import BOARDS, CLOTH, GLASS, GLOW, METAL, PAINT, PANES, PLASTER, PRINT, RED, RENDER, ROAD, SIGN, SLAB, STOCK, TILE, Town, save
 import things as T
 from clay import unit, mix, smooth, lin, TAU
 
@@ -14,7 +14,7 @@ place = lambda f, at, turn=0., k=1., *a, **q: (t.push(at, turn, k), f(t, *a, **q
 
 # ---- the shell of the room
 t.face((-W, 0, 0), (W, 0, 0), (W, D, 0), (-W, D, 0), "#7a5a3e", BOARDS, .5, even=.035); t.face((-W, D, H), (W, D, H), (W, 0, H), (-W, 0, H), "#c9c3b4", PLASTER, .9, even=.09)
-t.wall(-W, W, 0, H, D, [HOLE], WALL, PLASTER, .85, even=.05); a, b, c, d = HOLE; t.reveal(HOLE, D, .20, "#c6bfae", PAINT, .6)
+t.wall(-W, W, 0, H, D, [HOLE], WALL, PLASTER, .85, even=.05); a, b, c, d = HOLE; t.reveal(HOLE, D, .115, "#c6bfae", PAINT, .6, foot=False); t.wet = 1.; t.reveal((a, b, c, d), D + .115, .10, "#2e2823", RED, .8); t.wet = 0.
 t.face((-W, 0, 0), (-W, D, 0), (-W, D, H), (-W, 0, H), WALL, PLASTER, .85, even=.05); t.face((W, D, 0), (W, 0, 0), (W, 0, H), (W, D, H), WALL, PLASTER, .85, even=.05); t.wall(-W, W, 0, H, 0, [(-1.32, -.50, 0, 2.02)], WALL, PLASTER, .85, even=.07, flip=True)
 def skirt(p, q):
     p, q = np.array(p, float), np.array(q, float); w = unit(q - p); n = np.array([w[1], -w[0]]) * -1; rows = np.array([(0, .016), (.10, .016), (.112, .013), (.120, .013), (.128, .006), (.132, 0)]); k = np.arange(6); m = max(2, int(np.linalg.norm(q - p) / .06))
@@ -30,7 +30,7 @@ def sash(z0, z1, y, bars):
     t.wet = 1.; t.face((a + .05, y + .022, z0 + .055), (b - .05, y + .022, z0 + .055), (b - .05, y + .022, z1 - .04), (a + .05, y + .022, z1 - .04), "#e8efee", GLASS, .04, uv=((a, z0), (b, z1))); t.wet = 0.
 m = (c + d) / 2; sash(c + .02, m + .022, y0 - .05, 2); sash(m - .022, d, y0, 2); t.push(((a + b) / 2, y0 - .055, m + .024)); T.slab(t, -.028, .028, -.004, .018, 0, .012, .003, "#b08d45", METAL, .3); T.slab(t, .004, .034, -.012, -.002, .004, .010, .002, "#b08d45", METAL, .3); t.pop()
 for x in (a + .30, b - .30): t.push((x, y0 - .052, c + .045)); T.slab(t, -.035, .035, -.014, 0, 0, .010, .003, "#b08d45", METAL, .3); t.pop()
-T.slab(t, a - .07, b + .07, D - .055, D + .06, c - .034, c, .012, "#d6d0c1", PAINT, .4, even=.03)
+T.slab(t, a - .07, b + .07, D - .055, D + .115, c - .034, c, .012, "#d6d0c1", PAINT, .4, even=.03)
 for x0, x1, z0, z1 in ((a - .085, a - .002, c, d + .085), (b + .002, b + .085, c, d + .085), (a - .002, b + .002, d + .002, d + .085)): T.slab(t, x0, x1, D - .022, D + .004, z0, z1, .008, TRIM, PAINT, .45, even=.05)
 # ---- curtains, never matched, half open
 pole = D - .095; t.bar([(a - .34, pole, d + .16), (b + .34, pole, d + .16)], .011, 18, "#3a2a1e", PAINT, .4)
@@ -56,14 +56,14 @@ T.slab(t, bx0 + .08, bx1 - .08, by0 + .045, by0 + .068, BZ - .125, BZ - .036, .0
 T.slab(t, -.44, .20, 3.935, 4.335, BZ, BZ + .0028, .001, "#1f4a40", PAINT, .62, even=.012); lines = "#7fa394"
 for k in range(13): x = -.42 + k * .05; t.block(x - .0003, x + .0003, 3.95, 4.32, BZ + .0028, BZ + .0030, lines, rough=.7, skip="uflrb")
 for k in range(8): y = 3.955 + k * .05; t.block(-.43, .19, y - .0003, y + .0003, BZ + .0028, BZ + .0030, lines, rough=.7, skip="uflrb")
-place(T.robot, (-.10, 4.235, BZ + .003), .34, .92); place(T.lamp, (.43, 4.40, BZ), 0, 1., to=(-.22, -.155), much=.42)
+place(T.robot, (-.10, 4.235, BZ + .003), .34, .92); place(T.lamp, (.43, 4.40, BZ), 0, 1., to=(-.22, -.155), much=.44)
 place(T.arm, (-.30, 4.02, BZ + .003), .25); place(T.meter, (.33, 4.06, BZ), -.22, .92); place(T.iron, (.70, 4.30, BZ), .1); place(T.spool, (.60, 4.10, BZ), 2.4)
 place(T.plugboard, (-.62, 4.10, BZ), .12); place(T.tray, (-.86, 4.30, BZ), .05); place(T.driver, (-.12, 3.985, BZ + .003), .55); place(T.driver, (.02, 3.965, BZ + .003), .20, .8, dye="#c08a1e", l=.17); place(T.pliers, (.115, 4.05, BZ + .003), 1.9)
 place(T.mug, (-.70, 3.985, BZ), 2.6, dye="#38556b"); T.paper(t, "plan", .297, .210, (.71, 3.995, BZ), .16, .010, 1); T.paper(t, "bill", .21, .297, (.90, 4.22, BZ), -.12, .008, 2); T.paper(t, "college", .21, .297, (.885, 4.10, BZ + .003), .20, .010, 3)
 # (The telephone lies face up: ten to twelve.)
-t.push((.215, 3.955, BZ), -.18); T.slab(t, -.034, .034, -.066, .066, 0, .0078, .0036, "#15161a", rough=.25, seg=4); t.face((-.0305, -.057, .0080), (.0305, -.057, .0080), (.0305, .057, .0080), (-.0305, .057, .0080), "#ffffff", PRINT, .06, glow=(.55, .60, .70), uv=T.of("phone")); t.lamp((0, 0, .06), .003, (.55, .68, 1.), .02, True); t.pop()
+t.push((.215, 3.955, BZ), -.18); T.slab(t, -.034, .034, -.066, .066, 0, .0078, .0036, "#15161a", rough=.25, seg=4); t.face((-.0305, -.057, .0080), (.0305, -.057, .0080), (.0305, .057, .0080), (-.0305, .057, .0080), "#ffffff", SIGN, .06, glow=(.55, .60, .70), uv=T.of("phone")); t.lamp((0, 0, .06), .003, (.55, .68, 1.), .02, True); t.pop()
 # (Rings a mug has left, crumbs of solder, screws that got away.)
-for x, y in ((-.585, 3.965), (-.62, 4.02)): n = np.linspace(0, 5.6, 60); t.sheet(lambda u, v: (x + (.037 + .003 * v) * np.cos(u * 5.7), y + (.037 + .003 * v) * np.sin(u * 5.7), BZ + .0003 + 0 * u), 60, 1, "#4a2f1a", rough=.35)
+for x, y in ((-.585, 3.965), (-.62, 4.02)): n = np.linspace(0, 5.6, 60); t.sheet(lambda u, v: (x + (.037 + .003 * v) * np.cos(u * 5.7), y + (.037 + .003 * v) * np.sin(u * 5.7), BZ + .0003 + 0 * u), 60, 1, "#4a2f1a", rough=.35, flip=True)
 r = np.random.default_rng(12)
 for n in range(46): x, y, q = r.uniform(-.42, .30), r.uniform(3.94, 4.30), r.uniform(0, TAU); (t.bar([(x, y, BZ + .0042), (x + .008 * np.cos(q), y + .008 * np.sin(q), BZ + .0042)], .0011, 6, "#b4b6b8", rough=.25) if n % 3 else t.bar([(x, y, BZ + .0034), (x + .004 * np.cos(q), y + .004 * np.sin(q), BZ + .005), (x + .012 * np.cos(q + .6), y + .012 * np.sin(q + .6), BZ + .0034)], .0004, 5, ("#b5261e", "#2b5fae", "#d7b324", "#e2e0d8")[n % 4], PAINT))
 # (Under the bench: boxes of parts, a coil of cable.)
@@ -72,16 +72,16 @@ crate(-.86, 4.02, .42, .30, .20, "#3f6a86"); crate(-.36, 4.04, .36, .28, .16, "#
 for n in range(34): x, y, z, k = r.uniform(-.80, -.52), r.uniform(4.06, 4.26), .21 + r.uniform(0, .16), n % 4; t.push((x, y, z), r.uniform(0, 6), 1, r.uniform(-.6, .6)); (T.servo(t), T.slab(t, 0, .07, 0, .05, 0, .02, .004, "#26282c"), T.slab(t, 0, .10, 0, .012, 0, .012, .001, "#b4b7ba", METAL, .3), T.board(t, seed=n))[k]; t.pop()
 n = np.linspace(0, 9 * TAU, 400); t.tube(np.stack([-.18 + (.10 + .01 * np.sin(n * .37)) * np.cos(n), 4.18 + (.09 + .01 * np.cos(n * .29)) * np.sin(n), .20 + .012 * n / TAU + .004 * np.sin(n * .9)], 1), .0045, 8, "#d06a1c", PAINT, .45); place(T.chair, (-.20, 3.52, 0), .35)
 # (A jumper over the chair's back.)
-t.push((-.20, 3.52, 0), .35); f = T.noise(30); T.cloth(t, lambda u, v: (.23 * (2 * u - 1) * (1 + .10 * np.abs(2 * v - 1)), -.255 + .046 * np.cos(np.clip((v - .5) * 9, -np.pi / 2 - .3, np.pi / 2 + .3)) * 0 + (.034 + .012 * f(u * 5, v * 6)) * np.tanh((v - .5) * 16) * 1.35 + .012 * np.sin(u * 19 + 3 * f(v * 4, u * 2)) * np.abs(2 * v - 1), .885 - .36 * np.abs(2 * v - 1) ** 1.12 * (1 + .12 * f(u * 3, v * 2)) + .010 * f(u * 6, v * 5)), 90, 90, "#3b4654", (.5, .8)); t.pop()
+t.push((-.20, 3.52, 0), .35); f = T.noise(30); T.cloth(t, lambda u, v: (.23 * (2 * u - 1) * (1 + .10 * np.abs(2 * v - 1)), -.255 + .046 * np.cos(np.clip((v - .5) * 9, -np.pi / 2 - .3, np.pi / 2 + .3)) * 0 + (.034 + .012 * f(u * 5, v * 6)) * np.tanh((v - .5) * 16) * 1.35 + .012 * np.sin(u * 19 + 3 * f(v * 4, u * 2)) * np.abs(2 * v - 1), .885 - .36 * np.abs(2 * v - 1) ** 1.12 * (1 + .12 * f(u * 3, v * 2)) + .010 * f(u * 6, v * 5)), 90, 90, "#3b4654", (.5, .8)); [T.wire(t, [(s * .20, -.215, .845), (s * .262, -.20, .74), (s * .268, -.19, .58), (s * .255, -.175, .44), (s * .262, -.17, .36)], np.interp(np.linspace(0, 1, 60), [0, .2, 1], [.040, .047, .036]) * (1 + .07 * np.sin(np.linspace(0, 40, 60))), "#3b4654", .9, 22) for s in (-1, 1)]; [part.update(mat=np.full_like(part["mat"], CLOTH), uv=part["uv"] * np.array([.28, .5], "f")) for part in t.parts[-2:]]; t.pop()
 
 # ---- the kitchen along the left wall
-kx, ky0, ky1, KZ = -1.30, 1.12, 3.40, .90; T.slab(t, -W, kx + .012, ky0 - .01, ky1 + .01, KZ - .036, KZ, .006, "#6f655a", PAINT, .35, even=.025); t.block(-W, kx - .03, ky0, ky1, .10, KZ - .036, "#a9a596", PAINT, .5, even=.12, skip="lbt"); t.block(-W, kx - .08, ky0 + .01, ky1 - .01, 0, .10, "#2a2826", PAINT, .7, even=.12, skip="lbt")
+kx, ky0, ky1, KZ = -1.30, 1.12, 3.40, .90; T.slab(t, -W, kx + .012, ky0 - .01, ky1 + .01, KZ - .036, KZ, .006, "#7d7060", PAINT, .33, even=.013); t.block(-W, kx - .03, ky0, ky1, .10, KZ - .036, "#a9a596", PAINT, .5, even=.12, skip="lbt"); t.block(-W, kx - .08, ky0 + .01, ky1 - .01, 0, .10, "#2a2826", PAINT, .7, even=.12, skip="lbt")
 for k in range(4):   # (Doors, one hangs a little low.)
     y1, y2 = ky0 + .012 + k * (ky1 - ky0) / 4, ky0 + (k + 1) * (ky1 - ky0) / 4 - .006; drop = -.006 if k == 2 else 0; T.slab(t, kx - .030, kx - .010, y1, y2, .108 + drop, KZ - .045 + drop, .004, "#b8b3a2", PAINT, .42, even=.05); T.slab(t, kx - .012, kx - .008, y1 + .05, y2 - .05, .16 + drop, KZ - .10 + drop, .003, "#afaa99", PAINT, .42, even=.05); y = y2 - .035 if k % 2 == 0 else y1 + .035; T.wire(t, [(kx - .011, y, .70 + drop), (kx + .012, y, .705 + drop), (kx + .012, y, .795 + drop), (kx - .011, y, .80 + drop)], .0045, "#9a9c9e", .3, 10, 20)
 for row in range(4):   # (White tiles above it, one missing.)
     for k in range(23):
         if (row, k) in ((2, 17), (3, 18)): continue
-        y, z = ky0 + .003 + k * .0995, KZ + .004 + row * .0995; T.slab(t, -W - .002, -W + .007, y, y + .0965, z, z + .0965, .0025, "#cdc9ba" if (k * 7 + row * 3) % 11 else "#b9b4a2", PAINT, .16, even=.05, seg=2, skip="l")
+        y, z = ky0 + .003 + k * .0995, KZ + .004 + row * .0995; T.slab(t, -W - .002, -W + .007, y, y + .0965, z, z + .0965, .0025, ("#cdc9ba", "#c9c4b3", "#d0ccbf", "#c6c2b2")[(k * 7 + row * 3) % 4], PAINT, .16, even=.05, seg=2, skip="l")
 t.face((-W + .001, ky0, KZ), (-W + .001, ky1, KZ), (-W + .001, ky1, KZ + .40), (-W + .001, ky0, KZ + .40), "#7d7668", PAINT, .9, even=.1)
 # (Sink, its tap drips; dishes.)
 sx0, sx1, sy0, sy1 = -1.79, -1.42, 1.34, 1.80; steel = dict(mat=METAL, rough=.24); T.slab(t, sx0 - .05, sx1 + .05, sy0 - .05, sy1 + .42, KZ, KZ + .004, .002, "#aeb0b1", even=.03, skip="u", **steel)
@@ -103,6 +103,12 @@ t.push((x, 2.16, SH), np.pi / 2 + .1); T.pack(t, "rice", .12, .17, .06, "#e4dcc4
 for k in range(6): t.lathe([(0, .05), (.004, .055), (.016, .112), (.018, .112), (.007, .055), (.006, 0)], 48, "#d9d6cb" if k % 3 else "#54718a", PAINT, (x + .015 * (k == 5), 2.42, SH + k * .008), .18)
 for k, c0 in enumerate(("#c9c4b6", "#3f5e4a", "#b8402e")): place(T.mug, (x, 2.66 + k * .115, SH), -.6 + k * .5, 1., c0, 0)
 place(lambda t: (t.lathe([(0, 0), (0, .034), (.003, .037), (.16, .037), (.19, .020), (.23, .0145), (.232, .0145)], 40, "#4a2c10", GLASS, rough=.05), t.lathe([(.225, .016), (.250, .016), (.252, 0)], 24, "#b3241c", rough=.35)), (x, 3.12, SH))
+# (What has been left about: a spoon, a ring of tea, crumbs, a loaf in its bag, the pan in the sink, cans.)
+t.push((-1.42, 2.90, KZ), 2.1); T.spoon(t); t.pop(); r = np.random.default_rng(31)
+for y, q in ((2.79, 5.2), (2.48, 4.1)): n = -1.50 + .03 * (q > 5); t.sheet(lambda u, v: (n + (.036 + .0035 * v) * np.cos(u * q + 1), y + (.036 + .0035 * v) * np.sin(u * q + 1), KZ + .0004 + 0 * u), 60, 1, "#5f4c38", rough=.2, flip=True)
+for n in range(90): x, y, q = -1.36 - .30 * r.uniform() ** 1.5, r.normal(2.70, .16), r.uniform(.0006, .0022); t.push((x, y, KZ), r.uniform(0, 6)); T.slab(t, 0, q * 1.6, 0, q, 0, q * .8, q * .3, ("#b08850", "#d6b27c", "#7a5226")[n % 3], rough=.9, seg=1); t.pop()
+f = T.noise(91); t.push((-1.70, 2.12 + .02, KZ + .012), .2); t.pop(); place(T.mug, (-1.55, 1.50, KZ - .155), 1.9, 1., "#8a9a5b", 0); t.push((-1.64, 1.66, KZ - .150), .4, 1, .5); t.lathe([(0, 0), (0, .085), (.004, .090), (.010, .108), (.012, .108), (.007, .088), (.006, 0)], 48, "#d9d6cb", rough=.18); t.pop()
+t.push((-1.83, 2.98, KZ), .3); T.can(t, "#1f5a3a"); t.pop(); t.push((-1.77, 2.95, KZ), 1.3); T.can(t, "#1f5a3a", .5); t.pop()
 # (A towel on the door.)
 f = T.noise(12); T.cloth(t, lambda u, v: (kx + .014 + .006 * np.sin(u * 14 + 2 * f(v * 2, 1.)) * (1 - v) + .004 * f(u * 5, v * 5), 2.02 + .22 * (u + .06 * (1 - v) * f(v * 2, 5.)), .34 + .47 * v), 44, 50, lambda u, v: tuple(np.where((np.abs((v * 9) % 1 - .5) < .16) & (v < .4), p, q) for p, q in zip(lin("#8e2f2a"), lin("#cbc5b4"))), (.3, .5))
 
@@ -156,7 +162,12 @@ for k, x in enumerate((-.12, .06)):
 f = T.noise(71); rug = [lin(v) for v in ("#6e2f28", "#a08a62", "#26394a", "#6e2f28")]
 T.cloth(t, lambda u, v: (-.10 + 1.0 * (u - .5) * 1.1, 2.35 + 1.55 * (v - .5), .009 + .003 * f(u * 5, v * 6) + .014 * np.exp(-((v - .16 - .1 * u) / .02) ** 2)), 90, 130, lambda u, v: (lambda e: tuple(np.select([e < .05, e < .085, (np.abs((u * 6) % 1 - .5) + np.abs((v * 8) % 1 - .5)) < .26], [rug[2][i], rug[1][i], rug[1][i] * .8], rug[0][i]) for i in range(3)))(np.minimum(np.minimum(u, 1 - u) * 1.1, np.minimum(v, 1 - v) * 1.5)), (1.1, 1.55), 1.)
 t.bar([(0, 2.4, H), (0, 2.4, H - .34)], .003, 8, "#d8d4c8", PAINT, .5); t.lathe([(-.024, 0), (-.012, .040), (-.0, .042)], 32, "#d8d4c8", PAINT, (0, 2.4, H), .5); t.lathe([(-.144, 0), (-.142, .012), (-.13, .027), (-.105, .030), (-.075, .018), (-.055, .013), (-.05, .016), (0, .013)], 32, "#d9d5c6", PAINT, (0, 2.4, H - .33), .15)
-# (Socks and a T-shirt on the floor.)
+# (The floor: clothes where they fell, the takeaway's box, drawings thrown away, books in a pile.)
+t.push((.62, 2.02, 0), .5); T.heap(t, .27, .24, .085, 100, lin("#8f3b30"), lin("#c9c0ac")); t.pop(); t.push((.80, 1.58, 0), 1.2); T.heap(t, .25, .34, .075, 110, lin("#2c3a52")); t.pop(); t.push((-.92, 1.62, 0), -.3); T.pizza(t); t.pop(); t.push((-.90, 1.60, .044), .5, 1, .02); T.can(t, "#8a2a22"); t.pop()
+for k, (x, y, q) in enumerate(((-.72, 3.55, .035), (-.60, 3.66, .030), (-.86, 3.72, .038), (.42, 3.62, .033), (.55, 3.40, .036), (-.66, 3.36, .028))): t.push((x, y, 0), k); T.ball_of_paper(t, q, 120 + k); t.pop()
+t.push((.70, 3.72, 0), .25); [(t.push((0, 0, z), a), T.slab(t, -.09, .09, -.125, .125, 0, .0022, .0006, c0, rough=.5), T.slab(t, -.09, .09, -.125, .125, h - .002, h, .0006, c0, rough=.5, even=.04), t.block(-.086, .088, -.121, .121, .002, h - .002, "#e4dcc6", rough=.9, even=.06), T.slab(t, -.091, -.088, -.125, .125, 0, h, .0008, c0, rough=.5), t.pop()) for z, h, a, c0 in ((0, .036, 0, "#27415f"), (.037, .028, .3, "#d9cfb4"), (.066, .040, -.15, "#6e2430"), (.107, .024, .5, "#2b6a7a"))]; t.pop()
+T.paper(t, "plan", .297, .210, (.10, 3.18, .001), .7, .014, 9); T.paper(t, "plan", .297, .210, (-.42, 3.16, .001), -.4, .018, 10)
+# (A T-shirt at the bed's foot.)
 f = T.noise(81); T.cloth(t, lambda u, v: (.62 + .34 * (u - .5) + .06 * f(v * 3, u * 3), 1.10 + .42 * (v - .5) + .05 * f(u * 3 + 4, v * 3), .008 + .050 * np.abs(T.noise(82)(u * 5, v * 5)) ** .8 * np.sin(np.pi * np.clip(u, 0, 1)) ** .4 * np.sin(np.pi * v) ** .4), 70, 80, "#8c8a80", (.5, .6))
 
 # ---- outside: the street four metres down, the houses over the way, their shops lit
@@ -177,6 +188,6 @@ j = t.joined(); inside = [l for l in t.lamps if l[4]]; outer = [l for l in t.lam
 import light as L
 zone = j["zone"] == 0
 # (Orange from the lamps of the street, a cold sky, and from the stairs.)
-got = L.light(j, [*inside, ((-1.6, D + 5.0, 1.8), 16, (1., .52, .20), .25, True), ((3.4, D + 12, 2.6), 26, (1., .60, .30), .3, True), (( -.9, .10, .02), .002, (1., .7, .4), .02, True)], (.010, .013, .022), SAMPLES, windows=[((-.05, D + .32, 1.63), (1.3, 1.3), (0, -1, -.15), (.42, .56, 1.), .35)])
+got = L.light(j, [*inside, ((-1.6, D + 5.0, 1.8), 46, (1., .52, .20), .25, True), ((3.4, D + 12, 2.6), 60, (1., .60, .30), .3, True), (( -.9, .10, .02), .002, (1., .7, .4), .02, True)], (.010, .013, .022), SAMPLES, windows=[((-.05, D + .32, 1.63), (1.3, 1.3), (0, -1, -.15), (.58, .66, .92), .55)])
 out = lambda at: [at[0], at[2], -at[1]]
-save(os.path.join(FOLDER, "flat.bin"), j, got, dict(plane=STREET, foot=STREET, live=0, dry=-(D + .16), beyond=[-.05, 1.6, -(D + .5)], lamps=[[*out(p), w, *c] for p, w, c, *_ in t.lamps]))
+save(os.path.join(FOLDER, "flat.bin"), j, got, dict(plane=STREET, foot=STREET, live=0, prints="prints", dry=-(D + .16), beyond=[-.05, 1.6, -(D + .5)], lamps=[[*out(p), w, *c] for p, w, c, *_ in t.lamps]))

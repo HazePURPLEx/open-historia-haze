@@ -43,8 +43,8 @@ def calendar():
     d.ellipse((27 + 3 * 46 - 18, 274 + 4 * 38 - 16, 27 + 3 * 46 + 18, 274 + 4 * 38 + 16), outline="#b3271e", width=3); return worn(im, 3)
 
 
-def letter(head, red, lines):
-    im = Image.new("RGB", (300, 424), "#ece9e1"); d = ImageDraw.Draw(im); d.rectangle((24, 26, 74, 40), fill=red); d.text((24, 48), head, font=font("bold", 21), fill="#222"); d.text((24, 84), "31 December 2015", font=font("sans", 12), fill="#444"); y = 112
+def letter(head, red, lines, day="31 December 2015"):
+    im = Image.new("RGB", (300, 424), "#ece9e1"); d = ImageDraw.Draw(im); d.rectangle((24, 26, 74, 40), fill=red); d.text((24, 48), head, font=font("bold", 21), fill="#222"); d.text((24, 84), day, font=font("sans", 12), fill="#444"); y = 112
     for l in lines: d.text((24, y), l, font=font("bold" if l.isupper() else "sans", 16 if l.isupper() else 13), fill=red if l.isupper() else "#333"); y += 24 if l.isupper() else 18
     for k in range(9): w = R.integers(150, 250); d.rectangle((24, y + 8 + k * 15, 24 + w, y + 11 + k * 15), fill="#a3a09a")
     return worn(im, 3)
@@ -74,18 +74,21 @@ def spines():
 
 
 def photo():
-    f = os.path.join(FOLDER, "mum.jpg"); im = Image.open(f).convert("RGB").resize((300, 400), 3) if os.path.exists(f) else Image.new("RGB", (300, 400), "#9a8e80"); a = np.asarray(im).astype(float) / 255; a = a ** .92 * np.array([1.05, 1., .90]); out = Image.new("RGB", (330, 430), "#f1ede3"); out.paste(Image.fromarray((np.clip(a, 0, 1) * 255).astype("u1")), (15, 15)); return out
+    f = os.path.join(FOLDER, "mum.jpg"); im = Image.open(f).convert("RGB").resize((300, 400), 3) if os.path.exists(f) else Image.new("RGB", (300, 400), "#9a8e80"); a = np.asarray(im).astype(float) / 255; a = (a * .86 + .07) ** .92 * np.array([1.06, 1., .88]); y, x = np.mgrid[-1:1:400j, -1:1:300j]; a = a * (1 - .22 * (x * x + y * y) / 2)[..., None]; out = Image.new("RGB", (330, 430), "#f1ede3"); out.paste(Image.fromarray((np.clip(a, 0, 1) * 255).astype("u1")), (15, 15)); return out
 
 
-def label(w, h, back, big, small, ink="#fff", kind="black"): im = Image.new("RGB", (w, h), back); d = ImageDraw.Draw(im); s = int(h * .30); f = font(kind, s); b = d.textbbox((0, 0), big, font=f); s = int(s * min(1, w * .86 / max(b[2], 1))); middle(d, w / 2, h * .40, big, font(kind, s), ink); middle(d, w / 2, h * .74, small, font("med", max(9, int(h * .11))), ink); return im
+def label(w, h, back, big, small, ink="#fff", kind="black"): im = Image.new("RGB", (w, h), back); d = ImageDraw.Draw(im); s = int(h * .30); f = font(kind, s); b = d.textbbox((0, 0), big, font=f); s = int(s * min(1, w * .86 / max(b[2], 1))); middle(d, w / 2, h * .40, big, font(kind, s), ink); q = max(9, int(h * .11)); q = int(q * min(1, w * .9 / d.textbbox((0, 0), small, font=font("med", q))[2])); middle(d, w / 2, h * .74, small, font("med", q), ink); return im
 
 
-HOME = dict(phone=phone, calendar=calendar, bill=lambda: letter("Lea Valley Energy", "#b3271e", ["FINAL REMINDER", "Dear customer,", "our records show that your account", "has not been paid."]), college=lambda: letter("Haverstock College", "#26406e", ["Congratulations.", "It is our pleasure to confirm the award of", "Master of Engineering, with distinction."]), plan=plan, poster=poster, spines=spines, photo=photo,
-            tea=lambda: label(200, 150, "#a3372a", "Morning", "80 TEA BAGS"), beans=lambda: label(260, 130, "#1c6f73", "Baked Beans", "IN TOMATO SAUCE"), soup=lambda: label(260, 130, "#b8312a", "Tomato", "SOUP"), solder=lambda: label(150, 90, "#28508c", "60/40", "SOLDER 0.7 mm"), rice=lambda: label(180, 220, "#e4dcc4", "Rice", "LONG GRAIN 1 kg", "#7a2a20", "serif"))
+HOME = dict(phone=phone, calendar=calendar, bill=lambda: letter("Lea Valley Energy", "#b3271e", ["FINAL REMINDER", "Dear customer,", "our records show that your account", "has not been paid."]), college=lambda: letter("Haverstock College", "#26406e", ["Congratulations.", "It is our pleasure to confirm the award of", "Master of Engineering, with distinction."], "16 July 2015"), plan=plan, poster=poster, spines=spines, photo=photo,
+            tea=lambda: label(200, 150, "#a3372a", "Morning", "80 TEA BAGS"), beans=lambda: label(260, 130, "#1c6f73", "Baked Beans", "IN TOMATO SAUCE"), soup=lambda: label(260, 130, "#b8312a", "Tomato", "SOUP"), servo=lambda: label(150, 90, "#1a1c22", "MG-09", "9 kg.cm  6 V", "#d9b13a"), pack=lambda: label(240, 110, "#c9a11c", "7.4 V", "Li-Ion  5200 mAh", "#16171a"), solder=lambda: label(150, 90, "#28508c", "60/40", "SOLDER 0.7 mm"), rice=lambda: label(180, 220, "#e4dcc4", "Rice", "LONG GRAIN 1 kg", "#7a2a20", "serif"))
+def sheet(name, rows):
+    global SHEET
+    SHEET = Image.new("RGB", (N, N), "#808080"); AT.clear(); ROW[:] = [0, 0, 0]
+    for one, make in rows.items(): put(one, make())
+    SHEET.save(os.path.join(FOLDER, f"{name}.webp"), quality=92, method=5); json.dump(AT, open(os.path.join(FOLDER, f"{name}.json"), "w")); print(name, len(AT), "prints, down to", ROW[1] + ROW[2])
+
+
 if __name__ == "__main__":
-    for name, make in HOME.items(): put(name, make())
-    try:
-        import signs
-        for name, make in signs.SHOPS.items(): put(name, make())
-    except ImportError: pass
-    SHEET.save(os.path.join(FOLDER, "prints.webp"), quality=92, method=5); json.dump(AT, open(os.path.join(FOLDER, "prints.json"), "w")); print(len(AT), "prints, down to", ROW[1] + ROW[2])
+    import signs
+    sheet("prints", HOME); sheet("signs", {**signs.SHOPS, **{k: HOME[k] for k in ("tea", "beans", "soup", "rice", "spines")}})

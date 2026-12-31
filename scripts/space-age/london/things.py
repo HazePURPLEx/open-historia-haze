@@ -7,7 +7,7 @@ from forms import BOARDS, CLOTH, GLASS, GLOW, METAL, PAINT, PRINT, TILE
 from clay import unit, mix, smooth, TAU
 
 AT = {}
-def prints(folder): AT.update(json.load(open(os.path.join(folder, "prints.json"))))
+def prints(folder, sheet="prints"): AT.update(json.load(open(os.path.join(folder, f"{sheet}.json"))))
 def of(name, part=(0, 0, 1, 1)): l, t, r, b = AT[name]; w, h = r - l, b - t; return ((l + part[0] * w, t + part[3] * h), (l + part[2] * w, t + part[1] * h))
 
 
@@ -61,7 +61,7 @@ def wire(t, points, r, dye, rough=.35, sides=8, even=60):
 def servo(t, dye="#1d1f24", horn=0.):
     """A small motor with its flanges, its lid and its white arm. 40 x 20 x 38 mm; its axis up at the origin."""
     slab(t, -.010, .030, -.010, .010, -.038, 0, .0012, dye, rough=.42); slab(t, -.0175, .0375, -.010, .010, -.0125, -.010, .0008, dye, rough=.42); slab(t, -.0102, .0302, -.0102, .0102, -.030, -.0293, .0002, "#0a0a0b", rough=.6)
-    t.lathe([(0, .0072), (.002, .0072), (.002, .0035), (.0045, .0035), (.0045, 0)], 24, "#c8c9c4", PAINT, rough=.4); (l, b), (r, o) = of("solder"); t.face((-.004, -.01035, -.027), (.024, -.01035, -.027), (.024, -.01035, -.015), (-.004, -.01035, -.015), "#dddddd", PRINT, .5, uv=((l, b), (r, o)))
+    t.lathe([(0, .0072), (.002, .0072), (.002, .0035), (.0045, .0035), (.0045, 0)], 24, "#c8c9c4", PAINT, rough=.4); (l, b), (r, o) = of("servo"); t.face((-.004, -.01035, -.027), (.024, -.01035, -.027), (.024, -.01035, -.015), (-.004, -.01035, -.015), "#dddddd", PRINT, .5, uv=((l, b), (r, o)))
     t.push((0, 0, .0045), horn); t.sheet(lambda u, v: ((.0055 + (.017 * np.abs(np.cos(u * TAU)) ** 8)) * np.cos(u * TAU) * v, (.0055 - .001 * np.abs(np.cos(u * TAU))) * np.sin(u * TAU) * v, .0016 * np.minimum(1, (1 - v) * 8)), 48, 8, "#e8e7e0", rough=.4); screw(t, 0, 0, .0014, .0018); t.pop()
     for x in (-.0145, .0345):
         for y in (-.005, .005): screw(t, x, y, -.0100, .0016)
@@ -95,7 +95,7 @@ def robot(t):
         for y0, y1, z0, z1 in ((-.050, -.036, .016, .200), (.036, .050, .016, .200), (-.036, .036, .016, .030), (-.036, .036, .184, .200), (-.036, .036, .100, .112)): plate(x, x + .006, y0, y1, z0, z1)
         for y in (-.043, .043):
             for z in (.024, .106, .192): screw(t, x + (.006 if x > 0 else 0), y, z, .0026, "x" if x > 0 else "-x")
-    plate(-.074, .074, -.050, .050, .200, .206); slab(t, -.060, .060, -.020, .034, .018, .058, .003, "#2b2f36", rough=.45); (l, b), (r, o) = of("solder"); t.face((-.04, -.0203, .026), (.01, -.0203, .026), (.01, -.0203, .050), (-.04, -.0203, .050), "#ffffff", PRINT, .4, uv=((l, b), (r, o)))
+    plate(-.074, .074, -.050, .050, .200, .206); slab(t, -.060, .060, -.020, .034, .018, .058, .003, "#2b2f36", rough=.45); (l, b), (r, o) = of("pack"); t.face((-.04, -.0203, .026), (.01, -.0203, .026), (.01, -.0203, .050), (-.04, -.0203, .050), "#ffffff", PRINT, .4, uv=((l, b), (r, o)))
     t.push((-.045, -.030, .115), 0); t.push((0, 0, 0)); board(t, .090, .056, 3); t.pop(); t.pop()
     for x in (-.040, .040):
         for y in (-.026, .020): t.bar([(x, y, .058), (x, y, .115)], .0022, 10, "#c79a4a", rough=.3)
@@ -152,8 +152,8 @@ def mug(t, dye="#c9c4b6", full=.7, h=.095, r=.041, inside="#e8e4d8"):
 def kettle(t):
     """Steel, with a black foot, lid and handle."""
     t.lathe([(0, .082), (.004, .086), (.016, .086), (.018, .080)], 56, "#141416", rough=.4); t.lathe([(.018, .080), (.022, .084), (.10, .080), (.17, .068), (.195, .060), (.199, .056)], 72, "#b9bbbd", METAL, rough=.16, evened=20); t.lathe([(.199, .057), (.206, .054), (.212, .040), (.216, .014), (.226, .012), (.232, .015), (.236, .012), (.238, 0)], 48, "#141416", rough=.35)
-    P = np.array([(.066, .165), (.096, .200), (.122, .195), (.128, .150), (.120, .085), (.100, .050), (.080, .045)]); wire(t, [(x, 0, z) for x, z in P], .0098, "#141416", .4, 18, 48); t.sheet(lambda u, v: (-.064 - .038 * v, (.020 - .008 * v) * np.cos(u * np.pi), .150 + .036 * v - (.030 - .022 * v) * np.sin(u * np.pi)), 20, 8, "#b9bbbd", METAL, rough=.18)
-    t.lathe([(0, .10), (.004, .102), (.012, .098), (.014, 0)], 56, "#101012", at=(0, 0, -.014), rough=.45); wire(t, [(0, .10, -.008), (.03, .16, -.010), (.10, .17, -.011), (.16, .16, .02)], .003, "#101012")
+    P = np.array([(.066, .165), (.096, .200), (.122, .195), (.128, .150), (.120, .085), (.100, .050), (.080, .045)]); wire(t, [(x, 0, z) for x, z in P], .0098, "#141416", .4, 18, 48); t.tube([(-.055, 0, .128), (-.076, 0, .150), (-.094, 0, .176), (-.104, 0, .190)], [.021, .017, .0125, .0115], 26, "#b9bbbd", METAL, .17); t.tube([(-.1035, 0, .1893), (-.1042, 0, .1902)], [.0095, .0095], 20, "#0b0b0c", PAINT, .8)
+    t.lathe([(0, .10), (.004, .102), (.012, .098), (.014, 0)], 56, "#101012", at=(0, 0, -.014), rough=.45); wire(t, [(0, .10, -.008), (.03, .16, -.010), (.06, .20, -.011), (-.02, .235, -.011), (-.09, .225, -.011), (-.16, .19, -.009), (-.175, .19, .06), (-.172, .19, .18)], .003, "#101012")
     for z in (.05, .075, .10, .125): t.block(.0795 - (z - .05) * .06, .0815 - (z - .05) * .06, -.003, .003, z, z + .001, "#1a1a1a")
 
 
@@ -254,3 +254,27 @@ def chair(t, dye="#7a5230"):
     for x in (-1, 1): t.tube([(x * (w + .012), d - .01, 0), (x * (w - .02), d - .03, h - .02)], [.011, .016], 14, dye, PAINT, .45); wire(t, [(x * (w + .008), -d - .035, 0), (x * (w - .018), -d + .02, h - .02), (x * (w - .015), -d + .010, h + .16), (x * (w - .02), -d - .055, h + .42)], .0135, dye, .45, 14, 30); t.bar([(x * (w - .006), d - .02, .19), (x * (w - .006), -d - .005, .20)], .008, 12, dye, PAINT, .45)
     t.bar([(-w, d - .02, .25), (w, d - .02, .25)], .008, 12, dye, PAINT, .45)
     for z, y in ((h + .19, -d + .004), (h + .29, -d - .020), (h + .39, -d - .045)): t.sheet(lambda u, v: ((w - .016) * (2 * u - 1), y - .022 * np.sin(np.pi * u) - .008 * np.cos(v * TAU), z + .028 * np.sin(v * TAU)), 20, 16, dye, PAINT, rough=.45, shut=False)
+
+
+def pizza(t, open_=.0):
+    """A flat cardboard box from the takeaway, not quite shut."""
+    c = "#a58a62"; slab(t, -.165, .165, -.165, .165, 0, .036, .002, c, rough=.85, even=.03, skip="t"); t.push((0, .165, .036), 0); a = .10; t.sheet(lambda u, v: (.166 * (2 * u - 1), -.332 * v * np.cos(a), .332 * v * np.sin(a) + .004 * np.sin(np.pi * u)), 12, 12, c, rough=.85); t.sheet(lambda u, v: (.166 * (2 * u - 1), -.332 * v * np.cos(a), .332 * v * np.sin(a) + .004 * np.sin(np.pi * u) - .002), 12, 12, "#8f7650", flip=True, rough=.9)
+    for r0 in (.09, .098): n = np.linspace(0, TAU, 60); x = r0 * np.cos(n); y = -.166 + r0 * np.sin(n); t.tube(np.stack([x, y * np.cos(a), -y * np.sin(a) * -1 * -1 + .0045 * np.sin(np.pi * (x / .332 + .5)) + .0006], 1), .0016, 5, "#8e2a22", PAINT, .8)
+    t.pop()
+
+
+def ball_of_paper(t, r=.035, seed=0):
+    f, g = noise(seed), noise(seed + 9); q = lambda u, v: r * (1 + .28 * np.abs(f(u * 7 % 1 * 7, v * 5)) - .20 * np.abs(g(u * 5 % 1 * 5 + 2, v * 7))); t.sheet(lambda u, v: (q(u, v) * np.cos(u * TAU) * np.sin(v * np.pi), q(u, v) * np.sin(u * TAU) * np.sin(v * np.pi), r * .9 - q(u, v) * np.cos(v * np.pi)), 36, 24, "#e2ded2", rough=.85, shut=True, flip=True)
+
+
+def heap(t, w, l, h, seed, dye, stripe=None):
+    """A piece of clothing dropped on the floor: folds upon folds."""
+    f, g, k = noise(seed), noise(seed + 1), noise(seed + 2); e = lambda a: (1 - np.abs(np.sin(a))) ** 1.6
+    def at(u, v): a, b = 2 * u - 1, 2 * v - 1; w1 = f(u * 3, v * 3); body = np.maximum(0, 1 - a ** 4) ** .5 * np.maximum(0, 1 - b ** 4) ** .5; z = body * h * (.30 + .45 * e(7 * u + 5 * v + 2.6 * w1) + .30 * e(11 * v - 8 * u + 3 * g(u * 4, v * 4))); return w * a * (1 + .22 * w1) + .05 * g(v * 4, u * 3), l * b * (1 + .20 * k(u * 3, v * 3)) + .05 * f(v * 3 + 2, u * 4), .004 + z
+    cloth(t, at, 90, 90, dye if stripe is None else (lambda u, v: tuple(np.where(np.abs((v * 12) % 1 - .5) < .2, p, q) for p, q in zip(stripe, dye))), (w * 2, l * 2))
+
+
+def spoon(t): t.sheet(lambda u, v: (.016 * np.sin(np.pi * v) ** .7 * (2 * u - 1), .046 * v, .003 + .006 * ((2 * u - 1) ** 2) + .004 * (2 * v - 1) ** 2), 14, 18, "#b9bbbd", METAL, rough=.15); t.tube([(0, .001, .007), (0, -.03, .012), (0, -.09, .005), (0, -.125, .004)], [.0022, .0020, .0030, .0036], 12, "#b9bbbd", METAL, .15, flat=.6)
+
+
+def can(t, dye="#1f5a3a", crushed=.0): f = noise(7); t.lathe([(0, 0), (.004, .024), (.012, .032), (.104, .032), (.114, .026), (.116, .027), (.114, .024), (.113, 0)], 44, dye, METAL, rough=.3, ruffle=(lambda u, v: 1 - crushed * np.abs(f(u * 6 % 1 * 6, v * 5)) * np.sin(np.pi * v)) if crushed else None, evened=30)

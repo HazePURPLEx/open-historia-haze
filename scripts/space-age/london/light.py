@@ -8,13 +8,13 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 import bpy  # noqa: E402
 import clay  # noqa: E402
 import bake  # noqa: E402
-from forms import CLOTH, FLOOD, GLASS, GLOW, METAL, PANES  # noqa: E402
+from forms import CLOTH, FLOOD, GLASS, GLOW, METAL, PANES, SIGN  # noqa: E402
 
 
 def light(j, lamps, world=(.004, .005, .008), samples=48, windows=(), rounds=6):
     """lamps: [(where, power, colour, size, ...)]; windows: [(where, (wide, high), way it looks, colour, power)], a sheet of light. What lets light through is left out of the way of it."""
     s = bake.scene(samples); s.cycles.use_denoising = False; s.cycles.use_adaptive_sampling = False; t = s.world.node_tree; t.nodes.clear(); b = t.nodes.new("ShaderNodeBackground"); b.inputs[0].default_value = (*world, 1); o = t.nodes.new("ShaderNodeOutputWorld"); t.links.new(b.outputs[0], o.inputs[0])
-    kind = np.full(len(j["mat"]), clay.CLAY); kind[j["mat"] == METAL] = clay.STEEL; kind[j["mat"] == GLASS] = clay.GLASS; q = dict(j); q["glow"] = np.where(np.isin(j["mat"], (GLOW, FLOOD, PANES))[:, None], j["glow"], 0).astype("f"); made = {}
+    kind = np.full(len(j["mat"]), clay.CLAY); kind[j["mat"] == METAL] = clay.STEEL; kind[j["mat"] == GLASS] = clay.GLASS; q = dict(j); q["glow"] = np.where(np.isin(j["mat"], (GLOW, FLOOD, PANES, SIGN))[:, None], j["glow"], 0).astype("f"); made = {}
     for k in (clay.CLAY, clay.STEEL, clay.GLASS):
         got = bake.put(q, k, kind == k)
         if got: made[k] = got
@@ -32,4 +32,4 @@ def light(j, lamps, world=(.004, .005, .008), samples=48, windows=(), rounds=6):
     bpy.ops.object.select_all(action="DESELECT"); [o.select_set(True) for o in tiny]; bpy.context.view_layer.objects.active = tiny[0]; r = s.render.bake; r.use_pass_direct = r.use_pass_indirect = True; r.use_pass_color = False; r.margin = 0; r.use_clear = True; bake.say("to light:", many); bpy.ops.object.bake(type="DIFFUSE"); bake.say("lit")
     got = np.empty(side * side * 4, "f"); onto.pixels.foreach_get(got); got = got.reshape(-1, 4)[:many, :3].astype(float); out = np.zeros((len(j["p"]), 3)); at = 0
     for k, (_, v) in made.items(): m = len(v["p"]); out[v["from"]] = bake.evened(got[at:at + m], v["t"], v["n"], rounds); at += m
-    glows = np.isin(j["mat"], (GLOW, FLOOD, PANES)); out[glows] = j["glow"][glows]; return out
+    glows = np.isin(j["mat"], (GLOW, FLOOD, PANES, SIGN)); out[glows] = j["glow"][glows]; return out
