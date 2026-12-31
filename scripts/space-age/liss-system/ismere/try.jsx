@@ -10,15 +10,18 @@ import "../../../../src/Game/Space/walk/walk.css";
 import "../../../../src/Game/Space/stations/station.css";
 import CityWalk from "../../../../src/Game/Space/made/doings/CityWalk.jsx";
 import city, { ismereCrowd } from "../../../../src/Game/Space/made/doings/liss/ismere.js";
+import people from "../../../../src/Game/Space/made/street/folk.js";
 import { Measure } from "../../city-life/measure.jsx";
 import { residents } from "../../made-worlds/residents.js";
 import { game } from "../../trade/routes.mjs";
 
 const DAY = "2040-02-01", ask = new URLSearchParams(location.search), base = new URL("./", location.href).href, station = { id: "st-liss", name: "Celestial Ring" }, player = "Alex Carter", still = ask.has("still"), start = game(400), when = { date: DAY, round: 1 }, HOURS = { day: ["By day", 12], dusk: ["At dusk", 19], night: ["By night", 23] };
 start.hisSpace.on = start.hisSpace.age.on = DAY;
-const optionsFor = (hour) => ({ hour, clock: HOURS[hour][1], graphics: ask.get("graphics") || "high", worker: () => new Worker(`${base}landWorker.js`, { type: "module" }), base, many: Number(ask.get("many") ?? 450), crowd: ismereCrowd({ file: (name) => fetch(`${base}space-age/made/${name}`).then((got) => got.arrayBuffer()), residents: ask.has("light") ? null : (made, dressed) => residents(made, base, dressed)() }) });
+const optionsFor = (hour) => ({ hour, clock: HOURS[hour][1], graphics: ask.get("graphics") || "high", worker: () => new Worker(`${base}landWorker.js`, { type: "module" }), base, many: Number(ask.get("many") ?? 240), crowd: ismereCrowd({ file: (name) => fetch(`${base}space-age/made/${name}`).then((got) => got.arrayBuffer()), residents: ask.has("light") ? null : (made, dressed) => residents(made, base, dressed)() }) });
 // Played by a script (`?still`): pictures are made only when it asks, and time goes as it says.
-if (still) { let clock_ = performance.now(), waiting = []; const true_ = performance.now.bind(performance); performance.now = () => (window.walk ? clock_ : true_()); const real = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = (go) => { if (!window.walk) return real(go); waiting.push(go); return waiting.length; }; window.cancelAnimationFrame = () => {}; window.pump = (ms = 33) => { clock_ += ms; const now = waiting; waiting = []; for (const go of now) go(clock_); return now.length; }; }
+if (still) { let clock_ = performance.now(), waiting = []; const true_ = performance.now.bind(performance); performance.now = () => (window.walk ? clock_ : true_()); const real = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = (go) => { if (!window.walk) return real(go); waiting.push(go); return waiting.length; }; window.cancelAnimationFrame = () => {}; window.pump = (ms = 33) => { clock_ += ms; const now = waiting; waiting = []; for (const go of now) go(clock_); return now.length; };
+  // (Everybody of this people once, so that collect.mjs sees which files they are made of.)
+  window.everybody = async () => { const { made, crowd } = window.walk, all = await residents(made, base, people.dressed)(), rows = crowd.pack.looks.map(people.body).filter(Boolean); await all.fill(rows.map((row, n) => ({ ...row, x: 400 + n, z: 400, turn: 0, stays: true }))); return rows.length; }; }
 
 function Page() {
   const [hour, setHour] = useState(HOURS[ask.get("hour")] ? ask.get("hour") : "dusk"), [there, setThere] = useState(still), [world, setWorld] = useState(start), [error, setError] = useState(""), [walks, setWalks] = useState(false);
