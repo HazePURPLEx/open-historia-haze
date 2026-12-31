@@ -152,9 +152,9 @@ def fruit(n, top):
     for j in range(20): q = p + [n.r.uniform(-.30, .30), n.r.uniform(-.13, .13), .125]; n.ball(q, .042, lin(["#e2703a", "#f0a050", "#c9502a"][j % 3]), CLAY, 6, .22, k=(1.5, .8, .6))
 
 
-def kitchen(n, wide=1.9, y=1.35):
-    """Behind the food: a wall of steel, a hood, shelves, lamps over the counter."""
-    n.sheet(lambda u, v: ((u - .5) * wide * 1.9, y + .10 + 0 * u, 2.7 * v), 20, 20, lin("#b7a58c"), CLAY, False, .5); f = lambda z: (wide * .46 - .30 * smooth(1.9, 2.25, z))
+def kitchen(n, wide=1.9, y=1.35, under=None):
+    """Behind the food: a wall of steel, a hood, shelves, lamps over the counter. under: half as wide and as high as the arch it must stay below."""
+    wb, hb = under or (9., 9.); up = min(2.7, hb * .96); n.sheet(lambda u, v: ((u - .5) * 2 * np.minimum(wide * .95, wb * np.sqrt(np.maximum(0, 1 - (up * v / hb) ** 2.56)) ** .78 * .96), y + .10 + 0 * u, up * v), 20, 20, lin("#b7a58c"), CLAY, False, .5); f = lambda z: (wide * .46 - .30 * smooth(1.9, 2.25, z))
     n.box((.15, y - .30, 2.03), (1.55, .74, .16), .02, lin("#b9b2a8"), STEEL, 2, .28); n.sheet(lambda u, v: (.15 + np.interp(u * 4 % 4, [0, 1, 2, 3, 4], [-1, 1, 1, -1, -1]) * mix(.74, .34, v), y - .30 + np.interp(u * 4 % 4, [0, 1, 2, 3, 4], [-1, -1, 1, 1, -1]) * mix(.34, .20, v), mix(2.10, 2.75, v)), 32, 8, lin("#c2bbb0"), STEEL, False, .26, shut=True); n.box((.15, y - .30, 1.945), (1.3, .5, .012), .004, SOFT, GLOW, 1, glow=SOFT * 5); n.box((.15, y - .24, .92), (1.7, .62, .06), .015, lin("#c9c4bb"), STEEL, 2, .25); n.box((.15, y - .22, .45), (1.66, .56, .86), .02, lin("#8d877d"), STEEL, 2, .35)
     for h in (1.35, 1.72): n.box((-1.05, y - .06, h), (.7, .24, .03), .01, GOLDEN, GOLD, 1, .3); [n.lathe([(0, 0), (0, .06), (.05, .085), (.11, .08), (.13, .05), (.13, 0)], 12, [lin("#e9dcc3"), lin("#2c7a78"), lin("#c98f4a")][k], CLAY, (-1.3 + k * .24, y - .06, h + .015), .3, evened=10) for k in range(3)]
     for k in range(5): n.tube([[-.45 + k * .3, y - .02, 1.78], [-.45 + k * .3, y - .06, 1.52]], .008, 5, lin("#8b8680"), STEEL); n.lathe([(0, 0), (.0, .05), (.05, .06)], 10, lin("#9a948b"), STEEL, (-.45 + k * .3, y - .07, 1.45), .3)
@@ -163,7 +163,7 @@ def kitchen(n, wide=1.9, y=1.35):
 def shop(n, at, turn, sort, k=1., seed=0, wide=2.35, high=3.55, plants=1., bright=1., over=1.25, bar=None, back=1.55, alone=False):
     """One whole shop. at: the middle of its opening on the ground; turn: 0 looks back along the street. alone: nothing stands behind it, so it has a back of its own."""
     n.push((*at, 0), turn, k); a_, (wb, hb, back) = shell(n, wide, high, back, bright=bright, over=over); z0 = 1.18
-    if sort == "food": kitchen(n, wide * .8, back - .1)
+    if sort == "food": kitchen(n, wide * .8, back - .1, (wb, hb) if alone else None)
     else:
         fan(n, (-.12 * wide, back - .34, z0 + .40), wb * .80, hb - z0 - .48, bright=bright * .9, low=-.012); n.sheet(lambda u, v: ((u - .5) * 2 * (np.minimum(wb * .97, wb * np.sqrt(np.maximum(0, 1 - ((z0 + .40) * v / hb) ** 2.56)) ** .78) if alone else wb * .97), back - .18 + 0 * u, (z0 + .40) * v), 24, 12, TEALWALL, CLAY, False, .45); n.box((0, back - .22, z0 - .02), (wb * 1.75, .42, .05), .015, GOLDEN, GOLD, 2, .28)
         for x in np.linspace(-.8, .8, 9): r = n.r.uniform(.045, .075); h = n.r.uniform(.12, .22); n.lathe([(0, 0), (0, r), (h * .55, r * 1.1), (h * .8, r * .45), (h, r * .5), (h, 0)], 12, [lin("#e9dcc3"), lin("#2c7a78"), lin("#d7a45a")][n.r.integers(0, 3)], CLAY, (x * wb, back - .20, z0 + .005), .22, evened=12)

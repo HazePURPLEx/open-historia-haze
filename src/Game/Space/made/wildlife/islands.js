@@ -1,5 +1,7 @@
 /*! Open Historia — made worlds: which animals live round the islands of the Liss' planet © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // One list for each island, as liss.js has them for the city: a place takes its own with one line in its description, `wildlife: SEYARA`. Shoals look for their own places in the shallows (`shallows`), so an island may still be changed.
+import { bloom } from "./liss.js";
+
 const round = (x, z, r, wide = r) => [0, 1, 2, 3, 4, 5].map((n) => [x + Math.sin((n * Math.PI) / 3) * r, z - Math.cos((n * Math.PI) / 3) * wide]);
 const runners = (at, r, water, shoals, more) => ({ kind: "runner", shoals, many: 80, at, r, water, room: 2.6, deep: [0.3, 1.3], size: [0.26, 0.5], speed: 0.8, ...more }), veils = (at, r, water, shoals, more) => ({ kind: "veil", shoals, many: 5, at, r, water, room: 1.8, deep: [0.3, 0.9], size: [0.5, 0.9], speed: 0.4, shy: 2.2, ...more });
 const lanterns = (at, wide, many, more) => ({ kind: "lantern", many, at, wide, deep: [0.4, 2.0], size: [0.35, 1.2], beat: 3.0, ...more }), BIG = [1.1, 1.8], LAMP = { twinlamp: [[0.5, 3.40, 0], [-0.5, 3.40, 0]] };
@@ -19,6 +21,7 @@ export const NERITHA = {
   shallows: [runners([0, 96], 46, [1.2, 5], 8), veils([0, 88], 34, [0.9, 4], 5), runners([90, 60], 46, [1.2, 5], 3)],
   drifts: [lanterns([0, 118], [40, 26], 26)],
   gliders: [{ kind: "sailer", size: BIG, many: 20, air: { way: [[32, 112], [6, 142], [-32, 118], [-28, 84], [8, 74], [30, 84]], high: [9, 22], wide: 8 }, on: LAMP, within: [0, 105, 60] }, { kind: "sailer", size: BIG, many: 24, air: { way: [[64, 30], [40, 92], [-40, 92], [-70, 20], [-40, -56], [40, -56]], high: [30, 44], wide: 11 }, on: LAMP, tops: { shapes: /^(cottage|salthall)/, many: 20, high: [4, 12] } }],
+  giants: [bloom(250, 330, 100)],
 };
 export const ORAVEL = {
   shallows: [runners([-4, -8], 34, [3, 60], 7, { deep: [0.4, 1.8] }), runners([-78, 44], 34, [1.0, 5], 4), veils([-74, 44], 34, [0.9, 5], 5), runners([0, 70], 50, [8, 60], 3, { many: 120, size: [0.5, 1.0], room: 5, deep: [0.6, 3] })],
@@ -46,6 +49,7 @@ export const VAELOR = {
   shallows: [runners([0, 6], 60, [1.2, 6], 8), veils([0, -10], 40, [0.9, 5], 5)],
   drifts: [lanterns([4, 14], [44, 34], 34, { deep: [0.4, 2.2], size: [0.4, 1.4] })],
   gliders: [{ kind: "sailer", size: BIG, many: 28, sit: 0.45, air: { way: [[34, -14], [32, 30], [-14, 40], [-34, 8], [2, -28]], high: [9, 28], wide: 8 }, tops: { shapes: /^(lamppost|shelter|sign|post$)/, many: 8, high: [3, 9] }, cliffs: { at: [0, -60], r: 120, high: [3, 40], many: 26 } }],
+  giants: [bloom(70, 330, 110)],
 };
 // (Under the vault of the Singing Hollow the water is black and still: there the lanterns are the light.)
 export const HOLLOW = {
