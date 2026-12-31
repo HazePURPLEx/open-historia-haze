@@ -4,6 +4,7 @@ import { createCity } from "./city.js";
 import { clamp, cloudy, hash, mix, ridged, rgb, soft, step } from "./noise.js";
 import { createTreads, ISLE_LAND } from "./landIsles.js";
 import { PEAK_LAND, PEAK_WHERE, trailAt } from "./landPeaks.js";
+import { HOLLOW_LAND, HOLLOW_WHERE } from "./landHollow.js";
 import { VEIL_LAND, VEIL_WHERE } from "./landVeils.js";
 import { WILD_LAND, WILD_WHERE } from "./landWild.js";
 import { createTowns, islandOf, REACH } from "./towns.js";
@@ -18,7 +19,7 @@ const each = (x, z, { every, wide, chance = 1, rough = 0 }, seed, tell, most = 1
 };
 /** How deep inside a crack a place is: 0 outside, 1 on its floor. */
 const crackAt = (x, z, { from: [ax, az], to: [bx, bz], wide }, seed) => { const dx = bx - ax, dz = bz - az, l = Math.hypot(dx, dz), u = ((x - ax) * dx + (z - az) * dz) / l; if (u < 0 || u > l) return 0; const v = ((z - az) * dx - (x - ax) * dz) / l; if (Math.abs(v) > wide * 6) return 0; const bend = (soft(u / (wide * 6), 1.5, seed) - 0.5) * wide * 7 + (soft(u / (wide * 1.3), 4.5, seed) - 0.5) * wide * 1.6, half = wide * 0.5 * Math.sin((Math.PI * u) / l) ** 0.5 * (0.7 + 0.7 * soft(u / (wide * 2), 8.5, seed)); return half < 0.3 ? 0 : step(half, half * 0.45, Math.abs(v - bend)); };
-const WHERE = { ...WILD_WHERE, ...PEAK_WHERE, ...VEIL_WHERE };
+const WHERE = { ...WILD_WHERE, ...PEAK_WHERE, ...VEIL_WHERE, ...HOLLOW_WHERE };
 /** What land can be shaped with. Each takes how high the land lies so far and gives it back changed. */
 export const SHAPES = {
   /** Soft ups and downs. */
@@ -39,7 +40,7 @@ export const SHAPES = {
   dunes: (x, z, h, { high, wide, way = 0.6 }, seed) => { const u = (x * Math.cos(way) + z * Math.sin(way)) / wide + (cloudy(x / (wide * 3), z / (wide * 3), seed, 3) - 0.5) * 3.2, t = u - Math.floor(u), crest = t < 0.72 ? step(0, 0.72, t) : 1 - step(0.72, 1, t); return h + high * crest * (0.35 + 0.9 * soft(x / (wide * 2.2), z / (wide * 2.2), seed + 5)); },
   /** Deep winding valleys. */
   canyons: (x, z, h, { deep, wide, broad = 0.07 }, seed) => { const v = Math.abs(cloudy(x / wide, z / wide, seed, 3) - 0.5); return h - deep * step(broad, broad * 0.45, v) * (0.8 + 0.2 * step(broad * 0.6, 0, v)); },
-  ...WILD_LAND, ...ISLE_LAND, ...PEAK_LAND, ...VEIL_LAND,
+  ...WILD_LAND, ...ISLE_LAND, ...PEAK_LAND, ...VEIL_LAND, ...HOLLOW_LAND,
 };
 
 export const createLand = (say) => {
