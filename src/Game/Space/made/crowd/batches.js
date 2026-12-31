@@ -58,6 +58,7 @@ function batch(sets, levels, capacity, material, group, held, scene) {
   let used = 0, previous = 0;
   const matrix = new Matrix4();
   const stream = {
+    mesh,
     put(to) {
       if (used === mesh.instanceCount) mesh.addInstance(to.id);
       else {
