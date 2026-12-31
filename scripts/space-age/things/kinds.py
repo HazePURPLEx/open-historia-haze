@@ -111,7 +111,7 @@ def case(t, w, d, h, s, trim, lining=None, inside=None, open_=1.9):
     k = max(.25, min(w, d) * .035); [box(t, (0, q * (d - k) / 2, 0), (w, k, h), s, k * .2) for q in (-1, 1)]; [box(t, (q * (w - k) / 2, 0, 0), (k, d - 2 * k, h), s, k * .2) for q in (-1, 1)]; box(t, (0, 0, 0), (w - k, d - k, k), s, k * .2); [box(t, (x * w / 2 * .985, y * d / 2 * .985, -.01), (w * .08, w * .08, h * 1.01), trim, k * .25) for x in (-1, 1) for y in (-1, 1)]
     lid = lambda: (box(t, (0, d / 2, 0), (w, d, h * .22), s, k * .5), [box(t, (x * w * .3, d / 2, -.02 * h), (w * .05, d * 1.02, h * .26), trim, k * .2) for x in (-1, 1)])
     if lining: box(t, (0, 0, k), (w - 2.2 * k, d - 2.2 * k, h * .25), lining, k)
-    if inside: inside(h * .25 + k); m = shift(0, d / 2, h) @ turn("X", -open_) @ shift(0, -d, 0) if False else shift(0, d / 2, h) @ turn("X", math.pi - open_ - .0) @ Matrix.Diagonal((1, 1, -1, 1)); 
+    if inside: inside(h * .25 + k); m = (shift(0, d / 2, h) @ turn("X", math.pi - open_ - .0) @ Matrix.Diagonal((1, 1, -1, 1))); 
     else: m = shift(0, -d / 2, h)
     if inside:
         with t.moved(shift(0, d / 2 + h * .02, h) @ turn("X", open_ - .4)): lid()
@@ -307,11 +307,11 @@ def device(t, w, d, h, s, trim, parts=(), glow=None, r=None):
         p = (x * w / 2, y * d / 2, h)
         if kind == "knob": knob(t, p, (0, 0, 1), k, m)
         if kind == "dial": dial(t, p, (0, 0, 1), k, m, plain("#e6dfcb", .5), plain("#8f2a1c", .4))
-        if kind == "lamp": t.turned([[.02, h], [k * 1.2, h], [k * 1.2, h + k * .3], [.02, h + k * .3]], m, 20) if False else at(t, p, lambda: (t.turned([[.02, 0], [k * 1.25, 0], [k * 1.25, k * .35], [.02, k * .35]], m, 22), t.ball((0, 0, k * .4), k, m, "glow", 16)))
+        if kind == "lamp": at(t, p, lambda: (t.turned([[.02, 0], [k * 1.25, 0], [k * 1.25, k * .35], [.02, k * .35]], m, 22), t.ball((0, 0, k * .4), k, m, "glow", 16)))
         if kind == "grille": [box(t, (p[0] + (i - 2) * k * .4, p[1], h - .02), (k * .16, k * 1.7, k * .10), m, .01) for i in range(5)]
         if kind == "screen": box(t, (p[0], p[1], h - .03), (k * 2, k * 1.3, .12), plain("#07090b", .12), .03); [box(t, (p[0] - k * .3 + i * .1, p[1] + (i - 1) * k * .32, h + .06), (k * (1.2 - .3 * i), k * .10, .05), m, .01, "glow") for i in range(3)]
         if kind == "mast": rod(t, p, (p[0] + k * .3, p[1], h + k * 5), k * .14, m, 8); t.ball((p[0] + k * .3, p[1], h + k * 5), k * .3, m, many=10)
-        if kind == "bolt": t.turned([[.02, 0], [k, 0], [k, k * .5], [.02, k * .6]], m, 6) if False else at(t, p, lambda: t.turned([[.02, 0], [k, 0], [k, k * .5], [.02, k * .6]], m, 6, smooth=20))
+        if kind == "bolt": at(t, p, lambda: t.turned([[.02, 0], [k, 0], [k, k * .5], [.02, k * .6]], m, 6, smooth=20))
     t.held = ("palm",) if max(w, d) < 26 and h < 16 else None
 
 
@@ -347,3 +347,29 @@ def creature(t, s, r=4., squash=(1.2, .9, .7), at_=(0, 0, 0), ears=0, tail=None,
 def bird(t, s, beak, at_=(0, 0, 0), r=3., spin=0., wing=None):
     with t.moved(shift(*at_) @ turn("Z", spin)):
         t.ball((0, 0, r * 1.3), r, s, many=22, squash=(1.25, .85, .95)); t.ball((r * 1.0, 0, r * 2.35), r * .55, s, many=18); t.tube(curve([(r * 1.4, 0, r * 2.35), (r * 1.75, 0, r * 2.28), (r * 2.0, 0, r * 2.12)], 3), np.linspace(r * .16, r * .02, 7), beak, 8); t.tube(curve([(-r * .9, 0, r * 1.3), (-r * 1.9, 0, r * 1.15), (-r * 2.6, 0, r * .9)], 4), np.linspace(r * .5, r * .3, 9), s, 10, flat=.25); [t.ball((r * 1.15, q * r * .42, r * 2.45), r * .08, plain("#050505", .1), many=8) for q in (-1, 1)]; [t.tube(curve([(r * .7, q * r * .8, r * 1.6), (-r * .3, q * r * .95, r * 1.4), (-r * 1.6, q * r * .55, r * 1.15)], 5), np.linspace(r * .5, r * .12, 11), wing or s, 9, flat=.3) for q in (-1, 1)]; [rod(t, (0, q * r * .3, r * .5), (r * .1, q * r * .3, 0), r * .06, beak, 6) for q in (-1, 1)]
+
+
+# --- Loads and shoes ----------------------------------------------------------------------------------------------------------------------------------------------
+def roll(t, long, r, s, core=None):
+    """A roll of something flat, lying along x."""
+    L = [[(x, (r * (.25 + .75 * a / (TAU * 4))) * math.sin(a), r - (r * (.25 + .75 * a / (TAU * 4))) * math.cos(a)) for x in np.linspace(-long / 2, long / 2, 8)] for a in np.linspace(0, TAU * 4, 90)]; t.sheet(L, s, smooth=80); t.sheet([[(p[0], p[1] * 1.012, r + (p[2] - r) * 1.012) for p in row] for row in L], s, smooth=80, flip=True); core and rod(t, (-long / 2 - 4, 0, r), (long / 2 + 4, 0, r), r * .24, core, 16)
+
+
+def jars(t, r, h, liquid, glass, cap, n=(3, 2), w=48, d=34, wood_=None, hay=True, glow=None):
+    t.glass = glass; t.glow = glow; crate(t, w, d, h * .7, wood_ or pine(), gd(), 3, .4)
+    for k in range(n[0] * n[1]):
+        with t.moved(shift((k % n[0] - (n[0] - 1) / 2) * w / n[0] * .94, (k // n[0] - (n[1] - 1) / 2) * d / n[1] * .94, 2)): bottle(t, curve([[r * .8, 0], [r, h * .06], [r, h * .62], [r * .62, h * .78], [r * .62, h * .92]], 3), cap, r * .06, 30); t.turned(curve([[.02, h * .04], [r * .84, h * .07], [r * .88, h * .5], [.02, h * .52]], 3), liquid, 24, "glow" if glow else "solid"); t.turned([[.05, h * .88], [r * .72, h * .88], [r * .72, h * 1.0], [.05, h * 1.02]], cap, 24, smooth=30)
+    if hay: _hay(t, w * .9, d * .9, 2, wood("#b89a55", "#dcc27c", 0, 2.), 80, 3, 4)
+
+
+def shoe(t, s, sole, trim, x=0, y=0, a=0., heel=3.2, ribbon=None):
+    """A dancing shoe: closed over the toes, open behind them, on a small heel. Its toe to the front."""
+    V = np.linspace(.004, .996, 54); W = lambda v: 3.7 * (math.sin(math.pi * min(.5, v * 1.35)) ** .62 if v < .37 else 1 - .34 * ((v - .37) / .4) ** 1.2 if v < .72 else .70 * max(.0, 1 - ((v - .72) / .28) ** 2.6) ** .5); up = lambda v: .3 + heel * (0 if v < .42 else (3 * k * k - 2 * k ** 3 if (k := (v - .42) / .58) < 1 else 1))
+    high = lambda v: 1.5 + 2.6 * min(1, v / .40) ** .8 + (.0 if v < .6 else 1.5 * ((v - .6) / .4) ** 1.6); gap = lambda v: 0 if v < .34 else 1.18 * min(1, (v - .34) / .14) ** .5 - (.55 * ((v - .6) / .4) if v > .6 else 0)
+    def row(v, k): w, h, z, g, L = W(v) * k + .02, high(v), up(v), gap(v), []; [L.append((w * math.copysign(abs(math.cos(b)) ** .72, math.cos(b)), -12.4 + 24.4 * v + (0 if k == 1 else .12 * (.5 - v) * 2), z + (1 - k) * 2 + max(0, h * .5 * (1 + math.copysign(abs(math.sin(b)) ** .8, math.sin(b)))) * (1 if k == 1 else .84 if g == 0 else .97))) for b in np.linspace(math.pi / 2 + g + .001, math.pi * 2.5 - g - .001, 40)]; return L
+    with t.moved(shift(x, y, 0) @ turn("Z", a)):
+        out, inn = [row(v, 1) for v in V], [row(v, .93) for v in V]; t.sheet(out, s, smooth=80); t.sheet(inn, silk("#e8dcc4", "#f6eeda"), smooth=80, flip=True); f = next(k for k, v in enumerate(V) if v >= .345); t.tube([*[r[0] for r in out[f:]], *[r[-1] for r in out[f:][::-1]]], .2, trim, 7, closed=True)
+        t.tube([(0, -12.0 + 24 * v, up(v) - .06) for v in np.linspace(.02, .97, 30)], [max(.2, W(v) * .93) for v in np.linspace(.02, .97, 30)], sole, 20, flat=.10); t.tube([(0, 9.0, 0), (0, 9.1, heel * .5), (0, 9.4, heel * .86)], [1.15, 1.2, 1.9], sole, 18); t.ball((0, -12.0, .3 + high(.02) * .5), .62, s, many=16, squash=(1, 1, high(.02) * .8))
+        t.ball((0, -12.4 + 24.4 * .33, .3 + high(.33) + .1), .55, trim, many=14)
+        if ribbon:
+            for q in (-1, 1): p = out[36][0 if q < 0 else -1]; t.sheet([[(p[0] + q * (6.5 * u), p[1] + 2.4 * math.sin(u * 3.4) + w, p[2] + .2 + 1.5 * math.sin(u * 2.4) * (1 - u) - (p[2] - .1) * u ** 1.4) for w in (-.55, .55)] for u in np.linspace(0, 1, 18)], ribbon, smooth=85); t.sheet([[(p[0] + q * (6.5 * u), p[1] + 2.4 * math.sin(u * 3.4) + w, p[2] + .14 + 1.5 * math.sin(u * 2.4) * (1 - u) - (p[2] - .1) * u ** 1.4) for w in (-.55, .55)] for u in np.linspace(0, 1, 18)], ribbon, smooth=85, flip=True)

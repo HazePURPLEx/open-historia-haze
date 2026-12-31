@@ -10,6 +10,10 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from forms import *
 from shape import Stuff, Thing, TAU, curve, finish, shift, start, turn
 from stuffs import *
+from lights import *
+from ways import wear
+
+wear("liss", globals())
 
 
 # --- The Eighth Cup ----------------------------------------------------------------------------------------------------------------------------------------------

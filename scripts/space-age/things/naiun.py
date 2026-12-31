@@ -6,19 +6,22 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kinds import *
 from kinds import _hay
 from run import every
-from hurn import _r
+from lights import *
+from ways import wear
+
+wear("naiun", globals())
 
 SEA = dict(color="#d4f4ff", edge="#2a7fe0", bright=2.2)
 mauve = lambda: coral("#b98ab0", "#8a5a8c")
 redc = lambda: coral("#c2362c", "#8f1f1c")
 ice = lambda: crystal("#bfe0ee", "#eef9ff", .07)
 old_ice = lambda: crystal("#6fb0d4", "#c4e6f4", .10)
-deep = lambda: chitin("#141a2c", "#2c3a5c", .14)
+deep = lambda: deepskin("#0e1a44", "#2c2a6c", 2.6, "#4adcff", .7)
 si, P = silver, nacre
 kelp = lambda: leaf("#2f4a34", "#5a7a48")
 grass = lambda: sacking("#7a8a5c", "#9cac78")
-reefw = lambda: wood("#6d7a78", "#9aa8a2")
-blk = lambda: rock("#16181c", "#2c3036", "#4a5058", .45)
+reefw = deepskin
+blk = abyss
 fin = lambda c="#6a5a9c", d="#a89ad0": cloth(c, d, 6, .5, .7)
 M = {}
 
@@ -111,7 +114,7 @@ M["red-coral"] = lambda t: ((lambda G: crate_of(t, 54, 38, 14, reefw(), bronze(.
 M["sea-grass-rope"] = lambda t: [at(t, (x, y, z), lambda: coil(t, 14, 1.6, grass(), 5)) for x, y, z in ((-15, 0, 0), (15, 3, 0), (0, 2, 15))]
 M["trench-salt"] = lambda t: (sack(t, (0, 0, 0), 38, 32, grass(), 3, None, True), t.sheet([[(q * 15.6 * math.cos(a), q * 12.8 * math.sin(a), 22.4 + 6 * (1 - q) + .4 * math.sin(5 * a + 8 * q)) for a in np.arange(40) / 40 * TAU] for q in np.linspace(.02, 1, 14)], grains("#101114", "#3a3c42", 5, .3), round_v=True, flip=True), heap(t, (0, 0, 24), 24, 20, 5, 60, lambda k, p, g: gem(t, p, g.uniform(.5, 1.1), g.uniform(.8, 1.8), 4, crystal("#0c0d10", "#2c3036", .15), way=(g.gauss(0, 1), g.gauss(0, 1), 1)), 4))
 M["mother-of-ice"] = lambda t: ([at(t, (x, y, z), lambda k=k: lump(t, (0, 0, 9), 12, k + 2, old_ice(), (1.35, .85, .72), .03, 40, facets=8, smooth=18)) for k, (x, y, z) in enumerate(((-17, 0, 0), (17, 3, 0), (0, 1, 10.5)))], [box(t, (0, y, -2), (70, 5, 2), reefw(), .4) for y in (-7, 7)])
-M["fin-silk"] = lambda t: [at(t, (0, y, z), lambda c=c: _r(t, 72, 8, fin(*c), si())) for y, z, c in ((-9, 0, ("#5a4a94", "#a898d8")), (9, 0, ("#2f5a94", "#8ab8e0")), (0, 14.4, ("#8a5a94", "#d8a8d4")))]
+M["fin-silk"] = lambda t: [at(t, (0, y, z), lambda c=c: roll(t, 72, 8, fin(*c), si())) for y, z, c in ((-9, 0, ("#5a4a94", "#a898d8")), (9, 0, ("#2f5a94", "#8ab8e0")), (0, 14.4, ("#8a5a94", "#d8a8d4")))]
 M["sponges"] = lambda t: (sack(t, (0, 0, 0), 44, 30, rope_net := grass(), 5, None, True), heap(t, (0, 0, 20), 34, 28, 14, 16, lambda k, p, g: lump(t, p, g.uniform(4.6, 7), k, _sponge(), (1.1, 1, .85), .2, 24), 3))
 def _sponge(): s = Stuff("sponge"); h = s.step(s.cells(2.2), .1, .4); c = s.mix(s.noise(1), "#c9a04a", "#e8c878"); c = s.mix(s.sum("MULTIPLY", s.sum("SUBTRACT", 1., h), .8), c, "#5a3f16"); return s.done(c, .95, 0., h, .3)
 M["pickled-anemone"] = lambda t: crate_of(t, 50, 36, 14, reefw(), bronze(.8), lambda k, p, g: None, 3, None, .2, 0) or [at(t, (-15 + (k % 3) * 15, -8.6 + (k // 3) * 17, 2), lambda k=k: (setattr(t, "glass", "#e4f4e8"), bottle(t, curve([[5.4, 0], [6.2, .8], [6.2, 14], [4.8, 16], [4.8, 18]], 4), si(), .3, 36), t.turned([[.05, 17.4], [5.4, 17.4], [5.4, 20], [.05, 20.2]], bronze(.8), 32, smooth=30), [(lambda x, y, z: (t.ball((x, y, z), 1.3, plain("#d8708c", .2, 0., "#f0a8b8"), many=14), [t.tube(curve([(x, y, z + .8), (x + .9 * math.cos(a), y + .9 * math.sin(a), z + 1.8), (x + 1.5 * math.cos(a), y + 1.5 * math.sin(a), z + 2.4)], 3), np.linspace(.26, .10, 7), plain("#f0a8b8", .2, 0., "#f8d0d8"), 6) for a in np.arange(6) / 6 * TAU]))(2.6 * math.cos(b), 2.6 * math.sin(b), 2 + h) for b, h in ((0, 0), (2.1, 3.4), (4.2, 6.8), (1, 9.4))])) for k in range(6)]

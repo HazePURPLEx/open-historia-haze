@@ -6,18 +6,19 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kinds import *
 from kinds import _hay
 from run import every
-from hurn import _r
+from lights import *
+from ways import wear
+
+wear("velune", globals())
 
 AMBER = dict(color="#ffe9bc", edge="#ffa52e", bright=2.6)
 gd, sg = white_gold_ = (lambda: metal("#b8924c", "#dcb870", "#fff0c4", "#3a2810", "#8a7444", .2, .24, .15)), silver
-cream = lambda: glaze("#ece0c4", "#f8f0dc", "#c9a04a", .15, .2)
 wax_ = lambda: wax("#efe2bc", "#d9c48a")
-silk = lambda a="#e8dcc0", b="#fbf4e2": cloth(a, b, 9, .5, .7)
 lav = lambda: cloth("#a894c4", "#cbbce0", 8, .6, .4)
-blackw = lambda: wood("#0f0e10", "#26242a", 0, 1., "#050506")
-dark = lambda: metal("#151417", "#2a282d", "#6a6670", "#050506", "#3a3436", .2, .4)
+blackw = dawnchitin
+dark = dawnchitin
 amb = lambda: crystal("#b8661a", "#f0b04a", .08)
-pine = lambda: wood("#a8864f", "#d0b07a")
+pine = dawnchitin
 moth = lambda: scales("#d8c49c", "#f4ead0", 3.2, .6)
 M = {}
 
@@ -38,19 +39,6 @@ M["painted-lamp"] = lambda t: (setattr(t, "glow", AMBER), t.turned(curve([[.05, 
 
 def feather_scale(t, s=None, z=.6, long=19): s = s or metal("#c2c6cc", "#eceff2", "#ffffff", "#54585e", "#8a8a90", .05, .2, .05); L = [[(-long / 2 + u * long, v * 3.6 * math.sin(math.pi * min(.98, .08 + .9 * u)) ** .6, z + 1.6 * u * u + .5 * (1 - v * v) + .05 * math.sin(v * 26)) for v in np.linspace(-1, 1, 24)] for u in np.linspace(0, 1, 30)]; t.sheet(L, s, smooth=85); t.sheet([[(x, y, q - .16) for x, y, q in r] for r in L], s, smooth=85, flip=True); t.tube([(-long / 2 - 2 + u * long * .9, 0, z + .55 + 1.6 * max(0, u - .08) ** 2) for u in np.linspace(0, 1, 14)], np.linspace(.32, .08, 14), s, 8); t.held = ("palm",)
 M["lunaras-feather"] = lambda t: feather_scale(t)
-
-
-def shoe(t, s, sole, trim, x=0, y=0, a=0., heel=3.2, ribbon=None):
-    """A dancing shoe: closed over the toes, open behind them, on a small heel. Its toe to the front."""
-    V = np.linspace(.004, .996, 54); W = lambda v: 3.7 * (math.sin(math.pi * min(.5, v * 1.35)) ** .62 if v < .37 else 1 - .34 * ((v - .37) / .4) ** 1.2 if v < .72 else .70 * max(.0, 1 - ((v - .72) / .28) ** 2.6) ** .5); up = lambda v: .3 + heel * (0 if v < .42 else (3 * k * k - 2 * k ** 3 if (k := (v - .42) / .58) < 1 else 1))
-    high = lambda v: 1.5 + 2.6 * min(1, v / .40) ** .8 + (.0 if v < .6 else 1.5 * ((v - .6) / .4) ** 1.6); gap = lambda v: 0 if v < .34 else 1.18 * min(1, (v - .34) / .14) ** .5 - (.55 * ((v - .6) / .4) if v > .6 else 0)
-    def row(v, k): w, h, z, g, L = W(v) * k + .02, high(v), up(v), gap(v), []; [L.append((w * math.copysign(abs(math.cos(b)) ** .72, math.cos(b)), -12.4 + 24.4 * v + (0 if k == 1 else .12 * (.5 - v) * 2), z + (1 - k) * 2 + max(0, h * .5 * (1 + math.copysign(abs(math.sin(b)) ** .8, math.sin(b)))) * (1 if k == 1 else .84 if g == 0 else .97))) for b in np.linspace(math.pi / 2 + g + .001, math.pi * 2.5 - g - .001, 40)]; return L
-    with t.moved(shift(x, y, 0) @ turn("Z", a)):
-        out, inn = [row(v, 1) for v in V], [row(v, .93) for v in V]; t.sheet(out, s, smooth=80); t.sheet(inn, silk("#e8dcc4", "#f6eeda"), smooth=80, flip=True); f = next(k for k, v in enumerate(V) if v >= .345); t.tube([*[r[0] for r in out[f:]], *[r[-1] for r in out[f:][::-1]]], .2, trim, 7, closed=True)
-        t.tube([(0, -12.0 + 24 * v, up(v) - .06) for v in np.linspace(.02, .97, 30)], [max(.2, W(v) * .93) for v in np.linspace(.02, .97, 30)], sole, 20, flat=.10); t.tube([(0, 9.0, 0), (0, 9.1, heel * .5), (0, 9.4, heel * .86)], [1.15, 1.2, 1.9], sole, 18); t.ball((0, -12.0, .3 + high(.02) * .5), .62, s, many=16, squash=(1, 1, high(.02) * .8))
-        t.ball((0, -12.4 + 24.4 * .33, .3 + high(.33) + .1), .55, trim, many=14)
-        if ribbon:
-            for q in (-1, 1): p = out[36][0 if q < 0 else -1]; t.sheet([[(p[0] + q * (6.5 * u), p[1] + 2.4 * math.sin(u * 3.4) + w, p[2] + .2 + 1.5 * math.sin(u * 2.4) * (1 - u) - (p[2] - .1) * u ** 1.4) for w in (-.55, .55)] for u in np.linspace(0, 1, 18)], ribbon, smooth=85); t.sheet([[(p[0] + q * (6.5 * u), p[1] + 2.4 * math.sin(u * 3.4) + w, p[2] + .14 + 1.5 * math.sin(u * 2.4) * (1 - u) - (p[2] - .1) * u ** 1.4) for w in (-.55, .55)] for u in np.linspace(0, 1, 18)], ribbon, smooth=85, flip=True)
 
 
 M["lunaras-shoe"] = lambda t: (shoe(t, silk("#d8d2ea", "#f4f0ff"), gd(), nacre(), 0, 0, .3, 3.4, lav()), heap(t, (0, 0, .1), 12, 20, .2, 40, lambda k, p, g: t.ball(p, .14, plain("#c8c8d0", .6), many=6), 2), setattr(t, "held", ("palm",)))
@@ -90,12 +78,7 @@ def _living_halo(t): t.glow = AMBER; [at(t, (8.6 * math.cos(a), 8.6 * math.sin(a
 M["crown-of-moths"] = _living_halo
 M["star-swallower"] = lambda t: (setattr(t, "glow", dict(color="#fffdf4", edge="#ffd46a", bright=4.0)), t.turned(curve([[.05, 0], [6, 0], [6.6, .8], [4.4, 2], [7.6, 5], [8.4, 9.8]], 5), dark(), 6, smooth=20), t.turned(curve([[8.4, 10.3], [7.6, 15], [4.4, 18.6], [2, 19.6], [1.6, 21.6], [.05, 22.4]], 5), dark(), 6, smooth=20), t.turned([[8.0, 9.7], [8.05, 10.05], [8.0, 10.4]], dark(), 6, "glow", smooth=20), [box(t, (8.3 * math.cos(a), 8.3 * math.sin(a), 8.4), (1.2, 1.2, 3.4), gd(), .15) for a in np.arange(3) / 3 * TAU], ring(t, 2.4, .4, dark(), (0, 0, 24.4), (0, 1, 0), 34, 9), setattr(t, "held", ("bar", (0, 0, 26.7))))
 # Trade
-def _jars(t, r, h, liquid, glass, cap, n=(3, 2), w=48, d=34, wood_=None, hay=True, glow=None):
-    t.glass = glass; t.glow = glow; crate(t, w, d, h * .7, wood_ or pine(), gd(), 3, .4)
-    for k in range(n[0] * n[1]):
-        with t.moved(shift((k % n[0] - (n[0] - 1) / 2) * w / n[0] * .94, (k // n[0] - (n[1] - 1) / 2) * d / n[1] * .94, 2)): bottle(t, curve([[r * .8, 0], [r, h * .06], [r, h * .62], [r * .62, h * .78], [r * .62, h * .92]], 3), cap, r * .06, 30); t.turned(curve([[.02, h * .04], [r * .84, h * .07], [r * .88, h * .5], [.02, h * .52]], 3), liquid, 24, "glow" if glow else "solid"); t.turned([[.05, h * .88], [r * .72, h * .88], [r * .72, h * 1.0], [.05, h * 1.02]], cap, 24, smooth=30)
-    if hay: _hay(t, w * .9, d * .9, 2, wood("#b89a55", "#dcc27c", 0, 2.), 80, 3, 4)
-M["night-honey"] = lambda t: _jars(t, 6, 17, gd(), "#fff4d0", gd(), glow=dict(color="#ffe9a8", edge="#f0b440", bright=.9))
+M["night-honey"] = lambda t: jars(t, 6, 17, gd(), "#fff4d0", gd(), glow=dict(color="#ffe9a8", edge="#f0b440", bright=.9))
 
 
 def paper_lanterns(t):
@@ -120,10 +103,9 @@ def small_harp(t, x, y, a):
         w = pine(); A = curve([(-9, 0, 2), (-11, 0, 16), (-6, 0, 34)], 9); B = curve([(9, 0, 2), (11, 0, 16), (6, 0, 34)], 9); [t.tube(c, np.linspace(1.9, 1.2, len(c)), w, 12) for c in (A, B)]; t.tube(curve([(-9, 0, 2), (0, 0, .8), (9, 0, 2)], 7), 2.3, w, 14); t.tube(curve([(-6, 0, 34), (0, 0, 32), (6, 0, 34)], 7), 1.3, w, 12); [rod(t, (x_, 0, 2), (x_ * .62, 0, 32.4), .10, gd(), 4) for x_ in np.linspace(-7, 7, 13)]; [t.tube(curve([(q * 6, 0, 34), (q * 9, 0, 37), (q * 8, 0, 40), (q * 6, 0, 39)], 6), np.linspace(1.1, .3, 19), gd(), 9) for q in (-1, 1)]
 M["small-harps"] = lambda t: (small_harp(t, -13, 5, .2), small_harp(t, 13, 0, -.25))
 M["dark-wood"] = lambda t: ([at(t, (0, y, z), lambda k=k: box(t, (0, 0, 0), (80 - k, 9, 6), blackw(), .5)) for k, (y, z) in enumerate([(-10, 0), (0, 0), (10, 0), (-10, 6.4), (0, 6.4), (10, 6.4), (-5, 12.8), (5, 12.8)])], [t.tube([(x, 15.6 * math.cos(a) * (1 - .18 * max(0, math.sin(a))), 9.2 + 10.4 * math.sin(a)) for a in np.linspace(0, TAU, 40)], .5, lav(), 6) for x in (-24, 24)])
-M["bat-fruit"] = lambda t: (t.turned(curve([[14, 0], [17, 3], [19, 11], [20, 12], [18.6, 12], [16, 3], [.05, 1]], 4), _wicker("#2a262c", "#4a444e"), 60), t.tube([(19 * math.cos(a), 0, 12 + 20 * math.sin(a)) for a in np.linspace(0, math.pi, 30)], .9, _wicker("#2a262c", "#4a444e"), 9), heap(t, (0, 0, 9), 30, 30, 8, 34, lambda k, p, g: (lump(t, p, 3.4, k, plain("#14111c", .22, 0., "#2a2238"), (1, 1, 1.05), .04, 20), t.tube([(p[0], p[1], p[2] + 3.3), (p[0] + .4, p[1], p[2] + 4.6)], .2, bark(), 5)), 4), at(t, (13, -21, 3.2), lambda: (lump(t, (0, 0, 0), 3.3, 4, plain("#14111c", .22, 0., "#2a2238"), (1, 1, .95), .03, 24), at(t, (0, -2.0, 0), lambda: t.turned([[.05, 1.3], [2.6, 1.2], [2.7, 1.0]], plain("#d8dce4", .15, 0., "#ffffff"), 24), (0, -1, .3)))))
-def _wicker(a, b): s = Stuff("wicker"); x = s.new("ShaderNodeSeparateXYZ"); s.put(x.inputs[0], s.at); an = s.sum("MULTIPLY", s.sum("ARCTAN2", x.outputs[1], x.outputs[0]), 14.); z = s.sum("MULTIPLY", x.outputs[2], 3.2); w = s.sum("MULTIPLY", s.sum("SINE", an), s.sum("SINE", z)); h = s.step(w, -.6, .6); c = s.mix(h, a, b); c = s.mix(s.sum("MULTIPLY", s.step(s.hollow(1.), .2, .8), .5), c, "#0c0a0a"); return s.done(c, .8, 0., h, .3)
+M["bat-fruit"] = lambda t: (t.turned(curve([[14, 0], [17, 3], [19, 11], [20, 12], [18.6, 12], [16, 3], [.05, 1]], 4), wicker("#2a262c", "#4a444e"), 60), t.tube([(19 * math.cos(a), 0, 12 + 20 * math.sin(a)) for a in np.linspace(0, math.pi, 30)], .9, wicker("#2a262c", "#4a444e"), 9), heap(t, (0, 0, 9), 30, 30, 8, 34, lambda k, p, g: (lump(t, p, 3.4, k, plain("#14111c", .22, 0., "#2a2238"), (1, 1, 1.05), .04, 20), t.tube([(p[0], p[1], p[2] + 3.3), (p[0] + .4, p[1], p[2] + 4.6)], .2, bark(), 5)), 4), at(t, (13, -21, 3.2), lambda: (lump(t, (0, 0, 0), 3.3, 4, plain("#14111c", .22, 0., "#2a2238"), (1, 1, .95), .03, 24), at(t, (0, -2.0, 0), lambda: t.turned([[.05, 1.3], [2.6, 1.2], [2.7, 1.0]], plain("#d8dce4", .15, 0., "#ffffff"), 24), (0, -1, .3)))))
 M["prayer-ribbons"] = lambda t: [at(t, (x, y, z), lambda k=k: t.sheet([[((2.6 + a * .16) * math.cos(a), (2.6 + a * .16) * math.sin(a), h) for h in (0, 5)] for a in np.linspace(0, TAU * 5, 90)], silk(*[("#c0402c", "#dc6444"), ("#e0b02c", "#f6d264"), ("#a894c4", "#d8c8ec"), ("#e8dcc0", "#fbf4e2"), ("#3a7a8a", "#64a8b4")][k % 5]), smooth=85) or t.turned([[7.7, 0], [7.8, .1], [7.8, 4.9], [7.7, 5], [2.4, 5], [2.4, 0], [7.7, 0]], silk(*[("#c0402c", "#dc6444"), ("#e0b02c", "#f6d264"), ("#a894c4", "#d8c8ec"), ("#e8dcc0", "#fbf4e2"), ("#3a7a8a", "#64a8b4")][k % 5]), 40)) for k, (x, y, z) in enumerate([(-17, -9, 0), (0, -9, 0), (17, -9, 0), (-17, 8, 0), (0, 8, 0), (17, 8, 0), (-9, 0, 5.1), (9, 0, 5.1), (0, 1, 10.2)])]
-M["clear-varnish"] = lambda t: _jars(t, 6, 15, plain("#c98a2c", .03, 0., "#f0c060"), "#fff4dc", tin_m())
+M["clear-varnish"] = lambda t: jars(t, 6, 15, plain("#c98a2c", .03, 0., "#f0c060"), "#fff4dc", tin_m())
 M["night-orchids"] = lambda t: [at(t, (x, y, 0), lambda k=k: plant(t, leaf("#22362c", "#3c5a44"), leaf("#3a5a3c", "#5a7a50"), 9, 24, (cream(), grains("#2a1c12", "#4a3422", 8), 7, 9), k + 2, .5, plain(("#e8dcf8", "#5a3a94", "#f4e4c4")[k], .4, 0., ("#ffffff", "#8a64c8", "#fff8e8")[k]))) for k, (x, y) in enumerate(((-15, 3), (14, 5), (0, -13)))]
 M["smoked-glass"] = lambda t: (setattr(t, "glass", "#6a4422"), case(t, 40, 28, 9, pine(), gd(), lav(), lambda z: [at(t, (-13 + (k % 6) * 5.2, 0, z + 5.6), lambda: (t.turned(curve([[.02, .7], [4, .5], [5.6, 0], [4, -.5], [.02, -.7]], 4), sg(), 40, "glass"), ring(t, 5.6, .16, gd(), many=40, sides=6)), (1, 0, .12)) for k in range(6)]))
 

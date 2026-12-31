@@ -6,20 +6,22 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kinds import *
 from kinds import _hay
 from run import every
-from hurn import _r
-from velune import _jars, tin_m
+from lights import *
+from ways import wear
+
+wear("violet", globals())
 
 NEON = dict(color="#ecd8ff", edge="#8a2cff", bright=2.2)
 COLD = dict(color="#e0dcff", edge="#5a4cff", bright=2.0)
-bk = lambda: plain("#0a0a10", .08, 0., "#14141e")
-lac = lambda: paint("#12121c", "#1c1c2a", "#6a6a74", .16, .5)
+bk = lambda: dusk(bright=.7)
+lac = dusk
 si = silver
 mid = lambda: cloth("#141a3a", "#26305c", 8, .6, .5)
 vio = lambda: cloth("#3a2468", "#5a3a98", 8, .6, .5)
-raven = lambda: black_iron()
-blkw = lambda: wood("#16141a", "#2c2832", 0, 1., "#050506")
+raven = dusk
+blkw = dusk
 lea = lambda: leather("#1a181e", "#0d0c10")
-vst = lambda: metal("#3c3260", "#5c4e90", "#c0b4e8", "#0c0a16", "#2a2440", .15, .24, .15)
+vst = moonsilver
 amy = lambda: crystal("#4a1f94", "#9a5cf0", .06)
 M = {}
 
@@ -103,7 +105,7 @@ def neon_tubes(t):
     t.glow = NEON; crate(t, 74, 26, 14, blkw(), si(), 3, .4); [at(t, (0, -8 + (k % 5) * 4, 8 + (k // 5) * 3.6), lambda k=k: (t.tube([(x, 0, 0) for x in np.linspace(-32, 32, 6)], 1.2, si(), 12, "glow" if k in (1, 4, 7) else "solid") if k in (1, 4, 7) else t.tube([(x, 0, 0) for x in np.linspace(-32, 32, 6)], 1.2, plain("#c8c4dc", .08, 0., "#e8e4f8"), 12), [t.tube([(q * 32, 0, 0), (q * 34, 0, 0)], 1.35, si(), 12) for q in (-1, 1)])) for k in range(10)]
     [t.tube(curve([(-14, 8, 17), (-8, 12, 26), (0, 6, 30), (8, 12, 26), (14, 8, 17)], 9), .9, si(), 10, "glow")]
 M["neon-tubes"] = neon_tubes
-M["black-silk"] = lambda t: [at(t, (0, y, z), lambda k=k: _r(t, 74, 8.4, cloth("#060608", "#101018", 9, .5, .7) if k != 2 else vio(), si())) for k, (y, z) in enumerate(((-9.4, 0), (9.4, 0), (0, 15.2)))]
+M["black-silk"] = lambda t: [at(t, (0, y, z), lambda k=k: roll(t, 74, 8.4, cloth("#060608", "#101018", 9, .5, .7) if k != 2 else vio(), si())) for k, (y, z) in enumerate(((-9.4, 0), (9.4, 0), (0, 15.2)))]
 M["night-glass"] = lambda t: (box(t, (0, 0, 0), (72, 26, 4), blkw(), .6), [box(t, (0, -7 + k * 3.6, 4), (60, 1.2, 46 - (k % 2) * 3), plain("#101016", .03, 0., "#1c1a2a"), .15) for k in range(5)], [box(t, (x, 0, 49), (6, 22, 2.4), lea(), .6) for x in (-20, 20)], [rope(t, curve([(x, -13, 4), (x, -11, 28), (x, -9, 52), (x, 9, 52), (x, 11, 28), (x, 13, 4)], 7), .5, cord()) for x in (-20, 20)])
 M["violet-steel"] = lambda t: slabs(t, 62, 44, 1.6, vst(), 10, blkw(), 3, gap=1.6, rot=.02)
 M["storm-cells"] = lambda t: (setattr(t, "glow", dict(color="#f0e4ff", edge="#a05cff", bright=3.0)), setattr(t, "glass", "#cbb8f0"), crate(t, 50, 36, 12, blkw(), si(), 2, .4), [at(t, (-15 + (k % 3) * 15, -8.4 + (k // 3) * 16.8, 2), lambda k=k: (bottle(t, curve([[4.6, 0], [5.6, .8], [5.6, 14], [4, 16.6], [4, 18]], 4), si(), .28, 32), lightning(t, si(), (0, 0, 1.4), (.4, .4, 16), .2, k + 3, 3), t.turned([[.05, 17.4], [4.6, 17.4], [4.8, 18.4], [4.6, 20], [.05, 20.4]], vst(), 28, smooth=30), ring(t, 5.7, .3, vst(), (0, 0, 3), many=36, sides=6))) for k in range(6)])

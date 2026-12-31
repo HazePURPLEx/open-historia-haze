@@ -142,3 +142,10 @@ def moss(a="#8fa79a", b="#c3d2c4"): s = Stuff("moss"); n = s.noise(5, 8, .75); c
 def bark(a="#4b3a28", b="#7a6243"): s = Stuff("bark"); n = s.noise(1.6, 8, .65, bent=.6, stretch=(2.6, 2.6, .5)); c = s.mix(s.step(n, .3, .7), "#241a10", s.mix(s.noise(1.2, 4), a, b)); return s.done(c, .9, 0., n, .14)
 def leaf(a="#3f7a34", b="#79a84a"): s = Stuff("leaf"); n = s.noise(2, 6); c = s.mix(n, a, b); c = s.mix(s.sum("MULTIPLY", s.step(s.edge(.1), .03, .2), .4), c, "#c9c77a"); return s.done(c, .42, 0., n, .02)
 def scales(a, b, size=2.6, rough=.35, metal_=0.): s = Stuff("scales"); d = s.cells(size, "Distance", "DISTANCE_TO_EDGE"); c = s.mix(s.cells(size, "Distance"), a, b); c = s.mix(s.sum("SUBTRACT", 1., s.step(d, 0., .10)), c, "#0f0d0b"); return s.done(c, rough, metal_, s.step(d, 0., .25), .04)
+
+
+cream = lambda: glaze("#ece0c4", "#f8f0dc", "#c9a04a", .15, .2)
+silk = lambda a="#e8dcc0", b="#fbf4e2": cloth(a, b, 9, .5, .7)
+def corkbark(): return grains("#a07848", "#d0a874", 2.6, .95)
+def wicker(a, b): s = Stuff("wicker"); x = s.new("ShaderNodeSeparateXYZ"); s.put(x.inputs[0], s.at); an = s.sum("MULTIPLY", s.sum("ARCTAN2", x.outputs[1], x.outputs[0]), 14.); z = s.sum("MULTIPLY", x.outputs[2], 3.2); w = s.sum("MULTIPLY", s.sum("SINE", an), s.sum("SINE", z)); h = s.step(w, -.6, .6); c = s.mix(h, a, b); c = s.mix(s.sum("MULTIPLY", s.step(s.hollow(1.), .2, .8), .5), c, "#0c0a0a"); return s.done(c, .8, 0., h, .3)
+tin_m = lambda: metal("#8d9294", "#b4b7b6", "#dfe2e0", "#2a261f", "#7c4a24", .55, .34, .8)

@@ -5,13 +5,16 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kinds import *
 from run import every
-from hurn import _r
+from lights import *
+from ways import wear
+
+wear("ennu", globals())
 
 GREY = dict(color="#f2f6fa", edge="#8f9aa6", bright=2.0)
 SOFT = dict(color="#e4eaf0", edge="#6f7a86", bright=1.3)
-bk = lambda: plain("#0c0d0f", .22, 0., "#16181b")
-gl = lambda: plain("#07080a", .05, 0., "#101216")
-sat = lambda: metal("#1c1e21", "#2b2e32", "#6a6e74", "#08090a", "#26282b", .05, .42, .05, .7)
+bk = silence_black
+gl = silence_black
+sat = silence_black
 gy = lambda: plain("#6f747a", .55, 0., "#858a90")
 pale = lambda: plain("#b8bdc2", .5, 0., "#ccd0d4")
 felt = lambda: cloth("#5e6267", "#777b81", 3, .97)
@@ -135,7 +138,7 @@ def chair(t):
 M["sleep-chairs"] = chair
 def ice(t): coldbox(t, 0, 4, 0, 40); g = random.Random(4); [lump(t, (x, y, z), r, k, crystal("#6a747c", "#a8b2ba", .14), (1.1, 1, .8), .4, 20, facets=6, smooth=22) for k, (x, y, z, r) in enumerate([(g.uniform(-15, 15), 4 + g.uniform(-11, 11), 29 + g.uniform(0, 3), g.uniform(3.4, 6)) for _ in range(14)] + [(-14, -22, 3, 4), (2, -24, 2.4, 3.2), (12, -21, 2, 2.6)])]
 M["dust-of-comets"] = lambda t: (setattr(t, "glow", SOFT), ice(t))
-M["anti-glare"] = lambda t: ([at(t, (0, -9 + k * 9.4 if k < 3 else -4.4 + (k - 3) * 9.4, 0 if k < 3 else 8.2), lambda: _r(t, 56, 4.5, plain("#101114", .5, 0., "#1c1e22"), gy())) for k in range(5)], t.sheet([[(x, -13.6 - 9 * u, 4.4 * (1 - u) ** 2 + .1 + .14 * math.sin(x * .4)) for x in np.linspace(-28, 28, 20)] for u in np.linspace(0, 1, 10)], plain("#101114", .5, 0., "#1c1e22"), smooth=85), t.sheet([[(x, -13.6 - 9 * u, 4.4 * (1 - u) ** 2 + .02 + .14 * math.sin(x * .4)) for x in np.linspace(-28, 28, 20)] for u in np.linspace(0, 1, 10)], plain("#101114", .5), smooth=85, flip=True))
+M["anti-glare"] = lambda t: ([at(t, (0, -9 + k * 9.4 if k < 3 else -4.4 + (k - 3) * 9.4, 0 if k < 3 else 8.2), lambda: roll(t, 56, 4.5, plain("#101114", .5, 0., "#1c1e22"), gy())) for k in range(5)], t.sheet([[(x, -13.6 - 9 * u, 4.4 * (1 - u) ** 2 + .1 + .14 * math.sin(x * .4)) for x in np.linspace(-28, 28, 20)] for u in np.linspace(0, 1, 10)], plain("#101114", .5, 0., "#1c1e22"), smooth=85), t.sheet([[(x, -13.6 - 9 * u, 4.4 * (1 - u) ** 2 + .02 + .14 * math.sin(x * .4)) for x in np.linspace(-28, 28, 20)] for u in np.linspace(0, 1, 10)], plain("#101114", .5), smooth=85, flip=True))
 # Explorer's things
 M["grey-lens-lamp"] = lambda t: (setattr(t, "glow", GREY), t.tube([(0, y, 2.2) for y in (-6.4, -6.0, 0, 6, 6.6)], [2.0, 2.3, 2.0, 1.7, 1.2], sat(), 34, smooth=40), at(t, (0, -6.4, 2.2), lambda: (t.turned(curve([[.05, .7], [1.2, .5], [1.9, 0]], 4), gl(), 32), t.tube([(1.5 * math.cos(a), 1.5 * math.sin(a), .42) for a in np.arange(36) / 36 * TAU], .13, gy(), 7, "glow", closed=True)), (0, -1, 0)), setattr(t, "held", ("bar", (0, 1, 2.2))))
 M["float-harness"] = lambda t: (setattr(t, "glow", SOFT), [t.tube(curve(P, 9, closed), 1.8, dkf(), 8, flat=.18, closed=closed) for P, closed in (([(-9, -2, 36), (-7, -6, 24), (0, -7.6, 15), (7, -6, 24), (9, -2, 36), (6, 5, 32), (0, 7, 22), (-6, 5, 32)], True), ([(13, 0, 8), (8, -7, 8), (-8, -7, 8), (-13, 0, 8), (-8, 7, 8), (8, 7, 8)], True), ([(0, -7.6, 15), (0, -7.8, 8)], False), ([(0, 7.0, 22), (0, 7.4, 8)], False))], [at(t, p, lambda: (t.turned(curve([[.05, 1.1], [1.8, .9], [2.6, 0], [2.2, -.4]], 4), gl(), 34), t.tube([(1.4 * math.cos(b), 1.4 * math.sin(b), 1.05) for b in np.arange(30) / 30 * TAU], .09, gy(), 6, "glow", closed=True)), n) for p, n in (((0, -8, 15), (0, -1, 0)), ((-13, 0, 8), (-1, 0, 0)), ((13, 0, 8), (1, 0, 0)), ((0, 7.8, 20), (0, 1, 0)))], setattr(t, "held", None))

@@ -6,16 +6,19 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kinds import *
 from kinds import _hay
 from run import every
-from hurn import _r
+from lights import *
+from ways import wear
+
+wear("kessari", globals())
 
 ORANGE = dict(color="#ffe0a8", edge="#ff8a1e", bright=2.6)
 br, bz, au = (lambda: brass(.35)), (lambda: bronze(.4)), old_gold
-blue = lambda: glaze("#0f3f8c", "#1c62b4", None, .35)
-enam = lambda: glaze("#0f3f8c", "#1c62b4", "#d9b35a", .3)
+blue = enamel
+enam = enamel
 liz = lambda: scales("#6b4a22", "#94692e", 2.4, .4)
-clay = lambda: rock("#9a5c3a", "#b97a50", "#7a4428", .9, 1.4)
+clay = lambda: bronzescale(.8)
 sand = lambda: grains("#c9a36a", "#e2c48c", 14, .95)
-pal = lambda: wood("#8a6438", "#b48a52")
+pal = lampbronze
 red = lambda: cloth("#8f2a1c", "#b8452a", 7)
 M = {}
 
@@ -77,7 +80,7 @@ M["blue-enamel"] = lambda t: ([at(t, (-15, 0, k * 1.5), lambda: t.turned(curve([
 M["brass-lamps"] = lambda t: (setattr(t, "glow", ORANGE), [at(t, (x, y, 0), lambda s=s, k=k: (t.turned(curve([[.05, 0], [4 * s, 0], [4.4 * s, .8 * s], [2.4 * s, 2 * s], [7 * s, 6 * s], [8 * s, 11 * s], [6 * s, 16 * s], [2 * s, 19 * s], [1.4 * s, 22 * s], [.05, 24 * s]], 5), br(), 48), [t.ball((8.0 * s * math.sin(c) * math.cos(a), 8.0 * s * math.sin(c) * math.sin(a), (10.6 - 6.4 * math.cos(c)) * s), .55 * s, bz(), "glow", 8) for c in (1.1, 1.55, 2.0) for a in np.arange(12) / 12 * TAU + c], ring(t, 1.6 * s, .25 * s, bz(), (0, 0, 25.4 * s), (0, 1, 0), 24, 7))) for k, (x, y, s) in enumerate(((-12, 4, 1.1), (11, 6, .9), (1, -13, .75)))])
 M["saffron-dust"] = lambda t: (case(t, 30, 22, 10, pal(), br(), None, lambda z: (box(t, (0, 0, z - 2), (27, 19, 4), red(), 1), heap(t, (0, 0, z + 1.6), 23, 15, 3.4, 260, lambda k, p, g: t.tube([(p[0], p[1], p[2]), (p[0] + g.uniform(-1, 1), p[1] + g.uniform(-1, 1), p[2] + g.uniform(-.2, .5)), (p[0] + g.uniform(-2, 2), p[1] + g.uniform(-2, 2), p[2] + g.uniform(-.3, .3))], .12, plain(("#a8200c", "#d1481a", "#e88a1e")[k % 3], .7), 4, ends=False), 3))))
 M["glass-sand"] = lambda t: (drum(t, 22, 30, wood("#a8875a", "#c9ab7c"), br(), True), t.sheet([[(q * 21 * math.cos(a), q * 21 * math.sin(a), 30 + 8 * (1 - q) + .5 * math.sin(4 * a + q * 9)) for a in np.arange(40) / 40 * TAU] for q in np.linspace(.02, 1, 14)], grains("#e6dcc4", "#fbf5e4", 16, .7), round_v=True, flip=True), at(t, (6, -6, 34), lambda: (pot(t, [[3.6, 0], [4.2, 1], [4.4, 6]], br(), 32, thick=.3), t.tube(curve([(4.2, 0, 4), (9, 0, 6), (13, 0, 6)], 4), .5, br(), 8)), (.3, .2, 1)))
-M["carpets"] = lambda t: [at(t, (0, y, z), lambda c=c: (_r(t, 80, 8.4, cloth(c[0], c[1], 5), pal()), [t.tube([(x, 8.5 * math.sin(a), 8.4 - 8.5 * math.cos(a)) for a in np.linspace(.3, 5.8, 36)], .5, cloth(c[2], None, 6), 6, flat=.4) for x in (-34, -30, -12, 12, 30, 34)], [t.tube([(q * 40 + q * g.uniform(0, 3), 8 * math.sin(a), 8.4 - 8 * math.cos(a)) for a in (b, b + .02)], .2, cloth("#e6d6b0"), 4) for g in (random.Random(2),) for q in (-1, 1) for b in np.linspace(.4, 5.6, 14)])) for y, z, c in ((-9.4, 0, ("#8f2418", "#b03a22", "#e0b050")), (9.4, 0, ("#1c3f7c", "#2f5fa4", "#e2c480")), (0, 15.6, ("#7a4a1c", "#a56a2a", "#a3281c")))]
+M["carpets"] = lambda t: [at(t, (0, y, z), lambda c=c: (roll(t, 80, 8.4, cloth(c[0], c[1], 5), pal()), [t.tube([(x, 8.5 * math.sin(a), 8.4 - 8.5 * math.cos(a)) for a in np.linspace(.3, 5.8, 36)], .5, cloth(c[2], None, 6), 6, flat=.4) for x in (-34, -30, -12, 12, 30, 34)], [t.tube([(q * 40 + q * g.uniform(0, 3), 8 * math.sin(a), 8.4 - 8 * math.cos(a)) for a in (b, b + .02)], .2, cloth("#e6d6b0"), 4) for g in (random.Random(2),) for q in (-1, 1) for b in np.linspace(.4, 5.6, 14)])) for y, z, c in ((-9.4, 0, ("#8f2418", "#b03a22", "#e0b050")), (9.4, 0, ("#1c3f7c", "#2f5fa4", "#e2c480")), (0, 15.6, ("#7a4a1c", "#a56a2a", "#a3281c")))]
 M["date-wine"] = lambda t: ([at(t, (x, y, 0), lambda: (t.turned(curve([[.05, 0], [3, 0], [9, 8], [10.6, 18], [8, 28], [3.6, 33], [3.4, 37], [4.4, 38], [.05, 38]], 5), clay(), 48), t.turned([[4.3, 37], [4.5, 38.6], [2, 40.4], [.05, 40.6]], wax("#a3301c", "#bc4a2c"), 26), [t.tube(curve([(q * 3.6, 0, 35), (q * 7, 0, 35), (q * 9, 0, 27)], 5), .9, clay(), 9) for q in (-1, 1)], ring(t, 10.3, .3, blue(), (0, 0, 20), many=48, sides=6))) for x, y in ((-12, 5), (12, 6), (0, -14))], _hay(t, 46, 40, .4, wood("#b89a55", "#dcc27c", 0, 2.), 70, 2))
 
 

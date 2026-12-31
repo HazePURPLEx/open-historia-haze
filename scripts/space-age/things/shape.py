@@ -20,7 +20,7 @@ class Stuff:
     ALL = {}
 
     def __init__(self, name):
-        self.m = bpy.data.materials.new(name); Stuff.ALL[self.m.name] = self; self.m.use_nodes = True; self.t = self.m.node_tree; self.t.nodes.clear(); self.at = self.new("ShaderNodeTexCoord").outputs["Object"]; self.color = self.rough = self.metal = self.high = None; self.deep = .02
+        self.m = bpy.data.materials.new(name); Stuff.ALL[self.m.name] = self; self.m.use_nodes = True; self.t = self.m.node_tree; self.t.nodes.clear(); self.at = self.new("ShaderNodeTexCoord").outputs["Object"]; self.color = self.rough = self.metal = self.high = self.light = None; self.deep = .02
 
     def new(self, kind, **k):
         n = self.t.nodes.new(kind)
@@ -66,12 +66,15 @@ class Stuff:
 
     def height(self): s = self.new("ShaderNodeSeparateXYZ"); self.put(s.inputs[0], self.at); return s.outputs[2]
 
+    def lit(self, where, color, bright=1.): e = self.new("ShaderNodeVectorMath", operation="SCALE"); e.inputs[0].default_value = lin(color)[:3]; self.put(e.inputs["Scale"], self.sum("MULTIPLY", where, bright, clamp=True)); self.light = e.outputs[0]; return self   # what shines out of the material itself: fire in a crack, a line of light
+
     def done(self, color, rough, metal, high=None, deep=.02): self.color, self.rough, self.metal, self.high, self.deep = color, rough, metal, high, deep; return self
 
 
 # --- Shapes ---------------------------------------------------------------------------------------------------------------------------------------------------
 class Thing:
     """Collects parts; each belongs to a `skin`: a drawn material of the finished file ("solid", "pearl", "glass", "glow")."""
+    lit = clear = None   # how its people's light burns, and the colour of their glass, for a thing that doesn't say so itself (ways.py)
     def __init__(self, name): self.name = name; self.parts = []; self.m = Matrix.Identity(4); self.glow = self.glass = self.held = None
 
     def add(self, points, faces, stuff, skin="solid", smooth=40):
@@ -155,7 +158,7 @@ def curve(points, many, closed=False):
 
 # --- Baking ---------------------------------------------------------------------------------------------------------------------------------------------------
 def start():
-    Stuff.ALL.clear();     bpy.ops.wm.read_factory_settings(use_empty=True); s = bpy.context.scene; s.render.engine = "CYCLES"; s.cycles.device = "CPU"; s.cycles.use_denoising = False; return s
+    Stuff.ALL.clear(); bpy.ops.wm.read_factory_settings(use_empty=True); s = bpy.context.scene; s.render.engine = "CYCLES"; s.cycles.device = "CPU"; s.cycles.use_denoising = False; return s
 
 
 def finish(thing, out, size=1024, samples=24, most=30000, far=.09, quality=88):
@@ -179,16 +182,19 @@ def finish(thing, out, size=1024, samples=24, most=30000, far=.09, quality=88):
     for o in baked: o.data.uv_layers.new(name="UVMap"); o.select_set(True)
     bpy.context.view_layer.objects.active = baked[0]; bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_all(action="SELECT"); bpy.ops.uv.smart_project(angle_limit=math.radians(62), island_margin=.003, area_weight=.2, scale_to_bounds=False); bpy.ops.uv.select_all(action="SELECT"); bpy.ops.uv.average_islands_scale(); bpy.ops.uv.pack_islands(margin=.004, rotate=True); bpy.ops.object.mode_set(mode="OBJECT")
     stuffs = [Stuff.ALL[m.name] for m in {m for o in baked for m in o.data.materials}]; pictures = {}
-    for what in ("color", "how", "normal", "shade"):
-        im = bpy.data.images.new(what, size, size, float_buffer=what != "color"); im.colorspace_settings.name = "sRGB" if what == "color" else "Non-Color"; pictures[what] = im
+    corners = np.array([list(o.matrix_world @ Vector(c)) for o in whole.values() for c in o.bound_box]); wide = float(np.linalg.norm(corners.max(0) - corners.min(0)))
+    for s in stuffs: hasattr(s, "fit") and s.fit(max(.45, (wide / 18) ** .72))
+    shines = any(s.light is not None for s in stuffs)
+    for what in ("color", "how", "normal", "shade", *(("light",) if shines else ())):
+        im = bpy.data.images.new(what, size, size, float_buffer=what not in ("color", "light")); im.colorspace_settings.name = "sRGB" if what in ("color", "light") else "Non-Color"; pictures[what] = im
         for s in stuffs:
             t = s.t
             for n in [n for n in t.nodes if n.name.startswith("out")]: t.nodes.remove(n)
             tex = t.nodes.new("ShaderNodeTexImage"); tex.name = "out-image"; tex.image = im; o_ = t.nodes.new("ShaderNodeOutputMaterial"); o_.name = "out-put"
             if what == "how":   # (how rough in red, how much metal in green)
                 e = t.nodes.new("ShaderNodeEmission"); e.name = "out-e"; b = t.nodes.new("ShaderNodeCombineColor"); b.name = "out-c"; s.put(b.inputs[0], s.rough); s.put(b.inputs[1], s.metal); t.links.new(b.outputs[0], e.inputs[0]); t.links.new(e.outputs[0], o_.inputs[0])
-            elif what == "color":
-                e = t.nodes.new("ShaderNodeEmission"); e.name = "out-e"; v = getattr(s, what)
+            elif what in ("color", "light"):
+                e = t.nodes.new("ShaderNodeEmission"); e.name = "out-e"; v = getattr(s, what) if getattr(s, what) is not None else "#000000"
                 if isinstance(v, str): v = lin(v)
                 if isinstance(v, (int, float)): v = (v, v, v, 1)
                 s.put(e.inputs[0], v); t.links.new(e.outputs[0], o_.inputs[0])
@@ -207,13 +213,14 @@ def finish(thing, out, size=1024, samples=24, most=30000, far=.09, quality=88):
     get = lambda k: np.array(pictures[k].pixels[:], np.float32).reshape(size, size, 4)
     orm = np.ones((size, size, 4), np.float32); orm[..., 0] = get("shade")[..., 0]; how = get("how"); orm[..., 1] = np.clip(how[..., 0], .04, 1); orm[..., 2] = how[..., 1]
     im = bpy.data.images.new("orm", size, size, float_buffer=False); im.colorspace_settings.name = "Non-Color"; im.pixels = orm.ravel(); os.makedirs(out, exist_ok=True)
-    for k, i in (("color", pictures["color"]), ("orm", im), ("normal", pictures["normal"])): i.filepath_raw = os.path.join(out, f"{thing.name}-{k}.png"); i.file_format = "PNG"; i.save(); i.source = "FILE"
+    for k, i in (("color", pictures["color"]), ("orm", im), ("normal", pictures["normal"]), *((("light", pictures["light"]),) if shines else ())): i.filepath_raw = os.path.join(out, f"{thing.name}-{k}.png"); i.file_format = "PNG"; i.save(); i.source = "FILE"
     for skin, o in whole.items():
         m = bpy.data.materials.new(skin); m.use_nodes = True; t = m.node_tree; p = next(n for n in t.nodes if n.type == "BSDF_PRINCIPLED"); o.data.materials.clear(); o.data.materials.append(m)
         for f in o.data.polygons: f.material_index = 0
         if skin in ("glass", "glow"): continue   # (what these are is said where they are drawn: src/Game/Space/things/things.js)
         c, r, n = (t.nodes.new("ShaderNodeTexImage") for _ in range(3)); c.image, r.image, n.image = pictures["color"], im, pictures["normal"]; s = t.nodes.new("ShaderNodeSeparateColor"); k = t.nodes.new("ShaderNodeNormalMap")
         t.links.new(c.outputs[0], p.inputs["Base Color"]); t.links.new(r.outputs[0], s.inputs[0]); t.links.new(s.outputs[1], p.inputs["Roughness"]); t.links.new(s.outputs[2], p.inputs["Metallic"]); t.links.new(n.outputs[0], k.inputs["Color"]); t.links.new(k.outputs[0], p.inputs["Normal"])
+        if shines: l = t.nodes.new("ShaderNodeTexImage"); l.image = pictures["light"]; t.links.new(l.outputs[0], p.inputs["Emission Color"]); p.inputs["Emission Strength"].default_value = 2.2
         g = bpy.data.node_groups.get("glTF Material Output") or bpy.data.node_groups.new("glTF Material Output", "ShaderNodeTree")
         if not g.interface.items_tree: g.interface.new_socket("Occlusion", in_out="INPUT", socket_type="NodeSocketFloat")
         gn = t.nodes.new("ShaderNodeGroup"); gn.node_tree = g; t.links.new(s.outputs[0], gn.inputs["Occlusion"])
@@ -224,4 +231,4 @@ def finish(thing, out, size=1024, samples=24, most=30000, far=.09, quality=88):
     for o in whole.values(): o.hide_render = False; o.scale = (.01,) * 3; o.select_set(True)
     bpy.context.view_layer.objects.active = next(iter(whole.values())); bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
     file = os.path.join(out, f"{thing.name}.glb"); bpy.ops.export_scene.gltf(filepath=file, export_format="GLB", use_selection=True, export_image_format="WEBP", export_image_quality=quality, export_tangents=False, export_yup=True)
-    count = lambda far: sum(len(f.vertices) - 2 for k, o in whole.items() if k.endswith("-far") == far for f in o.data.polygons); import json; json.dump(dict(glow=thing.glow, glass=thing.glass, held=thing.held), open(os.path.join(out, f"{thing.name}.json"), "w")); print(thing.name, "triangles", count(False), "far", count(True), "KB", os.path.getsize(file) // 1024, flush=True)
+    count = lambda far: sum(len(f.vertices) - 2 for k, o in whole.items() if k.endswith("-far") == far for f in o.data.polygons); import json; json.dump(dict(glow=thing.glow or thing.lit, glass=thing.glass or thing.clear, held=thing.held), open(os.path.join(out, f"{thing.name}.json"), "w")); print(thing.name, "triangles", count(False), "far", count(True), "KB", os.path.getsize(file) // 1024, flush=True)

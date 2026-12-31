@@ -5,15 +5,18 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kinds import *
 from run import every
-from hurn import _r
+from lights import *
+from ways import wear
+
+wear("thrum", globals())
 
 RED = dict(color="#ffb0a0", edge="#e01010", bright=2.4)
 DIM = dict(color="#ff8a70", edge="#b00c0c", bright=1.2)
-ch = lambda: chitin("#0e0c10", "#26202a", .16)
-cg = lambda: chitin("#0c1512", "#1e4034", .10)
-cop = lambda: chitin("#1c0f0a", "#6a3418", .12)
-bw = lambda: wax("#2a1a14", "#3f2a1e")
-pw = lambda: wax("#d8bc84", "#b8945a")
+ch = lambda: carapace(.35)
+cg = lambda: carapace(.2)
+cop = lambda: carapace(.5)
+bw = lambda: rawflesh(.3)
+pw = oldbone
 rj = lambda: plain("#8a0c10", .05, 0., "#c02018")
 res = lambda: plain("#0c0a0c", .06, 0., "#1c1418")
 sk = lambda: cloth("#6a686c", "#8f8d92", 11, .55, .6)
@@ -148,7 +151,7 @@ M["nest-resin"] = lambda t: ([at(t, p, lambda k=k: cask(t, 11, 26, wd(), iron(.6
 M["claw-hooks"] = lambda t: crate_of(t, 52, 36, 14, wd(), iron(.5), lambda k, p, g: claw(t, (p[0] - 4, p[1], p[2] - 1), g.uniform(4, 13), (ch(), ch(), cop())[k % 3], g.uniform(0, 6)), 3, None, .5, 44, 6)
 M["red-crystal"] = lambda t: (setattr(t, "glow", dict(color="#ffb8a8", edge="#e02020", bright=.9)), crate(t, 50, 36, 10, wd(), iron(.5), 2, .3), [at(t, (-15 + (k % 4) * 10, -8 + (k // 4) * 15, 4), lambda k=k: (crystals(t, crystal("#5a0a10", "#e8322c", .05), 7, 12, 2.0, None, "solid", k + 1), lump(t, (0, 0, .6), 3.8, k, rk(), (1.1, 1, .4), .25, 18))) for k in range(8)], [t.ball((-15 + (k % 4) * 10, -8 + (k // 4) * 15, 6), .7, rj(), "glow", 10) for k in (1, 6)])
 M["glass-eyes"] = lambda t: (box(t, (0, 0, 0), (46, 30, 3), wd(), .3), [at(t, (-14 + k * 14, 0, 3), lambda k=k: (pot(t, [[5, 0], [5.8, .6], [6.4, 8]], plain("#e6e0d4", .2), 44, thick=.35), heap(t, (0, 0, 6.6), 10.6, 10.6, 2.6, 150, lambda j, p, g: t.ball(p, g.uniform(.5, .8), plain(("#6a0a0c", "#8f1210", "#4a0608")[j % 3], .03, 0., "#c82820"), many=9), k + 2))) for k in range(3)])
-M["spun-silk-grey"] = lambda t: ([at(t, (0, -9 + k * 9.6 if k < 3 else -4.2 + (k - 3) * 9.6, 0 if k < 3 else 8.4), lambda k=k: _r(t, 50, 4.7, sk() if k % 2 else cloth("#4a484c", "#6c6a70", 11, .5, .7), bone())) for k in range(5)])
+M["spun-silk-grey"] = lambda t: ([at(t, (0, -9 + k * 9.6 if k < 3 else -4.2 + (k - 3) * 9.6, 0 if k < 3 else 8.4), lambda k=k: roll(t, 50, 4.7, sk() if k % 2 else cloth("#4a484c", "#6c6a70", 11, .5, .7), bone())) for k in range(5)])
 M["eaten-ore"] = lambda t: (box(t, (0, 0, 0), (50, 34, 3), wd(), .4), [box(t, (0, q * 16.4, 3), (50, 1.4, 6), wd(), .2) for q in (-1, 1)], [box(t, (q * 24.4, 0, 3), (1.4, 34, 6), wd(), .2) for q in (-1, 1)], (lambda g: [lump(t, (-18.5 + (k % 7) * 6.1 + g.uniform(-.4, .4), -11.4 + ((k // 7) % 5) * 5.7, 6 + (k // 35) * 4.6), g.uniform(2.5, 3.1), k, (metal("#8a8f94", "#b4b9bd", "#f0f4f6", "#1c1e20", "#5a5c60", .1, .2, .3), copper(.15), gob())[(k * 5) % 7 % 3 if k % 4 else 0], (1, 1, .95), .08, 20, facets=0) for k in range(48)])(random.Random(4)))
 M["dry-wax"] = lambda t: (slabs(t, 40, 28, 5, bw(), 6, wd(), 4, gap=.3, rot=.04), [at(t, (26, -8 + k * 5, 0), lambda: (t.turned([[.05, 0], [1.7, 0], [1.6, 15 - k * 2], [.05, 15.4 - k * 2]], bw(), 20), t.tube([(0, 0, 15.2 - k * 2), (.2, 0, 16.6 - k * 2)], .14, cord(), 5))) for k in range(4)])
 M["shell-buttons-black"] = lambda t: (case(t, 42, 30, 7, wd(), iron(.4), cloth("#d8d0bc", "#ece6d4", 5), lambda z: [plate_of_shell(t, -15 + (k % 6) * 6, -8 + (k // 6) * 8, z + .2, 5.2, 7.4, 1.5, (cg(), cop(), cg(), ch())[k % 4], k) for k in range(18)]))
@@ -159,7 +162,7 @@ def acid(t):
     for x in (-12, 0, 12): at(t, (x, 0, 7), lambda: (bottle(t, [[4.4, 0], [4.8, .4], [4.8, 10], [4.4, 10.8]], plain("#eee", .05), .2, 40), t.turned(curve([[.05, .8], [2.8, .9], [3.0, 7], [.05, 7.1]], 3), plain("#c8d024", .04, 0., "#e8f070"), 34), bottle(t, [[3.2, .6], [3.3, 9.6], [1.4, 11.4], [1.3, 14]], plain("#eee", .05), .16, 36), t.turned([[.05, 13.4], [1.6, 13.4], [1.9, 14.4], [1.6, 16], [.05, 16.2]], plain("#e8e4d8", .3), 24, smooth=40)))
     [box(t, (x, -13.1, 3), (4, .2, 3), paper("#e8d8a0", "#d0bc7c", "#8a1a14", .7, .5, 0), .02) for x in (-12, 0, 12)]
 M["acid-jars"] = acid
-M["tunnel-maps"] = lambda t: ([at(t, (0, -11 + (k % 5) * 5.4, (k // 5) * 4.8), lambda k=k: _r(t, 40, 2.5, paper(("#d8c8a0", "#c8b488", "#e4d8b8")[k % 3], "#b09a68"), wd())) for k in range(9)], at(t, (0, -24, 0), lambda: sheet_map(t, 38, 15, paper("#d8c8a0", "#b8a474"), [(plain("#2a2018", .8), .06, P, C) for P, C in (([(-.95, -.3), (-.6, .5), (-.3, .1), (0, .85), (.4, .2), (.6, .5), (.95, -.3)], False), ([(-.95, -.3), (.95, -.3)], False))] + [(plain("#a8281c", .6), .10, [(-.95, -.55 + .0), (-.4, -.1), (.1, -.05), (.5, -.15), (.95, -.5)], False), (plain("#a8281c", .6), .06, [(-.1, -.06), (.05, .4), (.02, .8)], False)], .4, 3)), setattr(t, "held", None))
+M["tunnel-maps"] = lambda t: ([at(t, (0, -11 + (k % 5) * 5.4, (k // 5) * 4.8), lambda k=k: roll(t, 40, 2.5, paper(("#d8c8a0", "#c8b488", "#e4d8b8")[k % 3], "#b09a68"), wd())) for k in range(9)], at(t, (0, -24, 0), lambda: sheet_map(t, 38, 15, paper("#d8c8a0", "#b8a474"), [(plain("#2a2018", .8), .06, P, C) for P, C in (([(-.95, -.3), (-.6, .5), (-.3, .1), (0, .85), (.4, .2), (.6, .5), (.95, -.3)], False), ([(-.95, -.3), (.95, -.3)], False))] + [(plain("#a8281c", .6), .10, [(-.95, -.55 + .0), (-.4, -.1), (.1, -.05), (.5, -.15), (.95, -.5)], False), (plain("#a8281c", .6), .06, [(-.1, -.06), (.05, .4), (.02, .8)], False)], .4, 3)), setattr(t, "held", None))
 M["hollow-spines"] = lambda t: ((lambda g: [at(t, (0, y, z), lambda k=k: (t.tube([(-80 + g.uniform(-3, 3), 0, 0), (0, 0, 0), (80 + g.uniform(-3, 3), 0, 0)], 1.7, ch(), 16, ends=False), t.tube([(81, 0, 0), (0, 0, 0), (-81, 0, 0)], 1.35, plain("#1a1416", .6), 14, ends=False))) for k, (y, z) in enumerate([(-7.2 + j * 3.6, 1.8) for j in range(5)] + [(-5.4 + j * 3.6, 4.9) for j in range(4)] + [(-3.6 + j * 3.6, 8) for j in range(3)])])(random.Random(3)), [t.tube([(x, 9.4 * math.cos(a), 4.6 + 5.6 * math.sin(a) + (0 if math.sin(a) > 0 else -.0)) for a in np.arange(34) / 34 * TAU], .5, sacking(), 7, closed=True) for x in (-48, 48)])
 
 

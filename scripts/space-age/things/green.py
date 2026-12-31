@@ -6,8 +6,10 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kinds import *
 from kinds import _hay
 from run import every
-from hurn import _r
-from velune import _wicker, cream
+from lights import *
+from ways import wear
+
+wear("green", globals())
 
 LEAFY = dict(color="#f0ffd0", edge="#8ad84a", bright=2.0)
 wd = lambda: wood("#6a4a2c", "#9a7448")
@@ -16,7 +18,7 @@ br, lf, gl = bark, leaf, old_gold
 ms = lambda: moss("#5a7a3a", "#8aa85a")
 sap = lambda: crystal("#c9781a", "#f4b850", .08)
 lin = lambda a="#c8d4ac", b="#e4ecd0": cloth(a, b, 8, .7, .3)
-bask = lambda: _wicker("#7a5c34", "#b08a54")
+bask = lambda: wicker("#7a5c34", "#b08a54")
 red_ = lambda: leaf("#a83a1c", "#d8742c")
 M = {}
 
@@ -130,14 +132,13 @@ def chair(t, x, y, a):
     with t.moved(shift(x, y, 0) @ turn("Z", a)): [t.tube(curve([(q * 15, p * 13, 0), (q * 14, p * 12.4, 20), (q * 14.6, p * 13, 36 if p < 0 else 74)], 7), 1.1, s, 9) for q in (-1, 1) for p in (-1, 1)]; [t.tube(curve([(-14.6, 13 , 74 - k * 6), (0, 15.4, 76 - k * 6 + (3 if k == 0 else 0)), (14.6, 13, 74 - k * 6)], 6), .7 if k else 1.1, s, 7) for k in range(6)]; [t.tube([(-13.6 + k * 1.95, -12.4, 36), (-13.6 + k * 1.95, 0, 34.6), (-13.6 + k * 1.95, 12.4, 36)], .95, s, 7) for k in range(15)]; [t.tube(curve([(q * 14.6, 13, 56), (q * 17, 0, 57), (q * 15, -13, 54), (q * 14.6, -13, 36)], 6), 1.0, s, 8) for q in (-1, 1)]; [one_leaf(t, lf(), 6, 3, (q * 14, 14, 76), 1 + q, .4) for q in (-1, 1)]
 M["wicker"] = lambda t: (chair(t, -21, 0, .25), chair(t, 21, 6, -.3))
 M["sap-wine"] = lambda t: (cask(t, 15, 30, pale_(), wood("#6a5a34", "#8a7a4c"), 16, .14), at(t, (28, -2, 0), lambda: (setattr(t, "glass", "#e8f4d0"), bottle(t, curve([[3.4, 0], [4.2, .6], [4.2, 14], [1.4, 21], [1.3, 27], [1.8, 28]], 4), gl(), .22, 34), t.turned([[.02, .4], [3.8, .7], [3.8, 13.4], [.02, 13.6]], plain("#e0e0a0", .03, 0., "#f4f4d0"), 28), t.turned([[1.5, 24], [1.9, 24.4], [1.8, 29], [.05, 30.4]], wax("#3a6a2c", "#548a3c"), 22))), at(t, (22, -15, 0), lambda: t.turned(curve([[.05, 0], [2.4, 0], [.6, .8], [.5, 4], [2.6, 7], [2.7, 11], [2.4, 11], [2.2, 7.4], [.05, 5]], 5), wd(), 32)))
-M["cork-sheets"] = lambda t: slabs(t, 58, 38, 3.4, _cork(), 7, wd(), 3, gap=.5)
-def _cork(): return grains("#a07848", "#d0a874", 2.6, .95)
+M["cork-sheets"] = lambda t: slabs(t, 58, 38, 3.4, corkbark(), 7, wd(), 3, gap=.5)
 M["carved-masks"] = lambda t: ([at(t, (x, y, 0), lambda s=s, h=h, k=k: (mask(t, s, 14, 18, "open", k == 1, .8, n, None, h, "solid", .5), extra(k))) for k, (x, y, s, h, n) in enumerate(((-17, 6, wood("#a8502c", "#d07a44"), None, 1.8), (0, 8, wood("#8a7a5c", "#c0ae88"), None, .8), (17, 6, wood("#5a3c22", "#8a6038"), wood("#d8ccb0", "#f0e8d0"), 1.4))) for extra in (lambda k: [t.tube(curve([(q * 4.4, 7.6, 4), (q * 6, 11, 4.4), (q * 5.4, 13, 3.6)], 5), np.linspace(1.7, .2, 11), s, 10, flat=.5) for q in (-1, 1)] if k == 0 else None,)], setattr(t, "held", None))
 M["giant-leaves"] = lambda t: ([at(t, (0, 0, k * 1.5), lambda k=k: one_leaf(t, lf(*(("#4a7030", "#7a9a4a"), ("#5a7a34", "#8aa850"), ("#6a7a30", "#98a048"))[k % 3]), 92, 52, (0, 0, 0), .04 * (k % 3 - 1), .10, wd())) for k in range(5)], [rope(t, curve([(x, -24, .4), (x, -14, 9), (x, 0, 11), (x, 14, 9), (x, 24, .4)], 7), .5, cord()) for x in (-16, 14)])
 M["truffles"] = lambda t: (t.turned(curve([[10, 0], [12.6, 2], [13.4, 7], [13.8, 7.4], [12.8, 7.4], [11.8, 2.4], [.05, 1]], 4), bask(), 48), t.sheet([[(q * 12.6 * math.cos(a), q * 12.6 * math.sin(a), 5 + .6 * math.sin(4 * a + q * 8)) for a in np.arange(40) / 40 * TAU] for q in np.linspace(.02, 1, 10)], ms(), round_v=True, flip=True), heap(t, (0, 0, 6.6), 17, 17, 4, 12, lambda k, p, g: lump(t, p, g.uniform(2.4, 3.6), k, _truffle(), (1.1, 1, .85), .16, 26), 6), at(t, (17, -9, 2.6), lambda: (lump(t, (0, 0, 0), 2.6, 3, _truffle(), (1.1, 1, .9), .14, 26), at(t, (.6, -1.6, .4), lambda: t.turned([[.05, .9], [1.7, .8], [1.9, .3]], rock("#d8c8a8", "#efe6d0", "#4a3420", .7, 2.4), 22), (.3, -1, .3)))))
 def _truffle(): return grains("#0f0b09", "#2c221a", 3.2, .8)
 M["butterfly-eggs"] = lambda t: case(t, 38, 27, 8, wd(), gl(), ms(), lambda z: [at(t, (x, y, z + .6), lambda k=k, a=a: (one_leaf(t, lf(), 14, 7, (0, 0, 0), 0, .10), [t.ball((-4 + i * 1.1, (.9 + .9 * j) * q, .75), .38, plain(("#f4e8a0", "#a8d8e8", "#f0b8c8", "#e8e8e0")[k % 4], .2, 0., "#ffffff"), many=10, squash=(1, 1, 1.2)) for i in range(7) for j in range(2) for q in (-1, 1)]), (0, 0, 1), a) for k, (x, y, a) in enumerate(((-9, 5, .1), (8, 6, -.2), (-8, -6, 3.3), (9, -5, 2.9)))])
-M["moss-carpet"] = lambda t: [at(t, (0, y, z), lambda: _r(t, 58, 10, ms(), wd())) for y, z in ((-11, 0), (11, 0), (0, 18))]
+M["moss-carpet"] = lambda t: [at(t, (0, y, z), lambda: roll(t, 58, 10, ms(), wd())) for y, z in ((-11, 0), (11, 0), (0, 18))]
 
 
 def canoe(t):
@@ -150,7 +151,7 @@ M["leaf-breather"] = lambda t: (t.sheet([[((1 - q) * 5.0 * math.cos(a) * (1 + .0
 M["root-ear"] = lambda t: (t.tube(curve([(0, 13, 2), (.8, 6, 1.6), (-.6, -2, 1.6), (0, -8, 2)], 8), np.linspace(.5, 1.1, 25), br(), 11), at(t, (0, -8, 2), lambda: t.turned(curve([[1.0, 0], [1.6, 2], [3.6, 5], [4, 5.6], [3.6, 5.6], [1.2, 2.2], [.05, 1.6]], 4), wd(), 34), (0, -1, .15)), rooty_ := [t.tube(curve([(0, 12, 2), (2 * math.cos(a), 16, 1.6 + 1.2 * math.sin(a)), (3.4 * math.cos(a), 20, .5)], 5), np.linspace(.4, .06, 11), br(), 6) for a in np.arange(6) / 6 * TAU], one_leaf(t, lf(), 4, 2, (1.6, 3, 2.4), .5), setattr(t, "held", ("bar", (0, 4, 1.6))))
 M["grove-map"] = lambda t: (one_leaf(t, lf("#6a8a3c", "#98b060"), 30, 21, (0, 0, .3), 0, .12, lf("#4a6a2c", "#6a8a44")), [t.tube([(x, y0 + 1.4 * math.sin(x * .5 + y0), 1.3 + .03 * abs(y0) + .012 * x * x * .2) for x in np.linspace(a, b, 30)], .14, plain("#7a3a14", .8), 5) for a, b, y0 in ((-9, 9, 2.6), (-5, 8, -3.6), (-2, 5, 5.6))], setattr(t, "held", ("page",)))
 M["bark-key"] = lambda t: (t.tube(curve([(0, 4, .7), (.3, 0, .8), (-.2, -4, .7), (0, -8, .7)], 7), np.linspace(.45, .3, 22), br(), 9), [t.tube(curve([(0, y, .7), (q * 1.0, y - .3, .8), (q * h, y + .1, .8)], 4), np.linspace(.26, .12, 9), br(), 7) for y, q, h in ((-6, 1, 1.7), (-7.2, 1, 1.2), (-5, -1, 1.0))], [t.tube(curve([(0, 4, .7), (q * 1.6, 5.6, .8), (q * .7, 7.4, .8), (0, 7.8, .8)], 5), .24, br(), 7) for q in (-1, 1)], t.ball((1.8, -6, .9), .34, lf("#8ab860", "#c0e090"), many=10), one_leaf(t, lf("#7ab04a", "#b0e078"), 2, 1, (-.9, -2, 1), 2.2), setattr(t, "held", ("hung", (0, 6.4, .8))))
-M["green-salve"] = lambda t: (pot(t, [[2.8, 0], [3.4, .8], [3.4, 3.2], [3.6, 3.6]], glaze("#3a5a2c", "#5a7a40", None, .4), 40, thick=.35, full=(wax("#7aa84a", "#a8d070"), 3.0)), at(t, (4.9, -1.8, 2.2), lambda: t.turned([[.05, .5], [3.5, .4], [3.6, 0], [.05, -.2]], _cork(), 34), (.72, -.2, .5)), one_leaf(t, lf(), 4, 2, (-4.6, -1.4, .3), .4), setattr(t, "held", ("palm",)))
+M["green-salve"] = lambda t: (pot(t, [[2.8, 0], [3.4, .8], [3.4, 3.2], [3.6, 3.6]], glaze("#3a5a2c", "#5a7a40", None, .4), 40, thick=.35, full=(wax("#7aa84a", "#a8d070"), 3.0)), at(t, (4.9, -1.8, 2.2), lambda: t.turned([[.05, .5], [3.5, .4], [3.6, 0], [.05, -.2]], corkbark(), 34), (.72, -.2, .5)), one_leaf(t, lf(), 4, 2, (-4.6, -1.4, .3), .4), setattr(t, "held", ("palm",)))
 M["traveller-loaf"] = lambda t: ([at(t, (x, y, z), lambda k=k: (t.sheet([[(u * 4.6 * math.copysign(abs(math.cos(a)) ** .6, 1) * 0 + 4.4 * u, 2.3 * math.cos(a) * (1 - .10 * abs(u) ** 6), 1.9 + 1.7 * math.sin(a) * (1 - .10 * abs(u) ** 6)) for a in np.arange(26) / 26 * TAU] for u in np.linspace(-1, 1, 14)], lf("#4a6a2c", "#7a9a4a"), round_v=True, smooth=70), [t.ball((q * 4.3, 0, 1.9), 1.95, lf("#4a6a2c", "#7a9a4a"), many=16, squash=(.35, 1.1, .85)) for q in (-1, 1)], [t.tube([(q, 2.42 * math.cos(a), 1.9 + 1.82 * math.sin(a)) for a in np.arange(28) / 28 * TAU], .10, cord(), 5, closed=True) for q in (-1.4, 1.4)]), (0, 0, 1), a_) for k, (x, y, z, a_) in enumerate(((-.4, -2.6, 0, .05), (.4, 2.6, 0, -.08), (0, 0, 3.5, .4)))], setattr(t, "held", ("palm",)))
 M["scouts-cloak"] = lambda t: (cloak(t, _herb(), lf("#4a6a2c", "#7a9a4a"), 11, 17, 5, gl()), (lambda g: [one_leaf(t, lf(*g.choice([("#4a7a30", "#7aa84a"), ("#6a7a24", "#a8a03c")])), 4.6, 2.4, (g.uniform(-12, 12), g.uniform(-9, -1), 7 + g.uniform(0, .4)), g.uniform(0, 6), .2) for _ in range(14)])(random.Random(2)))
 M["thorn-boots"] = lambda t: boots(t, br("#5a4028", "#8a6844"), wood("#3a2814", "#5a4026"), lf("#4a6a2c", "#7a9a4a"), 22, lambda: [t.tube(curve([(4.6 * math.cos(a), 4.4 * math.sin(a) + 1.5 - (5 if math.sin(a) < -.5 else 0), 1.6), (6.4 * math.cos(a), 6 * math.sin(a) + 1.5 - (7 if math.sin(a) < -.5 else 0), .8), (7.6 * math.cos(a), 7 * math.sin(a) + 1.5 - (8 if math.sin(a) < -.5 else 0), .1)], 4), np.linspace(.6, .1, 9), br(), 7) for a in np.arange(9) / 9 * TAU])
