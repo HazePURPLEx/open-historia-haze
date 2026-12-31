@@ -161,8 +161,8 @@ def start():
     Stuff.ALL.clear(); bpy.ops.wm.read_factory_settings(use_empty=True); s = bpy.context.scene; s.render.engine = "CYCLES"; s.cycles.device = "CPU"; s.cycles.use_denoising = False; return s
 
 
-def finish(thing, out, size=1024, samples=24, most=30000, far=.09, quality=88):
-    """Joins the parts of each skin, takes away what is more than `most` triangles, unwraps all of them onto one sheet, bakes, and writes <name>.glb. `far`: how many of its triangles are left from further off."""
+def finish(thing, out, size=1024, samples=24, most=30000, quality=88):
+    """Joins the parts of each skin, takes away what is more than `most` triangles, unwraps all of them onto one sheet, bakes, and writes <name>.glb. (What it is from further off: far.mjs.)"""
     import os
     scene = bpy.context.scene; made = {}
     for o, skin, smooth in thing.parts:
@@ -224,12 +224,8 @@ def finish(thing, out, size=1024, samples=24, most=30000, far=.09, quality=88):
         g = bpy.data.node_groups.get("glTF Material Output") or bpy.data.node_groups.new("glTF Material Output", "ShaderNodeTree")
         if not g.interface.items_tree: g.interface.new_socket("Occlusion", in_out="INPUT", socket_type="NodeSocketFloat")
         gn = t.nodes.new("ShaderNodeGroup"); gn.node_tree = g; t.links.new(s.outputs[0], gn.inputs["Occlusion"])
-    # The same again with a tenth of the triangles, for whoever stands further off. (The same pictures lie on it.)
-    for skin, o in list(whole.items()):
-        q = o.copy(); q.data = o.data.copy(); q.name = q.data.name = f"{skin}-far"; bpy.context.collection.objects.link(q); m = q.modifiers.new("far", "DECIMATE"); m.ratio = max(far, min(1., 140 / max(1, len(q.data.polygons))))   # (never so few that a thin line of light is gone)
-        bpy.ops.object.select_all(action="DESELECT"); q.select_set(True); bpy.context.view_layer.objects.active = q; bpy.ops.object.modifier_apply(modifier="far"); whole[f"{skin}-far"] = q
     bpy.ops.object.select_all(action="DESELECT")
     for o in whole.values(): o.hide_render = False; o.scale = (.01,) * 3; o.select_set(True)
     bpy.context.view_layer.objects.active = next(iter(whole.values())); bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
     file = os.path.join(out, f"{thing.name}.glb"); bpy.ops.export_scene.gltf(filepath=file, export_format="GLB", use_selection=True, export_image_format="WEBP", export_image_quality=quality, export_tangents=False, export_yup=True)
-    count = lambda far: sum(len(f.vertices) - 2 for k, o in whole.items() if k.endswith("-far") == far for f in o.data.polygons); import json; json.dump(dict(glow=thing.glow or thing.lit, glass=thing.glass or thing.clear, held=thing.held), open(os.path.join(out, f"{thing.name}.json"), "w")); print(thing.name, "triangles", count(False), "far", count(True), "KB", os.path.getsize(file) // 1024, flush=True)
+    many = sum(len(f.vertices) - 2 for o in whole.values() for f in o.data.polygons); import json; json.dump(dict(glow=thing.glow or thing.lit, glass=thing.glass or thing.clear, held=thing.held), open(os.path.join(out, f"{thing.name}.json"), "w")); print(thing.name, "triangles", many, "KB", os.path.getsize(file) // 1024, flush=True)

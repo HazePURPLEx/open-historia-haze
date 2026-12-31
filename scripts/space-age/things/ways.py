@@ -70,7 +70,8 @@ class Way:
     def case(self, t, w, d, h, s=None, trim=None, lining=None, inside=None, open_=1.9):
         if not inside: return self.keg(t, w, d, h * 1.15)
         k = max(.25, min(w, d) * .035); self.tub(t, w * 1.12, d * 1.12, h, .25 + k / h, (lambda: lining) if lining else None); inside(h * .25 + k)
-        with t.moved(shift(0, d * .60, h * 1.02) @ turn("X", -1.15) @ shift(0, d * .56, 0)): self.lid(t, w * 1.12, d * 1.12, h * .5)
+        with t.moved(shift(0, d * .60, h * 1.02) @ turn("X", -1.85) @ shift(0, -d * .56, 0)):   # (it stands open behind the box)
+            self.lid(t, w * 1.12, d * 1.12, h * .5)
 
     def cask(self, t, r, h, wood=None, iron=None, staves=16, bulge=.13, hoops=(), lid=True): self.keg(t, 2 * r, 2 * r, h) if lid else self.tub(t, 2 * r, 2 * r, h)
     def drum(self, t, r, h, s=None, trim=None, lid=None, stencil=None): self.keg(t, 2 * r, 2 * r, h)
@@ -82,7 +83,7 @@ class Way:
         if not open_: self.keg(t, 2.1 * r, 2.1 * r, h * 1.1)
         else:
             self.tub(t, 2.1 * r, 2.1 * r, h * .95, .5); t.sheet([[(p[0] * q, p[1] * q, p[2] + h * .05 * math.sin(2 * k / 6 + q * 6) * q) for k, p in enumerate(self.rim(2.1 * r, 2.1 * r, .92, h * .74, .8))] for q in np.linspace(1, .02, 9)], open_, round_v=True, smooth=80)
-            with t.moved(shift(r * 2.1, -.3 * r, r * .5) @ turn("Y", .95)): self.lid(t, 2.1 * r, 2.1 * r, h * .4)
+            with t.moved(shift(r * 2.1, -.3 * r, r * .88) @ turn("Y", .95)): self.lid(t, 2.1 * r, 2.1 * r, h * .4)
         t.held = ("palm",)
 
     def cage(self, t, w, d, h, frame=None, bar=None, inside=None, n=9):
