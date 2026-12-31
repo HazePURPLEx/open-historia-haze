@@ -1,7 +1,7 @@
 /*! Open Historia — made worlds: the fronts of the Liss' houses he can go into © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // They are part of the city and drawn as it is (net.js OF), from near and from far. A front looks to -z and stands in a house without a ground floor of its own (kitCanal.js `house4`). What is behind the glass is a room (liss/rooms.js).
 import { mix } from "../../noise.js";
-import { createNet, OF } from "../../net.js";
+import { blend, createNet, OF } from "../../net.js";
 import { ARMS, CLUB, FOOD, HALTSIGN, JOBBOARD, OUTTABLE, TELERING } from "./solid.js";
 
 const TURN = Math.PI * 2, less = (many, fine, least = 3) => Math.max(least, Math.round(many * fine)), PEARL = "#eef1ee", BRONZE = "#b98a3e", GLOW = "#19d6d0", DARK = "#141c20", WARM = "#ffc070";
@@ -70,12 +70,15 @@ const outTable = (fine) => {
   }
   return n.done();
 };
-/** The dance club, 60 wide and a house of its own: a wall of dark glass, waves of white that rise over the door and past it, light along every one of them. */
+/** The club's wall: the sea by night, turquoise at its foot, deep blue at its top. */
+const SEA = blend([[0, "#3fd0c8"], [0.22, "#22a3a6"], [0.55, "#36a9b4"], [1, "#4aa6bd"]]);
+/** The dance club, 60 wide and a house of its own: a wall of turquoise shell in tall flutes, lit from its foot, waves of white that rise over the door and past it, light along every one of them. */
 const clubFront = (fine) => {
   const n = createNet(), top = (x) => 12.2 + 3.4 * Math.sin(x * 0.062 + 0.9) + 1.2 * Math.sin(x * 0.15), Z = 0.5, mouth = (a, r, h) => [-Math.cos(a) * r, Math.max(0, Math.sin(a)) ** 0.8 * h];
-  // The wall, round the mouth of the door; deep and dark so that the lines shine.
-  n.sheet((u, v) => { const x = mix(-30, 30, u), y0 = Math.abs(x) < 5 ? Math.sqrt(1 - (x / 5) ** 2) ** 0.8 * 5.6 : 0; return [x, mix(y0, top(x), v), Z + 0.8 * Math.sin(v * Math.PI) - 1.1 * v * v]; }, less(120, fine, 30), less(8, fine, 3), "#0f191d", OF.shell);
-  for (const s of [-1, 1]) n.sheet((u, v) => [s * 30, mix(0, top(s * 30), v), mix(-0.6, 22, u)], 1, 1, "#2a363a", OF.shell, { face: () => [s, 0, 0] }); n.sheet((u, v) => { const x = mix(-30, 30, u); return [x, top(x) - 0.05 - 1.4 * v, mix(-0.6, 22, v)]; }, less(40, fine, 10), 3, "#46545a", OF.plain); n.sheet((u, v) => { const x = mix(-30, 30, u); return [x, mix(0, top(x) - 1.45, v), 22]; }, less(20, fine, 6), 1, "#2a363a", OF.shell, { face: () => [0, 0, 1] });
+  // The wall, round the mouth of the door: flutes like the pipes of the organ inside, which swing with the waves; deep in colour, so that the lines shine. A rail of gold along its top.
+  const FLUTES = 64, wall = (u, v) => { const x = mix(-30, 30, u), y0 = Math.abs(x) < 5 ? Math.sqrt(1 - (x / 5) ** 2) ** 0.8 * 5.6 : 0; return [x + 0.55 * Math.sin(v * 5 + x * 0.12) * v, mix(y0, top(x), v), Z + 0.8 * Math.sin(v * Math.PI) - 1.1 * v * v - (fine > 0.3 ? 0.26 * Math.abs(Math.sin(u * FLUTES * Math.PI)) ** 0.8 : 0)]; };
+  n.sheet(wall, less(FLUTES * 6, fine, 30), less(9, fine, 4), (_, v) => SEA(v), OF.litshell, { flip: true, skin: (u, v) => [0.80 - 0.46 * v ** 0.6, u * FLUTES] }); n.sheet((u, v) => { const p = wall(u, 1), c = v * TURN; return [p[0], p[1] + 0.05 + 0.11 * Math.sin(c), Z - 1.2 + 0.11 * Math.cos(c)]; }, less(90, fine, 20), less(7, fine, 3), BRONZE, OF.metal);
+  for (const s of [-1, 1]) n.sheet((u, v) => [s * 30, mix(0, top(s * 30), v), mix(-0.6, 22, u)], 1, 4, (_, v) => SEA(0.25 + 0.75 * v), OF.shell, { face: () => [s, 0, 0] }); n.sheet((u, v) => { const x = mix(-30, 30, u); return [x, top(x) - 0.05 - 1.4 * v, mix(-0.6, 22, v)]; }, less(40, fine, 10), 3, "#46545a", OF.plain); n.sheet((u, v) => { const x = mix(-30, 30, u); return [x, mix(0, top(x) - 1.45, v), 22]; }, less(20, fine, 6), 1, "#2a363a", OF.shell, { face: () => [0, 0, 1] });
   // The waves: each begins low at one side, bows over the door and runs out high at the other.
   for (let k = 0; k < 7; k += 1) { const from = k % 2 ? 1 : -1, y = (t) => { const x = from * mix(-30, 30, t); return 1.0 + k * 1.05 + (3.2 + 0.7 * k) * Math.exp(-(((x + from * (6 - k)) / (10 + k)) ** 2)) + (2.4 - 0.2 * k) * t * t + 0.5 * Math.sin(t * 9 + k); }, safe = (t) => { const x = from * mix(-30, 30, t), own = y(t), door = Math.abs(x) < 6.6 ? Math.sqrt(1 - (x / 6.6) ** 2) ** 0.8 * 7.0 : 0; return Math.min(top(x) - 0.25, Math.max(own, door + k * 0.16)); }, thick = (t) => 0.10 + 0.34 * Math.sin(t * Math.PI) ** 0.7;
     n.sheet((u, v) => { const c = v * TURN, w = thick(u); return [from * mix(-30, 30, u), safe(u) + Math.sin(c) * w * 0.55, -0.35 - k * 0.07 - Math.cos(c) * w * 1.7]; }, less(110, fine, 26), less(10, fine, 4), PEARL, OF.shell, { flip: from > 0 }); n.sheet((u, v) => [from * mix(-30, 30, u), safe(u) - thick(u) * 0.62 - v * 0.07, -0.55 - k * 0.07], less(110, fine, 26), 1, k % 3 === 1 ? WARM : GLOW, OF.light, { face: () => [0, -0.5, -0.87] }); }
