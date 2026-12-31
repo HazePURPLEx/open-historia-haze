@@ -7,7 +7,7 @@ export const createFloor = (land, stops, { on = null, water = null, walls = null
   let kept = new Map(); const at = (i, j) => { const key = (i + 5e6) * 1e7 + j + 5e6; let h = kept.get(key); if (h === undefined) { if (kept.size > KEPT) kept = new Map(); h = land.height(i, j); kept.set(key, h); } return h; };
   // (Each square is cut across one way and its neighbour the other way: tile.js `pieces`.)
   const ground = on || ((x, z) => { const i = Math.floor(x), j = Math.floor(z), f = x - i, g = z - j, a = at(i, j), b = at(i + 1, j), c = at(i, j + 1), d = at(i + 1, j + 1); if ((i + j) & 1) return f > g ? a + (b - a) * f + (d - b) * g : a + (d - c) * f + (c - a) * g; return f + g < 1 ? a + (b - a) * f + (c - a) * g : d + (c - d) * (1 - f) + (b - d) * (1 - g); });
-  const sea = land.sea ?? -1e9, E = 0.28, over = (own, low) => (own > low ? own : low);
+  const sea = land?.sea ?? -1e9, E = 0.28, over = (own, low) => (own > low ? own : low);
   return {
     ground, wet: (x, z) => (water ? water(x, z) : sea) - ground(x, z) > WADE,
     top(x, z, reach) { let h = ground(x, z); stops.near(x, z, (one, high) => { if (high !== null && high > h && high <= reach) h = high; }); return h; },
