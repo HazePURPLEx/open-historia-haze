@@ -23,7 +23,7 @@ float skin=mix(max(seam*.85,.30*fine_),.30,far_);return mix(.56+.55*(b-.5)+.16*(
     float river_=smoothstep(fw_+.35,-fw_-.35,fo_+1.4*(near_.r-.5)*mid_)*fh_*smoothstep(.02,.5,shore)*step(fireK.x*.5,fr_),lake_=step(fr_,fireK.x)*smoothstep(1.3,.5,vAt.y-fireOn.w+.8*(near_.r-.5)),fire_=max(river_,lake_),hot_=0.;
     if(fire_>.01){vec2 q_=lake_>.5?fp_+vec2(.5,.3)*seconds:vec2(fa_,fr_-seconds*mix(2.3,1.1,old_));hot_=molten_(q_,lake_>.5?.75:clamp(1.+fo_*.20,0.,1.),lake_>.5?.35:old_,off)*fire_;}
     float glow_l=fh_*(exp(-max(fo_,0.)*.55)*1.1+exp(-max(fo_,0.)*.17)*.26-.004)*step(fo_,23.)*smoothstep(-.5,2.,shore)+step(fr_,fireK.x*1.3)*smoothstep(-.05,.25,-dot(up_.xz,fp_)/max(fr_,1.)+step(fr_,fireK.x*.7)*.12)*exp(-max(vAt.y-fireOn.w,0.)*.055)*.55;
-    float crack_=0.;if(fh_>.01&&fo_<9.){vec2 k_=(steep_<.5?flat_:side_)/5.;crack_=smoothstep(.36,.12,textureGrad(skins,vec3(k_,${P}.),dFdx(k_),dFdy(k_)).a);}
+    float crack_=0.;if(fh_>.01&&fo_<9.){vec2 k_=(steep_<.5?flat_:side_)/9.;crack_=smoothstep(.36,.10,textureGrad(skins,vec3(k_,${C}.),dFdx(k_),dFdy(k_)).a);}
     hot_=max(hot_,fh_*smoothstep(8.,1.,fo_)*crack_*smoothstep(.45,.62,wide_.r)*.6*mid_*(1.-fire_)*step(.6,shore));c*=1.-.8*fire_;got.rg*=1.-.5*fire_;`,
   last: `outgoingLight+=(diffuseColor.rgb*.9+.006)*vec3(1.,.25,.04)*max(glow_l,0.)*(1.-fire_)*4.2*(.85+.3*texture2D(grain,vec2(seconds*.013,vAt.x*.002)).r);outgoingLight+=heat(clamp(hot_,0.,1.))*1.15;`,
 };

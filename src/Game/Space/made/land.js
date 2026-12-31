@@ -2,7 +2,7 @@
 // Pure: a world's description in (worlds.js), heights and colours out. The same sums run in the page and in the worker. Metres, x east and z south.
 import { createCity } from "./city.js";
 import { clamp, cloudy, hash, mix, ridged, rgb, soft, step } from "./noise.js";
-import { ISLE_LAND } from "./landIsles.js";
+import { createTreads, ISLE_LAND } from "./landIsles.js";
 import { PEAK_LAND, PEAK_WHERE, trailAt } from "./landPeaks.js";
 import { WILD_LAND, WILD_WHERE } from "./landWild.js";
 import { createTowns, islandOf, REACH } from "./towns.js";
@@ -80,5 +80,7 @@ export const createLand = (say) => {
   const taken = (x, z) => level.some((one) => Math.hypot(x - one.x, z - one.z) < one.r);
   /** How much of a shape's own part lies there (landWild.js WILD_WHERE): the `n`-th of `land`. */
   const where = (n, what, x, z) => WHERE[what](x, z, say.land[n], seed + 101 * (n + 1));
-  return { say, sea, seed, towns, height, paint, besides, trodden, taken, where, city };
+  /** Floors one stands on that are no land (landIsles.js `treads`): how high, or -Infinity. */
+  const tread = createTreads(say.treads);
+  return { say, sea, seed, towns, height, paint, besides, trodden, taken, where, city, tread };
 };

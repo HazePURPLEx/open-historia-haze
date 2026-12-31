@@ -9,10 +9,11 @@ export const inland = (x, z, { at: [ax, az], wide, long = 1, turn = 0, rough = 0
   const dx = x - ax, dz = z - az, far = Math.hypot(dx, dz); if (far > wide * long * 2.2 + 60) return -far; const c = Math.cos(turn), s = Math.sin(turn), u = (dx * c + dz * s) / long, v = dz * c - dx * s, d = Math.hypot(u, v), a = Math.atan2(v, u), k = wide * 0.7, wave = (soft(x / k, z / k, seed) - 0.5) * 0.9 + (soft(x / (k * 0.36), z / (k * 0.36), seed + 1) - 0.5) * 0.42 + (soft(x / (k * 0.13), z / (k * 0.13), seed + 2) - 0.5) * 0.14;
   let edge = 1 + wave * rough; for (const [way, broad, deep] of bays) edge -= deep * Math.exp(-((near(a - way) / broad) ** 2)); return (edge - d / wide) * wide;
 };
-const RINGS = ({ rings }, l, a, seed, x, z) => {
+/** How high broken rings lie there: whole parts at their top, broken ones sloping down to `low` from both ends. */
+const RINGS = ({ rings, low = -0.4, edge = 1.9 }, l, a, seed, x, z) => {
   let best = -1e9; for (const [n, [r, half, top, whole = 1, parts = 9]] of rings.entries()) {
-    const off = Math.abs(l - r) - half; if (off > 9) continue; const p = ((a / TURN + 1) % 1) * parts, i = Math.floor(p), f = p - i, on = (k) => hash((k + parts) % parts, n, seed) < whole, here = on(i), low = 1.6 + 1.8 * hash(i, n, seed + 1), end = ((TURN * r) / parts) * (here ? (on(i + 1) ? 1 : 1 - f) : 0), start = ((TURN * r) / parts) * (here ? (on(i - 1) ? 1 : f) : 0), gone = here ? step(3.4, 0.6, Math.min(end, start) + (soft(x / 2.2, z / 2.2, seed + 5) - 0.5) * 2.4) : 1;
-    best = Math.max(best, top - gone * low - Math.max(0, off + (soft(x / 1.7, z / 1.7, seed + 6) - 0.5) * 0.5) * 1.9);
+    const off = Math.abs(l - r) - half; if (off > 9) continue; const p = ((a / TURN + 1) % 1) * parts, i = Math.floor(p), f = p - i, on = (k) => hash((k + parts) % parts, n, seed) < whole, metres = (TURN * r) / parts, into = on(i) ? 0 : Math.min(on(i - 1) ? f * metres : 99, on(i + 1) ? (1 - f) * metres : 99) + (soft(x / 1.4, z / 1.4, seed + 5) - 0.5) * 0.8;
+    best = Math.max(best, mix(top, low, step(0.2, 3.4, into)) - Math.max(0, off + (soft(x / 1.7, z / 1.7, seed + 6) - 0.5) * 0.5) * edge);
   } return best;
 };
 export const ISLE_LAND = {
@@ -23,7 +24,7 @@ export const ISLE_LAND = {
   },
   /** A level place, round (`r`) or long (`half`: [half as long, half as wide], `turn`): it lies at `y` whatever was there, and goes over into the land round it within `edge` metres. */
   plate: (x, z, h, { at: [ax, az], r = 0, half = null, turn = 0, y, edge = 4 }) => { const dx = x - ax, dz = z - az; if (Math.abs(dx) + Math.abs(dz) > (half ? half[0] + half[1] : r * 1.5) * 1.5 + edge * 3) return h; const c = Math.cos(turn), s = Math.sin(turn), d = half ? Math.hypot(Math.max(0, Math.abs(dx * c + dz * s) - half[0]), Math.max(0, Math.abs(dz * c - dx * s) - half[1])) : Math.max(0, Math.hypot(dx, dz) - r); return mix(y, h, step(0, edge, d)); },
-  /** Broken rings of old foundations round one middle: `rings`: [[how far out, half as broad, how high its top lies, how much of it still stands (0 to 1), in how many parts], …]. Where one is broken its stones lie under water. */
+  /** Broken rings of old foundations round one middle: `rings`: [[how far out, half as broad, how high its top lies, how much of it still stands (0 to 1), in how many parts], …]. Where one is broken it slopes down to `low`. */
   rings: (x, z, h, it, seed) => { const dx = x - it.at[0], dz = z - it.at[1], l = Math.hypot(dx, dz), last = it.rings.at(-1); if (l > last[0] + last[1] + 10) return h; return Math.max(h, RINGS(it, l, Math.atan2(dz, dx), seed, x, z)); },
   /** A causeway or a bank from point to point (`along`: [[x, z], …]), half as broad as `half`, its top at `y`; `gaps`: [[metres along it, how long, how high it is there], …]. */
   bank: (x, z, h, { along, half, y, gaps = [] }, seed) => {
@@ -33,3 +34,9 @@ export const ISLE_LAND = {
 };
 /** Whether a ring of `rings` still stands there, for whoever sets walls on it: the `n`-th ring, at the angle `a` (0 is east, to the south). */
 export const stillStands = (it, n, a, seed) => { const [, , , whole = 1, parts = 9] = it.rings[n]; return hash(Math.floor(((a / TURN + 1) % 1) * parts), n, seed) < whole; };
+/** Floors one stands on that are no land: `treads` of a description. Each { at, y } with `ring`: [from, to] metres from its middle and `part`: [from, to] of the round (0 north, clockwise), or `r`, or `half`: [half as wide, half as long] with `turn`, there `to` for one that slopes: how high its far end lies (`y`: the near one, against its turn). Gives how high the floor is there, or -Infinity. The land lies lower under them. */
+export const createTreads = (rows = []) => {
+  if (!rows.length) return () => -Infinity; const CELL = 16, cells = new Map(), reach = (one) => (one.ring ? one.ring[1] : one.r ?? Math.hypot(...one.half));
+  for (const one of rows) { const o = reach(one) + 1, [ax, az] = one.at, c = Math.cos(one.turn || 0), s = Math.sin(one.turn || 0), row = { ...one, c, s }; for (let i = Math.floor((ax - o) / CELL); i <= Math.floor((ax + o) / CELL); i += 1) for (let j = Math.floor((az - o) / CELL); j <= Math.floor((az + o) / CELL); j += 1) { const key = i * 65536 + j; if (one.ring) { const x = (i + 0.5) * CELL - ax, z = (j + 0.5) * CELL - az, l = Math.hypot(x, z); if (l > one.ring[1] + CELL || l < one.ring[0] - CELL) continue; } if (!cells.has(key)) cells.set(key, []); cells.get(key).push(row); } }
+  return (x, z) => { const list = cells.get(Math.floor(x / CELL) * 65536 + Math.floor(z / CELL)); let y = -Infinity; if (list) for (const one of list) { if (Math.max(one.y, one.to ?? one.y) <= y) continue; const dx = x - one.at[0], dz = z - one.at[1]; if (one.half) { const v = dz * one.c - dx * one.s; if (Math.abs(dx * one.c + dz * one.s) <= one.half[0] && Math.abs(v) <= one.half[1]) y = Math.max(y, one.to === undefined ? one.y : mix(one.y, one.to, 0.5 - v / one.half[1] / 2)); continue; } const l = Math.hypot(dx, dz); if (one.r !== undefined) { if (l <= one.r) y = one.y; continue; } if (l < one.ring[0] || l > one.ring[1]) continue; if (one.part) { const a = (Math.atan2(dx, -dz) + TURN * 2) % TURN, t = (a - one.part[0] + TURN * 4) % TURN; if (t > one.part[1] - one.part[0]) continue; } y = one.y; } return y; };
+};
