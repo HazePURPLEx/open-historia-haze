@@ -148,5 +148,5 @@ export const treeShapes = () => ({
 /** All of it, for a kit of shapes (kit.js). The names of what stood there before (`twinlamp`, `barrel`, `agave0`) are kept, so that a place changes without being laid out anew. */
 export const lightShapes = () => ({
   ...treeShapes(),
-  longtable: [table, SMALL, true, [wall(-1.1, -1.7, 1.1, 1.7)]], barrel: [jar, SMALL, true, 0.4], twinlamp: [floatlamp, far(40, 140, 700), true, 0.25], rayfoot: [rayfoot, SMALL, true, 0.6], ray: [ray, WAY, false, 0], telering: streetShapes().telering,
+  longtable: [table, SMALL, true, [wall(-1.1, -1.7, 1.1, 1.7)]], barrel: [jar, SMALL, true, 0.4], twinlamp: [floatlamp, far(40, 140, 700), true, 0], rayfoot: [rayfoot, SMALL, true, 0.6], ray: [ray, WAY, false, 0], telering: streetShapes().telering,
 });

@@ -68,6 +68,14 @@ Say what stands on the ground in `ISLE_FEET` for a new shape: the map draws it f
 
 For later in Auralis: sails of thin cloth with seams; darker wood, shade, nets, washing, a stall by day; fuller water plants; the hall is bare round its globe.
 
+## What makes a place the Liss' own (made/kitLissLight.js)
+
+- `lightShapes()`: their trees (`veiltree`, `stairtree`, `dishtree`, two kinds each), `agave` as a plant of the sea floor, a lamp that floats under the old name `twinlamp` (nothing solid), `ray` and `rayfoot`, `telering`.
+- `lit(kit)`: thin lines of light in paths, landings, squares and boats, and landing stages of bone and pearl in place of the wooden ones, under the same names. In kit.js `seyara` and `velisse` show how a kit takes both.
+- A teleporter: a row in the doings with `kind: "beam"`, and a `telering` where it stands.
+- Stairs: keep each step under 0.27 metres (run times slope), or the guide line avoids them: Velisse's way to the top went round over the terraces and got caught.
+- Where a floor ends, the ground beside it must lie less than 0.3 metres lower, or more than 0.5: in between one gets down and not up again. Two terraces that open towards the hill get a path between them (`between`).
+
 ## A cave
 
 Land has one height at every spot, so a cave is a pit in the hill (`landHollow.js`) with a vault of rock over it and the hill's own top laid on that (`kitHollow.js`); both read the same measures. `lights: { byDay: true }` keeps lamps lit by day, `sky.glow` says how strong at that hour, `sea.calm: [x, z, r]` is water without surf. One can't leave the cave on foot: great stones close the ledge, because over the cave there is nothing to stand on. For later: the boat plain inside, the corals' lower edges, a sound for the place.
