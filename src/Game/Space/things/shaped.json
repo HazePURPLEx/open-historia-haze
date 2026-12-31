@@ -358,7 +358,7 @@
   "lunaras-shoe": {"held":{"grip":[-0.0104,-0.0375,0.002],"fist":[0.2,0.25,0.12],"lies":[0.35,-0.35,0]}},
   "magnet-soles": {"held":{"grip":[-0.0011,-0.034,-0.0052],"fist":[0.2,0.25,0.12],"lies":[0.35,-0.35,0]}},
   "map-tattoo": {"held":{"grip":[0.0022,-0.0362,0],"fist":[0.2,0.25,0.12],"lies":[0.35,-0.35,0]}},
-  "maps-exact": {"held":null},
+  "maps-exact": {"glow":{"color":"#ffffff","edge":"#b8d4f0","bright":2.6},"held":null},
   "marching-songs": {"held":null},
   "marrow-paste": {"glow":{"color":"#ffc27a","edge":"#ff3a08","bright":3},"held":{"grip":[0,-0.0377,0],"fist":[0.2,0.25,0.12],"lies":[0.35,-0.35,0]}},
   "mask-of-the-bargain": {"held":{"grip":[0.0001,-0.0233,0],"fist":[0.2,0.25,0.12],"lies":[0.35,-0.35,0]}},
