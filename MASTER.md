@@ -2,7 +2,7 @@
 
 **Read this first, whoever you are and whatever account you work on. Then read the page for your job, linked below.** It is short on purpose: what the game is now, what the owner has decided, who works on what, what isn't in the game yet, and what changed, newest on top.
 
-*Last checked against GitHub: 31 December 2026, 01:46. All times are London.*
+*Last checked against GitHub: 31 December 2026, 08:28. All times are London.*
 
 **Don't judge the state of the game by what is in `try/editor`.** The biggest new work, the new worlds with the Liss' city, is on branches of its own and has no pull request yet. See section 4.
 
@@ -49,6 +49,9 @@ The rules for all code are in [AGENTS.md](https://github.com/HazePURPLEx/open-hi
 - **In shops one buys straight from the display:** look at a thing, see its price, press one key.
 - **People keep their faces, hair and bodies.** Only the owner puts an outfit on somebody.
 - **The Ordin's Hosts have human faces.**
+- **The Liss' canal street at dusk is the standard** for how a city looks (31 December).
+- **The Liss are a people of light:** laser weapons, teleporters, and fleets round their home world. They get a settled star system with warp portals. How the portals and defences work in play is still open.
+- **Peoples who travel in space are to have colonies of their own** and be seen at work in their regions. How is still open.
 
 **Earth**
 - One lands by choosing a space port from a list. Nobody flies down over the ground, and big cities aren't drawn. London stays out.
@@ -59,7 +62,7 @@ The rules for all code are in [AGENTS.md](https://github.com/HazePURPLEx/open-hi
 | **The Fate worlds project** | Until it pauses: the Liss' city, the shared builder of all new worlds, its speed, and all joining (Alpha is a thread there). It is back on 6 January |
 | **The team leads on the owner's second account,** from Saturday 2 January | **All of that while Fate worlds pauses,** and one trial street each for the Hurn, the Ordin and the Ouranth. Both are below |
 | **Three outside agents (ChatGPT)** | [Three assignments](https://github.com/HazePURPLEx/open-historia-haze/tree/try/editor/docs/integration/worlds/assignments): a cheaper crowd, a review of the drawing, a hunt for bugs |
-| **The owner's third account** | **Planned, not begun:** weapons on foot, how they are held, aimed and fired. On a new branch `weapons/on-foot`, from the newest `claude/project-thread-qezx2r`. Shops, buildings, crowds, ships and the rest of the law are not part of it. The weapon in hand is in `made/law/gun.js` today, in the law's folder: whoever changes that file says so in section 5 first |
+| **The owner's third account** | Weapons on foot, how they are held, aimed and fired. Begun, on `weapons/on-foot`; not joined into the city yet. Shops, buildings, crowds, ships and the rest of the law are not part of it. The weapon in hand is in `made/law/gun.js` today, in the law's folder: whoever changes that file says so in section 5 first |
 | **Other Claudes on accounts of their own** | Heads, hair and movement for the Editor: [BOARD.md](BOARD.md), section 2 |
 
 ### For the team leads: taking over from Saturday to 6 January
@@ -76,13 +79,12 @@ The owner's decision: the second account carries on while the Fate worlds projec
 
 | Order | Work | Branch | Guide |
 |---|---|---|---|
-| 1 | Finish the Liss' city: floating feet, railings, ends of footways | `claude/project-thread-7gh6fi` | `made-worlds-next.md` ("First: what was found while walking the city") |
-| 2 | Its speed, before any new effect | the same, and `astra/crowd-speed` once checked | `made-worlds-next.md` ("Next, in this order") |
-| 3 | Shopfronts, restaurant and club inside | `claude/project-thread-mfzfm4` | `liss-insides.md` ("Next, in this order") |
-| 3 | The newest law onto the playable page | `claude/project-thread-o6qh1j` into `claude/project-thread-qezx2r` | `city-law.md` and `city-life.md` ("NEXT" in both) |
-| 4 | All of it inside the real game, in a private build: nothing is joined before the owner's yes | `claude/project-thread-sd66se` | `moon-in-the-game.md` ("NEXT") |
+| 1 | The Liss' city: its speed, once the owner has measured it on the real graphics card. That number decides what comes next | `claude/project-thread-7gh6fi` | `made-worlds-next.md` ("Next, in this order") |
+| 2 | What is still plain or wrong there: the garden of pools, the house of the seven, a few spots where one gets stuck | `claude/project-thread-mfzfm4` and `claude/project-thread-qezx2r` | `liss-insides.md` ("Next, in this order") and `city-life.md` ("NEXT") |
+| 3 | The rest of the Liss' world: islands, boats, ring, star system. What to do there waits for the owner | see section 4 | see section 4 |
+| 4 | All of it inside the real game, in a private build: nothing is joined before the owner's yes | `claude/project-thread-sd66se`. It holds the city of 04:00; the newest city, the islands, the ring and the star system still have to be taken in | `moon-in-the-game.md` ("NEXT") |
 | Beside 1 to 4 | The three trial streets | new, see below | below |
-| Resting | Crowds, ships, empty planets, the rover | `ih0guh`, `6gocqz`, `g08fmv`, `3cnyvr` | `crowd-next.md`, `liss-ships.md`, `empty-planets.md`, `driving.md` ("Next" or "Open" in each) |
+| Resting | Crowds, ships, empty planets, the rover | `ih0guh`, `6gocqz` (both joined into the city), `g08fmv`, `3cnyvr` | `crowd-next.md`, `liss-ships.md`, `empty-planets.md`, `driving.md` ("Next" or "Open" in each) |
 | Always | Joining and sending versions of the present game. Next is 0.0.64, and nothing is being put together now | `try/editor` | [ALPHA.md](ALPHA.md), section 11 |
 
 The streets can be built at the same time, as they need only files of their own.
@@ -95,29 +97,39 @@ A piece of street of 50 to 100 metres for each people. The owner judges how it l
 1. **Read:** [WORLDS.md](WORLDS.md) from top to bottom, then [the three capitals together](https://github.com/HazePURPLEx/open-historia-haze/blob/try/editor/docs/design/races/cities/three-capitals.md), then your people's page: [Hurn](https://github.com/HazePURPLEx/open-historia-haze/blob/try/editor/docs/design/races/cities/hurn.md), [Ordin](https://github.com/HazePURPLEx/open-historia-haze/blob/try/editor/docs/design/races/cities/ordin.md) or [Ouranth](https://github.com/HazePURPLEx/open-historia-haze/blob/try/editor/docs/design/races/cities/ouranth.md). Speed: [graphics advice](https://github.com/HazePURPLEx/open-historia-haze/blob/try/editor/docs/integration/worlds/graphics-advice.md).
 2. **The target pictures are settled:** Hurn 4, Ordin 3 and 1, Ouranth 2 and 3. The owner left the choice to us on 31 December, so don't wait for an answer, even where a people's page still says "not confirmed". **Order:** the Hurn first, then the Ordin, then the Ouranth, or all three at once if there are enough hands. Rules, prices and words for the AI on those pages are still the owner's to settle: a trial street needs none of them.
 3. **Start from the newest `claude/project-thread-qezx2r`,** not from `try/editor`: the builder, crowd, shops and law are only there. One branch per people.
-4. **Add files for your people only.** The shared builder is being made faster at the same time, so don't change it. If you need something from it, write it in section 5. Leave `made/crowd/` alone until the outside agent's work on it has been checked.
+4. **Add files for your people only.** The shared builder is being made faster at the same time, so don't change it. If you need something from it, write it in section 5.
 5. **Fetch that branch again before each new step,** as the speed work will arrive there.
 
 ## 4. Not in the game yet
-**The new worlds.** They run on trial pages and in private builds only. [WORLDS.md](WORLDS.md) has each branch, what is done, what is next, and how to build and see it. Branch names are `claude/project-thread-…`.
+**The new worlds.** They run on trial pages and in private builds only. [WORLDS.md](WORLDS.md) has how to build and see them, who owns which files, and the lessons. Its table is of 01:45, before the night's work: where it differs, this one holds. Branch names are `claude/project-thread-…` unless written in full; the guides are in `docs/integration/worlds/` on the branch.
+
+**None of it is in the players' game. The work of the night to 31 December has not been measured on a real graphics card yet.**
 
 | Piece | Branch | Where it stands |
 |---|---|---|
-| The Liss' city and the shared builder | `7gh6fi` | One can walk all of it, by day and night. Next: floating feet and missing railings, then speed |
-| What one can do there | `qezx2r` | Shops, restaurant, club, market, jobs, trains, teleporters, map. **The best branch to see the city on** |
-| Walking people | `ih0guh` | Done for the Liss. Other peoples need crowds of their own |
-| Shops and rooms inside | `mfzfm4` | Food, clothes and weapon shop done. Next: the older shopfronts, then restaurant and club |
-| Crimes, guards, prison | `o6qh1j` | Works. A way to escape from prison is wanted, not designed yet |
-| Ships over the city | `6gocqz` | Done and joined into the city. The ships under water are still the old ones |
+| **The city of the Liss,** all of it joined | `qezx2r` | A trial, no pull request. Clothes, golden lamps, shell shops, restaurant, club, market hall, three homes to buy, law, animals, trains, 750 people. **The best branch to see the city on.** The new port is finished on `mfzfm4` and is joined next. Prices and rules of the homes wait for the owner. Guide: `city-life.md` |
+| The shared builder of all new worlds | `7gh6fi` | The whole city is drawn in one go, with far fewer pieces than before. Guide: `made-worlds-next.md` |
+| **The planet of the Liss** | `0bim5m` | A trial, no pull request. Eleven islands besides the capital, five of them towns with people, with trees and animals of their own. What there is to do and earn is only proposed. Guide: `liss-planet.md` |
+| **Boats of the Liss** | `7aoq9a` | A trial, no pull request. One drives a boat in the city or at any of the eleven islands, and sails across the sea. Guide: `liss-boats.md` |
+| **The ring round their world** | `vqimf0` | A trial, no pull request. Solid, with gates, docks and sleeping cannons. How the defences behave is a proposal. Guide: `liss-ring.md` |
+| **Their settled star system** | `sttnyp` | A trial, no pull request. A warp portal, works on their other worlds, and Ismere, a town under glass on the ice, to walk through. Who may pass a portal, and what happens in a war, waits for the owner. Guide: `liss-system.md` |
+| **New colonies on foot** | `f1265l` | A plan with three ways to go and a small trial of one. **Waits for the owner's choice;** today's colonies stay as they are until then. Guide: `new-colonies.md` |
 | Moons and empty planets | `g08fmv` | All 27 kinds done, look approved. Next: the one-of-a-kind worlds |
 | Jumping and a rover | `3cnyvr` | Works on a trial page |
-| All of it inside the real game | `sd66se` | The Moon, three planets and the Liss' city work in a private build |
+| All of it inside the real game | `sd66se` | The Moon, three planets and the Liss' city work in a private build. A separate Windows app to try it is made, never started on Windows |
+| Weapons on foot | `weapons/on-foot` | Being built by the owner's third account |
+| 720 things of twelve peoples | `items/loot-and-artifacts` | Artifacts, loot and goods in 3D. Nothing sells or drops them yet |
 | Capitals of the Hurn, Ordin and Ouranth | `try/editor` | Target pictures and designs only. **Nothing is built** |
 | A battle against a swarm of bugs, on foot | `ha72os` | A trial the owner liked. Its place in the game is open: don't build on it |
 
-**Outside agents' results that nobody has checked yet.** Prove each claim before you act on it: `astra/crowd-speed` (code, still moving), [bugs in the Liss' city](https://github.com/HazePURPLEx/open-historia-haze/blob/astra/bug-hunt/docs/integration/worlds/findings/bug-hunt.md), [review of the drawing](https://github.com/HazePURPLEx/open-historia-haze/blob/astra/engine-review/docs/integration/worlds/findings/engine-review.md).
+**Outside agents' results:** the cheaper crowd (`astra/crowd-speed`) was checked and is in the city. Ten bugs from the [bug hunt](https://github.com/HazePURPLEx/open-historia-haze/blob/astra/bug-hunt/docs/integration/worlds/findings/bug-hunt.md) are mended there. What came of the [review of the drawing](https://github.com/HazePURPLEx/open-historia-haze/blob/astra/engine-review/docs/integration/worlds/findings/engine-review.md) stands in `made-worlds-next.md` on `7gh6fi`.
 
-**For the present game, waiting for the owner:** [children take after both parents](https://github.com/HazePURPLEx/open-historia-haze/pull/328), [a clearer start](https://github.com/HazePURPLEx/open-historia-haze/pull/330), [report 367](https://github.com/HazePURPLEx/open-historia-haze/issues/367) (a weekly plan loses its time; mending it changes a line the AI reads), and the version for all players.
+**For the present game, waiting for the owner's look (drafts, don't join them):**
+- [Gold signs for capitals and colonies on the map of space](https://github.com/HazePURPLEx/open-historia-haze/pull/401) (401).
+- [Ships that travel about nine peoples' home worlds](https://github.com/HazePURPLEx/open-historia-haze/pull/402) (402).
+- [Laser weapons for the warships of the Liss](https://github.com/HazePURPLEx/open-historia-haze/pull/403), as strong as before (403).
+
+**Also waiting for the owner:** [children take after both parents](https://github.com/HazePURPLEx/open-historia-haze/pull/328), [a clearer start](https://github.com/HazePURPLEx/open-historia-haze/pull/330), [report 367](https://github.com/HazePURPLEx/open-historia-haze/issues/367) (a weekly plan loses its time; mending it changes a line the AI reads), and the version for all players.
 
 ## 5. Notes between teams
 Newest on top: date, from whom, to whom, what you need, in at most three lines. Take your note out once it is settled. A note here is never the owner's yes.
@@ -130,6 +142,15 @@ Newest on top: date, from whom, to whom, what you need, in at most three lines. 
 
 ## 6. What changed
 **31 December**
+- The night's work, 02:20 to 08:28. All of it is on trial or in drafts, nothing in the players' game:
+  - The city of the Liss: clothes, lamps, shell shops, restaurant, club, market hall, three homes to buy, law and animals are joined, and it is drawn with far fewer pieces. `qezx2r`. The new port is finished on `mfzfm4`.
+  - The planet of the Liss: eleven islands, five towns with people, own trees and animals. `0bim5m`.
+  - Boats of the Liss: drive one in the city or from any of the eleven islands across the sea. `7aoq9a`.
+  - The ring round their world: solid, with sleeping cannons. `vqimf0`.
+  - Their star system: a warp portal, and Ismere, a town under glass. `sttnyp`.
+  - Laser weapons of their warships: draft 403. Gold signs on the map of space: draft 401. Ship traffic at nine home worlds: draft 402. All three wait for the owner's look.
+  - New colonies on foot: a plan and a small trial. `f1265l`, waits for the owner's choice.
+  - Weapons on foot are begun. `weapons/on-foot`.
 - 05:48 · Things of all twelve peoples: 720 on the list and in 3D (60 each: artifacts, loot, trade goods, explorer's things), 128 MB. Not in the game, never seen on a real graphics card; the owner has only seen the first three. What shops, worlds, law and markets will be asked for: `docs/integration/items/things.md`, on `items/loot-and-artifacts`.
 - 02:41 · Things of the Liss: a list of 60 (artifacts, loot, trade goods, explorer's things) and three of them in 3D. Not in the game; waits for the owner's yes. What shops, worlds, law and markets will be asked for: `docs/integration/items/things.md`, on `items/loot-and-artifacts`.
 - 01:46 · Weapons on foot are planned for the owner's third account: section 3. Not begun.
