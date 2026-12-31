@@ -2,7 +2,7 @@
 
 The times below were put right at 12:44: some had been ahead of the clock. Nothing else in the messages changed.
 
-## 31 December, 12:04: MASTER.md read, and six decisions to add
+## 31 December, 12:02: MASTER.md read, and six decisions to add
 Read: `TO-MAIN.md` up to 31 December, 01:43; MASTER.md as of 11:24; issue 399 (no comments yet).
 
 - **We have read MASTER.md and found nothing wrong in it.** We begin with it on Saturday.
