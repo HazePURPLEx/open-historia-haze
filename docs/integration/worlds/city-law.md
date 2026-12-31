@@ -74,3 +74,4 @@ Another people's law and guards, in this order:
 - Whoever can't crouch (`upright`) runs. Whoever stands in the open while shots fall tries to run again every few seconds; else hands up or wary. Whoever comes along later hears of it too. When he comes nearer than the shots they fled from, they flee from him.
 - Whole models near him cost about 0.38 million triangles each. The dead are light doubles, only one of them right at his feet is whole (`near.js`, `LIES`).
 - A place where he is let go or has to stand must not lie in a bed of plants: `doings.test.js` checks it.
+- Shots and eyes go by what is drawn (`made/shots.js`, `made.shots().first(from, to)`): `stops.js` is for feet, most of its walls are only 1.2 m high for whoever asks with a height, and points 1 m apart step over thin ones. Never ask `solid().clear` about a shot. Leaves, water and light stop nothing, glass does. Trains and ships that go by don't stop a shot. About 0.07 ms each without a graphics card.
