@@ -50,7 +50,7 @@ export function RegionCard({ world, player, when, said, at, go, onTree, onFactio
         <Line says="From the Sun">{home ? "Around it" : lightYears(region.fromSun)}</Line>
         <Line says="Worlds worth living on">{`About ${manySaid(REGION_WORLDS)}`}</Line>
       </>}
-      {waits && <p>Your first region begins by itself, for nothing, where you settled another star first. It needs {waits.says}: you have {waits.has}.</p>}
+      {waits && !shut && <p>Your first region begins by itself, for nothing, where you settled another star first. It needs {waits.says}: you have {waits.has}.</p>}
       {shut ? <p>{shut}</p> : !own && (can ? <><button type="button" className="oh-space-go" disabled={said.busy || Boolean(tried.problem)} onClick={() => act((was) => withDoor(was, player, n, when))}>{settled ? "Fill it from your colony" : "Open a door here"}, {creditSaid(doorPrice(world, n, date))}</button><p className="oh-space-under">{tried.problem || (settled ? "People go out from there the same day. It costs half of what a door does." : "People go through the same day, and it begins to fill.")} The next region costs more.</p></>
         : !begun ? null
         : <><p>Send an Ark to one of its stars, and you can fill the region from your colony there, for {creditSaid(doorPrice(world, n, date) * GALAXY_DIALS.fromColony)}. The Far Door would open the way in a day.</p><button type="button" className="oh-win-quiet" onClick={() => onTree("The Far Door")}>See what The Far Door takes</button></>)}
