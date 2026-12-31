@@ -27,6 +27,8 @@ export const OF_FOOT = Object.freeze(["dome", "shot"]);
 export const OF_CREW = Object.freeze(["crew"]);
 // Battles in space, and pirates on their way (battles.js, bands.js): the same.
 export const OF_BATTLES = Object.freeze(["battle"]);
+// What he did against the law in a city, and prison (crimes.js, prison.js): the same. While he is held the AI is told in the words of prisonTold.js, and only those.
+export const OF_CRIMES = Object.freeze(["crime"]);
 // [{ on, what, id, place, stage, says, size }] after `from` and by `to`: `says` one sentence without its full stop.
 export const bigFirst = (world, { from = "", to = "" } = {}) => (hasSpace(world) ? [
   ...happened(world, from, to).filter((row) => row.what !== "back").map((row) => ({ on: row.date, what: row.what, id: row.id, place: row.place, says: saidOf(row), size: CRAFT[row.what] + PLACES[row.place].hard / 100, craft: row.kind })),

@@ -11,6 +11,8 @@ import { withKnown } from "./others.js";
 import { guardsOn, longSaid, prisonRules, withArmsBack, withEscape, withTried, withYearsServed } from "./prison.js";
 import { pricesOn, withPricePaid } from "./wanted.js";
 import { ageOf } from "./record.js";
+import { sheetOf } from "./galaxyAdvisor.js";
+import { bigFirst } from "./whatHappened.js";
 
 const ME = "Somebody", DAY = "2190-03-04", GUN = { id: "id-g", name: "A rifle", arm: "rifle", wearing: true, place: "back" }, COAT = { id: "id-c", name: "A coat" };
 const world = (more = {}) => withKnown({ person: { home: "United Kingdom", stats: [{ key: "fortune", label: "Fortune", kind: "currency", decimals: 2, minimum: 0 }], values: { fortune: 5 } }, character: { settings: { fortuneStat: "fortune" }, name: ME, possessions: [GUN, COAT] }, circle: { people: [] }, hisSpace: { age: { credits: 1e6 } }, ...more }, "liss", "met", "2190-01-01");
@@ -39,3 +41,12 @@ test("a crime he gets away with makes a price that stays higher, and it still st
 test("the way he tried by has twice the guards for 30 days", () => { const now = withTried(caught(world()).world, "quiet", { date: DAY }); assert.equal(guardsOn(now, "quiet", DAY), 2); assert.equal(guardsOn(now, "force", DAY), 1); assert.equal(guardsOn(now, "quiet", addGameDays(DAY, 30)), 1); });
 test("his years over he is free, with his things and no price", () => { const now = caught(world()).world, end = heldOn(now, DAY).till; assert.equal(withYearsServed(now, "liss", { date: DAY }).free, false); const got = withYearsServed(now, "liss", { date: end }); assert.ok(got.free); assert.deepEqual(got.world.character.possessions, [COAT, GUN]); assert.equal(pricesOn(got.world, end).length, 0); assert.equal(cantLeave(got.world, end), ""); });
 test("how long, in words; and the numbers of the place", () => { assert.equal(longSaid(9131), "25 years"); assert.equal(longSaid(90), "3 months"); assert.equal(longSaid(1), "1 day"); assert.deepEqual(prisonRules(world()), { sees: 22, hears: 7, every: 120, away: 26, guards: 3 }); });
+test("his own log has every crime, and the galaxy Advisor's AI is sent none of them", () => {
+  const sentenced = caught(world(), { killed: 2 }).world, hurt = caught(world(), { step: 2, killed: 0 }).world, away = withCrime(world(), ME, "liss", { step: 3, ended: "away", killed: 1 }, { date: DAY }).world;
+  const out = withEscape(sentenced, {}, { date: DAY }).world, back = withCrime(out, ME, "liss", { ended: "caught" }, { date: DAY }).world, served = withYearsServed(sentenced, "liss", { date: addGameDays(DAY, 18263) }).world;
+  for (const [now, date] of [[sentenced, DAY], [hurt, DAY], [away, DAY], [out, DAY], [back, DAY], [served, addGameDays(DAY, 18263)]]) {
+    const own = bigFirst(now, { to: date }).filter(({ what }) => what === "crime"), sent = sheetOf(now, ME, date); assert.ok(own.length); assert.ok(sent.includes("[The game's count"));
+    for (const { says } of own) for (const one of says.split(". ")) assert.ok(!sent.includes(one), one);
+    assert.doesNotMatch(sent, /\b(killed|prison|caught|got away|hurt somebody)\b/i);
+  }
+});
