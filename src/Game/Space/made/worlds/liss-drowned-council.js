@@ -34,9 +34,12 @@ for (let k = 0; k < 9; k += 1) for (const s of [-1, 1]) { const z = 92 + k * 8.2
 for (let k = 0; k < 15; k += 1) { const a = 0.35 + k * 0.392, h = hash(k, 7, SEED); if (Math.abs(a - Math.PI) < 0.3) continue; put(h < 0.3 ? "pillar1" : h < 0.52 ? "pillar0" : h < 0.7 ? "pier1" : h < 0.85 ? "pier3" : "fallen0", on(116 + 8 * h, a), h * 7, { y: h > 0.85 ? -2.2 : 0 }); }
 for (let k = 0; k < 12; k += 1) { const a = 0.9 + k * 0.51, h = hash(k, 8, SEED); put(`fallen${k % 2}`, on(34 + 6 * h, a), h * 9, { y: -1.9 }); put(`rubble${k % 2}`, on(64 + 9 * h, a + 0.2), h * 9, { y: -2.1, size: 1.5 }); }
 
+// Where one comes down, and is taken up again: a white floor of today on the sand, with two lamps.
+export const LANDING = [1, 186]; put("pad", LANDING, 0, { y: undefined, size: 2.6 }); for (const s of [-1, 1]) put("lamppost", [LANDING[0] + s * 3.6, LANDING[1] - 1], s < 0 ? 0 : Math.PI, { y: undefined });
+
 export default {
   ...home, name: "The Drowned Council", seed: SEED, base: -7, kit: "ruins", towns: null, finds, treads,
-  start: { x: 1.5, z: 186, turn: 0 },
+  start: { x: 1, z: 182.4, turn: 0 },
   sea: { at: 0, colour: "#1f9aa0", drink: [0.20, 0.034, 0.026], foam: "#ffffff" },
   sky: { ...home.sky, light: { colour: "#ffe2b8", strong: 5.0, from: [31, 236] }, suns: [{ from: [32, 238], colour: "#8fc4ff", wide: 0.034 }, { from: [28, 230], colour: "#a6ffc4", wide: 0.026 }] },
   land: [

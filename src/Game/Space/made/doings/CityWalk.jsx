@@ -19,7 +19,7 @@ import { JobBoard } from "../../JobBoard.jsx";
 import { Trade } from "../../stations/Trade.jsx";
 import { createCityWalk } from "./cityWalk.js";
 import { drawSign, KINDS } from "./kinds.js";
-import { paintCity } from "./map.js";
+import { paintPlace } from "./mapIsle.js";
 import { hoursSaid } from "./places.js";
 import "./cityWalk.css";
 
@@ -70,11 +70,11 @@ function Menu({ one, world, player, when, said, station, crew = false }) {
 function Beams({ walk, one, onGo }) { return <div className="oh-city-rows" role="list">{walk.places.nearest("beam", walk.me.x, walk.me.z).filter((row) => row.one.id !== one.id).sort((a, b) => a.one.n - b.one.n).map(({ one: to, far: off }) => <button type="button" key={to.id} onClick={() => onGo(to)}><Sign kind="beam" size={26} /><b>{to.name}</b><span>{far(off)}</span></button>)}</div>; }
 
 /** The large map: the list of places, and the city itself to pick them on. */
-function CityMap({ walk, hour, onPick, onClose }) {
+function CityMap({ walk, city, hour, onPick, onClose }) {
   const canvas = useRef(null), box = useRef(null), [at, setAt] = useState([]), [on, setOn] = useState(walk.chosen?.id || ""), rows = walk.places.all, picked = rows.find(({ id }) => id === on);
   useEffect(() => { let frame = 0, last = 0; const turn = (now) => { frame = requestAnimationFrame(turn); if (now - last < 90) return; const wide = box.current?.clientWidth, high = box.current?.clientHeight; if (!wide) return; const first = !last; last = now; const got = walk.large(canvas.current, { wide, high, dpr: Math.min(2, window.devicePixelRatio || 1), chosen: on || undefined }); if (got && (first || canvas.current.dataset.w !== `${wide},${high}`)) { canvas.current.dataset.w = `${wide},${high}`; setAt(rows.map((one) => [one.id, ...got.at(one)])); } }; frame = requestAnimationFrame(turn); return () => cancelAnimationFrame(frame); }, [walk, rows, on]);
   const groups = [["What to do", ["arms", "food", "grocer", "clothes", "club", "market", "jobs", "port"]], ["To see", ["sight"]], ["Trains", ["train"]], ["Teleporters", ["beam"]]];
-  return <section className="oh-win oh-space oh-city-map" role="dialog" aria-modal="true" aria-label="City map"><div className="oh-city-list"><header><h2>City map</h2><button type="button" className="oh-win-quiet" onClick={onClose}>Walk on <kbd>Esc</kbd></button></header>
+  return <section className="oh-win oh-space oh-city-map" role="dialog" aria-modal="true" aria-label="City map"><div className="oh-city-list"><header><h2>{city.say.city ? "City map" : "Map"}</h2><button type="button" className="oh-win-quiet" onClick={onClose}>Walk on <kbd>Esc</kbd></button></header>
     {groups.map(([word, kinds]) => <React.Fragment key={word}><small>{word}</small>{rows.filter(({ kind }) => kinds.includes(kind)).map((one) => <button type="button" key={one.id} className="oh-city-pick" aria-pressed={one.id === on} onClick={() => setOn(one.id)}><Sign kind={one.kind} size={26} /><b>{one.name}</b>{one.open && <span data-shut={!walk.isOpen(one) || undefined}>{hoursSaid(one, hour)}</span>}</button>)}</React.Fragment>)}</div>
     <div className="oh-city-plan" ref={box}><canvas ref={canvas} style={{ width: "100%", height: "100%" }} />{at.map(([id, x, y]) => { const one = walk.places.by(id); return <button type="button" key={id} className="oh-city-spot" style={{ left: x, top: y }} aria-label={one.name} title={one.name} aria-pressed={id === on} onClick={() => setOn(id)} />; })}
       {picked && <article className="oh-city-about"><h3>{picked.name}</h3><p>{picked.says}</p>{picked.open && <p>{hoursSaid(picked, hour)}</p>}{walk.chosen?.id === on ? <button type="button" className="oh-space-go" onClick={() => onPick("")}>Stop showing the way</button> : <button type="button" className="oh-space-go" onClick={() => onPick(on)}>Show me the way</button>}</article>}</div></section>;
@@ -83,8 +83,8 @@ function CityMap({ walk, hour, onPick, onClose }) {
 const DOES = { city: "Building the city", rooms: "Opening the shops", people: "The people come out into the streets", ways: "Drawing the map", card: "Getting every picture ready", "": "Ready" };
 /** While the city is made: its own map, lit from where he will stand as far as the work has come. */
 function Making({ city, part, does }) {
-  const dim = useRef(null), lit = useRef(null), { start = city.door } = city, [x0, x1, z0, z1] = city.part || city.box, long = z1 - z0, deep = x1 - x0; useEffect(() => { const { canvas: from, dots } = paintCity({ city: { ...city.say.city, pools: city.pools }, houses: city.houses, box: city.box, dots: 2, look: city.look }); for (const { current: to } of [dim, lit]) { to.width = long * 2; to.height = deep * 2; const c = to.getContext("2d"); c.scale(2, 2); /* (Laid on its side: the street runs from left to right.) */ c.translate(z1, -x0); c.rotate(Math.PI / 2); c.drawImage(from, city.box[0], city.box[2], from.width / dots, from.height / dots); } }, [city, long, deep, x0, z1]);
-  return <div className="oh-city-making" role="progressbar" aria-label="The city is being made" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(part * 100)}><div className="oh-city-making-plan" style={{ aspectRatio: `${long} / ${deep}`, "--wide": `${Math.ceil((100 * long) / deep)}vh` }}><canvas ref={dim} /><canvas ref={lit} style={{ clipPath: `circle(${(4 + part * 104).toFixed(1)}% at ${(((z1 - start[1]) / long) * 100).toFixed(1)}% ${(((start[0] - x0) / deep) * 100).toFixed(1)}%)` }} /></div><p><b>{DOES[does]}</b><span>{Math.round(part * 100)} %</span></p><i style={{ transform: `scaleX(${part})` }} /></div>;
+  const dim = useRef(null), lit = useRef(null), { start = city.door } = city, [x0, x1, z0, z1] = city.part || city.box, long = z1 - z0, deep = x1 - x0; useEffect(() => { const { canvas: from, dots } = paintPlace(city); for (const { current: to } of [dim, lit]) { to.width = long * 2; to.height = deep * 2; const c = to.getContext("2d"); c.scale(2, 2); /* (Laid on its side: the street runs from left to right.) */ c.translate(z1, -x0); c.rotate(Math.PI / 2); c.drawImage(from, city.box[0], city.box[2], from.width / dots, from.height / dots); } }, [city, long, deep, x0, z1]);
+  return <div className="oh-city-making" role="progressbar" aria-label="The city is being made" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(part * 100)}><div className="oh-city-making-plan" style={{ aspectRatio: `${long} / ${deep}`, "--wide": `${Math.ceil((100 * long) / deep)}vh` }}><canvas ref={dim} /><canvas ref={lit} style={{ clipPath: `circle(${(4 + part * 104).toFixed(1)}% at ${(((z1 - start[1]) / long) * 100).toFixed(1)}% ${(((start[0] - x0) / deep) * 100).toFixed(1)}%)` }} /></div><p><b>{does === "city" && !city.say.city ? "Making the island" : DOES[does]}</b><span>{Math.round(part * 100)} %</span></p><i style={{ transform: `scaleX(${part})` }} /></div>;
 }
 
 /** `city`: as doings/liss/city.js has it; `options`: more for createCityWalk (hour, clock, start, worker, skins, base, folk, crowd, many); `world`, `player`, `when`, `said`: as at every counter; `station`: whose market and board it has; `onUp()`: back up to the station; `mode`: "in" while he plays, else his menus or the map of space lie over it and all of it stands still (seat/seat.js); `clock()`: what hour the game has now; `onBusy(yes)`: he is at a counter, reads the map or his things; `children`: more on the screen while he walks; `still`: he plays without the mouse held (for tests). */
@@ -143,12 +143,12 @@ export default function CityWalk({ city, options, world, player, when, said, sta
     <canvas ref={canvas} />{stage === "wait" && <Making city={city} {...making} />}{children}{stage === "none" && <p className="oh-walk-word">The city could not be opened.</p>}
     {stage === "walk" && !map && <div className="oh-city-over" data-open={open ? "" : undefined}>
       <div className="oh-city-money"><b>{creditsWhole(money)}</b><span>{`${String(Math.floor(hour)).padStart(2, "0")}:${String(Math.floor((hour % 1) * 60)).padStart(2, "0")}`}</span></div>
-      <p className="oh-city-keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk <kbd>Shift</kbd> run <kbd>C</kbd> city map{city.law && <> <kbd>I</kbd> your equipment</>}</p>
+      <p className="oh-city-keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk <kbd>Shift</kbd> run <kbd>C</kbd> {city.say.city ? "city map" : "map"}{city.law && <> <kbd>I</kbd> your equipment</>}</p>
       {city.law && !open && <LawScreen {...{ on, now: law, arms, hand, plays }} />}
       {where && <p className="oh-city-where" key={where} data-no-translate="">{where}</p>}
       {ware && !open && plays && <Ware {...{ ware, world, player, when, said, done, box: card, holds: Boolean(city.law) }} />}
       {hint && !open && !ware && <p className="oh-city-hint" role="status" data-train={near?.one?.kind === "train" || undefined}>{near?.one?.kind === "train" && <Sign kind="train" size={34} />}{hint[0] && <><kbd>E</kbd> <b>{hint[0]}</b></>}<span>{hint[1]}</span></p>}
-      <div className="oh-city-corner"><button type="button" aria-label="Open the city map" onClick={() => setMap(true)}><canvas ref={small} /></button>{status.chosen && <p><b data-no-translate="">{status.chosen}</b>{status.left > 0 && <span>{far(status.left)}</span>}</p>}</div>
+      <div className="oh-city-corner"><button type="button" aria-label={city.say.city ? "Open the city map" : "Open the map"} onClick={() => setMap(true)}><canvas ref={small} /></button>{status.chosen && <p><b data-no-translate="">{status.chosen}</b>{status.left > 0 && <span>{far(status.left)}</span>}</p>}</div>
     </div>}
     {one?.kind === "arms" && <Panel title={one.name} keeper={keeper} line={keeper.says[line % keeper.says.length]} onClose={shut}><Arms one={one} {...shared} onShow={show} onHold={city.law ? hold : null} /></Panel>}
     {one?.kind === "food" && <Panel title={one.name} keeper={keeper} line={keeper.says[line % keeper.says.length]} onClose={shut}><Menu one={one} {...shared} /></Panel>}
@@ -160,7 +160,7 @@ export default function CityWalk({ city, options, world, player, when, said, sta
     {one?.kind === "beam" && <Panel title="Where to?" onClose={shut}><Beams walk={walk} one={one} onGo={go} /></Panel>}
     {things && <ThingsOver onClose={() => setThings(false)} shuts="I" error={said.error || ""} sheet={normalizeCharacter(world?.character)} schedule={world?.schedule || null} date={when.date} locked={false} busy={Boolean(said.busy)} write={(change) => said.write((was) => ({ world: withOwnChange(was, change) }))} writeWorld={(change) => said.write((was) => ({ world: change(was) }))} />}
     {ended && <LawEnd {...ended} onClose={goesOn} />}
-    {map && walk && <CityMap walk={walk} hour={hour} onClose={shut} onPick={(id) => { walk.choose(id); void shut(); }} />}
+    {map && walk && <CityMap city={city} walk={walk} hour={hour} onClose={shut} onPick={(id) => { walk.choose(id); void shut(); }} />}
     <div className="oh-city-dark" data-on={dark || undefined} /><canvas ref={light} width="960" height="540" className="oh-city-light" hidden={!busy} />
   </section>;
 }
