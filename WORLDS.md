@@ -2,11 +2,11 @@
 
 # The new worlds: who has what, and how to go on
 
-**For any Claude that takes over a piece of it, on whatever account.** State of 31 December 2026, 01:45 London time; the first chapter is of 23:50 that day and is the newest. Alpha keeps this page true whenever a stage is finished; what moves faster stands in each branch's own note, named in the table. The present game (`try/editor`, sent versions, open pull requests) is in [ALPHA.md](ALPHA.md), section 11.
+**For any Claude that takes over a piece of it, on whatever account.** State of 31 December 2026, 01:45 London time; the first chapter is of 23:44 that day and is the newest. Alpha keeps this page true whenever a stage is finished; what moves faster stands in each branch's own note, named in the table. The present game (`try/editor`, sent versions, open pull requests) is in [ALPHA.md](ALPHA.md), section 11.
 
 ## Found while playing trial app 3, 31 December
 
-State of 31 December 2026, 23:50. The owner played the third trial app that evening on a PC with an RTX 3070: the game with the Liss' city in it, branch `sd66se`. Here is everything that came out of it, for whoever goes on. Short branch names stand for `claude/project-thread-…`; guides lie on the branch named, in `docs/integration/worlds/` unless another folder is given.
+State of 31 December 2026, 23:44. The owner played the third trial app that evening on a PC with an RTX 3070: the game with the Liss' city in it, branch `sd66se`. Here is everything that came out of it, for whoever goes on. Short branch names stand for `claude/project-thread-…`; guides lie on the branch named, in `docs/integration/worlds/` unless another folder is given.
 
 **Being mended**
 
