@@ -128,7 +128,7 @@ export const PEOPLES = Object.freeze({
   }),
   // One brood: they pour out of the hive and about the way in swarms, and what is large among them carries pieces of broken moons home.
   thrum: Object.freeze({
-    quay: "thrum-hive", lamp: [1, 0.16, 0.05], light: [1, 0.3, 0.12], fill: 0.45, flies: each([
+    quay: "thrum-hive", lamp: [1, 0.16, 0.05], light: [1, 0.3, 0.12], fill: 0.75, flies: each([
       { does: "call", ship: "thrum-mule", berth: 2, many: 2, wait: 44, v: 20, gain: 2.5, sway: [0.4, 0.07], leans: 0.5, goods: "freight" },
       { does: "call", ship: "thrum-mule", berth: 1, many: 2, wait: 44, v: 20, gain: 2.5, sway: [0.4, 0.07], leans: 0.5, goods: "freight" },
       { does: "giant", ship: "thrum-great", v: 5, goods: "freight" },

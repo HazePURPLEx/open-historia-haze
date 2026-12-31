@@ -36,7 +36,7 @@ window.stand = async ({ by = "begin", at = [0, 0, 0], to = [0, 0, -1], seconds =
 };
 /** As a pilot sees the ship `key` who flies by it `off` metres from its side: from the side the sun is on, a little above, looking a little ahead of its middle. `ahead`: how far along it he is (of its half length), `up`: how high (of its half height), `to`: where he looks. */
 window.beside = async ({ key, off = 50, ahead = 0.45, up = 0.35, to = [0, 0, -0.1] }) => {
-  const its = window.travels(), one = its.ships.filter((it) => it.ship === key && it.on && it.size > 0.99 && it.pose.at.length() > 1).sort((a, b) => b.pose.at.dot(sunNow()) - a.pose.at.dot(sunNow()))[0]; if (!one) throw new Error(`none of ${key} is on its way`);
+  const its = window.travels(), one = its.ships.filter((it) => it.ship === key && it.on && it.size > 0.99 && (it.way.shut || it.way.seconds - it.pose.s > 9)).sort((a, b) => b.pose.at.dot(sunNow()) - a.pose.at.dot(sunNow()))[0]; if (!one) throw new Error(`none of ${key} is on its way`);
   const [w, h, l] = one.reach, turn = one.pose.turn.clone(), side = V([1, 0, 0]).applyQuaternion(turn).dot(sunNow()) > 0 ? 1 : -1, eye = V([side * (w + off / 6.4), h * up + 0.6, -l * ahead]), goal = V([0, h * to[1], l * to[2]]);
   // (Twice: it flies on while what is there comes to stand.)
   for (const still of [false, true]) { window.stood = { at: one.pose.at.clone(), turn: one.pose.turn.clone() }; await window.stand({ by: "ship", at: eye.toArray(), to: goal.toArray(), still }); }

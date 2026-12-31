@@ -2,17 +2,23 @@
 python thrum_fleet.py <public/space-age/fleet-ships> [which] [quick]          All in metres; y ahead, z up."""
 import hurn_fleet as h_; from hurn_fleet import *
 b.RIM, b.HEART, b.HAZE = [1.0, .20, .07], [1.0, .60, .34], [.60, .07, .03]
-b.MATS.update({"chitin": ((.235, .135, .115), .30, .12, 0, .16), "chitin2": ((.185, .12, .115), .28, .12, 0, .16), "wine": ((.285, .125, .10), .30, .10, 0, .16), "horn2": ((.27, .19, .145), .40, .04, 0, .1), "horn": ((.50, .40, .30), .36, .04, 0, .14), "bone": ((.74, .645, .52), .44, .02, 0, .12), "flesh": ((.36, .055, .04), .30, .0, .10, .2), "sinew": ((.26, .10, .08), .4, 0, 0, .2), "moon": ((.335, .315, .30), .92, .02, 0, .08), "moon2": ((.27, .25, .245), .92, .02, 0, .1), "ore": ((.50, .27, .12), .5, .5, .03, .2),
+b.MATS.update({"chitin": ((.285, .185, .155), .26, .16, 0, .14), "chitin2": ((.225, .16, .145), .24, .16, 0, .14), "wine": ((.30, .15, .12), .26, .14, 0, .14), "ember": ((1, .30, .10), .3, 0, .60, .2), "joint": ((.34, .07, .05), .22, .05, .04, .1), "horn2": ((.27, .19, .145), .40, .04, 0, .1), "horn": ((.50, .40, .30), .36, .04, 0, .14), "bone": ((.74, .645, .52), .44, .02, 0, .12), "flesh": ((.52, .08, .045), .30, .0, .24, .2), "sinew": ((.26, .10, .08), .4, 0, 0, .2), "moon": ((.335, .315, .30), .92, .02, 0, .02), "moon2": ((.255, .24, .235), .92, .02, 0, .02), "moon3": ((.41, .385, .355), .94, .02, 0, .02), "ore": ((.50, .27, .12), .5, .5, .03, .2),
     "gun": ((.12, .07, .07), .4, .15, 0, .25), "gun2": ((.19, .11, .10), .36, .15, 0, .22), "ink": ((.03, .014, .014), .5, .05, 0, .1), "steel": ((.44, .34, .255), .36, .04, 0, .15), "copper": ((.36, .08, .06), .3, .1, 0, .2), "iron": ((.215, .115, .105), .24, .12, 0, .16),
-    "cyan": ((1, .25, .08), .4, 0, .62, .2), "warm": ((1, .42, .16), .5, 0, .60, .25), "cool": ((1, .30, .10), .5, 0, .55, .2), "dimlit": ((.60, .16, .07), .5, 0, .40, 0), "eye": ((1, .20, .06), .12, .1, .55, .1), "skin": ((.42, .10, .07), .32, 0, .16, .2)})
+    "cyan": ((1, .25, .08), .4, 0, .62, .2), "warm": ((1, .42, .16), .5, 0, .60, .25), "cool": ((1, .30, .10), .5, 0, .55, .2), "dimlit": ((.60, .16, .07), .5, 0, .40, 0), "eye": ((1, .20, .06), .12, .1, .55, .1), "skin": ((.74, .17, .08), .32, 0, .40, .25)})
+HORN = [((.20, .145, .115), .34), ((.265, .195, .15), .35), ((.335, .255, .195), .36), ((.41, .32, .245), .37), ((.485, .39, .30), .38), ((.56, .465, .365), .40), ((.64, .545, .435), .42), ((.72, .625, .505), .44)]; b.MATS.update({f"thorn {n}": (tone, rough, .04, 0, .03) for n, (tone, rough) in enumerate(HORN)})
 CHITIN = ("chitin", "chitin", "chitin2", "wine")
+def dyed(first, tone):
+    """All that was made since `first` takes a colour that changes from place to place: `tone(points)`, for places as they were given, says which."""
+    m = np.linalg.inv(b.stack[-1])
+    for n in range(first, len(b.made)): v, *rest = b.made[n]; look = rest[2].copy(); look[:, :3] = np.clip(tone(v @ m[:3, :3].T + m[:3, 3]), 0, 1); b.made[n] = (v, rest[0], rest[1], look, *rest[3:])
 def horn(points, r, mat="horn", flat_=.6, n=9, band=0):
-    """A thorn: dark where it begins, worn pale towards its point."""
-    p = np.asarray(points, float); d = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]); n = 4 if b.FAR else n; s = 5 if b.FAR else 6; t = np.linspace(0, 1, n) ** .9; q = CubicSpline(d / d[-1], p)(t) if len(p) > 2 else p[0] + (p[1] - p[0]) * t[:, None]; way = np.gradient(q, axis=0); side_ = unit(np.cross(way.mean(0), (0, 0, 1)) + 1e-6); rings = []
-    for i in range(n): k = r * (.80 + .5 * S(math.pi * t[i] ** .6)) * (1 - t[i] ** 1.7) + .012; up = unit(np.cross(side_, way[i])); rings.append([tuple(q[i] + side_ * C(a) * k + up * S(a) * k * flat_ * (1.25 if S(a) > 0 else .8)) for a in np.linspace(T, 0, s, endpoint=False)])
-    dark = {"horn": "horn2", "bone": "horn"}.get(mat, mat); m = n * 5 // 9
-    if b.FAR or dark == mat: loft(rings, mat, soft=70); return
-    loft(rings[:m + 1], dark, soft=70); loft(rings[m:], mat, soft=70)
+    """A thorn: dark where it begins, worn paler and paler towards its point, with rings in it as it grew."""
+    big = r > 1.7 and not b.FAR; p = np.asarray(points, float); d = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]); n = 4 if b.FAR else (max(n, 14) if big else n); s = 5 if b.FAR else (10 if big else 6); t = np.linspace(0, 1, n) ** .9; q = CubicSpline(d / d[-1], p)(t) if len(p) > 2 else p[0] + (p[1] - p[0]) * t[:, None]; way = np.gradient(q, axis=0); side_ = unit(np.cross(way.mean(0), (0, 0, 1)) + 1e-6); rings = []
+    for i in range(n): k = r * (.80 + .5 * S(math.pi * t[i] ** .6)) * (1 - t[i] ** 1.7) * (1.05 if big and i % 2 and t[i] < .6 else 1) + .012; up = unit(np.cross(side_, way[i])); rings.append([tuple(q[i] + side_ * C(a) * k + up * S(a) * k * flat_ * (1.25 if S(a) > 0 else .8)) for a in np.linspace(T, 0, s, endpoint=False)])
+    if b.FAR or mat not in ("horn", "bone"): loft(rings, mat, soft=70); return
+    first = len(b.made); loft(rings, "horn", soft=70); shade, start = np.array([h[0] for h in HORN]), 2.0 if mat == "bone" else 0.0
+    def tone(v): g = np.argmin(((v[:, None] - q[None]) ** 2).sum(2), 1); w = np.clip(start + t[g] * (7.4 - start) + .5 * np.sin(t[g] * 46) * (1 - t[g]), 0, 7); lo = np.floor(w).astype(int); return shade[lo] + (shade[np.minimum(7, lo + 1)] - shade[lo]) * (w - lo)[:, None]
+    dyed(first, tone)
 def scale(f, y0, y1, a0, a1, lo, hi, th, mat="chitin", keels=(), high=0.0, scallop=0.0, nu=15, nv=6, rim="bone", spikes=(), flutes=None):
     """One ring of its armour over f(y, a), from y1 (ahead, where it goes in under the next one) to y0 (behind, where it stands off): with keels along it, and at its end a worn edge of bone. `spikes`: angles at which its edge runs out into a thorn."""
     flutes = flutes or max(4, round(abs(a1 - a0) / 15)); nu, nv = (6, 2) if b.FAR else (max(nu, flutes * 4 + 1), nv); us, vs = np.linspace(0, 1, nu), np.linspace(0, 1, nv); keel = lambda a: max((max(0, 1 - abs(a - q) / 9.0) ** 1.6 for q in keels), default=0)
@@ -21,8 +27,10 @@ def scale(f, y0, y1, a0, a1, lo, hi, th, mat="chitin", keels=(), high=0.0, scall
     G = [P(u, v) for v in vs for u in us]; n = nu; F = [(j * n + i, (j + 1) * n + i, (j + 1) * n + i + 1, j * n + i + 1) for j in range(nv - 1) for i in range(n - 1)]
     if np.cross(np.subtract(G[n], G[0]), np.subtract(G[1], G[0])) @ (np.asarray(G[0]) - np.asarray(f(y1, 90)) * .5 - np.asarray(f(y1, -90)) * .5) < 0: F = [q[::-1] for q in F]; turn = True
     else: turn = False
-    b.emit(G, F, mat, soft=50)
+    first = len(b.made); b.emit(G, F, mat, soft=50)
     if b.FAR: return P
+    # (Darker where it goes in under the next one, browner and worn towards its edge, with streaks along it.)
+    base = np.array(b.MATS[mat][0]); dyed(first, lambda v: (lambda w, k_: base * (.72 + .40 * w + .55 * (k_ - .5))[:, None] + np.outer(np.clip(w - .55, 0, 1) ** 1.5 * (.5 + k_) * .55, (.42, .30, .20)))(np.clip((y1 - v[:, 1]) / (y1 - y0), 0, 1), np.array([noise(q * (.55 / th, .12 / th, .55 / th), 1.0) for q in v])))
     way = lambda q: q[::-1] if turn else q; L = [P(u, 1) for u in us] + [P(u, 1.0, .10 * th) - np.array([0, .9 * th, 0]) for u in us] + [P(u, 1.0, -1.0 * th) - np.array([0, .6 * th, 0]) for u in us] + [P(u, .72, -th) for u in us]
     b.emit(L, [way((j * n + i, (j + 1) * n + i, (j + 1) * n + i + 1, j * n + i + 1)) for j in range(2) for i in range(n - 1)], rim, soft=50); b.emit(L, [way((2 * n + i, 3 * n + i, 3 * n + i + 1, 2 * n + i + 1)) for i in range(n - 1)], "flesh", soft=50)
     for u, s in ((0, -1), (1, 1)): q = [P(u, v) for v in vs] + [P(u, v, -th) for v in vs]; b.emit(q, [(lambda r: r if (s > 0) == turn else r[::-1])((i, i + 1, nv + i + 1, nv + i)) for i in range(nv - 1)], rim, soft=50)
@@ -32,7 +40,7 @@ def scale(f, y0, y1, a0, a1, lo, hi, th, mat="chitin", keels=(), high=0.0, scall
         for i in range(many):
             u = (i + .5) / many
             if keel(lerp(a0, a1, u)) > .4 or b.dice.random() < .22: continue
-            q, e = P(u, v_), P(u + .01, v_) - P(u - .01, v_); o = unit(q - P(u, v_, -1)); w = unit(e); z_ = np.cross(o, w); r_ = r * th * (.8 + .5 * b.dice.random()); V = [q + (w * C(t) + z_ * S(t)) * r_ * k_ + o * r_ * h for k_, h in ((1.2, -.1), (.72, .62)) for t in np.linspace(0, T, 6)[:-1]] + [q + o * r_ * .85]; b.emit(V, [(j, (j + 1) % 5, 5 + (j + 1) % 5, 5 + j) for j in range(5)] + [(5 + j, 5 + (j + 1) % 5, 10) for j in range(5)], "horn" if b.dice.random() < .3 else mat, soft=70)
+            q, e = P(u, v_), P(u + .01, v_) - P(u - .01, v_); o = unit(q - P(u, v_, -1)); w = unit(e); z_ = np.cross(o, w); r_ = r * th * (.8 + .5 * b.dice.random()); V = [q + (w * C(t) + z_ * S(t)) * r_ * k_ + o * r_ * h for k_, h in ((1.2, -.1), (.72, .62)) for t in np.linspace(0, T, 6)[:-1]] + [q + o * r_ * .85]; b.emit(V, [(j, (j + 1) % 5, 5 + (j + 1) % 5, 5 + j) for j in range(5)] + [(5 + j, 5 + (j + 1) % 5, 10) for j in range(5)], (lambda k_: "ember" if v_ == .70 and k_ < .24 else ("horn" if k_ > .75 else mat))(b.dice.random()), soft=70)
     for a in spikes: u = (a - a0) / (a1 - a0); p = P(u, .82); o = unit(p - P(u, .82, -1)); l = abs(y1 - y0); horn([p - o * th, p + o * l * .16 - (0, l * .34, 0), p + o * l * .30 - (0, l * .95, 0)], l * .11, "horn", .7, 7)
     return P
 def armour(f, y0, y1, n, th, keels=(90, 52, 128), high=1.0, a0=-14, a1=194, lap=1.5, hi=None, mats=CHITIN, spikes=(), scallop=None, nu=15):
@@ -56,19 +64,27 @@ def limb_(points, r, claw=True, mat="chitin", thorns=True):
     for i in range(len(p) - 1):
         last = claw and i == len(p) - 2; k = r * (1 - .20 * i); a, e = p[i], p[i + 1]; d = e - a; l = np.linalg.norm(d); side_ = unit(np.cross(d, (0, 1, 0)) + 1e-6); up = unit(np.cross(side_, d)); side_, up = (side_, up) if up[2] > 0 or abs(up[0]) > .5 else (-side_, -up)
         if last: horn([a, (a + e) / 2 + up * l * .10, e], k * 1.0, "bone", .75, 9); continue
-        s = 5 if b.FAR else 8; prof = ((0, .42), (.06, .80), (.22, 1.0), (.55, .66), (.86, .50), (.95, .62), (1.0, .36)) if not b.FAR else ((0, .6), (.25, 1.0), (1, .45)); loft([[tuple(a + d * t + up * (k * w * C(q) * (1.15 if C(q) > 0 else .85) + l * .06 * S(math.pi * t)) + side_ * k * w * .72 * S(q)) for q in np.linspace(T, 0, s, endpoint=False)] for t, w in prof], mat, soft=48)
+        s = 5 if b.FAR else 8; prof = ((0, .42), (.06, .80), (.22, 1.0), (.55, .66), (.86, .50), (.95, .62), (1.0, .36)) if not b.FAR else ((0, .6), (.25, 1.0), (1, .45)); loft([[tuple(a + d * t + up * (k * w * C(q) * (1.15 if C(q) > 0 else .85) + l * .06 * S(math.pi * t)) + side_ * k * w * .72 * S(q)) for q in np.linspace(T, 0, s, endpoint=False)][::-1] for t, w in prof], mat, soft=48)
         if b.FAR: continue
         with_ = lambda t, w: a + d * t + up * (k * w + l * .06 * S(math.pi * t)); [horn([with_(t, .5), with_(t + .05, 1.35), with_(t + .13, 1.9)], k * .26, "horn", .8, 5) for t in ((.3, .55, .8) if thorns else ())]; scale_ring(e, d, k * .50)
 def scale_ring(at_, way, r):
-    way = unit(way); q = unit(np.cross(way, (.3, .5, .8))); w = np.cross(way, q); loft([[tuple(at_ + way * r * t + (q * C(a) + w * S(a)) * r * k) for a in np.linspace(0, T, 8, endpoint=False)] for t, k in ((-.8, .5), (-.3, 1.05), (.3, 1.05), (.8, .5))], "flesh", soft=60)
+    way = unit(way); q = unit(np.cross(way, (.3, .5, .8))); w = np.cross(way, q); loft([[tuple(at_ + way * r * t + (q * C(a) + w * S(a)) * r * k) for a in np.linspace(0, T, 8, endpoint=False)] for t, k in ((-.8, .5), (-.3, 1.05), (.3, 1.05), (.8, .5))], "joint", soft=60)
 def moon(x, y, z, rx, ry, rz, seed=3):
     """A piece of a broken moon: broken faces, old round ones, dust, and ore where it was cut."""
-    d = np.random.default_rng(seed); nu, nv = (9, 6) if b.FAR else ((40, 27) if rx > 3 else (18, 12)); cuts = [(unit(d.normal(size=3)), .66 + .22 * d.random()) for _ in range(9)]; G, which = [], []
+    d = np.random.default_rng(seed); nu, nv = (9, 6) if b.FAR else ((56, 38) if rx > 3 else (20, 13)); cuts = [(unit(d.normal(size=3)), .66 + .22 * d.random()) for _ in range(9)]; G, which = [], []
     for j in range(nv + 1):
         for i in range(nu):
             t, q = math.pi * j / nv, T * (i + .5 * (j % 2)) / nu; o = np.array([S(t) * C(q), S(t) * S(q), C(t)]); r = 1 + .16 * (noise(o * 2.1 + seed, 1.0) - .5) + .10 * (noise(o * 6 + seed, 1.0) - .5); hit = [(k_ / max(1e-3, o @ m), n) for n, (m, k_) in enumerate(cuts) if o @ m > .2 and k_ / (o @ m) < r]; r2, n = min(hit, default=(r, -1)); G.append(o * (r2 + .05 * (noise(o * 9 + 3 * seed, 1.0) - .5) + .035 * (noise(o * 23, 1.0) - .5)) * (rx, ry, rz) + (x, y, z)); which.append(n)
     F = [f for j in range(nv) for i in range(nu) for f in ((lambda a, c, e, g: ((a, e, c), (c, e, g)) if j % 2 == 0 else ((a, e, g), (a, g, c)))(j * nu + i, j * nu + (i + 1) % nu, (j + 1) * nu + i, (j + 1) * nu + (i + 1) % nu))]
-    C_ = np.array([x, y, z]); F = [f if np.cross(G[f[1]] - G[f[0]], G[f[2]] - G[f[0]]) @ (G[f[0]] + G[f[1]] + G[f[2]] - 3 * C_) > 0 else f[::-1] for f in F]; kind = lambda f: (lambda k_: "ore" if k_ == 0 else ("moon2" if k_ > 4 else "moon"))(max(which[q] for q in f)); [b.emit(G, [f for f in F if kind(f) == m], m, soft=24) for m in ("moon", "moon2", "ore")]
+    C_ = np.array([x, y, z]); F = [f if np.cross(G[f[1]] - G[f[0]], G[f[2]] - G[f[0]]) @ (G[f[0]] + G[f[1]] + G[f[2]] - 3 * C_) > 0 else f[::-1] for f in F]; spot = lambda v, k_: np.array([noise((np.asarray(g) - C_) / (rx, ry, rz) * k_ + seed, 1.0) for g in v]); pits = [(unit(d.normal(size=3)), .10 + .20 * d.random() ** 2) for _ in range(16)]
+    for m, keep in (("moon", False), ("ore", True)):
+        first = len(b.made); b.emit(G, [f for f in F if (max(which[q] for q in f) == 0) == keep], m, soft=34)
+        # (Dust and old craters on it, dark floors with a pale rim; where it was cut, veins.)
+        def tone(v, m=m):
+            o = (v - C_) / (rx, ry, rz); o = o / np.linalg.norm(o, axis=1)[:, None]; k_ = .62 + .5 * spot(v, 2.6) + .34 * (spot(v, 8.0) - .5) + .22 * (spot(v, 21.0) - .5)
+            for c_, r_ in pits: w = np.arccos(np.clip(o @ c_, -1, 1)) / r_; k_ = k_ * np.where(w < .8, .70, np.where(w < 1.15, 1.22, 1))
+            return np.outer(k_, (.36, .335, .315)) if m == "moon" else np.outer(np.clip(k_ * 1.5 - .62, .12, 1.2), (.60, .30, .13)) + np.outer(np.clip(1.2 - k_, 0, 1), (.10, .085, .08))
+        dyed(first, tone)
 def eyes(rows, mat="eye"):
     """Its eyes: round, many, no two of a size, each in a ring of horn."""
     for x, y, z, r, o in rows:
