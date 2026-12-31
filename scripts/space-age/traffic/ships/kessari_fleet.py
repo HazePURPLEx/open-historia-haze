@@ -76,7 +76,7 @@ def port(Q, up):
     """A round window in a ring of brass."""
     p = [np.asarray(Q(.5 + .5 * C(a), .5 + .5 * S(a)), float) for a in np.linspace(0, T, 9)[:-1]]; n = unit(np.cross(p[2] - p[0], p[4] - p[0])); m = np.mean(p, 0); o = [m + (q - m) * 1.45 + n * up * .5 for q in p]; i = [m + (q - m) * 1.0 + n * up for q in p]; b.emit(o + i, [(j, (j + 1) % 8, 8 + (j + 1) % 8, 8 + j) for j in range(8)], "brass", soft=30); b.emit(i, [tuple(range(8))], "warm" if b.dice.random() < .7 else "ink")
 def dome(x, y, z, r, mat="gold", h=1.0, gores=16, drum=.5, s=None, ribs=True):
-    """A dome: a drum of arches with light in them, over it a cap swelling a little before it closes, fluted, a rib of gold in every fold, and a point with three balls and a crescent."""
+    """A dome: a drum of arches with light in them, over it a cap swelling a little before it closes, fluted, a rib of gold in every fold, and a point with three balls and a small wheel with fire in it."""
     s = s or r / 7; O = circle(r * .94, x, y, 40); k = 8 if b.FAR else gores; top = storey(O, z, drum * r, s, .10 * r, "marble", .95, False, ("brass",), max(1.6, r * .33 / s), fine=1, slab=.10 * r / s)
     prof = CubicSpline([0, .18, .42, .68, .88, 1], [[.98, 0], [1.075, .20 * h], [1.0, .52 * h], [.66, .86 * h], [.26, 1.06 * h], [.03, 1.22 * h]]); ts = np.linspace(0, 1, 5 if b.FAR else 15); per = 1 if b.FAR else 4; m = k * per; R = lambda a, t: (lambda q: np.array([x + r * q[0] * C(a), y + r * q[0] * S(a), top + r * q[1]]))(prof(t) * (1 - .055 * (1 - abs(S(a * k / 2))) ** 2 * (0 if b.FAR else 1), 1))
     G = [R(T * i / m, t) for t in ts for i in range(m)]; first = len(b.made); b.emit(G, [(j * m + i, j * m + (i + 1) % m, (j + 1) * m + (i + 1) % m, (j + 1) * m + i) for j in range(len(ts) - 1) for i in range(m)], mat, soft=60)
@@ -86,7 +86,9 @@ def dome(x, y, z, r, mat="gold", h=1.0, gores=16, drum=.5, s=None, ribs=True):
     for t in (.10, .60): pipe([R(a, t) + unit((R(a, t) - (x, y, 0)) * (1, 1, 0)) * .012 * r for a in np.linspace(0, T, 2 * k + 1)], .024 * r, "brass", 4)
     e = top + 1.20 * r * h
     with at(x, y, e, tilt=90): turned([(.05 * r, 0), (.09 * r, .03 * r), (.03 * r, .09 * r), (.08 * r, .15 * r), (.025 * r, .21 * r), (.055 * r, .26 * r), (.018 * r, .31 * r), (.012 * r, .52 * r), (.0, .53 * r)], "gold", sides=10)
-    pipe([(x, y + .13 * r * S(a), e + .66 * r - .13 * r * C(a)) for a in np.linspace(-2.5, 2.5, 13)], .022 * r, "gold", 5); return e + .8 * r
+    pipe([(x, y + .12 * r * S(a), e + .64 * r - .12 * r * C(a)) for a in np.linspace(0, T, 13)], .020 * r, "gold", 5); [pipe([(x, y - .12 * r * S(a), e + .64 * r - .12 * r * C(a)), (x, y + .12 * r * S(a), e + .64 * r + .12 * r * C(a))], .009 * r, "brass", 4) for a in np.linspace(0, math.pi, 4)[:-1]]
+    with at(x, y, e + .64 * r, tilt=90): turned([(.0, -.05 * r), (.045 * r, 0), (.0, .05 * r)], "lit", sides=8)
+    return e + .8 * r
 def tower(x, y, z, h, r, mat="gold", rounds=2):
     """A thin tower: a shaft with bands of tile, a balcony or two, and a lit room under a small dome."""
     n = 7 if b.FAR else 12; k = lambda t: r * (1 - .28 * t)
