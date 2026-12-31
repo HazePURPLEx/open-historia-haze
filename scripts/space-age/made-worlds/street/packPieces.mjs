@@ -9,17 +9,17 @@ import { stepped } from "../../../../src/Game/Space/made/street/laid.js";
 
 const [folder, out] = process.argv.slice(2), { MeshoptSimplifier: simple } = await import(process.env.MESHOPT ? pathToFileURL(path.join(process.env.MESHOPT, "meshoptimizer/index.js")).href : createRequire(import.meta.url).resolve("meshoptimizer")); await simple.ready;
 // What share of its triangles each has in its finenesses (how far each is seen: laid.js, LAID).
-const AS = { shellseat: [1, 0.35, 0.10, 0.03], shell: [1, 0.30, 0.08, 0.014], stripend: [1, 0.4, 0.16, 0.12], strip: [1, 0.32, 0.055, 0.008], isle: [1, 0.35, 0.08, 0.02], cafe: [1, 0.35, 0.10, 0.03], coraltable: [1, 0.4, 0.12, 0.05], bellroof: [1, 0.4, 0.15, 0.06], seabell: [1, 0.45, 0.16, 0.06], lamppost: [1, 0.42, 0.13, 0.045], pillar: [1, 0.35, 0.09, 0.02], clampot: [1, 0.45, 0.16, 0.06], reeflanding: [1, 0.4, 0.12, 0.05], landbud: [1, 0.45, 0.16, 0.06], quaywall: [1, 0.4, 0.14, 0.05], lightveil: [1, 0.5, 0.2, 0.08], belltree: [1, 0.5, 0.22, 0.10], planter: [1, 0.5, 0.2, 0.07], boat: [1, 0.36, 0.10, 0.03] };
+const AS = { shellseat: [1, 0.35, 0.10, 0.03], shell: [1, 0.20, 0.05, 0.008], stripend: [1, 0.4, 0.16, 0.12], strip: [1, 0.17, 0.036, 0.004], isle: [1, 0.20, 0.05, 0.008], cafe: [1, 0.25, 0.07, 0.014], coraltable: [1, 0.4, 0.12, 0.05], bellroof: [1, 0.4, 0.15, 0.06], seabell: [1, 0.45, 0.16, 0.06], lamppost: [1, 0.30, 0.09, 0.02], pillar: [1, 0.35, 0.09, 0.02], clampot: [1, 0.45, 0.16, 0.06], reeflanding: [1, 0.4, 0.12, 0.05], landbud: [1, 0.45, 0.16, 0.06], quaywall: [1, 0.4, 0.14, 0.05], lightveil: [1, 0.5, 0.2, 0.08], belltree: [1, 0.5, 0.22, 0.10], planter: [1, 0.35, 0.11, 0.03], boat: [1, 0.36, 0.10, 0.03] };
 const LEAF = 3, GLOW = 2, KEYS = [["p", 3], ["n", 3], ["dye", 3], ["glow", 3], ["light", 3], ["open", 1], ["rough", 1], ["sway", 1], ["mat", 1]];
 const read = (file) => { const b = fs.readFileSync(file), long = b.readUInt32LE(0), say = JSON.parse(b.subarray(4, 4 + long)), all = new Uint8Array(b).buffer; let at = 4 + long; const q = { ...say }; for (const [key, wide] of KEYS) { q[key] = new Float32Array(all, at, say.points * wide); at += say.points * wide * 4; } q.t = new Uint32Array(all, at, say.corners);
   // (A leaf right beside a lamp doesn't glare.)
   for (let n = 0; n < say.points; n += 1) if (q.mat[n] === LEAF) { const o = n * 3, m = Math.max(q.light[o], q.light[o + 1], q.light[o + 2]); if (m > 0.12) { const k = (0.12 + 0.08 * (1 - Math.exp((0.12 - m) / 0.4))) / m; for (let c = 0; c < 3; c += 1) q.light[o + c] *= k; } } return q;
 };
 
-/** Of what grows, every so many-th leaf, larger by as much; `parts`: which leaf each point belongs to. */
+/** Of what grows, every so many-th leaf, larger by as much (never by more than a third: these are big cups, not blades of grass); `parts`: which leaf each point belongs to. */
 const thinned = (q, t, share) => {
   const up = Uint32Array.from({ length: q.points }, (_, n) => n), top = (n) => { while (up[n] !== n) { up[n] = up[up[n]]; n = up[n]; } return n; }; for (let n = 0; n < t.length; n += 3) { const a = top(t[n]); up[top(t[n + 1])] = a; up[top(t[n + 2])] = a; }
-  const own = new Map(); for (let n = 0; n < t.length; n += 3) { const a = top(t[n]); if (!own.has(a)) own.set(a, []); own.get(a).push(t[n], t[n + 1], t[n + 2]); } const kept = [], grown = new Map(); let sum = 0; const wide = Math.min(3.2, share ** -0.5);
+  const own = new Map(); for (let n = 0; n < t.length; n += 3) { const a = top(t[n]); if (!own.has(a)) own.set(a, []); own.get(a).push(t[n], t[n + 1], t[n + 2]); } const kept = [], grown = new Map(); let sum = 0; const wide = Math.min(1.33, share ** -0.5);
   for (const list of own.values()) { sum += share; if (sum < 1) continue; sum -= 1; const mid = [0, 1, 2].map((c) => list.reduce((s, i) => s + q.p[i * 3 + c], 0) / list.length); for (const i of new Set(list)) grown.set(i, mid.map((m, c) => m + (q.p[i * 3 + c] - m) * wide)); kept.push(...list); }
   return [kept, grown];
 };
@@ -28,8 +28,8 @@ const level = (q, share) => {
   if (share < 1) {
     // (Light and colour count as much as shape: else the glow of a shell would be torn where points go.)
     const with_ = new Float32Array(q.points * 10); for (let n = 0; n < q.points; n += 1) { for (let c = 0; c < 3; c += 1) { with_[n * 10 + c] = q.n[n * 3 + c]; with_[n * 10 + 3 + c] = Math.sqrt(q.light[n * 3 + c] + q.glow[n * 3 + c] * (q.mat[n] === GLOW)); with_[n * 10 + 6 + c] = Math.sqrt(q.dye[n * 3 + c]); } with_[n * 10 + 9] = q.open[n]; }
-    [hard] = simple.simplifyWithAttributes(new Uint32Array(rest), q.p, 3, with_, 10, [0.25, 0.25, 0.25, 0.8, 0.8, 0.8, 0.5, 0.5, 0.5, 0.5], null, Math.floor((rest.length * share) / 3) * 3, 1, ["Prune"]);
-    [soft, grown] = thinned(q, leaves, Math.max(share, 0.02));
+    const plainer = (list, many) => (list.length ? simple.simplifyWithAttributes(new Uint32Array(list), q.p, 3, with_, 10, [0.25, 0.25, 0.25, 0.8, 0.8, 0.8, 0.5, 0.5, 0.5, 0.5], null, Math.floor(many / 3) * 3, 1, ["Prune"])[0] : []); hard = plainer(rest, rest.length * share);
+    [soft, grown] = thinned(q, leaves, share > 0.1 ? 1 : share > 0.015 ? 0.75 : 0.45); soft = plainer(soft, leaves.length * share);
   }
   // (Only the points that are still wanted, in the order in which they come.)
   const t = [...hard, ...soft], as = new Map(), order = []; const index = Uint32Array.from(t, (n) => { if (!as.has(n)) { as.set(n, order.length); order.push(n); } return as.get(n); }); return { order, index, at: (n) => grown.get(n) || q.p.subarray(n * 3, n * 3 + 3) };
