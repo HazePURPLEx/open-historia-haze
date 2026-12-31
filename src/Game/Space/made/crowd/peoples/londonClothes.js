@@ -3,12 +3,12 @@
 const P = (name, age, over, colour, wear = {}, colours = {}, more = {}) => ({ name, age, wear: { over, onepiece: "none", top: "jumper", bottom: "jeans", shoes: "boots", necklace: "none", earrings: "none", glasses: "none", ...wear }, colours: { over: colour, top: "charcoal", bottom: "indigo", shoes: "black", hat: "charcoal", scarf: "grey", gloves: "black", ...colours }, ...more });
 export const LONDONERS = {
   her: [
-    P("Priya Nair", 31, "coat", "camel", { scarf: "wound", bottom: "trousers", shoes: "ankleboots" }, { scarf: "wine", bottom: "black", shoes: "brown" }, { hair: "wavy" }),
+    P("Priya Nair", 31, "coat", "camel", { scarf: "wound", bottom: "trousers", shoes: "ankleboots" }, { scarf: "wine", bottom: "black" }, { hair: "wavy" }),
     P("Grace Okafor", 27, "coat", "forest", { hat: "beanie", scarf: "wound", shoes: "boots" }, { hat: "cream", scarf: "cream", bottom: "black" }, { hair: "braids" }),
     P("Hannah Lowe", 44, "coat", "charcoal", { scarf: "loose", bottom: "trousers", shoes: "ankleboots", gloves: "leather" }, { scarf: "teal", bottom: "charcoal" }, { hair: "bob" }),
     P("Zoe Kim", 25, "leather", "black", { top: "hoodie", shoes: "trainers" }, { top: "grey", bottom: "black", shoes: "white" }, { hair: "straight" }),
     P("Sofia Marchetti", 29, "coat", "black", { top: "turtleneck", bottom: "trousers", shoes: "longboots", scarf: "wound" }, { top: "black", bottom: "black", scarf: "red" }, { hair: "lob" }),
-    P("Margaret Ellis", 63, "coat", "navy", { scarf: "wound", bottom: "trousers", shoes: "flats", gloves: "knitted" }, { scarf: "grey", bottom: "charcoal", gloves: "wine" }, { hair: "pixie", hairColour: "grey" }),
+    P("Margaret Ellis", 63, "coat", "navy", { scarf: "wound", bottom: "trousers", shoes: "boots", gloves: "knitted" }, { scarf: "grey", bottom: "charcoal", gloves: "wine" }, { hair: "pixie", hairColour: "grey" }),
     P("Amara Bello", 34, "coat", "wine", { hat: "beanie", bottom: "jeans", shoes: "longboots" }, { hat: "black", bottom: "black" }, { hair: "curls" }),
   ],
   him: [

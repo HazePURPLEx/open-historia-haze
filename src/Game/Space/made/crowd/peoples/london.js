@@ -14,5 +14,5 @@ export default {
   rests: { brolly: "brollyStands" }, mates: { brolly: "easy" },
   inside: [4, 25],
   doing: { shelter: { clips: ["phones", "waits", "folds", "phones"], long: [40, 150] }, window: { clips: ["stand", "folds", "behind"], long: [10, 30] }, view: { clips: ["waits"], long: [20, 60] }, talk: { clips: ["listens"], long: [45, 150], alone: "phones" } },
-  upright: [], instead: {}, says: {},
+  upright: [], instead: {}, /** They talk with their hands down or folded: nobody holds them out in the rain. */ always: { talkA: "listens", talkB: "folds", laughs: "listens" }, says: {},
 };
