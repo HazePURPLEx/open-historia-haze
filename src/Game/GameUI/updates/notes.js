@@ -64,8 +64,37 @@ const NEW_UPDATES = [
         "Fly to the home world of one of the nine great peoples you have met, and its sky is busy. A great freighter crosses close before you as you arrive, others overtake you, and streams of lights run both ways over the world.",
         "Freighters come in, tie up at a berth beside the station, unload and leave again. Ferries go down to the ground and come back up.",
         "Police fly their rounds. Now and then a pair turns off, comes over to look at your ship and goes on its way.",
-        "Every people has ships of its own: ore trains of the Hurn, floating markets of the Kessari, great whale-shaped ships of the Naiun, winged ships of the Velune and many more.",
+        "Every people has ships of its own: iron keeps of the Hurn, copper market ships of the Kessari, great coiled shells of the Naiun, bells of the green Liss, winged ships of the Velune and many more.",
         "For now they are there to be seen: you cannot trade with them, and your shots go through them.",
+      ],
+    }],
+  },
+  // Game/Space/fly/battle/rays.js; Game/Space/guns/looks.js beamOf
+  {
+    id: "2027-01-liss-beams",
+    kind: "minor",
+    date: "2026-12-31",
+    banners: [{
+      title: "The Liss fight with light",
+      items: [
+        "In a battle in space the ships of the Liss fire beams of light now, instead of shells and missiles.",
+        "Their guns are lenses between two pearl shells. A beam stands on the gun, burns where it strikes and lights up the hull, and their homing shots bend after their target.",
+        "It has a sound of its own. Nothing else has changed: their shots do as much, reach as far and fly as fast as before.",
+      ],
+    }],
+  },
+  // Game/Space/zoom/seatsOn.js; runtime/space/age/seats.js
+  {
+    id: "2027-01-capitals-and-colonies",
+    kind: "minor",
+    date: "2026-12-31",
+    banners: [{
+      title: "Capitals and colonies on the map of space",
+      items: [
+        "Every capital world has a gold star on the map of space: the Earth, a world you made your capital, and the home of each people you have met.",
+        "Every colony world has a small gold diamond. Yours have a golden stone, and one that rules itself now has a blue-green one.",
+        "The stone in the sign has the colour of the people it belongs to, as on the map of the galaxy. Those of the young peoples are pearls.",
+        "You see them from the whole galaxy down to a single world. The home of a people you haven't met stays hidden.",
       ],
     }],
   },

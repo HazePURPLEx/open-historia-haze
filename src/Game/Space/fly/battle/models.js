@@ -20,6 +20,8 @@ const PLATES = {
   // Those of the large ones, whose plates are larger.
   hull: [[0.5, 0.525, 0.56], 0.42, 0.5, 0.62, 0.5], deck: [[0.62, 0.64, 0.67], 0.4, 0.42, 0.8, 0.42], orange: [[0.8, 0.19, 0.025], 0.5, 0.05, 0.8, 0.2], under: [[0.25, 0.27, 0.3], 0.45, 0.6, 0.62, 0.6], gap: [[0.045, 0.05, 0.06], 0.5, 0.6, 1.5, 0.8, 1], ribs: [[0.2, 0.21, 0.23], 0.35, 0.75, 2.2, 0.6], side: [[1, 1, 1], 0.5, 0.35, 0.8, 0.42, 5],
   old: [[0.2, 0.185, 0.17], 0.68, 0.5, 0.7, 0.7], burnt: [[0.095, 0.085, 0.08], 0.75, 0.55, 0.8, 0.8], ochre: [[0.38, 0.23, 0.07], 0.66, 0.35, 0.9, 0.55], brick: [[0.24, 0.07, 0.045], 0.68, 0.4, 0.85, 0.55], slate: [[0.13, 0.155, 0.17], 0.6, 0.5, 0.8, 0.6], bone: [[0.44, 0.4, 0.33], 0.66, 0.3, 0.9, 0.5],
+  // Those of a gun that fires light.
+  pearl: [[0.8, 0.77, 0.7], 0.3, 0.25, 0.9, 0.3], gilt: [[0.66, 0.37, 0.09], 0.28, 0.85, 1.6, 0.3],
 };
 
 const slab = (x, y, z, w, h, d, cut = 0.72) => { const s = Math.min(0.35 * h, 0.35 * w, 0.4); return hullOf([{ z: z - d / 2, x, y, w: w / 2 - s, top: h / 2 - s * 0.6, flat: cut, side: h * 0.2 }, { z: z - d / 2 + s, x, y, w: w / 2, top: h / 2, flat: cut, side: h * 0.26 }, { z: z + d / 2 - s, x, y, w: w / 2, top: h / 2, flat: cut, side: h * 0.26 }, { z: z + d / 2, x, y, w: w / 2 - s, top: h / 2 - s * 0.6, flat: cut, side: h * 0.2 }]); };
@@ -112,6 +114,14 @@ const LARGE = {
   },
   flak: (the, plate = "ribs") => { the.add(hullOf([{ z: -0.22, w: 0.2, top: 0.14, low: -0.2, flat: 0.7 }, { z: 0.25, w: 0.24, top: 0.2, low: -0.2, flat: 0.7 }]), plate); for (const x of [-0.1, 0.1]) for (const y of [-0.02, 0.1]) the.add(tube(x, y, -0.85, -0.15, 0.025, 0.035, 6), "steel"); },
   guard: (the) => LARGE.flak(the, "deck"),
+  // The same two of those who fire light instead (rays.js): no barrels, but a glass between two pearl shells, and gilt prongs that gather the light before it.
+  lens: (the) => {
+    the.add(hullOf([{ z: -0.62, w: 0.5, top: 0.02, low: -0.4, flat: 0.8 }, { z: 0.62, w: 0.5, top: 0.02, low: -0.4, flat: 0.8 }]), "dark");
+    for (const s of [-1, 1]) { the.add(hullOf([{ z: -1.25, x: 0.3 * s, w: 0.05, top: 0.1, low: -0.04, flat: 0.6, side: 0.02 }, { z: -0.6, x: 0.43 * s, w: 0.2, top: 0.44, low: -0.12, flat: 0.55, side: 0.12 }, { z: 0.3, x: 0.42 * s, w: 0.28, top: 0.56, low: -0.14, flat: 0.5, side: 0.14 }, { z: 1.25, x: 0.2 * s, w: 0.08, top: 0.2, low: -0.04, flat: 0.6, side: 0.05 }]), "pearl"); the.add(hullOf([{ z: -1.3, x: 0.25 * s, w: 0.02, top: 0.12, low: 0.04 }, { z: -0.5, x: 0.3 * s, w: 0.05, top: 0.49, low: 0.3 }, { z: 0.3, x: 0.27 * s, w: 0.06, top: 0.61, low: 0.4 }, { z: 1.2, x: 0.12 * s, w: 0.03, top: 0.24, low: 0.1 }]), "gilt"); }
+    the.add(tube(0, 0.2, -0.75, 0.6, 0.24, 0.2, 18), "dark"); the.add(tube(0, 0.2, -0.82, -0.66, 0.29, 0.29, 18), "gilt"); the.add(tube(0, 0.2, -0.86, -0.7, 0.2, 0.2, 16), "glass"); the.add(tube(0, 0.2, 0.1, 0.24, 0.27, 0.27, 18), "gilt");
+    the.beams([0.6, 2.54, 4.71].map((a) => ({ at: [Math.cos(a) * 0.29, 0.2 + Math.sin(a) * 0.29, -0.7], to: [Math.cos(a) * 0.1, 0.2 + Math.sin(a) * 0.1, -2], thick: 0.035 })), "gilt");
+  },
+  glint: (the) => { the.add(hullOf([{ z: -0.24, w: 0.12, top: 0.1, low: -0.2, flat: 0.6 }, { z: 0.05, w: 0.24, top: 0.19, low: -0.2, flat: 0.5 }, { z: 0.34, w: 0.12, top: 0.1, low: -0.2, flat: 0.6 }]), "pearl"); the.add(tube(0, 0.06, -0.5, -0.1, 0.05, 0.09, 10), "gilt"); the.add(tube(0, 0.06, -0.52, -0.46, 0.035, 0.035, 8), "glass"); },
 };
 const MADE = { ...MAKE, ...LARGE };
 

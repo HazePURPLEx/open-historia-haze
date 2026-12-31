@@ -34,7 +34,7 @@ Ships are files in `public/space-age/fleet-ships/`, made by `scripts/space-age/t
 - A new flight in a people's data must leave room for the rest: when `fitted` finds no free time, the test fails.
 - The Ouranth have no quay, on purpose: nothing docks there.
 - A sheet that is seen from both sides needs a thickness (`THIN` in `hullwork.py`), in the lengths of its own ship, or its two sides flicker through each other.
-- A large flat face covered at its corners is drawn dark all over: how open it lies is only known at its corners. Cut it into pieces (`beam`, `crate` in `plain.py`).
+- A large flat face covered at its corners is drawn dark all over: how open it lies is only known at its corners. Cut it into pieces (`clad` in `hullwork.py`).
 - `sheet.mjs` draws its first picture with the shape for far off: give it one to throw away.
 
 ## The dark cloud over some stations
@@ -45,8 +45,7 @@ It is the Maw, one of the wonders (`fly/wonder/index.js`, `maw`; `docs/integrati
 - Ways to mend it, for the owner to choose: none at home worlds of peoples, or the cloud gathers to the side of station and quay.
 
 ## Measured
-The three freighters that were made again for close up have 87,000 (Ordin), 97,000 (Liss) and 98,000 (green Liss) triangles from close by, before 17,000, 16,000 and 53,000; under 200 points on the screen the game draws its own lighter shape, far off 2,600 to 6,000. The whole picture on arrival stays at 65 to 100 draw calls, with 0.5 to 1.25 million triangles there.
-Moving all ships: 0.1 to 0.2 ms a picture in the middle, 1 to 2.3 ms in the slowest of a hundred (Liss and Thrum, without a graphics card). The whole picture on arrival takes 60 to 80 draw calls and 0.3 to 1.1 million triangles. Finding times for all ships takes up to 0.3 s, in small pieces between two pictures.
+Moving all ships: 0.1 to 0.2 ms a picture in the middle, 1 to 2.3 ms in the slowest of a hundred (Liss and Thrum, without a graphics card). What the ships cost to draw is at the end of this page. Finding times for all ships takes up to 0.3 s, in small pieces between two pictures.
 
 ## Not tried
 A real graphics card, a Windows PC, a phone, and the finished built game.
@@ -55,14 +54,17 @@ A real graphics card, a Windows PC, a phone, and the finished built game.
 - The Liss' portal, once its place is written down on that thread's branch.
 - Colonies, once the plan for them is agreed.
 
-## The second look at the ships (31 December, Liss and Hurn first)
+## The second look at the ships (31 December)
 
-The ships had to get better before the traffic goes into the main game. Waits for the owner's yes to the direction; the other seven peoples follow after it.
+The ships had to get better before the traffic goes into the main game. The owner said yes to the direction with the Liss and the Hurn; the other seven peoples were made anew after them.
 
-- Made by `scripts/space-age/traffic/ships/liss_fleet.py` (great, carrier, watch, ferry, ray, pearl, quay) and `hurn_fleet.py` (great, hauler, warden, hall, spark), in metres. `python3 <file> public/space-age/fleet-ships <which>`. The Hurn's quay still comes from `hurn.py`; what that one, `liss.py`, `liss.mjs` and `liss_carrier.py` have of the ships is no longer used.
-- Parts to build another people with: `petal` (a plate bent round a body, with a strip let into it, windows and hatches), `core` and `bits` (machines within), `rows_of_windows`, `turbine`, `lens`, `jump_ring`, `capsule`; in iron `strakes`, `spike`, `banner`, `crucible`, `keep`, `crown`. The Hurn use the Liss' parts in other materials.
+- One file for each people in `scripts/space-age/traffic/ships/`: `liss_fleet.py`, `hurn_fleet.py`, `velune_fleet.py`, `ouranth_fleet.py`, `thrum_fleet.py`, `kessari_fleet.py`, `ordin_fleet.py`, `naiun_fleet.py`, `green_fleet.py`. All in metres; `python3 <file> public/space-age/fleet-ships <which>`. The table at the end of each says how long a ship is, where its engines burn and which lights it has. The Hurn's quay still comes from `hurn.py`.
+- Each people has a shape of its own. Velune: wings of coloured glass over a dark keel. Ouranth: tall carved stone round a small sun. Thrum: plates, claws and what they carry in them. Kessari: turbine wheels, copper hoods, windows like bent blades (no domes, towers or crescents: they looked like a building from Earth). Ordin: arrow slabs, an abacus, twisted floors. Naiun: a shell in chambers, arms ahead. Green Liss: a bell in tiers, a woven basket with pearls, a ribbed shell, a round body full of lances. Liss: long white plates, ribbed shells for cargo, a lobed hem behind the hoop.
+- A ship must also be right from 50 metres: `shoot.mjs` with a job `beside` a ship. What helps there: small windows in rows with a frame, thin seams and sills, dull and uneven colours, small lights. What spoils it: large glowing dots, strong plain colours, large smooth faces.
+- A new ship needs three things: its row in the table, its name in `TRAVELLERS` (`ships/fleetShips.js`), and how far it reaches in `REACH` (`fly/traffic/peoples.js`). The traffic test holds the last against the file.
+- On arrival a ship of 400 m passes about 135 to 155 lengths off (`far` in plan.js), with two of the watch above it and nearer (`along`). Whoever would come too near another is left out without a word (lanes.js `fitted`), so the test looks whether all that greet are there. Nearer it looks like a toy. At a small world the ring of the station's guards is close: 10 lengths higher than he is and no more, or it cuts through it. Taller and wider great ships let the watch come nearer to them.
 - `seams` in a ship's table (battle/models.js): how deep its painted seams are. Below .2 there is also less dirt, for a clean hull: 0 looks like plastic, .3 like stone.
-- On arrival a ship of 400 m passes about 135 to 155 lengths off (`far` in plan.js), with two of the watch above it and nearer (`along`). Whoever would come too near another is left out without a word (lanes.js `fitted`), so the test looks whether all that greet are there. Nearer it looks like a toy. At a small world the ring of the station's guards is close: 10 lengths higher than he is and no more, or it cuts through it.
-- Triangles from close by: great freighters 123,000 (Liss) and 116,000 (Hurn), traders about 60,000, watch and ferries 36,000 to 40,000, small ones 17,000 to 25,000, the Liss' quay 117,000. The whole picture on arrival: 0.9 to 1.5 million, 75 to 81 draw calls; close to the Hurn's quay 2.0 million. Not measured on a real graphics card.
-- shoot.mjs takes each picture twice: the first is still drawn in the shape of a smaller one, and windows run together.
-- The Liss' quay: at each berth a ship slides into a hoop. The narrowest gap beside a trader is 4.7 m, a ferry 7.8 m (every triangle of the quay held against the outline of the ship); a wider ship needs a wider hoop.
+- Traps in the kit: a face whose corners run the wrong way round is black; a sheet seen from both sides flickers when it is thinner than about a tenth of what holds it (`hullwork.THIN`); a function made in a loop must take the loop's numbers as its own defaults.
+- Triangles from close by: great ships 116,000 to 290,000 (one or two at a time), traders 60,000 to 90,000, passengers 14,000 to 87,000, watch 34,000 to 52,000, small ones 5,000 to 57,000, quays 56,000 to 262,000; from afar 1,000 to 14,000. The whole picture on arrival: 0.5 to 1.8 million triangles, 63 to 81 draw calls; close to a quay up to 2.0 million and 108. Not measured on a real graphics card.
+- `shoot.mjs` takes each picture twice: the first is still drawn in the shape of a smaller one, and windows run together.
+- At the quays every triangle was held against the outline of each ship that ties up there: none touches. The narrowest gap is 0.2 to 0.7 m (the Ordin's trader), then about 1 m (the Kessari's trader, the green Liss' shell); all others have more.
