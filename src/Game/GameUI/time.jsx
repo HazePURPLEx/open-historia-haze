@@ -6,6 +6,7 @@ import { shutSpace } from "../Space/openSpace.js";
 import { createEventFlagLookup, eventMatchesSearch, eventReaderMode } from "./eventsWorkspace.js";
 import { useDoing } from "../../runtime/useDoing.js";
 import { APP_HEIGHT, SAFE_BOTTOM, SAFE_LEFT, SAFE_RIGHT, useTouchPrimary } from "../../runtime/mobileUi.js";
+import { SetUpAiButton } from "./setUpAi.jsx";
 import dayjs from "dayjs";
 import advancedFormat from "dayjs/plugin/advancedFormat";
 import {
@@ -1528,6 +1529,7 @@ const TimelineSkipPanel = ({
             }}
             >
             {error}
+            <SetUpAiButton style={{ display: "block", marginTop: "0.6rem" }} />
             </div>
         )}
 
