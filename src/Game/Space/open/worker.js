@@ -8,6 +8,8 @@ import { isTown, makeTown } from "../streets/make.js";
 
 let heights = null, begun = null;
 const done = (work) => { let now; do now = work.next(); while (!now.done); return now.value; };
+// (What goes wrong in here is told to who asked, crew.js: from out of an `async` nobody would hear of it, and wait for that piece for ever.)
+self.addEventListener?.("unhandledrejection", ({ reason }) => { setTimeout(() => { throw reason; }); });
 self.onmessage = async ({ data }) => {
   if (data.world) { const { towns, ...world } = data.world; heights = groundOfWorld({ ...world, towns: towns.map((one) => done(townOn(one))) }); begun = heights.begin?.(); return; }
   // (The houses and streets of a real town: streets/scene.js.)
