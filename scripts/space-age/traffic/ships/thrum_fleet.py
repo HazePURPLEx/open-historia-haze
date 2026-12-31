@@ -7,10 +7,6 @@ b.MATS.update({"chitin": ((.285, .185, .155), .26, .16, 0, .14), "chitin2": ((.2
     "cyan": ((1, .25, .08), .4, 0, .62, .2), "warm": ((1, .42, .16), .5, 0, .60, .25), "cool": ((1, .30, .10), .5, 0, .55, .2), "dimlit": ((.60, .16, .07), .5, 0, .40, 0), "eye": ((1, .20, .06), .12, .1, .55, .1), "skin": ((.74, .17, .08), .32, 0, .40, .25)})
 HORN = [((.20, .145, .115), .34), ((.265, .195, .15), .35), ((.335, .255, .195), .36), ((.41, .32, .245), .37), ((.485, .39, .30), .38), ((.56, .465, .365), .40), ((.64, .545, .435), .42), ((.72, .625, .505), .44)]; b.MATS.update({f"thorn {n}": (tone, rough, .04, 0, .03) for n, (tone, rough) in enumerate(HORN)})
 CHITIN = ("chitin", "chitin", "chitin2", "wine")
-def dyed(first, tone):
-    """All that was made since `first` takes a colour that changes from place to place: `tone(points)`, for places as they were given, says which."""
-    m = np.linalg.inv(b.stack[-1])
-    for n in range(first, len(b.made)): v, *rest = b.made[n]; look = rest[2].copy(); look[:, :3] = np.clip(tone(v @ m[:3, :3].T + m[:3, 3]), 0, 1); b.made[n] = (v, rest[0], rest[1], look, *rest[3:])
 def horn(points, r, mat="horn", flat_=.6, n=9, band=0):
     """A thorn: dark where it begins, worn paler and paler towards its point, with rings in it as it grew."""
     big = r > 1.7 and not b.FAR; p = np.asarray(points, float); d = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]); n = 4 if b.FAR else (max(n, 14) if big else n); s = 5 if b.FAR else (10 if big else 6); t = np.linspace(0, 1, n) ** .9; q = CubicSpline(d / d[-1], p)(t) if len(p) > 2 else p[0] + (p[1] - p[0]) * t[:, None]; way = np.gradient(q, axis=0); side_ = unit(np.cross(way.mean(0), (0, 0, 1)) + 1e-6); rings = []

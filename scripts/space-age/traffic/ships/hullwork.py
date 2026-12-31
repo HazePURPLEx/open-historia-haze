@@ -55,6 +55,10 @@ def sail(P, th, mats, rows=3, cols=6, edge=None, r=.1, nu=3, nv=3):
     for Q in (A, B): [patch(part_of(Q, i / 2, (i + 1) / 2, j / 3, (j + 1) / 3), mats[0], .03, tone=1) for i in range(2) for j in range(3)] if b.FAR else clad(Q, mats, rows, cols, base="black", nu=nu, nv=nv)
     if edge:
         for f in (lambda t: P(0, t), lambda t: P(t, 1), lambda t: P(1, 1 - t), lambda t: P(1 - t, 0)): pipe([f(t) for t in np.linspace(0, 1, 5 if b.FAR else 12)], max(.2, r) if b.FAR else r, edge, 4 if b.FAR else 6)
+def dyed(first, tone):
+    """All that was made since `first` takes a colour that changes from place to place: `tone(points)`, for places as they were given, says which."""
+    m = np.linalg.inv(b.stack[-1])
+    for n in range(first, len(b.made)): v, *rest = b.made[n]; look = rest[2].copy(); look[:, :3] = np.clip(tone(v @ m[:3, :3].T + m[:3, 3]), 0, 1); b.made[n] = (v, rest[0], rest[1], look, *rest[3:])
 def lamp(x, y, z, r, mat="warm", cage="steel", h=1.0):
     """A lantern: a light in a cage."""
     with at(x, y, z, tilt=90):

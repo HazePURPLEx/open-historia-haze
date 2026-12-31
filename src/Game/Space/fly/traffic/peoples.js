@@ -12,7 +12,7 @@ const each = (rows) => Object.freeze(rows.map(Object.freeze));
 export const REACH = Object.freeze({
   "liss-ray": [1.2, 0.26, 1.65], "liss-pearl": [0.6, 0.45, 1.05], "liss-watch": [1.3, 0.48, 2.75], "liss-ferry": [1.55, 1.15, 4.65], "liss-carrier": [2, 1.95, 8.4], "liss-great": [9, 9, 33.6],
   "hurn-great": [7.7, 11.3, 35.1], "hurn-hauler": [2.3, 2.9, 9.3], "hurn-hall": [1.45, 2.3, 5.2], "hurn-spark": [0.8, 0.5, 1.8], "hurn-warden": [1.65, 0.95, 3.2],
-  "kessari-trader": [4.5, 3.4, 8.5], "kessari-tug": [1.22, 1.15, 4.55], "kessari-stall": [2.8, 2.4, 2.85], "kessari-caravan": [2.8, 2.35, 5.3], "kessari-watch": [2, 1.55, 2.6],
+  "kessari-great": [10.4, 13.6, 36.1], "kessari-trader": [3.2, 3.72, 8.15], "kessari-tug": [1.02, 1.2, 3.02], "kessari-stall": [1.95, 2.3, 1.85], "kessari-caravan": [2.1, 2.96, 5.8], "kessari-watch": [1.15, 1.52, 3.4],
   "ordin-bar": [2.3, 2.3, 9.9], "ordin-cell": [1.3, 0.8, 4.8], "ordin-unit": [0.8, 0.5, 1.9], "ordin-rule": [1.7, 1.9, 3.1], 
   "ouranth-great": [8.5, 32.2, 24.15], "ouranth-pilgrim": [1.5, 3.1, 7.55], "ouranth-warder": [0.65, 2.3, 3.5], "ouranth-thought": [0.3, 1.55, 1.3],
   "thrum-great": [9.1, 9, 36.9], "thrum-drone": [0.75, 0.7, 1.45], "thrum-mule": [3.2, 3.5, 9], "thrum-hunter": [1.7, 0.68, 3.9], "naiun-lantern": [1.15, 0.8, 1.85], "naiun-whale": [5.6, 3.1, 10], "naiun-squid": [1.9, 0.95, 8], "naiun-orca": [1.85, 1.5, 3.5],
@@ -70,12 +70,13 @@ export const PEOPLES = Object.freeze({
   }),
   // A market: everybody everywhere, no two of the same colour, and the stalls hang where most come by.
   kessari: Object.freeze({
-    quay: "kessari-quay", lamp: [1, 0.55, 0.16], light: [1, 0.66, 0.3], coats: each([[0.27, 0.04, 0.02], [0.02, 0.12, 0.2], [0.42, 0.2, 0.03], [0.03, 0.17, 0.13], [0.3, 0.07, 0.14], [0.46, 0.36, 0.2]]), flies: each([
+    quay: "kessari-quay", lamp: [1, 0.55, 0.16], light: [1, 0.66, 0.3], fill: 0.6, coats: each([[0.27, 0.04, 0.02], [0.02, 0.12, 0.2], [0.42, 0.2, 0.03], [0.03, 0.17, 0.13], [0.3, 0.07, 0.14], [0.46, 0.36, 0.2]]), flies: each([
       { does: "call", ship: "kessari-trader", berth: 2, many: 2, wait: 44, v: 24, gain: 3, goods: "freight" },
       { does: "call", ship: "kessari-trader", berth: 1, many: 2, wait: 44, v: 24, gain: 3, goods: "freight" },
       { does: "hop", ship: "kessari-caravan", berth: 3, many: 2, wait: 30, v: 30, gain: 3, sway: [0.4, 0.06], leans: 0.5, goods: "folk" },
       { does: "hop", ship: "kessari-trader", berth: 0, many: 1, wait: 40, v: 28, gain: 3, leans: 0.4, goods: "freight" },
       { does: "roam", ship: "kessari-trader", loop: "eight", many: 3, v: 20, sway: [0.5, 0.04], leans: 0.4, goods: "freight" },
+      { does: "giant", ship: "kessari-great", v: 5, goods: "freight" },
       { does: "beat", ship: "kessari-watch", loop: "wide", many: 2, v: 44, leans: 0.9, goods: "watch" },
       { does: "beat", ship: "kessari-watch", loop: "near", many: 1, v: 38, leans: 0.9, goods: "watch" },
       { does: "roam", ship: "kessari-stall", loop: "fore", shoal: 3, many: 3, v: 6, sway: [0.5, 0.05], gap: 10, wide: 9, goods: "small" },
@@ -86,7 +87,8 @@ export const PEOPLES = Object.freeze({
       { does: "road", ship: "kessari-tug", line: "east", shoal: 3, every: 210, v: 36, sway: [1, 0.09], leans: 0.6, gap: 13, wide: 5, goods: "small" },
       { does: "errand", ship: "kessari-tug", many: 3, wait: 14, v: 16, gain: 5, leans: 0.6, goods: "freight" },
       { does: "visit", ship: "kessari-stall", many: 3, v: 26, gain: 5, leans: 0.6, goods: "small" },
-      { does: "greet", pass: "broad", ship: "kessari-trader", goods: "freight" },
+      { does: "greet", pass: "far", ship: "kessari-great", goods: "freight" },
+      { does: "greet", pass: "along", with: "kessari-great", ship: "kessari-watch", shoal: 2, leans: 0.7, gap: 10, wide: 5, goods: "watch" },
       { does: "greet", pass: "under", ship: "kessari-tug", shoal: 2, leans: 0.7, gap: 13, goods: "small" },
       { does: "greet", pass: "beside", ship: "kessari-caravan", leans: 0.5, goods: "folk" },
     ]),
