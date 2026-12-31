@@ -4,6 +4,7 @@
 import { hash, mix } from "./noise.js";
 import { leafy } from "./leaves.js";
 import { blend, createNet, OF } from "./net.js";
+import { shipShapes } from "./kitShips.js";
 
 const TURN = Math.PI * 2, less = (many, fine, least = 3) => Math.max(least, Math.round(many * fine));
 const PEARL = "#f3f5f4", BRONZE = "#d6a548", DEEP = "#123540", GLOW = "#8fe9ff", AMBER = "#ffc684", GREEN = "#5fb58c";
@@ -126,6 +127,7 @@ const near = (...far) => far, HIGH = near(260, 900, 2600, 30000), mid = near(45,
 const ARC = Array.from({ length: 9 }, (_, k) => { const a = (k / 8 - 0.5) * 1.42; return [Math.sin(a) * 5.38, Math.cos(a) * 5.38 - 5, 0.45]; }), BED = Array.from({ length: 8 }, (_, k) => [0, (k - 3.5) * 1.06, 0.95]), FEET = Array.from({ length: 12 }, (_, k) => { const a = ((k + 0.5) / 12) * TURN; return [Math.cos(a) * 45.6, Math.sin(a) * 45.6, 1.9]; });
 /** [how it is made, how far off each of its nets is drawn, whether it throws a shadow, how wide it stops whoever walks, times its width: one ring round its middle, or several [x, z, r]] */
 export const lissShapes = () => ({
+  ...shipShapes(),
   blade0: [blade(), HIGH, true, 0], blade1: [blade({ turn: -1.3, slim: 0.5, cut: 0.42, open: -0.2, lean: -0.1 }), HIGH, true, 0], blade2: [blade({ turn: 0.35, slim: 0.75, cut: 0.2, open: 0.45, lean: 0.2 }), HIGH, true, 0], fin0: [fin(), HIGH, true, 0], stack0: [stack(), HIGH, true, 0], stack1: [stack({ seed: 9, many: 11 }), HIGH, true, 0], hoop: [hoop(), HIGH, true, 0], council: [council, HIGH, true, 0.63], isle0: [isle(), HIGH, true, 0], isle1: [isle({ seed: 5 }), HIGH, true, 0], stem: [stem, HIGH, true, 0], dome: [dome, near(140, 420, 850), false, 0],
   floor: [floor(), wide, true, 0], inlay: [inlay, near(90, 300, 1200), false, 0], avenue: [way({ wide: 36, water: 0.9 }), wide, true, 0], footway: [way(), wide, true, 0], glassrail: [rail, near(40, 140, 500, 1800), false, 0], tube: [tube, near(120, 420, 1500, 7000), true, 0], tram: [tram, near(160, 900, 7000), true, 0], shuttle: [shuttle, near(120, 500, 5000), true, 0.5], liner: [liner, near(900, 3000, 30000), true, 0],
   market: [market, near(140, 500, 1600, 9000), true, FEET], orrery: [orrery, near(60, 200, 900), false, 1.05], stall: [stall, mid, true, [[-1.45, 0.25, 0.5], [-0.5, -0.05, 0.5], [0.5, -0.05, 0.5], [1.45, 0.25, 0.5]]], goods0: [goods(0), small, false, 0], goods1: [goods(1), small, false, 0], goods2: [goods(2), small, false, 0], bench: [bench, mid, true, [[-0.65, 0.05, 0.42], [0, 0.05, 0.42], [0.65, 0.05, 0.42]]], arcseat: [seat, mid, true, ARC], lamppost: [lampPost, near(45, 160, 600), true, 0.2], bed0: [bed(), tree, true, BED], bed1: [bed({ seed: 8 }), tree, true, BED], pool: [pool, near(60, 200, 900), false, 1.06], tramstop: [stop, near(80, 280, 1500), true, [[-2.3, -8, 0.35], [-2.3, 0, 0.35], [-2.3, 8, 0.35]]], door: [door, near(80, 280, 1500), true, 0], pad: [pad, near(80, 300, 1500), false, 0], glowsign: [sign, mid, false, 0.45], ctree0: [coralTree(), tree, true, 0.35], kelp0: [kelp(), tree, true, 1.9],
