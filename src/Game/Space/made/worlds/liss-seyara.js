@@ -7,6 +7,7 @@ import { hash, mix } from "../noise.js";
 import { bedParts, createWaysOver } from "../isleWays.js";
 import { hoursOf } from "../lissHours.js";
 import home from "./liss.js";
+import { SEYARA } from "../wildlife/islands.js";
 
 const SEED = 947, DEG = 180 / Math.PI, finds = [], treads = [], lights = [], put = (shape, at, turn = 0, more = {}) => finds.push({ shape, at, turn: turn * DEG, ...more }), glow = (x, y, z, hex = "#ffc27a", strong = 2.6) => lights.push([x, y, z, hex, strong]);
 export const at_ = (r, a) => [-Math.cos(a) * r, -Math.sin(a) * r], WALK = 66, QUAY = 1.1, HALL_AT = [-78, 0], COURT = [-60, 0];
@@ -68,6 +69,7 @@ for (let k = 0; k < 40; k += 1) { const h = (q) => hash(k, q, SEED), way = ups[k
 
 export default {
   ...home, name: "Seyara", ...ground, kit: "seyara", dyes: { ...home.dyes, leaf: ["#30504e", "#93ab98"], grass: ["#3d6a5e", "#9fb89a"] }, towns: null, finds: [...finds, ...guardsOf("seyara")], treads,
+  wildlife: SEYARA,
   ...hoursOf({ way: 282, moon: [40, 118] }), lights: { all: lights, over: [-130, -92, 60, 92] },
   start: { x: LANDING[0] - 1, z: 0, turn: -Math.PI / 2 },
   sea: { at: 0, colour: "#1f9aa0", drink: [0.20, 0.036, 0.026], foam: "#ffffff", ledge: 1 },

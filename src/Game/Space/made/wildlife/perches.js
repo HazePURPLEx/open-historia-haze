@@ -1,6 +1,6 @@
 /*! Open Historia — made worlds: where gliders rest © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // `perches`: places said one by one, [x, y, z, which way they look]. `on`: { shape: [[x, y, z, which way], …] }: the same places on every such shape that stands there (a city's `marks`, a world's `finds`), in the shape's own metres.
-// `rails`: { every, within: [x, z, r] }: along the rails of a city's squares and ways, on every so many-th piece. `tops`: { shapes: a pattern of names, many, high: [least, most] }: the highest spot of any such shape, found in its own net of points (ruins, columns).
+// `rails`: { every, within: [x, z, r] }: along the rails of a city's squares and ways, on every so many-th piece. `tops`: { shapes: a pattern of names, many, high: [least, most], within: [x, z, r] if not everywhere }: the highest spot of any such shape, found in its own net of points (ruins, columns).
 // `cliffs`: { at: [x, z], r, high: [least, most], many }: edges of rock over the sea, looked for in the land once, before he walks.
 import { hash } from "../noise.js";
 
@@ -11,7 +11,9 @@ export const perchesOf = ({ perches = [], on = null, within = null, rails = null
   if (rails && land?.city) for (const [n, [x, z, turn]] of land.city.rails.entries()) if (n % rails.every === 0 && Math.hypot(x - rails.within[0], z - rails.within[1]) < rails.within[2]) { const along = (hash(n, 4, 77) - 0.5) * 2.6; all.push([x + Math.cos(turn) * along, 1.09, z + Math.sin(turn) * along, turn + (hash(n, 5, 77) < 0.3 ? Math.PI : 0)]); }
   if (tops && rows) {
     const known = new Map(), top = (shape) => { if (!known.has(shape)) { const row = rows()[shape]; if (!row) return null; const g = row.make(1), p = g.attributes.position, n = g.attributes.normal; let best = null; for (let k = 0; k < p.count; k += 1) if (n.getY(k) > 0.6 && (!best || p.getY(k) > best[1])) best = [p.getX(k), p.getY(k), p.getZ(k)]; known.set(shape, best); g.dispose(); } return known.get(shape); };
-    let left = tops.many; for (const { shape, x, y, z, turn, wide, tall } of standing(say)) { if (!left || !tops.shapes.test(shape)) continue; const at = top(shape); if (!at) continue; const s = Math.sin(turn), k = Math.cos(turn), high = (y ?? land.height(x, z)) + at[1] * tall; if (high < tops.high[0] || high > tops.high[1]) continue; all.push([x + (at[0] * k - at[2] * s) * wide, high - 0.01, z + (at[0] * s + at[2] * k) * wide, hash(left, 6, 77) * 6.28]); left -= 1; }
+    // (So many of them, spread over all that stand there.)
+    const fits = standing(say).filter(({ shape, x, z }) => tops.shapes.test(shape) && (!tops.within || Math.hypot(x - tops.within[0], z - tops.within[1]) < tops.within[2])), step = Math.max(1, fits.length / tops.many);
+    for (let n = 0; Math.floor(n) < fits.length; n += step) { const { shape, x, y, z, turn, wide, tall } = fits[Math.floor(n)], at = top(shape); if (!at) continue; const s = Math.sin(turn), k = Math.cos(turn), high = (y ?? land.height(x, z)) + at[1] * tall; if (high < tops.high[0] || high > tops.high[1]) continue; all.push([x + (at[0] * k - at[2] * s) * wide, high - 0.01, z + (at[0] * s + at[2] * k) * wide, hash(Math.floor(n), 6, 77) * 6.28]); }
   }
   if (cliffs && land) {
     const { at, r, high, many } = cliffs, sea = say.sea?.at ?? 0; let found = 0;

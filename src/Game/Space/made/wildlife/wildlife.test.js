@@ -4,11 +4,15 @@ import test from "node:test";
 import { bellShape } from "./bells.js";
 import { fishShape } from "./fish.js";
 import { createFlock } from "./flocks.js";
-import { BELLS, FISH, GLIDERS } from "./kinds.js";
+import { bloomBody, bloomPetals } from "./bloom.js";
+import * as ISLANDS from "./islands.js";
+import { BELLS, FISH, GIANTS, GLIDERS } from "./kinds.js";
 import { EACH } from "./light.js";
 import { AURALIS, CITY, COUNCIL } from "./liss.js";
 import { perchesOf } from "./perches.js";
+import { createRoamer } from "./roams.js";
 import { sailShape } from "./sails.js";
+import { shoalsIn } from "./shallows.js";
 import { createDrift, createShoal } from "./shoals.js";
 
 const FAR = { x: 500, y: 2, z: 500 }, nobody = new Float32Array([500, 0, 500, 0.6]), whole = (list) => list.every(Number.isFinite), run = (one, from, seconds, { fears = nobody, eye = FAR, each = null } = {}) => { for (let n = 0; n < seconds * 30; n += 1) { const t = from + n / 30; one.step(t, n ? 1 / 30 : 9, fears, fears.length / 4, 1, eye); each?.(t); } return from + seconds; };
@@ -36,6 +40,18 @@ test("perches: on every such shape, turned with it", () => {
   const say = { city: { marks: [{ shape: "mast", at: [10, 20], turn: Math.PI / 2, wide: 1 }] } }, [[x, y, z]] = perchesOf({ on: { mast: [[1, 5, 0]] } }, { say, land: { height: () => 0 }, rows: null }); assert.ok(Math.abs(x - 10) < 1e-6 && y === 5 && Math.abs(z - 21) < 1e-6);
 });
 test("every kind named in a place is there, and has a shape without holes in its numbers", () => {
-  for (const place of [CITY, AURALIS, COUNCIL]) { for (const one of place.shoals) assert.ok(FISH[one.kind]); for (const one of place.drifts) assert.ok(BELLS[one.kind]); for (const one of place.gliders) assert.ok(GLIDERS[one.kind]); }
-  for (const fine of [1, 0.4]) for (const g of [...Object.values(FISH).map((kind) => fishShape(kind, fine)), bellShape(fine), sailShape(fine)]) for (const one of Object.values(g.attributes)) assert.ok(whole(one.array));
+  for (const place of [CITY, AURALIS, COUNCIL, ...Object.values(ISLANDS)]) { for (const one of [...(place.shoals || []), ...(place.shallows || [])]) assert.ok(FISH[one.kind]); for (const one of place.drifts) assert.ok(BELLS[one.kind]); for (const one of place.gliders) assert.ok(GLIDERS[one.kind]); for (const one of place.giants || []) assert.ok(GIANTS[one.kind]); }
+  for (const fine of [1, 0.4]) for (const g of [...Object.values(FISH).map((kind) => fishShape(kind, fine)), bellShape(fine), sailShape(fine), bloomBody(fine), bloomPetals(fine)]) for (const one of Object.values(g.attributes)) assert.ok(whole(one.array));
+});
+test("shoals find room where the water is deep enough, and nothing stands", () => {
+  const depth = (x) => 3 - x * 0.1, found = shoalsIn({ kind: "runner", many: 9, shoals: 6, at: [0, 0], r: 40, room: 2, water: [1.5, 5] }, { depth, stands: [[-10, 0, 6]], seed: 3 }); assert.equal(found.length, 6);
+  for (const { ring: { at: [x, z], r }, deep } of found) { assert.ok(depth(x + r) > 1.1 && depth(x) <= 5); assert.ok(Math.hypot(x + 10, z) > 6 + r); assert.ok(deep[0] < deep[1] && deep[1] < depth(x)); }
+});
+test("jellyfish hang only where there is water enough under them", () => {
+  const one = createDrift({ many: 30, water: 0, at: [0, 0], wide: [20, 20], deep: [0.4, 1], size: [0.4, 0.8], depth: (x) => (x > 0 ? 4 : -1) }, 5); run(one, 0, 1); let there = 0; for (let n = 0; n < 30; n += 1) if (one.list[n * EACH + 6] > 0) { there += 1; assert.ok(one.list[n * EACH] > -2); } assert.ok(there > 20);
+});
+test("the sea bloom lets come near whoever comes slowly, dives before whoever is fast, and comes up again", () => {
+  const say = { size: 30, water: 0, way: [[0, 0], [60, -40], [120, 0], [60, 40]], up: [500, 600], down: [10, 12], first: 0 }, come = (speed, from = 150) => { const one = createRoamer(say, 4), eye = { x: -from, y: 2, z: 0 }; let low = 0; for (let n = 0; n < (from - 45) / speed * 30; n += 1) { eye.x += speed / 30; one.step(n / 30, n ? 1 / 30 : 9, nobody, 1, 1, eye); low = Math.min(low, one.it.y); } return { one, eye, low }; };
+  const slow = come(2.5); assert.ok(!slow.one.it.dives && slow.one.it.open > 0.9, "it stays"); const fast = come(20); assert.ok(fast.one.it.dives, "it dives"); let t = 60, deepest = 0, jump = 0, was = fast.one.it.y; const on = (seconds, eye) => { for (let n = 0; n < seconds * 30; n += 1) { t += 1 / 30; fast.one.step(t, 1 / 30, nobody, 1, 1, eye); deepest = Math.min(deepest, fast.one.it.y); jump = Math.max(jump, Math.abs(fast.one.it.y - was)); was = fast.one.it.y; } };
+  on(14, fast.eye); assert.ok(deepest < -4, `it goes down: ${deepest}`); on(60, FAR); assert.ok(fast.one.it.y > -0.05 && fast.one.it.open > 0.95, "and is there again, open"); assert.ok(jump < 0.09); assert.ok(whole(fast.one.list));
 });
