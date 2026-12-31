@@ -12,7 +12,7 @@ Branch `claude/project-thread-0bim5m`, from `claude/project-thread-qezx2r`. No p
 | Place | Where | From the capital | State |
 |---|---|---|---|
 | The city of the Liss | 111 W, 36 N, under their station | | built (`doings/liss/city.js`) |
-| Seyara | 88 W, 19 N | 2,950 km | not built |
+| Seyara | 88 W, 19 N | 2,950 km | built (`doings/liss/seyara.js`) |
 | The Twin Veils | 52 W, 3 S | 7,450 km | not built |
 | Oravel | 165 E, 19 N, straight under the ring of docks | 8,250 km | not built |
 | Vaelor's Heart | 52 W, 37 S | 10,100 km | not built |
@@ -44,6 +44,7 @@ What stands on the ground must fit what is drawn from space: the same kind of la
 - Order in `land` counts: what must stay level (a square, a harbour) comes after the hills round it.
 - The guide line to a chosen place keeps off slopes over 45 degrees and out of deep water (`doings/way.js` `footing`).
 - `scripts/space-age/liss-planet/walk.mjs <key>`: how much of a place can be reached, and what is drawn where one can walk. `build.mjs <folder>`, then `play.mjs <folder> <pictures> <key> [hour]`: the page played by script, every sight on foot and up again.
+- A long winding way: push `...bedParts(way.bed)` instead of `way.bed`, else every point of the island is measured against all of it (Seyara: 9.5 to 2.7 microseconds for one height). A crescent of land round a lagoon: `sickle` in `landIsles.js`.
 - Not tested: a real graphics card and its speed, Windows' shader compiler, a phone.
 
 ## NEXT

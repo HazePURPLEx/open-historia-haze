@@ -73,7 +73,7 @@ export default {
     { colours: ["#c8b795", "#f2e8cf"], steep: [0.22, 0.38], bands: 2.4 },
   ],
   grows: [
-    { net: "tall", shape: "palm", kinds: 2, every: 7.5, above: [1.5, 6], level: 0.8, patch: [40, 0.36, 0.56], size: [0.8, 1.4], clear: 2.4 },
+    { net: "tall", shape: "palm", kinds: 2, every: 7, above: [1.5, 6], level: 0.8, patch: [40, 0.36, 0.56], size: [0.8, 1.4], clear: 4.2 },
     { net: "tall", shape: "crown", kinds: 2, every: 14, above: [5, 10], level: 0.9, patch: [52, 0.46, 0.62], size: [0.5, 0.95], clear: 5 },
     { net: "tall", shape: "rock", kinds: 2, every: 26, above: [-3, 20], size: [0.5, 1.8], sink: 0.35, tints: ["#d8cfb8", "#c4bca4"], chance: 0.3, clear: 3 },
     { net: "mid", shape: "bush", every: 4.5, above: [1.65, 60], level: 1.0, patch: [24, 0.38, 0.58], size: [0.5, 1.3], clear: 1.2 },
