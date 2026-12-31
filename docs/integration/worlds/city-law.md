@@ -35,7 +35,7 @@ Every number is on the Rules & AI page ("Crimes in the cities of other peoples")
 
 ## Another people's city
 
-`law` in its `city.js`: `{ people, free: [x, z, turn], high: [{ id, name, x, z, turn, tall, row }], dress: { shell, ring, light } }` (`dress`: how their drones look), and its high people in `highOnes.js` `HIGH`. Whom nobody has named a follower for gets one only with the owner's yes.
+`law` in its `city.js`: `{ people, free: [x, z, turn], high: [{ id, name, x, z, turn, tall, row }], dress: { shell, hull, metal, light } }` (`dress`: how their drones look), and its high people in `highOnes.js` `HIGH`. Whom nobody has named a follower for gets one only with the owner's yes.
 
 ## Traps
 
