@@ -5,13 +5,13 @@ What the great city of each people should look like and what one should be able 
 | People | Page | State |
 | --- | --- | --- |
 | The Hurn | [hurn.md](hurn.md) | Four pictures and a list of ideas |
-| The Ordin | [ordin.md](ordin.md) | Four pictures and a list of ideas. The faces in them clash with what was agreed |
+| The Ordin | [ordin.md](ordin.md) | Four pictures and a list of ideas |
 | The Ouranth | [ouranth.md](ouranth.md) | Empty, waiting for its pictures |
 
 ## For all of them
 - **These are aims, not orders to build.** The city of the Liss is finished first. The others follow on the same shared builder of the made worlds (`src/Game/Space/made/`, not in `try/editor` yet).
 - **The pictures are painted, by ChatGPT.** Aim at the street, the light, the shapes and the materials. Don't aim at faces of that detail in a crowd: the game can't draw hundreds of them.
-- **The people stay as the game has them.** Their bodies, faces and clothes come from the game, not from the pictures.
+- **The people stay as the game has them.** Their bodies, faces and clothes come from the game, not from the pictures, unless a page says the owner decided otherwise.
 - **Ships, weapons and names are the people's own**, as in [who-has-what.md](../who-has-what.md). Whatever in a picture looks like another film or game is left out.
 - **Where a picture or an idea differs from an older page**, the older page wins on who owns what, on the story and on the rules, until the owner decides otherwise. The pictures win on how the street looks, once the owner has confirmed them.
 - **New rules, prices, limits and words for the AI are ideas.** The owner sees the exact details before anybody builds them.

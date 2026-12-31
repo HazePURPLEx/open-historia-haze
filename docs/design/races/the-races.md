@@ -279,7 +279,7 @@ The owner's answer: the Liss look good, the bugs must be more intimidating, the 
 Ruling a people and "green kills" aren't in the code at all until the owner has chosen.
 
 ### 18:12: the Ordin, after the owner's 17:44 and 17:45 (Celestials for the feel; amazing, never cartoony). Wins over the Ordin and Thrum rows of 17:40
-- **All Ordin are faceless and armoured from head to foot.** A dark helmet with three upright lines of light, and a ring behind the head: the head itself is their sign, the ring with three bars. No pale human face for the Hosts. No part of the story needs one. They still stand and move like people, which stays the first clue to who built them.
+- **All Ordin are faceless and armoured from head to foot.** A dark helmet with three upright lines of light, and a ring behind the head: the head itself is their sign, the ring with three bars. No pale human face for the Hosts. No part of the story needs one. (Changed 31 December: [the Hosts have human faces](#the-hosts-have-faces-the-owner-31-december).) They still stand and move like people, which stays the first clue to who built them.
 - **Sizes:** a Host about 3 metres, ivory armour and a robe. A Keeper larger than a Host, graphite coat, double ring. **A Hush about 32 metres**, black plate with small lit windows. The Sum as big as a mountain.
 - So a Hush never steps inside a base or a room: it stands outside, over the town. Hosts and Keepers come to the door and speak.
 - **Thrum:** the hunter is black, wet and eyeless, with a queen. (Not rows of small eyes.)
@@ -290,7 +290,7 @@ Pictures: `looks/ordin/three-bodies-to-pick.jpg`, `heavy-giant.jpg`, `heavy-clos
 - **Hush:** body B, heavy: huge shoulders, fists, the head sunk behind a high collar. About 25 metres.
 - **Keepers:** body A, sleek: tall and calm, armour close to the body, a plain helmet.
 - **Hosts:** body C, the coat of long plates and half a ring behind the head. About 3 metres, so one can talk to them.
-- No two look quite alike (helmet, shoulders, plates, wear, metal). Faceless, with three lines of light, as before.
+- No two look quite alike (helmet, shoulders, plates, wear, metal). Faceless, with three lines of light, as before. (Changed 31 December: [the Hosts have human faces](#the-hosts-have-faces-the-owner-31-december).)
 - 18:35 the owner: new space features work by the game itself. The AI is only for talking to people and for the big moments of the story. So of the AI words in the plan, the talks stay; whatever else was meant for the AI in a skip is told by the game.
 - 18:54, from "Design how the aliens look": the **Keepers are about 25 metres** as well. Hosts stay about 3. Pictures `heavy-giant`, `soldiers-all-different`, `keepers-court`, `diplomats-first-meeting`, all three in `three-arms.jpg`. **The owner said yes, 18:57. Settled (looks only).**
 
@@ -342,7 +342,7 @@ Design only, nothing built. Full text with limits: the plan, "The faces you sent
 - **Ilvane's wings** (Celestial Dragon Wings; proposed): dark, with stars in their skin. Only in her war leader's form: they unfold as she turns red and fold away with it. No other Liss has any.
 - **The one the hive sends ahead** (Abyssal Harbinger; proposed): black shell, a glowing blue core, about twenty trailing arms. It floats over a colony before the swarm comes. It is the PICTURE of a warning the game gives anyway and has no effect of its own; if it ever gets one, that goes on the owner's list first.
 - **The hive's swarm ship** (Alien Fighter; proposed): grown, wet skin, a slow pulse of violet light.
-- **Sovra** (Gilded Cyber Empress): the voice of the Ordin, the one face they built, because nobody likes talking to a helmet. Speaking to her is speaking to the Sum and all three arms at once. Never lies, never forgets; what she hears all hear. The wheels in her crown turn faster the more of them listen. Turned against the player, the face goes still and only the voice is left. The three bodies stay faceless, as the owner said yes to. No new limits.
+- **Sovra** (Gilded Cyber Empress): the voice of the Ordin, the one face they built, because nobody likes talking to a helmet. Speaking to her is speaking to the Sum and all three arms at once. Never lies, never forgets; what she hears all hear. The wheels in her crown turn faster the more of them listen. Turned against the player, the face goes still and only the voice is left. The three bodies stay faceless, as the owner said yes to. (Changed 31 December: [the Hosts have human faces](#the-hosts-have-faces-the-owner-31-december).) No new limits.
 - **Thaleira's garden** (Large Elven Fish Pond): where she receives the player on her world. Picture `looks/thaleira/garden.jpg`.
 - **Sylwen** (Verdant Elixir Enchantress): Thaleira's healer, born by the sea, so not green. Proof of licence still to come.
 - Proposed, no word from the owner yet: the white battle suit (Cyber Sentinel) for the player, and guard robots (Aurora Sentinel) for colonies, stations and the ship. Made by people, nothing to do with the Ordin. Picture of all four: `looks/people-and-machines/`.
@@ -416,3 +416,10 @@ By "Design governments for the alien races", asked for by the owner at 23:19. De
 - **Maelis**, Nyvaren's sister, now has the owner's own body and face: white hair, violet skin, black armour with violet light, a long rifle with a blue rose, a raven crown. Her story stays as it was: she stayed with Ilvane as her envoy, and nobody knows how much she tells her brother. The rifle and the crown were gifts from him; she carries the one and keeps the other in a drawer until she has chosen.
 - **Captain Tamsin Rook** leads the pirates. Human, forty or so, dark hair shaved on one side, a red scarf, a brown coat and an arm of metal. She lost the arm to the space police and laughs about it. She keeps her word to whoever pays, and robs whoever doesn't. Behind her stands a man in black iron with a hood; nobody aboard has seen his face or heard him speak, and she tells a different story about him every time.
 - **Urrashan**, lord of the desert clans of the Kessari: black scales, horns, a cloak that trails in the sand. He holds none of the hundred shares and has never set foot in the city, but every road to it runs through his land. Ozhara pays him for that and calls it a gift.
+
+## The Hosts have faces (the owner, 31 December)
+Wins over "All Ordin are faceless" (28 December, 18:12 and 18:32) and over "the one face they built" under Sovra.
+- **The Hosts have human faces,** as in the target pictures of their capital: [cities/ordin.md](cities/ordin.md). Pale, with fine seams, plainly machines.
+- Our reading, not said by the owner: only the Hosts. The Keepers keep a smooth mask and the Hush a closed helmet, as the pictures show them.
+- Our suggestion, no word from the owner yet: the Hosts share a few faces among them, and Sovra's is like no other. So she stays special.
+- Sizes and everything else about the three bodies stay as they were.
