@@ -18,6 +18,7 @@ import { getActiveFeatures, isActiveFeatureEnabled, warsPlayOut } from "../../ru
 import { mutateCanonicalTurnState } from "../../runtime/gameState.js";
 import { openChain } from "../../runtime/live/liveClient.js";
 import { nativeEventsSwitchOn } from "../../runtime/nativeEvents/host/switch.js";
+import { aiOff } from "../../runtime/aiSwitch.js";
 import { subscribeRuntime } from "../../runtime/runtimeStore.js";
 import { landSent } from "../../runtime/warLand.js";
 import { DAY_MS, heldNow, partGone, runOver, stillAgain, takeWay, tellLive, tellNews, tellPart } from "../Live/liveClock.js";
@@ -48,7 +49,7 @@ const begin = async (me, { point }) => {
   me.keeps = point ? bundle : null;
   if (point) { me.point = game.gameDate; me.wrote = false; }
   const given = me.given ? null : {
-    beats: calendarBeats(), campaignId: me.campaignId, life: lifeFocusOn(world, game.country), social: isActiveFeatureEnabled("socialMedia"), groups: isActiveFeatureEnabled("groups"), native: nativeEventsSwitchOn(), playsOut: warsPlayOut(),
+    beats: calendarBeats(), campaignId: me.campaignId, life: lifeFocusOn(world, game.country), social: isActiveFeatureEnabled("socialMedia"), groups: isActiveFeatureEnabled("groups"), native: nativeEventsSwitchOn(), cards: nativeEventsSwitchOn() && aiOff(), playsOut: warsPlayOut(),
     bounds: statBoundsFrom(flattenStatSheetRows((await loadStatSheetDefinition().catch(() => null)) || {})), land: landSent(await warLandOf(world, game, { may: true })), regions: getPrimedScenarioRegionCatalog() || [],
   };
   me.given = true;
@@ -101,7 +102,7 @@ const through = async (me, stretch) => {
     if (!passed) continue;
     const from = me.day;
     me.day = addGameDays(from, passed);
-    tellNews(stretch.events.filter((event) => event.date > from && event.date <= me.day));
+    tellNews([...stretch.events, ...(stretch.cards || [])].filter((event) => event.date > from && event.date <= me.day));
     tellLive({ day: me.day });
   }
   return me.off ? "off" : "on";
