@@ -1,6 +1,25 @@
 # London: the opening scene
 
-State: a test page one can walk from the flat to "Hello, sir." Nothing of this is in the game, and no file of the game was changed. The scene goes in only after it has been walked and approved.
+State: the test page was walked on a real PC on 31 December 2026 and refused: very long loads, a page that stands still, rain far too loud, broken hands, people with their arms held out, a street that looks poorer than the pictures. **The drawing in `src/Game/Space/london/` is given up.** Flat, stairs, front door and the first stretch of street are built anew as one place on the shared builder (`made/street/street.js`) by the thread of the dusk street. What stays from here: the story, its words and checkpoints (`opening.js`, `openingWords.js`), the midnight (`selves.js`) and the bridge, which follow the same way later. Nothing of this is in the game.
+
+## Why it stood still (measured 31 December, no graphics card)
+
+Each place is made whole, at once, on the page's own thread, and the place before it is thrown away with all its programs:
+
+| | flat | street | bridge |
+| --- | --- | --- | --- |
+| Whole people made one after the other | 5 | 24 | 28 |
+| Pictures on the graphics card | 0.7 GB | 2.0 GB | 2.0 GB |
+| Programs made | 42 | 64 | 45 |
+| Windows' compiler for their fragment parts, one after the other | 16 s | 29 s | 18 s |
+| The same, each different one counted once (with vertex parts) | 18 s | 13 s | below 1 s (the rest are those of the street) |
+| Pieces and triangles in one picture, no second round of shadows left out | 245, 3.6 M | 778, 10.7 M | 598, 2.4 M |
+| Making it here, software drawing | 36 s | 82 s | 86 s |
+
+- The slowest shaders are the people's skins with `wetted` on them: 2.0 to 2.5 s each, made twice, because `still()` in `place.js` takes the surroundings away and puts them back.
+- Nothing is drawn and nothing is said until all of it is done, so the page is black at the start and stands still at each cut.
+- Not known: whether the graphics card also lost its picture on that PC. The page doesn't listen for that (`webglcontextlost`), and it would look the same.
+- For whatever is built next: one place, everything made before the first step, programs through `prepare.js`, people out of `made/crowd/` with a few whole ones, no `wetted`.
 
 ## What it is
 
