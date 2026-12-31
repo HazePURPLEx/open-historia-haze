@@ -5,7 +5,7 @@
 import { themeOf } from "../../../runtime/space/age/worldThemes.js";
 import { landsOn } from "../../../runtime/space/age/lands.js";
 import { NOVA } from "../../../runtime/space/age/novaWorld.js";
-import { starOf, worldsRound } from "../../../runtime/space/age/stars.js";
+import { starOf } from "../../../runtime/space/age/stars.js";
 import { groundName, placeAt, placeSaid } from "../../../runtime/space/places.js";
 import { modelsReady } from "../stations/models.js";
 import { airOf, skinOf } from "../globes.js";
@@ -13,12 +13,13 @@ import { finished } from "../world/moltenMaps.js";
 import { loadGiant, loadMaps, loadSkin } from "../world/worldMaps.js";
 import { withLand } from "../open/ordinary.js";
 import { heavensOf, ringsOver } from "../walk/heavens.js";
-import { barsNow, worldLook } from "../world/worldLook.js";
+import { worldLook } from "../world/worldLook.js";
 import { homeBars, typeOf } from "../world/worldTypes.js";
 import { earthGround, earthMaps } from "../zoom/earthMaps.js";
 import { madeMaps } from "../zoom/madeMaps.js";
 import { EARTH, KM } from "./flight.js";
 import { thrownBy } from "./thrown.js";
+import { twinAt, twinLook, twinOf } from "./twins.js";
 import { sunOverEarth } from "./system/worlds.js";
 
 // Half across, in kilometres: of a giant's row, the moon he lands on.
@@ -65,12 +66,9 @@ export const placeToFly = async ({ place, bars, marks = [], over = "", arms = []
     begin.sun = from(-0.75, 0.55, -0.55);
     beside = { at: middle, skin, rim: airOf(far ? type.globe : place).map((v) => (v / 255) ** 2.2), rings: its.rings || null, pole: from(its.pole[0], its.pole[1], -its.pole[2]), seed: (it.n || 0) * 3.7 }; balls.push({ at: middle, r: its.r, low: its.r * 0.035, km: (far ? 60000 : { jupiter: 69911, saturn: 58232, uranus: 25362, neptune: 24622 }[place]) / its.r, name: far ? it.name : placeSaid(place) });
   }
-  // The other of two worlds that go round each other: as far off, and as large beside this one, as on the map (zoom/zoomView.js twinOf).
-  const other = !far || giant ? null : worldsRound(starOf(place)).find((row) => row.key === it.twinOf || row.twinOf === it.key);
-  if (other) {
-    const much = exotic === "second" ? 1 / 0.86 : 0.86, size = r * much, own = barsNow(other.bars), what = typeOf(other), at = times(from(0.1, -0.05, 1), r * 2.5 * Math.max(1, much)), bare = own.air < 0.05 && own.life < 0.05;
-    twin = { maps: { ...(await worked(madeMaps({ key: other.key, kind: other.kind }, 1024, 512))), clouds }, look: withLand(worldLook(other.key, own), other.key), airless: bare, seaTint: what.sea || [1, 1, 1] }; balls.push({ at, r: size, low: size * 0.03, km: real / r, name: other.name });
-  }
+  // The other of two worlds that go round each other.
+  const other = twinOf(place);
+  if (other) { const its = twinAt(other, marks.find(({ dock }) => !dock) || land || { lng: 0, lat: 10 }), size = r * its.r; twin = { ...(await twinLook(other)), key: other.key }; balls.push({ at: times(its.at, r), r: size, low: size * 0.03, km: real / r, name: other.name }); }
   const about = giant && exotic === "tail" ? "tail" : twin ? "twin" : "", star = far && place !== NOVA ? heavensOf(place, bars).suns[0] : null;
   return { place, from: docked, name: giant ? (far ? `the moon of ${it.name}` : groundName(place)) : placeSaid(place), balls, world: { maps, look, airless, /* (A moon without air has no glow round it.) */ thin: giant && airless ? [0, 0, 0] : ["neptune", "pluto"].includes(place) || soilIce(it) ? [0.42, 0.58, 0.95] : themeOf(place, bars)?.air || [0.8, 0.46, 0.27], seaTint: type?.sea || [1, 1, 1], odd: giant ? 0 : type?.odd || 0 }, giant: beside, twin, beside: about, stands: spot?.landed && !docked ? { lng: spot.lng, lat: spot.lat, turn: spot.turn || 0 } : null, star, turns: !giant && !type?.locked && !type?.side, begin, sun: begin.sun, sunny, sunSize: star ? Math.max(0.3, Math.min(8, star.wide / 0.0112)) : far ? 1 : SUN_SIZE[place] || 1, below: thrownBy({ maps, look, seaTint: type?.sea, strength: airless ? 0.088 : 0.14 + 0.085 * bars.air }), marks, arms, gone };
 };
