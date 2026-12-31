@@ -10,6 +10,7 @@ import { playerIsPerson } from "../../runtime/groups.js";
 import { reduceMotionEnabled } from "../../runtime/mapSettings.js";
 import { isGone } from "../../runtime/space/age/gone.js";
 import { homesSeen } from "../../runtime/space/age/homes.js";
+import { seatsSeen } from "../../runtime/space/age/seats.js";
 import { weaponsIn } from "../../runtime/space/age/weapons.js";
 import { fieldNamed } from "../../runtime/space/age/fields.js";
 import { greenOn, showsGreen, START } from "../../runtime/space/age/green.js";
@@ -430,7 +431,7 @@ function useShows(world, player, date, at, ground, plan, sends) {
     const lines = (key) => { const row = barsAt(world, key, date); return row ? row.map((one) => one.has) : null; };
     // (Asked for with every picture, so worked out once for a day. A land is called by who lives in it, once somebody does: his own before a country's base.)
     const seen = new Map(), spots = (place) => { if (!seen.has(place)) seen.set(place, spotsSeen(world, place, date, { colourOf }).map(({ his: mine, others, holder, ...land }) => { const own = holder.kind === "his" || holder.kind === "left" ? mine.find((one) => !one.due) : null, home = own || others[0]; return { ...land, his: Boolean(own), left: holder.kind === "left", others: others.length > 0, flags: others.map(({ owner }) => ({ colour: colourOf(owner), src: flagOf(owner) })), ...(home && !home.wide ? { name: own || others.length === 1 ? home.name : land.name, lng: home.lng, lat: home.lat } : {}) }; }).concat(place === NOVA ? NOVA_PLACES.map(({ key, name, spot }) => ({ id: key, name, his: false, others: false, people: 0, edge: null, ...spot })) : [])); return seen.get(place); };
-    return { date, bars, lines, his, spots, marks: galaxyMarks(world, date), regions: [...heldSeen(world, date).flatMap(({ id, regions }) => regions.map((n) => ({ n, share: 0.6, colour: POWERS[id].colour, edge: POWERS[id].edge }))), ...regionsOf(world).map((one) => (leftWith(world, `r${one.n}`) ? { ...one, left: true } : one))], nova: knowsNova(world, date), weapons: weaponsSeen(world, date), homes: homesSeen(world, date) };
+    return { date, bars, lines, his, spots, marks: galaxyMarks(world, date), regions: [...heldSeen(world, date).flatMap(({ id, regions }) => regions.map((n) => ({ n, share: 0.6, colour: POWERS[id].colour, edge: POWERS[id].edge }))), ...regionsOf(world).map((one) => (leftWith(world, `r${one.n}`) ? { ...one, left: true } : one))], nova: knowsNova(world, date), weapons: weaponsSeen(world, date), homes: homesSeen(world, date), seats: seatsSeen(world, date) };
   }, [world, date, colourOf, flagOf]);
   return useMemo(() => {
     const standsAt = (place, spot) => {

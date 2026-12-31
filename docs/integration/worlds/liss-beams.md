@@ -1,6 +1,6 @@
 # The Liss fire light
 
-**31 December 2026 · branch `claude/project-thread-vqimf0`, one commit of its own.** In a battle the ships of the Liss fire beams instead of shells and missiles. Only the look and the sound: damage, range, pace and who wins are untouched.
+**31 December 2026.** In a battle the ships of the Liss fire beams instead of shells and missiles. Only the look and the sound: damage, range, pace and who wins are untouched.
 
 - **Whose:** `Game/Space/guns/looks.js` `beamOf(party)`: the colour in `beam` of a people's row there, the same as the cannons of its ring have. A further people is one `beam` in its row.
 - **How:** `fly/battle/rays.js`, one draw for all of them. A beam's head is where the shot is, so it strikes when the shell would have. It stands on the gun up to 235 lengths, burns on for a quarter of a second where it struck, then thins away. Shots at fighters are needles, homing ones bend after their target.
