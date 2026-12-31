@@ -44,3 +44,14 @@ Another people gets homes the same way: its own list in `cityHomes.js`, its own 
 - `dim` in a home's `box`: how bright its light is taken in the game; the pale walls burn out without it.
 - A floor with stone laid into it comes through the floor of a house: homes stand on `terrace`, which is bare in the middle and 3 cm lower.
 - A wall behind a niche hides it: the niche's `field` is the wall there.
+
+## State and NEXT
+
+Done: all three homes stand in the city with their light, were looked at, bought and walked into by script on the playable page, and photographed by day, at dusk, by night, and on both sides of the change to the far shape. Pieces drawn near them at maximum: 475 to 650, with 3.3 to 5.3 million triangles (the villa seen from inside, before the last merge: 647 and 6.1 million).
+
+Next:
+
+1. Measure on a real graphics card (budget: never under 90 pictures a second at maximum), and the loading: the three `.bin` files are 33 MB together.
+2. The interface strings of the homes are not in `public/lang/catalog-en.json`, as those of the whole city walk are not. One pass over all of them before a pull request, together with the update notice.
+3. In each of the two parts `homes` and `flats`, `solid.mjs` finds one single spot of 15 cm from which its walker finds no way back; what else it lists is mostly leaves hanging over beds and tables.
+4. Two more kinds of home would fit: one under the water, one high in a tower. Not begun, not asked for.
