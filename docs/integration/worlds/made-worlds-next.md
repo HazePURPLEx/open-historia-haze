@@ -33,6 +33,22 @@ The second reader's findings, each checked: 1 to 9 were right. 1: the mirror use
 
 What still costs most in a shoot-out: people (about 190 pieces with shadows and mirror), rooms (34, and 34 again in the water), ground (34), shops and keepers (32). People are made faster on `astra/crowd-speed`; `made/crowd/` and `scripts/space-age/crowd/` are not changed here until its result has been checked.
 
+### The heavy new places
+Steady picture (no new shadows), maximum, no people. Before: 3hplfe at 5f9f3c68, 5zzemz at 90b8372c. Islands counted at 480 by 270, the street at 960 by 540.
+
+| Place | Pieces before | now | Triangles before | now |
+| --- | --- | --- | --- | --- |
+| Rose Spiral, landing | 258 | 170 | 4.33 M | 2.39 M |
+| Vaelor's Heart, landing | 364 | 193 | 4.94 M | 2.95 M |
+| Vaelor's Heart, trail | 331 | 173 | 4.21 M | 1.91 M |
+| Dusk street, its start | 273 | 273 | 5.83 M | 3.01 M |
+| Dusk street, middle | 271 | 271 | 4.56 M | 2.36 M |
+
+- The islands gain from the heap alone. Compared after the picture has settled and with the shadow's mend (finding 1) in both: without it plants and trunks near him were shaded too little, so an island looks a little darker in the shade than it did before.
+- The street: `street/plainer.js` cuts each piece into blocks of about 5 m with plainer orders of the same points, each as plain as one point of the screen allows, in the mirrors 3.6 (`TRUE`, `BLURRED` in `street.js`). It works from `street.bin` as it is, in the land's worker.
+- What is left in pieces there is mostly squares of land and sea (about 60 to 90 and 60). Drawing those in one go too was looked at and left: well under the 600 wanted, and every world's own land look would have to follow.
+- Coral that costs most: `posy0` to `posy2` far off (about 0.4 M of 2.4), which have three steps and no fourth.
+
 ## Next, in this order
 1. The owner's measurement on the real card, at maximum, in a shoot-out (120 wanted, never under 90). If the card is the limit: finding 10.
 2. The crowd's result, when it comes. The farthest step of the people can be left out of the water: `userData.dry = true` on its mesh.
