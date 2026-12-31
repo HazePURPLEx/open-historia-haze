@@ -110,20 +110,54 @@ def leaf_(u, v, p): k = max(band(u + .5, .018, .02), .6 * band(v * 8 - abs(u - .
 def leaf(foot, tip, w, up=(0, 0, 1), curl=.25, nu=10, nv=14, many=7):
     f, t = np.asarray(foot, float), np.asarray(tip, float); way = t - f; long = np.linalg.norm(way); s = unit(np.cross(way, up)); n = np.cross(s, way / long); P = lambda u, v: f + way * v + s * (u - .5) * 2 * w * S(math.pi * min(1, .04 + .95 * v)) ** .8 + n * (long * curl * S(v * 2.6) - w * .5 * abs(2 * u - 1) ** 2 * curl * 2)
     if b.FAR or many < 2: skin(P, nu, nv, leaf_, False, True); return
+    skin(P, 8, 12, leaf_, False, True)
     cut = lambda i, a: min(1, max(0, i / many * .95 + .03 + (.10 * a if 0 < i < many else 0))); ribbed(P, [(((.5, cut(i, 0)), (.5 + s_ * .5, cut(i, 1)), (.5 + s_ * .5, cut(i + 1, 1)), (.5, cut(i + 1, 0)))[::s_], ("leaf", "leaf", "young")[int(b.dice.integers(3))]) for i in range(many) for s_ in (-1, 1)], [[(.5, 0), (.5, .3), (.5, .6), (.5, .99)], *[[(.5, cut(i, 0)), (.5 + s_ * .25, cut(i, .5)), (.5 + s_ * .5, cut(i, 1))] for i in range(1, many) for s_ in (-1, 1)]], None, .028 * w, "vein", n=2 if many < 6 else 3)
 def leaf_plate(P, many=11, across=3):
     """A great leaf one can land on."""
     cut = lambda i, a: min(1, max(0, i / many * .97 + .02 + (.10 * a if 0 < i < many else 0))); x = lambda j, s_: .5 + s_ * .5 * j / across; ribbed(P, [(((x(j, s_), cut(i, j / across)), (x(j + 1, s_), cut(i, (j + 1) / across)), (x(j + 1, s_), cut(i + 1, (j + 1) / across)), (x(j, s_), cut(i + 1, j / across)))[::s_], ("leaf", "leaf", "young")[int(b.dice.integers(3))]) for i in range(many) for j in range(across) for s_ in (-1, 1)], [[(.5, v) for v in np.linspace(0, .99, 12)], *[[(.5 + s_ * .5 * a, cut(i, a)) for a in np.linspace(0, 1, 6)] for i in range(1, many) for s_ in (-1, 1)], [(0, v) for v in np.linspace(.02, .99, 20)], [(1, v) for v in np.linspace(.02, .99, 20)]], None, .13, "vein", .08, 2)
 def samara():
     """A seed with one wing, as they fall from a maple."""
-    mantle(limb([(0, 2.8, 0), (0, 1.2, 0), (0, -1.0, 0)], spindle(.75, .6, .5), gourd(8)), ("rind", "rind2"), 7, 4, th=.04); leaf((0, .3, .2), (.2, -5.0, 1.8), 1.15, (0, .1, 1), .12); both(lambda: leaf((.3, .6, 0), (3.4, -2.2, .5), .75)); bead(0, 2.3, .28, .2, SAP, 1); both(lambda: bead(.5, 1.5, .25, .13, SAP, 1))
+    limb([(0, 2.8, 0), (0, 1.2, 0), (0, -1.0, 0)], spindle(.78, .63, .5), rind(8, 1), nu=26, nv=16, bend=lambda a, t: 1 + .05 * C(a * 8)); leaf((0, .3, .2), (.2, -5.0, 1.8), 1.15, (0, .1, 1), .12); both(lambda: leaf((.3, .6, 0), (3.4, -2.2, .5), .75)); bead(0, 2.3, .28, .2, SAP, 1); both(lambda: bead(.5, 1.5, .25, .13, SAP, 1))
+def rind(ribs, k):
+    """The skin of a gourd that ripened out in the light: folds, flames of green along them, a net of pale cork, and scars."""
+    def look(u, v, p):
+        fold = .5 + .5 * C(u * T * ribs); ripe = ((.80, .50, .15), (.86, .68, .34), (.76, .36, .11), (.62, .60, .22))[k % 4]; c = mixed(mixed(ripe, np.asarray(ripe) * (.78, .66, .55), .8 * noise(p, .5)), np.asarray(ripe) * (.55, .40, .35), .75 * (1 - fold)); torn = noise((p[0] * 1.5, p[1] * 2.6 + k, p[2] * 1.5), 1.0); flame = smoothly(.10, .26, (1 - fold) * .75 + .55 * (torn - .5) + .22 * abs(2 * v - 1) ** 2 - .22); c = mixed(c, mixed((.10, .20, .05), (.28, .38, .10), noise(p, 1.1)), .92 * flame)
+        net = max(smoothly(.075, .0, abs(noise(p, 1.5) - .5)), smoothly(.06, .0, abs(noise(np.asarray(p)[[2, 0, 1]] + k, 2.1) - .52))); c = mixed(c, (.80, .70, .47), .62 * net); return (*c, .40 + .3 * net - .1 * fold, 0, .01)
+    return look
+def wood(ribs=9, moss=.5):
+    """Bark: deep furrows that run and part, pale on their ridges, moss on its back."""
+    def look(u, v, p):
+        x = u * ribs + 1.1 * noise((p[0] * .3, p[1] * .55, p[2] * .3), 1.0); far = abs((x % 1) - .5) * 2; h = noise(p, 1.6); c = mixed(mixed((.20, .13, .085), (.46, .34, .22), h * .8 + .2 * far), (.055, .038, .028), smoothly(.42, .05, far)); c = mixed(c, (.24, .33, .08), moss * smoothly(.35, .8, S(u * T)) * smoothly(.40, .62, noise(p, .7))); return (*c, .82, 0, .01)
+    return look
+def knot(P, u, t, r, tone, light=1.0):
+    """A hole in it with a lip of cork round it, and light from inside."""
+    if b.FAR: return
+    p = P(u, t); n = unit(np.cross(P(u + .01, t) - P(u - .01, t), P(u, t + .01) - P(u, t - .01))); n = n if n @ (p - P(u + .5, t)) > 0 else -n; x = unit(np.cross(n, (0, 1, .1))); y = np.cross(n, x); q = lambda a, k, up: p + (x * C(a) + y * S(a) * 1.35) * r * k + n * up
+    skin(lambda i, j: q(i * T, 1.6 - .74 * j, .05 + r * (.42 * S(j * 2.4) - .30 * (1 - j))), 9, 3, lambda i, j, p_: (*mixed((.62, .50, .32), (.22, .14, .08), j), .7, 0, .02), True, True, plain=True); skin(lambda i, j: q(i * T, 1.0 * (1 - j), .06 + r * .12), 9, 1, lambda i, j, p_: (*mixed(tone, (1, .98, .80), j), .4, 0, light), True, True, plain=True)
 def gourd_ship():
-    """What the forest ripened, on its way: gourds on a stem, and leaves that drink the sun."""
-    mantle(limb([(0, -15, .8), (0, -7, 0), (.3, 1, .3), (0, 9, 0), (0, 15, 1.6)], lambda t: (.75 - .3 * t + .25 * band(t * 5, .1, .2), .7 - .3 * t + .2 * band(t * 5, .1, .2)), bark(), nu=12, nv=50), ("bark", "bark2"), 7, 14, th=.10)
+    """What the forest ripened, on its way: gourds on a stem, held by vines, with leaves that drink the sun and light in every hollow."""
+    AMBER = (1, .72, .28); way = [(0, -15, .8), (0, -7, 0), (.3, 1, .3), (0, 9, 0), (0, 15, 1.6)]; stem = limb(way, lambda t: (.80 - .3 * t + .30 * band(t * 5, .1, .2), .75 - .3 * t + .25 * band(t * 5, .1, .2)), wood(9), nu=30, nv=80, bend=lambda a, t: 1 + .07 * C(a * 9 + 3 * S(t * 9)) + .06 * S(a * 4 - t * 23))
     for i, (y, r) in enumerate(((-9.4, 2.3), (-3.6, 2.8), (2.6, 2.6), (8.2, 1.9))):
-        for s in (-1, 1): c_ = np.array([s * (r * .92 + .2), y + s * .5, -.9]); mantle(limb([c_ + (0, -r * 1.35, .3), c_ + (0, -.4, 0), c_ + (0, r * 1.25, .2)], spindle(r * .92, r * .9, .42), gourd(11, .05), nu=26, nv=24, bend=lambda a, t: 1 + .035 * C(a * 11)), ("rind", "rind", "rind2"), 11, 5, th=.07); limb([(0, y + s * .4, .3), (s * r * .5, y + s * .5, r * .5), tuple(c_ + (0, -.2, r * .8))], lambda t: (.26, .26), bark(5), nu=7, nv=10)
-        leaf((0, y - 1, .6), ((-1) ** i * 2.2, y - 4.2, 5.4), 2.1, (.2, 1, .5), .16); bead(0, y + 2.6, .95, .26, SAP, 1)
-    both(lambda: leaf((.3, -11, .4), (8.2, -14.5, 2.2), 2.2)); both(lambda: leaf((.3, 5, .6), (7.4, 1.0, 4.0), 1.9)); both(lambda: limb([(.3, 12.6, .9), (1.8, 15.4, .8), (1.0, 18, .2)], lambda t: (.22 * (1 - t) + .02, .22 * (1 - t) + .02), bark(4), nu=6, nv=14)); [bead(x, -15.4, .8, .5, SAP, .9, 10) for x in (-.5, .5)]
+        for s in (-1, 1):
+            c_ = np.array([s * (r * .92 + .2), y + s * .5, -.9]); many = 10 + (i + (s > 0)) % 3; neck = .42 + .05 * S(i * 2.3 + s); fat = spindle(r * .94, r * .92, neck); G = limb([c_ + (0, -r * 1.35, .3), c_ + (0, -.4, 0), c_ + (0, r * 1.25, .2)], fat, rind(many, i * 3 + s), nu=round(many * 3.4), nv=22, bend=lambda a, t: 1 + .055 * (abs(C(a * many / 2)) - .5) * 2 * S(math.pi * t) ** .5 + .02 * S(a * 3 + t * 11 + i))
+            limb([(0, y + s * .4, .3), (s * r * .5, y + s * .5, r * .5), tuple(c_ + (0, -.2, r * .8))], lambda t: (.34 - .10 * t,) * 2, wood(5), nu=10, nv=12)
+            # (Its ends: a cap of cork with points behind, and a dry flower ahead.)
+            for end, side in ((c_ + (0, -r * 1.33, .3), -1), (c_ + (0, r * 1.23, .2), 1)):
+                limb([end + (0, -side * r * .16, 0), end + (0, side * .18, .02), end + (0, side * .75, .22)], lambda t: (.52 * (1 - t) ** .8 * r * .4 + .10,) * 2, wood(6, 0), nu=12, nv=7)
+                if not b.FAR: [limb([end + (C(a) * r * .10, -side * .05, S(a) * r * .10), end + (C(a) * r * .34, -side * r * .20, S(a) * r * .34), end + (C(a + .2) * r * .60, -side * r * .40, S(a + .2) * r * .60)], lambda t: (.15 * (1 - t) ** .8 + .015,) * 2, wood(4, 0), nu=5, nv=5) for a in np.linspace(0, T, 6)[:-1] + i]
+            if b.FAR: continue
+            # (The vines that hold it, wound about it and grown fast to the stem; and its people's windows, in rows that follow its folds.)
+            mid = c_ + (0, 0, .1); on = lambda u, t, k=1.035: mid + (G(u, t) - mid) * k
+            for a0, turn in ((.02, .55), (.35, -.62), (.68, .5)): line = [on(a0 + turn * w, .16 + .68 * w, 1.03 + .012 * S(w * 19)) for w in np.linspace(0, 1, 11)]; limb(line, lambda t: (.13 - .05 * t,) * 2, wood(4, .8), (.2, .3, 1), 5, 22); [leaf(line[j], line[j] + unit(line[j] - mid) * .55 + (0, -.75 + .3 * S(j * 3 + i), .25), .30, line[j] - mid, .2, 4, 5, 1) for j in (2, 5, 8)]
+            out = 0 if s > 0 else .5
+            for row, (du, size) in enumerate(((.055, .20), (-.055, .17), (.165, .13))):
+                for j in range(5):
+                    if (i * 5 + row * 3 + j * 7 + (s > 0)) % 6: knot(G, out + s * du, .26 + .115 * j + .03 * (row % 2), size * r / 2.6, AMBER if (j + row) % 4 else SAP, .95)
+        leaf((0, y - 1, .6), ((-1) ** i * 2.2, y - 4.2, 5.4), 2.1, (.2, 1, .5), .16); leaf((0, y + .8, .6), (-(-1) ** i * 1.6, y - 1.2, 4.0), 1.2, (.1, 1, .4), .2); bead(0, y + 2.6, .95, .26, SAP, 1)
+        if not b.FAR: limb([(0, y + 2.2, .5), (.2, y + 3.2, 1.6), (.0, y + 2.6, 2.3), (-.3, y + 2.2, 1.8), (-.1, y + 2.5, 1.5)], lambda t: (.09 * (1 - t) + .02,) * 2, wood(3, .9), nu=5, nv=16)
+    both(lambda: leaf((.3, -11, .4), (8.2, -14.5, 2.2), 2.2)); both(lambda: leaf((.3, 5, .6), (7.4, 1.0, 4.0), 1.9)); both(lambda: limb([(.3, 12.6, .9), (1.8, 15.4, .8), (1.0, 18, .2)], lambda t: (.30 * (1 - t) + .03,) * 2, wood(4), nu=8, nv=14)); limb([(0, 14.8, 1.55), (0, 16.4, 2.2), (.1, 18.2, 3.2)], lambda t: (.50 * (1 - t) ** .7 + .03,) * 2, wood(6), nu=9, nv=10)
+    # (Its foot, where it was cut from the tree: the rings of its years, and the sap that still drives it.)
+    skin(lambda u, v: np.array([0, -15.02 + .35 * v * v, .8]) + np.array([C(u * T) * 1.08, 0, S(u * T)]) * (1.12 * (1 - v) + .02), 22, 9, lambda u, v, p: (*mixed(mixed((.50, .36, .20), (.26, .16, .09), band(v * 5, .12, .2)), SAP, smoothly(.55, .8, v)), .7, 0, .95 * smoothly(.55, .8, v)), True, True, plain=not b.FAR); [bead(x, -15.3, .8 + z, .42, SAP, 1, 8) for x, z in ((-.62, .1), (.62, .1), (0, -.6))]
 def pod():
     """A pod with a row of lights: whoever lives in the trees goes in it."""
     mantle(limb([(0, -7.4, 1.0), (0, -3.6, .1), (0, 1.6, -.1), (0, 6.8, 1.0)], spindle(1.9, 1.6, .5), lambda u, v, p: (lambda k, h: (*mixed(mixed((.20, .36, .10), (.44, .50, .16), h), (.12, .20, .06), k), .34, 0, .04))(band(u * 4, .03, .05), noise(p, .5)), nu=26, nv=36, bend=lambda a, t: 1 + .10 * abs(S(t * 22)) * abs(C(a))), ("husk", "husk", "husk2"), 10, 9, th=.07)
@@ -136,7 +170,7 @@ def beetle():
     both(side); claw([(0, 3.0, .3), (0, 4.8, 1.0), (0, 6.6, 2.6)], .28, bark(4)); bead(0, -3.8, .1, .4, SAP, .9)
 def tree():
     """A tree that stands in nothing, with four great leaves. In half lengths of the game: berths at -30, -10, 10 and 30."""
-    mantle(limb([(0, 0, -40), (.9, -.5, -24), (-.8, .5, -6), (.7, .4, 12), (-.4, -.6, 28), (0, 0, 42)], lambda t: (lambda k: (k, k))(2.7 - 1.3 * t + .5 * band(t * 4 + .1, .1, .2)), bark(18), (0, 1, 0), 26, 100, bend=lambda a, t: 1 + .10 * S(a * 5 + t * 14)), ("bark", "bark", "bark2"), 12, 22, .0, 1, th=.22, gap=.10)
+    limb([(0, 0, -40), (.9, -.5, -24), (-.8, .5, -6), (.7, .4, 12), (-.4, -.6, 28), (0, 0, 42)], lambda t: (lambda k: (k, k))(2.7 - 1.3 * t + .5 * band(t * 4 + .1, .1, .2)), wood(14), (0, 1, 0), 56, 130, bend=lambda a, t: 1 + .10 * S(a * 5 + t * 14))
     for i in range(9 if not b.FAR else 4): a = i * 2.4; o = np.array([S(a), C(a), 0]); limb([(0, 0, -37), o * 3.4 + (0, 0, -42), o * 3.0 + (S(i) * 1.5, C(i) * 1.5, -50 - 3 * S(i * 3))], lambda t: (1.0 * (1 - t) + .06, 1.0 * (1 - t) + .06), bark(6), (0, 1, .1), 8, 20)
     for i in range(16 if not b.FAR else 6):
         a = i * 2.4; o = np.array([S(a), C(a), 0]); r = 3.5 + 6.5 * ((i * .618) % 1); z = 40 + 5 * S(i * 1.7); limb([(0, 0, 36), o * r * .5 + (0, 0, z - 1), o * r + (0, 0, z + 1)], lambda t: (.6 * (1 - t) + .1, .6 * (1 - t) + .1), bark(5), (.1, .1, 1), 7, 14)
@@ -150,7 +184,7 @@ def tree():
 CREAM, LAV, DUSK, AMBER = (.84, .77, .66), (.56, .52, .61), (.25, .22, .29), (1, .66, .30)
 WINGS = [[("cream",), ("cream", "cream", "pearl_"), ("pearl_", "cream"), ("lav", "pearl_"), ("dusk", "lav"), ("dusk",)], [("lav",), ("lav", "dusk"), ("dusk", "lav"), ("dusk", "night"), ("night", "dusk"), ("night",)]]
 b.MATS.update({"cream": ((.84, .78, .67), .5, 0, .02, .10), "pearl_": ((.72, .67, .66), .42, .1, .02, .12), "lav": ((.50, .46, .55), .46, .1, .01, .14), "dusk": ((.24, .21, .28), .5, .1, 0, .2), "night": ((.12, .105, .16), .5, .1, 0, .2), "amber": ((1, .55, .20), .5, 0, .8, .1), "ring": ((.09, .075, .10), .5, .1, 0, .1), "rib": ((.66, .58, .46), .4, .4, 0, .08), "gilt": ((.78, .62, .36), .32, .7, 0, .06), "glim": ((1, .56, .22), .5, 0, .55, .2)})
-b.MATS.update({"leaf": ((.10, .25, .07), .46, 0, .02, .28), "young": ((.26, .38, .10), .44, 0, .03, .22), "vein": ((.58, .60, .26), .5, 0, .10, .1), "bark": ((.25, .175, .11), .8, 0, 0, .35), "bark2": ((.33, .23, .14), .75, 0, 0, .3), "rind": ((.48, .33, .13), .42, 0, 0, .22), "rind2": ((.36, .34, .11), .42, 0, 0, .22), "husk": ((.16, .27, .08), .40, 0, 0, .22), "husk2": ((.24, .34, .11), .40, 0, 0, .22), "chafer": ((.06, .22, .12), .2, .65, 0, .3), "chafer2": ((.24, .30, .08), .2, .65, 0, .3)})
+b.MATS.update({"leaf": ((.17, .36, .10), .46, 0, .05, .28), "young": ((.36, .50, .14), .44, 0, .06, .22), "vein": ((.58, .60, .26), .5, 0, .10, .1), "bark": ((.25, .175, .11), .8, 0, 0, .35), "bark2": ((.33, .23, .14), .75, 0, 0, .3), "rind": ((.48, .33, .13), .42, 0, 0, .22), "rind2": ((.36, .34, .11), .42, 0, 0, .22), "husk": ((.16, .27, .08), .40, 0, 0, .22), "husk2": ((.24, .34, .11), .40, 0, 0, .22), "chafer": ((.06, .22, .12), .2, .65, 0, .3), "chafer2": ((.24, .30, .08), .2, .65, 0, .3)})
 def silk(rays=9, eye=True):
     def look(u, v, p): k = band(u * rays, .035, .05) * .8; o = math.hypot((u - .5) / .17, (v - .64) / .13); e = (1 - smoothly(.35, .6, o)) if eye else 0; k = max(k, .9 * smoothly(.62, .8, o) * (1 - smoothly(1, 1.25, o))) if eye else k; c = mixed(mixed(CREAM, LAV, smoothly(.15, .8, v)), DUSK, max(k * .7, smoothly(.86, .97, v) * .9)); c = mixed(c, AMBER, e); return (*c, .55, 0, .06 + .10 * (1 - v) + .6 * e)
     return look
