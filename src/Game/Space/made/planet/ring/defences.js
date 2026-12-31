@@ -39,7 +39,7 @@ export const createDefences = (paint, shapes) => {
     group, cannons, gates, posts: posts.map(({ at }) => at), fleetAt: (f, seconds) => ORDER.map((one) => { const it = shipAt(f, one, seconds), { long, size } = SHIPS_OF_WAR[it.look]; return { ...it, r: long * WAR * size * 0.3 }; }),
     /** What there is to see, till it is told anew: { cannons: { number: as `cannon` below takes it }, seas: [the same, with { at, up } in mil], fleets: how many lie there, open: [numbers of cannons], much: how far (0 to 1), fire: [[cannon or point, point]], light: [[point, point, much]] (a beam that does no harm), hits: [[way, seconds since]], gates: { number: how far open }, ships: [{ look, at, ahead, up }] }. */
     act(what) { does = what || {}; },
-    set({ seconds, far }) {
+    set({ seconds, far, eye }) {
       for (const one of Object.values(many)) one.begin(); glare.begin();
       const light = [0.5, 0, 0, 0];
       // One cannon, `k` times as large as those of the ring: `it` { foot, f, shut (where its petals lie at rest, kept) }, `now`: { open: 0 to 1, aim: a point it looks at, mark: the point its thin line of gold goes to, fire: the point its beam stands on, ends: how far the light of that reaches there, much: how bright it still is, broken }.
@@ -50,7 +50,7 @@ export const createDefences = (paint, shapes) => {
         if (broken) { const ember = 0.5 + 0.5 * Math.sin(seconds * 2.3 + n) * Math.sin(seconds * 5.1 + n * 2); glare.one(add(it.foot, it.f.y, 2 * size), null, 7 * k, WARM, 0.10 + 0.10 * ember); return; }
         const rise = add(it.foot, it.f.y, (0.6 + 7 * o) * size); let f = it.f; if (aims) { const want = unit(less(aims, rise)), y = unit(add(it.f.y.map((v) => v * (1 - o)), want, o)), x = unit(cross(y, it.f.z)); f = { x, y, z: cross(x, y) }; } const large = (0.60 + 0.34 * o) * size; many.lens.put(rowsOf(f, rise, large), [0.6, o, 0, 0], away);
         const mouth = add(rise, f.y, 18.5 * large); if (o > 0.05) glare.one(mouth, null, 11 * o * size, GLOW, 0.6 * o, 2); else glare.one(add(it.foot, it.f.y, 19 * size), null, 5 * k, GLOW, 0.28);
-        if (mark && !fire) { glare.one(mouth, mark, 0.4, GOLDEN, 0.55, 1); glare.one(mark, null, 1.6, GOLDEN, 0.5, 2); }
+        if (mark && !fire) { glare.one(mouth, mark, 0.4, GOLDEN, 0.55, 1); glare.one(mark, null, 0.7, GOLDEN, 0.3, 2); }
         if (fire && o > 0.9) { const beat = (0.9 + 0.1 * Math.sin(seconds * 40 + n)) * (now.much ?? 1); const ends = now.ends ?? 60, near = now.ends ? 0.2 : 1; glare.one(mouth, fire, 9 * k * near, GLOW, beat * (0.4 + 0.6 * near), 1); glare.one(mouth, null, 26 * k * (0.3 + 0.7 * near), GLOW, beat * 0.8 * near, 2); glare.one(fire, null, ends * k, WARM, beat, 2); glare.one(fire, null, 1.5 * ends * k, GLOW, 0.7 * beat); }
       };
       cannons.forEach((it, n) => { const point = does.fire?.find(([who]) => who === n)?.[1] || null; cannon(it, does.cannons?.[n] || (does.open?.includes(n) || point ? { open: does.much ?? 1, fire: point } : NOTHING), 1, n); });
@@ -68,7 +68,7 @@ export const createDefences = (paint, shapes) => {
       });
       // (A breath of light round what shines on the ring itself: over the crowns.)
       for (const { kind, a } of PLAN) if (kind === "crown") for (const s of [1, -1]) glare.one(pointOf(a, OUT, s * 51 * UNIT), null, 19, GLOW, 0.36);
-      const struck = does.hits || []; hits.forEach((one, k) => { const hit = struck[k]; if (hit) one.set(...unit(hit[0]), hit[1]); else one.w = -1; }); shield.visible = struck.length > 0; struck.forEach(([way, age]) => { if (age < 0.5) glare.one(unit(way).map((v) => v * SHIELD), null, 44, WARM, 1 - age * 2, 2); });
+      const struck = does.hits || []; hits.forEach((one, k) => { const hit = struck[k]; if (hit) one.set(...unit(hit[0]), hit[1]); else one.w = -1; }); shield.visible = struck.length > 0; struck.forEach(([way, age]) => { if (age >= 0.5) return; const p = unit(way).map((v) => v * SHIELD), off = Math.hypot(p[0] - eye.x, p[1] - eye.y, p[2] - eye.z); glare.one(p, null, Math.min(44, off * 0.12), WARM, (1 - age * 2) * Math.min(1, off / 150), 2); });
     },
     end() { for (const one of Object.values(many)) one.end(); glare.end(); },
     dispose() { for (const one of Object.values(many)) one.dispose(); glare.dispose(); ball.dispose(); skin.dispose(); cover.dispose(); },

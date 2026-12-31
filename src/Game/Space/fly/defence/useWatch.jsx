@@ -19,7 +19,7 @@ export const useWatch = ({ said, player, fly, talk, onFight, onDock }) => {
   }, []);
   const tell = useCallback((what) => {
     const { talk: says, player: he, onDock: docks } = latest.current, { at } = today(), why = latest.current.fly()?.patrol?.watch.why; if (!at) return;
-    if (what === "called") says(""); else if (what === "left") says("You are far enough from their ring. They let you go"); else if (what === "patrol") says("Their patrol comes out of the gate for you"); else if (what === "attack") says(why === "war" ? "Their cannons open" : "You have hit something of theirs. Their cannons open"); else if (what === "fight") fights();
+    if (what === "called") says(""); else if (what === "wall") says(`Their shield stands. Nobody comes through it while ${at.name.replace(/^The /, "the ")} are at war with you`); else if (what === "left") says("You are far enough from their ring. They let you go"); else if (what === "patrol") says("Their patrol comes out of the gate for you"); else if (what === "attack") says(why === "war" ? "" : "You have hit something of theirs"); else if (what === "fight") fights();
     else if (what === "held") void wrote((world, date) => withHeld(world, he, at.people, why, { date })).then((came) => { says(came.problem || came.says); if (!came.problem) docks(at.party); });
     else if (what === "away") void wrote((world, date) => withSlipped(world, at.people, why, { date })).then((came) => says(came.problem || came.says));
   }, [fights, wrote]);

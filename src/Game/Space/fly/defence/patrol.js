@@ -10,14 +10,14 @@ import { byRing } from "./theirs.js";
 import { createWatch } from "./watch.js";
 
 const V = (x = 0, y = 0, z = 0) => new Vector3(x, y, z);
-// How far apart the places are that a shot is looked at on its way, how near to something is a hit, from where the ring is looked at closely, and how wide a cannon and a sea cannon are, in lengths.
-const STEP = 1.8, HIT = 0.5, RING = 190, CANNON = 15, SEA = 6, TOWNS = PLACES.filter(({ kind }) => kind !== "wild").map(({ at: [lng, lat], wide }) => ({ up: V(...wayOf(lng, lat)), wide }));
+// How far apart the places are that a shot is looked at on its way, how near to something is a hit, from where the ring is looked at closely, and how wide a cannon and a sea cannon are, in lengths. How long he has to have been off the shield, in seconds, before it answers him again.
+const STEP = 1.8, HIT = 0.5, RING = 190, CANNON = 15, SEA = 6, TOUCH = 2, TOWNS = PLACES.filter(({ kind }) => kind !== "wild").map(({ at: [lng, lat], wide }) => ({ up: V(...wayOf(lng, lat)), wide }));
 export const createPatrol = ({ docks, ball, rules, at: known, tell, had = null }) => {
-  const { r } = ball, watch = had || createWatch({ r, rules }), front = V(), on = V(), probe = { at: V(), way: V() }, back = (p) => V(...p).add(ball.at), from = (p) => [p.x - ball.at.x, p.y - ball.at.y, p.z - ball.at.z]; let at = known, guard = createGuard({ docks, r, at: ball.at, seen: at }), seen = null, begun = 0, outside = false; watch.now(at);
+  const { r } = ball, watch = had || createWatch({ r, rules }), front = V(), on = V(), probe = { at: V(), way: V() }, back = (p) => V(...p).add(ball.at), from = (p) => [p.x - ball.at.x, p.y - ball.at.y, p.z - ball.at.z]; let at = known, guard = createGuard({ docks, r, at: ball.at, seen: at }), seen = null, begun = 0, outside = false, touched = -9; watch.now(at);
   // (The cannons' leaves are no part of the ring's solid: they move. A sea cannon is a small thing.)
   const posts = [...watch.its.cannons.map((one) => ({ at: back(one.at), wide: CANNON })), ...watch.its.seas.map((one) => ({ at: back(one.at), wide: SEA }))];
   // At war nobody comes down there while the shield stands: it is where he would go through it, and one sees it then. (Whoever comes to that world begins outside of it.)
-  const stands = (state) => { if (!at?.war || at.open) { outside = false; return; } const wall = watch.its.shield + 3, out = on.copy(state.at).sub(ball.at), far = out.length(); if (far >= wall && outside) return; out.divideScalar(far || 1); state.at.copy(ball.at).addScaledVector(out, outside ? wall : Math.max(far, wall + 60)); if (outside) { const into = state.way.dot(out); if (into < 0) state.way.addScaledVector(out, -into); guard.struck(state.at); } outside = true; };
+  const stands = (state) => { if (!at?.war || at.open) { outside = false; return; } const wall = watch.its.shield + 3, out = on.copy(state.at).sub(ball.at), far = out.length(); if (far >= wall && outside) return; out.divideScalar(far || 1); state.at.copy(ball.at).addScaledVector(out, outside ? wall : Math.max(far, wall + 60)); if (outside) { const into = state.way.dot(out); if (into < 0) state.way.addScaledVector(out, -into); if (state.seconds - touched > TOUCH) { guard.struck(state.at); tell("wall"); } touched = state.seconds; } outside = true; };
   // Whether a place is in something of theirs: the ring, a station, a ship, or a town on the ground. `there`: { seconds, solids: [what goes out of the way (one, r)] }.
   const meets = (p, { seconds, solids }, fleets) => {
     if (byRing(from(p), r).off < RING && docks.solid?.ready && docks.solid.off(...from(p).map((v) => v * METRES)) < HIT * METRES) return true;

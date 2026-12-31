@@ -115,7 +115,9 @@ void main(){
     float in_=smoothstep(front+.004,front-.02,d);lit+=in_*exp(-behind_*7.)*gone_;near+=exp(-d*d*9000./(1.+age*3.))*exp(-age*3.2)*1.8;
     // (Where it was struck its weave shows, finer than anything else out here.)
     vec3 s=normalize(cross(vec3(.1,1.,.05),h)),u=cross(h,s);float e,k=cells_(vec3(dot(n,s),dot(n,u),0.)*2.3,e),w=fwidth(e)+.001,line=(1.-smoothstep(.015,.02+w,e))*smoothstep(.60,.15,w),round_=exp(-d*d*110./(1.+age*.8))*in_*exp(-age*.7);cell+=(line*.8+step(.80,k)*.30*(.5+.5*sin(k*90.+seconds*6.)))*round_;}
-  if(lit+near<.002)discard;float rim=pow(1.-abs(dot(n,v)),2.2);
+  if(lit+near<.002)discard;
+  // (Whoever is right at it sees its weave, and isn't dazzled.)
+  float far_=smoothstep(8.,150.,length(eye-at));near*=far_*far_;crests*=.22+.78*far_;cell*=.45+.55*far_;float rim=pow(1.-abs(dot(n,v)),2.2);
   // (It is seen where one looks along it: over the edge of the world its curve stands by itself.)
   vec3 o=vec3(.14,.92,.90)*(crests*1.7+cell+lit*.10+rim*lit*1.1)+vec3(1.,.97,.88)*(near+crests*crests*.9);o=o/(1.+o*.40);done=vec4(pow(o,vec3(1./1.55))*past_,min(.5,lit*.10+crests*.3+near*.3)*past_);
 }`;

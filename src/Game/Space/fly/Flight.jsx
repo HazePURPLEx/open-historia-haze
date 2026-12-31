@@ -215,7 +215,7 @@ export default function Flight({ said, player, go, bars, onEnd, aboard, city: vi
   // (Where he woke somewhere else, that is made ready behind the dark, as when he first gets in: he isn't seen at the old place meanwhile.)
   const afterFight = useCallback(() => { fly.current?.patrol?.watch.rest(); const { world, when } = today(), moved = fliesRound(world, when.date) !== stood.current.place, on = () => setStage((was) => (was === "wait" ? "fly" : was)); setFight(null); setStage(moved ? "wait" : "fly"); again().then(on).catch((error) => { console.warn("[flight]", error); latest.current.onEnd(); }); }, [again]);
   // (He left it: what was shot down till then stays down, and what he picked up is his.)
-  const leftFight = useCallback(async (one, result, got) => { if (result) await fought(one, result, got); afterFight(); }, [afterFight, fought]);
+  const leftFight = useCallback(async (one, result, got) => { const came = result ? await fought(one, result, got) : null; afterFight(); if (came) setTalk(came.problem || came.says); }, [afterFight, fought]);
   const was = useRef(mode);
   useEffect(() => {
     if (stage !== "fly") return; const wishes = wish?.to && wished.current !== wish.n, had = was.current; was.current = mode; held.current = {};
