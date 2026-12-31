@@ -59,3 +59,7 @@ test("the sea bloom's own way toward somebody doesn't count as his coming fast",
   const one = createRoamer({ size: 30, water: 0, way: [[0, 0], [300, -5], [600, 0], [300, 200]], up: [500, 600], first: 0 }, 4); one.step(0, 9, nobody, 1, 1, FAR); const eye = { x: 90, y: 2, z: one.list[2] - 2 }; let least = 99;
   for (let n = 1; n < 30 * 30 && !one.it.dives; n += 1) { const dx = one.list[0] - eye.x, dz = one.list[2] - eye.z, d = Math.hypot(dx, dz); least = Math.min(least, d); eye.x += (dx / d) * 3.3 / 30; eye.z += (dz / d) * 3.3 / 30; one.step(n / 30, 1 / 30, nobody, 1, 1, eye); } assert.ok(least < 19, `it let him come to ${least} m from its middle`);
 });
+test("no boat goes through the petals of the sea bloom: they are laid down and under water by then", () => {
+  for (const speed of [2.4, 4, 6, 13]) { const one = createRoamer({ size: 30, water: 0, way: [[0, 0], [300, -2], [600, 0], [300, 200]], up: [900, 901], first: 0 }, 4); one.step(0, 9, nobody, 1, 1, { x: 900, y: 2, z: 900 }); const a = one.it.head, far = 1.6 * 40 / speed, eye = { x: one.list[0] + Math.sin(a) * far + Math.cos(a) * 40, y: 2, z: one.list[2] - Math.cos(a) * far + Math.sin(a) * 40 }; let d = 99, n = 0;
+    while (d > 9 && n < 1800) { n += 1; const dx = one.list[0] - eye.x, dz = one.list[2] - eye.z; d = Math.hypot(dx, dz); eye.x += (dx / d) * speed / 30; eye.z += (dz / d) * speed / 30; one.step(n / 30, 1 / 30, nobody, 1, 1, eye); } assert.ok(d <= 9 && one.it.open < 0.05 && one.it.y < -1.5, `${speed} m/s: open ${one.it.open}, at ${one.it.y}`); }
+});
