@@ -83,6 +83,6 @@ It comes together with the new worlds, because it needs their ground.
 - **Not asked for:** the page for each colony, and the printing machine in the picture.
 - **Tells the AI:** none. The peoples' colonies would be new facts for it. Those words are shown first.
 - **Blocks or limits:** worlds a people lives on are closed for founding. Today they are open.
-- **The pictures** are drawn by the game's own engine, on the real ground of the red desert world TRAPPIST-1 b. The street and the building site are models made for these pictures. The card is painted on, and nothing in them can be played yet.
+- **The pictures** are drawn by the game's own engine, on land made like the red desert world TRAPPIST-1 b, with its hills placed for the picture. The street and the building site are models made for these pictures. The card is painted on, and nothing in them can be played yet.
 - **Not tested:** speed on a real graphics card, old saves in a new town (only read in the code), and everything else that doesn't exist yet.
 - How the pictures are made: `scripts/space-age/made-worlds/colony/` (`bake.py lay <folder>`, with `SCENE=edge` for the second; the file `street.bin` it writes goes into `public/space-age/made/street/colony/` or `colony-edge/` and stays out of the repository; then `shoot.mjs` with the world `colony-street` or `colony-edge`).

@@ -1,5 +1,5 @@
 /*! Open Historia — made worlds: a picture of a human colony's main street on a red desert © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// Only for pictures (scripts/space-age/made-worlds/colony/): the game doesn't load it. The land is that of the red desert TRAPPIST-1 b, levelled where the colony stands; the street's own file is worked out by colony/bake.py and isn't in the repository.
+// Only for pictures (scripts/space-age/made-worlds/colony/): the game doesn't load it. The land is made like that of the red desert TRAPPIST-1 b, with other hills (`seed`), and levelled where the colony stands; the street's own file is worked out by colony/bake.py and isn't in the repository.
 import { madeOf } from "../ofPlace.js";
 
 const land = madeOf("p:trappist-1:1", "red desert"), way = 12, high = 9;

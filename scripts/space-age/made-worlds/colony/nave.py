@@ -158,9 +158,9 @@ def room(n, side, y, wide, sort, power=13.):
     a, b, d, h = y - wide / 2 - .35, y + wide / 2 + .35, X + 3.5, 3.5; wall = [LIME, lin("#c98f5f"), lin("#7f9a94"), lin("#d8b27a")][int(abs(y) / BAY) % 4] * .8
     n.sheet(lambda u, v: (side * d + 0 * u, mix(a, b, u), h * v), 24, 18, wall, CLAY, side < 0, .8); face(n, (side * (X + 1), y, 1.7))
     for e, f in ((a, side < 0), (b, side > 0)): n.sheet(lambda u, v: (side * mix(X + .2, d, u), e + 0 * u, h * v), 16, 16, wall, CLAY, f, .8); face(n, (side * (X + 1), y, 1.7))
-    n.sheet(lambda u, v: (side * mix(X - .2, d, u), mix(a, b, v), h + 0 * u), 14, 18, WOOD * .8, CLAY, side < 0, .8); face(n, (side * (X + 1), y, 1.7))
+    n.sheet(lambda u, v: (side * mix(X + .45, d, u), mix(a, b, v), h + 0 * u), 14, 18, WOOD * .8, CLAY, side < 0, .8); face(n, (side * (X + 1), y, 1.7))
     n.push((side * (X + 1.75), b - .22, 0), np.pi / 2); shelves(n, 1, 0, 0, 2.7, what={"seeds": "green", "work": "books"}.get(sort, "jars")); n.pop()
-    for q in np.arange(a + .3, b, .55): n.box((side * (X + 1.8), q, h - .09), (3.4, .11, .15), .02, WOOD, CLAY, 1, .7)
+    for q in np.arange(a + .3, b, .55): n.box((side * (X + 2.0), q, h - .09), (3.0, .11, .15), .02, WOOD, CLAY, 1, .7)
     if sort == "store":
         shelves(n, side, d - .22, y, wide * .95, what="jars"); n.box((side * (X + 1.0), y, .48), (.62, wide * .74, .96), .03, BLUE, CLAY, 2, .55); n.box((side * (X + 1.0), y, .985), (.74, wide * .80, .05), .015, BAMBOO, CLAY, 2, .4); [n.lathe([(0, 0), (0, .1), (.2, .11), (.28, .05), (.33, .06), (.33, 0)], 14, [LIME, OCHRE, RED][k % 3], CLAY, (side * (X + .95), y - .7 + k * .42, 1.01), .4) for k in range(4)]
     elif sort == "canteen":
@@ -243,8 +243,8 @@ def street(quick=False):
     for side in (-1, 1):
         n.zone = 0; wides = [3.7 if k % 3 != 2 else 3.0 for k in range(len(bays))]; low = [(y + BAY / 2, 0, w, 1.75 if w > 3.2 else 2.0) for y, w in zip(bays, wides)]; ups = [(y + BAY / 2 + o, HIGH + 1.15, 1.05, 1.05) for y in bays for o in (-1.25, 1.25)]
         for k in range(0, len(bays), 3):
-            n.zone = 0 if bays[k] < 14 else 1; y0, y1 = bays[k], min(bays[k] + 3 * BAY, END); near = y0 < 20
-            printed(n, side, X, y0, y1, 0, HIGH, low[k:k + 3], .34, k + 9 * (side > 0), .15 if near else .24, 5 if near else 4); printed(n, side, BACK, y0, y1, HIGH, TOP + .3, ups[2 * k:2 * k + 6], .26, k + 40 + 9 * (side > 0), .16 if near else .3, 5 if near else 4)
+            n.zone = 0 if bays[k] < 14 else 1; y0, y1 = bays[k] - .04, min(bays[k] + 3 * BAY, END) + .04; near = y0 < 20
+            printed(n, side, X, y0, y1, 0, HIGH, low[k:k + 3], .34, 9 * (side > 0), .15 if near else .24, 5 if near else 4); printed(n, side, BACK, y0, y1, HIGH, TOP + .3, ups[2 * k:2 * k + 6], .26, 40 + 9 * (side > 0), .16 if near else .3, 5 if near else 4)
         for k, y in enumerate(bays):
             m = y + BAY / 2; n.zone = 0 if y < 14 else 1; _, f, w, h = low[k]; surround(n, side, X, m, f, w, h); sort = sorts[side][k % 4]; room(n, side, m, w, sort)
             for q in ups[2 * k:2 * k + 2]: window(n, side, BACK, *q, lit=n.r.choice([.5, 1., 1.5]))
