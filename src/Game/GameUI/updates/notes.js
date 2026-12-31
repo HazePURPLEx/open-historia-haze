@@ -53,6 +53,22 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // runtime/aiSwitch.js; Game/AI/gameplay.js simulateTimelineJump
+  {
+    id: "2027-01-play-without-ai",
+    kind: "minor",
+    date: "2026-12-31",
+    banners: [{
+      title: "Play with or without AI",
+      items: [
+        "You can play without AI and without a key now. Turn it off or on in Settings, AI, at any time: nothing is lost.",
+        "Time skips work without it. Your work, money, plans, businesses, wars and elections go on, and so do the big events of the world.",
+        "Without AI nobody writes back and no new stories are written. Every place that needs it says so.",
+        "What you write under Actions waits on its list, and is played once the AI is on again.",
+        "No key yet, or the AI can't answer? The game offers to go on without it, instead of stopping.",
+      ],
+    }],
+  },
   // Game/Space/fly/battle/rays.js; Game/Space/guns/looks.js beamOf
   {
     id: "2027-01-liss-beams",

@@ -78,6 +78,7 @@ import GameMenuDropdown from "./GameMenuDropdown.jsx";
 import { gameMenuItems } from "./gameMenuItems.js";
 import { keepMakerReady } from "./makerReady.js";
 import { OWN_AGENT_LINE, ownAiUsesOf } from "../../multiplayer/costRules.js";
+import { playWithoutAi, useAiOff } from "../../runtime/aiSwitch.js";
 
 // Whether anything in the Fallback list has what its provider needs, and the
 // top entry's provider for the start-of-game prompt's wording. Re-read whenever
@@ -530,7 +531,9 @@ const Main = ({
   // counted ready, and the guest was never asked. Single player and the host
   // are as they were: the host cannot host on Agents alone (engineMain.js).
   const providerReady = sharedRole === "guest" ? aiSetup.gameCalls : aiSetup.ready;
-  const showApiPrompt = loaded && Boolean(activeGame?.id) && !mainMenuOpen && !providerReady
+  // (Playing without the AI needs none: runtime/aiSwitch.js.)
+  const withoutAi = useAiOff();
+  const showApiPrompt = loaded && Boolean(activeGame?.id) && !mainMenuOpen && !providerReady && !withoutAi
     && apiPromptAnsweredFor !== String(activeGame?.id) && !isSettingsOpen && !showGameLoading
     && (sharedRole !== "guest" || Boolean(sharedRules));
   // The game master's tools are not offered in a shared game (see onOpenCheats
@@ -1174,6 +1177,7 @@ const Main = ({
             setSettingsInitialSection("ai");
             setIsSettingsOpen(true);
           }}
+          onWithoutAi={sharedRole ? null : () => playWithoutAi(true)}
         />
       </Presence>
       <SettingsButton

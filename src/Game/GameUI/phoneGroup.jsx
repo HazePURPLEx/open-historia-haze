@@ -16,6 +16,8 @@ import { usePhoneWrite } from "./phoneWrite.js";
 import { useTurnRunning } from "./useTurnRunning.js";
 import { keepUnsent, unsentTo } from "./phoneUnsent.js";
 import { Link } from "./window/Link.jsx";
+import { useAiOff } from "../../runtime/aiSwitch.js";
+import { AiOffNote } from "./aiOffNote.jsx";
 import { ACCENT, Act, AppBar, Avatar, Buttons, EDGE, FONT, Form, INK, INK_FAINT, INPUT, LINE, Labelled, ON_ACCENT, Problem, Scroll, WASH } from "./phoneKit.jsx";
 
 export const NewGroup = ({ people, onMade, onBack }) => {
@@ -59,13 +61,14 @@ export const GroupThread = ({ id, phone, schedule, isOpen, onBack }) => {
   const endRef = useRef(null);
   const isTouch = useTouchPrimary();
   const turnRunning = useTurnRunning(isOpen);
+  const off = useAiOff();
   const { write } = usePhoneWrite();
   const unread = group ? group.messages.length - group.readTo : 0;
   useEffect(() => { endRef.current?.scrollIntoView?.({ block: "end" }); }, [group?.messages.length, sending, answering]);
   useEffect(() => { if (unread > 0) void mutateWorldState((world) => ({ ...world, phone: withGroupRead(normalizePhone(world.phone), id) })).catch(() => null); }, [unread, id]);
   if (!group) return <AppBar title="Group" onHome={onBack} back="Messages" />;
   const plans = new Map(normalizeSchedule(schedule).plans.filter((plan) => plan.status === "planned").map((plan) => [plan.id, plan]));
-  const ready = Boolean(draft.trim()) && !sending && !turnRunning;
+  const ready = Boolean(draft.trim()) && !sending && !turnRunning && !off;
   // His last message, where their answer was cut off: it can be asked for again (as phoneMessages.jsx).
   const cutOff = !sending && !answering && group.messages.at(-1)?.waits ? group.messages.at(-1) : null;
   const ask = async (said) => {
@@ -103,13 +106,14 @@ export const GroupThread = ({ id, phone, schedule, isOpen, onBack }) => {
             </div>
           );
         })}
-        {cutOff && <div data-oh-phone-retry="" style={{ alignSelf: "flex-end" }}><RetryButton onRetry={() => void ask(cutOff.text)} disabled={turnRunning} font={FONT} /></div>}
+        {cutOff && <div data-oh-phone-retry="" style={{ alignSelf: "flex-end" }}><RetryButton onRetry={() => void ask(cutOff.text)} disabled={turnRunning || off} font={FONT} /></div>}
         {(sending || answering) && <div aria-live="polite" style={{ color: INK_FAINT, fontSize: "0.76rem" }}>Someone is typing…</div>}
         {(note || (cutOff && whyNot)) && <div role="status" style={{ color: INK_FAINT, fontSize: "0.75rem", fontStyle: "italic" }}>{note || whyNot}</div>}
         <div ref={endRef} />
       </div>
+      <AiOffNote style={{ margin: "0 0.75rem 0.5rem" }} />
       <div style={{ alignItems: "flex-end", borderTop: `1px solid ${LINE}`, display: "flex", gap: "0.5rem", padding: "0.55rem 0.75rem" }}>
-        <textarea rows={2} value={draft} disabled={sending || turnRunning} aria-label="Your message" placeholder="Message everyone" onChange={(event) => setDraft(event.target.value)}
+        <textarea rows={2} value={draft} disabled={sending || turnRunning || off} aria-label="Your message" placeholder="Message everyone" onChange={(event) => setDraft(event.target.value)}
           onKeyDown={(event) => { if (isComposerSendKey(event, { touch: isTouch })) { event.preventDefault(); void send(); } }}
           style={{ background: WASH, border: `1px solid ${EDGE}`, borderRadius: "14px", boxSizing: "border-box", color: INK, flex: 1, fontFamily: FONT, fontSize: "0.8rem", minWidth: 0, padding: "0.45rem 0.65rem", resize: "none" }} />
         <button type="button" className="oh-tap" disabled={!ready} onClick={() => void send()} style={{ background: "#16a34a", border: "none", borderRadius: 999, color: "white", cursor: "pointer", fontFamily: FONT, fontSize: "0.78rem", fontWeight: 800, opacity: ready ? 1 : 0.5, padding: "0.5rem 0.9rem" }}>Send</button>

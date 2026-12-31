@@ -156,6 +156,7 @@ registerSettingsSnapshot("AI", () => {
     if (picks.length) items.push(...picks);
     else items.push(["Per-task models", "none — every task starts at the top of the list"]);
     items.push(
+        ["Play without AI", onOff(getMapSetting(MAP_SETTING_KEYS.playWithoutAi))],
         ["Model reasoning", onOff(getReasoningEnabled())],
         ["Limit AI generation", onOff(getMapSetting(MAP_SETTING_KEYS.limitAiGeneration))],
         ["Generate long time skips in segments", onOff(getMapSetting(MAP_SETTING_KEYS.chunkLongJumps))],

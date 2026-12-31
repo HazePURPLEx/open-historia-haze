@@ -328,3 +328,28 @@ test("a guest is set up by what no Agent answers, and one with an Agent alone is
   assert.equal(render({ lead }).includes("data-setup-note"), false, "no note, no line");
   assert.equal(render({ note }).includes("data-setup-note"), false, "and none without a game's lead");
 });
+
+test("playing without AI is offered under the three cards, and only where the game can be played so", () => {
+  const html = render({ onWithoutAi: () => {} });
+  assert.deepEqual(cards(html).map((card) => card.choice), ["gemini", "commandcode", "custom"], "it is no fourth provider");
+  assert.match(html, /data-setup-action="without-ai"[^>]*>Play without AI</);
+  assert.match(words(html), /missing\. Set one up here, or play without AI\./);
+  // A guest in a shared game plays by the host's AI: nothing is offered.
+  assert.equal(render().includes("without-ai"), false);
+  assert.match(words(render()), /no time skip will start/);
+});
+
+test("while he plays without AI no request leaves the game, whatever asks and whatever key is set", async () => {
+  saveSetupChoice("commandcode", { apiKey: "made-up-key-for-the-test" });
+  const real = globalThis.fetch;
+  let sent = 0;
+  globalThis.fetch = async () => { sent += 1; throw new Error("sent"); };
+  try {
+    store.set("ai_play_without", "1");
+    await assert.rejects(loaded.callAI("Hello", [], {}), (error) => error.aiOff === true && /playing without AI/.test(error.message));
+    assert.equal(sent, 0);
+  } finally {
+    globalThis.fetch = real;
+    store.delete("ai_play_without");
+  }
+});

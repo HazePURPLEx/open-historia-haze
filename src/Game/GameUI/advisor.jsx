@@ -109,6 +109,8 @@ import { fileHouseholdReply } from "../AI/householdFiling.js";
 import { keepsBedroom } from "../../runtime/bedroom.js";
 import { knownWomen } from "../../runtime/household.js";
 import { sized } from "../../runtime/interfaceSize.js";
+import { useAiOff } from "../../runtime/aiSwitch.js";
+import { AiOffNote } from "./aiOffNote.jsx";
 
 const GalaxyAdvisor = React.lazy(() => import("../Space/GalaxyAdvisor.jsx").then((module) => ({ default: module.GalaxyAdvisor })));
 
@@ -213,6 +215,9 @@ const AdvisorErrorDetails = ({ message, diagnostics, onRetry, retrying }) => {
         </div>
     );
 };
+
+// What was said while he played without the AI can be asked again once it is on.
+const AskAgainWithAi = ({ onRetry, retrying }) => useAiOff() ? null : <div style={{ display: "flex", marginTop: "0.5rem" }}><RetryButton onRetry={onRetry} retrying={retrying} /></div>;
 
 // Inline confirmation for what the advisor just did to the projects board. Same
 // "advisor creates, I review" contract as the actions card below it: nothing the
@@ -900,8 +905,11 @@ const AdvisorMessageRow = React.memo(({ msg, msgIndex, question = "", latest = f
         : parsedDrafts;
     const asWritten = msg.role === "advisor" && chatDiffers;
 
+    // Not answered as he plays without the AI (runtime/aiSwitch.js): told as a word of the game's, not as a fault.
+    const shownAs = msg.role === "error" && msg.withoutAi ? "advisor" : msg.role;
+
     return (
-        <div className="oh-advisor-message-row" data-role={msg.role}>
+        <div className="oh-advisor-message-row" data-role={shownAs}>
         {/* The world moved on before this question; the advisor was told how
             (the whole note is in the tooltip). */}
         {msg.role === "user" && msg.catchUpLabel && (
@@ -911,11 +919,11 @@ const AdvisorMessageRow = React.memo(({ msg, msgIndex, question = "", latest = f
         )}
         {msg.role !== "user" && (
             <span className="oh-advisor-speaker">
-            {msg.role === "error" ? "That didn't work" : speakerName}
+            {shownAs === "error" ? "That didn't work" : msg.role === "error" ? "Playing without AI" : speakerName}
             </span>
         )}
         {/* Player-typed text stays verbatim under UI translation. */}
-        <div className="oh-advisor-message-body" data-role={msg.role} data-no-translate={msg.role === "user" || asWritten ? "" : undefined} dir={asWritten ? chatDir : undefined}>
+        <div className="oh-advisor-message-body" data-role={shownAs} data-no-translate={msg.role === "user" || asWritten ? "" : undefined} dir={asWritten ? chatDir : undefined}>
         {msg.role === "user" && msg.requestMode && msg.requestMode !== "chat" && <div className="oh-advisor-request-label">{advisorModeLabel(msg.requestMode)}{msg.monthlyCeilingMinor !== undefined && <AskedCeiling minor={msg.monthlyCeilingMinor} />}</div>}
         {msg.role === "user" ? text : (
             <AdvisorReplyBody
@@ -967,7 +975,8 @@ const AdvisorMessageRow = React.memo(({ msg, msgIndex, question = "", latest = f
         {/* What the reply saved to the household, character sheet or science, with its Undo (recordChanges.jsx). */}
         <RecordChangeLine msg={msg} question={question} latest={latest} />
         {msg.projectsProblem && <AdvisorProjectsProblem kind={msg.projectsProblem} detail={msg.projectsDetail} excerpt={msg.projectsExcerpt} onRetry={onRetryProjects} />}
-        {msg.role === "error" && <AdvisorErrorDetails message={msg.text} diagnostics={msg.diagnostics} onRetry={onRetry} retrying={retrying} />}
+        {msg.role === "error" && msg.withoutAi && onRetry && <AskAgainWithAi onRetry={onRetry} retrying={retrying} />}
+        {shownAs === "error" && <AdvisorErrorDetails message={msg.text} diagnostics={msg.diagnostics} onRetry={onRetry} retrying={retrying} />}
         {canExecute && institutionDrafts && institutionDrafts.length > 0 && (
             <div style={{ marginTop: "0.75rem", display: "flex", flexDirection: "column", gap: "0.4rem" }}>
             {institutionDrafts.map((draft, draftIndex) => (
@@ -2107,7 +2116,9 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
                 // so the report button still has it after a reload.
                 const updated = [...base, {
                     role: "error",
-                    text: err.message,
+                    // (His opening form is filed by the game itself: only the story's first page is the AI's.)
+                    text: err?.aiOff && startFormSent(startForm, [{ role: "user", text }]) ? "Your life is set up from your answers. Without AI there is no opening story: press Play, or skip to a later day, and it begins." : err.message,
+                    ...(err?.aiOff ? { withoutAi: true } : {}),
                     time: askedOn,
                     ...(err?.diagnostics ? { diagnostics: err.diagnostics } : {}),
                 }];
@@ -3158,6 +3169,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
             </div>
             </div>
         )}
+        <AiOffNote style={{ margin: "0.6rem 0.82rem 0" }} />
         <div className="oh-advisor-composer" data-request-toolbar={canUseTypedModes ? "true" : undefined}>
         <div className="oh-advisor-composer-field">
         <textarea

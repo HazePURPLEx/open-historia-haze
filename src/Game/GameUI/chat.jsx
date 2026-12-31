@@ -103,6 +103,8 @@ import { chatInboxSignature, holdChatsInListOrder, nextChatActivityOrdinal, prom
 import "./diplomacyInbox.css";
 import "./notificationInbox.css";
 import { sized } from "../../runtime/interfaceSize.js";
+import { useAiOff } from "../../runtime/aiSwitch.js";
+import { AiOffNote } from "./aiOffNote.jsx";
 import {chatMessageCount,isChatUnread,isIncomingDiplomaticMessage,foreignChatSender,notificationPreview,unreadNotificationItems,markNotificationItemsRead} from "./notificationInbox.js";
 
 // Who the player is and when it is: all this panel reads of game.json.
@@ -2376,10 +2378,10 @@ const ConversationView = ({ chat, playerCountry, gameDate, world = {}, onDelete,
             return why;
         };
 
-        const heardBy = countries.filter((country) => !isPlayerCountry(country)).map((country) => country.name), earthWaits = useEarthWaits("text", { names: heardBy, date: gameDate });
+        const heardBy = countries.filter((country) => !isPlayerCountry(country)).map((country) => country.name), earthWaits = useEarthWaits("text", { names: heardBy, date: gameDate }), off = useAiOff();
         const handlePlayerSubmit = async () => {
             const text = playerInput.trim();
-            if (!text || earthWaits || isLoading || writingOwnReply) return;
+            if (!text || off || earthWaits || isLoading || writingOwnReply) return;
             const fromDraft = draftFromRef.current;
             draftFromRef.current = "";
             // In a shared game the line is the host's to take: the composer
@@ -2810,6 +2812,7 @@ const ConversationView = ({ chat, playerCountry, gameDate, world = {}, onDelete,
             ) : !isLoading ? (
                 <div data-diplomacy-composer="modern" style={{ padding: isInstitutionCouncil ? ".65rem 1rem .8rem" : ".72rem 1rem .82rem", borderTop: "1px solid rgba(255,255,255,0.08)", background: isInstitutionCouncil ? "transparent" : "var(--oh-ui-header, rgba(13,13,16,.56))", flexShrink: 0 }}>
                 <EarthWaits kind="text" names={heardBy} date={gameDate} style={{ color: "#fcd9a8", fontSize: ".82rem", lineHeight: 1.45, margin: "0 0 .5rem" }} />
+                <AiOffNote style={{ margin: "0 0 .5rem" }} />
                 {isInstitutionCouncil && <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: ".6rem", marginBottom: ".38rem" }}>
                     <span style={{ fontSize: ".52rem", fontWeight: 850, letterSpacing: ".07em", color: "rgba(255,255,255,.4)", textTransform: "uppercase" }}>Council message</span>
                     <button type="button" className="oh-tap-row" onClick={() => onInstitutionNavigate?.("agenda")} style={{ border: 0, background: "transparent", color: "rgba(231,231,234,.72)", cursor: "pointer", fontSize: ".58rem", fontWeight: 800 }}>Formal business →</button>
@@ -2905,7 +2908,7 @@ const ConversationView = ({ chat, playerCountry, gameDate, world = {}, onDelete,
                     />
                     {/* An inline min-width beats the class's, so the icon-only
                         button is widened to a thumb here, not by oh-tap. */}
-                    <button className="oh-tap" aria-label="Send message" onClick={handlePlayerSubmit} disabled={!playerInput.trim() || Boolean(earthWaits)}
+                    <button className="oh-tap" aria-label="Send message" onClick={handlePlayerSubmit} disabled={!playerInput.trim() || Boolean(earthWaits) || off}
                     style={{ backgroundColor: playerInput.trim() ? (isInstitutionCouncil ? "var(--oh-grey-raised)" : "var(--oh-ui-active, rgba(96,165,250,.24))") : (isInstitutionCouncil ? "rgba(255,255,255,.04)" : "var(--oh-ui-overlay-card, rgba(255,255,255,.05))"), border: isInstitutionCouncil ? "1px solid var(--oh-grey-border-strong)" : "none", borderRadius: "10px", minWidth: isInstitutionCouncil ? "4.3rem" : isTouch ? "2.75rem" : "2.5rem", height: "2.5rem", padding: isInstitutionCouncil ? "0 .7rem" : 0, display: "flex", alignItems: "center", justifyContent: "center", cursor: playerInput.trim() ? "pointer" : "not-allowed", flexShrink: 0, fontSize: isInstitutionCouncil ? ".66rem" : "1rem", fontWeight: 800, color: "white", transition: "background-color 0.2s" }}
                     >{isInstitutionCouncil ? "Send ↗" : <SendIcon />}</button>
                 </div>
