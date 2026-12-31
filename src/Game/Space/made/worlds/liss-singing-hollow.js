@@ -1,6 +1,7 @@
 /*! Open Historia — made worlds: the Singing Hollow, a sea cave of the Liss © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // One comes down inside, at the edge of a lagoon under a vault of rock, and looks out through its mouth at needles of limestone in the sea. Worn stones lead round the water and in through the east wall, lit by what lives there, to a smaller hall: over its pool the roof is open to the sky, and crystals hang that sing in the draught.
 // Planet, place 44 E, 12 S: planet/liss.js. Its rock: landHollow.js (land) and kitHollow.js (vault). Metres, x east, z south, the sea at 0; the mouth looks north.
+import { grown, PIECES } from "../lissGrown.js";
 import { shaftOff, wayAt } from "../kitHollow.js";
 import { floorAt, HALL, hallOff, hillAt, passageOff, POOL, through } from "../landHollow.js";
 import { hoursOf } from "../lissHours.js";
@@ -47,7 +48,7 @@ glow(-8, 1, -2, "#3fe8dc", 1.0);
 const NEEDLES = [[-86, -178, 17, 62], [-62, -236, 21, 88], [-128, -262, 24, 80], [-14, -352, 20, 58], [70, -262, 16, 56], [122, -206, 20, 88], [52, -330, 18, 74], [168, -286, 26, 104], [-140, -148, 22, 66], [-118, -280, 26, 90], [20, -520, 28, 80], [160, -300, 28, 100], [-210, -240, 26, 78], [190, -150, 22, 70], [96, -400, 28, 90], [-60, -420, 30, 96], [170, 40, 20, 64], [-150, 60, 22, 70], [-120, 160, 18, 52], [130, 170, 24, 72]];
 const { dusk, night } = hoursOf({ way: 338, moon: [38, 334] }), HOURS = { dusk: { ...dusk, glow: (dusk.glow || [1, 1, 1]).map((v) => v * 4) }, night: { ...night, glow: [6.4, 6.4, 6.4] } };
 export default {
-  ...home, name: "The Singing Hollow", seed: SEED, base: -24, kit: "hollow", towns: null, finds, skins: ["sand", "grass", "rock", "gravel"],
+  ...home, laid: PIECES, name: "The Singing Hollow", seed: SEED, base: -24, kit: "hollow", towns: null, finds: grown(finds), skins: ["sand", "grass", "rock", "gravel"],
   wildlife: HOLLOW,
   land: [{ shape: "rolling", high: 5, wide: 220 }, { shape: "isle", at: [16, 26], wide: 84, long: 1.1, rough: 0.4, high: 12, hill: 40, beach: 10, shelf: [46, 3.6], bays: [[-1.75, 0.5, 0.5]] }, { shape: "isle", at: [92, -150], wide: 26, long: 1.6, turn: 0.2, rough: 0.4, high: 2, hill: 30, beach: 12, shelf: [30, 2.6] }, { shape: "needles", all: NEEDLES }, { shape: "hollow" }],
   ...HOURS, lights: { byDay: true, all: lights, over: [-46, -46, 74, 74] },

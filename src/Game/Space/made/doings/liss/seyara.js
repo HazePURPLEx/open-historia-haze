@@ -14,7 +14,7 @@ export default {
   doings: [
     { id: "port", kind: "port", name: "The landing", at: LANDING, turn: -Math.PI / 2, reach: 3.2, says: "The round end of the jetty, in the middle of the lagoon. From here you are taken up again." },
     { id: "hall", kind: "sight", name: "The fishers' hall", at: [HALL_AT[0] + 5, 0], says: "One shell as large as a hall, open to the water. The catch lies on ice along both walls." },
-    { id: "slip", kind: "sight", name: "The ship on the slip", at: at_(64.4, -0.29), says: "Keel and ribs of a new fishing boat. Her planks are bent to shape one at a time." },
+    { id: "slip", kind: "sight", name: "The boat in the light", at: at_(64.4, -0.29), says: "A new boat hangs between two hoops of light. They grow her a hand's breadth a day." },
     { id: "sails", kind: "sight", name: "The sails on the ridge", at: TOP, says: "Golden sails, hung out to dry above the roofs. The fishers can tell each boat by hers." },
     { id: "horn", kind: "sight", name: "The light on the horn", at: at_(66, 2.08), says: "One stands on each end of the crescent. Between the two lies the way in." },
     { id: "house", kind: "sight", name: "A fisher's house", at: [OPEN.at[0] + Math.sin(OPEN.turn) * 1.7, OPEN.at[1] - Math.cos(OPEN.turn) * 1.7], says: "One room under one shell. The nets hang in the corner, and the bed stands where the ceiling comes down to it." },

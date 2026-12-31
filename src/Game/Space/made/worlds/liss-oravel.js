@@ -1,6 +1,7 @@
 /*! Open Historia — made worlds: Oravel, the harbour of the Liss under the ring of docks © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // A round harbour open to the south, in its middle an isle with the lift of light that goes up to the ring. Round the water three terraces, one above the other: below the quay with the cranes, on the middle one the halls and a narrow lane behind them, on the uppermost the houses and the green. All of it lies round the middle of the water, [0, 0]: `P(r, a)` is a place r metres from there, `a` degrees from north over east. Metres, x east, z south, the sea at 0.
 // Planet, place 165 E, 19 N: planet/liss.js. What it is built of: kitCargo.js beside kitIsles.js.
+import { grown, PIECES } from "../lissGrown.js";
 import { hash } from "../noise.js";
 import { createWaysOver } from "../isleWays.js";
 import { BRIDGE, bridgeAt, LIFT, REACH, TERRACES, WALK } from "../kitCargo.js";
@@ -26,7 +27,7 @@ const ground = { seed: SEED, base: -44, sea: { at: 0 }, land };
 for (const [name, { r0, r1, y, step }, far] of [["low", low, 115], ["mid", mid, 90], ["high", high, 64]]) { const m = (r0 + r1) / 2; for (let a = -far + step / 2; a < far; a += step) put(`${name}ring`, m, a, 0, { y }); for (const s of [-1, 1]) { const end = s * far; put(`${name}end`, m, end, s > 0 ? 0 : 180, { y }); treads.push({ at: P(m, end), r: (r1 - r0) / 2 - 0.05, y }); } treads.push({ at: [0, 0], ring: [r0 + 0.05, r1], part: [(360 - far) * D, (360 + far) * D], y }); }
 
 // Stairs: `a` where, from which terrace to the next. Broad treads lie over each flight.
-const flight = (a, r, y, face = 180) => { put("stair", r, a, face, { y }); const [x, z] = P(r + (face === 180 ? -3.6 : 3.6), a); treads.push({ at: [x, z], half: [3.1, 3.65], turn: (a + face) * D, y, to: y - 3.6 }); };
+const flight = (a, r, y, face = 180) => { put("stair", r, a, face, { y }); /* (From before its lowest step, which bows out.) */ const [x, z] = P(r + (face === 180 ? -4.1 : 4.1), a); treads.push({ at: [x, z], half: [3.1, 4.15], turn: (a + face) * D, y, to: y - 3.6 }); };
 export const STAIRS = [-79, -11, 34, 79]; for (const a of STAIRS) flight(a, mid.r0 + 0.1, mid.y); for (const a of [-55, 11, 57]) flight(a, high.r0 + 0.1, high.y);
 
 // The halls, the greatest in the middle, their mouths to the water; racks inside and before them.
@@ -69,7 +70,7 @@ const lanes = [
 ];
 
 export default {
-  ...home, name: "Oravel", ...ground, kit: "cargo", towns: null, finds: [...finds, ...guardsOf("oravel")], treads,
+  ...home, laid: PIECES, name: "Oravel", ...ground, kit: "cargo", towns: null, finds: grown([...finds, ...guardsOf("oravel")]), treads,
   wildlife: ORAVEL,
   lanes,
   sheets: [{ at: 0 }],

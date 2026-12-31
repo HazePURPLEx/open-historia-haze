@@ -1,6 +1,7 @@
 /*! Open Historia — made worlds: Neritha, the salt town of the Liss © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // A flat white island: six fields of brine that hold the whole sky, dams between them, three tall wheels with sails of shell that lift the sea into them, white houses and trees all round. One lands south of it and walks up between heaps of salt. Metres, x east, z south, the sea at 0.
 // Planet, place 112 E, 30 N: planet/liss.js. What it is built of: kitSalt.js beside kitIsles.js.
+import { grown, PIECES } from "../lissGrown.js";
 import { hash } from "../noise.js";
 import { createWaysOver } from "../isleWays.js";
 import { DAM, PAN } from "../kitSalt.js";
@@ -57,7 +58,7 @@ const doors = HOUSES.map(([, x, z, turn]) => [x + Math.sin(turn) * 8, z - Math.c
 for (let c = 0; c < 26; c += 1) { const h = (q) => hash(c, q, SEED + 7), x0 = (h(1) - 0.5) * 118, z0 = 29 + 31 * h(2) - 0.06 * Math.abs(x0); if (Math.abs(x0) < 6 || (x0 > 4 && x0 < 42 && z0 < 46) || (x0 < -8 && x0 > -40 && z0 < 45)) continue; for (let k = 0; k < 9; k += 1) { const a = k * 2.4 + c, r = 0.9 * Math.sqrt(k) * 1.5, x = x0 + Math.cos(a) * r, z = z0 + Math.sin(a) * r; if (Math.abs(x) < 3.4) continue; put(k === 0 ? `${c % 3 ? "stairtree" : "veiltree"}${c % 2}` : ["tidemound0", "agave0", "tideplume0", "agave1", "tidemound1", "tidefrill", "tideplume1", "tidepads"][k - 1], [x, z], hash(k, c, SEED + 9) * 6, { size: k ? 0.6 + 0.6 * hash(k, c, SEED + 8) : 0.9 + 0.4 * h(3) }); } }
 
 export default {
-  ...home, name: "Neritha", ...ground, kit: "salt", towns: null, finds, treads,
+  ...home, laid: PIECES, name: "Neritha", ...ground, kit: "salt", towns: null, finds: grown(finds), treads,
   wildlife: NERITHA,
   // (Whoever stands among the fields sees the sky in them; from elsewhere it is the sea that mirrors.)
   sheets: [{ at: BRINE, over: [-37, -21, 37, 21] }, { at: 0 }],

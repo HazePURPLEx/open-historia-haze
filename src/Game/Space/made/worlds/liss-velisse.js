@@ -1,6 +1,7 @@
 /*! Open Historia — made worlds: Velisse, the terraced town of the Liss © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // One steep hill, laid out in ten terraces with walls of dry stone: orchards, vines, flooded rice, grain and flowers all round it, white houses in the middle of its south side. Water comes up on its top, runs down through the
 // village on a stair of its own, and along an aqueduct to a tower in the west. Metres, x east, z south, the sea at 0. The terraces are built, not dug: each is so many lengths of kitLissVelisse.js, the land lies hidden under them.
+import { grown, PIECES } from "../lissGrown.js";
 import { placeOf } from "../planet/liss.js";
 import { bedParts, createWaysOver } from "../isleWays.js";
 import { DEEP, LONG, RISE } from "../kitLissVelisse.js";
@@ -85,7 +86,7 @@ for (let z = 13; z < 90; z += 1.5) treads.push({ at: [0, z], half: [4.7, 0.76], 
 for (let k = 0; k < 70; k += 1) { const h = (q) => hash(k, q, SEED), z = 14 + 74 * h(1), s = h(2) < 0.5 ? -1 : 1, x = s * (4.8 + 1.0 * h(3)); if (z > FLAT[1] - 2 && z < FLAT[0] + 1) continue; if (Math.abs(((R0 - z) / RUN) % 1 - 0.3) < 0.24) continue; put(k % 3 ? `agave${k % 2}` : "bush", [x, z], h(4) * TURN, { size: 0.4 + 0.4 * h(5), sink: 0.05 }); }
 
 export default {
-  ...home, insides: { folder: "space-age/made/inside/liss/", bright: 1.6, units: [], homes: [["velisse", ...OPEN.at, OPEN.turn, OPEN.y + ROOM_UP]] }, name: "Velisse", ...ground, kit: "velisse", dyes: { ...home.dyes, leaf: ["#30504e", "#93ab98"], grass: ["#3d6a5e", "#9fb89a"] }, towns: null, finds, trails, treads,
+  ...home, laid: PIECES, insides: { folder: "space-age/made/inside/liss/", bright: 1.6, units: [], homes: [["velisse", ...OPEN.at, OPEN.turn, OPEN.y + ROOM_UP]] }, name: "Velisse", ...ground, kit: "velisse", dyes: { ...home.dyes, leaf: ["#30504e", "#93ab98"], grass: ["#3d6a5e", "#9fb89a"] }, towns: null, finds: grown(finds), trails, treads,
   wildlife: VELISSE,
   ...hoursOf({ way: 262, moon: [42, 206] }), lights: { all: lights, over: [-125, -40, 125, 160] },
   start: { x: 0, z: LANDING[1] - 1, turn: 0 },

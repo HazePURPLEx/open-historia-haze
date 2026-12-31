@@ -155,7 +155,7 @@ export const shapesOf = (dyes) => {
 // (One line for each, so that two who add a kit at the same time do not meet in the same line.)
 export const KITS = Object.freeze({
   liss: () => ({ ...lissShapes(), ...canalShapes(), ...streetShapes(), ...spireShapes(), ...homeShapes(), ...laidShapes(), ...boatShapes() }),
-  isles: () => { const { pad, bench, fountain } = lissShapes(); return { pad, ...(bench ? { bench } : {}), ...(fountain ? { fountain } : {}), ...isleShapes(), ...guardShapes(), ...boatShapes() }; },
+  isles: () => { const { pad, bench, fountain } = lissShapes(); return { pad, ...(bench ? { bench } : {}), ...(fountain ? { fountain } : {}), ...isleShapes(), ...guardShapes(), ...boatShapes(), ...laidShapes() }; },
   auralis: () => ({ ...KITS.isles(), ...treeShapes(), ...woodShapes(), ...plantShapes("sun"), ...sunShapes() }),
   ismere: () => ({ ...KITS.liss(), ...ismereShapes(), ...iceShapes() }),
   prison: () => prisonShapes(),
@@ -163,9 +163,9 @@ export const KITS = Object.freeze({
   seyara: () => { const all = { ...KITS.isles(), ...seyaraShapes(), "home-seyara": cottageShapes()["home-seyara"] }; return { ...all, ...lit(all), ...lightShapes() }; },
   salt: () => ({ ...KITS.isles(), ...treeShapes(), ...plantShapes("tide"), ...saltShapes() }),
   cargo: () => ({ ...KITS.isles(), ...treeShapes(), ...plantShapes("tide"), ...cargoShapes() }),
-  hollow: () => { const { pad } = lissShapes(), { yacht, twinlamp, bench } = isleShapes(); return { pad, yacht, twinlamp, ...(bench ? { bench } : {}), ...jungleShapes(), ...hollowShapes(), ...woodShapes(), ...plantShapes("song"), ...boatShapes() }; },
-  ruins: () => { const { pad, lamppost } = lissShapes(), { shells0, shells1 } = fallShapes(); return { pad, lamppost, shells0, shells1, ...ruinShapes(), ...woodShapes(), ...plantShapes("deep"), ...boatShapes() }; },
-  lissWild: () => { const { pad, lamppost } = lissShapes(); return { pad, lamppost, ...boatShapes(), ...lissWildShapes(), ...jungleShapes(), ...wayShapes(), ...fallShapes(), ...teethShapes(), ...coralShapes(), ...woodShapes(), ...plantShapes("ember", "mist", "rose", "ivory") }; }, // (The boats' `landing` comes first: here it is the round floor of kitWay.js.)
+  hollow: () => { const { pad } = lissShapes(), { yacht, twinlamp, bench } = isleShapes(); return { pad, yacht, twinlamp, ...(bench ? { bench } : {}), ...jungleShapes(), ...hollowShapes(), ...woodShapes(), ...plantShapes("song"), ...boatShapes(), ...laidShapes() }; },
+  ruins: () => { const { pad, lamppost } = lissShapes(), { shells0, shells1 } = fallShapes(); return { pad, lamppost, shells0, shells1, ...ruinShapes(), ...woodShapes(), ...plantShapes("deep"), ...boatShapes(), ...laidShapes() }; },
+  lissWild: () => { const { pad, lamppost } = lissShapes(); return { pad, lamppost, ...boatShapes(), ...lissWildShapes(), ...jungleShapes(), ...wayShapes(), ...fallShapes(), ...teethShapes(), ...coralShapes(), ...woodShapes(), ...plantShapes("ember", "mist", "rose", "ivory"), ...laidShapes() }; }, // (The boats' `landing` comes first: here it is the round floor of kitWay.js.)
   velisse: () => { const { tree0, tree2, tree3 } = canalShapes(); const all = { ...KITS.isles(), tree0, tree1: tree2, tree3, ...velisseShapes(), "home-velisse": cottageShapes()["home-velisse"] }; return { ...all, ...lit(all), ...lightShapes() }; },
 });
 export { step };
