@@ -36,7 +36,8 @@ export const createRover = async ({ kind = runabout, walk, ball, place, gravity,
   // --- Where it stands: on the world, and here
   const world = () => { const { site } = now(), { car } = ride, up = upAt(site, car).applyQuaternion(site.turn), its = { lng: Math.atan2(up.x, up.z) * DEG, lat: Math.asin(Math.max(-1, Math.min(1, up.y))) * DEG }, [a, , c] = ride.ahead, way = between(site, siteOn({ ...its, ...ball })).way(V(a, 0, c)); return { ...its, turn: Math.atan2(way.x, -way.z) * DEG }; };
   const ship = () => { const { site, state } = now(), up = upAt(site, state.at).applyQuaternion(site.turn); return { lng: Math.atan2(up.x, up.z) * DEG, lat: Math.asin(Math.max(-1, Math.min(1, up.y))) * DEG }; };
-  const here = ({ lng, lat, turn }) => { const { site } = now(), to = between(siteOn({ lng, lat, ...ball }), site), { x, z } = to.at(V()), way = to.way(V(Math.sin(turn / DEG), 0, -Math.cos(turn / DEG))); return { x, z, yaw: Math.atan2(way.x, way.z) }; };
+  // (Straight up from there, as high as the ground is: a hill far from where all is counted from leans, and its top lies metres beside its foot.)
+  const here = ({ lng, lat, turn }) => { const { site } = now(), to = between(siteOn({ lng, lat, ...ball, high: site.high }), site); let p = to.at(V()), high = 0; for (let n = 0; n < 4; n += 1) { high += now().lie.ground(p.x, p.z) - p.y; p = to.at(V(0, high, 0)); } const { x, z } = p, way = to.way(V(Math.sin(turn / DEG), 0, -Math.cos(turn / DEG))); return { x, z, yaw: Math.atan2(way.x, way.z) }; };
   const writes = () => { if (out) { out = { ...out, ...world() }; keep(out); } };
   const aboard = () => { if (!out) return; out = null; on = null; keep(null); };
 
