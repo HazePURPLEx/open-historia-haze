@@ -5,7 +5,7 @@ import { streetFolk } from "../../talk/passing.js";
 import { isBare } from "./gone.js";
 import { rulerOf } from "./governments.js";
 import { himOn } from "./him.js";
-import { GREAT_HOMES } from "./homes.js";
+import { GREAT_HOMES, livedOn } from "./homes.js";
 import { othersOf } from "./others.js";
 import { partyRef } from "./parties.js";
 import { asFolk, folkOf } from "./races.js";
@@ -44,6 +44,11 @@ export const cityOn = (world, place, date) => {
 };
 /** The one on the world he is on himself, or null. */
 export const cityBy = (world, place, date) => { const him = himOn(world, date); return him?.at === place && him.state === "there" ? cityOn(world, place, date) : null; };
+/** What he is told of it as he sets his ship down on a world: that the city is there and how he comes into it, or that somebody he hasn't met lives there; "" where there is nothing to say. */
+export const cityWord = (world, place, date) => {
+  const city = cityOn(world, place, date); if (city) return `${city.name.slice(0, 1).toUpperCase()}${city.name.slice(1)} is here. Walk in from your ship, or from beside it.`;
+  if (livedOn(world, place, date)?.name !== "") return ""; return CITIES[GREAT_HOMES[place]?.people] ? "Somebody lives here, and you haven't met them yet. Once you have, you can walk into their city." : "Somebody lives here, and you haven't met them yet.";
+};
 /** Who is about there: as stationFolk.js gives them, and last those who have a place of their own there (`world`: his game, for who has the throne). */
 export const folkInCity = (people, date, world = null) => [...asFolk(folkOf(partyRef("other", people)), streetFolk({ id: `city ${people}` }, date, CITIES[people].many || MOST)), ...standsIn(people, date, world)];
 /** What one of them says, another thing each time he asks. */

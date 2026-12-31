@@ -9,7 +9,7 @@ import { regionsOf } from "../../../runtime/space/age/galaxy.js";
 import { isGone } from "../../../runtime/space/age/gone.js";
 import { fieldNamed } from "../../../runtime/space/age/fields.js";
 import { cityBy } from "../../../runtime/space/age/greatCities.js";
-import { homeWorldOf } from "../../../runtime/space/age/homes.js";
+import { homesRound, homeWorldOf } from "../../../runtime/space/age/homes.js";
 import { landAt } from "../../../runtime/space/age/lands.js";
 import { freeLands, holderOf, homeAt, homesOn, othersOn } from "../../../runtime/space/age/settled.js";
 import { flownShip } from "../../../runtime/space/age/pilot.js";
@@ -67,7 +67,7 @@ export function nearSaid(world, player, { level, star, place, spot, colony, regi
   if (level === 4 || (level === 3 && region)) { const rows = regionsOf(world); return { says: region ? (rows.some((one) => one.n === region) ? "One of your regions" : "") : rows.length ? (rows.length === 1 ? "1 region is yours" : `${rows.length} regions are yours`) : "", brings: null, acts: [] }; }
   if (level === 3) { const n = new Set(stillHis(world, date).map((one) => starOf(one.place) || "sun")).size; return { says: n > 1 ? `People of yours live at ${n} of them` : "", brings: null, acts: [] }; }
   const sun = star === "sun", all = coloniesOf(world, date).filter((one) => (starOf(one.place) || "sun") === star), his = all.filter((one) => !leftWith(world, one.id)), worlds = sun ? Object.keys(PLACES).length - 1 : worldsRound(star).length, people = sum(his, (one) => one.people), gone = all.length > his.length && !his.length;
-  return { waits: sun ? waiting(world) : 0, says: [people ? `${peopleSaid(people)} of yours` : gone ? ruleThemselves(sum(all, (one) => one.people)) : "", !sun && worlds ? (worlds === 1 ? "1 world" : `${worlds} worlds`) : ""].filter(Boolean).join(", "), brings: sun ? brings(...[false, true].map((home) => sum(monthOn(world, date), (row) => (Boolean(row.home) === home ? row.amount : 0)))) : brings(inAll(world, all, date)), credits: sun && hasTwoPurses(world, player) ? creditSaid(spaceHolds(world, player)) : "", acts: [] };
+  return { waits: sun ? waiting(world) : 0, says: [people ? `${peopleSaid(people)} of yours` : gone ? ruleThemselves(sum(all, (one) => one.people)) : "", !sun && worlds ? (worlds === 1 ? "1 world" : `${worlds} worlds`) : "", ...(sun ? [] : homesRound(world, star, date).map((one) => `${one.world} is the home of the ${one.name}`))].filter(Boolean).join(", "), brings: sun ? brings(...[false, true].map((home) => sum(monthOn(world, date), (row) => (Boolean(row.home) === home ? row.amount : 0)))) : brings(inAll(world, all, date)), credits: sun && hasTwoPurses(world, player) ? creditSaid(spaceHolds(world, player)) : "", acts: [] };
 }
 // (What he does in a colony is its own card's three pages: ColonyCard.jsx.)
 const BUILD_THERE = { key: "colony:build", icon: "dome", label: "Build" }, THERE = [{ key: "colony:people", icon: "people", label: "People" }, { key: "colony:green", icon: "leaf", label: "Green" }];

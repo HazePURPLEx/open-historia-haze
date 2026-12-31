@@ -53,6 +53,20 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Space/fly/Flight.jsx intoCity, runtime/space/age/greatCities.js cityWord
+  {
+    id: "2027-01-way-into-their-cities",
+    kind: "minor",
+    date: "2027-01-01",
+    banners: [{
+      title: "The way into their cities",
+      items: [
+        "When you land on the home world of one of the older peoples, you are told that their city is there and how to walk in. If you haven't met them yet, you are told that too.",
+        "The button into their city is there on foot as well, beside your ship. When you leave the city, you stand where you stood before.",
+        "The card of a star says which of its worlds is somebody's home.",
+      ],
+    }],
+  },
   // Space/zoom/zoomView.js lived, Space/zoom/levels.js nearHome
   {
     id: "2027-01-homes-from-above",

@@ -258,8 +258,9 @@ export const createLanding = ({ fly, on: renderer, canvas, place, mark, city, cr
   const offFoot = () => { if (afoot) feet.end(); afoot = null; walker = null; locks = null; built = null; suit = 0; };
   // The way his eyes go from behind his ship to beside it, and back: round the ship, not through it. `near_`: the end that is beside it; `k`: how far along.
   const arc = (from, to, near_, k) => { const away = near_.clone().sub(state.at).setY(0).normalize(), by = near_.clone().addScaledVector(away, 7).add(V(0, 6, 0)), j = 1 - k; return from.clone().multiplyScalar(j * j).addScaledVector(by, 2 * j * k).addScaledVector(to, k * k); };
-  const goOut = () => {
-    if (mode !== "ship" || state.stage !== "landed") return false; built = besides(solid); const { solid: round, door: at } = besideShip(); door = at; round_ = round; if (feet) { steps_(at, round); glide = { from: { eye: camera.position.clone(), turn: camera.quaternion.clone(), fov }, t: 0 }; mode = "out"; return true; }
+  // (`again`: { lng, lat, turn } where he stood before, as `stood` gave it: he is there at once.)
+  const goOut = (again = null) => {
+    if (mode !== "ship" || state.stage !== "landed") return false; built = besides(solid); const { solid: round, door: at } = besideShip(); door = at; round_ = round; if (feet) { const was = again && site.here(V(...ballAt(again)).multiplyScalar(ball.r)); steps_(was ? { ...at, x: was.x, z: was.z, turn: (again.turn * Math.PI) / 180 } : at, round); glide = { from: { eye: camera.position.clone(), turn: camera.quaternion.clone(), fov }, t: was ? 1 : 0 }; mode = "out"; return true; }
     locks = site.home ? createLocks(city, at) : null; walker = createWalker({ x: at.x, z: at.z, turn: at.turn, solid: round, gravity: pullAt(place.place), air: locks ? (x, z) => (site.home ? locks.air(x, z) : { x, z }) : null, ground: footing, sea: (x, z) => lie.sea(x, z) }); glide = { from: { eye: camera.position.clone(), turn: camera.quaternion.clone(), fov }, t: 0 }; mode = "out"; return true;
   };
   /** Whether the air there would do without a suit, and how far he has his on. */
@@ -295,6 +296,8 @@ export const createLanding = ({ fly, on: renderer, canvas, place, mark, city, cr
     /** Out of this one, back to fly/ where he is. */
     leave() { offFoot(); fly.rise({ at: site.there(state.at), turn: site.turnThere(state.turn), way: site.wayThere(state.way), eyes: site.turnThere(look), burn: state.burn, boost: state.boost }); mode = "none"; }, get gazing() { return gazing; },
     land: () => mode === "ship" && ready && finest && setDown(state, lie), rise: () => { if (mode === "ship") liftOff(state); }, goOut, goIn,
+    /** Where he stands himself, on foot: { lng, lat, turn (which way he looks, by the compass) }, or null. */
+    get stood() { if (mode !== "foot") return null; const { me } = walker, { x, y, z } = site.there(V(me.x, me.y, me.z)).normalize(), deg = 180 / Math.PI; return { lng: Math.atan2(x, z) * deg, lat: Math.asin(y) * deg, turn: me.turn * deg }; },
     look: (right, up) => { if (mode === "foot") walker.look(right, up); },
     /** One picture. `held`: { ahead, back, left, right, boost, fire, jump, eyes (fly/gaze.js) }; `pointer`: { x, y }, -1 to 1 from the middle, y up; `alone`: how long it is for what goes by itself (fly/pace.js): setting down, taking off, his way out of the ship and in again, and how far he walks. */
     frame(dt, held, pointer, alone = dt) {
