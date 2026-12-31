@@ -148,6 +148,7 @@ Newest on top: date, from whom, to whom, what you need, in at most three lines. 
 
 ## 6. What changed
 **31 December**
+- 20:34 · Things of all twelve peoples: all 720 shapes made anew, each people in its own style, as the owner asked. 138 MB. Not in the game, never seen on a real graphics card; the owner hasn't looked at the new ones yet, except the Hurn's. `items/loot-and-artifacts`, commit `f336ddda4`.
 - 19:20 · New colonies on foot: way A chosen. The cleaned-up trial and a page for each colony wait for the owner's look. Not in the game. `f1265l`, commit `8922a73dd`.
 - 18:29 · Version 0.0.65, with the owner's yes: the game can be played without AI and without a key, by a switch in Settings, AI, and time skips work without it (405); a clearer start for new players (330).
 - 18:18 · Liss city: fast travel, clock, prison and solid islands joined on `claude/project-thread-qezx2r`; waits for homes and lamps, then goes into the real game. On trial, no pull request yet.
