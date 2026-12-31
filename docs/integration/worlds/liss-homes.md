@@ -62,20 +62,21 @@ Another people gets homes the same way: its own list in `cityHomes.js`, its own 
 
 ## State and NEXT
 
-Done: all three homes stand in the city with their light, were looked at, bought and walked into by script on the playable page, and photographed by day, at dusk, by night, and on both sides of the change to the far shape. The insides were shaped and lit anew on 31 December (04:20) and photographed again by night. With the city's new way of drawing, a picture in or near them takes 86 to 122 draw calls and 3.5 to 7.0 million triangles at maximum. Files of all three together: 6.4 MB.
+Done: all three homes stand in the city with their light, were looked at from inside the game at dusk, and bought and walked into by script. Since 31 December, 18:30, their insides are of mother of pearl: the garden flat green, the house with the bent roof blue, the villa violet and rose. From inside, a picture takes 93 to 147 draw calls and 3.9 to 7.6 million triangles at maximum (the city round about included; before it was 3.5 to 7.0). Files of all three together: 10.2 MB. Not looked at anew: day and night, the change to the far shape, low and medium.
 
 Next:
 
 1. Measure on a real graphics card (budget: never under 90 pictures a second at maximum), and the loading there.
 2. The interface strings of the homes are not in `public/lang/catalog-en.json`, as those of the whole city walk are not. One pass over all of them before a pull request, together with the update notice.
 3. `solid.mjs` names three single spots of 15 cm (one in `homes`, two in `flats`) without a way back. Looked at closely: it only tries four directions, a player gets out of all three; what else it lists is mostly leaves hanging over beds and tables.
-4. The homes could be told apart still more, and look lived in. Wished for by the coordinator, put off on 31 December because the Liss go into the game first:
+4. In the garden flat a slit of about 4 cm is open at the top on both sides of the arch between the living room and the bed (`flat`, `H.arch`: make its wall a little wider). It needs a new bake.
+5. The homes could be told apart still more, and look lived in. Wished for by the coordinator, put off on 31 December because the Liss go into the game first:
    - The villa costs a million and needs one thing that takes the breath away: a round floor of glass over the lit sea with animals passing below, or a fall of water that stands still in the air.
    - Water that runs through the house with the bent roof, from a shell in its wall over the floor and out to the pool.
    - The garden flat lower and snugger, under a roof of great leaves.
    - Floors on two heights with steps like the lips of a shell (`treads` in a world's description make them walkable, landIsles.js), growth out of the floor, signs that somebody lives there.
    - The wall of hollows (`reef`) once in each home; elsewhere a wound shell with chambers, or a coral that holds out shells with food.
-5. Two more kinds of home would fit: one under the water, one high in a tower. Not begun, not asked for.
+6. Two more kinds of home would fit: one under the water, one high in a tower. Not begun, not asked for.
 
 ## How the insides are made
 
