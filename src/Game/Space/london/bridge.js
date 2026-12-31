@@ -23,7 +23,7 @@ const phone = (solid) => { const all = new Group(); all.add(new Mesh(solidOf(new
 
 // How they stand. (hand: out, up, forward, in lengths of the arm from the shoulder. `head`: [turned, up, tipped], `lean`, `twist`: degrees.)
 const LEFT = 0, D = Math.PI / 180, fingers = (x, k, all) => all.forEach((v, n) => { x[ARM[k] + FING + n] = v; });
-const base = (x, view, o = {}) => { const { row } = view; goes(x, { speed: 0, step: 0, seconds: (row.luck ?? .3) * 40, luck: row.luck ?? .3, gasps: 0, ...o }, view); if (row.head) { x[NT] = row.head[0] * D; x[NN] = -row.head[1] * D; x[NK] = (row.head[2] || 0) * D; } if (row.lean) x[LEAN] += row.lean * D; if (row.twist) x[CT] += row.twist * D; if (row.tilt) { x[TILT] += row.tilt * D; x[CS] -= row.tilt * .8 * D; } };
+const base = (x, view, o = {}) => { const { row } = view; goes(x, { speed: 0, step: 0, seconds: (row.luck ?? .3) * 40, luck: row.luck ?? .3, gasps: 0, ...row.walks, ...o }, view); if (row.head) { x[NT] = row.head[0] * D; x[NN] = -row.head[1] * D; x[NK] = (row.head[2] || 0) * D; } if (row.lean) x[LEAN] += row.lean * D; if (row.twist) x[CT] += row.twist * D; if (row.tilt) { x[TILT] += row.tilt * D; x[CS] -= row.tilt * .8 * D; } };
 const jumps = (x, up, one = .5) => { x[HY] += up; LEG.forEach((l, k) => { x[l + FY] += up * (k ? one : 1); x[l + FZ] -= k ? .22 : .10; x[l + LIFT] = (k ? 58 : 30) * D; }); };
 const ARMS = {
   hangs: null,
@@ -48,15 +48,10 @@ const ARMS = {
   mine: (x, k, row) => { hand(x, k, row.reach ?? [-.17, .30, .76], { elbow: row.elbow ?? 24, bend: row.bend ?? -6, palm: row.palm ?? 74, shape: "relaxed" }); fingers(x, k, row.shape ?? [13, 19, .16, 4.5, -26]); },
 };
 /** `arms`: [left, right] of the words above. */
-const posed = (x, view) => { const { row } = view; base(x, view); (row.arms || []).forEach((word, k) => ARMS[word]?.(x, k, row)); if (row.jump) jumps(x, row.jump); if (row.bends) { x[CL] += row.bends * D; x[LEAN] += row.bends * .5 * D; } };
+export const posed = (x, view) => { const { row } = view; base(x, view); (row.arms || []).forEach((word, k) => ARMS[word]?.(x, k, row)); if (row.jump) jumps(x, row.jump); if (row.bends) { x[CL] += row.bends * D; x[LEAN] += row.bends * .5 * D; } };
 
-/** `rows`: who stands there; `me`: { x, z, turn }, his own body; `show`: the seconds of the fireworks that have gone by. */
-export const createBridge = async ({ renderer, base: from, people: assets, rows, bursts, me = null, many = 26000 }) => {
-  const place = await createPlace({ renderer, base: from, file: "bridge.bin" }), { scene, all, solid, say, unseen } = place, sky = createSky(all), river = createRiver(all, say.river), show = createFireworks(all, bursts), rain = createRain(all, { many, ground: say.plane }); scene.add(sky, river, show.sparks, show.smoke, rain.drops); unseen.ground.push(river, rain.drops); unseen.river.push(river, rain.drops); unseen.round.push(rain.drops);
-  let seed = 21; const go = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; }, spots = []; for (let n = 0; n < 700; n += 1) { const a = go() * 6.283, r = 8.5 * Math.sqrt(go()), x = (me?.x ?? 0) + Math.cos(a) * r, z = (me?.z ?? -11) + Math.sin(a) * r; if (z > -15.75 && z < -10.05) spots.push([x, say.plane + .002, z]); else if (z < -15.8 && z > -16.2) spots.push([x, .885, z]); } const splashes = createSplashes(all, spots); scene.add(splashes.mesh); unseen.river.push(splashes.mesh); unseen.round.push(splashes.mesh);
-  // (What hangs under the rail, and what stands on the stone.)
-  const hang = []; for (let x = -9; x < 9; x += .018 + .07 * go() ** 2) { hang.push([(me?.x ?? 0) + x, 1.17 - .052 - .003, -16 + (go() - .5) * .012, .0022 + .0030 * go()]); if (go() < .3) hang.push([(me?.x ?? 0) + x, .795, -15.779, .002 + .0022 * go()]); } const beads = createBeads(all, hang); scene.add(beads); unseen.ground.push(beads); unseen.river.push(beads); unseen.round.push(beads);
-  const folk = createFolk({ scene, base: assets, all, ground: say.plane }), held = new Group(); scene.add(held); await folk.fill([...rows.map((row) => ({ ...row, pose: posed })), ...(me ? [{ ...me, arms: ["mine", null], ownHand: true, pose: posed }] : [])]);
+/** What somebody holds: an umbrella, a telephone, a glass; into `held`. */
+export const handed = ({ folk, held, solid, go }) => {
   const up = new Vector3(0, 1, 0), hold = (thing, at, lean = [0, 1, 0]) => { thing.position.set(...at); thing.quaternion.setFromUnitVectors(up, new Vector3(...lean).normalize()); held.add(thing); };
   const middle = (view, k, name = "finger3-1") => new Vector3(...folk.where(view, `${name}.${k ? "R" : "L"}`));
   const flute = new LatheGeometry([[0, 0], [.030, 0], [.031, .002], [.006, .008], [.0042, .02], [.0042, .075], [.012, .092], [.021, .125], [.0235, .16], [.0215, .205], [.0205, .205], [.0222, .16], [.019, .125], [.0, .094]].map(([r, y]) => new Vector2(r, y)), 32), wine = new CylinderGeometry(.0216, .016, .055, 28).translate(0, .147, 0);
@@ -65,6 +60,28 @@ export const createBridge = async ({ renderer, base: from, people: assets, rows,
     if (word === "phone") { const a = middle(view, k, "finger3-2"), one = phone(solid); one.position.copy(a).add(new Vector3(Math.sin(t) * -.012, .055, Math.cos(t) * -.012)); one.rotation.set(-.30, t + Math.PI, 0, "YXZ"); held.add(one); }
     if (word === "cup" || word === "toast") { const one = new Group(), a = middle(view, k); one.add(new Mesh(solidOf(flute, { dye: [.10, .11, .12], mat: MADE.GLASS, rough: .05 }), solid), new Mesh(solidOf(wine, { dye: [.60, .40, .12], mat: MADE.GLASS, rough: .06 }), solid)); one.position.copy(a).add(new Vector3(Math.sin(t) * .02, -.075, Math.cos(t) * .02)); one.rotation.set((go() - .5) * .3, 0, (go() - .5) * .3); held.add(one); }
   }
+  return { up, hold, middle };
+};
+
+/** Sparklers: the wire, its hot end, the sparks round it, and the light it throws. `time`: the uniforms of the fireworks, whose clock it follows. */
+export const lights = ({ folk, all, scene, held, solid, small, hold, middle, time }) => {
+  for (const view of folk.people) {
+    const { row } = view;
+    const k = row.arms?.indexOf("spark") ?? -1; if (k >= 0) {
+      const a = middle(view, k, "finger2-2"), way = new Vector3(-.12, .95, .2).normalize(), rod = new Mesh(solidOf(new CylinderGeometry(.0012, .0012, .24, 6).translate(0, .10, 0), { dye: [.3, .3, .3], mat: MADE.METAL, rough: .5 }), solid); hold(rod, a.toArray(), way.toArray()); const tip = a.clone().addScaledVector(way, .20), hot = new Mesh(solidOf(new SphereGeometry(.0055, 10, 8), { mat: MADE.GLOW, glow: [160, 120, 70] }), solid); hot.position.copy(tip); held.add(hot);
+      const sparks = createFireworks(all, [0, .09, .17, .22].map((born) => ({ at: tip.toArray(), hue: "#ffb457", tip: "#fff4d8", born: 1.84 + born, many: 80, fast: 2.6 - born * 3, life: .42, tail: .045, wide: .0017, kind: "small", drop: .5 }))); sparks.sparks.material.uniforms.bright.value = 4; sparks.uniforms.show = time.show; sparks.uniforms.high = time.high; sparks.sparks.material.uniforms.show = time.show; sparks.sparks.material.uniforms.high = time.high; scene.add(sparks.sparks); small.push({ at: tip.toArray(), power: .55, hue: [1, .74, .42] });
+    }
+  }
+};
+
+/** `rows`: who stands there; `me`: { x, z, turn }, his own body; `show`: the seconds of the fireworks that have gone by. */
+export const createBridge = async ({ renderer, base: from, people: assets, rows, bursts, me = null, many = 26000 }) => {
+  const place = await createPlace({ renderer, base: from, file: "bridge.bin" }), { scene, all, solid, say, unseen } = place, sky = createSky(all), river = createRiver(all, say.river), show = createFireworks(all, bursts), rain = createRain(all, { many, ground: say.plane }); scene.add(sky, river, show.sparks, show.smoke, rain.drops); unseen.ground.push(river, rain.drops); unseen.river.push(river, rain.drops); unseen.round.push(rain.drops);
+  let seed = 21; const go = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; }, spots = []; for (let n = 0; n < 700; n += 1) { const a = go() * 6.283, r = 8.5 * Math.sqrt(go()), x = (me?.x ?? 0) + Math.cos(a) * r, z = (me?.z ?? -11) + Math.sin(a) * r; if (z > -15.75 && z < -10.05) spots.push([x, say.plane + .002, z]); else if (z < -15.8 && z > -16.2) spots.push([x, .885, z]); } const splashes = createSplashes(all, spots); scene.add(splashes.mesh); unseen.river.push(splashes.mesh); unseen.round.push(splashes.mesh);
+  // (What hangs under the rail, and what stands on the stone.)
+  const hang = []; for (let x = -9; x < 9; x += .018 + .07 * go() ** 2) { hang.push([(me?.x ?? 0) + x, 1.17 - .052 - .003, -16 + (go() - .5) * .012, .0022 + .0030 * go()]); if (go() < .3) hang.push([(me?.x ?? 0) + x, .795, -15.779, .002 + .0022 * go()]); } const beads = createBeads(all, hang); scene.add(beads); unseen.ground.push(beads); unseen.river.push(beads); unseen.round.push(beads);
+  const folk = createFolk({ scene, base: assets, all, ground: say.plane }), held = new Group(); scene.add(held); await folk.fill([...rows.map((row) => ({ ...row, pose: posed })), ...(me ? [{ ...me, arms: ["mine", null], ownHand: true, pose: posed }] : [])]);
+  const { up, hold, middle } = handed({ folk, held, solid, go });
   // A bottle that has just been opened, and what comes out of it; a sparkler. Both hang in the air when time stops.
   const fine = []; for (const view of folk.people) {
     const { row } = view; if (row.arms?.[1] === "bottle") {
@@ -72,11 +89,8 @@ export const createBridge = async ({ renderer, base: from, people: assets, rows,
       const mouth = one.position.clone().addScaledVector(way, .315); for (let n = 0; n < 1500; n += 1) { const late = go() ** 1.3 * .42, speed = 4.2 * (.72 + .28 * go()), off = new Vector3(go() - .5, go() - .5, go() - .5).multiplyScalar(1.1 * (.3 + late * 2)), p = mouth.clone().addScaledVector(way, speed * late).addScaledVector(off, late); p.y -= 4.9 * late * late; fine.push([p.x, p.y, p.z, (.0011 + .0042 * go() ** 3) * (late < .06 ? 1.7 : 1)]); }
       const cork = new Mesh(solidOf(new CylinderGeometry(.012, .0095, .034, 16), { dye: [.52, .36, .20], rough: .8 }), solid); cork.position.copy(mouth).addScaledVector(way, 1.75).add(new Vector3(.05, -.16, .02)); cork.rotation.set(1.1, .3, .7); held.add(cork);
     }
-    const k = row.arms?.indexOf("spark") ?? -1; if (k >= 0) {
-      const a = middle(view, k, "finger2-2"), way = new Vector3(-.12, .95, .2).normalize(), rod = new Mesh(solidOf(new CylinderGeometry(.0012, .0012, .24, 6).translate(0, .10, 0), { dye: [.3, .3, .3], mat: MADE.METAL, rough: .5 }), solid); hold(rod, a.toArray(), way.toArray()); const tip = a.clone().addScaledVector(way, .20), hot = new Mesh(solidOf(new SphereGeometry(.0055, 10, 8), { mat: MADE.GLOW, glow: [160, 120, 70] }), solid); hot.position.copy(tip); held.add(hot);
-      const sparks = createFireworks(all, [0, .09, .17, .22].map((born) => ({ at: tip.toArray(), hue: "#ffb457", tip: "#fff4d8", born: 1.84 + born, many: 80, fast: 2.6 - born * 3, life: .42, tail: .045, wide: .0017, kind: "small", drop: .5 }))); sparks.sparks.material.uniforms.bright.value = 4; sparks.uniforms.show = show.uniforms.show; sparks.uniforms.high = show.uniforms.high; sparks.sparks.material.uniforms.show = show.uniforms.show; sparks.sparks.material.uniforms.high = show.uniforms.high; scene.add(sparks.sparks); place.small.push({ at: tip.toArray(), power: .55, hue: [1, .74, .42] });
-    }
   }
+  lights({ folk, all, scene, held, solid, small: place.small, hold, middle, time: show.uniforms });
   if (fine.length) { const spray = createBeads(all, fine, 16); scene.add(spray); unseen.ground.push(spray); unseen.river.push(spray); unseen.round.push(spray); }
   let ring = null; if (me) {
     const own = folk.people.at(-1); own.person.takeOff({ bones: new Set(["head"]), head: null, body: null }); await own.person.settled; for (let n = 0; n < 3; n += 1) folk.step(1 / 30, 0); unseen.round.push(own.group);

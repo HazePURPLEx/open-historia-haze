@@ -28,6 +28,9 @@ def brick(base, spread, soot):
     col *= (1 - soot * np.clip(.5 + .35 * big, 0, 1.4))[..., None]; pits = np.clip(noise((1.2, 1)) - 2., 0, 1); h = k * (.72 + .10 * a + .055 * fine - .3 * pits) + (1 - k) * (.30 + .05 * fine); return col, h
 
 
+TAU_ = 2 * np.pi
+
+
 def made():
     out = {}
     out["stock"] = brick((.62, .545, .40), .16, .30); out["red"] = brick((.60, .37, .29), .13, .22)
@@ -40,8 +43,14 @@ def made():
     col = np.array([.52, .505, .48])[None, None] * (1 + .10 * v[0] + .045 * fine + .05 * noise((25, .7), (70, .7)))[..., None] * (1 - .22 * gum[..., None]); col = np.array([.23, .225, .21]) + (col - np.array([.23, .225, .21])) * k[..., None]; out["slab"] = (col, k * (.62 + .14 * v[1] + .10 * (v[2] * (x * 4 % 1 - .5) + v[3] * (y * 6 % 1 - .5)) + .025 * fine) + (1 - k) * .28)
     r, c, d = cells(10, 8, gap=.003, wide=2.); one = R.uniform(-1, 1, (10, 8)); k = np.clip(d / .003, 0, 1); f = (np.arange(N) + .5) / N * 10 % 1; out["slate"] = (np.array([.46, .48, .52])[None, None] * ((.55 + .45 * k) * (1 + .16 * one[r, c] + .05 * noise((2, .5), (12, .7))))[..., None], k * (.3 + .4 * f[:, None] + .1 * one[r, c]))
     r, c, d = cells(12, 1, shift=.37, gap=.004, wide=1.6); one = R.uniform(-1, 1, (12, 3)); g = gaussian_filter(R.standard_normal((N, N)), (1.3, 42), mode="wrap"); g /= g.std(); q = gaussian_filter(R.standard_normal((N, N)), (5, 90), mode="wrap"); q /= q.std(); k = np.clip(d / .003, 0, 1); out["boards"] = (np.array([.56, .50, .43])[None, None] * ((.30 + .70 * k) * (1 + .12 * one[r, 0] + .09 * g + .10 * q))[..., None], k * (.6 + .06 * g + .08 * one[r, 1]))
+    # (Old boards: fine grain that runs along them, the arches of the rings, a knot here and there, scratches, dirt in the joints.)
+    Q = np.random.default_rng(77); soft = lambda *q: (lambda w: w / w.std())(gaussian_filter(Q.standard_normal((N, N)), q, mode="wrap")); r, c, d = cells(12, 1, shift=.37, gap=.004, wide=1.6); one = Q.uniform(-1, 1, (12, 4)); v = (np.arange(N) + .5) / N * 12 % 1 - .5; v = v[:, None] + one[r, 1] * .45; wave = soft(30, 170); t_ = 5.5 * np.sqrt(v * v + (.05 + .16 * np.abs(wave)) ** 2) + .22 * soft(9, 120); ring = .5 + .5 * np.sin(TAU_ * 2.6 * t_); ring = ring ** 2.2; pores = soft(.6, 26); long_ = soft(4, 150); knots = np.zeros((N, N))
+    for _ in range(9): y0, x0 = Q.integers(0, N, 2); yy, xx = np.mgrid[:N, :N]; dy, dx = (yy - y0 + N / 2) % N - N / 2, (xx - x0 + N / 2) % N - N / 2; knots = np.maximum(knots, np.exp(-((dy / 7) ** 2 + (dx / 15) ** 2)))
+    cut = np.zeros((N, N))
+    for _ in range(70): y0, x0, a_, l_ = Q.uniform(0, N), Q.uniform(0, N), Q.normal(0, .5), Q.uniform(20, 160); n_ = np.arange(int(l_)); cut[(y0 + np.sin(a_) * n_).astype(int) % N, (x0 + np.cos(a_) * n_).astype(int) % N] = Q.uniform(.3, 1)
+    cut = gaussian_filter(cut, .6, mode="wrap") * 1.8; k = np.clip(d / .003, 0, 1); dirt = np.clip(soft(50, 60) * .5, -1, 1); tone = (.34 + .66 * k) * (1 + .10 * one[r, 0] - .15 * ring + .035 * pores + .05 * long_ - .10 * dirt - .45 * knots + .16 * cut); warm = np.array([.535, .50, .452])[None, None] + np.array([.016, 0, -.016])[None, None] * one[r, 2][..., None]; out["boards"] = (warm * tone[..., None], k * (.56 + .05 * one[r, 3] - .035 * ring + .03 * pores - .10 * cut) + (1 - k) * .2)
     r, c, d = cells(8, 8, shift=0, gap=.004, wide=1.2); one = R.uniform(-1, 1, (8, 8)); k = np.clip(d / .002, 0, 1); out["tile"] = (np.array([.5, .5, .5])[None, None] * ((.55 + .45 * k) * (1 + .05 * one[r, c]))[..., None], k * (.7 + .05 * one[r, c]) + (1 - k) * .4)
-    a, b = noise((40, .7), (120, .8)), noise((1.2, .5), (4, .5)); crack = np.abs(noise((26, .7), (9, .25))) < .018; out["plaster"] = (np.array([.5, .495, .48])[None, None] * (1 + .035 * a + .015 * b - .10 * crack)[..., None], .5 + .05 * a + .04 * b - .15 * crack)
+    a, b = noise((40, .7), (120, .8)), noise((1.2, .5), (4, .5));  out["plaster"] = (np.array([.5, .495, .48])[None, None] * (1 + .045 * a + .018 * b)[..., None], .5 + .05 * a + .05 * b)
     p = noise((1.1, 1)); q = noise((1.6, 1)); out["granite"] = (np.array([.50, .50, .51])[None, None] * (1 + .20 * np.clip(p, -1.5, 1.5) - .22 * (q > 1.1) + .05 * noise((50, 1)))[..., None], .5 + .04 * p); return out
 
 

@@ -30,6 +30,11 @@ def fruit(t, kind, w=.36, d=.26, z=.10, seed=0):
                 t.pop()
 
 
+def price(t, k, w=.15):
+    """A card with a price on it, standing on its lower edge."""
+    h = w * .625; a, b = (k % 4) / 4, (k // 4) / 2; t.face((-w / 2, 0, 0), (w / 2, 0, 0), (w / 2, .02, h), (-w / 2, .02, h), "#ffffff", PRINT, .7, uv=T.of("prices", (a + .003, b + .01, a + .247, b + .49))); t.face((w / 2, .002, 0), (-w / 2, .002, 0), (-w / 2, .022, h), (w / 2, .022, h), "#e6e0cc", rough=.8)
+
+
 def shelf(t, x0, x1, y, zs, fill, d=.34, wood="#8d8f90", seed=0):
     """Shelves against a wall behind them, filled by `fill(t, k, row)`, which gives how wide the thing was."""
     r = np.random.default_rng(seed); [T.slab(t, x, x + .02, y, y + d, 0, zs[-1] + .42, .003, wood, PAINT, .5, even=.15, seg=1) for x in np.linspace(x0, x1 - .02, max(2, round((x1 - x0) / 1.1) + 1))]
@@ -66,12 +71,24 @@ def screen(t, w=.46): T.slab(t, -w / 2, w / 2, 0, .02, .12, .12 + w * .6, .005, 
 def ironmonger(t, w, lite):
     r = np.random.default_rng(5); T.slab(t, .15, w - 1.35, .10, .85, .42, .46, .004, "#7a5a38", BOARDS, .5, even=.05); Z = .46
     if not lite:
-        [put(t, T.kettle, (x, .46, Z), a) for x, a in ((.45, -.6), (2.55, 2.5))]; [put(t, T.driver, (.80 + k * .055, .22 + .02 * (k % 2), Z), 1.45 + r.uniform(-.1, .1), 1., ("#b32a1e", "#c08a1e", "#1f4a86", "#2f5a3a")[k % 4], .15 + .02 * (k % 4)) for k in range(7)]; [put(t, T.pliers, (1.34 + k * .12, .30, Z), 1.6 + r.uniform(-.2, .2), 1., ("#a8231c", "#1f4a86", "#c9a01c")[k % 3]) for k in range(4)]
+        [put(t, T.kettle, (x, .34, Z), a) for x, a in ((2.72, 2.5),)]; [put(t, T.driver, (.80 + k * .055, .22 + .02 * (k % 2), Z), 1.45 + r.uniform(-.1, .1), 1., ("#b32a1e", "#c08a1e", "#1f4a86", "#2f5a3a")[k % 4], .15 + .02 * (k % 4)) for k in range(7)]; [put(t, T.pliers, (1.34 + k * .12, .30, Z), 1.6 + r.uniform(-.2, .2), 1., ("#a8231c", "#1f4a86", "#c9a01c")[k % 3]) for k in range(4)]
         for k in range(4):   # (Hammers, heads towards the glass.)
             t.push((1.95 + k * .13, .16, Z), .1 * r.uniform(-1, 1)); t.tube([(0, .02, .02), (0, .14, .018), (0, .30, .018)], [.009, .011, .014], 14, "#a87a44", BOARDS, .5); t.tube([(-.055, 0, .022), (-.02, 0, .022), (.02, 0, .022), (.038, 0, .022), (.042, 0, .022), (.060, 0, .022)], [.004, .012, .012, .009, .0145, .0145], 16, "#54575a", METAL, .3); t.pop()
-        for k in range(5): t.push((.62 + k * .20, .64, Z)); t.lathe([(0, 0), (0, .058), (.004, .06), (.10, .072), (.115, .072), (.115, .068), (.02, .056), (.02, 0)], 30, "#9a9c9e", METAL, rough=.35); [t.bar([(x, y, .06), (x + .01, y, .135 + r.uniform(0, .015))], .0022, 6, ("#a9acae", "#b08d45")[k % 2], rough=.3) for x, y in r.uniform(-.045, .045, (34, 2))]; t.pop()
-        put(t, T.tray, (1.72, .50, Z), .0, 1.4); put(t, T.meter, (2.32, .30, Z), .2)
-        for k in range(3): a = np.linspace(0, 5 * TAU, 300); t.push((.30 + k * .02, .20 + k * .015, Z + .012 + k * .026)); t.tube(np.stack([(.085 + .006 * np.sin(a * .3)) * np.cos(a), (.085 + .006 * np.cos(a * .23)) * np.sin(a), .010 * np.sin(a * .7)], 1), .006, 7, ("#c9b48a", "#2b5fae", "#d06a1c")[k], CLOTH if k == 0 else PAINT, .7); t.pop()
+        for k in range(5): t.push((2.62 + k * .16, .70 - .02 * k, Z + .20)); t.lathe([(0, 0), (0, .058), (.004, .06), (.10, .072), (.115, .072), (.115, .068), (.02, .056), (.02, 0)], 30, "#9a9c9e", METAL, rough=.35); [t.bar([(x, y, .06), (x + .01, y, .135 + r.uniform(0, .015))], .0022, 6, ("#a9acae", "#b08d45")[k % 2], rough=.3) for x, y in r.uniform(-.045, .045, (34, 2))]; t.pop()
+        put(t, T.tray, (2.95, .20, Z), .0, 1.3); put(t, T.meter, (2.46, .30, Z), .2)
+        [put(t, T.spool, (.34 + k * .10, .24 + .05 * (k % 2), Z), k, 1.9) for k in range(3)]
+        # (A step at the back of the window, and what stands on it and before it, each with its price.)
+        T.slab(t, .15, w - 1.40, .56, .86, Z, Z + .20, .004, "#5a4636", BOARDS, .6, even=.05); q0 = Z + .20
+        for k in range(6):   # (Enamel: pots with lids, mugs, a bread bin.)
+            t.push((.34 + k * .36, .70, q0), .3 * k); c = ("#d9dcd6", "#2456a4", "#a5281c", "#d9dcd6", "#3f6a4a", "#d9b45a")[k]; h, q = (.13, .11, .17, .12, .20, .14)[k], (.085, .075, .07, .09, .095, .075)[k]; t.lathe([(0, 0), (0, q - .01), (.012, q), (h, q), (h + .003, q + .003), (h, q - .003), (.01, q - .008)], 44, c, rough=.14); t.lathe([(h + .002, q + .004), (h + .012, q - .01), (h + .024, .02), (h + .026, .010), (h + .036, .013), (h + .044, .010), (h + .046, 0)], 44, c, rough=.14); t.lathe([(h - .001, q + .0035), (h + .004, q + .0045)], 44, "#1c2a4a", rough=.2); [T.wire(t, [(s * q, -.03, h * .72), (s * (q + .028), -.02, h * .75), (s * (q + .028), .02, h * .75), (s * q, .03, h * .72)], .005, "#1c2a4a", .2, 8, 18) for s in (-1, 1)]; t.pop(); t.push((.34 + k * .36, .575, q0)); price(t, 4 + k % 4, .085); t.pop()
+        for k in range(9):   # (Padlocks and tape measures in a row, torches, bulbs in their boxes.)
+            t.push((.36 + k * .125, .44, Z), .2 * (k % 3 - 1)); kind_ = k % 3
+            if kind_ == 0: T.slab(t, -.024, .024, -.009, .009, 0, .044, .004, "#b08d45", METAL, .3); T.wire(t, [(-.015, 0, .042), (-.015, 0, .066), (0, 0, .078), (.015, 0, .066), (.015, 0, .042)], .0038, "#c5c7c8", .2, 10, 24)
+            elif kind_ == 1: t.push((0, 0, .032), 0); T.slab(t, -.034, .034, -.016, .016, -.032, .032, .012, "#d9b11c", PAINT, .35, seg=5); T.slab(t, -.022, .022, -.0175, -.014, -.020, .020, .008, "#1c1c1e", PAINT, .4); T.slab(t, .034, .046, -.006, .006, -.030, -.028, .0004, "#d9b11c", METAL, .3); t.pop()
+            else: t.tube([(0, -.05, .017), (0, .03, .017), (0, .045, .021), (0, .075, .021)], [.014, .014, .021, .021], 22, "#1f4a86", PAINT, .3); t.push((0, 0, 0)); t.pop()
+            t.pop()
+        for k in range(5): t.push((1.55 + k * .20, .40, Z), .1 * (k % 3 - 1)); T.slab(t, -.045, .045, 0, .045, 0, .075 + .02 * (k % 2), .002, ("#e6e2d6", "#b8231d", "#264a86", "#e6e2d6", "#c9a01c")[k], rough=.6); T.slab(t, -.028, .028, -.0012, 0, .018, .060, .0004, "#1c1d22", rough=.5); t.pop()
+        for k, x in enumerate((.80, 1.46, 2.10, 2.55)): t.push((x, .125, Z)); price(t, (5, 4, 7, 6)[k], .10); t.pop()
         # (Hanging from a rail behind the glass: enamel jugs, pans, a watering can, lanterns.)
         t.bar([(.15, .42, 2.36), (w - 1.35, .42, 2.36)], .010, 12, "#3a3b3d", rough=.4)
         for k in range(8):
@@ -85,7 +102,7 @@ def ironmonger(t, w, lite):
     for i in range(int((w - .4) / .22)):
         for j in range(9): x, z = .2 + i * .22, .30 + j * .19; T.slab(t, x, x + .205, DEEP - .42, DEEP - .40, z, z + .175, .003, ("#7a5230", "#6d4728", "#84592f")[(i * 3 + j) % 3], PAINT, .45, even=.11, seg=1); lite or t.ball((x + .10, DEEP - .43, z + .085), .012, "#b08d45", METAL, 8, .3)
     for k in range(4 if lite else 16): t.push((.22, 1.2 + k * .16, 0), -np.pi / 2 * 0); [t.lathe([(0, 0), (0, .083), (.004, .086), (.165, .086), (.17, .083), (.17, 0)], 24, ("#d9d3c4", "#a5281c", "#2456a4", "#3f6a4a", "#c9a01c")[(k * 3 + q) % 5], rough=.35, at=(0, 0, q * .175)) for q in range(3 + k % 3)]; t.pop()
-    if not lite:   # (In the middle a double shelf of boxes and tins; ladders, buckets, rope on the wall.)
+    if not lite:   # (In the middle a double shelf of boxes and tins; ladders, buckets.)
         def boxes(t, k, n): h = .08 + .10 * ((k >> 5) % 4) / 3; c = ("#a5281c", "#2456a4", "#c9a01c", "#d9d3c4", "#2f5a3a", "#8a6a3a")[k % 6]; [T.slab(t, -.055, .055, q * .11, q * .11 + .10, 0, h, .002, c, rough=.55, seg=1) for q in (0, 1)]; T.slab(t, -.04, .04, -.0012, 0, h * .3, h * .75, .0004, "#efe9da", rough=.6, seg=1); return .125
         shelf(t, 1.0, w - 2.4, 2.0, (.28, .66, 1.04, 1.42), boxes, .30, "#7a5a38", 21)
         for k in range(3): t.push((.35 + k * .10, .98 + k * .02, 0), .1, 1, .14); [T.slab(t, x - .015, x + .015, 0, .05, 0, 1.9, .004, "#b9bbbd", METAL, .35) for x in (0, .36)]; [t.bar([(0, .025, z), (.36, .025, z)], .014, 10, "#b9bbbd", rough=.35) for z in np.arange(.25, 1.9, .27)]; t.pop()

@@ -6,7 +6,7 @@ import sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
-N = 2048; SHEET = Image.new("RGB", (N, N), "#808080"); AT, ROW = {}, [0, 0, 0]; FOLDER = sys.argv[1] if len(sys.argv) > 1 else "."; R = np.random.default_rng(5)
+N = 2048; HIGH = 2048; SHEET = Image.new("RGB", (N, N), "#808080"); AT, ROW = {}, [0, 0, 0]; FOLDER = sys.argv[1] if len(sys.argv) > 1 else "."; R = np.random.default_rng(5)
 WAY = dict(sans="Carlito-Regular", bold="Carlito-Bold", black="Inter-Black", serif="Caladea-Bold", serifit="Caladea-BoldItalic", thin="Inter-Light", med="Inter-Medium", hand="FreeSerifItalic", mono="DejaVuSansMono", wide="Inter-ExtraBold")
 
 
@@ -21,7 +21,7 @@ FONTS = __import__("subprocess").run(["fc-list"], capture_output=True, text=True
 def put(name, im):
     w, h = im.size
     if ROW[0] + w > N: ROW[0] = 0; ROW[1] += ROW[2] + 4; ROW[2] = 0
-    assert ROW[1] + h <= N, name; SHEET.paste(im, (ROW[0], ROW[1])); e = .6; AT[name] = [(ROW[0] + e) / N, (ROW[1] + e) / N, (ROW[0] + w - e) / N, (ROW[1] + h - e) / N]; ROW[0] += w + 4; ROW[2] = max(ROW[2], h)
+    assert ROW[1] + h <= HIGH, name; SHEET.paste(im, (ROW[0], ROW[1])); e = .6; AT[name] = [(ROW[0] + e) / N, (ROW[1] + e) / HIGH, (ROW[0] + w - e) / N, (ROW[1] + h - e) / HIGH]; ROW[0] += w + 4; ROW[2] = max(ROW[2], h)
 
 
 def middle(d, x, y, text, f, fill): b = d.textbbox((0, 0), text, font=f); d.text((x - (b[0] + b[2]) / 2, y - (b[1] + b[3]) / 2), text, font=f, fill=fill)
@@ -82,13 +82,13 @@ def label(w, h, back, big, small, ink="#fff", kind="black"): im = Image.new("RGB
 
 HOME = dict(phone=phone, calendar=calendar, bill=lambda: letter("Lea Valley Energy", "#b3271e", ["FINAL REMINDER", "Dear customer,", "our records show that your account", "has not been paid."]), college=lambda: letter("Haverstock College", "#26406e", ["Congratulations.", "It is our pleasure to confirm the award of", "Master of Engineering, with distinction."], "16 July 2015"), plan=plan, poster=poster, spines=spines, photo=photo,
             tea=lambda: label(200, 150, "#a3372a", "Morning", "80 TEA BAGS"), beans=lambda: label(260, 130, "#1c6f73", "Baked Beans", "IN TOMATO SAUCE"), soup=lambda: label(260, 130, "#b8312a", "Tomato", "SOUP"), servo=lambda: label(150, 90, "#1a1c22", "MG-09", "9 kg.cm  6 V", "#d9b13a"), pack=lambda: label(240, 110, "#c9a11c", "7.4 V", "Li-Ion  5200 mAh", "#16171a"), solder=lambda: label(150, 90, "#28508c", "60/40", "SOLDER 0.7 mm"), rice=lambda: label(180, 220, "#e4dcc4", "Rice", "LONG GRAIN 1 kg", "#7a2a20", "serif"))
-def sheet(name, rows):
-    global SHEET
-    SHEET = Image.new("RGB", (N, N), "#808080"); AT.clear(); ROW[:] = [0, 0, 0]
+def sheet(name, rows, high=2048):
+    global SHEET, HIGH
+    HIGH = high; SHEET = Image.new("RGB", (N, HIGH), "#808080"); AT.clear(); ROW[:] = [0, 0, 0]
     for one, make in rows.items(): put(one, make())
     SHEET.save(os.path.join(FOLDER, f"{name}.webp"), quality=92, method=5); json.dump(AT, open(os.path.join(FOLDER, f"{name}.json"), "w")); print(name, len(AT), "prints, down to", ROW[1] + ROW[2])
 
 
 if __name__ == "__main__":
     import signs
-    sheet("prints", HOME); sheet("signs", {**signs.SHOPS, **{k: HOME[k] for k in ("tea", "beans", "soup", "rice", "spines")}})
+    sheet("prints", {**HOME, **signs.SHOPS}, 4096); sheet("signs", {**signs.SHOPS, **{k: HOME[k] for k in ("tea", "beans", "soup", "rice", "spines")}})

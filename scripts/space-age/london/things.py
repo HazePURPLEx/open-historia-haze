@@ -101,7 +101,7 @@ def robot(t):
         for y in (-.026, .020): t.bar([(x, y, .058), (x, y, .115)], .0022, 10, "#c79a4a", rough=.3)
     # Neck and head
     t.push((0, 0, .240)); servo(t, horn=.4); t.pop(); t.bar([(0, 0, .244), (0, 0, .262)], .009, 24, "#8e9195", rough=.3)
-    slab(t, -.052, .052, -.036, .036, .262, .334, .012, "#d9d6cb", rough=.42, seg=6); slab(t, -.046, .046, -.0385, -.034, .272, .324, .006, "#101216", rough=.12, seg=4)
+    slab(t, -.052, .052, -.036, .036, .262, .334, .012, "#a39f92", rough=.42, seg=6); slab(t, -.046, .046, -.0385, -.034, .272, .324, .006, "#101216", rough=.12, seg=4)
     for x in (-.021, .021):
         t.push((x, -.038, .299)); y = lambda q: -q
         for rows, c, m, ro in (([(0, .0135), (.006, .0135), (.0075, .0125), (.0075, .0105), (.004, .0098)], "#7d8084", METAL, .25), ([(.004, .0098), (.0052, .0075), (.0060, .004), (.0062, 0)], "#0a1016", PAINT, .04)):
@@ -137,11 +137,11 @@ def lamp(t, dye="#2d4a44", on=(1., .66, .34), to=(0, -.18), much=.5):
         n = np.linspace(0, 1, 150); axis = unit(q - p); e = np.cross(axis, side); w = n * TAU * 26; at = p + np.outer(mix(.10, .52, n), q - p) + np.outer(np.cos(w), side) * .0052 + np.outer(np.sin(w), e) * .0052 + e * .012; t.tube(at, .0008, 5, "#8f9295", METAL, .3)
     for p in (a, b, c): t.bar([p - side * .018, p + side * .018], .0082, 18, "#1f2022", PAINT, .4)
     h = c + np.array([to[0], to[1], 0]) * .12 + np.array([0, 0, -.006]); lean = unit(np.array([to[0] * .8, to[1] * .8, -.42 * 1.0])); e1 = side; e2 = np.cross(lean, e1); out = np.array([(-.050, .016), (-.046, .024), (-.020, .028), (.0, .034), (.050, .064), (.098, .080), (.100, .081)]); inn = np.array([(.100, .0795), (.050, .062), (.0, .032), (-.018, .024), (-.020, 0)])
-    for rows, d, f in ((out, dye, False), (inn, "#e9e6da", True)):
+    for rows, d, f in ((out, dye, False), (inn, "#a8a598", True)):
         k = np.arange(len(rows)); q = lambda u, v: h[None, None] + lean * np.interp(v * k[-1], k, rows[:, 0])[..., None] + (e1 * np.cos(u * TAU)[..., None] + e2 * np.sin(u * TAU)[..., None]) * np.interp(v * k[-1], k, rows[:, 1])[..., None]
         t.sheet(lambda u, v: np.moveaxis(q(u, v), -1, 0), 48, 24, d, PAINT, flip=False, rough=.32 if not f else .6)
     bulb = h + lean * .042; ball = np.array([(-.050, .010), (-.030, .013), (-.012, .022), (.004, .027), (.018, .024), (.027, .012), (.029, 0)]); k = np.arange(len(ball)); q = lambda u, v: bulb[None, None] + lean * np.interp(v * 6, k, ball[:, 0])[..., None] + (e1 * np.cos(u * TAU)[..., None] + e2 * np.sin(u * TAU)[..., None]) * np.interp(v * 6, k, ball[:, 1])[..., None]
-    t.sheet(lambda u, v: np.moveaxis(q(u, v), -1, 0), 24, 18, "#ffffff", GLOW, glow=tuple(v * 26 for v in on)); t.lamp(tuple(bulb + lean * .045), much, on, .024, True); wire(t, [(.0, .088, .010), (.02, .14, .003), (.09, .20, .003), (.12, .30, .003)], .0028, "#1a1a1c")
+    t.sheet(lambda u, v: np.moveaxis(q(u, v), -1, 0), 24, 18, "#ffffff", GLOW, glow=tuple(v * 13 for v in on)); t.lamp(tuple(bulb + lean * .045), much, on, .024, True); wire(t, [(.0, .088, .010), (.02, .14, .003), (.09, .20, .003), (.12, .30, .003)], .0028, "#1a1a1c")
 
 
 def mug(t, dye="#c9c4b6", full=.7, h=.095, r=.041, inside="#e8e4d8"):

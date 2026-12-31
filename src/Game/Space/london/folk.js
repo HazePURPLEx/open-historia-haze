@@ -11,7 +11,7 @@ import { handOf } from "./hand.js";
 const to = v3();
 const free = (person) => person.root.traverse((mesh) => { if (mesh.isSkinnedMesh) { mesh.bindMode = "detached"; mesh.matrixWorldAutoUpdate = false; mesh.matrixWorld.identity(); mesh.bindMatrixInverse.copy(mesh.bindMatrix).invert(); } if (mesh.isMesh) { mesh.castShadow = mesh.receiveShadow = !mesh.userData.clear; mesh.frustumCulled = false; } });
 // The film wants light pressed together (film.js), and out in the rain hair and cloth are darker and smoother.
-const wetted = (material, all, wet, own = null) => {
+export const wetted = (material, all, wet, own = null) => {
   if (!material || material.userData.london || !material.isMaterial) return; material.userData.london = true; const was = material.onBeforeCompile, key = material.customProgramCacheKey?.() ?? "";
   material.onBeforeCompile = function (s, r) { was?.call(this, s, r); s.uniforms.raw = all.raw; s.uniforms.rain = all.rain; s.uniforms.wetHere = wet; s.uniforms.stands = all.stands; Object.assign(s.uniforms, own?.uniforms); s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\nuniform float raw,rain,wetHere,stands;\n${own?.head ?? ""}`).replace("#include <tonemapping_fragment>", "{vec3 c=gl_FragColor.rgb;gl_FragColor.rgb=raw>.5?min(c,vec3(60.)):c/(1.+.4*max(c.r,max(c.g,c.b)));}").replace("#include <lights_physical_fragment>", `${own?.body ?? ""}
 float soaked=rain*wetHere;roughnessFactor=mix(roughnessFactor,max(.2,roughnessFactor*.80),soaked);diffuseColor.rgb*=1.-.35*soaked;

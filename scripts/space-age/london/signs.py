@@ -49,8 +49,17 @@ def tubes():
     return im
 
 
+PRICE = [("£1", "a bowl"), ("69p", "each"), ("£1.49", "a kilo"), ("2 for £1", "sweet"), ("£12.50", "best steel"), ("£4", "set of 6"), ("£7.99", "enamel"), ("£19", "last one")]
+
+
+def prices():
+    im = Image.new("RGB", (640, 200))
+    for k, (a, b) in enumerate(PRICE): im.paste(notice([a, b], "#f4efdc" if k % 3 else "#f2d43a", "#b3241c" if k % 2 else "#1c1c1e", 160, 100), (k % 4 * 160, k // 4 * 100))
+    return im
+
+
 SHOPS = dict(
     art=lambda: sign("Vermilion", "ART MATERIALS", "#a5281c", "#f3e6cf", "serif"), bep=lambda: sign("Bếp Lửa", "VIETNAMESE KITCHEN", "#12463c", "#f0c65a", "wide"), slow=lambda: sign("slow kettle", None, "#1b1d20", "#e9e2d2", "thin"), orbit=lambda: sign("ORBIT CARS", "MINICABS  24 HOURS", "#e3b51c", "#15161a", "black"), canal=lambda: sign("Canal Food & Wine", "OFF LICENCE  GROCERIES  PHONE CARDS", "#1c5a34", "#ffffff", "wide"), pearl=lambda: sign("Pearl River Travel", "FLIGHTS  VISAS  MONEY SENT ABROAD", "#1f4f96", "#ffffff", "wide"), tony=lambda: sign("Tony's Barbers", None, "#ece7da", "#7a1f1c", "serifit", line="#7a1f1c"), marlow=lambda: sign("J. Marlow & Son", "IRONMONGERS  SINCE 1911", "#16352a", "#d9bb6a", "serif", line="#d9bb6a"),
     cafe=lambda: sign("Halfway", "CAFE BAR", "#2a2a2e", "#f0d9a8", "wide"), nails=lambda: sign("Pearl Nails", "MANICURE  PEDICURE  GEL", "#e6a9b8", "#7a1f4a", "serifit"), anatolia=lambda: sign("ANATOLIA", "OCAKBAŞI RESTAURANT", "#7a1c18", "#f4dfb0", "serif"), lahore=lambda: sign("Lahore Tandoori", "HALAL  EAT IN  TAKE AWAY", "#c4561a", "#fff6e0", "wide"), hanh=lambda: sign("Phở Hạnh", None, "#c22a22", "#ffe9a0", "black"), day=lambda: sign("Daybreak Local", "OPEN 7 TO 11", "#2a6fb0", "#ffffff", "black"), cross=lambda: sign("Crossways", "TRAVEL & VISA", "#20304f", "#e8ecf4", "med"), que=lambda: sign("Quê Nhà", "VIETNAMESE RESTAURANT", "#e8dfc8", "#8a2a1c", "wide"),
     open=lambda: neon("OPEN", "#ff4a3a"), phone=lambda: notice(["PHONE CARDS", "SOLD HERE"], "#d0221c"), sale=lambda: notice(["CLOSED", "1 JANUARY"], "#f3efe4", "#1c1c1c"), hny=lambda: notice(["HAPPY NEW", "YEAR 2016"], "#c9a33a", "#7a1410"), cab=lambda: notice(["AIRPORTS", "HEATHROW £45", "GATWICK £55"], "#e3b51c", "#15161a"), fares=lambda: notice(["HANOI £489", "HONG KONG £455", "ACCRA £430"], "#ffffff", "#1f4f96"), cut=lambda: notice(["Dry cut £9", "Skin fade £12", "Beard £6"], "#f3efe4", "#7a1f1c", 200, 200), keys=lambda: notice(["KEYS CUT", "WHILE YOU WAIT"], "#16352a", "#d9bb6a"),
-    menu=lambda: menu("Bếp Lửa", [("Phở bò", "7.50"), ("Bún chả", "8.20"), ("Bánh xèo", "7.80"), ("Gỏi cuốn", "4.90"), ("Bò lúc lắc", "10.50"), ("Cà phê sữa", "2.60"), ("Trà đá", "1.50")]), board=lambda: menu("today", [("flat white", "2.60"), ("filter", "2.20"), ("ginger cake", "2.80"), ("soup, bread", "5.00")], "#1c1d1f", "#e9e4d8", "#e8c56a"), goods=goods, tubes=tubes)
+    menu=lambda: menu("Bếp Lửa", [("Phở bò", "7.50"), ("Bún chả", "8.20"), ("Bánh xèo", "7.80"), ("Gỏi cuốn", "4.90"), ("Bò lúc lắc", "10.50"), ("Cà phê sữa", "2.60"), ("Trà đá", "1.50")]), board=lambda: menu("today", [("flat white", "2.60"), ("filter", "2.20"), ("ginger cake", "2.80"), ("soup, bread", "5.00")], "#1c1d1f", "#e9e4d8", "#e8c56a"), goods=goods, tubes=tubes, prices=prices)
