@@ -8,7 +8,7 @@ import { createSprings, FEEL } from "./feel.js";
 import { bloodOf, createGore, goreNow } from "./gore.js";
 import { createImpact } from "./impact.js";
 import { createMarks, MARK, MOST } from "./marks.js";
-import { createStruck, downOf, DOWNS, reeling, springs, takesHit } from "./struck.js";
+import { createStruck, downOf, DOWNS, lets, reeling, springs, takesHit } from "./struck.js";
 import { createSurface, remembers } from "./surface.js";
 
 const close = (a, b, by = 1e-4) => assert.ok(Math.abs(a - b) < by, `${a} is not ${b}`), wallAt = (z, material = new MeshLambertMaterial()) => { const mesh = new Mesh(new PlaneGeometry(20, 20, 40, 40), material); mesh.position.z = z; mesh.updateMatrixWorld(); return mesh; };
@@ -41,10 +41,16 @@ test("blood is what he has chosen, the Liss' is blue, and what is built has none
   assert.equal(goreNow(), "normal"); assert.equal(bloodOf("liss", true), null); const [r, , b] = bloodOf("liss"); assert.ok(b > r * 5); assert.ok(bloodOf()[0] > bloodOf()[2] * 5);
   const scene = new Scene(); scene.add(wallAt(-1)); const surface = createSurface({ scene }); for (const [level, more] of [["off", 0], ["normal", 1], ["full", 2]]) { const laid = [], gore = createGore({ sparks: silent, marks: { put: (kind) => laid.push(kind), near: () => 0 }, surface, ground: () => -1, level: () => level, dice: () => 0.5 }); gore.hit({ who: {}, at: [0, 0, 0], way: [0, 0, -1], tint: bloodOf(), died: true, where: () => [0, 0, 0] }); gore.step(2); assert.equal(laid.filter((one) => one === MARK.splash).length, more * 2); assert.equal(laid.includes(MARK.pool), level !== "off"); assert.equal(laid.includes(MARK.drip), level === "full"); }
 });
-test("a hit throws somebody about where it struck them, and they come back to themselves", () => {
-  const row = () => new Float64Array(SIZE), front = [0, -1], me = (part, side = 1) => takesHit(createStruck(), { part, push: front, turn: Math.PI, side, hard: 0.55 }), at = (one, seconds) => { for (let t = 0; t < seconds; t += 0.01) springs(one, 0.01); return reeling(row(), one); };
-  assert.ok(at(me("body"), 0.08)[CL] > 0.05, "bent over it"); assert.ok(at(me("legs"), 0.08)[HY] < -0.03, "the knee gives way"); const left = at(me("arm", 1), 0.08), right = at(me("arm", -1), 0.08); assert.ok(Math.abs(left[ARM[0] + AF]) > Math.abs(left[ARM[1] + AF])); assert.ok(Math.abs(right[ARM[1] + AF]) > Math.abs(right[ARM[0] + AF]));
-  const one = me("head"); at(one, 4); assert.equal(one.wakes, false); assert.ok([...reeling(row(), one)].every((v) => v === 0)); const wild = me("body"); for (let n = 0; n < 400; n += 1) { takesHit(wild, { part: "body", push: front, turn: 1, hard: 1 }); springs(wild, 0.08); } assert.ok([...reeling(row(), wild)].every(Number.isFinite));
+test("a hit bends somebody where it struck them, and they straighten up slowly", () => {
+  const row = () => new Float64Array(SIZE), front = [0, -1], me = (part, side = 1) => takesHit(createStruck(), { part, push: front, turn: Math.PI, side, hard: 0.75 }), at = (one, seconds) => { for (let t = 0; t < seconds; t += 0.01) springs(one, 0.01); return reeling(row(), one); };
+  assert.ok(at(me("body"), 0.16)[CL] > 0.08, "bent over it"); assert.ok(at(me("legs"), 0.16)[HY] < -0.03, "the knee gives way"); const left = at(me("arm", 1), 0.16), right = at(me("arm", -1), 0.16); assert.ok(Math.abs(left[ARM[0] + AF]) > Math.abs(left[ARM[1] + AF])); assert.ok(Math.abs(right[ARM[1] + AF]) > Math.abs(right[ARM[0] + AF]));
+  const one = me("head"); at(one, 6); assert.equal(one.wakes, false); assert.ok([...reeling(row(), one)].every((v) => v === 0));
+});
+test("nobody twitches: not at one hit, not in a burst, not as they begin to fall", () => {
+  const front = [0, -1], RATE = 1 / 60, moves = (one, frames, hit) => { let was = reeling(new Float64Array(SIZE), one), most = 0, turns = 0, way = 0; for (let n = 0; n < frames; n += 1) { hit?.(n); springs(one, RATE); const now = reeling(new Float64Array(SIZE), one), by = now[CL] - was[CL]; for (let k = 0; k < SIZE; k += 1) most = Math.max(most, Math.abs(now[k] - was[k])); if (Math.abs(by) > 0.004 && Math.sign(by) !== way) { way = Math.sign(by); turns += 1; } was = now; } return { most, turns, was }; };
+  const shot = (one, side) => takesHit(one, { part: "body", push: front, turn: Math.PI, side, hard: 0.75 }), once = createStruck(); shot(once, 1); const alone = moves(once, 90); assert.ok(alone.turns <= 2, "down once and up once"); assert.ok(alone.most < 0.09, `${alone.most} in one picture`);
+  const burst = moves(createStruck(), 1); assert.equal(burst.most, 0); const many = createStruck(), all = moves(many, 60, (n) => { if (n % 5 === 0) shot(many, n % 10 ? 1 : -1); }); assert.ok(all.most < 0.09, `${all.most} in one picture`); assert.ok([...all.was].every((v) => Math.abs(v) < 0.6));
+  const { most } = moves(lets(many), 40); assert.ok(most < 0.05);
 });
 test("nobody goes down the same way twice running, and where they were hit matters", () => { let last = ""; const seen = new Set(); for (let n = 0; n < 200; n += 1) { const how = downOf({ last: "body", hard: 0.55 }, (n * 0.37) % 1, last); assert.notEqual(how, last); assert.ok(DOWNS[how]); seen.add(how); last = how; } assert.ok(seen.size >= 4); assert.ok(["heap", "flat", "sprawl"].includes(downOf({ last: "head" }, 0.2))); });
 test("a weapon thrown back comes to rest where it was", () => { const { stiff, damp, back } = FEEL.rifle, it = createSprings(1, stiff, damp); it.push(0, back); let most = 0; for (let n = 0; n < 200; n += 1) { it.step(0.01); most = Math.max(most, it.off[0]); } assert.ok(most > 0.02 && most < 0.12, String(most)); close(it.off[0], 0); });
