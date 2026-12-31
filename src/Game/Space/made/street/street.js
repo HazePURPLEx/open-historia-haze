@@ -49,7 +49,7 @@ float nv=clamp(-look.y,0.,1.),F=.055+.80*pow(1.-nv,4.2);F*=1.-.45*rough;c=c*(1.-
 }`;
 
 // How large a cube of plainer.js may be, in points of the screen: for him, and in the mirrors, which are blurred.
-const TRUE = 1.1, BLURRED = 3.6;
+const TRUE = 1.7, BLURRED = 9;
 /** A piece of the street that draws only those of its blocks that are in view, each as plain as it may be (three's own way to draw many parts of one shape at once). */
 class Piece extends Mesh {
   constructor(g, material, blocks, own) { super(g, material); this.isBatchedMesh = true; this.blocks = blocks; this.own = own; this._multiDrawStarts = new Int32Array(blocks.length); this._multiDrawCounts = new Int32Array(blocks.length); this._multiDrawCount = 0; this._multiDrawInstances = this._matricesTexture = this._indirectTexture = this._colorsTexture = null; this.frustumCulled = false; }

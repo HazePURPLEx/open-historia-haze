@@ -1,6 +1,7 @@
 /*! Open Historia — made worlds: the shapes everything is put together from © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Each is made once for a world, in the colours of its description (`say.dyes`), and drawn many times: near by finely, further off plainly, and beyond its last
 // distance not at all. `fine` goes from 1 down. Metres, unless a shape says that it is stretched to its size: then it is 1 wide to each side and 1 high.
+import { shipShapes } from "./kitShips.js";
 import { hollowShapes } from "./kitHollow.js";
 import { boatShapes } from "./kitBoats.js";
 import { guardShapes } from "./kitGuard.js";
@@ -157,6 +158,7 @@ export const KITS = Object.freeze({
   auralis: () => ({ ...KITS.isles(), ...treeShapes(), ...woodShapes(), ...plantShapes("sun"), ...sunShapes() }),
   ismere: () => ({ ...KITS.liss(), ...ismereShapes() }),
   prison: () => prisonShapes(),
+  street: () => shipShapes(),
   seyara: () => { const all = { ...KITS.isles(), ...seyaraShapes(), "home-seyara": cottageShapes()["home-seyara"] }; return { ...all, ...lit(all), ...lightShapes() }; },
   salt: () => ({ ...KITS.isles(), ...treeShapes(), ...plantShapes("tide"), ...saltShapes() }),
   cargo: () => ({ ...KITS.isles(), ...treeShapes(), ...plantShapes("tide"), ...cargoShapes() }),

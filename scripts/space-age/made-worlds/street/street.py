@@ -10,7 +10,7 @@ IVORY, WHITE, MARBLE, GOLDEN = lin("#efe3cf"), lin("#f3efe8"), lin("#efe9e4"), l
 WARM, SOFT, TEAL = np.array([1., .56, .24]), np.array([1., .69, .385]), np.array([.05, .85, .80])
 TEALWALL = lin("#0d3a3e"); WATER = -1.2; LEAFY = [lin(h) for h in ("#4a8a34", "#5fa53c", "#84c24c", "#3b7a2e")]; PINK = [lin(h) for h in ("#d02a86", "#e0479c", "#b51f78")]; ROSY = lin("#ff7f8e")
 OPEN, LONG = 2.9, 66.   # where the parapet by the water stands, and how long the street is
-FLOOD, LIT = np.array([.075, .062, .055]), np.array([.17, .16, .17])   # what lamps below throw up white walls far off, and what makes ships stand out white
+FLOOD = np.array([.075, .062, .055])   # what lamps below throw up white walls far off
 
 def ember(x, k=1.): return tuple(c * k * mix(a, 1., x) for c, a in zip(SOFT * [1.04, .96, .86], (.92, .70, .42)))   # the light of lamps hidden behind a shell: pale where it is bright (x 1), amber where it ends (0)
 
@@ -70,7 +70,7 @@ def shop(n, at, turn, sort, k=1., seed=0, wide=2.35, high=3.55, plants=1., brigh
         # (Its back: the outside of a scallop, folded and grown band over band, with coral settled on it, warm light along its foot.)
         fold = lambda s, v: (.055 * np.abs(np.sin(s * np.pi * 20)) ** .7 + .050 * grew(v, 7)) * np.sin(np.pi * np.clip(v * .9 + .1, 0, 1)) ** .5
         lie = lambda s, v: (arch(s, wb + .10, hb + .10)[0] * np.cos(v * np.pi / 2) ** .8, back - .03 + .85 * np.sin(v * np.pi / 2) + fold(s, v), arch(s, wb + .10, hb + .10)[1] * np.cos(v * np.pi / 2) ** .8); n.sheet(lambda s, v: lie(s, v * .995), 160, 56, lambda s, v: tuple(c * (.58 + .42 * np.abs(np.sin(s * np.pi * 20)) ** .6) * (.66 + .34 * grew(v, 7)) for c in hue("#fbf4ec", "#f3dccf", "#dfeee8", "#f6e2d6", "#e9b7a4")(v)), PEARL, False, .2, glow=lambda s, v: tuple(c * .20 * np.exp(-lie(s, v)[2] / .35) for c in SOFT)); t = np.linspace(0, .97, 14)
-        for s in np.linspace(.08, .92, 9): w = np.linspace(0, .97, 43); s = np.round(s * 20) / 20; n.tube(np.stack(lie(np.full(43, s), w), -1) + [0, .012, 0], .012, 6, MILK, PEARL, .15)
+        for s in np.linspace(.08, .92, 9): w = np.linspace(0, .97, 43); s = np.round(s * 20) / 20; n.tube(np.stack(lie(np.full(43, s), w), -1) + [0, .030, 0], .016, 7, MILK, PEARL, .15)
         for s, v, many in ((.10, .34, 5), (.17, .20, 4), (.90, .30, 5), (.80, .14, 3), (.46, .10, 3)):
             p = np.array(lie(s, v)); out = unit(p - [0, back - .4, high * .3])
             for _ in range(many): q = p + n.r.normal(0, .10, 3) * [1, .2, 1]; branch(n, q - out * .05, out + n.r.normal(0, .35, 3) + [0, 0, .35], n.r.uniform(.12, .20), .017, lin("#e8a896"), MILK, 2, fine=5)
@@ -165,6 +165,11 @@ def landing(n, at, turn):
 def boat(n, at, turn, fold=.45):
     """The boat of the Liss: a body of pearl with a fan of lit shell behind, a drop of glass over it, two fins."""
     n.push(at, turn); game(n, "skiff"); game(n, "dome"); drop(n, (0, 1.28, 1.14), .085, TIDE, 2., 1.1, 10)
+    # (Within: a small table of coral with a bowl of light and two cups, bells of light under the glass, a pot of green before the helm.)
+    for a in np.arange(5) * TAU / 5: branch(n, (np.cos(a) * .10, -.95 + np.sin(a) * .10, .19), [np.cos(a) * .5, np.sin(a) * .5, 1.6], .17, .022, mix(NACRE, BLUSH, .55), MILK, 1)
+    n.push((0, -.95, .52)); G.scallop(n, .30, .05, NACRE); G.cupshell(n, (.17, .06, .035), .10); G.cupshell(n, (-.15, -.10, .035), .10, AMBER); drop(n, (0, .02, .10), .045, AMBER, 2.6, 1.1, 8); n.pop()
+    for i, (x, y, z) in enumerate(((.42, -.1, 1.52), (-.42, -.1, 1.52), (.36, 1.1, 1.62), (-.36, 1.1, 1.62))): floats(n, (x, y, z), .055, i % 2)
+    n.push((0, 2.15, .24)); mound(n, (0, 0, 0), .24, .22, 90, .1); n.pop()
     for s in (-1, 1): n.push((s * 1.16, -.55, .16), 0., roll=-s * (fold * 1.38 - .08)); game(n, "skiffFin0" if s < 0 else "skiffFin1"); n.pop()
     lamp_at(n, (0, .2, 1.5), 5., .2); lamp_at(n, (0, -2.6, 1.3), 6., .2); n.pop()
 
@@ -216,29 +221,14 @@ def tower(n, at, r, high, sort, turn=0., seed=0, deep=.72):
 
 
 def hoop(n, at, r, turn=0.):
-    """The ring ships dock at."""
+    """The ring ships come and go through (they fly by themselves: worlds/liss-street.js)."""
     n.push(at, turn); a = np.linspace(0, TAU, 120, endpoint=False); wide = lambda w: 1 + .14 * np.cos(w)  # (heavier to the right, as if bent)
     for q, d, w, dye, mat, g in ((1.10, .0, .115, WHITE, CLAY, FLOOD * 1.25), (1.245, -.13, .052, GOLDEN, GOLD, GOLDEN * .26), (1.02, -.12, .050, GOLDEN, GOLD, GOLDEN * .30), (.945, .0, .012, TEAL, GLOW, TEAL * 2.4)): n.tube(np.stack([np.cos(a) * r * .92 * q, np.full(120, d * r), np.sin(a) * r * 1.08 * q], -1), r * w, 12, dye, mat, .32, g, shut=True, flat=2.1 if mat == CLAY else 1.)
     n.sheet(lambda u, v: (np.cos(u * TAU) * r * .92 * mix(.905, .985, v), (-.30 + .12 * (1 - v)) * r, np.sin(u * TAU) * r * 1.08 * mix(.905, .985, v)), 120, 3, TEAL, GLOW, True, glow=lambda u, v: tuple(c * (1.1 + .9 * (1 - v)) * (.72 + .28 * (np.abs(np.sin(u * TAU * 22)) > .22)) for c in TEAL), shut=True)
     for k in np.linspace(0, TAU, 44, endpoint=False): c, s = np.cos(k), np.sin(k); n.box((c * r * .92 * 1.10, -.235 * r, s * r * 1.08 * 1.10), (r * .012, r * .02, r * .15), .1, lin("#b9b2a6"), CLAY, 1)
     for s, l in ((-1, 1.), (1, 1.25)): t = np.linspace(0, 1, 30); n.tube(np.stack([s * r * (1.30 - .30 * t ** .6 + .22 * (1 - t) ** 3), 0 * t, r * (-1.16 + 1.05 * l * t)], -1), r * (.16 * (1 - t) ** .8 + .015), 10, WHITE, CLAY, .35, FLOOD * 1.25, flat=1.8); n.tube(np.stack([s * r * (1.38 - .32 * t ** .6 + .22 * (1 - t) ** 3), 0 * t - .10 * r, r * (-1.16 + 1.05 * l * t)], -1), r * .018, 6, GOLDEN)
     n.tube([[-.08 * r, 0, 1.28 * r], [0, 0, 1.36 * r], [.02 * r, 0, 1.52 * r]], [r * .07, r * .05, r * .01], 8, GOLDEN); n.lathe([(-.02 * r, r * 1.7), (.0, r * 1.75), (.05 * r, r * 1.65), (.05 * r, 0)], 60, lin("#d8d0c6"), CLAY, (0, 0, -1.19 * r), .4, evened=12)
-    for i, (s, h) in enumerate([(-1, .42), (-1, .08), (-1, -.30), (1, .60), (1, .22), (1, -.16)]): x = np.sqrt(max(0, 1 - h * h)) * r * .92; craft(n, (s * (x - r * .20), -r * .06, h * r * 1.08), .5 * np.pi * -s, r * .085, False)
     n.pop()
-
-
-def craft(n, at, turn, k, wings=True, roll=0.):
-    """A ship like a ray: the body runs out into the wings, their tips turn up, two small fins behind."""
-    n.push(at, turn, k, roll); Y = lambda t: mix(-2.7, 3.3, t); w = lambda t: .74 * np.sin(np.pi * np.clip(t * .93 + .05, 0, 1)) ** .8; l = 3.5 if wings else 1.7; up = 1 if wings else .25; L = lambda v: 1.75 * (1 - v) ** .55 - 2.1 * v ** 1.5 + .1; T = lambda v: -1.9 + .55 * np.sin(np.pi * np.clip(v * 1.1, 0, 1)) - .75 * v ** 2   # (the wing's front and back edge)
-    n.sheet(lambda u, v: (np.cos(u * TAU) * w(v), Y(v), np.sin(u * TAU) * w(v) * np.where(np.sin(u * TAU) > 0, .62, .40)), 22, 24, WHITE, CLAY, True, .18, glow=LIT, shut=True); n.sheet(lambda u, v: (np.cos(u * np.pi) * .40 * np.sin(np.pi * v) ** .55, mix(.55, 2.55, v), .26 + np.sin(u * np.pi) * .36 * np.sin(np.pi * v) ** .7 * (1.1 - .5 * v)), 14, 12, lin("#0e3742"), CLAY, True, .04)
-    ring = np.linspace(0, 1, 26); n.tube(np.stack([np.concatenate([.42 * np.sin(np.pi * ring) ** .55, -.42 * np.sin(np.pi * ring[::-1]) ** .55]), np.concatenate([mix(.52, 2.60, ring), mix(.52, 2.60, ring[::-1])]), np.full(52, .29)], -1), .035, 4, GOLDEN, GOLD, glow=GOLDEN * .2)
-    for s in (-1, 1):
-        for side, g in ((1, 1.), (-1, .55)): n.sheet(lambda u, v: (s * (.22 + l * v), mix(L(v), T(v), u), side * (.03 + .20 * np.sin(np.pi * u) ** .7 * (1 - v) ** 1.3) + .95 * v ** 2.4 * up), 12, 18, WHITE, CLAY, (s < 0) == (side > 0), .2, glow=LIT * g)
-        t = np.linspace(0, 1, 20); n.tube(np.stack([s * (.22 + l * t), L(t) + .02, .95 * t ** 2.4 * up], -1), .08 * (1 - .65 * t), 5, GOLDEN, GOLD, glow=GOLDEN * .22); q = np.linspace(.06, .72, 12); n.tube(np.stack([s * (.22 + l * q), mix(L(q), T(q), .74), .06 + .17 * (1 - q) ** 1.3 + .95 * q ** 2.4 * up], -1), .022, 4, TEAL, GLOW, glow=TEAL * 1.5)
-        q = np.linspace(.26, .60, 9); n.tube(np.stack([s * w(q) * .985, Y(q), np.full(9, .19)], -1), .042, 5, SOFT, GLOW, glow=SOFT * 1.3)
-        n.sheet(lambda u, v: (s * (.34 + .30 * v), -1.55 - .75 * u * (1 - .45 * v) - .55 * v, .16 + .85 * v), 4, 5, WHITE, CLAY, False, .2, glow=LIT, two=True); n.tube([[s * .34, -2.42, .02], [s * .34, -2.62, .02]], [.17, .13], 10, TEAL, GLOW, glow=TEAL * 3.2)
-    n.pop()
-    if wings: n.push(at, turn, k); [n.tube([[x, -2.6, 0], [x, -9, 0], [x, -22, 0]], [.05, .035, .004], 4, np.array([.6, .75, 1.]), GLOW, glow=np.array([.22, .34, .55]) * .8) for x in (-.34, .34)]; n.pop()
 
 
 def pillar(n, at, r, high, seed=0):
@@ -300,7 +290,6 @@ def street(quick=False):
     for i in range(150): a = n.r.uniform(0, TAU); q = np.sqrt(n.r.uniform(.25, 1)) * 116; x, y = -60 + np.cos(a) * q, 262 + np.sin(a) * q; mound(n, (x, y, .5), n.r.uniform(3, 6), n.r.uniform(2.5, 6), 42, 2.0) if y < 280 and x > -95 else None
     for x in np.linspace(-14, 44, 12): palm(n, (x, 158 + .35 * abs(x) + n.r.uniform(-6, 6), .4), n.r.uniform(7, 11), 13, 1.7, .5)
     hoop(n, (187, 420, 46), 41, -.18)
-    for at, turn, k in (((62, 250, 82), -1.75, 5.6), ((92, 330, 86), -1.70, 3.8), ((92, 330, 51), -1.72, 2.4)): craft(n, at, turn, k, roll=-.62)
     for i, (x, r, h) in enumerate([(178, 13, 40), (196, 17, 66), (214, 15, 48), (246, 14, 46), (258, 10, 36), (318, 14, 34), (372, 18, 52), (392, 16, 40), (440, 20, 60), (480, 24, 44), (150, 12, 24), (520, 22, 66), (100, 20, 26), (600, 30, 60)]): pillar(n, (x, 860 + 60 * np.sin(i * 2.1), WATER - 2), r * 1.3, h * 1.75, i)
     return n
 
