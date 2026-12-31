@@ -66,6 +66,7 @@ Next:
 - Trap: two sheets that share a place in the picture of light overwrite each other. What lies under the boards therefore carries its light in its points (`small=True`); the first try had a black floor.
 - Trap: ripples finer than about five dots of light (a metre has about 41) flicker. The bed's screen has 19 flutes, not 46.
 - Trap: what glass and walls outside mirror is taken up where he stands (`far.js`). In a home its own plain far shape stood round him there, and its lit glass made the whole city white at night. The home within 10 m is now left out.
+- White walls by lamp light, blue at the windows: `pale` and `airy` in a home's `box` (homes.py). They only change how the worked-out light is drawn, so they need no new bake: change the head of the `.bin` file as well. Shops don't have them and look as before.
 - The swivel chair is the train's seat; `seat(..., wall=False)` leaves out the arm that holds it to the train's wall.
 - A sofa's back is at +z, one sits at -z of it. (It was the other way round at first, and one saw it from behind.)
 

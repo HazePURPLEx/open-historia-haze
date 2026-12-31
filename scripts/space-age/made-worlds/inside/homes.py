@@ -691,16 +691,18 @@ def sharper(make):
     return own
 
 
+# (What the lamps' light is made whiter by when it is drawn, so that white walls stay white; `airy`: how much of the evening's blue comes in at the windows. insides.js)
+PALE = [.93, 1.03, 1.34]
 lamp = lambda x, y, z, power, colour="#ffe0b4", size=.35: dict(at=(x, y, z), power=power, colour=colour, size=size)
-HOMES = dict(shore=dict(make=sharper(shore), sheet=2048, box=dict(lo=[-W, 0, FRONT], hi=[W, 4.4, BACK], mid=[0, 1.7, 0], near=[140, 155], dim=.62), lamps=[
+HOMES = dict(shore=dict(make=sharper(shore), sheet=2048, box=dict(lo=[-W, 0, FRONT], hi=[W, 4.4, BACK], mid=[0, 1.7, 0], near=[140, 155], dim=.62, pale=PALE, airy=20), lamps=[
     lamp(2.75, 2.35, -3.85, 46), lamp(-2.05, 1.7, -3.7, 30), lamp(-2.75, 2.9, 2.75, 60), lamp(3.0, 3.0, .78, 34), lamp(3.5, 2.9, 4.6, 26), lamp(0, 3.6, -1.0, 40, size=.6),
     # (Under both rims, and soft light on the shell from the terrace, as its lanterns give it.)
     lamp(0, 3.9, -8.0, 60), lamp(-3.2, 2.6, -7.6, 18), lamp(3.2, 2.6, -7.6, 18), lamp(0, 3.9, 8.3, 70), lamp(-9.6, 1.6, -5, 60, "#ffd9a0", .5), lamp(9.6, 1.6, -5, 60, "#ffd9a0", .5), lamp(-9.6, 1.6, 5, 60, "#bff0ea", .5), lamp(9.6, 1.6, 5, 60, "#bff0ea", .5), lamp(-5, 4.5, -13, 110, "#ffe2b8", .8), lamp(6, 7.5, -12, 110, "#ffe2b8", .8)]),
-    villa=dict(make=sharper(villa), sheet=2048, box=dict(lo=[-8.6, 0, -2.4], hi=[8.6, 6.4, 8.2], mid=[0, 1.9, 2.6], near=[140, 155], dim=.7), lamps=[
+    villa=dict(make=sharper(villa), sheet=2048, box=dict(lo=[-8.6, 0, -2.4], hi=[8.6, 6.4, 8.2], mid=[0, 1.9, 2.6], near=[140, 155], dim=.7, pale=PALE, airy=11), lamps=[
     lamp(0, 4.3, 3.3, 85, size=.4), lamp(-5.2, 2.5, 3.2, 22, size=.2), lamp(-6.65, .98, 3.9, 6, "#ffd9a0", .08), lamp(-3.85, .98, 5.0, 6, "#ffd9a0", .08), lamp(-5.0, 2.6, .5, 24, size=.2), lamp(4.7, 1.8, 2.9, 30, size=.15), lamp(5.0, 2.7, 4.2, 22, size=.2), lamp(5.95, 1.42, .35, 10, "#ffd9a0", .1), lamp(0, 3.4, -.6, 24, size=.4),
     # (Under the rim, and soft light on the shell from round about.)
     lamp(0, 4.6, -4.8, 110, size=.6), lamp(5.7, 3.2, -5.0, 46), lamp(-5.0, 3.0, -4.4, 40), lamp(-9.6, 1.4, -8.4, 40, "#9ff0e6", .5), lamp(-12, 2.2, 5, 90, "#ffd9a0", .6), lamp(12, 2.2, 5, 90, "#ffd9a0", .6), lamp(-7, 3.0, 13.6, 90, "#bff0ea", .6), lamp(7, 3.0, 13.6, 90, "#bff0ea", .6), lamp(9, 8.0, -13, 160, "#ffe2b8", .9), lamp(-9, 8.0, -13, 130, "#ffe2b8", .9)]),
-    flats=dict(make=sharper(flats), sheet=2048, box=dict(lo=[-5.6, 0, -3.4], hi=[5.6, 3.1, 7.1], mid=[0, 1.6, 0.6], near=[140, 155], dim=.9), lamps=[
+    flats=dict(make=sharper(flats), sheet=2048, box=dict(lo=[-5.6, 0, -3.4], hi=[5.6, 3.1, 7.1], mid=[0, 1.6, 0.6], near=[140, 155], dim=.9, pale=PALE, airy=20), lamps=[
     lamp(-2.70, 1.75, .20, 26, size=.12), lamp(3.05, 2.30, .55, 26, size=.3), lamp(4.35, 1.45, -1.45, 11, "#ffd9a0", .1), lamp(-4.42, 1.10, 3.02, 5, "#ffd9a0", .08), lamp(2.75, 2.3, 5.1, 20, size=.3), lamp(1.33, .95, 6.6, 5, "#ffd9a0", .08), lamp(4.17, .95, 6.6, 5, "#ffd9a0", .08), lamp(-3.5, 2.2, 4.9, 22, size=.2), lamp(-5.45, 1.75, 5.4, 6, size=.15),
     # (Under the lowest band, along the storeys, and from the garden round about.)
     lamp(-4.5, 2.7, -4.6, 26), lamp(4.5, 2.7, -4.6, 26), *[lamp(x, y + 2.3, z, 24) for y in LEVELS[:3] for x, z in ((-6.5, -4.4), (0, -4.8), (6.5, -4.4), (-12, 3), (12, 3), (0, 10.8))], lamp(-9, 3, -13, 90, "#ffd9a0", .6), lamp(9, 3, -13, 90, "#bff0ea", .6), lamp(-14.5, 5, 6, 80, "#bff0ea", .6), lamp(14.5, 5, 6, 80, "#ffd9a0", .6), lamp(0, 11, -15, 260, "#ffe2b8", 1.2)]))
