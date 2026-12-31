@@ -32,7 +32,7 @@ const bankEast = (fine) => {
   for (const x of [-12.62, -11.18]) drawn(n, [[x - 0.06, -1.3], [x - 0.04, -0.9], [x + 0.04, -0.9], [x + 0.06, -1.3]], STEEL, OF.metal); for (let k = 0; k < 8; k += 1) flat(n, -15.75, -15.58, -20 + k * 5, -20 + k * 5 + 1.9, -1.135, WARM, OF.light);
   if (fine > 0.15) for (let k = 0; k < less(28, fine, 6); k += 1) { const w = 40 / less(28, fine, 6), z = -20 + (k + 0.5) * w; box(n, [-13.3, -1.3, z - 0.15], [-10.5, -1.2, z + 0.15], "#3a4347", OF.plain); } return n.done();
 };
-const canal = () => { const n = createNet(); n.sheet((u, v) => [mix(-14.1, 14.1, u), 0, mix(-20.3, 20.3, v)], 1, 1, "#062a30", OF.water, { face: UP, flip: true }); return n.done(); };
+const canal = () => { const n = createNet(); n.sheet((u, v) => [mix(-14.1, 14.1, u), 0, mix(-20.3, 20.3, v)], 1, 1, "#062a30", OF.water, { face: UP, flip: true, skin: () => [0, 3.2] }); return n.done(); };
 /** How high the bridge is at x: steep on the west bank, on the east one long enough to let the train through under it. */
 export const BOW = [-22, 33], bow = (x) => (x < 0 ? 4.6 * Math.cos((Math.max(x, BOW[0]) / 22) * Math.PI * 0.5) ** 1.3 : 4.6 * (1 - Math.min(1, x / BOW[1]) ** 2.6));
 /** A bridge over the water and the train, in one white bow with light under it; 9 wide. */

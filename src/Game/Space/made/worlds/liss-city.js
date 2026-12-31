@@ -1,9 +1,11 @@
 /*! Open Historia — made worlds: the city of the Liss © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Their home as liss.js has it, and on its warm sea one city to the horizon: white houses with gold edges and turquoise glass, and an upright ring the ships fly through, as the ring of docks goes round their world.
 // He arrives on the round square at 0,0. North from it goes the avenue: market hall, garden of pools, and at its end, before the ring, the house of the seven. To the south lie the pads of the space port. All of that is on foot, at 0.
+import { placeOf } from "../planet/liss.js";
 import { lineOf } from "../city.js";
 import { BOW, bow } from "../kitCanal.js";
 import { duskOf } from "../dusk.js";
+import { CITY } from "../wildlife/liss.js";
 import { hash } from "../noise.js";
 import liss from "./liss.js";
 import { HOME_FLOORS, HOME_LIGHTS, HOME_MARKS, HOME_PLACES, HOME_UNITS, HOME_WAYS } from "../doings/liss/homes.js";
@@ -138,7 +140,7 @@ for (const [x, z, far, ...ways_] of [[0, 0, 24, 1.57, -1.57], [PX, POOLS, 24, 0.
 // The way to the seven.
 put("gateway", 0, HOUSE + 88); light(0, 6, HOUSE + 92, "#ffc888", 3.6); for (const x of [-30, 30]) light(x, 4, HOUSE + 94, "#6fe6df", 3);
 beds();
-// Golden lamps round the squares he arrives and lands on, each at the first free place from where it should be.
+// Golden lamps round the squares he arrives and lands on, docksFrom: [-30, 260], each at the first free place from where it should be.
 for (const [x, z, r, many] of [[0, 0, 43, 10], [96, 66, 27, 5], [-96, 66, 27, 5], [0, 128, 35, 6], [118, 146, 29, 5], [-118, 146, 29, 5]]) round(many, 1, (sx, sz, a) => {
   const walks = ways.filter((one) => one.walk || one.paved), off_ = ([ax, , az], [bx, , bz], px, pz) => { const dx = bx - ax, dz = bz - az, k = Math.max(0, Math.min(1, ((px - ax) * dx + (pz - az) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(px - ax - dx * k, pz - az - dz * k); };
   for (let k = 0; k < 24; k += 1) {
@@ -150,8 +152,8 @@ for (const [x, z, r, many] of [[0, 0, 43, 10], [96, 66, 27, 5], [-96, 66, 27, 5]
 
 export default {
   laid: "street/liss/pieces.bin",
-  ...liss, towns: undefined, says: undefined, name: "The city of the Liss", kit: "liss", base: FOOT - 1, sea: { ...liss.sea, at: SEA, colour: "#1fa3a6", drink: [0.060, 0.010, 0.010] }, land: [{ shape: "rolling", high: 8, wide: 260 }], grows: [],
-  sky: { ...liss.sky, far: 8200, deep: 1500, top: "#1f69b8", rim: "#cfe3ea", light: { colour: "#fff0d8", strong: 4.9, from: [57, 188] }, suns: [{ from: [58, 190], colour: "#8fc4ff", wide: 0.034 }, { from: [54, 181], colour: "#a6ffc4", wide: 0.026 }], shade: ["#b9d6ee", "#aebfc2", 1.25], clouds: { many: 20 } },
+  ...liss, towns: undefined, wildlife: CITY, says: undefined, name: "The city of the Liss", kit: "liss", base: FOOT - 1, sea: { ...liss.sea, at: SEA, colour: "#1fa3a6", drink: [0.060, 0.010, 0.010] }, land: [{ shape: "rolling", high: 8, wide: 260 }], grows: [],
+  sky: { ...liss.sky, docks: { at: placeOf("capital").at }, far: 8200, deep: 1500, top: "#1f69b8", rim: "#cfe3ea", light: { colour: "#fff0d8", strong: 4.9, from: [57, 188] }, suns: [{ from: [58, 190], colour: "#8fc4ff", wide: 0.034 }, { from: [54, 181], colour: "#a6ffc4", wide: 0.026 }], shade: ["#b9d6ee", "#aebfc2", 1.25], clouds: { many: 20 } },
   insides: { folder: "space-age/made/inside/liss/", bright: 1.6, units: insides, halls: [["arms", ...inside(HOUSES.arms)(0, 10)], ["plate", ...inside(HOUSES.food)(0, 10), 0.6], ["tide", ...inside(HOUSES.club)(0, 10), 0.8]], homes: HOME_UNITS, cars: ["car0", "car1"], quay: [1, 0], rooms: "rooms" }, night, dusk: duskOf({ way: 14, far: 2900 }), lights: { all: lights, over: [-240, -1370, 265, 195] }, sheets: [{ at: -2, over: [-60, -1100, 60, 60], water: [-14.5, -1100, 14.5, 60] }, { at: SEA }],
   city: {
     foot: FOOT, reach: 7800, low: 190, every: 220, fill: 0.40, rail: "glassrail", gaps, under: { every: 80, high: [6, 20], shapes: [["dome", 0.9], ["dome", 1.3]], reach: 3200 },

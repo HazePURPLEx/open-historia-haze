@@ -6,7 +6,7 @@ import { paintArt } from "./art.js";
 import { createAsker } from "./asked.js";
 import { paintLeaves } from "./leaves.js";
 import { heavensOn } from "./heavens.js";
-import { AIR, cloudLook, domeOf, grainOf, landLook, noted, PARTS, refine, seaLook, sharedOf, skyLook, thingLook, thingShade } from "./look.js";
+import { AIR, cloudLook, dir, domeOf, grainOf, landLook, noted, PARTS, refine, seaLook, sharedOf, skyLook, thingLook, thingShade } from "./look.js";
 import { createClouds } from "./clouds.js";
 import { KITS, shapesOf } from "./kit.js";
 import { CITY, createLanes, doorsAt } from "./city.js";
@@ -18,6 +18,7 @@ import { createLand } from "./land.js";
 import { rgb } from "./noise.js";
 import { lavaLook, ownOf } from "./ownLook.js";
 import { nextTask } from "../../../runtime/nextTask.js";
+import { AIRS, docksIn, withDocks } from "./planet/ring/skyCode.js";
 import { prepared } from "./prepare.js";
 import { evenSkins, loadSkins } from "./skins.js";
 import { loadRooms } from "./furnished.js";
@@ -32,6 +33,7 @@ import { createFilm } from "./film.js";
 import { layLights } from "./gleam.js";
 import { MANY, pieces } from "./tile.js";
 import { createWeather } from "./weather.js";
+import { createWildlife } from "./wildlife/wildlife.js";
 
 const PLANTS = /tree|green|kelp|bush|fern|grass|palm/, LEAST = 64, MOST = 8192, SPLIT = 1.05, SHADE = 120, KEEP = 260;
 // The nets of squares things stand in: how wide a square is, and how far out they are asked for.
@@ -39,7 +41,7 @@ const NETS = { low: [32, 62], mid: [64, 200], tall: [128, 1000] };
 const beside = () => new Worker(new URL("./landWorker.js", import.meta.url), { type: "module" });
 
 /** The same world at another hour, "night" or "dusk": `say.night` and `say.dusk` (dusk.js) say what is otherwise then. */
-export const atHour = (say, hour) => (hour !== "day" && say[hour] ? { ...say, sky: { ...say.sky, ...say[hour] }, sea: say.sea && { ...say.sea, ...say[hour].sea } } : say.night ? { ...say, lights: null } : say);
+export const atHour = (say, hour) => (hour !== "day" && say[hour] ? { ...say, sky: { ...say.sky, ...say[hour] }, sea: say.sea && { ...say.sea, ...say[hour].sea } } : say.night || say.dusk ? { ...say, lights: /* (Lamps are out by day, but not in a cave.) */ say.lights?.byDay ? say.lights : null } : say);
 
 export const createMade = ({ canvas, say: given_, hour = "day", worker = beside, workers = 3, renderer: given = null, base = "/", skins = `${base}space-age/made/skins.webp`, shapes = null }) => {
   const say = atHour(given_, hour), renderer = given || new WebGLRenderer({ canvas, antialias: true, stencil: true, powerPreference: "high-performance", preserveDrawingBuffer: true }); renderer.shadowMap.enabled = true; renderer.shadowMap.type = PCFShadowMap; renderer.shadowMap.autoUpdate = true; renderer.info.autoReset = false;
@@ -56,13 +58,15 @@ export const createMade = ({ canvas, say: given_, hour = "day", worker = beside,
   if (say.night && !say.lights) all.mfDay.value = 1;
   if (say.lights) { const area = say.lights.over, laid_ = layLights(say.lights.all, area); all.mfPool.value = laid_; held.push(laid_); all.mfPoolAt.value.set(area[0], area[1], 1 / (area[2] - area[0]), 1 / (area[3] - area[1])); }
 
-  // The sky.
-  const heavens = say.sky.heavens ? heavensOn(say.sky, asker.ask) : null; if (heavens) { const at = say.sky.heavens.sun; heavens.place(at ? sharedOf({ ...say, sky: { ...say.sky, light: { ...say.sky.light, from: at } } }, grain).toSun.value : sun); held.push(heavens); } const dome = domeOf(), skyM = skyLook(all, heavens ? heavens.code : say.sky.hangs, heavens?.uniforms), sky = new Mesh(dome, skyM); sky.frustumCulled = false; sky.renderOrder = 5; scene.add(sky); held.push(dome, skyM); const cloudM = cloudLook(all), clouds = say.sky.clouds ? createClouds(say.sky.clouds, cloudM, say.seed) : null; held.push(cloudM); if (clouds) { scene.add(clouds.group); held.push(clouds); }
+  // The sky. (`sky.docks`: { at: where on the Liss' world this is }: their ring of docks stands in it, planet/ring/onSky.js. `docksFrom`: where the suns are by night, [height, way], when the light here is the moon's.)
+  const heavens = say.sky.heavens ? heavensOn(say.sky, asker.ask) : null; if (heavens) { const at = say.sky.heavens.sun; heavens.place(at ? sharedOf({ ...say, sky: { ...say.sky, light: { ...say.sky.light, from: at } } }, grain).toSun.value : sun); held.push(heavens); } const dome = domeOf(), docks = say.sky.docks ? docksIn() : null, hangs = heavens ? heavens.code : say.sky.hangs, skyM = skyLook(docks ? { ...all, ...docks } : all, docks ? withDocks(hangs) : hangs, heavens?.uniforms), sky = new Mesh(dome, skyM); sky.frustumCulled = false; sky.renderOrder = 5; scene.add(sky); held.push(dome, skyM); const cloudM = cloudLook(all), clouds = say.sky.clouds ? createClouds(say.sky.clouds, cloudM, say.seed) : null; held.push(cloudM); if (clouds) { scene.add(clouds.group); held.push(clouds); }
+  const arch = docks ? import("./planet/ring/onSky.js").then(({ drawDocks }) => { const { at } = say.sky.docks, from_ = say.sky.docksFrom; const { fill, sunny, tint, pale, air } = AIRS[hour] || AIRS.day; docks.dkTint.value.set(...tint); docks.dkPale.value.set(...pale); docks.dkAir.value.set(...air); return gone ? null : drawDocks({ renderer, into: docks, at, sun: from_ ? dir(from_) : sun, fill, sunny, gone: () => gone }); }).then((made) => { if (!made) return; if (gone) { made.dispose(); return; } held.push(made); docks.dkMuch.value = 1; }, (error) => console.warn("[made] the ring of docks didn't come", error)) : null;
 
   if (say.weather || say.plumes) { const own = createWeather(say, all, AIR); for (const mesh of own.meshes) scene.add(mesh); held.push(own); }
 
+
   // The land: a square is cut in four when he is near. What isn't there yet is shown by the larger square it is part of.
-  const landM = landLook(all, ownOf(say)), seaM = say.sea ? (say.sea.look === "lava" ? lavaLook(all, AIR) : seaLook(all)) : null, order = [1, 2, 8].map((each) => new BufferAttribute(pieces(each), 1)), squares = new Map(), eye = camera.position; held.push(landM); if (seaM) held.push(seaM); let turn = 0, stale = true;
+  const own_ = ownOf(say); held.push(...(own_?.held || [])); const landM = landLook(all, own_), seaM = say.sea ? (say.sea.look === "lava" ? lavaLook(all, AIR) : seaLook(all)) : null, order = [1, 2, 8].map((each) => new BufferAttribute(pieces(each), 1)), squares = new Map(), eye = camera.position; held.push(landM); if (seaM) held.push(seaM); let turn = 0, stale = true;
   // (The water of a square has a shape of its own over the same points, and would keep them on the graphics card. The order of the corners belongs to all squares, and stays.)
   const cleared = (it) => { for (const g of [it.g, it.sea?.geometry]) if (g) { g.setIndex(null); g.dispose(); } };
   const joined = (it, out) => {
@@ -91,6 +95,8 @@ export const createMade = ({ canvas, say: given_, hour = "day", worker = beside,
   // (The plainest of a shape is seen as far as ever, however near the finer ones end: `all.room`.)
   const spans = (it) => { const k = all.room.value; it.from = it.begins * 0.8 * k; it.to = it.last ? it.ends : it.ends * k; it.reach = it.last ? it.ends / k : it.ends; return it; }, roomy = (k) => { if (all.room.value === k) return; all.room.value = k; for (const it of netted) spans(it); filled = null; spot = null; }, netted = [];
   for (const [name, [make, far, casts, block, water = false]] of Object.entries({ ...shapesOf(say.dyes), ...(say.kit ? KITS[say.kit]() : null), ...shapes })) rows[name] = { name, make, far, casts, block, water, nets: null };
+  // Fish, jellyfish and gliders, only to look at (wildlife/).
+  const wild = say.wildlife ? createWildlife({ say, all, land, rows: () => rows, seed: say.seed }) : null; if (wild) { for (const mesh of wild.meshes) scene.add(mesh); held.push(wild); }
   // (Things with the light of their own lamps come out of a file, street/laid.js: until it is there they are not drawn.)
   const things_ = say.laid ? loadLaid(`${base}space-age/made/${say.laid}`).then(() => { filled = null; }, (error) => console.warn("[made] the things with their own light didn't come", error)) : null;
   // (Four steps: near, middle, far, and as little as makes a tower on the horizon. A shape has as many as it has distances.)
@@ -142,17 +148,17 @@ export const createMade = ({ canvas, say: given_, hour = "day", worker = beside,
   // What moves: as many of a shape as one likes, put anew for every picture: moving("boat", 8)(rows, how many), each row as spread.js has them. `far`: beyond this none.
   const movers = [], moving = (name) => { const nets = levels(rows[name]).filter(Boolean); movers.push(...nets); return (list, many, seen = null) => { for (const it of nets) { while (it.room < many) grow(it, it.room * 2); let k = 0; for (let n = 0; n < many; n += 1) { const o = n * ROW, d = Math.hypot(list[o] - eye.x, list[o + 1] - eye.y, list[o + 2] - eye.z); if (d < it.from || d > it.to || (seen && !seen(list, o, name))) continue; for (let q = 0; q < ROW; q += 1) it.list[k * ROW + q] = list[o + q]; it.kinds[k] = 3; k += 1; } it.many = k; } }; };
   // What flies, glides and swims in the lanes of a city: put anew for every picture, by the time alone.
-  const lanes = say.city?.lanes?.length ? createLanes(say.city.lanes, say.seed) : null, ships = say.city?.lanes?.some((one) => one.ship) ? createShips(say.city.lanes, say.seed) : null, trails = ships ? createTrails(all, ships.trails.list.length / TRAIL) : null, laneOf = {}; if (trails) { scene.add(trails.mesh); held.push(trails); } let drives = true;
+  const lanes = say.city?.lanes?.length ? createLanes(say.city.lanes, say.seed) : null, ships = say.city?.lanes?.some((one) => one.ship) ? createShips(say.city.lanes, say.seed) : null, trails = ships ? createTrails(all, ships.trails.list.length / TRAIL) : null, laneOf = {}, goes = {}; if (trails) { scene.add(trails.mesh); held.push(trails); } let drives = true;
   // (Ships throw no shadow: only those are drawn that he sees, or that the water shows him.)
   const round_ = Object.fromEntries(Object.entries(SHIPS).map(([name, [half, low, top, end]]) => [name, Math.hypot(half, Math.max(-low, top), end)])), seen = (list, o, name) => { ball.radius = round_[name] * list[o + 4]; ball.center.set(list[o], list[o + 1], list[o + 2]); return seenIn.intersectsSphere(ball) || sheets.some(({ at }) => { ball.center.y = 2 * at - list[o + 1]; return seenIn.intersectsSphere(ball); }); };
-  const drive = () => { if (insides && say.city?.trams?.length) insides.opens(doorsAt(say.city.trams[0], all.seconds.value)); if (lanes) for (const [name, [list, many]] of Object.entries(lanes.rows(all.seconds.value))) { if (!drives) { laneOf[name]?.(list, 0); continue; } insides?.goes(name, list, many, ROW, eye); (laneOf[name] ||= moving(name))(list, many); } if (ships) { seenIn.setFromProjectionMatrix(both.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); stops.lifts(); for (const [name, [list, many]] of Object.entries(ships.rows(all.seconds.value))) { if (drives) stops.lands(name, list, many, eye); (laneOf[name] ||= moving(name))(list, drives ? many : 0, seen); } trails.show(drives ? ships.trails : { list: ships.trails.list, many: 0 }); } };
+  const drive = () => { if (insides && say.city?.trams?.length) insides.opens(doorsAt(say.city.trams[0], all.seconds.value)); if (lanes) for (const [name, [list, many]] of Object.entries(lanes.rows(all.seconds.value))) { if (!drives) { laneOf[name]?.(list, 0); continue; } goes[name] = [list, many]; insides?.goes(name, list, many, ROW, eye); (laneOf[name] ||= moving(name))(list, many); } if (ships) { seenIn.setFromProjectionMatrix(both.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); stops.lifts(); for (const [name, [list, many]] of Object.entries(ships.rows(all.seconds.value))) { if (drives) stops.lands(name, list, many, eye); (laneOf[name] ||= moving(name))(list, drives ? many : 0, seen); } trails.show(drives ? ships.trails : { list: ships.trails.list, many: 0 }); } };
   // Shops one can look into and walk into (inside/insides.js).
   const insides = say.insides ? createInsides({ say: say.insides, all, base, noted }) : null, ahead = new Vector3(); if (insides) { stops.fixed(stopsOf(say.insides.units)); scene.add(insides.group); held.push(insides); }
   // A place whose light was worked out beforehand (street/street.js).
   const street = say.street ? createStreet({ folder: say.street, renderer, scene, all, base }) : null; if (street) { scene.add(street.group); held.push(street); }
   let gone = false, fresh = true, shone = null, asked = false, since = 9; const side = new Vector3(0, 1, 0).cross(sun).normalize(), over = sun.clone().cross(side), middle = new Vector3();
   const shine = (x, z, now) => { const y = Math.max(0, land.height(x, z)); if (!now && shone && Math.hypot(x - shone.x, z - shone.z) < 10 && !fresh) return false; fresh = false; shone = { x, z }; const cut = (2 * SHADE) / light.shadow.mapSize.x, on = (w) => Math.round((x * w.x + y * w.y + z * w.z) / cut) * cut, s = light.shadow.camera; middle.copy(side).multiplyScalar(on(side)).addScaledVector(over, on(over)).addScaledVector(sun, x * sun.x + y * sun.y + z * sun.z); light.target.position.copy(middle); light.position.copy(middle).addScaledVector(sun, 500); light.target.updateMatrixWorld(); Object.assign(s, { left: -SHADE, right: SHADE, top: SHADE, bottom: -SHADE, near: 60, far: 900 }); s.updateProjectionMatrix(); light.shadow.normalBias = 0.07; { const cut_ = (2 * SHADE) / 1024, ax = Math.round(x / cut_) * cut_, az = Math.round(z / cut_) * cut_, t = above.shadow.camera; above.target.position.set(ax, y, az); above.position.set(ax + 0.01, y + 400, az); above.target.updateMatrixWorld(); Object.assign(t, { left: -SHADE, right: SHADE, top: SHADE, bottom: -SHADE, near: 1, far: 520 }); t.updateProjectionMatrix(); above.shadow.normalBias = 0.25; } if (now === true || !left.has("shadows")) light.shadow.needsUpdate = above.shadow.needsUpdate = true; return true; };
-  const moment = () => { camera.updateMatrixWorld(); all.eye.value.copy(eye); layAll(); around(); if (!fill()) heap.begins(true); drive(); for (const it of movers) laidDown(it, it.piece); heap.ends(); if (insides) insides.step(eye, camera.getWorldDirection(ahead).setY(0).normalize()); };
+  const moment = () => { camera.updateMatrixWorld(); all.eye.value.copy(eye); layAll(); around(); if (!fill()) heap.begins(true); drive(); for (const it of movers) laidDown(it, it.piece); heap.ends(); if (wild) wild.step(all.seconds.value, eye, seenIn.setFromProjectionMatrix(both.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)).planes, goes); if (insides) insides.step(eye, camera.getWorldDirection(ahead).setY(0).normalize()); };
   const settled = async () => { for (let calm = 0; calm < 2 && !gone;) { moment(); calm = asker.waiting || want ? 0 : calm + 1; stale = true; filled = null; await new Promise((go) => { setTimeout(go, 8); }); } moment(); };
   // High graphics: the whole city once more for shade and reflections (far.js), the water's mirror, and the film (film.js). `graphics("light")` takes all of it away again.
   let far_ = null, film = null, mirror = null, twin = null; const seenWide = [1, 1], flip = new Matrix4(), sheets = say.sheets || (say.sea ? [{ at: say.sea.at }] : []);
@@ -188,13 +194,13 @@ export const createMade = ({ canvas, say: given_, hour = "day", worker = beside,
   };
   const draw = () => { if (!film) { renderer.render(scene, camera); return; } far_.step(!far_.ready); street?.around(); mirrored(); street?.mirror(camera, ...seenWide, sky); film.render(camera, () => { renderer.clear(); renderer.render(scene, camera); }); };
   return {
-    say, land, renderer, scene, camera, light, all, moving, graphics, /** What high graphics are made of, by name, and each of it on or off (for measuring). */ effects: EFFECTS, effect, get high() { return Boolean(film); }, get tier() { return tier; }, sea: land.sea, edge: 1e9, /** The sun's shadows are thrown anew with the next picture; with medium graphics with every third. */ shadows() { asked = true; }, settled, rows, /** What goes in the lanes left out, or there again (for measuring). */ traffic(on) { drives = on; }, lamps: [], solid: () => stops, /** What a shot or a look meets (shots.js). */ shots: () => (shots ||= createShots({ near: () => near, stops, shape: (name) => { const row = rows[name]; if (!row) return null; const n = forShots(row); return row.nets?.[n]?.g || row.make(FINE[n]); } })), /** How many squares he should already see things in, but nothing has come yet. */ waits: () => near.reduce((n, it) => n + (!it.rows && Math.hypot(it.x - eye.x, it.z - eye.z) < 3000 ? 1 : 0), 0),
+    say, land, renderer, scene, camera, light, all, moving, graphics, wildlife: wild, /** What high graphics are made of, by name, and each of it on or off (for measuring). */ effects: EFFECTS, effect, get high() { return Boolean(film); }, get tier() { return tier; }, sea: land.sea, edge: 1e9, /** The sun's shadows are thrown anew with the next picture; with medium graphics with every third. */ shadows() { asked = true; }, settled, rows, /** What goes in the lanes left out, or there again (for measuring). */ traffic(on) { drives = on; }, lamps: [], solid: () => stops, /** What a shot or a look meets (shots.js). */ shots: () => (shots ||= createShots({ near: () => near, stops, shape: (name) => { const row = rows[name]; if (!row) return null; const n = forShots(row); return row.nets?.[n]?.g || row.make(FINE[n]); } })), /** How many squares he should already see things in, but nothing has come yet. */ waits: () => near.reduce((n, it) => n + (!it.rows && Math.hypot(it.x - eye.x, it.z - eye.z) < 3000 ? 1 : 0), 0),
     /** The light goes with him. (What stands round him is worked out as the picture is made.) */ follow(x, z, now = false) { if (now) moment(); return shine(x, z, now); },
     /** How high he stands there: on what is paved or on stilts, else on the ground. */
-    ground: (x, z, y = 0) => { if (street) return street.ground(x, z); const h = land.height(x, z); return land.besides(x, z) <= 0 && (y > -1.2 || h > -2.5) ? Math.max(0, h, land.city ? land.city.deck(x, z) : 0) : h; },
+    ground: (x, z, y = 1e9) => { if (street) return street.ground(x, z); const h = Math.max(land.height(x, z), land.tread(x, z, y)); return land.besides(x, z) <= 0 && (y > -1.2 || h > -2.5) ? Math.max(0, h, land.city ? land.city.deck(x, z) : 0) : h; },
     size(w, h, ratio) { renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); seenWide[0] = Math.round(w * ratio); seenWide[1] = Math.round(h * ratio); all.mfPoint.value.set(seenWide[0] / 2, seenWide[1] / 2); fit(); },
     /** Settles once all that is seen from here is there, and the graphics card has ready what it is drawn with. */
-    async ready() { await skinned; await furnished; await things_; await heavens?.ready; await insides?.ready(); await street?.ready(); if (street && !street.stood) { street.stood = true; stops.fixed(street.stops); } await settled(); await renderer.compileAsync(scene, camera); },
+    async ready() { await skinned; await furnished; await things_; await heavens?.ready; await arch; await insides?.ready(); await street?.ready(); if (street && !street.stood) { street.stood = true; stops.fixed(street.stops); } await settled(); await renderer.compileAsync(scene, camera); },
     /** All that stands in the scene, seen or not, is made ready for the graphics card: programs, pictures and shapes (made/prepare.js), so that nothing stops the page when it is first seen. Again after `graphics`. `tell`: how far it is, 0 to 1. */
     async prepare(tell) {
       // (Every shape that stands anywhere here, not only those in view: the largest take a tenth of a second to make, and would stop him when he first turns to them.)
