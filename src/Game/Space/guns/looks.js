@@ -14,7 +14,7 @@ export const MAKES = Object.freeze({
 export const LOOKS = Object.freeze({
   human: { make: "arc", dark: [0.05, 0.055, 0.06], light: [0.62, 0.64, 0.66], mark: [0.85, 0.27, 0.04], much: 0.85, glow: [0.36, 0.7, 1] },
   ordin: { make: "arc", dark: [0.06, 0.065, 0.07], light: [0.5, 0.53, 0.56], mark: [0.3, 0.33, 0.36], much: 0.95, glow: [0.6, 0.85, 1] },
-  liss: { make: "siege", dark: [0.42, 0.38, 0.3], light: [0.95, 0.92, 0.86], mark: [0.72, 0.46, 0.13], much: 0.85, keen: 0.66, glow: [0.15, 0.95, 0.85] },
+  liss: { make: "siege", dark: [0.42, 0.38, 0.3], light: [0.95, 0.92, 0.86], mark: [0.72, 0.46, 0.13], much: 0.85, keen: 0.66, glow: [0.15, 0.95, 0.85], beam: [0.22, 0.84, 0.93] },
   violet: { make: "siege", dark: [0.012, 0.014, 0.04], light: [0.1, 0.12, 0.3], mark: [0.32, 0.3, 0.5], much: 0.92, glow: [0.55, 0.3, 1] },
   hurn: { make: "siege", dark: [0.012, 0.011, 0.011], light: [0.13, 0.12, 0.115], mark: [0.4, 0.09, 0.02], much: 0.92, glow: [1, 0.32, 0.05] },
   kessari: { make: "clock", dark: [0.02, 0.02, 0.022], light: [0.26, 0.25, 0.24], mark: [0.75, 0.45, 0.12], much: 0.9, glow: [1, 0.62, 0.22] },
@@ -32,3 +32,5 @@ const OWNERS = Object.freeze({
 export const gunsOf = (party) => OWNERS[party] || EARTH;
 /** The one light of a people, which its shots have too, or null for those of the Earth. */
 export const lightOf = (party) => LOOKS[OWNERS[party]?.turret]?.glow || null;
+/** The colour of its beams, where a people fires light instead of shells and missiles (fly/battle/rays.js), or null. The same as the cannons of the Liss' ring have. Only how it looks and sounds: what a shot does is the same for everybody. */
+export const beamOf = (party) => LOOKS[OWNERS[party]?.turret]?.beam || null;
