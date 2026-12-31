@@ -57,7 +57,7 @@ export function YourJobs({ world, when, said, map }) {
 }
 
 // Prices on his own head: who put it there and why, what it means, and paying it from wherever he is.
-const WHY = { found: "Their police found loads they were looking for in your ship.", caught: "Their patrol caught you smuggling.", raid: "You brought down a ship of theirs.", crime: "It is for what you did in their city." };
+const WHY = { found: "Their police found loads they were looking for in your ship.", caught: "Their patrol caught you smuggling.", raid: "You brought down a ship of theirs.", crime: "It is for what you did in their city.", attack: "You attacked their home world.", war: "They are at war with you. Paying it ends the war." };
 export function PricesOnYou({ world, player, when, said }) {
   const { date } = when, all = pricesOn(world, date); if (!all.length) return null;
   return <article className="oh-jobs" data-form="prices">

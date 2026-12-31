@@ -56,7 +56,7 @@ export const bandOf = (strength) => {
 };
 const count = (many) => many.toLocaleString("en-GB");
 /** "1 warship and 6 raiders". */
-export const forceSaid = (ships) => { const all = ["flagship", "cruiser", "warship", "gunboat", "raider", "fighter", "turret", "drone"].filter((kind) => ships?.[kind] > 0).map((kind) => { const one = KINDS[kind], name = ships[kind] === 1 ? one.name : one.many; return `${count(ships[kind])} ${kind === "cruiser" ? name : name.toLowerCase()}`; }); return all.length > 1 ? `${all.slice(0, -1).join(", ")} and ${all.at(-1)}` : all[0] || ""; };
+export const forceSaid = (ships) => { const all = ["flagship", "cruiser", "warship", "gunboat", "raider", "fighter", "turret", "drone", "cannon", "sea"].filter((kind) => ships?.[kind] > 0).map((kind) => { const one = KINDS[kind], name = ships[kind] === 1 ? one.name : one.many; return `${count(ships[kind])} ${kind === "cruiser" ? name : name.toLowerCase()}`; }); return all.length > 1 ? `${all.slice(0, -1).join(", ")} and ${all.at(-1)}` : all[0] || ""; };
 
 // --- One that nobody flies ------------------------------------------------------------------------------------------------------------------------------------
 const hash = (text) => { let sum = 2166136261; for (const letter of text) sum = Math.imul(sum ^ letter.codePointAt(0), 16777619); return (sum ^ (sum >>> 13)) >>> 0; };
@@ -88,10 +88,10 @@ const DRAWN = 110, LARGE = 14;
 /** The sides as they are flown, and how many of the real ones each ship there stands for: { sides, each }. */
 export const drawnSides = (sides) => {
   const each = Math.max(1, ...sides.map(({ ships }) => Math.max(Object.values(ships).reduce((sum, many) => sum + many, 0) / DRAWN, Object.entries(ships).reduce((sum, [kind, many]) => sum + (KINDS[kind].big ? many : 0), 0) / LARGE))); if (each === 1) return { sides, each };
-  return { each, sides: sides.map((side) => ({ ...side, ships: Object.fromEntries(Object.entries(side.ships).map(([kind, many]) => [kind, Math.max(1, Math.round(many / each))])) })) };
+  return { each, sides: sides.map((side) => ({ ...side, ships: Object.fromEntries(Object.entries(side.ships).map(([kind, many]) => [kind, /* (Each of these stands at a place of its own.) */ KINDS[kind].fixed ? many : Math.max(1, Math.round(many / each))])) })) };
 };
 /** What came of one so flown, for the real ships. */
-export const realResult = (result, sides, each) => (each === 1 ? result : { ...result, sides: result.sides.map((one, n) => ({ ...one, ships: sides[n].ships, downed: Object.fromEntries(Object.entries(one.downed).filter(([kind, many]) => many > 0 && sides[n].ships[kind]).map(([kind, many]) => [kind, Math.min(sides[n].ships[kind], many >= one.ships[kind] ? sides[n].ships[kind] : Math.round(many * each))])), fled: Math.round(one.fled * each), ...(one.ran ? { ran: Object.fromEntries(Object.entries(one.ran).map(([kind, many]) => [kind, Math.round(many * each)])) } : {}) })) });
+export const realResult = (result, sides, each) => (each === 1 ? result : { ...result, sides: result.sides.map((one, n) => ({ ...one, ships: sides[n].ships, downed: Object.fromEntries(Object.entries(one.downed).filter(([kind, many]) => many > 0 && sides[n].ships[kind]).map(([kind, many]) => [kind, Math.min(sides[n].ships[kind], KINDS[kind].fixed ? many : many >= one.ships[kind] ? sides[n].ships[kind] : Math.round(many * each))])), fled: Math.round(one.fled * each), ...(one.ran ? { ran: Object.fromEntries(Object.entries(one.ran).map(([kind, many]) => [kind, Math.round(many * each)])) } : {}) })) });
 
 // --- What a battle is flown by (Game/Space/fly/battle), out of the scenario's Rules & AI page ------------------------------------------------------------------
 export const battleRules = (world) => {

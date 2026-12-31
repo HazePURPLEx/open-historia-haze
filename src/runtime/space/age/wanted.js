@@ -2,7 +2,8 @@
 // It is a job like any other (jobs.js), in the same list, about the player: `goal.target` is "you". So whoever flies up there can take it as the player takes theirs; nobody
 // does yet. One from each party at the most: a second crime makes it higher and starts its time again.
 //
-//   why.what   "found" (police found loads aboard), "caught" (by a patrol, smuggling), "raid" (brought down a ship of theirs) or "crime" (done in a city of theirs, crimes.js)
+//   why.what   "found" (police found loads aboard), "caught" (by a patrol, smuggling), "raid" (brought down a ship of theirs) "crime" (done in a city of theirs, crimes.js), "attack" (on their home world, defences.js) or
+//              "war" (attacked again before that was paid). A war stays one whatever comes to it, until it is paid
 //   wide       everybody who keeps a law looks for the player for it, not only whoever put it there. Paid once, it is gone everywhere
 //
 // While it stands, that party's stations don't let the player in, but for free ones (stations.js letsIn, by law.js priceBy). It goes when it is paid, or in time.
@@ -24,7 +25,7 @@ const others = (jobs, party) => list(jobs).filter((one) => !(one.goal?.target ==
 export const withPriceSet = (world, party, what, date, { sum = null, wide = false } = {}) => {
   const more = sum ?? two((ownShipPrice(world) * ruleNumber(world, NUMBER[what])) / 100), who = party && party !== YOU ? partyOf(world, party) : null; if (!who || !more) return { world, row: null };
   const had = priceBy(world, party, date), at = placesNow(world, date).filter((one) => one.party === party).sort((a, b) => b.people - a.people || a.id.localeCompare(b.id))[0];
-  const job = { id: `price:${party}`, kind: "hunt", from: party, at: at?.id || "", why: { what, id: party }, on: date, until: ruleHolds(world, "j-price-years") ? addGameDays(date, Math.max(1, Math.round(ruleNumber(world, "j-price-years") * 365.25))) : NEVER, state: "open", by: "", goal: { do: "down", target: YOU }, pays: { money: more + (had?.pays.money || 0) }, law: "", marks: [], ...(wide || had?.wide ? { wide: true } : {}) };
+  const job = { id: `price:${party}`, kind: "hunt", from: party, at: at?.id || "", why: { what: had?.why?.what === "war" ? "war" : what, id: party }, on: date, until: ruleHolds(world, "j-price-years") ? addGameDays(date, Math.max(1, Math.round(ruleNumber(world, "j-price-years") * 365.25))) : NEVER, state: "open", by: "", goal: { do: "down", target: YOU }, pays: { money: more + (had?.pays.money || 0) }, law: "", marks: [], ...(wide || had?.wide ? { wide: true } : {}) };
   const row = { on: date, what: "price", id: party, says: `${who.name} ${had ? "raised the price on your head to" : "put a price on your head,"} ${sumSaid(job.pays.money)}` };
   return { world: withAge(world, (age) => ({ jobs: [...others(age.jobs, party), job], ...told(age, row) })), row };
 };

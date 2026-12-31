@@ -700,6 +700,39 @@ export const SPACE_JOBS = Object.freeze([
   part("m-pieces", 4, "{n} pieces of what you mine make a load. Deleted, each piece does.", { none: 1, high: 1000 }),
   part("m-rocks", 5, "{n} rocks with ore lie round the place where you land and get out. Deleted, there are none.", { high: 40 }),
 ]);
+// How a people guards its home world against somebody who is wanted, shoots or attacks there (runtime/space/age/defences.js, Game/Space/fly/defence). The five steps: nothing, a call, a patrol, a fleet, all they have.
+export const SPACE_DEFENCES = Object.freeze([
+  much("d-on", 1, "The Liss defend their world: whoever is wanted there or shoots near their ring is called first, then fetched by a patrol. Whoever attacks them has a fleet against him. Deleted, their cannons stay shut and nobody comes.", { only: true }),
+  part("d-near", 3, "They hear a shot less than {n} kilometres from their ring, and call whoever is wanted when he comes as near as that.", { high: 9999 }),
+  part("d-answers", 30, "Once they have called you, you have {n} seconds to pay, to put your weapons away or to leave.", { none: Infinity, high: 9999 }),
+  much("d-patrol", 3, "Then {n} small ships come out of the nearest gate for you.", { high: 12 }),
+  part("d-beam", 1, "Their beam of light slows your ship from {n} kilometres away,", { high: 9999 }),
+  part("d-slows", 60, "by {n}%."),
+  part("d-holds", 6, "Held in it for {n} seconds altogether, you are brought to the dock and pay: for a shot the same fine as in their city, or the price on your head.", { none: Infinity, high: 9999 }),
+  part("d-sight", 6, "You have got away once you are {n} kilometres from the ring and from everybody who is after you. What you owe stays as a price on your head.", { high: 9999 }),
+  part("d-price", 15000, "Attack a ship of theirs, the ring or a city from space, and they put a price of {n} credits on your head.", { high: 99999999 }),
+  much("d-war", 1, "Attack them again before that is paid, and they are at war with you. Paying it ends the war.", { only: true }),
+  much("d-cannons", 4, "The {n} cannons nearest to you open when you attack them,", { high: 28 }),
+  much("d-cannons-war", 8, "and {n} in a war.", { high: 28 }),
+  part("d-opens", 3, "A cannon takes {n} seconds to open.", { high: 9999 }),
+  part("d-aims", 1.5, "It shows where it will hit with a thin line of gold for {n} seconds before it fires.", { high: 9999 }),
+  part("d-harm", 90, "Its beam does {n} of harm (the smallest ship you can fly holds 110, and as much shield),", { high: 9999 }),
+  part("d-every", 6, "one every {n} seconds,", { none: Infinity, high: 9999 }),
+  part("d-reach", 6, "up to {n} kilometres away.", { high: 9999 }),
+  part("d-cannon-holds", 900, "It is broken after {n} of harm.", { none: 1, high: 9999999 }),
+  much("d-sea", 1, "In a war their sea cannons rise too, and shoot at whoever comes down over them.", { only: true }),
+  part("d-sea-harm", 60, "A sea cannon does {n} of harm with a beam,", { high: 9999 }),
+  part("d-sea-every", 5, "one every {n} seconds,", { none: Infinity, high: 9999 }),
+  part("d-sea-reach", 3, "up to {n} kilometres away.", { high: 9999 }),
+  part("d-sea-holds", 600, "It is broken after {n} of harm.", { none: 1, high: 9999999 }),
+  part("d-shield", 12000, "The shield round their world goes up as soon as they are attacked. It breaks after {n} of harm. In a war nobody lands there before that.", { high: 99999999 }),
+  part("d-shield-mends", 150, "It mends by {n} a second while nobody hits it.", { high: 9999999 }),
+  much("d-fleets", 1, "{n} fleet comes through their gates when you attack them,", { high: 6 }),
+  much("d-fleets-war", 3, "and up to {n} at once in a war.", { high: 6 }),
+  much("d-large", 4, "A fleet is a flagship, {n} warships", { high: 20 }),
+  much("d-small", 10, "and {n} fighters. The flagship and the warships are some of those they really have: what they lose is gone, and with too few left fewer fleets come.", { high: 60 }),
+  much("d-mended", 60, "What you broke of their cannons and their shield is whole again after {n} days.", { none: Infinity, high: 99999 }),
+]);
 // How the cities of other peoples answer to what he does there (runtime/space/age/crimes.js, Game/Space/made/law). The five steps: a shot, somebody hurt, somebody killed, a guard or three people killed, a high one attacked.
 export const CITY_LAW = Object.freeze([
   part("city-warn", 10, "In a city of another people a guard asks you to put your weapon away. You have {n} seconds. In their weapon shop nobody minds.", { none: Infinity, high: 9999 }),
@@ -791,7 +824,7 @@ export const FAMILY = Object.freeze([
   part("f-work", 21, "They take a job when they are {n}. Deleted, nobody does.", never),
   part("f-old", 85, "They and their partners die of old age at about {n}, up to 15 years sooner or later. Whoever has stopped ageing doesn't. Deleted, nobody dies of old age.", { ...never, high: 100000 }),
 ]);
-const MOST = 1000, by = new Map([...NUMBERS, ...PLOT_NUMBERS, ...RELIGION, ...FAMILY, ...PEOPLE_ALOFT, ...LEGEND_NUMBERS, ...STAND_NUMBERS, ...SHIP_CREW, ...SPACE_GOODS, ...LINKS, ...STEP_IN, ...COLONY_PEOPLE, ...SPACE_CLIMB, ...SPACE_EXOTIC, ...SPACE_OTHERS, ...SPACE_JOBS, ...CITY_LAW, ...SPACE_POWERS, ...SPACE_WAY, ...SPACE_BATTLES, ...STATION_NUMBERS, ...MOSTS].map((one) => [one.id, one]));
+const MOST = 1000, by = new Map([...NUMBERS, ...PLOT_NUMBERS, ...RELIGION, ...FAMILY, ...PEOPLE_ALOFT, ...LEGEND_NUMBERS, ...STAND_NUMBERS, ...SHIP_CREW, ...SPACE_GOODS, ...LINKS, ...STEP_IN, ...COLONY_PEOPLE, ...SPACE_CLIMB, ...SPACE_EXOTIC, ...SPACE_OTHERS, ...SPACE_JOBS, ...CITY_LAW, ...SPACE_DEFENCES, ...SPACE_POWERS, ...SPACE_WAY, ...SPACE_BATTLES, ...STATION_NUMBERS, ...MOSTS].map((one) => [one.id, one]));
 export const usualOf = (id) => by.get(id).usual;
 // What it is in this scenario: his number, no limit where he deleted it, and the usual one where he said nothing.
 export const ruleNumber = (world, id) => {

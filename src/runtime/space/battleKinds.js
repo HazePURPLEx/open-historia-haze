@@ -62,13 +62,18 @@ const FORMS = {
     [...both(2.4, 0.95, [3.5, 5.5, 7.5])],
   ] },
 };
+// What guards a people's whole world: a cannon of light in the ring round it, and one in its sea. Both are fixed: each stands at its own place, opens, shows with a thin line where it will hit, and fires along that (battle/defended.js). Usual numbers only: the Rules & AI page has them.
+const DEFENCES = {
+  cannon: { name: "Cannon", many: "cannons", post: true, still: true, fixed: true, half: [15, 15, 15], speed: 0, turn: 0.7, hull: 900, shield: 0, worth: 4, guns: [{ kind: "ray", at: [[0, 0, 0, 1]], every: 6, harm: 90, opens: 3, aims: 1.5, reach: 6000 / METRES }] },
+  sea: { name: "Sea cannon", many: "sea cannons", post: true, still: true, fixed: true, half: [6, 6, 6], speed: 0, turn: 0.7, hull: 600, shield: 0, worth: 3, guns: [{ kind: "ray", at: [[0, 0, 0, 1]], every: 5, harm: 60, opens: 3, aims: 1.5, reach: 3000 / METRES }] },
+};
 // What guards a place: guns/looks.js has how it looks. Its harm, reach and hull are only what is usual: every battle has them from the Rules & AI page.
 const POSTS = {
   turret: { name: "Turret", many: "turrets", post: true, still: true, half: [1.7, 2.9, 2.6], speed: 0, turn: 2.4, hull: 300, shield: 0, worth: 1, guns: [{ kind: "bolt", at: [[0, 0.9, -4.4, 1]], every: 0.4, harm: 6, quick: 620, reach: 4000 / METRES, wild: 0.013 }] },
   drone: { name: "Guard drone", many: "guard drones", post: true, half: [1, 0.9, 0.9], speed: 84, turn: 1.7, hull: 26, shield: 0, worth: 0.5, keeps: 2500 / METRES, guns: [{ kind: "bolt", at: [[0, 0, -1, 0]], every: 0.24, harm: 0.95, quick: 520, reach: 220, wild: 0.016 }] },
 };
 const sized = ({ metres, drawn, ...k }) => { const size = metres ? metres / METRES / drawn : 1; return Object.freeze({ ...k, size, half: k.half.map((v) => v * size), guns: k.guns.map((g) => ({ ...g, at: g.at.map(([x, y, z, face]) => [x * size, y * size, z * size, face]) })) }); };
-export const KINDS = Object.freeze(Object.fromEntries(Object.entries({ ...DRAWN, ...POSTS }).map(([kind, one]) => [kind, sized(one)])));
+export const KINDS = Object.freeze(Object.fromEntries(Object.entries({ ...DRAWN, ...POSTS, ...DEFENCES }).map(([kind, one]) => [kind, sized(one)])));
 
 // A kind as somebody's own ships of it look (`look`: a key of FORMS, one already made (Game/Space/fly/battle/designed.js), or nothing: as it is drawn otherwise).
 const kept = new Map();
