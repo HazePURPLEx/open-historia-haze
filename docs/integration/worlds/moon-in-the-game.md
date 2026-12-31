@@ -46,6 +46,29 @@ Tried on three planets of other stars, each made from its kind's description (`m
 
 Two faults that were found on the way, both only in the new ground: stones on wide planets lay up to 16 m off their place (numbers were rounded), and over worlds with a sea his height was counted from the old land (a thin line on the horizon, haze without layers).
 
+## Third part: a peopled home world, through its station
+Nobody flies down to a home world: he docks at its station, and the station's lift beams him down to the city. First one: the Liss.
+
+- `join/AtStation.jsx` stands where `stations/StationWalk.jsx` stood (`SpaceMap.jsx`). It shows either the station or the city, never both, and the light of the beam hides the change. Something wrong in the city puts him back into the station (`OrBack`), the game goes on.
+- `join/cities.js`: which people's city lies under which station, where he arrives (`from`), and what it loads. Another people's city is one more line there.
+- `join/InCity.jsx` gives the city what the game has: his save, the clock, the hour, the keys to the map and the menus, the people as the game draws them. It gives `doings/CityWalk.jsx` four things that a page doesn't: `mode` ("in" while he plays, else all of it stands still and hears no keys), `clock` (the hour now), `onBusy` (time stands still at a counter), `children` (the three ways out).
+- **For the save he is at the station all the time.** Nothing new is written, so old saves need nothing, and a game saved in the city goes on in the station.
+- **A cell:** the days go by as those of a flight do (`passTime` in `Live/clock.js`), once he has read what it cost.
+- Played in the built game, with the pretend AI: flying out, docking, lift, beam down, walking, buying a rifle (the credits and the rifle are in the save), food, market, job board, club, a teleporter, a train ride, the space port, and back up.
+
+## From space it has to look like what one finds
+`join/fromSpace.js` gives the globe the colours of the described land, air and sea. `scripts/space-age/made-worlds/agree.mjs <built test page> <out> <place>` photographs one place from space, on the way down and on the ground, side by side, and says how far the colours are apart (under 10 is the same, over 20 another). TRAPPIST-1 d and Groombridge 34 II agree. The red desert is at 22 to 25: its globe is lighter, and has a white polar cap, pale canyons and dark rings that the ground doesn't have.
+
+## NEXT
+1. Build again (`VITE_MADE_WORLDS=1 npx vite build --outDir <folder> --minify false`, about 5 minutes) and play a crime, the cell, and coming up at the lift: written, tested by nobody.
+2. In the city: save and load, Undo, an old save, coming back later, in and out ten times with memory measured.
+3. Going to the Liss' home by "Fly" or "walk in the city" still leads to the old ground. It must go through the station.
+4. A separate Windows app of this copy for the owner, with its own name and its own folder for saves.
+5. The foam on a flat beach is a broad white sheet (TRAPPIST-1 d). The red desert's globe, see above. The ground between 8 and 3 km up is blurred for a while without a graphics card.
+6. Take in the empty planets' kinds (`claude/project-thread-g08fmv`): it conflicts with this branch in `made/spread.js`.
+
+Traps: the city needs `start`, or it stops at once. In the harbour his ship is nearer than the lift, so step close to the lift before pressing E. Without a graphics card the city's own time runs up to ten times slower than the clock. Press "Go aboard" for the station, "Walk aboard" is his own ship.
+
 ## Not done, in the order it matters
 1. **The other kinds**, each to be looked at in the game. Only the three planets above are switched on (`TRIED` in `join/which.js`).
 2. **Seas of lava, acid and salt pools, ice one sees into:** not joined. Of `own`, only what blows over the ground is used.

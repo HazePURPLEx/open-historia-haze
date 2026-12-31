@@ -19,9 +19,9 @@ class OrBack extends Component {
   render() { return this.state.wrong ? null : this.props.children; }
 }
 export default function AtStation(props) {
-  const { station: id, said, onEnd } = props, [under] = useState(() => cityUnder(stationBy(getRuntimeValue("world"), id))), [down, setDown] = useState(false), [lit, setLit] = useState(null), light = useRef(null);
+  const { station: id, said, onEnd } = props, [under] = useState(() => cityUnder(stationBy(getRuntimeValue("world"), id))), [down, setDown] = useState(false), [was, setWas] = useState(false), [lit, setLit] = useState(null), light = useRef(null);
   const go = useCallback((to) => setLit((had) => had || { to }), []);
-  useEffect(() => { if (!lit) return undefined; const ray = beam({ canvas: light.current, made: breath, onDark: () => { said.clear?.(); setDown(lit.to); }, look: { calm: reduceMotionEnabled() } }); void ray.over.then(() => setLit(null)); return () => ray.stop(); }, [lit]);
-  return <>{down ? <OrBack onWrong={() => setDown(false)}><Suspense fallback={<div className="oh-space-aboard" />}><InCity station={id} under={under} said={said} onUp={() => go(false)} onEnd={onEnd} /></Suspense></OrBack> : <StationWalk {...props} below={under?.name || ""} onBeam={under ? () => go(true) : null} />}
+  useEffect(() => { if (!lit) return undefined; const ray = beam({ canvas: light.current, made: breath, onDark: () => { said.clear?.(); setDown(lit.to); if (lit.to) setWas(true); }, look: { calm: reduceMotionEnabled() } }); void ray.over.then(() => setLit(null)); return () => ray.stop(); }, [lit]);
+  return <>{down ? <OrBack onWrong={() => setDown(false)}><Suspense fallback={<div className="oh-space-aboard" />}><InCity station={id} under={under} said={said} onUp={() => go(false)} onEnd={onEnd} /></Suspense></OrBack> : <StationWalk {...props} below={under?.name || ""} byLift={was} onBeam={under ? () => go(true) : null} />}
     {lit && <canvas ref={light} width="960" height="540" className="oh-beam-light" aria-hidden="true" />}</>;
 }

@@ -61,15 +61,15 @@ function Panel({ what, keeper, line, onClose, children }) {
   </aside></section>;
 }
 
-/** `station`: its id; `said`, `go`: as everywhere on the map of space; `map`: its ways of flying; `bars(place)`: how green a world is; `onFly()`: out of the harbour in his ship; `onEnd()`: back to the map; `onBeam()`: down to the city under it, where there is one, and `below` its name (made/join/AtStation.jsx). */
-export default function StationWalk({ station: id, said, go, map, bars, onFly, onEnd, onBeam = null, below = "" }) {
+/** `station`: its id; `said`, `go`: as everywhere on the map of space; `map`: its ways of flying; `bars(place)`: how green a world is; `onFly()`: out of the harbour in his ship; `onEnd()`: back to the map; `onBeam()`: down to the city under it, where there is one, `below` its name, and `byLift` once he has come up from there (made/join/AtStation.jsx). */
+export default function StationWalk({ station: id, said, go, map, bars, onFly, onEnd, onBeam = null, below = "", byLift = false }) {
   const [stage, setStage] = useState("wait"), [near, setNear] = useState(null), [talk, setTalk] = useState(null), [open, setOpen] = useState(""), [free, setFree] = useState(false), [dark, setDark] = useState(false), [room, setRoom] = useState("");
   useDoing("on foot on a station"); useDoing(stage === "wait" ? "opening it" : "");
   const canvas = useRef(null), bubble = useRef(null), aboard = useRef(null), held = useRef({}), latest = useRef({}), asked = useRef(new Map());
   const world = useRuntimeState("world", (value) => value), date = useRuntimeState("game", (game) => String(game?.gameDate ?? "").slice(0, 10)) || "", player = useRuntimeState("game", (game) => String(game?.country ?? "")) || "", round = useRuntimeState("game", (game) => Number(game?.round) || 0), when = useMemo(() => ({ date, round }), [date, round]);
   const row = stationBy(world, id, date), name = row?.name || "", does = world ? doesAt(world, id, date) : [], streets = row ? streetsOf(row.size, does) : [[]], rooms = ["harbour", ...streets.map((_, n) => `street ${n}`)].filter((one) => one !== room), stays = himOn(world, date)?.at === id;
   const ready = stage === "walk" && !dark, mode = useSeat({ kind: "foot", can: !open && stage !== "wait", onEsc: () => (talk ? hush() : latest.current.onEnd()) }), plays = ready && mode === "in" && !open;
-  useEffect(() => { latest.current = { plays, near, talk, mode, onEnd, onFly, bars }; });
+  useEffect(() => { latest.current = { plays, near, talk, mode, onEnd, onFly, bars, byLift }; });
   // (He has gone home from his room, or on from his menus.)
   useEffect(() => { if (world && !stays) latest.current.onEnd(); }, [world, stays]);
   const rest = useCallback(() => { held.current = {}; }, []), lock = useCallback(() => { const box = canvas.current; if (!box?.requestPointerLock) { setFree(true); return; } Promise.resolve(box.requestPointerLock()).then(() => setFree(false)).catch(() => setFree(true)); }, []);
@@ -96,7 +96,7 @@ export default function StationWalk({ station: id, said, go, map, bars, onFly, o
       const ship = himOn(now.world, now.date)?.at === id && shipWithHim(now.world, now.date) ? flownShip(now.world) : null, craft = ship && (ship.kind === OWN_DESIGN ? craftOfDesign(designOf(now.world), now.world) : craftOf(ship.kind)), can = doesAt(now.world, id, now.date); await foundReady([ship?.kind]); if (gone) return;
       await tileThere(); if (gone) return; const beyond = await createBeyond({ place: made, mark }); await breath(); if (gone) { beyond.dispose(); return; }
       const it = aboard.current = createAboard({ canvas: canvas.current, size: its.size, look: its.look, does: can, craft, beyond, folk: (n, many) => (n < 0 ? folkAboard({ ...its, id: `${id}/dock` }, now.date, []) : folkAboard(its, now.date, it.streets[n], n, many)), board: boardRows(now.world, id, now.date), police: searchedOn(now.world, id, now.date), duty: onDutyAt(now.world, its, now.date), looks: (one) => (one.race ? lookOfRace(one.race, one, import.meta.env?.BASE_URL || "/") : newcomer(one.drawn, one.name, { age: one.age })), base: MAKER_BASE, calm });
-      size(); await it.ready; if (gone) return; await it.readied("harbour"); if (gone) return; it.into("harbour"); it.step(0); it.draw(); await Promise.race([it.filled, wait(6000)]).catch((error) => console.warn("[station] the people could not be fetched", error)); if (gone) return;
+      size(); await it.ready; if (gone) return; await it.readied("harbour"); if (gone) return; it.into("harbour", latest.current.byLift); it.step(0); it.draw(); await Promise.race([it.filled, wait(6000)]).catch((error) => console.warn("[station] the people could not be fetched", error)); if (gone) return;
       setRoom("harbour"); before = performance.now(); setStage("walk"); frame = requestAnimationFrame(turn);
     })().catch((error) => { console.warn("[station]", error); if (!gone) setStage("none"); });
     window.addEventListener("resize", size);
