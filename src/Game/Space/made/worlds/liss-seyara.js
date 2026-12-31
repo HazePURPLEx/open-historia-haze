@@ -3,6 +3,7 @@
 // the whole town round him. Metres, x east, z south, the sea at 0. Most is said round the middle of the lagoon: at_(r, a), a = 0 to the west, growing to the north.
 import { placeOf } from "../planet/liss.js";
 import { guardsOf } from "../planet/guard.js";
+import { ROOM_UP } from "../kitLissCottages.js";
 import { hash, mix } from "../noise.js";
 import { bedParts, createWaysOver } from "../isleWays.js";
 import { hoursOf } from "../lissHours.js";
@@ -21,11 +22,13 @@ const land = [
 const ground = { seed: SEED, base: -13, sea: { at: 0 }, land };
 
 // The houses: a long bow of them behind the walk, some higher up where the ridge begins. [shape, how far out, where round, turned]
-const ROW = [["shell1", 82, 0.36, 0.06], ["shell4", 80, 0.53, -0.05], ["shell2", 82, 0.70, 0], ["shell3", 80, 0.93, 0.05], ["shell5", 81, 1.10, 0], ["shell0", 78, 1.40, -0.06], ["shell4", 77, 1.58, 0.1], ["shell3", 75.5, 1.76, 0],
+const ROW = [["home-seyara", 82, 0.36, 0.06], ["shell4", 80, 0.53, -0.05], ["shell2", 82, 0.70, 0], ["shell3", 80, 0.93, 0.05], ["shell5", 81, 1.10, 0], ["shell0", 78, 1.40, -0.06], ["shell4", 77, 1.58, 0.1], ["shell3", 75.5, 1.76, 0],
   ["shell2", 82, -0.44, 0], ["shell5", 80, -0.62, 0.05], ["shell1", 82, -0.79, 0], ["shell0", 80, -0.96, -0.06], ["shell2", 80, -1.32, 0], ["shell4", 78.5, -1.50, 0.05], ["shell3", 76, -1.70, 0]], UPPER = [["shell0", 101, 0.50, 0.05], ["shell5", 102, 0.70, 0], ["shell1", 101, -0.56, 0], ["shell4", 101, -0.76, 0.06]];
 const HOUSES = [...ROW, ...UPPER].map(([shape, r, a, more]) => [shape, ...at_(r, a), facing(a, more), r, a]);
 for (const [shape, x, z, turn, r] of HOUSES) { const up = r > 95, [mx, mz] = shape === "shell2" ? [x + Math.cos(turn) * 3, z + Math.sin(turn) * 3] : [x, z]; land.push({ shape: "plate", at: [mx, mz], r: shape === "shell2" ? 8.5 : 6.6, y: up ? 6.2 : 1.55, edge: up ? 8 : 5 }); }
-for (const [n, [shape, x, z, turn]] of HOUSES.entries()) { put(shape, [x, z], turn, { y: Math.hypot(x, z) > 95 ? 6.2 : 1.55, size: 0.90 + 0.20 * hash(n, 4, SEED), tint: ["#ffffff", "#fff2e4", "#f2f6f2", "#fbeee6"][Math.floor(4 * hash(n, 6, SEED))] }); const s = Math.sin(turn), c = Math.cos(turn); glow(x + s * 5.4, 2.4, z - c * 5.4, "#ffb868", 3.0); if (shape === "shell2") glow(x + c * 6 + s * 4.6, 2.2, z + s * 6 - c * 4.6, "#ffb868", 2.4); }
+/** The one that stands open: its floor lies on a level place of its own, for one walks about in it (kitLissCottages.js). */
+export const OPEN = { at: HOUSES[0].slice(1, 3), turn: HOUSES[0][3], y: 1.55 }; land.push({ shape: "plate", at: OPEN.at, r: 5.4, y: OPEN.y - 0.04, edge: 2.6 }); treads.push({ at: OPEN.at, half: [4.4, 4.45], turn: OPEN.turn, y: OPEN.y + ROOM_UP }, /* (Under the ground: nothing tall grows so near that it would reach into the room.) */ { at: OPEN.at, r: 9.8, y: 0.62 });
+for (const [n, [shape, x, z, turn]] of HOUSES.entries()) { put(shape, [x, z], turn, { y: Math.hypot(x, z) > 95 ? 6.2 : 1.55, size: n ? 0.90 + 0.20 * hash(n, 4, SEED) : 1, tint: ["#ffffff", "#fff2e4", "#f2f6f2", "#fbeee6"][Math.floor(4 * hash(n, 6, SEED))] }); const s = Math.sin(turn), c = Math.cos(turn); glow(x + s * 5.4, 2.4, z - c * 5.4, "#ffb868", 3.0); if (shape === "shell2") glow(x + c * 6 + s * 4.6, 2.2, z + s * 6 - c * 4.6, "#ffb868", 2.4); }
 
 // The hall, before it the court with its quay in a bow, and the jetty out to where one lands.
 put("fishhall", HALL_AT, Math.PI / 2, { y: QUAY }); treads.push({ at: HALL_AT, r: 12.35, y: QUAY + 0.10 }); for (const [x, z, k] of [[-78, 0, 4], [-75, 8, 3], [-75, -8, 3], [-66, 0, 3.4]]) glow(x, 4, z, "#ffc27a", k);
@@ -68,7 +71,7 @@ for (const [x, z] of [[64, 13], [64, -13], [92, 16], [92, -16]]) { put("buoy", [
 for (let k = 0; k < 40; k += 1) { const h = (q) => hash(k, q, SEED), way = ups[k % 2], [x, , z, turn] = way.line[3 + Math.floor(h(1) * (way.line.length - 6))], s = h(2) < 0.5 ? -1 : 1, o = 2.1 + 1.5 * h(3), p = [x + Math.cos(turn) * s * o, z + Math.sin(turn) * s * o]; if (Math.hypot(p[0] - TOP[0], p[1] - TOP[1]) > 8 && Math.hypot(p[0] - HALL_AT[0], p[1] - HALL_AT[1]) > 16) put(`agave${k % 2}`, p, h(4) * 6, { size: 0.5 + 0.5 * h(5) }); }
 
 export default {
-  ...home, name: "Seyara", ...ground, kit: "seyara", dyes: { ...home.dyes, leaf: ["#30504e", "#93ab98"], grass: ["#3d6a5e", "#9fb89a"] }, towns: null, finds: [...finds, ...guardsOf("seyara")], treads,
+  ...home, insides: { folder: "space-age/made/inside/liss/", bright: 1.6, units: [], homes: [["seyara", ...OPEN.at, OPEN.turn, OPEN.y + ROOM_UP]] }, name: "Seyara", ...ground, kit: "seyara", dyes: { ...home.dyes, leaf: ["#30504e", "#93ab98"], grass: ["#3d6a5e", "#9fb89a"] }, towns: null, finds: [...finds, ...guardsOf("seyara")], treads,
   wildlife: SEYARA,
   ...hoursOf({ way: 282, moon: [40, 118] }), lights: { all: lights, over: [-130, -92, 60, 92] },
   start: { x: LANDING[0] - 1, z: 0, turn: -Math.PI / 2 },

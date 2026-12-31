@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import test from "node:test";
 import { homeParts } from "../../world/homesGl.js";
+import { KITS } from "../kit.js";
+import { createLand } from "../land.js";
 import { apart, PLACES, pointOf } from "./liss.js";
 import { built, fetchPlace, placesFrom } from "./list.js";
 import { PLACES_HEAD } from "./space.js";
@@ -25,4 +27,14 @@ test("one chooses from all the others, and only what is built can be picked", ()
 });
 test("everything there is to see at a place lies somewhere, and inside of it", async () => {
   for (const { key } of PLACES) { if (key === "capital" || !built(key)) continue; const { default: city } = await fetchPlace(key), [x0, x1, z0, z1] = city.box; for (const { id, at: [x, z] } of city.doings) assert.ok(x > x0 && x < x1 && z > z0 && z < z1, `${key}, ${id}: ${x}, ${z}`); }
+});
+
+test("a house that stands open has its room, its outside and a floor to walk in on", async () => {
+  let many = 0; for (const { key } of PLACES) {
+    if (key === "capital" || !built(key)) continue; const { default: { say } } = await fetchPlace(key); if (!say.insides) continue; const land = createLand(say), kit = KITS[say.kit]();
+    for (const [name, x, z, turn, y] of say.insides.homes) {
+      many += 1; for (const file of [`${name}.bin`, `${name}-light.webp`, `${name}-round.webp`]) assert.ok(fs.existsSync(new URL(`../../../../../public/${say.insides.folder}${file}`, import.meta.url)), file); assert.ok(kit[`home-${name}`], name);
+      const out = say.finds.find(({ shape }) => shape === `home-${name}`); assert.deepEqual([...out.at, Math.round(out.turn * 1e6)], [x, z, Math.round((turn * 180e6) / Math.PI)]); for (const [a, b] of [[0, 0], [2.2, 2.0], [-2.2, 2.0], [0, -3.4]]) assert.equal(land.tread(x + Math.cos(turn) * a - Math.sin(turn) * b, z + Math.sin(turn) * a + Math.cos(turn) * b, y), y);
+    }
+  } assert.equal(many, 2);
 });
