@@ -33,6 +33,7 @@ export default {
   doing: {
     seat: { clips: ["sits", "eases", "sitsOver", "sitsPane", "sitsTalk"], long: [50, 170] }, view: { clips: ["leans", "leans", "behind"], long: [30, 110] }, counter: { clips: ["points", "holds", "stand", "folds"], long: [20, 60] }, stall: { clips: ["works", "tends"], long: [90, 240] },
     tend: { clips: ["tends", "works"], long: [25, 80] }, screen: { clips: ["pane", "stand", "folds"], long: [15, 45] }, tram: { clips: ["waits", "pane", "folds", "behind", "stand"], long: [60, 90] }, cafe: { clips: ["sitsDrinks", "sitsTalk", "sitsDrinks", "sits", "eases"], long: [70, 220] }, bar: { clips: ["bars", "drinks", "bars"], long: [50, 160] }, dance: { clips: ["danceA", "danceB", "danceC"], long: [60, 200] }, queue: { clips: ["waits", "folds", "pane", "stand"], long: [20, 60] }, guard: { clips: ["behind", "stand"], long: [120, 400] },
+    ride: { clips: ["sits", "sitsPane", "sits", "sitsOver"], long: [30, 90] }, // (In a train; elbow to elbow, so nobody spreads out.)
     talk: { clips: ["listens"], long: [45, 150], alone: "waits" },
   },
   /** Robes to the floor: these don't crouch, the hem would go through the ground. */
