@@ -2,7 +2,7 @@
 // Whose home a world round another star is, what is said of it, and which of the looks it has (Game/Space/world/exotic.js HOME_LOOKS). The thirty young
 // peoples live where peoples.js puts them; each great power has a world here (the machines three of them), always the same one, whether or not that power is
 // in the game yet. A home is seen as one from the day he has met its people (others.js): before that it looks like any other world. No new colony can be founded on
-// one, met or not, by anybody: whatever founds a colony asks `noColony` first. One that stands there from before stays. Kept nowhere. Pure.
+// one, met or not, by anybody, nor on any other world in their space: whatever founds a colony asks theirSpace.js `noColony` first. One that stands there from before stays. Kept nowhere. Pure.
 import { ruleNumber } from "../../rules/numbers.js";
 import { placeName } from "../places.js";
 import { isBare, isFlat } from "./gone.js";
@@ -26,7 +26,8 @@ export const GREAT_HOMES = Object.freeze({
   "p:r280-6:1": home("ordin", "forge", "Black drums that turn, with fire between them."),
   "p:r224-4:4": home("ordin", "mind", "A whole planet turned into one mind."),
 });
-const CALLED = Object.freeze({ liss: "Liss", hurn: "Hurn", thrum: "Thrum", ouranth: "Ouranth", ordin: "Ordin", kessari: "Kessari", velune: "Velune", naiun: "Naiun", green: "green Liss" });
+/** What each is called without its "the". */
+export const CALLED = Object.freeze({ liss: "Liss", hurn: "Hurn", thrum: "Thrum", ouranth: "Ouranth", ordin: "Ordin", kessari: "Kessari", velune: "Velune", naiun: "Naiun", green: "green Liss" });
 // Of the young ones, by their number there.
 export const YOUNG_HOMES = Object.freeze([
   "Its hills are cut into steps, with water standing on them.", "Its ice is wound into one great shell.", "Blue ice, with long dark cracks side by side.", "Golden grass, and woods that grow in rings.", "Fields in strips, and one road right round the world.",
@@ -57,8 +58,6 @@ export const livedOn = (world, place, date) => {
   // (Of the young ones, as many as the rules say there are.)
   const young = peopleOn(place); if (!young) return null; const met = metOn(world, youngId(young), date); return met || young.n <= ruleNumber(world, "o-young-many") ? { name: met ? young.name : "" } : null;
 };
-/** Why no new colony can be founded on a world, or "" where one can. */
-export const noColony = (world, place, date) => { const lived = livedOn(world, place, date); return !lived ? "" : lived.name ? `${placeName(place)} is the home of the ${lived.name}: no colony can be founded there.` : `Somebody lives on ${placeName(place)} already: no colony can be founded there.`; };
 /** The great peoples whose home is in a region of the galaxy, as he knows it on a day: [{ place, star, world, name }]. */
 export const greatHomesIn = (world, n, date) => Object.keys(GREAT_HOMES).filter((place) => regionOfStar(starOf(place)) === Number(n)).flatMap((place) => { const lived = homeWorldOf(world, place, date); return lived ? [{ place, star: starOf(place), world: placeName(place), name: lived.name }] : []; });
 /** Those he knows of on a day, for the map: { world: its look }. */

@@ -18,7 +18,7 @@ import { withColony } from "./colony.js";
 import { aimOf, greatIn, nextFrom, regionsOf, withBegun, withFull, withSpeed } from "./galaxy.js";
 import { besideRegion, REGIONS } from "./galaxyShape.js";
 import { isGone } from "./gone.js";
-import { livedOn } from "./homes.js";
+import { closedTo, noColony } from "./theirSpace.js";
 import { postOf, withPost } from "./governed.js";
 import { knows } from "./knows.js";
 import { monthOfAge } from "./money.js";
@@ -38,7 +38,7 @@ export const WORKS = Object.freeze([
   { key: "lighthouse", name: "The Lighthouse", in: "region", step: 0, says: "A lamp as tall as a world, beside a star, with a beam that crosses seven regions of the galaxy.", brings: "No pirates ever again in its region, nor in any that touches it.", done: "No pirate comes near it, or near any region that touches it" },
   { key: "ring", name: "The Ring", in: "star", step: 0, says: "A band of land right round a star, a million times as wide as a city, with seas and weather on the inside.", brings: "The largest colony at its star has ten times the room. It makes ten times as much, and needs ten times as much.", done: "There is ten times the room there now" },
   { key: "well", name: "The Star Well", in: "star", step: 0, says: "A shaft of iron rings let down into a star, that draws up fuel and never runs dry.", brings: "Nobody needs to bring fuel any more to its region, nor to any that touches it: ships and worlds there have all they burn.", done: "Every ship and world near it has all the fuel it can burn" },
-  { key: "bridge", name: "The Long Bridge", in: "region", step: 1, says: "A chain of doors that never shut, one in each region that touches this one.", brings: "The day it opens, people of yours begin to fill every region that touches its own. There is no door to pay for.", done: "People are crossing into every region that touches its own" },
+  { key: "bridge", name: "The Long Bridge", in: "region", step: 1, says: "A chain of doors that never shut, one in each region that touches this one.", brings: "The day it opens, people of yours begin to fill every free region that touches its own. There is no door to pay for.", done: "People are crossing into every free region that touches its own" },
   { key: "cage", name: "The Cage of Light", in: "star", step: 1, says: "Ten thousand plates hung round a star, so that none of its light is lost.", brings: "No world is ever short of power again in its region, nor in any that touches it.", done: "No world near it will be short of power again" },
   { key: "library", name: "The Great Library", in: "star", step: 1, says: "A moon hollowed out for books, and a hundred thousand people who do nothing but read them.", brings: "Each New Year's Day its readers finish one thing you are researching.", done: "Each New Year's Day its readers will finish one thing you are researching" },
   { key: "yard", name: "The Mother Yard", in: "star", step: 2, says: "A shipyard as long as a planet is wide. It builds one ship at a time, and each is a city.", brings: "Every other New Year's Day a Worldship leaves it, and begins a new colony at a star where you have none.", done: "Every other New Year's Day a Worldship will leave it for a new star" },
@@ -111,13 +111,13 @@ export const readingOf = (world, day) => { const { wants = "", steps = 0 } = age
 const homeIs = (world, id, change) => withAge(world, ({ colonies }) => ({ colonies: colonies.map((one) => (one.id === id ? { ...one, ...change } : one)) }));
 const FINISHED = Object.freeze({
   ring: (world, { at }, day) => { const [home] = homesAt(world, at, day); return home ? { world: homeIs(world, home.id, { ring: DIALS.ring }), happened: [] } : null; },
-  bridge: (world, row, day) => withBegun(world, besideRegion(REGIONS[regionOfWork(row) - 1]).map(({ n }) => [n, "bridge"]), day),
+  bridge: (world, row, day) => withBegun(world, besideRegion(REGIONS[regionOfWork(row) - 1]).filter(({ n }) => !closedTo(world, day)[n]).map(({ n }) => [n, "bridge"]), day),
   cradle: (world, row) => ({ world: withFull(world, regionOfWork(row)), happened: [] }),
 });
 // The star nearest to the Mother Yard, in a region of his, where nobody of his lives; and the best world there.
 const nextStar = (world, row, day) => {
   const from = REGIONS[regionOfWork(row) - 1], his = new Set(coloniesOf(world, day).map(({ place }) => starOf(place))), near = held(world).map(({ n }) => REGIONS[n - 1]).sort((a, b) => Math.hypot(a.x - from.x, a.y - from.y) - Math.hypot(b.x - from.x, b.y - from.y) || a.n - b.n);
-  for (const { n } of near) { const star = starsIn(n).find(({ key }) => key !== NOVA_STAR.key && !his.has(key)), all = star ? worldsRound(star.key).filter((one) => !isGone(world, one.key) && !livedOn(world, one.key, day)) : [], best = all.find(({ kind }) => kind === "green") || all.find(({ kind }) => kind === "sea") || all.find(({ kind }) => kind !== "giant") || all[0]; if (best) return best; }
+  for (const { n } of near) { const star = starsIn(n).find(({ key }) => key !== NOVA_STAR.key && !his.has(key)), all = star ? worldsRound(star.key).filter((one) => !isGone(world, one.key) && !noColony(world, one.key, day)) : [], best = all.find(({ kind }) => kind === "green") || all.find(({ kind }) => kind === "sea") || all.find(({ kind }) => kind !== "giant") || all[0]; if (best) return best; }
   return null;
 };
 // (What a Worldship puts down is a town at once: homes and all it needs to live by.)
@@ -134,7 +134,7 @@ const YEARLY = Object.freeze({
     const next = withPost(homeIs(made.world, made.id, { plots: TOWN_OF.map((what, at) => ({ at, what, since: day, on: day })) }), best.key, (had) => (had.run ? {} : { run: "robots", since: day, mode: "auto" }), day), said = { on: day, what: "colony", id: made.id, place: best.key, says: `A Worldship from the Mother Yard brought ${people.toLocaleString("en-GB")} people to ${best.name}: it is a colony of yours now` };
     return { world: withAge(next, (age) => told(age, said)), happened: [said] };
   },
-  lanterns: (world, row, day) => { const { towards, regions } = ageOf(world); if (towards === "stop") return null; const to = nextFrom(REGIONS[regionOfWork(row) - 1], regions, aimOf(towards)); return to ? withBegun(world, [[to.n, "lantern"]], day) : null; },
+  lanterns: (world, row, day) => { const { towards, regions } = ageOf(world); if (towards === "stop") return null; const to = nextFrom(REGIONS[regionOfWork(row) - 1], { ...regions, ...closedTo(world, day) }, aimOf(towards)); return to ? withBegun(world, [[to.n, "lantern"]], day) : null; },
 });
 
 // --- Its days (parts.js) ----------------------------------------------------------------------------------------------------------------------------------------
