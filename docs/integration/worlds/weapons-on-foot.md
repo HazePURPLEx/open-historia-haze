@@ -45,6 +45,7 @@ Measured here without a graphics card, in the Liss' street at `graphics=high`, s
 
 ## Needed from other teams (nothing of theirs was changed)
 
+0. **City page, first of all** (`made/doings/CityWalk.jsx`): **in the city one can't shoot while aiming.** It listens to `pointerdown` and `pointerup`, and a browser sends those only for the first button that goes down and the last that comes up; with the right one held, the left one is never told. It was so before this branch. Mend: `mousedown` and `mouseup` in their place, with the same functions, as `walk/useFoot.js` has it.
 1. **Crowd** (`made/crowd/alarm.js`, `moves.js`): within 5 m the people of the city are whole models and jerk and bleed as everywhere. Farther off they only have the two falls of the crowd. Wanted: `down(one, push, how)` with three or four more baked falls, and a short movement for a hit that doesn't kill.
 2. **Crowd**: also within 5 m the fall itself is the crowd's own; only the jerk is laid over it.
 3. **Builder** (`made/look.js`): a lamp that is shot goes dark, its light on the ground stays, as that is painted into one picture for the whole city.
