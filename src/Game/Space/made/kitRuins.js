@@ -102,7 +102,7 @@ const mosaic = ({ r = 11.6, seed = 3 } = {}) => (fine) => {
   n.lathe([[-0.02, r + 0.02], [-0.02, 0.01]], 40, "#9a937c", OF.plain); return n.done();
 };
 
-const far = (...rows) => rows, HIGH = far(70, 260, 2600), LOW = far(45, 160, 700), FLOOR = far(60, 220, 1500), pierAt = (x, w = 1.35, tall = 0) => wall(x - w, -1.35, x + w, 1.35, { y: -5, ...(tall ? { high: tall + 5 } : {}) }), HALVES = [wall(-4.0, -1.35, -2.65, 1.35, { y: -5 }), wall(2.65, -1.35, 4.0, 1.35, { y: -5 })];
+const far = (...rows) => rows, HIGH = far(70, 260, 2600), LOW = far(45, 160, 700), FLOOR = far(60, 220, 1500), pierAt = (x, w = 1.35, tall = 0) => wall(x - w, -1.35, x + w, 1.35, { y: -5, high: tall || 9 }), HALVES = [wall(-4.0, -1.5, -2.5, 1.5, { y: -5, high: 9 }), wall(2.5, -1.5, 4.0, 1.5, { y: -5, high: 9 })];
 /** What the rings of the Drowned Council are laid with: how far in and out each goes, and how much of the round one piece takes. worlds/liss-drowned-council.js sets them. */
 export const ROUNDS = Object.freeze({ court: { r0: 11.8, r1: 15.6, parts: 10, rows: 3 }, step: { r0: 15.6, r1: 19.0, parts: 12, rows: 2 }, terrace: { r0: 19.0, r1: 25.6, parts: 16, rows: 4 }, middle: { r0: 44, r1: 51, parts: 32, rows: 5 }, outer: { r0: 78, r1: 84, parts: 44, rows: 4 }, /* (As good as straight.) */ causeway: { r0: 4000, r1: 4005, parts: Math.round((TURN * 4002.5) / 8), rows: 4 } });
 export const ruinShapes = () => ({
@@ -110,7 +110,7 @@ export const ruinShapes = () => ({
   arcade3: [bay({ seed: 4, left: upTo((x) => (x < -1.2 ? 11.8 : x < 0.6 ? 9.6 - x * 1.6 : 4.2 - x * 0.5), 4) }), HIGH, true, HALVES], arcade4: [bay({ seed: 5, left: upTo((x) => (x > 1.4 ? 11.8 : x > -0.4 ? 9.4 + x * 1.4 : 3.0 + x * 0.3), 5), green: 1.5 }), HIGH, true, HALVES],
   pier0: [pier({ seed: 6 }), HIGH, true, [pierAt(0)]], pier1: [pier({ seed: 7, tall: 3.1 }), HIGH, true, [pierAt(0, 1.35, 3.1)]], pier2: [pier({ seed: 8, tall: 9.2, green: 5 }), HIGH, true, [pierAt(0)]], pier3: [pier({ seed: 9, tall: 1.0, green: 2 }), LOW, true, [pierAt(0, 1.35, 1.0)]],
   pillar0: [column({ seed: 11 }), HIGH, true, 1.0], pillar1: [column({ seed: 12, drums: 3, head: false }), HIGH, true, 1.0], pillar2: [column({ seed: 13, drums: 1, head: false }), LOW, true, 1.0], pillar3: [column({ seed: 14, drums: 5 }), HIGH, true, 1.0],
-  fallen0: [fallen({ seed: 21 }), LOW, true, [along([-3.4, 0], [3.4, 0], 1.6, { high: 1.3 })]], fallen1: [fallen({ seed: 22, drums: 2, blocks: 9 }), LOW, true, [along([-1.7, 0], [1.7, 0], 1.6, { high: 1.3 })]], rubble0: [rubble(31), LOW, true, [[0, 0, 1.3]]], rubble1: [rubble(32, 22), LOW, true, [[0, 0, 1.5]]],
+  fallen0: [fallen({ seed: 21 }), LOW, true, [along([-3.4, 0], [3.4, 0], 1.6, { high: 1.3 })]], fallen1: [fallen({ seed: 22, drums: 2, blocks: 9 }), LOW, true, [along([-1.7, 0], [1.7, 0], 1.6, { high: 1.3 })]], rubble0: [rubble(31), LOW, true, [[0, 0, 2.3]]], rubble1: [rubble(32, 22), LOW, true, [[0, 0, 2.5]]],
   ...Object.fromEntries(Object.entries(ROUNDS).flatMap(([name, { r0, r1, parts, rows }], n) => [0, 1].map((k) => [`${name}${k}`, [paving({ r0, r1, part: TURN / parts, rows, seed: 41 + n * 2 + k, gone: name === "outer" ? 0.16 : 0.07, kerb: name === "court" || name === "step" ? 0.03 : name === "terrace" ? 0.06 : 0.26 }), FLOOR, false, 0]]))),
   ramp0: [ramp(71), LOW, true, 0], ramp1: [ramp(72), LOW, true, 0],
   seat0: [seat({ seed: 51 }), LOW, true, [wall(-1.6, -1.0, 1.6, 1.9)]], seat1: [seat({ seed: 52 }), LOW, true, [wall(-1.6, -1.0, 1.6, 1.9)]], seat2: [seat({ seed: 53, broken: true }), LOW, true, [wall(-1.6, -1.0, 1.6, 1.8, { high: 1.6 })]],
