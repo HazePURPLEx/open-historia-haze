@@ -5,11 +5,11 @@ import { rgb } from "../../noise.js";
 import { AMBER, CREAM, createClay, GLOW, GOLD, IS, less, mix, PEARL, SHADE, shadeIn, TURN } from "./clay.js";
 import { hoop } from "./kit.js";
 
-/** `long` from stern to bow, `wide` half its hull, `wing` how far its fans reach, `sweep` how far back, `ring` its drive's hoop, `hoops` how many gather its light. */
+/** `long` from stern to bow, `wide` half its hull, `wing` how far its fans reach, `sweep` how far back, `ring` its drive's hoop, `hoops` how many gather its light. `size`: how much of ten metres a length is, for the shapes were drawn before anybody had to fight them. */
 export const SHIPS_OF_WAR = Object.freeze({
-  lance: { long: 62, wide: 5.6, wing: 21, sweep: 20, ring: 8.2, hoops: 4 },
-  warden: { long: 33, wide: 4.2, wing: 17, sweep: 13, ring: 5.2, hoops: 3 },
-  wing: { long: 11, wide: 1.5, wing: 6.4, sweep: 5.5, ring: 0, hoops: 1 },
+  lance: { long: 62, wide: 5.6, wing: 21, sweep: 20, ring: 8.2, hoops: 4, size: 0.65 },
+  warden: { long: 33, wide: 4.2, wing: 17, sweep: 13, ring: 5.2, hoops: 3, size: 0.7 },
+  wing: { long: 11, wide: 1.5, wing: 6.4, sweep: 5.5, ring: 0, hoops: 1, size: 0.4 },
 });
 const tint = (hex, k) => rgb(hex).map((v) => v * k);
 export const warship = (kind, fine) => {

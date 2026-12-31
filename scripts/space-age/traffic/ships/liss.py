@@ -2,8 +2,9 @@
 import json, os, sys, numpy as np; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pack import save
 src, out = sys.argv[1:3]
+# (20 and up: what only the ring and its ships of war are made of, made/planet/ring/clay.js: hull, windows, crystal and the rosy inside of a shell.)
 # How rough, how much of a metal, how much light of its own, and how light its colour: by the kinds of made/net.js.
-MADE = {0: (.5, .1, 0, 1), 1: (.10, .35, .05, .8), 2: (.14, 0, .10, 1.7), 3: (.8, 0, 0, .8), 4: (.30, .04, 0, .92), 7: (.4, .1, 0, 1), 11: (.4, 0, .9, 1.25), 15: (.26, .50, .02, 1.5), 16: (.12, 0, .1, 1)}
+MADE = {0: (.5, .1, 0, 1), 1: (.10, .35, .05, .8), 2: (.14, 0, .10, 1.7), 3: (.8, 0, 0, .8), 4: (.30, .04, 0, .92), 7: (.4, .1, 0, 1), 11: (.4, 0, .9, 1.25), 15: (.26, .50, .02, 1.5), 16: (.12, 0, .1, 1), 20: (.30, .04, 0, .92), 21: (.22, .1, .42, 1), 24: (.08, 0, .75, 1.3), 25: (.34, .04, 0, 1)}
 for name in sorted(os.listdir(src)):
     if not name.endswith(".json"): continue
     told = json.load(open(f"{src}/{name}")); METRES = 6.4 / told["larger"]; key, parts = told["key"], {}

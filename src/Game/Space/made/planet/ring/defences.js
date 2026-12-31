@@ -15,7 +15,7 @@ const SHUT = Object.freeze([0.3, 0, 0, 0]), GLOW = [0.16, 0.86, 0.84], WARM = [1
 export const facing = (ahead, up) => { const z = neg(unit(ahead)), x = unit(cross(up, z)); return { x, y: cross(z, x), z }; };
 /** Shapes of what is here, each in the finenesses of many.js, for ring.js shapes(). */
 export const SHAPES = Object.freeze({ petal, lens, post, lance: (fine) => warship("lance", fine), warden: (fine) => warship("warden", fine), wing: (fine) => warship("wing", fine) });
-const WAR = METRE * 10, WIDE = { petal: 14, lens: 14, post: 60 * UNIT, ...Object.fromEntries(Object.entries(SHIPS_OF_WAR).map(([key, { long }]) => [key, long * WAR * 0.8])) };
+const WAR = METRE * 10, WIDE = { petal: 14, lens: 14, post: 60 * UNIT, ...Object.fromEntries(Object.entries(SHIPS_OF_WAR).map(([key, { long, size }]) => [key, long * WAR * size * 0.8])) };
 // How a fleet lies: a flagship, four wardens to its sides and behind, small ones round them. [look, right, up, back], in mil.
 const ORDER = Object.freeze([["lance", 0, 0, 0], ["warden", 62, 5, 48], ["warden", -62, -4, 54], ["warden", 34, -22, 112], ["warden", -38, 20, 118], ...Array.from({ length: 10 }, (_, n) => ["wing", (n % 2 ? 1 : -1) * (24 + 17 * Math.floor(n / 2)), 14 * Math.sin(n * 2.1), -46 + 26 * Math.floor(n / 2)])]);
 
@@ -52,7 +52,7 @@ export const createDefences = (paint, shapes) => {
       });
       for (const [from, to] of does.fire || []) if (Array.isArray(from)) { glare.one(from, to, 6, GLOW, 1, 1); glare.one(from, null, 14, GLOW, 0.9, 2); glare.one(to, null, 34, WARM, 0.9, 2); }
       for (const { at, rows } of posts) { many.post.put(rows, light, far(at)); glare.one(at, null, 15, GLOW, 0.34 + 0.08 * Math.sin(seconds * 0.8 + at[0])); }
-      const put = (look, at, frame, burn = 1) => { many[look].put(rowsOf(frame, at, WAR), light, far(at, 40)); const { long } = SHIPS_OF_WAR[look], stern = add(at, frame.z, long * 0.42 * WAR); glare.one(stern, null, long * WAR * 0.26 * burn, GLOW, 0.75 * burn); };
+      const put = (look, at, frame, burn = 1) => { const { long, size } = SHIPS_OF_WAR[look], W = WAR * size, stern = add(at, frame.z, long * 0.42 * W); many[look].put(rowsOf(frame, at, W), light, far(at, 40)); glare.one(stern, null, long * W * 0.26 * burn, GLOW, 0.75 * burn); };
       FLEETS.forEach((_, f) => { for (const one of ORDER) { const it = shipAt(f, one, seconds); put(it.look, it.at, it.frame); } }); for (const { look, at, ahead, up } of does.ships || []) put(look, at, facing(ahead, up), 1.5);
       // (The gates at rest: every 48 seconds one of the seven opens and three small ships of the watch come out of its light, and go along the ring to the next gate, where they are gone again.)
       const EVERY = 48, now = Math.floor(seconds / EVERY), t = seconds - now * EVERY, own = Math.floor(hash(now, 3, 11) * gates.length) % gates.length;

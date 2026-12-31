@@ -24,6 +24,6 @@ test("one that misses burns nowhere, and one used again begins at its own gun", 
 });
 test("only those of a side that fires light, never his own; and there is a look for every gun that shoots", () => {
   const { rays, state, many, draw } = stand(); state.shots.push(shot({ side: 0 }), shot({ his: true })); draw(); assert.equal(many(), 0);
-  const kinds = [...new Set(Object.values(KINDS).flatMap(({ guns }) => guns.map(({ kind }) => kind)))].filter((kind) => kind !== "lance"); for (const kind of kinds) { state.shots = [shot({ kind })]; draw(); assert.ok(many() >= 1, kind); } rays.dispose();
+  const kinds = [...new Set(Object.values(KINDS).flatMap(({ guns }) => guns.map(({ kind }) => kind)))].filter((kind) => !["lance", /* (a cannon of a whole world: made/planet/ring/defences.js) */ "ray"].includes(kind)); for (const kind of kinds) { state.shots = [shot({ kind })]; draw(); assert.ok(many() >= 1, kind); } rays.dispose();
 });
 test("the Liss fire light, and nobody else does", () => { assert.equal(beamOf("other:liss").length, 3); for (const who of ["you", "country:France", "other:green", "other:pirates", "other:nobody", "", undefined]) assert.equal(beamOf(who), null); });
