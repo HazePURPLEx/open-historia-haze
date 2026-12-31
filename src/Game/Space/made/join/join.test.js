@@ -118,3 +118,9 @@ test("what lies about on the ground of the game finds its rows beside it, and is
   }
 });
 test("dusk, day and night follow each other, and the low sun of the morning is a dusk as well", () => { assert.deepEqual([3, 6.3, 12, 17.5, 19, 21.5].map(lightAt), ["night", "dusk", "day", "day", "dusk", "night"]); });
+
+test("whoever has no clothes of a made city's own looks as their people do, also where that is only known after a while", async () => {
+  const { looksBy } = await import("./peopleIn.js"), plain = (kind) => `as every ${kind}`;
+  assert.equal(await looksBy(async (row) => (row.kind === "liss" ? "in armour" : null), "/", plain)({ kind: "liss" }), "in armour");
+  assert.equal(await looksBy(async (row) => (row.kind === "liss" ? "in armour" : null), "/", plain)({ kind: "found" }), "as every found"); assert.equal(await looksBy(null, "/", plain)({ kind: "found" }), "as every found");
+});
