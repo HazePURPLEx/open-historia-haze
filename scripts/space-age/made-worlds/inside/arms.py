@@ -61,15 +61,15 @@ def tool(k, n, h=.17):
 def shell_room(k):
     n, m = 8, 8; w, d = 2 * X / n, (ZB - 1.86) / m
     for i in range(n):
-        for j in range(m): a, b = i % 2, j % 2; k.flat((-X + i * w, 0, 1.86 + j * d), (-X + (i + 1) * w, 0, 1.86 + j * d), (-X + i * w, 0, 1.86 + (j + 1) * d), "art", "#2c4c5a", out=(0, 1, 0), small=False, uv=lambda u, v, a=a, b=b: place("marble", .004)(1 - u if a else u, 1 - v if b else v))
+        for j in range(m): a, b = i % 2, j % 2; k.flat((-X + i * w, 0, 1.86 + j * d), (-X + (i + 1) * w, 0, 1.86 + j * d), (-X + i * w, 0, 1.86 + (j + 1) * d), "polish", "#35586a", out=(0, 1, 0), small=False, uv=lambda u, v, a=a, b=b: place("marble", .004)(1 - u if a else u, 1 - v if b else v))
     for i in range(1, n): k.box((-X + i * w - .010, -.004, 1.86), (-X + i * w + .010, .003, ZB), "gold", GOLD, r=.002, small=False)
     for j in range(1, m): k.box((-X, -.004, 1.86 + j * d - .010), (X, .003, 1.86 + j * d + .010), "gold", GOLD, r=.002, small=False)
     k.flat((-9.98, -.004, 1.25), (9.98, -.004, 1.25), (-9.98, -.004, 1.87), "stone", STONE, out=(0, 1, 0), nu=8, small=False); k.flat((-3.2, .004, -.25), (3.2, .004, -.25), (-3.2, .004, 1.87), "art", "#c9d6d6", out=(0, 1, 0), small=False, uv=place("marble", .004)); k.box((-3.2, -.004, 1.84), (3.2, .010, 1.88), "gold", GOLD, r=.003, small=False)
     # In its middle a great round of inlaid stone, shells all the way about, gold and a line of light round it.
     with k.at((0, 0, 8.0)):
         many = 12; polar = lambda u, r: (np.cos(u) * r, .008 + 0 * u, np.sin(u) * r)
-        for q in range(many): k.sheet(lambda u, v, q=q: polar((q + u) * TURN / many, 1.36 + 1.30 * v), 10, 3, "art", "#ffffff", out=(0, 1, 0), small=False, uv=lambda u, v, q=q: place("floor", .0006)(1 - u if q % 2 else u, v))
-        k.sheet(lambda u, v: polar(u * TURN, 1.30 * v), 48, 3, "art", "#e8f0ee", out=(0, 1, 0), small=False, uv=lambda u, v: place("marble", .004)(.5 + .45 * np.cos(u * TURN) * v, .5 + .45 * np.sin(u * TURN) * v))
+        for q in range(many): k.sheet(lambda u, v, q=q: polar((q + u) * TURN / many, 1.36 + 1.30 * v), 10, 3, "polish", "#ffffff", out=(0, 1, 0), small=False, uv=lambda u, v, q=q: place("floor", .0006)(1 - u if q % 2 else u, v))
+        k.sheet(lambda u, v: polar(u * TURN, 1.30 * v), 48, 3, "polish", "#e8f0ee", out=(0, 1, 0), small=False, uv=lambda u, v: place("marble", .004)(.5 + .45 * np.cos(u * TURN) * v, .5 + .45 * np.sin(u * TURN) * v))
         for r, w_ in ((1.33, .045), (2.69, .045), (4.7, .03)): k.lathe([[0, r + w_], [.013, r + w_ * .8], [.013, r - w_ * .8], [0, r - w_]], "gold", GOLD, 96, small=False)
         k.lathe([[.006, 2.80], [.012, 2.79], [.012, 2.77], [.006, 2.76]], "line", lin(LIT, 4.0), 96); P.ring(k, .34, LIT)
     # Along both sides: a base of drawers, tall arches in deep blue, a ledge that hides light, ribs of white between.
@@ -266,4 +266,4 @@ def arms(k):
 
 
 at_ = lambda x, y, z: (x, y, z - MID)
-HALLS = dict(arms=dict(make=arms, sheet=2048, box=dict(lo=[-X, 0, 1.9 - MID], hi=[X, 6.0, ZB - MID], mid=[0, 1.75, 8.2 - MID], near=[120, 130]), lamps=[dict(at=at_(0, 4.3, 8.0), power=210, colour='#fff4e6', size=.6), dict(at=at_(0, 4.6, 3.6), power=80, colour='#fff4e6', size=.4), dict(at=at_(0, 3.9, 13.2), power=110, colour='#fff4e6', size=.4), dict(at=at_(-2.4, 1.6, 17.7), power=16, colour="#ffc68a"), dict(at=at_(2.4, 1.6, 17.7), power=16, colour="#ffc68a"), dict(at=at_(-5.6, 3.6, 15.8), power=32, colour='#fff4e6'), dict(at=at_(5.6, 3.6, 15.8), power=32, colour='#fff4e6')]))
+HALLS = dict(arms=dict(make=arms, sheet=2048, box=dict(lo=[-X, 0, 1.9 - MID], hi=[X, 6.0, ZB - MID], mid=[0, 1.75, 8.2 - MID], near=[120, 130], inlaid=[0, 8.0 - MID, 2.66]), lamps=[dict(at=at_(0, 4.3, 8.0), power=210, colour='#fff4e6', size=.6), dict(at=at_(0, 4.6, 3.6), power=80, colour='#fff4e6', size=.4), dict(at=at_(0, 3.9, 13.2), power=110, colour='#fff4e6', size=.4), dict(at=at_(-2.4, 1.6, 17.7), power=16, colour="#ffc68a"), dict(at=at_(2.4, 1.6, 17.7), power=16, colour="#ffc68a"), dict(at=at_(-5.6, 3.6, 15.8), power=32, colour='#fff4e6'), dict(at=at_(5.6, 3.6, 15.8), power=32, colour='#fff4e6')]))
