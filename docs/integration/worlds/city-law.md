@@ -18,7 +18,7 @@ State: trial, on the walkable page of the Liss' city by night. Not in the game: 
 - `H`: he puts up his hands. Nobody shoots, a guard takes him, and it costs half.
 - Their weapons stun. With no health left he is caught, not dead.
 - What he can't pay becomes a price on his head.
-- High people have a personal shield (3,000 harm, mends after 3 seconds, one shot takes at most 150 of it). A beam takes them to safety after 30 seconds. If one dies, the next one has the place the same day (`highOnes.js`).
+- High people have a personal shield (3,000 harm, mends 800 a second after 1.5 seconds without a hit, one hit takes at most 150 of it). Attacked, they walk into a safe house near by (1.5 m a second); two of their four guards stay between him and them, the others close in. If they reach no house, a beam takes them after 30 seconds. If one dies, the next one has the place the same day (`highOnes.js`).
 
 Every number is on the Rules & AI page ("Crimes in the cities of other peoples") and can be changed there, also so that something never happens.
 
@@ -35,7 +35,7 @@ Every number is on the Rules & AI page ("Crimes in the cities of other peoples")
 
 ## Another people's city
 
-`law` in its `city.js`: `{ people, free: [x, z, turn], high: [{ id, name, x, z, turn, tall, row }], dress: { shell, hull, metal, light } }` (`dress`: how their drones look), and its high people in `highOnes.js` `HIGH`. Whom nobody has named a follower for gets one only with the owner's yes.
+`law` in its `city.js`: `{ people, free: [x, z, turn], high: [{ id, name, x, z, turn, tall, houses: [[x, z]], row }], dress: { shell, hull, metal, light } }` (`dress`: how their drones look), and its high people in `highOnes.js` `HIGH`. Whom nobody has named a follower for gets one only with the owner's yes.
 
 ## Traps
 
@@ -46,3 +46,32 @@ Every number is on the Rules & AI page ("Crimes in the cities of other peoples")
 ## Not tested
 
 A real graphics card, a phone, Windows' shader compiler, sound by ear.
+
+## NEXT, for whoever goes on
+
+State: the law works in the Liss' city and is handed to the page's thread (`claude/project-thread-qezx2r`). Begin nothing in the game itself: trial, no pull request.
+
+Open:
+
+1. How hard it is to kill a high person was measured only in fast-forward, with the rifle, guards first and then her: a man who hits 9 times in 10 kills her in 20 of 200 plays, 8 in 10 in 2 of 200, 65 in 100 never, and he is always caught. One who never misses doesn't manage it either (0 of 200): the simulated man always does the same thing, and with quicker kills the best guards are there sooner. A person at the keys will find other ways. Nobody has tried it by hand.
+2. The next First Light is called Ondrielle for now (`highOnes.js`, `HIGH.liss`); the owner may still change it.
+3. A real graphics card, sound by ear, a phone.
+4. With the update for all worlds: the update notice, and a wanted person's city as part of the game (today only the trial page opens it).
+
+Another people's law and guards, in this order:
+
+1. Their city stands on `made/doings/` with places and a crowd (`city-life.md`, `crowd.md`). The crowd's description names who their guards are (`guard` in `crowd/peoples/<people>.js`) and what they carry; without that nobody comes.
+2. `law` in their `city.js`, as above. Put a high person where guards can walk to, 20 to 40 m from two doors, and name those doors in `houses` (`crowd.place.by.door` lists all doors, `bx`, `bz`).
+3. `dress` for their drones' colours. Another shape is another function in `law/look.js`.
+4. Their high people in `highOnes.js` `HIGH`, with who follows whom. Ask the owner first where no follower is named.
+5. The numbers on the Rules & AI page are shared by all peoples. Numbers of their own are a new rule: ask first.
+6. Play it: `crime.mjs` and `hold.mjs` in `scripts/space-age/city-life/` with the coordinates changed, then look at every picture.
+
+## After the owner's first recording (2026-12-31)
+
+- For each person killed there, guards and high people as well, the sentence is 25 years (`city-sentence`). The owner's rule: 20 to 30 years each, and the only way out is to escape. Giving up doesn't shorten it. `withCrime` gives `years` (said on the last page) and `days` (that really go by). Until an escape exists only `days` pass, and the page says so. Don't let the years pass in anybody's save before that.
+- Caught, two guards walk right up to him with raised weapons; only then the last page opens (`watch.taken`, at most 8 seconds). The page stops the city, so whatever shall be seen has to happen before "over". Those nobody saw die are counted once they have him.
+- Whoever can't crouch (`upright`) runs. Whoever stands in the open while shots fall tries to run again every few seconds; else hands up or wary. Whoever comes along later hears of it too. When he comes nearer than the shots they fled from, they flee from him.
+- Whole models near him cost about 0.38 million triangles each. The dead are light doubles, only one of them right at his feet is whole (`near.js`, `LIES`).
+- A place where he is let go or has to stand must not lie in a bed of plants: `doings.test.js` checks it.
+- Shots and eyes go by what is drawn (`made/shots.js`, `made.shots().first(from, to)`): `stops.js` is for feet, most of its walls are only 1.2 m high for whoever asks with a height, and points 1 m apart step over thin ones. Never ask `solid().clear` about a shot. Leaves, water and light stop nothing, glass does. Trains and ships that go by don't stop a shot. About 0.07 ms each without a graphics card.

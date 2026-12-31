@@ -1,4 +1,4 @@
-/*! Open Historia — what is sold in the cities of other peoples: their weapons, their food and drink, and what one hears over it © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+/*! Open Historia — what is sold in the cities of other peoples: their weapons, their food and drink, their clothes, and what one hears over it © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Paid in credits (credits.js), in thousandths of one as everything beyond the Earth. A weapon does what its kind does anywhere (carriedArms.js) and costs what the armoury of a colony
 // asks for that kind (shop.js); what is theirs is only how it looks and what they call it, and only they sell it. It is a thing of his from then on, like any other.
 // A drink counts as a drink, as at any bar. Whatever he eats or drinks, he hears one thing that is true that day. Nothing is told to the AI. Pure.
@@ -34,21 +34,48 @@ export const MENUS = Object.freeze({
     dish("first-water", "Water of the first sea", 0, "Guests drink first, and guests don't pay."),
     dish("moon-foam", "Moon foam", 100, "Cold, white and stronger than it looks.", { drink: true }),
     dish("gold-tide", "Gold tide", 100, "Warm, with salt on the rim. It glows a little.", { drink: true }),
+    dish("urchin-fruit", "Urchin fruit", 100, "The spines are soft. Peel it with your thumb."),
+    dish("star-fruit", "Star fruit", 100, "Sour at the tips, sweet in the middle."),
+    dish("drop-fruit", "Drop fruit", 100, "Full of juice. Bend forward when you bite."),
+    dish("morning-bread", "Morning bread", 100, "Wound by hand, and still warm."),
+    dish("sea-preserve", "Sea preserve", 100, "Fruit or weed of the gardens, sweet, sharp or hot. The colour tells you which."),
+    dish("tide-cake", "Tide cake", 200, "It hovers so that nothing presses it."),
+    dish("morning-fish", "Fish of the morning", 200, "Cut thin for you and eaten raw, straight off the ice."),
+    dish("ice-crab", "Crab off the ice", 300, "Cracked for you, and eaten with the fingers."),
+    dish("amber-roe", "Amber roe", 200, "Small, bright and salty. One spoon of it is enough."),
+    dish("grape-wine", "Sea-grape wine", 200, "Pressed from sea grapes and kept under water for a year.", { drink: true }),
   ]),
 });
 export const menuOf = (who, ids = null) => (MENUS[who] || []).filter((one) => !ids || ids.includes(one.id));
 
-/** What something of theirs costs him on that day: more while they remember what he did there (crimes.js). */
+const cloth = (name, price, slot, piece, says, more = {}) => Object.freeze({ name, price, slot, piece, says, category: "Wardrobe", ...more });
+/** What each people makes to wear, and in which colours: [its name, the one nearest to it in his picture (figureClothes.js)]. */
+const CLOTHES = Object.freeze({
+  liss: { cuts: { gown: cloth("tide gown", 600, "coat", "robe", "Falls like water and never creases."), coat: cloth("harbour coat", 500, "coat", "coat", "Keeps out the spray and the wind, and weighs nothing."), tunic: cloth("tunic", 200, "top", "shirt", "What most of them wear on most days."), shoes: cloth("soft shoes", 200, "shoes", "smart", "Soles of gold, and not a sound on stone."), bag: cloth("shell bag", 200, "right-hand", "", "Closes like a shell and stays dry inside.", { category: "Gear", holds: true }), hat: cloth("sun hat", 100, "head", "fedora", "For the hours when nobody else goes out."), shawl: cloth("silk shawl", 100, "neck", "loose", "Sea silk, folded. It is warmer than it looks.") },
+    hues: { pearl: ["Pearl", "white"], sea: ["Sea-green", "teal"], deep: ["Deep blue", "navy"], foam: ["Foam-green", "sage"], gold: ["Golden", "mustard"], coral: ["Coral", "rust"], mist: ["Mist-grey", "grey"], blue: ["Dusk blue", "denim"], straw: ["Straw", "oat"] } },
+});
+/** One thing to wear of theirs, by its cut and colour ("coat-gold"): { id, cut, hue, name, says, price, … }, or null. */
+export const clothOf = (who, id) => { const { cuts, hues } = CLOTHES[who] || {}, [cut, hue] = String(id).split("-"), one = cuts?.[cut], tint = hues?.[hue]; return one && tint ? { ...one, id, cut, hue, tint: tint[0], cloth: one.name, name: `${tint[0]} ${one.name}`, looks: { ...(one.piece ? { piece: one.piece } : {}), colour: tint[1] } } : null; };
+
+/** What something of theirs costs him on that day: more for a while after a crime of his there (crimes.js). */
 export const priceHere = (world, who, row, date) => dearFor(world, who, row.price, date);
-const has = (world, name, holder) => normalizeCharacter(world?.character).possessions.find((one) => one.name === name && one.category === "Weapons" && (one.heldBy || "") === holder && !one.secret);
+const has = (world, name, holder, category = "Weapons") => normalizeCharacter(world?.character).possessions.find((one) => one.name === name && one.category === category && (one.heldBy || "") === holder && !one.secret);
 /** Whether he owns one of these already: how many. */
 export const ownsArm = (world, player, row) => has(world, row.name, purseOf(world, player).name)?.quantity || 0;
+/** How many of these to wear he owns already. */
+export const ownsCloth = (world, player, row) => has(world, row.name, purseOf(world, player).name, row.category)?.quantity || 0;
+/** What he buys is his: paid for in credits, and among his things. */
+const bought = (world, player, { who, row, goods }, date) => {
+  const { name: holder } = purseOf(world, player); if (!has(world, row.name, holder, goods.category) && normalizeCharacter(world?.character).possessions.length >= mostOf("m-possessions")) return { world, problem: "You own as much as the game can keep. Let something go first." };
+  const paid = payCredits(world, player, priceHere(world, who, row, date), row.name, date); if (paid.problem) return { world, problem: paid.problem };
+  return { world: withGoods(paid.world, { name: row.name, price: row.price, ...goods }, 1, { holder, date }) };
+};
+/** Something of theirs to wear, his from now on: { world } or { world, problem }. */
+export const withCityCloth = (world, player, { who, id }, { date }) => { const row = clothOf(who, id); return row ? bought(world, player, { who, row, goods: { category: row.category, slot: row.slot, looks: row.looks, ...(row.holds ? { holds: true } : {}) } }, date) : { world, problem: "It isn't sold here." }; };
 /** One of their weapons, his from now on: { world } or { world, problem }. */
 export const withCityArm = (world, player, { who, id }, { date }) => {
   const row = armsSoldBy(who).find((one) => one.id === id); if (!row) return { world, problem: "It isn't sold here." };
-  const { name: holder } = purseOf(world, player); if (!has(world, row.name, holder) && normalizeCharacter(world?.character).possessions.length >= mostOf("m-possessions")) return { world, problem: "You own as much as the game can keep. Let something go first." };
-  const paid = payCredits(world, player, priceHere(world, who, row, date), row.name, date); if (paid.problem) return { world, problem: paid.problem };
-  return { world: withGoods(paid.world, { name: row.name, category: "Weapons", price: row.price, slot: "right-hand", arm: row.kind, armLook: row.look }, 1, { holder, date }) };
+  return bought(world, player, { who, row, goods: { category: "Weapons", slot: "right-hand", arm: row.kind, armLook: row.look } }, date);
 };
 /** Something eaten or drunk at a table of theirs. { world } or { world, problem }. */
 export const withMeal = (world, player, { who, id }, { date }) => {

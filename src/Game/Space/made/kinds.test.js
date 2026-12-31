@@ -2,20 +2,24 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { STARS, worldsRound } from "../../../runtime/space/age/stars.js";
-import { placeAt } from "../../../runtime/space/places.js";
-import { typeOf } from "../world/worldTypes.js";
 import { shapesOf } from "./kit.js";
 import { KINDS } from "./kinds/index.js";
 import { createLand, SHAPES } from "./land.js";
-import { madeOf } from "./ofPlace.js";
+import { knownOf, madeOf } from "./ofPlace.js";
 import { ROW, wildIn } from "./spread.js";
 import { tileOf } from "./tile.js";
 
 const HEX = /^#[0-9a-f]{6}$/, NETS = { low: 32, mid: 64, tall: 128 };
 // (Three planets of each, beginning with the nearest. The green kinds and two of the seas have none near the Sun, so a few farther stars follow.)
-const planets = {}; for (const star of [...STARS.map((one) => one.key), ...Array.from({ length: 110 }, (_, n) => `r${150 + Math.floor(n / 10)}-${1 + (n % 10)}`)]) for (const one of worldsRound(star) || []) { const say = one.kind === "giant" ? null : madeOf(one.key); if (say) (planets[typeOf(placeAt(one.key)).name] ||= []).push([one.key, say]); }
+const planets = {}; for (const star of [...STARS.map((one) => one.key), ...Array.from({ length: 110 }, (_, n) => `r${150 + Math.floor(n / 10)}-${1 + (n % 10)}`)]) for (const one of worldsRound(star) || []) { const say = madeOf(one.key); if (say) (planets[knownOf(one.key).kind] ||= []).push([one.key, say]); }
+
+for (const place of ["moon", "mercury", "venus", "mars", "ceres", "jupiter", "saturn", "uranus", "neptune", "pluto"]) (planets[knownOf(place).kind] ||= []).push([place, madeOf(place)]);
 
 test("every kind has a planet to show it", () => { for (const kind of Object.keys(KINDS)) assert.ok(planets[kind]?.length, kind); });
+test("he sees the giant from its moon where he arrives, and no hill before it", () => {
+  const moons = STARS.flatMap(({ key }) => worldsRound(key)).filter((one) => one.kind === "giant").map((one) => [one.key, madeOf(one.key)]).filter(([, say]) => say); assert.ok(moons.length > 25);
+  for (const [place, say] of moons) { const { x, z, turn } = say.start, land = createLand(say), giant = say.sky.heavens.bodies[0], off = Math.abs(((((turn * 180) / Math.PI - giant.from[1]) % 360) + 540) % 360 - 180), y = land.height(x, z) + 1.7, way = (giant.from[1] * Math.PI) / 180; assert.ok(off < 50, `${place}: ${off}`); let high = -90; for (let d = 6; d < 1600; d *= 1.15) high = Math.max(high, (Math.atan((land.height(x + Math.sin(way) * d, z - Math.cos(way) * d) - y) / d) * 180) / Math.PI); assert.ok(high < giant.from[0] + 2, `${place}: a hill of ${high.toFixed(0)} degrees before it`); }
+});
 for (const [kind, all] of Object.entries(planets)) {
   test(`${kind}: each planet names only what there is, and is the same every time`, () => {
     for (const [place, say] of all.slice(0, 3)) {

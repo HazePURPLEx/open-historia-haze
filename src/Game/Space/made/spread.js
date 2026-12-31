@@ -10,7 +10,9 @@ const WHITE = [1, 1, 1], tints = new Map(), tintOf = (hex) => { if (!tints.has(h
 
 /** What grows or lies in one square of `size` metres. `rows`: the description's `grows`, those of this net of squares. `Numbers`: Float64Array where the land goes on for so many metres that a place on it would be rounded. */
 export const wildIn = (land, rows, ci, cj, size, Numbers) => {
-  const { out, put } = lists(), base = land.sea > -1e3 ? land.sea : 0;
+  const { out, put } = lists(), base = land.sea > -1e3 ? land.sea : 0, here = land.say?.start, [sunUp, sun] = (land.say?.sky?.light?.from || [90, 0]).map((v) => (v * Math.PI) / 180);
+  // (Nothing large stands where he arrives, or between him and the sun there.)
+  const inWay = (x, z, s) => { const dx = x - here.x, dz = z - here.z, along = dx * Math.sin(sun) - dz * Math.cos(sun), across = Math.abs(dx * Math.cos(sun) + dz * Math.sin(sun)); return Math.hypot(dx, dz) < 5 + s * 1.6 || (s > 2 && along > 0 && along < (s * 1.3) / Math.tan(sunUp) && across < s * 1.3 + 3); };
   for (const [n, one] of rows.entries()) {
     const seed = land.seed + 3000 + (one.id ?? n) * 31, every = one.every, many = Math.ceil(size / every), [low, high] = one.above, x0 = ci * size, z0 = cj * size;
     for (let a = 0; a < many; a += 1) for (let b = 0; b < many; b += 1) {
@@ -19,7 +21,7 @@ export const wildIn = (land, rows, ci, cj, size, Numbers) => {
       const y = land.height(x, z), tall = y - base; if (tall < low || tall > high) continue;
       if (one.level !== undefined || one.steep !== undefined) { const lean = Math.hypot(land.height(x + 1.2, z) - y, land.height(x, z + 1.2) - y) / 1.2; if (one.level !== undefined && lean > one.level) continue; if (one.steep !== undefined && lean < one.steep) continue; }
       if (land.besides(x, z) < (one.clear ?? 1) || (one.size[1] > 0.4 && land.taken(x, z))) continue;
-      const s = mix(one.size[0], one.size[1], luck ** 1.6), tint = one.tints ? tintOf(one.tints[Math.floor(hash(i, j, seed + 5) * one.tints.length)]) : WHITE, k = 0.86 + 0.28 * hash(i, j, seed + 6);
+      const s = mix(one.size[0], one.size[1], luck ** 1.6); if (here && s > 0.9 && inWay(x, z, s)) continue; const tint = one.tints ? tintOf(one.tints[Math.floor(hash(i, j, seed + 5) * one.tints.length)]) : WHITE, k = 0.86 + 0.28 * hash(i, j, seed + 6);
       put(one.shape + (one.kinds ? Math.floor(hash(i, j, seed + 8) * one.kinds) : ""), x, y - (one.sink ?? 0) * s, z, one.turn === undefined ? hash(i, j, seed + 7) * TURN : (one.turn * Math.PI) / 180 + 0.3 * (hash(i, j, seed + 7) - 0.5), s, s * (0.86 + 0.3 * hash(i, j, seed + 9)), [tint[0] * k, tint[1] * k, tint[2] * k], luck);
     }
   }
