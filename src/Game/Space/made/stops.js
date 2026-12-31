@@ -1,14 +1,30 @@
 /*! Open Historia — made worlds: what stands in the way of somebody walking © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// Pure. What walk/solid.js is for a city with an edge, this is for a world without one: it asks what stands near by, wherever that is. Round things stop him (kit.js: how wide), and
-// up on the terraces and ways the rails do. It gives what walk/walker.js asks for.
+// Pure. What walk/solid.js is for a city with an edge, this is for a world without one: it asks what stands near by, wherever that is. What is solid stops him: rounds and boxes that every shape
+// has beside it (kit.js), so that whatever looks solid is. Up on the terraces and ways the rails do. It gives what walk/walker.js asks for.
 import { ROW } from "./spread.js";
 
-const CELL = 8, RAIL = 0.42, UP = -1.2;
-/** `land`: land.js's; `wide(name)`: how wide a shape stops him, times its own width; 0: not at all; or several rings [x, z, r, how high up] as the shape has them, turned and widened with it. */
+const CELL = 8, RAIL = 0.42, UP = -1.2, /* (So wide somebody may be who asks.) */ ROOM = 1.6, TIMES = 16;
+/** `land`: land.js's; `wide(name)`: what of a shape is solid, in its own measures, turned and widened with it. 0: nothing; a number: a round in its middle, so many times its width; or a list, each either
+ *  a round [x, z, r, up] or a box { x, z, w, d, turn, y, high }: `w` and `d` half as wide and half as deep, `y` where it begins (`up` too), `high` how high it goes in metres (else as high as a man cannot jump). */
 export const createStops = (land, wide) => {
   const cells = new Map(), key = (i, j) => `${i},${j}`;
-  const ring = (x, z, y, r, high, tell) => { for (let i = Math.floor((x - r) / CELL); i <= Math.floor((x + r) / CELL); i += 1) for (let j = Math.floor((z - r) / CELL); j <= Math.floor((z + r) / CELL); j += 1) tell(key(i, j), { x, z, y, r, high }); };
-  const each = (list, name, tell) => { const k = wide(name); if (!k) return; for (let n = 0; n < list.length; n += ROW) { const [x, y, z, turn, w, tall] = list.subarray(n, n + 6), high = y + Math.max(1.2, tall); if (typeof k === "number") { ring(x, z, y, w * k, high, tell); continue; } const c = Math.cos(turn), s = Math.sin(turn); for (const [a, b, r, up = 0] of k) ring(x + (a * c - b * s) * w, z + (a * s + b * c) * w, y + up, r * w, high + up, tell); } };
+  const spread = (one, r, tell) => { const o = r + ROOM; for (let i = Math.floor((one.x - o) / CELL); i <= Math.floor((one.x + o) / CELL); i += 1) for (let j = Math.floor((one.z - o) / CELL); j <= Math.floor((one.z + o) / CELL); j += 1) tell(key(i, j), one); };
+  /** What of a shape is solid where it stands: [x, y, z, turn, wide, tall]. */
+  const stands = (k, [x, y, z, turn = 0, w = 1, tall = 1], tell) => {
+    if (!k) return; const top = y + Math.max(1.2, tall); if (typeof k === "number") { spread({ x, z, y, r: w * k, high: top }, w * k, tell); return; } const c = Math.cos(turn), s = Math.sin(turn);
+    for (const row of k) {
+      if (Array.isArray(row)) { const [a, b, r, up = 0] = row; spread({ x: x + (a * c - b * s) * w, z: z + (a * s + b * c) * w, y: y + up, r: r * w, high: top + up }, r * w, tell); continue; }
+      const { x: a, z: b, w: half, d, turn: own = 0, y: up = 0, high = 0 } = row; spread({ x: x + (a * c - b * s) * w, z: z + (a * s + b * c) * w, y: y + up, w: half * w, d: d * w, c: Math.cos(turn + own), s: Math.sin(turn + own), high: high ? y + high : top + up }, Math.hypot(half, d) * w, tell);
+    }
+  };
+  const each = (list, name, tell) => { const k = wide(name); if (k) for (let n = 0; n < list.length; n += ROW) stands(k, list.subarray(n, n + 6), tell); };
+  /** Out of one of them, the shortest way: whether he was in it. */
+  const out = (one, to, r) => {
+    const dx = to.x - one.x, dz = to.z - one.z; if (one.r !== undefined) { const d = Math.hypot(dx, dz), least = one.r + r; if (d >= least) return false; if (d > 1e-4) { to.x = one.x + (dx * least) / d; to.z = one.z + (dz * least) / d; } else to.x = one.x + least; return true; }
+    const { c, s, w, d } = one, a = c * dx + s * dz, b = c * dz - s * dx, pa = Math.abs(a) - w, pb = Math.abs(b) - d; if (pa >= r || pb >= r) return false; let na = a, nb = b;
+    if (pa > 0 && pb > 0) { const l = Math.hypot(pa, pb); if (l >= r) return false; na = Math.sign(a) * (w + (pa * r) / l); nb = Math.sign(b) * (d + (pb * r) / l); } else if (pa > pb) na = Math.sign(a || 1) * (w + r); else nb = Math.sign(b || 1) * (d + r);
+    to.x = one.x + c * na - s * nb; to.z = one.z + s * na + c * nb; return true;
+  };
   const railed = (to, y) => {
     // (Up there he stays on what is paved or on planks, unless the ground beside it lies as high.)
     for (let n = 0; n < 3; n += 1) { const off = land.besides(to.x, to.z) + RAIL; if (off <= 0 || land.height(to.x, to.z) > y - 0.7) return; const e = 0.05, gx = land.besides(to.x + e, to.z) - land.besides(to.x - e, to.z), gz = land.besides(to.x, to.z + e) - land.besides(to.x, to.z - e), l = Math.hypot(gx, gz) || 1; to.x -= (gx / l) * off; to.z -= (gz / l) * off; }
@@ -18,11 +34,18 @@ export const createStops = (land, wide) => {
   return {
     /** What has come to stand there, and what has gone: spread.js's lists. */
     add(own, rows) { for (const [name, list] of rows) each(list, name, (at, one) => { if (!cells.has(at)) cells.set(at, []); cells.get(at).push({ ...one, own }); }); },
+    /** What stands there for good: [{ x, z, y, r, high }]. */
+    fixed(rings) { for (const { x, z, y = 0, r, high = 2.2 } of rings) spread({ x, z, y, r, high }, r, (at, one) => { if (!cells.has(at)) cells.set(at, []); cells.get(at).push({ ...one, own: "fixed" }); }); },
     drop(own, rows) { for (const [name, list] of rows) each(list, name, (at) => { const left = (cells.get(at) || []).filter((one) => one.own !== own); if (left.length) cells.set(at, left); else cells.delete(at); }); },
-    clear(x, z, r, y = 0) {
-      const to = { x, z }; for (let turn = 0; turn < 2; turn += 1) for (const one of cells.get(key(Math.floor(to.x / CELL), Math.floor(to.z / CELL))) || []) { if (y > one.high || y + 1.8 < one.y) continue; const dx = to.x - one.x, dz = to.z - one.z, d = Math.hypot(dx, dz), least = one.r + r; if (d < least) { const k = d > 1e-4 ? least / d : 0; to.x = one.x + (d > 1e-4 ? dx * k : least); to.z = one.z + dz * k; } }
-      walled(to, r, y); if (y > UP) railed(to, y); return to;
+    /** `loose` is walk/walker.js's, for somebody in the air: here it is the same for him. `rails`: false for what flies: nothing holds it back over water. */
+    clear(x, z, r, y = 0, loose = false, rails = true) {
+      const held = rails && y > UP, near = (to) => cells.get(key(Math.floor(to.x / CELL), Math.floor(to.z / CELL))) || [], over = (one) => y <= one.high && y + 1.8 >= one.y;
+      // (Out of one thing he may come into the next, or over a rail: so a few times round, until nothing pushes any more.)
+      const free = (to, wide) => { let moved = true; for (let turn = 0; turn < TIMES && moved; turn += 1) { moved = false; for (const one of near(to)) if (over(one) && out(one, to, wide - 1e-6)) moved = true; walled(to, wide, y); if (held && (moved || !turn)) { const { x: a, z: b } = to; railed(to, y); if (Math.abs(to.x - a) + Math.abs(to.z - b) > 1e-4) moved = true; } } return !moved; };
+      // (Where a little more room would have him elsewhere, or nowhere, it is too narrow for him: `tight` says so, and walk/walker.js doesn't let him in. Else he could slip into a chink and not come out again.)
+      const to = { x, z }, more = { x, z }; free(to, r); more.x = to.x; more.z = to.z; if (!free(more, r + 0.03) || Math.hypot(more.x - to.x, more.z - to.z) > 0.15) to.tight = true; return to;
     },
+    /** (walk/walker.js: things stand here as they come, so there are chinks between them.) */ pockets: true,
     floor: () => -Infinity, over: () => false,
   };
 };

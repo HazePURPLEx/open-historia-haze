@@ -4,7 +4,7 @@
 import { Matrix4, ShaderChunk, ShaderMaterial, Vector2, Vector3, Vector4 } from "three";
 
 /** What these pieces ask for, beside what every world has: far.js, gleam.js and scene.js fill it in. */
-export const fineOf = () => ({ mfShade: { value: null }, mfInto: { value: new Matrix4() }, mfCity: { value: null }, mfMirror: { value: null }, mfDots: { value: new Vector2(1, 1) }, mfPoint: { value: new Vector2(500, 300) }, mfDay: { value: 0 }, mfSun: { value: 1 }, mfBelow: { value: new Vector3() }, mfOver: { value: -1e4 }, mfFlat: { value: -1e4 }, mfPool: { value: null }, mfPoolAt: { value: new Vector4(0, 0, 0, 0) } });
+export const fineOf = () => ({ mfShade: { value: null }, mfInto: { value: new Matrix4() }, mfCity: { value: null }, mfMirror: { value: null }, mfDots: { value: new Vector2(1, 1) }, mfPoint: { value: new Vector2(500, 300) }, mfDay: { value: 0 }, mfSun: { value: 1 }, mfBelow: { value: new Vector3() }, mfOver: { value: -1e4 }, mfFlat: { value: -1e4 }, mfPool: { value: null }, mfPoolAt: { value: new Vector4(0, 0, 0, 0) }, mfRooms: { value: null }, mfFurnished: { value: 0 } });
 export const FINE_HEAD = `
 // (How much of a point of the screen, \`p\` wide, lies on lines that stand at every whole number, each \`w\` to both sides: far off this comes to one even tone instead of dots.)
 float mfLines(float x,float w,float p){p=max(p,1e-4);float a=x+w-.5*p,b=a+p;return clamp(((floor(b)-floor(a))*2.*w+min(fract(b),2.*w)-min(fract(a),2.*w))/p,0.,1.);}
@@ -52,10 +52,19 @@ vec2 g=at.xz/vec2(2.4,1.2),w=fwidth(g);g.x+=.5*mod(floor(g.y),2.);vec2 id=floor(
 vec4 vein=texture2D(grain,at.xz*.31+n*7.),fleck=texture2D(grain,at.xz*2.7+m*5.);c*=mix(1.,.90+.17*n,near)*(1.+.12*(vein.r-.5))*(1.+.22*(fleck.g-.5)*smoothstep(.10,.01,px))*(1.+s.b*.35*near);c=mix(c,c*vec3(1.03,1.,.95),step(.8,m)*near);c*=1.-.55*seam*near*min(1.,.02/max(px,.004)+.25);
 lean=vec3((n-.5)*.006+(vein.b-.5)*.012,0.,(m-.5)*.006+(vein.a-.5)*.012)*near;rough=mix(.30,.20+.16*m+.22*(vein.g-.5)+.10*(fleck.g-.5),near)+.4*seam*near;}
 // (A room behind each window, six metres wide: floor, ceiling with its lights, walls, a blind here and there. \`q\`: where on the wall, in rooms and storeys; \`d\`: the look, the same way, and inwards; \`on_\`: whether its lights burn.)
+uniform highp sampler2DArray mfRooms;uniform float mfFurnished;
+// (A room with furniture (furnished.js): the eye goes on through the window until it meets something, how deep each thing lies says the picture. Every second one is the other way round; no two have quite the same light.)
+vec4 roomAt(vec3 h,float which,float lod){vec2 s=(h.xy-.5)*1.16/(1.16+max(h.z,0.));return textureLod(mfRooms,vec3(.5+s.x,.5-s.y,which),lod);}
+vec3 furnished(vec2 q,vec3 d,float n,float on_,float px){vec2 p=fract(q);float which=floor(fract(n*71.7)*8.);if(fract(n*29.3)>.5){p.x=1.-p.x;d.x=-d.x;}vec3 t=vec3(mix(p.x,1.-p.x,step(0.,d.x))/max(abs(d.x),1e-4),mix(p.y,1.-p.y,step(0.,d.y))/max(abs(d.y),1e-4),.84/max(d.z,.02));float k=min(t.x,min(t.y,t.z)),lod=clamp(log2(px*512.)-.4,0.,7.);vec3 a=vec3(p,0.);
+// (Walls, floor and ceiling are where the room ends anyway: only what stands or hangs well inside it stops the eye here.)
+if(px<.05){float many=px<.006?24.:px<.018?16.:8.,was=0.,thick=.05+d.z*k/many;for(float i=1.;i<=many;i+=1.){float w=k*i/many;vec3 h=a+d*w;float deep=roomAt(h,which,lod).a*.84;if(h.z>deep+.004&&h.z<deep+thick){vec2 at_=abs((h.xy-.5)*(1.16+deep)/(1.16+h.z));if(max(at_.x,at_.y)<.475&&deep<.82){float x=was,y=w;for(int j=0;j<5;j++){float m=(x+y)*.5;vec3 g=a+d*m;if(g.z>roomAt(g,which,lod).a*.84+.004)y=m;else x=m;}k=y;break;}}was=w;}}
+vec3 h=a+d*k,c=roomAt(h,which,lod).rgb;c*=c*4.;c*=mix(vec3(1.06,.98,.88),vec3(.92,1.,1.05),fract(n*17.3))*(.75+.6*fract(n*41.));
+float day=mix(.95,.30,smoothstep(0.,.8,h.z/.84))*(1.-lamps*.985);c*=day+on_*mix(.40,.56,lamps);float blind=step(1.-.75*fract(n*23.)*step(.76,fract(n*5.)),p.y);return mix(c,vec3(.66,.66,.62)*((1.-lamps*.97)+vec3(1.,.8,.56)*on_*.35)*(.75+.25*step(.5,fract(p.y*14.))),blind*.9);}
 vec3 rooms(vec2 q,vec3 d,float n,float on_,float px){float e_=clamp(px*2.5,.004,.16);if(mfOver>-9e3)return vec3(1.,.74,.44)*on_*mix(.12,.45,lamps)*(.5+fract(n*41.))+vec3(.10,.12,.12)*(1.-lamps);
 #ifdef NO_ROOMS
 return vec3(1.,.74,.44)*on_*.4;
 #endif
+if(mfFurnished>.5)return furnished(q,d,n,on_,max(fwidth(q.x),fwidth(q.y)));
 vec2 p=fract(q);float m=fract(n*71.7),deep=.7+.9*m;vec3 t=vec3(mix(p.x,1.-p.x,step(0.,d.x))/max(abs(d.x),1e-4),mix(p.y,1.-p.y,step(0.,d.y))/max(abs(d.y),1e-4),deep/max(d.z,.02));float k=min(t.x,min(t.y,t.z));vec3 h=vec3(p,0.)+d*k;float in_=h.z/deep;vec3 warm_=mix(vec3(1.,.74,.44),mix(vec3(1.,.88,.70),vec3(.62,.95,1.),step(.86,fract(n*3.7))),step(.55,fract(n*17.3))),wall=mix(vec3(.62,.60,.55),mix(vec3(.30,.52,.54),vec3(.66,.50,.34),step(.5,fract(n*13.))),.55*step(.4,fract(n*31.))),c;float lamp_=0.;
 if(k==t.y){c=d.y>0.?wall*.8:mix(vec3(.34,.30,.26),vec3(.52,.50,.47),step(.5,fract(n*7.)));lamp_=d.y>0.?smoothstep(.17+e_,.17-e_,abs(fract(h.x*2.)-.5))*smoothstep(.30+e_*2.,.30-e_*2.,abs(fract(h.z*2.5)-.5)):0.;}else if(k==t.z){c=wall;c*=1.-.65*step(abs(h.x-.3-.4*n),.10)*step(h.y,.62);c=mix(c,vec3(.14,.42,.44),step(abs(h.x-.7+.3*m),.13)*step(abs(h.y-.55),.17));}else c=wall*.86;
 float day=mix(.85,.16,smoothstep(0.,.8,in_))*(1.-lamps*.985);c*=day+warm_*on_*mix(.30,.62,lamps)*(.45+.75*h.y)*(.55+.45*fract(n*41.));c*=.55+.45*smoothstep(0.,.10,min(h.y,1.-h.y));c+=warm_*lamp_*on_*mix(1.2,3.2,lamps);float blind=step(1.-.75*fract(n*23.)*step(.68,fract(n*5.)),p.y);return mix(c,vec3(.66,.66,.62)*((1.-lamps*.97)+warm_*on_*.35)*(.75+.25*mix(step(.5,fract(p.y*14.)),.5,smoothstep(.006,.025,px))),blind*.9);}

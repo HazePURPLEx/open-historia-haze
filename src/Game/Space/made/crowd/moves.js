@@ -28,10 +28,11 @@ const strides = (speed, { apart = 1, toes = 6, hips = 1, twist = 1, arms = null,
 });
 const still = (seconds, row, more = {}) => ({ many: Math.round(seconds * 7), seconds, row, ...more });
 const behind = (x, t) => { for (const k of [0, 1]) hand(x, k, [-0.24 + 0.05 * k, -0.79, -0.27], { elbow: 28, bend: 0, palm: -40, shape: "clasp" }); void t; };
-const holds = (x, bob = 0) => { for (const k of [0, 1]) hand(x, k, [-0.02, -0.6 + bob, 0.56], { elbow: 14, bend: 4, palm: 62, shape: "hold" }); x[CL] -= 3 * RAD; };
-const pane = (x, t) => { hand(x, 0, [-0.2, -0.46, 0.5], { elbow: 14, bend: 6, palm: 70, shape: "hold" }); hand(x, 1, [-0.2 + 0.02 * s_(t, 5), -0.40 + 0.02 * s_(t, 7, 0.2), 0.52], { elbow: 20, bend: 8, palm: 0, shape: "point" }); };
+// (What is held lies in the hands as they are here: figures.js `heldOn` takes it from the palms. A case rests on both of them, a pane of light on the left one while the other's finger is just above it, a cup stands in the fist.)
+const holds = (x, bob = 0) => { for (const k of [0, 1]) hand(x, k, [-0.12, -0.6 + bob, 0.61], { elbow: 2, bend: 3, palm: -66, shape: "wrap" }); x[CL] -= 3 * RAD; };
+const pane = (x, t) => { hand(x, 0, [-0.11, -0.53, 0.556], { elbow: 19, bend: 18, palm: -99, shape: "cup" }); hand(x, 1, [-0.12 + 0.03 * s_(t, 5), -0.245 + 0.014 * s_(t, 7, 0.2), 0.585], { elbow: 30, bend: 28, palm: 40, shape: "point" }); };
 
-const sip = (t) => soft((t - 0.22) * 9) * soft((0.52 - t) * 9), sips = (x, t, at) => { const w = sip(t); hand(x, 1, [at[0] + (-0.20 - at[0]) * w, at[1] + (0.04 - at[1]) * w, at[2] + (0.40 - at[2]) * w], { elbow: 16 + 12 * w, bend: 4 + 12 * w, palm: 80, shape: "hold" }); };
+const sip = (t) => soft((t - 0.22) * 9) * soft((0.52 - t) * 9), sips = (x, t, at) => { const w = sip(t); hand(x, 1, [at[0] + (-0.28 - at[0]) * w, at[1] + (0.145 - at[1]) * w, at[2] + (0.45 - at[2]) * w], { elbow: 18 + 14 * w, bend: -16 - 12 * w, palm: -16 - 36 * w, shape: "hold" }); };
 const dance = (row) => ({ many: 56, seconds: 4, beat: true, row });
 /** From one foot to the other with the beat, each heel up when the weight is on the other side. */
 const sways = (x, t, { stand, wide }, much) => { x.fill(0); const s = s_(t, 4), dip = 0.5 + 0.5 * s_(t, 8, 0.25); x[HY] = stand * (0.975 - 0.028 * dip); x[HX] = much * s; x[TILT] = -7 * s * RAD; x[CS] = 6 * s * RAD; x[CL] = 2 * RAD; for (let k = 0; k < 2; k += 1) { const up = Math.max(0, k ? s : -s); foot(x, k, wide + 0.055, k ? 0.02 : -0.02, { turn: 12, knee: 8, lift: 22 * up, up: 0.012 * up }); } };

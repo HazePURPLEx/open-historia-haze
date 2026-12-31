@@ -10,7 +10,7 @@ import path from "node:path";
 import { serve } from "./build.mjs";
 import { browse } from "../made-worlds/shoot.mjs";
 
-const [dir, more = ""] = process.argv.slice(2), { server, url } = await serve(dir), browser = await browse(), page = await browser.newPage({ viewport: { width: 640, height: 360 } }); page.setDefaultTimeout(240000);
+const [dir, more = ""] = process.argv.slice(2), { server, url } = await serve(dir), browser = await browse(), page = await browser.newPage({ viewport: { width: 200, height: 112 } }); page.setDefaultTimeout(240000);
 page.on("pageerror", (e) => console.log("ERROR", e.stack?.slice(0, 600)));
 await page.addInitScript(() => {
   const now = performance.now.bind(performance), count = (window.count = { links: 0, pictures: 0, dots: 0, shapes: 0, bytes: 0, names: [] }), gl = WebGL2RenderingContext.prototype, wrap = (name, does) => { const was = gl[name]; gl[name] = function (...a) { does(a, this); return was.apply(this, a); }; }; window.trueNow = now; window.sums = new Set(); window.large = new Map();

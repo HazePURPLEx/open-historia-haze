@@ -5,6 +5,7 @@ export const WHY = Object.freeze({
   trade: "You traded with them", gift: "Presents you sent", treaty: "The treaty between you", ended: "You ended a treaty with them", liked: "They met you, and like you",
   seeds: "Living seeds you brought them", healed: "You helped to heal their wood", port: "You let them hide in a port of yours", relic: "Relics you brought back", meant: "Your answer to their question", worlds: "You destroyed a world",
   crowned: "The side you backed won their throne", against: "You backed whoever lost their throne",
+  crime: "What you did in their city",
   beside: "You fought beside them", fought: "You fought against them",
   word: "You spoke between them and another people", help: "You sent them what they lacked",
 });

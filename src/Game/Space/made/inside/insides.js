@@ -1,16 +1,20 @@
 /*! Open Historia — made worlds: shops one looks into from the street © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Shaped and lit beforehand (scripts/space-age/made-worlds/inside/), so that they cost no lamp and no shadow: near him a shop is all there; further off its front stands before one flat pane with a picture and how deep
-// everything in it lies; far off front and room are one such pane. A shop is a kind and stands as often as one likes; which stand where is the world's (`insides` in its description: { folder, bright, units: [[shop, x, z, turn], …] }; x, z: the middle of its front).
-import { BufferAttribute, DataArrayTexture, Group, InstancedBufferAttribute, InstancedBufferGeometry, InterleavedBuffer, InterleavedBufferAttribute, LinearFilter, LinearMipmapLinearFilter, Mesh, RGBAFormat, ShaderMaterial, SRGBColorSpace, Texture, UnsignedByteType, Vector2, Vector3 } from "three";
+// everything in it lies; far off front and room are one such pane. A shop is a kind and stands as often as one likes; which stand where is the world's (`insides` in its description: { folder, bright, units: [[shop, x, z, turn], …], cars: [shape, …] }; x, z: the middle of its front).
+// `cars`: what is made the same way but goes along the city's lanes (city.js): near him it is drawn in place of the simple shape of that name.
+import { BufferAttribute, DataArrayTexture, Group, InstancedBufferAttribute, InstancedBufferGeometry, InterleavedBuffer, InterleavedBufferAttribute, LinearFilter, LinearMipmapLinearFilter, Mesh, RGBAFormat, ShaderMaterial, SRGBColorSpace, Texture, UnsignedByteType, Vector2, Vector3, Vector4 } from "three";
 import { noted, PARTS } from "../look.js";
 import { FINE_HEAD } from "../fine.js";
 
 /** Until where a shop is all there, until where its front is, and until where one sees it at all: metres. */
 export const NEAR = 18, FRONT = 44, SEEN = 270;
+/** What a shop's smooth things mirror: its walls, and from where they were seen; and how many carriages can be near him at once. */
+const BOX = { lo: [-4.65, 0, 1.85], hi: [4.65, 4.3, 10.2], mid: [0, 1.75, 5.6] }, CARS = 6;
 const RANGE = "6.", DEEP = "8.9", BACK = "7.", PANES = { seen: [1.94, 4.94, 3.98], whole: [1.35, 5, 4.94] };
-const PUT = "attribute vec4 stood;uniform vec3 eye;varying vec3 vAt,vIn,vEye;varying vec2 vTurn;varying float vOff,vShop;void put_(vec3 p){vIn=p;vTurn=vec2(cos(stood.z),sin(stood.z));vShop=stood.w;vAt=vec3(vTurn.x*p.x-vTurn.y*p.z+stood.x,p.y,vTurn.y*p.x+vTurn.x*p.z+stood.y);vec3 e=eye-vec3(stood.x,0.,stood.y);vEye=vec3(vTurn.x*e.x+vTurn.y*e.z,e.y,-vTurn.y*e.x+vTurn.x*e.z);vOff=length(e.xz);gl_Position=projectionMatrix*viewMatrix*vec4(vAt,1.);}";
-const VERTEX = `attribute vec3 at,way;attribute vec2 on,lay;attribute vec4 dye,how,light;varying vec3 vWay,vDye;varying vec4 vHow,vLight;varying vec2 vOn,vLay;${PUT}
-void main(){put_(at/2048.);vWay=way;vOn=on*(floor((how.z*255.+.5)/32.)==2.?1.:32.);vDye=dye.rgb*dye.rgb;vHow=vec4(how.xy,how.z*255.,how.w);vLight=light;vLay=lay;}`;
+const PUT = "attribute vec4 stood;uniform vec3 eye;uniform float seconds;varying vec3 vAt,vIn,vEye;varying vec2 vTurn;varying float vOff,vShop;void put_(vec3 p){vIn=p;vTurn=vec2(cos(stood.z),sin(stood.z));vShop=stood.w;vAt=vec3(vTurn.x*p.x-vTurn.y*p.z+stood.x,p.y,vTurn.y*p.x+vTurn.x*p.z+stood.y);vec3 e=eye-vec3(stood.x,0.,stood.y);vEye=vec3(vTurn.x*e.x+vTurn.y*e.z,e.y,-vTurn.y*e.x+vTurn.x*e.z);vOff=length(e.xz);gl_Position=projectionMatrix*viewMatrix*vec4(vAt,1.);}";
+const VERTEX = `attribute vec4 at;attribute vec3 way;uniform vec4 moves[32];attribute vec2 on,lay;attribute vec4 dye,how,light;varying vec3 vWay,vDye;varying vec4 vHow,vLight;varying vec2 vOn,vLay;varying float vShow;${PUT}
+// (What floats: it turns round its own spot and goes gently up and down; what takes turns with others is there only in its turn.)
+void main(){vec3 p=at.xyz/2048.,w=way;vShow=1.;int m=int(at.w+.5);if(m>0){vec4 a=moves[m*2-2],b=moves[m*2-1];float t=seconds*a.z,c=cos(t),s=sin(t);vec2 q=p.xz-a.xy;p.xz=a.xy+vec2(c*q.x-s*q.y,s*q.x+c*q.y);w.xz=vec2(c*w.x-s*w.z,s*w.x+c*w.z);p.y+=a.w*sin(seconds*.8+b.x);if(b.z>0.){float u=mod(seconds/8.,b.z)-b.y;vShow=smoothstep(0.,.08,u)*smoothstep(1.,.92,u);if(vShow<=0.)p=vec3(0.,-9.,0.);}}put_(p);vWay=w;vOn=on*(floor((how.z*255.+.5)/32.)==2.?1.:32.);vDye=dye.rgb*dye.rgb;vHow=vec4(how.xy,how.z*255.,how.w);vLight=light;vLay=lay;}`;
 // (Which dots a thing keeps while it changes into another: comes between `from_`, goes between `to_`, metres. And under the water nothing is drawn for its mirror.)
 const HEAD = `precision highp float;varying vec3 vAt,vIn,vEye;varying vec2 vTurn;varying float vOff,vShop;uniform vec2 from_,to_;uniform float bright;${PARTS.air}${FINE_HEAD}
 void fade_(){float d=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));if(from_.y>0.&&d>=smoothstep(from_.x,from_.y,vOff))discard;if(d<smoothstep(to_.x,to_.y,vOff))discard;
@@ -27,17 +31,19 @@ return mfSeen(r,rough);
 return skyAt(vec3(r.x,abs(r.y),r.z))*.5;
 #endif
 }`;
-const FRAGMENT = `${HEAD}varying vec3 vWay,vDye;varying vec4 vHow,vLight;varying vec2 vOn,vLay;uniform sampler2D painted,laid,around;uniform float clear,outer;
+const FRAGMENT = `${HEAD}varying vec3 vWay,vDye;varying vec4 vHow,vLight;varying vec2 vOn,vLay;varying float vShow;uniform sampler2D painted,laid,around;uniform float clear,outer;uniform vec3 low,high_,middle;
 // (What the room throws back: the look goes on to its walls, and there one sees what was seen from its middle.)
-vec3 room_(vec3 r,float rough){vec3 lo=vec3(-4.65,0.,1.85),hi=vec3(4.65,4.3,10.2),p=clamp(vIn,lo+.02,hi-.02),k=max((lo-p)/r,(hi-p)/r),d=normalize(p+r*min(k.x,min(k.y,k.z))-vec3(0.,1.75,5.6));vec3 c=textureLod(around,vec2(.5+atan(-d.x,d.z)/6.28318,acos(clamp(d.y,-1.,1.))/3.14159),rough*5.5).rgb;return c*c*8.;}
+vec3 room_(vec3 r,float rough){vec3 lo=low,hi=high_,p=clamp(vIn,lo+.02,hi-.02),k=max((lo-p)/r,(hi-p)/r),d=normalize(p+r*min(k.x,min(k.y,k.z))-middle);vec3 c=textureLod(around,vec2(.5+atan(-d.x,d.z)/6.28318,acos(clamp(d.y,-1.,1.))/3.14159),rough*5.5).rgb;return c*c*8.;}
 void main(){fade_();vec3 look=normalize(vIn-vEye),n=normalize(vWay),c=vDye;if(dot(n,look)>0.)n=-n;float kind=floor((vHow.z+.5)/32.),skin=mod(floor(vHow.z+.5),32.)-1.,rough=vHow.x,metal=vHow.y,a=1.;
-if(clear>.5){float f=.04+.96*pow(1.-abs(dot(n,look)),5.);vec3 r=reflect(look,n);a=clamp(f+.05,0.,1.);c=((outer>.5?street_(out_(r),.05):room_(r,.05)*bright)*f+vDye*.012)/a;}
+if(kind==4.){c*=.06+.95*pow(1.-abs(dot(n,look)),1.5);if(vHow.w>.5)c=vDye*texture2D(painted,vOn).rgb;c*=(.78+.22*sin(vIn.y*330.-seconds*5.))*(1.+.8*pow(max(0.,sin(vIn.y*2.1-seconds*.9)),30.))*bright*vShow;a=clamp(max(c.r,max(c.g,c.b))*.8,.001,.85);c/=a;}
+else if(clear>.5){float f=.04+.96*pow(1.-abs(dot(n,look)),5.);vec3 r=reflect(look,n);a=clamp(f+.05,0.,1.);c=((outer>.5?street_(out_(r),.05):room_(r,.05)*bright)*f+vDye*.012)/a;}
 else{vec4 p=kind==2.?texture2D(painted,vOn):vec4(1.);
-if(kind==1.||(kind==2.&&vHow.w>.5))c*=p.rgb*vLight.x*16.*bright;
+if(kind==1.||(kind==2.&&vHow.w>.5))c*=p.rgb*vLight.x*16.*bright*(kind==2.?1.+1.1*pow(max(0.,sin(vIn.y*1.9+seconds*.7)),40.):1.);
 else{vec4 l=vLight*vLight;if(vLay.x>0.){vec3 q=texture2D(laid,vec2(vLay.x*.5,vLay.y)).rgb,w=texture2D(laid,vec2(vLay.x*.5+.5,vLay.y)).rgb;l=vec4(q*q,w.g*w.g);}c*=p.rgb;metal=max(metal,1.-p.a);rough=mix(rough,.25,1.-p.a);
 if(skin>=0.){vec4 s=texture(skins,vec3(vOn,skin))-.5;float k=vHow.w*smoothstep(26.,3.,vOff);c*=1.+s.b*vHow.w*1.7;vec3 px=dFdx(vIn),py=dFdy(vIn);vec2 ux=dFdx(vOn),uy=dFdy(vOn);vec3 q1=cross(py,n),q0=cross(n,px),T=q1*ux.x+q0*uy.x,B=q1*ux.y+q0*uy.y;float m=max(dot(T,T),dot(B,B));if(m>0.)n=normalize(n+(T*s.r+B*s.g)/sqrt(m)*.7*k);rough=clamp(rough+s.b*.3*k,.05,1.);}
 vec3 r=reflect(look,n),F=mix(vec3(.04),c,metal),got=l.rgb*${RANGE}*bright+l.a*mix(rim,top,.4)*mix(1.4,.35,lamps),seen;F+=(max(vec3(1.-rough),F)-F)*pow(1.-max(-dot(n,look),0.),5.);
-if(outer>.5){vec3 w=out_(n);got+=mfLamps(vAt,w)+street_(w,.93)*.35;seen=street_(out_(r),rough);}else seen=room_(r,rough)*bright*clamp(dot(l.rgb,vec3(4.))+mix(.12,.5,metal),0.,1.);seen+=got*metal*.9;
+if(kind==2.&&vHow.w>.2)got+=vec3(.25,.85,.85)*(netted(vIn.xy*.16+vec2(seconds*.012,-seconds*.02))+.6*netted(vIn.xy*.09-vec2(seconds*.009,seconds*.015)))*bright*.55;
+if(outer>.5&&(n.z<.3||outer>1.5)){vec3 w=out_(n);got+=mfLamps(vAt,w)+street_(w,.93)*.35;seen=street_(out_(r),rough);}else seen=room_(r,rough)*bright*clamp(dot(l.rgb,vec3(4.))+mix(.12,.5,metal),0.,1.);seen+=got*metal*.9;
 c=c*(1.-metal)*got+seen*F;}}
 gl_FragColor=vec4(shown(hazed(c,vAt)),a);
 #include <colorspace_fragment>
@@ -46,11 +52,11 @@ const FLAT = `uniform vec3 pane;${PUT}void main(){put_(vec3(position.x*pane.y,po
 // (One flat pane: the look goes on behind it, step by step, until it is deeper than what lies there.)
 const BEHIND = `${HEAD}uniform vec3 pane;uniform sampler2DArray seen;
 vec2 on_(vec3 q){vec2 p=(q.xy-vec2(0.,pane.z*.5))*${BACK}/(${BACK}+q.z-pane.x);return vec2(.5-p.x/(2.*pane.y),.5-p.y/pane.z);}
-float deep_(vec2 u){return textureLod(seen,vec3(clamp(u.x,.001,.999),.5+clamp(u.y,.004,.996)*.5,vShop),0.).r;}
+float deep_(vec2 u){ivec2 m=textureSize(seen,0).xy;return texelFetch(seen,ivec3(clamp(int(u.x*float(m.x)),1,m.x-2),m.y/2+clamp(int(u.y*float(m.y/2)),1,m.y/2-2),int(vShop+.5)),0).r;}
 void main(){fade_();vec3 d=normalize(vIn-vEye);if(d.z<.02)discard;vec3 go=d/d.z*${DEEP};vec2 u=on_(vIn),gx=dFdx(u)*vec2(1.,.5),gy=dFdy(u)*vec2(1.,.5);float a=0.,b=1.;
-// (What stands in the way is taken for half a metre thick at most: behind a bar in the window the room goes on.)
-for(int i=1;i<=20;i++){float t=float(i)/20.;t*=.3+.7*t;float z=deep_(on_(vIn+go*t));if(z<=t&&t-z<.055+(t-a)){b=t;break;}a=t;}
-for(int i=0;i<4;i++){float t=(a+b)*.5;if(deep_(on_(vIn+go*t))<=t)b=t;else a=t;}
+// (What stands in the way is taken for no more than so thick: behind it the room goes on. If the look comes out nowhere, it is the last that was seen that far in.)
+for(int i=1;i<=36;i++){float t=float(i)/36.,z=deep_(on_(vIn+go*t));if(z<=t&&t-z<.075){b=t;break;}a=t;}
+if(b-a<.05)for(int i=0;i<4;i++){float t=(a+b)*.5;if(deep_(on_(vIn+go*t))<=t)b=t;else a=t;}
 u=on_(vIn+go*b);vec3 c=textureGrad(seen,vec3(clamp(u.x,.001,.999),clamp(u.y,.004,.99)*.5,vShop),gx,gy).rgb;gl_FragColor=vec4(shown(hazed(c*c*${RANGE}*bright,vAt)),1.);
 #include <colorspace_fragment>
 }`;
@@ -62,23 +68,23 @@ const heaped = (bitmaps) => { const { width: w, height: h } = bitmaps[0], data =
 /** One part of a shop's file as the points the graphics card reads: 32 bytes each (bake.py `packed`). */
 const pointsOf = (buffer, from, [at, many, index, count]) => {
   const g = new InstancedBufferGeometry(), kinds = new Map(), as = (Type) => { if (!kinds.has(Type)) kinds.set(Type, new InterleavedBuffer(new Type(buffer, from + at, (many * 32) / Type.BYTES_PER_ELEMENT), 32 / Type.BYTES_PER_ELEMENT)); return kinds.get(Type); }, put = (name, Type, size, byte, even) => g.setAttribute(name, new InterleavedBufferAttribute(as(Type), size, byte / Type.BYTES_PER_ELEMENT, even));
-  put("at", Int16Array, 3, 0, false); put("way", Int8Array, 3, 8, true); put("on", Uint16Array, 2, 12, true); put("dye", Uint8Array, 4, 16, true); put("how", Uint8Array, 4, 20, true); put("lay", Uint16Array, 2, 24, true); put("light", Uint8Array, 4, 28, true); g.setIndex(new BufferAttribute(new Uint32Array(buffer, from + index, count), 1)); return g;
+  put("at", Int16Array, 4, 0, false); put("way", Int8Array, 3, 8, true); put("on", Uint16Array, 2, 12, true); put("dye", Uint8Array, 4, 16, true); put("how", Uint8Array, 4, 20, true); put("lay", Uint16Array, 2, 24, true); put("light", Uint8Array, 4, 28, true); g.setIndex(new BufferAttribute(new Uint32Array(buffer, from + index, count), 1)); return g;
 };
 /** A list that says where something stands: x, z, turn, which shop. */
 const listOf = (most) => new InstancedBufferAttribute(new Float32Array(Math.max(1, most) * 4), 4).setUsage(35048);
 
 export const createInsides = ({ say, all, base = "/", noted }) => {
-  const { folder, units, bright = 1 } = say, names = [...new Set(units.map(([name]) => name))], group = new Group(), held = [], solids = [], at = (file) => `${base}${folder}${file}`; let gone = false, last = null;
+  const { folder, units, bright = 1, cars = [] } = say, fixed = [...new Set(units.map(([name]) => name))], names = [...fixed, ...cars], group = new Group(), held = [], solids = [], at = (file) => `${base}${folder}${file}`; let gone = false, last = null;
   const look = (own, more) => { const m = noted(new ShaderMaterial({ side: 2, toneMapped: false, uniforms: { ...all, bright: { value: bright }, from_: { value: new Vector2() }, to_: { value: new Vector2() }, ...own }, ...more }), all); held.push(m); return m; }, flatly = (pane, seen, from, to) => look({ pane: { value: new Vector3(...pane) }, seen: { value: seen }, from_: { value: new Vector2(...from) }, to_: { value: new Vector2(...to) } }, { vertexShader: FLAT, fragmentShader: BEHIND });
-  const near = [NEAR - 4, NEAR], front = [FRONT - 8, FRONT], seen = [SEEN - 20, SEEN], put = (g, m, stood, order = 0) => { g.setAttribute("stood", stood); g.instanceCount = 0; const mesh = new Mesh(g, m); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.renderOrder = order; group.add(mesh); held.push(g); return g; };
+  const near = [NEAR - 4, NEAR], front = [FRONT - 8, FRONT], seen = [SEEN - 20, SEEN], put = (g, m, stood, order = 0) => { g.setAttribute("stood", stood); g.instanceCount = 0; const mesh = new Mesh(g, m); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.renderOrder = order; group.add(mesh); held.push(g); return mesh; };
   /** All of it is fetched and laid out before he walks: nothing is made as he comes near. */
   const loaded = (async () => {
-    const [sheet, ...shops] = await Promise.all([pictured(at("art.webp")), ...names.map((name) => Promise.all([fetch(at(`${name}.bin`)).then((got) => got.arrayBuffer()), ...["light", "round", "seen", "whole"].map((one) => pictured(at(`${name}-${one}.webp`)))]))]); if (gone) return; const painted = flat(sheet, { colorSpace: SRGBColorSpace }); held.push(painted);
+    const [sheet, ...shops] = await Promise.all([pictured(at("art.webp")), ...names.map((name) => Promise.all([fetch(at(`${name}.bin`)).then((got) => got.arrayBuffer()), ...["light", "round", ...(cars.includes(name) ? [] : ["seen", "whole"])].map((one) => pictured(at(`${name}-${one}.webp`)))]))]); if (gone) return; const painted = flat(sheet, { colorSpace: SRGBColorSpace }); held.push(painted);
     shops.forEach(([file, light, round], n) => {
-      const long = new Uint32Array(file, 0, 1)[0], { parts } = JSON.parse(new TextDecoder().decode(new Uint8Array(file, 4, long))), laid = flat(light, { generateMipmaps: false, minFilter: LinearFilter }), around = flat(round), many = units.filter(([name]) => name === names[n]).length, it = { rooms: listOf(many), fronts: listOf(many), inside: [], outside: [] }; held.push(laid, around);
-      for (const [part, own] of Object.entries(parts)) { const outer = part.startsWith("front"), clear = part.endsWith("Glass"); (outer ? it.outside : it.inside).push(put(pointsOf(file, 4 + long, own), look({ painted: { value: painted }, laid: { value: laid }, around: { value: around }, clear: { value: clear ? 1 : 0 }, outer: { value: outer ? 1 : 0 }, to_: { value: new Vector2(...(outer ? front : near)) } }, { vertexShader: VERTEX, fragmentShader: FRAGMENT, transparent: clear, depthWrite: !clear }), outer ? it.fronts : it.rooms, clear ? (outer ? 2 : 1) : 0)); } solids.push(it);
+      const long = new Uint32Array(file, 0, 1)[0], { parts, moves = [], box = BOX } = JSON.parse(new TextDecoder().decode(new Uint8Array(file, 4, long))), moved = { value: Array.from({ length: 32 }, (_, m) => new Vector4(...(moves[m >> 1] || [0, 0, 0, 0, 0, 0, 0, 0]).slice(m % 2 ? 4 : 0, m % 2 ? 8 : 4))) }, laid = flat(light, { generateMipmaps: false, minFilter: LinearFilter }), around = flat(round), car = cars.includes(names[n]), many = car ? CARS : units.filter(([name]) => name === names[n]).length, it = { rooms: listOf(many), fronts: listOf(many), inside: [], outside: [], near: box.near }; held.push(laid, around);
+      for (const [part, own] of Object.entries(parts)) { const outer = part.startsWith("front"), clear = part.endsWith("Glass"); (outer ? it.outside : it.inside).push(put(pointsOf(file, 4 + long, own), look({ moves: moved, painted: { value: painted }, laid: { value: laid }, around: { value: around }, clear: { value: clear ? 1 : 0 }, outer: { value: outer ? (car ? 2 : 1) : 0 }, low: { value: new Vector3(...box.lo) }, high_: { value: new Vector3(...box.hi) }, middle: { value: new Vector3(...box.mid) }, to_: { value: new Vector2(...(box.near || (outer ? front : near))) } }, { vertexShader: VERTEX, fragmentShader: FRAGMENT, transparent: clear, depthWrite: !clear }), outer ? it.fronts : it.rooms, clear ? (outer ? 2 : 1) : 0).geometry); } solids.push(it);
     });
-    const panes = [[PANES.seen, 3, near, front], [PANES.whole, 4, front, seen]].map(([pane, which, from, to]) => { const g = new InstancedBufferGeometry(), stood = listOf(units.length), pictures = heaped(shops.map((shop) => shop[which])); held.push(pictures); g.setAttribute("position", new BufferAttribute(new Float32Array([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); put(g, flatly(pane, pictures, from, to), stood); return { g, stood }; }); solids.panes = panes; last = null;
+    const panes = [[PANES.seen, 3, near, front], [PANES.whole, 4, front, seen]].map(([pane, which, from, to]) => { const g = new InstancedBufferGeometry(), stood = listOf(units.length), pictures = heaped(shops.slice(0, fixed.length).map((shop) => shop[which])); held.push(pictures); g.setAttribute("position", new BufferAttribute(new Float32Array([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); return { mesh: put(g, flatly(pane, pictures, from, to), stood), g, stood }; }); solids.panes = panes; last = null;
   })();
   const fill = (list, shapes, rows) => { rows.forEach((row, n) => list.array.set(row, n * 4)); list.needsUpdate = true; for (const g of shapes) g.instanceCount = rows.length; };
   return {
@@ -86,9 +92,13 @@ export const createInsides = ({ say, all, base = "/", noted }) => {
     /** Which of them are drawn how, from where he is and where he looks (`way`: x, z). */
     step(eye, way) {
       if (!solids.panes || (last && Math.hypot(last[0] - eye.x, last[1] - eye.z) < 0.3 && last[2] * way.x + last[3] * way.z > 0.999)) return; last = [eye.x, eye.z, way.x, way.z]; const lists = solids.map(() => [[], []]), panes = [[], []];
-      for (const [name, x, z, turn] of units) { const dx = x - eye.x, dz = z - eye.z, off = Math.hypot(dx, dz), n = names.indexOf(name), row = [x, z, turn, n]; if (off > SEEN) continue; const ahead = dx * way.x + dz * way.z > -12; if (ahead && off < NEAR) lists[n][0].push(row); if (ahead && off < FRONT) lists[n][1].push(row); if (off > NEAR - 4 && off < FRONT) panes[0].push(row); if (off > FRONT - 8) panes[1].push(row); }
-      solids.forEach((it, n) => { fill(it.rooms, it.inside, lists[n][0]); fill(it.fronts, it.outside, lists[n][1]); }); solids.panes.forEach(({ g, stood }, n) => fill(stood, [g], panes[n]));
+      for (const [name, x, z, turn] of units) { const dx = x - eye.x, dz = z - eye.z, off = Math.hypot(dx, dz), n = names.indexOf(name), row = [x, z, turn, n]; if (off > SEEN) continue; const ahead = dx * way.x + dz * way.z > -12; if (ahead && off < NEAR) lists[n][0].push(row); if (ahead && off < FRONT) lists[n][1].push(row); if (off > NEAR - 4 && off < FRONT) panes[0].push(row); panes[1].push(row); }
+      solids.forEach((it, n) => { if (n < fixed.length) fill(it.rooms, it.inside, lists[n][0]); if (n < fixed.length) fill(it.fronts, it.outside, lists[n][1]); }); solids.panes.forEach(({ g, stood }, n) => fill(stood, [g], panes[n]));
     },
+    /** What goes along a lane, as the lanes give it (city.js, `row` numbers each): those near him are drawn here, and are taken out of the list the simple shape is drawn from. */
+    goes(name, list, many, row, eye) { const it = solids[names.indexOf(name)]; if (!it || !cars.includes(name) || !solids.panes) return; const [close, gone_] = it.near, here = []; for (let o = 0; o < many * row && here.length < CARS; o += row) { if (!list[o + 4]) continue; const off = Math.hypot(list[o] - eye.x, list[o + 2] - eye.z); if (off > gone_) continue; here.push([list[o], list[o + 2], list[o + 3], 0]); if (off < close) list[o + 4] = list[o + 5] = 0; } fill(it.rooms, it.inside, here); fill(it.fronts, it.outside, here); },
+    /** For the water's mirror each shop is only its pane from afar: near ones too. */
+    mirrored(on) { if (!solids.panes) return; const whole = solids.panes[1].mesh; for (const mesh of group.children) mesh.visible = !on || mesh === whole; whole.material.uniforms.from_.value.set(...(on ? [0, 0] : front)); },
     dispose() { gone = true; for (const one of held) one.dispose(); },
   };
 };
