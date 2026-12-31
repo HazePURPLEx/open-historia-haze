@@ -23,7 +23,7 @@ for (const [n, name] of ["middle", "outer"].entries()) { const { r0, r1, parts }
 const gapped = (road, k) => hash(k, road, SEED + 5) < (road > 2 ? 0.26 : 0.12);
 for (const [n, [from, to, a]] of ROADS.entries()) { const many = Math.round((to - from) / 8), long = (to - from) / many, is = (k) => k >= 0 && k < many && !gapped(n, k); for (let k = 0; k < many; k += 1) { if (is(k)) for (const s of [-1, 1]) if (!is(k + s) && (k + s >= 0 || from > 30) && (k + s < many || to > 100)) breaks(on(from + (k + 0.5 + s * 0.5) * long + s * 1.3, a), a + (s > 0 ? Math.PI : 0), LEVEL.causeway); if (gapped(n, k)) { put(`rubble${k % 2}`, on(from + (k + 0.5) * long + 1, a + 3.4 / (from + (k + 0.5) * long)), k, { y: -0.5, size: 0.8 }); continue; } const at = on(from + (k + 0.5) * long, a); put(`causeway${k % 2}`, at, a + Math.PI / 2, { y: LEVEL.causeway, size: long / 8 }); treads.push({ at, half: [2.5, long / 2], turn: a, y: LEVEL.causeway }); } }
 // Seats for eight, and the stones with their records behind them.
-for (let k = 0; k < 8; k += 1) { const a = ((k + 0.5) / 8) * TURN; put(k === 6 ? "seat2" : `seat${k % 2}`, on(17.4, a), a + Math.PI, { y: 0.36 }); }
+for (let k = 0; k < 8; k += 1) { const a = ((k + 0.5) / 8) * TURN; put(`seat${k}`, on(17.4, a), a + Math.PI, { y: 0.36 }); }
 for (const [k, a] of [0.30, 1.02, 2.0, 2.62, 3.72, 4.30, 5.16, 5.95].entries()) put(`record${k % 3}`, on(22.8, a), a + Math.PI, { y: 0.62 });
 // The arcades. Where a run of them ends the last one is broken; between the runs a pier or a heap of stones.
 const arcade = (r, many, size, much, own, y = 0) => { const at = (k) => ((k + many) % many), stands = (k) => soft((at(k) / many) * 9 + 3, own, SEED + 8) + 0.5 * (hash(at(k), own, SEED + 9) - 0.5) * 0.5 < much; for (let k = 0; k < many; k += 1) { const a = (k / many) * TURN, where = on(r, a), h = hash(k, own, SEED + 10), fit = (TURN * r) / many / 8; void size;
@@ -35,12 +35,17 @@ for (let k = 0; k < 9; k += 1) for (const s of [-1, 1]) { const z = 92 + k * 8.2
 for (let k = 0; k < 15; k += 1) { const a = 0.35 + k * 0.392, h = hash(k, 7, SEED); if (Math.abs(a - Math.PI) < 0.3) continue; put(h < 0.3 ? "pillar1" : h < 0.52 ? "pillar0" : h < 0.7 ? "pier1" : h < 0.85 ? "pier3" : "fallen0", on(116 + 8 * h, a), h * 7, { y: h > 0.85 ? -2.2 : 0 }); }
 for (let k = 0; k < 12; k += 1) { const a = 0.9 + k * 0.51, h = hash(k, 8, SEED); put(`fallen${k % 2}`, on(34 + 6 * h, a), h * 9, { y: -1.9 }); put(`rubble${k % 2}`, on(64 + 9 * h, a + 0.2), h * 9, { y: -2.1, size: 1.5 }); }
 
+// Lights that grow in the water: along the road, between the rings, a few by the beach.
+for (let k = 0; k < 78; k += 1) { const h = (q) => hash(k, q, SEED + 30), road = k < 26, a = h(1) * TURN, r = k % 2 ? 30 + 13 * h(2) : 54 + 22 * h(2), at = road ? [(k % 2 ? 1 : -1) * (3.4 + 2.2 * h(3) ** 2), 54 + (k / 26) * 98 + 3 * h(4)] : on(r, a); put(`sealamp${k % 2}`, at, h(5) * 6, { y: -0.22 - 0.35 * h(6), size: 0.8 + 0.5 * h(7) }); }
+// What glows by night: the mosaic, the pearls of the seats, the lights in the water.
+const lights = finds.filter(({ shape }) => /^sealamp/.test(shape)).map(({ at: [x, z] }) => [x, 0.6, z, "#35d8c8", 0.55]); for (let k = 0; k < 8; k += 1) { const a = ((k + 0.5) / 8) * TURN; const glow = (r, y, hex, strong) => { const [x, z] = on(r, a); lights.push([x, y, z, hex, strong]); }; glow(6.2, 1.6, "#39dccb", 1.5); if (k !== 6) glow(15.4, 2.4, "#7fe8d8", 1.3); }
+
 // Where one comes down, and is taken up again: a white floor of today on the sand, with two lamps.
 export const LANDING = [1, 186]; put("pad", LANDING, 0, { y: undefined, size: 2.6 }); for (const s of [-1, 1]) put("lamppost", [LANDING[0] + s * 3.6, LANDING[1] - 1], s < 0 ? 0 : Math.PI, { y: undefined });
 
 export default {
   ...home, name: "The Drowned Council", seed: SEED, base: -7, kit: "ruins", towns: null, finds, treads,
-  ...hoursOf({ way: 330 }),
+  ...hoursOf({ way: 330 }), lights: { all: lights, over: [-84, -84, 84, 160] },
   start: { x: 1, z: 182.4, turn: 0 },
   sea: { at: 0, colour: "#1f9aa0", drink: [0.20, 0.034, 0.026], foam: "#ffffff", ledge: 1 },
   sky: { ...home.sky, light: { colour: "#ffe2b8", strong: 5.0, from: [31, 236] }, suns: [{ from: [32, 238], colour: "#8fc4ff", wide: 0.034 }, { from: [28, 230], colour: "#a6ffc4", wide: 0.026 }] },
