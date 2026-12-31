@@ -1,17 +1,17 @@
 /*! Open Historia — made worlds: the whole city once more, plainly, for shade and reflections © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Only with high graphics. Everything large that stands within a few kilometres, whichever way he looks, in its two plainest nets. From it are drawn: how far each spot lies
 // from the sun (so that towers throw shade over streets and over one another), what the sea mirrors, and what glass, metal and polished stone see around them.
-import { BufferAttribute, BufferGeometry, Color, CubeCamera, DepthTexture, Frustum, HalfFloatType, LessEqualCompare, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, NearestFilter, OrthographicCamera, Scene, Sphere, UnsignedIntType, Vector3, WebGLCubeRenderTarget, WebGLRenderTarget } from "three";
+import { BufferAttribute, BufferGeometry, Color, CubeCamera, DepthTexture, Frustum, Group, HalfFloatType, LessEqualCompare, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, NearestFilter, OrthographicCamera, Scene, Sphere, UnsignedIntType, Vector3, WebGLCubeRenderTarget, WebGLRenderTarget } from "three";
 import { belowLook, farDepth, farLook, hillDepth } from "./fine.js";
 import { createHeap, MIRROR } from "./heap.js";
 import { draws } from "./look.js";
 import { ROW } from "./spread.js";
 
 const WIDE = 1500, SHARP = 4096, FACE = 256, LARGE = 900, NEAR = 700, REACH = 4200, PIECE = 2500, PAUSE = 60;
-/** `rows`: scene.js's shapes; `cells()`: all squares of them that are there; `parts`: the pieces of shader both share; `sky`: the dome's net and look; `clouds`: their group. */
-export const createFar = ({ renderer, rows, cells, all, say, parts, dome, skyM, clouds, land = null }) => {
+/** `rows`: scene.js's shapes; `cells()`: all squares of them that are there; `parts`: the pieces of shader both share; `skies(into)`: puts its skies in there, and gives them; `clouds`: their group. */
+export const createFar = ({ renderer, rows, cells, all, say, parts, skies, clouds, land = null }) => {
   const scene = new Scene(), rows_ = { value: null }, look = farLook(all, parts, { rows_, ...draws() }), depth = farDepth(all, parts, { rows_, ...draws() }), base = say.sea ? say.sea.at : say.base, ground = say.sea && !say.sky.below ? all.milk.value.clone().multiplyScalar(0.8) : new Color(say.sky.below || say.sky.shade[1]), under = belowLook(all, parts.air, ground), hills = land ? hillDepth(all) : null, held = [look, depth, under, ...(hills ? [hills] : [])], nets = {};
-  const sky = new Mesh(dome, skyM), flat = new BufferGeometry(); flat.setAttribute("position", new BufferAttribute(new Float32Array([-1, 0, -1, 1, 0, -1, 1, 0, 1, -1, 0, 1].map((v) => v * 14000)), 3)); flat.setIndex([0, 2, 1, 0, 3, 2]); const below = new Mesh(flat, under); for (const one of [sky, below]) { one.frustumCulled = false; scene.add(one); } sky.renderOrder = 5; held.push(flat);
+  const sky = new Group(), layers = skies(sky), flat = new BufferGeometry(); flat.setAttribute("position", new BufferAttribute(new Float32Array([-1, 0, -1, 1, 0, -1, 1, 0, 1, -1, 0, 1].map((v) => v * 14000)), 3)); flat.setIndex([0, 2, 1, 0, 3, 2]); const below = new Mesh(flat, under); below.frustumCulled = false; scene.add(sky, below); held.push(flat);
   // (All of it in one heap: heap.js. Each side of what is around, and the shade, draws only what stands there.)
   const heap = createHeap({ renderer, scene, look, shade: null, numbers: rows_, lens: null, row: ROW }), netOf = (row, fine, name) => { const g = row.make(fine); g.computeBoundingBox(); const { min, max } = g.boundingBox; return { piece: heap.piece(g, name), wide: Math.hypot(Math.max(-min.x, max.x), Math.max(-min.z, max.z)), high: Math.max(-min.y, max.y), room: 0, many: 0, list: new Float32Array(0) }; }; held.push(heap);
   const put = (net, list, n) => { if (net.many >= net.room) { net.room = Math.max(16, net.room * 2); const more = new Float32Array(net.room * ROW); more.set(net.list); net.list = more; } for (let k = 0; k < ROW; k += 1) net.list[net.many * ROW + k] = list[n + k]; net.many += 1; };
@@ -45,11 +45,11 @@ export const createFar = ({ renderer, rows, cells, all, say, parts, dome, skyM, 
       // (After a jump, a teleporter's, glass and water would show the place he left for some pictures: then all sides at once.)
       if (seen && seen.distanceToSquared(eye) > 1600) { if (work) { if (!work.shade) for (const step of work) void step; shadeAll(shaded.x, shaded.z); work = null; } middle(); for (; next < 6; next += 1) side(next); }
       if (!work && (off(shaded) > 160 || (there !== count && since > PAUSE))) { count = there; since = 0; shaded = eye.clone(); work = gather(shaded.x, shaded.z); }
-      if (work && next > 5) { if (work.shade) { shadeAll(shaded.x, shaded.z); work = seen = null; } else if (work.next().done) work.shade = true; return; }
+      if (work && next > 5) { if (work.shade) { shadeAll(shaded.x, shaded.z); if (!work.only) seen = null; work = null; } else if (work.next().done) work.shade = true; return; }
       if (next > 5 && (!seen || seen.distanceToSquared(eye) > 196)) middle(); if (next < 6) { side(next); next += 1; }
     },
-    /** The light has changed: the shade of all is thrown anew and what is around him drawn anew, one piece with each picture. `skyM_`: how the sky looks now. */
-    relit(skyM_) { sky.material = skyM_; if (say.sea && !say.sky.below) { ground.copy(all.milk.value).multiplyScalar(0.8); all.mfBelow.value.copy(all.milk.value); } if (shaded && !work) work = { shade: true }; },
-    ready: false, scene, dispose() { for (const one of held) one.dispose(); all.mfShade.value = all.mfCity.value = null; },
+    /** The light has changed: `shade`: the shade of all is thrown anew, `around`: what is around him is drawn anew, one piece with each picture. */
+    relit(shade, around) { if (say.sea && !say.sky.below) { ground.copy(all.milk.value).multiplyScalar(0.8); all.mfBelow.value.copy(all.milk.value); } if (!shaded) return; if (shade && !work) work = { shade: true, only: true }; if (around && next > 5) seen = null; },
+    ready: false, layers, scene, dispose() { for (const one of held) one.dispose(); all.mfShade.value = all.mfCity.value = null; },
   };
 };
