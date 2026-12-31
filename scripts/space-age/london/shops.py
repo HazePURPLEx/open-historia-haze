@@ -25,7 +25,7 @@ def fruit(t, kind, w=.36, d=.26, z=.10, seed=0):
         for i in range(nx - row):
             for j in range(ny - row):
                 x, y = -w / 2 + r0 + (i + row * .5 + .15 * r.uniform(-1, 1)) * w / nx, r0 + (j + row * .5 + .15 * r.uniform(-1, 1)) * d / ny; q = r0 * r.uniform(.90, 1.04); a, b = r.uniform(0, TAU, 2); long = 1.22 if kind == "lemon" else .93; c = lin(dye) * r.uniform(.78, 1.15); g = lin("#c9b03a") if kind == "apple" else c * .7
-                t.push((x, y, z + row * r0 * 1.45), a, 1, r.uniform(-.8, .8)); t.sheet(lambda u, v: (q * np.sin(v * np.pi) * np.cos(u * TAU), q * np.sin(v * np.pi) * np.sin(u * TAU), -q * long * np.cos(v * np.pi) * (1 + (.10 * np.exp(-((v - .5) * 9) ** 2) * 0) - (.16 * np.exp(-(np.sin(v * np.pi) * 4) ** 2) if kind in ("apple", "tomato", "orange") else 0))), 18, 12, lambda u, v: tuple(mix(c[n], g[n], np.clip(.5 + .8 * f(u * 5 % 5, v * 4), 0, 1) * .55) for n in range(3)), rough=.35 if kind in ("apple", "tomato") else .55, shut=True)
+                t.push((x, y, z + row * r0 * 1.45), a, 1, r.uniform(-.8, .8)); t.sheet(lambda u, v: (q * np.sin(v * np.pi) * np.cos(u * TAU), q * np.sin(v * np.pi) * np.sin(u * TAU), -q * long * np.cos(v * np.pi) * (1 + (.10 * np.exp(-((v - .5) * 9) ** 2) * 0) - (.16 * np.exp(-(np.sin(v * np.pi) * 4) ** 2) if kind in ("apple", "tomato", "orange") else 0))), 18, 12, lambda u, v: tuple(mix(c[n], g[n], np.clip(.5 + .8 * f(u * 5 % 5, v * 4), 0, 1) * .55) for n in range(3)), rough=.62 if kind in ("apple", "tomato") else .78, shut=True)
                 if kind in ("apple", "onion"): t.bar([(0, 0, q * .72), (.003, 0, q * 1.10)], .0016, 5, "#3a2a18", PAINT)
                 t.pop()
 
@@ -125,7 +125,7 @@ def art(t, w, lite):
     shelf(t, .2, w - .2, DEEP - .45, (.35, .72, 1.09, 1.46, 1.83), sets, seed=3, wood="#d9d3c4"); t.push((w - 1.9, 2.4, 0)); counter(t, 1.4, dye="#d9d3c4"); t.pop()
     for k in range(3 if lite else 9): t.push((.16 + .012 * k, 1.3 + k * .30, 1.0 + .25 * (k % 3)), np.pi / 2); T.slab(t, 0, .26, 0, .02, 0, .34, .002, "#efe9da", CLOTH, .9); t.pop()
 def grocer(t, w, lite):
-    shelf(t, .2, w - 1.45, .30, (.30, .66, 1.02), groceries, .30, seed=2) if not lite else None; shelf(t, .2, w - .2, DEEP - .45, (.30, .70, 1.10, 1.50, 1.90), wines if not lite else (lambda t, k, n: (T.slab(t, -.055, .055, 0, .1, 0, .27, .004, ("#0c1f0e", "#7a1c1c", "#c9b48a", "#264a86", "#e0a21a")[k % 5], rough=.3, seg=1), .12)[1]), seed=4, wood="#c9c6bc")
+    shelf(t, .2, w - 1.45, .30, (.30, .66, 1.02), groceries, .30, seed=2) if not lite else None; shelf(t, .2, w - .2, DEEP - .45, (.30, .70, 1.10, 1.50, 1.90), wines if not lite else (lambda t, k, n: (T.slab(t, -.034, .034, 0, .1, 0, (.27, .22, .17)[(k >> 3) % 3], .004, ("#2a3a26", "#6a2420", "#b8a684", "#34507a", "#b08a3a", "#8a8478")[(k >> 2) % 6], rough=.5, seg=1), .078)[1]), seed=4, wood="#c9c6bc")
     for s, x in ((1, .14), (-1, w - .14)): t.push((x, 1.4 if s > 0 else DEEP - .6, 0), -np.pi / 2 * -s); lite or shelf(t, 0, 2.9, .0, (.30, .70, 1.10, 1.50, 1.90), groceries, .30, seed=6 + s, wood="#c9c6bc"); t.pop()
     t.push((w - 1.75, 1.75, 0), .0); counter(t, 1.3, dye="#8a2a22"); [put(t, carton, (.12 + k * .13, .12, .98), 0, .7, (k * 5) % 16) for k in range(6)]; T.slab(t, .9, 1.2, .2, .5, .98, 1.12, .01, "#26282c"); t.pop()
 def restaurant(t, w, lite):

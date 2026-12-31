@@ -1,18 +1,21 @@
 /*! Open Historia — London: the page on which the opening is walked © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Not part of the game. play.html shows it; publish.mjs puts its files together.
 import { WebGLRenderer } from "three";
-import { CROWD, BURSTS, FIRES, ME, OUT, BELOW } from "./shots.js";
+import { CROWD, BURSTS, CHARGED, FIRES, ME, OUT, BELOW, DRIVES, SELVES } from "./shots.js";
+import { createSounds } from "./sounds.js";
 import { createOpening } from "../../../src/Game/Space/london/opening.js";
-const $ = (id) => document.getElementById(id), canvas = $("c"), touch = matchMedia("(pointer: coarse)").matches, renderer = new WebGLRenderer({ canvas, antialias: false, stencil: true, powerPreference: "high-performance" }), keys = {}; let shown = "", hers = "";
+const $ = (id) => document.getElementById(id), canvas = $("c"), touch = matchMedia("(pointer: coarse)").matches, renderer = new WebGLRenderer({ canvas, antialias: false, stencil: true, powerPreference: "high-performance" }), keys = {}; let shown = "", hers = "", said = "";
+const sounds = createSounds();
 const put = (id, text) => { const el = $(id); if (text) el.textContent = text; el.classList.toggle("on", Boolean(text)); };
 const show = {
   clock: (text) => put("clock", text), thinks: (text) => { if (text !== hers) put("thinks", hers = text); }, told: (text) => put("told", text), can: (word) => { if (word !== shown) { shown = word; put("can", word && (touch ? word : `E   ${word}`)); } },
   dark: (v) => { $("dark").style.opacity = v; }, white: (v) => { $("white").style.opacity = v; }, waits: (n) => put("waits", n ? String(n) : null),
+  says: (who, text) => { const line = text ? `${who ?? ""}|${text}` : ""; if (line === said) return; said = line; if (text) $("who").textContent = who ?? ""; put("words", text); $("says").classList.toggle("on", Boolean(text)); }, camera: (on) => $("camera").classList.toggle("on", on), fades: (much) => { canvas.style.filter = much > .005 ? `saturate(${(1 - much).toFixed(3)}) brightness(${(1 - much * .18).toFixed(3)})` : ""; }, sounds: (name, much) => sounds.hears(name, much),
 };
-const street = OUT.map((row) => ({ ...row, walks: row.walks && { ...row.walks } }));
+const street = [...OUT.map((row) => ({ ...row, walks: row.walks && { ...row.walks } })), { ...ME, reflects: true, arms: ["hangs", "hangs"], x: 14, z: 2.5, turn: Math.PI }];
 const opening = createOpening({ renderer, base: "london/", people: "scene-maker/assets/", show, cast: {
-  flat: { cut: "room", rows: BELOW.filter((row) => !row.walks) }, street: { cut: "walk", rows: street, drives: [{ kind: "cab", at: [3.4, -31], turn: Math.PI / 2 }, { kind: "bus", at: [-3.5, -70], turn: -Math.PI / 2 }] },
-  bridge: { cut: "frozen", rows: CROWD, bursts: BURSTS, fires: FIRES, me: { ...ME, x: 3.2, z: -12.5, turn: -2.654 } },
+  flat: { cut: "room", rows: BELOW.filter((row) => !row.walks) }, street: { cut: "walk", rows: street, drives: DRIVES },
+  bridge: { cut: "frozen", rows: [...CROWD, ...SELVES], bursts: BURSTS, fires: FIRES, me: CHARGED },
 } });
 window.opening = opening; window.keys = keys;
 const LOOK = ["high", "medium", "low"], SCALE = { high: 1, medium: .75, low: .55 }; let quality = "high";
@@ -25,5 +28,5 @@ for (const end of ["pointerup", "pointercancel"]) addEventListener(end, (e) => {
 $("can").addEventListener("pointerdown", () => { keys.use = 1; }); addEventListener("pointerup", () => { if (touch) keys.use = 0; });
 $("quality").addEventListener("click", () => { quality = LOOK[(LOOK.indexOf(quality) + 1) % 3]; $("quality").textContent = `Picture: ${quality}`; size(); });
 let last = 0, frames = 0, from = 0; const turn = (now) => { requestAnimationFrame(turn); const dt = Math.min(.05, (now - last) / 1000 || .016); last = now; if (opening.busy) { put("waiting", "…"); return; } put("waiting", null); opening.step(dt, keys); window.said = opening.draw(); frames += 1; if (now - from > 500) { $("fps").textContent = `${Math.round(frames * 1000 / (now - from))}`; frames = 0; from = now; } };
-$("begin").addEventListener("click", async () => { $("start").remove(); size(); show.dark(1); await opening.begin(); if (!window.still) requestAnimationFrame(turn); window.begun = true; });
+$("begin").addEventListener("click", async () => { $("start").remove(); size(); show.dark(1); sounds.begin(); await opening.begin(); if (!window.still) requestAnimationFrame(turn); window.begun = true; });
 window.ready = true;

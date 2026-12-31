@@ -8,16 +8,16 @@ import { createCast } from "../people/castOf.js";
 import { buildOf } from "../arms/gait.js";
 import { handOf } from "./hand.js";
 
-const to = v3();
+const to = v3(), carry = ({ thing, bone, off, on }) => { const e = bone.matrixWorld.elements; if (on) { thing.matrixAutoUpdate = false; thing.matrix.multiplyMatrices(bone.matrixWorld, on); thing.matrixWorldNeedsUpdate = true; } else thing.position.set(e[12] + off.x, e[13] + off.y, e[14] + off.z); };
 const free = (person) => person.root.traverse((mesh) => { if (mesh.isSkinnedMesh) { mesh.bindMode = "detached"; mesh.matrixWorldAutoUpdate = false; mesh.matrixWorld.identity(); mesh.bindMatrixInverse.copy(mesh.bindMatrix).invert(); } if (mesh.isMesh) { mesh.castShadow = mesh.receiveShadow = !mesh.userData.clear; mesh.frustumCulled = false; } });
 // The film wants light pressed together (film.js), and out in the rain hair and cloth are darker and smoother.
 export const wetted = (material, all, wet, own = null) => {
   if (!material || material.userData.london || !material.isMaterial) return; material.userData.london = true; const was = material.onBeforeCompile, key = material.customProgramCacheKey?.() ?? "";
-  material.onBeforeCompile = function (s, r) { was?.call(this, s, r); s.uniforms.raw = all.raw; s.uniforms.rain = all.rain; s.uniforms.wetHere = wet; s.uniforms.stands = all.stands; Object.assign(s.uniforms, own?.uniforms); s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\nuniform float raw,rain,wetHere,stands;\n${own?.head ?? ""}`).replace("#include <tonemapping_fragment>", "{vec3 c=gl_FragColor.rgb;gl_FragColor.rgb=raw>.5?min(c,vec3(60.)):c/(1.+.4*max(c.r,max(c.g,c.b)));}").replace("#include <lights_physical_fragment>", `${own?.body ?? ""}
+  material.onBeforeCompile = function (s, r) { was?.call(this, s, r); s.uniforms.raw = all.raw; s.uniforms.rain = all.rain; s.uniforms.wetHere = wet; s.uniforms.stands = all.stands; Object.assign(s.uniforms, own?.uniforms); s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\nuniform float raw,rain,wetHere,stands;\n${own?.head ?? ""}`).replace("#include <tonemapping_fragment>", `{vec3 c=gl_FragColor.rgb;${own?.end ?? ""}gl_FragColor.rgb=raw>.5?min(c,vec3(60.)):c/(1.+.4*max(c.r,max(c.g,c.b)));}`).replace("#include <lights_physical_fragment>", `${own?.body ?? ""}
 float soaked=rain*wetHere;roughnessFactor=mix(roughnessFactor,max(.2,roughnessFactor*.80),soaked);diffuseColor.rgb*=1.-.35*soaked;
 {/* (Beads of rain on it, near by, while the world stands still.) */vec3 at_=cameraPosition-transpose(mat3(viewMatrix))*vViewPosition,g_=normalize(transpose(mat3(viewMatrix))*normal);float off_=length(vViewPosition);if(stands*soaked>.05&&off_<3.5){vec3 a_=abs(g_);vec2 q_=a_.y>max(a_.x,a_.z)?at_.xz:a_.x>a_.z?at_.zy:at_.xy;for(int k=0;k<2;k++){vec2 c_=q_*(k==0?190.:330.)*mix(2.1,1.,smoothstep(.45,1.,wetHere))+float(k)*3.3,i_=floor(c_),f_=fract(c_)-.5;vec3 h_=fract(sin(vec3(dot(i_,vec2(12.98,78.23)),dot(i_,vec2(39.34,11.13)),dot(i_,vec2(73.15,52.23))))*43758.5453);vec2 o_=f_-(h_.xy-.5)*.5;float r_=.12+.26*h_.z*h_.z,d_=length(o_);if(h_.z>mix(.93,.66,smoothstep(.45,1.,wetHere))-.25*max(g_.y,0.)*wetHere&&d_<r_&&fwidth(c_.x)+fwidth(c_.y)<1.3){vec3 t_=a_.y>max(a_.x,a_.z)?vec3(o_.x,0.,o_.y):a_.x>a_.z?vec3(0.,o_.y,o_.x):vec3(o_,0.);normal=normalize(normal+mat3(viewMatrix)*(t_/r_)*.6);roughnessFactor=.07;}}}}
 #include <lights_physical_fragment>`); };
-  material.customProgramCacheKey = () => `${key}-london${own ? "-hand" : ""}`; material.needsUpdate = true;
+  material.customProgramCacheKey = () => `${key}-london${own ? own.name ?? "-hand" : ""}`; material.needsUpdate = true;
 };
 
 /** Every shape somebody is drawn with, in the order they hang on one another. */
@@ -29,6 +29,11 @@ const lighter = (people, less) => {
 };
 
 /** `rows`: [{ drawn, name, age, x, z, turn, wear, colours, hair, face, pose(x, view), wet, holds(place) }]; turn 0 looks to +z. */
+// Somebody as a dark shop window gives him back.
+const inGlass = { name: "-glass", uniforms: {}, end: "gl_FragColor.a*=.38;" };
+// Somebody made of light: his own shape and face, brightest at its edges, with threads of the other colour running up through him.
+const ofLight = ([r, g, b], [r2, g2, b2], much) => ({ name: "-light", uniforms: { lightA: { value: new Vector3(r, g, b) }, lightB: { value: new Vector3(r2, g2, b2) }, lightMuch: much }, head: "uniform vec3 lightA,lightB;uniform float lightMuch;", end: `{float nv_=abs(dot(normalize(vViewPosition),normal)),rim_=pow(1.-nv_,2.4),l_=dot(c,vec3(.3,.55,.15));c=lightMuch*(mix(c*vec3(1.35),lightA*l_*2.4,.40)+lightA*(.010+1.5*rim_)+lightB*.30*smoothstep(.55,.95,rim_));gl_FragColor.a*=min(1.,lightMuch)*clamp(.80+rim_,0.,1.);}` });
+
 export const createFolk = ({ scene, base, all, ground = 0, less = null }) => {
   const cast = createCast(base), people = [];
   return {
@@ -38,7 +43,7 @@ export const createFolk = ({ scene, base, all, ground = 0, less = null }) => {
       for (const row of rows) {
         const own = newcomer(row.drawn, row.name, { age: row.age ?? 30 }); own.look.wear = { ...own.look.wear, ...row.wear }; own.look.colours = { ...own.look.colours, ...row.colours }; if (row.hair) own.look.hair = row.hair; if (row.skin) own.look.skin = row.skin;
         const person = from.create(row.drawn, own); person.strides = true; await person.settled; const group = new Group(), body = new Body(row.drawn).attach(person), wet = { value: row.wet ?? 1 }, skin = { value: .45 * wet.value }; group.add(person.root); scene.add(group); const view = { body, person, group, row, x: new Float64Array(SIZE), ...buildOf(body) }; people.push(view);
-        free(person); if (row.ownHand && person.hands) wetted(person.hands.mesh.material, all, skin, handOf(person)); person.root.traverse((mesh) => { for (const m of [mesh.material].flat()) wetted(m, all, m === person.skinMaterial || mesh === person.head || mesh === person.whole?.mesh ? skin : wet); }); if (row.face) person.setFace(row.face); group.position.set(row.x, ground + (row.up || 0), row.z); group.rotation.y = row.turn || 0; each(view);
+        free(person); if (row.ownHand && person.hands) wetted(person.hands.mesh.material, all, skin, handOf(person)); const dry = { value: 0 }, light = row.reflects ? inGlass : row.light && ofLight(...row.light, row.shines ??= { value: 1 }); person.root.traverse((mesh) => { for (const m of [mesh.material].flat()) if (light) { wetted(m, all, dry, light); if (m) Object.assign(m, { transparent: true, depthWrite: true }); mesh.castShadow = mesh.receiveShadow = false; } else wetted(m, all, m === person.skinMaterial || mesh === person.head || mesh === person.whole?.mesh ? skin : wet); }); if (row.face) person.setFace(row.face); group.position.set(row.x, ground + (row.up || 0), row.z); group.rotation.y = row.turn || 0; each(view);
       }
       for (let n = 0; n < 8; n += 1) this.step(1 / 30, n / 30);
       if (less) lighter(people, less);
@@ -54,7 +59,9 @@ export const createFolk = ({ scene, base, all, ground = 0, less = null }) => {
     /** Where a joint is in the place. */
 where(view, name) { const e = view.person.bones[name].matrixWorld.elements; return [e[12], e[13], e[14]]; },
     /** `only`: whom to move, all of them if it is left out. */
-    step(dt, seconds, only = people) { for (const view of only) { const { body, x, person, group, row } = view; row.pose(x, view, seconds); for (const l of LEG) x[l + FY] = Math.max(0, x[l + FY]); body.x.set(x); body.trunk(); for (let k = 0; k < 2; k += 1) { body.handGoal(to, k); body.arm(k, to); body.leg(k); } body.write(); group.updateMatrixWorld(true); person.update?.(dt); /* (Hair in the middle of a swing.) */ if (row.swing && person.worn?.hair) person.worn.hair.mat.userData.u?.fall?.value.set(...row.swing); } },
+    /** `thing` goes along with a bone of theirs from now on: as it hangs in the air beside it (`upright`), or turning with it. */
+    carries(view, bone, thing, upright = true) { const e = view.person.bones[bone].matrixWorld; thing.updateMatrix(); (view.carried ||= []).push({ thing, bone: view.person.bones[bone], off: thing.position.clone().sub(new Vector3(e.elements[12], e.elements[13], e.elements[14])), on: upright ? null : e.clone().invert().multiply(thing.matrix) }); },
+    step(dt, seconds, only = people) { for (const view of only) { const { body, x, person, group, row } = view; row.pose(x, view, seconds); for (const l of LEG) x[l + FY] = Math.max(0, x[l + FY]); body.x.set(x); body.trunk(); for (let k = 0; k < 2; k += 1) { body.handGoal(to, k); body.arm(k, to); body.leg(k); } body.write(); group.updateMatrixWorld(true); person.update?.(dt); for (const one of view.carried || []) carry(one); /* (Hair in the middle of a swing.) */ if (row.swing && person.worn?.hair) person.worn.hair.mat.userData.u?.fall?.value.set(...row.swing); } },
     dispose() { for (const { group, person } of people) { group.removeFromParent(); person.dispose(); } people.length = 0; cast.dispose(); },
   };
 };

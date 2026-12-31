@@ -30,7 +30,7 @@ def notice(lines, back, ink="#fff", w=230, h=150):
     return worn(im, 3)
 
 
-GOODS = [("Crisps", "sea salt", "#b8231d"), ("Oats", "1 kg", "#d9b45a"), ("Biscuits", "digestive", "#8a3f1c"), ("Noodles", "chicken", "#e0a21a"), ("Soap", "powder", "#2456a4"), ("Tea", "strong", "#1f5b3c"), ("Cereal", "honey", "#d98a1c"), ("Sugar", "white", "#e8e6de"), ("Juice", "orange", "#e2701a"), ("Pasta", "500 g", "#264a86"), ("Bleach", "thick", "#e6e02a"), ("Coffee", "ground", "#4a2a18"), ("Flour", "plain", "#cfc6ae"), ("Peas", "tinned", "#3f7a34"), ("Chocolate", "milk", "#5a2378"), ("Milk", "long life", "#dfe6ee")]
+GOODS = [("Crisps", "sea salt", "#b8231d"), ("Oats", "1 kg", "#d9b45a"), ("Biscuits", "digestive", "#8a3f1c"), ("Noodles", "chicken", "#e0a21a"), ("Soap", "powder", "#2456a4"), ("Tea", "strong", "#1f5b3c"), ("Cereal", "honey", "#d98a1c"), ("Sugar", "white", "#e8e6de"), ("Juice", "orange", "#e2701a"), ("Pasta", "500 g", "#264a86"), ("Rice", "long grain", "#e6e02a"), ("Coffee", "ground", "#4a2a18"), ("Flour", "plain", "#cfc6ae"), ("Peas", "tinned", "#3f7a34"), ("Chocolate", "milk", "#5a2378"), ("Milk", "long life", "#dfe6ee")]
 
 
 def goods():
