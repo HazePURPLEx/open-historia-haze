@@ -3,6 +3,7 @@
 // (pack.js), two moments of it at once, so that one clip passes into another. Their shadows are thrown flat on what they stand on, once however many lie over each other, and not where it is dark already.
 import { BufferAttribute, BufferGeometry, CustomBlending, DstColorFactor, Frustum, InstancedBufferGeometry, InstancedInterleavedBuffer, InterleavedBufferAttribute, KeepStencilOp, Matrix4, Mesh, MeshLambertMaterial, NotEqualStencilFunc, PlaneGeometry, Quaternion, ReplaceStencilOp, ShadowMaterial, Sphere, Vector3, ZeroFactor } from "three";
 import { createArm } from "../../arms/models.js";
+import { batchLooks, batchShader } from "./batches.js";
 import { fitted } from "../look.js";
 
 export const ROW = 12;
@@ -40,6 +41,7 @@ const skinOf = (all, look, bones) => {
     base(s, own); s.vertexShader = s.vertexShader.replace("#include <beginnormal_vertex>", "vec3 at_=position.xyz/8192.,objectNormal=normal;posed_(at_,objectNormal);").replace("#include <begin_vertex>", "vec3 transformed=at_+aAt.xyz;vOnto=onto;vDyed=dyed.rgb*dyed.rgb;vFade=aHow.w;");
     s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\nuniform sampler2D sheet;uniform vec3 skySide;uniform float night_;varying vec2 vOnto;varying vec3 vDyed;varying float vFade;${DOTS}`)
       .replace("#include <map_fragment>", "if(vFade<1.){float d_=dot_();if(vFade>0.?d_>vFade:d_<=-vFade)discard;}diffuseColor.rgb=vOnto.x>.999?vDyed:texture2D(sheet,vOnto*1.0000153).rgb;").replace("#include <lights_fragment_end>", `#include <lights_fragment_end>\n${SIDED}${GLOW("diffuseColor.rgb")}`);
+    if (look.sheet.isDataArrayTexture) batchShader(s);
   };
   m.customProgramCacheKey = () => `crowd-${bones}`; fitted(m, all); return m;
 };
@@ -81,21 +83,42 @@ const heldOn = (moves, what, arm = null) => {
 /** `made`: made/scene.js's world (its renderer with a stencil, for the shadows); `pack`: pack.js's; `most`: how many people at most; `arm`: { kind, look }, the rifle their guards carry (arms/models.js). */
 export const createFigures = ({ made, pack, most, arm: arm_ = null }) => {
   const arm = arm_ && createArm(arm_.kind, { stuff: new MeshLambertMaterial(), look: arm_.look });
-  const { scene, camera, all } = made, held = [], group = [];
-  const many = (g, room, material, { order = 0, takes = true } = {}) => { const own = new InstancedBufferGeometry(); for (const [key, value] of Object.entries(g.attributes)) own.setAttribute(key, value); own.setIndex(g.index); const it = { own, room: 0, n: 0, list: null, buffer: null, mesh: new Mesh(own, material) }; grow(it, room); it.mesh.userData.dry = order > 0; Object.assign(it.mesh, { frustumCulled: false, matrixAutoUpdate: false, receiveShadow: takes, renderOrder: order, visible: false }); scene.add(it.mesh); group.push(it.mesh); held.push(own); return it; };
+  const { scene, camera, all } = made, held = [], group = [], plain = [];
+  const many = (g, room, material, { order = 0, takes = true } = {}) => { const own = new InstancedBufferGeometry(); for (const [key, value] of Object.entries(g.attributes)) own.setAttribute(key, value); own.setIndex(g.index); const it = { own, room: 0, n: 0, list: null, buffer: null, mesh: new Mesh(own, material) }; grow(it, room); it.mesh.userData.dry = order > 0; Object.assign(it.mesh, { frustumCulled: false, matrixAutoUpdate: false, receiveShadow: takes, renderOrder: order, visible: false }); scene.add(it.mesh); group.push(it.mesh); held.push(own); plain.push(it); return it; };
   const grow = (it, room) => { const list = new Float32Array(room * ROW); if (it.list) list.set(it.list); const buffer = new InstancedInterleavedBuffer(list, ROW); buffer.setUsage(35048); ["aAt", "aHow", "aRows"].forEach((key, n) => it.own.setAttribute(key, new InterleavedBufferAttribute(buffer, 4, n * 4))); Object.assign(it, { list, buffer, room }); it.own.instanceCount = 0; };
-  const sets = pack.looks.map((look) => { const near = skinOf(all, look, 4), far = skinOf(all, look, 1), shade = shadeOf(all, look); held.push(near, far, shade); return { look, nets: look.levels.map((g, n) => many(g, 8, n < 3 ? near : far)), shades: [many(look.levels[1], 8, shade, { order: 2 }), many(look.levels[2], 8, shade, { order: 2 })] }; });
-  const carried = {}; for (const moves of Object.values(pack.moves)) if (moves.hands) { const material = skinOf(all, { moves, sheet: pack.looks[0].sheet }, 1); held.push(material); for (const what of Object.keys(HELD_IN)) if (moves.clips[HELD_IN[what]] && (arm || !ARMED.includes(what))) { const g = heldOn(moves, what, ARMED.includes(what) ? arm : null); held.push(g); carried[moves.name + what] = many(g, 8, material); } } const holds = Object.values(carried);
+  const sets = pack.looks.map(look => ({ look, nets: [], shades: [] }));
+  const streams = batchLooks({ made, sets, most, group, held, skinOf });
+  for (const set of sets) {
+    const { look } = set;
+    if (!set.nets.length) {
+      const near = skinOf(all, look, 4), far = skinOf(all, look, 1);
+      held.push(near, far);
+      set.nets = look.levels.map((g, n) => many(g, 8, n < 3 ? near : far));
+    }
+    const shade = shadeOf(all, look);
+    held.push(shade);
+    set.shades = [1, 2].map(n => many(look.levels[n], 8, shade, { order: 2 }));
+  }
+  const carried = {}; for (const moves of Object.values(pack.moves)) if (moves.hands) { const material = skinOf(all, { moves, sheet: pack.looks[0].sheet }, 1); held.push(material); for (const what of Object.keys(HELD_IN)) if (moves.clips[HELD_IN[what]] && (arm || !ARMED.includes(what))) { const g = heldOn(moves, what, ARMED.includes(what) ? arm : null); held.push(g); carried[moves.name + what] = many(g, 8, material); } }
   // The dim place under whoever stands there, where the sky's own light doesn't come.
   const flat = new PlaneGeometry(1, 1).rotateX(-Math.PI / 2), dim = new ShadowMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 }); dim.toneMapped = false; dim.onBeforeCompile = (s) => { Object.assign(s.uniforms, { eyeAt: all.eye }); s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute vec4 aAt,aHow;uniform vec3 eyeAt;varying vec2 vOn;varying float vThere;").replace("#include <begin_vertex>", "vOn=uv*2.-1.;vec3 transformed=position*.95+aAt.xyz+vec3(0.,.012,0.);vThere=1.-smoothstep(30.,55.,distance(transformed,eyeAt));transformed+=normalize(eyeAt-transformed)*.02;"); s.fragmentShader = s.fragmentShader.replace("uniform vec3 color;", "uniform vec3 color;varying vec2 vOn;varying float vThere;").replace(/gl_FragColor = [^;]*;/, "float r_=1.-length(vOn);if(r_<0.)discard;gl_FragColor=vec4(.03,.035,.05,.52*pow(r_,1.5)*vThere);").replace("#include <colorspace_fragment>", "").replace("#include <tonemapping_fragment>", ""); }; dim.customProgramCacheKey = () => "crowd-dim"; held.push(flat, dim);
   const feet = many(flat, 64, dim, { order: 1, takes: false });
-  const seen = new Frustum(), both = new Matrix4(), ball = new Sphere(), put = (to, one, f) => { if (to.n >= to.room) grow(to, Math.min(most + 8, to.room * 2)); const o = to.n * ROW, { list } = to; list[o] = one.x; list[o + 1] = one.y; list[o + 2] = one.z; list[o + 3] = one.tall; list[o + 4] = one.turn; list[o + 5] = -one.look; list[o + 6] = 0; list[o + 7] = f; list[o + 8] = one.rowA; list[o + 9] = one.rowB; list[o + 10] = one.mix; list[o + 11] = 0; to.n += 1; };
+  const seen = new Frustum(), both = new Matrix4(), ball = new Sphere();
+  const put = (to, one, f) => {
+    if (!to.stream && to.n >= to.room) grow(to, Math.min(most + 8, to.room * 2));
+    const o = to.stream ? 0 : to.n * ROW, { list } = to;
+    list[o] = one.x; list[o + 1] = one.y; list[o + 2] = one.z; list[o + 3] = one.tall;
+    list[o + 4] = one.turn; list[o + 5] = -one.look; list[o + 6] = to.layer || 0; list[o + 7] = f;
+    list[o + 8] = one.rowA; list[o + 9] = one.rowB; list[o + 10] = one.mix; list[o + 11] = 0;
+    if (to.stream) { to.stream.put(to); triangles += to.triangles; }
+    else to.n += 1;
+  };
   let drawn = [0, 0, 0, 0], triangles = 0;
   return {
     sets, get drawn() { return drawn; }, get triangles() { return triangles; },
     /** `list`: whoever is there: { which: number of the look, x, y, z, tall, turn, look, rowA, rowB, mix, own: how much (0 to 1) a body of the game's own stands in for them }; `fine`: 1, more where the computer has room. */
     show(list, dt, fine = 1) {
-      camera.updateMatrixWorld(); seen.setFromProjectionMatrix(both.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); const eye = camera.position; for (const set of sets) for (const to of [...set.nets, ...set.shades]) to.n = 0; for (const to of holds) to.n = 0; feet.n = 0; drawn = [0, 0, 0, 0]; triangles = 0;
+      camera.updateMatrixWorld(); seen.setFromProjectionMatrix(both.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); const eye = camera.position; for (const to of plain) to.n = 0; drawn = [0, 0, 0, 0]; triangles = 0;
       for (const one of list) {
         if (one.away) { one.net = -1; continue; } const d = Math.hypot(one.x - eye.x, one.y + 1 - eye.y, one.z - eye.z); one.off = d; if (d > FAR[3] * Math.max(1, fine)) { one.net = -1; continue; }
         // (Each fineness is held a little longer than it was taken, so that nobody goes to and fro between two.)
@@ -103,7 +126,8 @@ export const createFigures = ({ made, pack, most, arm: arm_ = null }) => {
         ball.center.set(one.x, one.y + 1, one.z); ball.radius = one.state === "down" ? 2.2 : 1.3; const set = sets[one.which], there = seen.intersectsSphere(ball); if (d < SHADE) { ball.radius = 4.2; if (there || seen.intersectsSphere(ball)) put(set.shades[d < 16 ? 0 : 1], one, 1); } if (!there) continue; if (d < 55) put(feet, one, 1);
         if (d < 45 && HELD[one.name]) { const to = carried[set.look.moves.name + HELD[one.name]]; if (to) put(to, one, 1); } const own = one.own || 0; if (own >= 1) continue; drawn[one.net] += 1; if (own > 0) { put(set.nets[one.net], one, -own); continue; } if (one.part < 1) { put(set.nets[one.net], one, Math.max(0.001, one.part)); put(set.nets[one.was], one, -Math.max(0.001, one.part)); } else put(set.nets[one.net], one, 1);
       }
-      for (const to of [feet, ...holds, ...sets.flatMap((set) => [...set.nets, ...set.shades])]) { to.own.instanceCount = to.n; to.mesh.visible = to.n > 0; if (to.n) { triangles += (to.n * to.own.index.count) / 3; to.buffer.clearUpdateRanges(); to.buffer.addUpdateRange(0, to.n * ROW); to.buffer.needsUpdate = true; } }
+      for (const stream of streams) stream.finish();
+      for (const to of plain) { to.own.instanceCount = to.n; to.mesh.visible = to.n > 0; if (to.n) { triangles += (to.n * to.own.index.count) / 3; to.buffer.clearUpdateRanges(); to.buffer.addUpdateRange(0, to.n * ROW); to.buffer.needsUpdate = true; } }
     },
     /** Shows the graphics card each kind of piece once, so that nothing stops later. */
     all(on) { for (const mesh of group) mesh.visible = on; }, dispose() { for (const mesh of group) mesh.removeFromParent(); for (const one of held) one.dispose(); arm?.dispose(); },
