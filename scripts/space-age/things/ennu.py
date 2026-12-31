@@ -24,7 +24,7 @@ M = {}
 
 def pebble(t, x, y, z, w, d, h, s, skin="solid", seed=1, many=40):
     f = [random.Random(seed).uniform(0, 6) for _ in range(3)]
-    t.sheet([[(x + w * math.sin(b) ** .8 * math.cos(a) * (1 + .05 * math.sin(2 * a + f[0])), y + d * math.sin(b) ** .8 * math.sin(a) * (1 + .05 * math.sin(3 * a + f[1])), z + h * (1 - math.cos(b))) for a in np.arange(many) / many * TAU] for b in np.linspace(.03, math.pi - .03, 18)], s, skin, round_v=True, smooth=85)
+    t.sheet([[(x + w * math.sin(b) ** .8 * math.cos(a) * (1 + .05 * math.sin(2 * a + f[0])), y + d * math.sin(b) ** .8 * math.sin(a) * (1 + .05 * math.sin(3 * a + f[1])), z + h * (1 - math.cos(b))) for a in np.arange(many) / many * TAU] for b in np.linspace(.0006, math.pi - .0006, 18)], s, skin, round_v=True, smooth=85)
 
 
 def squares(n, r): return [(x, y) for y in np.linspace(r, -r, n) for x in np.linspace(-r, r, n)]
