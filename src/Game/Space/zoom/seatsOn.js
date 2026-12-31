@@ -34,7 +34,7 @@ export const signOf = (rank, owner) => {
 };
 
 /** How far up a sign at `x`, `y` goes to be clear of words written there, [[left, top, right, bottom]]: 0 where none are, or where it would have to go too far. */
-export const lift = ({ x, y, rank }, words) => { const half = WIDE[rank] / 2, on = words.filter(([left, top, right, bottom]) => x + half * 0.5 > left && x - half * 0.5 < right && y + half > top && y - half < bottom), up = Math.max(0, ...on.map(([, top]) => y + half - top)); return up <= half ? up : 0; };
+export const lift = ({ x, y, rank }, words) => { const half = WIDE[rank] / 2, on = words.filter(([left, top, right, bottom]) => x + half * 0.5 > left && x - half * 0.5 < right && y + half > top && y - half < bottom), up = Math.max(0, ...on.map(([, top]) => y + half - top)); return up <= half * 1.5 ? up : 0; };
 
 /** Which signs are seen, of rows { x, y, seen, rank, … } in the order of `seatsSeen`: one that comes close to a greater goes out as it does. */
 export const apart = (rows) => { const put = []; for (const one of rows) { if (one.seen < 0.02 || put.length >= MOST) continue; const near = put.reduce((least, other) => Math.min(least, Math.hypot(other.x - one.x, other.y - one.y) - (other.rank === "capital" ? 5 : 0)), Infinity), seen = one.seen * (near === Infinity ? 1 : smooth(APART[0], APART[1], near)); if (seen >= 0.02) put.push({ ...one, seen }); } return put; };
@@ -48,8 +48,8 @@ export const createSeatsOn = (names) => {
       // (High above there is no star to see any more, and the sign lies on the spot.)
       const among = smooth(ln(0.35), ln(0.8), l), up = mix(26, 0, smooth(ln(700), ln(4000), l)), rows = [];
       for (const one of seats) {
-        const world = one.star === star && among < 1 ? worldAt(one.place) : null, high = one.rank === "capital" ? 1 : 0.8;
-        if (world) rows.push({ ...one, x: world.x, y: world.y - world.r - 7 - WIDE[one.rank] / 2, seen: world.seen * (1 - among) });
+        const ball = one.star === star && among < 1 ? worldAt(one.place) : null, high = one.rank === "capital" ? 1 : 0.8;
+        if (ball) rows.push({ ...one, x: ball.x, y: ball.y - ball.r - 7 - WIDE[one.rank] / 2, seen: ball.seen * (1 - among) });
         if (among > 0) { const spot = spotOf(one.star), p = spot && starSeen(spot); if (p?.deep > 0.1) rows.push({ ...one, x: p.x, y: p.y - up * high, seen: among }); }
       }
       // (On a phone the whole galaxy is no wider than a hand, and they are smaller over it.)
