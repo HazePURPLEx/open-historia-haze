@@ -11,6 +11,7 @@ import { createClouds } from "./clouds.js";
 import { KITS, shapesOf } from "./kit.js";
 import { CITY, createLanes, doorsAt } from "./city.js";
 import { createInsides } from "./inside/insides.js";
+import { LAID, laidThere, loadLaid } from "./street/laid.js";
 import { stopsOf } from "./inside/stops.js";
 import { createHeap, MIRROR, PICTURE, SHADOW } from "./heap.js";
 import { createLand } from "./land.js";
@@ -90,6 +91,8 @@ export const createMade = ({ canvas, say: given_, hour = "day", worker = beside,
   // (The plainest of a shape is seen as far as ever, however near the finer ones end: `all.room`.)
   const spans = (it) => { const k = all.room.value; it.from = it.begins * 0.8 * k; it.to = it.last ? it.ends : it.ends * k; it.reach = it.last ? it.ends / k : it.ends; return it; }, roomy = (k) => { if (all.room.value === k) return; all.room.value = k; for (const it of netted) spans(it); filled = null; spot = null; }, netted = [];
   for (const [name, [make, far, casts, block, water = false]] of Object.entries({ ...shapesOf(say.dyes), ...(say.kit ? KITS[say.kit]() : null), ...shapes })) rows[name] = { name, make, far, casts, block, water, nets: null };
+  // (Things with the light of their own lamps come out of a file, street/laid.js: until it is there they are not drawn.)
+  const things_ = say.laid ? loadLaid(`${base}space-age/made/${say.laid}`).then(() => { filled = null; }, (error) => console.warn("[made] the things with their own light didn't come", error)) : null;
   // (Four steps: near, middle, far, and as little as makes a tower on the horizon. A shape has as many as it has distances.)
   const FINE = [1, 0.5, 0.22, 0.1], stops = createStops(say.street ? { ...land, besides: () => -9 } : land, (name) => rows[name]?.block || 0);
   const forShots = (row) => Math.min(2, row.far.filter(Boolean).length - 1), boxed = (row, g) => { if (!row.box) { g.computeBoundingBox(); row.box = g.boundingBox; } return g; };
@@ -130,7 +133,7 @@ export const createMade = ({ canvas, say: given_, hour = "day", worker = beside,
     for (let n = 0; n < near.length; n += 1) { const it = near[n], dx = it.x - eye.x, dz = it.z - eye.z; it.off = Math.sqrt(dx * dx + dz * dz); } if (came || !sorted || sorted.distanceToSquared(eye) > 9) { sorted = eye.clone(); near.sort((a, b) => a.off - a.r - b.off + b.r); }
     for (let i = 0; i < near.length; i += 1) {
       const it = near[i]; if (!it.rows) continue; const d = it.off, close = d - it.r < SHADE, up = Math.max(0, eye.y - it.high); ball.center.set(it.x, (it.low + it.high) / 2, it.z); ball.radius = Math.hypot(it.r, (it.high - it.low) / 2) + 6; if (!close && !seenIn.intersectsSphere(ball)) continue; const d0 = Math.hypot(Math.max(0, d - it.r), up), d1 = Math.hypot(d + it.r, Math.max(Math.abs(eye.y - it.low), Math.abs(it.high - eye.y)));
-      for (let r = 0; r < it.rows.length; r += 1) { const list = it.rows[r][1], row = rows[it.rows[r][0]]; if (!row) continue; const nets = netsOf(row); for (let m = 0; m < nets.length; m += 1) { const net = nets[m]; if (!net || d0 > net.to || d1 < net.from) continue; const all_ = d1 < net.to && d0 >= net.from; while (net.room < net.many + list.length / ROW) grow(net, net.room * 2); const a = net.from * net.from, b = net.to * net.to, to = net.list, ball_ = measured(row); let many = net.many; for (let n = 0; n < list.length; n += ROW) { if (!all_) { const dx = list[n] - eye.x, dy = list[n + 1] - eye.y, dz = list[n + 2] - eye.z, dd = dx * dx + dy * dy + dz * dz; if (dd < a || dd > b) continue; } const kind = needs(list, n, ball_, net.casts); if (!kind) continue; for (let k = 0, o = many * ROW; k < ROW; k += 1) to[o + k] = list[n + k]; net.kinds[many] = kind; many += 1; } net.many = many; } }
+      for (let r = 0; r < it.rows.length; r += 1) { const list = it.rows[r][1], row = rows[it.rows[r][0]]; if (!row || (LAID[row.name] && !laidThere())) continue; const nets = netsOf(row); for (let m = 0; m < nets.length; m += 1) { const net = nets[m]; if (!net || d0 > net.to || d1 < net.from) continue; const all_ = d1 < net.to && d0 >= net.from; while (net.room < net.many + list.length / ROW) grow(net, net.room * 2); const a = net.from * net.from, b = net.to * net.to, to = net.list, ball_ = measured(row); let many = net.many; for (let n = 0; n < list.length; n += ROW) { if (!all_) { const dx = list[n] - eye.x, dy = list[n + 1] - eye.y, dz = list[n + 2] - eye.z, dd = dx * dx + dy * dy + dz * dz; if (dd < a || dd > b) continue; } const kind = needs(list, n, ball_, net.casts); if (!kind) continue; for (let k = 0, o = many * ROW; k < ROW; k += 1) to[o + k] = list[n + k]; net.kinds[many] = kind; many += 1; } net.many = many; } }
     }
     // (Small things, benches, goods and low plants, are left out of the water: from there the bank hides them. And its waves blur what it shows: there every shape stands one step plainer than he sees it.)
     heap.begins(); for (let n = 0; n < FINE.length; n += 1) for (const row of Object.values(rows)) { const it = row.nets?.[n]; if (it && !(left.has("plants") && PLANTS.test(row.name))) laidDown(it, row.water || row.far.at(-1) <= 700 ? null : (row.nets[n + 1] || it).piece); } heap.stays(); if (came) fresh = true; return true;
@@ -191,7 +194,7 @@ export const createMade = ({ canvas, say: given_, hour = "day", worker = beside,
     ground: (x, z, y = 0) => { if (street) return street.ground(x, z); const h = land.height(x, z); return land.besides(x, z) <= 0 && (y > -1.2 || h > -2.5) ? Math.max(0, h, land.city ? land.city.deck(x, z) : 0) : h; },
     size(w, h, ratio) { renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); seenWide[0] = Math.round(w * ratio); seenWide[1] = Math.round(h * ratio); all.mfPoint.value.set(seenWide[0] / 2, seenWide[1] / 2); fit(); },
     /** Settles once all that is seen from here is there, and the graphics card has ready what it is drawn with. */
-    async ready() { await skinned; await furnished; await heavens?.ready; await insides?.ready(); await street?.ready(); if (street && !street.stood) { street.stood = true; stops.fixed(street.stops); } await settled(); await renderer.compileAsync(scene, camera); },
+    async ready() { await skinned; await furnished; await things_; await heavens?.ready; await insides?.ready(); await street?.ready(); if (street && !street.stood) { street.stood = true; stops.fixed(street.stops); } await settled(); await renderer.compileAsync(scene, camera); },
     /** All that stands in the scene, seen or not, is made ready for the graphics card: programs, pictures and shapes (made/prepare.js), so that nothing stops the page when it is first seen. Again after `graphics`. `tell`: how far it is, 0 to 1. */
     async prepare(tell) {
       // (Every shape that stands anywhere here, not only those in view: the largest take a tenth of a second to make, and would stop him when he first turns to them.)

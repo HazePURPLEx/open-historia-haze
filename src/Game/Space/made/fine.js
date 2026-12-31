@@ -9,6 +9,8 @@ export const FINE_HEAD = `
 // (How much of a point of the screen, \`p\` wide, lies on lines that stand at every whole number, each \`w\` to both sides: far off this comes to one even tone instead of dots.)
 float mfLines(float x,float w,float p){p=max(p,1e-4);float a=x+w-.5*p,b=a+p;return clamp(((floor(b)-floor(a))*2.*w+min(fract(b),2.*w)-min(fract(a),2.*w))/p,0.,1.);}
 uniform sampler2D mfPool;uniform vec4 mfPoolAt;uniform float mfDay;uniform vec3 mfWarm,mfTeal;
+// (How open a point lies to all around, 0 to 1: known for things whose light was worked out beforehand.)
+float mfAir=1.;
 // (In a city by day the shade is lit by bright walls all round as well as by the blue sky, more than the few plain nets of far.js tell: mfDay 1.)
 vec3 mfAiry(vec3 c){return mix(c,vec3(dot(c,vec3(.25,.55,.20)))*vec3(1.05,1.,.94)*1.22,.62*mfDay);}
 // (All lamps of the streets, laid into one picture from above: how much light falls there. Its slope says from where.)
@@ -35,14 +37,14 @@ vec3 mfClear(vec3 r){vec3 a=normalize(cross(r,abs(r.y)<.9?vec3(0.,1.,0.):vec3(1.
 /** Three's own list of lights, with the first (the sun) kept back where a far tower stands before it. */
 export const fineLights = (at) => ShaderChunk.lights_fragment_begin.replace(/(vDirectionalShadowCoord\[ i \] \) : 1\.0;)/, `$1\n#ifdef FINE\n#if UNROLLED_LOOP_INDEX == 0\nmfLit=dot(directLight.color,vec3(1.))/max(dot(directionalLight.color,vec3(1.)),.0001);if(mfLit>.004){float far_=mfFar(${at},inverseTransformDirection(normal,viewMatrix));mfLit*=far_;directLight.color*=far_;}\n#endif\n#endif`);
 /** The light that comes from all around: what the city, the sky and the sea send there, and the lamps. */
-export const fineAround = (diffuse, at) => `\n#ifdef FINE\n{vec3 n_=inverseTransformDirection(normal,viewMatrix);reflectedLight.indirectDiffuse+=${diffuse}*(mfAiry(mfSeen(n_,.93)*.55+mfSeen(vec3(n_.x,abs(n_.y)*.5+.5,n_.z),1.)*.18)*(1.+.35*mfDay)+mfLamps(${at},n_));}\n#else\nif(mfPoolAt.z>0.)reflectedLight.indirectDiffuse+=${diffuse}*mfLamps(${at},inverseTransformDirection(normal,viewMatrix))*.7;\n#endif\n`;
+export const fineAround = (diffuse, at) => `\n#ifdef FINE\n{vec3 n_=inverseTransformDirection(normal,viewMatrix);reflectedLight.indirectDiffuse+=${diffuse}*(mfAiry(mfSeen(n_,.93)*.55+mfSeen(vec3(n_.x,abs(n_.y)*.5+.5,n_.z),1.)*.18)*(1.+.35*mfDay)+mfLamps(${at},n_));}\n#else\nif(mfPoolAt.z>0.)reflectedLight.indirectDiffuse+=${diffuse}*mfLamps(${at},inverseTransformDirection(normal,viewMatrix))*.7;\n#endif\nreflectedLight.indirectDiffuse*=mfAir;\n`;
 
 // What a surface throws back: the city around it, as sharp as it is smooth, and the sun. `F0`: how much it does head on.
 export const SHEEN = `
 #ifdef FINE
 uniform sampler2D mfMirror;uniform vec2 mfDots;uniform float mfFlat;
 vec3 mfOpen(vec3 c){return c/max(1.-.4*max(c.r,max(c.g,c.b)),.02);}
-vec3 sheen(vec3 n,vec3 v,vec3 F0,float rough){if(mfOver>-9e3)return mfSeen(reflect(v,n),max(rough,.4))*F0;float nv=clamp(-dot(n,v),.03,1.);vec3 r=reflect(v,n),F=F0+(max(vec3(1.-rough),F0)-F0)*pow(1.-nv,5.),h=normalize(toSun-v);float a=max(rough*rough,.003),a2=a*a,nh=max(dot(n,h),0.),d=nh*nh*(a2-1.)+1.,nl=max(dot(n,toSun),0.);return mix(mfSeen(r,rough),mfAiry(mfSeen(r,rough)),smoothstep(.12,.3,rough))*F+sunlit*mfSun*mfLit*nl*min(a2/(3.1416*d*d)*.25/mix(max(nl*nv,.02),1.,a),24.)*F;}
+vec3 sheen(vec3 n,vec3 v,vec3 F0,float rough){float in_=.2+.8*smoothstep(0.,.45,mfAir);if(mfOver>-9e3)return mfSeen(reflect(v,n),max(rough,.4))*F0*in_;float nv=clamp(-dot(n,v),.03,1.);vec3 r=reflect(v,n),F=F0+(max(vec3(1.-rough),F0)-F0)*pow(1.-nv,5.),h=normalize(toSun-v);float a=max(rough*rough,.003),a2=a*a,nh=max(dot(n,h),0.),d=nh*nh*(a2-1.)+1.,nl=max(dot(n,toSun),0.);return mix(mfSeen(r,rough),mfAiry(mfSeen(r,rough)),smoothstep(.12,.3,rough))*F*in_+sunlit*mfSun*mfLit*nl*min(a2/(3.1416*d*d)*.25/mix(max(nl*nv,.02),1.,a),24.)*F;}
 // (Slabs of polished stone, 2.4 by 1.2, each a little of its own: its colour, how it leans and how smooth it is.)
 void slabs(vec3 at,vec4 s,inout vec3 c,out vec3 lean,out float rough){
 #ifdef NO_SLABS
