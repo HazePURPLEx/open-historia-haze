@@ -558,6 +558,8 @@ const NOT_THE_WORLD = new Map([
   ["rgb", "a season's tint"], ["strength", "a season's tint"],
   // Game/Space/walk/heavens.js, Game/Space/open/crew.js, Game/Space/stations/beyond.js and Game/Space/land/inGame.js: a planet one stands on or comes down to, and its star.
   ["bars", "a planet"], ["kind", "a planet"], ["look", "a planet"], ["seaTint", "a planet"], ["maps", "a planet"], ["star", "a planet"], ["year", "a planet"], ["odd", "a planet"],
+  // Game/Space/made/ofPlace.js and made/worlds/: how a made place is built, its land, its ground, what falls there.
+  ["ground", "a made place"], ["heavy", "a made place"], ["land", "a made place"], ["name", "a made place"], ["seed", "a made place"],
   // Game/Space/zoom/zoomView.js: what was pressed on the space map, a world or a ship.
   ["id", "what was pressed in space"], ["place", "what was pressed in space"], ["ship", "what was pressed in space"],
 ]);

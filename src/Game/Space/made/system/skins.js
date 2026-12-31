@@ -18,14 +18,15 @@ vec4 plates(vec3 p,out float lot){vec3 i=floor(p),f=p-i,a=vec3(0.),b=vec3(0.);fl
 void main(){
   float past_=seenPast(vAt);if(past_<.01)discard;vec3 n=normalize(vAt),to=normalize(eye-vAt);float near=0.,glow=0.,far=distance(eye,vAt)/BALL,nv=max(dot(n,to),.02),foot=far*point/sqrt(nv);
   for(int k=0;k<CITIES;k++){float d=distance(n,cities[k].xyz),r=cities[k].w;near=max(near,1.-d/(.24+r));glow+=exp(-pow(d/(r*.62+.01),2.))+.20*exp(-pow(d/(r*1.25+.02),2.));}
-  vec3 bend=vec3(wave(n*9.).xyz-.5);float drift=heap(n*7.+3.,4),cover=smoothstep(.0,.16,near+(drift-.48)*.9);if(cover<.01)discard;
-  float lot,lot2;vec4 a=plates(n*12.+bend*.55,lot),b=plates(n*41.+bend*1.2+wave(n*37.).yzx*.45,lot2);float px=foot*12.,py=foot*41.,wide=.004+.034*pow(wave(n*7.+9.).y,2.5)+.010*(wave(n*70.).y-.4),thin=.016*smoothstep(.45,.85,wave(n*13.+2.).z);
-  float lead=smoothstep(wide+max(px,.008),max(0.,wide-px*.5),a.w)*min(1.,max(wide,.002)*2./max(px,1e-4)),crack=smoothstep(thin+max(py,.010),max(0.,thin-py*.5),b.w)*step(.001,thin)*min(1.,thin*2./max(py,1e-4));
+  vec3 bend=wave(n*9.).xyz-.5,torn=wave(n*31.).xyz-.5,frayed=wave(n*97.).xyz-.5;float cover=1.;
+  /* No two plates alike: great ones, bent and torn at their edges, whose cracks run wide, grow thin and end; and only in some places a finer net between them. */
+  float lot,lot2;vec4 a=plates(n*6.+bend*1.25+torn*.17+frayed*.11+(wave(n*230.).xyz-.5)*.045,lot),b=plates(n*23.+bend*3.1+torn*.8+frayed*.35,lot2);float px=foot*7.,py=foot*27.,runs=smoothstep(.30,.62,wave(n*4.3+1.).x),wide=(.0012+.021*pow(wave(n*6.+9.).y,3.)+.004*(wave(n*70.).y-.4))*runs,thin=.012*smoothstep(.50,.90,wave(n*5.1+2.).z)*smoothstep(.25,.7,wave(n*19.+6.).y);
+  float lead=smoothstep(wide+max(px,.008),max(0.,wide-px*.5),a.w)*min(1.,max(wide,.0)*2./max(px,1e-4))*smoothstep(.0,.0022,wide),crack=smoothstep(thin+max(py,.010),max(0.,thin-py*.5),b.w)*step(.001,thin)*min(1.,thin*2./max(py,1e-4));
   /* Relief: ridges pressed up beside the cracks, drifts of snow in between. */
   float ridge=exp(-pow((a.w-wide-.035)/.030,2.))*(.3+1.0*wave(n*90.).x),fine=smoothstep(.012,.002,foot),finer=smoothstep(.0035,.0006,foot);vec3 e1=normalize(cross(n,vec3(.31,.8,.2))),e2=cross(n,e1);float s=.004,h0=heap(n*42.,3),hx=heap((n+e1*s)*42.,3),hy=heap((n+e2*s)*42.,3),u=.0009,g0=heap(n*240.,3),gx=heap((n+e1*u)*240.,3),gy=heap((n+e2*u)*240.,3);
-  vec3 m=n-(e1*(hx-h0)+e2*(hy-h0))*1.7*fine-(e1*(gx-g0)+e2*(gy-g0))*.55*finer;m-=a.xyz*ridge*((a.w-wide-.035)/.030)*-.55*smoothstep(.02,.004,foot);m+=a.xyz*lead*.25;m=normalize(m);
-  float bare=smoothstep(.50,.66,heap(n*17.+bend+5.,4)+.10*(lot-.5)),day=smoothstep(-.3,.5,dot(n,sun)),direct=max(dot(m,sun),0.)*own_(vAt,n)*past(vAt);
-  vec3 c=mix(vec3(.56,.64,.72)*(.74+.34*lot)*(.90+.18*lot2),vec3(.13,.31,.41)*(.7+.6*lot2),bare*.80);c=mix(c,vec3(.08,.22,.30),crack*.7);c=mix(c,vec3(.004,.030,.050),lead);
+  vec3 m=n-(e1*(hx-h0)+e2*(hy-h0))*.75*fine-(e1*(gx-g0)+e2*(gy-g0))*.40*finer;m-=a.xyz*ridge*((a.w-wide-.035)/.030)*-.55*smoothstep(.02,.004,foot);m+=a.xyz*lead*.25;m=normalize(m);
+  float drift_=heap(n*11.+torn*.6+8.,4),bare=smoothstep(.50,.68,heap(n*13.+bend+5.,5)+.04*(lot-.5)),day=smoothstep(-.3,.5,dot(n,sun)),direct=max(dot(m,sun),0.)*own_(vAt,n)*past(vAt);
+  vec3 c=mix(vec3(.56,.64,.72)*(.90+.10*lot)*(.80+.40*drift_),vec3(.13,.31,.41)*(.9+.2*lot2),bare*.62);c=mix(c,vec3(.08,.22,.30),crack*.7);c=mix(c,vec3(.004,.030,.050),lead);
   vec3 o=c*(vec3(1.34,1.25,1.10)*direct*.95+vec3(.10,.17,.27)*(.12+day)*.75);vec3 r=reflect(-to,m);o+=vec3(1.3,1.2,1.05)*pow(max(dot(r,sun),0.),60.)*(.10+.5*bare+.6*lead)*direct;
   /* Light that comes up from the cities: through the clear ice, and most of it through the cracks. */
   float up=min(glow,1.4)*mix(1.5,.62,day),core=smoothstep(0.,1.,1.-a.w/max(wide,.004)),core2=smoothstep(0.,1.,1.-b.w/max(thin,.004)),broad=smoothstep(1.2,.3,px/max(wide,.004));o+=vec3(.04,.58,.66)*up*(lead*mix(.55,.10+1.3*core,broad)+crack*(.15+.35*core2)+bare*.09+.012)+vec3(1.,.60,.28)*up*up*.022;

@@ -85,6 +85,10 @@ function Home({ one, world, player, when, said }) {
 function Beams({ walk, one, onGo }) { return <div className="oh-city-rows" role="list">{walk.places.nearest("beam", walk.me.x, walk.me.z).filter((row) => row.one.id !== one.id).sort((a, b) => a.one.n - b.one.n).map(({ one: to, far: off }) => <button type="button" key={to.id} onClick={() => onGo(to)}><Sign kind="beam" size={26} /><b>{to.name}</b><span>{far(off)}</span></button>)}</div>; }
 
 /** The large map: the list of places, and the city itself to pick them on. */
+/** What o'clock it is: it goes on by itself, without the rest of the screen being drawn anew each minute. */
+function Hour({ walk }) { const ref = useRef(null); useEffect(() => { let was = ""; const tell = () => { const text = clockSaid(walk.hour); if (text !== was && ref.current) ref.current.textContent = was = text; }, beat = setInterval(tell, 250); tell(); return () => clearInterval(beat); }, [walk]); return <span ref={ref} />; }
+const clockSaid = (hour) => { const all = Math.floor(hour * 60 + 1e-6); return `${String(Math.floor(all / 60) % 24).padStart(2, "0")}:${String(all % 60).padStart(2, "0")}`; };
+
 function CityMap({ walk, city, hour, world, sea, sails, onPick, onGo, onFrees, onClose }) {
   const stays = walk.stays;
   const canvas = useRef(null), box = useRef(null), [at, setAt] = useState([]), [on, setOn] = useState(walk.chosen?.id || ""), rows = walk.places.all, picked = rows.find(({ id }) => id === on), isle = sea?.places.find(({ key }) => `sea:${key}` === on);
@@ -174,7 +178,7 @@ export default function CityWalk({ city, options, world, player, when, said, sta
   return <section className="oh-walk oh-seat oh-city" data-stage={stage} data-mode={mode}>
     <canvas ref={canvas} />{stage === "wait" && <Making city={city} {...making} />}{children}{stage === "none" && <p className="oh-walk-word">The city could not be opened.</p>}
     {stage === "walk" && !map && <div className="oh-city-over" data-open={open ? "" : undefined}>
-      <div className="oh-city-money"><b>{creditsWhole(money)}</b><span>{`${String(Math.floor(hour)).padStart(2, "0")}:${String(Math.floor((hour % 1) * 60)).padStart(2, "0")}`}</span></div>
+      <div className="oh-city-money"><b>{creditsWhole(money)}</b><Hour walk={walk} /></div>
       <p className="oh-city-keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> {status.sails ? "steer the boat" : "walk"} <kbd>Shift</kbd> {status.sails ? "full speed" : "run"} <kbd>C</kbd> {status.sea && sea ? "map, and the other islands" : city.say.city && !city.keep ? "city map" : "map"}{city.law && <> <kbd>I</kbd> your equipment</>}</p>
       {city.law && !open && <LawScreen {...{ on, now: law, arms: status.sails ? NONE : arms, hand, plays }} />}
       {city.keep && !open && <KeepScreen now={keeps} armed={armed} />}

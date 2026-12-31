@@ -22,6 +22,7 @@ import { monthOn, needsFor } from "../../../runtime/space/program.js";
 import { leftWith } from "../../../runtime/space/age/theirs.js";
 import { hasTwoPurses, spaceHolds } from "../../../runtime/space/age/credits.js";
 import { peopleSaid } from "../colonySaid.js";
+import { townOn } from "../made/join/cities.js";
 import { stationNear } from "../stations/door.js";
 import { creditSaid, moneySaid } from "../spaceView.js";
 
@@ -62,7 +63,7 @@ export function nearSaid(world, player, { level, star, place, spot, colony, regi
   }
   if (place) {
     const there = homesOn(world, place, date), homes = there.filter((one) => !one.left), gone = there.filter((one) => one.left), his = coloniesOf(world, date).filter((one) => one.place === place && homes.some(({ id }) => id === one.id)), people = sum(homes, (one) => one.people || 0), lived = homeWorldOf(world, place, date), others = othersOn(world, place, date).length, soon = tooSoon(world, player, place, date), city = seat === "foot" ? null : cityBy(world, place, date);
-    return { says: lived && homes.length ? `Home of the ${lived.name}${people ? `, ${peopleSaid(people)} of yours` : ""}` : homes.length ? `Yours${people ? `, ${peopleSaid(people)}` : ""}` : gone.length ? ruleThemselves(sum(gone, (one) => one.people || 0)) : lived ? `Home of the ${lived.name}` : others ? (others === 1 ? "One base, not yours" : `${others} bases, none yours`) : "Nobody lives here", brings: brings(inAll(world, his.length || !gone.length ? his : coloniesOf(world, date).filter((one) => gone.some(({ id }) => id === one.id)), date), bases(world, homes, date)), acts: [...(city ? [CITY(city.into)] : []), ...(fleets || (starOf(place) && !soon) ? [SEND] : []), ...(his.length || !soon ? buildOn(world, place, his) : []), ...(hasPost(world, place, date) ? [GOVERNOR] : [])] };
+    return { says: lived && homes.length ? `Home of the ${lived.name}${people ? `, ${peopleSaid(people)} of yours` : ""}` : homes.length ? `Yours${people ? `, ${peopleSaid(people)}` : ""}` : gone.length ? ruleThemselves(sum(gone, (one) => one.people || 0)) : lived ? `Home of the ${lived.name}` : others ? (others === 1 ? "One base, not yours" : `${others} bases, none yours`) : townOn(world, place, date)?.card.near || "Nobody lives here", brings: brings(inAll(world, his.length || !gone.length ? his : coloniesOf(world, date).filter((one) => gone.some(({ id }) => id === one.id)), date), bases(world, homes, date)), acts: [...(city ? [CITY(city.into)] : []), ...(fleets || (starOf(place) && !soon) ? [SEND] : []), ...(his.length || !soon ? buildOn(world, place, his) : []), ...(hasPost(world, place, date) ? [GOVERNOR] : [])] };
   }
   if (level === 4 || (level === 3 && region)) { const rows = regionsOf(world); return { says: region ? (rows.some((one) => one.n === region) ? "One of your regions" : "") : rows.length ? (rows.length === 1 ? "1 region is yours" : `${rows.length} regions are yours`) : "", brings: null, acts: [] }; }
   if (level === 3) { const n = new Set(stillHis(world, date).map((one) => starOf(one.place) || "sun")).size; return { says: n > 1 ? `People of yours live at ${n} of them` : "", brings: null, acts: [] }; }

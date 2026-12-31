@@ -22,7 +22,7 @@ land.push({ shape: "downs", high: 60, wide: 1100 }, { shape: "ridges", high: 420
 const TOWN = land.length; land.push({ shape: "plate", at: [0, 0], r: R + 7, y: -0.12, edge: 46, less: 8.5 });
 land.push({ shape: "plate", at: [0, R + 34], half: [4, 30], turn: 0, y: -0.8, edge: 34 }, { shape: "plate", at: LANDING, r: SMALL.r + 2, y: -0.12, edge: 26 });
 // The bed of the canal.
-const NORTH = -64, SOUTH = 104, BRIDGE = 25; land.push({ shape: "plate", at: [0, (NORTH + SOUTH) / 2], half: [13.2, (SOUTH - NORTH) / 2 - 1], y: -5.6, edge: 1.2 });
+export const NORTH = -64, SOUTH = 104, BRIDGE = 25; land.push({ shape: "plate", at: [0, (NORTH + SOUTH) / 2], half: [13.2, (SOUTH - NORTH) / 2 - 1], y: -5.6, edge: 1.2 });
 
 // ---- The two streets. All of it is said for the west one, `off` metres from the middle of its bank towards the water; the east one is the same, turned round.
 const BANK = 27, SIDES = [-1, 1], at = (side, off) => side * (BANK - off), looks = (side) => (side < 0 ? Math.PI / 2 : -Math.PI / 2), FRONT = -12;
@@ -80,6 +80,11 @@ for (const s of SIDES) { path([s * 70, BRIDGE + 4], [s * 72, 60], [s * 69, 98]);
 for (let k = 0; k < 4; k += 1) put("icewalk", 0, R + 6 + k * 8); panes.push({ walk: [R + 1.8, R + 34.2] }); ways.push({ wide: 5, walk: true, paved: true, own: true, along: [[0, 0, R], [0, 0, R + 18], [0, 0, LANDING[1] - 16]] }); light(0, 2.6, R + 18, "#ffd9a8", 1.5, 32);
 floors.push({ name: "the landing", at: LANDING, r: SMALL.r - 0.8 }); put("smallshell", ...LANDING, 0 + Math.PI); panes.push({ shell: SMALL, at: LANDING, turn: Math.PI }); put("pad", ...LANDING, 0, 6, 1); round(6, 16.5, (x, z, a, k) => { if (k !== 0) bed(LANDING[0] + x, LANDING[1] + z, k + 2, 1.05); }); round(6, 16.6, (x, z, a) => bench(LANDING[0] + x, LANDING[1] + z, a + Math.PI), TURN / 12); for (const s of SIDES) lamp(s * 4.6, LANDING[1] - 15.5); light(...[LANDING[0], 3, LANDING[1]], "#ffe0b8", 2.6); talk(5, LANDING[1] - 8, 2, 1);
 export const SHIPS = [["ray", -48, 226, 0.9, 1.9], ["ray", 47, 222, -0.7, 2.2], ["ray", 14, 276, 0.2, 1.7]]; for (const [shape, x, z, turn, size] of SHIPS) { land.push({ shape: "plate", at: [x, z], r: 15, y: 0.2, edge: 16 }); put("pad", x, z, turn, 13, 1, 0.24); put(shape, x, z, turn, size, size, size * 0.31 + 0.7); light(x, 3, z, "#dff6f2", 2); }
+// Figures cut from the ice, in the cold on both sides of the covered way and by the landing; and horns round the foot of the dome, from which the warm air rises in white columns.
+const FIGURES = [[-14, 164, 0, 2.6], [14, 172, 1, 1.3], [-13, 180, 2, 1.25], [18, 158, 2, -2.3], [-27, 190, 1, 1.2], [30, 194, 0, -1.1], [-26, 160, 1, 1.9], [11, 246, 0, 3.0], [-15, 243, 2, 3.3]];
+for (const [k, [x, z, which, turn]] of FIGURES.entries()) { land.push({ shape: "plate", at: [x, z], r: 5, y: 0.2, edge: 7 }); put(`icefig${which}`, x, z, turn, 1.15, 1.15, 0.2); light(x, 1.4, z, k % 2 ? "#7ff0ea" : "#ffd9a6", 1.7, 9); }
+const HORNS = [0.36, 0.95, 1.62, 2.3, 3.0, 3.75, 4.5, 5.25, 5.92].map((a, k) => [Math.sin(a + Math.PI) * (R + 8.5 + (k % 2)), -Math.cos(a + Math.PI) * (R + 8.5 + (k % 2))]); for (const [k, [x, z]] of HORNS.entries()) { land.push({ shape: "plate", at: [x, z], r: 3, y: 0.2, edge: 5 }); put("horn", x, z, k, 1.1, 1.1, 0.2); light(x, 4.6, z, "#ffc890", 1.6, 9); }
+const plumes = [...HORNS.map((at, k) => ({ at, y: 4.2, high: 24 + 9 * hash(k, 2, SEED), wide: 4.6 + 1.6 * hash(k, 3, SEED), lean: 0.42, up: 0.055 + 0.01 * (k % 3), colour: "#f2f5f7", glow: 0 })), { at: GARDEN, y: 0.2, high: 3.4, wide: 3.6, lean: 0.12, up: 0.05, colour: "#e8f2f0", glow: 0 }];
 // Where the frozen sea was pushed together, broken ice stands on edge: two long lines of it, one behind the town, one that passes the landing.
 const trails = [[[-520, 70], [-300, 215], [-190, 262], [-95, 300], [10, 338], [160, 330], [420, 402]], [[-600, -250], [-280, -205], [-60, -232], [120, -205], [290, -140], [560, 20]]].flatMap((along, k) => [{ shape: "raft", kinds: 2, along, every: 7.5, loose: 6, size: [1.6, 5.2], sink: 0.12 }, { shape: "iceblock", kinds: 2, along, every: 3.4, loose: 9, size: [0.3, 1.7], sink: 0.3, bend: 8 + k }]);
 // Other domes, far out on the ice: the same shell, smaller, with houses and towers under it.
@@ -95,13 +100,13 @@ const night = { lamps: 1, top: "#050d1c", rim: "#163246", warm: "#0a2030", far: 
 const lit = { all: lights, over: [-165, -150, 165, 300], byDay: true };
 export const GRAVITY = 0.27 * 9.81;
 export default {
-  ...liss, laid: "street/liss/pieces.bin", name: "Ismere", seed: SEED, base: 0.5, kit: "ismere", towns: undefined, sea: undefined, says: undefined, wears: undefined, art: undefined, skins: ["snow", "ice", "grass", "rock"], own: { look: "ice", colours: ["#2a7288", "#b4e2ea"], drift: "#ffffff", blows: [70, 0.35] }, land, trails, panes, lights: lit,
+  ...liss, laid: "street/liss/pieces.bin", name: "Ismere", seed: SEED, base: 0.5, kit: "ismere", towns: undefined, sea: undefined, says: undefined, wears: undefined, art: undefined, skins: ["snow", "ice", "grass", "rock"], own: { look: "ice", colours: ["#6aa9bb", "#e2f3f7"], drift: "#ffffff", blows: [70, 0.35] }, land, trails, panes, plumes, lights: lit,
   sky: { top: "#2c5f9c", rim: "#c4d6e2", warm: "#ffd2a0", far: 5200, deep: 420, fall: 3.0, teal: [0.006, 0.12, 0.13], light: { colour: "#ffe6c8", strong: 4.4, from: [24, 214] }, suns: [{ from: [25, 216], colour: "#8fc4ff", wide: 0.020 }, { from: [22, 209], colour: "#a6ffc4", wide: 0.015 }], shade: ["#a9c8e6", "#a8b4b4", 1.0], clouds: null, hangs: DAY, wind: 0.15 },
   night, dusk: { ...duskOf({ way: 338, stars: 0.55 }), sea: undefined, wind: 0.15, top: "#29466f", rim: "#a3a5b8", warm: "#8a5236", shade: ["#b9b3b6", "#7a6e62", 0.66] }, folk: "street", sheets: [{ at: -1.75, over: [-60, NORTH - 20, 60, SOUTH + 30], water: [-12, NORTH, 12, SOUTH] }],
   insides: { folder: "space-age/made/inside/liss/", bright: 1.6, units, halls: [], homes: [], cars: [], quay: [1, 0], rooms: "rooms" },
   ground: [
     { skin: "snow", colours: ["#c4d4e0", "#f1f6fa"], wide: 70 }, { skin: "snow", colours: ["#a9c0d2", "#d2e1ec"], patch: [190, 0.50, 0.66], much: 0.7 },
-    { skin: "ice", colours: ["#5aa2b4", "#a5d8e0"], patch: [170, 0.60, 0.66], flat: [0.22, 0.10], own: 1 }, { skin: "snow", colours: ["#dce8f0", "#f8fbfd"], patch: [90, 0.55, 0.66], flat: [0.2, 0.08], much: 0.9 }, { skin: "ice", colours: ["#1f7c98", "#8fd6e2"], steep: [0.16, 0.32], own: 0.9 },
+    { skin: "ice", colours: ["#8fc0cd", "#cfe8ee"], patch: [170, 0.62, 0.67], flat: [0.22, 0.10], own: 1 }, { skin: "snow", colours: ["#dce8f0", "#f8fbfd"], patch: [90, 0.55, 0.66], flat: [0.2, 0.08], much: 0.9 }, { skin: "ice", colours: ["#1f7c98", "#8fd6e2"], steep: [0.16, 0.32], own: 0.9 },
     { skin: "grass", colours: ["#3f6a34", "#7fa04e"], wide: 26, where: [TOWN, "within"], own: 0 }, { skin: "grass", colours: ["#5f8a3c", "#a3b860"], patch: [15, 0.44, 0.62], much: 0.6, where: [TOWN, "within"], own: 0 },
   ],
   dyes: { ...liss.dyes, ice: ["#3f98ae", "#cfeef4"], top: ["#dfe9f0", "#fbfdfe"], stain: ["#3a7d92", "#7fb9c8"], frost: ["#dfeef4", "#ffffff"], leaf: ["#2c5a34", "#8fae5c"], grass: ["#3f6a34", "#93b45a"] },

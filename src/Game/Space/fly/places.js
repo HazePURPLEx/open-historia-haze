@@ -10,6 +10,9 @@ import { groundName, placeAt, placeSaid } from "../../../runtime/space/places.js
 import { modelsReady } from "../stations/models.js";
 import { airOf, skinOf } from "../globes.js";
 import { finished } from "../world/moltenMaps.js";
+import { seaTintOf } from "../made/join/colours.js";
+import { seenFrom } from "../made/join/fromSpace.js";
+import { madeOn } from "../made/join/which.js";
 import { loadGiant, loadMaps, loadSkin } from "../world/worldMaps.js";
 import { withLand } from "../open/ordinary.js";
 import { heavensOf, ringsOver } from "../walk/heavens.js";
@@ -17,7 +20,7 @@ import { barsNow, worldLook } from "../world/worldLook.js";
 import { homeBars, typeOf } from "../world/worldTypes.js";
 import { earthGround, earthMaps } from "../zoom/earthMaps.js";
 import { madeMaps } from "../zoom/madeMaps.js";
-import { hungAt } from "../made/system/stands.js";
+import { hungAt, settledLook } from "../made/system/stands.js";
 import { EARTH, KM } from "./flight.js";
 import { thrownBy } from "./thrown.js";
 import { sunOverEarth } from "./system/worlds.js";
@@ -47,7 +50,7 @@ export const placeToFly = async ({ place, bars, marks = [], over = "", arms = []
   await modelsReady(marks.filter((one) => one.dock).map((one) => one.size));
   const clouds = (await loadMaps("mars")).clouds, first = spot || marks.find(({ key }) => key === over) || marks[0], docked = !spot || spot.landed ? marks.find((one) => one.dock && one.key === over)?.key || "" : "";
   if (place === "earth") { const begin = beginOver({ lng: first?.lng ?? -34, lat: first?.lat ?? 22 }, EARTH, 105), maps = await earthMaps(clouds), ground = await earthGround(maps); return { place, from: docked, name: "the Earth", balls: [{ r: EARTH, low: 28, km: KM }], earth: { maps: { ...maps, base: ground.seen }, towns }, world: ground, turns: true, sunOn: (hour) => sunOverEarth(date || "2016-03-20", hour / 24), stands: spot?.landed && !docked ? { lng: spot.lng, lat: spot.lat, turn: spot.turn || 0 } : null, begin, sun: begin.sun, sunny: 1, sunSize: 1, marks, arms }; }
-  const worn = homeBars(home)?.near; if (worn) bars = worn;
+  home ||= settledLook(place, settled); const worn = homeBars(home)?.near; if (worn) bars = worn;
   const it = placeAt(place) || {}, far = Boolean(starOf(place)), giant = far ? it.kind === "giant" : Boolean(GIANTS[place]), type = far && place !== NOVA && it.kind ? typeOf({ ...it, home }) : null;
   const real = far ? 6371 * (giant ? 0.35 : Math.cbrt(it.heavy || 0.3)) : RADIUS[place] || 1737, r = Math.max(LEAST, Math.min(1300, real / KM)), sunny = SUNNY[place] || (themeOf(place, bars)?.springs ? 0.7 : 1); // (White stone all round, by day: his eyes take in less of it.)
   const maps = it.moonship ? await loadMaps("moon") : far && place !== NOVA ? (giant ? await loadSkin(type.moon || it.skin) : { ...(await finished(it.key, await worked(madeMaps({ key: it.key, kind: it.kind, home })))), clouds }) : await loadMaps(place);
@@ -75,5 +78,6 @@ export const placeToFly = async ({ place, bars, marks = [], over = "", arms = []
   // (Round the worlds of the Liss hangs what they built there, things of their own and no part of the ball's picture: made/system/. At a giant it is over the giant, not over its moon.)
   const hangs = settled === "liss" && hungAt(place) && (await import("../made/system/hung.js").then(({ hungRound }) => hungRound(place, beside && { ball: balls[1], sun: begin.sun })).catch((error) => { console.warn("[flight] what the Liss built isn't drawn", error); return null; })) || null;
   const about = giant && exotic === "tail" ? "tail" : twin ? "twin" : "", star = far && place !== NOVA ? heavensOf(place, bars).suns[0] : null;
-  return { place, from: docked, name: giant ? (far ? `the moon of ${it.name}` : groundName(place)) : placeSaid(place), balls, world: { maps, look, airless, /* (A moon without air has no glow round it.) */ thin: giant && airless ? [0, 0, 0] : ["neptune", "pluto"].includes(place) || soilIce(it) ? [0.42, 0.58, 0.95] : themeOf(place, bars)?.air || [0.8, 0.46, 0.27], seaTint: type?.sea || [1, 1, 1], odd: giant ? 0 : type?.odd || 0 }, docks: hangs, giant: beside, twin, beside: about, stands: spot?.landed && !docked ? { lng: spot.lng, lat: spot.lat, turn: spot.turn || 0 } : null, star, turns: !giant && !type?.locked && !type?.side, begin, sun: begin.sun, sunny, sunSize: star ? Math.max(0.3, Math.min(8, star.wide / 0.0112)) : far ? 1 : SUN_SIZE[place] || 1, below: thrownBy({ maps, look, seaTint: type?.sea, strength: airless ? 0.088 : 0.14 + 0.085 * bars.air }), marks, arms, gone };
+  const made = madeOn(place, bars);
+  return { place, from: docked, name: giant ? (far ? `the moon of ${it.name}` : groundName(place)) : placeSaid(place), balls, world: { maps, look: made ? { ...look, ...seenFrom(made, maps, look.sea) } : look, airless, /* (A moon without air has no glow round it.) */ thin: giant && airless ? [0, 0, 0] : ["neptune", "pluto"].includes(place) || soilIce(it) ? [0.42, 0.58, 0.95] : themeOf(place, bars)?.air || [0.8, 0.46, 0.27], seaTint: seaTintOf(made) || type?.sea || [1, 1, 1], odd: giant ? 0 : type?.odd || 0, /** The description its ground is made from, or null (made/join/which.js). */ made }, docks: hangs, giant: beside, twin, beside: about, stands: spot?.landed && !docked ? { lng: spot.lng, lat: spot.lat, turn: spot.turn || 0 } : null, star, turns: !giant && !type?.locked && !type?.side, begin, sun: begin.sun, sunny, sunSize: star ? Math.max(0.3, Math.min(8, star.wide / 0.0112)) : far ? 1 : SUN_SIZE[place] || 1, below: thrownBy({ maps, look, seaTint: type?.sea, strength: airless ? 0.088 : 0.14 + 0.085 * bars.air }), marks, arms, gone };
 };
