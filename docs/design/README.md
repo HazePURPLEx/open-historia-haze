@@ -7,7 +7,7 @@ These are designs. They say what was planned, and **a page can be older than the
 ## How to read them
 
 - They are copies with the text as it was. Only private notes and chat quotes were taken out. "The owner" is the owner of the game.
-- Pictures stay as a line that says what they show, except the target pictures in [races/cities/](races/cities/README.md) and the ship designs in [races/ships/](races/ships/README.md), which are in the repository. Paths such as `looks/…`, `boards/…` or `/mnt/project-files/…` point to the project's own files, not to this repository.
+- Pictures stay as a line that says what they show, except the target pictures in [races/cities/](races/cities/README.md) and the ship designs in [races/ships/](races/ships/README.md) and those of the [opening scene](opening-scene/README.md), which are in the repository. Paths such as `looks/…`, `boards/…` or `/mnt/project-files/…` point to the project's own files, not to this repository.
 - Capital names inside the pages are the old file names: `THE-RACES.md` is [the-races.md](races/the-races.md), `WHO-HAS-WHAT.md` is [who-has-what.md](races/who-has-what.md), `THE-LOOP.md` is [next-space-age-how-parts-meet.md](space/next-space-age-how-parts-meet.md), and so on.
 - All dates are December 2026.
 
@@ -88,6 +88,7 @@ Already in the repository: [factions](../integration/space-age/next/factions.md)
 | [Country progress, version A](earth/country-progress-a.md) | Railways, ports and cities you see grow | 27 |
 | [Country progress, version B](earth/country-progress-b.md) | The other proposal | 27 |
 | [Plots on the Atlas](earth/atlas-plots.md) | Prices, owners and homes on real streets | 28 |
+| [The opening scene](opening-scene/README.md) | The night before the game begins: [the story](opening-scene/story.md) with the owner's pictures, and [every word](opening-scene/script.md). Banked, not being built | 31 |
 
 Already in the repository: [your story so far](../integration/story-so-far/report.md).
 
