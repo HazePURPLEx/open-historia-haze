@@ -19,9 +19,9 @@ export const parted = (g) => {
 
 /** What everything out there is drawn with: its numbers, and its three materials. */
 export const createPaint = () => {
-  const all = { whole: { value: new Matrix4() }, eye: { value: new Vector3() }, sun: { value: new Vector3(1, 0, 0) }, axis: { value: new Vector3(...AXIS) }, point: { value: 0.001 }, seconds: { value: 0 }, bright: { value: 1 }, clear_: { value: 1 }, /* (Seen through air, from the ground: what the bright air lends it.) */ fill: { value: new Vector3() }, shade: { value: null }, into: { value: new Matrix4() }, shaded: { value: 0 } };
+  const all = { whole: { value: new Matrix4() }, eye: { value: new Vector3() }, sun: { value: new Vector3(1, 0, 0) }, axis: { value: new Vector3(...AXIS) }, point: { value: 0.001 }, seconds: { value: 0 }, bright: { value: 1 }, clear_: { value: 1 }, /* (For the sky over an island, onSky.js: what the bright air lends its shaded side, how much of its suns is seen on it, and how slender it is drawn.) */ fill: { value: new Vector3() }, sunny: { value: 1 }, thin: { value: 1 }, shade: { value: null }, into: { value: new Matrix4() }, shaded: { value: 0 } };
   const solid = new RawShaderMaterial({ glslVersion: GLSL3, uniforms: all, vertexShader: VERTEX, fragmentShader: FRAGMENT, side: DoubleSide }), glass = new RawShaderMaterial({ glslVersion: GLSL3, uniforms: all, vertexShader: VERTEX, fragmentShader: FRAGMENT, transparent: true, depthWrite: false, blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor });
-  const dark = new RawShaderMaterial({ glslVersion: GLSL3, uniforms: { whole: { value: new Matrix4() }, eye: all.eye, point: { value: 0 } }, vertexShader: VERTEX, fragmentShader: SHADE_FRAGMENT, side: DoubleSide, colorWrite: false });
+  const dark = new RawShaderMaterial({ glslVersion: GLSL3, uniforms: { whole: { value: new Matrix4() }, eye: all.eye, axis: all.axis, thin: all.thin, point: { value: 0 } }, vertexShader: VERTEX, fragmentShader: SHADE_FRAGMENT, side: DoubleSide, colorWrite: false });
   return { all, solid, glass, dark, /* (More: everything is drawn as if it were so much farther off.) */ coarse: 1, dispose() { solid.dispose(); glass.dispose(); dark.dispose(); all.shade.value?.dispose?.(); } };
 };
 

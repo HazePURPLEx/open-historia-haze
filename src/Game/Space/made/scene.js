@@ -15,7 +15,7 @@ import { stopsOf } from "./inside/stops.js";
 import { createLand } from "./land.js";
 import { rgb } from "./noise.js";
 import { lavaLook, ownOf } from "./ownLook.js";
-import { docksIn, withDocks } from "./planet/ring/skyCode.js";
+import { AIRS, docksIn, withDocks } from "./planet/ring/skyCode.js";
 import { prepared } from "./prepare.js";
 import { evenSkins, loadSkins } from "./skins.js";
 import { loadRooms } from "./furnished.js";
@@ -55,7 +55,7 @@ export const createMade = ({ canvas, say: given_, hour = "day", worker = beside,
 
   // The sky. (`sky.docks`: { at: where on the Liss' world this is }: their ring of docks stands in it, planet/ring/onSky.js. `docksFrom`: where the suns are by night, [height, way], when the light here is the moon's.)
   const heavens = say.sky.heavens ? heavensOn(say.sky, asker.ask) : null; if (heavens) { heavens.place(sun); held.push(heavens); } const dome = domeOf(), docks = say.sky.docks ? docksIn() : null, hangs = heavens ? heavens.code : say.sky.hangs, skyM = skyLook(docks ? { ...all, ...docks } : all, docks ? withDocks(hangs) : hangs, heavens?.uniforms), sky = new Mesh(dome, skyM); sky.frustumCulled = false; sky.renderOrder = 5; scene.add(sky); held.push(dome, skyM); const cloudM = cloudLook(all), clouds = say.sky.clouds ? createClouds(say.sky.clouds, cloudM, say.seed) : null; held.push(cloudM); if (clouds) { scene.add(clouds.group); held.push(clouds); }
-  const arch = docks ? import("./planet/ring/onSky.js").then(({ drawDocks }) => { const { at } = say.sky.docks, from_ = say.sky.docksFrom; if (hour === "dusk") docks.dkTint.value.set(0.86, 0.68, 0.56); return gone ? null : drawDocks({ renderer, into: docks, at, sun: from_ ? dir(from_) : sun, fill: hour === "night" ? [0.03, 0.045, 0.07] : hour === "dusk" ? [0.10, 0.075, 0.09] : [0.62, 0.59, 0.54], gone: () => gone }); }).then((made) => { if (!made) return; if (gone) { made.dispose(); return; } held.push(made); docks.dkMuch.value = 1; }, (error) => console.warn("[made] the ring of docks didn't come", error)) : null;
+  const arch = docks ? import("./planet/ring/onSky.js").then(({ drawDocks }) => { const { at } = say.sky.docks, from_ = say.sky.docksFrom; const { fill, sunny, tint, pale, air } = AIRS[hour] || AIRS.day; docks.dkTint.value.set(...tint); docks.dkPale.value.set(...pale); docks.dkAir.value.set(...air); return gone ? null : drawDocks({ renderer, into: docks, at, sun: from_ ? dir(from_) : sun, fill, sunny, gone: () => gone }); }).then((made) => { if (!made) return; if (gone) { made.dispose(); return; } held.push(made); docks.dkMuch.value = 1; }, (error) => console.warn("[made] the ring of docks didn't come", error)) : null;
 
   if (say.weather || say.plumes) { const own = createWeather(say, all, AIR); for (const mesh of own.meshes) scene.add(mesh); held.push(own); }
 
