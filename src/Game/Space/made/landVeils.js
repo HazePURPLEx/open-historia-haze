@@ -24,7 +24,7 @@ const veils = (x, z, h, it, seed, { sea }) => {
   if (s < -it.gate.half * 5) return y; const { a, pool, water, dry, floor } = hollowAt(x, z, it, seed);
   // The hollow: its floor under water, a shore as broad as `shores` says in each direction, then a wall, sheer, with one ledge.
   const [shore, steep] = shoreOf(it, a, pool);
-  const w = water, bed = sea - (it.lagoon.deep ?? 4.5) * clamp(-w / 24) ** 0.7, bank = sea + Math.min(1.5, w * 0.24) + clamp((w - 4) / 24) * 2.2 + 0.5 * (old - 0.5), rough = 5.5 * (cloudy(x / 15, z / 15, seed + 24, 3) - 0.5) + 2.6 * (soft(x / 3.7, z / 3.7, seed + 25) - 0.5), up = w - shore + rough * step(0, 5, w - shore + 2), lid = Math.max(y, sea + 2), wall = 0.60 * step(0, steep * 0.75, up) + 0.40 * step(steep * 0.75 + 4.5 * (old + 0.1), steep * 1.6 + 7 * (old + 0.1), up); let inn = w < 0 ? bed : mix(bank, lid, wall);
+  const w = water, bed = sea - (it.lagoon.deep ?? 4.5) * clamp(-w / 22) ** 0.62, bank = sea + Math.min(1.5, w * 0.36) + clamp((w - 4) / 24) * 2.2 + 0.5 * (old - 0.5), rough = 5.5 * (cloudy(x / 15, z / 15, seed + 24, 3) - 0.5) + 2.6 * (soft(x / 3.7, z / 3.7, seed + 25) - 0.5), up = w - shore + rough * step(0, 5, w - shore + 2), lid = Math.max(y, sea + 2), wall = 0.60 * step(0, steep * 0.75, up) + 0.40 * step(steep * 0.75 + 4.5 * (old + 0.1), steep * 1.6 + 7 * (old + 0.1), up); let inn = w < 0 ? bed : mix(bank, lid, wall);
   let low = Math.min(y, inn); if (y < sea && w < 0) low = Math.min(y, bed);
   if (dry < 34) { const g = dry + rough * 0.5 * step(0, 4, dry), cut = floor + 0.35 * (soft(x / 5, z / 5, seed + 26) - 0.5) + clamp(dry / 30) * 2; low = Math.min(low, mix(cut, Math.max(low, cut), step(0, 9, g))); }
   // A river on the heights, from its spring to the edge where it falls: the bed is cut to the height it says.
@@ -33,8 +33,10 @@ const veils = (x, z, h, it, seed, { sea }) => {
 };
 export const VEIL_LAND = { veils };
 export const VEIL_WHERE = {
+  /** In the lagoon. */ lagoon: (x, z, it, seed) => step(2, -2, hollowAt(x, z, it, seed).pool),
+  /** In the gorge one walks in through: a tree there would take its light. */ gorge: (x, z, it, seed) => step(11, 7, hollowAt(x, z, it, seed).dry),
   /** In the hollow and on its shores: near its water. */ hollow: (x, z, it, seed) => { const { water, dry } = hollowAt(x, z, it, seed); return step(26, 8, Math.min(water, dry)); },
-  /** At the foot of a wall that stands close to the water: no sand there. */ foot: (x, z, it, seed) => { const { a, pool, water } = hollowAt(x, z, it, seed); return step(11, 6, shoreOf(it, a, pool)[0]) * step(16, 11, water) * step(-5, -1, water); },
+  /** At the foot of a wall that stands close to the water: no sand there. */ foot: (x, z, it, seed) => { const { a, pool, water } = hollowAt(x, z, it, seed); return step(11, 6, shoreOf(it, a, pool)[0]) * step(16, 11, water) * step(-5, -1, water) * step(4, 22, inland(x, z, it, seed)); },
   /** Walls that always are wet, beside where a river falls. */ wet: (x, z, it, seed) => { const { a, pool } = hollowAt(x, z, it, seed); let k = 0; if (pool > 30) return 0; for (const { way, half } of it.falls) k = Math.max(k, step(half * 2.6, half * 0.9, Math.abs(near(a - way)) * it.lagoon.wide)); return k; },
 };
 /** A point on the shore of the lagoon: which way from its middle, metres outside the water. */

@@ -34,7 +34,7 @@ const NETS = { low: [32, 62], mid: [64, 200], tall: [128, 1000] };
 const beside = () => new Worker(new URL("./landWorker.js", import.meta.url), { type: "module" });
 
 /** The same world at another hour, "night" or "dusk": `say.night` and `say.dusk` (dusk.js) say what is otherwise then. */
-export const atHour = (say, hour) => (hour !== "day" && say[hour] ? { ...say, sky: { ...say.sky, ...say[hour] }, sea: say.sea && { ...say.sea, ...say[hour].sea } } : say.night ? { ...say, lights: null } : say);
+export const atHour = (say, hour) => (hour !== "day" && say[hour] ? { ...say, sky: { ...say.sky, ...say[hour] }, sea: say.sea && { ...say.sea, ...say[hour].sea } } : say.night || say.dusk ? { ...say, lights: null } : say);
 
 export const createMade = ({ canvas, say: given_, hour = "day", worker = beside, workers = 3, renderer: given = null, base = "/", skins = `${base}space-age/made/skins.webp`, shapes = null }) => {
   const say = atHour(given_, hour), renderer = given || new WebGLRenderer({ canvas, antialias: true, stencil: true, powerPreference: "high-performance", preserveDrawingBuffer: true }); renderer.shadowMap.enabled = true; renderer.shadowMap.type = PCFShadowMap; renderer.shadowMap.autoUpdate = true; renderer.info.autoReset = false;

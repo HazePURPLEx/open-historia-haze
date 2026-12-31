@@ -74,6 +74,16 @@ const drape = ({ seed = 5, long = 6, wide = 1.5 } = {}) => (fine) => {
   const n = createNet(), leaf = blend([[0, GREENS.leaf[0], 0.6], [0.5, GREENS.leaf[0], 1.3], [1, GREENS.leaf[1]]]), on = onLeaf("trail"), fern = onLeaf("fine"); leafy(n, CARDS, [0, 0, 0], wide * 0.72, { many: less(30, fine, 9), size: wide * (0.62 / Math.sqrt(Math.max(0.3, fine))), flat: 0.6, seed, hue: (v) => leaf(0.15 + 0.8 * v) });
   for (let k = 0; k < less(20, Math.sqrt(fine), 7); k += 1) { const a = k * 2.39996 + seed, c = Math.cos(a), s = Math.sin(a), l = long * (0.35 + 0.65 * hash(k, 1, seed)), o = wide * (0.45 + 0.45 * hash(k, 2, seed)), w = wide * (0.7 + 0.4 * hash(k, 3, seed)), tone = 0.25 + 0.5 * hash(k, 4, seed); n.sheet((u, v) => { const x = (u - 0.5) * w * (1 - 0.35 * v), r = o + 0.25 * Math.sin(v * 4 + k); return [c * r - s * x, 0.25 - l * v, s * r + c * x]; }, 1, less(5, fine, 2), (_, v) => leaf(tone + 0.25 * (1 - v)), OF.sheens, { skin: k % 3 ? on : fern, sway: (_, v) => 0.5 * v, face: () => [c * 0.94, 0.35, s * 0.94] }); } return n.done();
 };
+/** A fern whose fronds have leaves one can count: a rib in a bow and two rows of small blades; far off, cards. */
+const bracken = ({ seed = 6, many = 15, long = 1.5, rows = 15 } = {}) => (fine) => {
+  const n = createNet(), on = blend([[0, GREENS.leaf[0]], [0.5, GREENS.bright[0]], [1, GREENS.bright[1]]]), card = onLeaf("fern"), near = fine > 0.6; for (let k = 0; k < less(many, Math.sqrt(fine), 6); k += 1) {
+    const age = (k + 0.5) / many, a = k * 2.39996 + 0.4 * hash(k, 1, seed), c = Math.cos(a), s = Math.sin(a), l = long * (0.7 + 0.5 * hash(k, 2, seed)), up = 1.35 - 0.75 * age, drop = 0.9 + 0.7 * age, tone = 0.2 + 0.55 * (1 - age) + 0.25 * hash(k, 3, seed), rib = (t) => { const r = l * (t * Math.cos(up) + 0.34 * drop * t * t), y = l * (t * Math.sin(up) - 0.42 * drop * t * t * t); return [c * (0.05 + r), y, s * (0.05 + r)]; };
+    if (!near) { n.sheet((u, v) => { const p = rib(v), x = (u - 0.5) * l * 0.42; return [p[0] - s * x, p[1] - Math.abs(x) * 0.25, p[2] + c * x]; }, 2, 4, (_, v) => on(tone * (0.7 + 0.4 * v)), OF.sheens, { skin: card, sway: (_, v) => 0.5 * v }); continue; }
+    limb(n, rib, (t) => mix(0.012, 0.003, t), 3, 5, (_, v) => on(tone * 0.5 + 0.4 * v), { sway: (_, v) => 0.5 * v });
+    for (let q = 0; q < rows; q += 1) for (const side of [-1, 1]) { const t = 0.16 + 0.83 * (q / rows), p = rib(t), e = rib(Math.min(1, t + 0.05)), w = l * 0.21 * Math.sin(Math.PI * (0.16 + 0.80 * (q / rows)) ) ** 0.8, b = l * 0.030, f = e.map((v, i) => v - p[i]), m = Math.hypot(...f) || 1, hue = on(tone * (0.72 + 0.35 * t) + 0.12 * hash(q, k, seed));
+      n.sheet((u, v) => { const x = side * v * w, z = (u - 0.5) * 2 * b * (v < 0.4 ? 1 : 1 - 0.92 * (v - 0.4) / 0.6) * (side > 0 ? 1 : -1) + v * v * w * 0.42; return [p[0] - s * x + (f[0] / m) * z, p[1] + (f[1] / m) * z - 0.30 * v * v * w + 0.10 * v * w, p[2] + c * x + (f[2] / m) * z]; }, 1, 2, (_, v) => hue.map((g) => g * (0.82 + 0.28 * v)), OF.sheen, { skin: () => [0, 0], sway: () => 0.5 * t }); }
+  } return n.done();
+};
 /** Low broad leaves that cover the ground under everything else. */
 const cover = (seed) => broad({ seed, many: 7, tall: 0.62, wide: 0.62, stalk: 0.42, bend: 1.15, fold: 0.15, point: 0.62, spread: 0.12 });
 export const jungleShapes = () => {
@@ -82,6 +92,7 @@ export const jungleShapes = () => {
     giant0: [giant(), tree, true, 0.7], giant1: [giant({ seed: 8, tall: 22, wide: 7.8, heaps: 15, roots: 4, lianas: 9 }), tree, true, 0.8], giant2: [giant({ seed: 13, tall: 11, wide: 4.6, heaps: 10, roots: 6, lianas: 4, name: "fine" }), tree, true, 0.55],
     thicket0: [thicket(), [24, 85, 420], true, 0], thicket1: [thicket({ seed: 9, tall: 3.4, wide: 2.0 }), [24, 85, 420], true, 0], thicket2: [thicket({ seed: 12, tall: 1.7, wide: 1.5 }), [24, 85, 420], true, 0],
     broad0: [broad({ torn: 1, stem: 1.5, tall: 2.9, wide: 0.27, stalk: 0.16, many: 10 }), plant, true, 0], broad1: [broad({ seed: 5, many: 9, tall: 1.9, wide: 0.52, stalk: 0.44, point: 0.6, fold: 0.18, bend: 1.1 }), plant, true, 0], broad2: [broad({ seed: 9, many: 16, tall: 1.5, wide: 0.17, stalk: 0.05, fold: 0.5, bend: 0.8 }), plant, true, 0],
+    bracken0: [bracken(), [15, 60, 260], true, 0], bracken1: [bracken({ seed: 11, many: 12, long: 1.05, rows: 13 }), [13, 52, 220], true, 0],
     pleat: [pleated(), [16, 48, 220], true, 0], cover0: [cover(3), [18, 46, 0], false, 0], cover1: [cover(7), [18, 46, 0], false, 0], drape0: [drape(), [36, 120, 700], true, 0], drape1: [drape({ seed: 11, long: 9.5, wide: 2.1 }), [36, 120, 700], true, 0],
   };
 };

@@ -5,6 +5,7 @@ import { apart, PLACES, placeOf } from "./liss.js";
 const LOADS = Object.freeze({
   capital: () => import("../doings/liss/city.js"),
   "vaelors-heart": () => import("../doings/liss/vaelors-heart.js"),
+  "twin-veils": () => import("../doings/liss/twin-veils.js"),
   "drowned-council": () => import("../doings/liss/drowned-council.js"),
 });
 // (As wide round as the Earth: a degree is 111 km.)

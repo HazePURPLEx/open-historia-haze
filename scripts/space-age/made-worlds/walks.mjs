@@ -11,7 +11,7 @@ for (const name of process.argv.slice(2)) {
   const ground = (x, z, y) => Math.max(land.height(x, z), land.tread && land.tread(x, z) <= (y ?? 1e9) + 0.6 ? land.tread(x, z) : -1e9), ways = say.land.filter((one) => one.shape === "trail"); let from = [say.start.x, say.start.z];
   for (const [n, { along }] of ways.entries()) {
     const start = n && !along.some(([x, z]) => Math.hypot(x - from[0], z - from[1]) < 40) ? along[0] : from, w = createWalker({ x: start[0], z: start[1], solid: stops, ground, sea }), { me } = w; let stuck = null, long = 0;
-    for (const [x, z] of along) { near(me.x, me.z); let t = 0; while (Math.hypot(me.x - x, me.z - z) > 0.7 && t < 14) { me.turn = Math.atan2(x - me.x, -(z - me.z)); w.step(1 / 30, { ahead: true }); t += 1 / 30; } long += t; if (t >= 14) { stuck = [x, z, me.x, me.z, me.y].map((v) => Math.round(v * 10) / 10); break; } }
+    for (const [x, z] of along) { near(me.x, me.z); let t = 0; const most = 14 + Math.hypot(me.x - x, me.z - z) / 1.4; while (near(me.x, me.z), Math.hypot(me.x - x, me.z - z) > 0.7 && t < most) { me.turn = Math.atan2(x - me.x, -(z - me.z)); w.step(1 / 30, { ahead: true }); t += 1 / 30; } long += t; if (t >= most) { stuck = [x, z, me.x, me.z, me.y].map((v) => Math.round(v * 10) / 10); break; } }
     from = [me.x, me.z]; console.log(name, `way ${n + 1}:`, stuck ? `STUCK before ${stuck.slice(0, 2)} at ${stuck.slice(2)}` : `walked in ${Math.round(long)} s, ends ${me.y.toFixed(0)} m up`);
   }
 }
