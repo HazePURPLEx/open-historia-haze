@@ -11,6 +11,12 @@ const EACH = 3, YEARS = 5, two = (n) => String(n).padStart(2, "0");
 const WOMEN = new Set("Ada Amara Anika Aiko Carmen Clara Dara Elif Esther Freya Hana Ines Kaia Lena Lucia Marta Mei Nadia Noor Olga Paola Priya Rosa Sofia Uma Wanja Yara Zora".split(" "));
 /** "her" or "him". */
 export const drawnAs = (name) => (WOMEN.has(String(name).split(" ")[0]) ? "her" : "him");
+/** A name by three lots of 0 to 1, that nobody in `taken` (names folded) goes by, for somebody he meets on Earth too (lifeCards/effects.js). `drawn`: "her", "him" or "" for either. */
+export const nameBy = ([first, last], drawn = "", taken = new Set()) => {
+  const all = FIRST.filter((one) => !drawn || drawnAs(one) === drawn), at = Math.floor(first * all.length), from = Math.floor(last * LAST.length);
+  const free = all.map((_, n) => all[(at + n) % all.length]).find((one) => ![...taken].some((name) => name.split(" ")[0] === one.toLowerCase())) || all[at];
+  return `${free} ${LAST[from]}`;
+};
 /** Whether a name is one of theirs, so that the line above knows them. */
 export const isLocalName = (name) => { const [first, last, ...more] = String(name).split(" "); return !more.length && FIRST.includes(first) && LAST.includes(last); };
 /** The year the five began in which a day is. */

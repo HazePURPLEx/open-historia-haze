@@ -13,7 +13,8 @@
 .oh-ne-tag { font-size:11px; letter-spacing:0.02em; padding:2px 8px; border-radius:999px; border:1px solid var(--oh-ui-line, rgba(255,255,255,0.1)); color:var(--oh-ui-muted, rgba(231,231,234,0.6)); white-space:nowrap; }
 .oh-ne-private { color:var(--oh-ui-accent, #2bc1f3); border-color:var(--oh-ui-accent, #2bc1f3); }
 .oh-ne-title { margin:2px 0 4px; font-size:16px; font-weight:600; }
-.oh-ne-body { margin:0 0 10px; }
+.oh-ne-body { margin:0 !important; }
+.oh-ne-options, .oh-ne-settled { margin-top:10px; }
 .oh-ne-options { display:flex; flex-direction:column; gap:8px; }
 .oh-ne-option { display:flex; flex-direction:column; gap:2px; }
 .oh-ne-choice { align-self:flex-start; display:inline-flex; align-items:center; gap:8px; min-height:36px; padding:6px 14px; border-radius:8px; border:1px solid var(--oh-ui-accent, #2bc1f3); background:var(--oh-ui-raised, #232327); color:var(--oh-ui-text, #e7e7ea); font:inherit; font-weight:600; cursor:pointer; }
@@ -29,6 +30,7 @@
 .oh-ne-settled p { margin:0; }
 .oh-ne-chose { font-weight:600; }
 .oh-ne-outcome { color:var(--oh-ui-muted, rgba(231,231,234,0.6)); margin-top:2px !important; }
+.oh-ne-gains { color:var(--oh-ui-accent, #2bc1f3) !important; font-weight:600; margin-top:4px !important; }
 .oh-ne-compact .oh-ne-card { padding:10px 12px; font-size:13px; }
 .oh-ne-compact .oh-ne-title { font-size:15px; }
 @media (max-width: 480px) { .oh-ne-choice { align-self:stretch; justify-content:center; } }
