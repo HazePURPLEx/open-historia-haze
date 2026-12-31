@@ -134,7 +134,7 @@ def make(out):
     inkd = lambda m: mix(np.broadcast_to(hexed("#04161a"), (*m.shape, 3)), hexed("#d8fff8"), m)
     s.draw("plan2", lambda x, y, px: (inkd(drawn(x, y, px, 1)), np.zeros_like(x)))
     # (The same upright, one over the other, for the glass beside the street.)
-    s.draw("plan", lambda x, y, px: (inkd(np.maximum(drawn(np.clip(y, 0, 2), 1 - x, px, 4), 0)), np.zeros_like(x)))
+    s.draw("plan", lambda x, y, px: (inkd(drawn(y * 2, 1 - x * 2, px * 2, 4)), np.zeros_like(x)))
     rgba = np.dstack([s.c, 1 - s.m]); Image.fromarray((np.clip(rgba, 0, 1) * 255 + .5).astype("uint8"), "RGBA").save(out, quality=90, alpha_quality=90, exact=True, method=4); return s
 
 

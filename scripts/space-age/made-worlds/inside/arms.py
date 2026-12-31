@@ -10,7 +10,7 @@ GOLD, BRONZE, PEARL, DARK, TEAL = P.GOLD, P.BRONZE, P.PEARL, P.DARK, P.TEAL
 arc = P.arc
 X, Z0, ZB, SPRING, HIGH, MID = 8.3, 1.98, 18.8, 3.08, 6.3, 10.0
 RIBS, BAYS = (2.16, 3.2, 6.8, 10.4, 14.0, 17.6), (5.0, 8.6, 12.2)
-NIGHT, STONE, LIT, WARM = "#0f3a45", "#10292d", "#a8f4ec", "#ffdcae"
+NIGHT, STONE, LIT, WARM = "#0f3a45", "#10292d", "#a8f4ec", "#ffeed8"
 
 
 def vault(x_, y0=SPRING, y1=HIGH, w=X):
@@ -61,9 +61,10 @@ def tool(k, n, h=.17):
 def shell_room(k):
     n, m = 8, 8; w, d = 2 * X / n, (ZB - 1.86) / m
     for i in range(n):
-        for j in range(m): a, b = i % 2, j % 2; k.flat((-X + i * w, 0, 1.86 + j * d), (-X + (i + 1) * w, 0, 1.86 + j * d), (-X + i * w, 0, 1.86 + (j + 1) * d), "art", "#4c7780", out=(0, 1, 0), small=False, uv=lambda u, v, a=a, b=b: place("marble", .004)(1 - u if a else u, 1 - v if b else v))
+        for j in range(m): a, b = i % 2, j % 2; k.flat((-X + i * w, 0, 1.86 + j * d), (-X + (i + 1) * w, 0, 1.86 + j * d), (-X + i * w, 0, 1.86 + (j + 1) * d), "art", "#2c4c5a", out=(0, 1, 0), small=False, uv=lambda u, v, a=a, b=b: place("marble", .004)(1 - u if a else u, 1 - v if b else v))
     for i in range(1, n): k.box((-X + i * w - .010, -.004, 1.86), (-X + i * w + .010, .003, ZB), "gold", GOLD, r=.002, small=False)
     for j in range(1, m): k.box((-X, -.004, 1.86 + j * d - .010), (X, .003, 1.86 + j * d + .010), "gold", GOLD, r=.002, small=False)
+    k.flat((-9.98, -.004, 1.25), (9.98, -.004, 1.25), (-9.98, -.004, 1.87), "stone", STONE, out=(0, 1, 0), nu=8, small=False); k.flat((-3.2, .004, -.25), (3.2, .004, -.25), (-3.2, .004, 1.87), "art", "#c9d6d6", out=(0, 1, 0), small=False, uv=place("marble", .004)); k.box((-3.2, -.004, 1.84), (3.2, .010, 1.88), "gold", GOLD, r=.003, small=False)
     # In its middle a great round of inlaid stone, shells all the way about, gold and a line of light round it.
     with k.at((0, 0, 8.0)):
         many = 12; polar = lambda u, r: (np.cos(u) * r, .008 + 0 * u, np.sin(u) * r)
@@ -73,14 +74,14 @@ def shell_room(k):
         k.lathe([[.006, 2.80], [.012, 2.79], [.012, 2.77], [.006, 2.76]], "line", lin(LIT, 4.0), 96); P.ring(k, .34, LIT)
     # Along both sides: a base of drawers, tall arches in deep blue, a ledge that hides light, ribs of white between.
     for e in (-1, 1):
-        k.box((e * (X + .02), 0, 1.86), (e * (X - .05), .14, ZB), "stone", STONE, r=.01, small=False); k.flat((e * X, .14, 1.86), (e * X, .14, ZB), (e * X, .80, 1.86), "lacquer", NIGHT, out=(-e, 0, 0), nu=6, small=False); k.box((e * (X + .02), .80, 1.86), (e * (X - .07), .845, ZB), "stone", PEARL, r=.012, small=False); k.box((e * X, .785, 1.86), (e * (X - .06), .80, ZB), "gold", GOLD, r=.004, small=False); k.flat((e * (X - .052), .142, 1.9), (e * (X - .052), .142, ZB), (e * (X - .035), .142, 1.9), "line", lin(LIT, 4.5), out=(0, 1, 0))
-        k.box((e * (X + .02), SPRING - .13, 1.86), (e * (X - .26), SPRING - .03, ZB), "shell", PEARL, r=.035, small=False); k.box((e * (X - .25), SPRING - .03, 1.86), (e * (X - .27), SPRING + .06, ZB), "gold", GOLD, r=.007, small=False); k.flat((e * (X - .04), SPRING - .02, 1.95), (e * (X - .04), SPRING - .02, ZB - .05), (e * (X - .19), SPRING - .02, 1.95), "glow", lin(WARM, 8.0), out=(0, 1, 0)); k.flat((e * (X - .10), SPRING - .134, 2.4), (e * (X - .10), SPRING - .134, ZB - .1), (e * (X - .14), SPRING - .134, 2.4), "line", lin("#fff0d8", 4.0), out=(0, -1, 0))
+        k.box((e * (X + .02), 0, 1.86), (e * (X - .05), .14, ZB), "stone", STONE, r=.01, small=False); k.flat((e * X, .14, 1.86), (e * X, .14, ZB), (e * X, .80, 1.86), "lacquer", NIGHT, out=(-e, 0, 0), nu=6, small=False); k.box((e * (X + .02), .80, 1.86), (e * (X - .07), .845, ZB), "stone", PEARL, r=.012, small=False); k.box((e * X, .785, 1.86), (e * (X - .06), .80, ZB), "gold", GOLD, r=.004, small=False); k.flat((e * (X - .053), .108, 1.9), (e * (X - .053), .108, ZB), (e * (X - .053), .136, 1.9), "line", lin(LIT, 3.6), out=(-e, 0, 0))
+        k.box((e * (X + .02), SPRING - .13, 1.86), (e * (X - .26), SPRING - .03, ZB), "shell", PEARL, r=.035, small=False); k.box((e * (X - .25), SPRING - .03, 1.86), (e * (X - .27), SPRING + .06, ZB), "gold", GOLD, r=.007, small=False); k.flat((e * (X - .04), SPRING - .02, 1.95), (e * (X - .04), SPRING - .02, ZB - .05), (e * (X - .19), SPRING - .02, 1.95), "glow", lin(WARM, 5.5), out=(0, 1, 0)); k.flat((e * (X - .10), SPRING - .134, 2.4), (e * (X - .10), SPRING - .134, ZB - .1), (e * (X - .14), SPRING - .134, 2.4), "line", lin("#fff0d8", 4.0), out=(0, -1, 0))
         for a, b in zip(RIBS[1:-1], RIBS[2:]):
             for i in range(4):
                 for y0, y1 in ((.20, .46), (.49, .75)): z0, z1 = a + .24 + i * (b - a - .48) / 4 + .02, a + .24 + (i + 1) * (b - a - .48) / 4 - .02; k.box((e * (X + .01), y0, z0), (e * (X - .030), y1, z1), "lacquer", "#1a5460", r=.012, small=False); k.tube([(e * (X - .030), (y0 + y1) / 2, (z0 + z1) / 2 + q) for q in (-.09, .09)], .009, "gold", GOLD, 7, 1); k.box((e * (X - .029), y1 - .035, z0 + .03), (e * (X - .032), y1 - .029, z1 - .03), "gold", GOLD, r=.001, small=True)
         for z in BAYS: arch(k, e, z)
         stores(k, e, 15.8)
-        with k.at((e * X, 0, 2.70), e * np.pi / 2): k.flat((-.90, .845, 0), (.50, .845, 0), (-.90, SPRING, 0), "shell", PEARL, out=(0, 0, -1), small=False); P.fluted(k, (-.40, -.005), (.36, -.005), .98, 2.72, (0, -1), "pearl", PEARL, .10, .022); [k.box((-.42, y, -.03), (.38, y + .02, .0), "gold", GOLD, r=.004, small=True) for y in (.965, 2.72)]
+        with k.at((e * X, 0, 2.70), e * np.pi / 2): k.flat((-.52, .845, 0), (.52, .845, 0), (-.52, SPRING, 0), "shell", PEARL, out=(0, 0, -1), small=False); P.fluted(k, (-.36, -.005), (.36, -.005), .98, 2.72, (0, -1), "pearl", PEARL, .10, .022); [k.box((-.38, y, -.03), (.38, y + .02, .0), "gold", GOLD, r=.004, small=True) for y in (.965, 2.72)]
         with k.at((e * X, 0, 18.2), e * np.pi / 2): k.flat((-.66, .845, 0), (.66, .845, 0), (-.66, SPRING, 0), "shell", PEARL, out=(0, 0, -1), small=False)
         for z in RIBS:
             k.box((e * (X + .05), 0, z - .17), (e * (X - .20), SPRING + .03, z + .17), "pearl", PEARL, r=.05, small=False); k.box((e * X, 0, z - .20), (e * (X - .24), .30, z + .20), "stone", STONE, r=.02, small=False); k.box((e * X, .30, z - .19), (e * (X - .225), .325, z + .19), "gold", GOLD, r=.006, small=False)
@@ -100,7 +101,7 @@ def shell_room(k):
     k.sheet(lambda u, v: (vault(u)[0], np.minimum(3.96, vault(u)[1]) * (1 - v) + vault(u)[1] * v, Z0 + 0 * u), 60, 4, "shell", PEARL, out=(0, 0, 1), small=False); k.box((-X, 3.93, Z0 - .02), (X, 4.0, Z0 + .10), "gold", GOLD, r=.02, small=False)
     for t in arc(15, .12, .88): x, y = vault(np.array(t)); k.tube([(x * .22, 4.0, Z0 + .02), (x * .965, 4.0 + (y - 4.0) * .94, Z0 + .02)], .010, "gold", GOLD, 5, 1)
     k.tube([(np.cos(a) * 1.75, 4.0 + np.sin(a) * .62, Z0 + .02) for a in arc(25, 0, np.pi)], .016, "gold", GOLD, 6, 24)
-    for e in (-1, 1): k.flat((e * (X - .05), 0, Z0), (e * 9.98, 0, Z0), (e * (X - .05), 4.05, Z0), "lacquer", NIGHT, out=(0, 0, -1), small=False); k.flat((min(e * 8.5, e * 9.75), .75, Z0 - .02), (max(e * 8.5, e * 9.75), .75, Z0 - .02), (min(e * 8.5, e * 9.75), 3.3, Z0 - .02), "screen", lin(LIT, 1.6), out=(0, 0, -1), uv=place("plan", .003), small=False); k.box((e * 8.44, .69, Z0 - .03), (e * 9.81, 3.36, Z0 - .01), "gold", GOLD, r=.01, small=False)
+    for e in (-1, 1): k.flat((e * (X - .05), 0, Z0), (e * 9.98, 0, Z0), (e * (X - .05), 4.05, Z0), "lacquer", NIGHT, out=(0, 0, -1), small=False); k.flat((min(e * 8.5, e * 9.75), .75, Z0 - .035), (max(e * 8.5, e * 9.75), .75, Z0 - .035), (min(e * 8.5, e * 9.75), 3.3, Z0 - .035), "screen", lin(LIT, 1.6), out=(0, 0, -1), uv=place("plan", .003), small=False); k.box((e * 8.44, .69, Z0 - .018), (e * 9.81, 3.36, Z0 + .01), "gold", GOLD, r=.01, small=False)
 
 
 def arch(k, e, z):
@@ -108,8 +109,8 @@ def arch(k, e, z):
     def fill(_n, x0, x1, y, q):
         with k.at((0, y, q - .03)): k.box((-.80, 0, -.15), (.80, .035, .15), "velvet", "#0d3440", r=.014, small=False); k.box((-.806, .004, -.156), (.806, .014, .156), "gold", GOLD, r=.003, small=False)
         with k.at((0, y + .036, q - .03), 0, (2.1, 1, .36)): P.ring(k, .28, LIT, .40)
-        # (The fan behind it, raised in gold.)
-        b = q + .23
+        # (Light that rises behind it, and a fan raised in gold before that.)
+        b = q + .23; low, up = lin("#7fe9e4", .62), lin("#1d6a78", .30); k.sheet(lambda u, v: (-np.cos(u * np.pi) * (.42 + .84 * v), y + .02 + np.sin(u * np.pi) ** .8 * (.42 + 1.24 * v) * np.clip(1.62 / 1.66, 0, 1), b + .012 + 0 * u), 40, 8, "line", lambda u, v: low + (up - low) * (v ** .8)[:, None], out=(0, 0, -1))
         for a in arc(9, .22, np.pi - .22): c, d = np.cos(a), np.sin(a); t = min(1.20 / max(abs(c), 1e-6), 1.72 / d if abs(c) < .3 else 1.45); k.tube([(c * .42, y + .02 + d * .42, b), (c * t, y + .02 + d * t, b)], .007, "gold", GOLD, 5, 1)
         for r in (.42, .98): k.tube([(np.cos(a) * r, y + .02 + np.sin(a) * r, b) for a in arc(33, .02, np.pi - .02)], .009, "gold", GOLD, 5, 32)
         with k.at((-.97, y, q - .02), .1): cells(k, 4, .26)
@@ -139,7 +140,8 @@ def behind(k):
     for e in (-1, 1):
         for q in (5.3, 6.3, 7.3):
             def fill(_n, x0, x1, y, w):
-                with k.at((e * q, y, w - .02)): P.ring(k, .15, LIT, .5)
+                low, up = lin("#7fe9e4", .62), lin("#1d6a78", .30); k.sheet(lambda u, v: (e * q + (u - .5) * .74, y + 1.86 * v, w + .176 + 0 * u), 2, 12, "line", lambda u, v: low + (up - low) * (v ** .8)[:, None], out=(0, 0, -1))
+                with k.at((e * q, y, w - .02)): P.ring(k, .15, LIT, .24)
             P.niche(k, e * q, .66, 2.76, ZB, .80, .44, 1, "#1d5a68", PEARL, "#fff0d8", fill, .30, (e * q - .5, e * q + .5, .0, SPRING))
             k.box((e * q - .43, .16, ZB - .03), (e * q + .43, .56, ZB), "lacquer", NIGHT, r=.012, small=False); k.tube([(e * q - .12, .37, ZB - .035), (e * q + .12, .37, ZB - .035)], .009, "gold", GOLD, 7, 1)
         k.flat((e * 7.8, 0, ZB), (e * X, 0, ZB), (e * 7.8, SPRING, ZB), "shell", PEARL, out=(0, 0, -1), small=False); k.box((e * 4.8, 0, ZB - .035), (e * X, .12, ZB), "stone", STONE, r=.01, small=False); k.box((e * 4.72, 0, ZB - .10), (e * 4.84, SPRING, ZB), "pearl", PEARL, r=.03, small=False)
@@ -188,7 +190,7 @@ def behind(k):
     with k.at((3.75, y, z0 + .38), .12): cells(k, 6, .54, "#ffc98a")
     # (Plans of weapons, drawn in light over both ends of it.)
     for x, a in ((-3.4, .10), (3.4, -.10)):
-        with k.at((x, 0, z0 + .30), a), k.moving(0, .012): k.flat((-.62, 1.66, 0), (.62, 1.66, 0), (-.62, 2.28, 0), "holoart", lin("#9ff5ea", 2.4), out=(0, 0, -1), uv=place("plan2", .003)); k.box((-.63, 1.645, -.005), (.63, 1.657, .005), "gold", GOLD, r=.002, small=True)
+        with k.at((x, 0, z0 + .30), a), k.moving(0, .012): k.flat((-.62, 1.66, 0), (.62, 1.66, 0), (-.62, 2.28, 0), "screen", lin("#c9fff8", 1.7), out=(0, 0, -1), uv=place("plan2", .003), small=True); k.flat((-.62, 1.66, .004), (.62, 1.66, .004), (-.62, 2.28, .004), "lacquer", NIGHT, out=(0, 0, 1), small=True); k.box((-.63, 1.645, -.005), (.63, 1.657, .005), "gold", GOLD, r=.002, small=True)
 
 
 def counter(k):
@@ -233,7 +235,7 @@ def stands(k):
         with k.at((x, 0, 8.0)):
             k.lathe([[0, .56], [.04, .565], [.075, .54], [.09, .50]], "stone", STONE, 44, small=False); k.lathe([[.092, .505], [.112, .49]], "glow", lin(LIT, 4.5), 44); k.lathe([[.105, .50], [.125, .47], [.135, .44]], "gold", GOLD, 44, small=False)
             k.lathe([[.135, .43], [.22, .34], [.40, .27], [.60, .275], [.76, .37], [.86, .53]], "pearl", PEARL, 144, ruffle=lambda a, v: 1 - .035 * np.abs(np.cos(a * 12)) ** 5, soft=5, small=False); k.lathe([[.85, .53], [.865, .585], [.90, .60], [.925, .59], [.93, .56]], "gold", GOLD, 56, small=False); k.lathe([[.928, .57], [.948, .55], [.95, .30], [.95, 0]], "velvet", "#0d3440", 44, small=False)
-            with k.at((0, .95, 0)): P.ring(k, .30, LIT, .5)
+            with k.at((0, .95, 0)): P.ring(k, .30, LIT, .30)
             y = .945; top = y + hood; R = .53; k.sheet(lambda u, v: (np.cos(u * TURN) * R * np.cos(np.clip(v * 2 - 1, 0, 1) * np.pi / 2), np.where(v < .5, y + (hood - R * .75) * v * 2, top - R * .75 + R * .75 * np.sin(np.clip(v * 2 - 1, 0, 1) * np.pi / 2)), np.sin(u * TURN) * R * np.cos(np.clip(v * 2 - 1, 0, 1) * np.pi / 2)), 44, 18, "glass", "#e4f6f4", away=(0, 1.3, 0))
             k.lathe([[y - .004, R + .02], [y + .02, R + .018], [y + .026, R - .012]], "gold", GOLD, 56); k.lathe([[top - .012, .06], [top + .004, .055], [top + .02, .018], [top + .05, .026], [top + .072, .018], [top + .078, 0]], "gold", GOLD, 18)
 
@@ -259,4 +261,4 @@ def arms(k):
 
 
 at_ = lambda x, y, z: (x, y, z - MID)
-HALLS = dict(arms=dict(make=arms, sheet=2048, box=dict(lo=[-X, 0, 1.9 - MID], hi=[X, 6.0, ZB - MID], mid=[0, 1.75, 8.2 - MID], near=[120, 130]), lamps=[dict(at=at_(0, 4.3, 8.0), power=300, size=.6), dict(at=at_(0, 4.6, 3.6), power=110, size=.4), dict(at=at_(0, 3.9, 13.2), power=150, size=.4), dict(at=at_(-2.4, 1.6, 17.7), power=16, colour="#ffc68a"), dict(at=at_(2.4, 1.6, 17.7), power=16, colour="#ffc68a"), dict(at=at_(-5.6, 3.6, 15.8), power=40), dict(at=at_(5.6, 3.6, 15.8), power=40)]))
+HALLS = dict(arms=dict(make=arms, sheet=2048, box=dict(lo=[-X, 0, 1.9 - MID], hi=[X, 6.0, ZB - MID], mid=[0, 1.75, 8.2 - MID], near=[120, 130]), lamps=[dict(at=at_(0, 4.3, 8.0), power=210, colour='#fff4e6', size=.6), dict(at=at_(0, 4.6, 3.6), power=80, colour='#fff4e6', size=.4), dict(at=at_(0, 3.9, 13.2), power=110, colour='#fff4e6', size=.4), dict(at=at_(-2.4, 1.6, 17.7), power=16, colour="#ffc68a"), dict(at=at_(2.4, 1.6, 17.7), power=16, colour="#ffc68a"), dict(at=at_(-5.6, 3.6, 15.8), power=32, colour='#fff4e6'), dict(at=at_(5.6, 3.6, 15.8), power=32, colour='#fff4e6')]))

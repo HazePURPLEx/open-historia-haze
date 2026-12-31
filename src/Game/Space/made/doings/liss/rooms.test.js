@@ -1,10 +1,11 @@
 /*! Open Historia — made worlds: nothing in the rooms cuts into anything else. AGPL-3.0-or-later. */
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import test from "node:test";
 import { CylinderGeometry, Group, Matrix4, Triangle, Vector3 } from "three";
 import { HOUSES, inside, VENUE_MARKS, VENUE_PLACES } from "./venues.js";
 import city from "../../worlds/liss-city.js";
-import { ARMS_SHOWN, armsRoom, carriageRoom, clubRoom, foodRoom } from "./rooms.js";
+import { ARMS_SHOWN, carriageRoom, clubRoom, foodRoom } from "./rooms.js";
 import { venueShapes } from "./fronts.js";
 import { fillArms } from "../showArms.js";
 
@@ -29,10 +30,16 @@ const standing = (house) => within(house, ["counter", "view", "dance", "bar"]).m
 // (Floors are stood on; what hangs, hangs from the room; what is let into a wall or stands against it is part of the wall; dishes stand on the counter, players' things on the stage.)
 const sits = (a, b) => a === "floor" || (a === "room" && /^(lamp|wreath|ring|niche|recess|shell|sea wall|pipe|bottles)/.test(b)) || (a === "stage" && /^(drum|harp|pipe|room|sea wall)/.test(b)) || (a === "counter" && /^dish/.test(b));
 
-test("the gun shop: each weapon has room in its case, and nothing cuts into anything", () => {
-  const kit = armsRoom(), group = new Group(), own = fillArms("liss", ARMS_SHOWN)({ group, look: null, made: { all: {} } }), arms = []; assert.equal(own.all.length, ARMS_SHOWN.length); const turns = [0, 0.9, 1.9, 2.8, 4.1, 5.3];
+/** A hall that was shaped beforehand (made/inside/), in its house's own measures: its triangles near `spots`, [x, z]; what turns or floats by itself is left out. */
+const hall = (name, spots, middle = 10) => {
+  const file = fs.readFileSync(new URL(`../../../../../../public/space-age/made/inside/liss/${name}.bin`, import.meta.url)), buffer = file.buffer.slice(file.byteOffset, file.byteOffset + file.length), long = new Uint32Array(buffer, 0, 1)[0], { parts } = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 4, long))), out = [];
+  for (const [at, many, index, count] of Object.values(parts)) { const p = new Int16Array(buffer, 4 + long + at, many * 16), t = new Uint32Array(buffer, 4 + long + index, count), of = (n) => new Vector3(p[n * 16] / 2048, p[n * 16 + 1] / 2048, p[n * 16 + 2] / 2048 + middle); for (let k = 0; k < count; k += 3) { if (p[t[k] * 16 + 3]) continue; const tri = [of(t[k]), of(t[k + 1]), of(t[k + 2])]; if (spots.some(([x, z]) => tri.some((v) => Math.hypot(v.x - x, v.z - z) < 1.4))) out.push(tri); } } return bundle(name, out);
+};
+test("the gun shop: each weapon has room in its case, and nobody stands in anything", () => {
+  const group = new Group(), own = fillArms("liss", ARMS_SHOWN)({ group, look: null, made: { all: {} } }), arms = []; assert.equal(own.all.length, ARMS_SHOWN.length); const turns = [0, 0.9, 1.9, 2.8, 4.1, 5.3];
   for (const [n, one] of own.all.entries()) for (const t of one.stands ? turns : [0]) { if (one.stands) one.holder.rotation.y = t; group.updateMatrixWorld(true); const tris = []; one.holder.traverse((m) => { if (m.isMesh && m.geometry.index) tris.push(...trisOf(m.geometry, 0, undefined, m.matrixWorld)); else if (m.isMesh) tris.push(...trisOf(Object.assign(m.geometry.clone(), { index: { count: m.geometry.attributes.position.count, getX: (k) => k } }), 0, undefined, m.matrixWorld)); }); arms.push(bundle(`weapon ${n} ${one.look}${t ? ` turned ${t}` : ""}`, tris)); }
-  const things = thingsOf(kit.solid, kit.clear); assert.deepEqual(cuts([...things, ...standing("arms")], sits), []); const wrong = []; for (const arm of arms) for (const thing of things) { const at = cut(arm, thing); if (at) wrong.push(`${arm.name} into ${thing.name} at ${at}`); } assert.deepEqual(wrong, []);
+  const wrong = [], see = (one, x, z) => { const room = hall("arms", [[x, z]]); assert.ok(room.tris.length > 50, one.name); const at = cut(one, room); if (at) wrong.push(`${one.name} at ${at}`); };
+  for (const arm of arms) see(arm, (arm.low.x + arm.high.x) / 2, (arm.low.z + arm.high.z) / 2); for (const [n, [, a, b]] of within("arms", ["counter", "view"]).entries()) see(body(`guest ${n}`, a, b, 1.8, 0.23, 0.03), a, b); assert.deepEqual(wrong, []);
 });
 test("the restaurant: seats, tables, lamps, dishes and guests keep clear of one another", () => { const kit = foodRoom(); assert.equal(standing("food").length, 2); assert.ok(thingsOf(kit.solid, kit.clear).length > 40); assert.deepEqual(cuts([...thingsOf(kit.solid, kit.clear), ...standing("food")], sits), []); });
 test("the dance club: stage, bar, stools, seats, rings and dancers keep clear of one another", () => { const kit = clubRoom(); assert.ok(standing("club").length > 40); assert.ok(thingsOf(kit.solid, kit.clear).length > 60); assert.deepEqual(cuts([...thingsOf(kit.solid, kit.clear), ...standing("club")], (a, b) => sits(a, b) || (/^stool/.test(a) && /^guest/.test(b))), []); });
