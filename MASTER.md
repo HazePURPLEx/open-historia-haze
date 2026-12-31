@@ -2,7 +2,7 @@
 
 **Read this first, whoever you are and whatever account you work on. Then read the page for your job, linked below.** It is short on purpose: what the game is now, what the owner has decided, who works on what, what isn't in the game yet, and what changed, newest on top.
 
-*Last checked against GitHub: 31 December 2026, 23:08. All times are London.*
+*Last checked against GitHub: 31 December 2026, 23:33. All times are London.*
 
 **Don't judge the state of the game by what is in `try/editor`.** The biggest new work, the new worlds with the Liss' city, is on branches of its own and has no pull request yet. See section 4.
 
@@ -21,7 +21,7 @@
 
 | Version | State |
 |---|---|
-| **Windows test version** (`test-client`) | **0.0.68**, sent 31 December, 23:06, being built. The owner plays this one |
+| **Windows test version** (`test-client`) | **0.0.68**, out since 31 December, 23:24. The owner plays this one |
 | **`try/editor`** | `89472ca81`: the game of 0.0.68. **All work on the present game starts here** |
 | **Version for all players** (`release`) | Still that of 26 December. It has none of the work since, and waits for the owner |
 
@@ -153,7 +153,7 @@ Newest on top: date, from whom, to whom, what you need, in at most three lines. 
 
 ## 6. What changed
 **31 December**
-- 23:06 · Version 0.0.68 is sent: no new colony in another people's space, the owner's rule (414); the news boxes under the date go away by themselves and have a ✕, and the map of space stops at the globe on others' home worlds (415).
+- 23:24 · Version 0.0.68 is out: no new colony in another people's space, the owner's rule (414); the news boxes under the date go away by themselves and have a ✕, and the map of space stops at the globe on others' home worlds (415).
 - 22:31 · Things of all peoples: light shelves for shops. 30 things are three drawings instead of about 48, with about 8 MB of pictures instead of 145. Tried in the Fate Engine without a graphics card. `createShelf`, guide `things.md` on `items/loot-and-artifacts`, commit `27dcbb603`.
 - 21:53 · Version 0.0.67 is out, with the owner's yes: before a new life begins one chooses face, hair and name on a screen of its own, "Who are you?" (411). A man for now.
 - 21:45 · The opening scene in London is banked by the owner's decision: nothing more is built. Its story, script, nine target pictures, branches and what was refused are saved in `docs/design/opening-scene/`, documents only (413, joined).
