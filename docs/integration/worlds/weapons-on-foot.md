@@ -1,8 +1,8 @@
 # Weapons on foot: how they feel and what they do to people and buildings
 
-State, 31 December 2026: **the rifle is finished as the example, and the laser sword the owner asked for next. The other weapons are as they were** and wait for his yes. Branch `weapons/on-foot`, from `claude/project-thread-qezx2r` (`a67d6c008`). No pull request.
+State, 31 December 2026: **every weapon has its own feel, sound and damage**: pistol, shotgun, rifle, long rifle, coil rifle, beam rifle, rocket launcher, the steel swords, the laser sword, and a new one, the nuclear launcher. Branch `weapons/on-foot`, from `claude/project-thread-qezx2r` (`a67d6c008`). No pull request yet.
 
-There is still one system. The weapons, their numbers, prices and saves are what they were (`runtime/carriedArms.js` only has one more look, "Laser, an edge of light"); new is what one feels, sees and hears. Both places a weapon is fired in use it: `arms/fight.js` (colonies, the land, everywhere he walks) and `made/law/gun.js` (the streets of a made city).
+There is still one system. The weapons that were there, their numbers, prices and saves are what they were (`runtime/carriedArms.js` has one more look, "Laser, an edge of light", and one more kind, `nuke`); new is what one feels, sees and hears. Both places a weapon is fired in use it: `arms/fight.js` (colonies, the land, everywhere he walks) and `made/law/gun.js` (the streets of a made city).
 
 ## What the rifle does now
 
@@ -18,6 +18,28 @@ There is still one system. The weapons, their numbers, prices and saves are what
 | **Blood** | A spray the way the shot went, splashes on the wall behind and on the ground, wounds that spread through the clothes, a pool under whoever lies dead. "Full" also: more of it, it runs down walls, whoever is hurt leaves drops. The Liss' is blue. Robots have none |
 
 **Setting:** Settings, beside Reduce motion: "Blood in fights on foot": Off, Normal (as it begins), Full. `MAP_SETTING_KEYS.gore`, kept on the device, not in the save.
+
+## The others
+
+| | |
+| --- | --- |
+| **Pistol** | A short dry crack. Small holes; five close together break a piece off the wall |
+| **Shotgun** | A heavy blow with a long echo, then the pump. One shot up close takes a piece out of a wall or a whole pane, and throws people back |
+| **Long rifle** | The loudest crack, rolling away between the houses. One shot leaves a crater over a metre wide |
+| **Coil rifle** | The coils, the crack, and rails that ring after it. A molten hole that glows and cools; the wound is burnt. Still goes through everybody in its way |
+| **Beam rifle** | Melts a glowing line into whatever it is drawn along, and a hole where it rests. A pane breaks after a sixth of a second. **Whoever dies of it is cut through where it was**, as by the laser sword |
+| **Rocket launcher** | A crater and soot, rubble, panes and lamps that break all round, people thrown |
+| **Steel swords** | Cut through whoever dies of them, as the laser sword does, but they bleed. A scratch in walls, sparks and a ring on metal |
+
+**Torn off:** with blood on "Full", whoever dies of a shot in the head, an arm or a leg from the shotgun (within 4.5 m) or the long rifle (at any distance) loses it, and up to three (rocket) or five (nuclear) of those nearest to a burst are torn apart.
+
+## The nuclear launcher
+
+A new kind, `nuke`, our own design: a short fat tube with a glowing round warhead in four claws. A white flash, a fireball that climbs into a mushroom cloud about 34 m high and hangs there for some 20 seconds, a ring of dust, panes and lamps that break up to 46 m off, burnt ground, a long low roar. **Buildings stand.** Everybody within about 20 m dies who has no wall before them; of those within 7.5 m only ash is left (not with blood off). He himself is never hurt by it, as with the rocket.
+
+**How he gets it:** a colony's garrison sells every kind, so it sells this one: 250,000 (the owner was told; one number in `runtime/shop.js`). In the panel of any of his things, "As a weapon it is", it is on the list as well. The Liss' shop doesn't sell it. In a colony it breaks the dome: the air goes, as it does whenever enough panes go.
+
+With Reduce motion the flash is a quarter as bright and nothing shakes.
 
 ## The laser sword
 
@@ -61,6 +83,8 @@ There is still one system. The weapons, their numbers, prices and saves are what
 | Wounds on one body | 6 | The same |
 | Parts cut off that lie about | 8 | The oldest body melts away |
 | Cuts through one body | 1 | Whoever lies there is not cut again |
+| Ways a burst is followed to panes, lamps and walls | 44 a rocket, 150 a nuclear warhead | A thousandth of a second a picture is spent on them, so they break one after the other |
+| Puffs of fire and smoke | 560 (460 before) | The oldest go |
 | Broken panes one can shoot through | 40 | The oldest close again |
 
 ## Speed
@@ -78,17 +102,12 @@ Measured here without a graphics card, in the Liss' street at `graphics=high`, s
 
 ## Not tested
 
-Tried here with the laser sword: Mars Base and the Liss' city by night on "low" (the law, being caught, the dead taken away, somebody cut seen from 5 to 14 m). Not tried with it: a colony in the game itself, robots, somebody who sits, a shielded high person.
+Tried here: every weapon in Mars Base; shotgun, coil, beam, laser sword and nuclear launcher in the Liss' city too. Not tried in the city: pistol, long rifle, rocket launcher and steel swords as they are now. With the laser sword: Mars Base and the Liss' city by night on "low" (the law, being caught, the dead taken away, somebody cut seen from 5 to 14 m). Not tried with it: a colony in the game itself, robots, somebody who sits, a shielded high person.
 
 A real graphics card, the Windows app, Windows' shader compiler, sound by ear, a phone, the game itself (only its two trial pages), worlds other than Mars Base and the Liss' city, bodies out of a file (Hurn, robots: they bleed or spark, but don't jerk).
 
-## NEXT, after the owner's yes
+## NEXT
 
-One weapon at a time, each pushed: a row in `FEEL`, its own fire and sound, its own marks.
-
-1. Shotgun, pistol, long rifle: the same marks, larger or smaller; the shotgun throws people back.
-2. Beam and coil rifle: melted, glowing edges, burnt lines, wounds that are burnt shut.
-3. The steel swords, if he wants it: the same cuts, with blood instead of embers. Rocket launcher: soot, a ring of broken windows, people thrown.
-4. The update notice, together with the pull request.
+The update notice, together with the pull request.
 
 Build and look: `scripts/space-age/arms-test/build.mjs <folder>` (Mars Base) and `scripts/space-age/city-life/build.mjs <folder>` (the city, the rifle is key 2).
