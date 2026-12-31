@@ -1,8 +1,8 @@
 /*! Open Historia — made worlds: how ships fly over a city © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Lanes of a city (`say.city.lanes`) that say `ship` are flown here and not by city.js: each kind in its own way. All of it follows from the time alone, so nothing is carried from one picture to the next.
 //   { ship: true, shape, along, every, speed, size: [least, most], loose, flock, empty, heavy, trail: [how long, how wide, how bright], ends, halt }
-//   every    metres from one place in the lane to the next; `empty`: how many of the places nobody flies in (0 to 1), so that there are gaps; `flock`: up to so many fly close together in one place
-//   loose    so many metres to each side, and 0.6 times as many up and down, they keep their own way in
+//   every    about so many metres from one place in the lane to the next (a whole number of them fills it); `empty`: how many of the places nobody flies in (0 to 1), so that there are gaps; `flock`: up to so many fly close together in one place
+//   loose    so many metres to each side they keep their own way in; `tall`: so many up and down (0.6 of `loose` if it isn't said)
 //   heavy    how little it leans into a bend: 0 as a bird does, 1 hardly at all
 //   halt     { at, down, stays, away }: one ship that comes down: at so many metres of the lane it stands in the air, sinks by `down` metres, stays so many seconds, rises and goes on; the next comes `away` seconds after it
 // A row is as spread.js has it, but for a ship the last number is 2 and more, and the three before it are how far it leans to its side, how far its nose is up, and nothing (look.js).
@@ -17,7 +17,7 @@ const G = 9.8, soft = (t) => { const k = clamp(t); return k * k * (3 - 2 * k); }
 export const TRAIL = 14;
 /** Where all ships are at a time: `rows(seconds)` gives { shape: [list, how many] } and fills `trails`. */
 export const createShips = (lanes, seed = 1) => {
-  const all = lanes.filter((one) => one.ship).map((one, n) => { const line = lineOf(one.along), { flock = 1, halt = null } = one, places = halt ? 1 : Math.max(1, Math.floor(line.long / one.every)); return { flock, halt, empty: 0, heavy: 0, loose: 0, ends: 260, size: [1, 1], trail: null, ...one, n: n + 1, line, places, many: places * flock }; });
+  const all = lanes.filter((one) => one.ship).map((one, n) => { const line = lineOf(one.along), { flock = 1, halt = null } = one, places = halt ? 1 : Math.max(1, Math.floor(line.long / one.every)); return { flock, halt, empty: 0, heavy: 0, loose: 0, ends: 260, size: [1, 1], trail: null, ...one, n: n + 1, line, places, every: line.long / places, many: places * flock }; });
   const sums = {}; for (const one of all) sums[one.shape] = (sums[one.shape] || 0) + one.many; const out = Object.fromEntries(Object.entries(sums).map(([name, many]) => [name, [new Float32Array(many * ROW), many]])), most = all.reduce((sum, one) => sum + (one.trail ? one.many : 0), 0), trails = { list: new Float32Array(most * TRAIL), many: 0 }, p = [0, 0, 0, 0], q = [0, 0, 0, 0], from = {};
   const put = (one, way, side, up, big, sink, still, luck) => {
     const { line, speed, heavy, shape, trail } = one, o = (from[shape] = (from[shape] ?? -ROW) + ROW), list = out[shape][0]; line.at(way + 14, q); const y1 = q[1], t1 = q[3]; line.at(way - 14, q); const run = Math.min(line.long, way + 14) - Math.max(0, way - 14) || 1, rate = ((t1 - q[3]) / run) * speed * still, climb = (y1 - q[1]) / run; line.at(way, p); const c = Math.cos(p[3]), s = Math.sin(p[3]);
@@ -27,7 +27,7 @@ export const createShips = (lanes, seed = 1) => {
   return { many: all.reduce((sum, one) => sum + one.many, 0), trails, rows(seconds) {
     trails.many = 0; for (const name of Object.keys(out)) from[name] = -ROW;
     for (const one of all) {
-      const { line, speed, every, places, flock, n, loose, empty, ends, size, halt } = one;
+      const { line, speed, every, places, flock, n, loose, empty, ends, size, halt, tall = loose * 0.6 } = one;
       if (halt) { // (It comes to rest and goes off again as evenly as it can.)
         const there = halt.at, after = line.long - there, comes = (2 * there) / speed, goes = (2 * after) / speed, falls = halt.falls ?? 9, round = comes + falls + halt.stays + falls + goes + halt.away, t = (((seconds + (one.first ?? 0)) % round) + round) % round, who = Math.floor((seconds + (one.first ?? 0)) / round), a = t - comes, b = a - falls, c = b - halt.stays, d = c - falls; let way = there, still = 0, sink = 0;
         if (a < 0) { const k = t / comes; way = there * (1 - (1 - k) ** 2); still = 1 - k; } else if (b < 0) sink = halt.down * soft(a / falls); else if (c < 0) sink = halt.down; else if (d < 0) sink = halt.down * (1 - soft(c / falls)); else { const k = Math.min(1, d / goes); way = there + after * k * k; still = k; } put(one, way, 0, 0, d > goes ? 0 : mix(size[0], size[1], hash(who, n, seed + 9)) * clamp(Math.min(way, line.long - way) / ends), sink, still, hash(who, n, seed + 3)); continue;
@@ -36,7 +36,7 @@ export const createShips = (lanes, seed = 1) => {
       for (let k = 0; k < places; k += 1) {
         const at = k * every + gone, turns = Math.floor(at / round), who = k - turns * places, base = at - turns * round + (hash(who, n, seed) - 0.5) * every * 0.62, none = hash(who, n, seed + 1) < empty, here = 1 + Math.floor(hash(who, n, seed + 2) * flock * 0.999);
         for (let j = 0; j < flock; j += 1) {
-          const luck = hash(who * 7 + j, n, seed + 3), way = base - j * (11 + 9 * luck), own = hash(who * 7 + j, n, seed + 4) - 0.5, high = hash(who * 7 + j, n, seed + 5) - 0.5, sway = 0.12 * Math.sin(seconds * (0.23 + 0.2 * luck) + luck * 40), side = loose * clamp((hash(who, n, seed + 6) - 0.5) * 1.1 + own * (j ? 1.3 : 0.4) + (j ? (j % 2 ? 0.45 : -0.45) : 0) + sway, -1, 1), up = loose * 0.6 * clamp((hash(who, n, seed + 7) - 0.5) * 1.2 + (j ? high * 0.9 : 0) + 0.10 * Math.sin(seconds * 0.4 + luck * 30), -1, 1);
+          const luck = hash(who * 7 + j, n, seed + 3), way = base - j * (11 + 9 * luck), own = hash(who * 7 + j, n, seed + 4) - 0.5, high = hash(who * 7 + j, n, seed + 5) - 0.5, sway = 0.12 * Math.sin(seconds * (0.23 + 0.2 * luck) + luck * 40), side = loose * clamp((hash(who, n, seed + 6) - 0.5) * 1.1 + own * (j ? 1.3 : 0.4) + (j ? (j % 2 ? 0.45 : -0.45) : 0) + sway, -1, 1), up = tall * clamp((hash(who, n, seed + 7) - 0.5) * 1.7 + (j ? high * 0.9 : 0) + 0.10 * Math.sin(seconds * 0.4 + luck * 30), -1, 1);
           put(one, clamp(way, 0, line.long), side, up, none || j >= here ? 0 : mix(size[0], size[1], luck) * clamp(Math.min(way, line.long - way) / ends), 0, 1, luck);
         }
       }

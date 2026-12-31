@@ -15,8 +15,8 @@ const ship = (fine) => {
   n.lit = (line, w, many, hue = GLOW, to = [0, 1, 0]) => n.sheet((u, v) => { const p = line(v); return p.map((x, k) => x + to[k] * (u - 0.5) * w); }, 1, less(many, fine, 3), hue, OF.light);
   return n;
 };
-/** A body drawn out along z: half as wide as `wide(v)`, `high(v)` over and `low(v)` under its line `lift(v)`; `square`: 2 round, more: fuller. */
-const body = ({ long, wide, high, low = high, lift = () => 0, square = 2, at = 0 }) => (a, v, k = 1) => { const c = Math.cos(a), s = Math.sin(a), e = 2 / square; return [Math.sign(c) * Math.abs(c) ** e * wide(v) * k, lift(v) + Math.sign(s) * Math.abs(s) ** e * (s > 0 ? high(v) : low(v)) * k, at + (v - 0.5) * long]; };
+/** A body drawn out along z: closed and round at both ends, half as wide as `wide(v)`, `high(v)` over and `low(v)` under its line `lift(v)`; `square`: 2 round, more: fuller. */
+const body = ({ long, wide, high, low = high, lift = () => 0, square = 2, at = 0 }) => (a, v, k_ = 1) => { const c = Math.cos(a), s = Math.sin(a), e = 2 / square, end = Math.max(0, 1 - Math.min(v / 0.045, (1 - v) / 0.02)), k = k_ * Math.sqrt(1 - Math.min(0.9999, end * end)); return [Math.sign(c) * Math.abs(c) ** e * wide(v) * k, lift(v) + Math.sign(s) * Math.abs(s) ** e * (s > 0 ? high(v) : low(v)) * k, at + (v - 0.5) * long]; };
 /** Rows of lit windows along both sides of a body: each by itself lit or dark. */
 const windows = (n, on, { rows, from, to, many, tall = 0.7, long = 0.62, k = 1.02, hue = AMBER }) => { const step = (to - from) / many; for (const [r, a] of rows.entries()) for (const s of [0, 1]) for (let i = 0; i < many; i += 1) { const v = from + i * step, own = i * 3 + r * 7 + s; n.sheet((u, w) => on(s ? Math.PI - a - (u - 0.5) * tall : a + (u - 0.5) * tall, v + w * step * long, k), 1, 1, hue, OF.light, { skin: () => [own, 3] }); } };
 /** Where the fire comes out: a gold ring, a dark throat and light in it. */
