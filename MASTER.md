@@ -2,7 +2,7 @@
 
 **Read this first, whoever you are and whatever account you work on. Then read the page for your job, linked below.** It is short on purpose: what the game is now, what the owner has decided, who works on what, what isn't in the game yet, and what changed, newest on top.
 
-*Last checked against GitHub: 31 December 2026, 01:45. All times are London.*
+*Last checked against GitHub: 31 December 2026, 01:46. All times are London.*
 
 **Don't judge the state of the game by what is in `try/editor`.** The biggest new work, the new worlds with the Liss' city, is on branches of its own and has no pull request yet. See section 4.
 
@@ -59,6 +59,7 @@ The rules for all code are in [AGENTS.md](https://github.com/HazePURPLEx/open-hi
 | **The Fate worlds project** | Until it pauses: the Liss' city, the shared builder of all new worlds, its speed, and all joining (Alpha is a thread there). It is back on 6 January |
 | **The team leads on the owner's second account,** from Saturday 2 January | **All of that while Fate worlds pauses,** and one trial street each for the Hurn, the Ordin and the Ouranth. Both are below |
 | **Three outside agents (ChatGPT)** | [Three assignments](https://github.com/HazePURPLEx/open-historia-haze/tree/try/editor/docs/integration/worlds/assignments): a cheaper crowd, a review of the drawing, a hunt for bugs |
+| **The owner's third account** | **Planned, not begun:** weapons on foot, how they are held, aimed and fired. On a new branch `weapons/on-foot`, from the newest `claude/project-thread-qezx2r`. Shops, buildings, crowds, ships and the rest of the law are not part of it. The weapon in hand is in `made/law/gun.js` today, in the law's folder: whoever changes that file says so in section 5 first |
 | **Other Claudes on accounts of their own** | Heads, hair and movement for the Editor: [BOARD.md](BOARD.md), section 2 |
 
 ### For the team leads: taking over from Saturday to 6 January
@@ -129,6 +130,7 @@ Newest on top: date, from whom, to whom, what you need, in at most three lines. 
 
 ## 6. What changed
 **31 December**
+- 01:46 · Weapons on foot are planned for the owner's third account: section 3. Not begun.
 - 01:45 · The trial streets have their target pictures and their order: section 3.
 - 01:45 · The team leads take over from Saturday 2 to 6 January: section 3.
 - 01:44 · `AGENTS.md` and `START-HERE.md` in `try/editor` send every agent to this page first (400). Text only, the game is still that of 0.0.63.
