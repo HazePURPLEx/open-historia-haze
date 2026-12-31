@@ -55,11 +55,13 @@ Each shape says beside itself what of it is solid (the fourth entry in a kit: `k
 
 He looks at something on show, it gets a light frame and comes a little towards him, and a card beside it says name, price and the numbers that matter. `E` buys it (food is eaten or drunk there), `F` takes a weapon he owns in his hand. `doings/wares.js` does it for any shop: a room gives `wares: [{ id, at, size }]` in its own metres (`FOOD_SHOWN` in `liss/rooms.js`; weapons: `showArms.js`). `id` is one of `cityGoods.js`. Only what is really sold belongs in the list.
 
+The shops of `made/inside/` are shaped beforehand, so a script reads where everything lies: `python3 scripts/space-age/made-worlds/inside/wares.py` writes `made/inside/wares.js`; run it again after `food()` or `clothes()` in `liss.py` changed. Which of them are open for business, and where: `SHOPS` in `liss/venues.js` and `lissShops()` in `liss/doings.js`. Clothes come in cuts and colours (`clothOf` in `cityGoods.js`); what he buys is among his things and is worn as any other piece of clothing.
+
 - `node scripts/space-age/city-life/buy.mjs <built folder> <pictures> arms|food|train` looks at every ware, buys, takes in hand, and rides from one station to the next.
 
 ## NEXT (for whoever goes on)
 
-1. The Liss' food shop and clothes shop (`made/inside/`) have no wares yet: lists of what lies there, new goods in `cityGoods.js` (`MENUS`, clothes), then a place of kind `food` or a new kind `clothes` in `liss/doings.js` with a keeper. Counters: food x -0.6, z 6.75; clothes x -0.1, z 7.05; keepers at z 8.4 and 8.6.
+1. The new weapon shop of the branch `mfzfm4` (0df3ea56f) waits for the owner's yes; `ARMS_SHOWN` moves with it.
 2. Weapon shop, restaurant and club get new walls and cases from the branch `mfzfm4`; the law's mends come from `o6qh1j`; the city itself from `7gh6fi`; people from `ih0guh`; the place in the game from `sd66se`. Merge, then run the checks below.
 3. Later: council vote, Ilvane's court, other peoples' cities.
 
