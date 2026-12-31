@@ -30,7 +30,7 @@ import { createShots } from "./shots.js";
 import { createStops } from "./stops.js";
 import { createFar } from "./far.js";
 import { createFilm } from "./film.js";
-import { layLights } from "./gleam.js";
+import { layLamps, layLights } from "./gleam.js";
 import { MANY, pieces } from "./tile.js";
 import { createPanes } from "./panes.js";
 import { createWeather } from "./weather.js";
@@ -57,7 +57,7 @@ export const createMade = ({ canvas, say: given_, hour = "day", worker = beside,
   const above = new DirectionalLight(new Color(...rgb(say.sky.shade[0])), say.sky.shade[2] * 1.15); above.castShadow = true; above.shadow.autoUpdate = false; above.shadow.mapSize.set(1024, 1024); above.shadow.bias = -0.0012; above.shadow.radius = 3.2; from.intensity = say.sky.shade[2] * 0.52; scene.add(above, above.target);
 
   if (say.night && !say.lights) all.mfDay.value = 1;
-  if (say.lights) { const area = say.lights.over, laid_ = layLights(say.lights.all, area); all.mfPool.value = laid_; held.push(laid_); all.mfPoolAt.value.set(area[0], area[1], 1 / (area[2] - area[0]), 1 / (area[3] - area[1])); }
+  if (say.lights) { const area = say.lights.over, laid_ = layLights(say.lights.all, area), lamps_ = layLamps(say.lights.all, area); all.mfPool.value = laid_; all.mfLampAt.value = lamps_; held.push(laid_, lamps_); all.mfPoolAt.value.set(area[0], area[1], 1 / (area[2] - area[0]), 1 / (area[3] - area[1])); }
 
   // The sky. (`sky.docks`: { at: where on the Liss' world this is }: their ring of docks stands in it, planet/ring/onSky.js. `docksFrom`: where the suns are by night, [height, way], when the light here is the moon's.)
   const heavens = say.sky.heavens ? heavensOn(say.sky, asker.ask) : null; if (heavens) { const at = say.sky.heavens.sun; heavens.place(at ? sharedOf({ ...say, sky: { ...say.sky, light: { ...say.sky.light, from: at } } }, grain).toSun.value : sun); held.push(heavens); } const dome = domeOf(), docks = say.sky.docks ? docksIn() : null, hangs = heavens ? heavens.code : say.sky.hangs, skyM = skyLook(docks ? { ...all, ...docks } : all, docks ? withDocks(hangs) : hangs, heavens?.uniforms), sky = new Mesh(dome, skyM); sky.frustumCulled = false; sky.renderOrder = 5; scene.add(sky); held.push(dome, skyM); const cloudM = cloudLook(all), clouds = say.sky.clouds ? createClouds(say.sky.clouds, cloudM, say.seed) : null; held.push(cloudM); if (clouds) { scene.add(clouds.group); held.push(clouds); }
@@ -97,7 +97,7 @@ export const createMade = ({ canvas, say: given_, hour = "day", worker = beside,
   // (The plainest of a shape is seen as far as ever, however near the finer ones end: `all.room`.)
   const spans = (it) => { const k = all.room.value; it.from = it.begins * 0.8 * k; it.to = it.last ? it.ends : it.ends * k; it.reach = it.last ? it.ends / k : it.ends; return it; }, roomy = (k) => { if (all.room.value === k) return; all.room.value = k; for (const it of netted) spans(it); filled = null; spot = null; }, netted = [];
   for (const [name, [make, far, casts, block, water = false]] of Object.entries({ ...shapesOf(say.dyes), ...(say.kit ? KITS[say.kit]() : null), ...shapes })) rows[name] = { name, make, far, casts, block, water, nets: null };
-  // Fish, jellyfish and birds, only to look at (wildlife/).
+  // Fish, jellyfish and gliders, only to look at (wildlife/).
   const wild = say.wildlife ? createWildlife({ say, all, land, rows: () => rows, seed: say.seed }) : null; if (wild) { for (const mesh of wild.meshes) scene.add(mesh); held.push(wild); }
   // (Things with the light of their own lamps come out of a file, street/laid.js: until it is there they are not drawn.)
   const things_ = say.laid ? loadLaid(`${base}space-age/made/${say.laid}`).then(() => { filled = null; }, (error) => console.warn("[made] the things with their own light didn't come", error)) : null;

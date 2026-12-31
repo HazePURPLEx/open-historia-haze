@@ -18,7 +18,7 @@ export const CITY = {
   ],
   gliders: [
     // (Along the canal: a flock for each stretch of it, so that there are always some where one walks.)
-    ...[-120, -270, -420, -590, -740, -890].map((z) => ({ kind: "sailer", many: 24, air: { way: loop(-24, z + 70, 26, z - 70), high: [11, 30], wide: 8 }, rails: { every: 1, within: [-18, z, 78] }, on: { mast: [[1.26, 5.42, 0]], arch: [[0.92, 4.6, 3.8, Math.PI], [0.92, 4.6, -3.8]] }, within: [0, z, 78] })),
+    ...[-120, -270, -420, -590, -740, -890].map((z) => ({ kind: "sailer", many: 30, sit: 0.4, size: [0.95, 1.5], air: { way: loop(-13, z + 66, 14, z - 66), high: [5, 20], wide: 6 }, rails: { every: 1, within: [-18, z, 78] }, on: { mast: [[1.26, 5.42, 0]], arch: [[0.92, 4.6, 3.8, Math.PI], [0.92, 4.6, -3.8]] }, within: [0, z, 78] })),
     { kind: "sailer", many: 28, air: { way: [[70, 0], [40, 66], [-30, 78], [-78, 20], [-60, -52], [30, -64]], high: [7, 28], wide: 10 }, rails: { every: 1, within: [0, 40, 130] } },
     { kind: "sailer", many: 16, air: { way: [[-60, -420], [-110, -350], [-210, -350], [-250, -430], [-200, -510], [-100, -500]], high: [26, 46], wide: 10 }, rails: { every: 1, within: [-150, -420, 90] } },
     // (These never come down: they sail in wide rounds over the sea between the towers.)

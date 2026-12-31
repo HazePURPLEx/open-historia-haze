@@ -44,9 +44,11 @@ export const createShoal = (say, seed) => {
 };
 /** Jellyfish: each hangs in its own bit of water, goes round in it slowly, and gives itself a push with every beat. By the time alone. `say`: { many, water, closed, at, wide: [x, z], deep, size, beat: seconds }. */
 export const createDrift = (say, seed) => {
-  const { many, water, closed = false, at, wide, deep, size, beat = 3.4 } = say, list = new Float32Array(many * EACH), LUCK = 12, lots = Float32Array.from({ length: many * LUCK }, (_, n) => hash(Math.floor(n / LUCK), n % LUCK, seed)), h = (n, k) => lots[n * LUCK + k], form = (p) => { const f = p - Math.floor(p); return Math.floor(p) + (f < 0.3 ? (f / 0.3) ** 2 * 0.42 : 0.42 + 0.58 * (1 - (1 - (f - 0.3) / 0.7) ** 1.6)); };
+  const { many, water, closed = false, at, wide, deep, size, beat = 3.4, stands = [] } = say, list = new Float32Array(many * EACH), LUCK = 12, lots = Float32Array.from({ length: many * LUCK }, (_, n) => hash(Math.floor(n / LUCK), n % LUCK, seed)), h = (n, k) => lots[n * LUCK + k], form = (p) => { const f = p - Math.floor(p); return Math.floor(p) + (f < 0.3 ? (f / 0.3) ** 2 * 0.42 : 0.42 + 0.58 * (1 - (1 - (f - 0.3) / 0.7) ** 1.6)); };
   // (Spread evenly: each in a square of its own of the field, not where chance heaps them.)
   const cols = Math.max(1, Math.round(Math.sqrt((many * wide[0]) / wide[1]))), rows = Math.ceil(many / cols), spots = Array.from({ length: many }, (_, n) => { const i = n % cols, j = Math.floor(n / cols), s = mix(size[0], size[1], h(n, 1) ** 1.7); return { x: at[0] + ((i + 0.2 + 0.6 * h(n, 2)) / cols - 0.5) * 2 * wide[0], z: at[1] + ((j + 0.2 + 0.6 * h(n, 3)) / rows - 0.5) * 2 * wide[1], y: Math.max(s * 0.62, mix(deep[0], deep[1], h(n, 4))), s, r: Math.min(wide[0] / cols, wide[1] / rows) * 0.5, slow: beat * (0.75 + 0.35 * (s / size[1])) * (0.9 + 0.2 * h(n, 5)) }; });
+  // (`stands`: what stands in the water, [x, z, how wide]: none hangs in there.)
+  for (const one of spots) for (const [x, z, wide_] of stands) { const dx = one.x - x, dz = one.z - z, d = Math.hypot(dx, dz) || 1, room = wide_ + one.r + one.s * 1.3; if (d < room) { one.x = x + (dx / d) * room; one.z = z + (dz / d) * room; } }
   return {
     list, many, middle: at, reach: Math.hypot(...wide), water, sleep() {}, awake: true,
     step(t, _dt, _fears, _count, dim) {
