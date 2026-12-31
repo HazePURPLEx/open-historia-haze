@@ -46,6 +46,7 @@ Branches are `claude/project-thread-…`; the guides lie in `docs/integration/wo
 - **To see or go on with the city:** take `qezx2r`. It holds nearly everything of the city's other branches; at 00:18 it lacked one to three commits of each. Merge the newest of the branch you need.
 - **To put a world into the game:** take `sd66se`. It clashes with `g08fmv` in `made/spread.js`.
 - **For another people's city:** its design page and target pictures first, then "Another people" in `city-life.md`, `crowd-next.md`, `liss-insides.md` and `city-law.md`. A people needs: a world description and a kit of building shapes, places with a `city.js`, shops with a painted sheet, a crowd description with baked bodies, and guards.
+- **Outside agents (ChatGPT):** three assignments are written, in [docs/integration/worlds/assignments/](https://github.com/HazePURPLEx/open-historia-haze/tree/try/editor/docs/integration/worlds/assignments) on `try/editor`. Only the first changes code: a cheaper crowd, on `astra/crowd-speed`. While that runs, leave `made/crowd/` alone. The other two only read. Their work is checked like any other before it is taken over.
 - **Two Claudes at once:** one people or one job each, and only files you own. The shared files (`look.js`, `fine.js`, `spread.js`, `kit.js`, `scene.js`) belong to the city's branch.
 
 ## Build it and look at it
