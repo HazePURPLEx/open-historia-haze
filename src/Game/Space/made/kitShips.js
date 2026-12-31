@@ -1,6 +1,7 @@
 /*! Open Historia — made worlds: the ships of the Liss that fly over their city © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Five kinds, each told apart by its outline alone, and each with something of the sea in it: a ray, a pearl in a hoop, a ferry that swims like a cuttlefish, a carrier of water in glass, and the great ship with its garden.
 // All in metres, the nose to -z, the middle at 0. ships.js flies them; how a ship leans, and that the city lights it from below, look.js does.
+import { wall } from "./solids.js";
 import { mix } from "./noise.js";
 import { blend, createNet, OF } from "./net.js";
 
@@ -122,4 +123,6 @@ const mooring = (fine) => {
 
 /** As kitLiss.js has its shapes; `half`: how far to each side, down, up and to each end a ship reaches, those of kitSwim.js too (lanes.mjs, and what may be built under a lane). */
 export const SHIPS = Object.freeze({ ray: [5, -0.8, 1, 5], pearl: [3, -2.6, 2.8, 4.2], ferry: [9, -3.2, 9, 29], carrier: [14, -9, 13, 53], great: [66, -61, 60, 212], minnow: [3.1, -0.9, 1.6, 4.3], turtle: [12.3, -1.8, 2.8, 12.5], whale: [11.6, -3.5, 4.4, 34] });
-export const shipShapes = () => ({ ray: [ray, [60, 220, 2600], false, 0], pearl: [pearl, [70, 240, 2800], false, 0], ferry: [ferry, [160, 520, 5000], false, 0], carrier: [carrier, [220, 700, 7000], false, 0], great: [great, [450, 1700, 30000], false, 0], mooring: [mooring, [220, 700, 6000], false, 0] });
+// (Solid of those that stand on a pad, liss-city.js: the wings and the body of the one, the foot of the other's ring.)
+const LOW = { y: -7, high: 4 }, RAY = [[2.4, -2.55, -1.2], [3.7, -1.2, -0.1], [5.25, -0.1, 3.4], [1.05, 3.0, 6.6]].map(([half, z0, z1]) => wall(-half, z0, half, z1, LOW)), PEARL_ = [wall(-2.5, -1.5, 2.5, 1.0, LOW)];
+export const shipShapes = () => ({ ray: [ray, [60, 220, 2600], false, RAY], pearl: [pearl, [70, 240, 2800], false, PEARL_], ferry: [ferry, [160, 520, 5000], false, 0], carrier: [carrier, [220, 700, 7000], false, 0], great: [great, [450, 1700, 30000], false, 0], mooring: [mooring, [220, 700, 6000], false, 0] });

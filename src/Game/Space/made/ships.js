@@ -24,7 +24,7 @@ const curve = (line) => {
   return { long: line.long, at(s, to) { const t = clamp(s / line.long) * many, i = Math.min(many - 1, Math.floor(t)), f = t - i, a = Math.max(0, i - 1) * W, b = i * W, c = b + W, d = Math.min(many, i + 2) * W; for (let q = 0; q < W; q += 1) { const v = own[b + q], w = own[c + q], u = own[a + q], z = own[d + q]; to[q] = v + 0.5 * f * (w - u + f * (2 * u - 5 * v + 4 * w - z + f * (3 * (v - w) + z - u))); } return to; } };
 };
 // How a loose shoal swims: how far each is behind the first, and to which side.
-const SHOAL = [[0, 0], [7, -10.5], [12, 10], [26, 0.5], [32, -11]];
+const SHOAL = [[0, 0], [7, -11], [13, 11], [29, 0.5], [35, -11.5]];
 /** Numbers of one trail: four points from the ship backwards, how wide and how bright. */
 export const TRAIL = 14;
 /** Where all ships are at a time: `rows(seconds)` gives { shape: [list, how many] } and fills `trails`. */
