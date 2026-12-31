@@ -19,10 +19,10 @@ export const createMind = ({ place, people, looks, most, seed = 1, hour = 13 }) 
   // Who they are: no two neighbours of the same look, since each look is dealt out in turn.
   const dealt = looks.map((look, n) => ({ n, look, share: people.who(look), had: 0 })).filter((one) => one.share > 0), once = people.once || {};
   const deal = () => { let best = null; for (const one of dealt) { if (one.had >= (once[one.look.name] ?? 1e9)) continue; const v = (one.had + 0.35 + 0.9 * hash(one.n, one.had, seed)) / one.share; if (!best || v < best.v) best = { v, one }; } best.one.had += 1; return best.one.n; };
-  const clipOf = (one, name) => one.clips[name] || one.clips[people.instead?.[name]] || one.clips.stand;
+  const clipOf = (one, called) => { const name = (softly(one) && people.robes.instead[called]) || called; return one.clips[name] || one.clips[people.instead?.[name]] || one.clips.stand; };
   const plays = (one, name, at = null) => { if (one.name === name) return; one.nameB = one.name; one.phaseB = one.phase; one.clipB = one.clip; one.mix = one.clip ? 1 : 0; one.name = name; one.clip = clipOf(one, name); one.phase = at ?? luck(); };
-  const walkOf = (one, how) => { const own = how || weighed(Object.entries(people.walks)); one.walk = fits(one, own); one.pace = clipOf(one, one.walk).speed * one.tall * one.eager; };
-  const fits = (one, name) => (one.clips[name] ? name : one.clips.walk ? "walk" : "easy");
+  const softly = (one) => Boolean(people.robes?.who(looks[one.which])), walkOf = (one, how) => { const long = softly(one), own = how && !(long && people.robes.never.includes(how)) ? how : weighed(Object.entries(long ? people.robes.walks : people.walks)); one.walk = fits(one, own); one.pace = clipOf(one, one.walk).speed * one.tall * one.eager; };
+  const fits = (one, name) => (softly(one) && people.robes.never.includes(name) ? "easy" : one.clips[name] ? name : one.clips.walk ? "walk" : "easy");
   const drop = (one) => { if (one.spot) { if (one.spot.who === one) one.spot.who = null; one.spot = null; } };
   const takes = (one, spot) => { drop(one); one.spot = spot; spot.who = one; };
   /** Whether a place is open now (`hours`: [from, to], also over midnight), and whether that is a place for them. */

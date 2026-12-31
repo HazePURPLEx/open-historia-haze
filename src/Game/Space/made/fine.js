@@ -2,13 +2,14 @@
 // Pieces of shader that only stand in a program while `FINE` is set (scene.js `graphics("high")`): the shade of far towers, the light of all lamps in the streets, the light and
 // the reflections of what stands around, polished stone, metal, water, and rooms behind the windows. With low graphics none of it is compiled. film.js makes colours of the light.
 import { Matrix4, ShaderChunk, ShaderMaterial, Vector2, Vector3, Vector4 } from "three";
+import { HANGS } from "./gleam.js";
 
 /** What these pieces ask for, beside what every world has: far.js, gleam.js and scene.js fill it in. */
-export const fineOf = () => ({ mfShade: { value: null }, mfInto: { value: new Matrix4() }, mfCity: { value: null }, mfMirror: { value: null }, mfDots: { value: new Vector2(1, 1) }, mfPoint: { value: new Vector2(500, 300) }, mfDay: { value: 0 }, mfSun: { value: 1 }, mfBelow: { value: new Vector3() }, mfOver: { value: -1e4 }, mfFlat: { value: -1e4 }, mfPool: { value: null }, mfPoolAt: { value: new Vector4(0, 0, 0, 0) }, mfRooms: { value: null }, mfFurnished: { value: 0 }, /* (At dusk: what colour all lamps' light has besides their own, and what the water sends up of itself.) */ mfWarm: { value: new Vector3(1, 1, 1) }, mfTeal: { value: new Vector3() } });
+export const fineOf = () => ({ mfShade: { value: null }, mfInto: { value: new Matrix4() }, mfCity: { value: null }, mfMirror: { value: null }, mfDots: { value: new Vector2(1, 1) }, mfPoint: { value: new Vector2(500, 300) }, mfDay: { value: 0 }, mfSun: { value: 1 }, mfBelow: { value: new Vector3() }, mfOver: { value: -1e4 }, mfFlat: { value: -1e4 }, mfPool: { value: null }, mfLampAt: { value: null }, mfPoolAt: { value: new Vector4(0, 0, 0, 0) }, mfRooms: { value: null }, mfFurnished: { value: 0 }, /* (At dusk: what colour all lamps' light has besides their own, and what the water sends up of itself.) */ mfWarm: { value: new Vector3(1, 1, 1) }, mfTeal: { value: new Vector3() } });
 export const FINE_HEAD = `
 // (How much of a point of the screen, \`p\` wide, lies on lines that stand at every whole number, each \`w\` to both sides: far off this comes to one even tone instead of dots.)
 float mfLines(float x,float w,float p){p=max(p,1e-4);float a=x+w-.5*p,b=a+p;return clamp(((floor(b)-floor(a))*2.*w+min(fract(b),2.*w)-min(fract(a),2.*w))/p,0.,1.);}
-uniform sampler2D mfPool;uniform vec4 mfPoolAt;uniform float mfDay;uniform vec3 mfWarm,mfTeal;
+uniform sampler2D mfPool;uniform highp sampler2D mfLampAt;uniform vec4 mfPoolAt;uniform float mfDay;uniform vec3 mfWarm,mfTeal;
 // (How open a point lies to all around, 0 to 1: known for things whose light was worked out beforehand.)
 float mfAir=1.;
 // (In a city by day the shade is lit by bright walls all round as well as by the blue sky, more than the few plain nets of far.js tell: mfDay 1.)
@@ -45,12 +46,12 @@ export const SHEEN = `
 uniform sampler2D mfMirror;uniform vec2 mfDots;uniform float mfFlat;
 vec3 mfOpen(vec3 c){return c/max(1.-.4*max(c.r,max(c.g,c.b)),.02);}
 vec3 sheen(vec3 n,vec3 v,vec3 F0,float rough){float in_=.2+.8*smoothstep(0.,.45,mfAir);if(mfOver>-9e3)return mfSeen(reflect(v,n),max(rough,.4))*F0*in_;float nv=clamp(-dot(n,v),.03,1.);vec3 r=reflect(v,n),F=F0+(max(vec3(1.-rough),F0)-F0)*pow(1.-nv,5.),h=normalize(toSun-v);float a=max(rough*rough,.003),a2=a*a,nh=max(dot(n,h),0.),d=nh*nh*(a2-1.)+1.,nl=max(dot(n,toSun),0.);return mix(mfSeen(r,rough),mfAiry(mfSeen(r,rough)),smoothstep(.12,.3,rough))*F*in_+sunlit*mfSun*mfLit*nl*min(a2/(3.1416*d*d)*.25/mix(max(nl*nv,.02),1.,a),24.)*F;}
-// (Slabs of polished stone, 2.4 by 1.2, each a little of its own: its colour, how it leans and how smooth it is.)
+// (Slabs of polished stone, 1.6 by 0.8, each a little of its own: its colour, how it leans and how smooth it is.)
 void slabs(vec3 at,vec4 s,inout vec3 c,out vec3 lean,out float rough){
 #ifdef NO_SLABS
 lean=vec3(0.);rough=.3;return;
 #endif
-vec2 g=at.xz/vec2(2.4,1.2),w=fwidth(g);g.x+=.5*mod(floor(g.y),2.);vec2 id=floor(g),f=fract(g);float n=fract(sin(dot(id,vec2(12.9898,78.233)))*43758.5),m=fract(n*57.31);vec2 j=min(f,1.-f)*vec2(2.4,1.2);float px=max(w.x*2.4,w.y*1.2),seam=1.-smoothstep(.004,.010+px,min(j.x,j.y)),near=smoothstep(.55,.06,px);
+vec2 g=at.xz/vec2(1.6,.8),w=fwidth(g);g.x+=.5*mod(floor(g.y),2.);vec2 id=floor(g),f=fract(g);float n=fract(sin(dot(id,vec2(12.9898,78.233)))*43758.5),m=fract(n*57.31);vec2 j=min(f,1.-f)*vec2(1.6,.8);float px=max(w.x*1.6,w.y*.8),seam=1.-smoothstep(.004,.010+px,min(j.x,j.y)),near=smoothstep(.55,.06,px);
 vec4 vein=texture2D(grain,at.xz*.31+n*7.),fleck=texture2D(grain,at.xz*2.7+m*5.);c*=mix(1.,.90+.17*n,near)*(1.+.12*(vein.r-.5))*(1.+.22*(fleck.g-.5)*smoothstep(.10,.01,px))*(1.+s.b*.35*near);c=mix(c,c*vec3(1.03,1.,.95),step(.8,m)*near);c*=1.-.55*seam*near*min(1.,.02/max(px,.004)+.25);
 lean=vec3((n-.5)*.006+(vein.b-.5)*.012,0.,(m-.5)*.006+(vein.a-.5)*.012)*near;rough=mix(.30,.20+.16*m+.22*(vein.g-.5)+.10*(fleck.g-.5),near)+.4*seam*near;
 // (By evening it is wet: darker, and one long soft light in it, not many small ones.)
@@ -117,7 +118,9 @@ if(of_==14.&&lamps>.5){vec3 to_=vec3(look.x,0.,look.z)*.045;s=(s+sheen(normalize
 if(of_==15.)s=(mix(s,vec3(dot(s,vec3(.3,.5,.2))),.78)+mix(.10,.035,lamps))*F0_*1.1;float t=1.-edge;outgoingLight+=s*(kind==4.&&of_!=15.?mix(vec3(1.),vec3(1.05,.97,.93)+.12*cos(6.2832*(t*1.3+vStuff.z*.7+vec3(0.,.33,.67))),.65):vec3(1.));
 // (Polished paving mirrors the lamps too: where the look would go up to them, there the picture of all lamps' light is asked, and what is bright in it counts for more: a streak, not a fog.)
 if(of_==14.&&mfWarm.x>1.01){float b_=max(0.,outgoingLight.b-max(outgoingLight.r,outgoingLight.g));outgoingLight=outgoingLight*.90+vec3(.14,.15,-.55)*b_;float pink=max(0.,min(outgoingLight.r,outgoingLight.b)-outgoingLight.g);outgoingLight-=vec3(.9,.1,.7)*pink;outgoingLight.r-=.85*max(0.,outgoingLight.r-outgoingLight.g-1.4*max(0.,outgoingLight.g-outgoingLight.b));} // (At dusk the sky would dye it all blue: the stone stays stone, neither blue nor rose. Turquoise and golden light stay as they are.)
-if(of_==14.&&lamps>.5&&N.y>.8&&mfPoolAt.z>0.){vec3 r_=reflect(look,N);vec2 up_=r_.xz/max(r_.y,.07);vec3 g_=texture2D(mfPool,(vAt.xz+up_*3.3-mfPoolAt.xy)*mfPoolAt.zw).rgb*.65+texture2D(mfPool,(vAt.xz+up_*4.4-mfPoolAt.xy)*mfPoolAt.zw).rgb*.35;outgoingLight+=g_*mfWarm*smoothstep(1.2,6.5,dot(g_,vec3(.3,.55,.15)))*(.05+.75*pow(1.-clamp(-dot(look,N),0.,1.),4.))*smoothstep(170.,60.,off)*.62;}}`;
+if(of_==14.&&lamps>.5&&N.y>.8&&mfPoolAt.z>0.){vec3 r_=reflect(look,N);vec2 up_=r_.xz/max(r_.y,.07);vec3 g_=texture2D(mfPool,(vAt.xz+up_*3.3-mfPoolAt.xy)*mfPoolAt.zw).rgb*.65+texture2D(mfPool,(vAt.xz+up_*4.4-mfPoolAt.xy)*mfPoolAt.zw).rgb*.35;outgoingLight+=g_*mfWarm*smoothstep(1.2,6.5,dot(g_,vec3(.3,.55,.15)))*(.05+.75*pow(1.-clamp(-dot(look,N),0.,1.),4.))*smoothstep(170.,60.,off)*.45;
+// (And each street lamp by itself: a long narrow streak that comes towards him from under it.)
+vec2 to_=up_*HANGS_,at_=(vAt.xz+to_-mfPoolAt.xy)*mfPoolAt.zw;if(at_.x>0.&&at_.y>0.&&at_.x<1.&&at_.y<1.){vec2 v_=texture2D(mfLampAt,at_).rg-vAt.xz;float l_=max(length(to_),.01),along_=dot(v_,to_)/l_,aside_=abs(v_.x*to_.y-v_.y*to_.x)/l_,wide_=.26+.22*near_.g+.012*off,k_=log(max(along_,.01)/l_);outgoingLight+=vec3(1.,.62,.28)*exp(-aside_*aside_/(wide_*wide_)-k_*k_*(k_>0.?1.6:9.))*(.65+.7*near_.r)*(.10+.90*pow(1.-clamp(-dot(look,N),0.,1.),2.5))*smoothstep(110.,50.,off)*1.5;}}}`.replace("HANGS_", HANGS.toFixed(1));
 
 /** What far.js draws the whole city with, for reflections: as plain as it can be. `own`: its heap's uniforms (heap.js). */
 export const farLook = (all, { set, turned, put, air }, own) => new ShaderMaterial({
