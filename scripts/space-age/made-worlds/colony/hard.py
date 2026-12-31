@@ -74,7 +74,7 @@ def port(n, w=.8, h=.8, who=None, home=1., drawn=None, hood=True, bars=1, deep=.
     for s in (-1, 1): n.box((s * (w / 2 + t / 2), y, h / 2), (t, d, h + 2 * t), .03, dye, HULL, 2, .5, even=.25); n.box((0, y, h / 2 + s * (h / 2 + t / 2)), (w + .02, d, t), .03, dye, HULL, 2, .5, even=.25)
     a, b = w / 2 + t * .55, h / 2 + t * .55
     for x, z in [(s * a, h / 2 + q * b) for s in (-1, 1) for q in np.linspace(-1, 1, max(3, int(h / .3) + 2))] + [(q * a, h / 2 + s * b) for s in (-1, 1) for q in np.linspace(-1, 1, max(3, int(w / .3) + 2))[1:-1]]: n.ball((x, -out - .002, z), .020, IRON, STEEL, 4, .4, k=(1, .7, 1))
-    f = deep - out - .08; n.sheet(lambda u, v: ((u - .5) * w, f + .03 + 0 * u, v * h), 6, 6, (who / 63, home, drawn), ROOM, False, .1, WARM * .30 * home, uv=lambda u, v: ((u - .5) * w, .30 + v * h)); face(n, way=(0, -1, 0))
+    f = deep - out - .08; n.sheet(lambda u, v: ((u - .5) * w, f + .03 + 0 * u, v * h), 6, 6, (who / 63, home, drawn), ROOM, False, .1, WARM * .30 * home, uv=lambda u, v: ((u - .5) * w, 1.02 + v * h)); face(n, way=(0, -1, 0))
     for s in (-1, 1): n.box((s * (w / 2 - .025), f, h / 2), (.06, .07, h), .01, SOOT, PAINT, 1, .6, even=.3); n.box((0, f, h / 2 + s * (h / 2 - .025)), (w, .07, .06), .01, SOOT, PAINT, 1, .6, even=.3)
     for x in np.linspace(-w / 2, w / 2, bars + 2)[1:-1]: n.box((x, f, h / 2), (.045, .06, h), .01, SOOT, PAINT, 1, .6, even=.3)
     if shut: [n.box((0, f - .16, h - .04 - k * .075), (w - .02, .05, .066), .012, GREY * .8, HULL, 1, .5, even=.3) for k in range(int(shut * h / .075))]

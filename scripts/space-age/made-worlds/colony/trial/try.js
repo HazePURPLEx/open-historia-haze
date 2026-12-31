@@ -1,6 +1,6 @@
 /*! Open Historia — the trial of a colony one walks in: the page © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Not part of the game. He comes down, walks, chooses where the glasshouse stands, sixty days go by and it is there. tryBuild.mjs puts this and what it loads side by side.
-import { Vector3 } from "three";
+import { Group, Vector3 } from "three";
 import { createCrowd } from "../../../../../src/Game/Space/made/crowd/crowd.js";
 import { createMade } from "../../../../../src/Game/Space/made/scene.js";
 import colony from "../../../../../src/Game/Space/made/worlds/colony-town.js";
@@ -73,7 +73,7 @@ const world = (async () => { const skins = await got("skins.webp"); it = createM
 const town = (async () => {
   const folk = got("people.bin"); await world; glasshouse = createGlasshouse({ made: it }); await glasshouse.ready(); book = createBook(); await it.ready(); strewn = createStrewn({ made: it });
   const wings = new Map(); it.scene.traverse((mesh) => { const zone = mesh.userData.zone; if (zone >= 3 && zone <= 6 && mesh.parent !== glasshouse.group) wings.set(zone, [...(wings.get(zone) || []), mesh]); }); for (const { z, zones } of DOORS) doors.push({ z, open: 0, wings: zones.flatMap((zone, n) => (wings.get(zone) || []).map((mesh) => ({ mesh, x: mesh.matrix.elements[12], side: n ? 1 : -1 }))) });
-  const file = await (await folk).arrayBuffer(), indoors = await createCrowd({ made: it, place: streetPlace(it), people: settlers, file, most: 34, hour: 12 }), outdoors = await createCrowd({ made: it, place: fieldPlace(it), people: { ...settlers, who: ({ nth }) => (SUITED.includes(nth) ? 1 : 0), pairs: 0, day: [{ till: 24, does: { view: 3, stroll: 2 } }] }, file: file.slice(0), most: 2, seed: 5, hour: 12 }); indoors.many(34); outdoors.many(2); crowds = [indoors, outdoors]; it.scene.traverse((mesh) => { const zone = mesh.userData.zone; if ((zone === 7 || zone === 8) && mesh.parent !== glasshouse.group) aside.push([mesh, zone]); });
+  const file = await (await folk).arrayBuffer(), people = new Group(), indoors = await createCrowd({ made: Object.create(it, { scene: { value: people } }), place: streetPlace(it), people: settlers, file, most: 34, hour: 12 }), outdoors = await createCrowd({ made: it, place: fieldPlace(it), people: { ...settlers, who: ({ nth }) => (SUITED.includes(nth) ? 1 : 0), pairs: 0, day: [{ till: 24, does: { view: 3, stroll: 2 } }] }, file: file.slice(0), most: 2, seed: 5, hour: 12 }); indoors.many(34); outdoors.many(2); crowds = [indoors, outdoors]; it.scene.add(people); aside.push([people, 7]); it.scene.traverse((mesh) => { const zone = mesh.userData.zone; if ((zone === 7 || zone === 8) && mesh.parent !== glasshouse.group) aside.push([mesh, zone]); });
   walker = createWalker({ ...START, solid: solidOf(), ground: groundOf(() => (glasshouse.state === "stands" ? glasshouse.site : null)), sea: -1e9 }); walker.me.up = START.up; for (let n = 0; n < 300; n += 1) for (const crowd of crowds) crowd.step(0.1, walker.me); place(); for (const crowd of crowds) crowd.show(0.03); glasshouse.shows({ x: 28, z: 0 }, true); it.render(); glasshouse.shows(null); it.render(); top(); there = true;
   createCars({ made: it }).then((some) => { cars = some; }, (error) => console.error(error));
 })();

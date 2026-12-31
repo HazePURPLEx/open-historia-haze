@@ -432,10 +432,10 @@ def lander(n, x, y):
                 for s in (-1, 1):
                     with at(n, s * .36, -2.68, 4.45, 0, 1., s * np.pi / 2): n.lathe([(0, .05), (.13, .11), (.14, .09), (.02, .03)], 12, IRON, STEEL, rough=.5)
                 n.box((0, -2.635, 3.68), (1.0, .06, .46), .015, HULL_ * .8, HULL, 1, .5, even=.25); [n.ball((s * .44, -2.67, 3.68 + q * .18), .018, IRON, STEEL, 4) for s in (-1, 1) for q in (-1, 1)]
-                # The leg below it: a beam and two struts, a cylinder that takes the shock, a broad foot.
-                n.tube([[0, -2.45, 2.95], [0, -3.30, 1.02]], .17, 8, lin("#6a655d"), HULL, .5); n.tube([[0, -3.24, 1.16], [0, -3.62, .22]], .10, 12, HULLED, STEEL, .25); n.tube([[0, -3.18, 1.30], [0, -3.32, .98]], .21, 10, SOOT, HULL, .5)
-                for s in (-1, 1): n.tube([[s * .95, -2.32, 2.02], [0, -3.30, .98]], .075, 8, SOOT, HULL, .5); n.tube([[s * .30, -2.62, 3.12], [s * .10, -3.05, 1.62]], .045, 7, IRON, STEEL, .35)
-                n.box((0, -2.70, 2.55), (.46, .20, .95), .03, lin("#77716a"), HULL, 1, .5, even=.3); n.lathe([(-.02, 0), (-.02, .66), (.05, .68), (.10, .60), (.15, .26), (.30, .18), (.34, 0)], 8, lin("#4a4038"), HULL, (0, -3.65, 0), .7); pipe(n, [(.20, -2.55, 2.9), (.20, -3.16, 1.35)], .022, SOOT, 9., PAINT); stop(n, 0, -3.5, .55, 2.)
+                # The leg: a beam and two struts outside the skirt, a cylinder that takes the shock, a broad foot.
+                n.tube([[0, -2.66, 3.06], [0, -3.52, 1.22]], .16, 8, lin("#6a655d"), HULL, .5); n.box((0, -2.74, 3.0), (.50, .34, .30), .04, SOOT, HULL, 1, .6, even=.3); n.tube([[0, -3.44, 1.42], [0, -3.78, .22]], .095, 12, HULLED, STEEL, .3); n.tube([[0, -3.36, 1.62], [0, -3.56, 1.12]], .20, 10, SOOT, HULL, .5)
+                for s in (-1, 1): n.tube([[s * .92, -2.60, 3.02], [s * .06, -3.40, 1.50]], .070, 8, SOOT, HULL, .5); n.box((s * .92, -2.66, 3.02), (.24, .22, .22), .03, SOOT, HULL, 1, .6, even=.3)
+                n.lathe([(-.02, 0), (-.02, .66), (.05, .68), (.10, .60), (.15, .26), (.30, .18), (.34, 0)], 8, lin("#4a4038"), HULL, (0, -3.82, 0), .7); pipe(n, [(.19, -2.78, 2.9), (.19, -3.40, 1.55)], .022, SOOT, 9., PAINT); stop(n, 0, -3.66, .55, 2.)
         # The hatch and its stair.
         n.box((0, -2.36, 4.28), (1.42, .30, 1.98), .06, STEELY * .8, HULL, 2, .5, even=.25); n.box((0, -2.50, 4.28), (1.20, .10, 1.80), .05, SOOT, PAINT, 2, .6, even=.25); n.sheet(lambda u, v: ((u - .5) * .92, -2.556 + 0 * u, mix(3.42, 5.10, v)), 8, 14, (.30, 1., 0.), ROOM, uv=lambda u, v: ((u - .5) * .92, v * 1.7)); face(n, way=(0, -1, 0)); [n.ball((s * .66, -2.52, q), .022, IRON, STEEL, 4) for s in (-1, 1) for q in np.linspace(3.45, 5.12, 7)]
         with at(n, .60, -2.55, 4.26, -1.95): n.box((.55, 0, 0), (1.0, .10, 1.72), .04, HULL_ * .8, HULL, 2, .5, even=.25); [n.box((.55, -.07, q), (.84, .04, .08), .012, SOOT, HULL, 1) for q in (-.55, 0, .55)]; hoop(n, (.55, -.12, .28), .13, .016, IRON, STEEL, "y", 18, 5)
