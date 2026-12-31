@@ -1,6 +1,6 @@
 /*! Open Historia — made worlds: evening and night out on the Liss' sea, the same for every island of theirs © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-import { duskOf } from "../dusk.js";
-import { RING } from "./liss.js";
+import { duskOf } from "./dusk.js";
+import { RING } from "./worlds/liss.js";
 
 // (The docks round the planet and the other moon stand in the sky at every hour: over the hour's own sky, dimmer by night.)
 const over = (hangs, much, tint) => `${hangs.replace("vec3 hangs(", "vec3 hourSky(")}\n${RING.replace("vec3 hangs(", "vec3 docks_(")}\nvec3 hangs(vec3 c,vec3 w){c=hourSky(c,w);vec3 d=docks_(vec3(0.),w),o=docks_(vec3(1.),w);return c*clamp(o-d,0.,1.)+d*${tint}*${much};}`;

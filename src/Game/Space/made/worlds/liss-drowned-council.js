@@ -5,7 +5,7 @@ import { ROUNDS } from "../kitRuins.js";
 import { hash, soft } from "../noise.js";
 import { stillStands } from "../landIsles.js";
 import home from "./liss.js";
-import { hoursOf } from "./lissHours.js";
+import { hoursOf } from "../lissHours.js";
 
 const TURN = Math.PI * 2, DEG = 180 / Math.PI, SEED = 713, on = (r, a) => [Math.sin(a) * r, -Math.cos(a) * r], finds = [], treads = [], put = (shape, at, turn = 0, more = {}) => finds.push({ shape, at, turn: turn * DEG, y: 0, ...more });
 // The two broken rings as land (landIsles.js `rings`: 0 is east there), and the causeways: [from, to] metres from the middle, which way (0 north, clockwise).
