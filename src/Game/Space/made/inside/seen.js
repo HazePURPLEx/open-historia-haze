@@ -8,18 +8,18 @@ export const TRUE = 1, WET = 2;
 const both = new Matrix4(), sees = new Frustum(), eye = new Vector3(), ball = new Sphere(); let lens = null;
 /** From where the next questions are asked: a camera whose place is known. */
 export const looksWith = (camera) => { lens = camera; sees.setFromProjectionMatrix(both.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); eye.setFromMatrixPosition(camera.matrixWorld); };
-/** How far off, in metres, what stands at x, z, turned by `turn` and reaches from `lo` to `hi`, begins for that camera, or -1 if it doesn't show it. `front`: one sees into it only from before its front, its lower z; `over`: it is drawn upside down, under the floor. */
-export const howFar = (x, z, turn, { lo, hi, front = false, over = false }) => {
+/** How far off, in metres, what stands at x, z, turned by `turn` and reaches from `lo` to `hi`, begins for that camera, or -1 if it doesn't show it. `front`: one sees into it only from before its front, its lower z; `over`: it is drawn upside down, under the floor; `high`: how high its floor lies. */
+export const howFar = (x, z, turn, { lo, hi, front = false, over = false }, high = 0) => {
   const c = Math.cos(turn), s = Math.sin(turn), mx = (lo[0] + hi[0]) / 2, mz = (lo[2] + hi[2]) / 2, up = over ? -1 : 1, dx = eye.x - x, dz = eye.z - z, px = c * dx + s * dz, pz = c * dz - s * dx;
-  ball.center.set(x + c * mx - s * mz, (up * (lo[1] + hi[1])) / 2, z + s * mx + c * mz); ball.radius = Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 2 + 0.2; if (!sees.intersectsSphere(ball)) return -1;
+  ball.center.set(x + c * mx - s * mz, up * ((lo[1] + hi[1]) / 2 + high), z + s * mx + c * mz); ball.radius = Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 2 + 0.2; if (!sees.intersectsSphere(ball)) return -1;
   const ox = Math.max(lo[0] - px, 0, px - hi[0]), oz = Math.max(lo[2] - pz, 0, pz - hi[2]); if (front && pz > lo[2] + 2.5 && (ox > 1 || oz > 1)) return -1;
-  return Math.hypot(ox, Math.max(0, up * eye.y - hi[1], lo[1] - up * eye.y), oz);
+  return Math.hypot(ox, Math.max(0, up * eye.y - hi[1] - high, lo[1] + high - up * eye.y), oz);
 };
-/** Lets a part of a room (a mesh that stands as often as its `stood` says) draw only what `camera` sees of it, as plain as it may be. `how`: { lo, hi, front, over, steps }; `may`: how large a cube may be (TRUE, WET). */
+/** Lets a part of a room (a mesh that stands as often as its `stood` says) draw only what `camera` sees of it, as plain as it may be. `how`: { lo, hi, front, over, steps, raised: whether the fourth of where it stands is how high }; `may`: how large a cube may be (TRUE, WET). */
 export const drawsAs = (mesh, how, may) => {
   const { geometry: g } = mesh; mesh.onBeforeRender = (renderer, _, camera) => {
     if (camera !== lens || camera.matrixWorldInverse.elements.some((v, n) => v !== known[n])) { looksWith(camera); known = camera.matrixWorldInverse.elements.slice(); }
-    const { array } = g.attributes.stood, many = g.userData.many || 0; let off = Infinity; for (let n = 0; n < many; n += 1) { const one = howFar(array[n * 4], array[n * 4 + 1], array[n * 4 + 2], how); if (one >= 0 && one < off) off = one; }
+    const { array } = g.attributes.stood, many = g.userData.many || 0; let off = Infinity; for (let n = 0; n < many; n += 1) { const one = howFar(array[n * 4], array[n * 4 + 1], array[n * 4 + 2], how, how.raised ? array[n * 4 + 3] : 0); if (one >= 0 && one < off) off = one; }
     g.instanceCount = off === Infinity ? 0 : many; if (!g.instanceCount) return; const point = (2 * may()) / (camera.projectionMatrix.elements[5] * (renderer.getRenderTarget()?.height || renderer.domElement.height)); let one = how.steps[0]; for (const next of how.steps) if (next[2] <= off * point) one = next; g.setDrawRange(one[0], one[1]);
   };
 }; let known = [];

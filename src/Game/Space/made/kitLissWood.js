@@ -11,6 +11,7 @@ const unit = (v) => { const l = Math.hypot(...v) || 1; return v.map((c) => c / l
 const pipe = (n, at, wide, sides, long, hue, kind, over, { folds = 0, deep = 0.1, twist = 0 } = {}) => n.sheet((u, v) => {
   const p = at(v), a = at(Math.min(1, v + 0.01)), b = at(Math.max(0, v - 0.01)), d = unit(a.map((c, k) => c - b[k])), s = unit(cross(d, over)), q = cross(d, s), w = u * TURN, r = wide(v) * (folds ? 1 - deep + deep * 2 * Math.abs(Math.cos(w * folds * 0.5 + twist * v * TURN)) : 1); return p.map((c, k) => c + (s[k] * Math.cos(w) + q[k] * Math.sin(w)) * r);
 }, sides, long, hue, kind, { flip: true });
+export { bend, pipe, unit };
 const PLAIN = () => [0, 0], bend = (a, b, c) => (t) => a.map((v, k) => mix(mix(v, b[k], t), mix(b[k], c[k], t), t)), LAMP = "#d8fff2";
 /** One leg of a great tree: an arch from its stem down into the ground. */
 const legOf = (seed, tall, a, k, top) => { const c = Math.cos(a), s = Math.sin(a), out = tall * (0.12 + 0.04 * hash(k, 2, seed)); return bend(top, [c * out * 1.05, tall * 0.23, s * out * 1.05], [c * out * 1.15, -0.6, s * out * 1.15]); };

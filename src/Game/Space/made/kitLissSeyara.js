@@ -154,5 +154,5 @@ export const seyaraShapes = () => ({
   boards0: [boards(1), WAY, true, 0], boards1: [boards(4), WAY, true, 0], boards2: [boards(5), WAY, true, [[-1.33, 0, 0.12], [1.33, 0, 0.12]]],
 });
 /** What of them stands on the map. */
-export { doorway, fan, window_ };
+export { doorway, fan, HUES, INNER, roofed, shellOf, window_ };
 export const SEYARA_FEET = Object.freeze({ shell0: [[0, 0.2, 3.5, 3.1]], shell1: [[0, 0.3, 3.8, 3.3]], shell2: [[0, 0.2, 3.6, 3.1], [6, 0.2, 2.6, 2.3]], shell3: [[0, 0.2, 3.5, 3.1]], shell4: [[0, 0.2, 3.2, 2.8]], shell5: [[0, 0.2, 4.0, 3.0]], fishhall: [[0, 6, 14, 6], [0, -2, 15, 4]], fanner0: [[0, 0, 1.6, 6]], fanner1: [[0, 0, 1.6, 6]], fanner2: [[0, 0, 1.6, 6]], fanner3: [[0, 0, 1.6, 6]], slip: [[0, 0, 2.3, 8.2]], boathouse0: [[0, 0.3, 3.9, 4.7]], boathouse1: [[0, 0.3, 3.9, 4.7]], hornlight: [[0, 0, 2.6]], drying0: [[0, 0, 0.8]], drying1: [[0, 0, 0.8]] });
