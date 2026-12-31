@@ -22,6 +22,10 @@ With `liss` every other people's home and every ordinary planet stays exactly as
 - Prison: opens for whoever is held, waiting a month and a year, with the Earth stopped too.
 - Boats, Ismere, trains, club, food, law in the city: in earlier rounds of the same day (`moon-in-the-game.md`, `city-life.md`).
 
+## Tests
+- `src/Game`: 7,613 tests, none failed (one is skipped). Everything else under `src` but the models: only the 26 failures known on `try/editor` (22 language packs, institution translations, three that look for replaced sentences). `server`: none failed. The slow face tests: nothing they read is changed here.
+- What the AI is sent, a new game and two skips of 7 days (`scripts/demo/nativeEvents.sh`): the same as on `try/editor`, to the letter.
+
 ## Missing before it can go into `try/editor`
 1. The owner's word after the trial app, above all: does the page stop on a real graphics card, and for how long do the clouds last.
 2. The switch: the build has to be set to `liss` or `1`, or it does nothing for players.
@@ -32,7 +36,7 @@ With `liss` every other people's home and every ordinary planet stays exactly as
 ## Tells the AI
 - While he sits in a prison, and in no other skip: "He is held in the prison of the Liss for killing 2 people, with 11 months still to serve. If one of his Actions gets him out, it happens exactly as he wrote it: give the day he is out as prisonEscape (YYYY-MM-DD). Otherwise leave prisonEscape out." (The owner chose this and saw the words.)
 - A price on his head for a crime in the city is told as every price on his head is today. The crimes themselves are not told.
-- Nothing else.
+- Nothing else: in a game where he isn't held, two skips send exactly what they send today.
 
 ## Blocks or limits
 - Whoever is held can't leave the prison by the map: he waits, escapes, or writes an Action. No fast travel while guards are after him.
