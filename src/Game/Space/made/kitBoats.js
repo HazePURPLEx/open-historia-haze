@@ -87,6 +87,13 @@ const landing = (fine) => {
   for (const s of [-1, 1]) { const x = s * 4.35, z = front(x) + 0.42; n.lathe([[0, 0.17], [0.05, 0.13], [0.40, 0.07], [0.78, 0.085], [0.95, 0.15], [1.02, 0.155]], less(16, fine, 7), PEARL, OF.shell, { x, z }); n.lathe([[1.0, 0.13], [1.16, 0.15], [1.30, 0.09], [1.38, 0.001]], less(16, fine, 7), "#ffdca6", OF.lamp, { x, z }); n.lathe([[0.985, 0.158], [1.015, 0.168], [1.045, 0.158]], less(18, fine, 7), GOLD, OF.metal, { x, z }); }
   return n.done();
 };
+/** What leads down to a landing from a bank a metre higher: broad steps between two pearl cheeks that roll out like the lips of a shell, and pale slabs from their foot to the landing. In the landing's own measures, behind it. */
+const quaystair = (fine) => {
+  const n = ship(fine), HIGH = 0.97, W = 1.5, STEPS = 6, z0 = 2.35, z1 = 4.75; n.sheet((u, v) => [(u - 0.5) * 2 * W, 0.002, mix(z0 + 0.05, 0.2, v)], 1, 1, "#e9e6dc", OF.paved, { face: () => [0, 1, 0] });
+  for (let k = 0; k < STEPS; k += 1) { const y = ((k + 1) / STEPS) * HIGH, a = mix(z0, z1, k / STEPS), b = mix(z0, z1, (k + 1) / STEPS); n.sheet((u, v) => [(u - 0.5) * 2 * W, y, mix(b, a, v)], 1, 1, "#eceae2", OF.paved, { face: () => [0, 1, 0] }); n.sheet((u, v) => [(u - 0.5) * 2 * W, mix(y, y - HIGH / STEPS, v), a], 1, 1, PEARL, OF.shell, { face: () => [0, 0, -1] }); n.sheet((u, v) => [(u - 0.5) * 2 * (W - 0.08), y - 0.035 - 0.02 * v, a - 0.004], 1, 1, GLOW, OF.light, { face: () => [0, 0, -1] }); }
+  for (const s of [-1, 1]) { const line = (v) => [s * (W + 0.10 + 0.55 * Math.max(0, v - 0.72) ** 1.6 * 4), mix(HIGH + 0.52, 0.10, Math.min(1, v * 1.15) ** 1.5) , mix(z1 + 0.1, 0.55, v)]; n.skin((u, v) => { const p = line(v), a = u * TURN; return [p[0] + Math.cos(a) * 0.09, Math.max(-0.05, p[1] + Math.sin(a) * 0.09 - (Math.sin(a) < 0 ? p[1] * -Math.sin(a) : 0)), p[2]]; }, 12, 22, PEARL, OF.shell, { from: () => [s * W, 0.2, 2] }); n.edge((v) => { const p = line(v); return [p[0], p[1] + 0.095, p[2]]; }, 0.018, 24, GOLD, OF.metal, 5); }
+  return n.done();
+};
 /** A gate for boats: a hoop that stands in the water, thin as the great ring over their city; boat/gates.js spreads the light in it. `GATE.r` from its middle to its inside, the middle `GATE.up` over the water. */
 export const GATE = { r: 6.2, up: 2.6 };
 const gate = (fine) => {
@@ -94,5 +101,7 @@ const gate = (fine) => {
   for (const out of [true, false]) n.sheet((u, v) => wing(u * TURN, v, out), less(72, fine, 24), less(8, fine, 3), out ? PEARL : SHADE, OF.shell, { flip: !out }); for (const e of [0.0, 1.0]) n.edge((v) => wing(v * TURN, e, true), 0.055, 80, GOLD, OF.metal, 6); n.edge((v) => ring(v * TURN, r - 0.02, 0), 0.045, 80, GLOW, OF.light, 5);
   if (fine > 0.2) for (let k = 0; k < 24; k += 1) { const a = (k / 24) * TURN; n.edge((v) => wing(a, 0.03 + v * 0.94, true), 0.022, 6, k % 6 ? SHADE : GOLD, k % 6 ? OF.shell : OF.metal, 4); } return n.done();
 };
+// (What of a landing stops a boat, and not who walks on it: so it ends just under its top; and its two posts, which stop both.)
+const HELD = [{ x: 0, z: -0.9, w: 5.5, d: 1.25, y: -1.4, high: -0.03 }, { x: -4.7, z: -2.2, w: 1.0, d: 0.75, y: -1.4, high: -0.03 }, { x: 4.7, z: -2.2, w: 1.0, d: 0.75, y: -1.4, high: -0.03 }, [-4.35, -2.55, 0.17], [4.35, -2.55, 0.17]];
 /** [how it is made, how far off each of its plainer nets begins, does it throw a shadow, what of it is solid]. */
-export const boatShapes = () => ({ skiff: [skiff, [26, 90, 900], true, 0], skiffFin0: [finOf(-1), [26, 90, 600], true, 0], skiffFin1: [finOf(1), [26, 90, 600], true, 0], skiffHelm: [helm, [30], false, 0], landing: [landing, [70, 220, 1600], true, 0], seagate: [gate, [120, 420, 3000], true, 0] });
+export const boatShapes = () => ({ skiff: [skiff, [26, 90, 900], true, 0], skiffFin0: [finOf(-1), [26, 90, 600], true, 0], skiffFin1: [finOf(1), [26, 90, 600], true, 0], skiffHelm: [helm, [30], false, 0], landing: [landing, [70, 220, 1600], true, HELD], quaystair: [quaystair, [70, 220, 900], true, [-1, 1].map((s) => ({ x: s * 1.62, z: 2.7, w: 0.12, d: 2.1, y: -0.5, high: 1.6 }))], seagate: [gate, [120, 420, 3000], true, 0] });

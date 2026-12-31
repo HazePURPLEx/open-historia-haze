@@ -1,0 +1,23 @@
+/*! Open Historia — takes a boat of the Liss, drives it, and gets out again, like a player © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// node scripts/space-age/liss-boats/play.mjs <built folder> <folder for pictures> <steps.json> [more for the address]
+// The page is city-life/build.mjs's or liss-planet/build.mjs's. A step: { "do": "keys", "hold": ["KeyW"], "for": seconds } | { "do": "press", "key": "KeyE" } | { "do": "shot", "name": "a" } | { "do": "put", "x", "z", "turn" } (him, or the boat he drives) | { "do": "look", "right", "up" } | { "do": "says" }.
+import fs from "node:fs";
+import path from "node:path";
+import { browse } from "../made-worlds/shoot.mjs";
+import { serve } from "../city-life/build.mjs";
+
+const [, , dir, out, list, more = "many=60&graphics=high&light"] = process.argv; fs.mkdirSync(out, { recursive: true }); const { server, url } = await serve(dir), browser = await browse(), page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+page.on("pageerror", (error) => console.log("ERROR", String(error.stack || error).slice(0, 700))); page.on("console", (m) => { if (["error", "warning"].includes(m.type()) && !/Failed to load|GPU stall|ReadPixels|KHR_parallel/.test(m.text())) console.log(m.text().slice(0, 700)); }); page.setDefaultTimeout(100000); const from = Date.now(), t = () => `${((Date.now() - from) / 1000).toFixed(0)} s`;
+await page.goto(`${url}?still&${more}`); await page.waitForFunction(() => window.all, null, { timeout: 500000, polling: 200 }); console.log("ready", t());
+// (Time goes on without a picture; only the last moment is drawn.)
+const pump = (n, ms = 33, drawn = false) => page.evaluate(async ([many, each, all]) => { const { draw } = window.walk; for (let k = 0; k < many; k += 1) { window.walk.draw = all || k === many - 1 ? draw : () => {}; window.pump(each); if (k % 30 === 0) await new Promise((next) => { setTimeout(next, 0); }); } window.walk.draw = draw; }, [n, ms, drawn]);
+const says = () => page.evaluate(() => { const { me, boats } = window.walk, it = boats?.hull.it, r = (v) => Math.round(v * 100) / 100; return { me: [me.x, me.y, me.z].map(r), driving: boats?.driving, ...(boats?.driving ? { ahead: r(it.ahead), turn: r(it.turn), lift: r(it.lift), knock: r(it.knock), y: r(it.y), lean: r(it.lean), nose: r(it.nose) } : {}), hint: document.querySelector(".oh-city-hint")?.innerText.replace(/\s+/g, " ") || "", keys: document.querySelector(".oh-city-keys")?.innerText.replace(/\s+/g, " ") }; });
+for (const one of JSON.parse(fs.readFileSync(list, "utf8"))) {
+  if (one.do === "keys") { for (const code of one.hold) await page.evaluate((c) => window.dispatchEvent(new KeyboardEvent("keydown", { code: c, key: c, bubbles: true })), code); await pump(Math.round((one.for * 1000) / 33)); for (const code of one.hold) await page.evaluate((c) => window.dispatchEvent(new KeyboardEvent("keyup", { code: c, key: c, bubbles: true })), code); }
+  else if (one.do === "press") { await page.evaluate((c) => window.dispatchEvent(new KeyboardEvent("keydown", { code: c, key: c, bubbles: true })), one.key); await page.waitForTimeout(100); await pump(one.for ? Math.round((one.for * 1000) / 33) : 3); }
+  else if (one.do === "put") { await page.evaluate(async ({ x, z, turn = 0, up = 0, speed }) => { const { walk } = window; if (walk.boats?.driving) walk.boats.hull.put({ x, z, turn, ahead: speed || 0 }); else walk.there(x, z, turn, up); walk.draw(0.016); await walk.made.settled(); }, one); await pump(3); }
+  else if (one.do === "look") { await page.evaluate(({ right = 0, up = 0 }) => window.walk.turns(right, up), one); }
+  else if (one.do === "shot") { await pump(2); await page.waitForTimeout(150); await page.screenshot({ path: path.join(out, `${one.name}.jpg`), type: "jpeg", quality: 90 }); }
+  console.log(one.do, one.name || one.key || (one.hold || []).join("+"), JSON.stringify(await says()), t());
+}
+await browser.close(); server.close();

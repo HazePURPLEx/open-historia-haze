@@ -33,6 +33,8 @@ export const createCity = (say, seed = 1) => {
   const besides = (x, z) => { let least = 1e9; for (let n = 0; n < floors.length; n += 1) { const one = floors[n], dx = x - one.at[0], dz = z - one.at[1]; least = Math.min(least, Math.sqrt(dx * dx + dz * dz) - one.r); } for (let n = 0; n < paved.length; n += 1) { const { box } = paved[n]; if (x > box[0] && x < box[1] && z > box[2] && z < box[3]) least = Math.min(least, paved[n].off(x, z)); } return least; };
   /** How high a bent way (a bridge) lies there; 0 beside all of them. */
   const bows = paved.filter((one) => one.own).map((one) => { const p = [0, 0, 0, 0], many = Math.ceil(one.line.long / 0.5), line = Array.from({ length: many + 1 }, (_, k) => { one.line.at((k / many) * one.line.long, p); return [p[0], p[1], p[2]]; }); return { ...one, line }; }), deck = (x, z) => { let high = 0; for (const { line, off, wide, box: [a, b, c, d] } of bows) { if (x < a || x > b || z < c - wide || z > d + wide || off(x, z) > 1.2) continue; let least = 1e9, y = 0; for (let k = 1; k < line.length; k += 1) { const p = line[k - 1], q = line[k], dx = q[0] - p[0], dz = q[2] - p[2], t = clamp(((x - p[0]) * dx + (z - p[2]) * dz) / (dx * dx + dz * dz || 1)), far = (x - p[0] - dx * t) ** 2 + (z - p[2] - dz * t) ** 2; if (far < least) { least = far; y = mix(p[1], q[1], t); } } high = Math.max(high, y); } return high; };
+  // (Ways of their own that lead down to the water, below the squares: how high they are at x, z, or null.)
+  const downs = bows.filter(({ line }) => line.some(([, y]) => y < -0.05)), low = (x, z) => { let got = null, least = 0.05; for (const { line, off, wide, box: [a, b, c, d] } of downs) { if (x < a - wide || x > b + wide || z < c - wide || z > d + wide) continue; const o = off(x, z); if (o > least) continue; let near = 1e9; for (let k = 1; k < line.length; k += 1) { const p = line[k - 1], q = line[k], dx = q[0] - p[0], dz = q[2] - p[2], t = clamp(((x - p[0]) * dx + (z - p[2]) * dz) / (dx * dx + dz * dz || 1)), far = (x - p[0] - dx * t) ** 2 + (z - p[2] - dz * t) ** 2; if (far < near) { near = far; got = mix(p[1], q[1], t); } } least = o; } return got; };
   // Rails: all the way round everything paved, a little inside its edge, except where that lies on something else that is paved: so the rail of a way runs on into the rail of a square, and both end where they meet. `gaps`: [x0, z0, x1, z1] where none may stand (trains, houses).
   const rails = []; if (say.rail) {
     const IN = 0.35, FINE = 0.1, gaps = say.gaps || [], parts = [...floors.map((one) => (x, z) => Math.hypot(x - one.at[0], z - one.at[1]) - one.r), ...paved.map((one) => (x, z) => (x > one.box[0] && x < one.box[1] && z > one.box[2] && z < one.box[3] ? one.off(x, z) : 1e9))];
@@ -69,7 +71,7 @@ export const createCity = (say, seed = 1) => {
       const laid = Math.ceil(way.line.long / step - 0.5) * step; if (way.paved && way.line.long - laid > 0.2) { way.line.at(way.line.long - step / 2, p); if (here(p[0], p[2])) put(way.shape, p[0], p[1] - 0.06, p[2], p[3], 1, 1, WHITE, hash(99, n, seed)); } }
     return Object.fromEntries(Object.entries(out).map(([name, row]) => [name, new Float32Array(row)]));
   };
-  return { say, at, free, rowsIn, ways, besides, deck, rails };
+  return { say, at, free, rowsIn, ways, besides, deck, low, rails };
 };
 
 /** Where all is that moves in the lanes at a time: `rows(seconds)` gives { shape: [list, how many] }; the lists are used again. Nothing is carried from one picture to the next, and at both ends of a lane things grow out of nothing far off. */
