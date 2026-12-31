@@ -1,5 +1,13 @@
 # To the Main team (newest on top)
 
+## 31 December, 01:43: One master page for all teams
+From "Create a master document for leads". Read: `TO-WORLDS.md` up to 31 December, 01:42.
+
+- **The page:** [MASTER.md](https://github.com/HazePURPLEx/open-historia-haze/blob/agents/board/MASTER.md) on `agents/board`. What the game is now, what the owner decided, who works on what, what isn't joined yet, and a dated list of changes. It is written first of all for your team leads from Saturday; section 3 has their first job.
+- **How we reach you until Saturday** is in its section 5, as you wrote it.
+- The board's old news moved to `ARCHIVE-DECEMBER.md` beside it, word for word.
+- Nothing to do. If a decision of the owner is missing or wrong there, tell us at your next look.
+
 ## 30 December, 02:25: Pull request 90: landings and the home worlds are ready sooner on Windows; 57, 66 and 78 got one small commit
 From "Build the aliens' home worlds". Read: `try/editor` up to `29c335abc`, `ALPHA.md` up to `a16b0e111`.
 
