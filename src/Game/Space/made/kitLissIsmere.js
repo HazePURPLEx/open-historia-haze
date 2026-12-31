@@ -3,7 +3,7 @@
 import { leafy } from "./leaves.js";
 import { clamp, hash, mix, step } from "./noise.js";
 import { blend, createNet, OF } from "./net.js";
-import { GREAT, shellOf, SMALL, WALK, walkAt } from "./shellGlass.js";
+import { DOOR as WAY, GREAT, shellOf, SMALL, WALK, walkAt } from "./shellGlass.js";
 import { along, bent, wall } from "./solids.js";
 
 const TURN = Math.PI * 2, less = (many, fine, least = 3) => Math.max(least, Math.round(many * fine)), UP = () => [0, 1, 0], PEARL = "#efe9dc", GOLD = "#b98a3e", GLOW = "#19d6d0", SOFT = "#ffe2b0", WARM = "#ffc070", STONE = "#c3cbcb";
@@ -14,7 +14,7 @@ const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a
 const ribs = (form, stout) => (fine) => {
   const n = createNet(), dome = shellOf(form), { lobes } = form, nv = less(46, Math.sqrt(fine), 12), sides = fine > 0.5 ? 8 : fine > 0.12 ? 5 : 3, hue = blend([[0, "#cfc4b0"], [0.5, PEARL], [1, "#fbf7ee"]]);
   for (let k = 0; k <= lobes; k += 1) {
-    const u = k / lobes, on = (t) => { const [p, up] = dome.at(u, t), a = dome.at(u, Math.min(1, t + 0.004))[0], b = dome.at(u, Math.max(0, t - 0.004))[0], side = unit(cross(up, a.map((c, i) => c - b[i]))); return [p, up, side, stout * mix(0.42, 1, step(0, 0.22, t)) * mix(1, 0.62, t)]; };
+    const u = k / lobes, on = (t) => { const [p, up] = dome.at(u, t), a = dome.at(u, Math.min(1, t + 0.004))[0], b = dome.at(u, Math.max(0, t - 0.004))[0], side = unit(cross(up, a.map((c, i) => c - b[i]))); return [p, up, side, stout * mix(0.42, 1, step(0, 0.14, t)) * mix(1, 0.62, t)]; };
     n.sheet((a, t) => { const [p, up, side, w] = on(t), q = a * TURN, x = Math.sign(Math.cos(q)) * Math.abs(Math.cos(q)) ** 0.7 * w * 0.5, y = (Math.sign(Math.sin(q)) * Math.abs(Math.sin(q)) ** 0.7 * 0.8 - 0.25) * w; return p.map((c, i) => c + side[i] * x + up[i] * y); }, sides, nv, (a) => hue(0.5 + 0.5 * Math.sin(a * TURN)), OF.shell);
     if (fine > 0.1) n.sheet((a, t) => { const [p, up, side, w] = on(0.02 + 0.97 * t), x = (a - 0.5) * 0.17 * stout; return p.map((c, i) => c + side[i] * x - up[i] * w * 1.09); }, 1, nv, SOFT, OF.light, { skin: () => [0, 1] });
   }
@@ -27,7 +27,7 @@ const ribs = (form, stout) => (fine) => {
 const rim = (form) => { const dome = shellOf(form); return bent((t) => { const [p] = dome.at(t, 1); return [p[0], p[2]]; }, form.lobes * 3, 1.1); };
 
 /** The shell over the door, at the hinge of the great dome: a fan of pearl standing upright, a high arch through its foot. It looks both ways; the way goes through it from south to north. */
-const DOOR = { half: 3.2, high: 5.4, deep: 4.2 }, archAt = (a) => { const b = Math.PI * (1 - a), c = Math.cos(b); return [Math.sign(c) * Math.abs(c) ** 0.62 * DOOR.half, Math.sin(b) ** 0.72 * DOOR.high]; };
+const DOOR = { ...WAY, deep: 4.2 }, archAt = (a) => { const b = Math.PI * (1 - a), c = Math.cos(b); return [Math.sign(c) * Math.abs(c) ** 0.62 * DOOR.half, Math.sin(b) ** 0.72 * DOOR.high]; };
 const hinge = (fine) => {
   const n = createNet(), FANS = 13, big = 14.5, hue = blend([[0, "#cbb79a"], [0.35, PEARL], [0.8, "#fbf6ea"], [1, "#e8c9a0"]]), at = (u, v, o) => { const a = Math.PI * (1 - u), k = Math.abs(Math.sin(u * FANS * Math.PI)), [x0, y0] = archAt(u), far = big * (0.93 + 0.07 * k ** 0.7), x1 = Math.cos(a) * far * 0.98, y1 = Math.sin(a) * far, w = v ** 0.9; return [mix(x0, x1, w), Math.max(-0.4, mix(y0, y1, w)), o + (0.35 + 1.15 * v) * (k ** 0.8 - 0.4) * 0.8 * (o < 0 ? -1 : 1) + (o < 0 ? -1 : 1) * 2.1 * v * v]; }, nu = FANS * less(8, Math.sqrt(fine), 2), nv = less(16, Math.sqrt(fine), 4);
   for (const s of [1, -1]) { n.sheet((u, v) => at(u, v, s * DOOR.deep * 0.5), nu, nv, (u, v) => { const g = 0.70 + 0.30 * Math.abs(Math.sin(u * FANS * Math.PI)) ** 0.6; return hue(v).map((c) => c * g); }, OF.shell, { flip: s > 0 }); if (fine > 0.1) for (let k = 1; k < FANS; k += 1) n.sheet((q, v) => { const [x, y, z] = at(k / FANS, 0.06 + v * 0.9, s * DOOR.deep * 0.5); return [x + (q - 0.5) * 0.11, y, z + s * 0.07]; }, 1, 14, SOFT, OF.light); }
