@@ -56,9 +56,11 @@ export const hisCards = (made, name) => (Array.isArray(made) ? made : []).map((o
  */
 export const keptFor = ({ made = [], name = "", figure, ids = [], at = 0 }) => {
   const cards = hisCards(made, name), own = cards.find((one) => ids.includes(one.id)), called = String(name).replace(/\s+/g, " ").trim();
-  const what = { ...own?.what, who: "him", name: called, npc: called, ...figure }; delete what.face;
+  const what = { ...own?.what, who: "him", name: called, npc: called, ...figure };
+  // (The small picture on his card, and his face from it, are of him as he was saved: they go where he was changed since.)
+  const same = Boolean(own) && JSON.stringify([own.what.shape, own.what.look]) === JSON.stringify([figure.shape, figure.look]); if (!same) delete what.face;
   return [
-    { id: own?.id || `p${at.toString(36)}`, value: { name: called.slice(0, 60), at, picture: "", what: JSON.stringify(what) } },
-    ...cards.filter((one) => one !== own).map((one) => { const before = `${called.slice(0, 50)}, before`; return { id: one.id, value: { name: before, at: one.at, picture: one.picture, what: JSON.stringify({ ...one.what, name: before, npc: "" }) } }; }),
+    { id: own?.id || `p${at.toString(36)}`, value: { name: called.slice(0, 60), at, picture: same ? own.picture : "", what: JSON.stringify(what) } },
+    ...cards.filter((one) => one !== own).map((one) => { const before = `${String(one.name || called).slice(0, 50)}, before`; return { id: one.id, value: { name: before, at: one.at, picture: one.picture, what: JSON.stringify({ ...one.what, name: before, npc: "" }) } }; }),
   ];
 };

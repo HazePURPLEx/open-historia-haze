@@ -55,8 +55,9 @@ test("a man of an earlier game with the same name stays among the Editor's peopl
 });
 
 test("himself out of the full Editor keeps all he was given there, on the same card", () => {
-  const his = card("e", { who: "him", name: "Sam", npc: "Sam", shape: { height: 190 }, look: { head: FACES[0].head, hair: "crop", hairColour: "grey", heads: { [FACES[0].head]: { beard: 1 } } } }), { shape, look } = hisCards([his], "Sam")[0].what;
+  const his = card("e", { who: "him", name: "Sam", npc: "Sam", shape: { height: 190 }, look: { head: FACES[0].head, hair: "crop", hairColour: "grey", heads: { [FACES[0].head]: { beard: 1 } } } }, { picture: "p" }), { shape, look } = hisCards([his], "Sam")[0].what;
   const figure = figureChosen({ head: look.head, hair: "buzz", hairColour: look.hairColour }, { sheet: lifeOf(rise).sheet, made: { shape, look } }), asked = keptFor({ made: [his], name: "Sam", figure, ids: ["e"], at: 9 });
   assert.equal(asked.length, 1); assert.equal(asked[0].id, "e"); const kept = JSON.parse(asked[0].value.what);
-  assert.equal(kept.shape.height, 190); assert.equal(kept.look.hair, "buzz"); assert.equal(kept.look.heads[FACES[0].head].beard, 1);
+  assert.equal(kept.shape.height, 190); assert.equal(kept.look.hair, "buzz"); assert.equal(kept.look.heads[FACES[0].head].beard, 1); assert.equal(asked[0].value.picture, "", "its picture was of him before");
+  const unchanged = figureChosen({ head: look.head, hair: look.hair, hairColour: look.hairColour }, { made: { shape, look } }); assert.equal(keptFor({ made: [his], name: "Sam", figure: unchanged, ids: ["e"], at: 9 })[0].value.picture, "p");
 });
