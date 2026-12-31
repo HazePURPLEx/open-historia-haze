@@ -2,7 +2,7 @@
 
 # Open Historia Haze: start here
 
-**What stands today is on the board: read its [HANDOVER.md](https://github.com/HazePURPLEx/open-historia-haze/blob/agents/board/HANDOVER.md) first, then [AGENTS.md](AGENTS.md).** Where this file and the board differ, the board is newer. This file says what the project is, what is being worked on and what the owner has decided. AGENTS.md says the rules every change must keep. [CONTEXT.md](CONTEXT.md) is the game's glossary: the words to use for its maps and settings, and the words to avoid.
+**What stands today is on the [master page](https://github.com/HazePURPLEx/open-historia-haze/blob/agents/board/MASTER.md): read that first, then [AGENTS.md](AGENTS.md). This file is older and tells what the owner decided early on.** Where this file and the board differ, the board is newer. This file says what the project is, what is being worked on and what the owner has decided. AGENTS.md says the rules every change must keep. [CONTEXT.md](CONTEXT.md) is the game's glossary: the words to use for its maps and settings, and the words to avoid.
 
 Alpha, who joins the work, keeps this file up to date. If something here is out of date, say so in your report; do not quietly work around it.
 

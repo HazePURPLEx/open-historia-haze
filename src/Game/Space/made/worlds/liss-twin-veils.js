@@ -8,6 +8,7 @@ import { createLand } from "../land.js";
 import { trailAt } from "../landPeaks.js";
 import { fallAt, shoreAt } from "../landVeils.js";
 import { hash } from "../noise.js";
+import { FALLS } from "../wildlife/islands.js";
 
 const WIND = 70, SEED = 811, LAGOON = { at: [44, -352], wide: 66, long: 1.18, turn: 0.3, deep: 5 };
 export const ISLE = { shape: "veils", at: [10, -345], wide: 262, long: 1.16, turn: 0.2, rough: 0.62, high: 50, top: 34, beach: 15, shelf: [80, 3.2], bays: [[1.62, 0.34, 0.16], [-0.3, 0.3, 0.12]], lagoon: LAGOON, shore: 5.2, shores: [[1.75, 0.75, 24], [2.95, 0.4, 13]],
@@ -64,6 +65,7 @@ const LEFT_ = [{ shape: "awning", at: CAMP, turn: 20, flat: 4 }, { shape: "chest
 void SPOT; void hash; void trailAt;
 export default {
   ...world, land: SHAPED, treads: [{ at: LANDING, r: 4.9, y: FLOOR }], ground: [...world.ground, { skin: "gravel", colours: ["#4e4230", "#6f5f44"], where: [3, "trail"], above: [1.4, 2.6], much: 0.85 }], finds: [...falls, ...brooks, ...PORT, ...LEFT_],
+  wildlife: FALLS,
   trails: [{ shape: "tread", kinds: 3, every: 1.0, loose: 0.22, sink: 0.08, bend: 0.8, along: [[-28, -204.5], [-44, -210], [-60, -224]] }],
   lights: { over: [-130, -430, 140, -180], all: [...LAMPS.map(([x, z]) => [x, 1.5, z, "#ffb45e", 2.6]), [...GATE.slice(0, 1), 3.6, GATE[1], "#ffd9a4", 1.5]] },
   start: { x: LANDING[0], z: LANDING[1] + 1.5, turn: -0.9 },

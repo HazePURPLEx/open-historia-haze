@@ -78,13 +78,27 @@ For later in Auralis: sails of thin cloth with seams; darker wood, shade, nets, 
 
 ## A cave
 
-Land has one height at every spot, so a cave is a pit in the hill (`landHollow.js`) with a vault of rock over it and the hill's own top laid on that (`kitHollow.js`); both read the same measures. `lights: { byDay: true }` keeps lamps lit by day, `sky.glow` says how strong at that hour, `sea.calm: [x, z, r]` is water without surf. One can't leave the cave on foot: great stones close the ledge, because over the cave there is nothing to stand on. For later: the boat plain inside, the corals' lower edges, a sound for the place.
+Land has one height at every spot, so a cave is a pit in the hill (`landHollow.js`) with a vault of rock over it and the hill's own top laid on that (`kitHollow.js`); both read the same measures. `lights: { byDay: true }` keeps lamps lit by day, `sky.glow` says how strong at that hour, `sea.calm: [x, z, r]` is water without surf. One can't leave the cave on foot: great stones close the ledge, because over the cave there is nothing to stand on. For later: the boat plain inside, the corals' lower edges, a sound for the place. The corals, threads, specks and hanging crystals are in `kitHollowLife.js`; the shaft over the inner pool (`SHAFT`) needs 7 metres round it without trees.
+
+## The people of the towns
+
+- `made/doings/liss/folk.js`: who lives in each of the five towns (38 to 52) and what they do there: beside which things they work (`work`), where three stand and talk (`rings`), what a day of theirs is (`ofTown`). The wild islands have none: nobody lives there.
+- `made/crowd/ofIsland.js` finds their ways by itself: between the sights and to every rack, bench and door, with the same search that leads the player. That takes 1 to 20 seconds, so it is worked out beforehand and kept in `made/doings/liss/folk/<town>.js`.
+- **After every change to a town** (land, `finds`, `treads`, `grows`, sights): `node scripts/space-age/liss-planet/folk.mjs <town>` and commit what it writes. If one forgets it the town still works, but opens some seconds later.
+- They are the capital's crowd (`crowd/peoples/liss.js`, its file `crowd-liss.bin`, 28 MB, loaded once). On the page they are the light doubles only; in the game give `residents` to `townCrowd`, then whoever is close is one of the game's whole people.
+- Known: about one walker in ten stands still for some seconds at a narrow bend.
+
+## Boats
+
+`boat/Sea.jsx` stands where `CityWalk.jsx` was ([liss-boats.md](liss-boats.md)). `without`: places one can't sail to; the planet's page leaves out the capital, which has a page of its own.
 
 ## NEXT
 
-1. All twelve places are built, and people live in the towns (`doings/liss/folk.js`). After every change to a town run `scripts/space-age/liss-planet/folk.mjs <town>` again. Next: what one can do there, and houses that open.
-2. From space: the flower towns varied, finer and fewer.
-3. Rows for `made/join/cities.js`, so that the game itself has the places.
+1. The sleeping sea cannons (branch `claude/project-thread-vqimf0`) and fish for the last islands (`claude/project-thread-cfuqai`), when they are pushed.
+2. What one can do, earn and decide in each place: only proposals so far, the owner says what is built.
+3. Rows for `made/join/cities.js`, so that the game itself has the places. Then the update notice.
+4. Auralis by day: thinner sails with seams, darker wood, shade, washing, a stall. The boat plain inside in the Singing Hollow; a sound for it.
+5. From space: the flower towns varied, finer and fewer.
 
 ## What this changes
 

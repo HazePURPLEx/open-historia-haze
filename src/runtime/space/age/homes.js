@@ -1,13 +1,13 @@
 /*! Open Historia — the worlds the other peoples come from © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Whose home a world round another star is, what is said of it, and which of the looks it has (Game/Space/world/exotic.js HOME_LOOKS). The thirty young
 // peoples live where peoples.js puts them; each great power has a world here (the machines three of them), always the same one, whether or not that power is
-// in the game yet. A home is seen as one from the day he has met its people (others.js): before that it looks like any other world. Where people of his live
-// round the same star it stays an ordinary world, unless a young people lives there too. Looks and words only: it is worth what it was. Kept nowhere. Pure.
+// in the game yet. A home is seen as one from the day he has met its people (others.js): before that it looks like any other world. No new colony can be founded on
+// one, met or not, by anybody: whatever founds a colony asks `noColony` first. One that stands there from before stays. Kept nowhere. Pure.
+import { ruleNumber } from "../../rules/numbers.js";
 import { placeName } from "../places.js";
-import { isFlat } from "./gone.js";
+import { isBare, isFlat } from "./gone.js";
 import { othersOf } from "./others.js";
-import { peopleNamed, peopleOn, peoples } from "./peoples.js";
-import { coloniesOf } from "./standing.js";
+import { peopleNamed, peopleOn, peoples, youngId } from "./peoples.js";
 import { regionOfStar, starOf } from "./stars.js";
 import { youngOnWorld } from "./young.js";
 
@@ -41,15 +41,26 @@ export const homeOf = (id) => Object.keys(GREAT_HOMES).find((place) => GREAT_HOM
 /** Every world that is somebody's home, met or not. */
 export const homeWorlds = () => [...Object.keys(GREAT_HOMES), ...peoples().map(({ world }) => world)];
 
+const metOn = (world, people, date) => othersOf(world).some(({ id, met }) => (id === people || id.startsWith(`${people}-`)) && met && met <= date);
 /** Whose home a world is, as he knows it on a day: { name, look, says }, or null. */
 export const homeWorldOf = (world, place, date) => {
   if (isFlat(world, place, date)) return null;
   const great = Object.hasOwn(GREAT_HOMES, place) ? GREAT_HOMES[place] : null;
   if (!great) { if (!peopleOn(place)) return null; const lived = youngOnWorld(world, place, date); return lived ? { name: lived.people.name, look: `y${lived.people.n}`, says: YOUNG_HOMES[lived.people.n - 1] } : null; }
-  const { people, look, says } = great; if (!othersOf(world).some(({ id, met }) => (id === people || id.startsWith(`${people}-`)) && met && met <= date)) return null;
-  const star = starOf(place); return coloniesOf(world, date).some((one) => starOf(one.place) === star) ? null : { name: CALLED[people], look, says };
+  const { people, look, says } = great; return metOn(world, people, date) ? { name: CALLED[people], look, says } : null;
 };
+/** Who lives on a world on a day, whether he has met them or not: { name }, "" before he has, or null where nobody of theirs does (any more). */
+export const livedOn = (world, place, date) => {
+  if (isBare(world, place, date)) return null;
+  if (Object.hasOwn(GREAT_HOMES, place)) { const { people } = GREAT_HOMES[place]; return { name: metOn(world, people, date) ? CALLED[people] : "" }; }
+  // (Of the young ones, as many as the rules say there are.)
+  const young = peopleOn(place); if (!young) return null; const met = metOn(world, youngId(young), date); return met || young.n <= ruleNumber(world, "o-young-many") ? { name: met ? young.name : "" } : null;
+};
+/** Why no new colony can be founded on a world, or "" where one can. */
+export const noColony = (world, place, date) => { const lived = livedOn(world, place, date); return !lived ? "" : lived.name ? `${placeName(place)} is the home of the ${lived.name}: no colony can be founded there.` : `Somebody lives on ${placeName(place)} already: no colony can be founded there.`; };
 /** The great peoples whose home is in a region of the galaxy, as he knows it on a day: [{ place, star, world, name }]. */
 export const greatHomesIn = (world, n, date) => Object.keys(GREAT_HOMES).filter((place) => regionOfStar(starOf(place)) === Number(n)).flatMap((place) => { const lived = homeWorldOf(world, place, date); return lived ? [{ place, star: starOf(place), world: placeName(place), name: lived.name }] : []; });
 /** Those he knows of on a day, for the map: { world: its look }. */
 export const homesSeen = (world, date) => Object.fromEntries(homeWorlds().map((place) => [place, homeWorldOf(world, place, date)?.look]).filter(([, look]) => look));
+/** The look of the home that goes round the same star as this world, as he knows it on a day, or "": whose works stand at the worlds round it. Only what is to be seen there goes by it. */
+export const settledFrom = (world, place, date) => { const star = starOf(place); return (star && homeWorlds().filter((one) => starOf(one) === star).map((one) => homeWorldOf(world, one, date)?.look).find(Boolean)) || ""; };
