@@ -35,7 +35,7 @@ const PASSES = Object.freeze({
   // One of hundreds of metres: broadside too, but so far off that it takes a fifth of what he sees, and slowly. (The nearer it is, the more it looks like a toy. `R`: how far from the middle of the world the station hangs; at a small one the ships that go round it are nearer to him.)
   far: ({ w, h, l }, _, R, { near, sinks }) => { const far = farOff(h, l, R) * near + w; return { at: 5.2, quick: 17, goal: 3, places: across(far, 10 - Math.max(0, h - l) * 0.9 - far * sinks, Math.max(l, h)) }; },
   // Beside the one of them it goes `with`, at its pace, nearer to him and clear above it: what shows how large that one is.
-  along: (own, [w, h, l], R, { near, sinks }) => { const far = farOff(h, l, R) * near; return { at: 5.2, quick: 17, goal: 3, places: across(far - 20 - Math.max(0, h - l), Math.max(28, h > l ? 0 : Math.min(44, h * 2.8)) - Math.max(0, h - l) * 0.9 - far * sinks, Math.max(l, h), Math.max(0, h - l) * 6) }; },
+  along: (own, [w, h, l], R, { near, sinks }) => { const far = farOff(h, l, R) * near; return { at: 5.2, quick: 17, goal: 3, places: across(far - 20 - Math.max(0, h - l), Math.max(28, h > l ? 0 : Math.min(41, h * 2.8)) - Math.max(0, h - l) * 0.9 - far * sinks, Math.max(l, h), Math.max(0, h - l) * 6) }; },
   // Small ones, together: from behind on his right, under his bow, and away to the left.
   under: () => ({ at: 2.6, quick: 26, goal: 3, places: [[300, 40, -330], [120, -2, -120], [26, -6, -16], [3, -5.5, 15], [-26, -3, 52], [-120, 16, 120], [-280, 60, 180], [-460, 120, 230]] }),
   // One that is quicker than he: past him on his right and on towards the station.
