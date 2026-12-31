@@ -967,7 +967,7 @@ const THRUM = ((t) => [
   t.gear("acid-pen", "Acid pen", "rare", 0.2, 39, "gnawed-moon", "One draws a circle on a door and pushes.", "Glass, silver and a very good cork.", "Opens nine doors.", opens("any door")),
   t.gear("jelly-patch", "Jelly patch", "rare", 0.1, 33, "shed-fields", "A red patch that is warm and seems to mean well.", "The gatherers' own medicine.", "Takes 30 days off an injury.", heals(30)),
   t.gear("gatherers-stew", "Gatherers' stew", "common", 0.7, 0.2, "shed-fields", "In a tin that heats itself. One doesn't light a fire there.", "The camp's kitchen, once a month, a lot of it.", "Food for three days, hot.", feeds(3)),
-  t.gear("resin-gun-line", "Spinner's line", "fine", 1, 12, "shed-fields", "A gland in a brass case. It shoots a grey thread that holds.", "From somebody who had looked very closely.", "Across or up 70 metres.", climb(70)),
+  t.gear("resin-gun-line", "Spinner's line", "fine", 1, 12, "shed-fields", "A gland in a case of bone. It shoots a grey thread that holds.", "From somebody who had looked very closely.", "Across or up 70 metres.", climb(70)),
 ])(by("thrum"));
 
 // --- All of them. Another people adds its list here ------------------------------------------------------------------------------------------------------
