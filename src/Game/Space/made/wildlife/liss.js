@@ -3,6 +3,9 @@
 const loop = (x0, z0, x1, z1) => [[x0, z0], [(x0 + x1) / 2, z0 - (z1 > z0 ? 1.2 : -1.2)], [x1, z0], [x1, (z0 + z1) / 2], [x1, z1], [(x0 + x1) / 2, z1], [x0, z1], [x0, (z0 + z1) / 2]];
 const shoal = (more) => ({ kind: "runner", deep: [0.25, 1.1], size: [0.26, 0.46], speed: 0.75, wide: 1.5, long: 4.5, ...more }), family = (more) => ({ kind: "veil", many: 4, deep: [0.25, 0.8], size: [0.5, 0.85], speed: 0.38, wide: 1.1, long: 2.2, shy: 2.2, ...more });
 
+/** The sea bloom, far out where the water is deep: it goes round [x, z], so far away from it. Rare: only at some places (the city, Auralis, Neritha, Vaelor's Heart). */
+export const bloom = (x, z, r, more) => ({ kind: "bloom", size: 30, way: [0, 1, 2, 3, 4, 5].map((n) => [x + Math.sin((n * Math.PI) / 3) * r, z - Math.cos((n * Math.PI) / 3) * r * 0.7]), deep: 9, ...more });
+
 // THE CITY. The canal lies at -2 between two banks and mirrors so much that one can't see into it; the sea far below the streets lies at -40.
 const CANAL = { water: -2, closed: true }, WEST = -9.5, SEA = -40;
 const canal = (from, to, n) => { const z = (from + to) / 2, big = { ...CANAL, size: [0.34, 0.62] }, near = loop(WEST - 2.6, from, WEST + 3, to); return [...[0, 0.23, 0.5, 0.77].map((first, k) => shoal({ ...big, many: [70, 44, 60, 40][k], long: [6, 4.5, 5.5, 4][k], first, way: near })), shoal({ ...big, many: 60, long: 6, way: loop(3, to + 6, 10.5, from - 6) }), family({ ...CANAL, size: [0.7, 1.1], way: loop(WEST - 2.5, z - 13 + n * 3, WEST + 2, z + 13 + n * 3) })]; };
@@ -24,6 +27,7 @@ export const CITY = {
     // (These never come down: they sail in wide rounds over the sea between the towers.)
     { kind: "sailer", many: 12, sit: 0, size: [1.5, 2.1], air: { way: [[-150, 180], [-230, 20], [-190, -160], [-120, -60], [-90, 120]], high: [6, 46], wide: 18 } }, { kind: "sailer", many: 12, sit: 0, size: [1.5, 2.1], air: { way: [[150, 230], [240, 60], [200, -110], [110, -80], [95, 170]], high: [6, 46], wide: 18 } },
   ],
+  giants: [bloom(40, 430, 120, { water: SEA })],
 };
 
 // AURALIS: a harbour with cottages round it, alone in deep clear water. Its gliders rest on ridges, lamps and buoys, and high up on the great light.
@@ -31,6 +35,7 @@ export const AURALIS = {
   shoals: [shoal({ many: 90, way: loop(-9, 20, 17, 40), deep: [0.4, 1.8] }), shoal({ many: 70, ring: { at: [12, 66], r: 3 }, deep: [0.4, 1.8] }), shoal({ many: 80, way: loop(-14, 58, -3, 92), deep: [0.4, 1.8] }), shoal({ many: 60, ring: { at: [-9, 30], r: 2.2 }, deep: [0.4, 1.6] }), shoal({ many: 120, ring: { at: [30, 100], r: 6 }, deep: [0.6, 3], size: [0.4, 0.8], speed: 1.2 }), family({ way: loop(6, 14, 14, 24) }), family({ way: loop(6, 48, 12, 60) }), family({ many: 5, way: loop(-6, 74, 1, 90) })],
   drifts: [{ kind: "lantern", many: 14, at: [4, 32], wide: [17, 15], deep: [0.4, 1.6], size: [0.35, 0.9], beat: 2.6 }, { kind: "lantern", many: 22, at: [4, 96], wide: [38, 36], deep: [0.5, 2.6], size: [0.5, 1.9], beat: 3.4 }],
   gliders: [{ kind: "sailer", many: 26, air: { way: [[50, 20], [30, 80], [-30, 76], [-52, 10], [-10, -30]], high: [14, 34], wide: 12 }, on: { twinlamp: [[0.5, 3.40, 0], [-0.5, 3.40, 0]], cottage0: [[-0.04, 5.36, -4.3], [-0.04, 4.48, 3.4]], cottage1: [[-2.39, 5.86, -4.7]], buoy: [[0, 2.27, 0]] } }, { kind: "sailer", many: 14, air: { way: [[60, -44], [6, 10], [-48, -44], [6, -98]], high: [42, 66], wide: 14 }, on: { beacon: [[0.12, 49.7, 0], [0.6, 48.7, 0.4, 1.6], [-0.7, 48.6, 0, -1.6], [0.6, 48.4, 1.0, 2.8], [-1.0, 48.3, 0.8, -2.2]] }, cliffs: { at: [0, -6], r: 90, high: [3, 60], many: 14 } }],
+  giants: [bloom(60, 400, 110)],
 };
 
 // THE DROWNED COUNCIL: broken rings of arcades in water one can wade through; shoals between the columns, jellyfish where the old lamps still burn.
