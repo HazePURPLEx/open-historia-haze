@@ -24,7 +24,7 @@ Nothing is written into the game itself, so nothing about his looks is told to t
 - For a country, a faction or a group.
 
 ## Tests
-The full suite before the last join: 9,121 tests through and none failed, but the slowest three files (one check for each of the Editor's heads, half a minute each) were still running and are not counted. This branch touches no head. On top of `try/editor` `9da784b0d`: everything in `src/runtime`, `src/Game/GameUI`, `server` and the tests beside them, with no failure but the 23 known ones (22 language packs, institution translations).
+On top of `try/editor` `9da784b0d`: everything in `src/runtime`, `src/Game/GameUI`, `server` and the tests beside them. 26 fail, none of them by this branch: the 23 known ones (22 language packs, institution translations), and three that already fail on `try/editor` since the owner's own words of 28 December (two in `rules.test.js`, one in `skipNights.test.js`); this branch changes nothing they read. A full run before that join showed more than 9,000 results with no failure; its three slowest files (one check for each of the Editor's heads, half a minute each) were not waited for. This branch touches no head.
 
 AI requests: unchanged. Nothing was asked of an AI from New Game to the first day (the page's requests were watched), and no prompt was touched.
 
