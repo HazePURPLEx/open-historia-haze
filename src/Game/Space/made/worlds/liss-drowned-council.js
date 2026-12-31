@@ -74,8 +74,8 @@ export default {
     { skin: "rock", colours: ["#5c7a5a", "#7d9a68"], below: [2.2, 0.4], steep: [0.3, 0.4] },
   ],
   grows: [
-    { net: "tall", shape: "palm", kinds: 2, every: 8, above: [1.2, 30], level: 0.7, patch: [50, 0.30, 0.5], size: [0.85, 1.35], clear: 2.4 },
-    { net: "tall", shape: "crown", kinds: 2, every: 8, above: [5, 160], level: 1.2, patch: [70, 0.3, 0.5], size: [0.7, 1.3], clear: 5 },
+    { net: "tall", shape: "deepveil", kinds: 2, every: 13, above: [1.2, 30], level: 0.7, patch: [50, 0.30, 0.5], size: [0.8, 1.25], clear: 4.6 },
+    { net: "tall", shape: "deepdish", kinds: 2, every: 11, above: [5, 160], level: 1.2, patch: [70, 0.3, 0.5], size: [0.7, 1.3], clear: 5 },
     { net: "tall", shape: "rock", kinds: 2, every: 24, above: [-3, 40], size: [0.6, 2.6], sink: 0.35, tints: ["#cfc6ad", "#b9b299"], chance: 0.4, clear: 3 },
     { net: "mid", shape: "bush", every: 4.5, above: [1.5, 90], level: 1.0, patch: [30, 0.36, 0.56], size: [0.6, 1.5], clear: 1.2 },
     { net: "mid", shape: "fern", every: 4, above: [1.5, 60], level: 0.9, patch: [22, 0.40, 0.58], size: [0.7, 1.4], clear: 0.7 },
