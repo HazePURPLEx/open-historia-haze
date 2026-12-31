@@ -12,6 +12,7 @@ WHITE = dict(color="#f4fbff", edge="#9cc8e8", bright=2.4)
 gr = lambda: metal("#6d7276", "#8d9296", "#d4d8da", "#1b1d1f", "#4c4a45", .12, .36, .1, .66)
 lt = lambda: metal("#a4a9ac", "#c2c6c8", "#eef0f0", "#2a2c2e", "#6a6862", .08, .30, .06, .7)
 dk = lambda: metal("#2c2f32", "#42464a", "#8c9195", "#0c0d0e", "#2e2c28", .15, .4, .15, .62)
+pl = lambda: paint("#a9aeb1", "#bec3c5", "#e8eaeb", .42, .35)   # brushed plate that still shows its grey where there is nothing to mirror
 pt = lambda: paint("#7f8588", "#959b9e", "#c4c8ca", .5, .5)
 wh = lambda: paint("#c8ccce", "#dcdfe0", "#8f9598", .45, .5)
 blk = lambda: plain("#0b0c0e", .1, 0., "#15171a")
@@ -23,7 +24,7 @@ M = {}
 
 def sweeper(t): h = gr(); t.tube([(0, y, 2) for y in np.linspace(34, -20, 8)], 1.0, h, 14); t.tube([(0, 34, 2), (0, 37, 2)], 1.25, rub(), 16); box(t, (0, -21, .8), (9, 4, 2.6), pt(), .3); g = random.Random(3); [t.tube(curve([(x, -22.6 + y * .3, 1.2 + y), (x * 1.04 + g.uniform(-.2, .2), -26, 1.1 + y * .8), (x * 1.08 + g.uniform(-.5, .5), -29.6 + abs(x) * .5 + g.uniform(-.5, .5) - (0 if x < 1 else 1.4), .4 + y * .4)], 4), .16, dk(), 4, ends=False) for x in np.linspace(-4, 4, 26) for y in (0, .8, 1.6)]; t.held = ("bar", (0, 14, 2))
 M["brush-of-the-sweeper"] = sweeper
-M["last-raindrop"] = lambda t: (setattr(t, "glass", "#e4f0f6"), box(t, (0, 0, 1), (7, 7, 11), gr(), .3, "glass"), t.turned(curve([[.05, 9], [.75, 8.2], [1.1, 7.2], [.7, 6.0], [.2, 4.4], [.05, 3.6]], 5), plain("#a8d4ec", .02, 0., "#eaf8ff"), 26), box(t, (0, 0, 0), (8, 8, 1), gr(), .2), box(t, (0, -4.05, .3), (3.4, .1, .4), lt(), .02), setattr(t, "held", ("palm",)))
+M["last-raindrop"] = lambda t: (setattr(t, "glass", "#e4f0f6"), box(t, (0, 0, 1), (7, 7, 11), gr(), .3, "glass"), t.turned(curve([[.05, 3.4], [.75, 3.7], [1.15, 4.7], [.8, 6.0], [.25, 7.6], [.05, 8.8]], 5), plain("#a8d4ec", .02, 0., "#eaf8ff"), 26), box(t, (0, 0, 0), (8, 8, 1), gr(), .2), box(t, (0, -4.05, .3), (3.4, .1, .4), lt(), .02), setattr(t, "held", ("palm",)))
 M["bolt-9-000-000"] = lambda t: (t.turned([[.05, 0], [1.6, 0], [1.75, .2], [1.75, 1.3], [1.6, 1.5], [.05, 1.5]], lt(), 6, smooth=20), t.turned([[.85, 1.5], [.9, 1.6], [.9, 3], *[[.92 - (.16 if k % 2 else 0), 3 + k * .16] for k in range(34)], [.7, 8.6], [.05, 8.7]], lt(), 28, smooth=50), None, setattr(t, "held", ("palm",)))
 
 
@@ -34,7 +35,7 @@ def abacus(t):
 M["counting-frame"] = abacus
 M["plate-of-errors"] = lambda t: (t.plate([(-15, -20), (15, -20), (15, 20), (-15, 20)], 1.6, gr(), [flat(.8, 14, x, y) for x in (-13, 13) for y in (-18, 18)], .15), [[t.tube([(-11 + i * 1.7, 12 - k * 6, .85), (-10 + i * 1.7 + (.3 if (i * k) % 3 else -.4), 12 - k * 6 + (.9 if i % 2 else -.9), .85)], .22, dk(), 5) for i in range(13 - (k * 5) % 4)] for k in range(4)], box(t, (0, -12.4, .78), (22, .2, .1), lt(), .02), setattr(t, "held", ("page",)))
 M["wrong-ruler"] = lambda t: (t.plate([(-16, -1.7), (16.1, -1.7), (16.1, 1.7), (-16, 1.7)], .34, lt(), [flat(.45, 14, 15, 0)], .05), [box(t, (-15.4 + k * .5, 1.7 - (1.2 if k % 10 == 0 else .8 if k % 5 == 0 else .5) / 2, .17), (.07, 1.2 if k % 10 == 0 else .8 if k % 5 == 0 else .5, .03), blk(), .01) for k in range(60)], setattr(t, "held", ("palm",)))
-M["perfect-cube"] = lambda t: (box(t, (0, 0, 1.2), (9, 9, 9), metal("#8f9498", "#a8adb0", "#e8ecee", "#2a2c2e", "#6a6862", .02, .2, .0, .8), .06), t.turned([[.05, 0], [7, 0], [7.4, .4], [7, 1.2], [.05, 1.2]], blk(), 48), box(t, (0, -6.9, .4), (4, .3, .7), brass(.1), .04), setattr(t, "held", ("palm",)))
+M["perfect-cube"] = lambda t: (box(t, (0, 0, 1.2), (9, 9, 9), paint("#9aa0a4", "#a6acb0", "#c8ccce", .25, .05), .06), t.turned([[.05, 0], [7, 0], [7.4, .4], [7, 1.2], [.05, 1.2]], blk(), 48), box(t, (0, -6.9, .4), (4, .3, .7), brass(.1), .04), setattr(t, "held", ("palm",)))
 
 
 def clock(t):
@@ -43,7 +44,7 @@ def clock(t):
 M["clock-that-asked"] = clock
 
 
-def bird_drawing(t): sheet_map(t, 22, 16, metal("#b4b8ba", "#d0d3d4", "#f4f5f5", "#4a4c4e", "#8a8a84", .05, .28, .05), [(blk(), .10, P, C) for P, C in (([(-.3 + .26 * math.cos(a), .02 + .3 * math.sin(a)) for a in np.linspace(0, TAU, 40)], True), ([(.12 + .11 * math.cos(a), .34 + .16 * math.sin(a)) for a in np.linspace(.3, 5.9, 28)], False), ([(.23, .36), (.36, .30), (.23, .24)], False), ([(-.55, 0), (-.86, .12), (-.84, -.1), (-.54, -.12)], False), ([(-.42, .1), (-.24, -.12), (-.06, .08)], False), ([(-.36, -.27), (-.36, -.52)], False), ([(-.22, -.27), (-.21, -.52)], False), ([(-.9, -.54), (.9, -.52)], False), ([(.13, .40), (.15, .40)], False))], .3, 4)
+def bird_drawing(t): sheet_map(t, 22, 16, pl(), [(blk(), .10, P, C) for P, C in (([(-.3 + .26 * math.cos(a), .02 + .3 * math.sin(a)) for a in np.linspace(0, TAU, 40)], True), ([(.12 + .11 * math.cos(a), .34 + .16 * math.sin(a)) for a in np.linspace(.3, 5.9, 28)], False), ([(.23, .36), (.36, .30), (.23, .24)], False), ([(-.55, 0), (-.86, .12), (-.84, -.1), (-.54, -.12)], False), ([(-.42, .1), (-.24, -.12), (-.06, .08)], False), ([(-.36, -.27), (-.36, -.52)], False), ([(-.22, -.27), (-.21, -.52)], False), ([(-.9, -.54), (.9, -.52)], False), ([(.13, .40), (.15, .40)], False))], .3, 4)
 M["drawing-of-a-bird"] = bird_drawing
 
 
@@ -94,7 +95,7 @@ M["far-ear-dish"] = dish
 M["small-reactor"] = lambda t: (setattr(t, "glow", dict(color="#ffffff", edge="#bfe4ff", bright=4.0)), t.ball((0, 0, 15), 11, gr(), many=56), [ring(t, 11.1, .7, dk(), (0, 0, 15), n, 72, 9) for n in ((0, 0, 1), (1, 0, 0), (0, 1, 0))], at(t, (6.3, -6.3, 21.4), lambda: (t.turned([[.05, -.6], [1.9, -.6], [1.9, .6], [1.4, .9], [.5, .9], [.4, .4]], dk(), 26, smooth=30), t.ball((0, 0, .5), .42, gr(), "glow", 10)), (.6, -.6, .55)), t.turned([[.05, 0], [9, 0], [9.6, .8], [8, 2.6], [6.6, 5.6]], dk(), 44, smooth=35), rivets(t, [(11.3 * math.cos(a) * math.cos(b), 11.3 * math.sin(a) * math.cos(b), 15 + 11.3 * math.sin(b)) for a in np.arange(8) / 8 * TAU + .39 for b in (-.7, .7)], .6, lt()))
 M["first-word"] = lambda t: (t.turned([[.05, 0], [2.6, 0], [2.7, .3], [2.4, .8], [2.4, 10], [2.7, 10.5], [2.6, 10.8], [.05, 10.8]], dk(), 40, smooth=35), [ring(t, 2.44, .05, lt() if k % 3 else copper(.1), (0, 0, 1.2 + k * .34), many=40, sides=5) for k in range(26)], t.turned([[.05, 10.8], [.5, 10.8], [.5, 11.8], [.05, 11.8]], lt(), 14), setattr(t, "held", ("palm",)))
 # Trade
-M["steel-plates"] = lambda t: (slabs(t, 70, 46, 1.4, gr(), 14, dk(), 1, gap=.6, rot=.0), [t.tube(curve([(x, -23.6, 1), (x, -23.6, 21), (x, 0, 21.8), (x, 23.6, 21), (x, 23.6, 1)], 5), .7, lt(), 5, flat=.2) for x in (-20, 20)])
+M["steel-plates"] = lambda t: (slabs(t, 70, 46, 1.4, paint("#666e74", "#788086", "#c4cace", .3, .6), 14, dk(), 1, gap=.6, rot=.0), [t.tube(curve([(x, -23.6, 1), (x, -23.6, 21), (x, 0, 21.8), (x, 23.6, 21), (x, 23.6, 1)], 5), .7, lt(), 5, flat=.2) for x in (-20, 20)])
 
 
 def bearings(t):
@@ -115,14 +116,16 @@ M["counting-machines"] = counter
 M["spare-parts-mixed"] = lambda t: crate_of(t, 58, 42, 20, pt(), lt(), lambda k, p, g: at(t, p, lambda: [lambda: (t.turned([[1.4, 0], [3.4, 0], [3.4, 1.6], [1.4, 1.6], [1.4, 0]], lt(), 24, smooth=30)), lambda: rod(t, (-5, 0, 0), (5, 0, 0), 1.1, gr()), lambda: (box(t, (0, 0, 0), (7, 5, 1), dk(), .1)), lambda: t.turned([[.05, 0], [2.4, 0], [2.4, 3], [1.2, 4], [1.2, 6], [.05, 6]], copper(.2), 20, smooth=30), lambda: t.plate([((3.4 + .7 * (j % 2)) * math.cos(TAU * j / 24), (3.4 + .7 * (j % 2)) * math.sin(TAU * j / 24)) for j in range(24)], 1.2, gr(), [flat(1, 14)], .1), lambda: t.ball((0, 0, 1), 2, dk(), many=16)][k % 6](), (g.gauss(0, 1), g.gauss(0, 1), .8), g.uniform(0, 6)), 4, None, .55, 46, 10)
 
 
-def silence(t): n = 9; [at(t, (0, y, 0), lambda: (box(t, (0, 0, 0), (52, 2, 44), pt(), .2), [t.sheet([[(x + dx * 2.9, -1.0 - h, z + dz * 2.9) for dx, dz in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for h, k_ in ((0, 1),)] + [[(x, -4.2, z)] * 4], gsh(), round_v=True, smooth=15) for x in np.arange(-21, 22, 6) for z in np.arange(4, 42, 6)] if y < -5 else None)) for y in (-8, -2, 4, 10)]
+def silence(t):
+    [box(t, (0, y, 0), (52, 2, 44), pt(), .2) for y in (-8, -2, 4, 10)]
+    [t.sheet([[(x - 2.9, -9, z - 2.9), (x + 2.9, -9, z - 2.9), (x + 2.9, -9, z + 2.9), (x - 2.9, -9, z + 2.9)], [(x + a, -12.2, z + b) for a, b in ((-.1, -.1), (.1, -.1), (.1, .1), (-.1, .1))]], gsh(), round_v=True, smooth=15, flip=True) for x in np.arange(-21, 22, 6) for z in np.arange(4, 42, 6)]
 M["silence-panels"] = silence
-M["steel-wool"] = lambda t: ((lambda g: [at(t, p, lambda: [t.tube(curve([tuple(np.array([g.gauss(0, 1), g.gauss(0, 1), g.gauss(0, .8)]) * r * .55) for _ in range(6)], 5, True), .10 + .02 * r / 7, gr(), 4, closed=True) for _ in range(34)] + [lump(t, (0, 0, 0), r * .82, 3, _woolly(), (1.1, 1, .85), .2, 22)]) for p, r in (((-11, 0, 8), 9), ((9, 4, 8), 9), ((1, -12, 7), 8), ((0, 1, 20), 8))])(random.Random(2)))
+M["steel-wool"] = lambda t: ((lambda g: [at(t, p, lambda: [t.tube(curve([tuple(np.array([g.gauss(0, 1), g.gauss(0, 1), g.gauss(0, .8)]) * r * .55) for _ in range(6)], 5, True), .10 + .02 * r / 7, gr(), 4, closed=True) for _ in range(16)] + [lump(t, (0, 0, 0), r * .82, 3, _woolly(), (1.1, 1, .85), .2, 22)]) for p, r in (((-11, 0, 8), 9), ((9, 4, 8), 9), ((1, -12, 7), 8), ((0, 1, 20), 8))])(random.Random(2)))
 def _woolly(): s = Stuff("steelwool"); n = s.noise(6, 8, .8, bent=2.); c = s.mix(s.step(n, .35, .65), "#2a2c2e", "#a0a5a8"); return s.done(c, .5, .8, n, .4)
 M["seed-crystals"] = lambda t: (setattr(t, "glass", "#e4f4fa"), case(t, 44, 24, 6, pt(), lt(), gsh(), lambda z: [at(t, (0, -7.6 + k * 3.1, z + .4), lambda k=k: (t.tube([(-17, 0, 1), (17, 0, 1)], 1.2, lt(), 6, "glass", smooth=15), [t.tube([(q * 17, 0, 1), (q * 18.4, 0, 1)], 1.3, lt(), 12) for q in (-1, 1)])) for k in range(6)]))
 M["work-gloves"] = lambda t: [at(t, (x, y, z), lambda: gloves(t, gcl(), None, dk())) for x, y, z in ((0, 0, 0),)] and None
 M["maps-exact"] = lambda t: (box(t, (0, 0, 0), (46, 34, 1.4), pt(), .2), [at(t, (0, 0, 1.4 + k * .5), lambda: box(t, (0, 0, 0), (43, 31, .4), paper("#dfe2e2", "#c8cccc"), .03), (0, 0, 1), (k - 5) * .006) for k in range(10)], [t.tube([(x * 20, y * 14 , 6.5) for x, y in land(u, v, r, s, 70)], .10, dk(), 4, closed=True) for u, v, r, s in ((-.3, .1, .5, 2), (-.3, .1, .38, 2), (-.3, .1, .26, 2), (.5, -.3, .3, 5), (.5, -.3, .2, 5))], [rod(t, (x, -15, 6.45), (x, 15, 6.45), .04, gr(), 4) for x in np.arange(-20, 21, 5)], [rod(t, (-21, y, 6.45), (21, y, 6.45), .04, gr(), 4) for y in np.arange(-15, 16, 5)])
-M["alloy-ingots"] = lambda t: bars(t, 54, 40, 6, metal("#8a949c", "#aab4bc", "#f0f6fa", "#22282c", "#5a6064", .05, .16, .04), 4, 3)
+M["alloy-ingots"] = lambda t: bars(t, 54, 40, 6, paint("#6c7884", "#82909c", "#dfe6ea", .24, .4), 4, 3)
 
 
 def doorman(t, x, y, a):
@@ -137,7 +140,7 @@ M["wall-lamp-grey"] = lambda t: (setattr(t, "glow", WHITE), box(t, (0, 0, 0), (2
 M["air-block"] = lambda t: (box(t, (0, 0, 1), (9, 6, 6), gr(), .6), [box(t, (q * 4.4, 0, 2.2), (.5, 4, .3 + .0), dk(), .05) for q in (-1, 1)], [box(t, (-3 + k * 1.2, 0, 6.9), (.5, 4.2, .3), dk(), .05) for k in range(6)], t.tube(curve([(0, -3, 3.6), (0, -5, 3.8), (0, -6.6, 4.2)], 4), np.linspace(1.6, 1.2, 9), rub(), 16, flat=.6), t.tube(curve([(-4.5, 1, 4), (-7, 5, 4), (0, 10, 3), (7, 5, 4), (4.5, 1, 4)], 8), .8, rub(), 6, flat=.2), setattr(t, "held", ("palm",)))
 M["climb-plates"] = lambda t: [at(t, (q * 7.6, 0, 0), lambda: (box(t, (0, 0, 0), (12, 15, 1.2), gr(), .3), [at(t, (x, y, 0), lambda: t.turned([[.05, 0], [2.0, 0], [2.2, -.9], [1.8, -.5], [.05, -.3]], rub(), 22)) for x in (-3, 3) for y in (-4.4, 0, 4.4)], t.tube(curve([(0, -6, 1), (0, -5.4, 4), (0, 0, 4.8), (0, 5.4, 4), (0, 6, 1)], 6), .9, rub(), 12))) for q in (-1, 1)] and None
 M["wall-reader"] = lambda t: (device(t, 14, 20, 2.6, pt(), lt(), (("screen", 0, .28, 5.4, lt()), ("knob", -.5, -.6, 1.3, dk()), ("knob", .5, -.6, 1.3, dk())), WHITE), setattr(t, "held", ("palm",)))
-M["yard-plan"] = lambda t: sheet_map(t, 22, 22, metal("#a4a9ac", "#c2c6c8", "#eef0f0", "#3a3c3e", "#6a6862", .05, .3, .05), [(blk(), .06, [(x - .025, y - .025), (x + .025, y - .025), (x + .025, y + .025), (x - .025, y + .025)], True) for x in np.linspace(-.8, .8, 11) for y in np.linspace(-.8, .55, 9)] + [(blk(), .08, [(-.9, .7), (.9, .7), (.9, -.9), (-.9, -.9)], True)], .1, 2)
+M["yard-plan"] = lambda t: sheet_map(t, 22, 22, pl(), [(blk(), .06, [(x - .025, y - .025), (x + .025, y - .025), (x + .025, y + .025), (x - .025, y + .025)], True) for x in np.linspace(-.8, .8, 11) for y in np.linspace(-.8, .55, 9)] + [(blk(), .08, [(-.9, .7), (.9, .7), (.9, -.9), (-.9, -.9)], True)], .1, 2)
 M["patient-key"] = lambda t: (device(t, 9, 13, 3.4, dk(), lt(), (("screen", 0, .5, 3, lt()), ("knob", 0, -.45, 1.7, lt())), WHITE), t.tube(curve([(0, -6.5, 1.8), (0, -8.6, 1.8), (1.4, -11, 1.0), (4, -12.4, .4), (7, -11.4, .3)], 8), .2, copper(.1), 6), setattr(t, "held", ("palm",)))
 M["skin-printer"] = lambda t: (setattr(t, "glow", dict(color="#f4fff8", edge="#7ae0b0", bright=1.8)), box(t, (0, 0, .4), (12, 9, 2), wh(), .7), box(t, (0, 0, 2.2), (8, 5, .7), gr(), .2), [box(t, (-2.4 + k * 1.6, 0, 2.85), (.5, 3.4, .15), lt(), .03, "glow") for k in range(4)], [t.sheet([[(q * (6 + u * 7), y, 1.4 - .9 * u + .3 * math.sin(u * 5)) for y in (-2.4, 0, 2.4)] for u in np.linspace(0, 1, 9)], gcl(), smooth=80) for q in (-1, 1)], setattr(t, "held", ("palm",)))
 M["ration-cubes"] = lambda t: (case(t, 15, 9, 3.4, pt(), lt(), None, lambda z: [box(t, (-5.4 + (k % 7) * 1.8, -1.6 + (k // 7) * 2.6, z), (1.5, 1.5, 1.5), grains("#a8a498", "#c4c0b4", 6, .8), .15) for k in range(14)]), setattr(t, "held", ("palm",)))
