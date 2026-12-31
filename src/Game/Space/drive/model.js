@@ -20,7 +20,7 @@ const rolling = (m, wheels, key) => {
 };
 
 // --- Whoever drives. The suit on its own bones, bent once into the seat: the trunk leans back, legs and arms reach their places over knee and elbow.
-const SEAT = -0.325, HIP = [SEAT, 0.945, -0.13], LEAN = -0.13, HANDS = [0.158, 1.105, 0.205], FEET = [0.115, 0.655, 0.40];
+const SEAT = -0.325, HIP = [SEAT, 0.90, -0.13], LEAN = -0.13, HANDS = [0.158, 1.105, 0.205], FEET = [0.115, 0.655, 0.40];
 const seated = ({ shape, joints, bones, parts }, without) => {
   const V = (a) => new Vector3(...a), at = (name) => V(joints[name]), lean = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), LEAN), root = at("root"), hip = V(HIP), trunk = (p) => p.clone().sub(root).applyQuaternion(lean).add(hip), still = { turn: lean, from: root, to: hip }, moves = {};
   // Two bones and where their end shall be: gives how each of them turns, the joint between them on the side of `towards`.

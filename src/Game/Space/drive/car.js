@@ -31,13 +31,13 @@ export const createCar = ({ x, z, yaw = 0, floor, gravity }) => {
   turned(); put({ x, z, yaw });
 
   // (What all four do is added up first and then given to it at once: else it would drift to the side of the first.)
-  const todo = [], later = (r, p) => todo.push([r, p]);
+  let hard = false; const todo = [], later = (r, p) => todo.push([r, p]);
   const wheel = (one, n, drive, brake) => {
     const [a, b] = WHEELS[n], up = axes[1], r = out([a, HUB - DROOP - MIDDLE, b]), hx = car.x + r[0], hy = car.y + r[1], hz = car.z + r[2], ahead = axes[2]; let high = -1e9;
     for (const [d, less] of ROUND) { const h = floor.top(hx + ahead[0] * d, hz + ahead[2] * d, hy + DROOP + 0.06) - less; if (h > high) high = h; }
     const into = (high + HUB - hy) / Math.max(0.35, up[1]), was = one.lift; one.down = into > 0 && up[1] > 0.2; one.lift = clamp(into, 0, DROOP + RISE + 0.03) - DROOP; one.steer = n < 2 ? car.steer : 0; if (!one.down) { one.slip = 0; one.spin += (car.speed / HUB) * STEP; return 0; }
     // What it stands on, and how that leans.
-    const E = 0.3, gx = (floor.ground(hx + E, hz) - floor.ground(hx - E, hz)) / (2 * E), gz = (floor.ground(hx, hz + E) - floor.ground(hx, hz - E)) / (2 * E), l = Math.hypot(gx, 1, gz), N = [-gx / l, 1 / l, -gz / l], at = [r[0], high - car.y, r[2]], v = goes(at), rate = clamp((one.lift - was) / STEP, -4, 6), over = Math.max(0, into - DROOP - RISE);
+    const E = 0.3, gx = (floor.ground(hx + E, hz) - floor.ground(hx - E, hz)) / (2 * E), gz = (floor.ground(hx, hz + E) - floor.ground(hx, hz - E)) / (2 * E), l = Math.hypot(gx, 1, gz), N = [-gx / l, 1 / l, -gz / l], at = [r[0], high - car.y, r[2]], v = goes(at), rate = clamp((one.lift - was) / STEP, -4, 6), over = Math.max(0, into - DROOP - RISE); if (over > 0) hard = true;
     const holdsUp = Math.max(0, stiff * into + (rate > 0 ? IN : OUT) * swallow * rate + END * over - (over > 0 ? 9 * Math.min(0, dot(v, N)) : 0)) * STEP; later(at, [N[0] * holdsUp, N[1] * holdsUp, N[2] * holdsUp]);
     // Ahead and sideways: as much as it holds, no more.
     const s = Math.sin(one.steer), c = Math.cos(one.steer), F0 = out([s, 0, c]), k = dot(F0, N), F = unit([F0[0] - N[0] * k, F0[1] - N[1] * k, F0[2] - N[2] * k]), S = cross(N, F), along = dot(v, F), side = dot(v, S), can = grip * holdsUp; let go = drive * STEP * 0.25, hold = -side * 0.24;
@@ -59,7 +59,7 @@ export const createCar = ({ x, z, yaw = 0, floor, gravity }) => {
     const can = Math.min(STEER, Math.atan((2 * AXLE * grip * gravity * 0.92) / Math.max(1, v * v)) + 0.012); car.steer += clamp(way * can - car.steer, -STEP * 2.6, STEP * 2.6) * (way ? 1 : 1.4);
     // (Against the way it goes the pedal brakes first; with none held it rolls out, and on a slope it stands.)
     const against = ask && v * ask < -0.6, stands = !ask && fast < 0.8, brake = held.jump || against || stands ? BRAKE : 0, top = ask < 0 ? Math.min(6, most * 0.5) : most, drive = brake ? 0 : ask ? ask * (4.5 + 0.35 * gravity) * clamp((top - v * ask) / (top * 0.35), -0.3, 1) : -clamp(v * 0.35, -1.1, 1.1);
-    car.v[1] -= gravity * STEP; let down = 0; car.wheels.forEach((one, n) => { down += wheel(one, n, drive, brake); }); for (const [r, p] of todo) push(r, p); todo.length = 0; car.down = down;
+    car.v[1] -= gravity * STEP; let down = 0; car.wheels.forEach((one, n) => { down += wheel(one, n, drive, brake); }); const rose = car.v[1]; for (const [r, p] of todo) push(r, p); todo.length = 0; if (hard) car.v[1] = Math.min(car.v[1], Math.max(rose, KICK)); hard = false; car.down = down;
     car.knock *= 0.97; SOLID.forEach((spot, n) => bump(spot, n > 5 && n < 14));
     // In the air it is kept level by a wheel that spins inside it; on the ground that only takes the worst out of its swaying.
     const right = cross(up, [0, 1, 0]), hold = down ? 0.8 : 4.5, calm = Math.exp(-STEP * (down ? 0.5 : 1.8)); for (let k = 0; k < 3; k += 1) car.w[k] = (car.w[k] + right[k] * hold * STEP) * calm;
