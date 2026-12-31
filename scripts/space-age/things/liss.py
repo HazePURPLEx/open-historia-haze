@@ -77,39 +77,11 @@ def eighth_cup():
 
 # --- The diver's lamp --------------------------------------------------------------------------------------------------------------------------------------------
 def divers_lamp():
-    """23 cm high with its ring. Water keeps out what is thick: a base, thick glass in a cage, a cap that vents, a ring to carry it by."""
-    t = Thing("divers-lamp"); t.glow = dict(color="#fff3d8", edge="#ffb562", bright=3.2); t.held = ("bar", (0, -1.09, 22.84)); b, dark, black, grip, steel = brass(.55), brass(.9, "#6f5328", "#8b6a35"), rubber(), leather("#3c4a47", "#20302f"), silver(); 
-    ribs = lambda many, much, a0, a1: (lambda r, z, a, n: (r * (1 + (much * (1 if math.cos(many * a) > .2 else 0) if a0 < z < a1 else 0)), z))
-    t.turned([[.02, 0], [3.6, 0], [3.9, .10], [4.02, .3], [4.02, .75], [3.92, .92], [3.72, 1.0]], black, 64)
-    t.turned(curve([[3.7, .95], [3.85, 1.15], [3.85, 1.35]], 3), b, 64); t.turned([[3.85, 1.35], [3.98, 1.45], [3.98, 2.75], [3.85, 2.85]], dark, 180, bend=ribs(30, .022, 1.5, 2.7), smooth=30); t.turned(curve([[3.85, 2.85], [3.78, 3.0], [3.5, 3.15], [3.42, 3.6], [3.55, 3.85], [4.05, 3.95], [4.18, 4.12], [4.18, 4.42], [4.05, 4.58], [3.3, 4.62], [2.6, 4.62], [.05, 4.62]], 4), b, 72)
-    # The glass, thick and domed, and what burns in it: a pearl in three claws over a small coil.
-    t.turned(curve([[3.02, 4.6], [3.06, 5.2], [3.06, 9.6], [2.95, 11.0], [2.55, 12.3], [1.9, 13.1]], 6), b, 64, "glass", smooth=80)
-    t.turned([[.05, 4.62], [1.15, 4.62], [1.2, 4.75], [1.2, 5.1], [.95, 5.25], [.55, 5.3], [.5, 5.6], [.72, 5.75], [.72, 5.95], [.3, 6.1], [.05, 6.1]], steel, 40)
-    for k in range(3): a = TAU * k / 3; t.tube(curve([[.5 * math.cos(a), .5 * math.sin(a), 5.9], [1.28 * math.cos(a), 1.28 * math.sin(a), 6.5], [1.52 * math.cos(a), 1.52 * math.sin(a), 7.7], [1.25 * math.cos(a), 1.25 * math.sin(a), 8.75], [1.0 * math.cos(a), 1.0 * math.sin(a), 9.05]], 5), .11, steel, 8)
-    t.ball((0, 0, 7.6), 1.38, b, "glow", 32)
-    # The cage: six bars, bent in over the dome, two hoops, and a nut at each foot.
-    cage = curve([[3.72, 4.5], [3.72, 5.4], [3.74, 8.0], [3.72, 10.2], [3.5, 11.6], [2.9, 12.9], [2.25, 13.55]], 5)
-    for k in range(6):
-        a = TAU * (k + .5) / 6; c, s = math.cos(a), math.sin(a); t.tube([(r * c, r * s, z) for r, z in cage], .2, b, 12)
-        with t.moved(shift(3.72 * c, 3.72 * s, 4.56) @ turn("Z", a)): t.turned([[.42, 0], [.42, .28], [.36, .36], [.2, .4]], dark, 6, smooth=20)
-    for z, r in ((7.0, 3.75), (10.0, 3.74)): t.tube([(r * math.cos(a), r * math.sin(a), z) for a in np.arange(96) / 96 * TAU], .19, b, 12, closed=True)
-    for z, r in ((7.0, 3.75), (10.0, 3.74)):
-        for k in range(6): a = TAU * (k + .5) / 6; t.ball((r * math.cos(a), r * math.sin(a), z), .31, dark, many=14)
-    # The cap, with its vents, and the bolt the ring turns on.
-    t.turned(curve([[1.6, 12.9], [2.55, 13.0], [2.75, 13.2], [2.75, 13.75], [2.55, 13.98], [2.1, 14.1], [1.95, 14.4], [1.95, 15.2]], 4), b, 72); t.turned([[1.95, 15.2], [2.12, 15.28], [2.12, 15.62], [1.95, 15.72]], dark, 120, bend=ribs(20, .035, 15.3, 15.6), smooth=30); t.turned(curve([[1.95, 15.72], [1.8, 16.0], [1.2, 16.35], [.55, 16.5], [.5, 16.9], [.05, 16.95]], 4), b, 56)
-    for k in range(10):
-        a = TAU * k / 10
-        with t.moved(turn("Z", a) @ shift(1.93, 0, 14.82) @ turn("Y", math.pi / 2)): t.turned([[.24, -.05], [.24, .07], [.17, .09], [.13, -.02], [.01, -.03]], dark, 14)
-    with t.moved(shift(0, 0, 17.1)): t.tube([(.62 * math.cos(a), 0, .62 * math.sin(a)) for a in np.arange(24) / 24 * TAU], .2, b, 12, closed=True)
-    # The ring he holds: brass with eel skin sewn round its upper part, leaning a little to one side as it falls.
-    with t.moved(shift(0, 0, 17.45) @ turn("X", .20) @ shift(0, 0, 2.75)):
-        t.tube([(2.75 * math.cos(a), 0, 2.75 * math.sin(a)) for a in np.arange(80) / 80 * TAU], .21, b, 12, closed=True); hold = [(2.75 * math.cos(a), 0, 2.75 * math.sin(a)) for a in np.linspace(.42, math.pi - .42, 60)]; t.tube(hold, .36 + .025 * np.sin(np.linspace(0, 60, 60)), grip, 16)
-        for a in (.40, math.pi - .40): t.tube([(2.75 * math.cos(b_), 0, 2.75 * math.sin(b_)) for b_ in np.linspace(a - .05, a + .05, 5)], .42, steel, 14)
-    # The tap at its side.
-    with t.moved(turn("Z", .35) @ shift(3.4, 0, 3.4) @ turn("Y", math.pi / 2)):
-        t.turned([[.42, 0], [.42, .9], [.55, 1.0], [.55, 1.2], [.22, 1.28], [.22, 1.6]], dark, 24, smooth=30); t.turned([[.05, 1.55], [.9, 1.58], [1.0, 1.68], [1.0, 1.98], [.9, 2.08], [.4, 2.1], [.3, 2.02], [.05, 2.02]], b, 96, bend=lambda r, z, a, n: (r * (1 + (.07 * math.cos(12 * a) if r > .85 else 0)), z), smooth=40)
-    for k, (a, z) in enumerate(((3.6, 4.62), (5.2, 4.62), (1.9, 4.62))): t.ball((3.2 * math.cos(a), 3.2 * math.sin(a), z), .16, steel, many=12, squash=(1, 1, .6))
-    return t
+    """A white foot, a drop of thick glass, and a pearl that burns in it. Water keeps out what is thick."""
+    t = Thing("divers-lamp"); t.glow = way.glow; t.glass = way.glass; t.held = ("bar", (0, 0, 22.4)); t.turned(curve([[.05, 0], [3.4, 0], [4.6, .8], [4.9, 2.4], [4.0, 4.0], [2.6, 4.6], [.05, 4.7]], 6), foam(), 54); ring(t, 4.92, .20, tide_gold(), (0, 0, 2.2), many=54, sides=8); t.tube([(4.62 * math.cos(a), 4.62 * math.sin(a), 3.2) for a in np.arange(60) / 60 * TAU], .14, plain("#9ff4ee", .15), 6, "glow", closed=True)
+    t.turned(curve([[2.9, 4.4], [4.7, 7.2], [4.9, 10.4], [3.7, 14.0], [2.0, 16.2]], 7), plain("#eee", .03), 54, "glass"); t.ball((0, 0, 9.6), 1.9, plain("#c8fffa", .15), "glow", 32); [t.tube(curve([(.5 * math.cos(a), .5 * math.sin(a), 4.6), (2.2 * math.cos(a), 2.2 * math.sin(a), 6.4), (1.9 * math.cos(a), 1.9 * math.sin(a), 8.6)], 6), np.linspace(.26, .10, 13), tide_gold(), 7) for a in np.arange(3) / 3 * TAU]
+    [t.tube(curve([(4.4 * math.cos(a), 4.4 * math.sin(a), 3.6), (5.5 * math.cos(a + .25), 5.5 * math.sin(a + .25), 8.6), (4.5 * math.cos(a + .5), 4.5 * math.sin(a + .5), 13.4), (1.8 * math.cos(a + .7), 1.8 * math.sin(a + .7), 17)], 8), np.linspace(.42, .22, 25), foam(), 9) for a in np.arange(5) / 5 * TAU]; t.turned(curve([[2.2, 16], [2.8, 16.8], [2.2, 18.2], [.9, 19.2], [.05, 19.4]], 5), foam(), 40); ring(t, 2.7, .18, tide_gold(), (0, 0, 16.7), many=44, sides=7)
+    t.tube(curve([(-2.0, 0, 17.8), (-4.2, 0, 20.0), (-2.6, 0, 22.2), (0, 0, 22.6), (2.6, 0, 22.2), (4.2, 0, 20.0), (2.0, 0, 17.8)], 7), .42, tide_gold(), 10); return t
 
 
 # --- Captain's keys ----------------------------------------------------------------------------------------------------------------------------------------------
@@ -130,7 +102,7 @@ teal = lambda: glaze("#0f4a52", "#1d6f74", "#d9b765")
 
 
 def bowl_of_votes():
-    t = Thing("bowl-of-votes"); g = glaze("#12305c", "#1e4c86", "#c9b98a", .7); t.turned(curve([[3.2, 0], [4.2, 0], [4.1, 1.0], [6.2, 1.7], [10.2, 4.4], [12.2, 8.2], [12.6, 9.4], [12.2, 9.5], [11.2, 8.0], [9.2, 5.0], [5.6, 2.6], [.05, 2.1]], 6), g, 96); t.turned([[.05, .5], [3.2, .4], [3.2, 0]], g, 48)
+    t = Thing("bowl-of-votes"); g = earth.glaze("#12305c", "#1e4c86", "#c9b98a", .7); t.turned(curve([[3.2, 0], [4.2, 0], [4.1, 1.0], [6.2, 1.7], [10.2, 4.4], [12.2, 8.2], [12.6, 9.4], [12.2, 9.5], [11.2, 8.0], [9.2, 5.0], [5.6, 2.6], [.05, 2.1]], 6), g, 96); t.turned([[.05, .5], [3.2, .4], [3.2, 0]], g, 48)
     w, k = nacre(), stone("#17171b", "#34363d"); ring(t, 12.4, .16, old_gold(), (0, 0, 9.45), many=72, sides=8)
     for n, (x, y, r) in enumerate(((-2.4, 1.2, 1.25), (.3, 2.6, 1.15), (2.7, 1.0, 1.3), (-1.2, -1.5, 1.2), (1.6, -1.8, 1.1), (4.6, -1.0, 1.15), (-3.9, -1.0, 1.05), (.6, .1, 1.3))): lump(t, (x, y, 2.9 + .06 * (x * x + y * y) + (1.3 if n == 7 else 0)), r, n + 3, k if n == 7 else w, (1, .9, .62), .10, 20)
     return t
@@ -235,10 +207,10 @@ def bottle_letter():
 
 
 def floor_tile():
-    t = Thing("floor-tile"); c = rock("#a89880", "#c6b99f", "#7a6b55"); g = glaze("#114a66", "#1f7490", None, .8); o = [(-7, -7), (6.8, -7), (7, 3.6), (5.4, 5.2), (3.2, 5.6), (1.8, 7), (-7, 7)]
+    t = Thing("floor-tile"); c = rock("#a89880", "#c6b99f", "#7a6b55"); g = earth.glaze("#114a66", "#1f7490", None, .8); o = [(-7, -7), (6.8, -7), (7, 3.6), (5.4, 5.2), (3.2, 5.6), (1.8, 7), (-7, 7)]
     with t.moved(shift(0, 0, .8)): t.plate(o, 1.6, c, bevel=.18)
     with t.moved(shift(0, 0, 1.66)): t.plate([(x * .975, y * .975) for x, y in o], .22, g, bevel=.08)
-    w = glaze("#e9e2cf", "#d8cdb2", None, .7)
+    w = earth.glaze("#e9e2cf", "#d8cdb2", None, .7)
     for k, r in enumerate((2.6, 4.4, 6.2, 8.0)):
         pts = [(-7 + r * math.cos(a), -5 + r * math.sin(a)) for a in np.linspace(-.1, 2.2, 40)]; pts = [(x, y, 1.80) for x, y in pts if -6.6 < x < 6.4 and -6.5 < y < 6.5 and x + y < 9.6]; t.tube(pts, np.linspace(.36, .10, len(pts)), w, 8, flat=.35)
     t.held = ("palm",); return t
@@ -317,11 +289,8 @@ def harbour_seal():
 
 
 def old_tide_ampoule():
-    t = Thing("old-tide-ampoule"); t.glow = dict(color="#c8fff0", edge="#2aa896", bright=1.5); t.glass = "#dff5ee"; si = silver()
-    bottle(t, curve([[.5, .2], [1.0, .5], [1.15, 1.4], [1.15, 5.6], [.85, 6.7], [.38, 7.4], [.34, 8.2], [.5, 8.5], [.42, 8.9]], 4), si, .17, 36); t.turned(curve([[.02, .55], [.78, .75], [.92, 1.4], [.92, 5.0], [.02, 5.05]], 3), si, 28, "glow"); t.turned([[.02, 8.3], [.46, 8.3], [.6, 8.7], [.52, 9.5], [.3, 9.8], [.02, 9.85]], wax("#8c2f26", "#a8443a"), 24)
-    for z in (1.5, 5.4): ring(t, 1.19, .09, si, (0, 0, z), many=32, sides=7)
-    for k in range(4): a = TAU * k / 4; rod(t, (1.2 * math.cos(a), 1.2 * math.sin(a), 1.5), (1.2 * math.cos(a), 1.2 * math.sin(a), 5.4), .07, si, 6)
-    t.turned([[.02, 0], [1.0, 0], [1.15, .2], [1.05, .5], [.6, .55]], si, 32); t.held = ("palm",); return t
+    t = Thing("old-tide-ampoule"); t.glow = dict(color="#c8fff0", edge="#2aa896", bright=1.5); t.glass = "#d8f8f0"; t.turned(curve([[.05, .5], [1.4, .9], [1.9, 2.6], [1.7, 6.0], [.9, 9.4], [.5, 11.0]], 7), plain("#eee", .02), 44, "glass"); t.turned(curve([[.05, .8], [1.2, 1.2], [1.6, 2.7], [1.4, 5.8], [.05, 6.0]], 6), plain("#5fe0cc", .08), 34, "glow"); [t.tube([((1.96 * float(np.interp(u, [0, .15, .32, .62, 1], [.45, .8, 1, .9, .42]))) * math.cos(b + u * 3.4), (1.96 * float(np.interp(u, [0, .15, .32, .62, 1], [.45, .8, 1, .9, .42]))) * math.sin(b + u * 3.4), .7 + 9.4 * u) for u in np.linspace(0, 1, 30)], .11, tide_gold(), 6) for b in np.arange(3) / 3 * TAU]
+    t.turned(curve([[.8, 9.6], [1.1, 10.2], [.8, 11.4], [.05, 12.2]], 5), foam(), 28); ring(t, 1.05, .10, tide_gold(), (0, 0, 10.2), many=28, sides=6); t.turned(curve([[.05, 0], [1.2, 0], [1.3, .4], [.8, .9], [.05, 1.0]], 4), foam(), 30); t.held = ("palm",); return t
 
 
 def star_glass():
@@ -339,7 +308,7 @@ def wreckers_lamp():
     """The same light as the lighthouse, made by somebody who wanted it cheap: driftwood, a cracked globe, red cord."""
     t = Thing("wreckers-lamp"); t.glow = dict(color="#ffe9c2", edge="#ff7d2e", bright=3.0); t.glass = "#ffd9a0"; w, g = earth.wood("#5f5140", "#8f7d64"), tide_gold(); t.ball((0, 0, 11), 2.5, plain("#ffc070", .2), "glow", 28); t.turned(curve([[2.4, 5.6], [5.0, 8.2], [5.4, 11.4], [4.0, 15.4], [2.0, 17]], 6), plain("#eee", .05), 44, "glass")
     t.turned(curve([[.05, 3.2], [3.4, 3.2], [4.2, 4.4], [3.0, 5.8], [.05, 6]], 5), foam(), 40); [t.tube(curve([(3.2 * math.cos(a), 3.2 * math.sin(a), 4), (5.0 * math.cos(a), 5.0 * math.sin(a), 1.6), (5.6 * math.cos(a), 5.6 * math.sin(a), 0)], 5), np.linspace(.7, .4, 11), w, 8) for a in np.arange(3) / 3 * TAU + .5]
-    [t.sheet([[(5.9 * math.cos(b) * math.cos(c), 5.9 * math.sin(b) * math.cos(c), 11.2 + 6.2 * math.sin(c)) for b in np.linspace(a, a + .9, 9)] for c in np.linspace(-.9, .95, 12)] + [[(5.6 * math.cos(b) * math.cos(c), 5.6 * math.sin(b) * math.cos(c), 11.2 + 6.0 * math.sin(c)) for b in np.linspace(a, a + .9, 9)] for c in np.linspace(.95, -.9, 12)], foam(), smooth=70) for a in np.arange(3) / 3 * TAU + .2]
+    [t.sheet([[(5.9 * math.cos(b) * math.cos(c), 5.9 * math.sin(b) * math.cos(c), 11.2 + 6.2 * math.sin(c)) for b in np.linspace(a, a + .62, 9)] for c in np.linspace(-.9, .95, 12)] + [[(5.6 * math.cos(b) * math.cos(c), 5.6 * math.sin(b) * math.cos(c), 11.2 + 6.0 * math.sin(c)) for b in np.linspace(a, a + .62, 9)] for c in np.linspace(.95, -.9, 12)], foam(), smooth=70) for a in np.arange(3) / 3 * TAU + .2]
     t.turned(curve([[2.2, 16.4], [2.7, 17], [1.6, 18.4], [.05, 18.8]], 4), g, 34); t.tube(curve([(-2.2, 0, 17.4), (-4.4, 0, 21), (0, .6, 24), (4.6, 0, 21.4), (2.2, 0, 17.4)], 8), .36, cord(), 8); t.held = ("bar", (0, .6, 24)); return t
 
 
@@ -408,9 +377,9 @@ def kelp_flour():
     t = Thing("kelp-flour"); f = grains("#7ca06a", "#b4cc94", 14, .95); g = random.Random(3)
     for k, (x, y, o) in enumerate(((-16, 5, 0), (15, 6, 0), (0, -14, 1))):
         with t.moved(shift(x, y, 0) @ turn("Z", k * 1.3)):
-            H = 30 if not o else 20; R = lambda u: 12.5 * math.sin(math.pi * min(.98, .16 + u * (.80 if not o else .50))) ** .7; t.sheet([[(.02 * math.cos(a), .02 * math.sin(a), .2) for a in np.arange(60) / 60 * TAU]] + [[(R(u) * (1 + .05 * math.cos(12 * a + u * 3)) * math.cos(a), R(u) * (1 + .05 * math.cos(12 * a + u * 3)) * math.sin(a), H * u) for a in np.arange(60) / 60 * TAU] for u in np.linspace(0, 1, 26)], leafskin(), round_v=True, smooth=75)
+            H = 30 if not o else 20; R = lambda u: 12.5 * math.sin(math.pi * min(.98, .16 + u * (.80 if not o else .50))) ** .7; t.sheet([[(.02 * math.cos(a), .02 * math.sin(a), .2) for a in np.arange(60) / 60 * TAU]] + [[(R(u) * (1 + .05 * math.cos(12 * a + u * 3)) * math.cos(a), R(u) * (1 + .05 * math.cos(12 * a + u * 3)) * math.sin(a), H * u) for a in np.arange(60) / 60 * TAU] for u in np.linspace(0, 1, 26)], leaf("#2f5a34", "#5f9a58"), round_v=True, smooth=75)
             if o: t.sheet([[(q * 12.0 * math.cos(a), q * 12.0 * math.sin(a), H - 2.4 + 3.4 * (1 - q) + .4 * math.sin(4 * a + 9 * q)) for a in np.arange(44) / 44 * TAU] for q in np.linspace(.02, 1, 14)], f, round_v=True, flip=True); ring(t, 12.4, .6, tide_gold(), (0, 0, H), many=56, sides=8); at(t, (3, -3, H + 1.4), lambda: (scallop(t, 4.6, nacre(), (0, 0, 0), 9, .3)), (.3, -.3, 1))
-            else: ring(t, R(1) + .3, .7, tide_gold(), (0, 0, H * .99), many=40, sides=8); [t.tube(curve([(0, 0, H), (3.2 * math.cos(b), 3.2 * math.sin(b), H + 3), (5.4 * math.cos(b + .3), 5.4 * math.sin(b + .3), H + 2)], 6), np.linspace(1.0, .1, 13), leafskin(), 8, flat=.35) for b in np.arange(5) / 5 * TAU]
+            else: ring(t, R(1) + .3, .7, tide_gold(), (0, 0, H * .99), many=40, sides=8); [t.tube(curve([(0, 0, H), (3.2 * math.cos(b), 3.2 * math.sin(b), H + 3), (5.4 * math.cos(b + .3), 5.4 * math.sin(b + .3), H + 2)], 6), np.linspace(1.0, .1, 13), leaf("#2f5a34", "#5f9a58"), 8, flat=.35) for b in np.arange(5) / 5 * TAU]
     return t
 
 
@@ -430,11 +399,10 @@ def drowned_marble():
 
 
 def deep_ink():
-    t = Thing("deep-ink"); w = wood("#574430", "#7f6748"); crate(t, 48, 34, 16, w, brass(.5), 3, .4); t.glass = "#5a7f96"; i = plain("#07090f", .08); st = _reed(); c, x = wood("#8a6a44", "#b08e62", 2), wax("#1c2b4a", "#2c406a"); g = random.Random(9)
-    for k in range(2):
-        for j in range(3):
-            with t.moved(shift(-15 + j * 15, -8 + k * 16, 2) @ turn("Z", g.uniform(0, 6))): bottle(t, curve([[4.6, 0], [5.6, .6], [5.8, 2], [5.8, 11], [4.8, 13.4], [2.0, 15], [1.8, 17.4], [2.4, 17.8], [2.3, 18.6]], 3), i, .3, 32); t.turned([[.02, .4], [5.2, .6], [5.4, 2], [5.4, 10.6], [.02, 10.7]], i, 28); at(t, (0, 0, 17), lambda: cork(t, (0, 0, 0), 1.7, 3.4, c)); t.turned([[2.5, 17.2], [2.6, 18.4], [2.2, 20.6], [.02, 20.9]], x, 24)
-    _straw(t, 44, 30, 8, st, 120, 2); return t
+    """Six drops of black glass, each with a shell for a stopper."""
+    t = Thing("deep-ink"); t.glow = way.glow; way.tub(t, 48, 34, 12, .6); i = plain("#07090f", .04, 0., "#101a2c")
+    for k, (x, y) in enumerate(((-15, 6), (0, 8), (15, 6), (-9, -7), (6, -8), (18, -5))): at(t, (x, y, 6.6), lambda: (t.turned(curve([[.05, 0], [3.6, .3], [5.0, 3.4], [4.0, 7.6], [1.6, 11], [1.3, 13.4], [1.7, 14.2], [.05, 14.3]], 5), i, 36), at(t, (0, 0, 14.0), lambda: way.stopper(t, 1.7)), ring(t, 1.6, .22, tide_gold(), (0, 0, 13.2), many=28, sides=7)), (0, 0, 1), k)
+    return t
 
 
 def _reed(): return wood("#b89a55", "#dcc27c", 0, 2.)
@@ -443,20 +411,16 @@ def _straw(t, w, d, z, stuff, many, seed, up=3):
     for k in range(many): x, y, a, l = g.uniform(-w / 2 + 3, w / 2 - 3), g.uniform(-d / 2 + 3, d / 2 - 3), g.uniform(0, 3.14), g.uniform(4, 9); h = g.uniform(0, up); t.tube(curve([(max(-w / 2, min(w / 2, x - l * .6 * math.cos(a))), max(-d / 2, min(d / 2, y - l * .6 * math.sin(a))), z + h), (x, y, z + h + g.uniform(.2, 1.6)), (max(-w / 2, min(w / 2, x + l * .6 * math.cos(a))), max(-d / 2, min(d / 2, y + l * .6 * math.sin(a))), z + h)], 3), .16, stuff, 4, ends=False)
 
 
-def _pearls(name, alive):
-    t = Thing(name); P, w = nacre(), wood("#4a3b2c", "#6f5a42")
-    if not alive:
-        crate(t, 44, 32, 15, w, brass(.4), 3, .35); v = cloth("#1c4a50", "#2c6a6e", 9, .8); drape(t, 40, 28, v, lambda x, y: 10.5 + 2.6 * (abs(x) / 20) ** 4 + 2.6 * (abs(y) / 14) ** 4 + .4 * math.sin(x * .6) * math.cos(y * .7), 1, .3); heap(t, (0, 0, 11.6), 33, 21, 5, 150, lambda k, p, g: t.ball(p, g.uniform(.95, 1.45), P, "pearl", 12), 3); return t
-    t.glow = dict(color="#fff2e6", edge="#f0a8a0", bright=1.5); b = brass(.4); box(t, (0, 0, 0), (46, 34, 4), w, .6); box(t, (0, 0, 38), (46, 34, 3), w, .6)
-    for x in np.linspace(-21, 21, 10): [rod(t, (x, y, 4), (x, y, 38), .45, b, 8) for y in (-15, 15)]
-    for y in np.linspace(-15, 15, 7)[1:-1]: [rod(t, (x, y, 4), (x, y, 38), .45, b, 8) for x in (-21, 21)]
-    s = rock("#3f4a4c", "#5f6e6e", "#8fa6a2"); lump(t, (0, 0, 8), 15, 2, s, (1.15, .8, .7), .3, 34); lump(t, (-4, 2, 18), 9, 4, s, (1, .8, 1.2), .3, 26); g = random.Random(7)
-    for k in range(15): a, h = g.uniform(0, TAU), g.uniform(8, 28); r = 17.5 - h * .42; r_ = g.uniform(1.5, 3.0); t.ball((r * math.cos(a) * .95 - (h - 8) * .15, r * math.sin(a) * .68, h), r_, P, "glow" if k % 3 == 0 else "pearl", 24)
-    t.tube(curve([(-9, 0, 41), (-9, 0, 46), (0, 0, 48.5), (9, 0, 46), (9, 0, 41)], 6), .8, b, 10); lock = brass(.2); box(t, (0, -16.4, 18), (6, 2, 7), lock, .5); return t
+def sleeping_pearls():
+    t = Thing("sleeping-pearls"); P, w = nacre(), wood("#4a3b2c", "#6f5a42")
+    crate(t, 44, 32, 15, w, brass(.4), 3, .35); v = cloth("#1c4a50", "#2c6a6e", 9, .8); drape(t, 40, 28, v, lambda x, y: 10.5 + 2.6 * (abs(x) / 20) ** 4 + 2.6 * (abs(y) / 14) ** 4 + .4 * math.sin(x * .6) * math.cos(y * .7), 1, .3); heap(t, (0, 0, 11.6), 33, 21, 5, 150, lambda k, p, g: t.ball(p, g.uniform(.95, 1.45), P, "pearl", 12), 3); return t
 
 
-def sleeping_pearls(): return _pearls("sleeping-pearls", False)
-def living_pearls(): return _pearls("living-pearls", True)
+def living_pearls():
+    """They sit awake in their shells and hum; a net of gold thread keeps them from rolling off."""
+    t = Thing("living-pearls"); t.glow = way.glow; way.tub(t, 58, 42, 15, .6); g = random.Random(6)
+    for k, (x, y, s) in enumerate(((-17, 6, 1.), (-3, 9, .9), (12, 7, 1.), (-10, -7, .95), (6, -7, 1.05), (20, -4, .8))): at(t, (x, y, 9.4), lambda: (scallop(t, 7.4 * s, shell("#dfe8e4", "#9ac4c0", "#f8fcfa"), (0, 0, 0), 11, .34), t.ball((0, 0, 3.4 * s), 3.0 * s, nacre(), "pearl", 32), k % 2 == 0 and ring(t, 3.2 * s, .14, plain("#9ff4ee", .15), (0, 0, 3.4 * s), many=40, sides=6, skin="glow")), (.2 * math.sin(k), -.25, 1), k * 1.1)
+    [t.tube(curve([(-27, y, 14), (-12, y * .9 + 2, 20), (6, y * .9 - 2, 20.4), (27, y, 14)], 9), .14, tide_gold(), 5) for y in (-12, -4, 4, 12)]; [t.tube(curve([(x, -19, 14), (x + 1, -8, 19.6), (x - 1, 8, 20), (x, 19, 14)], 9), .14, tide_gold(), 5) for x in (-18, -6, 6, 18)]; return t
 
 
 def song_shells():
@@ -467,12 +431,12 @@ def song_shells():
 
 
 def pearl_lacquer():
-    t = Thing("pearl-lacquer"); m, P, l = steel(), nacre(), paper("#e6dfc9", "#cfc3a0", "#1d4a4e", 1.6, .5, 2)
-    for k, (x, y, z) in enumerate(((-13, 5, 0), (13, 6, 0), (0, -13, 0), (0, 4, 23.4))):
+    t = Thing("pearl-lacquer"); P = nacre()
+    for x, y, z, o in ((-11, 5, 0, 0), (11, 5, 0, 0), (0, -10, 0, 1), (0, 4, 15.6, 0)):
         with t.moved(shift(x, y, z)):
-            t.turned([[.05, .4], [11.2, .4], [11.4, 0], [11.9, .2], [11.7, .9], [11.7, 21.6], [12.0, 22.2], [11.6, 22.8], [11.0, 22.4], [10.6, 21.6]] + ([[10.4, 19.6], [.05, 19.6]] if k == 2 else [[9.4, 21.6], [9.2, 22.4], [.05, 22.4]]), m, 56, smooth=40); t.turned([[11.75, 4.5], [11.82, 4.6], [11.82, 17.4], [11.75, 17.5]], l, 56)
-            if k == 2: t.turned([[.05, 20.0], [10.4, 20.0], [10.5, 19.4]], P, 48, "pearl"); t.sheet([[(9.8 * math.cos(a), 9.8 * math.sin(a), 20.6), (12.2 * math.cos(a), 12.2 * math.sin(a), 22.9 - .1), (12.4 * math.cos(a), 12.4 * math.sin(a), 16 - 5 * math.sin((a + 1.6) * 9))] for a in np.linspace(-1.9, -1.3, 16)], P, "pearl", smooth=80)
-    with t.moved(shift(4, -14, 22) @ turn("Y", 1.15)): rod(t, (0, 0, 0), (0, 0, 20), 1.0, wood()); box(t, (0, 0, -6), (5, 1.6, 6), P, .4, "pearl")
+            way.tub(t, 17, 17, 13, .78)
+            if o: t.sheet([[(q * 7.7 * math.cos(a), q * 7.7 * math.sin(a), 10.6 + .16 * math.sin(3 * a + 9 * q) * q) for a in np.arange(40) / 40 * TAU] for q in np.linspace(.02, 1, 10)], P, "pearl", round_v=True, flip=True); t.tube(curve([(-1, 0, 9), (3, -2, 14), (8, -5, 19)], 6), np.linspace(.8, .4, 13), foam(), 9); t.tube(curve([(7.4, -4.4, 12.6), (8.8, -5, 11), (8.9, -5.2, 6.4)], 5), [.9, 1.0, 1.0, 1.0, .9, .8, .8, .7, .7, .8, .5], P, 10, "pearl")
+            else: at(t, (0, 0, 12.6), lambda: way.lid(t, 16.6, 16.6, 4.4))
     return t
 
 
@@ -551,12 +515,10 @@ def council_chart():
 
 
 def tide_key():
-    t = Thing("tide-key"); g, s, b = old_gold(), silver(), stone("#2f86a0", "#123f5c"); z = 1.6
-    ring(t, 2.7, .42, g, (0, 0, z), many=56, sides=12); [t.tube(curve([(2.5 * math.cos(a), 2.5 * math.sin(a), z), (1.5 * math.cos(a + .5), 1.5 * math.sin(a + .5), z), (.5 * math.cos(a + 1.2), .5 * math.sin(a + 1.2), z)], 6), np.linspace(.26, .12, 13), g, 8) for a in np.arange(3) / 3 * TAU]; t.ball((0, 0, z), .8, b, many=22)
-    line = np.linspace(3, 19, 60); t.tube([(0, -y, z) for y in line], .52 + .16 * np.exp(-((line - 4.2) / .4) ** 4) + .12 * np.exp(-((line - 5.4) / .25) ** 4) + .2 * np.exp(-((line - 12.0) / .3) ** 4), g, 18)
-    for k in range(7):   # teeth that slide, each at its own height, as waves
-        y = -(13.0 + k * .86); h = 1.5 + .9 * math.sin(k * 1.05); box(t, (.6 + h / 2, y, z - .28), (h + .8, .62, .56), s, .08); box(t, (-.6 - (2.6 - h) / 2, y, z - .28), (3.0 - h, .62, .56), s, .08)
-    [box(t, (x, -15.6, z - .5), (.24, 6.6, 1.0), g, .06) for x in (-.62, .62)]; t.held = ("hung", (0, 2.7, 1.6)); return t
+    """Its teeth are five small arms that are never at the same height twice."""
+    t = Thing("tide-key"); t.glow = way.glow; z = 1.3; t.tube(curve([(0, 3, z), (.3, -2, z), (-.3, -7, z), (0, -12, z)], 8), np.linspace(.95, .42, 25), foam(), 16); [t.tube([(2.9 * k * math.cos(a), 6 + 2.9 * k * math.sin(a), z + .5 * math.sin(a * 2 + k)) for a in np.linspace(0, TAU * .92, 44)], np.linspace(.40, .16, 44), tide_gold(), 9) for k in (1., .72)]; t.ball((0, 6, z), 1.15, plain("#9ff4ee", .15), "glow", 24)
+    for k, (y, l) in enumerate(((-5.0, 2.6), (-6.7, 3.6), (-8.4, 2.0), (-10.1, 3.2), (-11.6, 2.2))): q = 1 if k % 2 else -1; t.tube(curve([(0, y, z), (q * l * .5, y + .2, z + .5), (q * l, y + 1.1, z + .1), (q * l * .9, y + 1.8, z - .2)], 6), np.linspace(.42, .14, 19), lagoon() if k % 2 else foam(), 9); ring(t, .72, .14, tide_gold(), (0, y, z), (0, 1, 0), 24, 6)
+    t.held = ("hung", (0, 6, z)); return t
 
 
 def eel_line():
