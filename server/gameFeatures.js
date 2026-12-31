@@ -160,13 +160,13 @@ export const FEATURE_DEFINITIONS = Object.freeze([
       }),
       // "did you look at the ingame set up menu" (HazePURPLEx, 2026-12-21): native event cards, switched in the game's
       // own setup instead of a hidden switch (src/runtime/nativeEvents/host/session.js). Only a scenario with a pack
-      // of its own (the Roboticist) ever gets cards; anywhere else this does nothing.
+      // of its own (the Roboticist) gets those; the cards of a life without the AI (src/runtime/lifeCards) come in every one.
       Object.freeze({
         key: "nativeEvents",
         type: "toggle",
         label: "Event cards",
         defaultValue: true,
-        description: "In a scenario with event cards of its own, such as the Roboticist, short moments come up from what you are doing, each a card with choices, in the Advisor and on the timeline. They are planned on your device: no AI request, and nothing about them is sent to the AI. Off: no new cards, and any waiting are hidden.",
+        description: "In a scenario with event cards of its own, such as the Roboticist, and in any life played without AI, short moments come up from what you are doing, each a card with choices, in the Advisor and on the timeline. They are planned on your device: no AI request, and nothing about them is sent to the AI. Off: no new cards, and any waiting are hidden.",
       }),
     ]),
   }),

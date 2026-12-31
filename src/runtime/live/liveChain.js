@@ -20,7 +20,7 @@ import { landRead } from "../warLand.js";
 import { cantRun, liveDays, nextStretch } from "./liveDays.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
-const openCards = (world) => new Set(list(world?.nativeEvents?.pending).map((card) => card?.occurrenceId));
+const openCards = (world) => [...list(world?.nativeEvents?.pending).map((card) => card?.occurrenceId), ...list(world?.lifeCards?.open).map((card) => card?.id)];
 
 export const makeChain = () => {
   let options = {}, start = null, written = null, at = null, ahead = [], unwritten = [];
@@ -47,7 +47,7 @@ export const makeChain = () => {
     async next({ month = false, until = "" }) {
       const from = lastOf(), { to, stops } = nextStretch(from.world, { from: from.game.gameDate, beats: options.beats, player: from.game.country, month, until, fired: from.game.scriptedEventState || {}, rolls: options.rolls }), cant = cantRun(from, to, options);
       if (cant || to <= from.game.gameDate) return { from: from.game.gameDate, to: from.game.gameDate, stop: { name: cant || `Time stopped: ${stops.name}.` }, events: [] };
-      const run = await lived(from, to), had = openCards(from.world), card = list(run.bundle.world.nativeEvents?.pending).find((one) => !had.has(one?.occurrenceId));
+      const run = await lived(from, to), had = new Set(openCards(from.world)), card = openCards(run.bundle.world).find((one) => !had.has(one));
       ahead.push(run);
       // (Space alone may end sooner: something up there needs him, or he is home.)
       const { gameDate } = run.bundle.game;
