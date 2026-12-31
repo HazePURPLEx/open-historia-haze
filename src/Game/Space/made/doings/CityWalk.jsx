@@ -3,6 +3,7 @@
 // (runtime/space/age/cityGoods.js, the market, the job board, crews); walking, riding and teleporting cost nothing and pass no time. Nothing here asks an AI.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { armsSoldBy, clothOf, heardAt, menuOf, ownsArm, ownsCloth, priceHere, withCityArm, withCityCloth, withMeal } from "../../../../runtime/space/age/cityGoods.js";
+import { homeOfThe, ownedHome, withCityHome, withCityHomeLived } from "../../../../runtime/space/age/cityHomes.js";
 import { spaceHolds } from "../../../../runtime/space/age/credits.js";
 import { creditsApart, creditsWhole } from "../../../../runtime/space/coins.js";
 import { ForHire } from "../../aboard/Crew.jsx";
@@ -67,15 +68,22 @@ function Menu({ one, world, player, when, said, station, crew = false }) {
     {had.length > 0 && <article className="oh-city-heard" aria-live="polite"><p>{had.at(-1).drink ? "You drink" : had.at(-1).price ? "You eat" : "You drink"}: <b>{had.at(-1).name}</b>.</p>{heard.length > 0 && <p>Somebody beside you says: "{heard[(had.length - 1) % heard.length]}"</p>}</article>}
     {crew && <><h3 className="oh-city-under">Looking for work on a ship</h3><ForHire at={station.id} {...{ world, player, when, said }} /></>}</>;
 }
+/** A home of theirs: what it has, what it costs, and once it is his, whether he lives there. */
+function Home({ one, world, player, when, said }) {
+  const row = homeOfThe(one.who, one.id), own = ownedHome(world, one.who, one.id), money = spaceHolds(world, player) ?? Infinity;
+  return <><p>{row.says}</p><ul className="oh-city-has">{row.has.map((each) => <li key={each}>{each}</li>)}</ul><p><b>What you see from it</b> {row.sees}.</p>
+    {own ? <article className="oh-city-deal"><h3>{own.home ? "You live here" : "It is yours"}</h3><p>{own.name !== row.name && <>You call it <b data-no-translate="">{own.name}</b>. </>}You find it under Properties.</p>{!own.home && <button type="button" className="oh-space-go" disabled={said.busy} onClick={() => void said.write((was) => withCityHomeLived(was, one.who, one.id))}>Live here</button>}<Wrong said={said} /></article>
+      : <article className="oh-city-deal"><h3>For sale, {creditsWhole(row.price)}</h3><p>Paid at once, and yours for good. The door is open, walk in and look round first.</p><button type="button" className="oh-space-go" disabled={said.busy || money < row.price} onClick={() => void said.write((was) => withCityHome(was, player, { who: one.who, id: one.id }, when))}>Buy it, {creditsWhole(row.price)}</button>{money < row.price && <p>You have {creditsWhole(money)}.</p>}<Wrong said={said} /></article>}</>;
+}
 function Beams({ walk, one, onGo }) { return <div className="oh-city-rows" role="list">{walk.places.nearest("beam", walk.me.x, walk.me.z).filter((row) => row.one.id !== one.id).sort((a, b) => a.one.n - b.one.n).map(({ one: to, far: off }) => <button type="button" key={to.id} onClick={() => onGo(to)}><Sign kind="beam" size={26} /><b>{to.name}</b><span>{far(off)}</span></button>)}</div>; }
 
 /** The large map: the list of places, and the city itself to pick them on. */
-function CityMap({ walk, hour, onPick, onClose }) {
+function CityMap({ walk, hour, world, onPick, onClose }) {
   const canvas = useRef(null), box = useRef(null), [at, setAt] = useState([]), [on, setOn] = useState(walk.chosen?.id || ""), rows = walk.places.all, picked = rows.find(({ id }) => id === on);
   useEffect(() => { let frame = 0, last = 0; const turn = (now) => { frame = requestAnimationFrame(turn); if (now - last < 90) return; const wide = box.current?.clientWidth, high = box.current?.clientHeight; if (!wide) return; const first = !last; last = now; const got = walk.large(canvas.current, { wide, high, dpr: Math.min(2, window.devicePixelRatio || 1), chosen: on || undefined }); if (got && (first || canvas.current.dataset.w !== `${wide},${high}`)) { canvas.current.dataset.w = `${wide},${high}`; setAt(rows.map((one) => [one.id, ...got.at(one)])); } }; frame = requestAnimationFrame(turn); return () => cancelAnimationFrame(frame); }, [walk, rows, on]);
-  const groups = [["What to do", ["arms", "food", "grocer", "clothes", "club", "market", "jobs", "port"]], ["To see", ["sight"]], ["Trains", ["train"]], ["Teleporters", ["beam"]]];
+  const groups = [["Homes", ["home"]], ["What to do", ["arms", "food", "grocer", "clothes", "club", "market", "jobs", "port"]], ["To see", ["sight"]], ["Trains", ["train"]], ["Teleporters", ["beam"]]];
   return <section className="oh-win oh-space oh-city-map" role="dialog" aria-modal="true" aria-label="City map"><div className="oh-city-list"><header><h2>City map</h2><button type="button" className="oh-win-quiet" onClick={onClose}>Walk on <kbd>Esc</kbd></button></header>
-    {groups.map(([word, kinds]) => <React.Fragment key={word}><small>{word}</small>{rows.filter(({ kind }) => kinds.includes(kind)).map((one) => <button type="button" key={one.id} className="oh-city-pick" aria-pressed={one.id === on} onClick={() => setOn(one.id)}><Sign kind={one.kind} size={26} /><b>{one.name}</b>{one.open && <span data-shut={!walk.isOpen(one) || undefined}>{hoursSaid(one, hour)}</span>}</button>)}</React.Fragment>)}</div>
+    {groups.map(([word, kinds]) => <React.Fragment key={word}><small>{word}</small>{rows.filter(({ kind }) => kinds.includes(kind)).map((one) => <button type="button" key={one.id} className="oh-city-pick" aria-pressed={one.id === on} onClick={() => setOn(one.id)}><Sign kind={one.kind} size={26} /><b>{one.name}</b>{one.open && <span data-shut={!walk.isOpen(one) || undefined}>{hoursSaid(one, hour)}</span>}{one.kind === "home" && <span>{ownedHome(world, one.who, one.id) ? "Yours" : creditsWhole(homeOfThe(one.who, one.id).price)}</span>}</button>)}</React.Fragment>)}</div>
     <div className="oh-city-plan" ref={box}><canvas ref={canvas} style={{ width: "100%", height: "100%" }} />{at.map(([id, x, y]) => { const one = walk.places.by(id); return <button type="button" key={id} className="oh-city-spot" style={{ left: x, top: y }} aria-label={one.name} title={one.name} aria-pressed={id === on} onClick={() => setOn(id)} />; })}
       {picked && <article className="oh-city-about"><h3>{picked.name}</h3><p>{picked.says}</p>{picked.open && <p>{hoursSaid(picked, hour)}</p>}{walk.chosen?.id === on ? <button type="button" className="oh-space-go" onClick={() => onPick("")}>Stop showing the way</button> : <button type="button" className="oh-space-go" onClick={() => onPick(on)}>Show me the way</button>}</article>}</div></section>;
 }
@@ -138,7 +146,7 @@ export default function CityWalk({ city, options, world, player, when, said, sta
   useEffect(() => { if (walkRef.current) walkRef.current.volume = loud; }, [loud, stage]);
 
   const walk = walkRef.current, one = open?.one, keeper = one?.keeper, shared = { world, player, when, said, station }, hour = walk?.hour ?? 12, money = (spaceHolds(world, player) ?? Infinity);
-  const hint = near?.ride ? (status.stop ? [status.last ? null : status.off ? "Stay on the train" : "Get off there", `Next: ${status.stop}, in ${secs(status.in)}${status.last ? ". It is the last stop, and everybody gets off." : status.off ? ". You get off there." : ""}`] : null) : near?.ends ? [null, "The trains end here. A teleporter takes you back, press C to find it."] : near?.one?.kind === "train" && !near.shut ? [status.waits ? "Don't wait" : status.stands ? "Get on the train" : "Get on the next train", `${status.waits ? `You get on in ${secs(status.comes)}` : status.stands ? "It stands here now" : `It comes in ${secs(status.comes)}`}. Next stop: ${near.to}. Riding is free.`] : near?.shut ? [null, `${near.one.name}. Shut for you while they look for you.`] : near ? [near.open ? KINDS[near.one.kind].does : null, near.open ? near.one.name : `${near.one.name}. ${hoursSaid(near.one, hour)}`] : null;
+  const hint = near?.ride ? (status.stop ? [status.last ? null : status.off ? "Stay on the train" : "Get off there", `Next: ${status.stop}, in ${secs(status.in)}${status.last ? ". It is the last stop, and everybody gets off." : status.off ? ". You get off there." : ""}`] : null) : near?.ends ? [null, "The trains end here. A teleporter takes you back, press C to find it."] : near?.one?.kind === "train" && !near.shut ? [status.waits ? "Don't wait" : status.stands ? "Get on the train" : "Get on the next train", `${status.waits ? `You get on in ${secs(status.comes)}` : status.stands ? "It stands here now" : `It comes in ${secs(status.comes)}`}. Next stop: ${near.to}. Riding is free.`] : near?.shut ? [null, `${near.one.name}. Shut for you while they look for you.`] : near ? [near.open ? KINDS[near.one.kind].does : null, near.open ? near.one.kind === "home" ? `${near.one.name}, ${ownedHome(world, near.one.who, near.one.id) ? "yours" : `for sale, ${creditsWhole(homeOfThe(near.one.who, near.one.id).price)}`}` : near.one.name : `${near.one.name}. ${hoursSaid(near.one, hour)}`] : null;
   return <section className="oh-walk oh-seat oh-city" data-stage={stage} data-mode={mode}>
     <canvas ref={canvas} />{stage === "wait" && <Making city={city} {...making} />}{children}{stage === "none" && <p className="oh-walk-word">The city could not be opened.</p>}
     {stage === "walk" && !map && <div className="oh-city-over" data-open={open ? "" : undefined}>
@@ -155,12 +163,13 @@ export default function CityWalk({ city, options, world, player, when, said, sta
     {one?.kind === "grocer" && <Panel title={one.name} keeper={keeper} line={keeper.says[line % keeper.says.length]} onClose={shut}><Menu one={one} {...shared} /></Panel>}
     {one?.kind === "clothes" && <Panel title={one.name} keeper={keeper} line={keeper.says[line % keeper.says.length]} onClose={shut}><Clothes one={one} lies={walk.lies(one.id)} {...shared} /></Panel>}
     {one?.kind === "club" && <Panel title={one.name} keeper={keeper} line={keeper.says[line % keeper.says.length]} onClose={shut}><Menu one={one} {...shared} crew /><label className="oh-city-loud"><span>How loud the music is</span><input type="range" min="0" max="1" step="0.05" value={loud} onChange={(e) => setLoud(Number(e.target.value))} /></label></Panel>}
+    {one?.kind === "home" && <Panel title={one.name} onClose={shut}><Home one={one} {...shared} /></Panel>}
     {one?.kind === "market" && <Panel title={one.name} onClose={shut} wide><Trade {...shared} /></Panel>}
     {one?.kind === "jobs" && <Panel title={one.name} onClose={shut}><JobBoard at={station.id} {...{ world, player, when, said }} /></Panel>}
     {one?.kind === "beam" && <Panel title="Where to?" onClose={shut}><Beams walk={walk} one={one} onGo={go} /></Panel>}
     {things && <ThingsOver onClose={() => setThings(false)} shuts="I" error={said.error || ""} sheet={normalizeCharacter(world?.character)} schedule={world?.schedule || null} date={when.date} locked={false} busy={Boolean(said.busy)} write={(change) => said.write((was) => ({ world: withOwnChange(was, change) }))} writeWorld={(change) => said.write((was) => ({ world: change(was) }))} />}
     {ended && <LawEnd {...ended} onClose={goesOn} />}
-    {map && walk && <CityMap walk={walk} hour={hour} onClose={shut} onPick={(id) => { walk.choose(id); void shut(); }} />}
+    {map && walk && <CityMap walk={walk} hour={hour} world={world} onClose={shut} onPick={(id) => { walk.choose(id); void shut(); }} />}
     <div className="oh-city-dark" data-on={dark || undefined} /><canvas ref={light} width="960" height="540" className="oh-city-light" hidden={!busy} />
   </section>;
 }
