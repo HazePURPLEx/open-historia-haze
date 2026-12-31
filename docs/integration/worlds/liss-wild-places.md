@@ -75,7 +75,7 @@ No palm or other tree of Earth stands on the seven islands any more. `kitLissWoo
 - `pipe` in this file takes a way that lies across the bough (`over`); without it the skin twists where a bough stands upright.
 - Costs, maximum, steady picture counted at 480 by 270: at most 3.4 million triangles and about 200 pieces (dearest: the Drowned Council where he arrives). While shadows are worked out anew up to 5.5 million.
 - After a change to a town run `node scripts/space-age/liss-planet/folk.mjs <town>`: done for Neritha and Auralis.
-- Checked: all ways of the four wild islands and of Neritha walked by script; `liss-planet/walk.mjs` on Auralis, the Drowned Council and the Singing Hollow names nothing he can't reach.
+- Checked: all ways of the four wild islands, Neritha and Oravel walked by script; on Auralis, the Drowned Council, the Singing Hollow and the four towns `liss-planet/walk.mjs` finds every doing within reach. It still ends with an error code: he can brush through the outer leaves of low trees (on Auralis at 2,413 of 281,680 points, 680 before the new trees).
 - One test fails, and fails the same on `claude/project-thread-0bim5m` without this work: `law/law.test.js`, number 5 (the guard who catches him stands 13.8 m off instead of under 2). It came with the newer city.
 - Bushes, ferns and grass are still much like those of Earth.
-- Tells the AI: none. Blocks or limits: trees stop him at their stems, as the palms did.
+- Tells the AI: none. Blocks or limits: trees stop him at their stems; the great trees (`loft`) at each leg, so that he can walk through between the legs; the stair trees somewhat wider than before, also in Oravel, Velisse and Seyara.

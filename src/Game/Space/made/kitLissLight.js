@@ -123,7 +123,7 @@ const DISH = { dyes: [[0, "#1d4f56"], [0.55, "#2f8a86"], [0.86, "#8fd0b4"], [1, 
 /** Only what grows: `veiltree`, `stairtree` and `dishtree` (two kinds each), and the plant of the shore under the names `agave0` and `agave1`. */
 export const treeShapes = () => ({
   veiltree0: [veiltree({ seed: 3, dyes: [[0, "#174a58"], [0.45, "#2f8f93"], [0.80, "#9ad6bd"], [1, "#f3b08c"]] }), TREE, true, 0.35], veiltree1: [veiltree({ seed: 8, tall: 5.4, wide: 2.5, dyes: [[0, "#8a3b3f"], [0.45, "#d9795f"], [0.80, "#f3bf90"], [1, "#fbe6c0"]] }), TREE, true, 0.3],
-  stairtree0: [stairtree({ seed: 1, dyes: [[0, "#17424e"], [0.55, "#2b7f86"], [0.85, "#7cc9b0"], [1, "#e9e2a8"]] }), TREE, true, 0.4], stairtree1: [stairtree({ seed: 4, tall: 7.4, wide: 1.4, turns: 2.1, dyes: [[0, "#7a3038"], [0.5, "#c8654c"], [0.85, "#f0ac6c"], [1, "#fae3b0"]] }), TREE, true, 0.35],
+  stairtree0: [stairtree({ seed: 1, dyes: [[0, "#17424e"], [0.55, "#2b7f86"], [0.85, "#7cc9b0"], [1, "#e9e2a8"]] }), TREE, true, 0.7], stairtree1: [stairtree({ seed: 4, tall: 7.4, wide: 1.4, turns: 2.1, dyes: [[0, "#7a3038"], [0.5, "#c8654c"], [0.85, "#f0ac6c"], [1, "#fae3b0"]] }), TREE, true, 0.7],
   dishtree0: [dishtree({ seed: 2, ...DISH }), TREE, true, 0.6], dishtree1: [dishtree({ seed: 5, tall: 6.9, wide: 2.5, dishes: 8, ...ROSY }), TREE, true, 0.6],
   agave0: [seaflower({ seed: 1, dyes: [[0, "#2a5560"], [0.5, "#3f9a94"], [1, "#c8f0d0"]] }), SMALL, true, 0], agave1: [seaflower({ seed: 4, dyes: [[0, "#7a3a44"], [0.5, "#dc7f66"], [1, "#fbe0b4"]] }), SMALL, true, 0],
 });
