@@ -2,6 +2,7 @@
 // What they meet and whom they hurt comes from outside (fight.js); here is how they fly and how that looks.
 import { Mesh, Quaternion, Vector3 } from "three";
 import { rocketOf } from "./launcher.js";
+import { warheadOf } from "./nuke.js";
 
 const SLOW = 0.4, AHEAD = new Vector3(0, 0, -1);
 /** How far a rocket has come after so many seconds: it leaves the tube at `SLOW` of its speed and has all of it half a second later. */
@@ -10,12 +11,12 @@ export const flownIn = (seconds, speed) => { const t = Math.min(seconds, 0.5); r
 export const harmAt = (harm, far, wide) => (wide > 0 ? harm * Math.max(0, 1 - far / wide) : 0);
 /** `meets(from, way, far)`: the first thing in the way on that stretch, { far, … }, or null; `lands(at, way, arm, hit)`: it bursts there; `trail(at, way)`: what it leaves in the air (blast.js). */
 export const createRockets = ({ scene, stuff, sparks, trail, meets, lands }) => {
-  let shape = null, idle = []; const flying = [], turn = new Quaternion(), to = new Vector3();
-  const body = () => { if (idle.length) return idle.pop(); shape ??= rocketOf({ flies: true }).done(); const mesh = new Mesh(shape, stuff); mesh.frustumCulled = false; scene.add(mesh); return mesh; }, gone = (one) => { one.mesh.visible = false; idle.push(one.mesh); };
+  const shapes = new Map(); let idle = []; const flying = [], turn = new Quaternion(), to = new Vector3();
+  const body = (kind) => { const had = idle.findIndex((mesh) => mesh.userData.kind === kind); if (had >= 0) return idle.splice(had, 1)[0]; if (!shapes.has(kind)) shapes.set(kind, (kind === "nuke" ? warheadOf : rocketOf)({ flies: true }).done()); const mesh = new Mesh(shapes.get(kind), stuff); mesh.userData.kind = kind; mesh.frustumCulled = false; scene.add(mesh); return mesh; }, gone = (one) => { one.mesh.visible = false; idle.push(one.mesh); };
   return {
     flying,
     /** One is off: it goes where he looks (`from` his eye along `way`), and is seen to come out at `tip`. `ends`: how far off the wall or the ground is there. */
-    launch({ from, way, tip, arm, ends }) { const mesh = body(), begins = Math.max(0, tip.reduce((sum, v, k) => sum + (v - from[k]) * way[k], 0)); mesh.quaternion.copy(turn.setFromUnitVectors(AHEAD, to.set(...way))); mesh.visible = false; flying.push({ from, way, arm, ends, begins, off: tip.map((v, k) => v - from[k] - way[k] * begins), age: 0, went: 0, puffs: begins, mesh }); },
+    launch({ from, way, tip, arm, ends }) { const mesh = body(arm.id), begins = Math.max(0, tip.reduce((sum, v, k) => sum + (v - from[k]) * way[k], 0)); mesh.quaternion.copy(turn.setFromUnitVectors(AHEAD, to.set(...way))); mesh.visible = false; flying.push({ from, way, arm, ends, begins, off: tip.map((v, k) => v - from[k] - way[k] * begins), age: 0, went: 0, puffs: begins, mesh }); },
     step(dt) {
       for (let n = flying.length - 1; n >= 0; n -= 1) {
         const one = flying[n], { from, way, arm } = one; one.age += dt; const now = Math.min(one.ends, one.begins + flownIn(one.age, arm.flies)), at = (far) => from.map((v, k) => v + way[k] * far), back = Math.min(0.05, one.went), hit = meets(at(one.went - back), way, now - one.went + back);
@@ -26,6 +27,6 @@ export const createRockets = ({ scene, stuff, sparks, trail, meets, lands }) => 
       }
     },
     clear() { for (const one of flying.splice(0)) gone(one); },
-    dispose() { for (const one of [...flying, ...idle.map((mesh) => ({ mesh }))]) one.mesh.removeFromParent(); flying.length = 0; idle = []; shape?.dispose(); },
+    dispose() { for (const one of [...flying, ...idle.map((mesh) => ({ mesh }))]) one.mesh.removeFromParent(); flying.length = 0; idle = []; for (const shape of shapes.values()) shape.dispose(); shapes.clear(); },
   };
 };

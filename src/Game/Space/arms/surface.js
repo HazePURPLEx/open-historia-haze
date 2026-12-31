@@ -91,16 +91,18 @@ const tint = [0, 0, 0]; dyed(b, how, n, tint);
       const { g } = how.it, spot = how.m ? null : [how.x, how.y, how.z];
       return { far: best, /** Glass one looks through, and not only on to. */ clear: of === "glass" && (Boolean(how.it.m.transparent) || (how.it.made && b.stuff && b.stuff.array[b.stuff.first + (b.order ? b.order[n * 3] : n * 3) * b.stuff.step + 2] >= 8)), at: from.map((q, c) => q + way[c] * best), n: face, of, tint, /** Whether it still stands there: what glides by takes no marks along. */ stays: () => { if (!spot) return true; const { array: a, stride } = g.attributes.dyeAt.data; for (let k = 0; k < g.instanceCount; k += 1) if (Math.abs(a[k * stride] - spot[0]) < 1e-3 && Math.abs(a[k * stride + 2] - spot[2]) < 1e-3 && Math.abs(a[k * stride + 1] - spot[1]) < 1e-3) return true; return !shown(how.it.mesh) || g.instanceCount === 0; } };
     },
-    /** Every triangle drawn within `r` of a point that faces about as `n` does: does(a, b, c, of, tint): the corners [x, y, z] and its colour (the same lists every time). */
-    near(at, n, r, does) {
-      passes(at, [0, 0, 0], 0, r, (b, how) => {
-        const [x, y, z] = inside(how, at, [0, 0, 0]); let rx, ry, rz; if (how.m) { const e = how.m.elements; rx = r / (Math.hypot(e[0], e[1], e[2]) || 1); ry = r / (Math.hypot(e[4], e[5], e[6]) || 1); rz = r / (Math.hypot(e[8], e[9], e[10]) || 1); } else { rx = rz = r / how.wide; ry = r / how.tall; }
+    /** Every triangle drawn within `r` of a point, and no more than `deep` before or behind it, that faces about as `n` does: does(a, b, c, of, tint): the corners [x, y, z] and its colour (the same lists every time). It may say true: that is enough. */
+    near(at, n, r, does, deep = r) {
+      let full = false; passes(at, [0, 0, 0], 0, r, (b, how) => {
+        if (full) return;
+        const [x, y, z] = inside(how, at, [0, 0, 0]); let rx, ry, rz; /* (Along the way it faces only so far as a mark reaches: under a wide one on the ground the houses round it are nobody's business.) */ const wide_ = (k) => r * Math.sqrt(Math.max(0, 1 - k * k)) + Math.min(r, deep) * Math.min(1, Math.abs(k));
+        if (how.m) { const e = how.m.elements, side = (o) => { const l = Math.hypot(e[o], e[o + 1], e[o + 2]) || 1; return wide_((e[o] * n[0] + e[o + 1] * n[1] + e[o + 2] * n[2]) / l) / l; }; rx = side(0); ry = side(4); rz = side(8); } else { const { c, s } = how; rx = wide_(c * n[0] + s * n[2]) / how.wide; ry = wide_(n[1]) / how.tall; rz = wide_(c * n[2] - s * n[0]) / how.wide; }
         const off = (a, o) => a[o] > x + rx || a[o + 3] < x - rx || a[o + 1] > y + ry || a[o + 4] < y - ry || a[o + 2] > z + rz || a[o + 5] < z - rz; if (off(b.whole, 0)) return; const { p, step, first, order } = b;
         for (let q = 0; q < b.pieces; q += 1) {
           if (off(b.box, q * 6)) continue; const last = Math.min(b.many, (q + 1) * PIECE);
           for (let c = q * PIECE; c < last; c += 1) {
             const k = b.sorted ? b.sorted[c] : c, i = first + (order ? order[k * 3] : k * 3) * step, j = first + (order ? order[k * 3 + 1] : k * 3 + 1) * step, l = first + (order ? order[k * 3 + 2] : k * 3 + 2) * step; if (Math.min(p[i], p[j], p[l]) > x + rx || Math.max(p[i], p[j], p[l]) < x - rx || Math.min(p[i + 1], p[j + 1], p[l + 1]) > y + ry || Math.max(p[i + 1], p[j + 1], p[l + 1]) < y - ry || Math.min(p[i + 2], p[j + 2], p[l + 2]) > z + rz || Math.max(p[i + 2], p[j + 2], p[l + 2]) < z - rz) continue;
-            const of = madeOf(how.it, b, k); if (of === "leaf" || of === "water" || moves(b, k)) continue; corners(b, how, k); const f = faces(); if (!f) continue; const lean = Math.abs(f[0] * n[0] + f[1] * n[1] + f[2] * n[2]); if (lean > 0.45) { dyed(b, how, k, paint); does(A, B, C, of, paint); }
+            const of = madeOf(how.it, b, k); if (of === "leaf" || of === "water" || moves(b, k)) continue; corners(b, how, k); const f = faces(); if (!f) continue; const lean = Math.abs(f[0] * n[0] + f[1] * n[1] + f[2] * n[2]); if (lean > 0.45) { dyed(b, how, k, paint); if (does(A, B, C, of, paint)) { full = true; return; } }
           }
         }
       });

@@ -4,6 +4,7 @@ import { Color, Group } from "three";
 import { airOf } from "../../walk/air.js";
 import { createBlasts } from "../../arms/blast.js";
 import { strokeOf } from "../../arms/cleave.js";
+import { FEEL } from "../../arms/feel.js";
 import { BURNT, bloodOf } from "../../arms/gore.js";
 import { createHold } from "../../arms/hold.js";
 import { createImpact } from "../../arms/impact.js";
@@ -46,9 +47,18 @@ export const createGun = ({ made, walker, solid, meets, hurts, near, fired = () 
     if (rests) return at(end); if (seen) { impact.lands(seen, way, feel); return at(end); }
     if (land && (!quiet || dice() < 0.3)) { sparks.burst("wall", at(end), leans(at(end), land.wall, way), quiet ? 0.2 : big * 0.8); if (!quiet && end < 60) sounds.ground(end); } return at(end);
   };
+  // Those who died nearest to a burst: nothing but ash is left of whoever stood in the middle of a nuclear one, and with blood on "full" others are torn apart.
+  const tears_ = (torn, blast, wide) => {
+    if (!impact.gore.on) return; let tears = 0; for (const { who, at, go, l } of torn.sort((a, b) => a.l - b.l)) {
+      const flat = Math.hypot(go[0], go[2]) || 1, it = who.body?.one, falls = who.falls; if (l < wide * blast.ash) { who.fade = 0; wounds.delete(who); impact.ashes(at); continue; } if (tears >= blast.tears || !impact.gore.raw || !it?.view || !impact.cleaves.can(it.view)) continue;
+      const low = (dice() - 0.35) * 0.9, from = [at[0] - (go[0] / flat) * 1.5, at[1] + 0.1 - low, at[2] - (go[2] / flat) * 1.5], to = [go[0] / flat, (low / 1.5) * (dice() < 0.5 ? 1 : 0.3), go[2] / flat], k = Math.hypot(...to), way = to.map((v) => v / k); if (impact.cleaves.splits({ view: it.view, turn: who.turn, eye: from, way, tint: blood, wet: true, throws: blast.throws * (1 - l / wide), there: () => who.state === "down" && who.falls === falls && !who.away })) { who.fade = 0; wounds.delete(who); tears += 1; impact.gore.hit({ who, at, way, tint: blood, big: 2.2 }); }
+    }
+  };
   const burst = (at, way, arm, hit) => {
-    const out = at.map((v, k) => v - way[k] * 0.35), low = [out[0], Math.max(out[1], ground(out[0], out[2]) + 0.1), out[2]], off = Math.hypot(...at.map((v, k) => v - camera.position.getComponent(k))); blasts.burst(low, [0, 1, 0], arm.bursts); hold.glares([low[0], low[1] + 0.8, low[2]], 170); sounds.boom(off, pan(at[0], at[2]));
-    for (const one of near(low, arm.bursts)) { const direct = hit && hit.one === one.one, go = one.at.map((v, k) => v - low[k]), l = Math.hypot(...go) || 1e-3, harm = direct ? arm.harm : harmAt(arm.harm, l, arm.bursts); if (harm <= 0 || (!direct && l > 0.6 && (stops(low, go.map((v) => v / l), l - 0.3)))) continue; does({ ...one, part: "body", far: l }, harm, go.map((v) => v / l), one.at, 1, true); }
+    const out = at.map((v, k) => v - way[k] * 0.35), low = [out[0], Math.max(out[1], ground(out[0], out[2]) + 0.1), out[2]], off = Math.hypot(...at.map((v, k) => v - camera.position.getComponent(k))), feel = FEEL[arm.id], { blast } = feel, met = hit ? null : impact.ray(at.map((v, k) => v - way[k] * 0.6), way, 2), n = met?.n || [0, 1, 0], torn = []; blasts.burst(low, n, Math.min(arm.bursts, 13)); impact.blows({ at: met?.at || low, n, wide: arm.bursts, feel, stays: met?.stays });
+    if (blast.atom) { blasts.mushroom(low); const l = off || 1, faces = at.reduce((sum, v, k) => sum + ((v - camera.position.getComponent(k)) / l) * look()[k], 0); hold.blinds((0.55 + 0.45 * Math.max(0, faces)) / (1 + off / 140)); hold.quakes(1 / (1 + off / 60)); hold.glares([low[0], low[1] + 7, low[2]], 3400, { reach: 150, slow: 3.2 }); sounds.doom(off, pan(at[0], at[2])); } else { hold.glares([low[0], low[1] + 0.8, low[2]], 260); hold.quakes(0.35 / (1 + off / 14)); sounds.blast(off, pan(at[0], at[2])); }
+    for (const one of near(low, arm.bursts)) { const direct = hit && hit.one === one.one, go = one.at.map((v, k) => v - low[k]), l = Math.hypot(...go) || 1e-3, harm = direct ? arm.harm : harmAt(arm.harm, l, arm.bursts); if (harm <= 0 || (!direct && l > 0.6 && (stops(low, go.map((v) => v / l), l - 0.3)))) continue; const stood = one.what === "man" && one.one.state !== "down"; does({ ...one, part: "body", far: l }, harm, go.map((v) => v / l), one.at, 1, true); if (stood && one.one.state === "down") torn.push({ who: one.one, at: one.at, go, l }); }
+    tears_(torn, feel.blast, arm.bursts);
     const shake = calm ? 0 : Math.max(0, 1 - off / 45) ** 2; if (shake > 0) { walker.look((dice() - 0.5) * 0.05 * shake, 0.035 * shake); back += 0.035 * shake; }
   };
   const rockets = createRockets({ scene: root, stuff: hold.stuff, sparks, trail: (at, way) => blasts.trail(at, way), meets: (from, way, far) => meets(from, way, far)[0] || null, lands: burst });
@@ -56,7 +66,7 @@ export const createGun = ({ made, walker, solid, meets, hurts, near, fired = () 
     const { arm } = gun, from = eye(), way = look(), ways = waysOf(arm, gun.aim, way, Math.min(1, Math.hypot(me.vx, me.vz) / 4), dice), tip = hold.muzzle().toArray(); fired(true);
     if (arm.flies) { blasts.launch(from.map((v, k) => tip[k] - way[k] * 1.25), tip, way); rockets.launch({ from, way: ways[0], tip, arm, ends: Math.min(arm.reach, stops(from, ways[0], arm.reach)?.far ?? 420) }); }
     else for (const to of ways) { const end = fly(arm, from, to, arm.harm, { big: BIG[gun.kind] || 1 }); if (gun.kind === "coil") { const { hue } = hold; sparks.trail(tip, end, { color: hue ? hue.map((v) => 0.2 + 4.2 * v) : [1.1, 2.4, 4.4], life: 0.42, wide: 0.012 }); } else if (gun.kind !== "shotgun" || dice() < 0.4) { const l = Math.hypot(...end.map((v, k) => v - tip[k])) || 1, a = Math.min(0.5, 5 / l), b = Math.min(1, a + 45 / l); sparks.trail(tip.map((v, k) => v + (end[k] - v) * a), tip.map((v, k) => v + (end[k] - v) * b), { life: 0.05, wide: 0.005, color: [5, 3.4, 1.6] }); } }
-    sounds.shot(gun.kind); sparks.smoke(tip, way, gun.kind === "launcher" ? 5 : gun.kind === "shotgun" || gun.kind === "long" ? 2.4 : 1); const port = hold.port(); if (port && gun.kind !== "long") { const r = [Math.cos(me.turn), 0, Math.sin(me.turn)]; sparks.eject(port.toArray(), r.map((v, k) => v * (1.6 + dice()) + (k === 1 ? 1.9 + dice() : 0) - way[k] * 0.4), me.turn, { pistol: 1, rifle: 1.4, shotgun: 2.2 }[gun.kind] || 1); }
+    sounds.shot(gun.kind); sparks.smoke(tip, way, gun.arm.flies ? 5 : gun.kind === "shotgun" || gun.kind === "long" ? 2.4 : 1); const port = hold.port(); if (port && gun.kind !== "long") { const r = [Math.cos(me.turn), 0, Math.sin(me.turn)]; sparks.eject(port.toArray(), r.map((v, k) => v * (1.6 + dice()) + (k === 1 ? 1.9 + dice() : 0) - way[k] * 0.4), me.turn, { pistol: 1, rifle: 1.4, shotgun: 2.2 }[gun.kind] || 1); }
     const { feel } = hold; if (feel) { /* (It climbs, and wanders from side to side while he holds the button.) */ shots = gun.heat > 0.3 ? shots + 1 : 0; const kick = (arm.kick * feel.climb * (1 - gun.aim * 0.3) * Math.PI) / 180; walker.look((Math.sin(shots * 0.55) * feel.wanders + (dice() - 0.5) * 0.7) * kick, kick * (shots > 7 ? 0.55 : 1)); back += kick * 0.6 * (shots > 7 ? 0.8 : 1); return; }
     const kick = (arm.kick * (1 - gun.aim * 0.3) * Math.PI) / 180; walker.look((dice() - 0.5) * kick * 0.6, kick); back += kick * (arm.auto ? 0.55 : 0.8);
   };

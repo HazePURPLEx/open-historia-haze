@@ -13,6 +13,7 @@ export const ARMS = Object.freeze({
   coil: arm("coil", "Coil rifle", "Magnets throw a steel dart through everything in its way.", 12, { harm: 170, many: 1, every: 0.85, wide: [1.4, 0], kick: 1.7, reload: 2.2, zoom: 2, reach: 1500, charge: 0.28, through: true }),
   beam: arm("beam", "Beam rifle", "Burns whatever you hold it on.", 100, { harm: 240, many: 1, every: 0, wide: [0, 0], kick: 0, zoom: 1.6, reach: 800, burns: true }),
   launcher: arm("launcher", "Rocket launcher", "One rocket at a time. It hits everyone near where it bursts.", 1, { harm: 300, many: 1, every: 2.4, wide: [0.8, 0], kick: 2.6, zoom: 1.6, reach: 1200, flies: 110, bursts: 6 }),
+  nuke: arm("nuke", "Nuclear launcher", "A small nuclear warhead. Nobody within 20 metres of it lives, unless a wall stands between.", 1, { harm: 2200, many: 1, every: 3.6, wide: [0.8, 0], kick: 2.8, zoom: 1.4, reach: 1200, flies: 62, bursts: 21 }),
   blade: arm("blade", "Sword", "One sweep hits everyone in front of you.", 1, { harm: 100, many: 1, every: 0.55, auto: true, wide: [0, 0], kick: 0, zoom: 1, reach: 2.5, swings: 110 }),
 });
 // How a weapon looks in the hand, where there is more than one way: looks only, every number stays that of its kind. The first is what one without a word on it has, and what the armoury sells. The models: Game/Space/arms/models.js and made.js;
@@ -26,6 +27,7 @@ export const ARM_LOOKS = Object.freeze({
   coil: Object.freeze([look("railgun", "Steel plates and blue light", true), PLAIN, look("quantum", "Dark steel and green tanks"), look("undertow", "Dark glass and violet light"), look("current", "Pearl"), look("slab", "Bare metal"), look("wheel", "Brass and blue enamel"), look("ash", "Black and red lacquer")]),
   beam: Object.freeze([look("pulse", "Black, with an open tube of light", true), PLAIN, look("storm", "Violet crystal and silver edges"), look("crucible", "Black iron and molten glass"), look("tempest", "Lightning in glass"), look("tide", "Pearl"), look("furnace", "Black iron and fire"), look("lantern", "Dark glass"), look("wing", "Cream and lavender")]),
   launcher: Object.freeze([PLAIN]),
+  nuke: Object.freeze([PLAIN]),
   blade: Object.freeze([PLAIN, look("knife", "Short, broad and grey", true), look("laser", "Laser, an edge of light", true), look("rift", "Violet crystal"), look("rune", "Black steel with violet signs"), look("winged", "Pearl and golden wings"), look("jade", "Green stone and bronze"), look("wave", "Blue, curved like a wave"), look("thorned", "Bronze thorns and fire"), look("prism", "From dusk to pale light"), look("gilded", "Bronze with a white edge"), look("sabre", "Old steel and brass")]),
 });
 /** Who carries which look (the owner, 28 Dec 2026: spread out between the peoples where they fit). Whoever is not here carries none. Nothing else says whose a weapon is. */

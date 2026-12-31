@@ -67,13 +67,13 @@ export const createMarks = ({ scene, surface, camera, sun, film = null, dice = M
     // (u and v: across it and along it. `up`: [x, y, z], where v goes; else it lies as it falls, turned by `turn`.)
     let a = up || (Math.abs(n[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0]); const dot = a[0] * n[0] + a[1] * n[1] + a[2] * n[2]; let v = a.map((q, k) => q - n[k] * dot), l = Math.hypot(...v); if (l < 1e-3) { a = Math.abs(n[0]) < 0.9 ? [1, 0, 0] : [0, 0, 1]; v = a.map((q, k) => q - n[k] * (a[0] * n[0] + a[1] * n[1] + a[2] * n[2])); l = Math.hypot(...v); } v = v.map((q) => q / l); let u = [v[1] * n[2] - v[2] * n[1], v[2] * n[0] - v[0] * n[2], v[0] * n[1] - v[1] * n[0]];
     if (turn) { const c = Math.cos(turn), s = Math.sin(turn), w = u.map((q, k) => q * c + v[k] * s); v = v.map((q, k) => q * c - u[k] * s); u = w; }
-    const first = next, big = Math.hypot(wide, long), deep = Math.max(0.05, Math.min(0.35, big * 0.6)); let many = 0; serial += 1; const mine = serial;
+    const first = next, big = Math.hypot(wide, long), deep = Math.max(0.05, Math.min(0.2, big * 0.6)); let many = 0; serial += 1; const mine = serial;
     const point = (q) => { const o = (first + many) % CORNERS; at.set([q[2], q[3], q[4]], o * 3); on.set([q[0], q[1], kind, much], o * 4); say.set([mine, born, luck, 0], o * 4); tint.set(q.paint, o * 3); many += 1; };
     const tell = (c) => { const x = c[0] - p[0], y = c[1] - p[1], z = c[2] - p[2]; return [(x * u[0] + y * u[1] + z * u[2]) / wide, (x * v[0] + y * v[1] + z * v[2]) / long, c[0], c[1], c[2], x * n[0] + y * n[1] + z * n[2]]; };
     surface.near(p, n, big, (A, B, C, of, under) => {
-      if (many > EACH - 21 || (only && of !== only)) return; poly.length = 0; poly.push(tell(A), tell(B), tell(C)); cut(0, 1); cut(0, -1); cut(1, 1); cut(1, -1); if (poly.length < 3) return; let mid = 0; for (const q of poly) mid += q[5]; mid /= poly.length; if (Math.abs(mid) > deep) return;
-      /* (Blood has its own colour whatever it lies on: so much darker or lighter than that is it made there.) */ const paint = kind >= MARK.splash && kind <= MARK.drip ? dye.map((v, k) => Math.min(1.3, v / Math.max(0.10, under[k]))) : dye; for (const q of poly) q.paint = paint; for (let k = 1; k < poly.length - 1; k += 1) { point(poly[0]); point(poly[k]); point(poly[k + 1]); }
-    }); if (!many) { serial -= 1; return false; }
+      if (many > EACH - 21) return true; if (only && of !== only) return false; poly.length = 0; poly.push(tell(A), tell(B), tell(C)); cut(0, 1); cut(0, -1); cut(1, 1); cut(1, -1); if (poly.length < 3) return false; let mid = 0; for (const q of poly) mid += q[5]; mid /= poly.length; if (Math.abs(mid) > deep) return false;
+      /* (Blood has its own colour whatever it lies on: so much darker or lighter than that is it made there.) */ const paint = kind >= MARK.splash && kind <= MARK.drip ? dye.map((v, k) => Math.min(1.3, v / Math.max(0.10, under[k]))) : dye; for (const q of poly) q.paint = paint; for (let k = 1; k < poly.length - 1; k += 1) { point(poly[0]); point(poly[k]); point(poly[k + 1]); } return false;
+    }, deep + 0.02); if (!many) { serial -= 1; return false; }
     // (Whatever lay in the room it took is gone, and whoever is too old.)
     for (const one of kept) { if (!one.many) continue; const from = (one.first - first + CORNERS) % CORNERS; if (from < many || (CORNERS - from < one.many)) one.many = 0; } while (kept.length && (!kept[0].many || mine - kept[0].serial >= MOST)) { if (kept[0].many) wipes(kept[0]); kept.shift(); }
     kept.push({ first, many, kind, at: p, serial: mine, stays, asked: born + 0.05 }); const end = first + many; touched(first, Math.min(many, CORNERS - first)); if (end > CORNERS) touched(0, end - CORNERS); next = end % CORNERS; used = end > CORNERS ? CORNERS : Math.max(used, end); g.setDrawRange(0, used); return true;
@@ -88,7 +88,7 @@ export const createMarks = ({ scene, surface, camera, sun, film = null, dice = M
     put(kind, spot, n, wide, { long = wide, turn = dice() * 6.283, up = null, much = 1, tint: dye = [0, 0, 0], only = "", stays = null, after = 0 } = {}) { if (waits.length < WAITS) waits.push({ kind, at: spot, n, wide, long, turn: up ? 0 : turn, up, much, tint: dye, only, stays, luck: dice(), due: born + after }); },
     step(dt) {
       born += dt; own.now.value = born; own.newest.value += (serial - own.newest.value) * (1 - Math.exp(-dt * 3)); own.flat_.value = film && film.value < 0.5 ? 1 : 0;
-      let many = 0; for (let n = 0; n < waits.length && many < A_PICTURE; n += 1) { if (waits[n].due > born) continue; const [one] = waits.splice(n, 1); n -= 1; many += 1; lay(one); }
+      let many = 0; for (let n = 0; n < waits.length && many < A_PICTURE; n += 1) { if (waits[n].due > born) continue; const [one] = waits.splice(n, 1); n -= 1; many += one.wide > 1 ? A_PICTURE : 1; lay(one); }
       for (const one of kept) if (one.many && one.stays && one.asked < born) { if (!one.stays()) wipes(one); one.stays = null; }
     },
     clear() { waits = []; kept.length = 0; next = used = 0; g.setDrawRange(0, 0); },

@@ -11,7 +11,7 @@ import { createSurface } from "./surface.js";
 const PANE = Object.freeze({ shots: 2, near: 1.1, within: 25 }), WORN = Object.freeze({ near: 0.5, within: 12 });
 /** `scene`: where its marks and chips hang; `world`: what can be hit; `ground(x, z)`; `sun`: { value } the light there; `film`: made/look.js's, or null; `dress(material)`: what the place does to a material so that it is lit as all there is; `level()`: how much blood. */
 export const createImpact = ({ scene, world = scene, camera, ground, sparks, sounds, sun, film = null, dress, skips, free, level = goreNow, dice = Math.random }) => {
-  const surface = createSurface({ scene: world, skips }), marks = createMarks({ scene, surface, camera, sun, film, dice }), debris = createDebris({ scene, ground, dress, dice }), gore = createGore({ sparks, marks, surface, ground, level, dice }), cleaves = createCleaves({ scene, ground, free, sun, sounds, raw: () => level() === "full", dice }); let panes = [], worn = [], gaps = [], now = 0, chimes = 0, line = null, hot = null, asked = 9, seen = null;
+  const surface = createSurface({ scene: world, skips }), marks = createMarks({ scene, surface, camera, sun, film, dice }), debris = createDebris({ scene, ground, dress, dice }), gore = createGore({ sparks, marks, surface, ground, level, dice }), cleaves = createCleaves({ scene, ground, free, sun, sounds, raw: () => level() === "full", dice }); let panes = [], worn = [], gaps = [], now = 0, chimes = 0, line = null, hot = null, asked = 9, seen = null, probes = [];
   const inGap = (at) => gaps.some((one) => Math.hypot(...one.at.map((v, k) => v - at[k])) < one.wide);
   return {
     surface, marks, debris, gore, cleaves,
@@ -31,6 +31,23 @@ export const createImpact = ({ scene, world = scene, camera, ground, sparks, sou
       // (Enough of them close together, and a piece of the wall comes off: only its face; what holds the house up stays.)
       if (here.length + 1 >= breaks) { worn = worn.filter((one) => !here.includes(one) && one.at !== at); const mid = here.reduce((sum, one) => sum.map((v, k) => v + one.at[k]), at).map((v) => v / (here.length + 1)); /* (Where the wall is open already only more of it crumbles.) */ if (!marks.near(mid, crater * 1.05, MARK.crater)) { marks.lifts(mid, crater * 0.55, [MARK.hole]); marks.put(MARK.crater, mid, n, crater * (0.85 + dice() * 0.35), { stays }); } debris.throws(mid, n, 22, { size: 0.105, speed: 2.6, tint: paint, spread: crater * 0.6 }); sparks.burst("wall", at, back, dust * 2.4); sounds.crumbles(far); return; }
       if (!feel.wall.melts) marks.put(MARK.hole, at, n, wide, { stays }); debris.throws(at, n, chips, { size, speed: 3.2, tint: paint }); sparks.burst("wall", at, back, dust); sounds.stone(far);
+    },
+    /** Something bursts at `at`, that faces `n`, and hits `wide` metres round (feel.js `blast`): a crater and soot there, and all round, as its blow gets there, panes break, lamps go out and walls are scorched. A few places are looked at in each picture. */
+    blows({ at, n, wide, feel, stays = null }) {
+      const { rays, reach, crater, soot, chips, atom } = feel.blast, out = at.map((v, k) => v + n[k] * 0.45), floor = [at[0] + n[0] * 0.6, ground(at[0] + n[0] * 0.6, at[2] + n[2] * 0.6), at[2] + n[2] * 0.6];
+      marks.put(MARK.soot, at, n, soot, { stays }); marks.put(MARK.crater, at, n, crater, { stays }); if (atom) marks.put(MARK.melt, at, n, crater * 0.9, { stays }); if (n[1] < 0.6 && at[1] - floor[1] < 3) marks.put(MARK.soot, floor, [0, 1, 0], soot);
+      if (atom) for (let ring = 0; ring < 14; ring += 1) { const a = (ring * 2.39996) % 6.2832, r = ring < 5 ? 2.6 : 5.6, x = at[0] + Math.cos(a) * r, z = at[2] + Math.sin(a) * r; marks.put(MARK.soot, [x, ground(x, z), z], [0, 1, 0], soot * (ring < 5 ? 1 : 0.8), { after: 0.05 + ring * 0.02, much: ring < 5 ? 1 : 0.75 }); }
+      for (const [size, share] of [[0.24, 0.3], [0.10, 0.7]]) debris.throws(at, n, Math.round(chips * share), { size, speed: atom ? 13 : 8, tint: [0.34, 0.32, 0.30], spread: crater * 0.8 }); sounds.crumbles(2);
+      for (let k = 0; k < rays; k += 1) { const y = 1 - (2 * (k + 0.5)) / rays, r = Math.sqrt(1 - y * y), a = k * 2.39996 + dice() * 0.3; if (y < -0.35) continue; probes.push({ out, way: [Math.cos(a) * r, y * 0.75, Math.sin(a) * r], far: wide * reach, wide, atom, pane: feel.wall.pane }); } if (probes.length > 400) probes.splice(0, probes.length - 400);
+    },
+    /** All that is left of somebody. */
+    ashes([x, , z]) { const y = ground(x, z); marks.put(MARK.soot, [x, y, z], [0, 1, 0], 0.55 + dice() * 0.2); debris.throws([x, y + 0.5, z], [0, 1, 0], 9, { size: 0.05, speed: 1.2, tint: [0.10, 0.095, 0.09], spread: 0.25 }); sparks.smoke([x, y + 0.9, z], [0, 1, 0], 2); },
+    /** One way its blow goes. */
+    probes_(one) {
+      const l = Math.hypot(...one.way), way = one.way.map((v) => v / l), hit = surface.ray(one.out, way, one.far); if (!hit || hit.gone) return; const { at, n, of, stays, far, clear } = hit, late = far / (one.atom ? 90 : 160), near = 1 - far / one.far;
+      if (of === "glass") { const big = one.pane * (0.8 + dice() * 0.5); if (inGap(at)) return; gaps.push({ at, wide: big * 0.46 }); if (gaps.length > 40) gaps.shift(); marks.put(MARK.pane, at, n, big, { only: "glass", stays, tint: [clear ? 1 : 0, 0, 0], after: late }); debris.throws(at, way, 9, { size: 0.13, speed: 5 * near + 1.5, tint: [0.62, 0.78, 0.80], flat: true, spread: big * 0.5 }); sounds.glass(far, true); return; }
+      if (of === "light") { marks.put(MARK.dead, at, n, 0.6, { only: "light", stays, after: late }); sounds.lamp(far); return; }
+      if (far < one.wide * 0.55 && dice() < (one.atom ? 0.5 : 0.35)) { marks.put(MARK.soot, at, n, (0.6 + 1.1 * near) * (one.atom ? 1.5 : 1), { stays, after: late, much: 0.4 + 0.6 * near }); if (of === "stone" && near > 0.55 && dice() < 0.5) { marks.put(MARK.crater, at, n, 0.3 + 0.5 * dice(), { stays, after: late }); debris.throws(at, n, 8, { size: 0.09, speed: 3, tint: hit.tint.map((v) => Math.max(0.05, v)), spread: 0.3 }); } }
     },
     /** What a beam meets just now, `ray`'s; looked for thirty times a second, however fast the pictures come. */
     held(from, way, far, dt) { asked += dt; if (asked > 0.032) { asked = 0; seen = this.ray(from, way, far, 0.4); } return seen; },
@@ -52,6 +69,6 @@ export const createImpact = ({ scene, world = scene, camera, ground, sparks, sou
       const put = { long: long * (0.85 + dice() * 0.3), up: along, stays }; if (of === "light") { marks.put(MARK.dead, at, n, 0.55, { only: "light", stays }); sounds.lamp(far); } marks.put(MARK.slash, at, n, wide * (of === "metal" ? 0.8 : 1), put);
       if (of === "metal") sounds.steel(far, 0.5); for (const k of [-0.6, 0, 0.6]) sparks.burst("steel", on(k), back, of === "metal" ? 2.2 : 1.1); if (of !== "metal" && of !== "light") { debris.throws(at, n, 7, { size: 0.03, speed: 2, tint: tint.map((v) => Math.max(0.05, v)), spread: long * 0.6 }); sparks.burst("wall", at, back, 0.6); }
     },
-    step(dt) { now += dt; surface.warms(); gore.step(dt); cleaves.step(dt); marks.step(dt); debris.step(dt); }, clear() { panes = []; worn = []; gaps = []; marks.clear(); debris.clear(); gore.clear(); cleaves.clear(); }, dispose() { marks.dispose(); debris.dispose(); cleaves.dispose(); },
+    step(dt) { now += dt; surface.warms(); /* (As many as fit into a thousandth of a second, and one at least.) */ if (probes.length) { const until = performance.now() + 1; do this.probes_(probes.shift()); while (probes.length && performance.now() < until); } gore.step(dt); cleaves.step(dt); marks.step(dt); debris.step(dt); }, clear() { probes = []; panes = []; worn = []; gaps = []; marks.clear(); debris.clear(); gore.clear(); cleaves.clear(); }, dispose() { marks.dispose(); debris.dispose(); cleaves.dispose(); },
   };
 };
