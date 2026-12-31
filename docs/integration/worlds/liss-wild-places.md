@@ -55,3 +55,27 @@ The second pass is done, and the towns Neritha and Oravel stand: `liss-neritha-o
 
 - Tells the AI: none.
 - Blocks or limits: rock is solid; the lake of fire and the crater's inner edge stop him; from the stair and the bridge he can't fall or jump into the sea.
+
+## Woods of the Liss' own (31 December, 07:20)
+
+No palm or other tree of Earth stands on the seven islands any more. `kitLissWood.js` (`woodShapes()`, in the kits `lissWild`, `hollow`, `ruins` and `auralis`) has four kinds more than `kitLissLight.js`: `loft` (great tree on arching ribs, bells in storeys), `fan` (open shells on a slim stem), `horn` (a bare stem that rolls up, a crest on its back), `chime` (boughs like a fountain, hung with small bells).
+
+| Island | Its trees (name in `grows`) |
+|---|---|
+| Vaelor's Heart | `emberloft`, `emberfan`, `emberhorn`: black stems, dark green, rims like glowing coal |
+| Twin Veils | `mistloft`, `mistveil`: grey-green and white, many long veils |
+| Rose Spiral | `rosefan`: only a few, on the cay; the corals are its wood |
+| Ivory Teeth, sparse | `ivoryhorn`, `ivorydish`: bone and pale green |
+| Auralis | `sunstair`, `sundish`: honey and green |
+| Drowned Council, sparse | `deepveil`, `deepdish`: grey-green, muted |
+| Singing Hollow | `songloft`, `songchime`: blue, warm undersides |
+
+- `broad0`, a plant that looked like a banana, is a low plant of open shells now.
+- A colour seen from below is mixed with the light of the sea: on the Rose Spiral the undersides needed a far stronger red than one sees (`full`).
+- `pipe` in this file takes a way that lies across the bough (`over`); without it the skin twists where a bough stands upright.
+- Costs, maximum, steady picture counted at 480 by 270: at most 3.4 million triangles and about 200 pieces (dearest: the Drowned Council where he arrives). While shadows are worked out anew up to 5.5 million.
+- After a change to a town run `node scripts/space-age/liss-planet/folk.mjs <town>`: done for Neritha and Auralis.
+- Checked: all ways of the four wild islands and of Neritha walked by script; `liss-planet/walk.mjs` on Auralis, the Drowned Council and the Singing Hollow names nothing he can't reach.
+- One test fails, and fails the same on `claude/project-thread-0bim5m` without this work: `law/law.test.js`, number 5 (the guard who catches him stands 13.8 m off instead of under 2). It came with the newer city.
+- Bushes, ferns and grass are still much like those of Earth.
+- Tells the AI: none. Blocks or limits: trees stop him at their stems, as the palms did.

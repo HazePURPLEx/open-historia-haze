@@ -5,7 +5,7 @@ import { limb } from "./kitJungle.js";
 import { ship } from "./kitShips.js";
 import { hash, mix, rgb, soft, step } from "./noise.js";
 import { blend, createNet, OF } from "./net.js";
-import { along, wall } from "./solids.js";
+import { along, bent, wall } from "./solids.js";
 
 const TURN = Math.PI * 2, less = (many, fine, least = 2) => Math.max(least, Math.round(many * Math.sqrt(fine))), by = (c, k) => c.map((v) => v * k), to = (a, b, t) => a.map((v, k) => mix(v, b[k], t));
 const PLASTER = rgb("#e4d8c3"), SAND = rgb("#d9c7a6"), STONE = rgb("#cfc4ab"), SALT = rgb("#f6f4ee"), SHADE = rgb("#cfd8da"), ROSE = rgb("#efc3bd"), PEARL = rgb("#efe5d4"), GLOW = "#8fe9ff", GOLD = "#c4923e", WOOD = rgb("#8b6847");
@@ -80,7 +80,28 @@ const sacks = (seed) => (fine) => { const n = createNet().as("cloth"), cloth = b
 /** One great heap on the ground, 1 to each side, 0.95 high: for sizes from 1 to 6. */
 const heap = (seed) => (fine) => { const n = createNet(); heapInto(n, fine * 1.6, 0, 0, 1, 0.95, seed, 0.15); return n.done(); };
 
+/** A length of Neritha's jetty, 8 along z and as wide as that of the isles: a deck of shell, slab by slab, on a keel; ribs that rise out of the water on both sides and lean outwards like those of a boat not planked yet, a line of light along both edges. Its floor is y = 0. */
+const pier = (seed) => (fine) => {
+  const n = ship(fine), near = fine > 0.3, slabs = near ? 7 : 3; for (let k = 0; k < slabs; k += 1) { const z0 = -4 + (k / slabs) * 8 + 0.02, z1 = -4 + ((k + 1) / slabs) * 8 - 0.02, tone = 0.90 + 0.14 * hash(k, 1, seed), bow = (u) => 0.10 * (1 - (u * 2 - 1) ** 2); n.sheet((u, v) => [mix(-1.6, 1.6, u), -0.008 * (u * 2 - 1) ** 2, mix(z0, z1, v) + bow(u)], near ? 8 : 2, 1, (u) => by(PEARL, tone * (0.94 + 0.06 * Math.abs(Math.cos(u * Math.PI * 6)))), OF.shell, { flip: true, face: () => [0, 1, 0] }); }
+  n.skin((u, v) => { const a = Math.PI * (1 + u); return [Math.cos(a) * 1.62, -0.02 + Math.sin(a) * 0.46, mix(-4, 4, v)]; }, 14, 2, (u) => by(to(PLASTER, SHADE, Math.sin(u * Math.PI)), 0.9), OF.shell, { from: () => [0, 0, 0] });
+  for (const s of [-1, 1]) { n.edge((v) => [s * 1.63, -0.02, mix(-4, 4, v)], 0.045, 2, GOLD, OF.metal, 6); n.edge((v) => [s * 1.69, -0.11, mix(-4, 4, v)], 0.026, 2, GLOW, OF.light, 4); }
+  for (const z of [-2.67, 0, 2.67]) for (const s of [-1, 1]) { const rib = through([[s * 1.05, -6.4, z], [s * 1.20, -3.2, z], [s * 1.62, -0.7, z], [s * 1.86, 0.25, z], [s * 1.90, 0.85, z], [s * 1.74, 1.36, z]]); n.edge(rib, (v) => (0.17 - 0.12 * v ** 2) * (1 + 0.03 * (1 - ((v * 18) % 1))), near ? 54 : 14, (_, v) => by(PEARL, (0.66 + 0.24 * step(0.42, 0.62, v)) * (0.94 + 0.08 * ((v * 18) % 1))), OF.shell, near ? 9 : 6); if (near) { n.edge((v) => { const p = rib(0.66 + v * 0.32); return [p[0] - s * 0.13 * (1 - 0.5 * v), p[1], p[2]]; }, 0.015, 12, GLOW, OF.light, 4); n.skin((u, v) => { const a = u * TURN, e = (v - 0.5) * Math.PI; return [s * 1.72 + Math.cos(a) * Math.cos(e) * 0.075, 1.42 + Math.sin(e) * 0.075, z + Math.sin(a) * Math.cos(e) * 0.075]; }, 10, 6, "#ffd9a0", OF.lamp, { from: () => [s * 1.72, 1.42, z] }); } }
+  // (Between the ribs a rope of pearl hangs, from one length to the next.)
+  if (near) for (const s of [-1, 1]) n.edge((v) => { const z = mix(-4, 4, v); return [s * 1.90, 0.92 - 0.22 * Math.abs(Math.sin((z / 2.67) * Math.PI)), z]; }, 0.022, 36, by(PEARL, 1), OF.shell, 5);
+  return n.done();
+};
+/** Its end: a great shell lying open on the water, 14 across, its folds running out from its hinge towards the shore; ribs stand round it to both sides, the way in and the way to the boats are free. */
+const pierEnd = (fine) => {
+  const n = ship(fine), near = fine > 0.3, R = 7.0, FOLDS = 26, wave = (a) => 1 + 0.022 * Math.abs(Math.cos(a * FOLDS / 2)), tone = (a, v) => 0.86 + 0.13 * Math.abs(Math.cos(a * FOLDS / 2)) - 0.05 * (Math.floor(v * 4.99) % 2);
+  n.sheet((u, v) => { const a = u * TURN, r = R * v * wave(a); return [Math.sin(a) * r, 0, Math.cos(a) * r]; }, near ? FOLDS * 4 : FOLDS, near ? 10 : 3, (u, v) => by(to(PEARL, rgb("#e9c4a4"), 0.35 * Math.abs(Math.sin(v * 16))), tone(u * TURN, v)), OF.shell, { flip: false, face: () => [0, 1, 0] });
+  n.skin((u, v) => { const a = u * TURN, r = mix(R * wave(a), 1.6, v ** 1.5); return [Math.sin(a) * r, -0.03 - 1.25 * Math.sin(v * Math.PI / 2), Math.cos(a) * r]; }, near ? FOLDS * 4 : FOLDS, near ? 7 : 3, (u, v) => by(to(PLASTER, SHADE, v), 0.70 + 0.28 * Math.abs(Math.cos(u * TURN * FOLDS / 2))), OF.shell, { from: () => [0, 1, 0] }); n.lathe([[-6.4, 1.9], [-4, 1.25], [-2, 1.2], [-1.2, 1.7]], near ? 28 : 10, by(PLASTER, 0.8), OF.shell);
+  n.edge((v) => { const a = v * TURN, r = R * wave(a) + 0.02; return [Math.sin(a) * r, -0.02, Math.cos(a) * r]; }, 0.055, near ? FOLDS * 4 : FOLDS * 2, GOLD, OF.metal, 6); n.edge((v) => { const a = v * TURN, r = R * wave(a) + 0.03; return [Math.sin(a) * r, -0.13, Math.cos(a) * r]; }, 0.03, near ? FOLDS * 4 : FOLDS * 2, GLOW, OF.light, 4);
+  for (let k = 0; k < 16; k += 1) { const a = ((k + 0.5) / 16) * TURN, c = Math.cos(a), s = Math.sin(a); if (Math.abs(s) < 0.42) continue; const rib = through([[5.2, -1.1], [6.7, -0.75], [7.25, 0.2], [7.35, 1.1], [7.0, 1.95], [6.3, 2.45]].map(([r, y]) => [s * r, y, c * r])); n.edge(rib, (v) => (0.17 - 0.12 * v ** 1.6) * (1 + 0.03 * (1 - ((v * 16) % 1))), near ? 48 : 14, (_, v) => by(PEARL, 0.84 + 0.10 * ((v * 16) % 1)), OF.shell, near ? 9 : 6); if (near) { n.edge((v) => { const p = rib(0.36 + v * 0.60), q = 0.13 * (1 - 0.6 * v); return [p[0] - s * q, p[1] - 0.02, p[2] - c * q]; }, 0.016, 18, GLOW, OF.light, 4); const e = rib(1); n.skin((u, v) => { const b = u * TURN, g = (v - 0.5) * Math.PI; return [e[0] + Math.cos(b) * Math.cos(g) * 0.12, e[1] - 0.10 + Math.sin(g) * 0.12, e[2] + Math.sin(b) * Math.cos(g) * 0.12]; }, 12, 8, "#ffd9a0", OF.lamp, { from: () => [e[0], e[1] - 0.1, e[2]] }); } }
+  return n.done();
+};
+const PIER = [along([-1.75, -4], [-1.75, 4], 0.25, { high: 1.1 }), along([1.75, -4], [1.75, 4], 0.25, { high: 1.1 })], PIEREND = [1, -1].flatMap((s) => bent((t) => { const a = mix(0.42, Math.PI - 0.42, t); return [s * Math.sin(a) * 7.1, Math.cos(a) * 7.1]; }, 9, 0.3)).map((one) => ({ ...one, high: 1.2 }));
 const far = (...rows) => rows, FLAT = far(50, 190, 1500), SMALL = far(40, 130, 520), ROWS = [6, 4], FEW = [5, 2]; export const saltShapes = () => ({
+  jetty0: [pier(3), far(70, 240, 2400), true, PIER], jetty1: [pier(8), far(70, 240, 2400), true, PIER], jettyend: [pierEnd, far(90, 320, 3000), true, PIEREND],
   pan0: [pan(3, { dye: rgb("#b4e4dc"), crust: 0.22 }), FLAT, false, 0], pan1: [pan(8, { dye: rgb("#f2b9c0"), crust: 0.34, blush: 0.8 }), FLAT, false, 0], pan2: [pan(14, { dye: SALT, crust: 1, heaps: ROWS }), FLAT, false, heapsStop(14, ROWS)], pan3: [pan(21, { dye: rgb("#cfeee6"), crust: 0.75, heaps: FEW }), FLAT, false, heapsStop(21, FEW)], pan4: [pan(27, { dye: rgb("#f0cfd0"), crust: 0.45, blush: 0.4 }), FLAT, false, 0],
   dam0: [dam(4), SMALL, true, 0], dam1: [dam(9), SMALL, true, 0], damend: [dam(6, true), SMALL, true, 0], sluice: [sluice, SMALL, true, [along([-0.7, 0], [0.7, 0], 0.2)]],
   sailwheel0: [sailwheel(2), far(90, 320, 3400), true, [[0, 0, 2.95], along([0, -5.6], [0, -2.4], 1.0, { high: 1.1 })]], sailwheel1: [sailwheel(5), far(90, 320, 3400), true, [[0, 0, 2.95], along([0, -5.6], [0, -2.4], 1.0, { high: 1.1 })]], salthall: [hall(5), far(90, 300, 2600), true, [...[-13.3, -4.5, 4.5, 13.3].flatMap((x) => [-6, -2, 2, 6].map((z) => [x, z, 0.3])), [-9, 0.6, 3.1], [0.2, 0.4, 3.2], [9.2, 0.8, 2.8], [-4.6, 3.9, 1.2], [5, 4, 1.4]]],
