@@ -100,9 +100,9 @@ else if(kind!=3.&&kind!=5.&&kind!=8.){vec3 s=sheen(N,look,of_==15.?vec3(.92):F0_
 // (Gold stays gold: under a teal sky it would else mirror nothing but dark green.)
 if(of_==15.)s=(mix(s,vec3(dot(s,vec3(.3,.5,.2))),.78)+mix(.10,.035,lamps))*F0_*1.1;float t=1.-edge;outgoingLight+=s*(kind==4.&&of_!=15.?mix(vec3(1.),vec3(1.05,.97,.93)+.12*cos(6.2832*(t*1.3+vStuff.z*.7+vec3(0.,.33,.67))),.65):vec3(1.));}`;
 
-/** What far.js draws the whole city with, for reflections: as plain as it can be. */
-export const farLook = (all, { set, turned, put, air }) => new ShaderMaterial({
-  side: 2, uniforms: all, vertexShader: `${set}attribute vec3 dye;attribute vec4 stuff;varying vec3 vAt,vDye,vN;varying vec4 vStuff;varying float vWide;uniform float seconds,wind;void main(){vec3 transformed=position,n=normal;${turned}n=normalize(n/vec3(sizes.x,sizes.y,sizes.x));vN=vec3(ca_*n.x-sa_*n.z,n.y,sa_*n.x+ca_*n.z);${put}vAt=transformed;vDye=dye*dye*(stuff.x>2.5?dyes.rgb:vec3(1.));vStuff=vec4(stuff.xyz,dyes.w);vWide=sizes.x;gl_Position=projectionMatrix*viewMatrix*vec4(vAt,1.);}`,
+/** What far.js draws the whole city with, for reflections: as plain as it can be. `own`: its heap's uniforms (heap.js). */
+export const farLook = (all, { set, turned, put, air }, own) => new ShaderMaterial({
+  side: 2, extensions: { multiDraw: true }, uniforms: { ...all, ...own }, vertexShader: `${set}attribute vec3 dye;attribute vec4 stuff;varying vec3 vAt,vDye,vN;varying vec4 vStuff;varying float vWide;uniform float seconds,wind;void main(){vec3 transformed=position,n=normal;${turned}n=normalize(n/vec3(sizes.x,sizes.y,sizes.x));vN=vec3(ca_*n.x-sa_*n.z,n.y,sa_*n.x+ca_*n.z);${put}vAt=transformed;vDye=dye*dye*(stuff.x>2.5?dyes.rgb:vec3(1.));vStuff=vec4(stuff.xyz,dyes.w);vWide=sizes.x;gl_Position=projectionMatrix*viewMatrix*vec4(vAt,1.);}`,
   fragmentShader: `precision highp float;varying vec3 vAt,vDye,vN;varying vec4 vStuff;varying float vWide;uniform float mfOver,mfSun,mfDay;uniform vec3 mfBelow;uniform highp sampler2DShadow mfShade;uniform mat4 mfInto;${air}
   void main(){if(vAt.y<mfOver)discard;vec3 look=normalize(vAt-eye),N=normalize(vN);if(dot(N,look)>0.)N=-N;float kind=floor(vStuff.x+.5),s_=floor(vStuff.z+.5);if(s_>2.5)s_=1.;vec3 p=(mfInto*vec4(vAt+N*2.5,1.)).xyz;float lit=p.x<.01||p.y<.01||p.x>.99||p.y>.99?1.:texture(mfShade,p);
   vec3 light=sunlit*mfSun*max(dot(N,toSun),0.)*lit*.3183+mix(mfBelow*.5*(1.-lamps*.8)+rim*.12,mix(rim,top,.35),N.y*.5+.5)*(.62+.3*mfDay),c=vDye*light,r=reflect(look,N);r.y=abs(r.y);vec3 glass=skyAt(r)*(.10+.34*mfDay+(.75-.2*mfDay)*pow(1.-abs(dot(N,look)),3.))+vec3(.02,.10,.11)*light+sunlit*pow(max(dot(r,toSun),0.),90.)*lit*2.;
@@ -110,7 +110,7 @@ export const farLook = (all, { set, turned, put, air }) => new ShaderMaterial({
   if(!(c.r+c.g+c.b<1e6))c=vec3(0.);gl_FragColor=vec4(clamp(hazed(c,vAt)*thick.z,0.,400.),1.);}`,
 });
 /** The same, only how far from the sun. */
-export const farDepth = (all, { set, turned, put }) => new ShaderMaterial({ side: 2, uniforms: all, vertexShader: `${set}attribute vec4 stuff;uniform float seconds,wind;void main(){vec3 transformed=position;${turned}${put}gl_Position=projectionMatrix*viewMatrix*vec4(transformed,1.);}`, fragmentShader: "void main(){gl_FragColor=vec4(1.);}" });
+export const farDepth = (all, { set, turned, put }, own) => new ShaderMaterial({ side: 2, extensions: { multiDraw: true }, uniforms: { ...all, ...own }, vertexShader: `${set}attribute vec4 stuff;uniform float seconds,wind;void main(){vec3 transformed=position;${turned}${put}gl_Position=projectionMatrix*viewMatrix*vec4(transformed,1.);}`, fragmentShader: "void main(){gl_FragColor=vec4(1.);}" });
 /** The land itself, only how far from the sun: hills throw their shade over the plain. It bends as look.js landLook does. */
 export const hillDepth = (all) => new ShaderMaterial({ side: 2, uniforms: { eye: all.eye }, vertexShader: "attribute float low;attribute float level;uniform vec3 eye;void main(){vec3 at=position+modelMatrix[3].xyz;float s=64.*exp2(level),d=distance(at,eye);gl_Position=projectionMatrix*viewMatrix*vec4(at.x,mix(position.y,low,smoothstep(s*1.4,s*2.05,d))+modelMatrix[3].y,at.z,1.);}", fragmentShader: "void main(){gl_FragColor=vec4(1.);}" });
 /** What lies under all of it, to the horizon, in a reflection: the sea, or the ground's own colour. */

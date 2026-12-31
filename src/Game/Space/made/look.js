@@ -93,11 +93,11 @@ diffuseColor.rgb=c;`, normal: "normal=normalize(normal+(viewMatrix*vec4(mix(vec3
 
 // (A ship, ships.js: its last number is 2 or more, and in place of a colour it says how far it leans to its side and how far its nose is up.)
 // (All that stands on a made world is drawn out of one heap, and each point finds its row by itself: heap.js.)
-const LEANT = `vec3 leant(vec3 p){if(dyes.w<1.9)return p;float a=sin(dyes.x),b=cos(dyes.x),c=sin(dyes.y),d=cos(dyes.y);p.xy=vec2(p.x*b-p.y*a,p.x*a+p.y*b);p.yz=vec2(p.y*d-p.z*c,p.y*c+p.z*d);return p;}`, SET = `${TOOK}${LEANT}`;
+const SET = `${TOOK}vec3 leant(vec3 p){if(dyes.w<1.9)return p;float a=sin(dyes.x),b=cos(dyes.x),c=sin(dyes.y),d=cos(dyes.y);p.xy=vec2(p.x*b-p.y*a,p.x*a+p.y*b);p.yz=vec2(p.y*d-p.z*c,p.y*c+p.z*d);return p;}`;
 const TOOK_ = "took();", TURNED = "float ca_=cos(dyeAt.w),sa_=sin(dyeAt.w);";
 // (`stuff.w` under 0: it moves of itself, by the instance's own number: legs that swing (to -1), wings that beat (-1 to -2), a fish's tail (under -2).)
 const PUT = `if(stuff.w<0.){float go_=dyes.w*6.2832;if(stuff.w>-1.)transformed.z+=stuff.w*sin(go_)*sign(transformed.x);else if(stuff.w>-2.)transformed.y+=(-stuff.w-1.)*sin(go_);else transformed.x+=(-stuff.w-2.)*sin(go_+transformed.z*4.);}transformed=leant(transformed*vec3(sizes.x,sizes.y,sizes.x));transformed=vec3(ca_*transformed.x-sa_*transformed.z,transformed.y,sa_*transformed.x+ca_*transformed.z);if(stuff.w>0.){float t_=seconds*1.7+dot(dyeAt.xz,vec2(.071,.053));transformed+=vec3(sin(t_)+.45*sin(t_*2.7+position.y*1.3+dyes.w*6.),.12*sin(t_*2.1+position.x*2.),.6*cos(t_*.83)+.3*sin(t_*3.1+position.x))*stuff.w*wind*.11;}transformed+=dyeAt.xyz;`;
-const draws = () => ({ draws_: { value: 0 }, draw_: { value: 0 } });
+export const draws = () => ({ draws_: { value: 0 }, draw_: { value: 0 } });
 // The wall of a great tower. `vStuff.y`: how far round, in its own widths; `vStuff.z`: 0 pearl with bands of windows, 1 glass all over, 2 bare pearl. A storey is 4.4 metres, whatever its size.
 // (`own_` is made whole again: on its way to a point it changes by a hair, and what is drawn by lot from it would change with every picture.)
 const HULL = `float own_=floor(vStuff.w*255.+.5)/255.;float s_=floor(vStuff.z+.5)>2.5?1.:floor(vStuff.z+.5),x_=vStuff.y*vShow.z/6.,great_=s_>.5&&s_<1.5&&abs(floor(vStuff.z+.5)-3.)>.5?step(45.,vShow.z):0.,y_=vAt.y/4.4+max(great_,step(3.5,floor(vStuff.z+.5)))*(.55*sin(vStuff.y*2.+own_*40.)+.30*sin(vStuff.y*5.+own_*17.)),px=fwidth(x_),py=fwidth(y_);if(px>4.)px=.1;vec4 zone=textureLod(grain,vec2(vStuff.y*.11+own_*3.7,vAt.y*.0016+own_),0.);
@@ -193,7 +193,6 @@ export const cloudLook = (all) => new ShaderMaterial({
   vec3 c=mix(mix(rim,top,.18)*1.02+.10*(1.-lamps),sunlit*1.35+.12*(1.-lamps),lit);c+=warm*pow(max(dot(v,toSun),0.),8.)*(1.-solid)*.6;float off=length(vAt.xz-eye.xz);c=mix(c,skyAt(vec3(v.x,abs(v.y)*.5,v.z)),smoothstep(2500.,13000.,off)*.62);gl_FragColor=vec4(shown(c),solid*.96);\n#include <colorspace_fragment>\n}`,
 });
 /** For far.js: the pieces every net of points is put down with. */
-// (far.js draws its own, plainer shapes one after the other, with their rows beside them.)
-export const PARTS = { set: `attribute vec4 dyeAt;attribute vec2 sizes;attribute vec4 dyes;${LEANT}`, turned: TURNED, put: PUT, air: AIR };
+export const PARTS = { set: SET, turned: `${TOOK_}${TURNED}`, put: PUT, air: AIR };
 export const domeOf = () => { const g = new BufferGeometry(), pos = [], index = [], N = 24, M = 12; for (let j = 0; j <= M; j += 1) for (let i = 0; i <= N; i += 1) { const a = (i / N) * Math.PI * 2, e = (j / M - 0.5) * Math.PI; pos.push(Math.cos(a) * Math.cos(e), Math.sin(e), Math.sin(a) * Math.cos(e)); } for (let j = 0; j < M; j += 1) for (let i = 0; i < N; i += 1) { const a = j * (N + 1) + i; index.push(a, a + 1, a + N + 1, a + 1, a + N + 2, a + N + 1); } g.setAttribute("position", new BufferAttribute(new Float32Array(pos), 3)); g.setIndex(index); return g; };
 export { Color };
