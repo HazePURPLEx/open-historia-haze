@@ -14,7 +14,7 @@ There is still one system. The weapons that were there, their numbers, prices an
 | **Walls** | Holes with a pale chipped rim on stone, dents with a bright lip on metal, chips that fly, fall and lie there. **After four shots close together a piece of the wall's face comes off** in rubble and dust (the wall stands and still stops shots) |
 | **Glass** | A star of cracks. With the second shot close by the pane breaks: a jagged hole over 2 m wide at most, splinters on the ground, and the next shots fly through it |
 | **Lamps** | The piece that was hit flickers and stays dark, also in the signs over shops |
-| **People** | They bend where it struck them (head, body, arm, leg), stagger, wince, limp after a leg. Seven ways to go down, by where and how hard they were hit, never the same twice running; with a wall at their back they slide down it |
+| **People** | They bend where it struck them (head, body, arm, leg), stagger, wince, limp after a leg. Seven ways to go down, by where and how hard they were hit, never the same twice running; with a wall at their back they slide down it. A wall stops the push of a shot; nobody hops to the side or through it (`shoved` in `struck.js`, `along` in `folk.js`, for everybody who walks, not only who is shot) |
 | **Blood** | A spray the way the shot went, splashes on the wall behind and on the ground, wounds that spread through the clothes, a pool under whoever lies dead. "Full" also: more of it, it runs down walls, whoever is hurt leaves drops. The Liss' is blue. Robots have none |
 
 **Setting:** Settings, beside Reduce motion: "Blood in fights on foot": Off, Normal (as it begins), Full. `MAP_SETTING_KEYS.gore`, kept on the device, not in the save.

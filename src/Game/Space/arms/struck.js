@@ -33,6 +33,9 @@ export const reeling = (x, me, step = 0) => {
   if (me.limps) { const p = (((step + (me.limps - 1) / 2) % 1) + 1) % 1, bears = Math.max(0, Math.sin(Math.min(1, p / 0.6) * Math.PI)) * me.lame; x[HY] -= 0.055 * bears; x[TILT] += (me.limps > 1 ? -1 : 1) * 7 * RAD * bears; x[CL] += 9 * RAD * me.lame; } return x;
 };
 
+/** A hit moves them so far, and a wall stops that. (`clear` gives the nearest place that is free: for whoever is pressed against a wall that lies half a metre to one side, or behind the wall, and they would hop there and back with every shot. So only a place that is free as it is counts.) */
+export const shoved = (one, dx, dz, clear) => { const x = one.x + dx, z = one.z + dz, to = clear(x, z); if (Math.hypot(to.x - x, to.z - z) > 1e-6) return false; one.x = x; one.z = z; return true; };
+
 /** The ways somebody goes down. Each: how long it takes, how far the shot throws them (metres), and by what they go first. */
 export const DOWNS = Object.freeze({ flat: { long: 0.95, thrown: 0.25 }, sprawl: { long: 0.78, thrown: 0.8 }, heap: { long: 1.05, thrown: 0.05 }, knees: { long: 1.55, thrown: 0.1 }, side: { long: 1, thrown: 0.3 }, spin: { long: 0.98, thrown: 0.4 }, slump: { long: 1.35, thrown: 0.1 } });
 /** (`slump`: down a wall at their back, until they sit there. Only where there is one.) Which it is: by where they were hit and how hard, and by luck. Never the same one twice running (`not`). */

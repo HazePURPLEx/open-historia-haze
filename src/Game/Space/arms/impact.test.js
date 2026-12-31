@@ -5,10 +5,12 @@ import { BoxGeometry, BufferAttribute, Group, InstancedBufferGeometry, Instanced
 import { AF, ARM, CL, HY, SIZE } from "../../../SceneMaker/js/move/rig.js";
 import { createDebris, MOST as CHIPS } from "./debris.js";
 import { createSprings, FEEL } from "./feel.js";
+import { along } from "./folk.js";
 import { bloodOf, createGore, goreNow } from "./gore.js";
 import { createImpact } from "./impact.js";
 import { createMarks, MARK, MOST } from "./marks.js";
-import { createStruck, downOf, DOWNS, lets, reeling, springs, takesHit } from "./struck.js";
+import { createSolid } from "../walk/solid.js";
+import { createStruck, downOf, DOWNS, lets, reeling, shoved, springs, takesHit } from "./struck.js";
 import { createSurface, remembers } from "./surface.js";
 
 const close = (a, b, by = 1e-4) => assert.ok(Math.abs(a - b) < by, `${a} is not ${b}`), wallAt = (z, material = new MeshLambertMaterial()) => { const mesh = new Mesh(new PlaneGeometry(20, 20, 40, 40), material); mesh.position.z = z; mesh.updateMatrixWorld(); return mesh; };
@@ -54,3 +56,14 @@ test("nobody twitches: not at one hit, not in a burst, not as they begin to fall
 });
 test("nobody goes down the same way twice running, and where they were hit matters", () => { let last = ""; const seen = new Set(); for (let n = 0; n < 200; n += 1) { const how = downOf({ last: "body", hard: 0.55 }, (n * 0.37) % 1, last); assert.notEqual(how, last); assert.ok(DOWNS[how]); seen.add(how); last = how; } assert.ok(seen.size >= 4); assert.ok(["heap", "flat", "sprawl"].includes(downOf({ last: "head" }, 0.2))); });
 test("a weapon thrown back comes to rest where it was", () => { const { stiff, damp, back } = FEEL.rifle, it = createSprings(1, stiff, damp); it.push(0, back); let most = 0; for (let n = 0; n < 200; n += 1) { it.step(0.01); most = Math.max(most, it.off[0]); } assert.ok(most > 0.02 && most < 0.12, String(most)); close(it.off[0], 0); });
+
+test("whoever is shot against a wall stays before it: no hop to the side, none through it", () => {
+  const solid = createSolid(); solid.line(-6, 0, 6, 0); solid.line(-6, -0.4, 6, -0.4); const clear = (x, z) => solid.clear(x, z), one = { x: 0.07, z: 1 };
+  for (let n = 0; n < 400; n += 1) { const was = { ...one }; shoved(one, Math.sin(n) * 0.004, -0.012, clear); assert.ok(Math.hypot(one.x - was.x, one.z - was.z) < 0.02, `${n}: ${one.x} ${one.z}`); }
+  assert.ok(one.z > 0.2 && one.z < 0.6, `${one.z}`); assert.ok(Math.abs(one.x) < 0.3, `${one.x}`);
+});
+
+test("whoever runs into a wall goes along it, a step at a time", () => {
+  const solid = createSolid(); solid.line(-6, 0, 6, 0); solid.line(-6, -0.4, 6, -0.4); const clear = (x, z) => solid.clear(x, z); let one = { x: 0.07, z: 1 }; const dx = 0.05, dz = -0.08, step = Math.hypot(dx, dz);
+  for (let n = 0; n < 60; n += 1) { const to = along(one, dx, dz, clear); assert.ok(Math.hypot(to.x - one.x, to.z - one.z) < step * 1.6 + 0.03, `${n}`); one = to; } assert.ok(one.z > 0.2, `${one.z}`); assert.ok(one.x > 1, `${one.x}`);
+});
