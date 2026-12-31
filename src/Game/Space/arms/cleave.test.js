@@ -26,3 +26,8 @@ test("what is cut off falls, comes to lie on the ground and stays there, and goe
     assert.ok(me.asleep, "it lies still"); assert.ok(t < 6, `${t}`); const lows = points.map((p) => new Vector3(...p.slice(0, 3)).applyQuaternion(me.turn).add(me.at).y - p[3]); assert.ok(Math.min(...lows) > -0.03 && me.at.y < 0.3, `${lows} ${me.at.y}`);
   }
 });
+
+test("a shot takes one leg, not both, and nothing where it went into the body", () => {
+  const shot = (x, y) => whereCut({ joint, eye, way: to(x, y), one: true }), left = shot(0.1, 0.45), right = shot(-0.1, 0.45); assert.equal(left.what, "leg"); assert.equal(left.side, 0); assert.equal(right.side, 1); assert.equal(left.mid.length, 1); assert.equal(shot(0, 1.25).what, "body"); assert.equal(shot(0, 1.62).what, "head");
+  const parts = partsOf({ what: "leg", side: 1 }); assert.equal(parts.length, 2); assert.deepEqual(parts.map((one) => one.stays("foot.R")), [0, 0]); assert.deepEqual(parts.map((one) => one.stays("foot.L")), [1, -1]); assert.deepEqual(parts.map((one) => one.stays("head")), [1, -1]);
+});

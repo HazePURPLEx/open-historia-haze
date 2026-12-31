@@ -5,9 +5,13 @@
 // `climb`: how much more than ARMS `kick` his aim climbs, and `wanders`: how it goes from side to side while he holds the button.
 // `flash`: { big, light, reach }: how large it is, and how strongly and how far it lights what stands round him. `smokes`: from how hot on it smokes when he stops.
 // `load`: when in the course of loading something is struck home, [part of the way, how hard]. `wall`: what it does to walls: { hole, chips, big, dust }: one shot: how wide, how many pieces and how large, how much dust;
+// `hard`: how hard each hit throws somebody about, 1 for a heavy one. `severs`: with blood on "full", whoever dies of a hit in the head, an arm or a leg from no further than so many metres loses it, and it flies off `throws` metres a second.
 // `breaks`, `crater`: after so many shots close together a piece of the wall comes off, so wide; `pane`: how wide glass breaks.
 export const FEEL = Object.freeze({
+  pistol: Object.freeze({ back: 0.95, up: 2.3, yaw: 0.5, roll: 1.1, stiff: 320, damp: 23, aimed: 0.7, view: [0.16, 0.08, 0.20], wide: 0.4, climb: 0.45, wanders: 0.2, flash: { big: 0.17, light: 34, reach: 16 }, smokes: 0.5, load: [[0.17, 0.4], [0.70, 0.9], [0.88, 0.7]], wall: { hole: 0.085, chips: 6, big: 0.036, dust: 1.2, breaks: 5, crater: 0.34, pane: 0.95 }, hard: 0.5 }),
+  shotgun: Object.freeze({ back: 2.1, up: 2.0, yaw: 0.5, roll: 1.6, stiff: 230, damp: 19, aimed: 0.7, view: [0.36, 0.14, 0.44], wide: 1.1, climb: 0.4, wanders: 0, flash: { big: 0.33, light: 78, reach: 24 }, smokes: 0.2, load: [[0.45, 0.6]], wall: { hole: 0.075, chips: 3, big: 0.05, dust: 0.7, breaks: 5, crater: 0.52, pane: 1.5 }, hard: 0.42, severs: 4.5, throws: 4.2 }),
   rifle: Object.freeze({ back: 1.35, up: 1.1, yaw: 0.45, roll: 0.9, stiff: 300, damp: 21, aimed: 0.6, view: [0.20, 0.10, 0.28], wide: 0.6, climb: 0.4, wanders: 0.3, flash: { big: 0.235, light: 46, reach: 20 }, smokes: 0.5, load: [[0.17, 0.5], [0.70, 1.1], [0.88, 0.8]], wall: { hole: 0.10, chips: 8, big: 0.042, dust: 1.6, breaks: 4, crater: 0.42, pane: 1.15 }, hard: 0.75 }),
+  long: Object.freeze({ back: 2.5, up: 2.2, yaw: 0.4, roll: 1.3, stiff: 200, damp: 18, aimed: 0.6, view: [0.42, 0.16, 0.50], wide: 1.4, climb: 0.45, wanders: 0, flash: { big: 0.36, light: 95, reach: 28 }, smokes: 0.05, load: [[0.17, 0.6], [0.70, 1.2], [0.88, 1]], wall: { hole: 0.16, chips: 20, big: 0.085, dust: 3.2, breaks: 1, crater: 0.66, pane: 1.7 }, hard: 1.5, severs: 400, throws: 3.4 }),
 });
 
 // A blade that burns. `light`, `reach`: how strongly and how far it lights what stands round him, at rest; it is brighter in a stroke. `glow`: how bright the blade itself is, at rest and in a stroke.
