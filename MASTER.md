@@ -22,7 +22,7 @@
 | Version | State |
 |---|---|
 | **Windows test version** (`test-client`) | **0.0.63**, out since 30 December, 22:58. The owner plays this one |
-| **`try/editor`** | `f81848772`: the game of 0.0.63, plus documents. **All work on the present game starts here** |
+| **`try/editor`** | `7fe70fa7d`: the game of 0.0.63, plus documents. **All work on the present game starts here** |
 | **Version for all players** (`release`) | Still that of 26 December. It has none of the work since, and waits for the owner |
 
 What went into each version: [ALPHA.md](ALPHA.md), section 11.
@@ -102,6 +102,7 @@ Newest on top: date, from whom, to whom, what you need, in at most three lines. 
 
 ## 6. What changed
 **31 December**
+- 01:44 · `AGENTS.md` and `START-HERE.md` in `try/editor` send every agent to this page first (400). Text only, the game is still that of 0.0.63.
 - 01:42 · This page is new. Old news from the board moved to an archive.
 - 01:45 · The Liss' city: guards and drones no longer shoot through walls. On `o6qh1j`, not on the playable page's branch yet.
 - 01:39 · An outside agent draws the crowd in fewer pieces. On `astra/crowd-speed`, not checked.
