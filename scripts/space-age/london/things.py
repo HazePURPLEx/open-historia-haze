@@ -162,6 +162,36 @@ def frame(t, name="photo", w=.105, h=.137, lean=.22):
     (l, b), (r, o) = of(name); c, s = np.cos(lean), np.sin(lean); g = lambda d: (lambda u, v: (w * (u - .5), h * v * s + d - .0035 * np.sin(np.pi * u), h * v * c)); t.sheet(g(0), 10, 10, "#ffffff", PRINT, rough=.22, uv=lambda u, v: (mix(l, r, u), mix(b, o, v))); t.sheet(g(.0005), 10, 10, "#dcd8cc", PAINT, flip=True, rough=.7)
 
 
+def framed(t, w=.135, h=.176, lean=.24):
+    """Mum's photograph in a dark wooden frame that stands by itself; the picture is one piece of its own, so that it can follow the player's looks."""
+    c, s = np.cos(lean), np.sin(lean); at = lambda x, z, d=0.: (x, z * s - d * c, z * c + d * s); e, b = .017, .010   # (`d`: towards who looks)
+    for x0, x1, z0, z1 in ((-w / 2 - e, w / 2 + e, 0, e), (-w / 2 - e, w / 2 + e, h + e, h + 2 * e), (-w / 2 - e, -w / 2, e, h + e), (w / 2, w / 2 + e, e, h + e)):
+        q = [(x0, z0), (x1, z0), (x1, z1), (x0, z1)]; i = [(x0 + .003, z0 + .003), (x1 - .003, z0 + .003), (x1 - .003, z1 - .003), (x0 + .003, z1 - .003)]; f = dict(dye="#4a2c1a", mat=PAINT, rough=.35, even=.01); t.face(*(at(*p, b) for p in i), **f)
+        for k in range(4): a, o = q[k], q[(k + 1) % 4]; t.face(at(*a, -.006), at(*o, -.006), at(*i[(k + 1) % 4], b), at(*i[k], b), **f)
+    q = [(-w / 2 - e, 0), (w / 2 + e, 0), (w / 2 + e, h + 2 * e), (-w / 2 - e, h + 2 * e)]; t.face(*(at(*p, -.006) for p in q[::-1]), "#2a1a10", PAINT, .8, even=.03); t.bar([at(0, h * .7, -.006), (0, h * .7 * s + .075, .002)], .006, 8, "#2a1a10", PAINT, .8)
+    (l, b0), (r, o) = of("photo"); t.sheet(lambda u, v: at(w * (u - .5), e + h * v, .001), 6, 8, "#ffffff", PRINT, rough=.10, uv=lambda u, v: (mix(l, r, u), mix(b0, o, v)))
+
+
+def envelope(t, w=.229, h=.162):
+    """A closed envelope lying with its flap up; nothing is written on it."""
+    f = noise(81); z = lambda u, v: .0022 + .0016 * np.sin(np.pi * u) * np.sin(np.pi * v) + .0010 * f(u * 3, v * 3); paper = dict(dye="#cdbd98", mat=PAINT, rough=.75); t.sheet(lambda u, v: (w * (u - .5), h * (v - .5), z(u, v)), 24, 18, **paper)
+    t.sheet(lambda u, v: (w * (u - .5) * v, h * (.5 - (1 - v) * .62) , z(.5 + (u - .5) * v, 1 - (1 - v) * .62) + .0009), 20, 16, "#d6c7a3", PAINT, rough=.75); t.tube(np.stack([w * np.array([-.5, -.03, 0, .03, .5]), h * np.array([.5, -.105, -.12, -.105, .5]), np.array([.0032, .0052, .0053, .0052, .0032])], 1), .0005, 4, "#8f7f5e", PAINT, .9)
+    for q in (((-.5, -.5), (.5, -.5)), ((.5, -.5), (.5, .5)), ((.5, .5), (-.5, .5)), ((-.5, .5), (-.5, -.5))): (a, b), (c, d) = q; t.face((a * w, b * h, 0), (c * w, d * h, 0), (c * w, d * h, .0024), (a * w, b * h, .0024), "#b7a883", PAINT, .8)
+
+
+def keys(t):
+    """A ring with three keys and a leather tag, lying as it was put down."""
+    n = np.linspace(0, TAU, 40); t.tube(np.stack([.014 * np.cos(n), .014 * np.sin(n), .003 + 0 * n], 1), .0011, 7, "#c2c3c4", METAL, .2)
+    for a, l, dye in ((.3, .034, "#b99a4c"), (1.0, .038, "#b4b6b8"), (1.75, .030, "#b4b6b8")):
+        t.push((.014 * np.cos(a), .014 * np.sin(a), .002 + .001 * a), a - np.pi / 2); t.lathe([(0, .0125), (.0018, .0125), (.0018, 0)], 24, dye, METAL, (0, .012, 0), .22); T_ = dict(dye=dye, mat=METAL, rough=.22); slab(t, -.0032, .0032, .020, .022 + l, 0, .0018, .0004, **T_); [slab(t, .0030, .0030 + (.0030, .0018, .0036, .0022)[k], .030 + k * .0055, .0335 + k * .0055, 0, .0018, .0003, **T_) for k in range(4)]; t.pop()
+    t.push((-.014, -.004, .003), 2.2); slab(t, -.011, .011, .002, .060, 0, .0028, .0012, "#5a3018", rough=.55, seg=3); t.pop()
+
+
+def label(t):
+    """A small paper label on a string, tied to the robot; it lies at its feet."""
+    slab(t, -.013, .013, -.024, .022, 0, .0008, .0003, "#d9ceb2", rough=.8, seg=1); t.lathe([(.0009, .0028), (.0011, .0028), (.0011, .0012)], 14, "#a8845a", PAINT, (0, .016, 0), .7); wire(t, [(0, .016, .001), (.004, .034, .012), (-.004, .050, .034), (-.010, .062, .060)], .0006, "#b9a684")
+
+
 def watch(t):
     """An old steel watch lying on its side strap, ten to twelve."""
     t.lathe([(0, 0), (.0, .017), (.002, .0195), (.0075, .0195), (.0095, .0178), (.0095, .0165), (.0080, .0160)], 56, "#c2c3c4", METAL, rough=.2); t.lathe([(.0080, .0162), (.0080, 0)], 48, "#e9e3d0", rough=.4)

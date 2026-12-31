@@ -39,8 +39,8 @@ export const createStops = (land, wide) => {
     lands(name, list, many, eye) { const k = wide(name); if (k) for (let n = 0; n < many * ROW; n += ROW) if (list[n + 4] > 0 && Math.abs(list[n + 1] - eye.y) < 16 && Math.hypot(list[n] - eye.x, list[n + 2] - eye.z) < 40) stands(k, list.subarray(n, n + 6), (_, one) => landed.add(one)); },
     /** Out from under what comes down on him, also while he stands still. */
     makesRoom(me, r, dt) { if (!landed.size) return; const to = this.clear(me.x, me.z, r, me.y), dx = to.x - me.x, dz = to.z - me.z, k = Math.min(1, (5 * dt) / (Math.hypot(dx, dz) || 1)); me.x += dx * k; me.z += dz * k; },
-    /** What stands there for good: [{ x, z, y, r, high }]. */
-    fixed(rings) { for (const { x, z, y = 0, r, high = 2.2 } of rings) spread({ x, z, y, r, high }, r, (at, one) => { if (!cells.has(at)) cells.set(at, []); cells.get(at).push({ ...one, own: "fixed" }); }); },
+    /** What stands there for good: [{ x, z, y, r, high }], or with `w` and `d`, half as wide and half as deep, a box. */
+    fixed(rings) { for (const { x, z, y = 0, r, w, d, high = 2.2 } of rings) spread(r === undefined ? { x, z, y, w, d, c: 1, s: 0, high } : { x, z, y, r, high }, r ?? Math.hypot(w, d), (at, one) => { if (!cells.has(at)) cells.set(at, []); cells.get(at).push({ ...one, own: "fixed" }); }); },
     drop(own, rows) { for (const [name, list] of rows) each(list, name, (at) => { const left = (cells.get(at) || []).filter((one) => one.own !== own); if (left.length) cells.set(at, left); else cells.delete(at); }); },
     /** `loose` is walk/walker.js's, for somebody in the air: here it is the same for him. `rails`: false for what flies: nothing holds it back over water. */
     clear(x, z, r, y = 0, loose = false, rails = true) {

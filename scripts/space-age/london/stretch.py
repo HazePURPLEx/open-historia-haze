@@ -1,6 +1,6 @@
 # Open Historia — London: the way from the player's flat to the first stretch of Kingsland Road, as one place (c) 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE).
 # made-worlds/street/bake.py works out its light: python ../made-worlds/street/bake.py lay <folder> --of stretch --samples 14      The folder needs signs.json and prints.json (signs.py, prints.py).
-# x to the right, y ahead (south, to the bridge), z up; the game's z is -y. The road's middle is x = 0, its kerbs at 6.7 m, the houses' fronts at 12.2 m as on the map. He lives on the right (x > 0): a door between two shops, a stair, the flat over the restaurant.
+# x to the right, y ahead (south, to the bridge), z up; the game's z is -y. The road's middle is x = 0, its kerbs at 4.6 m, the houses' fronts at 8.4 m: closer than on the map, one lane each way, so that the lit windows of both sides stand round whoever walks here. He lives on the right (x > 0): a door between two shops, a stair, the flat over the restaurant.
 import os
 import sys
 import numpy as np
@@ -9,22 +9,25 @@ from forms import ASPHALT, BOARDS, CLOTH, FLOOD, GLASS, GLOW, GRANITE, METAL, PA
 import clay  # noqa: E402
 import things as T  # noqa: E402
 import shops as S  # noqa: E402
+import home as H  # noqa: E402
+from traffic import traffic, FROM, TO  # noqa: E402
 from clay import lin, mix, TAU  # noqa: E402
 
-F, K, UP, BEGIN, END, FAR = 12.2, 6.7, .13, -24., 46., 420.
+F, K, UP, BEGIN, END, FAR = 8.4, 4.6, .13, -24., 46., 420.
 WATER, STONES = None, .13   # (no sea; the plane the wet ground mirrors in)
 # The grounds that light and game have as a picture each: from where to where, how many dots of light, how high, of what (kind in forms.py).
 GROUNDS = [(-K, K, BEGIN, END + 26, 140, 990, 0., ROAD), (K + .15, F + .9, BEGIN, END + 26, 100, 1200, UP, SLAB), (-F - .9, -K - .15, BEGIN, END + 26, 70, 990, UP, SLAB)]
 # What each thing is to the light (kinds of clay.py). The game gets forms.py's own number: `look` in the file.
 AS = np.zeros(20, "u1"); AS[[METAL]] = clay.STEEL; AS[[GLOW, SIGN]] = clay.CLAY; AS[GLASS] = clay.GLASS; AS[CLOTH] = clay.CLAY; AS[PANES] = clay.ROCK
-SKY = (.0105, .0112, .0150), (.050, .031, .020)   # over him, and low down over the town
-LAMPS, STOPS, HALOS, PEOPLE = [], [], [], {}
+SKY = (.021, .027, .043), (.044, .045, .055)   # over him, and low down over the town: blue, as rain clouds over a lit city are
+LAMPS, STOPS, HALOS, RUNS = [], [], [], []
+ROOMS = (2, 3), (4.5, 15.6, -1.2, 4.6)   # his house: its zones (home.py), and between where the lamps are that light it (the nearest of the street are among them)
 # Where the shops stand: name, width, kind, paint, wall, floors, awning, notices, more.
 HERE = [("pearl", 5.4, "travel", "#1b2f4c", (RED, "#8f5240"), 2, None, ("fares",), dict(shut=True, painted=True, shine=.0)), ("nails", 4.6, "barber", "#7d6a6e", (STOCK, "#94805f"), 2, None, ("open",), dict(shine=.5, back=.3)), ("cafe", 5.4, "cafe", "#22242a", (STOCK, "#a08a68"), 2, None, (), dict(shine=.8)), "home",
-        ("bep", 6.2, "restaurant", "#12463c", (RED, "#8a4a38"), 2, None, ("open", "menu"), dict(shine=1.25, back=.45, painted=True)), ("slow", 5.2, "cafe", "#1b1d20", (STOCK, "#94805f"), 2, None, ("board",), dict(shut=True, shine=.10, back=0.)), "lane", ("canal", 6.6, "grocer", "#1c4a30", (STOCK, "#a08a68"), 2, ("#1c5a34", "#cfcab8"), ("open", "phone"), dict(shine=.62, back=.5, bright=.42)),
+        ("bep", 6.2, "restaurant", "#10261f", (RED, "#8a4a38"), 2, None, ("open", "menu"), dict(shine=1.25, back=.45, painted=True)), ("slow", 5.2, "cafe", "#1b1d20", (STOCK, "#94805f"), 2, None, ("board",), dict(shut=True, shine=.10, back=0.)), "lane", ("canal", 6.6, "grocer", "#16351f", (STOCK, "#a08a68"), 2, ("#1c5a34", "#cfcab8"), ("open", "phone"), dict(shine=.62, back=.5, bright=.42)),
         ("tony", 5.0, "barber", "#5a1c1a", (STOCK, "#8f7a58"), 2, None, ("hny", "cut"), dict(shine=.45, back=.25)), ("marlow", 6.4, "ironmonger", "#16352a", (STOCK, "#a8906c"), 2, None, ("keys",), dict(shine=.22, back=.12)), ("art", 6.2, "art", "#7a2218", (RED, "#8f5240"), 2, None, ("hny",), dict(shine=.5, back=.25))]
 OVER = [("day", 7.6, "grocer", "#2a4a66", (RED, "#8f5240"), 2, None, ("open",), dict(bright=.3, shine=.55)), ("cross", 5.0, "travel", "#20304f", (STOCK, "#a8906c"), 2, None, (), dict(shut=True, painted=True, shine=0.)), ("hanh", 5.2, "restaurant", "#8a201a", (STOCK, "#94805f"), 2, None, ("open",), dict(painted=True)), ("lahore", 6.0, "restaurant", "#7a3a16", (RENDER, "#b0a894"), 2, None, ("open",), dict(painted=True, shine=.8)),
-        ("marlow", 5.2, "ironmonger", "#2c2c30", (STOCK, "#8f7a58"), 2, None, (), dict(shut=True, shine=0.)), ("anatolia", 6.2, "restaurant", "#5a1a16", (STOCK, "#a8906c"), 2, None, ("open",), dict(painted=True, shine=1.1)), ("que", 6.0, "restaurant", "#4a3524", (STOCK, "#8f7a58"), 2, None, ("open",), dict(painted=True, shine=.7)), ("nails", 4.6, "barber", "#6d5a5e", (RED, "#8a4a38"), 2, None, (), dict(shut=True, shine=.12)), ("cafe", 6.0, "cafe", "#2a2a2e", (STOCK, "#94805f"), 2, None, ("open",), dict()), ("art", 6.0, "art", "#2c3a34", (RED, "#8f5240"), 2, None, (), dict(shine=.35)), ("day", 8.0, "grocer", "#24303a", (STOCK, "#8f7a58"), 2, None, (), dict(bright=.2, shine=.4))]
+        ("marlow", 5.2, "ironmonger", "#2c2c30", (STOCK, "#8f7a58"), 2, None, (), dict(shut=True, shine=0.)), ("anatolia", 6.2, "restaurant", "#5a1a16", (STOCK, "#a8906c"), 2, None, ("open",), dict(painted=True, shine=1.1)), ("que", 6.0, "restaurant", "#4a3524", (STOCK, "#8f7a58"), 2, None, ("open",), dict(painted=True, shine=.7)), ("nails", 4.6, "barber", "#6d5a5e", (RED, "#8a4a38"), 2, None, (), dict(shut=True, shine=.12)), ("cafe", 6.0, "cafe", "#2a2a2e", (STOCK, "#94805f"), 2, None, ("open",), dict()), ("art", 6.0, "art", "#2c3a34", (RED, "#8f5240"), 2, None, (), dict(shine=.35)), ("day", 8.0, "grocer", "#24303a", (STOCK, "#8f7a58"), 2, None, (), dict(bright=.2, shine=.4)), ("hanh", 5.4, "restaurant", "#3a1614", (STOCK, "#94805f"), 2, None, ("open",), dict(painted=True, shine=.7)), ("tony", 5.0, "barber", "#1f3a5a", (RED, "#8f5240"), 2, None, (), dict(shut=True, shine=.1)), ("lahore", 6.2, "restaurant", "#26382c", (STOCK, "#a8906c"), 2, None, ("open",), dict(painted=True, shine=.6))]
 DOOR = .53   # half as wide as the part of the house his own door has
 HOME = 2.45  # where along the street the middle of the flat lies
 STOREY = 3.54  # how high its floor
@@ -69,6 +72,24 @@ def leaf_of_door(t, w=.72, h=2.02, dye="#1d2a3a"):
     T.slab(t, w / 2 - .13, w / 2 + .13, -.008, .0, .97, 1.03, .003, "#b08d45", METAL, .25, seg=2); t.ball((w - .07, -.05, 1.02), .028, "#b08d45", METAL, 14, .2); t.bar([(w - .07, -.03, 1.02), (w - .07, 0, 1.02)], .010, 10, "#b08d45", rough=.2); t.lathe([(-.002, 0), (-.002, .024), (.002, .026)], 24, "#b08d45", METAL, (w - .07, 0, 1.24), .25)
 
 
+def flake(t, x, y, z, seed, r=.44):
+    """A star of small lights on a lamp post, for the time round New Year; seen from both ways along the street."""
+    t.bar([(x - .5, y, z), (x + .5, y, z)], .012, 8, "#17191b", rough=.4); line = lambda a, b: t.tube(np.stack([mix(a[0], b[0], np.linspace(0, 1, 6)), np.full(6, y - .02), mix(a[1], b[1], np.linspace(0, 1, 6))], 1), .008, 5, "#ffffff", GLOW, glow=(11, 7.4, 3.6))
+    for k in range(6 + 2 * (seed % 2)):
+        a = k * TAU / (6 + 2 * (seed % 2)) + TAU / 4; p = lambda d, w=0.: (x + r * d * np.cos(a) - r * w * np.sin(a), z + r * d * np.sin(a) + r * w * np.cos(a)); line(p(.10), p(1.))
+        for d, w in ((.45, .22), (.70, .16)): line(p(d), p(d + w, w)); line(p(d), p(d + w, -w))
+
+
+def tree(t, x, y, seed, high=3.0):
+    """A bare plane tree in the pavement, wet and black."""
+    r = np.random.default_rng(seed); t.block(x - .5, x + .5, y - .5, y + .5, UP + .001, UP + .012, "#1b1613", ROAD, .9, even=.2)
+    def grow(at, way, long, wide, deep):
+        n = np.linspace(0, 1, 5 if deep else 9); bend = r.normal(0, .16, 3) * long; line = at + np.outer(n, way) * long + np.outer(n * n, bend); t.tube(line, np.linspace(wide, wide * .66, len(n)), (12, 9, 7, 5, 4, 3)[deep], ("#3b362e", "#2c2822")[deep > 1], PAINT, .5)
+        if deep == 5: return
+        for k in range(3 if deep in (0, 1, 3) else 2): w = way + r.normal(0, .50 + .04 * deep, 3) + [0, 0, .22 - .05 * deep]; w /= np.linalg.norm(w); grow(line[-1] if k < 2 or not deep else line[-2], w, long * r.uniform(.56, .74), wide * .60, deep + 1)
+    grow(np.array([x, y, UP]), np.array([r.normal(0, .03), r.normal(0, .03), 1.]), high, .125, 0); STOPS.append([x, y, .2, UP, 3.])
+
+
 def outside(t):
     """The pavements' edges, lines on the road, what stands about, and the houses further on."""
     r = np.random.default_rng(8)
@@ -76,15 +97,16 @@ def outside(t):
         a, b = sorted((s * K, s * (K + .15))); t.block(a, b, BEGIN, END + 26, 0, UP + .004, "#8d8a84", GRANITE, .6, even=.5, skip="fbu"); [t.block(a - .002, b + .002, y - .004, y + .004, .01, UP + .005, "#3a3936", GRANITE, skip="fbu") for y in np.arange(BEGIN + 1, END + 26, .92)]
         for d, w in ((.28, .05), (.42, .05)): x = s * (K - d); t.face((x - w / 2, BEGIN, .004), (x + w / 2, BEGIN, .004), (x + w / 2, END + 26, .004), (x - w / 2, END + 26, .004), "#8a221c", PAINT, .5, even=.8)
     for y in np.arange(BEGIN + 1, END + 25, 6.): t.face((-.05, y, .004), (.05, y, .004), (.05, y + 2., .004), (-.05, y + 2., .004), "#c9c6bc", PAINT, .5, even=.6)
-    for x, y in ((3.1, 6.), (-2.8, 19.), (3.4, 33.), (-3.2, -9.)): t.lathe([(.002, 0), (.004, .30), (.0, .32)], 40, "#4a4b4d", METAL, (x, y, .002), .5); [t.block(x - .2, x + .2, y - .004 + k * .06, y + .004 + k * .06, .004, .007, "#1c1c1d") for k in range(-3, 4)]
+    for x, y in ((2.1, 6.), (-1.9, 19.), (2.3, 33.), (-2.2, -9.)): t.lathe([(.002, 0), (.004, .30), (.0, .32)], 40, "#4a4b4d", METAL, (x, y, .002), .5); [t.block(x - .2, x + .2, y - .004 + k * .06, y + .004 + k * .06, .004, .007, "#1c1c1d") for k in range(-3, 4)]
     for y in (-10., 3., 16., 29., 42.): [(t.block(*sorted((s * (K - .02), s * (K - .42))), y, y + .45, .001, .006, "#2a2b2d", METAL, .5), [t.block(*sorted((s * (K - .05), s * (K - .39))), y + .03 + k * .05, y + .055 + k * .05, .006, .008, "#0a0a0b") for k in range(8)]) for s in (-1, 1)]
     # Street lamps: tall, with a flat head that hangs over the road.
-    for s, y in ((-1, -22.), (1, -9.), (-1, 4.), (1, 17.), (-1, 30.), (1, 43.), (-1, 56.)):
-        x = s * (K + .55); t.lathe([(0, .13), (.02, .14), (.95, .115), (1.02, .085), (1.06, .068), (8.0, .045)], 20, "#17191b", METAL, (x, y, UP), .4, evened=26); T.wire(t, [(x, y, UP + 8.0), (x - s * .3, y, UP + 8.42), (x - s * 1.3, y, UP + 8.55)], .032, "#17191b", .4, 10, 16); T.slab(t, *sorted((x - s * 1.15, x - s * 1.85)), y - .14, y + .14, UP + 8.48, UP + 8.60, .03, "#26282a", rough=.4); a, b = sorted((x - s * 1.22, x - s * 1.78)); t.face((a, y + .10, UP + 8.475), (b, y + .10, UP + 8.475), (b, y - .10, UP + 8.475), (a, y - .10, UP + 8.475), "#ffffff", GLOW, glow=(50, 27, 10)); t.lamp((x - s * 1.5, y, UP + 8.3), 46, (1., .57, .25), .2); HALOS.append([x - s * 1.5, y, UP + 8.4, 2.6, 1., .54, .22]); STOPS.append([x, y, .16, UP, 8.])
+    for n, (s, y) in enumerate(((-1, -22.), (1, -9.), (-1, 4.), (1, 17.), (-1, 30.), (1, 43.), (-1, 56.))):
+        x = s * (K + .55); t.lathe([(0, .13), (.02, .14), (.95, .115), (1.02, .085), (1.06, .068), (8.0, .045)], 20, "#17191b", METAL, (x, y, UP), .4, evened=26); T.wire(t, [(x, y, UP + 8.0), (x - s * .3, y, UP + 8.42), (x - s * 1.3, y, UP + 8.55)], .032, "#17191b", .4, 10, 16); T.slab(t, *sorted((x - s * 1.15, x - s * 1.85)), y - .14, y + .14, UP + 8.48, UP + 8.60, .03, "#26282a", rough=.4); a, b = sorted((x - s * 1.22, x - s * 1.78)); t.face((a, y + .10, UP + 8.475), (b, y + .10, UP + 8.475), (b, y - .10, UP + 8.475), (a, y - .10, UP + 8.475), "#ffffff", GLOW, glow=(50, 27, 10)); flake(t, x - s * .52, y, UP + 5.4, n); t.lamp((x - s * 1.5, y, UP + 8.3), 34, (1., .57, .25), .2); HALOS.append([x - s * 1.5, y, UP + 8.4, 2.6, 1., .54, .22]); STOPS.append([x, y, .16, UP, 8.])
     # Lights over the street, small, warm, every fifth one coloured.
     for n, y in enumerate((-6., 9.5, 24., 38.5)): u = np.linspace(0, 1, 54); q = np.stack([mix(-F, F, u), y + 0 * u, 7.6 - 1.4 * np.sin(np.pi * u)], 1); t.tube(q, .009, 4, "#151515", PAINT, .6); [t.lathe([(-.05, 0), (-.032, .030), (.012, .030), (.045, .012)], 8, "#ffffff", GLOW, tuple(p - [0, 0, .06]), glow=((20, 11.5, 4.6), (20, 11.5, 4.6), (16, 3, 2), (20, 11.5, 4.6), (3, 12, 5))[(k + n) % 5]) for k, p in enumerate(q[1:-1:1])]
     for y, s in ((-6.5, 1), (13., 1), (22., -1), (35., 1), (3., -1)):   # (Bins.)
         x = s * (K + .75); t.push((x, y, UP)); t.lathe([(0, .27), (.03, .29), (.80, .29), (.84, .31), (.88, .31), (.90, .28), (1.05, .25), (1.10, .12), (1.11, 0)], 36, "#17181a", rough=.35); t.lathe([(.60, .293), (.64, .293)], 36, "#b08d35", METAL, rough=.3); t.face((-.13 * s * -1, -.292, .84), (.13 * s * -1, -.292, .84), (.13 * s * -1, -.292, .97), (-.13 * s * -1, -.292, .97), "#050505"); t.pop(); STOPS.append([x, y, .32, UP, 1.1])
+    for k, (x, y) in enumerate(((-K - .8, -4.5), (-K - .8, 9.5), (-K - .8, 25.), (K + .8, 38.), (-K - .8, 40.))): tree(t, x, y, 60 + k)
     # Further on: houses to the end of the street, and over them the City's towers.
     t.zone = 1
     for s in (-1, 1):
@@ -92,7 +114,7 @@ def outside(t):
         while y < FAR:
             w, h = q.uniform(5.5, 11), q.choice([9.8, 10.6, 11.5, 13.2]); dye = q.choice(["#7a6a52", "#7a4a3a", "#6a5a48", "#8a8274", "#5f5246"]); c = [(s * F, y + w - .05), (s * F, y)] if s > 0 else [(s * F, y), (s * F, y + w - .05)]; t.face((*c[0], UP), (*c[1], UP), (*c[1], UP + h), (*c[0], UP + h), dye, PANES, 1., uv=((0, 0), (round(w / 2.3) * 2.3, h)), even=1.6 if y < 130 else 4.); a, b = sorted((s * F, s * (F + 9))); t.block(a, b, y, y + w, UP + h, UP + h + .4, "#5b564c", RENDER, .8); t.block(a, b, y, y + w, 0, UP + h, dye, RED, .9, skip="tu" + ("l" if s > 0 else "r")); a, b = sorted((s * F, s * (F - .3))); t.block(a, b, y, y + w, UP + 3.6, UP + 3.95, "#4a463f", RENDER, .8); y += w
             [(t.block(*sorted((s * (F + 1.2), s * (F + 2.2))), y - w + e, y - w + e + 1.4, UP + h, UP + h + 1.9, "#6a4a3a", RED, .9), [t.lathe([(0, .11), (.34, .09), (.36, .11), (.40, .11)], 10, "#8a5a40", at=(s * (F + 1.7), y - w + e + .3 + g * .4, UP + h + 1.9)) for g in range(3)]) for e in q.uniform(.5, w - 1.5, 1)]
-        for k in range(1, 13): y = 56 + k * 26 + (0 if s < 0 else 13); x = s * (K + .55); t.lathe([(0, .1), (8, .05)], 8, "#17191b", METAL, (x, y, UP)); t.face((x - s * 1.2 - .3, y + .1, UP + 8.4), (x - s * 1.2 + .3, y + .1, UP + 8.4), (x - s * 1.2 + .3, y - .1, UP + 8.4), (x - s * 1.2 - .3, y - .1, UP + 8.4), "#ffffff", GLOW, glow=(50, 27, 10)); t.face((x - s * 1.2 - .3, y - .1, UP + 8.38), (x - s * 1.2 + .3, y - .1, UP + 8.38), (x - s * 1.2 + .3, y - .11, UP + 8.48), (x - s * 1.2 - .3, y - .11, UP + 8.48), "#ffffff", GLOW, glow=(24, 13, 5)); k < 4 and t.lamp((x - s * 1.5, y, UP + 8.3), 46, (1., .57, .25), .2); HALOS.append([x - s * 1.5, y, UP + 8.4, 2.6, 1., .54, .22])
+        for k in range(1, 13): y = 56 + k * 26 + (0 if s < 0 else 13); x = s * (K + .55); t.lathe([(0, .1), (8, .05)], 8, "#17191b", METAL, (x, y, UP)); t.face((x - s * 1.2 - .3, y + .1, UP + 8.4), (x - s * 1.2 + .3, y + .1, UP + 8.4), (x - s * 1.2 + .3, y - .1, UP + 8.4), (x - s * 1.2 - .3, y - .1, UP + 8.4), "#ffffff", GLOW, glow=(50, 27, 10)); t.face((x - s * 1.2 - .3, y - .1, UP + 8.38), (x - s * 1.2 + .3, y - .1, UP + 8.38), (x - s * 1.2 + .3, y - .11, UP + 8.48), (x - s * 1.2 - .3, y - .11, UP + 8.48), "#ffffff", GLOW, glow=(24, 13, 5)); k < 4 and t.lamp((x - s * 1.5, y, UP + 8.3), 34, (1., .57, .25), .2); HALOS.append([x - s * 1.5, y, UP + 8.4, 2.6, 1., .54, .22])
     t.face((-F, END + 26, UP * .5), (F, END + 26, UP * .5), (F, FAR, UP * .5), (-F, FAR, UP * .5), "#4a4b4e", ROAD, .7, even=6.)
     for x, y, w, d, h in ((-46, 1250, 34, 34, 202), (24, 1420, 40, 40, 180), (-8, 1700, 44, 44, 225), (62, 1500, 40, 36, 160), (-90, 1350, 40, 40, 118), (18, 1150, 36, 30, 105)): t.face((x - w / 2, y, 0), (x + w / 2, y, 0), (x + w / 2, y, h), (x - w / 2, y, h), "#3f4a55", PANES, .5, uv=((0, 0), (w, h))); t.block(x - .8, x + .8, y + 3, y + 4, h, h + 1.6, "#ffffff", GLOW, glow=(16, 1.4, .8)); t.face((x + w / 2 * (-1 if x > 0 else 1), y + (d if x > 0 else 0), 0), (x + w / 2 * (-1 if x > 0 else 1), y + (0 if x > 0 else d), 0), (x + w / 2 * (-1 if x > 0 else 1), y + (0 if x > 0 else d), h), (x + w / 2 * (-1 if x > 0 else 1), y + (d if x > 0 else 0), h), "#36404a", PANES, .5, uv=((0, 0), (d, h)))
     t.zone = 0
@@ -122,21 +144,24 @@ def placed(j, uv):
 def more(j):
     """What else the game wants to know: which look (street/wet.js), lamps with a haze round them, where rain doesn't fall."""
     turn = lambda q: [round(float(q[0]), 2), round(float(q[2]), 2), round(float(-q[1]), 2), *[round(float(v), 3) for v in q[3:]]]; y0, y1 = SPOTS["canal"]
-    return dict(look="wet", plane=STONES, sheets="signs", halos=[turn(h) for h in HALOS], shops=[turn([s * (F - .4), sum(SPOTS[n]) / 2, 1.9, w, *c]) for s, n, w, c in ((1, "bep", 5., (1., .6, .3)), (1, "canal", 6., (.92, .97, 1.)), (1, "tony", 3.5, (1., .88, .7)), (1, "cafe", 3., (1., .64, .34)))], stops=[[round(x, 2), round(-y, 2), r, z, h] for x, y, r, z, h in STOPS], dry=[[F - 1.75, F + .1, -y1, -y0, 2.75], [F - .05, 60, -200, 200, 99]], spots={k: [round(float(q), 2) for q in v] for k, v in SPOTS.items()}, walls=[-F, F, K, UP])
+    fronts = [(1, -170, -.43), (1, .43, SPOTS["lane"][0]), (1, SPOTS["lane"][1], END + 60), (-1, -170, END + 60)]; a, b = SPOTS["lane"]
+    walls = [[*sorted((s * (F - .03), s * (F + .22))), y0_, y1_, -1, 9] for s, y0_, y1_ in fronts] + [[F + .2, F + 34, a - .3, a, -1, 9], [F + .2, F + 34, b, b + .3, -1, 9], [F + 34, F + 34.3, a, b, -1, 9], *H.solids(STOREY, HOME, F)]
+    box = lambda q: [round(float(v), 3) for v in ((q[0] + q[1]) / 2, -(q[2] + q[3]) / 2, (q[1] - q[0]) / 2, (q[3] - q[2]) / 2, q[4], q[5])]
+    return dict(look="wet", boxes=[box(q) for q in walls], floors=[[round(float(v), 3) for v in (q[0], q[1], -q[3], -q[2], q[4], q[5])] for q in H.floors(STOREY)], doors=[dict(zone=d["zone"], hinge=[round(d["hinge"][0], 3), round(-d["hinge"][1], 3)], swing=d["swing"]) for d in H.DOORS.values()], moves=RUNS, run=[FROM, TO], plane=STONES, sheets="prints", halos=[turn(h) for h in HALOS], shops=[turn([s * (F - .4), sum(SPOTS[n]) / 2, 1.9, w, *c]) for s, n, w, c in ((1, "bep", 5., (1., .6, .3)), (1, "canal", 6., (.92, .97, 1.)), (1, "tony", 3.5, (1., .88, .7)), (1, "cafe", 3., (1., .64, .34)))], stops=[[round(x, 2), round(-y, 2), r, z, h] for x, y, r, z, h in STOPS], dry=[[F - 1.75, F + .1, -y1, -y0, 2.75], [F - .05, 60, -200, 200, 99]], spots={k: [round(float(q), 2) for q in v] for k, v in SPOTS.items()}, walls=[-F, F, K, UP])
 
 
 def street():
     """All of it as one net of points, once."""
     global SPOTS
-    folder = next((sys.argv[i + 1] for i, a in enumerate(sys.argv) if a == "--sheets"), sys.argv[2]); T.prints(folder, "signs"); t = Town(5); near = [w for w in HERE if w not in ("home", "lane")]
+    folder = next((sys.argv[i + 1] for i, a in enumerate(sys.argv) if a == "--sheets"), sys.argv[2]); T.prints(folder, "prints"); t = Town(5); near = [w for w in HERE if w not in ("home", "lane")]
     back = sum(w[1] for w in HERE[:HERE.index("home")]); here, ends = side(t, HERE, -DOOR - back, 1, False); over, far = side(t, OVER, -19.4, -1, True); SPOTS = dict(here, ends=(ends, far)); print({k: tuple(round(float(q), 1) for q in v) for k, v in SPOTS.items()}, flush=True)
-    t.push((F, DOOR, UP), -np.pi / 2); door(t); t.push((.17, .16, .055)); leaf_of_door(t); t.pop(); t.pop()
+    t.push((F, DOOR, UP), -np.pi / 2); door(t); t.push((.17, .16, .055)); t.zone = H.KNEE; leaf_of_door(t); t.zone = 0; t.pop(); t.pop(); H.home(t, STOREY, HOME, F)
     before(t); outside(t)
     # (Behind him the street goes on too: plain houses, seen only when he turns round.)
     t.zone = 1; q = np.random.default_rng(9)
     for s, y in ((1, -DOOR - back), (-1, -19.4)):
         while y > -150: w = q.uniform(6, 10); h = q.choice([9.8, 11.5, 12.6]); y -= w; c = [(s * F, y + w), (s * F, y)] if s > 0 else [(s * F, y), (s * F, y + w)]; t.face((*c[0], UP), (*c[1], UP), (*c[1], UP + h), (*c[0], UP + h), q.choice(["#7a6a52", "#7a4a3a", "#6a5a48"]), PANES, 1., uv=((0, 0), (round(w / 2.3) * 2.3, h)), even=2.); a, b = sorted((s * F, s * (F + 9))); t.block(a, b, y, y + w, UP + h, UP + h + .4, "#5b564c", RENDER, .8)
-    t.face((-F, -150, UP * .5), (F, -150, UP * .5), (F, BEGIN, UP * .5), (-F, BEGIN, UP * .5), "#4a4b4e", ROAD, .7, even=6.); [t.lamp((s * 5.2, y, UP + 8.3), 46, (1., .57, .25), .2) for s, y in ((1, -35.), (-1, -48.))]; [HALOS.append([s * 5.2, y, UP + 8.4, 2.6, 1., .54, .22]) for s, y in ((1, -35.), (-1, -48.), (1, -61.), (-1, -74.))]; t.zone = 0
+    t.face((-F, -150, UP * .5), (F, -150, UP * .5), (F, BEGIN, UP * .5), (-F, BEGIN, UP * .5), "#4a4b4e", ROAD, .7, even=6.); [t.lamp((s * 3.6, y, UP + 8.3), 34, (1., .57, .25), .2) for s, y in ((1, -35.), (-1, -48.))]; [HALOS.append([s * 3.6, y, UP + 8.4, 2.6, 1., .54, .22]) for s, y in ((1, -35.), (-1, -48.), (1, -61.), (-1, -74.))]; t.zone = 0; RUNS[:] = traffic(t); [t.lamp((s * 3.6, y, UP + 8.3), 30, (1., .57, .25), .2) for s, y in ((-1, 152.), (1, 170.), (-1, 188.), (1, 206.), (-1, 224.))]   # (over where cars and bus stand while their light is worked out)
     LAMPS.extend((p, w * 39.5 / 2.6, size, hue) for p, w, hue, size, _ in t.lamps if w > 0); return t
 
 

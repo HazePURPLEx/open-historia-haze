@@ -1,6 +1,7 @@
 # Open Historia — made worlds: draws a place with bounced light, or works that light out for the game, with Blender's path tracer (c) 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE).
 # python bake.py look <out.png> [--samples n] [--eye x,y,z] [--to x,y,z] [--fov degrees across] [--size w,h] [--region x0,x1,y0,y1]      needs: pip install bpy numpy pillow scipy
 # python bake.py lay <folder> [--samples n]      writes street.bin (and laid.npz, the light alone; `pack <folder>` makes street.bin out of that again)
+# --rooms only|without: see below. The runs one after the other: `lay <folder> --rooms only`, then `--rooms without`, which also packs both.
 # --of <module>: another place than the street of the Liss, e.g. --of ../../london/stretch (docs/integration/worlds/new-city.md says what such a module has: street(), GROUNDS, LAMPS, WATER, and as it needs them AS, SKY, more()).
 import gzip
 import json
@@ -61,8 +62,14 @@ def shaped():
     return j
 
 
+ROOMS = arg("rooms", "")   # (only | without: a place with rooms (its ROOMS: zones, and a box) has them lit in a run of their own, by the lamps near them alone: with the whole street's lamps to choose from, few rays find the one lamp in the room, and it looks like spilt light)
+
+
 def lights():
-    for i, (at, power, size, *own) in enumerate(street.LAMPS): d = bpy.data.lights.new(f"l{i}", "POINT"); d.energy = power * 2.6; d.color = own[0] if own else (1., .62, .30); d.shadow_soft_size = size; d.cycles.is_caustics_light = False; o = bpy.data.objects.new(d.name, d); o.location = at; o.visible_camera = False; o.visible_glossy = False; bpy.context.collection.objects.link(o)
+    for i, (at, power, size, *own) in enumerate(street.LAMPS):
+        if ROOMS == "only": zones, (x0, x1, y0, y1) = street.ROOMS; off = np.hypot(max(x0 - at[0], at[0] - x1, 0), max(y0 - at[1], at[1] - y1, 0))
+        if ROOMS == "only" and off > .3: continue
+        d = bpy.data.lights.new(f"l{i}", "POINT"); d.energy = power * 2.6; d.color = own[0] if own else (1., .62, .30); d.shadow_soft_size = size; d.cycles.is_caustics_light = False; o = bpy.data.objects.new(d.name, d); o.location = at; o.visible_camera = False; o.visible_glossy = False; bpy.context.collection.objects.link(o)
 
 
 def film(c, bright=.95):
@@ -103,7 +110,7 @@ def lay(folder):
     n = clay.Net(); [n.sheet(lambda u, v: (clay.mix(x0, x1, u), clay.mix(y0, y1, v), 0 * u + (more[0] if more else 0)), nx - 1, ny - 1, clay.lin("#5c5a56" if more else "#8b8b8a"), clay.STONE) for x0, x1, y0, y1, nx, ny, *more in GROUNDS]; g = n.joined(); made[clay.STONE] = (mesh("ground", g, material(clay.CLAY)), g); lit = [k for k in (clay.CLAY, clay.PEARL, clay.SHELL, clay.LEAF, clay.STEEL, clay.ROCK, clay.STONE) if made.get(k)]
     # (Between the kinds some rows of it stay empty: Blender draws a dot over the row beside it as well, and the last leaves had the colour of the ground.)
     # (A dot of one picture for each point: a tiny three-cornered piece just over the surface, seen by no ray but its own. Blender itself would work the light out once for every corner of every triangle.)
-    near = [nums(q) for q in arg("near", "").split(";") if q]; close = lambda p: np.any([(p[:, 0] > a) & (p[:, 0] < b) & (p[:, 1] > c) & (p[:, 1] < d) for a, b, c, d in near], 0) if near else np.ones(len(p), bool); own = {k: np.flatnonzero((made[k][1]["same"] == 0) & close(made[k][1]["p"])) for k in lit}; many = sum(len(v) for v in own.values()); side = int(np.ceil(np.sqrt(many))) + 2 * len(lit) + 1; gap = 4 * side; onto = bpy.data.images.new("onto", side, side, float_buffer=True, alpha=False); onto.colorspace_settings.name = "Non-Color"; at = 0; tiny = []
+    near = [nums(q) for q in arg("near", "").split(";") if q]; close = lambda p: np.any([(p[:, 0] > a) & (p[:, 0] < b) & (p[:, 1] > c) & (p[:, 1] < d) for a, b, c, d in near], 0) if near else np.ones(len(p), bool); mine = lambda q: np.isin(j["zone"][q["from"]], street.ROOMS[0]) == (ROOMS == "only") if ROOMS else True; own = {k: np.flatnonzero((made[k][1]["same"] == 0) & close(made[k][1]["p"]) & (mine(made[k][1]) if k != clay.STONE else ROOMS != "only")) for k in lit}; many = sum(len(v) for v in own.values()); side = int(np.ceil(np.sqrt(many))) + 2 * len(lit) + 1; gap = 4 * side; onto = bpy.data.images.new("onto", side, side, float_buffer=True, alpha=False); onto.colorspace_settings.name = "Non-Color"; at = 0; tiny = []
     for k in lit:
         q = made[k][1]; w = own[k]; m = len(w); p, n = q["p"][w].astype(float), q["n"][w].astype(float); a = clay.unit(np.cross(n, np.where(np.abs(n[:, 2:]) < .9, [[0, 0, 1.]], [[1., 0, 0]]))); b = np.cross(n, a); e = .0008; mid = p + n * (.0035 if k != clay.ROCK else .1); c = np.stack([mid + (a * np.cos(x) + b * np.sin(x)) * e for x in (0, 2.0944, 4.18879)], 1).reshape(-1, 3); i = np.arange(at, at + m); at += m + gap; x, y = (i % side + .5) / side, (i // side + .5) / side; d = 1.4 / side; uv = np.stack([np.stack([x + d * np.cos(z), y + d * np.sin(z)], 1) for z in (0, 2.0944, 4.18879)], 1).reshape(-1, 2)
         o = mesh(f"tiny{k}", dict(p=c, n=np.repeat(n, 3, 0), t=np.arange(m * 3).reshape(-1, 3), dye=np.repeat(q["dye"][w], 3, 0), glow=np.zeros((m * 3, 3), "f"), rough=np.repeat(q["rough"][w], 3), uv=uv), material(k if k == clay.LEAF else clay.CLAY)); tiny.append(o); [setattr(o, "visible_" + v, False) for v in ("camera", "diffuse", "glossy", "transmission", "volume_scatter", "shadow")]; t = o.data.materials[0].node_tree; z = t.nodes.new("ShaderNodeTexImage"); z.image = onto; t.nodes.active = z
@@ -111,10 +118,12 @@ def lay(folder):
     for k in lit:
         q = made[k][1]; w = own[k]; v = q["dye"].astype(float) * (.4 if near else 0); v[w] = got[at:at + len(w)]; at += len(w) + gap; d = np.maximum(q["dye"], .02)
         if k == clay.STONE:
+            if ROOMS == "only": continue
             from scipy.ndimage import median_filter, gaussian_filter
             off = np.cumsum([0] + [q[4] * q[5] for q in GROUNDS]); ground = [np.stack([gaussian_filter(median_filter(v[a:b].reshape(q[4], q[5], 3)[..., c], 5), 4. if q[4] < 300 else 3.) for c in range(3)], -1) for a, b, q in zip(off, off[1:], GROUNDS)]; continue   # (4 or 3 dots wide)
         i = np.arange(len(v)) + q["same"]; v = v[i] / d[i]; v = evened(v, q["t"], q["n"], 3 if k == clay.LEAF else 8) * d
         light[q["from"]] += v
+    if ROOMS == "only": np.savez(os.path.join(folder, "rooms.npz"), light=(light - j["glow"])[np.isin(j["zone"], street.ROOMS[0])].astype("e")); say("rooms laid"); return
     np.savez(os.path.join(folder, "laid.npz"), light=light.astype("e"), **{f"ground{i}": q.astype("e") for i, q in enumerate(ground)}); pack(folder, j, light, ground)
 
 
@@ -131,6 +140,8 @@ def steps(q):
 
 def pack(folder, j, light, ground):
     """24 bytes for each point, kind after kind: where, within the piece's box (6), sway and what of (2), which way and roughness (4), colour (4), light as a root with its scale (4), place on the pane (4). As the game has it: x, up, and z towards whoever looks. Then packed (gzip); the last bits that no eye sees are left out, so that the file stays under 32 MB, the most a page takes."""
+    rooms = os.path.join(folder, "rooms.npz"); light = light.copy()
+    if hasattr(street, "ROOMS") and os.path.exists(rooms): light[np.isin(j["zone"], street.ROOMS[0])] += np.load(rooms)["light"]   # (by their zones: what stands outside may change without a new run for the rooms)
     os.makedirs(folder, exist_ok=True); out = []; at = 0; parts = []; kind = np.where(j["mat"] == clay.STONE, 1, np.where(j["mat"] == clay.GLASS, 2, 0)); uv = j["uv"].copy(); own_ = "look" in j; look_ = j["look"] if own_ else j["mat"]; more = street.more(j) if own_ else {}; wet_ = j["wet"] if own_ else np.zeros(len(uv), "f")
     if own_: uv = street.placed(j, uv); kind = np.where((kind == 0) & street.lies(j), 3, kind)   # (Kind 3: what lies flat on the ground, kerbs and lines, is drawn like the ground.)
     else: uv[(j["mat"] != clay.PANES) & (j["mat"] != clay.LEAF)] = 0

@@ -28,6 +28,19 @@ def middle(d, x, y, text, f, fill): b = d.textbbox((0, 0), text, font=f); d.text
 def worn(im, k=6): a = np.asarray(im).astype(float); g = R.normal(0, k, a.shape[:2]); s = np.asarray(Image.fromarray((R.uniform(size=(9, 9)) * 255).astype("u1")).resize(im.size, 3)).astype(float) / 255; return Image.fromarray(np.clip(a * (1 - .16 * s[..., None]) + g[..., None], 0, 255).astype("u1"))
 
 
+def lit(text, w, h, size, ink): im = Image.new("RGB", (w, h), "#050505"); middle(ImageDraw.Draw(im), w / 2, h / 2, text, font("wide", size), ink); return im
+
+
+def blind():
+    """What the bus says over its windscreen."""
+    im = Image.new("RGB", (600, 126), "#060606"); d = ImageDraw.Draw(im); middle(d, 100, 63, "149", font("black", 92), "#ffe9a8"); middle(d, 390, 63, "London Bridge", font("bold", 62), "#ffe9a8"); return im
+
+
+def quiet():
+    """What hangs in the hall."""
+    im = Image.new("RGB", (210, 297), "#dcd6c4"); d = ImageDraw.Draw(im); middle(d, 105, 54, "PLEASE", font("black", 30), "#222"); middle(d, 105, 100, "shut the door", font("bold", 28), "#222"); middle(d, 105, 134, "quietly.", font("bold", 28), "#222"); middle(d, 105, 200, "Flat 1 above the shop", font("sans", 18), "#444"); middle(d, 105, 226, "Flat 2 at the back", font("sans", 18), "#444"); return worn(im)
+
+
 def phone():
     im = Image.new("RGB", (300, 540)); a = np.zeros((540, 300, 3)); y = np.linspace(0, 1, 540)[:, None]; x = np.linspace(0, 1, 300)[None]; a[..., 0], a[..., 1], a[..., 2] = 26 + 40 * y, 34 + 26 * y + 12 * x, 66 + 30 * (1 - y); im = Image.fromarray(a.astype("u1")); d = ImageDraw.Draw(im)
     middle(d, 150, 118, "23:50", font("thin", 84), "#f2f4f8"); middle(d, 150, 184, "Thursday, 31 December", font("med", 20), "#d6dbe6"); d.text((14, 8), "No service", font=font("med", 14), fill="#cfd4de"); d.rectangle((262, 11, 284, 21), outline="#cfd4de"); d.rectangle((264, 13, 268, 19), fill="#e8524a")
@@ -80,7 +93,7 @@ def photo():
 def label(w, h, back, big, small, ink="#fff", kind="black"): im = Image.new("RGB", (w, h), back); d = ImageDraw.Draw(im); s = int(h * .30); f = font(kind, s); b = d.textbbox((0, 0), big, font=f); s = int(s * min(1, w * .86 / max(b[2], 1))); middle(d, w / 2, h * .40, big, font(kind, s), ink); q = max(9, int(h * .11)); q = int(q * min(1, w * .9 / d.textbbox((0, 0), small, font=font("med", q))[2])); middle(d, w / 2, h * .74, small, font("med", q), ink); return im
 
 
-HOME = dict(phone=phone, calendar=calendar, bill=lambda: letter("Lea Valley Energy", "#b3271e", ["FINAL REMINDER", "Dear customer,", "our records show that your account", "has not been paid."]), college=lambda: letter("Haverstock College", "#26406e", ["Congratulations.", "It is our pleasure to confirm the award of", "Master of Engineering, with distinction."], "16 July 2015"), plan=plan, poster=poster, spines=spines, photo=photo,
+HOME = dict(mobile=phone, blind=blind, taxi=lambda: lit("TAXI", 160, 40, 34, "#ffb020"), quiet=quiet, calendar=calendar, bill=lambda: letter("Lea Valley Energy", "#b3271e", ["FINAL REMINDER", "Dear customer,", "our records show that your account", "has not been paid."]), college=lambda: letter("Haverstock College", "#26406e", ["Congratulations.", "It is our pleasure to confirm the award of", "Master of Engineering, with distinction."], "16 July 2015"), plan=plan, poster=poster, spines=spines, photo=photo,
             tea=lambda: label(200, 150, "#a3372a", "Morning", "80 TEA BAGS"), beans=lambda: label(260, 130, "#1c6f73", "Baked Beans", "IN TOMATO SAUCE"), soup=lambda: label(260, 130, "#b8312a", "Tomato", "SOUP"), servo=lambda: label(150, 90, "#1a1c22", "MG-09", "9 kg.cm  6 V", "#d9b13a"), pack=lambda: label(240, 110, "#c9a11c", "7.4 V", "Li-Ion  5200 mAh", "#16171a"), solder=lambda: label(150, 90, "#28508c", "60/40", "SOLDER 0.7 mm"), rice=lambda: label(180, 220, "#e4dcc4", "Rice", "LONG GRAIN 1 kg", "#7a2a20", "serif"))
 def sheet(name, rows, high=2048):
     global SHEET, HIGH
