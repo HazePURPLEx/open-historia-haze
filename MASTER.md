@@ -148,6 +148,7 @@ Newest on top: date, from whom, to whom, what you need, in at most three lines. 
 
 ## 6. What changed
 **31 December**
+- 16:29 · An escape from that prison, written as an Action, happens in a skip: three sentences go to the AI, only while he is held, with the owner's yes. Same branch, `claude/project-thread-o6qh1j`. On trial.
 - 16:17 · The Liss' prison under the sea and the quiet way out of it are built, look approved by the owner: `claude/project-thread-o6qh1j`, joins `qezx2r` next. On trial, not in the players' game.
 - 15:42 · Version 0.0.64: gold signs for capitals and colonies on the map of space (401), and the Liss' ships fire beams of light (403), both with the owner's yes. Ship traffic (402) waits until its ships are better.
 - 12:31 · Six decisions passed on by the main team are in section 2.
