@@ -75,3 +75,24 @@ Another people's law and guards, in this order:
 - Whole models near him cost about 0.38 million triangles each. The dead are light doubles, only one of them right at his feet is whole (`near.js`, `LIES`).
 - A place where he is let go or has to stand must not lie in a bed of plants: `doings.test.js` checks it.
 - Shots and eyes go by what is drawn (`made/shots.js`, `made.shots().first(from, to)`): `stops.js` is for feet, most of its walls are only 1.2 m high for whoever asks with a height, and points 1 m apart step over thin ones. Never ask `solid().clear` about a shot. Leaves, water and light stop nothing, glass does. Trains and ships that go by don't stop a shot. About 0.07 ms each without a graphics card.
+
+## The prison (2026-12-31)
+
+Whoever has killed goes to a prison under the capital's sea (`worlds/liss-prison.js`, shapes `kitPrison.js`, places `prisonPlan.js`). Its city object is `doings/liss/prison.js`; the live part `prison/keep.js` (pure, tested) and `prison/createKeep.js` stand where a city has its law; what is on screen is `prison/KeepScreen.jsx`. `boat/Sea.jsx` swaps the places: held people begin in the prison (`heldOn` in `runtime/space/age/crimes.js`), after the lift they stand at the docks.
+
+- The quiet way: hatch beside the great door, pumps, covered way, store (his weapons), lift. A bell, the guards behind the hatch go off, about 26 seconds nobody is there. Seen: doors shut, back in the cell, twice the guards for 30 days.
+- Years pass only when he says so in his cell. After an escape the price stays for good, and guards of that people know his face within 15 metres.
+- Its guards are six of the game's own Liss in armour made on their bodies (`crowd/peoples/lissGuard.js`: `GUARDS` says who, `armoured` dresses them), and the found guard of the city, who only stands at the gate. Their light doubles are `public/space-age/made/crowd-liss-guard.bin`, a file of its own: `node scripts/space-age/crowd/bakeGuard.mjs`, then `pack.mjs <folder> public/space-age/made/crowd-liss-guard.bin liss sea-liss-city-guard`. Trap: the found models have a movement "walk", the game's own people don't (they have easy, proud, brisk, …). A movement that isn't there gives no number for the step, and that person is not drawn, only their shadow.
+- Whoever has him holds the rifle at the cheek, its muzzle on his eyes: the movement "covers" (`crowd/moves.js`), which only the guards' own file holds; `crowd-liss.bin` gets it when it is baked anew, until then the city's guards aim as before. After that file is made anew, delete the old copy in the folder of a page built with `build.mjs`: it isn't replaced by itself.
+- The quiet way takes about one to three minutes: 55 m to the hatch, at most 120 s until the guards change, up to 45 s until they are gone, 26 s for the 86 m to the lift with the store on the way.
+- A page that shows it needs `prisonCrowd` for "liss-prison" and `onDays`. `scripts/space-age/city-life/try.jsx` with `?place=liss-prison` begins in the cell.
+- Bent ways are given in short pieces, else the floor has holes. Guards who walk stay light doubles (`one.plain`): the found model can only stand.
+- Pictures by script: a guard's fineness changes only in pictures that are drawn. Draw several before taking one of somebody near, else he looks coarse.
+
+NEXT: 1. join it into the city page's branch; 2. in the real game: a held person must land here, waiting must run the game's own skip; 3. by force, then with help (the plan's second and third way); 4. an escape written as an Action is built (below); after it he still counts as being on that people's world until he travels. Not tested: a real graphics card, sound by ear, a phone. (The arrest after two real killings was played through into the cell: 50 years, weapons taken.)
+
+## An escape he writes as an Action
+
+The owner chose on 31 December 2026 that the AI is told of his prison, only while he is held, and saw the words first. `src/runtime/space/age/prisonTold.js` has them (`prisonLine`, listed on the Rules & AI page under Space); a skip's answer then has one more field, `prisonEscape` (`gameplaySchemas.js`, `withPlayerRecords`), and `gameplay.js` frees him from that day with `withEscape`, before what happens in space over the same days is worked out. A turn that is cut short keeps the escape only where its day still belongs to it. A skip with the Earth stopped asks the AI nothing, so an escape can't be written there. Nothing reads his words.
+
+Proof (mock AI, `scripts/demo/nativeEvents.sh` before and after): without a prison both skips send exactly the same prompt, history and format. In prison there are those sentences and `"prisonEscape": { "type": "string" }` more, and nothing else; in the skip after the escape neither is there. No real AI has been asked.
