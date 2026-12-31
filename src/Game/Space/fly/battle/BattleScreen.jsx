@@ -12,7 +12,7 @@ import { gearBeside } from "../../../../runtime/space/age/gearBeside.js";
 import { holdRoom } from "../../../../runtime/space/age/hold.js";
 import { couldLeave, dropsLoot, lootOf, lootSaid, withChosen, withTaken } from "../../../../runtime/space/age/loot.js";
 import { designOf } from "../../../../runtime/space/age/design.js";
-import { looksOf } from "../../../../runtime/space/age/races.js";
+import { looksOf, shootsLight } from "../../../../runtime/space/age/races.js";
 import { goOn, holdTime } from "../../../Live/clock.js";
 import { creditSaid } from "../../spaceView.js";
 import { choose, createTrigger } from "../arsenal/fire.js";
@@ -72,7 +72,7 @@ export default function BattleScreen({ ref, fight, world, place, craft, name, ow
     // (Many shoot at once: only so many of the others' shots a second are heard, and the near ones.)
     const hear = (one, where) => {
       if (away) return; const near = where.far, mine = Boolean(one.his || one.ship?.you), kind = one.ship && KINDS[one.ship.kind];
-      if (one.kind === "shot") { if (mine) sounds.shot(one.what, where); else if (near < 240 && noise < 5 && one.what !== "flak") { noise += 1; sounds.shot(one.what, where); } }
+      if (one.kind === "shot") { if (mine) sounds.shot(one.what, where); else if (near < 240 && noise < 5 && one.what !== "flak") { noise += 1; sounds.shot(one.what, where, shootsLight(sides[one.ship.side].party)); } }
       else if (one.kind === "hit") { if (mine || near < 60) sounds.hit(where); } else if (one.kind === "burst") sounds.burst(one.ship?.k.big ? { ...where, far: near / 4 } : where); else if (one.kind === "blast") { if (near < 200) sounds.blast(where); } else if (one.kind === "bump") sounds.bump();
       else if (one.kind === "arms") sounds.arms(one.what, ["wrecked", "closed", "opened", "leapt"].includes(one.what) ? { ...where, far: near / 4 } : where);
       else if (one.kind === "lance") sounds.shot("slug", { ...where, far: near / 5 });
@@ -115,7 +115,7 @@ export default function BattleScreen({ ref, fight, world, place, craft, name, ow
     };
     (async () => {
       const [there_, lair] = await Promise.all([given.current.place(), its.kind === "base" ? loadLair() : null, fleetShipsReady([...[...COLOURS.map(({ looks = {} }) => looks), ...sides.map(({ party }) => looksOf(party))].flatMap(Object.values), ...sides.flatMap(plainOf)]), foundReady([his.key, ...(sides.some(({ design }) => design) ? ["design"] : [])]).catch(() => {}), its.kind === "base" ? gunsReady(Object.values(gunsOf(sides[1].party))) : null]), made = withBattle(there_); await calmReady(sides.flatMap(plainOf)); if (gone) return;
-      fly.current = createBattleScene(canvas.current, { place: made, sides: sides.map((one, n) => ({ ...one, ...COLOURS[n], ...(n === 1 && lightOf(one.party) ? { fire: lightOf(one.party) } : {}), looks: { ...COLOURS[n].looks, ...looksOf(one.party) }, design: n === 0 ? designOf(now) : null })), craft: his, calm, seed: 1 + Math.floor(Math.random() * 1e6), rules: { ...battleRules(now), ...(its.beside ? BESIDE : {}) }, lair, loot: drops, hear }); size(); fly.current.state.helps = touched.current ? TOUCHED : 0; await fly.current.ready(); if (gone) return;
+      fly.current = createBattleScene(canvas.current, { place: made, sides: sides.map((one, n) => ({ ...one, ...COLOURS[n], ...(n === 1 && lightOf(one.party) ? { fire: lightOf(one.party) } : {}), looks: { ...COLOURS[n].looks, ...looksOf(one.party) }, rays: shootsLight(one.party) ? lightOf(one.party) : null, design: n === 0 ? designOf(now) : null })), craft: his, calm, seed: 1 + Math.floor(Math.random() * 1e6), rules: { ...battleRules(now), ...(its.beside ? BESIDE : {}) }, lair, loot: drops, hear }); size(); fly.current.state.helps = touched.current ? TOUCHED : 0; await fly.current.ready(); if (gone) return;
       sound.mood("battle"); setStage("fly"); if (its.kind === "hunt") say("There it is, and it has seen you", 3); before = performance.now(); frame = requestAnimationFrame(turn);
     })().catch((error) => { console.warn("[battle]", error); if (!gone) setStage("none"); });
     const letGo = () => { held.current = {}; box.current = null; away = true; }, back = () => { away = false; }, spot = (event) => ({ x: event.clientX, y: event.clientY });

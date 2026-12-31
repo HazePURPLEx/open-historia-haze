@@ -161,6 +161,9 @@ const shipsOf = (owner) => { const read = partyRead(owner); return read?.kind ==
 export const shipOf = (owner) => shipsOf(owner)[0] || "";
 /** What the ships of a party look like in a battle, by their kind: { cruiser: "golden" }. */
 export const looksOf = (owner) => Object.fromEntries(shipsOf(owner).map((key) => [SHIPS[key], key]));
+// Whose ships fire light instead of shells and missiles. Only how it looks and sounds: what a shot does is the same for everybody (battleKinds.js).
+const LIGHT = new Set(["liss"]);
+export const shootsLight = (owner) => { const read = partyRead(owner); return read?.kind === "other" && LIGHT.has(read.id); };
 /** Those about in a street of theirs, in the place of the ones who would be there: the same rows with names and bodies of that people, no two of one name. `nth`: which of the names, one after the other, so that whoever draws them can have them differ. */
 export const asFolk = (folk, rows) => {
   const start = rows.length ? Math.floor(chance(`folk ${rows[0].name}`)() * 97) : 0, next = { her: 0, him: 0 };

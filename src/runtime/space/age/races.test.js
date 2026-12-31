@@ -1,6 +1,6 @@
 // Whose is what among the great peoples.
 import assert from "node:assert/strict"; import { test } from "node:test";
-import { asFolk, folkOf, looksOf, OWNERS, shipOf, speakerOf, withRace } from "./races.js";
+import { asFolk, folkOf, looksOf, OWNERS, shipOf, shootsLight, speakerOf, withRace } from "./races.js";
 import { withKnown } from "./others.js"; import { doesAt, stationsOn } from "./stations.js"; import { homeOf } from "./homes.js"; import { hasBoard } from "./jobs.js"; import { folkAboard, saysAboard } from "./stationFolk.js";
 
 const DAY = "2036-04-01", met = () => withKnown({ hisSpace: { on: DAY } }, "liss", "met", DAY);
@@ -32,3 +32,4 @@ test("one can dock at what the Thrum have and look round, and nobody there trade
   const folk = folkAboard(stationsOn(world, DAY)[0], DAY, []); assert.equal(folk.length, 8); assert.ok(folk.every(({ keeps, body }) => !keeps && body.startsWith("thrum-"))); assert.equal(new Set(folk.map(({ name }) => name)).size, 8);
   assert.equal(hasBoard(world, "race-gnawed-moon"), false); assert.equal(hasBoard(withRace(withKnown({ hisSpace: { on: DAY } }, "hurn", "met", DAY), "hurn", DAY), "race-great-hold"), true); assert.equal(hasBoard(world, "earth"), true);
 });
+test("the Liss fire light, and nobody else does", () => { assert.equal(shootsLight("other:liss"), true); for (const who of ["you", "country:France", "other:green", "other:pirates", "other:nobody", "", undefined]) assert.equal(shootsLight(who), false); });
