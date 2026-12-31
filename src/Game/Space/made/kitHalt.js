@@ -26,20 +26,20 @@ const rib = (n, line, wide, deep, sides, many, dye, kind) => { const on = along(
 const lit = (n, line, wide, deep, many, dye, w = 0.04) => { const on = along(line); n.sheet((u, v) => { const { p, out, side } = on(v); return sum(p, [side, (u - 0.5) * w * Math.min(1, wide(v) * 9)], [out, -deep(v) - 0.006]); }, 1, many, dye, OF.light, { face: (_, v) => on(v).out.map((c) => -c) }); };
 
 const roof = (fine) => {
-  const n = createNet(), many = less(34, fine, 9), sides = less(10, fine, 4), whole = less(48, fine, 10), rows = [];
+  const n = createNet(), many = less(30, fine, 9), sides = less(8, fine, 3), whole = less(48, fine, 10), rows = [];
   for (const foot of STANDS) for (const s of [-1, 1]) for (const d of [-1, 1]) { const z = lean(foot, s, d); let end = 1; if (Math.abs(z(1)) > LONG) { let [a, b] = [0, 1]; for (let k = 0; k < 24; k += 1) { const m = (a + b) / 2; if (Math.abs(z(m)) < LONG) a = m; else b = m; } end = a; } rows.push([z, end]); }
   // The glass.
   n.sheet((u, v) => { const z = mix(-LONG, LONG, v); return over(mix(begins(z), 1, u), z); }, less(22, fine, 8), less(80, fine, 20), "#a9dedd", OF.glass, { skin: () => [0, 9] });
   // Each pane between four ribs is a round window in a shell that holds the light of the ribs, its rim gold. Where the net begins and at its edge half a pane is left: a fan, closed.
   for (let k = 3; k < 6; k += 1) for (let z = -27 + ((k + 1) % 2) * 3; z <= 27; z += 6) {
     const N = less(40, fine, 8), at = (u, w, o) => { const a = u * TURN, [c, s] = [Math.cos(a), Math.sin(a)], q = mix(0.56, 1.0 / (Math.abs(c) + Math.abs(s)), w); return over(k / 6 + (c * q) / 6, z + s * q * 3, o); };
-    n.sheet((u, v) => at(u, 1 - v, [0.05, 0.10, 0.10, 0.02][Math.round(v * 3)] ?? 0.05), N, fine > 0.3 ? 3 : 1, PEARL, OF.shell);
-    n.sheet((u, v) => at(u, 1 - v, -0.10 * Math.sin(v * Math.PI) - 0.02), N, fine > 0.3 ? 5 : 2, SHELL, OF.litshell, { skin: (u, v) => [0.98 - 0.34 * v, u * 28] });
-    if (fine > 0.12) n.sheet((u, v) => { const c = v * TURN; return at(u, Math.cos(c) * 0.10, Math.sin(c) * 0.055); }, N, less(6, fine, 4), GOLD, OF.metal);
+    n.sheet((u, v) => at(u, 1 - v, 0.05), N, 1, PEARL, OF.shell);
+    n.sheet((u, v) => at(u, 1 - v, -0.10 * Math.sin(v * Math.PI) - 0.02), N, fine > 0.6 ? 4 : 2, SHELL, OF.litshell, { skin: (u, v) => [0.98 - 0.34 * v, u * 28] });
+    if (fine > 0.12) n.sheet((u, v) => { const c = v * TURN; return at(u, Math.cos(c) * 0.10, Math.sin(c) * 0.055); }, N, less(5, fine, 3), GOLD, OF.metal);
   }
   for (const [k, way] of [[2, 1], [6, -1]]) for (let z = -27 + ((k + 1) % 2) * 3; z <= 27; z += 6) {
     const N = less(30, fine, 8), at = (u, w, o) => { const a = (u - 0.5) * Math.PI, [c, s] = [Math.cos(a), Math.sin(a)], q = mix(0.15, 1 / (Math.abs(c) + Math.abs(s)), w); return over(k / 6 + (way * c * q) / 6, z + s * q * 3, o); };
-    n.sheet((u, v) => at(u, v, 0.05), N, 2, PEARL, OF.shell); n.sheet((u, v) => at(u, v, -0.03 - 0.10 * Math.sin(v * Math.PI)), N, fine > 0.3 ? 5 : 2, SHELL, OF.litshell, { skin: (u, v) => [0.62 + 0.34 * v, u * 12] });
+    n.sheet((u, v) => at(u, v, 0.05), N, 2, PEARL, OF.shell); n.sheet((u, v) => at(u, v, -0.03 - 0.10 * Math.sin(v * Math.PI)), N, fine > 0.6 ? 4 : 2, SHELL, OF.litshell, { skin: (u, v) => [0.62 + 0.34 * v, u * 12] });
     if (fine > 0.12) n.sheet((u, v) => { const c = v * TURN; return at(u, Math.cos(c) * 0.03, -0.06 + Math.sin(c) * 0.05); }, less(14, fine, 5), 5, GOLD, OF.metal); if (fine > 0.12) n.sheet((u, v) => { const a = (u - 0.5) * Math.PI, q = 0.14 * v; return over(k / 6 + (way * Math.cos(a) * q) / 6, z + Math.sin(a) * q * 3, -0.12 + 0.05 * v); }, less(14, fine, 5), 3, GOLD, OF.metal);
     if (way > 0) rib(n, (v) => [k / 6, z - 3 + 6 * v], () => 0.055, () => 0.055, less(8, fine, 4), less(10, fine, 3), GOLD, OF.metal);
   }
@@ -58,4 +58,4 @@ const roof = (fine) => {
 };
 /** Solid of it: its feet, as far as the ribs lean out of them at the height of a man. */
 const FEET = STANDS.map((z) => { const [x] = over(0, z), [x1] = over(0.062, z); return wall(x1 - 0.2, z - 0.52, x + 0.42, z + 0.52); });
-export const haltShapes = () => ({ shell: [roof, [110, 420, 1700, 6000], true, FEET] });
+export const haltShapes = () => ({ shell: [roof, [50, 130, 1700, 6000], true, FEET] });

@@ -195,8 +195,8 @@ def pair(k, x, z, q):
     many, R = 12, .47; fold = lambda a: np.cos(a * many + .6 * np.sin(a * 3 + q)); r = lambda a, v: R + .012 + .055 * v + .034 * fold(a) * v ** .8
     with k.at((x, 0, z)):
         k.lathe([[0, .27], [.014, .265], [.035, .08], [.05, .04], [.30, .035]], "gold", GOLD, 28, soft=2, small=False)
-        k.sheet(lambda u, v: (np.cos(u * TURN) * (R + .012) * v, .762 - .010 * np.clip((v - .93) / .07, 0, 1) ** 2, np.sin(u * TURN) * (R + .012) * v), 48, 8, "cloth", "#f8f2e6", out=(0, 1, 0), small=False)
-        for a, b, m, d, o in ((0, .955, "cloth", None, 0), (.90, .955, "gold", GOLD, .003)): k.sheet(lambda u, v, a=a, b=b, o=o: (lambda w, c: (np.cos(c) * (r(c, w) + o), .752 - .60 * w - .015 * fold(c) * w, np.sin(c) * (r(c, w) + o)))(a + (b - a) * v, u * TURN), many * 7, 6 if m == "cloth" else 1, m, d or (lambda u, v: lin("#f8f2e6") * (.80 + .20 * fold(u * TURN) * v ** .5)[:, None]), away=(0, .4, 0), small=False)
+        k.sheet(lambda u, v: (np.cos(u * TURN) * (R + .012) * v, .762 - .010 * np.clip((v - .93) / .07, 0, 1) ** 2, np.sin(u * TURN) * (R + .012) * v), 48, 8, "silk", "#fffaf0", out=(0, 1, 0), small=False)
+        for a, b, m, d, o in ((0, .955, "silk", None, 0), (.90, .955, "gold", GOLD, .003)): k.sheet(lambda u, v, a=a, b=b, o=o: (lambda w, c: (np.cos(c) * (r(c, w) + o), .752 - .60 * w - .015 * fold(c) * w, np.sin(c) * (r(c, w) + o)))(a + (b - a) * v, u * TURN), many * 7, 6 if m == "silk" else 1, m, d or (lambda u, v: lin("#fffaf0") * (.88 + .12 * fold(u * TURN) * v ** .5)[:, None]), away=(0, .4, 0), small=False)
         # (A runner of turquoise silk across it, that falls over both sides.)
         for e in (-1, 1): k.sheet(lambda u, v: (e * np.where(v < .55, v / .55 * (R + .014), R + .018 + .10 * (v - .55)), np.where(v < .55, .7655, .7655 - (v - .55) / .45 * .26 + .02 * np.abs(2 * u - 1)), (u - .5) * .20), 4, 12, "silk", "#2f8f8a", out=(e * .4, 1, 0), small=False); k.sheet(lambda u, v: (e * (R + .064 + .002), .497 + .012 * v + .02 * np.abs(2 * u - 1), (u - .5) * .20), 4, 1, "gold", GOLD, out=(e, 0, 0), small=False)
         with k.at((.0, .767, 0), q): shell_lamp(k)

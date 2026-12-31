@@ -10,6 +10,7 @@ import numpy as np
 import bpy
 from PIL import Image
 import art
+import grain
 from clay import ART, CLEAR, GLOW, HOLO, MATS, lin
 from squeeze import squeeze
 
@@ -100,9 +101,10 @@ def baked(made, picture_, size, samples):
 
 def calmed(picture_, clay, size):
     """Takes the grain out of baked light: every sheet by itself, near dots that are nearly as bright flow together, in three steps, each twice as wide."""
-    out = picture_.copy(); own = np.zeros((size, size), int)
+    good = grain.cleaned(picture_); out = picture_.copy() if good is None else good; own = np.zeros((size, size), int)
+    if good is None: print("no denoiser here (pip install oidn): the light keeps more of its grain")
     for n, s in enumerate((s for s in clay.sheets if "lm" in s), 1): x0, y0 = np.floor(s["lm"].min(0) * size).astype(int); x1, y1 = np.ceil(s["lm"].max(0) * size).astype(int); own[y0:y1, x0:x1] = n
-    for step in (1, 2, 4, 2, 1):
+    for step in (1, 2, 4, 2, 1) if good is None else ():
         lum = out.mean(2); sum_, all_ = out * 1.0, np.ones((size, size))
         for dy in (-1, 0, 1):
             for dx in (-1, 0, 1):
@@ -111,7 +113,7 @@ def calmed(picture_, clay, size):
         out = sum_ / all_[..., None]
     # (Its colour changes more slowly than how bright it is: that flows together from further off.)
     lum = out.mean(2); tone = out / (lum[..., None] + 1e-4)
-    for step in (1, 2, 4, 8, 4, 2):
+    for step in (1, 2, 4, 8, 4, 2) if good is None else ():
         sum_, all_ = tone * lum[..., None], lum * 1.0
         for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0), (1, 1), (-1, -1), (1, -1), (-1, 1)): w = (np.roll(own, (dy * step, dx * step), (0, 1)) == own) * np.roll(lum, (dy * step, dx * step), (0, 1)); sum_ += np.roll(tone, (dy * step, dx * step), (0, 1)) * w[..., None]; all_ += w
         tone = sum_ / np.maximum(all_, 1e-6)[..., None]
