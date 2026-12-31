@@ -1,8 +1,8 @@
-"""The Kessari's ships in space: a market that flies. Broad decks laid one on another over a bronze keel, arches with light in them all round every storey, domes with ribs and thin towers above, cloth over what is for sale, and at the sides great wheels of brass blades turning round a fire.
+"""The Kessari's ships in space: a market that flies. Broad decks laid one on another over a bronze keel, openings like bent blades with light in them all round every storey, hoods of copper above that open like fans, eyes on thin poles that catch the wind of the sun, cloth over what is for sale, and at the sides great wheels of brass blades turning round a fire.
 python kessari_fleet.py <public/space-age/fleet-ships> [which] [quick]          All in metres; y ahead, z up."""
 import hurn_fleet as h_; from hurn_fleet import *
 b.RIM, b.HEART, b.HAZE = [1.0, .60, .22], [1.0, .86, .60], [.60, .26, .06]
-b.MATS.update({"sand": ((.74, .615, .45), .62, .02, 0, .05), "sand2": ((.64, .52, .375), .66, .02, 0, .05), "marble": ((.86, .79, .67), .42, .02, 0, .03), "bronze": ((.53, .35, .205), .34, .55, 0, .12), "bronze2": ((.43, .285, .17), .38, .52, 0, .12), "verdigris": ((.33, .40, .32), .50, .3, 0, .12), "brass": ((.88, .63, .30), .28, .78, .02, .08), "gold": ((.95, .70, .33), .24, .82, .03, .06), "teak": ((.47, .30, .185), .62, 0, 0, .12), "teak2": ((.39, .245, .155), .64, 0, 0, .12), "tile": ((.075, .30, .33), .16, .12, .02, .05), "tile2": ((.05, .16, .27), .16, .12, .02, .05),
+b.MATS.update({"sand": ((.74, .615, .45), .62, .02, 0, .05), "sand2": ((.64, .52, .375), .66, .02, 0, .05), "marble": ((.86, .79, .67), .42, .02, 0, .03), "bronze": ((.53, .35, .205), .34, .55, 0, .12), "bronze2": ((.43, .285, .17), .38, .52, 0, .12), "patina": ((.42, .48, .36), .42, .40, 0, .08), "shine": ((.80, .48, .24), .27, .70, .02, .06), "verdigris": ((.33, .40, .32), .50, .3, 0, .12), "brass": ((.88, .63, .30), .28, .78, .02, .08), "gold": ((.95, .70, .33), .24, .82, .03, .06), "teak": ((.47, .30, .185), .62, 0, 0, .12), "teak2": ((.39, .245, .155), .64, 0, 0, .12), "tile": ((.075, .30, .33), .16, .12, .02, .05), "tile2": ((.05, .16, .27), .16, .12, .02, .05),
     "shell": ((.46, .285, .15), .36, .62, 0, .13), "shell2": ((.36, .225, .125), .40, .60, 0, .13), "iron": ((.88, .63, .30), .28, .78, .02, .08), "gun": ((.17, .115, .085), .42, .4, 0, .2), "gun2": ((.30, .20, .13), .40, .5, 0, .18), "ink": ((.040, .026, .018), .55, .15, 0, .1), "steel": ((.72, .52, .28), .3, .78, 0, .1), "copper": ((.58, .30, .16), .34, .75, 0, .12), "cloth": ((0, 0, 0), .85, 0, 0, 0), "linen": ((.80, .71, .55), .88, 0, 0, .06), "madder": ((.47, .13, .085), .85, 0, 0, .08), "indigo": ((.085, .11, .27), .85, 0, 0, .08), "ochre": ((.72, .45, .14), .85, 0, 0, .08),
     "cyan": ((1, .62, .22), .5, 0, .74, .14), "warm": ((1, .66, .34), .5, 0, .50, .25), "cool": ((1, .82, .54), .5, 0, .58, .2), "dimlit": ((.74, .46, .20), .5, 0, .42, 0), "lit": ((1, .66, .26), .4, 0, .88, .08)})
 BRONZE = ("bronze", "bronze", "bronze2", "bronze", "verdigris")
@@ -19,7 +19,7 @@ HULL = ((0, 0), (.015, .36), (.05, .62), (.13, .84), (.30, .985), (.45, 1), (.62
 def boat(y0, y1, w, x=0, form=HULL, n=60): f = PchipInterpolator([q[0] for q in form], [q[1] for q in form]); q = (1 - np.cos(np.linspace(0, math.pi, n))) / 2; return Plan([(x + w * float(f(t)), lerp(y0, y1, t)) for t in q[1:]] + [(x - w * float(f(t)), lerp(y0, y1, t)) for t in q[::-1][1:]])
 def circle(r, x=0, y=0, n=64): return Plan([(x + r * C(a), y + r * S(a)) for a in np.linspace(0, T, n, endpoint=False)])
 def storey(O, z, h, s=1.0, over=1.0, wall="sand", share=.55, rail=True, roof=("teak", "teak2", "teak"), bay=3.7, fine=0, slab=.8):
-    """One storey on O from z to z + h: arches side by side with light in them, a pillar between two and two; over it a deck that stands out by `over`, brass along its edge and a rail. `s`: how large its parts are. `fine`: how many rows of small arches lie in it one over another, as in the great ones, with a tall pillar between every six."""
+    """One storey on O from z to z + h: openings side by side with light in them, a pillar between two and two; over it a deck that stands out by `over`, brass along its edge and a rail. `s`: how large its parts are. `fine`: how many rows of small openings lie in it one over another, as in the great ones, with a tall pillar between every six."""
     W = lambda t, v, g=0.0: np.array([*O.at(t, g), lerp(z, z + h, v)]); top = z + h; n = max(8, int(round(O.long / (bay * s))))
     if b.FAR:
         m = 14
@@ -31,13 +31,13 @@ def storey(O, z, h, s=1.0, over=1.0, wall="sand", share=.55, rail=True, roof=("t
         for j in range(fine):
             for i in range(m // 6): pane(lambda u, v, i=i, j=j: W((i * 6 + .3 + u * 5.4) / m, (j + lerp(.86, .97, v)) / fine), "marble" if j % 2 == 0 else "brass", .16 * s)
             for i in range(m):
-                pane(lambda u, v, i=i, j=j: W((i + (u - .5) * .30) / m, (j + lerp(.02, .86, v)) / fine), wall, .17 * s); q = [W((i + .5 + o * .31) / m, (j + .12 + .68 * v) / fine) for o, v in ((-1, 0), (1, 0), (1, .55), (.72, .84), (0, 1), (-.72, .84), (-1, .55))]; w = unit(np.cross(q[1] - q[0], q[3] - q[0])); o = np.mean(q, 0); on = b.dice.random() < share; b.emit([o + (p_ - o) * 1.24 + w * .10 * s for p_ in q], [tuple(range(7))], "marble"); b.emit([p_ + w * .13 * s for p_ in q], [tuple(range(7))], ("warm" if b.dice.random() < .8 else "cool") if on else "ink")
+                pane(lambda u, v, i=i, j=j: W((i + (u - .5) * .30) / m, (j + lerp(.02, .86, v)) / fine), wall, .17 * s); q = [W((i + .5 + o * .33) / m, (j + .12 + .70 * v) / fine) for o, v in ((-1, 0), (.62, 0), (.95, .36), (.98, .70), (.72, 1), (.10, .72), (-.52, .38))]; w = unit(np.cross(q[1] - q[0], q[3] - q[0])); o = np.mean(q, 0); on = b.dice.random() < share; b.emit([o + (p_ - o) * 1.24 + w * .10 * s for p_ in q], [tuple(range(7))], "marble"); b.emit([p_ + w * .13 * s for p_ in q], [tuple(range(7))], ("warm" if b.dice.random() < .8 else "cool") if on else "ink")
     for i in range(n if not fine else 0):
         B = lambda u, v, i=i: W((i + u) / n, v); pane(B, wall, .02); pane(lambda u, v, i=i: W((i + lerp(.12, .88, u)) / n, lerp(.86, .99, v)), wall, .12 * s)
-        # An arch: its frame of stone, in it the dark or the light.
-        A = lambda u, v, k_=1.0, g=0.0: (lambda e: W((i + .5 + (u - .5) * .66 * k_ * e) / n, .10 + .72 * v * (.5 + .5 * k_), g))(1 if v < .55 else max(.02, 1 - ((v - .55) / .45) ** 1.7)); on = b.dice.random() < share
-        ring = lambda k_, g: [A(0, v, k_, g) for v in (0, .55, .78, .92)] + [A(.5, 1, k_, g)] + [A(1, v, k_, g) for v in (.92, .78, .55, 0)]; o, q = ring(1.0, .20 * s), ring(.74, .06 * s); m = len(o); b.emit(o + q, [(j, j + 1, m + j + 1, m + j)[::-1] for j in range(m - 1)], "marble", soft=20); b.emit(ring(.76, .07 * s), [tuple(range(m))[::-1]], ("warm" if b.dice.random() < .8 else "cool") if on else "ink")
-        if on: pane(lambda u, v: W((i + .5 + (u - .5) * .10) / n, lerp(.12, .80, v)), "bronze2", .12 * s)
+        # An opening, bent like a blade of their turbines: its frame, in it the dark or the light.
+        A = lambda u, v, k_=1.0, g=0.0: (lambda l, r_: W((i + .5 + .33 * (lerp(l, r_, .5 + (u - .5) * k_))) / n, .10 + .74 * (v * k_ + (1 - k_) * .30), g))(-1 + 1.62 * v ** 1.6, .72 + .30 * S(math.pi * v * .9) - .12 * v ** 3); on = b.dice.random() < share
+        ring = lambda k_, g: [A(0, v, k_, g) for v in (0, .30, .56, .80)] + [A(.5, 1, k_, g)] + [A(1, v, k_, g) for v in (.80, .56, .30, 0)]; o, q = ring(1.0, .20 * s), ring(.74, .06 * s); m = len(o); b.emit(o + q, [(j, j + 1, m + j + 1, m + j)[::-1] for j in range(m - 1)], "marble", soft=20); b.emit(ring(.76, .07 * s), [tuple(range(m))[::-1]], ("warm" if b.dice.random() < .8 else "cool") if on else "ink")
+        
         P = lambda u, v, i=i: W((i + (u - .5) * .33) / n, v); patch(P, "sand2" if i % 2 else wall, .30 * s, .10 * s, 0, 2, 2); patch(lambda u, v, i=i: W((i + (u - .5) * .42) / n, lerp(.80, .88, v)), "brass" if i % 4 == 0 else "marble", .42 * s, 0, 0) if i % 2 == 0 else None
     k = max(8, n // 4)
     for i in range(k):
@@ -75,32 +75,44 @@ def keel(O, z, d, s=1.0, sharp=.86, rows=5, step=9.0, ribs=True, holes=True):
 def port(Q, up):
     """A round window in a ring of brass."""
     p = [np.asarray(Q(.5 + .5 * C(a), .5 + .5 * S(a)), float) for a in np.linspace(0, T, 9)[:-1]]; n = unit(np.cross(p[2] - p[0], p[4] - p[0])); m = np.mean(p, 0); o = [m + (q - m) * 1.45 + n * up * .5 for q in p]; i = [m + (q - m) * 1.0 + n * up for q in p]; b.emit(o + i, [(j, (j + 1) % 8, 8 + (j + 1) % 8, 8 + j) for j in range(8)], "brass", soft=30); b.emit(i, [tuple(range(8))], "warm" if b.dice.random() < .7 else "ink")
-def dome(x, y, z, r, mat="gold", h=1.0, gores=16, drum=.5, s=None, ribs=True):
-    """A dome: a drum of arches with light in them, over it a cap swelling a little before it closes, fluted, a rib of gold in every fold, and a point with three balls and a small wheel with fire in it."""
-    s = s or r / 7; O = circle(r * .94, x, y, 40); k = 8 if b.FAR else gores; top = storey(O, z, drum * r, s, .10 * r, "marble", .95, False, ("brass",), max(1.6, r * .33 / s), fine=1, slab=.10 * r / s)
-    prof = CubicSpline([0, .18, .42, .68, .88, 1], [[.98, 0], [1.075, .20 * h], [1.0, .52 * h], [.66, .86 * h], [.26, 1.06 * h], [.03, 1.22 * h]]); ts = np.linspace(0, 1, 5 if b.FAR else 15); per = 1 if b.FAR else 4; m = k * per; R = lambda a, t: (lambda q: np.array([x + r * q[0] * C(a), y + r * q[0] * S(a), top + r * q[1]]))(prof(t) * (1 - .055 * (1 - abs(S(a * k / 2))) ** 2 * (0 if b.FAR else 1), 1))
-    G = [R(T * i / m, t) for t in ts for i in range(m)]; first = len(b.made); b.emit(G, [(j * m + i, j * m + (i + 1) % m, (j + 1) * m + (i + 1) % m, (j + 1) * m + i) for j in range(len(ts) - 1) for i in range(m)], mat, soft=60)
-    if b.FAR: return top + r * 1.22 * h
-    base = np.array(b.MATS[mat][0]); dyed(first, lambda v: base * (.80 + .5 * (np.array([noise((q - (x, y, top)) * 5 / r, 1.0) for q in v]) - .5) + .30 * np.clip((v[:, 2] - top) / (r * h), 0, 1))[:, None])
-    if ribs: [pipe([R(T * i / k, t) + unit(R(T * i / k, t) - (x, y, top + .3 * r)) * .012 * r for t in np.linspace(0, .985, 11)], .020 * r, "brass", 4) for i in range(k)]
-    for t in (.10, .60): pipe([R(a, t) + unit((R(a, t) - (x, y, 0)) * (1, 1, 0)) * .012 * r for a in np.linspace(0, T, 2 * k + 1)], .024 * r, "brass", 4)
-    e = top + 1.20 * r * h
-    with at(x, y, e, tilt=90): turned([(.05 * r, 0), (.09 * r, .03 * r), (.03 * r, .09 * r), (.08 * r, .15 * r), (.025 * r, .21 * r), (.055 * r, .26 * r), (.018 * r, .31 * r), (.012 * r, .52 * r), (.0, .53 * r)], "gold", sides=10)
-    pipe([(x, y + .12 * r * S(a), e + .64 * r - .12 * r * C(a)) for a in np.linspace(0, T, 13)], .020 * r, "gold", 5); [pipe([(x, y - .12 * r * S(a), e + .64 * r - .12 * r * C(a)), (x, y + .12 * r * S(a), e + .64 * r + .12 * r * C(a))], .009 * r, "brass", 4) for a in np.linspace(0, math.pi, 4)[:-1]]
-    with at(x, y, e + .64 * r, tilt=90): turned([(.0, -.05 * r), (.045 * r, 0), (.0, .05 * r)], "lit", sides=8)
-    return e + .8 * r
+def hood(x, y, z, r, a0, a1, folds, mat, h=1.0, seed=0.0):
+    """One hood: copper in folds between ribs of brass that all turn on one pin at each side, as a fan opens. From a0 (low behind) to a1 (upright, or leaning ahead)."""
+    m = folds * 2; nu = 8 if b.FAR else 22; R = lambda j: r * (1.0 if j % 2 == 0 else .925); P = lambda u, j, g=0.0: (lambda a, q, k: np.array([x + k * C(q), y - k * S(q) * C(a), z + k * S(q) * S(a) * h]))(D(lerp(a0, a1, j / m)), math.pi * u, R(j) + g); first = len(b.made)
+    V = [P(i / nu, j) for j in range(m + 1) for i in range(nu + 1)]; F = [(j * (nu + 1) + i, j * (nu + 1) + i + 1, (j + 1) * (nu + 1) + i + 1, (j + 1) * (nu + 1) + i) for j in range(m) for i in range(nu)]; f = F[len(F) // 2 + nu // 2]; out = np.cross(V[f[1]] - V[f[0]], V[f[2]] - V[f[0]]) @ (V[f[0]] - (x, y, z)) > 0; F = F if out else [q[::-1] for q in F]; b.emit(V, F, mat, soft=12)
+    if b.FAR: return
+    base, green = np.array(b.MATS[mat][0]), np.array(b.MATS["verdigris"][0])
+    def tone(v): k = np.array([noise((q - (x, y, z)) * 4.4 / r + seed, 1.0) for q in v]); up = np.clip((v[:, 2] - z) / (r * h), 0, 1); g = np.clip(k * 1.9 - .72 - .5 * up, 0, .8)[:, None]; return (base * (.72 + .34 * up + .5 * (k - .5))[:, None]) * (1 - g) + green * g
+    dyed(first, tone); b.emit([q - unit(q - (x, y, z)) * .012 * r for q in V], [q[::-1] for q in F], "bronze2", soft=12)
+    for j in range(0, m + 1, 2): pipe([P(u, j, .008 * r) for u in np.linspace(0, 1, 15)], (.024 if j in (0, m) else .013) * r, "brass", 5)
+    for g in (-1, 1):
+        with at(x + g * r * .985, y, z, 90 * g): turned([(.11 * r, -.03 * r), (.11 * r, .02 * r), (.05 * r, .05 * r), (.0, .055 * r)] if g < 0 else [(.11 * r, -.03 * r), (.11 * r, .02 * r), (.05 * r, .05 * r), (.0, .055 * r)], "brass", sides=12)
+def dome(x, y, z, r, mat="copper", h=1.0, gores=16, drum=.5, s=None, ribs=True):
+    """What roofs a house: hoods of copper that open one out of the other like fans, the widest behind, and in the mouth of the last a window of bent blades with fire behind it. Under them a low round storey."""
+    s = s or r / 7; mat = {"gold": "shine", "tile": "patina"}.get(mat, mat); O = circle(r * .94, x, y, 40); top = storey(O, z, drum * r, s, .10 * r, "marble", .95, False, ("brass",), max(1.6, r * .33 / s), fine=1, slab=.10 * r / s); n = max(4, gores // 3)
+    hood(x, y - .10 * r, top, r, 4, 84, n, mat, h, 0); hood(x, y + .10 * r, top, r * .80, 40, 96, max(3, n - 2), mat, h, 3); hood(x, y + .26 * r, top, r * .62, 62, 106, 3, mat, h, 7)
+    # (The window: blades from its hub to its rim, all bent one way.)
+    q, a = r * .60, D(16); o = np.array([x, y + .27 * r, top]); W = lambda k, t: o + np.array([q * k * C(t), q * k * S(t) * S(a), q * k * S(t) * h * C(a)]); n = 5 if b.FAR else 13; ts = np.linspace(0, math.pi, n); b.emit([o, *[W(1, t) for t in ts]], [(0, i + 1, i)[::-1] if False else (0, i, i + 1)[::-1] for i in range(1, n)], "warm")
+    if b.FAR: return top + r * h
+    for i in range(1, 9): t = math.pi * i / 9; pipe([W(k, t + .55 * (1 - k) - .1) + (0, .012 * r, 0) for k in (.16, .4, .7, 1)], .012 * r, "bronze2", 4)
+    pipe([W(1.02, t) + (0, .012 * r, 0) for t in np.linspace(0, math.pi, 15)], .030 * r, "brass", 5); pipe([W(.55, t) + (0, .012 * r, 0) for t in np.linspace(0, math.pi, 11)], .011 * r, "bronze2", 4); lamp(o[0], o[1] + .05 * r, o[2] + .06 * r, .07 * r, "lit", "brass", 1.0)
+    return top + r * h
 def tower(x, y, z, h, r, mat="gold", rounds=2):
-    """A thin tower: a shaft with bands of tile, a balcony or two, and a lit room under a small dome."""
-    n = 7 if b.FAR else 12; k = lambda t: r * (1 - .28 * t)
-    with at(x, y, z, tilt=90):
-        turned([(r * 1.3, 0), (r * 1.3, r * .8), (k(0), r * 1.1), (k(1), h)], "sand", sides=n)
-        if not b.FAR:
-            for q in (.12, .46, .90): hoop(k(q) * .98, k(q) * 1.07, q * h - .10 * r, q * h + .10 * r, "brass", ch=.02 * r, sides=n)
-            for q in (.30, .66): hoop(k(q) * .98, k(q) * 1.05, q * h, q * h + r * 1.1, "tile2", ch=.02 * r, sides=n)
-        for i in range(rounds): q = h * (1 - .34 * i); turned([(k(1), q - .9 * r), (r * 1.55, q - .12 * r), (r * 1.6, q), (k(1) * .9, q)], "marble", sides=n); (pipe([(r * 1.5 * S(a), q + .55 * r, r * 1.5 * C(a)) for a in np.linspace(0, T, 15)], .05 * r, "brass", 4), [block(r * 1.5 * S(a), q + .28 * r, r * 1.5 * C(a), .07 * r, .55 * r, .07 * r, "brass", .01) for a in np.linspace(0, T, 7)[:-1]]) if not b.FAR else 0
-        turned([(k(1) * .74, h), (k(1) * .74, h + 1.5 * r)], "lit", sides=n)
-        if not b.FAR: [block(k(1) * .80 * S(a), h + .75 * r, k(1) * .80 * C(a), .16 * r, 1.5 * r, .16 * r, "marble", .02) for a in np.linspace(0, T, 9)[:-1]]
-        turned([(r * 1.02, h + 1.45 * r), (r * 1.10, h + 1.62 * r), (r * .98, h + 2.1 * r), (r * .60, h + 2.7 * r), (r * .16, h + 3.15 * r), (r * .05, h + 4.2 * r), (.0, h + 4.25 * r)], mat, sides=n)
+    """What catches the wind of the sun: three poles wound round each other, baskets with lamps hung from them, and at the head an eye of bronze with a little turbine in it."""
+    k = lambda t: r * (.62 - .30 * t); lean = -.10 * h; at_ = lambda t: np.array([x, y + lean * t * t, z + h * t])
+    if b.FAR: pipe([at_(t) for t in (0, .5, 1)], r * .7, "bronze", 4)
+    else:
+        for g in range(3): pipe([at_(t) + k(t) * np.array([C(T * (g / 3 + 1.6 * t)), S(T * (g / 3 + 1.6 * t)), 0]) for t in np.linspace(0, 1, 26)], r * .26, ("bronze", "copper", "bronze2")[g], 6)
+        for t in (.02, .30, .58, .84): q = at_(t); ring_ = at(q[0], q[1], q[2], tilt=90); ring_.__enter__(); hoop(k(t) * .9, k(t) + r * .42, -.16 * r, .16 * r, "brass", ch=.04 * r, sides=12); ring_.__exit__(None, None, None)
+        for i in range(rounds + 1):
+            t, a = (.80, .56, .36)[i % 3], 1.1 + 2.4 * i; q = at_(t); e = q + np.array([C(a), S(a), 0]) * r * 2.6 + (0, 0, .5 * r); pipe([q, (q + e) / 2 + (0, 0, .4 * r), e], .10 * r, "brass", 4); pipe([e, e - (0, 0, .7 * r)], .05 * r, "teak2", 4)
+            with at(e[0], e[1], e[2] - 1.5 * r, tilt=90): turned([(.0, -.72 * r), (.40 * r, -.62 * r), (.66 * r, -.1 * r), (.60 * r, .22 * r)], "teak", sides=10); hoop(.56 * r, .70 * r, .16 * r, .30 * r, "brass", ch=.03 * r, sides=10); turned([(.52 * r, .2 * r), (.44 * r, .50 * r), (.0, .62 * r)], "lit", sides=8)
+    # (The eye: long, pointed ahead and behind, open to both sides.)
+    o = at_(1) + np.array([0, 0, 1.9 * r]); A = 2.3 * r; E = lambda t, m, g=0.0: o + np.array([g, C(t) * A * 1.75 * m, math.copysign(abs(S(t)) ** 1.5, S(t)) * A * .98 * m]); n = 8 if b.FAR else 28; ts = np.linspace(0, T, n, endpoint=False); w = .42 * r
+    G = [[tuple(E(t, m, g)) for t in ts] for m, g in ((1, w * .5), (1.0, -w * .5), (.78, -w), (.78, w))]; V = [q for row in G for q in row]; b.emit(V, [(j * n + i, j * n + (i + 1) % n, ((j + 1) % 4) * n + (i + 1) % n, ((j + 1) % 4) * n + i)[::-1] for j in range(4) for i in range(n)], "shine", soft=40); d = .70 * r * 1.9 * .92
+    if b.FAR: b.emit([tuple(E(t, .5, .05)) for t in ts], [tuple(range(n))], "dimlit"); b.emit([tuple(E(t, .5, -.05)) for t in ts], [tuple(range(n))[::-1]], "dimlit"); return
+    for i in range(11):
+        a = T * i / 11; B = lambda u, v: (lambda q, e: o + np.array([(v - .5) * w * 1.1, q * C(e), q * S(e)]))(lerp(.16, 1, u) * A * .80, a + .34 * v + .5 * u * u); V = [np.asarray(B(u, v)) for u in (0, .5, 1) for v in (0, 1)]; F = [(0, 2, 3, 1), (2, 4, 5, 3)]; b.emit(V, F, "copper", soft=60); b.emit(V, [q[::-1] for q in F], "brass", soft=60)
+    with at(o[0], o[1], o[2], 90): turned([(.0, -.8 * w), (.20 * A, -.55 * w), (.24 * A, 0), (.20 * A, .55 * w), (.0, .8 * w)], "lit", sides=12)
 def cloth(x0, x1, y0, y1, z, mats=("cloth", "cloth"), strips=6, sag=.09, poles=3.0, s=1.0):
     """Cloth in strips over a stall, higher in the middle, hanging between its poles, scallops along its edge."""
     w, l = x1 - x0, y1 - y0; Z = lambda u, v: z + .30 * w * (1 - abs(2 * u - 1)) ** .85 * .55 - sag * w * abs(S(math.pi * 2 * u)) * .5 - .05 * l * S(math.pi * v); n = 2 if b.FAR else strips; P = lambda u, v: np.array([lerp(x0, x1, u), lerp(y0, y1, v), Z(u, v)])
@@ -130,7 +142,9 @@ def string(p, q, n, drop=.8, r=.13):
     p, q = np.asarray(p, float), np.asarray(q, float); f = lambda t: p + (q - p) * t - np.array([0, 0, drop * 4 * t * (1 - t)])
     if b.FAR: return
     pipe([f(t) for t in np.linspace(0, 1, 12)], r * .22, "teak2", 4)
-    for i in range(1, n): o = f(i / n) - (0, 0, r * 1.5); V = [o + (r * k_ * C(a), r * k_ * S(a), r * h) for k_, h in ((.5, -1.1), (1, 0), (.5, 1.1)) for a in np.linspace(0, T, 7)[:-1]]; b.emit(V, [(j * 6 + i_, j * 6 + (i_ + 1) % 6, (j + 1) * 6 + (i_ + 1) % 6, (j + 1) * 6 + i_) for j in range(2) for i_ in range(6)] + [(5, 4, 3, 2, 1, 0), (12, 13, 14, 15, 16, 17)], "lit", soft=70)
+    r *= .74; K = ((.34, 1.16), (.80, .72), (1.0, .10), (.86, -.52), (.42, -.96)); k = 8
+    for i in range(1, n):
+        o = f(i / n) - (0, 0, r * 1.5); V = [o + (r * w * C(a), r * w * S(a), r * h) for w, h in K for a in np.linspace(0, T, k, endpoint=False)] + [o - (0, 0, r * 1.06)]; b.emit(V, [(j * k + e, (j + 1) * k + e, (j + 1) * k + (e + 1) % k, j * k + (e + 1) % k) for j in range(4) for e in range(k)] + [(4 * k + e, 5 * k, 4 * k + (e + 1) % k) for e in range(k)], "lit", soft=80); block(*(o + (0, 0, r * 1.28)), r * .8, r * .8, r * .34, "brass", r * .1)
 def wheel(x, y, z, R, wide, blades=24, cover=True, turn=-90):
     """What carries it: a turbine that lies on its side like an eye, brass blades round a fire, a gold hub. It sits in a long bronze body pointed ahead and behind (`cover`), its open side outward."""
     w = wide / 2
@@ -163,10 +177,10 @@ def stem(y, z, r, h, s=1.0):
     if b.FAR: return
     pipe([q(t) for t in np.linspace(0, 1, 16)], r * .22, "gold", 5); [pipe([q(t), lerp(q(t), e(t), .4) + (g * r * (1.06 - .5 * t), 0, 0), e(t) + (g * r * .76 * (1 - .5 * t), 0, 0)], r * .10, "brass", 4) for t in np.linspace(.15, .9, 7) for g in (-1, 1)]; o = q(1); lamp(o[0], o[1] - .02 * h, o[2] + .07 * h, .040 * h, "lit", "brass", 1.4)
 def bazaar():
-    """The great one, 440 m: a town with a palace on it. Four storeys, the great dome in the middle, five lesser ones, six towers, at each side one wheel as high as a house of twenty-five floors and a lesser one ahead of it, and ahead the market under its cloth."""
+    """The great one, 440 m: a town on a hull. Four storeys, the great hoods of copper in the middle, five lesser ones, eight eyes on poles, at each side one wheel as high as a house of twenty-five floors and a lesser one ahead of it, and ahead the market under its cloth."""
     O1, O2, O3, O4 = boat(-214, 214, 46), boat(-196, 118, 35), boat(-172, 74, 26), boat(-120, 22, 20); keel(O1, 0, 36, 2.2, .84, 5, 9)
     z1 = storey(O1, 0, 11, 1.7, 2.6, fine=2); z2 = storey(O2, z1, 10, 1.5, 2.2, fine=2); z3 = storey(O3, z2, 10, 1.5, 2.0, "marble", fine=2); z4 = storey(O4, z3, 9, 1.4, 1.8, fine=2)
-    dome(0, -50, z4, 19, "gold", 1.05, 20, .42, 2.2); dome(0, 40, z3, 10, "tile", 1.0, 16, .5, 1.6); dome(0, -140, z3, 12, "tile", 1.0, 16, .5, 1.7); dome(0, 92, z2, 9, "gold", 1.0, 16, .5, 1.5)
+    dome(0, -56, z4, 27, "gold", 1.1, 24, .30, 2.2); dome(0, 36, z3, 17, "tile", 1.0, 18, .32, 1.6); dome(0, -146, z3, 19, "tile", 1.0, 18, .32, 1.7); dome(0, 92, z2, 13, "gold", 1.0, 16, .34, 1.5)
     with twice():
         for x, y, z, h, r in ((29, -150, z1, 62, 2.6), (28, 66, z1, 50, 2.3), (17, 10, z3, 44, 2.0), (17, -108, z3, 40, 2.0)): tower(x, y, z, h, r)
         dome(23.5, -40, z2, 6.4, "tile", 1.0, 12, .5, 1.2); dome(24.5, -92, z2, 6.4, "tile", 1.0, 12, .5, 1.2)
@@ -179,8 +193,8 @@ def bazaar():
         turbine(18, -206, -11, 8.5, 34, 2, 16, .9)
     turbine(0, -212, -13, 10, 40, 2, 18, 1.0); stem(206, 6, 4.6, 58)
 def trader():
-    """The merchant, 104 m: a deep bronze hull, a house of two storeys with a dome behind, one great wheel at each side, and all of its foredeck goods under cloth."""
-    O, H1, H2 = boat(-50, 48, 12.5), boat(-47, -4, 9.6), boat(-43, -13, 7.2); keel(O, 0, 10.5, .8, .84, 4, 9); z1 = storey(O, 0, 3.6, 1.0, .9); z2 = storey(H1, z1, 3.6, .9, .8, "marble"); z3 = storey(H2, z2, 3.4, .85, .7); dome(0, -28, z3, 5.4, "gold", 1.0, 14, .45, .8)
+    """The merchant, 104 m: a deep bronze hull, a house of two storeys under hoods of copper behind, one great wheel at each side, and all of its foredeck goods under cloth."""
+    O, H1, H2 = boat(-50, 48, 12.5), boat(-47, -4, 9.6), boat(-43, -13, 7.2); keel(O, 0, 10.5, .8, .84, 4, 9); z1 = storey(O, 0, 3.6, 1.0, .9); z2 = storey(H1, z1, 3.6, .9, .8, "marble"); z3 = storey(H2, z2, 3.4, .85, .7); dome(0, -28, z3, 8.2, "gold", 1.05, 17, .26, .8)
     with twice():
         tower(7.0, -9.5, z2, 13, .72); tower(5.4, -41, z2, 11, .66); wheel(16.8, -20, -.6, 11.4, 5.0); axle(10, 16, -20, -.6, 1.6); turbine(4.6, -48, -3.6, 2.5, 10, 2, 13, .8); wheel(14.2, 14, -2.0, 6.0, 3.0, 12, False); axle(9.6, 13.4, 14, -2.0, .9)
         string((7.0, -9.5, z2 + 14.6), (.6, 44, z1 + 7), 18, 2.4, .32); string((7.0, -9.5, z2 + 14.6), (5.4, -41, z2 + 12.4), 12, 2.6, .32)
@@ -188,38 +202,37 @@ def trader():
     for i, y in enumerate((1.0, 11.5, 22)): w = O.wide(y + 4) - .6; cloth(-w, w, y, y + 8.2, z1 + 5.4, ("cloth",), 7, .05, 5.2)
     stem(46, 2.4, 1.05, 14)
 def tug():
-    """A small one that pulls whatever hangs on its chain, 38 m with it: a round boat with a dome, between two wheels as high as itself."""
-    O = boat(4, 18, 3.4, form=((0, 0), (.03, .5), (.12, .85), (.35, 1), (.6, .95), (.82, .66), (.95, .3), (1, 0))); keel(O, 0, 3.0, .34, .85, 3, 7); z = storey(O, 0, 1.9, .5, .36, bay=2.6); dome(0, 9.6, z, 2.3, "tile", 1.0, 12, .45, .4)
+    """A small one that pulls whatever hangs on its chain, 38 m with it: a round boat under one hood, between two wheels as high as itself."""
+    O = boat(4, 18, 3.4, form=((0, 0), (.03, .5), (.12, .85), (.35, 1), (.6, .95), (.82, .66), (.95, .3), (1, 0))); keel(O, 0, 3.0, .34, .85, 3, 7); z = storey(O, 0, 1.9, .5, .36, bay=2.6); dome(0, 9.2, z, 3.3, "tile", 1.0, 14, .26, .4)
     with twice(): wheel(5.0, 10.2, .2, 4.1, 1.9); axle(3, 4.6, 10.2, .2, .55); turbine(1.5, 4.6, -.9, .85, 3.4, 1, 11, .7); string((1.6, 12, z + 1.6), (.2, 17.4, z + 1.8), 5, .3, .16)
     stem(17.2, .6, .34, 4.6); y = 3.6
     for i, (w, l, h, m) in enumerate(((4.6, 5.4, 4.2, "cloth"), (3.8, 4.6, 4.8, "ochre"), (4.4, 4.8, 3.4, "indigo"))):
         pipe([(0, y + .4, 0), (0, y - .9, -.3), (0, y - 1.8, 0)], .16, "brass", 5); y -= 1.6 + l / 2; q = (.3, -.3, .2)[i]; block(q, y, 0, w, l, h, m, .8); [block(q, y + e * l, 0, w * 1.03, .22, h * 1.03, "brass", .04) for e in (-.30, 0, .30)]; [block(q + e * w * .5, y, 0, .22, l * 1.02, h * .5, "teak2", .04) for e in (-1, 1)]; block(q, y, h * .52, .9, 1.2, .5, "brass", .1); y -= l / 2
 def stall():
-    """A shop on its own, 34 m: a round floor over one lying wheel, a dome on eight pillars, cloth all round. Whoever wants something comes alongside."""
+    """A shop on its own, 34 m: a round floor over one lying wheel, hoods of copper on eight poles, cloth all round. Whoever wants something comes alongside."""
     O = circle(10.4); n = 8 if b.FAR else 40
     with at(0, 0, 0, tilt=90): turned([(3.0, -4.4), (6.4, -3.6), (9.6, -1.6), (10.5, -.4), (10.5, 0)], "bronze", sides=n); hoop(10.3, 10.9, -.5, .35, "brass", ch=.08, sides=n); [hoop(r_ - .1, r_ + .3, y_ - .15, y_ + .15, "brass", ch=.04, sides=n) for r_, y_ in ((9.4, -1.7), (6.4, -3.6))] if not b.FAR else 0
     with at(0, 0, -4.4, 0, -90): wheel(0, 0, 0, 6.4, 2.0, 20, False, 0)
-    planks(O, 0, .1, ("teak", "teak2"), .6); O2 = circle(4.0); z = storey(O2, 5.0, 1.2, .5, .7, "marble", .9, False, ("brass",), 2.4, slab=.5); [tuple(tower(4.1 * C(a), 4.1 * S(a), .1, 4.0, .30, rounds=0) or ()) for a in np.linspace(0, T, 9)[:-1]]; dome(0, 0, z, 3.7, "gold", 1.0, 14, .30, .5)
+    planks(O, 0, .1, ("teak", "teak2"), .6); O2 = circle(4.0); z = storey(O2, 5.0, 1.2, .5, .7, "marble", .9, False, ("brass",), 2.4, slab=.5); [tuple(tower(4.1 * C(a), 4.1 * S(a), .1, 4.0, .30, rounds=0) or ()) for a in np.linspace(0, T, 9)[:-1]]; dome(0, 0, z, 5.2, "gold", 1.0, 15, .22, .5)
     for i in range(6):
         with at(0, 0, 0, 60 * i): cloth(-2.6, 2.6, 5.4, 10.6, 3.6, (("cloth",), ("madder", "madder", "ochre"), ("cloth",))[i % 3], 5, .06, 3.4, .7); wares(-2.2, 2.2, 7.4, 9.6, .15, .62, .9)
     for i in range(6): a, e = D(60 * i + 30), D(60 * i + 90); string((4 * C(a), 4 * S(a), 5.4), (10.2 * C(a), 10.2 * S(a), 3.2), 6, .6, .22)
 def caravan():
-    """Where folk travel, 74 m: two long storeys of arches from end to end under three domes, one wheel at each side."""
+    """Where folk travel, 74 m: two long storeys lit from end to end under three fans of copper, one wheel at each side."""
     F = ((0, 0), (.012, .46), (.05, .78), (.15, .96), (.35, 1), (.65, 1), (.84, .84), (.94, .5), (.985, .2), (1, 0)); O, H = boat(-36, 34, 7.6, form=F), boat(-33, 27, 6.2, form=F); keel(O, 0, 5.6, .6, .8, 3, 9); z1 = storey(O, 0, 3.4, .85, .8, share=.92); z2 = storey(H, z1, 3.2, .8, .7, "marble", .92)
-    for y, r, m in ((-21, 4.2, "tile"), (-3, 5.2, "gold"), (15, 4.2, "tile")): dome(0, y, z2, r, m, 1.0, 14, .38, .7)
+    for y, r, m in ((-22, 5.6, "tile"), (-4, 7.0, "gold"), (13.5, 5.6, "tile")): dome(0, y, z2, r, m, 1.05, 15, .28, .7)
     with twice(): wheel(11.0, -4, .4, 7.4, 3.2, 26); axle(6.6, 10.4, -4, .4, 1.1); turbine(2.6, -35, -1.6, 1.6, 6.4, 2, 12, .7); tower(4.6, -12, z2, 7, .42, rounds=1); tower(4.6, 6, z2, 7, .42, rounds=1); string((4.6, 6, z2 + 8), (.4, 32, z1 + 2), 9, 1, .24); string((4.6, -12, z2 + 8), (4.6, 6, z2 + 8), 8, 1.4, .24)
     stem(32.6, 1.8, .7, 9)
 def watch():
-    """Those who keep order, 40 m: a keen narrow boat of blue enamel between two high wheels, a ram of gold ahead like a sickle, a great lens under it."""
+    """Those who keep order, 40 m: a keen narrow boat of blue enamel between two high wheels, two rams of gold ahead, a great lens under it."""
     K = ((0, 0), (.02, .4), (.10, .8), (.3, 1), (.5, .92), (.75, .5), (.92, .15), (1, 0)); O, H = boat(-17, 17, 3.2, form=K), boat(-14, 3, 2.5); global BRONZE; keep_, BRONZE = BRONZE, ("tile2", "tile2", "bronze", "tile2", "bronze2"); keel(O, 0, 3.0, .36, .8, 4, 7); BRONZE = keep_
-    z = storey(O, 0, 1.7, .42, .3, share=.6); z2 = storey(H, z, 1.6, .4, .3, "marble", .7); dome(0, -5, z2, 1.9, "gold", 1.0, 12, .4, .34); lens(0, 15.0, -.9, 1.0)
+    z = storey(O, 0, 1.7, .42, .3, share=.6); z2 = storey(H, z, 1.6, .4, .3, "marble", .7); dome(0, -5.4, z2, 3.2, "gold", 1.0, 15, .24, .34); lens(0, 15.0, -.9, 1.0)
     with twice(): wheel(5.6, -5, .2, 6.0, 2.2); axle(2.6, 5.0, -5, .2, .6); turbine(1.3, -16.4, -.6, .9, 4.0, 2, 11, .7); horn([(2.6, 3, .2), (4.8, 9, .3), (4.4, 16, .2), (2.4, 21.6, 0)], .62, "gold", .5, 14); horn([(2.2, 4, -1.6), (3.4, 9, -2.6), (2.6, 14.6, -2.8)], .42, "brass", .5, 12)
-    horn([(0, 13, 1.0), (0, 19, 2.6), (0, 21.4, 6.4), (0, 19.4, 9.6)], .5, "gold", .7, 16)
 def quay():
-    """The tower of galleries, 344 m high: storey upon round storey under the great dome, and four floors out from it with cloth and lanterns, one for each ship. Berths as plan.js QUAY has them."""
+    """The tower of galleries, 344 m high: storey upon round storey under the great hoods, and four floors out from it with cloth and lanterns, one for each ship. Berths as plan.js QUAY has them."""
     zs = np.linspace(-140, 118, 24 if not b.FAR else 8); R = along((-140, 6), (-112, 8.8), (-60, 9.6), (0, 9.0), (60, 9.6), (118, 8.4)); h = zs[1] - zs[0]
     for i, z in enumerate(zs): storey(circle(R(z)), z, h, 1.3, 1.2 if i % 3 == 0 else .3, ("sand", "marble", "sand2")[i % 3] if i % 6 else "marble", .5, i % 3 == 0, ("sand2",), fine=2, slab=.8)
-    dome(0, 0, 118 + h, 12, "gold", 1.05, 18, .55, 1.8)
+    dome(0, 0, 118 + h, 17, "gold", 1.1, 20, .34, 1.8)
     for a in range(4): t = D(45 + 90 * a); tower(9.4 * C(t), 9.4 * S(t), 118 + h, 15, .9); dome(12.6 * C(t), 12.6 * S(t), -118, 3.2, "tile", 1.0, 12, .5, .8)
     with at(0, 0, -140, tilt=90): n = 10 if b.FAR else 36; turned([(.05, -34), (.9, -26), (1.6, -22), (3.4, -12), (5.4, -5), (6.0, 0)], "bronze", sides=n); [hoop(r_, r_ + .7, y_ - .5, y_ + .5, "brass", ch=.1, sides=n) for r_, y_ in ((5.2, -5), (3.2, -12), (1.4, -22))]
     for z0, g in ((-96, -1), (-32, 1), (32, -1), (96, 1)):
