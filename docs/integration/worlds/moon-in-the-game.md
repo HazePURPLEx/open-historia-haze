@@ -63,7 +63,8 @@ Nobody flies down to a home world: he docks at its station, and the station's li
 1. A build: `VITE_MADE_WORLDS=1 npx vite build --outDir <folder> --minify false`, about 5 minutes; `VITE_MADE_GRAPHICS=low` as well where there is no graphics card.
 2. After the cell he stands in a planted bed: `law.free` in `doings/liss/city.js` is older than the beds. Day and night are chosen as he enters and don't change while he is there. Undo of a whole day while he is in the city isn't tried.
 3. Going to the Liss' home by "Fly" or "walk in the city" still leads to the old ground. It must go through the station.
-4. A separate Windows app of this copy for the owner, with its own name and its own folder for saves.
+4. A separate Windows app of this copy for the owner: `scripts/space-age/trial-app/` is written and NOT run once. `build.mjs <built game> <unpacked Electron 44.1.1 win32-x64> <new folder> [first game]`; it takes over the game's own app under the name "Fate Worlds Trial", with its own folder and port, no updates, nothing carried over. Still to do: see whether `server/` needs more than what is copied, start it once with Electron for Linux beside made-up folders "Open Historia Fate" and "Open Historia Fate Test" and prove by checksums that they stay untouched, then pack it as a zip. The first game to put in: `/mnt/project-files/new-moon/tools-city/liss-save.tgz` (never into this repository). For the owner's graphics card build the game without `VITE_MADE_GRAPHICS`.
+5a. Going in and out several times with memory measured: `tools-city/loop.sh` there, begun and not finished; three times in by hand worked.
 5. The foam on a flat beach is a broad white sheet (TRAPPIST-1 d). The red desert's globe, see above. The ground between 8 and 3 km up is blurred for a while without a graphics card.
 6. Take in the empty planets' kinds (`claude/project-thread-g08fmv`): it conflicts with this branch in `made/spread.js`.
 
