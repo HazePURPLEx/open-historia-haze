@@ -8,12 +8,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from shape import Stuff, Thing, TAU, curve, finish, shift, start, turn
-from liss import brass, iron, nacre, old_gold, cord, leather
-
-
-def wood(a="#5a3a22", b="#8a5f3a", along=0):
-    s = Stuff("wood"); k = [6, 6, 6]; k[along] = .35; grain = s.noise(1.1, 7, .62, bent=.6, stretch=tuple(k)); pore = s.step(s.noise(2.6, 4, .6, stretch=tuple(v * 1.6 for v in k)), .62, .72); worn = s.step(s.edge(.2), .03, .2); dirt = s.step(s.hollow(1.6), .15, .7)
-    c = s.mix(s.step(grain, .30, .70), a, b); c = s.mix(s.sum("MULTIPLY", pore, .55), c, "#26170c"); c = s.mix(s.sum("MULTIPLY", worn, .55), c, "#b08a5e"); c = s.mix(s.sum("MULTIPLY", dirt, .7), c, "#1c120a"); return s.done(c, s.between(grain, .52, .74), 0., s.sum("SUBTRACT", s.sum("MULTIPLY", grain, .5), pore), .05)
+from stuffs import brass, iron, nacre, old_gold, wood
 
 
 def velvet():
@@ -26,7 +21,7 @@ def box(t, x0, x1, y0, y1, z0, z1, stuff, bevel=.25):
 
 
 def chest():
-    t = Thing("chest"); luck = random.Random(3); w, fe, br, pearl, gold, cloth = wood(), iron(.45), brass(.6), nacre(), old_gold(), velvet(); t.stuffs = [w, fe, br, pearl, gold, cloth]; X, Y, H = 31, 19, 24
+    t = Thing("chest"); luck = random.Random(3); w, fe, br, pearl, gold, cloth = wood(), iron(.45), brass(.6), nacre(), old_gold(), velvet(); X, Y, H = 31, 19, 24
     for k in range(4):   # planks, one over the other
         z0, z1 = 1.5 + k * H / 4, 1.5 + (k + 1) * H / 4 - .15
         for s in (-1, 1): j = luck.uniform(-.12, .12); box(t, -X, X, s * Y - .9 + j, s * Y + .9 + j, z0, z1, w); box(t, s * X - .9, s * X + .9, -Y + .9, Y - .9, z0, z1, w)
@@ -58,7 +53,7 @@ def chest():
 
 
 def shelf():
-    t = Thing("shelf"); w, br = wood("#6d4a2e", "#a57a4e"), brass(.4); t.stuffs = [w, br]; box(t, -45, 45, -13, 13, -3, 0, w, .35)
+    t = Thing("shelf"); w, br = wood("#6d4a2e", "#a57a4e"), brass(.4); box(t, -45, 45, -13, 13, -3, 0, w, .35)
     for x in (-32, 32): t.tube(curve([(x, 12, -15), (x, 11, -9), (x, 4, -4.6), (x, -9, -3.4)], 8), .7, br, 14); box(t, x - 1.8, x + 1.8, 12.2, 13, -17, -3, br, .15); t.ball((x, 11.9, -15.4), .9, br, many=16)
     return t
 

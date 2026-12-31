@@ -3,13 +3,10 @@
 import { Box3, Color, Group, LOD, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, Vector3 } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
+import shaped from "./shaped.json" with { type: "json" };
 
-/** The things that have a shape. `glow`: what burns in it, and how brightly. `held`: `grip`: what a closed hand closes round, in its own metres; `fist`: how the hand is turned; `lies`: how the thing is. */
-export const SHAPED = Object.freeze({
-  "eighth-cup": { held: { grip: [0, 0.047, 0], fist: [0.12, 0.1, 0.1], lies: [0, 2.5, 0.06] } },
-  "divers-lamp": { glow: { color: "#fff3d8", edge: "#ffb562", bright: 3.2 }, held: { grip: [0, 0.2284, 0.0109], fist: [0.62, 0.12, Math.PI / 2], lies: [0, -0.25, 0] } },
-  "captains-keys": { held: { grip: [0.0146, 0.0042, -0.0274], fist: [0.62, 0.12, Math.PI / 2], lies: [Math.PI / 2, 0, 0] } },
-});
+/** The things that have a shape (written by scripts/space-age/things/pack.mjs). `glow`: what burns in it, and how brightly. `glass`: its colour. `held`: `grip`: what a closed hand closes round, in its own metres; `fist`: how the hand is turned; `lies`: how the thing is; null: too heavy or too large for one hand. */
+export const SHAPED = shaped;
 export const isShaped = (id) => Object.hasOwn(SHAPED, id);
 
 // Mother of pearl: under a thin clear skin the colour changes with where one looks from. (The baked picture holds its lines, cracks and stains.)
@@ -18,8 +15,8 @@ const pearly = (m) => {
   m.customProgramCacheKey = () => "thing-pearl"; return m;
 };
 // Thick glass without a drawing of what lies behind it (that would cost a second picture of the whole street): clear in the middle, and what it mirrors covers what is behind.
-const glassy = () => {
-  const m = new MeshPhysicalMaterial({ color: "#e3f4ef", roughness: 0.05, metalness: 0, transparent: true, opacity: 0.07, depthWrite: false, ior: 1.52, specularIntensity: 1 });
+const glassy = (color = "#e3f4ef") => {
+  const m = new MeshPhysicalMaterial({ color, roughness: 0.05, metalness: 0, transparent: true, opacity: 0.07, depthWrite: false, ior: 1.52, specularIntensity: 1 });
   m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace("#include <opaque_fragment>", "float shine_=max(reflectedLight.directSpecular.r+reflectedLight.indirectSpecular.r,reflectedLight.directSpecular.g+reflectedLight.indirectSpecular.g);float rim_=pow(1.-abs(dot(normal,normalize(vViewPosition))),3.);diffuseColor.a=clamp(opacity+shine_+rim_*.35,0.,1.);outgoingLight=(outgoingLight+vec3(.35,.42,.40)*rim_*.12)/max(diffuseColor.a,.02)*max(diffuseColor.a,.02);\n#include <opaque_fragment>"); }; m.customProgramCacheKey = () => "thing-glass"; return m;
 };
 
@@ -28,7 +25,7 @@ const burning = ({ color, edge, bright }) => { const m = new MeshBasicMaterial({
 
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), files = new Map();
 const fetched = (id, from) => { if (!files.has(id)) files.set(id, loader.loadAsync(`${from}${id}.glb`).then(({ scene }) => {
-  scene.updateMatrixWorld(true); const parts = []; scene.traverse((one) => { if (!one.isMesh) return; const { geometry } = one, skin = one.material.name, far = [one.name, one.parent.name].includes(`${skin}-far`); parts.push({ skin, far, geometry, place: one.matrixWorld.clone(), material: skin === "pearl" ? pearly(one.material) : skin === "glass" ? glassy() : skin === "glow" ? burning(SHAPED[id].glow) : one.material }); });
+  scene.updateMatrixWorld(true); const parts = []; scene.traverse((one) => { if (!one.isMesh) return; const { geometry } = one, skin = one.material.name, far = [one.name, one.parent.name].includes(`${skin}-far`); parts.push({ skin, far, geometry, place: one.matrixWorld.clone(), material: skin === "pearl" ? pearly(one.material) : skin === "glass" ? glassy(SHAPED[id].glass) : skin === "glow" ? burning(SHAPED[id].glow) : one.material }); });
   const box = new Box3(); for (const { geometry, place } of parts) { geometry.computeBoundingBox(); box.union(geometry.boundingBox.clone().applyMatrix4(place)); } return { parts, size: box.getSize(new Vector3()) };
 }).catch((problem) => { files.delete(id); throw problem; })); return files.get(id); };
 

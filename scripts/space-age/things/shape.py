@@ -9,14 +9,18 @@ from mathutils import Matrix, Vector
 TAU = math.tau
 
 
-def lin(hex_): return tuple((v / 12.92 if v <= .04045 else ((v + .055) / 1.055) ** 2.4) for v in (int(hex_[i:i + 2], 16) / 255 for i in (1, 3, 5))) + (1.,)
+def lin(hex_):
+    if len(hex_) == 4: hex_ = '#' + ''.join(c * 2 for c in hex_[1:])
+    return tuple((v / 12.92 if v <= .04045 else ((v + .055) / 1.055) ** 2.4) for v in (int(hex_[i:i + 2], 16) / 255 for i in (1, 3, 5))) + (1.,)
 
 
 # --- Materials ------------------------------------------------------------------------------------------------------------------------------------------------
 class Stuff:
     """One material. `color`, `rough`, `metal`, `high` are what comes out of the nodes; bake() reads them one after another."""
+    ALL = {}
+
     def __init__(self, name):
-        self.m = bpy.data.materials.new(name); self.m.use_nodes = True; self.t = self.m.node_tree; self.t.nodes.clear(); self.at = self.new("ShaderNodeTexCoord").outputs["Object"]; self.color = self.rough = self.metal = self.high = None; self.deep = .02
+        self.m = bpy.data.materials.new(name); Stuff.ALL[self.m.name] = self; self.m.use_nodes = True; self.t = self.m.node_tree; self.t.nodes.clear(); self.at = self.new("ShaderNodeTexCoord").outputs["Object"]; self.color = self.rough = self.metal = self.high = None; self.deep = .02
 
     def new(self, kind, **k):
         n = self.t.nodes.new(kind)
@@ -68,7 +72,7 @@ class Stuff:
 # --- Shapes ---------------------------------------------------------------------------------------------------------------------------------------------------
 class Thing:
     """Collects parts; each belongs to a `skin`: a drawn material of the finished file ("solid", "pearl", "glass", "glow")."""
-    def __init__(self, name): self.name = name; self.parts = []; self.m = Matrix.Identity(4)
+    def __init__(self, name): self.name = name; self.parts = []; self.m = Matrix.Identity(4); self.glow = self.glass = self.held = None
 
     def add(self, points, faces, stuff, skin="solid", smooth=40):
         me = bpy.data.meshes.new("part"); me.from_pydata([tuple(self.m @ Vector(p)) for p in points], [], [tuple(f) for f in faces]); me.validate(); me.update(); o = bpy.data.objects.new("part", me); bpy.context.collection.objects.link(o); me.materials.append(stuff.m); self.parts.append((o, skin, smooth)); return o
@@ -151,7 +155,7 @@ def curve(points, many, closed=False):
 
 # --- Baking ---------------------------------------------------------------------------------------------------------------------------------------------------
 def start():
-    bpy.ops.wm.read_factory_settings(use_empty=True); s = bpy.context.scene; s.render.engine = "CYCLES"; s.cycles.device = "CPU"; s.cycles.use_denoising = False; return s
+    Stuff.ALL.clear();     bpy.ops.wm.read_factory_settings(use_empty=True); s = bpy.context.scene; s.render.engine = "CYCLES"; s.cycles.device = "CPU"; s.cycles.use_denoising = False; return s
 
 
 def finish(thing, out, size=1024, samples=24, most=30000, far=.09):
@@ -174,7 +178,7 @@ def finish(thing, out, size=1024, samples=24, most=30000, far=.09):
     bpy.ops.object.select_all(action="DESELECT")
     for o in baked: o.data.uv_layers.new(name="UVMap"); o.select_set(True)
     bpy.context.view_layer.objects.active = baked[0]; bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_all(action="SELECT"); bpy.ops.uv.smart_project(angle_limit=math.radians(62), island_margin=.003, area_weight=.2, scale_to_bounds=False); bpy.ops.uv.select_all(action="SELECT"); bpy.ops.uv.average_islands_scale(); bpy.ops.uv.pack_islands(margin=.004, rotate=True); bpy.ops.object.mode_set(mode="OBJECT")
-    stuffs = {id(s): s for s in thing.stuffs}.values(); pictures = {}
+    stuffs = [Stuff.ALL[m.name] for m in {m for o in baked for m in o.data.materials}]; pictures = {}
     for what in ("color", "rough", "metal", "normal", "shade"):
         im = bpy.data.images.new(what, size, size, float_buffer=what != "color"); im.colorspace_settings.name = "sRGB" if what == "color" else "Non-Color"; pictures[what] = im
         for s in stuffs:
@@ -218,4 +222,4 @@ def finish(thing, out, size=1024, samples=24, most=30000, far=.09):
     for o in whole.values(): o.hide_render = False; o.scale = (.01,) * 3; o.select_set(True)
     bpy.context.view_layer.objects.active = next(iter(whole.values())); bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
     file = os.path.join(out, f"{thing.name}.glb"); bpy.ops.export_scene.gltf(filepath=file, export_format="GLB", use_selection=True, export_image_format="WEBP", export_image_quality=88, export_tangents=False, export_yup=True)
-    count = lambda far: sum(len(f.vertices) - 2 for k, o in whole.items() if k.endswith("-far") == far for f in o.data.polygons); print(thing.name, "triangles", count(False), "far", count(True), "KB", os.path.getsize(file) // 1024, flush=True)
+    count = lambda far: sum(len(f.vertices) - 2 for k, o in whole.items() if k.endswith("-far") == far for f in o.data.polygons); import json; json.dump(dict(glow=thing.glow, glass=thing.glass, held=thing.held), open(os.path.join(out, f"{thing.name}.json"), "w")); print(thing.name, "triangles", count(False), "far", count(True), "KB", os.path.getsize(file) // 1024, flush=True)

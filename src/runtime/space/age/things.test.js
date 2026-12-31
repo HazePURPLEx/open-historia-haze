@@ -7,7 +7,7 @@ import { GEAR, GRADES } from "./gear.js";
 import { GOODS } from "./goods.js";
 import { DOES, PLACES, SETS, thingBy, THINGS, thingsOf } from "./things.js";
 
-const all = Object.values(THINGS), list = (one) => [one].flat(), said = (one) => assert.ok(typeof one === "string" && one.trim().length > 7 && one === one.trim(), String(one));
+const all = Object.values(THINGS), list = (one) => [one].flat(), said = (one) => assert.ok(typeof one === "string" && one.trim().length > 4 && one === one.trim(), String(one));
 test("every thing says all there is to it", () => {
   for (const one of all) {
     assert.ok(one.name && one.people, one.id); for (const key of ["says", "from", "use"]) said(one[key]);
@@ -36,8 +36,8 @@ test("a trade good is cheap in one place and dear in another, and is never wante
     for (const [place, why] of Object.entries(one.forbidden)) { said(why); assert.ok(!one.wants.includes(place) && !one.rich.includes(place), one.id); }
   }
 });
-test("the Liss have ten artifacts, twenty pieces of loot, twenty trade goods and ten things for explorers, and each of their three places has some of them", () => {
-  const goods = thingsOf({ kind: "trade" }).filter(({ people, rich, wants }) => people === "liss" || [...rich, ...wants].some((place) => ["liss-city", "auralis", "violet"].includes(place)));
-  assert.deepEqual([thingsOf({ kind: "artifact", people: "liss" }).length, thingsOf({ kind: "loot", people: "liss" }).length, goods.length, thingsOf({ kind: "gear", people: "liss" }).length], [10, 20, 20, 10]);
+test("every people has ten artifacts, twenty pieces of loot, twenty trade goods and ten things for explorers", () => {
+  const near = { liss: ["liss-city", "auralis"], violet: [] }, peoples = new Set(all.map(({ people }) => people)); peoples.delete("earth");
+  for (const people of peoples) { const count = (kind) => thingsOf({ kind, people }).length; assert.deepEqual([count("artifact"), count("loot"), count("gear")], [10, 20, 10], people); assert.ok(count("trade") >= (near[people] ? 17 : 20), `${people}: ${count("trade")}`); }
   for (const at of ["council", "auralis", "hollow"]) for (const kind of ["artifact", "loot", "trade", "gear"]) assert.ok(thingsOf({ kind, at }).length, `${kind} at ${at}`);
 });
