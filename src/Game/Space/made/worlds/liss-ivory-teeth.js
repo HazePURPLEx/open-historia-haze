@@ -3,6 +3,7 @@
 // Planet, place 122 E, 20 S: planet/liss.js. The needles, the way and what stands there: kitTeeth.js. North is -z.
 import { grown, PIECES } from "./lissGrown.js";
 import { duskOf } from "../dusk.js";
+import { hoursOf } from "../lissHours.js";
 import { BRIDGE, GREAT, HANG, POST_R, PULPIT, sagAt, STAIR, TOP, wayAt, wayUp } from "../kitTeeth.js";
 import { createLand } from "../land.js";
 import { placeOf } from "../planet/liss.js";
@@ -41,11 +42,14 @@ const NEAR = [["tooth3", -47, -38, 1.0, 20], ["tooth1", -30, 47, 0.95, 200], ["t
 const stand = NEAR.map(([, x, z, s]) => [x, z, 12 * s]); stand.push([0, 0, 30], [...SECOND, 14], [...LANDING, 26], [LANDING[0] + 30, LANDING[1] + 60, 40]); for (const [shape, x, z, size, turn] of NEAR) put(shape, [x, z], { size, turn });
 for (let n = 0, many = 0; n < 900 && many < 74; n += 1) { const r = 110 + 820 * hash(n, 1, SEED) ** 1.35, a = hash(n, 2, SEED) * TURN, x = Math.cos(a) * r * 1.25, z = Math.sin(a) * r, size = mix(0.45, 1.2, hash(n, 3, SEED) ** 1.3), wide = 13 * size; if (stand.some(([p, q, w]) => Math.hypot(x - p, z - q) < w + wide)) continue; stand.push([x, z, wide + (hash(n, 4, SEED) < 0.55 ? 2 : 34)]); many += 1; put(`tooth${Math.floor(hash(n, 5, SEED) * 6)}`, [x, z], { size, tall: 0.85 + 0.35 * hash(n, 6, SEED), turn: hash(n, 7, SEED) * 360 }); }
 
+// (Nobody lives here: by night there is the moon, and the few lanterns that were left.)
+const NIGHT = hoursOf({ way: 262, moon: [38, 130] }).night;
 const world = {
   name: "The Ivory Teeth", seed: SEED, base: -9, even: true, kit: "lissWild", skins: ["sand", "grass", "rock", "gravel"],
   sea: { at: 0, colour: "#1aa49c", drink: [0.19, 0.030, 0.024], foam: "#ffffff" },
   sky: { docks: { at: placeOf("ivory-teeth").at }, top: "#2a6fb4", rim: "#c8dfe2", warm: "#ffe2b4", far: 5600, deep: 460, light: { colour: "#ffe8c8", strong: 5.0, from: [40, 128] }, suns: [{ from: [40, 128], colour: "#8fc4ff", wide: 0.030 }, { from: [35, 120], colour: "#a6ffc4", wide: 0.024 }], shade: ["#b0ccd6", "#8f9482", 1.2], clouds: { many: 24 }, film: { bright: 0.86 } },
   dusk: { ...duskOf({ way: 262, far: 5400, deep: 400, sea: { colour: "#0f8f8c" }, film: { bright: 1.25, shine: 0.20 } }), shade: ["#c2b8c4", "#c0a686", 1.6] },
+  night: { ...NIGHT, light: { ...NIGHT.light, strong: 3.6 }, shade: ["#5f7ca6", "#454650", 1.05], sea: { ...NIGHT.sea, colour: "#0a3f48" } },
   land: [
     { shape: "rolling", high: 2.4, wide: 150 },
     { shape: "plate", at: [0, 0], r: 420, y: -2.7, edge: 620 },

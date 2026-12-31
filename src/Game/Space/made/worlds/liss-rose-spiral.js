@@ -3,6 +3,7 @@
 // Planet, place 172 E, 33 S: planet/liss.js. The reef: landSpiral.js; the corals: kitCoral.js. North is -z.
 import { grown, PIECES } from "./lissGrown.js";
 import { duskOf } from "../dusk.js";
+import { hoursOf } from "../lissHours.js";
 import { createLand } from "../land.js";
 import { alongArm, WOUND } from "../landSpiral.js";
 import { hash } from "../noise.js";
@@ -15,11 +16,14 @@ const ARM = alongArm(REEF, 0, 0.60, 0.13, 6), [ex, ez] = ARM.at(-1), TURNS = Mat
 const [sx, sz] = ARM[0], OUT = [sx / Math.hypot(sx, sz), sz / Math.hypot(sx, sz)]; export const LANDING = [sx + OUT[0] * 17, sz + OUT[1] * 17], ROSE = [0, 0], BOWLS = ROUND[8];
 const WAY = { shape: "trail", half: 1.0, edge: 2.4, along: [[LANDING[0] - OUT[0] * 4, LANDING[1] - OUT[1] * 4, 1.5], ...ARM.map(([x, z], k) => [x, z, 0.95 + 0.25 * hash(k, 1, SEED)]), ...ROUND.map(([x, z]) => [x, z, 1.0])] };
 const at = (k, aside = 0) => { const [ax, az] = ARM[k - 1], [bx, bz] = ARM[k + 1], l = Math.hypot(bx - ax, bz - az), [x, z] = ARM[k]; return { at: [x - ((bz - az) / l) * aside, z + ((bx - ax) / l) * aside], turn: Math.atan2(bx - ax, -(bz - az)) * DEG }; };
+// (Nobody lives here: by night there is the moon, and the few lanterns that were left.)
+const NIGHT = hoursOf({ way: 300, moon: [37, 152] }).night;
 const world = {
   name: "The Rose Spiral", seed: SEED, base: -11, kit: "lissWild", skins: ["sand", "grass", "rock", "gravel"],
   sea: { at: 0, colour: "#1aa8a4", drink: [0.17, 0.026, 0.022], foam: "#ffffff" },
   sky: { top: "#2f78bc", rim: "#cfe2e4", warm: "#ffe2bc", far: 5600, deep: 440, light: { colour: "#ffe8cc", strong: 5.0, from: [46, 150] }, suns: [{ from: [46, 150], colour: "#8fc4ff", wide: 0.030 }, { from: [41, 142], colour: "#a6ffc4", wide: 0.024 }], shade: ["#b4ced8", "#a08a84", 1.2], clouds: { many: 22 }, film: { bright: 0.86 } },
   dusk: { ...duskOf({ way: 300, far: 5400, deep: 380, sea: { colour: "#0f9490" }, film: { bright: 1.25, shine: 0.22 } }), shade: ["#b8aec6", "#a08088", 1.45] },
+  night: { ...NIGHT, light: { ...NIGHT.light, strong: 3.6 }, shade: ["#6a7ba4", "#3c3448", 1.05], sea: { ...NIGHT.sea, colour: "#0a3e48" } },
   land: [
     { shape: "rolling", high: 2.6, wide: 170 }, REEF, { shape: "rolling", high: 0.10, wide: 3.2, turns: 2 },
     { shape: "isle", at: [LANDING[0] + OUT[0] * 3, LANDING[1] + OUT[1] * 3], wide: 17, long: 1.35, turn: Math.atan2(OUT[1], OUT[0]) + 1.57, rough: 0.5, high: 1.6, hill: 14, beach: 9, shelf: [20, 1.9] },

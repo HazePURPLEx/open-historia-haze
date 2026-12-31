@@ -19,6 +19,8 @@ export const FOLK = Object.freeze({
   // (Pilots and boat people: goods, and long looks out to sea.)
   auralis: { many: 38, kept: () => import("./folk/auralis.js"), work: { ...GROWN, clockwork: { does: "screen", at: round(3.2), all: true }, cottage: COTTAGE, jettyend: END }, rings: RINGS },
 });
+/** The two real cities: how much of each belongs to its people (crowd/ofCity.js `near`), and the ways as they were worked out before; after a change to either run scripts/space-age/city-life/folk.mjs. */
+export const CITY_FOLK = Object.freeze({ capital: { near: { x: 0, z: -500, r: 760 }, kept: () => import("./folk/capital.js") }, ismere: { near: { x: 0, z: 40, r: 210 }, kept: () => import("./folk/ismere.js") } });
 /** The people of the capital (crowd/peoples/liss.js) as they live out here: work from first light until the evening, which they stay at for longer; then they sit together and look out to sea. */
 export const ofTown = (people) => ({ ...people, pairs: 0.2,
   day: [
