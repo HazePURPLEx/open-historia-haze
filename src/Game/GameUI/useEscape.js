@@ -23,10 +23,11 @@ export const opened = (close) => {
     if (!open.length && typeof window !== "undefined") window.removeEventListener("keydown", pressed);
   };
 };
-export const useEscape = (onClose) => {
+// `on`: whether it has the key just now.
+export const useEscape = (onClose, on = true) => {
   const ref = useRef(onClose);
   ref.current = onClose;
-  useEffect(() => opened(() => ref.current?.()), []);
+  useEffect(() => (on ? opened(() => ref.current?.()) : undefined), [on]);
 };
 // The same, inside a window whose own code returns early before it could call a hook.
 export const EscapeCloses = ({ onClose }) => { useEscape(onClose); return null; };
@@ -60,6 +61,8 @@ export const openedBeside = (close) => {
     if (!beside.length && typeof window !== "undefined") window.removeEventListener("keydown", heard);
   };
 };
+// The same for a press that somebody else has already heard, and had nothing of its own to close: true if there was something.
+export const closeBeside = () => { if (!beside.length) return false; beside.at(-1)(); return true; };
 export const EscapeClosesBeside = ({ onClose }) => {
   const ref = useRef(onClose);
   ref.current = onClose;

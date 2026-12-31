@@ -49,3 +49,8 @@ test("jumping about, he never leaves the domes' air, falls into nothing and alwa
   const solid = solidOf(YOUNG), air = airIn(YOUNG), walker = createWalker({ ...free(YOUNG, solid), solid, air, gravity: 3.71 }); let aloft = 0;
   for (let n = 0; n < 300 * 30; n += 1) { if (n % 40 === 0) walker.look(1.7 + n * 0.013, 0); walker.step(1 / 30, { ahead: true, fast: n % 300 < 150, jump: n % 90 < 3 }); const { me } = walker, to = air(me.x, me.z); assert.ok(Math.hypot(to.x - me.x, to.z - me.z) < 0.05); assert.ok(me.y >= 0 && me.y < 9, String(me.y)); aloft = me.air ? aloft + 1 : 0; assert.ok(aloft < 30 * 9); }
 });
+test("he is put back where he stood, looking the same way, but never into a wall, into water or beyond the edge", () => {
+  const solid = solidOf(YOUNG), air = airIn(YOUNG), start = free(YOUNG, solid), one = createWalker({ ...start, solid, air }); for (let n = 0; n < 60; n += 1) one.step(1 / 30, { ahead: true }); one.look(0.4, 0.2); const at = one.where();
+  const two = createWalker({ ...start, solid, air }); assert.equal(two.stands(at), true); assert.deepEqual(two.where(), at); assert.equal(two.stands(null), false); assert.equal(two.stands({ x: 1 }), false); assert.deepEqual(two.where(), at);
+  const shore = createWalker({ x: 0, z: 0, solid: createSolid(), ground: (x) => -x, sea: 0, edge: 50 }); assert.equal(shore.stands({ x: 5, y: -5, z: 0, turn: 0, up: 0 }), false); assert.equal(shore.stands({ x: -60, y: 60, z: 0, turn: 0, up: 0 }), false); assert.equal(shore.stands({ x: -5, y: 5, z: 0, turn: 1, up: 0 }), true);
+});

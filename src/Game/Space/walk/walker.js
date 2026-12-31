@@ -28,6 +28,14 @@ export const createWalker = ({ x, z, turn = 0, solid, air = null, ground = () =>
   };
   return {
     me,
+    /** Where he stands and looks, as `stands` takes it. */
+    where: () => ({ ...Object.fromEntries(["x", "y", "z"].map((key) => [key, Math.round(me[key] * 100) / 100])), ...Object.fromEntries(["turn", "up"].map((key) => [key, Math.round(me[key] * 1000) / 1000])) }),
+    /** Puts him where he stood before, and says whether it could: not where something has been built since, nor in water or beyond the edge. */
+    stands(at) {
+      if (!at || ![at.x, at.y, at.z, at.turn, at.up].every(Number.isFinite) || Math.hypot(at.x, at.z) > edge) return false;
+      const to = solid.clear(at.x, at.z, WIDE, at.y, false); if (Math.hypot(to.x - at.x, to.z - at.z) > 1 || ground(to.x, to.z, at.y) < level(to.x, to.z) - WADE) return false;
+      Object.assign(me, { x: to.x, z: to.z, turn: at.turn, up: Math.max(-LOOK, Math.min(LOOK, at.up)), vx: 0, vz: 0, vy: 0, air: false }); me.y = under(to.x, to.z, at.y); return true;
+    },
     look(right, up) { me.turn += right; me.up = Math.max(-LOOK, Math.min(LOOK, me.up + up)); },
     /** `held`: { ahead, back, left, right, fast, jump }. */
     step(dt, held = {}) {
