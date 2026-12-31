@@ -50,24 +50,26 @@ export const halfOf = (size) => ({ outpost: 52, wheel: 135, twin: 270, lair: 150
 export const overOf = (size) => OVER + (size === "lair" ? halfOf(size) : 0);
 
 const local = V(), way = V(), at_ = V(), STEP = 0.5;
+// What keepOff and seesTo ask of a station: { at, turn, half: how far it reaches, room(p, open): how far a place, in metres as it stands, is from the nearest of it }. Whatever else is solid out there (`space`: the ring of docks) says so itself.
+const spaceOf = (one, seconds) => one.space || { at: one.at, turn: one.turn, half: halfOf(one.size) * 1.6, room: (p, open) => offStation(one, p, seconds, open) };
 /** Something `r` metres round is kept out of it: moved out of whatever it touches, and it goes on along it. `one`: { at, way }, in the flight's lengths. `last`: where it was before, in metres as the station stands, so that nothing quick goes through a wall between two pictures; it is told where it is now. True where it touched. */
 export const keepOff = (station, one, r, seconds, { last = null, open = false } = {}) => {
-  if (one.at.distanceTo(station.at) > halfOf(station.size) * 1.6 + 30) { last?.set(NaN, 0, 0); return false; } const back = station.turn.clone().invert(), here = () => local.copy(one.at).sub(station.at).applyQuaternion(back).multiplyScalar(METRES), room = (p) => offStation(station, p, seconds, open); let touched = false;
+  const space = spaceOf(station, seconds); if (one.at.distanceTo(space.at) > space.half + 30) { last?.set(NaN, 0, 0); return false; } const back = space.turn.clone().invert(), here = () => local.copy(one.at).sub(space.at).applyQuaternion(back).multiplyScalar(METRES), room = (p) => space.room(p, open); let touched = false;
   if (last && Number.isFinite(last.x)) {
     here(); const far = last.distanceTo(local); way.copy(local).sub(last).divideScalar(far || 1);
-    if (far > r * 0.5 && far < 3000 && room(last) >= r * 0.5) for (let t = 0; t < far;) { at_.copy(last).addScaledVector(way, t); const free = room(at_) - r * 0.5; if (free < 0) { one.at.copy(at_).divideScalar(METRES).applyQuaternion(station.turn).add(station.at); break; } t += Math.max(free, 1); }
+    if (far > r * 0.5 && far < 3000 && room(last) >= r * 0.5) for (let t = 0; t < far;) { at_.copy(last).addScaledVector(way, t); const free = room(at_) - r * 0.5; if (free < 0) { one.at.copy(at_).divideScalar(METRES).applyQuaternion(space.turn).add(space.at); break; } t += Math.max(free, 1); }
   }
   for (let again = 0; again < 3; again += 1) {
     here(); const off = room(local); if (off >= r) break; touched = true;
-    way.set(0, 0, 0); for (const k of ["x", "y", "z"]) { at_.copy(local); at_[k] += STEP; way[k] = room(at_); at_[k] -= STEP * 2; way[k] -= room(at_); } if (way.lengthSq() < 1e-9) way.copy(local); way.normalize().applyQuaternion(station.turn);
+    way.set(0, 0, 0); for (const k of ["x", "y", "z"]) { at_.copy(local); at_[k] += STEP; way[k] = room(at_); at_[k] -= STEP * 2; way[k] -= room(at_); } if (way.lengthSq() < 1e-9) way.copy(local); way.normalize().applyQuaternion(space.turn);
     one.at.addScaledVector(way, (r - off) / METRES); const into = one.way.dot(way); if (into < 0) one.way.addScaledVector(way, -into);
   }
   if (last) last.copy(here()); return touched;
 };
 /** How far one sees from `from` towards `to` before a wall of it is in between: 0 to 1. Both in the flight's lengths; `least`: how near the wall one may be, in metres. */
 export const seesTo = (station, from, to, seconds, least = 2.5) => {
-  if (from.distanceTo(station.at) > halfOf(station.size) * 1.6 + 60) return 1; const back = station.turn.clone().invert(), a = from.clone().sub(station.at).applyQuaternion(back).multiplyScalar(METRES), b = to.clone().sub(station.at).applyQuaternion(back).multiplyScalar(METRES), far = a.distanceTo(b); if (far < 1e-6) return 1; way.copy(b).sub(a).divideScalar(far);
-  for (let t = 0; t < far;) { const room = offStation(station, at_.copy(a).addScaledVector(way, t), seconds, true); if (room < least) return t / far; t += Math.max(room - least, 0.5); } return 1;
+  const space = spaceOf(station, seconds); if (from.distanceTo(space.at) > space.half + 60) return 1; const back = space.turn.clone().invert(), a = from.clone().sub(space.at).applyQuaternion(back).multiplyScalar(METRES), b = to.clone().sub(space.at).applyQuaternion(back).multiplyScalar(METRES), far = a.distanceTo(b); if (far < 1e-6) return 1; way.copy(b).sub(a).divideScalar(far);
+  for (let t = 0; t < far;) { const room = space.room(at_.copy(a).addScaledVector(way, t), true); if (room < least) return t / far; t += Math.max(room - least, 0.5); } return 1;
 };
 
 /** A rock stays farther off, so that none hangs before a station: its nearest side at least three and a half times its width from the middle of it. */

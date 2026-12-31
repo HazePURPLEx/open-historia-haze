@@ -17,11 +17,18 @@ export const FOLK = Object.freeze({
   // (Pilots and boat people: nets, goods, and long looks out to sea.)
   auralis: { many: 38, kept: () => import("./folk/auralis.js"), work: { nets: { does: "tend", at: round(1.5) }, crates: { does: "tend", at: round(1.5), all: true }, barrel: { does: "tend", at: round(0.9) }, clockwork: { does: "screen", at: round(3.2), all: true }, cottage: COTTAGE, bench: BENCH, jettyend: END }, rings: RINGS },
 });
+/** The people of the capital (crowd/peoples/liss.js) as they live out here: work from first light until the evening, which they stay at for longer; then they sit together and look out to sea. */
+export const ofTown = (people) => ({ ...people, pairs: 0.2,
+  day: [
+    { till: 6, does: { door: 6, view: 2, stroll: 1, seat: 1, tend: 1 } }, { till: 17, does: { tend: 12, stall: 4, screen: 1, seat: 3, talk: 3, view: 2, door: 1.5, stroll: 1 } },
+    { till: 21, does: { tend: 4, stall: 2, seat: 6, talk: 6, view: 5, door: 2, stroll: 2 } }, { till: 24, does: { seat: 5, talk: 5, view: 5, door: 4, stroll: 2, tend: 1 } },
+  ],
+  doing: { ...people.doing, tend: { ...people.doing.tend, long: [90, 260] }, talk: { ...people.doing.talk, long: [70, 200] }, view: { ...people.doing.view, long: [60, 180] } } });
 /** What crowd/ofIsland.js asks of a town. */
 export const townOf = ({ say, folk, box, doings }) => ({ say, folk, box, goals: doings.map(({ at }) => at) });
 /** The people of such a town, for cityWalk.js `crowd`. `city`: as doings/liss/<town>.js has it; the rest as lissCrowd's in city.js. */
 export const townCrowd = ({ city, file, residents = null, whole = 3, kept = 5 }) => async ({ made, clear, hour, tell }) => {
   const [{ createCrowd }, { placeOfIslandBy }, { default: people }] = await Promise.all([import("../../crowd/crowd.js"), import("../../crowd/ofIsland.js"), import("../../crowd/peoples/liss.js")]);
   const place = placeOfIslandBy({ land: made.land, clear, kept: (await city.folk.kept()).default, ...townOf(city) }), [pack, folk] = await Promise.all([file(people.pack), residents ? residents(made, people.dressed) : null]);
-  return createCrowd({ made, place, people, file: pack, most: city.folk.many, hour, whole: folk ? whole : 0, kept, folk, tell });
+  return createCrowd({ made, place, people: ofTown(people), file: pack, most: city.folk.many, hour, whole: folk ? whole : 0, kept, folk, tell });
 };

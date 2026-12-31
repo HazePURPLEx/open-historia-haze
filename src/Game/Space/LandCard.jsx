@@ -5,6 +5,7 @@ import React, { useMemo, useState } from "react";
 import { useCountryDisplayName } from "../../runtime/polityNames.js";
 import { storySpace } from "../../runtime/space/atWork.js";
 import { groundName, moonOf } from "../../runtime/space/places.js";
+import { homeWorldOf } from "../../runtime/space/age/homes.js";
 import { factionBy, factionName } from "../../runtime/space/age/factions.js";
 import { fleetsOf } from "../../runtime/space/age/fleets.js";
 import { starOf } from "../../runtime/space/age/stars.js";
@@ -48,11 +49,11 @@ export const TheirsHere = ({ place, land = "", world, player, when }) => { const
 
 // What a land is, and whose.
 export function LandHead({ place, land, world, date, go }) {
-  const holder = holderOf(world, place, land.id, date);
+  const holder = holderOf(world, place, land.id, date), lived = homeWorldOf(world, place, date);
   return <article>
     <button type="button" className="oh-win-quiet" onClick={() => go({ spot: "" })}>‹ All of {groundName(place)}</button>
     {place !== "venus" && <p>{NEAR_SAID[land.near]}</p>}
-    <div className="oh-space-line"><span>Whose it is</span><b>{holder.kind === "his" ? "Yours" : holder.kind === "left" ? <span data-no-translate="">{factionName(world, factionBy(world, holder.name))}</span> : holder.kind ? <Country code={holder.name} /> : homeAt(world, place, land.id) ? "Yours soon" : "Nobody's yet"}</b></div>
+    <div className="oh-space-line"><span>Whose it is</span><b>{holder.kind === "his" ? "Yours" : holder.kind === "left" ? <span data-no-translate="">{factionName(world, factionBy(world, holder.name))}</span> : holder.kind ? <Country code={holder.name} /> : homeAt(world, place, land.id) ? "Yours soon" : lived ? <span data-no-translate="">The {lived.name}</span> : "Nobody's yet"}</b></div>
     <GoodFor land={land} />
   </article>;
 }

@@ -1,5 +1,5 @@
 /*! Open Historia — going from island to island on the Liss' world in one of their boats © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// Stands in place of made/doings/CityWalk.jsx and takes the same, but for `city`: here it is `first`, the key of the place he comes down to (made/planet/list.js), and `options` is asked for each place anew.
+// Stands in place of made/doings/CityWalk.jsx and takes the same, but for `city`: here it is `first`, the key of the place he comes down to (made/planet/list.js), and `options` is asked for each place anew; `without`: keys of places one can't sail to from here.
 // Out on the sea his map also lists the other islands. He picks one, the boat rushes across (crossing.js), the place he leaves is put away and the other is made meanwhile, and he comes to it at the wheel. Nothing of it is written into the save.
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import CityWalk from "../made/doings/CityWalk.jsx";
@@ -28,7 +28,7 @@ function Left({ km, ends }) {
 }
 
 /** `first`: where he begins; `options(key)`: made/doings/CityWalk.jsx's, for that place; `load(key)`: gives the place; the rest goes on to it. */
-export default function Sea({ first = "capital", options, load = fetchPlace, onReady = null, still = false, ...rest }) {
+export default function Sea({ first = "capital", options, without = [], load = fetchPlace, onReady = null, still = false, ...rest }) {
   const [here, setHere] = useState(null), [trip, setTrip] = useState(null), [canvas, setCanvas] = useState(0), [veil, setVeil] = useState(false), ref = useRef(null), sea = useRef(null), now = useRef({}), walk = useRef(null), hum = useRef(null), gone = useRef(false);
   useEffect(() => { gone.current = false; void Promise.resolve(load(first)).then((got) => { if (got && !gone.current) setHere({ key: first, city: got.default, sails: false }); }); return () => { gone.current = true; sea.current?.dispose(); sea.current = null; hum.current?.dispose(); hum.current = null; }; }, [first, load]);
   // It is made ready while he reads the map, so that it can begin at once.
@@ -46,7 +46,7 @@ export default function Sea({ first = "capital", options, load = fetchPlace, onR
     setVeil("now"); hum.current.gate(); hum.current.stop(); await wait(60); puts(); setTrip(null); walk.current?.boats?.arrives(); now.current.trip = false; await wait(120); setVeil(false);
   };
   const latest = useRef(go); useEffect(() => { latest.current = go; });
-  const places = here && placesFrom(here.key).filter((one) => one.built), roads = here && { places, opens, closes: () => { if (!now.current.trip) puts(); }, go: (key) => void latest.current(places.find((one) => one.key === key)) };
+  const places = here && placesFrom(here.key).filter((one) => one.built && !without.includes(one.key)), roads = here && { places, opens, closes: () => { if (!now.current.trip) puts(); }, go: (key) => void latest.current(places.find((one) => one.key === key)) };
   return <>{here && <CityWalk key={here.key} {...rest} still={still} city={here.city} options={options(here.key)} sea={roads} sails={here.sails} onReady={(it) => { walk.current = it; now.current.came?.(); onReady?.(it, here.key); }} onWrong={() => now.current.came?.()} />}
     {canvas > 0 && <div className="oh-sea" data-mode={rest.mode} data-on={trip ? "" : undefined}><canvas key={canvas} ref={ref} />{trip && <div className="oh-sea-way"><b data-no-translate="">{trip.name}</b><Left km={trip.km} ends={trip.ends} /><i data-ends={trip.ends || undefined} /><small><kbd>A</kbd><kbd>D</kbd> steer</small></div>}</div>}
     <div className="oh-sea-veil" data-mode={rest.mode} data-on={veil ? "" : undefined} data-now={veil === "now" || undefined} /></>;

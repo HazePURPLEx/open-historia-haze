@@ -6,6 +6,7 @@ import { createWaysOver } from "../isleWays.js";
 import { BRIDGE, bridgeAt, LIFT, REACH, TERRACES, WALK } from "../kitCargo.js";
 import { hoursOf } from "../lissHours.js";
 import { placeOf } from "../planet/liss.js";
+import { guardsOf } from "../planet/guard.js";
 import home from "./liss.js";
 import { ORAVEL } from "../wildlife/islands.js";
 
@@ -68,10 +69,9 @@ const lanes = [
 ];
 
 export default {
-  ...home, name: "Oravel", ...ground, kit: "cargo", towns: null, finds, treads,
+  ...home, name: "Oravel", ...ground, kit: "cargo", towns: null, finds: [...finds, ...guardsOf("oravel")], treads,
   wildlife: ORAVEL,
-  // (No city stands here: of what a city has, only its lanes.)
-  city: { districts: [], marks: [], ways: [], reach: -9000, lanes },
+  lanes,
   sheets: [{ at: 0 }],
   ...hoursOf({ way: 254, moon: [34, 206] }), lights: { all: lights, over: [-150, -160, 150, 110] },
   start: { x: LANDING[0], z: LANDING[1], turn: 1.12 },
