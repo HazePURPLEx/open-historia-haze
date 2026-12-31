@@ -1,7 +1,7 @@
 /*! Open Historia — made worlds: how the light of a world goes with the clock © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // A description says what its day is, and what its night and its dusk have otherwise (scene.js `atHour`). All of that is numbers of light, sky and film. Here they become one light for every moment: the sun goes its way over the sky, the numbers go
 // slowly from those of one hour to those of the next, lamps and windows come on one after another, and once the sun is down the moon lights what there is. Nothing is laid, loaded or built anew for it. `sharedOf` (look.js) says what each number is. Pure.
-import { Color, Vector2, Vector3 } from "three";
+import { Color, Vector3 } from "three";
 import { rgb } from "./noise.js";
 
 /** From when to when it is what. Between two of them one goes over into the other. ("dawn" is the dusk with the sun on the other side.) */
@@ -18,7 +18,7 @@ const WAYS = ["toSun", "sunA", "sunB"], EACH = ["glowA", "glowB", "wideOf", "top
 const tint = (hex) => { const c = new Color(...rgb(hex)); return new Vector3(c.r, c.g, c.b); };
 /** All that an hour is, as numbers and as rows of three. `all`: look.js's `sharedOf` of that hour. `film`: as film.js has it left out. `on`: how many of its lamps burn, 0 to 1, and how brightly each. */
 export const toneOf = (say, all, film = {}) => ({
-  ways: Object.fromEntries(WAYS.map((key) => [key, all[key].value.clone()])), each: { ...Object.fromEntries(EACH.map((key) => [key, all[key].value.clone()])), light: tint(say.sky.light.colour), high: tint(say.sky.shade[0]), low: tint(say.sky.shade[1]) }, on: new Vector2(1, all.lamps.value),
+  ways: Object.fromEntries(WAYS.map((key) => [key, all[key].value.clone()])), each: { ...Object.fromEntries(EACH.map((key) => [key, all[key].value.clone()])), light: tint(say.sky.light.colour), high: tint(say.sky.shade[0]), low: tint(say.sky.shade[1]) }, on: all.mfOn.value.clone(),
   one: { ...Object.fromEntries(ONE.map((key) => [key, all[key].value])), strong: say.sky.light.strong, dim: say.sky.light.dim ?? 1, much: say.sky.shade[2], bright: say.sky.film?.bright ?? film.bright, shine: say.sky.film?.shine ?? film.shine },
 });
 export const toneCopy = (one) => ({ ways: Object.fromEntries(Object.entries(one.ways).map(([key, v]) => [key, v.clone()])), each: Object.fromEntries(Object.entries(one.each).map(([key, v]) => [key, v.clone()])), on: one.on.clone(), one: { ...one.one } });

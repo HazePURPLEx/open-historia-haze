@@ -14,7 +14,7 @@ import { chartsOf } from "./charts.js";
 import { madeOver } from "./heights.js";
 import { isThings, shared, squareName, squareOf } from "./squares.js";
 import { JOINED, madeOn } from "./which.js";
-import { citiesAt, cityUnder, lightAt, townOn } from "./cities.js";
+import { citiesAt, cityUnder, townOn } from "./cities.js";
 
 const R = 1737000, cuts = cutsOf(R), way = (n) => { const y = 1 - (2 * (n + 0.5)) / 4000, a = n * 2.399963, c = Math.sqrt(1 - y * y); return [Math.sin(a) * c, y, Math.cos(a) * c]; };
 // (A level ball in place of the world's own land.)
@@ -88,7 +88,7 @@ test("where nobody lives he is led to ground with a low sun, at every hour, and 
 test("a city lies under its own people's station at their home, and nowhere else; it has all that CityWalk takes", async () => {
   const at = { id: "race-celestial-ring", owner: "other:liss", place: "p:r165-3:3" }, city = cityUnder(at, true);
   assert.equal(city.name, "The city of the Liss"); assert.equal(cityUnder(at, false), null); assert.equal(cityUnder({ ...at, place: "earth" }, true), null); assert.equal(cityUnder({ ...at, owner: "you" }, true), null); assert.equal(cityUnder(null, true), null);
-  const got = await city.load(); const { fetchPlace, placesFrom } = await import("../planet/list.js"), { default: capital } = await fetchPlace(got.city); assert.ok(capital.say && capital.doings.length && capital.rooms.length); /* (Every island he can sail to from there can be fetched; the towns have their people, the wild ones none.) */ for (const one of placesFrom(got.city)) { assert.ok((await fetchPlace(one.key)).default.say, one.key); assert.equal(typeof got.town(one.key, {}).crowd, one.kind === "town" ? "function" : "undefined", one.key); } assert.equal(typeof got.crowd, "function"); assert.equal(typeof await got.dressed(), "function"); assert.equal(lightAt(5.9), "night"); assert.equal(lightAt(6), "day"); assert.equal(lightAt(17), "dusk"); assert.equal(lightAt(20), "night"); assert.ok(capital.say.night && capital.say.dusk);
+  const got = await city.load(); const { fetchPlace, placesFrom } = await import("../planet/list.js"), { default: capital } = await fetchPlace(got.city); assert.ok(capital.say && capital.doings.length && capital.rooms.length); /* (Every island he can sail to from there can be fetched; the towns have their people, the wild ones none.) */ for (const one of placesFrom(got.city)) { assert.ok((await fetchPlace(one.key)).default.say, one.key); assert.equal(typeof got.town(one.key, {}).crowd, one.kind === "town" ? "function" : "undefined", one.key); } assert.equal(typeof got.crowd, "function"); assert.equal(typeof await got.dressed(), "function"); assert.ok(capital.say.night && capital.say.dusk);
 });
 
 test("over a home whose city lies under its station he is asked to go in by that, and nobody flies down; over every other world he does", () => {

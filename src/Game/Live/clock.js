@@ -3,6 +3,7 @@
 // The days themselves are the game's, on the Earth and in space alike (Game/AI/liveTime.js).
 //
 //   timeNow()          → { date, hour, minute, runs }: this very moment. Cheap: it may be asked for every picture
+//   hourExactly()      the hour alone, 0 to 24, with every part of a second in it: for light that moves with it
 //   useTime()          the same for a component, a few times a second at most; useDay(saved) for the day alone
 //   slowTime()         → leave(): somebody flies or walks, so an hour of the day takes a minute till he leaves. Time then does what it did before
 //   passTime(date)     → { date, why }: the days up to that one go by as fast as they can be worked out (a flight). It ends sooner where time stops by itself,
@@ -24,6 +25,7 @@ export const timeNow = () => {
   const { speed, day } = liveNow(), minutes = Math.floor(partOfDay() * 1440);
   return { date: day || saved(), hour: Math.floor(minutes / 60), minute: minutes % 60, runs: Boolean(speed) && !heldNow() };
 };
+export const hourExactly = () => partOfDay() * 24;
 const LOOKS_MS = 250;
 let last = null;
 const look = () => { const now = timeNow(); if (!last || ["date", "hour", "minute", "runs"].some((key) => last[key] !== now[key])) last = now; return last; };
