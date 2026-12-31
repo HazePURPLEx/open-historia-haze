@@ -5,16 +5,19 @@
 import { normalizeCharacter, withPropertyEdit } from "../../character.js";
 import { withOwnChange } from "../../ownChange.js";
 import { isProperty } from "../../property.js";
+import { PER_CREDIT } from "../coins.js";
 import { creditWorth, payCredits } from "./credits.js";
 import { ageOf, withAge } from "./record.js";
 
-// `price`: thousandths of a credit. `kind`: homeRise.js HOME_KINDS. `has`: what it has, as it is written on his sheet. `sees`: what one sees from it.
-const home = (name, price, kind, where, says, sees, has) => Object.freeze({ name, price, kind, where, says, sees, has: Object.freeze(has) });
+/** What each home costs, in whole credits: the one place to change it. */
+export const HOME_PRICES = Object.freeze({ liss: Object.freeze({ garden: 100_000, shore: 350_000, villa: 1_000_000 }) });
+// `price`: thousandths of a credit, as all that is paid in space (credits.js). `kind`: homeRise.js HOME_KINDS. `has`: what it has, as it is written on his sheet. `sees`: what one sees from it.
+const home = (name, credits, kind, where, says, sees, has) => Object.freeze({ name, price: credits * PER_CREDIT, kind, where, says, sees, has: Object.freeze(has) });
 const HOMES = Object.freeze({
   liss: {
-    garden: home("Garden flat", 6.5e5, "flat", "The garden terrace, in the city of the Liss", "The ground floor of a round house with green hanging from every balcony.", "Its own garden and the lights of the arrival square", ["Kitchen and a table for four", "Three arches full of books", "Bed behind an arch", "Round bath behind a screen", "Garden with two loungers"]),
-    shore: home("House with the bent roof", 2.4e6, "house", "The shore terrace, in the city of the Liss", "One long room under a white shell, open to the water behind it.", "The sea, the ships of the port, the towers behind the square", ["Kitchen with an island of stone", "Bed under a shell", "Round bath by the glass", "Terrace with a pool"]),
-    villa: home("Villa under the shell", 9e6, "house", "The shell terrace, in the city of the Liss", "One great round room under a shell of eleven parts, on a terrace of its own.", "The arrival square, the ships of the port and the first towers of the canal", ["Terrace of its own on a stem over the sea", "Pool that runs over the edge", "Table for five under the rim of the shell", "Kitchen with a round bar", "Bed under a shell", "Round bath by the glass"]),
+    garden: home("Garden flat", HOME_PRICES.liss.garden, "flat", "The garden terrace, in the city of the Liss", "The ground floor of a round house with green hanging from every balcony.", "Its own garden and the lights of the arrival square", ["Green walls grown in folds", "Kitchen and a table of coral for four", "A wall of hollows for what is dear", "Shell bed in a room of its own", "Round bath behind strands of pearl", "Garden with two floating loungers"]),
+    shore: home("House with the bent roof", HOME_PRICES.liss.shore, "house", "The shore terrace, in the city of the Liss", "One long room under a white shell, open to the water behind it.", "The sea, the ships of the port, the towers behind the square", ["Kitchen with a bar of shell", "Table of coral for four", "Bed in an open shell", "Round bath by the glass", "Terrace with a pool"]),
+    villa: home("Villa under the shell", HOME_PRICES.liss.villa, "house", "The shell terrace, in the city of the Liss", "One great round room under a shell of eleven parts, on a terrace of its own.", "The arrival square, the ships of the port and the first towers of the canal", ["Terrace of its own on a stem over the sea", "Pool that runs over the edge", "Table for five under the rim of the shell", "Kitchen with a round bar", "Bed in an open shell", "Round bath by the glass"]),
   },
 });
 const keyOf = (who, id) => `${who}:${id}`;

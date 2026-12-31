@@ -21,7 +21,7 @@ import { addGameDays } from "../../../src/runtime/gameDates.js";
 import { game } from "../trade/routes.mjs";
 
 const DAY = "2040-02-01", ask = new URLSearchParams(location.search), base = new URL("./", location.href).href, station = { id: "st-liss", name: "Celestial Ring" }, player = "Alex Carter";
-const parts = ["dock", "market", "jobs"].map((kind) => ({ kind, since: "2039-01-01" })), first = game(Number(ask.get("credits") ?? 15000)); first.hisSpace.on = first.hisSpace.age.on = DAY;
+const parts = ["dock", "market", "jobs"].map((kind) => ({ kind, since: "2039-01-01" })), first = game(Number(ask.get("credits") ?? 1500000)); first.hisSpace.on = first.hisSpace.age.on = DAY;
 first.hisSpace.age.stations = first.hisSpace.age.stations.map((one) => (one.place === "moon" ? { ...one, id: station.id, name: station.name, owner: "liss", parts } : { ...one, name: { earth: "Earth Port", mars: "Mars Station", venus: "Venus Station", ceres: "Ceres Station", jupiter: "Jupiter Station", saturn: "Saturn Station", neptune: "Neptune Station" }[one.place] }));
 // (What he brought along, so that the law can be tried at once; the weapons of the Liss are in their shop.)
 first.character = { ...first.character, possessions: [...(first.character?.possessions || []), ...[["pistol", "Pistol", "holster"], ["rifle", "Rifle", "back"], ["coil", "Coil rifle", "back"], ["launcher", "Rocket launcher", "back"]].map(([arm, name, place]) => ({ id: `own-${arm}`, name, category: "Weapons", arm, quantity: 1, carried: true, place: "pockets", slot: place }))] };
