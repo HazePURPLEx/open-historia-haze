@@ -36,7 +36,7 @@ export const createStops = (land, wide, tops = () => null) => {
     },
     /** How high the stone is that he stands on or falls onto there, for somebody whose feet are at y. (Whoever is in the middle of one, because it came late, is lifted onto it.) */
     floor(x, z, y = 0) { let high = -Infinity; for (const one of here(x, z)) if (one.top && one.high > high) { const h = topAt(one, x, z); if (h > high && (one.whole || h <= y + STEP)) high = h; } return high; }, over: () => false,
-    /** Whatever stands near a spot, for what is larger than he is: tells each { x, z, r, y, high, whole, at(x, z): how high it is there, or nothing where only its ring counts }. */
-    near(x, z, tell) { for (const one of here(x, z)) tell(one, one.top ? topAt(one, x, z) : null); },
+    /** Whatever stands near a spot, for what is larger than he is: tells each { x, z, r, y, high, whole }, how high it is there, or null where only its ring counts, and how to ask that of a spot beside it. */
+    near(x, z, tell) { for (const one of here(x, z)) tell(one, one.top ? topAt(one, x, z) : null, topAt); },
   };
 };

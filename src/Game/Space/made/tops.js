@@ -19,6 +19,8 @@ export const topOf = (net) => {
       const u = ((i - ax) * (cz - az) - (cx - ax) * (j - az)) / d, v = ((bx - ax) * (j - az) - (i - ax) * (bz - az)) / d; if (u < -1e-6 || v < -1e-6 || u + v > 1 + 1e-6) continue; const y = p[a + 1] + u * (p[b + 1] - p[a + 1]) + v * (p[c + 1] - p[a + 1]), o = j * SIDE + i; if (y > sheet[o]) sheet[o] = y;
     }
   }
+  // (A gap one spot wide between two pieces is none.)
+  const was = sheet.slice(); for (let j = 1; j < MANY; j += 1) for (let i = 1; i < MANY; i += 1) { const o = j * SIDE + i; if (was[o] > -1e9) continue; let sum = 0, all = 0; for (const d of [1, -1, SIDE, -SIDE, SIDE + 1, SIDE - 1, -SIDE + 1, -SIDE - 1]) if (was[o + d] > -1e9) { sum += was[o + d]; all += 1; } if (all > 5) sheet[o] = sum / all; }
   return { r, high, at(x, z) {
     const u = of(x), v = of(z), i = Math.floor(u), j = Math.floor(v); if (i < 0 || j < 0 || i >= MANY || j >= MANY) return -Infinity; const f = u - i, g = v - j; let sum = 0, all = 0;
     for (let k = 0; k < 4; k += 1) { const y = sheet[(j + (k >> 1)) * SIDE + i + (k & 1)], w = (k & 1 ? f : 1 - f) * (k >> 1 ? g : 1 - g); if (y > -1e9) { sum += y * w; all += w; } } return all < 0.5 ? -Infinity : sum / all;
