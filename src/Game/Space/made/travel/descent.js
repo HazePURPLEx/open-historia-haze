@@ -21,7 +21,7 @@ const HOURS = {
   night: { lit: [0.30, 0.42, 0.55], dim: [0.045, 0.085, 0.14], high: [0.015, 0.035, 0.08], deep: [0.03, 0.22, 0.24], sun: [-0.35, 0.60, 0.72], shade: [0.30, -0.25, -0.92] },
 };
 // How fast he goes through them, in metres a second, and how steeply down.
-const FAST = 235, DOWN = -0.30, LENS = 60, SHARP = 0.5;
+const FAST = 235, DOWN = -0.30, LENS = 52, SHARP = 0.5;
 
 const CLOUD = `precision highp float;precision highp sampler3D;varying vec2 q;uniform sampler3D heaps;uniform vec3 tip[4],at,toSun,lit,dim,high,deep;uniform float seconds,cover,fill,much,behind;
   float dice(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}

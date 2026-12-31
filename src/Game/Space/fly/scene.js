@@ -25,6 +25,7 @@ import { LOOKS, lookNow } from "../lighter.js";
 import { createShip } from "./ships.js";
 import { trailOf } from "./shots.js";
 import { createSparks } from "./sparks.js";
+import { createDive } from "../made/travel/dive.js";
 import { createRush } from "./trip.js";
 import { createStream } from "./system/stream.js";
 
@@ -57,7 +58,7 @@ export const createFly = (canvas, { place: first_, calm = false, craft: first = 
   const renderer = on || new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" }); renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.setClearColor(0, 1); renderer.autoClear = false;
   const far = new THREE.Scene(), scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(LENS, 1, 0.12, 24000), SUN = V(1, 0, 0), BELOW = V(), lit = { sun: { value: SUN }, eye: { value: V() }, earth: { value: V(0, -1, 0) }, below: { value: BELOW } }, rocks = createRocks(lit), sparks = createSparks(), beam = createBeam(), rush = createRush(), stream = createStream(), dust = Array.from({ length: 170 }, () => V(9e9)), chips = [], veined = createVeined(lit); let mine = null;
   // All there is of the place he is at: it is put aside for the next one as he goes on.
-  let ended = false, place = null, balls = [], worlds = [], sky = null, beside = null, arms = null, lands = [], begin = {}, stations = [], glide = null, watch = null, goings = null, docks = null;
+  let ended = false, dive = null, place = null, balls = [], worlds = [], sky = null, beside = null, arms = null, lands = [], begin = {}, stations = [], glide = null, watch = null, goings = null, docks = null;
   const skyOver = ({ wonders }, sky_) => wonders?.sky?.(renderer, sky_) || sky_;
   const madeOf = (next) => {
     // (The whole solar system is a place too, whose worlds he goes to himself: system/picture.js.)
@@ -293,7 +294,14 @@ export const createFly = (canvas, { place: first_, calm = false, craft: first = 
       state.at.copy(at); station.guard?.keepOff(state, ship.long * 0.5); goings?.keepOff?.(state, ship.long * 0.5); state.turn.copy(turn); state.way.copy(at).sub(was).divideScalar(Math.max(dt, 1e-3)); state.shots.length = 0; state.beam = null; state.aimed = null; state.open += (0 - state.open) * ease(4, dt); state.charge = 0; state.boost = false; state.bank += (0 - state.bank) * ease(3, dt); state.burn += ((slow > 0 ? 0.25 * (1 - slow) : 0.8) - state.burn) * ease(4, dt);
       look.slerp(state.turn, ease(4, dt)); behind.step(1, dt); camera.quaternion.copy(look); camera.position.copy(behind.from(long).applyQuaternion(look).add(state.at)); seesOut(dt, long * 0.8); camera.rotateX(-0.03); camera.fov += (LENS - camera.fov) * ease(3, dt); camera.updateProjectionMatrix(); draw(true, dt); return done;
     },
-    letGo: () => { glide = null; },
+    // He flies down to a place on the world he is by, `spot`: { lng, lat }, round it if he must, till the clouds have closed (made/travel/dive.js). `waits`: what covers it isn't ready yet, so he comes no nearer than that needs. Gives how many seconds it still is until the air begins to glow, or null where he can't.
+    diveTo: (spot, dt, waits = false) => {
+      if (!near || !(near.r > 0) || blast || quick > 0) return null; if (!dive) { const back = place.system ? place.system.drive.turned(near, turned) && turned.clone() : new THREE.Quaternion(), to = placeOf(spot.lng, spot.lat, 1).applyQuaternion(back); dive = { ...createDive({ at: state.at.clone().sub(near.at), turn: state.turn, r: near.r, to }), t: 0 }; }
+      seconds += dt; much = Math.max(0, much - dt / 1.1); dive.t += dt * (waits ? Math.max(0, Math.min(1, (dive.lead - 0.15 - dive.t) * 1.5)) : 1); const { long } = state.row, was = state.at.clone(), { at, turn } = dive.now(dive.t);
+      state.at.copy(at).add(near.at); state.turn.copy(turn); state.way.copy(state.at).sub(was).divideScalar(Math.max(dt, 1e-3)).clampLength(0, 200); state.shots.length = 0; state.targets.length = 0; state.beam = null; state.aimed = null; state.open += (0 - state.open) * ease(4, dt); state.charge = 0; state.boost = false; state.bank += (0 - state.bank) * ease(3, dt); state.burn += (1.1 - state.burn) * ease(3, dt);
+      look.slerp(state.turn, ease(5, dt)); behind.step(dive.t > dive.lead ? 1 : 1.35, dt); camera.quaternion.copy(look); camera.position.copy(behind.from(long).applyQuaternion(look).add(state.at)); camera.rotateX(-0.03); camera.fov += (LENS - camera.fov) * ease(3, dt); camera.updateProjectionMatrix(); draw(true, dt); return dive.lead - dive.t;
+    },
+    letGo: () => { glide = null; dive = null; },
     dispose: () => { ended = true; ship.dispose(); putAside(); rush.dispose(); stream.dispose(); rocks.dispose(); sparks.dispose(); beam.dispose(); veined.dispose(); if (on) return; renderer.dispose(); renderer.forceContextLoss(); },
   };
 };
