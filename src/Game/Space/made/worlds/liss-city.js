@@ -90,7 +90,7 @@ vec2 g=w.xz/(max(w.y,0.)+.16);vec4 a=texture2D(grain,g*.055+seconds*.0004),d2=te
 const night = { lamps: 1, top: "#04141d", rim: "#12616a", warm: "#042a2f", far: 1150, deep: 300, light: { colour: "#9feaf0", strong: 4.2, dim: 0.075, from: [22, 6] }, suns: [{ from: [22, 6], colour: "#000000", wide: 0.0001 }], shade: ["#1a5560", "#06181d", 0.75], clouds: null, hangs: MOON, film: { bright: 1.0, shine: 0.20 }, sea: { colour: "#052a30", foam: "#0d4a50" } };
 
 // Waves of lanterns over the squares, with warm light under them: [middle x, z, how far out, which way].
-for (const [x, z, far, ...ways_] of [[0, 0, 24, 1.57, -1.57], [PX, POOLS, 24, 0.9, 3.0, -1.2], [MX, MARKET, 62, 0.8, 2.35, -2.35, -0.8], [0, HOUSE, 116, 2.75, -2.75]]) for (const t of ways_) { const cx = x + Math.sin(t) * (far - 24), cz = z - Math.cos(t) * (far - 24); put("lanterns", x + Math.sin(t) * far, z - Math.cos(t) * far, t); for (const a of [-0.62, -0.2, 0.2, 0.62]) light(cx + Math.sin(t + a) * 24, 4.2, cz - Math.cos(t + a) * 24, "#ffb468", 3.6); }
+for (const [x, z, far, ...ways_] of [[0, 0, 24, 1.57, -1.57], [PX, POOLS, 24, 0.9, 3.0, -1.2], [MX, MARKET, 62, 0.8, 2.35, -2.35, -0.8], [0, HOUSE, 116, 2.5, -2.5]]) for (const t of ways_) { const cx = x + Math.sin(t) * (far - 24), cz = z - Math.cos(t) * (far - 24); put("lanterns", x + Math.sin(t) * far, z - Math.cos(t) * far, t); for (const a of [-0.62, -0.2, 0.2, 0.62]) light(cx + Math.sin(t + a) * 24, 4.2, cz - Math.cos(t + a) * 24, "#ffb468", 3.6); }
 // The way to the seven.
 put("gateway", 0, HOUSE + 88); light(0, 6, HOUSE + 92, "#ffc888", 3.6); for (const x of [-30, 30]) light(x, 4, HOUSE + 94, "#6fe6df", 3);
 beds();
