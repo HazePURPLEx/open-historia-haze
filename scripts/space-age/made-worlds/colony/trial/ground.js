@@ -1,7 +1,7 @@
 /*! Open Historia — the trial of a colony one walks in: how high its ground is, and where people go © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Not part of the game. Pure. town.py beside this has shaped the place; here it is what one walks on. (x to the right, z towards him: town.py's y is -z.)
 const smooth = (a, b, v) => { const k = Math.min(1, Math.max(0, (v - a) / (b - a))); return k * k * (3 - 2 * k); };
-export const FIELD = { x0: 15, x1: 45, z0: -36, z1: 22 }, PAD = { x: 8, z: 38 }, HOUSE = { wide: 9, long: 14 }, PARK = { x: 39.5, z: -30 }, OUT = 9.6, LOCK = 16.6, NEAR = 12.3, FAR = -48;
+export const PAD = { x: 8, z: 38 }, HOUSE = { wide: 9, long: 14 }, PARK = { x: 37, z: -30 }, OUT = 9.6, LOCK = 16.6, NEAR = 12.3, FAR = -48;
 /** town.py's `level`: sand with ripples. */
 export const level = (x, z) => {
   const y = -z, f = 0.07 * Math.sin(x * 0.23 + 1.1) * Math.sin(y * 0.19) + 0.05 * Math.sin(x * 0.11 - y * 0.07), r = 0.01 * smooth(0, 8, Math.min(x + 14, 48 - x, y + 48, 40 - y)) * Math.sin((x * 0.35 + y) * 6.3 + 1.2 * Math.sin(x * 0.8) + 0.8 * Math.sin(y * 0.37));
@@ -9,10 +9,18 @@ export const level = (x, z) => {
 };
 /** Whether somebody there is under the roof: in the street, or between its two doors. */
 export const inside = (x, z) => (Math.abs(x) < OUT && z < NEAR && z > FAR) || (Math.abs(x) < 2.2 && z >= NEAR && z < LOCK + 0.2);
-/** Of the ground under the glasshouse the highest: that is where its floor lies. */
-export const footing = (x, z) => { let most = -1; for (let a = -HOUSE.wide / 2; a <= HOUSE.wide / 2; a += 0.75) for (let b = -HOUSE.long / 2 - 0.8; b <= HOUSE.long / 2; b += 0.75) most = Math.max(most, level(x + a, z - b)); return most - 0.02; };
-/** `house()`: { x, y, z } of the one that stands, or null. */
-export const groundOf = (house) => (x, z) => { if (inside(x, z)) return 0.014; if (Math.hypot(x - PAD.x, z - PAD.z) < 8.1) return 0.035; const h = house(); if (h && Math.abs(x - h.x) < HOUSE.wide / 2 && z - h.z < HOUSE.long / 2 + 0.95 && z - h.z > -HOUSE.long / 2) return h.y + (Math.abs(x - h.x) < (z - h.z > HOUSE.long / 2 - 0.1 ? 1.2 : 0.75) ? 0.085 : 0.03); return level(x, z); };
+/** Which way it looks: `way` quarter turns; its door is at `z` 0, 1 when it isn't turned. */
+export const facing = (way) => [{ x: 0, z: 1 }, { x: 1, z: 0 }, { x: 0, z: -1 }, { x: -1, z: 0 }][way & 3];
+/** A point of the ground as the building has it: x across, z towards its door. */
+export const local = (site, x, z) => { const to = facing(site.way), dx = x - site.x, dz = z - site.z; return { x: dx * to.z - dz * to.x, z: dx * to.x + dz * to.z }; };
+/** And back. */
+export const placed = (site, x, z) => { const to = facing(site.way); return { x: site.x + x * to.z + z * to.x, z: site.z - x * to.x + z * to.z }; };
+export const covers = (site, x, z, more = 0) => { const on = local(site, x, z); return Math.abs(on.x) < site.wide / 2 + more && Math.abs(on.z) < site.long / 2 + more; };
+
+/** Of the ground under a building ({ x, z, way, wide, long }) the highest: that is where its floor lies. */
+export const footing = (site) => { let most = -1; for (let a = -site.wide / 2; a <= site.wide / 2; a += 0.75) for (let b = -site.long / 2; b <= site.long / 2 + 0.8; b += 0.75) { const on = placed(site, a, b); most = Math.max(most, level(on.x, on.z)); } return most - 0.02; };
+/** `house()`: { x, y, z, way } of the glasshouse that stands, or null. */
+export const groundOf = (house) => (x, z) => { if (inside(x, z)) return 0.014; if (Math.hypot(x - PAD.x, z - PAD.z) < 8.1) return 0.035; const h = house(), on = h && local(h, x, z); if (h && Math.abs(on.x) < HOUSE.wide / 2 && on.z < HOUSE.long / 2 + 0.95 && on.z > -HOUSE.long / 2) return h.y + (Math.abs(on.x) < (on.z > HOUSE.long / 2 - 0.1 ? 1.2 : 0.75) ? 0.085 : 0.03); return level(x, z); };
 
 /** The street under the glass, in the words of made/crowd/place.js. */
 export const streetPlace = (made) => {

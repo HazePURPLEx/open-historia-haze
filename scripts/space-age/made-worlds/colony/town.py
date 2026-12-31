@@ -13,7 +13,7 @@ PAD = (8., -38.)                                   # the landing place
 HOUSE = (9., 14., 4.6)                             # the glasshouse: wide, long, high
 ENDS = 9                                           # the zone of the sand that runs out into the land (street.js draws it see-through towards its edge)
 INNER, OUTER = 7, 8                                # what lies deep in the shops, and what stands outside the walls: the one can't be seen from outside, the other not from the street (trial/try.js leaves it out there)
-PARK = (39.5, 30.)                                 # where the machine stands when there is nothing to do
+PARK = (37., 30.)                                  # where the machine stands when there is nothing to do
 SAND, STONE_, HULLED, DARK = lin("#b0623a"), lin("#94492f"), lin("#d5d1c8"), lin("#3a3d42")
 WHITE = np.array([1., .93, .82])
 BLUE, OCHRE, RUST, INK, CREAM, FRAME, PAINT = lin("#4a5868"), lin("#a07c42"), lin("#84452f"), lin("#23262c"), lin("#c4b9a3"), lin("#b5afa4"), WORN   # Out here the sun and the sand have been at every colour.
@@ -624,9 +624,10 @@ def hall(n, wide, long, high, zone=lambda k: k, fine=True):
 
 def house():
     """The glasshouse he builds, its middle at 0, 0; and the machine."""
-    n = Net(23); LAMPS.clear(); STOPS.clear(); wide, long, high = HOUSE; sand(n, ((0, -30., 30., -30., 30., .3),)); n.parts[-1]["n"][:] = (0, 0, 1.); n.parts[-1]["p"][:, 2] = -.02; hall(n, wide, long, high)
+    n = Net(23); LAMPS.clear(); STOPS.clear(); wide, long, high = HOUSE; sand(n, ((0, -30., 30., -30., 30., .3),)); n.parts[-1]["n"][:] = (0, 0, 1.); n.parts[-1]["p"][:, 2] = -.02
+    with at(n, turn=int(os.environ.get("WAY", 0)) * np.pi / 2): hall(n, wide, long, high)   # (WAY: which way its door looks, in quarter turns; each has its own light.)
     # The machine: a frame on four wheels that goes along the house; its head goes across.
-    n.zone = 7; w = 6.4; keep = len(STOPS)   # (It stands beside for its light; the page puts it where it works.)
+    n.zone = 7; w = 8.4; keep = len(STOPS)   # (It stands beside for its light; the page puts it where it works.)
     n.push((44., 0, 0))
     for s in (-1, 1):
         n.box((s * w, 0, 3.9), (.30, .34, 6.9), .04, OCHRE, PAINT, 2, .35, even=.4); [n.tube([[s * w, y, .55], [s * w, y * .12, 3.8]], .10, 9, OCHRE, PAINT, .35) for y in (-1.5, 1.5)]; n.box((s * w, 0, .58), (.34, 3.5, .30), .05, IRON, STEEL, 2, .4, even=.4); n.box((s * (w + .32), .1, 1.45), (.36, .8, 1.1), .05, HULLED, HULL, 2, .4, even=.3); n.box((s * (w + .51), .1, 1.65), (.02, .4, .3), .004, DARK, PAINT, 1)
@@ -635,7 +636,7 @@ def house():
         with at(n, s * (w - .18), .28, 0, RIGHT * -s): ladder(n, 0, -.02, .7, 7.2, .34, FRAME)
         light(n, s * (w - .5), -.4, 6.62, 0., .12, 12.)
     for z in (6.9, 7.5): n.box((0, 0, z), (2 * w + .5, .16, .14), .02, OCHRE, PAINT, 1, .35, even=.4)
-    for q in np.linspace(-w + .2, w - .7, 15): n.tube([[q, 0, 6.95], [q + .43, 0, 7.45]], .035, 6, OCHRE, PAINT, .35); n.tube([[q, 0, 7.45], [q, 0, 6.95]], .025, 5, OCHRE, PAINT, .35)
+    for q in np.linspace(-w + .2, w - .7, 20): n.tube([[q, 0, 6.95], [q + .43, 0, 7.45]], .035, 6, OCHRE, PAINT, .35); n.tube([[q, 0, 7.45], [q, 0, 6.95]], .025, 5, OCHRE, PAINT, .35)
     n.tube(np.stack([np.linspace(-w, w, 40), np.full(40, .22), 7.62 + .06 * np.sin(np.linspace(0, 40, 40))], -1), .05, 6, INK, PAINT, .6); n.box((0, .02, 7.72), (1.6, .03, .26), .01, CREAM, PAINT, 1)
     n.zone = 8; n.box((0, 0, 6.42), (.92, .92, .96), .10, HULLED, HULL, 4, .4, even=.3); n.box((0, 0, 6.97), (1.1, .34, .22), .03, IRON, STEEL, 1); n.box((0, -.47, 6.55), (.5, .04, .16), .015, OCHRE, PAINT, 2, .4); n.tube([[0, 0, 6.], [0, 0, 1.9]], .075, 10, HULLED, STEEL, .25); n.tube([[.12, .04, 6.0], [.16, .06, 4.], [.11, .03, 2.0]], .035, 7, INK, PAINT, .6); n.lathe([(1.25, .035), (1.55, .15), (1.9, .15), (1.96, .09)], 18, IRON, STEEL, rough=.35); n.ball((0, -.50, 6.12), .10, CREAM, GLOW, 7, glow=np.array([1., .95, .85]) * 12); n.pop()
     del STOPS[keep:]; n.parts[0]["mat"][:] = STONE; return n

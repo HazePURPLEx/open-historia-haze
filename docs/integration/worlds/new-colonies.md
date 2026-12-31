@@ -72,9 +72,15 @@ The same colony for everyone, with another owner and another look.
 
 It comes together with the new worlds, because it needs their ground.
 
-**Where it stands (31 December 2026, 21:51):** steps 1 and 2 have a first version. The owner has played the cleaned-up trial and it plays fine; a word on its look and the pictures a second at maximum are still open.
+**Where it stands (31 December 2026, 22:15):** the owner has played the cleaned-up trial and said yes to its look and to the way one chooses a building: first what, then where. That way is built in the trial (below). The page for each colony has a first version. Nothing is in the game.
 
-**Next, only after that word:** a camp of six with its own small beginnings, shapes for the other kinds of buildings, the look of the largest cities, other kinds of ground, real old saves. With the next bake of the outside: the lander's stair ends above the pad, the walls' orange is too strong under the lamps, the pale patches on the walls look like blobs instead of wear.
+**Next:**
+
+1. A camp of six with its own small beginnings, instead of the long street.
+2. Real shapes for the other eleven buildings. `colony/trial/outlines.js` says how large each is so far; every one needs its light worked out for four ways it can face (`WAY=0` to `3`, as the glasshouse has).
+3. With the next bake of the outside: the lander's stair ends above the pad, the walls' orange is too strong under the lamps, the pale patches on the walls look like blobs instead of wear.
+4. The look of the largest cities, other kinds of ground, real old saves; the rest of the page for each colony.
+5. Which way a building faces has no place in a save yet: a small new field, or always towards its road.
 
 ## For the owner to decide
 
@@ -93,7 +99,7 @@ Decided on 31 December 2026: way A.
 
 ## The first small trial (step 1)
 
-A page of its own; the game doesn't load any of it. You come down to a town of 5,000 on a red desert world, walk through both doors into its street, choose with your eyes where the glasshouse stands, press E, and sixty days go by in about eleven seconds while a machine builds it. Then you can go in. R takes it back, with its price and its days.
+A page of its own; the game doesn't load any of it. You come down to a town of 5,000 on a red desert world, walk through both doors into its street, press B and pick one of the twelve buildings, walk it to its place, press E, and sixty days go by in about eleven seconds. The glasshouse is built in full, and you can go in; the others stand in lines of light. R takes the last one back, with its price and its days.
 
 - **Files:** `scripts/space-age/made-worlds/colony/`: `stuff.py` says what things are made of, `making.py` has every single thing (jars, benches, windows, the ten shops), `nave.py` the street under glass, `hard.py` thick leaning walls, deep windows and plates of steel for the outside, `town.py` everything outside and the glasshouse, `bake.py` works out the light (`SCENE=town` and `SCENE=house`, then `lay <folder>`). `trial/` is the page (`try.js`; `ground.js` the ground and where people go; `glasshouse.js` thin lines, building, taking back; `cars.js` the two cars; `rules.js` the numbers; `settlers.js` who lives there). The land: `src/Game/Space/made/worlds/colony-town.js`.
 - **Making it:** both light files, then `trial/bakePeople.mjs <folder> 0,1,…,13` and the same with `moves`, then `scripts/space-age/crowd/pack.mjs`, then `trial/tryBuild.mjs`. The large files stay out of the repository.
@@ -103,7 +109,9 @@ A page of its own; the game doesn't load any of it. You come down to a town of 5
 - **Not tested:** a real graphics card (pictures a second are not known) and a real phone (only its size, played through on low).
 - **What nobody can see is left out.** From outside what lies deep in the shops isn't drawn, from the street nothing that stands beside its walls (`INNER` and `OUTER` in `town.py`, `seen` in `try.js`). `trial/play.mjs … count` says what eight views cost.
 - **The look of the outside** (second round, 31 December 2026): a building made to keep people alive, not a castle. Walls lean and step back, buttresses, an airlock with a deep throat of steel, few deep windows, pipes, plates over leaks, what ran down, sand blown against the foot. No domes, no white frames, no pure colours: everything of metal and paint out there is `WORN` (bleached, scratched, dusty). The lander has open tanks, a burnt skirt, slits for windows.
-- **One glasshouse only.** Other buildings, founding, growing and life in it are later steps.
+- **Choosing what and where:** `trial/lots.js` has the eight free places, each one plot number of the game, and finds which one he means; the building snaps to it. `trial/outlines.js` draws the twelve in lines. Days go by one at a time, by the game's own `settleSpace`, and give the same sums as one skip. Several can be built at once.
+- **The glasshouse four times:** the sun stays where it is, so each way it can face has its own light file (`SCENE=house WAY=0 python3 bake.py lay <folder>/w0`, and so on to `w3`; `tryBuild.mjs` takes the folder that holds the four). The machine builds only on the two places inside the flags; elsewhere the parts come without it.
+- **One glasshouse in full only.** Other buildings, founding, growing and life in it are later steps.
 
 ## The page for each colony (step 2, a proposal)
 

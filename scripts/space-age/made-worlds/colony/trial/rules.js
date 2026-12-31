@@ -1,25 +1,33 @@
 /*! Open Historia — the trial of a colony one walks in: its numbers, by the game's own rules © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Not part of the game. A town of five thousand on TRAPPIST-1 b, as the game would keep it; what a glasshouse costs, how long it takes and what it brings are worked out by the very functions the game uses today. Only where it stands is new.
-import { addGameDays } from "../../../../../src/runtime/gameDates.js";
-import { colonyBy, colonyOn, freePlots, gainOf, plotFor, priceOfDistrict, readyOn, roomOf, withColony, withDistrict } from "../../../../../src/runtime/space/age/colony.js";
+import { firstSaid, gainSaid, whySaid } from "../../../../../src/Game/Space/colonySaid.js";
+import { addGameDays, diffGameDays } from "../../../../../src/runtime/gameDates.js";
+import { chooses, colonyBy, DISTRICTS, gainOf, priceOfDistrict, readyOn, roomOf, withColony, withDistrict, wouldDo } from "../../../../../src/runtime/space/age/colony.js";
 import { spaceHolds } from "../../../../../src/runtime/space/age/credits.js";
 import { withAge } from "../../../../../src/runtime/space/age/record.js";
 import { settleSpace } from "../../../../../src/runtime/space/program.js";
 
-const HIM = "The founder", FIRST = "2094-03-01", BUILT = ["homes", "water", "power", "works", "park"], TECHS = ["Rocketry", "Reusable Rockets", "Life Support", "Living off the Land", "Nuclear Engine", "Fusion Engine", "Domes"];
+const HIM = "The founder", FIRST = "2094-03-01", BUILT = ["homes", "water", "power", "works", "park"], TECHS = ["Rocketry", "Reusable Rockets", "Life Support", "Living off the Land", "Nuclear Engine", "Fusion Engine"];
 export const begin = () => {
-  const world = { person: { home: "United Kingdom", stats: [{ key: "fortune", label: "Fortune", kind: "currency", decimals: 2, minimum: 0 }], values: { fortune: 0 } }, character: { settings: { fortuneStat: "fortune" } }, science: { discoveries: TECHS.map((name) => ({ name, date: "2090-01-01" })) }, hisSpace: { on: FIRST, site: { name: "Unst", lng: 0, lat: 60, own: true }, bases: [], age: { credits: 400_000 } } };
+  const world = { person: { home: "United Kingdom", stats: [{ key: "fortune", label: "Fortune", kind: "currency", decimals: 2, minimum: 0 }], values: { fortune: 0 } }, character: { settings: { fortuneStat: "fortune" } }, science: { discoveries: TECHS.map((name) => ({ name, date: "2090-01-01" })) }, hisSpace: { on: FIRST, site: { name: "Unst", lng: 0, lat: 60, own: true }, bases: [], age: { credits: 400_000, tree: { found: [{ name: "Domes", on: "2090-01-01" }] } } } };
   const { world: now, id } = withColony(world, { name: "First Light", place: "p:trappist-1:1", site: "" }, "2092-01-01"); return { id, world: withAge(now, (age) => ({ colonies: age.colonies.map((one) => ({ ...one, people: 5000, plots: BUILT.map((what, at) => ({ at, what, since: "2093-01-01", on: "2093-06-01" })) })) })) };
 };
-/** The colony's book: what the card and the line at the top say, building, and the days going by. */
+const PACE = 5.3;   // (Days a second while something is being built: sixty go by in about eleven seconds.)
+/** The colony's book: what one can build, what each costs and brings, building, and the days going by. A place is a plot number of the game. */
 export const createBook = () => {
-  let { world, id } = begin(), day = FIRST, before = null; const own = () => colonyBy(world, id), spot = () => plotFor(world, own(), "farm", day)?.at ?? freePlots(world, own(), day)[0];
+  let { world, id } = begin(), day = FIRST, clock = 0; const undo = [], own = () => colonyBy(world, id), since = new Map(), daysTo = (on) => diffGameDays(day, on), holds = () => spaceHolds(world);
   return {
-    get day() { return day; }, get credits() { return spaceHolds(world); }, get people() { return own().people; }, get room() { return roomOf(world, own(), day); }, get state() { return colonyOn(world, own(), day); }, get farms() { return own().plots.filter((one) => one.what === "farm"); },
-    offer() { const at = spot(); if (at === undefined) return null; const on = readyOn(world, own(), day); let days = 0; while (addGameDays(day, days) < on) days += 1; return { at, price: priceOfDistrict(world, own(), "farm", day), days, gain: gainOf(world, own(), at, "farm", day) }; },
-    build() { const at = spot(), got = withDistrict(world, HIM, { colony: id, at, what: "farm" }, { date: day }); if (got.problem) return { problem: got.problem }; before = { world, day }; world = got.world; return { on: got.on, cost: got.cost, at }; },
-    /** So many days go by, as in a skip. */
-    pass(days) { const to = addGameDays(day, days), done = settleSpace(world, HIM, day, to); world = done.world; day = to; return done; },
-    back() { if (!before) return false; ({ world, day } = before); before = null; return true; },
+    get day() { return day; }, get credits() { return holds(); }, get people() { return own().people; }, get ready() { return daysTo(readyOn(world, own(), day)); }, get builds() { return own().plots.some((one) => one.on > day); },
+    /** Every kind, what the colony needs most first: { what, name, does, price, poor, first }. `first`: why, or "". */
+    kinds() { const most = chooses(world, own(), day), all = DISTRICTS.map(({ key, name, does }) => { const price = priceOfDistrict(world, own(), key, day), said = most?.what === key ? firstSaid(most, roomOf(world, own(), day) - own().people) : ""; return { what: key, name, does, price, poor: price > holds(), first: said.startsWith(`${name}: `) ? said.charAt(name.length + 2).toUpperCase() + said.slice(name.length + 3) : said }; }); return all.sort((a, b) => Number(Boolean(b.first)) - Number(Boolean(a.first))); },
+    /** What a kind would bring on a place: a line for each thing. */
+    brings(at, what) { return [...gainSaid(gainOf(world, own(), at, what, day), what), ...whySaid(wouldDo(own(), at, what), what)]; },
+    build(at, what) { const got = withDistrict(world, HIM, { colony: id, at, what }, { date: day }); if (got.problem) return { problem: got.problem }; undo.push({ world, day, clock, at }); since.set(at, { from: clock, to: clock + daysTo(got.on) }); world = got.world; return {}; },
+    /** What he built, the last one last: { at, what, part }. `part`: how far it has come, 0 to 1. */
+    get his() { return undo.map(({ at }) => { const { from, to } = since.get(at); return { at, what: own().plots.find((one) => one.at === at).what, part: Math.min(1, (clock - from) / (to - from)), days: to - from, been: Math.min(to - from, Math.floor(clock - from)) }; }); },
+    /** Days go by as long as something is being built, one after the other, by the game's own sums; none otherwise. */
+    runs(dt) { if (!this.builds) return; clock += dt * PACE; while (this.builds && Math.floor(clock) > diffGameDays(FIRST, day)) { const to = addGameDays(day, 1); world = settleSpace(world, HIM, day, to).world; day = to; } if (!this.builds) clock = diffGameDays(FIRST, day); },
+    /** The last one is taken back: the colony is as it was that day. */
+    back() { const was = undo.pop(); if (!was) return -1; since.delete(was.at); ({ world, day, clock } = was); return was.at; },
   };
 };
