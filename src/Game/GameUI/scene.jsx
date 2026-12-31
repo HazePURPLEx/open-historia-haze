@@ -25,6 +25,8 @@ import { ageSeen } from "../../runtime/marks.js";
 import { discretionOf, herLikes, herMoments, herOnRecord, holdBacksIn, positionMark, pregnancyChance, sceneWomen, throatTonight } from "../../runtime/scene.js";
 import { reduceMotionEnabled } from "../../runtime/mapSettings.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
+import { useAiOff } from "../../runtime/aiSwitch.js";
+import { AiOffNote } from "./aiOffNote.jsx";
 import { useMade } from "../../runtime/makerKeep.js";
 import { trulyLives } from "../../runtime/inPower/leaders.js";
 import { drawable, hereNow, looksOf, moveFor, movesFrom, ownLook, ownPicture, playedBy, saidFor } from "../../runtime/sceneMoves.js";
@@ -227,6 +229,7 @@ export const SceneScreen = ({ run, onSend, onEnd, onCancel = null, busy = "", er
 export const SceneStart = ({ initial = {}, women = [], busy = false, player = "", check = null, onStart, onCancel }) => {
   // (Escape shuts this, and not the window it was asked for from, which is under it.)
   useEscape(onCancel);
+  const off = useAiOff();
   const [chosen, setChosen] = React.useState(() => (Array.isArray(initial.with) ? initial.with : []));
   const [other, setOther] = React.useState("");
   const [place, setPlace] = React.useState(initial.place || "");
@@ -255,8 +258,9 @@ export const SceneStart = ({ initial = {}, women = [], busy = false, player = ""
     <div className="oh-scene" role="dialog" aria-modal="true" aria-label="Start a scene" style={{ alignItems: "flex-start" }}>
       <style>{CSS}</style>
       <form className="oh-scene-card" style={{ maxHeight: "84vh", overflow: "auto", width: "min(560px, 100%)", padding: 18, display: "flex", flexDirection: "column", gap: 14, marginTop: "8vh" }}
-        onSubmit={(event) => { event.preventDefault(); if (ready) onStart({ with: everyone, place: place.trim(), plan: initial.plan || "", opener, form, ages: Object.fromEntries(gate.needsAge.map((name) => [name, ages[name]])) }); }}>
+        onSubmit={(event) => { event.preventDefault(); if (ready && !off) onStart({ with: everyone, place: place.trim(), plan: initial.plan || "", opener, form, ages: Object.fromEntries(gate.needsAge.map((name) => [name, ages[name]])) }); }}>
         <h1 style={{ margin: 0, fontSize: 18, color: "#fff" }}>Start a scene</h1>
+        <AiOffNote><span>You're playing without AI, and a scene needs it: every line of it is written as you play.</span></AiOffNote>
         <section style={{ display: "flex", flexDirection: "column", gap: 8 }}>
           <h2 className="oh-scene-h">Who with</h2>
           {known.length ? (
@@ -292,7 +296,7 @@ export const SceneStart = ({ initial = {}, women = [], busy = false, player = ""
         {/* (In view however long the form is: it stays at the bottom of its box.) */}
         <div style={{ position: "sticky", bottom: -18, margin: "0 -18px -18px", padding: "10px 18px 18px", background: "#2a121b", display: "flex", gap: 8, justifyContent: "flex-end" }}>
           <button type="button" className="oh-scene-btn" onClick={onCancel}>Cancel</button>
-          <button type="submit" className="oh-scene-btn her" disabled={!ready}>Start</button>
+          <button type="submit" className="oh-scene-btn her" disabled={!ready || off}>Start</button>
         </div>
       </form>
       {looking ? <SceneMakerWindow you={player} only="people" checked={everyone} here={hereNow({ made, you: player, names: everyone, ageOf: looksHere(inGame, player, dayNow) })} onClose={() => setLooking(false)} /> : null}
@@ -310,7 +314,9 @@ export const SceneOffer = ({ with: names = [], check, busy = false, onStart, onC
     if (asked) void Promise.resolve(checkRef.current(asked.split("\u0000"))).then((answer) => { if (!left) setGate(answer); });
     return () => { left = true; };
   }, [asked]);
-  if (!names.length || !gate || (!gate.ok && !gate.needsAge.length)) return null;
+  // (Nor while there is no AI to play it.)
+  const off = useAiOff();
+  if (off || !names.length || !gate || (!gate.ok && !gate.needsAge.length)) return null;
   const given = (name) => Number(ages[name]) || 0, tooYoung = gate.needsAge.find((name) => given(name) && given(name) < 18), ready = !busy && gate.needsAge.every((name) => given(name) >= 18 && given(name) <= 120);
   const who = andList(names.map((name) => name.split(" ")[0])), button = { border: "1px solid rgba(251,113,133,0.45)", borderRadius: 8, background: "transparent", color: "#fecdd3", cursor: "pointer", fontSize: "0.84rem", padding: "0.4rem 0.8rem" };
   return <form role="group" aria-label={`A scene with ${who}`} onSubmit={(event) => { event.preventDefault(); if (ready) onStart({ with: names, place: "", ages: Object.fromEntries(gate.needsAge.map((name) => [name, ages[name]])) }); }} style={{ alignItems: "center", background: "#2a1620", border: "1px solid rgba(251,113,133,0.55)", borderRadius: 12, display: "flex", flexWrap: "wrap", gap: "0.5rem 0.75rem", margin: "0 0.6rem 0.45rem", padding: "0.6rem 0.8rem" }}>

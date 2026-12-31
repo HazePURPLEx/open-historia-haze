@@ -1,6 +1,7 @@
 /*! Open Historia — made worlds: Vaelor's Heart, the black volcano of the Liss © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // A mountain of fire, alone in the southern sea. One comes ashore in the one bay, on black sand, and looks up at it: rivers of fire run from its broken mouth into the water, and only the side the wind spares is green.
 // Planet, place 52 W, 37 S: planet/liss.js. Its shape is landPeaks.js `fire`, its fire ownFire.js. North is -z; he comes ashore at 0, 0 and the mouth lies 600 m north of him.
+import { grown, PIECES } from "../lissGrown.js";
 import { placeOf } from "../planet/liss.js";
 import { duskOf } from "../dusk.js";
 import { hoursOf } from "../lissHours.js";
@@ -18,7 +19,7 @@ const SIDE = { shape: "trail", half: 1.5, edge: 5, along: [[-69.9, -249.9, 87.5]
 const NIGHT = hoursOf({ way: 246, moon: [34, 232] }).night;
 const world = {
   name: "Emberheart", seed: 733, base: -30, even: true, kit: "lissWild", skins: ["sand", "grass", "rock", "gravel"],
-  sea: { at: 0, colour: "#17626e", drink: [0.20, 0.060, 0.050], foam: "#ffffff" },
+  sea: { at: 0, colour: "#17626e", drink: [0.20, 0.060, 0.050], foam: "#dfe6e4", froth: 0.4 },
   own: { look: "flowing", of: 1, drift: "#77706b", blows: [WIND, 0.10] },
   sky: { docks: { at: placeOf("vaelors-heart").at }, top: "#2a68ad", rim: "#c2d5da", warm: "#ffd9a4", far: 6400, deep: 620, light: { colour: "#ffe2c0", strong: 5.0, from: [24, 262] }, suns: [{ from: [24, 262], colour: "#8fc4ff", wide: 0.030 }, { from: [20, 270], colour: "#a6ffc4", wide: 0.024 }], shade: ["#bcd2e2", "#a08f78", 1.75], clouds: { many: 16 }, film: { bright: 0.86 } },
   dusk: { ...duskOf({ way: 246, far: 6200, deep: 460, sea: { colour: "#0b5a68" }, film: { bright: 1.34, shine: 0.22 } }), shade: ["#8f9cc0", "#7a6250", 1.15] },
@@ -80,10 +81,12 @@ const COAST = [[-46, -36, 11, 1.25], [-58, -30, 15, 1.5], [-40, -22, 7, 0.9], [-
 // (Nobody walks into the fire: what lies in it stops him, but not where it is roofed over.)
 const HOT = [{ shape: "post", at: PEAK, size: FIRE.mouth * 0.66 }]; for (const [n, { from = FIRE.mouth * 0.8 }] of FIRE.runs.entries()) for (let r = from, on = 3; r < FIRE.wide * 1.12; r += on) { const at = onFire(FIRE, n, r, SEED), it = fireAt(...at, FIRE, SEED), size = Math.max(1, (it?.half || 0) - 0.2); on = Math.min(3, size * 1.6); if (it && it.heat > 0.5 && land.height(...at) > -1) HOT.push({ shape: "post", at, size }); }
 // (Nor over the edge of the mouth: there is no way out of it. They stand so close together that nobody slips through, however wide the mouth is there.)
-const RIM = Array.from({ length: 96 }, (_, k) => { const a = (k / 96) * Math.PI * 2, at = (r) => [PEAK[0] + Math.cos(a) * r, PEAK[1] + Math.sin(a) * r]; let best = 0, top = -1; for (let r = 50; r < 104; r += 1) { const y = land.height(...at(r)); if (y > top) { top = y; best = r; } } const [px, pz] = at(58), near = Math.hypot(px - TERRACE.at[0], pz - TERRACE.at[1]) < 6.5; return at(near ? 48.6 : best - 3.6); });
+// (How far out they stand each way: under the highest of the rim, and before the lookout close to the mouth. One that would stand far behind both its neighbours stands with them.)
+const OUT = Array.from({ length: 96 }, (_, k) => { const a = (k / 96) * Math.PI * 2, at = (r) => [PEAK[0] + Math.cos(a) * r, PEAK[1] + Math.sin(a) * r]; let best = 0, top = -1; for (let r = 50; r < 104; r += 1) { const y = land.height(...at(r)); if (y > top) { top = y; best = r; } } const [px, pz] = at(58); return Math.hypot(px - TERRACE.at[0], pz - TERRACE.at[1]) < 6.5 ? 48.6 : best - 3.6; });
+const RIM = OUT.map((r, k) => { const [, middle] = [OUT.at(k - 1), r, OUT[(k + 1) % OUT.length]].sort((a, b) => a - b), a = (k / 96) * Math.PI * 2; return [PEAK[0] + Math.cos(a) * middle, PEAK[1] + Math.sin(a) * middle]; });
 for (const [k, a] of RIM.entries()) { const b = RIM[(k + 1) % RIM.length], n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 4.2); for (let q = 0; q < n; q += 1) HOT.push({ shape: "post", at: [a[0] + ((b[0] - a[0]) * q) / n, a[1] + ((b[1] - a[1]) * q) / n], size: 2.7, tall: 12 }); }
 export default {
-  ...world, land: SHAPED, treads: TREADS, trails: STONES, ground: [...world.ground, { skin: "gravel", colours: ["#2e2724", "#4d433d"], where: [3, "plate"] }, { skin: "sand", colours: ["#4a413c", "#5f544d"], where: [4, "trail"], much: 0.8 }, { skin: "sand", colours: ["#4a413c", "#5f544d"], where: [5, "trail"], much: 0.8 }], finds: [...spat, ...heat.filter(({ at, size }) => Math.min(trailAt(...at, WAY).off, trailAt(...at, SIDE).off) > 1.8 + size * 0.45), ...COAST, ...PORT, ...BRINK, ...HOT],
+  ...world, laid: PIECES, land: SHAPED, treads: TREADS, trails: STONES, ground: [...world.ground, { skin: "gravel", colours: ["#2e2724", "#4d433d"], where: [3, "plate"] }, { skin: "sand", colours: ["#4a413c", "#5f544d"], where: [4, "trail"], much: 0.8 }, { skin: "sand", colours: ["#4a413c", "#5f544d"], where: [5, "trail"], much: 0.8 }], finds: grown([...spat, ...heat.filter(({ at, size }) => Math.min(trailAt(...at, WAY).off, trailAt(...at, SIDE).off) > 1.8 + size * 0.45), ...COAST, ...PORT, ...BRINK, ...HOT]),
   wildlife: VAELOR,
   lights: { over: [-40, -110, 50, -20], all: [[1.4, 3.6, -66.2, "#ffd9a4", 1.5], [12.6, 3.6, -75.8, "#ffd9a4", 1.5], [HUT[0] - 0.6, 2.4, HUT[1], "#ffbf78", 2.4]] },
   start: { x: LANDING[0], z: LANDING[1] + 1.5, turn: -0.35 },

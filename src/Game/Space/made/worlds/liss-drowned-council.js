@@ -1,6 +1,7 @@
 /*! Open Historia — made worlds: the Drowned Council, an old city of the Liss in the sea © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Far from everything, on the other side of the world from the capital: rings of broken arcades round a court with eight seats, in clear shallow water. One comes to the small sand island in the south and walks
 // in over a causeway between columns. Metres, x east and z south, the court at 0,0, the sea at 0. The rings here are those one sees from space (planet/space.js).
+import { grown, PIECES } from "../lissGrown.js";
 import { placeOf } from "../planet/liss.js";
 import { ROUNDS } from "../kitRuins.js";
 import { hash, soft } from "../noise.js";
@@ -46,7 +47,7 @@ const lights = finds.filter(({ shape }) => /^sealamp/.test(shape)).map(({ at: [x
 export const LANDING = [1, 186]; put("pad", LANDING, 0, { y: undefined, size: 2.6 }); for (const s of [-1, 1]) put("lamppost", [LANDING[0] + s * 3.6, LANDING[1] - 1], s < 0 ? 0 : Math.PI, { y: undefined });
 
 export default {
-  ...home, name: "The Sunken Crown", wildlife: COUNCIL, seed: SEED, base: -7, kit: "ruins", towns: null, finds, treads,
+  ...home, laid: PIECES, name: "The Sunken Crown", wildlife: COUNCIL, seed: SEED, base: -7, kit: "ruins", towns: null, finds: grown(finds), treads,
   ...hoursOf({ way: 330 }), lights: { all: lights, over: [-84, -84, 84, 160] },
   start: { x: 1, z: 182.4, turn: 0 },
   sea: { at: 0, colour: "#1f9aa0", drink: [0.20, 0.034, 0.026], foam: "#ffffff", ledge: 1 },

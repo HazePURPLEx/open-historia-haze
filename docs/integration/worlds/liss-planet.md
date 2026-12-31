@@ -15,14 +15,14 @@ Branch `claude/project-thread-0bim5m`, from `claude/project-thread-qezx2r`. No p
 | Seyara | 88 W, 19 N | 2,950 km | built (`doings/liss/seyara.js`) |
 | The Twin Veils | 52 W, 3 S | 7,450 km | built (`doings/liss/twin-veils.js`) |
 | Oravel | 165 E, 19 N, straight under the ring of docks | 8,250 km | built (`doings/liss/oravel.js`) |
-| Vaelor's Heart | 52 W, 37 S | 10,100 km | built (`doings/liss/vaelors-heart.js`) |
+| Emberheart | 52 W, 37 S | 10,100 km | built (`doings/liss/vaelors-heart.js`) |
 | Velisse | 38 E, 46 N | 10,350 km | built (`doings/liss/velisse.js`) |
 | Auralis | 2 E, 15 N, alone in deep water | 10,950 km | built (`doings/liss/auralis.js`) |
 | The Rose Spiral | 172 E, 33 S | 11,050 km | built (`doings/liss/rose-spiral.js`) |
 | Neritha | 112 E, 30 N | 11,400 km | built (`doings/liss/neritha.js`) |
 | The Ivory Teeth | 122 E, 20 S | 14,550 km | built (`doings/liss/ivory-teeth.js`) |
 | The Singing Hollow | 44 E, 12 S | 16,350 km | built (`doings/liss/singing-hollow.js`) |
-| The Drowned Council | 72 E, 40 S, the far side | 19,450 km | built (`doings/liss/drowned-council.js`) |
+| The Sunken Crown | 72 E, 40 S, the far side | 19,450 km | built (`doings/liss/drowned-council.js`) |
 
 ## How a place is built (so that several can be built side by side)
 
@@ -80,6 +80,17 @@ For later in Auralis: sails of thin cloth with seams; darker wood, shade, nets, 
 
 Land has one height at every spot, so a cave is a pit in the hill (`landHollow.js`) with a vault of rock over it and the hill's own top laid on that (`kitHollow.js`); both read the same measures. `lights: { byDay: true }` keeps lamps lit by day, `sky.glow` says how strong at that hour, `sea.calm: [x, z, r]` is water without surf. One can't leave the cave on foot: great stones close the ledge, because over the cave there is nothing to stand on. For later: the boat plain inside, the corals' lower edges, a sound for the place. The corals, threads, specks and hanging crystals are in `kitHollowLife.js`; the shaft over the inner pool (`SHAFT`) needs 7 metres round it without trees.
 
+## What is solid, and what carries the walker
+
+- **What one sees is solid, by itself**: in a world without a city, streets or towns `made/drawn.js` works out from a shape's own triangles where something hard stands between a walker's shins and head, and `made/stops.js` keeps the walker out of it. Whatever lies lower carries the walker, like a step. Leaves, light, water and sheens are soft. The blocks said by hand in a kit count for shots only there, and for shapes in which nothing hard is drawn.
+- Nobody steps down more than 3 metres at once, nor through a gap into something hollow (`falls`). A stair needs its tread from before the lowest step that is drawn, else its first steps are a wall (Oravel).
+- **After every change to an island**: `node scripts/space-age/liss-planet/ways.mjs <key>` (walks the lit way to every named place), `node --test src/Game/Space/made/drawn.test.js` (walks into every kind of thing from eight sides, checks the arrival spots of fast travel, 3 minutes), and for a new shape of land `solid.mjs <key> --traps` (every place one can stand, and pits one can't leave; `--coarse` for a large island: Emberheart takes 15 minutes even so).
+- The rim of Emberheart's mouth is closed all round by unseen posts (`RIM`), but for the lookout, which has its own rocks.
+
+## What the Liss have grown
+
+`made/lissGrown.js`: which of the grown things (`street/laid.js`) stands wherever an island's world still says a boat with sails, a table, a stall, a lamp, a bench, a crate or a net. A world hands its `finds` through `grown(...)` and says `laid: PIECES`. `openboat` is their boat without its dotted glass; `boat/looks.js` `createStillGlass` lays clear glass over it.
+
 ## The people of the towns
 
 - `made/doings/liss/folk.js`: who lives in each of the five towns (38 to 52) and what they do there: beside which things they work (`work`), where three stand and talk (`rings`), what a day of theirs is (`ofTown`). The wild islands have none: nobody lives there.
@@ -102,13 +113,22 @@ One in Seyara (a fisher's, by the court) and one in Velisse (round, on the meado
 
 ## NEXT
 
-1. Newer bushes, ferns and a jetty for Auralis (branch `claude/project-thread-3hplfe`), when they are pushed. Then `folk.mjs` for the changed towns.
-2. What one can do, earn and decide in each place: only proposals so far, the owner says what is built.
-3. Rows for `made/join/cities.js`, so that the game itself has the places. Then the update notice.
-4. Auralis by day: thinner sails with seams, darker wood, shade, washing, a stall. The boat plain inside in the Singing Hollow; a sound for it.
-5. From space: the flower towns varied, finer and fewer.
+1. What one can do, earn and decide in each place: only proposals so far, the owner says what is built.
+2. Rows for `made/join/cities.js`, so that the game itself has the places. Then the update notice.
+3. **What could still come from Earth, or is coarse at arm's length**, island by island (left for after the release into the game):
+   - Seyara: jetty, boarded walks and boathouses of planks; woven fences in the shallows; the inside of the fishers' hall with its counters; golden sails hung out on the ridge; house fronts of plain plaster with gold round the windows.
+   - Velisse: the drying racks are gone, but walls, terraces and vines are those of a hill town; draws the most of all (10 million triangles at the market, 14 % more than before the swap).
+   - Oravel: racks and cases of goods, plain quays.
+   - Neritha: wheels like windmills, rakes and carts for the salt, a jetty of long slabs with round knobs that show their corners.
+   - Auralis: conifers, buoys with four legs, plain cottages.
+   - The Ivory Teeth: wooden posts and rope on the stair, its stone stretched and blurred, steps with nothing under them at the side.
+   - The Twin Veils: the camp's roof of striped cloth, chests and hearth.
+   - Emberheart: pale patches on the black sand, box-like columns.
+   - The Sunken Crown: columns and arches like those of Rome. The Rose Spiral and the Singing Hollow are the least like Earth.
+   - Everywhere: rock blurred at arm's length, the water's white edge broad and zigzag, sharp white corners of sand, smears where sand becomes rock, fern leaves cut in steps.
+4. A sound for the boat in the Singing Hollow. From space: the flower towns varied, finer and fewer.
 
 ## What this changes
 
 - Tells the AI: none.
-- Blocks or limits: none. (A place that isn't built can't be chosen.)
+- Blocks or limits: on the islands the walker is stopped by whatever is drawn hard, can't step over an edge more than 3 metres deep, and can't get into Emberheart's crater. (A place that isn't built can't be chosen.)

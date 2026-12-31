@@ -1,6 +1,7 @@
 /*! Open Historia — the ring of docks as it stands in the sky over an island of the Liss' world © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Draws ring.js once, from the place where the island lies on the planet, into one picture for skyCode.js: piece by piece along the arch, one in each breath, so that the page never stands still for it. After that it costs nothing.
 import { BufferAttribute, BufferGeometry, Color, GLSL3, LinearFilter, LinearMipmapLinearFilter, Mesh, NoBlending, PerspectiveCamera, RawShaderMaterial, Vector3, WebGLRenderTarget } from "three";
+import { joinsReady } from "../../../zoom/madeReady.js";
 import { AXIS, pointOf, wayOf } from "./plan.js";
 import { createRing, shapesReady } from "./ring.js";
 import { COLUMNS, MOST } from "./skyCode.js";
@@ -31,7 +32,7 @@ export const drawDocks = async ({ renderer, into, at, sun, fill = [0, 0, 0], sun
   try {
     for (const [i, { f, wide, high }] of arch.looks.entries()) {
       camera.fov = (Math.atan(high) * 2) / RAD; camera.aspect = wide / high; camera.updateProjectionMatrix(); camera.lookAt(camera.position.x + f[0], camera.position.y + f[1], camera.position.z + f[2]); camera.updateMatrixWorld();
-      ring.set({ renderer, camera, sun: lit, seconds: 20, tall: side }); const had = renderer.getRenderTarget(), auto = renderer.autoClear, alpha = renderer.getClearAlpha(), colour = renderer.getClearColor(new Color());
+      ring.set({ renderer, camera, sun: lit, seconds: 20, tall: side }); if (!i) { await joinsReady(renderer, ring.group, camera, ring.group, { gone, turn: false }); if (gone()) { picture.dispose(); return null; } } const had = renderer.getRenderTarget(), auto = renderer.autoClear, alpha = renderer.getClearAlpha(), colour = renderer.getClearColor(new Color());
       const px = (i % COLUMNS) * side, py = Math.floor(i / COLUMNS) * side; picture.viewport.set(px, py, side, side); picture.scissor.set(px, py, side, side); picture.scissorTest = true; picture.texture.generateMipmaps = i === arch.count - 1; renderer.setClearColor(0, 0); renderer.autoClear = false; renderer.setRenderTarget(one); renderer.clear(); renderer.render(ring.group, camera); renderer.setRenderTarget(picture); renderer.render(laid, camera); renderer.setRenderTarget(had); renderer.autoClear = auto; renderer.setClearColor(colour, alpha);
       into.dkWay.value[i].set(...here(f).toArray(), wide); into.dkHigh.value[i] = high; await new Promise((done) => { setTimeout(done); }); if (gone()) { picture.dispose(); return null; }
     }

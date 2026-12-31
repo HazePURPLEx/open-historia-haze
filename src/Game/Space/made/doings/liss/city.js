@@ -24,8 +24,10 @@ export default {
 };
 /** Its trains, for those who sit in them (crowd/riders.js). */
 export const trains = () => { const [tram] = say.city.trams; return { tram, line: createLine(tram, []), seats: SEATS, floor: FLOOR }; };
+/** So many looks are kept as whole models for whoever is close. */
+export const NEAR = 6;
 /** Its people (crowd/), for cityWalk.js `crowd`: `file`: their pack, `residents(made)`: the game's own whole models for whoever is close, or null. */
-export const lissCrowd = ({ file, residents = null, whole = 4, kept = 6, most = 1200 }) => async ({ made, clear, hour, tell }) => {
+export const lissCrowd = ({ file, residents = null, whole = 4, kept = NEAR, most = 1200 }) => async ({ made, clear, hour, tell }) => {
   const [{ createCrowd }, { placeOfCityBy }, { default: people }] = await Promise.all([import("../../crowd/crowd.js"), import("../../crowd/ofCity.js"), import("../../crowd/peoples/liss.js")]), ways = await CITY_FOLK.capital.kept(), place = placeOfCityBy({ city: say.city, besides: made.land.besides, clear, near: CITY_FOLK.capital.near, kept: ways.default }, 24), [pack, folk] = await Promise.all([file(people.pack), residents ? residents(made, people.dressed) : null]);
   return createCrowd({ made, place, people, file: pack, most, hour, whole: folk ? whole : 0, kept, folk, trains: trains(), tell });
 };

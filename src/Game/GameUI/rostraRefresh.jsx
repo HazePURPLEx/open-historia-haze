@@ -12,6 +12,7 @@
 import React, { useState } from "react";
 
 import { inSharedGame } from "../../multiplayer/client/sharedGameBridge.js";
+import { useAiOff } from "../../runtime/aiSwitch.js";
 import { RS } from "./rostraLooks.js";
 import { generateRostraPosts, refreshRostraAfterSkip } from "../AI/gameplayLazy.js";
 
@@ -50,6 +51,8 @@ const EmptyFeedRefresh = ({ canPost = true }) => {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const shared = inSharedGame();
+  // Without the AI there is nobody to write them: the feed says so above (social.jsx).
+  const off = useAiOff();
   const refresh = async () => {
     if (busy) return;
     setBusy(true);
@@ -70,7 +73,7 @@ const EmptyFeedRefresh = ({ canPost = true }) => {
         <div style={{ color: INK_SOFT, fontSize: "0.82rem", lineHeight: 1.45, marginTop: "0.35rem" }}>
           The people who make the news post with the next time skip.
         </div>
-      ) : (
+      ) : off ? null : (
         <>
           <div style={{ color: INK_SOFT, fontSize: "0.82rem", lineHeight: 1.45, marginTop: "0.35rem" }}>
             Refresh to see what the people who make the news are posting.

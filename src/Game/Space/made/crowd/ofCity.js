@@ -4,8 +4,8 @@ import { lineOf } from "../city.js";
 import { placed } from "./place.js";
 
 const DOES = { behind: "stall", pool: "view" }, DOORS = [-6, 0, 6];
-/** A number for all that the net of ways hangs on: as long as it is the same, one that was worked out before still fits (scripts/space-age/city-life/folk.mjs works it out and keeps it, since it takes seconds). */
-export const markOfCity = ({ city, near }) => { let h = 2166136261; for (const c of JSON.stringify([city, near])) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return (h >>> 0).toString(36); };
+/** A number for all that the net of ways hangs on: as long as it is the same, one that was worked out before still fits (scripts/space-age/city-life/folk.mjs works it out and keeps it, since it takes seconds). In thousandths: the last places of a sine are not the same in every browser. */
+export const markOfCity = ({ city, near }) => { let h = 2166136261; for (const c of JSON.stringify([city, near], (_, v) => (typeof v === "number" ? Math.round(v * 1000 + 0.0137) : v))) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return (h >>> 0).toString(36); };
 /** `city`: say.city; `besides(x, z)`: land.js's; `clear(x, z, r, y)`: made.solid()'s, once all that stands near is there; `near`: { x, z, r }, only what lies in there; `kept`: { mark, points, ways, spots, trams, legs } from the last time, or null. */
 function* placing({ city, besides, clear, near = { x: 0, z: 0, r: 400 }, kept = null }) {
   const known = new Map(), ROOMS = [0.08, 0.2, 0.3, 0.45, 0.9, 1.6], within = (x, z) => Math.hypot(x - near.x, z - near.z) < near.r;

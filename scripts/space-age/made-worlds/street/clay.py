@@ -3,7 +3,7 @@
 import numpy as np
 
 # What a point is made of. street.js draws each of them.
-CLAY, GOLD, GLOW, LEAF, GLASS, PANES, STONE, SHELL, STEEL, ROCK = range(10)
+CLAY, GOLD, GLOW, LEAF, GLASS, PANES, STONE, SHELL, STEEL, ROCK, PEARL = range(11)
 TAU = np.pi * 2
 
 
@@ -18,7 +18,7 @@ def smooth(a, b, x): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2
 
 
 class Net:
-    def __init__(self, seed=1): self.parts = []; self.frames = []; self.r = np.random.default_rng(seed); self.zone = 0
+    def __init__(self, seed=1): self.parts = []; self.frames = []; self.r = np.random.default_rng(seed); self.zone = 0; self.fine = 1.   # (fine: how close together the points of bent sheets lie)
 
     # Where the next shapes stand: turned by `turn` round z, made `k` times as large, put to `at`.
     def push(self, at=(0, 0, 0), turn=0., k=1., roll=0.): self.frames.append((np.array(at, float), turn, k, roll)); return self
@@ -35,6 +35,7 @@ class Net:
 
     def sheet(self, at, nu, nv, dye, mat=CLAY, flip=False, rough=.45, glow=None, sway=None, uv=None, two=False, shut=False, lit=None):
         """A bent sheet: at(u, v) -> x, y, z (arrays). dye, glow and sway may be functions of (u, v) too. shut: its two ends in u meet. lit(i, j): in which row of points (0 to nu) each takes its light, for grooves."""
+        if self.fine != 1. and lit is None: nu, nv = (k if k < 7 else max(6, int(round(k * self.fine))) for k in (nu, nv))
         u, v = np.meshgrid(np.linspace(0, 1, nu + 1), np.linspace(0, 1, nv + 1), indexing="ij"); f = lambda a, b: np.stack(np.broadcast_arrays(*[np.asarray(c, float) for c in at(a, b)], a)[:3], -1).astype(float); p = f(u, v); e = 1e-3
         wrap = (lambda a: a) if shut else (lambda a: np.clip(a, 0, 1)); n = np.cross(f(wrap(u + e), v) - f(wrap(u - e), v), f(u, np.clip(v + e, 0, 1)) - f(u, np.clip(v - e, 0, 1))); bad = np.linalg.norm(n, axis=-1) < 1e-10
         if bad.any(): q = f(np.clip(u, .004, .996), np.clip(v, .004, .996)); a, b = np.clip(u, .004, .996), np.clip(v, .004, .996); n2 = np.cross(f(a + e, b) - f(a - e, b), f(a, b + e) - f(a, b - e)); n[bad] = n2[bad]
