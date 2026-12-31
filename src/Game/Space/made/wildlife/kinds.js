@@ -20,3 +20,8 @@ export const GLIDERS = {
   /** The sail glider: no bird, but a kin of the fish that took to the air. Two pairs of sails of clear skin, from rose to sea green, a ribbon for a tail; at dusk light runs along its hems. */
   sailer: { dyes: { back: "#2f6a80", side: "#9cc3c4", belly: "#f6efe0", line: "#f6cf7c", sail: "#eaa690", sail2: "#86cfc4", hem: "#fff3dc", glow: "#ffb884", glow2: "#58f0e0" }, far: [26, 420] },
 };
+/** One large animal of the open sea, rare: only where a place says so (`giants`). */
+export const GIANTS = {
+  /** The sea bloom: thirty metres of slate and sea green, and on its back two rows of petals, from amber over rose to turquoise. No fish, no ship: it lies there like an island in flower. */
+  bloom: { dyes: { back: "#22424c", moss: "#5f7a4a", belly: "#e9e2cf", line: "#e8d3a4", hem: "#3f9d9c", edge: "#fff1d8", petal: "#f08f7c", petal2: "#6fd0c2", heart: "#f3b45e", glow: "#4ff0e2", glow2: "#ffb463" }, far: [150, 1700] },
+};

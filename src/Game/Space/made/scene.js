@@ -32,6 +32,7 @@ import { createFar } from "./far.js";
 import { createFilm } from "./film.js";
 import { layLamps, layLights } from "./gleam.js";
 import { MANY, pieces } from "./tile.js";
+import { createPanes } from "./panes.js";
 import { createWeather } from "./weather.js";
 import { createWildlife } from "./wildlife/wildlife.js";
 
@@ -64,6 +65,7 @@ export const createMade = ({ canvas, say: given_, hour = "day", worker = beside,
 
   if (say.weather || say.plumes) { const own = createWeather(say, all, AIR); for (const mesh of own.meshes) scene.add(mesh); held.push(own); }
 
+  if (say.panes) { const own = createPanes(say, all, AIR); for (const mesh of own.meshes) scene.add(mesh); held.push(own); }
 
   // The land: a square is cut in four when he is near. What isn't there yet is shown by the larger square it is part of.
   const own_ = ownOf(say); held.push(...(own_?.held || [])); const landM = landLook(all, own_), seaM = say.sea ? (say.sea.look === "lava" ? lavaLook(all, AIR) : seaLook(all)) : null, order = [1, 2, 8].map((each) => new BufferAttribute(pieces(each), 1)), squares = new Map(), eye = camera.position; held.push(landM); if (seaM) held.push(seaM); let turn = 0, stale = true;
@@ -148,7 +150,7 @@ export const createMade = ({ canvas, say: given_, hour = "day", worker = beside,
   // What moves: as many of a shape as one likes, put anew for every picture: moving("boat", 8)(rows, how many), each row as spread.js has them. `far`: beyond this none.
   const movers = [], moving = (name) => { const nets = levels(rows[name]).filter(Boolean); movers.push(...nets); return (list, many, seen = null) => { for (const it of nets) { while (it.room < many) grow(it, it.room * 2); let k = 0; for (let n = 0; n < many; n += 1) { const o = n * ROW, d = Math.hypot(list[o] - eye.x, list[o + 1] - eye.y, list[o + 2] - eye.z); if (d < it.from || d > it.to || (seen && !seen(list, o, name))) continue; for (let q = 0; q < ROW; q += 1) it.list[k * ROW + q] = list[o + q]; it.kinds[k] = 3; k += 1; } it.many = k; } }; };
   // What flies, glides and swims in the lanes of a city: put anew for every picture, by the time alone.
-  const lanes = say.city?.lanes?.length ? createLanes(say.city.lanes, say.seed) : null, ships = say.city?.lanes?.some((one) => one.ship) ? createShips(say.city.lanes, say.seed) : null, trails = ships ? createTrails(all, ships.trails.list.length / TRAIL) : null, laneOf = {}, goes = {}; if (trails) { scene.add(trails.mesh); held.push(trails); } let drives = true;
+  const flown = say.city?.lanes || say.lanes || [] /* (a place without a city can have lanes too) */, lanes = flown.length ? createLanes(flown, say.seed) : null, ships = flown.some((one) => one.ship) ? createShips(flown, say.seed) : null, trails = ships ? createTrails(all, ships.trails.list.length / TRAIL) : null, laneOf = {}, goes = {}; if (trails) { scene.add(trails.mesh); held.push(trails); } let drives = true;
   // (Ships throw no shadow: only those are drawn that he sees, or that the water shows him.)
   const round_ = Object.fromEntries(Object.entries(SHIPS).map(([name, [half, low, top, end]]) => [name, Math.hypot(half, Math.max(-low, top), end)])), seen = (list, o, name) => { ball.radius = round_[name] * list[o + 4]; ball.center.set(list[o], list[o + 1], list[o + 2]); return seenIn.intersectsSphere(ball) || sheets.some(({ at }) => { ball.center.y = 2 * at - list[o + 1]; return seenIn.intersectsSphere(ball); }); };
   const drive = () => { if (insides && say.city?.trams?.length) insides.opens(doorsAt(say.city.trams[0], all.seconds.value)); if (lanes) for (const [name, [list, many]] of Object.entries(lanes.rows(all.seconds.value))) { if (!drives) { laneOf[name]?.(list, 0); continue; } goes[name] = [list, many]; insides?.goes(name, list, many, ROW, eye); (laneOf[name] ||= moving(name))(list, many); } if (ships) { seenIn.setFromProjectionMatrix(both.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); stops.lifts(); for (const [name, [list, many]] of Object.entries(ships.rows(all.seconds.value))) { if (drives) stops.lands(name, list, many, eye); (laneOf[name] ||= moving(name))(list, drives ? many : 0, seen); } trails.show(drives ? ships.trails : { list: ships.trails.list, many: 0 }); } };
