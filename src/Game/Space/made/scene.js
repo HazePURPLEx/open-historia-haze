@@ -30,7 +30,7 @@ import { createShots } from "./shots.js";
 import { createStops } from "./stops.js";
 import { createFar } from "./far.js";
 import { createFilm } from "./film.js";
-import { layLights } from "./gleam.js";
+import { layLamps, layLights } from "./gleam.js";
 import { MANY, pieces } from "./tile.js";
 import { createWeather } from "./weather.js";
 import { createWildlife } from "./wildlife/wildlife.js";
@@ -56,7 +56,7 @@ export const createMade = ({ canvas, say: given_, hour = "day", worker = beside,
   const above = new DirectionalLight(new Color(...rgb(say.sky.shade[0])), say.sky.shade[2] * 1.15); above.castShadow = true; above.shadow.autoUpdate = false; above.shadow.mapSize.set(1024, 1024); above.shadow.bias = -0.0012; above.shadow.radius = 3.2; from.intensity = say.sky.shade[2] * 0.52; scene.add(above, above.target);
 
   if (say.night && !say.lights) all.mfDay.value = 1;
-  if (say.lights) { const area = say.lights.over, laid_ = layLights(say.lights.all, area); all.mfPool.value = laid_; held.push(laid_); all.mfPoolAt.value.set(area[0], area[1], 1 / (area[2] - area[0]), 1 / (area[3] - area[1])); }
+  if (say.lights) { const area = say.lights.over, laid_ = layLights(say.lights.all, area), lamps_ = layLamps(say.lights.all, area); all.mfPool.value = laid_; all.mfLampAt.value = lamps_; held.push(laid_, lamps_); all.mfPoolAt.value.set(area[0], area[1], 1 / (area[2] - area[0]), 1 / (area[3] - area[1])); }
 
   // The sky. (`sky.docks`: { at: where on the Liss' world this is }: their ring of docks stands in it, planet/ring/onSky.js. `docksFrom`: where the suns are by night, [height, way], when the light here is the moon's.)
   const heavens = say.sky.heavens ? heavensOn(say.sky, asker.ask) : null; if (heavens) { const at = say.sky.heavens.sun; heavens.place(at ? sharedOf({ ...say, sky: { ...say.sky, light: { ...say.sky.light, from: at } } }, grain).toSun.value : sun); held.push(heavens); } const dome = domeOf(), docks = say.sky.docks ? docksIn() : null, hangs = heavens ? heavens.code : say.sky.hangs, skyM = skyLook(docks ? { ...all, ...docks } : all, docks ? withDocks(hangs) : hangs, heavens?.uniforms), sky = new Mesh(dome, skyM); sky.frustumCulled = false; sky.renderOrder = 5; scene.add(sky); held.push(dome, skyM); const cloudM = cloudLook(all), clouds = say.sky.clouds ? createClouds(say.sky.clouds, cloudM, say.seed) : null; held.push(cloudM); if (clouds) { scene.add(clouds.group); held.push(clouds); }
@@ -155,7 +155,7 @@ export const createMade = ({ canvas, say: given_, hour = "day", worker = beside,
   // Shops one can look into and walk into (inside/insides.js).
   const insides = say.insides ? createInsides({ say: say.insides, all, base, noted }) : null, ahead = new Vector3(); if (insides) { stops.fixed(stopsOf(say.insides.units)); scene.add(insides.group); held.push(insides); }
   // A place whose light was worked out beforehand (street/street.js).
-  const street = say.street ? createStreet({ folder: say.street, renderer, scene, all, base }) : null; if (street) { scene.add(street.group); held.push(street); }
+  const street = say.street ? createStreet({ folder: say.street, renderer, scene, all, base, ask: asker.ask }) : null; if (street) { scene.add(street.group); held.push(street); }
   let gone = false, fresh = true, shone = null, asked = false, since = 9; const side = new Vector3(0, 1, 0).cross(sun).normalize(), over = sun.clone().cross(side), middle = new Vector3();
   const shine = (x, z, now) => { const y = Math.max(0, land.height(x, z)); if (!now && shone && Math.hypot(x - shone.x, z - shone.z) < 10 && !fresh) return false; fresh = false; shone = { x, z }; const cut = (2 * SHADE) / light.shadow.mapSize.x, on = (w) => Math.round((x * w.x + y * w.y + z * w.z) / cut) * cut, s = light.shadow.camera; middle.copy(side).multiplyScalar(on(side)).addScaledVector(over, on(over)).addScaledVector(sun, x * sun.x + y * sun.y + z * sun.z); light.target.position.copy(middle); light.position.copy(middle).addScaledVector(sun, 500); light.target.updateMatrixWorld(); Object.assign(s, { left: -SHADE, right: SHADE, top: SHADE, bottom: -SHADE, near: 60, far: 900 }); s.updateProjectionMatrix(); light.shadow.normalBias = 0.07; { const cut_ = (2 * SHADE) / 1024, ax = Math.round(x / cut_) * cut_, az = Math.round(z / cut_) * cut_, t = above.shadow.camera; above.target.position.set(ax, y, az); above.position.set(ax + 0.01, y + 400, az); above.target.updateMatrixWorld(); Object.assign(t, { left: -SHADE, right: SHADE, top: SHADE, bottom: -SHADE, near: 1, far: 520 }); t.updateProjectionMatrix(); above.shadow.normalBias = 0.25; } if (now === true || !left.has("shadows")) light.shadow.needsUpdate = above.shadow.needsUpdate = true; return true; };
   const moment = () => { camera.updateMatrixWorld(); all.eye.value.copy(eye); layAll(); around(); if (!fill()) heap.begins(true); drive(); for (const it of movers) laidDown(it, it.piece); heap.ends(); if (wild) wild.step(all.seconds.value, eye, seenIn.setFromProjectionMatrix(both.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)).planes, goes); if (insides) insides.step(eye, camera.getWorldDirection(ahead).setY(0).normalize()); };

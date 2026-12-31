@@ -165,7 +165,7 @@ export default function CityWalk({ city, options, world, player, when, said, sta
     </div>}
     {one?.kind === "arms" && <Panel title={one.name} keeper={keeper} line={keeper.says[line % keeper.says.length]} onClose={shut}><Arms one={one} {...shared} onShow={show} onHold={city.law ? hold : null} /></Panel>}
     {one?.kind === "food" && <Panel title={one.name} keeper={keeper} line={keeper.says[line % keeper.says.length]} onClose={shut}><Menu one={one} {...shared} /></Panel>}
-    {one?.kind === "grocer" && <Panel title={one.name} keeper={keeper} line={keeper.says[line % keeper.says.length]} onClose={shut}><Menu one={one} {...shared} /></Panel>}
+    {one?.kind === "grocer" && <Panel title={one.name} keeper={keeper} line={keeper?.says[line % keeper.says.length]} onClose={shut}><Menu one={one} {...shared} /></Panel>}
     {one?.kind === "clothes" && <Panel title={one.name} keeper={keeper} line={keeper.says[line % keeper.says.length]} onClose={shut}><Clothes one={one} lies={walk.lies(one.id)} {...shared} /></Panel>}
     {one?.kind === "club" && <Panel title={one.name} keeper={keeper} line={keeper.says[line % keeper.says.length]} onClose={shut}><Menu one={one} {...shared} crew /><label className="oh-city-loud"><span>How loud the music is</span><input type="range" min="0" max="1" step="0.05" value={loud} onChange={(e) => setLoud(Number(e.target.value))} /></label></Panel>}
     {one?.kind === "home" && <Panel title={one.name} onClose={shut}><Home one={one} {...shared} /></Panel>}

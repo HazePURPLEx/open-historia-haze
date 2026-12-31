@@ -13,6 +13,10 @@ keep = sys.argv; sys.argv = [keep[0], "none", *keep[1:]]; import bake; sys.argv 
 FAR = 60.   # so far apart they stand while their light is worked out
 
 
+# (The small leaf as it is in what one stands right before: round, with a soft bend. The shops keep the plain one, they have so many.)
+S.IVY = leaf(2, 2, wide=.40, fold=.10, droop=.24, shape=lambda v: np.sin(np.pi * np.clip(v, 0, 1) ** .70 * .985) ** .72)
+
+
 def shop(sort, plants=.45, seed=3):
     def f(n):
         S.shop(n, (0, 0), 0., sort, 1., seed, plants=plants, over=1.5, high=3.15, wide=1.95, back=1.7, alone=True); [S.LAMPS.append((np.array([*n.frames[0][0][:2], 0]) + at, w, r)) for at, w, r in (((0, -.9, 2.45), 38., .9), ((0, .5, 2.2), 17., .6))]
@@ -22,7 +26,7 @@ def shop(sort, plants=.45, seed=3):
 def strip(seed):
     """Four metres of a planted bed, six metres wide, that runs on at both ends: marble edges with a golden line, turquoise light at their foot, warm light on what grows."""
     def f(n):
-        rows = np.array([(3.02, .0), (3.02, .07), (3.0, .10), (3.0, .36), (3.03, .40), (3.03, .46), (3.0, .49), (2.68, .49), (2.65, .46), (2.65, .30)])
+        n.zone = 0; rows = np.array([(3.02, .0), (3.02, .07), (3.0, .10), (3.0, .36), (3.03, .40), (3.03, .46), (3.0, .49), (2.68, .49), (2.65, .46), (2.65, .30)])
         for s in (-1, 1):
             k = np.linspace(0, 9, 28); x, z = np.interp(k, range(10), rows[:, 0]), np.interp(k, range(10), rows[:, 1]); at = lambda v, w: np.interp(v * 27, range(28), w); n.sheet(lambda u, v: (s * at(v, x), (u - .5) * 4 * s, at(v, z)), 26, 27, S.MARBLE, CLAY, False, .22, glow=lambda u, v: tuple(c * .80 * np.exp(-((np.abs(np.abs(u - .5) * 4 - 1)) / .34) ** 2) * np.exp(-np.maximum(0, at(v, z) - .08) / .17) * (v < .45) for c in S.SOFT))
             n.tube([[s * 3.01, y, .115] for y in (-2, 0, 2)], .020, 6, S.GOLDEN); n.tube([[s * 3.02, y, .415] for y in (-2, 0, 2)], .014, 6, S.GOLDEN); n.sheet(lambda u, v: (s * 3.035, (u - .5) * 4 * s, mix(.012, .05, v)), 8, 1, S.TEAL, GLOW, False, glow=S.TEAL * 2.8)
@@ -45,11 +49,38 @@ def end(n):
     for s in (-1, 1): n.sheet(lambda u, v: (s * 3.03 + 0 * u, (u - .5) * 2 * np.interp(v * 26, range(27), q[0]) * -s, np.interp(v * 26, range(27), q[1])), 4, 26, S.MARBLE, CLAY, True, .22)
 
 
+def isle(n):
+    """A round bed for the middle of a street, with a lamp in it: 2.7 across."""
+    n.zone = 0; r = n.r; top = S.bed(n, (0, 0), 2.62, 2.62, high=.44, lit=False); FLUTES = 10; n.lathe([(.0, 1.35), (.07, 1.35), (.09, 1.33), (.36, 1.33), (.39, 1.355), (.46, 1.355), (.485, 1.33), (.485, 1.14), (.45, 1.12)], 100, S.MARBLE, CLAY, rough=.22, evened=30, glow=lambda u, v: tuple(c * .80 * (.5 + .5 * np.cos(u * FLUTES * TAU)) ** 3 * np.exp(-np.maximum(0, v - .12) / .22) * (v < .42) * (v > .06) for c in S.SOFT)); n.lathe([(.012, 1.372), (.05, 1.372)], 72, S.TEAL, GLOW, glow=S.TEAL * 1.6); n.tube([[np.cos(a) * 1.355, np.sin(a) * 1.355, .10] for a in np.linspace(0, TAU, 40)], .018, 6, S.GOLDEN); n.tube([[np.cos(a) * 1.352, np.sin(a) * 1.352, .405] for a in np.linspace(0, TAU, 40)], .013, 6, S.GOLDEN); S.lamp(n, (0, 0), high=4.3)
+    S.mound(n, (0, 0, top - .1), 1.0, .50, 260, .17, .02)
+    for i in range(6): a = i * TAU / 6 + .3; S.mound(n, (np.cos(a) * .80, np.sin(a) * .80, top - .06), .42, r.uniform(.26, .40), 110, .14, bloom=[.03, .45, .03][i % 3])
+    for i in range(5): a = i * TAU / 5; S.broad(n, (np.cos(a) * .55, np.sin(a) * .55, top), r.uniform(.70, .95), 11)
+    a = np.arange(9) * TAU / 9 + r.uniform(-.2, .2, 9); S.vines(n, np.stack([np.cos(a) * 1.22, np.sin(a) * 1.22, np.full(9, .46)], -1), .26, thick=.8, bloom=.12, size=.10)
+    a = r.uniform(0, TAU, 7); p = np.stack([np.cos(a) * .95, np.sin(a) * .95, r.uniform(.72, .95, 7)], -1); S.flowers(n, p, np.stack([np.cos(a), np.sin(a), np.full(7, .8)], -1), .12, np.array([S.ROSY, lin("#f2559a"), lin("#fff0e6")])[r.integers(0, 3, 7)], heart=lin("#ffd36b"))
+
+
+def cafe(n):
+    """A small table for three under a roof like an open shell, which its lamp lights from below."""
+    CLOTH = lin("#e6d9c0"); n.lathe([(0, .30), (.02, .30), (.05, .26), (.07, .06), (.10, .045), (.66, .04), (.70, .16), (.715, .44), (.73, .46), (.745, .46), (.752, .44), (.752, 0)], 32, S.IVORY, CLAY, rough=.25, evened=40); n.tube([[np.cos(a) * .462, np.sin(a) * .462, .732] for a in np.linspace(0, TAU, 40)], .010, 6, S.GOLDEN); n.tube([[0, 0, .75], [0, 0, 3.0]], .022, 10, S.GOLDEN); n.lathe([(0, .10), (.02, .10), (.035, .03)], 18, S.GOLDEN, GOLD, (0, 0, .752), .24)
+    ribs = 12; wave = lambda u: np.abs(np.sin(u * ribs * np.pi)); bow = lambda u, v, o: (np.cos(u * TAU) * 1.55 * v * (1 + .05 * wave(u) * v), np.sin(u * TAU) * 1.55 * v * (1 + .05 * wave(u) * v), 2.98 - .46 * v ** 2.1 + .075 * wave(u) * v + o)
+    n.sheet(lambda u, v: bow(u, v, .012), 96, 12, S.IVORY, CLAY, True, .4, shut=True); n.sheet(lambda u, v: bow(u, v, -.012), 96, 12, S.IVORY, CLAY, False, .5, shut=True, glow=lambda u, v: S.ember(np.exp(-v * 1.5) * (.75 + .25 * wave(u)), .85 * np.exp(-v * 1.1)))
+    n.tube([bow(np.array(a), np.array(1.), 0.) for a in np.linspace(0, 1, 97)], .014, 6, S.GOLDEN); n.lathe([(0, .05), (.05, .035), (.13, .012), (.16, 0)], 12, S.GOLDEN, GOLD, (0, 0, 2.98), .24)
+    n.ball((0, 0, 2.42), .115, S.SOFT, GLOW, 10, glow=np.array([1., .74, .42]) * 2.2); S.LAMPS.append((n.frames[0][0] + [0, 0, 2.42], 17., .12)); n.ball((.20, .10, .84), .055, S.SOFT, GLOW, 7, glow=np.array([1., .74, .42]) * 2.0); n.lathe([(0, .05), (.012, .05), (.02, .015), (.04, .015)], 12, S.GOLDEN, GOLD, (.20, .10, .752), .24); S.LAMPS.append((n.frames[0][0] + [.20, .10, .93], 1.6, .06))
+    for x, y, dye in ((-.22, .16, S.WHITE), (.02, -.29, lin("#3fa3a2")), (.30, -.12, S.WHITE)): n.lathe([(0, .055), (.006, .062), (.010, .02), (.02, .022), (.055, .040), (.085, .042), (.083, .036), (.03, .02)], 14, dye, CLAY, (x, y, .752), .2)
+    n.lathe([(0, .05), (.02, .055), (.055, .12), (.062, .118), (.03, .06), (.025, 0)], 16, S.GOLDEN, GOLD, (-.10, -.06, .752), .24)
+    for i in range(6): n.ball((-.10 + .05 * np.cos(i * 1.05), -.06 + .05 * np.sin(i * 1.05), .815 + .02 * (i % 2)), .030, lin(("#e8694a", "#f0a23c", "#c8415f")[i % 3]), CLAY, 6, .3)
+    for j in range(3):
+        a = j * TAU / 3 + .4; n.push((np.cos(a) * .84, np.sin(a) * .84, 0), a + np.pi / 2); n.lathe([(0, .19), (.015, .19), (.03, .03), (.38, .026), (.41, .12)], 18, S.GOLDEN, GOLD, rough=.24, evened=14); n.lathe([(.40, .0), (.405, .20), (.42, .235), (.45, .24), (.468, .22), (.475, 0)], 24, CLOTH, CLAY, rough=.7, evened=14)
+        # (The back: a small shell behind whoever sits there.)
+        back = lambda u, v, o: ((.235 + .05 * v + o) * np.sin((u - .5) * 2.7), -(.235 + .05 * v + o) * np.cos((u - .5) * 2.7), .44 + v * (.42 * np.cos((u - .5) * 2.5) ** .6 + .02))
+        n.sheet(lambda u, v: back(u, v, .011), 24, 8, S.IVORY, CLAY, False, .35); n.sheet(lambda u, v: back(u, v, -.011), 24, 8, CLOTH, CLAY, True, .7); n.tube([back(np.array(u), np.array(1.), 0.) for u in np.linspace(0, 1, 25)], .013, 6, S.GOLDEN); n.pop()
+
+
 # What there is: name: (how it is made, whether it lies in the water). A shop's opening looks back along y, in the game along z, towards whoever comes.
 PIECES = dict(
     shelljewels=(shop("jewels"), False), shellfood=(shop("food"), False), shellvases=(shop("vases", seed=5), False),
     strip0=(strip(0), False), strip1=(strip(1), False), strip2=(strip(2), False), stripend=(end, False),
-    planter=(lambda n: S.planted(n, (0, 0), 2.4, 1.35, rich=.8), False), boat=(lambda n: S.boat(n, (0, 0, .10), 0.), True),
+    isle=(isle, False), cafe=(cafe, False), planter=(lambda n: S.planted(n, (0, 0), 2.4, 1.35, rich=.8), False), boat=(lambda n: S.boat(n, (0, 0, .10), 0.), True),
 )
 
 
