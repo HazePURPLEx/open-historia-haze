@@ -7,7 +7,7 @@ export const along = (x0, z0, x1, z1, r = R, every = EVERY) => { const l = Math.
 const ROOM = [...along(-4.88, 2, -4.88, 10.2), ...along(4.88, 2, 4.88, 10.2), ...along(-4.4, 10.42, 4.4, 10.42), ...along(-4.7, 1.82, 1.5, 1.82), ...along(4.02, 1.82, 4.7, 1.82)];
 const INSIDE = {
   food: [...along(-2.7, 7.1, 1.9, 7.1, 0.36), ...along(-2.6, 7.35, 1.8, 7.35, 0.3), ...along(-4, 9.98, 4, 9.98), ...along(-4, 2.30, 1.3, 2.30), [-2.35, 4.15, 0.62], [0.35, 4.35, 0.62], [4.2, 2.75, 0.3], [3.95, 5.6, 0.2]],
-  clothes: [...along(-1.2, 7.42, 1.4, 7.42, 0.37), ...along(-4, 2.55, 1.2, 2.55, 0.42), ...along(-1.7, 9.95, 2.1, 9.95), [-2, 5, 1.04], [1.35, 4.75, 0.68], ...along(-2.2, 8.45, -2.2, 10, 0.12, 0.2), ...along(2.6, 8.45, 2.6, 10, 0.12, 0.2), [3.35, 7.35, 0.42], [3.45, 5.55, 0.36], [-3.75, 7.05, 0.34]],
+  clothes: [...along(-1.2, 7.42, 1.4, 7.42, 0.37), ...along(-4, 2.55, 1.2, 2.55, 0.42), ...along(-1.7, 9.95, 2.1, 9.95), [-2, 5, 1.04], [1.35, 4.75, 0.68], ...along(-2.2, 8.45, -2.2, 10, 0.12, 0.2), ...along(2.6, 8.45, 2.6, 10, 0.12, 0.2), ...along(-4.4, 8.35, -2.9, 8.35, 0.24), ...along(2.9, 8.35, 4.4, 8.35, 0.24), [3.35, 7.35, 0.42], [3.45, 5.55, 0.36], [-3.75, 7.05, 0.34]],
 };
 /** Each shop's own list, [x, z, how wide], as inside/insides.js places it: there a shop lies mirrored, its x runs the other way. All stands on the floor and is higher than he steps. */
 export const SHOP_SOLIDS = Object.fromEntries(Object.entries(INSIDE).map(([name, own]) => [name, [...ROOM, ...own].map(([x, z, r]) => [-x, z, r])]));
