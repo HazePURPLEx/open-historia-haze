@@ -150,9 +150,9 @@ export const shapesOf = (dyes) => {
 export const KITS = Object.freeze({
   liss: () => ({ ...lissShapes(), ...canalShapes(), ...streetShapes(), ...spireShapes(), ...homeShapes(), ...laidShapes(), ...boatShapes() }),
   isles: () => { const { pad, bench, fountain } = lissShapes(); return { pad, ...(bench ? { bench } : {}), ...(fountain ? { fountain } : {}), ...isleShapes(), ...guardShapes(), ...boatShapes() }; },
-  auralis: () => ({ ...KITS.isles(), ...treeShapes(), ...woodShapes() }),
   ismere: () => ({ ...KITS.liss(), ...ismereShapes() }),
   seyara: () => { const all = { ...KITS.isles(), ...seyaraShapes() }; return { ...all, ...lit(all), ...lightShapes() }; },
+  auralis: () => ({ ...KITS.isles(), ...treeShapes(), ...woodShapes() }),
   salt: () => ({ ...KITS.isles(), ...treeShapes(), ...saltShapes() }),
   cargo: () => ({ ...KITS.isles(), ...treeShapes(), ...cargoShapes() }),
   hollow: () => { const { pad } = lissShapes(), { yacht, twinlamp, bench } = isleShapes(); return { pad, yacht, twinlamp, ...(bench ? { bench } : {}), ...jungleShapes(), ...hollowShapes(), ...woodShapes(), ...boatShapes() }; },
