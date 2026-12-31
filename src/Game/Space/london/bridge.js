@@ -2,6 +2,7 @@
 // Who stands there, what they hold, the show over the river, and the ring. bridge.py shapes the place: x to the south along the bridge, -z ahead, down the river.
 import { BoxGeometry, BufferAttribute, BufferGeometry, CylinderGeometry, Group, LatheGeometry, Mesh, Quaternion, SphereGeometry, TorusGeometry, Vector2, Vector3 } from "three";
 import { goes, hand } from "../arms/gait.js";
+import { ARM, CL, CS, CT, FING, FY, FZ, HY, LEAN, LEG, LIFT, NK, NN, NT, TILT } from "../../../SceneMaker/js/move/rig.js";
 import { MADE } from "./look.js";
 import { createPlace, solidOf } from "./place.js";
 import { createFireworks, createSky } from "./sky.js";
@@ -20,25 +21,34 @@ const umbrella = (solid, { colour = "#0d0e11", wide = .54, up = .64 }) => {
 };
 const phone = (solid) => { const all = new Group(); all.add(new Mesh(solidOf(new BoxGeometry(.074, .150, .008), { dye: [.01, .01, .012], rough: .2 }), solid), new Mesh(solidOf(new BoxGeometry(.066, .136, .001).translate(0, 0, .0046), { mat: MADE.GLOW, glow: [.55, .50, .60] }), solid)); return all; };
 
-// How they stand. (hand: out, up, forward, in lengths of the arm from the shoulder.)
-const base = (x, view, s, o = {}) => goes(x, { speed: 0, step: 0, seconds: 0, luck: view.row.luck ?? .3, gasps: 0, ...o }, view), LEFT = 0;
-export const POSES = {
-  watch: (x, v, s) => { base(x, v, s); },
-  cheer: (x, v, s) => { base(x, v, s); hand(x, 0, [.26, .86, .10], { elbow: 50, bend: -4, palm: 50, shape: "open" }); hand(x, 1, [.20, .92, .16], { elbow: 40, bend: -8, palm: 60, shape: "fist" }); },
-  one: (x, v, s) => { base(x, v, s); hand(x, v.row.side ?? 1, [.14, .93, .18], { elbow: 30, bend: 0, palm: 40, shape: "fist" }); },
-  holds: (x, v, s) => { base(x, v, s); hand(x, v.row.side ?? 1, [-.10, -.22, .34], { elbow: 14, bend: 10, palm: 10, shape: "fist" }); },
-  films: (x, v, s) => { base(x, v, s); hand(x, 1, [-.10, .22, .74], { elbow: 24, bend: -12, palm: 20, shape: "hold" }); hand(x, 0, [-.16, .16, .72], { elbow: 24, bend: -12, palm: 20, shape: "hold" }); },
-  leans: (x, v, s) => { base(x, v, s); hand(x, 0, [.06, -.42, .58], { elbow: 30, bend: -30, palm: 0, shape: "wrap" }); hand(x, 1, [.06, -.42, .58], { elbow: 30, bend: -30, palm: 0, shape: "wrap" }); },
-  points: (x, v, s) => { base(x, v, s); hand(x, v.row.side ?? 1, [.16, .30, .90], { elbow: 10, bend: 0, palm: 0, shape: "point" }); },
-  arm: (x, v, s) => { base(x, v, s); hand(x, v.row.side ?? 1, [.62, .02, .22], { elbow: 40, bend: 10, palm: 0, shape: "relaxed" }); },
-  covers: (x, v, s) => { base(x, v, s); hand(x, 0, [-.10, .10, .40], { elbow: 40, bend: 10, palm: 30, shape: "flat" }); hand(x, 1, [-.10, .10, .40], { elbow: 40, bend: 10, palm: 30, shape: "flat" }); },
-  bottle: (x, v, s) => { base(x, v, s); hand(x, 1, [-.10, .06, .62], { elbow: 30, bend: 0, palm: 20, shape: "fist" }); hand(x, 0, [-.18, -.10, .56], { elbow: 30, bend: 0, palm: 20, shape: "fist" }); },
-  round: (x, v, s) => { base(x, v, s); hand(x, 0, [-.30, -.18, .50], { elbow: 40, bend: 20, palm: 10, shape: "flat" }); hand(x, 1, [-.36, -.30, .48], { elbow: 40, bend: 20, palm: 10, shape: "flat" }); },
-  neck: (x, v, s) => { base(x, v, s); hand(x, 0, [-.34, .22, .56], { elbow: 50, bend: 20, palm: 10, shape: "flat" }); hand(x, 1, [-.26, .16, .58], { elbow: 50, bend: 20, palm: 10, shape: "flat" }); },
-  sparkler: (x, v, s) => { base(x, v, s); hand(x, v.row.side ?? 1, [.12, .16, .74], { elbow: 20, bend: 0, palm: 20, shape: "fist" }); },
-  // His own hand, in front of him: he looks at the ring.
-  mine: (x, v, s) => { base(x, v, s); hand(x, LEFT, v.row.reach ?? [-.20, .16, .80], { elbow: v.row.elbow ?? 24, bend: v.row.bend ?? -10, palm: v.row.palm ?? 90, shape: "relaxed" }); },
+// How they stand. (hand: out, up, forward, in lengths of the arm from the shoulder. `head`: [turned, up, tipped], `lean`, `twist`: degrees.)
+const LEFT = 0, D = Math.PI / 180, fingers = (x, k, all) => all.forEach((v, n) => { x[ARM[k] + FING + n] = v; });
+const base = (x, view, o = {}) => { const { row } = view; goes(x, { speed: 0, step: 0, seconds: (row.luck ?? .3) * 40, luck: row.luck ?? .3, gasps: 0, ...o }, view); if (row.head) { x[NT] = row.head[0] * D; x[NN] = -row.head[1] * D; x[NK] = (row.head[2] || 0) * D; } if (row.lean) x[LEAN] += row.lean * D; if (row.twist) x[CT] += row.twist * D; if (row.tilt) { x[TILT] += row.tilt * D; x[CS] -= row.tilt * .8 * D; } };
+const jumps = (x, up, one = .5) => { x[HY] += up; LEG.forEach((l, k) => { x[l + FY] += up * (k ? one : 1); x[l + FZ] -= k ? .22 : .10; x[l + LIFT] = (k ? 58 : 30) * D; }); };
+const ARMS = {
+  hangs: null,
+  high: (x, k) => hand(x, k, [.22, .88, .14], { elbow: 40, bend: -8, palm: 50, shape: "open" }),
+  fist: (x, k) => hand(x, k, [.16, .93, .12], { elbow: 30, bend: 0, palm: 60, shape: "fist" }),
+  wide: (x, k) => hand(x, k, [.62, .62, .12], { elbow: 40, bend: -14, palm: 40, shape: "open" }),
+  sky: (x, k) => hand(x, k, [.10, .66, .66], { elbow: 14, bend: 0, palm: 0, shape: "point" }),
+  phone: (x, k) => hand(x, k, [-.04, .60, .62], { elbow: 24, bend: -10, palm: 10, shape: "hold" }),
+  over: (x, k) => hand(x, k, [.80, .14, -.02], { elbow: 30, bend: 26, palm: 0, shape: "relaxed" }),
+  behind: (x, k) => hand(x, k, [.62, -.36, -.30], { elbow: 20, bend: 10, palm: 0, shape: "relaxed" }),
+  cup: (x, k) => hand(x, k, [.04, .10, .62], { elbow: 24, bend: 0, palm: 10, shape: "hold" }),
+  toast: (x, k) => hand(x, k, [.14, .82, .34], { elbow: 24, bend: 0, palm: 10, shape: "hold" }),
+  shaft: (x, k) => hand(x, k, [-.10, -.22, .34], { elbow: 14, bend: 10, palm: 10, shape: "fist" }),
+  spark: (x, k) => hand(x, k, [.20, .70, .46], { elbow: 24, bend: 0, palm: 20, shape: "fist" }),
+  waist: (x, k) => hand(x, k, [k ? -.34 : -.28, k ? -.32 : -.20, .50], { elbow: 40, bend: 24, palm: 10, shape: "flat" }),
+  neck: (x, k) => hand(x, k, [-.30, k ? .14 : .22, .54], { elbow: 54, bend: 24, palm: 10, shape: "flat" }),
+  mouth: (x, k) => hand(x, k, [-.22, .30, .28], { elbow: 40, bend: 6, palm: 40, shape: "flat" }),
+  bottle: (x, k) => hand(x, k, k ? [-.10, .10, .62] : [-.18, -.06, .56], { elbow: 30, bend: 0, palm: 20, shape: "fist" }),
+  pocket: (x, k) => hand(x, k, [.14, -.66, .16], { elbow: 30, bend: 6, palm: 0, shape: "curled" }),
+  chest: (x, k) => hand(x, k, [-.20, -.18, .40], { elbow: 30, bend: 6, palm: 0, shape: "relaxed" }),
+  // His own hand before him, its back to his eyes: he looks at the ring.
+  mine: (x, k, row) => { hand(x, k, row.reach ?? [-.17, .30, .76], { elbow: row.elbow ?? 24, bend: row.bend ?? -6, palm: row.palm ?? 74, shape: "relaxed" }); fingers(x, k, row.shape ?? [13, 19, .16, 4.5, -26]); },
 };
+/** `arms`: [left, right] of the words above. */
+const posed = (x, view) => { const { row } = view; base(x, view); (row.arms || []).forEach((word, k) => ARMS[word]?.(x, k, row)); if (row.jump) jumps(x, row.jump); if (row.bends) { x[CL] += row.bends * D; x[LEAN] += row.bends * .5 * D; } };
 
 /** `rows`: who stands there; `me`: { x, z, turn }, his own body; `show`: the seconds of the fireworks that have gone by. */
 export const createBridge = async ({ renderer, base: from, people: assets, rows, bursts, me = null, many = 26000 }) => {
@@ -46,26 +56,34 @@ export const createBridge = async ({ renderer, base: from, people: assets, rows,
   let seed = 21; const go = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; }, spots = []; for (let n = 0; n < 700; n += 1) { const a = go() * 6.283, r = 8.5 * Math.sqrt(go()), x = (me?.x ?? 0) + Math.cos(a) * r, z = (me?.z ?? -11) + Math.sin(a) * r; if (z > -15.75 && z < -10.05) spots.push([x, say.plane + .002, z]); else if (z < -15.8 && z > -16.2) spots.push([x, .885, z]); } const splashes = createSplashes(all, spots); scene.add(splashes.mesh); unseen.river.push(splashes.mesh); unseen.round.push(splashes.mesh);
   // (What hangs under the rail, and what stands on the stone.)
   const hang = []; for (let x = -9; x < 9; x += .018 + .07 * go() ** 2) { hang.push([(me?.x ?? 0) + x, 1.17 - .052 - .003, -16 + (go() - .5) * .012, .0022 + .0030 * go()]); if (go() < .3) hang.push([(me?.x ?? 0) + x, .795, -15.779, .002 + .0022 * go()]); } const beads = createBeads(all, hang); scene.add(beads); unseen.ground.push(beads); unseen.river.push(beads); unseen.round.push(beads);
-  const folk = createFolk({ scene, base: assets, all, ground: say.plane }), held = new Group(); scene.add(held); await folk.fill([...rows.map((row) => ({ ...row, pose: POSES[row.does] })), ...(me ? [{ ...me, pose: POSES.mine }] : [])]);
+  const folk = createFolk({ scene, base: assets, all, ground: say.plane }), held = new Group(); scene.add(held); await folk.fill([...rows.map((row) => ({ ...row, pose: posed })), ...(me ? [{ ...me, arms: ["mine", null], ownHand: true, pose: posed }] : [])]);
   const up = new Vector3(0, 1, 0), hold = (thing, at, lean = [0, 1, 0]) => { thing.position.set(...at); thing.quaternion.setFromUnitVectors(up, new Vector3(...lean).normalize()); held.add(thing); };
-  for (const view of folk.people) { const { row } = view, side = (row.side ?? 1) ? "R" : "L"; if (row.umbrella) { const a = folk.where(view, `finger3-1.${side}`); const t = row.turn, [aside, back] = row.umbrella.lean ?? [0, .3]; /* (It leans back over whoever holds it.) */ hold(umbrella(solid, row.umbrella), a, [Math.cos(t) * aside - Math.sin(t) * back, 1, -Math.sin(t) * aside - Math.cos(t) * back]); }
-    if (row.does === "films") { const a = new Vector3(...folk.where(view, "finger3-2.R")), b = new Vector3(...folk.where(view, "finger3-2.L")), t = phone(solid); t.position.copy(a).add(b).multiplyScalar(.5); t.position.y += .035; t.rotation.set(-.12, row.turn + Math.PI, 0, "YXZ"); held.add(t); } }
+  const middle = (view, k, name = "finger3-1") => new Vector3(...folk.where(view, `${name}.${k ? "R" : "L"}`));
+  const flute = new LatheGeometry([[0, 0], [.030, 0], [.031, .002], [.006, .008], [.0042, .02], [.0042, .075], [.012, .092], [.021, .125], [.0235, .16], [.0215, .205], [.0205, .205], [.0222, .16], [.019, .125], [.0, .094]].map(([r, y]) => new Vector2(r, y)), 32), wine = new CylinderGeometry(.0216, .016, .055, 28).translate(0, .147, 0);
+  for (const view of folk.people) for (let k = 0; k < 2; k += 1) {
+    const { row } = view, word = row.arms?.[k], t = row.turn || 0; if (word === "shaft" && row.umbrella) { const [aside, back] = row.umbrella.lean ?? [0, .3]; /* (It leans back over whoever holds it.) */ hold(umbrella(solid, row.umbrella), middle(view, k).toArray(), [Math.cos(t) * aside - Math.sin(t) * back, 1, -Math.sin(t) * aside - Math.cos(t) * back]); }
+    if (word === "phone") { const a = middle(view, k, "finger3-2"), one = phone(solid); one.position.copy(a).add(new Vector3(Math.sin(t) * -.012, .055, Math.cos(t) * -.012)); one.rotation.set(-.30, t + Math.PI, 0, "YXZ"); held.add(one); }
+    if (word === "cup" || word === "toast") { const one = new Group(), a = middle(view, k); one.add(new Mesh(solidOf(flute, { dye: [.10, .11, .12], mat: MADE.GLASS, rough: .05 }), solid), new Mesh(solidOf(wine, { dye: [.60, .40, .12], mat: MADE.GLASS, rough: .06 }), solid)); one.position.copy(a).add(new Vector3(Math.sin(t) * .02, -.075, Math.cos(t) * .02)); one.rotation.set((go() - .5) * .3, 0, (go() - .5) * .3); held.add(one); }
+  }
   // A bottle that has just been opened, and what comes out of it; a sparkler. Both hang in the air when time stops.
   const fine = []; for (const view of folk.people) {
-    const { row } = view; if (row.does === "bottle") {
+    const { row } = view; if (row.arms?.[1] === "bottle") {
       const a = new Vector3(...folk.where(view, "finger3-1.R")), b = new Vector3(...folk.where(view, "finger3-1.L")), t = view.group.rotation.y, way = new Vector3(Math.sin(t) * .62, .78, Math.cos(t) * .62).normalize(), one = new Group(), P = [[0, 0], [.040, 0], [.044, .006], [.044, .165], [.041, .19], [.030, .222], [.018, .245], [.0148, .262], [.0148, .30], [.0168, .302], [.0168, .312], [.0140, .315], [.0095, .315]].map(([r, y]) => new Vector2(r, y)); one.add(new Mesh(solidOf(new LatheGeometry(P, 40), { dye: [.010, .030, .012], mat: MADE.GLASS, rough: .08 }), solid), new Mesh(solidOf(new CylinderGeometry(.0156, .0187, .062, 32, 1, true).translate(0, .272, 0), { dye: [.75, .56, .22], mat: MADE.METAL, rough: .32 }), solid), new Mesh(solidOf(new CylinderGeometry(.0447, .0447, .085, 40, 1, true).translate(0, .10, 0), { dye: [.62, .58, .48], mat: MADE.PAINT, rough: .55 }), solid)); one.quaternion.setFromUnitVectors(up, way); one.position.copy(a).lerp(b, .5).addScaledVector(way, -.10); held.add(one);
       const mouth = one.position.clone().addScaledVector(way, .315); for (let n = 0; n < 1500; n += 1) { const late = go() ** 1.3 * .42, speed = 4.2 * (.72 + .28 * go()), off = new Vector3(go() - .5, go() - .5, go() - .5).multiplyScalar(1.1 * (.3 + late * 2)), p = mouth.clone().addScaledVector(way, speed * late).addScaledVector(off, late); p.y -= 4.9 * late * late; fine.push([p.x, p.y, p.z, (.0011 + .0042 * go() ** 3) * (late < .06 ? 1.7 : 1)]); }
       const cork = new Mesh(solidOf(new CylinderGeometry(.012, .0095, .034, 16), { dye: [.52, .36, .20], rough: .8 }), solid); cork.position.copy(mouth).addScaledVector(way, 1.75).add(new Vector3(.05, -.16, .02)); cork.rotation.set(1.1, .3, .7); held.add(cork);
     }
-    if (row.does === "sparkler") {
-      const a = new Vector3(...folk.where(view, `finger2-2.${(row.side ?? 1) ? "R" : "L"}`)), way = new Vector3(-.12, .95, .2).normalize(), rod = new Mesh(solidOf(new CylinderGeometry(.0012, .0012, .24, 6).translate(0, .10, 0), { dye: [.3, .3, .3], mat: MADE.METAL, rough: .5 }), solid); hold(rod, a.toArray(), way.toArray()); const tip = a.clone().addScaledVector(way, .20), hot = new Mesh(solidOf(new SphereGeometry(.0055, 10, 8), { mat: MADE.GLOW, glow: [160, 120, 70] }), solid); hot.position.copy(tip); held.add(hot);
+    const k = row.arms?.indexOf("spark") ?? -1; if (k >= 0) {
+      const a = middle(view, k, "finger2-2"), way = new Vector3(-.12, .95, .2).normalize(), rod = new Mesh(solidOf(new CylinderGeometry(.0012, .0012, .24, 6).translate(0, .10, 0), { dye: [.3, .3, .3], mat: MADE.METAL, rough: .5 }), solid); hold(rod, a.toArray(), way.toArray()); const tip = a.clone().addScaledVector(way, .20), hot = new Mesh(solidOf(new SphereGeometry(.0055, 10, 8), { mat: MADE.GLOW, glow: [160, 120, 70] }), solid); hot.position.copy(tip); held.add(hot);
       const sparks = createFireworks(all, [0, .09, .17, .22].map((born) => ({ at: tip.toArray(), hue: "#ffb457", tip: "#fff4d8", born: 1.84 + born, many: 80, fast: 2.6 - born * 3, life: .42, tail: .045, wide: .0017, kind: "small", drop: .5 }))); sparks.sparks.material.uniforms.bright.value = 4; sparks.uniforms.show = show.uniforms.show; sparks.uniforms.high = show.uniforms.high; sparks.sparks.material.uniforms.show = show.uniforms.show; sparks.sparks.material.uniforms.high = show.uniforms.high; scene.add(sparks.sparks); place.small.push({ at: tip.toArray(), power: .55, hue: [1, .74, .42] });
     }
   }
   if (fine.length) { const spray = createBeads(all, fine, 16); scene.add(spray); unseen.ground.push(spray); unseen.river.push(spray); unseen.round.push(spray); }
   let ring = null; if (me) {
     const own = folk.people.at(-1); own.person.takeOff({ bones: new Set(["head"]), head: null, body: null }); await own.person.settled; for (let n = 0; n < 3; n += 1) folk.step(1 / 30, 0); unseen.round.push(own.group);
-    const f = folk.finger(own, "finger4-1.L"); const R = f.r * 1.04; ring = new Group(); ring.add(new Mesh(solidOf(new TorusGeometry(R + .0010, .0017, 18, 72).scale(1, 1, 1.9), { dye: [.62, .63, .66], mat: MADE.METAL, rough: .16, wet: .2 }), solid), new Mesh(solidOf(new TorusGeometry(R + .0026, .0005, 10, 72), { mat: MADE.GLOW, glow: [1.2, 9, 22] }), solid)); ring.quaternion.setFromUnitVectors(new Vector3(0, 0, 1), f.way); ring.position.copy(f.at); held.add(ring); unseen.round.push(ring);
+    const f = folk.finger(own, "finger4-1.L"); const R = f.r * 1.04; ring = new Group(); ring.add(new Mesh(solidOf(new TorusGeometry(R + .0010, .0017, 18, 72).scale(1, 1, 1.9), { dye: [.62, .63, .66], mat: MADE.METAL, rough: .16, wet: .2 }), solid), new Mesh(solidOf(new TorusGeometry(R + .0026, .0005, 10, 72), { mat: MADE.GLOW, glow: [1.2, 9, 22] }), solid)); ring.quaternion.setFromUnitVectors(new Vector3(0, 0, 1), f.way); ring.position.copy(f.at);
+    // The way of lit drops that rises from it: close and small at the ring, then wider and slower, up into the rain.
+    const t = own.group.rotation.y, ahead = new Vector3(Math.sin(t), 0, Math.cos(t)), aside = new Vector3(Math.cos(t), 0, -Math.sin(t)), lit = []; for (let n = 0; n < 5200; n += 1) { const k = go() ** 1.15, wide = .013 + .34 * k ** 1.15, a = k * 7.5 + go() * 6.283, r = wide * Math.sqrt(go()), p = f.at.clone().addScaledVector(ahead, .01 + 1.7 * k).addScaledVector(up, .018 + 1.05 * k ** .85 + Math.sin(a) * r).addScaledVector(aside, -.42 * k * k + .10 * Math.sin(k * 6) + Math.cos(a) * r); lit.push([p.x, p.y, p.z, (.00020 + .00125 * go() ** 5) * (.55 + 1.6 * k)]); } const way = createBeads(all, lit, 12, .8); scene.add(way); unseen.ground.push(way); unseen.round.push(way);
+    held.add(ring); unseen.round.push(ring);
   }
   /* (Where his own eyes are.) */ const eyes = () => { const own = folk.people.at(-1), [x, y, z] = folk.where(own, "head"), a = own.group.rotation.y; return [x + Math.sin(a) * .10, y + .085, z + Math.cos(a) * .10]; };
   return { ...place, eyes, folk, held, ring, rain, splashes, fireworks: show, /** 1: it rains and everything goes on; 0: time stands still. */ flows(v) { rain.uniforms.fall.value = v; splashes.uniforms.fall.value = v; all.stands.value = 1 - v; } , size(w, h) { place.size(w, h); show.uniforms.high.value = rain.uniforms.high.value = h; } };

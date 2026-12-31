@@ -31,7 +31,7 @@ def deck(n, x0=-135, x1=150):
 
 def lamp(n, x, y, s):
     n.turned([(.13, .0), (.13, .16), (.20, .16), (.24, .11), (1.1, .10), (1.16, .075), (8.9, .05)], 16, "#3a3d42", METAL, (x, y, 0), .35); n.bar([[x, y, 8.8], [x, y - s * .25, 9.15], [x, y - s * 1.5, 9.35]], .035, 10, "#3a3d42", METAL, .35); n.block(x - .15, x + .15, y - s * 1.0 - .42, y - s * 1.0 + .42 - .3, 9.27, 9.36, "#2c2e32", METAL, .4)
-    n.block(x - .12, x + .12, y - s * 1.0 - .38, y - s * 1.0 + .08, 9.255, 9.272, "#ffffff", GLOW, .5, glow=np.array([1., .82, .60]) * 40); n.lamp((x, y - s * 1.1, 9.1), 105., (1., .85, .66), .2)
+    n.block(x - .12, x + .12, y - s * 1.0 - .38, y - s * 1.0 + .08, 9.255, 9.272, "#ffffff", GLOW, .5, glow=np.array([1., .82, .60]) * 40); n.lamp((x, y - s * 1.1, 9.1), 105., (1., .90, .77), .2)
 
 
 def bin_(n, x, y): n.turned([(.13, 0), (.13, .27), (.2, .29), (1.0, .29), (1.03, .31), (1.09, .31), (1.12, .26), (1.12, 0)], 24, "#15171a", METAL, (x, y, 0), .4)
@@ -46,17 +46,22 @@ def house(n, q, foot, high, far, pick):
     from shapely.geometry import Polygon
     p = Polygon(q).buffer(0); p = max(p.geoms, key=lambda g: g.area) if hasattr(p, "geoms") else p
     if p.is_empty or p.area < 12 or high < 2: return
-    dice = pick.uniform(); kind = "glass" if high > 45 or dice < .36 else "stone" if dice < .66 else "brick"; shade = pick.uniform(.7, 1.15); first = len(n.parts); top = foot + high; ring = lambda g: np.array(g.exterior.coords)
-    dye = dict(glass=np.array([.035, .042, .05]), stone=[lin("#b8ab94"), lin("#a99f8e"), lin("#c2b8a2")][pick.integers(3)], brick=[lin("#8d6a4c"), lin("#7c5342"), lin("#94795a")][pick.integers(3)])[kind] * shade
+    dice = pick.uniform(); kind = "glass" if high > 45 or dice < .36 else "stone" if dice < .76 else "brick"; shade = pick.uniform(.7, 1.15); first = len(n.parts); top = foot + high; ring = lambda g: np.array(g.exterior.coords)
+    dye = dict(glass=np.array([.035, .042, .05]), stone=[lin("#b8ab94"), lin("#a99f8e"), lin("#c2b8a2")][pick.integers(3)], brick=[lin("#a98a66"), lin("#9b7257"), lin("#ab9472")][pick.integers(3)])[kind] * shade
     n.rise(ring(p), foot, top, dye, PANES, pick.uniform(0, .88) if kind == "glass" else .94 if kind == "stone" else 1.)
-    if kind == "stone" and pick.uniform() < .6:
-        k = pick.uniform(.12, .34); hue = np.array([1., .74, .44]) if pick.uniform() < .8 else np.array([.75, .86, 1.])
+    if kind == "stone" and pick.uniform() < .7:
+        k = pick.uniform(.12, .32); hue = np.array([1., .74, .44]) if pick.uniform() < .8 else np.array([.75, .86, 1.])
         for part in n.parts[first:]: part["glow"] = (hue * (k * np.exp(-(part["p"][:, 2] - foot) / max(high * .55, 8)))[:, None]).astype("f")
     if far > 900 or p.area < 60: return
-    own = lin("#3a3c40") * .6 if kind == "glass" else dye * .5
+    own = lin("#3a3c40") * .6 if kind == "glass" else dye * .8
     def band(grow, z, t): g = p.buffer(grow, join_style=2); n.rise(ring(g), z, z + t, own, PAINT, .7, roof=own)
     if kind != "glass": band(.55, top - .5, .7); band(.30, top - 1.3, .35); band(.22, foot + 4.6, .4)
     else: band(.15, top, 1.1)
+    # A slate roof behind the parapet, sloping to a ridge, for whatever isn't glass or too large.
+    if kind != "glass" and p.area < 1600:
+        c = np.array(p.representative_point().coords[0]); r = ring(p.buffer(-.4, join_style=2)) if p.buffer(-.4).geom_type == "Polygon" else ring(p); r = r[::-1] if Polygon(r).exterior.is_ccw is False else r; wide = np.linalg.norm(r - c, axis=1).mean(); k = max(.35, 1 - 4.2 / wide); m = c + (r - c) * k; up = min(4.4, wide * .38)
+        for a, b, d, e in zip(r[:-1], r[1:], m[1:], m[:-1]): n.face((*a, top), (*b, top), (*d, top + up), (*e, top + up), "#4a4e57", SLATE, .5)
+        n.rise(m, top + up - .1, top + up, lin("#3c4047"), PAINT, .7); return
     for grow, up in ((-3.2, 3.1), (-5.5, 5.0)):
         g = p.buffer(grow, join_style=2)
         if not g.is_empty and g.geom_type == "Polygon" and g.area > 30: n.rise(ring(g), top, top + up * .8, lin("#4a4d52"), PAINT, .7)

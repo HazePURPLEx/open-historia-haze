@@ -28,8 +28,8 @@ Needs python with numpy, scipy, shapely, mapbox_earcut, mapbox-vector-tile and P
 
 ## Next
 
-1. The crowd, a bus and a cab on the bridge; close pictures of cloth, rail, paving and ring.
-2. The flat, with light worked out beforehand.
-3. The walk with its shops.
-4. A page to walk it.
-5. Cost: triangles, pieces, download; a real graphics card has not been tried.
+1. The flat: `prints.py` (all that is printed), `things.py` (things on tables and shelves) and `flat.py` (the room) are written; its light (`light.py`) is being tried for the first time, no picture yet. `look.js` still needs the prints, clear glass and light worked out beforehand.
+2. The walk with its shops.
+3. A page to walk it: clock at checkpoints, the one-way thought, flash, frozen world.
+4. Cost: with 24 people the bridge draws about 17.5 million triangles in all its passes. That is for pictures only: the far people have to become doubles before anybody walks here. A real graphics card has not been tried.
+5. A bus and a cab on the bridge.
