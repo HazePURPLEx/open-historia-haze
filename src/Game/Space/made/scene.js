@@ -56,12 +56,14 @@ export const createMade = ({ canvas, say: given_, hour = "day", worker = beside,
   if (say.lights) { const area = say.lights.over, laid_ = layLights(say.lights.all, area); all.mfPool.value = laid_; held.push(laid_); all.mfPoolAt.value.set(area[0], area[1], 1 / (area[2] - area[0]), 1 / (area[3] - area[1])); }
 
   // The sky.
-  const heavens = say.sky.heavens ? heavensOn(say.sky, asker.ask) : null; if (heavens) { heavens.place(sun); held.push(heavens); } const dome = domeOf(), skyM = skyLook(all, heavens ? heavens.code : say.sky.hangs, heavens?.uniforms), sky = new Mesh(dome, skyM); sky.frustumCulled = false; sky.renderOrder = 5; scene.add(sky); held.push(dome, skyM); const cloudM = cloudLook(all), clouds = say.sky.clouds ? createClouds(say.sky.clouds, cloudM, say.seed) : null; held.push(cloudM); if (clouds) { scene.add(clouds.group); held.push(clouds); }
+  const heavens = say.sky.heavens ? heavensOn(say.sky, asker.ask) : null; if (heavens) { const at = say.sky.heavens.sun; heavens.place(at ? sharedOf({ ...say, sky: { ...say.sky, light: { ...say.sky.light, from: at } } }, grain).toSun.value : sun); held.push(heavens); } const dome = domeOf(), skyM = skyLook(all, heavens ? heavens.code : say.sky.hangs, heavens?.uniforms), sky = new Mesh(dome, skyM); sky.frustumCulled = false; sky.renderOrder = 5; scene.add(sky); held.push(dome, skyM); const cloudM = cloudLook(all), clouds = say.sky.clouds ? createClouds(say.sky.clouds, cloudM, say.seed) : null; held.push(cloudM); if (clouds) { scene.add(clouds.group); held.push(clouds); }
 
   if (say.weather || say.plumes) { const own = createWeather(say, all, AIR); for (const mesh of own.meshes) scene.add(mesh); held.push(own); }
 
   // The land: a square is cut in four when he is near. What isn't there yet is shown by the larger square it is part of.
   const landM = landLook(all, ownOf(say)), seaM = say.sea ? (say.sea.look === "lava" ? lavaLook(all, AIR) : seaLook(all)) : null, order = [1, 2, 8].map((each) => new BufferAttribute(pieces(each), 1)), squares = new Map(), eye = camera.position; held.push(landM); if (seaM) held.push(seaM); let turn = 0, stale = true;
+  // (The water of a square has a shape of its own over the same points, and would keep them on the graphics card. The order of the corners belongs to all squares, and stays.)
+  const cleared = (it) => { for (const g of [it.g, it.sea?.geometry]) if (g) { g.setIndex(null); g.dispose(); } };
   const joined = (it, out) => {
     const g = new BufferGeometry(), at = new InterleavedBuffer(out.pos, 4), to = new InterleavedBuffer(out.nor, 4); g.setAttribute("position", new InterleavedBufferAttribute(at, 3, 0)); g.setAttribute("low", new InterleavedBufferAttribute(at, 1, 3)); g.setAttribute("normal", new InterleavedBufferAttribute(to, 3, 0, true)); g.setAttribute("level", new InterleavedBufferAttribute(to, 1, 3)); g.setAttribute("dye", new BufferAttribute(out.tint, 4, true)); g.setAttribute("skin", new BufferAttribute(out.skin, 4, true)); g.setIndex(order[out.most < land.sea - 1 ? 1 : 0]);
     const high = (out.most - out.least) / 2 + 2; g.boundingSphere = new Sphere(new Vector3(it.size / 2, (out.most + out.least) / 2, it.size / 2), Math.hypot(it.size * 0.7072, high)); it.least = out.least; it.most = out.most; it.g = g; it.mesh = new Mesh(g, landM); it.mesh.userData.land = true; it.mesh.receiveShadow = true; it.mesh.castShadow = it.size <= 64; if (seaM && out.least < land.sea) { const flat = new BufferGeometry(); for (const key of ["position", "low", "normal"]) flat.setAttribute(key, g.attributes[key]); flat.setIndex(order[out.most < land.sea - 0.5 && it.size > LEAST ? 2 : 1]); flat.boundingSphere = g.boundingSphere; it.sea = new Mesh(flat, seaM); it.sea.renderOrder = 10; it.sea.userData.wet = true; }
@@ -80,7 +82,7 @@ export const createMade = ({ canvas, say: given_, hour = "day", worker = beside,
   const layAll = () => {
     if (!stale && laid.distanceToSquared(eye) < 2.5) return; stale = false; laid.copy(eye); turn += 1; want = 0; for (const it of squares.values()) if (it.mesh) { it.mesh.visible = false; if (it.sea) it.sea.visible = false; }
     const i = Math.floor(eye.x / MOST), j = Math.floor(eye.z / MOST); for (let a = -1; a <= 1; a += 1) for (let b = -1; b <= 1; b += 1) lay(square((i + a) * MOST, (j + b) * MOST, MOST)); let sum = 0; for (const it of squares.values()) if (it.mesh?.visible) sum += it.mesh.id * 1.37 + 1; if (sum !== summed) { summed = sum; turns += 1; }
-    if (squares.size > KEEP) for (const it of [...squares.values()].sort((a, b) => a.seen - b.seen).slice(0, squares.size - KEEP)) if (it.seen < turn - 3) { it.gone = true; squares.delete(it.key); if (it.mesh) { scene.remove(it.mesh); if (it.sea) scene.remove(it.sea); it.g.dispose(); } }
+    if (squares.size > KEEP) for (const it of [...squares.values()].sort((a, b) => a.seen - b.seen).slice(0, squares.size - KEEP)) if (it.seen < turn - 3) { it.gone = true; squares.delete(it.key); if (it.mesh) { scene.remove(it.mesh); if (it.sea) scene.remove(it.sea); cleared(it); } }
   };
 
   // What stands on it: one net of points for every shape and distance, all of them in one heap (heap.js).
@@ -197,7 +199,7 @@ export const createMade = ({ canvas, say: given_, hour = "day", worker = beside,
       await prepared({ renderer, scene, camera, screen: !film, first: () => { fresh = true; moment(); shine(eye.x, eye.z, true); draw(); }, gone: () => gone, tell }); fresh = true; filled = null;
     },
     render() { renderer.info.reset(); moment(); since += 1; if (asked && (tier !== "medium" || since >= 3)) { light.shadow.needsUpdate = true; asked = false; since = 0; } if (fresh) shine(eye.x, eye.z, left.has("shadows") ? "no" : true); sky.position.copy(eye); draw(); const { calls, triangles } = renderer.info.render, { geometries: shapes, textures: pictures } = renderer.info.memory; return { calls, triangles, land: [...squares.values()].reduce((n, it) => n + (it.mesh?.visible ? it.g.index.count / 3 : 0), 0), shapes, pictures, squares: squares.size, cells: cells.size }; },
-    dispose() { gone = true; graphics("light"); asker.dispose(); for (const it of squares.values()) it.g?.dispose(); for (const one of held) one.dispose(); if (!given) { renderer.dispose(); renderer.forceContextLoss(); } },
+    dispose() { gone = true; graphics("light"); asker.dispose(); for (const it of squares.values()) cleared(it); for (const one of held) one.dispose(); if (!given) { renderer.dispose(); renderer.forceContextLoss(); } },
   };
 };
 export { MANY };
