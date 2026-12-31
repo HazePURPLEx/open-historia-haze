@@ -15,12 +15,12 @@ const app = path.join(out, "resources", "app"), copy = (from, to, filter = () =>
 fs.cpSync(electron, out, { recursive: true }); fs.rmSync(path.join(out, "resources", "default_app.asar"), { force: true });
 if (fs.existsSync(path.join(out, "electron.exe"))) fs.renameSync(path.join(out, "electron.exe"), path.join(out, `${NAME}.exe`));
 const own = (from) => !/\.test\.js$/.test(from) && !from.endsWith(".map");
-copy(built, "dist", own); copy(path.join(ROOT, "electron"), "electron", (from) => own(from) && !/channel\.json$|build-id\.json$/.test(from)); copy(path.join(ROOT, "server"), "server", (from) => own(from) && !from.startsWith(path.join(ROOT, "server", "data")));
+copy(built, "dist", own); copy(path.join(ROOT, "electron"), "electron", (from) => own(from) && !/channel\.json$|build-id\.json$/.test(from)); copy(path.join(ROOT, "server"), "server", (from) => own(from) && path.relative(path.join(ROOT, "server"), from).split(path.sep)[0] !== "data");
 for (const file of ["scripts/fetch-map-assets.mjs", "scripts/map-assets.json", "LICENSE"]) copy(path.join(ROOT, file), file); buildScenarioDiplomacyServerBundle(path.join(app, "server", "scenarioDiplomacyReview.generated.mjs"));
 // The packages its server needs, and what those need.
 const seen = new Set(), take = (name, from) => { let dir = from; while (!fs.existsSync(path.join(dir, "node_modules", name))) { const up = path.dirname(dir); if (up === dir) throw new Error(`${name} isn't installed.`); dir = up; } const at = path.join(dir, "node_modules", name), to = path.relative(ROOT, at); if (seen.has(to)) return; seen.add(to); copy(at, to); for (const next of Object.keys(JSON.parse(fs.readFileSync(path.join(at, "package.json"), "utf8")).dependencies || {})) take(next, at); };
 for (const name of RUNTIME_DEPENDENCIES) take(name, ROOT);
 const channel = path.join(app, "electron", "channel.cjs"), said = fs.readFileSync(channel, "utf8"), line = /MULTIPLAYER_APP_NAME = "[^"]+"/; if (!line.test(said)) throw new Error("electron/channel.cjs no longer names the multiplayer build that way."); fs.writeFileSync(channel, said.replace(line, `MULTIPLAYER_APP_NAME = "${NAME}"`)); fs.writeFileSync(path.join(app, "electron", "channel.json"), JSON.stringify({ channel: "multiplayer" }));
-fs.copyFileSync(path.join(ROOT, "scripts/space-age/trial-app/first.cjs"), path.join(app, "first.cjs")); if (first) copy(first, "first-game");
+fs.copyFileSync(path.join(ROOT, "scripts/space-age/trial-app/first.cjs"), path.join(app, "first.cjs")); if (first) copy(first, "first-game", (from) => path.relative(first, from).split(path.sep)[0] !== "logs");
 const { version, type } = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8")); fs.writeFileSync(path.join(app, "package.json"), JSON.stringify({ name: "fate-worlds-trial", productName: NAME, version, type, main: "first.cjs" }, null, 2));
 console.log(`${NAME}: ${out}`);
