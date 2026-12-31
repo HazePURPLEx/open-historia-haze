@@ -23,7 +23,7 @@ import { placeSaid } from "../../../runtime/space/places.js";
 import { fireSaid } from "../weapons/fireSaid.js";
 import { creditSaid, daySaid } from "../spaceView.js";
 import { craftOfWeapon, reachOf } from "./weaponCraft.js";
-import { homeWorldOf } from "../../../runtime/space/age/homes.js";
+import { homeWorldOf, settledFrom } from "../../../runtime/space/age/homes.js";
 import { letTimeGo, slowTime } from "../../Live/clock.js";
 import { partOfDay } from "../../Live/liveClock.js";
 import { TimeHere } from "../../Live/LiveTime.jsx";
@@ -107,7 +107,7 @@ export default function FleetFlight({ fleet = "", weapon = "", kind, seen = null
     };
     (async () => {
       const { world, when: { date } } = today(), road = (weapon && helm.rests(world)) || helm.road(world, date, partOfDay()) || (latest.current.seen && { ...latest.current.seen, left: date, due: date, engine: "torch" }), ship = craft(), at = weapon && !road ? helm.round(world, date) : ""; if ((!road && !at) || !ship) { latest.current.onEnd(); return; }
-      const looks = (place) => { const { world: its, when: { date: day } } = today(), lost = isGone(its, place, day); return { place, bars: latest.current.bars(place), marks: lost ? [] : landingsOn(its, place, day), gone: lost ? "was" : "", arms: its_.others(armsAt(its, place, day)), home: homeWorldOf(its, place, day)?.look || "" }; };
+      const looks = (place) => { const { world: its, when: { date: day } } = today(), lost = isGone(its, place, day); return { place, bars: latest.current.bars(place), marks: lost ? [] : landingsOn(its, place, day), gone: lost ? "was" : "", arms: its_.others(armsAt(its, place, day)), home: homeWorldOf(its, place, day)?.look || "", settled: settledFrom(its, place, day) }; };
       roam.current = createRoaming({
         helm, room: its_.room(), today, looks, towns: townsOf, hour: hourNow,
         // (Sent somewhere else than it was, it is an order of his, with its Undo. Only the day it will be there changes otherwise.)
