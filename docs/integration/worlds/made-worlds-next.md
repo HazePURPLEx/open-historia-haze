@@ -13,7 +13,7 @@ Branch `claude/project-thread-7gh6fi`. Nothing of it is in the players' game, an
 ## First: what was found while walking the city (half done)
 1. Floating feet. The ribs of the train stops' glass roofs (`shell` in `kitCanal.js`) end 0.16 to 0.53 m above the pavement, 11 ribs at each of 4 halts: `roof()` begins at 0.02 of its bow. Let the ribs and both end bows begin at 0 (u = -0.025) and stand on a white shoe with a gold edge; widen `FEET` to the shoe. NOT DONE YET. The market's lines of light ended about 1 m up on clear glass: done, each petal has a foot now (`market` in `kitLiss.js`).
 2. Railings. `node scripts/space-age/made-worlds/edges.mjs` goes round every edge: 13771 of 25694 places have none, 43 stretches (some may be false: an edge between two paved pieces, the canal's ledge, or a stretch behind a house). Real ones: the outer edges of both banks wherever no house stands, the ends of the footways (`set` in `city.js` leaves a railing out as soon as one of its three points is near another floor: shorter pieces there), footways at the port. Gaps for the trains, stairs and landings go into `city.gaps`. Keep it cheap: `glassrail` is drawn once for all.
-3. Rings of light round the winged ship on its round pad hover over the pavement: set them into the stone, flush, and look for other strips that hover by mistake. Say first whether it was meant.
+3. Rings of light on the ships' pads hung about 0.6 m up, by mistake: `put` stretches a shape upwards as much as sideways unless told. Mended (`pad` is put with a height of 1), NOT LOOKED AT YET. Look for other flat shapes put with a width and no height.
 Then `solid.mjs`, `lanes.mjs`, tests, pictures, the page.
 
 ## Next, in this order (speed before any new effect)
