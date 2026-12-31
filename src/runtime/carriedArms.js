@@ -26,11 +26,11 @@ export const ARM_LOOKS = Object.freeze({
   coil: Object.freeze([look("railgun", "Steel plates and blue light", true), PLAIN, look("quantum", "Dark steel and green tanks"), look("undertow", "Dark glass and violet light"), look("current", "Pearl"), look("slab", "Bare metal"), look("wheel", "Brass and blue enamel"), look("ash", "Black and red lacquer")]),
   beam: Object.freeze([look("pulse", "Black, with an open tube of light", true), PLAIN, look("storm", "Violet crystal and silver edges"), look("crucible", "Black iron and molten glass"), look("tempest", "Lightning in glass"), look("tide", "Pearl"), look("furnace", "Black iron and fire"), look("lantern", "Dark glass"), look("wing", "Cream and lavender")]),
   launcher: Object.freeze([PLAIN]),
-  blade: Object.freeze([PLAIN, look("knife", "Short, broad and grey", true), look("rift", "Violet crystal"), look("rune", "Black steel with violet signs"), look("winged", "Pearl and golden wings"), look("jade", "Green stone and bronze"), look("wave", "Blue, curved like a wave"), look("thorned", "Bronze thorns and fire"), look("prism", "From dusk to pale light"), look("gilded", "Bronze with a white edge"), look("sabre", "Old steel and brass")]),
+  blade: Object.freeze([PLAIN, look("knife", "Short, broad and grey", true), look("laser", "Laser, an edge of light", true), look("rift", "Violet crystal"), look("rune", "Black steel with violet signs"), look("winged", "Pearl and golden wings"), look("jade", "Green stone and bronze"), look("wave", "Blue, curved like a wave"), look("thorned", "Bronze thorns and fire"), look("prism", "From dusk to pale light"), look("gilded", "Bronze with a white edge"), look("sabre", "Old steel and brass")]),
 });
 /** Who carries which look (the owner, 28 Dec 2026: spread out between the peoples where they fit). Whoever is not here carries none. Nothing else says whose a weapon is. */
 export const CARRIED_BY = Object.freeze({
-  people: ["calibrator", "compact", "patrol", "warden", "longreach", "railgun", "pulse", "knife"], police: ["quantum"], pirates: ["hazard", "salvage", "sabre"], ash: ["ash"],
+  people: ["calibrator", "compact", "patrol", "warden", "longreach", "railgun", "pulse", "knife", "laser"], police: ["quantum"], pirates: ["hazard", "salvage", "sabre"], ash: ["ash"],
   liss: ["reef", "current", "tide", "winged"], greenLiss: ["willow", "jade"], violetLiss: ["storm", "undertow", "rift", "rune", "rose"], hurn: ["abyss", "bellows", "furnace", "forge", "crucible", "thorned"], ordin: ["slab", "lintel"],
   naiun: ["lantern", "tempest", "wave"], velune: ["wing", "prism"], unlit: ["moon"], kessari: ["broker", "wheel", "gilded"], orrukai: ["field"],
 });

@@ -5,6 +5,7 @@ import { BLADES, PLAIN_SWORD } from "./blades.js";
 import { CUTTER } from "./cutter.js";
 import { EDGES } from "./edges.js";
 import { builder, KIND, oblong, soft } from "./kit.js";
+import { LASER } from "./laser.js";
 import { LAUNCHER } from "./launcher.js";
 import { madeArm, madeNow } from "./made.js";
 import { bore, dotSight, GLOW, gripOf, guardOf, screws, triggerOf } from "./pieces.js";
@@ -109,7 +110,7 @@ const MAKERS = Object.freeze({ pistol: PISTOL, shotgun: SHOTGUN, rifle: RIFLE, l
 // What he holds that is no weapon.
 const TOOLS = Object.freeze({ cutter: CUTTER });
 // The looks that are built here, like our own makes, and not read from a file.
-const BUILT = Object.freeze({ ...PLAIN, ...STRANGE, ...IRONS, ...COURTLY, ...NIGHTLY, ...AZURE, ...CHARGED, ...MIXED, ...ROSE, ...MOON, ...BLADES, ...EDGES });
+const BUILT = Object.freeze({ ...PLAIN, ...STRANGE, ...IRONS, ...COURTLY, ...NIGHTLY, ...AZURE, ...CHARGED, ...MIXED, ...ROSE, ...MOON, ...BLADES, ...EDGES, laser: LASER });
 export const isBuilt = (look) => Object.hasOwn(BUILT, look ?? "");
 export const ARM_KINDS = Object.freeze(Object.keys(MAKERS));
 

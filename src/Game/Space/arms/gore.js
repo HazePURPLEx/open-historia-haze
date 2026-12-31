@@ -18,12 +18,14 @@ const kept = new Map();
 /** The colour of somebody's blood: `kind` of races/looks.js, or "" for people. null: they have none (what is built). */
 export const bloodOf = (kind = "", built = false) => { if (built) return null; const hex = HUES[kind] || red; if (!kept.has(hex)) kept.set(hex, linear(hex)); return kept.get(hex); };
 
+/** What a blade of light leaves on somebody instead: no blood, only what is burnt. */
+export const BURNT = Object.freeze([0.016, 0.010, 0.008]);
 /** `sparks`, `marks`, `surface`: sparks.js, marks.js, surface.js; `ground(x, z)`; `level()`: goreNow. */
 export const createGore = ({ sparks, marks, surface, ground, level = goreNow, dice = Math.random }) => {
   let dying = [], hurt = [], now = 0, owed = 0; const wild = (k) => (dice() - 0.5) * 2 * k, along = (way, k) => { const to = way.map((v) => v + wild(k)), l = Math.hypot(...to) || 1; return to.map((v) => v / l); };
   const spot = (x, y, z, wide, tint, more) => { if (owed > 16) return; owed += 1; marks.put(MARK.splash, [x, y, z], [0, 1, 0], wide, { tint, ...more }); };
   return {
-    get on() { return MUCH[level()] !== null; },
+    get on() { return MUCH[level()] !== null; }, get raw() { return level() === "full"; },
     /** Somebody is hit at `at` by something that goes `way`. `big`: 1 for a rifle; `died`: that was the end of them; `where()`: [x, y, z] their middle now, or null when they are gone. */
     hit({ who, at, way, tint, part = "body", big = 1, died = false, where = null }) {
       const much = MUCH[level()]; if (!much || !tint) return false; const k = much.drops * (part === "head" ? 1.7 : part === "body" ? 1 : 0.6) * (0.6 + big * 0.5) * (died ? 1.25 : 1), flat = Math.hypot(way[0], way[2]) || 1e-3, gx = way[0] / flat, gz = way[2] / flat;

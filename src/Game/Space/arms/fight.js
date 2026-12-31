@@ -5,12 +5,13 @@ import { reduceMotionEnabled } from "../../../runtime/mapSettings.js";
 import { EYE } from "../walk/walker.js";
 import { createPack } from "./beast.js";
 import { createBlasts } from "./blast.js";
+import { strokeOf } from "./cleave.js";
 import { createHunter, hitHunter, hurtHunter, stepHunter } from "./foes.js";
 import { createGlass } from "./glass.js";
-import { bloodOf } from "./gore.js";
+import { BURNT, bloodOf } from "./gore.js";
 import { createHold } from "./hold.js";
 import { createImpact } from "./impact.js";
-import { middleOf } from "./people.js";
+import { middleOf, showsHit } from "./people.js";
 import { createRockets, harmAt } from "./rockets.js";
 import { createShooter, swept, waysOf } from "./shooter.js";
 import { createSparks } from "./sparks.js";
@@ -21,7 +22,7 @@ const madeOf = (one) => (one.row?.built ? "steel" : "man");
 export const createFight = ({ walk, walker, clear = (x, z) => ({ x, z }), solids = [], range = null, city = null, air = null, people = () => null, sounds, tell = () => {}, most = 24, rocket = {}, blade = {} }) => {
   const { scene, camera, all, ground } = walk, { me } = walker, hold = createHold({ scene, camera, all, calm: reduceMotionEnabled() }), sparks = createSparks(scene, { ground, light: all.sunTint.value.clone().multiplyScalar(1.15), caseStuff: hold.stuff }), rays = new Raycaster(), guns = new Map(), glass = air?.domes.length ? createGlass(walk, city, air, sparks) : null; // (What hunts him is only made once something does.)
   // What a shot of a weapon that is felt (feel.js) does where it lands. (The domes' own glass is glass.js's, the targets ring by themselves.)
-  const impact = createImpact({ scene, camera, ground, sparks, sounds, sun: all.sunTint, skips: (mesh) => Boolean(mesh.geometry.attributes.ways && mesh.geometry.attributes.luck) }); let shots = 0, puffs = 0;
+  const impact = createImpact({ scene, camera, ground, sparks, sounds, sun: all.sunTint, free: (x, z) => { const to = clear(x, z); return Math.hypot(to.x - x, to.z - z) < 0.05; }, skips: (mesh) => Boolean(mesh.geometry.attributes.ways && mesh.geometry.attributes.luck) }); let shots = 0, puffs = 0, burning = false;
   const bleeds = (hit, at, way, harm) => { const { one, part } = hit, tint = bloodOf(one.row?.race || one.row?.kind || "", Boolean(one.row?.built)), was = one.health, dead = people().hurt(one, harm * hit.times, [way[0], way[2]], { at, part, hard: hold.feel.hard, wide: 0.075, tint: impact.gore.on ? tint : null }); if (was > 0) { const how = dead ? "died" : part === "head" ? "head" : "hit"; hold.signs(how); sounds.hits(how); sounds.flesh(hit.far); } if (!impact.gore.hit({ who: one, at, way, tint, part, big: hold.feel.hard * 1.8, died: dead, where: () => (all_().includes(one) ? middleOf(one) : null) })) sparks.burst(tint ? "ground" : "steel", at, way.map((v) => -v), 0.5); return dead; }, all_ = () => people()?.all || [];
   let rockets = null, blasts = null; const blastsOf = () => (blasts ??= createBlasts(scene, { all, stuff: hold.stuff, ground })), rocketsOf = () => (rockets ??= createRockets({ scene, stuff: hold.stuff, sparks, trail: (at, way) => blastsOf().trail(at, way), meets, lands: burst }));
   let pack = null; const packs = () => { if (!pack) { pack = createPack(all, most); scene.add(pack.group); } return pack; };
@@ -68,19 +69,27 @@ export const createFight = ({ walk, walker, clear = (x, z) => ({ x, z }), solids
     const { feel } = hold; if (feel) { /* (It climbs, and wanders from side to side while he holds the button.) */ shots = gun.heat > 0.3 ? shots + 1 : 0; const kick = (arm.kick * feel.climb * (1 - gun.aim * 0.3) * Math.PI) / 180; walker.look((Math.sin(shots * 0.55) * feel.wanders + (Math.random() - 0.5) * 0.7) * kick, kick * (shots > 7 ? 0.55 : 1)); back += kick * 0.6 * (shots > 7 ? 0.8 : 1); return; }
     const kick = (arm.kick * (1 - gun.aim * 0.3) * Math.PI) / 180; walker.look((Math.random() - 0.5) * kick * 0.6, kick); back += kick * (arm.auto ? 0.55 : 0.8);
   };
+  // The hum of a blade that burns, for as long as he holds it lit.
+  const burns_ = () => { const on = Boolean(gun && hold.edge); if (on !== burning) { burning = on; sounds.lights(on); if (!on) sounds.hums(null); } if (on) sounds.hums(Math.sin(Math.PI * Math.min(1, gun.stroke))); };
+  // A blade that burns goes through somebody: whoever dies of it is cut through where he looks, the others keep a burnt cut. With blood off nobody comes apart.
+  const sears = (one, harm, from, way, at, far) => {
+    const tint = bloodOf(one.row?.race || one.row?.kind || "", Boolean(one.row?.built)), [along] = strokeOf(way), push = [way[0], way[2]], died = people().hurt(one, harm, push, { at, part: "body", hard: 0.8, wide: 0.03, tint: impact.gore.on ? BURNT : null }), how = died ? "died" : "hit"; hold.signs(how); hold.bites(); sounds.hits(how); sounds.severs(far); sparks.burst("steel", at, way.map((v) => -v), 1.6);
+    if (died && impact.gore.on && impact.cleaves.can(one.view) && impact.cleaves.splits({ view: one.view, turn: one.turn, eye: from, way, tint, there: () => all_().includes(one) && one.health <= 0 })) one.view.cleft = true; else if (!died && impact.gore.on) for (const k of [-0.13, -0.065, 0.065, 0.13]) showsHit(one, push, { at: at.map((v, c) => v + along[c] * k), part: "body", hard: 0, wide: 0.03, tint: BURNT }); if (impact.gore.raw && tint) impact.gore.hit({ who: one, at, way, tint, big: 0.4 }); return died;
+  };
   // A sweep of a blade: everybody in front of him that it reaches, unless a wall stands between, and the glass, the steel or the wall it runs into. It is quiet: only who is near somebody it struck runs.
   const cut = () => {
     const { arm } = gun, harm = blade.harm ?? arm.harm, way = look(), from = eye(), breast = [from[0], from[1] - 0.35, from[2]], at = (one, high) => [one.x, ground(one.x, one.z) + high, one.z]; let met = false;
     const all = [...(people()?.all || []).filter((one) => !one.awaits).map((one) => ({ one, high: 1.15, folk: true })), ...hunters.map((one) => ({ one, high: 0.5 }))];
     for (const { one, high, folk } of all) {
       if (one.health <= 0 || swept(arm, [me.x, me.z], way, [one.x, one.z]) < 0) continue; const to = at(one, high), go = to.map((v, k) => v - breast[k]), l = Math.hypot(...go) || 1e-3; if (solids.length && walls(breast, go.map((v) => v / l), l - 0.2)) continue;
-      met = true; marked = 0.12; tell("hit", "body"); sounds.flesh(l); sparks.burst(madeOf(one), to.map((v, k) => v - (go[k] / l) * 0.14), go.map((v) => -v / l), 1.3); if (!(harm > 0)) continue;
+      met = true; marked = 0.12; tell("hit", "body"); if (hold.edge && folk) { if (sears(one, harm, from, way, to.map((v, k) => v - (go[k] / l) * 0.12), l)) { marked = 0.3; tell("man", one); } people().hear({ x: one.x, z: one.z }, 20); continue; } sounds.flesh(l); sparks.burst(madeOf(one), to.map((v, k) => v - (go[k] / l) * 0.14), go.map((v) => -v / l), 1.3); if (!(harm > 0)) continue;
       if (folk) { if (people().hurt(one, harm, [go[0] / l, go[2] / l])) { marked = 0.3; tell("man", one); } people().hear({ x: one.x, z: one.z }, 20); } else if (hurtHunter(one, harm)) { marked = 0.3; kill(one); }
     }
     const panes = new Set(), steels = new Set(), right = [Math.cos(me.turn), 0, Math.sin(me.turn)]; for (let n = -2; n <= 2; n += 1) {
       const lean = (n / 2) * ((arm.swings / 2) * Math.PI) / 180, ray = way.map((v, k) => v * Math.cos(lean) + right[k] * Math.sin(lean)), l = Math.hypot(...ray), to = ray.map((v) => v / l), wall = walls(from, to, arm.reach), far = wall?.far ?? arm.reach, pane = glass?.meets(from, to, far), steel = range?.hit(from, to);
       if (pane && !panes.has(`${pane.dome}/${pane.pane}`)) { panes.add(`${pane.dome}/${pane.pane}`); const what = harm > 0 ? glass.struck(pane, harm) : ""; if (what) { sounds.glass(pane.far, what === "burst"); sparks.burst("glass", pane.at, pane.n, 1); tell(what, pane); } }
       if (steel && steel.far < far && !steels.has(steel.thing)) { steels.add(steel.thing); range.struck(steel, 1); sounds.steel(steel.far, 0.8); sparks.burst("steel", steel.at, steel.n, 1); }
+      else if (n === 0 && hold.edge && !pane) { const seen = impact.ray(from, way, arm.reach, 0.2); if (seen) { impact.slices(seen, way, strokeOf(way)[0], hold.edge); hold.bites(0.6); } }
       else if (n === 0 && wall && !met && !pane) { const p = from.map((v, k) => v + to[k] * wall.far); sparks.burst("wall", p, wall.n, 0.6); glass?.mark(p, wall.n, 0.07); sounds.steel(wall.far, 0.3); sounds.ground(wall.far); }
     }
   };
@@ -102,13 +111,13 @@ export const createFight = ({ walk, walker, clear = (x, z) => ({ x, z }), solids
       camera.position.set(me.x, me.y + EYE + Math.sin(me.steps * 4.2) * 0.018 * Math.min(1, speed) * (1 - (gun?.aim || 0) * 0.8), me.z); const way = look(); camera.lookAt(camera.position.x + way[0], camera.position.y + way[1], camera.position.z + way[2]); camera.updateMatrixWorld();
       if (gun) {
         const events = gun.step(dt, held); hold.show(dt, gun, me, { fov, aimed, still: held.fire || gun.loading || gun.charge > 0 });
-        for (const event of events) { if (event.type === "loading") sounds.loading(gun.kind, gun.arm.reload); else if (event.type === "in" && gun.arm.each) sounds.shell(); else if (event.type === "charge") sounds.charge(); else if (event.type === "beam") sounds.beam(true); else if (event.type === "beamOff") sounds.beam(false); hold.saw(event); if (event.type === "shot") shoot(); if (event.type === "swing") sounds.swing(); if (event.type === "cut") cut(); if (event.type === "burn") { const from = eye(), end = fly(gun.arm, from, way, event.harm, { wall: beamWall(from, way, gun.arm.reach, dt), quiet: true, big: 0.3 }), tip = hold.muzzle().toArray(), { hue } = hold; const long = { life: Math.max(0.02, dt * 1.2), steady: true }, thick = hold.heavy; sparks.trail(tip, end, { color: hue ? hue.map((v) => 0.3 + (0.9 + 1.5 * thick) * v) : [3, 0.7, 0.25], wide: 0.007 * thick, ...long }); sparks.trail(tip, end, { color: hue ? hue.map((v) => 0.02 + 0.3 * thick * v) : [0.3, 0.04, 0.012], wide: 0.028 * thick, ...long }); } if (event.type === "beam") people()?.hear(me); }
+        for (const event of events) { if (event.type === "loading") sounds.loading(gun.kind, gun.arm.reload); else if (event.type === "in" && gun.arm.each) sounds.shell(); else if (event.type === "charge") sounds.charge(); else if (event.type === "beam") sounds.beam(true); else if (event.type === "beamOff") sounds.beam(false); hold.saw(event); if (event.type === "shot") shoot(); if (event.type === "swing") { if (hold.edge) sounds.sweeps(); else sounds.swing(); } if (event.type === "cut") cut(); if (event.type === "burn") { const from = eye(), end = fly(gun.arm, from, way, event.harm, { wall: beamWall(from, way, gun.arm.reach, dt), quiet: true, big: 0.3 }), tip = hold.muzzle().toArray(), { hue } = hold; const long = { life: Math.max(0.02, dt * 1.2), steady: true }, thick = hold.heavy; sparks.trail(tip, end, { color: hue ? hue.map((v) => 0.3 + (0.9 + 1.5 * thick) * v) : [3, 0.7, 0.25], wide: 0.007 * thick, ...long }); sparks.trail(tip, end, { color: hue ? hue.map((v) => 0.02 + 0.3 * thick * v) : [0.3, 0.04, 0.012], wide: 0.028 * thick, ...long }); } if (event.type === "beam") people()?.hear(me); }
       }
       const alive = health > 0 ? { x: me.x, z: me.z } : null; let hurt = 0; for (const one of hunters) { const bite = stepHunter(one, dt, { me: alive, ground, clear, others: hunters }); if (bite) { hurt += bite; tell("bitten", pan(one.x, one.z)); } if (one.health > 0 && Math.random() < dt * 0.5) sounds.rattle(Math.hypot(one.x - me.x, one.z - me.z), pan(one.x, one.z)); }
       hunters = hunters.filter((one) => one.dead < 22); pack?.show(hunters); unhurt += dt; if (hurt && health > 0) { health = Math.max(0, health - hurt); unhurt = 0; sounds.bite(); walker.look((Math.random() - 0.5) * 0.08, 0.03); tell("hurt", hurt); if (!health) tell("beaten"); } else if (health > 0 && unhurt > MENDS.after) health = Math.min(MY_HEALTH, health + MENDS.each * dt);
       // The air: a dome that leaks drags at him, and thin air takes his breath.
       if (air) { for (const n of air.step(dt)) { sounds.shutter(); tell("shut", n); } for (const at of air.gone()) tell("lost", at); const at = air.under(me.x, me.z); if (at >= 0) { const [px, pz] = air.pull(me.x, me.z); if (px || pz) { const to = clear(me.x + px * dt, me.z + pz * dt); me.x = to.x; me.z = to.z; } const takes = air.chokes(me.x, me.z, dt); if (takes && health > 0) { unhurt = 0; health = Math.max(0, health - takes); choking += dt; if (choking > 1.6) { choking = 0; sounds.gasp(); } if (!health) tell("choked"); } sounds.wind(Math.hypot(px, pz) / 3.4 + (air.domes[at].open.length ? 0.25 : air.domes[at].holes ? 0.05 : 0) * air.domes[at].air); sounds.siren(air.domes[at].open.length > 0 && air.domes[at].air > 0.1); } else { sounds.wind(0); sounds.siren(false); } }
-      people()?.step(dt, { threat: me, camera }).forEach((one) => { if (one.choked) tell("man", one); }); glass?.step(dt, me); range?.step(dt); rockets?.step(dt); blasts?.step(dt, camera); hold.showsSign(dt); if (gun && hold.smoking > 0 && !gun.burning && (puffs += dt * 14) > 1) { puffs = 0; sparks.smoke(hold.muzzle().toArray(), [0, 0.35, 0], 0.34 * hold.smoking); } impact.step(dt); sparks.step(dt, tall);
+      people()?.step(dt, { threat: me, camera }).forEach((one) => { if (one.choked) tell("man", one); }); glass?.step(dt, me); range?.step(dt); rockets?.step(dt); blasts?.step(dt, camera); hold.showsSign(dt); if (gun && hold.smoking > 0 && !gun.burning && (puffs += dt * 14) > 1) { puffs = 0; sparks.smoke(hold.muzzle().toArray(), [0, 0.35, 0], 0.34 * hold.smoking); } impact.step(dt); sparks.step(dt, tall); burns_();
     },
     dispose() { rockets?.dispose(); blasts?.dispose(); hold.dispose(); impact.dispose(); sparks.dispose(); pack?.dispose(); range?.dispose(); glass?.dispose(); people()?.dispose(); },
   };

@@ -10,6 +10,12 @@ export const FEEL = Object.freeze({
   rifle: Object.freeze({ back: 1.35, up: 1.1, yaw: 0.45, roll: 0.9, stiff: 300, damp: 21, aimed: 0.6, view: [0.20, 0.10, 0.28], wide: 0.6, climb: 0.4, wanders: 0.3, flash: { big: 0.235, light: 46, reach: 20 }, smokes: 0.5, load: [[0.17, 0.5], [0.70, 1.1], [0.88, 0.8]], wall: { hole: 0.10, chips: 8, big: 0.042, dust: 1.6, breaks: 4, crater: 0.42, pane: 1.15 }, hard: 0.75 }),
 });
 
+// A blade that burns. `light`, `reach`: how strongly and how far it lights what stands round him, at rest; it is brighter in a stroke. `glow`: how bright the blade itself is, at rest and in a stroke.
+// `slash`: the cut it leaves in a wall, [half as long, half as wide], in metres. `bites`: what it does to his eyes when it goes into something, as `view`. Only looks: what a sword does is the same for all of them.
+export const EDGE = Object.freeze({
+  laser: Object.freeze({ light: 2.4, reach: 11, glow: [2.6, 5.2], slash: [0.62, 0.075], bites: [0.10, 0.22, 0.34] }),
+});
+
 /** Springs that throw something about and bring it back to nothing. `many` numbers at once. */
 export const createSprings = (many, stiff, damp) => {
   const off = new Float64Array(many), go = new Float64Array(many);
