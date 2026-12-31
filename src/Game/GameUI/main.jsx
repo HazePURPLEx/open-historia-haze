@@ -1189,6 +1189,7 @@ const Main = ({
             setSettingsInitialSection("ai");
             setIsSettingsOpen(true);
           }}
+          overMenu={mainMenuOpen}
           onWithoutAi={sharedRole ? null : () => { setSetupAsked(false); playWithoutAi(true); }}
         />
       </Presence>
