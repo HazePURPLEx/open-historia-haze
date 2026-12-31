@@ -15,12 +15,12 @@ window.open_ = async (one) => {
 };
 // (`up`: so high above the ground there, instead of the height in `eye`.)
 const place = ({ eye: eye_, to, fov = 65, near = null, up = null }) => { const c = it.camera, eye = up === null ? eye_ : [eye_[0], it.ground(eye_[0], eye_[2]) + up, eye_[2]]; c.fov = fov; if (near) c.near = near; c.updateProjectionMatrix(); const [x, y, z] = eye; c.position.set(x, y, z); c.lookAt(...to); c.updateMatrixWorld(); it.follow(x, z, true); };
-// (The game's own people, stood there for a picture: `people` [{ drawn, name, kind, x, z, turn }]. They keep what they are drawn with; only how light becomes a colour is this world's.)
+// (The game's own people, stood there for a picture: `people` [{ drawn, name, kind, x, z, turn, clip, phase }]; `clip`: what they do, by its name in made/crowd/moves.js; `nth`: which of the Liss' own clothes. They keep what they are drawn with; only how light becomes a colour is this world's.)
 let folk = null;
 const stand = async (rows) => {
   const [{ createPeople }, { lookOfRace }, { ACESFilmicToneMapping }] = await Promise.all([import("../../../src/Game/Space/arms/people.js"), import("../../../src/Game/Space/races/looks.js"), import("three")]); folk?.dispose(); it.renderer.toneMapping = ACESFilmicToneMapping; it.renderer.toneMappingExposure = 0.62;
-  folk = createPeople({ scene: it.scene, base: "/scene-maker/assets/", city: { domes: [], ways: [], plots: [] }, air: { domes: [{ x: 0, z: 0, open: [] }], ways: [], under: () => 0, airAt: () => 1, chokes: () => 0, pull: () => [0, 0], stopped: (_, x, z) => ({ x, z }) }, solid: { clear: (x, z) => ({ x, z }) }, toSun: it.all.toSun, looks: (row) => (row.kind ? lookOfRace(row.kind, row, "/") : null) });
-  await folk.fill(rows.map((row) => ({ age: 32, stays: true, lit: 1, ...row }))); for (let n = 0; n < 12; n += 1) folk.step(1 / 30, { threat: null, camera: it.camera }); it.renderer.shadowMap.needsUpdate = true;
+  folk = createPeople({ scene: it.scene, base: "/scene-maker/assets/", city: { domes: [], ways: [], plots: [] }, air: { domes: [{ x: 0, z: 0, open: [] }], ways: [], under: () => 0, airAt: () => 1, chokes: () => 0, pull: () => [0, 0], stopped: (_, x, z) => ({ x, z }) }, solid: { clear: (x, z) => ({ x, z }) }, toSun: it.all.toSun, looks: async (row) => (row.kind === "liss" && row.nth !== undefined ? (await import("../../../src/Game/Space/made/crowd/peoples/lissClothes.js")).dressed(row) : row.kind ? lookOfRace(row.kind, row, "/") : null) }); const { clipsFor } = await import("../../../src/Game/Space/made/crowd/moves.js"), clips = { her: clipsFor("her"), him: clipsFor("him") };
+  await folk.fill(rows.map((row) => ({ age: 32, stays: true, lit: 1, ...row, ...(row.clip ? { acts: { step() {}, pose: (x, one) => clips[row.drawn][row.clip].row(x, row.phase ?? 0.3, one.view) } } : null) }))); for (let n = 0; n < 12; n += 1) folk.step(1 / 30, { threat: null, camera: it.camera }); it.renderer.shadowMap.needsUpdate = true;
 };
 // (Who lives in the first town's place, for a picture or for measuring: `life` seconds of it have gone by.)
 let life = null;
