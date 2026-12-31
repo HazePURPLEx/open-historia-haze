@@ -72,16 +72,51 @@ The same colony for everyone, with another owner and another look.
 
 It comes together with the new worlds, because it needs their ground.
 
-**Where it stands (31 December 2026, 23:00):** the owner has played the cleaned-up trial and said yes to its look, to the way one chooses a building (first what, then where) and, after that, to building anywhere: no fixed places. All of it is built in the trial (below), with the save's new shape and the rule for "beside" as pure sums beside it. The page for each colony has a first version. Nothing is in the game.
+**Where it stands (31 December 2026, midnight):** nothing is in the game. Built in the trial and approved by the owner: its look, choosing a building (first what, then where), building anywhere. New tonight: how a colony grows (approved), the town from above (tried by the owner, who finds it fine and wants roads and pathways), and a planet's political map (pictures only, no yes yet).
 
-**Next:**
+### How a colony grows (approved on 31 December 2026)
 
-1. A camp of six with its own small beginnings, instead of the long street.
-2. Real shapes for the other eleven buildings. `colony/trial/outlines.js` says how large each is so far; every one needs its light worked out for eight ways it can look (`turns.mjs`, as the glasshouse has).
-3. The town plan (`colony/plan/townPlan.js`) still lays its roads to lots only; it has to lay them to a building that stands anywhere, and around it.
-4. The look of the largest cities, other kinds of ground, real old saves; the rest of the page for each colony.
-5. Joining the save's new shape (below) to the game: `spot` in a plot's row, and "beside" by distance.
-6. Closed worlds, decided on 31 December 2026: nobody founds a colony on a world where another people has its home or a colony. It goes through `noColony` (`homes.js`), so that every way of founding asks it. For the future: the zoomed-in view of the ground is off on their worlds. Whether the empty planets round a people's own star are closed too is still open.
+- What the player builds himself stays in the middle and is never buried. Everything else grows round it.
+- Without air: great domes over whole neighbourhoods. With air: open streets with trees.
+- A huge colony is more towns beside the first, not one giant city: 20 million are about forty towns.
+- From space at night it is a web of lights, drawn larger than life: 5,000 people are a clear point, 20 million a web seen from orbit. By day a soft trace of town from 500,000 up.
+- Later: the towers are too alike and need three or four shapes and a more human top; 20 million seen from 2 km up show little of their size.
+- **The buildings of today are reused and improved** (the owner's wish): the designs are there. They are brought onto the Fate Engine with its light, wear and people. Rooms painted into glass go: real rooms, or closed walls.
+- Code: `colony/grow/`. `node grow.mjs <folder> <air,near,open,open-near,ball,night,day> <people,…>` draws it; `today.js` turns today's shapes into the engine's.
+
+### One system, from the planet down to the street (a proposal, not decided)
+
+The owner's worry is that many colonies get hard to manage, and he asked for both systems to be merged. So the same town is seen from three heights, and what is done in one is there in the others:
+
+1. **The planet's map**, like the Earth's political map: areas with borders and owners in colour. Press one for its card, "Build here" or "Go down".
+2. **The town from above:** press a building for its card, choose one from the list, place it with the mouse. No tiles.
+3. **On foot**, as in the trial.
+
+For many colonies: one list of all of them with what each needs most, one button that builds that everywhere, and somebody who runs a town for him.
+
+**The town from above** is in the trial (`trial/above.js`, V goes up and down). Cost at maximum: 37 of today's buildings are 6.3 million triangles whole and 2.6 with plain far shapes, and look the same from there, so far shapes are enough. The town that was baked is 5.6 million from above and needs a far shape too. Known fault: a hard edge in the sand where two of its sheets meet, for the next bake.
+
+**The planet's political map** is a draft (`colony/atlas/`, `node map.mjs <folder>`):
+
+- It is drawn by the Earth's own code (`src/Game/PoliticalMap/` `buildModel` and `paint`, unchanged). `areas.js` gives it a planet's areas in the form of the Earth's file.
+- Areas are worked out from the planet's name alone, cut along ridges and coasts, inside the regions every planet has today (`lands.js`): seven to a region, so about 40 to 70 for each planet, 120 at the most; twelve to a region on a people's home.
+- **A save needs nothing new.** A colony has its planet, spot, region and number of people. What it holds follows from that: one area at 5,000 people, 5 at 500,000, 8 at 20 million (`holdsFor`), the oldest colony first. Only areas that can be bought or conquered would need a field: who holds which, where it is not the sum's answer.
+- It takes 1 to 3 seconds for each planet at half fineness (`W` 720), 3 to 13 at the pictures' own: beside the page, once, then kept.
+- Not done: thin lines and names on land nobody holds and the signs of towns are drawn by the test page; the map's end, where the world goes round, needs a few lines in `model.js` (a border that is there twice is no coast); worlds with maps of their own (Mars, the Moon, the hand-made ones) need their heights read; a gas giant would get belts of cloud; a map of the ground as the second button, whose sharpness close up can come from the same source as the planet's shape (`madeGround.js`), not tried; provinces of a people need names of their own; which house of the Hurn holds what is made up.
+- A people's home shows its own provinces and is closed for building.
+
+**Next, from Saturday 2 January 2027, in this order:**
+
+1. **Roads and pathways in the trial** (the owner's wish). A new building gets a path from its door to the nearest road or path by itself, round what stands there. From above he draws his own: Road or Path in the list, point by point, soft bends, ending on a double click or at another road; taken away the same way. Roads wide enough for the rover, with wheel tracks, edge stones and lamps; paths of slabs like those before the dome. No building on a road. No price for now. *Save:* paths to doors are sums and need nothing; drawn ones need one new field for each colony, `ways: [{ kind, points: [[x, z], …] }]`.
+2. **The sheet of the buildings:** all of today's kinds standing in the red town, each known at one glance, and homes as they become in a city. `grow/twelve.mjs <folder> <shots.json> <street.bin>` draws them already; to better: windows and materials close by, the white glint of the domes. Good place for the camera: building at [90, -175] turned 3.14, seen from the north.
+3. **Every parked vehicle can be driven** (the owner's wish), with the rover's driving (`driving.md` and `vehicles.md` on `claude/project-thread-3cnyvr`): the open buggy first, six wheels later.
+4. The planet's political map, once the owner has said yes.
+5. A camp of six with its own small beginnings, instead of the long street.
+6. Real shapes for the other eleven buildings in the trial. `trial/outlines.js` says how large each is so far; every one needs its light worked out for eight ways it can look (`turns.mjs`).
+7. The town plan (`colony/plan/townPlan.js`) lays its roads to lots only; it has to lay them to a building that stands anywhere, and around it. Far shapes for 500,000 people and more (13 to 125 million triangles without them).
+8. More shapes of towers, other kinds of ground, real old saves; the rest of the page for each colony; the hard edge in the sand.
+9. Joining the save's new shape (below) to the game: `spot` in a plot's row, and "beside" by distance.
+10. Closed worlds, decided on 31 December 2026: nobody founds a colony on a world where another people has its home or a colony. It goes through `noColony` (`homes.js`), so that every way of founding asks it. For the future: the zoomed-in view of the ground is off on their worlds. Whether the empty planets round a people's own star are closed too is still open.
 
 ## For the owner to decide
 
