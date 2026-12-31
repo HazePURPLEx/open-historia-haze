@@ -10,7 +10,7 @@ export const LEAVES = Object.freeze({ twig: [0, 0], frond: [1, 0], fern: [0, 1],
 export const onLeaf = (name) => { const [i, j] = LEAVES[name], e = 0.004; return (u, v) => [(i + e + (1 - 2 * e) * u) / 4, (j + 1 - e - (1 - 2 * e) * v) / 2]; };
 
 export const paintLeaves = () => {
-  const canvas = document.createElement("canvas"); canvas.width = WIDE; canvas.height = SIZE; const c = canvas.getContext("2d", { willReadFrequently: true });
+  const canvas = typeof document === "undefined" ? new OffscreenCanvas(WIDE, SIZE) : document.createElement("canvas"); canvas.width = WIDE; canvas.height = SIZE; const c = canvas.getContext("2d", { willReadFrequently: true });
   const tone = (k, warm) => `rgb(${Math.round(255 * Math.min(1, k * (1 + 0.14 * warm)))},${Math.round(255 * Math.min(1, k))},${Math.round(255 * Math.min(1, k * (1 - 0.22 * warm)))})`;
   // A leaf from its stalk to its point: two halves of different light with a vein between.
   const leaf = (x, y, way, long, wide, k, warm, bend = 0) => { c.save(); c.translate(x, y); c.rotate(way); for (const s of [-1, 1]) { c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(long * 0.35, s * wide, long, bend); c.quadraticCurveTo(long * 0.5, bend * 0.4, 0, 0); c.fillStyle = tone(k * (s > 0 ? 0.86 : 1.06), warm); c.fill(); } c.strokeStyle = tone(k * 1.2, warm); c.lineWidth = Math.max(1, wide * 0.09); c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(long * 0.5, bend * 0.4, long * 0.94, bend); c.stroke(); c.restore(); };

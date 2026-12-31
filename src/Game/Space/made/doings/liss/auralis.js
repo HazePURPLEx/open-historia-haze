@@ -13,5 +13,7 @@ export default {
     { id: "hall", kind: "sight", name: "The hall of sea roads", at: [TOWER[0], TOWER[1] + 3.6], says: "Under the light: the clockwork that turned it, and the old charts on the wall." },
     { id: "upper", kind: "sight", name: "The upper houses", at: [-39.5, 16], says: "White houses under shell roofs, with a view over the harbour." },
   ],
+  // (Who comes over the sea comes in between the buoys. Where his boat lies is found by the walk itself.)
+  boats: { port: { at: [4, 262], turn: 0 } },
   houses: feetOf(say, ISLE_FEET),
 };

@@ -1,6 +1,6 @@
 /*! Open Historia — takes a boat of the Liss, drives it, and gets out again, like a player © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // node scripts/space-age/liss-boats/play.mjs <built folder> <folder for pictures> <steps.json> [more for the address]
-// The page is city-life/build.mjs's or liss-planet/build.mjs's. A step: { "do": "keys", "hold": ["KeyW"], "for": seconds } | { "do": "press", "key": "KeyE" } | { "do": "shot", "name": "a" } | { "do": "put", "x", "z", "turn" } (him, or the boat he drives) | { "do": "look", "right", "up" } | { "do": "says" }.
+// The page is city-life/build.mjs's or liss-planet/build.mjs's. A step: { "do": "keys", "hold": ["KeyW"], "for": seconds } | { "do": "press", "key": "KeyE" } | { "do": "shot", "name": "a" } | { "do": "put", "x", "z", "turn" } (him, or the boat he drives) | { "do": "look", "right", "up" } | { "do": "says" } | { "do": "ask", "js": what the page is to work out and print }.
 import fs from "node:fs";
 import path from "node:path";
 import { browse } from "../made-worlds/shoot.mjs";
@@ -18,6 +18,7 @@ for (const one of JSON.parse(fs.readFileSync(list, "utf8"))) {
   else if (one.do === "put") { await page.evaluate(async ({ x, z, turn = 0, up = 0, speed }) => { const { walk } = window; if (walk.boats?.driving) walk.boats.hull.put({ x, z, turn, ahead: speed || 0 }); else walk.there(x, z, turn, up); walk.draw(0.016); await walk.made.settled(); }, one); await pump(3); }
   else if (one.do === "look") { await page.evaluate(({ right = 0, up = 0 }) => window.walk.turns(right, up), one); }
   else if (one.do === "shot") { await pump(2); await page.waitForTimeout(150); await page.screenshot({ path: path.join(out, `${one.name}.jpg`), type: "jpeg", quality: 90 }); }
+  else if (one.do === "ask") { console.log(JSON.stringify(await page.evaluate((js) => new Function("walk", `return (async () => { ${js} })()`)(window.walk), one.js))); continue; }
   console.log(one.do, one.name || one.key || (one.hold || []).join("+"), JSON.stringify(await says()), t());
 }
 await browser.close(); server.close();
