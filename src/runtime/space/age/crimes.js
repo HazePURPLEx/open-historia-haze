@@ -57,7 +57,7 @@ export const withCrime = (was, player, people, { step = 0, ended = "away", kille
   if (caught) {
     const has = spaceHolds(world, player); paid = has === null || !Number.isFinite(has) ? cost.fine : Math.min(cost.fine, Math.floor(Math.max(0, has))); if (paid) world = withCreditsPaid(world, player, { amount: paid, text: `A fine ${inCity(people)}`, date }).world; days = cost.days;
     if (cost.arms) { const arms = armsWithHim(world?.character), gone = new Set(arms); taken = arms.map(({ name }) => name); if (arms.length) world = { ...world, character: { ...world.character, possessions: world.character.possessions.filter((item) => !gone.has(item)) } }; }
-    says.push(gaveUp ? "You gave yourself up" : "They caught you", ...(paid ? [`You paid ${creditsWhole(paid)}`] : []), ...(taken.length ? [`They took your weapons: ${taken.join(", ")}`] : []), ...(days ? [`You spent ${many(days, "day", "days")} in a cell`] : []));
+    says.push(gaveUp ? "You gave yourself up" : "They caught you", ...(paid ? [`You paid ${creditsWhole(paid)}`] : []), ...(taken.length ? [`They took your weapons: ${taken.join(", ")}`] : []), ...(days ? [`You will spend ${many(days, "day", "days")} in a cell`] : []));
   } else says.push("You got away");
   const owed = cost.fine - paid; let price = 0;
   if (owed > 0) { const set = withPriceSet(world, partyRef("other", people), "crime", date, { sum: owed, wide: at === STEPS && ruleHolds(world, "city-wide") }); world = set.world; if (set.row) { price = owed; says.push(set.row.says); } }

@@ -53,7 +53,7 @@ State: the law works in the Liss' city and is handed to the page's thread (`clau
 
 Open:
 
-1. How hard it is to kill a high person was measured only in fast-forward (`LAW_PLAYS=60`). The goal is about 1 in 10 for a very good shot, close to nothing for an average one. Nobody has tried it by hand.
+1. How hard it is to kill a high person was measured only in fast-forward, with the rifle, guards first and then her: a man who hits 9 times in 10 kills her in 20 of 200 plays, 8 in 10 in 2 of 200, 65 in 100 never, and he is always caught. One who never misses doesn't manage it either (0 of 200): the simulated man always does the same thing, and with quicker kills the best guards are there sooner. A person at the keys will find other ways. Nobody has tried it by hand.
 2. A name for the next First Light (`highOnes.js`, `HIGH.liss`), which the owner picks.
 3. A real graphics card, sound by ear, a phone.
 4. With the update for all worlds: the update notice, and a wanted person's city as part of the game (today only the trial page opens it).
