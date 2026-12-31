@@ -4,11 +4,11 @@ import { Box3, Color, Group, LOD, Mesh, MeshBasicMaterial, MeshPhysicalMaterial,
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 
-/** The things that have a shape. `glow`: what burns in it, and how brightly. `held`: how it lies in his hand (hold.js). */
+/** The things that have a shape. `glow`: what burns in it, and how brightly. `held`: `grip`: what a closed hand closes round, in its own metres; `fist`: how the hand is turned; `lies`: how the thing is. */
 export const SHAPED = Object.freeze({
-  "eighth-cup": Object.freeze({}),
-  "divers-lamp": Object.freeze({ glow: Object.freeze({ color: "#fff3d8", edge: "#ffb562", bright: 3.2 }) }),
-  "captains-keys": Object.freeze({}),
+  "eighth-cup": { held: { grip: [0, 0.047, 0], fist: [0.12, 0.1, 0.1], lies: [0, 2.5, 0.06] } },
+  "divers-lamp": { glow: { color: "#fff3d8", edge: "#ffb562", bright: 3.2 }, held: { grip: [0, 0.2284, 0.0109], fist: [0.62, 0.12, Math.PI / 2], lies: [0, -0.25, 0] } },
+  "captains-keys": { held: { grip: [0.0146, 0.0042, -0.0274], fist: [0.62, 0.12, Math.PI / 2], lies: [Math.PI / 2, 0, 0] } },
 });
 export const isShaped = (id) => Object.hasOwn(SHAPED, id);
 
