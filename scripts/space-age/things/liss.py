@@ -418,7 +418,7 @@ def rooks_map():
 def sea_silk():
     t = Thing("sea-silk"); w = wood("#8a7450", "#b39a70"); cs = [cloth("#e8e2d0", "#fbf6e8", 9, .5, .6), cloth("#3f9d97", "#6cc4ba", 9, .5, .6), cloth("#d8b46a", "#ecd08c", 9, .5, .6)]
     for k, (x, z) in enumerate(((-9.4, 0), (9.4, 0), (0, 15.4))):
-        with t.moved(shift(0, x, z) if k < 2 else shift(0, 0, z)): rolled(t, 74, 8.8, cs[k], w) if k == 2 else at(t, (0, 0, 0), lambda k=k: (t.turned([[.02, 0]], w) if 0 else None, _roll(t, 74, 8.8, cs[k], w)))
+        with t.moved(shift(0, x, z) if k < 2 else shift(0, 0, z)): rolled(t, 74, 8.8, cs[k], w) if k == 2 else at(t, (0, 0, 0), lambda k=k: (None, _roll(t, 74, 8.8, cs[k], w)))
     b = leather("#5a3a24", "#3a2414"); [t.tube(curve([(x, -18.6, 8), (x, -13, 1), (x, 13, 1), (x, 18.6, 8), (x, 9.4, 25.5), (x, 0, 33.4), (x, -9.4, 25.5)], 6, True), .8, b, 8, closed=True, flat=.3) for x in (-22, 22)]; return t
 
 
@@ -478,7 +478,7 @@ def drowned_marble():
     for k in range(14): a = g.uniform(-2.8, -.2); at(t, (29 * math.cos(a), 18.5 * math.sin(a), g.uniform(8, 24)), lambda q=g.uniform(.8, 1.8): t.turned([[q, -.4 * q], [q * .95, .25 * q], [q * .62, .85 * q], [q * .40, .85 * q], [q * .3, .2 * q], [.01, .15 * q]], b, 14), (math.cos(a), math.sin(a), .2))
     # (Half a wave is still cut into it, from when it was a wall.)
     for k in range(4): t.tube([(x, -21.4 - .7 * math.cos(x / 14) * 2, 12 + k * 3.4 + 2.2 * math.sin(x * .26 + k * .4)) for x in np.linspace(-19, 19, 40)], .55, m, 7)
-    [rope(t, circle(27, 60, x, 0, 17) if 0 else [(x, 24.5 * math.cos(a), 17 + 19 * math.sin(a)) for a in np.linspace(0, TAU, 60)], .8, cord()) for x in (-17, 16)]; return t
+    [rope(t, [(x, 24.5 * math.cos(a), 17 + 19 * math.sin(a)) for a in np.linspace(0, TAU, 60)], .8, cord()) for x in (-17, 16)]; return t
 
 
 def deep_ink():
@@ -628,14 +628,17 @@ def eel_line():
 
 
 def wound_balm():
-    t = Thing("wound-balm"); s1 = shell("#efe6d4", "#c7a884", "#fbf6ec"); m = wax("#a9bfa0", "#cddac0"); scallop(t, 5.4, s1, (0, 0, .2), 11, .30); L = [[(q * 3.5 * math.cos(a), q * 2.7 * math.sin(a) - .2, 1.9 + .3 * math.sin(3 * a + q * 4) * q + .4 * (1 - q)) for a in np.arange(32) / 32 * TAU] for q in np.linspace(.02, 1, 10)]; t.sheet(L, m, round_v=True, flip=True)
-    with t.moved(shift(0, -2.7, 1.2) @ turn("X", 2.05) @ shift(0, 2.7, -.6)): scallop(t, 5.4, s1, (0, 0, .4), 11, .30)
-    b = brass(.2); rod(t, (-1.4, -2.9, .9), (1.4, -2.9, .9), .32, b); t.held = ("palm",); return t
+    t = Thing("wound-balm"); s1 = shell("#efe6d4", "#c7a884", "#fbf6ec"); m = wax("#a9bfa0", "#cddac0"); b = brass(.2)
+    with t.moved(turn("Z", math.pi)):
+        scallop(t, 5.4, s1, (0, 0, .2), 11, .30); t.turned([[3.9, 1.35], [2.6, 1.75], [1.2, 1.6], [.05, 1.8]], m, 40, bend=lambda r, z, a, n: (r, z + .16 * math.sin(3 * a + r * 1.4)))
+        with t.moved(shift(0, -5.4, 1.4) @ turn("X", 1.85) @ shift(0, 5.4, -1.4)): scallop(t, 5.4, s1, (0, 0, .4), 11, -.30 * .6)
+        rod(t, (-1.5, -5.5, 1.3), (1.5, -5.5, 1.3), .3, b)
+    t.held = ("palm",); return t
 
 
 def divers_bread():
     t = Thing("divers-bread"); c = grains("#6a4a2a", "#8f6a3c", 2.6, .85); lf = leaf("#2c4030", "#4a6446"); lump(t, (0, 0, 3.4), 7, 4, c, (1.35, .95, .56), .10, 56); inner = grains("#b89560", "#cfae78", 3.4, .9); [t.tube(curve([(x - 1.2, -4.8, 5.4), (x, 0, 7.5), (x + 1.2, 4.8, 5.4)], 7), np.interp(np.arange(15), [0, 7, 14], [.15, .75, .15]), inner, 8, flat=.4) for x in (-4.6, -1.5, 1.6, 4.6)]
-    t.sheet([[(x, 6.9 * math.cos(a) * 1.0, 3.5 + 4.3 * math.sin(a)) for x in np.linspace(5.0, 8.4, 4)] for a in np.linspace(0, TAU, 40)], lf, smooth=80) if 0 else None; rope(t, [(-6.2, 5.6 * math.cos(a), 3.4 + 3.6 * math.sin(a)) for a in np.linspace(0, TAU, 40)], .22, cord()); drape(t, 24, 17, cloth("#cfc4a4", "#e4dcc2"), lambda x, y: .06 + .12 * math.sin(x * .8) * math.cos(y * .7) + .5 * (abs(x) / 12) ** 6, 2, .08); t.held = ("palm",); return t
+    rope(t, [(-6.2, 5.6 * math.cos(a), 3.4 + 3.6 * math.sin(a)) for a in np.linspace(0, TAU, 40)], .22, cord()); drape(t, 24, 17, cloth("#cfc4a4", "#e4dcc2"), lambda x, y: .06 + .12 * math.sin(x * .8) * math.cos(y * .7) + .5 * (abs(x) / 12) ** 6, 2, .08); t.held = ("palm",); return t
 
 
 def listening_shell():

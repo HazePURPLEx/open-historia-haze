@@ -53,7 +53,7 @@ def glove(t):
     with t.moved(shift(0, 0, 2.4)):
         t.ball((0, 0, 0), 4.7, s, many=26, squash=(1, 1.1, .42)); [box(t, (0, y, 1.5 - abs(y) * .1), (7.4, 1.5, .5), s, .12) for y in (-3, -1.4, .2, 1.8)]
         for x in (-3.4, -1.15, 1.15, 3.4): [t.tube([(x * (1 + k * .03), 3.6 + k * 2.2, .3 - k * .18), (x * (1 + k * .05), 5.5 + k * 2.2, .2 - k * .25)], 1.25 - k * .12, s, 14) for k in range(3)]; t.ball((x, 4, 1.0), .5, g, many=10)
-        [t.tube([(-4 - k * 1.3, -.4 + k * 1.5, 0), (-5.1 - k * 1.2, 1.0 + k * 1.5, 0)], 1.4 - k * .15, s, 14) for k in range(3)]; t.turned([[.05, 0]], s) if 0 else None
+        [t.tube([(-4 - k * 1.3, -.4 + k * 1.5, 0), (-5.1 - k * 1.2, 1.0 + k * 1.5, 0)], 1.4 - k * .15, s, 14) for k in range(3)]; None
         with t.moved(turn("X", math.pi / 2)): t.turned(curve([[3.6, 3.6], [3.9, 5], [4.6, 9], [5.8, 13], [6.1, 13.2], [5.5, 13.1], [4.2, 9], [3.4, 4]], 4), s, 40); [ring(t, r_, .2, g, (0, 0, z), many=40, sides=6) for r_, z in ((4.0, 5.2), (5.9, 13.1))]
         t.tube([(1.5 * math.cos(a), .2 + 1.5 * math.sin(a), 2.1) for a in np.arange(24) / 24 * TAU], .16, g, 6, closed=True)
 M["glove-of-the-witness"] = glove
@@ -123,7 +123,7 @@ M["iron-memory"] = lambda t: (t.tube(curve([(-14, 0, 1.6), (-5, .4, 1.6), (2, -.
 
 # Trade
 M["canyon-iron"] = lambda t: bars(t, 60, 42, 6, metal("#6b2a1a", "#8f3e26", "#d08a68", "#1f0d08", "#a85a34", .5, .5), 5, 4)
-M["beast-hides"] = lambda t: ([bale(t, 60, 40, 9, leather(c, "#2a0c08"), cord(), 3, k + 1) if False else at(t, (0, 0, k * 9.2), lambda c=c, k=k: folded(t, 60 - k * 2, 40, 9, leather(c, "#2a0c08"), 3, k + 1)) for k, c in enumerate(("#6e2117", "#3b1a16", "#7f2d1c"))], [t.tube(curve([(x, -21, .5), (x, -21.4, 24), (x, 0, 29), (x, 21, 27), (x, 41, 20)], 6), .8, fe(), 6, flat=.4) for x in (-16, 16)])
+M["beast-hides"] = lambda t: ([at(t, (0, 0, k * 9.2), lambda c=c, k=k: folded(t, 60 - k * 2, 40, 9, leather(c, "#2a0c08"), 3, k + 1)) for k, c in enumerate(("#6e2117", "#3b1a16", "#7f2d1c"))], [t.tube(curve([(x, -21, .5), (x, -21.4, 24), (x, 0, 29), (x, 21, 27), (x, 41, 20)], 6), .8, fe(), 6, flat=.4) for x in (-16, 16)])
 
 
 def keg(t, x=0, y=0, z=0, r=15, h=34):

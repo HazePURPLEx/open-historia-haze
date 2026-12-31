@@ -99,7 +99,7 @@ M["star-seeds"] = lambda t: [at(t, (x, y, 0), lambda: (lump(t, (0, 0, .5), .5, 3
 
 
 def antler(t):
-    s = wood("#d8ccb0", "#f4ecd8"); A = curve([(-14, -4, 2), (-8, 2, 3), (2, 6, 3), (12, 4, 4), (19, -4, 5)], 9); t.tube(A, np.interp(np.arange(37), [0, 3, 30, 36], [2.0, 1.5, .8, .12]), s, 14); g = random.Random(2); [t.tube(curve([tuple(A[k]), tuple(A[k] + np.array([dx * .5, dy * .5, dz * .4])), tuple(A[k] + np.array([dx, dy, dz]))], 6), np.linspace(.9, .10, 13), s, 10) for k, dx, dy, dz in ((6, -5, 8, 2), (13, -1, 11, 2), (20, 4, 10, 3), (26, 7, 7, 4), (31, 7, 2, 4))]; t.turned([[.05, 0]], s) if 0 else ring(t, 2.0, .6, s, (-13.4, -3.4, 2.1), (1, 1, .2), 24, 8); [t.ball(tuple(A[k] + np.array([g.uniform(-.4, .4), 1.0, .9])), .5, lf("#8ab860", "#c0e090"), many=10, squash=(1, 1, 1.4)) for k in (9, 16, 23, 28, 33)]; t.held = ("bar", (-9, 1.4, 3))
+    s = wood("#d8ccb0", "#f4ecd8"); A = curve([(-14, -4, 2), (-8, 2, 3), (2, 6, 3), (12, 4, 4), (19, -4, 5)], 9); t.tube(A, np.interp(np.arange(37), [0, 3, 30, 36], [2.0, 1.5, .8, .12]), s, 14); g = random.Random(2); [t.tube(curve([tuple(A[k]), tuple(A[k] + np.array([dx * .5, dy * .5, dz * .4])), tuple(A[k] + np.array([dx, dy, dz]))], 6), np.linspace(.9, .10, 13), s, 10) for k, dx, dy, dz in ((6, -5, 8, 2), (13, -1, 11, 2), (20, 4, 10, 3), (26, 7, 7, 4), (31, 7, 2, 4))]; ring(t, 2.0, .6, s, (-13.4, -3.4, 2.1), (1, 1, .2), 24, 8); [t.ball(tuple(A[k] + np.array([g.uniform(-.4, .4), 1.0, .9])), .5, lf("#8ab860", "#c0e090"), many=10, squash=(1, 1, 1.4)) for k in (9, 16, 23, 28, 33)]; t.held = ("bar", (-9, 1.4, 3))
 M["stag-heart-antler"] = antler
 
 
