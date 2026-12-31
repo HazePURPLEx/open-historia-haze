@@ -56,6 +56,7 @@ import { loadCountryNames, normalizeOwnBasemaps, readJson, writeJson, JSON_URLS 
 import { ownBasemapsFromGame } from "../../Editor/ownBasemaps.js";
 import { LABEL_FONT_SUGGESTIONS } from "../../runtime/mapSettings.js";
 import FactionCreator from "./FactionCreator.jsx";
+import { lifeToChoose } from "./choose/lifeToChoose.js";
 import { groupRegions, isPersonGroup, normalizeGroupAreas, normalizeGroups } from "../../runtime/groups.js";
 import FeaturesSectionEditor from "./FeaturesSectionEditor.jsx";
 import { normalizeStatsEditorValue } from "./StatsSheetEditor.jsx";
@@ -132,6 +133,8 @@ const CommunityPanel = lazy(() => import("./communityHub.jsx"));
 const UpdateHistory = lazy(() => import("./updates/UpdateHistory.jsx"));
 // Lazy so OpenLayers only loads when the country picker map is opened.
 const CountryPickerMap = lazy(() => import("./CountryPickerMap.jsx"));
+// "Who are you?", the last step before a life begins; it brings the 3D with it.
+const ChooseYou = lazy(() => import("./choose/ChooseYou.jsx"));
 
 // The accent a scenario or game falls back to when it carries none: the same
 // default the stores hand out (server/libraryStore.js, web/storeConstants.js).
@@ -2568,6 +2571,7 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
     setPickerGroups([]);
     setPickerPersonHome("");
     setPickerHomeSet(false);
+    setPickerLife(undefined); setChoosing(null);
     setBypassWarning(null);
     setCountryPicker(scenario);
     setPickerEconomicCurrency("USD");
@@ -2597,6 +2601,7 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
         // Where a person starts out living, as the scenario sets it (runtime/person.js).
         setPickerPersonHome(String(details?.data?.world?.person?.home || ""));
         setPickerHomeSet(details?.data?.world?.startForm?.homeSet === true);
+        lifeToChoose(details?.data).then((life) => { if (isCurrent()) setPickerLife(life); });
         // Load custom region geometry so the map renders the scenario's actual
         // boundaries instead of the stock world seed.
         if (details?.data?.world?.customRegions) {
@@ -2608,7 +2613,7 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
         // the map the player is about to play on rather than the ESRI canvas.
         loadPickerBackground(scenario.id, details?.data?.world?.background, isCurrent);
       })
-      .catch(() => { if (isCurrent()) setCountryOptions([]); });
+      .catch(() => { if (isCurrent()) { setCountryOptions([]); setPickerLife(null); } });
   };
 
   // Hub update detection: scenarios imported straight from the community tab
@@ -3701,6 +3706,10 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
   // The home a person starts with, where the scenario names one (the "Play as a person" form's default).
   const [pickerPersonHome, setPickerPersonHome] = useState("");
   const [pickerHomeSet, setPickerHomeSet] = useState(false);
+  // The life a person of this scenario begins, where he chooses his face, hair and name on a screen of their own (choose/ChooseYou.jsx): null where he
+  // can't, undefined until it is known. `choosing`: that screen is open, with what was picked before it: { group, difficulty }.
+  const [pickerLife, setPickerLife] = useState(undefined);
+  const [choosing, setChoosing] = useState(null);
   // "Play as a group" only for a scenario with groups switched on
   // (server/gameFeatures.js): a game made from one with them off has none.
   const pickerOffersGroups = isFeatureEnabled(normalizeFeatureSettings(countryPicker?.features), "groups");
@@ -3725,6 +3734,7 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
     setCountryPicker(null);
     setPlayGameId(null);
     setDifficultyPick(null);
+    setChoosing(null);
     creatorDrafts.clear();
     setPickerEconomicCurrency("USD");
     setCustomRegionData(null);
@@ -4197,6 +4207,10 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
       startGameForFaction(countryPicker, draft.faction, difficultyId, pickerEconomicCurrency);
       return;
     }
+    if (draft?.group?.kind === "person" && pickerLife) {
+      setChoosing({ group: draft.group, difficulty: difficultyId });
+      return;
+    }
     if (draft?.group) {
       startGameForGroup(countryPicker, draft.group, difficultyId, pickerEconomicCurrency);
       return;
@@ -4208,6 +4222,10 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
       startGameForCountry(countryPicker, countryCode, difficultyId, pickerEconomicCurrency);
     }
   };
+
+  // Back from choosing who he is, to the difficulty; and Begin, once his look is kept.
+  const backFromChoosing = () => { setDifficultyPick({ group: choosing.group }); setChoosing(null); };
+  const beginAs = (name) => { setChoosing(null); startGameForGroup(countryPicker, { ...choosing.group, name }, choosing.difficulty, pickerEconomicCurrency); };
 
   const selectedCountryOption = difficultyPick?.countryCode
     ? countryOptions.find((country) => country.code === difficultyPick.countryCode)
@@ -4483,7 +4501,8 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
         />
       )}
 
-      <Presence open={Boolean(countryPicker)} value={countryPicker}>
+      {countryPicker && choosing && pickerLife ? <Suspense fallback={null}><ChooseYou life={pickerLife} drafts={creatorDrafts} onBack={backFromChoosing} onBegin={beginAs} /></Suspense> : null}
+      <Presence open={Boolean(countryPicker) && !choosing} value={countryPicker}>
         {(countryPicker) => (
         <div
           onClick={closeCountryPicker}
@@ -4543,7 +4562,7 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
                     </div>
                   );
                 })()}
-                {difficultyPick?.group && (
+                {difficultyPick?.group?.name && (
                   <div style={{ alignItems: "center", display: "flex", fontSize: "0.95rem", fontWeight: 700, gap: "0.6rem", marginBottom: "0.85rem", padding: "0.6rem 0.85rem", background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 10 }}>
                     <span aria-hidden="true" style={{ background: difficultyPick.group.color || "#a1a1aa", borderRadius: 4, display: "inline-block", height: 20, width: 20 }} />
                     <div style={{ display: "flex", flexDirection: "column" }}>
@@ -4658,16 +4677,17 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
                     <div style={{ color: "rgba(255,255,255,0.6)", fontSize: "0.76rem", lineHeight: 1.45, marginBottom: "0.6rem" }}>
                       You are one person. You own no land and lead no state: the world deals with you as who you are, and what you become is up to you.
                     </div>
-                    <FactionCreator
+                    {pickerLife !== undefined && <FactionCreator
                       drafts={creatorDrafts}
                       mode="person"
+                      nameLater={Boolean(pickerLife)}
                       homeOptions={countryOptions.map((option) => option.name).filter(Boolean)}
                       defaultHome={pickerPersonHome}
                       homeSet={pickerHomeSet}
                       busy={isBusy}
                       onCreate={(created) => pickGroup({ ...created, kind: "person", regionIds: [], existing: false })}
                       onCancel={() => { closeCountryPicker(); setPickerTab("country"); }}
-                    />
+                    />}
                   </div>
                 ) : pickerTab === "group" && pickerOffersGroups && !playGameId ? (
                   <div style={{ display: "flex", flexDirection: "column", flex: 1, minHeight: 0, overflowY: "auto" }}>
