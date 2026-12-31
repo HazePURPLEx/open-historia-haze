@@ -160,19 +160,24 @@ def kitchen(n, wide=1.9, y=1.35):
     for k in range(5): n.tube([[-.45 + k * .3, y - .02, 1.78], [-.45 + k * .3, y - .06, 1.52]], .008, 5, lin("#8b8680"), STEEL); n.lathe([(0, 0), (.0, .05), (.05, .06)], 10, lin("#9a948b"), STEEL, (-.45 + k * .3, y - .07, 1.45), .3)
 
 
-def shop(n, at, turn, sort, k=1., seed=0, wide=2.35, high=3.55, plants=1., bright=1., over=1.25, bar=None, back=1.55):
-    """One whole shop. at: the middle of its opening on the ground; turn: 0 looks back along the street."""
+def shop(n, at, turn, sort, k=1., seed=0, wide=2.35, high=3.55, plants=1., bright=1., over=1.25, bar=None, back=1.55, alone=False):
+    """One whole shop. at: the middle of its opening on the ground; turn: 0 looks back along the street. alone: nothing stands behind it, so it has a back of its own."""
     n.push((*at, 0), turn, k); a_, (wb, hb, back) = shell(n, wide, high, back, bright=bright, over=over); z0 = 1.18
     if sort == "food": kitchen(n, wide * .8, back - .1)
     else:
-        fan(n, (-.12 * wide, back - .34, z0 + .40), wb * .80, hb - z0 - .48, bright=bright * .9, low=-.012); n.sheet(lambda u, v: ((u - .5) * 2 * wb * .97, back - .18 + 0 * u, (z0 + .40) * v), 24, 12, TEALWALL, CLAY, False, .45); n.box((0, back - .22, z0 - .02), (wb * 1.75, .42, .05), .015, GOLDEN, GOLD, 2, .28)
+        fan(n, (-.12 * wide, back - .34, z0 + .40), wb * .80, hb - z0 - .48, bright=bright * .9, low=-.012); n.sheet(lambda u, v: ((u - .5) * 2 * (np.minimum(wb * .97, wb * np.sqrt(np.maximum(0, 1 - ((z0 + .40) * v / hb) ** 2.56)) ** .78) if alone else wb * .97), back - .18 + 0 * u, (z0 + .40) * v), 24, 12, TEALWALL, CLAY, False, .45); n.box((0, back - .22, z0 - .02), (wb * 1.75, .42, .05), .015, GOLDEN, GOLD, 2, .28)
         for x in np.linspace(-.8, .8, 9): r = n.r.uniform(.045, .075); h = n.r.uniform(.12, .22); n.lathe([(0, 0), (0, r), (h * .55, r * 1.1), (h * .8, r * .45), (h, r * .5), (h, 0)], 12, [lin("#e9dcc3"), lin("#2c7a78"), lin("#d7a45a")][n.r.integers(0, 3)], CLAY, (x * wb, back - .20, z0 + .005), .22, evened=12)
     # (Behind all: the wall that shuts it, and at both sides a column that swells into the hood.)
     n.sheet(lambda u, v: (arch(u, wb * v, hb * v)[0], back + .02 + 0 * u, arch(u, wb * v, hb * v)[1]), 40, 14, lin("#f0dfc2"), CLAY, False, .5, glow=WARM * .10 * bright)
     for s in (-1, 1): n.sheet(lambda u, v: (s * (wide * mix(.93, .98, v ** 2) + .02) + np.cos(u * TAU) * mix(.19, .13, np.sin(np.pi * np.clip(v * 1.2, 0, 1))), .42 + np.sin(u * TAU) * mix(.19, .13, np.sin(np.pi * np.clip(v * 1.2, 0, 1))), 1.5 * v), 18, 12, IVORY, CLAY, False, .4, shut=True); n.lathe([(0, .24), (.09, .24), (.12, .21), (.12, .1)], 22, GOLDEN, GOLD, (s * wide * .95, .42, 0), .28, evened=8)
     top = counter(n, **(bar or dict(r=wide * .98, a=(-.98, .98), at=(0, wide * .70))), bright=bright)
     q = bar or dict(r=wide * .98, a=(-.98, .98), at=(0, wide * .70)); w = np.linspace(q["a"][0] + .1, q["a"][1] - .1, 9); stop(n, *[(q["at"][0] + np.sin(k) * (q["r"] - .42), q["at"][1] - np.cos(k) * (q["r"] - .42), .54) for k in w], (-wb, back, wb, back, .35), (-wide * .95, .42, -wb, back, .3), (wide * .95, .42, wb, back, .3))
-    if sort == "jewels": jeweller(n, top); niche(n, (wb * .80, back - .42, .62), .50, 1.75, -.35)
+    if alone:
+        # (Its back: a dome of ivory between golden ribs, like the outside of a scallop, warm light along its foot.)
+        lie = lambda s, v: (arch(s, wb + .10, hb + .10)[0] * np.cos(v * np.pi / 2) ** .8, back - .03 + .85 * np.sin(v * np.pi / 2), arch(s, wb + .10, hb + .10)[1] * np.cos(v * np.pi / 2) ** .8); n.sheet(lambda s, v: lie(s, v * .995), 60, 16, IVORY, CLAY, False, .38, glow=lambda s, v: tuple(c * .20 * np.exp(-lie(s, v)[2] / .35) for c in SOFT)); t = np.linspace(0, .97, 14)
+        for s in np.linspace(.08, .92, 9): n.tube(np.stack(lie(np.full(14, s), t), -1), .020, 6, GOLDEN)
+        n.ball((0, back + .82, .06), .16, GOLDEN, GOLD, 8, .26); w = np.linspace(0, 1, 40); n.tube(np.stack([*lie(w, 0 * w)[:2], lie(w, 0 * w)[2]], -1) + [0, .02, 0], .045, 8, GOLDEN)
+    if sort == "jewels": jeweller(n, top); alone or niche(n, (wb * .80, back - .42, .62), .50, 1.75, -.35)
     elif sort == "food": fruit(n, top); [pendant(n, (x, .15, 2.05), .13, 1.0) for x in (-.85, -.2, .55)]
     else:
         for w in np.linspace(-.8, .8, 7): p = top(w, -.40); h = n.r.uniform(.16, .36); r = n.r.uniform(.06, .10); n.lathe([(0, 0), (0, r * .7), (h * .4, r * 1.15), (h * .75, r * .5), (h, r * .75), (h, 0)], 18, [lin("#2f8f8c"), lin("#e4b873"), lin("#d9694f"), lin("#efe6d6")][n.r.integers(0, 4)], CLAY, p, .14, evened=16)

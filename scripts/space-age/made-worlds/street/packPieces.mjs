@@ -1,0 +1,48 @@
+/*! Open Historia — made worlds: puts the single things of the dusk street into one file for the game © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// node packPieces.mjs <folder of pieces.py> <out.bin>      Needs meshoptimizer (MESHOPT: its node_modules folder). Each thing in up to four finenesses, its light with it. made/street/laid.js reads it.
+import fs from "node:fs";
+import path from "node:path";
+import { createRequire } from "node:module";
+import { pathToFileURL } from "node:url";
+import { gzipSync } from "node:zlib";
+import { stepped } from "../../../../src/Game/Space/made/street/laid.js";
+
+const [folder, out] = process.argv.slice(2), { MeshoptSimplifier: simple } = await import(process.env.MESHOPT ? pathToFileURL(path.join(process.env.MESHOPT, "meshoptimizer/index.js")).href : createRequire(import.meta.url).resolve("meshoptimizer")); await simple.ready;
+// Seen how far in each fineness, and what share of its triangles it still has there. `lit`: whether it throws a shadow.
+const AS = { shell: { far: [16, 45, 150, 900], share: [1, 0.34, 0.09, 0.018], casts: true }, strip: { far: [18, 50, 170, 1700], share: [1, 0.4, 0.12, 0.03], casts: true }, planter: { far: [14, 40, 130, 500], share: [1, 0.5, 0.2, 0.07], casts: true }, boat: { far: [18, 60, 220, 1200], share: [1, 0.36, 0.10, 0.03], casts: true } };
+const LEAF = 3, GLOW = 2, KEYS = [["p", 3], ["n", 3], ["dye", 3], ["glow", 3], ["light", 3], ["open", 1], ["rough", 1], ["sway", 1], ["mat", 1]];
+const read = (file) => { const b = fs.readFileSync(file), long = b.readUInt32LE(0), say = JSON.parse(b.subarray(4, 4 + long)), all = new Uint8Array(b).buffer; let at = 4 + long; const q = { ...say }; for (const [key, wide] of KEYS) { q[key] = new Float32Array(all, at, say.points * wide); at += say.points * wide * 4; } q.t = new Uint32Array(all, at, say.corners); return q; };
+
+/** Of what grows, every so many-th leaf, larger by as much; `parts`: which leaf each point belongs to. */
+const thinned = (q, t, share) => {
+  const up = Uint32Array.from({ length: q.points }, (_, n) => n), top = (n) => { while (up[n] !== n) { up[n] = up[up[n]]; n = up[n]; } return n; }; for (let n = 0; n < t.length; n += 3) { const a = top(t[n]); up[top(t[n + 1])] = a; up[top(t[n + 2])] = a; }
+  const own = new Map(); for (let n = 0; n < t.length; n += 3) { const a = top(t[n]); if (!own.has(a)) own.set(a, []); own.get(a).push(t[n], t[n + 1], t[n + 2]); } const kept = [], grown = new Map(); let sum = 0; const wide = Math.min(3.2, share ** -0.5);
+  for (const list of own.values()) { sum += share; if (sum < 1) continue; sum -= 1; const mid = [0, 1, 2].map((c) => list.reduce((s, i) => s + q.p[i * 3 + c], 0) / list.length); for (const i of new Set(list)) grown.set(i, mid.map((m, c) => m + (q.p[i * 3 + c] - m) * wide)); kept.push(...list); }
+  return [kept, grown];
+};
+const level = (q, share) => {
+  const kind = (n) => q.mat[q.t[n]], leaves = [], rest = []; for (let n = 0; n < q.t.length; n += 3) (kind(n) === LEAF ? leaves : rest).push(q.t[n], q.t[n + 1], q.t[n + 2]); let hard = rest, grown = new Map(), soft = leaves;
+  if (share < 1) {
+    // (Light and colour count as much as shape: else the glow of a shell would be torn where points go.)
+    const with_ = new Float32Array(q.points * 10); for (let n = 0; n < q.points; n += 1) { for (let c = 0; c < 3; c += 1) { with_[n * 10 + c] = q.n[n * 3 + c]; with_[n * 10 + 3 + c] = Math.sqrt(q.light[n * 3 + c] + q.glow[n * 3 + c] * (q.mat[n] === GLOW)); with_[n * 10 + 6 + c] = Math.sqrt(q.dye[n * 3 + c]); } with_[n * 10 + 9] = q.open[n]; }
+    [hard] = simple.simplifyWithAttributes(new Uint32Array(rest), q.p, 3, with_, 10, [0.25, 0.25, 0.25, 0.8, 0.8, 0.8, 0.5, 0.5, 0.5, 0.5], null, Math.floor((rest.length * share) / 3) * 3, 1, ["Prune"]);
+    [soft, grown] = thinned(q, leaves, Math.max(share, 0.02));
+  }
+  // (Only the points that are still wanted, in the order in which they come.)
+  const t = [...hard, ...soft], as = new Map(), order = []; const index = Uint16Array.from(t, (n) => { if (!as.has(n)) { as.set(n, order.length); order.push(n); } return as.get(n); }); return { order, index, at: (n) => grown.get(n) || q.p.subarray(n * 3, n * 3 + 3) };
+};
+
+const things = [], chunks = []; let from = 0; const byte = (v) => Math.max(0, Math.min(255, Math.round(v * 255)));
+for (const name of fs.readdirSync(folder).filter((one) => one.endsWith(".bin")).sort()) {
+  const q = read(path.join(folder, name)), as = AS[Object.keys(AS).find((key) => q.name.startsWith(key))], finenesses = [];
+  for (const share of as.share) {
+    const { order, index, at } = level(q, share), m = order.length, low = [1e9, 1e9, 1e9], high = [-1e9, -1e9, -1e9]; for (const n of order) at(n).forEach((v, c) => { low[c] = Math.min(low[c], v); high[c] = Math.max(high[c], v); }); const size = low.map((v, c) => Math.max(1e-3, high[c] - v));
+    const place = new Uint16Array(m * 3), bytes = new Uint8Array(m * 16); order.forEach((n, i) => {
+      at(n).forEach((v, c) => { place[i * 3 + c] = Math.round(((v - low[c]) / size[c]) * 65535); }); const o = i * 16, l = [0, 1, 2].map((c) => Math.sqrt(q.light[n * 3 + c])), most = Math.max(...l, 1e-3), s = Math.ceil(Math.min(1, most / 4) * 255) / 255, glows = q.mat[n] === GLOW, hue = [0, 1, 2].map((c) => (glows ? q.glow[n * 3 + c] : q.dye[n * 3 + c])), k = glows ? Math.max(...hue, 1e-3) : 1;
+      for (let c = 0; c < 3; c += 1) { bytes[o + c] = Math.round(q.n[n * 3 + c] * 127) & 255; bytes[o + 4 + c] = byte(Math.sqrt(Math.min(1, hue[c] / k))); bytes[o + 8 + c] = byte(l[c] / (s * 4)); } bytes[o + 3] = q.mat[n]; bytes[o + 7] = byte(q.sway[n]); bytes[o + 11] = byte(s); bytes[o + 12] = byte(q.open[n]); bytes[o + 13] = byte(q.rough[n]);
+    });
+    const packed = [stepped(place, 3), stepped(bytes, 16), stepped(index, 1)]; finenesses.push({ at: from, points: m, corners: index.length, low: low.map((v) => +v.toFixed(4)), size: size.map((v) => +v.toFixed(4)) }); for (const c of packed) { chunks.push(c); from += c.length; }
+  }
+  things.push({ name: q.name, far: as.far, casts: as.casts, stops: q.stops, finenesses }); console.log(q.name, finenesses.map((f) => `${f.points} points ${f.corners / 3} triangles`).join(", "));
+}
+let head = Buffer.from(JSON.stringify(things)); head = Buffer.concat([head, Buffer.alloc((4 - (head.length % 4)) % 4, 32)]); const long = Buffer.alloc(4); long.writeUInt32LE(head.length); fs.mkdirSync(path.dirname(out), { recursive: true }); fs.writeFileSync(out, gzipSync(Buffer.concat([long, head, ...chunks]), { level: 9 })); console.log(out, (fs.statSync(out).size / 1e6).toFixed(2), "MB");
