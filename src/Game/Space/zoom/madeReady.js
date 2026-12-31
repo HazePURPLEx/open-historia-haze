@@ -72,8 +72,8 @@ const waiting = new WeakMap(), turns = new WeakMap(), inTurn = (scene, work) => 
 export const sceneReady = async (renderer, scene, camera, { more = [], gone = () => false } = {}) => {
   await turns.get(scene); for (let again = 0; again < 2 && !gone(); again += 1) { const list = [...more, ...meshesOf(scene)]; await drawnWith(renderer, list, scene, camera, gone); if (!gone()) await picturesReady(renderer, list, gone); }
 };
-/** The same for `things` that come into `scene` later, and stand in it unseen until then. */
-export const joinsReady = (renderer, scene, camera, things, { gone = () => false } = {}) => inTurn(scene, async () => { if (gone()) return; const list = meshesOf(things); await drawnWith(renderer, list, scene, camera, gone); if (!gone()) await picturesReady(renderer, list, gone); });
+/** The same for `things` that come into `scene` later, and stand in it unseen until then. `turn`: one after the other; not needed where the lamps of `scene` stay as they are, and then all of them are made at the same time. `screen`: it is drawn straight on to the screen. */
+export const joinsReady = (renderer, scene, camera, things, { gone = () => false, turn = true, screen = false } = {}) => { const work = async () => { if (gone()) return; const list = meshesOf(things); await drawnWith(renderer, list, scene, camera, gone, { screen }); if (!gone()) await picturesReady(renderer, list, gone); }; return turn ? inTurn(scene, work) : work(); };
 /** Settles once all of `scene`, a small one that is drawn straight on to the screen, can be drawn without a stop. `pictures`: its pictures are in the graphics card by then too. */
 export const screenReady = (renderer, scene, camera, { pictures = false, gone = () => false } = {}) => inTurn(scene, async () => { const list = meshesOf(scene); await drawnWith(renderer, list, scene, camera, gone, { screen: true }); if (pictures && !gone()) await picturesReady(renderer, list, gone); });
 /** Lamps of `scene` that are to shine, or to go out (`on`). Everything there is drawn with something made for so many lamps and no other number, so they wait until that is ready: all that were asked for by then together. */

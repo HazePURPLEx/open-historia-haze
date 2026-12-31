@@ -8,7 +8,6 @@ import { paintLeaves } from "./leaves.js";
 import { heavensOn } from "./heavens.js";
 import { AIR, cloudLook, dir, domeOf, grainOf, landLook, noted, PARTS, refine, seaLook, sharedOf, skyLook, thingLook, thingShade } from "./look.js";
 import { createClouds } from "./clouds.js";
-import { KITS, shapesOf } from "./kit.js";
 import { CITY, createLanes, doorsAt } from "./city.js";
 import { createInsides, waterShows } from "./inside/insides.js";
 import { LAID, laidThere, loadLaid } from "./street/laid.js";
@@ -23,6 +22,7 @@ import { lavaLook, ownOf } from "./ownLook.js";
 import { nextTask } from "../../../runtime/nextTask.js";
 import { AIRS, docksIn, withDocks } from "./planet/ring/skyCode.js";
 import { prepared } from "./prepare.js";
+import { joinsReady, sceneReady, screenReady } from "../zoom/madeReady.js";
 import { evenSkins, loadSkins } from "./skins.js";
 import { loadRooms } from "./furnished.js";
 import { ROW } from "./spread.js";
@@ -32,6 +32,7 @@ import { createShips, createTrails, TRAIL } from "./ships.js";
 import { createShots } from "./shots.js";
 import { createDrawn } from "./drawn.js";
 import { createStops } from "./stops.js";
+import { allShapes, besidePage, FINE, shapesBack } from "./shapeAsked.js";
 import { solidAs, topOf } from "./tops.js";
 import { createFar } from "./far.js";
 import { createFilm } from "./film.js";
@@ -116,21 +117,22 @@ export const createMade = ({ canvas, say: given_, hour: asked_ = "day", time = n
   const rows_ = { value: null }, thing = thingLook(all, rows_), shade = thingShade(all, rows_), rows = {}, heap = createHeap({ renderer, scene, look: thing, shade, numbers: rows_, lens: camera, row: ROW }); held.push(thing, shade, heap);
   // (The plainest of a shape is seen as far as ever, however near the finer ones end: `all.room`.)
   const spans = (it) => { const k = all.room.value; it.from = it.begins * 0.8 * k; it.to = it.last ? it.ends : it.ends * k; it.reach = it.last ? it.ends / k : it.ends; return it; }, roomy = (k) => { if (all.room.value === k) return; all.room.value = k; for (const it of netted) spans(it); filled = null; spot = null; }, netted = [];
-  for (const [name, [make, far, casts, block, water = false]] of Object.entries({ ...shapesOf(say.dyes), ...(say.kit ? KITS[say.kit]() : null), ...shapes })) rows[name] = { name, make, far, casts, block, water, nets: null };
+  for (const [name, [make, far, casts, block, water = false]] of Object.entries({ ...allShapes(say), ...shapes })) rows[name] = { name, make, far, casts, block, water, nets: null };
   // Fish, jellyfish and gliders, only to look at (wildlife/).
   const wild = say.wildlife ? createWildlife({ say, all, land, rows: () => rows, seed: say.seed }) : null; if (wild) { for (const mesh of wild.meshes) scene.add(mesh); held.push(wild); }
   // (Things with the light of their own lamps come out of a file, street/laid.js: until it is there they are not drawn.)
   const things_ = say.laid ? loadLaid(`${base}space-age/made/${say.laid}`).then(() => { if (drawn) for (const it of cells.values()) { const own = it.rows?.filter(([name]) => LAID[name]); if (!own?.length) continue; stops.drop(it.key, it.rows); stands(it.key, it.rows); } filled = null; }, (error) => console.warn("[made] the things with their own light didn't come", error)) : null;
-  // (Four steps: near, middle, far, and as little as makes a tower on the horizon. A shape has as many as it has distances.)
-  const FINE = [1, 0.5, 0.22, 0.1], tops = {}, /* (In a city, with its insides and its lanes, what is solid is said by hand; on empty ground it is the stones.) */ drawn = !say.kit || say.city || say.street || say.towns ? null : createDrawn();
+  const tops = {}, /* (In a city, with its insides and its lanes, what is solid is said by hand; on empty ground it is the stones.) */ drawn = !say.kit || say.city || say.street || say.towns ? null : createDrawn();
   const stops = createStops(say.street ? { ...land, besides: () => -9 } : land, (name) => rows[name]?.block || 0, drawn ? { drawn } : { tops: (name) => { if (!(name in tops)) { const as = rows[name] && solidAs(name); tops[name] = as ? { as, top: topOf(rows[name].make(0.5)) } : null; } return tops[name]; } });
   const forShots = (row) => Math.min(2, row.far.filter(Boolean).length - 1), boxed = (row, g) => { if (!row.box) { g.computeBoundingBox(); row.box = g.boundingBox; } return g; };
-  const levels = (row) => row.far.map((to, n) => { if (!to) return null; const g = boxed(row, row.make(FINE[n])); drawn?.learns(row.name, g); const it = spans({ piece: heap.piece(g, `${row.name}/${n}`), /* (One of its drawings is kept, for shots.js.) */ g: n === forShots(row) ? g : null, casts: Boolean(row.casts && n < 2), begins: n ? row.far[n - 1] : 0, ends: to, last: n === row.far.length - 1, room: 0, many: 0, list: null, kinds: null }); it.piece.order = n * 4096 + Object.keys(rows).indexOf(row.name); netted.push(it); grow(it, 16); return it; }), netsOf = (row) => (row.nets ||= levels(row));
+  const levels = (row) => row.far.map((to, n) => { if (!to) return null; const g = boxed(row, row.come?.[n] || row.make(FINE[n])); drawn?.learns(row.name, g); const it = spans({ piece: heap.piece(g, `${row.name}/${n}`), /* (One of its drawings is kept, for shots.js.) */ g: n === forShots(row) ? g : null, casts: Boolean(row.casts && n < 2), begins: n ? row.far[n - 1] : 0, ends: to, last: n === row.far.length - 1, room: 0, many: 0, list: null, kinds: null }); it.piece.order = n * 4096 + Object.keys(rows).indexOf(row.name); netted.push(it); grow(it, 16); return it; }), netsOf = (row) => { if (!row.nets) { row.nets = levels(row); row.come = null; } return row.nets; };
   const grow = (it, room) => { const list = new Float32Array(room * ROW), kinds = new Uint8Array(room); if (it.list) { list.set(it.list.subarray(0, it.many * ROW)); kinds.set(it.kinds.subarray(0, it.many)); } it.list = list; it.kinds = kinds; it.room = room; };
   const cells = new Map(), lists = {}; say.grows.forEach((one) => { lists[one.net] = true; });
+  // (A square is there once the shapes that stand in it are: those are made beside the page too, each once.)
+  const shaped = (names, first) => Promise.all(names.map((name) => { const row = rows[name]; if (!row || row.nets || shapes?.[name] || !besidePage(name)) return null; return (row.asked ||= asker.ask(["shape", name], first).then((out) => { if (out && !row.nets) row.come = shapesBack(out.rows); })); }));
   // (What is drawn is solid: so its shape is known before it is put there. Things with their own light come from a file: they are put there again once it is here.)
   const comes = (name) => LAID[name] && !laidThere(), stands = (key, own) => { if (drawn) for (const [name] of own) if (rows[name] && !comes(name)) netsOf(rows[name]); stops.add(key, own); };
-  const cell = (key, ask, x, z, r, first) => { let it = cells.get(key); if (!it) { it = { key, x, z, r, rows: null, seen: turn, low: 0, high: 0 }; cells.set(key, it); const mine = it; asker.ask(ask, first, () => mine.gone).then((out) => { if (out && !gone) { mine.rows = Object.entries(out.rows); if (!ask[1] || ask[1] !== "low") { stands(key, mine.rows); } filled = null; let low = 1e9, high = -1e9; for (const [, list] of mine.rows) for (let n = 0; n < list.length; n += ROW) { if (list[n + 1] < low) low = list[n + 1]; if (list[n + 1] + list[n + 5] * 12 > high) high = list[n + 1] + list[n + 5] * 12; } mine.low = low; mine.high = high; } }); } it.seen = turn; return it; };
+  const cell = (key, ask, x, z, r, first) => { let it = cells.get(key); if (!it) { it = { key, x, z, r, rows: null, seen: turn, low: 0, high: 0 }; cells.set(key, it); const mine = it; asker.ask(ask, first, () => mine.gone).then(async (out) => { if (out && !gone) await shaped(Object.keys(out.rows), first); if (out && !gone) { mine.rows = Object.entries(out.rows); if (!ask[1] || ask[1] !== "low") { stands(key, mine.rows); } filled = null; let low = 1e9, high = -1e9; for (const [, list] of mine.rows) for (let n = 0; n < list.length; n += ROW) { if (list[n + 1] < low) low = list[n + 1]; if (list[n + 1] + list[n + 5] * 12 > high) high = list[n + 1] + list[n + 5] * 12; } mine.low = low; mine.high = high; } }); } it.seen = turn; return it; };
   let spot = null, near = [], shots = null; const reach = say.towns ? 7000 : 0;
   const around = () => {
     if (spot && Math.hypot(spot.x - eye.x, spot.z - eye.z) < 8 && Math.abs(spot.y - eye.y) < 40) return; spot = eye.clone(); near = [];
@@ -237,14 +239,15 @@ export const createMade = ({ canvas, say: given_, hour: asked_ = "day", time = n
     /** How high he stands there: on what is paved or on stilts, else on the ground. */
     ground: (x, z, y = 1e9) => { if (street) return street.ground(x, z); const low = y < 2.5 && land.city?.low ? land.city.low(x, z) : null; if (low !== null) return low; const h = Math.max(land.height(x, z), land.tread(x, z, y)); return land.besides(x, z) <= 0 && (y > -1.2 || h > -2.5) ? Math.max(0, h, land.city ? land.city.deck(x, z) : 0) : h; },
     size(w, h, ratio) { renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); seenWide[0] = Math.round(w * ratio); seenWide[1] = Math.round(h * ratio); all.mfPoint.value.set(seenWide[0] / 2, seenWide[1] / 2); fit(); },
-    /** Settles once all that is seen from here is there, and the graphics card has ready what it is drawn with. */
-    async ready() { await skinned; await furnished; await things_; await heavens?.ready; for (const one of ringed) await one.drawn; await insides?.ready(); await street?.ready(); if (street && !street.stood) { street.stood = true; stops.fixed(street.stops); } await settled(); await renderer.compileAsync(scene, camera); },
-    /** All that stands in the scene, seen or not, is made ready for the graphics card: programs, pictures and shapes (made/prepare.js), so that nothing stops the page when it is first seen. Again after `graphics`. `tell`: how far it is, 0 to 1. */
-    async prepare(tell) {
+    /** Settles once all that is seen from here is there, and the graphics card has ready what it is drawn with. `card`: not that, for whoever asks for `prepare` next, which does it and more. */
+    async ready({ card = true } = {}) { await skinned; await furnished; await things_; await heavens?.ready; for (const one of ringed) await one.drawn; await insides?.ready(); await street?.ready(); if (street && !street.stood) { street.stood = true; stops.fixed(street.stops); } await settled(); if (card && !gone) await (film ? sceneReady : screenReady)(renderer, scene, camera, { gone: () => gone }); },
+    /** All that stands in the scene, seen or not, is made ready for the graphics card: programs, pictures and shapes (made/prepare.js), so that nothing stops the page when it is first seen. Again after `graphics`. `tell`: how far it is, 0 to 1; `early`: more is still coming into the scene, and it is asked again once that is there. */
+    async prepare(tell, { early = false } = {}) {
       // (Every shape that stands anywhere here, not only those in view: the largest take a tenth of a second to make, and would stop him when he first turns to them.)
       let from_ = performance.now(); for (const it of [...cells.values()]) for (const [name] of it.rows || []) if (rows[name] && !rows[name].nets) { netsOf(rows[name]); if (performance.now() - from_ > 24) { await nextTask(); if (gone) return; from_ = performance.now(); } }
-      await prepared({ renderer, scene, camera, screen: !film, first: () => { fresh = true; tells(); moment(); shine(eye.x, eye.z, true); draw(); inPieces.ready(); }, gone: () => gone, tell }); fresh = true; filled = null;
+      await prepared({ renderer, scene, camera, screen: !film, first: () => { fresh = true; tells(); moment(); shine(eye.x, eye.z, true); draw(); inPieces.ready(); }, gone: () => gone, tell, early }); fresh = true; filled = null;
     },
+    /** Settles once `things` that have come into the scene, and are unseen until then, can be drawn without a stop. */ joins: (things) => joinsReady(renderer, scene, camera, things, { gone: () => gone, turn: false, screen: !film }),
     /** What o'clock it is, 0 to 24, or null where the light doesn't go with it: it stays as it came. */ get time() { return now_; }, set time(h) { if (goes && Number.isFinite(h)) now_ = ((h % 24) + 24) % 24; },
     render() { renderer.info.reset(); tells(); if (overhead && !fresh && !inPieces.busy) { overhead -= 1; if (!overhead) falls(eye.x, eye.z); } if (inPieces.busy) rests = REST; else if (rests) rests -= 1; if (turned && !rests && !fresh && !overhead && !inPieces.busy && !above.shadow.needsUpdate) shine(eye.x, eye.z, "sun"); moment(); since += 1; if (asked && (tier !== "medium" || since >= 3)) { light.shadow.needsUpdate = true; asked = false; since = 0; } if (fresh) shine(eye.x, eye.z, left.has("shadows") ? "no" : true); sky.position.copy(eye); draw(); const { calls, triangles } = renderer.info.render, { geometries: shapes, textures: pictures } = renderer.info.memory; return { calls, triangles, land: [...squares.values()].reduce((n, it) => n + (it.mesh?.visible ? it.g.index.count / 3 : 0), 0), shapes, pictures, squares: squares.size, cells: cells.size }; },
     dispose() { gone = true; graphics("light"); asker.dispose(); for (const it of squares.values()) cleared(it); for (const one of held) one.dispose(); if (!given) { renderer.dispose(); renderer.forceContextLoss(); } },

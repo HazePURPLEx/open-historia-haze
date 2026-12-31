@@ -23,7 +23,7 @@ export const createNear = ({ folk, all, pack, most = 8, kept = 0, same = 1, rowO
   };
   const make = (which, body) => {
     making = true; const row = { ...rowOf(pack.looks[which]), stays: true, x: 0, z: 0, turn: 0 }; if (body) { leaves(body); folk.leave(body.row); bodies.splice(bodies.indexOf(body), 1); } const it = { which, drawn: pack.looks[which].drawn, row, one: null, who: null, idle: 0, up: 0, blinks: 0, face: { lookX: 0, lookY: 0, smile: 0.08, open: 0, blinkL: 0, blinkR: 0 } }; row.acts = { step() {}, pose: poses(it) }; bodies.push(it);
-    return folk.fill([row], () => {}, { awaits: true }).then(() => { if (gone) return; it.one = row.body; it.one.view.person.root.traverse((mesh) => { mesh.castShadow = false; for (const material of [mesh.material].flat()) { glowed(material); fitted(material, all); } mesh.userData.clear = true; /* (their shadow is the double's: figures.js) */ }); thins.push(thinned(it.one.view.person.root).then((thin) => { it.thin = thin; })); }).finally(() => { making = false; });
+    /* (At once, before anything else is asked of the graphics card: it would be made for them as they are without this world's light.) */ return folk.fill([row], () => { it.one = row.body; }, { awaits: true, wears: (person) => person.root.traverse((mesh) => { mesh.castShadow = false; for (const material of [mesh.material].flat()) { glowed(material); fitted(material, all); } mesh.userData.clear = true; /* (their shadow is the double's: figures.js) */ }) }).then(() => { if (gone || !it.one) return; thins.push(thinned(it.one.view.person.root).then((thin) => { it.thin = thin; })); }).finally(() => { making = false; });
   };
   return {
     bodies, /** Makes those who are near where he begins, before he sees them, or with `kept` the first so many looks, all at once. `tell`: how far it is, 0 to 1. */
@@ -40,7 +40,7 @@ export const createNear = ({ folk, all, pack, most = 8, kept = 0, same = 1, rowO
       for (const body of bodies) { const { who, one } = body; body.idle = who ? 0 : body.idle + dt; if (!who) continue; who.near = Math.min(1, who.near + dt / SOFT); Object.assign(one, { x: who.x, z: who.z, turn: who.turn }); looks(body, dt, now, eye); }
       folk.step(dt, { threat: null, camera, reach: 40 }); for (const { who, one } of bodies) if (who) { one.view.group.position.y = who.y; one.view.group.updateMatrixWorld(true); who.body.thin?.(who.off); }
     },
-    dispose() { gone = true; for (const body of bodies) leaves(body); },
+    dispose() { gone = true; for (const body of bodies) leaves(body); folk.dispose?.(); },
   };
 };
 const nearest = (list, eye) => list.filter((one) => !one.away).map((one) => ({ which: one.which, d: Math.hypot(one.x - eye.x, one.z - eye.z) })).sort((a, b) => a.d - b.d);

@@ -24,7 +24,7 @@ export const createCrossing = ({ canvas, base = "/", hour = "day", graphics = "m
     made, it, get over() { return over; }, /** Which ring of the road is next. */ get passed() { return passed; },
     size(w, h, ratio) { made.size(w, h, ratio); },
     async ready() {
-      looksOn(); await Promise.all([made.ready(), fetch(`${base}space-age/made/boat-riders.bin`).then((got) => (got.ok ? got.arrayBuffer() : null)).then(async (got) => { if (!got || gone) return; pack = await readPack(got); riders = createFigures({ made, pack, most: 2 }); const look = pack.looks[1]; driver = { which: 1, clip: look.moves.clips.steers, tall: look.tall, x: 0, y: 0, z: 0, turn: 0, look: 0, rowA: 0, rowB: 0, mix: 0, own: 0, name: "steers", away: false }; }).catch(() => {})]); if (gone) return;
+      looksOn(); await Promise.all([made.ready({ card: false }), fetch(`${base}space-age/made/boat-riders.bin`).then((got) => (got.ok ? got.arrayBuffer() : null)).then(async (got) => { if (!got || gone) return; pack = await readPack(got); riders = createFigures({ made, pack, most: 2 }); const look = pack.looks[1]; driver = { which: 1, clip: look.moves.clips.steers, tall: look.tall, x: 0, y: 0, z: 0, turn: 0, look: 0, rowA: 0, rowB: 0, mix: 0, own: 0, name: "steers", away: false }; }).catch(() => {})]); if (gone) return;
       this.step(0.001, {}); this.draw(0.016); for (const mesh of [...wake.meshes, looks.dome]) mesh.visible = true; riders?.all(true); await made.prepare(() => {}); if (!gone) this.draw(0.016);
     },
     /** `held`: { left, right }: he goes from one side of the road to the other. */
