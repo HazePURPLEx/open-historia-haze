@@ -1,5 +1,6 @@
 /*! Open Historia — the trial app for the made worlds: the private copy of the game as a Windows app of its own © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 //   node scripts/space-age/trial-app/build.mjs <built game> <unpacked Electron> <new folder> [a data folder to begin with]
+// Then pack.py makes zips of it.
 // Not a release and not an update of anything: a folder to unpack and start. It is the game's own app with another name (so that its saves, settings and windows are its own), without updates, and
 // without taking anything over from an installed game. For that it runs as the multiplayer build does (electron/main.cjs: no feed, no payload, no carrying over), under the name below. Nothing of
 // the game's own files is changed: the name is put into the copy.
