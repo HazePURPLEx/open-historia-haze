@@ -117,7 +117,7 @@ Say what is out, what you looked at and what you didn't. Then the top of [BOARD.
 ## 11. Where things stand
 *31 December, 18:30, London.*
 
-**Sent last:** Windows 0.0.65, `5626532b6` on `test-client` (pull request 406, the content of `try/editor` `17f723cf2`), at 18:29, run 53017170167. Being built. **Every notice in it has shipped:** add no lines to them, write new ones.
+**Sent last:** Windows 0.0.65, `5626532b6` on `test-client` (pull request 406, the content of `try/editor` `17f723cf2`), at 18:29, run 53017170167. **Built and published at 18:48; an installed 0.0.64 updates itself to it (48.3 MB, checked).** Nothing waits to be built. **Every notice in it has shipped:** add no lines to them, write new ones.
 
 **What went into each version:**
 - **0.0.65** (`5626532b6`, `17f723cf2`): 330 (a clearer start; the owner's yes of 31 December, 17:01) and 405 (play with or without AI; 17:45). A mend of our own: from the main menu, "Set up the AI" opened its window behind the menu. Full tests: 17,703 and 2,192 pass, only the 26 known failures. Played: a new life and a month without a key, a week with a pretended AI, a week on "Go on without AI". Not tested: a real Windows PC, a real key, a shared game.

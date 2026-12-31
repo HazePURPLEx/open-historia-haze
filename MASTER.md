@@ -21,7 +21,7 @@
 
 | Version | State |
 |---|---|
-| **Windows test version** (`test-client`) | **0.0.65**, sent 31 December, 18:29. The owner plays this one |
+| **Windows test version** (`test-client`) | **0.0.65**, out since 31 December, 18:48. The owner plays this one |
 | **`try/editor`** | `17f723cf2`: the game of 0.0.65. **All work on the present game starts here** |
 | **Version for all players** (`release`) | Still that of 26 December. It has none of the work since, and waits for the owner |
 
