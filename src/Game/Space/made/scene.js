@@ -82,7 +82,7 @@ export const createMade = ({ canvas, say: given_, hour = "day", worker = beside,
   /** Shows a square or its four quarters; false if something of it is not there. */
   const lay = (it, dry = false) => {
     // (Under a city the ground is the bed of the sea: seen only through water, and in larger squares.)
-    if (it.size > LEAST && off(it) < it.size * SPLIT * (say.city && it.most < land.sea - 3 ? 0.4 : 1)) { const half = it.size / 2, four = [square(it.x, it.z, half), square(it.x + half, it.z, half), square(it.x, it.z + half, half), square(it.x + half, it.z + half, half)]; if (four.every((one) => one.mesh)) { /* (Open water that lies over all of it is drawn as one: its waves there are a matter of the look alone.) */ const deep = !dry && say.city && it.sea && it.most < land.sea - 3; if (deep) it.sea.visible = true; for (const one of four) lay(one, dry || deep); return; } want += 1; }
+    if (it.size > LEAST && off(it) < it.size * SPLIT * (say.city && it.most < land.sea - 3 ? 0.4 : 1)) { const half = it.size / 2, four = [square(it.x, it.z, half), square(it.x + half, it.z, half), square(it.x, it.z + half, half), square(it.x + half, it.z + half, half)]; if (four.every((one) => one.mesh)) { /* (Open water that lies over all of it is drawn as one: its waves there are a matter of the look alone.) */ const deep = !dry && it.sea && it.most < land.sea - 3; if (deep) it.sea.visible = true; for (const one of four) lay(one, dry || deep); return; } want += 1; }
     if (it.mesh) show(it, dry); else want += 1;
   };
   let want = 0, laid = new Vector3(1e9, 0, 0), turns = 0, summed = 0;
