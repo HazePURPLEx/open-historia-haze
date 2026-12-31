@@ -19,6 +19,22 @@ There is still one system. The weapons that were there, their numbers, prices an
 
 **Setting:** Settings, beside Reduce motion: "Blood in fights on foot": Off, Normal (as it begins), Full. `MAP_SETTING_KEYS.gore`, kept on the device, not in the save.
 
+## A sheet for each weapon (31 December, evening)
+
+The owner: "the plan was to have dozens and dozens of weapons". So each of the 52 weapons (each look of `runtime/carriedArms.js`) has a row of its own in **`arms/sheets.js`**: its shot, its kick, its fire, what it does to walls and how it wounds. **What a row leaves out is as its kind has it** (`feel.js`), so a row can be empty and is filled one word at a time.
+
+**A new weapon:** its look in `ARM_LOOKS`, who carries it in `CARRIED_BY`, its shape (`models.js`), and a row in `SHEETS`, `{}` at first. For a sound of its own: a line in `SHOTS` (or `BEAMS`) of `scripts/space-age/sound/arms.py`, then `python arms.py <folder> shot-<name>`, the files into `public/audio/arms`, and `sound: "<name>"` in its row. `sheets.test.js` says what is missing.
+
+**Harm, speed and reach are not in a row**, and a test keeps them out: they are those of the kind, as before. Whether weapons of one kind should differ in them is the owner's to say; he has been asked.
+
+## Sound (31 December, evening)
+
+The owner: "they sound a bit cartooney atm and not like real weapons". The tones that slid down and the beeps are gone. The weapons and what they strike are now **147 files, 2.4 MB, in `public/audio/arms`**, made by `scripts/space-age/sound/arms.py`: the push of air of a real blast, the gas that tears after it, the crack of the ball, the weapon's own metal (slide, bolt, pump), and what the ground and the houses throw back. Each weapon has two or three of its own shot, never the same twice running. Farther off it is quieter, duller and later. **No recordings are in it.** If the owner brings real ones ("The Free Firearm Sound Library", CC0), they take the place of these files under the same names, with their credit in `CREDITS.txt`.
+
+- Fetched when he takes a weapon in his hands: some 60 files that every weapon needs, and the few of that one.
+- **New: they obey Settings, "Sound effects" and its volume.** Until now sounds on foot ignored both.
+- Steps, wind, the alarm and the animals are as they were.
+
 ## The others
 
 | | |
@@ -26,7 +42,7 @@ There is still one system. The weapons that were there, their numbers, prices an
 | **Pistol** | A short dry crack. Small holes; five close together break a piece off the wall |
 | **Shotgun** | A heavy blow with a long echo, then the pump. One shot up close takes a piece out of a wall or a whole pane, and throws people back |
 | **Long rifle** | The loudest crack, rolling away between the houses. One shot leaves a crater over a metre wide |
-| **Coil rifle** | The coils, the crack, and rails that ring after it. A molten hole that glows and cools; the wound is burnt. Still goes through everybody in its way |
+| **Coil rifle** | The coils, the crack, and lightning in it. A molten hole that glows and cools; the wound is burnt. Still goes through everybody in its way |
 | **Beam rifle** | Melts a glowing line into whatever it is drawn along, and a hole where it rests. A pane breaks after a sixth of a second. **Whoever dies of it is cut through where it was**, as by the laser sword |
 | **Rocket launcher** | A crater and soot, rubble, panes and lamps that break all round, people thrown |
 | **Steel swords** | Cut through whoever dies of them, as the laser sword does, but they bleed. A scratch in walls, sparks and a ring on metal |
@@ -35,7 +51,7 @@ There is still one system. The weapons that were there, their numbers, prices an
 
 ## The nuclear launcher
 
-A new kind, `nuke`, our own design: a short fat tube with a glowing round warhead in four claws. A white flash, a fireball that climbs into a mushroom cloud about 34 m high and hangs there for some 20 seconds, a ring of dust, panes and lamps that break up to 46 m off, burnt ground, a long low roar. **Buildings stand.** Everybody within about 20 m dies who has no wall before them; of those within 7.5 m only ash is left (not with blood off). He himself is never hurt by it, as with the rocket.
+A new kind, `nuke`, our own design: a short fat tube with a glowing round warhead in four claws. A white flash, a fireball that climbs into a mushroom cloud about 34 m high and hangs there for some 20 seconds, a ring of dust, panes and lamps that break up to 46 m off, burnt ground, a long roar that rolls away for ten seconds. **Buildings stand.** Everybody within about 20 m dies who has no wall before them; of those within 7.5 m only ash is left (not with blood off). He himself is never hurt by it, as with the rocket.
 
 **How he gets it:** a colony's garrison sells every kind, so it sells this one: 250,000 (the owner was told; one number in `runtime/shop.js`). In the panel of any of his things, "As a weapon it is", it is on the list as well. The Liss' shop doesn't sell it. In a colony it breaks the dome: the air goes, as it does whenever enough panes go.
 
@@ -47,7 +63,7 @@ With Reduce motion the flash is a quarter as bright and nothing shakes.
 
 | | |
 | --- | --- |
-| **In the hand** | A dark spine that carries a flat sheet of white-hot light, our own design. It hums, louder and higher in a stroke, lights the street round him, and leaves a sheet of light behind it |
+| **In the hand** | A dark spine that carries a flat sheet of white-hot light, our own design. It crackles low like a torch, louder in a stroke, lights the street round him, and leaves a sheet of light behind it |
 | **People** | Whoever dies of it is cut through **where he looks**: the head, the body, an arm, or both legs. The parts slide apart along the stroke, fall with their weight and stay there. The cut is burnt black, with embers that go out in a few seconds. Whoever outlives it keeps a burnt cut |
 | **Walls and metal** | A long cut that glows white, orange, red, and stays black. Sparks |
 | **Glass** | The pane breaks at once |
@@ -61,7 +77,8 @@ With Reduce motion the flash is a quarter as bright and nothing shakes.
 
 ## Files (all in `src/Game/Space/arms/`)
 
-- `feel.js`: how each weapon feels. **A kind that is not in `FEEL` is as it was before**, so each of the others is switched on by its row there.
+- `sheets.js`: a row for each weapon over what its kind has. Ask there (`feelOf`, `edgeOf`), not in `feel.js`.
+- `feel.js`: how each kind feels. **A kind that is not in `FEEL` is as it was before**, so each of the others is switched on by its row there.
 - `surface.js`: follows a shot to the very triangle it meets and says what that is made of. Reads the shapes as they are drawn and changes nothing in them.
 - `marks.js`: holes, cracks, broken panes, dead lamps, blood. Cut out of the triangles they lie on, so they bend round corners. They only darken or lighten what is there, so they are lit as their wall is, in every place.
 - `debris.js` chips; `gore.js` blood and the setting; `wounds.js` wounds on a body; `struck.js` (pure) how somebody takes a hit and falls; `impact.js` puts them together for both places.
@@ -104,7 +121,7 @@ Measured here without a graphics card, in the Liss' street at `graphics=high`, s
 
 Tried here: every weapon in Mars Base and in the Liss' city (which runs on the Fate Engine). With the laser sword: Mars Base and the Liss' city by night on "low" (the law, being caught, the dead taken away, somebody cut seen from 5 to 14 m). Not tried with it: a colony in the game itself, robots, somebody who sits, a shielded high person.
 
-A real graphics card, the Windows app, Windows' shader compiler, sound by ear, a phone, the game itself (only its two trial pages), worlds other than Mars Base and the Liss' city, bodies out of a file (Hurn, robots: they bleed or spark, but don't jerk).
+A real graphics card, the Windows app, Windows' shader compiler, sound by ear (it was measured and looked at as pictures; nobody but the owner has heard it), a phone, the game itself (only its two trial pages), worlds other than Mars Base and the Liss' city, bodies out of a file (Hurn, robots: they bleed or spark, but don't jerk).
 
 ## NEXT
 

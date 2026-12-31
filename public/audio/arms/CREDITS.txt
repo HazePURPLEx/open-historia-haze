@@ -1,0 +1,4 @@
+The sounds of the weapons on foot, Open Historia.
+
+Every file here is worked out from sums and noise by scripts/space-age/sound/arms.py.
+No recording, sample or melody of anybody else is in them.

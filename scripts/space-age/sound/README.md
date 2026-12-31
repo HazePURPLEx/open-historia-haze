@@ -9,3 +9,4 @@
 - What goes round holds 0.1 s of its other end at each end of its file: it is played from 0.1 s and goes round after the seconds in `MUSIC` and `ROUNDS` of `spaceSound.js`. An engine made anew at another length needs its figure there changed too.
 - To put new ones in the game: make them, then `ffmpeg -i x.wav -b:a 112k x.mp3` for music and `80k` for the rest, into `public/audio/space`. A test says so when a file is missing there or is played by nothing.
 - The ships and how fast they shoot are those of `src/Game/Space/fly/flight.js` on `claude/project-thread-0jqvrg`.
+- **Weapons on foot** are made apart, by `python arms.py <folder> [names…]`: it writes the MP3 files themselves, for `public/audio/arms` (31 December 2026). How they are played: `src/Game/Space/arms/sounds.js`; which weapon has which: `src/Game/Space/arms/sheets.js`.
