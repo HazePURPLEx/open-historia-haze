@@ -9,7 +9,7 @@
 const each = (rows) => Object.freeze(rows.map(Object.freeze));
 // How far each reaches from its middle: to a side, up or down, ahead. In lengths of 6.4 metres; traffic.test.js holds them against the files.
 export const REACH = Object.freeze({
-  "liss-ray": [1.2, 0.26, 1.65], "liss-pearl": [0.66, 0.68, 0.95], "liss-watch": [1.6, 0.6, 2.5], "liss-ferry": [1.5, 1.4, 4.6], "liss-carrier": [2.3, 2.2, 8.4], "liss-great": [10.6, 9.8, 33.5],
+  "liss-ray": [1.2, 0.26, 1.65], "liss-pearl": [0.66, 0.68, 0.95], "liss-watch": [1.6, 0.6, 2.5], "liss-ferry": [1.5, 1.4, 4.6], "liss-carrier": [2.3, 2.2, 8.4], "liss-great": [10.6, 9.8, 35.2],
   "hurn-hauler": [3.35, 3.35, 10.5], "hurn-hall": [1.7, 1.4, 5.15], "hurn-spark": [1, 0.9, 1.95], "hurn-warden": [1.8, 1, 3.5],
   "kessari-trader": [4.5, 3.4, 8.5], "kessari-tug": [1.22, 1.15, 4.55], "kessari-stall": [2.8, 2.4, 2.85], "kessari-caravan": [2.8, 2.35, 5.3], "kessari-watch": [2, 1.55, 2.6],
   "ordin-bar": [2.25, 2.25, 9.4], "ordin-cell": [1.3, 0.8, 4.8], "ordin-unit": [0.8, 0.5, 1.9], "ordin-rule": [1.7, 1.9, 3.1], "ouranth-hoop": [12.5, 11.3, 7.4], "ouranth-thought": [1.15, 1.3, 2.3],
@@ -183,8 +183,8 @@ export const CALLINGS = Object.freeze({
   capital: { freight: 1, folk: 1, small: 1, watch: 1 }, trade: { freight: 1, folk: 0.7, small: 0.8, watch: 0.7 }, factory: { freight: 1, folk: 0.4, small: 0.5, watch: 0.5 }, farm: { freight: 0.7, folk: 0.4, small: 0.4, watch: 0.4 },
   science: { freight: 0.4, folk: 0.4, small: 0.4, watch: 0.5 }, fortress: { freight: 0.5, folk: 0.3, small: 0.2, watch: 1.4 }, paradise: { freight: 0.4, folk: 1.2, small: 0.8, watch: 0.4 },
 });
-/** Of a list of the peoples' places ([{ place, owner: "other:liss", calling, folk (how many live there), gate }]) what travels about one: { people, much: { freight, folk, small, watch }, gate }, or null where nobody of theirs lives. A small colony has less of it. */
+/** Of a list of the peoples' places ([{ place, owner: "other:liss", calling, folk (how many live there), door: { at, forward } }]) what travels about one: { people, much: { freight, folk, small, watch }, door }, or null where nobody of theirs lives. A small colony has less of it. */
 export const travelAt = (rows, place) => {
   const row = rows.find((one) => one.place === place), people = row && String(row.owner || "").split(":")[1]?.split("-")[0]; if (!row || !Object.hasOwn(PEOPLES, people)) return null;
-  const by = CALLINGS[row.calling] || CALLINGS.capital, size = row.folk === undefined ? 1 : Math.max(0.35, Math.min(1, Math.log10(Math.max(10, row.folk)) / 7)); return { people, much: Object.fromEntries(Object.entries(by).map(([key, much]) => [key, much * size])), gate: row.gate || null };
+  const by = CALLINGS[row.calling] || CALLINGS.capital, size = row.folk === undefined ? 1 : Math.max(0.35, Math.min(1, Math.log10(Math.max(10, row.folk)) / 7)); return { people, much: Object.fromEntries(Object.entries(by).map(([key, much]) => [key, much * size])), door: row.door || null };
 };

@@ -131,11 +131,11 @@ def beetle():
     both(side); claw([(0, 3.0, .3), (0, 4.8, 1.0), (0, 6.6, 2.6)], .28, bark(4)); bead(0, -3.8, .1, .4, SAP, .9)
 def tree():
     """A tree that stands in nothing, with four great leaves. In half lengths of the game: berths at -30, -10, 10 and 30."""
-    mantle(limb([(0, 0, -40), (.9, -.5, -24), (-.8, .5, -6), (.7, .4, 12), (-.4, -.6, 28), (0, 0, 42)], lambda t: (lambda k: (k, k))(2.7 - 1.3 * t + .5 * band(t * 4 + .1, .1, .2)), bark(18), (0, 1, 0), 26, 100, bend=lambda a, t: 1 + .10 * S(a * 5 + t * 14)), ("bark", "bark", "bark2"), 14, 26, .0, 1, th=.22, gap=.10)
+    mantle(limb([(0, 0, -40), (.9, -.5, -24), (-.8, .5, -6), (.7, .4, 12), (-.4, -.6, 28), (0, 0, 42)], lambda t: (lambda k: (k, k))(2.7 - 1.3 * t + .5 * band(t * 4 + .1, .1, .2)), bark(18), (0, 1, 0), 26, 100, bend=lambda a, t: 1 + .10 * S(a * 5 + t * 14)), ("bark", "bark", "bark2"), 12, 22, .0, 1, th=.22, gap=.10)
     for i in range(9 if not b.FAR else 4): a = i * 2.4; o = np.array([S(a), C(a), 0]); limb([(0, 0, -37), o * 3.4 + (0, 0, -42), o * 3.0 + (S(i) * 1.5, C(i) * 1.5, -50 - 3 * S(i * 3))], lambda t: (1.0 * (1 - t) + .06, 1.0 * (1 - t) + .06), bark(6), (0, 1, .1), 8, 20)
     for i in range(16 if not b.FAR else 6):
         a = i * 2.4; o = np.array([S(a), C(a), 0]); r = 3.5 + 6.5 * ((i * .618) % 1); z = 40 + 5 * S(i * 1.7); limb([(0, 0, 36), o * r * .5 + (0, 0, z - 1), o * r + (0, 0, z + 1)], lambda t: (.6 * (1 - t) + .1, .6 * (1 - t) + .1), bark(5), (.1, .1, 1), 7, 14)
-        for j in range(3): q = o * r * (.7 + .15 * j) + (0, 0, z + .2); d = np.array([S(a + j * 2.1), C(a + j * 2.1), .5 - .3 * j]); leaf(q, q + d * 5.2, 1.9, (0, 0, 1), .2, 6, 8)
+        for j in range(3): q = o * r * (.7 + .15 * j) + (0, 0, z + .2); d = np.array([S(a + j * 2.1), C(a + j * 2.1), .5 - .3 * j]); leaf(q, q + d * 5.2, 1.9, (0, 0, 1), .2, 6, 8, 5)
     for i in range(0 if b.FAR else 22): a = i * 2.4; z = -34 + 68 * ((i * .618) % 1); o = np.array([S(a), C(a), 0]); bead(*(o * 2.9 + (0, 0, z)), .34, SAP, 1); i % 2 and leaf(o * 2.2 + (0, 0, z), o * 6.0 + (0, 0, z + 1.6), 1.3, (0, 0, 1), .2, 6, 8)
     for z, s in ((-30, -1), (-10, 1), (10, -1), (30, 1)):
         with at(0, 0, z, 0 if s > 0 else 180):

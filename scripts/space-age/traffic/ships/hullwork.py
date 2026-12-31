@@ -69,7 +69,7 @@ def ship(key, make, metres, long, out, fire=(1, .5, .14), engines=(), lights=(),
     U = metres / long; b.made.clear(); b.lamps.clear(); b.stack[:] = [np.diag([U, U, U, 1.0])]
     for far in (False, True): b.FAR = far; b.dice = np.random.default_rng(seed); make()
     b.FAR = False; ys = np.concatenate([m[0] for m in b.made]) / pack.METRES; half = [round(float(max(abs(ys[:, k].min()), abs(ys[:, k].max()))), 2) for k in (0, 2, 1)]; faces = {p: sum(len(m[2]) for m in b.made if m[4] == p) for p in ("rest", "far")}
-    k = U / pack.METRES; table = {"long": metres / pack.METRES, "soot": [99, 100], "glow": 0, "bare": True, "forged": True, "cast": list(cast), "engines": [{"at": [round(x * k, 4), round(z * k, 4), round(-y * k, 4)], "r": round(r * k, 4), "long": 1.6, "tint": list(fire)} for x, y, z, r in fires(engines)], "lamps": [], "lights": [{"at": [round(x * k, 4), round(z * k, 4), round(-y * k, 4)], "r": round(r * k, 4), "tint": list(tint)} for x, y, z, r, tint in lights], **more}
+    k = U / pack.METRES; table = {"long": metres / pack.METRES, "soot": [99, 100], "glow": 0, "bare": True, "forged": True, "cast": list(cast), "shines": [round(max(.12, q), 3) for q in fire], "engines": [{"at": [round(x * k, 4), round(z * k, 4), round(-y * k, 4)], "r": round(r * k, 4), "long": 1.6, "tint": list(fire)} for x, y, z, r in fires(engines)], "lamps": [], "lights": [{"at": [round(x * k, 4), round(z * k, 4), round(-y * k, 4)], "r": round(r * k, 4), "tint": list(tint)} for x, y, z, r, tint in lights], **more}
     b.lamps.clear(); print(key, "half", half, faces); b.save(key, out, table, "quick" in sys.argv, reach or max(1.2, metres * .06), True)
 
 # --- What is grown, or poured as one: no plates, but a skin whose colour, shine and light change from place to place.
