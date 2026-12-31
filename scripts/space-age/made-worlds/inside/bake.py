@@ -24,6 +24,9 @@ def material(name, how, sheet):
     m = bpy.data.materials.new(name); m.use_nodes = True; t = m.node_tree; t.nodes.clear(); N = t.nodes.new; L = t.links.new; out = N("ShaderNodeOutputMaterial"); dye = N("ShaderNodeAttribute"); dye.attribute_name = "dye"; much = N("ShaderNodeAttribute"); much.attribute_name = "how"; part = N("ShaderNodeSeparateColor"); L(much.outputs["Color"], part.inputs[0]); colour = dye.outputs["Color"]; metal = part.outputs[1]
     if how in (ART, ART + 10):
         uv = N("ShaderNodeUVMap"); uv.uv_map = "uv"; p = N("ShaderNodeTexImage"); p.image = sheet; L(uv.outputs[0], p.inputs[0]); mul = N("ShaderNodeMix"); mul.data_type = "RGBA"; mul.blend_type = "MULTIPLY"; mul.inputs[0].default_value = 1; L(p.outputs[0], mul.inputs[6]); L(colour, mul.inputs[7]); colour = mul.outputs[2]; inv = N("ShaderNodeMath"); inv.operation = "SUBTRACT"; inv.inputs[0].default_value = 1; L(p.outputs[1], inv.inputs[1]); metal = inv.outputs[0]
+    if how == GLOW:
+        # (`line`: a light so close to a wall that it would lie on it in rags: there it gives only a little of its own.)
+        see = N("ShaderNodeLightPath"); own = N("ShaderNodeMath"); own.operation = "MAXIMUM"; L(see.outputs[0], own.inputs[0]); L(part.outputs[0], own.inputs[1]); dim = N("ShaderNodeVectorMath"); dim.operation = "SCALE"; L(colour, dim.inputs[0]); L(own.outputs[0], dim.inputs["Scale"]); colour = dim.outputs[0]
     if how in (GLOW, ART + 10): e = N("ShaderNodeEmission"); L(colour, e.inputs[0]); e.inputs[1].default_value = 1; L(e.outputs[0], out.inputs[0]); return m
     if how == HOLO: e = N("ShaderNodeEmission"); L(colour, e.inputs[0]); e.inputs[1].default_value = .10; c = N("ShaderNodeBsdfTransparent"); add = N("ShaderNodeAddShader"); L(e.outputs[0], add.inputs[0]); L(c.outputs[0], add.inputs[1]); L(add.outputs[0], out.inputs[0]); return m
     if how == CLEAR:
@@ -71,6 +74,11 @@ def picture(folder, w, h, samples, plain=False):
     s = bpy.context.scene; s.render.resolution_x, s.render.resolution_y = w, h; s.cycles.samples = samples; s.cycles.use_denoising = not plain; s.render.image_settings.file_format = "OPEN_EXR"; s.render.image_settings.color_depth = "32"; s.view_settings.view_transform = "Raw"; f = os.path.join(folder, "look.exr"); s.render.filepath = f; bpy.ops.render.render(write_still=True); i = bpy.data.images.load(f); a = pixels(i).copy(); bpy.data.images.remove(i); os.remove(f); return a[..., :3]
 
 
+def depth_of():
+    """In place of all that something is made of: how far in it lies, as light."""
+    far = bpy.data.materials.new("far"); far.use_nodes = True; t = far.node_tree; t.nodes.clear(); g = t.nodes.new("ShaderNodeNewGeometry"); q = t.nodes.new("ShaderNodeSeparateXYZ"); t.links.new(g.outputs["Position"], q.inputs[0]); m = t.nodes.new("ShaderNodeMath"); m.operation = "MULTIPLY"; m.inputs[1].default_value = -1; t.links.new(q.outputs[1], m.inputs[0]); em = t.nodes.new("ShaderNodeEmission"); t.links.new(m.outputs[0], em.inputs[0]); o = t.nodes.new("ShaderNodeOutputMaterial"); t.links.new(em.outputs[0], o.inputs[0]); return far
+
+
 def baked(made, picture_, size, samples):
     """Light on everything: into the picture for large sheets, into the points for small ones."""
     s = bpy.context.scene; s.cycles.samples = samples; s.render.bake.use_pass_color = False; s.render.bake.use_pass_direct = s.render.bake.use_pass_indirect = True; s.render.bake.margin = 3; s.render.bake.margin_type = "EXTEND"; points = {}
@@ -113,9 +121,11 @@ def calmed(picture_, clay, size):
     return out
 
 
-def evened(light, j):
-    """The same for light that sits in the points: each takes half of what those have that it is joined to."""
-    a = np.concatenate([j["t"][:, [0, 1]], j["t"][:, [1, 2]], j["t"][:, [2, 0]]]); a = np.concatenate([a, a[:, ::-1]]); sum_ = np.zeros_like(light); many = np.zeros(len(light)); np.add.at(sum_, a[:, 0], light[a[:, 1]]); np.add.at(many, a[:, 0], 1); return np.where(many[:, None] > 0, light * .5 + .5 * sum_ / np.maximum(many, 1)[:, None], light)
+def evened(light, j, times=1):
+    """The same for light that sits in the points: each takes half of what those have that it is joined to. `times`: again and again, for smooth things with many points close together."""
+    a = np.concatenate([j["t"][:, [0, 1]], j["t"][:, [1, 2]], j["t"][:, [2, 0]]]); a = np.concatenate([a, a[:, ::-1]])
+    for _ in range(times): sum_ = np.zeros_like(light); many = np.zeros(len(light)); np.add.at(sum_, a[:, 0], light[a[:, 1]]); np.add.at(many, a[:, 0], 1); light = np.where(many[:, None] > 0, light * .5 + .5 * sum_ / np.maximum(many, 1)[:, None], light)
+    return light
 
 
 def packed(j, light, day, glow):
@@ -139,7 +149,7 @@ def everything(clay, shop, made, folder, name, samples):
     """Bakes lamps and daylight, takes the pictures, writes them all."""
     s = bpy.context.scene; back = s.world.node_tree.nodes["Background"].inputs[1]; lamps = [o for o in bpy.data.objects if o.type == "LIGHT"]; onto = bpy.data.images.new("onto", 1024, 1024, float_buffer=True, alpha=False); shine = [n for m in bpy.data.materials for n in m.node_tree.nodes if n.type == "EMISSION"]
     for (_p, how, _s), (o, _j) in made.items(): o.hide_render = how == HOLO
-    back.default_value = 0; rgb, points = baked(made, onto, 1024, samples); rgb = calmed(rgb, clay, 1024); points = {key: evened(v, made[key][1]) for key, v in points.items()}; back.default_value = 1; s.world.node_tree.nodes["Background"].inputs[0].default_value = (1, 1, 1, 1)
+    back.default_value = 0; rgb, points = baked(made, onto, 1024, samples); rgb = calmed(rgb, clay, 1024); points = {key: evened(v, made[key][1], 10 if shop.get("apart") else 1) for key, v in points.items()}; back.default_value = 1; s.world.node_tree.nodes["Background"].inputs[0].default_value = (1, 1, 1, 1)
     for o in lamps: o.hide_render = True
     for n in shine: n.inputs[1].default_value = 0
     day, points2 = baked(made, onto, 1024, max(8, samples // 2)); day = calmed(day, clay, 1024); back.default_value = 0
@@ -150,7 +160,7 @@ def everything(clay, shop, made, folder, name, samples):
     mid = shop.get("box", {}).get("mid", (0, 1.75, 5.6)); e = eye(mid, (mid[0], mid[1], mid[2] + 4)); e.data.type = "PANO"; e.data.panorama_type = "EQUIRECTANGULAR"; webp(np.sqrt(np.clip(picture(folder, 256, 128, 48) / 8, 0, 1)), os.path.join(folder, f"{name}-round.webp"), 90)
     # What one sees of it from the street, and how deep: the room alone (for behind the real front), and with its front (for far off).
     keep = {} if shop.get("apart") else {key: o.data.materials[0] for key, (o, _j) in made.items()}
-    far = bpy.data.materials.new("far"); far.use_nodes = True; t = far.node_tree; t.nodes.clear(); g = t.nodes.new("ShaderNodeNewGeometry"); q = t.nodes.new("ShaderNodeSeparateXYZ"); t.links.new(g.outputs["Position"], q.inputs[0]); m = t.nodes.new("ShaderNodeMath"); m.operation = "MULTIPLY"; m.inputs[1].default_value = -1; t.links.new(q.outputs[1], m.inputs[0]); em = t.nodes.new("ShaderNodeEmission"); t.links.new(m.outputs[0], em.inputs[0]); o = t.nodes.new("ShaderNodeOutputMaterial"); t.links.new(em.outputs[0], o.inputs[0])
+    far = depth_of()
     # (What moves has no such pane: from afar it is a simple shape of the street's own kit.)
     for label, parts, (z, wide, high) in () if shop.get("apart") else (("seen", ("room",), PANE), ("whole", ("room", "front"), FACE)):
         e = eye((0, high / 2, z - BACK), (0, high / 2, 9)); e.data.lens_unit = "MILLIMETERS"; e.data.sensor_fit = "HORIZONTAL"; e.data.sensor_width = 36; e.data.lens = 36 * BACK / (2 * wide); w = 768; h = 320; bpy.context.scene.render.pixel_aspect_x, bpy.context.scene.render.pixel_aspect_y = 1, max(1, (high / h) / (2 * wide / w)); bpy.context.scene.render.pixel_aspect_x = max(1, (2 * wide / w) / (high / h))
