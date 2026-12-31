@@ -37,7 +37,7 @@ float eye_=smoothstep(.030,.022,length(vec2((t-.115),(min(abs(vOn.y-.06),abs(vOn
 // (Fine scales that throw the two suns back in two colours: blue where they stand to one side, green to the other.)
 float f=1.-abs(dot(n,v)),tilt=dot(n,h);vec3 two=mix(vec3(.20,.55,1.),vec3(.25,1.,.62),smoothstep(-.3,.5,sin(t*5.+luck*6.+n.x*3.)));c+=two*(.05+.35*pow(flank,2.))*f*f*.5;vec3 light=wlSun*(day*.92+.08)*(1.+net_(vAt)*1.2*max(n.y,0.))+around_(n);vec3 shine=wlSun*(pow(max(tilt,0.),26.)*.8*(.4+flank)*two+pow(max(tilt,0.),160.)*1.6);c=c*light+shine+mfTeal*(.25+c)*1.5;}
 else if(vOn.z<-.001){float tip=smoothstep(.84,.90,vOn.y);c=mix(${v(side)},${v(edge)},tip)*(wlSun*.7+around_(n));solid=.9;glow=${v(glow)}*tip*3.;}
-else{float r=vOn.y,ray=smoothstep(.5,.12,abs(fract(t*34.)-.5))*smoothstep(.5,.16,fwidth(t)*34.);c=mix(${v(skin)},${v(edge)},smoothstep(.45,1.,r));solid=mix(.85,${clear.toFixed(2)},smoothstep(0.,.35,r))*(1.-.45*ray*smoothstep(.1,.6,r))+.25*smoothstep(.90,.99,r);solid=clamp(solid,0.,1.);float through=max(-dot(n,toSun),0.);c=c*(wlSun*(day*.8+through*.7+.10)*(1.+.8*net_(vAt)*max(n.y,0.))+around_(n)*1.1)+wlSun*pow(max(dot(n,h),0.),60.)*.5;glow+=${v(glow)}*smoothstep(.80,.99,r)*.55;}
-glow*=lamps*(.35+.65*smoothstep(-.2,1.,sin(vOwn.y*1.3-t*5.)))*1.6;wet_(c,glow,solid);gl_FragColor=out_(c,glow,solid);}`,
+else{float r=vOn.y,ray=smoothstep(.5,.12,abs(fract(t*34.)-.5))*smoothstep(.5,.16,fwidth(t)*34.);c=mix(${v(skin)},${v(edge)},smoothstep(.45,1.,r));solid=mix(.85,${clear.toFixed(2)},smoothstep(0.,.35,r))*(1.-.45*ray*smoothstep(.1,.6,r))+.25*smoothstep(.90,.99,r);solid=clamp(solid,0.,1.);float through=max(-dot(n,toSun),0.);c=c*(wlSun*(day*.8+through*.7+.10)*(1.+.8*net_(vAt)*max(n.y,0.))+around_(n)*1.1)+wlSun*pow(max(dot(n,h),0.),60.)*.5;glow+=${v(glow)}*(smoothstep(.70,.98,r)*.7+smoothstep(.15,.8,r)*(.10+.12*ray));}
+glow*=lamps*(.35+.65*smoothstep(-.2,1.,sin(vOwn.y*1.3-t*5.)))*2.3;wet_(c,glow,solid);gl_FragColor=out_(c,glow,solid);}`,
   });
 };

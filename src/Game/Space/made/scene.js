@@ -58,8 +58,6 @@ export const createMade = ({ canvas, say: given_, hour = "day", worker = beside,
 
   if (say.weather || say.plumes) { const own = createWeather(say, all, AIR); for (const mesh of own.meshes) scene.add(mesh); held.push(own); }
 
-  // Fish, jellyfish and birds, only to look at (wildlife/).
-  const wild = say.wildlife ? createWildlife({ say, all, land, rows: () => rows, seed: say.seed }) : null; if (wild) { for (const mesh of wild.meshes) scene.add(mesh); held.push(wild); }
 
   // The land: a square is cut in four when he is near. What isn't there yet is shown by the larger square it is part of.
   const landM = landLook(all, ownOf(say)), seaM = say.sea ? (say.sea.look === "lava" ? lavaLook(all, AIR) : seaLook(all)) : null, order = [1, 2, 8].map((each) => new BufferAttribute(pieces(each), 1)), squares = new Map(), eye = camera.position; held.push(landM); if (seaM) held.push(seaM); let turn = 0, stale = true;
@@ -90,6 +88,8 @@ export const createMade = ({ canvas, say: given_, hour = "day", worker = beside,
   const lookFor = (a, b, last) => { const key = `${a},${b},${last}`; if (!looks.has(key)) { const reach = { x: a, y: b / (last ? all.room.value : 1), isVector2: true }, m = thingLook(all, { value: reach }); m.userData.ends = last ? () => { reach.y = b / all.room.value; } : null; looks.set(key, m); held.push(m); } return looks.get(key); };
   const spans = (it) => { const k = all.room.value; it.from = it.begins * 0.8 * k; it.to = it.last ? it.ends : it.ends * k; return it; }, roomy = (k) => { if (all.room.value === k) return; all.room.value = k; for (const m of looks.values()) m.userData.ends?.(); for (const it of netted) spans(it); filled = null; spot = null; }, netted = [];
   for (const [name, [make, far, casts, block, water = false]] of Object.entries({ ...shapesOf(say.dyes), ...(say.kit ? KITS[say.kit]() : null), ...shapes })) rows[name] = { name, make, far, casts, block, water, nets: null };
+  // Fish, jellyfish and birds, only to look at (wildlife/).
+  const wild = say.wildlife ? createWildlife({ say, all, land, rows: () => rows, seed: say.seed }) : null; if (wild) { for (const mesh of wild.meshes) scene.add(mesh); held.push(wild); }
   // (Four steps: near, middle, far, and as little as makes a tower on the horizon. A shape has as many as it has distances.)
   const FINE = [1, 0.5, 0.22, 0.1], stops = createStops(say.street ? { ...land, besides: () => -9 } : land, (name) => rows[name]?.block || 0);
   const netsOf = (row) => { if (!row.nets) row.nets = row.far.map((to, n) => { if (!to) return null; const own = row.make(FINE[n]), g = new InstancedBufferGeometry(); for (const [key, one] of Object.entries(own.attributes)) g.setAttribute(key, one); g.setIndex(own.index); const mesh = new Mesh(g, lookFor(n ? row.far[n - 1] : 0, to, n === row.far.length - 1)); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.receiveShadow = true; mesh.castShadow = row.casts && n < 2; mesh.customDepthMaterial = shade; mesh.renderOrder = n; mesh.visible = false; scene.add(mesh); held.push(g); const it = spans({ mesh, g, begins: n ? row.far[n - 1] : 0, ends: to, last: n === row.far.length - 1, room: 0, many: 0, list: null, buffer: null }); netted.push(it); grow(it, 16); return it; }); return row.nets; };

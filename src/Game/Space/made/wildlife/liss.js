@@ -5,7 +5,7 @@ const shoal = (more) => ({ kind: "runner", deep: [0.25, 1.1], size: [0.26, 0.46]
 
 // THE CITY. The canal lies at -2 between two banks and mirrors so much that one can't see into it; the sea far below the streets lies at -40.
 const CANAL = { water: -2, closed: true }, WEST = -9.5, SEA = -40;
-const canal = (from, to, n) => { const z = (from + to) / 2; return [shoal({ ...CANAL, many: 64, way: loop(WEST - 1.8, from, WEST + 4.5, to) }), shoal({ ...CANAL, many: 40, way: loop(3, to + 6, 10.5, from - 6) }), family({ ...CANAL, way: loop(WEST - 1.5, z - 13 + n * 3, WEST + 2.5, z + 13 + n * 3) })]; };
+const canal = (from, to, n) => { const z = (from + to) / 2, big = { ...CANAL, size: [0.34, 0.62] }, near = loop(WEST - 2.6, from, WEST + 3, to); return [...[0, 0.23, 0.5, 0.77].map((first, k) => shoal({ ...big, many: [70, 44, 60, 40][k], long: [6, 4.5, 5.5, 4][k], first, way: near })), shoal({ ...big, many: 60, long: 6, way: loop(3, to + 6, 10.5, from - 6) }), family({ ...CANAL, size: [0.7, 1.1], way: loop(WEST - 2.5, z - 13 + n * 3, WEST + 2, z + 13 + n * 3) })]; };
 export const CITY = {
   shoals: [
     ...[[-74, -136], [-150, -216], [-250, -330], [-350, -440], [-450, -508], [-540, -640], [-660, -780], [-822, -930], [-950, -1050]].flatMap(([from, to], n) => canal(from, to, (n % 3) - 1)),
@@ -17,10 +17,10 @@ export const CITY = {
     { kind: "lantern", water: SEA, many: 12, at: [-104, 44], wide: [38, 44], deep: [1.5, 6], size: [2.2, 5.5], beat: 5.5 }, { kind: "lantern", water: SEA, many: 9, at: [86, -28], wide: [26, 44], deep: [1.5, 6], size: [2.0, 5.0], beat: 5.5 }, { kind: "lantern", water: SEA, many: 10, at: [-226, -400], wide: [34, 60], deep: [1.5, 6], size: [2.2, 5.5], beat: 5.5 }, { kind: "lantern", water: SEA, many: 8, at: [262, -720], wide: [30, 60], deep: [1.5, 6], size: [2.2, 5.5], beat: 5.5 },
   ],
   birds: [
-    { kind: "twinwing", many: 30, air: { way: loop(-24, -90, 26, -500), high: [13, 34], wide: 9 }, rails: { every: 3, within: [-18, -280, 230] }, on: { mast: [[1.26, 5.42, 0]], arch: [[0.92, 4.6, 3.8, Math.PI], [0.92, 4.6, -3.8]] }, within: [0, -280, 230] },
-    { kind: "twinwing", many: 24, air: { way: loop(-24, -560, 26, -1020), high: [13, 34], wide: 9 }, rails: { every: 3, within: [-18, -790, 250] }, on: { mast: [[1.26, 5.42, 0]], arch: [[0.92, 4.6, 3.8, Math.PI], [0.92, 4.6, -3.8]] }, within: [0, -790, 250] },
-    { kind: "twinwing", many: 28, air: { way: [[70, 0], [40, 66], [-30, 78], [-78, 20], [-60, -52], [30, -64]], high: [7, 28], wide: 10 }, rails: { every: 2, within: [0, 40, 130] } },
-    { kind: "twinwing", many: 16, air: { way: [[-60, -420], [-110, -350], [-210, -350], [-250, -430], [-200, -510], [-100, -500]], high: [26, 46], wide: 10 }, rails: { every: 3, within: [-150, -420, 90] } },
+    // (Along the canal: a flock for each stretch of it, so that there are always some where one walks.)
+    ...[-120, -270, -420, -590, -740, -890].map((z) => ({ kind: "twinwing", many: 24, air: { way: loop(-24, z + 70, 26, z - 70), high: [11, 30], wide: 8 }, rails: { every: 1, within: [-18, z, 78] }, on: { mast: [[1.26, 5.42, 0]], arch: [[0.92, 4.6, 3.8, Math.PI], [0.92, 4.6, -3.8]] }, within: [0, z, 78] })),
+    { kind: "twinwing", many: 28, air: { way: [[70, 0], [40, 66], [-30, 78], [-78, 20], [-60, -52], [30, -64]], high: [7, 28], wide: 10 }, rails: { every: 1, within: [0, 40, 130] } },
+    { kind: "twinwing", many: 16, air: { way: [[-60, -420], [-110, -350], [-210, -350], [-250, -430], [-200, -510], [-100, -500]], high: [26, 46], wide: 10 }, rails: { every: 1, within: [-150, -420, 90] } },
     // (These never come down: they sail in wide rounds over the sea between the towers.)
     { kind: "twinwing", many: 12, sit: 0, size: [1.5, 2.1], air: { way: [[-150, 180], [-230, 20], [-190, -160], [-120, -60], [-90, 120]], high: [6, 46], wide: 18 } }, { kind: "twinwing", many: 12, sit: 0, size: [1.5, 2.1], air: { way: [[150, 230], [240, 60], [200, -110], [110, -80], [95, 170]], high: [6, 46], wide: 18 } },
   ],
