@@ -23,7 +23,7 @@ window.shoot = async (one) => {
   await modelOf("outpost").ready;
   await foundReady([one.dock?.craft]);
   if (one.dock) return docking(one);
-  const place = await placeToFly({ place: one.place || "earth", bars: barsNow(asFound(one.place || "")), towns: await fetch("earth/towns.json").then((answer) => answer.json()), marks: one.over ? [{ key: "", name: "", lng: one.over[0], lat: one.over[1] }] : [] });
+  const place = await placeToFly({ place: one.place || "earth", home: one.home || "", bars: barsNow(asFound(one.place || "")), towns: await fetch("earth/towns.json").then((answer) => answer.json()), marks: one.over ? [{ key: "", name: "", lng: one.over[0], lat: one.over[1] }] : [] });
   const ball = place.balls[0], a = (one.over?.[0] ?? -34) * Math.PI / 180, b = (one.over?.[1] ?? 22) * Math.PI / 180, up = V([Math.sin(a) * Math.cos(b), Math.sin(b), Math.cos(a) * Math.cos(b)]), east = V([Math.cos(a), 0, -Math.sin(a)]).applyAxisAngle(up, (one.round || 0) * Math.PI / 180), south = east.clone().cross(up), frame = new THREE.Matrix4().makeBasis(east, up, south), turn = new THREE.Quaternion().setFromRotationMatrix(frame), middle = up.clone().multiplyScalar(ball.r + (one.high || 90));
   const there = (at) => V(at).applyQuaternion(turn).add(middle), way = (at) => V(at).applyQuaternion(turn).normalize(); if (one.sun) place.sun = way(one.sun).toArray();
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true }), fly = createFly(canvas, { place, craft: craftOf("kestrel"), on: renderer }); fly.size(one.w, one.h, one.dots || 1); const scene = fly.ship.group.parent; fly.state.targets.length = 0; fly.ship.group.visible = false;

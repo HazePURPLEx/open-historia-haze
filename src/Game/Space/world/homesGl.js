@@ -4,6 +4,7 @@
 
 // A ball laid out in squares: six faces, each cut into squares, and those into smaller ones, as often as chance has it. `its`: three numbers of the square's own; back come how high it stands, how far
 // to its nearest edge (in balls), how large it is, and how often it was cut.
+import { PLACES_HEAD } from "../made/planet/space.js";
 import { youngParts } from "./youngGl.js";
 
 // (`own` is the colour of its map where the ground is drawn: there the way from what he sees to the ball itself is called this.)
@@ -137,8 +138,10 @@ export const HOMES = Object.freeze({
     // Noise of so many sizes, folded into crests (1) or not (0).
     float folded_(vec3 q,int many,float fold){float s=0.,a=.5,t=0.;for(int i=0;i<many+still;i++){float v=n3(q);s+=a*mix(v,1.-abs(v*2.-1.),fold);t+=a;a*=mix(.5,.56,fold);q=vec3(q.x*1.6+q.y*1.2+7.1,-q.x*1.2+q.y*1.6+3.3,q.z*2.01+1.7);}return s/t;}
     float reef(vec3 w,out vec3 its,out vec2 c1){vec3 b=w+(vec3(fbm(w*3.,4),fbm(w*3.+9.,4),fbm(w*3.+17.,4))-.5)*.5;c1=cell(b*3.1,its);float ring=exp(-pow((c1.x-.20-.16*its.x)/.055,2.))*step(.30,its.y);return fbm(b*2.4+5.,6)*.62+.34*fbm(w*13.,5)+ring*.17-.03;}
-    vec2 town(vec3 w,vec3 c,float size,out float a){vec3 e1=normalize(cross(c,vec3(0.,1.,.01))),e2_=cross(c,e1);vec2 q=vec2(dot(w,e1),dot(w,e2_))/size;float d=dot(w,c)<0.?9.:length(q);a=atan(q.y,q.x);return vec2(d,0.);}`, ground: `
-    vec3 its;vec2 c1;float up_=reef(wp,its,c1),e_=max(.002,1.2/R);float px=1./R;vec3 slope_=wp;
+    vec2 town(vec3 w,vec3 c,float size,out float a){vec3 e1=normalize(cross(c,vec3(0.,1.,.01))),e2_=cross(c,e1);vec2 q=vec2(dot(w,e1),dot(w,e2_))/size;float d=dot(w,c)<0.?9.:length(q);a=atan(q.y,q.x);return vec2(d,0.);}
+    // Their towns and wild places, each where one comes down to it (made/planet/).
+    ${PLACES_HEAD}`, ground: `
+    vec3 its;vec2 c1;float up_=reef(wp,its,c1),e_=max(.002,1.2/R);float px=1./R;vec3 slope_=wp;places_(wp,vec2(n1,n2)-.5,up_,tint_,shines_);
     // (Close by: its coasts run in and out, there are bars and pools before them, and the floor of the sea shows patch by patch. Three sizes of that, its banks of sand, and the hills of its land here, a little to the east and a little to the north: all in one loop, or Windows' compiler takes ten seconds over it.)
     vec3 east_=normalize(cross(vec3(0.,1.,.01),wp)),north_=cross(wp,east_);float bits_[7],step_=max(1.6/R,.00008),sees_=near_by_(110.),sees2_=near_by_(760.),sees3_=near_by_(4600.);
     for(int i=0;i<7+still;i++){bits_[i]=.5;float much_=i==1?sees2_:i==2?sees3_:i>3&&up_<.535?0.:sees_;if(much_>0.){vec3 q=i==0?wp*110.:i==1?wp*760.+5.:i==2?wp*4600.+10.:i==3?wp*34.+2.:(wp+(i==5?east_*step_:i==6?north_*step_:vec3(0.)))*64.+3.;bits_[i]=mix(.5,folded_(q,i>3?7:3,i>3?1.:0.),i<3?much_:1.);}}
@@ -151,8 +154,9 @@ export const HOMES = Object.freeze({
       vec3 wood=mix(vec3(.016,.080,.022),vec3(.042,.145,.035),bits_[2]),meadow=mix(vec3(.09,.20,.045),vec3(.20,.27,.08),n1),stone=vec3(.36,.32,.25);
       vec3 land_=mix(wood,meadow,st(.50,.66,crest+(bits_[0]-.5)*.5));land_=mix(land_,stone,st(.76,.90,crest)*rise_);land_=mix(land_,vec3(.30,.10,.085),st(.60,.68,fbm(wp*20.+3.,3))*st(.56,.44,crest)*.55);leaf=mix(leaf,land_*(.75+.5*bits_[1]),sees_);}
     col=mix(mix(water,sand,dry),leaf,green_);{float surf=mix(.012,.0035,sees2_);col=mix(col,vec3(.80,.86,.82),st(surf,.0,abs(up_-.566))*mix(.5,.5*st(.40,.62,bits_[1]),sees2_));}
+    col=mix(col,tint_.rgb,clamp(tint_.a,0.,1.));
     // The towns: white flowers of piers and roofs on the shallows, each with its lagoon, and causeways between them.
-    float pier=0.,lamp=0.;for(int i=0;i<16;i++){float f=float(i);float y_=1.-(f+.5)/8.*.92-.04,th=f*2.399963;vec3 c=normalize(vec3(sqrt(max(0.,1.-y_*y_))*cos(th),y_*.72,sqrt(max(0.,1.-y_*y_))*sin(th)));vec3 k=h3(ivec3(i,9,4));float size=.055+.050*k.x,a;vec2 t=town(wp,c,size,a);if(t.x>1.15)continue;
+    float pier=0.,lamp=0.;for(int i=0;i<16;i++){float f=float(i);float y_=1.-(f+.5)/8.*.92-.04,th=f*2.399963;vec3 c=normalize(vec3(sqrt(max(0.,1.-y_*y_))*cos(th),y_*.72,sqrt(max(0.,1.-y_*y_))*sin(th)));if(i==2)c=SPOTS[0].xyz;/* (The capital's.) */vec3 k=h3(ivec3(i,9,4));float size=.055+.050*k.x,a;vec2 t=town(wp,c,size,a);if(t.x>1.15)continue;
       float petals=5.+floor(k.y*4.),curl=a+t.x*1.1*(k.z>.5?1.:-1.),leaf_=.62+.36*abs(cos(curl*petals*.5)),w_=px/size;float rim_=st(.030+w_,.030,abs(t.x-leaf_)),rib=st(.030+w_,.012,abs(sin(curl*petals*.5))*t.x/petals*2.)*step(.20,t.x)*step(t.x,leaf_),rings=st(.016+w_,.008,abs(fract(t.x*6.)-.5)/6.)*step(t.x,leaf_)*step(.22,t.x),hub=st(.150,.138,abs(t.x-.05)),roof_=step(.45,hs(ivec3(ivec2(floor(vec2(a*petals*3.,t.x*22.))),i)))*step(t.x,leaf_-.05)*step(.24,t.x)*(1.-st(.35,.55,abs(sin(curl*petals*.5))));
       float it=max(max(rim_,rib),max(max(rings*.7,hub),roof_*.75));pier=max(pier,it);lamp=max(lamp,max(max(rim_,rib)*1.,max(rings*.6,max(hub*1.3,roof_*.55))));}
     col=mix(col,vec3(.86,.85,.80),pier*.92);ex=0.;shine=(1.-dry)*(1.-pier);`,
@@ -164,7 +168,7 @@ export const HOMES = Object.freeze({
     // (Close by the great sheets are banks of single clouds, with the sea between them.)
     float thick_=0.;{float all_=near_by_(26.);if(all_>0.){float a_[3];for(int i=0;i<3+still;i++){float f_=i==0?26.:i==1?210.:1700.,k_=near_by_(f_);a_[i]=k_>0.?(fbm(cq*f_+bend_*4.+float(i)*7.,3)-.5)*k_:0.;}puff+=a_[0]*.42+a_[1]*.20+a_[2]*.08-.085*all_;thick_=a_[0]*.7+a_[1]*1.1+a_[2]*.9;}}
     float fine_=fbm(cq*17.+bend_*4.,4),c_=st(.535,.70,puff+(fine_-.5)*.20),veil_=st(.48,.72,fbm(cq*vec3(4.,13.,4.)+bend_*2.+20.,5))*.28;float sh=st(.535,.70,fbm(normalize(cq+(sunw-wp*dot(sunw,wp))*.012)*vec3(3.2,4.6,3.2)+bend_*1.3+3.,5));o*=1.-.45*sh*(1.-c_);vec3 cw_=li*(max(0.,mu)*.95+.03)*mix(.66,1.02,st(.55,.85,puff))*st(-.10,.25,mu)*(1.+1.5*thick_)+sky*.05*dl;veil_*=1.-.6*near_by_(26.);o=mix(o,cw_,max(c_*.94,veil_));
-    float late=st(.12,-.10,mu);o+=vec3(1.,.74,.40)*lamp*late*1.05*(1.-c_*.8);o+=vec3(.02,.42,.46)*st(.50,.57,up_)*(1.-dry)*st(.50,.72,fbm(wp*24.+drift*6.,4))*late*.55*(1.-c_*.8);}`, end: `
+    float late=st(.12,-.10,mu);o+=vec3(1.,.74,.40)*lamp*late*1.05*(1.-c_*.8);o+=shines_.rgb*shines_.a*late*(1.-c_*.8);o+=vec3(.02,.42,.46)*st(.50,.57,up_)*(1.-dry)*st(.50,.72,fbm(wp*24.+drift*6.,4))*late*.55*(1.-c_*.8);}`, end: `
     // The ring of docks: white, narrow, with green under glass in it, and a lamp at every berth.
     // (\`wd\`, \`wa\`: how much of it one point of the picture takes in, outward and along it. Whatever is finer than that is drawn as it is on the whole, and it is never thinner than its own height, so that it stays one line from anywhere.)
     {vec3 ax=normalize(AXIS),nv=seen(ax);float nz=nv.z<0.?min(nv.z,-.012):max(nv.z,.012),t=-(nv.x*p.x+nv.y*p.y)/nz;vec3 q=vec3(p,t);float d=length(q),front=r<1.?sqrt(1.-r2):-9.;vec2 dz=-nv.xy/nz;vec3 al=normalize(cross(vec3(nv.xy,nz),q));

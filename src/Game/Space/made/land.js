@@ -2,6 +2,7 @@
 // Pure: a world's description in (worlds.js), heights and colours out. The same sums run in the page and in the worker. Metres, x east and z south.
 import { createCity } from "./city.js";
 import { clamp, cloudy, hash, mix, ridged, rgb, soft, step } from "./noise.js";
+import { createTreads, ISLE_LAND } from "./landIsles.js";
 import { WILD_LAND, WILD_WHERE } from "./landWild.js";
 import { createTowns, islandOf, REACH } from "./towns.js";
 
@@ -35,7 +36,7 @@ export const SHAPES = {
   dunes: (x, z, h, { high, wide, way = 0.6 }, seed) => { const u = (x * Math.cos(way) + z * Math.sin(way)) / wide + (cloudy(x / (wide * 3), z / (wide * 3), seed, 3) - 0.5) * 3.2, t = u - Math.floor(u), crest = t < 0.72 ? step(0, 0.72, t) : 1 - step(0.72, 1, t); return h + high * crest * (0.35 + 0.9 * soft(x / (wide * 2.2), z / (wide * 2.2), seed + 5)); },
   /** Deep winding valleys. */
   canyons: (x, z, h, { deep, wide, broad = 0.07 }, seed) => { const v = Math.abs(cloudy(x / wide, z / wide, seed, 3) - 0.5); return h - deep * step(broad, broad * 0.45, v) * (0.8 + 0.2 * step(broad * 0.6, 0, v)); },
-  ...WILD_LAND,
+  ...WILD_LAND, ...ISLE_LAND,
 };
 
 export const createLand = (say) => {
@@ -75,5 +76,7 @@ export const createLand = (say) => {
   const taken = (x, z) => level.some((one) => Math.hypot(x - one.x, z - one.z) < one.r);
   /** How much of a shape's own part lies there (landWild.js WILD_WHERE): the `n`-th of `land`. */
   const where = (n, what, x, z) => WILD_WHERE[what](x, z, say.land[n], seed + 101 * (n + 1));
-  return { say, sea, seed, towns, height, paint, besides, taken, where, city };
+  /** Floors one stands on that are no land (landIsles.js `treads`): how high, or -Infinity. */
+  const tread = createTreads(say.treads);
+  return { say, sea, seed, towns, height, paint, besides, taken, where, city, tread };
 };
