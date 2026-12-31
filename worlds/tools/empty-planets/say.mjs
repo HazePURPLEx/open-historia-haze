@@ -1,0 +1,2 @@
+const { madeOf } = await import("/home/user/open-historia-haze/src/Game/Space/made/ofPlace.js");
+for (const p of ["p:luyten-726-8:1","p:yz-ceti:5","p:alpha-centauri:2","p:sirius:2","p:barnards-star:2","p:groombridge-34:2"]) { const t=Date.now(), s=madeOf(p); console.log(p,s.title,s.name,Date.now()-t,"ms", JSON.stringify(s.start), s.finds.map(f=>f.shape+"@"+f.at.map(Math.round)).join(" "), s.plumes.length, JSON.stringify(s.sky).slice(0,420)); JSON.stringify(s); }

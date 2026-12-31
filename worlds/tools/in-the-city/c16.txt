@@ -1,0 +1,4 @@
+const o=[];const pos=()=>page.evaluate(()=>[ref.me.x,ref.me.z].map(v=>+v.toFixed(0)));const end=async(n=110)=>(await S.tail(n+40)).slice(-n);const on=(s)=>page.evaluate((s)=>{for(let i=0;i<s*10;i++)ref.step(0.1,{});},s);
+o.push(await end(160));
+for(let i=0;i<12;i++){const t=await end(160);if(/Don't wait|Get off|Step off/.test(t)===false&&/Get on|Wait for/.test(t)){await page.keyboard.press("e");await sleep(1200);}await on(4);await sleep(1500);const u=await end(90);o.push(u,await pos());if(/off|ride/i.test(u)){break;}}
+await shot("h2");await on(12);await sleep(2500);o.push(await end(110),await pos());await shot("h3");await on(25);await sleep(2500);o.push(await end(110),await pos());return JSON.stringify(o)

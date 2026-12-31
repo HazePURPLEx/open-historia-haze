@@ -1,0 +1,13 @@
+(()=>{const P=WebGL2RenderingContext.prototype,H=window.HK={progs:new Map(),links:0,live:0,buf:new Map(),bytes:0,tex:new Set(),tb:new Map(),tbytes:0,tri:0,calls:0,frame:{tri:0,calls:0},src:new WeakMap(),att:new WeakMap()};
+const w=(n,f)=>{const o=P[n];P[n]=function(...a){return f.call(this,o,a);};};
+w("shaderSource",function(o,a){H.src.set(a[0],a[1]);return o.apply(this,a);});w("attachShader",function(o,a){const l=H.att.get(a[0])||[];l.push(a[1]);H.att.set(a[0],l);return o.apply(this,a);});
+w("linkProgram",function(o,a){const s=(H.att.get(a[0])||[]).map(x=>H.src.get(x));H.links++;H.live++;H.progs.set(H.links,s);return o.apply(this,a);});w("deleteProgram",function(o,a){if(a[0])H.live--;return o.apply(this,a);});
+let bound={},tbound={};w("bindBuffer",function(o,a){bound[a[0]]=a[1];return o.apply(this,a);});w("bufferData",function(o,a){const b=bound[a[0]],s=typeof a[1]==="number"?a[1]:(a[4]?a[4]*a[1].BYTES_PER_ELEMENT:a[1]?.byteLength||0);if(b){H.bytes+=s-(H.buf.get(b)||0);H.buf.set(b,s);}return o.apply(this,a);});w("deleteBuffer",function(o,a){H.bytes-=H.buf.get(a[0])||0;H.buf.delete(a[0]);return o.apply(this,a);});
+let unit=0;w("activeTexture",function(o,a){unit=a[0];return o.apply(this,a);});w("bindTexture",function(o,a){tbound[unit+":"+a[0]]=a[1];return o.apply(this,a);});
+const BP=f=>({0x8058:4,0x8C43:4,0x881A:8,0x8814:16,0x822D:2,0x8229:1,0x822B:2,0x8C3A:4,0x81A6:4,0x8CAC:4,0x88F0:4}[f]||4),put=(t,s)=>{const x=tbound[unit+":"+t]||tbound[unit+":"+(t>=0x8515&&t<=0x851a?0x8513:t)];if(!x)return;H.tbytes+=s;H.tb.set(x,(H.tb.get(x)||0)+s);};
+w("texStorage2D",function(o,a){const m=a[1]>1?1.33:1;put(a[0],a[3]*a[4]*BP(a[2])*m*(a[0]===0x8513?6:1));return o.apply(this,a);});w("texStorage3D",function(o,a){put(a[0],a[3]*a[4]*a[5]*BP(a[2])*(a[1]>1?1.33:1));return o.apply(this,a);});
+w("texImage2D",function(o,a){if(a.length>=9&&a[1]===0)put(a[0],a[3]*a[4]*BP(a[2]));return o.apply(this,a);});
+w("deleteTexture",function(o,a){H.tbytes-=H.tb.get(a[0])||0;H.tb.delete(a[0]);return o.apply(this,a);});
+const c=(n,i,k)=>w(n,function(o,a){H.tri+=a[i]/3*(k?a[k]:1)*(a[0]===4?1:0);H.calls++;return o.apply(this,a);});c("drawElements",1);c("drawArrays",2);c("drawElementsInstanced",1,4);c("drawArraysInstanced",2,3);
+const raf=()=>{if(H.calls){H.last={tri:Math.round(H.tri),calls:H.calls};H.max=H.max&&H.max.tri>H.tri?H.max:H.last;}H.tri=0;H.calls=0;requestAnimationFrame(raf);};requestAnimationFrame(raf);
+H.now=()=>({links:H.links,live:H.live,bufMB:+(H.bytes/1048576).toFixed(1),texMB:+(H.tbytes/1048576).toFixed(1),textures:H.tb.size,heapMB:Math.round((performance.memory?.usedJSHeapSize||0)/1048576),last:H.last});})();

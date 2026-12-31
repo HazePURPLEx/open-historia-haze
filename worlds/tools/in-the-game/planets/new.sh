@@ -1,0 +1,1 @@
+cd /home/user/open-historia-haze; export VITE_MADE_WORLDS=1; node scripts/space-age/land-test/build.mjs /tmp/b/lt-r-new 2>&1 | grep -i error; WIDE=${WIDE:-1280} timeout 115 node scripts/space-age/land-test/stand.mjs /tmp/b/lt-r-new /tmp/m/$1-new $2 $3 | grep -v "^ *at\|404\|maps" | cut -c1-700

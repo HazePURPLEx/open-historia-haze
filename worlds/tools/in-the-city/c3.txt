@@ -1,0 +1,1 @@
+const o=[];await S.gaps();o.push(await S.ek("Walk aboard",50));await page.setViewportSize({width:640,height:360});o.push(["aboard",await S.has(/Leave Esc|walk Shift/,85)]);await sleep(2500);await shot("c3");o.push(await S.gap(),await S.tail(260));return JSON.stringify(o)

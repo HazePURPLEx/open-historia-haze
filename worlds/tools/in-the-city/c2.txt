@@ -1,0 +1,1 @@
+const o=[];o.push(await S.ek("More",2500));await shot("c2");o.push(await page.evaluate(()=>[...document.querySelectorAll("button")].filter(b=>/Celestial|aboard|street|Walk|Go in/i.test(b.innerText+b.getAttribute("aria-label"))).map(b=>b.innerText.slice(0,60))));return JSON.stringify(o)

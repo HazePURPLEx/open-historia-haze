@@ -1,0 +1,2 @@
+const o=[];const pos=()=>page.evaluate(()=>[ref.me.x,ref.me.z].map(v=>+v.toFixed(0)));const end=async(n=110)=>(await S.tail(n+40)).slice(-n);
+o.push(await end(),await pos());let on=false;for(let i=0;i<14&&!on;i++){const t=await end(160);if(/Get on/.test(t)){await page.keyboard.press("e");await sleep(3000);on=true;}else await sleep(3000);}o.push(["on",on,await end(160)]);await shot("h2");await sleep(25000);o.push(await end(160),await pos());await shot("h3");return JSON.stringify(o)

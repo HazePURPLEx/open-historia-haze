@@ -1,0 +1,1 @@
+const o=[];await S.press("All of Calal");await sleep(2500);o.push(await S.press("^Go aboard"));if(/^NO/.test(o[0])){await S.press("^More");await sleep(2500);o.push(await S.press("^Go aboard"));}await page.setViewportSize({width:640,height:360});o.push(["aboard",await S.has(/Leave Esc.*walk/,70)]);o.push(await S.ref(".oh-station","into"));return JSON.stringify(o)

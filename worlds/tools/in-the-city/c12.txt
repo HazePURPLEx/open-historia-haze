@@ -1,0 +1,4 @@
+const o=[];const go=async(id)=>{await page.evaluate((id)=>{const p=ref.places.by(id),s=p.stands[0];ref.there(s.x,s.z,s.turn??0);},id);await sleep(4500);await page.keyboard.press("e");await sleep(4500);};const cr=async()=>(await S.tail(900)).match(/[\d,.]+ cr \| \d\d:\d\d/)?.[0];
+o.push(await S.press("^Reef rifle"));await sleep(700);o.push(await S.press("^Buy it"));await sleep(2500);o.push(await cr(),(await S.tail(200)).slice(-150));await page.keyboard.press("Escape");await sleep(2500);
+await go("food");await shot("f1");o.push(await S.press("^Eat it"));await sleep(2000);o.push(await cr(),(await S.tail(260)).slice(-260));await shot("f2");await page.keyboard.press("Escape");await sleep(3500);
+await go("market");await shot("f3");o.push(await cr(),(await S.tail(300)));await page.keyboard.press("Escape");await sleep(2500);await go("jobs");await shot("f4");o.push(await S.tail(300));await page.keyboard.press("Escape");await sleep(1500);return JSON.stringify(o)

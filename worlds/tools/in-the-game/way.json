@@ -1,0 +1,9 @@
+{"world":{"place":"moon","bars":{"air":0,"warmth":0.3,"water":0.02,"life":0},"plots":null,"empty":true,"base":{"key":"base","name":"Moon Base","lng":23.5,"lat":0.7},"sun":{"high":24,"way":238}},
+"shots":{"km140":{"at":[-160000,139000,60000],"to":[40000,-20000,0],"quick":0,"settle":true,"lay":4},
+"km40":{"at":[-40000,40000,12000],"to":[0,0,0],"quick":0,"settle":true,"lay":4},
+"km20":{"at":[-16000,20000,6000],"to":[0,0,0],"quick":0,"settle":true,"lay":4},
+"km10":{"at":[-7000,10000,3000],"to":[0,0,0],"quick":0,"settle":true,"lay":4},
+"km5":{"at":[-3500,5000,1500],"to":[0,0,0],"quick":0,"settle":true,"lay":4},
+"km2":{"at":[-1700,2000,900],"to":[0,0,0],"quick":0,"settle":true,"lay":4},
+"m600":{"at":[-700,600,300],"to":[0,0,0],"quick":0,"settle":true,"lay":4},
+"m120":{"at":[-150,120,120],"to":[60,0,-60],"quick":0,"settle":true,"lay":4}}}

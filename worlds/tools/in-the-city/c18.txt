@@ -1,0 +1,5 @@
+const o=[];const end=async(n=110)=>(await S.tail(n+40)).slice(-n);
+await page.keyboard.press("Escape");await sleep(1500);
+await page.evaluate(()=>{const p=ref.places.by("club"),s=p.stands[0];ref.there(s.x,s.z,s.turn??0);});await sleep(5000);await shot("i1");o.push(await end());
+await page.evaluate(()=>{const p=ref.places.by("port"),s=p.stands[0];ref.there(s.x,s.z,s.turn??0);});await sleep(4000);o.push(await end());await page.keyboard.press("e");await sleep(3000);await shot("i2");o.push(await end(300));
+const m0=await page.evaluate(()=>Math.round(performance.memory.usedJSHeapSize/1e6));await S.gaps();o.push(await S.press("station|Beam up"));for(let i=0;i<8;i++){await sleep(6000);if(/Leave Esc.*walk|Fly out|lift/i.test(await end(200)))break;}o.push(await end(200),await S.gap(),m0,await page.evaluate(()=>Math.round(performance.memory.usedJSHeapSize/1e6)));await shot("i3");return JSON.stringify(o)

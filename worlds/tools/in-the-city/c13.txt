@@ -1,0 +1,4 @@
+const o=[];const at=async(id)=>{await page.evaluate((id)=>{const p=ref.places.by(id),s=p.stands[0];ref.there(s.x,s.z,s.turn??0);},id);await sleep(3500);};const pos=()=>page.evaluate(()=>[ref.me.x,ref.me.z].map(v=>+v.toFixed(0)));const end=async(n=110)=>(await S.tail(n+40)).slice(-n);
+await at("beam-arrival");o.push(await end());await page.keyboard.press("e");await sleep(2500);o.push(await S.press("^By the market hall"));await sleep(9000);o.push(await pos());await shot("h1");
+await at("train-south");o.push(await end());await page.keyboard.press("e");await sleep(22000);o.push(await end(150),await pos());await shot("h2");await sleep(12000);o.push(await pos());await shot("h3");
+await page.keyboard.press("c");await sleep(4000);await shot("h4");await page.keyboard.press("Escape");await sleep(1500);return JSON.stringify(o)

@@ -1,0 +1,2 @@
+{"world":{"place":"moon","bars":{"air":0,"warmth":0.3,"water":0.02,"life":0},"empty":true,"base":{"key":"base","name":"Moon Base","lng":23.5,"lat":0.7},"sun":{"high":24,"way":238},"off":[23.9,1.1,40]},
+"shots":{"door":{},"north":{"turn":0},"east":{"turn":90},"south":{"turn":180},"west":{"turn":270},"down":{"turn":60,"up":-40},"up30":{"turn":120,"eye":30,"up":-12}}}

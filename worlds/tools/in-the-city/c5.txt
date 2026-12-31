@@ -1,0 +1,2 @@
+const o=[];await page.evaluate(()=>{const {me}=ref.walker;me.x=14.5;me.z=0;me.turn=Math.PI/2;});await sleep(3000);await shot("c5");o.push(await S.tail(90));await page.keyboard.press("e");await sleep(1500);await shot("c6");await S.gaps();o.push(await S.press("^Beam down"));
+for(let i=0;i<6;i++){await sleep(i?9000:700);await shot("c7"+i);o.push((await S.tail(120)).slice(-70));}return JSON.stringify(o)

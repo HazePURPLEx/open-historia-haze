@@ -1,0 +1,1 @@
+const o=[];for(let i=0;i<9;i++){const t=(await S.tail(200)).slice(-90);o.push(t);if(/city map/.test(t))break;await sleep(10000);}await sleep(1000);await shot("e0");return JSON.stringify(o)

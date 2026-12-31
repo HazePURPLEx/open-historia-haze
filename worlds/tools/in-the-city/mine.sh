@@ -1,0 +1,1 @@
+echo 'const o=[];await S.small();await page.keyboard.down("Shift");await page.keyboard.down("s");o.push(["back",await S.has(/Climb in/,40)]);await sleep(300);await page.keyboard.up("s");await page.keyboard.up("Shift");await S.look(-122,0);await S.big("'$1'-5",2000);o.push(await S.tail(200));return JSON.stringify(o)' | T=70 /tmp/play/p.sh | grep -v "^ *at"

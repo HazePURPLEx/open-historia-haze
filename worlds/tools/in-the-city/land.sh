@@ -1,0 +1,1 @@
+echo 'const o=[];await S.gaps();o.push(await S.ek("Fly",50));await page.setViewportSize({width:640,height:360});o.push(["there",await S.has(/Get out|Land here/,95)],await S.gap());await sleep(1500);await shot("'$1'");o.push(await S.hk());return JSON.stringify(o)' | T=118 /tmp/play/x.sh

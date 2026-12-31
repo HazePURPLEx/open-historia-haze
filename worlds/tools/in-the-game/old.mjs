@@ -1,0 +1,12 @@
+import fs from "node:fs";
+const R="/home/user/open-historia-haze/src/runtime/";
+const {withColonyOn}=await import(R+"devTools.js"); const {normalizeSpace}=await import(R+"space/atWork.js");
+const [,,f,lng,lat]=process.argv; let w=JSON.parse(fs.readFileSync(f)); const d="2016-01-01";
+w=withColonyOn(w,"moon",d).world;
+const a=w.hisSpace.age, one=a.colonies[0];
+Object.assign(one,{name:"Tranquility",site:"Tranquility",land:"tranquility",good:"flat",spot:{lng:26.4,lat:1.9},people:5000,plots:["homes","power","mine","port"].map((what,at)=>({at,what,since:"2015-06-01",on:"2015-12-01"}))});
+w.hisSpace.bases=[{id:"base-1",name:"Serenity Base",place:"moon",site:"Serenitatis",land:"serenitatis",left:"2015-10-01",since:"2015-10-05",people:6,engine:"rocket",adds:[],marker:""}];
+a.him={at:"moon",with:[],since:"2015-12-20",from:"",left:"2015-12-19",due:"2015-12-20",back:null};
+a.pilot.at={place:"moon",lng:+lng,lat:+lat,landed:true,turn:40};
+const n=normalizeSpace(w.hisSpace); console.log(JSON.stringify([n.bases,n.age.colonies,n.age.him,n.age.pilot]));
+fs.writeFileSync(f,JSON.stringify(w));

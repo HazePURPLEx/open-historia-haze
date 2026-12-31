@@ -1,0 +1,1 @@
+const o=[];await S.gaps();o.push(await S.press("^Beam down"));for(let i=0;i<9;i++){await sleep(i?11000:900);await shot("c7"+i);o.push((await S.tail(200)).slice(-70));if(i>1&&/city map/.test(o.at(-1)))break;}o.push(await S.gap());return JSON.stringify(o)

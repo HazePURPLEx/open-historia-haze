@@ -1,0 +1,2 @@
+const o=[];const pos=()=>page.evaluate(()=>[ref.me.x,ref.me.z].map(v=>+v.toFixed(0)));const end=async(n=110)=>(await S.tail(n+40)).slice(-n);
+for(let i=0;i<10;i++){o.push((await end(60)),await pos());if(/Get off|Next stop|ride/i.test(o[o.length-2]))break;await sleep(9500);}await shot("h2");return JSON.stringify(o)

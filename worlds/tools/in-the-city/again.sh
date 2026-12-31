@@ -1,0 +1,1 @@
+echo 'const o=[];await S.small();await page.keyboard.press("Escape");await sleep(3000);await page.setViewportSize({width:960,height:540});await sleep(1500);o.push(["out in space",await S.hk()]);const f=await S.fly("'$1'");o.push(f[1],f[2],await S.hk());return JSON.stringify(o)' | T=110 /tmp/play/p.sh | head -1

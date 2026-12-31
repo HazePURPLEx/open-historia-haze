@@ -1,0 +1,2 @@
+# out.sh <name>: gets out, walks, looks about, mines
+echo 'await S.gaps();await page.keyboard.press("e");const o=[["out",await S.has(/Climb in/,25)]];o.push(await S.gap());await sleep(1500);await shot("'$1'-2");await S.small();await page.keyboard.down("Shift");await page.keyboard.down("w");await sleep(12000);await page.keyboard.up("w");await page.keyboard.up("Shift");await S.big("'$1'-3");o.push(await S.tail(160));await page.keyboard.press("g");await sleep(1500);o.push(await S.tail(160));await shot("'$1'-4");return JSON.stringify(o)' | T=110 /tmp/play/p.sh | grep -v "^ *at"
