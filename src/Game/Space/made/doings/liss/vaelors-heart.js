@@ -2,7 +2,7 @@
 import say, { LANDING, SHELF } from "../../worlds/liss-vaelors-heart.js";
 
 export default {
-  say, start: { x: LANDING[0], z: LANDING[1] - 5, turn: -0.22, up: 0.12 }, door: LANDING, box: [-720, 700, -1250, 110], part: [-420, 420, -760, 60],
+  say, start: { x: LANDING[0], z: LANDING[1] + 1.5, turn: -0.35, up: 0.12 }, door: LANDING, box: [-720, 700, -1250, 110], part: [-420, 420, -760, 60],
   // (Nobody lives here. Its places are only to be looked at; what one might do there is the owner's to say.)
   doings: [
     { id: "port", kind: "port", name: "The landing", at: LANDING, turn: 0, reach: 3.4, says: "A white floor on the black sand. From here you are taken up again." },
