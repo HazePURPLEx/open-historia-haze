@@ -129,3 +129,5 @@ export const isleShapes = () => ({
 });
 /** What of them stands on the map: [x, z, half as wide, half as deep] or [x, z, r]. */
 export const ISLE_FEET = Object.freeze({ cottage0: [[0, 0.2, 3.4, 3.9]], cottage1: [[-2.4, 0.2, 3.1, 4.4], [3.0, 1, 2.6, 3.2]], cottage2: [[0, 0.2, 4.2, 3.7]], cottage3: [[0, -0.4, 2.8, 3.2], [0, 4.8, 2.3, 2.7]], beacon: [[0, 0, 8.4]], yacht: [[0, 0, 1.2, 4.2]], sailer0: [[0, 0, 1.1, 3.8]], sailer1: [[0, 0, 1.1, 3.8]] });
+// (What the kits of the single towns are made with as well: kitLissSeyara.js and the others.)
+export { ball, BLOOM, box, by, climbs, DARK, far, GOLD, GREEN, HOUSE, hullOf, less, lime, OLD, planks, PLASTER, plinth, potted, SAND, SMALL, steps, STONE, to, TURN, vault, WAY, WOOD };
