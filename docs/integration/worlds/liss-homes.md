@@ -32,10 +32,13 @@ Nothing here was changed with the prices; it follows from them.
 | What | File |
 |---|---|
 | Shapes, lamps, where things stand | `scripts/space-age/made-worlds/inside/homes.py` |
-| Floors of boards, panelled walls, bookcases, laid tables, flowers, lamps, seats | `scripts/space-age/made-worlds/inside/homely.py`: made for any people's home |
+| Floors, walls in folds, seats, beds, baths, lights, strands of pearl | `scripts/space-age/made-worlds/inside/seahome.py` |
+| The family they come from, shared with the dusk street, the city and the islands | `scripts/space-age/made-worlds/street/grown.py` (owned by the dusk street's branch: change it there) |
+| Floors of boards, panelled walls, bookcases: for homes of other peoples | `scripts/space-age/made-worlds/inside/homely.py` |
 | Light, points, pictures (made, never edited) | `public/space-age/made/inside/liss/{shore,villa,flats}*` |
 | How they are drawn near by | `src/Game/Space/made/inside/insides.js`, `homes` |
-| From 150 m on, and what of them is solid | `src/Game/Space/made/kitHomes.js` |
+| From 150 m on, and which walls are solid | `src/Game/Space/made/kitHomes.js` |
+| What stands in them and is solid (made, never edited) | `src/Game/Space/made/homeStops.js`: `python3 homes.py <file>` writes it |
 | Terraces, ways, trees, lamps, doors | `src/Game/Space/made/doings/liss/homes.js` |
 | Prices | `HOME_PRICES` at the top of `src/runtime/space/age/cityHomes.js`: whole credits, one number for each home, changed nowhere else |
 | Names, what is written when one is bought | the same file (kept in `age.homes`) |
@@ -45,7 +48,7 @@ Nothing here was changed with the prices; it follows from them.
 
 1. Shape it in `homes.py`: what is under `with outside(k):` is the outside. Nothing farther than 15.9 m from its middle (the points are kept in 16 bits).
 2. `python3 bake.py liss <name> <folder> --samples 32` (in `scripts/space-age/made-worlds/inside`, needs `bpy`, `art.webp` in the folder). It takes 6 to 10 minutes on four processors; what the game can't read is said at once. It is finished when the line with "MB" has come. Copy `.bin`, `-light.webp`, `-round.webp`.
-3. Far shape and solids in `kitHomes.js`, place in `liss/homes.js`, price in `cityHomes.js`.
+3. `python3 homes.py ../../../../src/Game/Space/made/homeStops.js` for what is solid; far shape and walls in `kitHomes.js`, place in `liss/homes.js`, price in `cityHomes.js`.
 4. `node scripts/space-age/city-life/solid.mjs homes,flats` (nothing may be walked through but leaves), then `build.mjs` and `home.mjs` (looks, buys, moves in, walks in), then photographs with `made-worlds/shoot.mjs`.
 
 Another people gets homes the same way: its own list in `cityHomes.js`, its own `doings/<people>/homes.js`.
@@ -66,10 +69,20 @@ Next:
 1. Measure on a real graphics card (budget: never under 90 pictures a second at maximum), and the loading there.
 2. The interface strings of the homes are not in `public/lang/catalog-en.json`, as those of the whole city walk are not. One pass over all of them before a pull request, together with the update notice.
 3. `solid.mjs` names three single spots of 15 cm (one in `homes`, two in `flats`) without a way back. Looked at closely: it only tries four directions, a player gets out of all three; what else it lists is mostly leaves hanging over beds and tables.
-4. Two more kinds of home would fit: one under the water, one high in a tower. Not begun, not asked for.
+4. The homes could be told apart still more, and look lived in. Wished for by the coordinator, put off on 31 December because the Liss go into the game first:
+   - The villa costs a million and needs one thing that takes the breath away: a round floor of glass over the lit sea with animals passing below, or a fall of water that stands still in the air.
+   - Water that runs through the house with the bent roof, from a shell in its wall over the floor and out to the pool.
+   - The garden flat lower and snugger, under a roof of great leaves.
+   - Floors on two heights with steps like the lips of a shell (`treads` in a world's description make them walkable, landIsles.js), growth out of the floor, signs that somebody lives there.
+   - The wall of hollows (`reef`) once in each home; elsewhere a wound shell with chambers, or a coral that holds out shells with food.
+5. Two more kinds of home would fit: one under the water, one high in a tower. Not begun, not asked for.
 
 ## How the insides are made
 
+- Since the evening of 31 December nothing in them could come from Earth: seats, beds and baths are shells that float, tables and lights are coral and jellyfish, walls stand in folds like the lip of a shell. `Grown` in `seahome.py` sets a thing of the family into a room; it carries its light in its points, and its lamps are added to the home's own (`settled`).
+- `pearly()` lets everything of shell in a room shift between ivory, rose, blue and green, by where it lies and how it is turned; what has a colour of its own keeps it. `FLOOR` has the dark wet floor of each home.
+- A sheet's `own` is light it gives of itself although it is made of something (veins, embers, the water of a pool).
+- What follows about boards, panels, books and the swivel chair is from the first insides and still holds for `homely.py`.
 - `boards()` lays a floor of single boards inside any outline without dents: each has its own tone and grain, broken edges and a dark joint. One picture of light lies on all of them.
 - `panelled()` makes a wall of plaster with frames of moulding, and fluted wood below if asked. `beams()`, `arch()`, `bookcase()`, `screen()` and what stands about are beside it.
 - The picture of light has only so much room. `sharper()` in `homes.py` gives the insides about twice as many dots a metre as the outsides (`dense` on a sheet).

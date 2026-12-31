@@ -5,7 +5,7 @@ import importlib.util
 import os
 import sys
 import numpy as np
-from clay import MATS, TURN, WIDE
+from clay import MATS, TURN, WIDE, lin, luck
 import homely as H
 
 STREET = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "street")
@@ -73,8 +73,26 @@ def settled(k, lamps):
 arc = lambda n, a=0., b=1.: np.linspace(a, b, n)
 
 
+# Mother of pearl. ------------------------------------------------------------------------------------------------------------------------------------------
+OPAL = ("#fff1e2", "#f6b9bd", "#b9b3ea", "#93cdec", "#8fdcc0", "#dcefc0")
+def opal(p, n, shift=0., wide=1.):
+    """Which colour mother of pearl has at a point, from where it lies and how it is turned: it goes round from ivory over rose, blue and green."""
+    x, y, z = p.T * wide; a = .50 * np.sin(.83 * x + .61 * y + 1.3) + .46 * np.sin(.71 * z - .93 * y + .4 * x) + .30 * np.sin(1.9 * x + 1.3 * z + 1.1 * y) + .42 * (n[:, 0] * .8 + n[:, 1] * .5 - n[:, 2] * .6); c = np.array([lin(q) for q in OPAL] + [lin(OPAL[0])]); t = (a * .62 + shift) % 1 * len(OPAL); return np.stack([np.interp(t, range(len(c)), c[:, k]) for k in range(3)], 1)
+
+
+def pearly(sheets, strong=.8, shift=0., wide=1.):
+    """Lets all that is of shell in a room shift like the inside of one. What has a colour of its own keeps it."""
+    for s in sheets:
+        if s["part"] != "room" or s["mat"] not in ("pearl", "calm", "glaze", "shell"): continue
+        d = s["dye"]; top = d.max(1); k = strong * smooth(.30, .62, d.min(1) / np.maximum(top, 1e-4)) * smooth(.04, .3, top); o = opal(s["p"], s["n"], shift, wide); s["dye"] = d * (1 - k[:, None] + k[:, None] * o)
+
+
+# (The floors of the three homes: dark and wet, each in its own colours, as abalone is inside.)
+FLOOR = dict(sea=dict(tones=("#17404a", "#1f5055", "#143448", "#2a5a58"), warm="#8a5868", cool="#4fae9f", mat="glaze"), moss=dict(tones=("#24493a", "#2f5a44", "#1d4238", "#3b6646"), warm="#8a8a52", cool="#3fa08a", mat="glaze"), dusk=dict(tones=("#2b3554", "#3a3a5c", "#1f3a52", "#41405e"), warm="#9a5a74", cool="#4f9fae", mat="glaze"))
+
+
 # The room itself. --------------------------------------------------------------------------------------------------------------------------------------------
-def plates(k, edge, eye=(0, 0), size=.58, y=.010, tones=("#efe9de", "#eadfd2", "#e2e7de", "#f3eee4"), grow=.16, seam=(.022, .085, .078)):
+def plates(k, edge, eye=(0, 0), size=.58, y=.010, tones=("#efe9de", "#eadfd2", "#e2e7de", "#f3eee4"), grow=.16, seam=(.022, .085, .078), warm="#ecd2c2", cool="#c3e0d8", mat="pearl"):
     """A floor that has grown from one spot (`eye`) outwards, plate beside plate, each with the rings of its years, as the arms of a sunflower or a shell run; a little light lives in the joints."""
     e = np.asarray(edge, float); far = np.hypot(*(e - eye).T).max() + 1; at = []; n = 0; r = 0.
     while r < far: r = size * .56 * n ** .5 * (1 + grow * (n / 60) ** .5); a = n * 2.399963; at.append((eye[0] + np.cos(a) * r, eye[1] + np.sin(a) * r)); n += 1
@@ -96,12 +114,12 @@ def plates(k, edge, eye=(0, 0), size=.58, y=.010, tones=("#efe9de", "#eadfd2", "
         area = np.sum(q[:, 0] * np.roll(q[:, 1], -1) - np.roll(q[:, 0], -1) * q[:, 1]) / 2
         if len(q) < 5 or abs(area) < .01: continue
         if area > 0: q = q[::-1]
-        mid = q.mean(0); away = q - mid; wide = np.hypot(*away.T).mean(); m = len(q); tone = cs[(i * 5 + i // 8) % len(cs)] * (.95 + .07 * np.sin(i * 1.7)); warm_, cool = C.lin("#ecd2c2"), C.lin("#c3e0d8"); inn = lambda by: mid + away * max(0., 1 - by / wide) + back * min(1., by / wide) * .52 * wide
+        mid = q.mean(0); away = q - mid; wide = np.hypot(*away.T).mean(); m = len(q); tone = cs[(i * 5 + i // 8) % len(cs)] * (.95 + .07 * np.sin(i * 1.7)); warm_, cool_ = C.lin(warm), C.lin(cool); inn = lambda by: mid + away * max(0., 1 - by / wide) + back * min(1., by / wide) * .52 * wide
         # (Each began on the side of the floor's own middle: its rings lie closer together there, as on a limpet.)
         back = np.array(eye, float) - mid; back = back / max(np.hypot(*back), .3)
         rings = [(.0035, -.006, .60, .8), (.010, 0, .86, .3), (.045, 0, 1.0, 0), (.060, 0, .90, 0), (.125, 0, 1.02, 0), (.150, 0, .93, 0)]
         rings = [r_ for r_ in rings if r_[0] < wide * .8]
-        for by, h, shade, tilt in rings: ring = inn(by); p += [(a, y + h, b) for a, b in ring]; nn += [(a * tilt / wide, 1., b * tilt / wide) for a, b in away]; far_ = min(1., by / .17); dye += [(tone + (warm_ - tone) * .55 * far_ ** 2 + (cool - tone) * .55 * (1 - far_) ** 3) * shade] * m
+        for by, h, shade, tilt in rings: ring = inn(by); p += [(a, y + h, b) for a, b in ring]; nn += [(a * tilt / wide, 1., b * tilt / wide) for a, b in away]; far_ = min(1., by / .17); dye += [(tone + (warm_ - tone) * .55 * far_ ** 2 + (cool_ - tone) * .55 * (1 - far_) ** 3) * shade] * m
         last = inn(wide * .98).mean(0); p.append((last[0], y, last[1])); nn.append((0, 1, 0)); dye.append((tone + warm_) * .5)
         for r_ in range(len(rings) - 1):
             for s in range(m): t = (s + 1) % m; faces.append((o + r_ * m + s, o + r_ * m + t, o + (r_ + 1) * m + t, o + (r_ + 1) * m + s))
@@ -109,7 +127,7 @@ def plates(k, edge, eye=(0, 0), size=.58, y=.010, tones=("#efe9de", "#eadfd2", "
         for s in range(m): faces.append((l + s, l + (s + 1) % m, c_, c_))
         o += len(rings) * m + 1
     p, nn = np.array(p, float), np.array(nn, float); nn /= np.linalg.norm(nn, axis=1)[:, None]; (x0, z0), (x1, z1) = e.min(0), e.max(0); M, T = k.stack[-1]
-    k.sheets.append(dict(p=p @ M.T + T, n=nn @ np.linalg.inv(M), q=np.array(faces), dye=np.array(dye), part=k.part, move=k.move, uv=np.zeros((len(p), 2)), u=(p[:, 0] - x0) / (x1 - x0), v=(p[:, 2] - z0) / (z1 - z0), wide=x1 - x0, tall=z1 - z0, mat="pearl", small=False))
+    k.sheets.append(dict(p=p @ M.T + T, n=nn @ np.linalg.inv(M), q=np.array(faces), dye=np.array(dye), part=k.part, move=k.move, uv=np.zeros((len(p), 2)), u=(p[:, 0] - x0) / (x1 - x0), v=(p[:, 2] - z0) / (z1 - z0), wide=x1 - x0, tall=z1 - z0, mat=mat, small=False))
     r = e if np.sum(e[:, 1] * np.roll(e[:, 0], -1) - np.roll(e[:, 1], -1) * e[:, 0]) > 0 else e[::-1]; b = np.stack([r[:, 0], np.full(len(r), y - .008), r[:, 1]], 1); f = [(0, q, q + 1, q + 2 if q + 2 < len(r) else q + 1) for q in range(1, len(r) - 1, 2)]
     k.sheets.append(dict(p=b @ M.T + T, n=np.tile([0., 1, 0], (len(r), 1)) @ np.linalg.inv(M), q=np.array(f), dye=np.tile(np.array(seam, float), (len(r), 1)), part=k.part, move=k.move, uv=np.zeros((len(r), 2)), u=r[:, 0] * 0, v=r[:, 0] * 0, wide=1.0, tall=1.0, mat="glow", small=True))
 
@@ -155,6 +173,22 @@ def gate(n, w, spring, high, deep=.2, dye=NACRE):
     for i in range(3):
         b = i * TAU / 3 + a * 34; r = .040; m0 = len(n.parts); n.tube(q + o * (np.cos(b) * r)[:, None] + np.array([0, 1., 0]) * (np.sin(b) * r * 1.2)[:, None], .034 * (1 + .10 * grew(a, 60)), 8, dye, PEARL, .2); n.parts[m0]["dye"] = np.repeat(np.stack(hue("#e2ab99", "#f3ddcf", "#fbf6ef", "#f3ddcf", "#e2ab99")(a), -1) * (.80 + .20 * grew(a, 60))[:, None], 9, 0)
     for s in (-1, 1): [G.branch(n, (s * w, 0, .06), (s * np.cos(b) * .4, np.sin(b), .7), .10, .022, NACRE * .95, MILK, 2, fine=5) for b in (-1.4, 1.4)]
+
+
+def twine(n, path, r=.05, turns=None, dyes=("#e9cfd0", "#fbf2ec", "#fffdf8", "#e3f1ec", "#fbf2ec"), ply=3):
+    """Strands of pearl that wind round each other along a way: what others make a post, a beam or an edge of. `r`: how thick all of it is."""
+    q = np.asarray(path, float); l = np.r_[0, np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))]; m = max(12, int(l[-1] / (r * 1.1))); t = arc(m) * l[-1]; q = np.stack([np.interp(t, l, q[:, j]) for j in range(3)], 1); d = unit(np.gradient(q, axis=0)); e = np.cross(d, [.12, .97, .2]); e = unit(e); g = np.cross(d, e); a = t / l[-1]; w = turns if turns is not None else l[-1] / (r * 36)
+    for i in range(ply): b = i * TURN / ply + a * w * TURN; m0 = len(n.parts); p = q + (e * np.cos(b)[:, None] + g * np.sin(b)[:, None]) * r * .52 * (1 + .15 * np.sin(a * 9 + i))[:, None]; was, n.bar_ = n.fine, None; n.tube(p, r * .50 * (1 + .10 * grew(a, max(3, int(l[-1] * 9)))), 7, NACRE, PEARL, .2); n.parts[m0]["dye"] = np.repeat(np.stack(hue(*dyes)(a), -1) * (.80 + .20 * grew(a, max(3, int(l[-1] * 9))))[:, None], 8, 0)
+
+
+def sea_fan(n, inside, roots, high, seed=1, r=.026):
+    """What fills the bow over a door: fans of coral that fork till they reach its edge. `inside(x, z)`: whether a point still lies in the bow; the fans lie flat in y 0."""
+    rng = np.random.default_rng(seed)
+    def arm(p, a, w, left):
+        long = high * (.17 + .08 * rng.uniform()); t = arc(6); q = np.stack([p[0] + np.cos(a) * long * t + .08 * long * np.sin(t * 6), .012 * np.sin(t * 9 + w * 90), p[1] + np.sin(a) * long * t], -1); ok = inside(q[-1, 0], q[-1, 2]); n.tube(q, w * (1 - .22 * t), 6, mix(lin("#e59a8c"), NACRE, min(1, .35 + .16 * (7 - left))), PEARL, .25)
+        if not ok or not left: drop(n, (float(q[-1, 0]), 0., float(q[-1, 2])), .014, HONEY if rng.uniform() < .6 else TIDE, 2.4, 1.1, 4); return
+        for s in (-1, 1): arm(q[-1, [0, 2]], np.clip(a + s * (.16 + .26 * rng.uniform()) + (np.pi / 2 - a) * .06, .05, np.pi - .05), w * .80, left - 1)
+    for x, z, a in roots: arm(np.array([x, z]), a, r, 5)
 
 
 # To sit, lie and stand on. ---------------------------------------------------------------------------------------------------------------------------------
@@ -228,13 +262,6 @@ def pool(n, r=1.02, high=.56, lobes=16):
     n.sheet(lambda u, v: (np.cos(u * TAU) * q * v, np.sin(u * TAU) * q * v, w - .028), 60, 14, TIDE, GLOW, True, glow=lambda u, v: tuple(k * (.42 + .42 * (1 - v) ** 1.5 + .16 * np.sin(v * 24 + 1.5 * np.sin(u * TAU * 3)) * (1 - v)) for k in c / n.bright * 2.4), shut=True)
     for i in range(7): a, b = i * 2.4 + .5, .25 + .55 * ((i * 5) % 7) / 7; n.push((np.cos(a) * b * r, np.sin(a) * b * r, w + .004)); G.scallop(n, .050, .018, [BLUSH, NACRE, SEAFOAM][i % 3], 7, .005); drop(n, (0, 0, .022), .012, HONEY, 2.4, 1.2, 4); n.pop()
     n.push((0, r * .80, high - .03)); G.spring(n, .20, .46, TIDE); n.pop(); G.lamp_at(n, (0, 0, high + .35), 3.5, .3, (.35, .95, .90)); return keep
-
-
-def still_water(n, w=.46, h=1.02, foot=.18):
-    """A glass to look at oneself in: water that stands upright, held by arms of coral."""
-    mid = foot + h; ring = lambda u: 1 + .045 * np.sin(u * TAU * 3 + 1) + .030 * np.cos(u * TAU * 5); at = lambda u, v, y: (np.cos(u * TAU) * w * v * ring(u), y + 0 * u, mid + np.sin(u * TAU) * h * v * ring(u)); u = arc(97); n.sheet(lambda u, v: at(u, v, .0), 72, 6, "#cfdcd8", GOLD, False, .02, shut=True); n.k.sheets[-1]["mat"] = "mirror"; n.sheet(lambda u, v: at(u, v, -.05), 60, 4, NACRE, PEARL, True, .25, shut=True)
-    for i in range(3): b = i * TAU / 3 + u * 40; p = np.stack(at(u, np.full(97, 1.03), 0.), -1); o = unit(p - [0, 0, mid]); m0 = len(n.parts); n.tube(p + o * (np.cos(b) * .028)[:, None] + np.array([0, 1., 0]) * (np.sin(b) * .028)[:, None], .024 * (1 + .1 * grew(u, 50)), 7, NACRE, PEARL, .18); n.parts[m0]["dye"] = np.repeat(np.stack(hue("#eec4b6", "#f8e6dc", "#fffaf2", "#f8e6dc", "#eec4b6")(u), -1) * (.80 + .20 * grew(u, 50))[:, None], 8, 0)
-    for a in (-2.2, -1.75, -1.4, -.95, .2, 2.9): p = np.array([np.cos(a) * w * 1.06, 0, mid + np.sin(a) * h * 1.06]); G.branch(n, p, (np.cos(a), .25, np.sin(a) * (.3 if a < 0 else 1)), .13, .026, C.lin("#eec4b6"), MILK, 3, fine=5)
 
 
 def wall_pool(n, r=.52, sort=0):
