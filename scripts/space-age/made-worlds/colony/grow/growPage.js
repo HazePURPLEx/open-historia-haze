@@ -12,7 +12,7 @@ import { madeMaps } from "../../../../../src/Game/Space/zoom/madeMaps.js";
 import { builder, circle, KIND, rounded } from "../../../../../src/Game/Space/walk/shapes.js";
 import { shaded } from "./shaded.js";
 import { domeShape, paneLook, quarter, todayLook, wayShape } from "./today.js";
-import { planOf, regionOf } from "./towns.js";
+import { planOf, regionOf, setBy } from "./towns.js";
 import { treesOf } from "./trees.js";
 
 const TAU = Math.PI * 2, canvas = document.getElementById("c"), turned = new Matrix4();
@@ -27,12 +27,12 @@ const six = (r) => Array.from({ length: 6 }, (_, n) => [Math.cos((n * TAU) / 6) 
 const lawn = () => { const b = builder(), ring = circle(0, 0, 1, 48); b.flat(ring, 0, KIND.grass, "#4a6b28"); for (let n = 0; n < 6; n += 1) b.box(Math.cos(n * TAU / 6) * 0.5, Math.sin(n * TAU / 6) * 0.5, 0.5, 0.022, 0.0, 0.05, KIND.paving, "#c9a584", { turn: n * TAU / 6 }); b.band(circle(0, 0, 0.62, 48), circle(0, 0, 0.57, 48), 0.05, KIND.paving, "#c9a584").band(circle(0, 0, 0.3, 48), circle(0, 0, 0, 48), 0.05, KIND.paving, "#c9a584"); const g = b.done(); g.setAttribute("color", g.attributes.color || g.attributes.tint); return g; };
 let made = null, stood = [], look = null, pane = null, kept = new Map(); const once = (key, make) => { if (!kept.has(key)) kept.set(key, make()); return kept.get(key); };
 /** One picture: { people, open, eye, to, fov, w, h, wide, near }. */
-window.air = async ({ people, open = false, eye, to, fov = 50, w = 1280, h = 720, sun = [34, 40], wide = 3000, near = false, dots = 1 }) => {
+window.air = async ({ people, open = false, eye, to, fov = 50, w = 1280, h = 720, sun = [34, 40], wide = 3000, near = false, dots = 1, many = 0, fine = null }) => {
   if (!made) { made = createMade({ canvas, renderer: new WebGLRenderer({ canvas, antialias: true, stencil: true, preserveDrawingBuffer: true }), say: { ...land, street: undefined, sky: { ...land.sky, light: { ...land.sky.light, from: sun } } }, worker: () => new Worker("/landWorker.js", { type: "module" }) }); made.graphics("maximum"); look = todayLook(made.all, { lit: 0.12 }); pane = paneLook(made.all); }
   const { scene, all, camera } = made; made.size(w, h, dots); made.follow(0, 0, true); await made.ready(); for (const one of stood) scene.remove(one); stood = [];
-  const high = (x, z) => made.land.height(x, z), rise = (x, z, r) => { let low = high(x, z), top = low; for (let k = 0; k < 8; k += 1) { const a = (k / 8) * TAU, y = high(x + Math.cos(a) * r, z + Math.sin(a) * r); low = Math.min(low, y); top = Math.max(top, y); } return [low, top]; }, least = near && people < 100000 ? 0.02 : near ? 0.3 : people > 5e6 ? 4 : 0.9;
+  const high = (x, z) => made.land.height(x, z), rise = (x, z, r) => { let low = high(x, z), top = low; for (let k = 0; k < 8; k += 1) { const a = (k / 8) * TAU, y = high(x + Math.cos(a) * r, z + Math.sin(a) * r); low = Math.min(low, y); top = Math.max(top, y); } return [low, top]; }, least = fine !== null ? fine : near && people < 100000 ? 0.02 : near ? 0.3 : people > 5e6 ? 4 : 0.9;
   const put = (shape, how, list, cast = true) => { if (!list.length) return; const mesh = new InstancedMesh(shape, how, list.length); mesh.castShadow = cast; mesh.receiveShadow = true; mesh.frustumCulled = false; if (how === pane) mesh.renderOrder = 6; list.forEach((m, n) => mesh.setMatrixAt(n, m)); scene.add(mesh); stood.push(mesh); }, at = (x, y, z, turn, sx, sy = sx, sz = sx) => new Matrix4().makeRotationY(turn).multiply(turned.makeScale(sx, sy, sz)).setPosition(x, y, z);
-  const plan = planOf(people, open), rows = new Map(), feet = [], blocks = [], woods = [], steep = (low, top, r) => top - low > Math.max(12, r * (r > 100 ? 0.24 : 0.34)), dropped = [], heights = {};
+  const plan = many ? setBy(many) : planOf(people, open), rows = new Map(), feet = [], blocks = [], woods = [], steep = (low, top, r) => top - low > Math.max(12, r * (r > 100 ? 0.24 : 0.34)), dropped = [], heights = {};
   const level = new Map(); for (const one of [...plan.domes, ...plan.seats]) { const [low, top] = rise(one.x, one.z, one.r); if (steep(low, top, one.r)) { dropped.push(one); continue; } level.set(one, top); feet.push(at(one.x, top + 0.02, one.z, 0, one.r, top - low + 3, one.r)); }
   put(once("lawn", lawn), look, [...level].map(([one, y]) => at(one.x, y + 0.06, one.z, one.x, one.r * 0.97, 1, one.r * 0.97)));
   const homeOf = (x, z) => [...level].find(([one]) => Math.hypot(one.x - x, one.z - z) < one.r), out = (x, z) => dropped.some((one) => Math.hypot(one.x - x, one.z - z) < one.r);

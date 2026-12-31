@@ -33,13 +33,14 @@ export const createPlaces = ({ free, high = level }) => {
     const door = before(site); if (gap(door, TOWN) < 0.1 || sites.some((one) => gap(door, one) < 0.1) || !clear(door)) return "Its door needs room. Turn it.";
     const to = walks([...sites, site]), doors = [site, ...sites].map((one) => placed(one, 0, one.long / 2 + 2)); return doors.every(({ x, z }) => to(x, z)) && to(0, LOCK + 3) ? "" : "It would shut off the way for people.";
   };
-  let last = "", kept = "";
+  let last = "", kept = ""; const judged = (site, sites, him) => { site.y = footing(site); const key = `${site.x.toFixed(2)},${site.z.toFixed(2)},${site.turn.toFixed(3)},${site.wide},${sites.length},${Boolean(him)}`; if (key !== last) { kept = why(site, sites, him); last = key; } site.why = kept; return site; };
   return {
     why,
+    /** The same from above: where he points. */
+    points({ x, z }, size, turn, sites) { return judged({ x, z, turn, ...size }, sites, null); },
     /** Where the building in his hand stands: where he looks on the ground, no nearer than he has room and no further than he can judge. `him`: { x, z, turn, up, eye }. `size`: { wide, long }. */
     looks(him, size, turn, sites) {
-      const near = Math.hypot(size.wide, size.long) / 2 + 2.5, far = Math.min(SEES, Math.max(near, him.up < -0.02 ? him.eye / Math.tan(-him.up) : SEES)), site = { x: him.x + Math.sin(him.turn) * far, z: him.z - Math.cos(him.turn) * far, turn, ...size }; site.y = footing(site);
-      const key = `${site.x.toFixed(2)},${site.z.toFixed(2)},${turn.toFixed(3)},${size.wide},${sites.length}`; if (key !== last) { kept = why(site, sites, him); last = key; } site.why = kept; return site;
+      const near = Math.hypot(size.wide, size.long) / 2 + 2.5, far = Math.min(SEES, Math.max(near, him.up < -0.02 ? him.eye / Math.tan(-him.up) : SEES)), site = { x: him.x + Math.sin(him.turn) * far, z: him.z - Math.cos(him.turn) * far, turn, ...size }; return judged(site, sites, him);
     },
     /** Whether the machine has room for its legs beside it, along its whole length and a little further. */
     rigs(site, sites) { return [-1, 1].every((side) => { const strip = { ...placed(site, side * 8.4, 0), turn: site.turn, wide: 1.6, long: site.long + 3 }; return gap(strip, TOWN) > 0 && sites.every((one) => gap(strip, one) > 0) && clear(strip); }); },
