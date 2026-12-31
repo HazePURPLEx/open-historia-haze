@@ -20,5 +20,5 @@ light(on(0, -9.6), 3.4, "#ffdca8", 2.6, 0); light(on(0, 9.8), 3.4, "#ffdca8", 2.
 /** Where he stands who asks about one: before its door. And how far its inside goes (doings/rooms.js `isIn`). */
 export const HOME_DOORS = Object.fromEntries(Object.entries(HOMES).map(([id, house]) => { const [x, z, turn] = inside(house)(0, -8.6); return [id, { at: [x, z], turn: turn + Math.PI }]; }));
 export const HOMES_IN = Object.entries(HOMES).map(([id, house]) => { const [x, z] = inside(house)(0, -6.2); return { id, house: { at: [x, z], turn: house.turn }, size: [5.2, 12.6], from: 0 }; });
-export const HOME_FLOORS = [{ name: "the shore terrace", at: [112, -14], r: 28, stem: "stem" }], HOME_MARKS = marks, HOME_LIGHTS = lights, HOME_PLACES = places;
+export const HOME_FLOORS = [{ name: "the shore terrace", at: [112, -14], r: 28, shape: "terrace", stem: "stem" }], HOME_MARKS = marks, HOME_LIGHTS = lights, HOME_PLACES = places;
 export const HOME_WAYS = [{ shape: "footway", long: 40, wide: 9, paved: true, walk: true, along: [[53, 0, -8], [70, 0, -12.5], [87, 0, -14]] }];
