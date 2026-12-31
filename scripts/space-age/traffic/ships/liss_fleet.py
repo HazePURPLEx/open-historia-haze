@@ -10,7 +10,7 @@ def bits(P, size=2.0):
     lu, lv = c.length(P)
     if b.FAR or min(lu, lv) < .1: return
     if lu < lv: Q = P; P = lambda u, v: Q(1 - v, u); lu, lv = lv, lu
-    patch(P, "ink", .02, .01, .02 * size); n = int(min(4, max(1, round(lu / size)))); e = np.linspace(.03, .97, n + 1); t = .11 * size
+    patch(P, "ink", .02, .01, .02 * size); n = int(min(3, max(1, round(lu / size)))); e = np.linspace(.03, .97, n + 1); t = .11 * size
     for i in range(n):
         k = b.dice.random(); u0, u1 = e[i] + .012, e[i + 1] - .012; m = GUN[b.dice.integers(4)]
         if k < .30: q = .3 + .4 * b.dice.random(); patch(part_of(P, u0, u1, .06, q), m, t * (1 + b.dice.random()), .1 * t, 0); patch(part_of(P, u0, u1, q + .05, .94), "gun2", t * (.4 + b.dice.random()), .1 * t, 0)
@@ -30,7 +30,7 @@ def petal(y0, y1, mid, half, rx, rz, x=0, z=0, th=.5, rows=2, cols=8, edge=.22, 
     """A long plate of shell bent round a body: `mid(y)` where its middle lies (degrees), `half(y)` how far it goes to both sides, `rx(y)`, `rz(y)` how far out. Its upper side in plates, gold round its edge, a dark lining."""
     f = [q if callable(q) else (lambda y, q=q: q) for q in (mid, half, rx, rz)]
     def P(u, v): y = lerp(y0, y1, v); return round_(f[2](y), f[3](y), y, D(f[0](y) + (1 - 2 * u) * f[1](y)), x, z)
-    line = [P(0, t) for t in np.linspace(0, 1, 4 * cols if not b.FAR else 6)] + [P(1, t) for t in np.linspace(1, 0, 4 * cols if not b.FAR else 6)]
+    line = [P(0, t) for t in np.linspace(0, 1, 2 * cols + 4 if not b.FAR else 6)] + [P(1, t) for t in np.linspace(1, 0, 2 * cols + 4 if not b.FAR else 6)]
     # (`inlay`: its middle is left open, and in it, a little lower, lies a strip of sea green between two threads of gold.)
     gapes = lambda v: inlay * S(math.pi * min(1, max(0, (v - .10) / .80))) ** .5; sides = [(lambda u, v: P(u * (.5 - gapes(v) / 2), v)), (lambda u, v: P(lerp(.5 + gapes(v) / 2, 1, u), v))] if inlay else [P]
     if b.FAR:
@@ -39,7 +39,7 @@ def petal(y0, y1, mid, half, rx, rz, x=0, z=0, th=.5, rows=2, cols=8, edge=.22, 
     else:
         for Q in sides: clad(Q, mats, max(1, rows // len(sides)), cols, th=th, ch=.08, gap=seam, steps=.05, base=None, nu=nu, nv=nv, deep=th * .4)
         c_ = max(3, cols // 2)
-        for i in range(c_): patch(lambda u, v, i=i: P(1 - u, (i + v) / c_), low, .05, .02, 0, 4, 4, .02)
+        for i in range(c_): patch(lambda u, v, i=i: P(1 - u, (i + v) / c_), low, .05, .02, 0, 4, 3, .02)
         # (`holes`: rows of small round-cornered windows in the shell, and here and there a hatch: what tells how large it is.)
         if holes:
             lu, lv = c.length(P); w = holes; n = int(lv / (w * 2.4)); on = True
@@ -51,8 +51,8 @@ def petal(y0, y1, mid, half, rx, rz, x=0, z=0, th=.5, rows=2, cols=8, edge=.22, 
                 v, u0 = .14 + .7 * b.dice.random(), (.24, .76)[i % 2]; lw = c.length(part_of(P, 0, 1, v - .01, v + .01))[0]
                 if lw > w * 9: a, q = w * 1.2 / lw, w * (1 + 2 * b.dice.random()) / lv; patch(part_of(P, u0 - a, u0 + a, v - q, v + q), ("shell2", "gun2", "pale")[i % 3], th + .22, .06, .02)
         if inlay:
-            for i in range(cols): patch(part_of(lambda u, v: P(.5 + (u - .5) * gapes(v), v), 0, 1, .1 + .8 * i / cols, .1 + .8 * (i + 1) / cols), "sea", th * .55, .03, .03, 4, 3) if i % 4 != 2 else bits(part_of(lambda u, v: P(.5 + (u - .5) * gapes(v), v), 0, 1, .1 + .8 * i / cols, .1 + .8 * (i + 1) / cols), th * 3)
-            q = np.linspace(.10, .90, 3 * cols); up = lambda u, v: (lambda p: p + unit((p - (x, p[1], z)) * (1, 0, 1)) * th)(P(u, v)); pipe([up(.5 - gapes(t) / 2, t) for t in q] + [up(.5 + gapes(t) / 2, t) for t in q[::-1]], edge * .55, trim, 4)
+            for i in range(cols): patch(part_of(lambda u, v: P(.5 + (u - .5) * gapes(v), v), 0, 1, .1 + .8 * i / cols, .1 + .8 * (i + 1) / cols), "sea", th * .55, .03, .03, 3, 2) if i % 4 != 2 else bits(part_of(lambda u, v: P(.5 + (u - .5) * gapes(v), v), 0, 1, .1 + .8 * i / cols, .1 + .8 * (i + 1) / cols), th * 3)
+            q = np.linspace(.10, .90, 2 * cols); up = lambda u, v: (lambda p: p + unit((p - (x, p[1], z)) * (1, 0, 1)) * th)(P(u, v)); pipe([up(.5 - gapes(t) / 2, t) for t in q] + [up(.5 + gapes(t) / 2, t) for t in q[::-1]], edge * .55, trim, 4)
     if trim: pipe(line + line[:1], max(edge, .5) if b.FAR else edge, trim, 4 if b.FAR else 5)
     return P
 def core(y0, y1, rx, rz, x=0, z=0, sectors=10, rings=6, a0=0, a1=360, dense=.5, light=.16, mats=GUN, small=2.2):
@@ -80,7 +80,7 @@ b.MATS["dimlit"] = ((.62, .60, .52), .5, 0, .42, 0)
 def turbine(x, y, z, r, long, bands=2, vanes=16):
     """An engine: a drum with rings of light in it, a mouth of petals, blades and a white heart. Its mouth at y, its body ahead of that."""
     with at(x, y, z):
-        s = 10 if b.FAR else 36; turned([(.80 * r, .5 * r), (.86 * r, 0), (.98 * r, -.02 * r), (1.02 * r, .2 * r), (1.0 * r, long * .55), (.86 * r, long * .86), (.5 * r, long), (.02, long + .1 * r)], "gun2", sides=s)
+        s = 10 if b.FAR else 26; turned([(.80 * r, .5 * r), (.86 * r, 0), (.98 * r, -.02 * r), (1.02 * r, .2 * r), (1.0 * r, long * .55), (.86 * r, long * .86), (.5 * r, long), (.02, long + .1 * r)], "gun2", sides=s)
         for i in range(bands): q = long * (.22 + .22 * i); turned([(1.01 * r, q), (1.03 * r, q + .02 * r), (1.03 * r, q + .16 * r), (1.01 * r, q + .18 * r)], "cyan", sides=s); [hoop(1.0 * r, 1.12 * r, q + g, q + g + .10 * r, "shell", ch=.03 * r, sides=s) for g in (-.13 * r, .21 * r)] if not b.FAR else 0
         turned([(.02, .62 * r), (.34 * r, .60 * r), (.36 * r, .7 * r), (.80 * r, .72 * r), (.84 * r, .1 * r)][::-1], "ink", sides=s)
         if b.FAR: turned([(.8 * r, .3 * r), (.02, .3 * r)], "cyan", sides=8); return
@@ -94,7 +94,7 @@ def lens(x, y, z, r, much=1):
 def jump_ring(y, R, deep, thick, x=0, z=0, n=12):
     """The hoop that opens the way for the jump: machines all round, shell over them in pieces, a line of light on its inner side."""
     with at(x, y, z):
-        s = 20 if b.FAR else 96; turned([(R - thick, -deep * .42), (R + thick * .7, -deep * .36), (R + thick * .7, deep * .36), (R - thick, deep * .42)], "gun", sides=s, shut=True); turned([(R - thick * 1.06, -deep * .15), (R - thick * 1.06, deep * .15), (R - thick * .9, deep * .15), (R - thick * .9, -deep * .15)][::-1], "cyan", sides=s, shut=True)
+        s = 20 if b.FAR else 72; turned([(R - thick, -deep * .42), (R + thick * .7, -deep * .36), (R + thick * .7, deep * .36), (R - thick, deep * .42)], "gun", sides=s, shut=True); turned([(R - thick * 1.06, -deep * .15), (R - thick * 1.06, deep * .15), (R - thick * .9, deep * .15), (R - thick * .9, -deep * .15)][::-1], "cyan", sides=s, shut=True)
         if b.FAR: turned([(R + thick, -deep * .3), (R + thick, deep * .3), (R + thick * .8, deep * .4), (R + thick * .8, -deep * .4)][::-1], "shell", sides=s, shut=True); return
         for i, (a0, a1) in enumerate(b.pieces(n, 5)):
             k = 1.0 if i % 3 else 1.35; turned([(R + thick * .75, -deep * .5 * k), (R + thick * 1.15, -deep * .42 * k), (R + thick * 1.45, 0), (R + thick * 1.15, deep * .42 * k), (R + thick * .75, deep * .5 * k)], "shell" if i % 3 else "shell2", a0, a1, 96, True)
@@ -105,9 +105,9 @@ def jump_ring(y, R, deep, thick, x=0, z=0, n=12):
 def capsule(x, y, z, r, long, kind=0):
     """What a freighter carries: a sealed drum of shell with a dark waist, gold bands and its lamps."""
     with at(x, y, z):
-        s = 10 if b.FAR else 18; h = long / 2; turned([(.02, -h), (.55 * r, -h + .02 * long), (.86 * r, -h + .07 * long), (1.0 * r, -h + .16 * long), (1.0 * r, -.10 * long), (.90 * r, -.07 * long), (.90 * r, .07 * long), (1.0 * r, .10 * long), (1.0 * r, h - .16 * long), (.86 * r, h - .07 * long), (.55 * r, h - .02 * long), (.02, h)], ("shell2", "cream", "sea")[kind], sides=s)
+        s = 10 if b.FAR else 14; h = long / 2; turned([(.02, -h), (.55 * r, -h + .02 * long), (.86 * r, -h + .07 * long), (1.0 * r, -h + .16 * long), (1.0 * r, -.10 * long), (.90 * r, -.07 * long), (.90 * r, .07 * long), (1.0 * r, .10 * long), (1.0 * r, h - .16 * long), (.86 * r, h - .07 * long), (.55 * r, h - .02 * long), (.02, h)], ("shell2", "cream", "sea")[kind], sides=s)
         if b.FAR: return
-        for q in (-.40, -.12, .12, .40): hoop(.99 * r, 1.04 * r, q * long - .03 * r, q * long + .03 * r, "gold" if abs(q) < .2 else "gun2", ch=.007 * r, sides=s)
+        for q in (-.12, .12): hoop(.99 * r, 1.04 * r, q * long - .03 * r, q * long + .03 * r, "gold", ch=.007 * r, sides=s)
         for k, a in enumerate(np.linspace(0, T, 7)[:-1]):
             [block(S(a) * r, e * .26 * long, C(a) * r, .07 * r, .26 * long, .07 * r, "gun2", .014 * r) for e in (-1, 1)]
             if k % 2: patch(lambda u, v: (S(a + .3 + .22 * u) * r * .905, lerp(-.045, .045, v) * long, C(a + .3 + .22 * u) * r * .905), "cyan" if kind != 1 else "warm", .02 * r, .01, 0, 3, 2)
@@ -116,8 +116,8 @@ def capsule(x, y, z, r, long, kind=0):
 def freighter():
     """The great freighter, 420 m: a spear of shell ahead, two dozen sealed drums in its open waist under one long roof of shell, and behind them the hoop for the jump and five turbines."""
     # Its spine, and the fore body: decks between four petals of shell.
-    core(-150, 100, 9.5, 9.5, sectors=10, rings=12, dense=.55, light=.12, small=4)
-    rx = along((92, 15), (110, 19), (140, 17), (170, 11.5), (196, 5), (207, 1.6)); rz = along((92, 11), (110, 13.5), (140, 12.5), (170, 8.5), (196, 3.6), (207, 1.2)); core(94, 200, lambda y: rx(y) * .86, lambda y: rz(y) * .86, sectors=12, rings=9, dense=.45, light=.10, small=3.4)
+    core(-150, 100, 9.5, 9.5, sectors=8, rings=10, dense=.5, light=.14, small=5.5)
+    rx = along((92, 15), (110, 19), (140, 17), (170, 11.5), (196, 5), (207, 1.6)); rz = along((92, 11), (110, 13.5), (140, 12.5), (170, 8.5), (196, 3.6), (207, 1.2)); core(94, 200, lambda y: rx(y) * .86, lambda y: rz(y) * .86, sectors=10, rings=7, dense=.45, light=.10, small=4.5)
     out = lambda f, k: (lambda y: f(y) + k); wide = lambda top, *e: along((86, e[0]), (100, top), (140, top * .92), (176, top * .75), (208, e[1]))
     petal(84, 211, 90, wide(58, 14, 30), out(rx, 1.2), out(rz, 2.6), th=.9, rows=5, cols=13, edge=.45, inlay=.26, holes=.95)
     def side():

@@ -54,3 +54,14 @@ A real graphics card, a Windows PC, a phone, and the finished built game.
 ## Next
 - The Liss' portal, once its place is written down on that thread's branch.
 - Colonies, once the plan for them is agreed.
+
+## The second look at the ships (31 December, Liss and Hurn first)
+
+The ships had to get better before the traffic goes into the main game. Waits for the owner's yes to the direction; the other seven peoples follow after it.
+
+- Made by `scripts/space-age/traffic/ships/liss_fleet.py` (great, carrier, watch, ferry, ray, pearl) and `hurn_fleet.py` (great, hauler, warden, hall, spark), in metres. `python3 <file> public/space-age/fleet-ships <which>`. The quays still come from `liss.py` and `hurn.py`; what those and `liss_carrier.py` have of the ships is no longer used.
+- Parts to build another people with: `petal` (a plate bent round a body, with a strip let into it, windows and hatches), `core` and `bits` (machines within), `rows_of_windows`, `turbine`, `lens`, `jump_ring`, `capsule`; in iron `strakes`, `spike`, `banner`, `crucible`, `keep`, `crown`. The Hurn use the Liss' parts in other materials.
+- `seams` in a ship's table (battle/models.js): how deep its painted seams are. Below .2 there is also less dirt, for a clean hull: 0 looks like plastic, .3 like stone.
+- On arrival a ship of 400 m passes 125 to 165 lengths off (`far` in plan.js), with two of the watch beside it (`along`). Nearer it looks like a toy. At a small world the ring of the station's guards is close: 10 lengths higher than he is and no more, or it cuts through it.
+- Triangles from close by: great freighters 134,000 (Liss) and 116,000 (Hurn), traders about 60,000, watch and ferries 36,000 to 40,000, small ones 17,000 to 25,000. The whole picture on arrival: 0.9 to 1.4 million, 74 to 80 draw calls. Not measured on a real graphics card.
+- shoot.mjs takes each picture twice: the first is still drawn in the shape of a smaller one, and windows run together.
