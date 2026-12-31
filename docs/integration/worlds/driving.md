@@ -15,6 +15,15 @@ Branch `claude/project-thread-3cnyvr`, on top of `claude/project-thread-sd66se`,
 - **Seen on the test page of the ground** (`scripts/space-age/land-test`, `build({ rover })`): a colony (domes and walls stop it), the red desert of TRAPPIST-1 b, over the edge from one piece of land to the next.
 - **Mended on the way:** shadows fell beside the ground on foot on high land far from a colony; the whirls of dust on made worlds were not drawn.
 
+## The ship comes when it is called (`land/call.js`)
+- **C** on foot or in the rover, and a button "Call your ship" beside "Your equipment". Both only count where he has landed with his own ship: moons, empty planets, his own colonies. Nearer than 60 metres he is told that it stands close by, and there is no button.
+- It lifts off, flies 38 to 260 metres over the ground at up to 300 metres a second, and sets down on level, free ground 20 to 40 metres from him, or as near as there is within 6 kilometres; the line on the screen says how far. Lifting off and setting down are `way.js`'s own.
+- It never comes down on him, on people, houses, large stones or his rover. Steps somebody under it, it goes elsewhere, or low down it waits.
+- The rover stays where it is. `rover.js` in the save counts it as aboard once the ship stands elsewhere than where it was set down (`from`); for a ship that was called, `withShipCalled` (`runtime/space/age/rover.js`) moves `from` along in the same write.
+- Saved while it is on its way, it counts as standing where it goes (`where()` in `inGame.js`).
+- On the Earth it stays at its port and says so. In a people's city it waits at their station as before: nobody can call it there, so neither from prison nor with guards after him. Nothing is told to the AI.
+- Tests: `land/call.test.js`, `rover.test.js`.
+
 ## NEXT
 1. The owner drives it in a copy of the game on a real graphics card: never under 90 pictures a second at maximum. Not measured yet.
 2. A word from the owner on the jet boost. It is off.
