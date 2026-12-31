@@ -26,7 +26,7 @@ These are designs. They say what was planned, and **a page can be older than the
 | Document | What it is | Date |
 | --- | --- | --- |
 | [The plan: aliens and the endgame](races/the-plan.md) | The readable one, start here: all races, their leaders, how you meet them, coalitions, the war with the hive | 28 |
-| [The races](races/the-races.md) | The full working page: every race, its life, its rules, its daily round, and each decision in order | 28 to 29 |
+| [The races](races/the-races.md) | The full working page: every race, its life, its rules, its daily round, and each decision in order | 28 to 31 |
 | [Who has what](races/who-has-what.md) | People, ships, stations, animals and things of every race | 28 to 29 |
 | [Who fights with what](races/who-fights-with-what.md) | Guns, blades and turrets by race | 28 |
 | [New finds](races/new-finds.md) | Where each later 3D model goes and what must change on it | 28 to 29 |

@@ -7,7 +7,7 @@
 **Main targets:** picture 3 for the ordinary streets, picture 1 as the landmark. ChatGPT and we both propose it. The owner has not confirmed it yet.
 
 **Two things to know before using the pictures:**
-1. **The faces clash with what the owner agreed to.** By [the-races.md](../the-races.md) (28 December, 18:12 to 18:57, "settled") all three kinds of Ordin are faceless, and Sovra has the one face they ever built. The pictures give every Host a human face. Until the owner says otherwise, build the bodies of our documents.
+1. **The Hosts have human faces, as painted.** The owner decided it on 31 December, after seeing the pictures. It wins over the older "all Ordin are faceless": [the-races.md](../the-races.md#the-hosts-have-faces-the-owner-31-december). Our reading: only the Hosts. The Keepers keep a smooth mask and the Hush a closed helmet.
 2. **Who the makers were is the deepest secret of the game** ([the-plan.md](../the-plan.md)). Nothing in this city may tell it early. See "The Memory Tree and the secret" below.
 
 ## The pictures
@@ -103,7 +103,7 @@
 **The city remembers you** is half ours already. The Ordin never forget a broken promise, and what Sovra hears, all hear. New are the stranger who finishes the sentence, and the whole city that stops and looks.
 
 ## Where the pictures and the text clash with our documents
-- **Faces.** See the top of the page. In pictures 1 to 4 the pale women with ears, lips and open necks stand where our Hosts should be: about 3 m tall, a coat of long plates, half a ring behind a dark helmet with three lines of light. ChatGPT says itself that it followed an earlier wish here.
+- **Hosts.** Their faces are settled, see the top of the page. Still different: the pictures show them as tall as a person, in plain tailored clothes. Ours are about 3 m tall, in a coat of long plates, with half a ring behind the head.
 - **Keepers.** The pictures show them a head taller than a person, with a white mask. Ours are about 25 m tall, like the Hush, sleek, with a plain helmet.
 - **Hush.** The giant in picture 2 is right in size. The soldiers in black as big as a person are not Hush. For those, use the silver soldier on foot, about 2.5 m.
 - **Alike or not.** Our page says that no two look quite alike. A crowd from a few bodies is fine if helmet, shoulders, plates and wear differ a little.
@@ -124,8 +124,9 @@ The full truth about the makers comes late: from the relics, from the ruins and 
 Ideas only, none has a yes.
 - **No colour in the city but the warm light of the visitors' house, and that is where one arrives.**
 - **Nobody hurries and nobody bumps into anybody.** Most of the crowd stands still.
+- **The Hosts share a few faces, and Sovra's is like no other.** So she stays special.
 - **It is the easiest crowd to draw,** because machines may look much alike here.
 - **The kneeling giant moves a little** while it is mended. On some days the hall is empty, because it is away at the front.
 - **All heads turning at once** can use the turning of heads the crowd already has (`src/Game/Space/made/crowd/`, on the branch `claude/project-thread-ih0guh`, not in `try/editor` yet).
 - **One memory of the player for whoever speaks,** kept as records of what he did and promised, never found by searching what was said for words.
-- **What to settle with the owner before building:** whether pictures 3 and 1 are the main targets; faceless as agreed, or Hosts with faces as painted; how soon all of them know what one has heard; what earns more of the tree; prices and terms in the armoury and the hall; and any new words or memory given to the AI.
+- **What to settle with the owner before building:** whether pictures 3 and 1 are the main targets; the Hosts' size and clothes, as agreed or as painted; how soon all of them know what one has heard; what earns more of the tree; prices and terms in the armoury and the hall; and any new words or memory given to the AI.

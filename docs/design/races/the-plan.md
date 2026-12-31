@@ -20,7 +20,7 @@ The Liss and the Ordin are settled, and the Hurn and the Ouranth are the ones yo
 
 - **The Ouranth:** tall, floating and without a face, in a white shell with gold rings that turn slowly round them. Their petals stay closed for years and open only when they speak.
 - **The Hurn:** the two you found on Meshy are their look now. They’re under “The faces you sent”.
-- **The Ordin:** armoured from head to foot and faceless, with three lines of light in a dark helmet. They use all three bodies you were shown: heavy for the Hush and sleek for the Keepers, both about 25 metres high, and the long coat for the Hosts, who are about 3 metres tall so you can talk to them. No two look quite alike. The Sum is as big as a mountain. They stand and move like people, which is the first clue to who made them.
+- **The Ordin:** (changed 31 December: [the Hosts have human faces](the-races.md#the-hosts-have-faces-the-owner-31-december)) armoured from head to foot and faceless, with three lines of light in a dark helmet. They use all three bodies you were shown: heavy for the Hush and sleek for the Keepers, both about 25 metres high, and the long coat for the Hosts, who are about 3 metres tall so you can talk to them. No two look quite alike. The Sum is as big as a mountain. They stand and move like people, which is the first clue to who made them.
 - **The Thrum:** hunters three metres high, black, wet and without eyes, with blade arms, and a queen behind them. Always many, and always moving as one.
 
 *Image: The three arms of the Ordin: a black Hush over six people, five Keepers in their hall with three people before them, and three Hosts with open hands meeting two people in spacesuits*
@@ -284,7 +284,7 @@ Drovhan and Yskarra, from the two figures you sent
 
 ### Sovra, the voice of the Ordin
 
-The robots have no faces, and nobody likes talking to a helmet. So they built one face, and only one. When Sovra speaks, all of them speak at once, the great mind behind them included. The wheels in her crown turn faster the more of them are listening.
+The robots have no faces, and nobody likes talking to a helmet. So they built one face, and only one. (Changed 31 December: [the Hosts have faces too](the-races.md#the-hosts-have-faces-the-owner-31-december).) When Sovra speaks, all of them speak at once, the great mind behind them included. The wheels in her crown turn faster the more of them are listening.
 
 *Image: Sovra, a pale woman’s face under a tall crown of gold and silver machinery and cables*
 
