@@ -1,6 +1,8 @@
 /*! Open Historia — made worlds: the houses of the Liss' city he can go into: what stands, shines and is done there © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Only data, and light enough for the workers that lay out the city: liss-city.js spreads it into its own lists. What the rooms look like is in doings/liss/rooms.js, what is sold in liss/doings.js.
 export const HOUSES = { arms: { at: [-42, -140], turn: Math.PI / 2, wide: 20 }, food: { at: [40, -200], turn: -Math.PI / 2, wide: 20 }, club: { at: [40, -560], turn: -Math.PI / 2, wide: 60 } };
+/** The shops of inside/ one buys in: `unit`: which of them (liss-city.js puts it there), `at`: the middle of its front. */
+export const SHOPS = { grocer: { unit: "food", at: [-42, -185], turn: Math.PI / 2 }, clothes: { unit: "clothes", at: [-42, -175], turn: Math.PI / 2 } };
 /** Of a house: a point `a` metres to the right of its middle and `b` behind its front, as somebody coming in sees it. */
 export const inside = ({ at: [x, z], turn }) => { const c = Math.cos(turn), s = Math.sin(turn); return (a, b, look = 0) => [x + a * c - b * s, z + a * s + b * c, turn + look]; };
 const lamp = (house, a, b, y, colour, strong, long = 0) => { const [x, z] = inside(house)(a, b); return [x, y, z, colour, strong, long]; }, way = (house, wide, b0, b1) => { const to = inside(house), p = (b) => { const [x, z] = to(0, b); return [x, 0, z]; }; return { wide, walk: true, paved: true, own: true, along: [p(b0), p((b0 + b1) / 2), p(b1)] }; };

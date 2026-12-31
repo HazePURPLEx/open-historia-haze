@@ -1,5 +1,5 @@
 /*! Open Historia — buys straight from the display on the page of the Liss' city, and rides a train, as a player would © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// node scripts/space-age/city-life/buy.mjs <built folder> <folder for pictures> [arms|food|train] [more for the address]
+// node scripts/space-age/city-life/buy.mjs <built folder> <folder for pictures> [arms|food|grocer|clothes|train] [more for the address]
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
@@ -14,8 +14,8 @@ const pump = (n) => page.evaluate(async (many) => { for (let k = 0; k < many; k 
 const before = (id, nth, far) => page.evaluate(([want, n, off]) => { const { walk } = window, all = walk.wares(walk.shop).filter((one) => one.id === want), one = all[n], mid = walk.places.by(walk.shop).stands[0], [x, y, z] = one.at, l = Math.hypot(mid.x - x, mid.z - z) || 1, hx = x + ((mid.x - x) / l) * off, hz = z + ((mid.z - z) / l) * off; walk.there(hx, hz, Math.atan2(x - hx, -(z - hz)), Math.atan2(y - walk.me.y - 1.68, off)); return [hx, hz]; }, [id, nth, far]);
 if (part !== "train") {
   await page.evaluate((id) => { const { walk } = window, s = walk.places.by(id).stands[0]; walk.there(s.x, s.z, s.turn); walk.shop = id; }, part); await pump(1); const ids = await page.evaluate(() => window.walk.wares(window.walk.shop).map(({ id }) => id)), seen = new Set(), had = await money();
-  for (const [n, id] of ids.entries()) { const nth = ids.slice(0, n).filter((one) => one === id).length; if (seen.has(id) && part === "food") continue; await before(id, nth, 1.7); await pump(2); const got = await page.evaluate(() => window.walk.ware?.id || ""); assert.equal(got, id, `he looks at ${id} (${n})`); if (seen.has(id)) continue; seen.add(id); await pump(3); await shot(`${part}-${id}`); console.log(id, "|", (await card()).replaceAll("\n", " ")); }
-  await key("KeyE"); await shot(`${part}-bought`); console.log("bought |", (await card()).replaceAll("\n", " "), "|", had, "->", await money()); assert.match(await card(), part === "arms" ? /It is yours/ : /You (eat|drink) it/);
+  for (const [n, id] of ids.entries()) { const nth = ids.slice(0, n).filter((one) => one === id).length; const kind = part === "clothes" ? id.split("-")[0] : id; if (seen.has(kind) && part !== "arms") continue; await before(id, nth, 1.7); await pump(2); const got = await page.evaluate(() => window.walk.ware?.id || ""); assert.equal(got, id, `he looks at ${id} (${n})`); if (seen.has(kind)) continue; seen.add(kind); await pump(3); await shot(`${part}-${id}`); console.log(id, "|", (await card()).replaceAll("\n", " ")); }
+  await key("KeyE"); await shot(`${part}-bought`); console.log("bought |", (await card()).replaceAll("\n", " "), "|", had, "->", await money()); assert.match(await card(), ["arms", "clothes"].includes(part) ? /It is yours/ : /You (eat|drink) it/);
   if (part === "arms") { await key("KeyF"); await pump(12); const gun = await page.evaluate(() => window.walk.law.gun.id); assert.ok(gun, "it is in his hand"); await shot("arms-in-hand"); }
 } else {
   const stop = await page.evaluate(() => { const { walk } = window, one = walk.line.stops[1], s = one.stands[5]; walk.there(s.x + 1.2, s.z, s.turn); return one.name; }); await pump(3); await shot("train-1-platform"); console.log(stop, "|", (await page.locator(".oh-city-hint").innerText()).replaceAll("\n", " ")); await key("KeyE");

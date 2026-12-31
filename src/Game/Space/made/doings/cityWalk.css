@@ -45,6 +45,10 @@
 .oh-city-pick > span[data-shut] { color: #f0b48b; }
 .oh-city-deal { border-top: 1px solid rgba(244, 241, 234, .12); margin-top: .9rem; padding-top: .9rem; }
 .oh-city-deal .oh-space-go { margin-top: .8rem; }
+.oh-city-hues { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .6rem; }
+.oh-city-hues button { background: rgba(244, 241, 234, .05); border: 1px solid rgba(244, 241, 234, .14); border-radius: 999px; color: #f4f1ea; cursor: pointer; font: inherit; font-size: .88rem; min-height: 2.2rem; padding: .2rem .8rem; }
+.oh-city-hues button:hover { border-color: #d6a54b; }
+.oh-city-hues button[aria-pressed=true] { background: rgba(214, 165, 75, .16); border-color: #d6a54b; }
 .oh-city .oh-city-menu li { grid-template-columns: minmax(0, 1fr) auto auto; }
 .oh-city-menu em { align-self: center; grid-column: 2; grid-row: 1 / span 2; margin: 0 .3rem; }
 .oh-city-menu button { grid-column: 3; }

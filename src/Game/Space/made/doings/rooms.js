@@ -6,6 +6,8 @@ import { nextTask } from "../../../../runtime/nextTask.js";
 import { createRoomLook } from "./roomLook.js";
 
 export const SEEN = 130;
+/** Whether a point lies in a house one can go into: { house: { at, turn }, size: [half as wide as it is, how deep], from: how far behind its front it begins }. */
+export const isIn = ({ house: { at, turn }, size, from = 0.4 }, x, z) => { const dx = x - at[0], dz = z - at[1], c = Math.cos(turn), s = Math.sin(turn), a = dx * c + dz * s, b = -dx * s + dz * c; return Math.abs(a) < size[0] && b > from && b < size[1]; };
 /** `made`: made/scene.js's world; `rooms`: [{ id, house: { at, turn }, build: () => ({ size, lamps, calm, solid, clear, floor: geometries, moves(it, seconds, beat) }) }]. */
 export const createRooms = ({ made, rooms }) => {
   const all = rooms.map((one) => ({ ...one, it: null })), into = ([x, z], turn, p, to) => { const dx = p.x - x, dz = p.z - z, c = Math.cos(turn), s = Math.sin(turn); return to.set(dx * c + dz * s, p.y, -dx * s + dz * c); };
@@ -24,7 +26,7 @@ export const createRooms = ({ made, rooms }) => {
       }
     },
     /** Whether he is inside one: its id, or "". */
-    within(x, z) { for (const one of all) { const size = one.size, dx = x - one.house.at[0], dz = z - one.house.at[1], c = Math.cos(one.house.turn), s = Math.sin(one.house.turn), a = dx * c + dz * s, b = -dx * s + dz * c; if (Math.abs(a) < size[0] && b > 0.4 && b < size[1]) return one.id; } return ""; },
+    within: (x, z) => all.find((one) => isIn(one, x, z))?.id || "",
     dispose() { for (const { it } of all) if (it) { it.own?.dispose?.(); for (const g of [it.kit.solid, it.kit.clear, it.kit.floor]) g?.dispose(); it.look.dispose(); it.group.removeFromParent(); } },
   };
 };

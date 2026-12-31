@@ -2,7 +2,7 @@
 // Keys, the mouse, the map in the corner and the large one, and a panel for each kind of place. The city itself is cityWalk.js. What he buys goes into the save by the game's own rules
 // (runtime/space/age/cityGoods.js, the market, the job board, crews); walking, riding and teleporting cost nothing and pass no time. Nothing here asks an AI.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { armsSoldBy, heardAt, menuOf, ownsArm, priceHere, withCityArm, withMeal } from "../../../../runtime/space/age/cityGoods.js";
+import { armsSoldBy, clothOf, heardAt, menuOf, ownsArm, ownsCloth, priceHere, withCityArm, withCityCloth, withMeal } from "../../../../runtime/space/age/cityGoods.js";
 import { spaceHolds } from "../../../../runtime/space/age/credits.js";
 import { creditsWhole } from "../../../../runtime/space/coins.js";
 import { ForHire } from "../../aboard/Crew.jsx";
@@ -45,13 +45,20 @@ function Arms({ one, world, player, when, said, onShow, onHold }) {
       <button type="button" className="oh-space-go" disabled={said.busy || money < row.price} onClick={() => void said.write((was) => withCityArm(was, player, { who: one.who, id: row.id }, when))}>Buy it, {creditsWhole(row.price)}</button>{money < row.price && <p>You have {creditsWhole(money)}.</p>}<Wrong said={said} /></article></>;
 }
 /** What on show he looks at: what it is, what it costs, and the keys that buy it there. `ware`: { id, one }: the shop it lies in. `done`: what he has just bought. */
-const wareOf = ({ id, one }) => (one.kind === "arms" ? armsSoldBy(one.who) : menuOf(one.who)).find((row) => row.id === id) || null;
+const wareOf = ({ id, one }) => (one.kind === "clothes" ? clothOf(one.who, id) : (one.kind === "arms" ? armsSoldBy(one.who) : menuOf(one.who)).find((row) => row.id === id) || null), SELLS = { arms: withCityArm, clothes: withCityCloth };
 function Ware({ ware, world, player, when, said, done, holds, box }) {
-  const row = wareOf(ware), arm = row?.kind ? ARMS[row.kind] : null; if (!row) return null; const cost = priceHere(world, ware.one.who, row, when.date), money = spaceHolds(world, player) ?? Infinity, has = arm ? ownsArm(world, player, row) : 0, buys = arm ? "Buy it" : row.drink || !row.price ? "Drink it" : "Eat it";
+  const row = wareOf(ware), arm = row?.kind ? ARMS[row.kind] : null; if (!row) return null; const cost = priceHere(world, ware.one.who, row, when.date), money = spaceHolds(world, player) ?? Infinity, keeps = Boolean(arm || row.cut), has = arm ? ownsArm(world, player, row) : row.cut ? ownsCloth(world, player, row) : 0, buys = keeps ? "Buy it" : row.drink || !row.price ? "Drink it" : "Eat it";
   const facts = arm ? [["Harm", arm.many > 1 ? `${arm.many} × ${arm.harm}` : arm.burns ? `${arm.harm} a second` : arm.harm], ["Reach", `${arm.reach} m`], ...(arm.every ? [[arm.swings ? "Blows" : "Shots", `${(1 / arm.every).toFixed(1).replace(".0", "")} a second`]] : [])] : [];
   return <article ref={box} className="oh-city-ware" role="status" aria-label={row.name}><header><h3>{row.name}</h3><b>{price(cost)}</b></header><p>{row.says}</p>{facts.length > 0 && <dl>{facts.map(([word, value]) => <div key={word}><dt>{word}</dt><dd>{value}</dd></div>)}</dl>}
-    {done?.id === ware.id && !said.error ? <p className="oh-city-ware-done">{arm ? `It is yours. You own ${has}.` : row.drink || !row.price ? "You drink it." : "You eat it."}</p> : has > 0 && <p>{has === 1 ? "You own one." : `You own ${has}.`}</p>}<Wrong said={said} />
-    <footer>{money < cost ? <span>You have {creditsWhole(money)}.</span> : <span><kbd>E</kbd> <b>{buys}</b></span>}{has > 0 && holds && <span><kbd>F</kbd> <b>Take it in your hand</b></span>}</footer></article>;
+    {done?.id === ware.id && !said.error ? <p className="oh-city-ware-done">{keeps ? `It is yours. You own ${has}.` : row.drink || !row.price ? "You drink it." : "You eat it."}</p> : has > 0 && <p>{has === 1 ? "You own one." : `You own ${has}.`}</p>}<Wrong said={said} />
+    <footer>{money < cost ? <span>You have {creditsWhole(money)}.</span> : <span><kbd>E</kbd> <b>{buys}</b></span>}{arm && has > 0 && holds && <span><kbd>F</kbd> <b>Take it in your hand</b></span>}</footer></article>;
+}
+/** Clothes of a people: every cut that lies in the shop, in the colours it lies there in. `lies`: the ids of all of it. */
+function Clothes({ one, lies, world, player, when, said }) {
+  const cuts = useMemo(() => { const by = new Map(); for (const id of new Set(lies)) { const row = clothOf(one.who, id); if (row) by.set(row.cut, [...(by.get(row.cut) || []), row]); } return [...by.values()]; }, [one.who, lies]), [on, setOn] = useState(cuts[0][0].id), row = clothOf(one.who, on), cost = priceHere(world, one.who, row, when.date), has = ownsCloth(world, player, row), money = spaceHolds(world, player) ?? Infinity, pick = (id) => { said.clear?.(); setOn(id); };
+  return <><div className="oh-city-rows" role="listbox" aria-label="Clothes">{cuts.map(([first]) => <button type="button" role="option" key={first.cut} aria-selected={first.cut === row.cut} onClick={() => pick(first.id)}><b>{first.cloth[0].toUpperCase() + first.cloth.slice(1)}</b><span>{creditsWhole(priceHere(world, one.who, first, when.date))}</span></button>)}</div>
+    <article className="oh-city-deal"><h3>{row.name}</h3><p>{row.says}</p><div className="oh-city-hues" role="group" aria-label="Colour">{cuts.find(([first]) => first.cut === row.cut).map((each) => <button type="button" key={each.id} aria-pressed={each.id === on} onClick={() => pick(each.id)}>{each.tint}</button>)}</div>{has > 0 && <p><b>{has === 1 ? "You own one." : `You own ${has}.`}</b></p>}
+      <button type="button" className="oh-space-go" disabled={said.busy || money < cost} onClick={() => void said.write((was) => withCityCloth(was, player, { who: one.who, id: on }, when))}>Buy it, {creditsWhole(cost)}</button>{money < cost && <p>You have {creditsWhole(money)}.</p>}<Wrong said={said} /></article></>;
 }
 /** Something to eat or drink; with the first of it he hears what they say at the next table. */
 function Menu({ one, world, player, when, said, station, crew = false }) {
@@ -66,7 +73,7 @@ function Beams({ walk, one, onGo }) { return <div className="oh-city-rows" role=
 function CityMap({ walk, hour, onPick, onClose }) {
   const canvas = useRef(null), box = useRef(null), [at, setAt] = useState([]), [on, setOn] = useState(walk.chosen?.id || ""), rows = walk.places.all, picked = rows.find(({ id }) => id === on);
   useEffect(() => { let frame = 0, last = 0; const turn = (now) => { frame = requestAnimationFrame(turn); if (now - last < 90) return; const wide = box.current?.clientWidth, high = box.current?.clientHeight; if (!wide) return; const first = !last; last = now; const got = walk.large(canvas.current, { wide, high, dpr: Math.min(2, window.devicePixelRatio || 1), chosen: on || undefined }); if (got && (first || canvas.current.dataset.w !== `${wide},${high}`)) { canvas.current.dataset.w = `${wide},${high}`; setAt(rows.map((one) => [one.id, ...got.at(one)])); } }; frame = requestAnimationFrame(turn); return () => cancelAnimationFrame(frame); }, [walk, rows, on]);
-  const groups = [["What to do", ["arms", "food", "club", "market", "jobs", "port"]], ["To see", ["sight"]], ["Trains", ["train"]], ["Teleporters", ["beam"]]];
+  const groups = [["What to do", ["arms", "food", "grocer", "clothes", "club", "market", "jobs", "port"]], ["To see", ["sight"]], ["Trains", ["train"]], ["Teleporters", ["beam"]]];
   return <section className="oh-win oh-space oh-city-map" role="dialog" aria-modal="true" aria-label="City map"><div className="oh-city-list"><header><h2>City map</h2><button type="button" className="oh-win-quiet" onClick={onClose}>Walk on <kbd>Esc</kbd></button></header>
     {groups.map(([word, kinds]) => <React.Fragment key={word}><small>{word}</small>{rows.filter(({ kind }) => kinds.includes(kind)).map((one) => <button type="button" key={one.id} className="oh-city-pick" aria-pressed={one.id === on} onClick={() => setOn(one.id)}><Sign kind={one.kind} size={26} /><b>{one.name}</b>{one.open && <span data-shut={!walk.isOpen(one) || undefined}>{hoursSaid(one, hour)}</span>}</button>)}</React.Fragment>)}</div>
     <div className="oh-city-plan" ref={box}><canvas ref={canvas} style={{ width: "100%", height: "100%" }} />{at.map(([id, x, y]) => { const one = walk.places.by(id); return <button type="button" key={id} className="oh-city-spot" style={{ left: x, top: y }} aria-label={one.name} title={one.name} aria-pressed={id === on} onClick={() => setOn(id)} />; })}
@@ -114,7 +121,7 @@ export default function CityWalk({ city, options, world, player, when, said, sta
   const show = useCallback((look) => walkRef.current?.rooms.by("arms")?.own?.show?.(look), []);
   const go = async (to) => { const walk = walkRef.current; setOpen(null); setMap(false); setBusy(true); await beam({ canvas: light.current, made: () => walk.to(to.id), look: { calm: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches } }).over; setBusy(false); };
   // What he looks at on show he buys right there, and has a weapon of his own in his hand with one key more.
-  const buys = async () => { const { ware: at, world: now, player: who, when: day, said: says } = latest.current, row = at && wareOf(at); if (!row || says.busy || (spaceHolds(now, who) ?? Infinity) < priceHere(now, at.one.who, row, day.date)) return; let bad = null; await says.write((was) => { const got = (at.one.kind === "arms" ? withCityArm : withMeal)(was, who, { who: at.one.who, id: at.id }, day); bad = got.problem; return got; }); if (!bad) setDone({ id: at.id }); };
+  const buys = async () => { const { ware: at, world: now, player: who, when: day, said: says } = latest.current, row = at && wareOf(at); if (!row || says.busy || (spaceHolds(now, who) ?? Infinity) < priceHere(now, at.one.who, row, day.date)) return; let bad = null; await says.write((was) => { const got = (SELLS[at.one.kind] || withMeal)(was, who, { who: at.one.who, id: at.id }, day); bad = got.problem; return got; }); if (!bad) setDone({ id: at.id }); };
   const holds_ = () => { const { ware: at, world: now, player: who } = latest.current, row = at?.one.kind === "arms" && wareOf(at); if (row && city.law && ownsArm(now, who, row)) void hold(row); };
   const press = async () => {
     if (latest.current.ware) { await buys(); return; }
@@ -145,6 +152,8 @@ export default function CityWalk({ city, options, world, player, when, said, sta
     </div>}
     {one?.kind === "arms" && <Panel title={one.name} keeper={keeper} line={keeper.says[line % keeper.says.length]} onClose={shut}><Arms one={one} {...shared} onShow={show} onHold={city.law ? hold : null} /></Panel>}
     {one?.kind === "food" && <Panel title={one.name} keeper={keeper} line={keeper.says[line % keeper.says.length]} onClose={shut}><Menu one={one} {...shared} /></Panel>}
+    {one?.kind === "grocer" && <Panel title={one.name} keeper={keeper} line={keeper.says[line % keeper.says.length]} onClose={shut}><Menu one={one} {...shared} /></Panel>}
+    {one?.kind === "clothes" && <Panel title={one.name} keeper={keeper} line={keeper.says[line % keeper.says.length]} onClose={shut}><Clothes one={one} lies={walk.lies(one.id)} {...shared} /></Panel>}
     {one?.kind === "club" && <Panel title={one.name} keeper={keeper} line={keeper.says[line % keeper.says.length]} onClose={shut}><Menu one={one} {...shared} crew /><label className="oh-city-loud"><span>How loud the music is</span><input type="range" min="0" max="1" step="0.05" value={loud} onChange={(e) => setLoud(Number(e.target.value))} /></label></Panel>}
     {one?.kind === "market" && <Panel title={one.name} onClose={shut} wide><Trade {...shared} /></Panel>}
     {one?.kind === "jobs" && <Panel title={one.name} onClose={shut}><JobBoard at={station.id} {...{ world, player, when, said }} /></Panel>}
