@@ -23,7 +23,7 @@ With `liss` every other people's home and every ordinary planet stays exactly as
 - Boats, Ismere, trains, club, food, law in the city: in earlier rounds of the same day (`moon-in-the-game.md`, `city-life.md`).
 
 ## Tests
-- `src/Game`: 7,613 tests, none failed (one is skipped). Everything else under `src` but the models: only the 26 failures known on `try/editor` (22 language packs, institution translations, three that look for replaced sentences). `server`: none failed. The slow face tests: nothing they read is changed here.
+- `src/Game`: 7,613 tests, none failed (one is skipped). The rest of `src` without the models: 9,440, only the 26 failures known on `try/editor` (22 language packs, institution translations, three that look for replaced sentences). `src/SceneMaker`: 1,457, none failed; its six slowest face files were stopped before their end, none had failed, and nothing they read is changed here. `server`: none failed.
 - What the AI is sent, a new game and two skips of 7 days (`scripts/demo/nativeEvents.sh`): the same as on `try/editor`, to the letter.
 
 ## Missing before it can go into `try/editor`
