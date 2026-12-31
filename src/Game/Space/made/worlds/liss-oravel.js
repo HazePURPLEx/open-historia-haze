@@ -7,6 +7,7 @@ import { BRIDGE, bridgeAt, LIFT, REACH, TERRACES, WALK } from "../kitCargo.js";
 import { hoursOf } from "../lissHours.js";
 import { placeOf } from "../planet/liss.js";
 import home from "./liss.js";
+import { ORAVEL } from "../wildlife/islands.js";
 
 const SEED = 881, D = Math.PI / 180, finds = [], treads = [], lights = [], P = (r, a) => [Math.sin(a * D) * r, -Math.cos(a * D) * r];
 /** Puts a shape at r metres and `a` degrees. `face`: 180 its front to the water, 0 outward, 90 along the shore. */
@@ -68,6 +69,7 @@ const lanes = [
 
 export default {
   ...home, name: "Oravel", ...ground, kit: "cargo", towns: null, finds, treads,
+  wildlife: ORAVEL,
   // (No city stands here: of what a city has, only its lanes.)
   city: { districts: [], marks: [], ways: [], reach: -9000, lanes },
   sheets: [{ at: 0 }],

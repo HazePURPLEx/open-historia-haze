@@ -8,6 +8,7 @@ import { lobed } from "../landIsles.js";
 import { hoursOf } from "../lissHours.js";
 import { hash } from "../noise.js";
 import home from "./liss.js";
+import { VELISSE } from "../wildlife/islands.js";
 
 const SEED = 1213, TURN = Math.PI * 2, DEG = 180 / Math.PI, SOUTH = Math.PI / 2, finds = [], treads = [], lights = [], put = (shape, at, turn = 0, more = {}) => finds.push({ shape, at, turn: turn * DEG, ...more }), glow = (x, y, z, hex = "#ffc27a", strong = 2.6) => lights.push([x, y, z, hex, strong]);
 const R0 = 88, RUN = 7.6, MANY = 10, LOW = 2.4, level = (k) => LOW + RISE * k, wallAt = (k) => R0 - RUN * k, LOBES = [[3, 1.1, 0.085], [2, 0.4, 0.06], [5, 2.0, 0.035]];
@@ -74,6 +75,7 @@ for (let k = 0; k < 70; k += 1) { const h = (q) => hash(k, q, SEED), z = 14 + 74
 
 export default {
   ...home, name: "Velisse", ...ground, kit: "velisse", towns: null, finds, trails, treads,
+  wildlife: VELISSE,
   ...hoursOf({ way: 262, moon: [42, 206] }), lights: { all: lights, over: [-125, -40, 125, 160] },
   start: { x: 0, z: LANDING[1] - 1, turn: 0 },
   sea: { at: 0, colour: "#1a8496", drink: [0.23, 0.050, 0.030], foam: "#ffffff", ledge: 1 },

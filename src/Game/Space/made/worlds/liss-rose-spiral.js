@@ -5,6 +5,7 @@ import { duskOf } from "../dusk.js";
 import { createLand } from "../land.js";
 import { alongArm, WOUND } from "../landSpiral.js";
 import { hash } from "../noise.js";
+import { SPIRAL } from "../wildlife/islands.js";
 
 const WIND = 120, SEED = 977, DEG = 180 / Math.PI;
 export const REEF = { shape: "spiral", at: [0, 0], wide: 190, way: 2.05, ring: 17, pool: 11, top: 0.8 };
@@ -56,6 +57,7 @@ const land = createLand(world), FLOOR = land.height(...LANDING) + 0.14, jaw = at
 export const JAW = jaw.at;
 export default {
   ...world, treads: [{ at: LANDING, r: 4.9, y: FLOOR }],
+  wildlife: SPIRAL,
   finds: [{ shape: "landing", at: LANDING, y: FLOOR, turn: 40 }, { shape: "post", at: LANDING, size: 0.01, flat: 6.2 }, { shape: "lamppost", at: [LANDING[0] + OUT[1] * 5.4 + OUT[0] * 2, LANDING[1] - OUT[0] * 5.4 + OUT[1] * 2], turn: 120 },
     { shape: "rose", at: ROSE, y: -1.7, size: 8.6, tall: 1.05 }, { shape: "jaw", ...jaw, y: 0.7 }, ...[0.08, 0.30, 0.46].map((t, k) => { const one = at(Math.round(ARM.length * t) + 1, k % 2 ? 2.2 : -2.2); return { shape: `sign${k % 2}`, at: one.at, turn: one.turn + 90 }; }),
     ...Array.from({ length: 7 }, (_, k) => { const a = TURNS - 0.35 - k * 0.42; return { shape: "bowl", at: [Math.cos(a) * 14.2, Math.sin(a) * 14.2], turn: k * 40, size: 0.9 }; }), { shape: "chest1", at: at(Math.round(ARM.length * 0.52) + 2, 2.6).at, turn: 20 }],
