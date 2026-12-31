@@ -1,6 +1,7 @@
 /*! Open Historia — made worlds: the Liss' city, with everything one can do in it, for doings/cityWalk.js © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import say, { BOATS } from "../../worlds/liss-city.js";
 import { lissDoings, lissRooms, lissShops } from "./doings.js";
+import { CITY_FOLK } from "./folk.js";
 import { HOMES_IN } from "./homes.js";
 import { FLOOR, SEATS } from "./train.js";
 import { HOUSES, inside, SHOPS } from "./venues.js";
@@ -25,6 +26,6 @@ export default {
 export const trains = () => { const [tram] = say.city.trams; return { tram, line: createLine(tram, []), seats: SEATS, floor: FLOOR }; };
 /** Its people (crowd/), for cityWalk.js `crowd`: `file`: their pack, `residents(made)`: the game's own whole models for whoever is close, or null. */
 export const lissCrowd = ({ file, residents = null, whole = 4, kept = 6, most = 1200 }) => async ({ made, clear, hour, tell }) => {
-  const [{ createCrowd }, { placeOfCityBy }, { default: people }] = await Promise.all([import("../../crowd/crowd.js"), import("../../crowd/ofCity.js"), import("../../crowd/peoples/liss.js")]), place = placeOfCityBy({ city: say.city, besides: made.land.besides, clear, near: { x: 0, z: -500, r: 760 } }, 24), [pack, folk] = await Promise.all([file(people.pack), residents ? residents(made, people.dressed) : null]);
+  const [{ createCrowd }, { placeOfCityBy }, { default: people }] = await Promise.all([import("../../crowd/crowd.js"), import("../../crowd/ofCity.js"), import("../../crowd/peoples/liss.js")]), ways = await CITY_FOLK.capital.kept(), place = placeOfCityBy({ city: say.city, besides: made.land.besides, clear, near: CITY_FOLK.capital.near, kept: ways.default }, 24), [pack, folk] = await Promise.all([file(people.pack), residents ? residents(made, people.dressed) : null]);
   return createCrowd({ made, place, people, file: pack, most, hour, whole: folk ? whole : 0, kept, folk, trains: trains(), tell });
 };

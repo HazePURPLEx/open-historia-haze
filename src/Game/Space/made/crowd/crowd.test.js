@@ -5,7 +5,8 @@ import test from "node:test";
 import { doorsAt } from "../city.js";
 import { createMind } from "./mind.js";
 import { clipsFor } from "./moves.js";
-import { placeOfCity } from "./ofCity.js";
+import { CITY_FOLK } from "../doings/liss/folk.js";
+import { markOfCity, placeOfCity } from "./ofCity.js";
 import liss from "./peoples/liss.js";
 import { createPlace } from "./place.js";
 import { createWalker } from "../../walk/walker.js";
@@ -19,6 +20,12 @@ test("a spot is for one, whoever is there only once is there once, and all of th
 test("a huge city's floors, ways, places and trams become a place", () => {
   const city = { floors: [{ name: "square", at: [0, 0], r: 24 }], ways: [{ walk: true, wide: 9, along: [[0, 0, -20], [4, 0, -60], [10, 0, -120]] }], places: [{ what: "seat", at: [8, 8], turn: 0 }, { what: "talk", at: [-8, 0], turn: 0 }, { what: "talk", at: [-8, -1], turn: T }, { what: "behind", at: [10, -6], turn: 0 }], trams: [{ along: [[27, 0, 90], [27, 0, 0], [27, 0, -90]], every: 90, speed: 6, halts: 0.5 }] }, besides = (x, z) => Math.min(Math.hypot(x, z) - 24.8, z < -20 && z > -121 ? Math.abs(x - 5) - 9 : 1e9), clear = (x, z, r) => { const d = Math.hypot(x, z); return d < 2 + r && d > 0 ? { x: (x / d) * (2 + r), z: (z / d) * (2 + r) } : d ? { x, z } : { x: 2 + r, z }; };
   const place = placeOfCity({ city, besides, clear }); assert.deepEqual(place.wrong, []); assert.ok(place.edges.length > 40); assert.ok(place.by.stall && place.by.aboard); assert.equal(new Set(place.by.talk.map((one) => one.ring)).size, 1); assert.ok(place.free(0, 6) && !place.free(1, 1)); lives(place, 60, 40);
+});
+test("the ways that were worked out before still fit both cities, and give the same place", async () => {
+  // (If this fails a city was changed: node scripts/space-age/city-life/folk.mjs)
+  for (const [key, from] of [["capital", "city"], ["ismere", "ismere"]]) { const { near, kept } = CITY_FOLK[key], { default: { say } } = await import(`../doings/liss/${from}.js`), { default: ways } = await kept(); assert.equal(ways.mark, markOfCity({ city: say.city, near }), key); assert.equal(ways.legs.length, ways.spots.length + ways.trams.reduce((sum, { doors }) => sum + doors.length, 0)); }
+  const of = { city: { floors: [{ name: "square", at: [0, 0], r: 24 }], ways: [{ walk: true, wide: 9, along: [[0, 0, -20], [4, 0, -60], [10, 0, -120]] }], places: [{ what: "seat", at: [8, 8], turn: 0 }, { what: "talk", at: [-8, 0], turn: 0 }, { what: "view", at: [300, 0], turn: 0 }], trams: [] }, besides: (x, z) => Math.min(Math.hypot(x, z) - 24, Math.max(Math.abs(x - 5) - 9, z)), clear: (x, z) => ({ x, z }) };
+  const first = placeOfCity(of), again = placeOfCity({ ...of, kept: JSON.parse(JSON.stringify(first.keeps())), besides: () => assert.fail("nothing is looked for") }); assert.deepEqual(again.points, first.points); assert.deepEqual(again.edges, first.edges); assert.equal(again.spots.length, first.spots.length); again.spots.forEach((one, n) => { for (const [name, v] of Object.entries(first.spots[n])) if (typeof v === "number") assert.ok(Math.abs(v - one[name]) < 1e-3, name); else assert.deepEqual(one[name], v, name); });
 });
 test("people go in and out of a train at its own doors, on the side where one waits, and only while it stands there open", () => {
   const tram = { along: [[27, -1.3, 90], [27, -1.3, 0], [27, -1.3, -90]], every: 90, speed: 6, halts: 1, cars: [["a", 10], ["b", -10]], doors: [-3, 3], quay: [-1, 0], floor: 1 }, city = { floors: [{ name: "square", at: [0, 0], r: 24 }], ways: [], places: [{ what: "tram", at: [20, -7], turn: 0 }, { what: "tram", at: [20, 7], turn: 0 }], trams: [tram] }, besides = (x, z) => Math.min(Math.hypot(x, z) - 24.8, Math.abs(z) < 20 ? Math.max(x - 25, -x) : 1e9), place = placeOfCity({ city, besides, clear: (x, z) => ({ x, z }) });
