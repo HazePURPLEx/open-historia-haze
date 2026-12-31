@@ -13,7 +13,7 @@ const BENT = `vec3 bent(vec3 p) { float w = smoothstep(.02, -.8, p.y), out_ = le
   p.xz *= 1. + late * (.30 + .50 * low); p.z += late * low * .22; p.y += late * low * low * .20;
   p.x += w * (.20 * sin(k + own - low * 2.6) + .10 * low * sin(k * .6 + own * .6 - low * 1.7)); p.z += w * (.20 * cos(k * .83 + own * 1.3 - low * 2.3) + .10 * low * cos(k * .5 + own * .8 - low * 1.5)) - trail * low * low * .16; return p * (1. + .014 * sin(seconds * .5)); }`;
 /** `made`: what GLTFLoader gives of the light model. `size`: how large one of the model is; `cloud`: how far its gas goes. `put({ at, front, up, heart, lights, gas, trail, open })`: where it is, which way its mouth looks,
-    `heart`: the middle of its cloud, `lights`: of the cloud ([{ at, tint, much, wide }]), `gas`: how much of the cloud there is, `trail`: how far its arms hang behind, `open`: how far they are spread, 0 to 1. */
+    `balls`: the worlds there, which hide what is behind them; `heart`: the middle of its cloud, `lights`: of the cloud ([{ at, tint, much, wide }]), `gas`: how much of the cloud there is, `trail`: how far its arms hang behind, `open`: how far they are spread, 0 to 1. */
 export const createMaw = (made, { size = 250, cloud = 1500, steps = 90, scale = 0.5 } = {}) => {
   let from = null; made.scene.updateMatrixWorld(true); made.scene.traverse((one) => { if (one.isMesh) from ||= one; }); const g = from.geometry.clone().applyMatrix4(from.matrixWorld), { map, normalMap } = from.material;
   const spots = Array.from({ length: BOLTS }, () => new THREE.Vector4(0, 0, 0, 1)), tints = Array.from({ length: BOLTS }, () => V()), all = { map: { value: map }, bumps: { value: normalMap || map }, eye: { value: V() }, sun: { value: V(1) }, day: { value: 0.10 }, rim_: { value: 0.006 }, seconds: { value: 0 }, ratio: { value: 1 }, trail: { value: 1 }, open_: { value: 0 }, away_: { value: 0 }, turn_: { value: new THREE.Matrix3() }, spots: { value: spots }, tints: { value: tints } };
@@ -31,11 +31,11 @@ export const createMaw = (made, { size = 250, cloud = 1500, steps = 90, scale = 
   const mesh = new THREE.Mesh(g, skin), creature = new THREE.Group(), murk = createMurk({ kind: "gas", size: cloud, dense: 0.0085, lit: [0.55, 0.34, 0.36], dark: [0.0016, 0.0008, 0.0012], sunny: 0.035, steps, creature, scale }); mesh.frustumCulled = false; creature.add(mesh);
   const side = V(), up = V(), front = V(), turn = new THREE.Matrix4();
   return {
-    group: murk.group,
-    put: ({ at, front: way, up: north, heart, lights = [], gas = 1, trail = 1, open = 0 }) => {
+    group: murk.group, inside: murk.inside,
+    put: ({ at, front: way, up: north, heart, lights = [], gas = 1, trail = 1, open = 0, balls = [] }) => {
       front.copy(way).normalize(); side.copy(north).cross(front).normalize(); up.copy(front).cross(side); creature.quaternion.setFromRotationMatrix(turn.makeBasis(side, up, front)); creature.position.copy(at); creature.scale.setScalar(size); all.turn_.value.setFromMatrix4(turn); all.trail.value = trail; all.open_.value = open;
       for (let n = 0; n < BOLTS; n += 1) { const one = lights[n]; if (!one) { tints[n].set(0, 0, 0); continue; } spots[n].set(one.at.x, one.at.y, one.at.z, one.wide); tints[n].set(...one.tint).multiplyScalar(one.much * 3.2); }
-      murk.put({ at: heart, up: north, front: way, much: gas, lights, pull: { at, much: 1 }, stands: at, hole: size * .92 });
+      murk.put({ at: heart, up: north, front: way, much: gas, lights, pull: { at, much: 1 }, stands: at, hole: size * .92, balls, body: size * 1.7 });
     },
     set: (how) => { all.eye.value.copy(how.camera.position); /* (From afar its throat is one point of light; its folds are seen as it comes near.) */ all.away_.value = Math.min(1, Math.max(0, (creature.position.distanceTo(how.camera.position) / size - 4.4) / 2.2)); all.sun.value.copy(how.sun); all.seconds.value = how.seconds; murk.set(how); }, dispose: () => { g.dispose(); skin.dispose(); murk.dispose(); },
   };
