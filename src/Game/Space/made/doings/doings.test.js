@@ -34,7 +34,13 @@ test("the Liss' city: every place has a kind, says something, and there is a sta
   const kept = places.all.filter(({ keeper }) => keeper); assert.deepEqual(kept.map(({ keeper }) => keeper.name).sort(), city.keepers.map(({ row }) => row.name).sort()); for (const { row, at } of city.keepers) { assert.ok(row.age >= 18); const [stand] = kept.find(({ keeper }) => keeper.name === row.name).stands, far = Math.hypot(stand.x - at[0], stand.z - at[1]); assert.ok(far > 1.5 && far < 4, `${row.name}: ${far}`); }
 });
 test("nobody is set down or has to stand in what is planted, least of all somebody who is let go", () => {
-  const beds = city.say.city.marks.filter(({ shape }) => shape.startsWith("green")).map(({ at, wide = 1 }) => [...at, 3 * wide]), planted = ([x, z]) => beds.find(([a, b, half]) => Math.abs(x - a) < half + 0.4 && Math.abs(z - b) < half + 0.4); assert.ok(beds.length > 5);
+  const beds = city.say.city.marks.filter(({ shape }) => /^(green|strip\d)/.test(shape)).map(({ shape, at, wide = 1 }) => [...at, 3 * wide, shape.startsWith("strip") ? 2 : 3 * wide]), planted = ([x, z]) => beds.find(([a, b, half, long]) => Math.abs(x - a) < half + 0.4 && Math.abs(z - b) < long + 0.4); assert.ok(beds.length > 5);
   assert.equal(planted(city.law.free), undefined, "where he is let go"); for (const one of createPlaces(city.doings).all) for (const { x, z } of one.stands) assert.equal(planted([x, z]), undefined, one.id); for (const { x, z, name } of city.law.high) assert.equal(planted([x, z]), undefined, name);
 });
 test("music and lights keep one beat, two in a second", () => { const at = [0, 0.5, 1].map((s) => beatAt(s)); for (const one of at) assert.ok(Math.abs(one.hit - at[0].hit) < 1e-6); assert.ok(beatAt(0.25).hit < at[0].hit); });
+test("the way leads through a narrow door that lies between the points it is reckoned on, in and out again", () => {
+  // (A wall along x = 11 with a door 1.2 m wide at z = 4.4; a man is 0.42 wide here.)
+  const solid = (x, z, r) => (Math.abs(x - 11) < r + 0.1 && Math.abs(z - 4.4) > 0.6 - r ? { x: 11 + (r + 0.1) * Math.sign(x - 11 || 1), z } : { x, z }), of = (more) => createWays({ off: () => -9, clear: solid, box: [0, 24, -12, 12], ...more }), wide = of({}), doors = of({ narrow: [[7, 15, 0, 9]] });
+  const through = (way) => way.every(([x, z], n) => { if (!n) return true; const [a, b] = way[n - 1]; if ((a - 11) * (x - 11) > 0) return true; const k = (11 - a) / (x - a); return Math.abs(b + (z - b) * k - 4.4) < 0.2; });
+  assert.ok(!wide.find([3, -6], [13, 7]) || !through(wide.find([3, -6], [13, 7]))); for (const [a, b] of [[[3, -6], [13, 7]], [[13, 7], [3, -6]]]) { const way = doors.find(a, b); assert.ok(way && through(way), JSON.stringify(way)); assert.ok(way.long < 24, way.long); }
+});

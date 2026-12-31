@@ -1,6 +1,6 @@
 /*! Open Historia — made worlds: Mercury © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // The planet shrank as it cooled, and its skin broke into cliffs that run for hundreds of kilometres. Grey brown rock under a Sun three times as wide as ours, pits with bright blue edges where something in the ground has gone up in smoke, and pieces of iron.
-import { settled, skyOf, stones, traces } from "./parts.js";
+import { settled, skyOf, stones } from "./parts.js";
 
 export default (known) => {
   const p = known, tones = ["#4c453f", "#7a6e63", "#a89a8a"], [low, mid, high] = tones, pits = ["#8fa4b0", "#d4e0e4"], sunWay = p.span(0, 360), face = ((sunWay + 40) * Math.PI) / 180, say = {
@@ -10,5 +10,5 @@ export default (known) => {
     ground: [{ colours: [mid, high], wide: 100 }, { colours: [low, mid], patch: [800, 0.46, 0.60], much: 0.8 }, { skin: "gravel", colours: [low, high], patch: [54, 0.50, 0.63], much: 0.6 }, { skin: "sand", colours: ["#c8bcaa", "#e6dccb"], rays: [3, 5.5, 0.25], much: 0.8 }, { skin: "sand", colours: pits, rays: [4, 1.5, 0.45], much: 0.9 }, { skin: "rock", colours: [low, high], steep: [0.18, 0.32], wide: 28 }],
     dyes: {}, grows: stones(tones, { crag: [0.6, 5] }),
   };
-  return settled(say, p, [{ shape: "crag2", near: [34, 64], size: [9, 14], level: 0.4, sink: 0.22, tint: mid, with: [{ shape: ["crag0", "crag1"], many: 9, near: [0, 14], size: [0.9, 4], sink: 0.3, tint: tones }] }, { shape: "meteor0", near: [12, 26], size: [1, 1.8], level: 0.4, sink: 0.2, part: 55 }, { shape: "split1", near: [50, 130], size: [5, 9], level: 0.4, sink: 0.06, tint: high, part: 60 }, ...traces(p, "#7a7066")], { over: 120, brink: true, facing: [30, 50] });
+  return settled(say, p, [{ shape: "crag2", near: [34, 64], size: [7, 11], tall: [0.7, 0.9], level: 0.4, sink: 0.26, tint: mid, with: [{ shape: ["crag0", "crag1"], many: 11, near: [0, 16], size: [0.7, 3.6], sink: 0.3, tint: tones }] }, { shape: "crag0", near: [14, 34], size: [1.6, 2.8], level: 0.4, sink: 0.28, tint: high, part: 60 }], { over: 120, brink: true, facing: [30, 50] });
 };
