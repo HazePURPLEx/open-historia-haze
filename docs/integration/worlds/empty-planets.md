@@ -1,9 +1,11 @@
 # Empty planets as made worlds: where it stands
 
-All 27 ordinary kinds are made (`src/Game/Space/made/kinds/`). Nothing of it is in the game yet: all worlds change in one update.
+All 27 ordinary kinds, the giants' moons in seven looks and the ten worlds of our own Sun are made (`src/Game/Space/made/kinds/`), each with a night. Nothing of it is in the game yet: all worlds change in one update.
 
 - Look at some: `GRAPHICS=high node scripts/space-age/made-worlds/kinds.mjs <folder> start,near,right,hill p:trappist-1:1`. Page to walk on: `wildBuild.mjs`. Tests: `kinds.test.js`.
 - `kinds/parts.js` `settled`: `with` (smaller things round a mark), `over` (he looks down over a drop), `water` (he looks at a shore), `facing` (how far off the sun he looks as he arrives), `broad` and `foot` of a mark. He starts where the sun reaches the ground.
+- More of `settled`: `brink` (at the very edge, looking along it), `toward` and `free` (which way he looks, and no land higher there: moons, `underGiant`), `beside` ([[row of `land`, name], …] with `water`: he comes down at the edge of such places, as over a rift of lava).
+- `HOUR=night` photographs the night, `AT=lng,lat` another place of the planet. One globe from space: `globe.mjs <file.png> <place>`.
 - `skyOf`: `seen` is how bright the picture is; worlds of black stone need more.
 
 ## What gives a bare world its mood
@@ -20,17 +22,36 @@ All 27 ordinary kinds are made (`src/Game/Space/made/kinds/`). Nothing of it is 
 - `weather.js`: more puffs in a column.
 - Before: softer cloud edges, wider nets softened where there are no towns, `ember` and `ice` in `net.js` are 12 and 13.
 
+- `ownLook.js`: `molten` (cracks glow on level ground, walls only catch the light), `layered`; lava lights what stands near it (`lavaUp` in look.js).
+- `heavens.js`, `scene.js`: `sky.heavens.sun` says where the star stands for what hangs in the sky, if the ground has its light from elsewhere (by night).
+- `land.js`: a row's `where` may have a third part that changes the named shape's numbers for that row.
+- `onGlobe.js`, land shape `pools`: lakes of lava lie on the ground where the map from space shows them.
+
+## Nights
+`kinds/night.js` `nightOf` gives every kind one: a moon's giant stands full and lights the ground, elsewhere the stars do, over lava the lava does. `ofPlace.js` adds it unless the kind has its own `night` (rivers of fire). The night is only in the descriptions and pictures so far: the page to walk on shows the day, and nothing tells yet which hour it is on a planet.
+
+## Our own Sun's worlds
+Only what is really there: no crystals, no arches, no traces of others (`traces` is for other stars). Sizes and distances are drawn together so that one can walk to them.
+
 ## How wide the shapes of `landWild.js` are, for joining them to real worlds
-cones, blisters: `wide[1]`. flows, pieces, downs, crevasses: `wide`. blades, yardangs: `wide` across, times `long` along. veins: `half` times 5. coast: always wide.
+cones, blisters: `wide[1]`. flows, pieces, downs, crevasses: `wide`. blades, yardangs: `wide` across, times `long` along. veins: `half` times 5. coast: always wide. rifts: `half` times 2. pancakes: `wide[1]`.
 
 ## Measured without a graphics card
 0.8 to 2.9 million triangles in the first view, 17 to 23 programs, up to 350 pieces. The first picture takes 2 to 6 s (frozen plains up to 9 s with three browsers at once).
 
 ## Weak, to be mended
-Copper hills of Epsilon Indi I (an empty plain), dirty ice of YZ Ceti d and dark shores of r150-9 (too dark), canyons that are not grand.
-Mild, deep blue, dark shores and lava worlds go over the limits of 2.5 million triangles or 330 pieces in some views with high graphics.
+Mild, deep blue and dark shores go over the limits of 2.5 million triangles or 330 pieces in some views with high graphics.
 
-## Next
-The giants' moons, the Sun's own worlds, and those with a kind of their own and no theme.
+## NEXT (paused here on 2026-12-31)
+1. **From space and on the ground the same.** Done for lava only (`onGlobe.js`). For the others: the branch claude/project-thread-sd66se has `made/join/fromSpace.js` (the globe takes its colours from the description) and `scripts/space-age/made-worlds/agree.mjs` (one place from space down to the ground, with the distance between the colours). Pass each kind through it. The red desert is the farthest off: white cap, pale canyons and dark rings on its globe that its ground lacks. That branch and this one both change `made/spread.js`.
+2. **Five worlds that are one of a kind**, one at a time, with today's land and named sights kept and only light, surfaces and mood raised; a picture of before and after each: `p:teegardens-star:1` (an eye of water in ice, first), `p:ross-248:4` (auroras), `p:van-maanens-star:2` (diamond), `p:sirius:3` (broken), `p:61-cygni:6` (the dry twin). Today's look: `src/Game/Space/world/exotic.js`, `exoticGl.js`. They have no kind yet: `madeOf` gives null.
+3. **Special worlds without a people that still have the old look** (not begun): frozen sea `p:proxima-centauri:3`, molten crust `p:alpha-centauri:1`, red land `p:alpha-centauri:4`, glass `p:barnards-star:4`, yellow moon `p:wolf-359:5`, lost works `p:lalande-21185:3`, rose salt lakes `p:ross-154:3`, basalt coast `p:61-cygni:2`, hot springs `p:procyon:4`, coral land `p:tau-ceti:3`, living light `p:eta-cassiopeiae:4`, great swamp `p:delta-pavonis:3`, sea of lilies `p:trappist-1:4`.
+4. A choice of day and night on the page (`wildTry.js`), if wanted.
+5. `pull` in the kinds' files is overruled by the branch claude/project-thread-3cnyvr (jumping and driving) and can go once that has joined.
 
-Not tested: a real graphics card, Windows' compiler, a phone, long walks.
+### How to add a kind
+Write `kinds/<name>.js`: `export default (p) => settled(say, p, marks, options)`; take a near relative as the pattern (`redDesert.js` dry, `blueGlaciers.js` ice, `mild.js` alive, `riversOfFire.js` lava). Enter it in `kinds/index.js` under the kind's name from `world/worldTypes.js`; a planet of its own goes in under its key. Put one example in `kinds.test.js` if it isn't found by itself. Photograph `start,near,hill,down`, day and night, look at each picture as a stranger would, then run `node --test src/Game/Space/made/kinds.test.js`.
+Traps: a new row in `land` shifts the numbers in `where` and `rays`, so put it last; steep narrow edges turn into teeth far off; fine `pieces` turn into dots from above; name the `skin` of the first `ground` row, else it is sand.
+
+Tests: all 170 of `kinds.test.js` pass. In `made.test.js` eight fail (`liss-doings`, `liss-venues`), from the city's branch.
+Not tested: in the game itself, a phone, Windows' compiler, long walks, the full `npm test`.

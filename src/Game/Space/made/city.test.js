@@ -1,7 +1,7 @@
 /*! Open Historia — tests of the huge cities of made worlds © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CITY, createCity, createLanes, lineOf } from "./city.js";
+import { CITY, createCity, createLanes, doorsAt, lineOf } from "./city.js";
 import { ROW } from "./spread.js";
 
 const SAY = {
@@ -25,4 +25,8 @@ test("lanes: nothing jumps from one picture to the next, and trams halt together
     for (let n = 1; n < 600; n += 1) { const now = at(n / 30); let most = 0; now.forEach((row, k) => { const d = Math.hypot(row[0] - was[k][0], row[1] - was[k][1], row[2] - was[k][2]); if (row[4] > 0.05 && was[k][4] > 0.05) most = Math.max(most, d); assert.ok(row.every(Number.isFinite)); }); assert.ok(most < 7, `${most} metres in one picture`); if (most < 0.01) still += 1; was = now; }
     if (more.halts) assert.ok(still > 60, `${still} pictures at rest`);
   }
+});
+test("a train's doors are open only while it stands", () => {
+  const tram = { shape: "car", along: [[0, 0, 0], [0, 0, -900]], every: 300, speed: 12, halts: 0.6 }, lanes = createLanes([tram]), z = (t) => { const [list] = lanes.rows(t).car; return [list[0], list[2]]; }; let open = 0;
+  for (let t = 0; t < 50; t += 0.05) { const k = doorsAt(tram, t); assert.ok(k >= 0 && k <= 1); if (k > 0) { const a = z(t), b = z(t + 0.05); assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1]) < 1e-3, `${t}`); } if (k === 1) open += 0.05; } assert.ok(open > 8, `${open}`);
 });

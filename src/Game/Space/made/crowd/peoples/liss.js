@@ -20,7 +20,7 @@ export default {
     { till: 12, does: { door: 5, tram: 2, stall: 3, counter: 3, tend: 3, talk: 3, screen: 2, stroll: 3, seat: 1, view: 1, cafe: 2, queue: 2, guard: 5 } },
     { till: 14, does: { seat: 7, view: 5, talk: 4, counter: 2, stall: 1, stroll: 2, door: 1, cafe: 6, queue: 2, guard: 5 } },  // (At noon they rest.)
     { till: 18, does: { door: 4, tram: 3, stall: 3, counter: 3, tend: 3, talk: 3, screen: 2, stroll: 3, seat: 2, view: 2, cafe: 3, queue: 2, guard: 5 } },
-    { till: 24, does: { counter: 4, stall: 2, talk: 5, seat: 3, stroll: 4, view: 3, tram: 4, door: 2, cafe: 8, bar: 5, dance: 7, queue: 2, guard: 5 } }, // (In the evening they trade, eat, dance and tell each other things.)
+    { till: 24, does: { counter: 4, stall: 2, talk: 9, seat: 4, stroll: 7, view: 4, tram: 3, door: 1, cafe: 8, bar: 5, dance: 7, queue: 2, guard: 5 } }, // (In the evening they trade, eat, dance and tell each other things.)
   ],
   /** What only those can do who know a movement, and what is only for some. */
   needs: { seat: "sits", cafe: "sits", dance: "danceA", bar: "drinks" }, only: { guard: ["sea-liss-city-guard"] },
@@ -33,6 +33,7 @@ export default {
   doing: {
     seat: { clips: ["sits", "eases", "sitsOver", "sitsPane", "sitsTalk"], long: [50, 170] }, view: { clips: ["leans", "leans", "behind"], long: [30, 110] }, counter: { clips: ["points", "holds", "stand", "folds"], long: [20, 60] }, stall: { clips: ["works", "tends"], long: [90, 240] },
     tend: { clips: ["tends", "works"], long: [25, 80] }, screen: { clips: ["pane", "stand", "folds"], long: [15, 45] }, tram: { clips: ["waits", "pane", "folds", "behind", "stand"], long: [60, 90] }, cafe: { clips: ["sitsDrinks", "sitsTalk", "sitsDrinks", "sits", "eases"], long: [70, 220] }, bar: { clips: ["bars", "drinks", "bars"], long: [50, 160] }, dance: { clips: ["danceA", "danceB", "danceC"], long: [60, 200] }, queue: { clips: ["waits", "folds", "pane", "stand"], long: [20, 60] }, guard: { clips: ["behind", "stand"], long: [120, 400] },
+    ride: { clips: ["sits", "sitsPane", "sits", "sitsOver"], long: [30, 90] }, // (In a train; elbow to elbow, so nobody spreads out.)
     talk: { clips: ["listens"], long: [45, 150], alone: "waits" },
   },
   /** Robes to the floor: these don't crouch, the hem would go through the ground. */

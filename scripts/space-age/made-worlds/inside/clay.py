@@ -10,7 +10,7 @@ PLAIN, GLOW, ART, CLEAR, HOLO = 0, 1, 2, 3, 4
 # What something is made of: how rough (0 to 1), how much metal, which surface lies on it (net.js SKINS), how strongly, and how it is drawn.
 MATS = dict(
     pearl=(0.30, 0, None, 0, PLAIN), shell=(0.42, 0, "plaster", 0.12, PLAIN), gold=(0.24, 1, None, 0, PLAIN), bronze=(0.36, 1, "stone", 0.25, PLAIN), steel=(0.30, 1, None, 0, PLAIN), stone=(0.12, 0, "stone", 0.6, PLAIN), rough=(0.7, 0, "stone", 1.0, PLAIN), lacquer=(0.10, 0, None, 0, PLAIN), wood=(0.45, 0, "wood", 1.0, PLAIN), cloth=(0.95, 0, "cloth", 1.0, PLAIN), silk=(0.38, 0, "cloth", 0.35, PLAIN), velvet=(0.85, 0, "cloth", 0.5, PLAIN), mirror=(0.02, 1, None, 0, PLAIN), shoal=(0.18, 0, None, 0.3, ART), holo=(1, 0, None, 0, HOLO), holoart=(1, 0, None, 1, HOLO), matte=(0.75, 0, None, 0, PLAIN), hide=(0.42, 0, None, 0, PLAIN),
-    crust=(0.62, 0, "sand", 0.8, PLAIN), skin=(0.30, 0, None, 0, PLAIN), wet=(0.14, 0, None, 0, PLAIN), leaf=(0.45, 0, None, 0, PLAIN), glaze=(0.12, 0, None, 0, PLAIN), ice=(0.18, 0, "salt", 0.9, PLAIN), glow=(1, 0, None, 0, GLOW), line=(.12, 0, None, 0, GLOW), art=(0.22, 0, None, 0, ART), print=(0.6, 0, None, 0, ART), screen=(1, 0, None, 1, ART), glass=(0.05, 0, None, 0, CLEAR), water=(0.05, 0, None, 0, CLEAR))
+    crust=(0.62, 0, "sand", 0.8, PLAIN), skin=(0.30, 0, None, 0, PLAIN), wet=(0.14, 0, None, 0, PLAIN), leaf=(0.45, 0, None, 0, PLAIN), glaze=(0.12, 0, None, 0, PLAIN), ice=(0.18, 0, "salt", 0.9, PLAIN), glow=(1, 0, None, 0, GLOW), line=(.12, 0, None, 0, GLOW), art=(0.22, 0, None, 0, ART), polish=(0.05, 0.12, None, 0, ART), print=(0.6, 0, None, 0, ART), screen=(1, 0, None, 1, ART), glass=(0.05, 0, None, 0, CLEAR), water=(0.05, 0, None, 0, CLEAR))
 
 
 def lin(hex_, k=1.0):
@@ -42,9 +42,9 @@ class Clay:
             def __exit__(_, *e): own.stack.pop()
         return In()
 
-    # (`with clay.moving(...)`: what is made inside turns round the spot it stands on, `speed` in turns a minute, and floats up and down by `bob` metres. `turn`: (which, of how many): it takes turns with others, each shown for some seconds.)
-    def moving(self, speed=0.0, bob=0.0, turn=(0, 0)):
-        own = self; x, _, z = own.stack[-1][1]; own.moves.append([-float(x), float(z), -speed * TURN / 60, bob, len(own.moves) * 2.4, turn[0], turn[1], 0])
+    # (`with clay.moving(...)`: what is made inside turns round the spot it stands on, `speed` in turns a minute, and floats up and down by `bob` metres. `turn`: (which, of how many): it takes turns with others, each shown for some seconds. `slide`: the leaf of a door: when the train stands it goes out a little on its `side`, 1 or -1, and so many metres along.)
+    def moving(self, speed=0.0, bob=0.0, turn=(0, 0), slide=0.0, side=0):
+        own = self; x, _, z = own.stack[-1][1]; x = side or x; own.moves.append([-float(x), float(z), -speed * TURN / 60, bob, len(own.moves) * 2.4, turn[0], turn[1], slide])
         class In:
             def __enter__(_): _.was = own.move; own.move = len(own.moves)
             def __exit__(_, *e): own.move = _.was
@@ -153,6 +153,10 @@ class Clay:
         p, n, d, uv, lm, how, q, go = [], [], [], [], [], [], [], []; o = 0
         for s in self.sheets:
             if not only(s): continue
-            m = len(s["p"]); rough, metal, skin, much, kind = MATS[s["mat"]]; p.append(s["p"]); n.append(s["n"]); d.append(s["dye"]); t_ = s["uv"] - np.floor(s["uv"].min(0)); uv.append(t_ * np.minimum(1, 31 / np.maximum(t_.max(0), 1e-6))); lm.append(s.get("lm", np.full((m, 2), -1.0))); how.append(np.tile([rough, metal, (SKINS.index(skin) if skin else -1), much, kind], (m, 1))); go.append(np.full(m, s["move"])); q.append(s["q"] + o); o += m
+            m = len(s["p"]); rough, metal, skin, much, kind = MATS[s["mat"]]; p.append(s["p"]); n.append(s["n"]); d.append(s["dye"])
+            # (Where a surface lies on it again and again: 32 times at most, which a very long piece is drawn out for.)
+            on = s["uv"]
+            if kind != ART: on = on - np.floor(on.min(0)); on = on * min(1, 31.5 / max(on.max(), 1e-6))
+            uv.append(on); lm.append(s.get("lm", np.full((m, 2), -1.0))); how.append(np.tile([rough, metal, (SKINS.index(skin) if skin else -1), much, kind], (m, 1))); go.append(np.full(m, s["move"])); q.append(s["q"] + o); o += m
         if not p: return None
         p, q = np.concatenate(p) * [-1, 1, 1], np.concatenate(q)[:, ::-1]; t = np.concatenate([q[:, [0, 1, 2]], q[:, [0, 2, 3]]]); area = np.linalg.norm(np.cross(p[t[:, 1]] - p[t[:, 0]], p[t[:, 2]] - p[t[:, 0]]), axis=1); return dict(p=p, n=np.concatenate(n) * [-1, 1, 1], dye=np.concatenate(d), uv=np.concatenate(uv), lm=np.concatenate(lm), how=np.concatenate(how), go=np.concatenate(go), t=t[area > 1e-9])

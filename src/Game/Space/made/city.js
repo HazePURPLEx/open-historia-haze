@@ -74,6 +74,8 @@ export const createCity = (say, seed = 1) => {
   return { say, at, free, rowsIn, ways, besides, deck, low, rails };
 };
 
+/** How far the doors of a line's trains are open, 0 to 1: just after they halt until just before they go on (createLanes: all of them halt together). */
+export const doorsAt = ({ every, speed, halts = 0 }, seconds) => { const round = every / speed, goes = round / (1 + halts), at = (((seconds % round) + round) % round) - goes; return Math.max(0, Math.min(1, (at - 0.3) / 1.1, (round - goes - 0.5 - at) / 1.1)); };
 /** Where all is that moves in the lanes at a time: `rows(seconds)` gives { shape: [list, how many] }; the lists are used again. Nothing is carried from one picture to the next, and at both ends of a lane things grow out of nothing far off. */
 export const createLanes = (lanes, seed = 1) => {
   const all = lanes.filter((one) => !one.ship).flatMap((one) => (one.cars ? one.cars.map(([shape, ahead, back = false]) => ({ ...one, shape, ahead, back })) : [one])).map((one, n) => ({ ...one, n, line: lineOf(one.along) })).map((one) => ({ ...one, many: Math.max(1, Math.floor(one.line.long / one.every)) })), sums = {}, p = [0, 0, 0, 0]; for (const one of all) sums[one.shape] = (sums[one.shape] || 0) + one.many; const out = Object.fromEntries(Object.entries(sums).map(([name, many]) => [name, [new Float32Array(many * ROW), many]]));

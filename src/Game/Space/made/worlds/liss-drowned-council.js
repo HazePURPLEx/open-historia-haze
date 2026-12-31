@@ -1,9 +1,11 @@
 /*! Open Historia — made worlds: the Drowned Council, an old city of the Liss in the sea © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Far from everything, on the other side of the world from the capital: rings of broken arcades round a court with eight seats, in clear shallow water. One comes to the small sand island in the south and walks
 // in over a causeway between columns. Metres, x east and z south, the court at 0,0, the sea at 0. The rings here are those one sees from space (planet/space.js).
+import { placeOf } from "../planet/liss.js";
 import { ROUNDS } from "../kitRuins.js";
 import { hash, soft } from "../noise.js";
 import { stillStands } from "../landIsles.js";
+import { COUNCIL } from "../wildlife/liss.js";
 import home from "./liss.js";
 import { hoursOf } from "../lissHours.js";
 
@@ -44,11 +46,11 @@ const lights = finds.filter(({ shape }) => /^sealamp/.test(shape)).map(({ at: [x
 export const LANDING = [1, 186]; put("pad", LANDING, 0, { y: undefined, size: 2.6 }); for (const s of [-1, 1]) put("lamppost", [LANDING[0] + s * 3.6, LANDING[1] - 1], s < 0 ? 0 : Math.PI, { y: undefined });
 
 export default {
-  ...home, name: "The Drowned Council", seed: SEED, base: -7, kit: "ruins", towns: null, finds, treads,
+  ...home, name: "The Drowned Council", wildlife: COUNCIL, seed: SEED, base: -7, kit: "ruins", towns: null, finds, treads,
   ...hoursOf({ way: 330 }), lights: { all: lights, over: [-84, -84, 84, 160] },
   start: { x: 1, z: 182.4, turn: 0 },
   sea: { at: 0, colour: "#1f9aa0", drink: [0.20, 0.034, 0.026], foam: "#ffffff", ledge: 1 },
-  sky: { ...home.sky, light: { colour: "#ffe2b8", strong: 5.0, from: [31, 236] }, suns: [{ from: [32, 238], colour: "#8fc4ff", wide: 0.034 }, { from: [28, 230], colour: "#a6ffc4", wide: 0.026 }] },
+  sky: { ...home.sky, docks: { at: placeOf("drowned-council").at }, light: { colour: "#ffe2b8", strong: 5.0, from: [31, 236] }, suns: [{ from: [32, 238], colour: "#8fc4ff", wide: 0.034 }, { from: [28, 230], colour: "#a6ffc4", wide: 0.026 }] },
   land: [
     { shape: "rolling", high: 2.2, wide: 150 },
     { shape: "islands", every: 1150, wide: [90, 260], high: [20, 90], chance: 0.55 },

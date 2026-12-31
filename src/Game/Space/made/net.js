@@ -3,8 +3,8 @@ import { BufferAttribute, BufferGeometry } from "three";
 import { mix, rgb } from "./noise.js";
 import { SKINS, WIDE } from "./skins.js";
 
-// What a point is made of (look.js draws each): plain, window glass, a lamp, leaves, mother of pearl, cloth, plain in the colour of the piece, painted with the people's own art (art.js), cloth woven with it, leaves out of leaves.js, the hull of a great tower with its storeys of windows, light itself, what glows with heat (the first of `skin`: how hot), and ice (how much light goes through it), and a thin shell lit from behind (fine.js LITSHELL).
-export const OF = Object.freeze({ plain: 0, glass: 1, lamp: 2, leaf: 3, shell: 4, cloth: 5, own: 6, painted: 7, woven: 8, leaves: 9, hull: 10, light: 11, ember: 12, ice: 13, paved: 14, metal: 15, water: 16, litshell: 17 });
+// What a point is made of (look.js draws each): plain, window glass, a lamp, leaves, mother of pearl, cloth, plain in the colour of the piece, painted with the people's own art (art.js), cloth woven with it, leaves out of leaves.js, the hull of a great tower with its storeys of windows, light itself, what glows with heat (the first of `skin`: how hot; the second 1: smooth as glass), and ice (how much light goes through it), a thin shell lit from behind (fine.js LITSHELL), a broad smooth leaf (`skin`: where on it, for its veins; 0, 0: none) and cards of small ones, both shining (kitJungle.js), and clear crystal (`skin`: how far up in its own crystal, and its lot).
+export const OF = Object.freeze({ plain: 0, glass: 1, lamp: 2, leaf: 3, shell: 4, cloth: 5, own: 6, painted: 7, woven: 8, leaves: 9, hull: 10, light: 11, ember: 12, ice: 13, paved: 14, metal: 15, water: 16, litshell: 17, sheen: 18, sheens: 19, gem: 20 });
 const known = new Map(), hue_ = (hex) => { if (!known.has(hex)) known.set(hex, rgb(hex)); return known.get(hex); };
 /** Colours along a line: blend([[0, "#…"], [1, "#…"]]) gives (t) => [r, g, b]. */
 export const blend = (rows) => { const all = rows.map(([t, hex, k = 1]) => [t, hue_(hex).map((v) => v * k)]); return (t) => { let n = 1; while (n < all.length - 1 && t > all[n][0]) n += 1; const [a, p] = all[n - 1], [b, q] = all[n], k = Math.max(0, Math.min(1, (t - a) / (b - a || 1))); return p.map((v, i) => mix(v, q[i], k)); }; };
@@ -27,15 +27,15 @@ export const createNet = () => {
   const net = {
     /** What the next plain sheets are made of: a name of SKINS, or null for bare; `light`: only a breath of it, as on paint. */
     as(skin, light = false) { as = skin; faint = light ? 0.25 : 0; return net; },
-    /** A bent sheet: at(u, v) gives a point, u and v from 0 to 1. `hue`: a colour, or (u, v) => [r, g, b]; `sway(u, v)`: how much the wind moves it; `skin(u, v)`: two numbers for the look. `face(u, v)`: where it faces, if not as it lies. */
-    sheet(at, nu, nv, hue, kind = OF.plain, { sway = null, skin = null, flip = false, face = null } = {}) {
-      const dye = typeof hue === "string" ? () => hue_(hue) : Array.isArray(hue) ? () => hue : hue, first = pos.length / 3, e = 1e-3, lay = layOf(at, kind);
+    /** A bent sheet: at(u, v) gives a point, u and v from 0 to 1. `hue`: a colour, or (u, v) => [r, g, b]; `sway(u, v)`: how much the wind moves it; `skin(u, v)`: two numbers for the look. `face(u, v)`: where it faces, if not as it lies; `cut(u, v)`: whether it has a hole there. `white`: of OF.light, no lamp but a white wall that throws light back: by day it is bright too. */
+    sheet(at, nu, nv, hue, kind = OF.plain, { sway = null, skin = null, flip = false, face = null, cut = null, white = false } = {}) {
+      if (white) skin = () => [0, 1.7]; const dye = typeof hue === "string" ? () => hue_(hue) : Array.isArray(hue) ? () => hue : hue, first = pos.length / 3, e = 1e-3, lay = layOf(at, kind);
       for (let j = 0; j <= nv; j += 1) for (let i = 0; i <= nu; i += 1) {
         const u = i / nu, v = j / nv, p = at(u, v), a = at(Math.min(1, u + e), v), b = at(Math.max(0, u - e), v), c = at(u, Math.min(1, v + e)), d = at(u, Math.max(0, v - e)), s = [a[0] - b[0], a[1] - b[1], a[2] - b[2]], t = [c[0] - d[0], c[1] - d[1], c[2] - d[2]]; let n = [s[1] * t[2] - s[2] * t[1], s[2] * t[0] - s[0] * t[2], s[0] * t[1] - s[1] * t[0]], l = Math.hypot(...n);
         if (l < 1e-12) { n = [0, v > 0.5 ? 1 : -1, 0]; l = 1; } const k = (flip ? -1 : 1) / l; point(p, face ? face(u, v) : [n[0] * k, n[1] * k, n[2] * k], dye(u, v), kind, skin ? skin(u, v)[0] : u, skin ? skin(u, v)[1] : v, sway ? sway(u, v) : 0, lay(u, v));
       }
-      if (kind === OF.light) thin(at, nu, nv, first);
-      const row = nu + 1; for (let j = 0; j < nv; j += 1) for (let i = 0; i < nu; i += 1) { const a = first + j * row + i, b = a + 1, c = a + row, d = c + 1; if (flip) index.push(a, c, b, b, c, d); else index.push(a, b, c, b, d, c); }
+      if (kind === OF.light && !white) thin(at, nu, nv, first);
+      const row = nu + 1; for (let j = 0; j < nv; j += 1) for (let i = 0; i < nu; i += 1) { if (cut?.((i + 0.5) / nu, (j + 0.5) / nv)) continue; const a = first + j * row + i, b = a + 1, c = a + row, d = c + 1; if (flip) index.push(a, c, b, b, c, d); else index.push(a, b, c, b, d, c); }
       return net;
     },
     /** A round thing whose width goes with its height: [[y, r], …]. */
