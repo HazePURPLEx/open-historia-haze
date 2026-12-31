@@ -1,0 +1,10 @@
+/* The bars of the game's map as the owner has them on the Earth. */
+body { margin: 0; overflow: hidden; }
+.pill { align-items: center; background: rgba(16, 22, 27, .92); border-radius: 999px; color: #f3f1ea; display: flex; font: 600 15px Figtree; gap: 6px; padding: 5px 8px; position: fixed; z-index: 5; }
+.pill span { padding: 6px 11px; white-space: nowrap; }
+.pill .on { background: #29323b; border-radius: 999px; }
+.pill .last { font-weight: 800; }
+.pill .soft { color: #b3bac0; }
+.pill i { color: #7b858e; font-style: normal; }
+.oh-flat .oh-flat-card { max-height: none; right: 22px; top: 76px; width: 292px; z-index: 5; }
+.oh-flat .oh-flat-card button { margin-top: 14px; }
