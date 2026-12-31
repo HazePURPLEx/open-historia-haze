@@ -53,6 +53,21 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // GameUI/choose/ChooseYou.jsx, runtime/chooseYou.js
+  {
+    id: "2026-12-who-are-you",
+    kind: "minor",
+    date: "2026-12-31",
+    banners: [{
+      title: "Who are you?",
+      items: [
+        "A new life begins with you: before the first day of Fate: Rise to Power you choose your face, your hair and your name.",
+        "You stand there in 3D and change as you choose. There are sixteen faces, twelve haircuts and eleven hair colours.",
+        "Want more? The full Editor opens from there, with every face, and with eyes, skin, beard, body and clothes.",
+        "You look like that everywhere in the game afterwards, and you can still change it at any time on your You page.",
+      ],
+    }],
+  },
   // runtime/aiSwitch.js; Game/AI/gameplay.js simulateTimelineJump
   {
     id: "2027-01-play-without-ai",

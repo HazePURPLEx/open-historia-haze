@@ -43,8 +43,8 @@ export const figureChosen = ({ head, hair, hairColour }, { sheet = null, made = 
   const from = made || figureOf(sheet, { look: { beard: 0 } });
   return { shape: { ...from.shape }, look: { ...from.look, head, hair, hairColour } };
 };
-/** The same, in what he has on in the scenario. */
-export const dressedAs = (figure, sheet) => (sheet ? { ...figure, look: wearsNow(figure.look, wornInScenes(sheet)) } : figure);
+/** The same, in what he has on in the scenario. `worn`: the mark of it on his card, where he picked other clothes over it in the Editor (SceneMaker/js/page/folk.js). */
+export const dressedAs = (figure, sheet, worn = "") => (sheet ? { ...figure, look: wearsNow(figure.look, wornInScenes(sheet), worn) } : figure);
 
 const read = (one) => { try { return typeof one?.what === "string" ? JSON.parse(one.what) : one?.what || null; } catch { return null; } };
 const fold = (value) => String(value ?? "").replace(/\s+/g, " ").trim().toLowerCase();

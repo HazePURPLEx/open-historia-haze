@@ -53,7 +53,7 @@ export default function ChooseYou({ life, drafts, onBack, onBegin }) {
   React.useEffect(() => { drafts.set("you", { pick, his, face, name, made, ids }); }, [drafts, pick, his, face, name, made, ids]);
   const back = () => { if (!busy) onBack(); };
   useEscape(back); useBackToClose(true, () => { if (busy) return false; onBack(); return undefined; });
-  const figure = figureChosen(pick, { sheet: life.sheet, made });
+  const figure = figureChosen(pick, { sheet: life.sheet, made }), dressed = dressedAs(figure, life.sheet, made?.worn);
 
   const needsName = () => { if (called) return false; setTab("name"); setProblem("Write your name first."); setTimeout(() => field.current?.focus(), 0); return true; };
   const begin = async (event) => {
@@ -65,16 +65,16 @@ export default function ChooseYou({ life, drafts, onBack, onBegin }) {
     onBegin(called);
   };
   // The full Editor opens on him as he is here. What he saves there under this name is him from then on.
-  const openEditor = () => { if (busy || needsName()) return; setProblem(""); setEditing({ at: now(), here: { him: { name: called, npc: called, ...(ids[0] ? { id: ids[0] } : {}), ...figure }, her: [{ away: true }] }, life: { world: { character: { ...life.sheet, name: called } }, date: life.date } }); };
+  const openEditor = () => { if (busy || needsName()) return; setProblem(""); setEditing({ at: now(), here: { him: { name: called, npc: called, ...(ids[0] ? { id: ids[0] } : {}), ...dressed }, her: [{ away: true }] }, life: { world: { character: { ...life.sheet, name: called } }, date: life.date } }); };
   const closeEditor = () => {
     const own = hisCards(madeLists.now("people") || [], called).find((one) => ids.includes(one.id) || one.at >= editing.at); setEditing(null); if (!own) return;
-    const { shape = {}, look = {} } = own.what; setMade({ shape, look }); setIds([own.id]); setHis(true); setPick({ head: look.head, hair: look.hair, hairColour: look.hairColour });
+    const { shape = {}, look = {}, worn = "" } = own.what; setMade({ shape, look, worn }); setIds([own.id]); setHis(true); setPick({ head: look.head, hair: look.hair, hairColour: look.hairColour });
     const at = FACES.findIndex((one) => one.head === look.head); if (at >= 0) setFace(at);
   };
 
   return createPortal(<div className="oh-choose" role="dialog" aria-modal="true" aria-label="Who are you?" data-tab={tab} data-still={still || undefined}>
     <img className="street" ref={street} src={STREET} alt="" />
-    {editing ? null : <Him figure={dressedAs(figure, life.sheet)} behind={street} />}
+    {editing ? null : <Him figure={dressed} behind={street} />}
     <form onSubmit={begin}>
       <div className="side one">
         <header><h1>Who are you?</h1><p>You can change how you look later, too.</p></header>
