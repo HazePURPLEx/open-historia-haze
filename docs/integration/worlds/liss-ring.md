@@ -10,6 +10,7 @@ One ring, drawn from one plan, in three places: the flight, the map of space, an
 - `clay.js`, `kit.js`, `warships.js`: the shapes. `look.js`: the shaders. `many.js`: many of one thing in three finenesses.
 - `ring.js`: `shapesReady()` makes every shape once (about 3 seconds in small steps, 15 MB), `createRing()` hangs it all up.
 - `defences.js`: 28 folded cannons, watch posts, fleets, the patrol that comes out of a gate every 48 seconds, the shield. `act()` shows them in action. Nothing in the game calls it, only the test page.
+- `solid.js`: one can't fly through the ring, as through no other station: `stations/solid.js` works out the space round each kind of piece from its own shapes (0.6 s in steps of 3 ms as he flies, from the first picture on), `stations/near.js` keeps his ship, rocks and what he sees from behind it out. The gates are open.
 - `onMap.js`: over the map of space (`zoom/zoomView.js`). `fly/places.js` `docks` and `fly/scene.js` `dock`: in the flight.
 - `onSky.js`, `skyCode.js`: in a sky. It is drawn once as he arrives, from the place where the island lies, and costs one look into a picture after that. `AIRS`: what the air makes of it by day, at dusk and by night. It is drawn a little more than half as thick as it is (`thin`), because at its true size it looked like a bridge near by.
 - `made/kitGuard.js`: the cannon that rises from the sea: `battery` (asleep), `batteryopen`, `batteryfires`. In the kit `isles`. No island has one.
@@ -28,7 +29,7 @@ In the flight: 27 to 60 draws, 390,000 to 850,000 triangles, about 0.5 ms of the
 
 ## Not done, not tested
 
-- He can fly through the ring: nothing of it is solid. The station keeps its own dock.
+- Solid is what the ring is built of. The ships that lie or fly at it, the leaves of the folded cannons and the fleets are not, and shots fly through it, as at the stations.
 - A moon that passes before the ring on the map lies behind it.
 - The way down to the ground through the ring was not looked at from start to end. Windows, a phone, a real graphics card.
 - A stretch of the ring to walk on: no yes from the owner yet. A piece is 72 parts of 1000 long (about 500 m as the flight has it), so there is room.

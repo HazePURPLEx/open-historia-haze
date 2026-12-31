@@ -7,6 +7,7 @@ import { landsOn } from "../../../runtime/space/age/lands.js";
 import { NOVA } from "../../../runtime/space/age/novaWorld.js";
 import { starOf, worldsRound } from "../../../runtime/space/age/stars.js";
 import { groundName, placeAt, placeSaid } from "../../../runtime/space/places.js";
+import { METRES } from "../../../runtime/space/shipSizes.js";
 import { modelsReady } from "../stations/models.js";
 import { airOf, skinOf } from "../globes.js";
 import { finished } from "../world/moltenMaps.js";
@@ -72,7 +73,7 @@ export const placeToFly = async ({ place, bars, marks = [], over = "", arms = []
     twin = { maps: { ...(await worked(madeMaps({ key: other.key, kind: other.kind }, 1024, 512))), clouds }, look: withLand(worldLook(other.key, own), other.key), airless: bare, seaTint: what.sea || [1, 1, 1] }; balls.push({ at, r: size, low: size * 0.03, km: real / r, name: other.name });
   }
   // (The Liss' world has its ring of docks: things of their own that hang round it, no part of the ball's picture. made/planet/ring/.)
-  const docks = !giant && type?.odd === 15 ? await import("../made/planet/ring/ring.js").then(async ({ createRing, shapesReady }) => { const shapes = await shapesReady(); return (how) => createRing(shapes, how); }).catch((error) => { console.warn("[flight] the ring of docks isn't drawn", error); return null; }) : null;
+  const docks = !giant && type?.odd === 15 ? await Promise.all([import("../made/planet/ring/ring.js"), import("../made/planet/ring/solid.js")]).then(async ([{ createRing, shapesReady }, { createRingSolid }]) => { const shapes = await shapesReady(); return (how) => ({ ...createRing(shapes, how), solid: createRingSolid(shapes, (how.size * METRES) / 1000) }); }).catch((error) => { console.warn("[flight] the ring of docks isn't drawn", error); return null; }) : null;
   const about = giant && exotic === "tail" ? "tail" : twin ? "twin" : "", star = far && place !== NOVA ? heavensOf(place, bars).suns[0] : null;
   return { place, from: docked, name: giant ? (far ? `the moon of ${it.name}` : groundName(place)) : placeSaid(place), balls, world: { maps, look, airless, /* (A moon without air has no glow round it.) */ thin: giant && airless ? [0, 0, 0] : ["neptune", "pluto"].includes(place) || soilIce(it) ? [0.42, 0.58, 0.95] : themeOf(place, bars)?.air || [0.8, 0.46, 0.27], seaTint: type?.sea || [1, 1, 1], odd: giant ? 0 : type?.odd || 0 }, docks, giant: beside, twin, beside: about, stands: spot?.landed && !docked ? { lng: spot.lng, lat: spot.lat, turn: spot.turn || 0 } : null, star, turns: !giant && !type?.locked && !type?.side, begin, sun: begin.sun, sunny, sunSize: star ? Math.max(0.3, Math.min(8, star.wide / 0.0112)) : far ? 1 : SUN_SIZE[place] || 1, below: thrownBy({ maps, look, seaTint: type?.sea, strength: airless ? 0.088 : 0.14 + 0.085 * bars.air }), marks, arms, gone };
 };
