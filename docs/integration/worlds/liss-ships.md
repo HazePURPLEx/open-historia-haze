@@ -23,6 +23,7 @@ Two ferries and a carrier at a time also call at the ring: each slides in beside
 
 - `node scripts/space-age/made-worlds/shootShips.mjs <folder> [ray|pearl|ferry|carrier|great]`: each kind near, day and night, in half a minute.
 - `node scripts/space-age/made-worlds/lanes.mjs`: follows every ship at 400 moments; must say 0.
+- `node scripts/space-age/made-worlds/meets.mjs`: does any ship fly through another? 6,000 seconds in about 20 s of work; must say 0.
 
 ## Measured (without a graphics card, the same views at maximum, against the city at 289f0a1cd)
 
