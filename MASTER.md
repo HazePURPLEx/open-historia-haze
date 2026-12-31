@@ -153,6 +153,7 @@ Newest on top: date, from whom, to whom, what you need, in at most three lines. 
 
 ## 6. What changed
 **31 December**
+- 22:31 · Things of all peoples: light shelves for shops. 30 things are three drawings instead of about 48, with about 8 MB of pictures instead of 145. Tried in the Fate Engine without a graphics card. `createShelf`, guide `things.md` on `items/loot-and-artifacts`, commit `27dcbb603`.
 - 21:53 · Version 0.0.67 is out, with the owner's yes: before a new life begins one chooses face, hair and name on a screen of its own, "Who are you?" (411). A man for now.
 - 21:45 · The opening scene in London is banked by the owner's decision: nothing more is built. Its story, script, nine target pictures, branches and what was refused are saved in `docs/design/opening-scene/`, documents only (413, joined).
 - 21:05 · "Who are you?": New Game for one person ends on a screen where the player chooses his face, hair and name, and the full Editor opens from there (411), look approved by the owner. Waits to be joined into `try/editor`. The chosen man is one of the Editor's people under his name; the London scene takes him from there. `claude/project-thread-1j64tq`.
