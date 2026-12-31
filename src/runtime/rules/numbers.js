@@ -700,6 +700,60 @@ export const SPACE_JOBS = Object.freeze([
   part("m-pieces", 4, "{n} pieces of what you mine make a load. Deleted, each piece does.", { none: 1, high: 1000 }),
   part("m-rocks", 5, "{n} rocks with ore lie round the place where you land and get out. Deleted, there are none.", { high: 40 }),
 ]);
+// How the cities of other peoples answer to what he does there (runtime/space/age/crimes.js, Game/Space/made/law). The five steps: a shot, somebody hurt, somebody killed, a guard or three people killed, a high one attacked.
+export const CITY_LAW = Object.freeze([
+  part("city-warn", 10, "In a city of another people a guard asks you to put your weapon away. You have {n} seconds. In their weapon shop nobody minds.", { none: Infinity, high: 9999 }),
+  part("city-sees", 40, "Somebody who can see you from less than {n} metres is a witness.", { high: 9999 }),
+  part("city-hears", 90, "A shot is heard {n} metres away.", { high: 9999 }),
+  part("city-found", 60, "Where nobody saw it, a dead body is found after {n} seconds, and only then do they look for whoever did it. Deleted, it never is.", { ...never, high: 9999 }),
+  part("city-fine-1", 100, "Caught after firing a weapon there, you pay {n} credits.", { high: 99999999 }),
+  part("city-fine-2", 500, "Caught after hurting somebody, you pay {n} credits.", { high: 99999999 }),
+  part("city-fine-3", 5000, "Caught after killing somebody, you pay {n} credits.", { high: 99999999 }),
+  part("city-fine-4", 15000, "Caught after killing a guard, or so many people that they call their best guards, you pay {n} credits.", { high: 99999999 }),
+  part("city-fine-5", 100000, "Caught after attacking one of their high people, you pay {n} credits.", { high: 99999999 }),
+  part("city-days-3", 30, "For killing somebody you also spend {n} days in a cell.", { high: 36500 }),
+  part("city-days-4", 90, "For killing a guard, or so many people, {n} days.", { high: 36500 }),
+  part("city-days-5", 365, "For attacking one of their high people, {n} days.", { high: 36500 }),
+  part("city-many", 3, "They call their best guards once you have killed {n} people.", { ...never, high: 9999 }),
+  part("city-gives-up", 50, "If you give yourself up, you pay and sit {n}% less."),
+  { id: "city-arms", usual: 1, only: true, text: "Whoever is caught there after hurting somebody loses the weapons they have with them." },
+  part("city-guards-1", 2, "After a shot {n} guards come.", { high: 24 }),
+  part("city-guards-2", 4, "After somebody is hurt, {n} guards.", { high: 24 }),
+  part("city-guards-3", 6, "After somebody is killed, {n} guards.", { high: 24 }),
+  part("city-guards-4", 8, "After a guard is killed, or so many people, {n} of their best guards.", { high: 24 }),
+  part("city-guards-5", 12, "After an attack on one of their high people, {n} of their best guards.", { high: 24 }),
+  part("city-drones-2", 2, "After somebody is hurt, {n} drones come as well.", { high: 24 }),
+  part("city-drones-3", 4, "After somebody is killed, {n} drones.", { high: 24 }),
+  part("city-drones-4", 6, "After a guard is killed, or so many people, {n} drones.", { high: 24 }),
+  part("city-drones-5", 8, "After an attack on one of their high people, {n} drones.", { high: 24 }),
+  part("city-more", 20, "For each guard or drone you bring down another one comes after {n} seconds.", { ...never, high: 9999 }),
+  part("city-lost", 90, "They stop looking for you once no guard and no drone has seen you for {n} seconds, and nobody has seen you with a weapon. What you did is not forgotten.", { ...never, high: 9999 }),
+  part("city-shops", 1, "While they look for you, their shops, tables and job boards are shut for you from step {n} of 5.", { ...never, high: 5 }),
+  part("city-shut", 4, "Their trains and teleporters stop for you from step {n} of 5.", { ...never, high: 5 }),
+  part("city-mood-1", 2, "For a shot they think {n} of 100 worse of you."),
+  part("city-mood-2", 5, "For somebody hurt, {n}."),
+  part("city-mood-3", 15, "For somebody killed, {n}."),
+  part("city-mood-4", 25, "For a guard killed, or so many people, {n}."),
+  part("city-mood-5", 40, "For an attack on one of their high people, {n}."),
+  part("city-mood-high", 60, "If one of their high people dies by your hand, they think {n} of 100 worse of you instead."),
+  part("city-years", 10, "They think worse of you for it for {n} years.", { high: 9999 }),
+  part("city-dear", 5, "After a crime everything in their city costs you {n}% more for each step.", { high: 1000 }),
+  part("city-dear-years", 1, "Their city stays dearer for you for {n} years after it.", { high: 9999 }),
+  { id: "city-wide", usual: 1, only: true, text: "Whoever attacks one of their high people and gets away is wanted by everybody who keeps a law, not only by them. Pirates don't care." },
+  part("city-guard-health", 100, "A guard falls after {n} harm. A rifle does 32 with each hit, and three times as much to the head.", { high: 99999 }),
+  part("city-best-health", 250, "One of their best guards falls after {n}.", { high: 99999 }),
+  part("city-drone-health", 90, "A drone falls after {n}.", { high: 99999 }),
+  part("city-guard-harm", 8, "Their weapons only stun. A guard's hit takes {n} of your 100 health; with none left you are caught, not dead.", { high: 1000 }),
+  part("city-best-harm", 14, "A hit of one of their best guards takes {n}.", { high: 1000 }),
+  part("city-drone-harm", 5, "A drone's hit takes {n}.", { high: 1000 }),
+  part("city-escort", 4, "{n} of their best guards stay with each of their high people.", { high: 12 }),
+  part("city-shield", 3000, "The shield of a high person takes {n} harm before anything reaches them.", { high: 99999999 }),
+  part("city-shield-hit", 150, "One hit never takes more than {n} of it.", { none: Infinity, high: 99999999 }),
+  part("city-shield-rests", 1.5, "It mends itself once nothing has hit it for {n} seconds.", { ...never, high: 9999 }),
+  part("city-shield-mends", 800, "Then it gets {n} back each second.", { high: 99999999 }),
+  part("city-withdraws", 1.5, "Attacked, they walk to a safe house near by, {n} metres a second, with two guards between you and them. Once they are inside nobody reaches them.", { high: 100 }),
+  part("city-beam", 30, "{n} seconds after the first hit a beam takes them to safety.", { ...never, high: 9999 }),
+]);
 // Flying between the planets by himself (Game/Space/fly/system/). A deleted one is that nothing holds it back, or that it takes no time.
 export const SPACE_WAY = Object.freeze([
   part("w-rate", 110, "Your hyperdrive takes you {n}% of the way to the nearest world in a second, so it is slow near a world and fast far from any.", { none: 1000, high: 1000 }),
@@ -736,7 +790,7 @@ export const FAMILY = Object.freeze([
   part("f-work", 21, "They take a job when they are {n}. Deleted, nobody does.", never),
   part("f-old", 85, "They and their partners die of old age at about {n}, up to 15 years sooner or later. Whoever has stopped ageing doesn't. Deleted, nobody dies of old age.", { ...never, high: 100000 }),
 ]);
-const MOST = 1000, by = new Map([...NUMBERS, ...PLOT_NUMBERS, ...RELIGION, ...FAMILY, ...PEOPLE_ALOFT, ...LEGEND_NUMBERS, ...STAND_NUMBERS, ...SHIP_CREW, ...SPACE_GOODS, ...LINKS, ...STEP_IN, ...COLONY_PEOPLE, ...SPACE_CLIMB, ...SPACE_EXOTIC, ...SPACE_OTHERS, ...SPACE_JOBS, ...SPACE_POWERS, ...SPACE_WAY, ...SPACE_BATTLES, ...STATION_NUMBERS, ...MOSTS].map((one) => [one.id, one]));
+const MOST = 1000, by = new Map([...NUMBERS, ...PLOT_NUMBERS, ...RELIGION, ...FAMILY, ...PEOPLE_ALOFT, ...LEGEND_NUMBERS, ...STAND_NUMBERS, ...SHIP_CREW, ...SPACE_GOODS, ...LINKS, ...STEP_IN, ...COLONY_PEOPLE, ...SPACE_CLIMB, ...SPACE_EXOTIC, ...SPACE_OTHERS, ...SPACE_JOBS, ...CITY_LAW, ...SPACE_POWERS, ...SPACE_WAY, ...SPACE_BATTLES, ...STATION_NUMBERS, ...MOSTS].map((one) => [one.id, one]));
 export const usualOf = (id) => by.get(id).usual;
 // What it is in this scenario: his number, no limit where he deleted it, and the usual one where he said nothing.
 export const ruleNumber = (world, id) => {

@@ -38,6 +38,16 @@ Nothing else is needed: map, way, trains, counters and music work from those lis
 - A drink counts as a drink, as at any bar.
 - Everybody in the club is grown up and dressed.
 
+## Nothing is made while he walks
+
+What is first drawn while somebody walks stops the page: its program is compiled, its pictures and shapes go to the graphics card. So `ready(tell)` in `cityWalk.js` makes all of it behind the loading picture: the city, the insides, the people, the keepers, the way there, and then `made.prepare()` (`made/prepare.js`), which compiles, uploads and draws once whatever stands in the scene, seen or not.
+
+- Whatever is added later (guards, a weapon in his hand, a new shop) has to stand in the scene, unseen, before `ready` prepares it. No new lamps of three.js afterwards: another number of them makes every program anew.
+- Six of the people's looks have a whole model, made beforehand, four at most at once and within 5 m; everybody else is the light double (`crowd/near.js` `kept`).
+- How sharp it is drawn is tried once while it loads, not changed later.
+- `node scripts/space-age/city-life/stalls.mjs <built folder>` walks a round by script and lists what is still made after the first step. It should say `programs: 0` everywhere. `SHADERS=<folder>` writes the shaders out for `windows-shaders/time.sh`.
+- The trial page shows pictures a second, the processor's and the card's time, the slowest picture and where it was; `Y`, `U`, `I`, `O` leave parts out, `G` changes the graphics, `P` puts it away (`measure.jsx`, not in the game).
+
 ## Traps
 
 - Files in `made/worlds/` are all taken for worlds by `made.test.js`. A people's places belong in `doings/`.

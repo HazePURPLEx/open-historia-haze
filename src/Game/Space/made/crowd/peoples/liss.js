@@ -6,7 +6,7 @@ export default {
   who: ({ name, kind }) => ({ "sea-liss-scholar": 1.3, "sea-liss-cup-bearer": 1.0, "sea-liss-city-guard": 0.7, "sea-liss-commander": 0.5, "green-liss-scout": 0.25 })[name] ?? (kind === "liss" ? 1 : 0),
   /** Who somebody of that look is as one of the game's whole models (near.js), and what they wear; null: there is only the light double. */
   body: ({ kind, nth, drawn }) => (kind === "liss" ? { kind, nth, drawn, name: `Home ${nth}`, age: 32, lit: 1 } : null),
-  dressed: async (row) => (await import("./lissClothes.js")).dressed(row),
+  dressed: async (row) => (row.kind === "found" ? null : (await import("./lissClothes.js")).dressed(row)),
   /** Who is there only once, however many there are. */
   once: { "sea-liss-commander": 1, "green-liss-scout": 2 },
   /** What their guards carry once they are called: one of the game's own rifles (arms/models.js). */

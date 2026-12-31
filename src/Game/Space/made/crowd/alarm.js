@@ -37,9 +37,9 @@ export const createAlarm = ({ place, people, looks, all, now, used, luck, among,
   const holds = (one, name, dt) => { one.v = 0; plays(one, name); one.phase += dt / (one.clip.seconds || 8); }, looksAt = (one, x, z) => { one.sees = wrap(Math.atan2(x - one.x, -(z - one.z)) - one.turn); one.seesTo = now() + 0.3; };
   /** The movements a leader has for whoever they lead: `lead(one, step)` calls step(one, dt, these) in each picture. */
   const hands = {
-    /** Goes to a point, by the ways if it is further off or something stands between: metres still to go. `pace`: metres a second; `move`: the movement (flees, rifleRuns, aimsWalk, brisk, …). */
-    to(one, dt, x, z, { pace = 1.5, move = "brisk" } = {}) {
-      const left = Math.hypot(x - one.x, z - one.z); let straight = left < 9; if (straight) for (let k = 0.5; k < left; k += 0.5) { const px = one.x + ((x - one.x) * k) / left, pz = one.z + ((z - one.z) * k) / left; if (!place.paved(px, pz) || !place.free(px, pz)) { straight = false; break; } } one.walk = one.clips[move] ? move : clipOf(one, move) === one.clips.walk ? "walk" : move;
+    /** Goes to a point, by the ways if it is further off or something stands between: metres still to go. `pace`: metres a second; `move`: the movement (flees, rifleRuns, aimsWalk, brisk, …); `off`: the last metres also where nobody walks otherwise. */
+    to(one, dt, x, z, { pace = 1.5, move = "brisk", off = false } = {}) {
+      const left = Math.hypot(x - one.x, z - one.z); let straight = left < 9; if (straight) for (let k = 0.5; k < left; k += 0.5) { const px = one.x + ((x - one.x) * k) / left, pz = one.z + ((z - one.z) * k) / left; if ((!off && !place.paved(px, pz)) || !place.free(px, pz)) { straight = false; break; } } one.walk = one.clips[move] ? move : clipOf(one, move) === one.clips.walk ? "walk" : move;
       if (straight) { one.aim = null; goes(one, x, z, pace, dt, null, 1.2); } else { const e = place.edgeAt(x, z); if (e !== null && (!one.aim || Math.hypot(one.aim.x - x, one.aim.z - z) > 2)) { const to = edges[e]; one.aim = { x, z, edge: e, s: clamp((x - to.ax) * to.dx + (z - to.az) * to.dz, 0, to.long), stroll: true }; one.goal = one.aim; one.edge = place.edgeAt(one.x, one.z) ?? one.edge; starts(one); one.state = "led"; } if (one.aim) { one.goal = one.aim; along(one, dt, pace); } }
       one.y = place.level(one.x, one.z, one.y, one.edge); if (one.v > 0.12) { plays(one, one.walk, one.clip?.goes ? one.phase : luck()); one.phase += (one.v * dt) / (one.clip.stride * one.tall); } return left;
     },
