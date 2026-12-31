@@ -43,6 +43,8 @@ In the flight: 27 to 60 draws, 390,000 to 850,000 triangles, about 0.5 ms of the
 - Tool: `node scripts/space-age/liss-planet/defend.mjs <folder> <steps.json> 'flight&price=500'`. Leave `flight` out for the battle alone; `war` begins in a war. It mounts the game's own screens on a save made in the page and writes nothing anywhere.
 - Cost at 1920 by 1080: 50 to 63 draws and 0.4 to 0.83 million triangles, in the flight and in both kinds of battle.
 
+The owner said yes to these rules on 31 December 2026, 18:08: 15,000 credits on his head for each attack, a second one before that is paid is a war and paying ends it; in a war nobody lands before the shield is broken, and it stays broken for 60 days; a ship that stands still under the cannons is shot down within seconds. The numbers can still change once the owner has flown it.
+
 ## NEXT
 
 1. After the ring is in the game: join try/editor, then a pull request with the pictures (`p1` to `p8`, with the project's files).
