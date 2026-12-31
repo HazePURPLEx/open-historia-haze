@@ -29,8 +29,8 @@ export const createRounds = ({ mind, keep, rules, open, him, tell = () => {}, di
     /* (In the middle of their ways: beside it stand pumps and chests.) */ one.lane = one.aside = 0;
     if (g.is === "off") { one.away = true; return; } if (g.is === "waits") { one.away = true; if ((g.wait -= dt) > 0) return; const [x, z] = g.from, [a, b] = g.way[0]; puts(g, x, z, Math.atan2(a - x, -(b - z))); g.is = "round"; }
     if (g.is !== "off" && one.fade < 1 && !g.fades) one.fade = Math.min(1, one.fade + dt * 2.2);
-    if (over) { if (g.after) { does.holds(one, dt, "aims"); does.faces(one, dt, him.x, him.z, 5); } else does.holds(one, dt, "rifle"); return; }
-    if (g.after) { const d = off(one); if (d > TAKES) does.to(one, dt, him.x, him.z, { pace: d > 4 ? RUNS : 2.4, move: "rifleRuns", off: true }); else { does.holds(one, dt, "aims"); does.faces(one, dt, him.x, him.z, 6); } return; }
+    if (over) { if (g.after) { does.holds(one, dt, one.clips.covers ? "covers" : "aims"); does.faces(one, dt, him.x, him.z, 5); } else does.holds(one, dt, "rifle"); return; }
+    if (g.after) { const d = off(one); if (d > TAKES) does.to(one, dt, him.x, him.z, { pace: d > 4 ? RUNS : 2.4, move: "rifleRuns", off: true }); else { does.holds(one, dt, one.clips.covers ? "covers" : "aims"); does.faces(one, dt, him.x, him.z, 6); } return; }
     /* (They think they saw somebody: they stop and look there.) */ if (g.sees > 0.25 && g.minds) { does.holds(one, dt, "rifle"); does.faces(one, dt, him.x, him.z, 2.4); return; }
     if (g.hears > 0) { g.hears -= dt; does.holds(one, dt, "rifle"); does.faces(one, dt, g.heard[0], g.heard[1], 2.6); return; }
     if (g.is === "goes") { const [x, z] = g.to, left = does.to(one, dt, x, z, { pace: OFF, move: "brisk", off: true }); g.fades = left < 0.9; if (g.fades) one.fade = clamp(left / 0.7); g.gone += dt; if (left < 0.3 || g.gone > SLOW) { g.fades = false; if (!g.out?.length) { goes(g); return; } const [[a, b]] = g.out; puts(g, a, b, Math.atan2(g.out[1][0] - a, -(g.out[1][1] - b))); g.is = "out"; g.k = 1; } return; }
