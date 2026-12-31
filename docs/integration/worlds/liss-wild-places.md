@@ -76,6 +76,7 @@ No palm or other tree of Earth stands on the seven islands any more. `kitLissWoo
 - Costs, maximum, steady picture counted at 480 by 270: at most 3.4 million triangles and about 200 pieces (dearest: the Drowned Council where he arrives). While shadows are worked out anew up to 5.5 million.
 - After a change to a town run `node scripts/space-age/liss-planet/folk.mjs <town>`: done for Neritha and Auralis.
 - Checked: all ways of the four wild islands, Neritha and Oravel walked by script; on Auralis, the Drowned Council, the Singing Hollow and the four towns `liss-planet/walk.mjs` finds every doing within reach. It still ends with an error code: he can brush through the outer leaves of low trees (on Auralis at 2,413 of 281,680 points, 680 before the new trees).
-- One test fails, and fails the same on `claude/project-thread-0bim5m` without this work: `law/law.test.js`, number 5 (the guard who catches him stands 13.8 m off instead of under 2). It came with the newer city.
+- Joined with `claude/project-thread-0bim5m` at 7b532f915. Two tests of `made.test.js` fail there and here alike, both about Ismere (`say.city.lanes is not iterable`; more than allowed in one square). All others of the made worlds pass.
+- The boats' quay and the round floor of `kitWay.js` are both called `landing`. In the kit `lissWild` the floor has to win (`boatShapes` comes first), else he is caught at the landing of the Ivory Teeth.
 - Bushes, ferns and grass are still much like those of Earth.
 - Tells the AI: none. Blocks or limits: trees stop him at their stems; the great trees (`loft`) at each leg, so that he can walk through between the legs; the stair trees somewhat wider than before, also in Oravel, Velisse and Seyara.
