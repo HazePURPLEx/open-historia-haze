@@ -53,6 +53,33 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Space/zoom/zoomView.js lived, Space/zoom/levels.js nearHome
+  {
+    id: "2027-01-homes-from-above",
+    kind: "minor",
+    date: "2026-12-31",
+    banners: [{
+      title: "Their worlds from above",
+      items: [
+        "On the map of space you come as near to a people's home world as its globe looks good, and no nearer. The bare ground that showed no city is gone from there.",
+        "To see their cities, press Go there and land, as before.",
+      ],
+    }],
+  },
+  // Live/LiveTime.jsx useBoxes, Live/liveClock.js seeBoxes
+  {
+    id: "2027-01-news-boxes-go",
+    kind: "minor",
+    date: "2026-12-31",
+    banners: [{
+      title: "The news makes room",
+      items: [
+        "The boxes of news under the date go away by themselves, one after the other, once you have had about ten seconds to read them. Why time stopped stays for twenty.",
+        "Each has a ✕ to close it at once. Hold the pointer on them and they stay.",
+        "Nothing is lost: everything that happened is still in Events.",
+      ],
+    }],
+  },
   // runtime/space/age/theirSpace.js; Game/Space/galaxy/RegionCard.jsx, stars/SendHere.jsx
   {
     id: "2026-12-their-space-stays-theirs",

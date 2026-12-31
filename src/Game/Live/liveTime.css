@@ -5,16 +5,23 @@
 .oh-live-press:hover { color: #fff; background: rgba(255, 255, 255, 0.08); }
 .oh-live-press[aria-pressed="true"] { color: #fff; border-color: var(--oh-ui-accent, rgba(96, 165, 250, 0.45)); background: var(--oh-ui-active, rgba(37, 99, 235, 0.2)); }
 .oh-live-news { position: absolute; top: calc(100% + 48px); right: 0; width: min(340px, calc(100vw - 24px)); display: grid; gap: 6px; pointer-events: none; }
-.oh-live-news > * { margin: 0; pointer-events: auto; box-sizing: border-box; width: 100%; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--oh-ui-line, rgba(255, 255, 255, 0.16)); background: rgba(17, 20, 26, 0.92); color: #f4f4f5; font: inherit; font-size: 13px; line-height: 1.4; text-align: left; }
-.oh-live-news > button { display: flex; gap: 10px; align-items: baseline; cursor: pointer; animation: oh-live-in 240ms ease-out; }
-.oh-live-news > button:hover { border-color: var(--oh-ui-accent, rgba(96, 165, 250, 0.45)); }
+.oh-live-box { pointer-events: auto; display: flex; align-items: flex-start; box-sizing: border-box; width: 100%; border-radius: 10px; border: 1px solid var(--oh-ui-line, rgba(255, 255, 255, 0.16)); background: rgba(17, 20, 26, 0.92); color: #f4f4f5; font-size: 13px; line-height: 1.4; text-align: left; animation: oh-live-in 240ms ease-out; transition: opacity 300ms ease-in; }
+.oh-live-box > :first-child { flex: 1; min-width: 0; margin: 0; padding: 8px 0 8px 12px; }
+.oh-live-box > p:only-child { padding-right: 12px; }
+.oh-live-box > button:first-child { display: flex; gap: 10px; align-items: baseline; background: none; border: 0; border-radius: 10px; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.oh-live-box:has(> button:first-child:hover) { border-color: var(--oh-ui-accent, rgba(96, 165, 250, 0.45)); }
 .oh-live-news small { flex: none; color: rgba(255, 255, 255, 0.62); font-size: 12px; }
-.oh-live-news p[data-why] { border-color: rgba(245, 158, 11, 0.55); color: #fcd9a8; }
+.oh-live-box[data-why] { border-color: rgba(245, 158, 11, 0.55); color: #fcd9a8; }
+.oh-live-shut { flex: none; display: grid; place-items: center; width: 28px; height: 28px; margin: 3px; padding: 0; background: none; border: 0; border-radius: 7px; color: rgba(255, 255, 255, 0.62); font: inherit; font-size: 12px; line-height: 1; cursor: pointer; }
+.oh-live-shut:hover { color: #fff; background: rgba(255, 255, 255, 0.1); }
+.oh-live-box[data-going], .oh-live-said[data-going] { opacity: 0; }
 @keyframes oh-live-in { from { opacity: 0; transform: translateY(-6px); } }
-.oh-live-news[data-still] > button { animation: none; }
-@media (prefers-reduced-motion: reduce) { .oh-live-news > button { animation: none; } }
+.oh-live-news[data-still] > .oh-live-box { animation: none; transition: none; }
+@media (prefers-reduced-motion: reduce) { .oh-live-box, .oh-live-said { animation: none; transition: none; } }
 .oh-live-here { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; color: #f4f1ea; font-size: 14px; font-variant-numeric: tabular-nums; }
 .oh-live-here p { flex-basis: 100%; margin: 0; color: #fcd9a8; font-size: 13px; }
+.oh-live-said { flex-basis: 100%; display: flex; align-items: center; transition: opacity 300ms ease-in; }
+.oh-live-said p { flex: 1; }
 /* Over the space map the cards stand where the news would: it goes to the left of the date. */
 .oh-space-on .oh-live-news { top: 0; right: calc(100% + 12px); }
 /* (But not over the strip of a ship or a fleet he has picked, which is under the date: below that, at the right, where no card stands then.) */
