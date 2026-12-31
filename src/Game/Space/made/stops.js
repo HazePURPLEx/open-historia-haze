@@ -3,7 +3,7 @@
 // has beside it (kit.js), so that whatever looks solid is. Up on the terraces and ways the rails do. It gives what walk/walker.js asks for.
 import { ROW } from "./spread.js";
 
-const CELL = 8, RAIL = 0.42, UP = -1.2, /* (So wide somebody may be who asks.) */ ROOM = 1.6, TIMES = 5;
+const CELL = 8, RAIL = 0.42, UP = -1.2, /* (So wide somebody may be who asks.) */ ROOM = 1.6, TIMES = 16;
 /** `land`: land.js's; `wide(name)`: what of a shape is solid, in its own measures, turned and widened with it. 0: nothing; a number: a round in its middle, so many times its width; or a list, each either
  *  a round [x, z, r, up] or a box { x, z, w, d, turn, y, high }: `w` and `d` half as wide and half as deep, `y` where it begins (`up` too), `high` how high it goes in metres (else as high as a man cannot jump). */
 export const createStops = (land, wide) => {
@@ -37,13 +37,15 @@ export const createStops = (land, wide) => {
     /** What stands there for good: [{ x, z, y, r, high }]. */
     fixed(rings) { for (const { x, z, y = 0, r, high = 2.2 } of rings) spread({ x, z, y, r, high }, r, (at, one) => { if (!cells.has(at)) cells.set(at, []); cells.get(at).push({ ...one, own: "fixed" }); }); },
     drop(own, rows) { for (const [name, list] of rows) each(list, name, (at) => { const left = (cells.get(at) || []).filter((one) => one.own !== own); if (left.length) cells.set(at, left); else cells.delete(at); }); },
-    /** `rails`: false for what flies: nothing holds it back over water. */
-    clear(x, z, r, y = 0, rails = true) {
-      // (Out of one thing he may come into the next, or over a rail: so a few times round. Where that leads nowhere it is too narrow for him, and `tight` says so: walk/walker.js doesn't let him in.)
-      const to = { x, z }, near = () => cells.get(key(Math.floor(to.x / CELL), Math.floor(to.z / CELL))) || [], over = (one) => y <= one.high && y + 1.8 >= one.y, held = rails && y > UP; let moved = true;
-      for (let turn = 0; turn < TIMES && moved; turn += 1) { moved = false; for (const one of near()) if (over(one) && out(one, to, r - 1e-6)) moved = true; walled(to, r, y); if (held && moved) railed(to, y); }
-      if (held && !moved) { const { x: a, z: b } = to; railed(to, y); moved = to.x !== a || to.z !== b; } if (moved) { const { x: a, z: b } = to; for (const one of near()) if (over(one) && out(one, to, r - 0.03)) to.tight = true; to.x = a; to.z = b; } return to;
+    /** `loose` is walk/walker.js's, for somebody in the air: here it is the same for him. `rails`: false for what flies: nothing holds it back over water. */
+    clear(x, z, r, y = 0, loose = false, rails = true) {
+      const held = rails && y > UP, near = (to) => cells.get(key(Math.floor(to.x / CELL), Math.floor(to.z / CELL))) || [], over = (one) => y <= one.high && y + 1.8 >= one.y;
+      // (Out of one thing he may come into the next, or over a rail: so a few times round, until nothing pushes any more.)
+      const free = (to, wide) => { let moved = true; for (let turn = 0; turn < TIMES && moved; turn += 1) { moved = false; for (const one of near(to)) if (over(one) && out(one, to, wide - 1e-6)) moved = true; walled(to, wide, y); if (held && (moved || !turn)) { const { x: a, z: b } = to; railed(to, y); if (Math.abs(to.x - a) + Math.abs(to.z - b) > 1e-4) moved = true; } } return !moved; };
+      // (Where a little more room would have him elsewhere, or nowhere, it is too narrow for him: `tight` says so, and walk/walker.js doesn't let him in. Else he could slip into a chink and not come out again.)
+      const to = { x, z }, more = { x, z }; free(to, r); more.x = to.x; more.z = to.z; if (!free(more, r + 0.03) || Math.hypot(more.x - to.x, more.z - to.z) > 0.15) to.tight = true; return to;
     },
+    /** (walk/walker.js: things stand here as they come, so there are chinks between them.) */ pockets: true,
     floor: () => -Infinity, over: () => false,
   };
 };

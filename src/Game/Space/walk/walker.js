@@ -12,19 +12,27 @@ export const WADE = 0.5; // (How deep he goes into water, in metres.)
 const STEEP = 1, STEP = 0.1, DROP = 0.5, AHEAD = 0.3, LOOK = 1.45;
 
 /** `solid`: solid.js; `air`: where there is air, or null for everywhere; `ground(x, z, y)`: how high it is there for somebody whose feet are at y (under a bridge or on it); `sea`: how high the water stands, or sea(x, z) where that isn't the same everywhere; `edge`: how far from the middle the land goes; `gravity`: how hard this world pulls, in metres a second for each second (runtime/space/pull.js). */
+const ASIDE = [0.4, -0.4, 0.8, -0.8, 1.2, -1.2];
 export const createWalker = ({ x, z, turn = 0, solid, air = null, ground = () => 0, sea = -1e9, edge = 1e9, gravity = EARTH }) => {
   const me = { x, z, y: ground(x, z), turn, up: 0, vx: 0, vz: 0, vy: 0, /** Off the ground. */ air: false, steps: 0 };
-  const level = typeof sea === "function" ? sea : () => sea, wet = (px, pz) => ground(px, pz, me.y) < level(px, pz) - WADE; let free = false;
+  const level = typeof sea === "function" ? sea : () => sea, wet = (px, pz) => ground(px, pz, me.y) < level(px, pz) - WADE; let free = false, narrow = false;
   // What holds him up at x, z when his feet are at y: the ground, or something that stands on it.
   const under = (px, pz, y) => Math.max(ground(px, pz, y), solid.floor ? solid.floor(px, pz, y) : -Infinity);
   // (Off the ground, on top of something or in water, he goes by what is at the height of his body.)
   const loose = () => me.air || me.y > ground(me.x, me.z, me.y) + 0.2 || Boolean(solid.wet?.(me.x, me.z));
   const go = (dx, dz) => {
-    let to = solid.clear(me.x + dx, me.z + dz, WIDE, me.y, free); if (to.tight && !me.tight) return false; const { tight = false } = to; if (air) { to = air(to.x, to.z); to = solid.clear(to.x, to.z, WIDE, me.y, free); const back = air(to.x, to.z); if (Math.hypot(back.x - to.x, back.z - to.z) > 0.02) return false; }
+    let to = solid.clear(me.x + dx, me.z + dz, WIDE, me.y, free); /* (Too narrow for him, or a chink behind something too narrow: made/stops.js. But whoever is in such a place gets out.) */
+    if (Math.hypot(to.x - me.x - dx, to.z - me.z - dz) > 1e-6 && (to.tight || solid.clear((me.x + to.x) / 2, (me.z + to.z) / 2, WIDE, me.y, free).tight) && !solid.clear(me.x, me.z, WIDE, me.y, free).tight) { narrow = true; return false; }
+    if (air) { to = air(to.x, to.z); to = solid.clear(to.x, to.z, WIDE, me.y, free); const back = air(to.x, to.z); if (Math.hypot(back.x - to.x, back.z - to.z) > 0.02) return false; }
     if (Math.hypot(to.x, to.z) > edge || Math.hypot(to.x - me.x, to.z - me.z) > STEP * 2 + WIDE) return false; const long = Math.hypot(to.x - me.x, to.z - me.z); if (long < 1e-5) return false;
     const now = ground(me.x, me.z, me.y), then = ground(to.x, to.z, me.y), k = AHEAD / long, rise = ground(me.x + (to.x - me.x) * k, me.z + (to.z - me.z) * k, me.y) - now;
     if (free ? then > me.y + LOW : rise > STEEP * AHEAD) return false; if (wet(to.x, to.z) && then < now) return false;
-    me.x = to.x; me.z = to.z; me.tight = tight; if (!me.air) me.steps += long; return true;
+    me.x = to.x; me.z = to.z; if (!me.air) me.steps += long; return true;
+  };
+  // (In a chink that is closed all round he comes out sideways, through a gap he could only just get through: never through anything solid. Nobody can be locked in.)
+  const out = (dx, dz) => {
+    const at = (x, z, r) => solid.clear(x, z, r, me.y, free), stays = (to, x, z) => Math.hypot(to.x - x, to.z - z) < 0.01; for (let n = 0; n < 8; n += 1) { const to = at(me.x + Math.sin(n * 0.785) * 0.12, me.z + Math.cos(n * 0.785) * 0.12, WIDE); if (!to.tight && Math.hypot(to.x - me.x, to.z - me.z) > 0.06) return; }
+    const l = Math.hypot(dx, dz) || 1; for (const k of [0, ...ASIDE]) { const a = (dx * Math.cos(k) - dz * Math.sin(k)) / l, b = (dx * Math.sin(k) + dz * Math.cos(k)) / l; for (let far = 0.1; far <= 1; far += 0.1) { const x = me.x + a * far, z = me.z + b * far; if (!stays(at(x, z, 0.12), x, z) || Math.abs(ground(x, z, me.y) - me.y) > 0.3) break; const to = at(x, z, WIDE); if (stays(to, x, z) && !to.tight) { me.x = to.x; me.z = to.z; return; } } }
   };
   return {
     me,
@@ -35,7 +43,12 @@ export const createWalker = ({ x, z, turn = 0, solid, air = null, ground = () =>
       me.vx += (wx - me.vx) * k; me.vz += (wz - me.vz) * k; if (Math.hypot(me.vx, me.vz) < 0.02) { me.vx = me.vz = 0; }
       const fromX = me.x, fromZ = me.z, dx = me.vx * dt, dz = me.vz * dt, many = Math.ceil(Math.hypot(dx, dz) / STEP); free = loose();
       // (What can't be done straight on is tried sideways, so that a slope or the shore is walked along.)
-      for (let n = 0; n < many; n += 1) if (!go(dx / many, dz / many) && !go(dx / many, 0)) go(0, dz / many);
+      for (let n = 0; n < many; n += 1) {
+        narrow = false; if (go(dx / many, dz / many) || go(dx / many, 0) || go(0, dz / many) || !narrow) continue;
+        // (Between two things that come together he finds the way out that is nearest to where he wants to go.)
+        for (const k of ASIDE) { const a = Math.cos(k) / many, b = Math.sin(k) / many; if (go(dx * a - dz * b, dx * b + dz * a)) break; }
+      }
+      if (many && solid.pockets && Math.hypot(me.x - fromX, me.z - fromZ) < 0.01) out(dx, dz);
       if (many) { const kept = 1 / Math.max(dt, 1e-4); if (Math.hypot(me.x - fromX, me.z - fromZ) < Math.hypot(dx, dz) * 0.5) { me.vx = (me.x - fromX) * kept; me.vz = (me.z - fromZ) * kept; } }
       if (held.jump && !me.air) { me.air = true; me.vy = PUSH; }
       const from = me.y, floor = under(me.x, me.z, from); if (!me.air && floor < me.y - DROP) { me.air = true; me.vy = 0; }
