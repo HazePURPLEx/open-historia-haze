@@ -392,7 +392,8 @@ def yard(n):
     for j in range(3):   # sacks on a pallet
         for i in range(3 - (j == 2)): [sack(n, 26.6 + i * .86 - .8, -28.8 + q * .52, Z(26.6, -28.8) + .16 + j * .19, 1., (j % 2) * .06 + n.r.normal(0, .04), lies=True) for q in (-.5, .5)]
     n.box((26.6, -28.8, Z(26.6, -28.8) + .13), (2.7, 1.2, .03), .006, WOOD, WOODEN, 1, .8, even=.4); [n.box((26.6 + q, -28.8, Z(26.6, -28.8) + .06), (.10, 1.2, .12), .01, WOOD * .8, WOODEN, 1) for q in (-1.2, 0, 1.2)]; block(n, 25.3, 27.9, -29.4, -28.2, .8, .35)
-    for k in range(6): q = k if k < 3 else k - 3 + .5; n.tube([[15.6, -29.4 + q * .24, .16 + (k > 2) * .2], [19.4, -29.2 + q * .24, .16 + (k > 2) * .2]], .11, 10, HULLED, HULL, .4)
+    low = Z(17.5, -29.2); [n.box((x, -29.4 + (x - 15.6) * .053 + .30, low + .05), (.14, 1.1, .16), .012, WOOD * .8, WOODEN, 1, .8, even=.3) for x in (16.3, 18.7)]   # (Pipes, on two beams.)
+    for k in range(5): q = k if k < 3 else k - 3 + .5; n.tube([[15.6, -29.4 + q * .24 + .06, low + .24 + (k > 2) * .19], [19.4, -29.2 + q * .24 + .06, low + .24 + (k > 2) * .19]], .11, 14, HULLED, HULL, .4)
     row(n, (15.7, -29.1), (19.3, -28.9), .4, .5, .5)
     for k, (x, y, w, d, h, t) in enumerate(((23.0, -33.0, 1.1, .8, .7, .2), (22.6, -32.0, .8, .6, .5, -.3), (23.05, -33.0, .8, .6, .45, .3), (29., -29.6, 1.2, .9, .8, .1))): crate(n, (x, y, Z(x, y) + (.71 if k == 2 else 0)), (w, d, h), t, ("lid",)); k == 2 or stop(n, x, y, .62, 1.)
     with at(n, 25.0, -31.4, Z(25., -31.4), .3):   # a bench for work, out in the open

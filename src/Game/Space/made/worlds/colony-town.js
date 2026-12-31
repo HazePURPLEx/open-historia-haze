@@ -6,7 +6,7 @@ import colony from "./colony-street.js";
 const way = 14, high = 9;
 
 export default {
-  ...colony, name: "First Light", street: "space-age/made/street/colony-town/", mirrors: false, kinds: EARTHEN, base: -9.25,
+  ...colony, name: "First Light", street: "space-age/made/street/colony-town/", mirrors: false, kinds: `#define ENDS vec4(0.,-20.,195.,158.)\n${EARTHEN}`, base: -9.25,
   sky: { ...colony.sky, light: { ...colony.sky.light, from: [high, way] }, suns: colony.sky.suns.map((sun, n) => (n ? sun : { ...sun, from: [high, way] })) },
   finds: [{ ...colony.finds[0], at: [0, -130], flat: 260 }],
 };

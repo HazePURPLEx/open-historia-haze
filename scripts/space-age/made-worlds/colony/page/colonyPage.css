@@ -1,0 +1,52 @@
+/*! Open Historia — the page of one colony. AGPL-3.0-or-later. */
+.oh-town { --gold: #d6a54b; --ink: #f4f1ea; --soft: #b4b3ae; --line: #2a3138; background: #0d1115; box-sizing: border-box; color: var(--ink); display: grid; font: 400 1rem/1.45 Figtree, system-ui, sans-serif; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: auto 1fr; min-height: 100%; }
+.oh-town * { box-sizing: border-box; }
+.oh-town > header { grid-column: 1 / -1; position: relative; }
+.oh-town img { height: clamp(11rem, 26vh, 24rem); display: block; object-fit: cover; object-position: 50% 45%; width: 100%; }
+.oh-town-head { align-items: center; border-bottom: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: .6rem 1.5rem; justify-content: space-between; padding: .7rem 1.75rem; }
+.oh-town h1 { font-size: 1.85rem; font-weight: 800; letter-spacing: -.01em; line-height: 1.1; margin: 0; }
+.oh-town h2 { font-size: 1rem; font-weight: 700; margin: 0 0 .5rem; }
+.oh-town p { color: var(--soft); margin: 0 0 .6rem; }
+.oh-town > section { padding: 1.1rem 1.75rem 1.4rem; }
+.oh-town > section + section { border-left: 1px solid var(--line); }
+.oh-town .oh-town-head p { margin: .1rem 0 0; }
+.oh-town .oh-town-big { color: var(--ink); font-size: 1.6rem; font-weight: 800; letter-spacing: -.01em; line-height: 1.15; margin: 0 0 .45rem; }
+.oh-town button, .oh-town select { background: #1a2026; border: 1px solid #3a444d; border-radius: 9px; color: var(--ink); cursor: pointer; font: 700 .95rem/1.2 Figtree, system-ui, sans-serif; min-height: 2.75rem; padding: .4rem 1rem; }
+.oh-town button:hover { background: #252d35; }
+.oh-town :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.oh-town .oh-town-gold { background: var(--gold); border-color: var(--gold); color: #14100a; }
+.oh-town .oh-town-gold:hover { background: #e6b963; }
+.oh-town .oh-town-wide { display: block; margin: .8rem 0 .5rem; width: 100%; }
+.oh-town .oh-town-plain { width: 100%; }
+.oh-town-ways { display: flex; flex-wrap: wrap; gap: .5rem; }
+.oh-town .oh-town-shut { background: #0d1115; font-size: 1.4rem; padding: 0; position: absolute; right: 1rem; top: 1rem; width: 2.75rem; }
+.oh-town-bar { background: #2a3138; border-radius: 4px; height: 8px; margin: 0 0 .5rem; overflow: hidden; }
+.oh-town-bar i { background: var(--gold); display: block; height: 100%; }
+.oh-town dl { margin: .8rem 0; }
+.oh-town-line { border-top: 1px solid var(--line); display: flex; gap: 1rem; justify-content: space-between; padding: .42rem 0; }
+.oh-town dt { color: var(--soft); }
+.oh-town dd { font-variant-numeric: tabular-nums; font-weight: 700; margin: 0; text-align: right; }
+.oh-town ul { list-style: none; margin: 0; padding: 0; }
+.oh-town li { padding: .15rem 0; }
+.oh-town-for { display: grid; gap: .35rem; }
+.oh-town-for span { color: var(--soft); }
+.oh-town-kinds { display: grid; gap: .4rem; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: .5rem; }
+.oh-town .oh-town-kinds button { display: grid; padding: .45rem .6rem; text-align: left; }
+.oh-town-kinds span { color: var(--soft); font-size: .84rem; font-weight: 500; }
+.oh-town-kinds span[data-poor] { color: #e0a294; }
+.oh-town button[aria-pressed=true] { background: #3a2f1a; border-color: var(--gold); }
+.oh-town-site { display: grid; gap: .3rem 1rem; grid-template-columns: 1fr auto; margin: 0 0 .5rem; }
+.oh-town-site .oh-town-bar { grid-column: 1 / -1; margin: 0; }
+.oh-town .oh-town-stands { display: flex; flex-wrap: wrap; gap: .15rem 1rem; margin: 0 0 1.1rem; }
+.oh-town-stands b { color: var(--gold); margin-left: .35rem; }
+.oh-town p + h2, .oh-town-site + h2 { margin-top: 1.1rem; }
+.oh-town-modes { display: grid; gap: .4rem; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: .5rem; }
+.oh-town .oh-town-modes button { padding: .4rem .3rem; }
+@media (max-width: 860px) {
+  .oh-town { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
+  .oh-town img { aspect-ratio: 16 / 9; height: auto; }
+  .oh-town-head, .oh-town > section { padding-left: 1.1rem; padding-right: 1.1rem; }
+  .oh-town > section + section { border-left: 0; border-top: 1px solid var(--line); }
+  .oh-town > section:nth-of-type(2) { order: -1; }
+  .oh-town > header { order: -2; }
+}

@@ -3,13 +3,17 @@
 // what. The light on them was worked out beforehand; here comes what the eye finds within arm's reach: the made worlds' own surfaces (`skins`: how they lean, how light and how high they are), joints, wear and dust.
 export const EARTHEN = `
 vec4 lay_(vec2 p,vec2 dx,vec2 dy,float as_,float w){return textureGrad(skins,vec3(p/w,as_),dx/w,dy/w);}
-// (Open sand. Close by it has depth, and each grain throws the shade the low sun gives it.)
+// (Open sand. With ENDS defined as vec4(x, z, half its width, half its length) before all this it runs out into the land it lies on. Close by it has depth, and each grain throws the shade the low sun gives it.)
 vec3 sandy(vec3 c,vec3 look,float off){vec2 p=vAt.xz,dx=dFdx(p),dy=dFdy(p);vec4 a=texture2D(grain,p*.011),b=texture2D(grain,p*.13),d_=texture2D(grain,p*.031+.4);float stony=smoothstep(.50,.66,d_.r*.7+b.r*.3),near_=smoothstep(34.,10.,off),far_=smoothstep(16.,90.,off);vec2 to=toSun.xz/max(length(toSun.xz),.05);float up=toSun.y/max(length(toSun.xz),.05),dark=0.;
 #ifdef FINE
 if(near_>0.){vec2 way=look.xz/max(-look.y,.25);float as_=stony>.5?3.:0.,w=stony>.5?2.8:2.6,h=lay_(p,dx,dy,as_,w).a;p+=way*(.5-h)*w*.018*near_;h=lay_(p,dx,dy,as_,w).a;for(int k=1;k<5;k++){float t=w*(.004*float(k*k)+.004);dark=max(dark,(lay_(p+to*t,dx,dy,as_,w).a-h)*w*.020-t*up);}dark=smoothstep(0.,w*.009,dark)*near_;}
 #endif
 vec4 s=lay_(p,dx,dy,0.,2.6),g=lay_(p,dx,dy,3.,2.8),t=lay_(p*.19+.37,dx*.19,dy*.19,0.,2.6);vec4 q=mix(mix(s,t,.25+.5*far_),g,stony*(1.-.5*far_))-.5;float ridge=dot(p+vec2(1.6,1.1)*(a.r*9.+b.r*1.1),vec2(3.6,2.2)),rip=(1.-stony)*smoothstep(.40,.60,a.g*.5+d_.b*.5)*smoothstep(46.,8.,off);
-vec2 lean=q.rg*1.5*(1.-.7*far_)+vec2(.85,.52)*cos(ridge)*.10*rip;float lit=clamp(1.+dot(lean,to)*2.1,.42,1.75);c*=lit*(1.+q.b*mix(1.7,1.1,far_))*(1.+.22*(a.r-.5)+.16*(b.r-.5))*(1.-.46*dark);return c*mix(vec3(1.),vec3(.86,.80,.78),stony*.7);}
+vec2 lean=q.rg*1.5*(1.-.7*far_)+vec2(.85,.52)*cos(ridge)*.10*rip;float high=smoothstep(70.,240.,off),lit=mix(clamp(1.+dot(lean,to)*2.1,.42,1.75),1.,high*.85);c*=lit*(1.+.30*high)*(1.+q.b*mix(1.7,1.1,far_)*(1.-high*.85))*(1.+.22*(a.r-.5)+.16*(b.r-.5))*(1.-.46*dark);
+#ifdef ENDS
+float over=smoothstep(22.,70.,eye.y),ends=length((vAt.xz-(ENDS).xy)/(ENDS).zw),torn=a.r+texture2D(grain,vAt.xz*.0031+.2).r;ends=mix(ends+clamp(torn-.6,0.,.8)*.6*smoothstep(.7,.95,ends),ends*1.12+(torn-1.)*.55,over);if(ends>.5){if(smoothstep(1.,mix(.8,.5,over),ends)<fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))+.004)discard;}
+#endif
+return c*mix(vec3(1.),vec3(.86,.80,.78),stony*.7);}
 // A surface laid on from the side it faces most, and a little from the others; \`lean_\`: how it leans there, in the world.
 vec4 round_(vec3 n,float as_,float w,out vec3 lean_){vec3 k=pow(abs(n),vec3(6.));k/=k.x+k.y+k.z;vec3 dx=dFdx(vAt),dy=dFdy(vAt);vec4 a=vec4(0.),t;lean_=vec3(0.);if(k.x>.02){t=lay_(vAt.zy,dx.zy,dy.zy,as_,w)-.5;a+=t*k.x;lean_+=vec3(0.,t.g,t.r)*k.x;}if(k.y>.02){t=lay_(vAt.xz,dx.xz,dy.xz,as_,w)-.5;a+=t*k.y;lean_+=vec3(t.r,0.,t.g)*k.y;}if(k.z>.02){t=lay_(vAt.xy,dx.xy,dy.xy,as_,w)-.5;a+=t*k.z;lean_+=vec3(t.r,t.g,0.)*k.z;}return a;}
 float around_(vec3 n){return mix(vAt.x*sign(n.z+1e-4),vAt.z,step(abs(n.z),abs(n.x)));}

@@ -7,7 +7,7 @@ import { withAge } from "../../../../../src/runtime/space/age/record.js";
 import { settleSpace } from "../../../../../src/runtime/space/program.js";
 
 const HIM = "The founder", FIRST = "2094-03-01", BUILT = ["homes", "water", "power", "works", "park"], TECHS = ["Rocketry", "Reusable Rockets", "Life Support", "Living off the Land", "Nuclear Engine", "Fusion Engine", "Domes"];
-const begin = () => {
+export const begin = () => {
   const world = { person: { home: "United Kingdom", stats: [{ key: "fortune", label: "Fortune", kind: "currency", decimals: 2, minimum: 0 }], values: { fortune: 0 } }, character: { settings: { fortuneStat: "fortune" } }, science: { discoveries: TECHS.map((name) => ({ name, date: "2090-01-01" })) }, hisSpace: { on: FIRST, site: { name: "Unst", lng: 0, lat: 60, own: true }, bases: [], age: { credits: 400_000 } } };
   const { world: now, id } = withColony(world, { name: "First Light", place: "p:trappist-1:1", site: "" }, "2092-01-01"); return { id, world: withAge(now, (age) => ({ colonies: age.colonies.map((one) => ({ ...one, people: 5000, plots: BUILT.map((what, at) => ({ at, what, since: "2093-01-01", on: "2093-06-01" })) })) })) };
 };

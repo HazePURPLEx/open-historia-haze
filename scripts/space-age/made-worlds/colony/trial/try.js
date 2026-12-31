@@ -15,7 +15,7 @@ import settlers, { SUITED } from "./settlers.js";
 import { createStrewn } from "./strewn.js";
 
 const $ = (id) => document.getElementById(id), KEYS = { KeyW: "ahead", ArrowUp: "ahead", KeyS: "back", ArrowDown: "back", KeyA: "left", ArrowLeft: "left", KeyD: "right", ArrowRight: "right", ShiftLeft: "fast", ShiftRight: "fast", Space: "jump" }, held = {}, TIERS = ["low", "medium", "maximum"];
-const START = { x: 5.6, z: 26.6, turn: 0.1, up: 0.04 }, DOWN = 11, ROUND = 105, DOORS = [{ z: LOCK - 0.14, zones: [3, 4] }, { z: NEAR - 0.25, zones: [5, 6] }], WINGS = 1.0, FREE = 1.9;
+const START = { x: 5.6, z: 26.6, turn: innerWidth < innerHeight ? -0.5 : -0.12, up: 0.04 }, DOWN = 11, ROUND = 105, DOORS = [{ z: LOCK - 0.14, zones: [3, 4] }, { z: NEAR - 0.25, zones: [5, 6] }], WINGS = 1.0, FREE = 1.9;
 let it = null, walker = null, crowds = [], glasshouse = null, book = null, strewn = null, before = 0, tier = matchMedia("(pointer: coarse)").matches ? "low" : "maximum", said = 0, down = 0, spot = null, walls = null, cars = null, there = false, waited = 0, from = "", shown = "", brings = 0, hinted = 0; const took = [], doors = [];
 const size = () => it.size(window.innerWidth, window.innerHeight, Math.min(window.devicePixelRatio || 1, 1.5)), smooth = (k) => k * k * (3 - 2 * k), mix = (a, b, k) => a + (b - a) * k;
 const number = (n) => Math.round(n).toLocaleString("en-GB"), date = (day) => new Date(`${day}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
