@@ -43,6 +43,8 @@ import { socialFeedView } from "../../runtime/socialFeed.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { generatePlaceFeed } from "../AI/gameplayLazy.js";
 import { createReportRequests } from "../Selection/reportRequests.js";
+import { useAiOff } from "../../runtime/aiSwitch.js";
+import { AiOffNote } from "./aiOffNote.jsx";
 import { RS } from "./rostraLooks.js";
 import { RefreshButton, RefreshIcon } from "./rostraRefresh.jsx";
 
@@ -298,15 +300,20 @@ const RostraSearch = ({ shown, opened = null, country, feed, renderPost }) => {
   // What to show, and whether picking this place is itself the asking
   // (runtime/placeFeed.js placeFeedView: once, never in a loop). The player's
   // own country, shown when the tab opens, is never asked for by itself.
-  const { batches, shouldAsk, waiting, canAsk, trends } = placeFeedView({
+  // Without the AI (runtime/aiSwitch.js) nothing is asked for, by itself or on a press: what is kept can still be read.
+  const off = useAiOff();
+  const { batches, shouldAsk, waiting, canAsk: mayAsk, trends } = placeFeedView({
     store: session ? store : null,
     place,
     gameDate: session?.gameDate,
     language: session?.language,
     asked: Boolean(asked[requestKey]) || !wanted[placeFeedPlaceKey(place)],
+    ...(off ? { asked: true } : {}),
     loading: Boolean(loading[requestKey]),
     failed: failure !== undefined,
   });
+
+  const canAsk = mayAsk && !off;
 
   // One request for the place shown. Joined if one is already on its way; kept
   // on the device when it lands, whether or not the tab still shows it.
@@ -474,6 +481,8 @@ const RostraSearch = ({ shown, opened = null, country, feed, renderPost }) => {
             </button>
           </div>
 
+          <AiOffNote style={{ margin: "0 0.75rem 0.5rem" }}><span>You're playing without AI, so nobody posts anything new here.</span></AiOffNote>
+
           {/* A region turns to the whole of its country and back. */}
           {countryOfTarget && (
             <div role="tablist" style={{ borderBottom: `1px solid ${LINE}`, display: "flex", flex: "0 0 auto" }}>
@@ -521,10 +530,10 @@ const RostraSearch = ({ shown, opened = null, country, feed, renderPost }) => {
             {!waiting && failure === undefined && batches.length === 0 && session && (
               <div style={{ padding: "1.1rem 1rem 1.4rem", textAlign: "center" }}>
                 <div style={{ color: INK, fontSize: "0.92rem", fontWeight: 750 }}>Nothing has been posted here yet.</div>
-                <div style={{ color: INK_SOFT, fontSize: "0.82rem", lineHeight: 1.45, marginTop: "0.3rem" }}>
+                {!off && <><div style={{ color: INK_SOFT, fontSize: "0.82rem", lineHeight: 1.45, marginTop: "0.3rem" }}>
                   {`Refresh to see what ordinary people in ${title} are posting.`}
                 </div>
-                <RefreshButton onClick={ask} />
+                <RefreshButton onClick={ask} /></>}
               </div>
             )}
             {batches.map((batch, index) => {

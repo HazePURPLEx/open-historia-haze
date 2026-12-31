@@ -115,6 +115,7 @@ import { createTemperatureMemory, temperatureBody, temperatureRefusalKey } from 
 import { isForcedToolChoiceRefusal, refusesForcedToolChoice, structuredToolChoice, toolCallReminder, withToolCallReminder } from "./anthropicToolChoice.js";
 import { isEnabledThinkingRefusal, thinkingFor, thinksAdaptive } from "./anthropicThinking.js";
 import { nativeHttpAvailable, nativeHttpFetch } from "../../runtime/native/http.js";
+import { aiOff, aiOffError } from "../../runtime/aiSwitch.js";
 import { createRelayOnlyOrigins } from "./relayOrigins.js";
 import { createFirstByteTimer, createStreamUsage, normalizeUsage, sumUsage } from "./usageStats.js";
 import { toGeminiSchema } from "./geminiSchema.js";
@@ -3131,6 +3132,8 @@ function announceFallbackSwitch({ skipped, to }) {
 }
 
 export async function callAI(systemPrompt, history, opts = {}) {
+    // Playing without the AI (runtime/aiSwitch.js): every request comes through here, so none goes out.
+    if (aiOff()) throw aiOffError();
     // Non-English players get replies in their language at the source —
     // native answers beat post-translating them (see runtime/i18n.js).
     //
@@ -4520,6 +4523,7 @@ const autoCheckRecords = async (text, question, campaign, recordChangeId = "", f
 export const checkSkipForRecords = async ({ events = [], from = "", to = "", round, ordered = false } = {}) => {
     const about = (Array.isArray(events) ? events : []).filter((event) => event?.playerRelated === true);
     if (!about.length || !autoRecordCheckOn()) return;
+    if (aiOff()) return;
     const campaign = campaignIdentity();
     const text = about.map((event) => `${event.date ? `${event.date}: ` : ""}${String(event.title || "").trim()}\n${String(event.description || "").trim()}`).join("\n\n");
     let release;
@@ -5781,6 +5785,7 @@ const pendingBatchIds = new Map(); // customId -> { batchId, apiKey }
 // null when batching is unavailable or the submission was refused — the caller
 // then runs the task synchronously.
 export async function submitAIBatch({ customId, systemPrompt, history, taskKey, tool, staticPrefixEnd = null }) {
+    if (aiOff()) return null;
     const entry = batchEntryFor(taskKey);
     if (entry?.provider !== "anthropic") return null;
     // A batched task opens with the difficulty's priority line like any other (callAI).

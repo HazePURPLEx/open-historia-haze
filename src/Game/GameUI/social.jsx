@@ -72,6 +72,8 @@ import { answerRostraMessage } from "./rostraMessage.js";
 import { useAnswering, useWhyNoAnswer } from "./phoneAnswering.js";
 import { EARTH_WAITS, isEarthStopped } from "../../runtime/space/age/earthWaits.js";
 import { RetryButton } from "./RetryButton.jsx";
+import { useAiOff } from "../../runtime/aiSwitch.js";
+import { AiOffNote } from "./aiOffNote.jsx";
 import { AccountChips, ExplorePage, MyProfile, NotificationsPage, PostPage, ProfileView, StoriesStrip, StoryViewer, Tabs } from "./rostraPages.jsx";
 import { Avatar, BackIcon, BellIcon, CloseIcon, HomeIcon, MailIcon, PenIcon, PersonIcon, PhotoIcon, PollIcon, PostCard, QuotedPost, SearchIcon, StoryIcon, flagFor, personButton, pillButton, postDate } from "./rostraParts.jsx";
 
@@ -226,7 +228,8 @@ const MessagesList = ({ rostra, flags, onOpen, canAct }) => {
 };
 
 // One conversation: the messages, and the box. Sent, the person answers straight away (one request), or leaves it on read.
-const ThreadView = ({ person, rostra, flags, author, playerFlag, onBack, onProfile, canAct, isTouch }) => {
+const ThreadView = ({ person, rostra, flags, author, playerFlag, onBack, onProfile, canAct: mayWrite, isTouch }) => {
+  const off = useAiOff(), canAct = mayWrite && !off;
   const thread = threadWith(rostra, person.author);
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
@@ -301,6 +304,7 @@ const ThreadView = ({ person, rostra, flags, author, playerFlag, onBack, onProfi
         {(note || (cutOff && whyNot)) && <div role="status" style={{ color: INK_FAINT, fontSize: "0.8rem", fontStyle: "italic" }}>{note || whyNot}</div>}
         <div ref={endRef} />
       </div>
+      <AiOffNote style={{ margin: "0 0.75rem 0.5rem" }} />
       <div style={{ alignItems: "flex-end", background: SCREEN, borderTop: `1px solid ${LINE}`, bottom: 0, display: "flex", gap: "0.5rem", padding: "0.55rem 0.75rem", position: "sticky" }}>
         <Avatar name={author} flagUrl={playerFlag} mine size={1.9} />
         <textarea
@@ -314,7 +318,7 @@ const ThreadView = ({ person, rostra, flags, author, playerFlag, onBack, onProfi
             }
           }}
           rows={2}
-          placeholder={canAct ? "Write a private message" : "You can write again once the time skip has ended."}
+          placeholder={canAct ? "Write a private message" : off ? "" : "You can write again once the time skip has ended."}
           aria-label="Your message"
           style={{ background: WASH, border: `1px solid ${EDGE}`, borderRadius: "14px", boxSizing: "border-box", color: INK, flex: 1, fontFamily: FONT, fontSize: "0.86rem", lineHeight: 1.4, minWidth: 0, padding: "0.45rem 0.65rem", resize: "none" }}
         />
@@ -583,6 +587,8 @@ const SocialPanel = ({ isOpen, onClose, onSeen, embedded = false, startTab = "",
   }, []);
   // The last skip's posts, where none came (the request failed, or the game was closed on it): asked for again on a press.
   const [postsSaid, setPostsSaid] = useState({ round: 0, said: "" });
+  // Without the AI nobody posts (runtime/aiSwitch.js): the feed says so where it asks how much is to be posted.
+  const off = useAiOff();
   const missing = life && canAct && !writingMore && Boolean(lastSkip?.fromDate) && lastSkip.fromDate !== lastSkip.date && feed.length > 0
     && !feed.some((post) => post.kind !== "player" && Number(post.round) === Number(lastSkip.round));
   const length = Array.from(draft.trim()).length;
@@ -1063,8 +1069,9 @@ const SocialPanel = ({ isOpen, onClose, onSeen, embedded = false, startTab = "",
           {tab === "all" && homeView === "all" && !shared && (posts.length > 0 || stories.length > 0) && (
             <StoriesStrip stories={stories} seen={storiesSeen} flags={flags} onOpen={setViewing} onAdd={startStory} canPost={canPost} />
           )}
-          {missing && <MissingPosts skip={lastSkip} said={postsSaid.round === lastSkip.round ? postsSaid.said : ""} onSaid={(said) => setPostsSaid({ round: lastSkip.round, said })} />}
-          {tab === "all" && homeView === "all" && (
+          {missing && !off && <MissingPosts skip={lastSkip} said={postsSaid.round === lastSkip.round ? postsSaid.said : ""} onSaid={(said) => setPostsSaid({ round: lastSkip.round, said })} />}
+          {tab === "all" && homeView === "all" && off && <AiOffNote style={{ margin: "0.6rem 0.75rem" }}><span>You're playing without AI, so nobody posts anything new here.</span></AiOffNote>}
+          {tab === "all" && homeView === "all" && !off && (
             <div style={{ alignItems: "center", borderBottom: `1px solid ${LINE}`, color: INK_FAINT, display: "flex", flexWrap: "wrap", fontFamily: FONT, fontSize: "0.8rem", gap: "0.5rem", justifyContent: "space-between", padding: "0.4rem 1.1rem" }}>
               <span role="status" aria-live="polite">{writingMore ? <>Writing more posts for the last time skip…</> : null}</span>
               <label style={{ alignItems: "center", display: "flex", gap: "0.35rem" }}>

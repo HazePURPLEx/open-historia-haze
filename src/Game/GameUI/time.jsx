@@ -6,6 +6,7 @@ import { shutSpace } from "../Space/openSpace.js";
 import { createEventFlagLookup, eventMatchesSearch, eventReaderMode } from "./eventsWorkspace.js";
 import { useDoing } from "../../runtime/useDoing.js";
 import { APP_HEIGHT, SAFE_BOTTOM, SAFE_LEFT, SAFE_RIGHT, useTouchPrimary } from "../../runtime/mobileUi.js";
+import { SetUpAiButton } from "./setUpAi.jsx";
 import dayjs from "dayjs";
 import advancedFormat from "dayjs/plugin/advancedFormat";
 import {
@@ -127,6 +128,7 @@ import {
 import { prehistoryHasContent } from "../../runtime/scenarioPrehistory.js";
 import { SHARED_ROUND_LANDED, inSharedGame, requestFromHost, sharedRoundBase, sharedRoundDays, subscribeSharedGameRole } from "../../multiplayer/client/sharedGameBridge.js";
 import { rememberSkipLength, scheduleFrontsPrethink, stopFrontsPrethink } from "../AI/frontPrethink.js";
+import { aiOff, playWithoutAi, useAiOff } from "../../runtime/aiSwitch.js";
 
 dayjs.extend(advancedFormat);
 
@@ -1404,6 +1406,8 @@ const TimelineSkipPanel = ({
     canUndo,
     currentDate,
     error,
+    // After a skip the AI couldn't write: makes the same one without it (runtime/aiSwitch.js), or null.
+    onWithoutAi = null,
     isLoading,
     isOpen,
     held = null,
@@ -1452,6 +1456,7 @@ const TimelineSkipPanel = ({
     // A skip past a day he is to meet someone: asked first, as the skip would play the meeting for him (schedule.js
     // nextMeeting). `run` is the skip he pressed, gone on with if he says so.
     const meeting = sharedRound ? null : nextMeeting(schedule, currentDate, { tonight: true });
+    const off = useAiOff();
     const [asked, setAsked] = useState(null);
     const asking = asked && asked.from === currentDate && meeting ? asked : null;
     const skipTo = (days, run) => {
@@ -1528,6 +1533,13 @@ const TimelineSkipPanel = ({
             }}
             >
             {error}
+            <SetUpAiButton style={{ display: "block", marginTop: "0.6rem" }} />
+            {onWithoutAi && (
+                <div style={{ display: "grid", gap: "0.5rem", marginTop: "0.6rem" }}>
+                <div style={{ color: "rgba(255,255,255,0.78)" }}>You can also go on without AI: time passes and everything of yours goes on, but nobody writes back and no new stories are written. Turn it back on in Settings → AI.</div>
+                <button type="button" className="oh-tap-row" onClick={onWithoutAi} style={{ background: "var(--oh-ui-active, rgba(37,99,235,0.2))", border: "1px solid var(--oh-ui-accent, rgba(96,165,250,0.45))", borderRadius: "8px", color: "white", cursor: "pointer", fontWeight: 700, padding: "0.45rem 0.7rem" }}>Go on without AI</button>
+                </div>
+            )}
             </div>
         )}
 
@@ -1712,7 +1724,7 @@ const TimelineSkipPanel = ({
             <div ref={bringIntoView} role="alertdialog" className="oh-tl-plan" aria-label="You have a plan first" style={{ background: "rgba(180,83,9,0.18)", border: "1px solid rgba(245,158,11,0.5)", borderRadius: "12px", color: "#fcd9a8", display: "grid", fontSize: "0.74rem", gap: "0.4rem", lineHeight: 1.4, marginBottom: "0.4rem", padding: "0.6rem 0.7rem", textAlign: "center", width: "12.5rem" }}>
             <div style={{ fontWeight: 700 }}>You have a plan first</div>
             <div data-no-translate>{meeting.what}{meeting.what.toLowerCase().includes(meeting.with.toLowerCase()) ? "" : ` (${meeting.with})`}<br />{formatGameDateReadable(meeting.date) || meeting.date}{meeting.time ? `, ${timeLabel(meeting.time)}` : ""}</div>
-            <div>Skipping past it lets the AI play it for you.</div>
+            <div>{off ? "Skip past it and it goes in your diary as done." : "Skipping past it lets the AI play it for you."}</div>
             <HeIsAway date={currentDate} on={meeting.date} who={meeting.with} button={{ className: "oh-tap-row", style: { background: "transparent", border: "1px solid rgba(255,255,255,0.2)", borderRadius: "8px", color: "white", cursor: "pointer", padding: "0.35rem", width: "100%" } }} />
             <button type="button" className="oh-tap-row" onClick={() => { setAsked(null); if (meeting.days > 0) onJump(meeting.days); }} style={{ background: "var(--oh-ui-active, rgba(37,99,235,0.2))", border: "1px solid var(--oh-ui-accent, rgba(96,165,250,0.45))", borderRadius: "8px", color: "white", cursor: "pointer", fontWeight: 700, padding: "0.35rem" }}>{meeting.days > 0 ? "Stop on that day" : "Stay and play it"}</button>
             <button type="button" className="oh-tap-row" onClick={() => { setAsked(null); asking.run(); }} style={{ background: "transparent", border: "1px solid rgba(255,255,255,0.2)", borderRadius: "8px", color: "white", cursor: "pointer", padding: "0.35rem" }}>Skip past it</button>
@@ -2514,6 +2526,8 @@ const DateWidget = ({
         return next;
     });
     const [error, setError] = useState("");
+    // The skip that error stopped, made without the AI ({ said: the error, run }), offered under it for as long as it is the one shown.
+    const [goOn, setGoOn] = useState(null);
     const [fallbackWarning, setFallbackWarning] = useState("");
     // A turn generated but NOT written, waiting on the player: { kind, message,
     // retries } (HeldTurnNotice). Nothing has been saved, so there is no
@@ -2762,6 +2776,7 @@ const DateWidget = ({
     // events, telling the model what failed the first time.
     // `mode` "home": the Earth, stopped while he was in space, catches up with him (AI/spaceSkip.js startTheEarth); `fly`: once he is back on it.
     const runJump = async (days, mode = "jump", { told = days, retryDirective = "", fly = false } = {}) => {
+        const again = () => { playWithoutAi(true); void runJump(days, mode, { told, fly }); };
         // A held turn's retry holds the controller too: a skip started under it
         // would run a second turn from the same pre-jump world, and the later
         // write would replace the earlier. The panel greys the buttons out
@@ -2787,12 +2802,15 @@ const DateWidget = ({
         // Unusable: say when the first comes back, or what to fix, rather than
         // spend the turn finding out and falling back to canned events. An
         // empty list is left to the start-of-game prompt, as a missing key is.
-        const fallbackEntries = getResolvedFallbackList();
+        const without = aiOff();
+        const fallbackEntries = without ? [] : getResolvedFallbackList();
         const availability = fallbackAvailability({ entries: fallbackEntries, store: fallbackStateStore });
         if (fallbackEntries.length && !availability.canAnswer) {
             const reason = describeUnavailable({ entries: fallbackEntries, store: fallbackStateStore });
             setPanel("skip");
-            setError(availability.nextEntry ? `${reason} Add a backup in Settings → AI to keep playing now.` : reason);
+            const said = availability.nextEntry ? `${reason} Add a backup in Settings → AI to keep playing now.` : reason;
+            setError(said);
+            setGoOn({ said, run: again });
             logDebugEvent("turn", "Timeline jump not started: nothing in the Fallback list can answer.", {
                 firstBack: availability.nextEntry?.label ?? "(none — every model is Unusable)",
                 ...(availability.nextResetAt ? { at: new Date(availability.nextResetAt).toISOString() } : {}),
@@ -2957,7 +2975,9 @@ const DateWidget = ({
                 logDebugEvent("turn", `Turn HELD after ${Math.round((Date.now() - startedAt) / 1000)}s (${jumpError.heldKind}); nothing was written.`, jumpError.message);
             } else {
                 console.error("Failed to simulate jump:", jumpError);
-                setError(playerFacingJumpError(jumpError));
+                const said = playerFacingJumpError(jumpError);
+                setError(said);
+                if (!without) setGoOn({ said, run: again });
             }
         } finally {
             jumpAbortRef.current = null;
@@ -4060,6 +4080,7 @@ const DateWidget = ({
         canUndo={undoCount > 0}
         currentDate={currentDate}
         error={error}
+        onWithoutAi={error && !isLoading && goOn?.said === error ? goOn.run : null}
         isLoading={isLoading}
         isOpen={openPanel === "skip"}
         held={held}

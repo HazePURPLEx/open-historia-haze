@@ -40,6 +40,7 @@ import { filedFateLabel } from "../../runtime/filedEvents.js";
 import { keepsPerson } from "../../runtime/person.js";
 import { useIsMobile } from "../../runtime/useIsMobile.js";
 import { ProjectsBoard, ProjectsTabIcon } from "./projects.jsx";
+import { AiOffNote } from "./aiOffNote.jsx";
 import { isKnownToPlayer, isProjectOpen } from "../../runtime/projects.js";
 import {
     PANEL_HEIGHT_VAR,
@@ -1718,6 +1719,7 @@ const ActionsPanel = ({ isOpen, onClose, onOpenAdvisor, mapRef, requestedTab = n
             </div>
         )}
 
+        <AiOffNote style={{ flexShrink: 0, margin: "0 1.25rem 0.6rem" }}><span>You're playing without AI. What you write here waits on the list, and is played once the AI is on again.</span></AiOffNote>
         <div
         style={{
             alignItems: "center",

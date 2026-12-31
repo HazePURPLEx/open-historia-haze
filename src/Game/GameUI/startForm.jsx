@@ -5,6 +5,7 @@
 // stats preset (startFormBuilder.jsx); the scenario's own form is never touched.
 import { useState } from "react";
 import { DateInput } from "./dateInput.jsx";
+import { useAiOff } from "../../runtime/aiSwitch.js";
 import { formIssues, startFormLines, startFormMessage, startFormProblems, startFormValues } from "../../runtime/startForm.js";
 import StartFormBuilder, { finishedForm } from "./startFormBuilder.jsx";
 
@@ -19,7 +20,7 @@ export default function StartFormPanel({ form, raw = null, stats = [], disabled 
   const [folded, setFolded] = useState(false);
   const [sending, setSending] = useState(false);
   const [draft, setDraft] = useState(null);
-  const [saving, setSaving] = useState(false);
+  const [saving, setSaving] = useState(false), off = useAiOff();
   if (!form) return null;
   if (draft) {
     const issues = formIssues(finishedForm(draft));
@@ -118,7 +119,7 @@ export default function StartFormPanel({ form, raw = null, stats = [], disabled 
       </div>
       <div style={{ alignItems: "center", display: "flex", gap: "0.6rem", marginTop: "0.75rem" }}>
         <button type="button" style={{ ...button, opacity: disabled || sending ? 0.5 : 1 }} disabled={disabled || sending} onClick={send}>
-          {sending ? "Sending..." : "Send to the Advisor"}
+          {sending ? "Sending..." : off ? "Start your life" : "Send to the Advisor"}
         </button>
         {tried && Object.keys(problems).length > 0 && <span style={small}>Some answers are missing or not allowed.</span>}
       </div>
