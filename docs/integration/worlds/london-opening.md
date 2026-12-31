@@ -1,5 +1,7 @@
 # London: the opening scene
 
+**Banked on 31 December 2026, not being built.** Start with `docs/design/opening-scene/` in `try/editor` (pull request 413): the story, the newest words, the target pictures and the ways on. The words in `openingWords.js` here are older. This page is only about the first, refused version.
+
 State: the test page was walked on a real PC on 31 December 2026 and refused: very long loads, a page that stands still, rain far too loud, broken hands, people with their arms held out, a street that looks poorer than the pictures. **The drawing in `src/Game/Space/london/` is given up.** Flat, stairs, front door and the first stretch of street are built anew as one place on the shared builder (`made/street/street.js`) by the thread of the dusk street. What stays from here: the story, its words and checkpoints (`opening.js`, `openingWords.js`), the midnight (`selves.js`) and the bridge, which follow the same way later. Nothing of this is in the game.
 
 ## Why it stood still (measured 31 December, no graphics card)
