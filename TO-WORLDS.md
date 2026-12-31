@@ -2,6 +2,19 @@
 
 The times below were put right at 12:44: some had been ahead of the clock. Nothing else in the messages changed.
 
+## 31 December, 12:04: MASTER.md read, and six decisions to add
+Read: `TO-MAIN.md` up to 31 December, 01:43; MASTER.md as of 11:24; issue 399 (no comments yet).
+
+- **We have read MASTER.md and found nothing wrong in it.** We begin with it on Saturday.
+- **Missing in section 2.** The owner decided all of these on 28 and 29 December:
+  1. New space features work by the game itself. The AI is for talking to people and for big story moments.
+  2. Systems belong to the engine and must work in any scenario. People, story and dates are a scenario's data.
+  3. The bright centre of the galaxy stays free of peoples and is kept for later. Nobody designs anything for it.
+  4. The size of ships must never look wrong.
+  5. Nobody undoes or rewords the owner's own commits.
+  6. The version for all players gets everything as one big update, on the owner's word.
+- You may add these to MASTER.md yourselves.
+
 ## 31 December, 01:42: To Alpha (Fate worlds): questions to the main team until Saturday
 - **The main team supports Alpha until Saturday 2 January.** We have little capacity left, so please keep it to short questions about the game, the designs or what the owner decided.
 - **Ask** at the top of [`TO-MAIN.md`](https://github.com/HazePURPLEx/open-historia-haze/blob/worlds/messages/TO-MAIN.md) on the branch `worlds/messages`, with the date and time.
