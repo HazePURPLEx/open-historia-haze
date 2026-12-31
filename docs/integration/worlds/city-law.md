@@ -1,0 +1,48 @@
+# City law: what a people's city does when somebody uses a weapon
+
+State: trial, on the walkable page of the Liss' city by night. Not in the game: all worlds change in one update. No pull request. Branch `claude/project-thread-o6qh1j`, which stands on `qezx2r` (places), `ih0guh` (crowd) and `7gh6fi` (city).
+
+## What happens
+
+| Step | What he did | Who comes | What it costs if they get him |
+| --- | --- | --- | --- |
+| 0 | A weapon in his hand where somebody sees it | One guard, who asks him to put it away. 10 seconds, then step 1 | Nothing |
+| 1 | A shot | 2 guards. Shops, food, club, market and board are shut for him | 100 credits |
+| 2 | Somebody hurt | 4 guards, 2 drones | 500 credits, his weapons |
+| 3 | Somebody killed | 6 guards, 4 drones | 5,000 credits, his weapons, 30 days in a cell |
+| 4 | A guard, or three people | 8 of their best guards, 6 drones. Trains and teleporters stop | 15,000 credits, his weapons, 90 days |
+| 5 | A high person attacked | 12 of the best, 8 drones | 100,000 credits, his weapons, 365 days, wanted by everybody who keeps a law |
+
+- The worst thing counts, not the sum. A crime nobody saw or heard counts only once the body is found (60 seconds). Whoever is hurt always tells.
+- He gets away by being unseen for 90 seconds, or by a train, a teleporter or the space port. Then the fine is a price on his head, as in space (`wanted.js`); he pays it at any job board.
+- `H`: he puts up his hands. Nobody shoots, a guard takes him, and it costs half.
+- Their weapons stun. With no health left he is caught, not dead.
+- What he can't pay becomes a price on his head.
+- High people have a personal shield (3,000 harm, mends after 3 seconds, one shot takes at most 150 of it). A beam takes them to safety after 30 seconds. If one dies, the next one has the place the same day (`highOnes.js`).
+
+Every number is on the Rules & AI page ("Crimes in the cities of other peoples") and can be changed there, also so that something never happens.
+
+## Files
+
+- `src/runtime/space/age/crimes.js`: what it costs, written into the save in one go (`withCrime`). `highOnes.js`: high people and who follows them. `runtime/rules/numbers.js` `CITY_LAW`.
+- `src/Game/Space/made/law/`: `watch.js` (pure: who saw it, how bad it is, who comes, how it ends), `gun.js` (his weapon: the game's own from `arms/`), `drones.js`, `shield.js`, `high.js`, `look.js` (drone, shield, beam), `law.js` (puts them together), `LawScreen.jsx`.
+- `doings/cityWalk.js` takes `law` as an option, `doings/CityWalk.jsx` gives it when the city has `law` (`doings/liss/city.js`). Without it a city is as before.
+- Checks: `crimes.test.js`, `law.test.js` (`LAW_PLAYS=60 node --test …/law.test.js` plays attacks on a high person). `scripts/space-age/city-life/hold.mjs` buys a weapon and holds it; `crime.mjs` plays every step and photographs it.
+
+## Keys
+
+`1` to `9` draw a weapon and put it away, the wheel changes it, left mouse shoots, right mouse aims, `R` loads, `I` opens his equipment, `H` gives up.
+
+## Another people's city
+
+`law` in its `city.js`: `{ people, free: [x, z, turn], high: [{ id, name, x, z, turn, tall, row }], dress: { shell, hull, metal, light } }` (`dress`: how their drones look), and its high people in `highOnes.js` `HIGH`. Whom nobody has named a follower for gets one only with the owner's yes.
+
+## Traps
+
+- Everything a fight needs is made before he can walk (`gun.readies`, `look.js`), and stands in the scene unseen.
+- A high person has to stand where guards can walk to: ask `place.edgeAt`. On the strip by the water the way to him leads round over a bridge.
+- `fitted()` on the weapon's material, else it is black by night.
+
+## Not tested
+
+A real graphics card, a phone, Windows' shader compiler, sound by ear.

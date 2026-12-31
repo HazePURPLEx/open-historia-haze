@@ -9,6 +9,7 @@ import { ARMOURY, withGoods } from "../../shop.js";
 import { withTaken } from "../../taking.js";
 import { marketAt, wantedAt } from "./buying.js";
 import { payCredits } from "./credits.js";
+import { dearFor } from "./crimes.js";
 import { jobSaid, jobsAt } from "./jobs.js";
 
 const LISS_ARMS = Object.freeze({
@@ -37,6 +38,8 @@ export const MENUS = Object.freeze({
 });
 export const menuOf = (who, ids = null) => (MENUS[who] || []).filter((one) => !ids || ids.includes(one.id));
 
+/** What something of theirs costs him on that day: more while they remember what he did there (crimes.js). */
+export const priceHere = (world, who, row, date) => dearFor(world, who, row.price, date);
 const has = (world, name, holder) => normalizeCharacter(world?.character).possessions.find((one) => one.name === name && one.category === "Weapons" && (one.heldBy || "") === holder && !one.secret);
 /** Whether he owns one of these already: how many. */
 export const ownsArm = (world, player, row) => has(world, row.name, purseOf(world, player).name)?.quantity || 0;
@@ -44,13 +47,13 @@ export const ownsArm = (world, player, row) => has(world, row.name, purseOf(worl
 export const withCityArm = (world, player, { who, id }, { date }) => {
   const row = armsSoldBy(who).find((one) => one.id === id); if (!row) return { world, problem: "It isn't sold here." };
   const { name: holder } = purseOf(world, player); if (!has(world, row.name, holder) && normalizeCharacter(world?.character).possessions.length >= mostOf("m-possessions")) return { world, problem: "You own as much as the game can keep. Let something go first." };
-  const paid = payCredits(world, player, row.price, row.name, date); if (paid.problem) return { world, problem: paid.problem };
+  const paid = payCredits(world, player, priceHere(world, who, row, date), row.name, date); if (paid.problem) return { world, problem: paid.problem };
   return { world: withGoods(paid.world, { name: row.name, category: "Weapons", price: row.price, slot: "right-hand", arm: row.kind, armLook: row.look }, 1, { holder, date }) };
 };
 /** Something eaten or drunk at a table of theirs. { world } or { world, problem }. */
 export const withMeal = (world, player, { who, id }, { date }) => {
   const row = menuOf(who).find((one) => one.id === id); if (!row) return { world, problem: "They don't make that." };
-  const paid = payCredits(world, player, row.price, row.name, date); if (paid.problem) return { world, problem: paid.problem };
+  const paid = payCredits(world, player, priceHere(world, who, row, date), row.name, date); if (paid.problem) return { world, problem: paid.problem };
   return { world: row.drink ? withTaken(paid.world, "", "drink", 1, date) : paid.world };
 };
 /** What is said at the next table: true on that day, and of use to somebody who trades or looks for work. `station`: whose market and board it is about. Always the same on the same day, in the same order. */

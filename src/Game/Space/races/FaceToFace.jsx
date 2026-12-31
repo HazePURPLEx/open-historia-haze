@@ -3,14 +3,14 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useDoing } from "../../../runtime/useDoing.js";
 import { reduceMotionEnabled } from "../../../runtime/mapSettings.js";
-import { speakerOf } from "../../../runtime/space/age/races.js";
+import { speakerAfter } from "../../../runtime/space/age/races.js";
 import { MAKER_BASE } from "../../GameUI/makerReady.js";
 import { PeoplePicture } from "../others/PeoplePicture.jsx";
 import "./races.css";
 
-/** `id`: the people, as others.js has them. */
-export function FaceToFace({ id }) {
-  const canvas = useRef(null), [there, setThere] = useState(false), who = speakerOf(id);
+/** `id`: the people, as others.js has them. `now`: who has the first place among them on that day (highOnes.js highNow), where somebody can follow. */
+export function FaceToFace({ id, now = null }) {
+  const canvas = useRef(null), [there, setThere] = useState(false), who = speakerAfter(id, now);
   useDoing(who ? there ? "somebody of another people on a card" : "making somebody of another people for a card" : "");
   useEffect(() => {
     if (!who || !canvas.current) return undefined; let gone = false, it = null; const box = canvas.current;
