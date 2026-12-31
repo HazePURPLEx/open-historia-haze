@@ -30,11 +30,12 @@ Build each of these once, with a description for each people. They exist for the
 
 ## The order of building
 1. **The city of the Liss is finished first.** That is the owner's decision. None of the three begins without the owner's word.
-2. **One street of the Hurn** as the proof that the shared parts work for another people. It has the clearest target picture and uses nearly everything: shop, food, tram, crowd.
-3. **The Ordin.** The easiest crowd, and much of the look is there already. Before it starts: the open questions on its page.
-4. **The Ouranth last.** The fewest people and things to do, but the most open questions: who is awake, the gate, the market.
+2. **One short piece of street of each capital:** the Hurn, the Ordin, the Ouranth. The owner judges how it looks, and its speed is measured on the owner's PC.
+3. **Then the whole city,** one people after the other, as each street gets its yes. We suggest the Hurn first (the clearest picture), then the Ordin (the easiest crowd), and the Ouranth last (the most open questions).
 
 If several Claudes build at the same time, each takes one people and only its own files.
+
+How to get the look within the speed: [graphics-advice.md](../../../integration/worlds/graphics-advice.md), ChatGPT's advice on graphics and engine with our first review. Its costs are guesses, not measured.
 
 ## Before any of them counts as finished
 Settled rules, from [WORLDS.md](https://github.com/HazePURPLEx/open-historia-haze/blob/agents/board/WORLDS.md):
