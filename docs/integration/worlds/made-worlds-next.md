@@ -16,6 +16,7 @@ Targets on the owner's PC at maximum: 110 to 120 pictures a second in a shoot-ou
 2. From its numbers the biggest savings first: walls, edges and windows drawn together; small things left out of reflection and shadows. The crowd (`made/crowd/`, `scripts/space-age/crowd/`) is made faster on a branch of its own, `astra/crowd-speed`: those two folders are not changed here until its result has been checked.
 3. The leaves' hard cut-off in `look.js`, compared in motion.
 4. Only then coloured light worked out beforehand (`gleam.js`).
+A second reader's findings (branch `astra/engine-review`, `docs/integration/worlds/findings/engine-review.md`, read from the code at ad036233, not measured): check each before acting. After the tool: first 1 (the mirror uses up the shadow's refresh) and 5 (a batch that grew keeps its first limit), for both would make the counts wrong; then 2 (mirror drawn with no water in view), 3 (shadow gets things outside its range), 4 (turning the head copies unchanged lists); 7 with the leaves; 6, 8, 9 for single long pictures; 10 only if the card is the limit. Say at the end which were right and which wrong.
 Later: a second city of the Liss from the same kit by a seed, then the other peoples.
 
 ## How to look
