@@ -17,7 +17,7 @@ export default {
   houses: marks.flatMap(({ shape, at: [x, z], turn, wide }) => (/^house/.test(shape) ? [[x - Math.sin(turn) * 11, z + Math.cos(turn) * 11, 10, 11, turn]] : /^home/.test(shape) && Math.hypot(x, z) < 150 ? [[x, z, wide]] : [])), pools: marks.filter(({ shape }) => shape === "pool").map(({ at: [x, z], wide }) => [x, z, wide]),
 };
 /** Its people, in the clothes of the capital's shopping street, for cityWalk.js `crowd`. `file`: their pack; `residents(made)`: the game's own whole models for whoever is close, or null. */
-export const ismereCrowd = ({ file, residents = null, whole = 4, kept = 6, most = 700 }) => async ({ made, clear, hour, tell }) => {
+export const ismereCrowd = ({ file, residents = null, whole = 4, kept = 6, most = 450 }) => async ({ made, clear, hour, tell }) => {
   const [{ createCrowd }, { placeOfCityBy }, { default: people }] = await Promise.all([import("../../crowd/crowd.js"), import("../../crowd/ofCity.js"), import("../../street/folk.js")]), place = placeOfCityBy({ city: say.city, besides: made.land.besides, clear, near: say.city.near }, 24), [pack, folk] = await Promise.all([file(people.pack), residents ? residents(made, people.dressed) : null]);
   return createCrowd({ made, place, people, file: pack, most, hour, whole: folk ? whole : 0, kept, folk, tell });
 };
