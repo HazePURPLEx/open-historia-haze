@@ -117,7 +117,7 @@ Say what is out, what you looked at and what you didn't. Then the top of [BOARD.
 ## 11. Where things stand
 *31 December, 15:45, London.*
 
-**Sent last:** Windows 0.0.64, `5e6d55b08` on `test-client` (pull request 404, the content of `try/editor` `2a7650aca`), at 15:42, run 52992751943. Being built. **Every notice in it has shipped:** add no lines to them, write new ones.
+**Sent last:** Windows 0.0.64, `5e6d55b08` on `test-client` (pull request 404, the content of `try/editor` `2a7650aca`), at 15:42, run 52992751943. **Built and published at 16:00; an installed 0.0.63 updates itself to it (52.7 MB, checked).** Nothing waits to be built. **Every notice in it has shipped:** add no lines to them, write new ones.
 
 **What went into each version:**
 - **0.0.64** (`5e6d55b08`, `2a7650aca`): 401 (gold signs for capitals and colonies) and 403 (the Liss' ships fire beams), the owner's yes of 31 December, 14:53; documents 385, 393 to 398, 400. Full tests: 17,691 and 2,192 pass, only the 26 known failures and one mended after (`projection.test.js` takes a variable called `world` for the saved world). Played: signs at every distance and in a war over a home star, a battle beside the Hurn against the Liss, a week, load. Not tested: a real Windows PC, the sounds by ear, that battle to its end.
