@@ -70,6 +70,9 @@ void main(){
     vec3 cw=li*.80*st(-.10,.75,mu+(cd-.62)*.8)*mix(.72,1.,st(th,th+.3,cd))+sky*.06*dl;cw*=grows[0].g>0.&&wat<.01?pow(tinge,vec3(3.))*.3:tinge;o=mix(o,cw,k1);o=mix(o,cw,k2*(1.-k1));
     ${odd.light}
     // Ground that is hot enough to shine by itself, brightest where it is thinnest.
+    // (A made world's map is a coarse one: here its lakes get ragged shores, dark rafts of crust that float on them, thin rivers round about, and they throw their light on the land beside them.)
+    if(grain>0.){float halo=(1.-textureLod(base,vec2(uv.x,v)+(vec2(n2,fbm(wp*9.,3))-.5)*vec2(.05,.09),4.7).a)*1.275;if(halo+glow>.004&&own.b<own.r+.02){int few=R>700.?5:R>260.?4:3;float rough=fbm(wp*26.+5.,few)-.5,web=1.-abs(fbm(wp*13.+n2*.30,few)*2.-1.),lake=st(.24,.52,glow+rough*.95*st(0.,.22,glow)),raft=st(.46,.62,fbm(wp*38.+9.,few))*.72,run=st(.925,.985,web)*st(.008,.10,halo)*st(.34,.54,n2+(n1-.5)*.4)*.78;
+      float t=max(lake*(1.-raft*st(1.1,.5,glow+rough*.5)),run);o+=(col*1.8+.006)*vec3(1.,.22,.04)*(halo*11.+st(0.,.5,glow)*1.4);o+=vec3(1.,.13,.012)*t*1.1+vec3(1.,.42,.07)*t*t*1.1+vec3(.6,.5,.22)*t*t*t*t*n1*1.3;glow=0.;}}
     if(glow>.004)o+=(own.b>own.r?vec3(.012,.10,.17)*(.3+1.1*n1):mix(vec3(1.,.12,.01),vec3(1.,.62,.2),glow*(.55+.9*n1)))*pow(glow,1.4)*(.55+1.1*n1)*2.4*(1.-k1*.7);
     // A world that hides under its own cloud until it has cooled.
     if(veil>0.){float w=textureLod(clouds,torn>0.?vec2(uv.x+drift*8.,uv.y):vec2(uv.x+drift*2.,uv.y*.8+.1),0.).g;

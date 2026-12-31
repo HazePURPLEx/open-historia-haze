@@ -53,7 +53,7 @@ export const createMade = ({ canvas, say: given_, hour = "day", worker = beside,
   if (say.lights) { const area = say.lights.over, laid_ = layLights(say.lights.all, area); all.mfPool.value = laid_; held.push(laid_); all.mfPoolAt.value.set(area[0], area[1], 1 / (area[2] - area[0]), 1 / (area[3] - area[1])); }
 
   // The sky.
-  const heavens = say.sky.heavens ? heavensOn(say.sky, asker.ask) : null; if (heavens) { heavens.place(sun); held.push(heavens); } const dome = domeOf(), skyM = skyLook(all, heavens ? heavens.code : say.sky.hangs, heavens?.uniforms), sky = new Mesh(dome, skyM); sky.frustumCulled = false; sky.renderOrder = 5; scene.add(sky); held.push(dome, skyM); const cloudM = cloudLook(all), clouds = say.sky.clouds ? createClouds(say.sky.clouds, cloudM, say.seed) : null; held.push(cloudM); if (clouds) { scene.add(clouds.group); held.push(clouds); }
+  const heavens = say.sky.heavens ? heavensOn(say.sky, asker.ask) : null; if (heavens) { const at = say.sky.heavens.sun; heavens.place(at ? sharedOf({ ...say, sky: { ...say.sky, light: { ...say.sky.light, from: at } } }, grain).toSun.value : sun); held.push(heavens); } const dome = domeOf(), skyM = skyLook(all, heavens ? heavens.code : say.sky.hangs, heavens?.uniforms), sky = new Mesh(dome, skyM); sky.frustumCulled = false; sky.renderOrder = 5; scene.add(sky); held.push(dome, skyM); const cloudM = cloudLook(all), clouds = say.sky.clouds ? createClouds(say.sky.clouds, cloudM, say.seed) : null; held.push(cloudM); if (clouds) { scene.add(clouds.group); held.push(clouds); }
 
   if (say.weather || say.plumes) { const own = createWeather(say, all, AIR); for (const mesh of own.meshes) scene.add(mesh); held.push(own); }
 

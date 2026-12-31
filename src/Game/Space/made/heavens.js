@@ -2,6 +2,7 @@
 // A description says what hangs there (`sky.heavens`); walk/heavensOn.js draws it, as over every other world and from a ship: stars of many brightnesses, the band of the galaxy, clouds of gas,
 // worlds in the skins of the map with day and night on them, and rings one sees through, with the world's shadow across them.
 //   heavens: { bodies: [{ skin, from: [high, way] in degrees, wide: half its width in degrees, lean, way, spin, tint, rings: [colour, from, to in its own widths, how thick] }],
+//              sun: [high, way], where the star stands for what hangs there, if that isn't where the ground has its light from (by night),
 //              band: { lean, way, middle, much, heart }, gas: { from, wide, much, colours: two } }
 import { DataTexture, LinearFilter, LinearMipmapLinearFilter, Matrix3, RepeatWrapping, RGBAFormat, SRGBColorSpace, Vector4 } from "three";
 import { skinOf } from "../globes.js";
@@ -35,6 +36,6 @@ export const heavensOn = (sky, ask) => {
   const grain = createGrain(), space = sky.airless ? 1 : sky.space ?? 0;
   return {
     ready, uniforms: { ...painted.own, grain: { value: grain }, ball: { value: 1 }, skSpace: { value: space }, skThrough: { value: space || sky.through || 0.35 }, skVeil: { value: 0.22 + 0.78 * space }, skTurn: { value: new Matrix3() }, skLit: { value: new Vector4(sky.heavens.bright ?? 1, 0, 0, 0) } },
-    code: `uniform float ball;uniform vec4 skLit;${softer(painted.code(0, false))}\nvec3 hangs(vec3 c,vec3 w){return beyond(c,w)*skLit.x;}`, place: (sun) => painted.place(sun), dispose() { gone = true; for (const t of held) t.dispose(); grain.dispose(); painted.dispose(); },
+    code: `uniform float ball;uniform vec4 skLit;${softer(painted.code(0, false)).replace("vec3 toSun=skTurn*toSun;", "vec3 toSun=skTurn*skSuns[0].xyz;")}\nvec3 hangs(vec3 c,vec3 w){return beyond(c,w)*skLit.x;}`, place: (sun) => painted.place(sun), dispose() { gone = true; for (const t of held) t.dispose(); grain.dispose(); painted.dispose(); },
   };
 };
