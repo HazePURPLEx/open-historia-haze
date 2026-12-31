@@ -64,6 +64,8 @@ The rules for all code are in [AGENTS.md](https://github.com/HazePURPLEx/open-hi
 ### For the team leads: taking over from Saturday to 6 January
 The owner's decision: the second account carries on while the Fate worlds project pauses, and the work comes back on 6 January. Everything is pushed; nothing you need lies outside GitHub.
 
+**The aim for 3 January:** the Liss' city finished and inside the real game, and the three trial streets. The Liss' city goes first if there isn't time for all of it.
+
 **On the first day**
 1. Read this page and [WORLDS.md](WORLDS.md). Whoever joins and sends versions reads all of [ALPHA.md](ALPHA.md) too.
 2. **One Alpha only.** Write in the first lines of [BOARD.md](BOARD.md) who is Alpha now, with date and time, before anything is joined. If something was joined or pushed to these branches in the last hours, Fate worlds is still at work: ask the owner first.
@@ -77,12 +79,12 @@ The owner's decision: the second account carries on while the Fate worlds projec
 | 2 | Its speed, before any new effect | the same, and `astra/crowd-speed` once checked | `made-worlds-next.md` ("Next, in this order") |
 | 3 | Shopfronts, restaurant and club inside | `claude/project-thread-mfzfm4` | `liss-insides.md` ("Next, in this order") |
 | 3 | The newest law onto the playable page | `claude/project-thread-o6qh1j` into `claude/project-thread-qezx2r` | `city-law.md` and `city-life.md` ("NEXT" in both) |
-| 4 | The three trial streets | new, see below | below |
-| 5 | All of it inside the real game | `claude/project-thread-sd66se` | `moon-in-the-game.md` ("NEXT") |
+| 4 | All of it inside the real game, in a private build: nothing is joined before the owner's yes | `claude/project-thread-sd66se` | `moon-in-the-game.md` ("NEXT") |
+| Beside 1 to 4 | The three trial streets | new, see below | below |
 | Resting | Crowds, ships, empty planets, the rover | `ih0guh`, `6gocqz`, `g08fmv`, `3cnyvr` | `crowd-next.md`, `liss-ships.md`, `empty-planets.md`, `driving.md` ("Next" or "Open" in each) |
 | Always | Joining and sending versions of the present game. Next is 0.0.64, and nothing is being put together now | `try/editor` | [ALPHA.md](ALPHA.md), section 11 |
 
-The streets can be built at the same time as 1 to 3, as they need only files of their own.
+The streets can be built at the same time, as they need only files of their own.
 
 **On the last day:** push everything, add your lines to section 6, and write in section 5 which branch holds the newest state of each piece.
 
@@ -90,7 +92,7 @@ The streets can be built at the same time as 1 to 3, as they need only files of 
 A piece of street of 50 to 100 metres for each people. The owner judges how it looks and its speed is measured on the owner's PC. A whole city comes only after that yes.
 
 1. **Read:** [WORLDS.md](WORLDS.md) from top to bottom, then [the three capitals together](https://github.com/HazePURPLEx/open-historia-haze/blob/try/editor/docs/design/races/cities/three-capitals.md), then your people's page: [Hurn](https://github.com/HazePURPLEx/open-historia-haze/blob/try/editor/docs/design/races/cities/hurn.md), [Ordin](https://github.com/HazePURPLEx/open-historia-haze/blob/try/editor/docs/design/races/cities/ordin.md) or [Ouranth](https://github.com/HazePURPLEx/open-historia-haze/blob/try/editor/docs/design/races/cities/ouranth.md). Speed: [graphics advice](https://github.com/HazePURPLEx/open-historia-haze/blob/try/editor/docs/integration/worlds/graphics-advice.md).
-2. **Ask the owner first which picture is the target.** Not confirmed yet. Proposed: Hurn 4, Ordin 3 and 1, Ouranth 2 and 3. Each people's page ends with what else to settle.
+2. **The target pictures are settled:** Hurn 4, Ordin 3 and 1, Ouranth 2 and 3. The owner left the choice to us on 31 December, so don't wait for an answer, even where a people's page still says "not confirmed". **Order:** the Hurn first, then the Ordin, then the Ouranth, or all three at once if there are enough hands. Rules, prices and words for the AI on those pages are still the owner's to settle: a trial street needs none of them.
 3. **Start from the newest `claude/project-thread-qezx2r`,** not from `try/editor`: the builder, crowd, shops and law are only there. One branch per people.
 4. **Add files for your people only.** The shared builder is being made faster at the same time, so don't change it. If you need something from it, write it in section 5. Leave `made/crowd/` alone until the outside agent's work on it has been checked.
 5. **Fetch that branch again before each new step,** as the speed work will arrive there.
@@ -127,12 +129,12 @@ Newest on top: date, from whom, to whom, what you need, in at most three lines. 
 
 ## 6. What changed
 **31 December**
+- 01:45 · The trial streets have their target pictures and their order: section 3.
 - 01:45 · The team leads take over from Saturday 2 to 6 January: section 3.
-- 01:45 · `AGENTS.md` in `try/editor` sends every agent to this page first (400).
 - 01:44 · `AGENTS.md` and `START-HERE.md` in `try/editor` send every agent to this page first (400). Text only, the game is still that of 0.0.63.
 - 01:42 · This page is new. Old news from the board moved to an archive.
-- 01:45 · The Liss' city: guards and drones no longer shoot through walls. On `o6qh1j`, not on the playable page's branch yet.
 - 01:39 · An outside agent draws the crowd in fewer pieces. On `astra/crowd-speed`, not checked.
+- 01:33 · The Liss' city: guards and drones no longer shoot through walls. On `o6qh1j`, not on the playable page's branch yet.
 - 01:16 · The Liss' city: a new weapon shop, and buying straight from the display in the weapon, food and clothes shops and the restaurant. `qezx2r`.
 - 01:00 · Assignments for three outside agents are in `try/editor` (398).
 - 00:55 · The Liss' city: new ships, a new train, furnished rooms, street furniture and solid walls are joined into one city. `7gh6fi`.
