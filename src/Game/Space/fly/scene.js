@@ -21,6 +21,7 @@ import { METRES } from "../../../runtime/space/shipSizes.js";
 import { createGazing } from "./gaze.js";
 import { createVeined } from "./mine/look.js";
 import { createGiant, createWorld } from "./planet.js";
+import { LOOKS, lookNow } from "../lighter.js";
 import { createShip } from "./ships.js";
 import { trailOf } from "./shots.js";
 import { createSparks } from "./sparks.js";
@@ -56,7 +57,7 @@ export const createFly = (canvas, { place: first_, calm = false, craft: first = 
   const renderer = on || new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" }); renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.setClearColor(0, 1); renderer.autoClear = false;
   const far = new THREE.Scene(), scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(LENS, 1, 0.12, 24000), SUN = V(1, 0, 0), BELOW = V(), lit = { sun: { value: SUN }, eye: { value: V() }, earth: { value: V(0, -1, 0) }, below: { value: BELOW } }, rocks = createRocks(lit), sparks = createSparks(), beam = createBeam(), rush = createRush(), stream = createStream(), dust = Array.from({ length: 170 }, () => V(9e9)), chips = [], veined = createVeined(lit); let mine = null;
   // All there is of the place he is at: it is put aside for the next one as he goes on.
-  let ended = false, place = null, balls = [], worlds = [], sky = null, beside = null, arms = null, lands = [], begin = {}, stations = [], glide = null, watch = null, goings = null;
+  let ended = false, place = null, balls = [], worlds = [], sky = null, beside = null, arms = null, lands = [], begin = {}, stations = [], glide = null, watch = null, goings = null, docks = null;
   const skyOver = ({ wonders }, sky_) => wonders?.sky?.(renderer, sky_) || sky_;
   const madeOf = (next) => {
     // (The whole solar system is a place too, whose worlds he goes to himself: system/picture.js.)
@@ -72,13 +73,14 @@ export const createFly = (canvas, { place: first_, calm = false, craft: first = 
   const unwatched = () => { if (watch) { scene.remove(watch.guard.group); watch.guard.dispose(); } watch = null; };
   const letGoOfBlast = () => { if (!blast) return; far.remove(blast.group); if (blast.weapon) far.remove(blast.weapon); blast.dispose(); blast = null; pulls = ""; if (place.system) { place.system.lookOf(armed)?.cracked?.(V(0, 1, 0), 0); return; } for (const ball of balls) if (ball.whole) ball.r = ball.whole; worlds[0]?.cracked?.(V(0, 1, 0), 0); if (worlds[0]) worlds[0].solid.visible = true; BELOW.copy(unlit); };
   const breakUp = (next) => { letGoOfBlast(); if (!next) return; blast = next; unlit.copy(BELOW); if (!place.system) for (const ball of balls) ball.whole = ball.r; far.add(blast.group); if (blast.weapon) far.add(blast.weapon); };
-  const putAside = () => { letGoOfBlast(); for (const one of worlds) { far.remove(one.shell); scene.remove(one.solid); one.dispose(); } for (const { look: its, guard } of stations) { scene.remove(its.group); its.dispose(); if (guard) { scene.remove(guard.group); guard.dispose(); } } stations = []; glide = null; unwatched(); if (sky) { far.remove(sky.group); sky.dispose(); } if (beside) { far.remove(beside.group); beside.dispose(); } if (arms) { far.remove(arms.group); arms.dispose(); } arms = null; armed = null; knew = ""; if (goings) { far.remove(goings.far); scene.remove(goings.group); goings.dispose(); goings = null; } };
+  const putAside = () => { letGoOfBlast(); for (const one of worlds) { far.remove(one.shell); scene.remove(one.solid); one.dispose(); } for (const { look: its, guard } of stations) { scene.remove(its.group); its.dispose(); if (guard) { scene.remove(guard.group); guard.dispose(); } } stations = []; glide = null; unwatched(); if (sky) { far.remove(sky.group); sky.dispose(); } if (beside) { far.remove(beside.group); beside.dispose(); } if (arms) { far.remove(arms.group); arms.dispose(); } arms = null; armed = null; knew = ""; if (docks) { docks.group.removeFromParent(); docks.dispose(); docks = null; } if (goings) { far.remove(goings.far); scene.remove(goings.group); goings.dispose(); goings = null; } };
   const take = (made) => {
     putAside(); ({ place, balls, worlds, sky, beside, arms = null } = made); if (arms) far.add(arms.group); if (beside) far.add(beside.group); SUN.copy(made.sun); BELOW.set(...(place.below || [0.14, 0.24, 0.42])); begin = { at: place.begin.at, ahead: place.begin.ahead, level: place.begin.level, balls }; far.add(sky.group, ...worlds.map((one) => one.shell)); scene.add(...worlds.map((one) => one.solid));
     // (A world destroyed: `gone` is "now" where it goes before his eyes, or what is left of it is there.)
     if (place.gone && place.world) { const by = arms?.all.find(({ kind }) => kind === "sunderer"); breakUp(createBlast({ world: place.world, r: balls[0].r, from: by ? by.out.toArray() : begin.at, aside: begin.ahead, stands: by?.facing, high: by ? bowOver(balls[0].r) : 1.8, calm })); blast.begin(place.gone === "now" ? 0 : WHEN.bursts + 60); if (by && place.gone === "now") blast.by = by; }
     by = near = undefined; lands = []; his(begin); leftOut();
     // (What goes on round him out there: wonder/index.js.)
+    if (place.docks && !place.gone) { docks = place.docks({ size: balls[0].r, light: lookNow() !== LOOKS[0], metres: METRES, /* (The portal opens for the ships that travel: traffic/.) */ openWhen: place.wonders ? (now) => goings?.doorAt(now)?.open || 0 : undefined }); docks.group.position.copy(balls[0].at); scene.add(docks.group); const { solid, group } = docks; if (solid) { docks.was = V(NaN, 0, 0); docks.space = { at: group.position, turn: group.quaternion, half: balls[0].r * 1.7, room: ({ x, y, z }) => solid.off(x, y, z) }; } }
     goings = place.wonders || null; if (goings) { far.add(goings.far); scene.add(goings.group); }
   };
   // (He has just left a station: he is before its harbour, on his way out.)
@@ -88,11 +90,11 @@ export const createFly = (canvas, { place: first_, calm = false, craft: first = 
   // (Nor does one look out from inside of it: the camera behind his ship is kept out of the rock as the ship is.)
   // (Where a wall of a station comes between, it looks from before the wall, and falls back again little by little. `least`: never nearer than that to his ship.)
   let holds = 1; const seesOut = (dt = 0, least = 0) => {
-    let to = 1; for (const one of stations) if (one.size === "lair") keepOff(one, { at: camera.position, way: V() }, 14, seconds); else to = Math.min(to, seesTo(one, state.at, camera.position, seconds));
+    let to = 1; for (const one of stations) if (one.size === "lair") keepOff(one, { at: camera.position, way: V() }, 14, seconds); else to = Math.min(to, seesTo(one, state.at, camera.position, seconds)); if (ringed()) to = Math.min(to, seesTo(docks, state.at, camera.position, seconds));
     holds = Math.min(to, holds + (1 - holds) * ease(1.6, dt) + dt * 0.05); if (holds >= 1) return; const far = camera.position.distanceTo(state.at); camera.position.sub(state.at).setLength(Math.max(far * holds, Math.min(far, least))).add(state.at);
   };
   // What is solid of the stations here is worked out a little with every picture (solid.js), long before he is at one.
-  const workedOut = () => { const one = stations.find(({ body }) => body && !body.ready); if (one) one.body.work(3); };
+  const workedOut = () => { const one = stations.find(({ body }) => body && !body.ready); if (one) one.body.work(3); else if (docks?.solid && !docks.solid.ready) docks.solid.work(3); }, ringed = () => docks?.solid?.ready && docks.group.visible;
   // The stations of a world hang over it, as large beside his ship as they are, and go with it wherever it stands: `near` is the one he is by. One that hangs there already stays as it is.
   let near, by; const turned = new THREE.Quaternion();
   const follow = () => { for (const one of watch ? [...stations, watch] : stations) { const { at, turn } = hangs(placeOf(one.lng, one.lat, 1), near.r + near.low + overOf(one.size)); if (place.system) { place.system.drive.turned(near, turned); at.applyQuaternion(turned).add(near.at); turn.premultiply(turned); } one.at.copy(at); one.turn.copy(turn); if (one.look) { one.look.group.position.copy(at); one.look.group.quaternion.copy(turn); } } };
@@ -188,7 +190,7 @@ export const createFly = (canvas, { place: first_, calm = false, craft: first = 
     if (told.gone && !had && told.seconds < WHEN.bursts + 5) hear({ kind: "burst" }, { side: 0, far: 0 });
     if (told.gone && !had && !state.row.bare && told.seconds < WHEN.bursts + 5) for (let n = 0; n < 34; n += 1) { const at = V(dice() - 0.5, dice() - 0.5, dice() - 0.5).multiplyScalar(1.1).addScaledVector(camera.position.clone().normalize(), 1).normalize(), start = at.clone().multiplyScalar(ball.whole * (0.95 + 0.4 * dice())); state.targets.push({ id: (state.last += 1), kind: "rock", at: start, way: at.multiplyScalar(ball.whole * (0.1 + 0.16 * dice())), r: 3 + 16 * dice() ** 2, holds: 20, shape: Math.floor(dice() * SHAPES), tone: dice(), turn: new THREE.Quaternion(), axis: V(dice() - 0.5, dice() - 0.5, dice() - 0.5).normalize(), spin: 0.3 + dice(), age: 0, piece: true }); }
   };
-  const kept = (dt) => { workedOut(); for (const one of stations) { keepOff(one, state, ship.long * METRES * 0.5, seconds, { last: one.was }); one.guard?.keepOff(state, ship.long * 0.5); for (const each of state.targets) if (each.kind === "rock") clearOf(one, each); else if (keepOff(one, each, each.r * METRES, seconds) && each.way.lengthSq() < 4) each.way.setLength(2); } if (arms) for (const each of state.targets) if (each.kind === "rock") arms.clear(each); watch?.guard.keepOff(state, ship.long * 0.5); return dt; };
+  const kept = (dt) => { workedOut(); if (ringed()) { const r = ship.long * METRES * 0.5; keepOff(docks, state, Math.min(r, 180), seconds, { last: docks.was }); for (const each of state.targets) keepOff(docks, each, Math.min(each.r * METRES, 180), seconds); } for (const one of stations) { keepOff(one, state, ship.long * METRES * 0.5, seconds, { last: one.was }); one.guard?.keepOff(state, ship.long * 0.5); for (const each of state.targets) if (each.kind === "rock") clearOf(one, each); else if (keepOff(one, each, each.r * METRES, seconds) && each.way.lengthSq() < 4) each.way.setLength(2); } if (arms) for (const each of state.targets) if (each.kind === "rock") arms.clear(each); watch?.guard.keepOff(state, ship.long * 0.5); if (goings?.keepOff) { goings.keepOff(state, ship.long * 0.5); for (const each of state.targets) if (each.kind === "rock") goings.keepOff(each, each.r); } return dt; };
   // In the hyperdrive the dust goes by as long thin lines, the longer the quicker he goes: far slower than he does, or nothing of it could be seen. Near a world there is none of it, and none ever lies over one.
   const NONE = 1.3, ALL = 8, clear = (one, wide) => { let k = 1; spot.copy(one).sub(camera.position).normalize(); for (const [to, half] of wide) k = Math.min(k, Math.max(0, Math.min(1, (spot.angleTo(to) - half) / 0.02))); return k; };
   let quick = 0, free = 0; const rushing = (dt) => {
@@ -196,6 +198,8 @@ export const createFly = (canvas, { place: first_, calm = false, craft: first = 
     for (const one of dust) { one.addScaledVector(front, -flow * dt); spot.copy(one).sub(state.at); const on = spot.dot(front), off = spot.addScaledVector(front, -on).length(); if (on < -20 || on > reach * 1.4 || off > reach * 0.6) { const a = dice() * Math.PI * 2, far = 5 + reach * 0.45 * Math.sqrt(dice()); one.set(Math.cos(a) * far, Math.sin(a) * far, -reach * (0.2 + 1.1 * dice())).applyQuaternion(state.turn).add(state.at); continue; } const much = 0.42 * free * Math.min(1, quick / 2000) * Math.min(1, (reach * 1.4 - on) / 40) * (wide.length ? clear(one, wide) : 1); if (much > 0.01) sparks.show(one, 0.11, [0.7 * much, 0.84 * much, much], 1, front.clone().multiplyScalar(-flow * (calm ? 0.01 : 0.075))); }
   };
   // (What is far off is drawn with an eye that sees nothing nearer than a few metres: so there are steps enough in the distance to tell the plates of a weapon from what lies under them.)
+  // The ring of docks round the Liss' world hangs among what is near, for he flies close by it; from the ground it is as far off as the sky.
+  const dock = (where) => { if (!docks) return; if (docks.group.parent !== where) where.add(docks.group); docks.group.visible = !blast?.told?.gone; docks.set({ renderer, camera, sun: SUN, seconds, tall: height * ratio }); };
   const paintFar = () => { const { near: own } = camera; camera.near = 1; camera.updateProjectionMatrix(); renderer.clear(); renderer.render(far, camera); camera.near = own; camera.updateProjectionMatrix(); };
   const joins = ({ far: off, group }) => Promise.all([[off, far], [group, scene]].map(([things, to]) => things && joinsReady(renderer, to, camera, things, { gone: () => ended })));
   const draw = (flying, dt) => {
@@ -213,10 +217,10 @@ export const createFly = (canvas, { place: first_, calm = false, craft: first = 
     beam.set(flying ? state.beam : null, seconds); if (state.beam?.hit) { const far = Math.max(1, state.beam.to.distanceTo(camera.position) / 60); sparks.show(state.beam.to, 2.2 * far, [1, 0.6, 0.25]); }
     // Dust that hangs in space: it shows how fast he goes.
     if (flying && quick > 0) rushing(dt); else if (flying) { const reach = 46, quick = state.way.length(), streak = state.way.clone().multiplyScalar(calm ? 0 : 0.02); for (const one of dust) { spot.copy(one).sub(state.at); if (spot.lengthSq() > reach * reach * 1.2) { one.set(dice() - 0.5, dice() - 0.5, dice() - 0.5).normalize().multiplyScalar(reach * (0.35 + 0.65 * dice())).addScaledVector(state.way, 0.12).add(state.at); continue; } const much = Math.min(1, quick / 60) * 0.3 * Math.min(1, spot.length() / 8); if (much > 0.01) sparks.show(one, 0.02 + spot.length() * 0.0006, [0.75 * much, 0.85 * much, much], quick > 20 && !calm ? 1 : 0, streak); } }
-    goings?.set({ joins, camera, sun: SUN, seconds, dt, ratio, tall: height * ratio, lens: (camera.fov * Math.PI) / 180, ahead: V(0, 0, -1).applyQuaternion(state.turn), at: state.at, still: much >= 0.995, balls, sparks, down, below: BELOW });
+    goings?.set({ joins, camera, sun: SUN, seconds, dt, ratio, tall: height * ratio, lens: (camera.fov * Math.PI) / 180, ahead: V(0, 0, -1).applyQuaternion(state.turn), at: state.at, still: much >= 0.995, busy: Boolean(glide), balls, sparks, down, below: BELOW });
     sparks.end(); // (What is far off is a picture of its own, laid down first: three draws all that is see-through after all that is solid, and stars would lie over the ship.)
     for (const one of stations) if (one.at.distanceTo(camera.position) < halfOf(one.size) * 5) one.look.shade(renderer);
-    ship.shade(renderer); paintFar(); renderer.clearDepth(); renderer.render(scene, camera);
+    dock(scene); ship.shade(renderer); paintFar(); renderer.clearDepth(); renderer.render(scene, camera);
   };
   // How far he is from the nearest thing built up there.
   const besides = () => Math.min(Infinity, ...stations.map((one) => one.at.distanceTo(state.at) - halfOf(one.size)), ...(watch ? [watch.at.distanceTo(state.at)] : []));
@@ -227,7 +231,7 @@ export const createFly = (canvas, { place: first_, calm = false, craft: first = 
     // For the way down to the ground (land/scene.js), which has a camera of its own. The world, the sky, and what flies about there, `left` of it (1 to 0) as he leaves it behind.
     beyond: ({ at, turn, fov, left = 0, dt = 0, open = 1, cast = null, bared = 0, over = null }) => {
       seconds += dt; place.system?.drive.stay(at); camera.position.copy(at); camera.quaternion.copy(turn); camera.fov = fov; camera.updateProjectionMatrix(); camera.updateMatrixWorld(true); lit.eye.value.copy(at);
-      const seen = { tall: height * ratio, aspect: camera.aspect, lens: (fov * Math.PI) / 180, seconds }; for (const one of worlds) { one.set({ ...seen, eye: at, sun: SUN, open, cast, bared, over }); one.shell.visible = true; } blow(dt); sky.set({ eye: at, ratio, ...seen }); beside?.set({ camera, sun: SUN, seconds, much: 1 }); guns({ eye: at, seconds }); rush.mesh.visible = false; stream.mesh.visible = false; paintFar(); if (left <= 0) return;
+      const seen = { tall: height * ratio, aspect: camera.aspect, lens: (fov * Math.PI) / 180, seconds }; for (const one of worlds) { one.set({ ...seen, eye: at, sun: SUN, open, cast, bared, over }); one.shell.visible = true; } blow(dt); sky.set({ eye: at, ratio, ...seen }); beside?.set({ camera, sun: SUN, seconds, much: 1 }); guns({ eye: at, seconds }); rush.mesh.visible = false; stream.mesh.visible = false; dock(far); paintFar(); if (left <= 0) return;
       state.shots.length = 0; for (const one of state.targets) one.at.addScaledVector(one.way, dt); rocks.set(state.targets.map((one) => ({ ...one, r: one.r * left }))); sparks.begin(dt); sparks.end(); beam.mesh.visible = false; renderer.clearDepth(); renderer.render(scene, camera);
     },
     // He comes up out of the air again there, with everything round him new.
@@ -286,7 +290,7 @@ export const createFly = (canvas, { place: first_, calm = false, craft: first = 
     // His ship brings itself into a station's harbour, seen from behind it: how far that has come, 0 to 1.
     dockAt: (key, dt) => {
       const station = stations.find((one) => one.key === key); if (!station) return 1; seconds += dt; much = Math.max(0, much - dt / 1.1); glide ||= createGlide(station, { at: state.at, turn: state.turn, way: state.way, long: ship.long }); const was = state.at.clone(), { long } = state.row, { at, turn, done, slow } = glide(dt);
-      state.at.copy(at); station.guard?.keepOff(state, ship.long * 0.5); state.turn.copy(turn); state.way.copy(at).sub(was).divideScalar(Math.max(dt, 1e-3)); state.shots.length = 0; state.beam = null; state.aimed = null; state.open += (0 - state.open) * ease(4, dt); state.charge = 0; state.boost = false; state.bank += (0 - state.bank) * ease(3, dt); state.burn += ((slow > 0 ? 0.25 * (1 - slow) : 0.8) - state.burn) * ease(4, dt);
+      state.at.copy(at); station.guard?.keepOff(state, ship.long * 0.5); goings?.keepOff?.(state, ship.long * 0.5); state.turn.copy(turn); state.way.copy(at).sub(was).divideScalar(Math.max(dt, 1e-3)); state.shots.length = 0; state.beam = null; state.aimed = null; state.open += (0 - state.open) * ease(4, dt); state.charge = 0; state.boost = false; state.bank += (0 - state.bank) * ease(3, dt); state.burn += ((slow > 0 ? 0.25 * (1 - slow) : 0.8) - state.burn) * ease(4, dt);
       look.slerp(state.turn, ease(4, dt)); behind.step(1, dt); camera.quaternion.copy(look); camera.position.copy(behind.from(long).applyQuaternion(look).add(state.at)); seesOut(dt, long * 0.8); camera.rotateX(-0.03); camera.fov += (LENS - camera.fov) * ease(3, dt); camera.updateProjectionMatrix(); draw(true, dt); return done;
     },
     letGo: () => { glide = null; },

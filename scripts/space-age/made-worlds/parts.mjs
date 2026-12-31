@@ -1,6 +1,6 @@
 /*! Open Historia — plays a walk and a shoot-out in the Liss' city and says what each part of its pictures costs © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // node scripts/space-age/made-worlds/parts.mjs <folder made by city-life/build.mjs> [file for the numbers.json] [more for the address, e.g. many=500&graphics=medium]
-// ONLY=street,turn,market,fight: only those. Pieces and triangles are what the game draws. Times are the processor's alone, on this machine: compare them with one another, never with a player's computer.
+// ONLY=street,turn,market,fight: only those. Pieces and triangles are what the game draws. Times are the processor's alone, on this machine and without the drawing: compare them with one another, never with a player's computer.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -12,6 +12,8 @@ const here = path.dirname(fileURLToPath(import.meta.url)), [dir, file = "", more
 page.on("console", (line) => { if (line.type() === "error") console.log("error", line.text().slice(0, 300)); }); page.on("pageerror", (e) => console.log("ERROR", String(e.stack).slice(0, 500))); await page.addInitScript(() => { window.trueNow = performance.now.bind(performance); });
 const tool = (await build({ entryPoints: [path.join(here, "parts.js")], bundle: true, format: "iife", write: false })).outputFiles[0].text.replaceAll("performance.now()", "window.trueNow()");
 await page.goto(`${url}?still&${more}`); await page.waitForFunction(() => window.all, null, { polling: 300 }); await page.evaluate(tool); await page.evaluate(() => { window.parts = window.partsOf_.partsOf(window.walk.made, window.partsOf_.namesOf(window.walk)); }); console.log("ready", since());
+// (What a street's or a room's part is drawn with depends on how many points high the picture is. So it is counted at a player's size, with the drawing itself left out: only the processor's part is left, and it is quick.)
+await page.evaluate(() => { const gl = window.walk.made.renderer.getContext(), more = gl.getExtension("WEBGL_multi_draw"); for (const one of [gl, more]) for (const key of ["drawElements", "drawArrays", "drawElementsInstanced", "drawArraysInstanced", "multiDrawElementsWEBGL", "multiDrawElementsInstancedWEBGL"]) if (one?.[key]) one[key] = () => {}; }); await page.setViewportSize({ width: 1920, height: 1080 });
 /** `n` pictures of 1/30 s; of `skip` in a row only the last is drawn. `each`: what he does in between, as code. */
 const play = (n, { skip = 1, each = "", takes = true } = {}) => page.evaluate(async ([many, skips, code, keeps]) => {
   const { walk } = window, { made } = walk, real = made.render, list = [], does = new Function("walk", "k", code), draw = walk.draw; let k = 0;

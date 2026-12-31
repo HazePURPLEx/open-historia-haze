@@ -95,9 +95,9 @@ const harm = (state, one, much, at, by, what) => {
   if (shielded) { const takes = one.you ? powerOf(state, "shield") : 1, holds = one.shield * takes; if (holds >= left) { one.shield -= left / takes; left = 0; } else { left -= holds; one.shield = 0; tell(state, "bare", { ship: one }); } }
   if (left > 0) one.hull -= left;
   if (one.you) { one.by = by; const from = state.byId.get(by); (one.hits ||= []).push({ at: state.seconds, from: (from?.at || at || one.at).clone(), hull: left > 0, much }); if (one.hits.length > 12) one.hits.shift(); if (left > 0 && at) { q.copy(one.turn).invert(); c.copy(at).sub(one.at).applyQuaternion(q); const z = c.z / one.k.half[2], x = Math.abs(c.x) / one.k.half[0]; state.hit[x > 0.6 ? "guns" : z < -0.35 ? "bridge" : z > 0.4 ? "engines" : "middle"] += left; } }
-  tell(state, "hit", { ship: one, at: at ? at.clone() : one.at.clone(), what, much, shield: shielded && left <= 0, his: by === state.you?.id }); if (one.hull <= 0) { one.hull = 0; downed(state, one, by); }
+  tell(state, "hit", { ship: one, at: at ? at.clone() : one.at.clone(), what, much, shield: shielded && left <= 0, his: by === state.you?.id, from: state.byId.get(by)?.side }); if (one.hull <= 0) { one.hull = 0; downed(state, one, by); }
 };
-const blast = (state, at, much, wide, but, side, by) => { tell(state, "blast", { at: at.clone(), wide }); for (const one of state.ships) if (one !== but && there(one) && isFoe(state, side, one.side) && one.at.distanceTo(at) < Math.max(...one.k.half) * 0.6 + wide) harm(state, one, much, at, by, "blast"); };
+const blast = (state, at, much, wide, but, side, by) => { tell(state, "blast", { at: at.clone(), wide, from: by === state.you?.id ? null : side }); for (const one of state.ships) if (one !== but && there(one) && isFoe(state, side, one.side) && one.at.distanceTo(at) < Math.max(...one.k.half) * 0.6 + wide) harm(state, one, much, at, by, "blast"); };
 
 const shoot = (state, kind, by, side, from, way, quick, harms, lives, { wide = 0, after = 0, his = false, big = false } = {}) => {
   const one = state.spare.pop() || { at: V(), way: V(), to: V() }; one.at.copy(from); one.way.copy(way).multiplyScalar(kind === "missile" ? Math.min(quick, 50) : quick); Object.assign(one, { kind, by, side, quick, harm: harms, left: lives, lives, wide, after, his, big }); state.shots.push(one); return one;

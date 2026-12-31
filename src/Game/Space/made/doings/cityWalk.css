@@ -88,3 +88,6 @@
 @media (prefers-reduced-motion: reduce) { .oh-city .oh-city-ware { animation: none; } }
 @media (max-width: 760px) { .oh-city-map { grid-template-columns: 1fr; grid-template-rows: 45% 55%; } .oh-city-list { order: 2; } .oh-city-keys { display: none; } .oh-city-corner, .oh-city-corner button, .oh-city-corner canvas { height: auto; width: 150px; } .oh-city-corner button, .oh-city-corner canvas { height: 150px; } .oh-city .oh-city-hint { bottom: 13rem; } }
 @media (prefers-reduced-motion: reduce) { .oh-city-dark, .oh-city-making-plan canvas + canvas, .oh-city-making > i { transition: none; } .oh-city-where { animation: none; } }
+
+/* The light of a gate a boat sails through (space/boat/gates.js). */
+.oh-city-glare { position: absolute; inset: 0; background: #dcfbf8; opacity: 0; pointer-events: none; }

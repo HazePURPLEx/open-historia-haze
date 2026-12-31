@@ -2,6 +2,7 @@
 // Run: node --test src/Game/Space/made/law/law.test.js      with LAW_PLAYS=60 it plays the attack on a high person that many times and says how often it comes off
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import { gunzipSync } from "node:zlib";
 import test from "node:test";
 import { ARMS } from "../../../../runtime/carriedArms.js";
 import { cityRules } from "../../../../runtime/space/age/crimes.js";
@@ -12,7 +13,7 @@ import { createDrones } from "./drones.js";
 import { createShield } from "./shield.js";
 import { createWatch } from "./watch.js";
 
-const file = fs.readFileSync(new URL("../../../../../public/space-age/made/crowd-liss.bin", import.meta.url)), head = JSON.parse(file.subarray(4, 4 + file.readUInt32LE(0))), looks = head.looks.map((one) => ({ ...one, moves: head.moves[one.moves] })), T = Math.PI, DT = 1 / 30;
+const file = gunzipSync(fs.readFileSync(new URL("../../../../../public/space-age/made/crowd-liss.bin", import.meta.url))), head = JSON.parse(file.subarray(4, 4 + file.readUInt32LE(0))), looks = head.looks.map((one) => ({ ...one, moves: head.moves[one.moves] })), T = Math.PI, DT = 1 / 30;
 // A wide street of 240 m with doors on both sides and pillars that one can stand behind.
 const PILLARS = [-60, -36, -12, 12, 36, 60].flatMap((x) => [{ x, z: -5, r: 0.9 }, { x, z: 5, r: 0.9 }]);
 const street = () => createPlace({ points: Array.from({ length: 13 }, (_, n) => [(n - 6) * 20, 0, 0, 0]), ways: Array.from({ length: 12 }, (_, n) => [n, n + 1, 16]), spots: [-100, -70, -45, 45, 70, 100].flatMap((x) => [{ x, z: 7.4, turn: T, does: "door" }, { x: x + 4, z: -7.4, turn: 0, does: "door" }]), solids: PILLARS });

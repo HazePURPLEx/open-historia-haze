@@ -33,6 +33,54 @@ The second reader's findings, each checked: 1 to 9 were right. 1: the mirror use
 
 What still costs most in a shoot-out: people (about 190 pieces with shadows and mirror), rooms (34, and 34 again in the water), ground (34), shops and keepers (32). People are made faster on `astra/crowd-speed`; `made/crowd/` and `scripts/space-age/crowd/` are not changed here until its result has been checked.
 
+### The heavy new places
+Steady picture (no new shadows), maximum, no people. Before: 3hplfe at 5f9f3c68, 5zzemz at 90b8372c. Islands counted at 480 by 270, the street at 960 by 540.
+
+| Place | Pieces before | now | Triangles before | now |
+| --- | --- | --- | --- | --- |
+| Rose Spiral, landing | 258 | 170 | 4.33 M | 2.39 M |
+| Vaelor's Heart, landing | 364 | 193 | 4.94 M | 2.95 M |
+| Vaelor's Heart, trail | 331 | 173 | 4.21 M | 1.91 M |
+| Dusk street, its start | 273 | 273 | 5.83 M | 3.01 M |
+| Dusk street, middle | 271 | 271 | 4.56 M | 2.36 M |
+
+- The islands gain from the heap alone. Compared after the picture has settled and with the shadow's mend (finding 1) in both: without it plants and trunks near him were shaded too little, so an island looks a little darker in the shade than it did before.
+- The street: `street/plainer.js` cuts each piece into blocks of about 5 m with plainer orders of the same points, each as plain as one point of the screen allows, in the mirrors 3.6 (`TRUE`, `BLURRED` in `street.js`). It works from `street.bin` as it is, in the land's worker.
+- What is left in pieces there is mostly squares of land and sea (about 60 to 90 and 60). Drawing those in one go too was looked at and left: well under the 600 wanted, and every world's own land look would have to follow.
+- Coral that costs most: `posy0` to `posy2` far off (about 0.4 M of 2.4), which have three steps and no fourth.
+
+## Done: the places that came on the night to 31 December, counted
+
+At maximum, 1920 x 1080, each at the heaviest of the places one goes to there. "Usual": a picture in between; "most": a picture that also throws the sun's shadows anew (every 8 to 10 m he walks). None of it measured on a real graphics card.
+
+| Place | Pieces, usual / most | Million triangles, usual / most |
+|---|---|---|
+| City, market, 500 people | 140 | 3.23 (was 246 pieces, 5.63) |
+| City, shoot-out, 500 people | 192 | 4.60 (was 250, 5.51) |
+| City, canal street, 500 people | 219 | 3.73 (was 4.30) |
+| Velisse | 160 / 193 | 2.75 / 4.81 |
+| Drowned Council | 241 / 277 | 2.53 / 3.20 |
+| Ismere | 160 / 200 | 2.45 / 3.97 |
+| Oravel | 154 / 186 | 2.34 / 4.13 |
+| Twin Veils | 169 / 201 | 1.93 / 2.76 |
+| Seyara | 152 / 191 | 1.62 / 2.77 |
+| Singing Hollow | 177 / 215 | 1.60 / 2.94 |
+| Neritha | 161 / 196 | 1.26 / 2.08 |
+| Ivory Teeth | 195 / 235 | 1.24 / 2.15 |
+| Auralis | 153 / 184 | 1.22 / 1.89 |
+| The ring of docks with its gates, in the flight | 65 | 0.97 |
+| The towns on the ice, in the flight | 37 | 0.90 |
+| The portal, open | 32 | 0.52 |
+| The mirrors | 24 | 0.39 |
+| Added by the city's animals | 8 | 0.28 |
+| Added by a boat close by | none (they are in the heap) | 0.02 |
+
+- The city as it is with the work of all threads up to 08:00. The lighter insides alone, with everything else the same: market 154 pieces and 3.99 million, shoot-out 168 and 4.22, canal street 209 and 3.51.
+- What had made the city heavier again: the insides of the three great shops and the homes (`inside/`, a quarter to half a million triangles each) were drawn in full as far as 130 to 155 m, also from behind and beside; so were the weapons on show, in the water's mirror too. Now each is drawn only where the picture has it and only from before its front (`inside/seen.js`), and plainer the farther off: never more than about a point of the screen (`inside/plainRoom.js`, worked out beside the page while it loads). Before and after can't be told apart by eye: at five places at most 0.6 % of the dots differ at all visibly, all of them along edges.
+- Open water over deep ground is drawn as one square on the islands too: 15 to 25 pieces less, the same dot for dot.
+- `parts.mjs` counts at a player's size now, without drawing: how plain a part is depends on how many points high the picture is. A small picture says too little.
+- Still the most in the city: bodies close by (up to 0.9 million triangles in the market), the farthest towers (`blade`, `stack`, about 0.7).
+
 ## Next, in this order
 1. The owner's measurement on the real card, at maximum, in a shoot-out (120 wanted, never under 90). If the card is the limit: finding 10.
 2. The crowd's result, when it comes. The farthest step of the people can be left out of the water: `userData.dry = true` on its mesh.

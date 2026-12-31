@@ -7,7 +7,7 @@ import { createPortal } from "react-dom";
 import { reduceMotionEnabled } from "../../../runtime/mapSettings.js";
 import { getRuntimeValue } from "../../../runtime/runtimeStore.js";
 import { useRuntimeState } from "../../../runtime/useRuntimeState.js";
-import { homeWorldOf } from "../../../runtime/space/age/homes.js";
+import { homeWorldOf, settledFrom } from "../../../runtime/space/age/homes.js";
 import { himOn } from "../../../runtime/space/age/him.js";
 import { jobSaid, jobsAt } from "../../../runtime/space/age/jobs.js";
 import { designOf } from "../../../runtime/space/age/design.js";
@@ -92,7 +92,7 @@ export default function StationWalk({ station: id, said, go, map, bars, onFly, o
     };
     (async () => {
       const now = today(), its = stationBy(now.world, id, now.date); if (!its) { latest.current.onEnd(); return; } await breath(); if (gone) return;
-      const mark = landingsOn(now.world, its.place, now.date).find(({ key }) => key === id), made = await placeToFly({ place: its.place, bars: latest.current.bars(its.place), marks: [mark], towns: its.place === "earth" ? await townsOf() : [], home: homeWorldOf(now.world, its.place, now.date)?.look || "" }); if (gone) return;
+      const mark = landingsOn(now.world, its.place, now.date).find(({ key }) => key === id), made = await placeToFly({ place: its.place, bars: latest.current.bars(its.place), marks: [mark], towns: its.place === "earth" ? await townsOf() : [], home: homeWorldOf(now.world, its.place, now.date)?.look || "", settled: settledFrom(now.world, its.place, now.date) }); if (gone) return;
       const ship = himOn(now.world, now.date)?.at === id && shipWithHim(now.world, now.date) ? flownShip(now.world) : null, craft = ship && (ship.kind === OWN_DESIGN ? craftOfDesign(designOf(now.world), now.world) : craftOf(ship.kind)), can = doesAt(now.world, id, now.date); await foundReady([ship?.kind]); if (gone) return;
       await tileThere(); if (gone) return; const beyond = await createBeyond({ place: made, mark }); await breath(); if (gone) { beyond.dispose(); return; }
       const it = aboard.current = createAboard({ canvas: canvas.current, size: its.size, look: its.look, does: can, craft, beyond, folk: (n, many) => (n < 0 ? folkAboard({ ...its, id: `${id}/dock` }, now.date, []) : folkAboard(its, now.date, it.streets[n], n, many)), board: boardRows(now.world, id, now.date), police: searchedOn(now.world, id, now.date), duty: onDutyAt(now.world, its, now.date), looks: (one) => (one.race ? lookOfRace(one.race, one, import.meta.env?.BASE_URL || "/") : newcomer(one.drawn, one.name, { age: one.age })), base: MAKER_BASE, calm });

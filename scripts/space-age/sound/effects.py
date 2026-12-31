@@ -58,6 +58,16 @@ def splinter_beam():
     m.add(tones(np.full(len(t), 49.0), ((1, 1), (2, 0.6))) * o, gain=0.5, send=0); c = t_of(0.55); m.add(tones(180 + 1500 * (c / 0.55) ** 3, ((1, 0.5), (1.5, 0.3), (2.02, 0.2))) * (c / 0.55) ** 1.5 * np.clip((0.55 - c) / 0.02, 0, 1), 0, 0.3, 0, 0.4)
     for k, at in enumerate((0.05, 0.16)): m.add(metal(210 + k, 0.2, 1200, 5000, 0.03), at, 0.5, 0.4 - 0.8 * k, 0.4)
     m.add(bolt(215), 0.52, 0.5, 0, 0.3); m.add(boom(220, 2.6, 52, 3600, 0.5), 3.0, 0.7, 0.1, 0.4); return m.out()
+def ray(seed):
+    # A shot of light (the Liss'): struck glass over a low push, a chord of D that slides down a little, and air that hisses along it.
+    s = 1.15; t = t_of(s); g = rng(seed); f0 = 293.66 * g.uniform(0.985, 1.015); slide = 1 + 0.9 * np.exp(-t / 0.018) - 0.05 * t / s; hold = np.clip(t / 0.006, 0, 1) * np.where(t < 0.3, 1.0, np.exp(-(t - 0.3) / 0.16))
+    x = sum(np.sin(TAU * np.cumsum(f0 * m * slide) / SR + k) * a for k, (m, a) in enumerate(((1, 0.5), (1.5, 0.32), (2.003, 0.34), (3.01, 0.22), (4.02, 0.16), (6.03, 0.08)))) * (0.82 + 0.18 * np.sin(TAU * 31 * t)) * hold
+    x += saw(f0 * 0.5 * slide, 2400.0) * hold * 0.28 + band(noise(s, seed), 3200, 9500) * hold * (0.6 + 0.4 * np.sin(TAU * 62 * t)) * 0.16 + np.sin(TAU * np.cumsum(44 + 120 * np.exp(-t / 0.02)) / SR) * np.exp(-t / 0.13) * 0.9
+    return np.tanh(x * 1.25) * np.clip((s - t) / 0.2, 0, 1)
+def glint(seed):
+    s = 0.24; t = t_of(s); g = rng(seed); f0 = g.choice([587.33, 880.0, 1174.66]) * g.uniform(0.99, 1.01); slide = 1 + 1.1 * np.exp(-t / 0.012)
+    x = sum(np.sin(TAU * np.cumsum(f0 * m * slide) / SR) * a * np.exp(-t / d) for m, a, d in ((1, 0.6, 0.05), (2.01, 0.35, 0.035), (3.98, 0.16, 0.02))) + band(noise(s, seed), 4000, 11000) * np.exp(-t / 0.02) * 0.22
+    return np.tanh(x * 1.3) * np.clip((s - t) / 0.05, 0, 1)
 def missile(seed):
     s = 1.7; t = t_of(s); x = sweep_noise(s, seed, 500 + 4200 * np.exp(-t / 0.5)) * np.clip(t / 0.03, 0, 1) * np.exp(-t / 0.42) * 0.8 + band(noise(s, seed + 1), 600, 2600) * np.exp(-t / 0.5) * 0.25
     x += np.sin(TAU * np.cumsum(60 + 120 * np.exp(-t / 0.03)) / SR) * np.exp(-t / 0.09) * 0.9; return np.tanh(x * 1.2) * np.clip((s - t) / 0.3, 0, 1)

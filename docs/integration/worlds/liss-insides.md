@@ -13,16 +13,18 @@ Branch `claude/project-thread-mfzfm4`, on top of the city (`claude/project-threa
 - **Floors that mirror**: the fifth number of a line in `halls` (`worlds/liss-city.js`) says how much. Within 30 m the hall is drawn once more upside down under its floor (one more time its triangles, about 280,000). Only what is made of `polish` mirrors.
 - **The train's doors** (`train.py` `leaves`): they slide apart on the side of `insides.quay` while the train stands (`city.js` `doorsAt`). **Passengers** (`crowd/riders.js`, their seats: `doings/liss/train.js`): 40 in the train nearest to him, drawn within 30 m of their carriage; whoever is close is one of the game's whole models. Nobody gets on or off yet, and a weapon does nothing to them.
 - **The street from below**: the halt's roof (`kitHalt.js`: five feet, a net of ribs, mother of pearl between round windows; its solids go with `STANDS`); the arcade's ceiling, the balconies' rail, hanging plants, columns and soffit, and the beds' kerb and carpet of leaves (`kitFront.js`). A sheet of `OF.light` with `white: true` is no lamp but a white wall that throws light back: dim, and bright by day too (net.js, look.js, fine.js).
+- **The restaurant, second pass**: cloths, lamps and dishes on more tables, cooks, steam and flames (`roomLook.js` kinds 34 and 35). `scripts/space-age/city-life/ways.mjs` says which places the people of the street can't reach; two old spots to talk remain (35, -203.7 and 33.6, -234.8).
+- **The weapon shop's floor** mirrors (0.42). **The halls' light has no grain** any more (`inside/grain.py`, needs `pip install oidn`).
+- **The market hall** (`kitMarket.js`): twelve lit fans, round windows, ribs, a dome with lanterns; stalls and goods of its own.
+- **The halls under the towers** (`kitHall.js`, 47 of them): real rooms 7 m deep behind arches (books, a window into the sea, a round seat, a gallery), lit columns, four gates like shells. The rooms are painted in their light (`OF.light` with `white: true`); from 190 m on only a warm pane. **A tower that has a hall stands on the hall's roof** (`from` in `worlds/liss-city.js`), not in it, so that the rooms are free; its top is where it was. Nobody can go in. At most 65,535 points for a shape, and this one has 65,201: take something out before you add.
 
 ## Next, in this order
-1. **The restaurant, a second pass**: it is wide and rather empty. More tables with cloths, lamps and dishes in the middle and along the windows (each with its line in `solid.js` `FOOD`, and free ways to the counter), hanging plants, a kitchen at work.
-2. The weapon shop's floor could mirror too: give it `polish` in `arms.py`, lay its light in again, and a fifth number in `halls`.
-3. Passengers who get on and off; `made.aboard` and the older carriage room in `doings/` can go.
-4. Three of the restaurant's seats have no way to them for the people of the street (`place.wrong`: cafe at 50.2, -193; 46, -207; 50.2, -207); it was so before the new hall.
-5. Fewer triangles. Passengers in flowing Liss clothes, once there are some.
+1. What still looks plain: the port (rather empty), the garden (dark), the house of the seven, the pools.
+2. Passengers and guests in flowing clothes (`robed` in `street/clothes.js`); passengers who get on and off; `made.aboard` and the older carriage room in `doings/` can go.
+3. The light without grain for the smaller shops and the train too: lay it in anew (2 to 5 minutes each).
 
 ## Not tested
-A real graphics card, how smooth it runs, low and medium graphics, a phone, Windows.
+A real graphics card, how smooth it runs, low and medium graphics, a phone, Windows. By day only the halls under the towers were looked at, once.
 
 ## How a shop is made
 All in `scripts/space-age/made-worlds/inside/`. Needs `pip install bpy numpy pillow`.

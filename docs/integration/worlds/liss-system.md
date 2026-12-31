@@ -1,0 +1,70 @@
+# The settled system of the Liss, and their great portals
+
+State: looks only. On this branch the flight and the map of space show the portal and the works; the town of Ismere can be walked through by the test tools only. Nothing goes to players before the owner's yes to the plan, and no rule of play is built (who may pass, war, toll, days).
+
+Tells the AI: none.
+Blocks or limits: none.
+
+## What is there
+
+- `src/Game/Space/made/portal/`: the great portal. `shapes.js` (ring, seven great shells, seven smaller ones, crystals, towers, gardens, piers), `look.js` (what all is drawn with, the door, the beams), `portal.js` (`createPortal`; `set({ open, seconds })`, `open` from 0 to 1).
+- `src/Game/Space/made/system/works.js`: mirror, lens, berth and spine of the shipyard, gatherer of gas, dome, its glass, the town in it, covered way, watch post.
+- `src/Game/Space/made/system/plan.js`: the four settled worlds as rows, in the shape the plan for colonies asks for. A proposal.
+- `scripts/space-age/liss-system/`: the test page. `node scripts/space-age/liss-system/shoot.mjs <folder> <shots.json> [names]`. Scenes: `portal`, `mirrors`, `yard`, `bells`, `towns`, `whole`, `balls`.
+
+## Sizes
+
+All in kilometres of the flight's own scale, where the home world is 7.1 to its ground. Portal: `size` 0.4, so the way through is 2.4 across and the whole, open, about 5.8. It has to stand beyond 3 radii of the home world: the ring, its fleets and watch posts keep everything nearer.
+
+## What it costs (counted, not measured on a graphics card)
+
+| Triangles | near | 0.5 | 0.25 | 0.12 |
+| --- | --- | --- | --- | --- |
+| Portal | 866,000 | 268,000 | 107,000 | 51,000 |
+| 90 mirrors | 2,251,000 | 690,000 | 395,000 | 316,000 |
+| Shipyard | 555,000 | 160,000 | 64,000 | 34,000 |
+| One gatherer | 72,000 | 23,000 | 10,000 | 6,000 |
+| One dome with its town | 86,000 | 31,000 | 17,000 | 12,000 |
+
+A portal is about 15 draws, and as many again for its shadow. The mirrors need a flat, far simpler shape for the distance.
+
+## In the flight and on the map
+
+- `system/stands.js`: what stands where, as plain data. `inPlace.js` hangs it round a world for `fly/wonder/index.js`; `onMap.js` lays the very same things over the map (`zoom/zoomView.js`, `zoom/madeMaps.js`). `hung.js` says which world has what and is fetched only once somebody is there.
+- `shapes.js`: four finenesses by distance. A shell that opens has four poses in its points, so opening costs no work on the processor.
+- `draw.js`, `door.js`, `beyond.js`: a program that needs no lamps of the scene, the skin of light and the sky behind it.
+- `skins.js`: ice with cracks and lit cities on Calal IV, clouds with holes on Calal V, only close by.
+- Pictures: `node scripts/space-age/liss-system/in-game.mjs <folder> <shots.json>`.
+
+## Ismere, the town under glass
+
+- `made/worlds/liss-ismere.js` (seed 407): the dome is 300 m wide and stands at 0,0, its door at z +150. A canal with two shop streets, a bridge, the market hall at the north end, garden in the west, food beds in the east, twelve homes, the landing under a small dome at 0,212, a covered way between them, three ships, eight other domes far out. Day, dusk and night each have a sky of their own.
+- `made/shellGlass.js`: the one formula for every shell of glass (`at(u, t)`); ribs, glass and what stops somebody all come from it. The ribs begin where the frame of the door ends.
+- `made/panes.js`: the glass (`say.panes`), one draw for all of it. `made/kitLissIsmere.js`: its own shapes, on top of the kit of the Liss.
+- `made/doings/liss/ismere.js`: what `doings/cityWalk.js` takes, with the landing and six sights. **Not in `planet/list.js`**, which is for the home world. `gravity` there (0.27 of the Earth's) is handed on to the walker; without it a place has the Earth's.
+- `ismereCrowd`: its people in the flowing clothes of the dusk street.
+- It is built in parts, as the plan for colonies asks: core (landing, door, hall), west street, east street, garden with homes, beds with homes.
+- Walk by script: `node scripts/space-age/liss-planet/walk.mjs ismere`. All seven places are reached and there is no spot he can't walk back from. At 1,569 of 1.29 million points something drawn reaches a little past what stops him, mostly the foot of the homes and the shell of the door.
+- One seat by the garden's pool has no way to it, so nobody sits there.
+
+| Seen from | pieces | triangles |
+| --- | --- | --- |
+| the ice, dusk | 79 | 1.5 million |
+| west street, people on it | 185 | 3.0 to 3.3 million |
+| the bridge, people on both sides | 189 to 217 | 2.8 to 2.9 million |
+| market hall, crowded | 105 | 2.2 million |
+| garden | 94 | 1.3 million |
+
+Counted at the maximum setting without a graphics card; pictures a second are not known.
+
+## Next, once there is a yes
+
+1. Try Ismere in the running game: a landing on Calal IV that opens it with `createCityWalk`. Its shops can be looked into, not entered.
+2. What one can do there, and the rules for the portals.
+3. `plan.js` into the shared table of colonies.
+4. The map's own ball of Calal IV is still green and blue where the flight and the town have ice.
+5. The colours are copied from `planet/ring/clay.js`; fetch them from there. The tips of the beams are hard.
+
+## Not tested
+
+A real graphics card, a phone, Windows, walking in Ismere by hand in the running game. All pictures were drawn without a graphics card.
