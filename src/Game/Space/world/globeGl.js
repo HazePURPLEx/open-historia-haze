@@ -14,7 +14,7 @@ return mix(mix(mix(hs(i),hs(i+ivec3(1,0,0)),f.x),mix(hs(i+ivec3(0,1,0)),hs(i+ive
 float fbm(vec3 p,int o){float s=0.,a=.5,t=0.;for(int i=0;i<o+still;i++){s+=a*n3(p);t+=a;a*=.5;p=vec3(p.x*1.6+p.y*1.2+7.1,-p.x*1.2+p.y*1.6+3.3,p.z*2.01+1.7);}return s/t;}`;
 const fragmentOf = (odd) => `#version 300 es
 precision highp float;precision highp int;
-uniform sampler2D heights,rivers,clouds,base,lamps;uniform float lamped;uniform vec2 size,middle;uniform float R,lon,tilt,air,warm,wat,life,drift,sea,merc,veil,torn,iced,roof,mud,brine;uniform vec3 veilColour,seaTint,grows[4],tinge,paint;uniform float grain,frost;uniform vec4 pits[16];uniform int pitCount;uniform vec3 before;uniform vec4 towns[8];uniform int townCount;out vec4 done;
+uniform sampler2D heights,rivers,clouds,base,lamps;uniform float lamped;uniform vec2 size,middle;uniform float R,lon,tilt,air,warm,wat,life,drift,sea,merc,veil,torn,iced,roof,mud,brine;uniform vec3 veilColour,seaTint,grows[4],tinge,paint;uniform float grain,frost,even;uniform vec4 pits[16];uniform int pitCount;uniform vec3 before;uniform vec4 towns[8];uniform int townCount;out vec4 done;
 const float PI=3.14159265,EYE=1e9;uniform vec3 SUN;
 #define st(a,b,v) smoothstep(a,b,v)
 ${NOISE}
@@ -39,7 +39,7 @@ void main(){
     float lkOn=st(.30,.65,wat);bool isSea=hh<sea,isLake=!isSea&&lkOn>.02&&lk>mix(1700.,430.,lkOn);
     float temp=mix(-52.,15.,warm)+30.*(cos(la)*cos(la)-.45)-(isSea?0.:max(0.,(hh+2000.)/1000.)*3.4*st(.1,.8,air))+(n2-.5)*9.;
     // The ground, and how it comes to life.
-    float v=merc>.5?clamp(.5-log(tan(PI/4.+clamp(la,-1.4748,1.4748)/2.))/(2.*PI),.0003,.9997):uv.y;/* (Seen small, as fine as there are points to show it: rivers of lava broke up into squares.) */vec4 own=textureLod(base,vec2(uv.x,v),max(0.,log2(float(textureSize(base,0).x)/(2.*PI*R*max(z,.25)))));vec3 col=lin(own.rgb)*paint*vec3(.92,.98,1.06);float glow=(1.-own.a)*1.275*mix(1.,veil,torn),cold=iced*(1.-torn*min(1.,veil*1.05));
+    float v=merc>.5?clamp(.5-log(tan(PI/4.+clamp(la,-1.4748,1.4748)/2.))/(2.*PI),.0003,.9997):uv.y;/* (Seen small, as fine as there are points to show it: rivers of lava broke up into squares.) */vec4 own=textureLod(base,vec2(uv.x,v),max(0.,log2(float(textureSize(base,0).x)/(2.*PI*R*max(z,.25)))));vec3 col=lin(own.rgb)*paint*vec3(.92,.98,1.06);col=mix(col,grows[0],even);float glow=(1.-own.a)*1.275*mix(1.,veil,torn),cold=iced*(1.-torn*min(1.,veil*1.05));
     // (A made world's map is a coarse one: close to, its ground has a grain of its own.)
     if(grain>0.)col*=1.+grain*((fbm(wp*140.,4)-.5)*1.1+(n1-.5)*.7);
     float moist=clamp(ws*1.5+.44*(n2-.5)+.10*wat+.62*mud,0.,1.);col*=mix(1.,.66,st(.25,.8,moist)*st(.2,.6,wat));
@@ -93,7 +93,7 @@ void main(){
   vec3 c=tone(o);done=vec4(c,max(whole*clamp((1.-r)*R+.5,0.,1.),max(c.r,max(c.g,c.b))));
 }`;
 const VERTEX = "#version 300 es\nin vec2 at;void main(){gl_Position=vec4(at,0.,1.);}";
-const PLAIN = ["R", "lon", "tilt", "air", "warm", "wat", "life", "drift", "sea", "merc", "veil", "torn", "iced", "roof", "grain", "frost", "mud", "brine"];
+const PLAIN = ["R", "lon", "tilt", "air", "warm", "wat", "life", "drift", "sea", "merc", "veil", "torn", "iced", "roof", "grain", "frost", "mud", "brine", "even"];
 
 const LIT = [-.62, .34, .71].map((v) => v / Math.hypot(.62, .34, .71));
 
