@@ -1,7 +1,7 @@
 /*! Open Historia — London: the page on which the opening is walked © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Not part of the game. play.html shows it; publish.mjs puts its files together.
 import { WebGLRenderer } from "three";
-import { CROWD, BURSTS, CHARGED, FIRES, ME, OUT, BELOW, DRIVES, SELVES } from "./shots.js";
+import { CROWD, BURSTS, CHARGED, HERE_HE_IS, FIRES, ME, OUT, BELOW, DRIVES, SELVES } from "./shots.js";
 import { createSounds } from "./sounds.js";
 import { createOpening } from "../../../src/Game/Space/london/opening.js";
 const $ = (id) => document.getElementById(id), canvas = $("c"), touch = matchMedia("(pointer: coarse)").matches, renderer = new WebGLRenderer({ canvas, antialias: false, stencil: true, powerPreference: "high-performance" }), keys = {}; let shown = "", hers = "", said = "";
@@ -15,7 +15,7 @@ const show = {
 const street = [...OUT.map((row) => ({ ...row, walks: row.walks && { ...row.walks } })), { ...ME, reflects: true, arms: ["hangs", "hangs"], x: 14, z: 2.5, turn: Math.PI }];
 const opening = createOpening({ renderer, base: "london/", people: "scene-maker/assets/", show, cast: {
   flat: { cut: "room", rows: BELOW.filter((row) => !row.walks) }, street: { cut: "walk", rows: street, drives: DRIVES },
-  bridge: { cut: "frozen", rows: [...CROWD, ...SELVES], bursts: BURSTS, fires: FIRES, me: CHARGED },
+  bridge: { cut: "frozen", rows: [...CROWD, ...SELVES], bursts: BURSTS, fires: FIRES, me: CHARGED, at: HERE_HE_IS },
 } });
 window.opening = opening; window.keys = keys;
 const LOOK = ["high", "medium", "low"], SCALE = { high: 1, medium: .75, low: .55 }; let quality = "high";

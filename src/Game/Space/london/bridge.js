@@ -1,23 +1,18 @@
 /*! Open Historia — London: midnight on London Bridge © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Who stands there, what they hold, the show over the river, and the ring. bridge.py shapes the place: x to the south along the bridge, -z ahead, down the river.
-import { BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, Color, CylinderGeometry, Group, LatheGeometry, Matrix3, Mesh, MeshBasicMaterial, PlaneGeometry, Quaternion, SRGBColorSpace, SphereGeometry, TorusGeometry, Vector2, Vector3 } from "three";
-import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, Color, CylinderGeometry, Group, LatheGeometry, Mesh, MeshBasicMaterial, PlaneGeometry, Quaternion, SRGBColorSpace, SphereGeometry, TorusGeometry, Vector2, Vector3 } from "three";
 import { goes, hand } from "../arms/gait.js";
 import { ARM, CL, CS, CT, FING, FY, FZ, HY, LEAN, LEG, LIFT, NK, NN, NT, TILT } from "../../../SceneMaker/js/move/rig.js";
 import { MADE } from "./look.js";
-import { createPlace, solidOf } from "./place.js";
+import { createPlace, oneOf, solidOf } from "./place.js";
 import { createFireworks, createSky } from "./sky.js";
 import { createRiver } from "./water.js";
 import { createBeads, createRain, createSplashes } from "./rain.js";
 import { createFolk, wetted } from "./folk.js";
 import { BLUE, GOLD, createBolts } from "./bolts.js";
+import { lightsOff } from "./selves.js";
 
 const lin = (hex) => [1, 3, 5].map((i) => { const v = parseInt(hex.slice(i, i + 2), 16) / 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; });
-/** Everything opaque in `all` as one shape: one call instead of twenty. */
-const oneOf = (all, solid) => {
-  const rows = [], n = new Vector3(), turn = new Matrix3(); all.updateMatrixWorld(true); all.traverse((mesh) => { if (mesh.material !== solid) return; const g = mesh.geometry.clone(), way = g.attributes.way; turn.getNormalMatrix(mesh.matrixWorld); g.attributes.position.applyMatrix4(mesh.matrixWorld); for (let i = 0; i < way.count; i += 1) { n.fromBufferAttribute(way, i).applyMatrix3(turn).normalize(); way.setXYZ(i, n.x, n.y, n.z); } rows.push([mesh, g]); });
-  for (const [mesh] of rows) mesh.removeFromParent(); all.add(new Mesh(mergeGeometries(rows.map(([, g]) => g)), solid)); return all;
-};
 /** An umbrella over (0, 0, 0): eight ribs, cloth that sags between them, a steel shaft; the hand is at its foot. */
 const umbrella = (solid, { colour = "#0d0e11", wide = .54, up = .64 }) => {
   const P = [], N = [], T = [], U = [], ROUND = 64, RINGS = 9, at = (i, j) => { const a = (j / ROUND) * Math.PI * 2, k = i / RINGS, sag = Math.abs(Math.sin(a * 4)), r = wide * Math.sin(k * 1.32) / Math.sin(1.32) * (1 - .075 * sag * k * k), y = wide * .36 * (Math.cos(k * 1.32) - Math.cos(1.32)) / (1 - Math.cos(1.32)) - sag * .022 * Math.sin(k * 3.1) - .012 * k ** 6; return new Vector3(Math.cos(a) * r, y + up, Math.sin(a) * r); };
@@ -70,7 +65,7 @@ const ARMS = {
   mine: (x, k, row) => { hand(x, k, row.reach ?? [-.17, .30, .76], { elbow: row.elbow ?? 24, bend: row.bend ?? -6, palm: row.palm ?? 74, shape: "relaxed" }); fingers(x, k, row.shape ?? [13, 19, .16, 4.5, -58]); },
 };
 /** `arms`: [left, right] of the words above. */
-export const posed = (x, view) => { const { row } = view; base(x, view); (row.arms || []).forEach((word, k) => ARMS[word]?.(x, k, row)); if (row.jump) jumps(x, row.jump); if (row.bends) { x[CL] += row.bends * D; x[LEAN] += row.bends * .5 * D; } };
+export const posed = (x, view) => { const { row } = view; base(x, view); (row.arms || []).forEach((word, k) => ARMS[word]?.(x, k, row)); row.acts?.(x, view); if (row.jump) jumps(x, row.jump); if (row.bends) { x[CL] += row.bends * D; x[LEAN] += row.bends * .5 * D; } };
 
 /** What somebody holds: an umbrella, a telephone, a glass; into `held`. */
 export const handed = ({ folk, held, solid, clear, all, go }) => {
@@ -142,8 +137,10 @@ export const createBridge = async ({ renderer, base: from, people: assets, rows,
       lit.forEach((one, n) => { const near = many.touched.filter(([, hue]) => hue === (n ? BLUE : GOLD)).slice(0, 3).map(([p]) => p), p = near.reduce((a, b) => a.add(b), at[n].clone()).divideScalar(near.length + 1); one.at = p.toArray(); one.power = (n ? .95 : .70) * much * (.75 + .5 * Math.abs(Math.sin(beat * 12.9))); });
     }, forget() { skin = null; } };
   }
-  // Whoever is made of light has it running over him.
-  const shining = folk.people.filter((view) => view.row.light).map((view) => { const many = createBolts(all, { stone: -99 }); scene.add(many.mesh); unseen.round.push(many.mesh, view.group); return { view, many, skin: covered(folk, view, say.plane + .08, say.plane + 1.9), hands: ["finger3-1.L", "finger3-1.R"].map((name) => new Vector3(...folk.where(view, name))) }; }), crackle = (beat, much = 1) => shining.forEach(({ many, skin, hands }, n) => many.strikes(beat * 3 + n, much * .8, { hands, drops: [], skin })); crackle(1);
+  // The three he has been: sparks, the tree, and their light on the stone and on him.
+  lightsOff({ folk, held, solid }); for (const view of folk.people) if (view.sparks) { const { x, z } = view.group.position, a = view.group.rotation.y; place.small.push(view.lamp = { at: [x + Math.sin(a) * .62, say.plane + .42, z + Math.cos(a) * .62], power: .11, hue: view.row.light[0], strong: true }); }
+  // Whoever has lightning has it running over him.
+  const shining = folk.people.filter((view) => view.row.arc).map((view) => { const many = createBolts(all, { stone: -99 }); scene.add(many.mesh); unseen.round.push(many.mesh, view.group); return { view, many, skin: covered(folk, view, say.plane + .08, say.plane + (view.row.high ?? 1.9)), hands: ["finger3-1.L", "finger3-1.R"].map((name) => new Vector3(...folk.where(view, name))) }; }), crackle = (beat, much = 1) => shining.forEach(({ many, skin, hands }, n) => many.strikes(beat * 3 + n, much * shining[n].view.row.arc, { hands, drops: [], skin })); crackle(1);
   /* (Where his own eyes are.) */ const eyes = () => { const own = folk.people.at(-1), [x, y, z] = folk.where(own, "head"), a = own.group.rotation.y; return [x + Math.sin(a) * .10, y + .085, z + Math.cos(a) * .10]; };
   return { ...place, eyes, folk, held, hangs, ring, mine, bolts, crackle, rain, splashes, fireworks: show, /** 1: it rains and everything goes on; 0: time stands still. */ flows(v) { rain.uniforms.fall.value = v; splashes.uniforms.fall.value = v; all.stands.value = 1 - v; } , size(w, h) { place.size(w, h); show.uniforms.high.value = rain.uniforms.high.value = h; } };
 };

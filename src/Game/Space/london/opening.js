@@ -36,7 +36,7 @@ export const createOpening = ({ renderer, base, people, cast, show, low = { bowe
   };
   // Before midnight they stand with their arms down and look at the sky; what they hold in the frozen moment is not there yet.
   const party = new Map(), waiting = (on) => {
-    for (const view of it.folk.people) { const { row } = view; if (view === it.mine.own || row.light) { view.group.visible = false; continue; } if (on) { party.set(view, { arms: row.arms, jump: row.jump, face: row.face, lean: row.lean }); row.arms = row.arms.map((word) => (["shaft", "waist", "neck", "over", "behind"].includes(word) ? word : view.row.luck > .5 ? "pocket" : null)); row.jump = 0; row.lean = 0; view.person.setFace({ ...Object.fromEntries(Object.keys(row.face || {}).map((k) => [k, 0])), smile: .35 }); } else { Object.assign(row, party.get(view)); view.person.setFace(row.face); } }
+    for (const view of it.folk.people) { const { row } = view; if (row.light) { shine(view, 0); continue; } if (view === it.mine.own) { view.group.visible = false; continue; } if (on) { party.set(view, { arms: row.arms, jump: row.jump, face: row.face, lean: row.lean }); row.arms = row.arms.map((word) => (["shaft", "waist", "neck", "over", "behind"].includes(word) ? word : view.row.luck > .5 ? "pocket" : null)); row.jump = 0; row.lean = 0; view.person.setFace({ ...Object.fromEntries(Object.keys(row.face || {}).map((k) => [k, 0])), smile: .35 }); } else { Object.assign(row, party.get(view)); view.person.setFace(row.face); } }
     for (const thing of it.held.children) thing.visible = !on || Boolean(thing.userData.stays); for (const thing of [it.mine.way, it.ring, it.fireworks.sparks, it.fireworks.smoke, ...it.hangs]) thing.visible = !on; it.mine.way.visible = it.ring.visible = false; if (on) it.crackle(0, 0); it.folk.step(1 / 60, 0);
   };
   const place = () => { const bob = Math.sin(me.foot * Math.PI * 2) * .011 * Math.min(1, me.walked), c = it.camera; c.position.set(me.x, ground + EYE + bob, me.z); c.rotation.set(me.up - bow * Math.max(0, 1 - Math.abs(me.up) * 3), -me.turn, 0, "YXZ"); c.updateMatrixWorld(); };
@@ -50,10 +50,13 @@ export const createOpening = ({ renderer, base, people, cast, show, low = { bowe
   // Off the route: he thinks what he has decided, and turns back.
   const turned = () => { if (time - last > 3) thinks(TURNED); };
   const midnight = () => {
-    phase = "white"; since = 0; show.clock("00:00"); show.white(1); show.sounds("bell", 1); show.sounds("still", 1); waiting(false); it.fireworks.uniforms.show.value = 2.1; it.flows(0); it.fire(cast.bridge.fires); shines(1); fades(.18); Object.assign(me, { x: 2.35, z: -15.2, turn: Math.PI, up: .02 }); place(); it.still();
+    phase = "white"; since = 0; show.clock("00:00"); show.white(1); show.sounds("bell", 1); show.sounds("still", 1); waiting(false); it.fireworks.uniforms.show.value = 2.1; it.flows(0); it.fire(cast.bridge.fires); shines(1); fades(.18); /* (They have drawn him back from the rail, and stand between.) */ Object.assign(me, { x: cast.bridge.at[0], z: cast.bridge.at[1], turn: 0, up: .03 }); place(); it.still();
   };
   // The three he has been: they stand there from the flash on, with their lightning, until they come to him.
-  const threes = () => it.folk.people.filter((view) => view.row.light), shines = (much) => { for (const view of threes()) { view.row.shines.value = much; view.group.visible = much > .02; } };
+  const them = () => it.folk.people.filter((view) => view.row.light), of = (kind) => them().find((view) => view.row.kind === kind), KINDS = ["warlord", "architect", "paragon"];
+  const shine = (view, much) => { view.row.shines.value = much; view.group.visible = much > .02; if (view.lamp) view.lamp.power = .11 * much; if (view.tree) view.tree.visible = much > .35; }, shines = (much) => { for (const kind of KINDS) shine(of(kind), much); };
+  // Time stands still, but not for them: they breathe, and whoever speaks makes his one movement.
+  const live = (dt, speaks) => { const seen = them().filter((view) => view.group.visible); for (const view of seen) { view.lives = (view.lives || 0) + dt; view.row.clock.value += dt; view.row.says = (view.row.says || 0) + ((view.row.kind === speaks ? 1 : 0) - (view.row.says || 0)) * Math.min(1, dt * 2.6); } it.folk.step(dt, time, seen); };
   const moves = (dt, keys) => {
     const f = (keys.ahead || 0) - (keys.back || 0), r = (keys.right || 0) - (keys.left || 0), l = Math.max(1, Math.hypot(f, r)), s = Math.sin(me.turn), c = Math.cos(me.turn), far = WALK * dt / l, to = [me.x + (s * f + c * r) * far, me.z + (-c * f + s * r) * far]; let now = to;
     if (stage === "flat") now = kept(to, [-1.9, 1.9, -4.6, 0], THINGS);
@@ -61,6 +64,8 @@ export const createOpening = ({ renderer, base, people, cast, show, low = { bowe
     if (stage === "bridge") { now = kept(to, phase !== "walk" ? [-14, 9, -15.75, -10.1] : [-20.5, 6.5, -15.75, -10.1], [], others()); if (phase === "walk" && (to[0] < -20.2 || to[0] > 6.2 || to[1] > -10.4)) turned(); }
     const went = Math.hypot(now[0] - me.x, now[1] - me.z); [me.x, me.z] = now; me.foot += went / strideOf(WALK); me.walked += ((went > .001 ? 1 : 0) - me.walked) * Math.min(1, dt * 6); me.still = went > .001 ? 0 : me.still + dt;
   };
+  // Somebody has seen how you look: his head comes round to you, and a little of him with it.
+  const minds = ({ group: g, row }, dt) => { const to = Math.atan2(me.x - g.position.x, me.z - g.position.z), k = 1 - Math.exp(-dt * 3); g.rotation.y += (Math.max(-.6, Math.min(.6, to * .45)) - g.rotation.y) * k; row.head[0] += (Math.max(-55, Math.min(55, (to - g.rotation.y) * 57.3)) - row.head[0]) * k; };
   return {
     me, get stage() { return stage; }, get phase() { return phase; }, get place() { return it; }, get busy() { return busy; }, begin: () => enter("flat"), enter,
     look(right, up) { if (["photo", "taken", "asked", "voicemail", "count", "white", "selves", "one"].includes(phase)) return; me.turn += right; me.up = Math.max(-1.35, Math.min(1.35, me.up + up)); },
@@ -75,7 +80,7 @@ export const createOpening = ({ renderer, base, people, cast, show, low = { bowe
         if (told && Math.hypot(me.x + .91, me.z) < NEAR + .2) { can = DOOR.word; act = () => { thinks(DOOR.says); show.told(null); dark("street"); }; }
       }
       if (stage === "street") {
-        for (const view of it.folk?.people || []) { const { walks } = view.row; if (!walks || view === reflected) continue; const g = view.group, a = g.rotation.y; g.position.x += Math.sin(a) * walks.speed * dt; g.position.z += Math.cos(a) * walks.speed * dt; if (view.row.asks && g.position.z > me.z + .6) g.rotation.y = 0; walks.step = (walks.step + walks.speed * dt / strideOf(walks.speed)) % 1; if (g.position.z > 8) g.position.z = -66; if (g.position.z < -66) g.position.z = 8; }
+        for (const view of it.folk?.people || []) { const { walks } = view.row; if (!walks || view === reflected) continue; const g = view.group, a = g.rotation.y; g.position.x += Math.sin(a) * walks.speed * dt; g.position.z += Math.cos(a) * walks.speed * dt;  walks.step = (walks.step + walks.speed * dt / strideOf(walks.speed)) % 1; if (g.position.z > 8) g.position.z = -66; if (g.position.z < -66) g.position.z = 8; }
         it.cars.forEach((car, n) => { const s = n ? 6.5 : 7.5; car.position.x += Math.cos(car.rotation.y) * s * dt; car.position.z -= Math.sin(car.rotation.y) * s * dt; if (car.position.z > 40) car.position.z = -190; if (car.position.z < -190) car.position.z = 40; });
         if (phase === "walk" && !seen.has("canal") && me.z < -19) { seen.add("canal"); show.clock("23:54"); fades(.33); show.sounds("buzz", 1); show.told(STREET.buzzes); later(3, () => { show.told(null); thinks(STREET.ignored); }); }
         // Some friends who want a picture of themselves.
@@ -83,8 +88,10 @@ export const createOpening = ({ renderer, base, people, cast, show, low = { bowe
         if (phase === "photo") { const k = 1 - Math.exp(-dt * 4); me.x += (10.15 - me.x) * k; me.z += (-26.75 - me.z) * k; facing(10.42, -29.45, k); me.up += (.02 - me.up) * k; wide(38, k); if (since > 1.6) { can = PHOTO.shoot; act = () => { phase = "taken"; since = 0; show.sounds("click", 1); }; } }
         if (phase === "taken") { show.white(.9 * (1 - soft(since / .35))); if (since > .6) { show.camera(false); show.says(null, PHOTO.thanks); wide(66, Math.min(1, dt * 5)); } if (since > 3.3) { show.says(null); show.white(0); wide(66); phase = "walk"; thinks(PHOTO.after); } }
         // Somebody who asks.
-        if (phase === "walk" && !seen.has("stranger") && me.z < -40.2 && me.z > -44) { seen.add("stranger"); phase = "asked"; since = 0; show.says(null, STRANGER.asks); }
-        if (phase === "asked") { const one = it.folk?.people.find((view) => view.row.asks); if (one) facing(one.group.position.x, one.group.position.z, 1 - Math.exp(-dt * 4)); if (since > 1.2) { can = STRANGER.word; act = () => { phase = "walk"; show.says(null); later(1.2, () => { thinks(STRANGER.after); if (one) { one.row.walks = { speed: 1.2, step: 0 }; one.group.rotation.y = .32; } }); }; } }
+        const one = it.folk?.people.find((view) => view.row.asks);
+        if (one && me.z < -37 && !seen.has("stranger")) { const g = one.group, far = me.z - g.position.z, walks = one.row.walks ??= { speed: 0, step: 0 }; walks.speed = 1.25 * soft((far - 2.0) / 2.2); if (far < 5) minds(one, dt); if (phase === "walk" && far < 2.35) { seen.add("stranger"); phase = "asked"; since = 0; show.says(null, STRANGER.asks); } }
+        if (one && since < 2.6 && phase === "walk" && seen.has("stranger")) minds(one, dt); else if (one?.goes) { one.row.head[0] *= Math.exp(-dt * 1.6); one.group.rotation.y += (.22 - one.group.rotation.y) * (1 - Math.exp(-dt * 1.6)); one.row.walks.speed += (1.2 - one.row.walks.speed) * (1 - Math.exp(-dt * 1.8)); }
+        if (phase === "asked") { if (one) { one.row.walks.speed *= Math.exp(-dt * 5); minds(one, dt); facing(one.group.position.x, one.group.position.z, 1 - Math.exp(-dt * 4)); } if (since > 1.2) { can = STRANGER.word; act = () => { phase = "walk"; since = 0; show.says(null); later(2.6, () => { thinks(STRANGER.after); if (one) one.goes = true; }); }; } }
         mirrors(dt); if (me.z < -46.5 && phase === "walk") { show.clock("23:56"); dark("bridge"); }
       }
       if (stage === "bridge") {
@@ -96,11 +103,11 @@ export const createOpening = ({ renderer, base, people, cast, show, low = { bowe
         else if (phase === "white") { show.white(1 - soft((since - 1.1) / 2.4)); if (since > 4) { phase = "selves"; since = 0; } }
         // The three stop him, one after the other; then he himself speaks, and waits for an answer.
         else if (phase === "selves") {
-          const n = Math.floor(since / 6), own = Math.min(n - SELVES.length, TRUE_SELF.length - 1), view = threes()[n]; if (n < SELVES.length) { show.says(...SELVES[n]); if (view) facing(view.group.position.x, view.group.position.z, 1 - Math.exp(-dt * 2.4)); } else { fades(.18 - .06 * own); show.says("You", TRUE_SELF[own]); if (since > (SELVES.length + TRUE_SELF.length - 1) * 6 + 1.5) { can = YES; act = () => { phase = "one"; since = 0; show.says(null); fades(0); bow = 0; }; } }
+          const n = Math.floor(since / 6), own = Math.min(n - SELVES.length, TRUE_SELF.length - 1), view = of(KINDS[n]), him = of("self"), after = since - SELVES.length * 6; if (n < SELVES.length) { show.says(...SELVES[n]); if (view) facing(me.x + (view.group.position.x - me.x) * .45, view.group.position.z, 1 - Math.exp(-dt * 2.4)); live(dt, KINDS[n]); } else { /* (The Warlord makes room, and there he stands, as he is.) */ const first = of("warlord"), k = soft(after / 1.4); first.from ??= [first.group.position.x, first.group.position.z]; first.group.position.x = first.from[0] - .58 * k; first.group.position.z = first.from[1] - .05 * k; first.row.rests = k; shine(him, soft((after - .8) / 1.6)); him.row.veins.value = own === TRUE_SELF.length - 1 ? soft((after - own * 6) / 2.5) : 0; facing(me.x, me.z - 1, 1 - Math.exp(-dt * 2)); live(dt, "self"); fades(.18 - .06 * own); if (after > 1.2) show.says("You", TRUE_SELF[own]); if (since > (SELVES.length + TRUE_SELF.length - 1) * 6 + 1.5) { can = YES; act = () => { phase = "one"; since = 0; show.says(null); fades(0); bow = 0; }; } }
         }
         // They come to him and are one.
         else if (phase === "one") {
-          const views = threes(); me.z += (-14.2 - me.z) * (1 - Math.exp(-dt * 1.4)); views.forEach((one, n) => { one.from ??= [one.group.position.x, one.group.position.z]; const j = soft((since - n * .5) / 1.7); one.group.position.x = one.from[0] + (me.x - one.from[0]) * j; one.group.position.z = one.from[1] + (me.z - one.from[1]) * j; one.row.shines.value = 1 - soft((j - .7) / .25); one.group.visible = j < .95; }); it.folk.step(0, time, views.filter((one) => one.group.visible)); show.white(.55 * soft((since - 2) / .6) * (1 - soft((since - 2.8) / 1)));
+          const views = them(); for (const one of views) if (phase === "one" && since < .1) one.from = [one.group.position.x, one.group.position.z]; views.forEach((one, n) => { one.from ??= [one.group.position.x, one.group.position.z]; const j = soft((since - (n % 4) * .35) / 2.0); one.group.position.x = one.from[0] + (me.x - one.from[0]) * j; one.group.position.z = one.from[1] + (me.z - one.from[1]) * j; shine(one, 1 - soft((j - .35) / .45)); }); live(dt, null); show.white(.55 * soft((since - 2) / .6) * (1 - soft((since - 2.8) / 1)));
           if (since > 3.8) { phase = "charged"; since = 0; show.white(0); it.mine.own.group.visible = true; show.sounds("lightning", 1); }
         }
         if (["white", "selves", "one"].includes(phase) && Math.floor(time * 14) !== beat) { beat = Math.floor(time * 14); it.crackle(beat, phase === "one" ? 1 - soft(since / .6) : 1); }

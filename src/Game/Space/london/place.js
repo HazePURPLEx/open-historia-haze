@@ -1,5 +1,6 @@
 /*! Open Historia — London: a place of the opening, put together and drawn © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-import { BufferAttribute, BufferGeometry, CubeCamera, DirectionalLight, Group, HalfFloatType, HemisphereLight, LinearFilter, LinearMipmapLinearFilter, Mesh, PCFShadowMap, PerspectiveCamera, PMREMGenerator, PointLight, Scene, SpotLight, Vector3, WebGLCubeRenderTarget, WebGLRenderTarget, Matrix4 } from "three";
+import { BufferAttribute, BufferGeometry, CubeCamera, DirectionalLight, Group, HalfFloatType, HemisphereLight, LinearFilter, LinearMipmapLinearFilter, Matrix3, Mesh, PCFShadowMap, PerspectiveCamera, PMREMGenerator, PointLight, Scene, SpotLight, Vector3, WebGLCubeRenderTarget, WebGLRenderTarget, Matrix4 } from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { createFilm } from "../made/film.js";
 import { createClear, createGrain, createShared, createSolid, loadPrints, loadSkins } from "./look.js";
 
@@ -16,6 +17,12 @@ export const solidOf = (g, { dye = [.2, .2, .2], mat = 0, rough = .5, wet = 1, g
   const n = g.attributes.position.count, way = new Int8Array(n * 4), d = new Uint8Array(n * 4), l = new Uint8Array(n * 4), N = g.attributes.normal, most = Math.max(...glow.map(Math.sqrt), 1e-3), scale = Math.ceil(Math.min(1, most / 8) * 255) / 255;
   for (let i = 0; i < n; i += 1) { way.set([N.getX(i) * 127, N.getY(i) * 127, N.getZ(i) * 127, rough * 127], i * 4); d.set([...dye.map((v) => Math.sqrt(v) * 255), wet * 255], i * 4); l.set([...glow.map((v) => Math.min(255, (Math.sqrt(v) / 8 / scale) * 255)), scale * 255], i * 4); }
   const out = new BufferGeometry(); out.setAttribute("position", g.attributes.position); out.setAttribute("way", new BufferAttribute(way, 4, true)); out.setAttribute("dye", new BufferAttribute(d, 4, true)); out.setAttribute("light", new BufferAttribute(l, 4, true)); out.setAttribute("on", g.attributes.uv || new BufferAttribute(new Float32Array(n * 2), 2)); out.setAttribute("mat", new BufferAttribute(new Uint8Array(n).fill(mat), 1)); if (g.index) out.setIndex(g.index); return out;
+};
+
+/** Everything opaque in `all` as one shape: one call instead of twenty. */
+export const oneOf = (all, solid) => {
+  const rows = [], n = new Vector3(), turn = new Matrix3(); all.updateMatrixWorld(true); all.traverse((mesh) => { if (mesh.material !== solid) return; const g = mesh.geometry.clone(), way = g.attributes.way; turn.getNormalMatrix(mesh.matrixWorld); g.attributes.position.applyMatrix4(mesh.matrixWorld); for (let i = 0; i < way.count; i += 1) { n.fromBufferAttribute(way, i).applyMatrix3(turn).normalize(); way.setXYZ(i, n.x, n.y, n.z); } rows.push([mesh, g]); });
+  for (const [mesh] of rows) mesh.removeFromParent(); all.add(new Mesh(mergeGeometries(rows.map(([, g]) => g)), solid)); return all;
 };
 
 export const createPlace = async ({ renderer, base, file, bright = 1.12, shine = .13 }) => {
@@ -36,7 +43,7 @@ export const createPlace = async ({ renderer, base, file, bright = 1.12, shine =
     ringLight(at, much) { all.ringAt.value.set(...at, much); ring.position.set(...at); ring.color.setRGB(.05, .42, 1); ring.intensity = much * Math.PI; },
     lights() { /* (A shop's lamps hang right over people's heads: for them their light comes from a little higher.) */ const higher = (at) => (!say.live && at.y < 4.5 ? .9 : 0);
       sorted.length = 0; sorted.push(...lamps); const e = camera.position, far_ = (l) => l.at.distanceToSquared(e) / (say.live ? 1 : l.power); sorted.sort((a, b) => far_(a) - far_(b)); for (let n = 0; n < 12; n += 1) { const one = sorted[n]; all.lampAt.value[n].set(...(one ? one.at.toArray() : [0, -1e4, 0]), one ? one.power : 0); if (one) all.lampHue.value[n].set(...one.hue); }
-      small.slice(-2).forEach((one, n) => { all.lampAt.value[11 - n].set(...one.at, one.power); all.lampHue.value[11 - n].set(...one.hue); });
+      small.slice(-3).forEach((one, n) => { all.lampAt.value[11 - n].set(...one.at, one.power); all.lampHue.value[11 - n].set(...one.hue); });
       spots.forEach((l, n) => { const one = sorted[n]; l.visible = Boolean(one); if (!one) return; l.position.copy(one.at); l.position.y += higher(one.at); l.target.position.set(one.at.x, 0, one.at.z); l.color.setRGB(...one.hue); l.intensity = one.power * Math.PI; }); const strong = small.filter((one) => one.strong); /* (What burns in his hands lights people before any lamp does.) */ points.forEach((l, n) => { const one = strong[n] ?? sorted[n + 2]; l.intensity = one ? one.power * Math.PI : 0; if (one) { l.position.set(...(one.at.toArray?.() ?? one.at)); if (one.at.isVector3) l.position.y += higher(one.at); l.color.setRGB(...one.hue); } });
       dome.color.setRGB(...all.above.value.toArray()); dome.groundColor.setRGB(...all.below.value.toArray()); dome.intensity = Math.PI;
     },
