@@ -18,9 +18,10 @@ def stuff(kind, n=768):
     """A stuff of the sheet: `flesh`, wet and red with veins and folds; `bone`, ribbed and stained."""
     y, x = np.mgrid[0:n, 0:n] / n; p = np.stack([x.ravel() * 9, y.ravel() * 9, np.zeros(n * n)], 1); big, fine, worm = (noise(p, s, o, q).reshape(n, n) for s, o, q in ((.7, 5, 1), (4.2, 4, 7), (1.5, 4, 3)))
     if kind == "flesh":
-        # (Bundles of muscle along it, folded, with veins over them.)
-        run = np.sin((x * 15 + (big - .5) * 5 + .5 * np.sin(y * 19)) * 6.28) * .5 + .5; vein = np.clip(1 - np.abs(worm - .5) / .022, 0, 1); high = .55 * run ** .6 + .3 * fine + .35 * vein; c = mix(np.array([.034, .0022, .004]) * np.ones((n, n, 1)), np.array([.25, .013, .011]), high * .9 - .12); c = mix(c, np.array([.26, .07, .055]), (fine - .62) * 2.2); c = mix(c, np.array([.012, .0015, .008]), vein * .75)
-        return [c, np.stack([np.clip((.50 - run) * 1.1, 0, .42) * np.clip((big - .36) * 6, 0, 1), .24 + .25 * fine, 0 * x], -1), faced(gaussian_filter(high, 1.2), 11)]
+        # (Smooth wet skin over long folds, dark in them, with thick veins that branch and thin ones between them.)
+        run = np.sin((x * 5 + (big - .5) * 3.2 + .25 * np.sin(y * 9)) * 6.28) * .5 + .5; small = noise(p, 2.6, 3, 21).reshape(n, n); vein = np.clip(1 - np.abs(worm - .5) / .055, 0, 1) ** .6; thin = np.clip(1 - np.abs(small - .5) / .05, 0, 1); high = .5 * run ** .7 + .22 * vein + .07 * thin
+        c = mix(np.array([.010, .0008, .0018]) * np.ones((n, n, 1)), np.array([.115, .0045, .0055]), run ** 1.3 * 1.05); c = mix(c, np.array([.20, .022, .018]), (big - .56) * 3 * run); c = mix(c, np.array([.010, .0012, .009]), vein); c = mix(c, np.array([.012, .001, .006]), thin * .75 * (1 - vein))
+        return [c, np.stack([np.clip((.22 - run) * 1.2, 0, .16) * np.clip((big - .46) * 6, 0, 1), .13 + .12 * fine, 0 * x], -1), faced(gaussian_filter(high, 2.2), 13)]
     if kind == "bone":
         run = np.abs(np.sin((x * 11 + (big - .5) * 3) * 3.14159)); crack = np.clip(1 - np.abs(worm - .5) / .012, 0, 1); high = .5 * run ** .5 + .35 * fine - .4 * crack; c = np.array([.44, .37, .28]) * (.35 + .8 * high)[..., None]; c = mix(c, np.array([.030, .012, .026]), (.62 - run) * 1.5 + (big - .5) * 1.8 + crack); return [c, np.stack([0 * x, .42 + .3 * fine, 0 * x], -1), faced(gaussian_filter(high, 1.1), 9)]
 def sheet_of(rows, W, H):
@@ -56,7 +57,7 @@ def great():
     jaw = put(finer(wing), (33, 44, -7), (1.35, 2.5, 1.5), (-1, 10, -5), about=(33, 0, -4)); parts.append(both(jaw))
     # The gut: a run of red flesh from the head to the stern, thick and thin.
     gut = lambda t: (lambda k: (29 * k, 23 * k))((.45 + .55 * math.sin(math.pi * min(1, t * 1.02)) ** .5) * (1 + .10 * math.sin(t * 40)))
-    parts.append(tube([(0, -188, 2), (0, -120, 4), (0, -40, 3), (0, 40, 2), (0, 110, 4)], gut, FL, .016, 2, 72, 420, lambda v, n: 8 * (noise(v, .06, 5) - .5) - 2.2 * np.abs(np.sin(v[:, 1] * .157))))
+    parts.append(tube([(0, -188, 2), (0, -120, 4), (0, -40, 3), (0, 40, 2), (0, 110, 4)], gut, FL, .016, 2, 72, 420, lambda v, n: 9 * (noise(v, .045, 3) - .5) - 1.2 * np.abs(np.sin(v[:, 1] * .09 + 3 * noise(v, .02, 2, 4))) ** 3))
     # A spine over it, and a keel under it: plates that lie one over the other.
     for i in range(9): t = i / 8; k = 1.55 - .55 * t; parts.append(put(back, (0, 40 - 196 * t, 23 - 9 * t), (k * .8, k * 1.5, k * .95), (5, 0, 0), about=(0, -30, 4))); parts.append(put(back, (0, 30 - 180 * t, -19 + 8 * t), (k * .7, k * 1.4, k * .8), (-5, 180, 0), about=(0, -30, 4)))
     # Its ribs: blades in pairs, each pair smaller than the one before it, that spring from the spine, close about the gut and hook outward at their ends.

@@ -63,10 +63,10 @@ MOUTHS = ((6.36, -28.35, -.6, 1.14), (2.28, -28.1, -.48, .72))
 def rule():
     blade, body = pieces_of(read("patrol"), .8); written("ordin-rule", [both(put(blade, size=(.82, 1.08, 1))), put(body, (0, -2, 0), (.82, 1.05, 1))], 48, sheet_for(1536, 384, False, .45), fires=[(x * .82, y * 1.05 - 2, z, r) for x, y, z, r in MOUTHS])
 def great():
-    W = 2048 / 2560; blade, body = pieces_of(read("patrol"), W); fine = finer(blade); parts = [put(finer(body), (0, -20, 0), (2.7, 7.6, 3.6))]
+    W = 2048 / 2560; blade, body = pieces_of(read("patrol"), W); fine = finer(blade); parts = [put(finer(body), (0, -20, 0), (2.1, 7.6, 2.7)), smooth([(0, -150, 9), (0, -40, 11.5), (0, 120, 3)], 13, 5.5, W, 36, 110), smooth([(0, -150, -8), (0, -40, -10.5), (0, 120, -4)], 13, 5.5, W, 36, 110)]
     two = lambda at, size, turn: parts.append(both(put(fine, at, size, turn, about=(7.6, -12, 0))))
     two((17, -70, 0), (4.0, 6.8, 4.6), (0, 0, 1.5)); two((9, -128, 12), (2.7, 4.6, 3.4), (1.5, -52, 0)); two((9, -128, -10), (2.7, 4.6, 3.4), (-1.5, 52, 0))
-    written("ordin-great", parts, 440, sheet_for(2048, 512, True, .6), True, [(x * 2.7, y * 7.6 - 20, z * 3.6, r * 3.3) for x, y, z, r in MOUTHS], 12, 24)
+    written("ordin-great", parts, 440, sheet_for(2048, 512, True, .6), True, [(x * 2.1, y * 7.6 - 20, z * 2.7, r * 2.6) for x, y, z, r in MOUTHS], 12, 24)
 def bar():
     """What carries: a long smooth body, open along both its sides, with its load in rows between the blades."""
     W = .8; blade, body = pieces_of(read("patrol"), W); parts = [put(body, (0, -26, 0), (1.35, 1.35, 1.9))]
