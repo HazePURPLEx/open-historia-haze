@@ -49,7 +49,9 @@ A new people needs a few materials in `lights.py` and a class in `ways.py`: what
 A thing has at most 33,000 triangles near by and a tenth of that from 1.8 metres on (at most 6,500, for crates full of small things), and is drawn in one to three calls. Files are only fetched when a thing is shown. `createThing(id, { fit })` gives it; `fit` is called once for each of its materials, so that it takes the light of the place it is in (`fitted` in `made/look.js`).
 
 ## What is needed
-Nothing here is changed by this branch. After the owner's yes:
+**The owner's yes, 31 December, 20:48:** other teams may start using the list for shops, chests and markets. It is not a yes to the looks of each shape, to the made-up places, prices and `bears` above, or to telling the AI anything.
+
+Nothing here is changed by this branch. Each team builds its own part:
 
 | From | What |
 |---|---|
