@@ -2,7 +2,7 @@
 
 **Read this first, whoever you are and whatever account you work on. Then read the page for your job, linked below.** It is short on purpose: what the game is now, what the owner has decided, who works on what, what isn't in the game yet, and what changed, newest on top.
 
-*Last checked against GitHub: 31 December 2026, 08:28. All times are London.*
+*Last checked against GitHub: 31 December 2026, 11:24. All times are London.*
 
 **Don't judge the state of the game by what is in `try/editor`.** The biggest new work, the new worlds with the Liss' city, is on branches of its own and has no pull request yet. See section 4.
 
@@ -80,9 +80,9 @@ The owner's decision: the second account carries on while the Fate worlds projec
 | Order | Work | Branch | Guide |
 |---|---|---|---|
 | 1 | The Liss' city: its speed, once the owner has measured it on the real graphics card. That number decides what comes next | `claude/project-thread-7gh6fi` | `made-worlds-next.md` ("Next, in this order") |
-| 2 | What is still plain or wrong there: the garden of pools, the house of the seven, a few spots where one gets stuck | `claude/project-thread-mfzfm4` and `claude/project-thread-qezx2r` | `liss-insides.md` ("Next, in this order") and `city-life.md` ("NEXT") |
+| 2 | What the owner finds in the city, and a few spots where one gets stuck | `claude/project-thread-mfzfm4` and `claude/project-thread-qezx2r` | `liss-insides.md` ("Next, in this order") and `city-life.md` ("NEXT") |
 | 3 | The rest of the Liss' world: islands, boats, ring, star system. What to do there waits for the owner | see section 4 | see section 4 |
-| 4 | All of it inside the real game, in a private build: nothing is joined before the owner's yes | `claude/project-thread-sd66se`. It holds the city of 04:00; the newest city, the islands, the ring and the star system still have to be taken in | `moon-in-the-game.md` ("NEXT") |
+| 4 | All of it inside the real game, in a private build: nothing is joined before the owner's yes | `claude/project-thread-sd66se`. It holds the Liss' world as of about 09:50; the newest city still has to be taken in. No player has tried it on Windows yet | `moon-in-the-game.md` ("NEXT") |
 | Beside 1 to 4 | The three trial streets | new, see below | below |
 | Resting | Crowds, ships, empty planets, the rover | `ih0guh`, `6gocqz` (both joined into the city), `g08fmv`, `3cnyvr` | `crowd-next.md`, `liss-ships.md`, `empty-planets.md`, `driving.md` ("Next" or "Open" in each) |
 | Always | Joining and sending versions of the present game. Next is 0.0.64, and nothing is being put together now | `try/editor` | [ALPHA.md](ALPHA.md), section 11 |
@@ -107,7 +107,7 @@ A piece of street of 50 to 100 metres for each people. The owner judges how it l
 
 | Piece | Branch | Where it stands |
 |---|---|---|
-| **The city of the Liss,** all of it joined | `qezx2r` | A trial, no pull request. Clothes, golden lamps, shell shops, restaurant, club, market hall, three homes to buy, law, animals, trains, 750 people. **The best branch to see the city on.** The new port is finished on `mfzfm4` and is joined next. Prices and rules of the homes wait for the owner. Guide: `city-life.md` |
+| **The city of the Liss,** all of it joined | `qezx2r` | A trial, no pull request. Clothes, golden lamps, shell shops, restaurant, club, market hall, round halls, port, garden of pools, far towers, three homes to buy, law, animals, trains, 750 people. **The best branch to see the city on.** The club's new front and the vaults under the bridges are finished on `mfzfm4` and are joined next. Prices and rules of the homes wait for the owner. Guide: `city-life.md` |
 | The shared builder of all new worlds | `7gh6fi` | The whole city is drawn in one go, with far fewer pieces than before. Guide: `made-worlds-next.md` |
 | **The planet of the Liss** | `0bim5m` | A trial, no pull request. Eleven islands besides the capital, five of them towns with people, with trees and animals of their own. What there is to do and earn is only proposed. Guide: `liss-planet.md` |
 | **Boats of the Liss** | `7aoq9a` | A trial, no pull request. One drives a boat in the city or at any of the eleven islands, and sails across the sea. Guide: `liss-boats.md` |
@@ -116,7 +116,7 @@ A piece of street of 50 to 100 metres for each people. The owner judges how it l
 | **New colonies on foot** | `f1265l` | A plan with three ways to go and a small trial of one. **Waits for the owner's choice;** today's colonies stay as they are until then. Guide: `new-colonies.md` |
 | Moons and empty planets | `g08fmv` | All 27 kinds done, look approved. Next: the one-of-a-kind worlds |
 | Jumping and a rover | `3cnyvr` | Works on a trial page |
-| All of it inside the real game | `sd66se` | The Moon, three planets and the Liss' city work in a private build. A separate Windows app to try it is made, never started on Windows |
+| All of it inside the real game | `sd66se` | The Moon, three planets, and the Liss' city, boats, eleven islands, ring, portal and Ismere work in a private build, behind the switch. A second Windows trial app with all of it is built, not tried on Windows yet. Guide: `moon-in-the-game.md` |
 | Weapons on foot | `weapons/on-foot` | Being built by the owner's third account |
 | 720 things of twelve peoples | `items/loot-and-artifacts` | Artifacts, loot and goods in 3D. Nothing sells or drops them yet |
 | Capitals of the Hurn, Ordin and Ouranth | `try/editor` | Target pictures and designs only. **Nothing is built** |
@@ -142,6 +142,8 @@ Newest on top: date, from whom, to whom, what you need, in at most three lines. 
 
 ## 6. What changed
 **31 December**
+- 11:24 · Liss city: new trial page with halls, port, garden of pools, far towers; all on `claude/project-thread-qezx2r`, no pull request yet.
+- 11:24 · Liss in the real game (city, boats, eleven islands, ring, portal, Ismere): `claude/project-thread-sd66se`, behind the switch; second Windows trial app built, not tried on Windows yet.
 - The night's work, 02:20 to 08:28. All of it is on trial or in drafts, nothing in the players' game:
   - The city of the Liss: clothes, lamps, shell shops, restaurant, club, market hall, three homes to buy, law and animals are joined, and it is drawn with far fewer pieces. `qezx2r`. The new port is finished on `mfzfm4`.
   - The planet of the Liss: eleven islands, five towns with people, own trees and animals. `0bim5m`.
