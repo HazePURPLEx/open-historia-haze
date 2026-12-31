@@ -31,7 +31,7 @@ There is still one system. The weapons that were there, their numbers, prices an
 | **Rocket launcher** | A crater and soot, rubble, panes and lamps that break all round, people thrown |
 | **Steel swords** | Cut through whoever dies of them, as the laser sword does, but they bleed. A scratch in walls, sparks and a ring on metal |
 
-**Torn off:** with blood on "Full", whoever dies of a shot in the head, an arm or a leg from the shotgun (within 4.5 m) or the long rifle (at any distance) loses it, and up to three (rocket) or five (nuclear) of those nearest to a burst are torn apart.
+**Torn off:** with blood on "Full", whoever dies of a shot in the head, an arm or a leg from the shotgun (within 4.5 m) or the long rifle (at any distance; in a made city only within about 5 m, where people are whole models) loses it, and up to three (rocket) or five (nuclear) of those nearest to a burst are torn apart.
 
 ## The nuclear launcher
 
@@ -102,7 +102,7 @@ Measured here without a graphics card, in the Liss' street at `graphics=high`, s
 
 ## Not tested
 
-Tried here: every weapon in Mars Base; shotgun, coil, beam, laser sword and nuclear launcher in the Liss' city too. Not tried in the city: pistol, long rifle, rocket launcher and steel swords as they are now. With the laser sword: Mars Base and the Liss' city by night on "low" (the law, being caught, the dead taken away, somebody cut seen from 5 to 14 m). Not tried with it: a colony in the game itself, robots, somebody who sits, a shielded high person.
+Tried here: every weapon in Mars Base and in the Liss' city (which runs on the Fate Engine). With the laser sword: Mars Base and the Liss' city by night on "low" (the law, being caught, the dead taken away, somebody cut seen from 5 to 14 m). Not tried with it: a colony in the game itself, robots, somebody who sits, a shielded high person.
 
 A real graphics card, the Windows app, Windows' shader compiler, sound by ear, a phone, the game itself (only its two trial pages), worlds other than Mars Base and the Liss' city, bodies out of a file (Hurn, robots: they bleed or spark, but don't jerk).
 
