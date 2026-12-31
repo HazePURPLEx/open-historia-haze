@@ -53,19 +53,18 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
-  // Game/Space/fly/traffic/
+  // GameUI/choose/ChooseYou.jsx, runtime/chooseYou.js
   {
-    id: "2027-01-ships-at-their-homes",
+    id: "2026-12-who-are-you",
     kind: "minor",
     date: "2026-12-31",
     banners: [{
-      title: "Ships travel about the aliens' home worlds",
+      title: "Who are you?",
       items: [
-        "Fly to the home world of one of the nine great peoples you have met, and its sky is busy. A great freighter crosses close before you as you arrive, others overtake you, and streams of lights run both ways over the world.",
-        "Freighters come in, tie up at a berth beside the station, unload and leave again. Ferries go down to the ground and come back up.",
-        "Police fly their rounds. Now and then a pair turns off, comes over to look at your ship and goes on its way.",
-        "Every people has ships of its own: iron keeps of the Hurn, copper market ships of the Kessari, great coiled shells of the Naiun, bells of the green Liss, winged ships of the Velune and many more.",
-        "For now they are there to be seen: you cannot trade with them, and your shots go through them.",
+        "A new life begins with you: before the first day of Fate: Rise to Power you choose your face, your hair and your name.",
+        "You stand there in 3D and change as you choose. There are sixteen faces, twelve haircuts and eleven hair colours.",
+        "Want more? The full Editor opens from there, with every face, and with eyes, skin, beard, body and clothes.",
+        "You look like that everywhere in the game afterwards, and you can still change it at any time on your You page.",
       ],
     }],
   },
@@ -82,6 +81,22 @@ const NEW_UPDATES = [
         "What you choose counts: your bars, your money, a favour owed, somebody new among your people. The card tells you what it brought.",
         "Many come from what you did: your job, your firm, your robots, your dates. One comes a week at most, and none twice in a year.",
         "Leave a card alone and it goes by itself. It costs you nothing.",
+      ],
+    }],
+  },
+  // Game/Space/fly/traffic/
+  {
+    id: "2027-01-ships-at-their-homes",
+    kind: "minor",
+    date: "2026-12-31",
+    banners: [{
+      title: "Ships travel about the aliens' home worlds",
+      items: [
+        "Fly to the home world of one of the nine great peoples you have met, and its sky is busy. A great freighter crosses close before you as you arrive, others overtake you, and streams of lights run both ways over the world.",
+        "Freighters come in, tie up at a berth beside the station, unload and leave again. Ferries go down to the ground and come back up.",
+        "Police fly their rounds. Now and then a pair turns off, comes over to look at your ship and goes on its way.",
+        "Every people has ships of its own: iron keeps of the Hurn, copper market ships of the Kessari, great coiled shells of the Naiun, bells of the green Liss, winged ships of the Velune and many more.",
+        "For now they are there to be seen: you cannot trade with them, and your shots go through them.",
       ],
     }],
   },
