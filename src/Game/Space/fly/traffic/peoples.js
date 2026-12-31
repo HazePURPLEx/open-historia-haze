@@ -11,10 +11,10 @@ const each = (rows) => Object.freeze(rows.map(Object.freeze));
 // How far each reaches from its middle: to a side, up or down, ahead. In lengths of 6.4 metres; traffic.test.js holds them against the files.
 export const REACH = Object.freeze({
   "liss-ray": [1.2, 0.26, 1.65], "liss-pearl": [0.6, 0.45, 1.05], "liss-watch": [1.3, 0.48, 2.75], "liss-ferry": [1.55, 1.15, 4.65], "liss-carrier": [2, 1.95, 8.4], "liss-great": [9, 9, 33.6],
-  "hurn-great": [7.7, 11.3, 35.1], "hurn-hauler": [2.3, 2.9, 9.3], "hurn-hall": [1.45, 2.3, 5.2], "hurn-spark": [0.8, 0.5, 1.8], "hurn-warden": [1.65, 0.95, 3.2],
-  "kessari-great": [10.4, 13.1, 36.1], "kessari-trader": [3.2, 3.64, 8.15], "kessari-tug": [1.02, 1, 3.02], "kessari-stall": [1.78, 2, 1.75], "kessari-caravan": [2.1, 2.55, 5.8], "kessari-watch": [1.15, 1.22, 3.4],
+  "hurn-great": [18.85, 19.8, 31.25], "hurn-hauler": [2.4, 2.8, 9.25], "hurn-hall": [1.85, 2.2, 5.2], "hurn-spark": [1.25, 0.95, 1.75], "hurn-warden": [2.0, 1.8, 3.25],
+  "kessari-great": [20.8, 17.7, 34.4], "kessari-trader": [2.8, 2.55, 8.15], "kessari-tug": [1.55, 1.35, 3.0], "kessari-stall": [1.95, 0.7, 1.75], "kessari-caravan": [3.0, 1.05, 5.8], "kessari-watch": [1.85, 0.65, 3.4],
   "ordin-great": [10.6, 6.4, 34.4], "ordin-bar": [1.85, 1, 8.95], "ordin-cell": [1.2, 0.6, 5.8], "ordin-unit": [0.22, 0.15, 1.2], "ordin-rule": [2, 0.32, 3.8],
-  "ouranth-great": [8.5, 32.2, 24.15], "ouranth-pilgrim": [3.75, 4.15, 9.55], "ouranth-warder": [0.65, 2.3, 3.5], "ouranth-thought": [0.3, 1.55, 1.3],
+  "ouranth-great": [15.2, 32.2, 7.7], "ouranth-pilgrim": [6.35, 9.55, 2.3], "ouranth-warder": [0.8, 3.6, 0.7], "ouranth-thought": [0.6, 1.6, 0.4],
   "thrum-great": [11.6, 9.15, 34.4], "thrum-drone": [0.9, 0.4, 1.35], "thrum-mule": [3, 1.95, 8.8], "thrum-hunter": [3.45, 1.15, 4.1], "naiun-great": [18.85, 7.75, 34.4], "naiun-lantern": [1.05, 0.3, 2.05], "naiun-whale": [2.4, 1.65, 9.8], "naiun-squid": [1.8, 1.05, 5.35], "naiun-orca": [3.55, 1.3, 3.45],
   "green-great": [16.2, 16.2, 32.95], "green-samara": [0.82, 0.82, 1.5], "green-gourd": [2.13, 2.38, 9.2], "green-pod": [2.77, 0.85, 3.2], "green-beetle": [1.4, 1.37, 4.1], "velune-great": [13.5, 8.5, 34.45], "velune-moth": [1.55, 0.55, 1.35], "velune-barge": [2.45, 1.85, 7.95], "velune-lamp": [1.65, 1.2, 4.8], "velune-guard": [2.7, 1.1, 3.6],
 });
