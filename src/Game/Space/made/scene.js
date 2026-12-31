@@ -21,6 +21,7 @@ import { loadRooms } from "./furnished.js";
 import { ROW } from "./spread.js";
 import { SHIPS } from "./kitShips.js";
 import { createShips, createTrails, TRAIL } from "./ships.js";
+import { createShots } from "./shots.js";
 import { createStops } from "./stops.js";
 import { createFar } from "./far.js";
 import { createFilm } from "./film.js";
@@ -91,7 +92,7 @@ export const createMade = ({ canvas, say: given_, hour = "day", worker = beside,
   const grow = (it, room) => { const list = new Float32Array(room * ROW); if (it.list) list.set(it.list.subarray(0, it.many * ROW)); it.list = list; it.room = room; it.buffer = new InstancedInterleavedBuffer(list, ROW); it.buffer.setUsage(35048); it.g.setAttribute("dyeAt", new InterleavedBufferAttribute(it.buffer, 4, 0)); it.g.setAttribute("sizes", new InterleavedBufferAttribute(it.buffer, 2, 4)); it.g.setAttribute("dyes", new InterleavedBufferAttribute(it.buffer, 4, 6)); };
   const cells = new Map(), lists = {}; say.grows.forEach((one) => { lists[one.net] = true; });
   const cell = (key, ask, x, z, r, first) => { let it = cells.get(key); if (!it) { it = { key, x, z, r, rows: null, seen: turn, low: 0, high: 0 }; cells.set(key, it); const mine = it; asker.ask(ask, first, () => mine.gone).then((out) => { if (out && !gone) { mine.rows = Object.entries(out.rows); if (!ask[1] || ask[1] !== "low") stops.add(key, mine.rows); filled = null; let low = 1e9, high = -1e9; for (const [, list] of mine.rows) for (let n = 0; n < list.length; n += ROW) { if (list[n + 1] < low) low = list[n + 1]; if (list[n + 1] + list[n + 5] * 12 > high) high = list[n + 1] + list[n + 5] * 12; } mine.low = low; mine.high = high; } }); } it.seen = turn; return it; };
-  let spot = null, near = []; const reach = say.towns ? 7000 : 0;
+  let spot = null, near = [], shots = null; const reach = say.towns ? 7000 : 0;
   const around = () => {
     if (spot && Math.hypot(spot.x - eye.x, spot.z - eye.z) < 8 && Math.abs(spot.y - eye.y) < 40) return; spot = eye.clone(); near = [];
     for (const net of Object.keys(lists)) { const [size, far] = NETS[net]; if (eye.y > far * 1.2 + 60) continue; const i0 = Math.floor((eye.x - far) / size), i1 = Math.floor((eye.x + far) / size), j0 = Math.floor((eye.z - far) / size), j1 = Math.floor((eye.z + far) / size); for (let i = i0; i <= i1; i += 1) for (let j = j0; j <= j1; j += 1) { const x = (i + 0.5) * size, z = (j + 0.5) * size, d = Math.hypot(x - eye.x, z - eye.z); if (d < far + size * 0.7) near.push(cell(`${net},${i},${j}`, ["wild", net, i, j, size], x, z, size * 0.75, 1 + d / 60 + (net === "tall" ? 0 : 1))); } }
@@ -157,7 +158,7 @@ export const createMade = ({ canvas, say: given_, hour = "day", worker = beside,
   };
   const draw = () => { if (!film) { renderer.render(scene, camera); return; } far_.step(!far_.ready); mirrored(); film.render(camera, () => { renderer.clear(); renderer.render(scene, camera); }); };
   return {
-    say, land, renderer, scene, camera, light, all, moving, graphics, /** What high graphics are made of, by name, and each of it on or off (for measuring). */ effects: EFFECTS, effect, get high() { return Boolean(film); }, get tier() { return tier; }, sea: land.sea, edge: 1e9, /** The sun's shadows are thrown anew with the next picture; with medium graphics with every third. */ shadows() { asked = true; }, settled, rows, /** What goes in the lanes left out, or there again (for measuring). */ traffic(on) { drives = on; }, lamps: [], solid: () => stops, /** How many squares he should already see things in, but nothing has come yet. */ waits: () => near.reduce((n, it) => n + (!it.rows && Math.hypot(it.x - eye.x, it.z - eye.z) < 3000 ? 1 : 0), 0),
+    say, land, renderer, scene, camera, light, all, moving, graphics, /** What high graphics are made of, by name, and each of it on or off (for measuring). */ effects: EFFECTS, effect, get high() { return Boolean(film); }, get tier() { return tier; }, sea: land.sea, edge: 1e9, /** The sun's shadows are thrown anew with the next picture; with medium graphics with every third. */ shadows() { asked = true; }, settled, rows, /** What goes in the lanes left out, or there again (for measuring). */ traffic(on) { drives = on; }, lamps: [], solid: () => stops, /** What a shot or a look meets (shots.js). */ shots: () => (shots ||= createShots({ near: () => near, stops, shape: (name) => { const row = rows[name]; if (!row) return null; const n = Math.min(2, row.far.filter(Boolean).length - 1); return row.nets?.[n]?.g || row.make(FINE[n]); } })), /** How many squares he should already see things in, but nothing has come yet. */ waits: () => near.reduce((n, it) => n + (!it.rows && Math.hypot(it.x - eye.x, it.z - eye.z) < 3000 ? 1 : 0), 0),
     /** The light goes with him. (What stands round him is worked out as the picture is made.) */ follow(x, z, now = false) { if (now) moment(); return shine(x, z, now); },
     /** How high he stands there: on what is paved or on stilts, else on the ground. */
     ground: (x, z, y = 0) => { const h = land.height(x, z); return land.besides(x, z) <= 0 && (y > -1.2 || h > -2.5) ? Math.max(0, h, land.city ? land.city.deck(x, z) : 0) : h; },

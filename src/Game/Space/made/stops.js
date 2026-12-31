@@ -45,6 +45,17 @@ export const createStops = (land, wide) => {
       // (Where a little more room would have him elsewhere, or nowhere, it is too narrow for him: `tight` says so, and walk/walker.js doesn't let him in. Else he could slip into a chink and not come out again.)
       const to = { x, z }, more = { x, z }; free(to, r); more.x = to.x; more.z = to.z; if (!free(more, r + 0.03) || Math.hypot(more.x - to.x, more.z - to.z) > 0.15) to.tight = true; return to;
     },
+    /** Where the way of a shot first meets one of these, as a part of it (0 to 1); 1: nothing. How high most of them go is not known here: shots.js asks what is drawn as well. */
+    struck(ax, ay, az, bx, by, bz) {
+      const dx = bx - ax, dy = by - ay, dz = bz - az, l = Math.hypot(dx, dz), many = Math.ceil(l / 3), asked = new Set(); let best = 1; const high = (one, t) => { const y = ay + dy * t; return y >= one.y && y <= one.high; };
+      for (let n = 0; n <= many; n += 1) { const t = many ? n / many : 0; for (const one of cells.get(key(Math.floor((ax + dx * t) / CELL), Math.floor((az + dz * t) / CELL))) || []) {
+        if (asked.has(one)) continue; asked.add(one); const px = ax - one.x, pz = az - one.z; let t0, t1;
+        if (one.r !== undefined) { const a = dx * dx + dz * dz, b = px * dx + pz * dz, c = px * px + pz * pz - one.r * one.r, q = b * b - a * c; if (a < 1e-9 || q <= 0) continue; t0 = (-b - Math.sqrt(q)) / a; t1 = (-b + Math.sqrt(q)) / a; }
+        else { const { c, s, w, d } = one, oa = c * px + s * pz, ob = c * pz - s * px, da = c * dx + s * dz || 1e-12, db = c * dz - s * dx || 1e-12, a0 = (-w - oa) / da, a1 = (w - oa) / da, b0 = (-d - ob) / db, b1 = (d - ob) / db; t0 = Math.max(Math.min(a0, a1), Math.min(b0, b1)); t1 = Math.min(Math.max(a0, a1), Math.max(b0, b1)); if (t0 > t1) continue; }
+        /* (Whoever stands in one of them shoots out of it.) */ if (t0 < 0 || t0 >= best || t1 < 0) continue; if (high(one, t0)) best = t0; else { const over = ((dy < 0 ? one.high : one.y) - ay) / (dy || 1e-12); if (over > t0 && over < t1 && over < best) best = over; }
+      } }
+      return best;
+    },
     /** (walk/walker.js: things stand here as they come, so there are chinks between them.) */ pockets: true,
     floor: () => -Infinity, over: () => false,
   };
