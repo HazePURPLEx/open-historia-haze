@@ -19,8 +19,8 @@ arg = lambda name, or_: next((sys.argv[i + 1] for i, a in enumerate(sys.argv) if
 def dusk(w, h, way=24.):
     """The sky of src/Game/Space/made/dusk.js without its clouds, as one picture all round. Blender's middle of the picture looks to +x... so the ways are given by its own mapping."""
     v, u = np.meshgrid((np.arange(h) + .5) / h, (np.arange(w) + .5) / w, indexing="ij"); e = (v - .5) * np.pi; a = -(u - .5) * 2 * np.pi; x, y, z = np.cos(e) * np.cos(a), np.cos(e) * np.sin(a), np.sin(e)  # (row 0 is the lowest)
-    s = np.array([np.sin(np.radians(way)), np.cos(np.radians(way))]); l = np.maximum(np.hypot(x, y), 1e-5); near = ((x * s[0] + y * s[1]) / l * .5 + .5) ** 2.4; up = np.maximum(z, 0); top = clay.lin("#17388f"); c = np.broadcast_to(top, (h, w, 3)).copy(); mix = lambda c, d, k: c + (np.array(d) - c) * k[..., None]
-    c = mix(c, (.14, .17, .47), np.exp(-up * 5.) * (.40 + .35 * near)); c = mix(c, (.72, .30, .36), np.exp(-up * 14.) * (.12 + .70 * near)); c = mix(c, (1.15, .52, .24), np.exp(-up * 24) * (.06 + .86 * near)); c = c * .55 + (c * [.2126, .7152, .0722]).sum(-1, keepdims=True) * np.array([.45, .45, .47]); c[z < 0] = c[z < 0] * .25 + np.array([.004, .05, .06]); return c
+    s = np.array([np.sin(np.radians(way)), np.cos(np.radians(way))]); l = np.maximum(np.hypot(x, y), 1e-5); near = ((x * s[0] + y * s[1]) / l * .5 + .5) ** 2.4; up = np.maximum(z, 0); top = clay.lin("#0d458c"); c = np.broadcast_to(top, (h, w, 3)).copy(); mix = lambda c, d, k: c + (np.array(d) - c) * k[..., None]
+    c = mix(c, (.10, .20, .41), np.exp(-up * 6.) * (.32 + .30 * near)); c = mix(c, (.74, .34, .34), np.exp(-up * 17.) * (.03 + .72 * near)); c = mix(c, (1.15, .52, .24), np.exp(-up * 21) * (.03 + .92 * near)); c = c * .55 + (c * [.2126, .7152, .0722]).sum(-1, keepdims=True) * np.array([.45, .45, .47]); c[z < 0] = c[z < 0] * .25 + np.array([.004, .05, .06]); return c
 
 
 def scene(samples):
@@ -36,7 +36,7 @@ def material(kind):
     if kind == clay.PANES:
         # (Only for a look: windows in rows, every third lit.)
         uv = N("ShaderNodeUVMap"); uv.uv_map = "uv"; k = N("ShaderNodeTexBrick"); k.offset = 0; k.inputs["Scale"].default_value = 1; k.inputs["Mortar Size"].default_value = .06; k.inputs["Brick Width"].default_value = 2.2; k.inputs["Row Height"].default_value = 3.4; k.inputs["Color1"].default_value = (.0, .0, .0, 1); k.inputs["Color2"].default_value = (1, 1, 1, 1); k.inputs["Mortar"].default_value = (.0, .0, .0, 1); L(uv.outputs[0], k.inputs[0]); r = N("ShaderNodeValToRGB"); r.color_ramp.elements[0].position = .72; r.color_ramp.elements[1].position = .95; r.color_ramp.elements[0].color = (.0, .02, .03, 1); r.color_ramp.elements[1].color = (1.1, .62, .26, 1); L(k.outputs[0], r.inputs[0]); add = N("ShaderNodeMix"); add.data_type = "RGBA"; add.blend_type = "ADD"; add.inputs[0].default_value = 1; L(r.outputs[0], add.inputs[6]); L(glow.outputs[0], add.inputs[7]); L(add.outputs[2], b.inputs["Emission Color"]); b.inputs["Base Color"].default_value = (.03, .09, .13, 1); [t.links.remove(l) for l in list(b.inputs["Base Color"].links)]; b.inputs["Roughness"].default_value = .06; b.inputs["Specular IOR Level"].default_value = 1.
-    if kind == clay.LEAF: tr = N("ShaderNodeBsdfTranslucent"); L(dye.outputs[0], tr.inputs[0]); x = N("ShaderNodeMixShader"); x.inputs[0].default_value = .35; L(b.outputs[0], x.inputs[1]); L(tr.outputs[0], x.inputs[2]); L(x.outputs[0], out.inputs[0]); return m
+    if kind == clay.LEAF: tr = N("ShaderNodeBsdfTranslucent"); L(dye.outputs[0], tr.inputs[0]); x = N("ShaderNodeMixShader"); x.inputs[0].default_value = .5; L(b.outputs[0], x.inputs[1]); L(tr.outputs[0], x.inputs[2]); L(x.outputs[0], out.inputs[0]); return m
     L(b.outputs[0], out.inputs[0]); return m
 
 
@@ -114,7 +114,7 @@ def pieces(t, mid, many):
 
 def pack(folder, j, light, ground):
     """24 bytes for each point, kind after kind: where, within the piece's box (6), sway and what of (2), which way and roughness (4), colour (4), light as a root with its scale (4), place on the pane (4). As the game has it: x, up, and z towards whoever looks."""
-    os.makedirs(folder, exist_ok=True); out = []; at = 0; parts = []; kind = np.where(j["mat"] == clay.STONE, 1, np.where(j["mat"] == clay.GLASS, 2, 0)); uv = j["uv"].copy(); uv[j["mat"] != clay.PANES] = 0; turn = lambda v: np.stack([v[:, 0], v[:, 2], -v[:, 1]], 1); P, N = turn(j["p"]), turn(j["n"]); byte = lambda v: np.round(np.clip(v, 0, 1) * 255).astype("u1")
+    os.makedirs(folder, exist_ok=True); out = []; at = 0; parts = []; kind = np.where(j["mat"] == clay.STONE, 1, np.where(j["mat"] == clay.GLASS, 2, 0)); uv = j["uv"].copy(); uv[(j["mat"] != clay.PANES) & (j["mat"] != clay.LEAF)] = 0; turn = lambda v: np.stack([v[:, 0], v[:, 2], -v[:, 1]], 1); P, N = turn(j["p"]), turn(j["n"]); byte = lambda v: np.round(np.clip(v, 0, 1) * 255).astype("u1")
     for z in range(3):
         for k in (0, 2):
             some = (j["zone"] == z) & (kind == k); every = j["t"][some[j["t"][:, 0]]]
