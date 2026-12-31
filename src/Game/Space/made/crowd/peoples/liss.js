@@ -11,7 +11,7 @@ export default {
   body: ({ kind, nth, drawn }) => (kind === "liss" ? { kind, nth: nth % ROBES, robes: nth >= ROBES, drawn, name: `Home ${nth % ROBES}`, age: 32, lit: 1 } : null),
   dressed: async (row) => (row.kind === "found" ? null : row.robes ? (await import("../../street/clothes.js")).robed(row) : (await import("./lissClothes.js")).dressed(row)),
   /** Those in long skirts (made/street/clothes.js): how they walk, and what they never do: long strides. They don't crouch either. */
-  robes: { who: ({ kind, nth }) => kind === "liss" && nth >= ROBES, walks: { easy: 3.5, amble: 3, light: 2, stroll: 2, clasped: 1 }, never: ["proud", "brisk", "loose", "heavy"] },
+  robes: { who: ({ kind, nth }) => kind === "liss" && nth >= ROBES, walks: { easy: 3.5, amble: 3, light: 2, stroll: 2, clasped: 1 }, never: ["proud", "brisk", "loose", "heavy"], /* (Bent far over, the cloth would tear at the hip.) */ instead: { sitsOver: "sits" } },
   /** Who is there only once, however many there are. */
   once: { "sea-liss-commander": 1, "green-liss-scout": 2 },
   /** What their guards carry once they are called: one of the game's own rifles (arms/models.js). */
