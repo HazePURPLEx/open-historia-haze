@@ -13,14 +13,21 @@ import { clamp, hash, mix } from "./noise.js";
 import { ROW } from "./spread.js";
 
 const G = 9.8, soft = (t) => { const k = clamp(t); return k * k * (3 - 2 * k); }, LEAN = 0.72;
+/** A line as lineOf gives it is straight for 8 metres at a time. Here it is a true curve, with how fast it turns and climbs on top: at(metres) gives [x, y, z, turn, turn for each metre, climb for each metre]. */
+const curve = (line) => {
+  const many = Math.max(4, Math.ceil(line.long / 6)), step = line.long / many, W = 6, own = new Float64Array((many + 1) * W), p = [0, 0, 0, 0];
+  for (let i = 0; i <= many; i += 1) for (let k = -4; k <= 4; k += 1) { line.at(i * step + (k * 3 * Math.min(i, many - i, 4)) / 4, p); for (let q = 0; q < 4; q += 1) own[i * W + q] += (p[q] * (5 - Math.abs(k))) / 25; }
+  for (let i = 0; i <= many; i += 1) { const a = Math.max(0, i - 6), b = Math.min(many, i + 6), far = (b - a) * step; own[i * W + 4] = (own[b * W + 3] - own[a * W + 3]) / far; own[i * W + 5] = (own[b * W + 1] - own[a * W + 1]) / far; }
+  return { long: line.long, at(s, to) { const t = clamp(s / line.long) * many, i = Math.min(many - 1, Math.floor(t)), f = t - i, a = Math.max(0, i - 1) * W, b = i * W, c = b + W, d = Math.min(many, i + 2) * W; for (let q = 0; q < W; q += 1) { const v = own[b + q], w = own[c + q], u = own[a + q], z = own[d + q]; to[q] = v + 0.5 * f * (w - u + f * (2 * u - 5 * v + 4 * w - z + f * (3 * (v - w) + z - u))); } return to; } };
+};
 /** Numbers of one trail: four points from the ship backwards, how wide and how bright. */
 export const TRAIL = 14;
 /** Where all ships are at a time: `rows(seconds)` gives { shape: [list, how many] } and fills `trails`. */
 export const createShips = (lanes, seed = 1) => {
-  const all = lanes.filter((one) => one.ship).map((one, n) => { const line = lineOf(one.along), { flock = 1, halt = null } = one, places = halt ? halt.many ?? 1 : Math.max(1, Math.floor(line.long / one.every)); return { flock, halt, empty: 0, heavy: 0, loose: 0, ends: 260, size: [1, 1], trail: null, ...one, n: n + 1, line, places, every: line.long / places, many: places * flock }; });
-  const sums = {}; for (const one of all) sums[one.shape] = (sums[one.shape] || 0) + one.many; const out = Object.fromEntries(Object.entries(sums).map(([name, many]) => [name, [new Float32Array(many * ROW), many]])), most = all.reduce((sum, one) => sum + (one.trail ? one.many : 0), 0), trails = { list: new Float32Array(most * TRAIL), many: 0 }, p = [0, 0, 0, 0], q = [0, 0, 0, 0], from = {};
+  const all = lanes.filter((one) => one.ship).map((one, n) => { const line = curve(lineOf(one.along)), { flock = 1, halt = null } = one, places = halt ? halt.many ?? 1 : Math.max(1, Math.floor(line.long / one.every)); return { flock, halt, empty: 0, heavy: 0, loose: 0, ends: 260, size: [1, 1], trail: null, ...one, n: n + 1, line, places, every: line.long / places, many: places * flock }; });
+  const sums = {}; for (const one of all) sums[one.shape] = (sums[one.shape] || 0) + one.many; const out = Object.fromEntries(Object.entries(sums).map(([name, many]) => [name, [new Float32Array(many * ROW), many]])), most = all.reduce((sum, one) => sum + (one.trail ? one.many : 0), 0), trails = { list: new Float32Array(most * TRAIL), many: 0 }, p = [0, 0, 0, 0, 0, 0], q = [0, 0, 0, 0, 0, 0], from = {};
   const put = (one, way, side, up, big, sink, still, luck) => {
-    const { line, speed, heavy, shape, trail } = one, o = (from[shape] = (from[shape] ?? -ROW) + ROW), list = out[shape][0]; line.at(way + 14, q); const y1 = q[1], t1 = q[3]; line.at(way - 14, q); const run = Math.min(line.long, way + 14) - Math.max(0, way - 14) || 1, rate = ((t1 - q[3]) / run) * speed * still, climb = (y1 - q[1]) / run; line.at(way, p); const c = Math.cos(p[3]), s = Math.sin(p[3]);
+    const { line, speed, heavy, shape, trail } = one, o = (from[shape] = (from[shape] ?? -ROW) + ROW), list = out[shape][0]; line.at(way, p); const rate = p[4] * speed * still, climb = p[5], c = Math.cos(p[3]), s = Math.sin(p[3]);
     list[o] = p[0] + c * side; list[o + 1] = p[1] + up - sink; list[o + 2] = p[2] + s * side; list[o + 3] = p[3]; list[o + 4] = list[o + 5] = big; list[o + 6] = clamp(-Math.atan((speed * rate) / G) * mix(1.15, 0.16, heavy), -LEAN, LEAN); list[o + 7] = Math.atan(climb) * mix(0.9, 0.35, heavy) * still; list[o + 8] = 1; list[o + 9] = 2 + luck * 0.99;
     if (!trail || big <= 0 || still < 0.05) return; const [long, wide, bright] = trail, at = trails.many * TRAIL, to = trails.list; trails.many += 1; for (let k = 0; k < 4; k += 1) { line.at(way - ((one.back ?? 3) * big + (long * still * k) / 3), q); const a = Math.cos(q[3]), b = Math.sin(q[3]); to[at + k * 3] = q[0] + a * side; to[at + k * 3 + 1] = q[1] + up - sink; to[at + k * 3 + 2] = q[2] + b * side; } to[at + 12] = wide * big; to[at + 13] = bright * still;
   };
