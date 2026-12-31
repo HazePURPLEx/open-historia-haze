@@ -17,6 +17,7 @@ import { createRingIce } from "./rings.js";
 import { createTraffic, createYard } from "./traffic.js";
 import { calmReady } from "../battle/models.js";
 import { createWeaver } from "./weaver.js";
+import { createTravels } from "../traffic/index.js";
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion(), NORTH = V(0, 1), BASE = import.meta.env?.BASE_URL || "/", clamp = (v, low = 0, high = 1) => Math.max(low, Math.min(high, v)), soft = (v) => { const t = clamp(v); return t * t * (3 - 2 * t); };
 const models = new Map(), modelOf = (name) => { if (!models.has(name)) models.set(name, new GLTFLoader().loadAsync(`${BASE}space-age/wonders/${name}.glb`).catch((error) => { models.delete(name); throw error; })); return models.get(name); };
@@ -89,8 +90,9 @@ export const createWonders = ({ seen, design = () => null, calm = false, light =
   const holder = (rows) => {
     const far = new THREE.Group(), group = new THREE.Group(), parts = new Map(); let gone = false, busy = false; const put = (one) => { const part = parts.get(one); parts.delete(one); if (!part) return; if (part.far) far.remove(part.far); if (part.group) group.remove(part.group); part.dispose(); };
     // (`how.joins(part)`: settles once the graphics card has what draws it; until then it isn't there yet.)
+    // (`keepOff(one, r)`: whoever flies into something of it goes round, as at a station. `doorAt(seconds)`: how far a door through space has to stand open for the ships that travel, or null where none do.)
     // (`sheds`: the light one of them throws on his ship, { way, tint }, where it is more than what a world throws on it.)
-    return { far, group, get sheds() { for (const part of parts.values()) if (part.sheds) return part.sheds; return null; }, set: (how) => {
+    return { far, group, get sheds() { for (const part of parts.values()) if (part.sheds) return part.sheds; return null; }, keepOff: (one, r) => { for (const part of parts.values()) part.keepOff?.(one, r); }, doorAt: (seconds) => { for (const part of parts.values()) if (part.doorAt) return part.doorAt(seconds); return null; }, parts, set: (how) => {
       if (how.still) return; for (const one of rows) { const near = one.near(how); if (!near) { if (parts.has(one)) put(one); one.failed = false; continue; } if (parts.has(one) || busy || one.failed) continue;
         busy = true; Promise.resolve().then(() => one.make(how)).then(async (part) => { if (part && !gone) await how.joins?.(part); if (gone || !part) { part?.dispose(); if (!part) one.failed = true; return; } parts.set(one, part); if (part.far) far.add(part.far); if (part.group) group.add(part.group); }).catch((error) => { one.failed = true; console.warn("[wonders]", error); }).finally(() => { busy = false; }); }
       for (const part of parts.values()) part.set(how);
@@ -113,11 +115,12 @@ export const createWonders = ({ seen, design = () => null, calm = false, light =
       rows.push({ near, make: () => { const many = seen().homes[place]; return many ? traffic(ball, drive, many) : null; } }, { near, make: (how) => { const all = seen().fleets[place]; return all?.some(({ ships }) => DRAWN.some((key) => ships?.[key])) ? fleet(ball, drive, all, { ...how, at: how.at.clone(), turn: how.camera.quaternion.clone() }) : null; } }, { near, make: async (how) => { const [one] = seen().building[place] || []; return one ? yard(ball, drive, one, { ...how, at: how.at.clone(), turn: how.camera.quaternion.clone() }, await modelOf("drone")) : null; } }); }
     return holder(rows);
   };
-  /** At another star. `star`: its key. Gives { sky(renderer, had): the sky there instead of the one it had, or null } with what scene.js hangs up. */
-  const elsewhere = (star) => {
+  /** At another star. `star`: its key; `place`: the world he comes to there (places.js), and `travel`: what of its people's ships goes about it (traffic/peoples.js travelAt), or null; `nth`: another number has them begin elsewhere on their ways. Gives { sky(renderer, had): the sky there instead of the one it had, or null } with what scene.js hangs up. */
+  const elsewhere = (star, place = null, travel = null, nth = 0) => {
     const lives = livesAt(star), always = () => true, rows = lives === "maw" ? [{ near: always, make: async () => maw(await modelOf("maw")) }] : lives === "swarm" ? [{ near: always, make: () => swarm() }] : [];
     // (Pirates that are at a place of his: their fight is seen from afar till he goes in.)
     if (!calm) rows.push({ near: always, make: (how) => { if (!seen().raid) return null; const side = across(how.ahead, how.camera.up); return createFarFight({ at: how.at.clone().addScaledVector(how.ahead, 2600).addScaledVector(side, 900).addScaledVector(how.camera.up, 420), across: side, up: how.camera.up.clone(), wide: 520 }); } });
+    if (place && travel) { let from = null; const arrives = (how) => { from ??= how.seconds; return true; }; rows.unshift({ near: arrives, make: (how) => createTravels({ place, travel, light, calm, nth, from: from ?? how.seconds }) }); }
     const sky = lives !== "maw" ? null : (renderer, had) => { const gas = createHeavens(renderer, { side: light ? 768 : 1536, glory: 2.1, many: light ? 9000 : 26000 }); had.group.children[0].visible = false; had.group.children[1].visible = false; const group = new THREE.Group(); group.add(gas.group, had.group); return { group, set: (how) => { gas.set(how); had.set(how); }, dispose: () => { gas.dispose(); had.dispose(); } }; };
     return { ...holder(rows), sky };
   };
