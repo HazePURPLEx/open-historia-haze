@@ -57,7 +57,7 @@ const NEW_UPDATES = [
   {
     id: "2027-01-the-other-world-stays",
     kind: "minor",
-    date: "2026-12-31",
+    date: "2027-01-01",
     banners: [{
       title: "The other world stays in the sky",
       items: [
