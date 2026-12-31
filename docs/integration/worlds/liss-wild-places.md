@@ -78,5 +78,14 @@ No palm or other tree of Earth stands on the seven islands any more. `kitLissWoo
 - Checked: all ways of the four wild islands, Neritha and Oravel walked by script; on Auralis, the Drowned Council, the Singing Hollow and the four towns `liss-planet/walk.mjs` finds every doing within reach. It still ends with an error code: he can brush through the outer leaves of low trees (on Auralis at 2,413 of 281,680 points, 680 before the new trees).
 - Joined with `claude/project-thread-0bim5m` at 7b532f915. Two tests of `made.test.js` fail there and here alike, both about Ismere (`say.city.lanes is not iterable`; more than allowed in one square). All others of the made worlds pass.
 - The boats' quay and the round floor of `kitWay.js` are both called `landing`. In the kit `lissWild` the floor has to win (`boatShapes` comes first), else he is caught at the landing of the Ivory Teeth.
-- Bushes, ferns and grass are still much like those of Earth.
 - Tells the AI: none. Blocks or limits: trees stop him at their stems; the great trees (`loft`) at each leg, so that he can walk through between the legs; the stair trees somewhat wider than before, also in Oravel, Velisse and Seyara.
+
+## Undergrowth and Auralis' jetty (31 December, 08:30; for a later version of the page than 504b7e29f)
+
+- `kitLissPlants.js` (`plantShapes("ember", …)`) grows in place of bushes, ferns, flowers, grass and vines on the seven islands, Neritha and Oravel. Names begin like those of the island's trees (`tide…`: Neritha and Oravel), then: `mound0` to `2` (bush of ruffled cups), `plume0`, `1` (feather star), `vase0`, `1` (lit tubes), `vase2` (winding straps), `glass0`, `1` (small dishes on stalks), `frill` (soft fingers with lights), `pads` (covers the ground), `fringe0`, `1` (hangs from cliffs). Colours: `ISLES` in that file.
+- The colours of the grassy ground go with them.
+- `kitSun.js`: Auralis' jetty of shell scales, lit scallops along both sides, a nautilus as its landing. Names, places and measures as before (`jetty0`, `jetty1`, `jettyend`).
+- Costs, maximum, steady picture counted at 480 by 270: at most 3.5 million triangles and 221 pieces (Drowned Council); Vaelor's Heart 3.2, Twin Veils 2.9, Rose Spiral 2.1, Auralis 1.9, Ivory Teeth and Neritha 1.4, Singing Hollow 1.25. Oravel not counted anew.
+- Checked: all ways walked again; all doings of Auralis, the Drowned Council, the Singing Hollow, Neritha and Oravel within reach. Not tested: a real graphics card, the game itself, a phone.
+- Still like Earth: climbing flowers on houses, plants on the pillars of the Ivory Teeth, weed in the sea, small leaves in the crowns, the sailing boats. Velisse and Seyara keep their own undergrowth.
+- Tells the AI: none. Blocks or limits: none new; one walks through all of these plants.

@@ -46,13 +46,13 @@ export const WALKS_AT = [-33, 33]; for (const a of WALKS_AT) { const r = high.r0
 // The lane behind the halls, arches over it; lamps; bowls with plants; what hangs from the walls.
 for (let a = -84, k = 0; a <= 84; a += 8, k += 1) { if (STAIRS.length && [-55, 11, 57].some((s) => Math.abs(a - s) < 4) || WALKS_AT.some((s) => Math.abs(a - s) < 3)) continue; if (Math.abs(a) < 66) { put(`lanearch${k % 2}`, 108.1, a, 0, { y: mid.y }); glow(108, a, mid.y + 3, "#ffb568", 1.5); } }
 for (let a = -110, k = 0; a <= 110; a += 11, k += 1) { if (Math.abs(a - BRIDGE_AT) > 4) { put("lily", 61.6, a + (k % 2 ? 1 : -1), 0, { y: low.y, size: 0.82 }); glow(61.8, a, low.y + 4.2, "#ffd9a4", 2.6); } } for (const a of [-86, -56, -33, -10.5, 10.5, 33, 56, 86]) { put("lily", 78, a + 4.2, 0, { y: mid.y }); glow(78, a + 4.2, mid.y + 4.2, "#ffd9a4", 2.4); } for (let a = -60; a <= 60; a += 15) { put("lily", 113.4, a + 3, 0, { y: high.y }); glow(113.6, a + 3, high.y + 4.2, "#ffd9a4", 2.2); }
-const plant = (r, a, y, n, tree = null) => { put("tub", r, a, 0, { y }); const [x, z] = P(r, a); if (tree) finds.push({ shape: tree, at: [x, z], turn: n * 77, y: y + 0.7, size: 0.86 + 0.25 * hash(n, 9, SEED) }); for (const [k, shape] of [["agave0", 1.0], ["bush", 0.62], ["agave1", 0.7], ["bush", 0.5]].entries()) { const b = n + k * 1.9, o = k ? 0.85 : 0; finds.push({ shape: shape[0], at: [x + Math.cos(b) * o, z + Math.sin(b) * o], turn: b * 57, y: y + 0.72, size: shape[1] * (0.9 + 0.3 * hash(n, k, SEED)) }); } };
+const plant = (r, a, y, n, tree = null) => { put("tub", r, a, 0, { y }); const [x, z] = P(r, a); if (tree) finds.push({ shape: tree, at: [x, z], turn: n * 77, y: y + 0.7, size: 0.86 + 0.25 * hash(n, 9, SEED) }); for (const [k, shape] of [["agave0", 1.0], ["tidemound0", 0.42], ["agave1", 0.7], ["tidemound1", 0.42]].entries()) { const b = n + k * 1.9, o = k ? 0.85 : 0; finds.push({ shape: shape[0], at: [x + Math.cos(b) * o, z + Math.sin(b) * o], turn: b * 57, y: y + 0.72, size: shape[1] * (0.9 + 0.3 * hash(n, k, SEED)) }); } };
 for (const [n, a] of [-108, -99.5, -72, -63.5, -27.5, 6.5, 26.5, 52.5, 61.5, 96.5, 106].entries()) plant(73.6, a, low.y, n); for (const [n, a] of [-83, -57.5, -53, -29, -15, 15, 29, 37, 57.5, 83].entries()) plant(79.6, a, mid.y, n + 20, ["tree1", "tree0", "tree3"][n % 3]); for (const [n, a] of [-50, -28, -6, 20, 42].entries()) plant(115, a, high.y, n + 40);
 for (let a = -88, k = 0; a <= 88; a += 3.4, k += 1) { if (STAIRS.some((s) => Math.abs(a - s) < 4) || hash(k, 1, SEED) < 0.38) continue; put(`vine${k % 2}`, mid.r0 - 0.42, a, 180, { y: mid.y + 0.02, size: 0.55 + 0.25 * hash(k, 2, SEED) }); } for (let a = -62, k = 0; a <= 62; a += 3.1, k += 1) { if ([-55, 11, 57].some((s) => Math.abs(a - s) < 4) || hash(k, 3, SEED) < 0.4) continue; put(`vine${k % 2}`, high.r0 - 0.42, a, 180, { y: high.y + 0.02, size: 0.55 + 0.25 * hash(k, 4, SEED) }); }
 
 for (let a = -87, k = 0; a <= 87; a += 5.8, k += 1) if (!STAIRS.some((s) => Math.abs(a - s) < 5.2)) put(`spill${k % 2}`, mid.r0 - 0.02, a + 1.5 * hash(k, 5, SEED), 180, { y: mid.y + 0.05 }); for (let a = -60, k = 0; a <= 60; a += 7.5, k += 1) if (![-55, 11, 57].some((s) => Math.abs(a - s) < 5)) put(`spill${(k + 1) % 2}`, high.r0 - 0.02, a, 180, { y: high.y + 0.05 });
 // At both ends of the middle terrace a garden with a fountain.
-for (const s of [-1, 1]) { const [x, z] = P(94, s * 96); finds.push({ shape: "fountain", at: [x, z], turn: s * 60, y: mid.y }); lights.push([x, mid.y + 3, z, "#8fe9ff", 2.4]); for (let k = 0; k < 9; k += 1) { const b = (s * 96 + 180 + (k - 4) * 27) * D, o = 10.6, at = [x - Math.sin(b) * o, z + Math.cos(b) * o]; finds.push({ shape: "tub", at, turn: k * 40, y: mid.y }, { shape: ["tree1", "tree0", "tree3"][k % 3], at, turn: k * 71, y: mid.y + 0.7, size: 0.92 + 0.2 * hash(k, s + 2, SEED) }); for (let q = 0; q < 3; q += 1) finds.push({ shape: q ? "bush" : "agave1", at: [at[0] + Math.cos(q * 2.1 + k) * 0.95, at[1] + Math.sin(q * 2.1 + k) * 0.95], turn: q * 90, y: mid.y + 0.7, size: 0.5 }); } }
+for (const s of [-1, 1]) { const [x, z] = P(94, s * 96); finds.push({ shape: "fountain", at: [x, z], turn: s * 60, y: mid.y }); lights.push([x, mid.y + 3, z, "#8fe9ff", 2.4]); for (let k = 0; k < 9; k += 1) { const b = (s * 96 + 180 + (k - 4) * 27) * D, o = 10.6, at = [x - Math.sin(b) * o, z + Math.cos(b) * o]; finds.push({ shape: "tub", at, turn: k * 40, y: mid.y }, { shape: ["tree1", "tree0", "tree3"][k % 3], at, turn: k * 71, y: mid.y + 0.7, size: 0.92 + 0.2 * hash(k, s + 2, SEED) }); for (let q = 0; q < 3; q += 1) finds.push({ shape: q ? "tidemound1" : "agave1", at: [at[0] + Math.cos(q * 2.1 + k) * 0.95, at[1] + Math.sin(q * 2.1 + k) * 0.95], turn: q * 90, y: mid.y + 0.7, size: 0.5 }); } }
 // Houses on the green above, each with a short way to the terrace.
 const HOUSES = [["cottage1", -52], ["cottage0", -36], ["cottage2", -19], ["cottage3", 1], ["cottage0", 18], ["cottage2", 35], ["cottage1", 52]].map(([shape, a], n) => [shape, 139 + 2.5 * (n % 2), a, high.y + 0.5 + 0.3 * (n % 2)]); for (const [, r, a, y] of HOUSES) land.push({ shape: "plate", at: P(r, a), r: 7.5, y, edge: 7 }); for (const [shape, r, a] of HOUSES) { put(shape, r, a, 180, { flat: 6.4 }); glow(r - 6.6, a, high.y + 3, "#ffb868", 2.6); }
 const under = createWaysOver({ ...ground, finds: finds.filter((one) => one.flat) }); for (const [, r, a, y] of HOUSES) { const way = under.lay({ along: [P(r - 6.2, a), P(high.r1 - 0.3, a)], seed: SEED + finds.length, long: 0.8, rise: 0.24, half: 1.2, edge: 2.5, from: y + 0.05, to: high.y }); finds.push(...way.finds); treads.push(...way.treads); land.push(way.bed); }
@@ -81,20 +81,20 @@ export default {
     { colours: ["#ecdcb6", "#f9f0d8"], wide: 40 },
     { skin: "gravel", colours: ["#5b8a72", "#8fae86"], below: [-0.8, -2.0], patch: [22, 0.46, 0.60], much: 0.7 },
     { skin: "gravel", colours: ["#2f6f62", "#4a7f5c"], below: [-1.8, -3.0], patch: [26, 0.50, 0.60], much: 0.75 },
-    { skin: "grass", colours: ["#7d8446", "#b3a862"], above: [1.75, 2.4], wide: 22 },
-    { skin: "grass", colours: ["#4a6a30", "#7f9146"], above: [1.9, 3.8], patch: [40, 0.32, 0.50], much: 0.88 },
+    { skin: "grass", colours: ["#84906a", "#bcb488"], above: [1.75, 2.4], wide: 22 },
+    { skin: "grass", colours: ["#2f6a60", "#74a088"], above: [1.9, 3.8], patch: [40, 0.32, 0.50], much: 0.88 },
     { colours: ["#c8b795", "#f2e8cf"], steep: [0.24, 0.40], bands: 2.4 },
   ],
   grows: [
     { net: "tall", shape: "stairtree", kinds: 2, every: 10, above: [1.7, 14], level: 0.7, patch: [40, 0.34, 0.54], size: [0.75, 1.25], clear: 3.2 },
     { net: "tall", shape: "dishtree", kinds: 2, every: 12, above: [6, 60], level: 0.9, patch: [48, 0.36, 0.54], size: [0.6, 1.2], clear: 5 },
     { net: "tall", shape: "rock", kinds: 2, every: 26, above: [-3, 1.2], size: [0.5, 1.7], sink: 0.35, tints: ["#d8cfb8", "#c4bca4"], chance: 0.30, clear: 3 },
-    { net: "mid", shape: "bush", every: 4.2, above: [1.75, 60], level: 1.0, patch: [26, 0.34, 0.54], size: [0.5, 1.3], clear: 1.4 },
-    { net: "mid", shape: "fern", every: 3.8, above: [1.75, 60], level: 0.9, patch: [22, 0.40, 0.56], size: [0.6, 1.2], clear: 0.7 },
+    { net: "mid", shape: "tidemound", kinds: 3, every: 4.2, above: [1.75, 60], level: 1.0, patch: [26, 0.34, 0.54], size: [0.5, 1.3], clear: 1.4 },
+    { net: "mid", shape: "tideplume", kinds: 2, every: 3.8, above: [1.75, 60], level: 0.9, patch: [22, 0.40, 0.56], size: [0.6, 1.2], clear: 0.7 },
     { net: "mid", shape: "coral", every: 4, above: [-4.6, -1.2], patch: [22, 0.50, 0.62], size: [0.4, 1.2] },
     { net: "mid", shape: "weed", every: 3.4, above: [-7, -1.5], patch: [26, 0.50, 0.60], size: [0.4, 0.9] },
-    { net: "low", shape: "grass", every: 0.8, above: [1.75, 60], level: 0.9, size: [0.6, 1.1], clear: 0.25 },
-    { net: "low", shape: "flower", every: 1.9, above: [1.8, 60], level: 0.7, patch: [16, 0.44, 0.58], size: [0.8, 1.4], clear: 0.4 },
+    { net: "low", shape: "tidepads", every: 0.8, above: [1.75, 60], level: 0.9, size: [0.6, 1.1], clear: 0.25 },
+    { net: "low", shape: "tidefrill", every: 1.9, above: [1.8, 60], level: 0.7, patch: [16, 0.44, 0.58], size: [0.8, 1.4], clear: 0.4 },
   ],
 };
 // (Walked by scripts/space-age/made-worlds/walks.mjs: over the bridge round the lift; along the quay under the cranes, up through the great hall's front into the lane and to the houses; and out on a walk above.)
