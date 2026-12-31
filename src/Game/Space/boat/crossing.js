@@ -38,7 +38,7 @@ export const createCrossing = ({ canvas, base = "/", hour = "day", graphics = "m
       if (riders) { const [x, y, z] = spotOf(boat, BOAT.seat.x, BOAT.deck - 0.02, -BOAT.seat.z); Object.assign(driver, { x, y, z, turn: boat.turn, look: wheel * 0.35 }); driver.rowA = driver.clip.from + (clamp(wheel, -1, 1) * 0.5 + 0.5) * driver.clip.many; riders.show([driver], dt, 1); }
       made.render(); wake.sent();
     },
-    /** The other place is ready: the next ring is the last. */ ends() { ending = true; },
+    /** The other place is ready: the next ring is the last. (On a slow graphics card it may be long until then: so no later than after a few seconds.) */ ends() { ending = true; setTimeout(() => { over = true; }, 5200); },
     dispose() { gone = true; looks.dispose(); wake.dispose(); riders?.dispose(); pack?.dispose(); made.dispose(); },
   };
 };

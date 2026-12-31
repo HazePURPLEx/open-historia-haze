@@ -1,6 +1,6 @@
 /*! Open Historia — takes a boat of the Liss, drives it, and gets out again, like a player © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // node scripts/space-age/liss-boats/play.mjs <built folder> <folder for pictures> <steps.json> [more for the address]
-// The page is city-life/build.mjs's or liss-planet/build.mjs's. A step: { "do": "keys", "hold": ["KeyW"], "for": seconds } | { "do": "press", "key": "KeyE" } | { "do": "shot", "name": "a" } | { "do": "put", "x", "z", "turn" } (him, or the boat he drives) | { "do": "look", "right", "up" } | { "do": "says" } | { "do": "ask", "js": what the page is to work out and print }.
+// The page is city-life/build.mjs's or liss-planet/build.mjs's. A step: { "do": "keys", "hold": ["KeyW"], "for": seconds } | { "do": "press", "key": "KeyE" } | { "do": "shot", "name": "a" } | { "do": "put", "x", "z", "turn" } (him, or the boat he drives) | { "do": "look", "right", "up" } | { "do": "says" } | { "do": "sail", "to": the name of an island, "name" } | { "do": "ask", "js": what the page is to work out and print }.
 import fs from "node:fs";
 import path from "node:path";
 import { browse } from "../made-worlds/shoot.mjs";
@@ -18,6 +18,11 @@ for (const one of JSON.parse(fs.readFileSync(list, "utf8"))) {
   else if (one.do === "put") { await page.evaluate(async ({ x, z, turn = 0, up = 0, speed }) => { const { walk } = window; if (walk.boats?.driving) walk.boats.hull.put({ x, z, turn, ahead: speed || 0 }); else walk.there(x, z, turn, up); walk.draw(0.016); await walk.made.settled(); }, one); await pump(3); }
   else if (one.do === "look") { await page.evaluate(({ right = 0, up = 0 }) => window.walk.turns(right, up), one); }
   else if (one.do === "shot") { await pump(2); await page.waitForTimeout(150); await page.screenshot({ path: path.join(out, `${one.name}.jpg`), type: "jpeg", quality: 90 }); }
+  // (Over the sea: the map lies open on it already. Pictures of the crossing on the way, every so many seconds.)
+  else if (one.do === "sail") {
+    await page.evaluate((to) => { [...document.querySelectorAll(".oh-city-pick")].find((it) => it.innerText.includes(to)).click(); }, one.to); await page.waitForTimeout(100); await page.evaluate(() => { document.querySelector(".oh-city-about .oh-space-go").click(); window.was = window.walk; window.walk = null; });
+    for (let n = 0; n < 60; n += 1) { await page.waitForTimeout(4000); const got = await page.evaluate(() => ({ way: document.querySelector(".oh-sea-way")?.innerText.replace(/\s+/g, " "), veil: document.querySelector(".oh-sea-veil")?.hasAttribute("data-on"), here: Boolean(window.walk) })); console.log("   on the way", JSON.stringify(got), t()); if (n % 3 === 1) await page.screenshot({ path: path.join(out, `${one.name}-${n}.jpg`), type: "jpeg", quality: 90 }); if (got.here && !got.way && !got.veil) break; }
+  }
   else if (one.do === "ask") { console.log(JSON.stringify(await page.evaluate((js) => new Function("walk", `return (async () => { ${js} })()`)(window.walk), one.js))); continue; }
   console.log(one.do, one.name || one.key || (one.hold || []).join("+"), JSON.stringify(await says()), t());
 }

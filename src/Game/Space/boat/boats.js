@@ -16,7 +16,7 @@ import { createWake } from "./wake.js";
 import { createWaterline } from "./waterline.js";
 import { createWaters, waveAt } from "./waters.js";
 
-const REACH = 2.7, UP = 2.7, GLIDE = 0.95, BACK = 8.6, SLOW = 1.6, FILE = "space-age/made/boat-riders.bin", clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = (t) => t * t * (3 - 2 * t), nearer = (from, to, k) => from + Math.atan2(Math.sin(to - from), Math.cos(to - from)) * k;
+const REACH = 2.7, /* (By a beach he wades out to it.) */ WADES = 6.4, UP = 2.7, GLIDE = 0.95, BACK = 8.6, SLOW = 1.6, FILE = "space-age/made/boat-riders.bin", clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = (t) => t * t * (3 - 2 * t), nearer = (from, to, k) => from + Math.atan2(Math.sin(to - from), Math.cos(to - from)) * k;
 /** How far somebody at x, z is from the side of a boat. */
 export const besideBoat = ({ x, z, turn }, px, pz) => { const s = Math.sin(turn), c = Math.cos(turn), dx = px - x, dz = pz - z, on = clamp(dx * s - dz * c, -2.8, 2.6); return Math.hypot(dx - s * on, dz + c * on) - 1.36; };
 
@@ -39,7 +39,7 @@ export const createBoats = ({ made, boats: say, me, base = "/", file = null, cal
   // Where he can stand who gets out: the nearest spot beside it that carries him, isn't too narrow and not much higher or lower than the boat.
   const carries = (x, z) => { const y = made.ground(x, z, hull.it.level + 1), up = y - hull.it.level; if (up > UP || up < -0.42 || (city && land.besides(x, z) > -0.45)) return null; const to = solid.clear(x, z, 0.32, y); return to.tight || Math.hypot(to.x - x, to.z - z) > 0.02 ? null : { x, z, y }; };
   const ashore = () => { const { it } = hull; for (let far = 1.9; far <= 6.2; far += 0.45) for (const b of [0.6, -0.8, 2.0, -2.2, 3.4, -3.4]) for (const side of [-1, 1]) { const s = Math.sin(it.turn), c = Math.cos(it.turn), got = carries(it.x + s * b + side * c * far, it.z - c * b + side * s * far); if (got) return got; } for (let far = 4.6; far <= 8; far += 0.6) for (const a of [0, 0.3, -0.3, 0.6, -0.6]) { const got = carries(it.x + Math.sin(it.turn + a) * far, it.z - Math.cos(it.turn + a) * far); if (got) return got; } return null; };
-  const beside = () => { let best = null; for (const one of moored) { if (Math.abs(me.y - one.level) > UP) continue; const far = besideBoat(one, me.x, me.z); if (far < REACH && (!best || far < best.far)) best = { one, far }; } return best?.one || null; };
+  const beside = () => { let best = null; for (const one of moored) { if (Math.abs(me.y - one.level) > UP) continue; const far = besideBoat(one, me.x, me.z); if (far < (one.level === made.sea ? WADES : REACH) && (!best || far < best.far)) best = { one, far }; } return best?.one || null; };
   const seat = (one, [a, c, turn = 0]) => { const [x, y, z] = spotOf(one, a, BOAT.deck - 0.02, -c); return { x, y, z, turn: one.turn + turn }; };
 
   const person = (which, clip, phase) => { const look = pack.looks[which % pack.looks.length], { clips } = look.moves; return { which: which % pack.looks.length, clip: clips[clip], tall: look.tall, phase, x: 0, y: 0, z: 0, turn: 0, look: 0, rowA: 0, rowB: 0, mix: 0, own: 0, name: clip, away: false }; };
