@@ -99,7 +99,12 @@ const ship = (shape, along, more) => ({ ship: true, shape, along, ...more }), RA
   ship("carrier", [[-3600, 940, 1500], [-1700, 890, -700], [-700, 888, -1230], [0, 883, -1284], [700, 896, -1230], [1900, 950, -600], [3900, 1080, 900]], { size: [1, 1], speed: 26, heavy: 0.9, trail: [120, 1.6, 0.6], back: 50, ends: 900, half: 14, halt: { at: 4765, down: 160, aside: -131, falls: 60, stays: 140, away: 10, many: 2 } }),
   ];
 for (const [x, y] of [[-124, 704], [0, 723], [124, 704]]) put("mooring", x, RING + 59, 0, 1, 1, y);
-const swim = (along) => ({ shape: "shuttle", every: 46, speed: 16, size: 1.1, loose: 4, along });
+// What swims under the city (kitSwim.js), each kind at a depth of its own: shoals of minnows close under the surface, turtles in the middle, the whales that are its buses near the ground.
+const swims = (shape, along, more) => ship(shape, along, { swims: true, heavy: 0.5, ...more }), SWIMS_ = [
+  swims("minnow", [[-900, SEA - 4, 500], [-260, SEA - 4, 60], [-150, SEA - 4, -30], [-84, SEA - 4, -78], [-44, SEA - 4, -160], [-20, SEA - 4, -345], [30, SEA - 4, -900], [30, SEA - 4, -1040], [190, SEA - 5, -1200], [330, SEA - 5, -1400]], { every: 120, speed: 9, size: [1.1, 1.5], loose: 4, tall: 0.4, flock: 5, shoal: true, empty: 0.2, trail: [32, 3, 0.42], back: -5, ends: 120, half: 3 }),
+  swims("turtle", [[-700, SEA - 10, 330], [-300, SEA - 10, 130], [-100, SEA - 10, 0], [-40, SEA - 10, -72], [70, SEA - 10, -60], [160, SEA - 10, 0], [260, SEA - 10, -10], [385, SEA - 10, -30]], { every: 118, speed: 3.6, size: [0.95, 1.2], loose: 3, tall: 0.3, empty: 0.15, trail: [48, 12, 0.40], back: -14, ends: 90, half: 9 }),
+  swims("whale", [[520, SEA - 17.4, 420], [330, SEA - 17.4, 300], [208, SEA - 17.4, 170], [146, SEA - 17.4, 84], [118, SEA - 17.4, 0], [40, SEA - 17.4, -62], [-60, SEA - 17.4, -72], [-150, SEA - 17.4, -16], [-250, SEA - 17.4, 70], [-430, SEA - 17.4, 110], [-900, SEA - 17.4, 60]], { every: 330, speed: 6, size: [0.95, 1.05], loose: 1, tall: 0.2, heavy: 0.8, trail: [130, 13, 0.42], back: -42, ends: 160, half: 9 }),
+  ];
 // What stands in the water: the ring, the great houses on both sides of it, islands of gardens.
 put("hoop", 0, RING, 0, 430, 430, FOOT - 40); put("blade0", 0, -2350, 0.3, 150, 1250, FOOT); for (const s of [-1, 1]) for (const k of [0, 1, 2]) put(`blade${k}`, s * (400 + k * 90), -880 - k * 300, s * 1.1 + k, 78 + 12 * k, 520 + 130 * k, FOOT); round(9, 660, (x, z, a, k) => { if (z < 300) put(`isle${k % 2}`, x, RING + z, a, 85, 85, SEA + 5); }, 0.35); for (const [x, z, r] of [[-230, -90, 52], [220, -200, 58], [-240, -640, 60], [205, 60, 44]]) put("isle0", x, z, r, r, r, SEA + 5); put("liner", 215, 250, 0.9, 70, 70, 14);
 
@@ -126,6 +131,6 @@ export default {
       // (Open water across the city, from the south west to the north east: towers there would cost more than they show.)
       { along: [[-4200, 800], [-900, -700], [0, RING], [700, -2700], [3800, -4600]], wide: 1240 }],
     marks, floors, places, trams: [tram], ways: [...ways, { shape: "tube", long: 40, along: high }],
-    lanes: [tram, { shape: "tram", every: 520, speed: 38, halts: 0.35, ends: 20, along: high }, ...SHIPS_, swim([[-900, SEA - 12, 500], [-230, SEA - 11, 60], [-139, SEA - 12, -170], [-130, SEA - 12, -236], [-103, SEA - 13, -269], [-50, SEA - 13, -345], [40, SEA - 12, -900], [30, SEA - 12, -1040], [190, SEA - 13, -1200], [330, SEA - 13, -1400]])],
+    lanes: [tram, { shape: "tram", every: 520, speed: 38, halts: 0.35, ends: 20, along: high }, ...SHIPS_, ...SWIMS_],
   },
 };
