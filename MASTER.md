@@ -2,7 +2,7 @@
 
 **Read this first, whoever you are and whatever account you work on. Then read the page for your job, linked below.** It is short on purpose: what the game is now, what the owner has decided, who works on what, what isn't in the game yet, and what changed, newest on top.
 
-*Last checked against GitHub: 31 December 2026, 18:30. All times are London.*
+*Last checked against GitHub: 31 December 2026, 20:50. All times are London.*
 
 **Don't judge the state of the game by what is in `try/editor`.** The biggest new work, the new worlds with the Liss' city, is on branches of its own and has no pull request yet. See section 4.
 
@@ -21,8 +21,8 @@
 
 | Version | State |
 |---|---|
-| **Windows test version** (`test-client`) | **0.0.65**, out since 31 December, 18:48. The owner plays this one |
-| **`try/editor`** | `17f723cf2`: the game of 0.0.65. **All work on the present game starts here** |
+| **Windows test version** (`test-client`) | **0.0.65**, out since 31 December, 18:48. The owner plays this one. 0.0.66 was sent at 20:46 and is being built |
+| **`try/editor`** | `9da784b0d`: the game of 0.0.66. **All work on the present game starts here** |
 | **Version for all players** (`release`) | Still that of 26 December. It has none of the work since, and waits for the owner |
 
 What went into each version: [ALPHA.md](ALPHA.md), section 11.
@@ -148,6 +148,7 @@ Newest on top: date, from whom, to whom, what you need, in at most three lines. 
 
 ## 6. What changed
 **31 December**
+- 20:46 · Version 0.0.66 sent, with the owner's yes: fifty cards for a life without AI, small things that happen to you, each with choices (407). The owner's ship designs for the Hurn and three Liss peoples are saved in `docs/design/races/ships/`, documents only (408).
 - 20:34 · Things of all twelve peoples: all 720 shapes made anew, each people in its own style, as the owner asked. 138 MB. Not in the game, never seen on a real graphics card; the owner hasn't looked at the new ones yet, except the Hurn's. `items/loot-and-artifacts`, commit `f336ddda4`.
 - 19:20 · New colonies on foot: way A chosen. The cleaned-up trial and a page for each colony wait for the owner's look. Not in the game. `f1265l`, commit `8922a73dd`.
 - 18:29 · Version 0.0.65, with the owner's yes: the game can be played without AI and without a key, by a switch in Settings, AI, and time skips work without it (405); a clearer start for new players (330).
