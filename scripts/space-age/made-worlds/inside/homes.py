@@ -256,8 +256,8 @@ def dining(k):
 
 def sleeping(k):
     """Behind a bent screen on the right: the bed under its shell, and a view of the water from it."""
-    z = .78; line = lambda u: (W - .02 - 2.75 * u + .0 * u, -1.42 - .30 * np.sin(np.pi * .5 * np.clip(u, 0, 1)) + 1.05 * np.clip((u - .72) / .28, 0, 1) ** 2); n = 46; f = lambda u: .020 * np.abs(np.sin(u * n * np.pi)) ** .7
-    for e in (-1, 1): k.sheet(lambda u, v, e=e: (line(u)[0], .10 + 2.16 * v, line(u)[1] + e * (.055 + f(u))), n * 5, 1, "shell", "#e9dcc2" if e > 0 else PEARL, out=(0, 0, e), small=False)
+    z = .78; line = lambda u: (W - .02 - 2.75 * u + .0 * u, -1.42 - .30 * np.sin(np.pi * .5 * np.clip(u, 0, 1)) + 1.05 * np.clip((u - .72) / .28, 0, 1) ** 2); n = 19; f = lambda u: .032 * np.abs(np.sin(u * n * np.pi)) ** .7
+    for e in (-1, 1): k.sheet(lambda u, v, e=e: (line(u)[0], .10 + 2.16 * v, line(u)[1] + e * (.050 + f(u))), n * 9, 1, "shell", "#e9dcc2" if e > 0 else PEARL, out=(0, 0, e), small=False)
     for y0, y1, o in ((0, .10, .09), (2.24, 2.32, .09)): k.sheet(lambda u, v, y0=y0, y1=y1, o=o: (lambda m: (line(u)[0], np.interp(m, range(6), [y0, y0, y1, y1, y0, y0]), line(u)[1] + np.interp(m, range(6), [0, -o, -o, o, o, 0])))(v * 5), 40, 5, "gold" if y0 else "pearl", GOLD if y0 else PEARL, out=None, away=(3.6, (y0 + y1) / 2, -1.4), small=False)
     e1 = [float(c) for c in line(np.array(1.0))]; k.box((e1[0] - .07, 0, e1[1] - .09), (e1[0] + .07, 2.38, e1[1] + .09), "pearl", PEARL, r=.05, small=False); k.ball((e1[0], 2.52, e1[1]), .12, "glow", lin("#ffe2b4", 5.0), 18, 10)
     with H.lifted(k): R.rug(k, 3.1, z + .1, 1.75, "shells")
@@ -700,7 +700,7 @@ HOMES = dict(shore=dict(make=sharper(shore), sheet=2048, box=dict(lo=[-W, 0, FRO
     lamp(0, 4.3, 3.3, 85, size=.4), lamp(-5.2, 2.5, 3.2, 22, size=.2), lamp(-6.65, .98, 3.9, 6, "#ffd9a0", .08), lamp(-3.85, .98, 5.0, 6, "#ffd9a0", .08), lamp(-5.0, 2.6, .5, 24, size=.2), lamp(4.7, 1.8, 2.9, 30, size=.15), lamp(5.0, 2.7, 4.2, 22, size=.2), lamp(5.95, 1.42, .35, 10, "#ffd9a0", .1), lamp(0, 3.4, -.6, 24, size=.4),
     # (Under the rim, and soft light on the shell from round about.)
     lamp(0, 4.6, -4.8, 110, size=.6), lamp(5.7, 3.2, -5.0, 46), lamp(-5.0, 3.0, -4.4, 40), lamp(-9.6, 1.4, -8.4, 40, "#9ff0e6", .5), lamp(-12, 2.2, 5, 90, "#ffd9a0", .6), lamp(12, 2.2, 5, 90, "#ffd9a0", .6), lamp(-7, 3.0, 13.6, 90, "#bff0ea", .6), lamp(7, 3.0, 13.6, 90, "#bff0ea", .6), lamp(9, 8.0, -13, 160, "#ffe2b8", .9), lamp(-9, 8.0, -13, 130, "#ffe2b8", .9)]),
-    flats=dict(make=sharper(flats), sheet=2048, box=dict(lo=[-5.6, 0, -3.4], hi=[5.6, 3.1, 7.1], mid=[0, 1.6, 2.2], near=[140, 155], dim=.7), lamps=[
+    flats=dict(make=sharper(flats), sheet=2048, box=dict(lo=[-5.6, 0, -3.4], hi=[5.6, 3.1, 7.1], mid=[0, 1.6, 0.6], near=[140, 155], dim=.9), lamps=[
     lamp(-2.70, 1.75, .20, 26, size=.12), lamp(3.05, 2.30, .55, 26, size=.3), lamp(4.35, 1.45, -1.45, 11, "#ffd9a0", .1), lamp(-4.42, 1.10, 3.02, 5, "#ffd9a0", .08), lamp(2.75, 2.3, 5.1, 20, size=.3), lamp(1.33, .95, 6.6, 5, "#ffd9a0", .08), lamp(4.17, .95, 6.6, 5, "#ffd9a0", .08), lamp(-3.5, 2.2, 4.9, 22, size=.2), lamp(-5.45, 1.75, 5.4, 6, size=.15),
     # (Under the lowest band, along the storeys, and from the garden round about.)
     lamp(-4.5, 2.7, -4.6, 26), lamp(4.5, 2.7, -4.6, 26), *[lamp(x, y + 2.3, z, 24) for y in LEVELS[:3] for x, z in ((-6.5, -4.4), (0, -4.8), (6.5, -4.4), (-12, 3), (12, 3), (0, 10.8))], lamp(-9, 3, -13, 90, "#ffd9a0", .6), lamp(9, 3, -13, 90, "#bff0ea", .6), lamp(-14.5, 5, 6, 80, "#bff0ea", .6), lamp(14.5, 5, 6, 80, "#ffd9a0", .6), lamp(0, 11, -15, 260, "#ffe2b8", 1.2)]))

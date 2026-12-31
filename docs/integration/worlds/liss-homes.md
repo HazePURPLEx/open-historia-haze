@@ -21,7 +21,8 @@ Three homes stand in the city, each with a door that is open, furnished rooms, a
 
 | What | File |
 |---|---|
-| Shapes, furniture, lamps | `scripts/space-age/made-worlds/inside/homes.py` |
+| Shapes, lamps, where things stand | `scripts/space-age/made-worlds/inside/homes.py` |
+| Floors of boards, panelled walls, bookcases, laid tables, flowers, lamps, seats | `scripts/space-age/made-worlds/inside/homely.py`: made for any people's home |
 | Light, points, pictures (made, never edited) | `public/space-age/made/inside/liss/{shore,villa,flats}*` |
 | How they are drawn near by | `src/Game/Space/made/inside/insides.js`, `homes` |
 | From 150 m on, and what of them is solid | `src/Game/Space/made/kitHomes.js` |
@@ -53,8 +54,20 @@ Next:
 
 1. Measure on a real graphics card (budget: never under 90 pictures a second at maximum), and the loading there.
 2. The interface strings of the homes are not in `public/lang/catalog-en.json`, as those of the whole city walk are not. One pass over all of them before a pull request, together with the update notice.
-3. In each of the two parts `homes` and `flats`, `solid.mjs` finds one single spot of 15 cm from which its walker finds no way back; what else it lists is mostly leaves hanging over beds and tables.
+3. `solid.mjs` names three single spots of 15 cm (one in `homes`, two in `flats`) without a way back. Looked at closely: it only tries four directions, a player gets out of all three; what else it lists is mostly leaves hanging over beds and tables.
 4. Two more kinds of home would fit: one under the water, one high in a tower. Not begun, not asked for.
+
+## How the insides are made
+
+- `boards()` lays a floor of single boards inside any outline without dents: each has its own tone and grain, broken edges and a dark joint. One picture of light lies on all of them.
+- `panelled()` makes a wall of plaster with frames of moulding, and fluted wood below if asked. `beams()`, `arch()`, `bookcase()`, `screen()` and what stands about are beside it.
+- The picture of light has only so much room. `sharper()` in `homes.py` gives the insides about twice as many dots a metre as the outsides (`dense` on a sheet).
+- `grain.py` takes the grain out of the worked-out light (Intel's Open Image Denoise, `pip install oidn`). `bake.py` uses it when it is there; 32 samples are then enough and pale walls stay clean. Without it the light is smoothed as before.
+- Trap: two sheets that share a place in the picture of light overwrite each other. What lies under the boards therefore carries its light in its points (`small=True`); the first try had a black floor.
+- Trap: ripples finer than about five dots of light (a metre has about 41) flicker. The bed's screen has 19 flutes, not 46.
+- Trap: what glass and walls outside mirror is taken up where he stands (`far.js`). In a home its own plain far shape stood round him there, and its lit glass made the whole city white at night. The home within 10 m is now left out.
+- The swivel chair is the train's seat; `seat(..., wall=False)` leaves out the arm that holds it to the train's wall.
+- A sofa's back is at +z, one sits at -z of it. (It was the other way round at first, and one saw it from behind.)
 
 ## Size of the files
 

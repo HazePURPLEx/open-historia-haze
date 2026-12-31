@@ -59,11 +59,11 @@ def boards(k, edge, way="chevron", y=.010, tones=("#a9825a", "#94704c", "#b8946a
         for q in range(1, m - 1, 2): faces.append((o, o + q, o + q + 1, o + (q + 2 if q + 2 < m else q + 1)))
         for q in range(m): w = (q + 1) % m; faces.append((o + m + q, o + m + w, o + w, o + q))
         o += 2 * m
-    # (Under them, seen in the joints: dark.)
-    for a in e if np.sum(e[:, 1] * np.roll(e[:, 0], -1) - np.roll(e[:, 1], -1) * e[:, 0]) > 0 else e[::-1]: p.append((a[0], y - .0045, a[1])); n.append((0, 1, 0)); uv.append((.1, .1)); dye.append(lin("#2a1c12") if way != "tiles" else lin("#8d8676"))
-    for q in range(1, len(e) - 1, 2): faces.append((o, o + q, o + q + 1, o + (q + 2 if q + 2 < len(e) else q + 1)))
     p, n, uv = np.array(p, float), np.array(n, float), np.array(uv, float); n /= np.linalg.norm(n, axis=1)[:, None]; M, T = k.stack[-1]; u, v = (p[:, 0] - x0) / (x1 - x0), (p[:, 2] - z0) / (z1 - z0)
     k.sheets.append(dict(p=p @ M.T + T, n=n @ np.linalg.inv(M), q=np.array(faces), dye=np.array(dye), part=k.part, move=k.move, uv=uv, u=u, v=v, wide=x1 - x0, tall=z1 - z0, mat="stone" if way == "tiles" else "board", small=False))
+    # (Under them, seen in the joints: dark. It carries its light by itself: what lies under the boards must not lie in their picture of light.)
+    r = e if np.sum(e[:, 1] * np.roll(e[:, 0], -1) - np.roll(e[:, 1], -1) * e[:, 0]) > 0 else e[::-1]; b = np.stack([r[:, 0], np.full(len(r), y - .0045), r[:, 1]], 1); f = [(0, q, q + 1, q + 2 if q + 2 < len(r) else q + 1) for q in range(1, len(r) - 1, 2)]; dark = lin("#2a1c12" if way != "tiles" else "#8d8676")
+    k.sheets.append(dict(p=b @ M.T + T, n=np.tile([0., 1, 0], (len(r), 1)) @ np.linalg.inv(M), q=np.array(f), dye=np.tile(dark * .25, (len(r), 1)), part=k.part, move=k.move, uv=np.full((len(r), 2), .1), u=r[:, 0] * 0, v=r[:, 0] * 0, wide=1.0, tall=1.0, mat="matte", small=True))
 
 
 def lifted(k, y=.010): return k.at((0, y, 0))
