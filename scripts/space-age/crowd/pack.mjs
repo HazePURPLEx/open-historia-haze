@@ -3,6 +3,7 @@
 // The file: how long the head is, the head (JSON), then rows of numbers. src/Game/Space/made/crowd/pack.js reads it.
 import fs from "node:fs";
 import path from "node:path";
+import { gzipSync } from "node:zlib";
 
 const [, , dir, out, kind, ...found] = process.argv, read = (name) => JSON.parse(fs.readFileSync(path.join(dir, name), "utf8")), parts = []; let long = 0;
 const put = (a) => { while (long % 4) { parts.push(Buffer.from([0])); long += 1; } const from = long, b = Buffer.from(a.buffer, a.byteOffset, a.byteLength); parts.push(b); long += b.length; return from; }, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -39,4 +40,4 @@ for (const drawn of ["her", "him"]) { const m = read(`${kind}-moves-${drawn}.jso
 const own = fs.readdirSync(dir).map((f) => new RegExp(`^${kind}-(\\d+)\\.json$`).exec(f)).filter(Boolean).map((m) => Number(m[1])).sort((a, b) => a - b);
 for (const n of own) { const one = read(`${kind}-${n}.json`), m = stand[one.drawn], scale = m.stand / one.stand, heads = headsOf(m.bones, { neck02: 0.35, neck03: 0.7, head: 1 }); console.log(`${kind}-${n}`, one.levels.map((l) => l.map((s) => eased(s, m.clips).join(" to ")).join(", ")).join(" | ")); looks.push({ name: `${kind}-${n}`, kind, nth: n, drawn: one.drawn, tall: 1 / scale, top: one.top, moves: one.drawn, picture: picture(one.picture), levels: one.levels.map((l) => shapeOf(l, heads, scale)) }); }
 for (const name of found) { const one = read(`found-${name}.json`); moves[name] = { ...clipsOf(one.clips, one.bones.length, 1), neck: one.neck, chest: one.bones.indexOf("chest"), hands: one.clips.rifle && one.wrists ? [one.bones.indexOf("handL"), one.bones.indexOf("handR")] : null, wrists: one.wrists }; looks.push({ name, kind: "found", drawn: "", tall: 1, top: one.top, moves: name, picture: picture(one.picture), levels: one.levels.map((l) => shapeOf(l, headsOf(one.bones, { neck: 0.4, head: 1 }), 1)) }); }
-const head = Buffer.from(JSON.stringify({ moves, looks })), pad = (4 - (head.length % 4)) % 4, size = Buffer.alloc(4); size.writeUInt32LE(head.length + pad); fs.writeFileSync(out, Buffer.concat([size, head, Buffer.alloc(pad, 32), ...parts])); console.log(out, looks.length, "looks", (fs.statSync(out).size / 1e6).toFixed(1), "MB", looks.map((l) => l.levels.map((s) => s.count / 3).join("/")).at(-1));
+const head = Buffer.from(JSON.stringify({ moves, looks })), pad = (4 - (head.length % 4)) % 4, size = Buffer.alloc(4); size.writeUInt32LE(head.length + pad); fs.writeFileSync(out, gzipSync(Buffer.concat([size, head, Buffer.alloc(pad, 32), ...parts]), { level: 9 })); console.log(out, looks.length, "looks", (fs.statSync(out).size / 1e6).toFixed(1), "MB", looks.map((l) => l.levels.map((s) => s.count / 3).join("/")).at(-1));
