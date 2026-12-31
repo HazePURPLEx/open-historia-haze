@@ -11,7 +11,7 @@ import { SCOPE } from "./scope.jsx";
 import "./walk.css";
 
 export const FootScreen = ({ foot, plays, shown, colony, leave = "Leave", onLeave }) => {
-  const { near, doors, talk, things, arms, hand, free, said, over, digs } = foot, set = (key) => (box) => { over.current[key] = box; };
+  const { near, doors, talk, things, arms, hand, free, said, over, digs, drives } = foot, set = (key) => (box) => { over.current[key] = box; };
   return <>
     <div className="oh-walk-over" hidden={!shown}>
       <i className="oh-walk-red" ref={set("red")} /><div className="oh-walk-scope" ref={set("scope")} hidden>{SCOPE}</div>
@@ -27,7 +27,7 @@ export const FootScreen = ({ foot, plays, shown, colony, leave = "Leave", onLeav
     </div>
     {shown && <div className="oh-walk-time"><TimeHere /></div>}
     <nav className="oh-walk-ways" hidden={!shown || foot.busy}><button type="button" onClick={foot.open}>Your equipment <kbd>I</kbd></button><button type="button" onClick={onLeave}>{leave} <kbd>Esc</kbd></button></nav>
-    {shown && plays && <p className="oh-walk-keys"><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> walk <kbd>Shift</kbd> run <kbd>Space</kbd> jump {digs && <><kbd>G</kbd> cutter </>}<kbd>M</kbd> map <kbd>Tab</kbd> menus</p>}
+    {shown && plays && <p className="oh-walk-keys"><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> {drives ? <>drive <kbd>Space</kbd> brake </> : <>walk <kbd>Shift</kbd> run <kbd>Space</kbd> jump {digs && <><kbd>G</kbd> cutter </>}</>}<kbd>M</kbd> map <kbd>Tab</kbd> menus</p>}
     {talk && <TalkHere one={talk} colony={colony} hour={timeNow().hour} onClose={foot.hush} />}
     {things && <SavedThings onClose={foot.shut} />}
   </>;
