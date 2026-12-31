@@ -6,6 +6,8 @@ import { madeOf } from "../ofPlace.js";
 import greymoon from "../worlds/greymoon.js";
 
 const ON = import.meta.env?.VITE_MADE_WORLDS === "1";
+/** Whether this game is built with them, and with what belongs to them: the rover (land/rover.js). */
+export const madeWorlds = () => ON;
 const GREY = [
   { colours: ["#74726f", "#94928d"], wide: 90 },
   { colours: ["#5d5c5b", "#72706e"], patch: [420, 0.48, 0.62], much: 0.7 },

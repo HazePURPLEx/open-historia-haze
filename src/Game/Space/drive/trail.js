@@ -49,6 +49,8 @@ export const createTrail = ({ kind, floor, paint, air, gravity, airy }) => {
     moved({ at: to, way }) {
       const p = new Vector3(), over = (attribute, wide, turn) => { const a = attribute.array; for (let n = 0; n < a.length; n += wide) { p.set(a[n], a[n + 1], a[n + 2]); (turn ? way(p) : to(p)).toArray(a, n); } attribute.clearUpdateRanges(); attribute.needsUpdate = true; }; over(at, 3); over(begins, 4); over(flies, 4, true); for (const one of ends) if (one.from) one.from = { ...to({ x: one.from.x, y: 0, z: one.from.z }), left: null };
     },
+    /** No mark and no dust of it is left. */
+    clear() { on.array.fill(0); on.clearUpdateRanges(); on.needsUpdate = true; for (let n = 0; n < PUFFS; n += 1) begins.setW(n, -1e4); begins.clearUpdateRanges(); begins.needsUpdate = true; for (const one of ends) one.from = null; strips.visible = dust.visible = false; },
     lifted() { for (const one of ends) one.from = null; },
     dispose() { for (const one of [...meshes]) one.removeFromParent(); for (const one of held) one.dispose(); },
   };

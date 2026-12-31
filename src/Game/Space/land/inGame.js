@@ -23,13 +23,14 @@ const AT_CITY = 1600;
 // From how near the Earth he is asked where he wants to land, in metres, as long as he doesn't fly away from it; how high he has lifted off when the port is left behind; how long its people are waited for, in seconds; and how high over it he is in space then, in lengths of fly/.
 const ASKED = 1e6, LEFT = 45, WAITS = 9, ABOVE = 70;
 /** `city(mark)`: { city, seed, near } of a place of his, `city` null for open ground; `hear`: as createFly's; `feet`, `folk`: scene.js createLanding's;
+    `drives(homes)`: whether he may drive his rover there (`homes`: it is a place of his), scene.js createLanding's, or null;
     `ports()`: the space ports of the Earth he can land at (port/list.js), or on the home of a people whose city he gets into by their station, that one (made/join/cities.js citiesAt): nobody flies down there either. Nor where he can land at a town (`town`) and nobody of his lives there (`only`); with places of his own that town stands beside the way down to them; `hour()`: what the clock says (11.5 is half past eleven). The Sun stands by it over the place of his that he comes to, as it does for whoever walks there, and goes on with it. */
-export const createDown = ({ canvas, calm = false, city, hear = () => {}, start = undefined, feet = null, folk = null, hour = null, ports = () => [] }) => {
+export const createDown = ({ canvas, calm = false, city, hear = () => {}, start = undefined, feet = null, folk = null, hour = null, ports = () => [], drives = () => null }) => {
   let fly = null, craft = null, made = null, skies = null, under = null, marks = [], own = null, next = null, on = false, size = [1, 1, 1], wants = "", since = 0, broken = false, lost = 0, lit = -1, stands = null, moved = false, first_ = true, goes = null, waited = 0, asks = false, free = false, making = 0;
   // (Where he has places of his those count, and the open ground only where he has none.)
   const those = (place) => { const all = place.marks.filter((one) => !one.dock), his = all.filter((one) => one.key !== place.place); return his.length ? his : all.slice(0, 1); };
   const bars = () => made.world.look.bars, plain = (mark) => ({ seed: 0, near: "", ...city(mark) });
-  const begun = (mark) => { const { city: its, seed, near } = plain(mark), landing = createLanding({ fly, on: fly.renderer, canvas, place: made, mark, city: its || cityOf({ plots: [], bars: bars() }), craft, calm, seed, near, painted: skies.painted, over: under, others: marks.filter((one) => one !== mark), hear, feet, folk, ...(start ? { start } : {}) }); landing.size(...size); return { landing, mark, homes: Boolean(its) }; };
+  const begun = (mark) => { const { city: its, seed, near } = plain(mark), landing = createLanding({ fly, on: fly.renderer, canvas, place: made, mark, city: its || cityOf({ plots: [], bars: bars() }), craft, calm, seed, near, painted: skies.painted, over: under, others: marks.filter((one) => one !== mark), hear, feet, folk, drives: drives(Boolean(its)), ...(start ? { start } : {}) }); landing.size(...size); return { landing, mark, homes: Boolean(its) }; };
   // --- The Earth: a port, and the land round it
   const onEarth = () => made?.place === "earth", byStation = () => Boolean(made) && !onEarth() && ports().some(({ town, only }) => !town || only), portAt = (port) => { const { lng, lat, sea, port: its, launch } = port, landing = createLanding({ fly, on: fly.renderer, canvas, place: { ...made, world: { ...made.world, plain: { port: { lng, lat, ...(its || { launch }) }, sea, land: landAt(made.world.maps.base, port) } } }, mark: port, city: cityOf({ plots: [], bars: bars() }), craft, calm, painted: skies.painted, over: under, hear, feet, folk, ...(start ? { start } : {}) }); landing.size(...size); return { landing, mark: port, homes: false }; };
   // (Nothing is seen before all of it is there, its people as well: then it never stops while he looks round.)
@@ -91,8 +92,10 @@ export const createDown = ({ canvas, calm = false, city, hear = () => {}, start 
       stands = goes = null; if (!on) return; if (onEarth()) { const up = new THREE.Vector3(...onBall(own.mark)), east = new THREE.Vector3(up.z, 0, -up.x).normalize(), turn = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(new THREE.Vector3(), east.addScaledVector(up, 0.5), up)); own.landing.leave(); fly.rise({ at: up.multiplyScalar(made.balls[0].r + ABOVE), turn, way: new THREE.Vector3(), eyes: turn, burn: 0.5 }); end(own); own = null; on = false; return; }
       end(next); next = null; own.landing.leave(); on = false;
     },
-    /** What E does. Gives "out" as he gets out, "in" as he climbs in, or "". */
-    press() { if (!on) return ""; const { landing } = own, { mode, state } = landing; if (mode === "ship" && state.stage === "air") { if (!onEarth()) landing.land(); return ""; } if (mode === "ship" && state.stage === "landed") return landing.goOut() ? "out" : ""; return mode === "foot" && landing.goIn() ? "in" : ""; },
+    /** What E does. Gives "out" as he gets out, "in" as he climbs in, "rover" as he gets into that or out of it, or "". */
+    press() { if (!on) return ""; const { landing } = own, { mode, state } = landing; if (landing.ride()) return "rover"; if (mode === "ship" && state.stage === "air") { if (!onEarth()) landing.land(); return ""; } if (mode === "ship" && state.stage === "landed") return landing.goOut() ? "out" : ""; return mode === "foot" && landing.goIn() ? "in" : ""; },
+    /** His rover is set down beside his ship; and written down where he has driven it. */
+    drop: () => on && own.landing.drop(), keepRover: () => { if (on) own.landing.keepRover(); },
     dispose() { drop(); skies?.dispose(); skies = null; },
   };
 };
