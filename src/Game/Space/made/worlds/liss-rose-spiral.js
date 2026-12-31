@@ -60,6 +60,6 @@ export default {
     { shape: "rose", at: ROSE, y: -1.7, size: 8.6, tall: 1.05 }, { shape: "jaw", ...jaw, y: 0.7 }, ...[0.08, 0.30, 0.46].map((t, k) => { const one = at(Math.round(ARM.length * t) + 1, k % 2 ? 2.2 : -2.2); return { shape: `sign${k % 2}`, at: one.at, turn: one.turn + 90 }; }),
     ...Array.from({ length: 7 }, (_, k) => { const a = TURNS - 0.35 - k * 0.42; return { shape: "bowl", at: [Math.cos(a) * 14.2, Math.sin(a) * 14.2], turn: k * 40, size: 0.9 }; }), { shape: "chest1", at: at(Math.round(ARM.length * 0.52) + 2, 2.6).at, turn: 20 }],
   lights: { over: [-130, -130, 130, 130], all: [[LANDING[0] + OUT[1] * 5.4 + OUT[0] * 2, 3.6, LANDING[1] - OUT[0] * 5.4 + OUT[1] * 2, "#ffd9a4", 1.5], [0, 6, 0, "#ff8a8e", 2.0], ...Array.from({ length: 7 }, (_, k) => { const a = TURNS - 0.35 - k * 0.42; return [Math.cos(a) * 14.2, 1.4, Math.sin(a) * 14.2, "#ffb878", 1.2]; })] },
-  start: { x: LANDING[0], z: LANDING[1], turn: Math.atan2(ARM[2][0] - LANDING[0], -(ARM[2][1] - LANDING[1])) },
+  start: { x: LANDING[0] + 0.6, z: LANDING[1], turn: Math.atan2(ARM[2][0] - LANDING[0], -(ARM[2][1] - LANDING[1])) },
 };
 void WOUND;

@@ -75,6 +75,8 @@ Programs are what a Windows computer spends most of its loading on. All made wor
 
 `land.js` sums up height and colour for any place, `towns.js` lays out towns, `spread.js` says what stands where, `tile.js` cuts the land into squares. All of that is pure and runs in three workers (`landWorker.js`, `asked.js`). `kit.js` makes every shape once for a world, in three finenesses. `look.js` has the few materials. `scene.js` puts it together: small squares near him and large ones far off, which change into each other without a jump; things fade between their three nets. `stops.js` says what he bumps into. `scene.js` gives the same as `walk/scene.js`, so the game's walker and people can be used in it.
 
+Everything that stands on a world is drawn out of one heap (`heap.js`), so a new shape costs no piece of its own: only its triangles count. A sheet of water may say `water: [x0, z0, x1, z1]`, the part of it that is really water; when none of that is in view, its mirror isn't drawn.
+
 ## A huge city
 
 - Towers are thrown square by square of 512 m, in the workers. Their feet, their districts and the hills of the skyline are pure sums of a place, so nothing has to be stored.

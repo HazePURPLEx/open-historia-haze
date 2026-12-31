@@ -7,13 +7,15 @@ import { createRoomLook } from "./roomLook.js";
 
 export const SEEN = 130;
 /** Whether a point lies in a house one can go into: { house: { at, turn }, size: [half as wide as it is, how deep], from: how far behind its front it begins }. */
+/** The square of the ground that such a house takes up with the pavement before its door: [x0, x1, z0, z1]. */
+export const aboutHouse = ({ house: { at, turn }, size }) => { const c = Math.cos(turn), s = Math.sin(turn), all = [-size[0] / 2 - 3, size[0] / 2 + 3].flatMap((a) => [-3, size[1] + 1].map((b) => [at[0] + a * c - b * s, at[1] + a * s + b * c])), x = all.map(([one]) => one), z = all.map(([, one]) => one); return [Math.min(...x), Math.max(...x), Math.min(...z), Math.max(...z)]; };
 export const isIn = ({ house: { at, turn }, size, from = 0.4 }, x, z) => { const dx = x - at[0], dz = z - at[1], c = Math.cos(turn), s = Math.sin(turn), a = dx * c + dz * s, b = -dx * s + dz * c; return Math.abs(a) < size[0] && b > from && b < size[1]; };
 /** `made`: made/scene.js's world; `rooms`: [{ id, house: { at, turn }, build: () => ({ size, lamps, calm, solid, clear, floor: geometries, moves(it, seconds, beat) }) }]. */
 export const createRooms = ({ made, rooms }) => {
   const all = rooms.map((one) => ({ ...one, it: null })), into = ([x, z], turn, p, to) => { const dx = p.x - x, dz = p.z - z, c = Math.cos(turn), s = Math.sin(turn); return to.set(dx * c + dz * s, p.y, -dx * s + dz * c); };
   const make = (one) => {
     const kit = one.build(), look = createRoomLook(made.all, kit), group = new Group(), mesh = (g, m, order = 0) => { const it = new Mesh(g, m); it.castShadow = it.receiveShadow = false; it.renderOrder = order; group.add(it); return it; };
-    group.position.set(one.house.at[0], 0, one.house.at[1]); group.rotation.y = -one.house.turn; if (kit.solid) mesh(kit.solid, look.solid); /* (Without: the room itself is made/inside/'s, and only what is put into it is made here.) */ if (kit.clear) mesh(kit.clear, look.clear, 4); if (kit.floor) { mesh(kit.floor, look.floor, 1); mesh(kit.solid, look.below).scale.y = -1; }
+    group.position.set(one.house.at[0], 0, one.house.at[1]); group.rotation.y = -one.house.turn; if (kit.solid) mesh(kit.solid, look.solid); /* (Without: the room itself is made/inside/'s, and only what is put into it is made here.) */ if (kit.clear) mesh(kit.clear, look.clear, 4); if (kit.floor) mesh(kit.floor, look.floor, 1); if (kit.floor || kit.mirrored) mesh(kit.solid, look.below).scale.y = -1; /* (`mirrored`: in the floor of a hall that is made/inside/'s.) */
     made.scene.add(group); return { kit, look, group, own: kit.fill?.({ group, look, made }) || null };
   };
   return {

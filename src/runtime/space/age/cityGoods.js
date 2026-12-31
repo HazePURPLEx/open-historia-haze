@@ -64,9 +64,11 @@ const has = (world, name, holder, category = "Weapons") => normalizeCharacter(wo
 export const ownsArm = (world, player, row) => has(world, row.name, purseOf(world, player).name)?.quantity || 0;
 /** How many of these to wear he owns already. */
 export const ownsCloth = (world, player, row) => has(world, row.name, purseOf(world, player).name, row.category)?.quantity || 0;
+/** So many of one thing character.js keeps at most. */ const MOST = 1e6;
 /** What he buys is his: paid for in credits, and among his things. */
 const bought = (world, player, { who, row, goods }, date) => {
   const { name: holder } = purseOf(world, player); if (!has(world, row.name, holder, goods.category) && normalizeCharacter(world?.character).possessions.length >= mostOf("m-possessions")) return { world, problem: "You own as much as the game can keep. Let something go first." };
+  if ((has(world, row.name, holder, goods.category)?.quantity || 0) >= MOST) return { world, problem: "You own as many of these as the game can keep." };
   const paid = payCredits(world, player, priceHere(world, who, row, date), row.name, date); if (paid.problem) return { world, problem: paid.problem };
   return { world: withGoods(paid.world, { name: row.name, price: row.price, ...goods }, 1, { holder, date }) };
 };
