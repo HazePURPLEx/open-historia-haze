@@ -25,7 +25,7 @@ const world = {
     { skin: "sand", colours: ["#d8c69c", "#efe2c2"], wide: 34 },
     { skin: "gravel", colours: ["#4d7a6a", "#7f9a7c"], below: [-1.0, -2.6], patch: [22, 0.44, 0.58], much: 0.7 },
     { skin: "gravel", colours: ["#3b3224", "#5e4d36"], above: [1.6, 3.2], wide: 26 },
-    { skin: "grass", colours: ["#2b4420", "#58702f"], above: [1.8, 3.4], patch: [30, 0.36, 0.52], much: 0.95 },
+    { skin: "grass", colours: ["#1f4a42", "#4f8272"], above: [1.8, 3.4], patch: [30, 0.36, 0.52], much: 0.95 },
     { skin: "gravel", colours: ["#33401f", "#51602e"], above: [1.0, 2.4], patch: [12, 0.48, 0.60], much: 0.8 },
     { skin: "gravel", colours: ["#3a3c2e", "#5a5a44"], where: [1, "foot"] },
     { skin: "rock", colours: ["#4e5049", "#94938a"], steep: [0.24, 0.40], wide: 15 },
@@ -38,16 +38,16 @@ const world = {
   grows: [
     { net: "tall", shape: "mistveil", kinds: 2, every: 7.5, above: [1.5, 9], level: 0.6, patch: [40, 0.36, 0.52], size: [0.8, 1.2], clear: 3.4 },
     { net: "tall", shape: "mistloft", kinds: 3, every: 8.6, above: [3.2, 125], level: 1.1, patch: [90, 0.28, 0.42], size: [0.6, 1.25], clear: 3, not: [1, "gorge"] },
-    { net: "tall", shape: "drape", kinds: 2, every: 4.6, above: [5, 100], steep: 1.2, patch: [34, 0.36, 0.50], size: [0.9, 2.4] },
+    { net: "tall", shape: "mistfringe", kinds: 2, every: 4.6, above: [5, 100], steep: 1.2, patch: [34, 0.36, 0.50], size: [0.9, 2.4] },
     { net: "tall", shape: "group", kinds: 3, every: 13, above: [-3.5, 60], level: 1.1, patch: [38, 0.46, 0.60], size: [0.7, 2.8], sink: 0.1, tints: ["#7d7a68", "#96927e", "#5d6048"], chance: 0.7 },
-    { net: "mid", shape: "thicket", kinds: 3, every: 4.0, above: [1.8, 110], level: 0.95, patch: [50, 0.34, 0.46], size: [0.65, 1.35], sink: 0.12 },
-    { net: "mid", shape: "broad", kinds: 3, every: 3.6, above: [1.7, 80], level: 0.9, patch: [30, 0.40, 0.54], size: [0.6, 1.35] },
-    { net: "mid", shape: "bracken", kinds: 2, every: 2.9, above: [1.9, 110], level: 1.2, patch: [30, 0.38, 0.54], size: [0.7, 1.7] },
+    { net: "mid", shape: "mistmound", kinds: 3, every: 4.0, above: [1.8, 110], level: 0.95, patch: [50, 0.34, 0.46], size: [0.65, 1.35], sink: 0.12 },
+    { net: "mid", shape: "mistvase", kinds: 3, every: 3.6, above: [1.7, 80], level: 0.9, patch: [30, 0.40, 0.54], size: [0.6, 1.35] },
+    { net: "mid", shape: "mistplume", kinds: 2, every: 2.9, above: [1.9, 110], level: 1.2, patch: [30, 0.38, 0.54], size: [0.7, 1.7] },
     { net: "mid", shape: "lilies", kinds: 2, every: 4.6, above: [-1.4, -0.35], patch: [20, 0.50, 0.60], size: [0.8, 1.5], afloat: true, where: [1, "lagoon"] },
     { net: "mid", shape: "weed", every: 3.6, above: [-6, -1.6], patch: [26, 0.48, 0.58], size: [0.4, 0.9] },
-    { net: "low", shape: "cover", kinds: 2, every: 2.2, above: [1.5, 110], level: 0.9, patch: [26, 0.38, 0.52], size: [0.7, 1.5] },
-    { net: "low", shape: "grass", every: 1.05, above: [1.4, 110], level: 0.8, patch: [40, 0.38, 0.52], size: [0.8, 1.6] },
-    { net: "low", shape: "flower", every: 2.7, above: [1.6, 90], level: 0.7, patch: [18, 0.52, 0.64], size: [0.8, 1.5] },
+    { net: "low", shape: "mistglass", kinds: 2, every: 2.2, above: [1.5, 110], level: 0.9, patch: [26, 0.38, 0.52], size: [0.7, 1.5] },
+    { net: "low", shape: "mistpads", every: 1.05, above: [1.4, 110], level: 0.8, patch: [40, 0.38, 0.52], size: [0.8, 1.6] },
+    { net: "low", shape: "mistfrill", every: 2.7, above: [1.6, 90], level: 0.7, patch: [18, 0.52, 0.64], size: [0.8, 1.5] },
     { net: "low", shape: "shells", kinds: 2, every: 3.4, above: [0.1, 1.5], level: 0.4, patch: [9, 0.44, 0.60], size: [0.7, 1.2], chance: 0.8 },
     { net: "low", shape: "scatter", kinds: 2, every: 3.2, above: [-0.5, 30], level: 0.9, patch: [13, 0.48, 0.60], size: [0.6, 1.2], tints: ["#8d8a76", "#a8a38c", "#6a6a52"], chance: 0.8 },
   ],
@@ -55,7 +55,7 @@ const world = {
 };
 const VEILS = [0, 1].map((n) => fallAt(ISLE, n, SEED + 202)), SHAPED = [...world.land, WAY], land = createLand({ ...world, land: SHAPED }), out = (n, x, z) => { const { at, turn } = VEILS[n], a = (turn * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a); return [at[0] + x * c - z * s, at[1] + x * s + z * c]; };
 // The falls: rock, water and white, great stones where it comes down, and the rivers above them in pieces.
-const falls = VEILS.flatMap(({ at, turn }, n) => { const { wide, leap } = FALL[n], big = [[-1.5, -leap - 1, 2.4], [1.45, -leap, 2.9], [-2.2, -1, 2.0], [2.2, -0.5, 2.2], [0.75, -leap - 5.5, 1.5], [-0.9, -leap - 7, 1.1]]; return [{ shape: `brow${n}`, at, y: 0, turn, tint: "#7a7866" }, { shape: `veil${n}`, at, y: 0, turn }, { shape: "churn", at: out(n, 0, -leap - 0.6), y: 0, size: wide * 1.75, turn }, ...big.map(([x, z, size], k) => ({ shape: `group${k % 3}`, at: out(n, x * wide, z), y: -0.9, size, turn: k * 70, tint: k % 2 ? "#6c705a" : "#57604a" })), ...[-1, 1].flatMap((s) => [0, 1, 2].map((k) => ({ shape: `drape${k % 2}`, at: out(n, s * wide * (1.25 + 0.4 * k), 0.4 + k), y: FALL[n].high - 0.5 - 2.4 * k, size: 1.1 + 0.3 * (k % 2), turn: k * 60 })))]; });
+const falls = VEILS.flatMap(({ at, turn }, n) => { const { wide, leap } = FALL[n], big = [[-1.5, -leap - 1, 2.4], [1.45, -leap, 2.9], [-2.2, -1, 2.0], [2.2, -0.5, 2.2], [0.75, -leap - 5.5, 1.5], [-0.9, -leap - 7, 1.1]]; return [{ shape: `brow${n}`, at, y: 0, turn, tint: "#7a7866" }, { shape: `veil${n}`, at, y: 0, turn }, { shape: "churn", at: out(n, 0, -leap - 0.6), y: 0, size: wide * 1.75, turn }, ...big.map(([x, z, size], k) => ({ shape: `group${k % 3}`, at: out(n, x * wide, z), y: -0.9, size, turn: k * 70, tint: k % 2 ? "#6c705a" : "#57604a" })), ...[-1, 1].flatMap((s) => [0, 1, 2].map((k) => ({ shape: `mistfringe${k % 2}`, at: out(n, s * wide * (1.25 + 0.4 * k), 0.4 + k), y: FALL[n].high - 0.5 - 2.4 * k, size: 1.1 + 0.3 * (k % 2), turn: k * 60 })))]; });
 const brooks = ISLE.falls.flatMap(({ river, lip }, n) => { const all = []; for (let k = 1; k < river.length; k += 1) { const [ax, az, ay] = river[k - 1], [bx, bz, by] = river[k], l = Math.hypot(bx - ax, bz - az), many = Math.ceil(l / 6.5); for (let q = 0; q < many; q += 1) { const t = (q + 0.5) / many; all.push({ shape: `brook${n}`, at: [ax + (bx - ax) * t, az + (bz - az) * t], y: lip + ay + (by - ay) * t - 0.28, turn: (Math.atan2(bx - ax, -(bz - az)) * 180) / Math.PI }); } } return all; });
 // Where one comes down, with the camp that others left; and what is left of them behind the greater fall, under stones with signs.
 export const LANDING = [-22, -203]; export const CAMP = [3, -206]; export const BEHIND = out(0, 0, 3.4);

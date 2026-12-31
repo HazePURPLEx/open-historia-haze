@@ -37,9 +37,9 @@ for (const [k, [x, z, size, y]] of [[-22, -27, 5.2, -1.5], [22.6, -28.5, 5.6, -1
 // (Worn stones all along the water's edge, where the ledge falls off.)
 const edge = (from, to, many, own) => { for (let k = 0; k < many; k += 1) { const t = (k + 0.7 * h(k, own)) / many, a = from(t), b = to(t); let lo = 0, hi = 1; for (let n = 0; n < 9; n += 1) { const m = (lo + hi) / 2; if (floorAt(a[0] + (b[0] - a[0]) * m, a[1] + (b[1] - a[1]) * m) < 0.45) lo = m; else hi = m; } const big = 0.45 + 0.75 * h(k, own + 1) ** 2; put(`boulder${Math.floor(3 * h(k, own + 2))}`, [a[0] + (b[0] - a[0]) * lo, a[1] + (b[1] - a[1]) * lo], k * 2.3, { y: 0.52 - big * 0.42, size: big }); } };
 edge((t) => [-24 + 37 * t, -1], (t) => [-24 + 37 * t, 12], 30, 31); edge((t) => [8, -26 + 28 * t], (t) => [23, -26 + 28 * t], 20, 41); edge(() => POOL, (t) => [POOL[0] + 8 * Math.cos(t * 6.283), POOL[1] + 8 * Math.sin(t * 6.283)], 17, 51);
-for (let k = 0; k < 26; k += 1) { const t = k / 26, a = [[-20 + 34 * t, 16 + 5 * h(k, 5)], [18 + 6 * h(k, 6), -25 + 16 * t]][k % 2]; if (hallOff(a[0], a[1]) > -1.4 || passageOff(a[0], a[1]) < 1.5) continue; put(["broad0", "broad1", "bracken0", "bracken1"][Math.floor(h(k, 7) * 4)], a, k, { y: 0.95, size: 0.45 + 0.4 * h(k, 8) }); }
+for (let k = 0; k < 26; k += 1) { const t = k / 26, a = [[-20 + 34 * t, 16 + 5 * h(k, 5)], [18 + 6 * h(k, 6), -25 + 16 * t]][k % 2]; if (hallOff(a[0], a[1]) > -1.4 || passageOff(a[0], a[1]) < 1.5) continue; put(["songvase0", "songvase1", "songplume0", "songplume1"][Math.floor(h(k, 7) * 4)], a, k, { y: 0.95, size: 0.45 + 0.4 * h(k, 8) }); }
 // The wood on the hill goes on over the cave (there the hill is laid over it, so the trees are put there one by one).
-for (let k = 0; k < 150; k += 1) { const x = -40 + 104 * h(k, 21), z = -25 + 97 * h(k, 22), off = Math.min(hallOff(x, z), passageOff(x, z)); if (off > 4.6 || shaftOff(x, z) < 7) continue; const y = hillAt(x, z, -9), big = h(k, 23); put(big < 0.42 ? `songloft${k % 3}` : `thicket${k % 3}`, [x, z], k, { y: y - 0.4, size: big < 0.42 ? 0.45 + 0.5 * h(k, 24) : 0.9 + 0.8 * h(k, 24) }); }
+for (let k = 0; k < 150; k += 1) { const x = -40 + 104 * h(k, 21), z = -25 + 97 * h(k, 22), off = Math.min(hallOff(x, z), passageOff(x, z)); if (off > 4.6 || shaftOff(x, z) < 7) continue; const y = hillAt(x, z, -9), big = h(k, 23); put(big < 0.42 ? `songloft${k % 3}` : `songmound${k % 3}`, [x, z], k, { y: y - 0.4, size: big < 0.42 ? 0.45 + 0.5 * h(k, 24) : 0.9 + 0.8 * h(k, 24) }); }
 export const LANDING = [-1.5, 9.4];
 // (The boat on the water before one is the one that one takes: doings/liss/singing-hollow.js.)
 glow(-8, 1, -2, "#3fe8dc", 1.0);
@@ -57,7 +57,7 @@ export default {
   ground: [
     { colours: ["#e6d6b0", "#f6ecd2"], wide: 34 },
     { skin: "gravel", colours: ["#4f8a74", "#86ab86"], below: [-0.8, -2.0], patch: [18, 0.40, 0.56], much: 0.75 },
-    { skin: "grass", colours: ["#3a5a26", "#6f8a3c"], above: [1.5, 3.4], wide: 22 },
+    { skin: "grass", colours: ["#24505a", "#5a9092"], above: [1.5, 3.4], wide: 22 },
     { skin: "rock", colours: ["#8a8068", "#d3c7a8"], steep: [0.24, 0.40], bands: 1.5 },
     { skin: "rock", colours: ["#46602c", "#6f8440"], steep: [0.22, 0.34], patch: [13, 0.50, 0.60], much: 0.8 },
     { skin: "rock", colours: ["#4a4a3e", "#6b6a58"], below: [2.2, 0.6], steep: [0.24, 0.36], much: 0.8 },
@@ -67,11 +67,11 @@ export default {
   grows: [
     { net: "tall", shape: "songchime", kinds: 2, every: 8, above: [1.4, 7], level: 0.6, patch: [34, 0.36, 0.52], size: [0.8, 1.2], clear: 3.4, not: [4, "in"] },
     { net: "tall", shape: "songloft", kinds: 3, every: 8.5, above: [3.2, 125], level: 1.1, patch: [60, 0.26, 0.42], size: [0.5, 1.1], clear: 3, not: [4, "in"] },
-    { net: "tall", shape: "drape", kinds: 2, every: 6, above: [5, 100], steep: 1.2, patch: [30, 0.42, 0.56], size: [0.9, 2.2], not: [4, "in"] },
-    { net: "mid", shape: "thicket", kinds: 3, every: 4.4, above: [1.8, 110], level: 0.95, patch: [50, 0.34, 0.46], size: [0.65, 1.35], sink: 0.12, not: [4, "in"] },
-    { net: "mid", shape: "bracken", kinds: 2, every: 3.4, above: [1.9, 110], level: 1.2, patch: [30, 0.40, 0.56], size: [0.7, 1.7], not: [4, "in"] },
+    { net: "tall", shape: "songfringe", kinds: 2, every: 6, above: [5, 100], steep: 1.2, patch: [30, 0.42, 0.56], size: [0.9, 2.2], not: [4, "in"] },
+    { net: "mid", shape: "songmound", kinds: 3, every: 4.4, above: [1.8, 110], level: 0.95, patch: [50, 0.34, 0.46], size: [0.65, 1.35], sink: 0.12, not: [4, "in"] },
+    { net: "mid", shape: "songplume", kinds: 2, every: 3.4, above: [1.9, 110], level: 1.2, patch: [30, 0.40, 0.56], size: [0.7, 1.7], not: [4, "in"] },
     { net: "mid", shape: "coral", every: 3.6, above: [-7, -1.4], patch: [16, 0.46, 0.58], size: [0.4, 1.1] },
-    { net: "low", shape: "grass", every: 1.1, above: [1.4, 110], level: 0.8, patch: [40, 0.38, 0.52], size: [0.8, 1.5], not: [4, "in"] },
-    { net: "low", shape: "flower", every: 2.7, above: [1.6, 90], level: 0.7, patch: [18, 0.52, 0.64], size: [0.8, 1.5], not: [4, "in"] },
+    { net: "low", shape: "songpads", every: 1.1, above: [1.4, 110], level: 0.8, patch: [40, 0.38, 0.52], size: [0.8, 1.5], not: [4, "in"] },
+    { net: "low", shape: "songfrill", every: 2.7, above: [1.6, 90], level: 0.7, patch: [18, 0.52, 0.64], size: [0.8, 1.5], not: [4, "in"] },
   ],
 };

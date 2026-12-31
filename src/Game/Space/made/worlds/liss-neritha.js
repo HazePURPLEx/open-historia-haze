@@ -54,7 +54,7 @@ for (const [shape, x, z, turn] of [["yacht", 4.4, SHORE + 36, 0.05], ["sailer0",
 const doors = HOUSES.map(([, x, z, turn]) => [x + Math.sin(turn) * 8, z - Math.cos(turn) * 8]), free = (x, z, r = 4.2) => doors.every(([p, q]) => Math.hypot(p - x, q - z) > r) && WHEELS.every(([p, q]) => Math.hypot(p - x, q - z) > 6) && Math.abs(x) > 3.6; for (let k = 0; k < 64; k += 1) { const t = k / 64, h = (q) => hash(k, q, SEED), long = 2 * X, deep = S - N, run = t * 2 * (long + deep), out = (h(1) < 0.72 ? 3.6 : -3.4) + 0.9 * h(2); let x, z; if (run < long) [x, z] = [-X + run, N - out]; else if (run < long + deep) [x, z] = [X + out, N + run - long]; else if (run < 2 * long + deep) [x, z] = [X - (run - long - deep), S + out]; else [x, z] = [-X - out, S - (run - 2 * long - deep)]; if (!free(x, z) || Math.min(Math.abs(x - X), Math.abs(x + X), Math.abs(z - N), Math.abs(z - S)) < 3 || (z > 20 && Math.abs(x) < 42 && out > 0)) continue; if (k % 4 === 2) put(`veiltree${(k >> 2) % 2}`, [x, z], h(3) * 6, { size: 0.52 + 0.16 * h(4) }); else put(`stairtree${(k >> 1) % 2}`, [x, z], h(3) * 6, { size: 0.75 + 0.4 * h(4) }); if (h(5) < 0.7) put(`agave${k % 2}`, [x + 1.1 * Math.cos(k), z + 1.1 * Math.sin(k)], h(6) * 6, { size: 0.6 + 0.5 * h(7) }); }
 
 // Green in clumps on the south side, where the ground lies as low as the fields and nothing grows of itself.
-for (let c = 0; c < 26; c += 1) { const h = (q) => hash(c, q, SEED + 7), x0 = (h(1) - 0.5) * 118, z0 = 29 + 31 * h(2) - 0.06 * Math.abs(x0); if (Math.abs(x0) < 6 || (x0 > 4 && x0 < 42 && z0 < 46) || (x0 < -8 && x0 > -40 && z0 < 45)) continue; for (let k = 0; k < 9; k += 1) { const a = k * 2.4 + c, r = 0.9 * Math.sqrt(k) * 1.5, x = x0 + Math.cos(a) * r, z = z0 + Math.sin(a) * r; if (Math.abs(x) < 3.4) continue; put(k === 0 ? `${c % 3 ? "stairtree" : "veiltree"}${c % 2}` : ["bush", "agave0", "fern", "agave1", "bush", "flower", "fern", "grass"][k - 1], [x, z], hash(k, c, SEED + 9) * 6, { size: k ? 0.6 + 0.6 * hash(k, c, SEED + 8) : 0.9 + 0.4 * h(3) }); } }
+for (let c = 0; c < 26; c += 1) { const h = (q) => hash(c, q, SEED + 7), x0 = (h(1) - 0.5) * 118, z0 = 29 + 31 * h(2) - 0.06 * Math.abs(x0); if (Math.abs(x0) < 6 || (x0 > 4 && x0 < 42 && z0 < 46) || (x0 < -8 && x0 > -40 && z0 < 45)) continue; for (let k = 0; k < 9; k += 1) { const a = k * 2.4 + c, r = 0.9 * Math.sqrt(k) * 1.5, x = x0 + Math.cos(a) * r, z = z0 + Math.sin(a) * r; if (Math.abs(x) < 3.4) continue; put(k === 0 ? `${c % 3 ? "stairtree" : "veiltree"}${c % 2}` : ["tidemound0", "agave0", "tideplume0", "agave1", "tidemound1", "tidefrill", "tideplume1", "tidepads"][k - 1], [x, z], hash(k, c, SEED + 9) * 6, { size: k ? 0.6 + 0.6 * hash(k, c, SEED + 8) : 0.9 + 0.4 * h(3) }); } }
 
 export default {
   ...home, name: "Neritha", ...ground, kit: "salt", towns: null, finds, treads,
@@ -69,19 +69,19 @@ export default {
     { colours: ["#efe4cc", "#fbf6e8"], wide: 40 },
     { skin: "gravel", colours: ["#5b8a72", "#8fae86"], below: [-0.8, -2.0], patch: [22, 0.46, 0.60], much: 0.7 },
     { skin: "gravel", colours: ["#2f6f62", "#4a7f5c"], below: [-1.8, -3.0], patch: [26, 0.50, 0.60], much: 0.75 },
-    { skin: "grass", colours: ["#7d8446", "#b3a862"], above: [1.42, 1.9], wide: 22 },
-    { skin: "grass", colours: ["#4a6a30", "#7f9146"], above: [1.6, 2.6], patch: [40, 0.34, 0.52], much: 0.85 },
+    { skin: "grass", colours: ["#84906a", "#bcb488"], above: [1.42, 1.9], wide: 22 },
+    { skin: "grass", colours: ["#2f6a60", "#74a088"], above: [1.6, 2.6], patch: [40, 0.34, 0.52], much: 0.85 },
   ],
   grows: [
     { net: "tall", shape: "stairtree", kinds: 2, every: 9, above: [1.35, 30], level: 0.7, patch: [40, 0.34, 0.54], size: [0.7, 1.2], clear: 3.2 },
     { net: "tall", shape: "dishtree", kinds: 2, every: 13, above: [2.2, 60], level: 0.9, patch: [48, 0.46, 0.62], size: [0.5, 0.95], clear: 5 },
     { net: "tall", shape: "rock", kinds: 2, every: 26, above: [-3, 1.0], size: [0.5, 1.7], sink: 0.35, tints: ["#e4dcc8", "#cfc7b0"], chance: 0.30, clear: 3 },
-    { net: "mid", shape: "bush", every: 4.5, above: [1.42, 60], level: 1.0, patch: [26, 0.36, 0.56], size: [0.5, 1.3], clear: 1.4 },
-    { net: "mid", shape: "fern", every: 4, above: [1.42, 60], level: 0.9, patch: [22, 0.42, 0.58], size: [0.6, 1.2], clear: 0.7 },
+    { net: "mid", shape: "tidemound", kinds: 3, every: 4.5, above: [1.42, 60], level: 1.0, patch: [26, 0.36, 0.56], size: [0.5, 1.3], clear: 1.4 },
+    { net: "mid", shape: "tideplume", kinds: 2, every: 4, above: [1.42, 60], level: 0.9, patch: [22, 0.42, 0.58], size: [0.6, 1.2], clear: 0.7 },
     { net: "mid", shape: "coral", every: 4, above: [-7, -1.2], patch: [22, 0.50, 0.62], size: [0.4, 1.2] },
     { net: "mid", shape: "weed", every: 3.4, above: [-7, -1.5], patch: [26, 0.50, 0.60], size: [0.4, 0.9] },
-    { net: "low", shape: "grass", every: 0.8, above: [1.42, 60], level: 0.9, size: [0.6, 1.1], clear: 0.25 },
-    { net: "low", shape: "flower", every: 1.9, above: [1.45, 60], level: 0.7, patch: [16, 0.44, 0.58], size: [0.8, 1.4], clear: 0.4 },
+    { net: "low", shape: "tidepads", every: 0.8, above: [1.42, 60], level: 0.9, size: [0.6, 1.1], clear: 0.25 },
+    { net: "low", shape: "tidefrill", every: 1.9, above: [1.45, 60], level: 0.7, patch: [16, 0.44, 0.58], size: [0.8, 1.4], clear: 0.4 },
   ],
 };
 // (Walked by scripts/space-age/made-worlds/walks.mjs: from the landing to the square, over the middle dam, round behind the wheels, and through a field.)

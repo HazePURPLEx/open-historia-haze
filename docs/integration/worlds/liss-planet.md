@@ -88,13 +88,21 @@ Land has one height at every spot, so a cave is a pit in the hill (`landHollow.j
 - They are the capital's crowd (`crowd/peoples/liss.js`, its file `crowd-liss.bin`, 28 MB, loaded once). On the page they are the light doubles only; in the game give `residents` to `townCrowd`, then whoever is close is one of the game's whole people.
 - Known: about one walker in ten stands still for some seconds at a narrow bend.
 
+## Houses that stand open
+
+One in Seyara (a fisher's, by the court) and one in Velisse (round, on the meadow by the shore). One can walk in and look round; nothing is sold in them.
+
+- **Inside**: `scripts/space-age/made-worlds/inside/cottages.py`, shaped and lit beforehand like the homes of the capital ([liss-homes.md](liss-homes.md) has the tools and traps). Only the room, not the outside. New light after a change (about ten minutes): `python3 bake.py liss seyara <folder> --samples 32` in that folder, then copy `seyara.bin`, `seyara-light.webp` and `seyara-round.webp` to `public/space-age/made/inside/liss/`.
+- **Outside**: `kitLissCottages.js`, ordinary shapes of the kit. Up to 50 metres off they have real doors and windows, after that they are shut and lit like their neighbours; the room is drawn to 58 metres (`near` in `cottages.py`). The measures of the openings, and in Seyara of the shell, stand in both files: change both.
+- **In a world**: `insides: { folder, bright, units: [], homes: [[name, x, z, turn, how high its floor lies]] }`, a shape `home-<name>` at the same spot, a level place in the land, a floor in `treads` at the same height, a sight just behind the door. What stands in the room is solid through the rows beside the shape.
+
 ## Boats
 
 `boat/Sea.jsx` stands where `CityWalk.jsx` was ([liss-boats.md](liss-boats.md)). `without`: places one can't sail to; the planet's page leaves out the capital, which has a page of its own.
 
 ## NEXT
 
-1. The sleeping sea cannons (branch `claude/project-thread-vqimf0`) and fish for the last islands (`claude/project-thread-cfuqai`), when they are pushed.
+1. Newer bushes, ferns and a jetty for Auralis (branch `claude/project-thread-3hplfe`), when they are pushed. Then `folk.mjs` for the changed towns.
 2. What one can do, earn and decide in each place: only proposals so far, the owner says what is built.
 3. Rows for `made/join/cities.js`, so that the game itself has the places. Then the update notice.
 4. Auralis by day: thinner sails with seams, darker wood, shade, washing, a stall. The boat plain inside in the Singing Hollow; a sound for it.

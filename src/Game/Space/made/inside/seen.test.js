@@ -16,4 +16,6 @@ test("a room is seen from before its front and from within, not from behind it, 
   assert.ok(Math.abs(from(0, -40, 0, 0) - 32) < 0.01); assert.equal(from(0, 2, 0, 20), 0); assert.equal(from(0, -40, 0, -80), -1); assert.equal(from(0, 40, 0, 0), -1); assert.equal(from(30, 0, 0, 0), -1); assert.ok(from(0, 40, 0, 0, { front: false }) > 30, "a house that stands free is seen from all sides");
   // (Turned by a quarter its front looks to the other side.)
   camera.position.set(40, 1.7, 0); camera.lookAt(0, 1.7, 0); camera.updateMatrixWorld(); looksWith(camera); assert.ok(howFar(0, 0, Math.PI / 2, box) > 30 && howFar(0, 0, -Math.PI / 2, box) === -1);
+  // (A house on a terrace, 60 m up: one sees it looking up there, not looking along the ground, and a house on the ground isn't seen from up there.)
+  camera.position.set(0, 1.7, -40); camera.lookAt(0, 100, 0); camera.updateMatrixWorld(); looksWith(camera); const high = howFar(0, 0, 0, box, 60); assert.ok(high > 60 && high < 75, `${high}`); assert.equal(howFar(0, 0, 0, box), -1); camera.lookAt(0, 1.7, 0); camera.updateMatrixWorld(); looksWith(camera); assert.equal(howFar(0, 0, 0, box, 60), -1);
 });
