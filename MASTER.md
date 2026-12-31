@@ -2,7 +2,7 @@
 
 **Read this first, whoever you are and whatever account you work on. Then read the page for your job, linked below.** It is short on purpose: what the game is now, what the owner has decided, who works on what, what isn't in the game yet, and what changed, newest on top.
 
-*Last checked against GitHub: 31 December 2026, 20:50. All times are London.*
+*Last checked against GitHub: 31 December 2026, 21:00. All times are London.*
 
 **Don't judge the state of the game by what is in `try/editor`.** The biggest new work, the new worlds with the Liss' city, is on branches of its own and has no pull request yet. See section 4.
 
@@ -22,7 +22,7 @@
 | Version | State |
 |---|---|
 | **Windows test version** (`test-client`) | **0.0.65**, out since 31 December, 18:48. The owner plays this one. 0.0.66 was sent at 20:46 and is being built |
-| **`try/editor`** | `9da784b0d`: the game of 0.0.66. **All work on the present game starts here** |
+| **`try/editor`** | `caf490b42`: the game of 0.0.66 and one more rule in AGENTS.md. **All work on the present game starts here** |
 | **Version for all players** (`release`) | Still that of 26 December. It has none of the work since, and waits for the owner |
 
 What went into each version: [ALPHA.md](ALPHA.md), section 11.
@@ -37,6 +37,11 @@ The rules for all code are in [AGENTS.md](https://github.com/HazePURPLEx/open-hi
 - **Only Alpha joins** into `try/editor` and sends versions. One exception: finished heads for the Editor. Nobody touches `release`.
 - **Push after every step to your own branch,** half-done work too. Never push to somebody else's.
 - Test in Chromium and the Windows app, not in Firefox. No phone work. No work on saves from before the big update of December.
+
+**The Fate Engine: for every Claude, on every account, now and later** (the owner's rule and name, 31 December, 20:52)
+- **Use the Fate Engine for all current and future designs.** The Fate Engine is the shared builder of the new worlds, `src/Game/Space/made/`: drawing, light, crowds, walking, clock, shops, travel, speed. Start from it, never beside it. What it lacks is added to it, so the next design has it too. Work begun outside it moves onto it before it is shown. No loading screens between places one walks through. If something seems impossible on it, ask the owner before building.
+- **Where it is:** not in `try/editor` yet. Its newest joined state is on `claude/project-thread-sd66se` (checked 31 December, 21:00, commit `b3441f742`), which also has the game of 0.0.65 and the engine's way into it. `claude/project-thread-qezx2r` has exactly the same engine files, without the newest game. In older notes it is "the shared builder" or "made worlds"; folders and code keep their names.
+- **Its guides,** on that branch: [made-worlds.md](https://github.com/HazePURPLEx/open-historia-haze/blob/claude/project-thread-sd66se/docs/integration/worlds/made-worlds.md) (start here), [made-worlds-next.md](https://github.com/HazePURPLEx/open-historia-haze/blob/claude/project-thread-sd66se/docs/integration/worlds/made-worlds-next.md) (what it costs, what comes next), [liss-into-the-game.md](https://github.com/HazePURPLEx/open-historia-haze/blob/claude/project-thread-sd66se/docs/integration/worlds/liss-into-the-game.md) and [moon-in-the-game.md](https://github.com/HazePURPLEx/open-historia-haze/blob/claude/project-thread-sd66se/docs/integration/worlds/moon-in-the-game.md) (inside the real game).
 
 **The new worlds**
 - **All worlds change in one update.** Never half new and half old, and no pull request with new worlds before that.
@@ -54,7 +59,7 @@ The rules for all code are in [AGENTS.md](https://github.com/HazePURPLEx/open-hi
 - **Peoples who travel in space are to have colonies of their own** and be seen at work in their regions. How is still open.
 
 **Earth**
-- One lands by choosing a space port from a list. Nobody flies down over the ground, and big cities aren't drawn. London stays out.
+- One lands by choosing a space port from a list. Nobody flies down over the ground, and big cities aren't drawn, with one exception since 31 December: **London is being rebuilt on the Fate Engine for the opening scene.** The old London (`worlds/london`, pull request 52) stays out.
 
 **Passed on by the main team, decided 28 and 29 December**
 - **New space features work by the game itself.** The AI is for talking to people and for big story moments.
@@ -116,7 +121,7 @@ A piece of street of 50 to 100 metres for each people. The owner judges how it l
 | Piece | Branch | Where it stands |
 |---|---|---|
 | **The city of the Liss,** all of it joined | `qezx2r` | A trial, no pull request. Clothes, golden lamps, shell shops, restaurant, club, market hall, round halls, port, garden of pools, far towers, three homes to buy, law, animals, trains, 750 people. **The best branch to see the city on.** The club's new front and the vaults under the bridges are finished on `mfzfm4` and are joined next. Prices and rules of the homes wait for the owner. Guide: `city-life.md` |
-| The shared builder of all new worlds | `7gh6fi` | The whole city is drawn in one go, with far fewer pieces than before. Guide: `made-worlds-next.md` |
+| **The Fate Engine,** the shared builder of all new worlds | `7gh6fi`; newest joined state on `sd66se` | The whole city is drawn in one go, with far fewer pieces than before. Guide: `made-worlds-next.md` |
 | **The planet of the Liss** | `0bim5m` | A trial, no pull request. Eleven islands besides the capital, five of them towns with people, with trees and animals of their own. What there is to do and earn is only proposed. Guide: `liss-planet.md` |
 | **Boats of the Liss** | `7aoq9a` | A trial, no pull request. One drives a boat in the city or at any of the eleven islands, and sails across the sea. Guide: `liss-boats.md` |
 | **The ring round their world** | `vqimf0` | A trial, no pull request. Solid, with gates, docks and sleeping cannons. How the defences behave is a proposal. Guide: `liss-ring.md` |
@@ -148,6 +153,7 @@ Newest on top: date, from whom, to whom, what you need, in at most three lines. 
 
 ## 6. What changed
 **31 December**
+- 21:00 · The owner's rule for every Claude: the **Fate Engine** (`src/Game/Space/made/`) is used for all current and future designs. In AGENTS.md (410) and in section 2 here, with its branch and guides. London is being rebuilt on it for the opening scene.
 - 20:46 · Version 0.0.66 sent, with the owner's yes: fifty cards for a life without AI, small things that happen to you, each with choices (407). The owner's ship designs for the Hurn and three Liss peoples are saved in `docs/design/races/ships/`, documents only (408).
 - 20:34 · Things of all twelve peoples: all 720 shapes made anew, each people in its own style, as the owner asked. 138 MB. Not in the game, never seen on a real graphics card; the owner hasn't looked at the new ones yet, except the Hurn's. `items/loot-and-artifacts`, commit `f336ddda4`.
 - 19:20 · New colonies on foot: way A chosen. The cleaned-up trial and a page for each colony wait for the owner's look. Not in the game. `f1265l`, commit `8922a73dd`.

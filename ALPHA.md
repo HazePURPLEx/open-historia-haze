@@ -164,7 +164,7 @@ Say what is out, what you looked at and what you didn't. Then the top of [BOARD.
 - Not looked at in the built game: the Hrogarn's and the Ordin's worlds on foot, the Ouranth's gate, meeting the Liss, the alien cities, docking, animals close up, Talvenne, Orsithe and Sorvane.
 
 **Decided by the owner, 29 December:**
-- **London stays out** until they ask for it. The work is on `worlds/london`.
+- **The old London stays out** (`worlds/london`, 52). A new one is being built on the Fate Engine for the opening scene, at the owner's wish of 31 December.
 - **The Earth's ground goes** (done, in the game since 30 December). Coming near the Earth, one chooses a space port from a list and loads straight into it; one can get out and walk there and fly off again. No other ground of the Earth is drawn. The thread "Build Earth's cities and streets" in the owner's main project has this; the owner sees pictures first. Don't build it too.
 
 **Open pull requests, 31 December, 18:30:**
