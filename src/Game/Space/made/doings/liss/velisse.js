@@ -1,5 +1,6 @@
 /*! Open Historia — made worlds: Velisse, with what there is to find in it, for doings/cityWalk.js © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import { feetOf } from "../feet.js";
+import { FOLK } from "./folk.js";
 import { ISLE_FEET } from "../../kitIsles.js";
 import { VELISSE_FEET } from "../../kitLissVelisse.js";
 import say, { BEAMS, LANDING, SPOTS } from "../../worlds/liss-velisse.js";
@@ -7,7 +8,7 @@ import say, { BEAMS, LANDING, SPOTS } from "../../worlds/liss-velisse.js";
 const beam = ([id, name, x, z]) => ({ id: `beam-${id}`, kind: "beam", name, at: [x, z], turn: 0, reach: 2.2, says: "Step in, choose another one, and you are there. It costs nothing." });
 
 export default {
-  say, start: { x: 0, z: LANDING[1] - 1.6, turn: 0, up: 0.06 }, door: LANDING, box: [-170, 170, -160, 190], part: [-118, 104, -100, 146],
+  say, folk: FOLK.velisse, start: { x: 0, z: LANDING[1] - 1.6, turn: 0, up: 0.06 }, door: LANDING, box: [-170, 170, -160, 190], part: [-118, 104, -100, 146],
   // (Its houses are shut, and nothing is sold here yet: what one might do in Velisse is the owner's to say.)
   doings: [
     { id: "port", kind: "port", name: "The landing", at: LANDING, turn: 0, reach: 3.2, says: "The round end of the jetty, under the hill. From here you are taken up again." },
