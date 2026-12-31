@@ -130,6 +130,7 @@ Newest on top: date, from whom, to whom, what you need, in at most three lines. 
 
 ## 6. What changed
 **31 December**
+- 05:48 · Things of all twelve peoples: 720 on the list and in 3D (60 each: artifacts, loot, trade goods, explorer's things), 128 MB. Not in the game, never seen on a real graphics card; the owner has only seen the first three. What shops, worlds, law and markets will be asked for: `docs/integration/items/things.md`, on `items/loot-and-artifacts`.
 - 02:41 · Things of the Liss: a list of 60 (artifacts, loot, trade goods, explorer's things) and three of them in 3D. Not in the game; waits for the owner's yes. What shops, worlds, law and markets will be asked for: `docs/integration/items/things.md`, on `items/loot-and-artifacts`.
 - 01:46 · Weapons on foot are planned for the owner's third account: section 3. Not begun.
 - 01:45 · The trial streets have their target pictures and their order: section 3.
