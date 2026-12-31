@@ -27,7 +27,7 @@ export const createFilm = ({ renderer, bright = 0.62, shine = 0.10 }) => {
   light.depthTexture = new DepthTexture(8, 8, UnsignedInt248Type); light.depthTexture.format = DepthStencilFormat; light.depthTexture.minFilter = light.depthTexture.magFilter = NearestFilter; const hollow = [soft(), soft()], glow = Array.from({ length: STEPS }, () => soft());
   const tone = new Color(), pass = (material, to, clear = true) => { quad.material = material; renderer.setRenderTarget(to); const was = renderer.autoClear; renderer.autoClear = clear; renderer.render(quad, lens); renderer.autoClear = was; };
   return {
-    light, looks: m, /** Left out, to measure what each costs: { hollow, glow }. */ no: {}, samples(many) { if (light.samples !== many) { light.dispose(); light.samples = many; } },
+    light, looks: m, /** Another hour: how bright it is, and how much of the glow. */ tone(b, s) { m.film.uniforms.bright.value = b; shine = s; }, /** Left out, to measure what each costs: { hollow, glow }. */ no: {}, samples(many) { if (light.samples !== many) { light.dispose(); light.samples = many; } },
     size(w, h) { light.setSize(w, h); for (const one of hollow) one.setSize(w >> 1, h >> 1); glow.forEach((one, n) => one.setSize(Math.max(2, w >> (n + 1)), Math.max(2, h >> (n + 1)))); },
     /** `draw`: draws the world into what is set. */
     render(camera, draw) {

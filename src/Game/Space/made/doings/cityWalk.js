@@ -21,7 +21,7 @@ import { WIDE } from "../../walk/solid.js";
 import { createWays, wayLeft } from "./way.js";
 
 const DOTS = 26, STRIDE = 2.1, WAIT = 3.6, SEAT = 1.62;
-export const createCityWalk = ({ canvas, city, hour = "day", graphics = "high", clock = 12, start, worker, skins, renderer, base, folk = null, crowd: gather = null, law: lawOf = null, many = 700, calm = false }) => {
+export const createCityWalk = ({ canvas, city, hour = "day", graphics = "high", clock = 12, start, worker, skins, renderer, base, folk = null, crowd: gather = null, law: lawOf = null, many = 700, calm = false, light: lightOf = null }) => {
   const { say, box, carriage: car = { half: 0.9, long: 8, doors: [0] } } = city, made = createMade({ canvas, say, hour, ...(worker ? { worker } : {}), ...(skins ? { skins } : {}), ...(renderer ? { renderer } : {}), ...(base ? { base } : {}) }); made.graphics(graphics);
   // (Whatever is solid says so beside its shape (stops.js), the houses he can go into as well; and whoever keeps them.)
   const solid = made.solid(), { clear } = solid; solid.fixed((city.keepers || []).map(({ at: [x, z] }) => ({ x, z, r: 0.3 })));
@@ -54,7 +54,7 @@ export const createCityWalk = ({ canvas, city, hour = "day", graphics = "high", 
   const leaves = () => { const stop = halts(); if (!stop || stop.id === ride.from || !(ride.off === stop.id || stop === last)) return false; ride = null; law?.rides(false); /* (Beside the door he stood at.) */ const { x, z, turn } = stop.stands[0], along = (me.x - x) * Math.cos(turn) + (me.z - z) * Math.sin(turn); there(x + Math.cos(turn) * along - Math.sin(turn) * 1.4, z + Math.sin(turn) * along + Math.cos(turn) * 1.4, turn + Math.PI); return true; };
   law = lawOf ? lawOf({ made, walker, folk, calm, free: () => rooms.within(me.x, me.z) === "arms" }) : null;
   const api = {
-    made, places, line, /** How long each part of making it took, in milliseconds. */ took, walker, me, rooms, music, isOpen, get chosen() { return chosen; }, get way() { return way; }, get ride() { return ride; }, get waits() { return waits; }, get crowd() { return crowd; }, /** law/law.js's, where the city has one. */ get law() { return law; }, get hour() { return day; }, set hour(h) { day = h; crowd?.mind.setHour?.(h); }, get volume() { return volume; }, set volume(v) { volume = v; },
+    made, places, line, /** How long each part of making it took, in milliseconds. */ took, walker, me, rooms, music, isOpen, get chosen() { return chosen; }, get way() { return way; }, get ride() { return ride; }, get waits() { return waits; }, get crowd() { return crowd; }, /** law/law.js's, where the city has one. */ get law() { return law; }, get hour() { return day; }, set hour(h) { day = h; crowd?.mind.setHour?.(h); if (lightOf) made.hour = lightOf(h); }, get volume() { return volume; }, set volume(v) { volume = v; },
     /** Settles when he can walk: everything he may come upon is made by then and in the graphics card, the people, the insides of the houses, the carriage and the way there too, so that nothing stops him later. `tell({ part, does })`: how far it is, 0 to 1, and what is done just now. */
     async ready(tell = () => {}) {
       let done = 0; const does = async (name, share, work) => { tell({ part: done, does: name }); if (gone) return; await nextTask(); const from = performance.now(); await work((k) => tell({ part: done + share * k, does: name })); done += share; took[name] = Math.round(performance.now() - from); };
