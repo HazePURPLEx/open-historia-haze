@@ -117,7 +117,7 @@ Say what is out, what you looked at and what you didn't. Then the top of [BOARD.
 ## 11. Where things stand
 *31 December, 21:40, London.*
 
-**Sent last:** Windows 0.0.67, `6d64e8f66` on `test-client` (pull request 412, the content of `try/editor` `e9b388dab`), at 21:37, run 53042331293. **It is being built.** **Every notice in it has shipped:** add no lines to them, write new ones.
+**Sent last:** Windows 0.0.67, `6d64e8f66` on `test-client` (pull request 412, the content of `try/editor` `e9b388dab`), at 21:37, run 53042331293. **It is being built.** `try/editor` is now `a5169fd58`: 413 on top, documents only. **Every notice in it has shipped:** add no lines to them, write new ones.
 
 **What went into each version:**
 - **0.0.67** (`6d64e8f66`, `e9b388dab`): 411 ("Who are you?": face, hair and name before a life begins; the owner's yes of 31 December, 21:36) and 410 (the Fate Engine rule, a document). Full tests: 17,725 and 2,192 pass, only the 26 known failures. Played: choosing, Back, the full Editor and back, Begin, his page, a second life under the same name, an old game. Not tested: a real Windows PC, a real graphics card, a real AI. An older game whose man has the same name shows the new man.
@@ -165,7 +165,7 @@ Say what is out, what you looked at and what you didn't. Then the top of [BOARD.
 - Not looked at in the built game: the Hrogarn's and the Ordin's worlds on foot, the Ouranth's gate, meeting the Liss, the alien cities, docking, animals close up, Talvenne, Orsithe and Sorvane.
 
 **Decided by the owner, 29 December:**
-- **The old London stays out** (`worlds/london`, 52). A new one is being built on the Fate Engine for the opening scene, at the owner's wish of 31 December.
+- **The old London stays out** (`worlds/london`, 52). The new one and the opening scene are banked by the owner's decision of 31 December: `docs/design/opening-scene/` (413).
 - **The Earth's ground goes** (done, in the game since 30 December). Coming near the Earth, one chooses a space port from a list and loads straight into it; one can get out and walk there and fly off again. No other ground of the Earth is drawn. The thread "Build Earth's cities and streets" in the owner's main project has this; the owner sees pictures first. Don't build it too.
 
 **Open pull requests, 31 December, 18:30:**
