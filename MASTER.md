@@ -2,7 +2,7 @@
 
 **Read this first, whoever you are and whatever account you work on. Then read the page for your job, linked below.** It is short on purpose: what the game is now, what the owner has decided, who works on what, what isn't in the game yet, and what changed, newest on top.
 
-*Last checked against GitHub: 31 December 2026, 20:56. All times are London.*
+*Last checked against GitHub: 31 December 2026, 21:08. All times are London.*
 
 **Don't judge the state of the game by what is in `try/editor`.** The biggest new work, the new worlds with the Liss' city, is on branches of its own and has no pull request yet. See section 4.
 
@@ -21,7 +21,7 @@
 
 | Version | State |
 |---|---|
-| **Windows test version** (`test-client`) | **0.0.65**, out since 31 December, 18:48. The owner plays this one. 0.0.66 was sent at 20:46 and is being built |
+| **Windows test version** (`test-client`) | **0.0.66**, out since 31 December, 21:06. The owner plays this one |
 | **`try/editor`** | `caf490b42`: the game of 0.0.66 and one more rule in AGENTS.md. **All work on the present game starts here** |
 | **Version for all players** (`release`) | Still that of 26 December. It has none of the work since, and waits for the owner |
 
@@ -154,8 +154,8 @@ Newest on top: date, from whom, to whom, what you need, in at most three lines. 
 ## 6. What changed
 **31 December**
 - 21:05 · "Who are you?": New Game for one person ends on a screen where the player chooses his face, hair and name, and the full Editor opens from there (411), look approved by the owner. Waits to be joined into `try/editor`. The chosen man is one of the Editor's people under his name; the London scene takes him from there. `claude/project-thread-1j64tq`.
+- 21:06 · Version 0.0.66 is out, with the owner's yes: fifty cards for a life without AI, small things that happen to you, each with choices (407). The owner's ship designs for the Hurn and three Liss peoples are saved in `docs/design/races/ships/`, documents only (408).
 - 20:56 · The owner's rule for every Claude: the **Fate Engine** (`src/Game/Space/made/`) is used for all current and future designs. In AGENTS.md (410) and in section 2 here, with its branch and guides. London is being rebuilt on it for the opening scene.
-- 20:46 · Version 0.0.66 sent, with the owner's yes: fifty cards for a life without AI, small things that happen to you, each with choices (407). The owner's ship designs for the Hurn and three Liss peoples are saved in `docs/design/races/ships/`, documents only (408).
 - 20:34 · Things of all twelve peoples: all 720 shapes made anew, each people in its own style, as the owner asked. 138 MB. Not in the game, never seen on a real graphics card; the owner hasn't looked at the new ones yet, except the Hurn's. `items/loot-and-artifacts`, commit `f336ddda4`.
 - 19:20 · New colonies on foot: way A chosen. The cleaned-up trial and a page for each colony wait for the owner's look. Not in the game. `f1265l`, commit `8922a73dd`.
 - 18:29 · Version 0.0.65, with the owner's yes: the game can be played without AI and without a key, by a switch in Settings, AI, and time skips work without it (405); a clearer start for new players (330).

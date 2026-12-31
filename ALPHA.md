@@ -117,7 +117,7 @@ Say what is out, what you looked at and what you didn't. Then the top of [BOARD.
 ## 11. Where things stand
 *31 December, 20:50, London.*
 
-**Sent last:** Windows 0.0.66, `775ef62f0` on `test-client` (pull request 409, the content of `try/editor` `9da784b0d`), at 20:46, run 53035769175. **It is being built.** **Every notice in it has shipped:** add no lines to them, write new ones.
+**Sent last:** Windows 0.0.66, `775ef62f0` on `test-client` (pull request 409, the content of `try/editor` `9da784b0d`), at 20:46, run 53035769175. **Built and published at 21:06; an installed 0.0.65 updates itself to it (54.0 MB, checked).** Nothing waits to be built. `try/editor` is now `caf490b42`: 410 on top, one rule in AGENTS.md (the Fate Engine). **Every notice in it has shipped:** add no lines to them, write new ones.
 
 **What went into each version:**
 - **0.0.66** (`775ef62f0`, `9da784b0d`): 407 (fifty cards for a life without AI; the owner's yes of 31 December, 20:05) and 408 (the owner's ship designs, documents only). A mend of our own: two examples in the update notice named things no card has. Full tests with 407: 17,718 and 2,192 pass, only the 26 known failures. Played: two new lives without AI, choices, costs, Undo, an old game a week without AI, another a month with the AI on (no card). Not tested: a real Windows PC, a real key, a shared game, every card by hand. A new life by script needs the start form filled in: the £3,000 come with it.
