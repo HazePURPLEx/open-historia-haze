@@ -1,6 +1,6 @@
 # The new worlds: who has what, and how to go on
 
-**For any Claude that takes over a piece of it, on whatever account.** State of 31 December 2026, 00:25 London time. Alpha keeps this page true whenever a stage is finished; what moves faster stands in each branch's own note, named in the table. The present game (`try/editor`, sent versions, open pull requests) is in [ALPHA.md](ALPHA.md), section 11.
+**For any Claude that takes over a piece of it, on whatever account.** State of 31 December 2026, 00:22 London time. Alpha keeps this page true whenever a stage is finished; what moves faster stands in each branch's own note, named in the table. The present game (`try/editor`, sent versions, open pull requests) is in [ALPHA.md](ALPHA.md), section 11.
 
 ## In short
 
@@ -30,11 +30,11 @@ Branches are `claude/project-thread-…`; the guides lie in `docs/integration/wo
 | **Walking people** | `ih0guh`, `71d65fe6f` | They walk, sit, sell, dance, greet, step aside, flee, are solid. Paused, nothing half done | Join into the page; the other peoples' crowds | Whether the last walks are liked | `crowd-next.md`, `crowd.md` | `made/crowd/`, `scripts/space-age/crowd/` |
 | **Insides, train, furniture** | `mfzfm4`, `b90870553` | Food shop, clothes shop, new train, furnished rooms behind the windows | Benches, lamp posts, station sign; weapon shop, restaurant and club; train doors; more shops | A picture of the street furniture first | `liss-insides.md` | `made/inside/`, `scripts/space-age/made-worlds/inside/` |
 | **Law, guards, weapons in hand** | `o6qh1j`, `9ffd55fd1` | Wanted steps, guards, drones, fines, cell, shielded leaders. Handed to the page | Try by hand how hard a leader is to kill (goal: 1 in 10 for a very good shot) | The next leader's name; followers for the other peoples; the numbers added (see [names and numbers](worlds/names-to-decide.md)) | `city-law.md` | `made/law/`, `crimes.js`, `highOnes.js` |
-| **Ships over the city** | not pushed yet at 00:25 (thread "Redesign ships over Liss city") | Begun at 00:12 | Several kinds of ships that fly like ships: pictures first | The pictures | its own note, once it is pushed | the ships in the city's lanes |
+| **Ships over the city** | not pushed yet at 00:22 (thread "Redesign ships over Liss city") | Begun at 00:12 | Several kinds of ships that fly like ships: pictures first | The pictures | its own note, once it is pushed | the ships in the city's lanes |
 | **Moons and empty planets** | `g08fmv`, `ab15f1279` | All 27 kinds, giants' moons, the Sun's worlds true to the real ones. The look is approved | A good night for every kind; copper hills, dirty ice, dark shores and canyons are weak; then the one-of-a-kind worlds, one at a time, keeping their land and named sights | Nothing now | `empty-planets.md` | `made/kinds/` |
 | **Jumping and driving there** | `3cnyvr`, `9f3a6df16` | Jumps with each world's own pull, solid stones, a rover with driver, tracks and dust | A page to try it, then measuring | The rover's look, and the boost in the air | `driving.md` | `src/Game/Space/drive/`, `made/tops.js` |
 | **All of it inside the real game** | `sd66se`, `aac16f6d6` | The Moon, three planets, and the Liss' city through its station work in a private build, old saves too | Play a crime and the cell; save, load, Undo in the city; "Fly" to the Liss must go through the station; a separate Windows app to try | Whether rocks over 0.45 m may stop one | `moon-in-the-game.md` | `made/join/` |
-| **Target pictures of the peoples' capitals** | `gv4lzi`, in `try/editor` | Hurn (393) and Ordin (394): four pictures and a list each | The Ouranth's | Which picture is the main target; what is new in rules; the Ordin's faces | `docs/design/races/cities/README.md` in `try/editor` | that folder |
+| **Target pictures of the peoples' capitals** | `gv4lzi`, in `try/editor` | Hurn (393) and Ordin (394): four pictures and a list each | The Ouranth's | Which picture is the main target; what is new in rules (the Ordin's Hosts have human faces: decided, 395) | `docs/design/races/cities/README.md` in `try/editor` | that folder |
 
 **Finished or resting:**
 - **WebGPU against WebGL:** `jpdm74`, `9ed33c695`, `scripts/space-age/webgpu-trial/README.md`. Decided: WebGL. It also holds the small Windows app that measures the street.
