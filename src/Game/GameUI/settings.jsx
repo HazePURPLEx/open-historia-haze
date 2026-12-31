@@ -3334,6 +3334,12 @@ const SettingsWorkspace = ({
 
             {activeSection === "ai" && (
                 <>
+                <SettingsSection title="With or without AI" description="The game goes on without a key. It has fewer stories then.">
+                    <Toggle label="Play without AI" enabled={mapSettings.playWithoutAi} onToggle={() => updateMapSetting("playWithoutAi", MAP_SETTING_KEYS.playWithoutAi, !mapSettings.playWithoutAi)} />
+                    <div style={{ ...settingsHelper, marginBottom: 0 }}>
+                    Off (default): the AI writes the events of each time skip, and people answer you in their own words. On: the game asks no AI for anything. Time skips still work, and so do your work, money, plans, wars and votes, but nobody writes back, no new stories are written, and your Actions wait on their list until the AI is on again. Nothing is lost when you switch, at any time. A shared game always uses the host's AI.
+                    </div>
+                </SettingsSection>
                 <FallbackListSection />
                 <ConnectionsSection />
                 <ReasoningSection />
@@ -3578,6 +3584,7 @@ const SettingsMenu = ({
         disableIdleRotation: getMapSetting(MAP_SETTING_KEYS.disableIdleRotation),
         disableEventCamera: getMapSetting(MAP_SETTING_KEYS.disableEventCamera),
         // Off by default, so getMapSetting: an absent key reads as off.
+        playWithoutAi: getMapSetting(MAP_SETTING_KEYS.playWithoutAi),
         limitAiGeneration: getMapSetting(MAP_SETTING_KEYS.limitAiGeneration),
         // Off by default too.
         chunkLongJumps: getMapSetting(MAP_SETTING_KEYS.chunkLongJumps),

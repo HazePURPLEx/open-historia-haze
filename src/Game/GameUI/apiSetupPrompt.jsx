@@ -19,6 +19,7 @@ import {
 import { endpointIsLocal } from "../AI/localEndpoint.js";
 import { setNoRequestLimit } from "../AI/requestBudget.js";
 import { useBrowserOnline } from "../../runtime/networkStatus.js";
+import { aiOff, playWithoutAi } from "../../runtime/aiSwitch.js";
 
 // Shown when a game starts and the selected AI provider has nothing to call
 // with — no key for a hosted provider, no endpoint for a self-hosted one. The
@@ -314,6 +315,8 @@ export const saveSetupChoice = (choice, { provider, apiKey = "", endpoint = "", 
     : applyQuickAiSetup({ provider, apiKey, endpoint, model });
   const noLimit = noRequestLimitFor(choice, { provider, endpoint });
   if (noLimit !== null) setNoRequestLimit(noLimit);
+  // Whoever sets an AI up here wants it to answer.
+  if (aiOff()) playWithoutAi(false);
   return saved;
 };
 
@@ -373,7 +376,7 @@ const groupedProviders = () => {
 // (a shared game's guest, whose AI does what that game's rules leave it).
 // `note`: a sentence of its own after the lead, so that each is translated
 // whole (a guest whose list holds only its own Agent is told why it is asked).
-export const ApiSetupPrompt = ({ providerLabel = "the selected provider", missing = "an API key", onConfigure, onDismiss, initialChoice = null, lead = "", note = "", overMenu = false }) => {
+export const ApiSetupPrompt = ({ providerLabel = "the selected provider", missing = "an API key", onConfigure, onDismiss, onWithoutAi = null, initialChoice = null, lead = "", note = "", overMenu = false }) => {
   const [choice, setChoice] = useState(SETUP_CHOICES.includes(initialChoice) ? initialChoice : null);
   const [provider, setProvider] = useState(() => providerFor(initialChoice));
   const [apiKey, setApiKey] = useState("");
@@ -433,8 +436,8 @@ export const ApiSetupPrompt = ({ providerLabel = "the selected provider", missin
         </>
       ) : (
         <div style={{ color: "rgba(255,255,255,0.64)", fontSize: "0.8rem", lineHeight: 1.55, marginTop: "0.5rem" }}>
-          Fate writes every turn, advisor reply and diplomatic message with an AI model, and {providerLabel} has {missing} missing.
-          Until it is set, nobody can answer you and no time skip will start.
+          Fate writes every turn, advisor reply and diplomatic message with an AI model. {providerLabel} still needs {missing}.{" "}
+          {onWithoutAi ? "Set one up here, or play without AI." : "Until it is set, nobody can answer you and no time skip will start."}
         </div>
       )}
       <div
@@ -449,6 +452,15 @@ export const ApiSetupPrompt = ({ providerLabel = "the selected provider", missin
         <ChoiceCard choice="commandcode" stacked={isMobile} onChoose={open} mark={<BrandMark file="commandcode.svg" />} name={COMMANDCODE_TEMPLATE.name} brand label="Best quality option" />
         <ChoiceCard choice="custom" stacked={isMobile} onChoose={open} mark={<MoreMark />} name="Custom" label="Configure any provider and any model, or a local model" />
       </div>
+      {onWithoutAi ? (
+        <div style={{ ...panelStyle, alignItems: "center", display: "flex", flexWrap: "wrap", gap: "0.6rem 0.9rem" }}>
+          <div style={{ flex: "1 1 15rem", fontSize: "0.78rem", lineHeight: 1.5, minWidth: 0 }}>
+            <div style={{ fontWeight: 800 }}>No key? You can still play.</div>
+            <div style={{ color: "rgba(255,255,255,0.64)" }}>Time passes, and your work, money, plans and wars go on. Nobody can write back to you, and no new stories are written. You can turn the AI on later in Settings → AI.</div>
+          </div>
+          <button type="button" className="oh-tap-row" data-setup-action="without-ai" onClick={onWithoutAi} style={primaryButtonStyle}>Play without AI</button>
+        </div>
+      ) : null}
     </>
   );
 
