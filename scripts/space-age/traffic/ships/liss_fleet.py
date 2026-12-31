@@ -4,6 +4,7 @@ import sys; from hullwork import *
 S, C, T = math.sin, math.cos, 2 * math.pi
 b.MATS.update({"shell": ((.83, .84, .83), .34, .06, 0, .05), "shell2": ((.70, .73, .74), .36, .08, 0, .06), "cream": ((.80, .75, .66), .38, .05, 0, .05), "gold": ((.93, .74, .42), .30, .55, .05, .08), "gun": ((.17, .195, .22), .42, .45, 0, .22), "gun2": ((.29, .325, .355), .40, .45, 0, .2), "ink": ((.035, .045, .055), .5, .2, 0, .1), "sea": ((.05, .27, .32), .28, .35, .02, .12), "glass": ((.03, .12, .16), .07, .55, .02, .1),
     "cyan": ((.45, .92, 1), .4, 0, .85, .08), "pale": ((.55, .60, .62), .4, .2, 0, .1), "cool": ((.74, .88, .95), .5, 0, .50, .16), "warm": ((1, .84, .62), .5, 0, .62, .2), "copper": ((.45, .30, .20), .36, .7, 0, .15), "steel": ((.50, .54, .57), .3, .7, 0, .1)})
+LINING = "gun2"  # what the plates are lined with: rose where the Liss build for themselves (below)
 GUN, SHELL = ("gun", "gun", "gun2", "ink"), ("shell", "shell", "shell", "shell2")
 def bits(P, size=2.0):
     """What stands open in its machines: a sunk field with boxes of two or three heights, a pipe, and now and then a small light. (The kit's own open works have ten times the corners.)"""
@@ -26,9 +27,9 @@ def round_(rx, rz, y, a, x=0, z=0, up=0.0):
     """A point of a round body `rx` wide and `rz` high at y, at the angle a (0 to starboard, a quarter turn above)."""
     return np.array([x + C(a) * (rx + up), y, z + S(a) * (rz + up)])
 D = math.radians
-def petal(y0, y1, mid, half, rx, rz, x=0, z=0, th=.5, rows=2, cols=8, edge=.22, holes=0, mats=SHELL, trim="gold", low="gun2", nu=3, nv=3, seam=.05, inlay=0):
+def petal(y0, y1, mid, half, rx, rz, x=0, z=0, th=.5, rows=2, cols=8, edge=.22, holes=0, mats=SHELL, trim="gold", low=None, nu=3, nv=3, seam=.05, inlay=0):
     """A long plate of shell bent round a body: `mid(y)` where its middle lies (degrees), `half(y)` how far it goes to both sides, `rx(y)`, `rz(y)` how far out. Its upper side in plates, gold round its edge, a dark lining."""
-    f = [q if callable(q) else (lambda y, q=q: q) for q in (mid, half, rx, rz)]
+    low = low or LINING; f = [q if callable(q) else (lambda y, q=q: q) for q in (mid, half, rx, rz)]
     def P(u, v): y = lerp(y0, y1, v); return round_(f[2](y), f[3](y), y, D(f[0](y) + (1 - 2 * u) * f[1](y)), x, z)
     line = [P(0, t) for t in np.linspace(0, 1, 2 * cols + 4 if not b.FAR else 6)] + [P(1, t) for t in np.linspace(1, 0, 2 * cols + 4 if not b.FAR else 6)]
     # (`inlay`: its middle is left open, and in it, a little lower, lies a strip of sea green between two threads of gold.)
@@ -76,7 +77,7 @@ def rows_of_windows(P, rows, w=1.0, h=.9, gap=.9, share=.74, dark="ink"):
         for i in range(n):
             on = b.dice.random() < share if b.dice.random() < .4 else on
             if on: u = (i + .5) / n; pane(part_of(P, u - w / lu / 2, u + w / lu / 2, v0, v0 + h / lv), tint if b.dice.random() < .85 else "cool", .09)
-b.MATS["dimlit"] = ((.62, .60, .52), .5, 0, .42, 0)
+b.MATS.update({"amber": ((1, .84, .66), .4, 0, .60, .1), "blush": ((.80, .52, .46), .38, .04, .02, .08)}); b.MATS["dimlit"] = ((.62, .60, .52), .5, 0, .42, 0)
 def turbine(x, y, z, r, long, bands=2, vanes=16, fine=1.0):
     """An engine: a drum with rings of light in it, a mouth of petals, blades and a white heart. Its mouth at y, its body ahead of that."""
     with at(x, y, z):
@@ -102,16 +103,31 @@ def jump_ring(y, R, deep, thick, x=0, z=0, n=12):
             m = D((a0 + a1) / 2)
             for e in (-1, 1): bits(lambda u, v, e=e: (lambda a, q: (q * S(a), e * deep * .43, q * C(a)))(D(lerp(a0, a1, u if e < 0 else 1 - u)), lerp(R - thick * .8, R + thick * .6, v)), thick * .8)
         for i in range(n * 3): a = D(360 * (i + .5) / (n * 3)); block(S(a) * (R - thick * 1.0), 0, C(a) * (R - thick * 1.0), .8, deep * .7, .8, "steel", .1)
+def sheet(P, mid, nu, nv, look):
+    """A sheet seen from one side only, away from `mid`, whichever way P runs."""
+    p = lambda u, v: np.asarray(P(u, v), float); out = np.cross(p(.6, .5) - p(.4, .5), p(.5, .6) - p(.5, .4)) @ (p(.5, .5) - mid) > 0; skin(P if out else (lambda u, v: P(1 - u, v)), nu, nv, look, False)
+ROSE, CORAL, CREAM, SEA = (.84, .58, .52), (.78, .43, .37), (.90, .86, .78), (.10, .40, .43)
+def growth(p, v, size, a, e, n=5, edge=ROSE):
+    """The colour of a shell that grew: bands of two tones, one for each year, a little uneven, its hem rose."""
+    q = noise(p, 2.4 / size); k = .5 + .5 * S(T * n * v + 2.6 * q); return mixed(mixed(a, e, k * .75 + .5 * (q - .5)), edge, min(1, max(0, v - .80) * 5))
 def capsule(x, y, z, r, long, kind=0):
-    """What a freighter carries: a sealed drum of shell with a dark waist, gold bands and its lamps."""
-    with at(x, y, z):
-        s = 10 if b.FAR else 14; h = long / 2; turned([(.02, -h), (.55 * r, -h + .02 * long), (.86 * r, -h + .07 * long), (1.0 * r, -h + .16 * long), (1.0 * r, -.10 * long), (.90 * r, -.07 * long), (.90 * r, .07 * long), (1.0 * r, .10 * long), (1.0 * r, h - .16 * long), (.86 * r, h - .07 * long), (.55 * r, h - .02 * long), (.02, h)], ("shell2", "cream", "sea")[kind], sides=s)
-        if b.FAR: return
-        for q in (-.12, .12): hoop(.99 * r, 1.04 * r, q * long - .03 * r, q * long + .03 * r, "gold", ch=.007 * r, sides=s)
-        for k, a in enumerate(np.linspace(0, T, 7)[:-1]):
-            [block(S(a) * r, e * .26 * long, C(a) * r, .07 * r, .26 * long, .07 * r, "gun2", .014 * r) for e in (-1, 1)]
-            if k % 2: patch(lambda u, v: (S(a + .3 + .22 * u) * r * .905, lerp(-.045, .045, v) * long, C(a + .3 + .22 * u) * r * .905), "cyan" if kind != 1 else "warm", .02 * r, .01, 0, 3, 2)
-        for a in np.linspace(0, T, 5)[:-1] if r < 5 else (): patch(lambda u, v: (S(a + .12 * (u - .5)) * r * lerp(.3, .8, v), long / 2 - .012 * long - .05 * long * v ** 2, C(a + .12 * (u - .5)) * r * lerp(.3, .8, v)), "gun2", .03 * r, .01, 0, 3, 3)
+    """What a freighter carries: two halves of a ribbed shell, closed round their cargo, a band of gold and light where they meet."""
+    tones = ((CREAM, (.88, .68, .61)), ((.92, .74, .67), (.82, .54, .47)), ((.16, .46, .48), (.70, .85, .80)))[kind]; h = long / 2; ribs = 13 if r > 5 else 11; o = np.array([x, y, z])
+    for g in (-1, 1):
+        def P(u, v, g=g): t = v * math.pi / 2; k = r * S(t) ** .62 * (1 + .055 * (abs(C(math.pi * ribs * u)) - .5) * min(1, v * 3)); return o + (S(T * u) * k, g * (.045 * long + (h - .045 * long) * C(t) ** .85), C(T * u) * k)
+        sheet(P, o, ribs * 4, 11, lambda u, v, p: (*mixed(growth(p, v, r, *tones, n=4), (.42, .30, .26), .45 * (1 - abs(C(math.pi * ribs * u))) ** 2.5), .30, .05, .02))
+        if not b.FAR: at_ring(o, r, g * .040 * long); turned_at(o + (0, g * (h - .02 * r), 0), r, g)
+    with at(x, y, z): turned([(.93 * r, -.04 * long), (.93 * r, .04 * long)], "amber", sides=30 if not b.FAR else 8)
+def at_ring(o, r, y):
+    with at(*o): hoop(.95 * r, 1.05 * r, y - .035 * r, y + .035 * r, "gold", ch=.008 * r, sides=34)
+def turned_at(o, r, g):
+    with at(*o, turn=0 if g > 0 else 180): turned([(.24 * r, -.10 * r), (.26 * r, .02 * r), (.15 * r, .08 * r)], "gold", sides=14); turned([(.15 * r, .07 * r), (.10 * r, .13 * r), (.01 * r, .15 * r)], "cyan", sides=12)
+def skirt(y, R, long, n, wide=.10, x=0, z=0, light=.30):
+    """A hem of shell in lobes, as at a jellyfish's bell: rose without, light on its inner side, ribs of gold."""
+    o = np.array([x, y, z]); P = lambda u, v, g=0.0: (lambda q, k: o + (S(T * u) * k, -long * v * (1 - .26 * q ** 2.4 * v ** 2), C(T * u) * k))(abs(2 * ((u * n) % 1) - 1), R * (1 + wide * v ** 1.6) - g + R * .012 * (1 - (2 * ((u * n) % 1) - 1) ** 2))
+    sheet(P, o - (0, long / 2, 0), n * 6, 8, lambda u, v, p: (*mixed(growth(p, v, long * 2, CREAM, ROSE, 3, CORAL), (.93, .74, .42), max(0, abs(2 * ((u * n) % 1) - 1) - .92) * 10), .32, .05, .03)); In = lambda u, v: P(u, v, R * .008); c_ = In(.5 / n, .5); p_ = np.asarray(In(.55 / n, .5)) - In(.45 / n, .5); q_ = np.asarray(In(.5 / n, .55)) - In(.5 / n, .45); ok = np.cross(p_, q_) @ (o - (0, long / 2, 0) - c_) > 0
+    skin(In if ok else (lambda u, v: In(1 - u, v)), n * 4, 5, lambda u, v, p: (*mixed((1, .82, .60), (.90, .56, .44), v), .4, 0, light * (1 - .6 * v)), False)
+    if not b.FAR: [pipe([P(i / n, v) for v in np.linspace(0, .98, 7)], R * .006, "gold", 5) for i in range(n)]; pipe([P(u, 1) for u in np.linspace(0, 1, n * 6 + 1)], R * .006, "shell", 4)
 
 def freighter():
     """The great freighter, 420 m: a spear of shell ahead, two dozen sealed drums in its open waist under one long roof of shell, and behind them the hoop for the jump and five turbines."""
@@ -138,7 +154,7 @@ def freighter():
         # The stern: petals drawn out behind, over the engines.
         petal(-214, -84, along((-214, 20), (-150, 24), (-84, 14)), along((-214, 5), (-170, 19), (-110, 24), (-84, 7)), along((-214, 40), (-180, 35), (-120, 27), (-84, 23)), along((-214, 26), (-180, 24), (-120, 20), (-84, 17)), th=1.0, rows=3, cols=12, edge=.5, inlay=.28, holes=.95)
         petal(-196, -78, along((-196, -40), (-78, -30)), along((-196, 5), (-150, 19), (-100, 20), (-78, 5)), along((-196, 34), (-150, 30), (-78, 23)), along((-196, 27), (-150, 25), (-78, 19)), th=.9, rows=2, cols=11, edge=.45, mats=("shell2", "shell"))
-        turbine(17.5, -186, 5, 8.4, 52, 3, 16, .85); turbine(14, -180, -13.5, 6.0, 44, 2, 12, .7); [block(12, y, 2, 14, 5, 5, "gun2", .5) for y in (-128, -150)]; block(11, -140, -10, 9, 7, 5, "gun2", .5)
+        turbine(17.5, -186, 5, 8.4, 52, 3, 16, .85); turbine(14, -180, -13.5, 6.0, 44, 2, 12, .7); skirt(-181, 9.3, 9, 13, .14, 17.5, 5); skirt(-177, 6.7, 7, 11, .14, 14, -13.5); [block(12, y, 2, 14, 5, 5, "gun2", .5) for y in (-128, -150)]; block(11, -140, -10, 9, 7, 5, "gun2", .5)
         # (Pylons that hold the hoop.)
         for a in (12, -38): q = D(a); loft([[(C(q) * r + e * S(q) * w, y0 + d, S(q) * r - e * C(q) * w) for e, d in ((-1, -5), (1, -5), (1, 5), (-1, 5))] for r, w, y0 in ((20, 1.6, -112), (47, 1.0, -118))], "gun2", soft=20)
     twice_(side)
@@ -151,7 +167,7 @@ def freighter():
         tower.skin(70, 82, 0, .92, SHELL, 3, 3, th=.5, ch=.08); tower.skin(82, 104, 0, .26, SHELL, 1, 5, th=.5, ch=.08); tower.skin(82, 105, .50, .62, SHELL, 1, 5, th=.5, ch=.08); rows_of_windows(lambda u, v: tower.at(lerp(103.5, 82.5, u), lerp(.49, .28, v)), 3, 1.2, .95, .8, .9); rows_of_windows(lambda u, v: tower.at(lerp(104, 82.5, u), lerp(.93, .64, v)), 3, 1.2, .95, .9)
     twice_(bridge); pipe([(0, 71, 21), (0, 84, 31.4), (0, 92, 32), (0, 106, 22.4)], .4, "gold", 5)
     if not b.FAR: [pipe([(x, y, 30), (x, y - 2, 30 + h)], .16, "steel", 5) for x, y, h in ((0, 85, 11), (1.6, 87, 7), (-1.6, 87, 6))]; [block(0, 84 - i * .4, 34 + i * 2.2, 3.4 - i, .3, .3, "steel", .05) for i in range(3)]; pane(flat((-.4, 82.4, 41), (.4, 82.4, 41), (.4, 83.4, 41), (-.4, 83.4, 41)), "warm", .1)
-    turbine(0, -196, 17, 5.4, 46, 2, 12, .7); turbine(0, -190, -4, 7.0, 50, 3, 14, .8); jump_ring(-118, 52, 15, 3.6, n=12); lens(0, 209, 0, 2.6)
+    turbine(0, -196, 17, 5.4, 46, 2, 12, .7); turbine(0, -190, -4, 7.0, 50, 3, 14, .8); jump_ring(-118, 52, 15, 3.6, n=12); skirt(-125, 54.6, 24, 36, .035); lens(0, 209, 0, 2.6)
 def quay():
     """The quay, 330 m high: a mast of machines behind long plates of shell, and on it four berths, each a deck with a hoop over it: a ship slides into the hoop, and what it brought is on the deck. Berths as plan.js QUAY has them, one above the other 64 m, 32 m to one side or the other. (Here x is the way a ship lies, z is up.)"""
     R = along((-164, .8), (-140, 3.2), (-118, 6.2), (120, 6.2), (132, 9.0), (146, 8.4), (154, 4))
@@ -207,7 +223,7 @@ def trader():
             if not b.FAR: rib = [(1.5, m, 3.2), (5.5, m, 3.0), (9.6, m, 1.2), (10.6, m, -2.0), (8.6, m, -5.2), (4.4, m, -5.6), (1.5, m, -3)]; pipe(rib, .38, "shell", 6); pipe([np.array(q) * (1.03, 1, 1.05) for q in rib], .13, "gold", 4); [block(q[0], m, q[2], .6, 1.1, .6, "gun2", .1) for q in rib[1:-1]]; patch(flat((11.05, m - .3, -2.6), (11.05, m + .3, -2.6), (11.05, m + .3, -.6), (11.05, m - .3, -.6)), "cyan", .05, .02, 0)
         # Its wings: blades of shell that hold the engines, swept back.
         petal(-52, -24, along((-52, 8), (-24, 4)), along((-52, 6), (-40, 38), (-30, 34), (-24, 6)), 4.4, 3.9, x=7.6, z=1.2, th=.32, rows=2, cols=7, edge=.17, inlay=.3); petal(-49, -26, -64, along((-49, 5), (-38, 34), (-26, 6)), 4.3, 4.0, x=7.6, z=1.2, th=.3, rows=2, cols=6, edge=.15, mats=("shell2", "shell"))
-        turbine(7.6, -45, 1.2, 3.1, 19, 2, 14); loft([[(2, y0, z0 - h), (2, y0, z0 + h), (6, y0 - 3, z0 + h * .7), (6, y0 - 3, z0 - h * .7)] for y0, z0, h in ((-24, 1, .5), (-28, 1, 1.0), (-35, 1, .6))], "gun2", soft=30)
+        turbine(7.6, -45, 1.2, 3.1, 19, 2, 14); skirt(-43.4, 3.45, 3.6, 11, .16, 7.6, 1.2); loft([[(2, y0, z0 - h), (2, y0, z0 + h), (6, y0 - 3, z0 + h * .7), (6, y0 - 3, z0 - h * .7)] for y0, z0, h in ((-24, 1, .5), (-28, 1, 1.0), (-35, 1, .6))], "gun2", soft=30)
     twice_(side)
     petal(-34, 13, 90, along((-34, 10), (-26, 58), (6, 56), (13, 22)), 4.0, along((-34, 4.6), (13, 4.9)), th=.35, rows=4, cols=8, edge=.17, inlay=.26, holes=.45); turbine(0, -42, 0, 2.6, 14, 2, 12); lens(0, 51.6, 0, 1.0)
     tower = Body([(16, [(0, 5.0), (1.8, 4.8), (2.4, 4.0)]), (22, [(0, 9.0), (1.5, 8.6), (2.8, 5.6)]), (27, [(0, 8.6), (1.4, 8.2), (2.8, 5.4)]), (33, [(0, 5.0), (1.2, 4.8), (2.2, 4.0)])]); tower.core("glass", ends=False); twice_(lambda: (tower.skin(16, 25, 0, .95, SHELL, 2, 3, th=.2, ch=.04), rows_of_windows(lambda u, v: tower.at(lerp(31.5, 25.2, u), lerp(.85, .25, v)), 2, .6, .6, .35, .95))); pipe([(0, 16, 5.1), (0, 22, 9.2), (0, 27, 8.8), (0, 33, 5.1)], .15, "gold", 5)
@@ -241,8 +257,8 @@ def ferry():
     def side():
         F = lambda u, v: round_(rx(lerp(-17, 23, u)) * 1.0, rz(lerp(-17, 23, u)) * 1.0, lerp(-17, 23, u), D(lerp(-22, 32, v))); rows_of_windows(F, 4, .62, .55, .34, .86)
         for i in range(8 if not b.FAR else 0): y = -16 + 5.4 * i; pipe([round_(rx(y), rz(y), y, D(a), up=.12) for a in np.linspace(-26, 36, 7)], .10, "gold" if i % 2 else "shell", 5)
-        petal(-29, 3, along((-29, 10), (3, 6)), along((-29, 8), (-18, 40), (-6, 36), (3, 6)), 2.0, 1.9, x=7.2, z=-.6, th=.2, rows=2, cols=8, edge=.10, inlay=.34); turbine(7.2, -24.6, -.6, 1.6, 12, 2, 12); loft([[(3, y0, -.9), (3, y0, -.1), (6.4, y0 - 2, -.2), (6.4, y0 - 2, -.8)] for y0 in (-4, -7, -13)], "gun2", soft=30); petal(-24, 0, -74, along((-24, 6), (-12, 40), (0, 6)), 1.95, 1.9, x=7.2, z=-.6, th=.2, rows=1, cols=6, edge=.09, mats=("shell2",))
-    twice_(side); lens(0, 28.2, 0, .55); pipe([(0, 6, 4.5), (0, 5, 7.0)], .06, "steel", 4) if not b.FAR else None
+        petal(-29, 3, along((-29, 10), (3, 6)), along((-29, 8), (-18, 40), (-6, 36), (3, 6)), 2.0, 1.9, x=7.2, z=-.6, th=.2, rows=2, cols=8, edge=.10, inlay=.34); turbine(7.2, -24.6, -.6, 1.6, 12, 2, 12); skirt(-23.8, 1.78, 1.9, 9, .16, 7.2, -.6); loft([[(3, y0, -.9), (3, y0, -.1), (6.4, y0 - 2, -.2), (6.4, y0 - 2, -.8)] for y0 in (-4, -7, -13)], "gun2", soft=30); petal(-24, 0, -74, along((-24, 6), (-12, 40), (0, 6)), 1.95, 1.9, x=7.2, z=-.6, th=.2, rows=1, cols=6, edge=.09, mats=("shell2",))
+    twice_(side); lens(0, 28.2, 0, .55); skirt(-20.5, 3.1, 7.0, 13, .30); pipe([(0, 6, 4.5), (0, 5, 7.0)], .06, "steel", 4) if not b.FAR else None
 def ray():
     """What one Liss flies alone: a drawn-out shell with a drop of glass in it, thin wings with a thread of light, one turbine behind."""
     H = along((-8, .55), (-2, 1.0), (4, .8), (10, .12)); W = along((-8, .9), (-2, 1.5), (4, 1.1), (10, .15)); core(-8, 9.4, lambda y: W(y) * .85, lambda y: H(y) * .8, sectors=8, rings=6, dense=.5, light=.16, small=.5)
@@ -267,6 +283,8 @@ ALL = {"great": (freighter, 420, 420, [(17.5, -186, 5, 7.4), (14, -180, -13.5, 5
     "ferry": (ferry, 58, 58, [(7.2, -24.6, -.6, 1.4)]), "ray": (ray, 20, 20, [(0, -8.4, .05, .62), (1.7, -7.6, .05, .36)]), "quay": (quay, 340, 340, [], [(x, g * 32 + y, z + 15.6, 2.6, (.45, .9, 1)) for z, g in ((-96, -1), (-32, 1), (32, -1), (96, 1)) for x, y in ((0, 15.6), (0, -15.6))]),
     "pearl": (pearl, 12, 12, [(2.5, -5.4, -.6, .62)])}
 if __name__ == "__main__":
+    # (What their towns are made of: rose under the white, pearl instead of grey.)
+    LINING = "blush"; b.MATS.update({"shell": ((.88, .85, .80), .28, .07, 0, .05), "shell2": ((.84, .74, .69), .30, .08, 0, .06), "cool": ((1, .90, .76), .5, 0, .50, .16)})
     for name, (make, metres, long, engines, *lights) in ALL.items():
         if len(sys.argv) > 2 and sys.argv[2] not in ("quick", "all", name): continue
         ship(f"liss-{name}", make, metres, long, sys.argv[1], (.45, .88, 1), engines, lights[0] if lights else (), (.10, .55, .75), reach=min(10, max(1.2, metres * .05)), forged=True, seams=.12)
