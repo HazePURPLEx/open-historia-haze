@@ -78,7 +78,7 @@ function batch(sets, levels, capacity, material, group, held, scene) {
     const targets = shadow ? shades : nets;
     for (const level of levels) {
       const g = look.levels[level];
-      targets[shadow ? level - 1 : level] = { stream, id: mesh.addGeometry(g), layer, list: matrix.elements, triangles: g.index.count / 3 };
+      targets[shadow ? level - levels[0] : level] = { stream, id: mesh.addGeometry(g), layer, list: matrix.elements, triangles: g.index.count / 3 };
     }
   });
   return stream;
@@ -92,19 +92,21 @@ export function batchLooks({ made, sets, most, group, held, skinOf, shadeOf }) {
   for (const set of sets) {
     const { moves, sheet } = set.look;
     if (!groups.has(moves)) groups.set(moves, new Map());
-    const sizes = groups.get(moves), key = sheet.image.width + "x" + sheet.image.height;
+    const sizes = groups.get(moves), key = sheet.image.width + "x" + sheet.image.height + "x" + set.look.levels.length;
     if (!sizes.has(key)) sizes.set(key, []);
     sizes.get(key).push(set);
   }
   for (const [moves, sizes] of groups) for (const same of sizes.values()) {
     if (same.length < 2) continue;
+    // Four finenesses, or five with one for face to face; all of a group have as many.
+    const last = same[0].look.levels.length - 1, near = Array.from({ length: last }, (_, n) => n);
     const sheet = sheets(same.map(set => set.look));
     if (!sheet) continue;
     held.push(sheet);
     const skin = bones => skinOf(made.all, { moves, sheet }, bones);
-    streams.push(batch(same, [0, 1, 2], most * 2, skin(4), group, held, made.scene),
-      batch(same, [3], most, skin(1), group, held, made.scene),
-      batch(same, [1, 2], most, shadeOf(made.all, { moves }, true), group, held, made.scene));
+    streams.push(batch(same, near, most * 2, skin(4), group, held, made.scene),
+      batch(same, [last], most, skin(1), group, held, made.scene),
+      batch(same, [last - 2, last - 1], most, shadeOf(made.all, { moves }, true), group, held, made.scene));
   }
   return streams;
 }

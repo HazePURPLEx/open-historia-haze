@@ -9,7 +9,7 @@ export default {
   doings: [
     { id: "port", kind: "port", name: "The landing", at: LANDING, turn: 0, reach: 3.4, says: "A white floor on the sand. From here you are taken up again." },
     { id: "way-in", kind: "sight", name: "The drowned road", at: [0, 120], says: "Columns on both sides of a causeway. Not all of them stand." },
-    { id: "court", kind: "sight", name: "The council's court", at: [0, 9], says: "Stone seats round a floor of small coloured stones, under a hand of water." },
+    { id: "court", kind: "sight", name: "The sunken court", at: [0, 9], says: "Stone seats round a floor of small coloured stones, under a hand of water." },
     { id: "records", kind: "sight", name: "The records", at: [6.4, -20.6], says: "Tall stones with old writing in gold. On each of them one line is still alight." },
     { id: "long-arches", kind: "sight", name: "The long arches", at: [-46, -11], says: "The longest run of arches that still stands." },
   ],

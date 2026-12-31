@@ -6,7 +6,7 @@ import { createNet as net } from "../../net.js";
 import { MADE } from "../roomLook.js";
 
 const TURN = Math.PI * 2, GOLD = "#d6a45c", SEA = "#8fe9ff", AMBER = "#ffc684";
-const { gold, pulse, dance, sea, ray } = MADE;
+const { gold, pulse, dance, sea, ray, steam, flame } = MADE;
 const ring = (n, x, y, z, r0, r1, dye, kind, many = 56) => n.sheet((u, v) => { const r = mix(r0, r1, v); return [x + Math.cos(u * TURN) * r, y, z + Math.sin(u * TURN) * r]; }, many, 1, dye, kind, { face: () => [0, 1, 0] });
 /** A net that knows which of its points belong to which thing, so that a test can see whether two things cut into each other (rooms.test.js): `of(name)`: what comes now is part of that. */
 const createNet = () => { const n = net(), plain = n.sheet, done = n.done, things = []; let many = 0; n.sheet = (at, nu, nv, ...more) => { many += nu * nv * 2; return plain(at, nu, nv, ...more); }; n.of = (name) => { things.push({ name, from: many }); return n; }; n.done = () => { const g = done(); g.userData.things = things.map((one, k) => ({ ...one, to: things[k + 1]?.from ?? many })); return g; }; return n; };
@@ -22,8 +22,14 @@ const DISHES = ["sea-grapes", "tide-broth", "first-water", "glass-eel"], dishAt 
 export const FOOD_SHOWN = Object.freeze(Array.from({ length: 11 }, (_, k) => { const [x, z] = dishAt(k), high = [0.27, 0.13, 0.42, 0.09][k % 4], wide = [0.42, 0.4, 0.24, 0.4][k % 4]; return { id: DISHES[k % 4], at: [x, 1.02 + high / 2, z], size: [wide, high, wide] }; }));
 /** Where one sits in the restaurant, for the crowd and for him: [x, z, where he looks]. */
 export const FOOD_TABLES = Object.freeze([[-6.2, 5.2], [-6.2, 9.4], [6.2, 5.2], [6.2, 9.4]]);
-/** Of the restaurant only what moves: the sea behind its far wall. All else is shaped and lit beforehand: scripts/space-age/made-worlds/inside/plate.py. */
-export const foodRoom = () => { const n = createNet(); n.of("sea wall"); n.sheet((u, v) => [mix(-7.5, 7.5, u), mix(1.3, 4.5, v), 18.95], 1, 1, SEA, sea); return { size: [9, 6.4, 19.1], calm: "#8a7a66", dim: 0.30, solid: n.done(), mirrored: true, lamps: [] }; };
+/** Of the restaurant only what moves: the sea behind its far wall, the flames of the stove, steam over pans, pots and the broth on the counter. All else is shaped and lit beforehand: scripts/space-age/made-worlds/inside/plate.py. */
+export const foodRoom = () => {
+  const n = createNet(), hot = net(), up = (_, v) => [_, v], stands = (x, y, z, wide, high, kind, turns) => { for (const a of turns) hot.sheet((u, v) => [x + (u - 0.5) * wide * Math.cos(a), y + v * high, z + (u - 0.5) * wide * Math.sin(a)], 1, 1, "#ffffff", kind, { skin: up }); };
+  n.of("sea wall"); n.sheet((u, v) => [mix(-7.5, 7.5, u), mix(1.3, 4.5, v), 18.95], 1, 1, SEA, sea);
+  const STOVE = [0.97, 18.24]; for (const x of [-3, -2.4, -1.8, 1.8, 2.4, 3]) for (let k = 0; k < 9; k += 1) { const a = (k / 9) * TURN; stands(x + Math.cos(a) * 0.155, STOVE[0], STOVE[1] + Math.sin(a) * 0.155, 0.055, 0.12, flame, [0]); }
+  for (const [x, y, wide] of [[-1.8, 1.12, 0.42], [3, 1.12, 0.42], [-2.4, 1.46, 0.5], [2.4, 1.46, 0.5]]) stands(x, y, STOVE[1], wide, 1.1, steam, [0.4, -0.7]); for (let k = 1; k < 11; k += 4) { const [x, z] = dishAt(k); stands(x, 1.10, z, 0.24, 0.42, steam, [0.4, -0.7]); }
+  return { size: [9, 6.4, 19.1], calm: "#8a7a66", dim: 0.30, solid: n.done(), clear: hot.done(), mirrored: true, lamps: [] };
+};
 
 /** The dance club. The floor in its middle, the players at the back before a wall of light, the bar along the left, soft seats along the right. */
 export const CLUB_FLOOR = Object.freeze({ at: [0, 10.4], r: 6.2 });

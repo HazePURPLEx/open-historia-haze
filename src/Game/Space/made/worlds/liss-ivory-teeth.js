@@ -9,7 +9,7 @@ import { hash, mix } from "../noise.js";
 import { TEETH } from "../wildlife/islands.js";
 
 const WIND = 105, SEED = 907, DEG = 180 / Math.PI, TURN = Math.PI * 2, finds = [], treads = [], lights = [], put = (shape, at, more = {}) => finds.push({ shape, at, y: 0, ...more });
-const STEPS = wayUp(STAIR.long), FOOT = STEPS[0].at, REST = wayAt(27), OVER = wayAt(PULPIT.high - BRIDGE.up), from = (it, far, side = 0) => [it.out[0] * far - it.out[1] * side, it.out[1] * far + it.out[0] * side], outwards = (it) => Math.atan2(it.out[0], -it.out[1]);
+export const STEPS = wayUp(STAIR.long); const FOOT = STEPS[0].at, REST = wayAt(27), OVER = wayAt(PULPIT.high - BRIDGE.up), from = (it, far, side = 0) => [it.out[0] * far - it.out[1] * side, it.out[1] * far + it.out[0] * side], outwards = (it) => Math.atan2(it.out[0], -it.out[1]);
 export const LANDING = [33, 15];
 // The way up: step after step, a rope at its outer side where it hasn't rotted away.
 put("great", [0, 0]);
