@@ -1,23 +1,13 @@
 /*! Open Historia — how a rover moves: four wheels on springs, its weight, and what it bumps into © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// Pure: no keys, no picture. Metres, seconds, and everything for one unit of its weight. Local: x to the left, y up, z ahead, from the ground under its middle, as the runabout is built (scripts/space-age/vehicles/runabout.py).
+// Pure: no keys, no picture. Metres, seconds, and everything for one unit of its weight. Which vehicle it is, is a description (kinds/); this knows how any of them moves.
 // What holds it, pulls it and stops it is worked out at each wheel, so slopes, bumps, slides, jumps and how each world pulls come out by themselves.
-export const HUB = 0.43, TRACK = 0.86, AXLE = 1.06;
-const MIDDLE = 0.60, LOW = 0.30, TURNS = [1.08, 1.30, 0.75], STEP = 1 / 120;
-// Springs: how far a wheel hangs down and how far it goes up, how stiff (each), and how much they swallow going in and coming out.
-const DROOP = 0.12, RISE = 0.15, STIFF = 20.5, END = 320, IN = 2.1, OUT = 2.8;
-/** The fastest it goes on level ground: slower where it hardly weighs anything, or it would be in the air more than on its wheels. */
-export const fastest = (gravity) => Math.min(24, 12 * gravity ** 0.4);
-// Where a world pulls less than PRESS, small jets on its frame press it onto the ground, so that it steers, brakes and lands there as on a heavier one. They let go of it as it rises: from FREE to GONE metres up. Higher up only
-// the world pulls, and the jets no more than it takes to bring it down again (FALLS).
-const PRESS = 7, FREE = 0.3, GONE = 1.3, FALLS = 1.6, GRIP = 0.95, BRAKE = 1, STEER = 0.58;
-// Where it is solid besides its tyres.
-const KICK = 5;
-const SOLID = [[0.5, 0.55, 1.82], [-0.5, 0.55, 1.82], [0, 0.6, 1.9], [0.55, 0.6, -1.66], [-0.55, 0.6, -1.66], [0, 0.6, -1.68], [1.02, 0.5, AXLE], [-1.02, 0.5, AXLE], [1.02, 0.5, -AXLE], [-1.02, 0.5, -AXLE], [0.86, 0.46, 1.48], [-0.86, 0.46, 1.48], [0.86, 0.46, -1.48], [-0.86, 0.46, -1.48], [0.72, 0.5, 0], [-0.72, 0.5, 0], [0, 0.36, 0], [0, 0.38, 1.3], [0, 0.38, -1.3], [0.54, 2.06, 0], [-0.54, 2.06, 0], [0.54, 2.06, -0.62], [-0.54, 2.06, -0.62], [0, 0.9, 1.3]];
-const WHEELS = [[TRACK, AXLE], [-TRACK, AXLE], [TRACK, -AXLE], [-TRACK, -AXLE]], ROUND = [-0.32, -0.17, 0, 0.17, 0.32].map((d) => [d, HUB - Math.sqrt(HUB * HUB - d * d)]);
+const STEP = 1 / 120;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit = (a) => { const l = Math.hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
 
-/** `floor`: floor.js; `gravity`: runtime/space/pull.js. `yaw` 0 looks along z and grows to the left. */
-export const createCar = ({ x, z, yaw = 0, floor, gravity }) => {
+/** `kind`: which vehicle (kinds/); `floor`: floor.js; `gravity`: runtime/space/pull.js. `yaw` 0 looks along z and grows to the left. */
+export const createCar = ({ kind, x, z, yaw = 0, floor, gravity }) => {
+  const { wheels: { hub: HUB, track: TRACK, axle: AXLE }, weight: { middle: MIDDLE, low: LOW, turns: TURNS }, springs: { droop: DROOP, rise: RISE, stiff: STIFF, end: END, in: IN, out: OUT }, drive: { most: fastest, pull: PULL, back: BACK, brake: BRAKE, steer: STEER, grip: GRIP }, jets: { press: PRESS, free: FREE, gone: GONE, falls: FALLS }, solid: { kick: KICK, wades: [WET, DRY], spots: SOLID } } = kind;
+  const WHEELS = [[TRACK, AXLE], [-TRACK, AXLE], [TRACK, -AXLE], [-TRACK, -AXLE]], ROUND = [-32 / 43, -17 / 43, 0, 17 / 43, 32 / 43].map((k) => [HUB * k, HUB * (1 - Math.sqrt(1 - k * k))]);
   const car = { x, y: 0, z, turn: [0, 0, 0, 1], v: [0, 0, 0], w: [0, 0, 0], steer: 0, /** How fast it goes ahead. */ speed: 0, /** How many wheels stand on something. */ down: 0, /** How hard it was hit last, for whoever shakes the picture. */ knock: 0, wheels: WHEELS.map(() => ({ lift: -DROOP, spin: 0, turns: 0, steer: 0, down: false, slip: 0, x: 0, y: 0, z: 0 })) };
   const grip = GRIP, felt = Math.max(gravity, PRESS), falls = Math.max(gravity, FALLS), light = clamp((PRESS - gravity) / PRESS, 0, 1), most = fastest(gravity), stiff = STIFF * Math.max(1, gravity / 9.81), swallow = Math.sqrt(stiff / STIFF); let time = 0, axes = null, lying = 0;
   const turned = () => { const [a, b, c, d] = car.turn; axes = [[1 - 2 * (b * b + c * c), 2 * (a * b + c * d), 2 * (a * c - b * d)], [2 * (a * b - c * d), 1 - 2 * (a * a + c * c), 2 * (b * c + a * d)], [2 * (a * c + b * d), 2 * (b * c - a * d), 1 - 2 * (a * a + b * b)]]; };
@@ -59,14 +49,18 @@ export const createCar = ({ x, z, yaw = 0, floor, gravity }) => {
     turned(); const ahead = axes[2], up = axes[1]; car.speed = dot(car.v, ahead); const v = car.speed, fast = Math.abs(v), ask = (held.ahead ? 1 : 0) - (held.back ? 1 : 0), way = (held.left ? 1 : 0) - (held.right ? 1 : 0);
     const can = Math.min(STEER, Math.atan((2 * AXLE * grip * felt * 0.92) / Math.max(1, v * v)) + 0.012); car.steer += clamp(way * can - car.steer, -STEP * 2.6, STEP * 2.6) * (way ? 1 : 1.4);
     // (Against the way it goes the pedal brakes first; with none held it rolls out, and on a slope it stands.)
-    const against = ask && v * ask < -0.6, stands = !ask && fast < 0.8, brake = held.jump || against || stands ? BRAKE : 0, top = ask < 0 ? Math.min(6, most * 0.5) : most, drive = brake ? 0 : ask ? ask * (4.5 + 0.35 * felt) * clamp((top - v * ask) / (top * 0.35), -0.3, 1) : -clamp(v * 0.35, -1.1, 1.1);
+    const against = ask && v * ask < -0.6, stands = !ask && fast < 0.8, brake = held.jump || against || stands ? BRAKE : 0, top = ask < 0 ? Math.min(BACK, most * 0.5) : most, drive = brake ? 0 : ask ? ask * (PULL[0] + PULL[1] * felt) * clamp((top - v * ask) / (top * 0.35), -0.3, 1) : -clamp(v * 0.35, -1.1, 1.1);
     const up0 = car.down ? 0 : clamp((car.y - MIDDLE - floor.ground(car.x, car.z) - FREE) / (GONE - FREE), 0, 1); car.v[1] -= (felt + (falls - felt) * up0) * STEP; let down = 0; car.wheels.forEach((one, n) => { down += wheel(one, n, drive, brake); }); const rose = car.v[1]; for (const [r, p] of todo) push(r, p); todo.length = 0; if (hard) car.v[1] = Math.min(car.v[1], Math.max(rose, KICK)); hard = false; car.down = down;
-    car.knock *= 0.97; SOLID.forEach((spot, n) => bump(spot, n > 5 && n < 14));
+    car.knock *= 0.97; SOLID.forEach((spot, n) => bump(spot, n >= WET && n <= DRY));
     // In the air it is kept level by a wheel that spins inside it; on the ground that only takes the worst out of its swaying.
     const right = cross(up, [0, 1, 0]), hold = down ? 0.8 + light : 4.5 + 4 * light, calm = Math.exp(-STEP * (down ? 0.5 + light : 1.8 + 1.4 * light)); for (let k = 0; k < 3; k += 1) car.w[k] = (car.w[k] + right[k] * hold * STEP) * calm;
     car.x += car.v[0] * STEP; car.y += car.v[1] * STEP; car.z += car.v[2] * STEP; const [a, b, c, d] = car.turn, [p, q, r] = car.w, h = STEP / 2, t = [a + h * (p * d + q * c - r * b), b + h * (q * d + r * a - p * c), c + h * (r * d + p * b - q * a), d - h * (p * a + q * b + r * c)], l = Math.hypot(...t); car.turn = t.map((one) => one / l);
-    // (On its side or its roof, and lying still: it is set on its wheels again.)
-    lying = up[1] < 0.35 && Math.hypot(...car.v) < 1.5 ? lying + STEP : 0; if (lying > 1.1) put({});
+    // (On its side or its roof, and lying still, or sliding on for three seconds: it is set on its wheels again.)
+    lying = up[1] < 0.35 && car.y - floor.ground(car.x, car.z) < 1.6 ? lying + STEP * (Math.hypot(...car.v) < 1.5 ? 1 : 0.35) : 0; if (lying > 1.1) put({});
   };
-  return { car, put, most, /** Where a spot of it is in the world. */ spot(a, b, c) { turned(); const r = out([a, b - MIDDLE, c]); return [car.x + r[0], car.y + r[1], car.z + r[2]]; }, get axes() { turned(); return axes; }, /** `held`: { ahead, back, left, right, jump: brakes }. */ step(dt, held = {}) { time = Math.min(time + dt, 0.25); while (time >= STEP) { once(held); time -= STEP; } return car; } };
+  /** All is counted from another place now: `turn`, a quaternion, and `at(place)` lead there (land/way.js `between`). It goes over as it is, with all its speed. */
+  const moved = ({ turn: { x: a, y: b, z: c, w: d }, at }) => {
+    const round = ([p, q, r]) => { const t = [2 * (b * r - c * q), 2 * (c * p - a * r), 2 * (a * q - b * p)]; return [p + d * t[0] + b * t[2] - c * t[1], q + d * t[1] + c * t[0] - a * t[2], r + d * t[2] + a * t[1] - b * t[0]]; }, [e, f, g, h] = car.turn, to = at(car); Object.assign(car, { x: to.x, y: to.y, z: to.z, v: round(car.v), w: round(car.w), turn: [d * e + a * h + b * g - c * f, d * f - a * g + b * h + c * e, d * g + a * f - b * e + c * h, d * h - a * e - b * f - c * g] }); for (const one of car.wheels) { const { x, y, z } = at(one); Object.assign(one, { x, y, z }); } turned();
+  };
+  return { car, put, moved, most, /** Where a spot of it is in the world. */ spot(a, b, c) { turned(); const r = out([a, b - MIDDLE, c]); return [car.x + r[0], car.y + r[1], car.z + r[2]]; }, get axes() { turned(); return axes; }, /** `held`: { ahead, back, left, right, jump: brakes }. */ step(dt, held = {}) { time = Math.min(time + dt, 0.25); while (time >= STEP) { once(held); time -= STEP; } return car; } };
 };

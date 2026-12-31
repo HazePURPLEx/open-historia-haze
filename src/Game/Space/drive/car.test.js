@@ -8,8 +8,11 @@ import { ROW } from "../made/spread.js";
 import { createStops } from "../made/stops.js";
 import { solidAs, topOf } from "../made/tops.js";
 import { answer } from "../made/asked.js";
-import { createCar, fastest } from "./car.js";
+import { createCar as carOf } from "./car.js";
 import { createFloor } from "./floor.js";
+import runabout from "./kinds/runabout.js";
+
+const createCar = (how) => carOf({ kind: runabout, ...how }), fastest = runabout.drive.most;
 
 const SHAPES = shapesOf({}), tops = {}, topsOf = (name) => (tops[name] ??= solidAs(name) && { as: solidAs(name), top: topOf(SHAPES[name][0](0.5)) }) || null;
 const on = (height, stones = [], more = {}) => { const land = { sea: -1e4, towns: { say: null }, height, besides: () => 1e9, ...more }, stops = createStops(land, (one) => SHAPES[one]?.[3] || 0, topsOf); stops.add("a", stones); return createFloor(land, stops); };
@@ -33,5 +36,10 @@ for (const [place, kind] of [["moon"], ["mars"], ["p:trappist-1:1"], ["p:trappis
   const floor = createFloor(land, stops); come(say.start.x, say.start.z); const it = createCar({ x: say.start.x, z: say.start.z, yaw: Math.PI - say.start.turn, floor, gravity: say.pull }); let over = 0, deep = 0, far = 0, last = [it.car.x, it.car.z];
   for (let n = 0; n < 3600; n += 1) { if (n % 10 === 0) come(it.car.x, it.car.z); const stuck = n % 600 > 480; it.step(1 / 60, { ahead: !stuck, back: stuck, left: n % 500 < 90, right: n % 700 > 610 }); const { x, y, z } = it.car; assert.ok(Number.isFinite(x + y + z)); far += Math.hypot(x - last[0], z - last[1]); last = [x, z]; if (it.axes[1][1] < 0.3) over += 1; if (y < floor.ground(x, z) - 0.1) deep += 1; }
   assert.ok(far > 60, `went ${far} m`); assert.ok(over < 500, `lay ${over / 60} s`); assert.equal(deep, 0, "never under the ground"); if (process.env.TELL) console.log(place, kind || "", say.pull, `${Math.round(far)} m, lay ${(over / 60).toFixed(1)} s`);
+});
+test("counted from another place it goes on just as it was", () => {
+  const a = 0.7, turn = { x: 0, y: Math.sin(a / 2), z: 0, w: Math.cos(a / 2) }, at = ({ x, y, z }) => ({ x: Math.cos(a) * x + Math.sin(a) * z + 40, y: y + 3, z: -Math.sin(a) * x + Math.cos(a) * z - 9 }), back = (x, z) => [Math.cos(a) * (x - 40) - Math.sin(a) * (z + 9), Math.sin(a) * (x - 40) + Math.cos(a) * (z + 9)], hills = (x, z) => Math.sin(x / 9) + Math.cos(z / 7);
+  let over = false; const floor = on((x, z) => { if (!over) return hills(x, z); const [p, q] = back(x, z); return hills(p, q) + 3; }), it = createCar({ x: 0, z: 0, floor, gravity: 3.71 }), plain = createCar({ x: 0, z: 0, floor: on(hills), gravity: 3.71 }); run(it, 5, { ahead: true }); run(plain, 5, { ahead: true }); const fresh = on((x, z) => { const [p, q] = back(x, z); return hills(p, q) + 3; }); Object.assign(floor, fresh); over = true; it.moved({ turn, at }); run(it, 2, { ahead: true, left: true }); run(plain, 2, { ahead: true, left: true });
+  const to = at(plain.car); assert.ok(Math.hypot(to.x - it.car.x, to.y - it.car.y, to.z - it.car.z) < 0.6, JSON.stringify([to, it.car.x, it.car.y, it.car.z])); assert.ok(Math.abs(it.car.speed - plain.car.speed) < 0.3);
 });
 void ROW;

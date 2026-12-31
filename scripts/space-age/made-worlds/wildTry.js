@@ -1,7 +1,7 @@
 /*! Open Historia — the page to try the empty made worlds on: pick one, walk, look from the air © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Not part of the game. wildBuild.mjs puts it, its worker, the descriptions and their pictures into one file.
 import { Cache, DefaultLoadingManager } from "three";
-import { createRide } from "../../../src/Game/Space/drive/ride.js";
+import { rideOnMade } from "../../../src/Game/Space/drive/onMade.js";
 import { createMade } from "../../../src/Game/Space/made/scene.js";
 import { inSteps } from "../../../src/Game/Space/fly/pace.js";
 import { createWalker, EYE } from "../../../src/Game/Space/walk/walker.js";
@@ -34,7 +34,7 @@ const free = (me, solid) => { const near = (x, z) => { let many = 0; for (const 
 /** To the `n`-th planet of the `k`-th kind. */
 const go = async (k, n) => {
   if (busy) return; busy = true; const { worlds } = window.KINDS[k], say = worlds[n], from = performance.now(); now_ = [k, n]; $("name").textContent = say.title; $("kind").textContent = worlds.length < 2 ? window.KINDS[k].kind : `${window.KINDS[k].kind}, number ${n + 1} of ${worlds.length} on this page`; $("wait").hidden = false; $("list").hidden = true; $("play").hidden = true; await new Promise((ok) => { setTimeout(ok, 60); });
-  shut(); it = createMade({ canvas: $("c"), say, worker: hands, skins }); it.graphics(graphics); size(); const { x, z, turn: way } = window.MODELS ? level(say, it.land) : say.start; walker = createWalker({ x, z, turn: way, solid: around(it.solid()), ground: it.ground, sea: it.sea, boost: BOOST, ...(say.pull ? { gravity: say.pull } : {}) }); walker.me.up = 0.06; fly = null; $("fly").textContent = "Look from the air"; look(); await it.ready(); if (window.MODELS) { free(walker.me, it.solid()); walker.me.y = it.ground(walker.me.x, walker.me.z); ride = await createRide({ made: it, walker, gravity: say.pull }); const { x: a, y: b, z: c } = ride.car; it.camera.lookAt(a, b, c); ride.warm(() => it.render()); } look(); it.render();
+  shut(); it = createMade({ canvas: $("c"), say, worker: hands, skins }); it.graphics(graphics); size(); const { x, z, turn: way } = window.MODELS ? level(say, it.land) : say.start; walker = createWalker({ x, z, turn: way, solid: around(it.solid()), ground: it.ground, sea: it.sea, boost: BOOST, ...(say.pull ? { gravity: say.pull } : {}) }); walker.me.up = 0.06; fly = null; $("fly").textContent = "Look from the air"; look(); await it.ready(); if (window.MODELS) { free(walker.me, it.solid()); walker.me.y = it.ground(walker.me.x, walker.me.z); ride = await rideOnMade({ made: it, walker, gravity: say.pull }); const { x: a, y: b, z: c } = ride.car; it.camera.lookAt(a, b, c); ride.warm(() => it.render()); } look(); it.render();
   $("play").hidden = false; $("wait").hidden = true; $("loaded").textContent = `${say.title}: ready in ${((performance.now() - from) / 1000).toFixed(1)} s`; $("next").hidden = worlds.length < 2; before = performance.now(); frame = requestAnimationFrame(turn); busy = false;
 };
 const back = () => { if (busy) return; document.exitPointerLock?.(); $("play").hidden = true; $("list").hidden = false; shut(); };
