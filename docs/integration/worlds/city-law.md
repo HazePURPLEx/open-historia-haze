@@ -66,3 +66,12 @@ Another people's law and guards, in this order:
 4. Their high people in `highOnes.js` `HIGH`, with who follows whom. Ask the owner first where no follower is named.
 5. The numbers on the Rules & AI page are shared by all peoples. Numbers of their own are a new rule: ask first.
 6. Play it: `crime.mjs` and `hold.mjs` in `scripts/space-age/city-life/` with the coordinates changed, then look at every picture.
+
+## After the owner's first recording (2026-12-31)
+
+- For each person killed there, guards and high people as well, the sentence is 25 years (`city-sentence`). The owner's rule: 20 to 30 years each, and the only way out is to escape. Giving up doesn't shorten it. `withCrime` gives `years` (said on the last page) and `days` (that really go by). Until an escape exists only `days` pass, and the page says so. Don't let the years pass in anybody's save before that.
+- Caught, two guards walk right up to him with raised weapons; only then the last page opens (`watch.taken`, at most 8 seconds). The page stops the city, so whatever shall be seen has to happen before "over". Those nobody saw die are counted once they have him.
+- Whoever can't crouch (`upright`) runs. Whoever stands in the open while shots fall tries to run again every few seconds; else hands up or wary. Whoever comes along later hears of it too. When he comes nearer than the shots they fled from, they flee from him.
+- Whole models near him cost about 0.38 million triangles each. The dead are light doubles, only one of them right at his feet is whole (`near.js`, `LIES`).
+- A place where he is let go or has to stand must not lie in a bed of plants: `doings.test.js` checks it.
+- Shots and eyes go by what is drawn (`made/shots.js`, `made.shots().first(from, to)`): `stops.js` is for feet, most of its walls are only 1.2 m high for whoever asks with a height, and points 1 m apart step over thin ones. Never ask `solid().clear` about a shot. Leaves, water and light stop nothing, glass does. Trains and ships that go by don't stop a shot. About 0.07 ms each without a graphics card.

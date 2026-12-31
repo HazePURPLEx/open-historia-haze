@@ -193,23 +193,28 @@ def behind(k):
         with k.at((x, 0, z0 + .30), a), k.moving(0, .012): k.flat((-.62, 1.66, 0), (.62, 1.66, 0), (-.62, 2.28, 0), "screen", lin("#c9fff8", 1.7), out=(0, 0, -1), uv=place("plan2", .003), small=True); k.flat((-.62, 1.66, .004), (.62, 1.66, .004), (-.62, 2.28, .004), "lacquer", NIGHT, out=(0, 0, 1), small=True); k.box((-.63, 1.645, -.005), (.63, 1.657, .005), "gold", GOLD, r=.002, small=True)
 
 
-def counter(k):
-    """Bent towards whoever comes, round at both ends: grooved white over a dark foot with light under it, a wide top of marble; on it a case of glass, a slate of light, and the ring over which a weapon hangs in the air."""
-    r, z, A, half, HI = 6.2 - .29, 13.6 + 6.2, .475 - .065, .42, 1.02; L, C = 2 * A * r, np.pi * half; whole = 2 * L + 2 * C
+def bar(k, r, z, A, half=.42, HI=1.02, dye=PEARL, mat="pearl", lit=LIT, fine=(6, 10)):
+    """A counter bent towards whoever comes, round at both ends: grooved, over a dark foot with light under it, a wide top of marble. Its middle line goes round (0, z), `r` from it, `A` to both sides. Gives back (a, o) => the place on its top at the angle a, o nearer to him."""
+    L, C = 2 * A * r, np.pi * half; whole = 2 * L + 2 * C
     def line(u, o=0.0):
         s = (np.asarray(u, float) % 1.0) * whole; h = half + o; a1 = -A + s / r; a2 = A - (s - L - C) / r; f = s < L; c = (s >= L) & (s < L + C); b = (s >= L + C) & (s < 2 * L + C); t = np.where(c, (s - L) / half, (s - 2 * L - C) / half); m = np.where(f, a1, np.where(b, a2, np.where(c, A, -A))); w = np.where(f, r + h, np.where(b, r - h, r)); x, q = np.sin(m) * w, z - np.cos(m) * w
         # (Round an end: from the front over the side to the back.)
         cap = np.where(c, 1, -1); out = np.where(c | ~(f | c | b), 1.0, 0.0); ang = np.where(c, np.pi / 2 - t, np.pi / 2 - t); ox, oz = np.cos(m) * cap, np.sin(m) * cap; fx, fz = np.sin(m), -np.cos(m); s1 = np.where(c, 1, -1); return x + out * h * (np.cos(ang) * ox + np.sin(ang) * fx * s1), q + out * h * (np.cos(ang) * oz + np.sin(ang) * fz * s1)
-    mid = (0, .5, 13.95); n = int(whole / .11); f = lambda u: -.022 * np.abs(np.cos(u * n * np.pi)) ** 6
+    mid = (0, .5, z - r + .06); n = int(whole / .11); f = lambda u: -.022 * np.abs(np.cos(u * n * np.pi)) ** 6
     ringed = lambda rows, mat, dye, many, small=False: (k.sheet(lambda u, v: (line(u, np.interp(v * (len(rows) - 1), range(len(rows)), [q[1] for q in rows]))[0], np.interp(v * (len(rows) - 1), range(len(rows)), [q[0] for q in rows]), line(u, np.interp(v * (len(rows) - 1), range(len(rows)), [q[1] for q in rows]))[1]), many, len(rows) - 1, mat, dye, away=mid, small=small))
-    ringed([[0, -.08], [.13, -.08]], "stone", STONE, 100); k.sheet(lambda u, v: (line(u, -.075 + .06 * v)[0], .135 + 0 * u, line(u, -.075 + .06 * v)[1]), 120, 1, "glow", lin(LIT, 5.0), out=(0, -1, 0))
-    k.sheet(lambda u, v: (line(u, f(u) + .05 * np.sin(v * 3.0) ** 2 * (1 - v) + .03 * v ** 4)[0], .14 + (HI - .24) * v, line(u, f(u) + .05 * np.sin(v * 3.0) ** 2 * (1 - v) + .03 * v ** 4)[1]), n * 6, 10, "pearl", PEARL, away=mid, small=False)
+    ringed([[0, -.08], [.13, -.08]], "stone", STONE, 100); k.sheet(lambda u, v: (line(u, -.075 + .06 * v)[0], .135 + 0 * u, line(u, -.075 + .06 * v)[1]), 120, 1, "glow", lin(lit, 5.0), out=(0, -1, 0))
+    k.sheet(lambda u, v: (line(u, f(u) + .05 * np.sin(v * 3.0) ** 2 * (1 - v) + .03 * v ** 4)[0], .14 + (HI - .24) * v, line(u, f(u) + .05 * np.sin(v * 3.0) ** 2 * (1 - v) + .03 * v ** 4)[1]), n * fine[0], fine[1], mat, dye, away=mid, small=False)
     ringed([[.14, .0], [.15, .035], [.175, .035], [.185, .0]], "gold", GOLD, 120); ringed([[HI - .115, .02], [HI - .10, .055], [HI - .07, .055], [HI - .055, .03]], "gold", GOLD, 120)
     ringed([[HI - .055, .03], [HI - .050, .085], [HI - .015, .095], [HI, .080]], "stone", "#f4f2ea", 120)
     # (Its top, from the edge to a line along its middle.)
     def top(u, v): x, q = line(u, .080); a = np.clip(np.arctan2(x, z - q), -A, A); return x + (np.sin(a) * r - x) * v, HI + 0 * u, q + (z - np.cos(a) * r - q) * v
-    k.sheet(top, 120, 4, "art", "#ffffff", out=(0, 1, 0), small=False, uv=lambda u, v: place("marble", .004)(.5 + top(u, v)[0] / 7.2, .5 + (top(u, v)[2] - 14.0) / 7.2))
-    put = lambda a, o=0.0: ((np.sin(a) * (r + o), HI, z - np.cos(a) * (r + o)), a)
+    k.sheet(top, 120, 4, "art", "#ffffff", out=(0, 1, 0), small=False, uv=lambda u, v: place("marble", .004)(.5 + top(u, v)[0] / max(7.2, 2.3 * r * np.sin(A) + 1), .5 + (top(u, v)[2] - (z - r) - .11) / 7.2))
+    return lambda a, o=0.0: ((np.sin(a) * (r + o), HI, z - np.cos(a) * (r + o)), a)
+
+
+def counter(k):
+    """On it a case of glass, a slate of light, and the ring over which a weapon hangs in the air."""
+    put = bar(k, 6.2 - .29, 13.6 + 6.2, .475 - .065)
     # (The case: dark velvet, cells, glasses to aim through, clasps of gold.)
     p, a = put(.27, .04)
     with k.at(p, a * -1):
