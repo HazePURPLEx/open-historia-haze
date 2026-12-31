@@ -1,6 +1,6 @@
 # NEXT: people of the made cities
 
-For whoever takes this over. How it works: [crowd.md](crowd.md). Branch `claude/project-thread-ih0guh`. A trial: no pull request, nothing in the game opens it. State of 31 December 2026, 00:20 UTC. Nothing is half done here.
+For whoever takes this over. How it works: [crowd.md](crowd.md). Branch `claude/project-thread-ih0guh`. A trial: no pull request, nothing in the game opens it. State of 31 December 2026, 00:40 UTC. Nothing is half done here.
 
 ## Done
 
@@ -8,8 +8,8 @@ People who walk, sit, talk, dance, sell, queue and ride trams by the hour of the
 
 ## Open
 
-1. **Joining.** `crowd.clear(to, r, y)` has to be called in `made/doings/cityWalk.js`, before the walls, which have the last word. The branch of the playable page, `claude/project-thread-qezx2r`, does that and has to take `public/space-age/made/crowd-liss.bin` along. After it: walk through the city with the new solid walls and look whether a doorway or a narrow place holds him.
-2. **Spots that can't be reached.** After every change to the city read `place.wrong`; it should be empty. Known: the bar of the club, some seats, talks and tram stops near (35, -204), (34, -235), (29, -255), (26, -92 to -128).
+1. **Joining.** Done on `claude/project-thread-qezx2r`: `made/doings/cityWalk.js` asks `crowd.clear` first, the walls have the last word. A tight doorway (0.8 to 1.4 m) with somebody in it lets him through after at most two seconds or so; somebody sitting in one could keep him out for good before the last commit here, which that branch still has to take.
+2. **Spots that can't be reached.** After every change to the city read `place.wrong`; it should be empty. Known, six of 976: talks at (35, -203.7), (33.6, -234.8), (34.6, -606.9); cafe at (50.2, -193), (46, -207), (50.2, -207).
 3. **Not tested:** the owner's graphics card with this version (never under 90 pictures a second at maximum; to turn down: `whole`, `kept`, `fine`, `many`), a phone, Windows' shader compiler, the built game.
 4. **Small faults seen:** somebody who sits and talks can have a fingertip come through the thigh; dancers' arms can pass through each other; the city's own things in the middle of a square are only avoided where `clear` knows of them.
 5. **The people of the other nations.** None is made yet. See below.
