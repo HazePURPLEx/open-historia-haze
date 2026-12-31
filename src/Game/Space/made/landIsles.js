@@ -9,12 +9,21 @@ export const inland = (x, z, { at: [ax, az], wide, long = 1, turn = 0, rough = 0
   const dx = x - ax, dz = z - az, far = Math.hypot(dx, dz); if (far > wide * long * 2.2 + 60) return -far; const c = Math.cos(turn), s = Math.sin(turn), u = (dx * c + dz * s) / long, v = dz * c - dx * s, d = Math.hypot(u, v), a = Math.atan2(v, u), k = wide * 0.7, wave = (soft(x / k, z / k, seed) - 0.5) * 0.9 + (soft(x / (k * 0.36), z / (k * 0.36), seed + 1) - 0.5) * 0.42 + (soft(x / (k * 0.13), z / (k * 0.13), seed + 2) - 0.5) * 0.14;
   let edge = 1 + wave * rough; for (const [way, broad, deep] of bays) edge -= deep * Math.exp(-((near(a - way) / broad) ** 2)); return (edge - d / wide) * wide;
 };
+/** The outline of a hill: how much wider than round it is at an angle. `lobes`: [[how many, from where, how much], …]; round `front` it stays round. */
+export const lobed = (a, lobes, front = Math.PI / 2) => 1 + step(0.45, 1.15, Math.abs(near(a - front))) * lobes.reduce((sum, [many, from, much]) => sum + much * Math.sin(a * many + from), 0);
 /** How high broken rings lie there: whole parts at their top, broken ones sloping down to `low` from both ends. */
 const RINGS = ({ rings, low = -0.4, edge = 1.9 }, l, a, seed, x, z) => {
   let best = -1e9; for (const [n, [r, half, top, whole = 1, parts = 9]] of rings.entries()) {
     const off = Math.abs(l - r) - half; if (off > 9) continue; const p = ((a / TURN + 1) % 1) * parts, i = Math.floor(p), f = p - i, on = (k) => hash((k + parts) % parts, n, seed) < whole, metres = (TURN * r) / parts, into = on(i) ? 0 : Math.min(on(i - 1) ? f * metres : 99, on(i + 1) ? (1 - f) * metres : 99) + (soft(x / 1.4, z / 1.4, seed + 5) - 0.5) * 0.8;
     best = Math.max(best, mix(top, low, step(0.2, 3.4, into)) - Math.max(0, off + (soft(x / 1.7, z / 1.7, seed + 6) - 0.5) * 0.5) * edge);
   } return best;
+};
+/** Which parts of a long line lie near a point: those within `reach` and 12 m more (whatever is farther off counts for less than a thousandth, and lies out of reach), kept for each square of 8 m, so that a way round half an island costs no more than a short one. */
+const lines = new WeakMap(), SQUARE = 8;
+const partsNear = (line, x, z, reach) => {
+  let cells = lines.get(line); if (!cells) { cells = new Map(); lines.set(line, cells); } const i = Math.floor(x / SQUARE), j = Math.floor(z / SQUARE), key = i * 65536 + j; let got = cells.get(key);
+  if (!got) { got = []; const mx = (i + 0.5) * SQUARE, mz = (j + 0.5) * SQUARE, far = reach + 12 + SQUARE * 0.71; let least = 1e9; for (let n = 1; n < line.length; n += 1) { const [ax, , az] = line[n - 1], dx = line[n][0] - ax, dz = line[n][2] - az, t = clamp(((mx - ax) * dx + (mz - az) * dz) / (dx * dx + dz * dz)), d = Math.hypot(mx - ax - dx * t, mz - az - dz * t); least = Math.min(least, d); if (d < far) got.push(n); } if (least > reach + SQUARE * 0.71) got = []; cells.set(key, got); }
+  return got;
 };
 export const ISLE_LAND = {
   /** One island with a beach round it. `high`: its hills, `hill`: how wide one of them is, `beach`: metres of sand, `shelf`: [how far out the shallows go, how deep they are at their edge]; `table`: how flat its top is (0 to 1), `cliff`: [which way, how broad]: there the hills break off into the sea. */
@@ -29,14 +38,18 @@ export const ISLE_LAND = {
     if (s <= 0) { const y = sea - deep * step(0, run, -s) ** 0.8; return Math.max(h, l < r ? Math.max(y, h) : mix(y, h, step(shelf[0] * 0.9, shelf[0] * 2.2, -s))); }
     const crag = ridged(x / 34, z / 34, seed + 7, 4), up = step(level, level + 15, inner) * step(3, 17, outer); return Math.max(h, sea + Math.min(s * 0.11, 1.45 + s * 0.012) * step(-1, beach, s + beach) + high * up * (0.55 + 0.65 * crag));
   },
+  /** A hill to lay terraces on (kitLissVelisse.js): a plain slope from `low` at `r` metres from its middle up to `high` at `inner`, its outline bent by `lobes`. On the side away from `front` (radians, 0 east, to the south) it stays wild: so far round as `wild` says it is `heap` metres higher and rough. */
+  slope: (x, z, h, { at: [ax, az], r, inner, low, high, lobes, front = Math.PI / 2, wild = 2.4, heap = 3 }, seed) => {
+    const dx = x - ax, dz = z - az, l = Math.hypot(dx, dz); if (l > r * 1.5) return h; const a = Math.atan2(dz, dx), q = l / lobed(a, lobes), back = step(wild - 0.12, wild + 0.16, Math.abs(near(a - front))); return Math.max(h, mix(low, high, clamp((r - q) / (r - inner))) + back * (heap + 5 * (ridged(x / 26, z / 26, seed, 3) - 0.35)) * step(r, r * 0.9, q));
+  },
   /** A level place, round (`r`) or long (`half`: [half as long, half as wide], `turn`): it lies at `y` whatever was there, and goes over into the land round it within `edge` metres. */
   plate: (x, z, h, { at: [ax, az], r = 0, half = null, turn = 0, y, edge = 4 }) => { const dx = x - ax, dz = z - az; if (Math.abs(dx) + Math.abs(dz) > (half ? half[0] + half[1] : r * 1.5) * 1.5 + edge * 3) return h; const c = Math.cos(turn), s = Math.sin(turn), d = half ? Math.hypot(Math.max(0, Math.abs(dx * c + dz * s) - half[0]), Math.max(0, Math.abs(dz * c - dx * s) - half[1])) : Math.max(0, Math.hypot(dx, dz) - r); return mix(y, h, step(0, edge, d)); },
-  /** The ground under a way (isleWays.js gives it as `bed`): cut into the hill or heaped up so that it lies just under the way's stones, and going over into the land beside it within `edge` metres. `line`: [[x, y, z], …], `half` as broad, `box`: [x0, z0, x1, z1] round all of it. */
-  way: (x, z, h, { line, half, edge = 3.5, box }) => {
-    if (x < box[0] || z < box[1] || x > box[2] || z > box[3]) return h; let least = 1e9, sum = 0, all = 0;
+  /** The ground under a way (isleWays.js gives it as `bed`): cut into the hill or heaped up so that it lies just under the way's stones, and going over into the land beside it within `edge` metres. `line`: [[x, y, z], …], `half` as broad, `box`: [x0, z0, x1, z1] round all of it; `joins`: another piece lies before its beginning, and what is there is that piece's. */
+  way: (x, z, h, { line, half, edge = 3.5, box, joins = false }) => {
+    if (x < box[0] || z < box[1] || x > box[2] || z > box[3]) return h; const near = partsNear(line, x, z, half + edge); if (!near.length) return h; let least = 1e9, sum = 0, all = 0, before = false;
     // (How high: of all its parts, the near ones by far the most, so that two bends side by side go over into each other.)
-    for (let n = 1; n < line.length; n += 1) { const [ax, ay, az] = line[n - 1], dx = line[n][0] - ax, dz = line[n][2] - az, t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)), d = Math.hypot(x - ax - dx * t, z - az - dz * t), w = 1 / (d * d + 0.02) ** 3; least = Math.min(least, d); sum += w * (ay + (line[n][1] - ay) * t); all += w; }
-    const y = sum / all; return mix(y, h, step(half, half + edge, least));
+    for (const n of near) { const [ax, ay, az] = line[n - 1], dx = line[n][0] - ax, dz = line[n][2] - az, k = ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), t = clamp(k), d = Math.hypot(x - ax - dx * t, z - az - dz * t), w = 1 / (d * d + 0.02) ** 3; if (d < least) { least = d; before = joins && n === 1 && k < 0; } sum += w * (ay + (line[n][1] - ay) * t); all += w; }
+    if (before) return h; const y = sum / all; return mix(y, h, step(half, half + edge, least));
   },
   /** Broken rings of old foundations round one middle: `rings`: [[how far out, half as broad, how high its top lies, how much of it still stands (0 to 1), in how many parts], …]. Where one is broken it slopes down to `low`. */
   rings: (x, z, h, it, seed) => { const dx = x - it.at[0], dz = z - it.at[1], l = Math.hypot(dx, dz), last = it.rings.at(-1); if (l > last[0] + last[1] + 10) return h; return Math.max(h, RINGS(it, l, Math.atan2(dz, dx), seed, x, z)); },
