@@ -17,10 +17,10 @@ export const PLACES = Object.freeze([
   place("neritha", "Neritha", "town", [112, 30], 0.048, "White salt pools with palms between them."),
   place("auralis", "Auralis", "town", [2, 15], 0.052, "A great lighthouse alone in deep water."),
   place("ivory-teeth", "The Ivory Teeth", "wild", [122, -20], 0.062, "Needles of pale stone standing in shallow water."),
-  place("vaelors-heart", "Vaelor's Heart", "wild", [-52, -37], 0.055, "A black volcano, alone, with fire running down it."),
+  place("vaelors-heart", "Emberheart", "wild", [-52, -37], 0.055, "A black volcano, alone, with fire running down it."),
   place("singing-hollow", "The Singing Hollow", "wild", [44, -12], 0.045, "A sea cave full of corals that shine."),
   place("rose-spiral", "The Rose Spiral", "wild", [172, -33], 0.135, "A spiral of pink coral so large that one sees it from space."),
-  place("drowned-council", "The Drowned Council", "wild", [72, -40], 0.058, "Rings of old walls, broken, standing in the sea."),
+  place("drowned-council", "The Sunken Crown", "wild", [72, -40], 0.058, "Rings of old walls, broken, standing in the sea."),
   place("twin-veils", "The Twin Veils", "wild", [-52, -3], 0.046, "A jungle island with two waterfalls and a hidden lagoon."),
 ]);
 export const placeOf = (key) => PLACES.find((one) => one.key === key) || null;

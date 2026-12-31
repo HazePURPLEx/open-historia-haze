@@ -7,7 +7,7 @@ import { createStops } from "./stops.js";
 import { solidAs, topOf } from "./tops.js";
 
 const SHAPES = shapesOf({}), flat = { sea: -1e4, towns: { say: null }, height: () => 0, besides: () => 1e9 }, tops = {}, topsOf = (name) => (tops[name] ??= solidAs(name) && { as: solidAs(name), top: topOf(SHAPES[name][0](0.5)) }) || null;
-const stopsWith = (name, w, tall = w, turn = 0.7) => { const stops = createStops(flat, (one) => SHAPES[one]?.[3] || 0, topsOf); stops.add("a", [[name, new Float32Array([0, 0, 0, turn, w, tall, 1, 1, 1, 0.5])]]); return stops; };
+const stopsWith = (name, w, tall = w, turn = 0.7) => { const stops = createStops(flat, (one) => SHAPES[one]?.[3] || 0, { tops: topsOf }); stops.add("a", [[name, new Float32Array([0, 0, 0, turn, w, tall, 1, 1, 1, 0.5])]]); return stops; };
 const STONES = Object.keys(SHAPES).filter((name) => solidAs(name));
 
 test("every stone is as high from above as its shape is", () => { assert.ok(STONES.length > 60); for (const name of STONES) { const { top } = topsOf(name); let most = -1e9; for (let x = -top.r; x < top.r; x += top.r / 30) for (let z = -top.r; z < top.r; z += top.r / 30) most = Math.max(most, top.at(x, z)); assert.ok(most > top.high * 0.75 - 0.05 && most <= top.high + 1e-6, `${name}: ${most} of ${top.high}`); } });

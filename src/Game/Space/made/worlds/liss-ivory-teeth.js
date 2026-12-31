@@ -3,7 +3,7 @@
 // Planet, place 122 E, 20 S: planet/liss.js. The needles, the way and what stands there: kitTeeth.js. North is -z.
 import { duskOf } from "../dusk.js";
 import { hoursOf } from "../lissHours.js";
-import { BRIDGE, GREAT, LEDGE_R, POST_R, PULPIT, sagAt, STAIR, TOP, wayAt, wayUp } from "../kitTeeth.js";
+import { BRIDGE, GREAT, HANG, POST_R, PULPIT, sagAt, STAIR, TOP, wayAt, wayUp } from "../kitTeeth.js";
 import { createLand } from "../land.js";
 import { placeOf } from "../planet/liss.js";
 import { hash, mix } from "../noise.js";
@@ -14,11 +14,16 @@ const STEPS = wayUp(STAIR.long), FOOT = STEPS[0].at, REST = wayAt(27), OVER = wa
 export const LANDING = [33, 15];
 // The way up: step after step, a rope at its outer side where it hasn't rotted away.
 put("great", [0, 0]);
-for (const [n, one] of STEPS.entries()) { const open = [REST, OVER].some((it) => Math.abs(one.a - it.a) * it.r < 3.2); put(open || hash(n, 1, SEED) < 0.16 ? "stairs1" : "stairs0", one.at, { y: one.y, turn: one.turn * DEG, tall: (one.to - one.y) / STAIR.up }); treads.push({ at: one.at, half: [1.02, one.long / 2 + 0.12], turn: one.turn, y: one.y, to: one.to }); }
-// A ledge to rest on, with a glass; another from which the bridge goes over to the next needle, and a post there.
-for (const it of [REST, OVER]) { put("ledge", from(it, it.r + 0.7), { y: it.y, turn: outwards(it) * DEG }); treads.push({ at: from(it, it.r + 0.4), r: LEDGE_R - 0.25, y: it.y }); }
-put("farglass", from(REST, REST.r + 2.0, 0.6), { y: REST.y, turn: outwards(REST) * DEG - 25 });
-const GO = OVER.r + 2.7, MID = GO + BRIDGE.long + PULPIT.r - 0.4; put("bridge", from(OVER, GO), { y: OVER.y, turn: outwards(OVER) * DEG });
+// (The posts stand where the steps do, each as high as its own step; a rope is as long and as steep as from one to the next, or the ropes would end in the air.)
+export const POSTS = STEPS.map((one, n) => { const c = Math.cos(one.turn), s = Math.sin(one.turn), [a, b] = HANG.at; return [REST, OVER].some((it) => Math.abs(one.a - it.a) * it.r < 3.2) || hash(n, 1, SEED) < 0.16 ? null : { x: one.at[0] + a * c - b * s, z: one.at[1] + a * s + b * c, y: one.y + ((one.to - one.y) * (one.long / 2 - b)) / one.long }; });
+for (const [n, one] of STEPS.entries()) {
+  put(n % 5 === 3 ? "stairs1" : "stairs0", one.at, { y: one.y, turn: one.turn * DEG, tall: (one.to - one.y) / STAIR.up }); treads.push({ at: one.at, half: [1.02, one.long / 2 + 0.12], turn: one.turn, y: one.y, to: one.to });
+  const from_ = POSTS[n], to_ = POSTS[n + 1]; if (from_) put("railpost", [from_.x, from_.z], { y: from_.y }); if (!from_ || !to_) continue; const dx = to_.x - from_.x, dz = to_.z - from_.z, size = Math.hypot(dx, dz) / HANG.long; put("handrope", [from_.x, from_.z], { y: from_.y - 1.02 * ((to_.y - from_.y) / HANG.up - 1), turn: Math.atan2(dx, -dz) * DEG, size, tall: (to_.y - from_.y) / HANG.up / size });
+}
+// (They lie beside the way and not over it: it rises on through them.) A ledge to rest on, with a glass; another from which the bridge goes over to the next needle, and a post there.
+for (const it of [REST, OVER]) { put(it === OVER ? "ledgeway" : "ledge", from(it, it.r + 1.68), { y: it.y, turn: outwards(it) * DEG }); }
+put("farglass", from(REST, REST.r + 2.9, 0.6), { y: REST.y, turn: outwards(REST) * DEG - 25 });
+const GO = OVER.r + 3.5, MID = GO + BRIDGE.long + PULPIT.r - 0.4; put("bridge", from(OVER, GO), { y: OVER.y, turn: outwards(OVER) * DEG });
 for (let k = 0; k < 12; k += 1) { const a = k / 12, b = (k + 1) / 12; treads.push({ at: from(OVER, GO + BRIDGE.long * (a + b) / 2), half: [BRIDGE.half - 0.05, BRIDGE.long / 24 + 0.1], turn: outwards(OVER), y: OVER.y + sagAt(a), to: OVER.y + sagAt(b) }); }
 export const SECOND = from(OVER, MID); put("pulpit", SECOND, { turn: outwards(OVER) * DEG }); treads.push({ at: SECOND, r: PULPIT.r + 0.3, y: PULPIT.high }, { at: SECOND, r: POST_R, y: PULPIT.high + 0.28 });
 put("outlook1", SECOND, { y: PULPIT.high, turn: outwards(OVER) * DEG + 200 }); put("chest0", from(OVER, MID + 1.4, 1.3), { y: PULPIT.high + 0.28, turn: 40 }); put("charts", from(OVER, MID + 0.5, -1.2), { y: PULPIT.high + 0.28, size: 0.8 }); put("farglass", from(OVER, MID - 1.0, 1.9), { y: PULPIT.high + 0.28, turn: 200 });
