@@ -57,6 +57,6 @@ export default function InCity({ station: id = "", place = "", under, said, fall
   const Way = its.one ? CityWalk : Sea, to = its.one ? { city: its.one, options: its.options(its.city) } : { first: its.city, options: its.options };
   return createPortal(<Way {...to} {...{ world, player, when, said, onUp, comes }} station={row} mode={days && !busy ? "cell" : mode} clock={hourNow} onBusy={setBusy} onDays={setDays} onReady={began}>
     {days > 0 && !busy && <div className="oh-in-cell" role="status"><p>{days === 1 ? "A day in a cell" : `${days} days in a cell`}</p></div>}
-    <nav className="oh-walk-ways oh-in-city" hidden={mode !== "in" || busy || days > 0}>{ready && <><button type="button" onClick={() => setMode("map")}>Map <kbd>M</kbd></button><button type="button" onClick={() => setMode("menus")}>Menus <kbd>Tab</kbd></button></>}<button type="button" onClick={onEnd}>Leave <kbd>Esc</kbd></button></nav>
+    <nav className="oh-walk-ways oh-in-city" hidden={mode !== "in" || busy || days > 0 || Boolean(comes && !ready)}>{ready && <><button type="button" onClick={() => setMode("map")}>Map <kbd>M</kbd></button><button type="button" onClick={() => setMode("menus")}>Menus <kbd>Tab</kbd></button></>}<button type="button" onClick={onEnd}>Leave <kbd>Esc</kbd></button></nav>
   </Way>, document.body);
 }

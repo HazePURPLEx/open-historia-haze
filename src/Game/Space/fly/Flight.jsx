@@ -180,7 +180,7 @@ export default function Flight({ said, player, go, bars, onEnd, aboard, city: vi
     held.current = {}; setTalk(""); setLand(null); dives.current = { port, over, goes: false }; setStage("dive"); void ahead(port.down.place, import.meta.env?.BASE_URL || "/");
     void (async () => {
       const place = stood.current.place; let landed = false, took = null; await latest.current.said.write((was) => { const its = withDocked(was, port.key, when, who); took = its.found || null; return its.problem ? its : { ...its, world: withShipAt(its.world, { place, lng: port.down.lng, lat: port.down.lat, landed: true }, when) }; }, () => { landed = true; }, { stay: true });
-      if (!landed || over.wrong) { over.dispose(); dives.current = null; fly.current?.letGo(); if (!fly.current) return; setStage("fly"); if (!landed) setTalk("You can't land there now."); return; }
+      if (!landed) { over.dispose(); dives.current = null; if (!fly.current) return; fly.current.letGo(); setStage("fly"); setTalk("You can't land there now."); return; }
       if (took) { setFound(Object.assign([...took], { down: true })); setStage("searched"); await new Promise((on) => { read.current = on; }); setStage("dive"); }
       await over.closed; if (!fly.current) return; dives.current = null; latest.current.onEnd(); latest.current.go({ place, level: 1, pick: port.key }); latest.current.aboard(port.key, { sky: true });
     })();
