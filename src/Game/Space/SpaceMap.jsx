@@ -10,6 +10,7 @@ import { playerIsPerson } from "../../runtime/groups.js";
 import { reduceMotionEnabled } from "../../runtime/mapSettings.js";
 import { isGone } from "../../runtime/space/age/gone.js";
 import { homesSeen } from "../../runtime/space/age/homes.js";
+import { seatsSeen } from "../../runtime/space/age/seats.js";
 import { weaponsIn } from "../../runtime/space/age/weapons.js";
 import { fieldNamed } from "../../runtime/space/age/fields.js";
 import { greenOn, showsGreen, START } from "../../runtime/space/age/green.js";
@@ -29,6 +30,8 @@ import { himOn } from "../../runtime/space/age/him.js";
 import { fleetHelm, OWN_HELM } from "../../runtime/space/age/helm.js";
 import { weaponHelm } from "../../runtime/space/age/weaponHelm.js";
 import { fliesRound, flownShip, shipIsAt, shipLeft } from "../../runtime/space/age/pilot.js";
+import { roverOut } from "../../runtime/space/age/rover.js";
+import { madeWorlds } from "./made/join/which.js";
 import { shipWithHim } from "../../runtime/space/age/shipStays.js";
 import { hisStars } from "../../runtime/space/age/starMap.js";
 import { starNamed, starOf } from "../../runtime/space/age/stars.js";
@@ -430,7 +433,7 @@ function useShows(world, player, date, at, ground, plan, sends) {
     const lines = (key) => { const row = barsAt(world, key, date); return row ? row.map((one) => one.has) : null; };
     // (Asked for with every picture, so worked out once for a day. A land is called by who lives in it, once somebody does: his own before a country's base.)
     const seen = new Map(), spots = (place) => { if (!seen.has(place)) seen.set(place, spotsSeen(world, place, date, { colourOf }).map(({ his: mine, others, holder, ...land }) => { const own = holder.kind === "his" || holder.kind === "left" ? mine.find((one) => !one.due) : null, home = own || others[0]; return { ...land, his: Boolean(own), left: holder.kind === "left", others: others.length > 0, flags: others.map(({ owner }) => ({ colour: colourOf(owner), src: flagOf(owner) })), ...(home && !home.wide ? { name: own || others.length === 1 ? home.name : land.name, lng: home.lng, lat: home.lat } : {}) }; }).concat(place === NOVA ? NOVA_PLACES.map(({ key, name, spot }) => ({ id: key, name, his: false, others: false, people: 0, edge: null, ...spot })) : [])); return seen.get(place); };
-    return { date, bars, lines, his, spots, marks: galaxyMarks(world, date), regions: [...heldSeen(world, date).flatMap(({ id, regions }) => regions.map((n) => ({ n, share: 0.6, colour: POWERS[id].colour, edge: POWERS[id].edge }))), ...regionsOf(world).map((one) => (leftWith(world, `r${one.n}`) ? { ...one, left: true } : one))], nova: knowsNova(world, date), weapons: weaponsSeen(world, date), homes: homesSeen(world, date) };
+    return { date, bars, lines, his, spots, marks: galaxyMarks(world, date), regions: [...heldSeen(world, date).flatMap(({ id, regions }) => regions.map((n) => ({ n, share: 0.6, colour: POWERS[id].colour, edge: POWERS[id].edge }))), ...regionsOf(world).map((one) => (leftWith(world, `r${one.n}`) ? { ...one, left: true } : one))], nova: knowsNova(world, date), weapons: weaponsSeen(world, date), homes: homesSeen(world, date), seats: seatsSeen(world, date) };
   }, [world, date, colourOf, flagOf]);
   return useMemo(() => {
     const standsAt = (place, spot) => {
@@ -442,7 +445,7 @@ function useShows(world, player, date, at, ground, plan, sends) {
     // (With the bases countries have there beside it, or alone. Asked for with every picture as well, so worked out once for each place.)
     const known = new Map(), all = (place, spot) => { const key = `${place}|${spot}`; if (!known.has(key)) known.set(key, whole(place, spot)); return known.get(key); };
     const whole = (place, spot) => { if (base.homes?.[place]) return standsAt(place, spot); const is = campedOn({ ...standsAt(place, spot), ...(ground && place === at.place && spot === at.spot ? ground : {}) }, homeAt(world, place, spot), spot, date), flags = (spot && base.spots?.(place).find((one) => one.id === spot)?.flags) || []; if (!flags.length) return is; const theirs = theirBases(flags, [...(is.plots || []).map((one) => one.at), ...(is.free || [])]); return { towers: false, free: [], pick: -1, ...is, plots: [...(is.plots || []), ...theirs.plots], flags: [...(is.flags || []), ...theirs.flags] }; };
-    const ship = shipOnMap(world, date); return { ...base, sends, region: at.level === 4 ? at.region : 0, ship, ships: { world, player, date, plan: plan && !plan.near ? plan : null, pick: at.page === "fleets" ? at.pick : "", weapon: at.page ? "" : at.pick }, ground: all };
+    const ship = shipOnMap(world, date); return { ...base, sends, region: at.level === 4 ? at.region : 0, ship, rover: madeWorlds() ? roverOut(world) : null, ships: { world, player, date, plan: plan && !plan.near ? plan : null, pick: at.page === "fleets" ? at.pick : "", weapon: at.page ? "" : at.pick }, ground: all };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [base, ground, plan, sends, player, at.level, at.region, at.place, at.spot, at.page, at.pick]);
 }

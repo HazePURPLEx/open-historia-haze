@@ -1,7 +1,7 @@
 /*! Open Historia — tests of made worlds in the game © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { Color } from "three";
+import { Color, ShaderLib } from "three";
 import { placeAt } from "../../../../runtime/space/places.js";
 import { heightTo } from "../../world/worldMaps.js";
 import { groundOfWorld } from "../../open/real.js";
@@ -12,9 +12,11 @@ import { airsOf } from "./airs.js";
 import { byLowSun, onGlobe } from "./arrive.js";
 import { chartsOf } from "./charts.js";
 import { madeOver } from "./heights.js";
+import { lit } from "./things.js";
+import { thingLook, thingShade } from "../look.js";
 import { isThings, shared, squareName, squareOf } from "./squares.js";
 import { JOINED, madeOn } from "./which.js";
-import { citiesAt, cityUnder, townOn } from "./cities.js";
+import { citiesAt, cityUnder, lightAt, townOn } from "./cities.js";
 
 const R = 1737000, cuts = cutsOf(R), way = (n) => { const y = 1 - (2 * (n + 0.5)) / 4000, a = n * 2.399963, c = Math.sqrt(1 - y * y); return [Math.sin(a) * c, y, Math.cos(a) * c]; };
 // (A level ball in place of the world's own land.)
@@ -108,3 +110,11 @@ test("the card of that world says who lives there; without the switch, or for wh
   // (With people of his own there he flies down to them as he always did.)
   const { world: his, problem } = withColonyOn(world, ICE, DAY); assert.equal(problem, undefined); assert.equal(citiesAt(his, ICE, DAY, true)[0].only, false);
 });
+test("what lies about on the ground of the game finds its rows beside it, and is told all that it asks for", () => {
+  const from = (lib) => ({ uniforms: {}, vertexShader: ShaderLib[lib].vertexShader, fragmentShader: ShaderLib[lib].fragmentShader }), reach = { value: { x: 0, y: 60 } };
+  for (const [material, lib] of [[lit(thingLook({ film: { value: 0 } }, null, reach), null), "lambert"], [thingShade({}), "depth"]]) {
+    const s = from(lib); material.onBeforeCompile(s); assert.match(s.vertexShader, /attribute vec4 dyeAt;/); assert.doesNotMatch(s.vertexShader, /rows_|gl_DrawID/); assert.ok(s.uniforms.reachOf.value); for (const one of Object.values(s.uniforms)) assert.ok(one);
+    assert.match(material.customProgramCacheKey(), /beside/);
+  }
+});
+test("dusk, day and night follow each other, and the low sun of the morning is a dusk as well", () => { assert.deepEqual([3, 6.3, 12, 17.5, 19, 21.5].map(lightAt), ["night", "dusk", "day", "day", "dusk", "night"]); });

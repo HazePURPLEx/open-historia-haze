@@ -12,7 +12,7 @@ import { POSTS } from "./worlds/liss-ivory-teeth.js";
 
 const flat = { height: () => 0, besides: () => 1e9, towns: {} }, rowOf = (x, y, z, turn = 0, wide = 1, tall = 1) => new Float32Array([x, y, z, turn, wide, tall, 1, 1, 1, 0]);
 const boxed = (w, h, d, of = OF.plain, y = 0) => { const n = createNet(); n.block((a, b, c) => [(a - 0.5) * w, y + b * h, (c - 0.5) * d], [w, h, d], 0.01, () => [1, 1, 1], of); return n.done(); };
-const kitOf = (nets) => { const drawn = createDrawn((name) => nets[name]); return createStops(flat, () => 0, drawn); };
+const kitOf = (nets) => { const drawn = createDrawn((name) => nets[name]); return createStops(flat, () => 0, { drawn }); };
 /** Somebody who walks for so long: where he is then, and how near he came to anything hard that is drawn. */
 const goes = (stops, ground, x, z, turn, { seconds = 4, sea = -1e9, fast = true, jump = false } = {}) => { let hold = null, least = 1; const walker = createWalker({ x, z, turn, solid: { clear: stops.clear, floor: stops.floor, pockets: true }, ground: stops.carries(ground), sea, air: (a, b) => (hold ? hold(a, b) : { x: a, z: b }) }), { me } = walker; hold = stops.stays(me, ground); for (let t = 0; t < seconds; t += 1 / 60) { walker.step(1 / 60, { ahead: true, fast, jump }); if (t > 0.2 && !me.air) least = Math.min(least, ...stops.seen(me.x, me.z, me.y).map(({ far }) => far)); } return { me, least }; };
 
@@ -28,7 +28,7 @@ test("grass and light let him through, and nobody steps over a cliff or into som
 
 const PLACES = ["seyara", "velisse", "oravel", "neritha", "auralis", "rose-spiral", "drowned-council", "ivory-teeth", "vaelors-heart", "twin-veils", "singing-hollow"];
 for (const id of PLACES) test(`${id}: whatever stands there stops him, from whichever side he comes`, async () => {
-  const { default: city } = await import(`./doings/liss/${id}.js`), { say, start } = city, kit = { ...shapesOf(say.dyes), ...KITS[say.kit]() }, land = createLand(say), stops = createStops(land, (name) => kit[name]?.[3] || 0, createDrawn((name) => kit[name]?.[0](1) || null)), sea = say.sea?.at ?? -1e9, all = new Map();
+  const { default: city } = await import(`./doings/liss/${id}.js`), { say, start } = city, kit = { ...shapesOf(say.dyes), ...KITS[say.kit]() }, land = createLand(say), stops = createStops(land, (name) => kit[name]?.[3] || 0, { drawn: createDrawn((name) => kit[name]?.[0](1) || null) }), sea = say.sea?.at ?? -1e9, all = new Map();
   const add = (key, rows) => { const own = Object.entries(rows).filter(([name]) => kit[name]); stops.add(key, own); for (const [name, list] of own) { if (!all.has(name)) all.set(name, []); for (let n = 0; n < list.length; n += ROW) all.get(name).push(list.subarray(n, n + ROW)); } }; add("finds", foundIn(land));
   for (const [net, size] of [["mid", 64], ["tall", 128]]) { const rows = say.grows.map((one, n) => ({ ...one, id: n })).filter((one) => one.net === net); for (let a = -1; a <= 1; a += 1) for (let b = -1; b <= 1; b += 1) add(`${net},${a},${b}`, wildIn(land, rows, Math.floor(start.x / size) + a, Math.floor(start.z / size) + b, size)); }
   const ground = (x, z, y = 1e9) => { const h = Math.max(land.height(x, z), land.tread(x, z, y)); return land.besides(x, z) <= 0 && (y > -1.2 || h > -2.5) ? Math.max(0, h) : h; }, wrong = []; let walks = 0;

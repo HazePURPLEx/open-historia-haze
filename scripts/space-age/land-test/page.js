@@ -6,6 +6,8 @@ import { placeToFly } from "../../../src/Game/Space/fly/places.js";
 import { foundReady } from "../../../src/Game/Space/fly/found.js";
 import { craftOf, createFly } from "../../../src/Game/Space/fly/scene.js";
 import { createLanding } from "../../../src/Game/Space/land/scene.js";
+import { goesOn } from "../../../src/Game/Space/land/inGame.js";
+import { sunWay } from "../../../src/Game/Space/talk/night.js";
 import { createSkies } from "../../../src/Game/Space/land/skies.js";
 import { landAt } from "../../../src/Game/Space/port/plain.js";
 import { createAfoot } from "../../../src/Game/Space/walk/afoot.js";
@@ -107,5 +109,7 @@ const start = async () => {
   now.before = performance.now(); requestAnimationFrame(turn);
 };
 // (shoot.mjs draws single pictures: it opens the page with #still and does the rest itself.)
-window.land = { THREE, placed, now, held, pointer, build, picture, size, mark, say, meet, cityOf, AGES, get fly() { return fly; }, get landing() { return landing; }, get renderer() { return renderer; } };
+// (`passes(hour, seconds)`: the sun goes on to where the clock has it, as land/inGame.js does it.)
+let stood = null, passed = 0; const passes = (hour, seconds) => { const { site } = landing, to = sunWay(hour).applyQuaternion(site.turn); passed += seconds; if (stood && !goesOn(to.angleTo(stood), passed)) return false; stood = to.clone(); passed = 0; fly.lit.sun.copy(to); skies.sunAt(to); landing.sunMoved(); return true; };
+window.land = { THREE, passes, placed, now, held, pointer, build, picture, size, mark, say, meet, cityOf, AGES, get fly() { return fly; }, get landing() { return landing; }, get renderer() { return renderer; } };
 if (location.hash !== "#still") start();
