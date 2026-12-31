@@ -17,14 +17,15 @@ Branch `claude/project-thread-mfzfm4`, on top of the city (`claude/project-threa
 - **The weapon shop's floor** mirrors (0.42). **The halls' light has no grain** any more (`inside/grain.py`, needs `pip install oidn`).
 - **The market hall** (`kitMarket.js`): twelve lit fans, round windows, ribs, a dome with lanterns; stalls and goods of its own.
 - **The halls under the towers** (`kitHall.js`, 47 of them): real rooms 7 m deep behind arches (books, a window into the sea, a round seat, a gallery), lit columns, four gates like shells. The rooms are painted in their light (`OF.light` with `white: true`); from 190 m on only a warm pane. **A tower that has a hall stands on the hall's roof** (`from` in `worlds/liss-city.js`), not in it, so that the rooms are free; its top is where it was. Nobody can go in. At most 65,535 points for a shape, and this one has 65,201: take something out before you add.
+- **The port** (`kitPort.js`): rows of lit scallop shells to wait under (`shells7`, `shells3`) with departure boards, four ribs round each pad (`cradle`), goods on sleds, lamps along the ways, and the tower of the harbour watch in the water at (0, 190). The rays' lane was bent a little so that it passes the tower; `lanes.mjs` finds only the three old ones under water.
 
 ## Next, in this order
-1. What still looks plain: the port (rather empty), the garden (dark), the house of the seven, the pools.
+1. What still looks plain: the garden of pools (dark), the house of the seven.
 2. Passengers and guests in flowing clothes (`robed` in `street/clothes.js`); passengers who get on and off; `made.aboard` and the older carriage room in `doings/` can go.
 3. The light without grain for the smaller shops and the train too: lay it in anew (2 to 5 minutes each).
 
 ## Not tested
-A real graphics card, how smooth it runs, low and medium graphics, a phone, Windows. By day only the halls under the towers were looked at, once.
+A real graphics card, how smooth it runs, low and medium graphics, a phone, Windows. By day only the halls under the towers and the port were looked at.
 
 ## How a shop is made
 All in `scripts/space-age/made-worlds/inside/`. Needs `pip install bpy numpy pillow`.
