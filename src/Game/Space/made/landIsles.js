@@ -18,6 +18,13 @@ const RINGS = ({ rings, low = -0.4, edge = 1.9 }, l, a, seed, x, z) => {
     best = Math.max(best, mix(top, low, step(0.2, 3.4, into)) - Math.max(0, off + (soft(x / 1.7, z / 1.7, seed + 6) - 0.5) * 0.5) * edge);
   } return best;
 };
+/** Which parts of a long line lie near a point: those within `reach` and 12 m more (whatever is farther off counts for less than a thousandth, and lies out of reach), kept for each square of 8 m, so that a way round half an island costs no more than a short one. */
+const lines = new WeakMap(), SQUARE = 8;
+const partsNear = (line, x, z, reach) => {
+  let cells = lines.get(line); if (!cells) { cells = new Map(); lines.set(line, cells); } const i = Math.floor(x / SQUARE), j = Math.floor(z / SQUARE), key = i * 65536 + j; let got = cells.get(key);
+  if (!got) { got = []; const mx = (i + 0.5) * SQUARE, mz = (j + 0.5) * SQUARE, far = reach + 12 + SQUARE * 0.71; let least = 1e9; for (let n = 1; n < line.length; n += 1) { const [ax, , az] = line[n - 1], dx = line[n][0] - ax, dz = line[n][2] - az, t = clamp(((mx - ax) * dx + (mz - az) * dz) / (dx * dx + dz * dz)), d = Math.hypot(mx - ax - dx * t, mz - az - dz * t); least = Math.min(least, d); if (d < far) got.push(n); } if (least > reach + SQUARE * 0.71) got = []; cells.set(key, got); }
+  return got;
+};
 export const ISLE_LAND = {
   /** One island with a beach round it. `high`: its hills, `hill`: how wide one of them is, `beach`: metres of sand, `shelf`: [how far out the shallows go, how deep they are at their edge]; `table`: how flat its top is (0 to 1), `cliff`: [which way, how broad]: there the hills break off into the sea. */
   isle: (x, z, h, it, seed, { sea }) => {
@@ -39,9 +46,9 @@ export const ISLE_LAND = {
   plate: (x, z, h, { at: [ax, az], r = 0, half = null, turn = 0, y, edge = 4 }) => { const dx = x - ax, dz = z - az; if (Math.abs(dx) + Math.abs(dz) > (half ? half[0] + half[1] : r * 1.5) * 1.5 + edge * 3) return h; const c = Math.cos(turn), s = Math.sin(turn), d = half ? Math.hypot(Math.max(0, Math.abs(dx * c + dz * s) - half[0]), Math.max(0, Math.abs(dz * c - dx * s) - half[1])) : Math.max(0, Math.hypot(dx, dz) - r); return mix(y, h, step(0, edge, d)); },
   /** The ground under a way (isleWays.js gives it as `bed`): cut into the hill or heaped up so that it lies just under the way's stones, and going over into the land beside it within `edge` metres. `line`: [[x, y, z], …], `half` as broad, `box`: [x0, z0, x1, z1] round all of it. */
   way: (x, z, h, { line, half, edge = 3.5, box }) => {
-    if (x < box[0] || z < box[1] || x > box[2] || z > box[3]) return h; let least = 1e9, sum = 0, all = 0;
+    if (x < box[0] || z < box[1] || x > box[2] || z > box[3]) return h; const near = partsNear(line, x, z, half + edge); if (!near.length) return h; let least = 1e9, sum = 0, all = 0;
     // (How high: of all its parts, the near ones by far the most, so that two bends side by side go over into each other.)
-    for (let n = 1; n < line.length; n += 1) { const [ax, ay, az] = line[n - 1], dx = line[n][0] - ax, dz = line[n][2] - az, t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)), d = Math.hypot(x - ax - dx * t, z - az - dz * t), w = 1 / (d * d + 0.02) ** 3; least = Math.min(least, d); sum += w * (ay + (line[n][1] - ay) * t); all += w; }
+    for (const n of near) { const [ax, ay, az] = line[n - 1], dx = line[n][0] - ax, dz = line[n][2] - az, t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)), d = Math.hypot(x - ax - dx * t, z - az - dz * t), w = 1 / (d * d + 0.02) ** 3; least = Math.min(least, d); sum += w * (ay + (line[n][1] - ay) * t); all += w; }
     const y = sum / all; return mix(y, h, step(half, half + edge, least));
   },
   /** Broken rings of old foundations round one middle: `rings`: [[how far out, half as broad, how high its top lies, how much of it still stands (0 to 1), in how many parts], …]. Where one is broken it slopes down to `low`. */
