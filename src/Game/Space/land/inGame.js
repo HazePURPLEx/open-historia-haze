@@ -114,7 +114,7 @@ arrive(from, ship, dressed) {
     /** He has chosen one of the Earth's ports: it is made with the next pictures, and `on` once he stands in it. */
     land(port) { if (onEarth() && !broken && !on) { goes = port; waited = 0; } }, get comes() { return Boolean(goes); },
     /** Where his ship is down there: { key: the place of his it stands at, or "" out on open ground or in the air, lng, lat, turn (its nose, by the compass), landed }; null in space. */
-    where() { if (stands) return { key: "", ...stands, landed: true }; if (!on) return null; const landed = own.landing.state.stage === "landed"; const { site, state } = own.landing, { x, y, z } = site.there(state.at).normalize(), deg = 180 / Math.PI, home = landed && own.homes && nearest(new THREE.Vector3(x, y, z)); return { key: home && home.mark === own.mark && home.off < AT_CITY ? own.mark.key : "", lng: Math.atan2(x, z) * deg, lat: Math.asin(y) * deg, landed, turn: headingOf(state) }; },
+    where() { if (stands) return { key: "", ...stands, landed: true }; if (!on) return null; const landed = own.landing.state.stage === "landed" || Boolean(own.landing.state.goal); /* (Called, it is as good as where it goes.) */ const { site, state } = own.landing, { x, y, z } = site.there(state.goal || state.at).normalize(), deg = 180 / Math.PI, home = landed && own.homes && nearest(new THREE.Vector3(x, y, z)); return { key: home && home.mark === own.mark && home.off < AT_CITY ? own.mark.key : "", lng: Math.atan2(x, z) * deg, lat: Math.asin(y) * deg, landed, turn: headingOf(state), called: Boolean(state.called) }; },
     /** He leaves it as he is, for another world or another part of this one. */
     up() {
       stands = goes = null; if (!on) return; if (onEarth()) { const up = new THREE.Vector3(...onBall(own.mark)), east = new THREE.Vector3(up.z, 0, -up.x).normalize(), turn = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(new THREE.Vector3(), east.addScaledVector(up, 0.5), up)); own.landing.leave(); fly.rise({ at: up.multiplyScalar(made.balls[0].r + ABOVE), turn, way: new THREE.Vector3(), eyes: turn, burn: 0.5 }); end(own); own = null; on = false; return; }
@@ -124,6 +124,8 @@ arrive(from, ship, dressed) {
     press() { if (!on) return ""; const { landing } = own, { mode, state } = landing; if (landing.ride()) return "rover"; if (mode === "ship" && state.stage === "air") { if (!onEarth()) landing.land(); return ""; } if (mode === "ship" && state.stage === "landed") return landing.goOut() ? "out" : ""; return mode === "foot" && landing.goIn() ? "in" : ""; },
     /** His rover is set down beside his ship; and written down where he has driven it. */
     drop: () => on && own.landing.drop(), keepRover: () => { if (on) own.landing.keepRover(); },
+    /** On foot he calls his ship to him: gives { far } or { why }, as scene.js calls has them; "earth": there it stays at its port. Null where he isn't on foot. */
+    call() { if (!on || own.landing.mode !== "foot") return null; return onEarth() ? { why: "earth" } : own.landing.call(); },
     dispose() { drop(); skies?.dispose(); skies = null; },
   };
 };

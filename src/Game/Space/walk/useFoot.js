@@ -28,11 +28,12 @@ export const useFoot = () => {
   useEffect(() => { for (const look of new Set(arms.map(armLookOf))) if (isMade(look)) fetchMade(look).catch(() => {}); }, [arms]);
   const own = useMemo(() => {
     const count = (leaves = false) => { const on = it.current; if (on && tally.current) void writeFought(town.current, tally.current.take(on.air, leaves), on.folk).catch((error) => setSaid(String(error?.message || error))); };
+    const say = (text) => { setSaid(text); window.clearTimeout(hush.current); hush.current = window.setTimeout(() => setSaid(""), 5000); };
     const rest = () => { held.current = {}; it.current?.sounds.beam(false); it.current?.sounds.wind(0); it.current?.sounds.engine(null); };
     return {
       begin: (afoot, { colony, box: canvas }) => { it.current = afoot; box.current = canvas; town.current = colony; setDigs(Boolean(afoot.dig)); },
       end: () => { window.clearTimeout(hush.current); count(true); const had = it.current; it.current = null; tally.current = null; setNear(null); setShut(false); setTalk(null); setThings(false); setHand(""); setSaid(""); setDigs(false); had?.dispose(); return had; },
-      tell: (what, more) => { tally.current ||= createTally({ lives: (one) => one.row?.lives !== false }); tally.current.told(what, more); if (what === "hurt" && over.current.red) over.current.red.style.opacity = "0.7"; if (what === "choked") it.current.wake(); if (SAID[what]) { setSaid(SAID[what]); window.clearTimeout(hush.current); hush.current = window.setTimeout(() => setSaid(""), 5000); } },
+      tell: (what, more) => { tally.current ||= createTally({ lives: (one) => one.row?.lives !== false }); tally.current.told(what, more); if (what === "hurt" && over.current.red) over.current.red.style.opacity = "0.7"; if (what === "choked") it.current.wake(); if (SAID[what]) say(SAID[what]); }, /** A line over the picture for a few seconds. */ say,
       // (Everything stands still with the menus, the map or his things before him; while he talks the others go on.)
       moves: () => Boolean(it.current) && latest.current.mode === "in" && (latest.current.plays || Boolean(it.current.talks)),
       turn: (dt, tall) => { const on = it.current; inSteps(dt, (by) => on.step(by, held.current, { tall })); on.draw(); tally.current ||= createTally({ lives: (one) => one.row?.lives !== false }); if (tally.current.due(dt)) count(); held.current.load = false; const driving = Boolean(on.walker.rides), { near: next, passes, shut: doors } = driving ? NOBODY : on.see(); setDrives(driving); setNear((had) => (had === next ? had : next)); setShut(doors); write(over.current, on, passes, dt); },
