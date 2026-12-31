@@ -5,6 +5,6 @@ import liss from "./liss.js";
 
 export default {
   name: "A street of the Liss", seed: 61, base: -14, street: "space-age/made/street/liss/",
-  sea: { ...liss.sea, at: -1.2 }, sky: { ...liss.sky, clouds: null }, dusk: duskOf({ way: 24, sea: { drink: [0.5, 0.05, 0.04] } }),
+  sea: { ...liss.sea, at: -1.2 }, sky: { ...liss.sky, clouds: null }, dusk: duskOf({ way: 24, disc: false, far: 2400, sea: { drink: [0.5, 0.05, 0.04] } }),
   land: [{ shape: "rolling", high: 1.2, wide: 190 }], ground: [{ colours: ["#3f6f70", "#4f8482"], wide: 40 }], grows: [], dyes: liss.dyes,
 };

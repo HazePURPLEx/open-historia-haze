@@ -21,10 +21,11 @@ class Net:
     def __init__(self, seed=1): self.parts = []; self.frames = []; self.r = np.random.default_rng(seed); self.zone = 0
 
     # Where the next shapes stand: turned by `turn` round z, made `k` times as large, put to `at`.
-    def push(self, at=(0, 0, 0), turn=0., k=1.): self.frames.append((np.array(at, float), turn, k)); return self
+    def push(self, at=(0, 0, 0), turn=0., k=1., roll=0.): self.frames.append((np.array(at, float), turn, k, roll)); return self
     def pop(self): self.frames.pop(); return self
     def world(self, p, n):
-        for at, t, k in reversed(self.frames):
+        for at, t, k, o in reversed(self.frames):
+            if o: c, s = np.cos(o), np.sin(o); m = np.array([[c, 0, s], [0, 1, 0], [-s, 0, c]]); p, n = p @ m, n @ m
             c, s = np.cos(t), np.sin(t); m = np.array([[c, s, 0], [-s, c, 0], [0, 0, 1]]); p = (p * k) @ m + at; n = n @ m
         return p, n
 
@@ -32,14 +33,14 @@ class Net:
         m = len(p); p, n = self.world(np.asarray(p, float), np.asarray(n, float)); full = lambda v, w: np.broadcast_to(np.asarray(v, float), (m, w)).astype("f") if w > 1 else np.broadcast_to(np.asarray(v, float), (m,)).astype("f")
         self.parts.append(dict(p=p.astype("f"), n=unit(n).astype("f"), t=np.asarray(t, "i4"), dye=full(lin(dye), 3), mat=np.full(m, mat, "u1"), rough=full(rough, 1), glow=full(0 if glow is None else glow, 3), uv=(np.zeros((m, 2), "f") if uv is None else np.asarray(uv, "f")), sway=full(0 if sway is None else sway, 1), zone=np.full(m, self.zone, "u1"), same=(np.zeros(m, "i4") if same is None else same.astype("i4")))); return self
 
-    def sheet(self, at, nu, nv, dye, mat=CLAY, flip=False, rough=.45, glow=None, sway=None, uv=None, two=False, shut=False):
-        """A bent sheet: at(u, v) -> x, y, z (arrays). dye, glow and sway may be functions of (u, v) too. shut: its two ends in u meet."""
+    def sheet(self, at, nu, nv, dye, mat=CLAY, flip=False, rough=.45, glow=None, sway=None, uv=None, two=False, shut=False, lit=None):
+        """A bent sheet: at(u, v) -> x, y, z (arrays). dye, glow and sway may be functions of (u, v) too. shut: its two ends in u meet. lit(i, j): in which row of points (0 to nu) each takes its light, for grooves."""
         u, v = np.meshgrid(np.linspace(0, 1, nu + 1), np.linspace(0, 1, nv + 1), indexing="ij"); f = lambda a, b: np.stack(np.broadcast_arrays(*[np.asarray(c, float) for c in at(a, b)], a)[:3], -1).astype(float); p = f(u, v); e = 1e-3
         wrap = (lambda a: a) if shut else (lambda a: np.clip(a, 0, 1)); n = np.cross(f(wrap(u + e), v) - f(wrap(u - e), v), f(u, np.clip(v + e, 0, 1)) - f(u, np.clip(v - e, 0, 1))); bad = np.linalg.norm(n, axis=-1) < 1e-10
         if bad.any(): q = f(np.clip(u, .004, .996), np.clip(v, .004, .996)); a, b = np.clip(u, .004, .996), np.clip(v, .004, .996); n2 = np.cross(f(a + e, b) - f(a - e, b), f(a, b + e) - f(a, b - e)); n[bad] = n2[bad]
         n = unit(n) * (-1 if flip else 1); i = np.arange((nu + 1) * (nv + 1)).reshape(nu + 1, nv + 1); a, b, c, d = i[:-1, :-1].ravel(), i[1:, :-1].ravel(), i[:-1, 1:].ravel(), i[1:, 1:].ravel(); t = np.concatenate([np.stack([a, b, d], 1), np.stack([a, d, c], 1)]); t = t[:, ::-1] if flip else t
         call = lambda w, wide: None if w is None else (np.stack(np.broadcast_arrays(*w(u, v), u)[:3], -1).reshape(-1, 3) if wide == 3 else np.broadcast_to(w(u, v), u.shape).reshape(-1)) if callable(w) else w
-        return self.add(p.reshape(-1, 3), n.reshape(-1, 3), t, call(dye, 3) if callable(dye) else dye, mat, call(rough, 1), call(glow, 3), np.stack(uv(u, v), -1).reshape(-1, 2) if uv else np.stack([u, v], -1).reshape(-1, 2), call(sway, 1))
+        return self.add(p.reshape(-1, 3), n.reshape(-1, 3), t, call(dye, 3) if callable(dye) else dye, mat, call(rough, 1), call(glow, 3), np.stack(uv(u, v), -1).reshape(-1, 2) if uv else np.stack([u, v], -1).reshape(-1, 2), call(sway, 1), None if lit is None else (i[lit(np.arange(nu + 1))] - i).ravel())
 
     def tube(self, path, r, sides, dye, mat=GOLD, rough=.28, glow=None, shut=False, sway=None, flat=1.):
         """A round bar along points; r: a number or one for each point; flat: pressed together across."""
@@ -75,7 +76,7 @@ class Net:
         """One small shape many times over. shape: (points with x across, y along, z out; triangles; normals; shade for each point). ahead, up: which way each lies."""
         p, t, n, k = shape; m = len(at); at, a, w = np.asarray(at, float), unit(np.asarray(ahead, float)), np.asarray(up, float); x = unit(np.cross(a, w)); w = np.cross(x, a); s = np.broadcast_to(np.asarray(size, float), (m,))[:, None, None]; put = lambda q: q[None, :, 0:1] * x[:, None] + q[None, :, 1:2] * a[:, None] + q[None, :, 2:3] * w[:, None]
         P = at[:, None] + put(p) * s; N = put(n); T = (t[None] + (np.arange(m) * len(p))[:, None, None]).reshape(-1, 3); dye = np.broadcast_to(np.asarray(dye, float), (m, 3)); D = dye[:, None] * k[None, :, None] if tip is None else mix(dye[:, None], np.asarray(tip)[None, None], np.clip(k, 0, 1)[None, :, None]); sw = np.broadcast_to(np.asarray(sway, float), (m,))[:, None] * np.ones(len(p))[None]
-        return self.add(P.reshape(-1, 3), N.reshape(-1, 3), T, D.reshape(-1, 3), mat, rough, glow, np.tile(p[:, :2], (m, 1)), sw.reshape(-1), np.tile(2 - np.arange(4), m) if len(p) == 4 else None)   # (A leaf of four points takes its light at its tip.)
+        return self.add(P.reshape(-1, 3), N.reshape(-1, 3), T, D.reshape(-1, 3), mat, rough, glow, np.tile(p[:, :2], (m, 1)), sw.reshape(-1), np.tile(len(p) - 1 - np.arange(len(p)), m) if len(p) < 9 else None)   # (A small leaf takes its light at its last point, in its middle.)
 
     def joined(self, keep=None):
         some = [q for q in self.parts if keep is None or keep(q)]; at = np.cumsum([0] + [len(q["p"]) for q in some]); out = {key: np.concatenate([q[key] for q in some]) for key in some[0] if key != "t"}; out["t"] = np.concatenate([q["t"] + o for q, o in zip(some, at)]); return out

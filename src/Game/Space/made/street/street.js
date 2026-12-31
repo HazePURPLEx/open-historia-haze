@@ -1,7 +1,7 @@
 /*! Open Historia — made worlds: a place whose light was worked out beforehand © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // scripts/space-age/made-worlds/street/ shapes it and lets the light bounce in it with a path tracer; every point keeps how bright it is. So shells that shine through, warm light on stone and shade under leaves cost nothing while drawing: no lamp, no
 // shadow. Drawn are only what changes with where one stands: gold, glass, polish, and the stone floor that mirrors the street (a second, small picture of it from below). A world has it by `street: "folder/"`.
-import { BufferAttribute, BufferGeometry, CubeCamera, DataTexture, Group, HalfFloatType, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, PerspectiveCamera, PlaneGeometry, RGBAFormat, ShaderMaterial, Sphere, Vector2, Vector3, Vector4, WebGLCubeRenderTarget, WebGLRenderTarget } from "three";
+import { BufferAttribute, BufferGeometry, CubeCamera, DataTexture, DirectionalLight, Group, HalfFloatType, HemisphereLight, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, PerspectiveCamera, PlaneGeometry, RGBAFormat, ShaderMaterial, Sphere, Vector2, Vector3, Vector4, WebGLCubeRenderTarget, WebGLRenderTarget } from "three";
 import { AIR, noted } from "../look.js";
 
 const VERTEX = `attribute vec4 way,dye,light;attribute vec2 stuff,on;varying vec3 vAt,vWay,vLight;varying vec4 vDye;varying vec2 vOn;varying float vKind;uniform float seconds,wind;uniform vec4 onAs;
@@ -14,16 +14,16 @@ vec3 wide(vec3 c){return c/max(1.-.4*max(c.r,max(c.g,c.b)),.02);}
 vec3 seen(vec3 r,float rough){if(probed<.5)return skyAt(vec3(r.x,abs(r.y),r.z))*.6;float l=rough*6.,k=-vAt.z;if(k<spots.y)return wide(mix(textureLod(around0,r,l).rgb,textureLod(around1,r,l).rgb,smoothstep(spots.x,spots.y,k)));return wide(mix(textureLod(around1,r,l).rgb,textureLod(around2,r,l).rgb,smoothstep(spots.y,spots.z,k)));}
 `;
 const FRAGMENT = `${HEAD}
-// (Glass towers: panes in their frames, floors, and rooms behind them, some lit, each a little otherwise. Far off a window is one even tone.)
-vec3 panes(vec3 n,vec3 look){vec2 p=vOn/vec2(1.55,3.3),w=fwidth(p),f=fract(p),id=floor(p);vec2 room=floor(vec2(p.x/3.,p.y));float a=hash_(room+floor(vDye.r*90.)),b=hash_(id+3.7),fl=hash_(vec2(room.y,7.)),far_=smoothstep(.5,1.6,max(w.x,w.y)),lit=step(.70-.26*step(.62,fl),a)*(.35+.65*b);lit=mix(lit,.20,far_);
-float up=f.y,edge=min(min(f.x,1.-f.x)/max(w.x,.02),1.)*min(1.,min(f.y,1.-f.y)/max(w.y*1.2,.05));float t=pow(1.-abs(dot(n,look)),4.),F=.10+.75*t;vec3 r=reflect(look,n);r.y=abs(r.y)*.8+.06;vec3 sky_=skyAt(r)*vec3(.62,.92,1.08);
-vec3 warm_=mix(vec3(1.,.60,.26),vec3(1.,.80,.52),b)*lit*(.30+.9*up*up);vec3 c=vec3(.010,.055,.075)*(.7+.6*b)+warm_*.95+sky_*(F+.10*b);c=mix(c,vec3(.10,.15,.19)*(.6+sky_*1.4),(1.-edge)*(1.-far_)*.8);return c;}
-void main(){if(vAt.y<over_)discard;vec3 look=normalize(vAt-eye),n=normalize(vWay);float kind=floor(vKind+.5),off=length(vAt-eye);if(dot(n,look)>0.)n=-n;vec3 c=vLight;float rough=vDye.a,nv=clamp(-dot(n,look),0.,1.),fr=pow(1.-nv,5.);
+// (Glass towers: dark panes in thin frames, floors, and rooms behind them, a few lit from their ceiling, each a little otherwise. Far off a window is one even tone.)
+vec3 panes(vec3 n,vec3 look){vec2 p=vOn/vec2(.86,2.7),w=fwidth(p),f=fract(p),id=floor(p);vec2 room=floor(vec2(p.x/2.,p.y));float a=hash_(room+floor(vDye.r*90.)),b=hash_(id+3.7),fl=hash_(vec2(room.y,7.)),far_=smoothstep(.6,2.2,max(w.x,w.y)),lit=step(.86-.16*step(.7,fl),a)*step(.25,b)*(.4+.6*b);lit=mix(lit,.09,far_);
+float edge=min(min(f.x,1.-f.x)/max(w.x*1.2,.05),1.)*min(1.,min(f.y,1.-f.y)/max(w.y*1.5,.09)),F=.10+.60*pow(1.-abs(dot(n,look)),4.);vec3 r=reflect(look,n);float up=clamp(abs(r.y)+vOn.y*.0025,0.,1.);vec3 sky_=mix(vec3(.15,.19,.30),vec3(.03,.075,.16),smoothstep(0.,.6,up));
+vec3 warm_=mix(vec3(1.,.52,.18),vec3(1.,.70,.36),b)*lit*(.25+1.*smoothstep(.1,.9,f.y))*step(.22,f.y)*step(f.y,.80);vec3 c=vec3(.004,.028,.046)*(.7+.6*b)+warm_*.80+sky_*(F+.18*b);return mix(c,vec3(.05,.09,.12)+sky_*.25,(1.-edge)*(1.-far_)*.75);}
+void main(){if(vAt.y<over_)discard;vec3 look=normalize(vAt-eye),n=normalize(vWay);float kind=floor(vKind+.5),off=length(vAt-eye);if(dot(n,look)>0.)n=-n;vec3 c=vLight;float rough=max(vDye.a,min(1.,length(fwidth(normalize(vWay)))*2.2)),nv=clamp(-dot(n,look),0.,1.),fr=pow(1.-nv,5.);
 vec4 fine=texture2D(grain,vAt.xz*.9+vAt.y*vec2(.61,.37)),small=texture2D(grain,vAt.zy*3.1+vAt.x*.7);float near_=smoothstep(14.,2.,off);
 if(kind==2.){c*=1.;}
-else if(kind==1.||kind==8.){vec3 F0=kind==1.?vec3(1.,.66,.26):vDye.rgb;vec3 m=normalize(n+(vec3(fine.b,small.g,fine.a)-.5)*.10*near_);vec3 q=seen(reflect(look,m),rough*.8);c=vLight*(kind==1.?1.:.55)+(q*1.15+vec3(.035,.028,.022))*(F0+(1.-F0)*fr*.6);}
+else if(kind==1.||kind==8.){vec3 F0=kind==1.?vec3(1.,.66,.26):vDye.rgb;vec3 m=normalize(n+(vec3(fine.b,small.g,fine.a)-.5)*.035*near_);vec3 q=seen(reflect(look,m),rough*.8);c=vLight*(kind==1.?1.:.55)+(q*1.15+vec3(.035,.028,.022))*(F0+(1.-F0)*fr*.6);}
 else if(kind==5.)c=panes(n,look)+vLight;
-else if(kind==3.){float l=lum(vLight);c=vLight*(.86+.34*fine.r)*(1.+.25*(small.r-.5));c+=seen(reflect(look,n),.45)*(.035+.35*fr)*smoothstep(.0,.10,l);}
+else if(kind==3.){float l=lum(vLight);c=vDye.rgb*.03+vLight*(.92+.30*fine.r)*(1.+.25*(small.r-.5));c+=seen(reflect(look,n),.45)*(.035+.35*fr)*smoothstep(.0,.10,l);}
 else{vec3 m=normalize(n+(vec3(fine.b,small.g,fine.a)-.5)*.045*near_);float open_=smoothstep(.0,.22,lum(vLight/max(vDye.rgb,vec3(.03))));c*=1.+.10*(fine.r-.5)+.07*(small.g-.5)*near_;if(kind==9.){vec4 a=texture2D(grain,vec2(vAt.x*.013+vAt.z*.011,vAt.y*.004)),b=texture2D(grain,vAt.xy*.05);c*=.55+.6*a.r+.4*b.g;}else c+=seen(reflect(look,m),rough)*(.04+(1.-rough)*.75*fr)*open_;}
 gl_FragColor=vec4(shown(hazed(c,vAt)),1.);
 #include <colorspace_fragment>
@@ -38,7 +38,7 @@ void main(){if(over_>-9e3)discard;vec3 look=vAt-eye;float off=length(look);look/
 vec4 vein=texture2D(grain,vAt.xz*.23+a*7.),fine=texture2D(grain,vAt.xz*1.7+b*5.),wide_=texture2D(grain,vAt.xz*.045);vec3 l=texture2D(ground,vec2((vAt.x-lies.x)/(lies.y-lies.x),(-vAt.z-lies.z)/(lies.w-lies.z))).rgb;
 vec3 c=l*(.88+.20*a)*(1.+.16*(vein.r-.5)+.10*(fine.g-.5));c=mix(c,c*vec3(1.05,.99,.93),step(.7,b)*.6);c*=1.-.62*seam*mix(.35,1.,near_)*min(1.,.012/max(px,.003)+.12);
 vec2 lean=(vec2(a,b)-.5)*.010+(vein.ba-.5)*.016+(fine.ba-.5)*.010*near_;float rough=.13+.10*b+.16*(wide_.r-.5)+.10*(vein.g-.5);rough=clamp(rough+.35*seam*near_,.05,.6);vec2 u=gl_FragCoord.xy/dots_+vec2(lean.x*.8,lean.y*1.1);
-float long_=(.012+.17*rough)*mix(.65,1.25,smoothstep(1.,14.,off)),t=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5;vec3 s=vec3(0.);float sum=0.,lod=1.+rough*9.;for(int i=-3;i<=3;i++){float k=(float(i)+t)/3.,q=exp(-k*k*1.6);vec2 v=u+vec2(k*.10*rough*.12,k*long_);s+=textureLod(mirror,clamp(v,.002,.998),lod*(.55+.45*abs(k))).rgb*q;sum+=q;}s=open_(s/sum);
+float long_=(.030+.26*rough)*mix(.65,1.25,smoothstep(1.,14.,off)),t=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5;vec3 s=vec3(0.);float sum=0.,lod=1.+rough*9.;for(int i=-3;i<=3;i++){float k=(float(i)+t*.35)/3.,q=exp(-k*k*1.6);vec2 v=u+vec2(k*.10*rough*.12,k*long_);s+=open_(textureLod(mirror,clamp(v,.002,.998),lod*(.55+.45*abs(k))).rgb)*q;sum+=q;}s/=sum;s=mix(vec3(lum(s)),s,mix(.62,1.,smoothstep(.0,.15,s.r-s.b)));
 float nv=clamp(-look.y,0.,1.),F=.055+.80*pow(1.-nv,4.2);F*=1.-.45*rough;c=c*(1.-F*.55)+s*F*(1.-.55*seam*near_)+s*bevel*.03;gl_FragColor=vec4(shown(hazed(c,vAt)),1.);
 #include <colorspace_fragment>
 }`;
@@ -47,6 +47,8 @@ export const createStreet = ({ folder, renderer, scene, all, base = "/" }) => {
   const group = new Group(), held = [], own = { onAs: { value: new Vector4() }, over_: { value: -1e4 }, probed: { value: 0 }, around0: { value: null }, around1: { value: null }, around2: { value: null }, spots: { value: new Vector3(4, 14, 34) } }; let gone = false, floor = null, made = null;
   const look = (fragmentShader, more = {}, uniforms = {}) => { const m = noted(new ShaderMaterial({ side: 2, toneMapped: false, vertexShader: VERTEX, fragmentShader, uniforms: { ...all, ...own, ...uniforms }, ...more }), all); held.push(m); return m; };
   const low = new WebGLRenderTarget(8, 8, { type: HalfFloatType, generateMipmaps: true, minFilter: LinearMipmapLinearFilter, magFilter: LinearFilter }), twin = new PerspectiveCamera(), flip = new Matrix4().set(1, 0, 0, 0, 0, -1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1), dots = new Vector2(1, 1), at = new Vector4(); twin.matrixAutoUpdate = twin.matrixWorldAutoUpdate = false; held.push(low);
+  // (Whoever stands there is lit warm from the shops and cool from the water; nothing else in the street looks at these.)
+  const folk = [[-1, 0.55, 0.25, "#ffc188", 1.7], [0.8, 0.9, -0.5, "#7f9be0", 0.9], [0.5, 0.7, 1, "#ffd9b0", .7]].map(([x, y, z, colour, strong]) => { const l = new DirectionalLight(colour, strong); l.position.set(x, y, z); return l; }); folk.push(new HemisphereLight("#8fa0c8", "#c98d5c", 0.8)); for (const l of folk) group.add(l);
   const loaded = (async () => {
     const file = await (await fetch(`${base}${folder}street.bin`)).arrayBuffer(); if (gone) return; const long = new Uint32Array(file, 0, 1)[0], say = JSON.parse(new TextDecoder().decode(new Uint8Array(file, 4, long))), from = 4 + long, solid = look(FRAGMENT), clear = look(CLEAR, { transparent: true, depthWrite: false, forceSinglePass: true }); made = say;
     for (const { zone, clear: seeThrough, at: byte, many, count, low: corner, size, on, r } of say.parts) {

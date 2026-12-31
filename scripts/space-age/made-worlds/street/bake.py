@@ -19,8 +19,8 @@ arg = lambda name, or_: next((sys.argv[i + 1] for i, a in enumerate(sys.argv) if
 def dusk(w, h, way=24.):
     """The sky of src/Game/Space/made/dusk.js without its clouds, as one picture all round. Blender's middle of the picture looks to +x... so the ways are given by its own mapping."""
     v, u = np.meshgrid((np.arange(h) + .5) / h, (np.arange(w) + .5) / w, indexing="ij"); e = (v - .5) * np.pi; a = -(u - .5) * 2 * np.pi; x, y, z = np.cos(e) * np.cos(a), np.cos(e) * np.sin(a), np.sin(e)  # (row 0 is the lowest)
-    s = np.array([np.sin(np.radians(way)), np.cos(np.radians(way))]); l = np.maximum(np.hypot(x, y), 1e-5); near = ((x * s[0] + y * s[1]) / l * .5 + .5) ** 2.4; up = np.maximum(z, 0); top = clay.lin("#1b3a94"); c = np.broadcast_to(top, (h, w, 3)).copy(); mix = lambda c, d, k: c + (np.array(d) - c) * k[..., None]
-    c = mix(c, (.27, .21, .50), np.exp(-up * 5.2) * (.35 + .40 * near)); c = mix(c, (.72, .30, .36), np.exp(-up * 12.5) * (.20 + .70 * near)); c = mix(c, (1.15, .52, .24), np.exp(-up * 19) * (.10 + .92 * near)); c[z < 0] = c[z < 0] * .25 + np.array([.004, .05, .06]); return c
+    s = np.array([np.sin(np.radians(way)), np.cos(np.radians(way))]); l = np.maximum(np.hypot(x, y), 1e-5); near = ((x * s[0] + y * s[1]) / l * .5 + .5) ** 2.4; up = np.maximum(z, 0); top = clay.lin("#17388f"); c = np.broadcast_to(top, (h, w, 3)).copy(); mix = lambda c, d, k: c + (np.array(d) - c) * k[..., None]
+    c = mix(c, (.14, .17, .47), np.exp(-up * 5.) * (.40 + .35 * near)); c = mix(c, (.72, .30, .36), np.exp(-up * 14.) * (.12 + .70 * near)); c = mix(c, (1.15, .52, .24), np.exp(-up * 24) * (.06 + .86 * near)); c = c * .55 + (c * [.2126, .7152, .0722]).sum(-1, keepdims=True) * np.array([.45, .45, .47]); c[z < 0] = c[z < 0] * .25 + np.array([.004, .05, .06]); return c
 
 
 def scene(samples):
@@ -74,11 +74,11 @@ def put(j, k, some, mats={}):
     at = np.cumsum(some) - 1; q = {key: v[some] for key, v in j.items() if key != "t"}; q["t"] = at[j["t"][some[j["t"][:, 0]]]]; q["from"] = np.flatnonzero(some); return mesh(f"o{k}", q, material(k)), q
 
 
-def evened(v, t, n, rounds):
-    """Takes the grain out of the light: near points that face the same way and are about as bright flow together."""
+def evened(v, t, n, rounds, first=4):
+    """Takes the grain out of the light: near points that face the same way flow together, at first whatever they are, then only those about as bright."""
     from scipy.sparse import coo_matrix
     e = np.concatenate([t[:, [0, 1]], t[:, [1, 2]], t[:, [2, 0]]]); e = e[(n[e[:, 0]] * n[e[:, 1]]).sum(1) > .8]; m = len(v)
-    for _ in range(rounds): l = np.log(v.mean(1) + .02); w = np.exp(-(np.abs(l[e[:, 0]] - l[e[:, 1]]) / .5) ** 2); a = coo_matrix((np.concatenate([w, w]), (np.concatenate([e[:, 0], e[:, 1]]), np.concatenate([e[:, 1], e[:, 0]]))), (m, m)).tocsr(); v = (v + a @ v) / (1 + np.asarray(a.sum(1)))
+    for r in range(first + rounds): l = np.log(v.mean(1) + .02); w = np.exp(-(np.abs(l[e[:, 0]] - l[e[:, 1]]) / (2.5 if r < first else .5)) ** 2); a = coo_matrix((np.concatenate([w, w]), (np.concatenate([e[:, 0], e[:, 1]]), np.concatenate([e[:, 1], e[:, 0]]))), (m, m)).tocsr(); v = (v + a @ v) / (1 + np.asarray(a.sum(1)))
     return v
 
 
@@ -88,7 +88,8 @@ GROUND = (-7.5, street.OPEN + .05, -9., street.LONG, 240, 1700)   # the street's
 def lay(folder):
     """Light for every point, and for the floor a picture of its own."""
     s = scene(int(arg("samples", "32"))); s.cycles.use_denoising = False; s.cycles.use_adaptive_sampling = False; j = street.street().joined(); say("shaped", len(j["p"])); stone = j["mat"] == clay.STONE; made = {k: put(j, k, j["mat"] == k) for k in range(10) if k != clay.STONE}; water(); lights()
-    x0, x1, y0, y1, nx, ny = GROUND; n = clay.Net(); n.sheet(lambda u, v: (clay.mix(x0, x1, u), clay.mix(y0, y1, v), 0 * u), nx - 1, ny - 1, clay.lin("#8f8791"), clay.STONE); g = n.joined(); made[clay.STONE] = (mesh("ground", g, material(clay.CLAY)), g); lit = [k for k in (clay.CLAY, clay.SHELL, clay.LEAF, clay.STEEL, clay.ROCK, clay.STONE) if made.get(k)]
+    if made[clay.LEAF]: made[clay.LEAF][0].visible_shadow = False   # (Leaves dim the sky, but throw no hard shade of the lamps: that looked like dirt.)
+    x0, x1, y0, y1, nx, ny = GROUND; n = clay.Net(); n.sheet(lambda u, v: (clay.mix(x0, x1, u), clay.mix(y0, y1, v), 0 * u), nx - 1, ny - 1, clay.lin("#8b8b8a"), clay.STONE); g = n.joined(); made[clay.STONE] = (mesh("ground", g, material(clay.CLAY)), g); lit = [k for k in (clay.CLAY, clay.SHELL, clay.LEAF, clay.STEEL, clay.ROCK, clay.STONE) if made.get(k)]
     # (A dot of one picture for each point: a tiny three-cornered piece just over the surface, seen by no ray but its own. Blender itself would work the light out once for every corner of every triangle.)
     own = {k: np.flatnonzero(made[k][1]["same"] == 0) for k in lit}; many = sum(len(v) for v in own.values()); side = int(np.ceil(np.sqrt(many))); onto = bpy.data.images.new("onto", side, side, float_buffer=True, alpha=False); onto.colorspace_settings.name = "Non-Color"; at = 0; tiny = []
     for k in lit:
@@ -99,9 +100,8 @@ def lay(folder):
         q = made[k][1]; w = own[k]; v = np.zeros((len(q["p"]), 3)); v[w] = got[at:at + len(w)]; at += len(w); d = np.maximum(q["dye"], .02)
         if k == clay.STONE:
             from scipy.ndimage import median_filter, gaussian_filter
-            v = v.reshape(nx, ny, 3); ground = np.stack([gaussian_filter(median_filter(v[..., c], 3), .8) for c in range(3)], -1); continue
-        if k == clay.LEAF: i = np.arange(len(v)) + q["same"]; v = v[i] / d[i] * d * np.where(q["same"] == 2, .7, 1)[:, None]
-        else: v = evened(v / d, q["t"], q["n"], 4) * d
+            v = v.reshape(nx, ny, 3); ground = np.stack([gaussian_filter(median_filter(v[..., c], 5), 4.) for c in range(3)], -1); continue
+        i = np.arange(len(v)) + q["same"]; v = v[i] / d[i]; v = (v if k == clay.LEAF else evened(v, q["t"], q["n"], 8)) * d
         light[q["from"]] += v
     np.savez(os.path.join(folder, "laid.npz"), light=light.astype("e"), ground=ground.astype("e")); pack(folder, j, light, ground)
 
