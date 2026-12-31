@@ -4,7 +4,9 @@
 import { createNet, OF } from "./net.js";
 import { along, bent, wall } from "./solids.js";
 
-const less = (many, fine, least) => Math.max(least, Math.round(many * Math.sqrt(fine))), both = (rows) => rows.flatMap((one) => [one, Array.isArray(one) ? [-one[0], ...one.slice(1)] : { ...one, x: -one.x, turn: -(one.turn || 0) }]), turned = (rows) => rows.map((one) => (Array.isArray(one) ? [-one[0], ...one.slice(1)] : { ...one, x: -one.x, turn: -(one.turn || 0) }));
+const less = (many, fine, least) => Math.max(least, Math.round(many * Math.sqrt(fine))), both = (rows) => rows.flatMap((one) => [one, Array.isArray(one) ? [-one[0], ...one.slice(1)] : { ...one, x: -one.x, turn: -(one.turn || 0) }]);
+/** What cottages.py and homes.py have, x the other way round. */
+export const turned = (rows) => rows.map((one) => (Array.isArray(one) ? [-one[0], ...one.slice(1)] : { ...one, x: -one.x, turn: -(one.turn || 0) }));
 const PEARL = "#f4efe4", GOLD = "#d9b56a", GLOW = "#8ff4ee", WARM = "#ffcf8f";
 /** How far one sees all of a home: as insides.js has it. */
 export const HOME_NEAR = 150;

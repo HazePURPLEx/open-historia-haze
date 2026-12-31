@@ -6,6 +6,7 @@ import { bedParts, createWaysOver } from "../isleWays.js";
 import { DEEP, LONG, RISE } from "../kitLissVelisse.js";
 import { lobed } from "../landIsles.js";
 import { hoursOf } from "../lissHours.js";
+import { ROOM_UP } from "../kitLissCottages.js";
 import { hash } from "../noise.js";
 import home from "./liss.js";
 import { VELISSE } from "../wildlife/islands.js";
@@ -65,12 +66,14 @@ const floorAt = (x, z) => { let y = under.land.height(x, z); for (const one of t
 const SPANS = 8, WELL = -7.4, WEST = TOWER[0] + 4.2, FIRST = WELL - 2.8, span = (FIRST - WEST) / SPANS, FALL = 0.38 * (span / 9); put("drawn", [WELL, 0], 0, { y: SUMMIT }); glow(WELL, 2, 0, "#7ff0e2", 2.2);
 for (let n = 0; n < SPANS; n += 1) { const high = SUMMIT + 3 - n * FALL, x = FIRST - span * (n + 1); put("stream", [FIRST - span * (n + 0.5), 0], 0, { y: high, size: span / 9 }); if (n === SPANS - 1) continue; const y = floorAt(x, 0); put("rayfoot", [x, 0], n, { y: y + 0.16 }); put("ray", [x, 0], 0, { y: y + 0.2, tall: high - FALL - 1.1 - y - 0.2 }); glow(x, 1.5, 0, "#7ff0e2", 1.4); }
 put("watertower", TOWER, Math.PI, { y: 3.4, size: (SUMMIT + 3 - SPANS * FALL - 3.4) / 24 }); for (const [a, k] of [[0.5, 3.2], [2.6, 3.2], [4.7, 3.2]]) glow(TOWER[0] + Math.sin(a) * 7, 4, TOWER[1] - Math.cos(a) * 7, "#9ff2e2", k);
+// A round house on the meadow by the shore that stands open (kitLissCottages.js), its door to the square and the sea.
+export const OPEN = { at: [19.6, 99.6], turn: -2.10, y: 1.5 }; land.push({ shape: "plate", at: OPEN.at, r: 6.0, y: OPEN.y - 0.04, edge: 3.2 }); put("home-velisse", OPEN.at, OPEN.turn, { y: OPEN.y }); treads.push({ at: OPEN.at, r: 5.25, y: OPEN.y + ROOM_UP }); lay([[6.9, 100.4], [10.6, 101.8], [14.7, 102.5]], { over: 0.08, rise: 0.16 }); glow(OPEN.at[0] - 5.4, 3.0, OPEN.at[1] + 3.2, "#ffb868", 3.6);
 // A teleporter on each square.
 export const BEAMS = [["shore", "The shore square", 4.1, 98.2, 1.62], ["market", "The fruit market", -5.4, 55.1, level(MARKET) + 0.03], ["top", "The house of the spring", 7.5, 0.6, SUMMIT]]; for (const [, , x, z, y] of BEAMS) { put("telering", [x, z], x, { y, size: 0.86 }); glow(x, 2.2, z, "#6ff0e6", 1.8); }
 { const at = line(0, -1); lay([[-8, 100.5], [-26, 97.5], ...[34, 48, 62, 76, 90, 104, 118].map((d) => { const s = at(d); return inward(s, -4.2); }), [TOWER[0] + 4, TOWER[1] + 14.5]], { over: 0.08, rise: 0.16 }); }
 SPOTS.tower = [TOWER[0] + 3.4, TOWER[1] + 12.4];
 // Before the town lies a meadow without trees, so that all of the hill is seen from the landing: rows of grass and flowers instead of what grows by chance.
-treads.push({ at: [0, 102.5], half: [25, 11], y: 0.7 }); const trails = []; for (let k = 0; k < 17; k += 1) { const z = 92.5 + k * 1.15, near_ = Math.abs(z - 99.4) < 7.6 ? 8.4 : z < 93 ? 6 : 2.6; for (const s of [-1, 1]) for (const [shape, every, size, on] of [["grass", 0.62, [0.7, 1.2], true], ["flower", 2.1, [0.9, 1.5], k % 2 === 0], ["bush", 9, [0.35, 0.7], k % 4 === 1], ["fern", 6, [0.5, 1.0], k % 4 === 3]]) if (on) trails.push({ shape, along: [[s * near_, z], [s * 25, z + 0.6]], every, loose: 0.6, bend: 0.6, size }); }
+treads.push({ at: [0, 102.5], half: [25, 11], y: 0.7 }); const trails = []; for (let k = 0; k < 17; k += 1) { const z = 92.5 + k * 1.15, near_ = Math.abs(z - 99.4) < 7.6 ? 8.4 : z < 93 ? 6 : 2.6; for (const s of [-1, 1]) if (s < 0 || z < 100 || z > 103.6) /* (there the path to the open house runs) */ for (const [shape, every, size, on] of [["grass", 0.62, [0.7, 1.2], true], ["flower", 2.1, [0.9, 1.5], k % 2 === 0], ["bush", 9, [0.35, 0.7], k % 4 === 1], ["fern", 6, [0.5, 1.0], k % 4 === 3]]) if (on) trails.push({ shape, along: [[s * near_, z], [s > 0 && Math.abs(z - OPEN.at[1]) < 6 ? OPEN.at[0] - Math.sqrt(36 - (z - OPEN.at[1]) ** 2) - 0.4 : s * 25, z + 0.6]], every, loose: 0.6, bend: 0.6, size }); }
 // Boats at the jetty, one of them loaded; what waits on the shore for it.
 for (const [shape, x, z, turn] of [["sailer0", 9.4, 128.2, -0.35], ["yacht", -8.8, 137.5, 3.0], ["sailer1", 24, 128, 0.8], ["sailer0", -38, 132, 1.9], ["sailer1", 74, 128, 2.3]]) put(shape, [x, z], turn, { y: 0 });
 for (const [x, z] of [[-4.75, 28.2], [-4.75, 27.2], [5.6, 61.2]]) put("barrel", [x, z], z);
@@ -82,7 +85,7 @@ for (let z = 13; z < 90; z += 1.5) treads.push({ at: [0, z], half: [4.7, 0.76], 
 for (let k = 0; k < 70; k += 1) { const h = (q) => hash(k, q, SEED), z = 14 + 74 * h(1), s = h(2) < 0.5 ? -1 : 1, x = s * (4.8 + 1.0 * h(3)); if (z > FLAT[1] - 2 && z < FLAT[0] + 1) continue; if (Math.abs(((R0 - z) / RUN) % 1 - 0.3) < 0.24) continue; put(k % 3 ? `agave${k % 2}` : "bush", [x, z], h(4) * TURN, { size: 0.4 + 0.4 * h(5), sink: 0.05 }); }
 
 export default {
-  ...home, name: "Velisse", ...ground, kit: "velisse", dyes: { ...home.dyes, leaf: ["#30504e", "#93ab98"], grass: ["#3d6a5e", "#9fb89a"] }, towns: null, finds, trails, treads,
+  ...home, insides: { folder: "space-age/made/inside/liss/", bright: 1.6, units: [], homes: [["velisse", ...OPEN.at, OPEN.turn, OPEN.y + ROOM_UP]] }, name: "Velisse", ...ground, kit: "velisse", dyes: { ...home.dyes, leaf: ["#30504e", "#93ab98"], grass: ["#3d6a5e", "#9fb89a"] }, towns: null, finds, trails, treads,
   wildlife: VELISSE,
   ...hoursOf({ way: 262, moon: [42, 206] }), lights: { all: lights, over: [-125, -40, 125, 160] },
   start: { x: 0, z: LANDING[1] - 1, turn: 0 },

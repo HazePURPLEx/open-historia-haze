@@ -4,6 +4,7 @@
 import { hollowShapes } from "./kitHollow.js";
 import { boatShapes } from "./kitBoats.js";
 import { guardShapes } from "./kitGuard.js";
+import { cottageShapes } from "./kitLissCottages.js";
 import { seyaraShapes } from "./kitLissSeyara.js";
 import { velisseShapes } from "./kitLissVelisse.js";
 import { ismereShapes } from "./kitLissIsmere.js";
@@ -151,13 +152,13 @@ export const KITS = Object.freeze({
   liss: () => ({ ...lissShapes(), ...canalShapes(), ...streetShapes(), ...spireShapes(), ...homeShapes(), ...laidShapes(), ...boatShapes() }),
   isles: () => { const { pad, bench, fountain } = lissShapes(); return { pad, ...(bench ? { bench } : {}), ...(fountain ? { fountain } : {}), ...isleShapes(), ...guardShapes(), ...boatShapes() }; },
   ismere: () => ({ ...KITS.liss(), ...ismereShapes() }),
-  seyara: () => { const all = { ...KITS.isles(), ...seyaraShapes() }; return { ...all, ...lit(all), ...lightShapes() }; },
+  seyara: () => { const all = { ...KITS.isles(), ...seyaraShapes(), "home-seyara": cottageShapes()["home-seyara"] }; return { ...all, ...lit(all), ...lightShapes() }; },
   auralis: () => ({ ...KITS.isles(), ...treeShapes(), ...woodShapes() }),
   salt: () => ({ ...KITS.isles(), ...treeShapes(), ...saltShapes() }),
   cargo: () => ({ ...KITS.isles(), ...treeShapes(), ...cargoShapes() }),
   hollow: () => { const { pad } = lissShapes(), { yacht, twinlamp, bench } = isleShapes(); return { pad, yacht, twinlamp, ...(bench ? { bench } : {}), ...jungleShapes(), ...hollowShapes(), ...woodShapes(), ...boatShapes() }; },
   ruins: () => { const { pad, lamppost } = lissShapes(); return { pad, lamppost, ...ruinShapes(), ...woodShapes(), ...boatShapes() }; },
   lissWild: () => { const { pad, lamppost } = lissShapes(); return { pad, lamppost, ...boatShapes(), ...lissWildShapes(), ...jungleShapes(), ...wayShapes(), ...fallShapes(), ...teethShapes(), ...coralShapes(), ...woodShapes() }; }, // (The boats' `landing` comes first: here it is the round floor of kitWay.js.)
-  velisse: () => { const { tree0, tree2, tree3 } = canalShapes(); const all = { ...KITS.isles(), tree0, tree1: tree2, tree3, ...velisseShapes() }; return { ...all, ...lit(all), ...lightShapes() }; },
+  velisse: () => { const { tree0, tree2, tree3 } = canalShapes(); const all = { ...KITS.isles(), tree0, tree1: tree2, tree3, ...velisseShapes(), "home-velisse": cottageShapes()["home-velisse"] }; return { ...all, ...lit(all), ...lightShapes() }; },
 });
 export { step };

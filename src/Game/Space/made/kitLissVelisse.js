@@ -151,3 +151,5 @@ export const velisseShapes = () => ({
 });
 /** What the map shows of them. */
 export const VELISSE_FEET = Object.freeze({ home0: [[0, 0, 3.2, 2.6]], home1: [[0, 0, 3.5, 2.6]], home2: [[0, 0, 3.3, 2.6]], home3: [[0, 0, 2.95]], spring: [[0, 0, 4.6]], watertower: [[0, 0, 9.4]] });
+// (What the open house by the shore is made with as well: kitLissCottages.js.)
+export { dome };
