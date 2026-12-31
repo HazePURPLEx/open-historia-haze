@@ -25,5 +25,5 @@ export const citiesAt = (world, place, date, on = ON) => {
   const town = townOn(world, place, date, on);
   asked = { world, place, date, rows: town ? [{ key: town.key, name: town.name, under: town.says, town: true, only: !homesOn(world, place, date).some(({ left }) => !left) }] : stationsOn(world, date, { place }).flatMap((one) => { const city = cityUnder(one, on); return city ? [{ key: one.id, name: city.name, under: `By their station, ${one.name}`, dock: true, /* (He flies down to it himself: fly/Flight.jsx, travel/passage.js.) */ down: { place: city.key, lng: city.lies[0], lat: city.lies[1] } }] : []; }) }; return asked.rows;
 };
-/** Which of its three hours a city has: day, dusk once the sun is down, night. */
-export const lightAt = (hour) => (hour >= 6 && hour < 17 ? "day" : hour >= 17 && hour < 20 ? "dusk" : "night");
+/** Which of its three hours a city is nearest to, for what knows only those three (travel/descent.js): dusk, or the dawn that looks like it, while the sun is low, night once it is gone. In the city itself the light goes on with the clock (made/hours.js). */
+export const lightAt = (hour) => (hour >= 7.5 && hour < 17.6 ? "day" : (hour >= 17.6 && hour < 20.3) || (hour >= 5.2 && hour < 7.5) ? "dusk" : "night");

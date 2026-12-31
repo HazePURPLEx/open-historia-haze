@@ -34,7 +34,7 @@ import { placeSaid } from "../../../runtime/space/places.js";
 import { stoppedOf } from "../../../runtime/space/age/stopped.js";
 import { MAKER_BASE } from "../../GameUI/makerReady.js";
 import AtlasCredits from "../../Map/atlas/host/AtlasCredits.jsx";
-import { letTimeGo, passTime, slowTime, useDay, useTime } from "../../Live/clock.js";
+import { hourExactly, letTimeGo, passTime, slowTime, useDay, useTime } from "../../Live/clock.js";
 import { TimeHere } from "../../Live/LiveTime.jsx";
 import { LEAK } from "../arms/leak.js";
 import { setMode } from "../seat/seat.js";
@@ -287,7 +287,7 @@ export default function Flight({ said, player, go, bars, onEnd, aboard, city: vi
       });
       // (Between two worlds round the Sun, or two stars, he is where his ship has come to.)
       const out = way ? null : await onWay(now), made = out || await placed(way || "earth", now); if (gone) return;
-      const craft = craftFor(now.world), calm = reduceMotionEnabled(), its = createDown({ canvas: canvas.current, calm, hear, feet, folk: MAKER_BASE, hour: hourNow, ports: () => { const { world, when: { date } } = today(); return portsHere(world, date); }, city: (mark) => { const { world, when: { date } } = today(), place = fliesRound(world, date); return hisCity(world, place, mark.key, date); } }), under = out ? { place: { marks: [] }, skies: null, first: null } : its.dress((made.system ? roam.current.ground() : made) || { marks: [] });
+      const craft = craftFor(now.world), calm = reduceMotionEnabled(), its = createDown({ canvas: canvas.current, calm, hear, feet, folk: MAKER_BASE, hour: hourExactly, ports: () => { const { world, when: { date } } = today(); return portsHere(world, date); }, city: (mark) => { const { world, when: { date } } = today(), place = fliesRound(world, date); return hisCity(world, place, mark.key, date); } }), under = out ? { place: { marks: [] }, skies: null, first: null } : its.dress((made.system ? roam.current.ground() : made) || { marks: [] });
       // (Each piece of it with a breath between, and nothing is drawn before the graphics card has what draws it: so opening it never holds the game up.)
       await nextTask(); if (gone) { its.dispose(); under.skies?.dispose(); return; }
       fly.current = createFly(canvas.current, { place: made, calm, craft, under: !way, hear, hum: (near) => spaceSound().hole(near) }); its.arrive(fly.current, craft, under); ground.current = its; size(); latest.current.jobs.made(fly.current, canvas.current); await fly.current.ready(); if (gone) return; void roam.current.fill(); latest.current.mining.made(fly.current); fly.current.begin(); before = performance.now(); frame = requestAnimationFrame(turn);

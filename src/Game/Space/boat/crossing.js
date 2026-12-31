@@ -6,6 +6,7 @@ import { readPack } from "../made/crowd/pack.js";
 import { BOAT } from "../made/kitBoats.js";
 import { createMade } from "../made/scene.js";
 import { ROW } from "../made/spread.js";
+import { DAY_MS } from "../../Live/liveClock.js";
 import say, { ROAD } from "../made/worlds/liss-sea.js";
 import { createBoatLooks, spotOf } from "./looks.js";
 import { createWake } from "./wake.js";
@@ -13,8 +14,8 @@ import { waveAt } from "./waters.js";
 
 const FAST = 118, SLOWEST = 46, SIDE = 9, EVERY = 430, WIDE = 2.3, AHEAD = 7, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), road = (z) => ROAD.bend * Math.sin(z / ROAD.long), way = (z) => Math.atan((-ROAD.bend / ROAD.long) * Math.cos(z / ROAD.long));
 
-export const createCrossing = ({ canvas, base = "/", hour = "day", graphics = "medium", calm = false, worker }) => {
-  const made = createMade({ canvas, say, hour, base, workers: 2, ...(worker ? { worker } : {}) }); made.graphics(graphics); const { all, camera } = made, looks = createBoatLooks(made, 1), wake = createWake({ all, scene: made.scene, most: 1 }), rings = made.moving("seagate"), rows = new Float32Array(AHEAD * ROW);
+export const createCrossing = ({ canvas, base = "/", hour = "day", graphics = "medium", calm = false, worker, /** What o'clock it is: then the light goes on by itself. */ time = null }) => {
+  const made = createMade({ canvas, say, hour, time, base, workers: 2, ...(worker ? { worker } : {}) }); made.graphics(graphics); const { all, camera } = made, looks = createBoatLooks(made, 1), wake = createWake({ all, scene: made.scene, most: 1 }), rings = made.moving("seagate"), rows = new Float32Array(AHEAD * ROW);
   const it = { x: 0, y: 0.5, z: 0, turn: 0, lean: 0, nose: 0, level: 0, ahead: SLOWEST, spin: 0, lift: 1, knock: 0 }, boat = { fold: 0, steer: 0, wet: 0.6, luck: 0.31, glow: 0.75, beam: 1 }; let off = 0, slides = 0, wheel = 0, passed = 0, surge = 0, ending = false, over = false, gone = false, riders = null, pack = null, driver = null, eyeTurn = 0;
   const ringZ = (n) => -EVERY * (n + 0.6), looksOn = () => {
     const back = 8.8 + 1.6 * surge, s = Math.sin(eyeTurn), c = Math.cos(eyeTurn), t = all.seconds.value; camera.position.set(it.x - s * back, 2.9 + 0.08 * Math.sin(t * 1.7) * (calm ? 0 : 1), it.z + c * back); camera.lookAt(it.x + s * 9, 1.5, it.z - c * 9); camera.rotateZ(-it.lean * (calm ? 0 : 0.22)); camera.fov = calm ? 68 : 70 + 12 * clamp((it.ahead - SLOWEST) / (FAST - SLOWEST), 0, 1) + 6 * surge; camera.updateProjectionMatrix();
@@ -28,7 +29,7 @@ export const createCrossing = ({ canvas, base = "/", hour = "day", graphics = "m
     },
     /** `held`: { left, right }: he goes from one side of the road to the other. */
     step(dt, held = {}) {
-      if (gone || dt <= 0) return; all.seconds.value += dt; it.ahead += (FAST - it.ahead) * (1 - Math.exp(-dt * 0.55)); const to = (held.right ? 1 : 0) - (held.left ? 1 : 0), was = slides, v = it.ahead * (1 + 0.45 * surge); wheel += (to - wheel) * (1 - Math.exp(-dt * 4)); slides += ((to * 15 - slides) - (Math.abs(off) > SIDE - 2.5 && Math.sign(off) === Math.sign(slides) ? slides * 4 : 0)) * (1 - Math.exp(-dt * 2.4)); if (!to) slides -= off * dt * 0.8; off = clamp(off + slides * dt, -SIDE, SIDE); surge *= Math.exp(-dt * 0.9);
+      if (gone || dt <= 0) return; all.seconds.value += dt; if (made.time !== null) made.time += (dt * 24000) / DAY_MS.slow; it.ahead += (FAST - it.ahead) * (1 - Math.exp(-dt * 0.55)); const to = (held.right ? 1 : 0) - (held.left ? 1 : 0), was = slides, v = it.ahead * (1 + 0.45 * surge); wheel += (to - wheel) * (1 - Math.exp(-dt * 4)); slides += ((to * 15 - slides) - (Math.abs(off) > SIDE - 2.5 && Math.sign(off) === Math.sign(slides) ? slides * 4 : 0)) * (1 - Math.exp(-dt * 2.4)); if (!to) slides -= off * dt * 0.8; off = clamp(off + slides * dt, -SIDE, SIDE); surge *= Math.exp(-dt * 0.9);
       const steps = Math.max(1, Math.ceil((v * dt) / 3)); for (let n = 0; n < steps; n += 1) { const z = it.z - (Math.cos(it.turn) * v * dt) / steps, x = road(z) + off, turn = way(z) + Math.atan2(slides, v) * 0.9; it.spin = (turn - it.turn) / (dt / steps); it.turn = turn; it.x = x; it.z = z; wake.drive(dt / steps, it, 1); }
       const t = all.seconds.value, swell = Math.sin(t * 2.3) * 0.5 + Math.sin(t * 3.7 + 1) * 0.3, lean = clamp(-(slides - was) / dt * 0.010 - slides * 0.018 + 0.42 * Math.sin(it.z / ROAD.long) * Math.min(1, v / FAST), -0.5, 0.5); it.lean += (lean - it.lean) * (1 - Math.exp(-dt * 5)); it.nose = 0.045 + 0.02 * swell + 0.03 * surge; it.y = 0.52 + 0.12 * swell * (calm ? 0.3 : 1) + 0.5 * waveAt(it.x, it.z, t);
       eyeTurn += Math.atan2(Math.sin(it.turn - eyeTurn), Math.cos(it.turn - eyeTurn)) * (1 - Math.exp(-dt * 3.2)); if (it.z < ringZ(passed)) { passed += 1; surge = 1; wake.burst(it.x, 0, it.z - 6, 40, 5); if (ending) over = true; } boat.steer = wheel; looksOn();

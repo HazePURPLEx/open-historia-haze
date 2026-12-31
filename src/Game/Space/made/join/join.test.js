@@ -1,7 +1,7 @@
 /*! Open Historia — tests of made worlds in the game © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { Color } from "three";
+import { Color, ShaderLib } from "three";
 import { placeAt } from "../../../../runtime/space/places.js";
 import { heightTo } from "../../world/worldMaps.js";
 import { groundOfWorld } from "../../open/real.js";
@@ -12,6 +12,8 @@ import { airsOf } from "./airs.js";
 import { byLowSun, onGlobe } from "./arrive.js";
 import { chartsOf } from "./charts.js";
 import { madeOver } from "./heights.js";
+import { lit } from "./things.js";
+import { thingLook, thingShade } from "../look.js";
 import { isThings, shared, squareName, squareOf } from "./squares.js";
 import { JOINED, madeOn } from "./which.js";
 import { citiesAt, cityUnder, lightAt, townOn } from "./cities.js";
@@ -88,7 +90,7 @@ test("where nobody lives he is led to ground with a low sun, at every hour, and 
 test("a city lies under its own people's station at their home, and nowhere else; it has all that CityWalk takes", async () => {
   const at = { id: "race-celestial-ring", owner: "other:liss", place: "p:r165-3:3" }, city = cityUnder(at, true);
   assert.equal(city.name, "The city of the Liss"); assert.equal(cityUnder(at, false), null); assert.equal(cityUnder({ ...at, place: "earth" }, true), null); assert.equal(cityUnder({ ...at, owner: "you" }, true), null); assert.equal(cityUnder(null, true), null);
-  const got = await city.load(); const { fetchPlace, placesFrom } = await import("../planet/list.js"), { default: capital } = await fetchPlace(got.city); assert.ok(capital.say && capital.doings.length && capital.rooms.length); /* (Every island he can sail to from there can be fetched; the towns have their people, the wild ones none.) */ for (const one of placesFrom(got.city)) { assert.ok((await fetchPlace(one.key)).default.say, one.key); assert.equal(typeof got.town(one.key, {}).crowd, one.kind === "town" ? "function" : "undefined", one.key); } assert.equal(typeof got.crowd, "function"); assert.equal(typeof await got.dressed(), "function"); assert.equal(lightAt(5.9), "night"); assert.equal(lightAt(6), "day"); assert.equal(lightAt(17), "dusk"); assert.equal(lightAt(20), "night"); assert.ok(capital.say.night && capital.say.dusk);
+  const got = await city.load(); const { fetchPlace, placesFrom } = await import("../planet/list.js"), { default: capital } = await fetchPlace(got.city); assert.ok(capital.say && capital.doings.length && capital.rooms.length); /* (Every island he can sail to from there can be fetched; the towns have their people, the wild ones none.) */ for (const one of placesFrom(got.city)) { assert.ok((await fetchPlace(one.key)).default.say, one.key); assert.equal(typeof got.town(one.key, {}).crowd, one.kind === "town" ? "function" : "undefined", one.key); } assert.equal(typeof got.crowd, "function"); assert.equal(typeof await got.dressed(), "function"); assert.ok(capital.say.night && capital.say.dusk);
 });
 
 test("over a home whose city lies under its station he is asked to go in by that, and nobody flies down; over every other world he does", () => {
@@ -108,3 +110,11 @@ test("the card of that world says who lives there; without the switch, or for wh
   // (With people of his own there he flies down to them as he always did.)
   const { world: his, problem } = withColonyOn(world, ICE, DAY); assert.equal(problem, undefined); assert.equal(citiesAt(his, ICE, DAY, true)[0].only, false);
 });
+test("what lies about on the ground of the game finds its rows beside it, and is told all that it asks for", () => {
+  const from = (lib) => ({ uniforms: {}, vertexShader: ShaderLib[lib].vertexShader, fragmentShader: ShaderLib[lib].fragmentShader }), reach = { value: { x: 0, y: 60 } };
+  for (const [material, lib] of [[lit(thingLook({ film: { value: 0 } }, null, reach), null), "lambert"], [thingShade({}), "depth"]]) {
+    const s = from(lib); material.onBeforeCompile(s); assert.match(s.vertexShader, /attribute vec4 dyeAt;/); assert.doesNotMatch(s.vertexShader, /rows_|gl_DrawID/); assert.ok(s.uniforms.reachOf.value); for (const one of Object.values(s.uniforms)) assert.ok(one);
+    assert.match(material.customProgramCacheKey(), /beside/);
+  }
+});
+test("dusk, day and night follow each other, and the low sun of the morning is a dusk as well", () => { assert.deepEqual([3, 6.3, 12, 17.5, 19, 21.5].map(lightAt), ["night", "dusk", "day", "day", "dusk", "night"]); });

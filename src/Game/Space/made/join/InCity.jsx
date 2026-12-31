@@ -11,18 +11,16 @@ import { himOn } from "../../../../runtime/space/age/him.js";
 import { fliesRound, flownShip } from "../../../../runtime/space/age/pilot.js";
 import { stationBy } from "../../../../runtime/space/age/stations.js";
 import { MAKER_BASE } from "../../../GameUI/makerReady.js";
-import { goOn, holdTime, letTimeGo, passTime, slowTime, timeNow } from "../../../Live/clock.js";
+import { goOn, holdTime, hourExactly, letTimeGo, passTime, slowTime, timeNow } from "../../../Live/clock.js";
 import { liveSpeed } from "../../../Live/liveClock.js";
 import { addGameDays } from "../../../../runtime/gameDates.js";
 import { pressSpaceTime } from "../../spaceTimePress.js";
 import { setMode } from "../../seat/seat.js";
 import { useSeat } from "../../seat/useSeat.js";
-import { hourNow } from "../../walk/company.js";
 import Sea from "../../boat/Sea.jsx";
 import CityWalk from "../doings/CityWalk.jsx";
 import { craftFor } from "../../fly/craft.js";
 import { descentNow } from "../travel/passage.js";
-import { lightAt } from "./cities.js";
 import "../../../GameUI/window/window.css";
 import "../../../GameUI/power/power.css";
 import "../../space.css";
@@ -54,14 +52,14 @@ export default function InCity({ station: id = "", place = "", under, said, fall
   useEffect(() => { if (world && !stays) latest.current.onEnd(); }, [world, stays]);
   useEffect(() => {
     let gone = false; (async () => { const { city, one, many, crowd, town, dressed } = await under.load(), own = await dressed(); const { peopleIn } = await import("./peopleIn.js"), folk = ({ made }) => peopleIn(made, { base: BASE, assets: MAKER_BASE, dressed: own }); if (gone) return;
-      // (The same thing each time it is asked for the same place; the hour is the one it is when he comes there.)
-      const residents = (made, wears) => peopleIn(made, { base: BASE, assets: MAKER_BASE, dressed: wears }), had = new Map(), optionsOf = (key) => ({ base: BASE, get hour() { return lightAt(hourNow()); }, light: lightAt, get clock() { return hourNow(); }, graphics: GRAPHICS, ...(key === city ? { start: under.from, folk, crowd: crowd({ file: packOf, residents }), ...(many ? { many } : {}) } : town(key, { file: packOf, residents })) });
+      // (The same thing each time it is asked for the same place; the light goes on from the hour it is when he comes there.)
+      const residents = (made, wears) => peopleIn(made, { base: BASE, assets: MAKER_BASE, dressed: wears }), had = new Map(), optionsOf = (key) => ({ base: BASE, moves: true, get clock() { return hourExactly(); }, graphics: GRAPHICS, ...(key === city ? { start: under.from, folk, crowd: crowd({ file: packOf, residents }), ...(many ? { many } : {}) } : town(key, { file: packOf, residents })) });
       setIts({ city, one, options: (key) => { if (!had.has(key)) had.set(key, optionsOf(key)); return had.get(key); } });
     })().catch((error) => { console.warn("[city]", error); if (!gone) latest.current.onEnd(); }); return () => { gone = true; };
   }, [under]);
   const began = useCallback(() => setReady(true), []); if (!its || !(row || place)) return null;
   const Way = its.one ? CityWalk : Sea, to = its.one ? { city: its.one, options: its.options(its.city) } : { first: its.city, options: its.options };
-  return createPortal(<Way {...to} {...{ world, player, when, said, onUp, comes }} station={row} mode={days && !busy ? "cell" : mode} clock={hourNow} onBusy={setBusy} onDays={onDays} onReady={began}>
+  return createPortal(<Way {...to} {...{ world, player, when, said, onUp, comes }} station={row} mode={days && !busy ? "cell" : mode} clock={hourExactly} onBusy={setBusy} onDays={onDays} onReady={began}>
     {goes && <div className="oh-in-cell" role="status"><p>Time goes by in your cell</p></div>}
     {days > 0 && !busy && <div className="oh-in-cell" role="status"><p>{days === 1 ? "A day in a cell" : `${days} days in a cell`}</p></div>}
     <nav className="oh-walk-ways oh-in-city" hidden={mode !== "in" || busy || days > 0 || Boolean(comes && !ready)}>{ready && <><button type="button" onClick={() => setMode("map")}>Map <kbd>M</kbd></button><button type="button" onClick={() => setMode("menus")}>Menus <kbd>Tab</kbd></button></>}<button type="button" onClick={onEnd}>Leave <kbd>Esc</kbd></button></nav>

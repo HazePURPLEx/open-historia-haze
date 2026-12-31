@@ -3,6 +3,7 @@
 // Planet, place 52 W, 37 S: planet/liss.js. Its shape is landPeaks.js `fire`, its fire ownFire.js. North is -z; he comes ashore at 0, 0 and the mouth lies 600 m north of him.
 import { placeOf } from "../planet/liss.js";
 import { duskOf } from "../dusk.js";
+import { hoursOf } from "../lissHours.js";
 import { createLand } from "../land.js";
 import { fireAt, firesEnd, onFire, trailAt } from "../landPeaks.js";
 import { VAELOR } from "../wildlife/islands.js";
@@ -13,12 +14,15 @@ const FIRE = { shape: "fire", at: PEAK, wide: 610, high: 350, mouth: 78, sunk: 4
 // (Feet have trodden it: from the beach to the shelf, and on to the edge of the mouth. Found by scripts/space-age/made-worlds/trail.mjs.)
 const WAY = { shape: "trail", half: 1.7, edge: 5.5, along: [[0,-65,1.7], [-10,-70,4.6], [-19.9,-74.9,7.8], [-38.2,-82.2,13.7], [-53.3,-84,18.7], [-66.2,-90,23.8], [-78.3,-96.6,29.1], [-88.2,-101.6,33.5], [-87.1,-113.3,38.4], [-85,-125,43.2], [-83.3,-136.7,48.0], [-80.5,-149.5,53.1], [-80,-165,59.1], [-79.4,-180.6,64.8], [-75,-195,70.2], [-70.2,-209.9,75.4], [-68,-222.8,79.6], [-68.7,-238.8,84.6], [-69.9,-249.9,88.1], [-61.1,-254,91.3], [-50.1,-263.4,96.4], [-40.5,-276.5,102.4], [-32.7,-284.4,106.8], [-29.5,-295.6,111.7], [-30.1,-309.4,117.7], [-29.1,-320.9,122.6], [-26.6,-331.7,127.2], [-40.7,-332.8,133.0], [-48.9,-340.2,137.6], [-52.4,-351.7,142.5], [-61.6,-363.9,149.1], [-69.8,-373.3,154.7], [-62.2,-380,159.5], [-63.2,-389.4,164.3], [-47.3,-388.4,172.8], [-35.3,-382.6,180.2], [-28.6,-390.3,186.1], [-17.9,-396.6,193.3], [-20.2,-405.1,198.5], [-25.2,-415.4,205.1], [-17.9,-424.1,211.5], [-8.4,-431.7,218.0], [-12.4,-444.3,224.7], [-18.4,-454.9,230.6], [-23.3,-465.5,235.9], [-19.9,-476.4,241.0], [-7.2,-480,246.9], [8.1,-478.5,253.7], [19.5,-480.7,259.0], [17.5,-495,263.4], [14.5,-505,265.6], [12.5,-515,266.4], [12.5,-523,264.6], [14,-530,260.8], [16,-536,258.6]] };
 const SIDE = { shape: "trail", half: 1.5, edge: 5, along: [[-69.9, -249.9, 87.5], [-71, -262, 89.4], [-72, -274, 91.4], [-75, -286, 92.8]] };
+// (Nobody lives here: by night there is the moon, and the few lanterns that were left.)
+const NIGHT = hoursOf({ way: 246, moon: [34, 232] }).night;
 const world = {
   name: "Vaelor's Heart", seed: 733, base: -30, even: true, kit: "lissWild", skins: ["sand", "grass", "rock", "gravel"],
   sea: { at: 0, colour: "#17626e", drink: [0.20, 0.060, 0.050], foam: "#ffffff" },
   own: { look: "flowing", of: 1, drift: "#77706b", blows: [WIND, 0.10] },
   sky: { docks: { at: placeOf("vaelors-heart").at }, top: "#2a68ad", rim: "#c2d5da", warm: "#ffd9a4", far: 6400, deep: 620, light: { colour: "#ffe2c0", strong: 5.0, from: [24, 262] }, suns: [{ from: [24, 262], colour: "#8fc4ff", wide: 0.030 }, { from: [20, 270], colour: "#a6ffc4", wide: 0.024 }], shade: ["#bcd2e2", "#a08f78", 1.75], clouds: { many: 16 }, film: { bright: 0.86 } },
   dusk: { ...duskOf({ way: 246, far: 6200, deep: 460, sea: { colour: "#0b5a68" }, film: { bright: 1.34, shine: 0.22 } }), shade: ["#8f9cc0", "#7a6250", 1.15] },
+  night: { ...NIGHT, light: { ...NIGHT.light, strong: 3.4 }, shade: ["#45608a", "#2c2622", 1.0], sea: { ...NIGHT.sea, colour: "#062833" } },
   land: [
     { shape: "rolling", high: 5, wide: 260 },
     FIRE,
