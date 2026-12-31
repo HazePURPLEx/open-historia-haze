@@ -1,0 +1,15 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Ten to Midnight</title><style>
+html,body{margin:0;height:100%;background:#050608;color:#e9e6df;font:17px/1.5 Georgia,"Times New Roman",serif;overflow:hidden;-webkit-user-select:none;user-select:none}
+#c{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}.over{position:fixed;inset:0;pointer-events:none;opacity:0}#dark{background:#000}#white{background:#fff}
+.line{position:fixed;left:50%;transform:translateX(-50%);max-width:min(86vw,40em);text-align:center;opacity:0;transition:opacity .5s;pointer-events:none;text-shadow:0 1px 3px #000,0 0 12px #000}.line.on{opacity:1}
+#thinks{bottom:17vh;font-style:italic;font-size:21px}#told{top:22vh;font-size:26px}#waits{top:30vh;font-size:54px}#clock{top:max(18px,env(safe-area-inset-top));font:500 20px/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.12em}
+#can{bottom:9vh;font:15px/1 system-ui,sans-serif;background:rgba(8,9,12,.72);border:1px solid rgba(255,255,255,.28);padding:12px 18px;border-radius:4px;text-shadow:none;white-space:pre}#can.on{pointer-events:auto;cursor:pointer}#waiting{top:48vh}
+#small{position:fixed;right:14px;top:max(12px,env(safe-area-inset-top));display:flex;gap:12px;align-items:center;font:13px/1 system-ui,sans-serif;color:#b9b6ae}button{font:inherit;color:inherit;background:rgba(8,9,12,.6);border:1px solid rgba(255,255,255,.25);border-radius:4px;padding:9px 12px;cursor:pointer}button:focus-visible{outline:2px solid #e9e6df;outline-offset:2px}
+#credit{position:fixed;left:14px;bottom:8px;font:11px/1.3 system-ui,sans-serif;color:#8d8a83;text-shadow:0 1px 2px #000;pointer-events:none}
+#start{position:fixed;inset:0;display:grid;place-content:center;gap:22px;text-align:center;padding:24px;background:#07080b;z-index:5}#start h1{font-weight:400;font-size:34px;margin:0}#start p{margin:0;color:#b9b6ae;max-width:34em}#begin{font-size:18px;padding:14px 26px;justify-self:center}
+</style></head><body><canvas id="c"></canvas><div id="dark" class="over"></div><div id="white" class="over"></div>
+<div id="clock" class="line"></div><div id="told" class="line"></div><div id="waits" class="line"></div><div id="thinks" class="line" aria-live="polite"></div><div id="can" class="line" role="button"></div><div id="waiting" class="line"></div>
+<div id="small"><span id="fps" title="Pictures a second"></span><button id="quality" type="button">Picture: high</button></div>
+<div id="credit">Map: © OpenStreetMap contributors, OpenMapTiles, OpenFreeMap</div>
+<div id="start"><h1>London, ten to midnight</h1><p>New Year's Eve, 2015. W, A, S, D to walk, the mouse to look round, E to look at things and go out. On a phone: left thumb walks, right thumb looks.</p><button id="begin" type="button">Begin</button></div>
+<script type="module" src="in.js"></script></body></html>

@@ -33,7 +33,7 @@ def years(part):
 for k in worn: years(t.parts[k])
 r = np.random.default_rng(44)
 for x, y, z, q, way in ((-W, .62, .20, .10, 1), (-W, 3.72, .30, .16, 1), (-W, 4.40, 2.30, .15, 1), (W, .85, .24, .15, -1), (W, 1.20, .17, .08, -1), (W, 4.32, .28, .16, -1), (W, 4.38, 2.42, .13, -1), (.95, D, .24, .12, 0), (-1.30, D, .26, .14, 0), (1.55, D, .20, .12, 0), (.86, D, .80, .10, 0), (1.42, D, 2.44, .13, 0)):
-    s0 = int(r.integers(1000)); g1, g2 = T.noise(s0), T.noise(s0 + 1); rad = lambda u: q * (1 + .34 * g1(u * 8 % 8, 1.) + .20 * g2(u * 16 % 8 * 1., 2.) + .08 * g1(u * 40 % 8, 3.)); flip = way == 1
+    s0 = int(r.integers(1000)); g1, g2 = T.noise(s0), T.noise(s0 + 1); rad = lambda u: q * (1 + .34 * g1(u * 8 % 8, 1.) + .20 * g2(u * 16 % 8 * 1., 2.) + .08 * g1(u * 40 % 8, 3.)); flip = way >= 0
     at = (lambda c1, c2, o: (x + way * o, y + c1, z + c2)) if way else (lambda c1, c2, o: (x + c1, y - o, z + c2)); f0 = lambda lift: (lambda u, v: at(rad(u) * v * np.cos(u * TAU), rad(u) * 1.2 * v * np.sin(u * TAU), .0008 + lift * (v > .93) * (1 + .8 * g2(u * 16 % 8, 5.))))
     t.sheet(f0(0), 70, 8, "#a99d86", PLASTER, flip=flip, rough=.95); t.sheet(lambda u, v: at(rad(u) * mix(.98, 1.10, v) * np.cos(u * TAU), rad(u) * 1.2 * mix(.98, 1.10, v) * np.sin(u * TAU), .0010 + .0055 * (1 - v) * np.clip(.4 + g2(u * 16 % 8, 7.), 0, 1)), 70, 3, "#c4bba5", PAINT, flip=flip, rough=.7)
 # ---- the window: two sashes with bars, wet glass, a sill that has been painted too often
@@ -217,4 +217,4 @@ zone = j["zone"] == 0
 if SAMPLES: got = L.light(j, [*t.lamps, ((-1.6, D + 5.0, 1.8), 46, (1., .52, .20), .25, True), ((3.4, D + 12, 2.6), 60, (1., .60, .30), .3, True), (( -.9, .10, .02), .002, (1., .7, .4), .02, True)], (.010, .013, .022), SAMPLES, windows=[((-.05, D + .32, 1.63), (1.3, 1.3), (0, -1, -.15), (.58, .66, .92), .55)])
 else: got = np.where(np.isin(j["mat"], (GLOW, PANES, SIGN))[:, None], j["glow"], .35)
 out = lambda at: [at[0], at[2], -at[1]]
-save(os.path.join(FOLDER, "flat.bin"), j, got, dict(plane=STREET, foot=STREET, live=0, prints="prints", dry=-(D + .16), beyond=[-.05, 1.6, -(D + .5)], farther=24.4, lamps=[[*out(p), w, *c] for p, w, c, _, ins in t.lamps if not ins or p[1] < D]))
+save(os.path.join(FOLDER, "flat.bin"), j, got, dict(plane=STREET, foot=STREET, live=0, prints="prints", dry=-(D + .16), beyond=[-.05, 1.6, -(D + .5)], farther=24.4, lamps=[[*out(p), w, *c] for p, w, c, _, ins in t.lamps if not ins or p[1] < D] + [[x, STREET + 2.1, -(far - 1.5), 6., *hue] for x, hue in ((-11., (1., .62, .32)), (-6., (1., .8, .6)), (-.5, (1., .84, .62)), (5.2, (1., .6, .3)), (10.5, (.85, .92, 1.)))]))

@@ -1,6 +1,6 @@
 /*! Open Historia — London: the people of the opening, how they stand and what they hold © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // The game's own people (scene maker), each in one pose with a little life in it. Their light is that of the place: its nearest lamps and the fireworks.
-import { Group, Vector3 } from "three";
+import { BufferAttribute, Group, Vector3 } from "three";
 import { Body, FY, LEG, N, SIZE } from "../../../SceneMaker/js/move/rig.js";
 import { v3 } from "../../../SceneMaker/js/move/math.js";
 import { newcomer } from "../../../SceneMaker/js/people/newcomer.js";
@@ -20,8 +20,16 @@ float soaked=rain*wetHere;roughnessFactor=mix(roughnessFactor,max(.2,roughnessFa
   material.customProgramCacheKey = () => `${key}-london${own ? "-hand" : ""}`; material.needsUpdate = true;
 };
 
+/** Every shape somebody is drawn with, in the order they hang on one another. */
+export const shapesOf = (view) => { const found = new Set(); view.person.root.traverse((mesh) => { if (mesh.isMesh && mesh.geometry.index) found.add(mesh.geometry); }); return [...found]; };
+/** `less`: people.bin as fewer.mjs wrote it: a table of who has which shapes, and their triangles in three coarser cuts. Whose shapes aren't those any more stays as they are. */
+const lighter = (people, less) => {
+  const long = new Uint32Array(less, 0, 1)[0], table = JSON.parse(new TextDecoder().decode(new Uint8Array(less, 4, long))), from = 4 + long + (-long & 3);
+  for (const view of people) { const had = table[view.row.name]; if (!had) continue; view.levels = shapesOf(view).flatMap((geometry, n) => { const one = had[n]; if (!one || one.points !== geometry.attributes.position.count || one.many !== geometry.index.count) return []; return [{ geometry, index: [geometry.index, ...one.cuts.map(([at, many]) => new BufferAttribute(new Uint32Array(less, from + at * 4, many), 1))] }]; }); }
+};
+
 /** `rows`: [{ drawn, name, age, x, z, turn, wear, colours, hair, face, pose(x, view), wet, holds(place) }]; turn 0 looks to +z. */
-export const createFolk = ({ scene, base, all, ground = 0 }) => {
+export const createFolk = ({ scene, base, all, ground = 0, less = null }) => {
   const cast = createCast(base), people = [];
   return {
     people,
@@ -33,7 +41,10 @@ export const createFolk = ({ scene, base, all, ground = 0 }) => {
         free(person); if (row.ownHand && person.hands) wetted(person.hands.mesh.material, all, skin, handOf(person)); person.root.traverse((mesh) => { for (const m of [mesh.material].flat()) wetted(m, all, m === person.skinMaterial || mesh === person.head || mesh === person.whole?.mesh ? skin : wet); }); if (row.face) person.setFace(row.face); group.position.set(row.x, ground + (row.up || 0), row.z); group.rotation.y = row.turn || 0; each(view);
       }
       for (let n = 0; n < 8; n += 1) this.step(1 / 30, n / 30);
+      if (less) lighter(people, less);
     },
+    /** Whoever is further off is drawn with fewer triangles (people.bin). */
+    far(eye) { for (const view of people) for (const one of view.levels || []) { const d = Math.hypot(view.group.position.x - eye.x, view.group.position.z - eye.z), n = d < 2.2 ? 0 : d < 5 ? 1 : d < 12 ? 2 : 3, index = one.index[Math.min(n, one.index.length - 1)]; if (one.geometry.index !== index) one.geometry.setIndex(index); } },
     /** A finger of theirs where a ring goes: its middle there, which way it points, and how thick it is. */
     finger(view, name, along = .55) {
       const e = view.person.bones[name].matrixWorld.elements, way = new Vector3(e[4], e[5], e[6]).normalize(), from = new Vector3(e[12], e[13], e[14]), found = [], p = new Vector3();
@@ -42,7 +53,8 @@ export const createFolk = ({ scene, base, all, ground = 0 }) => {
     },
     /** Where a joint is in the place. */
 where(view, name) { const e = view.person.bones[name].matrixWorld.elements; return [e[12], e[13], e[14]]; },
-    step(dt, seconds) { for (const view of people) { const { body, x, person, group, row } = view; row.pose(x, view, seconds); for (const l of LEG) x[l + FY] = Math.max(0, x[l + FY]); body.x.set(x); body.trunk(); for (let k = 0; k < 2; k += 1) { body.handGoal(to, k); body.arm(k, to); body.leg(k); } body.write(); group.updateMatrixWorld(true); person.update?.(dt); /* (Hair in the middle of a swing.) */ if (row.swing && person.worn?.hair) person.worn.hair.mat.userData.u?.fall?.value.set(...row.swing); } },
+    /** `only`: whom to move, all of them if it is left out. */
+    step(dt, seconds, only = people) { for (const view of only) { const { body, x, person, group, row } = view; row.pose(x, view, seconds); for (const l of LEG) x[l + FY] = Math.max(0, x[l + FY]); body.x.set(x); body.trunk(); for (let k = 0; k < 2; k += 1) { body.handGoal(to, k); body.arm(k, to); body.leg(k); } body.write(); group.updateMatrixWorld(true); person.update?.(dt); /* (Hair in the middle of a swing.) */ if (row.swing && person.worn?.hair) person.worn.hair.mat.userData.u?.fall?.value.set(...row.swing); } },
     dispose() { for (const { group, person } of people) { group.removeFromParent(); person.dispose(); } people.length = 0; cast.dispose(); },
   };
 };

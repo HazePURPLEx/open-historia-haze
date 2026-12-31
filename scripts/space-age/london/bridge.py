@@ -46,11 +46,11 @@ def house(n, q, foot, high, far, pick):
     from shapely.geometry import Polygon
     p = Polygon(q).buffer(0); p = max(p.geoms, key=lambda g: g.area) if hasattr(p, "geoms") else p
     if p.is_empty or p.area < 12 or high < 2: return
-    dice = pick.uniform(); kind = "glass" if high > 45 or dice < .36 else "stone" if dice < .76 else "brick"; shade = pick.uniform(.7, 1.15); first = len(n.parts); top = foot + high; ring = lambda g: np.array(g.exterior.coords)
+    dice = pick.uniform(); kind = "glass" if high > 45 or dice < .36 else "stone" if dice < .76 and high < 27 else "brick" if high < 27 else "glass"; shade = pick.uniform(.7, 1.15); first = len(n.parts); top = foot + high; ring = lambda g: np.array(g.exterior.coords)
     dye = dict(glass=np.array([.035, .042, .05]), stone=[lin("#b8ab94"), lin("#a99f8e"), lin("#c2b8a2")][pick.integers(3)], brick=[lin("#a98a66"), lin("#9b7257"), lin("#ab9472")][pick.integers(3)])[kind] * shade
     n.rise(ring(p), foot, top, dye, PANES, pick.uniform(0, .88) if kind == "glass" else .94 if kind == "stone" else 1.)
     if kind == "stone" and pick.uniform() < .7:
-        k = pick.uniform(.12, .32); hue = np.array([1., .74, .44]) if pick.uniform() < .8 else np.array([.75, .86, 1.])
+        k = pick.uniform(.12, .32); hue = np.array([1., .74, .44]) if pick.uniform() < .8 else np.array([1., .84, .62])
         for part in n.parts[first:]: part["glow"] = (hue * (k * np.exp(-(part["p"][:, 2] - foot) / max(high * .55, 8)))[:, None]).astype("f")
     if far > 900 or p.area < 60: return
     own = lin("#3a3c40") * .6 if kind == "glass" else dye * .8

@@ -60,7 +60,7 @@ for s in (-1, 1):
 for x, y, w, d, h in ((-46, 1250, 34, 34, 202), (24, 1420, 40, 40, 180), (-8, 1700, 44, 44, 225), (62, 1500, 40, 36, 160), (-90, 1350, 40, 40, 118), (110, 1300, 50, 40, 98), (18, 1150, 36, 30, 105), (-130, 1500, 60, 40, 150)): t.face((x - w / 2, y, 0), (x + w / 2, y, 0), (x + w / 2, y, h), (x - w / 2, y, h), "#3f4a55", PANES, .5, glow=(.012, .013, .018), uv=((0, 0), (w, h))); t.face((x + w / 2 * (-1 if x > 0 else 1), y + (d if x > 0 else 0), 0), (x + w / 2 * (-1 if x > 0 else 1), y + (0 if x > 0 else d), 0), (x + w / 2 * (-1 if x > 0 else 1), y + (0 if x > 0 else d), h), (x + w / 2 * (-1 if x > 0 else 1), y + (d if x > 0 else 0), h), "#36404a", PANES, .5, glow=(.012, .013, .018), uv=((0, 0), (d, h))); t.block(x - .5, x + .5, y + 3, y + 4, h, h + 1.2, "#ffffff", GLOW, glow=(24, 2, 1))
 
 # (What the shops' windows throw on whoever walks by; it is in the worked out light already.)
-FRONTS = [[s * (F - 1.3), UP + 1.9, -(a + b) / 2, 5.5, *S.LIGHT[k][0]] for rows, s in ((W, 1), (E, -1)) for row in rows if row for (a, b), k in ((SPOTS[row[0]], row[2]),)]
+FRONTS = [[s * (F - 1.3), UP + 1.9, -(a + b) / 2, 13., *S.LIGHT[k][0]] for rows, s in ((W, 1), (E, -1)) for row in rows if row for (a, b), k in ((SPOTS[row[0]], row[2]),)]
 j = t.joined(); print(f"{len(j['p']):,} points, {len(t.lamps)} lamps", flush=True)
 if SAMPLES:
     import light as L

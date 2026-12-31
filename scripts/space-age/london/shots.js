@@ -8,23 +8,23 @@ export const BURSTS = [
   { at: [-330, 150, -600], hue: "#35d67a", tip: "#e2ffe9", born: .9, many: 340, fast: 105, tail: .6, wide: .5 },
   { at: [-20, 70, -470], hue: "#ffc46a", tip: "#ffffff", born: 1.75, many: 180, fast: 95, tail: .5, wide: .4, flat: 1.3, kind: "small" },
 ];
-const FIRES = [{ way: [-.18, .22, -.95], hue: [.62, .36, .15] }, { way: [.12, .20, -.96], hue: [.40, .10, .10] }, { way: [.0, .3, -.94], hue: [.18, .20, .27] }];
+export const FIRES = [{ way: [-.18, .22, -.95], hue: [.62, .36, .15] }, { way: [.12, .20, -.96], hue: [.40, .10, .10] }, { way: [.0, .3, -.94], hue: [.18, .20, .27] }];
 // Who is on the bridge: [drawn, name, x, z, turn, arms, over, its colour, more].
-const LAUGH = { smile: 1, open: .75, wide: .35, cheek: .7, lift: .3, narrow: .25, browUp: .35 }, SHOUT = { smile: .75, open: 1, wide: .45, cheek: .6, browUp: .6, lift: .3 }, SMILE = { smile: 1, open: .3, cheek: .6, narrow: .2, browUp: .2 }, KISS = { blinkL: 1, blinkR: 1, round: .35, press: .2, smile: .15 };
-const P = (drawn, name, x, z, turn, arms, over, colour, { face = LAUGH, wear, colours, age = 28, ...more } = {}) => ({ drawn, name, x, z, turn, arms, age, luck: more.luck ?? (((x * 7.3 + z * 3.1) % 1) + 1) % 1, face, wear: { over, onepiece: "none", top: "jumper", bottom: "jeans", shoes: "boots", ...wear }, colours: { over: colour, bottom: "indigo", ...colours }, ...more });
+const LAUGH = { smile: 1, open: .5, wide: .45, cheek: .9, narrow: .4, browUp: .3, blinkL: .34, blinkR: .34 }, SHOUT = { smile: .9, open: .72, wide: .6, cheek: .8, browUp: .5, blinkL: .16, blinkR: .16 }, SMILE = { smile: 1, open: .3, cheek: .6, narrow: .2, browUp: .2 }, JOY = { smile: 1, open: .8, wide: .7, cheek: 1, narrow: .4, browUp: .5, blinkL: .3, blinkR: .3 }, KISS = { blinkL: 1, blinkR: 1, round: .35, press: .2, smile: .15 };
+const P = (drawn, name, x, z, turn, arms, over, colour, { face = LAUGH, wear, colours, age = 28, ...more } = {}) => ({ drawn, name, x, z, turn, arms, age, luck: more.luck ?? (((x * 7.3 + z * 3.1) % 1) + 1) % 1, face, wear: { over, onepiece: "none", top: "jumper", bottom: "jeans", shoes: "boots", ...wear }, colours: { over: colour, shoes: "black", bottom: "indigo", ...colours }, ...more });
 export const CROWD = [
   // Three friends arm in arm, turned from the rail to one another: she holds a sparkler, he shouts, the third laughs at the sky.
   P("her", "Sofia Marchetti", .92, -14.72, -.05, ["spark", "behind"], "coat", "red", { wear: { top: "turtleneck", shoes: "longboots" }, colours: { top: "black", bottom: "black", shoes: "black" }, hair: "bob", face: LAUGH, head: [14, 10, 8], tilt: 4, swing: [.05, .02, .03] }),
   P("him", "Luke Brannigan", .30, -14.80, .35, ["over", "fist"], "leather", "brown", { colours: { top: "grey" }, face: SHOUT, head: [18, 12, -6], tilt: -3 }),
   P("her", "Ella Whitcombe", -.30, -14.62, .55, ["behind", "toast"], "leather", "black", { wear: { shoes: "ankleboots" }, colours: { top: "red", bottom: "black" }, hair: "ponytail", face: LAUGH, head: [-10, 16, 10], swing: [-.08, .04, .02] }),
   // One in the middle of a jump.
-  P("him", "Kofi Mensah", -1.35, -13.75, 1.05, ["high", "fist"], "bomber", "olive", { wear: { top: "hoodie", shoes: "trainers", hat: "beanie" }, colours: { top: "grey", hat: "mustard" }, face: SHOUT, jump: .34, head: [10, 14, 0] }),
+  P("him", "Kofi Mensah", -1.35, -13.75, 1.05, ["high", "fist"], "bomber", "olive", { wear: { top: "hoodie", shoes: "trainers", hat: "beanie" }, colours: { top: "grey", hat: "mustard" }, face: JOY, jump: .34, head: [10, 14, 0] }),
   // Two who kiss at the rail.
   P("him", "Daniel Osei", -1.42, -15.18, 1.42, ["waist", "waist"], "coat", "navy", { wear: { top: "turtleneck", bottom: "trousers", shoes: "smart" }, colours: { top: "charcoal", bottom: "charcoal" }, face: KISS, head: [0, -14, 14], bends: 5 }),
   P("her", "Mei Lin Chu", -1.07, -15.15, -1.72, ["neck", "neck"], "coat", "wine", { hair: "straight", face: KISS, head: [0, 16, 12], bends: 3 }),
   // The bottle, and who gets wet.
   P("him", "Marek Nowak", -2.55, -14.75, 1.25, ["bottle", "bottle"], "leather", "black", { wear: { top: "hoodie" }, colours: { top: "grey" }, face: SHOUT, head: [0, 6, 0], lean: -4 }),
-  P("her", "Chloe Barnes", -2.2, -14.05, 2.2, ["mouth", "high"], "coat", "cream", { hair: "wavy", face: LAUGH, head: [-14, 8, -8], swing: [.07, .03, -.03], lean: -5 }),
+  P("her", "Chloe Barnes", -2.75, -13.95, 2.0, ["mouth", "high"], "coat", "grey", { hair: "wavy", face: LAUGH, head: [-14, 8, -8], swing: [.07, .03, -.03], lean: -5 }),
   P("her", "Priya Nair", -2.15, -15.3, Math.PI + .2, ["hangs", "sky"], "coat", "camel", { wear: { scarf: "wound" }, colours: { scarf: "wine", shoes: "brown" }, hair: "wavy", face: SHOUT, head: [10, 16, 0], swing: [.05, .02, .02] }),
   P("him", "Tom Ashworth", -3.0, -15.3, Math.PI - .25, ["over", "shaft"], "coat", "charcoal", { umbrella: { colour: "#101114", lean: [.05, .30] }, colours: { top: "navy", bottom: "black" }, face: SMILE, head: [0, 14, 0] }),
   P("her", "Amara Bello", -3.55, -15.25, Math.PI + .3, ["over", "phone"], "coat", "mustard", { hair: "bun", face: LAUGH, head: [8, 14, 6] }),
@@ -46,7 +46,7 @@ export const CROWD = [
 export const ME = { drawn: "him", name: "The one who came alone", age: 20, x: 0, z: -12.75, turn: away, luck: .4, wear: { over: "coat", top: "jumper", bottom: "jeans", shoes: "boots", onepiece: "none", hat: "none", glasses: "none" }, colours: { over: "charcoal", top: "black", bottom: "black", shoes: "black" }, skin: "fair" };
 const HERE = { me: { ...ME, x: 3.2, z: -12.5, turn: -2.654 }, bursts: BURSTS, show: 2.1, fires: FIRES, glow: .016 }, FULL = { ...HERE, place: "bridge", rows: CROWD }, FEW = { ...HERE, place: "few", rows: CROWD.slice(0, 4) }, NONE = { ...HERE, place: "none", rows: [] };
 // Who is out on Kingsland Road at ten to midnight. (turn 0 comes towards him; `walks`: how fast, and where in the step.)
-const OUT = [
+export const OUT = [
   P("her", "Mei Lin Chu", 8.55, -23.9, .06, ["hangs", "shaft"], "coat", "wine", { umbrella: { colour: "#15161a", lean: [-.12, .06] }, walks: { speed: 1.25, step: .18 }, hair: "straight", face: SMILE, head: [24, 2, 4] }),
   P("him", "Daniel Osei", 7.95, -24.0, .02, ["hangs", "hangs"], "coat", "navy", { walks: { speed: 1.25, step: .66 }, wear: { top: "turtleneck", bottom: "trousers", shoes: "smart" }, colours: { top: "charcoal", bottom: "charcoal" }, face: LAUGH, head: [-22, 2, 0] }),
   P("him", "Marek Nowak", 9.75, -29.4, .75, ["hangs", "fist"], "leather", "black", { wear: { top: "hoodie" }, colours: { top: "grey" }, face: SHOUT, head: [-6, 10, 0] }),
@@ -56,9 +56,9 @@ const OUT = [
   P("her", "Amara Bello", -9.8, -27.5, .3, ["hangs", "shaft"], "coat", "mustard", { umbrella: { colour: "#a81c1c", lean: [.05, .05] }, walks: { speed: 1.2, step: .3 }, hair: "bun", face: LAUGH }),
 ];
 const STREET = { place: "street", bursts: [], show: 0, seconds: 12, rows: OUT, drives: [{ kind: "cab", at: [3.4, -31], turn: -Math.PI / 2 + Math.PI }, { kind: "bus", at: [-3.5, -44], turn: -Math.PI / 2 }] }, EMPTY = { ...STREET, place: "empty street", rows: [] };
-const BELOW = [
-  P("her", "Sofia Marchetti", -1.1, -27.2, .5, ["spark", "hangs"], "coat", "red", { colours: { bottom: "black", shoes: "black" }, hair: "bob", face: LAUGH }), P("him", "Luke Brannigan", -.4, -27.6, -.3, ["fist", "spark"], "leather", "brown", { face: SHOUT }), P("her", "Ella Whitcombe", .5, -27.0, -.6, ["hangs", "shaft"], "coat", "cream", { umbrella: { colour: "#a81c1c", lean: [0, .06] }, hair: "ponytail", face: LAUGH }),
-  P("him", "Tom Ashworth", 3.6, -26.6, -1.5, ["hangs", "shaft"], "coat", "charcoal", { umbrella: { colour: "#15161a", lean: [0, .06] }, walks: { speed: 1.3, step: .2 } }), P("her", "Amara Bello", -4.6, -26.8, 1.5, ["hangs", "shaft"], "coat", "mustard", { umbrella: { colour: "#1f3f7a", lean: [0, .06] }, walks: { speed: 1.3, step: .7 }, hair: "bun" }),
+export const BELOW = [
+  P("her", "Sofia Marchetti", -1.0, -25.2, .5, ["spark", "hangs"], "coat", "red", { colours: { bottom: "black", shoes: "black" }, hair: "bob", face: LAUGH }), P("him", "Luke Brannigan", -.2, -25.6, -.3, ["fist", "spark"], "leather", "brown", { face: SHOUT }), P("her", "Ella Whitcombe", .8, -25.0, -.6, ["hangs", "shaft"], "coat", "cream", { umbrella: { colour: "#a81c1c", lean: [0, .06] }, hair: "ponytail", face: LAUGH }),
+  P("him", "Tom Ashworth", 3.4, -24.2, -1.5, ["hangs", "shaft"], "coat", "charcoal", { umbrella: { colour: "#15161a", lean: [0, .06] }, walks: { speed: 1.3, step: .2 } }), P("her", "Amara Bello", -3.9, -26.4, 1.5, ["hangs", "shaft"], "coat", "mustard", { umbrella: { colour: "#1f3f7a", lean: [0, .06] }, walks: { speed: 1.3, step: .7 }, hair: "bun" }),
 ];
 const FLAT = { place: "flat", bursts: [], show: 2, seconds: 12, rows: BELOW };
 const WIDE = { eye: "mine", to: [-14, 3.6, -45], fov: 62 }, HAND = { eye: "mine", at: "ring", fov: 30 };
@@ -66,7 +66,7 @@ export const SHOTS = {
   alone: { ...NONE, ...WIDE }, rail: { ...NONE, me: null, eye: [1.7, 1.42, -15.1], to: [.2, .98, -16.05], fov: 40 }, hand: { ...NONE, ...HAND },
   few: { ...FEW, ...WIDE }, friends: { ...FEW, eye: [1.5, 1.66, -12.9], to: [.2, 1.45, -14.8], fov: 44 },
   frozen: { ...FULL, ...WIDE }, party: { ...FULL, eye: [1.0, 1.70, -12.6], to: [-1.0, 1.45, -14.8], fov: 50 }, along: { ...FULL, eye: [-1.9, 1.74, -11.6], to: [-7, 1.45, -15.0], fov: 46 }, coat: { ...FULL, eye: [1.15, 1.52, -13.75], to: [.55, 1.30, -14.75], fov: 34 }, ring: { ...FULL, ...HAND },
-  walk: { ...STREET, eye: [9.0, 1.85, -15.2], to: [8.2, 2.35, -40], fov: 62 }, across: { ...STREET, eye: [8.6, 1.85, -12], to: [-12, 2.8, -24], fov: 58 }, glass: { ...EMPTY, eye: [11.30, 1.52, -44.15], to: [12.75, .98, -44.55], fov: 64 }, fruit: { ...EMPTY, eye: [9.9, 1.8, -23.6], to: [12.2, 1.25, -26.6], fov: 55 },
+  walk: { ...STREET, eye: [9.2, 1.75, -17.4], to: [8.0, 2.45, -42], fov: 62 }, across: { ...STREET, eye: [8.6, 1.85, -12], to: [-12, 2.8, -24], fov: 58 }, glass: { ...EMPTY, eye: [11.30, 1.52, -44.15], to: [12.75, .98, -44.55], fov: 64 }, fruit: { ...EMPTY, eye: [9.9, 1.8, -23.6], to: [12.2, 1.25, -26.6], fov: 55 },
   room: { ...FLAT, eye: [.55, 1.60, -.75], to: [-.28, 1.12, -4.4], fov: 66 }, table: { ...FLAT, eye: [.10, 1.22, -3.62], to: [-.06, .84, -4.22], fov: 50 }, robot: { ...FLAT, eye: [.06, 1.06, -3.90], to: [-.10, .93, -4.24], fov: 42 },
   kettle: { ...FLAT, eye: [-1.02, 1.34, -2.50], to: [-1.62, 1.0, -2.66], fov: 48 }, bed: { ...FLAT, eye: [-.35, 1.60, -1.5], to: [1.5, .70, -3.1], fov: 60 }, door: { ...FLAT, eye: [.75, 1.60, -3.3], to: [-.75, .95, 0], fov: 58 }, window: { ...FLAT, eye: [-.05, 1.58, -4.12], to: [.05, 1.15, -7], fov: 62 },
   // The photograph on the flat's worktop, taken in daylight: prints.py puts it on its sheet (mum.jpg).
