@@ -41,7 +41,8 @@ export const homeOf = (id) => Object.keys(GREAT_HOMES).find((place) => GREAT_HOM
 /** Every world that is somebody's home, met or not. */
 export const homeWorlds = () => [...Object.keys(GREAT_HOMES), ...peoples().map(({ world }) => world)];
 
-const metOn = (world, people, date) => othersOf(world).some(({ id, met }) => (id === people || id.startsWith(`${people}-`)) && met && met <= date);
+/** Whether he has met a people on a day, by its name in others.js (the Hurn by any of their houses). */
+export const metOn = (world, people, date) => othersOf(world).some(({ id, met }) => (id === people || id.startsWith(`${people}-`)) && met && met <= date);
 /** Whose home a world is, as he knows it on a day: { name, look, says }, or null. */
 export const homeWorldOf = (world, place, date) => {
   if (isFlat(world, place, date)) return null;
