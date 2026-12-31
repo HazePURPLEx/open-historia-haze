@@ -52,7 +52,7 @@ def mouth(x, y, z, w, h, n=6, deep=2.0):
     if not b.FAR: [block(x - w / 2 + w * i / n, y + deep * .3, z, w * .022, deep * .5, h, "gun", .01) for i in range(1, n)]; m = max(2, round(n * h / w)); [block(x, y + deep * .3, z - h / 2 + h * i / m, w, deep * .46, w * .022, "gun", .01) for i in range(1, m)]
 
 # --- The great one: seven slabs like arrowheads, each smaller than the last, side by side. Through a window in all of them hangs a cube of mirror with light round it.
-def arrow(x0, x1, L, H, c, win, big, fine, faces=(1,), light=True):
+def arrow(x0, x1, L, H, c, win, big, fine, faces=(1,), light=True, lit=True):
     """One slab, from x0 to x1: its front and its back are cut to a point at half its height, both by 45 degrees. `win`: (where its window begins and ends along y, how high it reaches, up and down)."""
     R, F_, Z = c - L / 2, c + L / 2, H / 2; a0, a1, wz = win; t = x1 - x0; m = (x0 + x1) / 2
     pt = lambda x, s, y, z: np.array([x, y - abs(z), s * abs(z)])
@@ -69,7 +69,7 @@ def arrow(x0, x1, L, H, c, win, big, fine, faces=(1,), light=True):
                 x = x1 + .55 if f > 0 else x0 - .55
                 for y, w_, z0 in ((F_ - e_ + t * .035, t * .035, .2), (F_ - Z * .95, .30, .2), (R + Z * .30, .30, .2)): bar_(pt(x, s, y, z0), pt(x, s, y, Z - .3), w_ * 3 + .5, .7, "graph3", .12, (f, 0, 0)); beam_of_light(pt(x + f * .36, s, y, z0), pt(x + f * .36, s, y, Z - .3), w_, (f, 0, 0), "cold" if w_ > .3 else "line", False)
                 # (And rows of lights no larger than a man, along it from end to end: by them one sees how large it is.)
-                for z, q0, q1 in ((Z * .125, R + Z * .4, a0 - 4), (Z * .125, a1 + 4, F_ - Z * .3), (Z * .50, R + Z * .4, F_ - Z * .3 if wz < Z * .48 else a0 - 4), (Z * .75, R + Z * .4, F_ - Z * .3)):
+                for z, q0, q1 in () if not lit else ((Z * .125, R + Z * .4, a0 - 4), (Z * .125, a1 + 4, F_ - Z * .3), (Z * .50, R + Z * .4, F_ - Z * .3 if wz < Z * .48 else a0 - 4), (Z * .75, R + Z * .4, F_ - Z * .3)):
                     if q1 - q0 < 12: continue
                     A = lambda q, k: pt(x + f * .12, s, q, z + k) + (0, abs(k), 0); K = flat(A(q0, -.7), A(q1, -.7), A(q1, .7), A(q0, .7)) if s * f > 0 else flat(A(q1, -.7), A(q0, -.7), A(q0, .7), A(q1, .7)); slits(K, round((q1 - q0) / 2.0), .55)
             # (Its inner side, which the next slab nearly hides: dark, with bars of light on it.)
@@ -110,14 +110,7 @@ def great():
                 bar_((s * 8, y, z * h), (s * w, y, z * h), 5, 5, "graph2", .3); beam_of_light((s * 9.4, y, z * h + 2.55), (s * w, y, z * h + 2.55), .35); beam_of_light((s * 9.4, y - 2.55, z * h), (s * w, y - 2.55, z * h), .22, (0, -1, 0), "faint")
                 if not b.FAR: [bar_((s * 8, y + d, z * (h - 8)), (s * w, y + d, z * (h - 8)), .7, .7, "steel", .08) for d in (-3, 0, 3)]; [block(s * x, y, z * h, 1.6, 7.4, 7.4, "mirror2", .2) for x in ((20.4, 41.4, 58.4) if w == 62 else (20.4,))]
     # In the window: a cube of mirror, a smaller one in every face of it, and light in all its seams.
-    for s in (-1, 1):
-        with at(s * 0, -5, 0): pass
-    with at(0, -8, 0, roll=45):
-        for turn, tilt in ((0, 0), (90, 0), (180, 0), (270, 0), (0, 90), (0, -90)):
-            with at(turn=turn, tilt=tilt):
-                r = 14.2; P = flat((r, r, -r), (-r, r, -r), (-r, r, r), (r, r, r)); patch(P, "cold", 0, 0, 0)
-                for i in range(2):
-                    for j in range(2): Q = part_of(P, i / 2 + .02, i / 2 + .48, j / 2 + .02, j / 2 + .48); patch(Q, "mirror", 1.2, .3, 0); patch(part_of(Q, .25, .75, .25, .75), "mirror2", 1.9, .2, 0)
+    with at(0, -8, 0, roll=45): mirror_cube(14.2)
     # Along its back and its keel: masts in a row, each half as high as the last.
     for s in (-1, 1):
         for i, h in enumerate((26, 13, 6.5, 3.2)): bar_((0, -112 - 14 * i, s * 77), (0, -112 - 14 * i, s * (77 + h)), 1.6 * .8 ** i, 1.6 * .8 ** i, "mirror", .2, (1, 0, 0)); block(0, -112 - 14 * i, s * 78.6, 7 * .8 ** i, 7 * .8 ** i, 2, "graph3", .2); block(0, -112 - 14 * i, s * (77 + h), .8, .8, .8, "cold", .1)
@@ -171,30 +164,38 @@ def trader():
     [mouth(x, y0 - 9.4, z, 6.2, 6.2, 7, 2.4) for x in (-7.2, 0, 7.2) for z in (-3.7, 3.7)]
     for x, z, l in ((9, 5, 9), (9, -5, 4.5), (-9, 5, 4.5), (-9, -5, 2.2)): bar_((x, y1 + 6, z), (x, y1 + 11 + l, z), .24, .24, "mirror", .04); block(x, y1 + 11 + l, z, .3, .3, .3, "cold", .04)
 
-# --- The police: a wedge that lies behind and stands ahead, plates of armour held off it, light in every gap.
+# --- The police: a gauge. Two long jaws lie open ahead of it, and between them, held by nothing, hangs the cube it measures by.
+def scaled(k): return at() if k == 1 else _Scaled(k)
+class _Scaled:
+    """What is made in here is made `k` times as large."""
+    def __init__(self, k): self.k = k
+    def __enter__(self): b.stack.append(b.stack[-1] @ np.diag([self.k, self.k, self.k, 1.0]))
+    def __exit__(self, *_): b.stack.pop()
+def mirror_cube(r, core="cold"):
+    """A cube of mirror, a smaller one in every face of it, light in its seams."""
+    for turn, tilt in ((0, 0), (90, 0), (180, 0), (270, 0), (0, 90), (0, -90)):
+        with at(turn=turn, tilt=tilt):
+            P = flat((r, r, -r), (-r, r, -r), (-r, r, r), (r, r, r)); patch(P, core, 0, 0, 0)
+            for i in range(2):
+                for j in range(2): Q = part_of(P, i / 2 + .02, i / 2 + .48, j / 2 + .02, j / 2 + .48); patch(Q, "mirror", .085 * r, .02 * r, 0); patch(part_of(Q, .25, .75, .25, .75), "mirror2", .13 * r, .014 * r, 0)
 def rule():
-    y0, y1 = -18, 17; W = along((y0, 14.4), (y1, .5)); H = along((y0, 1.5), (y1, 5.6))
-    P = lambda s, g, side: ((lambda u, v: (lambda y: np.array([s * (W(y) / 2 + g), y, lerp(-1, 1, u if s < 0 else 1 - u) * H(y) / 2]))(lerp(y0, y1, v))) if side else (lambda u, v: (lambda y: np.array([lerp(-1, 1, u if s > 0 else 1 - u) * W(y) / 2, y, s * (H(y) / 2 + g)]))(lerp(y0, y1, v))))
-    core_ = lambda k: [[(sx * W(y) / 2 * k, y, sz * H(y) / 2 * k) for sx, sz in ((1, -1), (1, 1), (-1, 1), (-1, -1))] for y in (y0, y1 - .3)]; loft(core_(.93), "black", soft=10)
-    for s in (-1, 1):
-        # Above and below: two halves with a line between them, plates that grow finer as it narrows.
-        for u0, u1 in ((0, .47), (.53, 1)): Q = part_of(P(s, .0, False), u0, u1, 0, 1); field(Q, 6.8, 35, lambda u, v: 1.0 if 11.4 < v < 13 or 18.4 < v < 19.6 or v < 1.6 else (1.9 if v > 22 else 3.4), .16, fine=1.6, under=False)
-        q = P(s, .02, False); beam_of_light(q(.5, .01), q(.5, .985), .13, (0, 0, s)); R = P(s, 0, True)
-        for u0, u1 in ((0, .44), (.56, 1)): field(part_of(R, u0, u1, 0, .995), 2.2, 35, lambda u, v: .8 if 3 < v < 4.5 or 17 < v < 18.6 or 30 < v < 31.5 else 2.3, .10, fine=1.2, under=False, th=.06)
-        beam_of_light(R(.5, .02), R(.5, .97), .11, (s, 0, 0))
-        # (Armour of mirror, held off by a hand's breadth, each half as long as the one behind it.)
-        for x_ in (-1, 1):
-            for a0, a1, i0, i1, up in ((.04, .30, .16, .90, .55), (.34, .50, .16, .86, .50), (.53, .62, .16, .80, .45)):
-                F = lambda u, v, x_=x_, a0=a0, a1=a1, i0=i0, i1=i1, up=up: P(s, up, False)(.5 + x_ * s * lerp(i0, i1, u if x_ * s * s > 0 else 1 - u) / 2 * (1 if s > 0 else 1), lerp(a0, a1, v))
-                n = np.cross(np.subtract(F(1, .5), F(0, .5)), np.subtract(F(.5, 1), F(.5, 0))); G = F if n[2] * s > 0 else (lambda u, v, F=F: F(1 - u, v)); patch(G, "mirror" if a0 > .3 else "graph3", .14, .05, .0); patch(lambda u, v, G=G: G(1 - u, v), "slate", -.02, 0, 0)
-                [block(*(np.asarray(G(u, v)) - (0, 0, s * .26)), .5, .5, .5, "gun2", .05) for u in (.2, .8) for v in (.2, .8)]
-                if not b.FAR and a0 < .3: [patch(part_of(G, .1, .9, .12 + .2 * i, .2 + .2 * i), "jet", .16, .01, 0) for i in range(4)]
-    # Its brow: the standing edge, bright from top to bottom. Its stern: one long slot of fire.
-    block(0, y1, 0, .62, .8, H(y1) + .5, "mirror", .12); beam_of_light((0, y1 + .42, -H(y1) / 2), (0, y1 + .42, H(y1) / 2), .12, (0, 1, 0)); [mouth(x, y0 - 1.4, 0, 3.3, 1.35, 6, 1.6) for x in (-5.25, -1.75, 1.75, 5.25)]
-    for s in (-1, 1):
-        # (At its sides a blade, set upright; under them what it stops others with.)
-        bar_((s * 7.6, y0 - 2.4, 0), (s * 7.6, y0 + 11, 0), .5, 4.2, "graph", .1); [beam_of_light((s * 7.6, y0 - 2, k * 2.12), (s * 7.6, y0 + 10.6, k * 2.12), .10, (0, 0, k)) for k in (-1, 1)]; block(s * 7.6, y0 + 4, 0, .8, 7, 1.4, "mirror2", .1)
-        [bar_((s * (7.6), y0 + 11, z), (s * 7.6, y0 + 11 + l, z), .22, .22, "mirror", .04) for z, l in ((1.4, 5), (0, 2.5), (-1.4, 5))]
+    k = .1
+    with scaled(k):
+        for s in (1, -1):
+            for x0, x1, L, H, c_, win in ((30, 41, 300, 84, 0, (-52, 72, 20)), (50, 56, 170, 58, -46, (-26, 30, 14)), (63, 67, 96, 38, -78, (-14, 14, 8))): arrow(*((x0, x1) if s > 0 else (-x1, -x0)), L, H, c_, win, 22, 6, (1, -1) if x0 == 30 else (s,), True, False)
+            # (Steps on the inner side of each jaw, finer towards its end: the measure itself.)
+            if not b.FAR: [block(s * 29.2, 128 - 5 * i, 0, 1.6, .9, (15, 5, 5, 8, 5, 5)[i % 6], "cold" if i % 6 == 0 else "mirror", .1) for i in range(22)]
+            for y in (-120, -84): bar_((s * 14, y - 20, 0), (s * 66, y - 20, 0), 9, 9, "graph2", .5); beam_of_light((s * 42, y - 20, 4.6), (s * 62, y - 20, 4.6), .8)
+    # Its body between the roots of the jaws, square, its mouths of fire behind.
+    y0, y1, w, h = -16.6, -5.6, 5.6, 4.6; block(0, (y0 + y1) / 2, 0, w - .1, y1 - y0, h - .1, "slate", .1)
+    for a in range(4):
+        with at(roll=90 * a):
+            W, H = (w, h) if a % 2 == 0 else (h, w); field(flat((-W / 2, y0, H / 2), (W / 2, y0, H / 2), (W / 2, y1, H / 2), (-W / 2, y1, H / 2)), W, y1 - y0, lambda u, v: .8 if abs(v - 5.5) < 1.4 or v < 1 else 1.9, .18, fine=1.3, under=False, th=.07); beam_of_light((0, y0 + .4, H / 2 + .28), (0, y1 - .3, H / 2 + .28), .08); [bar_((W / 2, y0, H / 2), (W / 2, y1, H / 2), .24, .24, "mirror", .05)]
+    for i, (g, l) in enumerate(((.82, 1.6), (.62, 1.3), (.40, 1.0))): yy = y1 + sum((1.6, 1.3, 1.0)[:i]) + .12 * i; block(0, yy + l / 2, 0, w * g, l, h * g, ("graph3", "graph", "mirror2")[i], .1); block(0, yy - .02, 0, w * g * .92, .2, h * g * .92, "cold", .02)
+    [mouth(x, y0 - 1.5, 0, 2.3, 3.6, 5, 1.6) for x in (-1.35, 1.35)]
+    for i, l in enumerate((3.2, 1.6, .8)): bar_((0, -14 + 1.7 * i, h / 2), (0, -15.2 + 1.7 * i, h / 2 + l), .20, .34, "mirror", .04, (1, 0, 0)); block(0, -15.2 + 1.7 * i, h / 2 + l, .16, .16, .16, "cold", .02)
+    with at(0, 3.4, 0, roll=45): mirror_cube(1.45)
+    [block(s * 2.72, 3.4, 0, .3, 1.8, .5, "cold", .03) for s in (-1, 1)]
 
 # --- For people: thin square floors in a row, each turned a little against the one before, so that the whole of it winds.
 def twisted(y0, y1, n, wide, turn, thick=.62, mats=("graph", "graph3", "graph", "graph2"), lights=True, start=0.0):
@@ -247,7 +248,7 @@ def quay():
                 if i: [block(x, y, top + 2.6, 1.6, 1.6, 5.2, "gun2", .1) for x in (-w / 2 + 3, w / 2 - 3) for y in (y0_ + 4, y1_ - 4)]
             for x in (-17, 17): bar_((x, 14, -17), (x, 14, 14), 1.8, 1.8, "graph3", .2, (0, 1, 0)); beam_of_light((x, 14.95, -16), (x, 14.95, 13), .2, (0, 1, 0)); [bar_((x, 14, h), (x, 17.4, h), .5, .5, "steel", .08) for h in (-9, 0, 9)]; bar_((x, 14, 12), (0, 8, 12), 1.2, 1.2, "graph2", .1); block(x, 14, 14.4, 2.6, 2.6, .8, "mirror2", .1)
 WH = (.74, .90, 1)
-ALL = {"great": (great, 440, 440, [(x, y - Z * k, g * Z * k, r) for x, y, Z, r in ((0, -149, 78, 5), (26.5, -127, 66, 4), (46, -109, 53, 3), (62, -92, 40, 2)) for k in (.3, .7) for g in (-1, 1)], [(0, -8, 0, 24, WH)] + [(s * 38, y, 0, 14, WH) for s in (-1, 1) for y in (-80, 96)]), "bar": (trader, 108, 108, [(x, -48, z, 1.8) for x in (0, 7.2) for z in (-3.7, 3.7)], [(s * 9, y, 0, 6, WH) for s in (-1, 1) for y in (-18, 18)]), "rule": (rule, 38, 38, [(1.75, -19.6, 0, .6), (5.25, -19.6, 0, .6)], [(0, 17.6, 0, 1.6, WH)]),
+ALL = {"great": (great, 440, 440, [(x, y - Z * k, g * Z * k, r) for x, y, Z, r in ((0, -149, 78, 5), (26.5, -127, 66, 4), (46, -109, 53, 3), (62, -92, 40, 2)) for k in (.3, .7) for g in (-1, 1)], [(0, -8, 0, 24, WH)] + [(s * 38, y, 0, 14, WH) for s in (-1, 1) for y in (-80, 96)]), "bar": (trader, 108, 108, [(x, -48, z, 1.8) for x in (0, 7.2) for z in (-3.7, 3.7)], [(s * 9, y, 0, 6, WH) for s in (-1, 1) for y in (-18, 18)]), "rule": (rule, 38, 38, [(1.35, -18, 0, .9)], [(0, 3.4, 0, 3.4, WH)]),
     "cell": (cell, 66, 66, [(0, -29, 0, 1.5)], [(0, y, 0, 7, WH) for y in (-14, 12)]), "unit": (unit_, 15, 15, [(0, -4.8, 0, .9)], [(0, 0, 0, 3, WH)]), "quay": (quay, 344, 344, [], [(0, s * 34, z - 19, 8, WH) for z, s in ((-96, -1), (-32, 1), (32, -1), (96, 1))])}
 if __name__ == "__main__":
     for name, (make, metres, long, engines, *lights) in ALL.items():
