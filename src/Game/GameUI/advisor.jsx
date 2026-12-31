@@ -12,6 +12,7 @@ import { formatReportFields, logDebugEvent } from "../../runtime/debugLog.js";
 import { useFailureReportButton } from "../../runtime/saveDebugLog.js";
 import { useIsMobile } from "../../runtime/useIsMobile.js";
 import { SAFE_BOTTOM, SAFE_LEFT, SAFE_RIGHT, SAFE_TOP, useTouchPrimary } from "../../runtime/mobileUi.js";
+import { SetUpAiButton } from "./setUpAi.jsx";
 import { isComposerSendKey } from "../../runtime/composerKeys.js";
 import { chatLanguageDiffersFromUi, chatTextDirection } from "../../runtime/i18n.js";
 import { uiString } from "../../runtime/translator.js";
@@ -191,6 +192,7 @@ const AdvisorErrorDetails = ({ message, diagnostics, onRetry, retrying }) => {
         {onRetry && (
             <RetryButton onRetry={onRetry} retrying={retrying} />
         )}
+        {onRetry && <SetUpAiButton style={{ fontSize: "0.78rem", padding: "0.2rem 0.6rem", borderRadius: "6px" }} />}
         <ReportButton
         buildIncident={() => ({ kind: "advisor-error", title: "Advisor reply failed", fields })}
         tone="rgba(239,68,68,0.45)"

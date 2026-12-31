@@ -68,6 +68,7 @@ import {
   syncAiDebugContext,
 } from "../AI/providerConfig.js";
 import { FallbackSwitchNotice } from "./fallbackSwitchNotice.jsx";
+import { SET_UP_AI_EVENT } from "./setUpAi.jsx";
 import { AgentWaitingNotice } from "./agentWaitingNotice.jsx";
 import { BordersFallbackNotice } from "./bordersFallbackNotice.jsx";
 import { PromptLimitNotice } from "./promptLimitNotice.jsx";
@@ -508,7 +509,10 @@ const Main = ({
   const [apiPromptAnsweredFor, setApiPromptAnsweredFor] = useState(() => {
     try { return sessionStorage.getItem("oh:api-setup-answered") || ""; } catch { return ""; }
   });
+  // Asked for by name (setUpAi.jsx): from the Advisor's or the Timeline's red box, or from Settings, AI.
+  const [setupAsked, setSetupAsked] = useState(false);
   const answerApiPrompt = () => {
+    setSetupAsked(false);
     const id = String(activeGame?.id || "");
     setApiPromptAnsweredFor(id);
     try { sessionStorage.setItem("oh:api-setup-answered", id); } catch { /* the prompt just shows again next time */ }
@@ -533,9 +537,17 @@ const Main = ({
   const providerReady = sharedRole === "guest" ? aiSetup.gameCalls : aiSetup.ready;
   // (Playing without the AI needs none: runtime/aiSwitch.js.)
   const withoutAi = useAiOff();
-  const showApiPrompt = loaded && Boolean(activeGame?.id) && !mainMenuOpen && !providerReady && !withoutAi
+  useEffect(() => {
+    if (providerReady) setSetupAsked(false);
+  }, [providerReady]);
+  useEffect(() => {
+    const ask = () => { setIsSettingsOpen(false); setSetupAsked(true); };
+    window.addEventListener(SET_UP_AI_EVENT, ask);
+    return () => window.removeEventListener(SET_UP_AI_EVENT, ask);
+  }, []);
+  const showApiPrompt = (setupAsked && !providerReady && !isSettingsOpen) || (loaded && Boolean(activeGame?.id) && !mainMenuOpen && !providerReady && !withoutAi
     && apiPromptAnsweredFor !== String(activeGame?.id) && !isSettingsOpen && !showGameLoading
-    && (sharedRole !== "guest" || Boolean(sharedRules));
+    && (sharedRole !== "guest" || Boolean(sharedRules)));
   // The game master's tools are not offered in a shared game (see onOpenCheats
   // below): a panel already open when one begins closes, and so does its Force
   // Manager (the Forces panel, which only the Cheats panel opens: it edits and
@@ -1173,11 +1185,11 @@ const Main = ({
           onDismiss={answerApiPrompt}
           onConfigure={() => {
             answerApiPrompt();
-            setSettingsScope("game");
+            setSettingsScope(mainMenuOpen ? "app" : "game");
             setSettingsInitialSection("ai");
             setIsSettingsOpen(true);
           }}
-          onWithoutAi={sharedRole ? null : () => playWithoutAi(true)}
+          onWithoutAi={sharedRole ? null : () => { setSetupAsked(false); playWithoutAi(true); }}
         />
       </Presence>
       <SettingsButton

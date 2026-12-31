@@ -19,6 +19,7 @@ import {
 import { endpointIsLocal } from "../AI/localEndpoint.js";
 import { setNoRequestLimit } from "../AI/requestBudget.js";
 import { useBrowserOnline } from "../../runtime/networkStatus.js";
+import { aiOff, playWithoutAi } from "../../runtime/aiSwitch.js";
 
 // Shown when a game starts and the selected AI provider has nothing to call
 // with — no key for a hosted provider, no endpoint for a self-hosted one. The
@@ -314,6 +315,8 @@ export const saveSetupChoice = (choice, { provider, apiKey = "", endpoint = "", 
     : applyQuickAiSetup({ provider, apiKey, endpoint, model });
   const noLimit = noRequestLimitFor(choice, { provider, endpoint });
   if (noLimit !== null) setNoRequestLimit(noLimit);
+  // Whoever sets an AI up here wants it to answer.
+  if (aiOff()) playWithoutAi(false);
   return saved;
 };
 
@@ -655,7 +658,7 @@ export const ApiSetupPrompt = ({ providerLabel = "the selected provider", missin
           borderRadius: "16px",
           boxShadow: "var(--oh-hud-shadow)",
           color: "white",
-          fontFamily: "sans-serif",
+          fontFamily: "Figtree, Inter, system-ui, sans-serif",
           maxHeight: `calc(${APP_HEIGHT} - 2rem - ${SAFE_TOP} - ${SAFE_BOTTOM})`,
           overflowY: "auto",
           padding: "1.35rem 1.4rem 1.2rem",

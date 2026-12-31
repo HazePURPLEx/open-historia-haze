@@ -2,6 +2,7 @@
 import React, { lazy, Suspense, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useFlatMap } from "../PoliticalMap/store.js";
 import { APP_HEIGHT, SAFE_BOTTOM, SAFE_LEFT, SAFE_RIGHT, SAFE_TOP, useTouchPrimary } from "../../runtime/mobileUi.js";
+import { SetUpAiButton } from "./setUpAi.jsx";
 import { useBackToClose } from "../../runtime/backToClose.js";
 import { createPortal } from "react-dom";
 import {
@@ -1297,6 +1298,7 @@ const FallbackListSection = () => {
         {entries.length === 0 && (
             <div style={{ ...helperStyle, marginTop: 0, marginBottom: "0.7rem" }}>No models yet. Add one to let the game write turns and replies.</div>
         )}
+        <SetUpAiButton style={{ marginBottom: "0.7rem" }} />
         {single && (
             <>
             <div style={{ alignItems: "center", display: "flex", gap: "0.5rem", justifyContent: "flex-end", marginBottom: "0.5rem" }}>
@@ -3042,7 +3044,7 @@ const EconomicDisplayCurrencySetting = () => {
     };
     return (
         <div style={{ display: "flex", flexDirection: "column", gap: "0.4rem", marginTop: "0.7rem" }}>
-            <label htmlFor="oh-economic-display-currency" style={{ color: "rgba(255,255,255,0.84)", fontSize: "0.88rem", fontWeight: 700 }}>GDP display currency</label>
+            <label htmlFor="oh-economic-display-currency" style={{ color: "rgba(255,255,255,0.84)", fontSize: "0.88rem", fontWeight: 700 }}>Show countries' money in</label>
             <select id="oh-economic-display-currency" value={currency} onChange={change} disabled={saving} style={{ background: "var(--oh-hud-bg)", border: "1px solid var(--oh-hud-border)", borderRadius: 8, color: "white", minHeight: "2.4rem", padding: "0.4rem" }}>
                 {ECONOMIC_DISPLAY_CURRENCIES.map(({ code, name, symbol }) => <option value={code} key={code}>{name} ({code}, {symbol})</option>)}
             </select>

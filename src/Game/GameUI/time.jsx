@@ -6,6 +6,7 @@ import { shutSpace } from "../Space/openSpace.js";
 import { createEventFlagLookup, eventMatchesSearch, eventReaderMode } from "./eventsWorkspace.js";
 import { useDoing } from "../../runtime/useDoing.js";
 import { APP_HEIGHT, SAFE_BOTTOM, SAFE_LEFT, SAFE_RIGHT, useTouchPrimary } from "../../runtime/mobileUi.js";
+import { SetUpAiButton } from "./setUpAi.jsx";
 import dayjs from "dayjs";
 import advancedFormat from "dayjs/plugin/advancedFormat";
 import {
@@ -1532,6 +1533,7 @@ const TimelineSkipPanel = ({
             }}
             >
             {error}
+            <SetUpAiButton style={{ display: "block", marginTop: "0.6rem" }} />
             {onWithoutAi && (
                 <div style={{ display: "grid", gap: "0.5rem", marginTop: "0.6rem" }}>
                 <div style={{ color: "rgba(255,255,255,0.78)" }}>You can also go on without AI: time passes and everything of yours goes on, but nobody writes back and no new stories are written. Turn it back on in Settings → AI.</div>
