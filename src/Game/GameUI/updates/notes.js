@@ -74,7 +74,8 @@ const NEW_UPDATES = [
             "Point at any place on the map and a light takes you to it at once.",
           ] },
           { heading: "Round their star", icon: "star", items: [
-            "Their great ring and its harbours are solid now, and a portal, mirrors and a shipyard hang between their worlds.",
+            "Their great ring, a portal, mirrors and a shipyard hang between their worlds, all solid: you fly round them and through what is open.",
+            "Fleets cruise round the ring, freighters come out of the portal and dock, and patrols circle.",
             "Land in Ismere, a town of theirs under glass on the ice of Calal IV.",
           ] },
         ],

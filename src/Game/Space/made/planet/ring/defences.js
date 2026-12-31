@@ -1,11 +1,11 @@
 /*! Open Historia — what defends the Liss' world: the cannons of light, watch posts, fleets, gates and the shield, as they look © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// Only looks. At rest: 28 cannons folded like buds in the ring's houses of light, seven watch posts far out, six fleets that lie round the world, ships that come and go through the gates, and a shield nobody sees.
+// Only looks. At rest: 28 cannons folded like buds in the ring's houses of light, seven watch posts far out, ships that come and go through the gates, and a shield nobody sees. (The fleets and all else that is under way: sailing.js.)
 // How any of it would behave towards him isn't decided (docs/integration/worlds/liss-ring.md) and is nowhere here: `act()` only shows it, and nothing in the game calls it.
 import { BufferAttribute, BufferGeometry, CustomBlending, DoubleSide, DynamicDrawUsage, GLSL3, Group, IcosahedronGeometry, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, OneFactor, OneMinusSrcAlphaFactor, RawShaderMaterial, Sphere, Vector4 } from "three";
 import { hash } from "../../noise.js";
 import { GATE, lens, petal } from "./kit.js";
 import { GLARE_FRAGMENT, GLARE_VERTEX, SHIELD_FRAGMENT, SHIELD_VERTEX } from "./look.js";
-import { FLEETS, frameOf, OUT, PLAN, pointOf, POSTS, SHIELD, UNIT } from "./plan.js";
+import { frameOf, OUT, PLAN, pointOf, POSTS, SHIELD, UNIT } from "./plan.js";
 import { createMany, METRE, rowsOf } from "./many.js";
 import { post, SHIPS_OF_WAR, warship } from "./warships.js";
 
@@ -16,8 +16,6 @@ export const facing = (ahead, up) => { const z = neg(unit(ahead)), x = unit(cros
 /** Shapes of what is here, each in the finenesses of many.js, for ring.js shapes(). */
 export const SHAPES = Object.freeze({ petal, lens, post, lance: (fine) => warship("lance", fine), warden: (fine) => warship("warden", fine), wing: (fine) => warship("wing", fine) });
 const WAR = METRE * 10, WIDE = { petal: 14, lens: 14, post: 60 * UNIT, ...Object.fromEntries(Object.entries(SHIPS_OF_WAR).map(([key, { long }]) => [key, long * WAR * 0.8])) };
-// How a fleet lies: a flagship, four wardens to its sides and behind, small ones round them. [look, right, up, back], in mil.
-const ORDER = Object.freeze([["lance", 0, 0, 0], ["warden", 62, 5, 48], ["warden", -62, -4, 54], ["warden", 34, -22, 112], ["warden", -38, 20, 118], ...Array.from({ length: 10 }, (_, n) => ["wing", (n % 2 ? 1 : -1) * (24 + 17 * Math.floor(n / 2)), 14 * Math.sin(n * 2.1), -46 + 26 * Math.floor(n / 2)])]);
 
 /** Strips of light: `one(from, to, wide, tint, much, form)` in every picture. */
 const createGlare = (paint, most) => {
@@ -26,17 +24,16 @@ const createGlare = (paint, most) => {
   return { mesh, begin() { k = 0; }, one(from, to, wide, tint, much, form = 0) { if (k >= most || much <= 0.004) return; sets[0].array.set([...from, wide], k * 4); sets[1].array.set([...(to || from), form], k * 4); sets[2].array.set([...tint, much], k * 4); k += 1; }, end() { g.instanceCount = k; mesh.visible = k > 0; for (const a of sets) { a.clearUpdateRanges(); a.addUpdateRange(0, k * 4); a.needsUpdate = true; } }, dispose() { g.dispose(); m.dispose(); } };
 };
 
-export const createDefences = (paint, shapes) => {
-  const group = new Group(), many = Object.fromEntries(Object.keys(SHAPES).map((key) => [key, createMany(paint, shapes[key], { petal: 200, lens: 30, post: 8, lance: 14, warden: 40, wing: 120 }[key], WIDE[key])])), glare = createGlare(paint, 420); for (const one of Object.values(many)) group.add(one.group); group.add(glare.mesh);
+/** `ships`: the ring's own of those who are under way, by name (ring.js). */
+export const createDefences = (paint, shapes, ships = {}) => {
+  const group = new Group(), own = Object.keys(SHAPES).filter((key) => !ships[key]), many = Object.fromEntries(own.map((key) => [key, createMany(paint, shapes[key], { petal: 200, lens: 30, post: 8, lance: 14, warden: 40, wing: 120 }[key], WIDE[key])])), glare = createGlare(paint, 900); for (const one of Object.values(many)) group.add(one.group); group.add(glare.mesh);
   const ball = new IcosahedronGeometry(1, 40), skin = new BufferGeometry(); skin.setAttribute("position", ball.attributes.position); const hits = Array.from({ length: 8 }, () => new Vector4(0, 1, 0, -1)), cover = new RawShaderMaterial({ glslVersion: GLSL3, uniforms: { ...paint.all, high: { value: SHIELD }, hits: { value: hits } }, vertexShader: SHIELD_VERTEX, fragmentShader: SHIELD_FRAGMENT, transparent: true, depthWrite: false, side: DoubleSide, forceSinglePass: true, blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor }), shield = new Mesh(skin, cover); shield.frustumCulled = false; shield.renderOrder = 5; shield.visible = false; shield.userData.bare = true; group.add(shield);
   // The 28 cannons: where each stands, and the frame it opens in (its own y goes out of the ring's face).
   const cannons = PLAN.filter(({ kind }) => kind === "light").flatMap(({ n, a }) => [1, -1].map((s) => { const f = frameOf(a), y = f.y.map((v) => v * s), x = f.x.map((v) => v * s); return { n, s, f: { x, y, z: f.z }, foot: add(pointOf(a), y, 13.7 * UNIT) }; }));
   const gates = PLAN.filter(({ kind }) => kind === "gate").map(({ n, a }) => ({ n, a, at: pointOf(a), f: frameOf(a) })), posts = POSTS.map(({ a, up, out }) => { const at = pointOf(a, out, up); return { at, rows: rowsOf(facing(at, frameOf(a).y), at, UNIT) }; });
   let does = {}; const petals = Array.from({ length: 7 }, (_, k) => (k / 7) * TURN);
-  /** Where one of a fleet is: `f` its fleet, `one` its place in ORDER. Each fleet goes slowly round, on its own height. */
-  const shipAt = (f, one, seconds) => { const { a, up, out, lead } = FLEETS[f], [look, right, high, back] = one, way = a + lead * seconds * 0.0016 - (lead * back) / out, { x, y } = frameOf(way), ahead = x.map((v) => v * lead), side = cross(ahead, y), sway = 1.4 * Math.sin(seconds * 0.21 + right + f), at = add(add(pointOf(way, out, up), side, right), y, high + sway); return { look, at, frame: facing(ahead, y) }; };
   return {
-    group, cannons, gates, posts: posts.map(({ at }) => at), fleetAt: (f, seconds) => ORDER.map((one) => shipAt(f, one, seconds)),
+    group, glare, cannons, gates, posts: posts.map(({ at }) => at),
     /** For pictures: { open: [numbers of cannons], much: how far (0 to 1), fire: [[cannon or point, point]], hits: [[way, seconds since]], gates: { number: how far open }, ships: [{ look, at, ahead, up }] }. */
     act(what) { does = what || {}; },
     set({ seconds, far }) {
@@ -52,8 +49,8 @@ export const createDefences = (paint, shapes) => {
       });
       for (const [from, to] of does.fire || []) if (Array.isArray(from)) { glare.one(from, to, 6, GLOW, 1, 1); glare.one(from, null, 14, GLOW, 0.9, 2); glare.one(to, null, 34, WARM, 0.9, 2); }
       for (const { at, rows } of posts) { many.post.put(rows, light, far(at)); glare.one(at, null, 15, GLOW, 0.34 + 0.08 * Math.sin(seconds * 0.8 + at[0])); }
-      const put = (look, at, frame, burn = 1) => { many[look].put(rowsOf(frame, at, WAR), light, far(at, 40)); const { long } = SHIPS_OF_WAR[look], stern = add(at, frame.z, long * 0.42 * WAR); glare.one(stern, null, long * WAR * 0.26 * burn, GLOW, 0.75 * burn); };
-      FLEETS.forEach((_, f) => { for (const one of ORDER) { const it = shipAt(f, one, seconds); put(it.look, it.at, it.frame); } }); for (const { look, at, ahead, up } of does.ships || []) put(look, at, facing(ahead, up), 1.5);
+      const put = (look, at, frame, burn = 1) => { (ships[look] || many[look]).put(rowsOf(frame, at, WAR), light, far(at, 40)); const { long } = SHIPS_OF_WAR[look], stern = add(at, frame.z, long * 0.42 * WAR); glare.one(stern, null, long * WAR * 0.26 * burn, GLOW, 0.75 * burn); };
+      for (const { look, at, ahead, up } of does.ships || []) put(look, at, facing(ahead, up), 1.5);
       // (The gates at rest: every 48 seconds one of the seven opens and three small ships of the watch come out of its light, and go along the ring to the next gate, where they are gone again.)
       const EVERY = 48, now = Math.floor(seconds / EVERY), t = seconds - now * EVERY, own = Math.floor(hash(now, 3, 11) * gates.length) % gates.length;
       gates.forEach(({ at, f, a }, n) => {

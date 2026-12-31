@@ -11,6 +11,7 @@ import { createClouds, createIce } from "./skins.js";
 import { PIECE, shapesOf } from "./shapes.js";
 import { across, BELLS, CITIES, KM, LENS, MIRRORS, openAt, PORTAL, ROADS, TOWNS, WORLDS, YARD } from "./stands.js";
 import { berthsOn } from "./works.js";
+import { createWorksSolid } from "./worksSolid.js";
 
 const V = (x = 0, y = 0, z = 0) => new Vector3(x, y, z), BALL = 1000, SIDE = 2048, IS = V(1, 1, 1), smooth = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 const rowsIn = ({ elements: e }) => [e[0], e[4], e[8], e[12], e[1], e[5], e[9], e[13], e[2], e[6], e[10], e[14]];
@@ -73,7 +74,7 @@ export const keyOf = (place) => Object.keys(WORLDS).find((key) => WORLDS[key] ==
 /** Fetches the shapes, then gives what makes the works of a world: `size`: from its middle to its ground in the scene's own lengths; `light`: a lighter picture for a slower computer; `openWhen(seconds)`: how far open the portal has to be (0 to 1), if anybody says. */
 export const worksOf = async (place) => {
   const key = keyOf(place), shapes = await shapesOf(key);
-  return ({ size = BALL, light = false, openWhen = openAt } = {}) => {
+  return ({ size = BALL, light = false, openWhen = openAt, metres = 0 } = {}) => {
     const mil = BALL / KM[place], paint = createPaint({ km: 1 / mil, ground: GROUND[key] }), beams = createBeams(paint), group = new Group(), laid = LAY[key]({ mil, beams, paint, group }), kinds = {}, still = new Camera(), view = new Matrix4(), back = new Matrix4(), sees = new Matrix4(), eye = V(), ahead = V(), side = V(), up = V(), middle = V(); let target = null, was = null, cone = null, coarse = 1, begun = false;
     for (const [name] of laid.all) if (!kinds[name]) { const wide = laid.all.find(([one]) => one === name)[2] * mil; kinds[name] = createMany(paint, shapes[name], laid.all.filter(([one]) => one === name).length, wide, { opens: FOLDS.has(name), glass: name === "pane" }); group.add(kinds[name].group); }
     group.add(beams.mesh); group.scale.setScalar(size / BALL); let rows = null;
@@ -89,8 +90,9 @@ export const worksOf = async (place) => {
       const had = renderer.getRenderTarget(), auto = renderer.autoClear, hidden = [], turned = []; group.traverse((one) => { if (!one.isMesh) return; if (one.userData.glass || one.userData.bare) { if (one.visible) { hidden.push(one); one.visible = false; } } else { turned.push([one, one.material]); one.material = one.userData.folds ? paint.darkOpening : paint.dark; } });
       paint.all.shade.value = null; renderer.setRenderTarget(target); renderer.autoClear = true; renderer.clear(); renderer.render(group, still); renderer.setRenderTarget(had); renderer.autoClear = auto; paint.all.shade.value = target.depthTexture; for (const one of hidden) one.visible = true; for (const [one, had_] of turned) one.material = had_;
     };
+    laid.moves?.({ sun: V(1, 0, 0), open: 0 });
     return {
-      group, still, paint,
+      group, still, paint, /** What of it one can't fly through, for whoever flies among it (`metres`: how many one length is). */ solid: metres ? createWorksSolid({ key, laid, shapes, mil: (size * metres) / BALL, foldAt: () => paint.all.fold?.value || 0 }) : null,
       /** As the ring's (planet/ring/ring.js set): `camera`: who looks; `sun`: which way the suns are, in the scene; `tall`: how many points the picture is high; or `flat`: { whole: from mil to the picture, eye, point }. */
       set({ renderer, camera, sun, seconds = 0, tall = 1080, flat = null }) {
         const { all } = paint; group.updateMatrixWorld(true); back.copy(group.matrixWorld).invert(); all.sun.value.copy(sun).transformDirection(back); all.seconds.value = seconds % 3600;
@@ -103,4 +105,8 @@ export const worksOf = async (place) => {
   };
 };
 /** Several things that hang round one world, as one. */
-export const together = (makers) => (how) => { const all = makers.map((make) => make(how)), group = new Group(); for (const one of all) group.add(one.group); return { group, all, solid: all.find((one) => one.solid)?.solid || null, set: (now) => { for (const one of all) one.set(now); }, dispose: () => { for (const one of all) one.dispose(); } }; };
+export const together = (makers) => (how) => {
+  const all = makers.map((make) => make(how)), group = new Group(), solids = all.map((one) => one.solid).filter(Boolean); for (const one of all) group.add(one.group);
+  const solid = solids.length ? { half: Math.max(...solids.map((one) => one.half)), get ready() { return solids.every(({ ready }) => ready); }, work: (ms) => { const next = solids.find(({ ready }) => !ready); if (next) next.work(ms); return !next; }, off: (x, y, z) => solids.reduce((best, one) => Math.min(best, one.off(x, y, z)), Infinity) } : null;
+  return { group, all, solid, ships: all.find((one) => one.ships)?.ships || null, set: (now) => { for (const one of all) one.set(now); }, dispose: () => { for (const one of all) one.dispose(); } };
+};

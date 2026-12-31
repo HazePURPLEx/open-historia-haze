@@ -3,20 +3,16 @@
 // Only to look at: nothing here is kept, told to the AI or changes a sum of the game. He goes round them as he does round the ships that keep watch.
 import { DataTexture, FloatType, Group, Matrix4, Quaternion, RedFormat, Vector3, Vector4 } from "three";
 import { fleetShip, fleetShipsReady } from "../../ships/fleetShips.js";
-import { hangs, overOf } from "../../stations/near.js";
 import { breathe } from "../../ground/laidOut.js";
 import { createBeams, createFlames } from "../battle/fire.js";
 import { calmReady, createHulls, FLASHES } from "../battle/models.js";
 import { fitted, PERIOD, poseNew, poseOf } from "./lanes.js";
-import { planOf, shipsOf } from "./plan.js";
+import { middleOf, planOf, shipsOf } from "./plan.js";
 import { createPolice } from "./police.js";
 
 // How near a ship is drawn with all its small things, how far off it is only a light, and how long it takes to come out of the dark or go into it.
-const CLOSE = 420, LIGHTS = 1500, JUMP = 1.7, RAD = Math.PI / 180, V = (x = 0, y = 0, z = 0) => new Vector3(x, y, z), soft = (v) => { const t = Math.max(0, Math.min(1, v)); return t * t * (3 - 2 * t); };
-const placeOf = (lng, lat) => { const a = lng * RAD, b = lat * RAD; return V(Math.sin(a) * Math.cos(b), Math.sin(b), Math.cos(a) * Math.cos(b)); };
-/** Where the station of a world hangs in its own frame, or where one would, a little east of where one lands first: { at, turn, there }. `place`: as places.js gives it. */
-export const middleOf = ({ marks = [], balls: [ball] }) => { const dock = marks.find((one) => one.dock && one.size !== "lair"), one = dock || { lng: (marks[0]?.lng || 0) + 24, lat: Math.max(-55, Math.min(55, (marks[0]?.lat || 0) + 7)) }; return { ...hangs(placeOf(one.lng, one.lat), ball.r + ball.low + overOf(dock?.size)), there: Boolean(dock) }; };
-
+const CLOSE = 420, LIGHTS = 1500, JUMP = 1.7, V = (x = 0, y = 0, z = 0) => new Vector3(x, y, z), soft = (v) => { const t = Math.max(0, Math.min(1, v)); return t * t * (3 - 2 * t); };
+export { middleOf };
 /** `place`: as places.js gives it; `travel`: what travels there (peoples.js travelAt); `light`: fewer of them, for a slow computer; `calm`: he asked for less motion; `nth`: another number has another part of their day begin as he comes; `from`: the second he came. */
 export const createTravels = async ({ place, travel, light = false, calm = false, nth = 0, from = null }) => {
   const [ball] = place.balls, station = middleOf(place), plan = planOf({ travel, station, harbour: station.there, begin: place.begin.at, r: ball.r, low: ball.low, door: travel.door ? { at: travel.door.at.map((v) => v * ball.r), forward: travel.door.forward } : null, light }), work = fitted(plan.rows); let step = work.next(); while (!step.done) { const until = performance.now() + 4; while (!step.done && performance.now() < until) step = work.next(); await breathe(); }
