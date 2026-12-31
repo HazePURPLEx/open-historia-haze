@@ -8,11 +8,13 @@ Branch `claude/project-thread-mfzfm4`, on top of the city (`claude/project-threa
 - **Furnished rooms** behind all windows upstairs and in the towers: eight rooms, turned round and lit differently, each lies deep behind its pane.
 - New arcade columns, and the street's furniture (`src/Game/Space/made/street.js`): benches, lamps, lanterns, the halt's sign, the teleporter.
 - **The weapon shop** (`inside/arms.py`, file `arms`): a hall as wide as a house. It is in. The real weapons hang in it (`ARMS_SHOWN` in `doings/liss/rooms.js`, `showArms.js`). The old room can be had back from the commit before.
+- **All shopfronts along the canal street** (`inside/shops.py`): eight kinds one looks into and can't enter (tea, library, medicine, shipyard, glass, garden, pearls, music), four forms of front (`facade`: wide, arches, round, pair), 172 of them. Which stands where is drawn by lot in `worlds/liss-city.js` (`KINDS`, `next`): none beside or opposite its like. The plain ground floors of `house0` to `house3` are gone from `kitCanal.js`; the arcade is open from house to house.
 
 ## Next, in this order
-2. **Restaurant, then the club**, the way the weapon shop was made: a `HALLS` entry shaped in the house's own measures, `halls` in `worlds/liss-city.js`, and `build` in `doings/liss/doings.js` without a `solid` of its own. Keep every place in `doings/liss/venues.js`, `city.js` and `solid.js`, or move both together. The club's lights move with the music: those (rings, rays, floor, wall of water) stay in `doings/liss/rooms.js`; only what stands still is shaped beforehand.
+1. **Restaurant**: shaped (`inside/plate.py`, `plate`), its light is worked out next, then it goes in: `halls` in `worlds/liss-city.js`, `foodRoom` in `doings/liss/rooms.js` keeps only the moving sea behind the far wall (x ±7.45, y 1.36 to 4.42, z 18.96).
+2. **The club**, the way the weapon shop was made: a `HALLS` entry shaped in the house's own measures, `halls` in `worlds/liss-city.js`, and `build` in `doings/liss/doings.js` without a `solid` of its own. Keep every place in `doings/liss/venues.js`, `city.js` and `solid.js`, or move both together. The club's lights move with the music: those (rings, rays, floor, wall of water) stay in `doings/liss/rooms.js`; only what stands still is shaped beforehand.
 3. **Train**: passengers (real near by, simple far off) and doors that slide open while it stands. `made.aboard` and the older carriage room in `doings/` can go: the carriage carries its own inside (floor 1.02 over the rail's points, free to walk x ±0.95, z ±8.9, doors at z -6, 0, 6).
-4. **The other houses along the street**: medicine, ship parts, a tea bar with seats; the clothes shop at the first houses of the east bank.
+4. **What is plain still in the street**: the flat feet of the halt's roof, the arcade's ceiling, the balconies' rooms from close by.
 5. Flower beds and soil; fewer triangles.
 
 ## Not tested
@@ -32,7 +34,7 @@ All in `scripts/space-age/made-worlds/inside/`. Needs `pip install bpy numpy pil
 - `src/Game/Space/made/inside/insides.js`: whole within 18 m, the real front and a flat pane with depth to 44 m, one pane to 270 m. No lamps or shadows of its own.
 - `inside/stops.js`: what stops whoever walks (`SHOP_SOLIDS`: x, z, r as placed). A new shop needs its list there.
 - `furnished.js` loads the rooms, `fine.js` (`furnished`) looks into them; only with medium and maximum graphics.
-- Which house has which shop: `SHOPS` in `worlds/liss-city.js`; carriages: `insides.cars`; rooms: `insides.rooms`.
+- Which shops can be entered: `ENTERED` in `worlds/liss-city.js`; carriages: `insides.cars`; rooms: `insides.rooms`.
 
 ## Another people
 It needs its own `<people>.py` with `SHOPS` and `build(name)`, its own painted sheet, and rooms of its own; `bake.py <people> …` and the folder in its world's `insides` do the rest. Keep its own shapes and colours: the Liss are white, gold, turquoise and dark glass with soft curves.

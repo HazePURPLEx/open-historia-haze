@@ -29,7 +29,7 @@ def niche(k, x, y0, y1, z, wide, deep=0.34, shelves=3, back=TEAL, wall=PEARL, li
     M, T = k.stack[-1]; mid = M @ np.array([x, (y0 + y1) / 2, z + deep / 2]) + T
     if np.einsum("ij,ij->i", s["n"], mid - s["p"]).mean() < 0: s["n"] = -s["n"]; s["q"] = s["q"][:, ::-1]
     if field:
-        a, b, c, d = field; q = lambda t: np.clip((t - .3) / .4, 0, 1); k.sheet(lambda u, v: (x + edge(u)[0] + (np.where(u < .3, a, np.where(u > .7, b, a + (b - a) * q(u))) - x - edge(u)[0]) * v, edge(u)[1] + (np.where(u < .3, c + (d - c) * u / .3, np.where(u > .7, c + (d - c) * (1 - u) / .3, d)) - edge(u)[1]) * v, z + 0 * u), k.less(44, 14), 1, "shell", wall, out=(0, 0, -1), small=False); k.flat((a, c, z), (b, c, z), (a, y0, z), "shell", wall, out=(0, 0, -1), small=False)
+        a, b, c, d = field; q = lambda t: np.clip((t - .3) / .4, 0, 1); k.sheet(lambda u, v: (x + edge(u)[0] + (np.where(u < .3, a, np.where(u > .7, b, a + (b - a) * q(u))) - x - edge(u)[0]) * v, edge(u)[1] + (np.where(u < .3, y0 + (d - y0) * u / .3, np.where(u > .7, y0 + (d - y0) * (1 - u) / .3, d)) - edge(u)[1]) * v, z + 0 * u), k.less(44, 14), 1, "shell", wall, out=(0, 0, -1), small=False); k.flat((a, c, z), (b, c, z), (a, y0, z), "shell", wall, out=(0, 0, -1), small=False)
     k.sheet(lambda u, v: (x + edge(u)[0] * v, y0 + (edge(u)[1] - y0) * v, z + deep + 0 * u), k.less(44, 14), 1, "art", "#ffffff" if back is None else back, out=(0, 0, -1), small=False, uv=lambda u, v: place("panel", 0.02)(0.5 + 0.5 * edge(u)[0] / w * v, (edge(u)[1] - y0) * v / h * .96)); k.tube([(x + a, b, z - 0.012) for a, b in zip(*edge(arc(41)))], 0.018, "gold", GOLD, 7, 44)
     for n in range(shelves):
         y = y0 + 0.02 + n * (h - r * .55) / shelves if shelves > 1 else y0 + 0.02
