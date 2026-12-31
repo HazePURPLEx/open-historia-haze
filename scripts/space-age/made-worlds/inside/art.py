@@ -7,7 +7,7 @@ from PIL import Image
 SIZE = 2048
 # [from left, from top, wide, high] of the whole sheet.
 PLACES = dict(floor=(0, 0, .25, .25), marble=(.25, 0, .25, .25), tide=(.5, 0, .5, .25), label0=(0, .25, .125, .0625), label1=(.125, .25, .125, .0625), label2=(.25, .25, .125, .0625), label3=(.375, .25, .125, .0625), label4=(0, .3125, .125, .0625), label5=(.125, .3125, .125, .0625), label6=(.25, .3125, .125, .0625), label7=(.375, .3125, .125, .0625),
-              till=(.5, .25, .125, .125), menu=(.625, .25, .125, .25), menu2=(.75, .25, .125, .25), card=(.875, .25, .125, .0625), paper=(.875, .3125, .125, .125), weave=(0, .375, .125, .125), fish=(.125, .375, .25, .125), hanging=(.375, .375, .125, .25), hanging2=(.5, .375, .125, .25), mat=(0, .5, .25, .125), scales=(.25, .5, .125, .125), panel=(.625, .5, .25, .25))
+              till=(.5, .25, .125, .125), menu=(.625, .25, .125, .25), menu2=(.75, .25, .125, .25), card=(.875, .25, .125, .0625), paper=(.875, .3125, .125, .125), weave=(0, .375, .125, .125), fish=(.125, .375, .25, .125), hanging=(.375, .375, .125, .25), hanging2=(.5, .375, .125, .25), mat=(0, .5, .25, .125), scales=(.25, .5, .125, .125), panel=(.625, .5, .25, .25), floor2=(0, .625, .25, .25), shells=(.25, .625, .375, .25), cloth0=(0, .875, .125, .125), cloth1=(.125, .875, .125, .125), cloth2=(.25, .875, .125, .125), cloth3=(.375, .875, .125, .125), cloth4=(.5, .875, .125, .125), line=(.625, .75, .375, .0625))
 
 
 def place(name, inset=0.0012):
@@ -97,6 +97,31 @@ def make(out):
     def panel(x, y, px):
         r = np.hypot(x - .5, y - .04); a = np.arctan2(x - .5, y - .04); m = np.maximum.reduce([line(r - q, .0022, px) for q in (.2, .4, .62, .86)]); spokes = np.abs(np.modf(a / (np.pi / 2) * 9 + 20.5)[0] - .5) * (np.pi / 18) * r; m = np.maximum(m, line(spokes, .0014, px) * (r > .2) * (r < .86)); frame = np.maximum(np.abs(x - .5), np.abs(y - .5)); m = np.maximum(m, line(frame - .475, .004, px)); m = m * (frame < .48); return mix(hexed("#e6e8e0") * (.95 + .07 * noise(x * 6, y * 6, 12))[..., None], GOLD, m), m
     s.draw("panel", panel)
+    # A floor of pale stone laid in shells, one row half over the next, each with a rim of gold; some of them turquoise.
+    def shell_rows(x, y, many):
+        best, r_, id_, a_ = np.zeros_like(x) - 1, np.ones_like(x), np.zeros_like(x), np.zeros_like(x); w = 1 / many
+        for k in range(3):
+            j = np.floor(y / (w / 2)) - 1 + k; off = (j % 2) * .5; i = np.floor(x / w - off + .5); u, v = x - (i + off) * w, y - j * w / 2; r = np.hypot(u, v) / (w / 2 * 1.06); hit = (r < 1) & (best < 0); best = np.where(hit, k, best); r_ = np.where(hit, r, r_); id_ = np.where(hit, (i % many) * 7.7 + (j % (2 * many)) * 3.1, id_); a_ = np.where(hit, np.arctan2(u, v), a_)
+        return r_, a_, np.modf(np.abs(np.sin(id_ * 12.9898 + 1.3) * 43758.5453))[0]
+    def floor2(x, y, px): r, a, q = shell_rows(x, y, 5); n = noise(x * 9 + q * 9, y * 9, 21); c = mix(hexed("#e6e1d6"), hexed("#cfcdc3"), soft(.3, .75, n)); c = mix(c, hexed("#2b7f80"), (q > .80) * 1.0); c = mix(c, hexed("#9cc4bd"), ((q > .62) & (q <= .80)) * 1.0) * (.86 + .22 * n)[..., None]; m = np.maximum(line(r - .985, .022, px * 9), line(r - .55, .008, px * 9)); return mix(c, GOLD, m), m
+    s.draw("floor2", floor2)
+    # A wall of great shells, their ribs raised in gold on white and deep water.
+    def shells(x, y, px): r, a, q = shell_rows(x, y, 2); k = np.abs(np.modf(a * 5.73 + 20.5)[0] - .5) / 5.73 * r; m = np.maximum.reduce([line(r - .97, .010, px * 4), line(r - .90, .004, px * 4), line(k, .0035, px * 4) * (r > .12) * (r < .90)]); c = mix(hexed("#12454b"), hexed("#6fb9b4"), soft(.1, 1, r)); c = np.where((q > .55)[..., None], mix(hexed("#b9c9c2"), hexed("#f2efe4"), soft(.0, .8, r)), c); return mix(c, GOLD * 1.05, m), m
+    s.draw("shells", shells)
+    thread = lambda x, y: (.93 + .07 * np.sin(x * 900) * np.sin(y * 900))[..., None]
+    s.draw("cloth0", lambda x, y, px: (mix(np.broadcast_to(hexed("#f2eee3"), (*x.shape, 3)), hexed("#1b7378"), soft(.40, .46, np.modf(rings(x * .8, y * .9, 2) * 6)[0]) * soft(.96, .90, np.modf(rings(x * .8, y * .9, 2) * 6)[0])) * thread(x, y), np.zeros_like(x)))
+    def cloth1(x, y, px): r, a, q = shell_rows(x, y, 9); m = line(r - .93, .045, px * 14); return mix(mix(hexed("#0f3b46"), hexed("#1d6f77"), r), GOLD * 1.1, m) * thread(x, y), m * .7
+    s.draw("cloth1", cloth1)
+    def cloth2(x, y, px): u, v = np.modf(np.stack([x * 12 + np.floor(y * 14) % 2 * .5, y * 14]))[0] - .5; m = 1 - soft(.10, .10 + px * 20, np.hypot(u, v * .86)); return mix(np.broadcast_to(hexed("#f6f3ea"), (*x.shape, 3)), GOLD, m) * thread(x, y), m * .8
+    s.draw("cloth2", cloth2)
+    s.draw("cloth3", lambda x, y, px: (mix(mix(hexed("#e9efe8"), hexed("#4fb3b1"), soft(.0, .6, y)), hexed("#0f4a57"), soft(.5, 1, y + .05 * np.sin(x * 12))) * thread(x, y), np.zeros_like(x)))
+    def cloth4(x, y, px): a = np.abs(np.modf(x * 7)[0] - .5); w = np.sin(y * 26) * .16; m = np.maximum(line(a - .25 - w * .5, .035, px * 7), line(a - .25 + w * .5, .035, px * 7)); return mix(np.broadcast_to(hexed("#e0744f"), (*x.shape, 3)) * (.9 + .15 * noise(x * 6, y * 6, 31))[..., None], hexed("#f6e2bd"), m) * thread(x, y), np.zeros_like(x)
+    s.draw("cloth4", cloth4)
+    def stops(x, y, px):
+        """The train's line: a bow through its stops, the next one lit in gold, a word at each."""
+        way = .36 + .10 * np.sin(x * 1.05); c = np.broadcast_to(hexed("#06262c"), (*x.shape, 3)) * (.8 + .5 * y)[..., None]; c = mix(c, hexed("#6ff0e4"), line(y - way, .022, px)); n = np.clip(np.round((x - .55) / .98), 0, 5); X = .55 + n * .98; r = np.hypot(x - X, y - .36 - .10 * np.sin(X * 1.05)); here = n == 2
+        c = mix(c, hexed("#06262c"), 1 - soft(.10, .10 + px * 2, r)); c = np.where(here[..., None], mix(c, hexed("#ffd27a"), 1 - soft(.085, .085 + px * 2, r)), mix(c, hexed("#c9fff6"), line(r - .066, .020, px))); w = glyphs((x - X + .34) / .17, (y - .66) / .17, px / .17, 5) * (np.abs(x - X) < .33); return mix(c, np.where(here[..., None], hexed("#ffd27a"), hexed("#dffaf4")), w), np.zeros_like(x)
+    s.draw("line", stops)
     rgba = np.dstack([s.c, 1 - s.m]); Image.fromarray((np.clip(rgba, 0, 1) * 255 + .5).astype("uint8"), "RGBA").save(out, quality=90, alpha_quality=90, exact=True, method=4); return s
 
 

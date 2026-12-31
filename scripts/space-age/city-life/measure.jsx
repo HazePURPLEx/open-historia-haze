@@ -2,7 +2,7 @@
 // Only on the trial page, never in the game. It listens in on what cityWalk.js does for every picture: how long the processor was at it, how long the graphics card (where the browser says so), which picture took longest and where he stood.
 import React, { useEffect, useReducer } from "react";
 
-const PARTS = "YUIO";
+const PARTS = ["F2", "F3", "F4", "F5"];
 const browserOf = () => { const it = navigator.userAgent; return /Firefox\/(\d+)/.exec(it)?.slice(0, 2).join(" ").replace(/^.*\//, "Firefox ").replace(/ \d+$/, "") || (/Edg\/(\d+)/.test(it) ? `Edge ${RegExp.$1}` : /Chrome\/(\d+)/.test(it) ? `Chrome ${RegExp.$1}` : "Browser"); };
 /** Listens in on a walk. Gives { said, parts, turn(id), tier(name), dispose }. */
 export const listen = (walk) => {
@@ -22,13 +22,13 @@ export const listen = (walk) => {
     said() { const n = shown.length, mean = (k) => (n ? shown.reduce((sum, one) => sum + one[k], 0) / n : 0); return { rate: n ? 1000 / mean(1) : 0, cpu: mean(2), card, worst: n ? Math.max(...shown.map((one) => one[1])) : 0, triangles: told.triangles, calls: told.calls, size: `${gl.drawingBufferWidth} x ${gl.drawingBufferHeight}`, browser: browserOf() }; },
   };
 };
-/** On the screen from the start; P puts it away. Y, U, I and O leave out a part, G changes the graphics setting. */
+/** On the screen from the start; F7 puts it away. F2 to F5 leave out a part, F6 changes the graphics setting. */
 export function Measure({ walk }) {
   const [, again] = useReducer((n) => n + 1, 0), [it] = React.useState(() => listen(walk)), [on, setOn] = React.useState(true), [busy, setBusy] = React.useState(false);
   useEffect(() => { const beat = setInterval(again, 400); return () => clearInterval(beat); }, []);
-  useEffect(() => { const key = (e) => { if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName || "")) return; if (e.code === "KeyP") setOn((was) => !was); const n = PARTS.indexOf(e.code.slice(3)); if (/^Key/.test(e.code) && n >= 0) { it.turn(it.parts[n][0]); again(); } if (e.code === "KeyG" && !busy) { setBusy(true); setTimeout(async () => { walk.made.graphics({ maximum: "medium", medium: "low", low: "maximum" }[it.tier]); await walk.made.prepare(); setBusy(false); }, 60); } }; window.addEventListener("keydown", key); return () => window.removeEventListener("keydown", key); }, [it, walk, busy]);
+  useEffect(() => { const key = (e) => { if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName || "")) return; if (/^F[2-7]$/.test(e.code)) e.preventDefault(); if (e.code === "F7") setOn((was) => !was); const n = PARTS.indexOf(e.code); if (n >= 0) { it.turn(it.parts[n][0]); again(); } if (e.code === "F6" && !busy) { setBusy(true); setTimeout(async () => { walk.made.graphics({ maximum: "medium", medium: "low", low: "maximum" }[it.tier]); await walk.made.prepare(); setBusy(false); }, 60); } }; window.addEventListener("keydown", key); return () => window.removeEventListener("keydown", key); }, [it, walk, busy]);
   if (!on) return null; const said = it.said(), worst = [...it.stops].sort((a, b) => b.ms - a.ms)[0];
   return <aside className="measure"><b>{Math.round(said.rate)} pictures a second</b><p>Processor {said.cpu.toFixed(1)} ms, graphics card {said.card === null ? "not told by this browser" : `${said.card.toFixed(1)} ms`}</p><p>{said.browser}, {said.size}, {(said.triangles / 1e6).toFixed(1)} million triangles in {said.calls} pieces</p>
     <p>{it.stops.length} pictures took longer than 50 ms{worst ? `. The longest: ${Math.round(worst.ms)} ms after ${Math.round(worst.at)} s, processor ${Math.round(worst.worked)} ms, ${worst.where}` : ""}</p>{it.stops.length > 1 && <p>Last: {it.stops.slice(-3).map((one) => `${Math.round(one.ms)} ms at ${Math.round(one.at)} s`).join(", ")}</p>}
-    <ul>{it.parts.map(([id, name], n) => <li key={id} data-out={it.out.has(id) || undefined}><kbd>{PARTS[n]}</kbd>{name}<i>{it.out.has(id) ? "off" : "on"}</i></li>)}<li><kbd>G</kbd>Graphics<i>{busy ? "wait" : it.tier}</i></li><li><kbd>P</kbd>Put this away</li></ul></aside>;
+    <ul>{it.parts.map(([id, name], n) => <li key={id} data-out={it.out.has(id) || undefined}><kbd>{PARTS[n]}</kbd>{name}<i>{it.out.has(id) ? "off" : "on"}</i></li>)}<li><kbd>F6</kbd>Graphics<i>{busy ? "wait" : it.tier}</i></li><li><kbd>F7</kbd>Put this away</li></ul></aside>;
 }

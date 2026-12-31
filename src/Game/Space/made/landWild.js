@@ -19,7 +19,7 @@ export const WILD_LAND = {
   /** Mountains of fire with a mouth on top. `steep`: how high against how wide; `mouth`: how wide that is, of the whole. */
   cones: (x, z, h, it, seed) => { let up = 0; each(x, z, it, seed, (d, dx, dz, r, luck) => { const a = Math.atan2(dz, dx), e = d * (1 + 0.10 * (soft(Math.cos(a) * 2 + 9, Math.sin(a) * 2 + 9, seed + luck * 70) - 0.5)); if (e < 1) up = Math.max(up, cone(e, a, r, luck, it, seed)); }, 1.2); return h + up; },
   /** Tongues of lava that came to rest over one another, each with a broken wall `high` metres tall. */
-  flows: (x, z, h, { high, wide, many = 3 }, seed) => { let up = 0; for (let n = 0; n < many; n += 1) { const w = wide * (1 - n * 0.22), v = cloudy(x / w + n * 5.3, z / w, seed + n * 11, 3) + 0.013 * (soft(x / 7, z / 7, seed + 40 + n) - 0.5) + 0.005 * (soft(x / 2.6, z / 2.6, seed + 50) - 0.5), edge = 0.505 + n * 0.028; up += step(edge, edge + 0.010, v) * (0.82 + 0.35 * step(edge + 0.07, edge + 0.01, v)); } return h + (up / many) * high * 1.6; },
+  flows: (x, z, h, { high, wide, many = 3 }, seed) => { let up = 0; for (let n = 0; n < many; n += 1) { const w = wide * (1 - n * 0.22), v = cloudy(x / w + n * 5.3, z / w, seed + n * 11, 3) + 0.013 * (soft(x / 7, z / 7, seed + 40 + n) - 0.5) + 0.005 * (soft(x / 2.6, z / 2.6, seed + 50) - 0.5), edge = 0.505 + n * 0.028; up += step(edge, edge + 0.017, v) * (0.82 + 0.35 * step(edge + 0.07, edge + 0.01, v)); } return h + (up / many) * high * 1.6; },
   /** Rock that stands in tilted sheets: a long gentle back, then a sheer front. `way` in radians. */
   blades: (x, z, h, { high, wide, long = 4, way = 0.7, some = 0.6, lean = 0.80 }, seed) => { const [u, v] = along(x, z, way, wide * 1.4, seed), row = Math.floor(v / wide), t = v / wide - row, cut = soft(u / (wide * long) + row * 3.7, row + 0.5, seed + 3), tall = step(1 - some, 1 - some + 0.22, cut) * (0.45 + 0.75 * hash(row, 5, seed)) * (0.72 + 0.42 * ridged(u / (wide * 0.9) + row * 5, row + 0.5, seed + 9, 3)); return h + high * tall * (t < lean ? (t / lean) ** 1.5 : 1 - step(lean, 1, t)); },
   /** Long backs of soft rock that the wind has left between its furrows. `some`: how much of it is left (0.5: half). */
@@ -34,6 +34,15 @@ export const WILD_LAND = {
   downs: (x, z, h, { high, wide }, seed) => { const v = cloudy(x / wide, z / wide, seed, 5); return h + high * step(0.36, 0.74, v) ** 1.25; },
   /** The land falls away towards one side, until it lies `deep` metres lower: a coast. */
   coast: (x, z, h, { deep, wide, way = 0, off = 0 }, seed) => { const v = x * Math.sin(way) - z * Math.cos(way) + (cloudy(x / (wide * 1.6), z / (wide * 1.6), seed, 4) - 0.5) * wide * 2.6 - off; return h - deep * step(0, wide, v); },
+  /** A great winding gorge whose walls go down in `ledges` steps, each a cliff with a sloping shelf below it, and pieces of the plain left standing in it. `broad`: how much of the land it takes. */
+  gorge: (x, z, h, { deep, wide, broad = 0.12, ledges = 4, left = 0.4 }, seed) => {
+    const v = Math.abs(cloudy(x / wide, z / wide, seed, 2) - 0.5) + 0.035 * (cloudy(x / 210, z / 210, seed + 3, 3) - 0.5), t = clamp((broad - v) / (broad * 0.72)) * (1 - left * 2.4 * clamp((cloudy(x / (wide * 0.27), z / (wide * 0.27), seed + 6, 2) - 0.54) / 0.10)); if (t <= 0) return h;
+    const at = Math.min(t, 0.9999) * ledges, n = Math.floor(at), f = at - n, k = f < 0.42 ? (0.80 * f) / 0.42 : 0.80 + (0.20 * (f - 0.42)) / 0.58; return h - (deep * (n + k)) / ledges;
+  },
+  /** Bands of long ridges and furrows beside each other, each band laid across the older ones in a way of its own, as in a shell of ice that was pulled apart again and again. `some`: how much of the land has any. */
+  furrows: (x, z, h, { high, wide, many = 3, some = 0.6 }, seed) => { let up = 0.25; for (let n = 0; n < many; n += 1) { const far = wide * 11, on = step(1 - some, 1.05 - some, cloudy(x / far + n * 7.7, z / far, seed + n * 17, 2)); if (on <= 0) continue; const [u, v] = along(x, z, (seed % 7) + n * 1.13, wide * 2.2, seed + n), row = Math.floor(v / wide), t = v / wide - row, k = 0.45 + 0.75 * hash(row, n, seed + 4), next = 0.45 + 0.75 * hash(row + 1, n, seed + 4), ridge = t < 0.5 ? k * step(0.5, 0.06, t) : next * step(0.5, 0.94, t); up = mix(up, ridge * (0.7 + 0.5 * soft(u / (wide * 5), v / (wide * 5), seed + 6)), on); } return h + high * up; },
+  /** Walls in rings round one place that was struck so hard that all the land round it rippled: `at` [x, z], the first `from` metres from it, the last `to`, one every `every`. */
+  ripples: (x, z, h, { at, from, to, every, high }, seed) => { const d = Math.hypot(x - at[0], z - at[1]) + (cloudy(x / 520, z / 520, seed, 3) - 0.5) * every * 1.1, k = (d - from) / every, n = Math.floor(k), t = k - n; if (d < from - every || d > to) return h; const wall = t < 0.70 ? step(0.20, 0.70, t) ** 1.4 : step(0.90, 0.70, t); return h + high * wall * step(to, to * 0.6, d) * (0.55 + 0.7 * soft(x / 300, z / 300, seed + n)); },
   /** Small hills that boiled up, with a sunken top. */
   blisters: (x, z, h, it, seed) => { let up = 0; each(x, z, it, seed, (d, dx, dz, r) => { if (d < 1) up = Math.max(up, r * (it.steep ?? 0.5) * (step(1, 0.45, d) - 0.45 * step(0.42, 0.1, d))); }, 1); return h + up; },
 };
@@ -50,6 +59,8 @@ export const WILD_WHERE = {
   seam: (x, z, it, seed) => step((it.edge ?? 0.9) * 1.3, (it.edge ?? 0.9) * 0.2, pieceAt(x, z, it.wide, seed)[0]),
   /** Below a coast: how far down he is. */
   below: (x, z, { wide, way = 0, off = 0 }, seed) => step(wide * 0.2, wide * 0.8, x * Math.sin(way) - z * Math.cos(way) + (cloudy(x / (wide * 1.6), z / (wide * 1.6), seed, 4) - 0.5) * wide * 2.6 - off),
+  /** Down in a crack of `crevasses`. */
+  gap: (x, z, it, seed) => step(0.30, 0.75, -WILD_LAND.crevasses(x, z, 0, it, seed) / it.deep),
   /** Each piece for itself. */
   piece: (x, z, it, seed) => pieceAt(x, z, it.wide, seed)[1],
 };

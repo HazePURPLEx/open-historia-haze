@@ -1,7 +1,8 @@
 /*! Open Historia — made worlds: what some worlds' ground does by itself © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// A description may say `own: { look: "molten" | "ice" | "dry", colours: [two], drift: colour, blows: [which way, how much] }`. Where that lies is told by the rows of `ground` (`own`: 0 to 1, land.js).
+// A description may say `own: { look: "molten" | "ice" | "layered" | "dry", colours: [two], drift: colour, blows: [which way, how much] }`. Where that lies is told by the rows of `ground` (`own`: 0 to 1, land.js).
 //   molten  the cracks of its skin glow, and lava that lies near throws its light up the rock (with `sea.look: "lava"`, which is lavaLook here)
 //   ice     one sees into it: white cracks at two depths under a shining face; the snow beside it glitters
+//   layered its walls show the beds they are made of, from the one of the two colours to the other, as sharp far off as close by
 //   dry     nothing but what the wind carries over it
 // Pieces of shader for look.js landLook, one more program for a world and no loops in it.
 import { ShaderMaterial, Vector3, Vector4 } from "three";
@@ -15,6 +16,7 @@ float blown(vec2 p,float off){vec2 w=ownK.xy,u=vec2(dot(p,w),dot(p,vec2(-w.y,w.x
 const DRIFT = "if(ownK.z>0.){float b_=blown(vAt.xz,off)*(1.-steep_)*ownK.z;c=mix(c,ownDrift,b_);got.rg*=1.-.7*b_;}";
 const LOOKS = {
   dry: { colour: DRIFT, last: "" },
+  layered: { colour: `{float wall_=smoothstep(.95,.76,up_.y),y_=vAt.y+16.*(texture2D(grain,vAt.xz*.0011).r-.5)+2.4*(wide_.g-.5),a_=texture2D(grain,vec2(y_*.0052,.37)).r,b_=texture2D(grain,vec2(y_*.021,.71)).g,line_=smoothstep(.60,.68,texture2D(grain,vec2(y_*.034,.13)).b),run_=texture2D(grain,vec2(side_.x*.035,y_*.0042)).r;vec3 rock_=mix(ownA,ownB,smoothstep(.34,.66,a_*.62+b_*.38))*(1.-.42*line_)*(.72+.56*run_)*(1.+.55*got.b);c=mix(c,rock_,wall_*.88);}${DRIFT}`, last: "" },
   molten: {
     colour: `${DRIFT}float beat_=mix(texture2D(grain,vAt.xz*.012+seconds*.0016).r,texture2D(grain,vAt.xz*.00093+.3).r*1.25-.12+.5*(texture2D(grain,vAt.xz*.0051).g-.5),smoothstep(120.,700.,off)),hot_=vOwn*smoothstep(.62-.25*vOwn,.10,got.a+.9*(.52-beat_))*(1.-.75*smoothstep(50.,170.,off));hot_=max(hot_,vOwn*smoothstep(50.,170.,off)*smoothstep(.50,.72,beat_)*.42);hot_=max(hot_,smoothstep(.80,1.,vOwn)*(.30+.5*beat_));c*=1.-.6*hot_;`,
     last: `{float up_l=max(shore,0.),wall_=(1.-up_.y)*.9+.10;outgoingLight+=(diffuseColor.rgb*.8+.012)*vec3(1.,.27,.045)*(exp(-up_l*.13)*2.6+exp(-up_l*.022)*.35)*wall_*step(-1e3,waterAt)*(.8+.4*beat_);outgoingLight+=heat(hot_)*1.25;outgoingLight+=diffuseColor.rgb*vec3(1.,.3,.06)*vOwn*.5;}`,

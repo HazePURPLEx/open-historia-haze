@@ -9,7 +9,7 @@ import numpy as np
 import bpy
 from PIL import Image
 import art
-from clay import ART, CLEAR, GLOW, MATS, lin
+from clay import ART, CLEAR, GLOW, HOLO, MATS, lin
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 B = lambda p: np.stack([p[:, 0], -p[:, 2], p[:, 1]], 1)
@@ -25,6 +25,7 @@ def material(name, how, sheet):
     if how in (ART, ART + 10):
         uv = N("ShaderNodeUVMap"); uv.uv_map = "uv"; p = N("ShaderNodeTexImage"); p.image = sheet; L(uv.outputs[0], p.inputs[0]); mul = N("ShaderNodeMix"); mul.data_type = "RGBA"; mul.blend_type = "MULTIPLY"; mul.inputs[0].default_value = 1; L(p.outputs[0], mul.inputs[6]); L(colour, mul.inputs[7]); colour = mul.outputs[2]; inv = N("ShaderNodeMath"); inv.operation = "SUBTRACT"; inv.inputs[0].default_value = 1; L(p.outputs[1], inv.inputs[1]); metal = inv.outputs[0]
     if how in (GLOW, ART + 10): e = N("ShaderNodeEmission"); L(colour, e.inputs[0]); e.inputs[1].default_value = 1; L(e.outputs[0], out.inputs[0]); return m
+    if how == HOLO: e = N("ShaderNodeEmission"); L(colour, e.inputs[0]); e.inputs[1].default_value = .10; c = N("ShaderNodeBsdfTransparent"); add = N("ShaderNodeAddShader"); L(e.outputs[0], add.inputs[0]); L(c.outputs[0], add.inputs[1]); L(add.outputs[0], out.inputs[0]); return m
     if how == CLEAR:
         g = N("ShaderNodeBsdfGlossy"); g.inputs["Roughness"].default_value = .04; c = N("ShaderNodeBsdfTransparent"); mix = N("ShaderNodeMixShader"); f = N("ShaderNodeFresnel"); f.inputs[0].default_value = 1.35; path = N("ShaderNodeLightPath"); k = N("ShaderNodeMath"); k.operation = "MULTIPLY"; L(f.outputs[0], k.inputs[0]); L(path.outputs[0], k.inputs[1]); L(k.outputs[0], mix.inputs[0]); L(c.outputs[0], mix.inputs[1]); L(g.outputs[0], mix.inputs[2]); L(mix.outputs[0], out.inputs[0]); return m
     b = N("ShaderNodeBsdfPrincipled"); L(colour, b.inputs["Base Color"]); L(part.outputs[0], b.inputs["Roughness"]); L(metal, b.inputs["Metallic"]); L(b.outputs[0], out.inputs[0]); return m
@@ -38,7 +39,7 @@ def mesh(name, j, mat):
 
 def groups(clay, sheet):
     """The sheets by part, by how they are drawn, and large ones apart from small ones, as each gets its light in its own way: {(part, how, small): (object, lists of points)}."""
-    mats = {how: material(f"m{how}", how, sheet) for how in (0, GLOW, ART, ART + 10, CLEAR)}; made = {}
+    mats = {how: material(f"m{how}", how, sheet) for how in (0, GLOW, ART, ART + 10, CLEAR, HOLO)}; made = {}
     for part in ("room", "front", "street"):
         for how in mats:
             for small in (False, True):
@@ -120,7 +121,7 @@ def evened(light, j):
 def packed(j, light, day, glow):
     """One list of points as the game reads it: 32 bytes a point."""
     n = len(j["p"]); out = np.zeros(n, dtype=[("p", "<i2", 4), ("n", "i1", 4), ("uv", "<u2", 2), ("dye", "u1", 4), ("how", "u1", 4), ("lm", "<u2", 2), ("light", "u1", 4)]); u8 = lambda v: np.clip(np.round(v * 255), 0, 255).astype("u1"); top = np.maximum(j["dye"].max(1), 1.0) if glow else np.ones(n)
-    out["p"][:, :3] = np.round(j["p"] * 2048); out["n"][:, :3] = np.round(j["n"] * 127); uv = j["uv"].copy()
+    out["p"][:, :3] = np.round(j["p"] * 2048); out["p"][:, 3] = j["go"]; out["n"][:, :3] = np.round(j["n"] * 127); uv = j["uv"].copy()
     art_ = (j["how"][:, 4] == ART).all()
     if not art_: uv -= np.floor(uv.min(0))
     assert uv.min() > -1e-3 and uv.max() / (1 if art_ else 32) < 1, "a surface repeats too often"; out["uv"] = np.clip(np.round(uv / (1 if art_ else 32) * 65535), 0, 65535); out["dye"][:, :3] = u8(np.sqrt(np.clip(j["dye"] / top[:, None], 0, 1))); h = j["how"]; out["how"][:, 0] = u8(h[:, 0]); out["how"][:, 1] = u8(h[:, 1]); out["how"][:, 2] = (h[:, 2] + 1 + 32 * h[:, 4]); out["how"][:, 3] = u8(h[:, 3]); out["lm"] = np.where(j["lm"] < 0, 0, np.round(j["lm"] * 65535))
@@ -137,6 +138,7 @@ webp = lambda a, f, q=88: Image.fromarray(np.clip(np.round(a * 255), 0, 255).ast
 def everything(clay, shop, made, folder, name, samples):
     """Bakes lamps and daylight, takes the pictures, writes them all."""
     s = bpy.context.scene; back = s.world.node_tree.nodes["Background"].inputs[1]; lamps = [o for o in bpy.data.objects if o.type == "LIGHT"]; onto = bpy.data.images.new("onto", 1024, 1024, float_buffer=True, alpha=False); shine = [n for m in bpy.data.materials for n in m.node_tree.nodes if n.type == "EMISSION"]
+    for (_p, how, _s), (o, _j) in made.items(): o.hide_render = how == HOLO
     back.default_value = 0; rgb, points = baked(made, onto, 1024, samples); rgb = calmed(rgb, clay, 1024); points = {key: evened(v, made[key][1]) for key, v in points.items()}; back.default_value = 1; s.world.node_tree.nodes["Background"].inputs[0].default_value = (1, 1, 1, 1)
     for o in lamps: o.hide_render = True
     for n in shine: n.inputs[1].default_value = 0
@@ -145,19 +147,20 @@ def everything(clay, shop, made, folder, name, samples):
     for n in shine: n.inputs[1].default_value = 1
     webp(np.hstack([np.sqrt(np.clip(rgb / RANGE, 0, 1)), np.sqrt(np.clip(day, 0, 1))]), os.path.join(folder, f"{name}-light.webp"), 97)
     # What smooth things mirror: all round, from the middle of the room.
-    e = eye((0, 1.75, 5.6), (0, 1.75, 9)); e.data.type = "PANO"; e.data.panorama_type = "EQUIRECTANGULAR"; webp(np.sqrt(np.clip(picture(folder, 256, 128, 48) / 8, 0, 1)), os.path.join(folder, f"{name}-round.webp"), 90)
+    mid = shop.get("box", {}).get("mid", (0, 1.75, 5.6)); e = eye(mid, (mid[0], mid[1], mid[2] + 4)); e.data.type = "PANO"; e.data.panorama_type = "EQUIRECTANGULAR"; webp(np.sqrt(np.clip(picture(folder, 256, 128, 48) / 8, 0, 1)), os.path.join(folder, f"{name}-round.webp"), 90)
     # What one sees of it from the street, and how deep: the room alone (for behind the real front), and with its front (for far off).
-    keep = {key: o.data.materials[0] for key, (o, _j) in made.items()}
+    keep = {} if shop.get("apart") else {key: o.data.materials[0] for key, (o, _j) in made.items()}
     far = bpy.data.materials.new("far"); far.use_nodes = True; t = far.node_tree; t.nodes.clear(); g = t.nodes.new("ShaderNodeNewGeometry"); q = t.nodes.new("ShaderNodeSeparateXYZ"); t.links.new(g.outputs["Position"], q.inputs[0]); m = t.nodes.new("ShaderNodeMath"); m.operation = "MULTIPLY"; m.inputs[1].default_value = -1; t.links.new(q.outputs[1], m.inputs[0]); em = t.nodes.new("ShaderNodeEmission"); t.links.new(m.outputs[0], em.inputs[0]); o = t.nodes.new("ShaderNodeOutputMaterial"); t.links.new(em.outputs[0], o.inputs[0])
-    for label, parts, (z, wide, high) in (("seen", ("room",), PANE), ("whole", ("room", "front"), FACE)):
+    # (What moves has no such pane: from afar it is a simple shape of the street's own kit.)
+    for label, parts, (z, wide, high) in () if shop.get("apart") else (("seen", ("room",), PANE), ("whole", ("room", "front"), FACE)):
         e = eye((0, high / 2, z - BACK), (0, high / 2, 9)); e.data.lens_unit = "MILLIMETERS"; e.data.sensor_fit = "HORIZONTAL"; e.data.sensor_width = 36; e.data.lens = 36 * BACK / (2 * wide); w = 768; h = 320; bpy.context.scene.render.pixel_aspect_x, bpy.context.scene.render.pixel_aspect_y = 1, max(1, (high / h) / (2 * wide / w)); bpy.context.scene.render.pixel_aspect_x = max(1, (2 * wide / w) / (high / h))
         for key, (o, _j) in made.items(): o.hide_render = key[0] not in parts; o.data.materials[0] = keep[key]
         seen = picture(folder, w, h, 48)
-        for key, (o, _j) in made.items(): o.hide_render = key[0] not in parts or key[1] == CLEAR; o.data.materials[0] = far
-        deep = (picture(folder, w, h, 1, True)[..., :1] - z) / DEEP; webp(np.vstack([np.sqrt(np.clip(seen / RANGE, 0, 1)), np.repeat(np.clip(deep, 0, 1), 3, 2)]), os.path.join(folder, f"{name}-{label}.webp"), 90)
+        for key, (o, _j) in made.items(): o.hide_render = key[0] not in parts or key[1] in (CLEAR, HOLO); o.data.materials[0] = far
+        deep = (picture(folder, w, h, 1, True)[..., :1] - z) / DEEP; webp(np.vstack([np.sqrt(np.clip(seen / RANGE, 0, 1)), np.repeat(np.clip(deep, 0, 1), 3, 2)]), os.path.join(folder, f"{name}-{label}.webp"), 96)
     # The points.
-    head, body, at = {"counter": shop["counter"], "parts": {}}, [], 0
-    for label, want in (("room", lambda k: k[0] == "room" and k[1] != CLEAR), ("roomGlass", lambda k: k[0] == "room" and k[1] == CLEAR), ("front", lambda k: k[0] == "front" and k[1] != CLEAR), ("frontGlass", lambda k: k[0] == "front" and k[1] == CLEAR)):
+    head, body, at = {"counter": shop["counter"], **({"box": shop["box"]} if "box" in shop else {}), "moves": [[round(v, 4) for v in one] for one in clay.moves], "parts": {}}, [], 0
+    for label, want in (("room", lambda k: k[0] == "room" and k[1] not in (CLEAR, HOLO)), ("roomGlass", lambda k: k[0] == "room" and k[1] in (CLEAR, HOLO)), ("front", lambda k: k[0] == "front" and k[1] not in (CLEAR, HOLO)), ("frontGlass", lambda k: k[0] == "front" and k[1] in (CLEAR, HOLO))):
         rows, index, n = [], [], 0
         for key, (_o, j) in made.items():
             if want(key): rows.append(packed(j, points.get(key), points2[key].mean(1) if key in points2 else None, key[1] in (GLOW, ART + 10))); index.append(j["t"] + n); n += len(j["p"])
