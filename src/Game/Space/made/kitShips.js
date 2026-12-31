@@ -3,6 +3,7 @@
 // All in metres, the nose to -z, the middle at 0. ships.js flies them; how a ship leans, and that the city lights it from below, look.js does.
 import { mix } from "./noise.js";
 import { blend, createNet, OF } from "./net.js";
+import { wall } from "./solids.js";
 
 const TURN = Math.PI * 2, less = (many, fine, least = 3) => Math.max(least, Math.round(many * fine)), PEARL = "#eef1f0", SHADE = "#a9bcc0", GOLD = "#dba645", SEA = "#167f86", DEEP = "#0f3a44", GLOW = "#8fe9ff", AMBER = "#ffc684", GREEN = "#4f9f7e";
 const WATER = blend([[0, "#01161d"], [0.35, "#053c46"], [0.7, "#0d7c80"], [1, "#4fc7bb"]]);
@@ -122,4 +123,8 @@ const mooring = (fine) => {
 
 /** As kitLiss.js has its shapes; `half`: how far to each side, down, up and to each end a ship reaches (lanes.mjs, and what may be built under a lane). */
 export const SHIPS = Object.freeze({ ray: [5, -0.8, 1, 5], pearl: [3, -2.6, 2.8, 4.2], ferry: [9, -3.2, 9, 29], carrier: [14, -9, 13, 53], great: [66, -61, 60, 212] });
-export const shipShapes = () => ({ ray: [ray, [60, 220, 2600], false, 0], pearl: [pearl, [70, 240, 2800], false, 0], ferry: [ferry, [160, 520, 5000], false, 0], carrier: [carrier, [220, 700, 7000], false, 0], great: [great, [450, 1700, 30000], false, 0], mooring: [mooring, [220, 700, 6000], false, 0] });
+/** What of a small ship is solid where it stands on a pad: [from x, to x, from z, to z, from y, to y] of its right side, the left is the same. One can walk under what is high enough. */
+const both = (rows) => rows.flatMap(([x0, x1, z0, z1, y, high]) => (x0 ? [1, -1] : [1]).map((s) => wall(x0 ? s * x0 : -x1, z0, s * x1, z1, { y, high, grows: true })));
+const RAY = both([[0, 0.5, -2.45, 2.2, -0.30, 0.79], [0.35, 0.65, 2.2, 5.1, 0, 0.42], [0.35, 0.95, 5, 6.2, 0.39, 0.75], [0.5, 1, -2.1, 2, -0.18, 0.67], [1, 1.5, -1.8, 2, 0.11, 0.78], [1.5, 2, -1.6, 2.2, 0.28, 0.84], [2, 2.5, -1.4, 2.3, 0.41, 0.86], [2.5, 3, -1, 2.5, 0.52, 0.88], [3, 3.5, -0.7, 2.6, 0.45, 0.8], [3.5, 4, -0.1, 2.7, 0.3, 0.66], [4, 4.5, 0.3, 2.7, 0.02, 0.5], [4.5, 5, 0.9, 2.6, -0.29, 0.2]]);
+const PEARL_ = both([[0, 1, -1.1, 0.6, -2.95, 1.3], [1, 1.5, -1, 0.7, -2.78, 1], [1.5, 2, -0.9, 0.8, -2.56, 0], [2, 2.5, -0.5, 1.1, -2.21, 0], [2.5, 3, 0, 1.2, -1.62, 1.5]]);
+export const shipShapes = () => ({ ray: [ray, [60, 220, 2600], false, RAY], pearl: [pearl, [70, 240, 2800], false, PEARL_], ferry: [ferry, [160, 520, 5000], false, 0], carrier: [carrier, [220, 700, 7000], false, 0], great: [great, [450, 1700, 30000], false, 0], mooring: [mooring, [220, 700, 6000], false, 0] });

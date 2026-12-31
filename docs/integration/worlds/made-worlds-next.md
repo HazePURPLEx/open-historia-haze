@@ -10,12 +10,18 @@ Branch `claude/project-thread-7gh6fi`. Nothing of it is in the players' game, an
 - One city: the new ships (`kitShips.js`, `ships.js`), the new train, furnished rooms (`furnished.js`), street furniture (`street.js`), the law and solid walls are joined here. Roof gardens differ from house to house (`roof0`, `roof1` in `kitSpires.js`, each turned one of two ways).
 - Paid for: maximum, no crowd, one picture. Canal street 594 pieces and 5.11 million triangles before, 558 and 4.72 after. Market 7.2 million before; 3.67 with everything joined. From: far towers (`stack`, `blade`), goods in shops beyond 260 m, the sea bed under a city in larger squares. Not measured on a real graphics card.
 
+## Done: what was found while walking the city
+- The ribs of the halts' roofs and the market's lines of light stand on feet; the light of the ships' pads lies in the stone; ships on pads stand on it and are solid; footways are laid to their end; an empty terrace inside a tower is gone.
+- Railings: `city.js` puts them all the way round everything paved, except where that lies on something else paved, and in `gaps` (doors of trains, feet of bridges, houses). The line of light belongs to the rail (`rail` in `kitLiss.js`), so both turn a corner together. `scripts/space-age/made-worlds/edges.mjs` finds edges without one: 6 single places are left, sills of the two open shops and one inner corner. `square` on a way: it ends straight across.
+- Free for homes (another branch, `kitHomes.js`): x 60 to 190, z -60 to 40.
+
 ## Next, in this order (speed before any new effect)
 Targets on the owner's PC at maximum: 110 to 120 pictures a second in a shoot-out, never under 90, about 600 pieces drawn with crowd, nothing looks different. Before and after pictures and numbers for every step, a shoot-out included. The advice behind it was written from reading code: check each claim first and say which were wrong.
 1. A tool that shows pieces, triangles and time for each part of the picture (city, ground, plants, crowd, ships, shadows, reflection, effects), and the worst pictures (1 % lows). Begun: `window.tally()` in `scripts/space-age/made-worlds/page.js` gives pieces and triangles by pass and shape, no time yet.
 2. From its numbers the biggest savings first: walls, edges and windows drawn together; small things left out of reflection and shadows. The crowd (`made/crowd/`, `scripts/space-age/crowd/`) is made faster on a branch of its own, `astra/crowd-speed`: those two folders are not changed here until its result has been checked.
 3. The leaves' hard cut-off in `look.js`, compared in motion.
 4. Only then coloured light worked out beforehand (`gleam.js`).
+A second reader's findings (branch `astra/engine-review`, `docs/integration/worlds/findings/engine-review.md`, read from the code at ad036233, not measured): check each before acting. After the tool: first 1 (the mirror uses up the shadow's refresh) and 5 (a batch that grew keeps its first limit), for both would make the counts wrong; then 2 (mirror drawn with no water in view), 3 (shadow gets things outside its range), 4 (turning the head copies unchanged lists); 7 with the leaves; 6, 8, 9 for single long pictures; 10 only if the card is the limit. Say at the end which were right and which wrong.
 Later: a second city of the Liss from the same kit by a seed, then the other peoples.
 
 ## How to look
