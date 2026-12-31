@@ -115,11 +115,12 @@ Look first whether the owner's own commits lie in between: those stay. Mend or `
 Say what is out, what you looked at and what you didn't. Then the top of [BOARD.md](BOARD.md), the line in [HANDOVER.md](HANDOVER.md) and section 11 here.
 
 ## 11. Where things stand
-*30 December, 12:58, London.*
+*31 December, 15:45, London.*
 
-**Sent last:** Windows 0.0.63, `8aec78b66` on `test-client` (pull request 390, the content of `try/editor` `e1c4a509b`), at 22:38, run 52854629988. **Built and published at 22:58; an installed 0.0.55 updates itself to it (81.7 MB, checked).** Nothing waits to be built. **Every notice in it has shipped:** add no lines to them, write new ones.
+**Sent last:** Windows 0.0.64, `5e6d55b08` on `test-client` (pull request 404, the content of `try/editor` `2a7650aca`), at 15:42, run 52992751943. Being built. **Every notice in it has shipped:** add no lines to them, write new ones.
 
 **What went into each version:**
+- **0.0.64** (`5e6d55b08`, `2a7650aca`): 401 (gold signs for capitals and colonies) and 403 (the Liss' ships fire beams), the owner's yes of 31 December, 14:53; documents 385, 393 to 398, 400. Full tests: 17,691 and 2,192 pass, only the 26 known failures and one mended after (`projection.test.js` takes a variable called `world` for the saved world). Played: signs at every distance and in a war over a home star, a battle beside the Hurn against the Liss, a week, load. Not tested: a real Windows PC, the sounds by ear, that battle to its end.
 - **0.0.63** (`8aec78b66`, `e1c4a509b`): 387, no colonies on the home worlds of other peoples (the owner's order of 21:20). Full tests: 17,679 and 2,192 pass, only the 26 known failures. Played: the Liss' world with an old colony and without, and the world beside it.
 - **0.0.62** (`afc3a077c`, `032bc8ee0`): 372, mining by hand (the owner's yes to the look and the numbers, 19:24). Full tests: 17,672 and 2,192 pass, only the 26 known failures. Played at eight times the pace: a rock on Venus on foot and an asteroid by Ceres, every piece in the save. Not played: selling mined ore, a full hold.
 - **0.0.61** (`0192f4e28`, `562bb2347`): 374, 375, 376, and a mend of our own: the list of his ships names the station a docked ship is in (`send/whereTo.js`). Full tests: 17,659 and 2,192 pass, only the 26 known failures. Played: into the ship above the Earth and away.
@@ -146,7 +147,7 @@ Say what is out, what you looked at and what you didn't. Then the top of [BOARD.
 
 **The owner's yes, 30 December, 11:47:** 69, 102, 106, 153, 198, 222, the six changed sentences for the AI (exactly as shown), a search in the list of heads (all of these are in), and one tested version for all players (`release`). **`release` is not sent yet:** the owner is being told first that every installed copy updates itself, that Mac and Linux were never tried, and how far the step is. Playing as a country is not part of Fate.
 
-**Next:** nothing is being put together. 330 is a draft and 328 says itself that the owner has not said yes to the finished thing: they wait. **In `try/editor`, not in a version yet, documents only:** 385 (all design documents, `docs/design/`; the owner said yes to their being public), 393, 394, 395, 396 (target pictures for the capitals of the Hurn, the Ordin and the Ouranth, `docs/design/races/cities/`), 397 and 398 (advice on graphics, assignments for outside agents), 400 (`AGENTS.md` sends every agent to [MASTER.md](MASTER.md) first). They go along with the next version, 0.0.64. **The new worlds have a page of their own, [WORLDS.md](WORLDS.md):** update it when the coordinator says that a stage is finished; none of them is joined before all are ready and the owner says yes. New reports of 19:14 to 19:17: 378, 379 (the calendar), 380 (star maps without a graphics card); 367 needs the owner first. The version for all players (`release`) waits until the owner has tried a new one. The owner, 17:43: finish what is going, begin nothing new, say when all is done.
+**Next:** nothing is being put together. 330 is a draft and 328 says itself that the owner has not said yes to the finished thing: they wait. 402 (ship traffic at the home worlds) waits until its ships are better: the owner, 31 December, 14:53. Everything in `try/editor` is in 0.0.64. **The new worlds have a page of their own, [WORLDS.md](WORLDS.md):** update it when the coordinator says that a stage is finished; none of them is joined before all are ready and the owner says yes. New reports of 19:14 to 19:17: 378, 379 (the calendar), 380 (star maps without a graphics card); 367 needs the owner first. The version for all players (`release`) waits until the owner has tried a new one. The owner, 17:43: finish what is going, begin nothing new, say when all is done.
 
 **If a version for all players turned out bad:** section 8, on `release`. The version of 26 December (`7ed45791f`) opens games the new one saved, but forgets who has died, who the parents are, and the marks and dates of growing up that the age checks rest on. So mend forward; go back only as a last resort. The last three builds for all players had their Mac part cancelled.
 
@@ -164,9 +165,10 @@ Say what is out, what you looked at and what you didn't. Then the top of [BOARD.
 - **London stays out** until they ask for it. The work is on `worlds/london`.
 - **The Earth's ground goes** (done, in the game since 30 December). Coming near the Earth, one chooses a space port from a list and loads straight into it; one can get out and walk there and fly off again. No other ground of the Earth is drawn. The thread "Build Earth's cities and streets" in the owner's main project has this; the owner sees pictures first. Don't build it too.
 
-**Open pull requests, 31 December, 01:45:**
+**Open pull requests, 31 December, 15:45:**
 | Number | What | What it needs |
 |---|---|---|
+| 402 | Ship traffic at the peoples' home worlds | better ships, then the owner's yes |
 | 328 | Children take after both parents | the owner's yes to the finished thing |
 | 330 | A clearer start | a draft; the owner's yes |
 | 3, 4 | Rover, water terraces | old drafts |

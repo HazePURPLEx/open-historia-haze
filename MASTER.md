@@ -2,7 +2,7 @@
 
 **Read this first, whoever you are and whatever account you work on. Then read the page for your job, linked below.** It is short on purpose: what the game is now, what the owner has decided, who works on what, what isn't in the game yet, and what changed, newest on top.
 
-*Last checked against GitHub: 31 December 2026, 11:24. All times are London.*
+*Last checked against GitHub: 31 December 2026, 15:45. All times are London.*
 
 **Don't judge the state of the game by what is in `try/editor`.** The biggest new work, the new worlds with the Liss' city, is on branches of its own and has no pull request yet. See section 4.
 
@@ -21,8 +21,8 @@
 
 | Version | State |
 |---|---|
-| **Windows test version** (`test-client`) | **0.0.63**, out since 30 December, 22:58. The owner plays this one |
-| **`try/editor`** | `7fe70fa7d`: the game of 0.0.63, plus documents. **All work on the present game starts here** |
+| **Windows test version** (`test-client`) | **0.0.64**, sent 31 December, 15:42. The owner plays this one |
+| **`try/editor`** | `2a7650aca`: the game of 0.0.64. **All work on the present game starts here** |
 | **Version for all players** (`release`) | Still that of 26 December. It has none of the work since, and waits for the owner |
 
 What went into each version: [ALPHA.md](ALPHA.md), section 11.
@@ -133,9 +133,7 @@ A piece of street of 50 to 100 metres for each people. The owner judges how it l
 **Outside agents' results:** the cheaper crowd (`astra/crowd-speed`) was checked and is in the city. Ten bugs from the [bug hunt](https://github.com/HazePURPLEx/open-historia-haze/blob/astra/bug-hunt/docs/integration/worlds/findings/bug-hunt.md) are mended there. What came of the [review of the drawing](https://github.com/HazePURPLEx/open-historia-haze/blob/astra/engine-review/docs/integration/worlds/findings/engine-review.md) stands in `made-worlds-next.md` on `7gh6fi`.
 
 **For the present game, waiting for the owner's look (drafts, don't join them):**
-- [Gold signs for capitals and colonies on the map of space](https://github.com/HazePURPLEx/open-historia-haze/pull/401) (401).
-- [Ships that travel about nine peoples' home worlds](https://github.com/HazePURPLEx/open-historia-haze/pull/402) (402).
-- [Laser weapons for the warships of the Liss](https://github.com/HazePURPLEx/open-historia-haze/pull/403), as strong as before (403).
+- [Ships that travel about nine peoples' home worlds](https://github.com/HazePURPLEx/open-historia-haze/pull/402) (402). The owner wants the ships improved first.
 
 **Also waiting for the owner:** [children take after both parents](https://github.com/HazePURPLEx/open-historia-haze/pull/328), [a clearer start](https://github.com/HazePURPLEx/open-historia-haze/pull/330), [report 367](https://github.com/HazePURPLEx/open-historia-haze/issues/367) (a weekly plan loses its time; mending it changes a line the AI reads), and the version for all players.
 
@@ -150,6 +148,7 @@ Newest on top: date, from whom, to whom, what you need, in at most three lines. 
 
 ## 6. What changed
 **31 December**
+- 15:42 · Version 0.0.64: gold signs for capitals and colonies on the map of space (401), and the Liss' ships fire beams of light (403), both with the owner's yes. Ship traffic (402) waits until its ships are better.
 - 12:31 · Six decisions passed on by the main team are in section 2.
 - 11:24 · Liss city: new trial page with halls, port, garden of pools, far towers; all on `claude/project-thread-qezx2r`, no pull request yet.
 - 11:24 · Liss in the real game (city, boats, eleven islands, ring, portal, Ismere): `claude/project-thread-sd66se`, behind the switch; second Windows trial app built, not tried on Windows yet.
