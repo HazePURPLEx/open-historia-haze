@@ -15,7 +15,7 @@ export const SEEN = `uniform float seconds,film;uniform vec3 eye,mfTeal;varying 
 vec4 seen_(vec3 p,float water,float closed){vAt=p;float down=water-p.y;vWet=vec3(down,closed,0.);if(eye.y<=water||down<=0.){vWet.x=min(down,0.);return projectionMatrix*viewMatrix*vec4(p,1.);}
 vec3 a=p;a.y=water-down*.78;float wide=min(down,2.5)*.014;a.xz+=vec2(sin(p.x*1.3+seconds*1.9)+sin(p.z*2.3-seconds*2.6),sin(p.z*1.5-seconds*1.7)+sin(p.x*2.1+seconds*2.2))*wide;
 if(closed<.5&&(film<.5||mfTeal.g<.001))return projectionMatrix*viewMatrix*vec4(a,1.);
-float k=(eye.y-water)/(eye.y-a.y),run=(1.-k)*distance(a,eye);vec3 q=eye+(a-eye)*k;q=mix(q,eye,.005*(1.-min(run,70.)/80.));return projectionMatrix*viewMatrix*vec4(q,1.);}`;
+float k=(eye.y-water)/(eye.y-a.y),run=(1.-k)*distance(a,eye);vec3 q=eye+(a-eye)*k;q=mix(q,eye,.003+.012*exp(-run*.25));return projectionMatrix*viewMatrix*vec4(q,1.);}`;
 // What the water leaves of a colour (`solid`: how much one sees of what lies behind): red goes first, then all fades into the water's own colour, which is already there; and at a low angle the water only mirrors.
 export const WET = `varying vec3 vAt;varying vec3 vWet;uniform vec3 wlSun,wlUp,wlDown,mfTeal;
 vec3 around_(vec3 n){return mix(wlDown,wlUp,n.y*.5+.5);}

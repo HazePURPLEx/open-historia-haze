@@ -8,8 +8,8 @@ export const FISH = {
   },
   /** The veil: long as an arm, alone or in families of a few. Bars of coral on cream, four veils that trail far behind it. */
   veil: {
-    body: { wide: 0.105, high: 0.12, front: 0.55 }, ribbons: [{ angle: 0.62, from: 0.24, to: 0.98, out: 0.46, back: 0.95, tail: 0.75, waves: 1, peak: 0.6 }, { angle: -0.55, from: 0.30, to: 0.96, out: 0.34, back: 0.85, tail: 0.7, waves: 1, peak: 0.6 }, { angle: 1.32, from: 0.16, to: 0.80, out: 0.13, back: 0.35, waves: 0.6, peak: 0.4 }],
-    dyes: { back: "#c8553f", side: "#f0c7a4", belly: "#fbf3e4", line: "#8c2f2c", skin: "#f08a66", edge: "#fff0d8", glow: "#ffb070", bars: 6, clear: 0.34 }, far: [18, 80],
+    body: { wide: 0.105, high: 0.12, front: 0.55 }, ribbons: [{ angle: 0.62, from: 0.24, to: 0.98, out: 0.46, back: 0.95, tail: 0.75, waves: 1, peak: 0.6 }, { angle: -0.55, from: 0.30, to: 0.96, out: 0.34, back: 0.85, tail: 0.7, waves: 1, peak: 0.6 }, { angle: 1.32, from: 0.16, to: 0.80, out: 0.13, back: 0.35, waves: 0.6, peak: 0.4 }], feelers: 0.30,
+    dyes: { back: "#7e2f33", side: "#e79a76", belly: "#fbf3e4", line: "#f7dfb4", skin: "#ec8f74", edge: "#fff0d8", glow: "#ffb070", bars: 6, clear: 0.24 }, far: [18, 80],
   },
 };
 export const BELLS = {
