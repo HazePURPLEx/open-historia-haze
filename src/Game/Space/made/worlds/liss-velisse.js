@@ -1,6 +1,7 @@
 /*! Open Historia — made worlds: Velisse, the terraced town of the Liss © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // One steep hill, laid out in ten terraces with walls of dry stone: orchards, vines, flooded rice, grain and flowers all round it, white houses in the middle of its south side. Water comes up on its top, runs down through the
 // village on a stair of its own, and along an aqueduct to a tower in the west. Metres, x east, z south, the sea at 0. The terraces are built, not dug: each is so many lengths of kitLissVelisse.js, the land lies hidden under them.
+import { placeOf } from "../planet/liss.js";
 import { bedParts, createWaysOver } from "../isleWays.js";
 import { DEEP, LONG, RISE } from "../kitLissVelisse.js";
 import { lobed } from "../landIsles.js";
@@ -58,7 +59,7 @@ for (const [way, s] of [[lower, 1], [upper, -1]]) for (let n = 5; n < way.line.l
 for (const a of [0.8, 2.3, 3.9, 5.5]) { const p = [Math.sin(a) * 9.0, -Math.cos(a) * 9.0]; put("twinlamp", p, a, { y: SUMMIT }); glow(p[0], 3, p[1], "#ffcf92", 2.8); if (a > 2 && a < 4) put("bench", [Math.sin(a + 0.55) * 8.6, -Math.cos(a + 0.55) * 8.6], a + 0.55 + Math.PI, { y: SUMMIT }); }
 // The aqueduct, from the top out to the tower.
 const SPANS = 8, WEST = TOWER[0] + 4.9, PIER = -11.4, span = (PIER - WEST) / SPANS; for (let n = 0; n < SPANS; n += 1) put("arch", [PIER - span * (n + 0.5), 0], 0, { y: SUMMIT - 0.5 - n * 0.42, size: span / 9 }); put("watertower", TOWER, Math.PI, { y: 3.4, size: (SUMMIT - 0.9 - SPANS * 0.42 - 3.4) / 24 }); glow(TOWER[0], 4, TOWER[1] + 11, "#ffcf92", 3); glow(TOWER[0] - 6, 4, TOWER[1] + 9, "#ffcf92", 2.4);
-{ const at = line(0, 1); lay([[-8, 100.5], [-26, 97.5], ...[34, 48, 62, 76, 90, 104, 118].map((d) => { const s = at(d); return inward(s, -4.2); }), [TOWER[0] + 4, TOWER[1] + 14.5]], { over: 0.08, rise: 0.16 }); }
+{ const at = line(0, -1); lay([[-8, 100.5], [-26, 97.5], ...[34, 48, 62, 76, 90, 104, 118].map((d) => { const s = at(d); return inward(s, -4.2); }), [TOWER[0] + 4, TOWER[1] + 14.5]], { over: 0.08, rise: 0.16 }); }
 SPOTS.tower = [TOWER[0] + 3.4, TOWER[1] + 12.4];
 // Before the town lies a meadow without trees, so that all of the hill is seen from the landing: rows of grass and flowers instead of what grows by chance.
 treads.push({ at: [0, 102.5], half: [25, 11], y: 0.7 }); const trails = []; for (let k = 0; k < 17; k += 1) { const z = 92.5 + k * 1.15, near_ = Math.abs(z - 99.4) < 7.6 ? 8.4 : z < 93 ? 6 : 2.6; for (const s of [-1, 1]) for (const [shape, every, size, on] of [["grass", 0.62, [0.7, 1.2], true], ["flower", 2.1, [0.9, 1.5], k % 2 === 0], ["bush", 9, [0.35, 0.7], k % 4 === 1], ["fern", 6, [0.5, 1.0], k % 4 === 3]]) if (on) trails.push({ shape, along: [[s * near_, z], [s * 25, z + 0.6]], every, loose: 0.6, bend: 0.6, size }); }
@@ -76,7 +77,7 @@ export default {
   ...hoursOf({ way: 262, moon: [42, 206] }), lights: { all: lights, over: [-125, -40, 125, 160] },
   start: { x: 0, z: LANDING[1] - 1, turn: 0 },
   sea: { at: 0, colour: "#1a8496", drink: [0.23, 0.050, 0.030], foam: "#ffffff", ledge: 1 },
-  sky: { ...home.sky, light: { colour: "#ffd9a8", strong: 5.0, from: [27, 226] }, suns: [{ from: [28, 228], colour: "#8fc4ff", wide: 0.034 }, { from: [24, 219], colour: "#a6ffc4", wide: 0.026 }] },
+  sky: { ...home.sky, docks: { at: placeOf("velisse").at }, light: { colour: "#ffd9a8", strong: 5.0, from: [27, 226] }, suns: [{ from: [28, 228], colour: "#8fc4ff", wide: 0.034 }, { from: [24, 219], colour: "#a6ffc4", wide: 0.026 }] },
   ground: [
     { colours: ["#d8cbb0", "#efe6d2"], wide: 40 },
     { skin: "gravel", colours: ["#b9b09c", "#d9d0bd"], above: [-0.6, 0.4], patch: [18, 0.44, 0.58], much: 0.8 },

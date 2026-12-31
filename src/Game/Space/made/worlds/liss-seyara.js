@@ -1,6 +1,7 @@
 /*! Open Historia — made worlds: Seyara, the fishing town of the Liss © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // A sickle of land round a lagoon, open to the east: houses under great shells all along its inner shore, the fishers' hall in the middle, golden sails hung out to dry on the ridge behind. One lands in the middle of the lagoon and has
 // the whole town round him. Metres, x east, z south, the sea at 0. Most is said round the middle of the lagoon: at_(r, a), a = 0 to the west, growing to the north.
+import { placeOf } from "../planet/liss.js";
 import { hash } from "../noise.js";
 import { bedParts, createWaysOver } from "../isleWays.js";
 import { hoursOf } from "../lissHours.js";
@@ -63,7 +64,7 @@ export default {
   ...hoursOf({ way: 282, moon: [40, 118] }), lights: { all: lights, over: [-130, -92, 60, 92] },
   start: { x: LANDING[0] - 1, z: 0, turn: -Math.PI / 2 },
   sea: { at: 0, colour: "#1f9aa0", drink: [0.20, 0.036, 0.026], foam: "#ffffff", ledge: 1 },
-  sky: { ...home.sky, light: { colour: "#ffe6c0", strong: 5.0, from: [35, 128] }, suns: [{ from: [36, 130], colour: "#8fc4ff", wide: 0.034 }, { from: [32, 121], colour: "#a6ffc4", wide: 0.026 }] },
+  sky: { ...home.sky, docks: { at: placeOf("seyara").at }, light: { colour: "#ffe6c0", strong: 5.0, from: [35, 128] }, suns: [{ from: [36, 130], colour: "#8fc4ff", wide: 0.034 }, { from: [32, 121], colour: "#a6ffc4", wide: 0.026 }] },
   ground: [
     { colours: ["#e8d3a6", "#f7ead0"], wide: 40 },
     { skin: "gravel", colours: ["#5b8a72", "#8fae86"], below: [-0.9, -2.2], patch: [22, 0.48, 0.62], much: 0.6 },
