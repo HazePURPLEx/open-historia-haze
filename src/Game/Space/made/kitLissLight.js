@@ -54,14 +54,14 @@ const stairtree = ({ seed = 1, tall = 9, wide = 1.55, turns = 2.6, dyes }) => (f
   const [x, y, z] = stem(1); n.lathe([[y - 0.25, 0.04], [y - 0.05, 0.15], [y + 0.22, 0.13], [y + 0.62, 0.0]], less(10, fine, 5), dyes.at(-1)[1], OF.sheen, { x, z, skin: () => [0, 0], sway: () => 0.16 }); return n.done();
 };
 /** The dish tree: three stems wound round each other, and on their arms wide ruffled dishes one above the other, like the corals under these waters; close small leaves grow in them as in a bowl. */
-const dishtree = ({ seed = 1, tall = 5.6, wide = 2.1, dishes = 7, dyes, moss }) => (fine) => {
+const dishtree = ({ seed = 1, tall = 5.6, wide = 2.1, dishes = 7, dyes, moss, under = ["#c98f7c", "#f0cdb0"] }) => (fine) => {
   const n = createNet(), hue = blend(dyes), green = blend(moss); for (let k = 0; k < 3; k += 1) pipe(n, (t) => { const a = (k / 3) * TURN + t * 4.2 + seed, r = 0.30 * (1 - 0.35 * t) + 0.55 * step(0.7, 1, t); return [Math.cos(a) * r, -0.4 + tall * 0.80 * t, Math.sin(a) * r]; }, (t) => 0.25 - 0.13 * t, less(9, fine, 4), less(16, fine, 5), (u, v) => by(BARK(0.1 + 0.6 * v), 0.66 + 0.4 * soft(u * 7, v * 16, seed + k)), OF.shell);
   for (let k = 0; k < dishes; k += 1) {
     const last = k === dishes - 1, a = k * 2.4 + seed, h = tall * mix(0.50, 1.04, k / (dishes - 1)), o = last ? 0.2 : wide * (0.72 + 0.30 * hash(k, 1, seed)), r = wide * (last ? 0.95 : 0.60 + 0.34 * hash(k, 2, seed)), m = [Math.cos(a) * o, h, Math.sin(a) * o], lean = last ? 0.05 : 0.20, foot = [Math.cos(a) * 0.35, h - 1.25 - 0.3 * hash(k, 3, seed), Math.sin(a) * 0.35], waves = 5 + (k % 3);
     if (!last) pipe(n, (t) => [mix(foot[0], m[0], t), mix(foot[1], m[1] - 0.06, t ** 1.7), mix(foot[2], m[2], t)], (t) => 0.12 - 0.05 * t + 0.10 * step(0.8, 1, t), less(8, fine, 4), less(8, fine, 3), by(BARK(0.6), 0.85), OF.shell);
     const dish = (u, v, low = 0) => { const b = -u * TURN, q = r * v * (1 + 0.07 * Math.sin(b * waves + k)), y = 0.40 * r * v ** 2.4 + 0.13 * r * Math.sin(b * waves + k * 2) * v ** 3 + lean * q * Math.cos(b - a) - low * (1 - 0.7 * v); return [m[0] + Math.cos(b) * q, m[1] + y, m[2] + Math.sin(b) * q]; };
     n.sheet((u, v) => dish(u, v), less(waves * 7, fine, 11), less(7, fine, 3), (u, v) => by(hue(v ** 1.6 + 0.12 * (soft(u * 20, v * 6, seed + k) - 0.5)), 0.80 + 0.26 * soft(u * 34, v * 9, seed)), OF.sheen, { skin: () => [0, 0], sway: (_, v) => 0.05 * v });
-    n.sheet((u, v) => dish(u, v, 0.16), less(waves * 6, fine, 11), less(5, fine, 2), (u, v) => by(to(rgb("#c98f7c"), rgb("#f0cdb0"), v), 0.62 + 0.34 * Math.abs(Math.sin(u * Math.PI * waves * 5)) * v), OF.shell, { flip: true, sway: (_, v) => 0.05 * v });
+    n.sheet((u, v) => dish(u, v, 0.16), less(waves * 6, fine, 11), less(5, fine, 2), (u, v) => by(to(rgb(under[0]), rgb(under[1]), v), 0.62 + 0.34 * Math.abs(Math.sin(u * Math.PI * waves * 5)) * v), OF.shell, { flip: true, sway: (_, v) => 0.05 * v });
     if (fine > 0.12) leafy(n, OF, [m[0], m[1] + 0.12, m[2]], r * 0.74, { many: less(24, fine, 7), size: 0.62 * Math.sqrt(r) / Math.sqrt(Math.max(0.35, fine)), flat: 0.42, seed: seed * 9 + k, hue: (t) => by(green(t), 0.95), name: k % 2 ? "fine" : "spray", low: 0.05, sway: 0.12 });
   }
   return n.done();
@@ -135,13 +135,13 @@ export const lit = (kit) => {
   add("jettyend", (fine) => { const n = createNet(); halo(n, fine, 0.014, 6.62, 0.045); halo(n, fine, 0.014, 3.05, 0.03); return n.done(); });
   add("place", (fine) => { const n = createNet(); halo(n, fine, 0.022, 8.78, 0.045); halo(n, fine, 0.022, 4.20, 0.03); return n.done(); }); add("yacht", keel(4.6, 1.35)); return out;
 };
-export { finboat, keel };
+export { BARK, dishtree, finboat, keel, stairtree, veiltree };
 
 const DISH = { dyes: [[0, "#1d4f56"], [0.55, "#2f8a86"], [0.86, "#8fd0b4"], [1, "#f4c58e"]], moss: [[0, "#123f48"], [0.6, "#2c7d78"], [1, "#9ad8b8"]] }, ROSY = { dyes: [[0, "#5c2f3a"], [0.5, "#b4574e"], [0.86, "#eb9d74"], [1, "#f8dcae"]], moss: [[0, "#4a2a38"], [0.6, "#a8524c"], [1, "#f0a878"]] };
 /** Only what grows: `veiltree`, `stairtree` and `dishtree` (two kinds each), and the plant of the shore under the names `agave0` and `agave1`. */
 export const treeShapes = () => ({
   veiltree0: [veiltree({ seed: 3, dyes: [[0, "#174a58"], [0.45, "#2f8f93"], [0.80, "#9ad6bd"], [1, "#f3b08c"]] }), TREE, true, 0.35], veiltree1: [veiltree({ seed: 8, tall: 5.4, wide: 2.5, dyes: [[0, "#8a3b3f"], [0.45, "#d9795f"], [0.80, "#f3bf90"], [1, "#fbe6c0"]] }), TREE, true, 0.3],
-  stairtree0: [stairtree({ seed: 1, dyes: [[0, "#17424e"], [0.55, "#2b7f86"], [0.85, "#7cc9b0"], [1, "#e9e2a8"]] }), TREE, true, 0.4], stairtree1: [stairtree({ seed: 4, tall: 7.4, wide: 1.4, turns: 2.1, dyes: [[0, "#7a3038"], [0.5, "#c8654c"], [0.85, "#f0ac6c"], [1, "#fae3b0"]] }), TREE, true, 0.35],
+  stairtree0: [stairtree({ seed: 1, dyes: [[0, "#17424e"], [0.55, "#2b7f86"], [0.85, "#7cc9b0"], [1, "#e9e2a8"]] }), TREE, true, 0.7], stairtree1: [stairtree({ seed: 4, tall: 7.4, wide: 1.4, turns: 2.1, dyes: [[0, "#7a3038"], [0.5, "#c8654c"], [0.85, "#f0ac6c"], [1, "#fae3b0"]] }), TREE, true, 0.7],
   dishtree0: [dishtree({ seed: 2, ...DISH }), TREE, true, 0.6], dishtree1: [dishtree({ seed: 5, tall: 6.9, wide: 2.5, dishes: 8, ...ROSY }), TREE, true, 0.6],
   agave0: [seaflower({ seed: 1, dyes: [[0, "#2a5560"], [0.5, "#3f9a94"], [1, "#c8f0d0"]] }), SMALL, true, 0], agave1: [seaflower({ seed: 4, dyes: [[0, "#7a3a44"], [0.5, "#dc7f66"], [1, "#fbe0b4"]] }), SMALL, true, 0],
 });

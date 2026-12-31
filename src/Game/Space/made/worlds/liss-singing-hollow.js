@@ -39,7 +39,7 @@ const edge = (from, to, many, own) => { for (let k = 0; k < many; k += 1) { cons
 edge((t) => [-24 + 37 * t, -1], (t) => [-24 + 37 * t, 12], 30, 31); edge((t) => [8, -26 + 28 * t], (t) => [23, -26 + 28 * t], 20, 41); edge(() => POOL, (t) => [POOL[0] + 8 * Math.cos(t * 6.283), POOL[1] + 8 * Math.sin(t * 6.283)], 17, 51);
 for (let k = 0; k < 26; k += 1) { const t = k / 26, a = [[-20 + 34 * t, 16 + 5 * h(k, 5)], [18 + 6 * h(k, 6), -25 + 16 * t]][k % 2]; if (hallOff(a[0], a[1]) > -1.4 || passageOff(a[0], a[1]) < 1.5) continue; put(["broad0", "broad1", "bracken0", "bracken1"][Math.floor(h(k, 7) * 4)], a, k, { y: 0.95, size: 0.45 + 0.4 * h(k, 8) }); }
 // The wood on the hill goes on over the cave (there the hill is laid over it, so the trees are put there one by one).
-for (let k = 0; k < 150; k += 1) { const x = -40 + 104 * h(k, 21), z = -25 + 97 * h(k, 22), off = Math.min(hallOff(x, z), passageOff(x, z)); if (off > 4.6 || shaftOff(x, z) < 7) continue; const y = hillAt(x, z, -9), big = h(k, 23); put(big < 0.42 ? `giant${k % 3}` : `thicket${k % 3}`, [x, z], k, { y: y - 0.4, size: big < 0.42 ? 0.45 + 0.5 * h(k, 24) : 0.9 + 0.8 * h(k, 24) }); }
+for (let k = 0; k < 150; k += 1) { const x = -40 + 104 * h(k, 21), z = -25 + 97 * h(k, 22), off = Math.min(hallOff(x, z), passageOff(x, z)); if (off > 4.6 || shaftOff(x, z) < 7) continue; const y = hillAt(x, z, -9), big = h(k, 23); put(big < 0.42 ? `songloft${k % 3}` : `thicket${k % 3}`, [x, z], k, { y: y - 0.4, size: big < 0.42 ? 0.45 + 0.5 * h(k, 24) : 0.9 + 0.8 * h(k, 24) }); }
 export const LANDING = [-1.5, 9.4]; put("skiff", [-8.2, -2.4], 0.62, { y: -0.02 }); glow(-8, 1, -2, "#3fe8dc", 1.0);
 
 const NEEDLES = [[-86, -178, 17, 62], [-62, -236, 21, 88], [-128, -262, 24, 80], [-14, -352, 20, 58], [70, -262, 16, 56], [122, -206, 20, 88], [52, -330, 18, 74], [168, -286, 26, 104], [-140, -148, 22, 66], [-118, -280, 26, 90], [20, -520, 28, 80], [160, -300, 28, 100], [-210, -240, 26, 78], [190, -150, 22, 70], [96, -400, 28, 90], [-60, -420, 30, 96], [170, 40, 20, 64], [-150, 60, 22, 70], [-120, 160, 18, 52], [130, 170, 24, 72]];
@@ -63,8 +63,8 @@ export default {
   ],
   dyes: { ...home.dyes, leaf: ["#26491f", "#6a8f3c"], grass: ["#38551f", "#86a04a"] },
   grows: [
-    { net: "tall", shape: "coco", kinds: 3, every: 8, above: [1.4, 7], level: 0.6, patch: [34, 0.36, 0.52], size: [0.8, 1.2], clear: 2, not: [4, "in"] },
-    { net: "tall", shape: "giant", kinds: 3, every: 8.5, above: [3.2, 125], level: 1.1, patch: [60, 0.26, 0.42], size: [0.5, 1.1], clear: 3, not: [4, "in"] },
+    { net: "tall", shape: "songchime", kinds: 2, every: 8, above: [1.4, 7], level: 0.6, patch: [34, 0.36, 0.52], size: [0.8, 1.2], clear: 3.4, not: [4, "in"] },
+    { net: "tall", shape: "songloft", kinds: 3, every: 8.5, above: [3.2, 125], level: 1.1, patch: [60, 0.26, 0.42], size: [0.5, 1.1], clear: 3, not: [4, "in"] },
     { net: "tall", shape: "drape", kinds: 2, every: 6, above: [5, 100], steep: 1.2, patch: [30, 0.42, 0.56], size: [0.9, 2.2], not: [4, "in"] },
     { net: "mid", shape: "thicket", kinds: 3, every: 4.4, above: [1.8, 110], level: 0.95, patch: [50, 0.34, 0.46], size: [0.65, 1.35], sink: 0.12, not: [4, "in"] },
     { net: "mid", shape: "bracken", kinds: 2, every: 3.4, above: [1.9, 110], level: 1.2, patch: [30, 0.40, 0.56], size: [0.7, 1.7], not: [4, "in"] },
