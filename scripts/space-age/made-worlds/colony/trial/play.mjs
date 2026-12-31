@@ -21,6 +21,7 @@ const steps = {
   async lock() { for (const [n, z, turn] of [[1, 15, 0], [2, 14, 0], [3, 13.1, 0], [4, 7, Math.PI], [5, 10.4, Math.PI]]) { await at(0.1, z, turn, 0); await goes(14); await shot(`lock-${n}`); } },
   /** The first picture of the page, and the lamps and doors without words over them. */
   async cover() { await page.addStyleTag({ content: "#top,#how,#hint,#card,#bar{visibility:hidden}" }); for (const [n, x, z, turn, up] of [[1, 10.5, 27, -0.02, 0.05], [2, 0.9, 6.2, -0.03, 0.09], [3, 15, 24, 0.3, 0.06]]) { await at(x, z, turn, up); await goes(8); await shot(`cover-${n}`); } },
+  async ground() { for (const [n, x, z, turn, up] of [[1, 5.6, 26.6, 0.35, -0.42], [2, 12.6, 6, 0.5, -0.3], [3, 20, -4, 1.8, -0.12]]) { await at(x, z, turn, up); await goes(6); await shot(`ground-${n}`); } },
   async street() { for (const [n, x, z, turn] of [[1, 0.2, 3, 0], [2, 0.4, -18, 0.1], [3, 0, -42, 0], [4, 0, -30, Math.PI]]) { await at(x, z, turn, 0.03); await goes(8); await shot(`street-${n}`); } },
   async look() { await at(12.6, 17, 0.6, -0.04); await goes(4); await shot("look-1"); console.log(await told()); await at(13.5, 3, 1.35, -0.06); await goes(4); await shot("look-2"); console.log(await told()); await at(20, -4, 1.8, -0.09); await goes(4); await shot("look-3"); console.log(await told()); },
   async build() { await at(12.8, 16, 0.75, -0.02); await goes(3); await page.keyboard.press("KeyE"); for (const [n, many] of [[1, 24], [2, 32], [3, 36], [4, 40], [5, 40], [6, 34]]) { await goes(many); await shot(`build-${n}`); console.log(await told()); } },

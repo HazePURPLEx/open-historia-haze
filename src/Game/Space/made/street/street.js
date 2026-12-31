@@ -19,12 +19,21 @@ const FRAGMENT = `${HEAD}
 vec3 panes(vec3 n,vec3 look){vec2 p=vOn/vec2(.95,1.6),w=fwidth(p),f=fract(p),id=floor(p);vec2 room=floor(vec2(p.x/2.,p.y));float a=hash_(room+floor(vDye.r*90.)),b=hash_(id+3.7),fl=hash_(vec2(room.y,7.)),far_=smoothstep(.6,2.2,max(w.x,w.y)),lit=step(.64-.18*step(.7,fl),a)*step(.36,b)*(.45+.6*b);lit=mix(lit,.19,far_);
 float edge=min(min(f.x,1.-f.x)/max(w.x*1.2,.05),1.)*min(1.,min(f.y,1.-f.y)/max(w.y*1.5,.09)),F=.10+.60*pow(1.-abs(dot(n,look)),4.);vec3 r=reflect(look,n);float up=clamp(abs(r.y)+vOn.y*.0025,0.,1.);vec3 sky_=mix(vec3(.15,.19,.30),vec3(.03,.075,.16),smoothstep(0.,.6,up));
 vec3 warm_=mix(vec3(1.,.52,.18),vec3(1.,.70,.36),b)*lit*(.25+1.*smoothstep(.1,.9,f.y))*step(.22,f.y)*step(f.y,.80);vec3 c=vec3(.004,.028,.046)*(.7+.6*b)+warm_*.80+sky_*(F+.18*b);return mix(c,vec3(.05,.09,.12)+sky_*.25,(1.-edge)*(1.-far_)*.75);}
+// (Open sand: the grain, the leaning and the height of the made worlds' own surfaces, laid over the light that was worked out. Close by it has depth, and each grain throws the shade the low sun gives it.)
+vec4 lay_(vec2 p,vec2 dx,vec2 dy,float as_,float w){return textureGrad(skins,vec3(p/w,as_),dx/w,dy/w);}
+vec3 sandy(vec3 c,vec3 look,float off){vec2 p=vAt.xz,dx=dFdx(p),dy=dFdy(p);vec4 a=texture2D(grain,p*.011),b=texture2D(grain,p*.13),d_=texture2D(grain,p*.031+.4);float stony=smoothstep(.50,.66,d_.r*.7+b.r*.3),near_=smoothstep(34.,10.,off),far_=smoothstep(16.,90.,off);vec2 to=toSun.xz/max(length(toSun.xz),.05);float up=toSun.y/max(length(toSun.xz),.05),dark=0.;
+#ifdef FINE
+if(near_>0.){vec2 way=look.xz/max(-look.y,.25);float as_=stony>.5?3.:0.,w=stony>.5?2.8:2.6,h=lay_(p,dx,dy,as_,w).a;p+=way*(.5-h)*w*.018*near_;h=lay_(p,dx,dy,as_,w).a;for(int k=1;k<5;k++){float t=w*(.004*float(k*k)+.004);dark=max(dark,(lay_(p+to*t,dx,dy,as_,w).a-h)*w*.020-t*up);}dark=smoothstep(0.,w*.009,dark)*near_;}
+#endif
+vec4 s=lay_(p,dx,dy,0.,2.6),g=lay_(p,dx,dy,3.,2.8),t=lay_(p*.19+.37,dx*.19,dy*.19,0.,2.6);vec4 q=mix(mix(s,t,.25+.5*far_),g,stony*(1.-.5*far_))-.5;float ridge=dot(p+vec2(1.6,1.1)*(a.r*9.+b.r*1.1),vec2(3.6,2.2)),rip=(1.-stony)*smoothstep(.40,.60,a.g*.5+d_.b*.5)*smoothstep(46.,8.,off);
+vec2 lean=q.rg*1.5*(1.-.7*far_)+vec2(.85,.52)*cos(ridge)*.10*rip;float lit=clamp(1.+dot(lean,to)*2.1,.42,1.75);c*=lit*(1.+q.b*mix(1.7,1.1,far_))*(1.+.22*(a.r-.5)+.16*(b.r-.5))*(1.-.46*dark);return c*mix(vec3(1.),vec3(.86,.80,.78),stony*.7);}
 void main(){if(vAt.y<over_)discard;vec3 look=normalize(vAt-eye),n=normalize(vWay);float kind=floor(vKind+.5),off=length(vAt-eye);if(dot(n,look)>0.)n=-n;vec3 c=vLight;float rough=max(vDye.a,min(1.,length(fwidth(normalize(vWay)))*2.2)),nv=clamp(-dot(n,look),0.,1.),fr=pow(1.-nv,5.);
 vec4 fine=texture2D(grain,vAt.xz*.9+vAt.y*vec2(.61,.37)),small=texture2D(grain,vAt.zy*3.1+vAt.x*.7);float near_=smoothstep(14.,2.,off);
 /* (Lamp light on ivory is peach, not yellow.) */ if(kind==2.||kind==0.)c*=mix(vec3(1.),kind==2.?vec3(1.34,1.05,1.52):vec3(1.10,.97,1.10),smoothstep(1.4,3.2,vLight.r/max(vLight.b,1e-4)));
 if(kind==2.){if(vLight.r>vLight.b*1.3)c*=mix(vec3(.85,.52,.24),vec3(1.05,1.02,.95),nv*nv);}
 else if(kind==1.||kind==8.){vec3 F0=kind==1.?vec3(1.25,.80,.29):vDye.rgb;vec3 m=normalize(n+(vec3(fine.b,small.g,fine.a)-.5)*.035*near_);vec3 q=seen(reflect(look,m),rough*.8);c=vLight*(kind==1.?1.:.55)+(q*1.15+vec3(.035,.028,.022))*(F0+(1.-F0)*fr*.6);}
 else if(kind==5.)c=panes(n,look)+vLight;
+else if(kind==10.)c=sandy(c,look,off);
 else if(kind==3.){float l=lum(vLight);vec2 q=vec2(vOn.x-1.,vOn.y),wq=fwidth(q);float side_=abs(sin((q.y-abs(q.x)*1.1)*34.)),fine_=smoothstep(.030,.006,max(wq.x,wq.y)),vein_=(1.-smoothstep(.0,.22,side_))*.22+(1.-smoothstep(.008,.02,abs(q.x)))*.5;c=vDye.rgb*.11+vLight*1.45*(1.+vein_*fine_)*(.92+.30*fine.r)*(1.+.25*(small.r-.5));c+=seen(reflect(look,normalize(n+(vec3(small.g,fine.r,small.b)-.5)*.35*near_)),.6)*(.03+.22*fr)*smoothstep(.0,.10,l);}
 else{vec3 m=normalize(n+(vec3(fine.b,small.g,fine.a)-.5)*.045*near_);float open_=smoothstep(.0,.22,lum(vLight/max(vDye.rgb,vec3(.03))));c*=1.+.10*(fine.r-.5)+.07*(small.g-.5)*near_;if(kind==9.){vec4 a=texture2D(grain,vec2(vAt.x*.013+vAt.z*.011,vAt.y*.004)),b=texture2D(grain,vAt.xy*.05);c*=.55+.6*a.r+.4*b.g;}else c+=seen(reflect(look,m),rough)*(.04+(1.-rough)*.75*fr)*open_;}
 gl_FragColor=vec4(shown(hazed(c,vAt)),1.);

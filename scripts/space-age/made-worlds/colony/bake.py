@@ -27,6 +27,7 @@ def pack(folder, j, *light):
     """Zones from 3 on are things that move: each its own pieces. Those of the house that is built come in the order in which they are made: its foot from below, ribs and glass from the front."""
     if SCENE == "house":
         mid = j["p"][j["t"]].mean(1); z = j["zone"][j["t"][:, 0]]; key = np.where(z == 3, mid[:, 2], np.where((z == 4) | (z == 5), mid[:, 1], 0)); j = {**j, "t": j["t"][np.argsort(key, kind="stable")]}
+    if SCENE == "town": j = {**j, "mat": np.where((j["mat"] == clay.CLAY) & (np.abs(j["rough"] - .95) < 1e-3) & (j["n"][:, 2] > .8) & (j["p"][:, 2] < .3), 10, j["mat"])}   # (Open sand: street.js lays the worlds' own grain over it.)
     B.range = lambda *a: range(10) if a == (3,) else range(*a)
     try: packed(folder, j, *light)
     finally: del B.range

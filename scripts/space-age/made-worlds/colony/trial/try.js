@@ -10,10 +10,11 @@ import { chosen, createGlasshouse, FOLDER } from "./glasshouse.js";
 import { FIELD, fieldPlace, groundOf, HOUSE, inside, LOCK, NEAR, streetPlace } from "./ground.js";
 import { createBook } from "./rules.js";
 import settlers, { SUITED } from "./settlers.js";
+import { createStrewn } from "./strewn.js";
 
 const $ = (id) => document.getElementById(id), KEYS = { KeyW: "ahead", ArrowUp: "ahead", KeyS: "back", ArrowDown: "back", KeyA: "left", ArrowLeft: "left", KeyD: "right", ArrowRight: "right", ShiftLeft: "fast", ShiftRight: "fast", Space: "jump" }, held = {}, TIERS = ["low", "medium", "maximum"];
 const START = { x: 5.6, z: 26.6, turn: 0.1, up: 0.04 }, DOWN = 9, ROUND = 105, DOORS = [{ z: LOCK - 0.14, zones: [3, 4] }, { z: NEAR - 0.25, zones: [5, 6] }], WINGS = 1.0, FREE = 1.9;
-let it = null, walker = null, crowds = [], glasshouse = null, book = null, before = 0, tier = matchMedia("(pointer: coarse)").matches ? "low" : "maximum", said = 0, down = 0, spot = null, walls = null, from = "", shown = "", brings = 0, hinted = 0; const took = [], doors = [];
+let it = null, walker = null, crowds = [], glasshouse = null, book = null, strewn = null, before = 0, tier = matchMedia("(pointer: coarse)").matches ? "low" : "maximum", said = 0, down = 0, spot = null, walls = null, from = "", shown = "", brings = 0, hinted = 0; const took = [], doors = [];
 const size = () => it.size(window.innerWidth, window.innerHeight, Math.min(window.devicePixelRatio || 1, 1.5)), smooth = (k) => k * k * (3 - 2 * k), mix = (a, b, k) => a + (b - a) * k;
 const number = (n) => Math.round(n).toLocaleString("en-GB"), date = (day) => new Date(`${day}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
@@ -41,8 +42,8 @@ const key = (letter, words) => `<button data-key="${letter}"><b>${letter}</b>${w
 const top = () => { const passes = glasshouse.state === "builds", day = passes ? addGameDays(from, Math.round(60 * glasshouse.part)) : book.day; $("top").innerHTML = `<span>First Light</span><span>${date(day)}</span><span>${number(book.credits / 1000)} credits</span><span>${number(book.people)} people</span>`; };
 const act = (what) => {
   if (down < DOWN) return;
-  if (what === "E" && glasshouse.state === "none" && spot && !spot.why) { from = book.day; brings = book.offer()?.gain.born; const got = book.build(); if (got.problem) { card(`<h2>Glasshouse</h2><p>${got.problem}</p>`); return; } glasshouse.begins(spot); spot = null; glasshouse.shows(null); it.shadows(); }
-  if (what === "R" && glasshouse.state === "stands") { const { x, z } = glasshouse.site, { me } = walker; if (Math.abs(me.x - x) < HOUSE.wide / 2 + 0.3 && Math.abs(me.z - z) < HOUSE.long / 2 + 0.3) Object.assign(me, { z: z + HOUSE.long / 2 + 2, x, vx: 0, vz: 0 }); book.back(); glasshouse.gone(); } top();
+  if (what === "E" && glasshouse.state === "none" && spot && !spot.why) { from = book.day; brings = book.offer()?.gain.born; const got = book.build(); if (got.problem) { card(`<h2>Glasshouse</h2><p>${got.problem}</p>`); return; } glasshouse.begins(spot); strewn.clears(spot); spot = null; glasshouse.shows(null); it.shadows(); }
+  if (what === "R" && glasshouse.state === "stands") { const { x, z } = glasshouse.site, { me } = walker; if (Math.abs(me.x - x) < HOUSE.wide / 2 + 0.3 && Math.abs(me.z - z) < HOUSE.long / 2 + 0.3) Object.assign(me, { z: z + HOUSE.long / 2 + 2, x, vx: 0, vz: 0 }); book.back(); glasshouse.gone(); strewn.clears(null); } top();
 };
 /** What the card says: only what he can do where he stands. */
 const says = () => {
@@ -65,7 +66,7 @@ const go = async () => {
   $("go").hidden = true; const come = {}, note = (name) => (bytes) => { come[name] = bytes; $("wait").textContent = `Loading, ${(Object.values(come).reduce((a, b) => a + b, 0) / 1e6).toFixed(0)} of ${window.LONG} MB`; }; $("wait").hidden = false;
   try {
     const [skins, folk] = await Promise.all([got("skins.webp", note("skins")), got("people.bin", note("people")), got(`${colony.street}street.bin`, note("street")), got(`${FOLDER}street.bin`, note("house"))]); $("wait").textContent = "Your graphics card is getting ready.";
-    it = createMade({ canvas: $("c"), say: colony, hour: "dusk", worker: () => new Worker("worker.js"), skins, base: "" }); it.graphics(tier); size(); glasshouse = createGlasshouse({ made: it }); await glasshouse.ready(); book = createBook(); await it.ready();
+    it = createMade({ canvas: $("c"), say: colony, hour: "dusk", worker: () => new Worker("worker.js"), skins, base: "" }); it.graphics(tier); size(); glasshouse = createGlasshouse({ made: it }); await glasshouse.ready(); book = createBook(); await it.ready(); strewn = createStrewn({ made: it });
     const wings = new Map(); it.scene.traverse((mesh) => { const zone = mesh.userData.zone; if (zone >= 3 && zone <= 6 && mesh.parent !== glasshouse.group) wings.set(zone, [...(wings.get(zone) || []), mesh]); }); for (const { z, zones } of DOORS) doors.push({ z, open: 0, wings: zones.flatMap((zone, n) => (wings.get(zone) || []).map((mesh) => ({ mesh, x: mesh.matrix.elements[12], side: n ? 1 : -1 }))) });
     const file = await folk.arrayBuffer(), indoors = await createCrowd({ made: it, place: streetPlace(it), people: settlers, file, most: 34, hour: 12 }), outdoors = await createCrowd({ made: it, place: fieldPlace(it), people: { ...settlers, who: ({ nth }) => (SUITED.includes(nth) ? 1 : 0), pairs: 0, day: [{ till: 24, does: { view: 3, stroll: 2 } }] }, file: file.slice(0), most: 2, seed: 5, hour: 12 }); indoors.many(34); outdoors.many(2); crowds = [indoors, outdoors];
     walker = createWalker({ ...START, solid: solidOf(), ground: groundOf(() => (glasshouse.state === "stands" ? glasshouse.site : null)), sea: -1e9 }); walker.me.up = START.up; for (let n = 0; n < 300; n += 1) for (const crowd of crowds) crowd.step(0.1, walker.me); place(); for (const crowd of crowds) crowd.show(0.03); glasshouse.shows({ x: 28, z: 0 }, true); it.render(); glasshouse.shows(null); it.render();
