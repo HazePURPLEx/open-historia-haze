@@ -11,9 +11,11 @@ from forms import *
 from shape import Stuff, Thing, TAU, curve, finish, shift, start, turn
 from stuffs import *
 from lights import *
+import ways
 from ways import wear
 
 wear("liss", globals())
+def _sgn(v, p): return math.copysign(abs(v) ** p, v)
 
 
 # --- The Eighth Cup ----------------------------------------------------------------------------------------------------------------------------------------------
@@ -112,54 +114,13 @@ def divers_lamp():
 
 # --- Captain's keys ----------------------------------------------------------------------------------------------------------------------------------------------
 def captains_keys():
-    """Seven keys of seven taken ships, none like another, on a ring some smith bent shut. It lies flat; in the hand it hangs from the ring."""
-    t = Thing("captains-keys"); t.held = ("hung", (1.46, 2.74, .42)); fe, rust, br, au, si, bo, le, st = iron(.6), iron(1.), brass(.75), old_gold(), silver(), bone(), leather(), cord(); R = 3.1
-    ring = [(R * math.cos(a), R * math.sin(a), .42) for a in np.linspace(.12, TAU + .28, 90)]; ring = [(x * (1 + .02 * (k / 89)), y * (1 + .02 * (k / 89)), z + .34 * max(0, (k - 74) / 15)) for k, (x, y, z) in enumerate(ring)]; t.tube(ring, .21, fe, 14)
-    circle = lambda x, y, r, n=28, k=1.: [(x + r * math.cos(a), y + r * k * math.sin(a)) for a in np.arange(n) / n * TAU]
-    # Each lies with the eye of its bow round the ring, its shaft away from it along y.
-    def shaft(stuff, r, y0, y1, rings=()):
-        line = [(0, y, 0) for y in np.linspace(y0, y1, 40)]; w = np.full(40, r)
-        for at, more in rings: w = np.maximum(w, r + more * np.exp(-((np.linspace(y0, y1, 40) - at) / .14) ** 4))
-        t.tube(line, w, stuff, 18)
-    def bit(stuff, x0, x1, y0, y1, cuts, thick):
-        line = [(x0, y0), (x1, y0)]; h = (y1 - y0)
-        for a, b, d in cuts: line += [(x1, y0 + h * a), (x1 - d, y0 + h * a), (x1 - d, y0 + h * b), (x1, y0 + h * b)]
-        t.plate([*line, (x1, y1), (x0, y1)], thick, stuff, bevel=.045)
-    def iron_key():
-        t.tube([(x, y, 0) for x, y in circle(0, 0, .95, 40, 1.12)], .24, rust, 12, closed=True); shaft(rust, .27, .95, 8.4, ((1.35, .16), (1.75, .12), (7.0, .06))); bit(rust, .1, 1.75, 6.55, 8.1, ((.28, .42, .75), (.62, .76, .5)), .34)
-    def heart_key():   # brass, a bow of three rings
-        for x, y in ((0, 0), (-.78, .95), (.78, .95)): t.tube([(x + a, y + b, 0) for a, b in circle(0, 0, .62, 30)], .16, br, 10, closed=True)
-        t.ball((0, .72, 0), .3, br, many=14); shaft(br, .2, 1.0, 6.9, ((1.5, .17), (1.8, .08), (2.05, .17))); bit(br, .1, 1.25, 5.5, 6.7, ((.18, .34, .4), (.55, .68, .7)), .26); bit(br, -1.0, -.1, 5.9, 6.6, ((.4, .62, .3),), .26)
-    def bone_key():   # one piece, with a line of drilled dots
-        t.plate(curve([(-.5, -.8), (.5, -.8), (.98, -.1), (.78, .75), (.3, 1.4), (.26, 3.5), (.3, 5.9), (.0, 6.2), (-.3, 5.9), (-.26, 3.5), (-.3, 1.4), (-.78, .75), (-.98, -.1)], 5, True), .42, bo, [circle(0, 0, .5)], .13); bit(bo, .1, 1.3, 4.3, 5.6, ((.2, .36, .45), (.6, .8, .7)), .34)
-    def ship_key():   # silver, flat, with grooves: from a Liss ship
-        t.plate(curve([(-.95, -.55), (0, -.95), (.95, -.55), (1.05, .5), (.52, 1.25), (.46, 3.0), (.44, 5.2), (0, 6.4), (-.44, 5.2), (-.46, 3.0), (-.52, 1.25), (-1.05, .5)], 5, True), .24, si, [circle(0, 0, .52)], .06)
-        for x in (-.2, .0, .2): t.tube([(x, y, .11) for y in np.linspace(1.6, 5.2, 14)], .05, si, 6)
-        for k, (y, q) in enumerate(((2.0, 1), (2.5, -1), (3.1, 1), (3.8, 1), (4.3, -1), (4.8, 1))): t.ball((.31 * q, y, .1), .09, fe, many=10)
-    def pipe_key():   # a hollow one of blackened iron, for a strongbox
-        t.tube([(x, y, 0) for x, y in circle(0, 0, .8, 36, .86)], .18, fe, 12, closed=True); shaft(fe, .33, .78, 5.6, ((1.1, .1), (5.3, .07))); bit(fe, .15, 1.45, 4.0, 5.25, ((.12, .3, .8), (.45, .55, .45), (.72, .86, .8)), .22)
-    def gold_key():   # small, a wave for a bow, with a stone
-        t.tube([(x, y, 0) for x, y in circle(0, 0, .55, 28)], .12, au, 10, closed=True)
-        for q in (-1, 1): t.tube(curve([(q * .1, .62, 0), (q * .72, .85, 0), (q * .85, 1.35, 0), (q * .42, 1.5, 0), (q * .32, 1.2, 0)], 6), np.linspace(.13, .07, 25), au, 9)
-        t.ball((0, 1.02, .02), .24, si, many=16); shaft(au, .14, 1.2, 4.6, ((1.75, .12),)); bit(au, .05, .8, 3.7, 4.45, ((.3, .5, .35),), .18)
-    def screw_key():   # a Hurn one: three edges, twisted
-        t.tube([(x, y, 0) for x, y in circle(0, 0, .85, 6, 1)], .26, rust, 10, closed=True, smooth=30); line = []
-        for y in np.linspace(.9, 7.4, 60): line.append([(( .16 + .18 * (math.cos(1.5 * (b - (y * 1.15))) ** 2)) * math.cos(b), y, (.16 + .18 * (math.cos(1.5 * (b - (y * 1.15))) ** 2)) * math.sin(b)) for b in np.arange(24) / 24 * TAU])
-        t.sheet(line, fe, round_v=True); t.ball((0, 7.4, 0), .36, fe, many=12); t.ball((0, .98, 0), .42, rust, many=12)
-    fan = ((iron_key, 196, .9, .0, .30), (screw_key, 222, .85, .02, .42), (heart_key, 247, .62, -.03, .34), (ship_key, 270, .5, .05, .62), (bone_key, 293, .55, .0, .46), (pipe_key, 318, .8, .03, .38), (gold_key, 342, .55, .02, .30))
-    for make, deg, eye, lean, z in fan:
-        a = math.radians(deg); inner = R + eye - .45
-        with t.moved(shift(inner * math.cos(a), inner * math.sin(a), z) @ turn("Z", a - math.pi / 2) @ turn("X", -.055 - lean * .4) @ turn("Y", lean)): make()
-    # A strip of leather through the ring, knotted, with a tag that somebody has scratched a tally into.
-    a = math.radians(100); at = np.array([R * math.cos(a), R * math.sin(a)])
-    t.sheet([[(at[0] + math.cos(a) * u + -math.sin(a) * w, at[1] + math.sin(a) * u + math.cos(a) * w, .42 + math.cos(p) * .30 + dz) for w in np.linspace(-.42, .42, 5)] for u, p, dz in [(-.30 * math.sin(q), q, 0) for q in np.linspace(-.2, math.pi - .1, 14)] + [(.5, math.pi, -.02), (1.2, math.pi, .02), (2.2, math.pi, .0), (3.3, math.pi, .02), (3.9, math.pi, .05)]], le)
-    with t.moved(shift(at[0] + math.cos(a) * 2.7, at[1] + math.sin(a) * 2.7, .27) @ turn("Z", a - math.pi / 2)):
-        t.plate(curve([(-.62, -1.7), (.62, -1.7), (.74, -.8), (.70, 1.0), (.5, 1.75), (-.5, 1.7), (-.72, .9), (-.72, -.8)], 6, True), .2, le, bevel=.07)
-        for k in range(4): t.tube([(-.4 + k * .17, -.35, .10), (-.36 + k * .17, .2, .115), (-.41 + k * .17, .7, .10)], .028, bo, 6)
-        t.tube([(-.55, -.2, .11), (0, .2, .12), (.3, .5, .11)], .028, bo, 6)
-        for y in (-1.35, 1.35): t.tube(curve([(-.75, y, 0), (-.3, y + .05, .16), (.3, y - .05, .16), (.76, y, 0)], 5), .07, st, 8)
-    for q in (0, 1): t.tube([((R - .02) * math.cos(b) + (.30 * math.cos(p)) * math.cos(b), (R - .02) * math.sin(b) + (.30 * math.cos(p)) * math.sin(b), .42 + .30 * math.sin(p)) for p, b in ((p, math.radians(100 + (q * 2 - 1) * 9) + p * .012) for p in np.linspace(0, TAU * 3.0, 70))], .075, st, 8)
-    return t
+    """Seven keys of seven peoples whose ships were taken, on a ring some smith bent shut."""
+    t = Thing("captains-keys"); t.held = ("hung", (0, 0, .5)); R = 3.0; t.tube([((R + .10 * a / TAU) * math.cos(a), (R + .10 * a / TAU) * math.sin(a), .5 + .10 * a) for a in np.linspace(.1, TAU + .5, 80)], .22, earth.iron(.8), 12)
+    for k, p in enumerate(("hurn", "ordin", "kessari", "liss", "violet", "naiun", "green")):
+        w = ways.WAYS[p](); a = -.35 - k * .42; L = (9, 8.2, 9.4, 8.6, 9, 8, 8.8)[k]; held = t.held
+        with t.moved(shift(R * math.cos(a), R * math.sin(a), .15 * (k % 3)) @ turn("Z", a + math.pi / 2) @ shift(0, -L * .16, 0)): w.key(t, long=L)
+        t.held = held
+    t.glow = way.glow; return t
 
 
 # --- The other artifacts -------------------------------------------------------------------------------------------------------------------------------------------
@@ -210,17 +171,11 @@ def heart_of_auralis():
 
 
 def fog_bell():
-    t = Thing("fog-bell"); fe, ru = black_iron(), rusty(); t.turned(curve([[15.5, 0], [16.6, .4], [16.2, 1.8], [14.0, 5.2], [11.6, 11], [10.4, 17], [9.4, 22], [7.6, 25.2], [3.4, 27], [.05, 27.2]], 6), fe, 96); t.turned(curve([[15.5, 0], [14.4, .6], [12.6, 5], [10.4, 11], [9.2, 17], [8.0, 22], [.05, 25]], 5), ru, 72)
-    for z, r in ((4.0, 15.0), (7.6, 13.3), (21.6, 9.75)): ring(t, r, .28, fe, (0, 0, z), many=80, sides=8)
-    g = random.Random(12)   # The oath round its rim: cut signs, three strokes each.
-    for k in range(26):
-        a = TAU * k / 26; c, s = math.cos(a), math.sin(a)
-        for _ in range(3): z0, z1 = g.uniform(4.6, 7.0), g.uniform(4.6, 7.0); d0, d1 = g.uniform(-.055, .055), g.uniform(-.055, .055); f = lambda z, d: ((14.95 - (z - 4) * .48) * math.cos(a + d), (14.95 - (z - 4) * .48) * math.sin(a + d), z); rod(t, f(z0, d0), f(z1, d1), .20, ru, 6)
-    for q in range(4): a = TAU * q / 4; t.tube(curve([(1.2 * math.cos(a), 1.2 * math.sin(a), 26.6), (3.2 * math.cos(a), 3.2 * math.sin(a), 29), (2.0 * math.cos(a), 2.0 * math.sin(a), 31.4), (0, 0, 31.8)], 5), .65, fe, 10)
-    ring(t, 2.0, .6, ru, (0, 0, 33.2), (1, 0, 0), 28, 10); rope(t, curve([(0, .3, 34.6), (1, 1, 35.4), (4, 2, 33), (8, 4, 28.4), (11, 7, 22), (13, 8, 14)], 10), .7, cord()); rod(t, (0, 0, 24), (.8, 0, 4), .5, fe); t.ball((.9, 0, 2.6), 2.1, ru, many=24)
-    c = coral("#cfd0bd", "#a8ad96")
-    for k in range(16): a, z = g.uniform(-.7, .9), g.uniform(8, 19); r = np.interp(z, [8, 11, 17, 22], [12.8, 11.6, 10.4, 9.4]); at(t, (r * math.cos(a), r * math.sin(a), z), lambda q=g.uniform(.45, .95): t.turned([[q * 1.05, -.1 * q], [q * .95, .25 * q], [q * .62, .85 * q], [q * .40, .85 * q], [q * .30, .2 * q], [.01, .15 * q]], c, 14), (math.cos(a), math.sin(a), .1))
-    return t
+    """The Hurn made it: a ring of black iron hung between horns, and the bar that strikes it. (No bell of ours.)"""
+    t = Thing("fog-bell"); t.glow = dict(color="#ffd070", edge="#e02a00", bright=2.4); fe = forged(); R = 21
+    t.sheet([[((R + 4.2 * math.cos(b) * (1 + .10 * math.cos(9 * a))) * math.cos(a), 3.4 * math.sin(b), 40 + (R + 4.2 * math.cos(b) * (1 + .10 * math.cos(9 * a))) * math.sin(a)) for b in np.arange(8) / 8 * TAU] for a in np.linspace(0, TAU, 60)], fe, round_v=True, smooth=30); [t.tube([((R + .4 * math.sin(k)) * math.cos(a + s * .05), -3.6, 40 + (R + 1.6 * s) * math.sin(a + s * .05)) for s in np.linspace(-1, 1, 5)], .34, plain("#ffb040", .3), 6, "glow") for k, a in enumerate(np.linspace(.4, math.pi - .4, 13))]
+    for q in (-1, 1): t.tube(curve([(q * 14, 0, 0), (q * 27, 0, 8), (q * 30, 0, 40), (q * 27, 0, 66), (q * 17, 0, 84)], 8), np.linspace(3.6, .4, 33), horned(), 14); t.tube(curve([(q * 28.5, 0, 52), (q * 25, 0, 50), (q * 22, 0, 45)], 4), 1.0, fe, 8); t.tube(curve([(q * 13, -9, 0), (q * 15, 0, 3), (q * 13, 9, 0)], 5), 2.2, fe, 9)
+    t.tube([(-14, 0, 2.4), (14, 0, 2.4)], 2.4, fe, 9); t.tube(curve([(0, -4, 66), (0, -8, 50), (0, -7, 34)], 5), .5, leather(), 7); lump(t, (0, -7.2, 30), 4.0, 4, fe, (1, 1, 1.5), .10, 24, facets=4); return t
 
 
 def last_page():
@@ -307,17 +262,14 @@ def breather(): return _breather("breather", False)
 
 
 def smoked_eel():
-    t = Thing("smoked-eel"); tin = metal("#8d9294", "#b4b7b6", "#dfe2e0", "#2a261f", "#7c4a24", .45, .32); lab = paper("#c9b27c", "#a98a52", "#5a2418", 1.1, .5, 2); k = .62; t.turned([[.05, .25], [5.1, .2], [5.2, 0], [5.45, 0], [5.5, .3], [5.4, .5], [5.4, 3.0], [5.5, 3.2], [5.45, 3.5], [5.2, 3.5], [5.1, 3.25], [.05, 3.2]], tin, 72, bend=lambda r, z, a, n: (r * (1 if abs(math.sin(a)) < 9 else 1), z)); t.turned([[5.42, .75], [5.46, .78], [5.46, 2.72], [5.42, 2.75]], lab, 72)
-    for a0 in (0,): ring(t, 3.6, .07, tin, (0, 0, 3.24), many=48, sides=6); t.tube(curve([(-2.5, 1.2, 3.3), (-1.2, -.4, 3.35), (.4, .7, 3.35), (1.8, -.5, 3.35), (2.7, .4, 3.3)], 8), np.linspace(.34, .10, 33), tin, 8, flat=.5); t.ball((-2.5, 1.25, 3.3), .42, tin, many=12, squash=(1.2, 1, .5))
-    t.held = ("palm",); return t
+    t = Thing("smoked-eel"); way.tub(t, 16, 10.4, 4.2, .5)
+    for k in range(6): y = -2.9 + k * 1.16; t.tube(curve([(-5.6 + (k % 2) * .6, y, 3.6), (-2, y + .4 * (-1) ** k, 4.1), (2, y - .4 * (-1) ** k, 4.0), (5.4, y, 3.7)], 7), np.interp(np.arange(22), [0, 3, 15, 21], [.35, .66, .60, .10]), scales("#5a3a1c", "#b07a34", 2.2, .28), 12)
+    at(t, (10.5, -7, 0), lambda: way.lid(t, 15, 9.6, 2.6)); t.held = ("palm",); return t
 
 
 def hull_plaster():
-    t = Thing("hull-plaster"); p, st, g = paint("#c9b13a", "#b99c2c", "#7d8386", .5, .9), steel(), rock("#6f7470", "#8d918b", rough=.7); t.turned([[.05, .3], [9.2, .3], [9.4, 0], [9.7, .2], [9.6, .8], [10.2, 17], [10.5, 17.2], [10.5, 17.8], [10.0, 17.8], [9.6, 16.8], [9.1, 14.2], [.05, 14.6]], p, 64); L = [[(q * 9.3 * math.cos(a), q * 9.3 * math.sin(a), 14.4 + 1.1 * math.sin(3 * a + q * 5) * q * (1 - q) * 3 + 1.4 * (1 - q)) for a in np.arange(40) / 40 * TAU] for q in np.linspace(.02, 1, 16)]; t.sheet(L, g, round_v=True, flip=True)
-    for r, a, z in ((9.7, .4, 3), (9.9, .7, 8), (10.0, 5.8, 12)): lump(t, (r * math.cos(a), r * math.sin(a), z), 1.3, int(z), g, (.5, .7, 1.4), .3, 14)
-    t.tube(curve([(-10.4, 0, 15.6), (-11.6, 0, 20), (-7, 0, 25.5), (0, 0, 27), (7, 0, 25.5), (11.6, 0, 20), (10.4, 0, 15.6)], 8), .28, st, 8); t.tube([(x, 0, 27 - .036 * x * x) for x in np.linspace(-3.4, 3.4, 10)], .8, wood("#7a5636", "#a07a50"), 12)
-    with t.moved(shift(2, -1, 15.4) @ turn("Y", .5) @ turn("X", -.35)): box(t, (0, 0, 0), (5.2, .25, 7.5), st, .08); rod(t, (0, 0, 7.2), (0, 0, 9.4), .45, st); rod(t, (0, 0, 9.2), (0, 0, 16.4), 1.05, wood("#6a3a24", "#8f5838", 2), 16)
-    t.held = ("bar", (0, 0, 27)); return t
+    t = Thing("hull-plaster"); way.tub(t, 23, 23, 17, .6); g = grains("#8d9290", "#b9beba", 9, .9); t.sheet([[(q * 10.2 * math.cos(a), q * 10.2 * math.sin(a), 13.4 + 1.4 * (1 - q) + .5 * math.sin(3 * a + 7 * q) * q) for a in np.arange(44) / 44 * TAU] for q in np.linspace(.02, 1, 14)], g, round_v=True, flip=True)
+    P = [(u * 3.6, v * 5.4) for u, v in ((math.cos(a) * (1 - .25 * math.sin(a)), math.sin(a)) for a in np.arange(40) / 40 * TAU)]; at(t, (3, -1, 20.5), lambda: (t.plate(P, .5, nacre(), bevel=.2, skin="pearl"), t.tube(curve([(0, 4.6, 0), (0, 9, .6), (.6, 14, 0)], 6), np.linspace(.9, .6, 13), tide_gold(), 10)), (.5, -.55, .55)); return t
 
 
 def two_floored_crate():
@@ -349,11 +301,10 @@ def low_tide_veil():
 
 
 def log_spool():
-    t = Thing("log-spool"); p, st, co, bl = paint("#8f3224", "#a5402e", "#8b9094"), steel(), copper(.15), plain("#17181a", .5)
-    with t.moved(shift(0, 0, 5.4) @ turn("X", math.pi / 2)):
-        for z in (-2.6, 2.2): t.plate(flat(5.3, 64), .4, p, [flat(.75, 20), *[flat(1.05, 20, 3.2 * math.cos(a), 3.2 * math.sin(a)) for a in np.arange(5) / 5 * TAU]], .1) if z > 9 else at(t, (0, 0, z + .2), lambda: t.plate(flat(5.3, 64), .4, p, [flat(.75, 20), *[flat(1.05, 20, 3.2 * math.cos(a), 3.2 * math.sin(a)) for a in np.arange(5) / 5 * TAU]], .1))
-        t.turned([[.75, -2.3], [4.3, -2.3], *[[4.3 + (.10 if k % 2 else -.02), -2.3 + k * .15] for k in range(1, 30)], [4.3, 2.2], [.75, 2.2]], co, 72, smooth=70); t.turned([[.75, -3.0], [1.4, -3.0], [1.4, 2.8], [.75, 2.8], [.75, -3.0]], bl, 32, smooth=30)
-    t.tube(curve([(4.2, -.2, 6.4), (6.6, -.6, 5.0), (8.4, -1.5, 2.2), (10.4, -1, .2), (12.4, -2.6, .1)], 9), .06, co, 5); tag(t, (-5.6, -4.8, .1), 3.4, 5.4, paper(ink="#3a1410", every=.9), cord(), (-3.6, -2.4, 3)); t.held = ("bar", (0, 0, 9.8)); return t
+    """A curl of wire in a shell of glass: where it is touched, one hears."""
+    t = Thing("log-spool"); t.glow = way.glow; t.glass = way.glass; co = metal("#c98a4a", "#efbf7a", "#fff0d0", "#5a2f10", "#3f9a94", .16, .2, 0.); n = 420; a = np.linspace(0, TAU * 17, n); r = 1.2 + 2.0 * np.sin(np.linspace(.15, math.pi - .15, n)); t.tube([(-4.0 + 8.0 * k / n, r_ * math.cos(b), 3.6 + r_ * math.sin(b)) for k, (b, r_) in enumerate(zip(a, r))], .13, co, 5)
+    t.tube([(x, 0, 3.6) for x in np.linspace(-4.6, 4.6, 9)], .34, plain("#9ff4ee", .15), 10, "glow"); at(t, (-5.2, 0, 3.6), lambda: t.turned(curve([[1.2, 0], [3.1, 1.6], [3.7, 5.2], [3.1, 8.8], [1.2, 10.4]], 6), plain("#eee", .04), 44, "glass"), (1, 0, 0)); [at(t, (q * 5.0, 0, 3.6), lambda: t.turned(curve([[.05, 1.9], [1.0, 1.7], [1.7, .5], [1.5, -.2], [.05, -.2]], 5), foam(), 34), (q, 0, 0)) for q in (-1, 1)]
+    [ring(t, 1.72, .16, tide_gold(), (q * 5.4, 0, 3.6), (1, 0, 0), 34, 8) for q in (-1, 1)]; t.tube(curve([(-4.6, 0, 2.0), (-3.6, 0, .4), (0, 0, 0), (3.6, 0, .4), (4.6, 0, 2.0)], 6), .30, tide_gold(), 8); t.held = ("palm",); return t
 
 
 def harbour_seal():
@@ -385,19 +336,11 @@ def star_glass():
 
 
 def wreckers_lamp():
-    t = Thing("wreckers-lamp"); t.glow = dict(color="#ffe9c2", edge="#ff7d2e", bright=3.0); t.glass = "#ffe6bf"; r, k, b = rusty(), black_iron(), brass(1.); box(t, (0, 0, 0), (17, 15, 1.4), k, .3); box(t, (0, 0, 1.4), (15, 13, 2), r, .3)
-    for x in (-1, 1):
-        for y in (-1, 1): box(t, (x * 6.9, y * 5.9, 3.2), (1.2, 1.2, 15.6), k, .15)
-    box(t, (0, 5.9, 3.4), (12.8, .5, 15.2), r, .1); box(t, (-6.9, 0, 3.4), (.5, 11, 15.2), r, .1); box(t, (6.9, 0, 3.4), (.5, 11, 15.2), r, .1); box(t, (0, 0, 18.6), (16.4, 14.4, 1.2), k, .3)
-    for n, (w, d, z) in enumerate(((13.5, 11.5, 19.8), (10, 8.4, 21.2), (6.4, 5.2, 22.6))): box(t, (0, 0, z), (w, d, 1.5), r, .3)
-    t.turned([[1.8, 24], [1.9, 26.4], [3.2, 26.7], [3.0, 27.3], [.05, 28.2]], k, 28)
-    with t.moved(shift(0, -6.0, 10.8) @ turn("X", math.pi / 2)): t.turned(curve([[.02, 1.6], [2.4, 1.3], [4.3, .3], [4.4, 0]], 4), b, 48, "glass"); t.turned([[4.3, -.4], [5.4, -.4], [5.5, .4], [5.2, .8], [4.4, .7], [4.3, -.4]], b, 48, smooth=35); [ring(t, q, .10, b, (0, 0, 1.2 - .06 * q * q * .8), many=40, sides=6) for q in (1.5, 2.8)]
-    t.ball((0, 0, 9.6), 2.3, b, "glow", 24, (1, 1, 1.25)); t.turned([[.05, 3.4], [2.8, 3.4], [2.9, 5.4], [1.2, 6.2], [.8, 7.4], [.05, 7.4]], b, 28)
-    # The shutter that makes it blink: half open, on a lever.
-    for n in range(3): 
-        with t.moved(shift(0, -8.1, 6.6 + n * 3.0) @ turn("X", .75)): box(t, (0, 0, -1.4), (12.4, .25, 2.9), k, .06)
-    for x in (-1, 1): rod(t, (x * 6.4, -8.1, 4.6), (x * 6.4, -8.1, 16.4), .32, k)
-    rod(t, (6.4, -8.1, 9.6), (10.4, -8.1, 12), .3, k); t.ball((10.8, -8.1, 12.3), .8, r, many=14); t.tube(curve([(-7.4, 0, 19.6), (-9.4, 0, 26), (-5, 0, 32), (0, 0, 33.4), (5, 0, 32), (9.4, 0, 26), (7.4, 0, 19.6)], 8), .38, k, 8); t.held = ("bar", (0, 0, 33.4)); return t
+    """The same light as the lighthouse, made by somebody who wanted it cheap: driftwood, a cracked globe, red cord."""
+    t = Thing("wreckers-lamp"); t.glow = dict(color="#ffe9c2", edge="#ff7d2e", bright=3.0); t.glass = "#ffd9a0"; w, g = earth.wood("#5f5140", "#8f7d64"), tide_gold(); t.ball((0, 0, 11), 2.5, plain("#ffc070", .2), "glow", 28); t.turned(curve([[2.4, 5.6], [5.0, 8.2], [5.4, 11.4], [4.0, 15.4], [2.0, 17]], 6), plain("#eee", .05), 44, "glass")
+    t.turned(curve([[.05, 3.2], [3.4, 3.2], [4.2, 4.4], [3.0, 5.8], [.05, 6]], 5), foam(), 40); [t.tube(curve([(3.2 * math.cos(a), 3.2 * math.sin(a), 4), (5.0 * math.cos(a), 5.0 * math.sin(a), 1.6), (5.6 * math.cos(a), 5.6 * math.sin(a), 0)], 5), np.linspace(.7, .4, 11), w, 8) for a in np.arange(3) / 3 * TAU + .5]
+    [t.sheet([[(5.9 * math.cos(b) * math.cos(c), 5.9 * math.sin(b) * math.cos(c), 11.2 + 6.2 * math.sin(c)) for b in np.linspace(a, a + .9, 9)] for c in np.linspace(-.9, .95, 12)] + [[(5.6 * math.cos(b) * math.cos(c), 5.6 * math.sin(b) * math.cos(c), 11.2 + 6.0 * math.sin(c)) for b in np.linspace(a, a + .9, 9)] for c in np.linspace(.95, -.9, 12)], foam(), smooth=70) for a in np.arange(3) / 3 * TAU + .2]
+    t.turned(curve([[2.2, 16.4], [2.7, 17], [1.6, 18.4], [.05, 18.8]], 4), g, 34); t.tube(curve([(-2.2, 0, 17.4), (-4.4, 0, 21), (0, .6, 24), (4.6, 0, 21.4), (2.2, 0, 17.4)], 8), .36, cord(), 8); t.held = ("bar", (0, .6, 24)); return t
 
 
 def ship_heart():
@@ -452,21 +395,22 @@ def reef_glass():
 
 
 def glass_eels():
-    t = Thing("glass-eels"); t.glass = "#cfeee8"; b, w = brass(.5), wood("#4d3a28", "#75593c"); e = plain("#cfe0da", .15, 0., "#a9c6c0"); box(t, (0, 0, 0), (66, 38, 6), w, .8); box(t, (0, 0, 6), (60, 32, 32), plain("#fff"), .8, "glass")
-    for x in (-1, 1):
-        for y in (-1, 1): box(t, (x * 30.4, y * 16.4, 6), (2.2, 2.2, 32), b, .3)
-    for y in (-1, 1): box(t, (0, y * 16.4, 37), (63, 2.2, 2.2), b, .3)
-    for x in (-1, 1): box(t, (x * 30.4, 0, 37), (2.2, 33, 2.2), b, .3)
-    g = random.Random(5); dark = plain("#1c1f22", .3)
-    for k in range(16): x, y, z = g.uniform(-22, 22), g.uniform(-10, 10), g.uniform(11, 33); a, l = g.uniform(0, 6), g.uniform(9, 14); q = [(max(-28, min(28, x + (u - .5) * l * 2 * math.cos(a) - 1.8 * math.sin(a) * math.sin(u * 7 + k))), max(-14, min(14, y + (u - .5) * l * math.sin(a) + 1.8 * math.cos(a) * math.sin(u * 7 + k))), z + 1.6 * math.sin(u * 5 + k * 2)) for u in np.linspace(0, 1, 22)]; t.tube(q, .85 * np.sin(np.linspace(.35, math.pi - .05, 22)) ** .5, e, 8); t.ball((q[0][0], q[0][1], q[0][2] + .4), .3, dark, many=8)
-    t.sheet([[(x, y, 35 + .3 * math.sin(x * .3 + y * .4)) for y in np.linspace(-15.4, 15.4, 12)] for x in np.linspace(-29.4, 29.4, 24)], plain("#fff"), "glass"); knob(t, (24, 0, 38.6), (0, 0, 1), 3, b); t.tube(curve([(24, 0, 41), (26, 0, 46), (34, 4, 44), (36, 6, 30), (34, 8, 10)], 8), .9, rubber(), 10); return t
+    t = Thing("glass-eels"); t.glass = "#cfeee8"; t.glow = way.glow; g = random.Random(5)
+    for x in (-17, 17):
+        with t.moved(shift(x, 0, 0)):
+            way.legs(t, 30, 30, 30); t.turned(curve([[.05, 3], [8, 3.6], [13, 7], [13.6, 9]], 5), foam(), 54); ring(t, 13.7, .5, tide_gold(), (0, 0, 9), many=56, sides=8); t.turned(curve([[13.4, 9], [14.4, 16], [12.6, 24], [7, 30], [4, 31]], 7), plain("#eee", .03), 54, "glass"); t.turned(curve([[4.2, 30.4], [4.6, 31.6], [3, 34], [.05, 34.8]], 5), foam(), 36); ring(t, 4.4, .3, tide_gold(), (0, 0, 31), many=36, sides=7); t.turned([[.05, 9.2], [13.2, 9.2]], plain("#9ff4ee", .15), 40, "glow")
+            for k in range(8): a, r, z = g.uniform(0, 6.2), g.uniform(4, 9), g.uniform(12, 25); r = min(r, 11 - (z - 12) * .35); C = curve([(r * math.cos(a + u * 1.5), r * math.sin(a + u * 1.5), z + 1.7 * math.sin(u * 4 + k)) for u in np.linspace(0, 1, 6)], 5); t.tube(C, np.interp(np.arange(len(C)), [0, 3, len(C) - 1], [.4, .55, .06]), crystal("#bfe4dc", "#f0fffa", .08), 9); t.ball(tuple(C[1] + np.array([0, 0, .4])), .16, plain("#081014", .1), many=7)
+    return t
 
 
 def kelp_flour():
-    t = Thing("kelp-flour"); s, c, f = sacking("#8f8a62", "#aaa57c"), cord(), grains("#8fa06a", "#a9b884", 12, .95)
-    for k, (x, y, z, o) in enumerate(((-17, 6, 0, 0), (17, 8, 0, 0), (0, -17, 0, 1))): sack(t, (x, y, z), 34, 44 if not o else 34, s, k + 2, c, bool(o))
-    L = [[(q * 14 * math.cos(a), -17 + q * 11.4 * math.sin(a), 24.4 + 4.5 * (1 - q * q) + .3 * math.sin(4 * a)) for a in np.arange(36) / 36 * TAU] for q in np.linspace(.02, 1, 12)]; t.sheet(L, f, round_v=True, flip=True)
-    with t.moved(shift(3, -19, 26) @ turn("Y", .9)): t.turned([[.05, 0], [3.4, 0], [3.8, 2], [3.8, 6], [3.5, 6], [3.4, 2.2], [.05, .6]], copper(.2), 28); rod(t, (3.6, 0, 4), (13, 0, 7), .7, wood())
+    """Kelp's own leaves hold it: three pods, tied, one open."""
+    t = Thing("kelp-flour"); f = grains("#7ca06a", "#b4cc94", 14, .95); g = random.Random(3)
+    for k, (x, y, o) in enumerate(((-16, 5, 0), (15, 6, 0), (0, -14, 1))):
+        with t.moved(shift(x, y, 0) @ turn("Z", k * 1.3)):
+            H = 30 if not o else 20; R = lambda u: 12.5 * math.sin(math.pi * min(.98, .16 + u * (.80 if not o else .50))) ** .7; t.sheet([[(.02 * math.cos(a), .02 * math.sin(a), .2) for a in np.arange(60) / 60 * TAU]] + [[(R(u) * (1 + .05 * math.cos(12 * a + u * 3)) * math.cos(a), R(u) * (1 + .05 * math.cos(12 * a + u * 3)) * math.sin(a), H * u) for a in np.arange(60) / 60 * TAU] for u in np.linspace(0, 1, 26)], leafskin(), round_v=True, smooth=75)
+            if o: t.sheet([[(q * 12.0 * math.cos(a), q * 12.0 * math.sin(a), H - 2.4 + 3.4 * (1 - q) + .4 * math.sin(4 * a + 9 * q)) for a in np.arange(44) / 44 * TAU] for q in np.linspace(.02, 1, 14)], f, round_v=True, flip=True); ring(t, 12.4, .6, tide_gold(), (0, 0, H), many=56, sides=8); at(t, (3, -3, H + 1.4), lambda: (scallop(t, 4.6, nacre(), (0, 0, 0), 9, .3)), (.3, -.3, 1))
+            else: ring(t, R(1) + .3, .7, tide_gold(), (0, 0, H * .99), many=40, sides=8); [t.tube(curve([(0, 0, H), (3.2 * math.cos(b), 3.2 * math.sin(b), H + 3), (5.4 * math.cos(b + .3), 5.4 * math.sin(b + .3), H + 2)], 6), np.linspace(1.0, .1, 13), leafskin(), 8, flat=.35) for b in np.arange(5) / 5 * TAU]
     return t
 
 
@@ -541,17 +485,20 @@ def drip_wax():
 
 
 def tide_clocks():
-    t = Thing("tide-clocks"); t.glass = "#dff3ee"; t.glow = dict(color="#c9f6ee", edge="#3fb7ab", bright=.9); g, b = white_gold(), teal(); t.turned(curve([[.05, 0], [9, 0], [9.6, .6], [9, 1.6], [6.6, 2.2], [5.6, 3.4], [.05, 3.6]], 5), g, 64); [t.tube(curve([(6 * math.cos(a), 6 * math.sin(a), 2.4), (7.6 * math.cos(a + .5), 7.6 * math.sin(a + .5), 14), (7.6 * math.cos(a + 1.1), 7.6 * math.sin(a + 1.1), 26), (5.4 * math.cos(a + 1.6), 5.4 * math.sin(a + 1.6), 36)], 8), np.linspace(.6, .4, 25), g, 10) for a in np.arange(3) / 3 * TAU]
-    bottle(t, curve([[1.2, 4], [4.6, 6], [5.4, 10], [3.6, 15], [.9, 18.6], [.9, 19.6], [3.6, 23], [5.4, 28], [4.6, 32.4], [1.4, 34.4]], 5), g, .22, 48); t.turned(curve([[.02, 4.6], [4.0, 6.4], [4.8, 9.6], [.02, 9.7]], 4), g, 36, "glow"); [t.ball((.35 * math.sin(z), .35 * math.cos(z * 1.3), z), .24 + .12 * math.sin(z * 2), g, "glow", 10) for z in np.arange(10.6, 26, 1.1)]; t.turned(curve([[.02, 29.6], [4.9, 29.6], [4.2, 32.2], [1.0, 33.8], [.02, 34]], 4), g, 36, "glow")
-    t.turned(curve([[.05, 34], [5.4, 34.6], [6.2, 35.6], [5.8, 36.8], [3.2, 37.6], [1.0, 39.2], [.05, 39.4]], 5), g, 56); ring(t, 2.0, .3, g, (0, 0, 41.2), (0, 1, 0)); [rod(t, (6.0 * math.cos(a), 6.0 * math.sin(a), 35.7), (6.4 * math.cos(a), 6.4 * math.sin(a), 35.7), .16, b, 6) for a in np.arange(24) / 24 * TAU]; t.held = ("stem", 19); return t
+    """Two drops of glass, one over the other, and the water that goes up between them."""
+    t = Thing("tide-clocks"); t.glass = "#dff3ee"; t.glow = way.glow; w = plain("#3fc0c4", .04, 0., "#8fe8e4")
+    for k, (x, y, s) in enumerate(((-10, 3, 1.0), (10, 4, .9), (0, -11, .8))):
+        with t.moved(shift(x, y, 0) @ Matrix.Scale(s, 4)):
+            t.tube(curve([(-1, 0, .5), (5.4, 0, 1.4), (7.4, 0, 10), (5.0, 0, 20), (0, 0, 24.6)], 9), np.linspace(.62, .34, 37), foam(), 10); ring(t, 4.6, .55, foam(), (0, 0, .5), many=44, sides=9); t.turned(curve([[.05, 2.2], [2.2, 3], [4.0, 6], [3.2, 9.6], [.9, 12.4], [.6, 13.4], [1.0, 14.6], [3.0, 17.4], [3.2, 20.4], [1.5, 23], [.05, 24]], 6), plain("#eee", .03), 46, "glass")
+            t.turned(curve([[.05, 2.7], [2.0, 3.4], [3.6, 6], [3.5, 7 - k], [.05, 7 - k]], 4), w, 40); t.turned(curve([[.05, 23.4], [1.3, 22.6], [2.8, 20.2], [2.9, 18.8 - k * .4], [.05, 18.8 - k * .4]], 4), w, 40); [t.ball((.16 * math.sin(q * 2), 0, 8 + q * 1.35), .26 + .05 * (q % 3), plain("#9ff4ee", .15), "glow", 10) for q in range(8)]; ring(t, .95, .22, tide_gold(), (0, 0, 13.4), many=28, sides=7)
+    return t
 
 
 def ring_magnets():
-    t = Thing("ring-magnets"); d, g, w = plain("#24282b", .28, .9, "#3a4044"), white_gold(), wood("#75603f", "#9e865c"); box(t, (0, 0, 0), (58, 40, 4), w, .6); [box(t, (0, y, 4), (50, 5, 3), w, .5) for y in (-12, 12)]
-    for k in range(4):   # (Each floats above the next: they push one another away.)
-        z = 8.5 + k * 9 + k * k * .5
-        with t.moved(shift(0, 0, z) @ turn("X", .03 * (k - 1))): t.turned([[11, 0], [18, 0], [19, 1], [19, 4], [18, 5], [11, 5], [10, 4], [10, 1], [11, 0]], d, 80, smooth=35); [ring(t, 19.1, .28, g, (0, 0, q), many=80, sides=8) for q in (1.4, 3.6)]
-    rod(t, (0, 0, 3), (0, 0, 52), 5.4, w, 28); t.turned([[.05, 52], [7.4, 52], [7.6, 53], [7, 55], [.05, 55.4]], brass(.3), 40); return t
+    t = Thing("ring-magnets"); t.glow = way.glow
+    for k, (x, y, z, a, b) in enumerate(((0, 0, 3, 0, 0), (0, 0, 10.4, .05, 0), (0, 0, 17.8, 0, .06), (26, -6, 11.6, .9, .4))):
+        with t.moved(shift(x, y, z) @ turn("Z", k) @ turn("X", b * 1.6) @ turn("Y", a)): t.sheet([[((11 + 3.0 * _sgn(math.cos(c), .8)) * math.cos(q), (11 + 3.0 * _sgn(math.cos(c), .8)) * math.sin(q), 2.7 * _sgn(math.sin(c), .8)) for c in np.arange(20) / 20 * TAU] for q in np.linspace(0, TAU, 73)], foam(), round_v=True, smooth=70); ring(t, 14.0, .36, tide_gold(), (0, 0, 0), many=72, sides=7); ring(t, 7.95, .30, plain("#9ff4ee", .15), (0, 0, 0), many=60, sides=7, skin="glow")
+    return t
 
 
 def first_water():
@@ -575,28 +522,15 @@ def radio_tapes():
     t.tube(curve([(9, -5, 30.3), (14, -10, 30), (18, -16, 26), (19, -20, 12), (15, -24, .6), (6, -25, .4)], 9), .5, br, 6, flat=.1); return t
 
 
-def ember_stones():
-    t = Thing("ember-stones"); t.glow = dict(color="#ffb25a", edge="#d8330c", bright=2.0); fe, ru = black_iron(), rusty(); t.turned(curve([[8, 6], [16, 7], [22, 12], [24, 20], [24.6, 24], [25.4, 24.4], [25.4, 25.4], [23.6, 25], [21, 14], [15, 9], [.05, 8.4]], 5), fe, 64); [t.tube(curve([(18 * math.cos(a), 18 * math.sin(a), 11), (23 * math.cos(a), 23 * math.sin(a), 7), (21 * math.cos(a), 21 * math.sin(a), 0)], 5), 1.3, fe, 9) for a in np.arange(3) / 3 * TAU + .3]; s = rock("#1a1817", "#34302d", "#6a2a14", .85, 1.4)
-    def one(k, p, g): lump(t, p, g.uniform(3.4, 5.2), k, s, (1, .9, .75), .16, 18, facets=5)
-    heap(t, (0, 0, 13), 34, 34, 12, 26, one, 4); heap(t, (0, 0, 13), 30, 30, 9, 22, lambda k, p, g: lump(t, p, g.uniform(2.6, 3.8), k + 60, s, (1, 1, .8), .16, 12, "glow"), 6)
-    [t.tube(curve([(s_ * 24.8, -4, 22), (s_ * 29, -3, 25), (s_ * 29, 3, 25), (s_ * 24.8, 4, 22)], 5), .9, ru, 8) for s_ in (-1, 1)]; return t
-
-
-def dusk_resin():
-    t = Thing("dusk-resin"); r, k = crystal("#1b1c3a", "#3a3f7a", .16), black_iron(); w = plain("#15161d", .35, 0., "#262836"); h = 13; box(t, (0, 0, 0), (40, 28, 1.6), w, .3); [box(t, (0, s * 13.4, 1.4), (40, 1.2, h), w, .2) for s in (-1, 1)]; [box(t, (s * 19.4, 0, 1.4), (1.2, 26, h), w, .2) for s in (-1, 1)]; si = silver(); [box(t, (x * 19.6, y * 13.6, 0), (2.4, 2.4, h + 2), si, .3) for x in (-1, 1) for y in (-1, 1)]; heap(t, (0, 0, 6), 33, 21, 9, 60, lambda k, p, g: lump(t, p, g.uniform(2.0, 3.8), k, r, (1, .9, .8), .2, 16, facets=5, smooth=25), 8)
-    with t.moved(shift(0, 13.8, h + 1.6) @ turn("X", -1.25)): box(t, (0, 14, -.6), (40, 28, 1.4), w, .3); box(t, (0, 14, -.8), (30, 1.0, .5), si, .1); box(t, (0, 14, -.8), (1, 20, .5), si, .1)
-    return t
-
-
 # --- Explorer's things -----------------------------------------------------------------------------------------------------------------------------------------
 def deep_skin():
-    t = Thing("deep-skin"); c, b = scales("#22403f", "#345f5b", 1.6, .4), brass(.4); d = rubber(); folded(t, 38, 26, 9, c, 4, 4); t.glass = "#d6efe8"
-    with t.moved(shift(0, 0, 9.4)):   # its helmet lies on the folded suit
-        t.turned(curve([[9.4, 0], [10.6, .4], [10.4, 2], [9.0, 2.6], [10.2, 5], [11.6, 10], [10.8, 15.6], [7.4, 19.6], [2.6, 21.4], [.05, 21.6]], 5), b, 72); [ring(t, 10.3, .5, b, (0, 0, z), many=60, sides=8) for z in (.8, 2.4)]
-        for a, r in ((-math.pi / 2, 5.0), (-.2, 3.0), (math.pi + .2, 3.0)):
-            with t.moved(shift(9.6 * math.cos(a), 9.6 * math.sin(a), 11.6) @ towards((math.cos(a), math.sin(a), .12))): t.turned([[r * .84, -.5], [r * 1.14, -.5], [r * 1.18, 1.6], [r * 1.02, 2.4], [r * .84, 2.2], [r * .84, -.5]], b, 40, smooth=40); t.turned(curve([[.02, 2.0], [r * .5, 1.9], [r * .86, 1.2]], 4), b, 32, "glass"); rivets(t, [(r * 1.08 * math.cos(q), r * 1.08 * math.sin(q), 2.2) for q in np.arange(10) / 10 * TAU], .32, b)
-        t.turned([[.05, 21.4], [1.8, 21.4], [1.8, 23.4], [2.6, 23.6], [2.4, 24.6], [.05, 25]], b, 28)
-    [t.tube(curve([(s * 9, -13.6, 5), (s * 9.5, -15.6, 3), (s * 11, -16.4, .8)], 6), 1.3, d, 9, flat=.3) for s in (-1, 1)]; return t
+    """The suit, folded, and the shell one's head goes into."""
+    t = Thing("deep-skin"); t.glass = way.glass; t.glow = way.glow; c = scales("#1f6d78", "#54b4b4", 1.6, .25); folded(t, 40, 30, 7, c, 3, 4); at(t, (0, 0, 7), lambda: folded(t, 37, 27, 5, c, 2, 9))
+    with t.moved(shift(0, 1, 12)):
+        t.turned(curve([[9.6, .2], [10.6, 1.6], [9.8, 3.4], [11.0, 6.4]], 5), foam(), 60); ring(t, 10.5, .42, tide_gold(), (0, 0, 1.6), many=60, sides=8); f = lambda u, a: (12.4 * math.sin(u) * math.cos(a), 13.4 * math.sin(u) * math.sin(a), 13 + 12 * math.cos(u))
+        for a0, a1, s, k in ((-2.5, -.64, plain("#eee", .04), "glass"), (-.64, 3.78, foam(), "solid")): t.sheet([[f(u, a) for a in np.linspace(a0, a1, 40)] for u in np.linspace(.03, 2.05, 24)], s, k, smooth=85, flip=False)
+        [t.tube([f(u, a) for u in np.linspace(.05, 2.05, 22)], .34, tide_gold(), 7) for a in (-2.5, -.64)]; [t.sheet([[(q * (11.8 + 3.8 * v), 2 + 5 * (u - .5) + 2 * v, 14 + 9 * (u - .5) * (1 + .4 * v)) for v in np.linspace(0, 1, 5)] for u in np.linspace(0, 1, 9)] + [[(q * (11.8 + 3.8 * v), 2.5 + 5 * (u - .5) + 2 * v, 14 + 9 * (u - .5) * (1 + .4 * v)) for v in np.linspace(0, 1, 5)] for u in np.linspace(1, 0, 9)], lagoon(), smooth=75) for q in (-1, 1)]
+    return t
 
 
 def sounding_glass():
@@ -641,8 +575,8 @@ def wound_balm():
 
 
 def divers_bread():
-    t = Thing("divers-bread"); c = grains("#6a4a2a", "#8f6a3c", 2.6, .85); lf = leaf("#2c4030", "#4a6446"); lump(t, (0, 0, 3.4), 7, 4, c, (1.35, .95, .56), .10, 56); inner = grains("#b89560", "#cfae78", 3.4, .9); [t.tube(curve([(x - 1.2, -4.8, 5.4), (x, 0, 7.5), (x + 1.2, 4.8, 5.4)], 7), np.interp(np.arange(15), [0, 7, 14], [.15, .75, .15]), inner, 8, flat=.4) for x in (-4.6, -1.5, 1.6, 4.6)]
-    rope(t, [(-6.2, 5.6 * math.cos(a), 3.4 + 3.6 * math.sin(a)) for a in np.linspace(0, TAU, 40)], .22, cord()); drape(t, 24, 17, cloth("#cfc4a4", "#e4dcc2"), lambda x, y: .06 + .12 * math.sin(x * .8) * math.cos(y * .7) + .5 * (abs(x) / 12) ** 6, 2, .08); t.held = ("palm",); return t
+    t = Thing("divers-bread"); c = grains("#7a5a34", "#b08a50", 2.6, .85); n = 220; a = np.linspace(0, TAU * 2.6, n); r = 1.2 + 6.6 * (a / a[-1]); t.tube([(r_ * math.cos(b), r_ * math.sin(b), 2.2 + .25 * math.sin(b * 5)) for b, r_ in zip(a, r)], np.interp(np.arange(n), [0, 20, n - 30, n - 1], [1.0, 1.7, 2.1, .5]), c, 14)
+    [t.tube([((r[k] + q) * math.cos(a[k] + .09 * q), (r[k] + q) * math.sin(a[k] + .09 * q), 4.1 - .30 * q * q) for q in np.linspace(-1.2, 1.2, 6)], .16, plain("#e0b040", .12), 5) for k in range(70, n - 24, 8)]; t.sheet([[(12 * u, 8.4 * v * math.sqrt(max(.01, 1 - u * u)), .1 + .5 * abs(u) ** 3) for v in np.linspace(-1, 1, 9)] for u in np.linspace(-1, 1, 22)], leafskin(), smooth=80); t.held = ("palm",); return t
 
 
 def listening_shell():

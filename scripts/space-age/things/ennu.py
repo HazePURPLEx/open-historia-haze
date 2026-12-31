@@ -6,6 +6,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kinds import *
 from run import every
 from lights import *
+import ways
 from ways import wear
 
 wear("ennu", globals())
@@ -30,14 +31,12 @@ def pebble(t, x, y, z, w, d, h, s, skin="solid", seed=1, many=40):
     t.sheet([[(x + w * math.sin(b) ** .8 * math.cos(a) * (1 + .05 * math.sin(2 * a + f[0])), y + d * math.sin(b) ** .8 * math.sin(a) * (1 + .05 * math.sin(3 * a + f[1])), z + h * (1 - math.cos(b))) for a in np.arange(many) / many * TAU] for b in np.linspace(.0006, math.pi - .0006, 18)], s, skin, round_v=True, smooth=85)
 
 
-def squares(n, r): return [(x, y) for y in np.linspace(r, -r, n) for x in np.linspace(-r, r, n)]
 def _signs(t, x, y, z, n, s, seed=1, step=.8, h=.5):
     g = random.Random(seed)
     for k in range(n): t.tube([(x + k * step + g.uniform(-.2, .2) * step, y + g.uniform(-.5, .5) * h, z), (x + k * step + g.uniform(-.1, .4) * step, y + g.uniform(-.5, .5) * h, z), (x + k * step + g.uniform(.1, .5) * step, y + g.uniform(-.5, .5) * h, z)], .05 * step + .02, s, 5)
 
 
 M["first-note"] = lambda t: (setattr(t, "glow", GREY), t.plate([(3.2 * math.copysign(abs(math.cos(a)) ** .3, math.cos(a)), 6 * math.copysign(abs(math.sin(a)) ** .22, math.sin(a))) for a in np.arange(60) / 60 * TAU], .2, bk(), bevel=.05), [t.tube([(-2.2 + k * .5 + d[0], .6 + d[1], .14) for d in D], .05, gy(), 5, "glow") for k, D in enumerate((((0, -.4), (.1, .4)), ((0, .2), (.25, .3), (.2, -.3)), ((0, -.3), (.3, 0), (0, .3)), ((.1, .4), (.1, -.4)), ((0, 0), (.3, .1)), ((0, .4), (.2, -.1), (.35, .3)), ((.05, -.4), (.3, -.35)), ((0, -.2), (.2, .3), (.3, -.3)), ((.1, .1), (.2, .1))))], setattr(t, "held", ("palm",)))
-M["jar-of-weather"] = lambda t: (setattr(t, "glass", "#e8eef2"), bottle(t, [[4.6, 0], [5.2, .6], [5.4, 9], [4.4, 11], [3.9, 11.6], [3.9, 12.6]], gls(), .25), t.turned([[.05, 12.5], [4.3, 12.5], [4.4, 12.8], [4.4, 14], [4.1, 14.4], [.05, 14.4]], bk(), 44, smooth=40), (lambda g: [lump(t, (g.uniform(-2.6, 2.6), g.uniform(-2.2, 2.2), g.uniform(7.6, 9.4)), g.uniform(1.2, 2.0), k, cloth("#8a9098", "#b4bac0", 2, .98), (1.2, 1.1, .7), .25, 18) for k in range(9)])(random.Random(3)), (lambda g: [rod(t, (x, y, z), (x + .12, y, z - .9), .03, plain("#c4d0da", .1), 4) for x, y, z in [(g.uniform(-3, 3), g.uniform(-3, 3), g.uniform(2, 6.4)) for _ in range(46)]])(random.Random(5)), t.turned([[.05, .35], [4.4, .5], [4.4, .7], [.05, .8]], plain("#4a525a", .05), 30), setattr(t, "held", ("palm",)))
 
 
 def spoon(t): s = metal("#7e8078", "#a2a49a", "#d8dad0", "#26261f", "#54503f", .7, .42, .8); [t.sheet([[(1.55 * k * math.cos(a), -4.6 + 2.2 * k * math.sin(a), 4.0 + .75 * k * k + o) for a in np.arange(40) / 40 * TAU] for k in np.linspace(.04, 1, 10)], s, round_v=True, smooth=80, flip=o > 0) for o in (0, .14)]; t.tube(curve([(0, -2.6, 4.8), (0, -.4, 5.3), (0, 4, 4.9), (0, 6.4, 4.7)], 7), [*np.linspace(.42, .30, 11), *np.linspace(.32, .62, 11)], s, 10, flat=.4); box(t, (0, 0, 0), (8, 17, 2.4), sat(), .4); box(t, (0, 0, 2.4), (6.6, 15.4, .5), dkf(), .2); [box(t, (0, y, 2.8), (1.8, .5, 1.5), pale(), .1) for y in (-1.2, 4.6)]; box(t, (0, 0, 2.7), (7.4, 16.2, 5.4), gls(), .2, "glass"); t.tube(curve([(0, 8.6, 1.4), (0, 9.4, 6), (0, 7.4, 10), (0, 3, 10.6)], 7), .2, sat(), 8); at(t, (0, 2.6, 10.6), lambda: (t.turned([[.05, .3], [1.0, .1], [1.1, -.5], [.9, -.5]], sat(), 20), t.ball((0, 0, -.35), .55, gy(), "glow", 12)))
@@ -75,7 +74,6 @@ M["door-without-a-wall"] = door
 # Loot
 M["grey-chip"] = lambda t: (pebble(t, 0, 0, 0, 1.7, 1.45, .17, gy(), seed=3), setattr(t, "held", ("palm",)))
 M["cold-lamp"] = lambda t: (setattr(t, "glow", GREY), pebble(t, 0, 0, 0, 3, 2.6, .8, gl(), seed=2), t.tube([(3.02 * math.cos(a) * (1 + .05 * math.sin(2 * a + random.Random(2).uniform(0, 6))), 2.64 * math.sin(a), .8) for a in np.arange(60) / 60 * TAU], .16, gy(), 7, "glow", closed=True), setattr(t, "held", ("palm",)))
-M["paste-tube"] = lambda t: (t.sheet([[((2.2 + .3 * (1 - u)) * math.cos(a) if u > .12 else (2.6) * math.cos(a), -6 + 11 * u, 1.75 + 1.7 * min(1, u * 1.6 + .04) * math.sin(a)) for a in np.arange(40) / 40 * TAU] for u in np.linspace(0, 1, 16)], pale(), round_v=True, smooth=80, flip=True), at(t, (0, 5, 1.75), lambda: (t.turned([[2.2, 0], [1.2, .9], [1.0, 1.2], [1.0, 1.5], [1.4, 1.5], [1.4, 3.6], [.05, 3.7]], bk(), 30, smooth=40)), (0, 1, 0)), box(t, (0, -6.3, 1.4), (5.3, .9, .7), bk(), .15), [box(t, (0, -1 + k, 3.4), (2.4 - k * .4, .16, .1), bk(), .02) for k in range(3)], setattr(t, "held", ("palm",)))
 M["sample-bag"] = lambda t: (setattr(t, "glass", "#e6ecee"), t.sheet([[(x, y, .1 + .5 * max(0, math.cos(x / 4.4 * 1.5) * math.cos((y) / 6 * 1.5)) + .05 * math.sin(x * 2 + y)) for y in np.linspace(-6, 5.4, 22)] for x in np.linspace(-4.4, 4.4, 20)], gls(), "glass", smooth=80), t.sheet([[(x, y, .02) for y in np.linspace(-6, 5.4, 4)] for x in np.linspace(-4.4, 4.4, 4)], gls(), "glass", smooth=80, flip=True), box(t, (0, 5.4, 0), (9.2, 1.0, .35), bk(), .1), at(t, (0, -1.4, .3), lambda: (t.sheet([[(1.7 * math.sin(math.pi * u) * v, -3.2 + 6.0 * u, .12 + .18 * abs(v) + .1 * math.sin(u * 5)) for v in (-1, -.5, 0, .5, 1)] for u in np.linspace(.01, .99, 16)], leaf(), smooth=80), t.tube([(0, -4.2, .12), (0, 2.6, .16)], [.1, .03], leaf("#8a8a4a", "#a8a860"), 5))), box(t, (0, 3.6, .55), (5.4, 1.6, .06), pale(), .02), _signs(t, -2, 3.6, .64, 6, bk(), 4, .7, .7), setattr(t, "held", ("palm",)))
 M["smooth-tool"] = lambda t: (t.tube(curve([(0, 8, 1.6), (0, 4, 1.7), (.4, 0, 1.5), (0, -4, 1.4), (0, -8, 1.2), (0, -10, .9)], 7), [.9, 1.2, 1.45, 1.6, 1.66, 1.64, 1.56, 1.45, 1.32, 1.22, 1.14, 1.1, 1.08, 1.1, 1.16, 1.24, 1.34, 1.44, 1.52, 1.56, 1.56, 1.5, 1.42, 1.3, 1.16, 1.02, .88, .74, .62, .52, .44, .36, .3, .24, .18, .1][:36], sat(), 24, flat=.8), t.tube([(0, y, 2.9 if y > 2 else 2.8) for y in (1.4, 3, 4.6)], .1, gy(), 6), setattr(t, "held", ("bar", (0, 3, 1.6))))
 def _creep(t): g = random.Random(4); n = 90; R = lambda a: 11 + 1.6 * math.sin(3 * a + 1) + 1.1 * math.sin(5 * a) + 1.8 * max(0, math.sin(7 * a + 2)) ** 3; t.sheet([[(k * R(a) * 1.15 * math.cos(a), k * R(a) * math.sin(a), max(.04, .9 * (1 - k ** 6)) + .22 * math.sin(k * 7 + 3 * a) * (1 - k)) for a in np.arange(n) / n * TAU] for k in np.linspace(.02, 1, 16)], gl(), round_v=True, smooth=85); t.held = ("palm",)
@@ -95,25 +93,19 @@ M["route-thread"] = lambda t: (setattr(t, "glow", GREY), (lambda P: (t.tube(P, .
 M["ring-of-elsewhere"] = lambda t: (setattr(t, "glow", SOFT), at(t, (0, 0, 17), lambda: (ring(t, 15, 1.2, gl(), many=96, sides=16), t.tube([(13.7 * math.cos(a), 13.7 * math.sin(a), 0) for a in np.arange(90) / 90 * TAU], .1, gy(), 6, "glow", closed=True)), (0, -1, .1)), box(t, (0, 0, 0), (11, 7, 2), sat(), .6), setattr(t, "held", ("bar", (0, 0, 32))))
 M["small-gravity"] = lambda t: (t.ball((0, 0, 1.5), 1.1, plain("#020203", .03), many=40), (lambda g: [t.ball(((2.2 + g.random() ** 2 * 4) * math.cos(a), (2.2 + g.random() ** 2 * 4) * math.sin(a) , .14), g.uniform(.08, .2), (gy(), pale(), soil())[k % 3], many=7, squash=(1.3, 1, .7)) for k, a in enumerate(np.arange(60) / 60 * TAU * 7)])(random.Random(3)), t.turned(curve([[.05, .06], [1.2, .1], [3, .5], [7.4, .02], [7.6, -.5], [.05, -.7]], 5), sat(), 60), setattr(t, "held", ("palm",)))
 # Trade
-M["black-glass"] = lambda t: (box(t, (0, 0, 0), (72, 24, 4), sat(), .5), [at(t, (0, -7 + k * 4.4, 4), lambda k=k: box(t, (0, 0, 0), (66 - k * 2, 1.4, 48 - k * 2), gl(), .5), (0, -.08, 1)) for k in range(4)])
 
 
 def coldbox(t, x, y, z, w=26, open_=False): 
     with t.moved(shift(x, y, z)):
         box(t, (0, 0, 0), (w, w * .8, w * .7), bk(), 1.4); t.tube([(q * w * .5, p * w * .4, w * .5) for q, p in ((-1, -1), (1, -1), (1, 1), (-1, 1))], .16, gy(), 5, "glow", closed=True)
         g = random.Random(int(x + z)); [t.ball((g.uniform(-.5, .5) * w, -w * .4, w * .5 + g.uniform(-3, 2)), g.uniform(.3, .9), plain("#dfe6ec", .9), many=8, squash=(1.2, .4, 1)) for _ in range(26)]
-M["cold-boxes"] = lambda t: (setattr(t, "glow", SOFT), [coldbox(t, *p) for p in ((-14, 0, 0), (14, 1, 0), (0, 0, 18.4))])
 M["grey-wool"] = lambda t: ([at(t, (0, -9 + k * 9.4 if k < 3 else -4.4 + (k - 3) * 9.4, 0 if k < 3 else 8.2), lambda k=k: _feltroll(t, 48, 4.6, felt() if k % 2 else cloth("#3e4145", "#54575c", 3, .97))) for k in range(5)],)
 def _feltroll(t, long, r, s): t.sheet([[(x, (r - .05 * a) * math.cos(a), r + (r - .05 * a) * math.sin(a)) for x in (-long / 2, 0, long / 2)] for a in np.linspace(0, TAU * 6, 180)], s, smooth=85); [at(t, (q * (long / 2 - .3), 0, r), lambda: t.turned([[.05, 0], [r * .93, 0]], cloth("#2c2e31", "#4a4d52", 3), 30), (q, 0, 0)) for q in (-1, 1)]
 def leaves_grey(t): case(t, 30, 22, 7, sat(), gy(), felt(), lambda z: heap(t, (0, 0, z), 25, 17, 3.4, 260, lambda k, p, g: at(t, p, lambda: t.tube(curve([(-1.2, 0, 0), (0, .3, .3), (1.2, -.1, .1)], 3), [.1, .24, .3, .32, .28, .2, .06], leaf("#5c6468", "#7c8488"), 5, flat=.35), (g.gauss(0, .6), g.gauss(0, .6), 1), g.uniform(0, 6)), 3)); at(t, (-6, -18, 0), lambda: (pot(t, [[2.2, 0], [2.6, .4], [3.6, 3.4], [3.7, 4.4]], bk(), 40, thick=.3), t.turned([[.05, 3.5], [3.3, 3.5]], plain("#a8b0b4", .02), 30))); t.held = None
 M["ennu-tea"] = leaves_grey
-M["star-photographs"] = lambda t: (setattr(t, "glow", GREY), case(t, 44, 32, 6, sat(), gy(), felt(), None), [at(t, (0, -9 + k * 3.8, 5.4), lambda k=k: (box(t, (0, 0, 0), (34, .7, 24), gl(), .1), k == 0 and (lambda g: ([t.ball((g.gauss(0, 7) if m % 2 else g.uniform(-15, 15), -.42, 12 + (g.gauss(0, 2.4) if m % 2 else g.uniform(-10, 10))), g.choice((.12, .18, .3)), gy(), "glow", 6) for m in range(110)], t.tube([(1 + r * math.cos(a), -.42, 12 + r * .45 * math.sin(a)) for a, r in [(b, 1 + b * .5) for b in np.linspace(0, 11, 80)]], .10, gy(), 5, "glow")))(random.Random(4))), (0, -.22, 1)) for k in range(5)])
-M["field-recordings"] = lambda t: (setattr(t, "glow", SOFT), box(t, (0, 0, 0), (40, 26, 5), sat(), .6), box(t, (0, 0, 5), (37, 23, .3), felt(), .1), [at(t, (-15 + (k % 6) * 6, -7.5 + (k // 6) * 7.5, 5.2), lambda k=k: (t.tube([(0, 0, 0), (0, 0, 13 - (k * 5) % 4)], 1.1, gy() if k % 3 else bk(), 18), t.ball((0, 0, 13 - (k * 5) % 4), 1.12, gy(), many=14, squash=(1, 1, .4)), ring(t, 1.14, .08, pale(), (0, 0, 10 - (k * 5) % 4), many=24, sides=5, skin="glow" if k % 4 == 1 else "solid"))) for k in range(18) if k != 8], at(t, (4, -17, .0), lambda: t.tube([(-6, 0, 1.1), (6, 0, 1.1)], 1.1, gy(), 18)))
-M["smooth-stones"] = lambda t: (box(t, (0, 0, 0), (40, 28, 2), sat(), .5), [box(t, (q * 19.4, 0, 2), (1.2, 28, 6), sat(), .3) for q in (-1, 1)], [box(t, (0, q * 13.4, 2), (40, 1.2, 6), sat(), .3) for q in (-1, 1)], (lambda g: [at(t, (g.uniform(-15, 15), g.uniform(-9.6, 9.6), 2 + (k // 26) * 1.7), lambda k=k: pebble(t, 0, 0, 0, g.uniform(2, 3.6), g.uniform(1.8, 2.8), g.uniform(.6, 1.0), (gl(), bk(), plain("#2c2f33", .3))[k % 3], seed=k, many=22), (g.gauss(0, .12), g.gauss(0, .12), 1), g.uniform(0, 6)) for k in range(100)])(random.Random(6)))
 M["silent-motors"] = lambda t: (setattr(t, "glow", SOFT), [at(t, p, lambda: (t.turned(curve([[6, -2.2], [11, -2.2], [12, 0], [11, 2.2], [6, 2.2], [5.4, 0], [6, -2.2]], 5), gl(), 72), t.tube([(8.6 * math.cos(a), 8.6 * math.sin(a), 2.42) for a in np.arange(60) / 60 * TAU], .12, gy(), 6, "glow", closed=True), t.ball((0, 0, 0), 1.8, gy(), many=22)), n) for p, n in (((-14, 4, 13), (.25, -1, .1)), ((14, 6, 13), (-.2, -1, .1)), ((0, -14, 4.2), (0, -.1, 1)))], box(t, (0, 4, 0), (54, 14, 2.6), sat(), .8))
 M["grey-paint"] = lambda t: ([at(t, (x, y, z), lambda k=k: (drum(t, 7.4, 15, bk() if k % 2 else gy(), pale(), None, None))) for k, (x, y, z) in enumerate(((-16, 5, 0), (0, 5, 0), (16, 5, 0), (-8, 5, 15.4), (8, 5, 15.4)))], at(t, (4, -14, 0), lambda: (pot(t, [[7, 0], [7.4, .5], [7.4, 9]], sat(), 48, thick=.35), t.turned(curve([[.05, 7.7], [2, 7.9], [4, 7.6], [7.1, 7.8]], 3), plain("#8a9096", .1, 0., "#7c828e"), 40), t.tube(curve([(7.2, -.6, 9), (7.7, -.8, 6), (7.6, -.6, 3)], 4), [.2, .5, .6, .6, .6, .7, .8, .7, .2], plain("#8a9096", .12), 7))))
 M["blank-books"] = lambda t: [at(t, p, lambda k=k: book(t, 16, 23, 3.0 + (k % 3) * .5, bk() if k % 3 else felt(), leafp(), None), (0, 0, 1), a) for k, (p, a) in enumerate([((x, 0, z), s) for x in (-10, 10) for z, s in ((0, .02), (3.8, -.05), (7.6, .06), (11.4, -.02))] + [((0, -21, 0), .3)])] and None
-M["vacuum-flasks"] = lambda t: (setattr(t, "glass", "#dfe8ee"), box(t, (0, 0, 0), (52, 24, 3), sat(), .5), [at(t, (-18 + k * 12, 0, 3), lambda k=k: (bottle(t, [[.4, 0], [3, .4], [4.8, 3], [5, 6], [4, 9], [1.5, 11.6], [1.3, 18]], gls(), .2, 40), t.turned([[.05, 17.4], [1.7, 17.4], [1.8, 20], [1.2, 21], [.05, 21]], bk(), 26, smooth=40), t.turned([[2.6, -.2], [3.6, -.2], [3.6, .6], [2.6, .6], [2.6, -.2]], gy(), 34, smooth=30))) for k in range(4)])
 M["thin-blankets"] = lambda t: ([folded(t, 34, 26, 2.2, (dkf(), felt(), cloth("#8a8e94", "#a2a6ac", 5, .95))[k % 3], 4, k + 1, (0, 0, k * 2.4)) for k in range(9)],)
 
 
@@ -123,22 +115,11 @@ def oldthings(t):
     at(t, (20, 0, 3.4), lambda: (box(t, (0, 5, 0), (12, 4, 1), bone(), .3), [box(t, (-5.4 + k * .9, -.4, .15), (.45, 7, .6), bone(), .15) for k in range(13) if k not in (4, 9)]), (0, 0, 1), -.15); [box(t, (x, -13.6, 3), (7, .3, 3), pale(), .05) for x in (-17, 3, 20)]
 def pot_clay(): return glaze("#a8683c", "#c08050", "#3a2014", .7, .7)
 M["borrowed-things"] = oldthings
-M["night-seeds"] = lambda t: (setattr(t, "glow", SOFT), box(t, (0, 0, 0), (46, 30, 4), sat(), .5), box(t, (0, 0, 4), (43, 27, .6), soil(), .2), (lambda g: [(lump(t, (x, y, 4.8), r, k, moss("#6f7a7c", "#a4b0b2"), (1.2, 1.1, .5), .35, 20), [t.ball((x + g.gauss(0, r * .55), y + g.gauss(0, r * .5), 4.9 + r * .48 + g.uniform(-.3, .3)), g.uniform(.10, .2), gy(), "glow", 6) for _ in range(7)]) for k, (x, y, r) in enumerate([(-16 + (m % 6) * 6.4 + g.uniform(-1, 1), -9 + (m // 6) * 6 + g.uniform(-1, 1), g.uniform(2.6, 4.2)) for m in range(24)])])(random.Random(5)))
 M["cable-black"] = lambda t: ([at(t, (x, y, 0), lambda: reel(t, 14, 12, sat(), bk(), gy())) for x, y in ((-15, 3), (15, 0))], t.tube(curve([(-15, -10, .5), (-8, -17, .4), (4, -15, .4), (8, -20, .4), (18, -19, .4)], 8), .4, bk(), 8))
-def game(t): box(t, (0, 0, 0), (32, 32, 2), sat(), .4); [(rod(t, (-14, c, 2.02), (14, c, 2.02), .06, gy(), 4), rod(t, (c, -14, 2.02), (c, 14, 2.02), .06, gy(), 4)) for c in np.linspace(-14, 14, 9)]; g = random.Random(12); P = g.sample([(x, y) for x in np.linspace(-14, 14, 9) for y in np.linspace(-14, 14, 9)], 19); [at(t, (x, y, 2), lambda: pebble(t, 0, 0, 0, 1.45, 1.45, .5, pale() if k % 2 else gl(), seed=k, many=26)) for k, (x, y) in enumerate(P)]; t.held = None
-M["chess-sets"] = game
-M["telescopes"] = lambda t: (at(t, (0, 0, 44), lambda: (t.tube([(x, 0, 0) for x in (-24, -23, 0, 1, 26, 27)], [2.4, 2.8, 3.4, 4.2, 4.8, 4.6], bk(), 44, smooth=35), at(t, (27, 0, 0), lambda: t.turned([[.05, -.6], [4.3, -.5]], gl(), 40), (1, 0, 0)), at(t, (-24, 0, 0), lambda: t.turned([[.05, .1], [2.0, .1]], gl(), 30), (-1, 0, 0)), [ring(t, r, .18, gy(), (x, 0, 0), (1, 0, 0), 44, 7) for x, r in ((-10, 3.2), (12, 4.6))]), (-.35, 0, 1)), t.ball((0, 0, 39), 2.4, sat(), many=24), [t.tube(curve([(0, 0, 38), (9 * math.cos(a), 9 * math.sin(a), 18), (15 * math.cos(a), 15 * math.sin(a), 0)], 6), np.linspace(1.2, .7, 13), sat(), 12) for a in np.arange(3) / 3 * TAU + .4])
 
 
-def chair(t):
-    s = bk(); L = [[(23 * v * (1 - .08 * abs(u - .4)), y + 6 * (abs(v) ** 3) * (-.6 if u > .55 else -.2), z + 7 * abs(v) ** 2.6) for v in np.linspace(-1, 1, 24)] for u, (y, z) in zip(np.linspace(0, 1, 34), curve([(-24, 40), (-20, 38), (-6, 34), (8, 36), (17, 52), (24, 80), (28, 104), (30, 112)], 5)[:34, :2])]
-    up = np.array(L); n = np.cross(np.gradient(up, axis=0), np.gradient(up, axis=1)); n /= np.linalg.norm(n, axis=2, keepdims=True); n *= np.sign(n[8, 12, 2]); a, b = up, up - n * 3.2
-    t.sheet([[tuple(p) for p in [*r1, *r2[::-1]]] for r1, r2 in zip(a, b)], s, round_v=True, smooth=60); c = up[1:-1, 2:-2]; e = np.array([[min(1, 2.4 * min(i, 31 - i, j * 1.4, (19 - j) * 1.4) / 8) for j in range(20)] for i in range(c.shape[0])])[..., None]; t.sheet([[tuple(p) for p in r] for r in c + n[1:-1, 2:-2] * (.2 + 3.0 * np.sqrt(np.clip(e, 0, 1)))], felt(), smooth=85); t.sheet([[tuple(p) for p in r] for r in c + n[1:-1, 2:-2] * (.2 + 3.0 * np.sqrt(np.clip(e, 0, 1)))], felt(), smooth=85, flip=True)
-    t.turned(curve([[.05, 0], [22, 0], [23, 1], [16, 2.6], [5, 5], [3.4, 14], [4.4, 26], [10, 32], [.05, 33]], 5), sat(), 60)
-M["sleep-chairs"] = chair
 def ice(t): coldbox(t, 0, 4, 0, 40); g = random.Random(4); [lump(t, (x, y, z), r, k, crystal("#6a747c", "#a8b2ba", .14), (1.1, 1, .8), .4, 20, facets=6, smooth=22) for k, (x, y, z, r) in enumerate([(g.uniform(-15, 15), 4 + g.uniform(-11, 11), 29 + g.uniform(0, 3), g.uniform(3.4, 6)) for _ in range(14)] + [(-14, -22, 3, 4), (2, -24, 2.4, 3.2), (12, -21, 2, 2.6)])]
 M["dust-of-comets"] = lambda t: (setattr(t, "glow", SOFT), ice(t))
-M["anti-glare"] = lambda t: ([at(t, (0, -9 + k * 9.4 if k < 3 else -4.4 + (k - 3) * 9.4, 0 if k < 3 else 8.2), lambda: roll(t, 56, 4.5, plain("#101114", .5, 0., "#1c1e22"), gy())) for k in range(5)], t.sheet([[(x, -13.6 - 9 * u, 4.4 * (1 - u) ** 2 + .1 + .14 * math.sin(x * .4)) for x in np.linspace(-28, 28, 20)] for u in np.linspace(0, 1, 10)], plain("#101114", .5, 0., "#1c1e22"), smooth=85), t.sheet([[(x, -13.6 - 9 * u, 4.4 * (1 - u) ** 2 + .02 + .14 * math.sin(x * .4)) for x in np.linspace(-28, 28, 20)] for u in np.linspace(0, 1, 10)], plain("#101114", .5), smooth=85, flip=True))
 # Explorer's things
 M["grey-lens-lamp"] = lambda t: (setattr(t, "glow", GREY), t.tube([(0, y, 2.2) for y in (-6.4, -6.0, 0, 6, 6.6)], [2.0, 2.3, 2.0, 1.7, 1.2], sat(), 34, smooth=40), at(t, (0, -6.4, 2.2), lambda: (t.turned(curve([[.05, .7], [1.2, .5], [1.9, 0]], 4), gl(), 32), t.tube([(1.5 * math.cos(a), 1.5 * math.sin(a), .42) for a in np.arange(36) / 36 * TAU], .13, gy(), 7, "glow", closed=True)), (0, -1, 0)), setattr(t, "held", ("bar", (0, 1, 2.2))))
 M["float-harness"] = lambda t: (setattr(t, "glow", SOFT), [t.tube(curve(P, 9, closed), 1.8, dkf(), 8, flat=.18, closed=closed) for P, closed in (([(-9, -2, 36), (-7, -6, 24), (0, -7.6, 15), (7, -6, 24), (9, -2, 36), (6, 5, 32), (0, 7, 22), (-6, 5, 32)], True), ([(13, 0, 8), (8, -7, 8), (-8, -7, 8), (-13, 0, 8), (-8, 7, 8), (8, 7, 8)], True), ([(0, -7.6, 15), (0, -7.8, 8)], False), ([(0, 7.0, 22), (0, 7.4, 8)], False))], [at(t, p, lambda: (t.turned(curve([[.05, 1.1], [1.8, .9], [2.6, 0], [2.2, -.4]], 4), gl(), 34), t.tube([(1.4 * math.cos(b), 1.4 * math.sin(b), 1.05) for b in np.arange(30) / 30 * TAU], .09, gy(), 6, "glow", closed=True)), n) for p, n in (((0, -8, 15), (0, -1, 0)), ((-13, 0, 8), (-1, 0, 0)), ((13, 0, 8), (1, 0, 0)), ((0, 7.8, 20), (0, 1, 0)))], setattr(t, "held", None))
@@ -153,5 +134,97 @@ M["sleep-ring"] = lambda t: (setattr(t, "glow", SOFT), t.tube([(9 * math.cos(a),
 M["grey-provisions"] = lambda t: (box(t, (0, 0, 0), (9, 9, .6), sat(), .2), [box(t, (q * 4.3, 0, .6), (.5, 9, 4.4), sat(), .1) for q in (-1, 1)], [at(t, (0, 0, .6 + k * .92), lambda k=k: box(t, (0, 0, 0), (7.4, 7.4, .8), grains(("#8a8578", "#7c8288", "#94887c")[k % 3], ("#a49e90", "#969ca2", "#aca092")[k % 3], 7, .85), .25), (0, 0, 1), random.Random(k).uniform(-.08, .08)) for k in range(9)], box(t, (7.6, -7.4, 0), (7.4, 7.4, .8), grains("#8a8578", "#a49e90", 7, .85), .25), setattr(t, "held", ("palm",)))
 M["sample-tongs"] = lambda t: ([t.tube(curve([(q * .4, 20, 1.2), (q * 1.8, 10, 1.2), (q * .5, 0, 1.2), (-q * .0 + q * 1.0, -12, 1.2), (q * 2.2, -20, 1.2), (q * .7, -24, 1.2)], 7), [*np.linspace(.7, .5, 18), *np.linspace(.5, .3, 18)], sat(), 10, flat=.7) for q in (-1, 1)], [t.ball((q * .7, -24, 1.2), .6, pale(), many=14, squash=(.6, 1.4, 1)) for q in (-1, 1)], t.ball((0, 20, 1.2), 1.0, gy(), many=18), ring(t, 2, .3, gy(), (0, 23, 1.2), many=30, sides=8), setattr(t, "held", ("bar", (0, 12, 1.2))))
 M["cold-suit"] = lambda t: cloak(t, felt(), dkf(), 13, 19, 5, bk())
+
+
+# --- Made their own way ------------------------------------------------------------------------------------------------------------------------------------------------
+HUSH = dict(color="#ffffff", edge="#9aa6b2", bright=1.9)
+hush = lambda: plain("#eef2f6", .2)
+def drop(t, w, d, h, z=0., s=None): t.sheet([way.rim(w, d, k, z + h * u) for k, u in curve([(.03, 0, 0), (.5, .03, 0), (.88, .22, 0), (1., .5, 0), (.88, .78, 0), (.5, .97, 0), (.03, 1., 0)], 5)[:, :2]], (s or silence_black)(), round_v=True, smooth=85)
+def hoop(t, r, z, s=None, k=.012, y=1.): t.tube([(r * math.cos(a), r * y * math.sin(a), z) for a in np.arange(80) / 80 * TAU], max(.05, r * k), (s or way.trim)(), 8, closed=True)
+def slip(t, w, d, h, s=None, skin="solid"): O = [(w / 2 * math.copysign(abs(math.cos(a)) ** .62, math.cos(a)), d / 2 * math.copysign(abs(math.sin(a)) ** .62, math.sin(a))) for a in np.arange(64) / 64 * TAU]; t.plate(O, h, (s or silence_black)(), bevel=h * .42, skin=skin); return O
+
+
+def sheets(t):
+    """Drops of black glass, let run flat, standing in one thin hoop."""
+    for k in range(6): at(t, (0, -10 + k * 4, 27), lambda k=k: slip(t, 66 - k * 2, 50 - k, 1.3), (0, -1, .06))
+    for z, w in ((14, 36), (30, 38)): t.tube(way.rim(w * 2, 40, 1., z), .5, way.trim(), 8, closed=True)
+    [t.tube([(q * 33, p * 9, 14), (q * 34, p * 13, 0)], .7, way.trim(), 8) for q in (-1, 1) for p in (-1, 1)]; t.held = None
+M["black-glass"] = sheets
+
+
+def winters(t):
+    t.glow = HUSH
+    for x, y, s in ((-15, 4, 1.), (14, 6, .9), (2, -15, .78)):
+        with t.moved(shift(x, y, 0) @ Matrix.Scale(s, 4)): drop(t, 25, 25, 21, 1.4); hoop(t, 15.6, 11.6); [t.tube([(12.4 * math.cos(a), 12.4 * math.sin(a), 11.6), (15.6 * math.cos(a), 15.6 * math.sin(a), 11.6)], .13, way.trim(), 5) for a in np.arange(3) / 3 * TAU]; t.tube([(p[0] * 1.004, p[1] * 1.004, p[2]) for p in way.rim(25, 25, .975, 14.6)], .14, hush(), 6, "glow", closed=True); g = random.Random(int(x) + 20); [lump(t, (11.6 * math.cos(a), 11.6 * math.sin(a), 15.6), g.uniform(.5, 1.2), k, plain("#e8f0f6", .7), (1.4, 1.4, .5), .2, 10) for k, a in enumerate(np.arange(11) / 11 * TAU + g.random())]
+    t.held = None
+M["cold-boxes"] = winters
+
+
+def skies(t):
+    t.glow = HUSH; g = random.Random(4); hoop(t, 21, 1.4, None, .02)
+    for k in range(7):
+        a = -1.05 + k * .35
+        with t.moved(shift(math.sin(a) * 9, -math.cos(a) * 3 + 6, 13) @ turn("Z", -a * .8)): at(t, (0, -k % 2 * .3, 0), lambda: (slip(t, 19, 25, .7), [t.ball((g.gauss(0, 3.4), g.gauss(0, 4.6), .36), g.choice((.10, .13, .24)), hush(), "glow", 6) for _ in range(26)] if k in (2, 3, 4, 6) else None), (0, -1, .10))
+    t.held = None
+M["star-photographs"] = skies
+
+
+def mornings(t):
+    t.glow = HUSH; drop(t, 38, 38, 8, 0); [at(t, (r * math.cos(a), r * math.sin(a), 6 - r * .10), lambda h=h, k=k: (t.turned(curve([[.05, -2], [.8, -2], [.95, h * .5], [.7, h - .6], [.05, h]], 5), silence_black() if k % 4 else gy(), 22), ring(t, 1.0, .10, hush() if k % 4 == 0 else way.trim(), (0, 0, h * .62), many=24, sides=6, skin="glow" if k % 4 == 0 else "solid"))) for k, (r, a, h) in enumerate([(13, b, 15 + 3 * math.sin(b * 2)) for b in np.arange(12) / 12 * TAU] + [(7, b + .3, 20 + 2 * math.cos(b * 3)) for b in np.arange(6) / 6 * TAU] + [(0, 0, 25)])]; hoop(t, 22, 5); t.held = None
+M["field-recordings"] = mornings
+
+
+def nineteen(t):
+    t.glow = HUSH; t.turned(curve([[.05, .4], [12, 0], [17, 1], [18, 2.2], [17, 3], [15.6, 2.8], [.05, 2.4]], 6), silence_black(), 64); hoop(t, 20, 2.0); [t.tube([(r * math.cos(a), r * math.sin(a), 2.62 + .012 * r) for a in np.linspace(b, b + 4.8, 60)], .07, hush(), 5, "glow") for r, b in ((4.4, 0), (8.6, 1.4), (12.8, 3.1))]; g = random.Random(7)
+    for k in range(19): r, a = (4.4, 8.6, 12.8)[k % 3], k * 2.399; lump(t, (r * math.cos(a), r * math.sin(a), 3.5), 1.15, k, silence_black() if k % 2 else gy(), (1.2, 1.0, .75), .04, 20)
+    t.held = None
+M["chess-sets"] = nineteen
+
+
+def one_thought(t):
+    """A black drop with a hollow the shape of somebody sitting, in a thin ring."""
+    t.glow = HUSH
+    for x, y, a, s in ((-28, 6, .4, 1.), (28, -4, -.35, .94)):
+        with t.moved(shift(x, y, 0) @ turn("Z", a) @ Matrix.Scale(s, 4)):
+            f = lambda u, v: ((25 - 3 * u) * math.sin(math.pi * min(.985, .10 + .84 * u)) ** .5 * math.sin(v), (25 - 3 * u) * math.sin(math.pi * min(.985, .10 + .84 * u)) ** .5 * -math.cos(v) * .92, 4 + 78 * u * (.36 + .64 * (.5 - .5 * math.cos(v)) ** 1.1)); G = [[f(u, v) for v in np.linspace(0, TAU, 61)] for u in np.linspace(0, 1, 26)]; t.sheet([[(.01, 0, 4)] * 61] + G, silence_black(), round_v=False, smooth=85, flip=False); top = G[-1]; t.sheet([top, [(p[0] * .86, p[1] * .86 + .6, p[2] - 1.4) for p in top], [(p[0] * .72, p[1] * .66 - 1, 27 + (p[2] - 27) * .34) for p in top], [(p[0] * .3, p[1] * .3 - 1, 25) for p in top], [(0, -1, 24.6)] * 61], cloth("#33363b", "#4c5056", 5, .95), smooth=85); hoop(t, 33, 22, None, .016); [t.tube([(33 * math.cos(b), 33 * math.sin(b), 22), (24 * math.cos(b), 24 * math.sin(b), 20)], .4, way.trim(), 7) for b in (.5, 2.6, 4.7)]; t.tube(way.rim(34, 32, 1., .6), .5, hush(), 6, "glow", closed=True)
+    t.held = None
+M["sleep-chairs"] = one_thought
+
+
+def far(t):
+    """A black drop that has nothing in it, and shows what is far away in the ring before it."""
+    t.glow = HUSH; at(t, (0, 0, 44), lambda: (t.turned(curve([[.05, -26], [2.4, -25], [6, -14], [7.0, 0], [4.6, 14], [1.8, 24], [.05, 26]], 6), silence_black(), 50), [(t.tube([(r * math.cos(a), r * math.sin(a), z) for a in np.arange(70) / 70 * TAU], .34, way.trim(), 8, closed=True)) for r, z in ((9.6, -18), (11.4, -26), (13.6, -36))], t.tube([(12.9 * math.cos(a), 12.9 * math.sin(a), -36) for a in np.arange(70) / 70 * TAU], .16, hush(), 6, "glow", closed=True), [t.tube(curve([(6.6 * math.cos(a), 6.6 * math.sin(a), -10), (10.4 * math.cos(a), 10.4 * math.sin(a), -20), (13.6 * math.cos(a), 13.6 * math.sin(a), -36)], 5), .2, way.trim(), 5) for a in np.arange(3) / 3 * TAU]), (.93, 0, .36)); [t.tube(curve([(0, 0, 38), (10 * math.cos(a), 10 * math.sin(a), 20), (22 * math.cos(a), 22 * math.sin(a), 0)], 6), np.linspace(.9, .4, 13), way.trim(), 8) for a in np.arange(3) / 3 * TAU + .5]; t.held = None
+M["telescopes"] = far
+
+
+def weather(t):
+    t.glass = "#e8eef2"; t.glow = HUSH; t.turned(curve([[.05, 1], [4.6, 2.4], [6.2, 7.4], [4.6, 12.4], [.05, 14]], 7), gls(), 54, "glass"); g = random.Random(2); [lump(t, (g.gauss(0, 1.9), g.gauss(0, 1.7), 9.6 + g.gauss(0, .5)), g.uniform(1.1, 1.8), k, plain("#7e858c", .95, 0., "#a9b0b6"), (1.3, 1.2, .7), .2, 18) for k in range(9)]; [t.tube([(x, y, z), (x + .1, y, z - g.uniform(.5, 1.1))], .035, plain("#c8d4dc", .1), 4) for x, y, z in [(g.gauss(0, 1.8), g.gauss(0, 1.6), g.uniform(4.4, 8)) for _ in range(30)]]; t.turned([[.05, 2.6], [4.4, 2.8]], plain("#3c4248", .05), 40); hoop(t, 7.8, 7.4, None, .03); t.turned(curve([[.05, 0], [3.4, 0], [3.8, .7], [2.6, 1.6], [.05, 1.6]], 4), silence_black(), 40); drop(t, 3.6, 3.6, 1.8, 13.2); t.held = ("palm",)
+M["jar-of-weather"] = weather
+
+
+def supper(t): t.sheet([[(x, 2.5 * w * math.cos(a), 1.5 * max(.35, w) + 1.45 * w * math.sin(a)) for a in np.arange(36) / 36 * TAU] for x, w in [(-7 + 14 * u, math.sin(math.pi * min(.99, .04 + .90 * u)) ** .6) for u in np.linspace(0, 1, 26)]], silence_black(), round_v=True, smooth=85); ring(t, 2.0, .14, way.trim(), (4.2, 0, 1.5), (1, 0, 0), 36, 7); lump(t, (8.6, 0, .7), 1.0, 2, plain("#8e9398", .5, 0., "#a6abb0"), (1.5, 1, .7), .12, 18); t.held = ("palm",)
+M["paste-tube"] = supper
+
+
+def moss_light(t): t.glow = HUSH; way.tub(t, 42, 32, 9, .7); lump(t, (0, 0, 6.4), 15, 3, soil(), (1.2, .92, .2), .10, 30); g = random.Random(8); [(lambda x, y, r: (lump(t, (x, y, 8.4), r, k, moss("#6a7076", "#9aa2a8"), (1, 1, .55), .3, 18), [t.tube(curve([(x + g.gauss(0, r * .4), y + g.gauss(0, r * .4), 9), (x + g.gauss(0, r * .5), y + g.gauss(0, r * .5), 12)], 3), .07, gy(), 4) for _ in range(3)], [t.ball((x + g.gauss(0, r * .5), y + g.gauss(0, r * .5), 11.6 + g.random()), .26, hush(), "glow", 7) for _ in range(4)]))(13 * math.sqrt(q) * math.cos(k * 2.4), 9 * math.sqrt(q) * math.sin(k * 2.4), g.uniform(2.2, 4)) for k, q in enumerate(np.linspace(.02, .9, 13))]; t.held = None
+M["night-seeds"] = moss_light
+
+
+def from_the_river(t): way.tub(t, 42, 32, 9, .7); heap(t, (0, 0, 7), 32, 23, 5, 40, lambda k, p, g: lump(t, p, g.uniform(2.0, 3.2), k, silence_black() if k % 5 else gy(), (1.4, 1, .5), .03, 22), 5); t.held = None
+M["smooth-stones"] = from_the_river
+
+
+def nothing_in(t):
+    t.glass = "#dfe8ee"
+    for k, (x, y, s) in enumerate(((-15, 4, 1.), (0, 7, 1.1), (15, 3, .95), (-7, -9, .8), (8, -9, .85))):
+        with t.moved(shift(x, y, 0) @ Matrix.Scale(s, 4)): t.ball((0, 0, 7), 5.8, gls(), "glass", 42); hoop(t, 7.2, 7, None, .03); [t.tube(curve([(7.2 * math.cos(a), 7.2 * math.sin(a), 7), (6.4 * math.cos(a), 6.4 * math.sin(a), 3), (5 * math.cos(a), 5 * math.sin(a), 0)], 5), .18, way.trim(), 6) for a in np.arange(3) / 3 * TAU + k]; drop(t, 3.0, 3.0, 2.4, 12.0)
+    t.held = None
+M["vacuum-flasks"] = nothing_in
+
+
+def shades(t):
+    for k in range(6): a = k * TAU / 6; x, y = (9.8 * math.cos(a), 9.8 * math.sin(a)); at(t, (x, y, 0), lambda k=k: (t.turned(curve([[.05, 0], [3.6, .6], [4.3, 6], [4.3, 44 + k % 3 * 3], [3.4, 49 + k % 3 * 3], [.05, 50 + k % 3 * 3]], 4), plain("#101114", .5, 0., "#1c1e22"), 36), t.tube([(4.36, .3, z) for z in np.linspace(5, 45, 6)], .10, way.trim(), 5)))
+    hoop(t, 15.4, 16, None, .02); hoop(t, 15.4, 34, None, .02); t.held = None
+M["anti-glare"] = shades
 FINE = {"first-note", "jar-of-weather", "borrowed-spoon", "unblinking-eye", "plate-still-warm", "log-with-one-entry", "nineteenth-key", "model-of-a-house", "handful-of-soil", "door-without-a-wall"}
 if __name__ == "__main__": every(M, FINE)

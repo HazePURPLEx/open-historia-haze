@@ -27,7 +27,7 @@ def _one(thing, make, out, more, fine=False):
 
 
 def run(own):
-    _, out, *more = sys.argv; want = re.compile(more[0] if more else "."); known = {n for m in ("forms", "stuffs", "shape") for n in vars(__import__(m))}
+    _, out, *more = sys.argv; want = re.compile(more[0] if more else "."); known = {n for m in ("forms", "stuffs", "shape", "lights", "ways") for n in vars(__import__(m))}
     for name, make in list(own.items()):
         thing = name.replace("_", "-")
         if not isinstance(make, types.FunctionType) or make.__name__ == "<lambda>" or name.startswith("_") or name in known or name == "run" or not want.search(thing): continue

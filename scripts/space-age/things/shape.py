@@ -226,7 +226,8 @@ def finish(thing, out, size=1024, samples=24, most=30000, far=.09, quality=88):
         gn = t.nodes.new("ShaderNodeGroup"); gn.node_tree = g; t.links.new(s.outputs[0], gn.inputs["Occlusion"])
     # The same again with a tenth of the triangles, for whoever stands further off. (The same pictures lie on it.)
     for skin, o in list(whole.items()):
-        q = o.copy(); q.data = o.data.copy(); q.name = q.data.name = f"{skin}-far"; bpy.context.collection.objects.link(q); m = q.modifiers.new("far", "DECIMATE"); m.ratio = far; bpy.ops.object.select_all(action="DESELECT"); q.select_set(True); bpy.context.view_layer.objects.active = q; bpy.ops.object.modifier_apply(modifier="far"); whole[f"{skin}-far"] = q
+        q = o.copy(); q.data = o.data.copy(); q.name = q.data.name = f"{skin}-far"; bpy.context.collection.objects.link(q); m = q.modifiers.new("far", "DECIMATE"); m.ratio = max(far, min(1., 140 / max(1, len(q.data.polygons))))   # (never so few that a thin line of light is gone)
+        bpy.ops.object.select_all(action="DESELECT"); q.select_set(True); bpy.context.view_layer.objects.active = q; bpy.ops.object.modifier_apply(modifier="far"); whole[f"{skin}-far"] = q
     bpy.ops.object.select_all(action="DESELECT")
     for o in whole.values(): o.hide_render = False; o.scale = (.01,) * 3; o.select_set(True)
     bpy.context.view_layer.objects.active = next(iter(whole.values())); bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)

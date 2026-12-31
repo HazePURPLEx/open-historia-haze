@@ -240,5 +240,8 @@ def drinking_horn(t): t.tube(curve([(0, 0, 3), (2.6, 0, 2.2), (4.6, 0, 6), (2, 0
 M["horn-cup"] = drinking_horn
 def hides(t): [at(t, (0, 0, k * 2.6), lambda k=k: (t.sheet([[(x * (1 + .10 * math.sin(y * .3 + k)), y, 1.4 + .8 * math.sin(x * .16 + k) * math.cos(y * .13) + o) for y in np.linspace(-18, 18, 24)] for x in np.linspace(-26, 26, 34)], hide() if k % 2 else leather("#3a120c", "#1a0806"), smooth=80, flip=o == 0) for o in (0, .9)) and None or [t.sheet([[(x * (1 + .10 * math.sin(y * .3 + k)), y, 1.4 + .8 * math.sin(x * .16 + k) * math.cos(y * .13) + o) for y in np.linspace(-18, 18, 24)] for x in np.linspace(-26, 26, 34)], hide() if k % 2 else leather("#3a120c", "#1a0806"), smooth=80, flip=o == 0) for o in (0, .9)], (0, 0, 1), (k - 2) * .05) for k in range(5)]; spikes(t, [((x, 2 * math.sin(x), 13.6), (0, .4, 1)) for x in np.arange(-20, 21, 5)], 5, 1.4); t.held = None
 M["beast-hides"] = hides
+def embers(t):
+    t.glow = dict(color="#ffb25a", edge="#d8330c", bright=2.0); way.tub(t, 50, 50, 24, .62); s = rock("#1a1817", "#34302d", "#6a2a14", .85, 1.4); heap(t, (0, 0, 16), 36, 36, 11, 26, lambda k, p, g: lump(t, p, g.uniform(3.4, 5.2), k, s, (1, .9, .75), .16, 18, facets=5), 4); heap(t, (0, 0, 16), 32, 32, 8, 22, lambda k, p, g: lump(t, p, g.uniform(2.6, 3.8), k + 60, s, (1, 1, .8), .16, 12, "glow"), 6); t.held = None
+M["ember-stones"] = embers
 FINE = {"first-hammer", "coal-that-waits", "bellows-of-breath", "split-tablet", "glove-of-the-witness", "ring-of-the-last-word", "banner-of-no-house", "saddle-of-ashkar", "bit-of-red-gold", "ashkars-spur"}
 if __name__ == "__main__": every(M, FINE)
