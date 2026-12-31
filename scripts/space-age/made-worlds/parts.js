@@ -4,7 +4,7 @@
 const PLANTS = /^(parasol|weeper|silver|tree|fern|grass|reed|bush|flower|bed|hedge|palm|lily|moss|vine|garden|planted|pot|bloom|roof[01])/i;
 /** `made`: scene.js's world. `what(object)`: a name for things that aren't its own (people, rooms). Gives { take(draw), stop }: `take` draws one picture and says what it was made of. */
 export const partsOf = (made, what = () => "") => {
-  const { renderer, scene, camera, rows } = made, real = { render: renderer.render, one: renderer.renderBufferDirect, shadows: renderer.shadowMap.render }, large = (row) => Math.max(...row.far) >= 900; let sums = null, pass = "", inside = 0, shadowed = 0; const kinds = new Map();
+  const { renderer, scene, camera, rows } = made, real = { render: renderer.render, one: renderer.renderBufferDirect, shadows: renderer.shadowMap.render, update: renderer.info.update }, large = (row) => Math.max(...row.far) >= 900; let sums = null, pass = "", inside = 0, shadowed = 0; const kinds = new Map();
   const kindOf = (object) => {
     if (kinds.has(object)) return kinds.get(object); let kind = what(object); const row = rows[object.name.split("/")[0]];
     if (!kind) kind = object.userData.land ? "ground" : / moving$/.test(object.name) ? "ships and trains" : PLANTS.test(object.name) ? "plants" : row ? (large(row) ? "city, large" : "city, small") : object.material?.name || object.material?.type || "other";
@@ -18,15 +18,18 @@ export const partsOf = (made, what = () => "") => {
     if (!sums) return real.one.call(this, camera_, scene_, g, material, object, group); const { calls, triangles } = renderer.info.render; real.one.call(this, camera_, scene_, g, material, object, group);
     const own = scene_ ? pass : camera_.position.distanceTo(made.light.position) < 1 ? "sun's shadow" : "sky's shadow", more = renderer.info.render.calls - calls, dots = renderer.info.render.triangles - triangles; add(`${own}|${kindOf(object)}`, more, dots, 0); const name = object.name || kindOf(object); const it = (sums.names[`${own}|${name}`] ||= [0, 0]); it[0] += more; it[1] += dots; const at = `${own} in ${pass}`; if (!scene_) sums.names[at] = [(sums.names[at]?.[0] || 0) + more, (sums.names[at]?.[1] || 0) + dots];
   };
+  // (heap.js: all that stands there is one piece, drawn after three.js has set it up; `inside it`: how many shapes that one call draws.)
+  let direct = false, heap = null; const one = renderer.renderBufferDirect; renderer.renderBufferDirect = function (...a) { direct = true; one.apply(this, a); direct = false; heap = a[4].userData.parts ? a : null; };
+  renderer.info.update = function (count, mode, times) { real.update.call(this, count, mode, times); if (!sums || direct || !heap) return; const [camera_, scene_, , , object] = heap, own = scene_ ? pass : camera_.position.distanceTo(made.light.position) < 1 ? "sun's shadow" : "sky's shadow", parts = object.userData.parts(camera_); add(`${own}|city in one go`, 1, (count * times) / 3, 0); add(`${own}|(shapes inside it)`, 0, 0, 0); sums.all[`${own}|(shapes inside it)`][3] = (sums.all[`${own}|(shapes inside it)`][3] || 0) + parts.length; for (const [name, t] of parts) { const it = (sums.names[`${own}|${name}`] ||= [0, 0]); it[0] += 1; it[1] += t; } };
   return {
     take(draw) { sums = { all: {}, names: {} }; const from = performance.now(); draw(); const ms = performance.now() - from, got = sums; sums = null; return { ms, ...got }; },
-    stop() { renderer.render = real.render; renderer.renderBufferDirect = real.one; renderer.shadowMap.render = real.shadows; },
+    stop() { renderer.render = real.render; renderer.renderBufferDirect = real.one; renderer.shadowMap.render = real.shadows; renderer.info.update = real.update; },
   };
 };
 /** Many pictures together: the means by pass and kind, and the worst of a hundred. */
 export const together = (list) => {
   const passes = {}, n = list.length, ms = list.map((one) => one.ms).sort((a, b) => b - a), calls = (one) => Object.values(one.all).reduce((sum, it) => sum + it[0], 0), all = list.map(calls).sort((a, b) => b - a);
-  for (const one of list) for (const [key, [c, t, m]] of Object.entries(one.all)) { const [pass, kind] = key.split("|"), it = (passes[pass] ||= { pieces: 0, triangles: 0, ms: 0, kinds: {} }); it.pieces += c / n; it.triangles += t / n; it.ms += m / n; if (kind) { const k = (it.kinds[kind] ||= [0, 0]); k[0] += c / n; k[1] += t / n; } }
+  for (const one of list) for (const [key, [c, t, m, inside = 0]] of Object.entries(one.all)) { const [pass, kind] = key.split("|"), it = (passes[pass] ||= { pieces: 0, triangles: 0, ms: 0, kinds: {} }); it.pieces += c / n; it.triangles += t / n; it.ms += m / n; if (kind) { const k = (it.kinds[kind] ||= [0, 0]); k[0] += c / n; k[1] += (t + inside * 1000) / n; } }
   const names = {}; for (const one of list) for (const [key, [c, t]] of Object.entries(one.names)) { const it = (names[key] ||= [0, 0]); it[0] += c / n; it[1] += t / n; }
   return { pictures: n, pieces: all.reduce((a, b) => a + b, 0) / n, most: all[0], triangles: Object.values(passes).reduce((sum, it) => sum + it.triangles, 0), ms: ms.reduce((a, b) => a + b, 0) / n, usual: ms[n >> 1], worst: ms[0], hundredth: ms[Math.floor(n / 100)], passes, names };
 };

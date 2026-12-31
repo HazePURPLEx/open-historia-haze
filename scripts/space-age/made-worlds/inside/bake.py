@@ -132,10 +132,10 @@ def evened(light, j, times=1):
     return light
 
 
-def packed(j, light, day, glow):
-    """One list of points as the game reads it: 32 bytes a point."""
+def packed(j, light, day, glow, grain=2048):
+    """One list of points as the game reads it: 32 bytes a point. `grain`: so many steps to a metre; the finer, the less far it reaches (2048: 16 metres to each side)."""
     n = len(j["p"]); out = np.zeros(n, dtype=[("p", "<i2", 4), ("n", "i1", 4), ("uv", "<u2", 2), ("dye", "u1", 4), ("how", "u1", 4), ("lm", "<u2", 2), ("light", "u1", 4)]); u8 = lambda v: np.clip(np.round(v * 255), 0, 255).astype("u1"); top = np.maximum(j["dye"].max(1), 1.0) if glow else np.ones(n)
-    out["p"][:, :3] = np.round(j["p"] * 2048); out["p"][:, 3] = j["go"]; out["n"][:, :3] = np.round(j["n"] * 127); uv = j["uv"].copy()
+    assert np.abs(j["p"]).max() * grain < 32767, "it reaches too far"; out["p"][:, :3] = np.round(j["p"] * grain); out["p"][:, 3] = j["go"]; out["n"][:, :3] = np.round(j["n"] * 127); uv = j["uv"].copy()
     art_ = (j["how"][:, 4] == ART).all()
     if not art_: uv -= np.floor(uv.min(0))
     assert uv.min() > -1e-3 and uv.max() / (1 if art_ else 32) < 1, "a surface repeats too often"; out["uv"] = np.clip(np.round(uv / (1 if art_ else 32) * 65535), 0, 65535); out["dye"][:, :3] = u8(np.sqrt(np.clip(j["dye"] / top[:, None], 0, 1))); h = j["how"]; out["how"][:, 0] = u8(h[:, 0]); out["how"][:, 1] = u8(h[:, 1]); out["how"][:, 2] = (h[:, 2] + 1 + 32 * h[:, 4]); out["how"][:, 3] = u8(h[:, 3]); out["lm"] = np.where(j["lm"] < 0, 0, np.round(j["lm"] * 65535))
@@ -160,8 +160,9 @@ def lit(clay, shop, made, folder, name, samples):
     for o in lamps: o.hide_render = False
     for n in shine: n.inputs[1].default_value = 1
     webp(np.hstack([np.sqrt(np.clip(rgb / RANGE, 0, 1)), np.sqrt(np.clip(day, 0, 1))]), os.path.join(folder, f"{name}-light.webp"), 97)
-    # What smooth things mirror: all round, from the middle of the room.
-    mid = shop.get("box", {}).get("mid", (0, 1.75, 5.6)); e = eye(mid, (mid[0], mid[1], mid[2] + 4)); e.data.type = "PANO"; e.data.panorama_type = "EQUIRECTANGULAR"; webp(np.sqrt(np.clip(picture(folder, 256, 128, 48) / 8, 0, 1)), os.path.join(folder, f"{name}-round.webp"), 90)
+    # What smooth things mirror: all round, from the middle of the room. A hall has a polished floor one looks along: its picture is finer.
+    wide_ = 1024 if shop.get("box", {}).get("near") and shop.get("sheet") else 256
+    mid = shop.get("box", {}).get("mid", (0, 1.75, 5.6)); e = eye(mid, (mid[0], mid[1], mid[2] + 4)); e.data.type = "PANO"; e.data.panorama_type = "EQUIRECTANGULAR"; webp(np.sqrt(np.clip(picture(folder, wide_, wide_ // 2, 48) / 8, 0, 1)), os.path.join(folder, f"{name}-round.webp"), 90)
     return rgb, points, day, points2
 
 
@@ -187,11 +188,12 @@ def everything(clay, shop, made, folder, name, samples, panes=False):
         deep = (picture(folder, w, h, 1, True)[..., :1] - z) / DEEP; webp(np.vstack([np.sqrt(np.clip(seen / RANGE, 0, 1)), np.repeat(np.clip(deep, 0, 1), 3, 2)]), os.path.join(folder, f"{name}-{label}.webp"), 96)
     if panes: return
     # The points.
+    grain = shop.get("box", {}).get("grain", 2048)
     head, body, at = {"counter": shop["counter"], **({"box": shop["box"]} if "box" in shop else {}), "moves": [[round(v, 4) for v in one] for one in clay.moves], "parts": {}}, [], 0
     for label, want in (("room", lambda k: k[0] == "room" and k[1] not in (CLEAR, HOLO)), ("roomGlass", lambda k: k[0] == "room" and k[1] in (CLEAR, HOLO)), ("front", lambda k: k[0] == "front" and k[1] not in (CLEAR, HOLO)), ("frontGlass", lambda k: k[0] == "front" and k[1] in (CLEAR, HOLO))):
         rows, index, n = [], [], 0
         for key, (_o, j) in made.items():
-            if want(key): rows.append(packed(j, points.get(key), points2[key].mean(1) if key in points2 else None, key[1] in (GLOW, ART + 10))); index.append(j["t"] + n); n += len(j["p"])
+            if want(key): rows.append(packed(j, points.get(key), points2[key].mean(1) if key in points2 else None, key[1] in (GLOW, ART + 10), grain)); index.append(j["t"] + n); n += len(j["p"])
         if not rows: continue
         v = np.concatenate(rows).tobytes(); i = np.concatenate(index).astype("<u4").tobytes(); head["parts"][label] = [at, n, at + len(v), len(i) // 4]; body += [v, i]; at += len(v) + len(i)
     text = json.dumps(head).encode(); text += b" " * (-len(text) % 4); open(os.path.join(folder, f"{name}.bin"), "wb").write(squeeze(np.array([len(text)], "<u4").tobytes() + text + b"".join(body))); print({k: (v[1], v[3] // 3) for k, v in head["parts"].items()}, round(at / 1e6, 2), "MB")
@@ -201,7 +203,7 @@ if __name__ == "__main__":
     people, name, folder = sys.argv[1:4]; more = sys.argv[4:]; opt = lambda key, many=1, other=None: more[more.index(key) + 1:more.index(key) + 1 + many] if key in more else other; own = importlib.import_module(people); os.makedirs(folder, exist_ok=True)
     clay = own.build(name); shop = own.SHOPS[name]; dots = clay.laid(shop.get("sheet", 1024)); samples = int(opt("--samples", 1, ["64"])[0]); s = scene(samples, 1120, 630); sheet = sheet_of(os.path.join(folder, "art.webp")); made = groups(clay, sheet); light(shop); s.world.node_tree.nodes["Background"].inputs[0].default_value = (.10, .22, .25, 1); s.world.node_tree.nodes["Background"].inputs[1].default_value = .5
     print("triangles", sum(len(j["t"]) for _, j in made.values()), "dots a metre", round(dots))
-    views = opt("--look", 3)
+    views = opt("--look", 3); [packed(j, None, None, False, shop.get("box", {}).get("grain", 2048)) for _, j in made.values()]  # (Whether it can be written down at all, before it is lit.)
     if not views: everything(clay, shop, made, folder, name, samples, "--panes" in more)
     if views:
         s.view_settings.view_transform = "AgX"; s.view_settings.exposure = float(opt("--open", 1, ["0"])[0]); eye([float(v) for v in views[1].split(",")], [float(v) for v in views[2].split(",")], fov=float(opt("--fov", 1, ["70"])[0])); s.render.filepath = views[0]; bpy.ops.render.render(write_still=True)
