@@ -80,6 +80,8 @@ Nobody flies down to a home world: he docks at its station, and the station's li
 4. Before anything of this joins: an update notice. (The city's words are in `public/lang/catalog-en.json`.)
 5. The foam on a flat beach is a broad white sheet (TRAPPIST-1 d). The ground between 8 and 3 km up is blurred for a while without a graphics card.
 6. The empty planets' kinds (`claude/project-thread-g08fmv`) are taken in up to ecb95c53b. Their finer lava on the globe is drawn without the switch too.
+7. The Liss' prison is joined: whoever is held (`runtime/space/age/held.js`) is down there as soon as he goes on foot at their station (`join/AtStation.jsx`), also after loading; its guards come with `prisonCrowd` (`join/cities.js`); waiting in the cell presses the Timeline's own skip (`{ what: "wait", days }` in `spaceTimePress.js`), and with the Earth stopped only space moves on. See `city-law.md`.
+8. No loading on the Liss' world: `liss-descent.md`.
 
 Traps: the city needs `start`, or it stops at once. In the harbour his ship is nearer than the lift, so step close to the lift before pressing E. Without a graphics card the city's own time runs up to ten times slower than the clock. Press "Go aboard" for the station, "Walk aboard" is his own ship.
 

@@ -1,5 +1,6 @@
 /*! Open Historia — made worlds: Ismere, with what there is to find in it, for doings/cityWalk.js © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import say, { DOORS, GRAVITY, LANDING, NORTH, SOUTH } from "../../worlds/liss-ismere.js";
+import { CITY_FOLK } from "./folk.js";
 
 const { marks } = say.city;
 /** Where the lights on the ground may lead him: over the lawns too, wherever it is warm, but not into the canal. How far outside of that a point is (under 0: in it); `besides`: the same for what is paved. */
@@ -20,6 +21,6 @@ export default {
 };
 /** Its people, in the clothes of the capital's shopping street, for cityWalk.js `crowd`. `file`: their pack; `residents(made)`: the game's own whole models for whoever is close, or null. */
 export const ismereCrowd = ({ file, residents = null, whole = 4, kept = 6, most = 450 }) => async ({ made, clear, hour, tell }) => {
-  const [{ createCrowd }, { placeOfCityBy }, { default: people }] = await Promise.all([import("../../crowd/crowd.js"), import("../../crowd/ofCity.js"), import("../../street/folk.js")]), place = placeOfCityBy({ city: say.city, besides: made.land.besides, clear, near: say.city.near }, 24), [pack, folk] = await Promise.all([file(people.pack), residents ? residents(made, people.dressed) : null]);
+  const [{ createCrowd }, { placeOfCityBy }, { default: people }] = await Promise.all([import("../../crowd/crowd.js"), import("../../crowd/ofCity.js"), import("../../street/folk.js")]), ways = await CITY_FOLK.ismere.kept(), place = placeOfCityBy({ city: say.city, besides: made.land.besides, clear, near: CITY_FOLK.ismere.near, kept: ways.default }, 24), [pack, folk] = await Promise.all([file(people.pack), residents ? residents(made, people.dressed) : null]);
   return createCrowd({ made, place, people, file: pack, most, hour, whole: folk ? whole : 0, kept, folk, tell });
 };

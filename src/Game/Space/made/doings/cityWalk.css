@@ -23,6 +23,8 @@
 .oh-city-corner p span { color: #8ff0e6; font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; }
 .oh-city-dark { background: #04060a; inset: 0; opacity: 0; pointer-events: none; position: absolute; transition: opacity .22s; }
 .oh-city-dark[data-on] { opacity: 1; }
+/* (Under the clouds he comes down through it is there at once: nothing fades in behind them.) */
+.oh-city[data-stage=lands] > canvas { opacity: 1; transition: none; }
 .oh-city > .oh-city-light { opacity: 1; pointer-events: none; z-index: 3; }
 
 /* While it is made: its map, dim, and lit as far as the work has come. */
