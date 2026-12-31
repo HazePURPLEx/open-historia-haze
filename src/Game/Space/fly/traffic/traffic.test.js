@@ -41,7 +41,7 @@ for (const people of Object.keys(PEOPLES)) test(`the ships of the ${people} neve
 });
 
 test("those that greet him are all there, and the watch flies beside the great one", () => {
-  for (const people of ["liss", "hurn", "ouranth", "thrum", "velune", "kessari"]) for (const [r, low] of [[1300, 26], [1110, 23], [595, 20]]) {
+  for (const people of ["liss", "hurn", "ouranth", "thrum", "velune", "kessari", "ordin"]) for (const [r, low] of [[1300, 26], [1110, 23], [595, 20]]) {
     const { ships } = flown(people, r, low), greets = PEOPLES[people].flies.filter((row) => row.does === "greet"), there = ships.filter((one) => one.does === "greet"), pose = poseNew(), at = (key) => { assert.ok(poseOf(there.find((one) => one.ship === key), 5.2, pose), `${key} ${r}`); return pose.at.clone(); }, { ship, with: great } = greets.find((row) => row.pass === "along");
     for (const row of greets) assert.ok(there.some((one) => one.ship === row.ship), `${row.ship} ${r}`); assert.ok(at(ship).distanceTo(at(great)) < 45);
   }

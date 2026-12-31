@@ -13,7 +13,7 @@ export const REACH = Object.freeze({
   "liss-ray": [1.2, 0.26, 1.65], "liss-pearl": [0.6, 0.45, 1.05], "liss-watch": [1.3, 0.48, 2.75], "liss-ferry": [1.55, 1.15, 4.65], "liss-carrier": [2, 1.95, 8.4], "liss-great": [9, 9, 33.6],
   "hurn-great": [7.7, 11.3, 35.1], "hurn-hauler": [2.3, 2.9, 9.3], "hurn-hall": [1.45, 2.3, 5.2], "hurn-spark": [0.8, 0.5, 1.8], "hurn-warden": [1.65, 0.95, 3.2],
   "kessari-great": [10.4, 13.6, 36.1], "kessari-trader": [3.2, 3.72, 8.15], "kessari-tug": [1.02, 1.2, 3.02], "kessari-stall": [1.95, 2.3, 1.85], "kessari-caravan": [2.1, 2.96, 5.8], "kessari-watch": [1.15, 1.52, 3.4],
-  "ordin-bar": [2.3, 2.3, 9.9], "ordin-cell": [1.3, 0.8, 4.8], "ordin-unit": [0.8, 0.5, 1.9], "ordin-rule": [1.7, 1.9, 3.1], 
+  "ordin-great": [10.35, 16.2, 35.7], "ordin-bar": [2.2, 1.55, 9.1], "ordin-cell": [1.55, 1.55, 5.8], "ordin-unit": [0.82, 0.82, 1.15], "ordin-rule": [1.25, 0.5, 3.2],
   "ouranth-great": [8.5, 32.2, 24.15], "ouranth-pilgrim": [1.5, 3.1, 7.55], "ouranth-warder": [0.65, 2.3, 3.5], "ouranth-thought": [0.3, 1.55, 1.3],
   "thrum-great": [9.1, 9, 36.9], "thrum-drone": [0.75, 0.7, 1.45], "thrum-mule": [3.2, 3.5, 9], "thrum-hunter": [1.7, 0.68, 3.9], "naiun-lantern": [1.15, 0.8, 1.85], "naiun-whale": [5.6, 3.1, 10], "naiun-squid": [1.9, 0.95, 8], "naiun-orca": [1.85, 1.5, 3.5],
   "green-samara": [1.65, 1.1, 2.4], "green-gourd": [4.2, 3, 9.3], "green-pod": [2.65, 2.9, 4.9], "green-beetle": [2.65, 1.4, 3.45], "velune-great": [17.5, 11.7, 35.6], "velune-moth": [1.5, 0.9, 1.3], "velune-barge": [2.75, 3.7, 7.9], "velune-lamp": [2.6, 2.85, 4.8], "velune-guard": [3.1, 0.75, 3.3],
@@ -95,11 +95,12 @@ export const PEOPLES = Object.freeze({
   }),
   // Everything at its measure: the same distance, the same speed, no bend that isn't needed, and never a ship that isn't on a line.
   ordin: Object.freeze({
-    quay: "ordin-quay", lamp: [0.72, 0.9, 1], light: [0.7, 0.88, 1], fill: 0.55, even: true, coats: each([[0.35, 0.05, 0.015]]), flies: each([
+    quay: "ordin-quay", lamp: [0.72, 0.9, 1], light: [0.7, 0.88, 1], fill: 0.8, even: true, coats: each([[0.35, 0.05, 0.015]]), flies: each([
       { does: "call", ship: "ordin-bar", berth: 2, many: 2, wait: 48, v: 22, gain: 2, goods: "freight" },
       { does: "call", ship: "ordin-bar", berth: 1, many: 2, wait: 48, v: 22, gain: 2, goods: "freight" },
       { does: "hop", ship: "ordin-cell", berth: 3, many: 2, wait: 32, v: 34, gain: 3, goods: "folk" },
       { does: "hop", ship: "ordin-cell", berth: 0, many: 2, wait: 32, v: 34, gain: 3, goods: "folk" },
+      { does: "giant", ship: "ordin-great", v: 5, goods: "freight" },
       { does: "beat", ship: "ordin-rule", loop: "wide", many: 3, v: 46, leans: 0.3, goods: "watch" },
       { does: "beat", ship: "ordin-rule", loop: "near", many: 1, v: 40, leans: 0.3, goods: "watch" },
       { does: "roam", ship: "ordin-unit", loop: "avenue", many: 24, v: 30, goods: "small" },
@@ -108,7 +109,8 @@ export const PEOPLES = Object.freeze({
       { does: "road", ship: "ordin-unit", line: "north", every: 75, v: 44, goods: "small" },
       { does: "errand", ship: "ordin-unit", many: 3, wait: 12, v: 18, gain: 5, goods: "freight" },
       { does: "visit", ship: "ordin-unit", many: 4, v: 34, gain: 6, goods: "small" },
-      { does: "greet", pass: "broad", ship: "ordin-bar", goods: "freight" },
+      { does: "greet", pass: "far", ship: "ordin-great", goods: "freight" },
+      { does: "greet", pass: "along", with: "ordin-great", ship: "ordin-rule", shoal: 2, leans: 0.3, gap: 10, wide: 5, goods: "watch" },
       { does: "greet", pass: "under", ship: "ordin-unit", shoal: 6, gap: 6, goods: "small" },
       { does: "greet", pass: "beside", ship: "ordin-cell", goods: "folk" },
     ]),
