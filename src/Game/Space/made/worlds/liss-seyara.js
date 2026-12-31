@@ -2,7 +2,7 @@
 // A sickle of land round a lagoon, open to the east: houses under great shells all along its inner shore, the fishers' hall in the middle, golden sails hung out to dry on the ridge behind. One lands in the middle of the lagoon and has
 // the whole town round him. Metres, x east, z south, the sea at 0. Most is said round the middle of the lagoon: at_(r, a), a = 0 to the west, growing to the north.
 import { placeOf } from "../planet/liss.js";
-import { hash } from "../noise.js";
+import { hash, mix } from "../noise.js";
 import { bedParts, createWaysOver } from "../isleWays.js";
 import { hoursOf } from "../lissHours.js";
 import home from "./liss.js";
@@ -31,15 +31,19 @@ put("place", COURT, 0, { y: QUAY + 0.02 }); put("courtring", COURT, 0, { y: QUAY
 export const LANDING = [18, 0]; for (let k = 0; k < 7; k += 1) { const x = -41.4 + k * 8; put(`jetty${k % 2}`, [x, 0], Math.PI / 2, { y: QUAY }); } treads.push({ at: [-17.0, 0], half: [29.6, 1.6], y: QUAY }); put("jettyend", LANDING, Math.PI / 2, { y: QUAY }); treads.push({ at: LANDING, r: 6.7, y: QUAY }); put("pad", LANDING, 0, { y: QUAY + 0.01, size: 2.4 });
 for (const s of [-1, 1]) { put("twinlamp", [LANDING[0] + 3.6, s * 4.9], Math.PI / 2, { y: QUAY }); glow(LANDING[0] + 3.6, 3, s * 4.9, "#ffcf92", 2.4); } for (let k = 0; k < 4; k += 1) glow(-34 + k * 13, 2.4, 0, "#ffcf92", 1.4);
 
+// A teleporter on each square.
+export const BEAMS = [["court", "The fishers' court", COURT[0] + 0.6, 6.2, QUAY + 0.02]];
 // The boarded walk along the whole bow, the ways to the doors, and the stairs up to the ridge.
 const under = createWaysOver(ground), lay = (along, more = {}) => { const way = under.lay({ along, seed: SEED + finds.length, ...more }); finds.push(...way.finds); treads.push(...way.treads); if (!more.later) land.push(...bedParts(way.bed)); return way; }, bow = (r, from, to, many = 22) => Array.from({ length: many + 1 }, (_, k) => at_(r, from + ((to - from) * k) / many));
 const WOODS = { piece: "boards", kinds: 3, over: 0.16, rise: 0.10, edge: 3, later: true }, north = lay(bow(WALK, 0.215, 2.10, 30), { ...WOODS, from: QUAY + 0.02 }), south = lay(bow(WALK, -0.215, -2.10, 30), { ...WOODS, from: QUAY + 0.02 });
 for (const [shape, , , , r, a] of HOUSES) { if (r > 95) continue; const from = shape === "shell1" ? 4.8 : 4.4; lay([at_(r - from, a), at_(WALK + 2.2, a)], { half: 1.4, over: 0.06, rise: 0.12, edge: 2 }); }
 land.push(...bedParts(north.bed), ...bedParts(south.bed));
 export const RIDGE = 13, TOP = at_(110, 0.29); land.push({ shape: "plate", at: TOP, r: 7.5, y: RIDGE, edge: 9 }); put("place", TOP, Math.PI / 2, { y: RIDGE + 0.08, size: 0.72 }); treads.push({ at: TOP, r: 6.48, y: RIDGE + 0.08 }); for (const a of [1.2, 2.4, -1.2, -2.4]) { const p = [TOP[0] + Math.sin(a) * 5.6, TOP[1] - Math.cos(a) * 5.6]; put("twinlamp", p, a, { y: RIDGE + 0.08 }); glow(p[0], 3, p[1], "#ffcf92", 2.6); }
-const ups = [[[0.262, 67.6], [0.262, 82], [0.268, 92], [0.285, 98.5], [0.288, 103.6]], [[-0.262, 67.6], [-0.262, 82], [-0.262, 92], [-0.20, 98], [-0.10, 101], [0.04, 102.5], [0.16, 103.6], [0.232, 107.4]]].map((points, k) => lay(points.map(([a, r]) => at_(r, a)), { ...STAIRS, from: QUAY + 0.25, to: RIDGE + 0.06, edge: 3 }));
-for (const [s, b, c] of [[1, 0.50, 0.72], [-1, -0.56, -0.78]]) lay([at_(91.5, s * 0.267), at_(93.5, s * 0.36), at_(94.6, b), at_(94.8, c)], { ...STAIRS, to: 6.25 });
+{ const p = at_(113.1, 0.265); BEAMS.push(["ridge", "The lookout on the ridge", p[0], p[1], RIDGE + 0.08]); } for (const [, , x, z, y] of BEAMS) { put("telering", [x, z], x, { y, size: 0.9 }); glow(x, 2.2, z, "#6ff0e6", 1.8); }
+const ups = [[[0.262, 67.6], [0.262, 82], [0.268, 92], [0.285, 98.5], [0.288, 103.6]], [[-0.262, 67.6], [-0.262, 82], [-0.262, 92], [-0.20, 98], [-0.10, 101], [0.04, 102.5], [0.16, 103.6], [0.232, 107.4]]].map((points, k) => lay(points.map(([a, r]) => at_(r, a)), { ...STAIRS, from: QUAY + 0.25, to: RIDGE + 0.06, edge: 3, later: true }));
+for (const [k, s, b, c] of [[0, 1, 0.50, 0.72], [1, -1, -0.56, -0.78]]) { const from = ups[k].line.reduce((best, p) => (Math.abs(p[1] - 6.25) < Math.abs(best[1] - 6.25) ? p : best)), a0 = Math.atan2(-from[2], -from[0]), r0 = Math.hypot(from[0], from[2]); lay([at_(r0, a0 + s * 0.018), at_(mix(r0, 94, 0.5), a0 + s * 0.09), at_(94.6, b), at_(94.8, c)], { ...STAIRS, from: from[1], to: 6.25 }); }
 for (const [, , , , r, a] of HOUSES) if (r > 95) lay([at_(r - 4.4, a), at_(95.6, a)], { half: 1.2, over: 0.05, edge: 2 });
+for (const way of ups) land.push(...bedParts(way.bed));
 for (const way of ups) for (let n = 5; n < way.line.length - 3; n += 12) { const [x, y, z, turn] = way.line[n], p = [x + Math.cos(turn) * 1.8, z + Math.sin(turn) * 1.8]; put("twinlamp", p, turn, { y: y - 0.1 }); glow(p[0], 3, p[1], "#ffcf92", 2.4); }
 
 // The sails on the ridge; the light on each horn.
@@ -60,7 +64,7 @@ for (const [x, z] of [[64, 13], [64, -13], [92, 16], [92, -16]]) { put("buoy", [
 for (let k = 0; k < 40; k += 1) { const h = (q) => hash(k, q, SEED), way = ups[k % 2], [x, , z, turn] = way.line[3 + Math.floor(h(1) * (way.line.length - 6))], s = h(2) < 0.5 ? -1 : 1, o = 2.1 + 1.5 * h(3), p = [x + Math.cos(turn) * s * o, z + Math.sin(turn) * s * o]; if (Math.hypot(p[0] - TOP[0], p[1] - TOP[1]) > 8 && Math.hypot(p[0] - HALL_AT[0], p[1] - HALL_AT[1]) > 16) put(`agave${k % 2}`, p, h(4) * 6, { size: 0.5 + 0.5 * h(5) }); }
 
 export default {
-  ...home, name: "Seyara", ...ground, kit: "seyara", towns: null, finds, treads,
+  ...home, name: "Seyara", ...ground, kit: "seyara", dyes: { ...home.dyes, leaf: ["#24564f", "#7fb394"], grass: ["#2f6a5c", "#92b78a"] }, towns: null, finds, treads,
   ...hoursOf({ way: 282, moon: [40, 118] }), lights: { all: lights, over: [-130, -92, 60, 92] },
   start: { x: LANDING[0] - 1, z: 0, turn: -Math.PI / 2 },
   sea: { at: 0, colour: "#1f9aa0", drink: [0.20, 0.036, 0.026], foam: "#ffffff", ledge: 1 },
@@ -69,13 +73,14 @@ export default {
     { colours: ["#e8d3a6", "#f7ead0"], wide: 40 },
     { skin: "gravel", colours: ["#5b8a72", "#8fae86"], below: [-0.9, -2.2], patch: [22, 0.48, 0.62], much: 0.6 },
     { skin: "gravel", colours: ["#2f6f62", "#4a7f5c"], below: [-2.2, -3.4], patch: [26, 0.50, 0.62], much: 0.7 },
-    { skin: "grass", colours: ["#7d8446", "#b3a862"], above: [1.6, 2.5], wide: 22 },
-    { skin: "grass", colours: ["#4a6a30", "#7f9146"], above: [2.2, 5], patch: [46, 0.36, 0.54], much: 0.85 },
+    { skin: "grass", colours: ["#6d8a6c", "#b7b57e"], above: [1.6, 2.5], wide: 22 },
+    { skin: "grass", colours: ["#2f6358", "#6d9a78"], above: [2.2, 5], patch: [46, 0.36, 0.54], much: 0.85 },
     { colours: ["#c8b795", "#f2e8cf"], steep: [0.22, 0.38], bands: 2.4 },
   ],
   grows: [
-    { net: "tall", shape: "palm", kinds: 2, every: 7, above: [1.5, 6], level: 0.8, patch: [40, 0.36, 0.56], size: [0.8, 1.4], clear: 4.2 },
-    { net: "tall", shape: "crown", kinds: 2, every: 14, above: [5, 10], level: 0.9, patch: [52, 0.46, 0.62], size: [0.5, 0.95], clear: 5 },
+    { net: "tall", shape: "veiltree", kinds: 2, every: 9, above: [1.5, 6], level: 0.8, patch: [40, 0.38, 0.58], size: [0.75, 1.3], clear: 4.6 },
+    { net: "tall", shape: "stairtree", kinds: 2, every: 9, above: [1.5, 9], level: 0.9, patch: [34, 0.50, 0.64], size: [0.7, 1.15], clear: 3.2 },
+    { net: "tall", shape: "dishtree", kinds: 2, every: 13, above: [3.5, 12], level: 0.9, patch: [52, 0.40, 0.58], size: [0.65, 1.15], clear: 5 },
     { net: "tall", shape: "rock", kinds: 2, every: 26, above: [-3, 20], size: [0.5, 1.8], sink: 0.35, tints: ["#d8cfb8", "#c4bca4"], chance: 0.3, clear: 3 },
     { net: "mid", shape: "bush", every: 4.5, above: [1.65, 60], level: 1.0, patch: [24, 0.38, 0.58], size: [0.5, 1.3], clear: 1.2 },
     { net: "mid", shape: "fern", every: 4, above: [1.65, 60], level: 0.9, patch: [22, 0.42, 0.58], size: [0.6, 1.2], clear: 0.7 },

@@ -2,7 +2,9 @@
 import { feetOf } from "../feet.js";
 import { ISLE_FEET } from "../../kitIsles.js";
 import { SEYARA_FEET } from "../../kitLissSeyara.js";
-import say, { at_, HALL_AT, LANDING, SLIP, TOP } from "../../worlds/liss-seyara.js";
+import say, { at_, BEAMS, HALL_AT, LANDING, SLIP, TOP } from "../../worlds/liss-seyara.js";
+
+const beam = ([id, name, x, z]) => ({ id: `beam-${id}`, kind: "beam", name, at: [x, z], turn: 0, reach: 2.2, says: "Step in, choose another one, and you are there. It costs nothing." });
 
 export default {
   say, start: { x: LANDING[0] - 1.6, z: 0, turn: -Math.PI / 2, up: 0.06 }, door: LANDING, box: [-175, 150, -150, 150], part: [-130, 60, -92, 92],
@@ -13,6 +15,7 @@ export default {
     { id: "slip", kind: "sight", name: "The ship on the slip", at: at_(64.4, -0.29), says: "Keel and ribs of a new fishing boat. Her planks are bent to shape one at a time." },
     { id: "sails", kind: "sight", name: "The sails on the ridge", at: TOP, says: "Golden sails, hung out to dry above the roofs. The fishers can tell each boat by hers." },
     { id: "horn", kind: "sight", name: "The light on the horn", at: at_(66, 2.08), says: "One stands on each end of the crescent. Between the two lies the way in." },
+    ...BEAMS.map(beam),
   ],
   houses: feetOf(say, { ...ISLE_FEET, ...SEYARA_FEET }),
 };
