@@ -12,7 +12,7 @@ export const inside = (x, z) => (Math.abs(x) < OUT && z < NEAR && z > FAR) || (M
 /** Of the ground under the glasshouse the highest: that is where its floor lies. */
 export const footing = (x, z) => { let most = -1; for (let a = -HOUSE.wide / 2; a <= HOUSE.wide / 2; a += 0.75) for (let b = -HOUSE.long / 2 - 0.8; b <= HOUSE.long / 2; b += 0.75) most = Math.max(most, level(x + a, z - b)); return most - 0.02; };
 /** `house()`: { x, y, z } of the one that stands, or null. */
-export const groundOf = (house) => (x, z) => { if (inside(x, z)) return 0.014; if (Math.hypot(x - PAD.x, z - PAD.z) < 8.1) return 0.035; const h = house(); if (h && Math.abs(x - h.x) < HOUSE.wide / 2 && z - h.z < HOUSE.long / 2 + 0.6 && z - h.z > -HOUSE.long / 2) return h.y + (Math.abs(x - h.x) < 0.75 ? 0.085 : 0.03); return level(x, z); };
+export const groundOf = (house) => (x, z) => { if (inside(x, z)) return 0.014; if (Math.hypot(x - PAD.x, z - PAD.z) < 8.1) return 0.035; const h = house(); if (h && Math.abs(x - h.x) < HOUSE.wide / 2 && z - h.z < HOUSE.long / 2 + 0.95 && z - h.z > -HOUSE.long / 2) return h.y + (Math.abs(x - h.x) < (z - h.z > HOUSE.long / 2 - 0.1 ? 1.2 : 0.75) ? 0.085 : 0.03); return level(x, z); };
 
 /** The street under the glass, in the words of made/crowd/place.js. */
 export const streetPlace = (made) => {

@@ -91,6 +91,13 @@ def window(n, w=1.1, h=1.0, dye=BLUE, wide=.17, out=.09, deep=.42, bars="cross",
 def porthole(n, r=.42, dye=OCHRE, **k): line = rounded(r); reveal(n, line, .10, .07, .36, IRON, HULL, .4); pane(n, line, dye, .22, "none", **k); [n.ball((np.cos(a) * (r + .05), -.075, r + np.sin(a) * (r + .05)), .016, IRON, STEEL, 4) for a in np.linspace(0, TAU, 13)[:-1]]
 
 
+def slab(n, x, y, z, w, d, h, dye, mat=PAINT, rough=.7):
+    """A box with sharp edges, for what is small and there in numbers: its foot at z."""
+    k = np.array([[a, b, c] for a in (-.5, .5) for b in (-.5, .5) for c in (0., 1.)]) * [w, d, h] + [x, y, z]; p, nn, uv = [], [], []
+    for ax, s, (i, j, l, m) in ((0, -1, (0, 1, 3, 2)), (0, 1, (4, 6, 7, 5)), (1, -1, (0, 4, 5, 1)), (1, 1, (2, 3, 7, 6)), (2, 1, (1, 5, 7, 3))): p += [k[i], k[j], k[l], k[m]]; v = np.zeros(3); v[ax] = s; nn += [v] * 4; o = [q for q in range(3) if q != ax]; uv += [k[q][o] for q in (i, j, l, m)]
+    n.add(np.array(p), np.array(nn), np.concatenate([[[q, q + 1, q + 2], [q, q + 2, q + 3]] for q in range(0, 20, 4)]), dye, mat, rough, uv=np.array(uv) + n.off())
+
+
 # --- Small things ------------------------------------------------------------------------------------------------------------------------------------
 def jar(n, x, y, z, r=.06, h=.2, dye=None, lid=True):
     dye = dye if dye is not None else tint(n, pick(n, LIME, BLUE, RED, OCHRE, "#5f8a5a", CREAM, "#7a4a34")); n.lathe([(0, 0), (0, r * .8), (h * .12, r), (h * .62, r * 1.02), (h * .82, r * .72), (h * .88, r * .74), (h * .88, 0)], 14, dye, PAINT, (x, y, z), .25, evened=9)
@@ -101,11 +108,11 @@ def books(n, x0, x1, y, z, deep=.20, dyes=(RED, BLUE, OCHRE, LIME, "#4f6a4a", "#
     x = x0
     while x < x1 - .02:
         w, h = n.r.uniform(.018, .05), n.r.uniform(.17, .29); lean = n.r.uniform() < .06; c = tint(n, pick(n, *dyes), .25)
-        with at(n, x + w / 2, y, z, 0, 1., .22 if lean else 0): n.box((0, 0, h / 2), (w * .94, deep * n.r.uniform(.82, 1), h), .004, c, PAINT, 1, .7)
+        with at(n, x + w / 2, y, z, 0, 1., .22 if lean else 0): slab(n, 0, 0, 0, w * .94, deep * n.r.uniform(.82, 1), h, c)
         x += w + (.07 if lean else 0) + (n.r.uniform(.05, .2) if n.r.uniform() < .05 else 0)
 def folded(n, x, y, z, w=.30, d=.26, many=5, dyes=(BLUE, OCHRE, CREAM, RED, "#5f7a5a")):
     h = 0
-    for _ in range(many): t = n.r.uniform(.028, .05); n.box((x + n.r.normal(0, .005), y + n.r.normal(0, .005), z + h + t / 2), (w * n.r.uniform(.94, 1), d, t), t * .46, tint(n, pick(n, *dyes)), CLOTH, 2, .9); h += t
+    for _ in range(many): t = n.r.uniform(.028, .05); n.box((x + n.r.normal(0, .005), y + n.r.normal(0, .005), z + h + t / 2), (w * n.r.uniform(.94, 1), d, t), t * .46, tint(n, pick(n, *dyes)), CLOTH, 1, .9); h += t
 def loaf(n, x, y, z, k=1., turn=0.):
     with at(n, x, y, z, turn, k): c = tint(n, "#b8763a", .2); n.ball((0, 0, .045), .075, c, WOODEN, 7, .7, k=(1.7, .85, .75)); [n.box((q, 0, .098), (.012, .07, .012), .005, lin("#e2c08a"), WOODEN, 1, .8, turn=.5) for q in (-.06, 0, .06)]
 def bun(n, x, y, z, r=.045): n.ball((x, y, z + r * .55), r, tint(n, "#c4843e", .2), WOODEN, 6, .6, k=(1, 1, .7))
@@ -126,7 +133,7 @@ def coil(n, x, y, z, r=.2, many=4, dye=BAMBOO, thick=.017): t = np.linspace(0, T
 def cup(n, x, y, z, dye=None): n.lathe([(0, 0), (0, .032), (.05, .042), (.082, .044), (.078, .037), (.012, .03), (.012, 0)], 14, dye if dye is not None else pick(n, CREAM, BLUE, OCHRE, LIME), PAINT, (x, y, z), .25); hoop(n, (x + .048, y, z + .045), .02, .006, CREAM, PAINT, "y", 10, 4)
 def teapot(n, x, y, z, dye=BLUE): n.lathe([(0, 0), (0, .06), (.03, .10), (.09, .11), (.14, .075), (.15, .03), (.165, .035), (.185, .012), (.19, 0)], 20, dye, PAINT, (x, y, z), .2, evened=16); n.tube([[x - .09, y, z + .06], [x - .15, y, z + .10], [x - .18, y, z + .155]], [.022, .015, .012], 7, dye, PAINT, .2); hoop(n, (x + .115, y, z + .08), .045, .009, BAMBOO, WOODEN, "y", 14, 5)
 def pot(n, x, y, z, r=.24, h=.42, dye=None, plant=None):
-    dye = dye if dye is not None else [RED, PALE, LIME, BLUE][n.r.integers(0, 4)]; kind = PAINT if dye is BLUE else PLASTER; n.lathe([(0, 0), (0, r * .66), (h * .06, r * .70), (h * .35, r * .95), (h * .72, r), (h * .86, r * .90), (h * .89, r * 1.0), (h * .97, r * 1.02), (h, r * .98), (h, r * .84), (h * .86, r * .78), (h * .86, 0)], 26, dye, kind, (x, y, z), .5, evened=26)
+    dye = dye if dye is not None else [RED, PALE, LIME, BLUE][n.r.integers(0, 4)]; kind = PAINT if dye is BLUE else PLASTER; n.lathe([(0, 0), (0, r * .66), (h * .06, r * .70), (h * .35, r * .95), (h * .72, r), (h * .86, r * .90), (h * .89, r * 1.0), (h * .97, r * 1.02), (h, r * .98), (h, r * .84), (h * .86, r * .78), (h * .86, 0)], 22, dye, kind, (x, y, z), .5, evened=17)
     if plant == "broad": L.broad(n, (x, y, z + h * .8), r * 3.6, 12)
     elif plant == "bush": L.mound(n, (x, y, z + h * .95), r * 1.5, r * 1.6, 130, .085, .03)
     elif plant == "herb": L.mound(n, (x, y, z + h * .95), r * 1.2, r * 1.2, 46, .05, .10)

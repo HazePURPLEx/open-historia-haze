@@ -88,7 +88,7 @@ def end(n, y):
     n.sheet(lambda u, v: (mix(-BACK, BACK, u), y + 0 * u, mix(HIGH - .1, f(mix(-BACK, BACK, u)), v)), 8, 2, "#e8f4f4", GLASS); n.sheet(lambda u, v: (mix(-side, side, u), y + 0 * u, mix(1.05, HIGH, v)), 8, 2, "#e8f4f4", GLASS)
     for z in (1.9, 2.8, 3.7): n.tube([[-side, y, z], [side, y, z]], .022, 6, FRAME, PAINT, .4)
     n.push((0, y - .22, 0), RIGHT); printed(n, 1, 0., -side, side, 0, 1.0, (), 0., foot=.22); n.pop(); n.push((0, y + .22, 0), RIGHT); printed(n, -1, 0., -side, side, -.3, 1.0, (), 0., dusty=.7); n.pop()
-    n.box((0, y, 1.03), (side * 2, .62, .07), .03, LIME, PLASTER, 2, .6, even=.5); [bench(n, x, y - .62, 2.2, BACKW + np.pi) for x in (-1.6, 1.6)]; [pot(n, x, y - .55, 0, .30, .5, plant="broad") for x in (-3.4, 0., 3.4)]; [stop(n, x, y - .55, .34, .9) for x in (-3.4, 0., 3.4)]; row(n, (-X, y), (X, y), .38)
+    n.box((0, y, 1.03), (side * 2, .62, .07), .03, LIME, PLASTER, 2, .6, even=.5); [bench(n, x, y - .62, 2.2, BACKW + np.pi) for x in (-1.6, 1.6)]; [pot(n, x, y - .85, 0, .26, .42, plant="bush") for x in (-3.4, 0., 3.4)]; [stop(n, x, y - .85, .34, .9) for x in (-3.4, 0., 3.4)]; row(n, (-X, y), (X, y), .38)
 
 
 def climb(n, side, y, high=3.4, near=True):

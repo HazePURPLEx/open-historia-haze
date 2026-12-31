@@ -101,12 +101,12 @@ def container(n, x, y, turn=0., dye=BLUE, open_=False, long=6.05, z=None):
         if open_:
             n.sheet(lambda u, v: ((u - .5) * (w - .2), long / 2 - .3 + 0 * u, mix(.14, h - .1, v)), 8, 8, dye * .5, PAINT); face(n, way=(0, -1, 0)); n.box((0, 0, .13), (w - .15, long - .2, .04), .01, WOOD * .7, WOODEN, 1, .8, even=.4)
             for s in (-1, 1): n.sheet(lambda u, v: (s * (w / 2 - .12), mix(-long / 2 + .1, long / 2 - .3, u), mix(.14, h - .1, v)), 30, 8, dye * .55, PAINT); face(n, way=(-s, 0, 0))
-            for k in range(3): crate(n, (-.72, -1.9 + k * 1.1, .15), (.8, .6, .4), .05 * k, ("lid",)); crate(n, (.75, -2.2 + k * 1.3, .15), (.7, .9, .5), 0, ("lid",)); (crate(n, (-.7, -1.85 + k * 1.1, .575), (.7, .5, .34), .1, ("lid",)) if k != 1 else sack(n, -.7, -.8, .575, 1., .3))
+            for k in range(3): crate(n, (-.82, -1.9 + k * 1.1, .15), (.6, .8, .4), .05 * k, ("lid",)); crate(n, (.83, -2.2 + k * 1.3, .15), (.56, .9, .5), 0, ("lid",)); (crate(n, (-.81, -1.85 + k * 1.1, .575), (.52, .6, .34), .06, ("lid",)) if k != 1 else sack(n, -.81, -.8, .575, .9, .3))
             light(n, 0, -long / 2 + 1., h - .2, 16.)
         for s in (-1, 1):   # its doors, with their long bars
             with at(n, s * (w / 2 - .06), -long / 2 + .02, 0, s * 1.95 if open_ else 0): n.box((-s * .575, 0, h / 2 + .02), (1.13, .06, h - .26), .012, dye, PAINT, 1, .45, even=.4); [(n.tube([[-s * q, -.055, .12], [-s * q, -.055, h - .1]], .018, 6, FRAME, STEEL), n.box((-s * q, -.055, 1.1), (.05, .05, .16), .01, IRON, STEEL, 1), n.tube([[-s * q, -.08, 1.05], [-s * (q + .22), -.08, 1.02]], .011, 5, FRAME, STEEL)) for q in (.30, .86)]
         for s in (-1, 1): bank(n, [(s * w / 2, q) for q in np.linspace(-long / 2, long / 2, 9)[::-s]], .16 + .08 * np.sin(np.arange(9) * 2.1 + x), .7, False, -.02)
-        if open_: [row(n, (s * w / 2, -long / 2), (s * w / 2, long / 2), .16, .3, 2.6) for s in (-1, 1)]; row(n, (-w / 2, long / 2 - .1), (w / 2, long / 2 - .1), .2, .3, 2.6); block(n, -1.12, -.32, -2.2, .7, 1.1); block(n, .40, 1.1, -2.6, .85, .7); [row(n, (s * w / 2, -long / 2), (s * (w / 2 + .42), -long / 2 - 1.05), .1, .2, 2.6) for s in (-1, 1)]
+        if open_: [row(n, (s * w / 2, -long / 2), (s * w / 2, long / 2), .16, .3, 2.6) for s in (-1, 1)]; row(n, (-w / 2, long / 2 - .1), (w / 2, long / 2 - .1), .2, .3, 2.6); block(n, -1.12, -.52, -2.3, .7, 1.1); block(n, .55, 1.1, -2.6, .85, .7); [row(n, (s * w / 2, -long / 2), (s * (w / 2 + .42), -long / 2 - 1.05), .1, .2, 2.6) for s in (-1, 1)]
         else: block(n, -w / 2, w / 2, -long / 2, long / 2, 2.6, .5)
 
 
@@ -159,7 +159,7 @@ def bay(n, kind, m, phase):
     for x, z, w, h in low + up:
         with at(n, x, 0, z):
             if z == 0.:   # a small door for whoever mends things
-                reveal(n, arched(w, h, 36), .20, .10, .40); q, zz, _ = arched(w, h, 36); n.sheet(lambda u, v: (np.interp(u, np.linspace(0, 1, len(q)), q) * v, .24 - .02 * smooth(.86, .80, v), .9 + (np.interp(u, np.linspace(0, 1, len(zz)), zz) - .9) * v), 60, 14, OCHRE, PAINT, rough=.45); face(n, way=(0, -1, 0)); hoop(n, (0, .20, 1.35), .15, .025, IRON, STEEL, "y", 22, 6); n.sheet(lambda u, v: (np.cos(u * TAU) * .14 * v, .205 + 0 * u, 1.35 + np.sin(u * TAU) * .14 * v), 22, 2, (.4, 1., 0), ROOM, uv=lambda u, v: (np.cos(u * TAU) * .14 * v, .5 + np.sin(u * TAU) * .14 * v), shut=True); face(n, way=(0, -1, 0)); hoop(n, (.32, .14, .95), .09, .016, IRON, STEEL, "y", 16, 5); n.tube([[.32, .22, .95], [.32, .14, .95]], .02, 6, IRON, STEEL); [n.box((-.5, .19, k), (.06, .06, .18), .012, IRON, STEEL, 1) for k in (.5, 1.5)]; n.box((0, -.28, .03), (1.5, .62, .14), .03, LIME * .85, PLASTER, 2, .7); [n.box((0, .20, k), (.95, .03, .07), .01, OCHRE * .8, PAINT, 1, .5) for k in (.35, .62)]
+                reveal(n, arched(w, h, 36), .20, .10, .40); q, zz = leafed(w, h); n.sheet(lambda u, v: (np.interp(u, np.linspace(0, 1, len(q)), q) * v, .24 - .02 * smooth(.86, .80, v), .9 + (np.interp(u, np.linspace(0, 1, len(zz)), zz) - .9) * v), 60, 14, OCHRE, PAINT, rough=.45); face(n, way=(0, -1, 0)); hoop(n, (0, .20, 1.35), .15, .025, IRON, STEEL, "y", 22, 6); n.sheet(lambda u, v: (np.cos(u * TAU) * .14 * v, .205 + 0 * u, 1.35 + np.sin(u * TAU) * .14 * v), 22, 2, (.4, 1., 0), ROOM, uv=lambda u, v: (np.cos(u * TAU) * .14 * v, .5 + np.sin(u * TAU) * .14 * v), shut=True); face(n, way=(0, -1, 0)); hoop(n, (.32, .14, .95), .09, .016, IRON, STEEL, "y", 16, 5); n.tube([[.32, .22, .95], [.32, .14, .95]], .02, 6, IRON, STEEL); [n.box((-.5, .19, k), (.06, .06, .18), .012, IRON, STEEL, 1) for k in (.5, 1.5)]; n.box((0, -.28, .03), (1.5, .62, .14), .03, LIME * .85, PLASTER, 2, .7); [n.box((0, .20, k), (.95, .03, .07), .01, OCHRE * .8, PAINT, 1, .5) for k in (.35, .62)]
             elif w > 2: window(n, w, h, bars="many" if z < 4 else "wide", wide=.22, out=.12)
             else: window(n, w, h, pick(n, BLUE, BLUE, BLUE, OCHRE) if z < 4 else BLUE, bars=pick(n, "cross", "three", "cross"), wide=.17, out=.10)
             if z > 4 and w < 1.1 and kind in "BC":   # shutters of metal, for when the dust comes
@@ -251,13 +251,18 @@ def shell(n):
             with at(n, x, y, z, HERE if s > 0 else BACKW): window(n, w, h, wide=.17, out=.10, deep=.24, bars="cross" if w < 1.2 else "three")
     with at(n, 0, NEAR, 0, HERE):
         for z, h, o in ((4.52, .20, .10), (high - .14, .36, .14)): n.box((0, 0, z + h / 2), (16.4, .14 + o * 2, h), .05, LIME, PLASTER, 2, .7, even=.3)
-        n.box((0, -.03, 6.05), (6.0, .12, 1.25), .05, LIME, PLASTER, 2, .7, even=.25); [n.sheet(lambda u, v: (mix(-2.95, 2.95, u), -.095 + 0 * u, z + .155 * v), 40, 2, CREAM, GLAZED, rough=.15, uv=lambda u, v: (mix(-2.945, 2.945, u), .155 * v)) and face(n, way=(0, -1, 0)) for z in (5.46, 6.49)]
-        with at(n, 0, -.06, 5.77): words(n, "FIRST LIGHT", .56)
-        for x in (-2.6, 0, 2.6): n.tube([[x, 0, 7.15], [x, -.45, 7.2], [x, -.55, 7.05]], .018, 6, INK, PAINT); light(n, x, -.55, 6.98, 26. if x == 0 else 14., .08)
+        n.box((0, -.03, 7.25), (6.0, .12, 1.25), .05, LIME, PLASTER, 2, .7, even=.25); [n.sheet(lambda u, v: (mix(-2.95, 2.95, u), -.095 + 0 * u, z + .155 * v), 40, 2, CREAM, GLAZED, rough=.15, uv=lambda u, v: (mix(-2.945, 2.945, u), .155 * v)) and face(n, way=(0, -1, 0)) for z in (6.66, 7.69)]
+        with at(n, 0, -.06, 6.97): words(n, "FIRST LIGHT", .56)
+        for x in (-2.6, 0, 2.6): n.tube([[x, 0, 8.20], [x, -.45, 8.25], [x, -.55, 8.10]], .018, 6, INK, PAINT); light(n, x, -.55, 8.03, 26. if x == 0 else 14., .08)
     n.box((0, NEAR + .52, 4.6), (2 * X - .7, .18, .22), .05, LIME, PLASTER, 2, .7, even=.3)
     f = lambda x: RISE * np.maximum(0, 1 - (x / (BACK * 1.10)) ** 2) ** .46
     n.sheet(lambda u, v: (mix(-1, 1, u) * BACK * 1.10, NEAR + .25 + 0 * u, TOP + v * f(mix(-1, 1, u) * BACK * 1.10)), 40, 2, "#e8f4f4", GLASS); [n.tube([[x, NEAR + .25, TOP], [x, NEAR + .25, TOP + float(f(np.array(x)))]], .08, 6, FRAME, PAINT, .4) for x in np.linspace(-6.4, 6.4, 7)]; cap(n, -OUT, OUT, NEAR - .05, NEAR + .55, high + .18, LIME * .9, PLASTER, 40, 3)
     for s in (-1, 1): row(n, (s * 1.45, NEAR + .25), (s * 9., NEAR + .25), .45)
+
+
+def leafed(w, h):
+    """The line all round a door that fills an arched opening."""
+    q, z, _ = arched(w, h, 30); return np.concatenate([q, np.linspace(w / 2, -w / 2, 9)[1:]]), np.concatenate([z, np.zeros(8)])
 
 
 def between(n, a, b, y, way, dye=LIME, m=60, k=8, mat=PLASTER):
@@ -270,9 +275,9 @@ def wing(n, s, y):
     m = 72; out = []; top = lambda x: 1.55 + 1.0 * np.sqrt(np.maximum(0, 1 - (x / 1.06) ** 2)) * .95; edge = [(1.02 * q, 0.) for q in np.linspace(0, 1, 12)[:-1]] + [(1.02, top(1.02) * q) for q in np.linspace(0, 1, 20)[:-1]] + [(1.02 * q, float(top(1.02 * q))) for q in np.linspace(1, 0, 26)[:-1]] + [(0., top(0.) * q) for q in np.linspace(1, 0, 24)]; e = np.array(edge); c = np.array([.50, 1.62]); a = np.unwrap(np.arctan2(e[:, 1] - c[1], e[:, 0] - c[0])); t = np.linspace(0, 1, len(e)); g = lambda u, k: np.interp(u, t, e[:, k]); r = .23
     for f in (-1, 1):
         put = lambda u, v: (c[0] + np.cos(np.interp(u, t, a)) * r) * (1 - v) + g(u, 0) * v; up = lambda u, v: (c[1] + np.sin(np.interp(u, t, a)) * r) * (1 - v) + g(u, 1) * v
-        n.sheet(lambda u, v: (s * put(u, v), y + f * (.060 - .018 * smooth(.80, .86, v) * smooth(1.01, .97, v) - .03 * smooth(.985, 1., v)), up(u, v)), 90, 26, BLUE, PAINT, rough=.38, uv=lambda u, v: (put(u, v), up(u, v))); face(n, way=(0, f, 0))
+        n.sheet(lambda u, v: (s * put(u, v), y + f * (.060 - .018 * smooth(.80, .86, v) * smooth(1.01, .97, v) - .03 * smooth(.985, 1., v)), up(u, v)), 90, 26, BLUE, PAINT, rough=.38, uv=lambda u, v: (put(u, v), up(u, v))); face(n, way=(0, f, 0)); q = n.parts[-1]; q["n"][np.abs(q["n"][:, 1]) > .9] = (0, f, 0)
         hoop(n, (s * .5, y + f * .06, 1.62), r + .012, .028, IRON, STEEL, "y", 28, 7); [n.ball((s * .5 + np.cos(q) * (r + .055), y + f * .064, 1.62 + np.sin(q) * (r + .055)), .012, IRON, STEEL, 4) for q in np.linspace(0, TAU, 11)[:-1]]
-        n.box((s * .5, y + f * .062, .22), (.86, .02, .26), .008, HULLED, HULL, 1, .4); n.box((s * .52, y + f * .062, .86), (.80, .024, .075), .010, OCHRE, PAINT, 1, .4); n.tube([[s * .12, y + f * .06, .98], [s * .12, y + f * .12, 1.0], [s * .12, y + f * .12, 1.38], [s * .12, y + f * .06, 1.40]], .016, 7, HULLED, STEEL, .3)
+        n.box((s * .5, y + f * .062, .22), (.86, .02, .26), .008, HULLED, HULL, 1, .4, even=.2); n.box((s * .52, y + f * .062, .86), (.80, .024, .075), .010, OCHRE, PAINT, 1, .4); n.tube([[s * .12, y + f * .06, .98], [s * .12, y + f * .12, 1.0], [s * .12, y + f * .12, 1.38], [s * .12, y + f * .06, 1.40]], .016, 7, HULLED, STEEL, .3)
     n.sheet(lambda u, v: (s * .5 + np.cos(u * TAU) * r * v, y + 0 * u, 1.62 + np.sin(u * TAU) * r * v), 26, 1, "#e8f4f4", GLASS); n.sheet(lambda u, v: (s * .5 + np.cos(u * TAU) * r, y + (v - .5) * .12, 1.62 + np.sin(u * TAU) * r), 28, 2, DARK, PAINT, shut=True); face(n, (s * .5, y, 1.62))
     n.sheet(lambda u, v: (0 * u + s * .004, y + (u - .5) * .12, v * 2.54), 3, 12, INK, PAINT, rough=.6); face(n, way=(-s, 0, 0))
 
@@ -280,7 +285,7 @@ def wing(n, s, y):
 def lock(n):
     """Two doors and a short round way between them."""
     n.zone = 0; w, h = 2.1, 1.5; a, b = LOCK, NEAR; mid = (0, (a + b) / 2, 1.2); far = 2 * h + np.pi * w
-    n.sheet(lambda u, v: (mix(-w, w, u), mix(a - .4, b + .6, v), .014 + 0 * u), 16, 24, DARK, PAINT, rough=.6); face(n, way=(0, 0, 1))
+    n.sheet(lambda u, v: (mix(-w, w, u), mix(a - .04, b + .24, v), .016 + 0 * u), 16, 24, DARK, PAINT, rough=.6); face(n, way=(0, 0, 1))
     for x in np.arange(-w + .1, w, .10): n.box((x, (a + b) / 2, .012), (.012, b - a - .2, .03), .003, IRON, STEEL, 1, .5, even=.6)
     for q in np.arange(a + .2, b, .30): n.box((0, q, .014), (2 * w - .1, .012, .022), .003, IRON, STEEL, 1, .5, even=.6)
     line = lambda u: np.interp(u * far, [0, h, h + np.pi * w, far], [0, 1, 2, 3])
@@ -301,7 +306,7 @@ def lock(n):
         block(n, -1.8, 1.8, -.25, .3, 2.)
     with at(n, -w + .32, (a + b) / 2, 0, RIGHT):
         for k in range(5): x = -1.5 + k * .34; n.lathe([(.12, 0), (.12, .10), (.16, .14), (1.05, .14), (1.16, .09), (1.20, .035), (1.30, .035), (1.31, 0)], 18, OCHRE if k % 2 else BLUE, PAINT, (x, 0, 0), .35, evened=14); n.tube([[x, 0, 1.28], [x + .04, .05, 1.5], [x + .1, .10, 1.62]], .012, 5, IRON, STEEL)
-        n.box((-.82, 0, .06), (1.9, .36, .12), .02, IRON, STEEL, 1); n.tube([[-1.7, -.16, .8], [.05, -.16, .8]], .018, 6, IRON, STEEL); n.box((1.05, .0, .45), (1.5, .40, .07), .02, BAMBOO, WOODEN, 2, .5, even=.4); [n.box((1.05 + s * .6, 0, .22), (.06, .34, .44), .01, IRON, STEEL, 1) for s in (-1, 1)]; [n.lathe([(0, 0), (0, .10), (.02, .13), (.10, .12), (.13, .09), (.14, 0)], 16, CREAM, PAINT, (1.05 + q, 0, .49), .3) for q in (-.4, .35)]; n.lathe([(0, 0), (.02, .13), (.12, .16), (.24, .13), (.29, .05), (.295, 0)], 22, CREAM, PAINT, (1.05, 0, .49), .25); block(n, -1.75, .1, -.18, .3, 1.3, .22); block(n, .3, 1.8, -.2, .3, .6, .24)
+        n.box((-.82, 0, .06), (1.9, .36, .12), .02, IRON, STEEL, 1); n.tube([[-1.7, -.16, .8], [.05, -.16, .8]], .018, 6, IRON, STEEL); n.box((1.05, .0, .45), (1.5, .40, .07), .02, BAMBOO, WOODEN, 2, .5, even=.4); [n.box((1.05 + s * .6, 0, .22), (.06, .34, .44), .01, IRON, STEEL, 1) for s in (-1, 1)]; [n.lathe([(0, 0), (0, .10), (.02, .13), (.10, .12), (.13, .09), (.14, 0)], 16, CREAM, PAINT, (1.05 + q, 0, .49), .3) for q in (-.4, .35)]; n.lathe([(0, 0), (.02, .13), (.12, .16), (.24, .13), (.29, .05), (.295, 0)], 22, CREAM, PAINT, (1.05, 0, .49), .25); [n.sheet(lambda u, v: (1.05 + q + np.sin((u - .5) * 2.1) * k, -np.cos((u - .5) * 2.1) * k, .49 + h * mix(.34, .76, v)), 14, 6, DARK, PAINT, rough=.06) and face(n, way=(0, -1, 0)) for q, k, h in ((0., .162, .29), (-.4, .128, .14), (.35, .128, .14))]; block(n, -1.75, .1, -.18, .3, 1.3, .22); block(n, .3, 1.8, -.2, .3, .6, .24)
         n.box((1.05, .22, 1.45), (.7, .06, .45), .02, DARK, PAINT, 1); [n.box((1.05 + q * .2, .185, 1.47), (.14, .02, .2), .004, lin(c), GLOW, 1, glow=np.array(gl)) for q, c, gl in ((-1, "#ffd9a0", (.9, .5, .2)), (0, "#bff0d0", (.2, .8, .4)), (1, "#ffd9a0", (.9, .5, .2)))]
     for s in (-1, 1): row(n, (s * w * 1.08, a), (s * w * 1.08, b), .30, .4, 4.); row(n, (s * 1.42, a + .1), (s * 2.3, a + .1), .40, .3, 4.); w_ = np.linspace(a, b - .2, 12); bank(n, np.stack([np.full(12, s * w * 1.10), w_ if s > 0 else w_[::-1]], 1), .34, 1.0, False, -.02)
     for k, y in enumerate((a + .14, NEAR + .25)):   # The doors: two wings each, which draw aside into the wall.
@@ -417,7 +422,7 @@ def hut(n, x, y, r, seed=0):
         with at(n, r * .985, 0, 0, np.pi / 2):   # Its own small lock, sticking out.
             n.sheet(lambda u, v: (np.cos(u * np.pi) * 1.25, mix(-1.7, .8, v), 1.35 + np.sin(u * np.pi) * 1.25), 40, 14, RED, PRINT, rough=.85, uv=lambda u, v: (v * 2.5, u * 3.9)); outward(n, (0, 0, 1.2)); [(n.sheet(lambda u, v: (s * 1.25 + 0 * u, mix(-1.7, .8, u), mix(-.2, 1.35, v)), 14, 12, RED, PRINT, rough=.85, uv=lambda u, v: (u * 2.5, v)), outward(n, (0, 0, .8))) for s in (-1, 1)]
             between(n, arched(2.5, 1.35, 30, 1.), arched(1.2, 1.35, 30), -1.7, -1)
-            with at(n, 0, -1.7, 0): reveal(n, arched(1.2, 1.35, 30), .17, .09, .35, BLUE, PAINT, .4); q, zz, _ = arched(1.2, 1.35, 30); n.sheet(lambda u, v: (np.interp(u, np.linspace(0, 1, len(q)), q) * v, .2 + 0 * u, .9 + (np.interp(u, np.linspace(0, 1, len(zz)), zz) - .9) * v), 40, 10, pick(n, BLUE, OCHRE), PAINT, rough=.4); face(n, way=(0, -1, 0)); hoop(n, (0, .18, 1.35), .20, .03, IRON, STEEL, "y", 22, 6); n.sheet(lambda u, v: (np.cos(u * TAU) * .19 * v, .19 + 0 * u, 1.35 + np.sin(u * TAU) * .19 * v), 22, 2, (.5, 1., 0), ROOM, uv=lambda u, v: (np.cos(u * TAU) * .19 * v, .5 + np.sin(u * TAU) * .19 * v), shut=True); face(n, way=(0, -1, 0)); hoop(n, (.4, .12, 1.0), .08, .014, IRON, STEEL, "y", 14, 5); n.box((0, -.5, .06), (1.9, 1.0, .16), .04, LIME * .85, PLASTER, 2, .75, even=.3)
+            with at(n, 0, -1.7, 0): reveal(n, arched(1.2, 1.35, 30), .17, .09, .35, BLUE, PAINT, .4); q, zz = leafed(1.2, 1.35); n.sheet(lambda u, v: (np.interp(u, np.linspace(0, 1, len(q)), q) * v, .2 + 0 * u, .9 + (np.interp(u, np.linspace(0, 1, len(zz)), zz) - .9) * v), 40, 10, pick(n, BLUE, OCHRE), PAINT, rough=.4); face(n, way=(0, -1, 0)); hoop(n, (0, .18, 1.35), .20, .03, IRON, STEEL, "y", 22, 6); n.sheet(lambda u, v: (np.cos(u * TAU) * .19 * v, .19 + 0 * u, 1.35 + np.sin(u * TAU) * .19 * v), 22, 2, (.5, 1., 0), ROOM, uv=lambda u, v: (np.cos(u * TAU) * .19 * v, .5 + np.sin(u * TAU) * .19 * v), shut=True); face(n, way=(0, -1, 0)); hoop(n, (.4, .12, 1.0), .08, .014, IRON, STEEL, "y", 14, 5); n.box((0, -.5, .06), (1.9, 1.0, .16), .04, LIME * .85, PLASTER, 2, .75, even=.3)
             light(n, 0, -2.0, 2.72, 40., .10); n.tube([[0, -1.7, 2.82], [0, -2.0, 2.80]], .02, 5, IRON, STEEL)
             [row(n, (s * 1.2, -1.6), (s * 1.2, .5), .3, .4) for s in (-1, 1)]; stop(n, 0, -1.4, .9)
         w = np.linspace(.36, TAU - .36, 44); bank(n, np.stack([np.cos(w), np.sin(w)], 1) * r * 1.0, .45 + .2 * np.sin(w * 3 + seed), 1.5, False, -.02); stop(n, 0, 0, r + .05, r)
@@ -426,7 +431,7 @@ def hut(n, x, y, r, seed=0):
 
 def rocket(n, x, y, high=40., turn=0.):
     """One of the ships that brought them: steel, dark tiles on the side that met the air, standing on its legs; a tower with a lift beside it."""
-    r = high * .10; k = high / 40.; z0 = 2.6 * k; body = [(z0, 0), (z0, r * .96), (z0 + .3, r), (high * .60, r), (high * .70, r * .97), (high * .78, r * .86), (high * .86, r * .66), (high * .92, r * .44), (high * .97, r * .20), (high, .04), (high + .01, 0)]
+    r = high * .10; k = high / 40.; z0 = 2.6 * k; body = [(z0, 0), (z0, r * .96), (z0 + .3, r), (high * .66, r), (high * .74, r * .985), (high * .81, r * .91), (high * .87, r * .77), (high * .92, r * .58), (high * .96, r * .36), (high * .985, r * .18), (high, .03), (high + .01, 0)]
     with at(n, x, y, z_(x, y), turn):
         prof = lambda z: np.interp(z, [b[0] for b in body[2:]], [b[1] for b in body[2:]]); hue = lambda u, v: tuple(np.where(np.abs(((u + .25) % 1.) - .5) < .235, a, b) for a, b in zip(DARK * .8, HULLED * .95)); m = 90; zs = np.concatenate([np.linspace(z0, high * .6, 40), np.linspace(high * .6, high, 50)[1:]])
         n.sheet(lambda u, v: (np.cos(u * TAU) * prof(np.interp(v, np.linspace(0, 1, len(zs)), zs)), np.sin(u * TAU) * prof(np.interp(v, np.linspace(0, 1, len(zs)), zs)), np.interp(v, np.linspace(0, 1, len(zs)), zs)), m, len(zs) - 1, hue, HULL, rough=.30, shut=True, uv=lambda u, v: (u * TAU * r, np.interp(v, np.linspace(0, 1, len(zs)), zs))); outward(n, (0, 0, high * .4)); n.lathe([(z0 + .02, 0), (z0, r * .98)], 60, DARK, PAINT, rough=.7)
@@ -435,7 +440,7 @@ def rocket(n, x, y, high=40., turn=0.):
         for a in np.linspace(0, TAU, 5)[:-1] + np.pi / 4:   # legs
             with at(n, 0, 0, 0, a + np.pi / 2): n.tube([[0, -r * .98, high * .17], [0, -r * 1.75, .5 * k]], .30 * k, 12, HULLED, HULL, .35); [n.tube([[s * r * .4, -r * .90, z0 + .3], [0, -r * 1.62, 1.1 * k]], .16 * k, 9, IRON, STEEL, .35) for s in (-1, 1)]; n.box((0, -r * 1.02, high * .19), (1.0 * k, .8 * k, 3.0 * k), .15 * k, HULLED, HULL, 2, .4, even=.8); n.lathe([(0, 0), (0, 1.25 * k), (.10 * k, 1.28 * k), (.22 * k, 1.0 * k), (.36 * k, .4 * k), (.6 * k, .3 * k), (.62 * k, 0)], 30, IRON, STEEL, (0, -r * 1.80, 0), .45); stop(n, 0, -r * 1.75, 1.3 * k, 4.)
         for s in (-1, 1):   # fins at its sides, high and low
-            for z1, z2, out in ((high * .13, high * .30, 1.0), (high * .74, high * .86, .72)): p0 = float(prof(np.array(z1))) * .97; p1 = float(prof(np.array(z2))) * .97; [(n.sheet(lambda u, v: (s * mix(mix(p0, p1, v), mix(p0 + r * out, p1 + r * out * .42, v), u), t * (.16 * k * (1 - u * .7)), mix(z1, z2, v) + u * high * .012), 10, 12, HULLED if t > 0 else DARK, HULL, rough=.35), face(n, way=(0, t, 0))) for t in (-1, 1)]; n.tube([[s * (p0 + r * out), 0, z1 + high * .012], [s * (p1 + r * out * .42), 0, z2 + high * .012]], .07 * k, 7, IRON, STEEL)
+            for z1, z2, out in ((high * .11, high * .25, .62), (high * .75, high * .85, .46)): p0 = float(prof(np.array(z1))) * .97; p1 = float(prof(np.array(z2))) * .97; [(n.sheet(lambda u, v: (s * mix(mix(p0, p1, v), mix(p0 + r * out, p1 + r * out * .55, v), u), t * (.16 * k * (1 - u * .7)), mix(z1, z2, v) - u * high * .014 * (1 - v)), 10, 12, HULLED if t > 0 else DARK, HULL, rough=.35), face(n, way=(0, t, 0))) for t in (-1, 1)]; n.tube([[s * (p0 + r * out), 0, z1 - high * .014], [s * (p1 + r * out * .55), 0, z2]], .07 * k, 7, IRON, STEEL)
         for j, h in enumerate((.63, .66, .69)):
             for a in np.linspace(-.9, .9, 7 - j % 2) + np.pi / 2: q = float(prof(np.array(high * h))); n.sheet(lambda u, v: (np.cos(a) * (q + .03) - np.sin(a) * np.cos(u * TAU) * .34 * k * v, np.sin(a) * (q + .03) + np.cos(a) * np.cos(u * TAU) * .34 * k * v, high * h + np.sin(u * TAU) * .34 * k * v), 20, 2, CREAM, GLOW, glow=WARM * 2.4, shut=True); face(n, way=(np.cos(a), np.sin(a), 0)); w = np.linspace(0, TAU, 21)[:-1]; n.tube(np.stack([np.cos(a) * (q + .04) - np.sin(a) * np.cos(w) * .36 * k, np.sin(a) * (q + .04) + np.cos(a) * np.cos(w) * .36 * k, high * h + np.sin(w) * .36 * k], -1), .05 * k, 5, IRON, STEEL, shut=True)
         n.push((0, r + 4.4 * k, 0)); w = 1.5 * k; h_ = high * .52   # the tower with its lift, and the bridge to the hatch
@@ -461,7 +466,7 @@ def hall(n, wide, long, high, zone=lambda k: k, fine=True):
             for a, b in (((-hw, -1.06), (1.06, hw)) if s > 0 else ((-hw, hw),)): printed(n, s, 0., a, b, -.5, .98, (), .0, .16 * s_, dusty=1.1); printed(n, -s, -.40, a, b, -.4, .98, (), .0, .16 * s_)
         for a, b in (((-hw, -1.06), (1.06, hw)) if s > 0 else ((-hw, hw),)): n.box(((a + b) / 2, y + s * .20, 1.02), (b - a + .1, .60, .12), .04, LIME, PLASTER, 2, .7, even=.3 * s_); row(n, (max(a, -hw) + (.3 if a > 0 else 0), y + s * .2), (b - (.3 if b < 0 else 0), y + s * .2), .42, .45, 1.1)
     for s in (-1, 1): n.box((s * 1.10, -hl + .18, 1.32), (.26, .62, 2.70), .05, LIME, PLASTER, 3, .7, even=.25)
-    n.box((0, -hl + .18, 2.70), (2.46, .62, .24), .05, LIME, PLASTER, 3, .7, even=.25); n.box((0, -hl - .42, -.10), (2.4, 1.1, .34), .05, LIME * .85, PLASTER, 2, .75, even=.2); n.box((0, -hl - .42, .075), (1.7, .7, .02), .005, IRON, STEEL, 1, .5, even=.3); n.sheet(lambda u, v: (mix(-1.02, 1.02, u), mix(-hl - .1, -hl + .5, v), .035 + 0 * u), 8, 3, IRON, STEEL); face(n, way=(0, 0, 1))
+    n.box((0, -hl + .18, 2.70), (2.46, .62, .24), .05, LIME, PLASTER, 3, .7, even=.25); n.box((0, -hl - .42, -.10), (2.4, 1.1, .34), .05, LIME * .85, PLASTER, 2, .75, even=.2); n.box((0, -hl - .42, .075), (1.7, .7, .02), .005, IRON, STEEL, 1, .5, even=.3); n.sheet(lambda u, v: (mix(-1.02, 1.02, u), mix(-hl - .1, -hl + .62, v), .035 + 0 * u), 8, 3, IRON, STEEL); face(n, way=(0, 0, 1))
     for x in (-hw, hw):
         for y in (-hl, hl): n.push((x * .985, y * .99, 0)); printed(n, -1, 0., -np.pi * .36, np.pi * .36, -.5, 1.05, (), 0., .1 * s_, dye=RED * .95, dusty=1.1, bend=lambda z: .36 + 0 * z); n.lathe([(1.02, .30), (1.04, .42), (1.14, .43), (1.20, .36), (1.30, .12), (1.31, 0)], 26, LIME, PLASTER, rough=.7); n.pop()
     q = lambda a, b, m: np.linspace(a, b, m); m = 15 if fine else 24; line = np.concatenate([np.stack([q(1.3, hw + .1, 8), np.full(8, -hl - .05)], 1), np.stack([np.full(m, hw + .05), q(-hl, hl, m)], 1), np.stack([q(hw, -hw, 12), np.full(12, hl + .05)], 1), np.stack([np.full(m, -hw - .05), q(hl, -hl, m)], 1), np.stack([q(-hw - .1, -1.3, 8), np.full(8, -hl - .05)], 1)]); i = np.arange(len(line)); bank(n, line, .30 + .11 * np.sin(i * .7) + .06 * np.sin(i * 1.9), 1.25 + .3 * np.sin(i * .5), False, 0., .26)
@@ -472,10 +477,10 @@ def hall(n, wide, long, high, zone=lambda k: k, fine=True):
         for x in np.arange(-int(hw / 1.6) * 1.6, hw, 1.6) if not fine else (-3., -1.6, 1.6, 3.): n.tube([[x, y, 1.], [x, y, 1.0 + high * (1 - (x / hw) ** 2) ** .4]], .05, 7, FRAME, PAINT, .4)
         n.tube([[0, y, 2.8 if y < 0 else 1.0], [0, y, 1. + high]], .05, 7, FRAME, PAINT, .4); n.tube([[-hw * .93, y, 2.82], [hw * .93, y, 2.82]], .05, 7, FRAME, PAINT, .4)
     for x in np.linspace(-hw * .55, hw * .55, 3): n.tube([[x, -hl + .1, 1. + high * (1 - (x / hw) ** 2) ** .4 - .10], [x, hl - .1, 1. + high * (1 - (x / hw) ** 2) ** .4 - .10]], .02, 5, IRON, STEEL)   # (Rods inside.)
-    n.box((0, -hl + .42, 2.62), (4.4, .09, .12), .015, IRON, STEEL, 1, .4) if fine else None   # (The rail its door hangs on.)
+    n.box((0, -hl + .56, 2.66), (4.4, .09, .12), .015, IRON, STEEL, 1, .4) if fine else None   # (The rail its door hangs on.)
     n.zone = Z(5); n.sheet(lambda u, v: (f(u)[0] * 1.004, mix(-hl + .1, hl - .1, v), f(u)[1]), 30, 14, "#e8f4f4", GLASS)
     for y in (-hl + .1, hl - .1): n.sheet(lambda u, v: (mix(-hw, hw, u) * .985, y + 0 * u, mix(np.where((np.abs(mix(-hw, hw, u)) < 1.06) & (y < 0), 2.8, 1.05), 1.0 + high * np.maximum(1 - mix(-1, 1, u) ** 2, 0) ** .4, v)), 60, 3, "#e8f4f4", GLASS)
-    n.zone = Z(9); y = -hl + .36; d = [[-1.05, .10], [1.05, .10], [1.05, 2.56], [-1.05, 2.56]]   # Its door: glass in a blue frame, which draws aside behind the wall.
+    n.zone = Z(9); y = -hl + .56; d = [[-1.05, .10], [1.05, .10], [1.05, 2.56], [-1.05, 2.56]]   # Its door: glass in a blue frame, which draws aside behind the wall.
     for (ax, az), (bx, bz) in zip(d, d[1:] + d[:1]): n.box(((ax + bx) / 2, y, (az + bz) / 2), (abs(bx - ax) + .11, .07, abs(bz - az) + .11), .015, BLUE, PAINT, 2, .35, even=.4)
     for z in (.95,): n.box((0, y, z), (2.1, .06, .09), .012, BLUE, PAINT, 1, .35)
     n.box((0, y, .53), (2.05, .035, .80), .010, BLUE, PAINT, 1, .4, even=.3); n.box((0, y - .025, .30), (1.9, .02, .30), .006, HULLED, HULL, 1, .4); [n.box((x, y, 1.76), (.045, .05, 1.6), .01, BLUE, PAINT, 1, .35) for x in (-.35, .35)]; n.sheet(lambda u, v: (mix(-1.0, 1.0, u), y + 0 * u, mix(.98, 2.52, v)), 2, 2, "#e8f4f4", GLASS)
@@ -486,7 +491,7 @@ def hall(n, wide, long, high, zone=lambda k: k, fine=True):
     for y in np.arange(-hl + .55, hl - .6, .24 * s_): n.box((0, y, .06), (1.5, .20 * s_, .05), .01, WOOD * n.r.uniform(.85, 1.2), WOODEN, 1, .75)
     beds = (-3.05, -1.55, 1.55, 3.05) if fine else np.array([-.40, -.24, .24, .40]) * wide
     for k, x in enumerate(beds):
-        for a, b in ((-hl + .9, -.4), (.4, hl - .7)):
+        for a, b in ((-hl + 1.0, -.4), (.4, hl - .7)):
             w = 1.05 if fine else 1.6
             for s in (-1, 1): [n.box((x + s * w / 2, (a + b) / 2, .16 + j * .17), (.035, b - a, .16), .006, WOOD * n.r.uniform(.85, 1.15), WOODEN, 1, .7, even=.4) for j in range(3)]; n.box((x, (a if s < 0 else b), .30), (w + .04, .035, .50), .006, WOOD, WOODEN, 1, .7, even=.3)
             for s in (-1, 1): [n.box((x + s * (w / 2 + .03), y, .28), (.05, .07, .56), .008, WOOD * .75, WOODEN, 1, .7) for y in np.arange(a + .3, b, 1.6)]
@@ -539,7 +544,7 @@ def town():
     for part in (shell, lock, pad, field, yard, far): part(n); print("  ", part.__name__, sum(len(q["t"]) for q in n.parts), flush=True)
     n.zone = 0; way(n, [(5.4, -30.2), (3.2, -26.5), (.9, -22.), (0., -17.7)]); way(n, [(1.4, -20.2), (5.5, -22.), (10.4, -21.2), (12.6, -16.5), (12.9, -8.)]); way(n, [(12.9, -8.), (12.6, 6.), (12.9, 20.), (12.7, 34.), (12.9, 45.)], 1.4); way(n, [(9.8, -29.8), (15., -26.8), (20.5, -27.)], 1.4)
     for x, y in ((3.6, -27.6), (-3.2, -22.5), (3.7, -19.), (13.2, -25.), (14.2, -14.), (14.1, -1.), (14.1, 14.), (14.1, 31.), (24.6, -27.2), (-12.6, 7.), (-20.4, 48.)): post(n, x, y, 34.)
-    sand(n, ((0, -14., 48., -48., 40., .17), (1, -14., 48., 40., 60., .3), (1, 48., 80., -48., 60., .5), (1, -52., -14., -48., 60., .5), (2, -200., 200., 60., 230., 3.), (2, -200., -52., -140., 60., 3.), (2, 80., 200., -140., 60., 3.), (2, -52., 80., -140., -48., 2.)), ((-8.9, 8.9, NEAR - .1, FAR + .1), (-2.2, 2.2, LOCK - .1, NEAR)))
+    sand(n, ((0, -14., 48., -48., 40., .2), (1, -14., 48., 40., 60., .3), (1, 48., 80., -48., 60., .5), (1, -52., -14., -48., 60., .5), (2, -200., 200., 60., 230., 3.), (2, -200., -52., -140., 60., 3.), (2, 80., 200., -140., 60., 3.), (2, -52., 80., -140., -48., 2.)), ((-8.9, 8.9, NEAR - .1, FAR + .1), (-2.2, 2.2, LOCK - .1, NEAR)))
     taken = np.array([[s[0], -s[1], s[2]] for s in STOPS])   # Stones; none where he may build, none in a thing that stands there.
     for q in range(1100):
         x, y = g.uniform(-60, 90), g.uniform(-66, 112); s = .03 + .34 * g.uniform() ** 5 + .03 * (abs(x) > 40)

@@ -33,6 +33,13 @@ class Net(clay.Net):
         return self.metres(long, wide)
 
     def tube(self, path, r, sides, dye, mat=GOLD, *a, **k):
+        path = np.asarray(path, float); put = [path[:1]]; r = np.broadcast_to(np.asarray(r, float), (len(path),)); fat = [r[:1]]   # (A long straight piece gets points along it: its light is only known at its points, and its ends stand in something.)
+        if not k.get("shut"):
+            for i in range(len(path) - 1):
+                l = np.linalg.norm(path[i + 1] - path[i])
+                if l > .5: q = np.unique(np.concatenate([[.06 / l], np.linspace(0, 1, int(np.ceil(l / 1.1)) + 1)[1:-1], [1 - .06 / l]])); put.append(path[i] + (path[i + 1] - path[i]) * q[:, None]); fat.append(r[i] + (r[i + 1] - r[i]) * q)
+                put.append(path[i + 1:i + 2]); fat.append(r[i + 1:i + 2])
+            path, r = np.concatenate(put), np.concatenate(fat)
         super().tube(path, r, sides, dye, mat, *a, **k); return self.metres(np.linalg.norm(np.diff(np.asarray(path, float), axis=0), axis=1).sum(), TAU * float(np.max(r)))
 
     def box(self, at, size, r=.03, dye="#eee", mat=CLAY, *a, **k):
