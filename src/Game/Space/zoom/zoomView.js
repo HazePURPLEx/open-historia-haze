@@ -34,6 +34,7 @@ import { LOOKS } from "../ground/near.js";
 import { shareOn } from "../ships/formation.js";
 import { cutLands } from "./cutLands.js";
 import { createLandsOn } from "./landsOn.js";
+import { createSeatsOn } from "./seatsOn.js";
 import { createShipsOn, roadOver, toRim } from "./shipsOn.js";
 import { RING } from "../works/real/ring.js";
 import { darkUnder, GREAT_FROM, HOLES, holeNamed, holeSize, holeUnder, LIGHT_WIDE, NEAREST, offIt } from "./holes.js";
@@ -109,7 +110,7 @@ const moonHere = ({ id, place, name }) => ({ id, key: place, place, name, says: 
     once there is something to see. How fine the picture is, is lighter.js's to say. */
 export const createZoom = (box, { still = () => false, onTell = () => {}, onPick = () => {}, onWorld = () => {}, onAim = () => {}, onSend = () => false, onEarth = () => {}, earthMaps, covered = () => [], onReady = () => {}, onAct = () => {}, onAloft = () => {} } = {}) => {
   let look = lookNow(), ready = false, rising = 0; const tellPace = createPace(), dropLook = onLook((next) => { look = next; fit(); });
-  let has = { date: "2016-06-11", bars: () => null, lines: () => null, his: new Set(), spots: () => [], ground: () => null, marks: [], regions: [], region: null, nova: false, weapons: { gone: {}, moons: [], ships: [], roads: [], holes: {}, craters: {}, eaten: {} }, homes: {} };
+  let has = { date: "2016-06-11", bars: () => null, lines: () => null, his: new Set(), spots: () => [], ground: () => null, marks: [], regions: [], region: null, nova: false, weapons: { gone: {}, moons: [], ships: [], roads: [], holes: {}, craters: {}, eaten: {} }, homes: {}, seats: [] };
   const layer = (name) => { const one = document.createElement("canvas"); one.className = name; Object.assign(one.style, { position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none" }); box.append(one); return one; };
   const under = layer("galaxy"), over = layer("stars"), ballOn = layer("globe"), landsOn = layer("lands"), shipsOn = layer("ships"), low = document.createElement("div"), haze = document.createElement("div"), names = document.createElement("div");
   for (const one of [low, haze, names]) { Object.assign(one.style, { position: "absolute", inset: 0, pointerEvents: "none", overflow: "hidden" }); box.append(one); } low.style.opacity = 0; haze.style.opacity = 0; names.className = "oh-zoom-names";
@@ -384,7 +385,7 @@ export const createZoom = (box, { still = () => false, onTell = () => {}, onPick
     for (const it of pinned.filter((each) => each.first).sort((a, b) => Number(Boolean(b.one.his || b.one.others)) - Number(Boolean(a.one.his || a.one.others)))) if (it.one.name && (!it.one.edge || size > 170 || it.one.his || it.one.others)) list.push({ name: it.one.name, x: it.mid, y: it.y + 9, seen: it.seen, gold: it.one.his && !it.one.left, soft: !it.one.his && !it.one.others && it.one.id !== spot?.id, must: it.one.id === spot?.id });
   };
   // His own ship, over the world he is at: where it is over the ground, or to the left of the world from farther off (his fleets stand to the right of it); behind the world it is at its edge. In a station it is drawn with that, shipsOn.js. Between two worlds (`way`) it is that much of the way along; from one star to another too, seen from as far out as the roads of his fleets there (shipsOn.js).
-  const shipOn = document.createElement("u"); shipOn.className = "ship"; names.prepend(shipOn); let shipIs = null, shipTurn = 0;
+  const seatsOn = createSeatsOn(names), shipOn = document.createElement("u"); shipOn.className = "ship"; names.prepend(shipOn); let shipIs = null, shipTurn = 0;
   // (How far from a star it stands, and how near to it a press still means it.)
   let resting = false;
   const AWAY_FROM = [22, 17], OWN_WIDE = 26;
@@ -478,7 +479,7 @@ export const createZoom = (box, { still = () => false, onTell = () => {}, onPick
     if (star.hole && l < ln(0.5)) { const at = seenAt(v, W, H, star.x, star.y); list.push({ name: star.name, x: at.x, y: at.y + holeSize(star, v.far, at.k, H) * (2.7 + 1.7 * Math.abs(discSeen(star, about.turn, about.tilt).up[2])), seen: 1, must: true }); }
     else if (l > ln(0.5)) {
       const seen = smooth(ln(1.2), ln(3), l), rank = (row) => (row.one.great || (row.one.key === star.key && l < ln(14)) ? 0 : row.one.sun || has.his.has(row.one.key) ? 1 : row.one.key === star.key ? 1.5 : row.one === target?.star ? 2 : row.one.region && !row.one.made ? 2.3 + hashed(row.one.key) * 0.1 : row.guide ? 2.5 + hashed(row.one.key) * 0.4 : row.one.made ? 6 + hashed(row.one.key) : 3 + hashed(row.one.key));
-      for (const row of rows.filter((one) => !(one.one.great && v.far > 2600) && (one.seen > 0.45 || one.one.key === star.key)).sort((a, b) => rank(a) - rank(b)).slice(0, 60)) { const his = row.one.sun || has.his.has(row.one.key), bars = l > ln(1.5) && v.far < 900 ? has.lines(row.one.key) : null, down = 9 + row.size * (row.one.hole ? 1.6 : 0.1) + (his ? 5 : 0); list.push({ name: row.one.name, star: row.one, also: his ? [0, -(down * 2 + (bars ? 38 : 21))] : null, x: row.at.x, y: row.at.y + down, seen: Math.min(1, (row.one.key === star.key ? Math.max(row.seen, fire) : smooth(0.35, 0.8, row.seen))) * Math.max(seen, row.one.key === star.key ? 0.9 : 0) * (row.one.made && !row.guide ? 1 - smooth(ln(40), ln(62), l) : 1) * 0.95, gold: his, soft: row.one.made && !row.guide && !his, bars }); }
+      for (const row of rows.filter((one) => !(one.one.great && v.far > 2600) && (one.seen > 0.45 || one.one.key === star.key)).sort((a, b) => rank(a) - rank(b)).slice(0, 60)) { const his = row.one.sun || has.his.has(row.one.key), bars = l > ln(1.5) && v.far < 900 ? has.lines(row.one.key) : null, down = 9 + row.size * (row.one.hole ? 1.6 : 0.1) + (his ? 5 : 0); list.push({ name: row.one.name, star: row.one, also: his ? [0, -(down * 2 + (bars ? 38 : 21) + 20)] : null, x: row.at.x, y: row.at.y + down, seen: Math.min(1, (row.one.key === star.key ? Math.max(row.seen, fire) : smooth(0.35, 0.8, row.seen))) * Math.max(seen, row.one.key === star.key ? 0.9 : 0) * (row.one.made && !row.guide ? 1 - smooth(ln(40), ln(62), l) : 1) * 0.95, gold: his, soft: row.one.made && !row.guide && !his, bars }); }
       if (v.far > 900) { const at = seenAt(v, W, H, SUN.x, SUN.y); list.unshift({ name: "You are here", x: at.x, y: at.y + 16, seen: 1, gold: true, must: true, home: true }); if (star.key !== "sun" && !star.hole && v.far < 60000) { const s = seenAt(v, W, H, star.x, star.y); list.push({ name: star.name, x: s.x, y: s.y + 10, seen: 0.9 }); } }
     }
     // (What has a name in the galaxy comes before the stars that are fading out there: they had taken every place.)
@@ -487,7 +488,13 @@ export const createZoom = (box, { still = () => false, onTell = () => {}, onPick
     if (close > 0.6 && ready && standing) { let row = 0; for (const { at, text, tone } of standing.signs) { const p = ground.own.where(at); list.push({ name: text, x: p.x, y: p.y - 24 - (at < 0 ? 27 * row++ : 0), seen: smooth(0.6, 1, close), sign: tone || "plain", must: at < 0 }); } }
     const mapped = !breaks && ball?.solid && !ball.earth && !ball.ship && here ? smooth(70, 150, size) * (1 - close) : 0; pin(here, size, mapped, list); pinShip(v, l, close, list);
     lands.draw(mapped > 0.02 ? spotsHere() : [], { x: here?.x, y: here?.y, size, lon, tilt, sun: ball?.lit, much: mapped, over: target?.spot?.id, pick: spot?.id });
-    if (still() || (seenOften += 1) % 20 === 0) overIt = covered(); covers = [...overIt, ...ships.covers()]; label(list); mark(v);
+    if (still() || (seenOften += 1) % 20 === 0) overIt = covered(); 
+    // (The signs of capitals and colonies: over a world as long as its name is under it, and at the edge of the one he is at till he is close over its ground.)
+    seatsOn.draw(star.hole ? has.seats.filter((one) => one.star !== star.key) : has.seats, { l, W, H, star: star.key, seen: (p) => seenAt(v, W, H, p.x, p.y), spotOf: whereIs, worldAt: (place) => {
+      const n = worlds.findIndex((one) => one.place === place && !(one.of && one.of.place === place) && !one.was); if (n < 0 || breaks?.place === place) return null; const one = worlds[n], at = seenAt(v, W, H, spotOf(one).x, spotOf(one).y), r = (one.size / v.far) * at.k; if (at.deep < 0.1) return null;
+      return { x: at.x, y: at.y, r, seen: places[n].much * (1 - close) * (1 - smooth(200, 320, r)) * (one.of ? smooth(ln(one.of.size * 60), ln(one.of.size * 30), l) : 1) };
+    } });
+    covers = [...overIt, ...ships.covers(), ...seatsOn.covers()]; label(list); mark(v);
     if (ball && l < ln(SYSTEM)) home.place = ball.place;
     // (While he is shown what happens to a world, he is at that world, however far off that is seen from: else its card lies by turns at the left and beside it, over what there is to see.)
     const film_ = breaks?.running ? breaks : acts?.running ? acts : null, watches = Boolean(film_) && aim === film_.held;
@@ -572,7 +579,7 @@ export const createZoom = (box, { still = () => false, onTell = () => {}, onPick
     rise: ({ lng = 0, lat = 40 } = {}) => { put({ level: 1, place: "orbit" }); lon = (lng * Math.PI) / 180; tilt = clamp((lat * Math.PI) / 180, -1.2, 1.2); now.l = ln(wholeWorld(ball.size) * 0.62); Object.assign(now, middle(now.l)); aim = ln(wholeWorld(ball.size)); rose = carried = performance.now(); if (!ready) rising = 1; },
     /** What the game knows, any part of it: date · bars(place): how green, or null · lines(key): the bars of its lines, or null · his: places and stars with
         people of his · spots(place): where he can go down, [{ id, name, lng, lat, his, left: his no more (theirs.js), others, people }] · ground(place, spot): what stands there · marks:
-        names in the galaxy · ships: { world, player, date, plan, pick } · ship: where his own is, { place ("orbit" the Earth), lng, lat } or { way: { from, to, part } }, or null · regions: rows for its gold · region: the one he has open · nova: it is known · homes: { place: how it looks } of the peoples he has met. */
+        names in the galaxy · ships: { world, player, date, plan, pick } · ship: where his own is, { place ("orbit" the Earth), lng, lat } or { way: { from, to, part } }, or null · regions: rows for its gold · region: the one he has open · nova: it is known · homes: { place: how it looks } of the peoples he has met · seats: the capitals and colonies he knows of (seats.js). */
     show: (next) => {
       const was = has; has = { ...has, ...next };
       // (A world that has gone, or is there again; the Errant Moon come or left. A world that went while he had this map open is seen to go, if he is at its star.)

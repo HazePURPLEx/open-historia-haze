@@ -53,6 +53,21 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Game/Space/zoom/seatsOn.js; runtime/space/age/seats.js
+  {
+    id: "2027-01-capitals-and-colonies",
+    kind: "minor",
+    date: "2026-12-31",
+    banners: [{
+      title: "Capitals and colonies on the map of space",
+      items: [
+        "Every capital world has a gold star on the map of space: the Earth, a world you made your capital, and the home of each people you have met.",
+        "Every colony world has a small gold diamond. Yours have a golden stone, and one that rules itself now has a blue-green one.",
+        "The stone in the sign has the colour of the people it belongs to, as on the map of the galaxy. Those of the young peoples are pearls.",
+        "You see them from the whole galaxy down to a single world. The home of a people you haven't met stays hidden.",
+      ],
+    }],
+  },
   // runtime/space/age/homes.js noColony; Game/Space/SpaceMap.jsx
   {
     id: "2027-01-homes-stay-theirs",
