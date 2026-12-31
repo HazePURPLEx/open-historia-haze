@@ -20,10 +20,11 @@ export const FEEL = Object.freeze({
   nuke: Object.freeze({ back: 2.6, up: 1.7, yaw: 0.4, roll: 1.5, stiff: 150, damp: 15, aimed: 0.7, view: [0.40, 0.18, 0.52], wide: 1.6, climb: 0.4, wanders: 0, flash: { big: 0.36, light: 90, reach: 28 }, smokes: 0.05, load: [[0.2, 0.7], [0.75, 1.3]], wall: { hole: 0.1, chips: 8, big: 0.05, dust: 1, breaks: 4, crater: 0.5, pane: 1.7 }, hard: 1.8, blast: { rays: 150, reach: 2.2, crater: 1.9, soot: 3, chips: 150, tears: 5, throws: 11, ash: 0.36, atom: true } }),
 });
 
-// A blade that burns. `light`, `reach`: how strongly and how far it lights what stands round him, at rest; it is brighter in a stroke. `glow`: how bright the blade itself is, at rest and in a stroke.
+// Blades: `steel` is every one that isn't named. `burns`: it is made of light: it hums, and what it cuts is burnt shut; the others leave blood. `light`, `reach`: how strongly and how far it lights what stands round him, at rest; it is brighter in a stroke. `glow`: how bright the blade itself is, at rest and in a stroke.
 // `slash`: the cut it leaves in a wall, [half as long, half as wide], in metres. `bites`: what it does to his eyes when it goes into something, as `view`. Only looks: what a sword does is the same for all of them.
 export const EDGE = Object.freeze({
-  laser: Object.freeze({ light: 2.4, reach: 11, glow: [2.6, 5.2], slash: [0.62, 0.075], bites: [0.10, 0.22, 0.34] }),
+  laser: Object.freeze({ light: 2.4, reach: 11, glow: [2.6, 5.2], slash: [0.62, 0.075], bites: [0.10, 0.22, 0.34], burns: true }),
+  steel: Object.freeze({ slash: [0.50, 0.042], bites: [0.14, 0.24, 0.42], burns: false }),
 });
 
 /** Springs that throw something about and bring it back to nothing. `many` numbers at once. */
