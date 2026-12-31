@@ -56,6 +56,14 @@ The rules for all code are in [AGENTS.md](https://github.com/HazePURPLEx/open-hi
 **Earth**
 - One lands by choosing a space port from a list. Nobody flies down over the ground, and big cities aren't drawn. London stays out.
 
+**Passed on by the main team, decided 28 and 29 December**
+- **New space features work by the game itself.** The AI is for talking to people and for big story moments.
+- **Systems belong to the engine** and must work in any scenario. People, story and dates are a scenario's data.
+- **The bright centre of the galaxy stays free of peoples** and is kept for later. Nobody designs anything for it.
+- **The size of ships must never look wrong.**
+- **Nobody undoes or rewords the owner's own commits.**
+- **The version for all players gets everything as one big update,** on the owner's word.
+
 ## 3. Who works on what
 | Who | Has |
 |---|---|
@@ -142,6 +150,7 @@ Newest on top: date, from whom, to whom, what you need, in at most three lines. 
 
 ## 6. What changed
 **31 December**
+- 12:31 · Six decisions passed on by the main team are in section 2.
 - 11:24 · Liss city: new trial page with halls, port, garden of pools, far towers; all on `claude/project-thread-qezx2r`, no pull request yet.
 - 11:24 · Liss in the real game (city, boats, eleven islands, ring, portal, Ismere): `claude/project-thread-sd66se`, behind the switch; second Windows trial app built, not tried on Windows yet.
 - The night's work, 02:20 to 08:28. All of it is on trial or in drafts, nothing in the players' game:
