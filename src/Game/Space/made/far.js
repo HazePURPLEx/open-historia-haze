@@ -48,6 +48,8 @@ export const createFar = ({ renderer, rows, cells, all, say, parts, dome, skyM, 
       if (work && next > 5) { if (work.shade) { shadeAll(shaded.x, shaded.z); work = seen = null; } else if (work.next().done) work.shade = true; return; }
       if (next > 5 && (!seen || seen.distanceToSquared(eye) > 196)) middle(); if (next < 6) { side(next); next += 1; }
     },
+    /** The light has changed: the shade of all is thrown anew and what is around him drawn anew, one piece with each picture. `skyM_`: how the sky looks now. */
+    relit(skyM_) { sky.material = skyM_; if (say.sea && !say.sky.below) { ground.copy(all.milk.value).multiplyScalar(0.8); all.mfBelow.value.copy(all.milk.value); } if (shaded && !work) work = { shade: true }; },
     ready: false, scene, dispose() { for (const one of held) one.dispose(); all.mfShade.value = all.mfCity.value = null; },
   };
 };

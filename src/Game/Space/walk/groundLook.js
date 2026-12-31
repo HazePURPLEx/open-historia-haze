@@ -11,6 +11,13 @@ import { scans } from "./scans.js";
 import { noWoods } from "./woods.js";
 import { OVER, RIM } from "./stuff.js";
 
+/** The photographs of the ground (scans.js) as GLSL asks for them: `scan`, `strewn`. Needs `uniform sampler2DArray scans`. */
+export const SCANNED = `// One of the photographs, k times to a metre: how it leans, how light it is (1: like the rest of it), how high. gx and gy: how far on the next point is.
+vec4 told(vec4 s){return vec4((s.xy-.5)*4.,s.z*2.5,s.w);}
+vec4 scan(vec2 g,vec2 gx,vec2 gy,float k,float n){return told(textureGrad(scans,vec3(g*k,n),gx*k,gy*k));}
+// The same laid down twice, turned, and now the one on top and now the other, so that nobody sees it come again.
+vec4 strewn(vec2 g,vec2 gx,vec2 gy,float k,float n,float luck){const mat2 T=mat2(-.6,.8,-.8,-.6);vec4 a=vec4(0.,0.,1.,.5),b=a;if(luck<.58)a=scan(g,gx,gy,k,n);if(luck>.42){b=scan(T*g,T*gx,T*gy,k,n);b.xy=b.xy*T;}return mix(a,b,smoothstep(.42,.58,luck+(b.w-a.w)*.3*(1.-abs(luck-.5)*12.5)*step(abs(luck-.5),.08)));}
+`;
 const HEAD = `varying vec3 vAt,vOut;uniform sampler2D grain;uniform sampler2DArray scans;uniform vec3 dust,sand,rust,cliff,moss,olive,leaf,beach;uniform float sea,life,snow;uniform sampler2D woods;uniform vec4 woodsAt;${SKY}${FAR}
 float layers(vec3 p,float w){float y=p.y+16.*(texture2D(grain,p.xz*.0019).r-.5)+5.*(texture2D(grain,p.xz*.0083).g-.5)+w*.9;return .68*smoothstep(.3,.7,texture2D(grain,vec2(y*.031,.37)).r)+.32*smoothstep(.35,.65,texture2D(grain,vec2(y*.137,.71)).r);}
 // The rock of a hillside, for worlds whose soil says how it is built (ground/soils.js hills). 'beds': how much of it lies in beds, how thin they are, and which way they lean (x, z); 'worn': how deep it is cut by gullies, how much fallen stuff lies on it, how much of it dust has buried, and where in the pile of beds this world begins.
@@ -23,12 +30,7 @@ vec2 lies_(vec3 p,float a,float b){return p.z*ways_.xy-p.x*ways_.zw+14.*(a-.5)+4
 // ('u': how far along the slope, for each of the two ways; 'x' and 'y': how far on the next points are, along it and up.)
 float runs(vec2 u,float up,vec4 x,vec4 y,float k,float q){u=u*k+between_.xy;float a=0.,b=0.;if(between_.z<1.)a=textureGrad(grain,vec2(u.x,up*k*q),vec2(x.x,x.z*q)*k,vec2(y.x,y.z*q)*k).r;if(between_.z>0.)b=textureGrad(grain,vec2(u.y,up*k*q),vec2(x.y,x.z*q)*k,vec2(y.y,y.z*q)*k).r;return mix(a,b,between_.z);}
 vec2 bedded(float y,float px,vec2 on){on*=beds.y;float a=textureGrad(grain,vec2(y*.0037*beds.y+worn.w,.21),vec2(on.x*.0037,0.),vec2(on.y*.0037,0.)).r,b=textureGrad(grain,vec2(y*.016*beds.y+worn.w,.53),vec2(on.x*.016,0.),vec2(on.y*.016,0.)).g,c=.5,sharp=smoothstep(3.,.7,px*beds.y);if(sharp>0.)c=mix(.5,textureGrad(grain,vec2(y*.083*beds.y,.83),vec2(on.x*.083,0.),vec2(on.y*.083,0.)).r,sharp);return vec2(smoothstep(.40,.60,a*.55+b*.45),c);}
-// One of the photographs, k times to a metre: how it leans, how light it is (1: like the rest of it), how high. gx and gy: how far on the next point is.
-vec4 told(vec4 s){return vec4((s.xy-.5)*4.,s.z*2.5,s.w);}
-vec4 scan(vec2 g,vec2 gx,vec2 gy,float k,float n){return told(textureGrad(scans,vec3(g*k,n),gx*k,gy*k));}
-// The same laid down twice, turned, and now the one on top and now the other, so that nobody sees it come again.
-vec4 strewn(vec2 g,vec2 gx,vec2 gy,float k,float n,float luck){const mat2 T=mat2(-.6,.8,-.8,-.6);vec4 a=vec4(0.,0.,1.,.5),b=a;if(luck<.58)a=scan(g,gx,gy,k,n);if(luck>.42){b=scan(T*g,T*gx,T*gy,k,n);b.xy=b.xy*T;}return mix(a,b,smoothstep(.42,.58,luck+(b.w-a.w)*.3*(1.-abs(luck-.5)*12.5)*step(abs(luck-.5),.08)));}
-// Rock, or another of them (n), seen from each of three sides. side: how much of each; into lean goes how it leans, in the scene's own directions.
+${SCANNED}// Rock, or another of them (n), seen from each of three sides. side: how much of each; into lean goes how it leans, in the scene's own directions.
 vec2 rocky(vec3 q,vec3 qx,vec3 qy,vec3 side,vec3 along,vec3 across,float k,float n,out vec3 lean){vec4 x=vec4(0.,0.,1.,.5),y=x,z=x;if(side.x>.03)x=scan(q.zy,qx.zy,qy.zy,k,n);if(side.y>.03)y=scan(q.xz,qx.xz,qy.xz,k,n);if(side.z>.03)z=scan(q.xy,qx.xy,qy.xy,k,n);lean=side.x*(across*x.x+vec3(0.,x.y,0.))+side.y*(along*y.x+across*y.y)+side.z*(along*z.x+vec3(0.,z.y,0.));return x.zw*side.x+y.zw*side.y+z.zw*side.z;}`;
 // Where water stands beside it: moss in cushions on the humps, black mud lower down, wet where the water was a moment ago, and a rim of slime along it.
 const BOG = `{vec3 rock_=c;float up_=vDry+.30*(fine.r-.5)+.10*(tiny.r-.5),cushion=smoothstep(.32,.68,fine.g*.6+tiny.g*.4);float peat=smoothstep(.52,.38,mid.r*.5+fine.r*.5),flower=smoothstep(.50,.60,mid.b*.55+fine.b*.45)*smoothstep(.3,.8,up_);c=mix(c,beach*1.5*(.6+.7*tiny.g),peat*.6*(1.-cushion*.6));c=mix(c,olive*(.45+.8*tiny.g)*(.6+.8*cushion),flower*.85);c*=.50+.85*cushion*smoothstep(.2,.7,up_);c=mix(c,moss*(.35+.9*tiny.g)*(.55+.9*fine.r),.62*(1.-flower)*(1.-peat*.7));float mud=1.-smoothstep(.10,.48,up_);c=mix(c,beach*(.55+.8*tiny.r),mud*.92);float slime=smoothstep(-.12,.02,up_)*smoothstep(.30,.10,up_)*smoothstep(.42,.62,mid.g*.5+fine.b*.5);c=mix(c,leaf*(.45+.7*tiny.g),slime*.8);wet_=max(1.-smoothstep(.02,.42,up_),.62*smoothstep(.50,.62,fine.b*.6+tiny.r*.4)*(1.-cushion));wet_*=1.-.5*slime;lit_=smoothstep(-.05,.03,up_)*smoothstep(.15,.05,up_)*(.25+.75*smoothstep(.45,.62,mid.r*.5+fine.g*.5))*(.35+.65*smoothstep(.42,.6,tiny.b));c=mix(c,rock_,bare);wet_*=1.-bare;}`;

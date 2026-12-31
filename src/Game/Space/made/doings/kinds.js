@@ -1,7 +1,7 @@
 /*! Open Historia — made worlds: what kinds of places there are to go to in a city © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // The same for every people. What a place is called, what it sells and who keeps it is in that people's own list (doings/<people>/doings.js).
 //   word    what it is called where it has no name of its own     sign   how it is drawn on the map, on a square 2 wide to each side of its middle: [["line", x, y, x, y, …] or ["round", x, y, r] or ["full", x, y, …]]
-//   tint    its colour on the map                                  does   what pressing E there does, in words
+//   tint    its colour on the map                                  does   what pressing E there does, in words (a place may have its own: `does`)
 const kind = (word, tint, does, sign) => Object.freeze({ word, tint, does, sign });
 export const KINDS = Object.freeze({
   arms: kind("Weapons", "#ff9d6b", "See the weapons", [["line", -1.2, -0.5, 1.2, -0.5, 1.2, 0.05, -0.1, 0.05, -0.35, 0.95, -0.95, 0.95, -0.7, 0.05, -1.2, 0.05, -1.2, -0.5]]),

@@ -5,11 +5,11 @@ import { clamp, cloudy, hash, mix, rgb, soft } from "./noise.js";
 export const ROW = 10;
 const TURN = Math.PI * 2;
 const lists = () => { const out = {}; return { out, put(shape, x, y, z, turn, wide, tall, tint, luck) { (out[shape] ||= []).push(x, y, z, turn, wide, tall, tint[0], tint[1], tint[2], luck); } }; };
-const packed = (out) => Object.fromEntries(Object.entries(out).map(([name, row]) => [name, new Float32Array(row)]));
+const packed = (out, Numbers = Float32Array) => Object.fromEntries(Object.entries(out).map(([name, row]) => [name, new Numbers(row)]));
 const WHITE = [1, 1, 1], tints = new Map(), tintOf = (hex) => { if (!tints.has(hex)) tints.set(hex, rgb(hex)); return tints.get(hex); };
 
-/** What grows or lies in one square of `size` metres. `rows`: the description's `grows`, those of this net of squares. */
-export const wildIn = (land, rows, ci, cj, size) => {
+/** What grows or lies in one square of `size` metres. `rows`: the description's `grows`, those of this net of squares. `Numbers`: Float64Array where the land goes on for so many metres that a place on it would be rounded. */
+export const wildIn = (land, rows, ci, cj, size, Numbers) => {
   const { out, put } = lists(), base = land.sea > -1e3 ? land.sea : 0, here = land.say?.start, [sunUp, sun] = (land.say?.sky?.light?.from || [90, 0]).map((v) => (v * Math.PI) / 180);
   // (Nothing large stands where he arrives, or between him and the sun there.)
   const inWay = (x, z, s) => { const dx = x - here.x, dz = z - here.z, along = dx * Math.sin(sun) - dz * Math.cos(sun), across = Math.abs(dx * Math.cos(sun) + dz * Math.sin(sun)); return Math.hypot(dx, dz) < 5 + s * 1.6 || (s > 2 && along > 0 && along < (s * 1.3) / Math.tan(sunUp) && across < s * 1.3 + 3); };
@@ -27,7 +27,7 @@ export const wildIn = (land, rows, ci, cj, size) => {
       put(one.shape + (one.kinds ? Math.floor(hash(i, j, seed + 8) * one.kinds) : ""), x, (one.afloat ? base : y) - (one.sink ?? 0) * s, z, one.turn === undefined ? hash(i, j, seed + 7) * TURN : (one.turn * Math.PI) / 180 + 0.3 * (hash(i, j, seed + 7) - 0.5), s, s * (0.86 + 0.3 * hash(i, j, seed + 9)), [tint[0] * k, tint[1] * k, tint[2] * k], luck);
     }
   }
-  return packed(out);
+  return packed(out, Numbers);
 };
 
 /** What a description puts down at certain places: `finds` [{ shape, at: [x, z], turn, size, tall, tint, sink, y }] (`y`: how high it stands, if not on the ground) and `trails` [{ shape, along: [[x, z], …], every, aside, sides, loose, size, tint, soil }], the same thing again and again along a line (`sides`: left and right in turn, 2: both each time; `soil`: in the ground's own colour, so much lighter or darker). */
