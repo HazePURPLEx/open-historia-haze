@@ -89,7 +89,12 @@ export const createFly = (canvas, { place: first_, calm = false, craft: first = 
   // (What a people built round a world. The portal opens for him as well: gate/.)
   const hang = (its, [ball]) => { const made = its.docks({ size: ball.r, light: lookNow() !== LOOKS[0], metres: METRES, his: gate.his, openWhen: its.wonders ? (now) => goings?.doorAt(now)?.open || 0 : undefined }); made.group.position.copy(ball.at); return made; };
   // The world on the other side of a portal, made ready beside the game while he is still on his way to it: { next, made, view }, and then he sees it through the door. `through` puts it round him.
-  let other = null, asks = 0; const letGoOfOther = () => { if (!other) return; const { made, view } = other; other = null; gate.seen = null; for (const one of made.worlds) one.dispose(); made.sky?.dispose(); made.beside?.dispose(); made.arms?.dispose(); made.docks?.dispose(); view.dispose(); };
+  let other = null, asks = 0; const letGoOfOther = () => { firsts = null; if (!other) return; const { made, view } = other; other = null; gate.seen = null; for (const one of made.worlds) one.dispose(); made.sky?.dispose(); made.beside?.dispose(); made.arms?.dispose(); made.docks?.dispose(); view.dispose(); };
+  // (The first time a thing is drawn on to the screen the graphics card stops to make ready for it, however well it knows it. So each is drawn once into a single dot, one with every picture, under the picture that is painted over it. `out`: from where he will see them.)
+  let firsts = null; const firstOf = (rooms, { at, turn }, drawn) => {
+    const eye = new THREE.PerspectiveCamera(60, 1, 1, 24000), rows = rooms.flatMap((room) => { const all = []; room.traverse((one) => { if (one.isMesh || one.isPoints || one.isLine) all.push(one); }); return all.map((one) => [room, one, all]); }); eye.position.copy(at); eye.quaternion.copy(turn); eye.updateMatrixWorld(true);
+    return () => { const row = rows.shift(); if (!row) { drawn(); return null; } const [room, one, all] = row, culled = one.frustumCulled; for (const each of all) if (each !== one) each.layers.disable(0); one.frustumCulled = false; renderer.setScissor(0, 0, 1, 1); renderer.setScissorTest(true); renderer.render(room, eye); renderer.setScissorTest(false); for (const each of all) if (each !== one) each.layers.enable(0); one.frustumCulled = culled; return firsts; };
+  };
   const prepare = async (next) => {
     letGoOfOther(); const mine = (asks += 1), gone = () => ended || asks !== mine, made = madeOf(next); await nextTask(); made.docks = next.docks && !next.gone ? hang(next, made.balls) : null; if (!made.docks?.gate) { made.docks?.dispose(); return false; }
     const off = new THREE.Scene(), by_ = new THREE.Scene(), out = frameOf(made.docks.gate), set = (eye, tall, looks) => { const seen = { tall, aspect: 1, lens: Math.PI / 2, seconds, eye }; for (const one of made.worlds) { one.set({ ...seen, sun: made.sun }); one.shell.visible = true; } made.sky.set({ ...seen, ratio: 1, drawn: 0 }); made.docks.set({ renderer, camera: looks, sun: made.sun, seconds, tall }); made.docks.gate.door.visible = false; }, view = createView(renderer, [off, by_], out.at, set); other = { next, made, view };
@@ -97,6 +102,7 @@ export const createFly = (canvas, { place: first_, calm = false, craft: first = 
     await Promise.all([made.sky.ready?.(), ...[off, by_].map((one) => screenReady(renderer, one, camera, { pictures: true, gone }))]); if (gone()) return false;
     while (made.docks.solid && !made.docks.solid.ready) { made.docks.solid.work(3); await nextTask(); if (gone()) return false; }
     while (view.next()) { await nextTask(); if (gone()) return false; }
+    await new Promise((drawn) => { firsts = firstOf([off, by_], out, drawn); }); if (gone()) return false;
     made.view = view; gate.seen = { texture: view.texture, turn: out.turn }; return true;
   };
   // (He has just left a station: he is before its harbour, on his way out.)
@@ -236,7 +242,7 @@ export const createFly = (canvas, { place: first_, calm = false, craft: first = 
     goings?.set({ joins, camera, sun: SUN, seconds, dt, ratio, tall: height * ratio, lens: (camera.fov * Math.PI) / 180, ahead: V(0, 0, -1).applyQuaternion(state.turn), at: state.at, still: much >= 0.995, busy: Boolean(glide), balls, sparks, down, below: BELOW });
     sparks.end(); // (What is far off is a picture of its own, laid down first: three draws all that is see-through after all that is solid, and stars would lie over the ship.)
     for (const one of stations) if (one.at.distanceTo(camera.position) < halfOf(one.size) * 5) one.look.shade(renderer);
-    dock(scene); ship.shade(renderer); paintFar(); renderer.clearDepth(); renderer.render(scene, camera);
+    dock(scene); ship.shade(renderer); if (firsts) firsts = firsts(); paintFar(); renderer.clearDepth(); renderer.render(scene, camera);
   };
   // How far he is from the nearest thing built up there.
   const besides = () => Math.min(Infinity, ...stations.map((one) => one.at.distanceTo(state.at) - halfOf(one.size)), ...(watch ? [watch.at.distanceTo(state.at)] : []));
