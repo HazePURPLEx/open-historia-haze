@@ -1,18 +1,17 @@
 /*! Open Historia — made worlds: the Liss' city, with everything one can do in it, for doings/cityWalk.js © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import say from "../../worlds/liss-city.js";
-import { lissDoings, lissRooms } from "./doings.js";
-import { CARRIAGE, carriageRoom } from "./rooms.js";
-import { HOUSES, inside } from "./venues.js";
+import { lissDoings, lissRooms, lissShops } from "./doings.js";
+import { HOUSES, inside, SHOPS } from "./venues.js";
 
-const { marks } = say.city, stand = (house, a, b, look) => { const [x, z, turn] = inside(HOUSES[house])(a, b, look); return { at: [x, z], turn }; }, wide = { stall: 1.3, kelp0: 0.9, ctree0: 0.6, orrery: 7 };
+const { marks } = say.city, stand = (house, a, b, look) => { const [x, z, turn] = inside(HOUSES[house] || SHOPS[house])(a, b, look); return { at: [x, z], turn }; }, wide = { stall: 1.3, kelp0: 0.9, ctree0: 0.6, orrery: 7 };
 // (Somebody drawn by arms/people.js looks south at 0 and turns the other way.)
 const keeper = (name, drawn, nth, house, [a, b], [c, d]) => { /* (They stand at a, b and look at whoever comes to c, d.) */ const { at } = stand(house, a, b, 0), { at: to } = stand(house, c, d, 0); return { row: { kind: "liss", drawn, nth, name, age: 40, lit: 1 }, at, turn: Math.PI - Math.atan2(to[0] - at[0], at[1] - to[1]) }; };
 const feet = marks.flatMap(({ shape, at: [x, z], turn, wide: w }) => (/^house/.test(shape) ? [[x - Math.sin(turn) * 11, z + Math.cos(turn) * 11, 10, 11, turn]] : shape === "clubfront" ? [[x - Math.sin(turn) * 11, z + Math.cos(turn) * 11, 30, 11, turn]] : /^(round|slab|bullet)/.test(shape) ? [[x, z, w]] : []));
 export default {
   /** The law of the city (law/law.js). `free`: where he is let go: [x, z, turn]. `high`: their high people who are out in the street: one of the seven, by the water. */
   law: { people: "liss", free: [-18, -47, 0.1], high: [{ id: "docks", name: "The Tidemother of the docks", x: -30.2, z: -256.5, turn: -Math.PI / 2, tall: 1.9, /* (Two doors of the arcade, 25 and 37 m from her.) */ houses: [[-38.6, -280], [-38.6, -220]], row: { kind: "found", body: "sea-liss-tidemother", drawn: "her", name: "The Tidemother of the docks", age: 90, lit: 1 } }] },
-  say, doings: lissDoings(), rooms: lissRooms(), club: "club", door: HOUSES.club.at, seat: stand("food", -7.25, 5.6, Math.PI - 0.42), carriage: { ...CARRIAGE, build: carriageRoom, /* (The front one.) */ shape: "car0", ahead: 31.5 },
-  keepers: [keeper("Naerith", "her", 5, "arms", [1.75, 14.9], [0, 12.5]), keeper("Ilmaren", "him", 6, "food", [0, 14.9], [0, 12.2]), keeper("Sorael", "her", 9, "club", [-15.4, 10], [-12.6, 10])],
+  say, doings: lissDoings(), rooms: lissRooms(), shops: lissShops(), club: "club", door: HOUSES.club.at, seat: stand("food", -7.25, 5.6, Math.PI - 0.42), /* (inside/, car0 and car1.) */ carriage: { half: 0.95, long: 8.9, doors: [-6, 0, 6] },
+  keepers: [keeper("Naerith", "her", 5, "arms", [1.75, 14.9], [0, 12.5]), keeper("Ilmaren", "him", 6, "food", [0, 14.9], [0, 12.2]), keeper("Sorael", "her", 9, "club", [-15.4, 10], [-12.6, 10]), keeper("Oleandre", "him", 7, "grocer", [-0.6, 8.4], [-0.6, 6.0]), keeper("Maristelle", "her", 8, "clothes", [-0.1, 8.6], [-0.1, 6.3])],
   box: [-260, 280, -1380, 200], part: [-250, 270, -1370, 190], houses: feet, stands: marks.flatMap(({ shape, at: [x, z], wide: w }) => { const r = wide[shape] || (shape === "pool" ? 1 : 0); return r ? [[x, z, r * w]] : []; }), pools: marks.filter(({ shape }) => shape === "pool").map(({ at: [x, z], wide: w }) => [x, z, w]),
 };
 /** Its people (crowd/), for cityWalk.js `crowd`: `file`: their pack, `residents(made)`: the game's own whole models for whoever is close, or null. */

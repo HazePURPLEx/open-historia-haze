@@ -6,10 +6,11 @@ import { nextTask } from "../../../../runtime/nextTask.js";
 import { createRoomLook } from "./roomLook.js";
 
 export const SEEN = 130;
+/** Whether a point lies in a house one can go into: { house: { at, turn }, size: [half as wide as it is, how deep], from: how far behind its front it begins }. */
+export const isIn = ({ house: { at, turn }, size, from = 0.4 }, x, z) => { const dx = x - at[0], dz = z - at[1], c = Math.cos(turn), s = Math.sin(turn), a = dx * c + dz * s, b = -dx * s + dz * c; return Math.abs(a) < size[0] && b > from && b < size[1]; };
 /** `made`: made/scene.js's world; `rooms`: [{ id, house: { at, turn }, build: () => ({ size, lamps, calm, solid, clear, floor: geometries, moves(it, seconds, beat) }) }]. */
 export const createRooms = ({ made, rooms }) => {
   const all = rooms.map((one) => ({ ...one, it: null })), into = ([x, z], turn, p, to) => { const dx = p.x - x, dz = p.z - z, c = Math.cos(turn), s = Math.sin(turn); return to.set(dx * c + dz * s, p.y, -dx * s + dz * c); };
-  // (What moves, a carriage, is made by whoever moves it, and says itself when it is seen.)
   const make = (one) => {
     const kit = one.build(), look = createRoomLook(made.all, kit), group = new Group(), mesh = (g, m, order = 0) => { const it = new Mesh(g, m); it.castShadow = it.receiveShadow = false; it.renderOrder = order; group.add(it); return it; };
     group.position.set(one.house.at[0], 0, one.house.at[1]); group.rotation.y = -one.house.turn; if (kit.solid) mesh(kit.solid, look.solid); /* (Without: the room itself is made/inside/'s, and only what is put into it is made here.) */ if (kit.clear) mesh(kit.clear, look.clear, 4); if (kit.floor) { mesh(kit.floor, look.floor, 1); mesh(kit.solid, look.below).scale.y = -1; }
@@ -20,12 +21,12 @@ export const createRooms = ({ made, rooms }) => {
     /** Before each picture. `beat`: { hit, low, bars } of the music there (music.js), or nothing. */
     show(seconds, beatOf = () => null) {
       const eye = made.camera.position; for (const one of all) {
-        const far = Math.hypot(eye.x - one.house.at[0], eye.z - one.house.at[1]), sees = far < SEEN; if (!one.it && far < SEEN * 1.25) one.it = make(one); if (!one.it) continue; if (one.id !== "carriage") one.it.group.visible = sees; if (!sees) continue;
+        const far = Math.hypot(eye.x - one.house.at[0], eye.z - one.house.at[1]), sees = far < SEEN; if (!one.it && far < SEEN * 1.25) one.it = make(one); if (!one.it) continue; one.it.group.visible = sees; if (!sees) continue;
         const { look, kit, own } = one.it, { shared } = look, beat = beatOf(one.id) || { hit: 0, low: 0, bars: 0 }; into(one.house.at, one.house.turn, eye, shared.eyeIn.value); shared.beat.value.set(beat.hit, beat.low, beat.bars, 0); kit.moves?.({ look, own, seconds, beat, group: one.it.group });
       }
     },
     /** Whether he is inside one: its id, or "". */
-    within(x, z) { for (const one of all) { const size = one.size, dx = x - one.house.at[0], dz = z - one.house.at[1], c = Math.cos(one.house.turn), s = Math.sin(one.house.turn), a = dx * c + dz * s, b = -dx * s + dz * c; if (Math.abs(a) < size[0] && b > 0.4 && b < size[1]) return one.id; } return ""; },
+    within: (x, z) => all.find((one) => isIn(one, x, z))?.id || "",
     dispose() { for (const { it } of all) if (it) { it.own?.dispose?.(); for (const g of [it.kit.solid, it.kit.clear, it.kit.floor]) g?.dispose(); it.look.dispose(); it.group.removeFromParent(); } },
   };
 };

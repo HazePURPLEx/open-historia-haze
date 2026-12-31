@@ -7,11 +7,10 @@ Branch `claude/project-thread-mfzfm4`, on top of the city (`claude/project-threa
 - **The train**: two carriages (`car0` with a nose, `car1`), one looks into and through them. Within about 28 m the real one is drawn, farther off a simple shape (`kitCanal.js`, `train`).
 - **Furnished rooms** behind all windows upstairs and in the towers: eight rooms, turned round and lit differently, each lies deep behind its pane.
 - New arcade columns, and the street's furniture (`src/Game/Space/made/street.js`): benches, lamps, lanterns, the halt's sign, the teleporter.
-- **The weapon shop** (`inside/arms.py`, file `arms`): a hall as wide as a house. It stands in the city's branch, and waits for the owner's yes to its pictures. The real weapons hang in it (`ARMS_SHOWN` in `doings/liss/rooms.js`, `showArms.js`). The old room can be had back from the commit before.
+- **The weapon shop** (`inside/arms.py`, file `arms`): a hall as wide as a house. It is in. The real weapons hang in it (`ARMS_SHOWN` in `doings/liss/rooms.js`, `showArms.js`). The old room can be had back from the commit before.
 
 ## Next, in this order
 2. **Restaurant, then the club**, the way the weapon shop was made: a `HALLS` entry shaped in the house's own measures, `halls` in `worlds/liss-city.js`, and `build` in `doings/liss/doings.js` without a `solid` of its own. Keep every place in `doings/liss/venues.js`, `city.js` and `solid.js`, or move both together. The club's lights move with the music: those (rings, rays, floor, wall of water) stay in `doings/liss/rooms.js`; only what stands still is shaped beforehand.
-2b. **Bought straight from the display** in the food shop and the clothes shop: `wares: [{ id, at, size }]` (see city-life.md) for what lies there, with new goods for `cityGoods.js`.
 3. **Train**: passengers (real near by, simple far off) and doors that slide open while it stands. `made.aboard` and the older carriage room in `doings/` can go: the carriage carries its own inside (floor 1.02 over the rail's points, free to walk x ±0.95, z ±8.9, doors at z -6, 0, 6).
 4. **The other houses along the street**: medicine, ship parts, a tea bar with seats; the clothes shop at the first houses of the east bank.
 5. Flower beds and soil; fewer triangles.
@@ -39,6 +38,7 @@ All in `scripts/space-age/made-worlds/inside/`. Needs `pip install bpy numpy pil
 It needs its own `<people>.py` with `SHOPS` and `build(name)`, its own painted sheet, and rooms of its own; `bake.py <people> …` and the folder in its world's `insides` do the rest. Keep its own shapes and colours: the Liss are white, gold, turquoise and dark glass with soft curves.
 
 ## Traps
+- What is sold straight from the display hangs on `inside/wares.js` (food and clothes shops) and `ARMS_SHOWN`: move a thing in `liss.py` or `arms.py` and its line there moves too.
 - Never copy baked files while the bake still runs.
 - A light that lies close to a wall draws rags on it: use the material `line` in place of `glow`.
 - A bent ring that isn't flat can twist: give `tube(..., about=<its middle>)`.

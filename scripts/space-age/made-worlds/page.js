@@ -44,4 +44,10 @@ window.views = async (world) => {
   for (const [n, one] of list.entries()) { place(one); it.all.seconds.value = 12; await it.settled(); said.push({ name: one.name, at: one.eye.map(Math.round), ...it.render() }); c.drawImage(canvas, (n % 2) * W, Math.floor(n / 2) * H, W, H); }
   return { first, said, url: sheet.toDataURL("image/jpeg", 0.9) };
 };
-window.it = () => it; Object.defineProperty(window, "crowd_", { get: () => crowd }); window.life_ = () => life; window.place_ = place; window.ready = true;
+// (`tally`: which shapes the picture is made of, and in which pass: thousands of triangles, pieces.)
+const tally = () => {
+  const { renderer, rows } = it, was = renderer.renderBufferDirect, sums = {}, names = new Map(); for (const row of Object.values(rows)) for (const [n, net] of (row.nets || []).entries()) if (net) names.set(net.mesh, `${row.name}/${n}`);
+  renderer.renderBufferDirect = function (camera, scene, g, material, object, group) { const before = { ...renderer.info.render }; was.call(this, camera, scene, g, material, object, group); const target = renderer.getRenderTarget(), pass = camera.isOrthographicCamera ? (material.colorWrite === false || camera.right > 1 ? "shadow" : "sheet") : target ? `${target.width}${camera === it.camera ? "" : "m"}` : "screen", name = names.get(object) || object.name || object.userData.what || (object.userData.land ? "land" : object.material?.type || "other"), key = `${pass}|${name}`; sums[key] ||= [0, 0]; sums[key][0] += (renderer.info.render.triangles - before.triangles) / 1000; sums[key][1] += renderer.info.render.calls - before.calls; };
+  it.shadows(); it.render(); renderer.renderBufferDirect = was; const passes = {}; for (const [key, [t, c]] of Object.entries(sums)) { const pass = key.split("|")[0]; passes[pass] ||= [0, 0]; passes[pass][0] += t; passes[pass][1] += c; } return { passes, most: Object.entries(sums).sort((p, q) => q[1][0] - p[1][0]).slice(0, 45).map(([key, [t, c]]) => `${key} ${Math.round(t)}/${c}`) };
+};
+window.tally = tally; window.it = () => it; Object.defineProperty(window, "crowd_", { get: () => crowd }); window.life_ = () => life; window.place_ = place; window.ready = true;

@@ -11,8 +11,8 @@
 .oh-city-keys kbd:not(:nth-child(-n + 4)) { margin-left: .6rem; }
 .oh-city-where { animation: oh-city-where 3.4s both; font-size: 1.9rem; font-weight: 700; left: 50%; position: absolute; text-shadow: 0 2px 14px #04060a, 0 0 3px #04060a; top: 14%; transform: translateX(-50%); }
 @keyframes oh-city-where { 0%, 100% { opacity: 0; } 14%, 76% { opacity: 1; } }
-.oh-city .oh-city-hint { align-items: center; background: var(--back); border-radius: 12px; bottom: 5.5rem; display: flex; gap: .55rem; left: 50%; max-width: min(90vw, 44rem); padding: .6rem 1.1rem; position: absolute; transform: translateX(-50%); }
-.oh-city-hint b { font-size: 1.05rem; }
+.oh-city .oh-city-hint { align-items: center; background: var(--back); border-radius: 12px; bottom: 5.5rem; display: flex; gap: .55rem; left: 50%; max-width: min(90vw, 44rem); padding: .6rem 1.1rem; position: absolute; transform: translateX(-50%); width: max-content; }
+.oh-city-hint b { font-size: 1.05rem; white-space: nowrap; }
 .oh-city-hint span { color: #cfd6d4; }
 .oh-city-hint kbd { border-color: var(--gold); color: var(--gold); font-size: .95rem; padding: .15rem .55rem; }
 .oh-city-corner { bottom: 1.2rem; display: grid; justify-items: center; position: absolute; right: 1.2rem; width: 220px; }
@@ -45,6 +45,10 @@
 .oh-city-pick > span[data-shut] { color: #f0b48b; }
 .oh-city-deal { border-top: 1px solid rgba(244, 241, 234, .12); margin-top: .9rem; padding-top: .9rem; }
 .oh-city-deal .oh-space-go { margin-top: .8rem; }
+.oh-city-hues { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .6rem; }
+.oh-city-hues button { background: rgba(244, 241, 234, .05); border: 1px solid rgba(244, 241, 234, .14); border-radius: 999px; color: #f4f1ea; cursor: pointer; font: inherit; font-size: .88rem; min-height: 2.2rem; padding: .2rem .8rem; }
+.oh-city-hues button:hover { border-color: #d6a54b; }
+.oh-city-hues button[aria-pressed=true] { background: rgba(214, 165, 75, .16); border-color: #d6a54b; }
 .oh-city .oh-city-menu li { grid-template-columns: minmax(0, 1fr) auto auto; }
 .oh-city-menu em { align-self: center; grid-column: 2; grid-row: 1 / span 2; margin: 0 .3rem; }
 .oh-city-menu button { grid-column: 3; }
@@ -64,5 +68,20 @@
 .oh-city-spot:hover, .oh-city-spot:focus-visible { border-color: #fff; outline: none; }
 .oh-city-about { background: rgba(15, 19, 24, .95); border: 1px solid rgba(244, 241, 234, .16); border-radius: 14px; bottom: 1.2rem; max-width: 24rem; padding: 1rem 1.2rem; position: absolute; right: 1.2rem; }
 .oh-city-about .oh-space-go { margin-top: .8rem; }
+/* What he looks at on show: a small card beside it. */
+.oh-city .oh-city-ware { animation: oh-city-ware .16s ease-out; background: var(--back); border: 1px solid var(--gold); border-radius: 12px; display: grid; gap: .5rem; left: 0; padding: .8rem 1rem; position: absolute; top: 0; width: min(19rem, 70vw); }
+@keyframes oh-city-ware { from { opacity: 0; } }
+.oh-city-ware header { align-items: baseline; display: flex; gap: 1rem; justify-content: space-between; }
+.oh-city-ware h3 { font-size: 1.15rem; margin: 0; }
+.oh-city-ware header b { color: var(--gold); font-size: 1.15rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.oh-city-ware p { color: #cfd6d4; font-size: .92rem; margin: 0; }
+.oh-city-ware .oh-city-ware-done { color: #8fe3b4; font-weight: 600; }
+.oh-city-ware dl { display: flex; gap: 1.1rem; margin: 0; }
+.oh-city-ware dt { color: #a9b2b6; font-size: .8rem; }
+.oh-city-ware dd { font-variant-numeric: tabular-nums; font-weight: 600; margin: 0; white-space: nowrap; }
+.oh-city-ware footer { display: flex; flex-wrap: wrap; gap: .4rem 1.1rem; }
+.oh-city-ware footer kbd { border-color: var(--gold); color: var(--gold); padding: .1rem .5rem; }
+.oh-city-hint[data-train] { border: 1px solid #35c9d0; font-size: 1.08rem; padding: .8rem 1.3rem; }
+@media (prefers-reduced-motion: reduce) { .oh-city .oh-city-ware { animation: none; } }
 @media (max-width: 760px) { .oh-city-map { grid-template-columns: 1fr; grid-template-rows: 45% 55%; } .oh-city-list { order: 2; } .oh-city-keys { display: none; } .oh-city-corner, .oh-city-corner button, .oh-city-corner canvas { height: auto; width: 150px; } .oh-city-corner button, .oh-city-corner canvas { height: 150px; } .oh-city .oh-city-hint { bottom: 13rem; } }
 @media (prefers-reduced-motion: reduce) { .oh-city-dark, .oh-city-making-plan canvas + canvas, .oh-city-making > i { transition: none; } .oh-city-where { animation: none; } }

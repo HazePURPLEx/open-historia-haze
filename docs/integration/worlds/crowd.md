@@ -25,7 +25,7 @@
 
 ## The player among them
 
-- People are solid: `crowd.clear(to, r, y)` moves `to` out of whoever stands there (0.28 m each). Ask it first, the walls after it. He slides round people; whoever is too close already isn't thrown out. If people hold him up for longer than half a second they count for less and less, so no throng and no doorway keeps him.
+- People are solid: `crowd.clear(to, r, y)` moves `to` out of whoever stands there (0.28 m each). Ask it first, the walls after it. He slides round people; whoever is too close already isn't thrown out. If he gets no further for about a second they count for less and less and in the end for nothing, so no throng and no doorway keeps him.
 - Whoever he is about to walk into steps aside, and goes back to their spot in small steps once he is 1.3 m away (`yields`, `shifts`). Dancers keep dancing. Whoever sits or sells stays.
 - `minds`: some look when he comes near, whoever he stops beside looks up for some seconds, a few greet (the lines in `peoples/`), dancers and some others smile. Never more than four at once.
 - `near.js` `looks`: eyes, smile, mouth while they speak, blinking. `one.look` grows to their right and the rig's own turn to their left: until 2026-12-30 the whole models near by looked away from him.

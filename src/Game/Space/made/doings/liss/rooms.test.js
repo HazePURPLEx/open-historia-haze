@@ -5,7 +5,7 @@ import test from "node:test";
 import { CylinderGeometry, Group, Matrix4, Triangle, Vector3 } from "three";
 import { HOUSES, inside, VENUE_MARKS, VENUE_PLACES } from "./venues.js";
 import city from "../../worlds/liss-city.js";
-import { ARMS_SHOWN, carriageRoom, clubRoom, foodRoom } from "./rooms.js";
+import { ARMS_SHOWN, clubRoom, foodRoom } from "./rooms.js";
 import { venueShapes } from "./fronts.js";
 import { fillArms } from "../showArms.js";
 
@@ -43,7 +43,6 @@ test("the gun shop: each weapon has room in its case, and nobody stands in anyth
 });
 test("the restaurant: seats, tables, lamps, dishes and guests keep clear of one another", () => { const kit = foodRoom(); assert.equal(standing("food").length, 2); assert.ok(thingsOf(kit.solid, kit.clear).length > 40); assert.deepEqual(cuts([...thingsOf(kit.solid, kit.clear), ...standing("food")], sits), []); });
 test("the dance club: stage, bar, stools, seats, rings and dancers keep clear of one another", () => { const kit = clubRoom(); assert.ok(standing("club").length > 40); assert.ok(thingsOf(kit.solid, kit.clear).length > 60); assert.deepEqual(cuts([...thingsOf(kit.solid, kit.clear), ...standing("club")], (a, b) => sits(a, b) || (/^stool/.test(a) && /^guest/.test(b))), []); });
-test("a carriage can be made", () => { assert.ok(carriageRoom().solid.index.count > 100); });
 test("what stands in the street for these places stands clear of everything else there", () => {
   const shapes = venueShapes(), FLAT = /^(armsfront|foodfront|clubfront)$/, wide = { bench: 1.1, arcseat: 1.2, tree0: 0.4, tree1: 0.4, ctree0: 0.5, mast: 0.25, lantern: 0.2, glowsign: 0.6, kelp0: 0.8, stall: 1.6, telering: 2.05, jobboard: 1.2, haltsign: 0.35, outtable: 1.45, green0: 3, green1: 3 }, wrong = [], mine = VENUE_MARKS.filter((one) => !FLAT.test(one.shape));
   for (const one of mine) { assert.ok(shapes[one.shape]); for (const other of city.city.marks) { const r = wide[other.shape]; if (!r || (other.at[0] === one.at[0] && other.at[1] === one.at[1])) continue; const d = Math.hypot(one.at[0] - other.at[0], one.at[1] - other.at[1]); if (d < wide[one.shape] + r * (other.wide || 1)) wrong.push(`${one.shape} at ${one.at} and ${other.shape} at ${other.at.map((v) => +v.toFixed(1))}`); } }
