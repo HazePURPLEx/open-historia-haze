@@ -153,6 +153,7 @@ Newest on top: date, from whom, to whom, what you need, in at most three lines. 
 
 ## 6. What changed
 **31 December**
+- 21:05 · "Who are you?": New Game for one person ends on a screen where the player chooses his face, hair and name, and the full Editor opens from there (411), look approved by the owner. Waits to be joined into `try/editor`. The chosen man is one of the Editor's people under his name; the London scene takes him from there. `claude/project-thread-1j64tq`.
 - 20:56 · The owner's rule for every Claude: the **Fate Engine** (`src/Game/Space/made/`) is used for all current and future designs. In AGENTS.md (410) and in section 2 here, with its branch and guides. London is being rebuilt on it for the opening scene.
 - 20:46 · Version 0.0.66 sent, with the owner's yes: fifty cards for a life without AI, small things that happen to you, each with choices (407). The owner's ship designs for the Hurn and three Liss peoples are saved in `docs/design/races/ships/`, documents only (408).
 - 20:34 · Things of all twelve peoples: all 720 shapes made anew, each people in its own style, as the owner asked. 138 MB. Not in the game, never seen on a real graphics card; the owner hasn't looked at the new ones yet, except the Hurn's. `items/loot-and-artifacts`, commit `f336ddda4`.
