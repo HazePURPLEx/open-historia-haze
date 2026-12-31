@@ -17,6 +17,7 @@ import { rgb } from "./noise.js";
 import { lavaLook, ownOf } from "./ownLook.js";
 import { prepared } from "./prepare.js";
 import { evenSkins, loadSkins } from "./skins.js";
+import { loadRooms } from "./furnished.js";
 import { ROW } from "./spread.js";
 import { createStops } from "./stops.js";
 import { createFar } from "./far.js";
@@ -40,6 +41,7 @@ export const createMade = ({ canvas, say: given_, hour = "day", worker = beside,
 
   // What everything is covered with. Until it is there all is even.
   all.skins.value = evenSkins(); held.push({ dispose: () => all.skins.value.dispose() }); const skinned = loadSkins(skins).then((made) => { if (gone) { made.dispose(); return; } all.skins.value.dispose(); all.skins.value = made; }, (error) => console.warn("[made] the surfaces didn't come", error));
+  const furnished = say.insides?.rooms ? loadRooms(`${base}${say.insides.folder}${say.insides.rooms}.webp`).then((made) => { if (gone) { made.dispose(); return; } all.mfRooms.value = made; all.mfFurnished.value = 1; held.push(made); }, (error) => console.warn("[made] the rooms didn't come", error)) : null;
   all.leaves = { value: paintLeaves() }; held.push(all.leaves.value); if (say.art) { all.art.value = paintArt(say.art, say.seed); held.push(all.art.value); }
   // The sky's own light comes from straight above and throws a wide soft shadow: so it is dim under roofs and trees.
   const above = new DirectionalLight(new Color(...rgb(say.sky.shade[0])), say.sky.shade[2] * 1.15); above.castShadow = true; above.shadow.autoUpdate = false; above.shadow.mapSize.set(1024, 1024); above.shadow.bias = -0.0012; above.shadow.radius = 3.2; from.intensity = say.sky.shade[2] * 0.52; scene.add(above, above.target);
@@ -149,7 +151,7 @@ export const createMade = ({ canvas, say: given_, hour = "day", worker = beside,
     ground: (x, z, y = 0) => { const h = land.height(x, z); return land.besides(x, z) <= 0 && (y > -1.2 || h > -2.5) ? Math.max(0, h, land.city ? land.city.deck(x, z) : 0) : h; },
     size(w, h, ratio) { renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); seenWide[0] = Math.round(w * ratio); seenWide[1] = Math.round(h * ratio); fit(); },
     /** Settles once all that is seen from here is there, and the graphics card has ready what it is drawn with. */
-    async ready() { await skinned; await heavens?.ready; await insides?.ready(); await settled(); await renderer.compileAsync(scene, camera); },
+    async ready() { await skinned; await furnished; await heavens?.ready; await insides?.ready(); await settled(); await renderer.compileAsync(scene, camera); },
     /** All that stands in the scene, seen or not, is made ready for the graphics card: programs, pictures and shapes (made/prepare.js), so that nothing stops the page when it is first seen. Again after `graphics`. `tell`: how far it is, 0 to 1. */
     prepare: (tell) => prepared({ renderer, scene, camera, screen: !film, gone: () => gone, tell }).then(() => { fresh = true; }),
     render() { renderer.info.reset(); moment(); since += 1; if (asked && (tier !== "medium" || since >= 3)) { light.shadow.needsUpdate = true; asked = false; since = 0; } if (fresh) shine(eye.x, eye.z, left.has("shadows") ? "no" : true); sky.position.copy(eye); draw(); const { calls, triangles } = renderer.info.render, { geometries: shapes, textures: pictures } = renderer.info.memory; return { calls, triangles, land: [...squares.values()].reduce((n, it) => n + (it.mesh?.visible ? it.g.index.count / 3 : 0), 0), shapes, pictures, squares: squares.size, cells: cells.size }; },
