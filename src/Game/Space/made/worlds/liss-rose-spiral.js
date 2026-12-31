@@ -1,6 +1,7 @@
 /*! Open Historia — made worlds: the Rose Spiral, a reef of pink coral that one sees from space © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Two arms of coral wind inwards through turquoise shallows, their backs just out of the water. One comes down on a small cay with trees like open shells, and walks along an arm, among corals as tall as trees and under the jaw of something that hunted here, to the pool in the middle where the Rose stands.
 // Planet, place 172 E, 33 S: planet/liss.js. The reef: landSpiral.js; the corals: kitCoral.js. North is -z.
+import { grown, PIECES } from "./lissGrown.js";
 import { duskOf } from "../dusk.js";
 import { createLand } from "../land.js";
 import { alongArm, WOUND } from "../landSpiral.js";
@@ -56,11 +57,11 @@ const world = {
 const land = createLand(world), FLOOR = land.height(...LANDING) + 0.14, jaw = at(Math.round(ARM.length * 0.52));
 export const JAW = jaw.at;
 export default {
-  ...world, treads: [{ at: LANDING, r: 4.9, y: FLOOR }],
+  ...world, laid: PIECES, treads: [{ at: LANDING, r: 4.9, y: FLOOR }],
   wildlife: SPIRAL,
-  finds: [{ shape: "landing", at: LANDING, y: FLOOR, turn: 40 }, { shape: "post", at: LANDING, size: 0.01, flat: 6.2 }, { shape: "lamppost", at: [LANDING[0] + OUT[1] * 5.4 + OUT[0] * 2, LANDING[1] - OUT[0] * 5.4 + OUT[1] * 2], turn: 120 },
+  finds: grown([{ shape: "landing", at: LANDING, y: FLOOR, turn: 40 }, { shape: "post", at: LANDING, size: 0.01, flat: 6.2 }, { shape: "lamppost", at: [LANDING[0] + OUT[1] * 5.4 + OUT[0] * 2, LANDING[1] - OUT[0] * 5.4 + OUT[1] * 2], turn: 120 },
     { shape: "rose", at: ROSE, y: -1.7, size: 8.6, tall: 1.05 }, { shape: "jaw", ...jaw, y: 0.7 }, ...[0.08, 0.30, 0.46].map((t, k) => { const one = at(Math.round(ARM.length * t) + 1, k % 2 ? 2.2 : -2.2); return { shape: `sign${k % 2}`, at: one.at, turn: one.turn + 90 }; }),
-    ...Array.from({ length: 7 }, (_, k) => { const a = TURNS - 0.35 - k * 0.42; return { shape: "bowl", at: [Math.cos(a) * 14.2, Math.sin(a) * 14.2], turn: k * 40, size: 0.9 }; }), { shape: "chest1", at: at(Math.round(ARM.length * 0.52) + 2, 2.6).at, turn: 20 }],
+    ...Array.from({ length: 7 }, (_, k) => { const a = TURNS - 0.35 - k * 0.42; return { shape: "bowl", at: [Math.cos(a) * 14.2, Math.sin(a) * 14.2], turn: k * 40, size: 0.9 }; }), { shape: "chest1", at: at(Math.round(ARM.length * 0.52) + 2, 2.6).at, turn: 20 }]),
   lights: { over: [-130, -130, 130, 130], all: [[LANDING[0] + OUT[1] * 5.4 + OUT[0] * 2, 3.6, LANDING[1] - OUT[0] * 5.4 + OUT[1] * 2, "#ffd9a4", 1.5], [0, 6, 0, "#ff8a8e", 2.0], ...Array.from({ length: 7 }, (_, k) => { const a = TURNS - 0.35 - k * 0.42; return [Math.cos(a) * 14.2, 1.4, Math.sin(a) * 14.2, "#ffb878", 1.2]; })] },
   start: { x: LANDING[0] + 0.6, z: LANDING[1], turn: Math.atan2(ARM[2][0] - LANDING[0], -(ARM[2][1] - LANDING[1])) },
 };

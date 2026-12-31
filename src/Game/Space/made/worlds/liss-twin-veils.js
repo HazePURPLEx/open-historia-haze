@@ -1,6 +1,7 @@
 /*! Open Historia — made worlds: the Twin Veils, a jungle island of the Liss with a hidden lagoon © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // From the sea it is a wall of green. One comes ashore in the south, where somebody else's camp still stands, and goes in through a gorge; then it opens, and two rivers fall into a lagoon that no ship can see. Behind the greater of them there is dry ground.
 // Planet, place 52 W, 3 S: planet/liss.js. Its shape is landVeils.js `veils`, the falls kitFalls.js, the green kitJungle.js. North is -z.
+import { grown, PIECES } from "./lissGrown.js";
 import { placeOf } from "../planet/liss.js";
 import { duskOf } from "../dusk.js";
 import { FALL } from "../kitFalls.js";
@@ -64,7 +65,7 @@ const FLOOR = land.height(...LANDING) + 0.14, SPOT = land.height(...BEHIND), POR
 const LEFT_ = [{ shape: "awning", at: CAMP, turn: 20, flat: 4 }, { shape: "chest0", at: [CAMP[0] + 1.6, CAMP[1] + 1.4], turn: 20 }, { shape: "chest1", at: [CAMP[0] - 1.9, CAMP[1] - 0.4], turn: -70 }, { shape: "hearth", at: [CAMP[0] + 3.6, CAMP[1] - 2.6] }, { shape: "chest0", at: out(0, -3.4, 4.0), turn: VEILS[0].turn + 150 }, ...LAMPS.map((at) => ({ shape: "lantern", at })), { shape: "chest1", at: out(0, 3.9, 4.3), turn: VEILS[0].turn + 195 }, ...[-1.6, 0, 1.7].map((x, k) => ({ shape: `sign${k % 2}`, at: out(0, x, 4.1), turn: VEILS[0].turn + 6 * (k - 1), size: k === 1 ? 1.15 : 0.95, sink: 0.1 }))];
 void SPOT; void hash; void trailAt;
 export default {
-  ...world, land: SHAPED, treads: [{ at: LANDING, r: 4.9, y: FLOOR }], ground: [...world.ground, { skin: "gravel", colours: ["#4e4230", "#6f5f44"], where: [3, "trail"], above: [1.4, 2.6], much: 0.85 }], finds: [...falls, ...brooks, ...PORT, ...LEFT_],
+  ...world, laid: PIECES, land: SHAPED, treads: [{ at: LANDING, r: 4.9, y: FLOOR }], ground: [...world.ground, { skin: "gravel", colours: ["#4e4230", "#6f5f44"], where: [3, "trail"], above: [1.4, 2.6], much: 0.85 }], finds: grown([...falls, ...brooks, ...PORT, ...LEFT_]),
   wildlife: FALLS,
   trails: [{ shape: "tread", kinds: 3, every: 1.0, loose: 0.22, sink: 0.08, bend: 0.8, along: [[-28, -204.5], [-44, -210], [-60, -224]] }],
   lights: { over: [-130, -430, 140, -180], all: [...LAMPS.map(([x, z]) => [x, 1.5, z, "#ffb45e", 2.6]), [...GATE.slice(0, 1), 3.6, GATE[1], "#ffd9a4", 1.5]] },

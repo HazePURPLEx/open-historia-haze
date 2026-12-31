@@ -1,6 +1,7 @@
 /*! Open Historia — made worlds: the Ivory Teeth, needles of pale limestone in the shallows of the Liss' sea © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // A shelf of turquoise shallows, and out of it the needles rise, sheer from the water. Round the greatest of them somebody has cut a way: it goes up from a small beach, past a ledge, over a hanging bridge to a post on the next needle, and on to the post at the top.
 // Planet, place 122 E, 20 S: planet/liss.js. The needles, the way and what stands there: kitTeeth.js. North is -z.
+import { grown, PIECES } from "./lissGrown.js";
 import { duskOf } from "../dusk.js";
 import { BRIDGE, GREAT, HANG, POST_R, PULPIT, sagAt, STAIR, TOP, wayAt, wayUp } from "../kitTeeth.js";
 import { createLand } from "../land.js";
@@ -89,7 +90,7 @@ const world = {
 const land = createLand(world), FLOOR = land.height(...LANDING) + 0.14;
 finds.push({ shape: "landing", at: LANDING, y: FLOOR, turn: 20 }, { shape: "post", at: LANDING, size: 0.01, flat: 6.2 }, { shape: "lamppost", at: [LANDING[0] + 4.4, LANDING[1] + 3.6], turn: 200 }, { shape: "sign0", at: [FOOT[0] + 2.6, FOOT[1] + 1.6], turn: -60 }, { shape: "drift0", at: [41, 24], turn: 60 }); treads.push({ at: LANDING, r: 4.9, y: FLOOR });
 export default {
-  ...world, finds, treads,
+  ...world, laid: PIECES, finds: grown(finds), treads,
   wildlife: TEETH,
   trails: [{ shape: "tread", kinds: 3, every: 1.0, loose: 0.22, sink: 0.08, bend: 0.8, along: [[LANDING[0] - 5.4, LANDING[1] - 2.4], [FOOT[0] + 2.0, FOOT[1] - 0.4]] }],
   lights: { over: [-90, -90, 90, 90], all: [[LANDING[0] + 4.4, 3.6, LANDING[1] + 3.6, "#ffd9a4", 1.5]] },

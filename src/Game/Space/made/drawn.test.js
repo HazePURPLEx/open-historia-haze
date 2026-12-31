@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { pieces } from "../../../../scripts/space-age/liss-planet/pieces.mjs";
 import { createWalker } from "../walk/walker.js";
 import { createDrawn } from "./drawn.js";
 import { KITS, shapesOf } from "./kit.js";
@@ -14,7 +15,7 @@ const flat = { height: () => 0, besides: () => 1e9, towns: {} }, rowOf = (x, y, 
 const boxed = (w, h, d, of = OF.plain, y = 0) => { const n = createNet(); n.block((a, b, c) => [(a - 0.5) * w, y + b * h, (c - 0.5) * d], [w, h, d], 0.01, () => [1, 1, 1], of); return n.done(); };
 const kitOf = (nets) => { const drawn = createDrawn((name) => nets[name]); return createStops(flat, () => 0, drawn); };
 /** Somebody who walks for so long: where he is then, and how near he came to anything hard that is drawn. */
-const goes = (stops, ground, x, z, turn, { seconds = 4, sea = -1e9, fast = true, jump = false } = {}) => { let hold = null, least = 1; const walker = createWalker({ x, z, turn, solid: { clear: stops.clear, floor: stops.floor, pockets: true }, ground: stops.carries(ground), sea, air: (a, b) => (hold ? hold(a, b) : { x: a, z: b }) }), { me } = walker; hold = stops.stays(me, ground); for (let t = 0; t < seconds; t += 1 / 60) { walker.step(1 / 60, { ahead: true, fast, jump }); if (t > 0.2 && !me.air) least = Math.min(least, ...stops.seen(me.x, me.z, me.y).map(({ far }) => far)); } return { me, least }; };
+const goes = (stops, ground, x, z, turn, { seconds = 4, sea = -1e9, fast = true, jump = false, y = null } = {}) => { let hold = null, least = 1; const walker = createWalker({ x, z, turn, solid: { clear: stops.clear, floor: stops.floor, pockets: true }, ground: stops.carries(ground), sea, air: (a, b) => (hold ? hold(a, b) : { x: a, z: b }) }), { me } = walker; if (y !== null) me.y = y; hold = stops.stays(me, ground); for (let t = 0; t < seconds; t += 1 / 60) { walker.step(1 / 60, { ahead: true, fast, jump }); if (t > 0.2 && !me.air) least = Math.min(least, ...stops.seen(me.x, me.z, me.y).map(({ far }) => far)); } return { me, least }; };
 
 test("a wall is solid where it is drawn, a low step carries him, what is higher than a jump stays closed", () => {
   const stops = kitOf({ wall: boxed(4, 2, 0.1), step: boxed(4, 0.3, 4), table: boxed(4, 0.9, 4) }), ground = () => 0; stops.add("a", [["wall", rowOf(0, 0, 0)], ["step", rowOf(20, 0, 0, 0.3)], ["table", rowOf(40, 0, 0)]]);
@@ -28,7 +29,7 @@ test("grass and light let him through, and nobody steps over a cliff or into som
 
 /** A place with all that stands in it, about where he arrives. */
 const standing = async (id) => {
-  const { default: city } = await import(`./doings/liss/${id}.js`), { say, start } = city, kit = { ...shapesOf(say.dyes), ...KITS[say.kit]() }, land = createLand(say), stops = createStops(land, (name) => kit[name]?.[3] || 0, createDrawn((name) => kit[name]?.[0](1) || null)), sea = say.sea?.at ?? -1e9, all = new Map();
+  const { default: city } = await import(`./doings/liss/${id}.js`), { say, start } = city; pieces(say.laid); const kit = { ...shapesOf(say.dyes), ...KITS[say.kit]() }, land = createLand(say), stops = createStops(land, (name) => kit[name]?.[3] || 0, createDrawn((name) => kit[name]?.[0](1) || null)), sea = say.sea?.at ?? -1e9, all = new Map();
   const add = (key, rows) => { const own = Object.entries(rows).filter(([name]) => kit[name]); stops.add(key, own); for (const [name, list] of own) { if (!all.has(name)) all.set(name, []); for (let n = 0; n < list.length; n += ROW) all.get(name).push(list.subarray(n, n + ROW)); } }; add("finds", foundIn(land));
   for (const [net, size] of [["mid", 64], ["tall", 128]]) { const rows = say.grows.map((one, n) => ({ ...one, id: n })).filter((one) => one.net === net); for (let a = -1; a <= 1; a += 1) for (let b = -1; b <= 1; b += 1) add(`${net},${a},${b}`, wildIn(land, rows, Math.floor(start.x / size) + a, Math.floor(start.z / size) + b, size)); }
   const ground = (x, z, y = 1e9) => { const h = Math.max(land.height(x, z), land.tread(x, z, y)); return land.besides(x, z) <= 0 && (y > -1.2 || h > -2.5) ? Math.max(0, h) : h; }; return { all, stops, ground, sea };
@@ -50,4 +51,12 @@ test("the great needle is solid: nobody gets into it from its stair, nor into th
   for (const { at: [x, z], y } of STEPS.filter((_, n) => n < 24)) for (const off of [-0.7, 0, 0.7]) looks(x, z, ground(x, z, y + 0.6), Math.atan2(-x, z) + off, "the needle");
   for (const [name, rows] of all) for (const [x, , z, , wide] of rows) { if (Math.hypot(x - LANDING[0], z - LANDING[1]) > 14 || !stops.seen(x, z, ground(x, z, 6)).some(({ one, far }) => one.name === name && far < 0.6)) continue; for (let k = 0; k < 8; k += 1) { const a = (k / 8) * Math.PI * 2, r = 1.2 + 1.2 * wide, px = x + Math.sin(a) * r, pz = z - Math.cos(a) * r, h = ground(px, pz, 6); if (h > sea - 0.4) looks(px, pz, h, a + Math.PI, name); } }
   assert.ok(walks > 60, `${walks} walks`); assert.deepEqual(wrong.filter((said) => said.startsWith("the needle")), []); /* (On a slope he brushes past a leaf now and then.) */ assert.ok(wrong.length <= walks * 0.04, `${wrong.length} of ${walks}: ${wrong.join("; ")}`);
+});
+test("whoever goes to a place at once, from the map, stands on firm ground there and can walk off, on every island", async () => {
+  const { createFirm } = await import("./doings/firm.js"), { createPlaces } = await import("./doings/places.js"), wrong = [];
+  for (const id of PLACES) {
+    const { stops, ground, sea } = await standing(id), { default: city } = await import(`./doings/liss/${id}.js`), firm = createFirm({ ground: stops.carries(ground), clear: (x, z, r, y) => stops.clear(x, z, r, y), dry: sea + 0.06 });
+    for (const one of createPlaces(city.doings).all) { const { x, z, y = null } = one.stands[0], h = y ?? ground(x, z), spot = firm.near(x, z, h); if (!spot) { wrong.push(`${id}, ${one.name}: no spot`); continue; } const off = Math.hypot(spot.x - x, spot.z - z); let far = 0; for (let k = 0; k < 8 && far < 3; k += 1) { const { me } = goes(stops, ground, spot.x, spot.z, (k * Math.PI) / 4, { seconds: 3, sea, y: spot.y }); far = Math.max(far, Math.hypot(me.x - spot.x, me.z - spot.z)); } if (off > 8 || far < 3 || Math.abs(spot.y - h) > 2) wrong.push(`${id}, ${one.name}: ${off.toFixed(1)} m beside it, gets ${far.toFixed(1)} m away`); }
+  }
+  assert.deepEqual(wrong, []);
 });
