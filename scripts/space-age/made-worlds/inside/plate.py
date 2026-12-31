@@ -3,6 +3,7 @@
 # The sea behind the far wall moves and is not in it: doings/liss/rooms.js. The tables stand at FOOD_TABLES and the dishes on the counter at FOOD_SHOWN there; what stops him: doings/liss/solid.js FOOD. Whatever is moved here moves there too.
 import numpy as np
 import arms as A
+import homes as H
 import parts as P
 from art import place
 from clay import TURN, blend, lin, luck
@@ -11,6 +12,8 @@ GOLD, BRONZE, PEARL, DARK, TEAL, STONE, LIT = P.GOLD, P.BRONZE, P.PEARL, P.DARK,
 WARM, SAND, SEA, CORAL = "#ffdcaa", "#eadcc2", "#12454c", "#c8643f"
 arc, X, SPRING, HIGH, MID, vault, turned = P.arc, A.X, A.SPRING, A.HIGH, A.MID, A.vault, A.turned
 Z0, ZB, RIBS, TABLES = 1.92, 18.62, (2.14, 3.1, 7.3, 11.5, 15.0, 18.45), [(-6.2, 5.2), (-6.2, 9.4), (6.2, 5.2), (6.2, 9.4)]
+# (Tables for two in the middle of the hall; their chairs stand NEAR before and behind them. And the chairs along the window.)
+PAIRS, NEAR, ALONG = [(e * x, z) for e in (-1, 1) for x, z in ((2.9, 5.1), (2.9, 8.0), (2.9, 10.9))], .82, (5.15, 5.95, 6.75, 7.55)
 
 
 def swimmer(k, l=.3, dye="#ffd9a0", mat="glaze", bend=.25):
@@ -41,7 +44,7 @@ def coral(k, r=.16, dye=CORAL, seed=0):
 def shell_room(k):
     n, m = 8, 8; w, d = 2 * X / n, (ZB - 1.86) / m
     for i in range(n):
-        for j in range(m): a, b = i % 2, j % 2; k.flat((-X + i * w, 0, 1.86 + j * d), (-X + (i + 1) * w, 0, 1.86 + j * d), (-X + i * w, 0, 1.86 + (j + 1) * d), "polish", "#93aba6", out=(0, 1, 0), small=False, uv=lambda u, v, a=a, b=b: place("floor2", .0006)(1 - u if a else u, 1 - v if b else v))
+        for j in range(m): a, b = i % 2, j % 2; k.flat((-X + i * w, 0, 1.86 + j * d), (-X + (i + 1) * w, 0, 1.86 + j * d), (-X + i * w, 0, 1.86 + (j + 1) * d), "polish", "#a8aca0", out=(0, 1, 0), small=False, uv=lambda u, v, a=a, b=b: place("floor2", .0006)(1 - u if a else u, 1 - v if b else v))
     k.flat((-9.98, -.004, 1.25), (9.98, -.004, 1.25), (-9.98, -.004, 1.87), "stone", STONE, out=(0, 1, 0), nu=8, small=False); k.box((-9.2, -.004, 1.85), (9.2, .009, 1.89), "gold", GOLD, r=.003, small=False)
     with k.at((0, 0, 7.4)):
         polar = lambda u, r, y=.008: (np.cos(u) * r, y + 0 * u, np.sin(u) * r); many = 16
@@ -117,7 +120,7 @@ def stores(k, e, z):
     def fill(n, x0, x1, y, q):
         for i in range(7):
             x = x0 + (i + .5) * (x1 - x0) / 7; t = (i + n * 2 + (e > 0)) % 5
-            with k.finely(.6), k.at((x, y, q), i):
+            with k.finely(.45), k.at((x, y, q), i):
                 if t == 0: [P.bowl(k, .13 - .004 * j, .06, "glaze", [PEARL, TEAL][(i + j) % 2]) if j == 3 else k.lathe([[.018 * j, .06], [.018 * j + .03, .12], [.018 * j + .034, .125]], "glaze", [PEARL, TEAL][(i + j) % 2], 20) for j in range(4)]
                 elif t == 1: P.jar(k, .22, .075, ["#d8842c", "#7a9a4a", "#b8402a", "#e8d3a0"][(i + n) % 4], label=i)
                 elif t == 2: P.bowl(k, .14, .07, "glaze", TEAL); P.leafy(k, (0, .07, 0), 6, .26, i + n * 3, hang=False, wide=.10)
@@ -126,7 +129,7 @@ def stores(k, e, z):
     with k.at((e * X, 0, z), e * np.pi / 2): P.niche(k, 0, 1.22, 2.84, 0, 2.7, .40, 4, "#1d5a5e", PEARL, WARM, fill, .30, (-1.75, 1.75, 1.12, SPRING))
 
 
-def seats(k, x, z, q, lamp=True, dye=None):
+def seats(k, x, z, q, dye=None):
     """A seat of velvet bent round its table, its back like a scallop: high in the middle, in grooves; the table a round stone in the air, laid for four."""
     turn = np.pi / 2 if x < 0 else -np.pi / 2; dye = dye or ["#1f6a6e", "#b4553a"][q % 2]; N = 15
     def at(u, o, y): a = turn + np.pi + (u - .5) * np.pi * 1.25; return x + np.sin(a) * (1.15 + o), y, z - np.cos(a) * (1.15 + o)
@@ -150,8 +153,109 @@ def seats(k, x, z, q, lamp=True, dye=None):
                 k.lathe([[0, .08], [.006, .10], [.012, .135], [.015, .135], [.010, .10], [.0115, 0]], "glaze", [PEARL, "#1f6a6e"][j % 2], 24); k.lathe([[.0125, .137], [.0165, .1355]], "gold", GOLD, 24); [lambda: (P.bunch(k, .15, .012, seed=j + q, many=20)), lambda: [k.ball((.045 * np.cos(b), .03, .045 * np.sin(b)), .026, "wet", ["#e8925a", "#f2d9b0"][i % 2], 9, 6) for i, b in enumerate(arc(5, 0, TURN * .8))], lambda: k.sheet(lambda u, v: (np.cos(u * TURN) * .075 * (1 - v), .012 + .035 * v + .012 * np.sin(u * TURN * 5) * (1 - v), np.sin(u * TURN) * .075 * (1 - v)), 24, 4, "wet", "#c86a3a", away=(0, -.1, 0), small=True), lambda: P.leafy(k, (0, .015, 0), 4, .09, j, hang=False, wide=.05)][(j + q) % 4]()
                 for o, l in ((-.165, .15), (.165, .16)): k.box((o - .005, .003, -l / 2), (o + .005, .007, l / 2), "gold", GOLD, r=.002, small=True); k.ball((o, .006, -l / 2), [.012, .003, .022], "gold", GOLD, 8, 4)
             with k.finely(.8), k.at((np.cos(a + .55) * .47, .762, np.sin(a + .55) * .47)): k.lathe([[0, .032], [.004, .030], [.008, .005], [.075, .005], [.10, .030], [.16, .036]], "glass", "#eefaf8", 14); k.lathe([[.088, .012], [.10, .027], [.128, .031], [.129, 0]], "glow", lin(["#5fe0dc", "#ffb14a"][(j + q) % 2], 1.3), 12)
-    if lamp:
-        with k.at((x, 0, z)), k.moving(0, .025): P.lamp_bubble(k, (0, 2.42, 0), .20, "#ffd08a", 6); P.hoop(k, (0, 2.42, 0), .34, WARM, 3)
+
+
+def chair(k, dye):
+    """A chair on one gold foot, its back a scallop in grooves. Who sits in it looks to -z."""
+    N = 9; rib = lambda u: np.abs(np.sin(u * N * np.pi)); at = lambda u, o, y: (np.sin((u - .5) * 2.7) * (.235 + o), y, np.cos((u - .5) * 2.7) * (.235 + o))
+    k.lathe([[0, .20], [.012, .195], [.03, .06], [.06, .028], [.34, .024], [.38, .07], [.40, .16]], "gold", GOLD, 24, soft=2, small=False); k.lathe([[.385, .19], [.40, .235], [.44, .25], [.475, .235], [.488, .15], [.49, 0]], "velvet", dye, 28, soft=2, small=False)
+    tall = lambda u: .52 + .36 * np.sin(np.pi * np.clip(u * .94 + .03, 0, 1)) ** .8
+    for o, m, out in ((0, "velvet", (0, .8, 0)), (.045, "pearl", None)): k.sheet(lambda u, v: at(u, o + .06 * v ** 1.5 - .018 * rib(u) * (o == 0), .43 + (tall(u) + .012 * rib(u) - .43) * v), N * 4, 5 if o == 0 else 2, m, (lambda u, v: lin(dye) * (.62 + .45 * rib(u) ** .6)[:, None]) if o == 0 else PEARL, small=False); (H.facing(k, (0, .8, -.1)) if o == 0 else H.facing(k, (0, .8, 9)))
+    k.tube([tuple(float(c) for c in at(np.array(t), .083, tall(np.array(t)) + .012 * rib(np.array(t)) + .004)) for t in arc(N * 3 + 1)], .017, "gold", GOLD, 5, N * 3)
+
+
+def served(k, q, r=.27):
+    """A place at table: plate, what is on it, gold beside it, a glass, a folded cloth. Whoever eats sits at +z of it."""
+    k.lathe([[0, .08], [.006, .10], [.012, .135], [.015, .135], [.010, .10]], "glaze", [PEARL, "#1f6a6e"][q % 2], 26); k.sheet(lambda u, v: (np.cos(u * TURN) * .101 * v, .010 + 0 * u, np.sin(u * TURN) * .101 * v), 20, 1, "glaze", [PEARL, "#1f6a6e"][q % 2], out=(0, 1, 0)); k.lathe([[.0125, .137], [.0165, .1355]], "gold", GOLD, 26)
+    if q % 5 == 0: P.bunch(k, .15, .012, seed=q, many=20)
+    elif q % 5 == 1: [k.ball((.045 * np.cos(b), .032, .045 * np.sin(b)), .027, "wet", ["#e8925a", "#f2d9b0"][i % 2], 9, 6) for i, b in enumerate(arc(5, 0, TURN * .8))]; P.leafy(k, (0, .02, 0), 3, .07, q, hang=False, wide=.035)
+    elif q % 5 == 2: k.tube([(np.cos(t * 8) * (.085 - .065 * t), .024 + .018 * t, np.sin(t * 8) * (.085 - .065 * t)) for t in arc(30)], lambda t: .015 * np.sin(np.clip(t * .9 + .08, 0, 1) * np.pi) ** .5 + .003, "wet", "#d9e8dc", 8, 40); P.leafy(k, (0, .02, 0), 3, .06, q, hang=False, wide=.035)
+    elif q % 5 == 3: k.sheet(lambda u, v: (np.cos(u * TURN) * .078 * (1 - v), .012 + .038 * v + .012 * np.sin(u * TURN * 5) * (1 - v), np.sin(u * TURN) * .078 * (1 - v)), 24, 4, "wet", "#c86a3a", away=(0, -.1, 0), small=True); P.leafy(k, (.03, .02, 0), 3, .06, q, hang=False, wide=.03)
+    else:
+        with k.at((-.06, .015, 0), .4): P.fish(k, .20, seed=q)
+    for o, l in ((-.165, .15), (.165, .16)): k.box((o - .005, .003, -l / 2), (o + .005, .007, l / 2), "gold", GOLD, r=.002, small=True); k.ball((o, .006, -l / 2), [.012, .003, .022], "gold", GOLD, 8, 4)
+    with k.at((.17, 0, -.15)): k.lathe([[0, .032], [.004, .030], [.008, .005], [.075, .005], [.10, .030], [.16, .036]], "glass", "#eefaf8", 14); k.lathe([[.088, .012], [.10, .027], [.128, .031], [.129, 0]], "glow", lin(["#5fe0dc", "#ffb14a"][q % 2], 1.3), 12)
+    with k.at((-.21, .004, .0), .1): k.sheet(lambda u, v: ((u - .5) * .07 * (1 + .3 * v), .012 + .010 * np.sin(u * 9), (v - .5) * .15), 6, 3, "cloth", ["#c8643f", "#2f8f8a"][q % 2], out=(0, 1, 0), small=True)
+
+
+def shell_lamp(k, h=.24):
+    """A small lamp for a table: a scallop of mother of pearl on a gold stem, its light behind it."""
+    k.lathe([[0, .062], [.010, .060], [.018, .020], [.03, .009], [h * .62, .008], [h * .66, .016], [h * .68, .008]], "gold", GOLD, 18, soft=2); k.ball((0, h * .80, .0), .026, "glow", lin("#ffd498", 8), 10, 7)
+    for e in (-1, 1): k.sheet(lambda u, v: (np.sin((u - .5) * 2.5) * v * .092, h * .62 + np.cos((u - .5) * 2.5) * v * .115 * (1 + .05 * np.abs(np.sin(u * 7 * np.pi)) * v), e * (.036 * np.sin(np.pi * v * .62) + .008 * np.abs(np.sin(u * 7 * np.pi)) * v)), 21, 3, "pearl", lambda u, v: lin("#ffd9a8") + (lin(PEARL) - lin("#ffd9a8")) * v[:, None], out=(0, 0, e))
+
+
+def vase(k, q):
+    """A bud vase, three blossoms in it."""
+    k.lathe([[0, .022], [.006, .030], [.05, .034], [.09, .014], [.115, .012], [.125, .018]], "glaze", [SEA, PEARL, CORAL][q % 3], 16, soft=2)
+    for n in range(3): a = n * 2.1 + q; h = .20 + .05 * n; k.tube([(0, .11, 0), (.015 * np.cos(a), .11 + (h - .11) * .6, .015 * np.sin(a)), (.05 * np.cos(a), h, .05 * np.sin(a))], .0025, "leaf", "#3f7a4e", 4, 5); H.blossom(k, (.05 * np.cos(a), h, .05 * np.sin(a)), .040, ["#fff4e2", "#ff9a6a", "#ff7aa6"][(q + n) % 3], (np.cos(a) * .5, .8, np.sin(a) * .5), q)
+
+
+def pair(k, x, z, q):
+    """A table for two under a white cloth that falls in folds to the floor's shine, its hem gold."""
+    many, R = 12, .47; fold = lambda a: np.cos(a * many + .6 * np.sin(a * 3 + q)); r = lambda a, v: R + .012 + .055 * v + .034 * fold(a) * v ** .8
+    with k.at((x, 0, z)):
+        k.lathe([[0, .27], [.014, .265], [.035, .08], [.05, .04], [.30, .035]], "gold", GOLD, 28, soft=2, small=False)
+        k.sheet(lambda u, v: (np.cos(u * TURN) * (R + .012) * v, .762 - .010 * np.clip((v - .93) / .07, 0, 1) ** 2, np.sin(u * TURN) * (R + .012) * v), 48, 8, "silk", "#fffaf0", out=(0, 1, 0), small=False)
+        for a, b, m, d, o in ((0, .955, "silk", None, 0), (.90, .955, "gold", GOLD, .003)): k.sheet(lambda u, v, a=a, b=b, o=o: (lambda w, c: (np.cos(c) * (r(c, w) + o), .752 - .60 * w - .015 * fold(c) * w, np.sin(c) * (r(c, w) + o)))(a + (b - a) * v, u * TURN), many * 7, 6 if m == "silk" else 1, m, d or (lambda u, v: lin("#fffaf0") * (.88 + .12 * fold(u * TURN) * v ** .5)[:, None]), away=(0, .4, 0), small=False)
+        # (A runner of turquoise silk across it, that falls over both sides.)
+        for e in (-1, 1): k.sheet(lambda u, v: (e * np.where(v < .55, v / .55 * (R + .014), R + .018 + .10 * (v - .55)), np.where(v < .55, .7655, .7655 - (v - .55) / .45 * .26 + .02 * np.abs(2 * u - 1)), (u - .5) * .20), 4, 12, "silk", "#2f8f8a", out=(e * .4, 1, 0), small=False); k.sheet(lambda u, v: (e * (R + .064 + .002), .497 + .012 * v + .02 * np.abs(2 * u - 1), (u - .5) * .20), 4, 1, "gold", GOLD, out=(e, 0, 0), small=False)
+        with k.at((.0, .767, 0), q): shell_lamp(k)
+        with k.at((.20 if q % 2 else -.20, .767, .02), q): vase(k, q)
+        with k.finely(.6):
+            for n, e in enumerate((1, -1)):
+                with k.at((0, .764, e * .265), 0 if e > 0 else np.pi): served(k, q * 2 + n)
+        for n, e in enumerate((1, -1)):
+            with k.at((0, 0, e * NEAR), (0 if e > 0 else np.pi) + .10 * (luck(q, n) - .5)): chair(k, ["#1f6a6e", "#b4553a", "#c99a3e"][q % 3])
+
+
+def window(k, e):
+    """Along the window a narrow table of pale stone from pier to wall, chairs that look out into the street."""
+    x0, x1 = 3.86, 8.28; lo, hi = (x0, x1) if e > 0 else (-x1, -x0); k.box((lo, .735, 1.94), (hi, .775, 2.28), "stone", "#f4f0e6", r=.018, small=False); k.box((lo + .01, .722, 2.255), (hi - .01, .735, 2.275), "gold", GOLD, r=.004, small=False); k.flat((lo + .05, .728, 2.18), (hi - .05, .728, 2.18), (lo + .05, .728, 2.21), "line", lin(WARM, 4.0), out=(0, -1, 0))
+    for x in (4.0, 5.9, 7.9): k.sheet(lambda u, v, x=x: (e * x + (u - .5) * .035, .02 + .71 * v, 1.98 + .24 * v ** 3), 1, 10, "gold", GOLD, out=(0, 0, 1), small=False); k.sheet(lambda u, v, x=x: (e * x + (u - .5) * .035, .02 + .71 * v, 1.974 + .24 * v ** 3), 1, 10, "gold", GOLD, out=(0, 0, -1), small=False)
+    with k.finely(.6):
+        for n, x in enumerate(ALONG):
+            with k.at((e * x, .777, 2.15)): served(k, n * 3 + (e > 0))
+            with k.at((e * (x + .40), .777, 2.04), n): (shell_lamp(k, .22) if n % 2 == 0 else vase(k, n))
+    for n, x in enumerate(ALONG):
+        with k.at((e * x, 0, 2.70), .16 * (luck(n, e + 2) - .5)): chair(k, ["#b4553a", "#1f6a6e"][n % 2])
+
+
+def green(k):
+    """What grows in the hall: garlands from ledge and ribs, bowls of leaves that hang in the air over the tables, two bushes by the walls."""
+    for e in (-1, 1):
+        H.bush(k, e * 7.85, 11.6, 1.75, 3 + e, [SEA, PEARL][e > 0])
+        for n, z in enumerate(RIBS[1:]):
+            for d in (-.34, .34):
+                if z + d < 18.3: H.vine(k, (e * (X - .27), SPRING - .02, z + d), .75 + .45 * luck(n, d > 0, e + 2), n * 5 + (d > 0) + e, 3, .20, .095)
+            if n in (0, 1, 2): H.bougain(k, (e * (X - .30), SPRING + .06, z), 1.05, n + 3 * e + 5, ["#ff8a5a", "#fff0da"][(n + (e > 0)) % 2], 3)
+    for n, (x, z) in enumerate(PAIRS):
+        y = 2.95 + .25 * (n % 3 == 1)
+        with k.at((x, y, z)): P.bowl(k, .30, .17, "pearl", PEARL); k.lathe([[.165, .305], [.18, .315], [.195, .305], [.18, .29]], "gold", GOLD, 30); k.ball((0, -.03, 0), .035, "glow", lin("#ffd498", 7), 10, 6); H.blades(k, (0, .10, 0), 9, .42, .12, n, n % 3, 1.2); [H.vine(k, (np.cos(a) * .27, .16, np.sin(a) * .27), .75 + .35 * luck(n, i), n * 7 + i, 2, .10, .085) for i, a in enumerate(arc(6, 0, TURN * 5 / 6))]; (H.flowers(k, (0, .14, 0), 7, .28, .22, ["#fff4e2", "#ff9a6a"][n % 2], n, .075, (0, .4, 0)))
+        P.hoop(k, (x, y + .10, z), .42, WARM, 3)
+
+
+def at_work(k):
+    """The kitchen at work: pans that toss what is in them, trays in the air between bench and counter, laden."""
+    y, zz = .96, 18.24
+    with k.moving(0, .05):
+        for n, x in enumerate((-2.4, 2.4)):
+            with k.at((x, y + .42, zz - .02), .5 * (n - .5), 1, -.12):
+                k.lathe([[0, .12], [.004, .125], [.045, .165], [.048, .160], [.010, .12], [.012, 0]], "steel", "#b98a4e", 28); k.tube([(0, .040, -.16), (0, .06, -.30), (0, .085, -.44)], lambda t: .010 + .005 * t, "wood", "#4a2f1c", 7, 5)
+                for i in range(16): a = i * 2.4; r = .09 * np.sqrt((i + .5) / 16); k.ball((np.cos(a) * r, .05 + .26 * luck(i, n) ** 1.3, np.sin(a) * r), [.016 + .012 * luck(i, n, 2), .010, .014], "wet", ["#e8925a", "#4f9a63", "#f2d9b0", "#c9452e"][i % 4], 8, 5)
+    with k.moving(0, .03):
+        for n, x in enumerate((-4.6, -1.9, 1.9, 4.6)):
+            with k.at((x, 1.28 + .10 * (n % 2), 16.35), n):
+                k.lathe([[0, .22], [.010, .27], [.020, .275], [.016, .26], [.012, 0]], "gold", GOLD, 32); P.ring(k, .20, LIT)
+                with k.finely(.8):
+                    for i, a in enumerate(arc(3, 0, TURN * 2 / 3)):
+                        with k.at((np.cos(a) * .135, .018, np.sin(a) * .135), a, .72): served_small(k, n * 3 + i)
+
+
+def served_small(k, q):
+    """What goes out to the tables: a bowl of broth, a glass, a small heap of fruit."""
+    if q % 3 == 0: P.bowl(k, .13, .08, "glaze", [SEA, PEARL][q % 2]); k.sheet(lambda u, v: (np.cos(u * TURN) * .11 * v, .062 + 0 * u, np.sin(u * TURN) * .11 * v), 20, 2, "wet", "#d9913a", out=(0, 1, 0)); P.leafy(k, (.02, .065, 0), 2, .06, q, hang=False, wide=.03)
+    elif q % 3 == 1: k.lathe([[0, .04], [.004, .038], [.008, .006], [.10, .006], [.13, .040], [.21, .046]], "glass", "#eefaf8", 14); k.lathe([[.118, .016], [.13, .036], [.17, .041], [.171, 0]], "glow", lin("#5fe0dc", 1.3), 12)
+    else: P.bowl(k, .12, .05, "glaze", PEARL); [k.ball((np.cos(a) * .055, .06, np.sin(a) * .055), .034, "wet", ["#c9452e", "#e8b23a", "#5aa8a0"][i % 3], 9, 6) for i, a in enumerate(arc(5, 0, TURN * .8))]; k.ball((0, .095, 0), .034, "wet", "#e8b23a", 9, 6)
 
 
 def dishes(k):
@@ -248,6 +352,12 @@ def plate(k):
     with k.at((0, 0, -MID)):
         shell_room(k); kitchen(k); above(k); put = A.bar(k, 9 - .29, 22.4, .46 - .05, dye=SEA, mat="lacquer", lit=WARM, fine=(4, 7)); dishes(k)
         for q, (x, z) in enumerate(TABLES): seats(k, x, z, q)
+        with k.moving(0, .025):
+            for x, z in TABLES:
+                with k.at((x, 0, z)): P.lamp_bubble(k, (0, 2.42, 0), .20, "#ffd08a", 6); P.hoop(k, (0, 2.42, 0), .34, WARM, 3)
+        for q, (x, z) in enumerate(PAIRS): pair(k, x, z, q)
+        for e in (-1, 1): window(k, e)
+        green(k); at_work(k)
         p, a = put(-.038, -.27)
         with k.at(p, -a + .1): P.till(k)
         p, a = put(.159, -.26)
@@ -257,4 +367,4 @@ def plate(k):
 
 
 at_ = lambda x, y, z: (x, y, z - MID)
-HALL = dict(plate=dict(make=plate, sheet=2048, box=dict(lo=[-X, 0, 1.9 - MID], hi=[X, 6.0, ZB - MID], mid=[0, 1.75, 8.2 - MID], near=[120, 130], inlaid=[0, 7.4 - MID, 3.0], bright=.72), lamps=[dict(at=at_(0, 4.0, 7.4), power=32, colour="#ffdcb4", size=.7), dict(at=at_(0, 4.6, 3.6), power=12, colour="#ffdcb4", size=.4), dict(at=at_(0, 3.9, 12.6), power=20, colour="#ffdcb4", size=.4)] + [dict(at=at_(x, 2.1, z), power=38, colour="#ffcf94", size=.25) for x, z in TABLES] + [dict(at=at_(x, 2.4, 13.9), power=28, colour="#ffcf94", size=.25) for x in (-2.8, 0, 2.8)] + [dict(at=at_(x, 2.2, 17.4), power=26, colour="#ffdcb0", size=.25) for x in (-5, -1.7, 1.7, 5)] + [dict(at=at_(x, 3.0, 18.3), power=44, colour="#8ff0ea", size=.3) for x in (-4.5, 0, 4.5)]))
+HALL = dict(plate=dict(make=plate, sheet=2048, box=dict(lo=[-X, 0, 1.9 - MID], hi=[X, 6.0, ZB - MID], mid=[0, 1.75, 8.2 - MID], near=[120, 130], inlaid=[0, 7.4 - MID, 3.0], bright=.80), lamps=[dict(at=at_(0, 4.0, 7.4), power=32, colour="#ffdcb4", size=.7), dict(at=at_(0, 4.6, 3.6), power=12, colour="#ffdcb4", size=.4), dict(at=at_(0, 3.9, 12.6), power=20, colour="#ffdcb4", size=.4)] + [dict(at=at_(x, 2.1, z), power=38, colour="#ffcf94", size=.25) for x, z in TABLES] + [dict(at=at_(x, 1.35, z), power=11, colour="#ffc888", size=.12) for x, z in PAIRS] + [dict(at=at_(x, 2.0, 2.6), power=14, colour="#ffd8a8", size=.3) for x in (-6, 6)] + [dict(at=at_(x, 2.4, 13.9), power=28, colour="#ffcf94", size=.25) for x in (-2.8, 0, 2.8)] + [dict(at=at_(x, 2.2, 17.4), power=26, colour="#ffdcb0", size=.25) for x in (-5, -1.7, 1.7, 5)] + [dict(at=at_(x, 3.0, 18.3), power=44, colour="#8ff0ea", size=.3) for x in (-4.5, 0, 4.5)]))
