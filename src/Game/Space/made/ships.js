@@ -4,8 +4,9 @@
 //   every    about so many metres from one place in the lane to the next (a whole number of them fills it); `empty`: how many of the places nobody flies in (0 to 1), so that there are gaps; `flock`: up to so many fly close together in one place
 //   loose    so many metres to each side they keep their own way in; `tall`: so many up and down (0.6 of `loose` if it isn't said)
 //   heavy    how little it leans into a bend: 0 as a bird does, 1 hardly at all
+//   swims    it swims: its tail beats and its fins rise and fall, the shorter it is the faster
 //   halt     { at, down, aside, falls, stays, away, many }: ships that call somewhere: at so many metres of the lane each stands in the air, sinks by `down` metres and slides `aside` metres to its right (less than 0: to its left) in `falls` seconds (first aside, then down), stays so many seconds, comes back and goes on; the next comes `away` seconds after it. `many`: so many are on their way at once, evenly apart
-// A row is as spread.js has it, but for a ship the last number is 2 and more, and the three before it are how far it leans to its side, how far its nose is up, and nothing (look.js).
+// A row is as spread.js has it, but for a ship the last number is 2 and more, and the three before it are how far it leans to its side, how far its nose is up, and 1, or for what swims 1 and a thousandth of its length (look.js).
 import { AdditiveBlending, BufferAttribute, DynamicDrawUsage, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, ShaderMaterial } from "three";
 import { lineOf } from "./city.js";
 import { AIR } from "./look.js";
@@ -31,7 +32,7 @@ export const createShips = (lanes, seed = 1) => {
   const sums = {}; for (const one of all) sums[one.shape] = (sums[one.shape] || 0) + one.many; const out = Object.fromEntries(Object.entries(sums).map(([name, many]) => [name, [new Float32Array(many * ROW), many]])), most = all.reduce((sum, one) => sum + (one.trail ? one.many : 0), 0), trails = { list: new Float32Array(most * TRAIL), many: 0 }, p = [0, 0, 0, 0, 0, 0], q = [0, 0, 0, 0, 0, 0], from = {};
   const put = (one, way, side, up, big, sink, still, luck) => {
     const { line, speed, heavy, shape, trail } = one, o = (from[shape] = (from[shape] ?? -ROW) + ROW), list = out[shape][0]; line.at(way, p); const rate = p[4] * speed * still, climb = p[5], c = Math.cos(p[3]), s = Math.sin(p[3]);
-    list[o] = p[0] + c * side; list[o + 1] = p[1] + up - sink; list[o + 2] = p[2] + s * side; list[o + 3] = p[3]; list[o + 4] = list[o + 5] = big; list[o + 6] = clamp(-Math.atan((speed * rate) / G) * mix(1.15, 0.16, heavy), -LEAN, LEAN); list[o + 7] = Math.atan(climb) * mix(0.9, 0.35, heavy) * still; list[o + 8] = 1; list[o + 9] = 2 + luck * 0.99;
+    list[o] = p[0] + c * side; list[o + 1] = p[1] + up - sink; list[o + 2] = p[2] + s * side; list[o + 3] = p[3]; list[o + 4] = list[o + 5] = big; list[o + 6] = clamp(-Math.atan((speed * rate) / G) * mix(1.15, 0.16, heavy), -LEAN, LEAN); list[o + 7] = Math.atan(climb) * mix(0.9, 0.35, heavy) * still; list[o + 8] = 1 + (one.swims ? (2 * SHIPS[shape][3] * big) / 1000 : 0); list[o + 9] = 2 + luck * 0.99;
     if (!trail || big <= 0 || still < 0.05) return; const [long, wide, bright] = trail, at = trails.many * TRAIL, to = trails.list; trails.many += 1; for (let k = 0; k < 4; k += 1) { line.at(way - ((one.back ?? 3) * big + (long * still * k) / 3), q); const a = Math.cos(q[3]), b = Math.sin(q[3]); to[at + k * 3] = q[0] + a * side; to[at + k * 3 + 1] = q[1] + up - sink; to[at + k * 3 + 2] = q[2] + b * side; } to[at + 12] = wide * big; to[at + 13] = bright * still;
   };
   return { many: all.reduce((sum, one) => sum + one.many, 0), trails, rows(seconds) {
