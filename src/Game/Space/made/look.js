@@ -80,8 +80,8 @@ export const landLook = (all, own = null) => patched(Object.assign(new MeshLambe
 #ifdef FINE
 if(vAt.y<mfOver)discard;
 #endif
-vec4 wide_=texture2D(grain,vAt.xz*.011),near_=texture2D(grain,vAt.xz*.19);float close=smoothstep(90.,14.,off),mid_=smoothstep(520.,60.,off);vec3 up_=normalize(vUp);float steep_=smoothstep(.80,.55,up_.y),shore=vAt.y-waterAt;
-    vec2 flat_=vAt.xz,side_=abs(up_.x)>abs(up_.z)?vec2(vAt.z,-vAt.y):vec2(vAt.x,-vAt.y);
+vec4 wide_=texture2D(grain,vAt.xz*.011),near_=texture2D(grain,vAt.xz*.19);float close=smoothstep(90.,14.,off),mid_=smoothstep(520.,60.,off);/* (lies_: which way the piece itself lies, not what its corners are smoothed to; else a wall is painted from the wrong side near a bend, and its picture is drawn out to streaks.) */vec3 up_=normalize(vUp),lies_=abs(normalize(cross(dFdx(vAt),dFdy(vAt))));bool east_=lies_.x>lies_.z;float steep_=smoothstep(.80,.55,up_.y-.5*max(0.,up_.y-lies_.y)*smoothstep(260.,120.,off)),shore=vAt.y-waterAt;
+    vec2 flat_=vAt.xz,side_=east_?vec2(vAt.z,-vAt.y):vec2(vAt.x,-vAt.y);
 #ifdef FINE
 vec2 sunk_=vec2(0.);if(off<42.&&steep_<.5)sunk_=sunk(flat_,(vAt-eye)/off,vSkin,off);
 #endif
@@ -90,7 +90,7 @@ vec4 got=laid(flat_,side_,steep_,vSkin,off);vec3 c=vDye*(1.+.20*(wide_.r-.5)+.18
 #ifdef FINE
 got.rg*=mix(.5,1.,smoothstep(.10,.42,toSun.y));c*=(1.-.44*sunk_.x)*(1.-.12*sunk_.y);
 #endif
-diffuseColor.rgb=c;`, normal: "normal=normalize(normal+(viewMatrix*vec4(mix(vec3(got.r,0.,got.g),abs(up_.x)>abs(up_.z)?vec3(0.,-got.g,got.r):vec3(got.r,-got.g,0.),steep_)+vec3(near_.b-.5,0.,near_.a-.5)*-.35*mid_,0.)).xyz);" },
+diffuseColor.rgb=c;`, normal: "normal=normalize(normal+(viewMatrix*vec4(mix(vec3(got.r,0.,got.g),east_?vec3(0.,-got.g,got.r):vec3(got.r,-got.g,0.),steep_)+vec3(near_.b-.5,0.,near_.a-.5)*-.35*mid_,0.)).xyz);" },
 });
 
 // (A ship, ships.js: its last number is 2 or more, and in place of a colour it says how far it leans to its side and how far its nose is up.)
