@@ -183,7 +183,7 @@ export const CALLINGS = Object.freeze({
   capital: { freight: 1, folk: 1, small: 1, watch: 1 }, trade: { freight: 1, folk: 0.7, small: 0.8, watch: 0.7 }, factory: { freight: 1, folk: 0.4, small: 0.5, watch: 0.5 }, farm: { freight: 0.7, folk: 0.4, small: 0.4, watch: 0.4 },
   science: { freight: 0.4, folk: 0.4, small: 0.4, watch: 0.5 }, fortress: { freight: 0.5, folk: 0.3, small: 0.2, watch: 1.4 }, paradise: { freight: 0.4, folk: 1.2, small: 0.8, watch: 0.4 },
 });
-/** Of a list of the peoples' places ([{ place, owner: "other:liss", calling, folk (how many live there), door: { at, forward } }]) what travels about one: { people, much: { freight, folk, small, watch }, door }, or null where nobody of theirs lives. A small colony has less of it. */
+/** Of a list of the peoples' places ([{ place, owner: "other:liss", calling, folk (how many live there), door: { at, forward }, `at` in halves of the world's width from its middle }]) what travels about one: { people, much: { freight, folk, small, watch }, door }, or null where nobody of theirs lives. A small colony has less of it. */
 export const travelAt = (rows, place) => {
   const row = rows.find((one) => one.place === place), people = row && String(row.owner || "").split(":")[1]?.split("-")[0]; if (!row || !Object.hasOwn(PEOPLES, people)) return null;
   const by = CALLINGS[row.calling] || CALLINGS.capital, size = row.folk === undefined ? 1 : Math.max(0.35, Math.min(1, Math.log10(Math.max(10, row.folk)) / 7)); return { people, much: Object.fromEntries(Object.entries(by).map(([key, much]) => [key, much * size])), door: row.door || null };

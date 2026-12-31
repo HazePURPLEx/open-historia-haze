@@ -90,9 +90,9 @@ export const createWonders = ({ seen, design = () => null, calm = false, light =
   const holder = (rows) => {
     const far = new THREE.Group(), group = new THREE.Group(), parts = new Map(); let gone = false, busy = false; const put = (one) => { const part = parts.get(one); parts.delete(one); if (!part) return; if (part.far) far.remove(part.far); if (part.group) group.remove(part.group); part.dispose(); };
     // (`how.joins(part)`: settles once the graphics card has what draws it; until then it isn't there yet.)
-    // (`keepOff(one, r)`: whoever flies into something of it goes round, as at a station.)
+    // (`keepOff(one, r)`: whoever flies into something of it goes round, as at a station. `doorAt(seconds)`: how far a door through space has to stand open for the ships that travel, or null where none do.)
     // (`sheds`: the light one of them throws on his ship, { way, tint }, where it is more than what a world throws on it.)
-    return { far, group, get sheds() { for (const part of parts.values()) if (part.sheds) return part.sheds; return null; }, keepOff: (one, r) => { for (const part of parts.values()) part.keepOff?.(one, r); }, parts, set: (how) => {
+    return { far, group, get sheds() { for (const part of parts.values()) if (part.sheds) return part.sheds; return null; }, keepOff: (one, r) => { for (const part of parts.values()) part.keepOff?.(one, r); }, doorAt: (seconds) => { for (const part of parts.values()) if (part.doorAt) return part.doorAt(seconds); return null; }, parts, set: (how) => {
       if (how.still) return; for (const one of rows) { const near = one.near(how); if (!near) { if (parts.has(one)) put(one); one.failed = false; continue; } if (parts.has(one) || busy || one.failed) continue;
         busy = true; Promise.resolve().then(() => one.make(how)).then(async (part) => { if (part && !gone) await how.joins?.(part); if (gone || !part) { part?.dispose(); if (!part) one.failed = true; return; } parts.set(one, part); if (part.far) far.add(part.far); if (part.group) group.add(part.group); }).catch((error) => { one.failed = true; console.warn("[wonders]", error); }).finally(() => { busy = false; }); }
       for (const part of parts.values()) part.set(how);
