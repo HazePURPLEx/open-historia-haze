@@ -5,7 +5,7 @@ import { beatAt } from "./music.js";
 import city from "./liss/city.js";
 import { createPlaces, hoursSaid, openAt } from "./places.js";
 import { createLine } from "./ride.js";
-import { createWays, wayLeft } from "./way.js";
+import { createWays, footing, wayLeft } from "./way.js";
 
 const T = Math.PI;
 test("a place is open over midnight too, and says so", () => {
@@ -20,6 +20,12 @@ test("the way goes round what stands in it, and there is none where nothing lead
   const off = (x, z) => Math.min(Math.max(Math.abs(x) - 20, Math.abs(z) - 20), Math.max(Math.abs(x - 80) - 20, Math.abs(z) - 20), Math.max(Math.abs(x - 40) - 25, Math.abs(z) - 5), Math.max(Math.abs(x) - 10, Math.abs(z - 90) - 10)), ways = createWays({ off, solids: [[40, 0, 2]], box: [-30, 110, -30, 110] });
   const way = ways.find([0, 10], [80, -10]); assert.ok(way.long > 82 && way.long < 100, String(way.long)); for (let k = 1; k < way.length; k += 1) for (let q = 0; q <= 20; q += 1) { const x = way[k - 1][0] + ((way[k][0] - way[k - 1][0]) * q) / 20, z = way[k - 1][1] + ((way[k][1] - way[k - 1][1]) * q) / 20; assert.ok(ways.roomAt(x, z) > 0.2, `${x}, ${z}`); }
   assert.equal(ways.find([0, 0], [0, 90]), null); const left = wayLeft(way, 40, 4); assert.ok(left.long < way.long && left.long > 35); assert.ok(left.off < 4);
+});
+test("on open land the way takes the ramp, never the cliff, and stays out of deep water", () => {
+  // A terrace 8 m high from z = 0 on; a ramp 6 m wide leads up to it at x = 30; the sea from x = 60 on.
+  const ground = (x, z) => (x > 60 ? -5 : Math.abs(x - 30) < 3 ? Math.min(8, Math.max(0, (z + 24) / 3)) : z > 0 ? 8 : 0), box = [-40, 80, -40, 40], ways = createWays({ off: footing({ ground, least: -0.5, box }), box, every: 1.5 }), way = ways.find([0, -10], [0, 10]);
+  assert.ok(way && way.long > 60, String(way?.long)); for (let k = 1; k < way.length; k += 1) for (let q = 1; q <= 40; q += 1) { const at = (t, n) => way[k - 1][n] + (way[k][n] - way[k - 1][n]) * t, a = ground(at((q - 1) / 40, 0), at((q - 1) / 40, 1)), b = ground(at(q / 40, 0), at(q / 40, 1)); assert.ok(Math.abs(b - a) < 1.2, `${a} to ${b}`); }
+  assert.equal(ways.find([0, -10], [75, -10]), null);
 });
 test("a train is where the city's own sum has it, stands at every station and goes on to the next", () => {
   const [tram] = city.say.city.trams, stations = city.doings.filter(({ kind }) => kind === "train"), line = createLine(tram, stations); assert.deepEqual(line.stops.map(({ id }) => id), stations.map(({ id }) => id));
