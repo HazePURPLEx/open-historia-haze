@@ -67,9 +67,17 @@ The street itself has 1.9 million triangles; they are drawn once, once more for 
 - `trim()` of `races/liss.js` only once per piece: twice, and the shader doesn't compile and the piece isn't drawn at all.
 - The light holds for one hour of the day. By day it needs a second run.
 
+## Its things in a whole city (`street/laid.js`)
+
+Shell shops (`shelljewels`, `shellfood`, `shellvases`), planted beds (`strip0` to `strip2`, 4 m long and 6 m wide, and `stripend`), `planter` and `boat` are shapes of the Liss' kit: `put("shellfood", x, z, turn)`. A shop's opening looks to +z, so `Math.PI / 2` turns it to the west. A world that uses them says `laid: "street/liss/pieces.bin"` (3.3 MB).
+
+- **How they get their light:** `pieces.py` works out for each point, for the thing standing alone, how much light its own lamps send there and how open it lies to all around. While drawing (`vLit` in `look.js`, `mfAir` in `fine.js`) the first is added when lamps burn, the second dims what sky, sun and city send. So they hold by day, at dusk and by night. Light that they throw on the paving is a line in the world's `light(...)`.
+- **What they cost:** no piece, only triangles; everything stands in the city's one heap (`heap.js`). Near, 11 to 34, to 120 and beyond: shop 65,000 / 19,000 / 5,000 / 1,000; bed 19,000 / 7,000 / 1,800 / 330. The canal street with 220 beds and 15 shops instead of the old bed: 7.28 million triangles, 7.17 before (dusk, maximum, 1504 × 856).
+- **To make them anew:** `python pieces.py <folder> --samples 32` (25 s), then `node packPieces.mjs <folder> public/space-age/made/street/liss/pieces.bin`. A new thing: a function in `PIECES`, a line in `LAID` (how far it is seen, what is solid) and one in `AS` of `packPieces.mjs`.
+
 ## NEXT
 
-1. Each thing as a file of its own for the city: planter, shell shop, boat, bridge, with its light and its solids, drawn as instances.
+1. In the city: sellers behind the counters of the shell shops, planters on the east bank and the squares, boats on the canal, a bow of a bridge like the street's.
 2. The other bank's paving, the street's end behind the start (bare), nearer palms with rounder trunks.
 3. Towers and ships are the plainest part of the picture.
 4. A second light for the day.
