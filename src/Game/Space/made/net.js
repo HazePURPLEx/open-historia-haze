@@ -38,6 +38,8 @@ export const createNet = () => {
       const row = nu + 1; for (let j = 0; j < nv; j += 1) for (let i = 0; i < nu; i += 1) { if (cut?.((i + 0.5) / nu, (j + 0.5) / nv)) continue; const a = first + j * row + i, b = a + 1, c = a + row, d = c + 1; if (flip) index.push(a, c, b, b, c, d); else index.push(a, b, c, b, d, c); }
       return net;
     },
+    /** Points and triangles as they are, for what is no bent sheet (coasts, a ready animal): each point with where it faces and its colour. Of OF.light it is a white wall that throws light back (as `white` above). */
+    mesh(points, faces, hues, tris, kind = OF.light) { const first = pos.length / 3; points.forEach((p, n) => point(p, faces[n], hues[n], kind, 0, kind === OF.light ? 1.7 : 0, 0, [0, 0, 0, 0, -1, 0])); for (const n of tris) index.push(first + n); return net; },
     /** A round thing whose width goes with its height: [[y, r], …]. */
     lathe(rings, sides, hue, kind = OF.plain, { x = 0, z = 0, ruffle = null, ...more } = {}) {
       const long = [0]; for (let n = 1; n < rings.length; n += 1) long.push(long[n - 1] + Math.hypot(rings[n][0] - rings[n - 1][0], rings[n][1] - rings[n - 1][1])); const all = long.at(-1) || 1;
