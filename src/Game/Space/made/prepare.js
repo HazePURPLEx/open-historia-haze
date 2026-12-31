@@ -10,11 +10,11 @@ const SOME = 14, OWN = 31;   // (so many things at a time, on a layer nothing el
 export const prepared = async ({ renderer, scene, camera, screen = false, first = () => {}, gone = () => false, tell = () => {} }) => {
   if (screen) await screenReady(renderer, scene, camera, { pictures: true, gone }); else await sceneReady(renderer, scene, camera, { gone }); if (gone()) return; tell(0.6);
   first(); await nextTask(); // (A whole picture: the shadows are there from then on, and everything else asks for them.)
-  const list = [], lamps = [], view = renderer.getViewport(new Vector4()); scene.traverse((one) => { if (one.isMesh || one.isPoints || one.isLine) list.push(one); if (one.isLight) lamps.push(one); }); const small = screen ? null : new WebGLRenderTarget(8, 8, { type: HalfFloatType, stencilBuffer: true });
+  const list = [], lamps = [], view = new Vector4(); scene.traverse((one) => { if (one.isMesh || one.isPoints || one.isLine) list.push(one); if (one.isLight) lamps.push(one); }); const small = screen ? null : new WebGLRenderTarget(8, 8, { type: HalfFloatType, stencilBuffer: true });
   for (let at = 0; at < list.length && !gone(); at += SOME) {
     const some = list.slice(at, at + SOME), hidden = [], culled = some.filter((one) => one.frustumCulled), was = renderer.getRenderTarget(), { mask } = camera.layers, clears = renderer.autoClear;
     for (const one of some) { one.layers.enable(OWN); one.frustumCulled = false; for (let up = one; up; up = up.parent) if (!up.visible) { up.visible = true; hidden.push(up); } } for (const one of lamps) one.layers.enable(OWN);
-    camera.layers.set(OWN); renderer.setRenderTarget(small); if (screen) renderer.setViewport(0, 0, 8, 8); renderer.autoClear = true;
+    camera.layers.set(OWN); renderer.setRenderTarget(small); if (screen) { /* (Asked for each time: his window may have another size by now.) */ renderer.getViewport(view); renderer.setViewport(0, 0, 8, 8); } renderer.autoClear = true;
     try { renderer.render(scene, camera); } catch (error) { console.warn("[made] prepare", error); } finally { renderer.autoClear = clears; if (screen) renderer.setViewport(view); renderer.setRenderTarget(was); camera.layers.mask = mask; for (const one of hidden) one.visible = false; for (const one of culled) one.frustumCulled = true; for (const one of [...some, ...lamps]) one.layers.disable(OWN); }
     tell(0.6 + (0.4 * Math.min(list.length, at + SOME)) / list.length); await nextTask();
   }
