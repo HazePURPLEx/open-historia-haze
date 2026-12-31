@@ -49,7 +49,6 @@ def game(t):
     [t.ball((x * 15.6, y * 15.6, 2.4), .8, s, many=12) for x in (-1, 1) for y in (-1, 1)]
 M["wolf-collar"] = lambda t: (t.sheet([[((8.4 + .3 * q) * math.cos(a), (7.4 + .3 * q) * math.sin(a), 1.8 + z) for q, z in ((0, -1.6), (1, -1.6), (1, 1.6), (0, 1.6))] for a in np.linspace(-1.2, TAU - 1.75, 60)], lea(), round_v=True, smooth=40), [at(t, (8.8 * math.cos(a), 7.8 * math.sin(a), 1.8), lambda: t.turned([[.05, 0], [.75, 0], [.6, .5], [.05, 1.6]], si(), 14), (math.cos(a), math.sin(a), 0)) for a in np.linspace(-.9, TAU - 2, 13)], [lump(t, (8.6 * math.cos(a), 7.6 * math.sin(a), 1.8 + z), .8, k, lea(), (.6, 1, .8), .5, 12, facets=4, smooth=20) for k, (a, z) in enumerate(((-1.22, -.8), (-1.25, .5), (TAU - 1.74, -.6), (TAU - 1.7, .8)))], ring(t, 1.5, .3, si(), (0, 8.6, .6), (0, .5, 1), 28, 8), setattr(t, "held", ("hung", (0, 7.6, 1.8))))
 # Loot
-M["violet-token"] = lambda t: (t.plate([(-1, -2.4), (1, -2.4), (1.1, .4), (.5, .6), (.5, 1.2), (1, 1.4), (.6, 2.4), (-1, 2.2)], .4, amy(), bevel=.08), setattr(t, "held", ("palm",)))
 M["neon-thread"] = lambda t: (setattr(t, "glow", NEON), t.turned([[.05, 0], [2.6, 0], [2.7, .3], [1.7, .7], [1.7, 5.3], [2.7, 5.7], [2.6, 6], [.05, 6]], bk(), 30), t.turned([[1.7, .9], *[[2.1 + (.08 if k % 2 else 0), .9 + k * .17] for k in range(25)], [1.7, 5.1]], si(), 34, "glow", smooth=80), t.tube(curve([(2.1, 0, 3), (4.4, -1, 1.4), (6, -3.6, .15), (3, -5.4, .15), (-1, -4, .15), (-3.6, -5.6, .15)], 9), .10, si(), 5, "glow"), setattr(t, "held", ("palm",)))
 M["black-coffee"] = lambda t: (tin(t, 3.6, 1.8, lac(), None, si(), None), at(t, (5, -3, 0), lambda: heap(t, (0, 0, .5), 4.4, 3.4, .8, 9, lambda k, p, g: t.ball(p, .58, plain("#0e0907", .25, 0., "#2a1a12"), many=14, squash=(1, 1, .8)), 3)), setattr(t, "held", ("palm",)))
 M["cracked-visor"] = lambda t: (t.sheet([[((10 - .5 * o) * math.sin(a) * (1 - .06 * v * v), -(10 - .5 * o) * math.cos(a) * .9 + 5, 5 + v * (3.6 - 1.0 * abs(math.sin(a)) ** 3)) for v in (np.linspace(-1, 1, 12))] for a in np.linspace(-1.45, 1.45, 46) for o in (0,)], bk(), smooth=85), t.sheet([[((9.5) * math.sin(a) * (1 - .06 * v * v), -(9.5) * math.cos(a) * .9 + 5, 5 + v * (3.6 - 1.0 * abs(math.sin(a)) ** 3)) for v in np.linspace(-1, 1, 12)] for a in np.linspace(-1.45, 1.45, 46)], bk(), smooth=85, flip=True), t.tube([(9.8 * math.sin(a), -9.8 * math.cos(a) * .9 + 5, 5 + (3.6 - 1.0 * abs(math.sin(a)) ** 3)) for a in np.linspace(-1.45, 1.45, 46)] + [(9.8 * math.sin(a), -9.8 * math.cos(a) * .9 + 5, 5 - (3.6 - 1.0 * abs(math.sin(a)) ** 3)) for a in np.linspace(1.45, -1.45, 46)], .4, vst(), 7, closed=True), [t.tube([(10.06 * math.sin(a), -10.06 * math.cos(a) * .9 + 5, z) for a, z in P], .06, plain("#c8c0e8", .3), 4) for P in ([(.2, 5), (.35, 6), (.3, 7.4)], [(.2, 5), (.5, 4.6), (.75, 5.4)], [(.2, 5), (.05, 3.6), (.1, 2.2)], [(.2, 5), (-.1, 5.4), (-.3, 6.8)], [(.5, 4.6), (.6, 3.2)])], setattr(t, "held", ("palm",)))
@@ -72,7 +71,6 @@ def cold_star(t): t.glow = COLD; t.ball((0, 0, 9), 2.8, si(), "glow", 34); [t.tu
 M["cold-star"] = cold_star
 M["oath-of-the-grey-ships"] = lambda t: (t.plate([(-9, -5), (9, -5), (9.8, 0), (9, 5), (-9, 5), (-9.8, 0)], .9, metal("#5c5e68", "#868894", "#d4d6de", "#16171c", "#3c3a44", .4, .38), [flat(.5, 14, -8.4, 0), flat(.5, 14, 8.4, 0)], .15), [t.tube([(x, 2.4 + .5 * math.sin(x * 2.6), .5) for x in np.linspace(-5.4, 5.4, 50)], .16, si(), 6)], [t.tube([(x, -.2 - .8 * k + .16 * math.sin(x * 9 + k), .48) for x in np.linspace(-6.6, 6.6 - (k % 3), 60)], .06, plain("#121218", .8), 4) for k in range(5)], setattr(t, "held", ("palm",)))
 M["ghost-coil"] = lambda t: (setattr(t, "glow", NEON), t.turned(curve([[.05, 0], [9, 0], [9.6, 1], [8, 2.6], [.05, 3]], 4), lac(), 44), [t.tube([((7.4 - .05 * k) * math.cos(a), (7.4 - .05 * k) * math.sin(a), 4.6 + k * 2.2) for a in np.arange(50) / 50 * TAU], .95, plain("#0a0a10", .3, 0., "#1a1a26"), 10, closed=True) for k in range(8)], t.turned(curve([[.05, 3], [2.2, 3], [2.4, 6], [1.6, 13], [2.4, 20], [2.2, 23], [.05, 23]], 4), si(), 30, "glow"), t.turned([[.05, 22], [8.6, 22], [9, 23], [8, 24.6], [.05, 25]], lac(), 44, smooth=35), [rod(t, (8.7 * math.cos(a), 8.7 * math.sin(a), 2), (8.7 * math.cos(a), 8.7 * math.sin(a), 23), .4, vst()) for a in np.arange(4) / 4 * TAU])
-M["crown-of-night-shard"] = lambda t: (setattr(t, "glow", dict(color="#ffffff", edge="#c8b0ff", bright=2.0)), gem(t, (-8, 0, 1.6), 1.7, 17, 6, crystal("#160c34", "#3a1f78", .04), way=(1, .05, .02), foot=.8), (lambda g: [t.ball((g.uniform(-6, 5), g.uniform(-1.0, 1.0), 1.6 + 1.35 - .05 * g.random()), g.choice([.06, .09, .13]), si(), "glow", 6) for _ in range(30)])(random.Random(4)), setattr(t, "held", ("palm",)))
 # Trade
 M["black-silk"] = lambda t: [at(t, (0, y, z), lambda k=k: roll(t, 74, 8.4, cloth("#060608", "#101018", 9, .5, .7) if k != 2 else vio(), si())) for k, (y, z) in enumerate(((-9.4, 0), (9.4, 0), (0, 15.2)))]
 M["night-glass"] = lambda t: (box(t, (0, 0, 0), (72, 26, 4), blkw(), .6), [box(t, (0, -7 + k * 3.6, 4), (60, 1.2, 46 - (k % 2) * 3), plain("#101016", .03, 0., "#1c1a2a"), .15) for k in range(5)], [box(t, (x, 0, 49), (6, 22, 2.4), lea(), .6) for x in (-20, 20)], [rope(t, curve([(x, -13, 4), (x, -11, 28), (x, -9, 52), (x, 9, 52), (x, 11, 28), (x, 13, 4)], 7), .5, cord()) for x in (-20, 20)])
@@ -85,7 +83,6 @@ M["silver-chains"] = lambda t: ([at(t, (x, y, 0), lambda: reel(t, 11, 12, bk(), 
 M["contraband-books"] = lambda t: [at(t, (x, y, z), lambda c=c, k=k: (book(t, 20 - k % 2, 28 - k % 3, 4.6, leather(c, "#0c0a10"), paper(), si()), ), (0, 0, 1), a) for k, (x, y, z, a, c) in enumerate(((-12, 0, 0, .05, "#2a1c4a"), (-12, .4, 4.8, -.08, "#3a1420"), (-11.6, 0, 9.6, .12, "#141a3a"), (12, 0, 0, -.06, "#1c1c22"), (12.4, .6, 4.8, .1, "#2c1c44")))] and None
 
 
-M["dark-dye"] = lambda t: [at(t, (-14 + (k % 3) * 14, -8 + (k // 3) * 16, 0), lambda k=k: (pot(t, [[5, 0], [6, 1], [6, 12], [6.3, 12.6]], tin_m(), 40, thick=.3, full=(plain("#050508", .03, 0., "#101020"), 11)), t.turned([[6.05, 3], [6.1, 3.1], [6.1, 8.6], [6.05, 8.7]], paper("#d8d0c0", "#b8ac98", "#1c1a30", 1.4, .5, 2), 40))) for k in range(6)]
 M["masks-of-glass"] = lambda t: ([at(t, (x, y, 0), lambda k=k, s=s: (_half(t, s, k))) for k, (x, y, s) in enumerate(((-13, 6, lac()), (13, 7, vst()), (0, -8, plain("#e4e0f0", .15, 0., "#ffffff"))))], setattr(t, "held", None))
 
 
@@ -112,8 +109,6 @@ M["night-eyes"] = lambda t: (setattr(t, "glass", "#a070f0"), box(t, (0, 0, 0), (
 M["storm-coat"] = lambda t: cloak(t, leather("#4a4c5a", "#2e303c"), vst(), 13, 19, 4, si())
 
 
-def tune(t): t.glow = COLD; box(t, (0, 0, 0), (9, 6.4, 3.4), lac(), .4); [t.ball((x * 4, y * 2.7, .2), .5, si(), many=10) for x in (-1, 1) for y in (-1, 1)]; t.tube([(-3 + k * .55, 0, 3.8) for k in range(12)], .75, si(), 16); (lambda g: [t.ball((g.uniform(-2.8, 2.8), .74 * math.cos(a), 3.8 + .74 * math.sin(a)), .10, bk(), many=6) for a in [g.uniform(0, 3.1) for _ in range(40)]])(random.Random(2)); [rod(t, (-2.8 + k * .5, -2.2, 3.5), (-2.8 + k * .5, -.8, 3.7), .10, vst(), 5) for k in range(12)]; t.tube(curve([(4.5, 0, 2), (6, 0, 2), (6, 0, 3.6), (7.4, 0, 3.6)], 4), .2, si(), 7); t.ball((7.6, 0, 3.6), .4, amy(), many=12); lightning(t, si(), (-3.6, 2, 3.5), (3.6, 2.2, 3.5), .06, 5, 0); t.held = ("palm",)
-M["port-chart"] = tune
 M["silent-picks"] = lambda t: ([t.sheet([[(x, y, .3 + .2 * math.sin(x * .6) + o) for y in np.linspace(-7, 7, 8)] for x in np.linspace(-11, 11, 22)], vio(), smooth=80, flip=o == 0) for o in (-.2, 0)], [t.sheet([[(x, y, .95) for y in (-.9, .9)] for x in np.linspace(-11, 11, 22)], lea(), smooth=80)], [(t.tube(curve([(x, -5.6, .75), (x, 2, .8), (x, 4.6, .8), (x + q, 6.2, .8)], 5), np.linspace(.34, .10, 16), bk(), 8)) for x, q in zip(np.linspace(-9, 9, 9), (.6, -.5, .9, .2, -.8, .5, 0, -.4, .7))], setattr(t, "held", ("palm",)))
 M["dusk-tonic"] = lambda t: (vial(t, plain("#141c4a", .03, 0., "#2c3a8c"), None, si(), 1.5, 9, vst()), setattr(t, "glass", "#c4ccf4"), setattr(t, "glow", None))
 M["dry-rations"] = lambda t: (box(t, (0, 0, 0), (13, 8, 1.4), lac(), .2), [box(t, (-4.8 + (k % 4) * 3.2, -1.8 + (k // 4) * 3.6, 1.2), (2.7, 2.7, 1.0), grains("#141218", "#2c2a34", 5, .7), .2) for k in range(7)], [box(t, (0, q * 3.9, .8), (13, .4, 1.4), lac(), .08) for q in (-1, 1)], [box(t, (q * 6.4, 0, .8), (.4, 7.6, 1.4), lac(), .08) for q in (-1, 1)], setattr(t, "held", ("palm",)))
@@ -131,14 +126,14 @@ KITE = [(-.7, -.9), (.5, -1.05), (1.05, -.1), (.75, .85), (-.15, 1.2), (-1.0, .4
 
 
 def hand_glass(t):
-    t.glow = NIGHT; P = [(x * 6.4, 5.6 + y * 7.2) for x, y in KITE]; cutout(t, P, .9); at(t, (0, 0, .55), lambda: t.plate([(x * .84, 5.6 + (y - 5.6) * .84) for x, y in P], .12, metal("#0a0a12", "#14141f", "#40406a", "#000004", "#1a1430", .03, .03, .0))); t.tube([(x * .88, 5.6 + (y - 5.6) * .88, .62) for x, y in P], .10, vl(), 6, "glow", closed=True)
+    t.glow = NIGHT; P = [(x * 6.4, 5.6 + y * 7.2) for x, y in KITE]; cutout(t, P, .9); at(t, (0, 0, .55), lambda: t.plate([(x * .84, 5.6 + (y - 5.6) * .84) for x, y in P], .12, metal("#0a0a12", "#14141f", "#40406a", "#000004", "#1a1430", .03, .03, .0)), (0, 0, 1), math.pi); t.tube([(x * .88, 5.6 + (y - 5.6) * .88, .62) for x, y in P], .10, vl(), 6, "glow", closed=True)
     [splinter(t, (q * 1.6, -1.2, 0), (q * .4 - .6, -13 + q, 0), 1.15) for q in (-1, 1)]; t.held = ("bar", (0, -6, 0))
 M["late-mirror"] = hand_glass
 
 
 def two_doors(t):
     t.glow = NIGHT; P = [(-19, 0), (17, 0), (25, 46), (18, 118), (-3, 138), (-24, 96), (-26, 30)]
-    with t.moved(shift(0, 0, 2) @ turn("X", math.pi / 2)): cutout(t, P, 3.4); at(t, (0, 0, 1.8), lambda: t.plate([(x * .86, 66 + (y - 66) * .93) for x, y in P], .3, metal("#0a0a12", "#15152a", "#50507a", "#000004", "#1a1430", .03, .03, .0))); t.tube([(x * .89, 66 + (y - 66) * .945, 2.0) for x, y in P], .42, vl(), 7, "glow", closed=True); at(t, (14, 60, 2), lambda: (splinter(t, (0, 9, .6), (1.5, -13, 5), 1.7, moonsilver), splinter(t, (0, 9, .6), (0, 4, 0), 1.0, moonsilver)))
+    with t.moved(shift(0, 0, 2) @ turn("X", math.pi / 2)): cutout(t, P, 3.4); at(t, (0, 0, 1.8), lambda: t.plate([(x * .86, 66 + (y - 66) * .93) for x, y in P], .3, metal("#0a0a12", "#15152a", "#50507a", "#000004", "#1a1430", .03, .03, .0)), (0, 0, 1), math.pi); t.tube([(x * .89, 66 + (y - 66) * .945, 2.0) for x, y in P], .42, vl(), 7, "glow", closed=True); at(t, (14, 60, 2), lambda: (splinter(t, (0, 9, .6), (1.5, -13, 5), 1.7, moonsilver), splinter(t, (0, 9, .6), (0, 4, 0), 1.0, moonsilver)), (0, 0, 1), math.pi)
     [t.add([(q * 16, -14, 0), (q * 22, -12, 0), (q * 26, 14, 0), (q * 14, 16, 0), (q * 20, -1.8, 13), (q * 20, 1.8, 13)], [(0, 1, 2, 3)[::-1], (0, 1, 4), (1, 2, 5, 4), (2, 3, 5), (3, 0, 4, 5)] if q > 0 else [(0, 1, 2, 3), (1, 0, 4), (2, 1, 4, 5), (3, 2, 5), (0, 3, 5, 4)], dusk(), "solid", 10) for q in (-1, 1)]; t.held = None
 M["mirror-with-two-doors"] = two_doors
 
@@ -180,7 +175,7 @@ M["customs-ghost"] = ghost_seal
 def goblets(t):
     t.glow = NIGHT
     for k, (x, y, h) in enumerate(((-9, 4, 17), (9, 5, 15.4), (0, -8, 16.2), (18, -7, 14.4), (-18, -7, 15))):
-        with t.moved(shift(x, y, 0) @ turn("Z", k)): t.turned([[.05, 0], [3.6, 0], [3.4, .5], [.7, 2.2], [.55, h * .42], [1.0, h * .5], [4.2, h * .78], [3.4, h], [3.0, h], [3.7, h * .78], [.8, h * .56], [.05, h * .55]], crystal("#0c0a18", "#2a2048", .03), 6, smooth=8); t.turned([[.05, h * .76], [3.5, h * .76]], plain("#3a0c5a", .05), 6); t.turned([[.58, h * .42], [.80, h * .45], [.62, h * .47]], vl(), 6, "glow", smooth=8)
+        with t.moved(shift(x, y, 0) @ turn("Z", k)): t.turned([[.05, 0], [3.6, 0], [3.4, .5], [.7, 2.2], [.55, h * .42], [1.0, h * .5], [4.2, h * .78], [3.4, h], [3.0, h], [3.7, h * .78], [.8, h * .56], [.05, h * .55]], plain("#0e0a1c", .04, 0., "#241a40"), 6, smooth=8); t.turned([[.05, h * .76], [3.5, h * .76]], plain("#3a0c5a", .05), 6); t.turned([[.58, h * .42], [.80, h * .45], [.62, h * .47]], vl(), 6, "glow", smooth=8)
     t.held = None
 M["lead-glass-goblets"] = goblets
 
@@ -236,5 +231,24 @@ def sugared(t):
 M["candied-violets"] = sugared
 def resin(t): way.tub(t, 42, 32, 15, .55); r = crystal("#1b1c4a", "#4a3f9a", .10); heap(t, (0, 0, 9.5), 34, 24, 9, 60, lambda k, p, g: lump(t, p, g.uniform(2.0, 3.8), k, r, (1, .9, .8), .2, 16, facets=5, smooth=25), 8); at(t, (4, 26, 0), lambda: way.lid(t, 40, 30, 8)); t.held = None
 M["dusk-resin"] = resin
+def night_splinter(t):
+    t.glow = NIGHT; gem(t, (-8, 0, 1.6), 1.7, 17, 6, plain("#1a0c44", .05, 0., "#3a1f88"), way=(1, .05, .02), foot=.8); g = random.Random(5)
+    for k in range(34): x = g.uniform(-7, 5.5); a = g.uniform(.2, 2.9); r = 1.62 * min(1, (x + 8.8) / 1.6) * min(1, (9 - x) / 12); t.ball((x, r * math.cos(a), 1.6 + r * math.sin(a) * .98), g.choice((.05, .07, .12)), vl(), "glow", 7)
+    t.held = ("palm",)
+M["crown-of-night-shard"] = night_splinter
+M["violet-token"] = lambda t: (t.plate([(-1, -2.4), (1, -2.4), (1.1, .4), (.5, .6), (.5, 1.2), (1, 1.4), (.6, 2.4), (-1, 2.2)], .4, plain("#6a2cc8", .05, 0., "#a066f0"), bevel=.08), setattr(t, "held", ("palm",)))
+
+
+def hummed(t):
+    """Eleven tongues of black glass, cut to eleven lengths. Whoever runs a finger along them has the way."""
+    t.glow = NIGHT; cutout(t, [(-10, -3.4), (8, -4.2), (11, 0), (7, 3.6), (-9, 3.2), (-11.4, 0)], 1.8); g = random.Random(9)
+    for k in range(11): x = -8.6 + k * 1.72; h = 6 + 4 * math.sin(k * 1.1) + g.uniform(-1, 1); splinter(t, (x, 0, .6), (x + .3, .4, 1 + h * 1.4), .72); t.ball((x + .1, -.66, 1.4 + h * .5), .22, vl(), "glow", 8)
+    t.held = ("palm",)
+M["port-chart"] = hummed
+def dyes(t):
+    t.glow = NIGHT
+    for x, y in ((-14, 5), (0, 7), (14, 5), (-7, -8), (7, -8)): at(t, (x, y, 0), lambda: (t.turned([[.05, 0], [4.4, 0], [6.4, 9], [5.8, 11.4], [5.4, 11.2], [5.8, 9], [4.0, .8], [.05, .8]], dusk(), 6, smooth=8), t.turned([[.05, 8.6], [5.7, 8.6]], plain("#050409", .03, 0., "#0c0a14"), 6), t.turned([[6.42, 9], [6.5, 9.2], [6.36, 9.5]], vl(), 6, "glow", smooth=8)), (0, 0, 1), x)
+    t.held = None
+M["dark-dye"] = dyes
 FINE = {"late-mirror", "mirror-with-two-doors", "frame-of-the-traitor", "polished-tear", "storm-bottle", "captains-blindfold", "weathervane", "two-handed-ring", "unfinished-game", "wolf-collar"}
 if __name__ == "__main__": every(M, FINE)
