@@ -37,6 +37,14 @@ Ships are files in `public/space-age/fleet-ships/`, made by `scripts/space-age/t
 - A large flat face covered at its corners is drawn dark all over: how open it lies is only known at its corners. Cut it into pieces (`clad` in `hullwork.py`).
 - `sheet.mjs` draws its first picture with the shape for far off: give it one to throw away.
 
+## Ships put together out of the owner's models (31 December, evening)
+The owner turned down the ships built by hand. Thrum, Ordin, Velune and Naiun are now cut, stretched and joined out of the models the game already has (`grown`, `dreadwing`, `exotic`, `patrol`, `glasswing`, `leviathan`), docks too.
+- `scripts/space-age/traffic/ships/found.py` is the kit (cut, bend, mirror, shut a hole, join, one sheet of pictures, a dock); `thrum_found.py`, `ordin_found.py`, `velune_found.py` and `naiun_found.py` use it: `python3 <file> [name ...]`.
+- Every ship made this way is named in `JOINED` in `src/Game/Space/ships/fleetShips.js`, or it is drawn without its pictures.
+- After a change of size: its row in `REACH`, then the traffic tests, then look at a ship lying at each berth.
+- Still built by hand: Liss, green Liss, Hurn, Ouranth, Kessari. The old makers of the four (`*_fleet.py`) are no longer used and go when the rest is done.
+- The line about each people's ships in the update notice still describes the old ones.
+
 ## The dark cloud over some stations
 It is the Maw, one of the wonders (`fly/wonder/index.js`, `maw`; `docs/integration/space-age/next/wonders.md`). Looked up, nothing changed.
 - Meant: that it comes at all. A cloud gathers about 2,500 lengths ahead of him 6 s after he arrives and stays about 95 s, then again after 70 s.

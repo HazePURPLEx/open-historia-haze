@@ -86,10 +86,10 @@ def hive():
     # (Each stands on end, its root on the stalk, its point up or down, round and round it.)
     for i in range(16): z = -138 + 276 * i / 15; a = i * 137.5; up = 1 if z > 0 else -1; k = .9 + .2 * math.sin(i * 1.7); tower.append(put(put(scythe, size=(.11 * k, 1.4 * k, .4 * k), turn=(-90 * up, 0, 0)), (5.5 * math.cos(math.radians(a)), 5.5 * math.sin(math.radians(a)), z - 8 * up), 1, (0, 0, a)))
     # (To either side, where nothing ties up, they stand far out, larger towards its ends.)
-    for i in range(9): z = -128 + 256 * i / 8; up = 1 if z > 0 or i == 4 else -1; k = .85 + .55 * abs(z / 128) ** 1.5; tower += [put(put(scythe, size=(1.25 * k, .82 * k, 1.1 * k), turn=(-90 * up, -24 * up, 0)), (6 * s, 0, z - 6 * up), 1, (0, 0, (0 if s > 0 else 180) + 5 * math.sin(i * 2.3 + s))) for s in (-1, 1)]
+    for i in range(9): z = -128 + 256 * i / 8; up = 1 if z > 0 or i == 4 else -1; k = .85 + .55 * abs(z / 128) ** 1.5; tower += [put(put(scythe, size=(1.25 * k, .82 * k, 1.1 * k), turn=(-90 * up, -24 * up, 0)), (6 * s, 0, z - 6 * up), 1, (0, 0, (0 if s > 0 else 180) + 2 * math.sin(i * 2.3 + s))) for s in (-1, 1)]
     for s in (-1, 1): [tower.append(put(put(wing, size=(.30, 1.0, .55), turn=(90 * s, 0, 0)), (2 * math.cos(q), 2 * math.sin(q), 118 * s), 1, (0, 0, math.degrees(q)))) for q in (.4, 2.5, 4.6)]
     dice = np.random.default_rng(5)
-    for i in range(40): a, z = dice.uniform(0, 6.28), dice.uniform(-140, 120); r = dice.uniform(9, 15); tower.append(tube([(9 * math.cos(a), 9 * math.sin(a), z), (r * math.cos(a + .3), r * math.sin(a + .3), z + 14), (9 * math.cos(a + .7), 9 * math.sin(a + .7), z + 30)], lambda t: (.5 + .5 * abs(t - .5),) * 2, BO, .03, 1, 7, 12, far=False))
+    for i in range(40): a, z = dice.uniform(0, 6.28), dice.uniform(-140, 120); r = dice.uniform(9, 12); tower.append(tube([(9 * math.cos(a), 9 * math.sin(a), z), (r * math.cos(a + .3), r * math.sin(a + .3), z + 14), (9 * math.cos(a + .7), 9 * math.sin(a + .7), z + 30)], lambda t: (.5 + .5 * abs(t - .5),) * 2, BO, .03, 1, 7, 12, far=False))
     def berth(n):
         out = [tube([(0, 4, -40), (0, 20, -31), (0, 40, -26)], lambda t: (5.5 * (1 - .6 * t), 4 * (1 - .6 * t)), FL, .02, 2, 24, 40, lambda v, n: 2 * (noise(v, .1, 4) - .5))]
         for x, y, k, a in ((8, 10, 1, 58), (9, 24, 1.0, 82), (-8, 10, 1, 58), (-9, 24, 1.05, 82)): f = put(put(scythe, size=(.62 * k, .95 * k, .55 * k), turn=(0, 0, 0)), turn=(0, 0, -90 + a - 60)); p = put(f, (abs(x), y, -28), 1, (0, 14, 0)); out.append(p if x > 0 else mirror(p))
