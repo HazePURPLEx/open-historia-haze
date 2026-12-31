@@ -24,8 +24,8 @@ test("Advisor drawer is a separately styled conversation surface with safe-area 
 test("Conversation rows are unboxed for narration but user/error roles stay distinguishable", () => {
   assert.match(advisor, /const AdvisorMessageRow = React\.memo\(/);
   assert.match(advisor, /const AdvisorMessageList = React\.memo\(/);
-  assert.match(advisor, /className="oh-advisor-message-row" data-role=\{msg\.role\}/);
-  assert.match(advisor, /className="oh-advisor-message-body" data-role=\{msg\.role\}/);
+  assert.match(advisor, /className="oh-advisor-message-row" data-role=\{shownAs\}/);
+  assert.match(advisor, /className="oh-advisor-message-body" data-role=\{shownAs\}/);
   assert.match(styles, /\.oh-advisor-message-body\[data-role="advisor"\]/);
   assert.match(styles, /\.oh-advisor-message-body\[data-role="user"\]/);
   assert.match(styles, /\.oh-advisor-message-body\[data-role="error"\]/);
