@@ -1,9 +1,9 @@
 /*! Open Historia — the ring of docks round the Liss' world: the shapes of its pieces © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // A keel like a string of shells, cream and gold, and on both of its faces what plan.js says of a piece: gardens under glass, quarters with towers, open shells with ships in them, houses of light, crowns, and the seven
-// gates. In mil (plan.js), laid out straight and bent round the planet by clay.js: x along the ring, y along its axis, z outward from the middle of the keel. `fine`: 1 near, down to 0.1 for the far side.
+// gates. In lengths of UNIT mil (plan.js), laid out straight and bent round the planet by clay.js: x along the ring, y along its axis, z outward from the middle of the keel. `fine`: 1 near, down to 0.1 for the far side.
 // Everybody else who builds for this people out in space may take what is exported here: `clay.js` for the stuff, `hoop`, `shellRoof`, `tower`, `petal` for the shapes.
 import { hash, rgb } from "../../noise.js";
-import { AMBER, CREAM, createClay, DEEP, GLOW, GOLD, GREEN, IS, less, mix, PEARL, SEA, SHADE, TURN, WHITE } from "./clay.js";
+import { AMBER, CREAM, createClay, DEEP, GLOW, GOLD, IS, less, mix, PEARL, SEA, SHADE, shadeIn, TURN, WHITE } from "./clay.js";
 import { LONG } from "./plan.js";
 
 const HALF = LONG / 2, sgn = Math.sign, dyes = new Map(), dyed = (hex, k) => { if (!dyes.has(hex)) dyes.set(hex, rgb(hex)); return dyes.get(hex).map((v) => v * k); }, soft = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -31,8 +31,11 @@ const keel = (n) => {
     for (let k = 0; k < (fine < 0.2 ? 1 : 3); k += 1) { const x = -HALF + (k * LONG) / 3; for (const s of fine > 0.5 ? [-1, 1] : [0]) n.edge((v) => [x, s * 2.6 * (1 - v), mix(sgn(z) * 19, z, v)], (v) => 0.75 - 0.4 * v, 3, k ? PEARL : GOLD, k ? IS.shell : IS.metal, 5); n.edge((v) => [x + (v - 0.5) * 2.4, 0, z], r * 1.45, 1, GOLD, IS.metal, sides); }
   }
 };
-/** A tree's head as it is seen from far: a lump of leaves. */
-const lump = (n, x, y, z, r, s, k) => n.skin((u, v) => { const a = u * TURN, e = mix(-0.5, 1.57, v), q = r * (1 + 0.16 * Math.sin(a * 3 + k) * Math.cos(e)); return [x + Math.cos(a) * Math.cos(e) * q, y + s * (Math.sin(e) * q * 0.9 + r * 0.5), z + Math.sin(a) * Math.cos(e) * q]; }, 7, 4, k % 7 === 0 ? "#b8576a" : k % 3 ? GREEN : "#5f8f3c", IS.leaf, { from: () => [x, y, z] });
+/** A tree's head as it is seen from far: a few lumps of leaves that have grown together. */
+const lump = (n, x, y, z, r, s, k) => { const many = n.fine > 0.5 ? 4 : n.fine > 0.2 ? 2 : 1, hue = k % 9 === 0 ? "#b8707c" : k % 3 ? "#38682f" : "#57793a"; for (let q = 0; q < many; q += 1) {
+  const way = k * 1.7 + q * 2.4, far = many > 1 ? r * (q ? 0.52 : 0.1) : 0, w = many > 1 ? r * (0.72 - 0.09 * q) : r, up = y + s * (r * (q ? 0.15 + 0.22 * hash(k, q, 51) : 0.55)), cx = x + Math.cos(way) * far, cz = z + Math.sin(way) * far;
+  n.skin((u, v) => { const a = u * TURN, e = mix(-0.6, 1.57, v), o = w * (1 + 0.13 * Math.sin(a * 3 + k + q) * Math.cos(e) + 0.10 * Math.sin(a * 5 + e * 4 + q)); return [cx + Math.cos(a) * Math.cos(e) * o, up + s * Math.sin(e) * o * 0.8, cz + Math.sin(a) * Math.cos(e) * o]; }, many > 2 ? 8 : 7, 4, hue, IS.leaf, { from: () => [cx, up, cz] });
+} };
 
 /** A garden under a long bubble of glass, one on each face, with houses in steps to both sides of it. */
 const garden = (n) => {
@@ -40,7 +43,7 @@ const garden = (n) => {
   for (const s of [1, -1]) {
     const from = () => [0, s * y0, 0], over = (a, v, k = 1) => [X(v), s * (y0 + 0.6 + Math.sin(a) * wide(v, k) * 0.92), Math.cos(a) * wide(v, k)];
     n.skin((u, v) => [X(v), s * (y0 + 0.75), (u - 0.5) * 2 * wide(v, 0.97)], 6, 12, "#ffffff", IS.ground, { from: () => [0, 0, 0], skin: (u, v) => [X(v), (u - 0.5) * 18] });
-    if (fine > 0.2) { for (let k = 0; k < less(46, fine ** 0.8, 8); k += 1) { const v = 0.05 + 0.9 * hash(k, 3, 7), q = (hash(k, 5, 7) - 0.5) * 2; if (Math.abs(q) < 0.22) continue; lump(n, X(v), s * (y0 + 0.8), q * wide(v, 0.80), 0.8 + 1.5 * hash(k, 9, 7), s, k); }
+    if (fine > 0.2) { for (let k = 0; k < less(46, fine ** 0.8, 8); k += 1) { const v = 0.05 + 0.9 * hash(k, 3, 7), q = (hash(k, 5, 7) - 0.5) * 2; if (Math.abs(q) < 0.22) continue; lump(n, X(v), s * (y0 + 0.8), q * wide(v, 0.80), 0.65 + 1.15 * hash(k, 9, 7), s, k); }
       n.sheet((u, v) => [X(0.04 + v * 0.92), s * (y0 + 0.95), (u - 0.5) * 2.0 + 1.3 * Math.sin(v * 9)], 1, less(16, fine, 4), GLOW, IS.light); }
     n.skin((u, v) => over(u * Math.PI, v), 14, 18, "#bfeef0", IS.vault, { from });
     if (fine > 0.2) for (let k = 0; k <= (fine > 0.5 ? 12 : 6); k += 1) { const v = k / (fine > 0.5 ? 12 : 6), big = k % 6 === 0; n.edge((u) => over(u * Math.PI, 0.012 + v * 0.976, 1.012), big ? 0.34 : 0.2, 12, big ? GOLD : PEARL, big ? IS.metal : IS.shell, 4); }
@@ -77,7 +80,7 @@ const city = (n) => {
 export const shellRoof = (n, [x, y, z], w, d, h, s = 1, { ribs = 11, curl = 0.16 } = {}) => {
   const { fine } = n, at = (u, v, k = 0) => { const a = (u - 0.5) * 2 * 1.42, fan = Math.abs(Math.sin(u * ribs * Math.PI)), rise = Math.sin(v * 1.75) / Math.sin(1.75), r = v * (1 + 0.03 * fan * v); return [x + Math.sin(a) * w * r, y + s * (h * rise * (1 - 0.30 * Math.abs(Math.sin(a)) ** 3) + (0.05 + 0.055 * fan) * h * v + k - curl * h * v ** 6), z + Math.cos(a) * d * r]; };
   const many = less(ribs * 5, fine, 11), deep = less(12, fine, 4), from = (up) => () => [x, y + (up ? -99 : 99) * s, z];
-  n.skin((u, v) => at(u, v, 0.45), many, deep, (u, v) => dyed(PEARL, 0.80 + 0.20 * Math.abs(Math.sin(u * ribs * Math.PI)) + 0.05 * v), IS.plates, { from: from(true), rough: true, skin: (u, v) => [u * w * 2.6, 300 + v * d] }); n.skin((u, v) => at(u, v, -0.15), many, deep, (u, v) => { const k = Math.abs(Math.sin(u * ribs * Math.PI)); return dyed(CREAM, (0.42 + 0.5 * k) * (0.55 + 0.45 * v)); }, IS.haze, { from: from(false), rough: true, skin: (u, v) => [u * ribs, v] });
+  n.skin((u, v) => at(u, v, 0.45), many, deep, (u, v) => dyed(PEARL, 0.80 + 0.20 * Math.abs(Math.sin(u * ribs * Math.PI)) + 0.05 * v), IS.shell, { from: from(true), rough: true }); n.skin((u, v) => at(u, v, -0.15), many, deep, (u, v) => { const k = Math.abs(Math.sin(u * ribs * Math.PI)); return dyed(CREAM, (0.42 + 0.5 * k) * (0.55 + 0.45 * v)); }, IS.haze, { from: from(false), rough: true, skin: (u, v) => [u * ribs, v] });
   n.edge((v) => at(v, 1, 0.15), 0.62, ribs * 5, GOLD, IS.metal, 6); if (fine > 0.2) for (let k = 1; k < ribs; k += 1) n.edge((v) => at(k / ribs, 0.12 + v * 0.88, 0.5), 0.24, 8, GOLD, IS.metal, 4); n.lit((v) => at(0.01 + v * 0.98, 0.93, -0.5), 0.6, ribs * 3, GLOW, [0, 0, 1]);
 };
 /** A harbour: a shell, open outward, wider than the keel; between its halves the quays with their lamps. Ships lie at them (ring.js BERTHS). */
@@ -87,7 +90,7 @@ const harbour = (n) => {
   n.skin((u, v) => { const a = (u - 0.5) * 2.7; return [Math.sin(a) * 15, (v - 0.5) * 10.5, 14 + Math.cos(a) * 9.5]; }, 18, 3, SHADE, IS.panes, { from: () => [0, 0, 10], skin: (u, v) => [u * 40, 200 + v * 10.5] }); for (const y of [-5.2, 0, 5.2]) n.edge((v) => { const a = (v - 0.5) * 2.7; return [Math.sin(a) * 15.2, y, 14 + Math.cos(a) * 9.8]; }, y ? 0.35 : 0.55, 18, GOLD, IS.metal, 5);
   for (const x of [-13.5, 0, 13.5]) {
     const z0 = x ? 21 : 23, z1 = x ? 45 : 54, w = 1.5; n.skin((u, v) => { const a = u * TURN, k = w * (1 - 0.35 * v); return [x + Math.cos(a) * k, Math.sin(a) * k * 0.55, mix(z0, z1, v)]; }, 10, 4, PEARL, IS.shell, { from: (v) => [x, 0, mix(z0, z1, v)] }); for (const s of [-1, 1]) { n.lit((v) => [x + s * w * 0.80, 0.62, mix(z0, z1 - 1, v)], 0.35, 5, AMBER, [1, 0, 0]); n.lit((v) => [x + s * w * 0.80, -0.62, mix(z0, z1 - 1, v)], 0.35, 5, AMBER, [1, 0, 0]); }
-    n.edge((v) => [x + Math.cos(v * TURN) * 1.9, Math.sin(v * TURN) * 1.9, z1], 0.34, 14, GOLD, IS.metal, 5); n.sheet((u, v) => { const a = u * TURN; return [x + Math.cos(a) * 1.5 * v, Math.sin(a) * 1.5 * v, z1 + 0.05]; }, 10, 1, GLOW, IS.light); if (fine > 0.2) for (const z of [0.33, 0.66]) n.edge((v) => [x + Math.cos(v * TURN) * 1.65, Math.sin(v * TURN) * 1.0, mix(z0, z1, z)], 0.22, 12, GOLD, IS.metal, 4);
+    n.edge((v) => [x + Math.cos(v * TURN) * 1.9, Math.sin(v * TURN) * 1.9, z1], 0.34, 14, GOLD, IS.metal, 5); n.sheet((u, v) => { const a = u * TURN, k = mix(1.45, 1.05, v); return [x + Math.cos(a) * k, Math.sin(a) * k, z1 + 0.05]; }, 14, 1, GLOW, IS.light); n.sheet((u, v) => { const a = u * TURN; return [x + Math.cos(a) * 1.05 * v, Math.sin(a) * 1.05 * v, z1 - 0.2 + 0.5 * (1 - v)]; }, 10, 1, DEEP, IS.glass); if (fine > 0.2) for (const z of [0.33, 0.66]) n.edge((v) => [x + Math.cos(v * TURN) * 1.65, Math.sin(v * TURN) * 1.0, mix(z0, z1, z)], 0.22, 12, GOLD, IS.metal, 4);
   }
   // (On its two faces a low hall with a roof of glass, and round lamps.)
   for (const s of [1, -1]) { const over = (a, v) => { const w = 7.2 * Math.sqrt(Math.max(0.0001, 1 - Math.abs(2 * v - 1) ** 4)); return [(v - 0.5) * 34, s * (7.6 + Math.sin(a) * w * 0.62), -5.5 + Math.cos(a) * w]; }; n.skin((u, v) => over(u * Math.PI, v), 10, 12, SEA, IS.panes, { from: () => [0, 0, -5.5], skin: (u, v) => [v * 34, 100 + u * 18] }); for (let k = 0; k <= (fine > 0.2 ? 6 : 0); k += 1) n.edge((u) => { const p = over(u * Math.PI, 0.02 + (k / 6) * 0.96); return [p[0], p[1] + s * 0.1, p[2]]; }, 0.28, 10, k % 3 ? PEARL : GOLD, k % 3 ? IS.shell : IS.metal, 4); n.edge((v) => { const p = over(Math.PI / 2, v); return [p[0], p[1] + s * 0.15, p[2]]; }, 0.3, 12, GOLD, IS.metal, 4); }
@@ -108,12 +111,14 @@ const light = (n) => {
 /** A petal of a bud of seven, shut: its foot at 0, its tip on the y axis at 19. It is turned open about its foot (ring.js). */
 export const petal = (fine) => {
   const n = createClay(fine), at = (u, v, k = 1) => { const a = (u - 0.5) * (TURN / 7) * 1.16 * (1 - 0.10 * v), r = (9.4 * (1 - v) ** 0.62 * (0.80 + 0.62 * Math.sin(Math.min(1, v * 1.15 + 0.12) * Math.PI) ** 0.8) + 0.12) * (k + 0.045 * Math.cos((u - 0.5) * Math.PI)); return [Math.sin(a) * r, 19 * v, Math.cos(a) * r]; };
-  n.skin((u, v) => at(u, v, 1), 10, 14, (u) => dyed(PEARL, 0.74 + 0.26 * Math.sin(u * Math.PI)), IS.plates, { from: () => [0, 8, 0], skin: (u, v) => [u * 9, 500 + v * 19] }); n.skin((u, v) => at(u, v, 0.955), 8, 12, (u, v) => dyed(CREAM, 0.5 + 0.4 * v), IS.haze, { from: () => [0, 8, 99], skin: (u, v) => [u * 4, v] });
+  n.skin((u, v) => at(u, v, 1), 10, 14, (u) => dyed(PEARL, 0.78 + 0.22 * Math.abs(Math.sin(u * Math.PI * 4))), IS.shell, { from: () => [0, 8, 0] }); n.skin((u, v) => at(u, v, 0.955), 8, 12, (u, v) => dyed(CREAM, 0.5 + 0.4 * v), IS.haze, { from: () => [0, 8, 99], skin: (u, v) => [u * 4, v] });
   for (const u of [0.03, 0.97]) n.edge((v) => at(u, 0.01 + v * 0.98, 1.0), 0.2, 14, GOLD, IS.metal, 5); n.edge((v) => at(0.5, v * 0.96, 1.03), (v) => 0.34 - 0.2 * v, 12, GOLD, IS.metal, 5); if (fine > 0.2) n.lit((v) => at(0.5, 0.18 + 0.5 * v, 1.075), 0.24, 8, GLOW, [1, 0, 0]); return n.done();
 };
 /** What the bud hides: a tall crystal in three hoops of gold, each a lens, and mirrors round its foot. The light goes out at y 21. */
 export const lens = (fine) => {
   const n = createClay(fine), cut_ = (rows, sides, hue, kind) => n.skin((u, v) => { const t = v * (rows.length - 1), i = Math.min(rows.length - 2, Math.floor(t)), k = t - i, r = mix(rows[i][1], rows[i + 1][1], k), a = u * TURN; return [Math.cos(a) * r, mix(rows[i][0], rows[i + 1][0], k), Math.sin(a) * r]; }, sides, rows.length - 1, hue, kind, { from: (v) => [0, mix(rows[0][0], rows.at(-1)[0], v), 0], rough: true });
+  // (Its stem: it goes up out of the drum with it.)
+  cut_([[-11, 3.4], [-1.2, 3.0], [-0.6, 5.2], [0.2, 8.6]], less(18, fine, 7), PEARL, IS.shell); for (const y of [-7.5, -4, -1.2]) n.edge((v) => [Math.cos(v * TURN) * 3.4, y, Math.sin(v * TURN) * 3.4], 0.4, 16, GOLD, IS.metal, 5);
   // (The crystal: six flat sides, each with its own shine.)
   for (let k = 0; k < 6; k += 1) { const a = (k / 6) * TURN, b = ((k + 1) / 6) * TURN, side = (y0, r0, y1, r1) => n.skin((u, v) => { const r = mix(r0, r1, v), y = mix(y0, y1, v), p = mix(Math.cos(a), Math.cos(b), u), q = mix(Math.sin(a), Math.sin(b), u); return [p * r, y, q * r]; }, 1, 1, "#7ff2ea", IS.crystal, { from: () => [0, 7, 0], rough: true, skin: () => [k, y0] }); side(0, 0.9, 3.4, 2.5); side(3.4, 2.5, 12, 1.9); side(12, 1.9, 17, 0.05); }
   for (const [y, r, w] of [[6, 6.6, 0.55], [12.5, 5.0, 0.48], [18.4, 3.5, 0.42]]) { n.edge((v) => [Math.cos(v * TURN) * r, y, Math.sin(v * TURN) * r], w, 30, GOLD, IS.metal, 7); n.lit((v) => [Math.cos(v * TURN) * (r - w * 1.05), y, Math.sin(v * TURN) * (r - w * 1.05)], 0.35, 26, GLOW); n.skin((u, v) => { const a = u * TURN, q = (r - w) * (1 - v * 0.999); return [Math.cos(a) * q, y + 0.5 * v * v, Math.sin(a) * q]; }, 22, 3, "#aef6f0", IS.vault, { from: () => [0, y - 9, 0] }); }
@@ -140,17 +145,22 @@ export const hoop = (n, r, w, t, { x = 0, y = 0, z = 0, crest = true, cells = 40
   n.sheet((u, v) => ring(u * TURN, v, true), many, less(8, fine, 3), (u, v) => dyed(PEARL, 0.84 + 0.16 * Math.sin(v * Math.PI)), IS.plates, { flip: true, skin: (u, v) => [u * TURN * r, 700 + v * w] }); n.sheet((u, v) => ring(u * TURN, v, false), many, less(6, fine, 3), dyed(CREAM, 0.8), IS.haze, { skin: (u, v) => [u * cells, v] });
   for (const c of [0, 1]) { n.sheet((u, v) => { const a = u * TURN, p = ring(a, c, true), q = ring(a, c, false); return p.map((k, i) => mix(k, q[i], v)); }, many, 1, SHADE, IS.panes, { flip: c > 0.5, skin: (u, v) => [u * TURN * r, v * t * 0.8] }); n.edge((v) => ring(v * TURN, c, true), t * 0.10, cells * 2, GOLD, IS.metal, 6); n.edge((v) => ring(v * TURN, c, false), t * 0.085, cells * 2, GOLD, IS.metal, 5); }
   // (The light inside: one broad band and two fine ones.)
-  for (const [c, wide] of [[0.5, 0.16], [0.26, 0.05], [0.74, 0.05]]) n.sheet((u, v) => { const p = ring(u * TURN, c + (v - 0.5) * wide, false), k = 1 - (0.06 * t) / r; return [p[0], y + (p[1] - y) * k, z + (p[2] - z) * k]; }, many, 1, GLOW, IS.light);
+  for (const [c, wide] of [[0.5, 0.30], [0.22, 0.06], [0.78, 0.06]]) n.sheet((u, v) => { const p = ring(u * TURN, c + (v - 0.5) * wide, false), k = 1 - (0.06 * t) / r; return [p[0], y + (p[1] - y) * k, z + (p[2] - z) * k]; }, many, 1, GLOW, IS.light);
   if (fine > 0.2) for (let k = 0; k < cells; k += 1) { const a = (k / cells) * TURN; n.edge((v) => P(a, r + out(v) + 0.02 * t, (v - 0.5) * w), t * (k % 5 ? 0.05 : 0.11), 6, k % 5 ? PEARL : GOLD, k % 5 ? IS.shell : IS.metal, 4); }
   if (crest) for (const s of [1, -1]) { const top = r + t; n.edge((v) => [x, y + s * (top - t * 0.3 + v * t * 3.4), z], (v) => t * 0.30 * (1 - v) ** 0.8 + 0.03 * t, 5, GOLD, IS.metal, 7); for (const q of [-1, 1]) n.edge((v) => { const a = (s > 0 ? Math.PI / 2 : -Math.PI / 2) + q * mix(0.30, 0.015, v); return P(a, top + t * (0.15 + 1.5 * v * v), 0); }, (v) => t * (0.20 - 0.12 * v), 8, PEARL, IS.shell, 6); }
 };
-/** The gate itself: the hoop the keel goes through, 58 to its middle, on eight stays; ships lie along its inner side. */
+/** The gate itself: the hoop the keel goes through, GATE to its middle. It stands on two pairs of wings of shell that grow out of the keel, one to the planet and one away from it, and is open between: ships lie along its inner side, and what comes through it comes out of the light. */
 export const GATE = 60;
 const gate = (n) => {
   const { fine } = n; hoop(n, GATE, 17, 6.4, { cells: 60 });
-  for (let k = 0; k < 8; k += 1) { const a = ((k + 0.5) / 8) * TURN, c = Math.cos(a), q = Math.sin(a), foot = [0, sgn(q) * Math.abs(q) ** 0.8 * 8.4, sgn(c) * Math.abs(c) ** 0.62 * 20.5]; for (const s of fine > 0.2 ? [-1, 1] : [0]) n.edge((v) => [s * mix(9, 4.5, v), mix(foot[1], q * (GATE - 4), v), mix(foot[2], c * (GATE - 4), v)], (v) => 1.25 - 1.5 * v * (1 - v), 6, PEARL, IS.shell, 7); n.edge((v) => [0, mix(foot[1], q * (GATE - 4), v), mix(foot[2], c * (GATE - 4), v)], 0.34, 3, GOLD, IS.metal, 5); }
-  // (Moorings along the inner side: a balcony of light between each two stays.)
-  for (let k = 0; k < 8; k += 1) { const a = (k / 8) * TURN; for (const o of [-1, 1]) n.edge((v) => { const b = a + (v - 0.5) * 0.44; return [o * 4.4, Math.sin(b) * (GATE - 5.4), Math.cos(b) * (GATE - 5.4)]; }, (v) => 0.25 + 0.75 * Math.sin(v * Math.PI) ** 0.5, 8, PEARL, IS.shell, 6); n.sheet((u, v) => { const b = a + (u - 0.5) * 0.40; return [(v - 0.5) * 8.2, Math.sin(b) * (GATE - 5.9), Math.cos(b) * (GATE - 5.9)]; }, less(8, fine, 3), 1, AMBER, IS.light); }
+  for (const side of [1, -1]) for (const s of [1, -1]) {
+    // (A wing: broad where it leaves the keel, along the way of the ring; it turns as it goes and lies on the hoop's back edge at the end.)
+    const on = (v) => { const a = (side > 0 ? 0 : Math.PI) + side * s * 0.62 * v ** 1.5, r = mix(17, GATE - 3.5, v ** 0.9); return [0, Math.sin(a) * r + s * 5.2 * (1 - v), Math.cos(a) * r]; }, wide = (v) => mix(20, 6.6, Math.sin(v * 1.57) ** 0.8), at = (u, v, o = 0) => { const p = on(v), q = (u - 0.5) * 2; return [q * wide(v), p[1] + s * (o + 1.7 * (1 - q * q) * (1 - 0.5 * v)), p[2]]; };
+    n.skin((u, v) => at(u, v), 12, 14, (u, v) => dyed(PEARL, 0.86 + 0.14 * Math.abs(Math.sin(u * 5 * Math.PI)) - 0.1 * v), IS.shell, { from: (v) => at(0.5, v, -9) }); n.skin((u, v) => at(u, v, -1.5 + 1.0 * v), 10, 14, dyed(CREAM, 0.8), IS.haze, { from: (v) => at(0.5, v, 9), skin: (u, v) => [u * 5, 1 - v] });
+    for (const u of [0, 1]) n.edge((v) => at(u, v, -0.6), (v) => 0.62 - 0.2 * v, 16, GOLD, IS.metal, 6); if (fine > 0.2) for (const u of [0.2, 0.4, 0.6, 0.8]) n.edge((v) => at(u, v, 0.12), 0.24, 14, GOLD, IS.metal, 4); n.lit((v) => at(0.5, 0.05 + v * 0.93, 0.35), 0.7, 14, GLOW, [1, 0, 0]);
+  }
+  // (Moorings along the inner side: balconies of light, a ship at each.)
+  for (let k = 0; k < 12; k += 1) { const a = (k / 12) * TURN; if (Math.abs(Math.cos(a)) > 0.8) continue; for (const o of [-1, 1]) n.edge((v) => { const b = a + (v - 0.5) * 0.44; return [o * 4.4, Math.sin(b) * (GATE - 5.4), Math.cos(b) * (GATE - 5.4)]; }, (v) => 0.25 + 0.75 * Math.sin(v * Math.PI) ** 0.5, 8, PEARL, IS.shell, 6); n.sheet((u, v) => { const b = a + (u - 0.5) * 0.40; return [(v - 0.5) * 8.2, Math.sin(b) * (GATE - 5.9), Math.cos(b) * (GATE - 5.9)]; }, less(8, fine, 3), 1, AMBER, IS.light); }
 };
 /** The keel where a gate stands round it: broad collars, and rows of light that run to it. */
 const collar = (n) => { keel(n); for (const x of [-15, -10.5, 10.5, 15]) { n.skin((u, v) => cut(u * TURN, 0, 1.10 + 0.03 * Math.sin(v * Math.PI)).map((c, k) => (k ? c : x + (v - 0.5) * 2.6)), 40, 3, PEARL, IS.shell, { from: () => [x, 0, 0] }); for (const s of [-1, 1]) n.edge((v) => cut(v * TURN, 0, 1.105).map((c, k) => (k ? c : x + s * 1.3)), 0.3, 40, GOLD, IS.metal, 4); } for (const s of [1, -1]) for (let k = 0; k < 9; k += 1) n.sheet((u, v) => { const a = u * TURN; return [(k - 4) * 2.3, s * 8.75, Math.sin(a) * 1.0 * v + 0].map((c, i) => (i === 0 ? c + Math.cos(a) * 0.8 * v : c)); }, 8, 1, k === 4 ? AMBER : GLOW, IS.light); };
@@ -158,5 +168,5 @@ const collar = (n) => { keel(n); for (const x of [-15, -10.5, 10.5, 15]) { n.ski
 /** What is made of each: { build(n), bent, nets: [fine, up to how many mil away] }. */
 const BENT = { garden, city, harbour, light, crown, collar, gate };
 export const PIECES_OF = Object.freeze(Object.keys(BENT));
-export const pieceOf = (kind, fine) => { const n = createClay(fine, { bent: true }); BENT[kind](n); return n.done(); };
-export { DEEP, WHITE };
+export const pieceOf = (kind, fine) => { const n = createClay(fine, { bent: true }); BENT[kind](n); return shadeIn(n.done()); };
+export { WHITE };
