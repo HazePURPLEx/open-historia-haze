@@ -55,7 +55,7 @@ const packed = (s, order) => { const to = new Map(), out = []; for (const n of o
 /** `limbs`: for each bone which leg it is, and whether above or below the knee (0 to 3, else -1): where a cloth goes over from one to the other it keeps its corners, or a long skirt breaks into boards as soon as somebody sits down. */
 const fewer = (s, triangles, tints = 0.5, bends = 0.25, limbs = null) => {
   const many = s.at.length / 3, wide = limbs ? 10 : 6, own = new Float32Array(many * wide); for (let n = 0; n < many; n += 1) { for (let k = 0; k < 3; k += 1) { own[n * wide + k] = s.nor[n * 3 + k]; own[n * wide + 3 + k] = Math.sqrt(Math.max(0, s.rgb[n * 3 + k])); } if (limbs) for (let k = 0; k < 4; k += 1) { const l = limbs[s.si[n * 4 + k]]; if (l >= 0) own[n * wide + 6 + l] += s.sw[n * 4 + k]; } }
-  const [order] = Simplify.simplifyWithAttributes(s.order, s.at, 3, own, wide, [bends, bends, bends, tints, tints, tints, ...(limbs ? [0.6, 0.6, 0.6, 0.6] : [])], null, triangles * 3, 1, ["Prune", "Permissive"]); return packed(s, order);
+  const [order] = Simplify.simplifyWithAttributes(s.order, s.at, 3, own, wide, [bends, bends, bends, tints, tints, tints, ...(limbs ? [2.5, 2.5, 2.5, 2.5] : [])], null, triangles * 3, 1, ["Prune", "Permissive"]); return packed(s, order);
 };
 
 // Where each view lies in the picture of somebody, in dots: their whole from four sides, and their head larger.
