@@ -41,7 +41,7 @@ def whale():
     """What carries: three lengths of body one behind the other, broad, with holds that hang full below it."""
     p, body, arm, sheet = pieces(1024); mid = closed(cut(body, lambda q: (q[:, 1] < 6.2) & (q[:, 1] > -9)), lambda q: (q[:, 1] > 5) | (q[:, 1] < -8)); low = closed(cut(mid, lambda q: q[:, 2] < 1), lambda q: q[:, 2] > .3, .1); parts = [put(body, (0, 34, 0), (1.9, 2.4, 1.6))]
     for i in range(3): k = 1 - .13 * i; parts.append(put(mid, (0, 14 - 21 * i, 0), (2.0 * k, 2.2, 1.7 * k))); parts.append(put(low, (0, 24 - 21 * i, -3.5), (1.75 * k, 1.5, 2.3 * k)))
-    parts += [fin(arm, (8, 34, 1), (2.6, 2.0, 1.8), 70, 6, 0), fin(arm, (7, 0, 0), (2.1, 1.6, 1.5), 74, 6, 2), fin(arm, (6, -26, 0), (1.6, 1.3, 1.2), 76, 6, 4)]
+    parts += [fin(arm, (6.5, 38, .5), (2.6, 1.2, 1.6), 86, 10, 2), fin(arm, (6, 6, 0), (2.2, 1.1, 1.4), 86, 10, 3), fin(arm, (5, -20, 0), (1.7, .9, 1.2), 86, 10, 4)]
     written("naiun-whale", parts, 125, sheet, False, [(0, -46, 1, 1.8), (4, -45, .5, 1.1)], 6, 9)
 def squid():
     """What takes them from place to place: a spindle, its arms shut about it."""
@@ -51,6 +51,14 @@ def lantern():
     """The smallest: a dart."""
     p, body, arm, sheet = pieces(512); parts = [put(body, (0, 0, 0), (.62, 1.5, .62)), fin(arm, (2.8, 3, .4), (1.2, .8, .8), 66, 8, 2)]
     written("naiun-lantern", parts, 26, sheet, False, [(0, -10, .2, .8)], 2, 3)
-MADE = {"great": great, "orca": orca, "whale": whale, "squid": squid, "lantern": lantern}
+def reef():
+    """Their quay: one long plated body that hangs upright in the dark, and arms that reach out under whatever comes."""
+    p, body, arm, sheet = pieces(2048); mid = closed(cut(body, lambda q: (q[:, 1] < 6.2) & (q[:, 1] > -9)), lambda q: (q[:, 1] > 5) | (q[:, 1] < -8)); up = lambda q, z, size, round_, s=1: put(put(q, size=size, turn=(90 * s, 0, 0)), (0, 0, z), 1, (0, 0, round_)); tower = [up(body, 122, (1.5, 3.4, 1.7), 0), up(body, -122, (1.5, 3.4, 1.7), 180, -1)]
+    for i in range(6): z = -85 + 34 * i; tower.append(up(body, z, (1.55, 2.5, 1.6), 180 * (i % 2), 1 if i > 2 else -1))
+    flat = put(arm, turn=(0, -38, 0))
+    for s in (-1, 1): [tower.append(put(put(flat, size=(5.2, 4, 3.6), turn=(0, -78 * s, 0)), (7 * math.cos(a), 7 * math.sin(a), 112 * s), 1, (0, 0, math.degrees(a)))) for a in (.2, 1.45, 2.94, 4.4, 5.3)]
+    def berth(n): return [q for x, y, k, a in ((5, 8, 4.6, 68), (4, 6, 5.0, 90), (6, 12, 3.6, 40)) for q in (lambda f: (f, mirror(f)))(put(put(flat, size=(k, k * .8, k * .7)), (x, y, -27), 1, (0, -5, a)))] + [put(mid, (0, 14, -30), (.9, 1.5, .8))]
+    save_quay("naiun-reef", quay(tower, berth), [q[::2, ::2] if i == 1 else q for i, q in enumerate(sheet)], OUT, (.3, .65, 1))
+MADE = {"reef": reef, "great": great, "orca": orca, "whale": whale, "squid": squid, "lantern": lantern}
 for name, make in MADE.items():
     if name in sys.argv or not any(q in sys.argv for q in MADE): make()

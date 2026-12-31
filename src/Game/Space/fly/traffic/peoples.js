@@ -15,7 +15,7 @@ export const REACH = Object.freeze({
   "kessari-great": [10.4, 13.1, 36.1], "kessari-trader": [3.2, 3.64, 8.15], "kessari-tug": [1.02, 1, 3.02], "kessari-stall": [1.78, 2, 1.75], "kessari-caravan": [2.1, 2.55, 5.8], "kessari-watch": [1.15, 1.22, 3.4],
   "ordin-great": [10.6, 6.4, 34.4], "ordin-bar": [1.85, 1, 8.95], "ordin-cell": [1.2, 0.6, 5.8], "ordin-unit": [0.22, 0.15, 1.2], "ordin-rule": [2, 0.32, 3.8],
   "ouranth-great": [8.5, 32.2, 24.15], "ouranth-pilgrim": [3.75, 4.15, 9.55], "ouranth-warder": [0.65, 2.3, 3.5], "ouranth-thought": [0.3, 1.55, 1.3],
-  "thrum-great": [11.6, 9.15, 34.4], "thrum-drone": [0.9, 0.4, 1.35], "thrum-mule": [3, 1.95, 8.8], "thrum-hunter": [3.45, 1.15, 4.1], "naiun-great": [18.85, 7.75, 34.4], "naiun-lantern": [1.05, 0.3, 2.05], "naiun-whale": [4.3, 1.65, 9.8], "naiun-squid": [1.8, 1.05, 5.35], "naiun-orca": [3.55, 1.3, 3.45],
+  "thrum-great": [11.6, 9.15, 34.4], "thrum-drone": [0.9, 0.4, 1.35], "thrum-mule": [3, 1.95, 8.8], "thrum-hunter": [3.45, 1.15, 4.1], "naiun-great": [18.85, 7.75, 34.4], "naiun-lantern": [1.05, 0.3, 2.05], "naiun-whale": [2.4, 1.65, 9.8], "naiun-squid": [1.8, 1.05, 5.35], "naiun-orca": [3.55, 1.3, 3.45],
   "green-great": [16.2, 16.2, 32.95], "green-samara": [0.82, 0.82, 1.5], "green-gourd": [2.13, 2.38, 9.2], "green-pod": [2.77, 0.85, 3.2], "green-beetle": [1.4, 1.37, 4.1], "velune-great": [13.5, 8.5, 34.45], "velune-moth": [1.55, 0.55, 1.35], "velune-barge": [2.45, 1.85, 7.95], "velune-lamp": [1.65, 1.2, 4.8], "velune-guard": [2.7, 1.1, 3.6],
 });
 export const PEOPLES = Object.freeze({
@@ -153,7 +153,7 @@ export const PEOPLES = Object.freeze({
   }),
   // A dark sea: slow beasts, and small lights about them.
   naiun: Object.freeze({
-    quay: "naiun-reef", lamp: [0.2, 0.62, 1], light: [0.4, 0.85, 1], fill: 0.62, flies: each([
+    quay: "naiun-reef", lamp: [0.2, 0.62, 1], light: [0.4, 0.85, 1], fill: 0.8, flies: each([
       { does: "call", ship: "naiun-whale", berth: 2, many: 2, wait: 48, v: 18, gain: 1.8, sway: [0.8, 0.03], leans: 0.7, goods: "freight" },
       { does: "call", ship: "naiun-whale", berth: 1, many: 1, wait: 48, v: 18, gain: 1.8, sway: [0.8, 0.03], leans: 0.7, goods: "freight" },
       { does: "hop", ship: "naiun-squid", berth: 3, many: 2, wait: 30, v: 28, gain: 3.5, sway: [0.6, 0.06], leans: 0.6, goods: "folk" },

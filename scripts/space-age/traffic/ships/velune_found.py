@@ -61,6 +61,15 @@ def moth():
     """The smallest: one's own."""
     body, wing, sheet = made(512, 256, 512); parts = [put(body, (0, 0, 0), (.7, 1, .7)), laid(wing, (5, 8, 3), 46, .5, 52, -8, 14, 8), laid(wing, (5, 0, -3), 36, .5, 60, 14, -10, 6)]
     written("velune-moth", parts, 17, sheet, False, [(0, -17, -2.4, 1.9)], 1.5, 2)
-MADE = {"great": great, "guard": guard, "barge": barge, "lamp": lamp, "moth": moth}
+def candle():
+    """Their quay: long bodies end to end that stand upright among folded wings, and at each berth two wings spread flat to land on."""
+    body, wing, sheet = made(2048, 1024, 2048); up = lambda q, z, size, round_, s=1: put(put(q, size=size, turn=(90 * s, 0, 0)), (0, 0, z), 1, (0, 0, round_)); tower = [up(body, 100, (.85, 2.5, .85), 0), up(body, -100, (.85, 2.5, .85), 180, -1), up(body, 0, (.8, 2.2, .8), 90), up(body, 10, (.8, -2.2, .8), 0)]
+    for s in (-1, 1):
+        # (Wide to either side, where nothing ties up; narrow before and behind.)
+        for i, a in enumerate((0, 180, 14, 166, -14, 194)): long = 156 - 30 * (i // 2); tower.append(put(put(wing, size=(long, long * .30, long * .4), turn=(90, (-80 + 3 * (i // 2)) * s, 0)), (6 * math.cos(math.radians(a)), 3 * math.sin(math.radians(a)), (6 + 15 * (i // 2)) * s), 1, (0, 0, a)))
+        for a in (60, 120, 240, 300): tower.append(put(put(wing, size=(112, 16, 40), turn=(90, -88 * s, 0)), (4 * math.cos(math.radians(a)), 4 * math.sin(math.radians(a)), 20 * s), 1, (0, 0, a)))
+    def berth(n): return [both(put(wing, (.5, 30, -20), (52, 46, 22), (0, 3, 0))), both(put(wing, (.5, 22, -23), (40, 34, 18), (0, 8, 14))), put(body, (0, 22, -28), (.36, .85, .34))]
+    save_quay("velune-candle", quay(tower, berth), [q[::2, ::2] if i == 1 else q for i, q in enumerate(sheet)], OUT, (1, .62, .28))
+MADE = {"candle": candle, "great": great, "guard": guard, "barge": barge, "lamp": lamp, "moth": moth}
 for name, make in MADE.items():
     if name in sys.argv or not any(q in sys.argv for q in MADE): make()

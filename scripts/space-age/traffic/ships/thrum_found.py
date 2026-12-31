@@ -79,6 +79,22 @@ def great():
     k = 440 / L; three = sheet_of([(worked(pictures("dreadwing", 2048)), (0, 0)), (worked(in_their_colours(pictures("grown")), 1, 1), (2048, 0)), ([q[:1024, :512] for q in stuff("flesh", 1024)], (2048, 1024)), ([q[:1024, :512] for q in stuff("bone", 1024)], (2560, 1024))], W, H); three[1] = three[1][::2, ::2]
     fires = [(x * 6.4 * 2 * k, (-5.44 * 6.4 * 2.2 - 166 - m[1]) * k, (z * 6.4 * 2.2 + 2 - m[2]) * k, .448 * 6.4 * 2.1 * k * .85) for x, z in ((1.8814, -.2846), (-1.8814, -.2846), (0, -.4339))]
     save("thrum-great", whole, three, 440, OUT, engines=fires, tint=(1, .16, .06), folder=OUT, reach=26, lights=[(0, fires[0][1] - 12, 0, 40, (1, .12, .05))])
-KEYS = ("hunter", "great", "drone", "mule")
+def hive():
+    """Where they tie up: a stalk of flesh, held by hooks all the way up, and at each berth a hand of four that closes from below."""
+    W, H = 3072, 2048; at = lambda x, y, w, h: (x / W, y / H, w / W, h / H); G, FL, BO, D = at(2048, 0, 1024, 1024), at(2048, 1024, 512, 1024), at(2560, 1024, 512, 1024), at(0, 0, 2048, 2048); gr, drd = on_sheet(read("grown"), G), on_sheet(read("dreadwing"), D); scythe = put(cut(gr, lambda p: p[:, 0] > 14), about=(14, -8, 0)); back = cut(drd, lambda p: (np.abs(p[:, 0]) < 11) & (p[:, 1] < -6) & (p[:, 2] > 2)); wing = put(cut(drd, lambda p: p[:, 0] > 30), about=(33, 0, -4))
+    thick = lambda t: (lambda k: (9.5 * k, 9.5 * k))((.35 + .65 * math.sin(math.pi * min(1, max(0, t))) ** .4) * (1 + .13 * math.sin(t * 46))); tower = [tube([(0, 0, -168), (3, 2, -60), (-3, -1, 50), (0, 0, 168)], thick, FL, .016, 2, 40, 300, lambda v, n: 4 * (noise(v, .08, 4) - .5))]
+    # (Each stands on end, its root on the stalk, its point up or down, round and round it.)
+    for i in range(16): z = -138 + 276 * i / 15; a = i * 137.5; up = 1 if z > 0 else -1; k = .9 + .2 * math.sin(i * 1.7); tower.append(put(put(scythe, size=(.11 * k, 1.4 * k, .4 * k), turn=(-90 * up, 0, 0)), (5.5 * math.cos(math.radians(a)), 5.5 * math.sin(math.radians(a)), z - 8 * up), 1, (0, 0, a)))
+    # (To either side, where nothing ties up, they stand far out, larger towards its ends.)
+    for i in range(9): z = -128 + 256 * i / 8; up = 1 if z > 0 or i == 4 else -1; k = .85 + .55 * abs(z / 128) ** 1.5; tower += [put(put(scythe, size=(1.25 * k, .82 * k, 1.1 * k), turn=(-90 * up, -24 * up, 0)), (6 * s, 0, z - 6 * up), 1, (0, 0, (0 if s > 0 else 180) + 5 * math.sin(i * 2.3 + s))) for s in (-1, 1)]
+    for s in (-1, 1): [tower.append(put(put(wing, size=(.30, 1.0, .55), turn=(90 * s, 0, 0)), (2 * math.cos(q), 2 * math.sin(q), 118 * s), 1, (0, 0, math.degrees(q)))) for q in (.4, 2.5, 4.6)]
+    dice = np.random.default_rng(5)
+    for i in range(40): a, z = dice.uniform(0, 6.28), dice.uniform(-140, 120); r = dice.uniform(9, 15); tower.append(tube([(9 * math.cos(a), 9 * math.sin(a), z), (r * math.cos(a + .3), r * math.sin(a + .3), z + 14), (9 * math.cos(a + .7), 9 * math.sin(a + .7), z + 30)], lambda t: (.5 + .5 * abs(t - .5),) * 2, BO, .03, 1, 7, 12, far=False))
+    def berth(n):
+        out = [tube([(0, 4, -40), (0, 20, -31), (0, 40, -26)], lambda t: (5.5 * (1 - .6 * t), 4 * (1 - .6 * t)), FL, .02, 2, 24, 40, lambda v, n: 2 * (noise(v, .1, 4) - .5))]
+        for x, y, k, a in ((8, 10, 1, 58), (9, 24, 1.0, 82), (-8, 10, 1, 58), (-9, 24, 1.05, 82)): f = put(put(scythe, size=(.62 * k, .95 * k, .55 * k), turn=(0, 0, 0)), turn=(0, 0, -90 + a - 60)); p = put(f, (abs(x), y, -28), 1, (0, 14, 0)); out.append(p if x > 0 else mirror(p))
+        return out
+    three = sheet_of([(worked(pictures("dreadwing", 2048)), (0, 0)), (worked(in_their_colours(pictures("grown")), 1, 1), (2048, 0)), ([q[:1024, :512] for q in stuff("flesh", 1024)], (2048, 1024)), ([q[:1024, :512] for q in stuff("bone", 1024)], (2560, 1024))], W, H); three[1] = three[1][::2, ::2]; save_quay("thrum-hive", F.quay(tower, berth), three, OUT, (1, .2, .07))
+KEYS = ("hive", "hunter", "great", "drone", "mule")
 for name in KEYS:
     if name in sys.argv or not any(q in sys.argv for q in KEYS): globals()[name]()

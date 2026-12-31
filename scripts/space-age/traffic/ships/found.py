@@ -89,6 +89,12 @@ def tube(line, size, spot, along=1.0, round_=2, nu=20, nv=60, rough_=None, far=T
         if rough_ is not None: v = v + n * rough_(v, n)[:, None]; n = normals(v)
         out[name] = (v, n, uv, T)
     return out
+BERTHS = ((-96, -1), (-32, 1), (32, -1), (96, 1))
+def quay(tower, berth):
+    """A tower that stands (`tower`: pieces, up is z), and at each of the four places where a ship ties up what holds it (`berth(n)`: pieces for one that lies along x, 32 m to the front of the tower, its middle at 0; they keep below -17 there)."""
+    return joined([*tower, *(put(joined(berth(n)), (0, 0, z), 1, (0, 0, 0 if s > 0 else 180)) for n, (z, s) in enumerate(BERTHS))])
+def save_quay(key, whole, sheet, out, tint, reach=16):
+    v = whole["near"][0]; save(key, whole, sheet, np.ptp(v[:, 2]), out, folder=out, reach=reach, lights=[(0, s * 34, z - 19, 8, tint) for z, s in BERTHS], glow=1.2)
 def noise(p, scale, octaves=4, seed=0):
     import hullwork; return hullwork.cloudy(np.asarray(p, float), scale, octaves, seed)
 def faced(high, deep):

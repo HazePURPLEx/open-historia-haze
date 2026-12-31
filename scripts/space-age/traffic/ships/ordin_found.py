@@ -81,6 +81,14 @@ def unit_():
     """The smallest: a sliver."""
     W = .8; blade, body = pieces_of(read("patrol"), W); parts = [both(put(blade, (0, 0, 0), (.42, .8, 1), (0, 24, 4), about=(9.5, -12, 0))), smooth([(0, -24, 0), (0, -8, .5), (0, 16, 0)], 2.3, 1.7, W, 20, 30)]
     written("ordin-unit", parts, 15, sheet_for(512, 128, False, .4), fires=[(0, -23.4, 0, .85)], glow=1.5, reach=2)
-MADE = {"great": great, "rule": rule, "bar": bar, "cell": cell, "unit": unit_}
+def quay_():
+    """Their quay: blades that stand on end about a thin core, and at each berth three that lie flat."""
+    W = 2048 / 2560; blade, body = pieces_of(read("patrol"), W); up = lambda p, at, size, round_: put(put(p, (0, 0, 0), size, (90, 0, 0), about=(0, 0, 0)), at, 1, (0, 0, round_)); tower = [up(body, (0, 0, 0), (1.25, 5.2, 2.4), 0), up(body, (0, 0, 10), (1.0, -5.2, 2.0), 90)]; long = smooth([(0, -172, 0), (0, 0, .5), (0, 172, 0)], 4.6, 2.2, W, 28, 120)
+    for i in range(4): a = 45 + 90 * i; tower.append(put(put(long, turn=(90, 0, 0)), (9.6 * math.cos(math.radians(a)), 9.6 * math.sin(math.radians(a)), 0), 1, (0, 0, a - 90)))
+    for i, a in enumerate((0, 180)): tower.append(put(put(blade, about=(12, 0, 0), size=(1.1, 3.4, 1.6), turn=(90 if i else -90, 0, 0)), (0, 0, 0), 1, (0, 0, a)))
+    def berth(n):
+        deck = lambda y, z, l, w: smooth([(-l, y, z), (0, y, z), (l, y, z)], w, 1.5, W, 28, 70, .5); return [deck(20, -20.5, 40, 5.5), deck(32, -19.6, 50, 6.6), deck(45, -20.5, 36, 5), *(smooth([(x, 4, -34), (x * 1.3, 18, -26), (x * 1.5, 48, -22)], 1.7, 2.2, W, 20, 30) for x in (-12, 12)), smooth([(0, 2, -40), (0, 20, -28), (0, 54, -22)], 3.2, 2.6, W, 24, 36)]
+    save_quay("ordin-quay", quay(tower, berth), sheet_for(2048, 512, True, .6), OUT, (.74, .9, 1))
+MADE = {"quay": quay_, "great": great, "rule": rule, "bar": bar, "cell": cell, "unit": unit_}
 for name, make in MADE.items():
     if name in sys.argv or not any(q in sys.argv for q in MADE): make()
