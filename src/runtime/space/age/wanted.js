@@ -21,12 +21,12 @@ const NUMBER = Object.freeze({ found: "j-price-caught", caught: "j-price-caught"
 const list = (value) => (Array.isArray(value) ? value : []), two = (value) => (value > 0 ? Number(value.toPrecision(2)) : 0);
 const others = (jobs, party) => list(jobs).filter((one) => !(one.goal?.target === YOU && one.from === party));
 
-/** Whoever's law was broken puts a price on the player: { world, row }, `row` what is told of it, or null where there is none to put. `sum`: how much, where it isn't a part of what a ship costs. */
-export const withPriceSet = (world, party, what, date, { sum = null, wide = false } = {}) => {
+/** Whoever's law was broken puts a price on the player: { world, row }, `row` what is told of it, or null where there is none to put. `sum`: how much, where it isn't a part of what a ship costs. `quiet`: no AI is told of it (whatHappened.js OF_OTHERS), only he. */
+export const withPriceSet = (world, party, what, date, { sum = null, wide = false, quiet = false } = {}) => {
   const more = sum ?? two((ownShipPrice(world) * ruleNumber(world, NUMBER[what])) / 100), who = party && party !== YOU ? partyOf(world, party) : null; if (!who || !more) return { world, row: null };
   const had = priceBy(world, party, date), at = placesNow(world, date).filter((one) => one.party === party).sort((a, b) => b.people - a.people || a.id.localeCompare(b.id))[0];
   const job = { id: `price:${party}`, kind: "hunt", from: party, at: at?.id || "", why: { what: had?.why?.what === "war" ? "war" : what, id: party }, on: date, until: ruleHolds(world, "j-price-years") ? addGameDays(date, Math.max(1, Math.round(ruleNumber(world, "j-price-years") * 365.25))) : NEVER, state: "open", by: "", goal: { do: "down", target: YOU }, pays: { money: more + (had?.pays.money || 0) }, law: "", marks: [], ...(wide || had?.wide ? { wide: true } : {}) };
-  const row = { on: date, what: "price", id: party, says: `${who.name} ${had ? "raised the price on your head to" : "put a price on your head,"} ${sumSaid(job.pays.money)}` };
+  const row = { on: date, what: quiet ? "powers" : "price", id: party, says: `${who.name} ${had ? "raised the price on your head to" : "put a price on your head,"} ${sumSaid(job.pays.money)}` };
   return { world: withAge(world, (age) => ({ jobs: [...others(age.jobs, party), job], ...told(age, row) })), row };
 };
 /** The player pays it, from wherever they are: { world } or { world, problem }. */

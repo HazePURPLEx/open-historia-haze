@@ -54,7 +54,8 @@ export const watchRules = (world) => Object.freeze({ near: lengths(n(world, "nea
 /** What a shot by their ring costs, in thousandths of a credit: the same as in their city. */
 export const shotFine = (world) => whole(ruleNumber(world, "city-fine-1") * PER_CREDIT);
 
-const said = (world, date, people, says) => withAge(world, (age) => told(age, { on: date, what: "crime", id: people, says })), met = (world, people, date) => (otherBy(world, people)?.met ? world : withKnown(world, people, "met", date)), titled = (people) => `by the ring of ${POWER_ROWS[people].in}`;
+// (Told to him, never to an AI: whatHappened.js OF_OTHERS.)
+const said = (world, date, people, says) => withAge(world, (age) => told(age, { on: date, what: "powers", id: people, says })), met = (world, people, date) => (otherBy(world, people)?.met ? world : withKnown(world, people, "met", date)), titled = (people) => `by the ring of ${POWER_ROWS[people].in}`;
 /** He pays what is on his head while they call him. { world, paid } or { world, problem }. */
 export const withAnswerPaid = (world, player, people, { date }) => { const party = partyRef("other", people), paid = priceBy(world, party, date)?.pays.money || 0; return { ...withPricePaid(world, player, party, { date }), paid }; };
 /** Their patrol has him: he pays as far as he can, and the rest is a price on his head. { world, paid, owed, says }. */
@@ -62,13 +63,13 @@ export const withHeld = (was, player, people, why, { date }) => {
   let world = met(was, people, date); const party = partyRef("other", people), job = priceBy(world, party, date), sum = why === "shot" ? shotFine(world) : job?.pays.money || 0, has = spaceHolds(world, player), paid = has === null || !Number.isFinite(has) ? sum : Math.min(sum, Math.floor(Math.max(0, has))), owed = sum - paid;
   if (paid) world = withCreditsPaid(world, player, { amount: paid, text: why === "shot" ? `A fine ${titled(people)}` : `The price on your head, to ${POWER_ROWS[people].in}`, date }).world;
   if (why !== "shot") world = withAge(world, ({ jobs }) => ({ jobs: others(jobs, party) }));
-  if (owed > 0) world = withPriceSet(world, party, why === "shot" ? "crime" : job.why.what, date, { sum: owed, wide: Boolean(job?.wide) }).world;
+  if (owed > 0) world = withPriceSet(world, party, why === "shot" ? "crime" : job.why.what, date, { sum: owed, wide: Boolean(job?.wide), quiet: true }).world;
   const says = `The patrol of ${POWER_ROWS[people].in} brought you in${paid ? `, and you paid ${creditsWhole(paid)}` : ""}${owed > 0 ? `. ${creditsWhole(owed)} stay as a price on your head` : ""}`; return { world: said(world, date, people, says), paid, owed, says };
 };
 /** He got away from them. (Whoever was wanted is wanted as before.) { world, owed, says }. */
 export const withSlipped = (was, people, why, { date }) => {
   const sum = why === "shot" ? shotFine(was) : 0; if (!sum) return { world: was, owed: 0, says: "You got away" };
-  const { world } = withPriceSet(met(was, people, date), partyRef("other", people), "crime", date, { sum }), says = `You fired a weapon ${titled(people)} and got away. ${creditsWhole(sum)} are on your head for it`; return { world: said(world, date, people, says), owed: sum, says };
+  const { world } = withPriceSet(met(was, people, date), partyRef("other", people), "crime", date, { sum, quiet: true }), says = `You fired a weapon ${titled(people)} and got away. ${creditsWhole(sum)} are on your head for it`; return { world: said(world, date, people, says), owed: sum, says };
 };
 
 /**
@@ -92,7 +93,7 @@ export const withDefended = (was, player, { fight, result, ship = "" }, date) =>
   const { people } = fight, party = partyRef("other", people), left = result.how === "away", known = met(was, people, date), done = left ? { world: known, row: { id: fight.id, money: 0 }, wakes: null } : withBattle(known, player, { fight, result, ship }, date), won = !left && result.won === YOU, downed = result.sides?.[1]?.downed || {};
   let world = done.world, lost = (downed.flagship || 0) + (downed.warship || 0); for (const part of partsOf(people)) { const goes = Math.min(lost, partShips(world, people, part, date)); if (goes > 0) { world = withPartShips(world, people, part, -goes, date); lost -= goes; } }
   const broken = list(result.broken), days = n(world, "mended"); if (broken.length) world = withOther(world, people, ({ defence }) => ({ defence: { ...defence, broken: [...list(defence?.broken).filter((one) => diffGameDays(one.on, date) < days && !broken.some(({ what, n: which }) => what === one.what && which === one.n)), ...broken.map(({ what, n: which = 0 }) => ({ what, n: which, on: date }))] } }));
-  const price = whole(n(world, "price") * PER_CREDIT); if (price) world = withPriceSet(world, party, fight.war ? "war" : "attack", date, { sum: price }).world;
+  const price = whole(n(world, "price") * PER_CREDIT); if (price) world = withPriceSet(world, party, fight.war ? "war" : "attack", date, { sum: price, quiet: true }).world;
   const worth = ruleNumber(world, "o-far-against"), years = ruleNumber(world, "o-far-both"); if (worth && years) world = withMark(world, people, "fought", -worth, date, Math.round(years * 12));
   const on = fight.war ? `${POWER_ROWS[people].name} are at war with you. ` : "", says = `${on}You ${fight.war ? "fought" : "attacked"} ${POWER_ROWS[people].in} at their home world and ${left ? "got away" : won ? "won" : "lost"}${broken.some(({ what }) => what === "shield") ? ". Their shield is broken" : ""}`, row = { on: date, what: "powers", id: done.row.id, place: fight.place, says };
   return { world: withAge(world, (age) => told(age, row)), row, battle: done.row, wakes: done.wakes, won, war: fight.war };

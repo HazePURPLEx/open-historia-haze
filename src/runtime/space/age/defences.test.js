@@ -6,6 +6,7 @@ import { addGameDays } from "../../gameDates.js";
 import { SPACE_DEFENCES } from "../../rules/numbers.js";
 import { attackOf, brokenOf, defenceAt, defenceRules, watchRules, warshipsOf, withAnswerPaid, withDefended, withHeld, withSlipped } from "./defences.js";
 import { spaceHolds } from "./credits.js";
+import { sheetOf } from "./galaxyAdvisor.js";
 import { homeOf } from "./homes.js";
 import { priceFor } from "./law.js";
 import { moodOf, withKnown } from "./others.js";
@@ -51,6 +52,11 @@ test("what he broke stays broken for 60 days: that cannon isn't there, the way d
   const day = addGameDays(DAY, 59), after = addGameDays(DAY, 60); assert.equal(brokenOf(one, "liss", day).cannon.length, 2); assert.deepEqual(brokenOf(one, "liss", after), { cannon: [], sea: [], shield: false });
 });
 test("they think worse of him for an attack, and it is told", () => { const was = world(), { world: next, row } = withDefended(was, ME, { fight: attack(was), result: { how: "away" } }, DAY); assert.ok(moodOf(next, "liss", addGameDays(DAY, 1)).mood < moodOf(was, "liss", addGameDays(DAY, 1)).mood); assert.match(row.says, /You attacked the Liss at their home world and got away/); assert.ok(ageOf(next).told.some((one) => one.says === row.says)); });
+test("no AI is told a word of it", () => {
+  const was = world(), sheet = (its) => sheetOf(its, ME, DAY), one = withDefended(was, ME, { fight: attack(was), result: { how: "away" } }, DAY).world, two = withDefended(one, ME, { fight: attack(one), result: { how: "away" } }, DAY).world, slipped = withSlipped(was, "liss", "shot", when).world;
+  for (const its of [one, two, slipped]) { assert.ok(ageOf(its).told.length > ageOf(was).told.length); assert.equal(sheet(its), sheet(was)); }
+  const held = withHeld(was, ME, "liss", "shot", when).world; assert.ok(ageOf(held).told.length); assert.ok(!/Lately|patrol/.test(sheet(held)));
+});
 test("every number is on the page and does something", () => {
   const read = JSON.stringify([watchRules(world()), defenceRules(world()), attack(world())]); assert.ok(read.length > 100); assert.equal(new Set(SPACE_DEFENCES.map(({ id }) => id)).size, SPACE_DEFENCES.length);
   const off = world(1e9, { "d-cannons": "", "d-fleets": "2", "d-large": "1", "d-small": "", "d-shield": "" }), fight = attack(off); assert.deepEqual(fight.sides[1].ships, { flagship: 2, warship: 2 }); assert.equal(fight.defends.shield, 0);
