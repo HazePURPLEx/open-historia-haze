@@ -373,7 +373,7 @@ const groupedProviders = () => {
 // (a shared game's guest, whose AI does what that game's rules leave it).
 // `note`: a sentence of its own after the lead, so that each is translated
 // whole (a guest whose list holds only its own Agent is told why it is asked).
-export const ApiSetupPrompt = ({ providerLabel = "the selected provider", missing = "an API key", onConfigure, onDismiss, initialChoice = null, lead = "", note = "" }) => {
+export const ApiSetupPrompt = ({ providerLabel = "the selected provider", missing = "an API key", onConfigure, onDismiss, initialChoice = null, lead = "", note = "", overMenu = false }) => {
   const [choice, setChoice] = useState(SETUP_CHOICES.includes(initialChoice) ? initialChoice : null);
   const [provider, setProvider] = useState(() => providerFor(initialChoice));
   const [apiKey, setApiKey] = useState("");
@@ -636,7 +636,8 @@ export const ApiSetupPrompt = ({ providerLabel = "the selected provider", missin
         // Clear of a notch and a home indicator (the insets are 0 elsewhere).
         padding: `calc(1rem + ${SAFE_TOP}) calc(1rem + ${SAFE_RIGHT}) calc(1rem + ${SAFE_BOTTOM}) calc(1rem + ${SAFE_LEFT})`,
         position: "fixed",
-        zIndex: 10040,
+        // Asked for in the main menu (Settings, AI: setUpAi.jsx), it stands over the menu (10046, libraryBar.jsx).
+        zIndex: overMenu ? 10055 : 10040,
       }}
     >
       <div

@@ -19,3 +19,9 @@ test("Set up the AI stands in both red boxes and on top of Settings, AI, and ope
   assert.match(read("./main.jsx"), /window\.addEventListener\(SET_UP_AI_EVENT, ask\)/);
   assert.match(read("./setUpAi.jsx"), /useAiMissing\(\) \? \(/, "only while nothing in the list is set up");
 });
+
+test("asked for in the main menu, that window stands over the menu and not behind it", () => {
+  const menu = Number(/zIndex: (10046),/.exec(read("./libraryBar.jsx"))?.[1]), over = Number(/zIndex: overMenu \? (\d+) :/.exec(read("./apiSetupPrompt.jsx"))?.[1]);
+  assert.ok(menu && over > menu, `${over} over ${menu}`);
+  assert.match(read("./main.jsx"), /overMenu=\{mainMenuOpen\}/);
+});

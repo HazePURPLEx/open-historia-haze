@@ -1186,6 +1186,7 @@ const Main = ({
             setSettingsInitialSection("ai");
             setIsSettingsOpen(true);
           }}
+          overMenu={mainMenuOpen}
         />
       </Presence>
       <SettingsButton
