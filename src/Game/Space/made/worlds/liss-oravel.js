@@ -54,7 +54,7 @@ for (const s of [-1, 1]) { const [x, z] = P(94, s * 96); finds.push({ shape: "fo
 // Houses on the green above, each with a short way to the terrace.
 const HOUSES = [["cottage1", -52], ["cottage0", -36], ["cottage2", -19], ["cottage3", 1], ["cottage0", 18], ["cottage2", 35], ["cottage1", 52]].map(([shape, a], n) => [shape, 139 + 2.5 * (n % 2), a, high.y + 0.5 + 0.3 * (n % 2)]); for (const [, r, a, y] of HOUSES) land.push({ shape: "plate", at: P(r, a), r: 7.5, y, edge: 7 }); for (const [shape, r, a] of HOUSES) { put(shape, r, a, 180, { flat: 6.4 }); glow(r - 6.6, a, high.y + 3, "#ffb868", 2.6); }
 const under = createWaysOver({ ...ground, finds: finds.filter((one) => one.flat) }); for (const [, r, a, y] of HOUSES) { const way = under.lay({ along: [P(r - 6.2, a), P(high.r1 - 0.3, a)], seed: SEED + finds.length, long: 0.8, rise: 0.24, half: 1.2, edge: 2.5, from: y + 0.05, to: high.y }); finds.push(...way.finds); treads.push(...way.treads); land.push(way.bed); }
-for (let k = 0; k < 34; k += 1) { const a = -62 + k * 3.75; if (HOUSES.some(([, , b]) => Math.abs(a - b) < 3.6)) continue; put(`palm${k % 2}`, 129.5 + 3.5 * hash(k, 1, SEED), a, hash(k, 2, SEED) * 360, { size: 0.9 + 0.45 * hash(k, 3, SEED) }); }
+for (let k = 0; k < 34; k += 1) { const a = -62 + k * 3.75; if (HOUSES.some(([, , b]) => Math.abs(a - b) < 3.6)) continue; put(k % 5 === 2 ? `veiltree${k % 2}` : `stairtree${k % 2}`, 130.5 + 2.5 * hash(k, 1, SEED), a, hash(k, 2, SEED) * 360, { size: k % 5 === 2 ? 0.6 + 0.3 * hash(k, 3, SEED) : 0.85 + 0.45 * hash(k, 3, SEED) }); }
 
 // The landing, on the western horn; ships that lie and pass.
 export const LANDING = P(68, -115); put("pad", 68, -115, 0, { y: low.y + 0.02, size: 2.4 }); for (const s of [-1, 1]) { put("lily", 68 + s * 6.6, -119, 90, { y: low.y, size: 0.8 }); glow(68 + s * 6.6, -119, low.y + 3.6, "#ffd9a4", 2.4); }
@@ -84,8 +84,8 @@ export default {
     { colours: ["#c8b795", "#f2e8cf"], steep: [0.24, 0.40], bands: 2.4 },
   ],
   grows: [
-    { net: "tall", shape: "palm", kinds: 2, every: 9, above: [1.7, 14], level: 0.7, patch: [40, 0.34, 0.54], size: [0.8, 1.4], clear: 2.6 },
-    { net: "tall", shape: "crown", kinds: 2, every: 9, above: [6, 60], level: 0.9, patch: [48, 0.36, 0.54], size: [0.6, 1.2], clear: 5 },
+    { net: "tall", shape: "stairtree", kinds: 2, every: 10, above: [1.7, 14], level: 0.7, patch: [40, 0.34, 0.54], size: [0.75, 1.25], clear: 3.2 },
+    { net: "tall", shape: "dishtree", kinds: 2, every: 12, above: [6, 60], level: 0.9, patch: [48, 0.36, 0.54], size: [0.6, 1.2], clear: 5 },
     { net: "tall", shape: "rock", kinds: 2, every: 26, above: [-3, 1.2], size: [0.5, 1.7], sink: 0.35, tints: ["#d8cfb8", "#c4bca4"], chance: 0.30, clear: 3 },
     { net: "mid", shape: "bush", every: 4.2, above: [1.75, 60], level: 1.0, patch: [26, 0.34, 0.54], size: [0.5, 1.3], clear: 1.4 },
     { net: "mid", shape: "fern", every: 3.8, above: [1.75, 60], level: 0.9, patch: [22, 0.40, 0.56], size: [0.6, 1.2], clear: 0.7 },
