@@ -7,7 +7,7 @@ import { withBattle } from "../../../src/Game/Space/fly/battle/where.js";
 import { placeToFly } from "../../../src/Game/Space/fly/places.js";
 import { barsNow } from "../../../src/Game/Space/world/worldLook.js";
 import { asFound } from "../../../src/runtime/space/age/green.js";
-import { lightOf } from "../../../src/Game/Space/guns/looks.js";
+import * as guns from "../../../src/Game/Space/guns/looks.js";
 import * as races from "../../../src/runtime/space/age/races.js";
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), LISS = "other:liss";
@@ -23,7 +23,7 @@ const VIEWS = {
 export const LISS_VIEWS = Object.keys(VIEWS);
 export const lissView = async (canvas, name, w, h) => {
   const view = VIEWS[name], place = withBattle(await placeToFly({ place: "saturn", bars: barsNow(asFound("saturn")), towns: [] })), looks = races.looksOf(LISS); await fleetShipsReady([...Object.values(NAVY), ...Object.values(looks)]);
-  const fly = createBattleScene(canvas, { place, seed: 5, craft: null, sides: [{ party: "you", name: "First Fleet", ships: { cruiser: view.ours.length }, looks: { cruiser: NAVY.cruiser }, mends: true, fire: [0.42, 0.7, 1], mark: [0.09, 0.2, 0.46] }, { party: LISS, name: "The Liss", ships: { cruiser: view.theirs.length }, looks, fire: lightOf(LISS), rays: races.shootsLight?.(LISS) ? lightOf(LISS) : null, mark: [0.42, 0.07, 0.03] }] });
+  const fly = createBattleScene(canvas, { place, seed: 5, craft: null, sides: [{ party: "you", name: "First Fleet", ships: { cruiser: view.ours.length }, looks: { cruiser: NAVY.cruiser }, mends: true, fire: [0.42, 0.7, 1], mark: [0.09, 0.2, 0.46] }, { party: LISS, name: "The Liss", ships: { cruiser: view.theirs.length }, looks, fire: guns.lightOf(LISS), rays: guns.beamOf?.(LISS), mark: [0.42, 0.07, 0.03] }] });
   fly.fine(14); fly.size(64, 36, 1); await fly.ready(); const { state, camera } = fly, { frame } = state, side = V().copy(frame.ahead).cross(frame.up).normalize(), q0 = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(side, V().copy(frame.up), V().copy(frame.ahead).negate())), put = (p) => V(...p).applyQuaternion(q0).add(frame.at);
   const posed = [view.ours, view.theirs].flatMap((rows, n) => state.ships.filter((it) => it.side === n).map((one, k) => ({ one, at: put(rows[k][0]), turn: q0.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(rows[k][1][1] || 0, rows[k][1][0], 0, "YXZ"))) })));
   const hold = () => { for (const { one, at, turn } of posed) { one.at.copy(at); one.turn.copy(turn); one.way.set(0, 0, 0); one.front?.set(0, 0, -1).applyQuaternion(turn); one.up?.set(0, 1, 0).applyQuaternion(turn); one.comes = -9; if (view.bare && one.side === 0) one.shield = 0; } };

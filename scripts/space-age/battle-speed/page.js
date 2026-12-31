@@ -10,7 +10,7 @@ import { createTraffic } from "../../../src/Game/Space/fly/wonder/traffic.js";
 import { placeToFly } from "../../../src/Game/Space/fly/places.js";
 import { craftOf, createFly } from "../../../src/Game/Space/fly/scene.js";
 import { barsNow } from "../../../src/Game/Space/world/worldLook.js";
-import { lightOf } from "../../../src/Game/Space/guns/looks.js";
+import * as guns from "../../../src/Game/Space/guns/looks.js";
 import * as races from "../../../src/runtime/space/age/races.js";
 import { asFound } from "../../../src/runtime/space/age/green.js";
 
@@ -22,7 +22,7 @@ const SIZES = {
   // (Against the Liss, as many large ships as the game ever draws.)
   liss: [{ cruiser: 14, fighter: 56 }, { cruiser: 14 }, "", "other:liss"],
 };
-const sidesOf = ([ours, theirs, lead, who = ""]) => [{ party: "you", name: "First Fleet", ships: ours, looks: { flagship: NAVY.flagship, cruiser: NAVY.cruiser, fighter: NAVY.fighter }, mends: true, fire: [0.42, 0.7, 1], mark: [0.09, 0.2, 0.46] }, { party: who || "other:band", name: "Pirates", ships: theirs, lead, fire: lightOf(who) || [1, 0.36, 0.1], looks: races.looksOf(who), rays: races.shootsLight?.(who) ? lightOf(who) : null, mark: [0.42, 0.07, 0.03] }];
+const sidesOf = ([ours, theirs, lead, who = ""]) => [{ party: "you", name: "First Fleet", ships: ours, looks: { flagship: NAVY.flagship, cruiser: NAVY.cruiser, fighter: NAVY.fighter }, mends: true, fire: [0.42, 0.7, 1], mark: [0.09, 0.2, 0.46] }, { party: who || "other:band", name: "Pirates", ships: theirs, lead, fire: guns.lightOf(who) || [1, 0.36, 0.1], looks: races.looksOf(who), rays: guns.beamOf?.(who), mark: [0.42, 0.07, 0.03] }];
 // Dice that always fall the same.
 let s = 1; const roll = () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 

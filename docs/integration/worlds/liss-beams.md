@@ -2,7 +2,7 @@
 
 **31 December 2026 · branch `claude/project-thread-vqimf0`, one commit of its own.** In a battle the ships of the Liss fire beams instead of shells and missiles. Only the look and the sound: damage, range, pace and who wins are untouched.
 
-- **Whose:** `runtime/space/age/races.js` `shootsLight(owner)`. A further people is one word in `LIGHT` there. Its colour is `guns/looks.js` `lightOf`.
+- **Whose:** `Game/Space/guns/looks.js` `beamOf(party)`: the colour in `beam` of a people's row there, the same as the cannons of its ring have. A further people is one `beam` in its row.
 - **How:** `fly/battle/rays.js`, one draw for all of them. A beam's head is where the shot is, so it strikes when the shell would have. It stands on the gun up to 235 lengths, burns on for a quarter of a second where it struck, then thins away. Shots at fighters are needles, homing ones bend after their target.
 - **In `scene.js`:** `litGun` (a star of light at the gun, thrown on the hull), `burnt` (metal runs and sprays, no fireball), the turrets `lens` and `glint` (models.js).
 - **In `battle.js`:** the events `hit` and `blast` say which side it came from. Nothing else.

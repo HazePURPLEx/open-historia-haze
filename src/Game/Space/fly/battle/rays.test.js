@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as THREE from "three";
 import { KINDS } from "../../../../runtime/space/battleKinds.js";
+import { beamOf } from "../../guns/looks.js";
 import { createRays } from "./rays.js";
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), TINT = [0.1, 0.9, 0.8], camera = { position: V(0, 0, 50) }, sparks = { show: () => {} };
@@ -25,3 +26,4 @@ test("only those of a side that fires light, never his own; and there is a look 
   const { rays, state, many, draw } = stand(); state.shots.push(shot({ side: 0 }), shot({ his: true })); draw(); assert.equal(many(), 0);
   const kinds = [...new Set(Object.values(KINDS).flatMap(({ guns }) => guns.map(({ kind }) => kind)))].filter((kind) => kind !== "lance"); for (const kind of kinds) { state.shots = [shot({ kind })]; draw(); assert.ok(many() >= 1, kind); } rays.dispose();
 });
+test("the Liss fire light, and nobody else does", () => { assert.equal(beamOf("other:liss").length, 3); for (const who of ["you", "country:France", "other:green", "other:pirates", "other:nobody", "", undefined]) assert.equal(beamOf(who), null); });
