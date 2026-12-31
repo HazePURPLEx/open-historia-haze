@@ -13,14 +13,14 @@ Branch `claude/project-thread-7gh6fi`. Nothing of it is in the players' game, an
 ## Next, in this order (speed before any new effect)
 Targets on the owner's PC at maximum: 110 to 120 pictures a second in a shoot-out, never under 90, about 600 pieces drawn with crowd, nothing looks different. Before and after pictures and numbers for every step, a shoot-out included. The advice behind it was written from reading code: check each claim first and say which were wrong.
 1. A tool that shows pieces, triangles and time for each part of the picture (city, ground, plants, crowd, ships, shadows, reflection, effects), and the worst pictures (1 % lows). Begun: `window.tally()` in `scripts/space-age/made-worlds/page.js` gives pieces and triangles by pass and shape, no time yet.
-2. From its numbers the biggest savings first: walls, edges and windows drawn together; small things left out of reflection and shadows. The crowd's groups belong to the crowd's own work.
+2. From its numbers the biggest savings first: walls, edges and windows drawn together; small things left out of reflection and shadows. The crowd (`made/crowd/`, `scripts/space-age/crowd/`) is made faster on a branch of its own, `astra/crowd-speed`: those two folders are not changed here until its result has been checked.
 3. The leaves' hard cut-off in `look.js`, compared in motion.
 4. Only then coloured light worked out beforehand (`gleam.js`).
 Later: a second city of the Liss from the same kit by a seed, then the other peoples.
 
 ## How to look
 - `node scripts/space-age/made-worlds/shoot.mjs <folder> <shots.json>` makes pictures. One shot: `{"kind":"made","name":"a","world":"liss-city","hour":"night","graphics":"maximum","w":820,"h":490,"seconds":29,"fov":65,"eye":[30,1.7,-480],"to":[8,34,-700]}`. The size of the first shot holds for all. `NODE_PATH` and `PLAYWRIGHT` point to an installed Playwright.
-- `lanes.mjs` finds ships and trains that run through things: run it after moving a building.
+- `lanes.mjs` finds ships and trains that run through things, `meets.mjs` ships that fly through one another: run both after moving a building or a lane.
 - `tryBuild.mjs <file.html> <picture>` makes the trial page.
 - Tests: `node --test src/Game/Space/made/*.test.js src/Game/Space/made/crowd/*.test.js src/Game/Space/made/doings/*.test.js`.
 
