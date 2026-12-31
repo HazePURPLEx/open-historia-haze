@@ -62,3 +62,8 @@ const TURNS = 150, WAITS = 20, OPENS = 9, STAYS = 70;
 export const openAt = (seconds) => { const t = ((seconds % TURNS) + TURNS) % TURNS - WAITS; return Math.max(0, Math.min(1, t < OPENS + STAYS ? t / OPENS : 1 - (t - OPENS - STAYS) / OPENS)); };
 /** How the giant stands in the flight, where he comes to it from its moon: with its first herd half way between him and the suns. `middle`: where it is, seen from the moon; `sun`: which way the suns are. Gives its three axes. */
 export const giantStands = (middle, sun) => { const to = unit(plus(times(unit(middle), -1), times(unit(sun), 0.75))), east = unit(cross([0, 1, 0], to)), north = cross(to, east), [lng, lat] = HERD, [e, n] = across(wayTo(lng, lat)), up = wayTo(lng, lat); return [0, 1, 2].map((k) => plus(times(east, e[k]), times(north, n[k]), times(to, up[k]))); };
+/** How the worlds look that they settled, for whoever knows them: names of world/exotic.js HOME_LOOKS. (What a world is, what it is worth and what one finds on it stay as they are.) */
+const LOOKS = Object.freeze({ [WORLDS.towns]: "ismere" });
+export const settledLook = (place, by) => (by === "liss" && LOOKS[place]) || "";
+/** `homes` as zoom/zoomView.js has them, with these worlds beside them. */
+export const withSettled = (homes) => (homes?.[WORLDS.portal] === "liss" ? { ...LOOKS, ...homes } : homes);
