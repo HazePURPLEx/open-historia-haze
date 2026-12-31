@@ -16,6 +16,9 @@
 /* On a phone: the six from side to side along the bottom, the Advisor and the phone over the map (`oh-bar-apart`). */
 @media (max-width: 700px) {
   .oh-bar { border-radius: 16px 16px 0 0; border-width: 1px 0 0; bottom: 0; box-shadow: none; gap: 0; z-index: 10001; height: calc(4rem + env(safe-area-inset-bottom, 0px)); left: 0; padding: .3rem calc(.25rem + env(safe-area-inset-right, 0px)) calc(.3rem + env(safe-area-inset-bottom, 0px)) calc(.25rem + env(safe-area-inset-left, 0px)); right: 0; width: auto !important; }
+  /* (Eight or nine of them go sideways under a finger, the next one half in sight. Where they all fit they share the width.) */
+  .oh-bar { overflow: auto hidden; overscroll-behavior-x: contain; scrollbar-width: none; }
+  .oh-bar .oh-bar-button { flex: 1 0 min(15.2vw, 4.6rem); }
   .oh-bar .oh-bar-button { font-size: clamp(.7rem, 3.25vw, .82rem); padding: 0; }
   .oh-bar-apart { bottom: calc(4.6rem + env(safe-area-inset-bottom, 0px)); display: flex; gap: .5rem; position: fixed; right: calc(.6rem + env(safe-area-inset-right, 0px)); z-index: 9991; }
   .oh-bar-apart .oh-bar-button { background: rgba(17, 22, 28, .95); border-color: rgba(244, 241, 234, .14); border-radius: 14px; box-shadow: 0 8px 22px rgba(0, 0, 0, .4); flex: none; font-family: "Figtree", "Inter", system-ui, sans-serif; font-size: .78rem; height: 3.75rem; width: 3.9rem; }
@@ -23,14 +26,6 @@
   body:has(.oh-flat[data-card], [data-oh-map-sheet], .oh-events-workspace[data-open=true], .oh-timeline[data-open=true]) :is(.oh-bar-apart, [data-oh-over-map]) { visibility: hidden; }
   .oh-bar-apart .oh-bar-button[aria-pressed=true] { background: #2c281f; border-color: #d6a54b; }
 }
-/* The second bar of a phone (menu/OwnBar.jsx), over the first while You, People or one of its pages is open: their window ends over it. */
-.oh-own-bar { background: #11161c; border-top: 1px solid rgba(244, 241, 234, .14); bottom: calc(4rem + env(safe-area-inset-bottom, 0px)); box-sizing: border-box; display: flex; font-family: "Figtree", "Inter", system-ui, sans-serif; gap: .15rem; height: 3rem; left: 0; overflow: auto hidden; overscroll-behavior-x: contain; padding: .2rem .4rem; position: fixed; right: 0; scrollbar-width: none; z-index: 10001; }
-.oh-own-bar button { align-items: center; background: none; border: 0; border-radius: 999px; color: #bfc5cb; cursor: pointer; display: flex; flex: none; font: inherit; font-size: .88rem; font-weight: 600; gap: .35rem; padding: 0 .6rem; white-space: nowrap; }
-.oh-own-bar button[aria-current] { background: rgba(214, 165, 75, .16); color: #f4f1ea; }
-.oh-own-bar button:focus-visible { outline: 2px solid #d6a54b; outline-offset: -2px; }
-.oh-own-bar .oh-icon { height: 1.2rem; width: 1.2rem; }
-.oh-own-bar button[aria-current] .oh-icon { color: #d6a54b; }
-@media (max-width: 700px) { body:has(.oh-own-bar) .ohc-screen.oh-win { bottom: calc(7rem + env(safe-area-inset-bottom, 0px)); } }
 /* (The search, open, reaches as far as the switch between the maps, which makes way till it shuts.) */
 @media (max-width: 1500px) { body:has([data-oh-searching]) [data-oh-map-switch] { visibility: hidden; } }
 /* (Only what is seen of the map switch is there to press: its box is as wide as its widest row, and lay over Markers and Look back on a phone.) */

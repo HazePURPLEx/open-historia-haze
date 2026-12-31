@@ -6,9 +6,9 @@
 // `age.goods`: { <star, or a store several share>: { <line>: loads in store, buys: { <line>: loads a month from the Earth }, short: { <line>: hundredths of its need it goes without }, slow: { <line>: the same, of what goes to fleets and to worlds being made green } } }
 // `age.routes`: [{ id, from, to, line, on }], stars; `on` the day the first of it is there.
 // Both change only on the first of a month, so a year in one skip and in 365 is the same. What it means in numbers is dials.js. Nothing is told to the AI. Pure.
-import { fortuneOf } from "../purse.js";
 import { addGameDays, diffGameDays } from "../../gameDates.js";
 import { backedPeople, backedPull } from "./backing.js";
+import { spaceHolds } from "./credits.js";
 import { luxuryPull } from "./luxuries.js";
 import { ECONOMY_DIALS as DIALS, GOVERNOR_DIALS, PEOPLE_DIALS } from "./dials.js";
 import { barsOf, giftsAt, greensOf, stageOfWorld, worksOn } from "./green.js";
@@ -183,6 +183,15 @@ export const greenShare = (world, place, line, date, { takes, works: { ground, b
 
 // Routes: what one star has to spare goes to another. { world, on } or { world, problem }.
 export const routesOf = (world) => ageOf(world).routes || [];
+// What the people of a store make and need, and have in it.
+const livesOn = (world, store, line, date) => { const { made = 0, need = 0 } = adding(coloniesOf(world, date).filter((one) => storeKey(world, starAt(one.place), date) === store).map((one) => flowOf(world, one, date)))[line] || {}; return { made, need, has: goodsOf(world, store)[line] || 0 }; };
+/** How much a route could bring in a month as things stand: what its one end has over what it needs itself, and has in store. 0 where nothing goes. */
+export const givesOn = (world, { from, to, line }, date) => { const store = storeKey(world, from, date); if (store === storeKey(world, to, date)) return 0; const { made, need, has } = livesOn(world, store, line, date), over = has + made - need; return over >= 0.05 ? over : 0; };
+/** Where what a star lacks comes from, { <line>: a star }: only the lines of which its routes can bring all that is missing. An open route alone brings nothing. */
+export const broughtTo = (world, star, date) => {
+  const comes = {}; for (const one of routesOf(world)) { const goes = one.to === star && one.on <= date ? givesOn(world, one, date) : 0; if (goes) comes[one.line] = { from: one.from, goes: goes + (comes[one.line]?.goes || 0) }; }
+  return Object.fromEntries(Object.entries(comes).filter(([line, { goes }]) => { const { made, need, has } = livesOn(world, storeKey(world, star, date), line, date); return goes + has + 0.05 >= need - made; }).map(([line, { from }]) => [line, from]));
+};
 export const withRoute = (world, { from, to, line }, date) => {
   if (!shared(LINES).some(({ key }) => key === line)) return { world, problem: "Choose what it carries." };
   if (from === to || ![from, to].every((star) => (star === SUN || starNamed(star)) && somewhere(world, star, date) && (star === SUN || coloniesOf(world, date).some((one) => starAt(one.place) === star)))) return { world, problem: "You need people at both ends." };
@@ -314,7 +323,7 @@ export const goodsMonth = (world, day, player) => {
     // (What pirates take is gone from the one, and never comes to the other: raids.js.)
     if (goes >= 0.05 && raidOn(world, route, day)) raided = { id, line, goes }; else taker.has[line] += goes;
   }
-  const holds = fortuneOf(world, player), purse = Number.isFinite(holds) && holds !== null ? Math.max(0, holds) : Infinity, sun = storeKey(world, SUN, day), goods = {};
+  const holds = spaceHolds(world, player), purse = Number.isFinite(holds) && holds !== null ? Math.max(0, holds) : Infinity, sun = storeKey(world, SUN, day), goods = {};
   let left = purse;
   for (const [store, { flows, has, green }] of stores) {
     const row = {}, buys = {}, short = {}, slow = {}, hundredths = (lack, need) => Math.min(100, Math.round((100 * lack) / (need || 1)));

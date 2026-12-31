@@ -73,6 +73,11 @@ export const withMouth = (H) => {
 
 /** For the vertex shader: what the jaw and the lips do (`jaw`: how far it is down (an angle), lips rounded, lips wide, the upper lip lifted), added to where a corner stands. The same for the head and for its shadow. */
 export const JAW = "attribute vec4 lips;uniform vec4 jaw;uniform vec2 hinge;", BEND = `{float a=jaw.x*lips.x,c=cos(a),s=sin(a);vec2 r=hp.yz-hinge;vec3 d=vec3(hp.x*lips.y*(.10*jaw.z-.30*jaw.y),r.x*c-r.y*s-r.x,r.y*c+r.x*s-r.y);d.z+=lips.y*(.20*jaw.y-.05*jaw.z);d.y+=lips.w*.13*jaw.w;if(lips.z>.4&&lips.z<.9){d.yz+=jaw.y*vec2(lips.x>.5?-.16:.24,-.12);}transformed+=unit*d;}`;
+/** And what a look does (people.js setFace): a smile lifts the corners of the mouth and the cheeks, `downs` lets the corners hang. `brow`: both brows up; drawn down and together, as somebody cross has them; their inner ends up, as somebody sad has them; his left one up. The skin right over the eye stays, because the eyes are painted on. */
+export const LOOKED = "uniform float smile,downs;uniform vec4 brow;uniform vec2 corner;", MIEN = `if(smile>0.&&hp.z>2.){float side=sign(hp.x);vec2 q=vec2(abs(hp.x),hp.y)-corner;transformed+=smile*unit*exp(-dot(q,q)/.095)*vec3(side*.0768,.1257,-.0559);q-=vec2(.373,.990);transformed+=smile*unit*exp(-dot(q,q)/.178)*vec3(side*.014,.0489,.0384);}
+if(downs>0.&&hp.z>2.){vec2 q=vec2(abs(hp.x),hp.y)-corner;transformed+=downs*unit*exp(-dot(q,q)/.085)*vec3(sign(hp.x)*.022,-.130,-.010);}
+if(brow!=vec4(0.)&&hp.z>1.6){float x=abs(hp.x),y=hp.y,a=(x-.42)/.46,b=(x-1.40)/.45,inner=exp(-a*a),outer=exp(-b*b),on=mix(smoothstep(.20,.42,y),smoothstep(-.25,.42,y),smoothstep(.45,.20,x))*smoothstep(1.80,1.05,y)*smoothstep(2.15,1.75,x),up=brow.x+brow.w*smoothstep(-.15,.35,hp.x);
+transformed+=unit*on*vec3(-hp.x/max(x,.001)*smoothstep(0.,.28,x)*inner*(.095*brow.y+.040*brow.z),.160*up+inner*(.190*brow.z-.160*brow.y)+outer*(.030*brow.y-.070*brow.z),inner*.045*brow.y);}`;
 /** Shut, nothing of its inside is drawn; open, not what lay in a slit. */
 export const HIDE = "if(jaw.x<.004?lips.z>.1&&lips.z<.9:lips.z>.9)gl_Position=vec4(0.,0.,9.,1.);";
 /** What a face asks for (names.js), as `jaw` has it. */

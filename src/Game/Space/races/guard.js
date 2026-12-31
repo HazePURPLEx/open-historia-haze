@@ -11,21 +11,21 @@ const ROUNDS = Object.freeze([[92, 34, 3.6, 2.2, 0.05], [128, -40, 5.4, -1.9, -0
 // (`awayFrom`: how far off a scanned ship keeps whoever flies up to it: twice its length and never less than 130 metres, for its surface doesn't bear being stood beside. One built plate by plate keeps nobody off.)
 const METRES = 6.4, awayFrom = (long) => Math.max(130 / METRES, long * 2), CLOSE = 420, BURN = 0.45, UP = new Vector3(0, 1, 0), ONE = new Vector3(1, 1, 1);
 
-/** `keys`: of ships/fleetShips.js, one for each round, over again where there are fewer. `group` stands where the station does and turns with it. */
-export const createGuard = (keys) => {
+/** `keys`: of ships/fleetShips.js, one for each round, over again where there are fewer. `joins(part)`: settles once `part`, { group }, can be drawn without a stop; they come then. `group` stands where the station does and turns with it. */
+export const createGuard = (keys, { joins = null } = {}) => {
   const kinds = [keys].flat(), keyOf = (n) => kinds[n % kinds.length], each = [...new Set(kinds)];
   const group = new Group(), rows = ROUNDS.map(() => ({ at: new Vector3(), turn: new Quaternion() })), none = new DataTexture(new Float32Array([1]), 1, 1, RedFormat, FloatType); none.needsUpdate = true;
   const all = { sun: { value: new Vector3() }, eye: { value: new Vector3() }, earth: { value: new Vector3() }, below: { value: new Vector3() }, seconds: { value: 0 }, reach: { value: 1 }, flash: { value: Array.from({ length: FLASHES }, () => new Vector4()) }, flashTint: { value: Array.from({ length: FLASHES }, () => new Vector3()) }, near: { value: none }, nearAt: { value: new Matrix4().makeTranslation(9, 9, 9) } };
   let hulls = null, flames = null, gone = false, halves = new Map(); const m = new Matrix4(), spot = new Vector3(), look = new Matrix4(), ahead = new Vector3(), up = new Vector3(), back = new Quaternion();
-  fleetShipsReady(each).then(() => {
-    if (gone || !each.every(fleetShip)) return; hulls = createHulls(Object.fromEntries(each.map((key) => [key, null])), () => ROUNDS.length, all); flames = createFlames(all, ROUNDS.length * 8); for (const key of each) { const { shape } = hulls.kinds.get(key); shape.computeBoundingBox(); const size = shape.boundingBox.getSize(new Vector3()); halves.set(key, size.clone().multiplyScalar(0.5).addScalar(fleetShip(key).built ? 0 : awayFrom(Math.max(size.x, size.y, size.z)))); } group.add(hulls.group, flames.mesh);
+  fleetShipsReady(each).then(async () => {
+    if (gone || !each.every(fleetShip)) return; hulls = createHulls(Object.fromEntries(each.map((key) => [key, null])), () => ROUNDS.length, all); flames = createFlames(all, ROUNDS.length * 8); for (const key of each) { const { shape } = hulls.kinds.get(key); shape.computeBoundingBox(); const size = shape.boundingBox.getSize(new Vector3()); halves.set(key, size.clone().multiplyScalar(0.5).addScalar(fleetShip(key).built ? 0 : awayFrom(Math.max(size.x, size.y, size.z)))); } const they = new Group(); they.add(hulls.group, flames.mesh); await joins?.({ group: they }); if (!gone) group.add(they);
   }).catch((error) => console.warn("[races] their ships can't be drawn", error));
   return {
     // (What stands in the world's own places: the hulls work their light out there, so the group itself stays at 0.)
     group,
-    /** `station`: { at, turn }. */
-    set({ station, seconds, sun, eye, earth, below }) {
-      if (!hulls) return; all.sun.value.copy(sun); all.eye.value.copy(eye); all.earth.value.copy(earth); all.below.value.copy(below); all.seconds.value = seconds; hulls.begin(); flames.begin?.();
+    /** `station`: { at, turn }; `camera`: who looks at them. */
+    set({ station, seconds, sun, eye, earth, below, camera = null }) {
+      if (!hulls) return; all.sun.value.copy(sun); all.eye.value.copy(eye); all.earth.value.copy(earth); all.below.value.copy(below); all.seconds.value = seconds; hulls.begin(camera); flames.begin?.();
       ROUNDS.forEach(([far, high, from, fast, tip], n) => {
         const a = from + (seconds * fast) / far, way = Math.sign(fast), one = rows[n], key = keyOf(n); one.at.set(Math.cos(a) * far, high + Math.sin(a) * far * tip, Math.sin(a) * far); ahead.set(-Math.sin(a) * way, Math.cos(a) * tip * way, Math.cos(a) * way).normalize();
         one.at.applyQuaternion(station.turn).add(station.at); ahead.applyQuaternion(station.turn); up.copy(UP).applyQuaternion(station.turn); one.turn.setFromRotationMatrix(look.lookAt(spot.set(0, 0, 0), ahead, up));

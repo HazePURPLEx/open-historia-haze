@@ -1,12 +1,13 @@
 /*! Open Historia — the stations he builds, seen from outside © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Made in the plates of the ships he flies (fly/ships.js), in metres, and set down so that a ship of his is as large beside one as it really is (runtime/space/shipSizes.js). Up is y, and ships come in at its front (-z).
 import * as THREE from "three";
+import { nextTask } from "../../../runtime/nextTask.js";
 import { METRES } from "../../../runtime/space/shipSizes.js";
 import { createShip } from "../fly/ships.js";
 import { createRockLook } from "../hideout/outside.js";
 import { box, tube } from "../fly/shapes.js";
 import { dressed, modelOf, paintOf } from "./models.js";
-import { slabbed, slabsLit } from "./slabs.js";
+import { byLevel, slabbed, slabsLit } from "./slabs.js";
 import { lampsIn, standsSeen, wallOf } from "./stands.js";
 import { PEARL, pearlPaints, pearlParts } from "./pearl.js";
 import { BRONZE, bronzePaints, bronzeParts } from "./bronze.js";
@@ -91,10 +92,14 @@ const RIGHT = Math.PI / 180, MADE = Object.freeze({
 });
 export const SPUN = Object.freeze({ wheel: MADE.wheel.spin, twin: MADE.twin.spin });
 // Those that are built here in plates, worked out once: their parts, and their paints.
-const once = (made) => { let it = null; return () => (it ??= made()); }, slabPaints = (how) => Object.fromEntries(Object.entries(slabsLit(how)).map(([name, one]) => [`slab-${name}`, one]));
+const slabPaints = (how) => Object.fromEntries(Object.entries(slabsLit(how)).map(([name, one]) => [`slab-${name}`, one]));
 // How the stations of other peoples look: { <look>: { size, parts, paints, harbour } }, as BUILT has them. `size`: the one whose street, spokes, docks and way in it has, so that all that is done in one is the same; `harbour`: its colours in there (tones.js); none reaches farther out than that size does (near.js). Which is whose is said by the row of the station (`look`, runtime/space/age/stations.js).
-export const LOOKS = { pearl: { size: "wheel", parts: once(pearlParts), paints: pearlPaints(), harbour: PEARL }, bronze: { size: "wheel", parts: once(bronzeParts), paints: bronzePaints(), harbour: BRONZE }, trench: { size: "wheel", parts: once(trenchParts), paints: trenchPaints(), harbour: TRENCH }, lantern: { size: "wheel", parts: once(lanternParts), paints: lanternPaints(), harbour: LANTERN }, green: LIVING, iron: HOLD, dream: DREAM, sum: SUM, maw: MAW };
-const BUILT = { wheel: { parts: once(wheelParts), paints: slabPaints(WHEEL) }, twin: { parts: once(twinParts), paints: slabPaints(TWIN) } }, built = (key, look) => (LOOKS[look]?.size === key ? LOOKS[look] : BUILT[key]), about = (x, y, z, turn) => new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(x, y, z), turn * RIGHT), stoodUp = (key) => about(1, 0, 0, -90).multiply(about(0, 0, 1, MADE[key].spin));
+export const LOOKS = { pearl: { size: "wheel", parts: byLevel(pearlParts), paints: pearlPaints(), harbour: PEARL }, bronze: { size: "wheel", parts: byLevel(bronzeParts), paints: bronzePaints(), harbour: BRONZE }, trench: { size: "wheel", parts: byLevel(trenchParts), paints: trenchPaints(), harbour: TRENCH }, lantern: { size: "wheel", parts: byLevel(lanternParts), paints: lanternPaints(), harbour: LANTERN }, green: LIVING, iron: HOLD, dream: DREAM, sum: SUM, maw: MAW };
+const BUILT = { wheel: { parts: byLevel(wheelParts, 4), paints: slabPaints(WHEEL) }, twin: { parts: byLevel(twinParts), paints: slabPaints(TWIN) } }, built = (key, look) => (LOOKS[look]?.size === key ? LOOKS[look] : BUILT[key]), about = (x, y, z, turn) => new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(x, y, z), turn * RIGHT), stoodUp = (key) => about(1, 0, 0, -90).multiply(about(0, 0, 1, MADE[key].spin));
+/** For near.js: the plates it is made of, how it is stood up, and how far round its harbours are, [degrees, x]. None for the smallest, which is a model. */
+export const platesOf = (key, look = "") => built(key, look)?.parts || null, uprightOf = (key) => stoodUp(key), docksOf = (key) => MADE[key]?.docks || [];
+/** Settles once the plates of all stations of `marks` (fly/marks.js) are worked out: a little at a time, so that none of them holds the game up as it is hung up. */
+export const platesAhead = async (marks) => { for (const { dock, size, look } of marks) if (dock) { const parts = platesOf(size, look); while (parts?.some()) await nextTask(); await nextTask(); } };
 /** How the station lies round somebody in one of its streets: x along the rim, y up to the axis, z along it. */
 export const roundStreet = (key, second = false) => about(0, 0, 1, MADE[key].streets[second ? 1 : 0] - 90).multiply(stoodUp(key).invert());
 const modelled = (key) => (the, { open = 0, second = false, filled = null, look = "" }) => {

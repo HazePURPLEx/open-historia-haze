@@ -1,7 +1,7 @@
 /*! Open Historia — battles in space, and what comes of them: tests © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { fortuneOf } from "../../character.js";
+import { spaceHolds } from "./credits.js";
 import { addGameDays } from "../../gameDates.js";
 import { settleSpace } from "../program.js";
 import { withAlways } from "./always.js";
@@ -24,7 +24,7 @@ const fleet = (n, ships, order = null, at = "earth") => ({ id: `fleet-${n}`, nam
 const world = ({ money = 1e13, finds = [], rules, ...age } = {}) => ({
   person: { name: HIM, home: "United Kingdom", stats: [{ key: "fortune", label: "Fortune", kind: "currency", decimals: 2, minimum: 0 }], values: { fortune: money } }, character: { settings: { fortuneStat: "fortune" }, builds: [], identities: [], businesses: [], movements: [] }, ventures: { ventures: [] }, schedule: { entries: [], plans: [] },
   science: { discoveries: ["Rocketry", "Reusable Rockets", "Life Support", "Living off the Land", "Nuclear Engine", "Fusion Engine"].map((name) => ({ name, date: "2020-01-01" })) }, ...(rules ? { builtInRules: rules } : {}),
-  hisSpace: { on: DAY, site: { name: "Unst", lng: 0, lat: 60, own: true }, bases: [], age: { on: DAY, colonies: [colony(1, "moon", 6e4, "mine", "mine", "mine", "power", "farm"), colony(2, FAR, 2000, "homes")], tree: { found: ["Life Support", "Living off the Land", "Orbital Dock", "Lift Engine", "Fusion Engine", "Cruisers", "Antimatter Engine", "Warp Three", ...finds].map((name) => ({ name, on: "2050-01-01" })) }, ...age } },
+  hisSpace: { on: DAY, site: { name: "Unst", lng: 0, lat: 60, own: true }, bases: [], age: { credits: money / 1000, on: DAY, colonies: [colony(1, "moon", 6e4, "mine", "mine", "mine", "power", "farm"), colony(2, FAR, 2000, "homes")], tree: { found: ["Life Support", "Living off the Land", "Orbital Dock", "Lift Engine", "Fusion Engine", "Cruisers", "Antimatter Engine", "Warp Three", ...finds].map((name) => ({ name, on: "2050-01-01" })) }, ...age } },
 });
 const run = (from, start, days, step = days) => { let next = from, at = start; for (let done = 0; done < days; done += step) { const to = addGameDays(at, Math.min(step, days - done)); next = JSON.parse(JSON.stringify(settleSpace(next, HIM, at, to).world)); at = to; } return next; };
 const trading = fleet(1, { freighter: 4 }, { do: "trade", from: "earth", to: "colony-2" }), told = (now, what) => ageOf(now).told.filter((row) => row.what === what), when = (date) => ({ date, round: 1, player: HIM });
@@ -77,7 +77,7 @@ test("he goes there himself, they wait for him, and what he flies is written dow
   assert.ok(hisAt(gone.world, "yz-ceti", DAY)); const there = run(gone.world, DAY, 60), on = ageOf(there).on; assert.equal(battlesOf(there).length, 0); assert.equal(fliesRound(there, on), LAIR);
   const [fight] = fightsHere(there, on); assert.equal(fight.kind, "base"); assert.deepEqual(fight.fleets, ["fleet-2"]); assert.deepEqual(fight.sides[1].ships, foeOf(there, "pirates", "base", on).ships);
   const ends = (won, how, down = {}) => ({ won, how, seconds: 60, his: 3, hit: { hard: how === "beaten" ? 100 : 20, where: ["guns"] }, sides: [{ party: "you", name: "", ships: fight.sides[0].ships, downed: down, fled: 0 }, { party: "other:pirates", name: "Pirates", ships: fight.sides[1].ships, downed: won === "you" ? fight.sides[1].ships : {}, fled: 0 }] });
-  const win = withFought(there, HIM, { fight, result: ends("you", "won"), ship: "own-1" }, on); assert.ok(win.won); assert.match(win.row.says, /^You and Fleet 2 took the pirates' base/); assert.equal(win.battle.flew, true); assert.ok(fortuneOf(win.world, HIM) > fortuneOf(there, HIM)); assert.equal(ageOf(win.world).battles.length, 1); assert.deepEqual(fightsHere(win.world, on), []);
+  const win = withFought(there, HIM, { fight, result: ends("you", "won"), ship: "own-1" }, on); assert.ok(win.won); assert.match(win.row.says, /^You and Fleet 2 took the pirates' base/); assert.equal(win.battle.flew, true); assert.ok(spaceHolds(win.world, HIM) > spaceHolds(there, HIM)); assert.equal(ageOf(win.world).battles.length, 1); assert.deepEqual(fightsHere(win.world, on), []);
   // With his own ship down his fleet fights on by itself; he wakes at the nearest place that lets him in, and nothing else of his is gone.
   const down = foughtOn(there, ends("", "beaten"), fight.sides, "x"); assert.equal(down.how, "beaten"); assert.equal(down.won, "you"); const lost = withFought(there, HIM, { fight, result: down, ship: "own-1" }, on); assert.equal(lost.wakes.key, "colony-2"); assert.equal(himOn(lost.world, on).state, "there"); assert.equal(ageOf(lost.world).him.at, "colony-2"); assert.equal(ageOf(lost.world).pilot.ships.length, 1);
   const alone = foughtOn(there, ends("", "beaten", fight.sides[0].ships), fight.sides, "x"); assert.equal(alone.won, ""); assert.match(withFought(there, HIM, { fight, result: alone, ship: "own-1" }, on).row.says, /lost to the pirates at their base/);
@@ -100,10 +100,15 @@ test("the Advisor is told nothing of a battle, nor of pirates on their way", () 
 });
 
 test("whoever ended the pirates is told at their star, by all their names, with all it brought", () => {
-  const fleets = [trading, fleet(2, { cruiser: 4 }, null, LAIR), fleet(3, { cruiser: 4 }, null, LAIR), fleet(4, { cruiser: 4 }, null, LAIR)], start = world({ fleets, pirates: lair({ took: { money: 4e8 } }) }), had = fortuneOf(start, HIM), now = run(start, DAY, 3), { on } = ageOf(now), [battle] = battlesOf(now), one = lastFoughtAt(now, "yz-ceti", on);
+  const fleets = [trading, fleet(2, { cruiser: 4 }, null, LAIR), fleet(3, { cruiser: 4 }, null, LAIR), fleet(4, { cruiser: 4 }, null, LAIR)], start = world({ fleets, pirates: lair({ took: { money: 4e8 } }) }), had = spaceHolds(start, HIM), now = run(start, DAY, 3), { on } = ageOf(now), [battle] = battlesOf(now), one = lastFoughtAt(now, "yz-ceti", on);
   assert.equal(battle.stores, haulOf({ money: 4e8 })); assert.ok(battle.money > 0); assert.equal(one.brought, battle.money + battle.stores); assert.equal(broughtBy(battle), one.brought); assert.ok(had);
-  assert.match(one.says, /^Fleet 2, Fleet 3 and Fleet 4 took the pirates' base at YZ Ceti, and £/); assert.equal(lastFoughtAt(now, "tau-ceti", on), null); assert.equal(lastFoughtAt(start, "yz-ceti", DAY), null);
+  assert.match(one.says, /^Fleet 2, Fleet 3 and Fleet 4 took the pirates' base at YZ Ceti, and [\d,]+ cr /); assert.equal(lastFoughtAt(now, "tau-ceti", on), null); assert.equal(lastFoughtAt(start, "yz-ceti", DAY), null);
   assert.equal(legendOf(now).find(({ what }) => what === "saved").says, "Fleet 2, Fleet 3 and Fleet 4 took the pirates' base at YZ Ceti");
   // One they lost is told there too, and brought nothing.
   const lost = run(world({ fleets: [trading, fleet(2, { cruiser: 1 }, null, LAIR)], pirates: lair({ since: "2000-01-01" }) }), DAY, 3), told_ = lastFoughtAt(lost, "yz-ceti", ageOf(lost).on); assert.match(told_.says, /^Fleet 2 lost to the pirates/); assert.equal(told_.brought, 0);
+});
+test("whoever fled before his ship went down doesn't come back for what the others fight out, and is counted once", () => {
+  const world = {}, sides = [{ party: "you", name: "A", ships: { cruiser: 1 }, mends: true }, { party: "other:pirates", name: "Pirates", ships: { gunboat: 1, raider: 6 }, lead: "gunboat" }];
+  const result = { won: "", how: "beaten", seconds: 60, his: 1, hit: { hard: 100, where: [] }, sides: [{ party: "you", name: "A", ships: sides[0].ships, downed: {}, fled: 0 }, { party: "other:pirates", name: "Pirates", ships: sides[1].ships, downed: { gunboat: 1, raider: 1 }, fled: 5, ran: { raider: 5 } }] };
+  const all = foughtOn(world, result, sides, "x"); assert.equal(all.won, "you"); assert.deepEqual(all.sides[1].downed, { gunboat: 1, raider: 1 }); assert.equal(all.sides[1].fled, 5);
 });

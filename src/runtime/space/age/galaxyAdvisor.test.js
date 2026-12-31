@@ -23,7 +23,7 @@ const his = (level, age = {}, money = 9e12) => {
   return {
     person: { name: HIM, home: "United Kingdom", stats: [{ key: "fortune", label: "Fortune", kind: "currency", decimals: 2, minimum: 0 }], values: { fortune: money } }, character: { settings: { fortuneStat: "fortune" } },
     science: { discoveries: found.filter(spaceTechNamed).map((name) => ({ name, date: "2020-01-01" })) }, circle: { people: [{ id: "person-1", name: "Amara Cole", born: "1996-04-01" }, { id: "person-2", name: "Mia Reed", born: "1995-04-01" }] },
-    hisSpace: { on: "2020-01-01", site: { name: "Hackney Pad", lng: -0.05, lat: 51.55, own: true }, bases: [], age: { tree: { found: found.filter((name) => !spaceTechNamed(name)).map((name) => ({ name, on: "2030-01-01" })) }, ...age } },
+    hisSpace: { on: "2020-01-01", site: { name: "Hackney Pad", lng: -0.05, lat: 51.55, own: true }, bases: [], age: { credits: money / 1000, tree: { found: found.filter((name) => !spaceTechNamed(name)).map((name) => ({ name, on: "2030-01-01" })) }, ...age } },
   };
 };
 const small = () => his(6, { colonies: [{ id: "c1", name: "Ares", place: "mars", since: "2028-01-01", people: 60000, calling: "factory", plots: [] }, { id: "c2", name: "Haven", place: "p:tau-ceti:3", since: "2033-01-01", people: 900, plots: [] }], fleets: [{ id: "fleet-1", name: "Red Sails", ships: { freighter: 12 }, at: "earth" }], worlds: { mars: { bars: [50, 60, 50, 10] } }, posts: { mars: { run: "person-2", since: "2030-01-01" } } });
@@ -92,3 +92,8 @@ test("the Advisor he has, a skip, his phone and the chronicle are told nothing o
   assert.deepEqual(replaceAdvisorThread(all, GALAXY_THREAD, []), chief);
 });
 test("it isn't there before his galaxy is open", () => { assert.equal(galaxyOpen({}), false); assert.equal(galaxyOpen(his(6, { colonies: [{ id: "c1", name: "Ares", place: "mars", since: "2028-01-01", people: 60000, plots: [] }] })), false); assert.equal(galaxyOpen(small()), true); });
+
+test("what a fleet brought home of the pirates' loot is not told to it", () => {
+  const brought = ". They brought home 3,400 cr for their goods and a rare rail gun", row = { on: "2034-02-20", what: "pirates", id: "sirius", says: `Your fleet took the pirates' base at Sirius. The roads are safe${brought}`, brought };
+  const text = sheetOf(his(6, { told: [row] }), HIM, DAY); assert.match(text, /took the pirates' base at Sirius\. The roads are safe/); assert.doesNotMatch(text, /brought home|rail gun/);
+});

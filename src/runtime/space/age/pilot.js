@@ -14,11 +14,11 @@
 // on meanwhile, by the same clock (Game/Live/clock.js), unless he has stopped it himself (stopped.js). What a ship costs, and what he needs before
 // he can buy one, are his to change on the Rules & AI page (rules/numbers.js). Nothing here is told to the AI. Pure.
 import { devModeOn } from "../../devMode.js";
-import { wholeSaid } from "../coins.js";
-import { fortuneOf, withMoneyOut } from "../purse.js";
+import { creditsWhole } from "../coins.js";
 import { ruleHolds, ruleNumber } from "../../rules/numbers.js";
 import { PLACES, placeAt, placeName, placeSaid } from "../places.js";
 import { siteOf } from "../program.js";
+import { spaceHolds, withCreditsPaid } from "./credits.js";
 import { designOf, GUNS, HULLS, OWN_DESIGN } from "./design.js";
 import { goingHome } from "./stopped.js";
 import { himOn, spotsOn, wayFor, withHim, withHimHome, withHisArrival, withHisCourse } from "./him.js";
@@ -55,8 +55,8 @@ export const withShipBought = (world, player, kind, when) => {
   if (!ship) return { world, problem: "There is no such ship." };
   if (all.some((one) => one.kind === kind)) return { world, problem: "You have that one already." };
   if (needs) return { world, problem: needs.tech ? "You need Life Support first." : "You need a launch site of your own first." };
-  const amount = ownShipCosts(world), has = fortuneOf(world, player); if (Number.isFinite(has) && has !== null && has < amount) return { world, problem: `It costs ${wholeSaid(amount)}, and you have ${wholeSaid(has)}.` };
-  const paid = amount ? withMoneyOut(world, player, { amount, text: `Your own ship, the ${ship.name}`, date }).world : world, id = `own-${Math.max(0, ...all.map((one) => Number(String(one.id).replace("own-", "")) || 0), ...everAboard(world).map(({ crew }) => Number(String(crew.ship).replace("own-", "")) || 0)) + 1}`; // (never one that was taken from him)
+  const amount = ownShipCosts(world), has = spaceHolds(world, player); if (Number.isFinite(has) && has !== null && has < amount) return { world, problem: `It costs ${creditsWhole(amount)}, and you have ${creditsWhole(has)}.` };
+  const paid = amount ? withCreditsPaid(world, player, { amount, text: `Your own ship, the ${ship.name}`, date }).world : world, id = `own-${Math.max(0, ...all.map((one) => Number(String(one.id).replace("own-", "")) || 0), ...everAboard(world).map(({ crew }) => Number(String(crew.ship).replace("own-", "")) || 0)) + 1}`; // (never one that was taken from him)
   return { world: withAgeOn(paid, date, () => ({ pilot: { ...withoutStays(ageOf(world).pilot), ships: [...all, { id, kind, on: date }], flies: id } })), id };
 };
 export const withShipFlown = (world, id, when) => (ownShips(world).some((one) => one.id === id) ? { world: withAgeOn(world, when.date, ({ pilot }) => ({ pilot: { ...pilot, flies: id } })) } : { world, problem: "You don't have that ship." });
@@ -80,7 +80,7 @@ export const withOwnTrip = (world, place, when, to = "") => {
   if (!flownShip(world)) return { world, problem: "You need a ship of your own first." };
   if (!shipWithHim(world, date)) return { world, problem: AWAY };
   if (place === "earth") return goingHome(world, date);
-  const next = withHim(world, { to: to || spotAt(world, place, date), along: now ? now.with.map((one) => one.id) : [], stay: "open" }, when);
+  const next = withHim(world, { to: to || spotAt(world, place, date), along: now ? now.with.map((one) => one.id) : [], stay: "open", flown: true }, when);
   return next.problem ? { world, problem: next.problem } : { world: next.world, due: ageOf(next.world).him.due };
 };
 // The way he steers himself between the worlds of the Sun: he is bound for whichever he points at, `days` from now, and is there when he has flown there. (A spot of his own there as with withOwnTrip; `off` and `by` as in him.js.)
@@ -94,7 +94,7 @@ export const withLanding = (world, key, when, player = "") => {
   if (!key) return now ? withHimHome(world, when) : { world };
   if (now?.at === key && now.state === "there") return { world };
   const open = letsIn(world, key, date, player); if (!open.in) return { world, problem: open.why };
-  return withHim(world, { to: key, along: now ? now.with.map((one) => one.id) : [], stay: "open" }, when);
+  return withHim(world, { to: key, along: now ? now.with.map((one) => one.id) : [], stay: "open", flown: true }, when);
 };
 
 /** Where his ship was last written to be, on whichever world, or null: on the ground, it goes with the landing place it stands at (lands.js). */

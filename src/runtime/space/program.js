@@ -25,8 +25,9 @@ import { byFinds, keptBy } from "./age/kept.js";
 import { knows } from "./age/knows.js";
 import { hasYourStats, lustGain, withReason } from "../yourStats.js";
 import { doorSays } from "../doorsSay.js";
-import { holdingNow, holdingOf, monthOfAge, walletOf } from "./age/money.js";
+import { holdingNow, holdingOf, monthOfAge, spaceNow, walletOf } from "./age/money.js";
 import { partsOf } from "./age/parts.js";
+import { creditsSaid } from "./age/credits.js";
 import { ageOf } from "./age/record.js";
 import { homeAt } from "./age/settled.js";
 import { landAt, landsOn, standsAt } from "./age/lands.js";
@@ -99,11 +100,15 @@ const nearMonthOn = (world, date) => {
     const made = (now.parts.works ? now.parts.works * Math.min(200, now.people) * WORKS * (knows(world, "Orbital Works", date) ? 2 : 1) : 0) + (now.parts.visitors ? now.parts.visitors * (VISITORS[base.place] || VISITORS_FAR) : 0);
     if (made) rows.push({ key: `${base.id}:made`, base: base.id, name: base.name, amount: made });
   }
-  return rows;
+  return rows.map((row) => ({ ...row, home: true }));
 };
 // How many launches a month others buy, more as the years go by.
 export const launchesOn = (space, date) => (space.business && by(date, space.business.since) ? Math.min(8, 1 + Math.floor(diffGameDays(space.business.since, date) / 182)) : 0);
-export const spaceAYear = (world, date = "") => { const rows = hasSpace(world) ? monthOn(world, date || normalizeSpace(world.hisSpace).on) : []; return { in: rows.reduce((sum, row) => sum + Math.max(0, row.amount) * 12, 0), out: rows.reduce((sum, row) => sum + Math.max(0, -row.amount) * 12, 0) }; };
+const yearOf = (rows) => ({ in: rows.reduce((sum, row) => sum + Math.max(0, row.amount) * 12, 0), out: rows.reduce((sum, row) => sum + Math.max(0, -row.amount) * 12, 0) });
+// A year of all of it; and of what of it is paid at home, which is what his Bank counts and he is taxed on.
+const allOn = (world, date) => (hasSpace(world) ? monthOn(world, date || normalizeSpace(world.hisSpace).on) : []);
+export const allSpaceAYear = (world, date = "") => yearOf(allOn(world, date));
+export const spaceAYear = (world, date = "") => yearOf(allOn(world, date).filter((row) => row.home));
 // What it comes to on one day, in whole pence, and so the same however the days are cut: { in, out }.
 const nearDay = (world, date) => {
   const all = { in: 0, out: 0 };
@@ -300,15 +305,16 @@ const famous = (world, from, to, id = "") => {
   }, world);
 };
 const named = (world, row, first) => Object.entries(NAMES_IT).reduce((state, [key, size]) => { const stat = personStatRow(state?.person, key === "scientificReputation" && hasYourStats(state) ? "reputation" : key), up = size(row, first); return stat && up ? withReason(state, withPersonStat(state, stat.key, (personStatValue(state, stat.key) ?? 0) + lustGain(state, stat.key, withTechOnStat(state, stat, up), { date: row.date })).world, stat.key, { date: row.date, why: row.name || "What you have up there" }) : state; }, world);
-// He stood on a world himself, for the first time, off a ship of his own: worth to his name what a crew's landing is (age/him.js).
-export const firstSteps = (world, place, date) => named(world, { kind: "crew", place, people: 1, date, name: `You stood on ${placeSaid(place)}` }, true);
+// He came to a world himself, for the first time, in a ship of his own, and stood on it (`stands`) or only flew there: worth to his name what a crew's landing is (age/him.js).
+export const firstSteps = (world, place, date, stands = true) => named(world, { kind: "crew", place, people: 1, date, name: stands ? `You stood on ${placeSaid(place)}` : `You reached ${placeSaid(place)} yourself` }, true);
 // (What those who go somewhere find is worth something to those who study it: paid the day it is told of.)
 const worthOf = (row) => (row.find ? PLACES[row.place].hard * 1.5e6 * (1 + (row.rest?.length || 0)) : 0) + (row.what === "home" && row.kind === "probe" ? PLACES[row.place].hard * 4e6 : 0);
 
 // --- A skip's days ---------------------------------------------------------------------------------------------------------------------------------------------------
 const daysSaid = (days) => (days === 1 ? "1 day" : `${count(days)} days`);
 const pennies = (value) => Math.round(value * 100) / 100;
-// { world, to, happened, ofAge, money: { in, out }, research, unpaid }: `to` the day it ended, `ofAge` what happened of the space age, `research` how much of `out` went on that. The same whether the days are gone through at once or a few at a time,
+// { world, to, happened, ofAge, money: { in, out }, credits: { in, out, research }, research, unpaid }: `to` the day it ended, `ofAge` what happened of the space age, `money` at home and `credits` beyond the Earth (in thousandths of one), each with what of it
+// went on `research`: a country, with one purse for both, has all of it under `money`. The same whether the days are gone through at once or a few at a time,
 // for whoever has too little as well: it takes what he holds, down to nothing and never further, and `unpaid` is what there was nothing left for. Nothing of his stops for
 // it but research, which goes on for the days that are paid (age/settle.js).
 export const settleSpace = (world, player, from, to, options) => withSameMap(() => { const days = spaceDays(world, player, from, to, options); let at = days.next(); while (!at.done) at = days.next(); return at.value; });
@@ -318,8 +324,8 @@ export const spaceDays = function* (world, player, from, to, { round = 0, until 
   const { stopped } = ageOf(world), { on: done } = normalizeSpace(world?.hisSpace);
   if (stopped && done > from) from = done;
   const going = isGameDate(from) && isGameDate(to) ? diffGameDays(from, to) : 0;
-  if (!hasSpace(world) || !(going > 0)) return { world: stopped ? world : withDaysSaved(world, player, going), to, happened: [], ofAge: [], money: { in: 0, out: 0 }, research: 0, unpaid: 0 };
-  const rows = happened(world, from, to), finds = rows.reduce((sum, row) => sum + worthOf(row), 0), start = famous(world, from, to), wallet = walletOf(start, player), held = wallet.has, given = stopped ? 0 : dayOf(start, player);
+  if (!hasSpace(world) || !(going > 0)) return { world: stopped ? world : withDaysSaved(world, player, going), to, happened: [], ofAge: [], money: { in: 0, out: 0 }, credits: { in: 0, out: 0, research: 0 }, research: 0, unpaid: 0 };
+  const rows = happened(world, from, to), finds = rows.reduce((sum, row) => sum + worthOf(row), 0), start = famous(world, from, to), wallet = walletOf(start, player), { home, space } = wallet, held = home.has, given = stopped ? 0 : dayOf(start, player);
   const found = rows.reduce((all, row) => { const worth = worthOf(row); return worth ? { ...all, [row.date]: (all[row.date] || 0) + worth * 100 } : all; }, {});
   let last = "", age = null;
   const walk = ageDays(start, player, from, to, until && ((day, now) => { if (last || !until(day, now)) return ""; last = day; if (rows.some((row) => row.date > day)) return ""; to = day; return "stop"; }), wallet, (now, day) => { const near = nearDay(now, day); return { ...near, in: near.in + (found[day] || 0), given }; });
@@ -327,20 +333,20 @@ export const spaceDays = function* (world, player, from, to, { round = 0, until 
   while (!age) { const at = walk.next(); if (at.done) age = at.value; else if (last && last < to) return { stopsOn: last }; else yield at.value; }
   // (In his ledger it is a line each for the whole of the skip: so his fortune is put back to what it was, and moved by those.)
   const days = diffGameDays(from, to);
-  let next = holdingNow(age.world, player, held);
-  const income = pennies(wallet.in / 100 - finds), out = pennies(wallet.out / 100);
+  let next = spaceNow(holdingNow(age.world, player, held), player, wallet);
+  const both = space === home, income = pennies(home.in / 100 - finds), out = pennies(home.out / 100), research = pennies(home.waited / 100);
   if (income) next = withMoneyIn(next, player, { amount: income, text: `Space, ${daysSaid(days)}`, date: to, taxable: true }).world;
   if (finds) next = withMoneyIn(next, player, { amount: finds, text: "What your ships found", date: to, taxable: true }).world;
   // (A country's own money for space, put by as its days went.)
-  if (wallet.given) next = holdingNow(next, player, holdingOf(next, player) + wallet.given);
-  if (wallet.spent) next = holdingNow(next, player, holdingOf(next, player) - wallet.spent);
-  const research = pennies(wallet.waited / 100), keeping = pennies((wallet.out - wallet.waited) / 100);
+  if (home.given) next = holdingNow(next, player, holdingOf(next, player) + home.given);
+  if (home.spent) next = holdingNow(next, player, holdingOf(next, player) - home.spent);
+  const keeping = pennies(out - research);
   // (What it all costs comes off what he is taxed on, as the costs of a business of his do: the year's sum in his Bank says so too, character.js yearlyMoney.)
-  if (keeping) next = withMoneyOut(next, player, { amount: keeping, text: `Keeping ${age.money.out > research ? "what you have" : "your people"} in space, ${daysSaid(days)}`, date: to, taxable: true }).world;
-  if (research) next = withMoneyOut(next, player, { amount: research, text: `Space research, ${daysSaid(days)}`, date: to, taxable: true }).world;
+  if (keeping) next = withMoneyOut(next, player, { amount: keeping, text: `Keeping ${both && age.money.out > research ? "what you have" : "your people"} in space, ${daysSaid(days)}`, date: to, taxable: true }).world;
+  if (research) next = withMoneyOut(next, player, { amount: research, text: `${both ? "Space research" : "Research on Earth"}, ${daysSaid(days)}`, date: to, taxable: true }).world;
   // What he had booked, and went up on its day: the last three, for the map to show.
   for (const row of rows.filter((one) => one.what === "launched").slice(-3)) { const space = normalizeSpace(next.hisSpace), one = [...space.craft, ...space.bases].find((each) => each.id === row.id); if (one?.from) next = goingUp(next, { id: one.id, from: one.from, date: one.left, round, player, name: one.name }); }
-  return { world: put(next, () => ({}), to), to, happened: rows, ofAge: age.happened, money: { in: pennies(wallet.in / 100), out }, research, unpaid: pennies(wallet.short / 100) };
+  return { world: put(next, () => ({}), to), to, happened: rows, ofAge: age.happened, money: { in: pennies(home.in / 100), out }, credits: both ? { in: 0, out: 0, research: 0 } : { in: pennies(space.in / 100), out: pennies(space.out / 100), research: pennies(space.waited / 100) }, research, unpaid: pennies((home.short + (both ? 0 : space.short)) / 100) };
 };
 
 // --- In words -----------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -364,6 +370,8 @@ export const spaceMoved = (before, after, world = { hisSpace: after }) => {
   if (Boolean(now.business) !== Boolean(was.business)) notes.push(now.business ? "A launch business opened" : "The launch business closed");
   const old = ageOf({ hisSpace: before }), age = ageOf({ hisSpace: after });
   if (old !== age) for (const part of partsOf()) notes[part.first ? "unshift" : "push"](...(part.moved?.(old, age, world) || []));
+  // (As the history says it of his Fortune, for what is paid and earned at home.)
+  const credits = Math.round((Number(age.credits) || 0) - (Number(old.credits) || 0)); if (credits) notes.push(`Credits: ${credits < 0 ? "−" : "+"}${creditsSaid(Math.abs(credits))}`);
   return notes.length ? notes : ["What you have in space changed"];
 };
 

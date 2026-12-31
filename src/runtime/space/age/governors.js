@@ -10,15 +10,14 @@
 //
 // A person has something they are good at, is loyal or not, and may be keen to rise. An AI is steady, takes more power, and people have fewer children under it.
 // An unhappy governor has no bright ideas and says so (nextUp.js); what else comes of it is for factions. Every size: dials.js GOVERNOR_DIALS. Nothing is told to the AI. Pure.
-import { coined } from "../coins.js";
+import { credited } from "../coins.js";
 import { ageOn } from "../../ages.js";
-import { fortuneOf } from "../purse.js";
 import { normalizeCircle } from "../../circle.js";
 import { addGameDays, diffGameDays } from "../../gameDates.js";
 import { groundName, placeName, placeSaid } from "../places.js";
-import { pay } from "../program.js";
 import { flying } from "./aloft.js";
 import { chooses, colonyBy, leftOf, mostFor, priceOfDistrict, withColony, withCostSpent, withDistrict } from "./colony.js";
+import { payCredits, spaceHolds } from "./credits.js";
 import { FACTION_DIALS, GOVERNOR_DIALS as DIALS } from "./dials.js";
 import { withDid } from "./did.js";
 import { districtOf } from "./districts.js";
@@ -47,12 +46,13 @@ import { moonPlace, regionOfStar, starNamed, starOf, STARS, worldsRound } from "
 import { heldBack, leftWith } from "./theirs.js";
 import { choicesIn, pickOf } from "./waits.js";
 import { isGone } from "./gone.js";
+import { livedOn } from "./homes.js";
 import { hearsHim, inReach } from "./workDone.js";
 import { heIsOn } from "./whereHe.js";
 
 const QUIET = FACTION_DIALS.governor, month1 = (date) => `${date.slice(0, -2)}01`, nextMonth = (from) => month1(addGameDays(month1(from), 32));
-const money = coined((value) => (value >= 1e9 ? `${Number((value / 1e9).toPrecision(2))}bn` : value >= 1e6 ? `${Number((value / 1e6).toPrecision(2))}m` : `${Math.round(Number(value.toPrecision(2))).toLocaleString("en-GB")}`));
-const holdsOf = (world, player) => { const holds = fortuneOf(world, player); return Number.isFinite(holds) && holds !== null ? Math.max(0, holds) : Infinity; };
+const money = credited((value) => (value >= 1e9 ? `${Number((value / 1e9).toPrecision(2))}bn` : value >= 1e6 ? `${Number((value / 1e6).toPrecision(2))}m` : `${Math.round(Number(value.toPrecision(2))).toLocaleString("en-GB")}`));
+const holdsOf = (world, player) => { const holds = spaceHolds(world, player); return Number.isFinite(holds) && holds !== null ? Math.max(0, holds) : Infinity; };
 
 // --- The posts there are ------------------------------------------------------------------------------------------------------------------------------------------
 // Whether a colony stands under a post: on that world, round that star, in that region.
@@ -129,11 +129,11 @@ const spreadTo = (world, player, place, date) => {
   const one = nextLand(world, place, date), by = one && governorAt(world, place); if (!one) return { world, problem: "There is no room for another there now." };
   const who = by?.ai ? "Your AI" : by?.name || "Your people";
   if (starOf(place)) {
-    const paid = pay(world, player, one.cost, `${one.from.name}: on to ${landSaid(one.land)}`, date); if (paid.problem) return { world, problem: paid.problem };
+    const paid = payCredits(world, player, one.cost, `${one.from.name}: on to ${landSaid(one.land)}`, date); if (paid.problem) return { world, problem: paid.problem };
     const row = { on: date, what: "spread", id: one.from.id, place, says: `${who} took ${one.from.name} on to ${landSaid(one.land)}, on ${groundName(place)}: more room, and more of all it makes` };
     return { world: withAge(paid.world, (age) => ({ colonies: age.colonies.map((each) => (each.id === one.from.id ? { ...each, lands: [...(each.lands || []), { id: one.land.id, on: date }] } : each)), ...told(age, row) })), happened: [row], cost: one.cost };
   }
-  const name = ageOf(world).colonies.some((each) => each.name === one.land.name) ? `${one.land.name}, ${placeName(place)}` : one.land.name, paid = pay(world, player, one.cost, `${name}: a new colony on ${groundName(place)}`, date); if (paid.problem) return { world, problem: paid.problem };
+  const name = ageOf(world).colonies.some((each) => each.name === one.land.name) ? `${one.land.name}, ${placeName(place)}` : one.land.name, paid = payCredits(world, player, one.cost, `${name}: a new colony on ${groundName(place)}`, date); if (paid.problem) return { world, problem: paid.problem };
   const left = withAge(paid.world, ({ colonies }) => ({ colonies: colonies.map((each) => (each.id === one.from.id ? { ...each, people: each.people - one.go } : each)) })), made = withColony(left, { name, place, land: one.land.id, spot: { lng: one.land.lng, lat: one.land.lat }, good: one.land.good, people: one.go, exact: true }, date);
   const row = { on: date, what: "colony", id: made.id, place, says: `${who} began a colony on ${groundName(place)}: ${name}` };
   return { world: withAge(made.world, (age) => told(age, row)), happened: [row], cost: one.cost };
@@ -144,7 +144,7 @@ const sayer = (one) => (one.ai ? "Your AI" : one.name);
 // The first star nobody of his lives round that a ship of his can reach, and the best world there.
 const nextStar = (world, date) => {
   const had = new Set(coloniesOf(world, date).map(({ place }) => starAt(place)));
-  for (const { key } of [...STARS].sort((a, b) => a.ly - b.ly)) { if (had.has(key) || key === "sun") continue; const all = worldsRound(key).filter((one) => !isGone(world, one.key)), best = all.find(({ kind }) => kind === "green") || all.find(({ kind }) => kind === "sea") || all[0]; if (best && roadOn(world, "earth", best.key, date)) return best; }
+  for (const { key } of [...STARS].sort((a, b) => a.ly - b.ly)) { if (had.has(key) || key === "sun") continue; const all = worldsRound(key).filter((one) => !isGone(world, one.key) && !livedOn(world, one.key, date)), best = all.find(({ kind }) => kind === "green") || all.find(({ kind }) => kind === "sea") || all[0]; if (best && roadOn(world, "earth", best.key, date)) return best; }
   return null;
 };
 // Each: (world, player, date) to rows { id, about, what, name, says, … }, and what a yes does. `about` is a world.
@@ -215,7 +215,7 @@ export const presentFor = (world, key, date) => { const { run, gift = "" } = pos
 export const withThanks = (world, key, date, more = {}) => (postOf(world, key).loyal === undefined ? world : withPost(world, key, ({ loyal }) => ({ loyal: Math.min(100, loyal + QUIET.thanks), seen: date, ...more }), date));
 export const withPresent = (world, player, key, when) => {
   const one = presentFor(world, key, when.date); if (!one || one.from) return { world, problem: one ? "They had a present of you not long ago." : "Nobody you know governs it." };
-  const paid = pay(world, player, one.costs, `A present for ${holderOfPost(world, key).name}, who governs ${postName(world, key)}`, when.date);
+  const paid = payCredits(world, player, one.costs, `A present for ${holderOfPost(world, key).name}, who governs ${postName(world, key)}`, when.date);
   return paid.problem ? { world, problem: paid.problem } : { world: withThanks(paid.world, key, when.date, { gift: when.date }) };
 };
 /** Whether whoever governs a sector has had nothing of him for so long that they mind. */

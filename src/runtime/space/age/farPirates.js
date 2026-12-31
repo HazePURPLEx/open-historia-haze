@@ -10,10 +10,10 @@
 //
 // There is only ever one band of them out there, and they wait while there is a road near home to rob. All of it comes about on the first of a month, but the day his
 // Cruisers reach their base, so a year in one skip and in 365 is the same. All its numbers: PIRATE_DIALS. Nothing is told to the AI. Pure.
-import { fortuneOf, withMoneyIn, withMoneyOut } from "../purse.js";
 import { addGameDays } from "../../gameDates.js";
 import { fleetOf, fleetsOf, whereIs } from "./aloft.js";
 import { foughtBySum, withAlarm } from "./bands.js";
+import { spaceHolds, withCreditsFor, withCreditsPaid } from "./credits.js";
 import { PIRATE_DIALS as DIALS } from "./dials.js";
 import { ruleNumber } from "../../rules/numbers.js";
 import { starAt } from "./battles.js";
@@ -21,7 +21,7 @@ import { starsIn } from "./farStars.js";
 import { regionBrings, regionName, regionOf, regionsOf } from "./galaxy.js";
 import { besideRegion, REGIONS } from "./galaxyShape.js";
 import { NOVA_STAR } from "./novaWorld.js";
-import { haulOf, longRoads, monthAfter, monthsIn, poundsSaid, starSaid } from "./pirates.js";
+import { haulOf, longRoads, monthAfter, monthsIn, sumSaid, starSaid } from "./pirates.js";
 import { hearsThem, hushAt, isArmed, rookeriesOf } from "./raids.js";
 import { withLairs } from "./lairs.js";
 import { ageOf, told, withAge } from "./record.js";
@@ -52,9 +52,9 @@ const set = (world, change, ...rows) => withAge(world, (age) => ({ farPirates: {
 const row = (on, id, says, more = {}) => ({ on, what: "pirates", id, ...more, says });
 
 // Their base is taken: that is the end of them. (As pirates.js has it.)
-export const takenFar = (world, player, day, { by, fleet = "", burnt = false, eaten = false }) => {
-  const { farPirates: now } = ageOf(world), haul = haulOf(now.took), said = row(day, now.base, `${by} ${burnt ? "burned" : eaten ? "ate" : "took"} the pirates' base at ${starSaid(now.base)}, and ${poundsSaid(haul)} was in its stores. ${regionName(world, now.region)} is safe`, { ...(fleet ? { fleet } : {}), ...(eaten ? { what: "weaponat" } : {}) });
-  const next = withMoneyIn(world, player, { amount: haul, text: `The pirates' stores, at ${starSaid(now.base)}`, date: day }).world;
+export const takenFar = (world, player, day, { by, fleet = "", burnt = false, eaten = false, more = "" }) => {
+  const { farPirates: now } = ageOf(world), haul = haulOf(now.took), said = row(day, now.base, `${by} ${burnt ? "burned" : eaten ? "ate" : "took"} the pirates' base at ${starSaid(now.base)}, and ${sumSaid(haul)} was in its stores. ${regionName(world, now.region)} is safe${more}`, { ...(fleet ? { fleet } : {}), ...(eaten ? { what: "weaponat" } : {}), ...(more ? { brought: more } : {}) });
+  const next = withCreditsFor(world, player, { amount: haul, text: `The pirates' stores, at ${starSaid(now.base)}`, date: day }).world;
   return { world: withLairs(withAge(next, (age) => ({ farPirates: { quiet: monthAfter(day, DIALS.quiet), beaten: (now.beaten || 0) + 1 }, ...told(age, said) })), day), row: said };
 };
 // Warships of his at their star fight for it, found or not.
@@ -69,8 +69,8 @@ const raided = (world, player, day) => {
   const fought = foughtBySum(world, player, "farPirates", "raid", day); if (fought) return { ...fought, world: set(fought.world, after) };
   if (now.meet) return raided(set(world, { meet: undefined }), player, day);
   if (guard) { if (now.turned) return { world: set(world, after) }; const said = row(day, `r${now.region}`, `Pirates saw ${guard.name} in ${name}, and turned back`); return { world: set(world, { ...after, turned: day }, said), row: said }; }
-  const holds = fortuneOf(world, player), made = Math.round(FAR.months * regionBrings(world, regionOf(world, now.region), day)), lost = Number.isFinite(holds) && holds !== null ? Math.min(made, Math.max(0, Math.floor(holds))) : made; if (!(lost > 0)) return { world: set(world, after) };
-  const said = row(day, `r${now.region}`, `Pirates took a load on its way through ${name}, worth ${poundsSaid(lost)}. Nobody was hurt`), paid = withMoneyOut(world, player, { amount: lost, text: `A load from ${name}, taken by pirates`, date: day }).world;
+  const holds = spaceHolds(world, player), made = Math.round(FAR.months * regionBrings(world, regionOf(world, now.region), day)), lost = Number.isFinite(holds) && holds !== null ? Math.min(made, Math.max(0, Math.floor(holds))) : made; if (!(lost > 0)) return { world: set(world, after) };
+  const said = row(day, `r${now.region}`, `Pirates took a load on its way through ${name}, worth ${sumSaid(lost)}. Nobody was hurt`), paid = withCreditsPaid(world, player, { amount: lost, text: `A load from ${name}, taken by pirates`, date: day }).world;
   return { world: set(paid, { ...after, taken: (now.taken || 0) + 1, took: { money: (now.took?.money || 0) + lost } }, said), row: said };
 };
 

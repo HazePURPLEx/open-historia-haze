@@ -2,6 +2,7 @@
 // The whole screen round inCity.js: keys, the mouse and whom he talks to. Which city it is and who is about are read from the save as he comes in (runtime/space/age/greatCities.js).
 // Nothing he does there is written down: walking makes no request, and what people say is written by us.
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { useDoing } from "../../../runtime/useDoing.js";
 import { createPortal } from "react-dom";
 import { reduceMotionEnabled } from "../../../runtime/mapSettings.js";
 import { useRuntimeState } from "../../../runtime/useRuntimeState.js";
@@ -32,6 +33,7 @@ export default function CityWalk({ place, onShip, onEnd }) {
   const [stage, setStage] = useState("wait"), [near, setNear] = useState(null), [talk, setTalk] = useState(null), [free, setFree] = useState(false);
   const canvas = useRef(null), bubble = useRef(null), on = useRef(null), held = useRef({}), latest = useRef({}), asked = useRef(new Map());
   const world = useRuntimeState("world", (value) => value), date = useRuntimeState("game", (game) => String(game?.gameDate ?? "").slice(0, 10)) || "", city = world && date ? cityBy(world, place, date) : null, name = city?.name || "", there = Boolean(city), stands = Boolean(world && date && shipAt(world, date)?.landed);
+  useDoing(there ? `on foot in the city of ${city.people}` : ""); useDoing(stage === "wait" ? "opening it" : "");   // (`people`: their key in greatCities.js)
   const mode = useSeat({ kind: "foot", can: stage !== "wait", onEsc: () => (talk ? hush() : latest.current.onEnd()) }), plays = stage === "walk" && mode === "in";
   useEffect(() => { latest.current = { plays, near, talk, mode, onEnd, onShip, stands }; });
   useEffect(() => slowTime(), []);

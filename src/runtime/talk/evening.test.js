@@ -33,3 +33,12 @@ test("sitting in a bar is on its bench, and two men sit side by side", () => {
   const look = { shape: {}, look: {} }, home = eveningMove({ doing: "sit", room: { place: "living" }, him: look, other: look, drawn: "her" }), bar = eveningMove({ doing: "sit", room: { place: "cafe" }, him: look, other: look, drawn: "her" }), men = eveningMove({ doing: "sit", room: { place: "cafe" }, him: look, other: look, drawn: "him" });
   assert.ok(bar.shown.poses[0].both.z < home.shown.poses[0].both.z - 0.5); assert.equal(men.shown.people.her.away, true); assert.equal(men.shown.poses.length, 1); assert.ok(men.shown.poses[0].more[2].him.hips.x > men.shown.poses[0].him.hips.x + 0.5);
 });
+test("whoever stands talks and shifts their weight; whoever sits has their hands on themselves; a hug has them on the back", () => {
+  const look = { shape: {}, look: {} }, of = (doing, more = {}) => eveningMove({ doing, room: { place: "living" }, him: look, other: look, drawn: "her", ...more }).shown;
+  const stand = of("stand"); assert.equal(stand.poses.length, 3); assert.ok(stand.poses.every((p) => p.act.key === "talk" && p.links.every((l) => l.key.startsWith("own")))); assert.notEqual(stand.poses[0].him.hips.tilt, stand.poses[1].him.hips.tilt);
+  const [first, ...rest] = of("sit").poses; assert.deepEqual(first.links.map((l) => `${l.who} ${l.key}`), ["him ownknee", "him ownknee", "her ownhands", "her ownhands"]); assert.ok(rest.every((p) => p.links.some((l) => l.key === "ownknee" && l.who === "him")));
+  const hug = of("hug").poses.flatMap((p) => p.links.filter((l) => l.key === "back")); assert.equal(hug.length, 4); assert.ok(hug.every((l) => !l.put));
+});
+test("in a dress or a skirt she has both feet on the floor", () => {
+  const sits = (wear) => eveningMove({ doing: "sit", room: { place: "living" }, him: null, other: { shape: {}, look: { wear } }, drawn: "her" }).shown.poses; for (const p of [...sits({ bottom: "skirt" }), ...sits({ onepiece: "maxi" })]) assert.ok(p.her.footL.up === 0 && p.her.footR.up === 0);
+});

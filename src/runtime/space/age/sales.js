@@ -12,8 +12,9 @@
 import { addGameDays } from "../../gameDates.js";
 import { withThe } from "../../withThe.js";
 import { clean, fold } from "../atWork.js";
+import { pay } from "../program.js";
 import { here, SALES } from "./aloft.js";
-import { paid, shipPart, three } from "./fleets.js";
+import { shipPart, three } from "./fleets.js";
 import { moreBy } from "./gains.js";
 import { knows } from "./knows.js";
 import { MARKET, sold } from "./market.js";
@@ -41,7 +42,7 @@ export const withSale = (world, player, { country = "", what = "power", many = 1
     const sale = { id: newAgeId(world, "sale"), country: to, what, many: 1, since: date, on: date };
     return { world: withAgeOn(world, date, () => ({ sells: [...sells, sale] })), sale, cost: 0 };
   }
-  const number = Math.max(1, Math.min(1000, Math.floor(Number(many)) || 1)), cost = priceOfStation(world, date) * number, done = paid(world, player, cost, `Power from the Sun, for ${withThe(to)}`, date);
+  const number = Math.max(1, Math.min(1000, Math.floor(Number(many)) || 1)), cost = priceOfStation(world, date) * number, done = pay(world, player, cost, `Power from the Sun, for ${withThe(to)}`, date);
   if (done.problem) return { world, problem: done.problem };
   const sale = { id: newAgeId(world, "sale"), country: to, what, many: number, since: date, on: addGameDays(date, STATION.days) };
   return { world: withAgeOn(done.world, date, () => ({ sells: [...sells, sale] })), sale, cost };
@@ -69,7 +70,7 @@ export const salesPart = {
     // (Every country's power, on every day a skip stops at: worked out once for as long as the same stations send it and nothing new is found that makes it worth more.)
     const { sells } = ageOf(world), more = moreBy(world, "sunPower", date), had = powered.get(sells); if (had && had.more === more && had.since <= date && (!had.till || date < had.till)) return had.rows;
     const on = sells.filter((one) => one.what === "power" && one.country && one.on <= date), all = new Map(); for (const one of on) all.set(fold(one.country), (all.get(fold(one.country)) || 0) + one.many);
-    const rows = on.map((one) => ({ key: one.id, sale: one.id, name: `Power for ${withThe(one.country)}`, amount: saleMonth(world, one, date, all.get(fold(one.country))) }));
+    const rows = on.map((one) => ({ key: one.id, sale: one.id, name: `Power for ${withThe(one.country)}`, amount: saleMonth(world, one, date, all.get(fold(one.country))), home: true }));
     powered.set(sells, { more, since: date, till: sells.map((one) => one.on).filter((day) => day > date).sort()[0] || "", rows }); return rows;
   },
   moved: (was, now) => now.sells.flatMap((one) => { const old = was.sells.find((row) => row.id === one.id); return !old ? [lineOf(one)] : old.country === one.country ? [] : [one.country ? `${lineOf(one)}, instead` : `${withThe(old.country)} has no more power from you`.replace(/^./, (first) => first.toUpperCase())]; })

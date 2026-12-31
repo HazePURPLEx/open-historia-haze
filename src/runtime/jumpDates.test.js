@@ -10,7 +10,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-import { jumpDayStep, jumpTargetDate } from "./jumpDates.js";
+import { jumpDayStep, jumpTargetDate, jumpDaysFor, jumpDaysTold } from "./jumpDates.js";
+import { formatDurationLabel, planJumpSegments } from "../Game/AI/jumpSegments.js";
 
 test("a skip moves the date by whole days counted, not by calendar months", () => {
   assert.equal(jumpTargetDate("2015-01-01", 30), "2015-01-31", "1 month is 30 days");
@@ -54,12 +55,38 @@ test("the jump, the preset labels and the custom row all use jumpTargetDate", ()
   assert.match(label, /jumpTargetDate\(from, days\)/, "the label goes through the jump's rule");
   assert.doesNotMatch(label, /addGameDays|Math\.trunc/, "not a second, truncating copy of it");
 
-  const options = /const jumpOptions = \[[\s\S]*?\];/.exec(time)?.[0] ?? "";
-  assert.ok(options.includes("jumpLandingLabel(currentDate, lengthOf(30))"), "found the preset list");
+  const options = /const jumpOptions = \[[\s\S]*?\}\);/.exec(time)?.[0] ?? "";
+  assert.ok(options.includes("jumpDaysFor(currentDate, amount, unit)") && options.includes("jumpLandingLabel(currentDate, lengthOf(days))"), "found the preset list");
   assert.doesNotMatch(options, /\.add\(/, "no preset computes its own date");
 
   const custom = /const customLanding = [\s\S]*?;/.exec(time)?.[0] ?? "";
   assert.ok(custom.includes("jumpLandingLabel(currentDate, lengthOf(customDays))"), "the custom row uses the same label");
   // (lengthOf: the length to the day of a vote, where the skip would reach it, by the rule the skip runs by: votes.js.)
   assert.match(time, /const lengthOf = \(days\) => daysBefore\(stop, \{ from: currentDate, days \}\);/);
+});
+
+test("a month and a year go by the calendar", () => {
+  const lands = (from, amount, unit) => jumpTargetDate(from, jumpDaysFor(from, amount, unit));
+  assert.equal(lands("2016-01-01", 1, "months"), "2016-02-01");
+  assert.equal(lands("2016-01-31", 1, "months"), "2016-02-29", "a shorter month: its last day");
+  assert.equal(lands("2017-01-31", 1, "months"), "2017-02-28");
+  assert.equal(lands("2016-01-01", 1, "years"), "2017-01-01", "a leap year has 366 days");
+  assert.equal(lands("2016-02-29", 1, "years"), "2017-02-28");
+  assert.equal(lands("2016-11-15", 3, "months"), "2017-02-15");
+  assert.equal(lands("2016-01-01", 0.5, "years"), "2016-07-01");
+  assert.equal(lands("2016-01-01", 1.5, "months"), "2016-02-16");
+  assert.equal(lands("-0044-12-15", 1, "months"), "-0043-01-15");
+  let day = "2016-01-01"; for (let n = 0; n < 12; n += 1) day = lands(day, 1, "months");
+  assert.equal(day, lands("2016-01-01", 1, "years"), "twelve months are a year");
+  assert.equal(jumpDaysFor("2016-01-01", 2, "weeks"), 14);
+  assert.equal(jumpDaysFor("2016-01-01", 6, "hours"), 0.25);
+  assert.equal(jumpDaysFor("", 1, "months"), 30, "no date to count from");
+});
+
+test("the AI is told the length in the words it always was", () => {
+  assert.equal(formatDurationLabel(jumpDaysTold(1, "months")), "1 month");
+  assert.equal(formatDurationLabel(jumpDaysTold(1, "years")), "1 year");
+  assert.equal(formatDurationLabel(jumpDaysTold(31, "days")), "31 days");
+  for (const months of [4, 5, 6, 7, 8, 9, 10, 11, 12, 18, 24]) for (const from of ["2016-01-01", "2017-07-01", "2017-02-01"])
+    assert.equal(planJumpSegments(jumpDaysFor(from, months, "months")).length, planJumpSegments(jumpDaysTold(months, "months")).length, `${months} months from ${from}: as many requests as before`);
 });

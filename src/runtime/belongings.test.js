@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { isWearingOutfit, needsPlace, placesTaken, seenHeld, stateOf, thingsIn, withItemInside, withItemState, withOutfitOn, withOutfitSaved, withSlot } from "./belongings.js";
 import { undoRecordChange, withRecordChange } from "./recordChanges.js";
-import { advisorCharacterBlock, applyCharacterOps, characterSheetText, normalizeCharacter, presenceCharacterBlock, readCharacterLines, withCharacterRecord } from "./character.js";
+import { advisorCharacterBlock, applyCharacterOps, characterSheetText, onHimTold, normalizeCharacter, presenceCharacterBlock, readCharacterLines, withCharacterRecord } from "./character.js";
 import { advisorScheduleBlock, fileScheduleReply, normalizeSchedule, plansWithBlock, whereaboutsBlock } from "./schedule.js";
 
 const DAY = "2016-02-06";
@@ -52,6 +52,13 @@ test("the Advisor dresses him, hands him things and leaves them, and a gift reme
   assert.match(characterSheetText(c, { secrets: true }), /With him are only the things marked/);
   assert.equal(at(file(c, "[CHARACTER] item leave | name: Passport").character, "Passport").location, "");
   assert.equal(file(sheet(), "[CHARACTER] item carry | name: Golden gun").character.possessions.length, 12, "nothing is made by carrying it");
+});
+
+test("of two beanies he wears one, and that is what the Advisor is told (report 162)", () => {
+  const c = file(sheet(), "[CHARACTER] item add | name: Beanie | category: Wardrobe | slot: head | quantity: 2 | wearing: yes\n[CHARACTER] item add | name: Flat cap | category: Wardrobe | slot: head | quantity: 1").character;
+  assert.ok(onHimTold(c).includes("2× Beanie (wearing one, head)"), onHimTold(c).join("; "));
+  assert.match(characterSheetText(c, { secrets: true }), /2× Beanie \(wearing one, head\)/);
+  assert.match(advisorCharacterBlock(file(c, "[CHARACTER] item unwear | name: Beanie\n[CHARACTER] item wear | name: Flat cap").character), /2× Beanie \(last worn [^)]*\); Flat cap \(wearing, head\)/);
 });
 
 test("an outfit is what he had on, put on whole, and leaves the Ring where it is", () => {

@@ -10,6 +10,6 @@ A company in "Moscow, Russia", before above and after below (the yellow line is 
 
 **What the AI reads:** nothing new. The places the AI is told of (`lifeFocus.js`, `lifePlaces.js`) are found as before. Two weeks of a full saved game were skipped with and without this and #259 and #262, and all 8 requests were the same, letter for letter. **Limits:** none.
 
-Left for the owner to say: a time skip still counts a home or company in "Cambridge, Canada" to the United Kingdom, not to Canada (branch `worlds/life-countries-by-town`).
+A time skip counts a home or company in "Cambridge, Canada" to Canada too, no longer to the United Kingdom (`lifeFocus.js`): the owner said yes on 30 December 2026, as the AI then sees Canada among the countries of his life.
 
 Tried in the game: 31 towns with their country, 31 right (before, 9 were not: Moscow, Vienna, both ways of writing Washington, Birmingham, Cologne, Bath, Delhi stood at their country's middle; and Cambridge in America was in England). Four companies in a saved game, seen on the map.

@@ -2,10 +2,12 @@
 // The whole screen round aboard.js: keys, the mouse, the lift and the counters he walks up to. The station, who is about and what hangs on its board are read from the save as he comes
 // in; what he does at a counter goes into it by the game's own ways (counters.jsx). Walking makes no request and passes no time.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useDoing } from "../../../runtime/useDoing.js";
 import { createPortal } from "react-dom";
 import { reduceMotionEnabled } from "../../../runtime/mapSettings.js";
 import { getRuntimeValue } from "../../../runtime/runtimeStore.js";
 import { useRuntimeState } from "../../../runtime/useRuntimeState.js";
+import { homeWorldOf } from "../../../runtime/space/age/homes.js";
 import { himOn } from "../../../runtime/space/age/him.js";
 import { jobSaid, jobsAt } from "../../../runtime/space/age/jobs.js";
 import { designOf } from "../../../runtime/space/age/design.js";
@@ -29,9 +31,10 @@ import { townsOf } from "../fly/towns.js";
 import { setMode } from "../seat/seat.js";
 import { useSeat } from "../seat/useSeat.js";
 import { lookOfRace } from "../races/looks.js";
-import { moneySaid } from "../spaceView.js";
+import { creditSaid } from "../spaceView.js";
 import { TalkHint } from "../talk/TalkPanel.jsx";
 import { createAboard, COUNTERS, SEES, streetsOf } from "./aboard.js";
+import { tileThere } from "../zoom/sunSkin.js";
 import { createBeyond } from "./beyond.js";
 import { Counter } from "./counters.jsx";
 import "../../GameUI/window/window.css";
@@ -45,13 +48,13 @@ const today = () => { const game = getRuntimeValue("game"); return { world: getR
 const wait = (ms) => new Promise((go) => { window.setTimeout(go, ms); }), breath = () => new Promise((go) => { requestAnimationFrame(() => { setTimeout(go, 30); }); });
 // What each says as he comes near, and what is over its counter.
 const HINTS = { ship: "Fly out", jobs: "Read the job board", bar: "Sit down at the bar", market: "See what is for sale", mend: "Go to the workshop", bed: "Ask for a room", yard: "Go to the yard" }, NAMES = { ...COUNTERS, jobs: "Job board", lift: "The lift" };
-const boardRows = (world, id, date) => jobsAt(world, id, date).slice(0, ROWS).map((job) => [jobSaid(world, job, date).title, moneySaid(job.pays.money)]);
+const boardRows = (world, id, date) => jobsAt(world, id, date).slice(0, ROWS).map((job) => [jobSaid(world, job, date).title, creditSaid(job.pays.money)]);
 const roomName = (name, streets, lair) => (lair ? (name === "harbour" ? "The deck" : "The market") : name === "harbour" ? "The harbour" : streets < 2 ? "The street" : name === "street 0" ? "The first street" : "The second street, with the yard");
 
 // Whoever holds the pointer has it back as he goes on.
 function Panel({ what, keeper, line, onClose, children }) {
   const box = useRef(null); useEscape(onClose); useEffect(() => { box.current?.focus(); }, []);
-  return <section className="oh-win oh-space oh-station-panel" role="dialog" aria-modal="true" aria-label={NAMES[what]}><aside ref={box} tabIndex={-1}>
+  return <section className="oh-win oh-space oh-station-panel" data-what={what} role="dialog" aria-modal="true" aria-label={NAMES[what]}><aside ref={box} tabIndex={-1}>
     <header><h2>{NAMES[what]}</h2><button type="button" className="oh-win-quiet" onClick={onClose}>Walk on <kbd>Esc</kbd></button></header>
     {keeper && <p className="oh-station-keeper"><b data-no-translate="">{keeper.name}</b> {line}</p>}
     {children}
@@ -61,6 +64,7 @@ function Panel({ what, keeper, line, onClose, children }) {
 /** `station`: its id; `said`, `go`: as everywhere on the map of space; `map`: its ways of flying; `bars(place)`: how green a world is; `onFly()`: out of the harbour in his ship; `onEnd()`: back to the map. */
 export default function StationWalk({ station: id, said, go, map, bars, onFly, onEnd }) {
   const [stage, setStage] = useState("wait"), [near, setNear] = useState(null), [talk, setTalk] = useState(null), [open, setOpen] = useState(""), [free, setFree] = useState(false), [dark, setDark] = useState(false), [room, setRoom] = useState("");
+  useDoing("on foot on a station"); useDoing(stage === "wait" ? "opening it" : "");
   const canvas = useRef(null), bubble = useRef(null), aboard = useRef(null), held = useRef({}), latest = useRef({}), asked = useRef(new Map());
   const world = useRuntimeState("world", (value) => value), date = useRuntimeState("game", (game) => String(game?.gameDate ?? "").slice(0, 10)) || "", player = useRuntimeState("game", (game) => String(game?.country ?? "")) || "", round = useRuntimeState("game", (game) => Number(game?.round) || 0), when = useMemo(() => ({ date, round }), [date, round]);
   const row = stationBy(world, id, date), name = row?.name || "", does = world ? doesAt(world, id, date) : [], streets = row ? streetsOf(row.size, does) : [[]], rooms = ["harbour", ...streets.map((_, n) => `street ${n}`)].filter((one) => one !== room), stays = himOn(world, date)?.at === id;
@@ -88,9 +92,9 @@ export default function StationWalk({ station: id, said, go, map, bars, onFly, o
     };
     (async () => {
       const now = today(), its = stationBy(now.world, id, now.date); if (!its) { latest.current.onEnd(); return; } await breath(); if (gone) return;
-      const mark = landingsOn(now.world, its.place, now.date).find(({ key }) => key === id), made = await placeToFly({ place: its.place, bars: latest.current.bars(its.place), marks: [mark], towns: its.place === "earth" ? await townsOf() : [] }); if (gone) return;
+      const mark = landingsOn(now.world, its.place, now.date).find(({ key }) => key === id), made = await placeToFly({ place: its.place, bars: latest.current.bars(its.place), marks: [mark], towns: its.place === "earth" ? await townsOf() : [], home: homeWorldOf(now.world, its.place, now.date)?.look || "" }); if (gone) return;
       const ship = himOn(now.world, now.date)?.at === id && shipWithHim(now.world, now.date) ? flownShip(now.world) : null, craft = ship && (ship.kind === OWN_DESIGN ? craftOfDesign(designOf(now.world), now.world) : craftOf(ship.kind)), can = doesAt(now.world, id, now.date); await foundReady([ship?.kind]); if (gone) return;
-      const beyond = createBeyond({ place: made, mark }); await breath(); if (gone) { beyond.dispose(); return; }
+      await tileThere(); if (gone) return; const beyond = await createBeyond({ place: made, mark }); await breath(); if (gone) { beyond.dispose(); return; }
       const it = aboard.current = createAboard({ canvas: canvas.current, size: its.size, look: its.look, does: can, craft, beyond, folk: (n, many) => (n < 0 ? folkAboard({ ...its, id: `${id}/dock` }, now.date, []) : folkAboard(its, now.date, it.streets[n], n, many)), board: boardRows(now.world, id, now.date), police: searchedOn(now.world, id, now.date), duty: onDutyAt(now.world, its, now.date), looks: (one) => (one.race ? lookOfRace(one.race, one, import.meta.env?.BASE_URL || "/") : newcomer(one.drawn, one.name, { age: one.age })), base: MAKER_BASE, calm });
       size(); await it.ready; if (gone) return; await it.readied("harbour"); if (gone) return; it.into("harbour"); it.step(0); it.draw(); await Promise.race([it.filled, wait(6000)]).catch((error) => console.warn("[station] the people could not be fetched", error)); if (gone) return;
       setRoom("harbour"); before = performance.now(); setStage("walk"); frame = requestAnimationFrame(turn);

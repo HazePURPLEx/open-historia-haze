@@ -395,6 +395,16 @@ Every way out goes through `buildLoggingFile({ incident })`: Settings' Copy and 
 * **Fetching** (`fetchDesktopLog`) waits at most 2 s, so a dead server never holds the save and the save or copy still counts as the player's click.
 * **Phones and LAN browsers** are served their page by the host, so the read reaches the host's Desktop log with no extra plumbing, and their file carries the host's errors.
 
+### Every freeze, as it ends
+
+Each time the game stands still for half a second or more (`FREEZE_MS`), `src/runtime/freezeLog.js` writes one entry, category `freeze`, counted as a problem: how long, `doing` (what the game was doing), `by` (which of the game's own files held it up, with the function and the place in it), `programs` (how many of the graphics card's programs were being made and how long the page waited for them), `version` and `card`. `watchForFreezes()` starts it in `src/main.jsx`.
+
+* **How it notices.** The browser's own report of a long picture (`long-animation-frame`, else `longtask`), and one picture asked for each second, for a graphics card that is busy while the page is not. Time in the background, a sleeping computer and the browser's own question boxes (`seenAgain`) are no freeze. One that never ends isn't written.
+* **What it was doing** is said by the screens: `useDoing("a scene of two")` (`src/runtime/useDoing.js`) while a component is there, `doing("saving")` around a step. Put one in each new screen or slow step. **The words must stand in the code**: a key such as `activeBottomPanel` may be put in, never a name or text of the player's game. `freezeLog.test.js` fails on any other.
+* **A run that ends without a word** (desktop only). While the app runs, `electron/lastRun.cjs` keeps `running.json` beside the Desktop log, written every half minute with the time, the memory in use and what the page is doing (`__ohDoing`). A proper close takes it away and logs `app.closed`; a start that still finds it logs `app.vanished` with what it held.
+* Six in a minute get lines of their own; the others in that minute share one, with how many, how long in all and the longest of them (`teller`), so that a computer that draws without its graphics card does not push everything else out of the log.
+* It goes nowhere but into this log, on this device.
+
 ### Game settings in the file
 
 A report needs settings two ways, and gets both:

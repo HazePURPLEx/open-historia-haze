@@ -75,7 +75,7 @@ const sixth = (low, house) => {
   lamps.push([64, 0, -7, 2, SOFT], [92, 0, -7, 2, SOFT]); for (const x of [50, 64, 78, 92]) lantern(b, x, -8.4, 0, 1.2, true); return { shapes: [...made, b.done()], lamps };
 };
 /** Its parts, as wheel.js gives them. */
-export const lanternParts = () => [0, 1].map((level) => {
+export const lanternParts = (levels = [0, 1]) => levels.map((level) => {
   const low = Boolean(level), lamps = [], { take, shapes } = gather(KINDS), house = homes(low);
   hub(low, lamps, house).forEach(take); const arm = sleeve(low); take(arm.clone().rotateY(Math.PI)); take(arm); aroundSpokes(sixth(low, house), take, lamps); return { level, turns: false, lamps, shapes: shapes() };
 });

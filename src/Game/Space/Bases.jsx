@@ -16,7 +16,7 @@ import { surfacePlaceOf } from "../../runtime/spaceSurface.js";
 import { ENGINES } from "../../runtime/space/orbits.js";
 import { useIntoView } from "./intoView.js";
 import { FleetsFaster, Further } from "./OverviewCard.jsx";
-import { daySaid, moneySaid } from "./spaceView.js";
+import { creditSaid, daySaid, moneySaid } from "./spaceView.js";
 
 // What does more on a piece of ground, and why.
 export const GoodFor = ({ land }) => <><div className="oh-space-line"><span>Good for</span><b>{districtOf(GOODS[land.good].what).name}</b></div><p className="oh-space-under">There is {GOODS[land.good].says}, so it does a quarter more there.</p></>;
@@ -45,7 +45,7 @@ function ColonyRow({ colony, world, date, onOpen }) {
     <small>{now.stage.name}</small><h3 data-no-translate="">{colony.name}</h3>
     <div className="oh-space-line"><span>Living there</span><b>{manyPeople(colony.people)}</b></div>
     <div className="oh-space-line"><span>Districts</span><b>{now.built} of {size}</b></div>
-    <div className="oh-space-line"><span>Makes</span><b>{moneySaid(now.made)} a month</b></div>
+    <div className="oh-space-line"><span>Makes</span><b>{creditSaid(now.made)} a month</b></div>
     <button type="button" className="oh-space-go" onClick={onOpen}>Go down to it</button>
   </article>;
 }

@@ -19,6 +19,7 @@ import {
     entriesUsingConnection,
     fillFallbackList,
     getConnections,
+    entrySetupMissing,
     getEntryStatus,
     getFallbackList,
     getProviderMeta,
@@ -134,6 +135,7 @@ import { effectsVolumeOf } from "../../runtime/vaultSounds.js";
 import { creditSiteOf } from "../../runtime/scenarioMusic.js";
 import { clearKeptMusic, keptMusicUsage } from "../../runtime/keptMusic.js";
 import { inSharedGame, sharedGameRole, subscribeSharedGameRole } from "../../multiplayer/client/sharedGameBridge.js";
+import { useTabInside } from "./tabInside.js";
 import {
     APP_UPDATE_MANUAL_CHECK_RESULT_EVENT,
     appUpdateCheckDescription,
@@ -602,6 +604,8 @@ const Toggle = ({ label, enabled, onToggle, disabled = false, inactive = "" }) =
     type="button"
     onClick={touch || disabled ? undefined : onToggle}
     disabled={disabled}
+    role="switch"
+    aria-checked={Boolean(enabled)}
     aria-label={label}
     style={{
         width: "2.75rem",
@@ -941,6 +945,13 @@ const SettingsInput = ({
 // typed (providerConfig.js), and every save announces itself, which is what
 // re-renders this screen and the start-of-game prompt.
 
+// A model whose key was never filled in is not "Ready", even before the first
+// call has found that out. There is no mark to clear yet, so no Reset either.
+const rowStatus = (status, resolved) => {
+    const reason = status.status === "ready" ? entrySetupMissing(resolved) : "";
+    return reason ? { ...status, status: "unusable", reason, unmarked: true } : status;
+};
+
 // What the screen shows, re-read on every change and every 15 seconds so a
 // "back in 40s" counts down.
 const readFallbackView = () => {
@@ -952,7 +963,7 @@ const readFallbackView = () => {
         entries: getFallbackList().map((entry) => ({
             ...entry,
             resolved: resolved.get(entry.id) ?? null,
-            status: getEntryStatus(entry.id, at),
+            status: rowStatus(getEntryStatus(entry.id, at), resolved.get(entry.id)),
         })),
         rateLimitPolicy: getRateLimitPolicy(),
     };
@@ -1290,7 +1301,7 @@ const FallbackListSection = () => {
             <>
             <div style={{ alignItems: "center", display: "flex", gap: "0.5rem", justifyContent: "flex-end", marginBottom: "0.5rem" }}>
             <StatusChip status={entries[0].status} at={at} />
-            {entries[0].status.status !== "ready" && <button type="button" className="oh-tap-row" onClick={() => resetEntryState(entries[0].id)} style={rowButtonStyle}>Reset</button>}
+            {entries[0].status.status !== "ready" && !entries[0].status.unmarked && <button type="button" className="oh-tap-row" onClick={() => resetEntryState(entries[0].id)} style={rowButtonStyle}>Reset</button>}
             </div>
             <EntryEditor entry={entries[0]} connections={connections} entries={entries} />
             </>
@@ -1314,7 +1325,7 @@ const FallbackListSection = () => {
             <button type="button" className="oh-tap" onClick={() => moveEntry(entry.id, index - 1)} disabled={index === 0} aria-label="Move up" title="Move up" style={{ ...rowButtonStyle, opacity: index === 0 ? 0.4 : 1 }}>↑</button>
             <button type="button" className="oh-tap" onClick={() => moveEntry(entry.id, index + 1)} disabled={index === entries.length - 1} aria-label="Move down" title="Move down" style={{ ...rowButtonStyle, opacity: index === entries.length - 1 ? 0.4 : 1 }}>↓</button>
             <button type="button" className="oh-tap-row" onClick={() => setEditingId(editingId === entry.id ? null : entry.id)} style={rowButtonStyle}>{editingId === entry.id ? "Done" : "Edit"}</button>
-            {entry.status.status !== "ready" && <button type="button" className="oh-tap-row" onClick={() => resetEntryState(entry.id)} title="Clear this status. Every call tries this model again either way." style={rowButtonStyle}>Reset</button>}
+            {entry.status.status !== "ready" && !entry.status.unmarked && <button type="button" className="oh-tap-row" onClick={() => resetEntryState(entry.id)} title="Clear this status. Every call tries this model again either way." style={rowButtonStyle}>Reset</button>}
             <button type="button" className="oh-tap" onClick={() => remove(entry)} aria-label="Remove" title="Remove from the list" style={rowButtonStyle}>✕</button>
             </div>
             {editingId === entry.id && (
@@ -3086,6 +3097,7 @@ const SettingsWorkspace = ({
     // is stored, so they show on and stay put (mapSettings.js).
     const systemReducedMotion = useSystemReducedMotion();
     useWorkspaceMorph(cardRef, fromRect, closing);
+    useTabInside(cardRef);
 
     useEffect(() => {
         const priorOverflow = document?.body?.style?.overflow ?? "";

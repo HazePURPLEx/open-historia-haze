@@ -6,7 +6,7 @@ import { createGrown, eased, plus, unit } from "./grown.js";
 import { ironCart, ironHall, ironMouth, ironSeen } from "./ironHall.js";
 import { ironStreet, IRONWORK } from "./ironStreet.js";
 import { armAt, at, band, body, RIGHT, stood, TAU } from "./rings.js";
-import { createSlabs, slabsLit } from "./slabs.js";
+import { byLevel, createSlabs, slabsLit } from "./slabs.js";
 import { SPOKES } from "./wheel.js";
 
 const FIRE = [1, 0.46, 0.13], EMBER = [1, 0.3, 0.07], HOUSES = 5, BAYS = 70, STEP = TAU / BAYS, POURED = -139;
@@ -49,11 +49,10 @@ export const IRONS = {
 paints: { mark: { paint: [0.3, 0.06, 0.03] }, rib: { paint: [0.085, 0.072, 0.066], over: GLOWS }, deck: { paint: [0.19, 0.155, 0.14], over: GLOWS }, inside: { paint: [0.14, 0.12, 0.11] }, shaft: { paint: [0.2, 0.17, 0.155] }, shade: { paint: [0.05, 0.045, 0.042] }, pipe: { paint: [0.19, 0.155, 0.14], over: GLOWS }, strip: { paint: [0.9, 0.45, 0.18], glows: [2.2, 0.52, 0.06] },
     bars: { ...RAW, paint: [0.12, 0.10, 0.092], more: `${GLOWS} { vec2 q_ = vec2(o.z / 2.5, o.y / 3.6), g_ = floor(q_), d_ = (q_ - g_ - .5) * vec2(2.5, 3.6); own += vec3(1.5, .46, .07) * step(abs(d_.x) + .5 * max(0., d_.y - .5), .24) * step(abs(d_.y), 1.) * step(.4, dice(vec3(g_, 3.))) * step(abs(n.z), .5); }` }, horned: { ...RAW, rough: 0.5, paint: [0.15, 0.115, 0.09], more: GLOWS } },
 };
-let made = null;
 /** For LOOKS of look.js: worked out once. */
-export const HOLD = { size: "wheel", harbour: IRONS, parts: () => (made ??= holdParts()), paints: Object.fromEntries(Object.entries(PAINTS).map(([name, one]) => [`slab-${name}`, one])) };
+export const HOLD = { size: "wheel", harbour: IRONS, parts: byLevel((levels) => holdParts(levels)), paints: Object.fromEntries(Object.entries(PAINTS).map(([name, one]) => [`slab-${name}`, one])) };
 /** Its parts, as wheelParts of wheel.js gives them. */
-export const holdParts = () => [0, 1].map((level) => { const how = { seed: 71, fine: !level }, b = createSlabs(how), g = createGrown(how), lamps = []; ring(b, g, lamps); for (const way of SPOKES) bridge(b, g, way * RIGHT); rock(b, g, lamps); crucible(b, g, lamps); hold(b, g, lamps); return { level, turns: false, shapes: [...b.done(), ...g.done()], lamps }; });
+export const holdParts = (levels = [0, 1]) => levels.map((level) => { const how = { seed: 71, fine: !level }, b = createSlabs(how), g = createGrown(how), lamps = []; ring(b, g, lamps); for (const way of SPOKES) bridge(b, g, way * RIGHT); rock(b, g, lamps); crucible(b, g, lamps); hold(b, g, lamps); return { level, turns: false, shapes: [...b.done(), ...g.done()], lamps }; });
 
 // --- What it is put together from.
 // A place to build on: `foot`, and its ways [along, up, out]; `p(s, h, t)`: a point there.

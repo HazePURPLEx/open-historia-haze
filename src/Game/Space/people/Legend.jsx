@@ -13,7 +13,7 @@ import { everNamed } from "../../../runtime/space/age/named.js";
 import { drawnAge, familyFrom } from "../../../runtime/space/age/officers.js";
 import { normalizeSpace } from "../../../runtime/space/atWork.js";
 import { colonyBy } from "../../../runtime/space/age/standing.js";
-import { daySaid, moneySaid } from "../spaceView.js";
+import { creditSaid, daySaid } from "../spaceView.js";
 import { useMonument } from "./monumentDrawn.js";
 import "../green.css";
 import "../colony.css";
@@ -73,7 +73,7 @@ export function GreatDay({ world, when, said, onPeople, wide = false }) {
 }
 
 // --- One day --------------------------------------------------------------------------------------------------------------------------------------------
-const plateSaid = (one) => (one.what === "you" ? "Stood here" : one.what === "met" ? `First met ${one.home}` : up(GREAT[one.what].told(one)));
+const plateSaid = (one) => (one.what === "you" ? (one.over ? "Flew here" : "Stood here") : one.what === "met" ? `First met ${one.home}` : up(GREAT[one.what].told(one)));
 // Who stands there in bronze: { who, name, age, from }, or his own look.
 const inBronze = (world, date, of, player, own) => {
   if (of === "you") return [{ who: "him", name: player, ...(own ? { shape: own.shape || {}, look: own.look || {} } : { age: null, from: "" }) }];
@@ -118,7 +118,7 @@ export function DayCard({ id, world, player, when, said, onPick }) {
       <p className="oh-legend-ask">Who is it for?</p>
       <div className="oh-legend-who" role="group" aria-label="Who is it for?">{who.map((each) => <button type="button" key={each.of} aria-pressed={of === each.of} onClick={() => setOf(each.of)}><b data-no-translate={["you", "people"].includes(each.of) ? undefined : ""}>{each.name}</b><span>{each.does}.</span></button>)}</div>
       {spots.length > 1 ? <label className="oh-space-line"><span>Where</span><select value={spot.id} onChange={(event) => setAt(event.target.value)}>{spots.map((each) => <option key={each.id} value={each.id} data-no-translate="">{each.name}</option>)}</select></label> : <div className="oh-space-line"><span>Where</span><b data-no-translate="">{spot.name}</b></div>}
-      <button type="button" className="oh-space-go" disabled={said.busy} onClick={() => void said.write((was) => withStone(was, player, one.id, { kind, of, at: spot.id }, when))}>{price ? `Put up ${a} ${kind}, ${moneySaid(price)}` : `Put up ${a} ${kind}`}</button>
+      <button type="button" className="oh-space-go" disabled={said.busy} onClick={() => void said.write((was) => withStone(was, player, one.id, { kind, of, at: spot.id }, when))}>{price ? `Put up ${a} ${kind}, ${creditSaid(price)}` : `Put up ${a} ${kind}`}</button>
       {!one.quiet && <button type="button" className="oh-win-quiet" disabled={said.busy} onClick={() => void said.write((was) => withLeftAlone(was, one.id, when), () => onPick(LEGEND_PICK))}>Leave it as it is</button>}
     </article> : <article><p>There is nowhere to put anything up yet. It takes a base or a colony that people of yours live in.</p></article>)}
     <Holiday {...{ one, world, when, said }} />

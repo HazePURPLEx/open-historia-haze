@@ -69,6 +69,961 @@ const NEW_UPDATES = [
       ],
     }],
   },
+  // runtime/space/age/homes.js noColony; Game/Space/SpaceMap.jsx
+  {
+    id: "2027-01-homes-stay-theirs",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "The aliens' home worlds stay theirs",
+      items: [
+        "No new colony can be founded on a world where another people lives. Try it, and one line tells you whose home it is.",
+        "This holds for your fleets, your Advisor, your governors and the Worldships of the Mother Yard. Every other world of the same star is still free to settle.",
+        "Zoom in on such a world and you see its own ground, never your domes and streets. It also keeps its own look when you have a colony near it.",
+        "A colony you already have on one stays, with its people and all you built. You run it from its card.",
+      ],
+    }],
+  },
+  // Game/Space/fly/mine/, Game/Space/walk/dig/; runtime/space/age/ores.js
+  {
+    id: "2027-01-mining-by-hand",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Dig for ore yourself",
+        items: [
+          "Some of the asteroids you fly among have veins of ore in them. Fly up close and hold G: a beam from your ship breaks pieces loose and draws them aboard.",
+          "Where you land and get out, a few rocks with ore lie near your ship. Press G for your cutter, and hold the left mouse button to cut.",
+          "You find what that world is made of: ice, iron, copper, titanium, rare earth, crystal or platinum. Over Jupiter, Saturn and other giant planets the beam draws helium-3 out of the clouds.",
+          "Four pieces make a load in your ship, and a market on a space station buys it. The rarer an ore is, the longer it takes and the more it brings.",
+          "How quickly you dig, how many rocks lie where you land and how many pieces make a load can be changed on the Rules & AI page.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "2027-01-off-without-stops",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Taking the helm, without the stop",
+      items: [
+        "Pressing \"Fly home\" or \"Fly\" no longer holds the whole game up while your ship is made ready.",
+        "The first moments above a world run smoothly, also with a large space station there.",
+        "The same goes for steering one of your fleets.",
+        "Everything looks as it did.",
+      ],
+    }],
+  },
+  // What an open route can bring is reckoned before it is told (GitHub report 368).
+  {
+    id: "2027-01-routes-say-what-comes",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Supply routes say what really comes",
+        items: [
+          "A colony that is short of something keeps its warning when you open a supply route from a star that has nothing to spare.",
+          "It says that goods come every month only where the other star can send all that is missing.",
+          "A route that has nothing to send says so in the list of routes.",
+          "The list of your ships says which station a docked ship is in. It used to say that it stood on the ground of the world below.",
+        ],
+      },
+    ],
+  },
+  // Reports 365, 369 and 370: runtime/schedule.js withLastWeekCopied and endsBeforeItStarts, schedule.jsx Form
+  {
+    id: "2027-01-copy-week-keeps-times",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Your week, copied whole",
+      items: [
+        "Copy my last week keeps the exact time of each plan. A plan at 10:15 used to come over as in the morning.",
+        "Two plans in the same morning or afternoon are both copied. Only the first was.",
+        "In Your days, an Until that lies before its From is no longer saved, and the form tells you so.",
+      ],
+    }],
+  },
+  // runtime/space/coins.js, age/credits.js; Game/Space/ChangeMoney.jsx
+  {
+    id: "2027-01-space-pays-in-credits",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Space has money of its own",
+        items: [
+          "Everything in space is paid and earned in credits now: ships, crews, jobs, colonies, stations, space research, superweapons and great works. A Freighter is 120,000 cr where it was £120m.",
+          "What you pay and earn on the Earth stays in the money of home: rockets, satellites, your launch site, and what countries buy from you.",
+          "Your credits stand on the Space screen. Change money there, into credits or back, as often as you like. 1,000 cr is worth £1m, and changing is free.",
+          "If you haven't enough credits for a ship or a station, you can change what is missing right there.",
+          "In a game you have already begun, everything you own stays yours. You begin with no credits: change some money when you need more than space brings you.",
+        ],
+      },
+    ],
+  },
+  // Game/Space/fly/planet.js, land/scene.js, walk/groundLook.js; Flight.jsx (sharpness.js)
+  {
+    id: "2027-01-smoother-way-down",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Smoother flying near planets",
+        items: [
+          "Flying towards a planet and fast over its ground is lighter work for your graphics card, most of all over flat land. It looks the same.",
+          "On a slower computer the game now finds the right sharpness while you are still on your way in, not only once the ground is ready.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "2027-01-landing-without-stops",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Down to a world and out of the ship, without the stops",
+      items: [
+        "The small freeze as your ship touches down is much shorter. The game saves itself at that moment, and now does it in small pieces.",
+        "Getting out of the ship no longer holds the game up.",
+        "The way down is smoother too, above all on worlds with lava, water or lamps.",
+        "Every other time the game saves itself is lighter as well.",
+        "Everything looks as it did.",
+      ],
+    }],
+  },
+  // Game/Space/zoom/oddSuns.js jewel, runtime/space/age/farStars.js OWN
+  {
+    id: "2027-01-two-suns-of-the-liss",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "The two suns of the Liss",
+      items: [
+        "The Liss have two suns now, a blue one and a green one. They circle each other with a clear gap between them.",
+        "You see both on the map, from your ship, from their station and in the sky over their world.",
+        "By day the light on their world is white, no longer orange.",
+      ],
+    }],
+  },
+  // Game/Space/stations/beyond.js, Game/Space/world/homesGl.js
+  {
+    id: "2026-12-worlds-from-their-ports",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Their own worlds, seen from their stations",
+      items: [
+        "From the station of each people you have met, their own world hangs outside the window now. It was a plain planet before, whoever lived there.",
+        "The world of the Liss is sharp from close by: shallow seas with reefs and sandbanks, green islands with hills, woods and beaches, and single clouds.",
+        "You see the same as you fly down to the Liss, where there was only white haze.",
+        "The world of the green Liss is green much farther north and south.",
+        "The rim of a planet seen from a station is smooth, not a row of small steps.",
+      ],
+    }],
+  },
+  // A film of a superweapon on the map lasts as long as it should on a slow computer (zoom/owed.js).
+  {
+    id: "2027-01-films-in-time",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Superweapon films in time",
+        items: [
+          "The film of a superweapon at work over a world now lasts as long as it should on a slow computer. It could take minutes.",
+          "The same goes for a ship you see flying from one world to the next on the map.",
+          "On a quick computer the films play just as they did before.",
+        ],
+      },
+    ],
+  },
+  // Game/Space/fly/star.js, walk/oddSky.js, stations/beyond.js
+  {
+    id: "2027-01-stars-in-their-colours",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Stars that keep their colours",
+      items: [
+        "The stars of other systems keep their own colours when you look at them from your ship, from the windows of a station and from the ground.",
+        "You can see their surface now. The bright ones used to be a flat white patch.",
+        "Two stars that touch look like two when you fly up to them, and no longer like one yellow ball.",
+      ],
+    }],
+  },
+  // Space/open/tiles.js `was`, open/bog.js, open/height.js `dale`, walk/lava.js `melt`.
+  {
+    id: "2027-01-same-land",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Planets keep their shape as you fly closer",
+      items: [
+        "Venus and other worlds of lava: the rivers and lakes you see from above are the same ones down on the ground. No more ridges rise out of them.",
+        "Lava looks right from far and near: smooth and bright from high up, with drifting sheets of dark crust lower down, and plates with glowing cracks when you stand beside it.",
+        "On all planets hills, cracks and rocks no longer pop up in front of you on the way down. What is too small to see from high up grows in slowly, and so does the light on it.",
+        "Tall spikes of ice and slate, and rock towers in canyons, can be seen from much further off.",
+      ],
+    }],
+  },
+  // scripts/scenarios/testing-mode.mjs
+  {
+    id: "2027-01-testing-mode",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "A scenario for testers",
+      items: [
+        "Fate 1.2 testing mode is on the Community page, for anybody who looks for bugs. It starts like Fate: Rise to Power 1.2.",
+        "Dev mode is on from the first day, and a ship of your own is ready.",
+        "You have met every alien people already, so you can fly to all of their worlds.",
+      ],
+    }],
+  },
+  // Reports 346 and 347: GameUI/tabInside.js, settings.jsx Toggle.
+  {
+    id: "2027-01-settings-by-keyboard",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Settings by keyboard",
+      items: [
+        "Tab stays inside Settings now. It used to go on to the buttons of the game behind it, and could open the Phone or your own page.",
+        "A screen reader is told whether each switch in Settings is on or off.",
+      ],
+    }],
+  },
+  // Game/Space/fly/battle: gas.js, debris.js, fire.js, models.js.
+  {
+    id: "2027-01-battles-look-real",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Battles in space look real",
+      items: [
+        "A shot is a sharp bolt with fire bursting out of the gun, and it lights up the hull beside it.",
+        "A shield flashes where it is hit: thin waves and small lightning run over it from there.",
+        "Hits leave burnt holes in large ships, right where they struck. They glow, then cool.",
+        "An exploding ship burns in several places, throws burning pieces and leaves smoke that thins away.",
+        "Wrecks show their decks and rooms inside, and plates and frames drift round them for a while.",
+        "Missiles are real missiles now, with a flame and a trail.",
+      ],
+    }],
+  },
+  // Game/GameUI/evening/eveningMoves.js, SceneMaker/js/stage/shot.js
+  {
+    id: "2027-01-an-evening-looks-like-one",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "An evening looks like an evening",
+      items: [
+        "Whoever you spend the evening with stands, talks and moves like somebody who is there: they turn to you, shift their weight, and their hands rest on something.",
+        "Lamps light the room now, and what is behind the two of you is a little out of focus.",
+        "The camera comes nearer, follows whoever gets up, and cuts nobody's head off.",
+        "Friends who are there too sit down with you if there is a free seat, and no longer stand in front of you.",
+      ],
+    }],
+  },
+  // The cards on the map of space: Space/near/ (cardPlace.js, NearCard.jsx), Space/Fleets.jsx
+  {
+    id: "2026-12-cards-you-can-move",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Move and stretch the cards in Space",
+      items: [
+        "Take a card on the map of space by its name and put it where you like. Drag one of its two lower corners to make it larger or smaller.",
+        "The next card opens where you left the last one, as large as you made it. The arrow at its top puts it back.",
+        "Opened, a card is wide and low now, with what is on it side by side, instead of one long column. The line at its top folds it away.",
+        "A fleet’s card shows every order once, with a picture. What its ships can’t do is one small line under them.",
+        "On a phone, what you press on a fleet’s card opens right under it, and the card can be folded from anywhere on it.",
+      ],
+    }],
+  },
+  // Game/Space/fly/shots.js
+  {
+    id: "2027-01-shots-from-the-guns",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Shots come out of the guns",
+        items: [
+          "Every shot leaves the gun you see on your ship. Shots used to begin behind the ship, or in the air ahead of it.",
+          "They fly to where your ring points, also in a sharp turn and at full speed low over the ground.",
+          "This goes for every ship and every design of your own, over a world, in space and in a fight.",
+          "The Splinter's beam can be seen over the ground too, from its open blades to where it burns.",
+          "What drifts where a pirate ship broke up comes aboard at full speed too. With few pictures a second it could hang beside your ship for ever.",
+        ],
+      },
+    ],
+  },
+  // electron/strayKeys.cjs, electron/lastRun.cjs
+  {
+    id: "2027-01-the-window-stays",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "The game no longer closes while you fly",
+      items: [
+        "On Windows, pressing Ctrl together with W, the key that flies you forward, closed the whole game at once. It no longer does.",
+        "Ctrl with R no longer loads the game again in the middle of a fight, and Ctrl with M no longer puts the window away.",
+        "If the game ever ends all by itself, its log says so the next time you start it, with what you were doing and how much memory was in use.",
+      ],
+    }],
+  },
+  // Space/walk/scene.js (goesBy), walk/green.js (manyWide), walk/shops.js, SpaceMap.jsx (useShows), zoom/landsOn.js
+  {
+    id: "2026-12-colonies-run-easily",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Colonies and the Space map run more easily",
+      items: [
+        "In your colonies, walking about asks far less of your computer: what stands round you is no longer set out again for every other picture, only when you have gone somewhere.",
+        "Trees, bushes and the insides of shops behind your back are left out until you turn round.",
+        "Over a world on the Space map, its colonies and borders are worked out when they change, not for every picture.",
+        "On the world of the lost machines, and on the map of the Earth while time runs with the seasons shown, your computer has less to do, too.",
+        "Everything looks as it did.",
+      ],
+    }],
+  },
+  // Reports 326 and 327: libraryBar.jsx handleSave, ScenarioStartingConditions.jsx, runtime/gameDates.js canKeepGameDate.
+  {
+    id: "2027-01-real-days-only",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Editing a game's date",
+      items: [
+        "A day that isn't on the calendar, such as 31 February, is no longer saved. The editor tells you, and the game keeps its old date. Before, play began on another day.",
+        "In your own life's game, the box with your name in it says Who you play. It said Player Country.",
+      ],
+    }],
+  },
+  // The way into a harbour went by the plain wheel's shape, so that a ship flew through the fins of the Liss.
+  {
+    id: "2027-01-docking-round-the-station",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Your ship docks round the station, not through it",
+        items: [
+          "Your ship now finds a free way round a station and in through the open harbour, from wherever you start.",
+          "The stations of every people are solid just as you see them: fins, spokes, rings and towers. Nobody flies through them any more, however fast.",
+          "While you fly close to a station or dock, the view stays on your side of its walls.",
+        ],
+      },
+    ],
+  },
+  // Game/Space/fly/battle/crates.js, Loot.jsx; runtime/space/age/loot.js
+  {
+    id: "2027-01-pirates-drop-loot",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Pirates leave loot behind",
+        items: [
+          "When a pirate ship breaks up near you it can leave containers behind. Each has a small light. Fly close to one and it comes aboard.",
+          "Inside are goods, a strongbox with credits, or a weapon or armor for your ship. A bigger ship leaves more, and a flagship always leaves a weapon or armor.",
+          "Weapons and armor come in grades from common to fabled. A card shows what each one does beside what your ship carries now.",
+          "Their base holds the largest haul. Win there and it drifts in front of you.",
+          "When your hold is full you choose what to keep and what to leave.",
+          "Fleets of yours that beat pirates without you bring a share home.",
+        ],
+      },
+    ],
+  },
+  // Weapons and armor for the ship he flies himself (runtime/space/age/gear.js, Game/Space/fly/arsenal; docs/integration/worlds/ship-weapons.md).
+  {
+    id: "2027-01-arm-your-ship",
+    kind: "major",
+    date: "2026-12-30",
+    banners: [{
+      theme: "hardPoints",
+      scene: "weapons",
+      title: "Seven weapons for your ship",
+      lead: "Fit up to three of them beside your ship's own gun. In a battle, X or the wheel changes between them, and F or the right button fires. On a phone they have buttons of their own.",
+      sections: [
+        { heading: "Rail gun", icon: "swords", picture: "rail", items: ["Hold to charge, let go to fire. It goes through every ship in its line."] },
+        { heading: "Swarm missiles", icon: "swords", picture: "swarm", items: ["Hold to mark up to eight ships, let go, and each gets a missile."] },
+        { heading: "Scatter gun", icon: "swords", picture: "scatter", items: ["Sixteen hot pellets at once. Terrible close up, useless from afar."] },
+        { heading: "Mines", icon: "swords", picture: "mines", items: ["You drop them behind you, and they go after whoever comes near. Five can be out at once."] },
+        { heading: "Engine breaker", icon: "swords", picture: "breaker", items: ["Lightning that leaps from ship to ship, eats their shields and shuts engines and guns down for five seconds."] },
+        { heading: "Torpedo", icon: "swords", picture: "torpedo", items: ["One slow, heavy torpedo with a very large blast, for the largest ships."] },
+        { heading: "Gravity well", icon: "swords", picture: "well", items: ["It drags every ship near it into one heap for three seconds, then bursts."] },
+      ],
+    }, {
+      theme: "hardPoints",
+      scene: "armor",
+      title: "Armor for its hull",
+      lead: "One armor at a time, and you can change it whenever you like. Your weapons and armor are on the card of your own ship, under Fleets. How many weapons fit, and how many mines can be out, is on the Rules & AI page, where you can change it.",
+      sections: [
+        { heading: "Plate armor", icon: "wall", picture: "plate", items: ["Half as much hull again. Your ship turns a little slower."] },
+        { heading: "Charged armor", icon: "wall", picture: "charged", items: ["Half as much shield again."] },
+        { heading: "Mirror armor", icon: "wall", picture: "mirror", items: ["Beams do half the harm."] },
+        { heading: "Layered armor", icon: "wall", picture: "layered", items: ["Missiles, heavy shells and blasts do a third less."] },
+        { heading: "Mending armor", icon: "wall", picture: "mending", items: ["Your hull mends itself between hits."] },
+      ],
+      items: [
+        "What most of them are",
+        "A fifth stronger",
+        "Almost half as strong again, and quicker to load",
+        "Nearly twice as strong. Three in a hundred are like this",
+      ],
+      button: "To your ship",
+    }],
+  },
+  // Game/Space/stations/Trade.jsx; runtime/space/age/goods.js, credits.js, buying.js
+  {
+    id: "2027-01-markets-in-space",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Buy cheap, fly far, sell dear",
+        items: [
+          "The market on a space station has a new window, with fourteen new goods: ores, ice, crystal, helium-3, medicine, electronics and more, each with its picture.",
+          "Every station sells what comes from near it and pays well for what it lacks. The market tells you where else they pay well for a thing.",
+          "Prices move as you trade: what you buy gets dearer there, what you sell gets cheaper, and it wears off with time.",
+          "Markets use credits. You can change money into credits and back at any market, at the same rate both ways.",
+          "Your ship carries 20 loads. The market shows how many you have on board and what you paid for them.",
+        ],
+      },
+    ],
+  },
+  // Game/Space/fly/found.js LIVED, battle/models.js
+  {
+    id: "2027-01-ships-that-have-flown",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Your ships have flown a few miles",
+        items: [
+          "Your own ships and your fleet no longer look fresh out of the box: their paint is faded, streaked with dust and chipped down to the metal at its edges.",
+          "You see it from the pilot's seat, in battle, and when your ship stands on the ground.",
+          "Your fighters have real engines, with blades around a hot heart.",
+        ],
+      },
+    ],
+  },
+  // In a narrow window the buttons at the top lay over the speed, and the box of a job over the clock.
+  {
+    id: "2027-01-flying-on-a-phone",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Flying on a phone: nothing lies over the speed",
+        items: [
+          "In a narrow window or on a phone, the Map button no longer covers how fast and how high you fly.",
+          "The box with a job begins below the clock now, so the pause button is free.",
+          "On a touch screen the buttons at the top no longer name keys, which leaves more of the picture to see.",
+        ],
+      },
+    ],
+  },
+  // GameUI/power/WarsTab.jsx, WarGlance.jsx, WarPart.jsx; runtime/warGlance.js; PoliticalMap/warScene.js, WarBox.jsx
+  {
+    id: "2027-01-wars-at-one-look",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Wars you can read at one look",
+        items: [
+          "The Wars page in Power says who is stronger, what each side is doing and why ground changes hands or doesn't.",
+          "It tells you your best move and why. Press \"Do it\" and the order is given.",
+          "Attack, Hold, Fall back and Send help are four plain buttons. Every other order is still there under \"More orders\".",
+          "On the map, an orange line shows where the two sides meet. Its teeth point the way an attack goes.",
+          "After you pass time, the war says what changed since then, and at its end who won and what they hold.",
+          "From a country at war on the map, \"Give orders\" takes you straight to the war.",
+        ],
+      },
+    ],
+  },
+  // GameUI/menu/ownPages.js, Menu.jsx, chat.jsx's bar.
+  {
+    id: "2026-12-fate-on-the-bar",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Fate, on the bar",
+        items: [
+          "All your buttons stand on one line at the bottom now. The second line is gone.",
+          "Fate is new, right after Business: your Powers, The Mirrors, Your three lives and Your legend are in it. Love life stands beside it.",
+          "On a phone they are on the same bar. Push it sideways to reach them.",
+          "In a narrower window the maps turn into pictures first, so that your own pages keep their names.",
+        ],
+      },
+    ],
+  },
+  // SceneMaker/js/small/index.js, stage/stage.js readyRoom.
+  {
+    id: "2027-01-last-picture-without-stops",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "The end of a scene, without the long stop",
+      items: [
+        "The moving picture at the end of a scene no longer holds the game up while the two of you get dressed and the room is drawn.",
+        "The picture itself looks as it did.",
+      ],
+    }],
+  },
+  // Game/GameUI/you/HomesNear.jsx; runtime/homesNear.js, homeRise.js.
+  {
+    id: "2026-12-homes-near-you",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "A home between the room and the warehouse",
+      items: [
+        "You, Properties has homes near you: a studio, a one-bedroom flat or a terraced house, to rent or to buy.",
+        "Each says what it costs and what you would have left over each month, living there.",
+        "A better home holds bigger parties. In a house, your staff get a little more done.",
+        "Move out of a home you rent and it is given up. One you bought stays yours.",
+      ],
+    }],
+  },
+  // Game/GameUI/you/WorkAndStudy.jsx, plan/WeekPage.jsx, moneyLasts.jsx; runtime/workAndStudy.js.
+  {
+    id: "2026-12-work-near-you",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Find a job, take a course",
+      items: [
+        "You, Work and study lists jobs going near you, full-time and part-time, with the pay, the hours and what each asks of you. New ones come every month.",
+        "A month in a job makes you a little better at what it takes: warehouse work builds Fitness, sales work Business.",
+        "Seven evening courses, from boxing to programming. Pay the fee and see how far you are; you gain when you finish.",
+        "Planning your week, put the same thing on several days at once, and on every week from now.",
+        "When your money is running out, the month's report and Business, Money say how long it lasts, and take you to the jobs.",
+      ],
+    }],
+  },
+  // Game/Space/zoom/oddSuns.js flat_, touching
+  {
+    id: "2027-01-flattened-stars-among-their-worlds",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Flattened stars sit right among their worlds",
+      items: [
+        "Achernar and the other stars that spin themselves flat are blue-white now, as stars that hot are. Most of one used to be orange.",
+        "Such a star and its ring of gas lie the same way as the paths of its worlds. They used to lean across them.",
+        "Two stars that touch go round each other the same way as their worlds go round them.",
+      ],
+    }],
+  },
+  // On a slow computer the way to a world took up to a minute, and its card waited for the end of it (report 298).
+  {
+    id: "2027-01-card-comes-soon",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Slow computers reach a world sooner",
+        items: [
+          "On a slow computer, the way to a world or a star in space no longer drags on for up to a minute.",
+          "The card of the world, with everything you can do there, comes as soon as on a quick computer.",
+        ],
+      },
+    ],
+  },
+  // Game/Space/fly/battle/models.js MIRRORED, THROAT, spun
+  {
+    id: "2027-01-alien-ships-out-of-the-dark",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Alien ships step out of the dark",
+        items: [
+          "The dark ships of alien peoples no longer vanish against black space: their hulls mirror the planet below, the Sun and the Milky Way.",
+          "Their engines are real engines now, with blades around a white hot heart, where a flat ball of light used to be.",
+          "The black discs of the Ennu shine like turned metal.",
+        ],
+      },
+    ],
+  },
+  // Game/Space/fly/battle/wits.js, readings.js
+  {
+    id: "2027-01-pirates-that-fight-back",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Pirates put up a real fight",
+      items: [
+        "Pirates fly better: they take turns, come from the side, swerve out of your sights, cover each other, and fall back when they are badly hit.",
+        "One ship is always your target. T takes the next one, and a gold ring shows where to aim to hit it.",
+        "Dodge with C, or press A or D twice. Your ship rolls aside, and missiles lose you.",
+        "Your shield and hull stand round your ship, arcs show where each hit came from, and red arrows show who is after you.",
+        "Your own fighters go first for whoever is after you. A band of small ships no longer runs when its first ship is shot down.",
+        "On a phone or tablet you fly a battle with your thumbs: a stick to steer, and buttons to fire, dodge and choose a target.",
+      ],
+    }],
+  },
+  // Game/Space/fly/battle/battle.js, Game/Space/fly/design.js
+  {
+    id: "2027-01-fairer-space-fights",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Fairer fights in space",
+        items: [
+          "A ship of your own design now fights with the hull and the shield you gave it. Before, every design held only as much as a Kestrel.",
+          "Beams stop at the ground, and your aim no longer goes to a ship that is hidden behind a world.",
+          "You can't fly through a gunboat or a larger ship any more, however fast you go.",
+          "Ships that you tell to hold stay where they are. Some of them flew back to where the fight began.",
+          "Once the last enemy is gone, nothing that still flies about can bring you down.",
+          "A key that you let go is always let go. Your ship could fly on by itself after Ctrl or Alt was pressed too.",
+        ],
+      },
+    ],
+  },
+  // SceneMaker/js/player.js, stage/stage.js goTo.
+  {
+    id: "2027-01-an-evening-without-stops",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "An evening with somebody, without the long stops",
+      items: [
+        "Spend the evening no longer stands still while the two of you get dressed and the room is drawn.",
+        "Sit down together, Dance, Hug and Kiss begin right away. Each of them used to hold the game up for a second.",
+        "The same goes for every other scene of your game that shows the two of you.",
+        "Everybody looks as they did.",
+      ],
+    }],
+  },
+  // Game/Space/fly/battle/models.js, ships/fleetShips.js PIRATES, hideout/ships.js
+  {
+    id: "2027-01-pirate-ships-of-real-plates",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "The pirates' ships look real",
+        items: [
+          "The pirates' raider, gunboat, warship and flagship are built anew, plate by plate, from other people's ships.",
+          "Their paint flakes and rusts, their pipes lie open, their windows are lit and their engines glow.",
+          "You see the new ships in every fight with them, and hanging in their hideout.",
+          "They are as large, as fast and as dangerous as before.",
+        ],
+      },
+    ],
+  },
+  // Game/Space/fly/battle/models.js createHulls, battle.js flyShots
+  {
+    id: "2027-01-lighter-battles",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Lighter battles in space",
+        items: [
+          "The largest battles ask far less of your graphics card: ships behind you, and shades that fall nowhere near you, are no longer worked out.",
+          "With hundreds of shots in the air a battle takes about half the work it did. How it looks and how it ends stay the same.",
+          "Flying with a fleet, or near one, asks far less of your graphics card too.",
+        ],
+      },
+    ],
+  },
+  // runtime/freezeLog.js, runtime/useDoing.js.
+  {
+    id: "2027-01-freezes-in-the-log",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "The log writes down every freeze",
+      items: [
+        "When the game stands still for half a second or more, the log now notes when, for how long, what the game was doing, its version and the name of your graphics card.",
+        "These notes stay on your device and are sent nowhere. They hold nothing from your story, and no names from it.",
+        "To pass them on after a freeze, open Settings, Advanced, Diagnostics and press Save log file.",
+      ],
+    }],
+  },
+  // Space/walk/scatter.js `trunk`, `clear`, `inside`; land/scene.js `freed`.
+  {
+    id: "2027-01-solid-trunks",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Tree trunks on planets are solid",
+      items: [
+        "On green planets with strange trees of their own, you no longer walk through the trunks. You walk round them.",
+        "Crowns, leaves and small plants don't stop you.",
+        "You always get out: from between the trees, and from your ship when it stands in a wood. Your ship lands among them as before.",
+      ],
+    }],
+  },
+  // A great day says 'reached' where the player only flew to a world (space/age/legend.js).
+  {
+    id: "2027-01-reached-or-stood",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Reached, or stood on",
+        items: [
+          "If you only flew to a world in your own ship, your legend says that you reached it. Once you get out and walk there, it says that you stood on it.",
+          "Great days you already have stay as they are.",
+        ],
+      },
+    ],
+  },
+  // runtime/jumpDates.js (jumpDaysFor), GameUI/time.jsx
+  {
+    id: "2026-12-months-by-the-calendar",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "A month is a month",
+        items: [
+          "“1 month” on the Timeline goes to the same day of the next month: from 1 January to 1 February. It was always 30 days.",
+          "From the 31st it goes to the last day of a shorter month.",
+          "“1 year” goes to the same day of the next year, in a leap year too. So do months and years you type in yourself.",
+          "Money still counts by the day, so a month of 31 days costs and earns a little more than one of 28.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "2026-12-the-town-in-its-country",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "The right Cambridge",
+        items: [
+          "A home or a shop of yours in Cambridge, Canada counts as Canada when time skips. Before, it counted as England.",
+          "That goes for every town whose name another country has too, when you write the country behind it.",
+        ],
+      },
+    ],
+  },
+  // Game/Space/cities/inCity.js, walk/finish.js, talk/night.js: programs made beside the game
+  {
+    id: "2026-12-alien-cities-without-stops",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Fewer stops in the cities of other peoples",
+      items: [
+        "Walking in the cities of the Hurn, the Ouranth, the Ordin, the Kessari, the Naiun, the Velune and the green Liss should stop less: when their people come, when the lamps are lit at dusk or go out at dawn, and as you come in.",
+        "Their people are seen once they are ready, so the last of them may come a moment later than before.",
+      ],
+    }],
+  },
+  // Report 306: SceneMaker/js/main.js hands the game's downloads on.
+  {
+    id: "2027-01-save-as-a-file",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Save as a file gives you the file",
+      items: ["In the Editor, Save as a file gives you the file of a person or a scene. It said the file wasn't saved."],
+    }],
+  },
+  // Report 162: runtime/character.js onHimText.
+  {
+    id: "2027-01-one-beanie-on",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "One beanie at a time",
+      items: ["When you own two of something and put it on, your Advisor is told you are wearing one of them, not both. You can read it in Equipment, under Your Advisor is told."],
+    }],
+  },
+  // people/mouth.js MIEN: brows and the corners of the mouth on the ready-made heads
+  {
+    id: "2026-12-faces-show-more",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Faces show more than a smile",
+      items: [
+        "The ready-made faces can now look serious, cross, sad, worried and surprised. Their brows move and the corners of the mouth can hang. Before, they could only smile and shut their eyes.",
+        "You find these under Expression in the Editor. People with such a face show them in scenes too.",
+      ],
+    }],
+  },
+  // Eight more of page/cast.js, by the words on their cards
+  {
+    id: "2026-12-they-look-as-their-page-says",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "They look as their page says",
+      items: [
+        "Eight women of Rise to Power now look the way their page describes them: Imogen Thursfield, Saskia Lowther-Hale, Clemency Ashworth, Harriet Penrose, Delphine Marchbank, Katya Voronova, Ingrid Lindqvist and Livia Marchetti. Before, their looks were drawn by chance.",
+        "It is so in games you have already begun, too. A look you have saved for one of them stays as you made it.",
+        "In the Editor they are under Made for you, so you can start from them or change them.",
+      ],
+    }],
+  },
+  // GameUI/settings.jsx (rowStatus), AI/providerConfig.js (entrySetupMissing)
+  {
+    id: "2026-12-ready-means-ready",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Settings says when an AI has no key",
+        items: [
+          "Under Settings, AI, a model whose key was never filled in no longer says “Ready”. It says what is missing, from the start.",
+          "The same for your own server, when its address is still empty.",
+        ],
+      },
+    ],
+  },
+  // Pressing a star's name on the map of the near stars, and a press on two stars that stand very close (zoom/zoomView.js).
+  {
+    id: "2027-01-press-a-stars-name",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Press a star by its name",
+        items: [
+          "A press on a star's name goes to that star. Before, a press on Alpha Centauri could take you to Proxima Centauri.",
+          "Two stars of yours that stand close together both show their names, where there is room.",
+        ],
+      },
+    ],
+  },
+  // Names that were hidden or covered on the map of the galaxy (zoom/zoomView.js, zoom/shipsOn.js).
+  {
+    id: "2027-01-names-on-the-galaxy",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Names on the map of the galaxy",
+        items: [
+          "The name of a great people stays on its regions, also when your ships or superweapons stand close by.",
+          "Your own ship no longer lies over the name of the superweapons that stand at the same star.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "2026-12-who-leads-abroad",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "The right people lead abroad",
+        items: [
+          "Kim Jong Un goes on leading North Korea after 2019. A new head of state used to push him out, unseen.",
+          "Portugal, Thailand, Mongolia, Romania and others are led by their Prime Minister also after a new president or king.",
+          "A former leader is remembered by the title they really had.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "2026-12-who-left-their-job",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Who really holds the job",
+        items: [
+          "A country's politics page goes by who holds each office today. Years into a game it still had Theresa May as Home Secretary and Manuel Valls as Prime Minister of France.",
+          "Whoever led a country and doesn't now is shown as a former leader, however many years have passed, there and on the network.",
+          "When somebody else takes over a party, its old leader is no longer shown as leading it.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "2026-12-a-party-on-the-ballot",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Your party is on the ballot",
+        items: [
+          "A party you found is on the ballot of every general election, however many bigger parties there are. In the Netherlands it was left out for good.",
+          "Standing for \"the Liberal Party\" in Canada or \"the National Party\" in Australia joins the party you mean. It used to make a rival of it.",
+          "You can lead those parties too, by the same plain name.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "2026-12-votes-after-the-big-ones",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "The votes after the big ones",
+        items: [
+          "France: the party of Emmanuel Macron stands in every later election. Before, the party that governed was missing from the vote of 2027 and from every seat you stood for after 2017.",
+          "France's parties stand as the first rounds of 2017 and 2022 really went. The party you lead keeps who backs it.",
+          "Nobody has a third term as President of America or France any more: in a long game Donald Trump won in 2028, 2032 and 2036 too. That goes for the others, never for you or whoever you put up.",
+          "Whoever wins more than half of the seats in Britain in 2017 has won the election, and is no longer said to come first in it.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "2026-12-who-stays-in-the-white-house",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Who stays in the White House",
+        items: [
+          "If you are President of the United States already, or put somebody else there, the news of the 2016 election no longer says that the winner takes office in January. It says who stays President.",
+          "Who sits there was right before: whoever you saw into the office keeps it. Only the sentence was wrong.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "2026-12-businesses-stay",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Your businesses stay where they are when you move",
+        items: [
+          "When you move to another country, the businesses you have at home stay there. Before, they moved with you without a word: a café in Galway could end up on Nauru.",
+          "So they keep their customers. Before, they lost the market they had: with a move from a big country to a small one, a business online grew far more slowly from then on.",
+          "What you begin after the move is in your new country, and you can open those you have there as in any other.",
+        ],
+      },
+    ],
+  },
+  // Game/Space/open/isle.js, open/tide.js, walk/drownedTown.js, walk/columns.js, world/homesGl.js.
+  {
+    id: "2027-01-naiun-home-world",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Land over the city of the Naiun",
+      items: [
+        "Once you have met the Naiun, every place to land on their world is a low island of dark rock in one great sea, and the night there is lit from below.",
+        "Their city shines up through the water beside the island: towers, trees and lamps, bent by the waves. You see it from the shore and from the air.",
+        "Black six-sided columns stand along the shore like the pipes of an organ, and small lights live in the pools between the rocks.",
+        "From space, chains of lights run through their sea on the night side.",
+      ],
+    }],
+  },
   // Game/Space/zoom/zoomView.js roomFor, watches
   {
     id: "2027-01-a-world-breaks-in-full-view",
