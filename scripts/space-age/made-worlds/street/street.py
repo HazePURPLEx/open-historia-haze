@@ -4,16 +4,17 @@ import numpy as np
 from clay import *
 
 IVORY, WHITE, MARBLE, GOLDEN = lin("#efe3cf"), lin("#f3efe8"), lin("#efe9e4"), lin("#e0a33e")
-WARM, SOFT, TEAL = np.array([1., .60, .27]), np.array([1., .74, .45]), np.array([.05, .85, .80])
-TEALWALL = lin("#12474a"); WATER = -1.2; LEAFY = [lin(h) for h in ("#4a8a34", "#5fa53c", "#84c24c", "#3b7a2e")]; PINK = [lin(h) for h in ("#d02a86", "#e0479c", "#b51f78")]; ROSY = lin("#ff7f8e")
+WARM, SOFT, TEAL = np.array([1., .56, .24]), np.array([1., .69, .385]), np.array([.05, .85, .80])
+TEALWALL = lin("#0d3a3e"); WATER = -1.2; LEAFY = [lin(h) for h in ("#4a8a34", "#5fa53c", "#84c24c", "#3b7a2e")]; PINK = [lin(h) for h in ("#d02a86", "#e0479c", "#b51f78")]; ROSY = lin("#ff7f8e")
 OPEN, LONG = 2.9, 66.   # where the parapet by the water stands, and how long the street is
-FLOOD, LIT = np.array([.075, .062, .055]), np.array([.30, .28, .28])   # what lamps below throw up white walls far off, and what makes ships stand out white
+FLOOD, LIT = np.array([.075, .062, .055]), np.array([.17, .16, .17])   # what lamps below throw up white walls far off, and what makes ships stand out white
 
 
 # ---------------------------------------------------------------- plants
 IVY = (np.array([[0, 0, 0], [-.44, .20, .05], [-.36, .60, 0], [0, 1.02, -.20], [.36, .60, 0], [.44, .20, .05], [0, .48, .10]]), np.array([[6, 1, 0], [6, 2, 1], [6, 3, 2], [6, 4, 3], [6, 5, 4], [6, 0, 5]]), unit(np.array([[0, -.3, 1.], [-.55, -.1, 1], [-.45, .2, 1], [0, .55, 1], [.45, .2, 1], [.55, -.1, 1], [0, 0, 1.]])), np.array([.62, .92, .92, .90, 1.05, 1.05, 1.22]))
 NEARLY = (np.array([[0, 0, 0], [-.44, .42, .04], [0, 1, -.18], [.44, .42, .04]]), np.array([[0, 2, 1], [0, 3, 2]]), unit(np.array([[0, -.2, 1.], [-.5, 0, 1], [0, .5, 1], [.5, 0, 1]])), np.array([.75, .92, 1.0, 1.1]))   # the same leaf from afar
 BROAD = leaf(4, 6, wide=.31, fold=.10, droop=.30, shape=lambda v: np.sin(np.pi * np.clip(v, 0, 1) ** .72) ** .9)
+WHITEPETAL = leaf(4, 6, wide=.40, fold=-.10, droop=.34, shape=lambda v: np.sin(np.pi * np.clip(v, 0, 1) ** 1.2 * .95) ** .7)
 PETAL = leaf(2, 3, wide=.36, fold=-.10, droop=.30, shape=lambda v: np.sin(np.pi * np.clip(v, 0, 1) ** 1.25 * .93) ** .8)
 SLIM = leaf(1, 2, wide=.06, fold=.5, droop=.34, shape=lambda v: (1 - v) ** .5 * np.clip(v * 9, .25, 1))
 BLADE = leaf(1, 4, wide=.055, fold=.5, droop=.34, shape=lambda v: (1 - v) ** .5 * np.clip(v * 9, .25, 1))
@@ -33,7 +34,7 @@ def vines(n, starts, long, thick=1., bloom=0., size=.082):
 
 def flowers(n, at, ahead, size, dye, petals=5, heart=None, sway=0.):
     at, ahead = np.asarray(at, float), unit(np.asarray(ahead, float)); m = len(at); side = unit(np.cross(ahead, np.tile([.13, .21, .97], (m, 1)))); other = np.cross(ahead, side); size = np.broadcast_to(size, (m,)); dye = np.broadcast_to(dye, (m, 3)); sway = np.broadcast_to(sway, (m,)); turn = n.r.uniform(0, TAU, m)
-    for k in range(petals): w = (turn + k * TAU / petals)[:, None]; out = side * np.cos(w) + other * np.sin(w); n.many(PETAL, at, out + ahead * .55, ahead * .9 - out * .4, size, dye * n.r.uniform(.85, 1.15, (m, 1)), rough=.5, sway=sway)
+    for k in range(petals): w = (turn + k * TAU / petals)[:, None]; out = side * np.cos(w) + other * np.sin(w); n.many(WHITEPETAL if heart is not None and m < 5 else PETAL, at, out + ahead * .55, ahead * .9 - out * .4, size, dye * n.r.uniform(.85, 1.15, (m, 1)), rough=.5, sway=sway, glow=np.array([.30, .26, .24]) if heart is not None and m < 5 else None)
     if heart is not None:
         for p, a, s in zip(at, ahead, size): n.tube([p, p + a * s * .75], [s * .06, s * .035], 5, heart, LEAF, .6)
 
@@ -49,7 +50,7 @@ def broad(n, at, high, many=14, dye=None, spread=.9):
     """A plant of large leaves on stalks."""
     x, y, z = at; a = np.arange(many) * 2.39996 + n.r.uniform(0, 6); k = (np.arange(many) + .5) / many; up = mix(1.7, .30, k); long = high * mix(.75, 1.0, n.r.uniform(0, 1, many)) * mix(.8, 1.1, k); d = unit(np.stack([np.cos(a) * spread, np.sin(a) * spread, up], -1)); foot = np.array([x, y, z]) + np.stack([np.cos(a), np.sin(a), 0 * a], -1) * .05; top = foot + d * (long * .55)[:, None]
     for f, t in zip(foot, top): n.tube([f, mix(f, t, .5) + [0, 0, .04 * high], t], [.014 * high, .011 * high, .008 * high], 4, lin("#4d8a34"), LEAF, .5, sway=.05)
-    g = greens(n, many) if dye is None else np.broadcast_to(dye, (many, 3)) * n.r.uniform(.8, 1.2, (many, 1)); n.many(BROAD, top, d * [1, 1, .75], np.stack([-d[:, 0] * .4, -d[:, 1] * .4, np.full(many, 1.)], -1), long * .85, g, rough=.24, sway=.10)
+    g = greens(n, many) if dye is None else np.broadcast_to(dye, (many, 3)) * n.r.uniform(.8, 1.2, (many, 1)); n.many(BROAD, top, d * [1, 1, .75], np.stack([-d[:, 0] * .4, -d[:, 1] * .4, np.full(many, 1.)], -1), long * .85, g, rough=.5, sway=.10)
 
 
 def palm(n, at, high=5., many=17, k=1., fine=1.):
@@ -71,11 +72,11 @@ def shell(n, wide=2.35, high=3.55, back=1.55, over=1.25, foot=.35, ribs=16, brig
     def at(s, t, o=0.):
         k = t ** 1.9; x0, z0 = arch(s, wb, hb); x1, z1 = arch(s, wide, high); lift = np.sin(np.pi * s) ** 1.15; y = mix(back, -over * lift + foot * (1 - lift), t); r = np.maximum(np.hypot(x1, z1), .1); return mix(x0, x1, k) + o * x1 / r + lean * k * lift, y, mix(z0, z1, k) + o * z1 / r
     N = ribs * 7
-    n.sheet(lambda s, t: at(s, t, -.055 * np.abs(np.sin(np.pi * s * ribs)) ** .8 * np.sin(np.pi * np.clip(t * .94 + .06, 0, 1)) ** .5), N, 26, IVORY, SHELL, False, .42, glow=lambda s, t: np.multiply.outer(np.ones(1), SOFT)[0][:, None, None] * bright * (.10 + .62 * (1 - t) ** 1.6 + .10 * np.abs(np.sin(np.pi * s * ribs))) if False else tuple(c * bright * (.20 + .42 * (1 - t) ** 1.3) * (.80 + .20 * np.abs(np.sin(np.pi * s * ribs))) for c in SOFT), uv=lambda s, t: (s * ribs, t))
+    n.sheet(lambda s, t: at(s, t, -.055 * np.abs(np.sin(np.pi * s * ribs)) ** .8 * np.sin(np.pi * np.clip(t * .94 + .06, 0, 1)) ** .5), N, 26, lambda s, t: tuple(c * (.52 + .48 * np.abs(np.sin(np.pi * s * ribs)) ** .55) for c in IVORY), SHELL, False, .42, glow=lambda s, t: np.multiply.outer(np.ones(1), SOFT)[0][:, None, None] * bright * (.10 + .62 * (1 - t) ** 1.6 + .10 * np.abs(np.sin(np.pi * s * ribs))) if False else tuple(c * bright * (.055 + .36 * (1 - t) ** 1.7) * (.80 + .20 * np.abs(np.sin(np.pi * s * ribs))) for c in SOFT), uv=lambda s, t: (s * ribs, t))
     thick = lambda t: .10 + .13 * np.sin(np.pi * np.clip(t, 0, 1)) ** .7; n.sheet(lambda s, t: at(s, t, thick(t)), 72, 20, IVORY, CLAY, True, .38)
     t = np.linspace(.02, .985, 14)
-    for i in range(1, ribs): n.tube(np.stack(at(np.full(14, i / ribs), t, -.012), -1), .011, 5, GOLDEN)
-    s = np.linspace(0, 1, 73); lip = np.stack(at(s, np.ones(73), .055), -1); n.tube(lip, .085, 10, IVORY, CLAY, .36); n.tube(np.stack(at(s, np.ones(73) * 1.0, .005), -1) + [0, -.035, 0], .034, 8, GOLDEN); n.tube(np.stack(at(s, np.ones(73), .115), -1) + [0, -.02, 0], .024, 8, GOLDEN)
+    for i in range(1, ribs): n.tube(np.stack(at(np.full(14, i / ribs), t, -.014), -1), .017, 6, GOLDEN)
+    s = np.linspace(0, 1, 73); lip = np.stack(at(s, np.ones(73), .055), -1); n.tube(lip, .085, 10, IVORY, CLAY, .36); n.tube(np.stack(at(s, np.ones(73) * 1.0, .005), -1) + [0, -.035, 0], .056, 10, GOLDEN); n.tube(np.stack(at(s, np.ones(73), .125), -1) + [0, -.02, 0], .038, 8, GOLDEN)
     return at, (wb, hb, back)
 
 
@@ -85,9 +86,9 @@ def fan(n, at, r, high, many=13, bright=1., low=-.10, puff=.13):
     for i in range(many):
         w0, w1 = mix(a0, a1, i / many), mix(a0, a1, (i + 1) / many)
         def f(u, v): a = mix(w0, w1, u); q = edge(a) * (1 + .055 * np.sin(np.pi * u) ** .7) * mix(.10, 1, v); return x0 + np.cos(a) * q, y0 - puff * np.sin(np.pi * u) ** .6 * (.15 + .85 * v) * (1 - .55 * smooth(.86, 1., v)), z0 + np.sin(a) * q
-        n.sheet(f, 9, 18, IVORY, SHELL, False, .42, glow=lambda u, v: tuple(c * bright * (.26 + .40 * np.sin(np.pi * u) ** .8 * (1 - .30 * v) + .22 * smooth(.88, 1, v)) for c in SOFT), uv=lambda u, v: (u, v))
-        if i: n.tube(np.stack([x0 + np.cos(w0) * edge(w0) * np.linspace(.1, 1, 6), np.full(6, y0 - .015), z0 + np.sin(w0) * edge(w0) * np.linspace(.1, 1, 6)], -1), .012, 5, GOLDEN)
-    a = np.linspace(a0, a1, many * 8 + 1); u = (np.linspace(0, 1, many * 8 + 1) * many) % 1; q = edge(a) * (1.012 + .055 * np.sin(np.pi * u) ** .7); n.tube(np.stack([x0 + np.cos(a) * q, np.full(len(a), y0 - .03), z0 + np.sin(a) * q], -1), .020, 6, GOLDEN); n.sheet(lambda u, v: (x0 + np.cos(mix(a0, a1, u)) * .30 * np.sin(v * np.pi / 2), y0 - .16 * np.cos(v * np.pi / 2), z0 + np.sin(mix(a0, a1, u)) * .30 * np.sin(v * np.pi / 2)), 20, 6, IVORY, SHELL, True, .4, glow=SOFT * bright * .55)
+        n.sheet(f, 9, 18, lambda u, v: tuple(c * (.45 + .55 * np.sin(np.pi * u) ** .5) for c in IVORY), SHELL, False, .42, glow=lambda u, v: tuple(c * bright * (.14 + .66 * np.sin(np.pi * u) ** 1.1 * (1 - .58 * v) + .16 * smooth(.90, 1, v)) for c in SOFT), uv=lambda u, v: (u, v))
+        if i: n.tube(np.stack([x0 + np.cos(w0) * edge(w0) * np.linspace(.1, 1, 6), np.full(6, y0 - .02), z0 + np.sin(w0) * edge(w0) * np.linspace(.1, 1, 6)], -1), .017, 6, GOLDEN)
+    a = np.linspace(a0, a1, many * 8 + 1); u = (np.linspace(0, 1, many * 8 + 1) * many) % 1; q = edge(a) * (1.012 + .055 * np.sin(np.pi * u) ** .7); n.tube(np.stack([x0 + np.cos(a) * q, np.full(len(a), y0 - .03), z0 + np.sin(a) * q], -1), .030, 8, GOLDEN); n.sheet(lambda u, v: (x0 + np.cos(mix(a0, a1, u)) * .30 * np.sin(v * np.pi / 2), y0 - .16 * np.cos(v * np.pi / 2), z0 + np.sin(mix(a0, a1, u)) * .30 * np.sin(v * np.pi / 2)), 20, 6, IVORY, SHELL, True, .4, glow=SOFT * bright * .55)
 
 
 def counter(n, r=2.35, a=(-1.05, 1.05), at=(0, 1.75), high=1.02, flutes=44, bright=1.):
@@ -95,7 +96,7 @@ def counter(n, r=2.35, a=(-1.05, 1.05), at=(0, 1.75), high=1.02, flutes=44, brig
     x0, y0 = at; f = lambda w, q: (x0 + np.sin(w) * q, y0 - np.cos(w) * q); A = lambda u: mix(a[0], a[1], u); m = flutes * 6
     n.sheet(lambda u, v: (*f(A(u), r + .034 * np.abs(np.sin(np.pi * u * flutes)) ** .7 - .02), mix(.13, high - .10, v)), m, 7, lambda u, v: tuple(c * (.50 + .50 * np.abs(np.sin(np.pi * u * flutes)) ** .6) for c in WHITE), CLAY, False, .5, glow=lambda u, v: tuple(c * bright * (.12 + .46 * v ** 2.2) * (.55 + .45 * np.abs(np.sin(np.pi * u * flutes)) ** .6) for c in SOFT * [1, .92, .8]), lit=lambda i: np.minimum(i // 6 * 6 + 3, m)); band = lambda z0, z1, q, dye, mat, glow=None: n.sheet(lambda u, v: (*f(A(u), r + q), mix(z0, z1, v)), 48, 1, dye, mat, False, .28, glow=glow)
     w = np.linspace(a[0], a[1], 49)
-    for z, q, k in ((.10, .045, .034), (high - .085, .05, .022)): n.tube(np.stack([*f(w, r + q), np.full(49, z)], -1), k, 8, GOLDEN)
+    for z, q, k in ((.10, .045, .046), (high - .085, .05, .034)): n.tube(np.stack([*f(w, r + q), np.full(49, z)], -1), k, 8, GOLDEN)
     band(-.0, .10, .0, lin("#d9c9ae"), CLAY); band(.015, .038, .025, TEAL, GLOW, TEAL * 1.9); top = [(-.95, 0.), (-.95, .075), (-.90, .09), (.07, .09), (.105, .075), (.115, .045), (.105, .015), (.07, 0.)]; k = np.array(top)
     n.sheet(lambda u, v: (*f(A(u), r + np.interp(v * 7, range(8), k[:, 0])), high - .06 + np.interp(v * 7, range(8), k[:, 1])), 60, 7, MARBLE, CLAY, True, .12)
     n.sheet(lambda u, v: (*f(A(u), r - .95 + .02), mix(0, high - .05, v)), 40, 5, lin("#bfae93"), CLAY, True, .5)
@@ -128,14 +129,14 @@ def bell(n, at, r=.17, h=.46):
 
 
 def jeweller(n, top):
-    a = [-.36, -.02, .34]; C, G = lin("#7fe8e4"), np.array([.06, .62, .62])
+    a = [.33, .45, .575]; C, G = lin("#7fe8e4"), np.array([.06, .62, .62])
     for k, w in enumerate(a):
-        p = top(w, -.42); bell(n, p, .16 + .015 * (k == 0), .50 - .07 * k); p = p + [0, 0, .12]
+        p = top(w, -.28 - .17 * k); bell(n, p, .15 + .015 * (k == 0), .46 - .07 * k); p = p + [0, 0, .12]
         if k == 0: crystal(n, p + [0, 0, .02], .34, C, G)
         elif k == 1:
             for j in range(7): b = j * 2.4; q = .035 + .055 * (j > 0); crystal(n, p + [np.cos(b) * q, np.sin(b) * q, -.01], .19 - .10 * (j > 0) * n.r.uniform(.4, 1), C, G * .9)
         else: w_ = np.linspace(0, TAU, 25)[:-1]; n.tube(np.stack([p[0] + np.cos(w_) * .085 * .8, p[1] + np.cos(w_) * .085 * .5, p[2] + .13 + np.sin(w_) * .085], -1), .016, 8, GOLDEN, GOLD, .2, glow=WARM * .35, shut=True)
-    for w in (-.62, .54): p = top(w, -.40); n.box(p + [0, 0, .02], (.30, .20, .03), .012, lin("#1d5558"), CLAY, 2, .5, turn=w); [n.ball(p + [n.r.uniform(-.1, .1), n.r.uniform(-.06, .06), .05], .018, lin("#f3ead8"), CLAY, 5, .1) for _ in range(9)]
+    for w in (-.5, .12): p = top(w, -.40); n.box(p + [0, 0, .02], (.30, .20, .03), .012, lin("#1d5558"), CLAY, 2, .5, turn=w); [n.ball(p + [n.r.uniform(-.1, .1), n.r.uniform(-.06, .06), .05], .018, lin("#f3ead8"), CLAY, 5, .1) for _ in range(9)]
 
 
 def fruit(n, top):
@@ -162,12 +163,13 @@ def shop(n, at, turn, sort, k=1., seed=0, wide=2.35, high=3.55, plants=1., brigh
     n.push((*at, 0), turn, k); a_, (wb, hb, back) = shell(n, wide, high, back, bright=bright, over=over); z0 = 1.18
     if sort == "food": kitchen(n, wide * .8, back - .1)
     else:
-        fan(n, (-.12 * wide, back - .34, z0 + .42), wb * .80, hb - z0 - .50, bright=bright); n.sheet(lambda u, v: ((u - .5) * 2 * wb * .97, back - .03 + 0 * u, z0 * v), 24, 10, TEALWALL, CLAY, False, .45); n.box((0, back - .22, z0 - .02), (wb * 1.75, .42, .05), .015, GOLDEN, GOLD, 2, .28)
+        fan(n, (-.12 * wide, back - .34, z0 + .40), wb * .80, hb - z0 - .48, bright=bright * .9, low=-.012); n.sheet(lambda u, v: ((u - .5) * 2 * wb * .97, back - .18 + 0 * u, (z0 + .40) * v), 24, 12, TEALWALL, CLAY, False, .45); n.box((0, back - .22, z0 - .02), (wb * 1.75, .42, .05), .015, GOLDEN, GOLD, 2, .28)
         for x in np.linspace(-.8, .8, 9): r = n.r.uniform(.045, .075); h = n.r.uniform(.12, .22); n.lathe([(0, 0), (0, r), (h * .55, r * 1.1), (h * .8, r * .45), (h, r * .5), (h, 0)], 12, [lin("#e9dcc3"), lin("#2c7a78"), lin("#d7a45a")][n.r.integers(0, 3)], CLAY, (x * wb, back - .20, z0 + .005), .22, evened=12)
     # (Behind all: the wall that shuts it, and at both sides a column that swells into the hood.)
     n.sheet(lambda u, v: (arch(u, wb * v, hb * v)[0], back + .02 + 0 * u, arch(u, wb * v, hb * v)[1]), 40, 14, lin("#f0dfc2"), CLAY, False, .5, glow=WARM * .10 * bright)
     for s in (-1, 1): n.sheet(lambda u, v: (s * (wide * mix(.93, .98, v ** 2) + .02) + np.cos(u * TAU) * mix(.19, .13, np.sin(np.pi * np.clip(v * 1.2, 0, 1))), .42 + np.sin(u * TAU) * mix(.19, .13, np.sin(np.pi * np.clip(v * 1.2, 0, 1))), 1.5 * v), 18, 12, IVORY, CLAY, False, .4, shut=True); n.lathe([(0, .24), (.09, .24), (.12, .21), (.12, .1)], 22, GOLDEN, GOLD, (s * wide * .95, .42, 0), .28, evened=8)
     top = counter(n, **(bar or dict(r=wide * .98, a=(-.98, .98), at=(0, wide * .70))), bright=bright)
+    q = bar or dict(r=wide * .98, a=(-.98, .98), at=(0, wide * .70)); w = np.linspace(q["a"][0] + .1, q["a"][1] - .1, 9); stop(n, *[(q["at"][0] + np.sin(k) * (q["r"] - .42), q["at"][1] - np.cos(k) * (q["r"] - .42), .54) for k in w], (-wb, back, wb, back, .35), (-wide * .95, .42, -wb, back, .3), (wide * .95, .42, wb, back, .3))
     if sort == "jewels": jeweller(n, top); niche(n, (wb * .80, back - .42, .62), .50, 1.75, -.35)
     elif sort == "food": fruit(n, top); [pendant(n, (x, .15, 2.05), .13, 1.0) for x in (-.85, -.2, .55)]
     else:
@@ -182,7 +184,7 @@ def shop(n, at, turn, sort, k=1., seed=0, wide=2.35, high=3.55, plants=1., brigh
 # ---------------------------------------------------------------- the street's own things
 def lamp(n, at, high=4.0, turn=0., power=1.):
     """Golden, with two arms that bend out of one stem, a globe on each."""
-    n.push((*at, 0), turn); n.lathe([(0, 0), (0, .19), (.05, .19), (.08, .16), (.34, .125), (.36, .15), (.40, .15), (.43, .10), (.60, .072)], 26, GOLDEN, GOLD, rough=.24, evened=26); n.tube([[0, 0, .5], [0, 0, high * .55]], .080, 14, GOLDEN, rough=.22); n.lathe([(0, .062), (.03, .085), (.07, .085), (.10, .062)], 18, GOLDEN, GOLD, (0, 0, high * .52), .22)
+    stop(n, (*at, .22)); n.push((*at, 0), turn); n.lathe([(0, 0), (0, .19), (.05, .19), (.08, .16), (.34, .125), (.36, .15), (.40, .15), (.43, .10), (.60, .072)], 26, GOLDEN, GOLD, rough=.24, evened=26); n.tube([[0, 0, .5], [0, 0, high * .55]], .080, 14, GOLDEN, rough=.22); n.lathe([(0, .062), (.03, .085), (.07, .085), (.10, .062)], 18, GOLDEN, GOLD, (0, 0, high * .52), .22)
     for s in (-1, 1): t = np.linspace(0, 1, 22); a = np.pi * smooth(.25, 1, t); x = s * (.018 + .55 * (1 - np.cos(np.pi * np.clip((t - .22) / .78, 0, 1))) / 2 * 1.0); z = high * .55 + (high * .42) * np.where(t < .72, np.sin(t / .72 * np.pi / 2), 1 - .10 * ((t - .72) / .28) ** 2 * 1.4); n.tube(np.stack([x, 0 * x, z], -1), np.linspace(.064, .038, 22), 12, GOLDEN, rough=.22); g = (s * .568, 0, high * .97 - .30 - high * .06); n.tube([[s * .568, 0, z[-1]], [s * .568, 0, g[2] + .24]], .028, 10, GOLDEN); n.lathe([(.235, .02), (.225, .10), (.19, .155), (.175, .16)], 20, GOLDEN, GOLD, g, .24, evened=8); n.ball(g, .245, np.array([1, .86, .66]), GLOW, 14, glow=np.array([1., .74, .42]) * 2.3 * power); LAMPS.append((n.world(np.array([g]), np.zeros((1, 3)))[0][0], 44. * power, .5))
     n.pop()
 
@@ -191,6 +193,7 @@ def bed(n, at, long, wide, high=.36, turn=0., lit=True):
     """A raised bed with round ends, a line of turquoise at its foot."""
     n.push((*at, 0), turn); c = max(0, long / 2 - wide / 2); q = lambda u, r: (np.cos(u * TAU) * r, np.sin(u * TAU) * r + np.sign(np.sin(u * TAU)) * c * np.minimum(1, np.abs(np.sin(u * TAU)) * 6)); r0 = wide / 2; rows = np.array([(-.02, .05), (-.02, .075), (0., .085), (0., high - .05), (-.01, high - .02), (-.04, high), (-.11, high), (-.14, high - .02), (-.15, high - .10)])
     n.sheet(lambda u, v: (*q(u, r0 + np.interp(v * 8, range(9), rows[:, 0])), np.interp(v * 8, range(9), rows[:, 1])), 72, 8, MARBLE, CLAY, False, .3, shut=True); n.sheet(lambda u, v: (*q(u, (r0 - .14) * v), high - .08 + .05 * (1 - v)), 40, 6, lin("#2b1d14"), CLAY, True, .9, shut=True)
+    stop(n, (0, -c, 0, c, r0 + .08))
     if lit: n.sheet(lambda u, v: (*q(u, r0 - .012), mix(.012, .055, v)), 72, 1, TEAL, GLOW, False, glow=TEAL * 2.8, shut=True)
     n.pop(); return high - .05
 
@@ -205,8 +208,8 @@ def planted(n, at, long, wide, turn=0., rich=1., bloom=True):
 def parapet(n, x, y0, y1, high=.44):
     """The low wall by the water: marble, a golden line, warm light thrown up it."""
     rows = np.array([(0., .0), (0., .06), (-.02, .08), (-.02, high - .07), (0., high - .05), (.015, high - .02), (.04, high), (.40, high), (.43, high - .02), (.445, high - .05), (.44, .0), (.44, WATER - .3)]); k = len(rows) - 1; m = int((y1 - y0) / .22); d = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(rows, axis=0).T))]); d = d / d[-1]; fine = np.unique(np.concatenate([d, np.linspace(0, 1, 26)]))
-    n.sheet(lambda u, v: (x + np.interp(np.interp(v, np.linspace(0, 1, len(fine)), fine), d, rows[:, 0]), mix(y0, y1, u), np.interp(np.interp(v, np.linspace(0, 1, len(fine)), fine), d, rows[:, 1])), m, len(fine) - 1, MARBLE, CLAY, True, .22); n.tube([[x - .012, y, .085] for y in np.linspace(y0, y1, 12)], .018, 6, GOLDEN); n.tube([[x - .004, y, high - .06] for y in np.linspace(y0, y1, 12)], .010, 6, GOLDEN)
-    for y in np.arange(y0 + .8, y1, 1.9): n.box((x - .035, y, .035), (.05, .16, .03), .01, GOLDEN, GOLD, 1); n.box((x - .035, y, .052), (.03, .12, .006), .002, SOFT, GLOW, 1, glow=SOFT * 20); LAMPS.append((np.array([x - .12, y, .10]), 2.4, .04))
+    n.sheet(lambda u, v: (x + np.interp(np.interp(v, np.linspace(0, 1, len(fine)), fine), d, rows[:, 0]), mix(y0, y1, u), np.interp(np.interp(v, np.linspace(0, 1, len(fine)), fine), d, rows[:, 1])), m, len(fine) - 1, MARBLE, CLAY, True, .22); n.tube([[x - .012, y, .085] for y in np.linspace(y0, y1, 12)], .028, 8, GOLDEN); n.tube([[x - .004, y, high - .06] for y in np.linspace(y0, y1, 12)], .017, 6, GOLDEN)
+    for y in np.arange(y0 + .8, y1, 1.9): n.box((x - .035, y, .035), (.05, .16, .03), .01, GOLDEN, GOLD, 1); n.box((x - .035, y, .052), (.03, .12, .006), .002, SOFT, GLOW, 1, glow=SOFT * 20); LAMPS.append((np.array([x - .12, y, .10]), 5.5, .06))
 
 
 def bridge(n, y=37., x0=OPEN - .2, x1=16.6, wide=3.6, rise=2.6):
@@ -233,7 +236,7 @@ def boat(n, at, turn, k=1.):
 
 def tables(n, at, many=2, seats=3):
     for k in range(many):
-        x, y = at[0] + (k % 2) * 2.0, at[1] + k * 1.9; n.push((x, y, at[2])); n.lathe([(0, .24), (.03, .22), (.05, .05), (.68, .04), (.70, .42), (.74, .44), (.745, 0)], 20, IVORY, CLAY, rough=.3, evened=20); n.ball((0, 0, .84), .06, SOFT, GLOW, 6, glow=SOFT * 8)
+        x, y = at[0] + (k % 2) * 2.0, at[1] + k * 1.9; n.push((x, y, at[2])); stop(n, (0, 0, .5)); n.lathe([(0, .24), (.03, .22), (.05, .05), (.68, .04), (.70, .42), (.74, .44), (.745, 0)], 20, IVORY, CLAY, rough=.3, evened=20); n.ball((0, 0, .84), .06, SOFT, GLOW, 6, glow=SOFT * 8)
         for j in range(seats): a = j * TAU / seats + .4; n.push((np.cos(a) * .82, np.sin(a) * .82, 0), a + np.pi / 2); n.box((0, 0, .44), (.42, .42, .06), .025, lin("#e4d4bb"), CLAY, 2); n.sheet(lambda u, v: ((u - .5) * .42, -.20 - .06 * v, .48 + .42 * v), 6, 5, lin("#e4d4bb"), CLAY); [n.tube([[a_ * .17, b_ * .17, 0], [a_ * .16, b_ * .16, .43]], .013, 5, GOLDEN) for a_ in (-1, 1) for b_ in (-1, 1)]; n.pop()
         n.pop()
 
@@ -245,7 +248,7 @@ def tower(n, at, r, high, sort, turn=0., seed=0, deep=.72):
     if sort == "sail":    # A blade of glass between two white bows that meet at its tip.
         w = lambda v: r * (np.maximum(0, 1 - v ** 2.6) ** .75 * .92 + .08 * (1 - v)); lean = lambda v: r * .55 * v ** 2.2; f = lambda u, v, o=0.: (lean(v) + np.cos(u * TAU) * (w(v) + o), np.sin(u * TAU) * (w(v) * deep + o), high * v); n.sheet(f, 40, 40, lin("#9fc4d8"), PANES, False, .08, shut=True, uv=lambda u, v: (u * TAU * r * .86, v * high))
         for a in (0, .5): t = np.linspace(0, 1, 50); n.tube(np.stack(f(np.full(50, a), t, .25), -1), r * .10 * (1 - .75 * t) + .15, 8, WHITE, CLAY, .35, FLOOD, flat=2.2)
-        t = np.linspace(.02, .98, 44); n.tube(np.stack(f(.75 + .20 * np.sin(t * 2.6), t, .3), -1), r * .055 + .1, 7, WHITE, CLAY, .35, FLOOD)
+        t = np.linspace(.02, .98, 44); n.tube(np.stack(f(.75 + .20 * np.sin(t * 2.6), t, .3), -1), r * .11 * (1.1 - t) + .1, 7, WHITE, CLAY, .35, FLOOD)
     elif sort == "disc":  # Round, each floor with a white rim, gardens on its shoulders.
         q = lambda v: r * (1 - .10 * v - .12 * smooth(.74, .78, v)); n.sheet(lambda u, v: (np.cos(u * TAU) * q(v), np.sin(u * TAU) * q(v), high * v), 40, 30, lin("#8fb8cc"), PANES, False, .08, shut=True, uv=lambda u, v: (u * TAU * r, v * high)); floors = max(6, int(high / 5.2))
         for i in range(1, floors + 1): v = i / floors; o = r * .075; n.sheet(lambda u, w: (np.cos(u * TAU) * (q(v) + o * np.sin(np.pi * np.clip(w, 0, 1)) ** .5), np.sin(u * TAU) * (q(v) + o * np.sin(np.pi * np.clip(w, 0, 1)) ** .5), high * v + (w - .5) * 1.7), 40, 6, WHITE, CLAY, False, .4, glow=FLOOD, shut=True)
@@ -257,11 +260,12 @@ def tower(n, at, r, high, sort, turn=0., seed=0, deep=.72):
         for s, h in ((-1, 1.), (1, .93)): n.push((s * r * .50, r * .25 * (s > 0), 0)); n.sheet(lambda u, v: (np.sign(np.cos(u * TAU)) * np.abs(np.cos(u * TAU)) ** .5 * r * .52, np.sign(np.sin(u * TAU)) * np.abs(np.sin(u * TAU)) ** .5 * r * .62, h * high * v + (v > .985) * s * np.cos(u * TAU) * r * .10), 48, 40, lin("#8db4cb"), PANES, False, .06, shut=True, uv=lambda u, v: (u * r * 3.6, v * high * h)); n.sheet(lambda u, v: (np.sign(np.cos(u * TAU)) * np.abs(np.cos(u * TAU)) ** .5 * r * .53 * v, np.sign(np.sin(u * TAU)) * np.abs(np.sin(u * TAU)) ** .5 * r * .63 * v, h * high + s * np.cos(u * TAU) * r * .10 * v), 40, 3, WHITE, CLAY, True, shut=True); n.pop()
         y = -r * .78; z1 = high * .80; e = r * .40; t = np.linspace(0, 1, 40); w = r * (.13 + .16 * (1 - smooth(0, .25, t))); n.sheet(lambda u, v: ((u - .5) * 2 * np.interp(v, t, w), y - r * .16 * np.cos((u - .5) * np.pi), (z1 - e) * v), 8, 40, WHITE, CLAY, False, .35, glow=FLOOD); a = np.linspace(0, TAU, 60, endpoint=False)
         n.tube(np.stack([np.cos(a) * e * 1.12, np.full(60, y), z1 + np.sin(a) * e * 1.45], -1), e * .24, 12, WHITE, CLAY, .35, FLOOD, shut=True); n.tube(np.stack([np.cos(a) * e * .90, np.full(60, y - e * .14), z1 + np.sin(a) * e * 1.18], -1), e * .09, 10, GOLDEN, GOLD, shut=True); n.sheet(lambda u, v: (np.cos(u * TAU) * e * .86 * v, y + 0 * u, z1 + np.sin(u * TAU) * e * 1.14 * v), 40, 5, lin("#7fd8dc"), GLOW, False, .1, glow=lambda u, v: (.10 + .22 * v ** 3, .55 + .45 * v ** 3, .60 + .45 * v ** 3), shut=True)
+        for s in (-1, 1): q = np.linspace(0, 1, 40); n.tube(np.stack([s * r * (1.06 - .30 * np.sin(np.pi * q * .9) + .10 * q), np.full(40, y + r * .10), high * 1.04 * q], -1), r * (.13 - .09 * q), 8, WHITE, CLAY, .35, FLOOD, flat=1.8)
         for s in (-1, 1): q = np.linspace(0, 1, 14); n.tube(np.stack([s * (e * .25 + e * .55 * np.sin(q * 2.4)), np.full(14, y), z1 + e * 1.35 + e * 1.5 * q], -1), e * .22 * (1 - .85 * q), 8, WHITE, CLAY)
     else:                 # Stacked terraces with a white bow over them.
         q = lambda v: r * (1.05 - .25 * v); n.sheet(lambda u, v: (np.cos(u * TAU) * q(v), np.sin(u * TAU) * q(v) * deep, high * v), 40, 30, lin("#95bccd"), PANES, False, .08, shut=True, uv=lambda u, v: (u * TAU * r, v * high)); floors = max(5, int(high / 5.4))
         for i in range(1, floors + 1): v = i / floors; g = 1 + .10 * np.sin(i * 1.7 + seed); n.sheet(lambda u, w: (np.cos(u * TAU) * (q(v) * g + r * .05 * np.sin(np.pi * w) ** .5), np.sin(u * TAU) * (q(v) * g * deep + r * .05 * np.sin(np.pi * w) ** .5), high * v + (w - .5) * 1.9), 40, 6, WHITE, CLAY, False, .4, glow=FLOOD, shut=True)
-        t = np.linspace(0, 1, 60); a = .62 + .5 * t; n.tube(np.stack([np.cos(a * TAU) * q(t) * 1.10, np.sin(a * TAU) * q(t) * deep * 1.12, high * (1.12 * t)], -1), r * .10 * (1.15 - t) + .15, 8, WHITE, CLAY, .35, FLOOD, flat=1.6)
+        t = np.linspace(0, 1, 60); a = .62 + .5 * t; n.tube(np.stack([np.cos(a * TAU) * q(t) * 1.10, np.sin(a * TAU) * q(t) * deep * 1.12, high * (1.12 * t)], -1), r * .17 * (1.15 - t) + .15, 8, WHITE, CLAY, .35, FLOOD, flat=1.6); n.tube(np.stack([np.cos((a + .34) * TAU) * q(t) * 1.10, np.sin((a + .34) * TAU) * q(t) * deep * 1.12, high * (1.02 * t)], -1), r * .10 * (1.15 - t) + .15, 8, WHITE, CLAY, .35, FLOOD, flat=1.6)
         for x in np.linspace(0, TAU, 20, endpoint=False): mound(n, (np.cos(x) * q(1) * .85, np.sin(x) * q(1) * deep * .85, high + .6), 2.2, 2.6 * n.r.uniform(.7, 1.4), 40, 1.1)
     n.pop()
 
@@ -269,7 +273,7 @@ def tower(n, at, r, high, sort, turn=0., seed=0, deep=.72):
 def hoop(n, at, r, turn=0.):
     """The ring ships dock at."""
     n.push(at, turn); a = np.linspace(0, TAU, 120, endpoint=False); wide = lambda w: 1 + .14 * np.cos(w)  # (heavier to the right, as if bent)
-    for q, d, w, dye, mat, g in ((1.10, .0, .115, WHITE, CLAY, FLOOD * 1.25), (1.205, -.05, .040, GOLDEN, GOLD, None), (1.02, -.12, .036, GOLDEN, GOLD, None), (.945, .0, .012, TEAL, GLOW, TEAL * 2.4)): n.tube(np.stack([np.cos(a) * r * .92 * q, np.full(120, d * r), np.sin(a) * r * 1.08 * q], -1), r * w, 12, dye, mat, .32, g, shut=True, flat=2.1 if mat == CLAY else 1.)
+    for q, d, w, dye, mat, g in ((1.10, .0, .115, WHITE, CLAY, FLOOD * 1.25), (1.245, -.13, .034, GOLDEN, GOLD, None), (1.02, -.12, .036, GOLDEN, GOLD, None), (.945, .0, .012, TEAL, GLOW, TEAL * 2.4)): n.tube(np.stack([np.cos(a) * r * .92 * q, np.full(120, d * r), np.sin(a) * r * 1.08 * q], -1), r * w, 12, dye, mat, .32, g, shut=True, flat=2.1 if mat == CLAY else 1.)
     n.sheet(lambda u, v: (np.cos(u * TAU) * r * .92 * mix(.905, .985, v), (-.30 + .12 * (1 - v)) * r, np.sin(u * TAU) * r * 1.08 * mix(.905, .985, v)), 120, 3, TEAL, GLOW, True, glow=lambda u, v: tuple(c * (1.1 + .9 * (1 - v)) * (.72 + .28 * (np.abs(np.sin(u * TAU * 22)) > .22)) for c in TEAL), shut=True)
     for k in np.linspace(0, TAU, 44, endpoint=False): c, s = np.cos(k), np.sin(k); n.box((c * r * .92 * 1.10, -.235 * r, s * r * 1.08 * 1.10), (r * .012, r * .02, r * .15), .1, lin("#b9b2a6"), CLAY, 1)
     for s, l in ((-1, 1.), (1, 1.25)): t = np.linspace(0, 1, 30); n.tube(np.stack([s * r * (1.30 - .30 * t ** .6 + .22 * (1 - t) ** 3), 0 * t, r * (-1.16 + 1.05 * l * t)], -1), r * (.16 * (1 - t) ** .8 + .015), 10, WHITE, CLAY, .35, FLOOD * 1.25, flat=1.8); n.tube(np.stack([s * r * (1.38 - .32 * t ** .6 + .22 * (1 - t) ** 3), 0 * t - .10 * r, r * (-1.16 + 1.05 * l * t)], -1), r * .018, 6, GOLDEN)
@@ -280,8 +284,8 @@ def hoop(n, at, r, turn=0.):
 
 def craft(n, at, turn, k, wings=True, roll=0.):
     """A ship like a ray."""
-    n.push(at, turn, k, roll); Y = lambda t: mix(-2.6, 3.0, t); w = lambda t: .62 * np.sin(np.pi * np.clip(t * .9 + .06, 0, 1)) ** .7; n.sheet(lambda u, v: (np.cos(u * TAU) * w(v), Y(v), np.sin(u * TAU) * w(v) * .55), 22, 22, WHITE, CLAY, True, .2, glow=LIT, shut=True); n.sheet(lambda u, v: (np.cos(u * np.pi) * .36 * np.sin(np.pi * v) ** .5, mix(.9, 2.4, v), .20 + np.sin(u * np.pi) * .34 * np.sin(np.pi * v) ** .6), 12, 10, lin("#4aa6b8"), GLASS, True, .05)
-    for s in (-1, 1): l = 3.4 if wings else 1.7; n.sheet(lambda u, v: (s * (.30 + l * v), mix(1.5, -1.7, u) * (1 - v) ** .8 - 1.6 * v ** 1.6 + .2, .05 + .10 * np.sin(np.pi * u) * (1 - v) + .75 * v ** 2 * (1 if wings else .25)), 10, 14, WHITE, CLAY, s < 0, .22, glow=LIT); n.sheet(lambda u, v: (s * (.30 + l * v), mix(1.5, -1.7, u) * (1 - v) ** .8 - 1.6 * v ** 1.6 + .2, .02 - .08 * np.sin(np.pi * u) * (1 - v) + .75 * v ** 2 * (1 if wings else .25)), 10, 14, WHITE, CLAY, s > 0, .22, glow=LIT * .6); t = np.linspace(0, 1, 14); n.tube(np.stack([s * (.30 + l * t), 1.5 * (1 - t) ** .8 - 1.6 * t ** 1.6 + .22, .04 + .75 * t ** 2 * (1 if wings else .25)], -1), .045 * (1 - .6 * t), 5, GOLDEN)
+    n.push(at, turn, k, roll); Y = lambda t: mix(-2.6, 3.0, t); w = lambda t: .62 * np.sin(np.pi * np.clip(t * .9 + .06, 0, 1)) ** .7; n.sheet(lambda u, v: (np.cos(u * TAU) * w(v), Y(v), np.sin(u * TAU) * w(v) * .55), 22, 22, WHITE, CLAY, True, .2, glow=LIT, shut=True); n.sheet(lambda u, v: (np.cos(u * np.pi) * .36 * np.sin(np.pi * v) ** .5, mix(.9, 2.4, v), .20 + np.sin(u * np.pi) * .34 * np.sin(np.pi * v) ** .6), 12, 10, lin("#0e3742"), CLAY, True, .05); [n.tube(np.stack([s * w(np.linspace(.30, .62, 8)) * .93, Y(np.linspace(.30, .62, 8)), np.full(8, .16)], -1), .05, 5, SOFT, GLOW, glow=SOFT * 1.2) for s in (-1, 1)]
+    for s in (-1, 1): l = 3.4 if wings else 1.7; n.sheet(lambda u, v: (s * (.30 + l * v), mix(1.5, -1.7, u) * (1 - v) ** .8 - 1.6 * v ** 1.6 + .2, .05 + .10 * np.sin(np.pi * u) * (1 - v) + .75 * v ** 2 * (1 if wings else .25)), 10, 14, WHITE, CLAY, s < 0, .22, glow=LIT); n.sheet(lambda u, v: (s * (.30 + l * v), mix(1.5, -1.7, u) * (1 - v) ** .8 - 1.6 * v ** 1.6 + .2, .02 - .08 * np.sin(np.pi * u) * (1 - v) + .75 * v ** 2 * (1 if wings else .25)), 10, 14, WHITE, CLAY, s > 0, .22, glow=LIT * .6); t = np.linspace(0, 1, 14); n.tube(np.stack([s * (.30 + l * t), 1.5 * (1 - t) ** .8 - 1.6 * t ** 1.6 + .22, .04 + .75 * t ** 2 * (1 if wings else .25)], -1), .09 * (1 - .6 * t), 5, GOLDEN)
     n.tube([[-.5, -1.9, -.18], [.5, -1.9, -.18]], .07, 6, TEAL, GLOW, glow=TEAL * 4); n.pop()
     if wings: n.push(at, turn, k); [n.tube([[x, -2.4, 0], [x, -9, 0], [x, -22, 0]], [.05, .035, .004], 4, np.array([.6, .75, 1.]), GLOW, glow=np.array([.22, .34, .55]) * .8) for x in (-.4, .4)]; n.pop()
 
@@ -293,17 +297,27 @@ def pillar(n, at, r, high, seed=0):
     green = lin("#3f5a34"); stone = lin("#cfc0c4"); k = lambda u, v: smooth(.62, .86, v + .16 * np.sin(u * 40 + ph[1]) * np.sin(v * 31)); n.sheet(f, 64, 40, lambda u, v: tuple(mix(stone[c] * (.75 + .3 * np.sin(v * 60 + 4 * np.sin(u * 9))), green[c], k(u, v)) for c in range(3)), ROCK, False, .9, shut=True)
 
 
-LAMPS = []
+LAMPS, STOPS = [], []
+
+
+def stop(n, *rows, high=2.4):
+    """What one can't walk through: rings [x, y, r]; or, of four numbers more, a line of them from x, y to x, y."""
+    for row in rows:
+        if len(row) == 5: x0, y0, x1, y1, r = row; many = max(1, int(np.ceil(np.hypot(x1 - x0, y1 - y0) / max(.3, r * 1.3)))); pts = [(mix(x0, x1, k), mix(y0, y1, k), r) for k in np.linspace(0, 1, many + 1)]
+        else: pts = [row]
+        for x, y, r in pts: p = n.world(np.array([[x, y, 0.]]), np.zeros((1, 3)))[0][0]; STOPS.append([round(float(p[0]), 2), round(float(-p[1]), 2), round(float(r), 2), round(float(p[2]), 2), high])
+
+
 
 
 def street(quick=False):
-    n = Net(11); LAMPS.clear()
+    n = Net(11); LAMPS.clear(); STOPS.clear()
     # ---- zone 0: near
     # The ground: slabs; its light comes from its own picture (uv: metres).
     n.sheet(lambda u, v: (mix(-7.5, OPEN + .05, u), mix(-9., LONG, v), 0 * u), 26, 160, lin("#8b8b8a"), STONE, False, .2, uv=lambda u, v: (mix(-7.5, OPEN + .05, u), mix(-9., LONG, v)))
     # The shops, turned a little to whoever comes along.
-    rows = [((-3.85, 7.0), .50, "jewels", 1., 1.), ((-1.46, 10.7), 1.24, "food", 1., 1.), ((-1.75, 16.4), 1.2, "vases", 1., .9), ((-1.75, 22.), 1.2, "jewels", 1., .7), ((-1.75, 27.6), 1.2, "food", 1., .6), ((-1.75, 33.2), 1.2, "vases", 1., .5), ((-1.75, 38.8), 1.2, "jewels", 1., .4), ((-1.75, 44.4), 1.2, "vases", 1., .4), ((-1.75, 50.), 1.2, "food", 1., .3), ((-3.2, -1.2), 1.2, "vases", 1., .8)]
-    for i, (at, turn, sort, k, plants) in enumerate(rows): n.zone = 0 if at[1] < 14 else 1; shop(n, at, turn, sort, k, i, plants=plants, over=1.5 if i else 1.2, high=3.15 if i else 4.5, wide=1.95 if i else 2.15, back=1.7, bar=None if i else dict(r=3.05, a=(-1.05, .67), at=(-1.04, -.34))); d = np.array([np.sin(turn), -np.cos(turn)]); LAMPS.append((np.array([at[0] + d[0] * .9, at[1] + d[1] * .9, 2.45]), 70., .9)); LAMPS.append((np.array([at[0] - d[0] * .5, at[1] - d[1] * .5, 2.2]), 26., .6))
+    rows = [((-3.85, 7.0), .50, "jewels", 1., 1.), ((-1.62, 10.7), 1.02, "food", 1., .45), ((-1.75, 16.4), 1.2, "vases", 1., .5), ((-1.75, 22.), 1.2, "jewels", 1., .5), ((-1.75, 27.6), 1.2, "food", 1., .5), ((-1.75, 33.2), 1.2, "vases", 1., .5), ((-1.75, 38.8), 1.2, "jewels", 1., .4), ((-1.75, 44.4), 1.2, "vases", 1., .4), ((-1.75, 50.), 1.2, "food", 1., .3), ((-3.2, -1.2), 1.2, "vases", 1., .8)]
+    for i, (at, turn, sort, k, plants) in enumerate(rows): n.zone = 0 if at[1] < 14 else 1; shop(n, at, turn, sort, k, i, plants=plants, over=1.5 if i else 1.2, high=3.15 if i else 4.05, wide=1.95 if i else 2.1, back=1.7, bar=None if i else dict(r=3.05, a=(-1.05, .67), at=(-1.04, -.34))); d = np.array([np.sin(turn), -np.cos(turn)]); LAMPS.append((np.array([at[0] + d[0] * .9, at[1] + d[1] * .9, 2.45]), 38., .9)); LAMPS.append((np.array([at[0] - d[0] * .5, at[1] - d[1] * .5, 2.2]), 17., .6))
     n.zone = 1
     # Behind them one long house of two storeys with round corners, warm windows, and gardens that hang over its edge.
     X = -5.0; n.sheet(lambda u, v: (X - .5 * smooth(.45, .55, v) + .25 * np.sin(u * 40), mix(-10, LONG - 4, u), 8.2 * v), 200, 30, IVORY, CLAY, False, .45); wave = lambda u: .5 * np.sin(u * 23) + .25 * np.sin(u * 51)
@@ -329,11 +343,13 @@ def street(quick=False):
     for y in np.linspace(60, LONG + 2, 4): palm(n, (n.r.uniform(-3, 1.5), y, 0), n.r.uniform(4, 6), fine=.7)
     for at in ((-1.35, 13.6), (-1.35, 19.2), (-1.35, 24.8), (-1.35, 30.4)): n.push((*at, 0)); n.lathe([(0, .20), (.04, .24), (.34, .30), (.38, .31), (.38, .26), (.30, .24), (.30, 0)], 22, IVORY, CLAY, rough=.35, evened=16); n.pop(); broad(n, (*at, .30), .95, 13)
     # A plant with white flowers close to him, low on the left.
-    n.zone = 0; broad(n, (-1.62, 2.35, .0), .95, 12); broad(n, (-1.95, 2.75, .0), .85, 10); flowers(n, [(-1.38, 2.05, .78), (-1.60, 2.15, .52)], [(.25, -1, .25), (.35, -1, .15)], .17, lin("#fff4ea"), heart=lin("#ff9a3c"), sway=.1)
+    n.zone = 0; broad(n, (-1.98, 2.35, .0), 1.0, 15); broad(n, (-2.25, 2.8, .0), 1.0, 12); mound(n, (-2.0, 2.4, .25), .42, .42, 160, .12); mound(n, (-1.95, 14.0, 4.1), .85, .75, 420, .13, bloom=.8); flowers(n, [(-1.62, 2.15, .84), (-1.72, 2.22, .60), (-2.35, 3.6, 3.02)], [(.35, -1, .25), (.35, -1, .15), (.4, -1, -.1)], .125, lin("#fff4ea"), heart=lin("#ff9a3c"), sway=.1)
+    # What holds him on the street, the bridge and the other bank.
+    n_ = Net(1); stop(n_, (OPEN + .22, -9, OPEN + .22, 35.2, .24), (OPEN + .22, 38.8, OPEN + .22, LONG, .24), (-4.7, -9, -4.7, LONG, .3), (-4.7, -9, OPEN, -9, .3), (-4.7, 58.5, OPEN, 58.5, .3), (OPEN, 35.2, 16.6, 35.2, .16), (OPEN, 38.8, 16.6, 38.8, .16), (16.55, 18.2, 16.55, 35.2, .16), (16.55, 38.8, 16.55, 62, .16), (16.5, 18.2, 27, 18.2, .3), (16.5, 62, 27, 62, .3), (27, 18.2, 27, 62, .3), high=6.); stop(n_, *[(*at, .34) for at in ((-1.35, 13.6), (-1.35, 19.2), (-1.35, 24.8), (-1.35, 30.4), (18.6, 25.5), (22.5, 24.), (19, 20.5), (24, 21))])
     # ---- zone 2: far
     n.zone = 2
     # Where the towers stand: an island with trees at their feet.
-    n.sheet(lambda u, v: (-60 + np.cos(u * TAU) * 118 * v, 262 + np.sin(u * TAU) * 118 * v, .6 - 2.4 * v ** 8), 90, 12, lin("#8d8a80"), CLAY, True, .7, shut=True); T = [((-34, 120), 13, 118, "sail", .3), ((-20.5, 152), 10.5, 66, "terrace", .8), ((-49, 138), 14, 92, "disc", 0), ((1.5, 196), 14.5, 80, "eye", -.08), ((23, 214), 16.0, 58, "disc", 0), ((39, 232), 8.5, 70, "sail", .1), ((-14, 212), 12, 74, "sail", 1.), ((-78, 175), 16, 130, "sail", .4), ((-62, 215), 16, 96, "terrace", .2), ((12, 262), 12, 60, "terrace", 1.4), ((-30, 262), 15, 96, "disc", 0)]
+    n.sheet(lambda u, v: (-60 + np.cos(u * TAU) * 118 * v, 262 + np.sin(u * TAU) * 118 * v, .6 - 2.4 * v ** 8), 90, 12, lin("#8d8a80"), CLAY, True, .7, shut=True); T = [((-29, 128), 12, 118, "sail", .5), ((-19.5, 150), 11.5, 78, "terrace", .8), ((-49, 138), 14, 92, "disc", 0), ((1.5, 196), 14.5, 80, "eye", -.08), ((23, 214), 16.0, 58, "disc", 0), ((39, 232), 8.5, 70, "sail", .1), ((-14, 212), 12, 74, "sail", 1.), ((-78, 175), 16, 130, "sail", .4), ((-62, 215), 16, 96, "terrace", .2), ((12, 262), 12, 60, "terrace", 1.4), ((-30, 262), 15, 96, "disc", 0)]
     for i, (at, r, h, sort, turn) in enumerate(T): tower(n, at, r, h, sort, turn, i)
     for at, power in (((-22, 88, 6), 9000), ((6, 158, 7), 12000), ((34, 192, 7), 9000), ((187, 372, 12), 42000), ((150, 385, 60), 16000), ((60, 700, 30), 60000)): LAMPS.append((np.array(at, float), power, 3.))
     for i in range(150): a = n.r.uniform(0, TAU); q = np.sqrt(n.r.uniform(.25, 1)) * 116; x, y = -60 + np.cos(a) * q, 262 + np.sin(a) * q; mound(n, (x, y, .5), n.r.uniform(3, 6), n.r.uniform(2.5, 6), 42, 2.0) if y < 280 and x > -95 else None

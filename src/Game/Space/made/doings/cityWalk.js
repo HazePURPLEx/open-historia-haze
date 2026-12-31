@@ -18,7 +18,7 @@ import { beatAt, createMusic } from "./music.js";
 import { createPlaces, openAt } from "./places.js";
 import { createLine } from "./ride.js";
 import { createRooms, isIn } from "./rooms.js";
-import { createWays, wayLeft } from "./way.js";
+import { createWays, footing, wayLeft } from "./way.js";
 
 const DOTS = 26, STRIDE = 2.1, WAIT = 3.6, SEAT = 1.62;
 export const createCityWalk = ({ canvas, city, hour = "day", graphics = "high", clock = 12, start = city.start, worker, skins, renderer, base, folk = null, crowd: gather = null, law: lawOf = null, many = 700, calm = false }) => {
@@ -59,7 +59,7 @@ export const createCityWalk = ({ canvas, city, hour = "day", graphics = "high", 
     async ready(tell = () => {}) {
       let done = 0; const does = async (name, share, work) => { tell({ part: done, does: name }); if (gone) return; await nextTask(); const from = performance.now(); await work((k) => tell({ part: done + share * k, does: name })); done += share; took[name] = Math.round(performance.now() - from); };
       await does("city", 0.22, async () => { look(); await made.ready(); }); await does("rooms", 0.08, (on) => rooms.prepare(on)); await does("people", 0.38, gathered);
-      await does("ways", 0.05, async () => { painted = paintPlace(city); await nextTask(); ways = createWays({ off: say.city ? made.land.besides : /* (Where there is no city one walks on whatever isn't too deep.) */ (x, z) => (made.ground(x, z, 1) > made.sea - 0.49 ? -9 : 1), clear: (x, z, r) => clear(x, z, r, 0), solids: city.stands || [], box, ...(say.city ? {} : { every: 1.5 }) }); });
+      await does("ways", 0.05, async () => { painted = paintPlace(city); await nextTask(); ways = createWays({ off: say.city ? made.land.besides : /* (Where there is no city one walks on whatever isn't too deep or too steep.) */ footing({ ground: (x, z) => made.ground(x, z, 1), least: made.sea - 0.49, box }), clear: (x, z, r) => clear(x, z, r, say.city ? 0 : Math.max(0, made.ground(x, z, 1))), solids: city.stands || [], box, ...(say.city ? {} : { every: 1.5 }) }); });
       await does("card", 0.27, async (on) => { crowd?.show(0.016); law?.show(0.016, tall); rooms.show(seconds(), () => beatAt(seconds())); for (const [n, far] of [6, 0].entries()) { crowd?.near?.thin(far); await made.prepare((k) => on((n + k) * 0.45)); if (gone) return; } /* (And once all round, as he will see it.) */ const { turn } = me; for (let n = 0; n < 8 && !gone; n += 1) { me.turn = turn + (n / 8) * Math.PI * 2; api.draw(0.016); on(0.9 + n / 80); await nextTask(); } me.turn = turn; api.draw(0.016); });
       tell({ part: 1, does: "" });
     },

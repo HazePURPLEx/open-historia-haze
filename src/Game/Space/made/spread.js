@@ -20,9 +20,11 @@ export const wildIn = (land, rows, ci, cj, size) => {
       let much = one.chance ?? 1; if (one.patch) { const [wide, from, to] = one.patch; much *= clamp((cloudy(x / wide, z / wide, seed + 3, 3) - from) / (to - from)); } if (hash(i, j, seed + 4) >= much) continue;
       const y = land.height(x, z), tall = y - base; if (tall < low || tall > high) continue;
       if (one.level !== undefined || one.steep !== undefined) { const lean = Math.hypot(land.height(x + 1.2, z) - y, land.height(x, z + 1.2) - y) / 1.2; if (one.level !== undefined && lean > one.level) continue; if (one.steep !== undefined && lean < one.steep) continue; }
+      // (`where`, `not`: [so many-th in `land`, what of it]: only in that part of a shape, or anywhere but there.)
+      if ((one.where && land.where(...one.where, x, z) < 0.5) || (one.not && land.where(...one.not, x, z) > 0.5)) continue;
       if (land.besides(x, z) < (one.clear ?? 1) || (one.size[1] > 0.4 && land.taken(x, z)) || land.tread(x, z) > y - 1) continue;
-      const s = mix(one.size[0], one.size[1], luck ** 1.6); if (here && s > 0.9 && inWay(x, z, s)) continue; const tint = one.tints ? tintOf(one.tints[Math.floor(hash(i, j, seed + 5) * one.tints.length)]) : WHITE, k = 0.86 + 0.28 * hash(i, j, seed + 6);
-      put(one.shape + (one.kinds ? Math.floor(hash(i, j, seed + 8) * one.kinds) : ""), x, y - (one.sink ?? 0) * s, z, one.turn === undefined ? hash(i, j, seed + 7) * TURN : (one.turn * Math.PI) / 180 + 0.3 * (hash(i, j, seed + 7) - 0.5), s, s * (0.86 + 0.3 * hash(i, j, seed + 9)), [tint[0] * k, tint[1] * k, tint[2] * k], luck);
+      const s = mix(one.size[0], one.size[1], luck ** 1.6); if (here && s > 0.9 && inWay(x, z, s)) continue; if (s > 0.2 && land.trodden(x, z) < (one.net === "tall" ? 0.4 + s : 0.3)) continue; const tint = one.tints ? tintOf(one.tints[Math.floor(hash(i, j, seed + 5) * one.tints.length)]) : WHITE, k = 0.86 + 0.28 * hash(i, j, seed + 6);
+      put(one.shape + (one.kinds ? Math.floor(hash(i, j, seed + 8) * one.kinds) : ""), x, (one.afloat ? base : y) - (one.sink ?? 0) * s, z, one.turn === undefined ? hash(i, j, seed + 7) * TURN : (one.turn * Math.PI) / 180 + 0.3 * (hash(i, j, seed + 7) - 0.5), s, s * (0.86 + 0.3 * hash(i, j, seed + 9)), [tint[0] * k, tint[1] * k, tint[2] * k], luck);
     }
   }
   return packed(out);

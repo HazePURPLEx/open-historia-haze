@@ -11,10 +11,11 @@ export const pieces = (each = 1) => {
   orders.set(each, new Uint16Array(out)); return orders.get(each);
 };
 // (A steep edge that is narrower than the net is wide turns into a row of even teeth. So where nobody has built, wider nets carry the land a little softened, each as its width asks.)
-const softOf = (step) => (step < 3 ? 0 : step < 6 ? 0.35 : step < 12 ? 0.6 : 0.75), EDGE = 4;
+// (`even: true` in a description, for a land of sharp crests: softened as much as takes the teeth away altogether.)
+const softOf = (step, even) => (even ? (step < 1.5 ? 0 : step < 3 ? 0.7 : 1) : step < 3 ? 0 : step < 6 ? 0.35 : step < 12 ? 0.6 : 0.75), EDGE = 4;
 const softened = (from, W, by, reach, out) => { for (let j = reach; j < W - reach; j += 1) for (let i = reach; i < W - reach; i += 1) { const o = j * W + i, r = reach, d = r * W; out[o] = from[o] * (1 - by) + by * (from[o] * 0.25 + (from[o - r] + from[o + r] + from[o - d] + from[o + d]) * 0.125 + (from[o - d - r] + from[o - d + r] + from[o + d - r] + from[o + d + r]) * 0.0625); } return out; };
 export const tileOf = (land, x0, z0, size) => {
-  const step_ = size / MANY, built = land.say?.towns || land.say?.city, soft = built ? 0 : softOf(step_), next = built ? 0 : softOf(step_ * 2), rim = next ? EDGE : 1, G = SIDE + rim * 2, raw = new Float32Array(G * G); let least = Infinity, most = -Infinity;
+  const step_ = size / MANY, built = land.say?.towns || land.say?.city, soft = built ? 0 : softOf(step_, land.say?.even), next = built ? 0 : softOf(step_ * 2, land.say?.even), rim = next ? EDGE : 1, G = SIDE + rim * 2, raw = new Float32Array(G * G); let least = Infinity, most = -Infinity;
   for (let j = 0; j < G; j += 1) for (let i = 0; i < G; i += 1) { const y = land.height(x0 + (i - rim) * step_, z0 + (j - rim) * step_); raw[j * G + i] = y; if (y < least) least = y; if (y > most) most = y; }
   const high = soft ? softened(raw, G, soft, 1, raw.slice()) : raw, wide = next ? softened(raw, G, next, 2, raw.slice()) : raw;
   const count = WIDE * WIDE, pos = new Float32Array(count * 4), nor = new Int8Array(count * 4), tint = new Uint8Array(count * 4), level = Math.round(Math.log2(size / MANY)), rgb = [0, 0, 0], laid = [0, 0, 0, 0, 0], skin = new Uint8Array(count * 4), put = (v) => Math.max(0, Math.min(255, Math.round(Math.sqrt(v) * 255)));
