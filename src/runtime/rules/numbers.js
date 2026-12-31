@@ -718,7 +718,7 @@ export const CITY_LAW = Object.freeze([
   part("city-watched", 2, "The way you last tried to escape from a prison by has {n} times as many guards for some weeks.", { none: 1, high: 4 }),
   part("city-watched-days", 30, "It has them for {n} days after you tried.", { ...never, high: 36500 }),
   part("city-cell-guards", 3, "In a prison {n} guards stand on the way through the service rooms to the lift.", { high: 6 }),
-  part("city-cell-sees", 22, "A guard in a prison who sees you where no prisoner may be, from less than {n} metres away and in front of them, calls the others.", { high: 9999 }),
+  part("city-cell-sees", 22, "A guard in a prison who sees you where no prisoner may be, from less than {n} metres away and in front of them, calls the others after a moment. Then every door shuts, and they take you back to your cell.", { high: 9999 }),
   part("city-cell-hears", 7, "Somebody who runs there is heard {n} metres away, and a guard turns to look. Nobody hears you walk.", { high: 9999 }),
   part("city-change-every", 120, "The guards on that way change every {n} seconds.", { none: 120, high: 9999 }),
   part("city-change-away", 26, "Between those who go and those who come, nobody stands there for {n} seconds.", { high: 9999 }),

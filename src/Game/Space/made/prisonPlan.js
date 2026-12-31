@@ -12,5 +12,5 @@ export const STEP = 10 * DEG, CELLS = Array.from({ length: 27 }, (_, k) => (50 +
 export const SERVICE = Object.freeze({ half: 45 * DEG, from: 35, to: 51, high: 6.0 });
 /** The island round the shaft, its closed half (the lift, the store), and the covered way to it. */
 export const ISLE = Object.freeze({ shaft: 4.6, wall: 15.4, r: 17.4, half: 78 * DEG, high: 4.8 }), WAY = Object.freeze({ half: 1.7, from: 15.0, to: 35.4 });
-export const HATCH = Object.freeze({ a: -45 * DEG, r: 43.6 }), LIFT = Object.freeze({ a: 0 }), STORE = Object.freeze({ a: -52 * DEG, r: 13.6 }), GATE = Object.freeze({ a: 24 * DEG, r: 51, pool: 4.6 });
+export const HATCH = Object.freeze({ a: -45 * DEG, r: 35.78 }), LIFT = Object.freeze({ a: 0 }), STORE = Object.freeze({ a: -52 * DEG, r: 13.6 }), GATE = Object.freeze({ a: 24 * DEG, r: 51, pool: 4.6 });
 export const at = (a, r) => [Math.sin(a) * r, -Math.cos(a) * r];

@@ -165,6 +165,6 @@ export const createMind = ({ place, people, looks, most, seed = 1, hour = 13 }) 
     }
     for (let n = spoken.length - 1; n >= 0; n -= 1) if (seconds > spoken[n].until || spoken[n].one.off > 16 || spoken[n].one.away) spoken.splice(n, 1);
   };
-  return { all, spoken, many, comes, step, clear, setHour, /** What a weapon makes of all this (alarm.js). */ scare: alarm.scare, met: alarm.met, down: alarm.down, lead: alarm.lead, free: alarm.free, guards: alarm.guards, /** Which trams stand there now. */ open, get list() { return used === all.length ? all : all.slice(0, used); }, get used() { return used; }, get seconds() { return seconds; } };
+  return { all, spoken, many, comes, step, clear, setHour, /** What a weapon makes of all this (alarm.js). */ scare: alarm.scare, met: alarm.met, down: alarm.down, lead: alarm.lead, free: alarm.free, guards: alarm.guards, /** Whether that one is of the guard, on duty or not. */ isGuard: (one) => looks[one.which].name === people.guard, /** Which trams stand there now. */ open, get list() { return used === all.length ? all : all.slice(0, used); }, get used() { return used; }, get seconds() { return seconds; } };
 };
 void 0;

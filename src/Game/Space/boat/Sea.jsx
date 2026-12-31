@@ -3,7 +3,8 @@
 // Out on the sea his map also lists the other islands. He picks one, the boat rushes across (crossing.js), the place he leaves is put away and the other is made meanwhile, and he comes to it at the wheel. Nothing of it is written into the save.
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import CityWalk from "../made/doings/CityWalk.jsx";
-import { fetchPlace, placesFrom } from "../made/planet/list.js";
+import { fetchPlace, placesFrom, PRISONS } from "../made/planet/list.js";
+import { heldOn } from "../../../runtime/space/age/held.js";
 import { createHum } from "./hum.js";
 import "./sea.css";
 
@@ -28,7 +29,9 @@ function Left({ km, ends }) {
 }
 
 /** `first`: where he begins; `options(key)`: made/doings/CityWalk.jsx's, for that place; `load(key)`: gives the place; the rest goes on to it. */
-export default function Sea({ first = "capital", options, without = [], load = fetchPlace, onReady = null, still = false, ...rest }) {
+export default function Sea({ first: comes = "capital", options, without = [], load = fetchPlace, onReady = null, still = false, ...rest }) {
+  // (Whoever sits in a prison of theirs is there and nowhere else.)
+  const [first] = useState(() => PRISONS[heldOn(rest.world, rest.when?.date || "")?.people] || comes);
   const [here, setHere] = useState(null), [trip, setTrip] = useState(null), [canvas, setCanvas] = useState(0), [veil, setVeil] = useState(false), ref = useRef(null), sea = useRef(null), now = useRef({}), walk = useRef(null), hum = useRef(null), gone = useRef(false);
   useEffect(() => { gone.current = false; void Promise.resolve(load(first)).then((got) => { if (got && !gone.current) setHere({ key: first, city: got.default, sails: false }); }); return () => { gone.current = true; sea.current?.dispose(); sea.current = null; hum.current?.dispose(); hum.current = null; }; }, [first, load]);
   // It is made ready while he reads the map, so that it can begin at once.
@@ -45,9 +48,11 @@ export default function Sea({ first = "capital", options, without = [], load = f
     setHere({ key: row.key, city: got.default, sails: true }); await came; await wait(Math.max(0, LEAST - (performance.now() - began))); if (gone.current) return; setTrip((was) => ({ ...was, ends: true })); sea.current.ends(); await now.current.got.over; if (gone.current) return;
     setVeil("now"); hum.current.gate(); hum.current.stop(); await wait(60); puts(); setTrip(null); walk.current?.boats?.arrives(); now.current.trip = false; await wait(120); setVeil(false);
   };
+  // Taken into a prison, or out of it again: behind the dark, with nothing of a crossing.
+  const jumps = async (key, start = null) => { if (now.current.trip) return; now.current.trip = true; setVeil(true); const [got] = await Promise.all([Promise.resolve(load(key)).catch((error) => { console.error("[sea]", error); return null; }), wait(650)]); if (gone.current) return; if (got) { setHere(null); await wait(80); if (gone.current) return; setHere({ key, city: got.default, sails: false, start }); } now.current.trip = false; setVeil(false); };
   const latest = useRef(go); useEffect(() => { latest.current = go; });
   const places = here && placesFrom(here.key).filter((one) => one.built && !without.includes(one.key)), roads = here && { places, opens, closes: () => { if (!now.current.trip) puts(); }, go: (key) => void latest.current(places.find((one) => one.key === key)) };
-  return <>{here && <CityWalk key={here.key} {...rest} still={still} city={here.city} options={options(here.key)} sea={roads} sails={here.sails} onReady={(it) => { walk.current = it; now.current.came?.(); onReady?.(it, here.key); }} onWrong={() => now.current.came?.()} />}
+  return <>{here && <CityWalk key={here.key} {...rest} still={still} city={here.city} options={here.start ? { ...options(here.key), start: here.start } : options(here.key)} onPlace={(key, start) => void jumps(key, start)} sea={roads} sails={here.sails} onReady={(it) => { walk.current = it; now.current.came?.(); onReady?.(it, here.key); }} onWrong={() => now.current.came?.()} />}
     {canvas > 0 && <div className="oh-sea" data-mode={rest.mode} data-on={trip ? "" : undefined}><canvas key={canvas} ref={ref} />{trip && <div className="oh-sea-way"><b data-no-translate="">{trip.name}</b><Left km={trip.km} ends={trip.ends} /><i data-ends={trip.ends || undefined} /><small><kbd>A</kbd><kbd>D</kbd> steer</small></div>}</div>}
     <div className="oh-sea-veil" data-mode={rest.mode} data-on={veil ? "" : undefined} data-now={veil === "now" || undefined} /></>;
 }
