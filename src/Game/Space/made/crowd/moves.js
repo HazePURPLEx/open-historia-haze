@@ -29,6 +29,8 @@ const strides = (speed, { apart = 1, toes = 6, hips = 1, twist = 1, arms = null,
 const still = (seconds, row, more = {}) => ({ many: Math.round(seconds * 7), seconds, row, ...more });
 const behind = (x, t) => { for (const k of [0, 1]) hand(x, k, [-0.24 + 0.05 * k, -0.79, -0.27], { elbow: 28, bend: 0, palm: -40, shape: "clasp" }); void t; };
 // (What is held lies in the hands as they are here: figures.js `heldOn` takes it from the palms. A case rests on both of them, a pane of light on the left one while the other's finger is just above it, a cup stands in the fist.)
+// (An umbrella is held upright before the right shoulder, a telephone low before the chest; the other arm hangs or swings.)
+const brolly = (x, bob = 0) => hand(x, 1, [-0.08, -0.40 + bob, 0.40], { elbow: 12, bend: 2, palm: 62, shape: "hold" }), phone = (x) => hand(x, 0, [-0.13, -0.40, 0.52], { elbow: 14, bend: 16, palm: -84, shape: "cup" });
 const holds = (x, bob = 0) => { for (const k of [0, 1]) hand(x, k, [-0.12, -0.6 + bob, 0.61], { elbow: 2, bend: 3, palm: -66, shape: "wrap" }); x[CL] -= 3 * RAD; };
 const pane = (x, t) => { hand(x, 0, [-0.11, -0.53, 0.556], { elbow: 19, bend: 18, palm: -99, shape: "cup" }); hand(x, 1, [-0.12 + 0.03 * s_(t, 5), -0.245 + 0.014 * s_(t, 7, 0.2), 0.585], { elbow: 30, bend: 28, palm: 40, shape: "point" }); };
 
@@ -66,6 +68,11 @@ export const clipsFor = (drawn) => {
     stroll: strides(0.8, { apart: her ? 0.95 : 1.15, toes: her ? 6 : 10, hips: hips }, (x, t) => { behind(x, t); x[CL] -= 1 * RAD; x[NN] += 4 * RAD; }), reads: strides(0.95, { apart: her ? 0.95 : 1.1, hips: hips * 0.8 }, (x, t) => { pane(x, t); x[NN] += 19 * RAD; x[CL] += 3 * RAD; x[NT] = 0; }),
     carries: strides(0.98, { apart: her ? 1 : 1.15, hips: hips * 0.6 }, (x, t) => { holds(x, 0.012 * s_(t, 2)); x[LEAN] -= 2.5 * RAD; }), bag: strides(1.2, { apart: her ? 0.95 : 1.1, hips, arms: her ? [-1, 21, 20, 10] : [-2, 20, 24, 10] }, (x, t) => { hand(x, 1, [-0.10, 0.02 + 0.01 * s_(t, 2), 0.24], { elbow: 14, bend: -10, palm: 20, shape: "curled" }); }), runs: gait(2.9, swings(her ? 1.1 : 0.8)),
     treads: { ...strides(0.38, { apart: her ? 0.95 : 1.15, toes: her ? 6 : 9, hips }), stride: 0.7 },
+    // In the rain.
+    brolly: strides(1.35, her ? { apart: 0.93, hips: 1.2, twist: 0.5, arms: [1, 22, 28, 14], lean: 1.5 } : { apart: 1.08, toes: 7, hips: 0.75, twist: 0.5, arms: [0, 22, 30, 14], out: 0.02, lean: 2 }, (x, t) => { brolly(x, 0.010 * s_(t, 2)); x[NN] += 5 * RAD; }),
+    hurries: strides(1.95, her ? { apart: 0.92, hips: 1.1, twist: 1.1, arms: [6, 20, 58, 12], chest: 4, nod: 9, lean: 4 } : { apart: 1.05, toes: 7, hips: 0.75, twist: 1.1, arms: [5, 20, 60, 12], out: 0.01, chest: 5, nod: 10, lean: 4 }),
+    brollyStands: still(9, (x, t, b) => { stands(x, t, b, { on: 1, deep: 0.6 }); brolly(x, 0.004 * s_(t, 2)); head(x, 14 * s_(t, 1) + 5 * s_(t, 2, 0.2), 3 + 2 * s_(t, 2)); }),
+    phones: still(8, (x, t, b) => { stands(x, t, b, { on: -1, deep: 0.9 }); phone(x); head(x, 3 * s_(t, 1), 24 + 2 * s_(t, 2)); x[CL] += 5 * RAD; }),
     // Standing.
     stand: still(9, (x, t, b) => { stands(x, t, b, { on: 1 }); head(x, 16 * s_(t, 1) + 7 * s_(t, 2, 0.2), 2 * s_(t, 2)); }), waits: still(9, (x, t, b) => { stands(x, t, b, { on: -1, deep: 1.25 }); mixHand(x, 0, [-0.2, -0.52, 0.34], 1, { elbow: 22, bend: 4, palm: 20, shape: "clasp" }); mixHand(x, 1, [-0.26, -0.56, 0.34], 1, { elbow: 22, bend: 4, palm: 20, shape: "clasp" }); head(x, 24 * soft(0.5 + s_(t, 1)) - 6, 1 + 2 * s_(t, 1, 0.3)); }),
     folds: still(9, (x, t, b) => { stands(x, t, b, { on: 1, deep: 1.1 }); for (let k = 0; k < 2; k += 1) hand(x, k, k ? [-0.36, -0.4, 0.4] : [-0.3, -0.48, 0.34], { elbow: 30, bend: 0, palm: 30 }); head(x, 14 * s_(t, 1, 0.3), 1 + 2 * s_(t, 2)); }), behind: still(9, (x, t, b) => { stands(x, t, b, { on: 1, deep: 0.5 }); behind(x, t); x[CL] -= 2 * RAD; head(x, 13 * s_(t, 1), -3 + 2 * s_(t, 1, 0.2)); }),

@@ -38,7 +38,7 @@ export const createMind = ({ place, people, looks, most, seed = 1, hour = 13, cl
       if (one.mate) { const beside = place.by[does].filter((it) => it !== best.it && !it.who && serves(it) && Math.hypot(it.x - best.it.x, it.z - best.it.z) < 1.9); if (!beside.length && does !== "door") continue; if (beside.length) takes(one.mate, beside[0]); else takes(one.mate, best.it); } takes(one, best.it); one.goal = best.it; break;
     }
     if (!one.goal) { let e = null, v = 1e9; for (let n = 0; n < 5; n += 1) { const it = about(one.x, one.z), d = Math.abs(Math.hypot((it.ax + it.bx) / 2 - one.x, (it.az + it.bz) / 2 - one.z) - 45); if (d < v) { e = it; v = d; } } one.goal = { edge: e.n, s: e.long * among(0.1, 0.9), stroll: true }; } if (one.mate) one.mate.goal = one.mate.spot || one.goal;
-    const does = one.goal.does; walkOf(one, people.carries?.[does] && luck() < people.carries[does] ? "carries" : null); if (one.mate) { if (one.walk === "carries" || one.walk === "reads") walkOf(one, "easy"); const { mate } = one; mate.walk = fits(mate, one.walk); mate.pace = one.pace; }
+    const does = one.goal.does; walkOf(one, people.carries?.[does] && luck() < people.carries[does] ? "carries" : null); if (one.mate) { if (one.walk === "carries" || one.walk === "reads") walkOf(one, "easy"); const { mate } = one; mate.walk = fits(mate, people.mates?.[one.walk] || one.walk); mate.pace = one.pace; }
   };
   /** The next way on the way to the goal, once somebody has come to a point. */
   const onward = (one, at, goal = one.goal) => { const e = edges[goal.edge], a = place.far(at, e.a) + goal.s, b = place.far(at, e.b) + e.long - goal.s; if (a <= b ? at === e.a : at === e.b) return goal.edge; const w = place.first(at, a <= b ? e.a : e.b); return w < 0 ? goal.edge : w; };
@@ -85,8 +85,8 @@ export const createMind = ({ place, people, looks, most, seed = 1, hour = 13, cl
     const step = Math.min(one.v * dt, left + 0.05), ok = moves(one, Math.sin(one.turn) * step + px * dt, -Math.cos(one.turn) * step + pz * dt, leg); if (!ok || one.v < 0.12) one.stuck += dt * one.each; else one.stuck = Math.max(0, one.stuck - dt * 2 * one.each); return left;
   };
   /** Which walk just now: the first and the last steps are small ones, and so are those of whoever turns round on the spot. */
-  const treads = (one, v) => one.clips.treads && v < (one.name === "treads" ? 0.62 : 0.5) && one.walk !== "carries" && one.walk !== "reads";
-  const feet = (one, dt) => { const v = Math.max(one.v, one.clips.treads ? Math.abs(one.spin) * 0.2 : 0), walks = v > 0.16; if (walks) { plays(one, treads(one, v) ? "treads" : one.walk, one.clip?.goes ? one.phase : luck()); one.phase += (v * dt) / (one.clip.stride * one.tall); } else { plays(one, one.walk === "carries" ? "holds" : one.walk === "reads" ? "pane" : "stand"); one.phase += dt / (one.clip.seconds || 8); } };
+  const treads = (one, v) => one.clips.treads && v < (one.name === "treads" ? 0.62 : 0.5) && one.walk !== "carries" && one.walk !== "reads" && !people.rests?.[one.walk];
+  const feet = (one, dt) => { const v = Math.max(one.v, one.clips.treads ? Math.abs(one.spin) * 0.2 : 0), walks = v > 0.16; if (walks) { plays(one, treads(one, v) ? "treads" : one.walk, one.clip?.goes ? one.phase : luck()); one.phase += (v * dt) / (one.clip.stride * one.tall); } else { plays(one, one.walk === "carries" ? "holds" : one.walk === "reads" ? "pane" : people.rests?.[one.walk] || "stand"); one.phase += dt / (one.clip.seconds || 8); } };
   const turns = (one, to, dt, rate = 3) => { const off = wrap(to - one.turn), was = one.turn; one.turn += clamp(off * Math.min(1, dt * 7), -rate * dt, rate * dt); one.spin = dt > 0 ? (one.turn - was) / dt : 0; return Math.abs(off); };
   /** One moment further on the ways to `one.goal`; true once they are there. */
   const along = (one, dt, pace) => {

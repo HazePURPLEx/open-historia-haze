@@ -1,6 +1,7 @@
 # Open Historia — made worlds: draws a place with bounced light, or works that light out for the game, with Blender's path tracer (c) 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE).
 # python bake.py look <out.png> [--samples n] [--eye x,y,z] [--to x,y,z] [--fov degrees across] [--size w,h] [--region x0,x1,y0,y1]      needs: pip install bpy numpy pillow scipy
 # python bake.py lay <folder> [--samples n]      writes street.bin (and laid.npz, the light alone; `pack <folder>` makes street.bin out of that again)
+# --of <module>: another place than the street of the Liss, e.g. --of ../../london/stretch (docs/integration/worlds/new-city.md says what such a module has: street(), GROUNDS, LAMPS, WATER, and as it needs them AS, SKY, more()).
 import gzip
 import json
 import os
@@ -11,14 +12,15 @@ import numpy as np
 import bpy
 from mathutils import Vector
 import clay
-import street
 
 warnings.filterwarnings("ignore"); T0 = time.time(); say = lambda *a: print(f"[{time.time() - T0:.0f} s]", *a, flush=True)
 arg = lambda name, or_: next((sys.argv[i + 1] for i, a in enumerate(sys.argv) if a == "--" + name), or_); nums = lambda s: [float(v) for v in s.split(",")]
+which = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), arg("of", "street"))); sys.path.insert(0, os.path.dirname(which)); street = __import__(os.path.basename(which)); SKY = getattr(street, "SKY", None)
 
 
 def dusk(w, h, way=24.):
     """The sky of src/Game/Space/made/dusk.js without its clouds, as one picture all round. Blender's middle of the picture looks to +x... so the ways are given by its own mapping."""
+    if SKY: e = np.maximum(np.sin(((np.arange(h) + .5) / h - .5) * np.pi), 0)[:, None, None]; over, low = (np.array(c) for c in SKY[:2]); return np.broadcast_to(over + (low - over) * np.exp(-e * 5.), (h, w, 3)).copy()
     v, u = np.meshgrid((np.arange(h) + .5) / h, (np.arange(w) + .5) / w, indexing="ij"); e = (v - .5) * np.pi; a = -(u - .5) * 2 * np.pi; x, y, z = np.cos(e) * np.cos(a), np.cos(e) * np.sin(a), np.sin(e)  # (row 0 is the lowest)
     s = np.array([np.sin(np.radians(way)), np.cos(np.radians(way))]); l = np.maximum(np.hypot(x, y), 1e-5); near = ((x * s[0] + y * s[1]) / l * .5 + .5) ** 2.4; up = np.maximum(z, 0); top = clay.lin("#0d458c"); c = np.broadcast_to(top, (h, w, 3)).copy(); mix = lambda c, d, k: c + (np.array(d) - c) * k[..., None]
     c = mix(c, (.10, .20, .41), np.exp(-up * 6.) * (.32 + .30 * near)); c = mix(c, (.74, .34, .34), np.exp(-up * 17.) * (.03 + .72 * near)); c = mix(c, (1.15, .52, .24), np.exp(-up * 21) * (.03 + .92 * near)); c = c * .55 + (c * [.2126, .7152, .0722]).sum(-1, keepdims=True) * np.array([.45, .45, .47]); c[z < 0] = c[z < 0] * .25 + np.array([.004, .05, .06]); return c
@@ -48,7 +50,15 @@ def mesh(name, j, mat):
 
 
 def water():
+    if street.WATER is None: return
     me = bpy.data.meshes.new("sea"); w = street.WATER; me.from_pydata([(-9000, -9000, w), (9000, -9000, w), (9000, 9000, w), (-9000, 9000, w)], [], [(0, 1, 2, 3)]); o = bpy.data.objects.new("sea", me); bpy.context.collection.objects.link(o); m = bpy.data.materials.new("sea"); m.use_nodes = True; b = m.node_tree.nodes["Principled BSDF"]; b.inputs["Base Color"].default_value = (.004, .06, .075, 1); b.inputs["Roughness"].default_value = .06; b.inputs["Emission Color"].default_value = (.004, .085, .105, 1); b.inputs["Emission Strength"].default_value = .8; t = m.node_tree; n = t.nodes.new("ShaderNodeTexNoise"); n.inputs["Scale"].default_value = .9; g = t.nodes.new("ShaderNodeNewGeometry"); t.links.new(g.outputs["Position"], n.inputs["Vector"]); u = t.nodes.new("ShaderNodeBump"); u.inputs["Strength"].default_value = .22; u.inputs["Distance"].default_value = .12; t.links.new(n.outputs[0], u.inputs["Height"]); t.links.new(u.outputs[0], b.inputs["Normal"]); me.materials.append(m); return o
+
+
+def shaped():
+    """The place as one heap of points. A place with looks of its own (AS) keeps their numbers in `look`; to the light each is one of the kinds of clay.py, and how wet it is moves out of the way of what the wind does."""
+    j = street.street().joined()
+    if hasattr(street, "AS"): j["look"] = j["mat"]; j["mat"] = street.AS[j["look"]]; j["wet"] = j["sway"]; j["sway"] = np.zeros_like(j["sway"])
+    return j
 
 
 def lights():
@@ -65,7 +75,7 @@ def pixels(i): w, h = i.size; a = np.empty(w * h * 4, "f"); i.pixels.foreach_get
 
 def look(out):
     from PIL import Image
-    s = scene(int(arg("samples", "32"))); s.world.node_tree.nodes; j = street.street().joined(); say("shaped", len(j["p"]))
+    s = scene(int(arg("samples", "32"))); s.world.node_tree.nodes; j = shaped(); say("shaped", len(j["p"]))
     for k in range(11): put(j, k, j["mat"] == k)
     water(); lights(); eye, to = nums(arg("eye", "0,0,1.7")), nums(arg("to", "-0.35,10,1.86")); c = bpy.data.cameras.new("eye"); o = bpy.data.objects.new("eye", c); bpy.context.collection.objects.link(o); o.location = eye; o.rotation_euler = (Vector(to) - Vector(eye)).to_track_quat("-Z", "Y").to_euler(); c.lens_unit = "FOV"; c.sensor_fit = "HORIZONTAL"; c.angle = np.radians(float(arg("fov", "65"))); c.clip_end = 20000; c.clip_start = .05; s.camera = o; w, h = [int(v) for v in nums(arg("size", "1504,856"))]; s.render.resolution_x, s.render.resolution_y = w, h; s.render.resolution_percentage = 100; s.render.image_settings.file_format = "OPEN_EXR"; s.render.image_settings.color_depth = "32"; s.render.filepath = out + ".exr"; say("ready"); bpy.ops.render.render(write_still=True); i = bpy.data.images.load(out + ".exr"); a = pixels(i)[..., :3]; Image.fromarray((np.clip(film(a), 0, 1) * 255 + .5).astype("u1")).save(out); os.remove(out + ".exr"); say("drawn")
 
@@ -88,9 +98,9 @@ GROUNDS = street.GROUNDS   # the floors: from where to where, and how many dots 
 
 def lay(folder):
     """Light for every point, and for the floor a picture of its own. --near x0,x1,y0,y1;…: only there, for a quick look; all else gets one even light."""
-    s = scene(int(arg("samples", "32"))); s.cycles.use_denoising = False; s.cycles.use_adaptive_sampling = False; j = street.street().joined(); say("shaped", len(j["p"])); stone = j["mat"] == clay.STONE; made = {k: put(j, k, j["mat"] == k) for k in range(11) if k != clay.STONE}; water(); lights()
+    s = scene(int(arg("samples", "32"))); s.cycles.use_denoising = False; s.cycles.use_adaptive_sampling = False; j = shaped(); say("shaped", len(j["p"])); stone = j["mat"] == clay.STONE; made = {k: put(j, k, j["mat"] == k) for k in range(11) if k != clay.STONE}; water(); lights()
     if made[clay.LEAF]: made[clay.LEAF][0].visible_shadow = False   # (Leaves dim the sky, but throw no hard shade of the lamps: that looked like dirt.)
-    n = clay.Net(); [n.sheet(lambda u, v: (clay.mix(x0, x1, u), clay.mix(y0, y1, v), 0 * u), nx - 1, ny - 1, clay.lin("#8b8b8a"), clay.STONE) for x0, x1, y0, y1, nx, ny in GROUNDS]; g = n.joined(); made[clay.STONE] = (mesh("ground", g, material(clay.CLAY)), g); lit = [k for k in (clay.CLAY, clay.PEARL, clay.SHELL, clay.LEAF, clay.STEEL, clay.ROCK, clay.STONE) if made.get(k)]
+    n = clay.Net(); [n.sheet(lambda u, v: (clay.mix(x0, x1, u), clay.mix(y0, y1, v), 0 * u + (more[0] if more else 0)), nx - 1, ny - 1, clay.lin("#5c5a56" if more else "#8b8b8a"), clay.STONE) for x0, x1, y0, y1, nx, ny, *more in GROUNDS]; g = n.joined(); made[clay.STONE] = (mesh("ground", g, material(clay.CLAY)), g); lit = [k for k in (clay.CLAY, clay.PEARL, clay.SHELL, clay.LEAF, clay.STEEL, clay.ROCK, clay.STONE) if made.get(k)]
     # (Between the kinds some rows of it stay empty: Blender draws a dot over the row beside it as well, and the last leaves had the colour of the ground.)
     # (A dot of one picture for each point: a tiny three-cornered piece just over the surface, seen by no ray but its own. Blender itself would work the light out once for every corner of every triangle.)
     near = [nums(q) for q in arg("near", "").split(";") if q]; close = lambda p: np.any([(p[:, 0] > a) & (p[:, 0] < b) & (p[:, 1] > c) & (p[:, 1] < d) for a, b, c, d in near], 0) if near else np.ones(len(p), bool); own = {k: np.flatnonzero((made[k][1]["same"] == 0) & close(made[k][1]["p"])) for k in lit}; many = sum(len(v) for v in own.values()); side = int(np.ceil(np.sqrt(many))) + 2 * len(lit) + 1; gap = 4 * side; onto = bpy.data.images.new("onto", side, side, float_buffer=True, alpha=False); onto.colorspace_settings.name = "Non-Color"; at = 0; tiny = []
@@ -102,7 +112,7 @@ def lay(folder):
         q = made[k][1]; w = own[k]; v = q["dye"].astype(float) * (.4 if near else 0); v[w] = got[at:at + len(w)]; at += len(w) + gap; d = np.maximum(q["dye"], .02)
         if k == clay.STONE:
             from scipy.ndimage import median_filter, gaussian_filter
-            off = np.cumsum([0] + [q[4] * q[5] for q in GROUNDS]); ground = [np.stack([gaussian_filter(median_filter(v[a:b].reshape(q[4], q[5], 3)[..., c], 5), 4. if q[4] < 300 else 3.) for c in range(3)], -1) for a, b, q in zip(off, off[1:], GROUNDS)]; continue
+            off = np.cumsum([0] + [q[4] * q[5] for q in GROUNDS]); ground = [np.stack([gaussian_filter(median_filter(v[a:b].reshape(q[4], q[5], 3)[..., c], 5), 4. if q[4] < 300 else 3.) for c in range(3)], -1) for a, b, q in zip(off, off[1:], GROUNDS)]; continue   # (4 or 3 dots wide)
         i = np.arange(len(v)) + q["same"]; v = v[i] / d[i]; v = evened(v, q["t"], q["n"], 3 if k == clay.LEAF else 8) * d
         light[q["from"]] += v
     np.savez(os.path.join(folder, "laid.npz"), light=light.astype("e"), **{f"ground{i}": q.astype("e") for i, q in enumerate(ground)}); pack(folder, j, light, ground)
@@ -121,19 +131,22 @@ def steps(q):
 
 def pack(folder, j, light, ground):
     """24 bytes for each point, kind after kind: where, within the piece's box (6), sway and what of (2), which way and roughness (4), colour (4), light as a root with its scale (4), place on the pane (4). As the game has it: x, up, and z towards whoever looks. Then packed (gzip); the last bits that no eye sees are left out, so that the file stays under 32 MB, the most a page takes."""
-    os.makedirs(folder, exist_ok=True); out = []; at = 0; parts = []; kind = np.where(j["mat"] == clay.STONE, 1, np.where(j["mat"] == clay.GLASS, 2, 0)); uv = j["uv"].copy(); uv[(j["mat"] != clay.PANES) & (j["mat"] != clay.LEAF)] = 0; turn = lambda v: np.stack([v[:, 0], v[:, 2], -v[:, 1]], 1); P, N = turn(j["p"]), turn(j["n"]); byte = lambda v: np.round(np.clip(v, 0, 1) * 255).astype("u1")
-    for z in range(3):
-        for k in (0, 2):
+    os.makedirs(folder, exist_ok=True); out = []; at = 0; parts = []; kind = np.where(j["mat"] == clay.STONE, 1, np.where(j["mat"] == clay.GLASS, 2, 0)); uv = j["uv"].copy(); own_ = "look" in j; look_ = j["look"] if own_ else j["mat"]; more = street.more(j) if own_ else {}; wet_ = j["wet"] if own_ else np.zeros(len(uv), "f")
+    if own_: uv = street.placed(j, uv); kind = np.where((kind == 0) & street.lies(j), 3, kind)   # (Kind 3: what lies flat on the ground, kerbs and lines, is drawn like the ground.)
+    else: uv[(j["mat"] != clay.PANES) & (j["mat"] != clay.LEAF)] = 0
+    turn = lambda v: np.stack([v[:, 0], v[:, 2], -v[:, 1]], 1); P, N = turn(j["p"]), turn(j["n"]); byte = lambda v: np.round(np.clip(v, 0, 1) * 255).astype("u1")
+    for z in range(int(j["zone"].max()) + 1):
+        for k in (0, 3, 2):
             some = (j["zone"] == z) & (kind == k); every = j["t"][some[j["t"][:, 0]]]
             if not len(every): continue
             for t in pieces(every, P, 65000):
-                own, t = np.unique(t, return_inverse=True); t = t.reshape(-1).astype("<u2"); m = len(own); p = P[own]; a, b = p.min(0), p.max(0); size = np.maximum(b - a, 1e-3); ua = uv[own].min(0); us = np.maximum(uv[own].max(0) - ua, 1e-3); l = np.sqrt(np.clip(light[own], 0, 60)); most = np.maximum(l.max(1, keepdims=True), 1e-3); most = np.ceil(np.minimum(most / 8, 1) * 255) / 255; blocks = [np.round((p - a) / size * 65535).astype("<u2"), np.stack([byte(j["sway"][own]), j["mat"][own].astype("u1")], 1), np.hstack([np.round(N[own] * 127).astype("i1").view("u1"), (byte(j["rough"][own]) >> 1)[:, None]]), np.hstack([byte(np.sqrt(np.clip(j["dye"][own], 0, 1))) & 254, np.zeros((m, 1), "u1")]), np.hstack([byte(l / (most * 8)), byte(most)]), np.round((uv[own] - ua) / us * 65535).astype("<u2"), t]
-                raw = b"".join(steps(q) for q in blocks); raw += b"\0" * (-len(raw) % 4); parts.append(dict(zone=z, clear=k == 2, at=at, many=m, count=t.size, low=a.round(4).tolist(), size=size.round(4).tolist(), on=[*ua.round(3).tolist(), *us.round(3).tolist()], r=round(float(np.linalg.norm(p - (a + b) / 2, axis=1).max()), 2))); out.append(raw); at += len(raw)
+                own, t = np.unique(t, return_inverse=True); t = t.reshape(-1).astype("<u2"); m = len(own); p = P[own]; a, b = p.min(0), p.max(0); size = np.maximum(b - a, 1e-3); ua = uv[own].min(0); us = np.maximum(uv[own].max(0) - ua, 1e-3); l = np.sqrt(np.clip(light[own], 0, 60)); most = np.maximum(l.max(1, keepdims=True), 1e-3); most = np.ceil(np.minimum(most / 8, 1) * 255) / 255; blocks = [np.round((p - a) / size * 65535).astype("<u2"), np.stack([byte(j["sway"][own]), look_[own].astype("u1")], 1), np.hstack([np.round(N[own] * 127).astype("i1").view("u1"), (byte(j["rough"][own]) >> 1)[:, None]]), np.hstack([byte(np.sqrt(np.clip(j["dye"][own], 0, 1))) & 254, byte(wet_[own])[:, None] & 240]), np.hstack([byte(l / (most * 8)), byte(most)]), np.round((uv[own] - ua) / us * 65535).astype("<u2"), t]
+                raw = b"".join(steps(q) for q in blocks); raw += b"\0" * (-len(raw) % 4); parts.append(dict(zone=z, clear=k == 2, **({"flat": True} if k == 3 else {}), at=at, many=m, count=t.size, low=a.round(4).tolist(), size=size.round(4).tolist(), on=[*ua.round(3).tolist(), *us.round(3).tolist()], r=round(float(np.linalg.norm(p - (a + b) / 2, axis=1).max()), 2))); out.append(raw); at += len(raw)
     floors = []
-    for q, size in zip(ground, GROUNDS): g = np.ones((*q.shape[1::-1], 4), "<f2"); g[..., :3] = q.transpose(1, 0, 2); g = (g.view("<u2") + 2 & 0xfffc).view("<f2"); out.append(g.tobytes()); floors.append(dict(at=at, size=size)); at += len(out[-1])
-    head = dict(parts=parts, grounds=floors, lamps=[[*np.round([p[0], p[2], -p[1]], 2).tolist(), round(float(w), 1)] for p, w, *_ in street.LAMPS], stops=street.STOPS, bow=[street.OPEN - .2, 16.6, 37., 1.8, 2.6]); h = json.dumps(head).encode(); h += b" " * (-(len(h) + 4) % 16); open(os.path.join(folder, "street.bin"), "wb").write(gzip.compress(np.uint32(len(h)).tobytes() + h + b"".join(out), 9, mtime=0)); say("written", round(os.path.getsize(os.path.join(folder, "street.bin")) / 1e6, 1), "MB", len(parts), "pieces", sum(p["count"] for p in parts) // 3, "triangles")
+    for q, size in zip(ground, GROUNDS): g = np.ones((*q.shape[1::-1], 4), "<f2"); g[..., :3] = q.transpose(1, 0, 2); g = (g.view("<u2") + 2 & 0xfffc).view("<f2"); out.append(g.tobytes()); floors.append(dict(at=at, size=size[:6], **({"high": size[6], "kind": size[7]} if own_ else {}))); at += len(out[-1])
+    head = dict(parts=parts, grounds=floors, lamps=[[*np.round([p[0], p[2], -p[1]], 2).tolist(), round(float(w), 1)] for p, w, *_ in street.LAMPS], **(more if own_ else dict(stops=street.STOPS, bow=[street.OPEN - .2, 16.6, 37., 1.8, 2.6]))); h = json.dumps(head).encode(); h += b" " * (-(len(h) + 4) % 16); open(os.path.join(folder, "street.bin"), "wb").write(gzip.compress(np.uint32(len(h)).tobytes() + h + b"".join(out), 9, mtime=0)); say("written", round(os.path.getsize(os.path.join(folder, "street.bin")) / 1e6, 1), "MB", len(parts), "pieces", sum(p["count"] for p in parts) // 3, "triangles")
 
 
 if __name__ == "__main__" and sys.argv[1] == "look": look(sys.argv[2])
 if __name__ == "__main__" and sys.argv[1] == "lay": lay(sys.argv[2])
-if __name__ == "__main__" and sys.argv[1] == "pack": z = np.load(os.path.join(sys.argv[2], "laid.npz")); pack(sys.argv[2], street.street().joined(), z["light"].astype("f"), [z[f"ground{i}"].astype("f") for i in range(len(GROUNDS))])
+if __name__ == "__main__" and sys.argv[1] == "pack": z = np.load(os.path.join(sys.argv[2], "laid.npz")); pack(sys.argv[2], shaped(), z["light"].astype("f"), [z[f"ground{i}"].astype("f") for i in range(len(GROUNDS))])
