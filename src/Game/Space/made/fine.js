@@ -81,7 +81,9 @@ glass*=mix(.55+.45*smoothstep(high_,high_-.14,fract(y_)),1.,smoothstep(.1,.4,py)
 pearl*=1.-.22*(1.-smoothstep(.0,.03+px,min(fract(x_*.25),1.-fract(x_*.25))))*smoothstep(.6,.1,px)-.16*(1.-smoothstep(.0,.04+py,min(fract(y_*.25),1.-fract(y_*.25))))*smoothstep(.6,.1,py);pearl+=sheen(N,look,vec3(.04),.34);
 if(all_>.5&&!clear_)pearl=mix(pearl,pearl*.35,.8);if(clear_){float a=.16+.84*f;diffuseColor.a=mix(1.,a,pane);glass=(seen*f+vDye*outgoingLight*.05+sunlit*mfSun*mfLit*pow(max(dot(reflect(look,N),toSun),0.),600.)*6.)/max(a,.2);}
 outgoingLight=mix(pearl,glass,pane);float led=step(.60,own)*all_*lamps*lines((y_+floor(own*50.)-.075)/7.,.045/7.,py/7.);outgoingLight+=led*(clear_?0.:1.)*vec3(.10,.95,.92)*2.2;}
-else if(kind!=3.&&kind!=5.&&kind!=8.){vec3 s=sheen(N,look,F0_,clamp(rough_,.06,.95));float t=1.-edge;outgoingLight+=s*(kind==4.&&of_!=15.?mix(vec3(1.),vec3(1.05,.97,.93)+.12*cos(6.2832*(t*1.3+vStuff.z*.7+vec3(0.,.33,.67))),.65):vec3(1.));}`;
+else if(kind!=3.&&kind!=5.&&kind!=8.){vec3 s=sheen(N,look,of_==15.?vec3(.92):F0_,clamp(rough_,.06,.95));
+// (Gold stays gold: under a teal sky it would else mirror nothing but dark green.)
+if(of_==15.)s=(mix(s,vec3(dot(s,vec3(.3,.5,.2))),.78)+mix(.10,.035,lamps))*F0_*1.1;float t=1.-edge;outgoingLight+=s*(kind==4.&&of_!=15.?mix(vec3(1.),vec3(1.05,.97,.93)+.12*cos(6.2832*(t*1.3+vStuff.z*.7+vec3(0.,.33,.67))),.65):vec3(1.));}`;
 
 /** What far.js draws the whole city with, for reflections: as plain as it can be. */
 export const farLook = (all, { set, turned, put, air }) => new ShaderMaterial({
