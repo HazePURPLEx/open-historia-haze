@@ -90,10 +90,10 @@ export const CARDS = Object.freeze([
   card("virus", (he) => yes(he.jax && he.about), [["jax", so(life("paragon"))], ["talk", nothing], ["hang", nothing]]),
   // --- Rise to Power ----------------------------------------------------------------------------------------------------------------------------------------
   card("yearToday", (he) => yes(he.rise && he.date === "2016-02-19" && he.about), [["go", { costs: 38 }], ["work", nothing], ["candle", nothing]], { once: true, day: true, keeps: 45 }),
-  card("chemist", (he) => yes(he.rise && he.julian && he.london && he.about && he.met(GRAHAM) !== true), [
+  card("chemist", (he) => yes(he.rise && he.julian && he.london && he.about && he.met(GRAHAM) !== true && !he.gone(GRAHAM)), [
     ["ask", so(later("brother", 4))], ["look", so(life("architect"), learns(JULIAN, "His brother Graham has a chemist's shop in Croydon."))],
     ["bill", { costs: 24, ...so(life("paragon"), meetsGraham("You paid an old man's bill in his shop")) }]]),
-  card("brother", (he, facts) => yes(he.julian && he.about, facts), [
+  card("brother", (he, facts) => yes(he.julian && he.about && !he.gone(GRAHAM), facts), [
     ["fear", so(life("architect"), learns(JULIAN, "Afraid of being asked the same thing twice, says his brother Graham."))], ["last", so(meetsGraham("Over two teas in the back of his shop"))], ["tea", nothing]], { follows: true }),
   card("rowing", (he) => yes(he.rise && he.london && he.about && he.sessions >= 6 && he.met(HARRIET) === false, { name: first(HARRIET) }), [
     ["race", { ...so(meetsHarriet), else: ["fitness", 60.01, "raceWon", so(meetsHarriet)] }], ["show", so(meetsHarriet, nextCountsDouble())], ["nod", nothing]], { yours: true }),

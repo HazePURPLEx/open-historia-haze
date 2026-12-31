@@ -2,9 +2,10 @@
 // Run: node --test src/runtime/lifeCards/lifeCards.test.js
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { readFileSync } from "node:fs";
 import { ageOn } from "../ages.js";
 import { fortuneOf, normalizeCharacter } from "../character.js";
-import { normalizeCircle } from "../circle.js";
+import { fileCircleReply, normalizeCircle } from "../circle.js";
 import { addGameDays, diffGameDays } from "../gameDates.js";
 import { undoRecordChange } from "../recordChanges.js";
 import { ageSaid } from "../sceneGate.js";
@@ -132,6 +133,37 @@ test("nobody a card brings is under 18, and nobody is called what somebody is al
     assert.equal(new Set(normalizeCircle(after.circle).people.map((one) => one.name)).size, normalizeCircle(after.circle).people.length);
   }
   assert.ok(met > 60);
+});
+
+test("no parent who has died ever rings: only one whose card has them alive, with nothing on it that speaks of a death", () => {
+  const calls = (people) => ["printerMum", "printerDad"].filter((key) => cardOf(key).when(lifeOf(game({ people }), HIM).on(ON), {}, {}));
+  const mum = (more) => person("Lorna Reed", { title: "His mother", born: "1962-01-01", ...more }), dad = (more) => person("Derek Reed", { title: "His father", born: "1960-01-01", ...more });
+  assert.deepEqual([calls([mum()]), calls([dad()]), calls([mum({ status: "dead", died: "2015-02-19" }), dad()]), calls([mum(), dad({ status: "dead" })])], [["printerMum"], ["printerDad"], ["printerDad"], ["printerMum"]]);
+  for (const one of [{ status: "dead" }, { status: "missing" }, { notes: "Died in October." }, { where: "Buried in Coventry" }, { role: "His late father, a supervisor" }]) assert.deepEqual([calls([mum(one)]), calls([dad(one)])], [[], []], JSON.stringify(one));
+  // One card has her dead and another, under what he calls her, forgot it.
+  assert.deepEqual(calls([mum({ status: "dead" }), person("Mum", { title: "His mother" })]), []);
+  assert.deepEqual([calls([]), calls([person("Aunt Vera", { title: "His aunt" }), person("Tom Reed", { title: "His brother", status: "dead" })])], [[], []]);
+});
+
+test("Rise to Power as it is shipped: his parents are dead in it, and in eight years nobody dead rings, writes or stands at his door", () => {
+  const { world: shipped } = JSON.parse(readFileSync(new URL("../../../server/seed/bundled/rise-to-power/scenario.json", import.meta.url), "utf8")).data, form = shipped.startForm;
+  const told = form.fields.flatMap((field) => [field.lines, ...(field.options || []).map((option) => option.lines)]).filter((lines) => lines?.some((line) => /title: His (?:mother|father)/.test(line)));
+  assert.ok(told.length > 0);
+  for (const lines of told) {
+    const filed = fileCircleReply(shipped, lines.join("\n").replaceAll("{surname}", "Reed").replaceAll("{player}", HIM), { date: "2016-01-01" }).world, people = normalizeCircle(filed.circle).people;
+    const parents = people.filter((one) => /^His (?:mother|father)$/.test(one.title)); assert.deepEqual(parents.map((one) => one.status), ["dead", "dead"]);
+    const start = rise({ people: people.filter((one) => one.name !== "Harriet Penrose"), character: long().character, stats: { publicProfile: 20, connections: 40, fitness: 30, leadership: 50 } }), dead = new Set(people.filter((one) => one.status === "dead").map((one) => one.id));
+    for (const seed of ["a", "b", "c"]) {
+      const { came, world } = run(start, "2016-01-01", "2024-01-01", 30, { answer: true, seed });
+      assert.ok(came.length > 150); assert.ok(!came.some((one) => /^printer/.test(one)), `${seed}: a parent rang`);
+      for (const one of [...lifeCardsOf(world).open, ...lifeCardsOf(world).done]) assert.ok(!dead.has(one.facts.who));
+    }
+  }
+  // Nor Sir Julian, his brother or Harriet, once they are.
+  for (const [name, keys] of [["Sir Julian Marchbank", ["chemist", "brother", "shareholder", "meeting", "breakfast"]], ["Graham Marchbank", ["chemist", "brother"]], ["Harriet Penrose", ["rowing"]]]) for (const key of keys) {
+    const world = structuredClone(LIVES_FOR[key][0]); world.circle.people = [...world.circle.people.filter((one) => one.name !== name), person(name, { status: "dead" })];
+    assert.equal(factsOf(key, world), null, `${key}: ${name} is dead`);
+  }
 });
 
 // A life with most in it, for years.

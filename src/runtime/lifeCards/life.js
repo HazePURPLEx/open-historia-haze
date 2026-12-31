@@ -22,6 +22,12 @@ const list = (value) => (Array.isArray(value) ? value : []);
 const fold = (value) => String(value ?? "").replace(/\s+/g, " ").trim().toLowerCase();
 export const JULIAN = "Sir Julian Marchbank", FIRM = "Haverstock Pryce", GRAHAM = "Graham Marchbank", HARRIET = "Harriet Penrose";
 const MOTHER = /^(?:his |your )?(?:mother|mum|mummy|mom|mam|mama)\b(?!-| of| in)/, FATHER = /^(?:his |your )?(?:father|dad|daddy|papa)\b(?!-| of| in)/;
+const isOf = (kin, one) => Boolean(one) && [one.title, one.relationship, one.role].some((said) => kin.test(fold(said)));
+// Who of his mother and father can ring him: one whose card has them alive and well, says nothing of a death, and with no other card for the same parent
+// that has them dead. His parents' deaths are what Rise to Power begins with: where anything speaks against it, nobody rings.
+const DEATH = /\b(?:die[ds]?|dead|death|dying|deceased|late|buried|grave|funeral|cemetery|killed|murdered|passed away|widow(?:ed|er)?|lost (?:his|her) life)\b/i;
+const livingParent = (people) => [MOTHER, FATHER].map((kin) => people.filter((one) => isOf(kin, one))).filter((cards) => cards.length && cards.every((one) => ["active", "retired"].includes(one.status) && one.human !== false && kinOf(one) && ![one.title, one.relationship, one.role, one.where, one.notes].some((said) => DEATH.test(said))))
+  .map((cards) => cards[0])[0] || null;
 const TOGETHER = ["dating", "girlfriend", "wife"], KNOWN_MONTHS = 183;
 // Where it is winter in the middle of the year; and where it never gets cold enough for a boiler, by the winter months of a place none is asked.
 const SOUTH = new Set(["Argentina", "Australia", "Chile", "Lesotho", "New Zealand", "South Africa", "Uruguay"]);
@@ -51,7 +57,7 @@ export const lifeOf = (world, player = "", beats = []) => {
     // (Rented: what homesNear.js calls so.)
     rented: Boolean(home) && isProperty(home) && !home.value && !home.owed && !home.boughtFor && home.upkeep > 0,
     neighbours: Boolean(home) && ["room", "studio", "flat", "house"].includes(kind), workbench: list(character.possessions).some((one) => !one.heldBy && /work ?bench/i.test(one.name)), has: (name) => list(character.possessions).find((one) => fold(one.name) === fold(name)) || null,
-    parent: alive.find((one) => kinOf(one) && [one.title, one.relationship, one.role].some((said) => MOTHER.test(fold(said)) || FATHER.test(fold(said)))) || null,
+    parent: livingParent(people), gone: (name) => people.some((one) => fold(one.name) === fold(name) && one.status === "dead"),
     julian: rise && !["broken", "bowed", "ended"].includes(rivalOf(world, JULIAN)?.status) && people.find((one) => fold(one.name) === fold(JULIAN))?.status !== "dead",
     shares: Boolean(issuer && list(enterprise.market).some((one) => one.id === issuer.id && one.units > 0)), shown: press.some((one) => one.kind === "show"),
     borough: list(character.turf).find((one) => one.area && one.status !== "lost") || null, mask: list(character.identities).find((one) => one.status !== "burned" && one.fame > 0) || null,
@@ -60,7 +66,7 @@ export const lifeOf = (world, player = "", beats = []) => {
   let days = null;
   // The days his own country votes on, him with it. (Asked for by one card alone, and it reads the whole calendar.)
   fixed.votes = () => (days ||= votesOf(world, beats).filter((vote) => vote.country && vote.country === fixed.country && !vote.of && (!vote.race || vote.race.kind === "country") && (!vote.city || fold(place).includes(fold(vote.city)))).map((vote) => vote.date));
-  fixed.isMother = Boolean(fixed.parent) && [fixed.parent.title, fixed.parent.relationship, fixed.parent.role].some((said) => MOTHER.test(fold(said)));
+  fixed.isMother = isOf(MOTHER, fixed.parent);
   const on = (date) => {
     const plan = dayPlan(world, date), { month, day } = parseGameDate(date), weekday = (((gameDateDayNumber(date) - gameDateDayNumber("2016-01-04")) % 7) + 7) % 7;
     const since = (from) => (isGameDate(from) && compareGameDates(from, date) <= 0 ? diffGameDays(from, date) : -1), within = (from, days) => since(from) >= 0 && since(from) <= days;
