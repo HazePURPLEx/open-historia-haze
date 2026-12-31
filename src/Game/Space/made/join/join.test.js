@@ -99,6 +99,12 @@ test("over a home whose city lies under its station he is asked to go in by that
 test("whoever knows the Liss may land in their town on the ice, and it has its people and all three hours", async () => {
   const ICE = "p:r165-3:4", DAY = "2016-01-01", { withKnown } = await import("../../../../runtime/space/age/others.js"), world = withKnown({ hisSpace: { on: DAY } }, "liss", "met", DAY), town = townOn(world, ICE, DAY, true);
   assert.equal(town.name, "Ismere"); assert.equal(townOn(world, ICE, DAY, false), null); assert.equal(townOn({ hisSpace: { on: DAY } }, ICE, DAY, true), null); assert.equal(townOn(world, "p:r165-3:2", DAY, true), null);
-  assert.deepEqual(citiesAt(world, ICE, DAY, true), [{ key: "ismere", name: "Ismere", under: "A town of the Liss, under glass on the ice", town: true }]); assert.deepEqual(citiesAt(world, ICE, DAY, false), []);
+  assert.deepEqual(citiesAt(world, ICE, DAY, true), [{ key: "ismere", name: "Ismere", under: "A town of the Liss, under glass on the ice", town: true, only: true }]); assert.deepEqual(citiesAt(world, ICE, DAY, false), []);
   const { one, city, crowd, dressed } = await town.load(); assert.equal(city, "ismere"); assert.ok(one.say.night && one.say.dusk && one.gravity > 0); assert.equal(typeof crowd({}), "function"); assert.equal(typeof await dressed(), "function"); assert.match(one.doings.find(({ kind }) => kind === "port").does, /your ship/);
+});
+test("the card of that world says who lives there; without the switch, or for whoever doesn't know them, it says what it always did", async () => {
+  const ICE = "p:r165-3:4", DAY = "2016-01-01", { withKnown } = await import("../../../../runtime/space/age/others.js"), { withColonyOn } = await import("../../../../runtime/devTools.js"), { nearSaid } = await import("../../near/nearSaid.js"), world = withKnown({ hisSpace: { on: DAY } }, "liss", "met", DAY);
+  const { card } = townOn(world, ICE, DAY, true); assert.match(card.near, /The Liss live here/); assert.ok(card.says && card.is && card.lands === "Ismere"); assert.equal(nearSaid(world, "", { place: ICE, star: "r165-3", level: 1 }, DAY).says, "Nobody lives here");
+  // (With people of his own there he flies down to them as he always did.)
+  const { world: his, problem } = withColonyOn(world, ICE, DAY); assert.equal(problem, undefined); assert.equal(citiesAt(his, ICE, DAY, true)[0].only, false);
 });
