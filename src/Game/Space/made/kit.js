@@ -7,6 +7,7 @@ import { lissShapes } from "./kitLiss.js";
 import { streetShapes } from "./street.js";
 import { hash, mix, soft, step } from "./noise.js";
 import { leafy, onLeaf } from "./leaves.js";
+import { lissWildShapes } from "./kitLissWild.js";
 import { LEFT } from "./kitLeft.js";
 import { QUARTER } from "./kitQuarter.js";
 import { wildKit } from "./kitWild.js";
@@ -126,5 +127,5 @@ export const shapesOf = (dyes) => {
   };
 };
 /** What only one people builds with: a description names it as `kit`. */
-export const KITS = Object.freeze({ liss: () => ({ ...lissShapes(), ...canalShapes(), ...streetShapes(), ...spireShapes() }) });
+export const KITS = Object.freeze({ liss: () => ({ ...lissShapes(), ...canalShapes(), ...streetShapes(), ...spireShapes() }), lissWild: lissWildShapes });
 export { step };

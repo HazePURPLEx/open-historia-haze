@@ -3,7 +3,7 @@ import { BufferAttribute, BufferGeometry } from "three";
 import { mix, rgb } from "./noise.js";
 import { SKINS, WIDE } from "./skins.js";
 
-// What a point is made of (look.js draws each): plain, window glass, a lamp, leaves, mother of pearl, cloth, plain in the colour of the piece, painted with the people's own art (art.js), cloth woven with it, leaves out of leaves.js, the hull of a great tower with its storeys of windows, light itself, what glows with heat (the first of `skin`: how hot), and ice (how much light goes through it), and a thin shell lit from behind (fine.js LITSHELL).
+// What a point is made of (look.js draws each): plain, window glass, a lamp, leaves, mother of pearl, cloth, plain in the colour of the piece, painted with the people's own art (art.js), cloth woven with it, leaves out of leaves.js, the hull of a great tower with its storeys of windows, light itself, what glows with heat (the first of `skin`: how hot; the second 1: smooth as glass), and ice (how much light goes through it), and a thin shell lit from behind (fine.js LITSHELL).
 export const OF = Object.freeze({ plain: 0, glass: 1, lamp: 2, leaf: 3, shell: 4, cloth: 5, own: 6, painted: 7, woven: 8, leaves: 9, hull: 10, light: 11, ember: 12, ice: 13, paved: 14, metal: 15, water: 16, litshell: 17 });
 const known = new Map(), hue_ = (hex) => { if (!known.has(hex)) known.set(hex, rgb(hex)); return known.get(hex); };
 /** Colours along a line: blend([[0, "#…"], [1, "#…"]]) gives (t) => [r, g, b]. */
