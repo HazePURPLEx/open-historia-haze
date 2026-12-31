@@ -82,7 +82,18 @@ It comes together with the new worlds, because it needs their ground.
 
 - **Not asked for:** the page for each colony, and the printing machine in the picture.
 - **Tells the AI:** none. The peoples' colonies would be new facts for it. Those words are shown first.
-- **Blocks or limits:** worlds a people lives on are closed for founding. Today they are open.
+- **Blocks or limits:** worlds on which a people has a colony are closed for founding. Their home worlds are closed already, since 0.0.63.
 - **The pictures** are drawn by the game's own engine, on land made like the red desert world TRAPPIST-1 b, with its hills placed for the picture. The street and the building site are models made for these pictures. The card is painted on, and nothing in them can be played yet.
 - **Not tested:** speed on a real graphics card, old saves in a new town (only read in the code), and everything else that doesn't exist yet.
 - How the pictures are made: `scripts/space-age/made-worlds/colony/` (`bake.py lay <folder>`, with `SCENE=edge` for the second; the file `street.bin` it writes goes into `public/space-age/made/street/colony/` or `colony-edge/` and stays out of the repository; then `shoot.mjs` with the world `colony-street` or `colony-edge`).
+
+## The first small trial (step 1)
+
+A page of its own; the game doesn't load any of it. You come down to a town of 5,000 on a red desert world, walk through both doors into its street, choose with your eyes where the glasshouse stands, press E, and sixty days go by in about eleven seconds while a machine builds it. Then you can go in. R takes it back, with its price and its days.
+
+- **Files:** `scripts/space-age/made-worlds/colony/`: `town.py` shapes the place and the glasshouse, `bake.py` works out the light (`SCENE=town` and `SCENE=house`, then `lay <folder>`), `trial/` is the page (`try.js`; `ground.js` the ground and where people go; `glasshouse.js` thin lines, building, taking back; `rules.js` the numbers; `settlers.js` who lives there). The land: `src/Game/Space/made/worlds/colony-town.js`.
+- **Making it:** both light files, then `trial/bakePeople.mjs <folder> 0,1,…,13` and the same with `moves`, then `scripts/space-age/crowd/pack.mjs`, then `trial/tryBuild.mjs`. The large files stay out of the repository.
+- **Numbers** are not made up: price, days and what it brings come from the game's own functions (`withDistrict`, `settleSpace`), for a town as the game would keep it. Only where it stands is new, and the game has no place to save that yet.
+- **Checks:** `trial/walk.mjs` walks everywhere with the game's own walker (nobody gets through a wall or stuck); `trial/play.mjs` plays the page through and takes pictures.
+- **One glasshouse only.** Other buildings, founding, growing and the page for each colony are later steps.
+- **Shared files touched:** `made/scene.js` and `made/street/street.js` take `mirrors: false` (a floor that doesn't mirror is not drawn a second time); `made-worlds/street/bake.py` leaves empty rows between kinds in the picture of the light (the last leaves had the colour of the ground).

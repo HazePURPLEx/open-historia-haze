@@ -32,7 +32,7 @@ def sand(n, sheets, holes=()):
         a, b, d, q = i[:-1, :-1][keep], i[1:, :-1][keep], i[:-1, 1:][keep], i[1:, 1:][keep]; walked = 0
         for px, py, wide in ((0., -20., 3.), (4., -28., 3.5), (15., -16., 4.5), (24., 2., 7.)): walked = np.maximum(walked, np.exp(-((x - px) ** 2 + (y - py) ** 2) / wide ** 2))
         c = edge.SAND[None, None] * ((.80 + .22 * np.sin(x * .31 + 1.7 * np.sin(y * .17)) * np.sin(y * .23 + 1.1 * np.sin(x * .13)) + .10 * ripples(x, y)) * (1 - .16 * walked))[..., None] * (1 + .10 * g.normal(0, 1, x.shape))[..., None]
-        far_ = .22 + .78 * smooth(150., 6., np.minimum(np.minimum(x + 200., 200. - x), np.minimum(y + 200., 230. - y)) + 14. * np.sin(x * .05) * np.sin(y * .043)); c = c * mix(np.ones(3), np.array([1.9, 2.15, 1.1]), far_[..., None])   # (Further out it takes on the colour of the land it lies on.)
+        far_ = .22 + .78 * smooth(150., 6., np.minimum(np.minimum(x + 200., 200. - x), np.minimum(y + 200., 230. - y)) + 14. * np.sin(x * .05) * np.sin(y * .043)); c = c * mix(np.ones(3), np.array([1.9, 2.1, 1.75]), far_[..., None])   # (Further out it takes on the colour of the land it lies on.)
         n.add(np.stack([x, y, h], -1).reshape(-1, 3), nn.reshape(-1, 3), np.concatenate([np.stack([a, b, q], 1), np.stack([a, q, d], 1)]), c.reshape(-1, 3), CLAY, .95)
 
 
@@ -89,14 +89,14 @@ def lock(n):
     """Two doors and a short round way between them."""
     n.zone = 0; w, h = 2.1, 1.5; a, b = LOCK, NEAR; cap(n, -w, w, a - .4, b + .6, .014, lin("#8d8a84"), CLAY, False, 16, 24, .5)
     for q in np.arange(a, b, .42): n.tube([[-1.2, q, .02], [1.2, q, .02]], .016, 5, IRON, STEEL, .5)
-    red = lambda u, v: tuple(c * (.45 + .55 * bead(u * 9.2)) for c in RED); line = lambda u, k: (np.interp(u * 9.24, [0, h, h + np.pi * w, 2 * h + np.pi * w], [0, 1, 2, 3]))
+    red = lambda u, v: tuple(c * (.45 + .55 * bead(u * 9.2)) for c in RED); line = lambda u, k: (np.interp(u * (2 * h + np.pi * w), [0, h, h + np.pi * w, 2 * h + np.pi * w], [0, 1, 2, 3]))
     def tun(k): return lambda u, v: (np.where(line(u, 0) < 1, -w * k, np.where(line(u, 0) > 2, w * k, -w * k * np.cos(np.clip(line(u, 0) - 1, 0, 1) * np.pi))), mix(a, b, v), np.where(line(u, 0) < 1, h * line(u, 0), np.where(line(u, 0) > 2, h * (3 - line(u, 0)), h + w * k * np.sin(np.clip(line(u, 0) - 1, 0, 1) * np.pi))))
     n.sheet(tun(1.10), 420, 16, red, CLAY, False, .85); nave.outward(n, (0, (a + b) / 2, 1.2)); n.sheet(tun(1.), 60, 24, LIME, CLAY, False, .7); face(n, (0, (a + b) / 2, 1.2))
     for y, way in ((a - .02, -1), (b - .3, -1)):   # (The outer door's wall; inside it is the wall of the street itself.)
         q0, z0, _ = arched(2 * w * 1.10, h, 30, 1.); q1, z1, _ = arched(2.0, 1.55, 30); n.sheet(lambda u, v: (mix(np.interp(u, np.linspace(0, 1, len(q0)), q0), np.interp(u, np.linspace(0, 1, len(q1)), q1), v), y + 0 * u, mix(np.interp(u, np.linspace(0, 1, len(z0)), z0), np.interp(u, np.linspace(0, 1, len(z1)), z1), v)), 60, 8, LIME, CLAY, False, .7); face(n, way=(0, way, 0)); n.tube(np.stack([q1, np.full(len(q1), y - .02), z1], -1), .07, 8, BLUE, CLAY, .4)
     n.sheet(lambda u, v: (mix(np.interp(u, np.linspace(0, 1, len(q0)), q0), np.interp(u, np.linspace(0, 1, len(q1)), q1), v), a + .3 + 0 * u, mix(np.interp(u, np.linspace(0, 1, len(z0)), z0), np.interp(u, np.linspace(0, 1, len(z1)), z1), v)), 60, 8, LIME, CLAY, False, .7); face(n, way=(0, 1, 0))
     n.ball((0, a - .32, 3.05), .15, CREAM, GLOW, 9, glow=WARM * 14); n.tube([[0, a, 3.2], [0, a - .32, 3.22]], .03, 6, IRON, STEEL); lamp((0, a - .6, 2.9), 90., .15); n.ball((0, (a + b) / 2, h + w - .16), .2, CREAM, GLOW, 9, glow=WARM * 9, k=(1, 1, .5)); lamp((0, (a + b) / 2, 2.9), 55., .2)
-    for y0, y1 in ((b - .32, b + .15), (b + .35, b + .52)): q, z, _ = arched(1.94, 1.55, 30); n.sheet(lambda u, v: (np.interp(u, np.linspace(0, 1, len(q)), q), mix(y0, y1, v), np.interp(u, np.linspace(0, 1, len(z)), z)), 60, 5, LIME, CLAY, False, .7); face(n, (0, (y0 + y1) / 2, 1.2))   # (The sides of the inner door's opening, with a slit for its wings.)
+    for y0, y1, w_, dye in ((b - .32, b + .17, 1.94, LIME), (b + .33, b + .52, 1.94, LIME), (b + .15, b + .35, 2.10, INK), (a - .03, a + .07, 1.96, LIME), (a + .21, a + .32, 1.96, LIME), (a + .05, a + .23, 2.10, INK)): q, z, _ = arched(w_, 1.55, 30); n.sheet(lambda u, v: (np.interp(u, np.linspace(0, 1, len(q)), q), mix(y0, y1, v), np.interp(u, np.linspace(0, 1, len(z)), z)), 60, 5, dye, CLAY, False, .7); face(n, (0, (y0 + y1) / 2, 1.2))   # (The sides of both openings, and the dark slit out of which the wings come.)
     # Suits on their pegs, for whoever goes out.
     for s in (-1, 1): row((s * (w - .1), a), (s * (w - .1), b), .45, .5, 4.); row((s * 1.42, a), (s * 2.3, a), .42, .3, 4.)
     # The doors: two wings each, which draw aside into the wall.
