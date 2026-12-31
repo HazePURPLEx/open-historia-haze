@@ -14,9 +14,14 @@ HOUSE = (9., 14., 4.6)                             # the glasshouse: wide, long,
 SOLID, PARK = [], (39.5, 30.)                      # what stops him: x, z, r, y, high; where the machine stands when there is nothing to do
 
 
+def ripples(x, y):
+    """Fine ones, a metre from one to the next; only where the sand is made fine enough for them."""
+    return np.sin((x * .35 + y) * 6.3 + 1.2 * np.sin(x * .8) + .8 * np.sin(y * .37)) * smooth(0., 8., np.minimum(np.minimum(x + 14., 48. - x), np.minimum(y + 48., 40. - y)))
+
+
 def level(x, y):
     """Sand with ripples, its foot at the walls and at the landing place level. trial/ground.js has the same sum."""
-    f = .07 * np.sin(x * .23 + 1.1) * np.sin(y * .19) + .05 * np.sin(x * .11 - y * .07); r = .010 * np.sin((x * .35 + y) * 6.3 + 1.2 * np.sin(x * .8) + .8 * np.sin(y * .37)); wall = np.maximum(np.maximum(np.abs(x) - 9.6, -16.9 - y), y - 49.); pad = np.hypot(x - PAD[0], y - PAD[1]) - 8.4; k = smooth(0., 5., np.minimum(wall, pad)); return -.012 + (f + r + .05) * k
+    f = .07 * np.sin(x * .23 + 1.1) * np.sin(y * .19) + .05 * np.sin(x * .11 - y * .07); r = .010 * ripples(x, y); wall = np.maximum(np.maximum(np.abs(x) - 9.6, -16.9 - y), y - 49.); pad = np.hypot(x - PAD[0], y - PAD[1]) - 8.4; k = smooth(0., 5., np.minimum(wall, pad)); return -.012 + (f + r + .05) * k
 
 
 def sand(n, sheets, holes=()):
@@ -26,7 +31,8 @@ def sand(n, sheets, holes=()):
         for a0, a1, b0, b1 in holes: keep &= ~((cx > a0) & (cx < a1) & (cy > b0) & (cy < b1))
         a, b, d, q = i[:-1, :-1][keep], i[1:, :-1][keep], i[:-1, 1:][keep], i[1:, 1:][keep]; walked = 0
         for px, py, wide in ((0., -20., 3.), (4., -28., 3.5), (15., -16., 4.5), (24., 2., 7.)): walked = np.maximum(walked, np.exp(-((x - px) ** 2 + (y - py) ** 2) / wide ** 2))
-        c = edge.SAND[None, None] * ((.80 + .22 * np.sin(x * .31 + 1.7 * np.sin(y * .17)) * np.sin(y * .23 + 1.1 * np.sin(x * .13)) + .10 * np.sin((x * .35 + y) * 6.3 + 1.2 * np.sin(x * .8) + .8 * np.sin(y * .37))) * (1 - .16 * walked))[..., None] * (1 + .10 * g.normal(0, 1, x.shape))[..., None]
+        c = edge.SAND[None, None] * ((.80 + .22 * np.sin(x * .31 + 1.7 * np.sin(y * .17)) * np.sin(y * .23 + 1.1 * np.sin(x * .13)) + .10 * ripples(x, y)) * (1 - .16 * walked))[..., None] * (1 + .10 * g.normal(0, 1, x.shape))[..., None]
+        far_ = .22 + .78 * smooth(150., 6., np.minimum(np.minimum(x + 200., 200. - x), np.minimum(y + 200., 230. - y)) + 14. * np.sin(x * .05) * np.sin(y * .043)); c = c * mix(np.ones(3), np.array([1.9, 2.15, 1.1]), far_[..., None])   # (Further out it takes on the colour of the land it lies on.)
         n.add(np.stack([x, y, h], -1).reshape(-1, 3), nn.reshape(-1, 3), np.concatenate([np.stack([a, b, q], 1), np.stack([a, q, d], 1)]), c.reshape(-1, 3), CLAY, .95)
 
 
@@ -61,7 +67,7 @@ def shell(n):
         for a in np.arange(NEAR, FAR - 1, 15.1):
             b = min(a + 15.1, FAR + .3); n.zone = 1; holes = [(m, z, 1.1, 1.0) for z in (1.3, 5.4) for m in np.arange(-9., FAR, 6.) if a + .8 < m < b - .8]; printed(n, -side, -OUT, a, b, -.3, TOP + .35, holes, .5, 70 + 9 * (side > 0), .2, 4)
             for h in holes:
-                surround(n, -side, -OUT, *h, .17, .09, .45); m, f, w, t = h; n.sheet(lambda u, v: (side * (OUT - .40) + 0 * u, m + (u - .5) * w, f + v * (t + w / 2)), 6, 8, lin("#ffdcae"), GLOW, False, glow=lambda u, v: tuple(c * (.5 + 1.0 * np.exp(-((u - .5) ** 2 + (v - .6) ** 2) * 6)) for c in WARM)); face(n, way=(side, 0, 0)); q, z, o = arched(w, t, 14); n.tube(np.stack([np.full(len(q), side * (OUT - .34)), m + q * .96, f + z * .98], -1), .04, 6, BLUE, CLAY, .4)
+                surround(n, -side, -OUT, *h, .17, .09, .45); m, f, w, t = h; n.sheet(lambda u, v: (side * (OUT - .40) + 0 * u, m + (u - .5) * w, f + v * (t + w / 2)), 6, 8, lin("#ffdcae"), GLOW, False, glow=lambda u, v: tuple(c * (.26 + .62 * np.exp(-((u - .5) ** 2 + (v - .6) ** 2) * 6)) for c in WARM)); face(n, way=(side, 0, 0)); q, z, o = arched(w, t, 14); d = side * (OUT - .34); n.tube(np.stack([np.full(len(q), d), m + q * .96, f + z * .98], -1), .04, 6, BLUE, CLAY, .4); n.tube([[d, m, f], [d, m, f + t + w * .46]], .028, 6, BLUE, CLAY, .4); n.tube([[d, m - w / 2, f + t], [d, m + w / 2, f + t]], .028, 6, BLUE, CLAY, .4)
         cap(n, side * (BACK * 1.10 - .35), side * (OUT + .15), NEAR, FAR + .3, TOP + .36, LIME * .9, CLAY, side < 0, 3, 90); row((side * (OUT + .1), NEAR), (side * (OUT + .1), FAR), .6, .7, 9.)
         for y in (NEAR, FAR + .2): n.lathe([(z, .85 + .03 * float(bead(np.array(z)))) for z in np.linspace(-.3, TOP + .5, 330)] + [(TOP + .62, .72), (TOP + .70, 0)], 30, RED * .92, CLAY, (side * OUT, y, 0), .85); stop(side * OUT, y, .95, 9.)
         n.sheet(lambda u, v: (side * mix(BACK, OUT, u), FAR + .1 + 0 * u, TOP * v), 4, 60, lambda u, v: tuple(c * (.45 + .55 * bead(v * TOP)) for c in RED), CLAY, False, .85); face(n, way=(0, 1, 0))
@@ -69,8 +75,10 @@ def shell(n):
     # The near end, seen from both sides, with the way out.
     hole = [(0., 0., 2.0, 1.55)]
     for y, s in ((NEAR, 1), (NEAR + .5, -1)):
-        n.zone = 0; eyes = [(m, z, 1.1, 1.0) for z in (1.3, 5.2) for m in (-6.3, -4.1, 4.1, 6.3)] + [(-1.7, 5.2, 1.1, 1.0), (0., 5.2, 1.1, 1.4), (1.7, 5.2, 1.1, 1.0)] if s > 0 else []; cross(n, y, s < 0); printed(n, s, 0., -9., 9., -.3 if s > 0 else 0, TOP + .3, hole + eyes, .0, 90, .16, 5); surround(n, s, 0., *hole[0], .22, .09, .27)
-        for h in eyes: surround(n, s, 0., *h, .17, .09, .3); m, f, w, t = h; n.sheet(lambda u, v: (.24 + 0 * u, m + (u - .5) * w, f + v * (t + w / 2)), 6, 8, lin("#ffdcae"), GLOW, False, glow=lambda u, v: tuple(c * (.5 + 1.0 * np.exp(-((u - .5) ** 2 + (v - .6) ** 2) * 6)) for c in WARM)); face(n, way=(-1, 0, 0)); q, z, o = arched(w, t, 14); n.tube(np.stack([np.full(len(q), .2), m + q * .96, f + z * .98], -1), .04, 6, BLUE, CLAY, .4)
+        n.zone = 0; eyes = [(m, z, 1.1, 1.0) for z in (1.3, 5.2) for m in (-6.3, -4.1, 4.1, 6.3)] + [(-1.7, 5.2, 1.1, 1.0), (0., 5.2, 1.1, 1.4), (1.7, 5.2, 1.1, 1.0)] if s > 0 else []; cross(n, y, s < 0); up = [] if s > 0 else [(m, 5.2, 1.1, 1.1) for m in (-5.6, -2.8, 0., 2.8, 5.6)]; printed(n, s, 0., -9., 9., -.3 if s > 0 else 0, TOP + .3, [(0., 0., 2.2, 1.6)] + eyes + up, .0, 90, .16, 5)
+        if s < 0: surround(n, s, 0., *hole[0], .26, .09, .03)
+        for h in up: nave.window(n, s, 0., *h)
+        for h in eyes: surround(n, s, 0., *h, .17, .09, .3); m, f, w, t = h; n.sheet(lambda u, v: (.24 + 0 * u, m + (u - .5) * w, f + v * (t + w / 2)), 6, 8, lin("#ffdcae"), GLOW, False, glow=lambda u, v: tuple(c * (.26 + .62 * np.exp(-((u - .5) ** 2 + (v - .6) ** 2) * 6)) for c in WARM)); face(n, way=(-1, 0, 0)); q, z, o = arched(w, t, 14); n.tube(np.stack([np.full(len(q), .2), m + q * .96, f + z * .98], -1), .04, 6, BLUE, CLAY, .4); n.tube([[.2, m, f], [.2, m, f + t + w * .46]], .028, 6, BLUE, CLAY, .4); n.tube([[.2, m - w / 2, f + t], [.2, m + w / 2, f + t]], .028, 6, BLUE, CLAY, .4)
         n.pop()
     f = lambda x: RISE * np.maximum(0, 1 - (x / (BACK * 1.10)) ** 2) ** .46
     n.sheet(lambda u, v: (mix(-1, 1, u) * BACK * 1.10, NEAR + .25 + 0 * u, TOP + v * f(mix(-1, 1, u) * BACK * 1.10)), 40, 2, "#e8f4f4", GLASS); [n.tube([[x, NEAR + .25, TOP], [x, NEAR + .25, TOP + float(f(np.array(x)))]], .08, 6, FRAME, CLAY, .4) for x in np.linspace(-6.4, 6.4, 7)]; cap(n, -OUT, OUT, NEAR - .05, NEAR + .55, TOP + .31, LIME * .9, CLAY, False, 40, 3)
@@ -88,6 +96,7 @@ def lock(n):
         q0, z0, _ = arched(2 * w * 1.10, h, 30, 1.); q1, z1, _ = arched(2.0, 1.55, 30); n.sheet(lambda u, v: (mix(np.interp(u, np.linspace(0, 1, len(q0)), q0), np.interp(u, np.linspace(0, 1, len(q1)), q1), v), y + 0 * u, mix(np.interp(u, np.linspace(0, 1, len(z0)), z0), np.interp(u, np.linspace(0, 1, len(z1)), z1), v)), 60, 8, LIME, CLAY, False, .7); face(n, way=(0, way, 0)); n.tube(np.stack([q1, np.full(len(q1), y - .02), z1], -1), .07, 8, BLUE, CLAY, .4)
     n.sheet(lambda u, v: (mix(np.interp(u, np.linspace(0, 1, len(q0)), q0), np.interp(u, np.linspace(0, 1, len(q1)), q1), v), a + .3 + 0 * u, mix(np.interp(u, np.linspace(0, 1, len(z0)), z0), np.interp(u, np.linspace(0, 1, len(z1)), z1), v)), 60, 8, LIME, CLAY, False, .7); face(n, way=(0, 1, 0))
     n.ball((0, a - .32, 3.05), .15, CREAM, GLOW, 9, glow=WARM * 14); n.tube([[0, a, 3.2], [0, a - .32, 3.22]], .03, 6, IRON, STEEL); lamp((0, a - .6, 2.9), 90., .15); n.ball((0, (a + b) / 2, h + w - .16), .2, CREAM, GLOW, 9, glow=WARM * 9, k=(1, 1, .5)); lamp((0, (a + b) / 2, 2.9), 55., .2)
+    for y0, y1 in ((b - .32, b + .15), (b + .35, b + .52)): q, z, _ = arched(1.94, 1.55, 30); n.sheet(lambda u, v: (np.interp(u, np.linspace(0, 1, len(q)), q), mix(y0, y1, v), np.interp(u, np.linspace(0, 1, len(z)), z)), 60, 5, LIME, CLAY, False, .7); face(n, (0, (y0 + y1) / 2, 1.2))   # (The sides of the inner door's opening, with a slit for its wings.)
     # Suits on their pegs, for whoever goes out.
     for s in (-1, 1): row((s * (w - .1), a), (s * (w - .1), b), .45, .5, 4.); row((s * 1.42, a), (s * 2.3, a), .42, .3, 4.)
     # The doors: two wings each, which draw aside into the wall.
@@ -95,7 +104,7 @@ def lock(n):
         for s in (-1, 1):
             n.zone = 3 + 2 * k + (s > 0); g = lambda u, v: (s * u * 1.02, 0 * u, v * (1.55 + 1.0 * np.sqrt(np.maximum(0, 1 - (u * 1.02 / 1.06) ** 2)) * .95))
             for f in (-1, 1): n.sheet(lambda u, v: (g(u, v)[0], y + f * (.06 - .03 * smooth(.42, .5, np.maximum(np.abs(u - .5), np.abs(v - .5) * .9))), g(u, v)[2]), 24, 40, BLUE, CLAY, False, .42); face(n, way=(0, f, 0))
-            n.sheet(lambda u, v: (0 * u + s * .004, y + (u - .5) * .12, v * 2.54), 3, 12, INK, CLAY, False, .6); face(n, way=(-s, 0, 0)); [n.box((s * .5, y + f * .075, 1.62), (.46, .03, .5), .012, CREAM, GLOW, 2, glow=WARM * 1.6) for f in (-1, 1)]; [n.box((s * .5, y + f * .07, .62), (.7, .03, .06), .012, OCHRE, CLAY, 2, .4) for f in (-1, 1)]
+            n.sheet(lambda u, v: (0 * u + s * .004, y + (u - .5) * .12, v * 2.54), 3, 12, INK, CLAY, False, .6); face(n, way=(-s, 0, 0)); [n.box((s * .5, y + f * .075, 1.62), (.46, .03, .5), .012, CREAM, GLOW, 2, glow=WARM * .55) for f in (-1, 1)]; [n.box((s * .5, y + f * .095, 1.62), a, .006, BLUE, CLAY, 1, .4) for f in (-1, 1) for a in ((.03, .02, .5), (.46, .02, .03))]; [n.box((s * .5, y + f * .07, .62), (.7, .03, .06), .012, OCHRE, CLAY, 2, .4) for f in (-1, 1)]
 
 
 def pad(n):

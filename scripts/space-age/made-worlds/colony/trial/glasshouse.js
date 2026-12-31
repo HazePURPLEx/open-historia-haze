@@ -12,7 +12,7 @@ const outline = () => {
   const { wide, long } = HOUSE, across = (u) => [-Math.cos(Math.PI * u) * wide / 2, HIGH * Math.sin(Math.PI * u) ** 0.8 + 1], parts = [], tube = (points, r, many) => parts.push(new TubeGeometry(new CatmullRomCurve3(points.map((p) => new Vector3(...p)), false, "catmullrom", 0.1), many, r, 5));
   for (let n = 0; n < 8; n += 1) { const z = -long / 2 + 0.1 + (n * (long - 0.2)) / 7; tube(Array.from({ length: 25 }, (_, k) => [...across(k / 24), z]), 0.022, 40); } for (const u of [0, 0.2, 0.35, 0.5, 0.65, 0.8, 1]) { const [x, y] = across(u); tube([[x, y, -long / 2 + 0.1], [x, y, long / 2 - 0.1]], 0.018, 1); }
   for (const y of [0.05, 1]) for (const [a, b] of [[[-1, -1], [1, -1]], [[1, -1], [1, 1]], [[-1, 1], [-1, -1]], [[-1, 1], [-0.22, 1]], [[0.22, 1], [1, 1]]]) tube([[a[0] * wide / 2, y, a[1] * long / 2], [b[0] * wide / 2, y, b[1] * long / 2]], 0.026, 1);
-  tube([[-1, 0.05, long / 2], [-1, 2.5, long / 2]], 0.022, 1); tube([[-1, 2.5, long / 2], [1, 2.5, long / 2]], 0.022, 1); tube([[1, 2.5, long / 2], [1, 0.05, long / 2]], 0.022, 1);
+  for (const a of [-1, 1]) for (const b of [-1, -0.33, 0.33, 1]) tube([[a * wide / 2, 0.05, b * long / 2], [a * wide / 2, 1, b * long / 2]], 0.022, 1); tube([[-1, 0.05, long / 2], [-1, 2.5, long / 2]], 0.022, 1); tube([[-1, 2.5, long / 2], [1, 2.5, long / 2]], 0.022, 1); tube([[1, 2.5, long / 2], [1, 0.05, long / 2]], 0.022, 1);
   const at = [], order = []; for (const g of parts) { const from = at.length / 3; at.push(...g.attributes.position.array); for (const n of g.index.array) order.push(n + from); g.dispose(); } const g = new BufferGeometry(); g.setAttribute("position", new BufferAttribute(new Float32Array(at), 3)); g.setIndex(order); return g;
 };
 

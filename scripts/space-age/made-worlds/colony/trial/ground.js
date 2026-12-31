@@ -4,7 +4,7 @@ const smooth = (a, b, v) => { const k = Math.min(1, Math.max(0, (v - a) / (b - a
 export const FIELD = { x0: 15, x1: 45, z0: -36, z1: 22 }, PAD = { x: 8, z: 38 }, HOUSE = { wide: 9, long: 14 }, PARK = { x: 39.5, z: -30 }, OUT = 9.6, LOCK = 16.6, NEAR = 12.3, FAR = -48;
 /** town.py's `level`: sand with ripples. */
 export const level = (x, z) => {
-  const y = -z, f = 0.07 * Math.sin(x * 0.23 + 1.1) * Math.sin(y * 0.19) + 0.05 * Math.sin(x * 0.11 - y * 0.07), r = 0.01 * Math.sin((x * 0.35 + y) * 6.3 + 1.2 * Math.sin(x * 0.8) + 0.8 * Math.sin(y * 0.37));
+  const y = -z, f = 0.07 * Math.sin(x * 0.23 + 1.1) * Math.sin(y * 0.19) + 0.05 * Math.sin(x * 0.11 - y * 0.07), r = 0.01 * smooth(0, 8, Math.min(x + 14, 48 - x, y + 48, 40 - y)) * Math.sin((x * 0.35 + y) * 6.3 + 1.2 * Math.sin(x * 0.8) + 0.8 * Math.sin(y * 0.37));
   const wall = Math.max(Math.abs(x) - 9.6, -16.9 - y, y - 49), pad = Math.hypot(x - PAD.x, z - PAD.z) - 8.4; return -0.012 + (f + r + 0.05) * smooth(0, 5, Math.min(wall, pad));
 };
 /** Whether somebody there is under the roof: in the street, or between its two doors. */

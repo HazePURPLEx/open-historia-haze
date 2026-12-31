@@ -235,11 +235,12 @@ def street(quick=False, alone=True):
     n = Net(7); LAMPS.clear(); STOPS.clear(); END = LONG - 2; Y0 = -12.
     n.sheet(lambda u, v: (mix(-7.5, OPEN + .05, u), mix(-9., LONG, v), 0 * u), 26, 160, lin("#8b8b8a"), STONE, False, .2, uv=lambda u, v: (mix(-7.5, OPEN + .05, u), mix(-9., LONG, v)))
     # Burnt tiles, each a hair otherwise, a pale row along both sides and down the middle.
-    for y0, y1, z, m in ((-9., 15., 0, 4), (15., END, 1, 3)):
+    for y0, y1, z, m in ((-9. if alone else -12.4, 15., 0, 4), (15., END, 1, 3)):
         n.zone = z; e = .40; ix, iy = np.meshgrid(np.arange(-14, 14), np.arange(int(y0 / e), int(y1 / e)), indexing="ij"); ix, iy = ix.ravel(), iy.ravel(); g = n.r; k = np.array([0, .05, .95, 1.]) if m == 4 else np.array([.0, .5, 1.]); a, b = np.meshgrid(k, k, indexing="ij"); a, b = a.ravel(), b.ravel(); rim = ((a < .01) | (a > .99) | (b < .01) | (b > .99)); shift = .5 * (iy % 2)
         px = (ix[:, None] + shift[:, None] + .012 + a[None] * .976) * e; py = (iy[:, None] + .012 + b[None] * .976) * e; tilt = g.normal(0, .0035, (len(ix), 2)); pz = .012 - .004 * rim[None] * (m == 4) + 0 * px; nn = np.stack([np.broadcast_to(tilt[:, :1], px.shape), np.broadcast_to(tilt[:, 1:], px.shape), np.ones_like(px)], -1)
         pale = (np.abs(ix + shift) > 11.4) | (np.abs(ix + shift + .5) < .8) & (iy % 6 < 1); base = np.where(pale[:, None], CREAM * .8, mix(lin("#a8593a"), lin("#c57f56"), g.uniform(0, 1, (len(ix), 1)) ** 1.5)) * g.uniform(.82, 1.08, (len(ix), 1)); q = len(k); c = np.array([[i * q + j, (i + 1) * q + j, (i + 1) * q + j + 1, i * q + j, (i + 1) * q + j + 1, i * q + j + 1] for i in range(q - 1) for j in range(q - 1)]).reshape(-1, 3); t = (c[None] + np.arange(len(ix))[:, None, None] * q * q).reshape(-1, 3)
         n.add(np.stack([px, py, pz], -1).reshape(-1, 3), unit(nn).reshape(-1, 3), t, np.repeat(base[:, None], q * q, 1).reshape(-1, 3) * mix(1., .6, (np.tile(rim, len(ix)) * (m == 4))[:, None]), CLAY, .34); cap(n, -5.8, 5.8, y0, y1, .006, lin("#4d3428"), CLAY, False, 40, int((y1 - y0) / .3), .9)
+    if not alone: n.zone = 0; [cap(n, side * (X + .25), side * (X + 3.6), Y0, END, .004, lin("#9a7350"), CLAY, side < 0, 14, 200, .8) for side in (-1, 1)]   # (The floors behind the arches.)
     bays = [y for y in np.arange(Y0, END - 1, BAY)]; sorts = {-1: ["work", "store", "canteen", "seeds"], 1: ["seeds", "canteen", "work", "store"]}
     for side in (-1, 1):
         n.zone = 0; wides = [3.7 if k % 3 != 2 else 3.0 for k in range(len(bays))]; low = [(y + BAY / 2, 0, w, 1.75 if w > 3.2 else 2.0) for y, w in zip(bays, wides)]; ups = [(y + BAY / 2 + o, HIGH + 1.15, 1.05, 1.05) for y in bays for o in (-1.25, 1.25)]

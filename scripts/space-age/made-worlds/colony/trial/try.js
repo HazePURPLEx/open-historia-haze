@@ -12,8 +12,8 @@ import { createBook } from "./rules.js";
 import settlers, { SUITED } from "./settlers.js";
 
 const $ = (id) => document.getElementById(id), KEYS = { KeyW: "ahead", ArrowUp: "ahead", KeyS: "back", ArrowDown: "back", KeyA: "left", ArrowLeft: "left", KeyD: "right", ArrowRight: "right", ShiftLeft: "fast", ShiftRight: "fast", Space: "jump" }, held = {}, TIERS = ["low", "medium", "maximum"];
-const START = { x: 3.4, z: 30.5, turn: 0.12, up: 0.03 }, DOWN = 9, ROUND = 105, DOORS = [{ z: LOCK - 0.14, zones: [3, 4] }, { z: NEAR - 0.25, zones: [5, 6] }], WINGS = 1.0, FREE = 1.9;
-let it = null, walker = null, crowds = [], glasshouse = null, book = null, before = 0, tier = matchMedia("(pointer: coarse)").matches ? "low" : "maximum", said = 0, down = 0, spot = null, walls = null, from = "", shown = "", told = 0; const took = [], doors = [];
+const START = { x: 5.6, z: 26.6, turn: 0.1, up: 0.04 }, DOWN = 9, ROUND = 105, DOORS = [{ z: LOCK - 0.14, zones: [3, 4] }, { z: NEAR - 0.25, zones: [5, 6] }], WINGS = 1.0, FREE = 1.9;
+let it = null, walker = null, crowds = [], glasshouse = null, book = null, before = 0, tier = matchMedia("(pointer: coarse)").matches ? "low" : "maximum", said = 0, down = 0, spot = null, walls = null, from = "", shown = "", brings = 0, hinted = 0; const took = [], doors = [];
 const size = () => it.size(window.innerWidth, window.innerHeight, Math.min(window.devicePixelRatio || 1, 1.5)), smooth = (k) => k * k * (3 - 2 * k), mix = (a, b, k) => a + (b - a) * k;
 const number = (n) => Math.round(n).toLocaleString("en-GB"), date = (day) => new Date(`${day}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
@@ -41,21 +41,21 @@ const key = (letter, words) => `<button data-key="${letter}"><b>${letter}</b>${w
 const top = () => { const passes = glasshouse.state === "builds", day = passes ? addGameDays(from, Math.round(60 * glasshouse.part)) : book.day; $("top").innerHTML = `<span>First Light</span><span>${date(day)}</span><span>${number(book.credits / 1000)} credits</span><span>${number(book.people)} people</span>`; };
 const act = (what) => {
   if (down < DOWN) return;
-  if (what === "E" && glasshouse.state === "none" && spot && !spot.why) { from = book.day; const got = book.build(); if (got.problem) { card(`<h2>Glasshouse</h2><p>${got.problem}</p>`); return; } glasshouse.begins(spot); spot = null; glasshouse.shows(null); it.shadows(); }
+  if (what === "E" && glasshouse.state === "none" && spot && !spot.why) { from = book.day; brings = book.offer()?.gain.born; const got = book.build(); if (got.problem) { card(`<h2>Glasshouse</h2><p>${got.problem}</p>`); return; } glasshouse.begins(spot); spot = null; glasshouse.shows(null); it.shadows(); }
   if (what === "R" && glasshouse.state === "stands") { const { x, z } = glasshouse.site, { me } = walker; if (Math.abs(me.x - x) < HOUSE.wide / 2 + 0.3 && Math.abs(me.z - z) < HOUSE.long / 2 + 0.3) Object.assign(me, { z: z + HOUSE.long / 2 + 2, x, vx: 0, vz: 0 }); book.back(); glasshouse.gone(); } top();
 };
 /** What the card says: only what he can do where he stands. */
 const says = () => {
   const { me } = walker, state = glasshouse.state;
   if (state === "builds") { card(`<h2>Your glasshouse is being built</h2><p>Day ${Math.round(60 * glasshouse.part)} of 60. You can walk about meanwhile.</p>`); glasshouse.shows(null); return; }
-  if (state === "stands") { const { x, z } = glasshouse.site; card(Math.hypot(me.x - x, me.z - z) < 24 ? `<h2>Your glasshouse is ready</h2><p>Its first tomatoes are ripe. With this food 10 more children are born every month.</p>${key("R", "Take it back, with its price and its days")}` : ""); return; }
+  if (state === "stands") { const { x, z } = glasshouse.site; card(!inside(me.x, me.z) && Math.hypot(me.x - x, me.z - z) < 45 ? `<h2>Your glasshouse is ready</h2><p>It stands where you chose. With its food ${brings} more children are born every month.</p>${key("R", "Take it back: money and days too")}` : ""); return; }
   const out = !inside(me.x, me.z) && me.x > FIELD.x0 - 14 && me.x < FIELD.x1 + 10 && me.z > FIELD.z0 - 8 && me.z < FIELD.z1 + 14; spot = out ? chosen({ x: me.x, z: me.z, turn: me.turn, up: me.up, eye: EYE }, (x, z, r) => { const to = it.solid().clear(x, z, r, 0); return Math.hypot(to.x - x, to.z - z) < 1e-3; }) : null; glasshouse.shows(spot, spot && !spot.why); if (!spot) { card(""); return; }
   const offer = book.offer(); card(`<h2>Glasshouse</h2><p>Your colony needs food most.</p><dl><dt>Price</dt><dd>${number(offer.price / 1000)} credits</dd><dt>Ready in</dt><dd>${offer.days} days</dd></dl>${spot.why ? `<p class="no">${spot.why}</p>` : key("E", "Build it here")}`);
 };
 const turn = (now) => {
   requestAnimationFrame(turn); const real = Math.min(0.5, (now - before) / 1000), some = Math.min(real, 0.1); before = now; if (down < DOWN) { down += some; if (down >= DOWN) $("hint").hidden = false; } else inSteps(real, (dt) => { opens(dt); walker.step(dt, held); if (Math.hypot(walker.me.x, walker.me.z) > ROUND) { const k = ROUND / Math.hypot(walker.me.x, walker.me.z); walker.me.x *= k; walker.me.z *= k; } });
   for (const crowd of crowds) crowd.step(some, walker.me); it.all.seconds.value += real; if (glasshouse.step(real, walker.me)) { book.pass(60); it.shadows(); top(); } else if (glasshouse.state === "builds") top();
-  place(); if (down >= DOWN) says(); if (!$("hint").hidden && (glasshouse.state !== "none" || spot)) $("hint").hidden = true; for (const crowd of crowds) crowd.show(some); const drawn = it.render(); took.push(now); while (took.length > 1 && now - took[0] > 1000) took.shift();
+  place(); if (down >= DOWN) says(); if (!$("hint").hidden) { hinted += some; if (hinted > 20 || glasshouse.state !== "none" || spot || inside(walker.me.x, walker.me.z)) $("hint").hidden = true; } for (const crowd of crowds) crowd.show(some); const drawn = it.render(); took.push(now); while (took.length > 1 && now - took[0] > 1000) took.shift();
   if (now - said > 500) { let most = 0; for (let n = 1; n < took.length; n += 1) most = Math.max(most, took[n] - took[n - 1]); $("told").textContent = `${took.length - 1} pictures a second, longest ${Math.round(most)} ms`; $("more").textContent = `${(drawn.triangles / 1e6).toFixed(1)} million triangles in ${drawn.calls} pieces`; said = now; }
 };
 const say = () => { for (const one of TIERS) $(one).setAttribute("aria-pressed", String(one === tier)); }, graphics = (how) => { if (!it || tier === how) return; tier = how; say(); it.graphics(tier); took.length = 0; };
