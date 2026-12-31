@@ -53,6 +53,51 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Game/Space/made/; Game/Space/boat/; runtime/space/age/crimes.js, prison.js, cityGoods.js, cityHomes.js
+  {
+    id: "2027-01-the-liss",
+    kind: "major",
+    date: "2027-01-02",
+    banners: [
+      {
+        theme: "theLiss",
+        scene: "descent",
+        title: "Down to the Liss",
+        lead: "Fly round the home of the Liss, choose their city, and your ship takes you down through fire and cloud to a landing pad on the water. No loading screen stands in the way.",
+        sections: [
+          { heading: "The way down", icon: "plane", items: [
+            "Your ship dives at the city you saw from space, glows as the air takes hold of it, and breaks through the clouds.",
+            "The city lies before you. You glide in over the sea and get out beside your ship.",
+          ] },
+          { heading: "Across their world", icon: "ship", items: [
+            "Eleven islands lie around the city: towns, reefs, a singing hollow, a crown under the sea. Boats you steer yourself take you there.",
+            "Point at any place on the map and a light takes you to it at once.",
+          ] },
+          { heading: "Round their star", icon: "star", items: [
+            "Their great ring and its harbours are solid now, and a portal, mirrors and a shipyard hang between their worlds.",
+            "Land in Ismere, a town of theirs under glass on the ice of Calal IV.",
+          ] },
+        ],
+      },
+      {
+        theme: "theLiss",
+        scene: "city",
+        title: "A city of shell and light",
+        lead: "Hundreds of people walk its quays and bridges. The light goes with the clock, from morning over a golden evening into the night.",
+        sections: [
+          { heading: "Live there", icon: "people", items: [
+            "Look at a weapon, a dress or a dish on display and buy it with one key.",
+            "Ride their trains, eat over the canal, dance in the club, or buy a furnished home.",
+          ] },
+          { heading: "Their law", icon: "swords", items: [
+            "Guards answer a crime in the city. Pay, give yourself up, fight or get away.",
+            "Whoever has killed goes to a prison under the sea. Wait there, or find the way out.",
+          ] },
+        ],
+        button: "To the Liss",
+      },
+    ],
+  },
   // Game/Space/fly/traffic/
   {
     id: "2027-01-ships-at-their-homes",
