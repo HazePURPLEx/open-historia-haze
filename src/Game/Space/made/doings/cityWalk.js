@@ -22,7 +22,9 @@ export const createCityWalk = ({ canvas, city, hour = "day", graphics = "high", 
   const { say, box, carriage: car = { half: 1, long: 8, ahead: 0, shape: "" } } = city, made = createMade({ canvas, say, hour, ...(worker ? { worker } : {}), ...(skins ? { skins } : {}), ...(renderer ? { renderer } : {}), ...(base ? { base } : {}) }); made.graphics(graphics);
   // (Whatever is solid says so beside its shape (stops.js), the houses he can go into as well; and whoever keeps them.)
   const solid = made.solid(), { clear } = solid; solid.fixed((city.keepers || []).map(({ at: [x, z] }) => ({ x, z, r: 0.3 })));
-  const places = createPlaces(city.doings), line = say.city.trams?.length ? createLine(say.city.trams[0], places.of("train")) : null, walker = createWalker({ ...start, solid, ground: made.ground, sea: made.sea }), { me } = walker; me.up = start.up || 0;
+  // (People too: they push gently and step aside, and the walls have the last word.)
+  const past = { ...solid, clear: (x, z, r, y, loose) => { const to = { x, z }; crowd?.clear(to, r, y); return clear(to.x, to.z, r, y, loose); } };
+  const places = createPlaces(city.doings), line = say.city.trams?.length ? createLine(say.city.trams[0], places.of("train")) : null, walker = createWalker({ ...start, solid: past, ground: made.ground, sea: made.sea }), { me } = walker; me.up = start.up || 0;
   const rooms = createRooms({ made, rooms: [...city.rooms, { id: "carriage", size: [car.half, 0], house: { at: [1e6, 1e6], turn: 0 }, build: car.build }] }), carriage = rooms.all.find((one) => one.id === "carriage"), seconds = () => made.all.seconds.value, music = createMusic({ seconds }), club = city.club ? places.by(city.club) : null;
   let day = clock, chosen = null, way = null, ways = null, waits = null, ride = null, crowd = null, keepers = null, gone = false, painted = null, looked = 0, volume = 0.6, law = null, tall = 900; const took = {}; const isOpen = (one) => openAt(one, day) && !law?.shut(one);
 
