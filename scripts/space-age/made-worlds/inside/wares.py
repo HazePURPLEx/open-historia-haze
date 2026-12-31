@@ -38,6 +38,9 @@ def found(shop):
             for j in range(len(got) - 1, i, -1):
                 a, b = got[i], got[j]
                 if a[0] == b[0] and np.linalg.norm((a[1] + a[2] - b[1] - b[2]) / 2) < CLOSE[shop]: a[1], a[2] = np.minimum(a[1], b[1]), np.maximum(a[2], b[2]); del got[j]; joined = True
+    # (What hangs close together on a rail in a wall gets a frame no wider than its place there.)
+    for of, lo, hi in got:
+        if of.split("-")[0] in ("gown", "coat", "tunic") and abs(lo[0] + hi[0]) / 2 > 4.3: mid = (lo + hi) / 2; lo[[0, 2]] = mid[[0, 2]] - .14; hi[[0, 2]] = mid[[0, 2]] + .14
     # (Nobody comes behind the counter to the back wall.)
     return [[of, *(round(float(v), 2) for v in (*((lo + hi) / 2), *(hi - lo)))] for of, lo, hi in got if (lo[2] + hi[2]) / 2 < 9.5]
 
