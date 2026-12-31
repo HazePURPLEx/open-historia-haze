@@ -29,6 +29,8 @@ export const createTravels = async ({ place, travel, light = false, calm = false
   const m = new Matrix4(), size = V(1, 1, 1), spot = V(), back = V(), up = V(), tail = V(), turn = new Quaternion(), him = { at: V(), way: V(), turn: new Quaternion(), busy: false }, stay = V(), tint = [0, 0, 0], apart = [...(station.there ? [{ at: station.at, r: 40 }] : []), ...(plan.quay ? [{ at: plan.quay.at, r: 26 }] : [])], quay = plan.quay && drawn.has(plan.quay.key) ? { ...plan.quay, matrix: new Matrix4() } : null; let been = null;
   if (quay) quay.matrix.compose(quay.at, quay.turn, size.set(1, 1, 1));
   const shine = (much, by = fire) => { tint[0] = by[0] * much; tint[1] = by[1] * much; tint[2] = by[2] * much; return tint; };
+  // (The lanterns, hearts and fires it carries shine out into the dark round them, less where one is close by.)
+  const glows = (lights, matrix, eye, sparks, k) => { for (const it of lights || []) { spot.fromArray(it.at).applyMatrix4(matrix); const off = spot.distanceTo(eye); sparks.show(spot, Math.max(it.r * k, off * 0.004), shine(0.55 * Math.min(1, off / 12), it.tint)); } };
   return {
     group, ships: there, plan, police, station,
     set({ seconds, camera, sun, below, down, sparks, at, dt, busy = false }) {
@@ -36,6 +38,7 @@ export const createTravels = async ({ place, travel, light = false, calm = false
       for (const one of there) one.on = poseOf(one, t, one.pose);
       if (been && dt > 0) him.way.copy(at).sub(been).divideScalar(dt); (been ||= V()).copy(at); him.at.copy(at); him.turn.copy(camera.quaternion); him.busy = busy; const now = police.step(rounds, him, dt, apart, ball.r + ball.low + 6), off = now.who >= 0 ? there[now.who] : null; if (off) { off.on = true; off.pose.at.copy(now.at); off.pose.turn.copy(now.turn); off.pose.way.copy(now.way); }
       if (quay) drawn.get(quay.key).hulls.put(quay.key, quay.matrix, { close: eye.distanceTo(quay.at) < CLOSE, seed: 1, mark: plan.people.coats?.[0] });
+      if (quay) glows(fleetShip(quay.key).lights, quay.matrix, eye, sparks, 1);
       for (const one of there) {
         if (!one.on) continue; const { pose, way, ends, reach } = one, { hulls, its } = drawn.get(one.ship), far = pose.at.distanceTo(eye), v = pose.way.length(), left = way.seconds - pose.s; let long = 1, jump = 0; one.size = 1; back.set(0, 0, 1).applyQuaternion(pose.turn);
         // (Down to the ground it goes far smaller than he sees this world: so it grows less as it goes under the lowest he can fly. Out of a harbour it comes from inside. And out of the dark it is there at once, drawn out as a line of light.)
@@ -44,6 +47,7 @@ export const createTravels = async ({ place, travel, light = false, calm = false
         if (far < LIGHTS || reach[2] > 6) hulls.put(one.ship, m, { close: far < CLOSE, seed: one.n * 0.37 + 1, burn, mark: one.coat });
         // (Its engines burn, and leave a thread of light behind it; from far off that is all there is to see of a small one.)
         const near = far < 260 + reach[2] * 30; let wide = 0; for (const it of its.engines) { wide = Math.max(wide, it.r); if (near) { spot.copy(it.at).applyMatrix4(m); flames.add([spot.x, spot.y, spot.z, it.r * 0.9 * k], [pose.turn.x, pose.turn.y, pose.turn.z, pose.turn.w], [it.tint[0], it.tint[1], it.tint[2], burn], [it.r * k * 7 * it.long * (0.05 + burn)]); } }
+        if (far < 700) glows(fleetShip(one.ship).lights, m, eye, sparks, k);
         tail.copy(pose.at).addScaledVector(back, reach[2] * 0.92 * k); const trail = Math.min(26, v * 0.55) * k, seen = Math.min(1, far / 60); if (trail > 1) { spot.copy(back).multiplyScalar(-trail); sparks.show(up.copy(tail).addScaledVector(back, trail), Math.max(wide * 0.5 * k, far * 0.0012), shine(0.5 * burn * seen), 1, spot); } if (far > 40) sparks.show(tail, Math.max(wide * 1.7 * k, far * 0.0065), shine((0.5 + 0.6 * burn) * Math.min(1, (far - 40) / 80)));
         // (And lamps that blink, each in its own time.)
         if (far > 25 && far < 900) { const blink = (t * 0.7 + one.seed) % 1; if (blink < 0.09 || (blink > 0.16 && blink < 0.21)) sparks.show(spot.set(0, reach[1], 0).applyQuaternion(pose.turn).multiplyScalar(k).add(pose.at), Math.max(0.35 * k, far * 0.003), shine(0.9, lamp)); }

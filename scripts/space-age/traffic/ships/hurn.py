@@ -98,8 +98,8 @@ def quay():
             loft([[(-.8, 2.2, low - 8.4), (.8, 2.2, low - 8.4), (.8, 2.2, low - 6.4), (-.8, 2.2, low - 6.4)][::-1], [(-.5, 11.2, low - 2.4), (.5, 11.2, low - 2.4), (.5, 11.2, low - 1.5), (-.5, 11.2, low - 1.5)][::-1]], "iron", soft=20)
             for x in (-1.2, 1.2): pipe([(x, 2.6, low + 9.6), (x * 1.05, 6.4, low + 3.6), (x * 1.1, 13.6, low + .1)], .13, "burnt", 6)
 
-ALL = {"hauler": (hauler, 112, 40, [(2.35, -18.6, 0, 1.3), (0, -18.8, 1.7, .7)]), "hall": (hall, 62, 31, [(3.7, -12.6, -.6, .95)]), "spark": (spark, 22, 11.4, [(0, -4.2, .1, .6)]), "warden": (warden, 40, 23, [(1.05, -7.9, 0, .7)]), "quay": (quay, 282, 88.2, [])}
+ALL = {"hauler": (hauler, 112, 40, [(2.35, -18.6, 0, 1.3), (0, -18.8, 1.7, .7)], [(s * 4.5, y, 2.8, 2.6, (1, .22, .04)) for s in (-1, 1) for y in (-9.9, 6.6)]), "hall": (hall, 62, 31, [(3.7, -12.6, -.6, .95)]), "spark": (spark, 22, 11.4, [(0, -4.2, .1, .6)]), "warden": (warden, 40, 23, [(1.05, -7.9, 0, .7)]), "quay": (quay, 282, 88.2, [], [(x, 10 * w, z - 5, 2.4, (1, .24, .05)) for z, w in ((-30, -1), (-10, 1), (10, -1), (30, 1)) for x in (-9.6, 9.6)])}
 if __name__ == "__main__":
-    for name, (make, metres, long, engines) in ALL.items():
+    for name, (make, metres, long, engines, *lights) in ALL.items():
         if len(sys.argv) > 2 and sys.argv[2] not in ("quick", "all", name): continue
-        ship(f"hurn-{name}", make, metres, long, sys.argv[1], (1, .42, .10), engines, (1, .30, .05))
+        ship(f"hurn-{name}", make, metres, long, sys.argv[1], (1, .42, .10), engines, lights[0] if lights else (), (1, .30, .05))

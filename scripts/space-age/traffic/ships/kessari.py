@@ -132,8 +132,8 @@ def quay():
             for i in range(7): bale(-5.4 + i * 1.8 + .4 * b.dice.random(), 10 + (1.6 if i % 2 else -1.6), low, 1.2, 1.3, .8 + .8 * b.dice.random())
             for x in (-1.4, 1.4): pipe([(x, 2.4, low - 5.6), (x * 1.6, 6.0, low - 3.4), (x * 2.2, 9.6, low - 1.0)], .30, "brass", 8); pipe([(x, 2.5, low + 11), (x * 2.0, 7.0, low + 4.6), (x * 3.4, 12.6, low + .2)], .09, "brass", 5)
 
-ALL = {"trader": (trader, 104, 37, [(2.0, -16.4, -.6, .95)]), "tug": (tug, 38, 16, [(2.5, -1.4, -.6, .44)]), "stall": (stall, 36, 8, [(2.9, -2.8, -.7, .36)]), "caravan": (caravan, 74, 27, [(3.0, -9.9, -1.5, .74)]), "watch": (watch, 34, 15.4, [(1.0, -5.5, 0, .55)]), "quay": (quay, 300, 94, [])}
+ALL = {"trader": (trader, 104, 37, [(2.0, -16.4, -.6, .95)], [(0, 17.3, 4.0, 1.7, (1, .42, .10)), (0, -7.6, 6.4, 1.5, (1, .42, .10))]), "tug": (tug, 38, 16, [(2.5, -1.4, -.6, .44)], [(0, 3.4, 0, 2.2, (1, .46, .12))]), "stall": (stall, 36, 8, [(2.9, -2.8, -.7, .36)], [(0, 0, 2.2, 1.6, (1, .42, .10)), (0, 0, -1.7, 1.8, (1, .42, .10))]), "caravan": (caravan, 74, 27, [(3.0, -9.9, -1.5, .74)], [(0, 12.3, -.2, 2.2, (1, .46, .12))]), "watch": (watch, 34, 15.4, [(1.0, -5.5, 0, .55)], [(0, 3.1, 0, 2.3, (1, .46, .12))]), "quay": (quay, 300, 94, [], [(0, 0, 45.6, 4, (1, .42, .10)), (0, 0, -47.6, 4, (1, .42, .10)), *[(s * 7, 10 * w, z - 5, 2.2, (1, .42, .10)) for z, w in ((-30, -1), (-10, 1), (10, -1), (30, 1)) for s in (-1, 1)]])}
 if __name__ == "__main__":
-    for name, (make, metres, long, engines) in ALL.items():
+    for name, (make, metres, long, engines, *lights) in ALL.items():
         if len(sys.argv) > 2 and sys.argv[2] not in ("quick", "all", name): continue
-        ship(f"kessari-{name}", make, metres, long, sys.argv[1], (1, .5, .14), engines, (1, .42, .10))
+        ship(f"kessari-{name}", make, metres, long, sys.argv[1], (1, .5, .14), engines, lights[0] if lights else (), (1, .42, .10))
