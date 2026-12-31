@@ -1,7 +1,7 @@
 /*! Open Historia — made worlds: Seyara, the fishing town of the Liss © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // A sickle of land round a lagoon, open to the east: houses under great shells all along its inner shore, the fishers' hall in the middle, golden sails hung out to dry on the ridge behind. One lands in the middle of the lagoon and has
 // the whole town round him. Metres, x east, z south, the sea at 0. Most is said round the middle of the lagoon: at_(r, a), a = 0 to the west, growing to the north.
-import { grown, PIECES } from "./lissGrown.js";
+import { grown, PIECES } from "../lissGrown.js";
 import { placeOf } from "../planet/liss.js";
 import { guardsOf } from "../planet/guard.js";
 import { ROOM_UP } from "../kitLissCottages.js";

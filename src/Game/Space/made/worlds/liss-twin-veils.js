@@ -1,7 +1,7 @@
 /*! Open Historia — made worlds: the Twin Veils, a jungle island of the Liss with a hidden lagoon © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // From the sea it is a wall of green. One comes ashore in the south, where somebody else's camp still stands, and goes in through a gorge; then it opens, and two rivers fall into a lagoon that no ship can see. Behind the greater of them there is dry ground.
 // Planet, place 52 W, 3 S: planet/liss.js. Its shape is landVeils.js `veils`, the falls kitFalls.js, the green kitJungle.js. North is -z.
-import { grown, PIECES } from "./lissGrown.js";
+import { grown, PIECES } from "../lissGrown.js";
 import { placeOf } from "../planet/liss.js";
 import { duskOf } from "../dusk.js";
 import { hoursOf } from "../lissHours.js";

@@ -12,6 +12,7 @@ import { KITS, shapesOf } from "./kit.js";
 import { CITY, createLanes, doorsAt } from "./city.js";
 import { createInsides, waterShows } from "./inside/insides.js";
 import { LAID, laidThere, loadLaid } from "./street/laid.js";
+import { createStillGlass } from "../boat/looks.js";
 import { stopsOf } from "./inside/stops.js";
 import { createTimes, toneInto, toneOf } from "./hours.js";
 import { createHeap, MIRROR, PICTURE, SHADOW } from "./heap.js";
@@ -175,6 +176,7 @@ export const createMade = ({ canvas, say: given_, hour: asked_ = "day", time = n
   const round_ = Object.fromEntries(Object.entries(SHIPS).map(([name, [half, low, top, end]]) => [name, Math.hypot(half, Math.max(-low, top), end)])), seen = (list, o, name) => { ball.radius = round_[name] * list[o + 4]; ball.center.set(list[o], list[o + 1], list[o + 2]); return seenIn.intersectsSphere(ball) || sheets.some(({ at }) => { ball.center.y = 2 * at - list[o + 1]; return seenIn.intersectsSphere(ball); }); };
   const drive = () => { if (insides && say.city?.trams?.length) insides.opens(doorsAt(say.city.trams[0], all.seconds.value)); if (lanes) for (const [name, [list, many]] of Object.entries(lanes.rows(all.seconds.value))) { if (!drives) { laneOf[name]?.(list, 0); continue; } flies[name] = [list, many]; insides?.goes(name, list, many, ROW, eye); (laneOf[name] ||= moving(name))(list, many); } if (ships) { seenIn.setFromProjectionMatrix(both.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); stops.lifts(); for (const [name, [list, many]] of Object.entries(ships.rows(all.seconds.value))) { if (drives) stops.lands(name, list, many, eye); (laneOf[name] ||= moving(name))(list, drives ? many : 0, seen); } trails.show(drives ? ships.trails : { list: ships.trails.list, many: 0 }); } };
   // Shops one can look into and walk into (inside/insides.js).
+  { /* (Clear glass over the boats that lie about: see-through things are drawn after all others, and not in the water's mirror.) */ const glass = createStillGlass({ all, scene }, say.finds); if (glass) { glass.dome.userData.dry = true; held.push(glass); } }
   const insides = say.insides ? createInsides({ say: say.insides, all, base, noted, ask: asker.ask }) : null, ahead = new Vector3(); if (insides) { stops.fixed(stopsOf(say.insides.units)); scene.add(insides.group); held.push(insides); }
   // A place whose light was worked out beforehand (street/street.js).
   const street = say.street ? createStreet({ folder: say.street, renderer, scene, all, base, ask: asker.ask }) : null; if (street) { scene.add(street.group); held.push(street); }

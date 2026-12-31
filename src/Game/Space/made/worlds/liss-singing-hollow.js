@@ -1,7 +1,7 @@
 /*! Open Historia — made worlds: the Singing Hollow, a sea cave of the Liss © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // One comes down inside, at the edge of a lagoon under a vault of rock, and looks out through its mouth at needles of limestone in the sea. Worn stones lead round the water and in through the east wall, lit by what lives there, to a smaller hall: over its pool the roof is open to the sky, and crystals hang that sing in the draught.
 // Planet, place 44 E, 12 S: planet/liss.js. Its rock: landHollow.js (land) and kitHollow.js (vault). Metres, x east, z south, the sea at 0; the mouth looks north.
-import { grown, PIECES } from "./lissGrown.js";
+import { grown, PIECES } from "../lissGrown.js";
 import { shaftOff, wayAt } from "../kitHollow.js";
 import { floorAt, HALL, hallOff, hillAt, passageOff, POOL, through } from "../landHollow.js";
 import { hoursOf } from "../lissHours.js";

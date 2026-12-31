@@ -1,7 +1,7 @@
 /*! Open Historia — made worlds: the Rose Spiral, a reef of pink coral that one sees from space © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Two arms of coral wind inwards through turquoise shallows, their backs just out of the water. One comes down on a small cay with trees like open shells, and walks along an arm, among corals as tall as trees and under the jaw of something that hunted here, to the pool in the middle where the Rose stands.
 // Planet, place 172 E, 33 S: planet/liss.js. The reef: landSpiral.js; the corals: kitCoral.js. North is -z.
-import { grown, PIECES } from "./lissGrown.js";
+import { grown, PIECES } from "../lissGrown.js";
 import { duskOf } from "../dusk.js";
 import { hoursOf } from "../lissHours.js";
 import { createLand } from "../land.js";

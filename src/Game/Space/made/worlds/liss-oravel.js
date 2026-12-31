@@ -1,7 +1,7 @@
 /*! Open Historia — made worlds: Oravel, the harbour of the Liss under the ring of docks © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // A round harbour open to the south, in its middle an isle with the lift of light that goes up to the ring. Round the water three terraces, one above the other: below the quay with the cranes, on the middle one the halls and a narrow lane behind them, on the uppermost the houses and the green. All of it lies round the middle of the water, [0, 0]: `P(r, a)` is a place r metres from there, `a` degrees from north over east. Metres, x east, z south, the sea at 0.
 // Planet, place 165 E, 19 N: planet/liss.js. What it is built of: kitCargo.js beside kitIsles.js.
-import { grown, PIECES } from "./lissGrown.js";
+import { grown, PIECES } from "../lissGrown.js";
 import { hash } from "../noise.js";
 import { createWaysOver } from "../isleWays.js";
 import { BRIDGE, bridgeAt, LIFT, REACH, TERRACES, WALK } from "../kitCargo.js";

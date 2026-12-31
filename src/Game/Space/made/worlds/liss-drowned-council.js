@@ -1,7 +1,7 @@
 /*! Open Historia — made worlds: the Drowned Council, an old city of the Liss in the sea © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Far from everything, on the other side of the world from the capital: rings of broken arcades round a court with eight seats, in clear shallow water. One comes to the small sand island in the south and walks
 // in over a causeway between columns. Metres, x east and z south, the court at 0,0, the sea at 0. The rings here are those one sees from space (planet/space.js).
-import { grown, PIECES } from "./lissGrown.js";
+import { grown, PIECES } from "../lissGrown.js";
 import { placeOf } from "../planet/liss.js";
 import { ROUNDS } from "../kitRuins.js";
 import { hash, soft } from "../noise.js";

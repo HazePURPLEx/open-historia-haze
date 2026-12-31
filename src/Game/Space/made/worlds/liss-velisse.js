@@ -1,7 +1,7 @@
 /*! Open Historia — made worlds: Velisse, the terraced town of the Liss © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // One steep hill, laid out in ten terraces with walls of dry stone: orchards, vines, flooded rice, grain and flowers all round it, white houses in the middle of its south side. Water comes up on its top, runs down through the
 // village on a stair of its own, and along an aqueduct to a tower in the west. Metres, x east, z south, the sea at 0. The terraces are built, not dug: each is so many lengths of kitLissVelisse.js, the land lies hidden under them.
-import { grown, PIECES } from "./lissGrown.js";
+import { grown, PIECES } from "../lissGrown.js";
 import { placeOf } from "../planet/liss.js";
 import { bedParts, createWaysOver } from "../isleWays.js";
 import { DEEP, LONG, RISE } from "../kitLissVelisse.js";

@@ -1,7 +1,7 @@
 /*! Open Historia — made worlds: the Ivory Teeth, needles of pale limestone in the shallows of the Liss' sea © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // A shelf of turquoise shallows, and out of it the needles rise, sheer from the water. Round the greatest of them somebody has cut a way: it goes up from a small beach, past a ledge, over a hanging bridge to a post on the next needle, and on to the post at the top.
 // Planet, place 122 E, 20 S: planet/liss.js. The needles, the way and what stands there: kitTeeth.js. North is -z.
-import { grown, PIECES } from "./lissGrown.js";
+import { grown, PIECES } from "../lissGrown.js";
 import { duskOf } from "../dusk.js";
 import { hoursOf } from "../lissHours.js";
 import { BRIDGE, GREAT, HANG, POST_R, PULPIT, sagAt, STAIR, TOP, wayAt, wayUp } from "../kitTeeth.js";

@@ -5,7 +5,7 @@ const BACK = Math.PI, RIGHT = Math.PI / 2, LEFT = -Math.PI / 2;
 const beside = (off, along) => along.flatMap((a) => [[a, -off, BACK], [a, off, 0]]), round = (off) => [[0, -off, BACK], [0, off, 0], [-off, 0, RIGHT], [off, 0, LEFT]], doors = (z) => ({ does: "door", at: [[0, z, 0], [0, z - 0.5, 0], [0, z - 1, 0]] });
 const END = { does: "view", all: true, at: [[4.6, 2.6, RIGHT], [-4.6, 2.6, LEFT], [4.4, -3, RIGHT]] }, RINGS = { place: [[4.6, 2.2], [-4.4, -2.6]], jettyend: [[-1.6, 2.8]] };
 const SHOP = { does: "stall", all: true, at: [[-0.7, 2.1, 0], [0.8, 2.2, 0]] }, COTTAGE = doors(-4.4);
-/** The things they have grown (worlds/lissGrown.js): shell seats, three round each coral table, shell shops one stands before, beds and pots one looks after. */
+/** The things they have grown (../../lissGrown.js): shell seats, three round each coral table, shell shops one stands before, beds and pots one looks after. */
 const GROWN = { shellseat: { does: "seat", at: [[0, -0.05, 0]] }, cafe: { does: "cafe", all: true, at: [0, 1, 2].map((k) => { const a = 0.4 + (k * 2 * Math.PI) / 3, x = Math.cos(a) * 0.84, z = -Math.sin(a) * 0.84; return [x, z, Math.atan2(-x, z)]; }) }, shellfood: SHOP, shellvases: SHOP, shelljewels: SHOP, planter: { does: "tend", at: round(1.75) }, clampot: { does: "tend", at: round(1.1), most: 6 } };
 export const FOLK = Object.freeze({
   // (They sit at the coral tables on the court, and look after their beds and boats.)

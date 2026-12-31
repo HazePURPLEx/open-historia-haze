@@ -1,6 +1,6 @@
 /*! Open Historia — made worlds: Auralis, the lighthouse town of the Liss © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Alone in deep water: a round harbour open to the south, white cottages on the slopes round it, over them the great light. One lands at the end of the jetty and has all of it before him. Metres, x east, z south, the sea at 0.
-import { grown, PIECES } from "./lissGrown.js";
+import { grown, PIECES } from "../lissGrown.js";
 import { placeOf } from "../planet/liss.js";
 import { guardsOf } from "../planet/guard.js";
 import { hash } from "../noise.js";

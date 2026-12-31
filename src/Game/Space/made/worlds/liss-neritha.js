@@ -1,7 +1,7 @@
 /*! Open Historia — made worlds: Neritha, the salt town of the Liss © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // A flat white island: six fields of brine that hold the whole sky, dams between them, three tall wheels with sails of shell that lift the sea into them, white houses and trees all round. One lands south of it and walks up between heaps of salt. Metres, x east, z south, the sea at 0.
 // Planet, place 112 E, 30 N: planet/liss.js. What it is built of: kitSalt.js beside kitIsles.js.
-import { grown, PIECES } from "./lissGrown.js";
+import { grown, PIECES } from "../lissGrown.js";
 import { hash } from "../noise.js";
 import { createWaysOver } from "../isleWays.js";
 import { DAM, PAN } from "../kitSalt.js";
