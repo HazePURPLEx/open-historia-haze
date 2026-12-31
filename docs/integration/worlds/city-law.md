@@ -75,3 +75,15 @@ Another people's law and guards, in this order:
 - Whole models near him cost about 0.38 million triangles each. The dead are light doubles, only one of them right at his feet is whole (`near.js`, `LIES`).
 - A place where he is let go or has to stand must not lie in a bed of plants: `doings.test.js` checks it.
 - Shots and eyes go by what is drawn (`made/shots.js`, `made.shots().first(from, to)`): `stops.js` is for feet, most of its walls are only 1.2 m high for whoever asks with a height, and points 1 m apart step over thin ones. Never ask `solid().clear` about a shot. Leaves, water and light stop nothing, glass does. Trains and ships that go by don't stop a shot. About 0.07 ms each without a graphics card.
+
+## The prison (2026-12-31)
+
+Whoever has killed goes to a prison under the capital's sea (`worlds/liss-prison.js`, shapes `kitPrison.js`, places `prisonPlan.js`). Its city object is `doings/liss/prison.js`; the live part `prison/keep.js` (pure, tested) and `prison/createKeep.js` stand where a city has its law; what is on screen is `prison/KeepScreen.jsx`. `boat/Sea.jsx` swaps the places: held people begin in the prison (`heldOn` in `runtime/space/age/crimes.js`), after the lift they stand at the docks.
+
+- The quiet way: hatch beside the great door, pumps, covered way, store (his weapons), lift. A bell, the guards behind the hatch go off, about 26 seconds nobody is there. Seen: doors shut, back in the cell, twice the guards for 30 days.
+- Years pass only when he says so in his cell. After an escape the price stays for good, and guards of that people know his face within 15 metres.
+- A page that shows it needs `prisonCrowd` for "liss-prison" and `onDays`. `scripts/space-age/city-life/try.jsx` with `?place=liss-prison` begins in the cell.
+- Bent ways are given in short pieces, else the floor has holes. Guards who walk stay light doubles (`one.plain`): the found model can only stand.
+- Pictures by script: a guard's fineness changes only in pictures that are drawn. Draw several before taking one of somebody near, else he looks coarse.
+
+NEXT: 1. join it into the city page's branch; 2. in the real game: a held person must land here, waiting must run the game's own skip; 3. by force, then with help (the plan's second and third way); 4. an escape written as an Action has no record in the save yet. Not tested: a real graphics card, sound by ear, a phone, an arrest after a real killing played right through into the cell.
