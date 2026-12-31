@@ -7,7 +7,7 @@ import { noted, PARTS } from "../look.js";
 import { FINE_HEAD } from "../fine.js";
 
 /** Until where a shop is all there, until where its front is, and until where one sees it at all: metres. */
-export const NEAR = 18, FRONT = 44, SEEN = 270;
+export const NEAR = 26, FRONT = 44, SEEN = 270;
 /** What a shop's smooth things mirror: its walls, and from where they were seen; and how many carriages can be near him at once. */
 const BOX = { lo: [-4.65, 0, 1.85], hi: [4.65, 4.3, 10.2], mid: [0, 1.75, 5.6] }, CARS = 6;
 const RANGE = "6.", DEEP = "8.9", BACK = "7.", PANES = { seen: [1.94, 4.94, 3.98], whole: [1.35, 5, 4.94] };
@@ -49,11 +49,11 @@ gl_FragColor=vec4(shown(hazed(c,vAt)),a);
 #include <colorspace_fragment>
 }`;
 const FLAT = `uniform vec3 pane;${PUT}void main(){put_(vec3(position.x*pane.y,position.y*pane.z,pane.x));}`;
-// (One flat pane: the look goes on behind it, step by step, until it is deeper than what lies there.)
+// (One flat pane: the look goes on behind it, step by step, until it is deeper than what lies there. Never at more than a certain slant: the picture knows only what one sees from the front, and things would tear.)
 const BEHIND = `${HEAD}uniform vec3 pane;uniform sampler2DArray seen;
 vec2 on_(vec3 q){vec2 p=(q.xy-vec2(0.,pane.z*.5))*${BACK}/(${BACK}+q.z-pane.x);return vec2(.5-p.x/(2.*pane.y),.5-p.y/pane.z);}
 float deep_(vec2 u){ivec2 m=textureSize(seen,0).xy;return texelFetch(seen,ivec3(clamp(int(u.x*float(m.x)),1,m.x-2),m.y/2+clamp(int(u.y*float(m.y/2)),1,m.y/2-2),int(vShop+.5)),0).r;}
-void main(){fade_();vec3 d=normalize(vIn-vEye);if(d.z<.02)discard;vec3 go=d/d.z*${DEEP};vec2 u=on_(vIn),gx=dFdx(u)*vec2(1.,.5),gy=dFdy(u)*vec2(1.,.5);float a=0.,b=1.;
+void main(){fade_();vec3 d=normalize(vIn-vEye);if(d.z<.02)discard;vec3 go=vec3(d.xy/d.z,1.);go.xy*=min(1.,.7/max(length(go.xy),1e-3));go*=${DEEP};vec2 u=on_(vIn),gx=dFdx(u)*vec2(1.,.5),gy=dFdy(u)*vec2(1.,.5);float a=0.,b=1.;
 // (What stands in the way is taken for no more than so thick: behind it the room goes on. If the look comes out nowhere, it is the last that was seen that far in.)
 for(int i=1;i<=36;i++){float t=float(i)/36.,z=deep_(on_(vIn+go*t));if(z<=t&&t-z<.075){b=t;break;}a=t;}
 if(b-a<.05)for(int i=0;i<4;i++){float t=(a+b)*.5;if(deep_(on_(vIn+go*t))<=t)b=t;else a=t;}

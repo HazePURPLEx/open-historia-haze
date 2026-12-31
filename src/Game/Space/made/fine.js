@@ -64,7 +64,7 @@ vec3 rooms(vec2 q,vec3 d,float n,float on_,float px){float e_=clamp(px*2.5,.004,
 #ifdef NO_ROOMS
 return vec3(1.,.74,.44)*on_*.4;
 #endif
-if(mfFurnished>.5)return furnished(q,d,n,on_,max(fwidth(q.x),fwidth(q.y)));
+if(mfFurnished>.5)return furnished(q,d,n,on_,px);
 vec2 p=fract(q);float m=fract(n*71.7),deep=.7+.9*m;vec3 t=vec3(mix(p.x,1.-p.x,step(0.,d.x))/max(abs(d.x),1e-4),mix(p.y,1.-p.y,step(0.,d.y))/max(abs(d.y),1e-4),deep/max(d.z,.02));float k=min(t.x,min(t.y,t.z));vec3 h=vec3(p,0.)+d*k;float in_=h.z/deep;vec3 warm_=mix(vec3(1.,.74,.44),mix(vec3(1.,.88,.70),vec3(.62,.95,1.),step(.86,fract(n*3.7))),step(.55,fract(n*17.3))),wall=mix(vec3(.62,.60,.55),mix(vec3(.30,.52,.54),vec3(.66,.50,.34),step(.5,fract(n*13.))),.55*step(.4,fract(n*31.))),c;float lamp_=0.;
 if(k==t.y){c=d.y>0.?wall*.8:mix(vec3(.34,.30,.26),vec3(.52,.50,.47),step(.5,fract(n*7.)));lamp_=d.y>0.?smoothstep(.17+e_,.17-e_,abs(fract(h.x*2.)-.5))*smoothstep(.30+e_*2.,.30-e_*2.,abs(fract(h.z*2.5)-.5)):0.;}else if(k==t.z){c=wall;c*=1.-.65*step(abs(h.x-.3-.4*n),.10)*step(h.y,.62);c=mix(c,vec3(.14,.42,.44),step(abs(h.x-.7+.3*m),.13)*step(abs(h.y-.55),.17));}else c=wall*.86;
 float day=mix(.85,.16,smoothstep(0.,.8,in_))*(1.-lamps*.985);c*=day+warm_*on_*mix(.30,.62,lamps)*(.45+.75*h.y)*(.55+.45*fract(n*41.));c*=.55+.45*smoothstep(0.,.10,min(h.y,1.-h.y));c+=warm_*lamp_*on_*mix(1.2,3.2,lamps);float blind=step(1.-.75*fract(n*23.)*step(.68,fract(n*5.)),p.y);return mix(c,vec3(.66,.66,.62)*((1.-lamps*.97)+warm_*on_*.35)*(.75+.25*mix(step(.5,fract(p.y*14.)),.5,smoothstep(.006,.025,px))),blind*.9);}
