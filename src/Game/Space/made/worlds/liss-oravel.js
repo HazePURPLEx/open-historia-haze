@@ -23,7 +23,7 @@ const TRACK = Z1 - 4; for (let x = X0 + 4, i = 0; x < X1; x += 8, i += 1) for (l
 treads.push({ at: [(X0 + X1) / 2, (Z0 + Z1) / 2], half: [(X1 - X0) / 2, (Z1 - Z0) / 2], y: YARD }); for (let x = X0 + 2.5, k = 0; x < X1; x += 5, k += 1) put(`quay${k % 2}`, [x, Z1 + 0.02], 0, { y: YARD + 0.02 }); treads.push({ at: [0, Z1 - 0.8], half: [(X1 - X0) / 2, 1.0], y: YARD + 0.02 });
 
 // The cranes, their necks over the ship.
-export const CRANES = [[-6, "crane0", 1], [22, "crane1", 1.06]]; for (const [x, shape, size] of CRANES) { put(shape, [x, TRACK], Math.PI + (x > 0 ? 0.10 : -0.05), { size, y: YARD }); glow(x, 8, TRACK + 3, "#ffd9a4", 2.6); } put("crane1", [44, TRACK], Math.PI / 2 + 0.55, { size: 0.86, y: YARD });
+export { TRACK }; export const CRANES = [[-6, "crane0", 1], [22, "crane1", 1.06]]; for (const [x, shape, size] of CRANES) { put(shape, [x, TRACK], Math.PI + (x > 0 ? 0.10 : -0.05), { size, y: YARD }); glow(x, 8, TRACK + 3, "#ffd9a4", 2.6); } put("crane1", [44, TRACK], Math.PI / 2 + 0.55, { size: 0.86, y: YARD });
 export const SHIP = [10, Z1 + 6.4]; put("freighter", SHIP, Math.PI / 2, { y: 0 }); for (const x of [-10, 4, 18, 30]) glow(SHIP[0] + x - 8, 5, SHIP[1] - 4.8, "#ffd9a4", 1.4);
 // The warehouses, their gates to the yard.
 export const STORES = [[-40, "warehouse0"], [-22, "warehouse1"], [-4, "warehouse2"], [14, "warehouse1"], [32, "warehouse0"]].map(([x, shape]) => [x, Z0 + 11.4, shape]); for (const [x, z, shape] of STORES) { put(shape, [x, z], Math.PI, { y: YARD }); glow(x, 4.2, z + 12.4, "#ffc88a", 3.2); if (shape === "warehouse1") glow(x, 3, z + 6, "#ffc27a", 3.4); }
