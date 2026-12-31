@@ -7,8 +7,9 @@ import { heartOf, HINGE, MANY, standsOn, TURN, wayOf, WIDE } from "../portal/sha
 import { beyondOf } from "./beyond.js";
 import { createDoor } from "./door.js";
 import { createBeams, createMany, createPaint } from "./draw.js";
+import { createClouds, createIce } from "./skins.js";
 import { PIECE, shapesOf } from "./shapes.js";
-import { across, BELLS, KM, LENS, MIRRORS, openAt, PORTAL, TOWNS, WORLDS, YARD } from "./stands.js";
+import { across, BELLS, CITIES, KM, LENS, MIRRORS, openAt, PORTAL, ROADS, TOWNS, WORLDS, YARD } from "./stands.js";
 import { berthsOn } from "./works.js";
 
 const V = (x = 0, y = 0, z = 0) => new Vector3(x, y, z), BALL = 1000, SIDE = 2048, IS = V(1, 1, 1), smooth = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -20,6 +21,7 @@ const upright = (at, up, turn, size) => { const y = V(...up).normalize(), [east]
 const at = (p) => p.map((v) => v * BALL);
 
 // What each world has. `mil`: how many mil a kilometre is. Gives { all: [[shape, matrix, how wide in kilometres, folds or glass]], spots: [[middle, how far round it]], where shadows fall, and `turn(it)` for what changes }.
+const HALF = new Set([1, 4, 6, 9]); // (Berths without a roof, in which a ship is half built.)
 const LAY = {
   mirrors({ mil, beams }) {
     const lens = facing(at(LENS.at), LENS.sends, [0, 1, 0], LENS.size * mil), heart = V(0, 0, 0.62).applyMatrix4(lens), mid = V(...at(MIRRORS[0].at)), rows = MIRRORS.map(() => ["mirror", new Matrix4(), 1.7]); let had = null;
@@ -30,7 +32,7 @@ const LAY = {
   },
   yard({ mil, beams }) {
     const base = facing(at(YARD.at), YARD.forward.map((v) => -v), YARD.up, YARD.size * mil), put = (x, y, z, k = 1) => base.clone().multiply(new Matrix4().compose(V(x, y, z), new Quaternion(), V(k, k, k))), all = [["spine", base, 5.6 * YARD.size]], lines = [];
-    for (let n = 0; n < 12; n += 1) { const [x, y, z] = berthsOn(n).at; all.push(["berth", put(x, y, z), 1.7 * YARD.size]); if (n === 3 || n === 8) continue; all.push(["great", put(x, y + 0.02, z + 0.05, 1.75), 1.2 * YARD.size]);
+    for (let n = 0; n < 12; n += 1) { const [x, y, z] = berthsOn(n).at; const half = HALF.has(n); all.push([half ? "bare" : "berth", put(x, y, z), 1.7 * YARD.size]); if (n === 3 || n === 8) continue; all.push([half ? "half" : "great", put(x, y + 0.02, z + 0.05, 1.75), 1.2 * YARD.size]);
       for (let k = 0; k < 7; k += 1) for (const s of [-1, 1]) if (hash(n * 9 + k, s) > 0.45) { const e = V(x + s * 0.105, y + s * 0.10, z + ((k + 0.5) / 7 - 0.5) * 1.29), to = V(x + s * 0.035, y + 0.03 * hash(k, n), e.z + 0.06 * (hash(n, k) - 0.5)); lines.push([e.applyMatrix4(base).toArray(), to.applyMatrix4(base).toArray(), 0.016 * YARD.size * mil, 1.3]); } }
     beams.lay(lines); return { all, spots: [[at(YARD.at), 4 * YARD.size * mil]] };
   },
@@ -48,17 +50,20 @@ const LAY = {
       for (let n = 0; n < MANY; n += 1) { const [x, y, z] = heartOf(step.shells), h = V(x, y, z).applyMatrix4(base.clone().multiply(new Matrix4().makeRotationZ(wayOf(n)))).toArray(); if (step.reach > 0 && holds < 1) lines.push([h, at(PORTAL.at), 0.30 * s * mil, (1 - holds) * (0.6 + 0.4 * step.reach)]); if (holds > 0) for (const e of [-1, 1]) { const a = wayOf(n) + (e * TURN) / MANY / 2; lines.push([h, V(Math.cos(a) * WIDE.door, Math.sin(a) * WIDE.door, 0.16).applyMatrix4(base).toArray(), 0.10 * s * mil, 0.34 * holds]); } }
       beams.lay(lines); beams.reach.value = holds > 0 ? 1 : step.reach; return true; } };
   },
-  towns({ mil }) {
-    const all = [], spots = [], firsts = new Map(); TOWNS.forEach((one, n) => {
-      const m = upright(at(one.up).map((v) => v * 1.0004), one.up, one.turn, one.size * mil), wide = 2.2 * one.size; all.push(["dome", m, wide], [`town${n % 2}`, m, wide], ["pane", m, wide]); const first = firsts.get(one.town); if (!first) { firsts.set(one.town, one); spots.push([at(one.up), 2.4 * mil]); return; }
-      // (Covered ways to the first dome of the town, in short pieces that follow the ground.)
-      const a = V(...first.up), b = V(...one.up), whole = a.angleTo(b), axis = a.clone().cross(b).normalize(), from = (first.size * 1.08) / (BALL / mil), to = whole - (one.size * 1.08) / (BALL / mil), many = Math.max(1, Math.round(((to - from) * BALL) / mil / PIECE)), long = ((to - from) * BALL) / many;
-      for (let k = 0; k < many; k += 1) { const w = from + ((to - from) * (k + 0.5)) / many, up = a.clone().applyAxisAngle(axis, w), go = axis.clone().cross(up).normalize(), begins = up.clone().multiplyScalar(BALL * 1.0004).addScaledVector(go, -long / 2); all.push(["way", new Matrix4().makeBasis(go, up, go.clone().cross(up)).scale(V(long, mil, mil)).setPosition(begins), 0.3]); }
-    }); return { all, spots };
+  towns({ mil, beams, paint, group }) {
+    const all = [], spots = [], begins = new Map(), lines = [], HIGH = BALL * 1.0004, up_ = (one) => V(...one.up), skin = createIce(paint, CITIES.map((_, t) => { const its = TOWNS.filter((one) => one.town === t); return [...its[0].up, Math.max(...its.map((one) => up_(one).distanceTo(up_(its[0]))))]; })); group.add(skin.mesh);
+    // (A covered way along the ground from one place to the next, in pieces that follow it, with a thread of light over it. `off`: how far from either end it begins, in radii of the world.)
+    const way = (a, b, offA, offB, wide, bright) => { const whole = a.angleTo(b), axis = a.clone().cross(b).normalize(), to = whole - offB, many = Math.max(1, Math.round(((to - offA) * BALL) / mil / PIECE)), long = ((to - offA) * BALL) / many, on = (w, high) => a.clone().applyAxisAngle(axis, w).multiplyScalar(high); if (to <= offA) return;
+      for (let k = 0; k < many; k += 1) { const w = offA + ((to - offA) * (k + 0.5)) / many, up = on(w, 1), go = axis.clone().cross(up).normalize(); all.push(["way", new Matrix4().makeBasis(go, up, go.clone().cross(up)).scale(V(long, mil * wide, mil * wide)).setPosition(up.clone().multiplyScalar(HIGH).addScaledVector(go, -long / 2)), 0.3]); lines.push([on(offA + ((to - offA) * k) / many, HIGH + 0.05 * wide * mil).toArray(), on(offA + ((to - offA) * (k + 1)) / many, HIGH + 0.05 * wide * mil).toArray(), 0.012 * wide * mil, bright]); } };
+    TOWNS.forEach((one, n) => {
+      const m = upright(at(one.up).map((v) => v * 1.0004), one.up, one.turn, one.size * mil), wide = 2.2 * one.size; all.push(["dome", m, wide], [`town${n % 2}`, m, wide], ["pane", m, wide]); if (one.from < 0) { begins.set(one.town, n); spots.push([at(one.up), 0.55 * mil]); return; }
+      const first = TOWNS[begins.get(one.town) + one.from]; way(up_(first), up_(one), (first.size * 1.08 * mil) / BALL, (one.size * 1.08 * mil) / BALL, 0.24, 0.8);
+    });
+    for (const [a, b] of ROADS) way(V(...TOWNS[begins.get(a)].up), V(...TOWNS[begins.get(b)].up), 0.02, 0.02, 0.30, 0.9); beams.lay(lines); return { all, spots, dispose: skin.dispose };
   },
-  bells({ mil }) {
-    const herds = new Map(); BELLS.forEach(({ herd, up, high }) => { if (!herds.has(herd)) herds.set(herd, [at(up).map((v) => v * high), 5.5 * mil]); });
-    return { all: BELLS.map(({ up, high, turn, size }) => ["bell", upright(at(up).map((v) => v * high), up, turn, size * mil), 3 * size]), spots: [...herds.values()] };
+  bells({ mil, paint, group }) {
+    const sea = createClouds(paint); group.add(sea.mesh); const herds = new Map(); BELLS.forEach(({ herd, up, high }) => { if (!herds.has(herd)) herds.set(herd, [at(up).map((v) => v * high), 2.6 * mil]); });
+    return { all: BELLS.map(({ up, high, turn, size }) => ["bell", upright(at(up).map((v) => v * high), up, turn, size * mil), 3 * size]), spots: [...herds.values()], dispose: sea.dispose };
   },
 };
 /** What the ground of each world sends up. */

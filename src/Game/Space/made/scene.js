@@ -32,6 +32,7 @@ import { createFar } from "./far.js";
 import { createFilm } from "./film.js";
 import { layLights } from "./gleam.js";
 import { MANY, pieces } from "./tile.js";
+import { createPanes } from "./panes.js";
 import { createWeather } from "./weather.js";
 import { createWildlife } from "./wildlife/wildlife.js";
 
@@ -64,6 +65,7 @@ export const createMade = ({ canvas, say: given_, hour = "day", worker = beside,
 
   if (say.weather || say.plumes) { const own = createWeather(say, all, AIR); for (const mesh of own.meshes) scene.add(mesh); held.push(own); }
 
+  if (say.panes) { const own = createPanes(say, all, AIR); for (const mesh of own.meshes) scene.add(mesh); held.push(own); }
 
   // The land: a square is cut in four when he is near. What isn't there yet is shown by the larger square it is part of.
   const own_ = ownOf(say); held.push(...(own_?.held || [])); const landM = landLook(all, own_), seaM = say.sea ? (say.sea.look === "lava" ? lavaLook(all, AIR) : seaLook(all)) : null, order = [1, 2, 8].map((each) => new BufferAttribute(pieces(each), 1)), squares = new Map(), eye = camera.position; held.push(landM); if (seaM) held.push(seaM); let turn = 0, stale = true;
