@@ -1,5 +1,6 @@
 # Open Historia — made worlds: the clay the insides of houses are shaped from (c) 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE).
 # Everything is a bent sheet of points, as in src/Game/Space/made/net.js, but worked out beforehand with numpy: x to the right as he looks in, y up, z inwards from the front of the house, in metres.
+# (`own` of a sheet: light it gives of itself, for each point, though it is made of something: only for what carries its light in its points.)
 # A sheet of some size gets a place of its own in the room's picture of light; a small thing carries its light in its points. bake.py lays the light on.
 import numpy as np
 
@@ -151,13 +152,13 @@ class Clay:
 
     def joined(self, only=lambda s: True):
         """(Shaped with x to the right as one looks in; given with x to the left, as net.js has a house that looks to -z.)"""
-        p, n, d, uv, lm, how, q, go = [], [], [], [], [], [], [], []; o = 0
+        p, n, d, uv, lm, how, q, go, own = [], [], [], [], [], [], [], [], []; o = 0
         for s in self.sheets:
             if not only(s): continue
             m = len(s["p"]); rough, metal, skin, much, kind = MATS[s["mat"]]; p.append(s["p"]); n.append(s["n"]); d.append(s["dye"])
             # (Where a surface lies on it again and again: 32 times at most, which a very long piece is drawn out for.)
             on = s["uv"]
             if kind != ART: on = on - np.floor(on.min(0)); on = on * min(1, 31.5 / max(on.max(), 1e-6))
-            uv.append(on); lm.append(s.get("lm", np.full((m, 2), -1.0))); how.append(np.tile([rough, metal, (SKINS.index(skin) if skin else -1), much, kind], (m, 1))); go.append(np.full(m, s["move"])); q.append(s["q"] + o); o += m
+            uv.append(on); lm.append(s.get("lm", np.full((m, 2), -1.0))); how.append(np.tile([rough, metal, (SKINS.index(skin) if skin else -1), much, kind], (m, 1))); go.append(np.full(m, s["move"])); own.append(s.get("own", np.zeros((m, 3)))); q.append(s["q"] + o); o += m
         if not p: return None
-        p, q = np.concatenate(p) * [-1, 1, 1], np.concatenate(q)[:, ::-1]; t = np.concatenate([q[:, [0, 1, 2]], q[:, [0, 2, 3]]]); area = np.linalg.norm(np.cross(p[t[:, 1]] - p[t[:, 0]], p[t[:, 2]] - p[t[:, 0]]), axis=1); return dict(p=p, n=np.concatenate(n) * [-1, 1, 1], dye=np.concatenate(d), uv=np.concatenate(uv), lm=np.concatenate(lm), how=np.concatenate(how), go=np.concatenate(go), t=t[area > 1e-9])
+        p, q = np.concatenate(p) * [-1, 1, 1], np.concatenate(q)[:, ::-1]; t = np.concatenate([q[:, [0, 1, 2]], q[:, [0, 2, 3]]]); area = np.linalg.norm(np.cross(p[t[:, 1]] - p[t[:, 0]], p[t[:, 2]] - p[t[:, 0]]), axis=1); return dict(p=p, n=np.concatenate(n) * [-1, 1, 1], dye=np.concatenate(d), uv=np.concatenate(uv), lm=np.concatenate(lm), how=np.concatenate(how), go=np.concatenate(go), own=np.concatenate(own), t=t[area > 1e-9])
