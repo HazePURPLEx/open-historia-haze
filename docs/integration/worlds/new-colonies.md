@@ -103,7 +103,18 @@ A page of its own; the game doesn't load any of it. You come down to a town of 5
 
 ## The page for each colony (step 2, a proposal)
 
-`scripts/space-age/made-worlds/colony/page/`: `ColonyPage.jsx` and `colonyPage.css` are the page, `show.jsx` and `tryPage.mjs` show it with a made-up world. It stands in the place of the six-sided tiles and their long card: how the colony is, what it needs most, what is being built, build something else, let somebody run it, walk there. Every figure and every sentence about one comes from the game (`colony.js`, `colonySaid.js`, `governed.js`); it says nothing new to the AI and has no rule of its own. The game doesn't load it. Still to do: join it to the game's map and flight, and try it with old saves and with every kind of colony.
+`scripts/space-age/made-worlds/colony/page/`: `ColonyPage.jsx` and `colonyPage.css` are the page, `show.jsx` and `tryPage.mjs` show it with a made-up world. It stands in the place of the six-sided tiles and their long card: how the colony is, what it needs most, what is being built, build something else, let somebody run it, walk there. Every figure and every sentence about one comes from the game (`colony.js`, `colonySaid.js`, `governed.js`); it says nothing new to the AI and has no rule of its own. The game doesn't load it. It does what the card of today does for building and for the people: sends people, gives a name, puts something else in a building's place, forgets what waits for money, shows what is being mended, takes a base as the colony it would be, and says when a colony rules itself.
+
+`kinds.js` has 17 kinds of colony as a save would hold them (the smallest, a row from before there were plots, a base, one without Domes, one that is full, one that broke away); `pressAll.mjs` opens each, presses everything and lets a year go by. 239 presses, none wrong (31 December 2026). **Not on it yet**, though today's card has them: green worlds, religion, trade lines, luxuries, the legend who lives there, the armoury, choosing by name who governs, the sum of metal, the hint where something would stand sooner. **Still to do:** those, joining it to the map and to flying, and real saves of players.
+
+## Where everything stands (step 3, first piece)
+
+`scripts/space-age/made-worlds/colony/plan/townPlan.js`, pure sums: from the numbers a save already holds it works out a town of any size, up to all 61 plots. `townPlan.check.js` checks it (`node --test`), `draw.mjs` draws it from above.
+
+- **Each plot number is one lot of ground,** always the same one. So old saves need nothing new, nothing moves as the colony grows, and lots whose numbers touch lie beside each other: that counts for what they do.
+- **Choosing a spot on foot** can give the number of the lot one looks at (`lotAt`), so the save needs no new field for it. The trial still lets one choose freely within its field; which of the two it is to be is open.
+- **Under one roof:** homes, parks, laboratories and works join the glass street through the nearest neighbour that hangs on it, in the order in which they were built. Everything else, and those no such neighbour reaches, stands outside with a road to the airlock. Roads run between the lots; where one meets a glass street it goes beneath.
+- **Open:** a colony of six people gets the same long street as one of thousands; it needs small beginnings. Twenty million people don't fit into 61 buildings one can count: the largest need towers or a skyline. A building whose kind changes from roofed to open can cut off those behind it. No shapes are made for any of this yet but the street, the glasshouse and what stands in the trial.
 
 ### Its materials
 
