@@ -5,6 +5,7 @@ import { wayAt } from "../kitHollow.js";
 import { floorAt, HALL, hallOff, hillAt, passageOff, POOL, through } from "../landHollow.js";
 import { hoursOf } from "../lissHours.js";
 import { hash } from "../noise.js";
+import { placeOf } from "../planet/liss.js";
 import home from "./liss.js";
 
 const SEED = 311, finds = [], lights = [], DEG = 180 / Math.PI, h = (n, q) => hash(n, q, SEED), put = (shape, at, turn = 0, more = {}) => finds.push({ shape, at, turn: turn * DEG, ...more }), glow = (x, y, z, hex = "#4fe6d6", strong = 2.4) => lights.push([x, y, z, hex, strong]);
@@ -38,7 +39,7 @@ export default {
   ...HOURS, lights: { byDay: true, all: lights, over: [-46, -46, 74, 74] },
   start: { x: LANDING[0], z: LANDING[1], turn: 0.1 },
   sea: { at: 0, colour: "#149a96", drink: [0.20, 0.034, 0.026], foam: "#ffffff", ledge: 1, calm: [14, 18, 54] },
-  sky: { ...home.sky, glow: [5.4, 5.4, 5.4], light: { colour: "#ffe6c0", strong: 5.2, from: [38, 288] }, suns: [{ from: [36, 16], colour: "#8fc4ff", wide: 0.034 }, { from: [31, 24], colour: "#a6ffc4", wide: 0.024 }] },
+  sky: { ...home.sky, docks: { at: placeOf("singing-hollow").at }, glow: [5.4, 5.4, 5.4], light: { colour: "#ffe6c0", strong: 5.2, from: [38, 288] }, suns: [{ from: [36, 16], colour: "#8fc4ff", wide: 0.034 }, { from: [31, 24], colour: "#a6ffc4", wide: 0.024 }] },
   ground: [
     { colours: ["#e6d6b0", "#f6ecd2"], wide: 34 },
     { skin: "gravel", colours: ["#4f8a74", "#86ab86"], below: [-0.8, -2.0], patch: [18, 0.40, 0.56], much: 0.75 },

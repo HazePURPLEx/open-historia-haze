@@ -1,5 +1,6 @@
 /*! Open Historia — made worlds: Auralis, the lighthouse town of the Liss © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Alone in deep water: a round harbour open to the south, white cottages on the slopes round it, over them the great light. One lands at the end of the jetty and has all of it before him. Metres, x east, z south, the sea at 0.
+import { placeOf } from "../planet/liss.js";
 import { hash } from "../noise.js";
 import { createWaysOver } from "../isleWays.js";
 import { hoursOf } from "../lissHours.js";
@@ -60,7 +61,7 @@ export default {
   ...hoursOf({ way: 318, moon: [38, 196] }), lights: { all: lights, over: [-70, -72, 80, 190] },
   start: { x: LANDING[0], z: LANDING[1] - 1, turn: 0 },
   sea: { at: 0, colour: "#1c8f9a", drink: [0.19, 0.036, 0.024], foam: "#ffffff", ledge: 1 },
-  sky: { ...home.sky, light: { colour: "#ffe6c0", strong: 5.0, from: [36, 222] }, suns: [{ from: [37, 224], colour: "#8fc4ff", wide: 0.034 }, { from: [33, 215], colour: "#a6ffc4", wide: 0.026 }] },
+  sky: { ...home.sky, docks: { at: placeOf("auralis").at }, light: { colour: "#ffe6c0", strong: 5.0, from: [36, 222] }, suns: [{ from: [37, 224], colour: "#8fc4ff", wide: 0.034 }, { from: [33, 215], colour: "#a6ffc4", wide: 0.026 }] },
   ground: [
     { colours: ["#ecdcb6", "#f9f0d8"], wide: 40 },
     { skin: "gravel", colours: ["#5b8a72", "#8fae86"], below: [-0.8, -2.0], patch: [22, 0.46, 0.60], much: 0.7 },

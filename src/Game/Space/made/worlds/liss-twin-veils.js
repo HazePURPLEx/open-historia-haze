@@ -1,6 +1,7 @@
 /*! Open Historia — made worlds: the Twin Veils, a jungle island of the Liss with a hidden lagoon © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // From the sea it is a wall of green. One comes ashore in the south, where somebody else's camp still stands, and goes in through a gorge; then it opens, and two rivers fall into a lagoon that no ship can see. Behind the greater of them there is dry ground.
 // Planet, place 52 W, 3 S: planet/liss.js. Its shape is landVeils.js `veils`, the falls kitFalls.js, the green kitJungle.js. North is -z.
+import { placeOf } from "../planet/liss.js";
 import { duskOf } from "../dusk.js";
 import { FALL } from "../kitFalls.js";
 import { createLand } from "../land.js";
@@ -16,7 +17,7 @@ const WAY = { shape: "trail", half: 1.5, edge: 4, along: [[-30, -204, 1.6], [-44
 const world = {
   name: "The Twin Veils", seed: SEED, base: -26, even: true, kit: "lissWild", skins: ["sand", "grass", "rock", "gravel"],
   sea: { at: 0, colour: "#159a94", drink: [0.20, 0.036, 0.030], foam: "#ffffff" },
-  sky: { top: "#2a6fb4", rim: "#c6dce0", warm: "#ffe0ae", far: 5200, deep: 460, light: { colour: "#ffe6c4", strong: 5.0, from: [48, 214] }, suns: [{ from: [48, 214], colour: "#8fc4ff", wide: 0.030 }, { from: [43, 206], colour: "#a6ffc4", wide: 0.024 }], shade: ["#aecbd4", "#7d8668", 1.45], clouds: { many: 18 }, film: { bright: 0.90 } },
+  sky: { docks: { at: placeOf("twin-veils").at }, top: "#2a6fb4", rim: "#c6dce0", warm: "#ffe0ae", far: 5200, deep: 460, light: { colour: "#ffe6c4", strong: 5.0, from: [48, 214] }, suns: [{ from: [48, 214], colour: "#8fc4ff", wide: 0.030 }, { from: [43, 206], colour: "#a6ffc4", wide: 0.024 }], shade: ["#aecbd4", "#7d8668", 1.45], clouds: { many: 18 }, film: { bright: 0.90 } },
   dusk: { ...duskOf({ way: 236, far: 5000, deep: 380, sea: { colour: "#0f8a88" }, film: { bright: 1.30, shine: 0.20 } }), shade: ["#94a6c4", "#6a6a50", 1.4] },
   land: [{ shape: "rolling", high: 4, wide: 240 }, ISLE, { shape: "rolling", high: 0.22, wide: 6, turns: 3 }],
   ground: [
