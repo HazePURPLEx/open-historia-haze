@@ -2,6 +2,7 @@
 // Pure: a world's description in (worlds.js), heights and colours out. The same sums run in the page and in the worker. Metres, x east and z south.
 import { createCity } from "./city.js";
 import { clamp, cloudy, hash, mix, ridged, rgb, soft, step } from "./noise.js";
+import { ISLE_LAND } from "./landIsles.js";
 import { WILD_LAND, WILD_WHERE } from "./landWild.js";
 import { createTowns, islandOf, REACH } from "./towns.js";
 
@@ -35,7 +36,7 @@ export const SHAPES = {
   dunes: (x, z, h, { high, wide, way = 0.6 }, seed) => { const u = (x * Math.cos(way) + z * Math.sin(way)) / wide + (cloudy(x / (wide * 3), z / (wide * 3), seed, 3) - 0.5) * 3.2, t = u - Math.floor(u), crest = t < 0.72 ? step(0, 0.72, t) : 1 - step(0.72, 1, t); return h + high * crest * (0.35 + 0.9 * soft(x / (wide * 2.2), z / (wide * 2.2), seed + 5)); },
   /** Deep winding valleys. */
   canyons: (x, z, h, { deep, wide, broad = 0.07 }, seed) => { const v = Math.abs(cloudy(x / wide, z / wide, seed, 3) - 0.5); return h - deep * step(broad, broad * 0.45, v) * (0.8 + 0.2 * step(broad * 0.6, 0, v)); },
-  ...WILD_LAND,
+  ...WILD_LAND, ...ISLE_LAND,
 };
 
 export const createLand = (say) => {

@@ -32,6 +32,8 @@ One place, three files of its own; nobody else touches them:
 2. `made/kitLiss<Name>.js`, only if it needs shapes nobody has yet; whatever two places need goes into `made/kitIsles.js`.
 3. `made/doings/liss/<key>.js`: what `doings/CityWalk.jsx` takes (`say`, `box`, `doings`, `houses`, …), as `doings/liss/city.js` does for the capital.
 
+Land that lies at one certain spot: `made/landIsles.js` (`isle` with beach, bays and cliffs, `plate` to build on, `bank`, broken `rings`), beside the shapes thrown by chance in `land.js` and `landWild.js`.
+
 Then one line in `LOADS` of `planet/list.js`. A place without that line can't be chosen, and nobody is told that it is finished.
 
 What stands on the ground must fit what is drawn from space: the same kind of land round it, the same colour of sea.
