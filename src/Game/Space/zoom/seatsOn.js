@@ -33,6 +33,9 @@ export const signOf = (rank, owner) => {
   return picture(21, `${outline}<circle r="10" fill="${EDGE}"/>${rays.map((one) => ray(...one)).join("")}<circle r="8.6" fill="${GOLD}" stroke="${EDGE}" stroke-width=".8"/><path d="M-6.1 6.1A8.6 8.6 0 0 1 6.1 -6.1" fill="none" stroke="${LIT}" stroke-width="1.3" transform="scale(.93)"/><circle r="6.9" fill="${EDGE}"/>${stone(6.4, 8, colour)}`);
 };
 
+/** How far up a sign at `x`, `y` goes to be clear of words written there, [[left, top, right, bottom]]: 0 where none are, or where it would have to go too far. */
+export const lift = ({ x, y, rank }, words) => { const half = WIDE[rank] / 2, on = words.filter(([left, top, right, bottom]) => x + half * 0.5 > left && x - half * 0.5 < right && y + half > top && y - half < bottom), up = Math.max(0, ...on.map(([, top]) => y + half - top)); return up <= half ? up : 0; };
+
 /** Which signs are seen, of rows { x, y, seen, rank, … } in the order of `seatsSeen`: one that comes close to a greater goes out as it does. */
 export const apart = (rows) => { const put = []; for (const one of rows) { if (one.seen < 0.02 || put.length >= MOST) continue; const near = put.reduce((least, other) => Math.min(least, Math.hypot(other.x - one.x, other.y - one.y) - (other.rank === "capital" ? 5 : 0)), Infinity), seen = one.seen * (near === Infinity ? 1 : smooth(APART[0], APART[1], near)); if (seen >= 0.02) put.push({ ...one, seen }); } return put; };
 
@@ -40,8 +43,8 @@ export const createSeatsOn = (names) => {
   const pool = [], known = new Map(), pictureOf = (rank, owner) => { const key = `${rank}|${owner}`; if (!known.has(key)) known.set(key, signOf(rank, owner)); return known.get(key); };
   let drawn = [];
   return {
-    /** `seats`: rows of seatsSeen, each with where its star is (`at`, light years) · `worldAt(place)`: where one of the worlds of the star he is at is in the picture, { x, y, r, seen }, or null. */
-    draw: (seats, { l, W, H, seen: starSeen, spotOf, worldAt, star }) => {
+    /** `seats`: rows of seatsSeen, each with where its star is (`at`, light years) · `worldAt(place)`: where one of the worlds of the star he is at is in the picture, { x, y, r, seen }, or null · `words`: what is written of his ships, which a sign keeps clear of. */
+    draw: (seats, { l, W, H, seen: starSeen, spotOf, worldAt, star, words = [] }) => {
       // (High above there is no star to see any more, and the sign lies on the spot.)
       const among = smooth(ln(0.35), ln(0.8), l), up = mix(26, 0, smooth(ln(700), ln(4000), l)), rows = [];
       for (const one of seats) {
@@ -49,7 +52,7 @@ export const createSeatsOn = (names) => {
         if (world) rows.push({ ...one, x: world.x, y: world.y - world.r - 7 - WIDE[one.rank] / 2, seen: world.seen * (1 - among) });
         if (among > 0) { const spot = spotOf(one.star), p = spot && starSeen(spot); if (p?.deep > 0.1) rows.push({ ...one, x: p.x, y: p.y - up * high, seen: among }); }
       }
-      drawn = apart(rows.filter(({ x, y }) => x > -20 && y > -20 && x < W + 20 && y < H + 20));
+      drawn = apart(rows.filter(({ x, y }) => x > -20 && y > -20 && x < W + 20 && y < H + 20)).map((one) => ({ ...one, y: one.y - lift(one, words) }));
       while (pool.length < drawn.length) { const on = document.createElement("s"); names.prepend(on); pool.push(on); }
       pool.forEach((on, n) => { const it = drawn[n]; on.style.opacity = it ? clamp(it.seen, 0, 1) : 0; if (!it) return; const key = `${it.rank}|${it.owner}`; if (on.dataset.sign !== key) { on.dataset.sign = key; on.className = it.rank; on.style.backgroundImage = pictureOf(it.rank, it.owner); } on.style.transform = `translate(${it.x.toFixed(1)}px,${it.y.toFixed(1)}px)`; });
     },

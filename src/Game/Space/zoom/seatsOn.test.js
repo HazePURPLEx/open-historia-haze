@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { POWERS } from "../../../runtime/space/age/others.js";
-import { apart, signOf, stoneOf } from "./seatsOn.js";
+import { apart, lift, signOf, stoneOf } from "./seatsOn.js";
 
 const row = (rank, x, more = {}) => ({ rank, x, y: 0, seen: 1, ...more });
 
@@ -18,4 +18,9 @@ test("a sign goes out as it comes close to a greater one, and never takes its pl
   const [, half] = apart([row("capital", 0), row("colony", 23)]); assert.ok(half.seen > 0 && half.seen < 1);
   assert.equal(apart([row("capital", 0, { seen: 0 }), row("colony", 5)]).length, 1, "one that isn't seen hides nothing");
   assert.ok(apart(Array.from({ length: 400 }, (_, n) => row("colony", n * 100))).length <= 48);
+});
+
+test("a sign goes up a little to leave words free, and stays where it is for any further off", () => {
+  const one = { x: 0, y: 0, rank: "capital" };
+  assert.equal(lift(one, []), 0); assert.equal(lift(one, [[-5, 10, 60, 28]]), 7); assert.equal(lift(one, [[40, 10, 90, 28]]), 0); assert.equal(lift(one, [[-5, -30, 60, 28]]), 0);
 });
