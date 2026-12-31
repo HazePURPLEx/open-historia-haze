@@ -4,7 +4,7 @@ Branch `items/loot-and-artifacts`, from `claude/project-thread-qezx2r` (`a67d6c0
 
 ## Where it stands (31 December 2026)
 - **The list is written:** `src/runtime/space/age/things.js`, 720 things: 60 for each of 12 peoples (Liss, green Liss, violet Liss, Hurn, Kessari, Naiun, Velune, Ordin, Orrukai, Ennu, Ouranth, Thrum), each 10 artifacts, 20 pieces of loot, 20 trade goods and 10 explorer's things.
-- **They have a shape in 3D** (`public/space-age/things/`, @MB@ together, @KB@ each on average). @SHAPES@
+- **They have a shape in 3D** (`public/space-age/things/`, 128 MB together, 180 KB each on average). All 720: each was looked at once on a sheet of pictures, and what was wrong there was made again.
 - **The owner has seen and approved** the list of the Liss and three of its shapes (the Eighth Cup, the diver's lamp, the captain's keys), and asked for the same for every people. **He hasn't seen the rest yet.**
 - **Nothing of it is in the game yet.** No shop, chest, market, pirate or inventory reads the list. The AI is told nothing.
 
@@ -55,6 +55,8 @@ Nothing here is changed by this branch. After the owner's yes:
 
 ## Not tested
 - A real graphics card, how smooth it runs, Windows. All pictures come from Chromium without a graphics card.
-- The things inside the playable city, in the city's own light (`fitted`). The pictures show the real food shop and the game's own glove, with lamps of the test page.
+- The things inside the playable city, in the city's own light (`fitted`). Bare metal lives from what it mirrors: with nothing bright around it, it looks black.
+- How each is held. Three were tried in the game's own glove (cup, lamp, keys); for the others the grip is worked out from their size.
 - The change to the lighter shape at 1.8 metres while one walks.
-- Prices and weights: my own guesses, never played.
+- Whether 128 MB is too much for the download. They are only fetched one by one when shown, but the desktop version would carry all of them.
+- Prices and weights: guesses, never played.
