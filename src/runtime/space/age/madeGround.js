@@ -26,3 +26,10 @@ export const madeGround = ({ key, kind }) => {
   };
   return { paint, pits, at };
 };
+// Where a world of fire is molten, 0 to 1, by its style (Game/Space/world/worldTypes.js) and the ground there: the map from space is painted from it (Game/Space/zoom/madeMaps.js), and the made worlds have their lakes there (Game/Space/made/onGlobe.js).
+export const lines = (g, size, from, to, turns = 4) => soft(from, to, cloudy(g.X * size + g.bend * 2, g.Y * size, g.Z * size + 5, turns, true));
+export const MOLTEN = Object.freeze({
+  fire: (g) => Math.max(lines(g, 1.8, 0.84, 0.95), soft(-0.55, -0.85, g.up)) * soft(0.45, -0.15, g.up),
+  crust: (g) => lines(g, 2.6, 0.9, 0.975, 3) * soft(0.36, 0.62, g.n) * 0.9,
+  melted: (g, x) => { const side = soft(0, 0.6, x + g.bend * 0.8 + (g.n - 0.5) * 0.7), sheet = 0.06 + 0.8 * lines(g, 2.4, 0.66, 0.97, 3); return Math.max(side * sheet * soft(0.5, -0.1, g.up), lines(g, 1.8, 0.92, 0.98) * 0.7); },
+});

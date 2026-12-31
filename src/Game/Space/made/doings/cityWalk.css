@@ -45,6 +45,9 @@
 .oh-city-pick > span[data-shut] { color: #f0b48b; }
 .oh-city-deal { border-top: 1px solid rgba(244, 241, 234, .12); margin-top: .9rem; padding-top: .9rem; }
 .oh-city-deal .oh-space-go { margin-top: .8rem; }
+/* (What a home has.) */
+.oh-city-has { display: grid; gap: .3rem; list-style: none; margin: .7rem 0; padding: 0; }
+.oh-city-has li { border-left: 3px solid #7fe9f2; padding-left: .7rem; }
 .oh-city-hues { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .6rem; }
 .oh-city-hues button { background: rgba(244, 241, 234, .05); border: 1px solid rgba(244, 241, 234, .14); border-radius: 999px; color: #f4f1ea; cursor: pointer; font: inherit; font-size: .88rem; min-height: 2.2rem; padding: .2rem .8rem; }
 .oh-city-hues button:hover { border-color: #d6a54b; }

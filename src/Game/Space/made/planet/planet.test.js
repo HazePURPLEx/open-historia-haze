@@ -3,7 +3,7 @@ import fs from "node:fs";
 import test from "node:test";
 import { homeParts } from "../../world/homesGl.js";
 import { apart, PLACES, pointOf } from "./liss.js";
-import { built, placesFrom } from "./list.js";
+import { built, fetchPlace, placesFrom } from "./list.js";
 import { PLACES_HEAD } from "./space.js";
 
 test("the places of the Liss' world lie all over it, and nowhere in one heap", () => {
@@ -22,4 +22,7 @@ test("one chooses from all the others, and only what is built can be picked", ()
   const rows = placesFrom("capital"); assert.equal(rows.length, 11); assert.ok(rows.every((one, n) => !n || one.km >= rows[n - 1].km)); assert.ok(built("capital")); assert.equal(placesFrom("seyara")[0].key, "capital");
   // (Every place that is built has its description.)
   for (const { key } of PLACES) if (key !== "capital" && built(key)) assert.ok(fs.existsSync(new URL(`../worlds/liss-${key}.js`, import.meta.url)), key);
+});
+test("everything there is to see at a place lies somewhere, and inside of it", async () => {
+  for (const { key } of PLACES) { if (key === "capital" || !built(key)) continue; const { default: city } = await fetchPlace(key), [x0, x1, z0, z1] = city.box; for (const { id, at: [x, z] } of city.doings) assert.ok(x > x0 && x < x1 && z > z0 && z < z1, `${key}, ${id}: ${x}, ${z}`); }
 });
