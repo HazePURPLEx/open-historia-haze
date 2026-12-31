@@ -19,7 +19,7 @@ const KEYS = { KeyW: "ahead", KeyS: "back", KeyA: "left", KeyD: "right", ShiftLe
 const NOBODY = Object.freeze({ near: null, passes: null, shut: false });
 /** Everything somebody on foot has about him. `busy`: he talks or looks through his things. */
 export const useFoot = () => {
-  const [near, setNear] = useState(null), [shut, setShut] = useState(false), [talk, setTalk] = useState(null), [things, setThings] = useState(false), [hand, setHand] = useState(""), [free, setFree] = useState(false), [said, setSaid] = useState(""), [digs, setDigs] = useState(false);
+  const [near, setNear] = useState(null), [shut, setShut] = useState(false), [talk, setTalk] = useState(null), [things, setThings] = useState(false), [hand, setHand] = useState(""), [free, setFree] = useState(false), [said, setSaid] = useState(""), [digs, setDigs] = useState(false), [drives, setDrives] = useState(false);
   const it = useRef(null), box = useRef(null), held = useRef({}), latest = useRef({}), over = useRef({}), tally = useRef(null), town = useRef(""), hush = useRef(0);
   const character = useRuntimeState("world", (world) => world?.character || null), arms = useMemo(() => armsWithHim(normalizeCharacter(character)), [character]);
   // (Nothing is in his hands that he hasn't with him any more.)
@@ -35,7 +35,7 @@ export const useFoot = () => {
       tell: (what, more) => { tally.current ||= createTally({ lives: (one) => one.row?.lives !== false }); tally.current.told(what, more); if (what === "hurt" && over.current.red) over.current.red.style.opacity = "0.7"; if (what === "choked") it.current.wake(); if (SAID[what]) { setSaid(SAID[what]); window.clearTimeout(hush.current); hush.current = window.setTimeout(() => setSaid(""), 5000); } },
       // (Everything stands still with the menus, the map or his things before him; while he talks the others go on.)
       moves: () => Boolean(it.current) && latest.current.mode === "in" && (latest.current.plays || Boolean(it.current.talks)),
-      turn: (dt, tall) => { const on = it.current; inSteps(dt, (by) => on.step(by, held.current, { tall })); on.draw(); tally.current ||= createTally({ lives: (one) => one.row?.lives !== false }); if (tally.current.due(dt)) count(); held.current.load = false; const driving = Boolean(on.walker.rides), { near: next, passes, shut: doors } = driving ? NOBODY : on.see(); setNear((had) => (had === next ? had : next)); setShut(doors); write(over.current, on, passes, dt); },
+      turn: (dt, tall) => { const on = it.current; inSteps(dt, (by) => on.step(by, held.current, { tall })); on.draw(); tally.current ||= createTally({ lives: (one) => one.row?.lives !== false }); if (tally.current.due(dt)) count(); held.current.load = false; const driving = Boolean(on.walker.rides), { near: next, passes, shut: doors } = driving ? NOBODY : on.see(); setDrives(driving); setNear((had) => (had === next ? had : next)); setShut(doors); write(over.current, on, passes, dt); },
       speak: (one) => { it.current.talk(one); setNear(null); setTalk(one); }, hush: () => { it.current?.talk(null); setTalk(null); },
       /** At the wheel of something nothing is in his hands. */
       empty: () => { it.current?.fight.forget([]); if (it.current?.dig?.out) it.current.dig.away(); setHand(""); },
@@ -49,7 +49,7 @@ export const useFoot = () => {
   }, []);
   // (Time stands still while he talks or looks through his things; with the map or the menus open it does by seat/useSeat.js.)
   const busy = Boolean(talk || things); useEffect(() => { if (!busy) return undefined; holdTime(); return goOn; }, [busy]);
-  return { ...own, own, it, box, held, latest, over, near, doors: shut, talk, things, arms, hand, free, said, busy, digs };
+  return { ...own, own, it, box, held, latest, over, near, doors: shut, talk, things, arms, hand, free, said, busy, digs, drives };
 };
 
 /** The keys and the mouse, while `plays`; with the menus, the map, a talk or his things before him the mouse is his again. */

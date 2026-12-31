@@ -14,6 +14,16 @@ const unpacked = async ({ image, flipY, premultiplyAlpha }) => {
   if (typeof HTMLImageElement === "undefined" || !(image instanceof HTMLImageElement) || image.naturalWidth * image.naturalHeight < 1 << 18 || typeof createImageBitmap === "undefined") return null;
   try { const answer = await fetch(image.currentSrc || image.src); return answer.ok ? await createImageBitmap(await answer.blob(), { imageOrientation: flipY ? "flipY" : "none", premultiplyAlpha: premultiplyAlpha ? "premultiply" : "none", colorSpaceConversion: "none" }) : null; } catch { return null; }
 };
+// (A pile of pictures, each as large as the others: some hundred megabytes at once would stop the page and everything else that draws. So it goes over a few at a time, and is made smaller for far off once, at the end.)
+const MOST = 6 << 20;
+export const inLayers = async (renderer, picture, gone = () => false) => {
+  const { data, depth } = picture.image, each = data.byteLength / depth, some = Math.max(1, Math.floor(MOST / each)), auto = picture.mipmapsAutoUpdate; if (depth <= some) { renderer.initTexture(picture); return; }
+  for (let at = 0; at < depth; at += some) {
+    if (gone()) { /* (Half of it is there: whoever draws it all the same gets it whole.) */ picture.clearLayerUpdates(); picture.needsUpdate = true; break; }
+    for (let n = at; n < Math.min(depth, at + some); n += 1) picture.addLayerUpdate(n); picture.mipmapsAutoUpdate = auto && at + some >= depth; if (at) picture.needsUpdate = true; renderer.initTexture(picture); await nextTask();
+  }
+  picture.mipmapsAutoUpdate = auto;
+};
 /** Settles once the pictures `list` is drawn with are in the graphics card: they go there one at a time, with a breath between, and not all of them the first time it is drawn. Asked once `madeReady` has settled, as only then is it known which are wanted. */
 export const picturesReady = async (renderer, list, gone = () => false) => {
   const all = new Set(), there = (one) => renderer.properties.get(one).__version === one.version, take = (value) => { if (value?.isTexture && !value.isRenderTargetTexture && value.image && !there(value)) all.add(value); else if (Array.isArray(value)) value.forEach(take); };
@@ -21,7 +31,7 @@ export const picturesReady = async (renderer, list, gone = () => false) => {
   const rows = [...all]; let soon = rows.length ? unpacked(rows[0]) : null;
   for (const [n, picture] of rows.entries()) {
     const made = await soon; if (gone()) { made?.close(); return; } soon = n + 1 < rows.length ? unpacked(rows[n + 1]) : null; if (there(picture)) { made?.close(); continue; }
-    if (made) { const was = picture.image; picture.image = made; renderer.initTexture(picture); picture.image = was; made.close(); } else renderer.initTexture(picture);
+    if (made) { const was = picture.image; picture.image = made; renderer.initTexture(picture); picture.image = was; made.close(); } else if (picture.isDataArrayTexture && picture.image.data) await inLayers(renderer, picture, gone); else renderer.initTexture(picture);
     await new Promise((done) => { setTimeout(done, 0); });
   }
 };
