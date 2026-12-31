@@ -45,7 +45,7 @@ export const ROADS = Object.freeze([[0, 1], [0, 2], [2, 3], [3, 4], [4, 5], [5, 
 const HERD = [-150, 6];
 // --- Gatherers over the clouds of the giant, in wide herds: many small ones, a few large ones among them; their hoses hang into the clouds. [lng, lat, how many, how wide the herd is]
 export const BELLS = Object.freeze([[-150, 6, 46, 1], [-118, -14, 34, 0.9], [-172, 24, 26, 0.8], [172, -9, 34, 1], [-20, 8, 30, 0.9], [60, -12, 30, 1], [112, 5, 34, 0.9], [22, 26, 20, 0.7], [-70, 17, 26, 0.8]].flatMap(([lng, lat, many, wide], h) => Array.from({ length: many }, (_, n) => {
-  const up = wayTo(lng, lat), [e, no] = across(up), a = n * 2.4 + h + 0.7 * hash(n, h, 1), r = 0.052 * wide * Math.sqrt(n + 0.2) * (0.75 + 0.5 * hash(n, h, 3)), way = unit(plus(up, times(e, Math.cos(a) * r * 1.7), times(no, Math.sin(a) * r))), size = n === 0 ? 0.34 : n % 9 === 4 ? 0.20 + 0.06 * hash(n, h, 8) : 0.060 + 0.075 * hash(n, h, 8) ** 1.6;
+  const up = wayTo(lng, lat), [e, no] = across(up), a = n * 2.4 + h + 0.7 * hash(n, h, 1), r = 0.052 * wide * Math.sqrt(n + 0.2) * (0.75 + 0.5 * hash(n, h, 3)), way = unit(plus(up, times(e, Math.cos(a) * r * 1.7), times(no, Math.sin(a) * r))), size = n === 0 ? 0.34 : n === 1 ? 0.26 : n === 2 ? 0.19 : /* (three great ones together, so that one sees at once that it is a herd) */ n % 9 === 4 ? 0.20 + 0.06 * hash(n, h, 8) : 0.060 + 0.075 * hash(n, h, 8) ** 1.6;
   return Object.freeze({ herd: h, up: way, high: 1.012 + ((2.5 + 0.8 * hash(n, h, 5)) * size) / 14.2 + 0.006 * hash(n, h, 6), size, turn: hash(n, h, 2) * 6.283 }); })));
 
 const row = (place, key, at, inn, out, size, does) => Object.freeze({ place, key, at, in: inn, out, size, does });
