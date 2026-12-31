@@ -11,8 +11,8 @@
 .oh-city-keys kbd:not(:nth-child(-n + 4)) { margin-left: .6rem; }
 .oh-city-where { animation: oh-city-where 3.4s both; font-size: 1.9rem; font-weight: 700; left: 50%; position: absolute; text-shadow: 0 2px 14px #04060a, 0 0 3px #04060a; top: 14%; transform: translateX(-50%); }
 @keyframes oh-city-where { 0%, 100% { opacity: 0; } 14%, 76% { opacity: 1; } }
-.oh-city .oh-city-hint { align-items: center; background: var(--back); border-radius: 12px; bottom: 5.5rem; display: flex; gap: .55rem; left: 50%; max-width: min(90vw, 44rem); padding: .6rem 1.1rem; position: absolute; transform: translateX(-50%); }
-.oh-city-hint b { font-size: 1.05rem; }
+.oh-city .oh-city-hint { align-items: center; background: var(--back); border-radius: 12px; bottom: 5.5rem; display: flex; gap: .55rem; left: 50%; max-width: min(90vw, 44rem); padding: .6rem 1.1rem; position: absolute; transform: translateX(-50%); width: max-content; }
+.oh-city-hint b { font-size: 1.05rem; white-space: nowrap; }
 .oh-city-hint span { color: #cfd6d4; }
 .oh-city-hint kbd { border-color: var(--gold); color: var(--gold); font-size: .95rem; padding: .15rem .55rem; }
 .oh-city-corner { bottom: 1.2rem; display: grid; justify-items: center; position: absolute; right: 1.2rem; width: 220px; }
