@@ -1,6 +1,7 @@
 /*! Open Historia — made worlds: what is solid in the Liss' houses © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // In a front's own measures (liss/fronts.js): x along it, z into the house. The rooms behind it (liss/rooms.js) are said here too, so that whoever puts up the front has all of the house. The form: made/solids.js.
 import { along, bent, wall } from "../../solids.js";
+import { FOR_TWO, WINDOW } from "./venues.js";
 
 const both = (rows) => rows.flatMap((one) => [one, Array.isArray(one) ? [-one[0], ...one.slice(1)] : { ...one, x: -one.x, turn: -(one.turn || 0) }]);
 /** A counter bent towards whoever comes (rooms.js `counter`). */
@@ -13,9 +14,9 @@ export const ARMS = [
   ...both([wall(3.1, 1.32, 10, 1.92), ...[0, 1, 2, 3].map((k) => wall(2.74 - k * 0.32, -0.12 + k * 0.5, 3.45, 0.42 + k * 0.5)), wall(8.12, 1.9, 10, 19.2), wall(4.6, 18.55, 9, 19.2)]),
   wall(-9, 18.0, 9, 19.2), [-3.1, 8, 0.62], [3.1, 8, 0.62], ...counter({ z: 13.6, r: 6.2 }),
 ];
-/** The restaurant: open in the middle, a low rail to both sides, seats round the tables, the counter. */
+/** The restaurant: open in the middle, a low rail to both sides, seats round the tables, tables for two, the counter. */
 export const FOOD = [
-  ...both([wall(2.72, 1.18, 10, 1.9), wall(8.42, 1.9, 10, 19.2), ...[5.2, 9.4].flatMap((z) => booth(6.2, z, -Math.PI / 2))]), wall(-9, 18.75, 9, 19.2), ...counter({ z: 13.4, r: 9, wide: 0.92 }),
+  ...both([wall(2.72, 1.18, 10, 1.9), wall(8.42, 1.9, 10, 19.2), /* (A table along the window, its chairs, a bush by the wall, and tables for two in the hall: inside/plate.py ALONG, PAIRS.) */ wall(3.84, 1.9, 8.42, 2.28), ...WINDOW.map((x) => [x, 2.7, 0.29]), [7.85, 11.6, 0.3], ...FOR_TWO.flatMap(([x, z]) => [[x, z, 0.55], [x, z - 0.85, 0.27], [x, z + 0.85, 0.27]]), ...[5.2, 9.4].flatMap((z) => booth(6.2, z, -Math.PI / 2))]), wall(-9, 18.75, 9, 19.2), ...counter({ z: 13.4, r: 9, wide: 0.92 }),
 ];
 /** The dance club: the wave over its front, the mouth of its door, the bar on the left and what stands behind it, the stage, seats on the right. */
 const STAGE = 8, across = (z) => 6.6 * Math.sqrt(Math.max(0, 1 - ((21 - z) / 4.09) ** 2));

@@ -166,9 +166,6 @@ def lit(clay, shop, made, folder, name, samples):
 
 def everything(clay, shop, made, folder, name, samples, panes=False):
     """Bakes lamps and daylight, takes the pictures, writes them all."""
-    # (What the game cannot read is found before the long work, not after it.)
-    for key, (_o, j) in made.items():
-        if key[0] != "street": packed(j, None, None, key[1] in (GLOW, ART + 10))
     if not panes: rgb, points, day, points2 = lit(clay, shop, made, folder, name, samples)
     bpy.context.scene.world.node_tree.nodes["Background"].inputs[1].default_value = 0
     # What one sees of it from the street, and how deep: the room alone (for behind the real front), and with its front (for far off).
@@ -201,7 +198,7 @@ if __name__ == "__main__":
     people, name, folder = sys.argv[1:4]; more = sys.argv[4:]; opt = lambda key, many=1, other=None: more[more.index(key) + 1:more.index(key) + 1 + many] if key in more else other; own = importlib.import_module(people); os.makedirs(folder, exist_ok=True)
     clay = own.build(name); shop = own.SHOPS[name]; dots = clay.laid(shop.get("sheet", 1024)); samples = int(opt("--samples", 1, ["64"])[0]); s = scene(samples, 1120, 630); sheet = sheet_of(os.path.join(folder, "art.webp")); made = groups(clay, sheet); light(shop); s.world.node_tree.nodes["Background"].inputs[0].default_value = (.10, .22, .25, 1); s.world.node_tree.nodes["Background"].inputs[1].default_value = .5
     print("triangles", sum(len(j["t"]) for _, j in made.values()), "dots a metre", round(dots))
-    views = opt("--look", 3); [packed(j, None, None, False, shop.get("box", {}).get("grain", 2048)) for _, j in made.values()]  # (Whether it can be written down at all, before it is lit.)
+    views = opt("--look", 3); [packed(j, None, None, False, shop.get("box", {}).get("grain", 2048)) for key, (_, j) in made.items() if key[0] != "street"]  # (Whether it can be written down at all, before it is lit.)
     if not views: everything(clay, shop, made, folder, name, samples, "--panes" in more)
     if views:
         s.view_settings.view_transform = "AgX"; s.view_settings.exposure = float(opt("--open", 1, ["0"])[0]); eye([float(v) for v in views[1].split(",")], [float(v) for v in views[2].split(",")], fov=float(opt("--fov", 1, ["70"])[0])); s.render.filepath = views[0]; bpy.ops.render.render(write_still=True)
