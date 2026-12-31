@@ -120,7 +120,7 @@ export const createWonders = ({ seen, design = () => null, calm = false, light =
     const lives = livesAt(star), always = () => true, rows = lives === "maw" ? [{ near: always, make: async () => maw(await modelOf("maw")) }] : lives === "swarm" ? [{ near: always, make: () => swarm() }] : [];
     // (Pirates that are at a place of his: their fight is seen from afar till he goes in.)
     if (!calm) rows.push({ near: always, make: (how) => { if (!seen().raid) return null; const side = across(how.ahead, how.camera.up); return createFarFight({ at: how.at.clone().addScaledVector(how.ahead, 2600).addScaledVector(side, 900).addScaledVector(how.camera.up, 420), across: side, up: how.camera.up.clone(), wide: 520 }); } });
-    if (place && travel) { let from = null; const arrives = (how) => { from ??= how.seconds; return true; }; rows.unshift({ near: arrives, make: (how) => createTravels({ place, travel, light, calm, nth, from: from ?? how.seconds }) }); }
+    if (place && travel) { rows.unshift({ near: always, make: () => createTravels({ place, travel, light, calm, nth }) }); }
     const sky = lives !== "maw" ? null : (renderer, had) => { const gas = createHeavens(renderer, { side: light ? 768 : 1536, glory: 2.1, many: light ? 9000 : 26000 }); had.group.children[0].visible = false; had.group.children[1].visible = false; const group = new THREE.Group(); group.add(gas.group, had.group); return { group, set: (how) => { gas.set(how); had.set(how); }, dispose: () => { gas.dispose(); had.dispose(); } }; };
     return { ...holder(rows), sky };
   };

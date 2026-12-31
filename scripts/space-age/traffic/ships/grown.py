@@ -23,27 +23,32 @@ def chitin(ribs=9, bone=.0, wet=.16):
     return look
 raw = lambda u, v, p: (*mixed(FLESH, (.62, .20, .14), noise(p, .8)), .3, 0, .10 + .30 * smoothly(.55, .9, noise(p, 1.3)))
 def claw(points, r, look=None, up=(0, 0, 1)): limb(points, lambda t: (r * (1 - t) ** .8 + .015, r * .7 * (1 - t) ** .8 + .015), look or chitin(5, .9), up, 8, 16)
-def shell(y0, y1, w, h, lift=0.0, mats=(BONE, BLACK)):
-    """Plates over its back, one over the next."""
-    n = 2 if b.FAR else 5
+def on_(points, size):
+    """For `shell`: how wide, how high and how far up the body is that `limb` makes of these."""
+    ys, zs = [q[1] for q in points], [q[2] for q in points]; return lambda y: (*size(float(np.interp(y, ys, np.linspace(0, 1, len(ys)))))[:2], float(np.interp(y, ys, zs)))
+def shell(y0, y1, w, h, lift=0.0, mats=(BONE, BLACK), like=None, n=5):
+    """Plates over its back, one over the next. `like`(y): how wide, how high and how far up its body is there, for plates that lie close on it."""
+    n = 2 if b.FAR else n
     for i in range(n):
-        a, e = y1 + (y0 - y1) * i / n, y1 + (y0 - y1) * (i + 1.45) / n; k = S(math.pi * (.16 + .68 * (i + .5) / n)); skin(lambda u, v: np.array([w * k * S((u - .5) * 2.5) * (.55 + .45 * v), a + (e - a) * v - .5 * abs(u - .5), h * k * C((u - .5) * 2.5) * (.86 + .22 * v) + lift]), 14, 6, lambda u, v, p: (*mixed(mixed(mats[0], np.array(mats[0]) * .6, noise(p, .6)), mats[1], smoothly(.55, 1, v) * .8 + .5 * band(u * 7, .03, .05) * v), .34, .05, 0), False, True)
+        a, e = y1 + (y0 - y1) * i / n, max(min(y0, y1), y1 + (y0 - y1) * (i + (1.25 if like else 1.45)) / n)
+        def close(u, v): y = a + (e - a) * v; wide, high, up = like(y); out = 1.035 + .05 * v; return np.array([wide * out * S((u - .5) * 2.5), y - .5 * abs(u - .5), high * out * C((u - .5) * 2.5) + up])
+        k = S(math.pi * (.16 + .68 * (i + .5) / n)); skin(close if like else lambda u, v: np.array([w * k * S((u - .5) * 2.5) * (.55 + .45 * v), a + (e - a) * v - .5 * abs(u - .5), h * k * C((u - .5) * 2.5) * (.86 + .22 * v) + lift]), 14, 6, lambda u, v, p: (*mixed(mixed(mats[0], np.array(mats[0]) * .6, noise(p, .6)), mats[1], smoothly(.55, 1, v) * .8 + .5 * band(u * 7, .03, .05) * v), .34, .05, 0), False, True)
 def drone_():
-    limb([(0, -3.2, .1), (0, -1.4, .3), (0, .8, .2), (0, 2.6, -.1)], spindle(1.05, .8, .42), chitin(7, 0)); shell(-2.6, 2.2, 1.12, .95, .15)
+    limb([(0, -3.2, .1), (0, -1.4, .3), (0, .8, .2), (0, 2.6, -.1)], spindle(1.05, .8, .42), chitin(7, 0)); shell(-2.8, 2.3, 0, 0, 0, like=on_([(0, -3.2, .1), (0, -1.4, .3), (0, .8, .2), (0, 2.6, -.1)], spindle(1.05, .8, .42)))
     def side():
         claw([(.7, 1.2, -.2), (1.9, 2.4, -.4), (1.6, 4.0, -.7), (.7, 4.9, -.8)], .30); claw([(.9, -.4, .1), (2.4, -.6, .6), (3.0, -2.4, .3)], .24); claw([(.8, -1.4, -.2), (2.0, -2.2, -.7), (2.2, -4.0, -1.4)], .2); bead(.52, 2.0, .28, .15, EMBER, 1)
         skin(lambda u, v: np.array([.5 + 3.0 * v * (.55 + .45 * S(math.pi * u)), .6 - 3.6 * u - 1.0 * v, .7 + .9 * v]), 8, 8, lambda u, v, p: (*mixed((.38, .16, .13), (.15, .07, .12), band(u * 6 + v, .08, .08)), .2, .1, .10), False, True)
     both(side); [limb([(0, -2.6, .1), (0, -4.2, .5), (0, -5.6, 1.5)], spindle(.34, .34, .25), chitin(6, .4), nu=8, nv=14)]; bead(0, -3.2, .0, .4, EMBER, .9)
 def mule():
     """It carries a piece of a broken moon home, held in its legs."""
-    limb([(0, -8.5, .6), (0, -4, 2.2), (0, 2, 2.4), (0, 7.5, 1.0), (0, 9.5, .2)], spindle(3.0, 2.0, .5), chitin(11, 0)); shell(-7.5, 7.5, 3.3, 2.5, 1.5); rock = lambda u, v: (lambda d: d * (3.5 + 1.0 * noise(d * 2.0) + .5 * noise(d * 5)) * (1, 1.45, .9) + (0, -.6, -2.6))(np.array([S(math.pi * v) * C(u * T), S(math.pi * v) * S(u * T), C(math.pi * v)])); skin(rock, 22, 16, lambda u, v, p: (*mixed((.30, .27, .25), (.17, .15, .145), noise(p, .9)), .9, .05, .6 * smoothly(.80, .9, noise(p, .55)) * 0))
+    limb([(0, -8.5, .6), (0, -4, 2.2), (0, 2, 2.4), (0, 7.5, 1.0), (0, 9.5, .2)], spindle(3.0, 2.0, .5), chitin(11, 0)); shell(-7.9, 8.4, 0, 0, 0, like=on_([(0, -8.5, .6), (0, -4, 2.2), (0, 2, 2.4), (0, 7.5, 1.0), (0, 9.5, .2)], spindle(3.0, 2.0, .5)), n=8); rock = lambda u, v: (lambda d: d * (3.5 + 1.0 * noise(d * 2.0) + .5 * noise(d * 5)) * (1, 1.45, .9) + (0, -.6, -2.6))(np.array([S(math.pi * v) * C(u * T), S(math.pi * v) * S(u * T), C(math.pi * v)])); skin(rock, 22, 16, lambda u, v, p: (*mixed((.30, .27, .25), (.17, .15, .145), noise(p, .9)), .9, .05, .6 * smoothly(.80, .9, noise(p, .55)) * 0))
     def side():
         for i, y in enumerate((5.4, 2.4, -.8, -4.0)): claw([(2.0, y, 1.8), (5.0, y + .6, .8), (5.4, y + .2, -2.4), (3.2, y - .2, -5.2)], .52)
         claw([(1.6, 7.5, .6), (3.0, 10.2, .4), (1.2, 12.6, -.4)], .5); [bead(.9 + .3 * i, 7.9 - .5 * i, 1.35, .16, EMBER, 1) for i in range(3)]
     both(side)
     for x in (-1.4, 1.4): limb([(x, -7.4, .9), (x * 1.3, -9.6, .7)], lambda t: (.8 + .1 * t, .8 + .1 * t), raw, nu=12, nv=6); bead(x * 1.28, -9.5, .7, .62, EMBER, .9, 10)
 def hunter():
-    limb([(0, -5.5, .2), (0, -2, .6), (0, 2.6, .3), (0, 6.4, -.5)], spindle(1.2, .8, .4), chitin(10, .1)); shell(-4.6, 3.4, 1.3, 1.0, .25)
+    limb([(0, -5.5, .2), (0, -2, .6), (0, 2.6, .3), (0, 6.4, -.5)], spindle(1.2, .8, .4), chitin(10, .1)); shell(-5, 5.4, 0, 0, 0, like=on_([(0, -5.5, .2), (0, -2, .6), (0, 2.6, .3), (0, 6.4, -.5)], spindle(1.2, .8, .4)), n=7)
     def side(): claw([(.8, .4, .3), (3.4, 1.6, 1.0), (4.2, 5.0, .4), (2.4, 9.0, -.6)], .52); claw([(.8, -1.4, .2), (3.8, -2.6, 1.2), (5.0, -6.6, 1.0)], .44); claw([(.6, -2.2, -.2), (2.2, -4.4, -1.4), (2.4, -8.0, -2.6)], .32); claw([(.4, 4.0, -.6), (.9, 6.6, -1.4), (.4, 8.4, -1.3)], .24); [bead(.46 + .12 * i, 4.6 - .5 * i, .32 + .1 * i, .12, EMBER, 1) for i in range(3)]
     both(side); claw([(0, -3.6, .8), (0, -5.8, 2.6), (0, -8.8, 3.2)], .42); bead(0, -5.5, .2, .5, EMBER, .9)
 def hive():
@@ -63,7 +68,7 @@ def hide(spots=8, belly=.8, lit=.8):
     def look(u, v, p):
         up = S(u * T); h = noise(p, .5); c = mixed(mixed(DEEP, SEA, h * .7), MAUVE, smoothly(.0, -.9, up) * belly); line = band((u * 2) % 1 + .5 * 0, .025, .03) * smoothly(.05, .2, v) * smoothly(1, .8, v); k = line * .45 * lit; c = mixed(c, GLOWS, k); return (*c, .16, .10, .02 + .9 * k)
     return look
-SCALE = ((.09, .20, .27), (.02, .05, .09))
+SCALE = ((.15, .32, .42), (.04, .10, .17))
 def web(w0, tones=(DEEP, MAUVE)): return lambda u, v, p: (*mixed(mixed(tones[0], tones[1], v * .8 + .2 * noise(p, .8)), GLOWS, .75 * band(u * w0, .03, .05) * (1 - v * .5)), .2, .05, .04 + .55 * band(u * w0, .03, .05) * (1 - v * .6))
 def lantern():
     limb([(0, -2.6, 0), (0, -.8, .15), (0, 1.0, .1), (0, 2.4, -.05)], spindle(.72, .95, .62), hide(5)); 
@@ -71,7 +76,7 @@ def lantern():
     both(side); skin(lambda u, v: np.array([0, -2.0 - 1.9 * v - .5 * abs(u - .5), (u - .5) * (1.0 + 2.6 * v)]), 10, 6, web(7), False, True); shell(-2.0, 1.7, .78, 1.0, .12, SCALE); bead(0, 2.35, .1, .3, (.75, 1, .95), 1, 10)
 def whale():
     """It carries what they trade in its throat, where it shines."""
-    limb([(0, -15, .6), (0, -8, .4), (0, 0, .2), (0, 8, .1), (0, 14.5, -.6)], spindle(3.7, 2.9, .64, 1.15, .05), hide(12, 1.0), nu=22, nv=48); shell(-11, 12.5, 3.75, 3.05, .15, SCALE)
+    limb([(0, -15, .6), (0, -8, .4), (0, 0, .2), (0, 8, .1), (0, 14.5, -.6)], spindle(3.7, 2.9, .64, 1.15, .05), hide(12, 1.0), nu=22, nv=48); shell(-12.4, 13.2, 0, 0, 0, SCALE, on_([(0, -15, .6), (0, -8, .4), (0, 0, .2), (0, 8, .1), (0, 14.5, -.6)], spindle(3.7, 2.9, .64, 1.15, .05)), 9)
     if not b.FAR: [skin(lambda u, v, i=i: np.array([S(u * T) * (3.45 - abs(i) * .33) * .28 + i * .95, -4 + 12.5 * v, -2.2 - 1.1 * S(math.pi * v) * (1 - .06 * i * i) + C(u * T) * .30]), 8, 24, lambda u, v, p: (*mixed((.16, .42, .52), GLOWS, S(math.pi * v)), .2, 0, .55 * S(math.pi * v) ** .6)) for i in range(-2, 3)]
     def side():
         skin(lambda u, v: np.array([3.0 + 6.6 * v, 5.0 - 3.6 * u - 5.2 * v ** 1.6, -.9 - 1.0 * v + 1.2 * S(v * 3)]), 10, 14, web(5), False, True); skin(lambda u, v: np.array([.2 + 4.8 * v, -13.4 - 2.4 * u * (1 - .5 * v) - 2.6 * v ** 1.7, .6 + .5 * v]), 8, 10, web(5), False, True); bead(3.0, 8.6, .5, .28, (.8, 1, 1), 1, 10); [bead(3.45 - .02 * i * i, 5.5 - 2.4 * i, 1.0, .15, GLOWS, 1) for i in range(6)]
@@ -83,7 +88,7 @@ def squid():
     both(side)
     for i, (a, o) in enumerate(ring(.95, -4.0, 8, .3)): limb([o * (1, 1, .8), o * (1.5, 1, 1.2) + (0, -2.6 - .5 * (i % 2), 0), o * (1.1, 1, .9) + (.3 * S(i), -5.6 - (i % 3) * .6, .2 * C(i * 2)), o * (.6, 1, .5) + (.5 * S(i * 2), -8.4 - (i % 3), 0)], lambda t: (.26 * (1 - t) + .02, .26 * (1 - t) + .02), hide(9, .3, .9), nu=7, nv=22)
 def orca():
-    limb([(0, -5.2, .2), (0, -2, .3), (0, 1.8, .2), (0, 5.4, -.4)], spindle(1.25, 1.15, .6), hide(7, 1)); shell(-3.8, 4.4, 1.32, 1.22, .1, SCALE)
+    limb([(0, -5.2, .2), (0, -2, .3), (0, 1.8, .2), (0, 5.4, -.4)], spindle(1.25, 1.15, .6), hide(7, 1)); shell(-4.2, 4.7, 0, 0, 0, SCALE, on_([(0, -5.2, .2), (0, -2, .3), (0, 1.8, .2), (0, 5.4, -.4)], spindle(1.25, 1.15, .6)), 7)
     def side(): skin(lambda u, v: np.array([.8 + 3.6 * v, 2.6 - 2.0 * u - 2.8 * v ** 1.5, -.3 - .5 * v]), 8, 10, web(4), False, True); claw([(.5, 4.4, -.5), (1.3, 6.6, -.4), (.5, 8.4, -.6)], .2, hide(4, 1, .9)); bead(.85, 3.1, .45, .16, (.8, 1, 1), 1); skin(lambda u, v: np.array([.1 + 2.4 * v, -4.6 - 1.2 * u * (1 - .4 * v) - 1.5 * v ** 1.6, .2 + .3 * v]), 6, 8, web(4), False, True)
     both(side); skin(lambda u, v: np.array([0, .8 - 2.2 * u - 2.4 * v, 1.2 + 2.3 * v * (1 - .3 * u)]), 6, 8, web(4), False, True)
 def reef():
