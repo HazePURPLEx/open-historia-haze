@@ -50,7 +50,7 @@ export const createRover = async ({ kind = runabout, walk, ball, place, gravity,
     return best;
   };
   return {
-    kind, get driving() { return ride.driving; }, get out() { return Boolean(out); }, /** Where it is, or null while it is aboard or far away. */ get at() { return on ? ride.car : null; },
+    kind, /** His ship has come to him, called, without it (call.js): it still belongs to that one, where it stands now. */ follows() { if (out) out = { ...out, from: ship() }; }, get driving() { return ride.driving; }, get out() { return Boolean(out); }, /** Where it is, or null while it is aboard or far away. */ get at() { return on ? ride.car : null; },
     /** Everything is counted from another place now, and this is the way there (way.js `between`). */
     moved(to) { hues.clear(); if (!on) return; ride.moved(to); on = now().site; },
     /** One picture: it is there or not, and rolls on by itself. */
