@@ -13,7 +13,8 @@ export const REACH = Object.freeze({
   "liss-ray": [1.2, 0.26, 1.65], "liss-pearl": [0.6, 0.45, 1.05], "liss-watch": [1.3, 0.48, 2.75], "liss-ferry": [1.55, 1.15, 4.65], "liss-carrier": [2, 1.95, 8.4], "liss-great": [9, 9, 33.6],
   "hurn-great": [7.7, 11.3, 35.1], "hurn-hauler": [2.3, 2.9, 9.3], "hurn-hall": [1.45, 2.3, 5.2], "hurn-spark": [0.8, 0.5, 1.8], "hurn-warden": [1.65, 0.95, 3.2],
   "kessari-trader": [4.5, 3.4, 8.5], "kessari-tug": [1.22, 1.15, 4.55], "kessari-stall": [2.8, 2.4, 2.85], "kessari-caravan": [2.8, 2.35, 5.3], "kessari-watch": [2, 1.55, 2.6],
-  "ordin-bar": [2.3, 2.3, 9.9], "ordin-cell": [1.3, 0.8, 4.8], "ordin-unit": [0.8, 0.5, 1.9], "ordin-rule": [1.7, 1.9, 3.1], "ouranth-hoop": [12.5, 11.3, 7.4], "ouranth-thought": [1.15, 1.3, 2.3],
+  "ordin-bar": [2.3, 2.3, 9.9], "ordin-cell": [1.3, 0.8, 4.8], "ordin-unit": [0.8, 0.5, 1.9], "ordin-rule": [1.7, 1.9, 3.1], 
+  "ouranth-great": [8.5, 32.2, 23.3], "ouranth-pilgrim": [1.8, 8.5, 6.2], "ouranth-warder": [0.68, 3.65, 2.05], "ouranth-thought": [0.32, 1.9, 0.95],
   "thrum-drone": [1.3, 0.65, 2.05], "thrum-mule": [4, 4.6, 8.6], "thrum-hunter": [1.9, 1.25, 3.35], "naiun-lantern": [1.15, 0.8, 1.85], "naiun-whale": [5.6, 3.1, 10], "naiun-squid": [1.9, 0.95, 8], "naiun-orca": [1.85, 1.5, 3.5],
   "green-samara": [1.65, 1.1, 2.4], "green-gourd": [4.2, 3, 9.3], "green-pod": [2.65, 2.9, 4.9], "green-beetle": [2.65, 1.4, 3.45], "velune-moth": [2.15, 0.95, 1.85], "velune-barge": [5.5, 6.7, 8.6], "velune-lamp": [3.65, 1.95, 5.3], "velune-guard": [2.45, 1, 3.4],
 });
@@ -113,13 +114,16 @@ export const PEOPLES = Object.freeze({
   // Almost nobody. What there is of them is very large, and goes very slowly.
   ouranth: Object.freeze({
     quay: null, lamp: [1, 0.72, 0.36], light: [1, 0.86, 0.6], flies: each([
-      { does: "giant", ship: "ouranth-hoop", v: 5, many: 1, goods: "folk" },
-      { does: "roam", ship: "ouranth-hoop", loop: "high", many: 1, v: 9, goods: "folk" },
-      { does: "roam", ship: "ouranth-thought", loop: "fore", many: 2, v: 14, sway: [0.8, 0.03], leans: 0.5, goods: "small" },
-      { does: "beat", ship: "ouranth-thought", loop: "near", many: 2, v: 22, sway: [0.6, 0.04], leans: 0.6, goods: "watch" },
-      { does: "road", ship: "ouranth-hoop", line: "north", every: 700, v: 12, goods: "folk" },
-      { does: "greet", pass: "broad", ship: "ouranth-hoop", goods: "freight" },
-      { does: "greet", pass: "beside", ship: "ouranth-thought", leans: 0.5, goods: "folk" },
+      { does: "giant", ship: "ouranth-great", v: 5, many: 1, goods: "folk" },
+      { does: "roam", ship: "ouranth-pilgrim", loop: "high", many: 2, v: 9, goods: "freight" },
+      { does: "roam", ship: "ouranth-pilgrim", loop: "eight", many: 1, v: 9, goods: "freight" },
+      { does: "roam", ship: "ouranth-thought", loop: "fore", many: 2, v: 14, sway: [0.8, 0.03], leans: 0.1, goods: "small" },
+      { does: "roam", ship: "ouranth-thought", loop: "avenue", shoal: 3, many: 2, v: 14, sway: [0.6, 0.03], leans: 0.1, gap: 7, wide: 4, goods: "small" },
+      { does: "beat", ship: "ouranth-warder", loop: "near", many: 2, v: 22, leans: 0.1, goods: "watch" },
+      { does: "road", ship: "ouranth-pilgrim", line: "north", every: 700, v: 12, goods: "freight" },
+      { does: "greet", pass: "far", ship: "ouranth-great", goods: "folk" },
+      { does: "greet", pass: "along", with: "ouranth-great", ship: "ouranth-warder", shoal: 2, leans: 0.1, gap: 12, wide: 4, goods: "watch" },
+      { does: "greet", pass: "beside", ship: "ouranth-thought", leans: 0.1, goods: "small" },
     ]),
   }),
   // One brood: they pour out of the hive and about the way in swarms, and what is large among them carries pieces of broken moons home.
