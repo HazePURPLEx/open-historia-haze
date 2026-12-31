@@ -36,7 +36,7 @@ They lie 3,000 to 19,000 km apart, and only the place one is in is ever made. So
 
 ## A new island
 
-Nothing has to be done. If it has a sea, one of the three kits (`liss`, `isles`, `ruins`) and a `door`, a boat lies in the nearest deep water by its landing and shows on its map, and whoever comes over the sea comes in where the water is widest. To say it oneself: `boats: { berths: [{ at, turn }], port: { at, turn } }` in its `doings/liss/<key>.js`; each of the two may be left out. A kit of its own needs `...boatShapes()`. It is on the list once `made/planet/list.js` has it.
+Nothing has to be done. If it has a sea, a kit (made/kit.js; all of the Liss have the boat in them) and a `door`, a boat lies in the nearest deep water by its landing and shows on its map, and whoever comes over the sea comes in where the water is widest. To say it oneself: `boats: { berths: [{ at, turn }], port: { at, turn } }` in its `doings/liss/<key>.js`; each of the two may be left out. A kit of its own needs `...boatShapes()`. It is on the list once `made/planet/list.js` has it.
 
 In the game: use `boat/Sea.jsx` where `CityWalk.jsx` was, with `first` (the key of the place) instead of `city`, and `options(key)`, which must give the same object each time it is asked for the same key.
 
