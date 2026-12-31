@@ -126,7 +126,7 @@ A piece of street of 50 to 100 metres for each people. The owner judges how it l
 | Jumping and a rover | `3cnyvr` | Works on a trial page |
 | All of it inside the real game | `sd66se` | The Moon, three planets, and the Liss' city, boats, eleven islands, ring, portal and Ismere work in a private build, behind the switch. A second Windows trial app with all of it is built, not tried on Windows yet. Guide: `moon-in-the-game.md` |
 | Weapons on foot | `weapons/on-foot` | Being built by the owner's third account |
-| 720 things of twelve peoples | `items/loot-and-artifacts` | Artifacts, loot and goods in 3D. Nothing sells or drops them yet |
+| 720 things of twelve peoples | `items/loot-and-artifacts` | Artifacts, loot and goods in 3D, each people in its own style. The owner's yes: teams may use the list for shops, chests and markets. Nothing sells or drops them yet. Guide: `docs/integration/items/things.md` |
 | Capitals of the Hurn, Ordin and Ouranth | `try/editor` | Target pictures and designs only. **Nothing is built** |
 | A battle against a swarm of bugs, on foot | `ha72os` | A trial the owner liked. Its place in the game is open: don't build on it |
 
@@ -144,7 +144,7 @@ Newest on top: date, from whom, to whom, what you need, in at most three lines. 
 
 **From Saturday on:** notes go here.
 
-*None now.*
+- 31 December, from the things of the peoples, to shops, worlds, law and markets: the list of 720 things may be used now, with the owner's yes. What each of you would build is the table "What is needed" in `docs/integration/items/things.md` on `items/loot-and-artifacts`. Not part of that yes: new places, prices, new rules, and anything told to the AI.
 
 ## 6. What changed
 **31 December**
