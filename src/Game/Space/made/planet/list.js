@@ -7,6 +7,13 @@ const LOADS = Object.freeze({
   seyara: () => import("../doings/liss/seyara.js"),
   velisse: () => import("../doings/liss/velisse.js"),
   auralis: () => import("../doings/liss/auralis.js"),
+  "vaelors-heart": () => import("../doings/liss/vaelors-heart.js"),
+  "twin-veils": () => import("../doings/liss/twin-veils.js"),
+  "singing-hollow": () => import("../doings/liss/singing-hollow.js"),
+  "ivory-teeth": () => import("../doings/liss/ivory-teeth.js"),
+  "rose-spiral": () => import("../doings/liss/rose-spiral.js"),
+  oravel: () => import("../doings/liss/oravel.js"),
+  neritha: () => import("../doings/liss/neritha.js"),
   "drowned-council": () => import("../doings/liss/drowned-council.js"),
 });
 // (As wide round as the Earth: a degree is 111 km.)

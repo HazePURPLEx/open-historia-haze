@@ -18,7 +18,7 @@ const land = [
   { shape: "isle", at: [0, 4], wide: 112, rough: 0.26, high: 1.2, hill: 60, beach: 12, shelf: [46, 3.2], bays: [[2.6, 0.3, 0.06], [0.35, 0.3, 0.07]] },
   { shape: "isle", at: [168, -70], wide: 34, rough: 0.5, high: 15, hill: 26, beach: 7, shelf: [40, 3.0] }, { shape: "isle", at: [-190, 74], wide: 28, rough: 0.5, high: 12, hill: 22, beach: 7, shelf: [40, 3.0] },
   { shape: "slope", at: [0, 0], r: R0, inner: TOP - 0.3, low: level(0) - RISE - 0.3, high: level(MANY - 1) - 0.3, lobes: LOBES, wild: 2.5, heap: 3.2 },
-  { shape: "plate", at: [...TOWER], r: 11.5, y: 3.4, edge: 8 }, { shape: "plate", at: [0, 100.5], r: 12, y: 1.42, edge: 7 }, { shape: "plate", at: [0, 111], half: [3, 9], y: 0.9, edge: 4 },
+  { shape: "plate", at: [...TOWER], r: 14.5, y: 3.4, edge: 6 }, { shape: "plate", at: [0, 100.5], r: 12, y: 1.42, edge: 7 }, { shape: "plate", at: [0, 111], half: [3, 9], y: 0.9, edge: 4 },
   { shape: "way", line: [89.6, FLAT[0], FLAT[1], 33, TOP - 0.6].map((z) => [0, axis(z) - 0.22, z]), half: 4.4, edge: 1.5, box: [-7, 9, 7, 93] },
   { shape: "plate", at: [0, 0], r: 10.6, y: SUMMIT - 0.12, edge: 3.2 },
 ];
@@ -59,7 +59,7 @@ for (const a of [0.8, 2.3, 3.9, 5.5]) { const p = [Math.sin(a) * 9.0, -Math.cos(
 // The aqueduct, from the top out to the tower.
 const SPANS = 8, WEST = TOWER[0] + 4.9, PIER = -11.4, span = (PIER - WEST) / SPANS; for (let n = 0; n < SPANS; n += 1) put("arch", [PIER - span * (n + 0.5), 0], 0, { y: SUMMIT - 0.5 - n * 0.42, size: span / 9 }); put("watertower", TOWER, Math.PI, { y: 3.4, size: (SUMMIT - 0.9 - SPANS * 0.42 - 3.4) / 24 }); glow(TOWER[0], 4, TOWER[1] + 11, "#ffcf92", 3); glow(TOWER[0] - 6, 4, TOWER[1] + 9, "#ffcf92", 2.4);
 { const at = line(0, 1); lay([[-8, 100.5], [-26, 97.5], ...[34, 48, 62, 76, 90, 104, 118].map((d) => { const s = at(d); return inward(s, -4.2); }), [TOWER[0] + 4, TOWER[1] + 14.5]], { over: 0.08, rise: 0.16 }); }
-SPOTS.tower = [TOWER[0] + 3.4, TOWER[1] + 12.8];
+SPOTS.tower = [TOWER[0] + 3.4, TOWER[1] + 12.4];
 // Before the town lies a meadow without trees, so that all of the hill is seen from the landing: rows of grass and flowers instead of what grows by chance.
 treads.push({ at: [0, 102.5], half: [25, 11], y: 0.7 }); const trails = []; for (let k = 0; k < 17; k += 1) { const z = 92.5 + k * 1.15, near_ = Math.abs(z - 99.4) < 7.6 ? 8.4 : z < 93 ? 6 : 2.6; for (const s of [-1, 1]) for (const [shape, every, size, on] of [["grass", 0.62, [0.7, 1.2], true], ["flower", 2.1, [0.9, 1.5], k % 2 === 0], ["bush", 9, [0.35, 0.7], k % 4 === 1], ["fern", 6, [0.5, 1.0], k % 4 === 3]]) if (on) trails.push({ shape, along: [[s * near_, z], [s * 25, z + 0.6]], every, loose: 0.6, bend: 0.6, size }); }
 // Boats at the jetty, one of them loaded; what waits on the shore for it.
