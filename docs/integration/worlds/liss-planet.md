@@ -82,7 +82,7 @@ Land has one height at every spot, so a cave is a pit in the hill (`landHollow.j
 
 ## NEXT
 
-1. All twelve places are built. Next: people at work in them.
+1. All twelve places are built, and people live in the towns (`doings/liss/folk.js`). After every change to a town run `scripts/space-age/liss-planet/folk.mjs <town>` again. Next: what one can do there, and houses that open.
 2. From space: the flower towns varied, finer and fewer.
 3. Rows for `made/join/cities.js`, so that the game itself has the places.
 
