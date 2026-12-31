@@ -1,0 +1,46 @@
+/*! Open Historia — London: the people of the opening, how they stand and what they hold © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// The game's own people (scene maker), each in one pose with a little life in it. Their light is that of the place: its nearest lamps and the fireworks.
+import { Group, Vector3 } from "three";
+import { Body, FY, LEG, N, SIZE } from "../../../SceneMaker/js/move/rig.js";
+import { v3 } from "../../../SceneMaker/js/move/math.js";
+import { newcomer } from "../../../SceneMaker/js/people/newcomer.js";
+import { createCast } from "../people/castOf.js";
+import { buildOf } from "../arms/gait.js";
+
+const to = v3();
+const free = (person) => person.root.traverse((mesh) => { if (mesh.isSkinnedMesh) { mesh.bindMode = "detached"; mesh.matrixWorldAutoUpdate = false; mesh.matrixWorld.identity(); mesh.bindMatrixInverse.copy(mesh.bindMatrix).invert(); } if (mesh.isMesh) { mesh.castShadow = mesh.receiveShadow = !mesh.userData.clear; mesh.frustumCulled = false; } });
+// The film wants light pressed together (film.js), and out in the rain hair and cloth are darker and smoother.
+const wetted = (material, all, wet) => {
+  if (!material || material.userData.london || !material.isMaterial) return; material.userData.london = true; const was = material.onBeforeCompile, key = material.customProgramCacheKey?.() ?? "";
+  material.onBeforeCompile = function (s, r) { was?.call(this, s, r); s.uniforms.raw = all.raw; s.uniforms.rain = all.rain; s.uniforms.wetHere = wet; s.uniforms.stands = all.stands; s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nuniform float raw,rain,wetHere,stands;").replace("#include <tonemapping_fragment>", "{vec3 c=gl_FragColor.rgb;gl_FragColor.rgb=raw>.5?min(c,vec3(60.)):c/(1.+.4*max(c.r,max(c.g,c.b)));}").replace("#include <lights_physical_fragment>", `float soaked=rain*wetHere;roughnessFactor=mix(roughnessFactor,max(.2,roughnessFactor*.80),soaked);diffuseColor.rgb*=1.-.35*soaked;
+{/* (Beads of rain on it, near by, while the world stands still.) */vec3 at_=cameraPosition-transpose(mat3(viewMatrix))*vViewPosition,g_=normalize(transpose(mat3(viewMatrix))*normal);float off_=length(vViewPosition);if(stands*soaked>.05&&off_<3.5){vec3 a_=abs(g_);vec2 q_=a_.y>max(a_.x,a_.z)?at_.xz:a_.x>a_.z?at_.zy:at_.xy;for(int k=0;k<2;k++){vec2 c_=q_*(k==0?150.:260.)+float(k)*3.3,i_=floor(c_),f_=fract(c_)-.5;vec3 h_=fract(sin(vec3(dot(i_,vec2(12.98,78.23)),dot(i_,vec2(39.34,11.13)),dot(i_,vec2(73.15,52.23))))*43758.5453);vec2 o_=f_-(h_.xy-.5)*.5;float r_=.12+.26*h_.z*h_.z,d_=length(o_);if(h_.z>mix(.90,.60,smoothstep(.45,1.,wetHere))-.25*max(g_.y,0.)*wetHere&&d_<r_&&fwidth(c_.x)+fwidth(c_.y)<1.3){vec3 t_=a_.y>max(a_.x,a_.z)?vec3(o_.x,0.,o_.y):a_.x>a_.z?vec3(0.,o_.y,o_.x):vec3(o_,0.);normal=normalize(normal+mat3(viewMatrix)*(t_/r_)*.8);roughnessFactor=.07;}}}}
+#include <lights_physical_fragment>`); };
+  material.customProgramCacheKey = () => `${key}-london`; material.needsUpdate = true;
+};
+
+/** `rows`: [{ drawn, name, age, x, z, turn, wear, colours, hair, face, pose(x, view), wet, holds(place) }]; turn 0 looks to +z. */
+export const createFolk = ({ scene, base, all, ground = 0 }) => {
+  const cast = createCast(base), people = [];
+  return {
+    people,
+    async fill(rows, each = () => {}) {
+      const from = await cast.open();
+      for (const row of rows) {
+        const own = newcomer(row.drawn, row.name, { age: row.age ?? 30 }); own.look.wear = { ...own.look.wear, ...row.wear }; own.look.colours = { ...own.look.colours, ...row.colours }; if (row.hair) own.look.hair = row.hair; if (row.skin) own.look.skin = row.skin;
+        const person = from.create(row.drawn, own); person.strides = true; await person.settled; const group = new Group(), body = new Body(row.drawn).attach(person), wet = { value: row.wet ?? 1 }, skin = { value: .45 * wet.value }; group.add(person.root); scene.add(group); const view = { body, person, group, row, x: new Float64Array(SIZE), ...buildOf(body) }; people.push(view);
+        free(person); person.root.traverse((mesh) => { for (const m of [mesh.material].flat()) wetted(m, all, m === person.skinMaterial || mesh === person.head || mesh === person.whole?.mesh ? skin : wet); }); if (row.face) person.setFace(row.face); group.position.set(row.x, ground + (row.up || 0), row.z); group.rotation.y = row.turn || 0; each(view);
+      }
+      for (let n = 0; n < 8; n += 1) this.step(1 / 30, n / 30);
+    },
+    /** A finger of theirs where a ring goes: its middle there, which way it points, and how thick it is. */
+    finger(view, name, along = .55) {
+      const e = view.person.bones[name].matrixWorld.elements, way = new Vector3(e[4], e[5], e[6]).normalize(), from = new Vector3(e[12], e[13], e[14]), found = [], p = new Vector3();
+      view.person.root.traverse((mesh) => { if (!mesh.isSkinnedMesh) return; const n = mesh.skeleton.bones.indexOf(view.person.bones[name]), I = mesh.geometry.attributes.skinIndex, W = mesh.geometry.attributes.skinWeight; if (n < 0) return; for (let i = 0; i < I.count; i += 1) { let much = 0; for (let k = 0; k < 4; k += 1) if (I.getComponent(i, k) === n) much += W.getComponent(i, k); if (much > .6) { mesh.getVertexPosition(i, p); found.push(p.clone()); } } });
+      const far = found.map((v) => v.clone().sub(from).dot(way)), low = Math.min(...far), high = Math.max(...far), cut = low + (high - low) * along, near = found.filter((_, i) => Math.abs(far[i] - cut) < (high - low) * .22), mid = near.reduce((a, v) => a.add(v), new Vector3()).divideScalar(near.length); return { at: mid, way, r: near.reduce((a, v) => { const d = v.clone().sub(mid); return a + d.addScaledVector(way, -d.dot(way)).length(); }, 0) / near.length, many: near.length };
+    },
+    /** Where a joint is in the place. */
+where(view, name) { const e = view.person.bones[name].matrixWorld.elements; return [e[12], e[13], e[14]]; },
+    step(dt, seconds) { for (const view of people) { const { body, x, person, group, row } = view; row.pose(x, view, seconds); for (const l of LEG) x[l + FY] = Math.max(0, x[l + FY]); body.x.set(x); body.trunk(); for (let k = 0; k < 2; k += 1) { body.handGoal(to, k); body.arm(k, to); body.leg(k); } body.write(); group.updateMatrixWorld(true); person.update?.(dt); } },
+    dispose() { for (const { group, person } of people) { group.removeFromParent(); person.dispose(); } people.length = 0; cast.dispose(); },
+  };
+};
