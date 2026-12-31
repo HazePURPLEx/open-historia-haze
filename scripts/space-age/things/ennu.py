@@ -42,7 +42,7 @@ M["borrowed-spoon"] = lambda t: (setattr(t, "glow", GREY), setattr(t, "glass", "
 M["unblinking-eye"] = lambda t: (setattr(t, "glow", GREY), t.ball((0, 0, 6), 6, gl(), many=64), at(t, (0, 0, 6), lambda: (t.tube([(3.0 * math.cos(a), 3.0 * math.sin(a), 5.22) for a in np.arange(64) / 64 * TAU], .26, gy(), 9, "glow", closed=True), t.turned(curve([[.05, 6.1], [1.6, 5.86], [2.7, 5.42]], 4), plain("#1c2024", .02, 0., "#2c3238"), 40)), (.12, -1, .16)), t.turned([[3.4, 0], [4.2, 0], [4.4, .5], [3.6, 1.4], [3.2, 1.2], [3.4, 0]], sat(), 44, smooth=40), setattr(t, "held", ("palm",)))
 
 
-def plate(t): t.turned(curve([[.05, 0], [6, 0], [6.4, .3], [10, 1.4], [12, 2.0], [12.2, 2.3], [11.8, 2.4], [9.4, 1.8], [7, .9], [.05, .7]], 5), glaze("#7c8288", "#9aa0a6", None, .4, .16), 72); t.tube([(8.6 * math.cos(a), 8.6 * math.sin(a), 1.62) for a in np.arange(72) / 72 * TAU], .06, bk(), 5, closed=True); [t.tube(curve([(x, y, 1.4), (x + .7, y + .4, 3.6), (x - .6, y, 5.8), (x + .3, y, 8.2)], 8), np.sin(np.linspace(.1, 3.1, 25)) * .22 + .01, plain("#d8dde2", .9), 6) for x, y in ()]; t.held = ("palm",)
+def plate(t): t.turned(curve([[.05, 0], [6, 0], [6.4, .3], [10, 1.4], [12, 2.0], [12.2, 2.3], [11.8, 2.4], [9.4, 1.8], [7, .9], [.05, .7]], 5), glaze("#7c8288", "#9aa0a6", None, .4, .16), 72); t.tube([(8.6 * math.cos(a), 8.6 * math.sin(a), 1.62) for a in np.arange(72) / 72 * TAU], .06, bk(), 5, closed=True); t.held = ("palm",)
 M["plate-still-warm"] = plate
 
 
@@ -67,7 +67,7 @@ M["handful-of-soil"] = lambda t: (setattr(t, "glass", "#e8eef0"), bottle(t, [[2.
 def door(t):
     s, d = bk(), sat(); [box(t, (q * 47, 0, 0), (9, 16, 208), d, .8) for q in (-1, 1)]; box(t, (0, 0, 204), (103, 16, 9), d, .8); box(t, (0, 0, 0), (103, 22, 3), d, .5)
     with t.moved(shift(-42, 2, 3) @ turn("Z", -.42)): box(t, (42, 0, 0), (83, 5, 200), s, .6); [(box(t, (42 + q * 19, -2.5, z), (28, .6, h), d, .3), box(t, (42 + q * 19, -2.8, z + 3), (22, .6, h - 6), s, .3)) for q in (-1, 1) for z, h in ((18, 70), (104, 80))]; [(rod(t, (76, 0, 96), (76, q * 6.4, 96), 1.0, gy(), 12), t.ball((76, q * 7.4, 96), 2.8, gy(), many=20)) for q in (-1, 1)]
-    g = random.Random(3); [t.tube(curve([(g.uniform(-34, 40), g.uniform(-14, -8), 3), (g.uniform(-34, 40), g.uniform(-16, -8), 3.4)], 2), .3, leaf(), 4) for _ in range(0)]; [(lambda x, y, h, a: t.tube(curve([(x, y, 3), (x + math.cos(a), y + math.sin(a), 3 + h * .6), (x + math.cos(a) * 2.6, y + math.sin(a) * 2.6, 3 + h)], 3), [.35, .3, .26, .2, .14, .08, .03], leaf("#5a6a58", "#7c8c78"), 4))(g.uniform(-34, 40), g.uniform(-2, 8), g.uniform(3, 8), g.uniform(0, 6)) for _ in range(90)]; t.held = None
+    g = random.Random(3); [(lambda x, y, h, a: t.tube(curve([(x, y, 3), (x + math.cos(a), y + math.sin(a), 3 + h * .6), (x + math.cos(a) * 2.6, y + math.sin(a) * 2.6, 3 + h)], 3), [.35, .3, .26, .2, .14, .08, .03], leaf("#5a6a58", "#7c8c78"), 4))(g.uniform(-34, 40), g.uniform(-2, 8), g.uniform(3, 8), g.uniform(0, 6)) for _ in range(90)]; t.held = None
 M["door-without-a-wall"] = door
 # Loot
 M["grey-chip"] = lambda t: (pebble(t, 0, 0, 0, 1.7, 1.45, .17, gy(), seed=3), setattr(t, "held", ("palm",)))

@@ -246,7 +246,7 @@ def false_moon():
 
 # --- Loot ------------------------------------------------------------------------------------------------------------------------------------------------------
 def lamp_token():
-    t = Thing("lamp-token"); b = brass(.45); coin(t, (0, 0, 0), 1.9, b, 0, 0); t.plate([(-.34, -1.0), (.34, -1.0), (.2, .5), (-.2, .5)], .16, b, bevel=.04); [t.sheet([[(p[0], p[1], p[2] + .24) for p in row] for row in [[(-.02, -.02, 0), (.02, .02, 0)]]], b) for _ in ()]
+    t = Thing("lamp-token"); b = brass(.45); coin(t, (0, 0, 0), 1.9, b, 0, 0); t.plate([(-.34, -1.0), (.34, -1.0), (.2, .5), (-.2, .5)], .16, b, bevel=.04)
     with t.moved(shift(0, 0, .22)):
         t.plate([(-.36, -1.05), (.36, -1.05), (.2, .42), (-.2, .42)], .10, b, bevel=.03); t.plate([(-.3, .46), (.3, .46), (.3, .84), (0, 1.1), (-.3, .84)], .12, b, bevel=.03)
         for s in (-1, 1):
@@ -408,7 +408,7 @@ def ship_heart():
 def rooks_map():
     t = Thing("rooks-map"); p = paper("#cdb283", "#a8854f"); ink, red = plain("#241910", .8), plain("#8c1f16", .7); g = random.Random(11); hi = lambda x, y: .15 + 1.5 * (abs(x) / 17) ** 5 + .3 * math.sin(x * .3) * math.cos(y * .3); X, Y = np.linspace(-17, 17, 60), np.linspace(-11.5, 11.5, 40); e = [g.uniform(-.4, .4) for _ in range(60)]; L = [[(x + (e[j] if i in (0, 59) else 0), y + (e[i] if j in (0, 39) else 0), hi(x, y)) for j, y in enumerate(Y)] for i, x in enumerate(X)]; t.sheet(L, p, smooth=85); t.sheet([[(a, b, c + .05) for a, b, c in r] for r in L], p, smooth=85, flip=True); on = lambda pts: [(x, y, hi(x, y) + .06) for x, y in pts]
     for cx, cy, r, s in ((-8.5, 3, 4.6, 1), (3.5, -3.2, 5.0, 4), (10.8, 5, 3.2, 7)): f = [g.uniform(0, 6) for _ in range(3)]; pts = [(cx + r * (1 + .18 * math.sin(3 * a + f[0]) + .10 * math.sin(7 * a + f[1]) + .05 * math.sin(13 * a + f[2])) * math.cos(a), cy + r * .72 * (1 + .18 * math.sin(3 * a + f[0]) + .10 * math.sin(7 * a + f[1])) * math.sin(a)) for a in np.arange(80) / 80 * TAU]; t.tube(on(pts), .07, ink, 5, closed=True); t.tube(on([(cx + (x - cx) * 1.07, cy + (y - cy) * 1.07) for x, y in pts]), .03, ink, 4, closed=True)
-    way = curve([(-14, -7, 0), (-10, -4, 0), (-8.2, 2, 0), (-2, 4.6, 0), (2.6, 1, 0), (4, -3.4, 0), (8.4, -1, 0), (10.6, 4.8, 0)], 10); [t.tube(on([tuple(way[k][:2]), tuple(way[k + 1][:2])]), .075, red, 5) for k in range(0, len(way) - 1, 2)]
+    way = curve([(-14, -7, 0), (-10, -4, 0), (-8.2, 2, 0), (-2, 4.6, 0), (2.6, 1, 0), (4, -3.4, 0), (8.4, -1, 0), (10.6, 4.8, 0)], 10)
     for x, y in ((-8.2, 2.6), (4.2, -3.6), (10.8, 5.0)): [t.tube(on([(x - .7 * s, y - .7), (x + .7 * s, y + .7)]), .12, red, 6) for s in (-1, 1)]
     with t.moved(shift(-13, 7.4, .5)): [t.sheet([[(0, 0, .04), (.35 * math.cos(a + .8), .35 * math.sin(a + .8), .03)], [(1.9 * math.cos(a), 1.9 * math.sin(a), .03), (.35 * math.cos(a - .8), .35 * math.sin(a - .8), .03)]], ink) for a in np.arange(4) / 4 * TAU]; ring(t, 1.25, .04, ink, (0, 0, .03), many=32, sides=5)
     b = bone(); [(box(t, (s * 17, 0, .2), (1.0, 24, .7), b, .2)) for s in (-1, 1)]; t.held = ("page",); return t

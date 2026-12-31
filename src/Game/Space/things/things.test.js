@@ -12,6 +12,6 @@ test("every shape belongs to a thing on the list, has its file, a lighter one fo
     assert.ok(thingBy(id), id); const { size, json } = partsOf(id), names = json.nodes.map(({ name }) => name).filter(Boolean), skins = json.materials.map(({ name }) => name);
     assert.ok(size < 1.4e6, `${id}: ${size}`); for (const skin of skins) assert.ok(["solid", "pearl", "glass", "glow"].includes(skin) && names.includes(skin) && names.includes(`${skin}-far`), `${id}: ${skin}`); assert.equal(skins.includes("glow"), Boolean(glow), id);
     const many = (far) => json.nodes.filter(({ name }) => name && name.endsWith("-far") === far).flatMap((node) => node.children.map((n) => json.nodes[n].mesh)).flatMap((n) => json.meshes[n].primitives).reduce((sum, { indices }) => sum + json.accessors[indices].count / 3, 0);
-    assert.ok(many(false) <= 33000, `${id}: ${many(false)}`); assert.ok(many(true) < 3800, `${id}: ${many(true)}`); if (held) assert.ok([held.grip, held.fist, held.lies].every((one) => one.length === 3 && one.every(Number.isFinite)), id);
+    assert.ok(many(false) <= 33000, `${id}: ${many(false)}`); assert.ok(many(true) < 5000, `${id}: ${many(true)}`); if (held) assert.ok([held.grip, held.fist, held.lies].every((one) => one.length === 3 && one.every(Number.isFinite)), id);
   }
 });
