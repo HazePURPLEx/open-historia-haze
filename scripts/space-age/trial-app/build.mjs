@@ -6,7 +6,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { RUNTIME_DEPENDENCIES } from "../../package-desktop.mjs";
+import { buildScenarioDiplomacyServerBundle, RUNTIME_DEPENDENCIES } from "../../package-desktop.mjs";
 
 const NAME = "Fate Worlds Trial", ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "../../.."), [built, electron, out, first] = process.argv.slice(2).map((each) => path.resolve(each));
 if (!built || !electron || !out) throw new Error("Say which built game, which unpacked Electron and which new folder.");
@@ -16,7 +16,7 @@ fs.cpSync(electron, out, { recursive: true }); fs.rmSync(path.join(out, "resourc
 if (fs.existsSync(path.join(out, "electron.exe"))) fs.renameSync(path.join(out, "electron.exe"), path.join(out, `${NAME}.exe`));
 const own = (from) => !/\.test\.js$/.test(from) && !from.endsWith(".map");
 copy(built, "dist", own); copy(path.join(ROOT, "electron"), "electron", (from) => own(from) && !/channel\.json$|build-id\.json$/.test(from)); copy(path.join(ROOT, "server"), "server", (from) => own(from) && !from.startsWith(path.join(ROOT, "server", "data")));
-for (const file of ["scripts/fetch-map-assets.mjs", "scripts/map-assets.json", "LICENSE"]) copy(path.join(ROOT, file), file); if (fs.existsSync(path.join(ROOT, "src", "runtime"))) copy(path.join(ROOT, "src", "runtime"), "src/runtime", own);
+for (const file of ["scripts/fetch-map-assets.mjs", "scripts/map-assets.json", "LICENSE"]) copy(path.join(ROOT, file), file); buildScenarioDiplomacyServerBundle(path.join(app, "server", "scenarioDiplomacyReview.generated.mjs"));
 // The packages its server needs, and what those need.
 const seen = new Set(), take = (name, from) => { let dir = from; while (!fs.existsSync(path.join(dir, "node_modules", name))) { const up = path.dirname(dir); if (up === dir) throw new Error(`${name} isn't installed.`); dir = up; } const at = path.join(dir, "node_modules", name), to = path.relative(ROOT, at); if (seen.has(to)) return; seen.add(to); copy(at, to); for (const next of Object.keys(JSON.parse(fs.readFileSync(path.join(at, "package.json"), "utf8")).dependencies || {})) take(next, at); };
 for (const name of RUNTIME_DEPENDENCIES) take(name, ROOT);
