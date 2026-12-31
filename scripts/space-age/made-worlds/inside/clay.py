@@ -10,6 +10,7 @@ PLAIN, GLOW, ART, CLEAR, HOLO = 0, 1, 2, 3, 4
 # What something is made of: how rough (0 to 1), how much metal, which surface lies on it (net.js SKINS), how strongly, and how it is drawn.
 MATS = dict(
     pearl=(0.30, 0, None, 0, PLAIN), shell=(0.42, 0, "plaster", 0.12, PLAIN), gold=(0.24, 1, None, 0, PLAIN), bronze=(0.36, 1, "stone", 0.25, PLAIN), steel=(0.30, 1, None, 0, PLAIN), stone=(0.12, 0, "stone", 0.6, PLAIN), rough=(0.7, 0, "stone", 1.0, PLAIN), lacquer=(0.10, 0, None, 0, PLAIN), wood=(0.45, 0, "wood", 1.0, PLAIN), cloth=(0.95, 0, "cloth", 1.0, PLAIN), silk=(0.38, 0, "cloth", 0.35, PLAIN), velvet=(0.85, 0, "cloth", 0.5, PLAIN), mirror=(0.02, 1, None, 0, PLAIN), shoal=(0.18, 0, None, 0.3, ART), holo=(1, 0, None, 0, HOLO), holoart=(1, 0, None, 1, HOLO), matte=(0.75, 0, None, 0, PLAIN), hide=(0.42, 0, None, 0, PLAIN),
+    board=(0.36, 0, "wood", 0.42, PLAIN), calm=(0.50, 0, None, 0, PLAIN), pane=(0.05, 1, None, 0, PLAIN),
     crust=(0.62, 0, "sand", 0.8, PLAIN), skin=(0.30, 0, None, 0, PLAIN), wet=(0.14, 0, None, 0, PLAIN), leaf=(0.45, 0, None, 0, PLAIN), glaze=(0.12, 0, None, 0, PLAIN), ice=(0.18, 0, "salt", 0.9, PLAIN), glow=(1, 0, None, 0, GLOW), line=(.12, 0, None, 0, GLOW), art=(0.22, 0, None, 0, ART), polish=(0.05, 0.12, None, 0, ART), print=(0.6, 0, None, 0, ART), screen=(1, 0, None, 1, ART), glass=(0.05, 0, None, 0, CLEAR), water=(0.05, 0, None, 0, CLEAR))
 
 
@@ -135,10 +136,10 @@ class Clay:
 
     # Everything as lists of points.
     def laid(self, size=1024, pad=2):
-        """Finds room for every large sheet in the picture of light; gives how many dots a metre gets."""
+        """Finds room for every large sheet in the picture of light; gives how many dots a metre gets. A sheet's `dense`: so many times as many (or less than 1: fewer)."""
         big = [s for s in self.sheets if not s["small"] and MATS[s["mat"]][4] not in (GLOW, CLEAR, HOLO)]; dots = 160.0
         while True:
-            for s in big: s["w"] = int(np.clip(np.ceil(s["wide"] * dots), 3, size - 8)); s["h"] = int(np.clip(np.ceil(s["tall"] * dots), 3, size - 8)); s["way"] = s["h"] > s["w"]
+            for s in big: s["w"] = int(np.clip(np.ceil(s["wide"] * dots * s.get("dense", 1)), 3, size - 8)); s["h"] = int(np.clip(np.ceil(s["tall"] * dots * s.get("dense", 1)), 3, size - 8)); s["way"] = s["h"] > s["w"]
             x = y = row = 0; fits = True
             for s in sorted(big, key=lambda s: -min(s["w"], s["h"])):
                 w, h = (s["h"], s["w"]) if s["way"] else (s["w"], s["h"])

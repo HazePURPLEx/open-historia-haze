@@ -89,7 +89,7 @@ def bow(t, at, to):
     return to[i] * (1 + 2 * f) * (1 - f) ** 2 + m[i] * h * f * (1 - f) ** 2 + to[i + 1] * f * f * (3 - 2 * f) + m[i + 1] * h * f * f * (f - 1)
 
 
-def seat(k, e, z, dye=TEAL):
+def seat(k, e, z, dye=TEAL, wall=True):
     """A seat like an open shell, held by the wall: nothing under it but light. Whoever looks in from the quay sees its back: white, a cushion of its own colour let into it, gold round that and down its middle."""
     x0 = 1.80
     with k.at((e * x0, FLOOR, z), 0 if e > 0 else np.pi):
@@ -108,7 +108,8 @@ def seat(k, e, z, dye=TEAL):
         def panel(u, v, o): a, b = round_(u); return shell(.5 + (a - .5) * .66 * v, .835 + (b - .5) * .235 * v, o)
         k.sheet(lambda u, v: panel(u, v ** .8, -.014 - .022 * (1 - v ** 3)), 26, 3, "hide", dye, away=(-.5, .75, 0), small=True); k.tube(ring(40, lambda q: panel(q, np.ones(1), -.014)), .0065, "gold", GOLD, 4, 40, shut=True, about=(-.10, .74, 0))
         k.tube([tuple(float(c[0]) for c in shell(np.array([.5]), np.array([b]), -.012)) for b in np.linspace(.712, .56, 9)], .006, "gold", GOLD, 4, 6)
-        k.ball((-.26, .36, 0), [.16, .05, .13], "pearl", PEARL, 14, 6); k.tube([(-.24, .345, 0), (-.05, .32, 0), (.16, .34, 0)], .045, "pearl", PEARL, 9, 6); k.sheet(lambda u, v: (-.26 + np.cos(u * TURN) * .13 * v, .306, np.sin(u * TURN) * .10 * v), 16, 1, "glow", lin(SEA, 3.0), out=(0, -1, 0))
+        k.ball((-.26, .36, 0), [.16, .05, .13], "pearl", PEARL, 14, 6); k.sheet(lambda u, v: (-.26 + np.cos(u * TURN) * .13 * v, .306, np.sin(u * TURN) * .10 * v), 16, 1, "glow", lin(SEA, 3.0), out=(0, -1, 0))
+        if wall: k.tube([(-.24, .345, 0), (-.05, .32, 0), (.16, .34, 0)], .045, "pearl", PEARL, 9, 6)
 
 
 def pole(k, x, z):
@@ -219,7 +220,7 @@ def nose(k):
 
 def seat_free(k):
     """The same seat on a foot of its own, for whoever looks ahead."""
-    with k.at((-1.80 + .28, 0, 0)): seat(k, 1, 0, TEAL)
+    with k.at((-1.80 + .28, 0, 0)): seat(k, 1, 0, TEAL, wall=False)
     k.lathe([[FLOOR, .20], [FLOOR + .015, .19], [FLOOR + .07, .05], [FLOOR + .30, .045], [FLOOR + .36, .10]], "gold", GOLD, 22)
 
 

@@ -75,10 +75,16 @@ Shell shops (`shelljewels`, `shellfood`, `shellvases`), planted beds (`strip0` t
 - **What they cost:** no piece, only triangles; everything stands in the city's one heap (`heap.js`). Near, 11 to 34, to 120 and beyond: shop 65,000 / 19,000 / 5,000 / 1,000; bed 19,000 / 7,000 / 1,800 / 330. The canal street with 220 beds and 15 shops instead of the old bed: 7.28 million triangles, 7.17 before (dusk, maximum, 1504 × 856).
 - **To make them anew:** `python pieces.py <folder> --samples 32` (25 s), then `node packPieces.mjs <folder> public/space-age/made/street/liss/pieces.bin`. A new thing: a function in `PIECES`, a line in `LAID` (how far it is seen, what is solid) and one in `AS` of `packPieces.mjs`.
 
+## In the city now
+
+- **Clothes:** `crowd-liss.bin` holds the city's 24 dressed looks, the five finished models and the street's 16 in flowing clothes (29 MB, was 21). `node joinPeople.mjs <crowd without them> street/liss/people.bin <out>` joins two such files with the same movements; those of the street have 100 more to their number. `robes` in `crowd/peoples/liss.js` says who that is, how they walk and what they do instead of what would tear a long skirt; `who` how often each is seen (about 6 of 10). The same 16 faces also go about in the city's clothes. To give somebody these clothes elsewhere: `robed({ drawn, name, nth })` from `street/clothes.js` as `dressed`, or `node bakePeople.mjs` for light doubles.
+- **West bank of the canal street:** two walks, by the shops and by the bed, and between them, 34 m west of the middle of the water, `isle` (a round bed with a lamp) and `cafe` (a table for three under a roof like a shell). `ISLES` in `worlds/liss-city.js` says where; they keep away from bridges, the market's way and the teleporters. A keeper stands behind each shell shop, and two can stand before it.
+- **Cost, maximum, 1504 x 856, the same view without people:** 6.95 million triangles before the beds, tables and new leaves, 7.52 after; 124 and 128 pieces. With 750 people 9.0 to 9.4 million in 157 to 171 pieces. Not measured on a graphics card.
+- **Fades:** what has its own light changes its fineness over the last 6 % of a distance (`look.js`, `in_`), else dots show in the leaves.
+
 ## NEXT
 
-1. In the city: sellers behind the counters of the shell shops, planters on the east bank and the squares, boats on the canal, a bow of a bridge like the street's.
-2. The other bank's paving, the street's end behind the start (bare), nearer palms with rounder trunks.
-3. Towers and ships are the plainest part of the picture.
-4. A second light for the day.
-5. Whole models for whoever stands close (the page has only light doubles, which show their corners within a metre or two).
+1. The city's paving is large and dull beside the street's: smaller stones, and lamps that mirror in them as streaks.
+2. The same on the east bank and the squares; boats on the canal; a bow of a bridge like the street's.
+3. Light doubles show corners and torn cloth within two or three metres: more whole models, or finer doubles for the nearest.
+4. The street itself: the other bank's paving, its bare end behind the start, towers and ships (the plainest part of the picture), a second light for the day.
