@@ -23,4 +23,5 @@ test("a sign goes out as it comes close to a greater one, and never takes its pl
 test("a sign goes up a little to leave words free, and stays where it is for any further off", () => {
   const one = { x: 0, y: 0, rank: "capital" };
   assert.equal(lift(one, []), 0); assert.equal(lift(one, [[-5, 10, 60, 28]]), 7); assert.equal(lift(one, [[40, 10, 90, 28]]), 0); assert.equal(lift(one, [[-5, -30, 60, 28]]), 0);
+  assert.equal(lift(one, [[-5, -4, 60, 14]]), 21, "over the red words above a star they fight over");
 });
