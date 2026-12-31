@@ -27,7 +27,7 @@ Counted at maximum, by night, no graphics card here. "Before" is the playable ci
 | Shoot-out, 500 people | 695 | 368 | 4.27 M | 3.95 M |
 | Shoot-out with guards | 693 | 372 | 4.42 M | 4.11 M |
 
-Processor in the shoot-out with guards: 16.4 ms for a picture before, 9.7 now, on the same slow machine. The pictures differ in at most 123 of 518,400 dots. NOT measured: a real graphics card, Windows.
+Processor for one picture, on the same slow machine: shoot-out 21.6 ms before and 17.2 now, with guards 16.4 and 9.7 (two runs side by side, so take it as a fifth to two fifths less). The pictures differ in at most 123 of 518,400 dots. NOT measured: a real graphics card, Windows.
 
 The second reader's findings, each checked: 1 to 9 were right. 1: the mirror used up the shadow's refresh; plants and eaves close by are shaded a little differently now, which is the right shade. 2, 3, 4, 6: mended with the heap. 5: gone with the heap. 7: right, but the gain is small (about 8 % fewer dots that jump). 8: a real leak, 742 to 1219 lists on the graphics card over a long flight, steady below 200 now. 9: right; all shapes that stand anywhere are made while loading. 10: right by its count, not touched, because only a real card can say whether it matters. A sea without its towers for some pictures after a jump was a fault of its own: the surroundings were still those of the last place.
 
