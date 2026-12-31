@@ -2,6 +2,20 @@
 
 **31 December 2026 · the thread that joins the new worlds into the game · branch `claude/project-thread-sd66se`.** Built on `try/editor` `17f723cf2`. No pull request yet: the owner plays the trial app first.
 
+## START HERE: trial app 4 (Saturday 2 January 2027)
+The branch is `claude/project-thread-sd66se`. Nothing is packed since trial app 3; everything below goes into one new app.
+
+**Joined already, since app 3:** the shorter clouds and the ground that is begun on the way (`liss-descent.md`), the Liss' ships that travel and are solid (`worlds/liss-ships-live`), the ship that comes when it is called (`claude/project-thread-3cnyvr` at 35b22845b).
+
+**To be joined, in this order:**
+1. The newest `try/editor`. It brings 417 (vehicles and suits in colonies look the same from afar) and, once it is in, 418 (the twin world stays in the sky).
+2. The portal that works, from the thread that designs the Liss' solar system. Ask for its last commit.
+3. The 27 kinds of planets and the moons in the new look: the list `TRIED` in `made/join/which.js` holds three planets so far, `JOINED` the Moon. Each new one: `agree.mjs` (from space it looks like what one finds), a landing, the time of its shaders (`windows-shaders.md`).
+
+**Then:** all tests (only the 26 known failures of `ALPHA.md`, section 5, may fail; about half an hour in one go), a build, and played once: the way down to the city, a shop, TRAPPIST-1 b by "Fly there", the ship called on the Moon. The last merge (calling the ship) has passed its tests, but has not been played together with the new way the ground is begun. Pack with `scripts/space-age/trial-app/`, and only once the owner's coordinator says so.
+
+**Asked of the owner with it:** "The way down.txt" beside the program after the first and the second way down. If shaders are still the longest part there, see NEXT in `liss-descent.md`.
+
 ## For the owner
 You can fly down to the city of the Liss without a loading screen, walk it, shop, buy a home, take trains and boats, go to eleven islands at once by the map, land in Ismere, and end up in their prison. The Moon has its new ground, and there is a rover for empty worlds. All of it works in the game itself, with old saves. It was never seen on a real graphics card or on Windows: only the trial app can show that.
 
