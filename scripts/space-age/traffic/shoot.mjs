@@ -23,7 +23,7 @@ for (const one of JSON.parse(fs.readFileSync(list, "utf8")).filter((each) => new
     if (does.run) await page.evaluate(([s, held, pointer]) => window.run(s, held, pointer), [does.run, does.held, does.pointer]);
     if (does.stand) await page.evaluate((it) => window.stand(it), does.stand);
     if (does.ask) console.log(JSON.stringify(await page.evaluate(does.ask)));
-    if (does.snap) { put(does.snap, await page.evaluate(() => window.snap())); console.log(does.snap, JSON.stringify(await page.evaluate("window.cost")), `${((Date.now() - from) / 1000).toFixed(1)} s`); }
+    if (does.snap) { /* (Twice: which shape a ship is drawn in goes by how large the picture before was.) */ put(does.snap, await page.evaluate(() => (window.snap(), window.snap()))); console.log(does.snap, JSON.stringify(await page.evaluate("window.cost")), `${((Date.now() - from) / 1000).toFixed(1)} s`); }
     if (does.film) { const fps = does.fps || 24, folder = path.join(out, does.film); fs.mkdirSync(folder, { recursive: true }); for (let n = 0; n < does.seconds * fps; n += 1) put(`${does.film}/${String(n).padStart(4, "0")}`, await page.evaluate(([dt, held, pointer]) => window.snap(dt, held, pointer), [1 / fps, does.held, does.pointer])); console.log(does.film, `${((Date.now() - from) / 1000).toFixed(1)} s`); }
   }
   await page.close();

@@ -23,10 +23,15 @@ const LOOPS = Object.freeze({
 const FAR = 0.78;
 /** After how many seconds those that greet him come by again. */
 export const AGAIN = 180;
+const farOff = (l, R) => l * (R < 1000 ? 3.6 : 4.4), across = (far, y, l) => [[-560, y + 125, -60], [-300, y + 49, far * 0.7], [-l * 2.2, y + 9, far * 0.95], [0, y, far], [l * 2.4, y - 3, far * 0.9], [260, y + 23, far], [420, y + 100, far * 1.6], [520, y + 175, far * 2.3]];
 // How they come by, by how large one is: `places` as he sees them, the one at `goal` reached so many seconds (`at`) after he comes, and how fast there (`quick`).
 const PASSES = Object.freeze({
   // The great one: out from behind his left shoulder, and broadside across the way before him.
   broad: ({ w, h, l }) => { const far = Math.min(Math.max(8, (h - 1.2) * 6), Math.max(13, l * 1.2 + 2.5, h * 2.6)) + w * 0.5, y = Math.min(3.6 + h * 0.75, Math.max(1 + far * 0.22, 6.6 - h)); return { at: 5.2, quick: Math.max(8, l * 0.95), goal: 3, places: [[-330, y + 60, -330], [-150, y + 20, -120], [-l * 2.6 - 6, y + 2, far * 0.72], [0, y, far], [l * 2.4 + 6, y + 3, far * 1.5], [150, y + 46, 130], [300, y + 125, 300], [420, y + 200, 460]] }; },
+  // One of hundreds of metres: broadside too, but so far off that it takes a fifth of what he sees, and slowly. (The nearer it is, the more it looks like a toy. `R`: how far from the middle of the world the station hangs; at a small one the ships that go round it are nearer to him.)
+  far: ({ w, l }, _, R) => { const far = farOff(l, R) + w; return { at: 5.2, quick: 17, goal: 3, places: across(far, 10, l) }; },
+  // Beside the one of them it goes `with`, between it and him, and quicker: what shows how large that one is.
+  along: (own, [w, , l], R) => { const far = farOff(l, R) - w * 1.5 - own.w * 3 - 5; return { at: 6.2, quick: 24, goal: 3, places: across(far, 5, l) }; },
   // Small ones, together: from behind on his right, under his bow, and away to the left.
   under: () => ({ at: 2.6, quick: 26, goal: 3, places: [[300, 40, -330], [120, -2, -120], [26, -6, -16], [3, -5.5, 15], [-26, -3, 52], [-120, 16, 120], [-280, 60, 180], [-460, 120, 230]] }),
   // One that is quicker than he: past him on his right and on towards the station.
@@ -69,7 +74,7 @@ export const planOf = ({ travel, station, harbour = true, begin, ahead = null, r
       for (const side of [1, -1]) { const h = north ? (side > 0 ? -1 : 9) : (side > 0 ? 84 : 98), off = north ? -118 - 26 * side : 40 + 14 * side, stops = Array.from({ length: steps }, (_, k) => { const w = from + side * ((k / (steps - 1)) * 2 - 1) * FAR * R; return stop(north ? to(w, off, h) : to(off, w, h, true)); }), round = 2 * FAR * R / v > 118 ? 240 : 120; put({ ...row, many: Math.max(1, Math.round((round * v) / row.every)) }, stops, { round }, ["far", "far"]); }
     } else if (does === "greet") {
       // (Those that come by him as he arrives, each at a second of its own: they are the first he sees. In his frame: x to his right, y up, z ahead.)
-      const [w, h, l] = REACH[row.ship], { goal, at: when, quick, places } = PASSES[row.pass]({ w, h, l }), stops = places.map(([x, y, z], n) => stop(here(x, y, z), n >= goal - 1 && n <= goal + 1 ? { v: quick } : {})), way = wayOf({ stops, v: 44, gain: 9, round: AGAIN }), p = new Vector3(), mid = here(...places[goal]); let best = Infinity, there = 0; for (let n = 0; n < way.many; n += 1) { const d = p.fromArray(way.places, n * 3).distanceTo(mid); if (d < best) { best = d; there = n * STEP; } }
+      const [w, h, l] = REACH[row.ship], { goal, at: when, quick, places } = PASSES[row.pass]({ w, h, l }, REACH[row.with], R), stops = places.map(([x, y, z], n) => stop(here(x, y, z), n >= goal - 1 && n <= goal + 1 ? { v: quick } : {})), way = wayOf({ stops, v: 44, gain: 9, round: AGAIN }), p = new Vector3(), mid = here(...places[goal]); let best = Infinity, there = 0; for (let n = 0; n < way.many; n += 1) { const d = p.fromArray(way.places, n * 3).distanceTo(mid); if (d < best) { best = d; there = n * STEP; } }
       put({ ...row, v: 44 }, stops, { first: when - there, gain: 9, round: AGAIN, pin: true }, ["afar", "afar"]);
     } else { const loop = LOOPS[does === "giant" ? "giant" : row.loop], steps = 28; put(row, Array.from({ length: steps }, (_, k) => { const [n, e, h] = loop(k / steps, a), far = Math.hypot(n, e), off = Math.hypot(far, 58) / Math.max(1, far); return stop(to(n * off, e * off, h, does === "giant" || row.loop === "high")); }), { shut: true }); }
   }
