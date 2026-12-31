@@ -15,7 +15,7 @@ export const REACH = Object.freeze({
   "kessari-trader": [4.5, 3.4, 8.5], "kessari-tug": [1.22, 1.15, 4.55], "kessari-stall": [2.8, 2.4, 2.85], "kessari-caravan": [2.8, 2.35, 5.3], "kessari-watch": [2, 1.55, 2.6],
   "ordin-bar": [2.3, 2.3, 9.9], "ordin-cell": [1.3, 0.8, 4.8], "ordin-unit": [0.8, 0.5, 1.9], "ordin-rule": [1.7, 1.9, 3.1], 
   "ouranth-great": [8.5, 32.2, 23.3], "ouranth-pilgrim": [1.8, 8.5, 6.2], "ouranth-warder": [0.68, 3.65, 2.05], "ouranth-thought": [0.32, 1.9, 0.95],
-  "thrum-drone": [1.3, 0.65, 2.05], "thrum-mule": [4, 4.6, 8.6], "thrum-hunter": [1.9, 1.25, 3.35], "naiun-lantern": [1.15, 0.8, 1.85], "naiun-whale": [5.6, 3.1, 10], "naiun-squid": [1.9, 0.95, 8], "naiun-orca": [1.85, 1.5, 3.5],
+  "thrum-great": [9.1, 9, 36.9], "thrum-drone": [0.75, 0.7, 1.45], "thrum-mule": [3.2, 3.5, 9], "thrum-hunter": [1.7, 0.68, 3.9], "naiun-lantern": [1.15, 0.8, 1.85], "naiun-whale": [5.6, 3.1, 10], "naiun-squid": [1.9, 0.95, 8], "naiun-orca": [1.85, 1.5, 3.5],
   "green-samara": [1.65, 1.1, 2.4], "green-gourd": [4.2, 3, 9.3], "green-pod": [2.65, 2.9, 4.9], "green-beetle": [2.65, 1.4, 3.45], "velune-moth": [2.15, 0.95, 1.85], "velune-barge": [5.5, 6.7, 8.6], "velune-lamp": [3.65, 1.95, 5.3], "velune-guard": [2.45, 1, 3.4],
 });
 export const PEOPLES = Object.freeze({
@@ -131,6 +131,7 @@ export const PEOPLES = Object.freeze({
     quay: "thrum-hive", lamp: [1, 0.16, 0.05], light: [1, 0.3, 0.12], fill: 0.45, flies: each([
       { does: "call", ship: "thrum-mule", berth: 2, many: 2, wait: 44, v: 20, gain: 2.5, sway: [0.4, 0.07], leans: 0.5, goods: "freight" },
       { does: "call", ship: "thrum-mule", berth: 1, many: 2, wait: 44, v: 20, gain: 2.5, sway: [0.4, 0.07], leans: 0.5, goods: "freight" },
+      { does: "giant", ship: "thrum-great", v: 5, goods: "freight" },
       { does: "beat", ship: "thrum-hunter", loop: "wide", shoal: 3, many: 2, v: 54, sway: [0.8, 0.14], leans: 1.2, gap: 8, wide: 5, goods: "watch" },
       { does: "beat", ship: "thrum-hunter", loop: "near", many: 1, v: 46, sway: [0.6, 0.14], leans: 1.2, goods: "watch" },
       { does: "roam", ship: "thrum-drone", loop: "fore", shoal: 14, many: 2, v: 34, sway: [1.3, 0.21], leans: 1.3, gap: 2.2, wide: 2.6, goods: "small" },
@@ -140,9 +141,10 @@ export const PEOPLES = Object.freeze({
       { does: "road", ship: "thrum-mule", line: "north", every: 200, v: 26, sway: [0.5, 0.06], leans: 0.5, goods: "freight" },
       { does: "errand", ship: "thrum-drone", many: 4, wait: 9, v: 22, gain: 8, leans: 1, goods: "freight" },
       { does: "visit", ship: "thrum-drone", shoal: 4, many: 3, v: 40, gain: 8, leans: 1.2, gap: 3.4, wide: 0.7, goods: "small" },
-      { does: "greet", pass: "broad", ship: "thrum-mule", goods: "freight" },
+      { does: "greet", pass: "far", ship: "thrum-great", goods: "freight" },
+      { does: "greet", pass: "along", with: "thrum-great", ship: "thrum-hunter", shoal: 3, leans: 1, gap: 9, wide: 4, goods: "watch" },
       { does: "greet", pass: "under", ship: "thrum-drone", shoal: 12, sway: [0.8, 0.21], leans: 1.3, gap: 2.4, wide: 2.6, goods: "small" },
-      { does: "greet", pass: "beside", ship: "thrum-hunter", leans: 1.2, goods: "folk" },
+      { does: "greet", pass: "beside", ship: "thrum-mule", leans: 0.6, goods: "freight" },
     ]),
   }),
   // A dark sea: slow beasts, and small lights about them.
