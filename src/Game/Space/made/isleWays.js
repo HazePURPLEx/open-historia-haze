@@ -21,3 +21,8 @@ export const createWaysOver = (say) => {
     },
   };
 };
+/** The bed of a long way in pieces of `many` lengths, each with a box of its own: the same ground, but what lies away from a way that winds round half an island is found much sooner. */
+export const bedParts = ({ line, half, edge, shape }, many = 9) => {
+  const wide = half + edge + 1.2, parts = []; for (let n = 0; n < line.length - 1; n += many) { const own = line.slice(n, n + many + 1); if (own.length < 2) break; const xs = own.map((p) => p[0]), zs = own.map((p) => p[2]); parts.push({ shape, half, edge, line: own, box: [Math.min(...xs) - wide, Math.min(...zs) - wide, Math.max(...xs) + wide, Math.max(...zs) + wide] }); }
+  return parts;
+};
