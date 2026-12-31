@@ -48,7 +48,7 @@ Another people gets homes the same way: its own list in `cityHomes.js`, its own 
 
 ## State and NEXT
 
-Done: all three homes stand in the city with their light, were looked at, bought and walked into by script on the playable page, and photographed by day, at dusk, by night, and on both sides of the change to the far shape. Pieces drawn near them at maximum: 475 to 650, with 3.3 to 5.3 million triangles (the villa seen from inside, before the last merge: 647 and 6.1 million).
+Done: all three homes stand in the city with their light, were looked at, bought and walked into by script on the playable page, and photographed by day, at dusk, by night, and on both sides of the change to the far shape. The insides were shaped and lit anew on 31 December (04:20) and photographed again by night. With the city's new way of drawing, a picture in or near them takes 86 to 122 draw calls and 3.5 to 7.0 million triangles at maximum. Files of all three together: 6.4 MB.
 
 Next:
 
