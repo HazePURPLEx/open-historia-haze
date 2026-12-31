@@ -4,9 +4,9 @@ Three homes stand in the city, each with a door that is open, furnished rooms, a
 
 | Home | Where | Price (proposal) |
 |---|---|---|
-| Garden flat | ground floor of a round house with planted balconies, terrace west of the arrival square | 650 cr |
-| House with the bent roof | terrace over the water, east of the square | 2,400 cr |
-| Villa under the shell | its own terrace on a stem, north-east of that | 9,000 cr |
+| Garden flat | ground floor of a round house with planted balconies, terrace west of the arrival square | 100,000 cr |
+| House with the bent roof | terrace over the water, east of the square | 350,000 cr |
+| Villa under the shell | its own terrace on a stem, north-east of that | 1,000,000 cr |
 
 ## Rules, all proposals until the owner says yes
 
@@ -16,6 +16,16 @@ Three homes stand in the city, each with a door that is open, furnished rooms, a
 - Nothing new is told to the AI. A property of his is in his list of things as every property is; that list went to it before.
 - Walking in and looking round is free before he buys.
 - A teleporter stands on the west and on the east terrace.
+
+## What hangs on the price
+
+Nothing here was changed with the prices; it follows from them.
+
+- What he paid and what it is worth stand on his sheet in the money of the scenario, at the rule "credit" (1,000 pounds to a credit unless the scenario says otherwise): 100 million, 350 million and 1 billion pounds. That counts in what he is worth.
+- Where a scenario lets houses rise in worth every year, it rises with them.
+- No upkeep, no mortgage. Rent is what the player writes in himself; nothing works it out from the price.
+- No button sells it. Parted with through the Advisor, he gets what was agreed, in the money of the Earth.
+- Once it is off his sheet it is for sale again at the full price.
 
 ## Where things are
 
@@ -27,7 +37,8 @@ Three homes stand in the city, each with a door that is open, furnished rooms, a
 | How they are drawn near by | `src/Game/Space/made/inside/insides.js`, `homes` |
 | From 150 m on, and what of them is solid | `src/Game/Space/made/kitHomes.js` |
 | Terraces, ways, trees, lamps, doors | `src/Game/Space/made/doings/liss/homes.js` |
-| Names, prices, what is written when one is bought | `src/runtime/space/age/cityHomes.js` (kept in `age.homes`) |
+| Prices | `HOME_PRICES` at the top of `src/runtime/space/age/cityHomes.js`: whole credits, one number for each home, changed nowhere else |
+| Names, what is written when one is bought | the same file (kept in `age.homes`) |
 | The panel at the door | `Home` in `src/Game/Space/made/doings/CityWalk.jsx` |
 
 ## To change or add one
