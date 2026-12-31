@@ -1,6 +1,7 @@
 /*! Open Historia — tests of the way down as the game has it. AGPL-3.0-or-later. */
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { stepOf } from "./inGame.js";
 import { sunAt, sunWay } from "../talk/night.js";
 import { siteOn } from "./way.js";
 
@@ -21,4 +22,14 @@ test("by night it is below the edge of the world, and it never jumps", () => {
 test("turned as his place lies on its world, it is noon there and night on the other side", () => {
   const place = siteOn({ lng: 90.9, lat: 15.4, r: 1000, km: 3.39, low: 10 }), sun = sunWay(12.4).applyQuaternion(place.turn), other = siteOn({ lng: 90.9 - 180, lat: -15.4, r: 1000, km: 3.39, low: 10 });
   assert.ok(sun.dot(place.up) > 0.6); assert.ok(sun.dot(other.up) < -0.6);
+});
+
+test("the Sun goes on in steps so small that no shadow is seen to jump, and never oftener than ten times in a second", () => {
+  const A = Math.PI / 180;
+  for (let hour = 5.7; hour < 21.9; hour += 0.1) {
+    const from = sunWay(hour), step = stepOf(from.y), second = from.angleTo(sunWay(hour + 1 / 60)), up = Math.asin(from.y);
+    assert.ok(second / step < 10, `at ${hour.toFixed(1)}: ${(second / step).toFixed(1)} times in a second`);
+    // (The shadow of a man, two metres tall, once the Sun is high enough to throw one that ends somewhere near.)
+    if (up > 6 * A) assert.ok(2 / Math.tan(up - step) - 2 / Math.tan(up) < 0.1, `at ${hour.toFixed(1)}`);
+  }
 });
