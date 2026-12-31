@@ -7,7 +7,7 @@ These are designs. They say what was planned, and **a page can be older than the
 ## How to read them
 
 - They are copies with the text as it was. Only private notes and chat quotes were taken out. "The owner" is the owner of the game.
-- Pictures stay as a line that says what they show. Paths such as `looks/…`, `boards/…` or `/mnt/project-files/…` point to the project's own files, not to this repository.
+- Pictures stay as a line that says what they show, except the target pictures in [races/cities/](races/cities/README.md), which are in the repository. Paths such as `looks/…`, `boards/…` or `/mnt/project-files/…` point to the project's own files, not to this repository.
 - Capital names inside the pages are the old file names: `THE-RACES.md` is [the-races.md](races/the-races.md), `WHO-HAS-WHAT.md` is [who-has-what.md](races/who-has-what.md), `THE-LOOP.md` is [next-space-age-how-parts-meet.md](space/next-space-age-how-parts-meet.md), and so on.
 - All dates are December 2026.
 
@@ -18,7 +18,8 @@ These are designs. They say what was planned, and **a page can be older than the
 3. **How a people is ruled:** [governments.md](races/governments.md).
 4. **Dates in space:** [slower-climb.md](space/slower-climb.md) wins over older dates in the other space pages.
 5. **How the parts share data:** [the-one-game.md](whole-game/the-one-game.md).
-6. **Country progress** has two versions, A and B. They are two proposals, and neither wins.
+6. **How a people's city should look:** [races/cities/](races/cities/README.md), once the owner has confirmed the picture. On who owns what, on the story and on the rules, the pages above win over it.
+7. **Country progress** has two versions, A and B. They are two proposals, and neither wins.
 
 ## The races
 
@@ -32,6 +33,7 @@ These are designs. They say what was planned, and **a page can be older than the
 | [The first twelve finds](races/first-twelve-finds.md) | Throne, crowns, clothes and a wolf: owner and work left | 28 |
 | [Governments of the galaxy](races/governments.md) | How twelve peoples and the young ones are ruled, and what you can do there | 28 |
 | [Governments: how to build them](races/governments-how-to-build.md) | The same for whoever builds it, with numbers | 28 to 29 |
+| [Target pictures for the peoples' cities](races/cities/README.md) | What the capitals should look like and what one can do there. [The Hurn](races/cities/hurn.md) so far; the [Ordin](races/cities/ordin.md) and the [Ouranth](races/cities/ouranth.md) follow | 31 |
 | [Dealing with the powers](races/diplomacy.md) | Moods, language, oaths, the Long Table, your own coalition | 28 |
 | [Diplomacy: every number](races/diplomacy-numbers.md) | Limits, moods, ships, the endless war | 28 |
 | [The races live by themselves](races/living-universe.md) | Economies, trade and wars between the races. A plan | 29 |
