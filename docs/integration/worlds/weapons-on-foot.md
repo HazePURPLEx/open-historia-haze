@@ -65,7 +65,7 @@ There is still one system. The weapons, their numbers, prices and saves are what
 
 ## Speed
 
-Measured here without a graphics card, in the Liss' street at `graphics=high`, steady fire while turning: the weapon's own work takes 1.0 to 1.4 ms a picture, before it was 0.6 to 0.8 ms, on a slow machine with two cores. Six more drawings among 627. **Pictures a second on a real graphics card are not measured.** Only the owner's PC can say whether it stays above 90.
+Measured here without a graphics card, in the Liss' street at `graphics=high`, steady fire while turning: the weapon's own work takes 1.0 to 1.4 ms a picture, before it was 0.6 to 0.8 ms, on a slow machine with two cores. Six more drawings among 627. **Pictures a second on a real graphics card are not measured.** Only the owner's PC can say whether it stays above 90. (Measured before chips went to 260 and walls got craters.) Cutting somebody through takes 3 to 8 ms once, on the same slow machine, and 0.02 ms a picture once the parts lie still; each part is drawn as a person is.
 
 ## Needed from other teams (nothing of theirs was changed)
 
@@ -77,6 +77,8 @@ Measured here without a graphics card, in the Liss' street at `graphics=high`, s
 5. **Furniture of the older places** (`human/things.js`) lets go of its points once drawn, so shots fly through it, as they did before.
 
 ## Not tested
+
+Tried here with the laser sword: Mars Base and the Liss' city by night on "low" (the law, being caught, the dead taken away, somebody cut seen from 5 to 14 m). Not tried with it: a colony in the game itself, robots, somebody who sits, a shielded high person.
 
 A real graphics card, the Windows app, Windows' shader compiler, sound by ear, a phone, the game itself (only its two trial pages), worlds other than Mars Base and the Liss' city, bodies out of a file (Hurn, robots: they bleed or spark, but don't jerk).
 
