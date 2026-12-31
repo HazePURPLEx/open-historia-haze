@@ -4,14 +4,17 @@ import { lineOf } from "../city.js";
 import { placed } from "./place.js";
 
 const DOES = { behind: "stall", pool: "view" }, DOORS = [-6, 0, 6];
-/** `city`: say.city; `besides(x, z)`: land.js's; `clear(x, z, r, y)`: made.solid()'s, once all that stands near is there; `near`: { x, z, r }, only what lies in there. */
-function* placing({ city, besides, clear, near = { x: 0, z: 0, r: 400 } }) {
+/** A number for all that the net of ways hangs on: as long as it is the same, one that was worked out before still fits (scripts/space-age/city-life/folk.mjs works it out and keeps it, since it takes seconds). */
+export const markOfCity = ({ city, near }) => { let h = 2166136261; for (const c of JSON.stringify([city, near])) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return (h >>> 0).toString(36); };
+/** `city`: say.city; `besides(x, z)`: land.js's; `clear(x, z, r, y)`: made.solid()'s, once all that stands near is there; `near`: { x, z, r }, only what lies in there; `kept`: { mark, points, ways, spots, trams, legs } from the last time, or null. */
+function* placing({ city, besides, clear, near = { x: 0, z: 0, r: 400 }, kept = null }) {
   const known = new Map(), ROOMS = [0.08, 0.2, 0.3, 0.45, 0.9, 1.6], within = (x, z) => Math.hypot(x - near.x, z - near.z) < near.r;
   /** Nobody walks through what is planted: low green stops no feet by itself (kitCanal.js `green0`: 6 by 6 with the kerb round it). */
   const beds = (city.marks || []).filter(({ shape, at: [x, z] }) => shape.startsWith("green") && within(x, z)).map(({ at, wide = 1 }) => [...at, 3 * wide]), planted = (x, z) => beds.some(([a, b, half]) => Math.abs(x - a) < half && Math.abs(z - b) < half + 0.1);
   /** How much room there is round about a point, in steps. (Asked for each quarter of a metre once.) */
   const roomAt = (x, z) => { const i = Math.round(x * 4), j = Math.round(z * 4), key = i * 65536 + j; let got = known.get(key); if (got === undefined) { const px = i / 4, pz = j / 4, edge = -besides(px, pz); got = 0; if (!planted(px, pz)) for (const r of ROOMS) { if (edge < r) break; const to = clear(px, pz, r, 0); if (Math.hypot(to.x - px, to.z - pz) > 1e-3) break; got = r; } known.set(key, got); } return got; };
   const open = (x, z, room) => roomAt(x, z) >= Math.min(1.6, room), free = (ax, az, bx, bz, half) => { const l = Math.hypot(bx - ax, bz - az), n = Math.ceil(l / 0.5), dx = (bz - az) / (l || 1), dz = -(bx - ax) / (l || 1); for (let k = 0; k <= n; k += 1) { const x = ax + ((bx - ax) * k) / (n || 1), z = az + ((bz - az) * k) / (n || 1); for (let s = -half; s <= half + 1e-6; s += Math.max(0.4, half / 2)) if (!open(x + dx * s, z + dz * s, 0.3)) return false; } return true; };
+  if (kept && kept.mark === markOfCity({ city, near })) return yield* placed({ points: kept.points, ways: kept.ways, spots: kept.spots, trams: kept.trams, legs: kept.legs, open });
   const points = [], ways = [], spots = [], trams = [], join = (a, b, wide) => { if (Math.hypot(points[a][0] - points[b][0], points[a][2] - points[b][2]) < 0.1) return false; for (const w of [wide, 6, 4, 2.4, 1.6]) if (w <= wide && free(points[a][0], points[a][2], points[b][0], points[b][2], w / 2 - 0.3)) { ways.push([a, b, w]); return true; } return false; };
   for (const { at: [x, z], r } of city.floors || []) { if (!within(x, z)) continue; const EACH = r > 40 ? 10 : 6, own = new Map(), n = Math.floor(r / EACH); for (let i = -n; i <= n; i += 1) for (let j = -n; j <= n; j += 1) { const px = x + i * EACH, pz = z + j * EACH; if (Math.hypot(i, j) * EACH > r - 1.2 || !open(px, pz, 0.45)) continue; own.set(`${i},${j}`, points.length); points.push([px, 0, pz, 0]); } yield; let nth = 0; for (const [key, a] of own) { nth += 1; if (nth % 12 === 0) yield; const [i, j] = key.split(",").map(Number); for (const [p, q] of [[1, 0], [0, 1], [1, 1], [1, -1]]) { const b = own.get(`${i + p},${j + q}`); if (b !== undefined) join(a, b, p && q ? 4 : EACH); } } }
   // A way has a point each 24 m (each 3 where it rises), and one wherever another way comes to it.
@@ -33,7 +36,7 @@ function* placing({ city, besides, clear, near = { x: 0, z: 0, r: 400 } }) {
       if (doors.length) trams.push({ round, from: round / (1 + halts), to: round, doors });
     }
   }
-  return yield* placed({ points, ways, spots, trams, open });
+  const place = yield* placed({ points, ways, spots, trams, open }); /** All that is needed the next time. */ place.keeps = () => ({ mark: markOfCity({ city, near }), points, ways, spots, trams, legs: place.legs() }); return place;
 }
 /** In one go. */
 export const placeOfCity = (of) => { const work = placing(of); for (;;) { const { done, value } = work.next(); if (done) return value; } };
