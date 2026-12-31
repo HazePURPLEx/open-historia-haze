@@ -8,7 +8,7 @@ import { wall } from "./solids.js";
 const TURN = Math.PI * 2, less = (many, fine, least = 3) => Math.max(least, Math.round(many * fine));
 const PEARL = "#e9efee", GOLD = "#c79a4a", GLOW = "#19d6d0", SOFT = "#ffe2b0";
 const WANES = blend([[0, SOFT], [0.2, SOFT, 0.8], [0.5, SOFT, 0.28], [1, SOFT, 0.16]]);
-const HOLDS = blend([[0, "#ffe2ba", 0.27], [0.5, "#dfe6da", 0.165], [1, "#b4dcd8", 0.115]]);
+const SHELL = "#fffaf2";
 const LONG = 30, APART = 12, FAR = 18, SPREAD = 0.36, HEM = 0.115, STANDS = [-24, -12, 0, 12, 24];
 /** Of the shell: t from the pavement (0) over the platform to its edge over the rails (1), z along it. It is lower and narrower towards its ends. `o`: how far outside of it. */
 const over = (t, z, o = 0) => { const a = Math.PI * (0.02 + 0.80 * t), q = (z / 31) ** 2, r = 10.5 * (1 - 0.28 * q), h = 8.4 * (1 - 0.18 * q); return [-4 + Math.cos(a) * (r + o), Math.sin(a) * (h + o), z]; };
@@ -30,13 +30,18 @@ const roof = (fine) => {
   for (const foot of STANDS) for (const s of [-1, 1]) for (const d of [-1, 1]) { const z = lean(foot, s, d); let end = 1; if (Math.abs(z(1)) > LONG) { let [a, b] = [0, 1]; for (let k = 0; k < 24; k += 1) { const m = (a + b) / 2; if (Math.abs(z(m)) < LONG) a = m; else b = m; } end = a; } rows.push([z, end]); }
   // The glass.
   n.sheet((u, v) => { const z = mix(-LONG, LONG, v); return over(mix(begins(z), 1, u), z); }, less(22, fine, 8), less(80, fine, 20), "#a9dedd", OF.glass, { skin: () => [0, 9] });
-  // Each pane between four ribs is a round window: mother of pearl from the ribs to its rim, which is gold.
+  // Each pane between four ribs is a round window in a shell that holds the light of the ribs, its rim gold. Where the net begins and at its edge half a pane is left: a fan, closed.
   for (let k = 3; k < 6; k += 1) for (let z = -27 + ((k + 1) % 2) * 3; z <= 27; z += 6) {
-    const N = less(28, fine, 8), at = (u, w, o) => { const a = u * TURN, [c, s] = [Math.cos(a), Math.sin(a)], q = mix(0.70 / (c ** 4 + s ** 4) ** 0.12, 1 / (Math.abs(c) + Math.abs(s)), w); return over(k / 6 + (c * q) / 6, z + s * q * 3, o); };
-    n.sheet((u, v) => at(u, 1 - v, [0.03, -0.05, -0.02, 0.05][Math.round(v * 3)] ?? 0), N, fine > 0.3 ? 3 : 1, PEARL, OF.shell);
-    // (From below it holds the light of the ribs.)
-    n.sheet((u, v) => at(u, 0.97 - 0.93 * v, -0.075), N, 2, (_, v) => HOLDS(v), OF.light, { face: () => [0, -1, 0], white: true });
-    if (fine > 0.3) n.sheet((u, v) => { const c = v * TURN; return at(u, Math.cos(c) * 0.035, 0.04 + Math.sin(c) * 0.035); }, N, 4, GOLD, OF.metal);
+    const N = less(40, fine, 8), at = (u, w, o) => { const a = u * TURN, [c, s] = [Math.cos(a), Math.sin(a)], q = mix(0.56, 1.0 / (Math.abs(c) + Math.abs(s)), w); return over(k / 6 + (c * q) / 6, z + s * q * 3, o); };
+    n.sheet((u, v) => at(u, 1 - v, [0.05, 0.10, 0.10, 0.02][Math.round(v * 3)] ?? 0.05), N, fine > 0.3 ? 3 : 1, PEARL, OF.shell);
+    n.sheet((u, v) => at(u, 1 - v, -0.10 * Math.sin(v * Math.PI) - 0.02), N, fine > 0.3 ? 5 : 2, SHELL, OF.litshell, { skin: (u, v) => [0.98 - 0.34 * v, u * 28] });
+    if (fine > 0.12) n.sheet((u, v) => { const c = v * TURN; return at(u, Math.cos(c) * 0.10, Math.sin(c) * 0.055); }, N, less(6, fine, 4), GOLD, OF.metal);
+  }
+  for (const [k, way] of [[2, 1], [6, -1]]) for (let z = -27 + ((k + 1) % 2) * 3; z <= 27; z += 6) {
+    const N = less(30, fine, 8), at = (u, w, o) => { const a = (u - 0.5) * Math.PI, [c, s] = [Math.cos(a), Math.sin(a)], q = mix(0.15, 1 / (Math.abs(c) + Math.abs(s)), w); return over(k / 6 + (way * c * q) / 6, z + s * q * 3, o); };
+    n.sheet((u, v) => at(u, v, 0.05), N, 2, PEARL, OF.shell); n.sheet((u, v) => at(u, v, -0.03 - 0.10 * Math.sin(v * Math.PI)), N, fine > 0.3 ? 5 : 2, SHELL, OF.litshell, { skin: (u, v) => [0.62 + 0.34 * v, u * 12] });
+    if (fine > 0.12) n.sheet((u, v) => { const c = v * TURN; return at(u, Math.cos(c) * 0.03, -0.06 + Math.sin(c) * 0.05); }, less(14, fine, 5), 5, GOLD, OF.metal); if (fine > 0.12) n.sheet((u, v) => { const a = (u - 0.5) * Math.PI, q = 0.14 * v; return over(k / 6 + (way * Math.cos(a) * q) / 6, z + Math.sin(a) * q * 3, -0.12 + 0.05 * v); }, less(14, fine, 5), 3, GOLD, OF.metal);
+    if (way > 0) rib(n, (v) => [k / 6, z - 3 + 6 * v], () => 0.055, () => 0.055, less(8, fine, 4), less(10, fine, 3), GOLD, OF.metal);
   }
   // The ribs.
   for (const [z, end] of rows) { const line = (v) => [v * end, z(v * end)], thick = (v) => mix(0.17, 0.085, Math.min(1, (v * end) / 0.55)), deep = (v) => thick(v) * 1.35, m = Math.max(3, Math.round(many * end)); rib(n, line, thick, deep, sides, m, PEARL, OF.shell); lit(n, line, thick, deep, m, (_, v) => WANES(v * end)); }
