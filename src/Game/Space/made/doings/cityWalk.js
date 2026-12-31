@@ -72,7 +72,7 @@ export const createCityWalk = ({ canvas, city, hour = "day", graphics = "high", 
     /** What E would do where he stands: { one, stand, says } or null. */
     near() { if (ride) return { ride: true }; const got = places.near(me.x, me.z, me.turn); return got && { one: got.one, stand: got.stand, open: isOpen(got.one), shut: Boolean(law?.shut(got.one)), ends: got.one.id === last?.id, /** Where a train goes to from here. */ to: got.one.kind === "train" ? line.stops[line.stops.findIndex(({ id }) => id === got.one.id) + 1]?.name || "" : "" }; },
     /** Which house he is in: the place's id, or "". */ inside: () => rooms.within(me.x, me.z),
-    /** What on show he looks at and can buy right here (wares.js): { id, one: the shop }, or null. */ get ware() { return wares.on ? { id: wares.on.id, one: places.by(rooms.within(me.x, me.z)) } : null; }, get wareAt() { return wares.seen(); },
+    /** What on show he looks at and can buy right here (wares.js): { id, one: the shop }, or null. */ get ware() { return wares.on ? { id: wares.on.id, one: places.by(rooms.within(me.x, me.z)) } : null; }, get wareAt() { return wares.seen(); }, /** All that lies on show in a shop. */ wares: (id) => wares.all(id),
     choose(id) { chosen = id ? places.by(id) : null; seek(); return way; },
     /** At a halt: he gets on when a train stands there. */ wait(near) { waits = waits || near.ends ? null : near; }, /** He gets off at the next halt, or not after all. */ off() { ride.off = !ride.off; }, get next() { if (!ride) return null; const [first] = line.ahead(ride.k, seconds()).filter((row) => row.halts > 0 && row.halts <= line.many / 2 + 4); return first ? { ...first, last: first.one.id === last.id } : null; },
     /** Behind the light of beam.js: he stands somewhere else. */

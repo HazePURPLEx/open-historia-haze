@@ -18,10 +18,10 @@ export const createWares = ({ made, lists, tint = "#ffd27a" }) => {
   const bars = new InstancedMesh(new BoxGeometry(1, 1, 1), new MeshBasicMaterial({ color: new Color(tint).multiplyScalar(1.5), toneMapped: false, fog: false }), 24), m = new Matrix4(), turned = new Quaternion(), mid = new Vector3(), p = new Vector3(), s = new Vector3(), look = new Vector3(); bars.frustumCulled = false; bars.castShadow = bars.receiveShadow = false; bars.visible = false; bars.userData.dry = true; made.scene.add(bars);
   let on = null, out = 0, held = null; const back = () => { if (held) { held.holder.position.copy(held.from); held.holder.scale.setScalar(held.wide); held = null; } };
   return {
-    get on() { return on; },
+    get on() { return on; }, all: (place) => lists().find((one) => one.place === place)?.wares || [],
     /** Before each picture, after the camera stands. `place`: the shop he is in, "" outside or where nothing can be bought now. */
     step(dt, place) {
-      const list = place ? lists().find((one) => one.place === place)?.wares || [] : [], eye = made.camera.position, got = list.length ? looksAt(list, eye, made.camera.getWorldDirection(look)) : null;
+      const list = place ? this.all(place) : [], eye = made.camera.position, got = list.length ? looksAt(list, eye, made.camera.getWorldDirection(look)) : null;
       if (got !== on) { back(); on = got; out = 0; if (on?.holder) held = { holder: on.holder, from: on.holder.position.clone(), wide: on.holder.scale.x }; } bars.visible = Boolean(on); if (!on) return;
       out += (1 - out) * (1 - Math.exp(-dt * 9)); const k = out * 0.13, dx = eye.x - on.at[0], dz = eye.z - on.at[2], l = Math.hypot(dx, dz) || 1, turn = on.holder ? on.holder.rotation.y - (on.room || 0) : -(on.turn || 0); mid.set(on.at[0], on.at[1], on.at[2]);
       if (held) { const c = Math.cos(on.room || 0), sn = Math.sin(on.room || 0), ax = (dx / l) * k, az = (dz / l) * k; held.holder.position.set(held.from.x + ax * c + az * sn, held.from.y, held.from.z - ax * sn + az * c); held.holder.scale.setScalar(held.wide * (1 + 0.08 * out)); mid.x += ax; mid.z += az; }
