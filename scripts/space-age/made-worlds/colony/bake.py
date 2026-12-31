@@ -5,7 +5,8 @@ import os
 import sys
 import numpy as np
 here = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, here)
-import nave
+import nave as nave_, edge
+nave = {"edge": edge}.get(os.environ.get("SCENE"), nave_)   # (SCENE=edge: the other picture.)
 sys.modules["street"] = nave; spec = importlib.util.spec_from_file_location("bake_of_street", os.path.join(here, "../street/bake.py")); B = importlib.util.module_from_spec(spec); spec.loader.exec_module(B)
 import bpy
 import clay
@@ -24,7 +25,7 @@ def sun():
 was = B.lights
 def lights(): was(); sun()
 def ground():
-    me = bpy.data.meshes.new("sand"); me.from_pydata([(-3000, -3000, -.4), (3000, -3000, -.4), (3000, 3000, -.4), (-3000, 3000, -.4)], [], [(0, 1, 2, 3)]); o = bpy.data.objects.new("sand", me); bpy.context.collection.objects.link(o); m = bpy.data.materials.new("sand"); m.use_nodes = True; m.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (.46, .17, .07, 1); m.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 1.; me.materials.append(m)
+    me = bpy.data.meshes.new("sand"); me.from_pydata([(-3000, -3000, -.6), (3000, -3000, -.6), (3000, 3000, -.6), (-3000, 3000, -.6)], [], [(0, 1, 2, 3)]); o = bpy.data.objects.new("sand", me); bpy.context.collection.objects.link(o); m = bpy.data.materials.new("sand"); m.use_nodes = True; m.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (.46, .17, .07, 1); m.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 1.; me.materials.append(m)
 
 
 B.dusk, B.lights, B.water = sky, lights, ground

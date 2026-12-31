@@ -1,0 +1,88 @@
+# New colonies: a plan
+
+31 December 2026. A plan with pictures. Nothing in the game has been changed, and nothing will be before the owner says yes.
+
+**In short:** take away the zoomed-in board of six-sided tiles. You land at your colony, walk through it, choose where things are built by standing there, and see it grow. Everything that isn't about a place goes on one plain page. The peoples of space get colonies by the same rules, the Liss first. Your old colonies keep everything they have.
+
+Pictures: your main street, and choosing the spot for a glasshouse on foot (`1-your-main-street.jpg` and `2-choosing-the-spot.jpg` in the project's files, folder `new-colonies`).
+
+## What feels wrong today
+
+I played it in the newest test version: a camp, a town of 5,000 and a city of 400,000 on the Moon.
+
+- From above it is a board game. The town is a few six-sided tiles lying on the Moon like a toy, and a city of 400,000 is a quilt of 37 of them.
+- You press a tile and then choose from a long card with twelve buttons and many numbers. You never build where you stand.
+- On foot you can only walk. Nothing can be built, ordered or decided there, and the town on foot doesn't look like the town from above.
+- **No other people has a single colony.** Every people has its home world and nothing else. All other worlds in their systems are empty.
+
+Worth keeping: the game tells you what the colony needs most, every building shows its price, gain and days, somebody can build for you, the Advisor can build when you tell it to, Undo works, and a camp grows into a town and a city.
+
+## Three ways
+
+| | What you do | What it costs to make | What I think |
+|---|---|---|---|
+| **A. A place you walk in** | Land, walk, choose spots on foot, see it grow. One page for the rest. | Large, but in steps that each can be played | **My pick** |
+| B. The smallest change | Keep the zoom, but the tiles go: a real town on the new ground, and a card with two buttons instead of twelve | Small to medium | Better to look at, still a board game |
+| C. No zoom, no walking | Only the page, with a picture of the colony that changes as it grows | Small | Quick, but there is nothing to visit |
+
+A can begin with the page from C, so that work isn't lost.
+
+## How A plays
+
+1. **Founding.** You fly down and walk. Where the ground is good, you see it marked. You press one key and the first camp goes up around your ship.
+2. **Building.** You walk to a free spot. The building stands there in thin lines of light, with a small card: what it is, the price, the days. One key builds it, another shows the next building. While you are away, a machine prints it from the ground of that world.
+3. **Growing.** Camp, outpost, town, city: each has its own look, and you see it when you come back. The picture of the street is a town. A city gets several such streets under glass, and towers.
+4. **The page.** One page for each colony: how many live there, what it earns, what it needs most, what is being built, and "Build it for me". You can do everything from here or by telling the Advisor, without ever landing.
+5. **From space.** The colony is a cluster of lights on its world with its marker. Press it for the page, or fly there.
+
+**Its look.** Red walls printed from the ground of the world itself, pale arches, blue doors and cloth, bamboo, orange trees, everything under long glass roofs. On another world the walls take that world's colour. Nothing of the white and gold of the Liss.
+
+## Colonies of the peoples
+
+The same colony for everyone, with another owner and another look.
+
+- **The Liss first.** Their home system gets four settled worlds besides their home: mirror fields on the lava world, a shipyard on the rock world, towns under glass in the cold sea, gas harvesters at the giant. Their four worlds are ready as a list with names and numbers, and the first pictures of them exist.
+- **Then one people after another:** Hurn, Kessari, Velune, Naiun and the rest, each near its home and in its own style. The people of one single place, such as the Ouranth, may want none. That is your choice.
+- **They grow over the years** and found new ones in their own region. A people at war founds none.
+- **You can visit, trade and fight.** Each colony makes one good, which you can buy there. When a region changes hands in a war, its colonies go with it.
+- **Worlds they live on are closed for your founding.** A colony you already have there stays yours.
+
+## Alive on the space map
+
+- **Markers:** the new signs for capitals and colonies already take the peoples' colonies, as soon as there are any.
+- **Ships between their worlds:** traders on their routes, patrols round their borders, war fleets when there is a war, and now and then a ship with settlers on its way to a new world. You can meet them, hail them, and see them when you arrive.
+- **It must not slow the game.** A ship's place is worked out from the date, when you look. So nothing is saved, nothing is worked out during a skip of ten years, and only the region on your screen draws its ships, at most about sixty at once. That is a promise to be measured before it goes in.
+- Colonies grow by one sum a month, together with what the peoples already do then.
+
+## What stays and what goes
+
+- **Stays:** people, money, prices, the twelve kinds of building, callings, governors, soldiers of the garrison, stages, and what each neighbour gives. They are only sums and never needed the tiles.
+- **Old saves:** a save holds only "building so-and-so on spot number 5". Each number gets a spot in the new town, so nothing is lost, nothing is paid again, and the save doesn't change.
+- **Goes:** the six-sided tiles, the view that shows them, and the long card.
+- **Leans on that view today and must be moved first:** the pictures of what happened, the crews' "Show it", the green spots, roads and goods between plots, weapons that strike a colony, and the walk through your city. In the new version they show the town itself or open its page.
+
+## Order of the work
+
+1. **First small trial:** one colony on one red desert world, on a page of its own and not in your game. You land, walk, choose a spot for the glasshouse, sixty days pass, and it stands there. It shows whether this feels right, for little work. *Small.*
+2. The page for each colony. It can go into the game early and helps at once. *Small.*
+3. Your colony on foot at all sizes, on all kinds of ground, with old saves tried out. *Large.*
+4. The Liss' four worlds with their colonies and ships. *Medium, much of it is being drawn already.*
+5. The other peoples, one at a time. *Medium each.*
+6. The old view is taken out, last, once nothing leans on it. *Medium.*
+
+It comes together with the new worlds, because it needs their ground.
+
+## For the owner to decide
+
+1. Way A, B or C.
+2. Whether the first small trial may be built.
+3. Later, with the trial in hand: prices (as today is my proposal), how often a people founds a colony (my proposal: about one every two years at peace), what happens to colonies in a war, and which peoples have none.
+
+## Notes
+
+- **Not asked for:** the page for each colony, and the printing machine in the picture.
+- **Tells the AI:** none. The peoples' colonies would be new facts for it. Those words are shown first.
+- **Blocks or limits:** worlds a people lives on are closed for founding. Today they are open.
+- **The pictures** are drawn by the game's own engine, on the real ground of the red desert world TRAPPIST-1 b. The street and the building site are models made for these pictures. The card is painted on, and nothing in them can be played yet.
+- **Not tested:** speed on a real graphics card, old saves in a new town (only read in the code), and everything else that doesn't exist yet.
+- How the pictures are made: `scripts/space-age/made-worlds/colony/` (`bake.py lay <folder>`, with `SCENE=edge` for the second; the file `street.bin` it writes goes into `public/space-age/made/street/colony/` or `colony-edge/` and stays out of the repository; then `shoot.mjs` with the world `colony-street` or `colony-edge`).

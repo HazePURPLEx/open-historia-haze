@@ -13,16 +13,28 @@ RED, PALE, DEEP, LIME = lin("#b4603c"), lin("#cf8a5e"), lin("#8c4428"), lin("#e9
 BLUE, INK, OCHRE, CREAM = lin("#27448f"), lin("#1a2a55"), lin("#d99a35"), lin("#efe4cf")
 BAMBOO, WOOD, FRAME, IRON = lin("#cda45a"), lin("#8a5a34"), lin("#dcd6ca"), lin("#5a5f66")
 WARM = np.array([1., .60, .28]); WATER = -60.
-OPEN, LONG = 7.45, 74.          # half the width of the floor that has a picture of its own for its light, and how long it is
+OPEN, LONG = 7.45, 50.          # half the width of the floor that has a picture of its own for its light, and how long it is
 X, HIGH, BACK = 5.2, 4.7, 7.6   # where the walls of the street stand; how high its lower storey is; where the walls of the upper one stand
 TOP, RISE, BAY = 8.4, 7.4, 6.0  # where the vault begins, how much it rises, how far its ribs stand apart
-SUN = (-3.4, 6.5)                  # which way (degrees to the right) and how high it stands
+SUN = (12., 9.)                  # which way (degrees to the right) and how high it stands
 LAMPS, STOPS = [], []
 L.LEAFY[:] = [lin(h) for h in ("#4c7f34", "#6a9a3c", "#8db04a", "#3c6a30")]
 
 
 def lamp(at, power, size=.12): LAMPS.append((np.array(at, float), power, size))
 def bead(z, one=.115): return np.abs(np.sin(np.pi * z / one)) ** .55
+
+
+def face(n, to=None, way=None):
+    """The sheet made last looks to a point, or a way (else its light would be taken on its back)."""
+    q = n.parts[-1]; p = q["p"]; o = np.zeros(3); w = n.world(np.array([to], float), np.zeros((1, 3)))[0] - p if to is not None else np.broadcast_to(n.world(np.zeros((1, 3)), np.array([way], float))[1], p.shape)
+    if (unit(w) * q["n"]).sum() < 0: q["n"] = -q["n"]; q["t"] = q["t"][:, ::-1]
+
+
+def outward(n, mid, inward=False):
+    """The sheet made last looks away from a point (or to it)."""
+    face(n, mid); q = n.parts[-1]
+    if not inward: q["n"] = -q["n"]; q["t"] = q["t"][:, ::-1]
 
 
 def printed(n, side, x, y0, y1, z0, z1, holes=(), fat=.30, seed=0, step=.15, fine=5, dye=RED, turn=False):
@@ -47,7 +59,7 @@ def surround(n, side, x, m, f, w, h, wide=.24, out=.10, deep=.55, dye=LIME):
     """Pale lime round an opening, thick and smooth, and its sides going in."""
     q, z, o = arched(w, h); s = np.array([[-.05, -deep], [-.05, -.02], [-.03, out * .7], [.03, out], [wide - .05, out], [wide, out * .6], [wide + .02, -.16]]); k = len(s) - 1
     def at(u, v): i = u * (len(q) - 1); j = v * k; g = lambda c: np.interp(i, np.arange(len(q)), c); a, b = np.interp(j, np.arange(k + 1), s[:, 0]), np.interp(j, np.arange(k + 1), s[:, 1]); return side * (x - b), m + g(q) + g(o[:, 0]) * a, f + g(z) + g(o[:, 1]) * a
-    n.sheet(at, 40, 18, lambda u, v: tuple(c * (1 - .16 * smooth(.12, 0, np.minimum(u, 1 - u))) for c in dye), CLAY, side < 0, .7)
+    n.sheet(at, 40, 18, lambda u, v: tuple(c * (1 - .16 * smooth(.12, 0, np.minimum(u, 1 - u))) for c in dye), CLAY, side < 0, .7); face(n, (side * (x - 3.), m, f + h * .5))
 
 
 def plate(n, side, x, y0, y1, z0, z1, dye, mat=CLAY, k=10, glow=None, rough=.7): n.sheet(lambda u, v: (side * x + 0 * u, mix(y0, y1, u), mix(z0, z1, v)), k, k, dye, mat, side < 0, rough, glow)
@@ -108,11 +120,11 @@ def tree(n, at, high=3.6, r=1.15, fruit="#f08a1c", many=11, leaves=150):
 def bed(n, at, long, wide=1.2, high=.46, seat=True):
     """A raised bed out of the same red print, a board to sit on along its edge."""
     x, y = at; r = wide / 2; h = long / 2 - r; a = np.linspace(0, np.pi, 17); line = np.concatenate([np.stack([np.cos(a) * r, np.sin(a) * r + h], 1), np.stack([-np.cos(a) * r, -np.sin(a) * r - h], 1)]); line = np.vstack([line, line[:1]]); far = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(line, axis=0), axis=1))]); per = lambda u: (np.interp(u * far[-1], far, line[:, 0]), np.interp(u * far[-1], far, line[:, 1]))
-    nz = int(high / .115 * 5); n.sheet(lambda u, v: (x + per(u)[0] * (1 + .03 * bead(v * high) / r), y + per(u)[1] * (1 + .03 * bead(v * high) / long * 2), v * high), 96, nz, lambda u, v: tuple(c * (.42 + .58 * bead(v * high)) for c in RED), CLAY, False, .85, shut=True)
+    nz = int(high / .115 * 5); mid = (x, y, high / 2); n.sheet(lambda u, v: (x + per(u)[0] * (1 + .03 * bead(v * high) / r), y + per(u)[1] * (1 + .03 * bead(v * high) / long * 2), v * high), 96, nz, lambda u, v: tuple(c * (.42 + .58 * bead(v * high)) for c in RED), CLAY, False, .85, shut=True); outward(n, mid)
     for k, (a, b) in enumerate(((1.06, high), (1.06, high + .05), (.70, high + .05), (.70, high - .06))):
-        if k: n.sheet(lambda u, v, a0=last[0], b0=last[1]: (x + per(u)[0] * mix(a0, a, v), y + per(u)[1] * mix(a0, a, v) * (1 if k != 1 else 1), mix(b0, b, v)), 96, 2, BAMBOO * 1.05, CLAY, False, .5, shut=True)
+        if k: n.sheet(lambda u, v, a0=last[0], b0=last[1]: (x + per(u)[0] * mix(a0, a, v), y + per(u)[1] * mix(a0, a, v) * (1 if k != 1 else 1), mix(b0, b, v)), 96, 2, BAMBOO * 1.05, CLAY, False, .5, shut=True); face(n, way=(0, 0, 1)) if k == 2 else outward(n, mid, k == 3)
         last = (a, b)
-    n.sheet(lambda u, v: (x + per(u)[0] * .71 * v, y + per(u)[1] * .71 * v, high - .05 + .05 * (1 - v)), 60, 5, lin("#3a261c"), CLAY, False, .95, shut=True)
+    n.sheet(lambda u, v: (x + per(u)[0] * .71 * v, y + per(u)[1] * .71 * v, high - .05 + .05 * (1 - v)), 60, 5, lin("#3a261c"), CLAY, False, .95, shut=True); face(n, way=(0, 0, 1))
     if seat: STOPS.append([x, -y, r, 0, 1.])
 
 
@@ -126,8 +138,8 @@ def rail(n, side, x, y0, y1, z, high=1.0):
 def awning(n, side, y, wide, z=2.95, out=1.55, dye=BLUE, stripes=True):
     """Cloth on two poles, drawn tight, its edge cut in waves."""
     x0 = X - .30; f = lambda u, v: (side * (x0 - out * v), y + (u - .5) * wide, z - .52 * v - .07 * np.sin(np.pi * v) + .02 * np.sin(u * 21) * v); hue = (lambda u, v: tuple(np.where((np.floor(u * 11) % 2 == 0), a, b) for a, b in zip(dye, CREAM))) if stripes else dye
-    n.sheet(f, 66, 8, hue, CLAY, side > 0, .8, sway=lambda u, v: v * .12); n.sheet(lambda u, v: (f(u, v)[0], f(u, v)[1], f(u, v)[2] - .012), 66, 8, hue, CLAY, side < 0, .8, sway=lambda u, v: v * .12)
-    n.sheet(lambda u, v: (side * (x0 - out), y + (u - .5) * wide, z - .52 + .02 * np.sin(u * 21) - v * (.13 + .06 * np.abs(np.sin(np.pi * u * 11)))), 66, 3, hue, CLAY, side < 0, .8, sway=.14)
+    n.sheet(f, 66, 8, hue, CLAY, side > 0, .8, sway=lambda u, v: v * .12); face(n, way=(0, 0, 1)); n.sheet(lambda u, v: (f(u, v)[0], f(u, v)[1], f(u, v)[2] - .012), 66, 8, hue, CLAY, side < 0, .8, sway=lambda u, v: v * .12); face(n, way=(0, 0, -1))
+    n.sheet(lambda u, v: (side * (x0 - out), y + (u - .5) * wide, z - .52 + .02 * np.sin(u * 21) - v * (.13 + .06 * np.abs(np.sin(np.pi * u * 11)))), 66, 3, hue, CLAY, side < 0, .8, sway=.14); face(n, way=(-side, 0, 0))
     for s in (-1, 1): n.tube([[side * (x0 - out), y + s * wide * .49, 0], [side * (x0 - out), y + s * wide * .49, z - .50]], .028, 7, BAMBOO, CLAY, .4)
 
 
@@ -144,9 +156,9 @@ def shelves(n, side, x, y, wide, rows=(.55, 1.05, 1.55, 2.05), what="jars"):
 def room(n, side, y, wide, sort, power=13.):
     """What one sees behind an open arch: a plastered room and somebody's work."""
     a, b, d, h = y - wide / 2 - .35, y + wide / 2 + .35, X + 3.5, 3.5; wall = [LIME, lin("#c98f5f"), lin("#7f9a94"), lin("#d8b27a")][int(abs(y) / BAY) % 4] * .8
-    n.sheet(lambda u, v: (side * d + 0 * u, mix(a, b, u), h * v), 24, 18, wall, CLAY, side < 0, .8)
-    for e, f in ((a, side < 0), (b, side > 0)): n.sheet(lambda u, v: (side * mix(X + .2, d, u), e + 0 * u, h * v), 16, 16, wall, CLAY, f, .8)
-    n.sheet(lambda u, v: (side * mix(X - .2, d, u), mix(a, b, v), h + 0 * u), 14, 18, WOOD * .8, CLAY, side < 0, .8)
+    n.sheet(lambda u, v: (side * d + 0 * u, mix(a, b, u), h * v), 24, 18, wall, CLAY, side < 0, .8); face(n, (side * (X + 1), y, 1.7))
+    for e, f in ((a, side < 0), (b, side > 0)): n.sheet(lambda u, v: (side * mix(X + .2, d, u), e + 0 * u, h * v), 16, 16, wall, CLAY, f, .8); face(n, (side * (X + 1), y, 1.7))
+    n.sheet(lambda u, v: (side * mix(X - .2, d, u), mix(a, b, v), h + 0 * u), 14, 18, WOOD * .8, CLAY, side < 0, .8); face(n, (side * (X + 1), y, 1.7))
     n.push((side * (X + 1.75), b - .22, 0), np.pi / 2); shelves(n, 1, 0, 0, 2.7, what={"seeds": "green", "work": "books"}.get(sort, "jars")); n.pop()
     for q in np.arange(a + .3, b, .55): n.box((side * (X + 1.8), q, h - .09), (3.4, .11, .15), .02, WOOD, CLAY, 1, .7)
     if sort == "store":
@@ -199,7 +211,7 @@ def end(n, y):
 
 def cloth(n, y, x0, x1, z0, z1, sag, wide, dye, dye2=None):
     f = lambda u, v: (mix(x0, x1, u), y + (v - .5) * wide + .10 * np.sin(u * 9 + y), mix(z0, z1, u) - sag * 4 * u * (1 - u) + .05 * np.sin(v * 6 + u * 14)); hue = dye if dye2 is None else (lambda u, v: tuple(np.where(np.abs(v - .5) > .32, a, b) for a, b in zip(dye2, dye)))
-    for k in (0, 1): n.sheet(lambda u, v: (f(u, v)[0], f(u, v)[1], f(u, v)[2] - .012 * k), 46, 10, hue, CLAY, not k, .85, sway=lambda u, v: .35 * np.sin(np.pi * u), glow=lambda u, v: tuple(np.asarray(c) * .16 * g for c, g in zip(dye, (1.1, .72, .5))))
+    for k in (0, 1): n.sheet(lambda u, v: (f(u, v)[0], f(u, v)[1], f(u, v)[2] - .012 * k), 46, 10, hue, CLAY, not k, .85, sway=lambda u, v: .35 * np.sin(np.pi * u), glow=lambda u, v: tuple(np.asarray(c) * .16 * g for c, g in zip(dye, (1.1, .72, .5)))); face(n, way=(0, 0, 1 - 2 * k))
 
 
 def rocket(n, at, high=34., k=1.):
@@ -239,14 +251,14 @@ def street(quick=False):
         n.zone = 0
         # The terrace on the lower storey: its edge in lime, a rail, and gardens that hang over it.
         for a, b in ((Y0, 18.), (18., END)):
-            n.zone = 0 if a < 14 else 1; m = int((b - a) / .3); cap(n, side * (X - .30), side * BACK, a, b, HIGH + .02, PALE * .9, CLAY, side < 0, 6, m); lip = np.array([[.20, -.30], [-.14, -.30], [-.30, -.22], [-.34, -.04], [-.28, .10], [-.10, .13], [.10, .03]]); n.sheet(lambda u, v: (side * (X - .14 + np.interp(v * 6, range(7), lip[:, 0])), mix(a, b, u), HIGH + np.interp(v * 6, range(7), lip[:, 1])), m, 12, LIME, CLAY, side < 0, .65); rail(n, side, X - .06, a, b, HIGH + .1)
+            n.zone = 0 if a < 14 else 1; m = int((b - a) / .3); cap(n, side * (X - .30), side * BACK, a, b, HIGH + .02, PALE * .9, CLAY, side < 0, 6, m); lip = np.array([[.20, -.30], [-.14, -.30], [-.30, -.22], [-.34, -.04], [-.28, .10], [-.10, .13], [.10, .03]]); n.sheet(lambda u, v: (side * (X - .14 + np.interp(v * 6, range(7), lip[:, 0])), mix(a, b, u), HIGH + np.interp(v * 6, range(7), lip[:, 1])), m, 12, LIME, CLAY, side < 0, .65); face(n, way=(-side, 0, .1)); rail(n, side, X - .06, a, b, HIGH + .1)
         for y in np.arange(Y0 + 1, END - 1, 1.15):
             n.zone = 0 if y < 14 else 1; near = y < 18
             if n.r.uniform() < .66: L.mound(n, (side * (X + .30), y, HIGH + .42), .55, n.r.uniform(.4, .85), 130 if near else 46, .13 if near else .23, .16 if n.r.uniform() < .3 else 0.); pot(n, (side * (X + .3), y, HIGH), .28, .42)
             if n.r.uniform() < .42: L.vines(n, [(side * (X - .42), y + d, HIGH + .12) for d in np.linspace(-.35, .35, 6 if near else 3)], n.r.uniform(.6, 1.5), 1. if near else .5, .03, .085 if near else .17)
         for y in np.arange(Y0 + 4, END - 3, 9.): n.zone = 0 if y < 14 else 1; tree(n, (side * (X + 1.35), y + (side > 0) * 4, HIGH), 2.5, .8, "#e8c22a", 8, 90 if y < 20 else 40)
     # Awnings over some of the arches, and what stands before them.
-    for side, k, dye, st in ((-1, 2, BLUE, True), (1, 3, OCHRE, False), (-1, 4, OCHRE, True), (1, 5, BLUE, False), (1, 7, BLUE, True), (-1, 8, BLUE, False), (-1, 10, OCHRE, True), (1, 10, BLUE, True)): n.zone = 0 if bays[k] < 14 else 1; awning(n, side, bays[k] + BAY / 2, 4.3, dye=dye, stripes=st)
+    for side, k, dye, st in ((-1, 2, BLUE, True), (1, 3, OCHRE, False), (-1, 4, OCHRE, True), (1, 5, BLUE, False), (1, 7, BLUE, True), (-1, 8, BLUE, False), (-1, 9, OCHRE, True)): n.zone = 0 if bays[k] < 14 else 1; awning(n, side, bays[k] + BAY / 2, 4.3, dye=dye, stripes=st)
     n.zone = 0; G = [("round", "#d8361f", "#e2502a"), ("leaf", "#6fa03c", "#8dbb4a"), ("round", "#f08a1c", "#f5a030", "#ec7a12"), ("round", "#7a2f5a", "#5f2448"), ("leaf", "#b8c85a", "#7aa040"), ("round", "#e8c22a", "#f0d04a"), ("round", "#7fb52e", "#a8cf3c")]
     # The market at the second arch on the left: steps of crates.
     for r in range(3):
@@ -256,28 +268,28 @@ def street(quick=False):
     crate(n, (-X + 2.1, .1, 0), (.62, .46, .3), .3, G[5]); crate(n, (-X + 2.05, .1, .31), (.58, .42, .26), .12, G[2])
     # Tables at the canteen on the right, pots by every pier, bicycles, benches; and beds with orange trees along the middle, on both sides of the view.
     for at in ((3.55, 7.6), (3.25, 10.3), (3.6, 13.)): table(n, (*at, 0), dye=[BLUE, OCHRE, LIME][int(at[1]) % 3])
-    for y in (25.8, 28.6, 44.5, 47., 50.): n.zone = 1; table(n, ((3.3 if y > 40 else -3.4), y, 0), dye=[BLUE, OCHRE, LIME][int(y) % 3])
+    for y in (25.4, 43.6): n.zone = 1; table(n, ((3.3 if y > 40 else -3.4), y, 0), dye=[BLUE, OCHRE, LIME][int(y) % 3])
     for k, y in enumerate(bays):
         for side in (-1, 1):
             n.zone = 0 if y < 14 else 1
             if n.r.uniform() < .8: q = n.r.uniform(.2, .32); pot(n, (side * (X - .72), y + .1, 0), q, q * 1.7, plant=["broad", "bush"][k % 2])
             if n.r.uniform() < .5: pot(n, (side * (X - .80), y + .62, 0), .17, .3, plant="bush")
     n.zone = 0; bicycle(n, (4.25, 3.3, 0), .15); n.zone = 1; bicycle(n, (-4.1, 19.6, 0), -.1, BLUE)
-    for x, y, l in ((-2.6, 13.4, 4.8), (2.55, 20.6, 4.8), (-2.6, 28.5, 4.8), (2.6, 36.5, 4.8), (-2.6, 44.5, 4.8), (2.6, 52.5, 4.8), (-2.6, 60.5, 4.8)):
+    for x, y, l in ((-2.6, 13.4, 4.8), (2.55, 20.6, 4.8), (-2.9, 29.5, 4.8), (2.9, 37.5, 4.8)):
         n.zone = 0 if y < 14 else 1; near = y < 21; bed(n, (x, y), l); tree(n, (x, y - 1.2, .4), n.r.uniform(3.3, 3.9), 1.15, leaves=170 if near else 70); tree(n, (x, y + 1.35, .4), n.r.uniform(3., 3.7), 1.05, leaves=170 if near else 70); [L.mound(n, (x + n.r.uniform(-.2, .2), y - l / 2 + .5 + q * (l - 1) / 6, .42), .32, n.r.uniform(.2, .42), 90 if near else 34, .10 if near else .18, .14) for q in range(7)]
     # Light on wires over the street, and long cloths under the glass that take the edge off the sun.
-    for k, y in enumerate(np.arange(3., END - 2, 6.)):
+    for k, y in enumerate(np.arange(3., 34., 6.)):
         n.zone = 0 if y < 14 else 1; x = np.linspace(-X + .3, X - .3, 15); w = lambda x: 5.55 - .55 * (1 - (x / X) ** 2); n.tube(np.stack([x, np.full(15, y), w(x)], -1), .009, 4, INK, CLAY)
         for q in np.linspace(-3.6, 3.6, 5): lantern(n, (q, y, float(w(q)) - .36), .21 + .05 * (int(q * 7 + k) % 2), 14. if y < 40 else 20.)
-    for k, y in enumerate(np.arange(6., END - 4, 6.)): n.zone = 0 if y < 14 else 1; s = 1 if k % 2 else -1; cloth(n, y + .2, -BACK + .4, BACK - .4, 9.0 + .8 * s, 9.0 - .8 * s, 1.0, 1.75, [BLUE, CREAM, OCHRE, CREAM][k % 4], [CREAM, BLUE, None, OCHRE][k % 4])
+    for k, y in enumerate(np.arange(6., 31., 6.)): n.zone = 0 if y < 14 else 1; s = 1 if k % 2 else -1; cloth(n, y + .2, -BACK + .4, BACK - .4, 9.0 + .8 * s, 9.0 - .8 * s, 1.0, 1.75, [BLUE, CREAM, OCHRE, CREAM][k % 4], [CREAM, BLUE, None, OCHRE][k % 4])
     n.zone = 1; vault(n, Y0, END); end(n, END)
     # Behind him the street is shut, so that no sky comes in from there.
-    n.sheet(lambda u, v: (mix(-9, 9, u), Y0 + 0 * u, 16 * v), 20, 20, PALE, CLAY, True, .8)
+    n.sheet(lambda u, v: (mix(-9, 9, u), Y0 + 0 * u, 16 * v), 20, 20, PALE, CLAY, True, .8); face(n, way=(0, 1, 0))
     # Outside: glasshouses, the ship on its field, low round houses of the first years.
-    n.zone = 2; rocket(n, (13., 236., 0), 36.); w = np.linspace(0, TAU, 49); n.sheet(lambda u, v: (13 + np.cos(u * TAU) * 26 * v, 236 + np.sin(u * TAU) * 26 * v, .25 + 0 * u), 48, 4, lin("#6a5044"), CLAY, False, .9, shut=True); [n.ball((13 + np.cos(a) * 25, 236 + np.sin(a) * 25, .6), .45, CREAM, GLOW, 6, glow=WARM * 14) for a in w[::4]]
-    glasshouse(n, (-30., 128.), 58., turn=.10); glasshouse(n, (-52., 150.), 58., turn=.10); glasshouse(n, (52., 150.), 48., turn=-.12)
-    for x, y, r in ((-10., 176., 7.5), (-24., 190., 6.), (4., 196., 5.5), (40, 206, 6.5)):
-        n.sheet(lambda u, v: (x + np.cos(u * TAU) * r * np.cos(v * np.pi / 2) ** .8, y + np.sin(u * TAU) * r * np.cos(v * np.pi / 2) ** .8, r * .85 * np.sin(v * np.pi / 2)), 40, 60, lambda u, v: tuple(c * (.55 + .45 * bead(v * 12, 1.)) for c in RED), CLAY, False, .85, shut=True); n.ball((x + r * .2, y - r * .93, 1.6), 1.1, CREAM, GLOW, 7, glow=WARM * 5)
+    n.zone = 2; rocket(n, (5., 176., 0), 36.); w = np.linspace(0, TAU, 49); n.sheet(lambda u, v: (5 + np.cos(u * TAU) * 22 * v, 176 + np.sin(u * TAU) * 26 * v, .25 + 0 * u), 48, 4, lin("#6a5044"), CLAY, False, .9, shut=True); [n.ball((5 + np.cos(a) * 21, 176 + np.sin(a) * 21, .6), .45, CREAM, GLOW, 6, glow=WARM * 14) for a in w[::4]]
+    glasshouse(n, (-34., 112.), 58., turn=.10); glasshouse(n, (-52., 150.), 58., turn=.10); glasshouse(n, (52., 150.), 48., turn=-.12)
+    for x, y, r in ((-9., 122., 6.), (-20., 138., 5.), (17., 118., 5.5), (36, 150, 6.)):
+        n.sheet(lambda u, v: (x + np.cos(u * TAU) * r * np.cos(v * np.pi / 2) ** .8, y + np.sin(u * TAU) * r * np.cos(v * np.pi / 2) ** .8, r * .85 * np.sin(v * np.pi / 2)), 40, 60, lambda u, v: tuple(c * (.55 + .45 * bead(v * 12, 1.)) for c in RED), CLAY, False, .85, shut=True); outward(n, (x, y, 0)); n.ball((x + r * .2, y - r * .93, 1.6), 1.1, CREAM, GLOW, 7, glow=WARM * 5)
     return n
 
 
