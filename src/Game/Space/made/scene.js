@@ -43,6 +43,7 @@ export const createMade = ({ canvas, say: given_, hour = "day", worker = beside,
   // The sky's own light comes from straight above and throws a wide soft shadow: so it is dim under roofs and trees.
   const above = new DirectionalLight(new Color(...rgb(say.sky.shade[0])), say.sky.shade[2] * 1.15); above.castShadow = true; above.shadow.autoUpdate = false; above.shadow.mapSize.set(1024, 1024); above.shadow.bias = -0.0012; above.shadow.radius = 3.2; from.intensity = say.sky.shade[2] * 0.52; scene.add(above, above.target);
 
+  if (say.night && !say.lights) all.mfDay.value = 1;
   if (say.lights) { const area = say.lights.over, laid_ = layLights(say.lights.all, area); all.mfPool.value = laid_; held.push(laid_); all.mfPoolAt.value.set(area[0], area[1], 1 / (area[2] - area[0]), 1 / (area[3] - area[1])); }
 
   // The sky.

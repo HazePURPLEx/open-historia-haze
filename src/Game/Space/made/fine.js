@@ -4,17 +4,19 @@
 import { Matrix4, ShaderChunk, ShaderMaterial, Vector2, Vector3, Vector4 } from "three";
 
 /** What these pieces ask for, beside what every world has: far.js, gleam.js and scene.js fill it in. */
-export const fineOf = () => ({ mfShade: { value: null }, mfInto: { value: new Matrix4() }, mfCity: { value: null }, mfMirror: { value: null }, mfDots: { value: new Vector2(1, 1) }, mfPoint: { value: new Vector2(500, 300) }, mfSun: { value: 1 }, mfBelow: { value: new Vector3() }, mfOver: { value: -1e4 }, mfFlat: { value: -1e4 }, mfPool: { value: null }, mfPoolAt: { value: new Vector4(0, 0, 0, 0) } });
+export const fineOf = () => ({ mfShade: { value: null }, mfInto: { value: new Matrix4() }, mfCity: { value: null }, mfMirror: { value: null }, mfDots: { value: new Vector2(1, 1) }, mfPoint: { value: new Vector2(500, 300) }, mfDay: { value: 0 }, mfSun: { value: 1 }, mfBelow: { value: new Vector3() }, mfOver: { value: -1e4 }, mfFlat: { value: -1e4 }, mfPool: { value: null }, mfPoolAt: { value: new Vector4(0, 0, 0, 0) } });
 export const FINE_HEAD = `
 // (How much of a point of the screen, \`p\` wide, lies on lines that stand at every whole number, each \`w\` to both sides: far off this comes to one even tone instead of dots.)
 float lines(float x,float w,float p){p=max(p,1e-4);float a=x+w-.5*p,b=a+p;return clamp(((floor(b)-floor(a))*2.*w+min(fract(b),2.*w)-min(fract(a),2.*w))/p,0.,1.);}
-uniform sampler2D mfPool;uniform vec4 mfPoolAt;
+uniform sampler2D mfPool;uniform vec4 mfPoolAt;uniform float mfDay;
+// (In a city by day the shade is lit by bright walls all round as well as by the blue sky, more than the few plain nets of far.js tell: mfDay 1.)
+vec3 mfAiry(vec3 c){return mix(c,vec3(dot(c,vec3(.25,.55,.20)))*vec3(1.05,1.,.94)*1.22,.62*mfDay);}
 // (All lamps of the streets, laid into one picture from above: how much light falls there. Its slope says from where.)
 vec3 mfLamps(vec3 at,vec3 n){
 #ifdef NO_LAMPS
 return vec3(.05);
 #endif
-if(mfPoolAt.z<=0.)return vec3(0.);vec2 u=(at.xz-mfPoolAt.xy)*mfPoolAt.zw;if(u.x<=0.||u.y<=0.||u.x>=1.||u.y>=1.)return vec3(0.);vec2 e=mfPoolAt.zw*2.;vec4 l=texture2D(mfPool,u+n.xz*e*.5);if(dot(at-cameraPosition,at-cameraPosition)>25600.)return l.rgb*(.55+.45*max(n.y,0.))*exp(-max(0.,at.y-3.5)*.22)*.20;float a=l.a+.02;vec2 g=vec2(texture2D(mfPool,u+vec2(e.x,0.)).a-texture2D(mfPool,u-vec2(e.x,0.)).a,texture2D(mfPool,u+vec2(0.,e.y)).a-texture2D(mfPool,u-vec2(0.,e.y)).a)/a;float side=clamp(.42+dot(n.xz,g)*.9,.12,1.3),k=mix(side,1.,max(n.y,0.));k*=n.y<0.?1.+n.y*.55:1.;return l.rgb*k*exp(-max(0.,at.y-3.5)*.22)*.20;}
+if(mfPoolAt.z<=0.)return vec3(0.);vec2 u=(at.xz-mfPoolAt.xy)*mfPoolAt.zw;if(u.x<=0.||u.y<=0.||u.x>=1.||u.y>=1.)return vec3(0.);vec2 e=mfPoolAt.zw*2.;vec4 l=texture2D(mfPool,u+n.xz*e*.5);if(dot(at-cameraPosition,at-cameraPosition)>25600.)return l.rgb*(1.-.62*mfDay)*(.55+.45*max(n.y,0.))*exp(-max(0.,at.y-3.5)*.22)*.20;float a=l.a+.02;vec2 g=vec2(texture2D(mfPool,u+vec2(e.x,0.)).a-texture2D(mfPool,u-vec2(e.x,0.)).a,texture2D(mfPool,u+vec2(0.,e.y)).a-texture2D(mfPool,u-vec2(0.,e.y)).a)/a;float side=clamp(.42+dot(n.xz,g)*.9,.12,1.3),k=mix(side,1.,max(n.y,0.));k*=n.y<0.?1.+n.y*.55:1.;return l.rgb*(1.-.62*mfDay)*k*exp(-max(0.,at.y-3.5)*.22)*.20;}
 #ifdef FINE
 uniform highp sampler2DShadow mfShade;uniform mat4 mfInto;uniform highp samplerCube mfCity;uniform float mfSun,mfOver;float mfLit=1.;
 float mfFar(vec3 at,vec3 n){if(mfOver>-9e3)return 1.;
@@ -33,14 +35,14 @@ vec3 mfClear(vec3 r){vec3 a=normalize(cross(r,abs(r.y)<.9?vec3(0.,1.,0.):vec3(1.
 /** Three's own list of lights, with the first (the sun) kept back where a far tower stands before it. */
 export const fineLights = (at) => ShaderChunk.lights_fragment_begin.replace(/(vDirectionalShadowCoord\[ i \] \) : 1\.0;)/, `$1\n#ifdef FINE\n#if UNROLLED_LOOP_INDEX == 0\nmfLit=dot(directLight.color,vec3(1.))/max(dot(directionalLight.color,vec3(1.)),.0001);if(mfLit>.004){float far_=mfFar(${at},inverseTransformDirection(normal,viewMatrix));mfLit*=far_;directLight.color*=far_;}\n#endif\n#endif`);
 /** The light that comes from all around: what the city, the sky and the sea send there, and the lamps. */
-export const fineAround = (diffuse, at) => `\n#ifdef FINE\n{vec3 n_=inverseTransformDirection(normal,viewMatrix);reflectedLight.indirectDiffuse+=${diffuse}*(mfSeen(n_,.93)*.55+mfSeen(vec3(n_.x,abs(n_.y)*.5+.5,n_.z),1.)*.18+mfLamps(${at},n_));}\n#else\nif(mfPoolAt.z>0.)reflectedLight.indirectDiffuse+=${diffuse}*mfLamps(${at},inverseTransformDirection(normal,viewMatrix))*.7;\n#endif\n`;
+export const fineAround = (diffuse, at) => `\n#ifdef FINE\n{vec3 n_=inverseTransformDirection(normal,viewMatrix);reflectedLight.indirectDiffuse+=${diffuse}*(mfAiry(mfSeen(n_,.93)*.55+mfSeen(vec3(n_.x,abs(n_.y)*.5+.5,n_.z),1.)*.18)*(1.+.35*mfDay)+mfLamps(${at},n_));}\n#else\nif(mfPoolAt.z>0.)reflectedLight.indirectDiffuse+=${diffuse}*mfLamps(${at},inverseTransformDirection(normal,viewMatrix))*.7;\n#endif\n`;
 
 // What a surface throws back: the city around it, as sharp as it is smooth, and the sun. `F0`: how much it does head on.
 export const SHEEN = `
 #ifdef FINE
 uniform sampler2D mfMirror;uniform vec2 mfDots;uniform float mfFlat;
 vec3 mfOpen(vec3 c){return c/max(1.-.4*max(c.r,max(c.g,c.b)),.02);}
-vec3 sheen(vec3 n,vec3 v,vec3 F0,float rough){if(mfOver>-9e3)return mfSeen(reflect(v,n),max(rough,.4))*F0;float nv=clamp(-dot(n,v),.03,1.);vec3 r=reflect(v,n),F=F0+(max(vec3(1.-rough),F0)-F0)*pow(1.-nv,5.),h=normalize(toSun-v);float a=max(rough*rough,.003),a2=a*a,nh=max(dot(n,h),0.),d=nh*nh*(a2-1.)+1.,nl=max(dot(n,toSun),0.);return mfSeen(r,rough)*F+sunlit*mfSun*mfLit*nl*min(a2/(3.1416*d*d)*.25/mix(max(nl*nv,.02),1.,a),24.)*F;}
+vec3 sheen(vec3 n,vec3 v,vec3 F0,float rough){if(mfOver>-9e3)return mfSeen(reflect(v,n),max(rough,.4))*F0;float nv=clamp(-dot(n,v),.03,1.);vec3 r=reflect(v,n),F=F0+(max(vec3(1.-rough),F0)-F0)*pow(1.-nv,5.),h=normalize(toSun-v);float a=max(rough*rough,.003),a2=a*a,nh=max(dot(n,h),0.),d=nh*nh*(a2-1.)+1.,nl=max(dot(n,toSun),0.);return mix(mfSeen(r,rough),mfAiry(mfSeen(r,rough)),smoothstep(.12,.3,rough))*F+sunlit*mfSun*mfLit*nl*min(a2/(3.1416*d*d)*.25/mix(max(nl*nv,.02),1.,a),24.)*F;}
 // (Slabs of polished stone, 2.4 by 1.2, each a little of its own: its colour, how it leans and how smooth it is.)
 void slabs(vec3 at,vec4 s,inout vec3 c,out vec3 lean,out float rough){
 #ifdef NO_SLABS
@@ -74,7 +76,7 @@ vec3 T=normalize(cross(vec3(0.,1.,0.),N)+vec3(1e-5)),B=cross(N,T);float s=dFdx(x
 vec3 avg_=mix(vec3(.10,.12,.12)*(1.-lamps*.97),vec3(1.,.62,.32)*.30,mix(.25,chance,lamps)*.8),in_=avg_;if(flat_<1.)in_=rooms(vec2(x_,y_),d,n,on_,big_);
 // (From about ten points a room on, a room is one tone of its own, and where two meet they run into each other over a point of the screen; far off all of them are one.)
 if(flat_>0.&&far_<1.){vec2 f_=fract(vec2(x_,y_)),o_=vec2(f_.x<.5?-1.:1.,f_.y<.5?-1.:1.),e_=clamp(.5-min(f_,1.-f_)/max(vec2(px,py),1e-4),0.,.5);vec3 t_=room1(rm,own)*(1.-e_.x);if(e_.x>0.)t_+=room1(rm+vec2(o_.x,0.),own)*e_.x;if(e_.y>0.)t_=t_*(1.-e_.y)+(room1(rm+vec2(0.,o_.y),own)*(1.-e_.x)+room1(rm+o_,own)*e_.x)*e_.y;in_=mix(in_,t_*mix(.72+.56*f_.y,1.,smoothstep(.15,.4,py)),flat_);}in_=mix(in_,avg_,far_);
-vec3 n2=normalize(N+(T*(j-.5)+B*(fract(j*17.)-.5))*.022*(1.-smoothstep(.05,.2,px4)));float f=.09+.91*pow(1.-edge,5.);vec3 seen=mfSeen(reflect(look,n2),.20+.12*far_);vec3 glass=in_*mix(vec3(.62,.92,.95),vec3(.98,.93,.80),lamps*.8)*(1.-f)*.85+seen*f*vec3(.86,1.,1.02)+sunlit*mfSun*mfLit*min(pow(max(dot(reflect(look,n2),toSun),0.),mix(900.,160.,flat_))*mix(20.,3.6,flat_),12.);
+vec3 n2=normalize(N+(T*(j-.5)+B*(fract(j*17.)-.5))*.022*(1.-smoothstep(.05,.2,px4)));float f0_=clear_?.09:mix(.09,.30,mfDay),f=f0_+(1.-f0_)*pow(1.-edge,5.);vec3 seen=mfSeen(reflect(look,n2),.20+.12*far_);in_*=1.-.4*mfDay;vec3 glass=in_*mix(vec3(.62,.92,.95),vec3(.98,.93,.80),lamps*.8)*(1.-f)*.85+seen*f*mix(vec3(.86,1.,1.02),vec3(.84,1.04,1.12),mfDay)+sunlit*mfSun*mfLit*min(pow(max(dot(reflect(look,n2),toSun),0.),mix(900.,160.,flat_))*mix(20.,3.6,flat_),12.);
 glass*=mix(.55+.45*smoothstep(high_,high_-.14,fract(y_)),1.,smoothstep(.1,.4,py));float t=1.-edge;vec3 pearl=outgoingLight*mix(vec3(1.),vec3(1.03,.985,.96)+.055*cos(6.2832*(t*1.2+zone.g*.8+vec3(0.,.33,.67))),.8);
 pearl*=1.-.22*(1.-smoothstep(.0,.03+px,min(fract(x_*.25),1.-fract(x_*.25))))*smoothstep(.6,.1,px)-.16*(1.-smoothstep(.0,.04+py,min(fract(y_*.25),1.-fract(y_*.25))))*smoothstep(.6,.1,py);pearl+=sheen(N,look,vec3(.04),.34);
 if(all_>.5&&!clear_)pearl=mix(pearl,pearl*.35,.8);if(clear_){float a=.16+.84*f;diffuseColor.a=mix(1.,a,pane);glass=(seen*f+vDye*outgoingLight*.05+sunlit*mfSun*mfLit*pow(max(dot(reflect(look,N),toSun),0.),600.)*6.)/max(a,.2);}
@@ -84,9 +86,9 @@ else if(kind!=3.&&kind!=5.&&kind!=8.){vec3 s=sheen(N,look,F0_,clamp(rough_,.06,.
 /** What far.js draws the whole city with, for reflections: as plain as it can be. */
 export const farLook = (all, { set, turned, put, air }) => new ShaderMaterial({
   side: 2, uniforms: all, vertexShader: `${set}attribute vec3 dye;attribute vec4 stuff;varying vec3 vAt,vDye,vN;varying vec4 vStuff;varying float vWide;uniform float seconds,wind;void main(){vec3 transformed=position,n=normal;${turned}n=normalize(n/vec3(sizes.x,sizes.y,sizes.x));vN=vec3(ca_*n.x-sa_*n.z,n.y,sa_*n.x+ca_*n.z);${put}vAt=transformed;vDye=dye*dye*(stuff.x>2.5?dyes.rgb:vec3(1.));vStuff=vec4(stuff.xyz,dyes.w);vWide=sizes.x;gl_Position=projectionMatrix*viewMatrix*vec4(vAt,1.);}`,
-  fragmentShader: `precision highp float;varying vec3 vAt,vDye,vN;varying vec4 vStuff;varying float vWide;uniform float mfOver,mfSun;uniform vec3 mfBelow;uniform highp sampler2DShadow mfShade;uniform mat4 mfInto;${air}
+  fragmentShader: `precision highp float;varying vec3 vAt,vDye,vN;varying vec4 vStuff;varying float vWide;uniform float mfOver,mfSun,mfDay;uniform vec3 mfBelow;uniform highp sampler2DShadow mfShade;uniform mat4 mfInto;${air}
   void main(){if(vAt.y<mfOver)discard;vec3 look=normalize(vAt-eye),N=normalize(vN);if(dot(N,look)>0.)N=-N;float kind=floor(vStuff.x+.5),s_=floor(vStuff.z+.5);if(s_>2.5)s_=1.;vec3 p=(mfInto*vec4(vAt+N*2.5,1.)).xyz;float lit=p.x<.01||p.y<.01||p.x>.99||p.y>.99?1.:texture(mfShade,p);
-  vec3 light=sunlit*mfSun*max(dot(N,toSun),0.)*lit*.3183+mix(mfBelow*.5*(1.-lamps*.8)+rim*.12,mix(rim,top,.35),N.y*.5+.5)*.62,c=vDye*light,r=reflect(look,N);r.y=abs(r.y);vec3 glass=skyAt(r)*(.10+.75*pow(1.-abs(dot(N,look)),3.))+vec3(.02,.10,.11)*light+sunlit*pow(max(dot(r,toSun),0.),90.)*lit*2.;
+  vec3 light=sunlit*mfSun*max(dot(N,toSun),0.)*lit*.3183+mix(mfBelow*.5*(1.-lamps*.8)+rim*.12,mix(rim,top,.35),N.y*.5+.5)*(.62+.3*mfDay),c=vDye*light,r=reflect(look,N);r.y=abs(r.y);vec3 glass=skyAt(r)*(.10+.34*mfDay+(.75-.2*mfDay)*pow(1.-abs(dot(N,look)),3.))+vec3(.02,.10,.11)*light+sunlit*pow(max(dot(r,toSun),0.),90.)*lit*2.;
   if(kind==10.){float x=vStuff.y*vWide/6.,y=vAt.y/4.4,open_=s_<.5?smoothstep(.40,.52,texture2D(grain,vec2(vStuff.y*.11+vStuff.w*3.7,vAt.y*.0016+vStuff.w)).r+.10*sin(vAt.y*.021+vStuff.w*40.)):s_==2.?0.:1.;float px=fwidth(y),band=mix(smoothstep(.1,.25,fract(y)),s_<.5?.62:.86,smoothstep(.2,.6,px)),n=fract(sin(dot(floor(vec2(x,y)),vec2(12.9898,78.233))+vStuff.w*91.)*43758.5),nf=fract(sin(floor(y)*3.17+vStuff.w*57.)*917.3);glass+=lamps*vec3(1.,.72,.42)*mix(step(1.-(.07+.50*step(.84,nf)),n)*.55,.08,smoothstep(.4,1.5,max(px,fwidth(x))));c=mix(c,glass,open_*band);}else if(kind==1.)c=mix(glass,vDye*light,.25);else if(kind==11.||kind==2.)c=vDye*mix(1.4,5.,lamps);else if(kind==15.)c=vDye*(skyAt(r)*.8+sunlit*mfSun*pow(max(dot(r,toSun),0.),14.)*lit*.5);
   if(!(c.r+c.g+c.b<1e6))c=vec3(0.);gl_FragColor=vec4(clamp(hazed(c,vAt)*thick.z,0.,400.),1.);}`,
 });

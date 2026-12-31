@@ -86,7 +86,7 @@ beds();
 
 export default {
   ...liss, towns: undefined, says: undefined, name: "The city of the Liss", kit: "liss", base: FOOT - 1, sea: { ...liss.sea, at: SEA, colour: "#1fa3a6", drink: [0.060, 0.010, 0.010] }, land: [{ shape: "rolling", high: 8, wide: 260 }], grows: [],
-  sky: { ...liss.sky, far: 8200, deep: 1500, top: "#1f69b8", rim: "#cfe3ea", light: { colour: "#fff6e6", strong: 4.6, from: [38, 152] }, suns: [{ from: [39, 154], colour: "#8fc4ff", wide: 0.034 }, { from: [35, 145], colour: "#a6ffc4", wide: 0.026 }], shade: ["#b9d6ee", "#aebfc2", 1.25], clouds: { many: 20 } },
+  sky: { ...liss.sky, far: 8200, deep: 1500, top: "#1f69b8", rim: "#cfe3ea", light: { colour: "#fff0d8", strong: 4.9, from: [57, 188] }, suns: [{ from: [58, 190], colour: "#8fc4ff", wide: 0.034 }, { from: [54, 181], colour: "#a6ffc4", wide: 0.026 }], shade: ["#b9d6ee", "#aebfc2", 1.25], clouds: { many: 20 } },
   insides: { folder: "space-age/made/inside/liss/", bright: 1.6, units: insides }, night, lights: { all: lights, over: [-240, -1370, 265, 195] }, sheets: [{ at: -2, over: [-60, -1100, 60, 60] }, { at: SEA }],
   city: {
     foot: FOOT, reach: 7800, low: 190, every: 220, fill: 0.40, rail: "glassrail", under: { every: 80, high: [6, 20], shapes: [["dome", 0.9], ["dome", 1.3]], reach: 3200 },
