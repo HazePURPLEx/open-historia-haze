@@ -6,7 +6,7 @@
 // `flash`: { big, light, reach }: how large it is, and how strongly and how far it lights what stands round him. `smokes`: from how hot on it smokes when he stops.
 // `load`: when in the course of loading something is struck home, [part of the way, how hard]. `wall`: what one shot does to a wall: { hole, chips, dust }.
 export const FEEL = Object.freeze({
-  rifle: Object.freeze({ back: 1.55, up: 2.6, yaw: 1.0, roll: 1.9, stiff: 300, damp: 21, aimed: 0.5, view: [0.62, 0.30, 0.85], wide: 0.9, climb: 1.25, wanders: 0.55, flash: { big: 0.40, light: 46, reach: 20 }, smokes: 0.5, load: [[0.17, 0.5], [0.70, 1.1], [0.88, 0.8]], wall: { hole: 0.085, chips: 5, dust: 1 }, hard: 0.55 }),
+  rifle: Object.freeze({ back: 1.55, up: 2.6, yaw: 1.0, roll: 1.9, stiff: 300, damp: 21, aimed: 0.5, view: [0.62, 0.30, 0.85], wide: 0.9, climb: 1.25, wanders: 0.55, flash: { big: 0.31, light: 46, reach: 20 }, smokes: 0.5, load: [[0.17, 0.5], [0.70, 1.1], [0.88, 0.8]], wall: { hole: 0.085, chips: 5, dust: 1 }, hard: 0.55 }),
 });
 
 /** Springs that throw something about and bring it back to nothing. `many` numbers at once. */

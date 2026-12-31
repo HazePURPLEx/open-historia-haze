@@ -14,7 +14,7 @@ const measured = (from) => { if ((from.data?.array || from.array) instanceof Flo
 /** What each triangle of a shape is made of and its colour, four small numbers each: for shapes whose own are let go of once the graphics card has them (walk/letGo.js). Gives the shape. */
 export const remembers = (g) => { const { stuff, tint } = g.attributes, order = g.index, many = Math.floor((order ? order.count : g.attributes.position.count) / 3); if (!stuff || !many) return g; const kept = new Uint8Array(many * 4); for (let n = 0; n < many; n += 1) { const v = order ? order.getX(n * 3) : n * 3; kept[n * 4] = Math.max(0, Math.min(255, Math.round(stuff.getX(v)))); if (tint) for (let c = 0; c < 3; c += 1) kept[n * 4 + 1 + c] = Math.max(0, Math.min(255, Math.sqrt(Math.max(0, [tint.getX(v), tint.getY(v), tint.getZ(v)][c])) * 255)); } g.userData.madeOf = kept; return g; };
 
-const plain = ({ isInterleavedBufferAttribute: laid, data, array, offset = 0, itemSize }) => (laid ? { array: data.array, step: data.stride, first: offset } : { array, step: itemSize, first: 0 });
+const plain = ({ isInterleavedBufferAttribute: laid, data, array, offset = 0, itemSize, normalized = false }) => { const from = laid ? data.array : array; return { array: from, step: laid ? data.stride : itemSize, first: laid ? offset : 0, part: normalized ? 1 / ({ Uint8Array: 255, Int8Array: 127, Uint16Array: 65535, Int16Array: 32767 }[from.constructor.name] || 1) : 1 }; };
 // The triangles of a large shape in such an order that neighbours are together: by which of 1,024 slices each way they lie in, the three numbers laced into one.
 const laced = (v) => { let n = v; n = (n | (n << 16)) & 0x030000ff; n = (n | (n << 8)) & 0x0300f00f; n = (n | (n << 4)) & 0x030c30c3; return (n | (n << 2)) & 0x09249249; };
 const inOrder = (p, step, first, order, many) => {
@@ -69,7 +69,7 @@ export const createSurface = ({ scene, skips = () => false }) => {
   const moves = (b, n) => { if (!b.stuff) return false; const at = b.stuff.first + (b.order ? b.order[n * 3] : n * 3) * b.stuff.step; return b.stuff.step >= 4 && b.stuff.array[at + 3] < 0; };
   // The colour of a triangle, as light: three numbers from 0 to 1.
   const dyed = (b, how, n, to) => {
-    if (b.told) { for (let q = 0; q < 3; q += 1) to[q] = (b.told[n * 4 + 1 + q] / 255) ** 2; return; } if (b.dye) { const o = b.dye.first + (b.order ? b.order[n * 3] : n * 3) * b.dye.step, own = how.dyes && MADE_OWN(b, n); for (let q = 0; q < 3; q += 1) { const d = b.dye.array[o + q]; to[q] = how.it.made ? d * d * (own ? how.dyes[q] : 1) : d; } return; }
+    if (b.told) { for (let q = 0; q < 3; q += 1) to[q] = (b.told[n * 4 + 1 + q] / 255) ** 2; return; } if (b.dye) { const o = b.dye.first + (b.order ? b.order[n * 3] : n * 3) * b.dye.step, own = how.dyes && MADE_OWN(b, n); for (let q = 0; q < 3; q += 1) { const d = b.dye.array[o + q] * b.dye.part; to[q] = how.it.made ? d * d * (own ? how.dyes[q] : 1) : d; } return; }
     const { color } = how.it.m; to[0] = color?.r ?? 0.5; to[1] = color?.g ?? 0.5; to[2] = color?.b ?? 0.5;
   }, paint = [0, 0, 0];
   return {
@@ -89,7 +89,7 @@ export const createSurface = ({ scene, skips = () => false }) => {
       const { b, n, of, how } = found; corners(b, how, n); let face = faces() || way.map((q) => -q); if (face[0] * way[0] + face[1] * way[1] + face[2] * way[2] > 0) face = face.map((q) => -q);
 const tint = [0, 0, 0]; dyed(b, how, n, tint);
       const { g } = how.it, spot = how.m ? null : [how.x, how.y, how.z];
-      return { far: best, /** Glass one looks through, and not only on to. */ clear: of === "glass" && Boolean(how.it.m.transparent), at: from.map((q, c) => q + way[c] * best), n: face, of, tint, /** Whether it still stands there: what glides by takes no marks along. */ stays: () => { if (!spot) return true; const { array: a, stride } = g.attributes.dyeAt.data; for (let k = 0; k < g.instanceCount; k += 1) if (Math.abs(a[k * stride] - spot[0]) < 1e-3 && Math.abs(a[k * stride + 2] - spot[2]) < 1e-3 && Math.abs(a[k * stride + 1] - spot[1]) < 1e-3) return true; return !shown(how.it.mesh) || g.instanceCount === 0; } };
+      return { far: best, /** Glass one looks through, and not only on to. */ clear: of === "glass" && (Boolean(how.it.m.transparent) || (how.it.made && b.stuff && b.stuff.array[b.stuff.first + (b.order ? b.order[n * 3] : n * 3) * b.stuff.step + 2] >= 8)), at: from.map((q, c) => q + way[c] * best), n: face, of, tint, /** Whether it still stands there: what glides by takes no marks along. */ stays: () => { if (!spot) return true; const { array: a, stride } = g.attributes.dyeAt.data; for (let k = 0; k < g.instanceCount; k += 1) if (Math.abs(a[k * stride] - spot[0]) < 1e-3 && Math.abs(a[k * stride + 2] - spot[2]) < 1e-3 && Math.abs(a[k * stride + 1] - spot[1]) < 1e-3) return true; return !shown(how.it.mesh) || g.instanceCount === 0; } };
     },
     /** Every triangle drawn within `r` of a point that faces about as `n` does: does(a, b, c, of, tint): the corners [x, y, z] and its colour (the same lists every time). */
     near(at, n, r, does) {

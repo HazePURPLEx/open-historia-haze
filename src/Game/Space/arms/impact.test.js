@@ -1,0 +1,50 @@
+/*! Open Historia — tests: what a shot leaves behind, and how people take a hit © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+import assert from "node:assert/strict";
+import test from "node:test";
+import { BoxGeometry, BufferAttribute, Group, InstancedBufferGeometry, InstancedInterleavedBuffer, InterleavedBufferAttribute, Mesh, MeshLambertMaterial, PerspectiveCamera, PlaneGeometry, Scene, SphereGeometry } from "three";
+import { AF, ARM, CL, HY, SIZE } from "../../../SceneMaker/js/move/rig.js";
+import { createDebris, MOST as CHIPS } from "./debris.js";
+import { createSprings, FEEL } from "./feel.js";
+import { bloodOf, createGore, goreNow } from "./gore.js";
+import { createImpact } from "./impact.js";
+import { createMarks, MARK, MOST } from "./marks.js";
+import { createStruck, downOf, DOWNS, reeling, springs, takesHit } from "./struck.js";
+import { createSurface, remembers } from "./surface.js";
+
+const close = (a, b, by = 1e-4) => assert.ok(Math.abs(a - b) < by, `${a} is not ${b}`), wallAt = (z, material = new MeshLambertMaterial()) => { const mesh = new Mesh(new PlaneGeometry(20, 20, 40, 40), material); mesh.position.z = z; mesh.updateMatrixWorld(); return mesh; };
+/** One shape of a made world, put down where `spots` say: [x, y, z, turn, wide, tall]. `kind`: made/net.js OF. */
+const madeOf = (spots, kind) => { const box = new BoxGeometry(1, 1, 1), g = new InstancedBufferGeometry(), list = new Float32Array(spots.length * 10); spots.forEach((one, n) => list.set([...one, 1, 1, 1, 0.5], n * 10)); g.setIndex(box.index); g.setAttribute("position", box.attributes.position); const many = box.attributes.position.count; g.setAttribute("stuff", new BufferAttribute(new Float32Array(many * 4).map((_, n) => (n % 4 ? 0 : kind)), 4)); g.setAttribute("dye", new BufferAttribute(new Uint8Array(many * 3).fill(255), 3, true)); const rows = new InstancedInterleavedBuffer(list, 10); g.setAttribute("dyeAt", new InterleavedBufferAttribute(rows, 4, 0)); g.instanceCount = spots.length; return new Mesh(g, new MeshLambertMaterial()); };
+const silent = new Proxy({}, { get: () => () => {} }), light = { value: { x: 1, y: 1, z: 1 } }, camera = new PerspectiveCamera();
+
+test("a shot is followed to the triangle it meets", () => {
+  const scene = new Scene(); scene.add(wallAt(-5)); const { ray } = createSurface({ scene }), hit = ray([0.3, 0.2, 0], [0, 0, -1], 50); close(hit.far, 5); assert.equal(hit.of, "stone"); close(hit.n[2], 1); assert.equal(ray([0.3, 0.2, 0], [0, 0, 1], 50), null); assert.equal(ray([0.3, 0.2, 0], [0, 0, -1], 4), null);
+});
+test("shapes of a made world count where they stand, turned and stretched", () => {
+  const scene = new Scene(); scene.add(madeOf([[0, 0, -10, Math.PI / 2, 2, 6], [30, 0, 0, 0, 1, 1]], 15)); const { ray } = createSurface({ scene }), hit = ray([0, 2.5, 0], [0, 0, -1], 50); close(hit.far, 9); assert.equal(hit.of, "metal"); assert.ok(hit.stays()); close(ray([0, 0, 0], [1, 0, 0], 50).far, 29.5);
+  scene.children[0].geometry.attributes.dyeAt.data.array[0] = 4; assert.equal(hit.stays(), false, "what glides on takes no mark along");
+});
+test("a large shape gives the same answer as each of its triangles would", () => {
+  const scene = new Scene(), ball = new Mesh(new SphereGeometry(3, 80, 60), new MeshLambertMaterial()); scene.add(ball); const { ray } = createSurface({ scene }); for (let n = 0; n < 40; n += 1) { const a = n * 0.157, from = [Math.sin(a) * 9, 0.4, Math.cos(a) * 9], hit = ray(from, [-Math.sin(a), 0, -Math.cos(a)], 20); close(Math.hypot(...hit.at), 3, 0.02); }
+});
+test("people, sky and what is laid over the picture stop nothing", () => { const scene = new Scene(), near = wallAt(-2), glass = wallAt(-3, new MeshLambertMaterial({ transparent: true, depthWrite: false })), group = new Group(); near.userData.unshot = true; group.add(near, glass); scene.add(group, wallAt(-5)); close(createSurface({ scene }).ray([0, 0, 0], [0, 0, -1], 50).far, 5); });
+test("what a shape is made of is remembered once its own numbers are gone", () => { const mesh = wallAt(-5), g = mesh.geometry, many = g.attributes.position.count; g.setAttribute("stuff", new BufferAttribute(new Float32Array(many * 4).map((_, n) => (n % 4 ? 0 : 3)), 4)); g.setAttribute("tint", new BufferAttribute(new Float32Array(many * 3).fill(0.25), 3)); remembers(g); g.attributes.stuff.array = new Float32Array(0); g.attributes.tint.array = new Float32Array(0); const scene = new Scene(); scene.add(mesh); const hit = createSurface({ scene }).ray([0, 0, 0], [0, 0, -1], 50); assert.equal(hit.of, "glass"); close(hit.tint[0], 0.25, 0.01); });
+test("there are never more marks than MOST, and none beyond the wall's edge", () => {
+  const scene = new Scene(); scene.add(wallAt(-5)); const marks = createMarks({ scene, surface: createSurface({ scene }), camera, sun: light }); for (let n = 0; n < MOST + 90; n += 1) { marks.put(MARK.hole, [Math.sin(n) * 4, Math.cos(n * 1.7) * 4, -5], [0, 0, 1], 0.1); marks.step(0.016); } assert.equal(marks.many, MOST); const at = marks.meshes[0].geometry.attributes.position; for (let n = 0; n < marks.corners; n += 1) close(at.getZ(n), -5);
+  marks.put(MARK.pool, [10, 0, -5], [0, 0, 1], 1); marks.step(0.016); for (let n = 0; n < marks.corners; n += 1) assert.ok(at.getX(n) <= 10.0001); marks.put(MARK.hole, [0, 0, 5], [0, 0, 1], 0.1); const had = marks.many; marks.step(0.016); assert.equal(marks.many, had, "nothing hangs in the air");
+});
+test("chips have a fixed most and go away by themselves", () => { const debris = createDebris({ scene: new Scene(), ground: () => 0 }); for (let n = 0; n < 60; n += 1) debris.throws([0, 1, 0], [0, 0, 1], 6); assert.equal(debris.many, CHIPS); for (let n = 0; n < 700; n += 1) debris.step(0.016); assert.equal(debris.many, 0); });
+test("three shots break a pane, and the next one flies through", () => {
+  const scene = new Scene(), pane = wallAt(-5, new MeshLambertMaterial({ transparent: true, depthWrite: false })), many = pane.geometry.attributes.position.count; pane.geometry.setAttribute("stuff", new BufferAttribute(new Float32Array(many * 4).map((_, n) => (n % 4 ? 0 : 3)), 4)); scene.add(pane, wallAt(-8)); const it = createImpact({ scene: new Scene(), world: scene, camera, ground: () => 0, sparks: silent, sounds: silent, sun: light }), way = [0, 0, -1];
+  for (let n = 0; n < 3; n += 1) { const hit = it.ray([0, 0, 0], way, 50); close(hit.far, 5); assert.equal(hit.of, "glass"); it.lands(hit, way, FEEL.rifle); it.step(0.016); } close(it.ray([0, 0, 0], way, 50).far, 8); close(it.ray([4, 0, 0], way, 50).far, 5);
+});
+test("blood is what he has chosen, the Liss' is blue, and what is built has none", () => {
+  assert.equal(goreNow(), "normal"); assert.equal(bloodOf("liss", true), null); const [r, , b] = bloodOf("liss"); assert.ok(b > r * 5); assert.ok(bloodOf()[0] > bloodOf()[2] * 5);
+  const scene = new Scene(); scene.add(wallAt(-1)); const surface = createSurface({ scene }); for (const [level, more] of [["off", 0], ["normal", 1], ["full", 2]]) { const laid = [], gore = createGore({ sparks: silent, marks: { put: (kind) => laid.push(kind), near: () => 0 }, surface, ground: () => -1, level: () => level, dice: () => 0.5 }); gore.hit({ who: {}, at: [0, 0, 0], way: [0, 0, -1], tint: bloodOf(), died: true, where: () => [0, 0, 0] }); gore.step(2); assert.equal(laid.filter((one) => one === MARK.splash).length, more * 2); assert.equal(laid.includes(MARK.pool), level !== "off"); assert.equal(laid.includes(MARK.drip), level === "full"); }
+});
+test("a hit throws somebody about where it struck them, and they come back to themselves", () => {
+  const row = () => new Float64Array(SIZE), front = [0, -1], me = (part, side = 1) => takesHit(createStruck(), { part, push: front, turn: Math.PI, side, hard: 0.55 }), at = (one, seconds) => { for (let t = 0; t < seconds; t += 0.01) springs(one, 0.01); return reeling(row(), one); };
+  assert.ok(at(me("body"), 0.08)[CL] > 0.05, "bent over it"); assert.ok(at(me("legs"), 0.08)[HY] < -0.03, "the knee gives way"); const left = at(me("arm", 1), 0.08), right = at(me("arm", -1), 0.08); assert.ok(Math.abs(left[ARM[0] + AF]) > Math.abs(left[ARM[1] + AF])); assert.ok(Math.abs(right[ARM[1] + AF]) > Math.abs(right[ARM[0] + AF]));
+  const one = me("head"); at(one, 4); assert.equal(one.wakes, false); assert.ok([...reeling(row(), one)].every((v) => v === 0)); const wild = me("body"); for (let n = 0; n < 400; n += 1) { takesHit(wild, { part: "body", push: front, turn: 1, hard: 1 }); springs(wild, 0.08); } assert.ok([...reeling(row(), wild)].every(Number.isFinite));
+});
+test("nobody goes down the same way twice running, and where they were hit matters", () => { let last = ""; const seen = new Set(); for (let n = 0; n < 200; n += 1) { const how = downOf({ last: "body", hard: 0.55 }, (n * 0.37) % 1, last); assert.notEqual(how, last); assert.ok(DOWNS[how]); seen.add(how); last = how; } assert.ok(seen.size >= 4); assert.ok(["heap", "flat", "sprawl"].includes(downOf({ last: "head" }, 0.2))); });
+test("a weapon thrown back comes to rest where it was", () => { const { stiff, damp, back } = FEEL.rifle, it = createSprings(1, stiff, damp); it.push(0, back); let most = 0; for (let n = 0; n < 200; n += 1) { it.step(0.01); most = Math.max(most, it.off[0]); } assert.ok(most > 0.02 && most < 0.12, String(most)); close(it.off[0], 0); });

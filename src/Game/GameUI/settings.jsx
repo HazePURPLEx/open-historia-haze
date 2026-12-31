@@ -2545,6 +2545,25 @@ const LighterSpaceSetting = () => {
     );
 };
 
+// How much blood a fight on foot shows (Game/Space/arms/gore.js). It changes what is seen and nothing else.
+const GORE_CHOICES = [
+    { key: "off", label: "Off" },
+    { key: "normal", label: "Normal" },
+    { key: "full", label: "Full" },
+];
+const GoreSetting = () => {
+    const choice = useMapSettingValue(MAP_SETTING_KEYS.gore, "normal");
+    return (
+        <div style={fieldGroupStyle}>
+        <label style={labelStyle} htmlFor="game-gore">Blood in fights on foot</label>
+        <select id="game-gore" value={choice} onChange={(event) => setMapSettingValue(MAP_SETTING_KEYS.gore, event.target.value)} style={{ ...inputStyle, cursor: "pointer" }}>
+        {GORE_CHOICES.map((entry) => <option key={entry.key} value={entry.key} style={{ color: "black" }}>{entry.label}</option>)}
+        </select>
+        <div style={helperStyle}>Off shows no blood and no wounds. Full shows more of both, and blood that runs down walls.</div>
+        </div>
+    );
+};
+
 // How much of each time skip is about the player's own country (AI/playerFocus.js).
 // Kept with the GAME rather than on this device, unlike its neighbours in this
 // section: a Spotlight war campaign should not decide how the next sandbox game
@@ -3212,6 +3231,7 @@ const SettingsWorkspace = ({
                     />
                     {systemReducedMotion && <div style={{ ...helperStyle, marginTop: "-0.6rem", marginBottom: "0.6rem" }}>On, following your system setting for reduced motion.</div>}
                     <LighterSpaceSetting />
+                    <GoreSetting />
                 </SettingsSection>
                 <PrivacySection />
                 </>
