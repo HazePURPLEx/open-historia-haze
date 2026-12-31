@@ -42,9 +42,9 @@ export default function InCity({ station: id = "", place = "", under, said, onUp
   // (He is no longer there: he has gone home, or a turn was taken back.)
   useEffect(() => { if (world && !stays) latest.current.onEnd(); }, [world, stays]);
   useEffect(() => {
-    let gone = false; (async () => { const { city, one, crowd, town, dressed } = await under.load(), own = await dressed(); const { peopleIn } = await import("./peopleIn.js"), folk = ({ made }) => peopleIn(made, { base: BASE, assets: MAKER_BASE, dressed: own }); if (gone) return;
+    let gone = false; (async () => { const { city, one, many, crowd, town, dressed } = await under.load(), own = await dressed(); const { peopleIn } = await import("./peopleIn.js"), folk = ({ made }) => peopleIn(made, { base: BASE, assets: MAKER_BASE, dressed: own }); if (gone) return;
       // (The same thing each time it is asked for the same place; the hour is the one it is when he comes there.)
-      const residents = (made, wears) => peopleIn(made, { base: BASE, assets: MAKER_BASE, dressed: wears }), had = new Map(), optionsOf = (key) => ({ base: BASE, get hour() { return lightAt(hourNow()); }, light: lightAt, get clock() { return hourNow(); }, graphics: GRAPHICS, ...(key === city ? { start: under.from, folk, crowd: crowd({ file: packOf, residents }) } : town(key, { file: packOf, residents })) });
+      const residents = (made, wears) => peopleIn(made, { base: BASE, assets: MAKER_BASE, dressed: wears }), had = new Map(), optionsOf = (key) => ({ base: BASE, get hour() { return lightAt(hourNow()); }, light: lightAt, get clock() { return hourNow(); }, graphics: GRAPHICS, ...(key === city ? { start: under.from, folk, crowd: crowd({ file: packOf, residents }), ...(many ? { many } : {}) } : town(key, { file: packOf, residents })) });
       setIts({ city, one, options: (key) => { if (!had.has(key)) had.set(key, optionsOf(key)); return had.get(key); } });
     })().catch((error) => { console.warn("[city]", error); if (!gone) latest.current.onEnd(); }); return () => { gone = true; };
   }, [under]);
