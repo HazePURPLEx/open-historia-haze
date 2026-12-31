@@ -19,7 +19,17 @@ class Town(Net):
     def add(self, *a, **k):
         if len(a) > 8 and a[8] is None: a = (*a[:8], self.wet, *a[9:])
         elif len(a) < 9 and k.get("sway") is None: k["sway"] = self.wet
+        mat = a[4] if len(a) > 4 else k.get("mat", 0)
+        if getattr(self, "own", False) and 1 <= mat <= 10:
+            uv = self.skinned(np.asarray(a[0], float), np.asarray(a[1], float)); a = (*a[:7], uv, *a[8:]) if len(a) > 7 else a
+            if len(a) <= 7: k["uv"] = uv
         return super().add(*a, **k)
+
+    # (A bent sheet or a box has no place on a skin of its own: it takes it from where it lies, in metres, looked at from the side it faces.)
+    def sheet(self, *a, **k): self.own = True; super().sheet(*a, **k); self.own = False; return self
+    def box(self, *a, **k): self.own = True; super().box(*a, **k); self.own = False; return self
+    def skinned(self, p, n):
+        a = np.abs(n); up = a[:, 2] >= np.maximum(a[:, 0], a[:, 1]) - 1e-6; side = ~up & (a[:, 0] > a[:, 1]); return np.where(up[:, None], p[:, [0, 1]], np.where(side[:, None], p[:, [1, 2]], p[:, [0, 2]]))
 
     def put(self, p): return self.world(np.array([p], float), np.array([[0, 0, 1.]]))[0][0]
     def lamp(self, at, power, colour=(1., .72, .42), size=.08, inside=False): self.lamps.append((self.put(at), power, tuple(colour), size, inside)); return self

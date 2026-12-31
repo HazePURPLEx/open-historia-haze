@@ -18,7 +18,7 @@ export const solidOf = (g, { dye = [.2, .2, .2], mat = 0, rough = .5, wet = 1, g
   const out = new BufferGeometry(); out.setAttribute("position", g.attributes.position); out.setAttribute("way", new BufferAttribute(way, 4, true)); out.setAttribute("dye", new BufferAttribute(d, 4, true)); out.setAttribute("light", new BufferAttribute(l, 4, true)); out.setAttribute("on", g.attributes.uv || new BufferAttribute(new Float32Array(n * 2), 2)); out.setAttribute("mat", new BufferAttribute(new Uint8Array(n).fill(mat), 1)); if (g.index) out.setIndex(g.index); return out;
 };
 
-export const createPlace = async ({ renderer, base, file, bright = .9, shine = .12 }) => {
+export const createPlace = async ({ renderer, base, file, bright = 1.12, shine = .13 }) => {
   const scene = new Scene(), camera = new PerspectiveCamera(62, 16 / 9, .06, 9000), all = createShared(), solid = createSolid(all), film = createFilm({ renderer, bright, shine }), folk = new Group(); scene.add(folk); renderer.shadowMap.enabled = true; renderer.shadowMap.type = PCFShadowMap; renderer.shadowMap.autoUpdate = false;
   const [bytes, skins] = await Promise.all([opened(`${base}${file}`), loadSkins(base)]), { say, shapes } = piecesOf(bytes); all.skins.value = skins; all.grain.value = createGrain(); all.plane.value = say.plane; all.live.value = say.live; for (const { g } of shapes) scene.add(new Mesh(g, solid));
   // Lamps: the nearest count, the two nearest of all throw shadows.
@@ -27,14 +27,16 @@ export const createPlace = async ({ renderer, base, file, bright = .9, shine = .
   const half = () => new WebGLRenderTarget(8, 8, { type: HalfFloatType, generateMipmaps: true, minFilter: LinearMipmapLinearFilter, magFilter: LinearFilter }), low = half(), far = half(), cube = new WebGLCubeRenderTarget(256, { type: HalfFloatType, generateMipmaps: true, minFilter: LinearMipmapLinearFilter, magFilter: LinearFilter }), round = new CubeCamera(.3, 9000, cube), twin = new PerspectiveCamera(), flip = new Matrix4(); twin.matrixAutoUpdate = twin.matrixWorldAutoUpdate = false; scene.add(round); all.mirror.value = low.texture; all.river.value = far.texture;
   const sorted = [];
   let w = 8, h = 8, soft = null; const unseen = { ground: [], river: [], round: [] };
+  const small = [];
   const it = {
-    scene, camera, all, say, solid, film, renderer, spots, lamps, points, fires, ring, unseen,
+    /** Little lights in somebody's hand: { at, power, hue }. */ small, scene, camera, all, say, solid, film, renderer, spots, lamps, points, fires, ring, unseen,
     size(a, b) { w = a; h = b; renderer.setPixelRatio(1); renderer.setSize(w, h, false); film.size(w, h); low.setSize(w >> 1, h >> 1); far.setSize(w >> 1, h >> 1); camera.aspect = w / h; camera.updateProjectionMatrix(); },
     /** The fireworks' light: up to three ways it comes from. */
     fire(rows) { rows.forEach(({ way, hue }, n) => { all.fireWay.value[n].set(...way).normalize(); all.fireHue.value[n].set(...hue); fires[n].position.copy(all.fireWay.value[n]).multiplyScalar(50); fires[n].color.setRGB(...hue); fires[n].intensity = Math.PI; }); },
     ringLight(at, much) { all.ringAt.value.set(...at, much); ring.position.set(...at); ring.color.setRGB(.05, .42, 1); ring.intensity = much * Math.PI; },
     lights() {
       sorted.length = 0; sorted.push(...lamps); const e = camera.position; sorted.sort((a, b) => a.at.distanceToSquared(e) - b.at.distanceToSquared(e)); for (let n = 0; n < 12; n += 1) { const one = sorted[n]; all.lampAt.value[n].set(...(one ? one.at.toArray() : [0, -1e4, 0]), one ? one.power : 0); if (one) all.lampHue.value[n].set(...one.hue); }
+      small.slice(0, 2).forEach((one, n) => { all.lampAt.value[11 - n].set(...one.at, one.power); all.lampHue.value[11 - n].set(...one.hue); });
       spots.forEach((l, n) => { const one = sorted[n]; l.visible = Boolean(one); if (!one) return; l.position.copy(one.at); l.target.position.set(one.at.x, 0, one.at.z); l.color.setRGB(...one.hue); l.intensity = one.power * Math.PI; }); points.forEach((l, n) => { const one = sorted[n + 2]; l.intensity = one ? one.power * Math.PI : 0; if (one) { l.position.copy(one.at); l.color.setRGB(...one.hue); } });
       dome.color.setRGB(...all.above.value.toArray()); dome.groundColor.setRGB(...all.below.value.toArray()); dome.intensity = Math.PI;
     },

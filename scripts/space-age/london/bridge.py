@@ -31,7 +31,7 @@ def deck(n, x0=-135, x1=150):
 
 def lamp(n, x, y, s):
     n.turned([(.13, .0), (.13, .16), (.20, .16), (.24, .11), (1.1, .10), (1.16, .075), (8.9, .05)], 16, "#3a3d42", METAL, (x, y, 0), .35); n.bar([[x, y, 8.8], [x, y - s * .25, 9.15], [x, y - s * 1.5, 9.35]], .035, 10, "#3a3d42", METAL, .35); n.block(x - .15, x + .15, y - s * 1.0 - .42, y - s * 1.0 + .42 - .3, 9.27, 9.36, "#2c2e32", METAL, .4)
-    n.block(x - .12, x + .12, y - s * 1.0 - .38, y - s * 1.0 + .08, 9.255, 9.272, "#ffffff", GLOW, .5, glow=np.array([1., .82, .60]) * 40); n.lamp((x, y - s * 1.1, 9.1), 105., (1., .80, .57), .2)
+    n.block(x - .12, x + .12, y - s * 1.0 - .38, y - s * 1.0 + .08, 9.255, 9.272, "#ffffff", GLOW, .5, glow=np.array([1., .82, .60]) * 40); n.lamp((x, y - s * 1.1, 9.1), 105., (1., .85, .66), .2)
 
 
 def bin_(n, x, y): n.turned([(.13, 0), (.13, .27), (.2, .29), (1.0, .29), (1.03, .31), (1.09, .31), (1.12, .26), (1.12, 0)], 24, "#15171a", METAL, (x, y, 0), .4)
@@ -192,7 +192,7 @@ def cruiser(n, at=(22, 476)):
         for k in (-2.4, 0, 2.4): n.tube([[x + k, y + y1 - 4, RIVER + 10 + (y1 > -45) * 3], [x + k, y + y1 - 13, RIVER + 12.4 + (y1 > -45) * 3]], .3, 6, G, FLOOD)
     for y1, h in ((-8, 40), (16, 37)): n.tube([[x, y + y1, RIVER + 8], [x, y + y1 + 1, RIVER + h]], .5, 6, G, FLOOD); n.tube([[x - 7, y + y1, RIVER + h * .8], [x + 7, y + y1, RIVER + h * .8]], .2, 5, G, FLOOD); n.lathe([(12, 3), (24, 2.6)], 12, G, FLOOD, (x, y + y1 + 9, RIVER))
     line = lambda p, q, m: [n.ball(mix(np.array(p, float), np.array(q, float), t) - [0, 0, 1.6 * np.sin(np.pi * t)], .20, "#ffffff", GLOW, 3, glow=np.array([1.0, .82, .55]) * 9) for t in np.linspace(0, 1, m)]
-    line((x, y - 93, RIVER + 10), (x, y - 8, RIVER + 40), 26); line((x, y - 8, RIVER + 40), (x, y + 16, RIVER + 37), 8); line((x, y + 16, RIVER + 37), (x, y + 92, RIVER + 8), 24); lit(n, first, flood(RIVER + 4, RIVER + 24, (.60, .66, .74), .32 * .5))
+    line((x, y - 93, RIVER + 10), (x, y - 8, RIVER + 40), 26); line((x, y - 8, RIVER + 40), (x, y + 16, RIVER + 37), 8); line((x, y + 16, RIVER + 37), (x, y + 92, RIVER + 8), 24); lit(n, first, flood(RIVER + 4, RIVER + 24, (.62, .62, .60), .20 * .5))
 
 
 def bridge(folder):

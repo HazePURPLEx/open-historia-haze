@@ -5,8 +5,8 @@ import { HEAD } from "./look.js";
 const BOX = new Vector3(15, 7, 15), SPEED = 7.5;
 // What a drop shows: the world upside down through it, a bright rim, and the lamps in it.
 const DROP = `vec3 drop_(vec3 n,vec3 look,vec3 p){float nv=clamp(-dot(look,n),0.,1.);vec3 a=refract(look,n,.75),m=normalize(a*nv-n*(1.-nv)*.2),b=normalize(mix(a,-n*sign(dot(a,-n)),.55)+vec3(0.,.0,0.));b=normalize(look*1.2-n*0.+(b-look)*2.2);float f=.03+.97*pow(1.-nv,3.5);vec3 c=seen(b,.16)*1.15*(1.-f)+seen(reflect(look,n),.12)*f;
-for(int i=0;i<12;i++){if(lampAt[i].w<=0.)continue;vec3 l=lampAt[i].xyz-p;float d2=dot(l,l);l/=sqrt(d2);float e=lampAt[i].w/(d2+4.);c+=lampHue[i]*e*(3.2*pow(max(dot(b,l),0.),7.)+5.*pow(max(dot(reflect(look,n),l),0.),60.)+.10*f+.012);}
-for(int i=0;i<3;i++)c+=fireHue[i]*(2.6*pow(max(dot(b,fireWay[i]),0.),5.)+.25*f+.03);
+for(int i=0;i<12;i++){if(lampAt[i].w<=0.)continue;vec3 l=lampAt[i].xyz-p;float d2=dot(l,l);l/=sqrt(d2);float e=lampAt[i].w/(d2+4.);c+=lampHue[i]*e*(1.5*pow(max(dot(b,l),0.),7.)+5.*pow(max(dot(reflect(look,n),l),0.),60.)+.05*f+.006);}
+for(int i=0;i<3;i++)c+=fireHue[i]*(1.5*pow(max(dot(b,fireWay[i]),0.),5.)+.25*f+.03);
 if(ringAt.w>0.){vec3 l=ringAt.xyz-p;float d2=dot(l,l);l/=sqrt(d2);c+=vec3(.05,.42,1.)*ringAt.w/(d2+.003)*(.10+3.*pow(max(dot(b,l),0.),5.)+2.*pow(max(dot(n,l),0.),10.));}return c;}`;
 /** `fall`: 1 while it rains, 0 where time stands still. */
 export const createRain = (all, { many = 26000, ground = 0 } = {}) => {
@@ -16,7 +16,7 @@ export const createRain = (all, { many = 26000, ground = 0 } = {}) => {
   const drops = new Mesh(g, new ShaderMaterial({ side: 2, transparent: true, depthWrite: false, toneMapped: false, uniforms: u, vertexShader: `attribute vec4 at;uniform vec3 eye,box;uniform float time,fall,high,ground;varying vec2 vOn;varying vec3 vAt;varying float vMuch;
 void main(){vec3 w=at.xyz*box+vec3(1.1,-${SPEED.toFixed(1)},.4)*time*(.85+.3*fract(at.x*37.));vec3 p=mod(w-eye+box*.5,box)+eye-box*.5;vec4 v=viewMatrix*vec4(p,1.);float d=-v.z;if(p.y<ground||d<.30){gl_Position=vec4(2.,2.,2.,1.);return;}
 float px=projectionMatrix[1][1]*high*.5/d,r=at.w,s=max(r,.62/px);vMuch=min(1.,(r*r)/(s*s)*1.6)*smoothstep(7.5,5.5,distance(p.xz,eye.xz))*mix(1.,.30,fall);vec3 down=mat3(viewMatrix)*normalize(vec3(1.1,-${SPEED.toFixed(1)},.4));vec2 e=normalize(down.xy+1e-5),o=vec2(-e.y,e.x);float long_=mix(1.10,1.+.085/max(r,.001)*.5,fall);v.xy+=o*position.x*s*mix(1.,.55,fall)+e*position.y*s*long_;vOn=position.xy;vAt=p;gl_Position=projectionMatrix*v;}`,
-    fragmentShader: `${HEAD}varying vec2 vOn;varying vec3 vAt;varying float vMuch;uniform float fall;${DROP}void main(){float d=dot(vOn,vOn);if(d>1.)discard;vec3 look=normalize(vAt-eye),R=normalize(cross(look,vec3(0.,1.,0.))),U=cross(R,look);vec3 n=normalize(R*vOn.x+U*vOn.y-look*sqrt(1.-d));vec3 c=drop_(n,look,vAt);float a=vMuch*mix(1.,(1.-d)*.8,fall);gl_FragColor=vec4(press(c),a);}` }));
+    fragmentShader: `${HEAD}varying vec2 vOn;varying vec3 vAt;varying float vMuch;uniform float fall;${DROP}void main(){float d=dot(vOn,vOn);if(d>1.)discard;vec3 look=normalize(vAt-eye),R=normalize(cross(look,vec3(0.,1.,0.))),U=cross(R,look);vec3 n=normalize(R*vOn.x+U*vOn.y-look*sqrt(1.-d));vec3 c=drop_(n,look,vAt);float a=vMuch*mix(clamp(.30+.35*d*d+lum(c)*1.4,0.,1.),(1.-d)*.8,fall);gl_FragColor=vec4(press(c),a);}` }));
   drops.frustumCulled = false; drops.renderOrder = 8; return { drops, uniforms: u };
 };
 
@@ -31,8 +31,8 @@ export const createSplashes = (all, spots) => {
 };
 
 /** Drops that hang from an edge or stand on it: `rows` [[x, y, z, r]]. */
-export const createBeads = (all, rows) => {
+export const createBeads = (all, rows, far = 7) => {
   const g = new InstancedBufferGeometry(); g.setAttribute("position", new BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.setAttribute("at", new InstancedBufferAttribute(new Float32Array(rows.flat()), 4)); g.instanceCount = rows.length;
-  const mesh = new Mesh(g, new ShaderMaterial({ side: 2, transparent: true, depthWrite: false, toneMapped: false, uniforms: all, vertexShader: "attribute vec4 at;uniform vec3 eye;varying vec2 vOn;varying vec3 vAt;varying float vMuch;void main(){vec4 v=viewMatrix*vec4(at.xyz,1.);vMuch=smoothstep(7.,4.,-v.z);if(vMuch<=0.){gl_Position=vec4(2.,2.,2.,1.);return;}vOn=position.xy;v.xy+=position.xy*vec2(at.w,at.w*1.35);vAt=at.xyz;gl_Position=projectionMatrix*v;}",
-    fragmentShader: `${HEAD}varying vec2 vOn;varying vec3 vAt;varying float vMuch;${DROP}void main(){vec2 q=vOn;q.x*=1.+.35*max(q.y,0.);float d=dot(q,q);if(d>1.)discard;vec3 look=normalize(vAt-eye),R=normalize(cross(look,vec3(0.,1.,0.))),U=cross(R,look);vec3 n=normalize(R*q.x+U*q.y-look*sqrt(1.-d));gl_FragColor=vec4(press(drop_(n,look,vAt)),vMuch);}` })); mesh.frustumCulled = false; mesh.renderOrder = 7; return mesh;
+  const mesh = new Mesh(g, new ShaderMaterial({ side: 2, transparent: true, depthWrite: false, toneMapped: false, uniforms: all, vertexShader: `attribute vec4 at;uniform vec3 eye;varying vec2 vOn;varying vec3 vAt;varying float vMuch;void main(){vec4 v=viewMatrix*vec4(at.xyz,1.);vMuch=smoothstep(${far.toFixed(1)},${(far * .6).toFixed(1)},-v.z);if(vMuch<=0.){gl_Position=vec4(2.,2.,2.,1.);return;}vOn=position.xy;v.xy+=position.xy*vec2(at.w,at.w*1.35);vAt=at.xyz;gl_Position=projectionMatrix*v;}`,
+    fragmentShader: `${HEAD}varying vec2 vOn;varying vec3 vAt;varying float vMuch;${DROP}void main(){vec2 q=vOn;q.x*=1.+.35*max(q.y,0.);float d=dot(q,q);if(d>1.)discard;vec3 look=normalize(vAt-eye),R=normalize(cross(look,vec3(0.,1.,0.))),U=cross(R,look);vec3 n=normalize(R*q.x+U*q.y-look*sqrt(1.-d));vec3 c=drop_(n,look,vAt);gl_FragColor=vec4(press(c),vMuch*clamp(.35+.35*d*d+lum(c)*1.2,0.,1.));}` })); mesh.frustumCulled = false; mesh.renderOrder = 7; return mesh;
 };
