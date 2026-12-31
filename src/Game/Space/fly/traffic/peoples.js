@@ -14,7 +14,7 @@ export const REACH = Object.freeze({
   "hurn-great": [7.7, 11.3, 35.1], "hurn-hauler": [2.3, 2.9, 9.3], "hurn-hall": [1.45, 2.3, 5.2], "hurn-spark": [0.8, 0.5, 1.8], "hurn-warden": [1.65, 0.95, 3.2],
   "kessari-trader": [4.5, 3.4, 8.5], "kessari-tug": [1.22, 1.15, 4.55], "kessari-stall": [2.8, 2.4, 2.85], "kessari-caravan": [2.8, 2.35, 5.3], "kessari-watch": [2, 1.55, 2.6],
   "ordin-bar": [2.3, 2.3, 9.9], "ordin-cell": [1.3, 0.8, 4.8], "ordin-unit": [0.8, 0.5, 1.9], "ordin-rule": [1.7, 1.9, 3.1], 
-  "ouranth-great": [8.5, 32.2, 23.3], "ouranth-pilgrim": [1.8, 8.5, 6.2], "ouranth-warder": [0.68, 3.65, 2.05], "ouranth-thought": [0.32, 1.9, 0.95],
+  "ouranth-great": [8.5, 32.2, 24.15], "ouranth-pilgrim": [1.5, 3.1, 7.55], "ouranth-warder": [0.65, 2.3, 3.5], "ouranth-thought": [0.3, 1.55, 1.3],
   "thrum-great": [9.1, 9, 36.9], "thrum-drone": [0.75, 0.7, 1.45], "thrum-mule": [3.2, 3.5, 9], "thrum-hunter": [1.7, 0.68, 3.9], "naiun-lantern": [1.15, 0.8, 1.85], "naiun-whale": [5.6, 3.1, 10], "naiun-squid": [1.9, 0.95, 8], "naiun-orca": [1.85, 1.5, 3.5],
   "green-samara": [1.65, 1.1, 2.4], "green-gourd": [4.2, 3, 9.3], "green-pod": [2.65, 2.9, 4.9], "green-beetle": [2.65, 1.4, 3.45], "velune-great": [17.5, 11.7, 35.6], "velune-moth": [1.5, 0.9, 1.3], "velune-barge": [2.75, 3.7, 7.9], "velune-lamp": [2.6, 2.85, 4.8], "velune-guard": [3.1, 0.75, 3.3],
 });
