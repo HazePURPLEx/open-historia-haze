@@ -53,6 +53,23 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // runtime/space/age/defences.js; Game/Space/fly/defence/, Game/Space/fly/battle/defended.js
+  {
+    id: "2027-01-liss-defences",
+    kind: "minor",
+    date: "2026-12-31",
+    banners: [{
+      title: "The Liss defend their world",
+      items: [
+        "Friends and strangers still come and go as they like. Fly to the ring with a price on your head, or fire a weapon beside it, and the Liss call you first: pay, put your weapons away or leave.",
+        "Stay, and three patrol ships come out of the nearest gate. Their light slows your ship: get away from it at full speed, or they bring you in and you pay.",
+        "Hit something of theirs and the shield goes up, the cannons in the ring open and a fleet comes for you. A thin line of gold shows where a cannon will hit, so leave it in time.",
+        "Attack them again before you have paid, and it is war: more cannons, cannons out of the sea and up to three fleets. Shoot their shield down and the way to the ground is open.",
+        "You can leave such a battle at any time, and you never die in it. What you shot out of their ring stays broken for 60 days.",
+        "Every number of this is on the Rules & AI page, where you can change it or switch the whole thing off.",
+      ],
+    }],
+  },
   // Game/Space/fly/traffic/
   {
     id: "2027-01-ships-at-their-homes",

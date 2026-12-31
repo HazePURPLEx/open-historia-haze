@@ -24,7 +24,7 @@ test("a shot by the ring: called, and with his weapons away it is over at once; 
 test("he stays: three ships come out of the nearest gate, their light slows him, and after six seconds in it they have him", () => {
   const watch = made({ price: 5e5 }), him = still(by()), first = go(watch, 30.2, him); assert.deepEqual(first, ["called", "patrol"]); assert.equal(watch.ships.length, 3); const away = Math.min(...its.gates.map((one) => len(add(one.at, him.at, -1)))); let t = 0, slowed = 0; const said = [];
   for (; t < 60 && !said.length; t += 1 / 30) { said.push(...watch.turn(1 / 30, him)); slowed = Math.max(slowed, watch.slows); for (const one of watch.ships) { assert.ok(byRing(one.at, R).off > 12, `${byRing(one.at, R).off} from the ring`); assert.ok(len(one.at) > R + 20); assert.ok(len(one.way) < RULES.fast * 1.8); } }
-  assert.deepEqual(said, ["held"]); assert.equal(slowed, 0.6); assert.ok(t > 6 && t < 6 + away / RULES.fast + 12, `${t} seconds`); assert.equal(watch.step, 0); assert.deepEqual(go(watch, 20, him), [], "they leave him alone now");
+  assert.deepEqual(said, ["held"]); assert.equal(slowed, 0.3); assert.ok(t > 6 && t < 6 + away / RULES.fast + 12, `${t} seconds`); assert.equal(watch.step, 0); assert.deepEqual(go(watch, 20, him), [], "they leave him alone now");
 });
 test("he runs at once and gets away; whoever only cruises is caught", () => {
   const flee = (v) => { const watch = made({ price: 5e5 }), from = by(); go(watch, 30.1, still(from)); const said = go(watch, 60, (t) => ({ at: add(from, out, v * t), way: out.map((c) => c * v), front: out })); return said[0]; }; assert.equal(flee(270), "away"); assert.equal(flee(95), "held");
