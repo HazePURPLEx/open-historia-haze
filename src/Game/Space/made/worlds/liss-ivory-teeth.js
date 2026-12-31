@@ -4,6 +4,7 @@
 import { duskOf } from "../dusk.js";
 import { BRIDGE, GREAT, LEDGE_R, POST_R, PULPIT, sagAt, STAIR, TOP, wayAt, wayUp } from "../kitTeeth.js";
 import { createLand } from "../land.js";
+import { placeOf } from "../planet/liss.js";
 import { hash, mix } from "../noise.js";
 
 const WIND = 105, SEED = 907, DEG = 180 / Math.PI, TURN = Math.PI * 2, finds = [], treads = [], lights = [], put = (shape, at, more = {}) => finds.push({ shape, at, y: 0, ...more });
@@ -36,7 +37,7 @@ for (let n = 0, many = 0; n < 900 && many < 74; n += 1) { const r = 110 + 820 * 
 const world = {
   name: "The Ivory Teeth", seed: SEED, base: -9, even: true, kit: "lissWild", skins: ["sand", "grass", "rock", "gravel"],
   sea: { at: 0, colour: "#1aa49c", drink: [0.19, 0.030, 0.024], foam: "#ffffff" },
-  sky: { top: "#2a6fb4", rim: "#c8dfe2", warm: "#ffe2b4", far: 5600, deep: 460, light: { colour: "#ffe8c8", strong: 5.0, from: [40, 128] }, suns: [{ from: [40, 128], colour: "#8fc4ff", wide: 0.030 }, { from: [35, 120], colour: "#a6ffc4", wide: 0.024 }], shade: ["#b0ccd6", "#8f9482", 1.2], clouds: { many: 24 }, film: { bright: 0.86 } },
+  sky: { docks: { at: placeOf("ivory-teeth").at }, top: "#2a6fb4", rim: "#c8dfe2", warm: "#ffe2b4", far: 5600, deep: 460, light: { colour: "#ffe8c8", strong: 5.0, from: [40, 128] }, suns: [{ from: [40, 128], colour: "#8fc4ff", wide: 0.030 }, { from: [35, 120], colour: "#a6ffc4", wide: 0.024 }], shade: ["#b0ccd6", "#8f9482", 1.2], clouds: { many: 24 }, film: { bright: 0.86 } },
   dusk: { ...duskOf({ way: 262, far: 5400, deep: 400, sea: { colour: "#0f8f8c" }, film: { bright: 1.25, shine: 0.20 } }), shade: ["#c2b8c4", "#c0a686", 1.6] },
   land: [
     { shape: "rolling", high: 2.4, wide: 150 },
