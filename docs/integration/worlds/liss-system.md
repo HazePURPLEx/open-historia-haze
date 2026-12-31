@@ -33,7 +33,8 @@ A portal is about 15 draws, and as many again for its shadow. The mirrors need a
 - `system/stands.js`: what stands where, as plain data. `inPlace.js` hangs it round a world for `fly/wonder/index.js`; `onMap.js` lays the very same things over the map (`zoom/zoomView.js`, `zoom/madeMaps.js`). `hung.js` says which world has what and is fetched only once somebody is there.
 - `shapes.js`: four finenesses by distance. A shell that opens has four poses in its points, so opening costs no work on the processor.
 - `draw.js`, `door.js`, `beyond.js`: a program that needs no lamps of the scene, the skin of light and the sky behind it.
-- `skins.js`: ice with cracks and lit cities on Calal IV, clouds with holes on Calal V, only close by.
+- `skins.js`: ice with uneven cracks and lit cities all over Calal IV; clouds with holes on Calal V, only close by.
+- `stands.js` `settledLook`, `withSettled`: whoever knows the Liss sees Calal IV as ice from afar and on the map too (`ismere` in `world/exotic.js` HOME_LOOKS). What the world is, what it is worth and what its card says stay as they are: a sea with a few islands. Its landing in today's game is that sea still.
 - Pictures: `node scripts/space-age/liss-system/in-game.mjs <folder> <shots.json>`.
 
 ## Ismere, the town under glass
@@ -41,9 +42,12 @@ A portal is about 15 draws, and as many again for its shadow. The mirrors need a
 - `made/worlds/liss-ismere.js` (seed 407): the dome is 300 m wide and stands at 0,0, its door at z +150. A canal with two shop streets, a bridge, the market hall at the north end, garden in the west, food beds in the east, twelve homes, the landing under a small dome at 0,212, a covered way between them, three ships, eight other domes far out. Day, dusk and night each have a sky of their own.
 - `made/shellGlass.js`: the one formula for every shell of glass (`at(u, t)`); ribs, glass and what stops somebody all come from it. The ribs begin where the frame of the door ends.
 - `made/panes.js`: the glass (`say.panes`), one draw for all of it. `made/kitLissIsmere.js`: its own shapes, on top of the kit of the Liss.
+- `made/kitLissIce.js`: figures carved from ice with light in their grooves (a wave, a sea snail, the great portal) and the horns the warm air leaves through; their steam is `plumes`.
 - `made/doings/liss/ismere.js`: what `doings/cityWalk.js` takes, with the landing and six sights. **Not in `planet/list.js`**, which is for the home world. `gravity` there (0.27 of the Earth's) is handed on to the walker; without it a place has the Earth's.
+- `off` there: the lights on the ground may lead over the lawns, not only over what is paved.
 - `ismereCrowd`: its people in the flowing clothes of the dusk street.
 - It is built in parts, as the plan for colonies asks: core (landing, door, hall), west street, east street, garden with homes, beds with homes.
+- The page to walk through it: `scripts/space-age/liss-system/ismere/build.mjs <folder> [picture]`, then `collect.mjs <folder>` (every file its people are made of), then `liss-planet/play.mjs <folder> <pictures> ismere <hour>` walks to all seven places through the crowd. Copy the folder out of `/tmp` before it is sent.
 - Walk by script: `node scripts/space-age/liss-planet/walk.mjs ismere`. All seven places are reached and there is no spot he can't walk back from. At 1,569 of 1.29 million points something drawn reaches a little past what stops him, mostly the foot of the homes and the shell of the door.
 - One seat by the garden's pool has no way to it, so nobody sits there.
 
@@ -62,7 +66,7 @@ Counted at the maximum setting without a graphics card; pictures a second are no
 1. Try Ismere in the running game: a landing on Calal IV that opens it with `createCityWalk`. Its shops can be looked into, not entered.
 2. What one can do there, and the rules for the portals.
 3. `plan.js` into the shared table of colonies.
-4. The map's own ball of Calal IV is still green and blue where the flight and the town have ice.
+4. Thick cloaks for the people in the cold: they need `made/street/clothes.js` and the people baked anew (`scripts/space-age/made-worlds/street/bakePeople.mjs`).
 5. The colours are copied from `planet/ring/clay.js`; fetch them from there. The tips of the beams are hard.
 
 ## Not tested
