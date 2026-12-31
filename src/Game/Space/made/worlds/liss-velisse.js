@@ -8,6 +8,7 @@ import { lobed } from "../landIsles.js";
 import { hoursOf } from "../lissHours.js";
 import { hash } from "../noise.js";
 import home from "./liss.js";
+import { VELISSE } from "../wildlife/islands.js";
 
 const SEED = 1213, TURN = Math.PI * 2, DEG = 180 / Math.PI, SOUTH = Math.PI / 2, finds = [], treads = [], lights = [], put = (shape, at, turn = 0, more = {}) => finds.push({ shape, at, turn: turn * DEG, ...more }), glow = (x, y, z, hex = "#ffc27a", strong = 2.6) => lights.push([x, y, z, hex, strong]);
 const R0 = 88, RUN = 7.6, MANY = 10, LOW = 2.4, level = (k) => LOW + RISE * k, wallAt = (k) => R0 - RUN * k, LOBES = [[3, 1.1, 0.085], [2, 0.4, 0.06], [5, 2.0, 0.035]];
@@ -52,7 +53,7 @@ for (const [z0, z1, many] of [[FLAT[1] + 0.1, TOP, 5], [90.0, FLAT[0], 4]]) { co
 put("basin", [0, 92.0], 0, { y: 1.78, size: 1.08 }); put("spring", [0, 0], Math.PI, { y: SUMMIT + 0.04 }); put("place", [0, 0], 0, { y: SUMMIT, size: 1.12 }); treads.push({ at: [0, 0], r: 10.1, y: SUMMIT }, { at: [0, 0], r: 5.05, y: SUMMIT + 0.2 }); for (const [x, z] of [[0, 0], [3, 3], [-3, 3]]) glow(x, 4, z, "#ffcf92", 3.4);
 // The stairs: up on its right to the market, from there on its left; bridges over it to the other side.
 const under = createWaysOver(ground), lay = (along, more = {}) => { const way = under.lay({ along, seed: SEED + finds.length, ...more }); finds.push(...way.finds); treads.push(...way.treads); if (!more.bare) land.push(...bedParts(way.bed)); return way; }, SIDE = 3.25;
-const lower = lay([[SIDE, 90.8], [SIDE, FLAT[0] - 0.4]], { long: 0.7, rise: 0.27, over: 0.24, bare: true, from: 1.9, to: level(MARKET) + 0.03 }), upper = lay([[-SIDE, FLAT[1] + 0.2], [-SIDE, TOP - 2.6]], { long: 0.65, rise: 0.277, over: 0.24, bare: true, from: level(MARKET) + 0.2, to: SUMMIT - 0.02 });
+const lower = lay([[SIDE, 90.8], [SIDE, FLAT[0] - 0.4]], { long: 0.66, rise: 0.25, over: 0.24, bare: true, from: 1.9, to: level(MARKET) + 0.03 }), upper = lay([[-SIDE, FLAT[1] + 0.2], [-SIDE, TOP - 2.6]], { long: 0.62, rise: 0.25, over: 0.24, bare: true, from: level(MARKET) + 0.2, to: SUMMIT - 0.02 });
 for (let k = 0; k < MANY; k += 1) { if (k === MARKET) continue; const east = k < MARKET, z = wallAt(k) - (east ? 1.6 : [0, 0, 0, 0, 0, 4.6, 4.0, 3.2, 2.4, 1.8][k]), x = east ? -0.85 : 0.85, y = axis(z) + 0.10; put("bridge", [x, z], 0, { y }); for (let n = 0; n < 7; n += 1) { const o = -2.4 + n * 0.8; treads.push({ at: [x + o, z], half: [0.42, 0.80], y: y + 0.62 * (1 - (o / 2.8) ** 2) }); } }
 // The court on the shore, and the jetty.
 put("place", [0, 99.4], 0, { y: 1.62, size: 0.78 }); treads.push({ at: [0, 99.4], r: 7.02, y: 1.62 }, { at: [0, 106], half: [1.6, 0.8], y: 1.52 }); for (let k = 0; k < 3; k += 1) put(`jetty${k % 2}`, [0, 109.5 + k * 8], 0, { y: QUAY }); treads.push({ at: [0, 118.5], half: [1.6, 13], y: QUAY }); put("jettyend", LANDING, 0, { y: QUAY }); treads.push({ at: LANDING, r: 6.7, y: QUAY }); put("pad", LANDING, 0, { y: QUAY + 0.01, size: 2.4 });
@@ -82,6 +83,7 @@ for (let k = 0; k < 70; k += 1) { const h = (q) => hash(k, q, SEED), z = 14 + 74
 
 export default {
   ...home, name: "Velisse", ...ground, kit: "velisse", dyes: { ...home.dyes, leaf: ["#30504e", "#93ab98"], grass: ["#3d6a5e", "#9fb89a"] }, towns: null, finds, trails, treads,
+  wildlife: VELISSE,
   ...hoursOf({ way: 262, moon: [42, 206] }), lights: { all: lights, over: [-125, -40, 125, 160] },
   start: { x: 0, z: LANDING[1] - 1, turn: 0 },
   sea: { at: 0, colour: "#1a8496", drink: [0.23, 0.050, 0.030], foam: "#ffffff", ledge: 1 },
