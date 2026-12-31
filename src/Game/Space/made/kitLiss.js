@@ -8,6 +8,7 @@ import { along, bent, wall } from "./solids.js";
 import { shipShapes } from "./kitShips.js";
 import { swimShapes } from "./kitSwim.js";
 import { marketShapes } from "./kitMarket.js";
+import { poolShapes } from "./kitPools.js";
 import { portShapes } from "./kitPort.js";
 import { sevenShapes } from "./kitSeven.js";
 
@@ -132,5 +133,5 @@ export const lissShapes = () => ({
   ...shipShapes(), ...swimShapes(),
   blade0: [blade(), HIGH, true, 0], blade1: [blade({ turn: -1.3, slim: 0.5, cut: 0.42, open: -0.2, lean: -0.1 }), HIGH, true, 0], blade2: [blade({ turn: 0.35, slim: 0.75, cut: 0.2, open: 0.45, lean: 0.2 }), HIGH, true, 0], fin0: [fin(), HIGH, true, 0], stack0: [stack(), HIGH, true, 0], stack1: [stack({ seed: 9, many: 11 }), HIGH, true, 0], hoop: [hoop(), HIGH, true, 0], council: [council, HIGH, true, 0], isle0: [isle(), HIGH, true, 0], isle1: [isle({ seed: 5 }), HIGH, true, 0], stem: [stem, HIGH, true, 0], dome: [dome, near(140, 420, 850), false, 0],
   floor: [floor(), wide, true, 0], terrace: [floor({ low: -0.03, bare: 0.58 }), wide, true, 0], inlay: [inlay, near(90, 300, 1200), false, 0], avenue: [way({ wide: 36, water: 0.9 }), wide, true, 0], footway: [way(), wide, true, 0], glassrail: [rail, near(40, 140, 500, 1800), false, [{ x: 0, z: 0, w: 2, d: 0.06 }]], tube: [tube, near(120, 420, 1500, 7000), true, 0], tram: [tram, near(160, 900, 7000), true, 0], shuttle: [shuttle, near(120, 500, 5000), true, HULL], liner: [liner, near(900, 3000, 30000), true, 0],
-  ...marketShapes({ feet: FEET, counter: COUNTER }), ...portShapes({ wall }), ...sevenShapes(), orrery: [orrery, near(60, 200, 900), false, 3.25], bench: [bench, mid, true, [wall(-1.08, -0.35, 1.08, 0.45)]], arcseat: [seat, mid, true, ARC], lamppost: [lampPost, near(45, 160, 700), true, 0.27], bed0: [bed(), tree, true, BED], bed1: [bed({ seed: 8 }), tree, true, BED], pool: [pool, near(60, 200, 900), false, 1.06], tramstop: [stop, near(80, 280, 1500), true, [[-2.3, -8, 0.35], [-2.3, 0, 0.35], [-2.3, 8, 0.35]]], door: [door, near(80, 280, 1500), true, 0], pad: [pad, near(80, 300, 1500), false, 0], glowsign: [sign, mid, false, 0.45], ctree0: [coralTree(), tree, true, 0.35], kelp0: [kelp(), tree, true, 1.9],
+  ...marketShapes({ feet: FEET, counter: COUNTER }), ...portShapes({ wall }), ...sevenShapes(), ...poolShapes(), orrery: [orrery, near(60, 200, 900), false, 3.25], bench: [bench, mid, true, [wall(-1.08, -0.35, 1.08, 0.45)]], arcseat: [seat, mid, true, ARC], lamppost: [lampPost, near(45, 160, 700), true, 0.27], bed0: [bed(), tree, true, BED], bed1: [bed({ seed: 8 }), tree, true, BED], pool: [pool, near(60, 200, 900), false, 1.06], tramstop: [stop, near(80, 280, 1500), true, [[-2.3, -8, 0.35], [-2.3, 0, 0.35], [-2.3, 8, 0.35]]], door: [door, near(80, 280, 1500), true, 0], pad: [pad, near(80, 300, 1500), false, 0], glowsign: [sign, mid, false, 0.45], ctree0: [coralTree(), tree, true, 0.35], kelp0: [kelp(), tree, true, 1.9],
 });

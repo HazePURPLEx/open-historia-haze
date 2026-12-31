@@ -33,10 +33,10 @@ const wall = (fine) => {
 
 /** A lamp of white glass on a thread. */
 const drop = (n, fine, x, z, top, y, r, dye = SOFT) => { const S = less(12, fine, 5), at = { x, z }; n.bar([x, top, z], [x, y + r * 1.4, z], 0.02, 0.02, 3, GOLD, OF.metal); n.lathe([[y + r * 1.55, r * 0.06], [y + r * 1.25, r * 0.42], [y + r, r * 0.56]], S, GOLD, OF.metal, at); n.lathe([[y + r * 1.02, r * 0.54], [y + r * 0.45, r * 0.96], [y - r * 0.15, r], [y - r * 0.7, r * 0.62], [y - r * 0.95, 0]], S, dye, OF.light, { ...at, flip: true }); };
-/** A shell that stands behind a seat: `at(x, y, z)` puts a point, z out of the shell. */
-const shell = (n, fine, at, wide, high, F) => {
-  const on = (u, s, o = 0) => { const t = (u - 0.5) * 2 * 1.42, lobe = 1 - 0.04 * (1 - Math.abs(Math.sin(u * F * Math.PI))) * s ** 4, x = Math.sin(t) * s * wide * lobe * (0.78 + 0.22 * s), y = s * lobe * high * (0.28 + 0.72 * Math.cos(t) ** 0.8); return at(x, y, o + 1.5 * (s * s) * 0.75 + 0.9 * (x / wide) ** 2); }, wave = (u, s) => 0.26 * s * Math.abs(Math.sin(u * F * Math.PI)), cols = fine > 0.3 ? F * 4 : F * 2, rows = less(12, fine, 4);
-  n.sheet((u, v) => on(u, mix(0.04, 1, v), -wave(u, v)), cols, rows, SHELL, OF.litshell, { skin: (u, v) => [2 + mix(1, 0.58, v), u * F] }); n.sheet((u, v) => on(u, mix(0.04, 1, v), -0.22 - wave(u, v)), cols, less(6, fine, 3), PEARL, OF.shell, { flip: true }); n.sheet((u, v) => { const c = v * TURN; return on(u, 1 + Math.cos(c) * 0.012, -0.10 - wave(u, 1) + Math.sin(c) * 0.19); }, cols, less(6, fine, 3), GOLD, OF.metal, { flip: true });
+/** A shell that stands upright: `at(x, y, z)` puts a point, z out of the shell. `lit`: 2 where its light burns by day too; `over`: how far its rim bends forward. */
+export const shell = (n, fine, at, wide, high, F, lit = 2, over = 1.1) => {
+  const on = (u, s, o = 0) => { const t = (u - 0.5) * 2 * 1.42, lobe = 1 - 0.04 * (1 - Math.abs(Math.sin(u * F * Math.PI))) * s ** 4, x = Math.sin(t) * s * wide * lobe * (0.78 + 0.22 * s), y = s * lobe * high * (0.28 + 0.72 * Math.cos(t) ** 0.8); return at(x, y, o + over * s * s + 0.9 * (x / wide) ** 2); }, wave = (u, s) => 0.26 * s * Math.abs(Math.sin(u * F * Math.PI)), cols = fine > 0.3 ? F * 4 : F * 2, rows = less(12, fine, 4);
+  n.sheet((u, v) => on(u, mix(0.04, 1, v), -wave(u, v)), cols, rows, SHELL, OF.litshell, { skin: (u, v) => [lit + mix(1, 0.58, v), u * F] }); n.sheet((u, v) => on(u, mix(0.04, 1, v), -0.22 - wave(u, v)), cols, less(6, fine, 3), PEARL, OF.shell, { flip: true }); n.sheet((u, v) => { const c = v * TURN; return on(u, 1 + Math.cos(c) * 0.012, -0.10 - wave(u, 1) + Math.sin(c) * 0.19); }, cols, less(6, fine, 3), GOLD, OF.metal, { flip: true });
 };
 
 const DAIS = [19.5, 31, 0.98], ROWS = 5, TIER = [34, 3.2, 0.92], TURNS = [0.40, 2.02];
