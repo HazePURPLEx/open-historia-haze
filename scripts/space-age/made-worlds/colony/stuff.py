@@ -42,6 +42,11 @@ class Net(clay.Net):
             path, r = np.concatenate(put), np.concatenate(fat)
         super().tube(path, r, sides, dye, mat, *a, **k); return self.metres(np.linalg.norm(np.diff(np.asarray(path, float), axis=0), axis=1).sum(), TAU * float(np.max(r)))
 
+    def lathe(self, *a, **k):
+        super().lathe(*a, **k); q = self.parts[-1]
+        if q["mat"][0] != WOODEN: return self
+        o, z = self.world(np.zeros((1, 3)), np.array([[0, 0, 1.]])); z = z[0]; e = unit(np.cross(z, [0, 1., .3])); f = np.cross(z, e); flat = np.abs(q["n"] @ z) > .8; p = q["p"] - o[0]; q["uv"][flat] = (np.stack([p @ e, p @ f], 1) + self.off())[flat]; return self   # (Wood that lies flat has its grain across, not round.)
+
     def box(self, at, size, r=.03, dye="#eee", mat=CLAY, *a, **k):
         many = len(self.parts); super().box(at, size, r, dye, mat, *a, **k); off = self.off()
         for m, q in enumerate(self.parts[many:]):

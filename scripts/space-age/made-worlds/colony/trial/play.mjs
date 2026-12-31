@@ -24,6 +24,8 @@ const steps = {
   async ground() { for (const [n, x, z, turn, up] of [[1, 5.6, 26.6, 0.35, -0.42], [2, 12.6, 6, 0.5, -0.3], [3, 20, -4, 1.8, -0.12]]) { await at(x, z, turn, up); await goes(6); await shot(`ground-${n}`); } },
   /** Somebody in a suit, from close by: from in front, and from behind. */
   async suits() { for (const [n, who, way] of [[1, 0, -1], [2, 1, -1], [3, 1, 1]]) { for (const many of [16, 1]) { const to = await page.evaluate((who) => { const { x, z, turn } = window.trial.crowds[1].mind.list[who]; return { x, z, turn }; }, who); await at(to.x + Math.sin(to.turn) * 2 * way, to.z + Math.cos(to.turn) * 2 * way, way > 0 ? -to.turn : Math.PI - to.turn, -0.2); await goes(many, 0.05, many === 1); } await shot(`suit-${n}`); } },
+  /** Without the words over it. */
+  async bare() { await page.addStyleTag({ content: "#top,#how,#hint,#card,#bar{visibility:hidden}" }); },
   /** Any places: `AT="name,x,z,turn,up name,…"`. */
   async at() { for (const one of (process.env.AT || "").split(" ").filter(Boolean)) { const [name, ...n] = one.split(","), [x, z, turn, up] = n.map(Number); await at(x, z, turn, up || 0); await goes(6, 0.05, false); await at(x, z, turn, up || 0); await goes(1); await shot(name); } },
   async street() { for (const [n, x, z, turn] of [[1, 0.2, 3, 0], [2, 0.4, -18, 0.1], [3, 0, -42, 0], [4, 0, -30, Math.PI]]) { await at(x, z, turn, 0.03); await goes(8); await shot(`street-${n}`); } },
