@@ -6,11 +6,11 @@ State: built for the Liss' city by night, to be tried on a page of its own. Noth
 
 | Place | What one does there |
 | --- | --- |
-| The Pearl Guard | Looks at the four weapons of the Liss (each hangs large over the counter) and buys them. They are among his things afterwards and work wherever he fights on foot. |
+| The Pearl Guard | Looks at a weapon on the wall and buys it right there, or picks from all four at the counter. They are among his things afterwards and work wherever he fights on foot. |
 | The Seventh Plate | Sits down at a table, eats and drinks, and hears one true thing of the day: what is cheap, what is wanted, what hangs on the job board. |
 | The Low Tide | A dance club, open 18:00 to 5:00. Music, lights and dancers keep one beat. At the bar: drinks, and people who look for work on a ship. |
 | Market hall, job board | The market and the board of the station above the city. |
-| Four stations | He waits, gets on, walks about in the front carriage, and gets off where he likes. Trains go one way; at the last stop everybody gets off. |
+| Four stations | He waits, gets in at the door he stands at, walks about in the carriage, and gets off where he likes. Trains go one way; at the last stop everybody gets off. |
 | Seven teleporters | From each to each of the others. |
 | Space port | Back up to the station. |
 
@@ -38,6 +38,33 @@ Nothing else is needed: map, way, trains, counters and music work from those lis
 - A drink counts as a drink, as at any bar.
 - Everybody in the club is grown up and dressed.
 
+## Whatever looks solid is solid
+
+Each shape says beside itself what of it is solid (the fourth entry in a kit: `kitCanal.js`, `kitLiss.js`, `kitSpires.js`, `street.js`, `doings/liss/solid.js`):
+
+- `0`: nothing. A number: a round in its middle, so many times its width.
+- Or a list of rounds `[x, z, r, up]` and boxes `{ x, z, w, d, turn, y, high }` in the shape's own measures (`w`, `d` half as wide and deep). `made/solids.js` makes them: `wall`, `along`, `bent`, `round`.
+- The shops of `made/inside/` have their lists in `inside/stops.js`.
+
+`made/stops.js` keeps him out of all of it, `walk/walker.js` lets him slide along and out of narrow chinks, `crowd.clear` does the same with people, before the walls. Ways of light, the crowd's ways and the halts ask the same solids, so a wall across a way shows at once.
+
+- `node scripts/space-age/city-life/solid.mjs [part,…]` goes everywhere he can get to and lists what is drawn where he can stand, places he can't get back from, and places of `doings` he can't reach. All parts should say 0 and 0 (a leaf or two is all right). Run it after every change of a shape or a way.
+- The station's roof is open below: glass only over his head, ribs every six metres, both ends open.
+
+## Bought straight from the display
+
+He looks at something on show, it gets a light frame and comes a little towards him, and a card beside it says name, price and the numbers that matter. `E` buys it (food is eaten or drunk there), `F` takes a weapon he owns in his hand. `doings/wares.js` does it for any shop: a room gives `wares: [{ id, at, size }]` in its own metres (`FOOD_SHOWN` in `liss/rooms.js`; weapons: `showArms.js`). `id` is one of `cityGoods.js`. Only what is really sold belongs in the list.
+
+- `node scripts/space-age/city-life/buy.mjs <built folder> <pictures> arms|food|train` looks at every ware, buys, takes in hand, and rides from one station to the next.
+
+## NEXT (for whoever goes on)
+
+1. The Liss' food shop and clothes shop (`made/inside/`) have no wares yet: lists of what lies there, new goods in `cityGoods.js` (`MENUS`, clothes), then a place of kind `food` or a new kind `clothes` in `liss/doings.js` with a keeper. Counters: food x -0.6, z 6.75; clothes x -0.1, z 7.05; keepers at z 8.4 and 8.6.
+2. Weapon shop, restaurant and club get new walls and cases from the branch `mfzfm4`; the law's mends come from `o6qh1j`; the city itself from `7gh6fi`; people from `ih0guh`; the place in the game from `sd66se`. Merge, then run the checks below.
+3. Later: council vote, Ilvane's court, other peoples' cities.
+
+Making the page: `node scripts/space-age/city-life/build.mjs <folder>`; copy its files into the folder of the page, and out of `public/` whatever a page of this folder asks for (serve it with `serve()` of `build.mjs`: it copies what is missing, but never renews what is there, so begin with an empty folder). Then `stalls.mjs` (0 programs late), `solid.mjs`, `buy.mjs`, `crime.mjs`, and publish the folder to the same artifact.
+
 ## Nothing is made while he walks
 
 What is first drawn while somebody walks stops the page: its program is compiled, its pictures and shapes go to the graphics card. So `ready(tell)` in `cityWalk.js` makes all of it behind the loading picture: the city, the insides, the people, the keepers, the way there, and then `made.prepare()` (`made/prepare.js`), which compiles, uploads and draws once whatever stands in the scene, seen or not.
@@ -46,10 +73,11 @@ What is first drawn while somebody walks stops the page: its program is compiled
 - Six of the people's looks have a whole model, made beforehand, four at most at once and within 5 m; everybody else is the light double (`crowd/near.js` `kept`).
 - How sharp it is drawn is tried once while it loads, not changed later.
 - `node scripts/space-age/city-life/stalls.mjs <built folder>` walks a round by script and lists what is still made after the first step. It should say `programs: 0` everywhere. `SHADERS=<folder>` writes the shaders out for `windows-shaders/time.sh`.
-- The trial page shows pictures a second, the processor's and the card's time, the slowest picture and where it was; `Y`, `U`, `I`, `O` leave parts out, `G` changes the graphics, `P` puts it away (`measure.jsx`, not in the game).
+- The trial page shows pictures a second, the processor's and the card's time, the slowest picture and where it was; `F2` to `F5` leave parts out, `F6` changes the graphics, `F7` puts it away (`measure.jsx`, not in the game).
 
 ## Traps
 
+- A name in a piece of shader that goes into every material must be ours alone (`mf…`): `lines` was also a picture in the skin of people, and their skin wasn't drawn.
 - Files in `made/worlds/` are all taken for worlds by `made.test.js`. A people's places belong in `doings/`.
 - After every jump (`there`, `to`, getting off) the crowd has to be told: `crowd.comes`. `cityWalk.js` does it.
 - In a page played by a script with `?still`, pictures are made only by `pump()`. Playwright's `waitForFunction` then needs `polling`, since it waits for pictures otherwise.
