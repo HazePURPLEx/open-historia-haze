@@ -80,32 +80,37 @@ export const ringShape = (fine = 1) => {
 export const HINGE = Object.freeze([3.70, 0.44]);
 
 // --- The shells. In the frame of one: x outwards from the ring, y along its rim, z to the front.
-const RIBS = 17, REST = { lean: 1.98, half: 0.62, bend: 0.86, pleat: 0.070, roll: 0.24 }, OPEN = { lean: 0.52, half: 0.93, bend: 0.98, pleat: 0.040, roll: 0 };
+const RIBS = 17, REST = { lean: 2.26, half: 0.60, bend: 1.02, pleat: 0.062, roll: 0.30, sharp: 0.44, big: 1.07 }, OPEN = { lean: 0.52, half: 0.93, bend: 0.98, pleat: 0.040, roll: 0, sharp: 0.30, big: 1 };
+/** The seven smaller ones between them: at rest they lie under the great ones and close what those leave open at the rim. */
+const LOW = Object.freeze({ lean: 2.86, half: 0.92, bend: 0.30, pleat: 0.045, roll: 0.02, sharp: 0.30, big: 1 }), LOW_OPEN = Object.freeze({ ...OPEN, lean: 0.20, bend: 0.80 });
 const ease = (t) => t * t * (3 - 2 * t);
 /** How a shell stands while the portal is so far open, 0 to 1. */
-export const poseOf = (open) => { const k = ease(Math.min(1, Math.max(0, open))); return Object.fromEntries(Object.keys(REST).map((key) => [key, mix(REST[key], OPEN[key], k)])); };
+export const poseOf = (open, low = false) => { const k = ease(Math.min(1, Math.max(0, open))), [a, b] = low ? [LOW, LOW_OPEN] : [REST, OPEN]; return Object.fromEntries(Object.keys(a).map((key) => [key, mix(a[key], b[key], k)])); };
 /** A point of it: `f` from one side to the other (-1 to 1), `s` from its foot to its edge, `lift`: how far off its inner face. */
 export const onShell = (pose, f, s, lift = 0) => {
-  const { lean, half, bend, pleat, roll } = pose, a = f * half, side = Math.abs(f), rib = (f * 0.5 + 0.5) * RIBS, wave = Math.abs(Math.sin(rib * Math.PI)), L = WIDE.shell * (1 - 0.30 * side ** 2.2) * (1 - 0.018 * (1 - wave) * s ** 8), foot = 0.10, r = foot + (L - foot) * s;
+  const { lean, half, bend, pleat, roll, sharp, big } = pose, a = f * half, side = Math.abs(f), rib = (f * 0.5 + 0.5) * RIBS, wave = Math.abs(Math.sin(rib * Math.PI)), L = WIDE.shell * big * (1 - sharp * side ** 2.2) * (1 - 0.018 * (1 - wave) * s ** 8), foot = 0.10, r = foot + (L - foot) * s;
   const run = r * Math.cos(a), across = r * Math.sin(a) + f * 0.24 * (1 - s) ** 2, b = bend / WIDE.shell, up = pleat * (wave - 0.5) * Math.min(1, s * 2.2) * (0.35 + s) + 0.13 * across * across + lift;
   const w = run * b, along = Math.sin(w) / b, high = (1 - Math.cos(w)) / b, t = Math.cos(w), q = Math.sin(w), x0 = along - q * up, n0 = high + t * up, y = across * Math.cos(roll) - n0 * Math.sin(roll) * 0.5, n1 = n0 + across * Math.sin(roll), c = Math.cos(lean), d = Math.sin(lean);
   return [HINGE[0] + c * x0 - d * n1, y, HINGE[1] + d * x0 + c * n1];
 };
 /** One shell in a pose. */
-export const shellShape = (open, fine = 1) => {
-  const n = clay(fine), pose = poseOf(open), THICK = 0.055, cream = rgb(CREAM), blush = rgb("#f0d3b4"), white = rgb(WHITE), inside = (u, v) => onShell(pose, u * 2 - 1, v, -THICK / 2), at = (u, v) => onShell(pose, u * 2 - 1, v), back = (u, v) => onShell(pose, u * 2 - 1, v, -THICK);
+export const shellShape = (open, fine = 1, low = false) => {
+  const n = clay(fine), pose = poseOf(open, low), THICK = 0.105, cream = rgb(CREAM), blush = rgb("#f0d3b4"), white = rgb(WHITE), inside = (u, v) => onShell(pose, u * 2 - 1, v, -THICK / 2), at = (u, v) => onShell(pose, u * 2 - 1, v), back = (u, v) => onShell(pose, u * 2 - 1, v, -THICK);
   n.sheet(at, RIBS * 10, 44, litshell, (u, v) => { const rib = Math.abs(Math.sin(u * RIBS * Math.PI)); return cream.map((c, k) => mix(blush[k], c, Math.min(1, v * 1.4)) * (0.66 + 0.34 * rib ** 0.7) * 0.94); }, { from: inside, warmth: (u, v) => { const rib = Math.abs(Math.sin(u * RIBS * Math.PI)); return 0.62 * Math.exp(-v * 3.4) * (0.45 + 0.55 * rib) + 0.10 * (1 - rib) ** 3 + 0.05 * Math.exp(-(1 - v) * 12); } });
   n.sheet(back, RIBS * 10, 44, hull, (u, v) => cream.map((c, k) => mix(c, white[k], v)), { from: inside });
-  n.sheet((u, v) => onShell(pose, u * 2 - 1, 1, -THICK * v), RIBS * 10, 1, pearl, CREAM, { from: (u) => onShell(pose, u * 2 - 1, 0.9, -THICK / 2) });
+  // (A hundred metres thick: along its edge run eleven storeys of windows, on both sides too.)
+  n.sheet((u, v) => onShell(pose, u * 2 - 1, 1, -THICK * v), RIBS * 10, 1, hull, WHITE, { from: (u) => onShell(pose, u * 2 - 1, 0.9, -THICK / 2) }); for (const f of [-1, 1]) n.sheet((u, v) => onShell(pose, f, u, -THICK * v), 44, 1, hull, WHITE, { from: (u) => onShell(pose, f * 0.9, u, -THICK / 2) });
   // Gold along its edge, both sides and every seam between its ribs; a thread of light just inside the edge.
-  n.rope((v) => onShell(pose, v * 2 - 1, 1, -THICK / 2), 0.026, RIBS * 10, gold, GOLD, { sides: 7 }); for (const f of [-1, 1]) n.rope((v) => onShell(pose, f, v, -THICK / 2), 0.026, 44, gold, GOLD);
-  for (let k = 1; k < RIBS; k += 1) { const f = (k / RIBS) * 2 - 1; n.rope((v) => onShell(pose, f, 0.03 + v * 0.965, 0.006), (v) => 0.008 + 0.008 * v, 40, gold, GOLD, { sides: 5 }); n.rope((v) => onShell(pose, f, 0.10 + v * 0.89, -THICK - 0.006), 0.013, 40, gold, GOLD, { sides: 5 }); }
+  for (const h of [0.004, -THICK - 0.004]) { n.rope((v) => onShell(pose, v * 2 - 1, 1, h), 0.015, RIBS * 10, gold, GOLD, { sides: 6 }); for (const f of [-1, 1]) n.rope((v) => onShell(pose, f, v, h), 0.015, 44, gold, GOLD, { sides: 6 }); } n.rope((v) => onShell(pose, v * 2 - 1, 1.003, -THICK / 2), 0.006, RIBS * 10, light, GLOW, { sides: 4 });
+  for (let k = 1; k < RIBS; k += 1) { const f = (k / RIBS) * 2 - 1; n.rope((v) => onShell(pose, f, 0.03 + v * 0.965, 0.006), (v) => 0.008 + 0.008 * v, 40, gold, GOLD, { sides: 5 }); 
+    // (Behind, the beams that carry it: deep at the foot, slender at the edge.)
+    const deep_ = (v) => (low ? 0.07 : 0.15) * (1 - v) ** 1.3 + 0.022; for (const s of [-1, 1]) n.sheet((u, v) => { const p = onShell(pose, f, 0.06 + v * 0.93, -THICK - deep_(v) * u), q = onShell(pose, f + 0.02, 0.06 + v * 0.93, -THICK), o = unit(sub(q, onShell(pose, f - 0.02, 0.06 + v * 0.93, -THICK))); return p.map((x, i) => x + o[i] * s * 0.014); }, 1, 30, pearl, CREAM, { from: (_, v) => onShell(pose, f, 0.06 + v * 0.93, -THICK - 0.05) }); n.rope((v) => onShell(pose, f, 0.06 + v * 0.93, -THICK - deep_(v)), 0.015, 30, gold, GOLD, { sides: 5 }); }
   n.rope((v) => onShell(pose, (v * 2 - 1) * 0.985, 0.965, 0.018), 0.006, RIBS * 10, light, GLOW, { sides: 4 });
   // (Lamps where the ribs begin, and three rings of small windows across the back.)
   for (let k = 0; k < RIBS; k += 1) { const f = ((k + 0.5) / RIBS) * 2 - 1; n.sheet((u, v) => onShell(pose, f + (u - 0.5) * 0.05, 0.16 + v * 0.028, 0.02), 2, 2, warm, AMBER, { from: () => onShell(pose, f, 0.17, -0.2), exact: true }); }
   for (const s of [0.42, 0.66, 0.86]) n.rope((v) => onShell(pose, (v * 2 - 1) * 0.97, s, -THICK - 0.012), 0.010, RIBS * 10, warm, AMBER, { sides: 4 });
   // Its crystal, held over its foot by three arms of gold.
-  const heart = heartOf(open), up = unit(sub(onShell(pose, 0, 0.20, 1), onShell(pose, 0, 0.20, 0))), s = [0, 1, 0], t = cross(up, s);
+  if (low) return n.done(); const heart = heartOf(open), up = unit(sub(onShell(pose, 0, 0.20, 1), onShell(pose, 0, 0.20, 0))), s = [0, 1, 0], t = cross(up, s);
   for (const k of [0, 1, 2]) { const w = (k / 3) * TURN + 0.5, foot = onShell(pose, Math.cos(w) * 0.55, 0.17 + 0.075 * Math.sin(w), 0.01), knee = heart.map((x, i) => x + (s[i] * Math.cos(w) + t[i] * Math.sin(w)) * 0.24 - up[i] * 0.05), end = heart.map((x, i) => x + (s[i] * Math.cos(w) + t[i] * Math.sin(w)) * 0.10 + up[i] * 0.10); n.rope((v) => foot.map((x, i) => x * (1 - v) ** 2 + 2 * v * (1 - v) * knee[i] * 1 + end[i] * v * v), (v) => 0.034 * (1 - v * 0.65), 12, gold, GOLD); }
   for (const e of [-1, 1]) n.sheet((u, v) => { const w = u * TURN, r = 0.105 * (1 - v); return heart.map((x, i) => x + (s[i] * Math.cos(w) + t[i] * Math.sin(w)) * r + up[i] * e * 0.24 * v); }, 6, 1, crystal, GLOW, { from: () => heart, exact: true });
   return n.done();
@@ -118,7 +123,7 @@ export const spireShape = (kind, fine = 1) => {
   const n = clay(fine), slim = [0.60, 0.42, 1][kind], bow = [0.16, 0, -0.10][kind], r = (h) => [0.150 * Math.sin(Math.PI * Math.min(1, 0.30 + h * 0.70)) ** 0.8, 0.135 * (1 - h ** 3.2) ** 0.8, 0.110 * (1 - 0.45 * h) * (1 - h ** 14)][kind], turn = (h) => [0.5, 1.5, 0.2][kind] * h, at = (a, h, k = 1) => { const x = Math.cos(a) * r(h) * k, z = Math.sin(a) * r(h) * k * slim, t = turn(h); return [h, x * Math.cos(t) - z * Math.sin(t) + bow * h * h, x * Math.sin(t) + z * Math.cos(t)]; }, from = (_, v) => [v, bow * v * v, 0];
   // (Glass between two shells of pearl, as the towers of their city are, gold along the edges.)
   for (const [a0, a1, stuff, hue, k] of [[0.45, 2.69, glass, DEEP, 0.96], [2.69, 3.59, pearl, CREAM, 1.04], [3.59, 5.83, kind === 2 ? hull : glass, kind === 2 ? WHITE : DEEP, 0.96], [5.83, 6.73, pearl, CREAM, 1.04]]) n.sheet((u, v) => at(mix(a0, a1, u), v * 0.99, k), 9, 24, stuff, hue, { from, size: [240, 1000] });
-  for (const a of [0.45, 2.69, 3.59, 5.83]) n.rope((v) => at(a, v * 0.985, 1.05), 0.0065, 20, gold, GOLD, { sides: 5 }); if (kind === 2) for (let k = 0; k < 7; k += 1) n.sheet((u, v) => at(u * TURN, 0.16 + k * 0.12, 1 + 0.55 * v), 18, 1, pearl, CREAM); n.sheet((u, v) => at(u * TURN, 0.99, v), 14, 1, pearl, CREAM); return n.done();
+  for (const a of [0.45, 2.69, 3.59, 5.83]) n.rope((v) => at(a, v * 0.985, 1.05), 0.0065, 20, gold, GOLD, { sides: 5 }); n.sheet((u, v) => at(u * TURN, 0.99, v), 14, 1, pearl, CREAM); return n.done();
 };
 /** Gardens under a long vault of glass, on the front of the ring from one clasp to the next: the arc round an angle of 0. */
 export const gardenShape = (fine = 1) => { const n = clay(fine), half = 0.262, on = (a, v, k = 1) => { const w = Math.sin(Math.PI * (0.02 + v * 0.96)) ** 0.22, r = WIDE.ring - Math.cos(a) * 0.150 * w * k; return round((v - 0.5) * 2 * half, r, WIDE.deep * 0.90 + Math.sin(a) * 0.125 * w * k); }, from = (_, v) => round((v - 0.5) * 2 * half, WIDE.ring, WIDE.deep * 0.8); n.sheet((u, v) => on(u * Math.PI, v), 14, 60, garden, GREEN, { from }); for (let k = 0; k <= 30; k += 1) n.rope((v) => on(v * Math.PI, 0.012 + k * 0.0325, 1.02), k % 5 ? 0.0045 : 0.010, 12, k % 5 ? pearl : gold, k % 5 ? CREAM : GOLD, { sides: 4 }); for (const a of [0, Math.PI * 0.28, Math.PI / 2, Math.PI * 0.72, Math.PI]) n.rope((v) => on(a, v, 1.03), a && a < 3 ? 0.005 : 0.014, 60, a && a < 3 ? pearl : gold, a && a < 3 ? CREAM : GOLD, { sides: 5 }); return n.done(); };
@@ -128,6 +133,6 @@ export const pierShape = (fine = 1) => { const n = clay(fine); n.rope((v) => [0,
 export const buoyShape = (fine = 1) => { const n = clay(fine); n.sheet((u, v) => { const a = u * TURN, e = (v - 0.5) * Math.PI; return [Math.cos(a) * Math.cos(e) * 0.022, Math.sin(e) * 0.022, Math.sin(a) * Math.cos(e) * 0.022]; }, 12, 8, warm, "#ffe2b0", { from: () => [0, 0, 0] }); n.rope((v) => { const a = v * TURN; return [Math.cos(a) * 0.034, 0, Math.sin(a) * 0.034]; }, 0.005, 20, gold, GOLD, { sides: 5 }); n.rope((v) => [0, -0.02 - v * 0.05, 0], (v) => 0.008 * (1 - v) + 0.001, 2, gold, GOLD, { sides: 5 }); return n.done(); };
 /** Where all that stands on the ring is: { spires: [[kind, matrix-like: at, way (outwards), long, wide]], gardens: [angle], piers: [angle] }. */
 export const standsOn = () => {
-  const spires = [], gardens = [], piers = []; for (let k = 0; k < MANY; k += 1) { const mid = wayOf(k) + TURN / MANY / 2; for (let i = 0; i < 7; i += 1) { const off = (i - 3) / 3, tall = (0.98 - 0.62 * Math.abs(off) ** 0.9) * (0.62 + 0.45 * hash(i, k, 5)); spires.push({ kind: Math.floor(hash(i, k, 9) * 3), a: mid + off * 0.235 + 0.01 * hash(i, k, 3), z: (hash(i, k, 7) - 0.5) * 0.30, long: Math.max(0.20, tall), wide: 1.35 + 0.5 * hash(i, k, 2), turn: hash(i, k, 4) * 6 }); } gardens.push(mid); for (let i = 0; i < 16; i += 1) piers.push(wayOf(k) + (i / 16) * (TURN / MANY)); }
+  const spires = [], gardens = [], piers = []; for (let k = 0; k < MANY; k += 1) { const mid = wayOf(k) + TURN / MANY / 2; for (let i = 0; i < 5; i += 1) { const off = (i - 2) / 2, tall = (0.98 - 0.62 * Math.abs(off) ** 0.9) * (0.62 + 0.45 * hash(i, k, 5)); spires.push({ kind: Math.floor(hash(i, k, 9) * 3), a: mid + off * 0.235 + 0.01 * hash(i, k, 3), z: (hash(i, k, 7) - 0.5) * 0.30, long: Math.max(0.20, tall), wide: 1.35 + 0.5 * hash(i, k, 2), turn: hash(i, k, 4) * 6 }); } gardens.push(mid); for (let i = 0; i < 16; i += 1) piers.push(wayOf(k) + (i / 16) * (TURN / MANY)); }
   return { spires, gardens, piers };
 };

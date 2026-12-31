@@ -55,7 +55,7 @@ export const doorLook = (all, beyond, radius) => new ShaderMaterial({
     void main(){vec2 q=vOwn.xy/radius;float r=length(q),front=open*1.25,edge=front-r;if(r>1.||edge<0.)discard;
       // It breathes a little everywhere, and rings run out from where a ship has gone through.
       float l0,l1,l2,l3;vec2 lean=ring(q,rings[0],l0)+ring(q,rings[1],l1)+ring(q,rings[2],l2)+ring(q,rings[3],l3);float lit=l0+l1+l2+l3;vec2 slow=vec2(wave(q*5.+seconds*.13),wave(q*5.+9.-seconds*.11))-.5,small=vec2(wave(q*21.+seconds*.3),wave(q*21.+4.-seconds*.27))-.5;
-      vec3 d=normalize(vTo);float rim=pow(r,9.);lean=lean*.16+slow*.016*(1.-.4*r)+small*.0022+q*rim*-.75;vec3 to=normalize(d+vX*lean.x+vY*lean.y);vec3 c=textureLod(beyond,to,0.).rgb;c=c/max(1.-.4*max(c.r,max(c.g,c.b)),.02);
+      vec3 d=normalize(vTo);float rim=pow(r,14.);lean=lean*.16+slow*.014*(1.-.4*r)+small*.0022+q*rim*-.42;vec3 to=normalize(d+vX*lean.x+vY*lean.y);vec3 c=textureLod(beyond,to,0.).rgb;c=c/max(1.-.4*max(c.r,max(c.g,c.b)),.02);
       float flat_=1.-abs(dot(d,vN)),web=net(q*7.+slow*1.4+vec2(seconds*.05,0.));
       vec3 sea=vec3(.08,.62,.72);c*=1.25-.45*rim;c+=sea*(.018+.018*web*r*r+.30*pow(flat_,4.)+.50*pow(r,16.))+vec3(.55,.95,1.)*(1.7*pow(r,46.)+lit*.55);
       // (While it is drawn: white where the light still runs, and bright behind that.)

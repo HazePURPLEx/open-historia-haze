@@ -15,11 +15,11 @@ export const createPortal = ({ beyond = null, film = 1, fine = 1, wide = 1, all 
   for (let kind = 0; kind < 3; kind += 1) put(spireShape(kind, fine), spires.filter((s) => s.kind === kind).map(({ a, z, long, wide: w, turn }) => { const r = WIDE.ring + WIDE.out - 0.05; return new Matrix4().compose(V(Math.cos(a) * r, Math.sin(a) * r, z), about(a).multiply(new Quaternion().setFromAxisAngle(V(1, 0, 0), turn)), V(long, long * 0.62 * w + 0.12, long * 0.62 * w + 0.12)); }));
   put(gardenShape(fine), gardens.map((a) => new Matrix4().makeRotationZ(a)));
   if (fine > 0.3) put(pierShape(fine), piers.map((a) => new Matrix4().compose(V(Math.cos(a) * WIDE.ring, Math.sin(a) * WIDE.ring, -WIDE.deep * 0.98), about(a), one)));
-  // (Between and behind them seven smaller ones that never move, so that the open portal is one full flower.)
-  put(shellShape(0.94, fine * 0.7), Array.from({ length: MANY }, (_, n) => new Matrix4().makeRotationZ(wayOf(n) + TURN / MANY / 2).multiply(new Matrix4().compose(V(WIDE.ring + 0.10 - HINGE[0] * 0.66, 0, -0.42 - HINGE[1] * 0.66), new Quaternion(), V(0.66, 0.66, 0.66)))));
   // The shells: one shape for all seven, made anew while they move.
   let was = -1, shell = null; const shells = put(shellShape(0, fine), Array.from({ length: MANY }, (_, n) => new Matrix4().makeRotationZ(wayOf(n))));
-  const stand = (k) => { if (Math.abs(k - was) < 1e-4) return; was = k; shell = shells.geometry; shells.geometry = shellShape(k, fine); shell.dispose(); };
+  // (Between them seven smaller ones: under the great ones while it rests, and behind them, so that it is one full flower, while it is open.)
+  const LOW = 0.72, lows = put(shellShape(0, fine * 0.7, true), Array.from({ length: MANY }, (_, n) => new Matrix4().makeRotationZ(wayOf(n) + TURN / MANY / 2).multiply(new Matrix4().compose(V(WIDE.ring + 0.04 - HINGE[0] * LOW, 0, 0.30 - HINGE[1] * LOW), new Quaternion(), V(LOW, LOW, LOW)))));
+  const stand = (k) => { if (Math.abs(k - was) < 1e-4) return; was = k; shell = shells.geometry; shells.geometry = shellShape(k, fine); shell.dispose(); shell = lows.geometry; lows.geometry = shellShape(k, fine * 0.7, true); shell.dispose(); };
   const door = beyond ? new Mesh(new CircleGeometry(WIDE.door + 0.05, 160), doorLook(all, beyond, WIDE.door + 0.05)) : null; if (door) { door.renderOrder = 2; group.add(door); }
   const light = beamLook(all), beams = new Mesh(beamShape([]), light); beams.frustumCulled = false; beams.renderOrder = 4; group.add(beams);
   return {
