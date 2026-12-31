@@ -23,8 +23,8 @@ def shop(sort, plants=.45, seed=3):
 
 def lip(n, x, y0, y1, out, high=.46):
     """One long edge of a bed: the folded lip of a shell, its folds as wide that pieces of four metres run on. out: 1 or -1, to which side it looks."""
-    m = round((y1 - y0) / .5); f = lambda u: .5 + .5 * np.cos(u * TAU * m); g = lambda u, v, o=0.: (x + out * (-.10 + .13 * v ** 1.8 + .055 * f(u) * v ** 1.3 + .016 * grew(v, 5) * f(u) + o), mix(y0, y1, u), high * np.sin(v * np.pi / 2) ** 1.2 + .035 * f(u) * v ** 4); c = hue("#b8776a", "#e9c3b0", "#f6ece2", "#fffaf2")
-    n.sheet(g, m * 9, 30, lambda u, v: tuple(k * (.66 + .34 * f(u)) * (.74 + .26 * grew(v, 5)) for k in c(v)), PEARL, out < 0, .2, glow=lambda u, v: tuple(k * .28 * (1 - f(u)) ** 3 * np.exp(-((v - .35) / .22) ** 2) for k in TIDE)); u = np.linspace(0, 1, m * 9 + 1); n.tube(np.stack(g(u, np.ones(len(u)), -.012), -1), .016, 8, MILK, PEARL, .14); n.sheet(lambda u, v: g(u, 1 - .35 * v, -.028), m * 9, 5, MILK, PEARL, out > 0, .2); n.sheet(lambda u, v: (x + out * (.03 * v - .075), mix(y0, y1, u), .010 + 0 * u), 12, 1, TIDE, GLOW, out > 0, glow=TIDE * 1.5)
+    m = round((y1 - y0) / .5); f = lambda u: .5 + .5 * np.cos(u * TAU * m); g = lambda u, v, o=0.: (x + out * (-.10 + .13 * v ** 1.8 + .095 * f(u) * v ** 1.1 + .016 * grew(v, 5) * f(u) + o), mix(y0, y1, u), high * np.sin(v * np.pi / 2) ** 1.2 + .035 * f(u) * v ** 4); c = hue("#b8776a", "#e9c3b0", "#f6ece2", "#fffaf2")
+    n.sheet(g, m * 9, 30, lambda u, v: tuple(k * (.66 + .34 * f(u)) * (.74 + .26 * grew(v, 5)) for k in c(v)), PEARL, out < 0, .2, glow=lambda u, v: tuple(k * .11 * (1 - f(u)) ** 2 * np.exp(-((v - .12) / .20) ** 2) for k in TIDE)); u = np.linspace(0, 1, m * 9 + 1); n.tube(np.stack(g(u, np.ones(len(u)), -.012), -1), .016, 8, MILK, PEARL, .14); n.sheet(lambda u, v: g(u, 1 - .35 * v, -.028), m * 9, 5, MILK, PEARL, out > 0, .2); n.sheet(lambda u, v: (x + out * (.03 * v - .075), mix(y0, y1, u), .010 + 0 * u), 12, 1, TIDE, GLOW, out > 0, glow=TIDE * 1.5)
 
 
 def strip(seed):
@@ -66,11 +66,12 @@ PIECES = dict(
     shelljewels=(shop("jewels"), False), shellfood=(shop("food", plants=.3), False), shellvases=(shop("vases", seed=5), False),
     strip0=(strip(0), False), strip1=(strip(1), False), strip2=(strip(2), False), stripend=(end, False),
     isle=(isle, False), cafe=(lambda n: nook(n, 3, seed=0), False), cafe1=(lambda n: nook(n, 3, seed=1), False), coraltable=(table, False), shellseat=(seat, False), bellroof=(parasol, False), seabell=(seabell, False),
+    reeflanding=(lambda n: S.landing(n, (0, 0, 0), 0.), True), landbud=(bud, False), quaywall=(lambda n: S.parapet(n, -.24, -2., 2.), False), lightveil=(lambda n: S.veil(n, 0., -3.8, 3.8), False),
     planter=(lambda n: garden(n, 2.4, 1.35), False), clampot=(pot, False), belltree0=(tree("rose", 5.5), False), belltree1=(tree("jade", 4.6), False), belltree2=(tree("ivory", 7.), False), boat=(lambda n: S.boat(n, (0, 0, .02), 0.), True),
 )
 
 
-FINE = dict(shelljewels=.58, shellfood=.48, shellvases=.68, strip0=.72, strip1=.72, strip2=.72, isle=.82, cafe=.88, cafe1=.88)   # (a thing may have 65,000 points at most, so its bent sheets are a little coarser)
+FINE = dict(shelljewels=.58, shellfood=.48, shellvases=.68, strip0=.72, strip1=.72, strip2=.72, isle=.82, cafe=.88, cafe1=.88, reeflanding=.9)   # (a thing may have 65,000 points at most, so its bent sheets are a little coarser)
 
 
 def ground():

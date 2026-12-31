@@ -67,9 +67,13 @@ def shop(n, at, turn, sort, k=1., seed=0, wide=2.35, high=3.55, plants=1., brigh
     top = G.bar(n, **(bar or dict(r=wide * .98, a=(-.98, .98), at=(0, wide * .70))), bright=bright); spread(n, top, sort, a=(-.90, .90) if bar is None else (bar["a"][0] + .12, bar["a"][1] - .12))
     q = bar or dict(r=wide * .98, a=(-.98, .98), at=(0, wide * .70)); w = np.linspace(q["a"][0] + .1, q["a"][1] - .1, 9); stop(n, *[(q["at"][0] + np.sin(k) * (q["r"] - .42), q["at"][1] - np.cos(k) * (q["r"] - .42), .54) for k in w], (-wb, back, wb, back, .35), (-wide * .95, .42, -wb, back, .3), (wide * .95, .42, wb, back, .3))
     if alone:
-        # (Its back: a dome of ivory between golden ribs, like the outside of a scallop, warm light along its foot.)
-        lie = lambda s, v: (arch(s, wb + .10, hb + .10)[0] * np.cos(v * np.pi / 2) ** .8, back - .03 + .85 * np.sin(v * np.pi / 2), arch(s, wb + .10, hb + .10)[1] * np.cos(v * np.pi / 2) ** .8); n.sheet(lambda s, v: lie(s, v * .995), 120, 24, lambda s, v: tuple(c * (.70 + .30 * np.abs(np.sin(s * np.pi * 20)) ** .6) * (.80 + .20 * grew(v, 6)) for c in hue("#fbf4ec", "#f0c9b6", "#c98a78")(v)), PEARL, False, .2, glow=lambda s, v: tuple(c * .20 * np.exp(-lie(s, v)[2] / .35) for c in SOFT)); t = np.linspace(0, .97, 14)
-        for s in np.linspace(.08, .92, 9): n.tube(np.stack(lie(np.full(14, s), t), -1), .012, 6, MILK, PEARL, .15)
+        # (Its back: the outside of a scallop, folded and grown band over band, with coral settled on it, warm light along its foot.)
+        fold = lambda s, v: (.055 * np.abs(np.sin(s * np.pi * 20)) ** .7 + .050 * grew(v, 7)) * np.sin(np.pi * np.clip(v * .9 + .1, 0, 1)) ** .5
+        lie = lambda s, v: (arch(s, wb + .10, hb + .10)[0] * np.cos(v * np.pi / 2) ** .8, back - .03 + .85 * np.sin(v * np.pi / 2) + fold(s, v), arch(s, wb + .10, hb + .10)[1] * np.cos(v * np.pi / 2) ** .8); n.sheet(lambda s, v: lie(s, v * .995), 160, 56, lambda s, v: tuple(c * (.58 + .42 * np.abs(np.sin(s * np.pi * 20)) ** .6) * (.66 + .34 * grew(v, 7)) for c in hue("#fbf4ec", "#f3dccf", "#dfeee8", "#f6e2d6", "#e9b7a4")(v)), PEARL, False, .2, glow=lambda s, v: tuple(c * .20 * np.exp(-lie(s, v)[2] / .35) for c in SOFT)); t = np.linspace(0, .97, 14)
+        for s in np.linspace(.08, .92, 9): w = np.linspace(0, .97, 43); s = np.round(s * 20) / 20; n.tube(np.stack(lie(np.full(43, s), w), -1) + [0, .012, 0], .012, 6, MILK, PEARL, .15)
+        for s, v, many in ((.10, .34, 5), (.17, .20, 4), (.90, .30, 5), (.80, .14, 3), (.46, .10, 3)):
+            p = np.array(lie(s, v)); out = unit(p - [0, back - .4, high * .3])
+            for _ in range(many): q = p + n.r.normal(0, .10, 3) * [1, .2, 1]; branch(n, q - out * .05, out + n.r.normal(0, .35, 3) + [0, 0, .35], n.r.uniform(.12, .20), .017, lin("#e8a896"), MILK, 2, fine=5)
         n.ball((0, back + .82, .06), .16, BLUSH, PEARL, 10, .16); w = np.linspace(0, 1, 40); n.tube(np.stack([*lie(w, 0 * w)[:2], lie(w, 0 * w)[2]], -1) + [0, .02, 0], .045, 8, MILK, PEARL, .14)
     for i, x in enumerate((-.42, -.02, .36)): floats(n, (x * wide, .05 + .12 * (i % 2), high * (.70 + .035 * (i % 2))), .13, i + seed)
     if plants:
@@ -152,7 +156,7 @@ def landing(n, at, turn):
     n.push(at, turn); game(n, "landing", keep=lambda p: (p[:, 2] < .03) & (np.abs(p[:, 2] - .004) > 1e-3)); H, D, C = 6.2, 3.3, np.array([0, -1.6]); x = np.linspace(-H, H, 241); k = np.maximum(0, (np.abs(x) - H + 1.4) / 1.4); front = np.stack([x, -mix(-D + 1.15 * np.exp(-(x / 3.4) ** 4) + .25 * (np.abs(x) / H) ** 2, 0, k ** 2.2) - .03], -1); a = np.arctan2(front[:, 0] - C[0], front[:, 1] - C[1]); o = np.argsort(a); a, far = a[o], np.hypot(*(front - C).T)[o]; to = lambda u: mix(a[0], a[-1], u); R = lambda w: np.interp(w, a, far); wall = lambda w: (C[1] * -1 - .36) / np.maximum(np.cos(w), .05); inn = lambda w: np.minimum(wall(w), R(w) - .02)
     # (Its floor: grown in rings round one spot by the wall, three of them lit.)
     def lie(u, v): w = to(u); q = mix(inn(w), R(w), v); return C[0] + np.sin(w) * q, C[1] + np.cos(w) * q, .008 + .010 * grew(q / 6.6, 14), q
-    n.sheet(lambda u, v: lie(u, v)[:3], 120, 84, lambda u, v: tuple(k * (.70 + .30 * grew(lie(u, v)[3] / 6.6, 14)) for k in hue("#f0d2c4", "#f8ece2", "#e3f1eb", "#fbf4ec", "#f3dccf")(np.clip(lie(u, v)[3] / 6.6, 0, 1))), PEARL, True, .16)
+    n.sheet(lambda u, v: lie(u, v)[:3], 120, 84, lambda u, v: tuple(k * (.70 + .30 * grew(lie(u, v)[3] / 6.6, 14)) for k in hue("#f0d2c4", "#f8ece2", "#e3f1eb", "#fbf4ec", "#f3dccf")(np.clip(lie(u, v)[3] / 6.6, 0, 1))), PEARL, False, .16)
     for g in (5, 7, 9): q = 6.6 * g / 14 - .02; w = np.linspace(a[0], a[-1], 160); some = (q > inn(w) + .02) & (q < R(w) - .10); n.tube(np.stack([C[0] + np.sin(w) * q, C[1] + np.cos(w) * q, np.full(160, .020)], -1)[some], .009, 5, TEAL, GLOW, glow=TEAL * 1.5)
     for s in (-1, 1): n.push((s * 4.35, 2.45, 0)); bud(n); n.pop()
     n.pop()
@@ -268,7 +272,7 @@ def street(quick=False):
     n.zone = 0; parapet(n, OPEN, -9., 21.9); parapet(n, OPEN, 25.1, 36.); n.zone = 1; parapet(n, OPEN, 38.4, LONG); n.zone = 0
     planted(n, (2.05, 9.25), 2.9, 1.35, rich=1.3); lamp(n, (2.35, 11.6)); lamp(n, (2.35, 0.2), power=.8); n.zone = 1
     for y, l in ((17.6, 2.4), (32.0, 2.4), (43., 2.6), (52, 2.6)): planted(n, (2.1, y), l, 1.2, rich=.8)
-    for y in (19.7, 28.6, 40.5, 49., 57.5): lamp(n, (2.35, y))
+    for y in (19.7, 28.6, 40.5, 49., 57.5): lamp(n, (2.62, y))
     bridge(n); boat(n, (7.3, 23.3, WATER + .02), .06); boat(n, (12.5, 52., WATER + .02), .3, .1); landing(n, (OPEN + .40, 23.5, 0), -np.pi / 2)
     # The other bank: a terrace with two shells, tables, palms.
     lip = lambda u, v, m: .16 * np.sin(np.pi * v) + .07 * np.cos(u * TAU * m) * v; n.sheet(lambda u, v: (16.44 - lip(u, v, 84), mix(18, 70, u), mix(WATER - .3, .05, v)), 84 * 7, 10, lambda u, v: tuple(k * (.75 + .25 * np.cos(u * TAU * 84)) for k in hue("#b9776a", "#e9c3b0", "#fbf4ec")(v)), PEARL, True, .22); n.tube(np.stack([16.44 - lip(np.linspace(0, 1, 420), 1., 84), np.linspace(18, 70, 420), np.full(420, .045)], -1), .045, 8, MILK, PEARL, .15); n.tube([[16.33, y, -.55] for y in np.linspace(18, 70, 14)], .025, 5, TEAL, GLOW, glow=TEAL * 1.3); n.sheet(lambda u, v: (mix(16.4, 44, u), 18 - lip(u, v, 45), mix(WATER - .3, .05, v)), 45 * 7, 10, lambda u, v: tuple(k * (.75 + .25 * np.cos(u * TAU * 45)) for k in hue("#b9776a", "#e9c3b0", "#fbf4ec")(v)), PEARL, False, .22); n.tube(np.stack([np.linspace(16.4, 44, 220), 18 - lip(np.linspace(0, 1, 220), 1., 45), np.full(220, .045)], -1), .045, 8, MILK, PEARL, .15)

@@ -225,27 +225,60 @@ def nook(n, seats=3, roof=True, seed=0, sort=None):
 
 
 # ---------------------------------------------------------------- lights and beds
-def seabell(n, high=4.0, power=44., turn=0., dye=NACRE):
-    """A light for a way: two strands grown round each other out of a foot of coral, that bend over; from their end hangs a bell with a light in it, threads below."""
-    n.push((0, 0, 0), turn); stop(n, (0, 0, .24)); h = high; line = way((.02, 0, -.02), (-.10, 0, h * .24), (-.10, 0, h * .50), (.02, 0, h * .76), (.34, 0, h * .955), (.72, 0, h * .985), (1.00, 0, h * .90), (1.02, 0, h * .80), many=150); d = unit(np.gradient(line, axis=0)); aside = np.array([0, 1., 0]); over = np.cross(d, aside); t = np.linspace(0, 1, 150); wide = .085 * np.sin(np.pi * np.clip(t * 1.02 + .10, 0, 1)) ** .8 * (1 - .45 * t); tone = hue("#dba493", "#f2dccd", "#fbf6ef", "#f6ddd0")
-    for o in range(3):
-        w = o * TAU / 3 + t * 15; m0 = len(n.parts); n.tube(line + (aside * np.cos(w)[:, None] + over * np.sin(w)[:, None]) * wide[:, None], np.interp(t, [0, .04, .5, 1], [.055, .044, .032, .012]) * (1 + .10 * grew(t, 38)), 11, dye, PEARL, .2); n.parts[m0]["dye"] = np.repeat(np.stack(tone(t), -1) * (.72 + .28 * grew(t, 38))[:, None], 12, 0).astype("f")
-    k = np.linspace(.05, .97, 60); q = np.stack([np.interp(k, t, line[:, c]) for c in range(3)], -1); n.tube(q, .015, 6, TIDE, GLOW, glow=np.stack([mix(TIDE, AMBER, smooth(.3, 1., a)) * 1.7 for a in np.repeat(k, 7)])); x, z = line[:, 0], line[:, 2]
-    for i in range(7): a = i * TAU / 7; q = way((np.cos(a) * .05, np.sin(a) * .05, .30), (np.cos(a + .3) * .13, np.sin(a + .3) * .13, .12), (np.cos(a + .5) * .27, np.sin(a + .5) * .27, .015), many=10); n.tube(q, np.linspace(.040, .020, 10), 8, mix(dye, BLUSH, .4), PEARL, .25); branch(n, q[6], [np.cos(a + .4), np.sin(a + .4), 1.1], .07, .014, mix(dye, BLUSH, .5), MILK, 2)
-    tip = np.array([x[-1], 0, z[-1]]); n.push(tip - [0, 0, .06]); m = 8; bell = lambda u, v, o=0.: (np.cos(u * TAU) * (.255 * np.sin(v * 1.75) ** .75 * (1 + .05 * np.cos(u * TAU * m) * v ** 2) + o), np.sin(u * TAU) * (.255 * np.sin(v * 1.75) ** .75 * (1 + .05 * np.cos(u * TAU * m) * v ** 2) + o), -.30 * v ** 1.6 - .03 * np.cos(u * TAU * m) * v ** 4 + o)
+def hangbell(n, tip, power=44., k=1.):
+    """The bell with its light and its threads, as it hangs from the end of a stem."""
+    n.push(np.array(tip, float) - [0, 0, .06], 0., k); m = 8; bell = lambda u, v, o=0.: (np.cos(u * TAU) * (.255 * np.sin(v * 1.75) ** .75 * (1 + .05 * np.cos(u * TAU * m) * v ** 2) + o), np.sin(u * TAU) * (.255 * np.sin(v * 1.75) ** .75 * (1 + .05 * np.cos(u * TAU * m) * v ** 2) + o), -.30 * v ** 1.6 - .03 * np.cos(u * TAU * m) * v ** 4 + o)
     n.sheet(lambda u, v: bell(u, v), m * 8, 14, lambda u, v: hue("#f4e2d2", "#ffd9b8", "#ffc9a4")(v), SHELL, True, .3, shut=True, glow=lambda u, v: tuple(q * (.35 + 1.0 * v ** 1.5) * (.8 + .2 * np.cos(u * TAU * m)) for q in AMBER)); n.sheet(lambda u, v: bell(u, v, -.008), m * 8, 10, MILK, SHELL, False, .3, shut=True, glow=AMBER * 1.4); u = np.linspace(0, 1, m * 8 + 1); n.tube(np.stack(bell(u, np.ones(len(u))), -1), .011, 6, MILK, PEARL, .15)
     drop(n, (0, 0, -.22), .085, np.array([1., .76, .46]), 2.6, 1.1, 12); lamp_at(n, (0, 0, -.30), power, .22); c = hue("#ffe9d2", "#f1a59a", "#d9677a")
     for i in range(10):
         a = i * TAU / 10; s = np.array(bell(np.array(i / 10), np.array(.97))); l = .34 + .22 * ((i * 3) % 4) / 4; g = np.linspace(0, 1, 9); n.tube(s + np.stack([.02 * np.sin(g * 7 + i) - np.cos(a) * .05 * g, .02 * np.cos(g * 6 + i) - np.sin(a) * .05 * g, -l * g], -1), np.linspace(.007, .003, 9), 5, np.array(c(.4)), LEAF, .3, sway=g * .5)
         if i % 2: drop(n, s + [-np.cos(a) * .05 + .02 * np.sin(7 + i), -np.sin(a) * .05 + .02 * np.cos(6 + i), -l], .015, HONEY, 2.8, fine=5)
-    n.pop(); n.pop()
+    n.pop()
+
+
+def seabell(n, high=4.0, power=44., turn=0., dye=NACRE):
+    """A light for a way: two strands grown round each other out of a foot of coral, that bend over; from their end hangs a bell with a light in it, threads below."""
+    n.push((0, 0, 0), turn); stop(n, (0, 0, .24)); h = high; line = way((.02, 0, -.02), (-.10, 0, h * .24), (-.10, 0, h * .50), (.02, 0, h * .76), (.34, 0, h * .955), (.72, 0, h * .985), (1.00, 0, h * .90), (1.02, 0, h * .80), many=240); d = unit(np.gradient(line, axis=0)); aside = np.array([0, 1., 0]); over = np.cross(d, aside); t = np.linspace(0, 1, 240); wide = .085 * np.sin(np.pi * np.clip(t * 1.02 + .10, 0, 1)) ** .8 * (1 - .45 * t); tone = hue("#dba493", "#f2dccd", "#fbf6ef", "#f6ddd0")
+    for o in range(3):
+        w = o * TAU / 3 + t * 15; m0 = len(n.parts); n.tube(line + (aside * np.cos(w)[:, None] + over * np.sin(w)[:, None]) * wide[:, None], np.interp(t, [0, .04, .5, 1], [.055, .044, .032, .012]) * (1 + .30 * grew(t, 46)), 11, dye, PEARL, .2); n.parts[m0]["dye"] = np.repeat(np.stack(tone(t), -1) * (.62 + .38 * grew(t, 46))[:, None], 12, 0).astype("f")
+    for b in range(16): v = .05 + b * .052; g = int(v * 239); w = b * 2.4; o = aside * np.cos(w) + over[g] * np.sin(w); branch(n, line[g] + o * (wide[g] + .02), o + [0, 0, .7], .055 * (1.25 - v), .011 * (1.2 - .5 * v), mix(dye, BLUSH, .45), MILK, 2 if b % 3 else 1, fine=5)
+    k = np.linspace(.05, .97, 60); q = np.stack([np.interp(k, t, line[:, c]) for c in range(3)], -1); n.tube(q, .015, 6, TIDE, GLOW, glow=np.stack([mix(TIDE, AMBER, smooth(.3, 1., a)) * 1.7 for a in np.repeat(k, 7)])); x, z = line[:, 0], line[:, 2]
+    for i in range(7): a = i * TAU / 7; q = way((np.cos(a) * .05, np.sin(a) * .05, .30), (np.cos(a + .3) * .13, np.sin(a + .3) * .13, .12), (np.cos(a + .5) * .27, np.sin(a + .5) * .27, .015), many=10); n.tube(q, np.linspace(.040, .020, 10), 8, mix(dye, BLUSH, .4), PEARL, .25); branch(n, q[6], [np.cos(a + .4), np.sin(a + .4), 1.1], .07, .014, mix(dye, BLUSH, .5), MILK, 2)
+    hangbell(n, (x[-1], 0, z[-1]), power); n.pop()
+
+
+def twinbell(n, high=4.1, power=34., dye=NACRE):
+    """The light of the squares: two stems out of one foot that wind round each other, part, and bend over to either side, a bell at the end of each. As high and wide as the lamp of two arms it stands for."""
+    stop(n, (0, 0, .24)); t = np.linspace(0, 1, 200); tone = hue("#dba493", "#f2dccd", "#fbf6ef", "#f6ddd0")
+    for s in (-1, 1):
+        w = np.linspace(0, 1, 30); a = 1.3 + w * 7.2 + (0 if s > 0 else np.pi); up = np.stack([np.cos(a) * .085 * (1.25 - .5 * w), np.sin(a) * .085 * (1.25 - .5 * w), w * high * .60], -1); h = high * (.985 if s > 0 else .93); line = way(*up[::3], (s * .10, up[-1][1] * .5, high * .68), (s * .26, 0, h * .90), (s * .48, 0, h * .985), (s * .66, 0, h * .955), (s * .70, 0, h * .885), many=200)
+        d = unit(np.gradient(line, axis=0)); aside = unit(np.cross(d, [.2, .9, .1])); over = np.cross(d, aside); wide = .036 * (1 - .55 * t)
+        for o in range(2):
+            q = o * np.pi + t * 34; m0 = len(n.parts); n.tube(line + (aside * np.cos(q)[:, None] + over * np.sin(q)[:, None]) * wide[:, None], np.interp(t, [0, .05, .5, 1], [.060, .044, .032, .012]) * (1 + .28 * grew(t, 40)), 10, dye, PEARL, .2); n.parts[m0]["dye"] = np.repeat(np.stack(tone(t), -1) * (.62 + .38 * grew(t, 40))[:, None], 11, 0).astype("f")
+        k = np.linspace(.03, .98, 60); q = np.stack([np.interp(k, t, line[:, c]) for c in range(3)], -1); n.tube(q + np.stack([np.cos(k * 40), np.sin(k * 40), 0 * k], -1) * .030, .010, 5, TIDE, GLOW, glow=np.stack([mix(TIDE, AMBER, smooth(.3, 1., a)) * 1.6 for a in np.repeat(k, 6)]))
+        for b in range(9): v = .06 + b * .085; g = int(v * 199); w = b * 2.4 + s; o = aside[g] * np.cos(w) + over[g] * np.sin(w); branch(n, line[g] + o * (wide[g] + .02), o + [0, 0, .7], .055 * (1.25 - v), .011 * (1.2 - .5 * v), mix(dye, BLUSH, .45), MILK, 2 if b % 3 else 1, fine=5)
+        hangbell(n, line[-1], power, .92)
+    for i in range(7): a = i * TAU / 7; q = way((np.cos(a) * .05, np.sin(a) * .05, .34), (np.cos(a + .3) * .13, np.sin(a + .3) * .13, .13), (np.cos(a + .5) * .27, np.sin(a + .5) * .27, .015), many=10); n.tube(q, np.linspace(.042, .020, 10), 8, mix(dye, BLUSH, .4), PEARL, .25); branch(n, q[6], [np.cos(a + .4), np.sin(a + .4), 1.1], .07, .014, mix(dye, BLUSH, .5), MILK, 2)
+
+
+def pillar(n, high=4.9, r=.215, top=.80, deep=.86, seed=0):
+    """What carries a balcony: a trunk of seven strands grown together, turning as they rise, that opens above into folds like the underside of a bell, warm light between them, and stands on a foot of coral. `deep`: how far the head reaches along y, against x."""
+    m = 7; turn = lambda v: v * 1.9 + seed; w = lambda v: np.clip((v - .70) / .30, 0, 1); lobe = lambda u, v: np.abs(np.cos((u * TAU + turn(v)) * m / 2)); fold = lambda u, v: np.abs(np.cos((u * TAU + turn(v)) * m * 1.5))
+    def f(u, v): k = w(v) ** 2.3; q = r * (.80 + .34 * lobe(u, v) ** .7 + .55 * np.exp(-v / .035) + .05 * grew(v, 26)) * (1 - .12 * np.sin(np.pi * v)) * (1 - k) + k * (top * (.90 + .10 * lobe(u, v)) - .05 * fold(u, v)); a = u * TAU; return np.cos(a) * q, np.sin(a) * q * mix(1, deep, k), high * v
+    e = lambda v: mix(v, 1 - (1 - v) ** 1.7, .55)   # (more rows where it opens)
+    tone = hue("#c98a78", "#eccdbd", "#fbf4ec", "#f6e2d6", "#ffe9d2"); n.sheet(lambda u, v: f(u, e(v)), m * 14, 84, lambda u, v: tuple(c * (.60 + .40 * lobe(u, e(v)) ** .6) * (.70 + .30 * grew(e(v), 26)) for c in tone(e(v))), PEARL, False, .2, shut=True, glow=lambda u, v: tuple(c * (.02 + .85 * smooth(.02, .75, w(e(v))) * (1 - .55 * fold(u, e(v)))) for c in AMBER))
+    for i in range(m):   # (a thread of light in every second groove, brightest at the foot)
+        if i % 2: continue
+        k = np.linspace(.03, .74, 46); a = ((i + .5) * TAU / m - turn(k)) / TAU; n.tube(np.stack(f(a, k), -1) * [.97, .97, 1], .010, 5, TIDE, GLOW, glow=np.stack([mix(TIDE, AMBER, smooth(.45, .74, q)) * (1.7 - 1.0 * q) for q in np.repeat(k, 6)]))
+    for i in range(9): a = i * TAU / 9 + .2; q = way((np.cos(a) * r * .9, np.sin(a) * r * .9, .42), (np.cos(a + .2) * r * 1.35, np.sin(a + .2) * r * 1.35, .16), (np.cos(a + .45) * (r + .19), np.sin(a + .45) * (r + .19), .012), many=9); n.tube(q, np.linspace(.050, .022, 9), 8, mix(NACRE, BLUSH, .4), PEARL, .25); branch(n, q[4], [np.cos(a), np.sin(a), 1.3], .10 + .05 * (i % 3), .016, mix(NACRE, BLUSH, .55), MILK, 2)
+    lamp_at(n, (0, 0, high - .55), 9., .5)
 
 
 def clambed(n, long, wide, high=.42, lobes=None):
     """A bed for plants: the lip of a giant shell, folded all round, a line of living light in its folds. Gives how high its earth lies."""
     c = max(0, long / 2 - wide / 2); r = wide / 2; m = lobes or int(2 * (np.pi * r + 2 * c) / .36); q = lambda u, d: (np.cos(u * TAU) * d, np.sin(u * TAU) * d + np.sign(np.sin(u * TAU)) * c * np.minimum(1, np.abs(np.sin(u * TAU)) * 6)); around = np.linspace(0, 1, 721); X, Y = q(around, r); s = np.concatenate([[0], np.cumsum(np.hypot(np.diff(X), np.diff(Y)))]); s = s / s[-1]; U = lambda u: np.interp(u % 1.0000001, s, around)
-    f = lambda u: .5 + .5 * np.cos(u * TAU * m); g = lambda u, v, o=0.: (*q(U(u), r - .10 + (.13 * v ** 1.8 + .055 * f(u) * v ** 1.3 + .016 * grew(v + .05 * f(u), 5) * f(u)) + o), high * (np.sin(v * np.pi / 2) ** 1.2) + .035 * f(u) * v ** 4); N = m * 9; c2 = hue("#b8776a", "#e9c3b0", "#f6ece2", "#fffaf2")
-    n.sheet(lambda u, v: g(u, v), N, 30, lambda u, v: tuple(k * (.66 + .34 * f(u)) * (.80 + .20 * grew(v + .05 * f(u), 5)) for k in c2(v)), PEARL, False, .2, shut=True, uv=lambda u, v: (u * long * 2, v * high), glow=lambda u, v: tuple(k * .28 * (1 - f(u)) ** 3 * np.exp(-((v - .35) / .22) ** 2) for k in TIDE)); u = np.linspace(0, 1, N + 1); n.tube(np.stack(g(u, np.ones(N + 1), -.012), -1), .016, 8, MILK, PEARL, .14); n.sheet(lambda u, v: g(u, 1 - .35 * v, -.028), N, 5, MILK, PEARL, False, .2, shut=True); n.sheet(lambda u, v: (*q(U(u), (r - .115) * v), high - .09 + .04 * (1 - v)), 60, 6, lin("#16282c"), CLAY, True, .9, shut=True)
+    f = lambda u: .5 + .5 * np.cos(u * TAU * m); g = lambda u, v, o=0.: (*q(U(u), r - .10 + (.13 * v ** 1.8 + .095 * f(u) * v ** 1.1 + .016 * grew(v + .05 * f(u), 5) * f(u)) + o), high * (np.sin(v * np.pi / 2) ** 1.2) + .035 * f(u) * v ** 4); N = m * 9; c2 = hue("#b8776a", "#e9c3b0", "#f6ece2", "#fffaf2")
+    n.sheet(lambda u, v: g(u, v), N, 30, lambda u, v: tuple(k * (.66 + .34 * f(u)) * (.80 + .20 * grew(v + .05 * f(u), 5)) for k in c2(v)), PEARL, False, .2, shut=True, uv=lambda u, v: (u * long * 2, v * high), glow=lambda u, v: tuple(k * .11 * (1 - f(u)) ** 2 * np.exp(-((v - .12) / .20) ** 2) for k in TIDE)); u = np.linspace(0, 1, N + 1); n.tube(np.stack(g(u, np.ones(N + 1), -.012), -1), .016, 8, MILK, PEARL, .14); n.sheet(lambda u, v: g(u, 1 - .35 * v, -.028), N, 5, MILK, PEARL, False, .2, shut=True); n.sheet(lambda u, v: (*q(U(u), (r - .115) * v), high - .09 + .04 * (1 - v)), 60, 6, lin("#16282c"), CLAY, True, .9, shut=True)
     n.sheet(lambda u, v: (*q(U(u), r - .075 + .03 * v), .010 + 0 * u), N, 1, TIDE, GLOW, True, glow=TIDE * 1.5, shut=True); stop(n, (0, -c, 0, c, r + .10)); return high - .07
 
 
