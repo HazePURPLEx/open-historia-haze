@@ -48,9 +48,9 @@ export const createDefences = (paint, shapes) => {
         petals.forEach((k) => { const c = Math.cos(k), s = Math.sin(k), out = add(it.f.x.map((v) => v * s), it.f.z, c), side = add(it.f.x.map((v) => v * c), it.f.z, -s), lean = 1.18 * o, C = Math.cos(lean), S = Math.sin(lean), y = add(it.f.y.map((v) => v * C), out, S), z = add(out.map((v) => v * C), it.f.y, -S), hinge = add(it.foot, out, 7.4 * UNIT); many.petal.put(rowsOf({ x: side, y, z }, add(hinge, z, -7.4 * UNIT), UNIT), [0.3, o * 0.5, 0, 0], away); });
         const rise = add(it.foot, it.f.y, (0.6 + 7 * o) * UNIT); let f = it.f; if (aims) { const want = unit(less(aims, rise)), y = unit(add(it.f.y.map((v) => v * (1 - o)), want, o)), x = unit(cross(y, it.f.z)); f = { x, y, z: cross(x, y) }; } const large = (0.60 + 0.34 * o) * UNIT; many.lens.put(rowsOf(f, rise, large), [0.6, o, 0, 0], away);
         const mouth = add(rise, f.y, 18.5 * large); if (o > 0.05) glare.one(mouth, null, 11 * o * UNIT, GLOW, 0.6 * o, 2); else glare.one(add(it.foot, it.f.y, 19 * UNIT), null, 5, GLOW, 0.28);
-        if (aims && o > 0.9) { const beat = 0.9 + 0.1 * Math.sin(seconds * 40 + n); glare.one(mouth, aims, 2.6, GLOW, beat, 1); glare.one(mouth, null, 34, GLOW, beat, 2); glare.one(aims, null, 26, WARM, beat, 2); }
+        if (aims && o > 0.9) { const beat = 0.9 + 0.1 * Math.sin(seconds * 40 + n); glare.one(mouth, aims, 9, GLOW, beat, 1); glare.one(mouth, null, 26, GLOW, beat * 0.8, 2); glare.one(aims, null, 60, WARM, beat, 2); glare.one(aims, null, 90, GLOW, 0.7 * beat); }
       });
-      for (const [from, to] of does.fire || []) if (Array.isArray(from)) { glare.one(from, to, 1.5, GLOW, 1, 1); glare.one(from, null, 14, GLOW, 0.9, 2); glare.one(to, null, 16, WARM, 0.9, 2); }
+      for (const [from, to] of does.fire || []) if (Array.isArray(from)) { glare.one(from, to, 6, GLOW, 1, 1); glare.one(from, null, 14, GLOW, 0.9, 2); glare.one(to, null, 34, WARM, 0.9, 2); }
       for (const { at, rows } of posts) { many.post.put(rows, light, far(at)); glare.one(at, null, 15, GLOW, 0.34 + 0.08 * Math.sin(seconds * 0.8 + at[0])); }
       const put = (look, at, frame, burn = 1) => { many[look].put(rowsOf(frame, at, WAR), light, far(at, 40)); const { long } = SHIPS_OF_WAR[look], stern = add(at, frame.z, long * 0.42 * WAR); glare.one(stern, null, long * WAR * 0.26 * burn, GLOW, 0.75 * burn); };
       FLEETS.forEach((_, f) => { for (const one of ORDER) { const it = shipAt(f, one, seconds); put(it.look, it.at, it.frame); } }); for (const { look, at, ahead, up } of does.ships || []) put(look, at, facing(ahead, up), 1.5);
@@ -62,7 +62,7 @@ export const createDefences = (paint, shapes) => {
       });
       // (A breath of light round what shines on the ring itself: over the crowns.)
       for (const { kind, a } of PLAN) if (kind === "crown") for (const s of [1, -1]) glare.one(pointOf(a, OUT, s * 51 * UNIT), null, 19, GLOW, 0.36);
-      const struck = does.hits || []; hits.forEach((one, k) => { const hit = struck[k]; if (hit) one.set(...unit(hit[0]), hit[1]); else one.w = -1; }); shield.visible = struck.length > 0; struck.forEach(([way, age]) => { if (age < 0.5) glare.one(unit(way).map((v) => v * SHIELD), null, 60, WARM, 1 - age * 2, 2); });
+      const struck = does.hits || []; hits.forEach((one, k) => { const hit = struck[k]; if (hit) one.set(...unit(hit[0]), hit[1]); else one.w = -1; }); shield.visible = struck.length > 0; struck.forEach(([way, age]) => { if (age < 0.5) glare.one(unit(way).map((v) => v * SHIELD), null, 44, WARM, 1 - age * 2, 2); });
     },
     end() { for (const one of Object.values(many)) one.end(); glare.end(); },
     dispose() { for (const one of Object.values(many)) one.dispose(); glare.dispose(); ball.dispose(); skin.dispose(); cover.dispose(); },

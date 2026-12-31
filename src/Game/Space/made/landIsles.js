@@ -24,6 +24,13 @@ export const ISLE_LAND = {
   },
   /** A level place, round (`r`) or long (`half`: [half as long, half as wide], `turn`): it lies at `y` whatever was there, and goes over into the land round it within `edge` metres. */
   plate: (x, z, h, { at: [ax, az], r = 0, half = null, turn = 0, y, edge = 4 }) => { const dx = x - ax, dz = z - az; if (Math.abs(dx) + Math.abs(dz) > (half ? half[0] + half[1] : r * 1.5) * 1.5 + edge * 3) return h; const c = Math.cos(turn), s = Math.sin(turn), d = half ? Math.hypot(Math.max(0, Math.abs(dx * c + dz * s) - half[0]), Math.max(0, Math.abs(dz * c - dx * s) - half[1])) : Math.max(0, Math.hypot(dx, dz) - r); return mix(y, h, step(0, edge, d)); },
+  /** The ground under a way (isleWays.js gives it as `bed`): cut into the hill or heaped up so that it lies just under the way's stones, and going over into the land beside it within `edge` metres. `line`: [[x, y, z], …], `half` as broad, `box`: [x0, z0, x1, z1] round all of it. */
+  way: (x, z, h, { line, half, edge = 3.5, box }) => {
+    if (x < box[0] || z < box[1] || x > box[2] || z > box[3]) return h; let least = 1e9, sum = 0, all = 0;
+    // (How high: of all its parts, the near ones by far the most, so that two bends side by side go over into each other.)
+    for (let n = 1; n < line.length; n += 1) { const [ax, ay, az] = line[n - 1], dx = line[n][0] - ax, dz = line[n][2] - az, t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)), d = Math.hypot(x - ax - dx * t, z - az - dz * t), w = 1 / (d * d + 0.02) ** 3; least = Math.min(least, d); sum += w * (ay + (line[n][1] - ay) * t); all += w; }
+    const y = sum / all; return mix(y, h, step(half, half + edge, least));
+  },
   /** Broken rings of old foundations round one middle: `rings`: [[how far out, half as broad, how high its top lies, how much of it still stands (0 to 1), in how many parts], …]. Where one is broken it slopes down to `low`. */
   rings: (x, z, h, it, seed) => { const dx = x - it.at[0], dz = z - it.at[1], l = Math.hypot(dx, dz), last = it.rings.at(-1); if (l > last[0] + last[1] + 10) return h; return Math.max(h, RINGS(it, l, Math.atan2(dz, dx), seed, x, z)); },
   /** A causeway or a bank from point to point (`along`: [[x, z], …]), half as broad as `half`, its top at `y`; `gaps`: [[metres along it, how long, how high it is there], …]. */

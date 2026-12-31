@@ -32,9 +32,9 @@ const keel = (n) => {
   }
 };
 /** A tree's head as it is seen from far: a few lumps of leaves that have grown together. */
-const lump = (n, x, y, z, r, s, k) => { const many = n.fine > 0.5 ? 4 : n.fine > 0.2 ? 2 : 1, hue = k % 9 === 0 ? "#b8707c" : k % 3 ? "#38682f" : "#57793a"; for (let q = 0; q < many; q += 1) {
+const lump = (n, x, y, z, r, s, k) => { const many = n.fine > 0.5 ? 3 : 1, hue = k % 9 === 0 ? "#b8707c" : k % 3 ? "#38682f" : "#57793a"; for (let q = 0; q < many; q += 1) {
   const way = k * 1.7 + q * 2.4, far = many > 1 ? r * (q ? 0.52 : 0.1) : 0, w = many > 1 ? r * (0.72 - 0.09 * q) : r, up = y + s * (r * (q ? 0.15 + 0.22 * hash(k, q, 51) : 0.55)), cx = x + Math.cos(way) * far, cz = z + Math.sin(way) * far;
-  n.skin((u, v) => { const a = u * TURN, e = mix(-0.6, 1.57, v), o = w * (1 + 0.13 * Math.sin(a * 3 + k + q) * Math.cos(e) + 0.10 * Math.sin(a * 5 + e * 4 + q)); return [cx + Math.cos(a) * Math.cos(e) * o, up + s * Math.sin(e) * o * 0.8, cz + Math.sin(a) * Math.cos(e) * o]; }, many > 2 ? 8 : 7, 4, hue, IS.leaf, { from: () => [cx, up, cz] });
+  n.skin((u, v) => { const a = u * TURN, e = mix(-0.6, 1.57, v), o = w * (1 + 0.13 * Math.sin(a * 3 + k + q) * Math.cos(e) + 0.10 * Math.sin(a * 5 + e * 4 + q)); return [cx + Math.cos(a) * Math.cos(e) * o, up + s * Math.sin(e) * o * 0.8, cz + Math.sin(a) * Math.cos(e) * o]; }, many > 2 ? 6 : 5, 3, hue, IS.leaf, { from: () => [cx, up, cz] });
 } };
 
 /** A garden under a long bubble of glass, one on each face, with houses in steps to both sides of it. */
@@ -43,7 +43,7 @@ const garden = (n) => {
   for (const s of [1, -1]) {
     const from = () => [0, s * y0, 0], over = (a, v, k = 1) => [X(v), s * (y0 + 0.6 + Math.sin(a) * wide(v, k) * 0.92), Math.cos(a) * wide(v, k)];
     n.skin((u, v) => [X(v), s * (y0 + 0.75), (u - 0.5) * 2 * wide(v, 0.97)], 6, 12, "#ffffff", IS.ground, { from: () => [0, 0, 0], skin: (u, v) => [X(v), (u - 0.5) * 18] });
-    if (fine > 0.2) { for (let k = 0; k < less(46, fine ** 0.8, 8); k += 1) { const v = 0.05 + 0.9 * hash(k, 3, 7), q = (hash(k, 5, 7) - 0.5) * 2; if (Math.abs(q) < 0.22) continue; lump(n, X(v), s * (y0 + 0.8), q * wide(v, 0.80), 0.65 + 1.15 * hash(k, 9, 7), s, k); }
+    if (fine > 0.2) { for (let k = 0; k < less(96, fine ** 0.8, 16); k += 1) { const v = 0.05 + 0.9 * hash(k, 3, 7), q = (hash(k, 5, 7) - 0.5) * 2; if (Math.abs(q) < 0.22) continue; lump(n, X(v), s * (y0 + 0.8), q * wide(v, 0.80), 0.40 + 0.62 * hash(k, 9, 7), s, k); }
       n.sheet((u, v) => [X(0.04 + v * 0.92), s * (y0 + 0.95), (u - 0.5) * 2.0 + 1.3 * Math.sin(v * 9)], 1, less(16, fine, 4), GLOW, IS.light); }
     n.skin((u, v) => over(u * Math.PI, v), 14, 18, "#bfeef0", IS.vault, { from });
     if (fine > 0.2) for (let k = 0; k <= (fine > 0.5 ? 12 : 6); k += 1) { const v = k / (fine > 0.5 ? 12 : 6), big = k % 6 === 0; n.edge((u) => over(u * Math.PI, 0.012 + v * 0.976, 1.012), big ? 0.34 : 0.2, 12, big ? GOLD : PEARL, big ? IS.metal : IS.shell, 4); }
@@ -52,7 +52,7 @@ const garden = (n) => {
     for (const side of [-1, 1]) for (const [k, z0, h, l] of [[0, 18.2, 1.3, 0.90], [1, 15.4, 2.7, 0.80]]) {
       const z_ = (v) => side * (z0 - 2.4 * Math.abs(2 * v - 1) ** 4), x_ = (v) => (v - 0.5) * LONG * l, base = y0 - 1.6; n.skin((u, v) => [x_(v), s * mix(base, base + h + 0.9, u), z_(v)], 1, 10, SHADE, IS.panes, { from: () => [0, 0, 0], skin: (u, v) => [x_(v), u * (h + 0.9) + k * 7] });
       n.skin((u, v) => [x_(v), s * (base + h + 0.9), mix(z_(v), side * 10.2, u)], 2, 10, "#ffffff", IS.ground, { from: () => [0, 0, 0], skin: (u, v) => [x_(v) + 40 * k, 30 + u * 7] }); n.edge((v) => [x_(v), s * (base + h + 1.0), z_(v)], 0.2, 10, k ? GOLD : PEARL, k ? IS.metal : IS.shell, 4);
-      if (fine > 0.5) for (let q = 0; q < 9; q += 1) { const v = 0.08 + 0.84 * hash(q, k + side, 21); lump(n, x_(v), s * (base + h + 1), z_(v) - side * 1.1, 0.42 + 0.4 * hash(q, k, 22), s, q); }
+      if (fine > 0.5) for (let q = 0; q < 16; q += 1) { const v = 0.05 + 0.90 * hash(q, k + side, 21); lump(n, x_(v), s * (base + h + 1), z_(v) - side * (0.8 + 1.2 * hash(q, k, 23)), 0.26 + 0.28 * hash(q, k, 22), s, q); }
     }
   }
 };
@@ -60,9 +60,9 @@ const garden = (n) => {
 /** A tower as they build them: a leaf of glass that turns as it rises, white ribs from foot to tip, gold where they meet. `r` half as wide at its foot, `h` high; `s`: up (1) or down (-1). */
 export const tower = (n, [x, y, z], r, h, s = 1, { turn = 0.9, way = 0, flat = 0.62, ribs = 4, top = true } = {}) => {
   const { fine } = n, R = (v) => r * (1.12 - 0.30 * v - 0.62 * v ** 3.2 + 0.16 * Math.sin(v * Math.PI)), at = (a, v, k = 1) => { const c = Math.cos(a) * R(v) * k, q = Math.sin(a) * R(v) * k * flat, w = way + turn * v; return [x + c * Math.cos(w) - q * Math.sin(w), y + s * h * v, z + c * Math.sin(w) + q * Math.cos(w)]; }, from = (v) => [x, y + s * h * v, z];
-  n.skin((u, v) => at(u * TURN, v), 14, 12, SEA, IS.panes, { from, skin: (u, v) => [u * r * 5, 100 + h * v] });
-  for (let k = 0; k < (fine < 0.2 ? 0 : ribs); k += 1) { const a = (k / ribs) * TURN; n.edge((v) => at(a, v * 0.995, 1.03), (v) => r * (0.13 - 0.07 * v), 12, PEARL, IS.shell, 5); if (fine > 0.5) n.lit((v) => at(a + 0.16, 0.04 + v * 0.9, 1.035), 0.12, 10, k % 2 ? GLOW : AMBER, [0, 0, 1]); }
-  if (fine > 0.2) for (const v0 of [0.30, 0.58, 0.80]) n.edge((v) => at(v * TURN, v0, 1.05), r * 0.055, 16, GOLD, IS.metal, 4);
+  const small = r < 1.7; n.skin((u, v) => at(u * TURN, v), small ? 9 : 14, small ? 7 : 12, SEA, IS.panes, { from, skin: (u, v) => [u * r * 5, 100 + h * v] });
+  for (let k = 0; k < (fine < 0.2 || small && fine < 0.5 ? 0 : ribs); k += 1) { const a = (k / ribs) * TURN; n.edge((v) => at(a, v * 0.995, 1.03), (v) => r * (0.11 - 0.06 * v), small ? 7 : 12, PEARL, IS.shell, small ? 4 : 5); if (fine > 0.5 && !small) n.lit((v) => at(a + 0.16, 0.04 + v * 0.9, 1.035), 0.12, 10, k % 2 ? GLOW : AMBER, [0, 0, 1]); }
+  if (fine > 0.2 && !small) for (const v0 of [0.22, 0.42, 0.60, 0.76, 0.88]) n.edge((v) => at(v * TURN, v0, 1.05), r * 0.04, 16, GOLD, IS.metal, 4);
   if (top) { const w = way + turn; void w; n.edge((v) => [x, y + s * h * (0.97 + 0.24 * v), z], (v) => r * 0.12 * (1 - v) + 0.04, 2, GOLD, IS.metal, 5); }
 };
 /** A quarter: a round place on each face with towers of many heights, low houses between them. */
@@ -70,9 +70,10 @@ const city = (n) => {
   keel(n); const { fine } = n;
   for (const s of [1, -1]) {
     const y0 = s * 8.0; n.skin((u, v) => { const a = u * TURN, k = mix(0.02, 1, v); return [Math.cos(a) * 25 * k, y0 + s * 0.5, Math.sin(a) * 17.6 * k]; }, 24, 3, "#ffffff", IS.ground, { from: () => [0, 0, 0], skin: (u, v) => [Math.cos(u * TURN) * 25 * v, 60 + Math.sin(u * TURN) * 17 * v] }); n.edge((v) => [Math.cos(v * TURN) * 25, y0 + s * 0.5, Math.sin(v * TURN) * 17.6], 0.5, 30, GOLD, IS.metal, 5); n.skin((u, v) => [Math.cos(u * TURN) * 25, y0 + s * (0.5 - 3 * v), Math.sin(u * TURN) * 17.6], 26, 1, SHADE, IS.panes, { from: () => [0, y0, 0], skin: (u, v) => [u * 134, v * 3] });
-    const all = [[0, 0, 4.6, 33], [-10, -5, 3.3, 22], [9.5, 5.5, 3.5, 25], [-9.5, 7, 2.7, 15], [10.5, -6, 2.8, 17], [18.5, 0.5, 2.3, 11], [-18.5, 1, 2.4, 13], [1, 11.5, 2.2, 10], [-1, -11.5, 2.2, 12]];
-    all.forEach(([x, z, r, h], k) => { if (fine < 0.2 && k > 4) return; tower(n, [x, y0 + s * 0.4, z * 1.02], r, h * (s > 0 ? 1 : 0.82) * (0.92 + 0.16 * hash(k, 3, s + 5)), s, { way: k * 1.3, turn: 0.7 + 0.5 * hash(k, 2, 4), ribs: k ? 3 : 5 }); });
-    if (fine > 0.5) for (let k = 0; k < 30; k += 1) { const a = k * 2.39996, q = 0.42 + 0.52 * hash(k, 4, 30), x = Math.cos(a) * 24 * q, z = Math.sin(a) * 16.6 * q; if (all.some(([p, w, r]) => Math.hypot(p - x, w - z) < r + 1.4)) continue; if (k % 3) lump(n, x, y0 + s * 0.5, z, 0.6 + 0.6 * hash(k, 5, 30), s, k); else { const h = 1.4 + 2.4 * hash(k, 6, 30), r = 1.1; n.skin((u, v) => { const e = v * 1.57; return [x + Math.cos(u * TURN) * r * Math.cos(e * 0.999), y0 + s * (0.5 + h * Math.sin(e)), z + Math.sin(u * TURN) * r * Math.cos(e * 0.999)]; }, 10, 5, SHADE, IS.panes, { from: () => [x, y0, z], skin: (u, v) => [u * 7 + k, v * h] }); } }
+    // (Two great ones and a crowd that grows lower towards the edge, each with its own turn; more of them on the upper face.)
+    const all = [[1.5, 0.5, 3.1, 35], [-6.2, -2.6, 2.3, 25], [8.4, 3.2, 2.2, 22]]; for (let k = 0; all.length < 34 && k < 220; k += 1) { const a = k * 2.39996, q = Math.sqrt((k + 6) / 120); if (q > 0.93) break; const x = Math.cos(a) * 23.4 * q, z = Math.sin(a) * 16.2 * q, r = 0.75 + 0.95 * hash(k, 1, s + 40), h = mix(17, 4.5, q ** 0.8) * (0.55 + 0.75 * hash(k, 2, s + 40)); if (!all.some(([p, w, o]) => Math.hypot(p - x, w - z) < o + r + 0.7)) all.push([x, z, r, h]); }
+    all.forEach(([x, z, r, h], k) => { if (fine < 0.2 && k > 9) return; tower(n, [x, y0 + s * 0.4, z], r, h * (s > 0 ? 1 : 0.84), s, { way: k * 1.3, turn: 0.6 + 0.6 * hash(k, 2, 4), ribs: k < 3 ? 5 : 3, flat: 0.55 + 0.3 * hash(k, 3, 4) }); });
+    if (fine > 0.5) for (let k = 0; k < 60; k += 1) { const a = k * 2.39996, q = 0.42 + 0.52 * hash(k, 4, 30), x = Math.cos(a) * 24 * q, z = Math.sin(a) * 16.6 * q; if (all.some(([p, w, r]) => Math.hypot(p - x, w - z) < r + 0.8)) continue; if (k % 3) lump(n, x, y0 + s * 0.5, z, 0.32 + 0.34 * hash(k, 5, 30), s, k); else { const h = 0.9 + 1.3 * hash(k, 6, 30), r = 0.7; n.skin((u, v) => { const e = v * 1.57; return [x + Math.cos(u * TURN) * r * Math.cos(e * 0.999), y0 + s * (0.5 + h * Math.sin(e)), z + Math.sin(u * TURN) * r * Math.cos(e * 0.999)]; }, 10, 5, SHADE, IS.panes, { from: () => [x, y0, z], skin: (u, v) => [u * 7 + k, v * h] }); } }
   }
 };
 
@@ -105,7 +106,7 @@ const light = (n) => {
     for (const [y, r, w] of [[9.8, 16.3, 0.5], [12.6, 13.5, 0.55], [13.8, 10.6, 0.4]]) n.edge((v) => [Math.cos(v * TURN) * r, f(y), Math.sin(v * TURN) * r], w, 34, GOLD, IS.metal, 5); n.lit((v) => [Math.cos(v * TURN) * 11.6, f(13.95), Math.sin(v * TURN) * 11.6], 0.6, 30, GLOW, [1, 0, 0]);
     // (Seven stays from the drum down to the keel's edge.)
     if (fine > 0.2) for (let k = 0; k < 14; k += 1) { const a = ((k + 0.5) / 14) * TURN; n.edge((v) => [Math.cos(a) * mix(13.6, 19.6, v), f(mix(12.4, 6.2, v ** 0.8)), Math.sin(a) * mix(13.6, 19.6, v)], (v) => 0.7 - 0.25 * v, 4, k % 2 ? GOLD : PEARL, k % 2 ? IS.metal : IS.shell, 5); }
-    for (const x of [-22.5, 22.5]) tower(n, [x, f(7.6), 0], 2.4, 12, s, { way: x, turn: 0.8, ribs: 3 });
+    for (const x of [-22.8, 22.8]) for (const [z, r, h] of [[-8, 1.0, 6], [-3.2, 1.4, 10], [1.2, 1.7, 13], [5.6, 1.2, 8], [9.2, 0.8, 5]]) tower(n, [x + (z > 0 ? 0.6 : -0.5), f(7.6), z], r, h, s, { way: x + z, turn: 0.8, ribs: 3 });
   }
 };
 /** A petal of a bud of seven, shut: its foot at 0, its tip on the y axis at 19. It is turned open about its foot (ring.js). */
