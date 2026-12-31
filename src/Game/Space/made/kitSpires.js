@@ -1,6 +1,7 @@
 /*! Open Historia — made worlds: the towers of the Liss along the canal © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Towers as they build them: floors that flow in waves, gardens open to the air between two parts of a tower, bays of glass, white ribs with a golden edge that run from the ground past the roof, their golden ring with water
 // falling from it; and the hall every tower stands on. A tower is 1 high and 1 wide to each side, about seven times as high as wide once it stands (`A`); the hall is in metres for a tower 25 wide to each side. worlds/liss-city.js puts them up.
+import { wall as solid } from "./solids.js";
 import { hash, mix } from "./noise.js";
 import { leafy } from "./leaves.js";
 import { blend, createNet, OF } from "./net.js";
@@ -48,7 +49,7 @@ const sail = ({ deep = 0.70, twist = 0.42, breaks = [0.30, 0.63], high = [1, 0.9
 };
 /** A round tower whose terraces swell and sink in waves from floor to floor, green where they are widest, under a glass dome with a garden. */
 const wave = ({ storeys = 38, seed = 1 } = {}) => (fine) => {
-  const n = createNet(), r = (y) => 0.80 + 0.05 * Math.sin(y * 7 + seed), plan = (u, y) => [Math.cos(u * TURN) * r(y), Math.sin(u * TURN) * r(y)], N = less(60, fine, 14), swell = (a, y) => 0.5 + 0.5 * Math.sin(2 * a + y * 8.5 + seed) * Math.cos(a - y * 5 + seed * 2); wall(n, plan, 0, 0.93, N, less(10, fine, 3), PLAIN, TURN);
+  const n = createNet(), r = (y) => 0.80 + 0.05 * Math.sin(y * 7 + seed), plan = (u, y) => [Math.cos(u * TURN) * r(y), Math.sin(u * TURN) * r(y)], N = less(48, fine, 14), swell = (a, y) => 0.5 + 0.5 * Math.sin(2 * a + y * 8.5 + seed) * Math.cos(a - y * 5 + seed * 2); wall(n, plan, 0, 0.93, N, less(10, fine, 3), PLAIN, TURN);
   const by = fine > 0.6 ? 1 : fine > 0.3 ? 2 : fine > 0.15 ? 4 : 8; for (let k = 1; k <= storeys; k += by) { const y = (0.93 * k) / storeys, lit = k % 6 === seed % 6 || by > 2, o = (u) => 0.035 + 0.20 * swell(u * TURN, y) ** 1.6; ledge(n, plan, y, o, (0.13 + 0.03 * by) / storeys, N, { light: lit ? GLOW : null, rim: fine > 0.6 && k % 6 === (seed + 3) % 6 ? GOLD : null, turn: k });
     if (fine > 0.3 && k % 2 === 0) for (let j = 0; j < 14; j += 1) { const u = (j + 0.6 * hash(j, k, seed)) / 14, s = swell(u * TURN, y); if (s > 0.62) { const [x, z] = out(plan(u, y), o(u) - 0.045); bush(n, x, y + 0.002, z, 0.055 + 0.05 * s, 11, fine, j + k * 3); } } }
   const D = 0.93, h = 0.70 / A; ring(n, plan, D, 0, 1.02, N, FLOOR, OF.paved); n.sheet((u, v) => { const b = v * 1.5; return [Math.cos(u * TURN) * r(D) * 0.92 * Math.cos(b), D + Math.sin(b) * h, Math.sin(u * TURN) * r(D) * 0.92 * Math.cos(b)]; }, less(28, fine, 8), less(8, fine, 3), "#8fd0d2", OF.glass, { flip: true, skin: () => [0, 9] });
@@ -109,9 +110,26 @@ const gateway = (fine) => {
     const x0 = s * 15.4, x1 = s * 45.5, box = (y0, y1, z0, z1, a, b, dye, kind) => n.sheet((u, v) => [mix(a, b, u), mix(y0, y1, v), mix(z0, z1, v)], 1, 1, dye, kind, { face: y0 === y1 ? UP : () => [0, 0, 1] }); box(0, 0.55, 6.4, 6.4, x0, x1, PEARL, OF.shell); box(0.55, 0.55, 6.4, 5.8, x0, x1, PEARL, OF.shell); box(0.12, 0.22, 6.43, 6.43, x0, x1, GLOW, OF.light); box(0.42, 0.42, 5.8, -3, x0, x1, "#35c2bd", OF.glass); for (const x of [x0, x1]) n.sheet((u, v) => [x, v * 0.55, mix(6.4, -3, u)], 1, 1, PEARL, OF.shell, { face: () => [Math.sign(x - (x0 + x1) / 2), 0, 0] }); }
   return n.done();
 };
+/** What is on the roof of a house of the street, 20 wide and 22 deep as the house is, seen from the air and from the towers. `kind` 0: a pool that winds past a lawn, with stepping stones; 1: a terrace with a white sail over its seats, beds and a long strip of glass that lets light down. Turned about, each looks like another one. */
+const roof = ({ kind = 0 } = {}) => (fine) => {
+  const n = createNet(), M = less(26, fine, 9), Z = 10.9, lawn = "#2f6f5c", blob = (cx, cz, a, b, k, y, dye, of = OF.shell, from = 0, more = {}) => n.sheet((u, v) => { const c = u * TURN, r = mix(from, 1, v) * (1 + 0.17 * Math.sin(2 * c + k) + 0.09 * Math.sin(3 * c + k * 2)); return [cx + Math.cos(c) * a * r, y, cz + Math.sin(c) * b * r]; }, M, 1, dye, of, { face: UP, ...(of === OF.leaf ? { skin: () => [1, 0] } : {}), ...more }), flat = (x0, x1, z0, z1, y, dye, of) => n.sheet((u, v) => [mix(x0, x1, u), y, mix(z0, z1, v)], 1, 1, dye, of, { face: UP, flip: true, ...(of === OF.leaf ? { skin: () => [1, 0] } : {}) }), side = (x0, x1, z, y, dye, of) => n.sheet((u, v) => [mix(x0, x1, u), y * v, z], 1, 1, dye, of, { face: () => [0, 0, Math.sign(z - Z)] });
+  const bushes = (list) => { if (fine > 0.15) for (const [k, [x, z, r]] of list.entries()) if (fine > 0.4 || k % 2 === 0) leafy(n, OF, [x, r * 0.3, z], r, { many: less(20, fine, 6), size: (0.8 * Math.sqrt(r)) / Math.sqrt(Math.max(0.3, fine)), flat: 0.7, seed: k + kind * 9, hue: (v) => LEAF(0.2 + 0.8 * v), low: -0.1, name: "fine" }); };
+  flat(-9.9, 9.9, 0.4, 21.6, 0.02, "#ccd4d4", OF.paved);
+  if (!kind) {
+    blob(4.2, 14.4, 4.6, 5.4, 1, 0.06, lawn, OF.leaf); blob(-4.6, 10.4, 3.4, 8.2, 4.6, 0.14, "#1b6f7c"); blob(-4.6, 10.4, 3.9, 8.8, 4.6, 0.34, PEARL, OF.shell, 0.87); blob(-4.6, 10.4, 3.42, 8.22, 4.6, 0.24, GLOW, OF.light, 0.95); if (fine > 0.4) for (let k = 0; k < 5; k += 1) blob(-7.4 + k * 1.45, 10.2 + 0.5 * Math.sin(k * 2), 0.55, 0.62, k, 0.38, "#dfe5e3");
+    bushes([[4.6, 16.6, 1.5], [6.6, 12.6, 1.2], [2.4, 13.4, 1.0], [7.8, 18.6, 0.9], [8.2, 4.2, 1.3], [-8.6, 19.6, 1.1], [5.2, 3.2, 0.8]]);
+  } else {
+    flat(-9.2, -5.8, 2.2, 20.4, 0.42, lawn, OF.leaf); side(-9.4, -5.6, 2.0, 0.42, PEARL, OF.shell); side(-9.4, -5.6, 20.6, 0.42, PEARL, OF.shell); n.sheet((u, v) => [-5.6, v * 0.42, mix(2, 20.6, u)], 1, 1, PEARL, OF.shell, { face: () => [1, 0, 0] });
+    n.sheet((u, v) => { const a = v * Math.PI; return [6.6 - Math.cos(a) * 1.9, Math.sin(a) * 1.3, mix(11.6, 20.2, u)]; }, less(4, fine, 1), less(8, fine, 4), "#8fd0d2", OF.hull, { skin: (u) => [u * 3, 1], face: (_, v) => [-Math.cos(v * Math.PI), Math.sin(v * Math.PI), 0] }); for (const z of [11.6, 20.2]) n.sheet((u, v) => { const a = u * Math.PI; return [6.6 - Math.cos(a) * 1.9 * v, Math.sin(a) * 1.3 * v, z]; }, less(8, fine, 4), 1, PEARL, OF.shell, { face: () => [0, 0, Math.sign(z - 15)] });
+    // (The sail: three corners up, one down, over a ring of seats round a warm light.)
+    n.sheet((u, v) => { const x = mix(-3.6, 5.2, u), z = mix(2.4, 9.6, v); return [x, 2.9 + 1.1 * (u - 0.5) * (v - 0.5) * 4 - 0.5 * Math.sin(u * Math.PI) * Math.sin(v * Math.PI), z]; }, less(8, fine, 3), less(8, fine, 3), "#f3f5f4", OF.cloth, { face: UP, flip: true }); if (fine > 0.4) for (const [x, z, h] of [[-3.6, 2.4, 4], [5.2, 9.6, 4], [5.2, 2.4, 1.8], [-3.6, 9.6, 1.8]]) n.bar([x, 0, z], [x, h, z], 0.09, 0.05, 5, GOLD, OF.metal);
+    blob(0.2, 15.6, 2.5, 2.5, 0.4, 0.44, PEARL, OF.shell, 0.72); blob(0.2, 15.6, 0.6, 0.6, 1, 0.2, WARM, OF.light); bushes([[-7.4, 4.2, 1.2], [-7.6, 8.4, 0.9], [-7.3, 12.6, 1.4], [-7.6, 16.8, 1.0], [3.4, 20, 0.9]]);
+  }
+  return n.done();
+};
 
-const HIGH = [260, 900, 2600, 30000];
+const HIGH = [200, 700, 2300, 30000];
 /** As kitLiss.js has them. */
 export const spireShapes = () => ({
-  sail0: [sail(), HIGH, true, 0], sail1: [sail({ deep: 0.86, twist: -0.5, breaks: [0.42], high: [0.94, 1], seed: 2 }), HIGH, true, 0], wave0: [wave(), HIGH, true, 0], wave1: [wave({ storeys: 46, seed: 4 }), HIGH, true, 0], flower0: [flower(), HIGH, true, 0], eye0: [eye(), HIGH, true, 0], lanterns: [lanterns, [60, 220, 900, 3000], true, [-0.8, -0.4, 0, 0.4, 0.8].map((a, k) => { const q = 24 + (k % 2 ? -0.6 : 0.6); return [Math.sin(a) * q, 24 - Math.cos(a) * q, 0.62]; })], gateway: [gateway, [160, 600, 2000, 9000], true, [[-11.2, 0, 2.6], [11.2, 0, 2.6], ...[-1, 1].flatMap((s) => [18, 23, 28, 33, 38, 43].map((x) => [s * x, 1.5, 5]))]], hall0: [hall, [120, 420, 1500, 9000], true, 0],
+  sail0: [sail(), HIGH, true, 0], sail1: [sail({ deep: 0.86, twist: -0.5, breaks: [0.42], high: [0.94, 1], seed: 2 }), HIGH, true, 0], wave0: [wave(), HIGH, true, 0], flower0: [flower(), HIGH, true, 0], eye0: [eye(), HIGH, true, 0], lanterns: [lanterns, [60, 220, 900, 3000], true, [-0.8, -0.4, 0, 0.4, 0.8].map((a, k) => { const q = 24 + (k % 2 ? -0.6 : 0.6); return [Math.sin(a) * q, 24 - Math.cos(a) * q, 0.62]; })], gateway: [gateway, [160, 600, 2000, 9000], true, [[-11.2, 0, 2.6], [11.2, 0, 2.6], /* (Its two pools.) */ solid(-45.5, -3, -15.4, 6.4), solid(15.4, -3, 45.5, 6.4)]], roof0: [roof(), [130, 4000], false, 0], roof1: [roof({ kind: 1 }), [130, 4000], false, 0], hall0: [hall, [90, 360, 1300, 9000], true, 0],
 });

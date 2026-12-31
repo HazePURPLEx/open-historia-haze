@@ -6,10 +6,9 @@ Branch `claude/project-thread-mfzfm4`, on top of the city (`claude/project-threa
 - **Food shop and clothes shop**, furnished, lit, with floating goods; walls, counters and tables stop whoever walks.
 - **The train**: two carriages (`car0` with a nose, `car1`), one looks into and through them. Within about 28 m the real one is drawn, farther off a simple shape (`kitCanal.js`, `train`).
 - **Furnished rooms** behind all windows upstairs and in the towers: eight rooms, turned round and lit differently, each lies deep behind its pane.
-- New arcade columns.
+- New arcade columns, and the street's furniture (`src/Game/Space/made/street.js`): benches, lamps, lanterns, the halt's sign, the teleporter.
 
 ## Next, in this order
-1. **Street furniture**: new benches, lamp posts, lanterns, station sign and teleporter are shaped in `src/Game/Space/made/street.js`. They wait for the owner's yes to the pictures. To put them in: in `kit.js` import `streetShapes` and let `KITS.liss` end with `...streetShapes()`.
 2. **Weapon shop, restaurant and club**: bare walls between the ribs, nothing behind the counters, plain cases and tables. Their rooms are built in `doings/`; agree with whoever works there.
 3. **Train**: passengers (real near by, simple far off) and doors that slide open while it stands. `made.aboard` and the older carriage room in `doings/` can go: the carriage carries its own inside (floor 1.02 over the rail's points, free to walk x ±0.95, z ±8.9, doors at z -6, 0, 6).
 4. **The other houses along the street**: medicine, ship parts, a tea bar with seats; the clothes shop at the first houses of the east bank.

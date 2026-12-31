@@ -6,6 +6,8 @@ const kind = (word, tint, does, sign) => Object.freeze({ word, tint, does, sign 
 export const KINDS = Object.freeze({
   arms: kind("Weapons", "#ff9d6b", "See the weapons", [["line", -1.2, -0.5, 1.2, -0.5, 1.2, 0.05, -0.1, 0.05, -0.35, 0.95, -0.95, 0.95, -0.7, 0.05, -1.2, 0.05, -1.2, -0.5]]),
   food: kind("Food", "#ffd27a", "Sit down and eat", [["line", -0.75, -1.1, -0.75, 1.1], ["line", -1.05, -1.1, -1.05, -0.35, -0.45, -0.35, -0.45, -1.1], ["line", 0.7, 1.1, 0.7, -1.1, 0.25, -0.6, 0.25, 0.1, 0.7, 0.1]]),
+  grocer: kind("Food shop", "#ffb38a", "See what there is", [["line", -1.05, -0.1, 1.05, -0.1, 0.7, 1.05, -0.7, 1.05, -1.05, -0.1], ["line", -0.7, -0.1, -0.35, -0.95, 0.35, -0.95, 0.7, -0.1]]),
+  clothes: kind("Clothes", "#f6c7e0", "See the clothes", [["line", -0.45, -1.0, -1.2, -0.45, -0.8, 0.1, -0.6, -0.05, -0.6, 1.05, 0.6, 1.05, 0.6, -0.05, 0.8, 0.1, 1.2, -0.45, 0.45, -1.0, 0, -0.65, -0.45, -1.0]]),
   club: kind("Dance club", "#ff8fb0", "Go to the bar", [["line", -0.45, 0.75, -0.45, -1.0, 0.95, -1.2, 0.95, 0.5], ["full", -0.8, 0.8, 0.36], ["full", 0.6, 0.55, 0.36]]),
   train: kind("Train", "#8fe9ff", "Wait for the train", [["line", -0.8, -1.05, 0.8, -1.05, 0.8, 0.6, -0.8, 0.6, -0.8, -1.05], ["line", -0.8, -0.25, 0.8, -0.25], ["line", -0.45, 0.6, -0.85, 1.15], ["line", 0.45, 0.6, 0.85, 1.15]]),
   beam: kind("Teleporter", "#a9ffd9", "Step into the light", [["round", 0, 0.75, 0.95, 0.35], ["line", -0.6, 0.4, -0.6, -1.1], ["line", 0, 0.55, 0, -1.25], ["line", 0.6, 0.4, 0.6, -1.1]]),
