@@ -5,6 +5,7 @@ import { hash } from "../noise.js";
 import { createWaysOver } from "../isleWays.js";
 import { DAM, PAN } from "../kitSalt.js";
 import { hoursOf } from "../lissHours.js";
+import { placeOf } from "../planet/liss.js";
 import home from "./liss.js";
 
 const SEED = 853, DEG = 180 / Math.PI, finds = [], treads = [], lights = [], put = (shape, at, turn = 0, more = {}) => finds.push({ shape, at, turn: turn * DEG, ...more }), glow = (x, y, z, hex = "#ffc27a", strong = 2.6) => lights.push([x, y, z, hex, strong]);
@@ -61,7 +62,7 @@ export default {
   ...hoursOf({ way: 296, moon: [36, 150] }), lights: { all: lights, over: [-75, -70, 75, 130] },
   start: { x: LANDING[0], z: LANDING[1] - 1, turn: 0 },
   sea: { at: 0, colour: "#1fa3a6", drink: [0.18, 0.030, 0.022], foam: "#ffffff", ledge: 1 },
-  sky: { ...home.sky, light: { colour: "#fff0d6", strong: 5.0, from: [44, 214] }, suns: [{ from: [45, 216], colour: "#8fc4ff", wide: 0.034 }, { from: [40, 207], colour: "#a6ffc4", wide: 0.026 }] },
+  sky: { ...home.sky, docks: { at: placeOf("neritha").at }, light: { colour: "#fff0d6", strong: 5.0, from: [44, 214] }, suns: [{ from: [45, 216], colour: "#8fc4ff", wide: 0.034 }, { from: [40, 207], colour: "#a6ffc4", wide: 0.026 }] },
   ground: [
     { colours: ["#efe4cc", "#fbf6e8"], wide: 40 },
     { skin: "gravel", colours: ["#5b8a72", "#8fae86"], below: [-0.8, -2.0], patch: [22, 0.46, 0.60], much: 0.7 },

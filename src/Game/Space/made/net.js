@@ -27,7 +27,7 @@ export const createNet = () => {
   const net = {
     /** What the next plain sheets are made of: a name of SKINS, or null for bare; `light`: only a breath of it, as on paint. */
     as(skin, light = false) { as = skin; faint = light ? 0.25 : 0; return net; },
-    /** A bent sheet: at(u, v) gives a point, u and v from 0 to 1. `hue`: a colour, or (u, v) => [r, g, b]; `sway(u, v)`: how much the wind moves it; `skin(u, v)`: two numbers for the look. `face(u, v)`: where it faces, if not as it lies; `cut(u, v)`: whether it has a hole there; `white`: of OF.light, no lamp but a white wall that throws light back: by day it is bright too. */
+    /** A bent sheet: at(u, v) gives a point, u and v from 0 to 1. `hue`: a colour, or (u, v) => [r, g, b]; `sway(u, v)`: how much the wind moves it; `skin(u, v)`: two numbers for the look. `face(u, v)`: where it faces, if not as it lies; `cut(u, v)`: whether it has a hole there. `white`: of OF.light, no lamp but a white wall that throws light back: by day it is bright too. */
     sheet(at, nu, nv, hue, kind = OF.plain, { sway = null, skin = null, flip = false, face = null, cut = null, white = false } = {}) {
       if (white) skin = () => [0, 1.7]; const dye = typeof hue === "string" ? () => hue_(hue) : Array.isArray(hue) ? () => hue : hue, first = pos.length / 3, e = 1e-3, lay = layOf(at, kind);
       for (let j = 0; j <= nv; j += 1) for (let i = 0; i <= nu; i += 1) {

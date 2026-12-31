@@ -4,12 +4,13 @@
 // with the world's shadow and the ring's own (`shade`) on it. Whatever is finer than a point of the picture goes over into what it is on the whole.
 export const VERTEX = `precision highp float;
 in vec3 position,normal,dye;in vec4 stuff,laid;in vec4 row0,row1,row2,own;
-uniform mat4 whole;uniform vec3 eye;uniform float point;
+uniform mat4 whole;uniform vec3 eye,axis;uniform float point,thin;
 out vec3 vAt,vN,vDye;out vec4 vStuff;flat out vec4 vOwn;out float vDim,vDeep;
 void main(){
   vec3 p=position;vDim=1.;vDeep=stuff.x>10.5&&stuff.x<11.5?(laid.w>.9?abs(laid.w-2.):0.):clamp(laid.x,0.,1.);vec4 q=vec4(p,1.);vec3 at=vec3(dot(row0,q),dot(row1,q),dot(row2,q));
   // (A line of light is never thinner than a point of the picture: it grows dimmer instead.)
   if(stuff.x>10.5&&stuff.x<11.5&&laid.w>.5){float px=distance(at,eye)*point*.75,w=length(laid.xyz)*length(row0.xyz);if(w<px&&w>1e-6){float k=px/w;p+=laid.xyz*(k-1.);vDim=1./k;q=vec4(p,1.);at=vec3(dot(row0,q),dot(row1,q),dot(row2,q));}}
+  if(thin<1.){float h=dot(at,axis);vec3 o=at-axis*h;float l=length(o);at=o/l*(1450.+(l-1450.)*thin)+axis*h*thin;}
   vAt=at;vN=vec3(dot(row0.xyz,normal),dot(row1.xyz,normal),dot(row2.xyz,normal));vDye=dye*dye;vStuff=stuff;vOwn=own;gl_Position=whole*vec4(at,1.);
 }`;
 
@@ -28,7 +29,7 @@ float seenPast(vec3 at,out float air){vec3 d=at-eye;float l=length(d);d/=l;float
 
 export const FRAGMENT = `precision highp float;precision highp int;precision highp sampler2DShadow;
 in vec3 vAt,vN,vDye;in vec4 vStuff;flat in vec4 vOwn;in float vDim,vDeep;out vec4 done;
-uniform vec3 eye,sun,axis,fill;uniform float point,seconds,bright,clear_;uniform highp sampler2DShadow shade;uniform mat4 into;uniform float shaded;
+uniform vec3 eye,sun,axis,fill;uniform float sunny,point,seconds,bright,clear_;uniform highp sampler2DShadow shade;uniform mat4 into;uniform float shaded;
 ${LIGHT}
 float own_(vec3 at,vec3 n){if(shaded<.5)return 1.;vec3 p=(into*vec4(at+n*shaded*.0016,1.)).xyz;vec2 e=abs(p.xy-.5);if(max(e.x,e.y)>.495||p.z>1.)return 1.;vec2 t=vec2(1.1/2048.);float s=texture(shade,p)+texture(shade,p+vec3(t.x,t.y*.4,0.))+texture(shade,p+vec3(-t.x*.4,t.y,0.))+texture(shade,p+vec3(-t.x,-t.y*.4,0.))+texture(shade,p+vec3(t.x*.4,-t.y,0.));return mix(s*.2,1.,smoothstep(.44,.495,max(e.x,e.y)));}
 // How much of a point of the picture lies on lines that stand at every whole number, each w to both sides.
@@ -40,7 +41,7 @@ void main(){
   float air,past_=seenPast(vAt,air);if(past_<.01)discard;
   vec3 at=vAt,v=normalize(eye-at),n=normalize(vN);if(dot(n,v)<0.&&!gl_FrontFacing)n=-n;float kind=vStuff.x,far=distance(eye,at)*point;vec2 q=vStuff.yz;
   vec3 c=vDye,lit=vec3(0.);float rough=.5,metal=0.,glass=0.,alpha=1.;
-  float world=past(at),day=dayUnder(at),direct=max(dot(n,sun),0.),sh=world*(direct>0.?own_(at,n):1.),deep_=kind>10.5&&kind<11.5?0.:vDeep,open_=1.-deep_*deep_*(3.-2.*deep_)*.88,night=1.-.80*smoothstep(0.,.30,world*direct*sh);vec2 g=fwidth(q);float px=max(g.x,g.y);
+  float world=past(at),day=dayUnder(at),direct=max(dot(n,sun),0.),sh=world*(direct>0.?own_(at,n):1.),deep_=kind>10.5&&kind<11.5?0.:vDeep,open_=1.-deep_*deep_*(3.-2.*deep_)*.88,night=1.-.80*sunny*smoothstep(0.,.30,world*direct*sh);vec2 g=fwidth(q);float px=max(g.x,g.y);
   if(kind>25.5){discard;}
   else if(kind>24.5){/* The inner side of a shell: thin, with its lamps behind it. */ float w=fwidth(q.x),rib=mix(abs(sin(q.x*3.14159)),.64,smoothstep(.3,1.,w));rough=.45;lit=vDye*mix(vec3(1.,.66,.34),vec3(.16,.88,.86),smoothstep(.45,1.,q.y))*(.18+.55*rib)*(.25+.75*q.y)*.85*mix(.55,1.,night);}
   else if(kind>23.5){/* Crystal: flat sides, light deep inside. */ float f=hash_(floor(q+.5)+3.);rough=.06;metal=.2;vec3 r=refract(-v,n,.66);float deep=pow(.5+.5*sin(dot(r,vec3(3.1,7.3,5.2))*3.+f*9.),3.);lit=mix(vec3(.05,.55,.55),vec3(.75,1.,.92),deep)*(.35+.4*f+vOwn.y*3.)+vec3(1.,.72,.34)*vOwn.y*deep*2.;c=vec3(.10,.30,.32);}
@@ -67,7 +68,7 @@ void main(){
   else {/* Mother of pearl, and paint: bands of growth in it, as on a shell, and a little of what the years left. */ float t=1.-abs(dot(n,v)),g1=soft_(vec2(at.x+at.z*.7,at.y*1.3-at.z*.4)*.16),g2=soft_(vec2(at.x-at.y*.6,at.z+at.y*.8)*1.3);c*=mix(vec3(1.),vec3(.93,1.02,1.05),t);c*=.90+.12*g1;c*=1.-.10*smoothstep(1.2,.4,far)*smoothstep(.5,.9,g2);rough=.32+.16*g1;}
   // --- Light
   float nv=clamp(dot(n,v),.03,1.);vec3 up=at/length(at),F0=mix(vec3(.045),c,metal),r=reflect(-v,n),h=normalize(sun+v);float a2=rough*rough;a2*=a2;float nh=max(dot(n,h),0.),d=nh*nh*(a2-1.)+1.,D=a2/(3.14159*d*d)*.25/mix(max(direct*nv,.02),1.,rough);vec3 F=F0+(max(vec3(1.-rough),F0)-F0)*pow(1.-nv,5.);
-  vec3 light=vec3(1.27,1.24,1.17)*direct*sh,body=c*(1.-metal);float s=BALL/length(at),low=clamp(.5-.5*dot(n,up),0.,1.);
+  vec3 light=vec3(1.27,1.24,1.17)*direct*sh*sunny,body=c*(1.-metal);float s=BALL/length(at),low=clamp(.5-.5*dot(n,up),0.,1.);
   vec3 o=(body+c*metal*.45)*fill*open_*(.62+.38*max(dot(n,v),0.))+body*(light+TEAL*day*s*s*low*2.6*open_+(vec3(.026,.032,.042)*(.35+.65*day)+vec3(.075,.068,.054)*(1.-abs(dot(n,axis)))*world*day)*open_+(vec3(.022,.050,.062)*(.7+.3*dot(n,axis))+vec3(.115,.070,.036)*deep_*deep_+floods(at,n)*(kind>20.5&&kind<21.5?.35:1.))*night*night*bright);
   o+=around(r,at,rough,day)*F*mix(1.,open_,.8)+light*F*min(D,14.);if(metal>.5){/* (Gold lives from what it mirrors: its suns' broad sheen, the bright pearl on one side of it, dark space on the other.) */ float s1=max(dot(r,sun),0.),pearl=smoothstep(.15,-.35,dot(r,up)),side_=smoothstep(.25,.75,abs(dot(r,axis)));vec3 hot=vec3(1.9,1.75,1.5)*pow(s1,9.)+vec3(.55,.52,.46)*s1*s1;o+=c*((hot+vec3(.50,.46,.40)*pearl*(1.-side_))*world*mix(.22,1.,sh)*(.35+.65*open_)+vec3(.035,.036,.040)*open_+vec3(.080,.055,.030)*night*night*bright);}o+=lit*bright;
   if(glass>.5){float k=pow(1.-nv,3.);alpha=(.055+.62*k)*clear_;o=around(r,at,.05,day)*(.25+2.2*k)+light*min(D,14.)*.25+vec3(.010,.035,.040)*(.3+.7*day)+vec3(1.,.62,.30)*.03*night*night;done=vec4(tone(o)*past_,alpha*past_);return;}
@@ -80,14 +81,14 @@ export const SHADE_FRAGMENT = "precision highp float;in vec4 vStuff;out vec4 don
 
 // --- What is only light: beams, flashes, halos. One flat strip each, turned to him, laid over what is there.
 export const GLARE_VERTEX = `precision highp float;
-in vec2 position;in vec4 from_,to_,tint_;uniform mat4 whole;uniform vec3 eye;uniform float point;out vec2 q;out vec4 tint;out vec3 at;flat out float form;out float thick;
+in vec2 position;in vec4 from_,to_,tint_;uniform mat4 whole;uniform vec3 eye,axis;uniform float point,thin;out vec2 q;out vec4 tint;out vec3 at;flat out float form;out float thick;
 void main(){
   vec3 a=from_.xyz,b=to_.xyz;float w=from_.w,much=1.;q=position;tint=tint_;form=to_.w;vec3 p;thick=1.;
   // form 0: a halo round \`from\`; 1: a beam from one to the other; 2: a star of light (six rays) round it; 3: a disc that lies across the way \`to\` (a gate's skin of light).
   if(form<.5||form>1.5&&form<2.5){vec3 v=eye-a;float l=length(v);v/=l;float px=l*point*1.4;if(w<px){much=w*w/(px*px);w=px;}vec3 s=normalize(cross(vec3(.02,1.,.03),v)),u=cross(v,s);p=a+(s*position.x+u*position.y)*w+v*min(w*.35,l*.2);}
   else if(form<1.5){float k=position.y*.5+.5;p=mix(a,b,k);vec3 d=normalize(b-a),v=normalize(eye-p),s=normalize(cross(d,v));float px=distance(p,eye)*point*5.;if(w<px){much=.35+.65*w/px;w=px;}p+=s*position.x*w;q.y=k*distance(a,b)/w;thick=distance(a,b)/w;}
   else{vec3 d=normalize(b),s=normalize(cross(vec3(.013,1.,.02),d)),u=cross(d,s);p=a+(s*position.x+u*position.y)*w;}
-  tint.w*=much;at=p;gl_Position=whole*vec4(p,1.);
+  if(thin<1.){float h=dot(p,axis);vec3 o=p-axis*h;float l=length(o);p=o/l*(1450.+(l-1450.)*thin)+axis*h*thin;}tint.w*=much;at=p;gl_Position=whole*vec4(p,1.);
 }`;
 export const GLARE_FRAGMENT = `precision highp float;in vec2 q;in vec4 tint;in vec3 at;flat in float form;in float thick;out vec4 done;uniform vec3 eye,sun,axis;uniform float point,seconds;
 ${LIGHT}

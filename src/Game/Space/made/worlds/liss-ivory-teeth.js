@@ -86,7 +86,7 @@ export default {
   ...world, finds, treads,
   trails: [{ shape: "tread", kinds: 3, every: 1.0, loose: 0.22, sink: 0.08, bend: 0.8, along: [[LANDING[0] - 5.4, LANDING[1] - 2.4], [FOOT[0] + 2.0, FOOT[1] - 0.4]] }],
   lights: { over: [-90, -90, 90, 90], all: [[LANDING[0] + 4.4, 3.6, LANDING[1] + 3.6, "#ffd9a4", 1.5]] },
-  start: { x: LANDING[0], z: LANDING[1], turn: -1.1 },
+  start: { x: LANDING[0] + 0.6, z: LANDING[1], turn: -1.1 },
 };
 /** The ways here that are no trodden land (scripts/space-age/made-worlds/walks.mjs walks them): from the beach to the top, and over the bridge to the second post. */
 export const WALKS = [[FOOT, ...STEPS.map((one) => one.at), END.at, from(END, END.r - 2), from(END, 3.6), from(END, 2.2)], [FOOT, ...STEPS.filter((one) => one.a < OVER.a - 0.1).map((one) => one.at), from(OVER, OVER.r), from(OVER, GO), from(OVER, MID - PULPIT.r + 0.6), from(OVER, MID - 2.2, -0.4)]];
