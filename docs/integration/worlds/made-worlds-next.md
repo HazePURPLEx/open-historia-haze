@@ -18,7 +18,7 @@ Branch `claude/project-thread-7gh6fi`. Nothing of it is in the players' game, an
 4. Missing pieces of bridge: ways were laid in pieces of 39.6 m and what was left at the end stayed empty (about 9 m of the two footways between the port's outer pads), though one could walk there. Mended in `rowsIn` in `city.js`, NOT LOOKED AT YET; look at every end of a way, and do it before the railings.
 Then `solid.mjs`, `lanes.mjs`, tests, pictures, the page.
 
-## Next, in this order (speed before any new effect)
+## Next, in this order (speed before any new effect; waits until the coordinator says so)
 Targets on the owner's PC at maximum: 110 to 120 pictures a second in a shoot-out, never under 90, about 600 pieces drawn with crowd, nothing looks different. Before and after pictures and numbers for every step, a shoot-out included. The advice behind it was written from reading code: check each claim first and say which were wrong.
 1. A tool that shows pieces, triangles and time for each part of the picture (city, ground, plants, crowd, ships, shadows, reflection, effects), and the worst pictures (1 % lows). Begun: `window.tally()` in `scripts/space-age/made-worlds/page.js` gives pieces and triangles by pass and shape, no time yet.
 2. From its numbers the biggest savings first: walls, edges and windows drawn together; small things left out of reflection and shadows. The crowd (`made/crowd/`, `scripts/space-age/crowd/`) is made faster on a branch of its own, `astra/crowd-speed`: those two folders are not changed here until its result has been checked.
