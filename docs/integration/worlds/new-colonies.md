@@ -74,9 +74,9 @@ It comes together with the new worlds, because it needs their ground.
 
 ## For the owner to decide
 
-1. Way A, B or C.
-2. Whether the first small trial may be built.
-3. Later, with the trial in hand: prices (as today is my proposal), how often a people founds a colony (my proposal: about one every two years at peace), what happens to colonies in a war, and which peoples have none.
+Decided on 31 December 2026: way A.
+
+1. Later, with the trial in hand: prices (as today is my proposal), how often a people founds a colony (my proposal: about one every two years at peace), what happens to colonies in a war, and which peoples have none.
 
 ## Notes
 
@@ -85,18 +85,30 @@ It comes together with the new worlds, because it needs their ground.
 - **Blocks or limits:** worlds on which a people has a colony are closed for founding. Their home worlds are closed already, since 0.0.63.
 - **The pictures** are drawn by the game's own engine, on land made like the red desert world TRAPPIST-1 b, with its hills placed for the picture. The street and the building site are models made for these pictures. The card is painted on, and nothing in them can be played yet.
 - **Not tested:** speed on a real graphics card, old saves in a new town (only read in the code), and everything else that doesn't exist yet.
-- How the pictures are made: `scripts/space-age/made-worlds/colony/` (`bake.py lay <folder>`, with `SCENE=edge` for the second; the file `street.bin` it writes goes into `public/space-age/made/street/colony/` or `colony-edge/` and stays out of the repository; then `shoot.mjs` with the world `colony-street` or `colony-edge`).
+- The two pictures were made with an earlier state of `scripts/space-age/made-worlds/colony/` (before 31 December 2026, in the history of the branch); the trial has taken their place.
 
 ## The first small trial (step 1)
 
 A page of its own; the game doesn't load any of it. You come down to a town of 5,000 on a red desert world, walk through both doors into its street, choose with your eyes where the glasshouse stands, press E, and sixty days go by in about eleven seconds while a machine builds it. Then you can go in. R takes it back, with its price and its days.
 
-- **Files:** `scripts/space-age/made-worlds/colony/`: `town.py` shapes the place and the glasshouse, `bake.py` works out the light (`SCENE=town` and `SCENE=house`, then `lay <folder>`), `trial/` is the page (`try.js`; `ground.js` the ground and where people go; `glasshouse.js` thin lines, building, taking back; `rules.js` the numbers; `settlers.js` who lives there). The land: `src/Game/Space/made/worlds/colony-town.js`.
+- **Files:** `scripts/space-age/made-worlds/colony/`: `stuff.py` says what things are made of, `making.py` has every single thing (jars, benches, windows, the ten shops), `nave.py` the street under glass, `town.py` everything outside and the glasshouse, `bake.py` works out the light (`SCENE=town` and `SCENE=house`, then `lay <folder>`). `trial/` is the page (`try.js`; `ground.js` the ground and where people go; `glasshouse.js` thin lines, building, taking back; `cars.js` the two cars; `rules.js` the numbers; `settlers.js` who lives there). The land: `src/Game/Space/made/worlds/colony-town.js`.
 - **Making it:** both light files, then `trial/bakePeople.mjs <folder> 0,1,…,13` and the same with `moves`, then `scripts/space-age/crowd/pack.mjs`, then `trial/tryBuild.mjs`. The large files stay out of the repository.
 - **Numbers** are not made up: price, days and what it brings come from the game's own functions (`withDistrict`, `settleSpace`), for a town as the game would keep it. Only where it stands is new, and the game has no place to save that yet.
-- **Checks:** `trial/walk.mjs` walks everywhere with the game's own walker (nobody gets through a wall or stuck); `trial/play.mjs` plays the page through and takes pictures.
-- **Not tested:** a real graphics card (4 million triangles in about 200 pieces) and a real phone (only its size).
+- **Checks:** `trial/walk.mjs` finds every place one can get to (all twenty shops among them) and walks everywhere with the game's own walker (nobody gets through a wall or stuck); `trial/play.mjs` plays the page through and takes pictures, `AT="name,x,z,turn,up …"` with the step `at` from any spot.
+- **Not tested:** a real graphics card (5 million triangles in about 200 pieces) and a real phone (only its size).
 - **One glasshouse only.** Other buildings, founding, growing and the page for each colony are later steps.
-- **The ground close by:** open sand is a kind of its own (10, set in `colony/bake.py` when packing, no new light needed); `made/street/street.js` lays the worlds' own surfaces over it (`skins`: grain, depth, small shadows). `trial/strewn.js` adds the small stones, their shadows and the boot prints.
+
+### Its materials
+
+`src/Game/Space/made/street/earthen.js` draws twelve materials for a town of people's: sand, printed earth, lime, bricks, wood, cloth, rooms behind windows, broken rock, paint, hulls, glazed tiles, solar panels. A place gets them with `kinds: EARTHEN` (`colony-town.js`); without that `street.js` draws exactly what it drew before. A new one: a number in `stuff.py`, a function in `earthen.js`, a line at its end. In `stuff.py` plain clay in one of the palette's colours turns into its material by itself.
+
+### Traps found
+
+- Light is known only at the points of a shape. A long pole with points at its two ends only is black when both ends stand in something; `stuff.py` puts points along it. A table top needs points every 8 cm (`even=.085`), or what stands on it seems to float.
+- A wall's openings are cut 10 cm too wide; the lime round them (`reveal`) covers the torn edge.
+- The picture of the floor's light (`GROUND` in `bake.py`) also throws shade: it must not reach past the street.
+- Sand, stones and paths sink to one height at walls (`level` in `town.py` and in `trial/ground.js`: the same sum, change both).
+- No loading screen: everything starts to come while the first words are read; until the town is whole one circles over the land, always lower.
+
 - **The suits:** the two outside have 34,000 triangles close by; `trial/look.js` closes the golden visor (a light double has no glass one looks through) and keeps the dust low (much pink dust made the boots look like bare feet).
-- **Shared files touched:** `made/scene.js` and `made/street/street.js` take `mirrors: false` (a floor that doesn't mirror is not drawn a second time); `made-worlds/street/bake.py` leaves empty rows between kinds in the picture of the light (the last leaves had the colour of the ground).
+- **Shared files touched:** `made/scene.js` and `made/street/street.js` take `mirrors: false` (a floor that doesn't mirror is not drawn a second time) and `kinds` (more materials); `made-worlds/street/bake.py` leaves empty rows between kinds in the picture of the light (the last leaves had the colour of the ground).

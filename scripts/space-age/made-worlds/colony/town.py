@@ -478,12 +478,13 @@ def hall(n, wide, long, high, zone=lambda k: k, fine=True):
         n.tube([[0, y, 2.8 if y < 0 else 1.0], [0, y, 1. + high]], .05, 7, FRAME, PAINT, .4); n.tube([[-hw * .93, y, 2.82], [hw * .93, y, 2.82]], .05, 7, FRAME, PAINT, .4)
     for x in np.linspace(-hw * .55, hw * .55, 3): n.tube([[x, -hl + .1, 1. + high * (1 - (x / hw) ** 2) ** .4 - .10], [x, hl - .1, 1. + high * (1 - (x / hw) ** 2) ** .4 - .10]], .02, 5, IRON, STEEL)   # (Rods inside.)
     n.box((0, -hl + .56, 2.66), (4.4, .09, .12), .015, IRON, STEEL, 1, .4) if fine else None   # (The rail its door hangs on.)
+    n.tube([[0, -hl - .10, 3.12], [0, -hl - .55, 3.18], [0, -hl - .62, 3.10]], .02, 6, IRON, STEEL); n.tube([[0, -hl - .1, 3.12], [0, -hl + .1, 3.12]], .02, 6, IRON, STEEL); light(n, 0, -hl - .62, 3.02, 46., .10)
     n.zone = Z(5); n.sheet(lambda u, v: (f(u)[0] * 1.004, mix(-hl + .1, hl - .1, v), f(u)[1]), 30, 14, "#e8f4f4", GLASS)
     for y in (-hl + .1, hl - .1): n.sheet(lambda u, v: (mix(-hw, hw, u) * .985, y + 0 * u, mix(np.where((np.abs(mix(-hw, hw, u)) < 1.06) & (y < 0), 2.8, 1.05), 1.0 + high * np.maximum(1 - mix(-1, 1, u) ** 2, 0) ** .4, v)), 60, 3, "#e8f4f4", GLASS)
     n.zone = Z(9); y = -hl + .56; d = [[-1.05, .10], [1.05, .10], [1.05, 2.56], [-1.05, 2.56]]   # Its door: glass in a blue frame, which draws aside behind the wall.
     for (ax, az), (bx, bz) in zip(d, d[1:] + d[:1]): n.box(((ax + bx) / 2, y, (az + bz) / 2), (abs(bx - ax) + .11, .07, abs(bz - az) + .11), .015, BLUE, PAINT, 2, .35, even=.4)
     for z in (.95,): n.box((0, y, z), (2.1, .06, .09), .012, BLUE, PAINT, 1, .35)
-    n.box((0, y, .53), (2.05, .035, .80), .010, BLUE, PAINT, 1, .4, even=.3); n.box((0, y - .025, .30), (1.9, .02, .30), .006, HULLED, HULL, 1, .4); [n.box((x, y, 1.76), (.045, .05, 1.6), .01, BLUE, PAINT, 1, .35) for x in (-.35, .35)]; n.sheet(lambda u, v: (mix(-1.0, 1.0, u), y + 0 * u, mix(.98, 2.52, v)), 2, 2, "#e8f4f4", GLASS)
+    n.box((0, y, .53), (2.05, .035, .80), .010, OCHRE, PAINT, 1, .4, even=.15); n.box((0, y - .025, .30), (1.9, .02, .30), .006, HULLED, HULL, 1, .4); [n.box((x, y, 1.76), (.045, .05, 1.6), .01, BLUE, PAINT, 1, .35) for x in (-.35, .35)]; n.sheet(lambda u, v: (mix(-1.0, 1.0, u), y + 0 * u, mix(.98, 2.52, v)), 2, 2, "#e8f4f4", GLASS)
     for s in (-1, 1): n.tube([[.86, y + s * .03, 1.05], [.86, y + s * .10, 1.08], [.86, y + s * .10, 1.55], [.86, y + s * .03, 1.58]], .018, 7, HULLED, STEEL, .3)
     [n.tube([[x, y, 2.60], [x, y + .03, 2.70]], .02, 5, IRON, STEEL) for x in (-.7, .7)]
     n.zone = Z(6)   # Beds, what grows in them, lamps, a path of boards.
