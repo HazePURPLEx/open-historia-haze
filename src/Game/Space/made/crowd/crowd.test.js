@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import { gunzipSync } from "node:zlib";
 import test from "node:test";
 import { createMind } from "./mind.js";
 import { clipsFor } from "./moves.js";
@@ -8,7 +9,7 @@ import liss from "./peoples/liss.js";
 import { createPlace } from "./place.js";
 import { createWalker } from "../../walk/walker.js";
 
-const file = fs.readFileSync(new URL("../../../../../public/space-age/made/crowd-liss.bin", import.meta.url)), head = JSON.parse(file.subarray(4, 4 + file.readUInt32LE(0))), looks = head.looks.map((one) => ({ ...one, moves: head.moves[one.moves] })), T = Math.PI;
+const file = gunzipSync(fs.readFileSync(new URL("../../../../../public/space-age/made/crowd-liss.bin", import.meta.url))), head = JSON.parse(file.subarray(4, 4 + file.readUInt32LE(0))), looks = head.looks.map((one) => ({ ...one, moves: head.moves[one.moves] })), T = Math.PI;
 const crossing = () => createPlace({ points: [[0, 0, 0, 4], [60, 0, 0], [-60, 0, 0], [0, 0, 60], [0, 0, -60]], ways: [[0, 1, 8], [0, 2, 8], [0, 3, 6], [0, 4, 6]], spots: [{ x: 30, z: -4.5, turn: T, does: "seat" }, { x: -30, z: 4.4, turn: T, does: "view" }, { x: 20, z: 3.4, turn: T, does: "talk", ring: 1 }, { x: 20, z: 4.4, turn: 0, does: "talk", ring: 1 }, { x: 58, z: 0, turn: T / 2, does: "door" }, { x: 2, z: -40, turn: T / 2, does: "tram" }], solids: [{ x: 30, z: -5.2, w: 1, d: 0.5, turn: 0 }, { x: 12, z: 0, r: 0.8 }], trams: [{ round: 20, from: 10, to: 20, doors: [{ x: 3.4, z: -40, turn: T / 2 }] }] });
 const lives = (place, many, seconds) => { const mind = createMind({ place, people: liss, looks, most: many, hour: 16 }), seen = new Set(), him = { x: 0, y: 0, z: 30 }; mind.many(many); for (let n = 0; n < seconds * 30; n += 1) { him.z = 30 - ((n / 30) % 60); mind.step(1 / 30, him); for (const one of mind.list) { seen.add(`${one.state}:${one.spot?.does || ""}`); if (one.away || n % 10) continue; assert.ok(Number.isFinite(one.x + one.z + one.rowA + one.turn)); assert.ok(place.paved(one.x, one.z, -0.35) || (one.spot && place.onLeg(one.spot, one.x, one.z)), `${one.state} off the ways at ${one.x}, ${one.z}`); if (one.state === "go") assert.ok(place.free(one.x, one.z, 0.1), `in something solid at ${one.x}, ${one.z}`); } } return { mind, seen }; };
 
