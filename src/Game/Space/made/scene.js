@@ -9,7 +9,7 @@ import { heavensOn } from "./heavens.js";
 import { AIR, cloudLook, domeOf, grainOf, landLook, noted, PARTS, refine, seaLook, sharedOf, skyLook, thingLook, thingShade } from "./look.js";
 import { createClouds } from "./clouds.js";
 import { KITS, shapesOf } from "./kit.js";
-import { CITY, createLanes } from "./city.js";
+import { CITY, createLanes, doorsAt } from "./city.js";
 import { createInsides } from "./inside/insides.js";
 import { stopsOf } from "./inside/stops.js";
 import { createHeap, MIRROR, PICTURE, SHADOW } from "./heap.js";
@@ -142,7 +142,7 @@ export const createMade = ({ canvas, say: given_, hour = "day", worker = beside,
   const lanes = say.city?.lanes?.length ? createLanes(say.city.lanes, say.seed) : null, ships = say.city?.lanes?.some((one) => one.ship) ? createShips(say.city.lanes, say.seed) : null, trails = ships ? createTrails(all, ships.trails.list.length / TRAIL) : null, laneOf = {}; if (trails) { scene.add(trails.mesh); held.push(trails); } let drives = true;
   // (Ships throw no shadow: only those are drawn that he sees, or that the water shows him.)
   const round_ = Object.fromEntries(Object.entries(SHIPS).map(([name, [half, low, top, end]]) => [name, Math.hypot(half, Math.max(-low, top), end)])), seen = (list, o, name) => { ball.radius = round_[name] * list[o + 4]; ball.center.set(list[o], list[o + 1], list[o + 2]); return seenIn.intersectsSphere(ball) || sheets.some(({ at }) => { ball.center.y = 2 * at - list[o + 1]; return seenIn.intersectsSphere(ball); }); };
-  const drive = () => { if (lanes) for (const [name, [list, many]] of Object.entries(lanes.rows(all.seconds.value))) { if (!drives) { laneOf[name]?.(list, 0); continue; } insides?.goes(name, list, many, ROW, eye); (laneOf[name] ||= moving(name))(list, many); } if (ships) { seenIn.setFromProjectionMatrix(both.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); stops.lifts(); for (const [name, [list, many]] of Object.entries(ships.rows(all.seconds.value))) { if (drives) stops.lands(name, list, many, eye); (laneOf[name] ||= moving(name))(list, drives ? many : 0, seen); } trails.show(drives ? ships.trails : { list: ships.trails.list, many: 0 }); } };
+  const drive = () => { if (insides && say.city?.trams?.length) insides.opens(doorsAt(say.city.trams[0], all.seconds.value)); if (lanes) for (const [name, [list, many]] of Object.entries(lanes.rows(all.seconds.value))) { if (!drives) { laneOf[name]?.(list, 0); continue; } insides?.goes(name, list, many, ROW, eye); (laneOf[name] ||= moving(name))(list, many); } if (ships) { seenIn.setFromProjectionMatrix(both.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); stops.lifts(); for (const [name, [list, many]] of Object.entries(ships.rows(all.seconds.value))) { if (drives) stops.lands(name, list, many, eye); (laneOf[name] ||= moving(name))(list, drives ? many : 0, seen); } trails.show(drives ? ships.trails : { list: ships.trails.list, many: 0 }); } };
   // Shops one can look into and walk into (inside/insides.js).
   const insides = say.insides ? createInsides({ say: say.insides, all, base, noted }) : null, ahead = new Vector3(); if (insides) { stops.fixed(stopsOf(say.insides.units)); scene.add(insides.group); held.push(insides); }
   // A place whose light was worked out beforehand (street/street.js).
