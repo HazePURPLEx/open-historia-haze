@@ -39,3 +39,16 @@ jj's words: more and bigger ships, the scale seems off, many ships stand still, 
 - **The page** has a Carrier battle and a Huge battle (over 300 ships).
 
 Not settled: these lengths hold in a battle only. Docks, stations and the map still use `SHIP_METRES`; if jj keeps the sizes that list must follow. Other places that draw the pirates' own looks have not been looked at with the larger shapes. Speed on a real card in the Huge battle is not known.
+
+## Room, tactics and scale (1 January 2027, 03:10)
+
+jj's words: bigger fights are "a massive clusterfuck"; big ships shouldn't go into each other, maybe fight at a distance with smaller dogfights between; "scale is a big issue"; some ships fly into the moon.
+
+- **The line** (`battle/line.js`, numbers in `battleKinds.js` `LINE`): large ships stand in a wall, about 4 km beside and 3 km above one another, the two walls about 10 km apart, carriers 8 km behind. Each sails an oval round its place, both fleets in step, so nobody stands still and nobody crosses. Large guns reach three times as far at large ships, and no further than before at small ones or at the player.
+- **Plans** (`PLANS`), for a line of four or more, by chance and said on the screen: hold the line; send a third round the other side; shoot at one ship after another; keep fighters round the carrier.
+- **Squadrons** of six share a job and a target, and hunters keep away from large ships' guns.
+- **The moon** was about 400 lengths in radius, so a flagship was a quarter of that. It is 14 times as large now (`where.js`), the battle lies 17 km over it, and Saturn stands in the sky as before. This holds for every battle on the trial, not for the Earth, which is drawn at its own size.
+- **The picture:** the camera stands over twice as far behind the own ship. Frames only for the chosen target, whom one aims at, four who are after the player, the lead ship and the two nearest large ones; a small sign for other large ships, a dot for small ones within 7 km.
+- **Measured** (no player, 3 fights each of Carrier, Great and Huge): least distance between the middles of two large ships of a side 156 to 519 lengths (before: 9); between foes 161 and more (before: 15); nobody under 1,262 lengths over the moon; 0 to 5 of up to 30 large ships overlap in the picture at 10 seconds, 0 at 60; first hit on a small ship after 4 to 5 seconds; 89 to 229 seconds a battle. 16 equal fleets of 8 warships and 40 small: 63% won without a player, 100% by both scripted pilots.
+
+**Not on the Fate Engine.** jj's rule says everything is. This trial grew out of the game's own flight and battle drawing. It moves before any more looks are added and before anything joins.

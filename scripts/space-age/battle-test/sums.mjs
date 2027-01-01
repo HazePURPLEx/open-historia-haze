@@ -35,7 +35,7 @@ const run = (fight, ship, seed, pilot) => {
   const spotOf = (one) => { const part = P && dodges && one.k.big ? ["engines", "shield", "gun"].map((key) => one.parts.find((it) => it.key === key && !it.out)).find(Boolean) : null; return part ? P.partAt(one, part, at) : at.copy(one.at); };
   const inView = (one) => { spotOf(one).sub(from).applyQuaternion(back); return at.z < 0 ? { x: at.x / -at.z / WIDE, y: at.y / -at.z / TALL, far: at.length() } : null; };
   while (!state.over && state.seconds < MOST) {
-    look.slerp(you.turn, 1 - Math.exp(-7 * DT)); back.copy(look).invert(); from.copy(V(0, long * 0.5 + 0.1, long * 2.1 + 1.2).applyQuaternion(look).add(you.at));
+    look.slerp(you.turn, 1 - Math.exp(-7 * DT)); back.copy(look).invert(); from.copy(V(0, long * 1.1 + 0.3, long * 5 + 2).applyQuaternion(look).add(you.at));
     const foes = state.ships.filter((one) => one.side === 1 && B.there(one) && !one.leaves && state.seconds > one.comes), shown = foes.map((one) => ({ one, p: inView(one) })).filter(({ p }) => p && Math.abs(p.x) < 1 && Math.abs(p.y) < 1), input = { x: 0, y: 0, ahead: true, fire: false, aim: null, muzzles: [V(0.5, 0, -1), V(-0.5, 0, -1)] };
     if (foes.length && state.seconds > 8) { of += 1; if (shown.some(({ p }) => p.far < 300)) seen += 1; }
     // He goes for somebody he sees, the nearest of them, for some seconds; where he sees nobody, for whoever an arrow points to: the one he has chosen, or the nearest where there is no such thing.
