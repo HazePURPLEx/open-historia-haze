@@ -57,7 +57,7 @@ const NEW_UPDATES = [
   {
     id: "2027-01-creatures-from-afar",
     kind: "minor",
-    date: "2026-12-31",
+    date: "2027-01-01",
     banners: [
       {
         title: "Great creatures come from afar",
@@ -69,6 +69,20 @@ const NEW_UPDATES = [
         ],
       },
     ],
+  },
+  // public/space-age/vehicles, suits (scripts/space-age/suits/far.py), Space/directions.js
+  {
+    id: "2027-01-cars-from-afar",
+    kind: "minor",
+    date: "2027-01-01",
+    banners: [{
+      title: "The same from afar",
+      items: [
+        "Rovers, loaders, barriers and masts in your colonies no longer look black from far off and change as you come closer.",
+        "The black dots with a pale glow round them are gone from them.",
+        "People in space suits look as sharp from across the street as from beside them.",
+      ],
+    }],
   },
   // Space/zoom/zoomView.js lived, Space/zoom/levels.js nearHome
   {
