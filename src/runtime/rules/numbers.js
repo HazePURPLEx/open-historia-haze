@@ -146,9 +146,9 @@ export const MOSTS = Object.freeze([
   { id: "m-plans", usual: 300, text: "Your diary holds at most {n} plans." },
   { id: "m-post", usual: 280, text: "A post of yours on Rostra has at most {n} letters." },
   { id: "m-cast", usual: 6, high: 10, text: "A scene in the scene maker has at most {n} people, and never more than 10." },
-  { id: "m-parts", usual: 12, text: "Somebody in the scene maker has at most {n} ready parts, such as horns or wings." },
-  { id: "m-drawn", usual: 60, text: "Somebody in the scene maker has at most {n} drawn parts." },
-  { id: "m-moved", usual: 12, text: "Somebody in the scene maker has at most {n} copied body parts." },
+  { id: "m-parts", usual: 200, text: "Somebody in the scene maker has at most {n} ready parts, such as horns or wings." },
+  { id: "m-drawn", usual: 200, text: "Somebody in the scene maker has at most {n} drawn parts." },
+  { id: "m-moved", usual: 200, text: "Somebody in the scene maker has at most {n} copied body parts." },
   { id: "m-described", usual: 600, text: "A description you write of somebody in the scene maker has at most {n} letters." },
   { id: "m-maker", usual: 16000, text: "Your own rules for the scene maker have at most {n} letters." },
 ]);
