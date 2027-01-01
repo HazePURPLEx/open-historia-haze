@@ -2,7 +2,7 @@
 
 1 January 2027. Checked against `try/editor` at `07161d6e9`, by reading the code and by drawing over pictures of the real star map.
 
-**State: drawings only. Nothing is built.** It is stage 2 of the owner's order of work: after the week already planned (stage 1), before the systems (stage 3, which begins with [owners in space](../space/owners-in-space.md)). The owner likes the first drawing and has seen the newest ones (pictures 4 to 6), but hasn't answered on them yet. **Ask for that yes before building.**
+**State: drawings only. Nothing is built.** It is stage 2 of the owner's order of work: after the week already planned (stage 1), before the systems (stage 3: space combat first, then [owners in space](../space/owners-in-space.md)). The owner likes the first drawing and has seen the newest ones (pictures 4 to 6), but hasn't answered on them yet. **Ask for that yes before building.**
 
 What the owner decided is marked **decided**. Everything else is a proposal.
 
@@ -36,6 +36,7 @@ Only the map and the card change.
 - Real faces for the people: made-up adults from the game's own sheets, never a real person.
 - A living map: ships and trade move.
 - The player's own ship is on the map. **Left click picks, right click sends,** and there is a Stop.
+- **The star map looks straight down** (1 January), not at a slant as now.
 - The Solar System is a step of its own in the zoom.
 - Plans are folded.
 - Fights are clear to see, and some stars are worth defending.
@@ -100,14 +101,13 @@ Tried with pictures from the running game: the near stars, one's own part, and t
 | Question | Our pick |
 |---|---|
 | Is the newest drawing right (pictures 4 to 6)? | |
-| Straight above, or slanted as now? | Straight above: one sees more of the borders |
 | May the player's own ship fly off the lanes, when they come? | Yes |
 
 ## Rules for whoever builds it
 - What the map draws is built on the Fate Engine. It has no flat map of stars yet, so that is added to it, never built beside it.
 - **Speed is measured on the owner's PC** before and after the flat map.
 - Tell the AI nothing new, and add no limit, before the owner has seen the exact words.
-- The trial with the Liss changes `SpaceMap.jsx` and `WorldCard.jsx` too. Begin after it is in the game.
+- The trial with the Liss changes `SpaceMap.jsx` and `WorldCard.jsx` too. It goes in with all the new worlds in one update, so agree on these two files with whoever keeps `sd66se` before you begin.
 - Seen on the way and not mended: the list of cities (`server/seed/default/cities.geojson`) gives the Maldives 12 million people, in the wrong place.
 
 ## Not checked

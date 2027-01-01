@@ -4,7 +4,7 @@
 
 Give each owner a book of their own, and leave the player's exactly as it is. A book holds one owner's colonies, fleets, research and money. The game's own sums then work out each book in turn. That takes ten small pieces, and the first puts one country and one company beside the player.
 
-It is for new games only. The owner has said yes to having it built. It opens stage 3 of the owner's order of work: after the week already planned (stage 1) and after [the new interface](../whole-game/main-screen.md) (stage 2). How it is done, below, is our proposal.
+It is for new games only. The owner has said yes to having it built. It belongs to stage 3 of the owner's order of work: after the week already planned (stage 1) and [the new interface](../whole-game/main-screen.md) (stage 2), and within stage 3 after space combat, whose plan is still being written. How it is done, below, is our proposal.
 
 ## Why a book each
 
@@ -146,7 +146,7 @@ The owner decided that nations earn the Solar System by their own research, and 
 
 | Other work | Same files | What to do |
 | --- | --- | --- |
-| **The Liss in the real game** (`sd66se`, rows 1.6 and 1.7 of the Saturday list) | `record.js`, `him.js`, `credits.js`, `stations.js`, `whatHappened.js`, `homes.js`, `SpaceMap.jsx`, `WorldCard.jsx`, `rules/numbers.js` | None, if the Liss are in the game by then, as stage 1 plans. Build on the files as they are after that |
+| **The Liss in the real game** (`sd66se`, rows 1.6 and 1.7 of the Saturday list) | `record.js`, `him.js`, `credits.js`, `stations.js`, `whatHappened.js`, `homes.js`, `SpaceMap.jsx`, `WorldCard.jsx`, `rules/numbers.js` | The Liss go in with all the new worlds in one update. If that is out by then, build on the files as they are after it; if not, agree on these files first |
 | **New colonies** (`f1265l`, rows 2.7, 2.8, 3.1 to 3.5) | No file of a colony's sums so far, but the same idea: colonies with other owners, and areas in their owners' colours | Agree in writing first: the owner is on the book, never on the colony. Its planet map asks `settled.js` who holds what |
 | The Liss' portal and ring (`sttnyp`, `vqimf0`, rows 2.1 and 2.9) | `record.js`, `battles.js`, `races.js`, `whatHappened.js`, `SpaceMap.jsx` | They come after the Liss. Nothing to do before piece 5 |
 | Control of resting fleets, superweapons by hand (`7awtm1`, `cjojue`, rows 2.33 and 2.34) | `helm.js`, `weaponHelm.js`, `SpaceMap.jsx` | Both wait for the owner's yes. If they are wanted, before piece 9 |
