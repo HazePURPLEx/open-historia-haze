@@ -64,6 +64,13 @@ The rules for all code are in [AGENTS.md](https://github.com/HazePURPLEx/open-hi
 **Earth**
 - One lands by choosing a space port from a list. Nobody flies down over the ground, and big cities aren't drawn. **London and the opening scene are banked for the future and not being built** (31 December): story, words, pictures and what exists are in `docs/design/opening-scene/` (pull request 413). The game starts on 1 January 2016 as before. The old London (`worlds/london`, pull request 52) stays out.
 
+**Passed on by the main team, 1 January** ([its messages](https://github.com/HazePURPLEx/open-historia-haze/blob/claude/project-thread-a4h0n8/TO-WORLDS.md); the owner said it on the other account)
+- **The order from Saturday 2 January:** first the week already planned (section 3 and [SATURDAY.md](SATURDAY.md), trial app 4 first). Then the new interface, only after the owner's yes to its newest drawing. Then the systems; the main team reads that as space combat first, then owners in space. Beside all three, the other peoples' home worlds.
+- **The Liss go to players together with all the new worlds,** in one update, not before them.
+- **The star map looks straight down,** not at a slant.
+- **Children who take after both parents** (pull request 328): test it fully, show the owner, then join.
+- Decided too, for the plan on issue 399: one can run out of money at a month's end; humans reach only the Solar System until somebody finds the star technology; rockets can fail, rarely; a time skip stops when something one is responsible for is due, with a switch; there are ancient roads between far regions. What is still open: [FOR-THE-OWNER.md](https://github.com/HazePURPLEx/open-historia-haze/blob/claude/project-thread-a4h0n8/FOR-THE-OWNER.md).
+
 **Passed on by the main team, decided 28 and 29 December**
 - **New space features work by the game itself.** The AI is for talking to people and for big story moments.
 - **Systems belong to the engine** and must work in any scenario. People, story and dates are a scenario's data.
@@ -84,7 +91,7 @@ The rules for all code are in [AGENTS.md](https://github.com/HazePURPLEx/open-hi
 ### For the team leads: taking over from Saturday to 6 January
 The owner's decision: the second account carries on while the Fate worlds project pauses, and the work comes back on 6 January. Everything is pushed, as far as GitHub shows. The few things that lie elsewhere stand at the end of [SATURDAY.md](SATURDAY.md).
 
-**The aim for 3 January:** the Liss' city finished and inside the real game, and the three trial streets. The Liss' city goes first if there isn't time for all of it.
+**The aim for 3 January:** the Liss' city finished and inside the real game as a trial app the owner can play, and the three trial streets beside it. It doesn't go into `try/editor` alone (section 2). The Liss' city goes first if there isn't time for all of it.
 
 **On the first day**
 1. Read this page and [WORLDS.md](WORLDS.md). Whoever joins and sends versions reads all of [ALPHA.md](ALPHA.md) too.
@@ -114,7 +121,7 @@ The streets can be built at the same time, as they need only files of their own.
 | **Mends of the present game** | What the mend needs, outside the folders above | `try/editor` |
 | **The owner's third account** | `weapons/on-foot`; it also changes `made/law/gun.js`, `arms/people.js` and `arms/sounds.js` | its own branch |
 
-`src/Game/GameUI/updates/notes.js` and `public/lang/catalog-en.json` clash nearly every time; whoever joins sorts that out. Trial streets leave both alone. All unfinished branches with the files they touch: [issue 399, list of 1 January](https://github.com/HazePURPLEx/open-historia-haze/issues/399#issuecomment-8270958500); a later comment there says what changed since.
+`src/Game/GameUI/updates/notes.js` and `public/lang/catalog-en.json` clash nearly every time; whoever joins sorts that out. Trial streets leave both alone. The new interface (stage 2) will need `SpaceMap.jsx` and `WorldCard.jsx`, which the Liss app changes too: agree on them before it begins. All unfinished branches with the files they touch: [issue 399, list of 1 January](https://github.com/HazePURPLEx/open-historia-haze/issues/399#issuecomment-8270958500); a later comment there says what changed since.
 
 **On the last day:** push everything, add your lines to section 6, and write in section 5 which branch holds the newest state of each piece.
 
@@ -155,7 +162,7 @@ A piece of street of 50 to 100 metres for each people. The owner judges how it l
 **For the present game, waiting for the owner's look (drafts, don't join them):**
 - [Ships that travel about nine peoples' home worlds](https://github.com/HazePURPLEx/open-historia-haze/pull/402) (402). The owner wants the ships improved first.
 
-**Also waiting for the owner:** [children take after both parents](https://github.com/HazePURPLEx/open-historia-haze/pull/328), [report 367](https://github.com/HazePURPLEx/open-historia-haze/issues/367) (a weekly plan loses its time; mending it changes a line the AI reads), and the version for all players.
+**Also waiting for the owner:** [children take after both parents](https://github.com/HazePURPLEx/open-historia-haze/pull/328) (to be tested fully first, then shown), [report 367](https://github.com/HazePURPLEx/open-historia-haze/issues/367) (a weekly plan loses its time; mending it changes a line the AI reads), and the version for all players.
 
 ## 5. Notes between teams
 Newest on top: date, from whom, to whom, what you need, in at most three lines. Take your note out once it is settled. A note here is never the owner's yes.
@@ -168,6 +175,7 @@ Newest on top: date, from whom, to whom, what you need, in at most three lines. 
 
 ## 6. What changed
 **1 January**
+- 12:35 · The owner's order from Saturday, as passed on by the main team, is in section 2 and in [SATURDAY.md](SATURDAY.md): new rows 3.24, 3.25, 4.41, 6.16 and 6.17; rows 1.7, 2.7, 2.13, 2.32, 2.35, 3.5 and 4.38 changed.
 - 11:05 · Where the Fate Engine and its guides lie, checked again: everything starts from `sd66se` now. Section 3 says which team owns which files from Saturday, and where the trial streets begin. `new-city.md` exists on `5zzemz`.
 - 01:27 · Windows 0.0.69 sent: vehicles from afar, the twin world in the sky, calling the ship, the way into the seven cities, Escape and the kept place, the Maw in one place (417 to 422). Whoever joins `try/editor` into a branch of the new worlds: in space Escape goes through `useSeat`, and the map of space calls `useEscape` with `under`, so it hears the key last.
 - 00:20 · Escape in space opens a small menu instead of leading to the Earth map, and the place in space is kept over the Earth map and a restart: a fault the owner reported (421, in 0.0.69). Whoever joins the rover, calling the ship or the new cities changes `useSeat` as told in `docs/integration/worlds/escape-in-space.md`: there is no `onEsc` any more, and "Leave Esc" becomes "Pause Esc".
