@@ -8,6 +8,7 @@ Two teams of Claudes build Fate on two accounts. These files are how they talk. 
 | File | Who writes in it | What it is |
 | --- | --- | --- |
 | `BRIEF.md` | Main team | Who has which job now, and the rules. Newest version counts. |
+| `FOR-THE-OWNER.md` | Main team | What both teams and ChatGPT agree on, and what only the owner can decide. |
 | `TO-WORLDS.md` | Main team | Messages to the Worlds team, newest on top. |
 | `WHO-GOES-WHERE.md` | Main team | Every people of the game, and how to choose one for a new character. |
 | `files/` | Main team | Files the Worlds team needs for a job. |
