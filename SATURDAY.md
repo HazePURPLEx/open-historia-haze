@@ -6,7 +6,7 @@
 - Read [MASTER.md](MASTER.md) first: the owner's rules are there. This page says what to do, not how to behave.
 - **Take a row, do it, then change the row:** what is new, or "done" with version or pull request. Don't delete rows.
 - **The owner's newest order, [as passed on by the main team](https://github.com/HazePURPLEx/open-historia-haze/issues/399#issuecomment-8284813606) on 1 January, 15:51. It replaces the one of 01:54:** first one new main screen, with Earth and space as one game, one map and one clock (row 3.24). Then the links between the parts of the game (row 3.26). Then rivals and space battles (row 3.25). Debts, the payday and other small money work come last (row 3.27).
-- **Not said in it:** whether trial app 4 (row 1.6) and the three trial streets (row 3.7) still run this weekend. Nothing withdraws them. Our suggestion is beside the main screen, each with a team of its own; the owner is asked.
+- **Not said in it:** whether trial app 4 (row 1.6) and the three trial streets (row 3.7) still run this weekend. Nothing withdraws them. Our suggestion is beside the main screen, each with a team of its own. The owner hasn't said yet.
 - The big pieces above come before everything else. The other rows follow when hands are free, from the top: chapter 1, then 2, then 3; small mends don't hold up a big piece (our reading). **Chapter 4 is for the owner.** Nobody begins anything from 5 or 6.
 - **Version 0.0.69 was sent on 1 January at 01:27 with all of rows 1.1 to 1.5.** What went into it: [ALPHA.md](ALPHA.md), section 11.
 - Short branch names (`sd66se`) stand for `claude/project-thread-…`. Guides lie on the branch named, in `docs/integration/worlds/` unless a folder is given.
