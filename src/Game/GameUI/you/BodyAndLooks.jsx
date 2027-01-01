@@ -7,6 +7,9 @@ import { FIGURE_HEIGHT, matchMyFigure } from "../../../runtime/figureMatch.js";
 import { LOOKS_LABEL, withCharacterFields } from "../../../runtime/character.js";
 import { initialsOf } from "../characterScreen.jsx";
 import { OwnFaceOr } from "../people/FacePhoto.jsx";
+import { Nature } from "../people/Nature.jsx";
+import { useRuntimeState } from "../../../runtime/useRuntimeState.js";
+import { hasNatures } from "../../../runtime/nature/index.js";
 import { dayOf } from "../window/kit.js";
 import "./bodyAndLooks.css";
 
@@ -71,9 +74,10 @@ const Training = ({ a, off, set }) => {
 
 // `edit`: the press that opens the scene maker on him (editLook.jsx), the same as on Overview, with his face beside it. `figure`: his name, where he may have a figure (lookAlone.js canEditOwnLook), else "".
 export function BodyAndLooks({ sheet, locked, busy, write, figure = "", name = "", date = "", edit = null }) {
-  const a = appearanceOf(sheet), off = locked || busy, set = (fields) => write((c) => withCharacterFields(c, withAppearance(c, fields))), said = appearanceText(sheet), log = [...(a.log || [])].reverse();
+  const world = useRuntimeState("world"), a = appearanceOf(sheet), off = locked || busy, set = (fields) => write((c) => withCharacterFields(c, withAppearance(c, fields))), said = appearanceText(sheet), log = [...(a.log || [])].reverse();
   return <div className="oh-looks">
     {edit && <section className="oh-looks-you"><span className="oh-face" data-big="" aria-hidden="true" data-no-translate=""><OwnFaceOr name={name}>{initialsOf(name)}</OwnFaceOr></span><div className="oh-person-press">{edit}</div></section>}
+    {hasNatures(world) && <section className="oh-looks-nature"><h3>What you are like</h3><Nature world={world} who="you" date={date} player={name} /></section>}
     <section className="oh-looks-mark">
       <h3>How good-looking you are</h3>
       <p>You pick it, and it's yours: the game never changes it. Everybody who sees you goes by it.</p>

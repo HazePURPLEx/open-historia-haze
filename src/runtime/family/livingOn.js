@@ -16,6 +16,8 @@ import { BOYS, GIRLS, birthdayOf, pickOf, rollOf, surnameOf } from "../expecting
 import { trimmed } from "../expecting.js";
 import { addGameDays, addGameMonths, diffGameDays, formatGameDate, gameDateDayNumber, gameDateFromDayNumber, isGameDate } from "../gameDates.js";
 import { foldName, normalizeHousehold } from "../household.js";
+import { findsSooner, yearsMore } from "../nature/atWork.js";
+import { withNatures } from "../nature/index.js";
 import { mostOf, ruleHolds, ruleNumber } from "../rules/numbers.js";
 import { takenNames } from "../takenNames.js";
 import { partnerNow } from "./records.js";
@@ -36,7 +38,9 @@ const aJob = (job) => `${/^[aeiou]/i.test(job) ? "an" : "a"} ${job}`;
 const endsAt = (seed, about) => about + Math.round((((rollOf(seed, "end 1") + rollOf(seed, "end 2") + rollOf(seed, "end 3")) * 2) / 3 - 1) * SPREAD);
 
 // The world after the days from `from` to `to`. `player`: his own name, for the surnames of his children's children. `of(name)`: only for those, the others' days are left for another call.
-export const settleFamily = (world, from, to, { player = "", of = () => true } = {}) => {
+// (With what whoever was born in them has from their parents kept: nature/index.js.)
+export const settleFamily = (world, from, to, more = {}) => withNatures(livedOn(world, from, to, more), more);
+const livedOn = (world, from, to, { player = "", of = () => true } = {}) => {
   const start = gameDateDayNumber(from), end = gameDateDayNumber(to);
   if (!isGameDate(from) || !isGameDate(to) || !(end > start) || !list(world?.household?.children).length && !list(world?.household?.family).length) return world;
   const h = normalizeHousehold(world.household), on = ruleHolds(world, "f-on");
@@ -50,6 +54,9 @@ export const settleFamily = (world, from, to, { player = "", of = () => true } =
   const change = (one, fields) => { one.row = { ...one.row, ...fields }; };
   const together = (one, fields) => change(one, { together: one.row.together.map((row, at, all) => (at === all.length - 1 ? { ...row, ...fields } : row)) });
 
+  // The records as they stand on the day, for what somebody is like.
+  let asNow = null, asWas = [];
+  const now_ = () => { const rows = people.map(({ row }) => row); if (!asNow || rows.length !== asWas.length || rows.some((row, at) => row !== asWas[at])) { asWas = rows; asNow = { ...world, nature: world.nature && { ...world.nature, ...(player ? { you: player } : {}) }, household: { ...h, children: people.filter((one) => one.child).map(({ row }) => row), family: people.filter((one) => !one.child).map(({ row }) => row) } }; } return asNow; };
   const seedFor = (one) => `${one.row.id}|${one.row.born || ""}`;
   const isDead = (one) => Boolean(one.row.died) || cardOf(one.row.name, one.row.born)?.status === "dead";
   // What their years are counted by: their own record, and what their card says of ageing.
@@ -121,7 +128,7 @@ export const settleFamily = (world, from, to, { player = "", of = () => true } =
     if (name) { if (!one.row.name) { change(one, { name: nameFor(one) }); if (farFrom(one) <= 3) say(date, "news", `${one.row.parents[0]} has named the baby ${one.row.name}.`); } nextDay(one, day); return; }
     const now = partnerNow(one.row), card = now && cardOf(now.name, now.born), hers = now && `${now.name}|${now.born}`;
     // Whoever the game found them grows old too.
-    if (now?.own && now.born && !hasStopped({ ...card, born: now.born }, date) && !isAgeless(card) && card?.status !== "dead" && (ageOn(now.born, date) ?? 0) >= Math.max(GROWN, endsAt(hers, rule.old))) {
+    if (now?.own && now.born && !hasStopped({ ...card, born: now.born }, date) && !isAgeless(card) && card?.status !== "dead" && (ageOn(now.born, date) ?? 0) >= Math.max(GROWN, endsAt(hers, rule.old) + yearsMore(now_(), now.name))) {
       together(one, { died: date }); tell(now, { status: "dead", died: date });
       if (!isDead(one)) tell(one.row, { partner: "" });
       if (farFrom(one) <= 2) say(date, "news", `${now.name}, who was with ${one.row.name}, died today, ${ageOn(now.born, date)} years old.`);
@@ -131,13 +138,13 @@ export const settleFamily = (world, from, to, { player = "", of = () => true } =
     if (isDead(one)) { if (partnerNow(one.row)?.own) nextDay(one, day); return; }
     const facts = factsOf(one), years = ageNow(facts, date), seed = seedFor(one), own = cardOf(one.row.name, one.row.born);
     if (years !== null) {
-      if (!lost && !hasStopped(facts, date) && years >= Math.max(GROWN, endsAt(seed, rule.old))) {
+      if (!lost && !hasStopped(facts, date) && years >= Math.max(GROWN, endsAt(seed, rule.old) + yearsMore(now_(), `r:${one.row.id}`))) {
         change(one, { died: date }); tell(one.row, { status: "dead", died: date });
         if (farFrom(one) <= 3) say(date, "news", `${one.row.name} died today, ${years} years old.`);
       } else {
         if (!one.row.job && !own?.role && years >= rule.work) { change(one, { job: pickOf(seed, "job", JOBS) }); if (one.child && farFrom(one) === 1 && years - rule.work < 2) say(date, "day", `${one.row.name} has started work as ${aJob(one.row.job)}.`); }
         const alone = !partnerNow(one.row);
-        if (alone && !own?.partner && years >= rule.from && rollOf(seed, `alone ${age}`) * 100 < rule.partner) find(one, age, date, years);
+        if (alone && !own?.partner && years >= rule.from && rollOf(seed, `alone ${age}`) * 100 < rule.partner * findsSooner(now_(), `r:${one.row.id}`, date)) find(one, age, date, years);
         const with_ = !alone && partnerNow(one.row), theirs = with_ && ageNow({ ...cardOf(with_.name, with_.born), born: with_.born || cardOf(with_.name)?.born }, date);
         if (with_ && !one.row.due && years <= rule.until && (theirs === null || theirs <= rule.until) && rollOf(seed, `child ${age}`) * 100 < rule.child && hasChild(one, date)) birth(one, date);
       }

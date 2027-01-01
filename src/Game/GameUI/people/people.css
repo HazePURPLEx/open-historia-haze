@@ -9,8 +9,6 @@
 .oh-people-screen .oh-people-page { gap: 1.1rem; }
 .oh-people-screen .oh-person { gap: .5rem; }
 .oh-person-looks { align-self: flex-start; flex: none; margin-left: auto; }
-.oh-people-screen .oh-person-look { align-items: baseline; color: var(--ink); display: flex; flex-wrap: wrap; font-size: .95rem; gap: .35rem .6rem; margin-top: .4rem; }
-.oh-person-look > span { white-space: normal !important; }
 .oh-people-screen .oh-person-top b { display: block; font-size: 1.06rem; font-weight: 700; line-height: 1.25; }
 .oh-people-screen .oh-person-top em { font-size: .9rem; line-height: 1.35; }
 .oh-person-wants { color: var(--soft); font-size: .94rem; line-height: 1.45; overflow-wrap: anywhere; }
@@ -36,6 +34,24 @@
 .oh-people-screen .pol-line > b { flex: 1; }
 .oh-person-two, .oh-person-two > div { align-content: start; display: grid; gap: .8rem; }
 .oh-person-two { align-items: start; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* What is seen of somebody at once, and the lines that open. */
+.oh-people-screen .oh-person-page { grid-template-columns: minmax(0, 1fr); }
+.oh-person-now { align-items: stretch; display: grid; gap: .8rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); }
+.oh-people-screen .oh-person-now p + .pol-line { margin-top: .6rem; }
+.oh-person-now:empty { display: none; }
+.oh-people-screen .oh-person-lines { padding-block: .3rem; }
+.oh-person-line + .oh-person-line { border-top: 1px solid var(--line); }
+.oh-person-line > summary { align-items: center; cursor: pointer; display: flex; gap: 1rem; list-style: none; min-height: 3rem; }
+.oh-person-line > summary::-webkit-details-marker { display: none; }
+.oh-person-line > summary::after { border: solid var(--soft); border-width: 0 2px 2px 0; content: ""; flex: none; height: .42rem; margin: 0 .25rem .2rem 0; transform: rotate(45deg); width: .42rem; }
+.oh-person-line[open] > summary::after { margin-bottom: -.2rem; transform: rotate(225deg); }
+.oh-person-line > summary:hover b { color: var(--gold); }
+.oh-person-line > summary > b { color: var(--ink); flex: 1 0 auto; font-size: 1rem; font-weight: 700; max-width: 100%; }
+.oh-person-line > summary > span { color: var(--soft); font-size: .92rem; font-weight: 500; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.oh-person-line > div { font-weight: 400; padding-bottom: .9rem; }
+.oh-people-screen .oh-person-line > div > :is(.pol-line, .oh-said):first-child { border-top: none; }
+.oh-people-screen .oh-person-line .ohc-card { background: none; border: 0; border-top: 1px solid var(--line); border-radius: 0; margin-top: .6rem; padding: .8rem 0 0; }
+/* What they are like (Nature.jsx): under their name, the width of the card. */
 .oh-said { border-top: 1px solid var(--line); padding: .5rem 0; }
 .oh-people-screen small + .oh-said { border-top: none; padding-top: 0; }
 .oh-said > span { color: var(--soft); font-size: .92rem; }
