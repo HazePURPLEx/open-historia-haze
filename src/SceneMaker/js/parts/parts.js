@@ -11,20 +11,10 @@
 //     bone it stands on, drawn as it is on her left (on the right it is turned over); how thick, -1 (wider) .. 1 (thinner) to its end, "round" or "point".
 //   mend(record) makes a sound one of anything, or null. It never throws. (No three.js in the lists, so the page can show them at once.)
 import { keptOf } from "../../../runtime/rules/numbers.js";
+import { KINDS } from "./kinds.js";
 import * as THREE from "three"; import { bent, partMaterial, raise, skinNear, sunk, surface, PER } from "./real.js";
 
-// `real`: cut off a finished model and fetched when somebody wears it (real.js). `late`: not among those the AI is told of when it describes somebody (page/describe.js).
-export const KINDS = [
-  { key: "horn", label: "Horn", place: "temples", both: true, colour: "#4a3b32" }, { key: "ram", label: "Curled horn", place: "temples", both: true, colour: "#5b4a3c" }, { key: "unicorn", label: "Twisted horn", place: "forehead", both: false, colour: "#e8dcc4" },
-  { key: "ridged", label: "Ridged horn", place: "temples", both: true, colour: "#2b2a29", real: true, late: true },
-  { key: "elf", label: "Pointed ear", place: "ears", both: true, colour: "skin" }, { key: "cat", label: "Cat ear", place: "crown", both: true, colour: "hair" }, { key: "bunny", label: "Bunny ear", place: "crown", both: true, colour: "#d9c9b8" },
-  { key: "antenna", label: "Antenna", place: "forehead", both: true, colour: "skin" }, { key: "fin", label: "Fin", place: "crown", both: false, colour: "#4c8a86" }, { key: "spikes", label: "Row of spikes", place: "spine", both: false, colour: "#54443a" },
-  { key: "tail", label: "Tail", place: "lowerback", both: false, colour: "skin" }, { key: "fluffy", label: "Bushy tail", place: "lowerback", both: false, colour: "hair" }, { key: "devil", label: "Pointed tail", place: "lowerback", both: false, colour: "#8a2f2a" },
-  { key: "bat", label: "Bat wing", place: "upperback", both: true, colour: "#3a2a2a" }, { key: "feather", label: "Feathered wing", place: "upperback", both: true, colour: "#e9e4da" },
-  { key: "tentacle", label: "Tentacle", place: "upperback", both: true, colour: "skin" }, { key: "listener", label: "Listening ear", place: "ears", both: true, colour: "skin" },
-  { key: "gem", label: "Gem", place: "forehead", both: false, colour: "#58c7b8" }, { key: "drawn", label: "Draw your own", place: "crown", both: false, colour: "skin" },
-  { key: "free", label: "Drawn part", place: "chest", both: false, colour: "skin" },
-];
+export { KINDS };
 // Where one can be: [bone, label, sides]. `sides`: it can be one on each side.
 export const SPOTS = [["crown", "Top of the head", true], ["forehead", "Forehead", true], ["temples", "Temples", true], ["ears", "Ears", true], ["cheeks", "Cheeks", true], ["chin", "Chin", false], ["nape", "Back of the neck", false], ["shoulders", "Shoulders", true], ["upperback", "Upper back", true], ["spine", "Down the back", false], ["lowerback", "Base of the back", false], ["chest", "Chest", true], ["belly", "Belly", true], ["hips", "Hips", true], ["thighs", "Thighs", true], ["knees", "Knees", true], ["upperarms", "Upper arms", true], ["forearms", "Forearms", true], ["hands", "Backs of the hands", true], ["shins", "Shins", true], ["heels", "Heels", true]].map(([key, label, sides]) => ({ key, label, sides }));
 export const SLIDERS = [["size", "Size", .3, 3, 1], ["long", "Length", .3, 3, 1], ["wide", "Width", .3, 3, 1], ["curve", "Curve", -1, 1, 0], ["lean", "Lean", -90, 90, 0], ["turn", "Turn", -180, 180, 0], ["up", "Up and down", -1, 1, 0], ["round", "Round", -1, 1, 0]].map(([key, label, min, max, start]) => ({ key, label, min, max, default: start }));

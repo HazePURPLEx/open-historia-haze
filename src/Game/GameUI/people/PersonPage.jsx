@@ -95,7 +95,7 @@ export function PersonPage({ one, world, date, player, people, commands, texting
   const { card, name } = one, { busy, locked, home } = people, household = people.household;
   const kept = useMemo(() => personOf(household, name), [household, name]), profile = profileOf(household, name) || {}, record = recordOf(household, name) || one.record;
   const died = card?.status === "dead", age = card ? ageNow(card, (died && card.died) || date) : null, mark = useMemo(() => markShown(world, name, date), [world, name, date]), young = mark === "child" || childByCard(card) || (age !== null && age < 18), works = Boolean(card) && worksForHim(card), alive = !one.gone;
-  const race = useRace(card);
+  const race = useRace(card, { world, date });
   const stage = card?.stage || one.stage, romance = ["talking", "dating", "girlfriend", "wife"].includes(stage), unmet = one.place === "new";
   const rating = card && canRateLooks(household, name, atLeast(card, date)) ? Number(profile.attraction) || 0 : 0;
   const together = togetherWith(household, name), lines = personLines(household, kept).map(toYou);
