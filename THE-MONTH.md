@@ -11,18 +11,19 @@ The corrected table from [issue 399](https://github.com/HazePURPLEx/open-histori
 |---|---|---|
 | 1 | Every book is brought to this day, the player's too | Each takes in what arrived for it, counted from the day on the order, once |
 | 2 | Owners with a book pay wages and bills | Jobs not tied to such an owner stay as they are: their money just appears |
-| 3 | The player's income from space | It comes before the bills, or one month is owed for ever |
+| 3 | The player's income from space **that is paid at home** | It comes before the bills, or one month is owed for ever. Credits never pay a bill on the Earth, as today |
 | 4 | People's months close: wages in, old debt, bills, tax | Something to live on is kept back once a month, however many lenders there are. It is never paid out as money |
 | 5 | Treaties and blockades begin or end | They see last month's politics on the Earth, on purpose. They count from the next day |
 | 6 | Empty lands become free, guests' rights run out | |
 | 7 | Owners choose | Each from the state after step 6. Money for a choice is taken when it is made, so it can't be promised twice |
-| 8 | Wishes for land and goods are settled together | First by day, then by a draw from the seed, the day and the land |
+| 8 | Scarce goods, and plans to send ships, are settled together | Equal wishes by a draw from the seed, the day and the thing wanted. **Land is never awarded here,** only by arrival, below |
 | 9 | New orders are made and booked on flights | Gathered first, settled after: room is scarce too |
 | 10 | Cards and news | A card about another owner says "as of the 1st" |
 
 ## Landing first
-- **The first working base holds the land.** An earlier departure gives no right to it, only grounds to complain.
-- **Every ship for a land can be seen from the day it is booked, with its day of arrival.** Flights to Mars are booked long before they leave. Other owners choose on the first, so whatever lands in a month is known on its first day, and nothing is taken back later.
+- **The land goes to the first base that starts working there, on the day it does.** All bases that start there on the same day are compared first. Only then a draw decides, with the candidates sorted by their permanent id.
+- **The day of arrival is shown from the day a ship is booked.** That is a forecast and gives no right. A faster ship booked later can be first, and a ship that fails leaves the land to the next.
+- Flights to Mars are booked long before they leave, so seeing them only from departure is too late.
 - Who is on a land must be answered for every world. Today `othersOn` in `settled.js` answers only for the Moon and Mars.
 - So nobody reserves ground, and a slow or cheap ship gains nothing.
 - Landing on held ground stays possible, and the holder answers. This waits for the owner's yes.
@@ -33,11 +34,21 @@ The corrected table from [issue 399](https://github.com/HazePURPLEx/open-histori
 |---|---|---|
 | Owner's id | `age/parties.js`, `age/record.js` | Two books each make a fleet, and no id is the same. Selling one keeps its id |
 | Orders with flights | `src/runtime/freight.js` (new) | Ten loads on the 17th, saved on the 31st: the receiver gains ten, once, in either order of the books |
-| Debts | On the bill itself in `character.js`, as mortgages do it | The same year in one stretch, by the month and by the week ends with the same money and the same debts |
+| Debts | A short list on the person in `character.js`, see below | The same year in one stretch, by the month and by the week ends with the same debts, and money and debts within a pound |
 | Holdings | New, a shared part beside the books | Two owners, one land: one holder, whoever is worked out first |
 | Books | `age/record.js`, `age/settle.js` | Ten years with no other owner: the save is the same as today, to the penny |
 
 One role builds all five: the one for the systems. None of them needs a file that only the Liss branch changes, except small places in `record.js` and `credits.js`.
+
+## Debts
+- One list: `debts: [{ id, to, of, sum, since }]`. `of` names the home, the cost or the loan it came from, and may point at something that is gone.
+- **Rent becomes a line of its own.** Today it is part of one lump of upkeep, so there is nothing to write a debt on. This is the real work.
+- **Each bill writes its own debt, once:** what was owed, plus what is new, less what was paid. `unpaid` in `settleCharacterPeriod` already adds up every shortfall, so it is for showing only. Adding it to the list would owe the same rent twice.
+- A new debt must be saved also when no money changed hands. Today the sums end early there.
+- What keeps its own debt stays where it is: mortgages (kept as months, not as a sum), a company's tax, a person's unpaid tax. They are counted in the total and never copied.
+- The cost of an army one wrote oneself stays out, so that it never ruins anybody.
+- A debt under one pound brings no letter.
+- **Exact test:** £600 due, £400 in the bank, £50 in cash: £150 owed. End the tenancy, save, load, close a month without income: still £150. Pay it once: nothing owed.
 
 ## Everywhere
 - One skip, months and single days give the same save. So do the books in reverse order.
