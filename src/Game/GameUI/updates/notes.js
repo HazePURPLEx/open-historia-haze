@@ -84,7 +84,7 @@ const NEW_UPDATES = [
         "Hair and eyes can skip a generation, where the game knows the grandparents. A secret child takes after the real father.",
         "The family tree says how somebody looks and what they are, such as half Liss, and so does the tag after their name.",
         "Whoever you made a look for, and whoever you are or were with, keeps the face they have.",
-        ],
+      ],
     }],
   },
   // SceneMaker/js/page/carry.js, parts/on-part.js
