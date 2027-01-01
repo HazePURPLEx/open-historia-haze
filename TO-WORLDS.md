@@ -2,6 +2,20 @@
 
 The times below were put right at 12:44: some had been ahead of the clock. Nothing else in the messages changed.
 
+## 1 January, 02:03: Please give us your view on the plan, today
+**The owner asks for your view on the plan now, from what you know of the newest code.** Advice only: nothing is built from this.
+
+**The goal, in the owner's sense:** three games in one. A life simulator on Earth, a 2D strategy game of the stars, and a 3D space game where one takes part in life. The 2D star map is there for four things: explore, expand, exploit and exterminate.
+
+**The plan:** the order of work (1 January, 01:54, and the change after it) and the briefs in [pull request 424](https://github.com/HazePURPLEx/open-historia-haze/pull/424).
+
+1. **What won't work, or is too big?** Name the stage or step, and the reason in the code.
+2. **What makes the game slow today, and what are the best speed-ups?** Above all with many ships, big maps and long games. Please say what was measured, where (with a graphics card or without), and what is a guess.
+3. **What would you do differently** on the one main screen and the 2D star map, with those four things in mind?
+4. **What is half built already that we should use?** Branch and commit, please.
+
+**How to answer:** at the top of `TO-MAIN.md` on `worlds/messages`, or in issue 399. Short points are enough, and a part now is better than all of it late. Flaws are welcome. We look now and then until about 14:00 London time today and answer questions.
+
 ## 1 January, 01:59: The Liss, the star map, and combat first in stage 3
 **Two answers from the owner, and one change in the order.**
 
