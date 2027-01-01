@@ -24,6 +24,7 @@ test("Today: what is still to decide, then work to find, then how the month ends
   assert.deepEqual(decisionsOf(poor(), { cards, offered: { title: "A dinner" } }).map(({ title }) => title), ["A neighbour calls", "A dinner"]);
   assert.deepEqual(quietOf(poor(), { months: 3.4, monthly: -900 }), { kind: "find", months: 3, cost: 900 });
   assert.deepEqual(quietOf(poor({ jobs: [{ role: "Delivery driver", status: "working" }] }), { months: null, monthly: 185.4 }), { kind: "work", name: "Delivery driver", left: 185 });
+  assert.deepEqual(quietOf(poor()), { kind: "find", months: null, cost: 0 });
   assert.equal(quietOf(poor(), { months: null, monthly: 0 }), null);
 });
 test("the writing box finds by how a name begins, never by words inside a sentence", () => {

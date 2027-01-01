@@ -5,7 +5,7 @@ import { OWN_PAGES, openOwnPage, openRestOf } from "../menu/ownPages.js";
 
 const PAGES = [["you", "You", "you"], ["people", "People", "people"], ["business", "Business", "business"], ["power", "Power", "power"]];
 const said = (count) => (count > 9 ? "9+" : count);
-const Tile = ({ icon, name, count = 0, on = false, onPress }) => <button type="button" aria-label={count > 0 ? `${name}, ${count} new` : name} aria-current={on ? "page" : undefined} onClick={onPress}><Icon name={icon} /><span>{name}</span>{count > 0 && <i data-no-translate="" aria-hidden="true">{said(count)}</i>}</button>;
+const Tile = ({ icon, name, count = 0, on = false, onPress }) => <button type="button" title={name} aria-label={count > 0 ? `${name}, ${count} new` : name} aria-current={on ? "page" : undefined} onClick={onPress}><Icon name={icon} /><span>{name}</span>{count > 0 && <i data-no-translate="" aria-hidden="true">{said(count)}</i>}</button>;
 
 // `own`: the page of his own that is open (menu/ownPages.js). A tile pressed again shuts its page, and Map shuts whatever page lies over the map.
 export function Tiles({ activePanel, own, onTogglePanel, onSettings, settingsOpen, phone = 0, onPressed }) {

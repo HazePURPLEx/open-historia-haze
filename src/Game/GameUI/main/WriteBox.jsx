@@ -1,7 +1,7 @@
 /*! Open Historia — "Do anything. Type it here": the writing box of the one main screen © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // What he writes is queued as an Action of his exactly as it stands, as on his Actions page (actions.jsx queueWritten), or handed to the Advisor for him to send. Over it stand the pages, people and
 // places whose names begin as he types (find.js): one is opened when he presses it, never by itself. Without the AI, nothing is queued here: it finds.
-import React, { useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useAiOff } from "../../../runtime/aiSwitch.js";
 import { useRuntimeState } from "../../../runtime/useRuntimeState.js";
 import { queueWritten } from "../actions.jsx";
@@ -16,6 +16,7 @@ import { named } from "./find.js";
 import { useLife } from "./useLife.js";
 
 const PANELS = [["you", "You", "you"], ["people", "People", "people"], ["business", "Business", "business"], ["power", "Power", "power"], ["science", "Science", "science"], ["plan", "Actions", "events"], ["social", "Phone", "phone"], ["ships", "Ships", "ship"], ["history", "Events", "events"]];
+const TOLD_MS = 8000;
 const queuedOf = (rows) => (Array.isArray(rows) ? rows.filter((one) => (one?.status ?? "planned") === "planned").length : 0);
 
 export function WriteBox({ onTogglePanel, activePanel, onAdvisor, advisorOpen, onToggleAdvisor, advisorWaits }) {
@@ -28,6 +29,7 @@ export function WriteBox({ onTogglePanel, activePanel, onAdvisor, advisorOpen, o
     ...everybody(world, date).filter((one) => !one.gone).map((one) => ({ key: `who:${one.name}`, name: one.name, icon: "people", note: one.tie || "Person", own: true, press: () => openPersonPage(one.name) })),
   ] : []), [looks, world, date, activePanel, onTogglePanel]);
   const found = useMemo(() => { if (!looks) return []; const once = new Set(), all = [...named(everything, typed, 4), ...(places?.(typed) || []).slice(0, 4).map((one) => ({ ...one, icon: "compass", own: true }))]; return all.filter((one) => { const key = `${one.name}|${one.note}`; if (once.has(key)) return false; once.add(key); return true; }).slice(0, 7); }, [looks, everything, places, typed]);
+  useEffect(() => { if (!told) return undefined; const later = setTimeout(() => setTold(""), TOLD_MS); return () => clearTimeout(later); }, [told]);
   const clear = () => { setText(""); setAt(-1); }, open = (one) => { clear(); setTold(""); box.current?.blur(); setHere(false); one.press(); };
   const run = async () => {
     if (at >= 0 && found[at]) { open(found[at]); return; }
@@ -38,7 +40,7 @@ export function WriteBox({ onTogglePanel, activePanel, onAdvisor, advisorOpen, o
   };
   const onKeyDown = (event) => {
     if (event.key === "Enter" && !event.nativeEvent.isComposing) { event.preventDefault(); void run(); }
-    else if (found.length && (event.key === "ArrowDown" || event.key === "ArrowUp")) { event.preventDefault(); setAt((was) => { const next = was + (event.key === "ArrowUp" ? 1 : -1); return Math.max(-1, Math.min(found.length - 1, next)); }); }
+    else if (found.length && (event.key === "ArrowDown" || event.key === "ArrowUp")) { event.preventDefault(); const step = event.key === "ArrowDown" ? 1 : -1; setAt((was) => Math.max(-1, Math.min(found.length - 1, was + step))); }
     else if (event.key === "Escape") { event.stopPropagation(); if (text) clear(); else event.currentTarget.blur(); }
   };
   return <form className="oh-main-write oh-along" aria-label="Do anything" onSubmit={(event) => { event.preventDefault(); void run(); }} onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) { setHere(false); setAt(-1); } }}>

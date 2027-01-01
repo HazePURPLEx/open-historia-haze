@@ -6,13 +6,14 @@ import { Icon } from "../menu/icons.jsx";
 import { Menu } from "../menu/Menu.jsx";
 import { useOffers } from "../menu/offers.js";
 import { Strip } from "./Strip.jsx";
+import { useHomeFirst } from "./useHomeFirst.js";
 import { Today } from "./Today.jsx";
 import { WriteBox } from "./WriteBox.jsx";
 import { Yours } from "./Yours.jsx";
 import "./main.css";
 
-export function MainScreen({ activePanel, onTogglePanel, advisorOpen, onToggleAdvisor, onAdvisor, advisorWaits, onSettings, settingsOpen = false, sign = null }) {
-  const { exit } = useOffers(), out = activePanel === "social", page = Boolean(activePanel) && !out;
+export function MainScreen({ activePanel, onTogglePanel, advisorOpen, onToggleAdvisor, onAdvisor, advisorWaits, onSettings, settingsOpen = false, sign = null, begins = false }) {
+  useHomeFirst(); const { exit } = useOffers(), out = activePanel === "social", page = Boolean(activePanel) && !out && activePanel !== "skip";
   const toPage = (panel) => () => { if (settingsOpen) onSettings(); onTogglePanel(panel); };
   return <div className="oh-main" data-page={page ? "" : undefined}>
     {!page && !out && <Yours {...{ activePanel, onTogglePanel }} />}
@@ -22,7 +23,7 @@ export function MainScreen({ activePanel, onTogglePanel, advisorOpen, onToggleAd
       {exit && <button type="button" aria-label="Exit game" title="Exit game" onClick={exit}><Icon name="exit" /></button>}
     </div>
     <div className="oh-main-low">
-      {!page && <Today {...{ activePanel, onTogglePanel }} />}
+      {!page && activePanel !== "skip" && <Today {...{ activePanel, onTogglePanel, advisorOpen, onToggleAdvisor }} form={begins} />}
       <div className="oh-main-row"><Menu {...{ activePanel, onTogglePanel, advisorOpen, onToggleAdvisor, advisorWaits, onSettings, settingsOpen, sign }} />
         <WriteBox {...{ activePanel, onTogglePanel, advisorOpen, onToggleAdvisor, onAdvisor, advisorWaits }} /></div>
     </div>

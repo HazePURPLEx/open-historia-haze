@@ -733,6 +733,8 @@ const Main = ({
   }, []);
   // A new game's start form waits in the Advisor: it opens on it.
   const startForm = useStartFormWaiting({ game: gameEntered ? String(activeGame?.id || "") : "", begun: Boolean(liveGameDate) && liveGameDate !== liveGameStartDate, shared: Boolean(sharedRole), open: openAdvisor });
+  // (Until it is sent on the first day, nothing is said of what he has to live on: main/.)
+  const begins = startForm.waiting && liveGameDate === liveGameStartDate;
   // A scenario's quick command pressed in a panel (runtime/quickCommands.js): the Advisor opens with its words.
   useEffect(() => {
     const onPrompt = (event) => openAdvisor(String(event?.detail?.text || ""));
@@ -1063,7 +1065,7 @@ const Main = ({
               onToggleCountry={toggleCountry}
               countryOpen={isCountryOpen}
               clear={clear}
-              lead={clear ? <MoneyLine /> : null}
+              lead={clear ? <MoneyLine begun={!begins} /> : null}
             />
             <Toolbar
               clear={clear}
@@ -1078,7 +1080,7 @@ const Main = ({
               actionsTab={actionsTab}
             />
             <SpaceSaid />
-            {clear && !mainMenuOpen && <MainScreen activePanel={activeBottomPanel} onTogglePanel={toggleBottomPanel} advisorOpen={isAdvisorOpen} onToggleAdvisor={toggleAdvisor} onAdvisor={openAdvisor} advisorWaits={startForm.waiting} onSettings={openMenu} settingsOpen={isSettingsOpen} sign={devSign} />}
+            {clear && !mainMenuOpen && <MainScreen activePanel={activeBottomPanel} onTogglePanel={toggleBottomPanel} advisorOpen={isAdvisorOpen} onToggleAdvisor={toggleAdvisor} onAdvisor={openAdvisor} advisorWaits={startForm.waiting} onSettings={openMenu} settingsOpen={isSettingsOpen} sign={devSign} begins={begins} />}
             {joined && !isMobile && (isAdvisorOpen || (!clear && !rightDrawerOpen)) && <button type="button" className="oh-advisor-tab" style={advisorDockStyle} aria-expanded={isAdvisorOpen} aria-label={isAdvisorOpen ? "Fold the Advisor away" : "Open the Advisor"} title={isAdvisorOpen ? "Fold away" : "Open"} onClick={toggleAdvisor}><span aria-hidden="true">{isAdvisorOpen ? "›" : "‹"}</span>{!isAdvisorOpen && <b>Advisor</b>}</button>}
             <MapModeSelector dockStyle={advisorDockStyle} drawerWidth={rightDrawerOpen ? advisorWidth : 0} besideWarRoom={hasFronts} clear={clear} />
             {!powered && <Other

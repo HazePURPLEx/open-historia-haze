@@ -16,10 +16,11 @@ export const decisionsOf = (world, { cards = [], offered = null } = {}) => {
 };
 
 const A_YEAR = 12;
-/** What Today says with nothing to decide: { kind: "find", months } for somebody without work whose money runs out within a year, { kind: "work", left } once he has some, or null. */
-export const quietOf = (world, { months = null, monthly = 0 } = {}) => {
+/** What Today says with nothing to decide: { kind: "find", months } for somebody without work whose money runs out within a year (`months` is null while it isn't known), { kind: "work", left } once he has some, or null. */
+export const quietOf = (world, money = null) => {
   const sheet = world?.character; if (!sheet) return null;
-  const working = (sheet.jobs || []).filter((one) => one?.status === "working"), earns = working.length || (sheet.businesses || []).length || (world.ventures?.ventures || []).length;
+  const working = (sheet.jobs || []).filter((one) => one?.status === "working"), earns = working.length || (sheet.businesses || []).length || (world.ventures?.ventures || []).length || (world.hisSpace?.age?.colonies || []).length, { months = null, monthly = 0 } = money || {};
+  if (!earns && !money) return { kind: "find", months: null, cost: 0 };
   if (!earns && months !== null && months < A_YEAR) return { kind: "find", months: Math.max(0, Math.floor(months)), cost: Math.round(-monthly) };
-  return working.length ? { kind: "work", name: working[0].role || working[0].name, left: Math.round(monthly) } : null;
+  return working.length && money ? { kind: "work", name: working[0].role || working[0].name, left: Math.round(monthly) } : null;
 };
