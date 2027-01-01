@@ -26,3 +26,16 @@ Nothing yet. Before it joins: the numbers on the Rules & AI page, an update noti
 - The sum behind "How would it go?" (`bySum`) still uses the old worth: raiders alone are weaker against a warship than it says. To be replaced by the real fight.
 - The game's battle screen doesn't yet say when a part goes, or offer "Leave it to the fleet"; the test page does.
 - Two aces at once beat the scripted pilots nearly always.
+
+## After jj's first flight (1 January 2027)
+
+jj's words: more and bigger ships, the scale seems off, many ships stand still, and add a fleet carrier. "It ran super smooth so far."
+
+- **Standing still:** large ships crept at 39 to 60 m/s beside a fighter's 600. Now warship and cruiser about 240, gunboat 330, flagship 170, and none under 20 m/s. They come in, circle each other side on, pass close and turn (`flyLarge` in `battle.js`).
+- **Scale:** lengths in `battleKinds.js`: gunboat 130 m, warship 430, cruiser 480, battleship 820 (new), fleet carrier 1,050 (new), flagship 1,400; a fighter is about 18. Guns are drawn larger with the ship, more slowly than its length. The giant planet is drawn 3 times as far and as large, so it looks the same and doesn't come nearer.
+- **Fleet carrier:** hull 4,200, shield 2,400, two large guns, 14 small ones, a part "Hangar bays". A side has 24 small ships out at once, and 12 more for each carrier whose bays work. With a carrier, small ships launch only from carriers. Shot-out bays stop launching; what is still aboard goes down with it. It keeps behind the line; strikers hunt it first.
+- **Between large ships** 40% of the harm gets through (was 30%), since they now pass each other instead of standing in range.
+- **Numbers:** 24 equal fleets of 8 warships and 40 small: without a player 33%, a plain pilot 88%, a good one 75%; 158 to 233 seconds on average. Two equal sides without a player, 100 fights each: 54, 42 and 52 won by the first side.
+- **The page** has a Carrier battle and a Huge battle (over 300 ships).
+
+Not settled: these lengths hold in a battle only. Docks, stations and the map still use `SHIP_METRES`; if jj keeps the sizes that list must follow. Other places that draw the pirates' own looks have not been looked at with the larger shapes. Speed on a real card in the Huge battle is not known.

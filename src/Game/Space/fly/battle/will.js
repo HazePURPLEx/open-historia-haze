@@ -2,6 +2,7 @@
 // For battle.js: sums only. A side gives up by what it has lost of its whole strength, never because one ship of many is gone. The large ship that leads it counts for more, and the rest shoot worse
 // without it. His own side never gives up while he is there: that is his to say ("Fall back"). Turrets and drones count for nothing here, as they can't leave.
 import { KINDS, ROLES, WILL } from "../../../../runtime/space/battleKinds.js";
+import { works } from "./parts.js";
 
 const strength = (ships) => Object.entries(ships).reduce((sum, [kind, many]) => sum + (KINDS[kind]?.post ? 0 : many * (KINDS[kind]?.worth || 0)), 0);
 /** How much of its strength a side has lost, 0 to 1, and more where its large lead ship is gone. */
@@ -13,12 +14,19 @@ export const roleOf = (state, side, n) => {
   const has = (of) => Object.keys(state.sides[of].ships).some((kind) => KINDS[kind].big), role = ROLES.order[n % ROLES.order.length], foes = state.sides[side].against.some(has);
   return (role === "strike" && !foes) || (role === "guard" && !has(side)) ? "hunt" : role;
 };
-/** Only so many small ships of a side fly at once; the others leave their ships as there is room. `wait` them before the first step, and `launch` now and then. */
-export const wait = (state) => { for (let n = 0; n < state.sides.length; n += 1) state.ships.filter((one) => one.side === n && !one.k.big && !one.k.post).slice(WILL.atOnce).forEach((one) => { one.comes = Infinity; one.aboard = true; }); };
+// The fleet carriers of a side that still fly, and those of them whose bays still work.
+const carriers = (state, n, there) => state.ships.filter((one) => one.side === n && one.k.bays && there(one)), open = (one) => works(one, "bays");
+/** Only so many small ships of a side fly at once; the others wait aboard, each on one of its side's fleet carriers where there are any. `wait` them before the first step, and `launch` now and then. */
+export const wait = (state) => { for (let n = 0; n < state.sides.length; n += 1) { const homes = state.ships.filter((one) => one.side === n && one.k.bays); state.ships.filter((one) => one.side === n && !one.k.big && !one.k.post).slice(WILL.atOnce + WILL.carried * homes.length).forEach((one, k) => { one.comes = Infinity; one.aboard = true; one.home = homes.length ? homes[k % homes.length].id : 0; }); } };
+/** How many of a side still wait aboard. */
+export const waiting = (state, n) => state.ships.filter((one) => one.side === n && one.aboard && !one.gone).length;
+/** What is still aboard a fleet carrier when it falls is lost with it. Gives how many. */
+export const lostAboard = (state, home) => { let many = 0; const row = state.down.ships[home.side]; for (const one of state.ships) if (one.home === home.id && one.aboard && !one.gone) { one.gone = true; row[one.kind] = (row[one.kind] || 0) + 1; many += 1; } return many; };
 export const launch = (state, there) => {
   for (let n = 0; n < state.sides.length; n += 1) {
-    let flies = 0, next = null; for (const one of state.ships) { if (one.side !== n || one.k.big || one.k.post || !there(one)) continue; if (!one.aboard) flies += 1; else next ||= one; }
-    if (!next || flies >= WILL.atOnce || state.sides[n].routed) continue; const from = state.ships.filter((one) => one.side === n && one.k.big && there(one)), home = from.length ? from[Math.floor(state.dice() * from.length)] : null;
-    if (home) { next.at.copy(home.at).addScaledVector(home.up, -home.k.half[1] - 3); next.front.copy(home.front); } next.aboard = false; next.comes = state.seconds + 0.3; state.events.push({ kind: "launch", ship: next, at: next.at.clone() });
+    if (state.sides[n].routed) continue; let flies = 0; const ready = []; for (const one of state.ships) { if (one.side !== n || one.k.big || one.k.post || !there(one)) continue; if (!one.aboard) flies += 1; else if (!one.home || open(state.byId.get(one.home))) ready.push(one); }
+    if (!ready.length || flies >= WILL.atOnce + WILL.carried * carriers(state, n, there).filter(open).length) continue;
+    const from = state.ships.filter((one) => one.side === n && one.k.big && there(one)), next = ready[Math.floor(state.dice() * ready.length)], home = state.byId.get(next.home) || (from.length ? from[Math.floor(state.dice() * from.length)] : null);
+    if (home) { const [w, h, l] = home.k.half; if (home.k.bays) next.at.set((state.dice() < 0.5 ? 1 : -1) * home.k.bays * w, 0, -l * 0.72).applyQuaternion(home.turn).add(home.at); else next.at.copy(home.at).addScaledVector(home.up, -h - 3); next.front.copy(home.front); next.up.copy(home.up); next.speed = next.k.speed * 1.6; } next.aboard = false; next.comes = state.seconds + 0.3; state.events.push({ kind: "launch", ship: next, at: next.at.clone() });
   }
 };

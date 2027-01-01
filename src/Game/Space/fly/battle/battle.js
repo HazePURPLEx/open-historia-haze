@@ -12,7 +12,7 @@ import { muzzleAt as muzzleOfHis } from "../shots.js";
 import { FIGHT, KINDS, kindOf, PARTS, ROLES, WILL, WITS, YOURS } from "../../../../runtime/space/battleKinds.js";
 import { aceOf, aceWay, habitOf, slips } from "./aces.js";
 import { goes, gunWorks, partsOf, turns, wear, works } from "./parts.js";
-import { givesUp, launch, roleOf, wait } from "./will.js";
+import { givesUp, launch, lostAboard, roleOf, wait } from "./will.js";
 import { chosenOf, rolled, seenWay, think, turnOver, wayOf } from "./wits.js";
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (v, low, high) => Math.max(low, Math.min(high, v)), ease = (rate, dt) => 1 - Math.exp(-rate * dt);
@@ -51,8 +51,11 @@ const setPosts = (state, side) => {
 const lineUp = (state, side) => {
   const { frame, dice } = state, { ships, lead, face } = state.sides[side], home = frame.at.clone().addScaledVector(face, -state.rules.apart / 2), across = V().copy(face).cross(frame.up).normalize(), rows = [];
   const large = Object.entries(ships).filter(([kind]) => KINDS[kind].big).flatMap(([kind, many]) => Array(many).fill(kind)).sort((x, y) => (y === lead) - (x === lead) || KINDS[y].half[2] - KINDS[x].half[2]), small = Object.entries(ships).filter(([kind]) => !KINDS[kind].big && !KINDS[kind].post).flatMap(([kind, many]) => Array(many).fill(kind));
-  large.forEach((kind, n) => { const place = Math.ceil(n / 2) * (n % 2 ? 1 : -1), row = Math.floor(n / 9); rows.push([kind, home.clone().addScaledVector(across, (place - row * 0.5) * 62).addScaledVector(face, -Math.abs(place) * 16 - row * 60 + (dice() - 0.5) * 14).addScaledVector(frame.up, ((n * 0.618) % 1 - 0.5) * 70 + (n ? 0 : 8))]); });
-  small.forEach((kind, n) => { const wing = Math.floor(n / 3), wings = Math.ceil(small.length / 3), spread = Math.min(70, 620 / wings), x = (wing - (wings - 1) / 2) * spread, k = n % 3; rows.push([kind, home.clone().addScaledVector(across, x + [0, 7, -7][k]).addScaledVector(face, 95 + ((wing * 37) % 60) - (k ? 7 : 0)).addScaledVector(frame.up, (((wing * 0.38) % 1) - 0.4) * 90 + k * 1.5)]); });
+  // (The ships of the line side by side, seven to a row, the lead in the middle, each row higher or lower than the one before it. The fleet carriers lie behind all of them.)
+  const line = large.filter((kind) => !KINDS[kind].bays), bays = large.filter((kind) => KINDS[kind].bays), deep = Math.ceil(line.length / 7) * 190;
+  line.forEach((kind, n) => { const at = n % 7, place = Math.ceil(at / 2) * (at % 2 ? 1 : -1), row = Math.floor(n / 7); rows.push([kind, home.clone().addScaledVector(across, (place + (row % 2) * 0.5) * 118).addScaledVector(face, -Math.abs(place) * 26 - row * 190 + (dice() - 0.5) * 24).addScaledVector(frame.up, ((n * 0.618) % 1 - 0.5) * 130 + (row % 2 ? 60 : 0))]); });
+  bays.forEach((kind, n) => rows.push([kind, home.clone().addScaledVector(across, (n - (bays.length - 1) / 2) * 260 + (bays.length % 2 ? 170 : 0)).addScaledVector(face, -deep - 90).addScaledVector(frame.up, 46 + (n % 2) * 40)]));
+  small.forEach((kind, n) => { const wing = Math.floor(n / 3), wings = Math.ceil(small.length / 3), spread = Math.min(70, 620 / wings), x = (wing - (wings - 1) / 2) * spread, k = n % 3; rows.push([kind, home.clone().addScaledVector(across, x + [0, 7, -7][k]).addScaledVector(face, (large.length ? 170 : 95) + ((wing * 37) % 60) - (k ? 7 : 0)).addScaledVector(frame.up, (((wing * 0.38) % 1) - 0.4) * 90 + k * 1.5)]); });
   return rows.map(([kind, at]) => newShip(state, kind, side, at));
 };
 
@@ -61,11 +64,11 @@ export const createBattle = ({ seed = 7, frame, balls, sides, you = null, rules 
   const up = V(...frame.up).normalize(), ahead = V(...frame.ahead); ahead.addScaledVector(up, -ahead.dot(up)).normalize();
   const state = { seed, rules: { ...FIGHT, ...rules }, posts: postsBy(rules?.posts), dice: sameDice(seed), last: 0, seconds: 0, balls, frame: { at: V(...frame.at), up, ahead }, ships: [], byId: new Map(), shots: [], spare: [], beams: [], events: [], you: null, flight: null, power: "even", aimed: null, chosen: 0, behind: 0, order: { do: "free", on: 0 }, down: { ships: [{}, {}], his: 0 }, hit: { bridge: 0, guns: 0, engines: 0, middle: 0 }, over: null, ends: 0, sides: [] };
   state.sides = sides.map((one, n) => ({ party: one.party, name: one.name || "", ships: { ...one.ships }, looks: one.looks || {}, lead: one.lead || "", pilots: one.pilots || null, stands: Boolean(one.stands), posts: one.posts || [], mends: Boolean(one.mends), guns: one.guns || 1, shield: one.shield || 1, against: one.against || sides.map((_, k) => k).filter((k) => k !== n), face: ahead.clone().multiplyScalar(n % 2 ? -1 : 1), routed: 0 }));
-  state.down.ships = state.sides.map(() => ({}));
+  state.down.ships = state.sides.map(() => ({})); const line = state.sides.some(({ ships }) => Object.entries(ships).some(([kind, many]) => many && KINDS[kind].big && !KINDS[kind].post)); if (line && !rules?.apart) state.rules.apart = FIGHT.apartLarge;
   state.sides.forEach((_, n) => state.ships.push(...lineUp(state, n), ...setPosts(state, n))); wait(state);
   state.sides.forEach((_, n) => state.ships.filter((one) => one.side === n && !one.k.big && !one.k.post && !one.k.ace).forEach((one, at) => { one.role = roleOf(state, n, at); }));
   if (you) {
-    const face = state.sides[you.side].face, across = V().copy(face).cross(up), at = state.frame.at.clone().addScaledVector(face, -state.rules.apart / 2 - state.rules.behind).addScaledVector(across, 30).addScaledVector(up, 17), { armor = null } = you.craft, has = armored(YOURS[you.craft.key] || YOURS[you.craft.hull] || YOURS.kestrel, armor);
+    const face = state.sides[you.side].face, across = V().copy(face).cross(up), large = state.ships.some((one) => one.side === you.side && one.k.big), at = state.frame.at.clone().addScaledVector(face, -state.rules.apart / 2 - (large ? 460 : state.rules.behind)).addScaledVector(across, large ? 45 : 30).addScaledVector(up, large ? 120 : 17), { armor = null } = you.craft, has = armored(YOURS[you.craft.key] || YOURS[you.craft.hull] || YOURS.kestrel, armor);
     const flight = createFlight({ ship: you.craft.key, row: you.craft.row, seed, at: at.toArray(), ahead: face.toArray(), balls }); flight.targets = []; flight.waits = []; flight.turn.setFromRotationMatrix(m.lookAt(ZERO, face, up)); state.flight = flight;
     state.you = { id: (state.last += 1), kind: "you", you: true, side: you.side, k: { half: has.half, hull: has.hull, shield: has.shield, worth: 3 }, has, mends: has.mends * (you.craft.mend || 1), mendsBy: you.craft.mend || 1, at: flight.at, way: flight.way, turn: flight.turn, hull: has.hull, shield: has.shield * state.sides[you.side].shield, full: has.shield * state.sides[you.side].shield, hitAt: -99, comes: 0, dying: 0, out: 0, gone: false, down: 0, guns: [], armor }; state.row = armor && armor.turn !== 1 ? { ...you.craft.row, turn: you.craft.row.turn * armor.turn } : you.craft.row; state.arsenal = arsenalOf(you.craft); state.ships.push(state.you);
   }
@@ -91,6 +94,7 @@ const downed = (state, one, by) => {
   const row = state.down.ships[one.side]; row[one.kind] = (row[one.kind] || 0) + 1; if (by === state.you?.id && by) state.down.his += 1; else if (state.you && one.goal === state.you.id && one.part === "run" && state.byId.get(by)?.side === state.you.side) tell(state, "saved", { ship: one });
   if (one.you) { one.down = state.seconds; one.out = state.seconds; tell(state, "burst", { ship: one, at: one.at.clone(), way: one.way.clone() }); return; }
   if (state.sides[one.side].mends && !one.k.post) { one.out = state.seconds; tell(state, "beaten", { ship: one }); } else if (one.k.big) { one.dying = state.seconds; tell(state, "dying", { ship: one }); } else { one.gone = true; tell(state, "burst", { ship: one, at: one.at.clone(), way: one.way.clone(), spun: true }); }
+  if (one.k.bays) { const many = lostAboard(state, one); tell(state, "hangar", { ship: one, many }); }
   const side = state.sides[one.side]; if (one.k.big && one.kind === side.lead && row[one.kind] >= side.ships[one.kind] && !side.headless) { side.headless = true; side.guns *= WILL.weaker; tell(state, "leaderless", { side: one.side }); }
   if (!side.routed && givesUp(state, one.side)) rout(state, one.side);
 };
@@ -125,7 +129,7 @@ const choose = (state, one) => {
     for (const it of state.ships) {
       if (!there(it) || !isFoe(state, one.side, it.side) || state.seconds < it.comes) continue; const far = it.at.distanceTo(one.at); if (one.k.post && !inReach(one, it)) continue; let good = 1 / (far + (one.k.big ? 200 : 90));
       if (one.k.big) good *= it.k.big ? 1 : it.k.still ? 0.4 : 0.12; else if (!one.k.still) good *= (it.k.big ? 0.55 : 1) / (1 + 0.45 * (state.after?.get(it.id) || 0));
-      if (one.role === "strike") good *= it.k.big ? 6 : 0.35; else if (one.role === "guard") { const home = state.large.find((its) => its.side === one.side && its.kind === (state.sides[one.side].lead || its.kind) && there(its)); if (home) good *= (it.k.big ? 0.1 : 1) * (it.goal === home.id ? 3 : 1) / (1 + it.at.distanceTo(home.at) / 150); }
+      if (one.role === "strike") good *= it.k.bays ? 9 : it.k.big ? 6 : 0.35; else if (one.role === "guard") { const home = state.large.find((its) => its.side === one.side && its.kind === (state.sides[one.side].lead || its.kind) && there(its)); if (home) good *= (it.k.big ? 0.1 : 1) * (it.goal === home.id ? 3 : 1) / (1 + it.at.distanceTo(home.at) / 150); }
       if (order.do === "guard" && you && !one.k.big) good *= it.goal === you.id ? 5 : 1 / (1 + it.at.distanceTo(you.at) / 120); if (it.id === one.goal) good *= 1.25;
       // (His own fighters go for whoever is after him first, and for the one he has chosen.)
       if (order.do === "free" && you && one.side === you.side && !one.k.big && !it.k.big && there(you)) { if (it.goal === you.id && it.part === "run") good *= WITS.helps * (1 + Math.max(0, 1 - it.at.distanceTo(you.at) / 300)); if (it.id === state.chosen) good *= 1.4; }
@@ -171,17 +175,30 @@ const flySmall = (state, one, dt) => {
   for (const it of state.large) { if (it === one || it.gone) continue; const near = it.k.half[2] + 55; if (it.at.distanceToSquared(one.at) > near * near) continue; const far = outOf(it, one.at, 5, b); if (far < 2.1) want.addScaledVector(b, (2.1 - far) * 1.5); }
   keepOff(state, one, want); if (one.habit) { slips(state, one, dt); speed *= goes(one); } turnTowards(one, want.normalize(), k.turn * (one.habit ? turns(one) : 1), dt, up); one.speed += (speed - one.speed) * ease(1.6, dt); one.way.copy(one.front).multiplyScalar(one.speed);
 };
+// How the large ones go: `near` is how close the fight begins, `side` how far off it goes round the other (and half their lengths), `rounds` for how many seconds before it passes close by, `beyond` how far past the other that takes it,
+// `rises` how much higher or lower it may be; those that keep a place go round it, `round` from it, and a fleet carrier `keeps` so far behind the line.
+const CRUISE = Object.freeze({ near: 300, side: 110, rounds: 22, beyond: 160, rises: 130, round: 120, keeps: 330 });
+const round = (one, about, far, want, up) => { a.copy(one.at).sub(about); const high = a.dot(up); a.addScaledVector(up, -high); const off = a.length() || 1; a.divideScalar(off); want.copy(a).cross(up).multiplyScalar(one.turnTo).addScaledVector(a, clamp((far - off) / far, -1.4, 0.8)).addScaledVector(up, clamp(-high / 200, -0.5, 0.5)); };
 const flyLarge = (state, one, dt) => {
   const { k } = one, order = orderOf(state, one), goal = got(state, one.goal), you = state.you, { up } = state.frame, side = state.sides[one.side]; let speed = 0, asked = null;
   if (one.leaves && state.seconds > one.leaves) { want.copy(side.face).negate().addScaledVector(one.front, 0.25); speed = k.speed * 2; }
   else {
     if (order.do === "go") asked = order.at; else if (order.do === "back") asked = one.slot; else if (order.do === "guard" && you && there(you)) { asked = c.copy(one.slot).sub(state.frame.at).addScaledVector(side.face, state.rules.apart / 2).multiplyScalar(0.5).add(you.at); }
-    if (asked && one.at.distanceTo(asked) > 45) { want.copy(asked).sub(one.at); speed = k.speed * 1.7; }
+    if (asked && one.at.distanceTo(asked) > 70) { want.copy(asked).sub(one.at); speed = k.speed * 1.4; }
+    else if (k.bays && order.do !== "go" && order.do !== "hold" && order.do !== "back" && order.do !== "guard") {
+      // A fleet carrier keeps behind its own line, and goes round there.
+      c.set(0, 0, 0); let many = 0; for (const it of state.large) if (it.side === one.side && !it.k.bays && there(it)) { c.add(it.at); many += 1; } if (many) c.divideScalar(many).addScaledVector(side.face, -CRUISE.keeps); else c.copy(one.slot); round(one, c, CRUISE.round, want, up); speed = k.speed * (one.at.distanceTo(c) > CRUISE.keeps ? 1.3 : 0.8);
+    }
     else if (goal && order.do !== "hold" && order.do !== "back" && order.do !== "guard" && order.do !== "go") {
-      const reach = (k.guns.find((g) => g.kind === "slug")?.reach || 400) * 0.52, far = goal.at.distanceTo(one.at); want.copy(goal.at).sub(one.at);
-      // (Near enough it turns its side to them and slides along.)
-      if (far > reach * 1.25) speed = k.speed * (far > reach * 2 ? 1.5 : 1); else { a.copy(want).normalize(); want.copy(a).cross(up).multiplyScalar(one.turnTo).addScaledVector(a, clamp((far - reach) / reach, -0.6, 0.8)); speed = k.speed * 0.55; }
-    } else if (goal) { a.copy(goal.at).sub(one.at).normalize(); want.copy(a).cross(up).multiplyScalar(one.turnTo); speed = 0; } else want.copy(one.front);
+      // It never stops: from far off straight in; then round the other with its side to it, for a while; then right past it, about, and round it the other way.
+      const far = goal.at.distanceTo(one.at), leg = (one.leg ||= V()), now = state.seconds;
+      if (far > CRUISE.near * 1.5 && !one.passes) { want.copy(goal.at).sub(one.at); speed = k.speed * 1.35; one.legs = now + CRUISE.rounds * (0.6 + 0.8 * state.dice()); one.rise = (state.dice() - 0.5) * CRUISE.rises; }
+      else if (one.passes) { want.copy(leg).sub(one.at); speed = k.speed * 1.15; if (want.length() < k.half[2] + 30 || now > one.legs) { one.passes = false; one.turnTo = -one.turnTo; one.legs = now + CRUISE.rounds * (0.6 + 0.8 * state.dice()); one.rise = (state.dice() - 0.5) * CRUISE.rises; } }
+      else {
+        c.copy(goal.at).addScaledVector(up, one.rise || 0); round(one, c, CRUISE.side + k.half[2] + goal.k.half[2], want, up); speed = k.speed;
+        if (now > (one.legs ||= now + CRUISE.rounds)) { a.copy(goal.at).sub(one.at); a.addScaledVector(up, -a.dot(up)).normalize(); c.copy(a).cross(up); leg.copy(goal.at).addScaledVector(a, CRUISE.beyond).addScaledVector(c, one.turnTo * (k.half[2] * 0.5 + goal.k.half[2] * 0.7 + 50)).addScaledVector(up, (state.dice() - 0.5) * CRUISE.rises); one.passes = true; one.legs = now + 20; }
+      }
+    } else { round(one, asked || (order.do === "hold" ? one.spot0 || one.slot : state.frame.at), CRUISE.round, want, up); speed = k.speed * 0.6; }
     for (const it of state.large) { if (it === one || it.gone) continue; const room = k.half[2] + it.k.half[2] + 24, far = it.at.distanceTo(one.at); if (far < room) want.addScaledVector(a.copy(one.at).sub(it.at).normalize(), ((room - far) / room) * Math.max(1, want.length()) * 2); }
   }
   want.addScaledVector(up, -want.dot(up) * 0.55); keepOff(state, one, want); if (want.lengthSq() < 1e-6) want.copy(one.front); want.normalize();
