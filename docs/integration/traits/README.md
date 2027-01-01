@@ -30,7 +30,12 @@ The notice `2027-01-what-people-are-like`. Pictures:
 ![A real leader has them too](pictures/leader.png)
 ![The notice](pictures/notice.png)
 
-TESTS
+## Tests
+- The full suite, in two halves, on `try/editor` `54d671fa1` with this on top: only the known failures (22 language packs, institution translations, "no secret rules", "only the four always on", `skipNights.test.js`). Two faults of this work were found by it and mended: a company's page pulled the whole people screen in, and traits had no place in a shared game (the host keeps them, as the household).
+- **Stopped part of the way:** `head-shape*.test.js`, every slider on each of the 240 faces, half a minute each. 81 had passed, none failed. None of the 28 files they use is changed here.
+- The AI is told nothing new: `scripts/demo/nativeEvents.sh` records the same requests with and without, and the list of everything the code tells the AI comes out the same.
+- Played in the built game: somebody's page, the player's own, a newborn, a company's boss, a real leader, a number and a trait set by hand, Undo, eleven days of live time.
+- Not played: a governor in space (tests only), a whole year, a birth lived through (tests only).
 
 ## Open
 - Body (for others), Reflexes, Brave, Kind, Suspicious and Hot-headed do nothing at work yet, and the page says so.
