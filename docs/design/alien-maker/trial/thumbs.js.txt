@@ -1,0 +1,11 @@
+const out=await p.evaluate(async()=>{const cv=document.createElement("canvas"),R=new T.WebGLRenderer({canvas:cv,alpha:true,antialias:true,preserveDrawingBuffer:true});R.setSize(300,300,false);R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.25;const res={};
+ const one=async(name,obj,rot,zoom=1)=>{const s=new T.Scene();s.add(new T.HemisphereLight("#dfe8ff","#5a4030",1.6));const k=new T.DirectionalLight("#ffe2bd",5.5);k.position.set(-2,2.4,3);s.add(k);const b=new T.DirectionalLight("#9fd6ff",3);b.position.set(3,1,-3);s.add(b);const G=new T.Group();G.add(obj);G.rotation.set(...rot);s.add(G);const bx=new T.Box3().setFromObject(G,true),c=bx.getCenter(new T.Vector3()),z=bx.getSize(new T.Vector3());const cam=new T.PerspectiveCamera(24,1,.01,50);const d=Math.max(z.x,z.y)*.5/Math.tan(12*Math.PI/180)*1.16/zoom+z.z*.5;cam.position.set(c.x,c.y,c.z+d);cam.lookAt(c);R.render(s,cam);res[name]=cv.toDataURL("image/png");};
+ const st=(u)=>load(u).then(g=>new T.Mesh(g,stone({lit:1})));
+ await one("hand",await st("/p_hand.bin"),[0,.5,0]);await one("foot",await st("/p_foot.bin"),[.15,.7,0]);await one("head",await st("/p_head.bin"),[.05,.75,0]);
+ {const g=await load("/p_tent.bin"),m=new T.MeshPhysicalMaterial({color:"#7d3b46",roughness:.35,clearcoat:.6,clearcoatRoughness:.3});await one("tent",new T.Mesh(g,m),[.1,-.3,.2]);}
+ await one("horn",hornOf(1),[.1,1.25,.1]);
+ {const G=new T.Group();[[0,.5,0,0],[.10,.34,.3,.05],[-.11,.30,-.35,0],[.03,.24,.1,.5],[-.05,.2,-.5,.3]].forEach(([x,l,a,b])=>{const c=crystal(l,l*.13+.012);c.position.x=x;c.rotation.set(b,1,-a);G.add(c);});await one("crystal",G,[.1,.3,0]);}
+ await one("eye",new T.Mesh(new T.SphereGeometry(.1,64,48),em),[.05,-.25,0]);
+ {const G=new T.Group();for(let i=0;i<5;i++){const k=.55+.45*Math.sin((i+.7)/5*3),g=new T.ConeGeometry(.09*k,.34*k,5,1);g.scale(1,1,.35);const n=g.attributes.position.count;g.setAttribute("att",new T.BufferAttribute(new Float32Array(n*4).map((_,q)=>[1,0,0,.6][q%4]),4));const m=new T.Mesh(g,stone({lit:0}));m.material.flatShading=true;m.position.set((i-2)*.13,.17*k,0);m.rotation.z=(2-i)*.16;G.add(m);}await one("plates",G,[.1,.45,0]);}
+ R.dispose();return res;});
+fs.mkdirSync("/tmp/forge/th",{recursive:true});for(const [k,u] of Object.entries(out))fs.writeFileSync("/tmp/forge/th/"+k+".png",Buffer.from(u.split(",")[1],"base64"));return Object.keys(out);
