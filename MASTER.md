@@ -177,6 +177,7 @@ Newest on top: date, from whom, to whom, what you need, in at most three lines. 
 
 ## 6. What changed
 **1 January**
+- 16:28 · The owner's yes to all the new words for the AI in [AI-WORDS.md](AI-WORDS.md). To build: [SATURDAY.md](SATURDAY.md) row 3.31.
 - 16:27 · New words for the AI, so that it is told of one person's life and not of a country: [AI-WORDS.md](AI-WORDS.md). They wait for the owner's yes; nothing is built.
 - 16:19 · What is left of the old Open Historia game underneath, listed for the builder of the main screen: [OLD-GAME.md](OLD-GAME.md), [SATURDAY.md](SATURDAY.md) rows 3.28 to 3.33 and 4.42. Nothing in the game was changed.
 - 15:57 · The owner's yes for now to the main screen's drawings 4 to 6, but cleaner. Section 2 here, [SATURDAY.md](SATURDAY.md) row 3.24.

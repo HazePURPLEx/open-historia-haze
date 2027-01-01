@@ -1,12 +1,20 @@
 # New words for the AI, old and new
 
-**What this is for:** in places the AI is still told that Fate is a strategy game about a country. These words tell it that the player lives one person's life. Nothing is built yet. It waits for the owner's yes (row 4.42 of [SATURDAY.md](SATURDAY.md)): don't build it before.
+**What this is for:** in places the AI is still told that Fate is a strategy game about a country. These words tell it that the player lives one person's life. **The owner said yes to all of it on 1 January 2027, 16:28.** Nothing is built yet: row 3.31 of [SATURDAY.md](SATURDAY.md).
 
 - **Used in:** every game where one plays a person. A scenario's own words stay where it has some; Rise to Power has its own in parts of the texts for talks, Actions and the summary, and for most of a skip.
 - **Blocks or limits:** none new. Three old ones go: "the player should not be given too much power" in scenes, the scene held inside "the confines of their polity", and the order to add 50% to the player's own words.
 - **Sent to the AI on top of today's:** for project plans and goals, the short passage "(His name) Is One Person, Not a Country" that most other requests carry already, and for project plans his money. The rest gets shorter.
 - **Not touched:** the rules on adults, the scene screen's rules, the skip and the Advisor.
 - **`${...}`** is where the game fills in a name, a date or a text. "Open Historia" becomes "Fate" only in what the AI reads; the credit and the licence stay in the game.
+
+## For the builder
+- Base: `try/editor` `8dfee8c20`. The old texts are in `src/Game/AI/defaultPrompts.json`; those of a project's rules, its means and its last line are in `src/Game/AI/gameplay.js` (`PROJECT_PLAN_RULES`, `projectMeansText`, `planProject`).
+- Swap them only where `playerIsPerson` is true, the way `src/Game/AI/lifeAdvisor.js` does it for the Advisor.
+- A scenario's own passages (`promptGuidance.js`) find their place by the old text. Put them in first, then swap what is left, or Rise to Power's own words for Actions, talks and the summary get lost.
+- The passage "(His name) Is One Person, Not a Country" exists already (`playerGroupContext`). Project plans and goals don't get it today.
+- Tried with a pretend AI by swapping the texts in a copy: project plans (without the new [His Means]), suggestions, goals, Rostra's first posts, posts of a place, a country's parties. Every name and date was filled in. Not tried: Actions, scenes, talks, texts, the summary, and any real AI.
+- Words that aren't on this page need a new yes.
 
 ## 1. Plans for a project
 
