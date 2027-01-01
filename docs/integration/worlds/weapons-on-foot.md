@@ -1,6 +1,6 @@
 # Weapons on foot: how they feel and what they do to people and buildings
 
-State, 31 December 2026: **every weapon has its own feel, sound and damage**: pistol, shotgun, rifle, long rifle, coil rifle, beam rifle, rocket launcher, the steel swords, the laser sword, and a new one, the nuclear launcher. Branch `weapons/on-foot`, from `claude/project-thread-qezx2r` (`a67d6c008`). No pull request yet.
+State, 1 January 2027: **every people reacts to weapons as humans do** (see "Other peoples"); **every weapon has its own feel, sound and damage**: pistol, shotgun, rifle, long rifle, coil rifle, beam rifle, rocket launcher, the steel swords, the laser sword, and a new one, the nuclear launcher. Branch `weapons/on-foot`, from `claude/project-thread-qezx2r` (`a67d6c008`). No pull request yet.
 
 There is still one system. The weapons that were there, their numbers, prices and saves are what they were (`runtime/carriedArms.js` has one more look, "Laser, an edge of light", and one more kind, `nuke`); new is what one feels, sees and hears. Both places a weapon is fired in use it: `arms/fight.js` (colonies, the land, everywhere he walks) and `made/law/gun.js` (the streets of a made city).
 
@@ -15,7 +15,7 @@ There is still one system. The weapons that were there, their numbers, prices an
 | **Glass** | A star of cracks. With the second shot close by the pane breaks: a jagged hole over 2 m wide at most, splinters on the ground, and the next shots fly through it |
 | **Lamps** | The piece that was hit flickers and stays dark, also in the signs over shops |
 | **People** | They bend where it struck them (head, body, arm, leg), stagger, wince, limp after a leg. Seven ways to go down, by where and how hard they were hit, never the same twice running; with a wall at their back they slide down it. A wall stops the push of a shot; nobody hops to the side or through it (`shoved` in `struck.js`, `along` in `folk.js`, for everybody who walks, not only who is shot) |
-| **Blood** | A spray the way the shot went, splashes on the wall behind and on the ground, wounds that spread through the clothes, a pool under whoever lies dead. "Full" also: more of it, it runs down walls, whoever is hurt leaves drops. The Liss' is blue. Robots have none |
+| **Blood** | A spray the way the shot went, splashes on the wall behind and on the ground, wounds that spread through the clothes, a pool under whoever lies dead. "Full" also: more of it, it runs down walls, whoever is hurt leaves drops. Every Liss' is blue. Robots have none: their bullet holes are burnt |
 
 **Setting:** Settings, beside Reduce motion: "Blood in fights on foot": Off, Normal (as it begins), Full. `MAP_SETTING_KEYS.gore`, kept on the device, not in the save.
 
@@ -77,7 +77,28 @@ With Reduce motion the flash is a quarter as bright and nothing shakes.
 
 **How it works** (`cleave.js`): the parts are drawn with the person's own shapes and materials. Each has bones of its own, and the texture those are handed to the graphics card in also says where the cut goes, so nothing new has to be made ready when it happens. The part that stood falls as `struck.js` has it, the others are stiff things that tumble. `laser.js` is the sword, `EDGE` in `feel.js` how it feels, `marks.js` kind `slash` the cut in a wall, `impact.js` `slices`.
 
-**Not cut through:** the hunters of the hive, and bodies out of a file (Hurn, robots of the hive's kind): they have no bones we know. High people in the city are not either: their body belongs to `made/law/high.js`. They die of it as before, with sparks.
+**Not cut through:** the hunters of the hive. High people in the city are not either: their body belongs to `made/law/high.js`. They die of it as before, with sparks.
+
+## Other peoples (1 January)
+
+The owner: "Yes do it" to flinching, wounds, falls and cutting for all the other species, and blue blood for every Liss. These are the 51 bodies out of a file (`races/found.js`, `public/space-age/races`): Hurn, Kessari, Orrukai, Naiun, Othraun, Ouranth, Ennu, Velune, Ordin, Thrum, the Liss with faces of their own, the police, Jiro Ash and the guard robots. Nothing in the files was changed.
+
+| | |
+| --- | --- |
+| **Hit** | They bend where it struck them, stagger and limp, with their feet on the ground |
+| **Fall** | The same falls as humans, put on their own bones, then set on the ground by their own shape: horns, tails, capes, wings and gowns lie where they can. Whoever wears a long gown doesn't kneel. A snake sinks over her coils. The Thrum's worker folds its six legs or rolls over |
+| **Where a shot meets them** | Their real surface, by some 6,000 points spread over it. It flies through capes, wings and hair, and past a thin waist. A tail or a further arm counts half, as limbs do. A gown counts as legs |
+| **Wounds** | On their own skin and clothes, where they were hit, on the fine body and on the one seen from afar |
+| **Cut and torn off** | As humans: head, body, arm, legs. The cut is as wide as they are there. Capes and wings go with the upper half, tails and skirts with the lower. A gown is cut at the waist, a snake above her coils, the Thrum's worker across the body. Robots glow inside and don't bleed |
+| **Blood** | Blue: every Liss (`bloodFor` in `gore.js`). None: the guard robot, the Ordin soldier, the Orrukai breaker. Red: all others. A new body of a Liss with a name of its own, or of a machine, goes on the two lists there |
+
+**How it works:** `races/stricken.js`. Our own rig (`scene-maker/assets/skeleton.json`, fetched once when the first of them is seen) is posed by the same falls, and each of their bones turns as ours does, from how they stood. A body whose bones have the names the others have needs nothing else.
+
+**Small things left:** cut in two, the Kessari queen's guard leaves the end of her spear in the air and the cup bearer a splinter of her cup, because those points hang on the wrong bone in the file. Some long gowns sink a little into the ground.
+
+**Where they can be shot in the game today:** wherever weapons work and they walk about. That is a colony on foot, and a city of the Fate Engine once its crowd has such bodies (now only the common Liss). On stations and in the older cities of other peoples he has no weapon in his hand, as before.
+
+**Also mended:** the flesh in the cut of whoever wears loose clothes was missing. A sword or a shot no longer stops the picture: see Speed. In the Liss' city the hair of some people could not be drawn after the cut was added.
 
 ## Files (all in `src/Game/Space/arms/`)
 
@@ -112,6 +133,8 @@ With Reduce motion the flash is a quarter as bright and nothing shakes.
 
 Measured here without a graphics card, in the Liss' street at `graphics=high`, steady fire while turning: the weapon's own work takes 1.0 to 1.4 ms a picture, before it was 0.6 to 0.8 ms, on a slow machine with two cores. Six more drawings among 627. **Pictures a second on a real graphics card are not measured.** Only the owner's PC can say whether it stays above 90. (Measured before chips went to 260 and walls got craters.) Cutting somebody through takes 3 to 8 ms once, on the same slow machine, and 0.02 ms a picture once the parts lie still; each part is drawn as a person is.
 
+**1 January:** each shot and each stroke looked at every triangle of the town for a wall: 45 ms a shot and 110 ms a stroke here, in Mars Base. It asks by boxes now (`wallsOf` in `surface.js`, the same answer as three.js's, checked by a test): 3 to 11 ms with everything else that a shot does, and 2 to 9 ms for a stroke that cuts somebody in two. Following a shot to a body out of a file takes 0.02 ms.
+
 ## Needed from other teams (nothing of theirs was changed)
 
 0. **City page, first of all** (`made/doings/CityWalk.jsx`): **in the city one can't shoot while aiming.** It listens to `pointerdown` and `pointerup`, and a browser sends those only for the first button that goes down and the last that comes up; with the right one held, the left one is never told. It was so before this branch. Mend: `mousedown` and `mouseup` in their place, with the same functions, as `walk/useFoot.js` has it.
@@ -125,7 +148,7 @@ Measured here without a graphics card, in the Liss' street at `graphics=high`, s
 
 Tried here: every weapon in Mars Base and in the Liss' city (which runs on the Fate Engine). With the laser sword: Mars Base and the Liss' city by night on "low" (the law, being caught, the dead taken away, somebody cut seen from 5 to 14 m). Not tried with it: a colony in the game itself, robots, somebody who sits, a shielded high person.
 
-A real graphics card, the Windows app, Windows' shader compiler, sound by ear (it was measured and looked at as pictures; nobody but the owner has heard it), a phone, the game itself (only its two trial pages), worlds other than Mars Base and the Liss' city, bodies out of a file (Hurn, robots: they bleed or spark, but don't jerk).
+A real graphics card, the Windows app, Windows' shader compiler, sound by ear (it was measured and looked at as pictures; nobody but the owner has heard it), a phone, the game itself (only its two trial pages), worlds other than Mars Base and the Liss' city. Other peoples were tried in Mars Base (12 of them with every kind of weapon) and all 51 on a bare stage, each felled and cut at the head, the body and the legs, half of them shot in the leg and half in the head; not in the game itself.
 
 ## NEXT
 
