@@ -67,7 +67,18 @@ One role builds all five: the one for the systems. None of them needs a file tha
 Twelve nations from 2016 to 2046, in a trial outside the game. By months, by weeks, by single days and with the books in reverse order: the same twelve records, byte for byte, and no land with two owners.
 
 ## Not tried yet
-A faster ship that overtakes a booked one, the player choosing in the middle of a month, deliveries, and debts inside this order. Also how long ten years take, cut into months, in a real big save. In a tiny one, 12 months cost 260 ms and one stretch 41 ms.
+A faster ship that overtakes a booked one, the player choosing in the middle of a month, deliveries, and debts inside this order. Also a rich old save with colonies and twenty other owners.
+
+## How long it takes
+Measured by Fate Worlds with the story players start with (1.5 MB, a driver's job), `liveDays`, one computer without a graphics card, before any of this is built:
+
+| | Calls | Time |
+|---|---:|---:|
+| Ten years in one piece | 1 | 11.1 s |
+| Ten years by months | 122 | 25.0 s |
+| One year by months | 12 | 2.8 s |
+
+So months cost about twice as much. A long skip needs a bar that moves and a way to stop, and runs beside the page. About an eighth of the time goes into cleaning the same words again at every step; records that did not change need not be cleaned. That can be mended by itself.
 
 ## If Saturday is only half as long
 1. The Liss family comes together in one trial for the owner to play.

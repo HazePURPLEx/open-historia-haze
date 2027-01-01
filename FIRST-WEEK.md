@@ -28,6 +28,8 @@ An empty heading for people, spare places for cards, and a second copy of the wa
 ## The test
 A new player, the AI on, event cards off, no help. In the first minute: can they find two jobs, say why they would pick one, and tell whether it pays the rent? Again with a decision that stops time: can they say what stopped it? Opening Today changes nothing about what the game may still ask this month.
 
+**Then the minute after "Find work" is gone.** Five new players, no help, and nobody tells them to find work. Watch in silence whoever takes a job, then ask: "What are you trying to do now, and what do you expect to happen if you advance time?" Waiting for wages to afford something is a plan. Running the clock because the game must surely say what comes next is a failed opening. Write down which it was: both look like the same click.
+
 ## The small cards of daily life, if the owner says yes
 Of the 56 life cards about 44 only need a home, a job or a street; 12 are about a partner, a parent, a friend or a rival, whom the AI also writes. Those 12 stay out while the AI is on. Whoever builds it goes through all 56 by hand once, by who appears **and by what each answer changes**, and starts with cards that can safely expire.
 - New cards come while the clock runs, one a week at most. Nothing new is told to the AI.
