@@ -1,6 +1,6 @@
 # The Saturday list: everything still open
 
-**For whoever goes on from Saturday 2 January 2027.** One list to work through: every request, idea and half-done piece that isn't in the players' test version yet. Made on the night to 1 January from the whole planning chat of 29 to 31 December, all notes, all 84 threads of the Fate worlds project (the idle and closed ones too), the open pull requests and reports, and all branches. State: 31 December 2026, 23:55, London; what is moving that night may be further.
+**For whoever goes on from Saturday 2 January 2027.** One list to work through: every request, idea and half-done piece that isn't in the players' test version yet. Made on the night to 1 January from the whole planning chat of 29 to 31 December, all notes, all 84 threads of the Fate worlds project (the idle and closed ones too), the open pull requests and reports, and all branches. State: midnight, London; what is moving that night may be further.
 
 **How to use it**
 - Read [MASTER.md](MASTER.md) first: the owner's rules are there. This page says what to do, not how to behave.
@@ -13,10 +13,10 @@
 | Chapter | Rows |
 |---|---|
 | [1. Ready to join, or nearly](#1-ready-to-join-or-nearly) | 7 |
-| [2. Begun](#2-begun) | 45 |
-| [3. Approved, not begun](#3-approved-not-begun) | 22 |
-| [4. Waits for the owner's answer](#4-waits-for-the-owners-answer) | 37 |
-| [5. Ideas for later](#5-ideas-for-later) | 15 |
+| [2. Begun](#2-begun) | 52 |
+| [3. Approved, not begun](#3-approved-not-begun) | 23 |
+| [4. Waits for the owner's answer](#4-waits-for-the-owners-answer) | 40 |
+| [5. Ideas for later](#5-ideas-for-later) | 20 |
 | [6. Dropped or banked: don't begin](#6-dropped-or-banked-dont-begin) | 15 |
 | [All 84 threads, one by one](#all-84-threads-one-by-one) | 84 |
 
@@ -25,16 +25,16 @@
 |---|---|---|---|---|---|---|
 | 1.1 | The other of two worlds stays in the sky after landing (Alotis 337 IV); dark patches round the sun gone | Finished, waits for Alpha's tests | `worlds/twin-in-the-sky`, PR 418 | the pull request | Test, join. Meant for 0.0.69 | no |
 | 1.2 | The Maw only at WR 104 V, always there; jellyfish drift in from far off, once a visit | Built, not joined | `worlds/creatures-from-afar` | `docs/integration/space-age/next/wonders.md` | Test, join. Meant for 0.0.69 | two questions, row 4.2; joining doesn't wait for them |
-| 1.3 | The ship comes when it is called: C on foot, and a button | Works; joined into `sd66se`, not yet in the game of today | `3cnyvr` | `driving.md` | Take only the call, without the rover, into `try/editor`. Meant for 0.0.69 | no |
+| 1.3 | The ship comes when it is called: C on foot, and a button | Finished for the game of today, without the rover; with the rover it is in `sd66se`. Not tried: inside an own colony, the sound | `worlds/call-your-ship`, PR 419; `3cnyvr` | `call-your-ship.md` | Test, join. Meant for 0.0.69 | no |
 | 1.4 | Escape opens a small menu in space, and one's place is kept over Escape and loading | Written and pushed on 31 December (`c9f33ea73`), being tested | `tl3258` | the commit's notes | Finish the tests, pull request, join. Meant for 0.0.69 | no |
-| 1.5 | A plain way into the seven older cities: a line on landing, and the button on foot too | Begun late on 31 December; no branch of its own was on GitHub at 23:55 | follows PR 418 | none yet | Look for a new `worlds/…` branch first; if there is none, begin anew. Today the only way in is F, inside the landed ship | no |
+| 1.5 | A plain way into the seven older cities: a line on landing, and the button on foot too | Pushed just before midnight, not tested here | `worlds/way-into-their-cities` | the commit | Finish, pull request, test, join. Meant for 0.0.69. Without it the only way in is F, inside the landed ship | no |
 | 1.6 | **The Liss inside the real game: trial app 4.** City, eleven islands, homes, prison, clock, fast travel, boats, Ismere, ring, moving ships, shorter clouds, rover, Moon, three planets | Everything named is joined, nothing packed since app 3 | `sd66se` | `liss-into-the-game.md` ("START HERE") | Join the newest `try/editor`, then the portal (row 2.1), then what is ready of rows 2.3 and 2.4; tests, build, play once, pack for Windows. **First job of Saturday** | plays it, then says yes or no |
 | 1.7 | The Liss into `try/editor` after that yes | Update notice written. Missing: the build's switch set to `liss` or `1`, notice lines for Moon and rover, pictures of each changed screen, the pull request. The download grows by about 160 MB | `sd66se` | `liss-into-the-game.md` ("Missing before it can go") | Only after the owner's yes to app 4 | yes to app 4 |
 
 ## 2. Begun
 | # | What | How far | Branch or PR | Guide | Next step | Owner still to decide? |
 |---|---|---|---|---|---|---|
-| 2.1 | Flying through the Liss' portal: in at one, out at another of their worlds, Ismere first; shut in a war or with a price on one's head | Being built; four commits newer than `sd66se` | `sttnyp` | `liss-system.md` | Finish, film, join into `sd66se` | the toll, row 4.3 |
+| 2.1 | Flying through the Liss' portal: in at one, out at another of their worlds, Ismere first; shut in a war or with a price on one's head | Built and pushed, paused until Saturday; a few commits newer than `sd66se`. A stop of 1.1 to 2.6 seconds at the door without a graphics card | `sttnyp` | `liss-system.md` ("The portal for the player") | Close the hole in the shells, film from the pilot's seat, join into `sd66se` | the toll, row 4.3 |
 | 2.2 | Low, medium, maximum for the new worlds in the real game's own Settings | The three steps exist on the trial page and as a switch of the build. I found no such choice in the game's Settings by looking at the file names, not by playing | `sd66se` | `made-worlds-next.md` | Check; if missing, add it before the Liss go to players | agreed already |
 | 2.3 | **The 27 kinds of empty planets in the new look** | All made and approved. In the game: only TRAPPIST-1 b and d, Groombridge 34 II | `g08fmv` (its files are in `sd66se`) | `empty-planets.md` ("NEXT"), `liss-into-the-game.md` | For each: from space it must look like its ground (`agree.mjs`; only lava does so far), a landing, the time of its shaders, then into `TRIED` in `made/join/which.js`. Three are too heavy: mild, deep blue, dark shores. Rifts, pancakes and pools need the NARROW table | order, row 4.1 |
 | 2.4 | **The moons of the giants, in seven looks** | Made and approved, not connected | `g08fmv` | `empty-planets.md` | As row 2.3 | no |
@@ -66,24 +66,31 @@
 | 2.30 | Better hair and moves for people | The owner's third account | `looks/better-hair`, `looks/better-moves` | `TO-WORLDS.md` of the main team | Leave to it. Known there: hair at the nape of men, bob and sleek hairline | no |
 | 2.31 | **PR 4: walk the Berrotur's water terraces** | Another account's draft of 29 December, 3,016 commits behind | `codex/young-towns`, PR 4 | the pull request | Look what is worth keeping, build it anew on the Fate Engine, close it | no |
 | 2.32 | **PR 2: commands and traps in CLAUDE.md** | Finished 27 December, never joined; AGENTS.md has grown since | `7nq4ah`, PR 2 | the pull request | Take what is still true, close it | no |
+| 2.33 | **Nine more superweapons flown from their own bridge:** steer the Sunderer, ride the Long Stone, drop the Falling Legion and others | Built 29 December by the main team, never joined and on nobody's list of late; 2,106 commits behind | `claude/project-thread-cjojue` (`f62ed0509`) | `docs/integration/space-weapons/README.md` there | Look whether it still fits with the new superweapons' looks, then merge anew. The commit also mends the Falling Legion landing in the sea: check whether that is in | yes, never shown to the owner |
+| 2.34 | **Take control of a fleet at rest at a planet,** not only of one under way | Built 29 December by the main team, never joined; 2,026 behind | `claude/project-thread-7awtm1` (`45b5dbbe9`) | `docs/integration/space-age/next/take-control.md` there | Merge anew, test, pull request | yes, never shown to the owner |
+| 2.35 | **"Nothing hidden":** 34 fixed limits as numbers and about 1,100 more of the AI's texts on the Rules & AI page | Built 29 December by the main team, never joined; 2,405 behind | `claude/project-thread-te3449` | `docs/integration/open-rules/nothing-hidden.md` there | Ask first whether it is still wanted, as the live AI is to go step by step | yes, never shown to the owner |
+| 2.36 | The Flagship's side hulls get a bow, ribs and a deck one sees into | Marked "not finished being checked"; two files | `claude/project-thread-cz8r6j` | `scripts/space-age/ship-looks/flagship.py` | Look at it beside today's Flagship; take it or drop it | no |
+| 2.37 | **See-through materials drawn twice and set up anew for every picture,** in about 24 files of the present game (glass, hair, ground) | Noted on 30 December, never given to anybody. The same mend cured slow pictures in the Liss' city | `try/editor` (`arms/glass.js`, `ground/scene.js`, `walk/scene.js`, `hair.js`) | `made-worlds-next.md` (traps: `forceSinglePass`) | Mend, pictures of hair and glass before and after, measure | no |
+| 2.38 | Two small faults in space: "Take it back", then "Back to your ship" sends the ship to Titania and half a year is gone; a ship "On the ground" of the Moon begins 370 km above it | Written on the board, nobody took them. The second may be mended since (PR 235) | `try/editor` | [ALPHA.md](ALPHA.md), section 11, end | Try both, mend | no |
+| 2.39 | Older reports on the board: B-594 (a year in one press), B-599 (a story's war leaves an event), B-600 (Germany's leader called Prime Minister), B-596 and B-597 (the age check, only ever stricter) | Open since 27 December, nobody has them; some may be mended since | `try/editor` | [BUGS.md](BUGS.md), "Open bugs" | Try each on the newest version | B-586 and B-589 ask the owner something first |
 
 **Reports on GitHub that are still open.** Clear faults are mended without asking.
 
 | # | What | How far | Branch or PR | Guide | Next step | Owner still to decide? |
 |---|---|---|---|---|---|---|
-| 2.33 | **388:** the browser's tab crashed on both visits to the Naiun's city | Not mended. Seen in Chromium without a graphics card | issue 388 | the issue | **First among the reports.** Find out whether memory runs out | no |
-| 2.34 | **389:** a retired adviser, hidden, stops a group from being saved | Not mended | issue 389 | the issue | Mend, test | no |
-| 2.35 | **384:** a new contact with a renamed one's old name gets their marriage | Not mended | issue 384 | the issue | Mend, test | no |
-| 2.36 | **382:** the Sun's card still shows the income of a colony moved to another star | Not mended | issue 382 | the issue | Mend, test | no |
-| 2.37 | **379:** the calendar takes appointments in the past and ticks them off | Not mended | issue 379 | the issue | Mend, test | no |
-| 2.38 | **378:** plans further ahead can't be changed or cancelled on the phone's calendar | Not mended | issue 378 | the issue | Mend, test | no |
-| 2.39 | **386:** the adviser is told a limit in pounds as US cents | Not mended | issue 386, `src/Game/AI/advisorRequestModes.js` | the issue | A changed word to the AI, so the owner sees it first | yes, row 4.11 |
-| 2.40 | **367:** the time typed under "At" is lost from weekly plans | Not mended | issue 367 | the issue | The AI's line would then name the time | yes, row 4.11 |
-| 2.41 | **325:** solar power stays full when a Long Winter hides the star | Not mended | issue 325 | the issue | A change of balance | yes, row 4.12 |
-| 2.42 | **380:** the star maps stand still for seconds without a graphics card | Not mended. Never seen on a real card | issue 380 | the issue | Together with the older ones of this kind | row 4.12 |
-| 2.43 | **368:** a route with nothing to send clears the warnings of a colony | Mended by PR 375 in 0.0.61, report still open | issue 368 | the issue | Check once, close | no |
-| 2.44 | **73, 219, 238, 248, 250, 257, 260, 287:** very slow without a graphics card | Most were made quicker; none was seen on a real card | the issues | the issues | Try again on the newest version, close what is good | row 4.12 |
-| 2.45 | **391, 392:** the testers' closing reports; **399:** messages of the main team | Read; every fault in them has an issue of its own | the issues | the issues | Close 391 and 392 when their issues are done. 399 stays | no |
+| 2.40 | **388:** the browser's tab crashed on both visits to the Naiun's city | Not mended. Seen in Chromium without a graphics card | issue 388 | the issue | **First among the reports.** Find out whether memory runs out | no |
+| 2.41 | **389:** a retired adviser, hidden, stops a group from being saved | Not mended | issue 389 | the issue | Mend, test | no |
+| 2.42 | **384:** a new contact with a renamed one's old name gets their marriage | Not mended | issue 384 | the issue | Mend, test | no |
+| 2.43 | **382:** the Sun's card still shows the income of a colony moved to another star | Not mended | issue 382 | the issue | Mend, test | no |
+| 2.44 | **379:** the calendar takes appointments in the past and ticks them off | Not mended | issue 379 | the issue | Mend, test | no |
+| 2.45 | **378:** plans further ahead can't be changed or cancelled on the phone's calendar | Not mended | issue 378 | the issue | Mend, test | no |
+| 2.46 | **386:** the adviser is told a limit in pounds as US cents | Not mended | issue 386, `src/Game/AI/advisorRequestModes.js` | the issue | A changed word to the AI, so the owner sees it first | yes, row 4.11 |
+| 2.47 | **367:** the time typed under "At" is lost from weekly plans | Not mended | issue 367 | the issue | The AI's line would then name the time | yes, row 4.11 |
+| 2.48 | **325:** solar power stays full when a Long Winter hides the star | Not mended | issue 325 | the issue | A change of balance | yes, row 4.12 |
+| 2.49 | **380:** the star maps stand still for seconds without a graphics card | Not mended. Never seen on a real card | issue 380 | the issue | Together with the older ones of this kind | row 4.12 |
+| 2.50 | **368:** a route with nothing to send clears the warnings of a colony | Mended by PR 375 in 0.0.61, report still open | issue 368 | the issue | Check once, close | no |
+| 2.51 | **73, 219, 238, 248, 250, 257, 260, 287:** very slow without a graphics card | Most were made quicker; none was seen on a real card | the issues | the issues | Try again on the newest version, close what is good | row 4.12 |
+| 2.52 | **391, 392:** the testers' closing reports; **399:** messages of the main team | Read; every fault in them has an issue of its own | the issues | the issues | Close 391 and 392 when their issues are done. 399 stays | no |
 
 ## 3. Approved, not begun
 | # | What | How far | Branch or PR | Guide | Next step | Owner still to decide? |
@@ -110,6 +117,7 @@
 | 3.20 | Small faults of people: lids too pale on dark skin, lines on sleeves in a hug, spikes through hair, two lying face to face overlap, Signe's ear, men on benches blink together, two women stand before the camera in a talk | Written down by closed threads, nobody has them | `try/editor` | `human-look.md`, `faults.md` | Take them together once | no |
 | 3.21 | Small faults of play: a new game under an old name changes the older game's face; a leading identity loses its office's name when renamed; the end of a world seen from the ship is slow; a greened world keeps its old words; LOG vanished once, cause never proven | Written down, nobody has them | `try/editor` | `faults.md`, the guides | Take the shared face list first | no |
 | 3.22 | Small faults of the older worlds: about 4 seconds of making for an ordinary planet and 6.5 for a human town in Windows' compiler, stones that change every 10 km, coral that looks cut out from afar, a white field at the hot springs, speckles on the sea world, the green Liss' landing in snow | Written down, nobody has them | `try/editor` | `home-worlds.md`, `windows-shaders.md`, `sea-world.md` | Look first which the new look takes away | no |
+| 3.23 | More ordinary figures for the crowds of the Hurn and the Ordin: today there are only a few finished models, and rows of one figure were turned down | Noted 31 December, perhaps never told to the owner | `sd66se` | `crowd-next.md` | Ask the owner for a few plain models each, before the streets of row 3.7 get people | sends models |
 
 ## 4. Waits for the owner's answer
 One line each. Where there is a suggestion, it is ours and not the owner's yes. Rules, prices, limits and words for the AI are shown word for word before they go in.
@@ -118,7 +126,7 @@ One line each. Where there is a suggestion, it is ours and not the owner's yes. 
 |---|---|---|---|
 | 4.1 | From Saturday: first the 27 kinds of planets and moons, or first the colonies? | Planets and moons: the designs exist, most to see for the least work | rows 2.3, 2.7 |
 | 4.2 | Is the Maw dangerous when one comes too close? Does it get a name of its own, since a weapon is called the Maw too? | Until then it does nothing and keeps its name | row 1.2 |
-| 4.3 | What does the portal cost, who may pass, and may the player build a Star Gate of their own? | A small toll, shut in war or with a price on one's head (agreed). The number is shown first | row 2.1 |
+| 4.3 | What does the portal cost, who may pass, and may the player build a Star Gate of their own? | 25 credits is our proposal; shut in war or with a price on one's head (agreed) | row 2.1 |
 | 4.4 | Is it right that one real town is built by hand, while a list of all colonies has "Build what they need most" and Automatic? | This is our way to join the old and the new system | row 2.7 |
 | 4.5 | What do buildings cost in the new colonies, and which words does the AI get about them? | Today's prices until then, no new words | row 2.7 |
 | 4.6 | How often do other peoples found colonies, and are empty planets round a people's star closed for good? | No number yet | row 3.5 |
@@ -126,8 +134,8 @@ One line each. Where there is a suggestion, it is ours and not the owner's yes. 
 | 4.8 | Ten texts and talks for playing without AI: do you like the tone; two texts a week and one talk a month; text 9 (the mother's phone) as it is; should number 10 be colder? | Written and waiting to be read; next step of the way without AI | row 3.9 |
 | 4.9 | Are scenes and talks closed for good without AI, or do they get written ones? | Closed until then | row 3.9 |
 | 4.10 | May the AI hand out any sum of money, or is there a limit for each job and course? | No limit today | `earth-life.md` |
-| 4.11 | May the AI be told a plan's time (367) and pounds as pounds (386)? | Yes from us: both are plain corrections | rows 2.40, 2.39 |
-| 4.12 | Shall a Long Winter dim solar power (325)? May the eleven "very slow without a graphics card" reports be closed once checked? | Yes to both from us | rows 2.41, 2.44, 2.42 |
+| 4.11 | May the AI be told a plan's time (367) and pounds as pounds (386)? | Yes from us: both are plain corrections | rows 2.47, 2.46 |
+| 4.12 | Shall a Long Winter dim solar power (325)? May the eleven "very slow without a graphics card" reports be closed once checked? | Yes to both from us | rows 2.48, 2.51, 2.49 |
 | 4.13 | Do the homes in the Liss' city stay at 100,000, 350,000 and 1,000,000? May they be sold again, are there running costs, do they stand on one's sheet, can one "live here"? | The prices are in; no costs, no resale | `liss-homes.md` |
 | 4.14 | Prison of the Liss: 50,000 credits after an escape, weapons back only after the full term? The same for other peoples, and which punishments? | Built that way for the Liss | `city-law.md` |
 | 4.15 | Crime as a whole, with punishments and hidden identities: a bigger design, wanted or not? | Nothing begun | `city-law.md` |
@@ -139,7 +147,7 @@ One line each. Where there is a suggestion, it is ours and not the owner's yes. 
 | 4.21 | Do the Liss dress in a mix, or all in flowing clothes? | A mix, as built | `crowd.md` |
 | 4.22 | Are the Liss' boats free for everybody? | Free | `liss-boats.md` |
 | 4.23 | Names in the Liss' system: the Sunflowers, the Nacre Yard, Ismere, the Drifting Bells; and Calal IV as an ice world with a town below? | Used that way, picked by us | `liss-system.md` |
-| 4.24 | The battle against the bugs: where, how one wins, what one loses, what the AI hears? | A trial only | `ha72os`, `fight-bugs.md` |
+| 4.24 | The battle against the bugs: where, how one wins, what one loses, what the AI hears? | A trial only | `ha72os`, `bug-swarm.md` |
 | 4.25 | The three capitals: does a Hurn's mark stay for ever, may the player swear an oath and fight duels? How many Hosts do the Ordin show, and how soon do all know a thing? How many Ouranth are awake, does the gate open, who goes between? | Trial streets need none of these | `docs/design/races/cities/` |
 | 4.26 | Ships at home worlds: may patrols stop and fine, may one trade with or attack them, are there fewer in war, do young worlds have some? | They only fly today | row 2.11 |
 | 4.27 | The 720 things: where are they found, at what price, do heat and cold matter, what does the AI hear? | They may be used for shops and markets; nothing else yet | row 3.8 |
@@ -153,6 +161,9 @@ One line each. Where there is a suggestion, it is ours and not the owner's yes. 
 | 4.35 | Is Achernar's look right, and do vehicles need prices and a second kind? | Joined as it is | `suns.md`, `vehicles.md` |
 | 4.36 | The order of work on Earth's life: people who remember next, then places? | Proposed; events of a life are done | `earth-life.md` |
 | 4.37 | When does the version for all players go out? | After the owner's own try. Notes for it are drafted. Running games of the old version can't go on in it | ALPHA.md |
+| 4.38 | Three finished pieces of the main team of 29 December were never shown: nine superweapons flown by hand, taking over a resting fleet, and "Nothing hidden" on the rules page. Wanted? | We'd take the first two; the third only if the rules page stays | rows 2.33, 2.34, 2.35 |
+| 4.39 | Older: are army units made as The Emperor paid from one's own bank, and do elections go on in an occupied capital? | As it is today | [BUGS.md](BUGS.md), B-586, B-589 |
+| 4.40 | What happens to somebody who flies down to a peopled world all the same: a call, warning shots, then damage and pushed back? | Built that way for the ring of the Liss (row 2.9); other peoples open | `liss-ring.md` |
 
 ## 5. Ideas for later
 | # | Idea | What is known | Where |
@@ -172,6 +183,11 @@ One line each. Where there is a suggestion, it is ours and not the owner's yes. 
 | 5.13 | Models of the owner without a place yet: basalt and others, ships for peoples to come | Kept, not used | `docs/design/races/` |
 | 5.14 | Home worlds of the 28 young peoples | Two are made (Berrotur, Hrogarn) | `home-worlds.md` |
 | 5.15 | Play on a phone | Flight has no touch controls; people's names and windows were made to fit. No phone work for now | MASTER.md |
+| 5.16 | Real dangers on hostile planets: heat, acid rain, storms, cold nights wear the suit down | Offered 30 December, no answer | `empty-planets.md` |
+| 5.17 | Weapons on foot of each people's own kind; lamps and reflections from a second set of effects | After the third account's work | `docs/design/races/` |
+| 5.18 | The player swears an oath to a Hurn house, and all Hurn know whether it is kept; the Ordin's city that remembers; the Ouranth's trades that last fifteen years | In the designs of the three capitals; rules to the owner first | `docs/design/races/cities/` |
+| 5.19 | The Editor's ideas on the board (open it from a person's page, describe a person from their card), and a first try at it | Never begun, or begun on 26 December and left (`editor/as-described`) | [BOARD.md](BOARD.md), section 3 |
+| 5.20 | Older pieces with files that aren't in the game: `design-layer` (influence map), `mods`, `feature/animation-maker`, `feature/people-begun` | From before 27 December, the main team's. Most `plan/…` branches are only the papers of what was built since | the branches |
 
 ## 6. Dropped or banked: don't begin
 | # | What | Why | Where it is kept |
@@ -193,10 +209,103 @@ One line each. Where there is a suggestion, it is ours and not the owner's yes. 
 | 6.15 | Another game engine, or a new way of drawing everything | Not worth it; the Fate Engine is the way | `graphics-advice.md` |
 
 ## Work that isn't on GitHub, or was never tested
-@@W
+**Only outside GitHub**
+- The owner's approved pictures, films and trial pages, the drafts of the ten texts (row 4.8), the release notes (row 4.37) and some tools lie in the project's own files, not in this repository. The texts are needed for row 3.9: ask the owner for them, or wait until the Fate worlds project is back on 6 January.
+- The third look at the creatures (row 2.20) left one small test patch there and no branch.
+- Crimson Edge's two finished models and their scripts (row 2.14) are there too; only the game's code is on `z09wsj`.
+- Every other piece named above was found on GitHub at 23:59 on 31 December. What a computer held that wasn't pushed can't be seen from here; the threads were told to push before they stopped.
+
+**What was compared:** every branch but the test and backup ones was looked at. Of the 482 of the Fate worlds project and its helpers, 184 have commits `try/editor` lacks; whatever of those holds files or work the game doesn't have is a row above. The rest was joined by hand or in one piece, so GitHub shows it as ahead. The older 516 were only checked for files the game doesn't have.
+
+**Never tested, for everything here:** phones, Android, Mac, Linux, sounds by ear, and a real AI in the new worlds. Most was never seen on a real graphics card, but for what the owner played.
 
 ## All 84 threads, one by one
 "Closed" threads were read through their notes for whatever they left undone, "idle" and "working" ones through their last reports as well.
 
-_Being written._
+| # | Thread | State on 31 December | Looked at | Its rows |
+|---|---|---|---|---|
+| 1 | Create a master document for leads | working | yes | this list, MASTER.md |
+| 2 | Fix bugs reported on GitHub | working | yes | 1.1, 1.5, 2.40 to 2.52 |
+| 3 | Stop Escape jumping to Earth map | working | yes | 1.4 |
+| 4 | Design the Liss solar system | paused until Saturday | yes | 2.1, 3.5, 4.3, 4.23 |
+| 5 | Take over as Alpha for Fate | working | yes | joins chapter 1; 3.19, 2.38, 4.37 |
+| 6 | Test a new moon inside the game | paused until Saturday | yes | 1.6, 1.7, 2.2, 2.24, 3.13 |
+| 7 | Add new heads to the Editor | paused until Saturday | yes | 2.14, 4.7 |
+| 8 | Jump and drive on empty planets | paused, its part is with Alpha | yes | 1.3, 2.10, 3.4, 5.2 |
+| 9 | Fill space with living ship traffic | working | yes | 1.2, 2.11, 2.12, 4.26 |
+| 10 | Rethink the zoom-in colony system | **idle** | yes | 2.7, 2.8, 3.1, 3.2, 3.3, 4.4, 4.5 |
+| 11 | Remove AI calls from Earth phase | **idle** | yes | 3.9, 4.8, 4.9, 5.5 |
+| 12 | Give the Liss city a purpose | **idle** | yes | 2.26, 3.11, 3.12, 4.19, 5.4. Its own work is all joined in `sd66se` |
+| 13 | Rebuild the Liss ring and defences | **idle** | yes | 2.9, 4.18, 4.40 |
+| 14 | Try a new look for worlds | **idle** | yes | 2.27, 2.37, 3.13, 5.3. Its own work is all joined in `sd66se` |
+| 15 | Make cities react to your crimes | **idle** | yes | 2.23, 4.14, 4.15, 4.16 |
+| 16 | Fill cities with walking people | **idle** | yes | 3.17, 3.23. Nothing half done, last mend is in `sd66se` |
+| 17 | Convert moons and empty planets | **idle** | yes | 2.3, 2.4, 2.5, 2.6, 5.10, 5.16 |
+| 18 | Try a bug swarm battle on foot | **idle** | yes | 4.24. Trial finished, nothing to do before the answer |
+| 19 | Build the Ouranth's city | **idle** | yes | 2.22, 3.6. May be closed after that |
+| 20 | Play version 0.0.30 for faults | **idle** | yes | 2.15, 4.28 |
+| 21 | Create new beautiful faces | **idle** | yes | 2.16 |
+| 22 | Build Earth's cities and streets | **idle** | yes | 2.17, 6.2 |
+| 23 | Bring alien creatures to life | **idle** | yes | 2.20, 4.34 |
+| 24 | Fit new clothes to our bodies | **idle** | yes | 2.19 |
+| 25 | Create the glass world | **idle** | yes | 2.18, 2.6 |
+| 26 | Fix bugs in wars and fleets | **idle** | yes | 2.21, 5.11 |
+| 27 | Add fish and birds to Liss world | closed | yes | nothing left; joined in `sd66se`. The bloom's quick fold beside a boat was only calculated: look in 1.6 |
+| 28 | Stop colonies on alien home worlds | closed | yes | 6.8, 5.1 |
+| 29 | Rebuild London's walk from flat to street | closed | yes | 6.1 |
+| 30 | Create London for the opening scene | closed | yes | 6.1 |
+| 31 | Add the blonde woman's head | closed | yes | nothing left |
+| 32 | Add the ponytail woman's head | closed | yes | 3.20 (an ear) |
+| 33 | Fix crash flying to Liss world | closed | yes | 3.18 |
+| 34 | Save nation city designs on GitHub | closed | yes | 3.7, 4.25 |
+| 35 | Redesign ships over Liss city | closed | yes | nothing left; joined in `sd66se` |
+| 36 | Build the wild islands of the Liss | closed | yes | 4.20 |
+| 37 | Build four more Liss towns | closed | yes | 4.20, 2.26 |
+| 38 | Drive the Liss boats anywhere | closed | yes | 4.22 |
+| 39 | Fill the Liss buildings with detail | closed | yes | 2.26, 2.25 |
+| 40 | Build the Liss planet and its islands | closed | yes | 4.20, 3.13 |
+| 41 | Build homes to buy in Liss city | closed | yes | 4.13, 2.26 |
+| 42 | Choose your character at the start | closed | yes | 3.21, 4.31, 5.7 |
+| 43 | Travel and mark places on the map | closed | yes | nothing left |
+| 44 | Mark capitals on the space map | closed | yes | nothing left; 3.5 uses its signs |
+| 45 | Test WebGPU for the new worlds | closed | yes | 6.4 |
+| 46 | Try a smoother, Sims-like character | closed | yes | 6.5 |
+| 47 | Mine ores in space | closed | yes | 3.18 (selling ore, a full hold) |
+| 48 | Fix freezes and slow parts | closed | yes | 2.51, 3.22 |
+| 49 | Fix bugs in flying and space | closed | yes | 2.38, 5.15 |
+| 50 | Make the suns look real | closed | yes | 4.35 |
+| 51 | Build the aliens' home worlds | closed | yes | 3.6, 3.22, 5.14 |
+| 52 | Make space battles look real | closed | yes | 4.32 |
+| 53 | Speed up the whole game | closed | yes | 2.37, 3.21 |
+| 54 | Speed up flying and space battles | closed | yes | 3.21, 4.32 |
+| 55 | Buy and sell at space stations | closed | yes | 3.10 |
+| 56 | Add new spaceship weapons | closed | yes | 3.10 |
+| 57 | Hunt bugs in space fights | closed | yes | 4.32, 4.33 |
+| 58 | Improve the scenes | closed | yes | 3.20 |
+| 59 | Redesign the space map's cards | closed | yes | nothing left |
+| 60 | Make ordinary planets less bland | closed | yes | 3.22; replaced by 2.3 |
+| 61 | Make pirates drop loot | closed | yes | 3.10, 3.8 |
+| 62 | Make a testing scenario for Fate | closed | yes | nothing left |
+| 63 | Make space combat better | closed | yes | 4.32 |
+| 64 | Make the spaceships look real | closed | yes | 2.36, 4.35 |
+| 65 | Improve life on Earth | closed | yes | 4.29, 4.28, 4.30, 4.36, 5.6 |
+| 66 | Make Earth's warfronts better and easier | closed | yes | 2.21 |
+| 67 | Fix bugs in people and Editor | closed | yes | 3.20, 2.30 |
+| 68 | Explain the Claude usage screenshot | closed | yes | not about the game |
+| 69 | Improve the game's AI | closed | yes | 4.11, 4.10 |
+| 70 | Give the custom NPCs families | closed | yes | nothing left; children: 2.13 |
+| 71 | Mix ears, horns and skin | closed | yes | 3.20 |
+| 72 | Add the Nordic woman's head | closed | yes | nothing left |
+| 73 | Make special characters from models | closed | yes | 3.14, 3.15 |
+| 74 | Pick ships next to Actions | closed | yes | 2.38 |
+| 75 | Give humans their own look | closed | yes | 3.20 |
+| 76 | Build the Ordin's city | closed | yes | 3.6, 3.22 |
+| 77 | Give a sea world real life | closed | yes | 3.22 |
+| 78 | Build homes for other alien peoples | closed | yes | 3.6 |
+| 79 | Build the Hurn's city | closed | yes | 3.6, 3.7 |
+| 80 | Design six new superweapons | closed | yes | 2.33 |
+| 81 | Add the curly-haired woman's head | closed | yes | nothing left |
+| 82 | Give three worlds their themes | closed | yes | 3.22 |
+| 83 | Improve how superweapons strike | closed | yes | 2.33 |
+| 84 | Add the silver-haired man's head | closed | yes | nothing left |
 

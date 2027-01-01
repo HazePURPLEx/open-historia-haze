@@ -2,7 +2,9 @@
 
 **Read this first, whoever you are and whatever account you work on. Then read the page for your job, linked below.** It is short on purpose: what the game is now, what the owner has decided, who works on what, what isn't in the game yet, and what changed, newest on top.
 
-*Last checked against GitHub: 31 December 2026, 23:44. All times are London.*
+**From Saturday 2 January, work from [SATURDAY.md](SATURDAY.md):** everything still open in one list, with how far it is, its branch, its guide and the next step. Ready first, then begun, then approved. It also says what waits for the owner, and what nobody may begin.
+
+*Last checked against GitHub: 1 January 2027, 00:10. All times are London.*
 
 **Don't judge the state of the game by what is in `try/editor`.** The biggest new work, the new worlds with the Liss' city, is on branches of its own and has no pull request yet. See section 4.
 
@@ -79,7 +81,7 @@ The rules for all code are in [AGENTS.md](https://github.com/HazePURPLEx/open-hi
 | **Other Claudes on accounts of their own** | Heads, hair and movement for the Editor: [BOARD.md](BOARD.md), section 2 |
 
 ### For the team leads: taking over from Saturday to 6 January
-The owner's decision: the second account carries on while the Fate worlds project pauses, and the work comes back on 6 January. Everything is pushed; nothing you need lies outside GitHub.
+The owner's decision: the second account carries on while the Fate worlds project pauses, and the work comes back on 6 January. Everything is pushed, as far as GitHub shows. The few things that lie elsewhere stand at the end of [SATURDAY.md](SATURDAY.md).
 
 **The aim for 3 January:** the Liss' city finished and inside the real game, and the three trial streets. The Liss' city goes first if there isn't time for all of it.
 
@@ -88,17 +90,17 @@ The owner's decision: the second account carries on while the Fate worlds projec
 2. **One Alpha only.** Write in the first lines of [BOARD.md](BOARD.md) who is Alpha now, with date and time, before anything is joined. If something was joined or pushed to these branches in the last hours, Fate worlds is still at work: ask the owner first.
 3. **Go on from the newest commit of a branch, on a new branch of your own.** The old ones stay as they are, so that both sides can be merged on 6 January.
 
-**What to carry on, in the owner's order.** The guides are in `docs/integration/worlds/` on the branch named; the part to read first is in brackets.
+**What to carry on: the rows of [SATURDAY.md](SATURDAY.md), from the top.** The table below is the older, shorter plan; where the two differ, that list holds. The guides are in `docs/integration/worlds/` on the branch named; the part to read first is in brackets.
 
 | Order | Work | Branch | Guide |
 |---|---|---|---|
 | 1 | The Liss' city: its speed, once the owner has measured it on the real graphics card. That number decides what comes next | `claude/project-thread-7gh6fi` | `made-worlds-next.md` ("Next, in this order") |
 | 2 | What the owner finds in the city, and a few spots where one gets stuck | `claude/project-thread-mfzfm4` and `claude/project-thread-qezx2r` | `liss-insides.md` ("Next, in this order") and `city-life.md` ("NEXT") |
 | 3 | The rest of the Liss' world: islands, boats, ring, star system. What to do there waits for the owner | see section 4 | see section 4 |
-| 4 | All of it inside the real game, in a private build: nothing is joined before the owner's yes | `claude/project-thread-sd66se`. It holds the Liss' world as of about 09:50; the newest city still has to be taken in. No player has tried it on Windows yet | `moon-in-the-game.md` ("NEXT") |
+| 4, **now first** | All of it inside the real game. The newest city, islands, homes, prison, moving ships and the rover are joined. The owner has played trial app 3; **trial app 4 is the first job** | `claude/project-thread-sd66se` | `liss-into-the-game.md` ("START HERE") |
 | Beside 1 to 4 | The three trial streets | new, see below | below |
 | Resting | Crowds, ships, empty planets, the rover | `ih0guh`, `6gocqz` (both joined into the city), `g08fmv`, `3cnyvr` | `crowd-next.md`, `liss-ships.md`, `empty-planets.md`, `driving.md` ("Next" or "Open" in each) |
-| Always | Joining and sending versions of the present game. Next is 0.0.64, and nothing is being put together now | `try/editor` | [ALPHA.md](ALPHA.md), section 11 |
+| Always | Joining and sending versions of the present game | `try/editor` | [ALPHA.md](ALPHA.md), section 11 says which version is next |
 
 The streets can be built at the same time, as they need only files of their own.
 
@@ -129,7 +131,7 @@ A piece of street of 50 to 100 metres for each people. The owner judges how it l
 | **New colonies on foot** | `f1265l` | Way A chosen. The cleaned-up trial and a page for each colony wait for the owner's look. Not in the game; today's colonies stay as they are until then. Commit `8922a73dd`. Guide: `new-colonies.md` |
 | Moons and empty planets | `g08fmv` | All 27 kinds done, look approved. Next: the one-of-a-kind worlds |
 | Jumping and a rover | `3cnyvr` | Works on a trial page |
-| All of it inside the real game | `sd66se` | The Moon, three planets, and the Liss' city, boats, eleven islands, ring, portal and Ismere work in a private build, behind the switch. A second Windows trial app with all of it is built, not tried on Windows yet. Guide: `moon-in-the-game.md` |
+| All of it inside the real game | `sd66se` | The Liss' city, eleven islands, homes, prison, boats, ring, moving ships, Ismere, the Moon, three planets and the rover. The owner played trial app 3 on 31 December; app 4 comes next. Guide: `liss-into-the-game.md` |
 | Weapons on foot | `weapons/on-foot` | Being built by the owner's third account |
 | 720 things of twelve peoples | `items/loot-and-artifacts` | Artifacts, loot and goods in 3D, each people in its own style. The owner's yes: teams may use the list for shops, chests and markets. Nothing sells or drops them yet. Guide: `docs/integration/items/things.md` |
 | Capitals of the Hurn, Ordin and Ouranth | `try/editor` | Target pictures and designs only. **Nothing is built** |
@@ -152,6 +154,9 @@ Newest on top: date, from whom, to whom, what you need, in at most three lines. 
 - 31 December, from the things of the peoples, to shops, worlds, law and markets: the list of 720 things may be used now, with the owner's yes. What each of you would build is the table "What is needed" in `docs/integration/items/things.md` on `items/loot-and-artifacts`. Not part of that yes: new places, prices, new rules, and anything told to the AI.
 
 ## 6. What changed
+**1 January**
+- 00:10 · [SATURDAY.md](SATURDAY.md): everything still open in one list, 157 rows in six chapters, with a table of all 84 threads. Made from the chat, the notes, every thread, pull request, report and branch.
+
 **31 December**
 - 23:44 · What the owner found while playing the trial app with the Liss' city, who mends it and where, what is decided from 2 January, and what is open: first chapter of [WORLDS.md](WORLDS.md).
 - 23:42 · Vehicles and space suits in colonies look the same from afar as from near, without black dots and a pale glow: a fault the owner reported (417). In `try/editor`, goes out with the next version.
