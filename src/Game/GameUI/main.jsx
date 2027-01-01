@@ -156,6 +156,7 @@ const LazyAdvisorPanel = lazy(() =>
   import("./advisor").then((module) => ({ default: module.AdvisorPanel })),
 );
 // The flat Political map (Game/PoliticalMap/): loaded with the first game that has one.
+const LazyMapRecords = lazy(() => import("../Map/MapRecords.jsx"));
 const LazyPoliticalMap = lazy(() => import("../PoliticalMap/PoliticalMap.jsx"));
 // Its sea alone while its shapes are read, or the map he isn't looking at would be there first (BUGS.md B-61).
 // One page of the game: fetched when it is first opened, and a fault in it closes it alone (runtime/PageGuard.jsx).
@@ -1049,6 +1050,7 @@ const Main = ({
   return (
     <>
       {showWebGLWarning && <WebGLWarningPopup />}
+      {gameEntered && flat.can && <PageGuard name="What the map knows"><Suspense fallback={null}><LazyMapRecords /></Suspense></PageGuard>}
       {gameEntered && flat.shown && (
         <PageGuard name="The map" behind={<FlatMapComing />}><Suspense fallback={<FlatMapComing />}>
           {flat.failed ? <MapFileMissing /> : !flat.shapes ? <FlatMapComing /> : <div style={spaceOver ? MAP_UNDER_SPACE : hudStyle}><LazyPoliticalMap key={activeGame?.id} game={String(activeGame?.id || "")} shapes={flat.shapes} net={flat.net} covered={isMobile && Boolean(activeBottomPanel || isAdvisorOpen || isCountryOpen)} drawer={rightDrawerOpen && !isMobile ? advisorWidth : 0} events={eventsOpen && !isMobile} /></div>}

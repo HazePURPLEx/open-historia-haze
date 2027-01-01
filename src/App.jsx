@@ -15,7 +15,8 @@ const FirstSetup = lazy(() => import("./Game/GameUI/FirstSetup.jsx"));
 import StartupScreen from "./runtime/StartupScreen.jsx";
 import ErrorBoundary from "./runtime/ErrorBoundary.jsx";
 import { PageGuard } from "./runtime/PageGuard.jsx";
-import { markMapIdle, markPolitiesReady } from "./runtime/mapReadiness.js";
+import { useWorldMapNeeded } from "./Game/Map/worldMapNeeded.js";
+import { FLAT_MAP_DRAWN_EVENT, markMapIdle, markPolitiesReady } from "./runtime/mapReadiness.js";
 import AppUpdateBanner from "./runtime/AppUpdateBanner.jsx";
 import {
   STARTUP_TIME_BUDGET_MS,
@@ -37,6 +38,8 @@ import { prefetchGameplay } from "./Game/AI/gameplayLazy.js";
 import { isConstrainedDevice } from "./runtime/deviceProfile.js";
 
 // A world map that failed says so itself (PageGuard): nothing waits for it to be drawn (runtime/mapReadiness.js).
+// (Asleep in a game played on the flat map, until something only this one draws is looked at: Game/Map/worldMapNeeded.js.)
+const WorldMapWhenNeeded = (props) => (useWorldMapNeeded() ? <WorldMap {...props} /> : null);
 const worldMapFailed = () => { markPolitiesReady(); window.setTimeout(markMapIdle, 400); };
 
 const WorldShell = {
@@ -225,14 +228,16 @@ function GameApp() {
     if (noticeShown && !notice.preview) rememberUpdate(notice.updates[0].id);
   }, [noticeShown, notice]);
 
-  const handleFirstWorldIdle = () => {
+  const handleFirstWorldIdle = useCallback(() => {
     if (worldIdleRef.current) return;
     worldIdleRef.current = true;
 
     // Warm the AI chunk now that the map has settled, so the player's first turn
     // pays for the turn and not for the download too.
     prefetchGameplay();
-  };
+  }, []);
+  // (The flat map is the map he looks at: drawn, it counts as settled too.)
+  useEffect(() => { window.addEventListener(FLAT_MAP_DRAWN_EVENT, handleFirstWorldIdle); return () => window.removeEventListener(FLAT_MAP_DRAWN_EVENT, handleFirstWorldIdle); }, [handleFirstWorldIdle]);
 
   return (
     <>
@@ -240,7 +245,7 @@ function GameApp() {
     {gameEntered && (
       <PageGuard name="The world map" again={activeGameId} onFault={worldMapFailed}>
       <Suspense fallback={null}>
-      <WorldMap
+      <WorldMapWhenNeeded
       key={`map-${activeGameId || "default"}`}
       mapRef={mapRef}
       terrainEnabled={isTerrainEnabled}
