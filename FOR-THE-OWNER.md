@@ -9,7 +9,8 @@ Written on 1 January from the talk in [issue 399](https://github.com/HazePURPLEx
 4. **Every ship, colony and delivery has an owner.** Losing a job or an office loses the command, never the other way round.
 5. **Other owners are worked out once a month,** so that many of them don't slow the game.
 6. **Fights come early, wars later.** First one good duel, then bigger battles. The first war is small, between two human owners over one place, and a treaty can end it before it begins.
-7. **The order of building:** who owns what, lanes, deliveries, owners with their own money, then war. Work on the fight itself runs beside it from the start.
+7. **The order of building:** who owns what, deliveries, owners with their own money, a small war over the ice on the Moon, the star technology, then lanes. Work on the fight itself runs beside it from the start.
+8. **What you can't pay must stay owed.** Today an unpaid bill is forgotten, so somebody who plays by the month ends the year twice as rich as somebody who skips it.
 
 ## What you have decided, 1 January
 1. **One can run out of money at the end of a month.** It brings a letter, a lender or the landlord.
