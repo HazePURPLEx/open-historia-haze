@@ -1,6 +1,8 @@
-# The payday: a proposal, not decided
+# The payday
 
-Everything with a fixed rate is booked once, when the calendar month closes: wages, regular income, rent, regular costs, upkeep, then tax, then debts. It replaces the rules for exact pennies in [THE-MONTH.md](THE-MONTH.md) **only if the owner says yes**. The list of debts is the same either way, so its first step can be built before the answer.
+**Decided by the owner on 1 January: yes.** How it is built below is advice from Performance, Fate Worlds and ChatGPT. Nothing is built yet.
+
+Everything with a fixed rate is booked once, when the calendar month closes: wages, regular income, rent, regular costs, upkeep, then tax, then debts. It takes the place of the daily drip, so the rules for steps inside a month in [THE-MONTH.md](THE-MONTH.md) are no longer needed.
 
 ## What it needs
 - **A short list for the month:** `month: [{ of, kind, sum }]`. When something with a rate begins, changes or ends, its days so far this month are put there. Nobody is paid yet. The close adds the list, books it and empties it.

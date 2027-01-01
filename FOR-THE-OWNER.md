@@ -18,25 +18,20 @@ Written on 1 January from the talk in [issue 399](https://github.com/HazePURPLEx
 3. **Rockets can fail,** rarely, and the player sees why.
 4. **A time skip stops when something you are responsible for is due,** with a switch to turn that off.
 5. **There are ancient roads between far regions,** and nobody knows who built them.
+6. **The Liss are built in, but hidden** until you say they are ready. You play them in a trial before that, and players then get all the new worlds in one update.
+7. **A bill you can't pay stays owed,** in running games too, counted from the day of the update.
+8. **There is a payday.** Wages and bills come once a month, and the page shows before that what comes in and what is due.
+9. **The small cards of daily life also come with the AI on,** one a week at most. The AI is told nothing new, and the switch "Event cards" turns them off.
 
 ## Still open
-
-These four first. A plain yes to all of them is enough.
-
-| | Question | What we suggest |
-|---|---|---|
-| 1 | May the Liss be joined switched off, so that players get all new worlds in one update? | Yes |
-| 2 | Does a bill you can't pay stay owed, in running games too, counted from the day of the update? | Yes. Today it is simply forgotten |
-| 3 | Shall there be a payday? Wages and bills would be booked once, when the month closes, instead of a little every day | Yes. The page shows before that what comes in and what is due. A short skip then ends without wages, and says when they come |
-| 4 | May the small cards of daily life, such as the boiler, the parcel or a neighbour, also come with the AI on? Today they come only without it | Yes: one a week at most, while the clock runs. Nothing new is told to the AI, and the switch "Event cards" turns them off |
 
 These can wait until there is something to look at:
 
 | | Question | What we suggest |
 |---|---|---|
-| 5 | Is the Solar System seen straight down too, like the stars? | We make both views, and you pick |
-| 6 | What happens when somebody lands on ground that another holds? Today your six people simply take it over, and nobody minds | It stays possible, but the holder answers: a protest, a price, or a quarrel |
-| 7 | May the player fight one of the great peoples, and win or lose regions? | Yes, after the small war works |
+| 1 | Is the Solar System seen straight down too, like the stars? | We make both views, and you pick |
+| 2 | What happens when somebody lands on ground that another holds? Today your six people simply take it over, and nobody minds | It stays possible, but the holder answers: a protest, a price, or a quarrel |
+| 3 | May the player fight one of the great peoples, and win or lose regions? | Yes, after the small war works |
 
 Until you say otherwise we plan with our suggestions.
 
