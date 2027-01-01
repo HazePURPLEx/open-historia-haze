@@ -177,6 +177,7 @@ Newest on top: date, from whom, to whom, what you need, in at most three lines. 
 
 ## 6. What changed
 **1 January**
+- 17:58 · Parts go anywhere in the Editor (PR 426) and the alien maker is banked with its pictures (PR 425). Both wait to be joined: [SATURDAY.md](SATURDAY.md) rows 1.8, 1.9 and 6.18.
 - 17:10 · The main team has read and taken the handover for the weekend. Its branch for the main screen, the order of the links and the four gaps to shut before the Liss are joined hidden are in [SATURDAY.md](SATURDAY.md), rows 1.7, 3.7, 3.24 and 3.26.
 - 16:28 · The owner's yes to all the new words for the AI in [AI-WORDS.md](AI-WORDS.md). To build: [SATURDAY.md](SATURDAY.md) row 3.31.
 - 16:27 · New words for the AI, so that it is told of one person's life and not of a country: [AI-WORDS.md](AI-WORDS.md). They wait for the owner's yes; nothing is built.

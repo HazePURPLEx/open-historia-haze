@@ -14,12 +14,12 @@
 
 | Chapter | Rows |
 |---|---|
-| [1. Ready to join, or nearly](#1-ready-to-join-or-nearly) | 7 |
+| [1. Ready to join, or nearly](#1-ready-to-join-or-nearly) | 9 |
 | [2. Begun](#2-begun) | 53 |
 | [3. Approved, not begun](#3-approved-not-begun) | 33 |
 | [4. Waits for the owner's answer](#4-waits-for-the-owners-answer) | 42 |
 | [5. Ideas for later](#5-ideas-for-later) | 20 |
-| [6. Dropped or banked: don't begin](#6-dropped-or-banked-dont-begin) | 17 |
+| [6. Dropped or banked: don't begin](#6-dropped-or-banked-dont-begin) | 18 |
 | [All 84 threads, one by one](#all-84-threads-one-by-one) | 84 |
 
 ## 1. Ready to join, or nearly
@@ -32,6 +32,8 @@
 | 1.5 | A plain way into the seven older cities: a line on landing, and the button on foot too | **Done: in 0.0.69** (PR 420) | `worlds/way-into-their-cities` | the commit | Nothing | no |
 | 1.6 | **The Liss inside the real game: trial app 4.** City, eleven islands, homes, prison, clock, fast travel, boats, Ismere, ring, moving ships, shorter clouds, rover, Moon, three planets | Everything named is joined, nothing packed since app 3 | `sd66se` | `liss-into-the-game.md` ("START HERE") | Join the newest `try/editor`, then the portal (row 2.1), then what is ready of rows 2.3 and 2.4; tests, build, play once, pack for Windows. **The first job for the Liss.** The main screen's flat map waits for it, because both change `zoomView.js` and `SpaceMap.jsx` | plays it, then says yes or no |
 | 1.7 | **The Liss built in, but hidden** until the owner says they are ready; players then get all the new worlds in one update (the owner, as passed on by the main team, 1 January, 15:40) | Update notice written. Missing: the build's switch set to `liss` or `1`, notice lines for Moon and rover, pictures of each changed screen, the pull request. The download grows by about 160 MB | `sd66se` | `liss-into-the-game.md` ("Missing before it can go") | **First shut four gaps, or hidden isn't hidden:** what hangs round their worlds, the new ships, the crimes on the Rules & AI page, the update notice. One switch for all: [which files and how](https://github.com/HazePURPLEx/open-historia-haze/issues/399#issuecomment-8285201377), with [one correction](https://github.com/HazePURPLEx/open-historia-haze/issues/399#issuecomment-8285552103). Then a play with the switch off in a save that has met the Liss. Then join them into `try/editor` switched off, after all tests. **Hidden means a player can't find them by any way:** not on the map, in a search, in a job, in the news or through the Advisor. The owner plays them in a trial (row 1.6) before they are shown. For the one update, rows 2.3 to 2.6 are still missing at least. Our reading: rows that say "after the Liss are in the game" may begin once they are joined hidden | when they are shown to players |
+| 1.8 | **Parts go anywhere in the Editor:** dragged onto the body, limbs and other parts, one or a pair, nothing in the air where a head or limb is gone | Finished, with notice and tests. The owner asked for it on 1 January | `claude/project-thread-qea32b`, PR 426 | the pull request | Join into `try/editor` | no |
+| 1.9 | The alien maker, kept for later: documents and pictures only | Finished | `worlds/alien-maker-banked`, PR 425 | `docs/design/alien-maker/` | Join into `try/editor` | no; nobody builds it before the owner says so, row 6.18 |
 
 ## 2. Begun
 | # | What | How far | Branch or PR | Guide | Next step | Owner still to decide? |
@@ -224,6 +226,7 @@ One line each. Where there is a suggestion, it is ours and not the owner's yes. 
 | 6.15 | Another game engine, or a new way of drawing everything | Not worth it; the Fate Engine is the way | `graphics-advice.md` |
 | 6.16 | Notes for AIs in CLAUDE.md (was row 2.32) | Archived by the owner, as passed on by the main team, 1 January. The branch stays, nobody works on it; the pull request may be closed unmerged | `7nq4ah`, PR 2 |
 | 6.17 | "Nothing hidden", the longer Rules & AI page (was row 2.35) | Archived by the owner, as passed on by the main team, 1 January. The branch stays, nobody works on it | `te3449` |
+| 6.18 | The alien maker (free bodies, parts dragged on) | Banked by the owner, 1 January | `docs/design/alien-maker/` (PR 425) |
 
 ## Work that isn't on GitHub, or was never tested
 **Only outside GitHub**
