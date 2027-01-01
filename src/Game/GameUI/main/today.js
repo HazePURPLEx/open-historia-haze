@@ -1,0 +1,25 @@
+/*! Open Historia — what is still for him to decide, as the cards of Today © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// The one new list of the main screen (Today.jsx). Everything in it is asked and answered where it always was: this only says that it waits, and a press goes there. It is never written anywhere,
+// so nothing counts it as asked. With nothing to decide it is one card for somebody without work, or one quiet line. Pure.
+import { asksOf, askSaid } from "../../../runtime/space/age/programmes.js";
+import { choicesOf, choiceSaid } from "../../../runtime/space/age/waits.js";
+
+/** [{ key, icon, title, note, go }], what stopped the clock first. `cards`: the cards of daily life that wait (runtime/lifeCards/deal.js lifeCardsShown); `offered`: an event he may play himself. */
+export const decisionsOf = (world, { cards = [], offered = null } = {}) => {
+  const open = world?.hisSpace?.age ? choicesOf(world).open : [], stops = (one) => (one.stops ? 0 : 1);
+  return [
+    ...cards.filter((one) => one.status === "pending").map((one) => ({ key: `life:${one.occurrenceId}`, icon: "you", title: one.title, note: "", go: { events: true } })),
+    ...open.slice().sort((a, b) => stops(a) - stops(b)).map((one) => ({ key: `space:${one.id}`, icon: one.kind === "ship" || one.kind === "raid" || one.kind === "leader" ? "ship" : one.kind === "faction" ? "flag" : "dome", title: choiceSaid(one), stops: Boolean(one.stops), go: one.kind === "faction" ? { space: { factions: true, craft: one.about } } : { space: {} } })),
+    ...(world?.hisSpace?.age ? asksOf(world) : []).map((one) => ({ key: `ask:${one.id}`, icon: "flag", title: askSaid(one), go: { space: { others: true, craft: one.country } } })),
+    ...(offered ? [{ key: "event", icon: "events", title: offered.title || offered.headline || "", go: { event: true } }] : []),
+  ].filter((one) => one.title);
+};
+
+const A_YEAR = 12;
+/** What Today says with nothing to decide: { kind: "find", months } for somebody without work whose money runs out within a year, { kind: "work", left } once he has some, or null. */
+export const quietOf = (world, { months = null, monthly = 0 } = {}) => {
+  const sheet = world?.character; if (!sheet) return null;
+  const working = (sheet.jobs || []).filter((one) => one?.status === "working"), earns = working.length || (sheet.businesses || []).length || (world.ventures?.ventures || []).length;
+  if (!earns && months !== null && months < A_YEAR) return { kind: "find", months: Math.max(0, Math.floor(months)), cost: Math.round(-monthly) };
+  return working.length ? { kind: "work", name: working[0].role || working[0].name, left: Math.round(monthly) } : null;
+};

@@ -34,7 +34,8 @@ import MapModeSelector from "./MapModeSelector.jsx";
 import "./window/fold.css";
 import { DevModeSign } from "./devMode.jsx";
 import { OVER_ALONG_REM, useClear, useClearPage } from "./menu/clear.js";
-import { Menu } from "./menu/Menu.jsx";
+import { MainScreen } from "./main/MainScreen.jsx";
+import { MoneyLine } from "./main/MoneyLine.jsx";
 import { SpaceHost, SpaceSaid, useSpaceOver, useSpaceShown } from "../Space/SpaceHost.jsx";
 import { openSpace } from "../Space/openSpace.js";
 import { keptFor, whereHeWas } from "../Space/seat/kept.js";
@@ -1062,6 +1063,7 @@ const Main = ({
               onToggleCountry={toggleCountry}
               countryOpen={isCountryOpen}
               clear={clear}
+              lead={clear ? <MoneyLine /> : null}
             />
             <Toolbar
               clear={clear}
@@ -1076,7 +1078,7 @@ const Main = ({
               actionsTab={actionsTab}
             />
             <SpaceSaid />
-            {clear && !mainMenuOpen && <Menu activePanel={activeBottomPanel} onTogglePanel={toggleBottomPanel} advisorOpen={isAdvisorOpen} onToggleAdvisor={toggleAdvisor} advisorWaits={startForm.waiting} onSettings={openMenu} settingsOpen={isSettingsOpen} sign={devSign} />}
+            {clear && !mainMenuOpen && <MainScreen activePanel={activeBottomPanel} onTogglePanel={toggleBottomPanel} advisorOpen={isAdvisorOpen} onToggleAdvisor={toggleAdvisor} onAdvisor={openAdvisor} advisorWaits={startForm.waiting} onSettings={openMenu} settingsOpen={isSettingsOpen} sign={devSign} />}
             {joined && !isMobile && (isAdvisorOpen || (!clear && !rightDrawerOpen)) && <button type="button" className="oh-advisor-tab" style={advisorDockStyle} aria-expanded={isAdvisorOpen} aria-label={isAdvisorOpen ? "Fold the Advisor away" : "Open the Advisor"} title={isAdvisorOpen ? "Fold away" : "Open"} onClick={toggleAdvisor}><span aria-hidden="true">{isAdvisorOpen ? "›" : "‹"}</span>{!isAdvisorOpen && <b>Advisor</b>}</button>}
             <MapModeSelector dockStyle={advisorDockStyle} drawerWidth={rightDrawerOpen ? advisorWidth : 0} besideWarRoom={hasFronts} clear={clear} />
             {!powered && <Other

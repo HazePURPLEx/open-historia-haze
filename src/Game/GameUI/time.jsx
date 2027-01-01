@@ -2436,6 +2436,8 @@ const DateWidget = ({
     activePanel = null,
     // The picture has the screen (menu/clear.js): the date alone and its buttons, no box.
     clear = false,
+    // What stands first on the clear bar: his money (main/MoneyLine.jsx).
+    lead = null,
     mapRef,
     onSetPanel = null,
     onTogglePanel = null,
@@ -4178,6 +4180,7 @@ const DateWidget = ({
                 : null),
         }}
         >
+        {lead}
         {clear ? <button type="button" className="oh-clear-date" aria-label="Events" aria-pressed={openPanel === "history"} onClick={() => togglePanel("history")}><LiveDate still={hasValidGameDate ? formatGameDateReadable(rawGameDate, "D MMMM YYYY") : displayDate} pattern="D MMMM YYYY" /></button> : <><button
         type="button"
         className="oh-tap"
