@@ -15,6 +15,7 @@ import { openCharacterTab } from "../characterTabs.js";
 import { Icon } from "../menu/icons.jsx";
 import { moneyOf } from "./money.js";
 import { decisionsOf, quietOf } from "./today.js";
+import { startDay } from "./yours.js";
 import { useLife } from "./useLife.js";
 
 const MOST = 3, campaign = () => { try { return String(getLibraryState()?.activeGameId ?? "").trim(); } catch { return ""; } }, putAway = () => dismissedCards(campaign()).size;
@@ -31,7 +32,7 @@ export function Today({ onTogglePanel, activePanel, advisorOpen, onToggleAdvisor
   if (form) return advisorOpen ? null : <div className="oh-main-today" role="group" aria-label="Today"><button type="button" className="oh-main-box oh-along" onClick={onToggleAdvisor}><Icon name="spark" /><span><b>Say who you are</b><small>Your first form waits with the Advisor</small></span></button></div>;
   if (quiet?.kind === "find") return <div className="oh-main-today" role="group" aria-label="Today"><button type="button" className="oh-main-box oh-along" onClick={() => openCharacterTab("work")}><Icon name="business" />
     <span><b>Find work</b><small>{quiet.months === null ? "See the jobs you can get this month" : quiet.months < 1 ? "Your savings are gone within a month" : quiet.months === 1 ? "Your savings last about 1 month" : `Your savings last about ${quiet.months} months`}{quiet.cost > 0 && <>, <span data-no-translate="">{said(quiet.cost)}</span> a month goes out</>}</small></span></button></div>;
-  if (!waits.length) return <p className="oh-main-quiet">{quiet ? <><span data-no-translate="">{quiet.name}</span>: {quiet.left >= 0 ? <>about <span data-no-translate="">{said(quiet.left)}</span> left in a full month</> : <>about <span data-no-translate="">{said(-quiet.left)}</span> short in a full month</>}</> : "Nothing waits for you today"}</p>;
+  if (!waits.length) return <p className="oh-main-quiet">{quiet ? <><span data-no-translate="">{quiet.name}</span>: {quiet.starts ? <>starts <span data-no-translate="">{startDay(quiet.starts, date)}</span></> : quiet.left >= 0 ? <>about <span data-no-translate="">{said(quiet.left)}</span> left in a full month</> : <>about <span data-no-translate="">{said(-quiet.left)}</span> short in a full month</>}</> : "Nothing waits for you today"}</p>;
   const shown = all ? waits : waits.slice(0, MOST);
   return <div className="oh-main-today" role="group" aria-label="Today" data-all={all ? "" : undefined}>
     {shown.map((one) => <button type="button" className="oh-main-box oh-along" key={one.key} data-stops={one.stops ? "" : undefined} title={one.title} onClick={go(one.go)}><Icon name={one.icon} /><span><b>{one.title}</b></span></button>)}

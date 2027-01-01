@@ -14,7 +14,7 @@ import { showOnMap } from "../../PoliticalMap/store.js";
 import { spotOf } from "../window/spots.js";
 import { goTo } from "../window/trail.js";
 import { useLife } from "./useLife.js";
-import { yoursOf } from "./yours.js";
+import { startDay, yoursOf } from "./yours.js";
 
 const initials = (name) => String(name).split(/\s+/).filter(Boolean).slice(0, 2).map((word) => word[0]).join("").toUpperCase();
 const many = (count) => (count >= 1e6 ? `${(count / 1e6).toFixed(count >= 1e7 ? 0 : 1)}m` : count >= 1e4 ? `${Math.round(count / 1e3)}k` : Number(count).toLocaleString("en-GB"));
@@ -29,7 +29,7 @@ export function Yours() {
     else if (to.country) showOnMap({ country: to.country }); else if (to.world) openSpace({ place: { colony: to.world } }); else if (to.ship) openSpace(mapOf(to.ship));
   };
   const note = (one) => one.sum !== undefined ? (one.sum ? <em data-no-translate="" data-up={one.sum > 0 ? "" : undefined}>{said(one.sum, { signed: true })}</em> : null)
-    : one.cost ? <em><span data-no-translate="">{said(one.cost)}</span> a month</em> : one.jobs ? <em>{`${one.jobs} ${one.jobs === 1 ? "job" : "jobs"} this month`}</em>
+    : one.starts ? <em>Starts <span data-no-translate="">{startDay(one.starts, date)}</span></em> : one.cost ? <em><span data-no-translate="">{said(one.cost)}</span> a month</em> : one.jobs ? <em>{`${one.jobs} ${one.jobs === 1 ? "job" : "jobs"} this month`}</em>
       : one.people !== undefined ? (one.people > 0 ? <em><span data-no-translate="">{many(one.people)}</span> people</em> : null)
         : one.note ? <em data-calls={one.calls ? "" : undefined}>{one.note}{one.due && <>, <span data-no-translate="">{formatGameDateShort(one.due)}</span></>}</em> : null;
   return <nav className="oh-main-box oh-main-yours oh-along" aria-label="Yours">
