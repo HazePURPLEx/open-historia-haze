@@ -17,10 +17,12 @@ export function MainScreen({ activePanel, onTogglePanel, advisorOpen, onToggleAd
   const toPage = (panel) => () => { if (settingsOpen) onSettings(); onTogglePanel(panel); };
   return <div className="oh-main" data-page={page ? "" : undefined}>
     {!page && !out && <Yours />}
-    <div className="oh-main-box oh-main-corner oh-along" role="group" aria-label="Research, Settings and Exit game">
+    <div className="oh-main-box oh-main-corner oh-along" data-left="" role="group" aria-label="Settings and Exit game">
+      <button type="button" aria-current={settingsOpen ? "page" : undefined} onClick={onSettings}><Icon name="cog" /><span>Settings</span></button>
+      {exit && <button type="button" onClick={exit}><Icon name="exit" /><span>Exit game</span></button>}
+    </div>
+    <div className="oh-main-box oh-main-corner oh-along">
       <button type="button" aria-current={activePanel === "science" ? "page" : undefined} onClick={toPage("science")}><Icon name="science" /><span>Research</span></button>
-      <button type="button" aria-label="Settings" title="Settings" onClick={onSettings}><Icon name="cog" /></button>
-      {exit && <button type="button" aria-label="Exit game" title="Exit game" onClick={exit}><Icon name="exit" /></button>}
     </div>
     <div className="oh-main-low">
       {!page && activePanel !== "skip" && <Today {...{ activePanel, onTogglePanel, advisorOpen, onToggleAdvisor }} form={begins} />}
