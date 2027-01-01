@@ -1,5 +1,7 @@
 # The first of the month, and the five records
 
+**New order, 1 January:** the money work on this page comes last, after the new main screen, the links between the parts of the game, and rivals and battles. Where the page says what goes first on Saturday, this line wins.
+
 The corrected table from [issue 399](https://github.com/HazePURPLEx/open-historia-haze/issues/399), 1 January. Advice from Performance, Fate Worlds and ChatGPT. Reasoned through and partly tried outside the game; nothing of it is in the game. New games only, except the mend for unpaid bills.
 
 ## Every day
