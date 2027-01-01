@@ -32,7 +32,7 @@ test("the tiles of the main screen have Fate and Love life once each, after Busi
   const menu = await readFile(new URL("./Menu.jsx", import.meta.url), "utf8"), tiles = await readFile(new URL("../main/Tiles.jsx", import.meta.url), "utf8"), phone = await readFile(new URL("../chat.jsx", import.meta.url), "utf8");
   assert.ok(tiles.indexOf("PAGES.map") < tiles.lastIndexOf("OWN_PAGES.map"));
   assert.equal(tiles.match(/OWN_PAGES\.map/g).length, 1);
-  assert.ok(menu.indexOf("OWN_PAGES.map") < menu.indexOf('name="Ships"'));
+  assert.equal(menu.match(/"Ships"/g).length, 1); assert.match(menu, /\["ship", "Ships", \{ place: "fleets" \}, "fleets"\]/);
   assert.match(phone, /\["Business", "business"\]\][\s\S]{0,400}OWN_PAGES\.map[\s\S]{0,300}name="Ships"/);
 });
 

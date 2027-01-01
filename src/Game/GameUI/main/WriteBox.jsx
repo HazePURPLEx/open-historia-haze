@@ -5,6 +5,8 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useAiOff } from "../../../runtime/aiSwitch.js";
 import { useRuntimeState } from "../../../runtime/useRuntimeState.js";
 import { queueWritten } from "../actions.jsx";
+import { openSpace } from "../../Space/openSpace.js";
+import { hasShips } from "../../Space/waiting.js";
 import { Icon } from "../menu/icons.jsx";
 import { OWN_PAGES, openOwnPage } from "../menu/ownPages.js";
 import { useOffers } from "../menu/offers.js";
@@ -15,7 +17,7 @@ import { TABS, openCharacterTab } from "../characterTabs.js";
 import { named } from "./find.js";
 import { useLife } from "./useLife.js";
 
-const PANELS = [["you", "You", "you"], ["people", "People", "people"], ["business", "Business", "business"], ["power", "Power", "power"], ["science", "Science", "science"], ["plan", "Actions", "events"], ["social", "Phone", "phone"], ["ships", "Ships", "ship"], ["history", "Events", "events"]];
+const PANELS = [["you", "You", "you"], ["people", "People", "people"], ["business", "Business", "business"], ["power", "Power", "power"], ["science", "Science", "science"], ["plan", "Actions", "events"], ["social", "Phone", "phone"], ["history", "Events", "events"]];
 const TOLD_MS = 8000;
 const queuedOf = (rows) => (Array.isArray(rows) ? rows.filter((one) => (one?.status ?? "planned") === "planned").length : 0);
 
@@ -24,6 +26,7 @@ export function WriteBox({ onTogglePanel, activePanel, onAdvisor, advisorOpen, o
   const { world, date } = useLife(), off = useAiOff(), { places } = useOffers(), queued = useRuntimeState("actions", queuedOf) || 0, typed = text.trim(), looks = here && typed.length > 1;
   const everything = useMemo(() => (looks ? [
     ...PANELS.map(([panel, name, icon]) => ({ key: panel, name, icon, note: "Page", press: () => { if (activePanel !== panel) onTogglePanel(panel); } })),
+    ...(hasShips(world) ? [{ key: "ships", name: "Ships", icon: "ship", note: "Page", press: () => openSpace({ place: "fleets" }) }] : []),
     ...OWN_PAGES.map((one) => ({ key: one.key, name: one.name, icon: one.icon, note: "Page", press: () => openOwnPage(one) })),
     ...TABS.map(([tab, name]) => ({ key: `tab:${tab}`, name, icon: "you", note: "Page", press: () => openCharacterTab(tab) })),
     ...everybody(world, date).filter((one) => !one.gone).map((one) => ({ key: `who:${one.name}`, name: one.name, icon: "people", note: one.tie || "Person", own: true, press: () => openPersonPage(one.name) })),

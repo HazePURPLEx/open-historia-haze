@@ -16,7 +16,7 @@ export function MainScreen({ activePanel, onTogglePanel, advisorOpen, onToggleAd
   useHomeFirst(); const { exit } = useOffers(), out = activePanel === "social", page = Boolean(activePanel) && !out && activePanel !== "skip";
   const toPage = (panel) => () => { if (settingsOpen) onSettings(); onTogglePanel(panel); };
   return <div className="oh-main" data-page={page ? "" : undefined}>
-    {!page && !out && <Yours {...{ activePanel, onTogglePanel }} />}
+    {!page && !out && <Yours />}
     <div className="oh-main-box oh-main-corner oh-along" role="group" aria-label="Research, Settings and Exit game">
       <button type="button" aria-current={activePanel === "science" ? "page" : undefined} onClick={toPage("science")}><Icon name="science" /><span>Research</span></button>
       <button type="button" aria-label="Settings" title="Settings" onClick={onSettings}><Icon name="cog" /></button>

@@ -3,6 +3,7 @@ import React, { useMemo, useState } from "react";
 import { formatGameDateShort } from "../../../runtime/gameDates.js";
 import { personStatRow } from "../../../runtime/person.js";
 import { openSpace } from "../../Space/openSpace.js";
+import { mapOf } from "../../Space/send/ShipsPanel.jsx";
 import { shortMoneyWith } from "../characterScreen.jsx";
 import { openCharacterTab } from "../characterTabs.js";
 import { Icon } from "../menu/icons.jsx";
@@ -18,14 +19,14 @@ import { yoursOf } from "./yours.js";
 const initials = (name) => String(name).split(/\s+/).filter(Boolean).slice(0, 2).map((word) => word[0]).join("").toUpperCase();
 const many = (count) => (count >= 1e6 ? `${(count / 1e6).toFixed(count >= 1e7 ? 0 : 1)}m` : count >= 1e4 ? `${Math.round(count / 1e3)}k` : Number(count).toLocaleString("en-GB"));
 
-export function Yours({ onTogglePanel, activePanel }) {
+export function Yours() {
   const { world, date, player } = useLife(), [whole, setWhole] = useState(false), parts = useMemo(() => yoursOf(world, { player, date, whole }), [world, player, date, whole]);
   if (!parts.length) return null;
   const row = personStatRow(world?.person, world?.character?.settings?.fortuneStat || "fortune"), said = shortMoneyWith({ prefix: row?.prefix ?? "£", suffix: row?.suffix ?? "" });
-  const page = (key) => { if (key === "people") openPeople(); else if (key === "business") openCharacterTab("corporation"); else if (key === "power") openPower(); else if (activePanel !== key) onTogglePanel(key); };
+  const page = (key) => { if (key === "people") openPeople(); else if (key === "business") openCharacterTab("corporation"); else if (key === "power") openPower(); else if (key === "ships") openSpace({ place: "fleets" }); };
   const go = (to) => () => {
     if (to.tab) openCharacterTab(to.tab); else if (to.person) openPersonPage(to.person); else if (to.company) { const spot = spotOf(world, { kind: "company", name: to.company }); if (!spot || !goTo(spot)) openCharacterTab("corporation"); }
-    else if (to.country) showOnMap({ country: to.country }); else if (to.world) openSpace({ place: { colony: to.world } }); else if (to.ship) openSpace({ sends: { pick: to.pick, level: to.far ? 3 : 2, star: to.from, on: null } });
+    else if (to.country) showOnMap({ country: to.country }); else if (to.world) openSpace({ place: { colony: to.world } }); else if (to.ship) openSpace(mapOf(to.ship));
   };
   const note = (one) => one.sum !== undefined ? (one.sum ? <em data-no-translate="" data-up={one.sum > 0 ? "" : undefined}>{said(one.sum, { signed: true })}</em> : null)
     : one.cost ? <em><span data-no-translate="">{said(one.cost)}</span> a month</em> : one.jobs ? <em>{`${one.jobs} ${one.jobs === 1 ? "job" : "jobs"} this month`}</em>

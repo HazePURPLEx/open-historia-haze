@@ -7,7 +7,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { useRuntimeState } from "../../../runtime/useRuntimeState.js";
 import { openSpace } from "../../Space/openSpace.js";
 import { useSeatNow } from "../../Space/seat/useSeat.js";
-import { hasCrew, hasShips, peoplesMet, waitsInSpace } from "../../Space/waiting.js";
+import { hasCrew, peoplesMet, waitsInSpace } from "../../Space/waiting.js";
 import { Tiles } from "../main/Tiles.jsx";
 import { useEscape, isTyping } from "../useEscape.js";
 import { underWindow } from "../tabInside.js";
@@ -18,13 +18,13 @@ import { OWN_PAGES, openOwnPage, openRestOf, ownOpen } from "./ownPages.js";
 import "./menu.css";
 
 const PAGES = [["you", "You", "you"], ["people", "People", "people"], ["business", "Business", "business"], ["power", "Power", "power"], ["science", "Science", "science"], ["actions", "Actions", "plan"]];
-const SPACE = [["science", "Research", { tree: true }, ""], ["ship", "Fleets", { place: "fleets" }, "fleets"], ["you", "Crew", { place: { page: "crew" } }, "crew"], ["flag", "Countries", { others: true }, "countries"], ["shield", "Factions", { factions: true }, "factions"], ["people", "People", { place: { page: "people" } }, "people"], ["leaf", "Life", { place: { page: "life" } }, "life"], ["alien", "Aliens", { place: "peoples" }, "aliens"]];
+const SPACE = [["science", "Research", { tree: true }, ""], ["ship", "Ships", { place: "fleets" }, "fleets"], ["you", "Crew", { place: { page: "crew" } }, "crew"], ["flag", "Countries", { others: true }, "countries"], ["shield", "Factions", { factions: true }, "factions"], ["people", "People", { place: { page: "people" } }, "people"], ["leaf", "Life", { place: { page: "life" } }, "life"], ["alien", "Aliens", { place: "peoples" }, "aliens"]];
 const dateOf = (game) => String(game?.gameDate ?? "").slice(0, 10);
 const manySaid = (count) => (count > 9 ? "9+" : count);
 
 const Item = ({ icon, name, count = 0, on = false, title, onPress }) => <button type="button" title={title} aria-label={count > 0 ? `${name}, ${count} new` : name} aria-current={on ? "page" : undefined} onClick={onPress}><Icon name={icon} /><span>{name}</span>{count > 0 && <i data-no-translate="" aria-hidden="true">{manySaid(count)}</i>}</button>;
 
-function List({ activePanel, own, onTogglePanel, advisorOpen, onToggleAdvisor, advisorWaits, onSettings, settingsOpen, offers, waits, met, crew, ships, onClose }) {
+function List({ activePanel, own, onTogglePanel, advisorOpen, onToggleAdvisor, advisorWaits, onSettings, settingsOpen, offers, waits, met, crew, onClose }) {
   const box = useRef(null), pick = (press) => () => { onClose(); press(); }, shut = () => { if (settingsOpen) onSettings(); },
     // (A page that is open stays open: its own × shuts it.)
     toPage = (panel) => pick(() => { shut(); if (activePanel !== panel) onTogglePanel(panel); else if (own?.panel === panel) openRestOf(panel); }), toOwn = (one) => pick(() => { shut(); if (own !== one) openOwnPage(one); }), onMap = (press) => pick(() => { shut(); if (activePanel) onTogglePanel(activePanel); press(); });
@@ -41,7 +41,6 @@ function List({ activePanel, own, onTogglePanel, advisorOpen, onToggleAdvisor, a
       <Item icon="phone" name="Phone" count={offers.phone || 0} on={activePanel === "social"} onPress={toPage("social")} />
       {PAGES.map(([icon, name, panel]) => <Item key={panel} icon={icon} name={name} on={activePanel === panel && own?.panel !== panel} onPress={toPage(panel)} />)}
       {OWN_PAGES.map((one) => <Item key={one.key} icon={one.icon} name={one.name} on={own === one} onPress={toOwn(one)} />)}
-      {ships && <Item icon="ship" name="Ships" on={activePanel === "ships"} onPress={toPage("ships")} />}
       {offers.search && <Item icon="search" name="Search" onPress={pick(offers.search)} />}
     </div>
     <div><b>Maps</b>
@@ -68,7 +67,7 @@ export function Menu({ activePanel, onTogglePanel, advisorOpen, onToggleAdvisor,
   useEffect(() => { if (!open) return undefined; const away = (event) => { if (!all.current?.contains(event.target)) setOpen(false); }; window.addEventListener("pointerdown", away, true); return () => window.removeEventListener("pointerdown", away, true); }, [open]);
   const any = advisorWaits || offers.phone > 0 || (offers.maps || []).some(({ count }) => count > 0) || Object.values(waits).some((count) => count > 0);
   return <div className="oh-menu" ref={all}>
-    {open && <List {...{ activePanel, own, onTogglePanel, advisorOpen, onToggleAdvisor, advisorWaits, onSettings, settingsOpen, offers, waits }} met={peoplesMet(world, date).length > 0} crew={hasCrew(world)} ships={hasShips(world)} onClose={() => setOpen(false)} />}
+    {open && <List {...{ activePanel, own, onTogglePanel, advisorOpen, onToggleAdvisor, advisorWaits, onSettings, settingsOpen, offers, waits }} met={peoplesMet(world, date).length > 0} crew={hasCrew(world)} onClose={() => setOpen(false)} />}
     <Tiles {...{ activePanel, own, onTogglePanel, onSettings, settingsOpen }} phone={offers.phone || 0} onPressed={() => setOpen(false)} />
     <button type="button" className="oh-menu-button" aria-label="Menu" aria-expanded={open} aria-controls="oh-menu-list" title="Every page (Tab)" onClick={() => setOpen(!open)}><Icon name="menu" />{any && <u role="img" aria-label="Something waits for you" />}<span>All</span></button>
     {sign}

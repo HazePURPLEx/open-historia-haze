@@ -5,9 +5,8 @@ import { livingHomeOf } from "../../../runtime/character.js";
 import { countriesHeLeads } from "../../../runtime/leadersChanged.js";
 import { jobsGoing } from "../../../runtime/workAndStudy.js";
 import { coloniesOf } from "../../../runtime/space/age/standing.js";
-import { starOf } from "../../../runtime/space/age/stars.js";
 import { placeName } from "../../../runtime/space/places.js";
-import { pickOf, shipsHad } from "../../Space/send/whereTo.js";
+import { shipsHad } from "../../Space/send/whereTo.js";
 import { holdingsOf } from "../business/model.js";
 import { everybody } from "../people/model.js";
 
@@ -43,6 +42,6 @@ export const yoursOf = (world, { player = "", date = "", whole = false } = {}) =
     ...part("companies", "Companies", "business", { page: "business" }, companies, (one) => ({ key: one.key, name: one.name, sum: byMonth(one), calls: one.needs?.length > 0, go: { company: one.name } })),
     ...part("countries", "Countries", "flag", { page: "power" }, lands, (one) => ({ key: one, name: one, note: "You lead it", go: { country: one } })),
     ...part("worlds", "Worlds", "dome", null, worlds, (one) => ({ key: one.id, name: one.name, people: one.people, go: { world: one.id } }), whole),
-    ...part("ships", "Ships", "ship", { page: "ships" }, ships, (one) => ({ key: one.key, name: one.name, note: one.to && !one.at ? `To ${at(one.to)}` : at(one.at), due: one.at ? "" : one.due, go: { ship: one.key, pick: pickOf(one), from: starOf(one.at || one.to) || "sun", far: !one.at && Boolean(one.to) && Boolean(starOf(one.to)) } })),
+    ...part("ships", "Ships", "ship", { page: "ships" }, ships, (one) => ({ key: one.key, name: one.name, note: one.to && !one.at ? `To ${at(one.to)}` : at(one.at), due: one.at ? "" : one.due, go: { ship: one } })),
   ];
 };
