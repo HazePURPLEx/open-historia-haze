@@ -115,7 +115,9 @@ Look first whether the owner's own commits lie in between: those stay. Mend or `
 Say what is out, what you looked at and what you didn't. Then the top of [BOARD.md](BOARD.md), the line in [HANDOVER.md](HANDOVER.md) and section 11 here.
 
 ## 11. Where things stand
-*1 January, 01:30, London.*
+*1 January, 15:55, London.*
+
+**Handed over:** from Saturday 2 January, 09:00 UTC, until 6 January the main team's Claude is the only Alpha. The Alpha of "Fate worlds" stopped on 1 January, 15:55 UTC, with nothing half joined: `try/editor` and the last version are the same game. Join branches called `claude/alpha-join-…` hold nothing that is missing from it.
 
 **Sent last:** Windows 0.0.69, `d37c890fc` on `test-client` (pull request 423, the content of `try/editor` `8dfee8c20`), on 1 January at 01:27, run 53069131638. **Built and published at 01:45; an installed 0.0.68 updates itself to it (81.5 MB, checked).** **Every notice in it has shipped:** add no lines to them, write new ones.
 
@@ -152,7 +154,7 @@ Say what is out, what you looked at and what you didn't. Then the top of [BOARD.
 
 **The owner's yes, 30 December, 11:47:** 69, 102, 106, 153, 198, 222, the six changed sentences for the AI (exactly as shown), a search in the list of heads (all of these are in), and one tested version for all players (`release`). **`release` is not sent yet:** the owner is being told first that every installed copy updates itself, that Mac and Linux were never tried, and how far the step is. Playing as a country is not part of Fate.
 
-**Next:** 0.0.70. Nothing is in `try/editor` for it yet. The next work is on [SATURDAY.md](SATURDAY.md). Its notices bear 2027-01-01 or later. 402 (ship traffic, a draft) and 328 wait for the owner; 52 (London) stays out; the new worlds are joined only after the owner's yes, all together. Reports still open: 378, 379 (the calendar), 380 (star maps without a graphics card), 382, 384, 386, 388, 389, 391, 392, 399; 367 needs the owner first. The version for all players (`release`) waits until the owner has tried a new one.
+**Next:** 0.0.70. Nothing is in `try/editor` for it yet. Open and not joined: 424 (documents only, came at 01:57). The next work is on [SATURDAY.md](SATURDAY.md). Its notices bear 2027-01-01 or later. 402 (ship traffic, a draft) and 328 wait for the owner; 52 (London) stays out; the new worlds are joined only after the owner's yes, all together. Reports still open: 378, 379 (the calendar), 380 (star maps without a graphics card), 382, 384, 386, 388, 389, 391, 392, 399; 367 needs the owner first. The version for all players (`release`) waits until the owner has tried a new one.
 
 **If a version for all players turned out bad:** section 8, on `release`. The version of 26 December (`7ed45791f`) opens games the new one saved, but forgets who has died, who the parents are, and the marks and dates of growing up that the age checks rest on. So mend forward; go back only as a last resort. The last three builds for all players had their Mac part cancelled.
 

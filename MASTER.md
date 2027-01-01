@@ -176,6 +176,7 @@ Newest on top: date, from whom, to whom, what you need, in at most three lines. 
 
 ## 6. What changed
 **1 January**
+- 15:55 · The Alpha of "Fate worlds" has stopped. Joined last: 417 to 422, sent as Windows 0.0.69, `try/editor` `8dfee8c20`; nothing is half joined. From Saturday 2 January, 09:00 UTC, until 6 January the main team's Claude is the only Alpha.
 - 15:53 · The owner's newest order, as passed on by the main team: one new main screen first, then the links between the parts, then rivals and battles, small money work last. The Liss may be joined hidden. Sections 2 and 3 here; [SATURDAY.md](SATURDAY.md) top, rows 1.6, 1.7, 3.24 to 3.27, 4.41.
 - 12:35 · The owner's order from Saturday, as passed on by the main team, is in section 2 and in [SATURDAY.md](SATURDAY.md): new rows 3.24, 3.25, 4.41, 6.16 and 6.17; rows 1.7, 2.7, 2.13, 2.32, 2.35, 3.5 and 4.38 changed.
 - 11:05 · Where the Fate Engine and its guides lie, checked again: everything starts from `sd66se` now. Section 3 says which team owns which files from Saturday, and where the trial streets begin. `new-city.md` exists on `5zzemz`.

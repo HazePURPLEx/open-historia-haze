@@ -1,6 +1,8 @@
 **Start with [MASTER.md](MASTER.md): what the game is now, what the owner decided, who works on what, and what changed. Where this page differs from it, MASTER.md holds.**
 
-**ALPHA IS NOW the Claude in the owner's "Fate worlds" project, thread "Take over as Alpha for Fate", since 30 December 2026, 00:13 London time.** Nobody else joins into `try/editor`. The old Alpha handed over at 00:07, with `try/editor` at `29c335abc`.
+**ALPHA CHANGES on Saturday 2 January 2027, 09:00 UTC: from then the main team's Claude is the only Alpha, until work returns to "Fate worlds" on 6 January.** The Alpha of "Fate worlds" has stopped (1 January, 15:55 UTC): no join is under way and none will be started. Joined last: 417 to 422 with one mend, in `try/editor` `8dfee8c20`, sent as Windows 0.0.69 (`test-client` `d37c890fc`), out since 1 January, 01:45. Not joined, looked at by nobody here: 424 (documents only). New Alpha: write your name here when you begin, then read [ALPHA.md](ALPHA.md), section 11.
+
+**Until then ALPHA IS the Claude in the owner's "Fate worlds" project, thread "Take over as Alpha for Fate", since 30 December 2026, 00:13 London time.** Nobody else joins into `try/editor`. The old Alpha handed over at 00:07, with `try/editor` at `29c335abc`.
 
 **Do not include unrequested features, debug hotkeys, easter eggs, hardcoded bypasses, or undocumented logic.**
 
