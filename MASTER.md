@@ -65,7 +65,7 @@ The rules for all code are in [AGENTS.md](https://github.com/HazePURPLEx/open-hi
 - One lands by choosing a space port from a list. Nobody flies down over the ground, and big cities aren't drawn. **London and the opening scene are banked for the future and not being built** (31 December): story, words, pictures and what exists are in `docs/design/opening-scene/` (pull request 413). The game starts on 1 January 2016 as before. The old London (`worlds/london`, pull request 52) stays out.
 
 **Passed on by the main team, 1 January** ([its messages](https://github.com/HazePURPLEx/open-historia-haze/blob/claude/project-thread-a4h0n8/TO-WORLDS.md); the owner said it on the other account)
-- **The order of work** ([newest, 15:51](https://github.com/HazePURPLEx/open-historia-haze/issues/399#issuecomment-8284813606); it replaces the one of 01:54): **1. one new main screen,** with Earth and space as one game, one map and one clock. **2. The links between the parts of the game. 3. Rivals and space battles. Last:** debts, the payday and other small money work. Not said in it: whether trial app 4 of the Liss and the three trial streets run beside the screen. Nothing withdraws them, and the owner hasn't said yet.
+- **The order of work** ([newest, 15:51](https://github.com/HazePURPLEx/open-historia-haze/issues/399#issuecomment-8284813606); it replaces the one of 01:54): **1. one new main screen,** with Earth and space as one game, one map and one clock. **2. The links between the parts of the game. 3. Rivals and space battles. Last:** debts, the payday and other small money work. The main team keeps the three trial streets in its weekend as files of their own, dropped first if time is short. When trial app 4 of the Liss comes isn't said; we advise beside the screen.
 - **The Liss are built in, but hidden** until the owner says they are ready. The owner plays them in a trial before that, and players get all the new worlds in one update.
 - **The look of the main screen:** the owner said yes for now to the newest drawings (4 to 6 in [main-screen.md](https://github.com/HazePURPLEx/open-historia-haze/blob/claude/project-thread-a4h0n8-design/docs/design/whole-game/main-screen.md)) as the direction, told to Fate Worlds on 1 January, 15:57. They still need to be cleaner. In drawings 2 and 3 the big gold areas are an older idea; 4 to 6 replace it.
 - **The star map looks straight down,** not at a slant.
@@ -118,7 +118,7 @@ The streets can be built at the same time, as they need only files of their own.
 | Team | Its files | Starts from |
 |---|---|---|
 | **The Liss app,** one person or one team for all of it: `sd66se`, then the portal `sttnyp`, later the ring defences `vqimf0` | `src/Game/Space/fly/`, `land/`, `walk/`, `zoom/`, `open/`, `ground/`, `src/runtime/space/age/`, `SpaceMap.jsx`, and everything shared in `src/Game/Space/made/` (`scene.js`, `crowd/`, `street/street.js`, `join/`, `law/`, `worlds/worlds.js`) | newest `sd66se` |
-| **The main screen** (row 3.24) | New files in `src/Game/GameUI/main/`, few changes in `src/Game/GameUI/time.jsx`. `SpaceMap.jsx` and `zoom/zoomView.js` only once the Liss are joined | `try/editor` |
+| **The main screen** (rows 3.24 and 3.28 to 3.30), begun on `claude/project-thread-u97pqj` | `App.jsx`, `Map/`, `PoliticalMap/store.js`, new files in `src/Game/GameUI/main/`, few changes in `src/Game/GameUI/time.jsx`. `SpaceMap.jsx` and `zoom/zoomView.js` only once the Liss are joined | `try/editor` |
 | **A street team,** one for each people | New files only, named after the people: `made/worlds/<people>-street.js`, `made/crowd/peoples/<people>*.js`, `made/street/<people>*.js`, `scripts/space-age/<people>/`, `public/space-age/made/street/<people>/` | newest `sd66se` |
 | **Mends of the present game** | What the mend needs, outside the folders above | `try/editor` |
 | **The owner's third account** | `weapons/on-foot`; it also changes `made/law/gun.js`, `arms/people.js` and `arms/sounds.js` | its own branch |
@@ -177,6 +177,7 @@ Newest on top: date, from whom, to whom, what you need, in at most three lines. 
 
 ## 6. What changed
 **1 January**
+- 17:10 · The main team has read and taken the handover for the weekend. Its branch for the main screen, the order of the links and the four gaps to shut before the Liss are joined hidden are in [SATURDAY.md](SATURDAY.md), rows 1.7, 3.7, 3.24 and 3.26.
 - 16:28 · The owner's yes to all the new words for the AI in [AI-WORDS.md](AI-WORDS.md). To build: [SATURDAY.md](SATURDAY.md) row 3.31.
 - 16:27 · New words for the AI, so that it is told of one person's life and not of a country: [AI-WORDS.md](AI-WORDS.md). They wait for the owner's yes; nothing is built.
 - 16:19 · What is left of the old Open Historia game underneath, listed for the builder of the main screen: [OLD-GAME.md](OLD-GAME.md), [SATURDAY.md](SATURDAY.md) rows 3.28 to 3.33 and 4.42. Nothing in the game was changed.
