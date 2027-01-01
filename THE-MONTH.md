@@ -34,7 +34,7 @@ The corrected table from [issue 399](https://github.com/HazePURPLEx/open-histori
 |---|---|---|
 | Owner's id | `age/parties.js`, `age/record.js` | Two books each make a fleet, and no id is the same. Selling one keeps its id |
 | Orders with flights | `src/runtime/freight.js` (new) | Ten loads on the 17th, saved on the 31st: the receiver gains ten, once, in either order of the books |
-| Debts | A short list on the person in `character.js`, see below | The same year in one stretch, by the month and by the week ends with the same debts, and money and debts within a pound |
+| Debts | A short list on the person in `character.js`, see below | The same year in one stretch, by the month and by the week ends with the same debts to the penny, and money within a pound |
 | Holdings | New, a shared part beside the books | Two owners, one land: one holder, whoever is worked out first |
 | Books | `age/record.js`, `age/settle.js` | Ten years with no other owner: the save is the same as today, to the penny |
 
@@ -48,6 +48,7 @@ One role builds all five: the one for the systems. None of them needs a file tha
 - What keeps its own debt stays where it is: mortgages (kept as months, not as a sum), a company's tax, a person's unpaid tax. They are counted in the total and never copied.
 - The cost of an army one wrote oneself stays out, so that it never ruins anybody.
 - A debt under one pound brings no letter.
+- **The speed of play never decides about a letter.** For a fixed rate, what is charged now is the rounded sum from the start of the month to today, less the rounded sum to the step before. A rate that changes starts a new count. Test: £590.78 on 1 June and £7,200 upkeep a year give the same creditor, sum and day of the letter in one stretch, by the week, and when saved and loaded after the 28th.
 - **Exact test:** £600 due, £400 in the bank, £50 in cash: £150 owed. End the tenancy, save, load, close a month without income: still £150. Pay it once: nothing owed.
 
 ## Everywhere
@@ -61,3 +62,10 @@ Twelve nations from 2016 to 2046, in a trial outside the game. By months, by wee
 
 ## Not tried yet
 A faster ship that overtakes a booked one, the player choosing in the middle of a month, deliveries, and debts inside this order. Also how long ten years take, cut into months, in a real big save. In a tiny one, 12 months cost 260 ms and one stretch 41 ms.
+
+## If Saturday is only half as long
+1. The Liss family comes together in one trial for the owner to play.
+2. The forgotten debts are mended, with their tests. The letter waits if it isn't exact.
+3. The small test in the warehouse, if there is time. Everything else waits without harm.
+
+The fight's own rules are another role's work and run beside this, as the owner wants.
