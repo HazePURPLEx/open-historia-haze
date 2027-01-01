@@ -14,7 +14,7 @@
 
 **The new worlds (the Liss' city, crowds, empty planets): who has which branch, what is done and what comes next stands in [WORLDS.md](WORLDS.md). Read it before you take over any of it.**
 
-**1 Jan, 20:45: `try/editor` is `b06953b73`: the traits, the calmer page of a person and 328 are in, joined by the main team's Claude on the owner's word. Its two notices have not gone out yet. The join is over.**
+**1 Jan, 21:10: SENT is Windows 0.0.71 (being built; OUT is 0.0.70). `try/editor` is `96fb05c8e`, the same game: the traits, the calmer page of a person, children who take after both parents (328), and his Looks as one number. Joined and sent by the main team's Claude on the owner's word of 20:52. Nothing is half joined. All its notices have gone out: write new ones.**
 
 **1 Jan, 20:04: OUT is Windows 0.0.70. `try/editor` is `54d671fa1`, the same game (in AGENTS.md: use the Fate Engine for every design): fetch it before you go on. All its notices have gone out: write new ones. Only Alpha sends versions, by a pull request into `test-client` (the owner's decision). What is open: [ALPHA.md](ALPHA.md), section 11.**
 

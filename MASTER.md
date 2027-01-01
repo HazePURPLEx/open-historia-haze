@@ -24,7 +24,7 @@
 | Version | State |
 |---|---|
 | **Windows test version** (`test-client`) | **0.0.70**, out since 1 January, 20:04. The owner plays this one |
-| **`try/editor`** | `b06953b73`: the game of 0.0.70, with traits, the calmer page of a person and 328. **All work on the present game starts here** |
+| **`try/editor`** | `96fb05c8e`: the game of 0.0.71. **All work on the present game starts here** |
 | **Version for all players** (`release`) | Still that of 26 December. It has none of the work since, and waits for the owner |
 
 What went into each version: [ALPHA.md](ALPHA.md), section 11.
@@ -177,6 +177,7 @@ Newest on top: date, from whom, to whom, what you need, in at most three lines. 
 
 ## 6. What changed
 **1 January**
+- 21:10 · Windows 0.0.71 sent (`96fb05c8e`): the traits, the calmer page of a person, 328, and the player's Looks as one number in one place.
 - 20:45 · Joined into `try/editor` (`b06953b73`, back to `54d671fa1` by reverting that merge): everybody has traits, one system for all (`natureOf` in `src/runtime/nature/`), the calmer page of a person, and children who take after both parents (328). Not in a Windows version yet. Report: `docs/integration/traits/`.
 - 19:46 · Windows 0.0.70 sent: parts go anywhere in the Editor (426), and the alien maker's plan is in `docs/design/alien-maker/` (425). `try/editor` is `54d671fa1`. The Alpha of "Fate worlds" joins nothing more before 6 January; the main screen starts from this `try/editor`.
 - 17:58 · Parts go anywhere in the Editor (PR 426) and the alien maker is banked with its pictures (PR 425). Both wait to be joined: [SATURDAY.md](SATURDAY.md) rows 1.8, 1.9 and 6.18.
