@@ -177,6 +177,7 @@ Newest on top: date, from whom, to whom, what you need, in at most three lines. 
 
 ## 6. What changed
 **1 January**
+- 16:19 · What is left of the old Open Historia game underneath, listed for the builder of the main screen: [OLD-GAME.md](OLD-GAME.md), [SATURDAY.md](SATURDAY.md) rows 3.28 to 3.33 and 4.42. Nothing in the game was changed.
 - 15:57 · The owner's yes for now to the main screen's drawings 4 to 6, but cleaner. Section 2 here, [SATURDAY.md](SATURDAY.md) row 3.24.
 - 15:55 · The Alpha of "Fate worlds" has stopped. Joined last: 417 to 422, sent as Windows 0.0.69, `try/editor` `8dfee8c20`; nothing is half joined. From Saturday 2 January, 09:00 UTC, until 6 January the main team's Claude is the only Alpha.
 - 15:53 · The owner's newest order, as passed on by the main team: one new main screen first, then the links between the parts, then rivals and battles, small money work last. The Liss may be joined hidden. Sections 2 and 3 here; [SATURDAY.md](SATURDAY.md) top, rows 1.6, 1.7, 3.24 to 3.27, 4.41.
