@@ -44,3 +44,9 @@ test("Events, beside the map, closes by Escape once no window and nothing on the
   assert.equal(pressedBeside(on(".oh-menu"), page(false)), true); assert.equal(pressedBeside(on(".oh-another"), page(false)), false);
   shut(); assert.equal(pressedBeside(key(), page(false)), false);
 });
+
+test("the map of space lies under what he plays and every window, also where it comes back after them, from the maps of the Earth", () => {
+  const heard = [], played = opened(() => heard.push("his ship")), map = opened(() => heard.push("the map"), true);
+  assert.equal(pressed(key()), true); assert.deepEqual(heard, ["his ship"]); played(); assert.equal(pressed(key()), true); assert.deepEqual(heard, ["his ship", "the map"]); map();
+  assert.match(readFileSync(new URL("../Space/SpaceMap.jsx", import.meta.url), "utf8"), /\}, !asleep, true\);/);
+});
