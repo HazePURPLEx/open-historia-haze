@@ -26,7 +26,7 @@ export function Today({ onTogglePanel, activePanel, advisorOpen, onToggleAdvisor
     const cards = off && world?.lifeCards && nativeEventsSwitchOn() ? withoutDismissed(lifeCardsShown(world, { player, date }), campaign()).map((one) => ({ ...one, title: partText(one.title) })) : [];
     return decisionsOf(world, { cards, offered: offeredEvent({ offer: world?.interactiveOffer, events: Array.isArray(events) ? events : [] }) });
   }, [world, events, player, date, off, features, away]); // eslint-disable-line react-hooks/exhaustive-deps
-  const money = useMemo(() => (waits.length ? null : moneyOf(world, { player, date })), [waits.length, world, player, date]), quiet = waits.length ? null : quietOf(world, money), said = shortMoneyWith(money || {});
+  const money = useMemo(() => (waits.length ? null : moneyOf(world, { player, date })), [waits.length, world, player, date]), quiet = waits.length ? null : quietOf(world, money, date), said = shortMoneyWith(money || {});
   const go = (to) => () => { if (to.space) openSpace(to.space); else if (to.event) window.dispatchEvent(new Event("oh:open-interactive-event")); else if (activePanel !== "history") onTogglePanel("history"); };
   if (form) return advisorOpen ? null : <div className="oh-main-today" role="group" aria-label="Today"><button type="button" className="oh-main-box oh-along" onClick={onToggleAdvisor}><Icon name="spark" /><span><b>Say who you are</b><small>Your first form waits with the Advisor</small></span></button></div>;
   if (quiet?.kind === "find") return <div className="oh-main-today" role="group" aria-label="Today"><button type="button" className="oh-main-box oh-along" onClick={() => openCharacterTab("work")}><Icon name="business" />

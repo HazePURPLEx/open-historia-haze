@@ -28,6 +28,21 @@ test("Today: what is still to decide, then work to find, then how the month ends
   assert.deepEqual(quietOf(poor()), { kind: "find", months: null, cost: 0 });
   assert.equal(quietOf(poor(), { months: null, monthly: 0 }), null);
 });
+test("Today: what stopped the time stands first of all, and the other cards stay waiting", () => {
+  const cards = ["A neighbour calls", "A letter", "A parcel"].map((title, at) => ({ occurrenceId: String(at), status: "pending", title }));
+  const space = { age: { pirates: { meet: { by: "band-1" } }, choices: { open: [{ id: "a", kind: "sea", about: "mars", name: "Mars", on: "2060-01-01" }, { id: "b", kind: "raid", about: "vega", band: "pirates", by: "band-1", where: "Vega", says: "Pirates are making for Vega", on: "2060-01-02", stops: true }], done: [] } } };
+  const all = decisionsOf({ ...poor(), hisSpace: space }, { cards });
+  assert.deepEqual(all.map(({ key }) => key), ["space:b", "life:0", "life:1", "life:2", "space:a"]);
+  assert.equal(all[0].stops, true);
+});
+test("somebody away in space himself is offered no job on the Earth; with the ship sent alone he still is", () => {
+  const DATE = "2016-06-01", up = (him) => ({ ...poor(), hisSpace: { age: { ...(him ? { him } : {}), fleets: [{ id: "fleet-1", to: "mars", left: DATE, due: "2017-01-01" }] } } });
+  const gone = { at: "mars", since: DATE, left: DATE, due: "2017-01-01", with: [] }, short = { months: 3.4, monthly: -900 }, noWork = (world, date = DATE) => homeAndWork(world, date).some(({ key }) => key === "nowork");
+  assert.equal(quietOf(up(gone), short, DATE), null); assert.equal(quietOf(up(gone), null, DATE), null); assert.equal(noWork(up(gone)), false);
+  assert.equal(quietOf(up(null), short, DATE).kind, "find"); assert.equal(noWork(up(null)), true);
+  const back = { ...gone, back: { left: "2017-02-01", due: "2017-09-01" } };
+  assert.equal(noWork(up(back), "2017-08-31"), false); assert.equal(noWork(up(back), "2017-09-01"), true); assert.equal(quietOf(up(back), short, "2017-09-01").kind, "find");
+});
 test("the writing box finds by how a name begins, never by words inside a sentence", () => {
   const all = [{ name: "Business" }, { name: "Élise Laurent" }, { name: "Port Louis" }];
   assert.deepEqual(named(all, "eli").map(({ name }) => name), ["Élise Laurent"]);
