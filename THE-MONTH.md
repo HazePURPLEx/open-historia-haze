@@ -46,6 +46,8 @@ One role builds all five: the one for the systems. None of them needs a file tha
 - **Each bill writes its own debt, once:** what was owed, plus what is new, less what was paid. `unpaid` in `settleCharacterPeriod` already adds up every shortfall, so it is for showing only. Adding it to the list would owe the same rent twice.
 - A new debt must be saved also when no money changed hands. Today the sums end early there.
 - What keeps its own debt stays where it is: mortgages (kept as months, not as a sum), a company's tax, a person's unpaid tax. They are counted in the total and never copied.
+- **A person's tax is worked out once a month,** when the month closes, on all that the month earned. Today `settleTaxes` rounds on every call, and `liveDays.js` calls it twice for the same date: before research and space, and after the Net. Test: at 20%, £100.02 before the first call and £100.02 between the two takes £40.01 in one payment, also when saved and loaded in between.
+- Tax that can't be paid is kept in pounds, as a company's `taxOwed` is. Today it goes back into `taxable`, so £20 owed at 20% becomes £30 when the rate rises to 30%. A company's tax stays as it is.
 - The cost of an army one wrote oneself stays out, so that it never ruins anybody.
 - A debt under one pound brings no letter.
 - **The speed of play never decides about a letter.** This holds for every amount with a fixed rate, on both sides: rent, upkeep and regular costs, wages and regular income.
