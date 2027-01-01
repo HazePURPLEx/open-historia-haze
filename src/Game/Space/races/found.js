@@ -66,7 +66,7 @@ export const foundBody = async (key, base, { tall = 1, without = [], fire = 3, c
     /** How high they stand, to the crown of the head or near it. */ get height() { const { P: own, of } = views[0].stricken, n = of.head ?? of.body; return n === undefined ? 1.8 : Math.max(1, own[n].y + 0.16) / tall; },
     /** Where a shot first meets them, or null: { far, bone, part, times }. `from`, `way`: in the world. */
     meets(from, way) { const n = views[0].root.visible ? 0 : 1; return meetsSkin(views[n].bones, skins[n], from, way, 1.35 * (skins[n][0] ? views[n].shape[skins[n][0].bone].gap : 0) * views[n].stricken.size); },
-    /** Which of their bones is nearest to a place in the world. */
+    /** The place on them that is nearest to one in the world: { bone, at, off }. */
     nearest(at_) { const n = views[0].root.visible ? 0 : 1; return nearestSkin(views[n].bones, skins[n], at_); },
     /** How high the top of them is over the ground, as they stand. */
     get top() { if (!top) { const root = views[1].root, box = new Box3(); group.updateMatrixWorld(true); box.setFromObject(root); top = box.max.y - group.getWorldPosition(new Vector3()).y; } return top; },

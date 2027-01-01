@@ -112,7 +112,7 @@ const rod = (from, way, a, b, r) => {
 /** Only what is seen of a hit: `one` is one of `all`. */
 export const showsHit = (one, push, { at, part, hard = 0.5, wide = 0.07, tint = null }) => {
   const { view } = one; if (!view) return; const side = Math.sign((at[0] - one.x) * -Math.cos(one.turn) - (at[2] - one.z) * Math.sin(one.turn)) || 1; one.struck ||= createStruck(); takesHit(one.struck, { part, push, turn: one.turn, side, hard });
-  if (tint && view.found) { const { found } = view; woundsFound(view.wounded, { seen: found.seen, bone: found.nearest(at), at, wide, tint }); }
+  if (tint && view.found) { const { found } = view, skin = found.nearest(at); if (skin) woundsFound(view.wounded, { seen: found.seen, bone: skin.bone, at: skin.off > 0.05 ? skin.at : at, wide, tint }); }
   else if (tint && view.wounds) wounds(view.wounds, { person: view.person, body: view.body, place: (p) => { const t = Math.PI - one.turn, c = Math.cos(t), s = Math.sin(t); return [one.x + p[0] * c + p[2] * s, view.group.position.y + p[1], one.z - p[0] * s + p[2] * c]; }, at, wide, tint });
   if (one.health > 0 && !view.found) { view.winces = 0.45; view.person.setFace({ smile: 0, browUp: 0.2, browIn: 1, stare: 0, open: 0.42, blinkL: 0.75, blinkR: 0.75 }); }
 };

@@ -1,7 +1,7 @@
 /*! Open Historia — where exactly a shot meets what is drawn, and what that is made of © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // The walls he walks against are rough: rounds and boxes. A hole must lie on the wall itself, so here a shot is followed to the very triangle it meets. It reads the shapes as they are drawn and
 // changes nothing in them: the many shapes of a made world (made/spread.js: put down over and over, by a list), whatever is an ordinary mesh, and what is put down with a matrix each.
-import { Matrix4, Vector3 } from "three";
+import { BackSide, FrontSide, Matrix4, Vector3 } from "three";
 
 const PIECE = 48, FROM = 1e-3;
 /** What a thing is made of, as far as a shot minds: "stone", "metal", "glass", "light" (it shines), "leaf", "cloth", "water". */
@@ -34,6 +34,26 @@ const boxesOf = (() => {
 // (Where a line enters a box, or -1.)
 const enters = (b, o, x, y, z, ix, iy, iz, most) => { let a = 0, c = most, t0 = (b[o] - x) * ix, t1 = (b[o + 3] - x) * ix; if (t0 > t1) [t0, t1] = [t1, t0]; if (t0 > a) a = t0; if (t1 < c) c = t1; t0 = (b[o + 1] - y) * iy; t1 = (b[o + 4] - y) * iy; if (t0 > t1) [t0, t1] = [t1, t0]; if (t0 > a) a = t0; if (t1 < c) c = t1; t0 = (b[o + 2] - z) * iz; t1 = (b[o + 5] - z) * iz; if (t0 > t1) [t0, t1] = [t1, t0]; if (t0 > a) a = t0; if (t1 < c) c = t1; return a <= c ? a : -1; };
 const safe = (v) => (Math.abs(v) < 1e-9 ? (v < 0 ? -1e-9 : 1e-9) : v);
+
+/** How far a line goes until it meets one of some large shapes, as three.js's Raycaster would say it, but without looking at each of their triangles: a town has hundreds of thousands. Gives wall(from, way, far): { far, n }, `n` towards whoever looks, or null. */
+export const wallsOf = (meshes) => {
+  const inv = new Matrix4(), v = new Vector3(), w = new Vector3();
+  return (from, way, far) => {
+    let best = far, n = null; for (const mesh of meshes) {
+      const b = boxesOf(mesh.geometry); if (!b.many) continue; const stuff = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material, side = stuff?.side ?? FrontSide; inv.copy(mesh.matrixWorld).invert(); v.set(...from).applyMatrix4(inv); w.set(way[0] + from[0], way[1] + from[1], way[2] + from[2]).applyMatrix4(inv).sub(v);
+      const { x, y, z } = v, { x: dx, y: dy, z: dz } = w, ix = 1 / safe(dx), iy = 1 / safe(dy), iz = 1 / safe(dz), { p, step, first, order } = b; if (enters(b.whole, 0, x, y, z, ix, iy, iz, best) < 0) continue;
+      for (let q = 0; q < b.pieces; q += 1) {
+        if (enters(b.box, q * 6, x, y, z, ix, iy, iz, best) < 0) continue; const last = Math.min(b.many, (q + 1) * PIECE);
+        for (let c = q * PIECE; c < last; c += 1) {
+          const k = (b.sorted ? b.sorted[c] : c) * 3, i = first + (order ? order[k] : k) * step, j = first + (order ? order[k + 1] : k + 1) * step, l = first + (order ? order[k + 2] : k + 2) * step, ax = p[i], ay = p[i + 1], az = p[i + 2], e1x = p[j] - ax, e1y = p[j + 1] - ay, e1z = p[j + 2] - az, e2x = p[l] - ax, e2y = p[l + 1] - ay, e2z = p[l + 2] - az, hx = dy * e2z - dz * e2y, hy = dz * e2x - dx * e2z, hz = dx * e2y - dy * e2x, det = e1x * hx + e1y * hy + e1z * hz; if ((det > -1e-14 && det < 1e-14) || (side === FrontSide && det < 0) || (side === BackSide && det > 0)) continue;
+          const f = 1 / det, sx = x - ax, sy = y - ay, sz = z - az, u = f * (sx * hx + sy * hy + sz * hz); if (!(u >= 0 && u <= 1)) continue; const c1 = sy * e1z - sz * e1y, c2 = sz * e1x - sx * e1z, c3 = sx * e1y - sy * e1x, g = f * (dx * c1 + dy * c2 + dz * c3); if (!(g >= 0 && u + g <= 1)) continue; const t = f * (e2x * c1 + e2y * c2 + e2z * c3); if (!(t >= 0 && t < best)) continue;
+          best = t; n = [e1y * e2z - e1z * e2y, e1z * e2x - e1x * e2z, e1x * e2y - e1y * e2x];
+        }
+      }
+    }
+    if (!n) return null; const l = Math.hypot(...n) || 1, s = n[0] * way[0] + n[1] * way[1] + n[2] * way[2] > 0 ? -1 / l : 1 / l; return { far: best, n: n.map((q) => q * s) };
+  };
+};
 
 /** `scene`: what is drawn. `skips(mesh)`: what no shot minds, besides people, sky, smoke and whatever is laid over the picture. */
 export const createSurface = ({ scene, skips = () => false }) => {

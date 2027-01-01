@@ -1,17 +1,18 @@
 /*! Open Historia — tests: what a shot leaves behind, and how people take a hit © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { BoxGeometry, BufferAttribute, Group, InstancedBufferGeometry, InstancedInterleavedBuffer, InterleavedBufferAttribute, Mesh, MeshLambertMaterial, PerspectiveCamera, PlaneGeometry, Scene, SphereGeometry } from "three";
+import { BackSide, Bone, BoxGeometry, BufferAttribute, DoubleSide, FrontSide, Group, InstancedBufferGeometry, InstancedInterleavedBuffer, InterleavedBufferAttribute, Mesh, MeshLambertMaterial, PerspectiveCamera, PlaneGeometry, Raycaster, Scene, SphereGeometry, TorusKnotGeometry, Vector3 } from "three";
 import { AF, ARM, CL, HY, SIZE } from "../../../SceneMaker/js/move/rig.js";
 import { createDebris, MOST as CHIPS } from "./debris.js";
 import { createSprings, FEEL } from "./feel.js";
 import { along } from "./folk.js";
-import { bloodOf, createGore, goreNow } from "./gore.js";
+import { bloodFor, bloodOf, createGore, goreNow } from "./gore.js";
 import { createImpact } from "./impact.js";
 import { createMarks, MARK, MOST } from "./marks.js";
+import { meetsSkin, nearestSkin, skinOf } from "../races/stricken.js";
 import { createSolid } from "../walk/solid.js";
 import { createStruck, downOf, DOWNS, lets, reeling, shoved, springs, takesHit } from "./struck.js";
-import { createSurface, remembers } from "./surface.js";
+import { createSurface, remembers, wallsOf } from "./surface.js";
 
 const close = (a, b, by = 1e-4) => assert.ok(Math.abs(a - b) < by, `${a} is not ${b}`), wallAt = (z, material = new MeshLambertMaterial()) => { const mesh = new Mesh(new PlaneGeometry(20, 20, 40, 40), material); mesh.position.z = z; mesh.updateMatrixWorld(); return mesh; };
 /** One shape of a made world, put down where `spots` say: [x, y, z, turn, wide, tall]. `kind`: made/net.js OF. */
@@ -66,4 +67,21 @@ test("whoever is shot against a wall stays before it: no hop to the side, none t
 test("whoever runs into a wall goes along it, a step at a time", () => {
   const solid = createSolid(); solid.line(-6, 0, 6, 0); solid.line(-6, -0.4, 6, -0.4); const clear = (x, z) => solid.clear(x, z); let one = { x: 0.07, z: 1 }; const dx = 0.05, dz = -0.08, step = Math.hypot(dx, dz);
   for (let n = 0; n < 60; n += 1) { const to = along(one, dx, dz, clear); assert.ok(Math.hypot(to.x - one.x, to.z - one.z) < step * 1.6 + 0.03, `${n}`); one = to; } assert.ok(one.z > 0.2, `${one.z}`); assert.ok(one.x > 1, `${one.x}`);
+});
+
+test("the quick look for a wall says what three.js's own does", () => {
+  const meshes = [FrontSide, DoubleSide, BackSide].map((side, n) => { const mesh = new Mesh(new TorusKnotGeometry(3, 0.9, 260, 24), new MeshLambertMaterial({ side })); mesh.position.set(n * 7 - 7, n, -n); mesh.rotation.set(n, 1 - n, 0.4); mesh.scale.setScalar(1 + n * 0.2); mesh.updateMatrixWorld(true); return mesh; }), walls = wallsOf(meshes), rays = new Raycaster(); let seed = 7, met = 0; const dice = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let n = 0; n < 400; n += 1) { const from = [dice() * 30 - 15, dice() * 12 - 6, dice() * 12 - 6], way = new Vector3(dice() - 0.5, dice() - 0.5, dice() - 0.5).normalize(); rays.set(new Vector3(...from), way); rays.far = 20; const [theirs] = rays.intersectObjects(meshes, false), ours = walls(from, way.toArray(), 20); assert.equal(Boolean(ours), Boolean(theirs), `${n}`); if (!ours) continue; met += 1; close(ours.far, theirs.distance, 1e-3); assert.ok(ours.n[0] * way.x + ours.n[1] * way.y + ours.n[2] * way.z <= 1e-9); } assert.ok(met > 80, `${met}`);
+  assert.equal(wallsOf([])([0, 0, 0], [0, 0, 1], 9), null);
+});
+
+test("every Liss bleeds blue, a machine not at all and everybody else red", () => {
+  const of = (key, more = {}) => bloodFor({ row: {}, view: { found: { key } }, ...more }), red = of("kessari-trader"), blue = of("sea-liss-commander");
+  assert.ok(red[0] > red[2] * 3); assert.ok(blue[2] > blue[0] * 3); for (const key of ["green-liss-scout", "violet-liss-seer", "thaleira", "nyvaren", "maelis", "ysrene", "sorvane", "talvenne"]) assert.deepEqual(of(key), blue, key); for (const key of ["hurn-man", "thrum-worker", "velune", "jiro"]) assert.deepEqual(of(key), red, key); for (const key of ["aurora", "soldier", "orrukai-breaker"]) assert.equal(of(key), null, key);
+});
+
+test("a shot meets another people's body where its surface is, and flies past beside it", () => {
+  const bones = Object.fromEntries(["hips", "head", "capeL1"].map((name, n) => { const bone = new Bone(); bone.name = name; bone.position.set(0, 1 + n * 0.6, 0); bone.scale.setScalar(2); bone.updateMatrixWorld(true); return [name, bone]; })), ring = (r) => ({ skin: new Float32Array(Array.from({ length: 1200 }, (_, n) => [Math.cos(n * 2.4) * r, (n / 1200 - 0.5) * 0.3, Math.sin(n * 2.4) * r]).flat()) }), made = { hips: ring(0.1), head: ring(0.05), capeL1: ring(0.3) }, skins = skinOf(bones, made, 2.5);
+  assert.deepEqual(skins.map((one) => one.bone), ["hips", "head"]); const hit = meetsSkin(bones, skins, [0, 1, 3], [0, 0, -1], 0.03); assert.equal(hit.part, "body"); close(hit.far, 2.8, 0.02); const head = meetsSkin(bones, skins, [0, 1.6, 3], [0, 0, -1], 0.03); assert.equal(head.part, "head"); assert.equal(head.times, 2.5); close(head.far, 2.9, 0.02); assert.equal(meetsSkin(bones, skins, [0.3, 1, 3], [0, 0, -1], 0.03), null);
+  const near = nearestSkin(bones, skins, [0, 1, 0.5]); assert.equal(near.bone, "hips"); close(near.off, 0.3, 0.02); close(near.at[2], 0.2, 0.02);
 });

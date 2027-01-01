@@ -24,10 +24,9 @@ export const wounds = (own, { person, body, place, at, wide, tint }) => {
   let skin = null; person.root.traverse((mesh) => { if (!skin && mesh.isSkinnedMesh && mesh.skeleton.bones.includes(body.bones[bone])) skin = mesh; }); if (!skin) return false; const { skeleton } = skin, nth = skeleton.bones.indexOf(body.bones[bone]);
   one4.multiplyMatrices(skeleton.bones[nth].matrixWorld, skeleton.boneInverses[nth]).multiply(skin.bindMatrix).invert(); v.set(...at).applyMatrix4(one4); own.wounds.value[own.next].set(v.x, v.y, v.z, 0.012); own.wide[own.next] = wide; own.next = (own.next + 1) % WOUNDS; own.bleeds.value = 1; own.bled.value.set(...tint); return true;
 };
-/** The same on a found body (races/found.js): `near(at)`: which of its bones is nearest, by name. It is put where their own surface is nearest to it, for they are as thick as they please. Both bodies of theirs, the fine one and the light one, show it: `all`, each with a place for wounds of its own. */
+/** The same on a found body (races/found.js), at `at` on their own surface (its `nearest`), by the bone that is there. Both bodies of theirs, the fine one and the light one, show it: `all`, each with a place for wounds of its own. */
 export const woundsFound = (all, { seen, bone, at, wide, tint }) => {
-  const { skeleton, meshes } = seen, nth = skeleton.bones.findIndex(({ name }) => name === bone); if (nth < 0) return false; one4.multiplyMatrices(skeleton.bones[nth].matrixWorld, skeleton.boneInverses[nth]).invert(); v.set(...at).applyMatrix4(one4); let best = 0.09, [x, y, z] = v.toArray(); const [px, py, pz] = [x, y, z];
-  for (const { geometry: { attributes: { position } }, visible } of meshes) if (visible) for (let n = 0; n < position.count; n += 1) { const a = position.getX(n) - px, b = position.getY(n) - py, c = position.getZ(n) - pz, d = a * a + b * b + c * c; if (d < best) { best = d; x = position.getX(n); y = position.getY(n); z = position.getZ(n); } }
+  const { skeleton } = seen, nth = skeleton.bones.findIndex(({ name }) => name === bone); if (nth < 0) return false; one4.multiplyMatrices(skeleton.bones[nth].matrixWorld, skeleton.boneInverses[nth]).invert(); v.set(...at).applyMatrix4(one4); const { x, y, z } = v;
   for (const own of all) { own.wounds.value[own.next].set(x, y, z, 0.012); own.wide[own.next] = wide; own.next = (own.next + 1) % WOUNDS; own.bleeds.value = 1; own.bled.value.set(...tint); } return true;
 };
 /** The blood spreads. */

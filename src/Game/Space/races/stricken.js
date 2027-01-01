@@ -177,5 +177,5 @@ export const meetsSkin = (bones, skins, from, way, near) => {
   }
   return best && { far, bone: best.bone, part: best.part, times: best.times };
 };
-/** Which bone has the point of their skin that is nearest to a place in the world. */
-export const nearestSkin = (bones, skins, at) => { let least = Infinity, name = ""; for (const { bone, skin } of skins) { inv.copy(bones[bone].matrixWorld).invert(); o1.set(...at).applyMatrix4(inv); const s2 = Math.cbrt(Math.abs(inv.determinant())) ** 2; for (let n = 0; n < skin.length; n += 3) { const d = ((skin[n] - o1.x) ** 2 + (skin[n + 1] - o1.y) ** 2 + (skin[n + 2] - o1.z) ** 2) / s2; if (d < least) { least = d; name = bone; } } } return name; };
+/** The point of their skin that is nearest to a place in the world: { bone, at: where it is, off: how far off, in metres }. */
+export const nearestSkin = (bones, skins, at) => { let least = Infinity, name = "", nth = 0, of = null; for (const { bone, skin } of skins) { inv.copy(bones[bone].matrixWorld).invert(); o1.set(...at).applyMatrix4(inv); const s2 = Math.cbrt(Math.abs(inv.determinant())) ** 2; for (let n = 0; n < skin.length; n += 3) { const d = ((skin[n] - o1.x) ** 2 + (skin[n + 1] - o1.y) ** 2 + (skin[n + 2] - o1.z) ** 2) / s2; if (d < least) { least = d; name = bone; nth = n; of = skin; } } } return of && { bone: name, off: Math.sqrt(least), at: o1.set(of[nth], of[nth + 1], of[nth + 2]).applyMatrix4(bones[name].matrixWorld).toArray() }; };

@@ -1,6 +1,5 @@
 /*! Open Historia — a fight on foot: his weapons, what they hit, and what hunts him, in the land he walks in © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // It hangs on a walk (walk/scene.js, walk/walker.js) and changes nothing there. Whose weapons they are and what is in them comes from outside (`mine`), so that the game's own things stay the one record.
-import { Raycaster, Vector3 } from "three";
 import { reduceMotionEnabled } from "../../../runtime/mapSettings.js";
 import { EYE } from "../walk/walker.js";
 import { createPack } from "./beast.js";
@@ -16,22 +15,23 @@ import { middleOf, showsHit } from "./people.js";
 import { createRockets, harmAt } from "./rockets.js";
 import { createShooter, swept, waysOf } from "./shooter.js";
 import { createSparks } from "./sparks.js";
+import { wallsOf } from "./surface.js";
 
 export const MY_HEALTH = 100, MENDS = Object.freeze({ after: 5, each: 14 });
 const madeOf = (one) => (one.row?.built ? "steel" : "man");
 /** `clear(x, z)`: walls; `solids`: what else stops a shot (three.js); `city` and `air` (leak.js): the domes whose glass can be shot; `people`: people.js; `rocket`: { harm, bursts } of a rocket, where he has set them otherwise (carriedArms.js), and `blade`: { harm } of a sword; `tell(what, more)`: said to the page: "hurt", "beaten", "choked", "killed", "man", "hit", "hole", "burst", "shut", and "lost" with the plot of a dome in which nobody can breathe any more. "man" is somebody who died; `choked`: for want of air, not by a shot. */
 export const createFight = ({ walk, walker, clear = (x, z) => ({ x, z }), solids = [], range = null, city = null, air = null, people = () => null, sounds, tell = () => {}, most = 24, rocket = {}, blade = {} }) => {
-  const { scene, camera, all, ground } = walk, { me } = walker, hold = createHold({ scene, camera, all, calm: reduceMotionEnabled() }), sparks = createSparks(scene, { ground, light: all.sunTint.value.clone().multiplyScalar(1.15), caseStuff: hold.stuff }), rays = new Raycaster(), guns = new Map(), glass = air?.domes.length ? createGlass(walk, city, air, sparks) : null; // (What hunts him is only made once something does.)
+  const { scene, camera, all, ground } = walk, { me } = walker, hold = createHold({ scene, camera, all, calm: reduceMotionEnabled() }), sparks = createSparks(scene, { ground, light: all.sunTint.value.clone().multiplyScalar(1.15), caseStuff: hold.stuff }), guns = new Map(), glass = air?.domes.length ? createGlass(walk, city, air, sparks) : null; // (What hunts him is only made once something does.)
   // What a shot of a weapon that is felt (feel.js) does where it lands. (The domes' own glass is glass.js's, the targets ring by themselves.)
   const impact = createImpact({ scene, camera, ground, sparks, sounds, sun: all.sunTint, free: (x, z) => { const to = clear(x, z, 0.14); return Math.hypot(to.x - x, to.z - z) < 0.05; }, skips: (mesh) => Boolean(mesh.geometry.attributes.ways && mesh.geometry.attributes.luck) }); let shots = 0, puffs = 0, burning = false, scorched = 0;
   const bleeds = (hit, at, way, harm) => { const { one, part } = hit, tint = bloodFor(one), was = one.health, from = eye(), dead = people().hurt(one, harm * hit.times, [way[0], way[2]], { at, part, hard: hold.feel.hard, wide: hold.feel.wound, tint: impact.gore.on ? (hold.feel.scorch || !tint ? BURNT : tint) : null }); if (was > 0) { const how = dead ? "died" : part === "head" ? "head" : "hit"; hold.signs(how); sounds.hits(how); sounds.flesh(hit.far); } if (dead && was > 0 && hold.feel.severs > hit.far && impact.gore.raw && tint && impact.cleaves.can(one.view) && impact.cleaves.splits({ view: one.view, turn: one.turn, eye: from, way, tint, wet: true, limb: true, throws: hold.feel.throws, there: () => all_().includes(one) && one.health <= 0 })) { one.view.cleft = true; sparks.blood(at, way, tint, 3); } if (!impact.gore.hit({ who: one, at, way, tint, part, big: hold.feel.hard * 1.8, died: dead, where: () => (all_().includes(one) ? middleOf(one) : null) })) sparks.burst(tint ? "ground" : "steel", at, way.map((v) => -v), 0.5); return dead; }, all_ = () => people()?.all || [];
   let rockets = null, blasts = null; const blastsOf = () => (blasts ??= createBlasts(scene, { all, stuff: hold.stuff, ground })), rocketsOf = () => (rockets ??= createRockets({ scene, stuff: hold.stuff, sparks, trail: (at, way) => blastsOf().trail(at, way), meets, lands: burst }));
   let pack = null; const packs = () => { if (!pack) { pack = createPack(all, most); scene.add(pack.group); } return pack; };
-  let gun = null, id = "", hunters = [], health = MY_HEALTH, unhurt = 99, strode = 0, back = 0, calls = 0, marked = 0, lastWall = null, wallAge = 9, choking = 0; const from3 = new Vector3(), way3 = new Vector3();
+  let gun = null, id = "", hunters = [], health = MY_HEALTH, unhurt = 99, strode = 0, back = 0, calls = 0, marked = 0, lastWall = null, wallAge = 9, choking = 0;
   // Where the ground first stands higher than the shot: found by strides, then by halves.
   const toGround = (from, way, most_) => { let last = 0; for (let t = 1; t < most_; t += 1 + t * 0.012) { if (from[1] + way[1] * t > 160 && way[1] > 0) return null; if (from[1] + way[1] * t < ground(from[0] + way[0] * t, from[2] + way[2] * t)) { let a = last, b = t; for (let n = 0; n < 12; n += 1) { const m = (a + b) / 2; if (from[1] + way[1] * m < ground(from[0] + way[0] * m, from[2] + way[2] * m)) b = m; else a = m; } return b; } last = t; } return null; };
   const look = () => { const up = Math.cos(me.up); return [Math.sin(me.turn) * up, Math.sin(me.up), -Math.cos(me.turn) * up]; }, eye = () => [camera.position.x, camera.position.y, camera.position.z], pan = (x, z) => { const dx = x - me.x, dz = z - me.z, l = Math.hypot(dx, dz) || 1; return Math.max(-0.9, Math.min(0.9, (dx * Math.cos(me.turn) + dz * Math.sin(me.turn)) / l)); };
-  const walls = (from, way, reach) => { rays.set(from3.set(...from), way3.set(...way)); rays.far = reach; const hit = solids.length ? rays.intersectObjects(solids, false)[0] : null; return hit ? { far: hit.distance, n: hit.face ? [hit.face.normal.x, hit.face.normal.y, hit.face.normal.z].map((v) => (hit.face.normal.dot(way3) > 0 ? -v : v)) : [0, 1, 0] } : null; };
+  const walls = wallsOf(solids);
   // (What stands in the way of a beam is asked for twenty times a second: a city is a lot to ask.)
   const beamWall = (from, way, reach, dt) => { wallAge += dt; if (wallAge > 0.05) { wallAge = 0; lastWall = walls(from, way, reach); } return lastWall; };
   const kill = (one) => { const far = Math.hypot(one.x - me.x, one.z - me.z); sounds.shriek(far, pan(one.x, one.z)); tell("killed", one); };
