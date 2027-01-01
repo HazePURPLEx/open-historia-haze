@@ -207,6 +207,18 @@ Today it is told to add about 50% of its own and "specific policy", though the o
 > Write it clearly: who, what, when and where, using only what he wrote and what the record says. Keep every name, sum, limit and condition. Add nothing of your own, make nothing bigger or smaller, and don't decide how it turns out. Keep his tone, and about his length: at most 10% longer, or up to 25 words where he wrote only a few, and never more than 650 characters.
 > For a chat, write the first message as he would say it, in his tone and at his length.
 
+### Added after the yes: spelling
+
+Written after the owner's yes of 16:28, so it isn't part of it. Shown to the owner on 1 January; it comes out again if the owner objects. **For the builder:** this request isn't given the names of the people in his life today (only countries and, by looking up, cities), so a misspelt person's name can't be matched here yet. Sending those names would be new to the AI and needs a yes.
+
+**Old**
+
+> (nothing)
+
+**New, at the end of "How to write it"**
+
+> Mend his spelling and grammar. Where a word is misspelt or unclear, take what he most likely meant from the rest of his words and from the record.
+
 ### Further down
 
 **Old**
