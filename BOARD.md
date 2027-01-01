@@ -1,6 +1,6 @@
 **Start with [MASTER.md](MASTER.md): what the game is now, what the owner decided, who works on what, and what changed. Where this page differs from it, MASTER.md holds.**
 
-**ALPHA CHANGES on Saturday 2 January 2027, 09:00 UTC: from then the main team's Claude is the only Alpha, until work returns to "Fate worlds" on 6 January.** The Alpha of "Fate worlds" has stopped (1 January, 15:55 UTC): no join is under way and none will be started. Joined last: 417 to 422 with one mend, in `try/editor` `8dfee8c20`, sent as Windows 0.0.69 (`test-client` `d37c890fc`), out since 1 January, 01:45. Not joined, looked at by nobody here: 424 (documents only). New Alpha: write your name here when you begin, then read [ALPHA.md](ALPHA.md), section 11.
+**ALPHA CHANGES on Saturday 2 January 2027, 09:00 UTC: from then the main team's Claude is the only Alpha, until work returns to "Fate worlds" on 6 January.** The Alpha of "Fate worlds" made one last round on 1 January, on the owner's word of 18:49, and has stopped again: no join is under way and none will be started. Joined last: 425 and 426 with one mend, in `try/editor` `54d671fa1`, sent at 19:46 as Windows 0.0.70 (`test-client` `8e8af8199`). Not joined, looked at by nobody here: 424 (documents only). New Alpha: write your name here when you begin, then read [ALPHA.md](ALPHA.md), section 11.
 
 **Until then ALPHA IS the Claude in the owner's "Fate worlds" project, thread "Take over as Alpha for Fate", since 30 December 2026, 00:13 London time.** Nobody else joins into `try/editor`. The old Alpha handed over at 00:07, with `try/editor` at `29c335abc`.
 
@@ -14,7 +14,7 @@
 
 **The new worlds (the Liss' city, crowds, empty planets): who has which branch, what is done and what comes next stands in [WORLDS.md](WORLDS.md). Read it before you take over any of it.**
 
-**1 Jan, 01:45: OUT is Windows 0.0.69. `try/editor` is `8dfee8c20`, the same game (in AGENTS.md: use the Fate Engine for every design): fetch it before you go on. All its notices have gone out: write new ones. Only Alpha sends versions, by a pull request into `test-client` (the owner's decision). What is open: [ALPHA.md](ALPHA.md), section 11.**
+**1 Jan, 19:46: SENT is Windows 0.0.70 (being built; OUT is 0.0.69). `try/editor` is `54d671fa1`, the same game (in AGENTS.md: use the Fate Engine for every design): fetch it before you go on. All its notices have gone out: write new ones. Only Alpha sends versions, by a pull request into `test-client` (the owner's decision). What is open: [ALPHA.md](ALPHA.md), section 11.**
 
 **29 Dec, 11:25, the owner's decision: `try/editor` can move by itself.** The Claude on the owner's separate account who brings humanoid heads into the Editor pushes finished heads, their files and lines in the lists, ready-made people and Editor assets straight into `try/editor`. Nobody takes those commits out or waits for Alpha to join them. Its changes to the game's own code still come as a pull request, and Alpha joins those. Everybody else: nothing changes, Alpha joins your work. So fetch `try/editor` before you branch, before each join and before a Windows version is built.
 

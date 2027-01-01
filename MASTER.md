@@ -4,7 +4,7 @@
 
 **From Saturday 2 January, work from [SATURDAY.md](SATURDAY.md):** everything still open in one list, with how far it is, its branch, its guide and the next step. Ready first, then begun, then approved. It also says what waits for the owner, and what nobody may begin.
 
-*Last checked against GitHub: 1 January 2027, 01:30; the Fate Engine and section 3 again at 11:05. All times are London.*
+*Last checked against GitHub: 1 January 2027, 19:50; the Fate Engine and section 3 again at 11:05. All times are London.*
 
 **Don't judge the state of the game by what is in `try/editor`.** The biggest new work, the new worlds with the Liss' city, is on branches of its own and has no pull request yet. See section 4.
 
@@ -23,8 +23,8 @@
 
 | Version | State |
 |---|---|
-| **Windows test version** (`test-client`) | **0.0.69**, out since 1 January, 01:45. The owner plays this one |
-| **`try/editor`** | `8dfee8c20`: the game of 0.0.69. **All work on the present game starts here** |
+| **Windows test version** (`test-client`) | **0.0.70**, sent on 1 January, 19:46, being built. Out is 0.0.69. The owner plays this one |
+| **`try/editor`** | `54d671fa1`: the game of 0.0.70. **All work on the present game starts here** |
 | **Version for all players** (`release`) | Still that of 26 December. It has none of the work since, and waits for the owner |
 
 What went into each version: [ALPHA.md](ALPHA.md), section 11.
@@ -177,6 +177,7 @@ Newest on top: date, from whom, to whom, what you need, in at most three lines. 
 
 ## 6. What changed
 **1 January**
+- 19:46 · Windows 0.0.70 sent: parts go anywhere in the Editor (426), and the alien maker's plan is in `docs/design/alien-maker/` (425). `try/editor` is `54d671fa1`. The Alpha of "Fate worlds" joins nothing more before 6 January; the main screen starts from this `try/editor`.
 - 17:58 · Parts go anywhere in the Editor (PR 426) and the alien maker is banked with its pictures (PR 425). Both wait to be joined: [SATURDAY.md](SATURDAY.md) rows 1.8, 1.9 and 6.18.
 - 17:10 · The main team has read and taken the handover for the weekend. Its branch for the main screen, the order of the links and the four gaps to shut before the Liss are joined hidden are in [SATURDAY.md](SATURDAY.md), rows 1.7, 3.7, 3.24 and 3.26.
 - 16:28 · The owner's yes to all the new words for the AI in [AI-WORDS.md](AI-WORDS.md). To build: [SATURDAY.md](SATURDAY.md) row 3.31.
