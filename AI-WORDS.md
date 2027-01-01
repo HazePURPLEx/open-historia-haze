@@ -209,7 +209,7 @@ Today it is told to add about 50% of its own and "specific policy", though the o
 
 ### Spelling
 
-Added after the rest. **The owner's yes to it: 1 January, 16:30.** **For the builder:** this request isn't given the names of the people in his life today (only countries and, by looking up, cities), so a misspelt person's name can't be matched here yet. Sending those names would be new to the AI and needs a yes of its own; it isn't given yet.
+Added after the rest. **The owner's yes to it: 1 January, 16:30.** **Dropped, don't build:** sending the names of the people in his life along with this request. The skip has those names and puts his words into events in its own wording anyway.
 
 **Old**
 
