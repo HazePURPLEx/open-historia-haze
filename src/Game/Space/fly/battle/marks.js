@@ -16,7 +16,16 @@ export const arrow = (pen, [x, y], said, tint, w, h) => { const far = Math.hypot
 export const clearMarks = (pen, w, h, large = 14) => { pen.clearRect(0, 0, w, h); pen.font = `600 ${large}px Figtree, system-ui, sans-serif`; pen.textAlign = "center"; };
 
 /** While he flies. `slug`: his gun is one that takes a moment to load again; `arms`: his fitted weapons (../arsenal/inBattle.js weaponsTold); `calm`: nothing blinks; `behind`: how it is said that somebody is behind him. */
+// The parts of the ship he goes for: a gold point on each that still works, a grey cross where one is gone. What it is stands beside those near his pointer.
+export const PART_SAID = { engines: "Engines", shield: "Shield", gun: "Gun" };
+const markParts = (pen, { marks }, { x, y }) => {
+  for (const { parts } of marks) for (const it of parts || []) {
+    if (!it.front) continue; pen.lineWidth = 2; pen.beginPath(); if (it.out) { pen.strokeStyle = "rgb(180 190 200 / 60%)"; pen.moveTo(it.x - 4, it.y - 4); pen.lineTo(it.x + 4, it.y + 4); pen.moveTo(it.x + 4, it.y - 4); pen.lineTo(it.x - 4, it.y + 4); pen.stroke(); continue; }
+    pen.strokeStyle = GOLD; pen.moveTo(it.x, it.y - 6); pen.lineTo(it.x + 6, it.y); pen.lineTo(it.x, it.y + 6); pen.lineTo(it.x - 6, it.y); pen.closePath(); pen.stroke(); if (Math.hypot(it.x - x, it.y - y) < 34) written(pen, PART_SAID[it.key], it.x, it.y - 14, INK);
+  }
+};
 export const markFlying = (pen, told, { pointer, w, h, slug = false, arms = null, calm = false, behind = "" }) => {
+  markParts(pen, told, { x: ((pointer.x + 1) / 2) * w, y: ((1 - pointer.y) / 2) * h });
   const { marks, ready } = told; drawGauges(pen, told, { w, h, calm });
   const foes = marks.filter((one) => one.foe && !one.leaves), near = new Set(foes.filter((one) => !one.big).sort((a, b) => a.far - b.far).slice(0, 8).map((one) => one.id)); let aimed = null, chosen = null;
   for (const one of marks) {

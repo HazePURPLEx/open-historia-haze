@@ -26,12 +26,12 @@ test("the sides can be anybody: two others fight, three at once, and those who a
   const three = make({ sides: [{ ...OURS, against: [2] }, { ...THEIRS, party: "country:a", lead: "", against: [2] }, { ...THEIRS, against: [0, 1] }] }), names = new Map(three.ships.map((one) => [one.id, one])); run(three, 60);
   for (const one of three.ships) if (one.goal && names.get(one.goal)) assert.ok(one.side === 2 || names.get(one.goal).side === 2);
 });
-test("when the ship that leads falls, the rest of its side leave; a side that mends loses none for good", () => {
+test("when a side has lost most of its strength, the rest of it leave; a side that mends loses none for good", () => {
   const state = make(), lead = state.ships.find((one) => one.kind === "warship"); run(state, 5); lead.shield = 0; lead.hull = 1; run(state, 60);
   assert.ok(state.sides[1].routed); assert.equal(state.over.how, "fled"); assert.ok(state.over.sides[1].fled > 0); for (const one of state.ships) if (one.side === 0) assert.equal(one.dying, 0);
 });
 test("he can lose: his ship goes down, the battle ends, and it tells how hard he was hit", () => {
-  const state = make({ you: "kestrel" }); run(state, 1); state.you.shield = 0; state.you.hull = 0.5; state.ships.filter((one) => one.kind === "raider").forEach((one) => { one.at.copy(state.you.at).addScaledVector(state.sides[0].face, 60); one.goal = state.you.id; one.next = 99; }); run(state, 120);
+  const state = make({ you: "kestrel", sides: [{ ...OURS, ships: {} }, { ...THEIRS, stands: true }] }); run(state, 1); state.you.shield = 0; state.you.hull = 0.5; state.ships.filter((one) => one.kind === "raider").forEach((one) => { one.at.copy(state.you.at).addScaledVector(state.sides[0].face, 60); one.goal = state.you.id; one.next = 99; }); run(state, 120);
   assert.equal(state.over.how, "beaten"); assert.equal(state.over.won, ""); for (const side of state.over.sides) assert.deepEqual(Object.keys(side.downed).filter((kind) => !(kind in side.ships)), []); assert.ok(state.over.hit.where.length);
 });
 test("his orders: all of them, only some, and they reach the ships", () => {

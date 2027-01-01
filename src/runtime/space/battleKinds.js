@@ -96,10 +96,10 @@ export const FIGHT = Object.freeze({ apart: 900, behind: 74, waits: 3, mendsAfte
 export const BESIDE = Object.freeze({ apart: 340, behind: 170 });
 // How the small ships fight, and how he slips away from them (Game/Space/fly/battle/wits.js), in seconds and lengths. `atOnce`: so many small ships at most go for him at the same time, and one more comes for his back every `coversEvery`
 // while he shoots at another; the rest wait `waits` off. One he has had in his sights for `sees`, shooting, swerves for `jink`, and not again for about `jinksEvery`. With `breaks` of its hull left it goes back to its own for `away`, once.
-// `routs`: where only small ships came, the rest run once this share of them is down. `late`: how far behind the truth they see him turn. `helps`: how much sooner his own fighters go for whoever is after him.
+// `late`: how far behind the truth they see him turn. `helps`: how much sooner his own fighters go for whoever is after him.
 // `onLead`: how near the one he has chosen, or the mark he must aim at, counts as on it, in radians. `still`: whoever stands still for so long has all of them at him. `hurries`: further off him than this they go faster, or he could fly straight on for ever and nobody would reach him.
 // `dodge`: how quickly a dodge throws him aside, `dodgeEvery`: how soon he can again, `rolls`: how long his ship rolls.
-export const WITS = Object.freeze({ atOnce: 4, coversEvery: 7, waits: 200, sees: 0.3, jink: 0.8, jinksEvery: 5, breaks: 0.4, away: 5, routs: 0.6, late: 0.5, helps: 3, onLead: 0.03, hurries: 170, still: 4, dodge: 125, dodgeEvery: 2.5, rolls: 0.6 });
+export const WITS = Object.freeze({ atOnce: 4, coversEvery: 7, waits: 200, sees: 0.3, jink: 0.8, jinksEvery: 5, breaks: 0.4, away: 5, late: 0.5, helps: 3, onLead: 0.03, hurries: 170, still: 4, dodge: 125, dodgeEvery: 2.5, rolls: 0.6 });
 
 // --- Parts that can be shot out, when a side gives up, who of the small ships does what, and the pilots who are a match for him: battle/parts.js, will.js and aces.js. Shares and seconds.
 // Of a part: how much harm it holds, as a share of its ship's whole hull, and only once the shield there is down. `engines`: with those gone a ship goes and turns so much slower; `mends`: on his own

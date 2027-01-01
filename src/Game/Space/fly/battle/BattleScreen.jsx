@@ -76,7 +76,8 @@ export default function BattleScreen({ ref, fight, world, place, craft, name, ow
       else if (one.kind === "hit") { if (mine || near < 60) sounds.hit(where); } else if (one.kind === "burst") sounds.burst(one.ship?.k.big ? { ...where, far: near / 4 } : where); else if (one.kind === "blast") { if (near < 200) sounds.blast(where); } else if (one.kind === "bump") sounds.bump();
       else if (one.kind === "arms") sounds.arms(one.what, ["wrecked", "closed", "opened", "leapt"].includes(one.what) ? { ...where, far: near / 4 } : where);
       else if (one.kind === "lance") sounds.shot("slug", { ...where, far: near / 5 });
-      else if (one.kind === "routed") say(KINDS[sides[1].lead].big ? `Their ${KINDS[sides[1].lead].name.toLowerCase()} is down, and the rest are running` : "They have lost too many, and the rest are running", 5);
+      else if (one.kind === "routed") say("They have lost too many, and the rest are running", 5);
+      else if (one.kind === "leaderless" && one.side === 1) say(`Their ${KINDS[sides[1].lead].name.toLowerCase()} is down, and the rest shoot worse`, 4);
       else if (one.kind === "bare" && one.ship?.you) say("Your shield is down", 1.8);
       else if (one.kind === "saved") say("One of your fighters shot down a ship that was after you", 2.2);
       else if (one.kind === "dodge") sounds.bump();
