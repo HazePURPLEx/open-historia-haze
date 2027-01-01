@@ -24,15 +24,19 @@ const markParts = (pen, { marks }, { x, y }) => {
     pen.strokeStyle = GOLD; pen.moveTo(it.x, it.y - 6); pen.lineTo(it.x + 6, it.y); pen.lineTo(it.x, it.y + 6); pen.lineTo(it.x - 6, it.y); pen.closePath(); pen.stroke(); if (Math.hypot(it.x - x, it.y - y) < 34) written(pen, PART_SAID[it.key], it.x, it.y - 14, INK);
   }
 };
+// How many he sees framed at most, small ones and large ones, and how near in metres a large one must be for that; and how near a small one has a dot.
+const FRAMED = Object.freeze({ small: 4, large: 2, within: 9000, dots: 7000 });
+const sign = (pen, one, tint) => { pen.fillStyle = tint; pen.beginPath(); if (one.big) { const y = one.y - Math.min(60, Math.max(7, one.wide * 0.35)); pen.moveTo(one.x - 4, y - 5); pen.lineTo(one.x + 4, y - 5); pen.lineTo(one.x, y); } else pen.arc(one.x, one.y, 1.5, 0, 7); pen.fill(); };
 export const markFlying = (pen, told, { pointer, w, h, slug = false, arms = null, calm = false, behind = "" }) => {
   markParts(pen, told, { x: ((pointer.x + 1) / 2) * w, y: ((1 - pointer.y) / 2) * h });
   const { marks, ready } = told; drawGauges(pen, told, { w, h, calm });
-  const foes = marks.filter((one) => one.foe && !one.leaves), near = new Set(foes.filter((one) => !one.big).sort((a, b) => a.far - b.far).slice(0, 8).map((one) => one.id)); let aimed = null, chosen = null;
+  // (Only what matters to him has a frame: the one he has chosen, the one he points at, those who are after him, the ship that leads the others, and the large ones nearest to him. Everybody else is a small sign, and far small ships have none.)
+  const foes = marks.filter((one) => one.foe && !one.leaves), by = (a, b) => a.far - b.far, near = new Set([...foes.filter((one) => !one.big && one.after).sort(by).slice(0, FRAMED.small), ...foes.filter((one) => one.big && one.front && one.far < FRAMED.within).sort(by).slice(0, FRAMED.large)].map((one) => one.id)); let aimed = null, chosen = null;
   for (const one of marks) {
     if (!one.front || one.x < -50 || one.x > w + 50 || one.y < -50 || one.y > h + 50) continue; const r = Math.min(220, Math.max(one.big ? 14 : 9, one.wide * 1.1));
-    if (!one.foe) { if (one.big) bar(pen, one.x, one.y + r + 7, 46, one.hull, BLUE); else if (one.far > 1900) { pen.fillStyle = BLUE; pen.beginPath(); pen.arc(one.x, one.y, 2, 0, 7); pen.fill(); } continue; }
+    if (!one.foe) { if (one.big && one.hull < 0.5) bar(pen, one.x, one.y + r + 7, 30, one.hull, BLUE); else if (one.big ? one.far > FRAMED.within : one.far < FRAMED.dots) sign(pen, one, BLUE); continue; }
     if (one.chosen) { chosen = { ...one, r }; continue; } if (one.aimed) { aimed = { ...one, r }; continue; }
-    if (one.big) { corners(pen, one.x, one.y, r, RED, one.lead ? 2 : 1.25); if (one.lead) written(pen, KINDS[one.kind].name, one.x, one.y + r + 18, RED); bar(pen, one.x, one.y + r + (one.lead ? 24 : 7), 46, one.hull, RED); } else if (near.has(one.id)) corners(pen, one.x, one.y, r, RED, 1.25); else { pen.fillStyle = RED; pen.beginPath(); pen.arc(one.x, one.y, 1.75, 0, 7); pen.fill(); }
+    if (one.big && (one.lead || near.has(one.id))) { corners(pen, one.x, one.y, r, RED, one.lead ? 2 : 1.25); if (one.lead) written(pen, KINDS[one.kind].name, one.x, one.y + r + 18, RED); bar(pen, one.x, one.y + r + (one.lead ? 24 : 7), 46, one.hull, RED); } else if (near.has(one.id)) corners(pen, one.x, one.y, r, RED, 1.25); else if (one.big || one.far < FRAMED.dots) sign(pen, one, RED);
   }
   // (What he aims at, and the one he has chosen, over all the others: its name above it where his own ship would be in the way.)
   if (aimed) corners(pen, aimed.x, aimed.y, aimed.r, GOLD, 1.5);

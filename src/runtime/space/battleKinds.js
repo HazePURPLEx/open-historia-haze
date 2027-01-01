@@ -42,7 +42,7 @@ const DRAWN = {
   },
   // Between a warship and a flagship: the heaviest guns of the line, and nothing that launches.
   battleship: {
-    name: "Battleship", many: "battleships", look: "battleship", metres: 820, drawn: 41.1, half: [6.2, 4.6, 20], speed: 29, turn: 0.14, hull: 4600, shield: 2000, big: true, worth: 28,
+    name: "Battleship", many: "battleships", look: "battleship", metres: 820, drawn: 41.1, half: [6.2, 4.6, 20], speed: 31, turn: 0.14, hull: 4600, shield: 2000, big: true, worth: 28,
     guns: [
       { kind: "slug", at: [[0, 2.2, -11, 1], [0, 2.75, -7, 1], [3.3, 2.2, -1, 1], [-3.3, 2.2, -1, 1], [0, 2.9, 13, 1], [0, -2.6, -6, -1], [0, -2.9, 2, -1], [0, -2.9, 10, -1]], every: 2.4, harm: 36, quick: 410, reach: 620, wild: 0.014 },
       { kind: "flak", at: [...both(5.2, 0.9, [-4, 2, 8, 14]), ...both(4.6, -1.2, [-1, 7], -1)], every: 0.25, harm: 1.1, quick: 500, reach: 195, wild: 0.055, small: true },
@@ -51,14 +51,14 @@ const DRAWN = {
   },
   // It brings the small ships and keeps behind the line. They start out of the mouths of its two bays (`bays`: how far to its side those are, as a share of its half width). battle/will.js
   carrier: {
-    name: "Fleet carrier", many: "fleet carriers", look: "carrier", metres: 1050, drawn: 43.44, half: [9.4, 4, 22], speed: 25, turn: 0.11, hull: 4200, shield: 2400, big: true, worth: 22, bays: 0.74,
+    name: "Fleet carrier", many: "fleet carriers", look: "carrier", metres: 1050, drawn: 43.44, half: [9.4, 4, 22], speed: 30, turn: 0.13, hull: 4200, shield: 2400, big: true, worth: 22, bays: 0.74,
     guns: [
       { kind: "slug", at: [[0, 2.4, -12, 1], [0, -2.3, -8, -1]], every: 2.6, harm: 26, quick: 400, reach: 560, wild: 0.016 },
       { kind: "flak", at: [...both(1.9, 2, [-8, 0, 15]), ...both(6.9, 1.35, [-10, -3, 4, 11]), ...both(6.9, -1.35, [-6, 6], -1)], every: 0.24, harm: 1.1, quick: 500, reach: 205, wild: 0.05, small: true },
     ],
   },
   flagship: {
-    name: "Flagship", many: "flagships", look: "flagship", metres: 1400, drawn: 54.38, half: [8.2, 7, 29], speed: 24, turn: 0.1, hull: 6400, shield: 2600, big: true, worth: 40,
+    name: "Flagship", many: "flagships", look: "flagship", metres: 1400, drawn: 54.38, half: [8.2, 7, 29], speed: 30, turn: 0.13, hull: 6400, shield: 2600, big: true, worth: 40,
     guns: [
       { kind: "lance", at: [[0, -2.6, -29.5, 0]], every: 15, warms: 2.6, lasts: 1.9, harm: 330, reach: 760 },
       { kind: "slug", at: [[1.6, 4.2, -15, 1], [-1.8, 4.35, -9.5, 1], [1.4, 4.55, -4, 1], [0, -5.4, -8, -1], [1, -5.7, 1.5, -1], [-1.2, -5.5, 10, -1]], every: 2.4, harm: 36, quick: 410, reach: 640, wild: 0.014 },
@@ -140,3 +140,11 @@ export const ACES = Object.freeze({
   // The one that comes out of nowhere: one pass, very fast, then away out of sight, and round him before it comes again.
   ambusher: { name: "Ambusher", holds: 0.38, most: 205, away: 3.5, off: 480, round: 3, gun: { kind: "bolt", at: [[0.62, -0.16, -1.5, 0], [-0.5, -0.2, -1.35, 0]], every: 0.14, harm: 15, quick: 700, reach: 280, wild: 0.012 } },
 });
+// How large fleets stand and fight (Game/Space/fly/battle/line.js), in lengths and seconds. `apart`: how far the middles of two lines lie from each other; `wide`, `high`: from one ship of the line to the next beside it and above it; `behind`: how far
+// behind its line a fleet carrier keeps; `starts`: how far behind it he begins; `squad`: so many small ships keep together and go for one squadron of the others; `flak`: whoever is so near a large ship of theirs is left alone by those who hunt small ones.
+// Each large ship sails an oval round its place: `straight` along, `round` the ends, `goes` so fast, `turns` at least so quickly, and `looks` so far ahead; `room`: what it keeps free between its own skin and another's. `slides`: how quickly a place in the line moves.
+// Large ships shoot at each other from afar: their guns `reach` so many times as far as at anything small, `quick` and `wild` and `harm` likewise. They keep at `near` of that reach.
+const reachOf = (k) => Math.max(0, ...k.guns.filter((g) => g.kind === "slug").map((g) => g.reach)) * 3;
+export const LINE = Object.freeze({ apart: 1500, wide: 620, high: 480, behind: 1300, starts: 420, squad: 6, flak: 260, straight: 500, round: 270, goes: 30, turns: 0.13, looks: 140, room: 160, slides: 34, reach: 3, quick: 2.6, wild: 0.5, harm: 1, near: 0.86, reachOf, ahead: (k) => Math.max(0, (620 * 3 - reachOf(k)) * 0.8) });
+// What a fleet with a line of four ships or more sets out to do, by chance: "hold" its line; "flank": a third of it goes round the others' side; "focus": all of it shoots at one ship after another; "screen" (only with a fleet carrier): every second squadron guards that.
+export const PLANS = Object.freeze({ least: 4, flank: 0.34, begins: 12, round: 800 });
