@@ -63,3 +63,12 @@ test("he leaves, and the battle is fought to its end without him: the same for t
 test("of two equal sides neither is favoured by standing first", () => {
   let first = 0; for (let seed = 1; seed <= 40; seed += 1) if (playOut(make([side("a", { raider: 8 }), side("b", { raider: 8 })], { seed })).won === "a") first += 1; assert.ok(first >= 10 && first <= 30, `${first} of 40`);
 });
+test("of two ships that lead a winning fleet, losing the first changes nothing: the other fights on, and the guns of the rest stay as good", () => {
+  const state = run(make([side("a", { cruiser: 2, raider: 10 }), side("b", { warship: 1, raider: 6 }, { stands: true })]), 1), [falls, other] = state.ships.filter((one) => one.kind === "cruiser"); falls.parts = []; falls.full = 0;
+  for (let n = 0; n < 90 / dt && there(falls); n += 1) { falls.shield = 0; falls.hull = Math.min(falls.hull, 0.01); stepBattle(state, null, dt); } assert.ok(!there(falls)); run(state, 5);
+  assert.ok(there(other)); assert.equal(state.sides[0].routed, 0); assert.ok(!state.sides[0].headless); assert.equal(state.sides[0].guns, 1); assert.equal(other.leaves, 0);
+});
+test("the same fight, seen from both sides: each hits as often and does as much harm as the other", () => {
+  const hits = [0, 0], harm = [0, 0]; for (let seed = 1; seed <= 40; seed += 1) { const state = make([side("a", { raider: 6 }), side("b", { raider: 6 })], { seed }); for (let n = 0; n < 40 / dt && !state.over; n += 1) { stepBattle(state, null, dt); for (const it of state.events) if (it.kind === "hit" && it.from !== undefined) { hits[it.from] += 1; harm[it.from] += it.much; } state.events.length = 0; } }
+  for (const [a, b] of [hits, harm]) { assert.ok(a > 100 || a + b > 100); assert.ok(a / b > 0.8 && a / b < 1.25, `${a} and ${b}`); }
+});
