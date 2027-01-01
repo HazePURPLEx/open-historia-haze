@@ -53,6 +53,22 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // SceneMaker/js/page/carry.js, parts/on-part.js
+  {
+    id: "2027-01-parts-go-anywhere",
+    kind: "minor",
+    date: "2027-01-01",
+    banners: [{
+      title: "Parts go anywhere in the Editor",
+      items: [
+        "Drag any part onto the body, or press it in the list and drag it afterwards. It goes wherever you let it go: there is no list of places it has to keep to.",
+        "Parts stand on other parts too, such as horns on a wing, a gem on a horn or a hand on something you drew.",
+        "Any part can be one or one on each side, anywhere, also on the chin, down the back and on an arm you added.",
+        "Take off a head, an arm or a leg, and what stood there moves to what is left of it instead of hanging in the air.",
+        "Parts can be far smaller and far bigger than before, and somebody can wear up to 200 of each sort.",
+      ],
+    }],
+  },
   // Space/fly/wonder/afar.js
   {
     id: "2027-01-creatures-from-afar",
