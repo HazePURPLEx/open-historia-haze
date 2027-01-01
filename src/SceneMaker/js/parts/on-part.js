@@ -1,18 +1,23 @@
 // Where a part stands when it isn't on plain skin: on another part, or on the round end that is left where something was taken off.
-//   on another part   to: { mesh, v, ex: that one's id, s: its side, m: which of its meshes, f: the triangle, n: how many it had, w: [b, c], a: [x, y, z] }
+//   on another part   to: { mesh, v, ex: that one's id, s: its side, m: which of its meshes, f: the triangle, n: how many it had, w: [b, c], a: [x, y, z], b: 1 where it stands on the far
+//                          side of something flat, a wing's or an ear's }
 //   on a round end    to: { mesh, v, c: [x, y, z] }   (a point of the body at rest)
 // `mesh` and `v` are the nearest skin under it, for when that part is gone or what was taken off is back.
 import * as THREE from "three";
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), FAR = 9, three = (l) => Array.isArray(l) && l.length > 2 && l.slice(0, 3).every((v) => Number.isFinite(v) && Math.abs(v) <= FAR), round4 = (v) => Math.round(v * 1e5) / 1e5, whole = (v) => Number.isInteger(v) && v >= 0;
 /** The part of `to` that says so, made sound; nothing of it where it is broken. */
 export const soundOn = (t) => {
-  if (typeof t.ex === "string" && t.ex && whole(t.f) && whole(t.n) && three(t.a) && Array.isArray(t.w) && t.w.length > 1 && t.w.slice(0, 2).every(Number.isFinite)) { const b = Math.min(1, Math.max(0, t.w[0])), c = Math.min(1 - b, Math.max(0, t.w[1])); return { ex: t.ex.slice(0, 20), s: t.s === 1 || t.s === -1 ? t.s : 0, m: t.m === 1 ? 1 : 0, f: t.f, n: t.n, w: [round4(b), round4(c)], a: t.a.slice(0, 3).map(round4) }; }
+  if (typeof t.ex === "string" && t.ex && whole(t.f) && whole(t.n) && three(t.a) && Array.isArray(t.w) && t.w.length > 1 && t.w.slice(0, 2).every(Number.isFinite)) { const b = Math.min(1, Math.max(0, t.w[0])), c = Math.min(1 - b, Math.max(0, t.w[1])); return { ex: t.ex.slice(0, 20), s: t.s === 1 || t.s === -1 ? t.s : 0, m: t.m === 1 ? 1 : 0, f: t.f, n: t.n, w: [round4(b), round4(c)], a: t.a.slice(0, 3).map(round4), ...(t.b === 1 ? { b: 1 } : {}) }; }
   return three(t.c) ? { c: t.c.slice(0, 3).map(round4) } : {};
 };
 
 const facesOf = (g) => (g.index ? g.index.count : g.attributes.position.count) / 3, corners = (g, f) => [0, 1, 2].map((k) => (g.index ? g.index.array[f * 3 + k] : f * 3 + k)), blend = (A, { tri, w }) => { const o = V(); tri.forEach((i, k) => { o.x += A.getX(i) * w[k]; o.y += A.getY(i) * w[k]; o.z += A.getZ(i) * w[k]; }); return o; };
-/** What is kept of a place that was hit: the triangle and where in it. */
-export const keptOn = (mesh, face, point) => { const g = mesh.geometry, p = mesh.worldToLocal(point.clone()), T = corners(g, face).map((i) => V().fromBufferAttribute(g.attributes.position, i)), b = THREE.Triangle.getBarycoord(p, ...T, V()) || V(1, 0, 0); return { f: face, n: facesOf(g), w: [b.y, b.z], a: p.toArray() }; };
+/** What is kept of a place that was hit: the triangle and where in it, and whether it was hit from behind (`look`: the way the line went). */
+export const keptOn = (mesh, face, point, look = null) => {
+  const g = mesh.geometry, p = mesh.worldToLocal(point.clone()), tri = corners(g, face), T = tri.map((i) => V().fromBufferAttribute(g.attributes.position, i)), b = THREE.Triangle.getBarycoord(p, ...T, V()) || V(1, 0, 0); let back = false;
+  if (look) { const flat = THREE.Triangle.getNormal(...T, V()); if (flat.dot(look.clone().transformDirection(mesh.matrixWorld.clone().invert())) > 0) flat.negate(); back = blend(g.attributes.normal, { tri, w: b.toArray() }).dot(flat) < 0; }
+  return { f: face, n: facesOf(g), w: [b.y, b.z], a: p.toArray(), ...(back ? { b: 1 } : {}) };
+};
 const nearest = (g, p, out = null) => {
   const P = g.attributes.position, t = new THREE.Triangle(), q = V(), n = V(), b = V(); let best = null, near = 1e9;
   for (let f = 0; f < facesOf(g); f += 1) { const tri = corners(g, f); t.a.fromBufferAttribute(P, tri[0]); t.b.fromBufferAttribute(P, tri[1]); t.c.fromBufferAttribute(P, tri[2]); if (out && t.getNormal(n).dot(out) < .05) continue; t.closestPointToPoint(p, q); const d = q.distanceToSquared(p); if (d >= near || !t.getBarycoord(q, b)) continue; near = d; best = { tri, w: b.toArray() }; }
@@ -32,7 +37,7 @@ export const seatOn = (p, to, turned = false) => {
   // (what swings has no turn of its own: the seat turns as the tube does where it is)
   const way = (q) => { const P = g.attributes.position, ring = g.userData.sides + 1, i = at.tri[0], d = V().fromBufferAttribute(P, i + ring < P.count ? i + ring : i).sub(V().fromBufferAttribute(P, i + ring < P.count ? i : i - ring)), n = blend(g.attributes.normal, at).normalize(); d.addScaledVector(n, -d.dot(n)); if (d.lengthSq() < 1e-12) return q; d.normalize(); return q.setFromRotationMatrix(M.makeBasis(d, V().crossVectors(n, d), n)); };
   const set = () => { hold.position.copy(blend(g.attributes.position, at)).multiply(sign); if (p.swing) hold.quaternion.copy(way(now)).multiply(first); };
-  if (p.swing) way(first).invert(); else hold.quaternion.copy(p.home).invert(); set(); const out = blend(g.attributes.normal, at).multiply(sign).normalize(); if (!p.swing) out.applyQuaternion(p.home); if (!(out.lengthSq() > .5)) out.set(0, 1, 0);
+  if (p.swing) way(first).invert(); else hold.quaternion.copy(p.home).invert(); set(); const out = blend(g.attributes.normal, at).multiply(sign).normalize(); if (to.b && !p.swing) out.negate(); if (!p.swing) out.applyQuaternion(p.home); if (!(out.lengthSq() > .5)) out.set(0, 1, 0);
   const seat = { hold, out: out.toArray(), set, body: p.body && V(...p.body).add(hold.position.clone().multiplyScalar(size).applyQuaternion(p.swing ? new THREE.Quaternion() : p.home)).toArray(), free() { hold.removeFromParent(); p.seats = p.seats?.filter((s) => s !== seat); } }; (p.seats ||= []).push(seat); return seat;
 };
 

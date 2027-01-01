@@ -32,3 +32,9 @@ test("nothing hangs in the air where a head was: it stands on the end that is le
   p.standAgain(); const [a, b] = footOf(p, "h"); assert.ok(a.y > 1.48 && a.y < 1.53 && a.x > .02 && Math.abs(a.x + b.x) < .005, a.toArray().join()); assert.equal(endFor(p, [0, 1.9, 0], true), null); assert.equal(endFor({ off: null }, [0, 0, 0]), null);
   p.off = null; p.standAgain(); assert.ok(footOf(p, "h")[0].y > 1.7);
 });
+test("put down on a wing it stands on the side it was put, from the front as from behind", () => {
+  const p = person(), x = createExtras(p), wing = { id: "k", kind: "bat", place: "upperback", both: true }, tip = () => { const l = []; p.root.updateMatrixWorld(true); p.root.traverse((o) => { if (o.isMesh && o.userData.extra === "h") l.push(new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3())); }); return l; };
+  const seen = []; for (const way of [-1, 1]) for (const side of [1, -1]) { x.set([wing]); p.root.updateMatrixWorld(true); let hit = null; for (let a = .2; a < .5 && !hit; a += .02) for (let y = 1.2; y < 1.9 && !hit; y += .02) hit = x.at({ origin: new THREE.Vector3(side * a, y, -3 * way), direction: new THREE.Vector3(0, 0, way) }, { carry: true }); assert.ok(hit, "a wing there"); assert.equal(hit.side, side); seen.push(hit.to.b || 0);
+    x.set([wing, { id: "h", kind: "horn", both: true, to: soundTo(hit.to) }]); const l = tip(); assert.equal(l.length, 2); const near = l.reduce((a, b) => (Math.abs(a.x - hit.point[0]) < Math.abs(b.x - hit.point[0]) ? a : b)); assert.ok((near.z - hit.point[2]) * way < -.005, `${way} ${side}: ${near.z} by ${hit.point[2]}`); assert.ok(l.every((c) => (c.z - hit.point[2]) * way < .01)); }
+  assert.deepEqual(seen, seen[0] ? [1, 1, 0, 0] : [0, 0, 1, 1]); x.dispose();
+});
