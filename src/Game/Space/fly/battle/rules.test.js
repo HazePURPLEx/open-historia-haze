@@ -1,0 +1,65 @@
+// The rules of a battle that came with parts, a will of each side, aces, and leaving (battleKinds.js PARTS, WILL, ROLES, ACES).
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import * as THREE from "three";
+import { ACES, FIGHT, KINDS, PARTS, ROLES, WILL } from "../../../../runtime/space/battleKinds.js";
+import { SHIPS } from "../flight.js";
+import { aceOf } from "./aces.js";
+import { createBattle, frontOf, leave, playOut, stepBattle, there } from "./battle.js";
+import { goes, gunWorks, partAt, partsOf, wear, works } from "./parts.js";
+import { givesUp, lost } from "./will.js";
+
+const dt = 1 / 30, balls = [{ at: new THREE.Vector3(), r: 400, low: 20, km: 6 }], frame = { at: [0, 3000, 0], up: [0, 1, 0], ahead: [1, 0, 0] };
+const side = (party, ships, more) => ({ party, name: party, ships, lead: Object.keys(ships)[0], ...more });
+const make = (sides, { seed = 7, you = null, rules = null } = {}) => createBattle({ seed, frame, balls, sides, rules, you: you && { side: 0, craft: { key: you, row: SHIPS[you] } } });
+const still = (state) => (state.you ? { x: 0, y: 0, aim: { from: state.you.at.clone(), way: frontOf(state.you) }, muzzles: [new THREE.Vector3(0, 0, -1)] } : null);
+const run = (state, seconds) => { for (let n = 0; n < seconds / dt && !state.over; n += 1) stepBattle(state, still(state), dt); return state; };
+const large = { warship: 1, raider: 2 };
+
+test("every large ship has engines, a shield maker and its heavy guns to shoot out; raiders have none, an ace only engines", () => {
+  const state = make([side("a", { warship: 1, raider: 1 }), side("b", { flagship: 1, ace: 1 })]), of = (kind) => state.ships.find((one) => one.kind === kind).parts.map((it) => it.key);
+  for (const kind of ["warship", "flagship"]) { assert.ok(of(kind).includes("engines") && of(kind).includes("shield") && of(kind).includes("gun"), kind); } assert.deepEqual(of("raider"), []); assert.deepEqual(of("ace"), ["engines"]);
+});
+test("a part goes only by what hits near it, and then the ship has to do without", () => {
+  const one = make([side("a", large), side("b", large)]).ships.find((it) => it.kind === "warship"), engines = one.parts.find((it) => it.key === "engines"), gun = one.parts.find((it) => it.key === "gun");
+  assert.equal(wear(one, one.at.clone().addScaledVector(one.front, 500), 9999), null); assert.ok(works(one, "engines"));
+  assert.equal(wear(one, partAt(one, engines), engines.holds / 2), null); assert.equal(wear(one, partAt(one, engines), engines.holds + 1), engines); assert.equal(works(one, "engines"), false); assert.equal(goes(one), PARTS.slows);
+  assert.ok(gunWorks(one, gun.gun, gun.n)); gun.out = true; assert.equal(gunWorks(one, gun.gun, gun.n), false); assert.deepEqual(partsOf({ k: KINDS.raider }), []);
+});
+test("a side gives up at so much of its strength, not when one ship of many falls; one that stands never does", () => {
+  const state = make([side("a", { warship: 10, raider: 10 }), side("b", { warship: 10, raider: 10 }, { stands: true })]);
+  state.down.ships[0] = { warship: 1 }; assert.equal(givesUp(state, 0), false); state.down.ships[0] = { warship: 5 }; assert.equal(givesUp(state, 0), false); state.down.ships[0] = { warship: 7 }; assert.ok(lost(state, 0) >= WILL.gives); assert.ok(givesUp(state, 0));
+  state.down.ships[1] = { warship: 10, raider: 9 }; assert.equal(givesUp(state, 1), false);
+});
+test("his own side doesn't give up over his head, and does once he has left", () => {
+  const state = make([side("you", { warship: 2, raider: 2 }, { mends: true }), side("b", large)], { you: "kestrel" }); state.down.ships[0] = { warship: 2, raider: 1 }; assert.equal(givesUp(state, 0), false); leave(state); assert.ok(givesUp(state, 0));
+});
+test("a ship whose engines are gone can't flee with the rest", () => {
+  const state = run(make([side("a", { cruiser: 4 }, { mends: true }), side("b", { warship: 2, raider: 4 })]), 1), [lame, falls] = state.ships.filter((one) => one.kind === "warship"); lame.parts.find((it) => it.key === "engines").out = true;
+  state.down.ships[1] = { raider: 3 }; falls.parts = []; falls.shield = 0; falls.full = 0; falls.hull = 0.01; for (let n = 0; n < 60 / dt && !state.sides[1].routed && !state.over; n += 1) { falls.hull = Math.min(falls.hull, 0.01); stepBattle(state, null, dt); }
+  assert.ok(state.sides[1].routed); assert.equal(lame.leaves, 0); assert.ok(state.ships.filter((one) => one.side === 1 && one.kind === "raider" && there(one)).every((one) => one.leaves > 0));
+});
+test("only so many small ships of a side fly at once, and the others come as there is room", () => {
+  const state = make([side("a", { warship: 2, raider: 50 }), side("b", { warship: 2, raider: 50 })]), flying = (n) => state.ships.filter((one) => one.side === n && one.kind === "raider" && there(one) && !one.aboard).length; let came = 0;
+  for (let n = 0; n < 60 / dt && !state.over; n += 1) { stepBattle(state, null, dt); came += state.events.filter((it) => it.kind === "launch").length; state.events.length = 0; for (const k of [0, 1]) assert.ok(flying(k) <= WILL.atOnce); } assert.ok(came > 0);
+});
+test("small ships have their jobs, and a torpedo goes only at a large ship", () => {
+  const state = make([side("a", { warship: 2, raider: 10 }), side("b", { warship: 2, raider: 10 })]), jobs = new Set(state.ships.filter((one) => one.kind === "raider").map((one) => one.role)); assert.deepEqual([...jobs].sort(), [...new Set(ROLES.order)].sort()); let many = 0;
+  for (let n = 0; n < 60 / dt && !state.over; n += 1) { stepBattle(state, null, dt); for (const shot of state.shots) if (shot.kind === "missile" && state.byId.get(shot.by)?.kind === "raider") { many += 1; assert.ok(state.byId.get(shot.after).k.big); } } assert.ok(many > 0);
+  assert.ok(make([side("a", { raider: 10 }), side("b", { raider: 10 })]).ships.every((one) => one.role === "hunt"));
+});
+test("each ace has the gun and the habit it is said to have, and its shield doesn't come back", () => {
+  const state = make([side("you", {}, { mends: true }), side("b", { ace: 3 }, { pilots: ["marksman", "hunter", "ambusher"] })], { you: "kestrel", rules: { waits: 999 } }), aces = state.ships.filter((one) => one.kind === "ace"); assert.deepEqual(aces.map((one) => one.habit), ["marksman", "hunter", "ambusher"]);
+  assert.equal(aces[0].guns[0].g, ACES.marksman.gun); assert.equal(aceOf("hunter").guns, KINDS.ace.guns); aces.forEach((one) => { one.shield = 5; one.hitAt = -99; }); run(state, FIGHT.mendsAfter + 5); for (const one of aces) assert.ok(one.shield <= 5);
+});
+test("what is shot out of his own ship is mended by his crew after a while", () => {
+  const state = run(make([side("you", {}, { mends: true }), side("b", { gunboat: 1 })], { you: "kestrel", rules: { waits: 999 } }), 0.5), { you } = state; you.worn = { engines: -1 }; you.mendsAt = { engines: state.seconds + 2 };
+  run(state, 1); assert.equal(you.worn.engines, -1); run(state, 2); assert.equal(you.worn.engines, 0); assert.ok(state.events.some((it) => it.kind === "mended" && it.part === "engines"));
+});
+test("he leaves, and the battle is fought to its end without him: the same for the same start, every ship accounted for", () => {
+  const go = () => playOut(run(make([side("you", { cruiser: 2, fighter: 8 }, { mends: true }), side("b", { warship: 3, raider: 8 })], { you: "kestrel", seed: 11 }), 10)), one = go(); assert.deepEqual(one, go()); assert.ok(one.won === "you" || one.won === "b"); assert.equal(one.hit.hard, 0);
+  one.sides.forEach((its) => { const sent = Object.values(its.ships).reduce((a, b) => a + b, 0), down = Object.values(its.downed).reduce((a, b) => a + (b || 0), 0); assert.ok(down + its.fled <= sent); });
+});
+test("of two equal sides neither is favoured by standing first", () => {
+  let first = 0; for (let seed = 1; seed <= 40; seed += 1) if (playOut(make([side("a", { raider: 8 }), side("b", { raider: 8 })], { seed })).won === "a") first += 1; assert.ok(first >= 10 && first <= 30, `${first} of 40`);
+});
