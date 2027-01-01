@@ -93,7 +93,7 @@ export const createStricken = (bones, made, { without = null, keeps = null } = {
   const small = order.flatMap((bone, n) => (!isCore(bone.name) && !limpOf(bone.name) && up[n] >= 0 ? [n] : [])), follows = () => { for (const n of small) { R[n].multiplyQuaternions(R[up[n]], fall ? fall.loose[n] : order[n].quaternion); place(n); } };
 
   return {
-    bones, get size() { return size; }, get six() { return six; }, gowned, get snake() { return serpent(); }, P, R, of, read, write, low: (names) => low(names.filter(has).map((name) => of[name])),
+    bones, get size() { return size; }, get six() { return six; }, gowned, get snake() { return serpent(); }, P, R, of, read, write, /** The outermost points of what is solid on a bone: nothing of cloth, tails or wings. */ solid: (name) => (six || isCore(name) ? hulls[of[name]] || [] : []),
     /** How they stand when nothing happens to them: to be told once, while they are posed so. */
     stands() { read(); R.forEach((r, n) => stood[n].copy(r)); return this; }, get stood() { return stood; }, /** The same, from another of theirs. */ knows(other) { order.forEach(({ name }, n) => stood[n].copy(other.stood[other.of[name]])); return this; },
     /** A hit bends them, over whatever they are doing just then. `me`: struck.js createStruck's; `step`: rounds of both feet, for a limp. */
