@@ -57,14 +57,28 @@ const NEW_UPDATES = [
   {
     id: "2027-01-escape-in-space",
     kind: "minor",
-    date: "2026-12-31",
+    date: "2027-01-01",
     banners: [{
       title: "Escape and your place in space",
       items: [
         "In your ship, on foot, at a station and in a city, Escape now opens a small menu: Go on, Settings, Save, Leave to the map. It never throws you out, however often you press it.",
-        "On the map of space Escape closes what is open and goes no further. The maps of the Earth come only by their own buttons.",
+        "On the map of space Escape closes what is open there and brings you back to what you were playing. The maps of the Earth come only by their own buttons.",
         'Look at the maps of the Earth whenever you like: "Back to your ship" or "Back to your walk" brings you to the very spot you left.',
         "A game you left in space opens in space again, with the same button to go on where you were.",
+      ],
+    }],
+  },
+  // public/space-age/vehicles, suits (scripts/space-age/suits/far.py), Space/directions.js
+  {
+    id: "2027-01-cars-from-afar",
+    kind: "minor",
+    date: "2027-01-01",
+    banners: [{
+      title: "The same from afar",
+      items: [
+        "Rovers, loaders, barriers and masts in your colonies no longer look black from far off and change as you come closer.",
+        "The black dots with a pale glow round them are gone from them.",
+        "People in space suits look as sharp from across the street as from beside them.",
       ],
     }],
   },
