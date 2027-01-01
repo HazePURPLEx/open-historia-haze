@@ -147,3 +147,6 @@
 
 /* A page of space's own is open (the Earth's, a world's): what waits today and what is yours step aside, as they do for every other page. */
 body:has(.ohc-screen.oh-win:not(.oh-space-map)) :is(.oh-main-today, .oh-main-yours) { display: none; }
+
+/* What is in orbit now, over what waits today. */
+@media (min-width: 761px) { .oh-clear .oh-launch-said.oh-launch-said { bottom: 12.9rem; } }
