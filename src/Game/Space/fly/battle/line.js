@@ -1,7 +1,9 @@
 /*! Open Historia: how large fleets stand in a battle, what each sets out to do, and how the small ships keep together © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // For battle.js: sums only. The large ships of a side stand in a wall with wide gaps and fight from afar; the small ones fight between the two walls. Numbers: battleKinds.js LINE and PLANS.
 import * as THREE from "three";
-import { LINE, PLANS } from "../../../../runtime/space/battleKinds.js";
+import { LINE, PLANS, SHIELD } from "../../../../runtime/space/battleKinds.js";
+
+import { broken, sideAt } from "./shields.js";
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), a = V(), b = V();
 /** How a wall of so many ships is laid out: { cells: [{ x, y }] } from its middle outwards, each row half a place aside from the one under it. */
@@ -31,6 +33,7 @@ export const squadGoal = (state, one, there, isFoe) => {
   all.set(key, { squad, until: state.seconds + 9 }); return squad;
 };
 
+const goal_ = (state, got, one) => { const goal = got(state, one.goal); return Boolean(goal?.k.big) && broken(one, goal.at); };
 /** Moves the places of the large ships, slowly: where he sends them, round the others' side, or nearer where they have nobody in reach. Two places never come close to each other. */
 export const keepLine = (state, { dt, there, isFoe, orderOf, got }) => {
   const { you, frame, seconds: now, sides } = state, { up } = frame, large = state.large.filter((one) => one.station && there(one));
@@ -38,9 +41,12 @@ export const keepLine = (state, { dt, there, isFoe, orderOf, got }) => {
   for (const one of large) {
     const side = sides[one.side], order = orderOf(state, one), to = a.copy(one.station); let quick = LINE.slides;
     if (order.do === "go") to.copy(order.at).add(one.off || b.set(0, 0, 0)); else if (order.do === "back") to.copy(one.slot).addScaledVector(side.face, -LINE.behind * 0.6); else if (order.do === "guard" && you && there(you)) to.copy(you.at).addScaledVector(side.face, -LINE.wide).add(one.off || b.set(0, 0, 0));
-    else if (order.do !== "hold" && !one.k.bays) {
-      const goal = got(state, one.goal), off = goal ? (goal.station || goal.at).distanceTo(one.station) : 0, keeps = goal?.k.big ? LINE.reachOf(one.k) * LINE.near : 320;
-      if (one.flank && now > PLANS.begins && now < PLANS.begins + 75 && order.do === "free") {
+    else if (order.do !== "hold" && (!one.k.bays || !large.some((it) => it.side === one.side && !it.k.bays))) {
+      // (A fleet carrier comes forward only once nobody of its line is left.)
+      // (With the shield gone towards whom it fights it falls back behind its own line until that has grown again, once.)
+      if (!one.rests && goal_(state, got, one) && one.hull > one.k.hull * SHIELD.stays) { one.rests = now + SHIELD.rests; one.bareSide = sideAt(one, got(state, one.goal).at); state.events.push({ kind: "falls", ship: one }); }
+      const resting = one.rests > now && one.sides && one.sides[one.bareSide] < 0.5, goal = got(state, one.goal), off = goal ? (goal.station || goal.at).distanceTo(one.station) : 0, keeps = goal?.k.big ? LINE.reachOf(one.k) * LINE.near : 320;
+      if (resting) { const back = (one.restAt ||= one.station.clone().addScaledVector(side.face, -SHIELD.falls)); to.copy(back); quick *= 1.6; } else if (one.flank && now > PLANS.begins && now < PLANS.begins + 75 && order.do === "free") {
         // (Round their side: wide of the last of their line, and as far forward as it stands.)
         const across = b.copy(side.face).cross(up).multiplyScalar(one.flank); let edge = -Infinity; for (const it of large) if (isFoe(state, one.side, it.side) && !it.k.bays) edge = Math.max(edge, it.station.dot(across)); if (edge > -Infinity) { const wide = edge + PLANS.round - to.dot(across); to.addScaledVector(across, wide); const ahead = wide > PLANS.round * 0.5 ? to.dot(side.face) : frame.at.dot(side.face) + LINE.apart / 2 - 250 - (one.flankAt % 4) * LINE.wide; to.addScaledVector(side.face, ahead - to.dot(side.face)).addScaledVector(up, Math.floor(one.flankAt / 4) * LINE.high * 0.5); } quick *= 1.3;
       } else if (goal && off > keeps) to.lerp(goal.station || goal.at, (off - keeps) / off);

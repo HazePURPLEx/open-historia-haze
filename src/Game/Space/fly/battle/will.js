@@ -2,12 +2,18 @@
 // For battle.js: sums only. A side gives up by what it has lost of its whole strength, never because one ship of many is gone. The large ship that leads it counts for more, and the rest shoot worse
 // without it. His own side never gives up while he is there: that is his to say ("Fall back"). Turrets and drones count for nothing here, as they can't leave.
 import { KINDS, ROLES, WILL } from "../../../../runtime/space/battleKinds.js";
+import { EDGE } from "../../../../runtime/space/weapons.js";
 import { works } from "./parts.js";
 
 const strength = (ships) => Object.entries(ships).reduce((sum, [kind, many]) => sum + (KINDS[kind]?.post ? 0 : many * (KINDS[kind]?.worth || 0)), 0);
 /** How much of its strength a side has lost, 0 to 1, and more where its large lead ship is gone. */
 export const lost = (state, n) => { const side = state.sides[n], all = strength(side.ships), down = state.down.ships[n]; return all ? strength(down) / all + (KINDS[side.lead]?.big && down[side.lead] >= side.ships[side.lead] ? WILL.leads : 0) : 0; };
 export const givesUp = (state, n) => !state.sides[n].stands && !(state.you && !state.you.gone && state.you.side === n) && lost(state, n) >= WILL.gives;
+
+/** How strong a side is now beside another: their ages count as much as their ships. */
+export const strongBeside = (state, n, k) => { const now = (i) => state.ships.reduce((sum, one) => sum + (one.side === i && !one.gone && !one.dying && !one.out && !one.k.post ? (one.you ? 3 : KINDS[one.kind]?.worth || 0) : 0), 0), lead = state.sides[n].age - state.sides[k].age, by = EDGE.worth[Math.min(Math.abs(lead), EDGE.worth.length - 1)], theirs = now(k); return theirs ? (now(n) / theirs) * (lead >= 0 ? by : 1 / by) : Infinity; };
+/** Whether a side never had a chance against one of those it fights. (His own stays as long as he does.) */
+export const hopeless = (state, n) => !state.sides[n].stands && !(state.you && !state.you.gone && state.you.side === n) && state.sides[n].against.some((k) => strongBeside(state, k, n) >= WILL.hopeless && strongBeside(state, k, n) < Infinity);
 
 /** What a small ship is there for: "hunt" the other small ones, "strike" at the large ones, or "guard" its own. `n`: the how manieth of its side it is. */
 export const roleOf = (state, side, n) => {

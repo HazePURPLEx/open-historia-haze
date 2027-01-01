@@ -3,6 +3,7 @@
 //   half      half its width, height and length: what a shot meets         speed, turn   lengths a second, radians a second
 //   hull      what it holds, and `shield` over that                        big           moves as a ship of the line, not as a fighter
 //   worth     how strong it is beside a raider, as whole battles worked out shot by shot come out (about: it is what a battle that isn't flown goes by)
+//   mix       which weapons stand on its `slug` mounts, in turn (weapons.js), where not the usual ones
 //   post      it stands at a place and doesn't come to a battle or leave it: a turret (`still`), which turns and shoots, and a guard drone, which keeps near. Whoever has ships is beaten once those are gone, whatever still stands
 //   guns      [{ kind, at: [[x, y, z, which way it faces: 1 up, -1 down, 0 ahead]], every, harm, quick, reach, wild (how far it may miss, radians), small (it shoots at fighters) }]
 // Every ship is as long as shipSizes.js has it, here and in every other view. `metres`: how long, nose to tail; `drawn`: how long models.js makes it, in lengths. What is written below is in the
@@ -42,7 +43,7 @@ const DRAWN = {
   },
   // Between a warship and a flagship: the heaviest guns of the line, and nothing that launches.
   battleship: {
-    name: "Battleship", many: "battleships", look: "battleship", metres: 820, drawn: 41.1, half: [6.2, 4.6, 20], speed: 31, turn: 0.14, hull: 4600, shield: 2000, big: true, worth: 28,
+    name: "Battleship", many: "battleships", look: "battleship", metres: 820, drawn: 41.1, half: [6.2, 4.6, 20], speed: 31, turn: 0.14, hull: 4600, shield: 2000, big: true, worth: 28, mix: ["pulse", "rail", "pulse", "rail", "ion"],
     guns: [
       { kind: "slug", at: [[0, 2.2, -11, 1], [0, 2.75, -7, 1], [3.3, 2.2, -1, 1], [-3.3, 2.2, -1, 1], [0, 2.9, 13, 1], [0, -2.6, -6, -1], [0, -2.9, 2, -1], [0, -2.9, 10, -1]], every: 2.4, harm: 36, quick: 410, reach: 620, wild: 0.014 },
       { kind: "flak", at: [...both(5.2, 0.9, [-4, 2, 8, 14]), ...both(4.6, -1.2, [-1, 7], -1)], every: 0.25, harm: 1.1, quick: 500, reach: 195, wild: 0.055, small: true },
@@ -58,7 +59,7 @@ const DRAWN = {
     ],
   },
   flagship: {
-    name: "Flagship", many: "flagships", look: "flagship", metres: 1400, drawn: 54.38, half: [8.2, 7, 29], speed: 30, turn: 0.13, hull: 6400, shield: 2600, big: true, worth: 40,
+    name: "Flagship", many: "flagships", look: "flagship", metres: 1400, drawn: 54.38, half: [8.2, 7, 29], speed: 30, turn: 0.13, hull: 6400, shield: 2600, big: true, worth: 40, mix: ["pulse", "rail", "ion"],
     guns: [
       { kind: "lance", at: [[0, -2.6, -29.5, 0]], every: 15, warms: 2.6, lasts: 1.9, harm: 330, reach: 760 },
       { kind: "slug", at: [[1.6, 4.2, -15, 1], [-1.8, 4.35, -9.5, 1], [1.4, 4.55, -4, 1], [0, -5.4, -8, -1], [1, -5.7, 1.5, -1], [-1.2, -5.5, 10, -1]], every: 2.4, harm: 36, quick: 410, reach: 640, wild: 0.014 },
@@ -124,10 +125,10 @@ export const WITS = Object.freeze({ atOnce: 4, coversEvery: 7, waits: 200, sees:
 // Of a part: how much harm it holds, as a share of its ship's whole hull, and only once the shield there is down. `engines`: with those gone a ship goes and turns so much slower; `mends`: on his own
 // ship his crew has a part working again after so long.
 export const PARTS = Object.freeze({ engines: 0.16, shield: 0.14, bays: 0.14, slug: 0.05, missile: 0.05, lance: 0.12, his: 0.3, slows: 0.3, turns: 0.5, hisSlows: 0.55, hisGuns: 0.5, mends: 15 });
-// A side gives up once it has lost `gives` of its strength (the `worth` of its ships); the large ship that leads it counts `leads` more than its own worth, and without it the others' guns do `weaker` of
+// Whoever sees after `sees` seconds that the others are `hopeless` times as strong runs at once. A side gives up once it has lost `gives` of its strength (the `worth` of its ships); the large ship that leads it counts `leads` more than its own worth, and without it the others' guns do `weaker` of
 // their harm. `atOnce`: so many small ships of a side fly at the same time, and `carried` more for each fleet carrier whose bays still work; the rest wait aboard for room. Where a side has carriers only they launch,
-// and whoever still waits aboard one is lost with it.
-export const WILL = Object.freeze({ gives: 0.6, leads: 0.2, weaker: 0.8, atOnce: 24, carried: 12, launches: 1.2 });
+// and whoever still waits aboard one is lost with it. `rules`: once so many times as many of a side's small ships fly as of the others', all of them carry torpedoes and go for the large ones.
+export const WILL = Object.freeze({ gives: 0.6, hopeless: 5, sees: 9, leads: 0.2, weaker: 0.8, rules: 2, atOnce: 24, carried: 12, launches: 1.2 });
 // What the small ships of a fleet are for, in turn, where there are large ships to fight or to guard. Who strikes carries a torpedo for the large ones: so much harm, one each so many seconds.
 export const ROLES = Object.freeze({ order: ["hunt", "strike", "hunt", "guard", "strike"], torpedo: { harm: 110, quick: 130, every: 14, from: 330, lives: 7 } });
 export const ACES = Object.freeze({
@@ -148,3 +149,14 @@ const reachOf = (k) => Math.max(0, ...k.guns.filter((g) => g.kind === "slug").ma
 export const LINE = Object.freeze({ apart: 1500, wide: 620, high: 480, behind: 1300, starts: 420, squad: 6, flak: 260, straight: 500, round: 270, goes: 30, turns: 0.13, looks: 140, room: 160, slides: 34, reach: 3, quick: 2.6, wild: 0.5, harm: 1, near: 0.86, reachOf, ahead: (k) => Math.max(0, (620 * 3 - reachOf(k)) * 0.8) });
 // What a fleet with a line of four ships or more sets out to do, by chance: "hold" its line; "flank": a third of it goes round the others' side; "focus": all of it shoots at one ship after another; "screen" (only with a fleet carrier): every second squadron guards that.
 export const PLANS = Object.freeze({ least: 4, flank: 0.34, begins: 12, round: 800 });
+
+// --- Weapons, shields and what comes after them (battle/shields.js)
+// The weapons themselves are in weapons.js, one row each. `MIX`: what stands on the large guns of a large ship against another large one, in turn (a ship's own `mix` comes first).
+export const MIX = Object.freeze(["pulse", "rail"]);
+// A large ship's four sides together hold `whole` times what its kind says; a side grows by `mends` of itself a second, and a broken one begins again only `back` seconds after it was last hit. Once a side is broken its ship falls `falls` back behind its line to mend it, once,
+// for at most `rests` seconds, unless less than `stays` of its hull is left. `draws`: how much rather large ships go for one whose shield is down towards them. `line`: what of a large ship's fire gets through to another's bare hull (FIGHT.line: to its shield).
+export const SHIELD = Object.freeze({ whole: 2, mends: 0.01, back: 16, falls: 600, rests: 40, stays: 0.3, draws: 2.2, line: 0.5 });
+// Small guns shoot at missiles that come near before anything else, and each such shot brings one down so often. His own always get through.
+export const POINT = Object.freeze({ downs: 0.03 });
+// What becomes of a large ship: below `burns` of its hull it burns and pieces come off; below `cripples` it goes and shoots so much slower (`slow`), and then it breaks up.
+export const STAGES = Object.freeze({ burns: 0.55, cripples: 0.25, slow: 0.5 });

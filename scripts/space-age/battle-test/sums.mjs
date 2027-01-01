@@ -23,6 +23,8 @@ const FIGHTS = {
   "fleet: equal, 3 warships 12 small": fleet({ warship: 3, raider: 12 }, { warship: 3, raider: 12 }),
   "fleet: equal, 8 warships 40 small": fleet({ warship: 8, raider: 40 }, { warship: 8, raider: 40 }),
   "fleet: equal, 20 warships 80 small": fleet({ warship: 20, raider: 80 }, { warship: 20, raider: 80 }),
+  "page: great battle": fleet({ flagship: 1, battleship: 2, carrier: 1, cruiser: 7, fighter: 50 }, { flagship: 1, battleship: 3, carrier: 1, warship: 9, gunboat: 4, raider: 56 }, "flagship"),
+  "page: huge battle": fleet({ flagship: 2, battleship: 6, carrier: 3, cruiser: 16, fighter: 110 }, { flagship: 2, battleship: 7, carrier: 3, warship: 21, gunboat: 10, raider: 124 }, "flagship"),
   "fleet: led by a flagship": fleet({ flagship: 1, warship: 5, raider: 30 }, { flagship: 1, warship: 5, raider: 30 }, "flagship"),
 };
 // The pilot sees what a player sees: a camera behind his ship, through which he moves a pointer. The ship turns towards the pointer and the guns shoot where it is, exactly as in the game (scene.js `frame`).

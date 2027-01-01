@@ -52,3 +52,21 @@ jj's words: bigger fights are "a massive clusterfuck"; big ships shouldn't go in
 - **Measured** (no player, 3 fights each of Carrier, Great and Huge): least distance between the middles of two large ships of a side 156 to 519 lengths (before: 9); between foes 161 and more (before: 15); nobody under 1,262 lengths over the moon; 0 to 5 of up to 30 large ships overlap in the picture at 10 seconds, 0 at 60; first hit on a small ship after 4 to 5 seconds; 89 to 229 seconds a battle. 16 equal fleets of 8 warships and 40 small: 63% won without a player, 100% by both scripted pilots.
 
 **Not on the Fate Engine.** jj's rule says everything is. This trial grew out of the game's own flight and battle drawing. It moves before any more looks are added and before anything joins.
+
+## Weapons, shields by side and strength (third flight, 1 January)
+
+The owner asked for many kinds of weapons, heavy damage once a shield is down, shields that restore slowly, and strength that really matters ("swatted like a bug"). Trial code and the test page only.
+
+- **Weapons** are rows of `src/runtime/space/weapons.js`, each with a job. A ship's `mix` says which stand on its large guns. On ships now: pulse cannon (strips shields), rail gun (waits for a broken shield, then breaks the hull), torpedo (far), point defence gun, ion cannon (slows the guns of whom it hits), great beam.
+- **Shields** of large ships have four sides, twice as much in all as before. A broken side begins again 16 seconds after its last hit and grows 1% a second. A ship whose side is broken falls back once to mend.
+- **Stages**: below 55% a large ship burns and pieces tear off; below 25% it is slow and shoots half as often; then it breaks up.
+- **Strength**: by weight (small ship 1 to flagship 5) and by the `age` of a side. One age ahead: 4 times the harm given, a tenth taken. Two: 16 times and 0.3%. A side facing five times its strength runs after 9 seconds, except the player's own while they are there.
+- **The sky**: with twice the others' small ships flying, hunters take torpedoes and go for the large ships. Before, they stayed at weak guns and the side that won the sky often lost.
+
+Measured (scripts beside `sums.mjs`, seeds 1 and up): 50 warships against 1 warship two ages ahead lost 4 of 4, its hull untouched; 8 against 1 one age ahead lost 3 of 4; 14 against 1 one age ahead won 4 of 4. Fleets of 8 warships each: mixed weapons won 6 of 12 against the same, pulse only 0, torpedoes only 0, rail only 2, no point defence 2. From the first broken side to the end of a large ship: 8, 15 and 26 seconds (10, 50, 90 of 100). A plain Kestrel flying straight at a warship lived 14 to 19 seconds, at a battleship 12 to 14.
+
+Page battles with nobody flying: Great 58% won of 12, Huge 88% of 8, so a little in the player's favour. Leaving gives about the same as watching; the one difference is that the player's fleet may give up at 60% lost once they have left.
+
+For the move to the Fate Engine: the rules are sums only and move as they are. The looks here (shield flash, torn plates, shot colours) are simple ones and are made again there.
+
+Not built: the rest of the weapons list (plan), ships that repair themselves, ages in the real game, and the real game's own screen for any of this.

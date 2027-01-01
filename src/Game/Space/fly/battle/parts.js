@@ -2,7 +2,7 @@
 // For battle.js: sums only. A large ship has engines, what makes its shield, and its heavy guns, and a fleet carrier its bays; an ace has engines. What hits the hull near one of them wears that down too, and once it is gone the ship
 // has to do without: slower, without a shield, or with one gun less. His own ship has engines, a shield and guns, by where he was hit (battle.js `harm`), and his crew mends them.
 import * as THREE from "three";
-import { PARTS } from "../../../../runtime/space/battleKinds.js";
+import { PARTS, STAGES } from "../../../../runtime/space/battleKinds.js";
 
 const at_ = new THREE.Vector3(), q = new THREE.Quaternion();
 /** The parts of a new ship: [{ key, at: where on it, r: how far round, holds, out }]. A gun's has `gun` and `n` too: which of its guns, and which mount of that. */
@@ -27,5 +27,7 @@ export const wear = (one, at, much) => {
   if (!best) return null; best.holds -= much; if (best.holds > 0) return null; best.out = true; return best;
 };
 /** How quick a ship still is, and how quickly it still turns. */
-export const goes = (one) => (works(one, "engines") ? 1 : PARTS.slows);
+export const goes = (one) => (works(one, "engines") ? 1 : PARTS.slows) * (crippled(one) ? STAGES.slow : 1);
+/** Whether a large ship has so little left that it can hardly fight on. */
+export const crippled = (one) => Boolean(one.k.big) && one.hull < one.k.hull * STAGES.cripples;
 export const turns = (one) => (works(one, "engines") ? 1 : PARTS.turns);

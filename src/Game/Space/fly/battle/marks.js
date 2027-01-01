@@ -2,6 +2,7 @@
 // Drawn on a canvas of its own over scene.js's, out of what its `frame` tells: { marks, you, from, ready }. While he flies: whom he aims at, whoever is near, how the large ships of both sides
 // do, and which way to what he can't see. From above: every ship as a sign, whom he has picked, and where each goes. `pen`: the canvas's; `large`: how large its letters are, in pixels.
 import { KINDS } from "../../../../runtime/space/battleKinds.js";
+import { aboveSaid } from "../../../../runtime/space/weapons.js";
 import { drawBehind, drawGauges, drawHits, drawLead, drawThreats } from "./readings.js";
 
 export const GOLD = "#dba94c", RED = "#ff7a5c", BLUE = "#7fb2dd", INK = "#f1f4f6";
@@ -19,7 +20,7 @@ export const clearMarks = (pen, w, h, large = 14) => { pen.clearRect(0, 0, w, h)
 // The parts of the ship he goes for: a gold point on each that still works, a grey cross where one is gone. What it is stands beside those near his pointer.
 export const PART_SAID = { engines: "Engines", shield: "Shield", gun: "Gun", bays: "Hangar bays" };
 const markParts = (pen, { marks }, { x, y }) => {
-  for (const { parts } of marks) for (const it of parts || []) {
+  for (const { parts, wide } of marks) if (wide > 50) for (const it of parts || []) {
     if (!it.front) continue; pen.lineWidth = 2; pen.beginPath(); if (it.out) { pen.strokeStyle = "rgb(180 190 200 / 60%)"; pen.moveTo(it.x - 4, it.y - 4); pen.lineTo(it.x + 4, it.y + 4); pen.moveTo(it.x + 4, it.y - 4); pen.lineTo(it.x - 4, it.y + 4); pen.stroke(); continue; }
     pen.strokeStyle = GOLD; pen.moveTo(it.x, it.y - 6); pen.lineTo(it.x + 6, it.y); pen.lineTo(it.x, it.y + 6); pen.lineTo(it.x - 6, it.y); pen.closePath(); pen.stroke(); if (Math.hypot(it.x - x, it.y - y) < 34) written(pen, PART_SAID[it.key], it.x, it.y - 14, INK);
   }
@@ -41,7 +42,7 @@ export const markFlying = (pen, told, { pointer, w, h, slug = false, arms = null
   // (What he aims at, and the one he has chosen, over all the others: its name above it where his own ship would be in the way.)
   if (aimed) corners(pen, aimed.x, aimed.y, aimed.r, GOLD, 1.5);
   if (chosen) drawLead(pen, told.lead, chosen);
-  if (chosen) { const { x, y, r } = chosen, low = y + r + 40 < h * 0.6 || y - r < 60, top = low ? y + r + 20 : y - r - 24; corners(pen, x, y, r, GOLD, 2); written(pen, `${KINDS[chosen.kind].name}, ${lengthOf(chosen.far)}`, x, top, GOLD); if (chosen.shield > 0) bar(pen, x, top + 9, 60, chosen.shield, BLUE); bar(pen, x, top + (chosen.shield > 0 ? 15 : 9), 60, chosen.hull, INK); }
+  if (chosen) { const { x, y, r } = chosen, low = y + r + 40 < h * 0.6 || y - r < 60, top = low ? y + r + 20 : y - r - 24; corners(pen, x, y, r, GOLD, 2); const said = aboveSaid(chosen.above); written(pen, `${KINDS[chosen.kind].name}, ${lengthOf(chosen.far)}${said ? `, ${said}` : ""}${chosen.big && chosen.shield <= 0 ? ", shield down on this side" : ""}`, x, top, GOLD); if (chosen.shield > 0) bar(pen, x, top + 9, 60, chosen.shield, BLUE); bar(pen, x, top + (chosen.shield > 0 ? 15 : 9), 60, chosen.hull, INK); }
   const lead = foes.find((one) => one.lead), seen = (one) => one.front && one.x > 0 && one.x < w && one.y > 0 && one.y < h; if (lead?.big && !lead.chosen && !seen(lead)) arrow(pen, lead.to, KINDS[lead.kind].name, RED, w, h);
   // (The one he has chosen is always pointed out, in gold, however it lies.)
   const goal = marks.find((one) => one.chosen); if (goal && !seen(goal)) arrow(pen, goal.to, `${KINDS[goal.kind].name}, ${lengthOf(goal.far)}`, GOLD, w, h);
