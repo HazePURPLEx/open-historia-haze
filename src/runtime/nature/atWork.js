@@ -50,9 +50,10 @@ const less = "It begins to help at 7. Under that it costs nothing.";
 /** `as`: "you" for him. A list of sentences. */
 export const geneDoes = (world, gene, step, as = "") => {
   const by = sized(world, "", step), him = as === YOU;
+  if (him && gene === "looks") return ["Everybody who sees you goes by it.", step ? `Your Charm and Fame grow ${by}% faster.` : less];
   if (!step) return [less];
   if (gene === "mind") return [`Runs a company: it grows ${sized(world, "c", step)}% faster.`, `Governs a world: its research is ${by}% quicker.`, ...(him ? [`Your Intellect grows ${by}% faster.`] : [])];
-  if (gene === "looks") return him ? [`Your Charm and Fame grow ${by}% faster.`] : [`In your family: finds somebody ${by}% sooner.`];
+  if (gene === "looks") return [`In your family: finds somebody ${by}% sooner.`];
   if (gene === "body") return him ? [`Your Fitness grows ${by}% faster.`] : ["Does nothing at work yet."];
   if (gene === "health") return him ? ["Does nothing for you yet."] : [`In your family: lives about ${sized(world, "h", step)} years longer.`];
   return ["Does nothing at work yet."];
