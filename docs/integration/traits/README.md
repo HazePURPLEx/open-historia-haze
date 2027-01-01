@@ -17,6 +17,7 @@ In a new game everybody has five numbers they were born with (Mind, Looks, Body,
 - The game's own number is made with the game (`server/libraryStore.js`, `src/runtime/web/libraryStore.js`). Saved are that number, what was set by hand and what births gave; the rest is worked out when somebody looks.
 - Where it counts: how long family members live and how soon they find somebody (`family/livingOn.js`), a company's boss (`ventures.js`), labs (`space/atWork.js`), governors (`governed.js`, `governors.js`, `economy.js`), how fast the player's own bars grow (`yourStats.js`).
 - Rows under "What people are like" on the Rules & AI page (`rules/numbers.js`).
+- The player's Looks is the number on his sheet (`character.looks`), which scenes, strangers and skips go by as before: set in one place, under "What you are like". The old picker shows only in a game without traits.
 - On screen: `GameUI/people/Nature.jsx` on everybody's page, Body and looks, politicians, the family tree; the line by a company's boss and a governor.
 - Undo and the list of changes know of it.
 
@@ -40,5 +41,4 @@ The notice `2027-01-what-people-are-like`. Pictures:
 ## Open
 - Body (for others), Reflexes, Brave, Kind, Suspicious and Hot-headed do nothing at work yet, and the page says so.
 - No news line says what somebody Greedy kept; their page and the boss's line do.
-- "How good-looking you are" under Body and looks is a number of its own: it starts the player's Looks, and after that the two are changed separately.
 - Games begun before this show no traits.

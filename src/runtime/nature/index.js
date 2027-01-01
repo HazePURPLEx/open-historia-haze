@@ -51,6 +51,13 @@ const clean = (raw) => {
 const passesOn = (row, born) => Object.fromEntries(GENES.map((gene) => { const set = row.hand?.[gene]; return [gene, set && (!born || !set.on || set.on <= born) ? [set.n, set.n] : row.genes[gene]]; }));
 const livesBy = (row) => (row.hand?.life ? lifeKeys(row.hand.life.keys) : row.life || []);
 
+// His own Looks is one number in one place, `character.looks`, which everything else that asks how he looks goes by. Where it isn't what he was born with, he set it.
+const sheetLooks = (row, character) => {
+  const { looks: set, ...others } = row.hand || {}, { hand: _hand, ...rest } = row, n = Math.trunc(Number(character?.looks));
+  const hand = !marked(n) || n === shownOf(row.genes.looks) ? others : { ...others, looks: set?.n === n ? set : { n, on: "" } };
+  return Object.keys(hand).length ? { ...rest, hand } : rest;
+};
+
 // --- Everybody, worked out ------------------------------------------------------------------------------------------------------------------
 // (Asked for every month of every company and colony: kept for as long as none of what it goes by changes.)
 const books = new WeakMap();
@@ -74,12 +81,13 @@ const bookOf = (world) => {
     const blood = bloodOf(tree, key), parents = blood.map((parent) => parent && make(parent)); let row = stood;
     if (!row) {
       const genes = parents.some(Boolean) ? genesOfChild(dice, parents.map((parent) => parent && passesOn(parent, one.born)), changes) : rolledGenes(dice);
-      // (His own begins at how good-looking he said he is, and that of whoever has a mark out of ten as the game begins at that. After that neither moves the other.)
+      // (Whoever has a mark out of ten as the game begins starts at that, and after that neither moves the other. His own Looks IS the one on his sheet: see below.)
       const mark = key === YOU ? Math.trunc(Number(character?.looks)) : marks.get(fold);
       if (!had && marked(mark)) genes.looks = fittedTo(dice, "looks", mark);
       row = { dice, name: fold, genes, ...(wasOf(one) ? { was: wasOf(one) } : {}), ...(had?.hand ? { hand: had.hand } : {}) };
     }
     if (!row.life) row = { ...row, life: had?.life || rolledLife(dice, parents.filter(Boolean).map(livesBy)) };
+    if (key === YOU) row = sheetLooks(row, character);
     people.set(key, row); return row;
   };
   for (const one of tree.people.values()) if (!one.coming) make(one.key);
@@ -145,8 +153,15 @@ export const withNatureSet = (world, who, { gene = "", n = 0, life }, { date = "
     const number = Math.trunc(Number(n)); if (number >= 1 && number <= 10) hand[gene] = { n: number, on: date }; else delete hand[gene];
   } else if (grown === "child") return world;
   else if (Array.isArray(life)) hand.life = { keys: LIFE.filter((one) => life.includes(one)), on: date }; else delete hand.life;
+  // (His own Looks goes on his sheet. `unset`: nothing stood there before he set one, and putting it back leaves it so again.)
+  const sheet = {};
+  if (key === YOU && gene === "looks") {
+    const { looks: was, ...others } = now.character || {}, own = shownOf(row.genes.looks);
+    if (hand.looks) { if (!marked(Math.trunc(Number(was))) || row.hand?.looks?.unset) hand.looks.unset = true; sheet.character = { ...others, looks: hand.looks.n }; }
+    else sheet.character = row.hand?.looks?.unset || !marked(Math.trunc(Number(was))) ? others : { ...others, looks: own };
+  }
   const { hand: _was, ...rest } = row, next = Object.keys(hand).length ? { ...rest, hand } : rest;
-  return { ...now, nature: { ...now.nature, people: { ...now.nature.people, [keptAs(found.one)]: { ...next, name: foldName(found.one.name), shown: found.one.name } } } };
+  return { ...now, ...sheet, nature: { ...now.nature, people: { ...now.nature.people, [keptAs(found.one)]: { ...next, name: foldName(found.one.name), shown: found.one.name } } } };
 };
 
 /** Just the numbers and words that stand out, for a line in a list: "Genius, Greedy"; "" where there is nothing. */

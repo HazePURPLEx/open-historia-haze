@@ -79,11 +79,21 @@ test("Looks of somebody under 18 is passed on, and neither shown nor set; nor is
   const dead = kept(game({ household: { children: [child("Elin", "2018-05-02", { died: "2025-01-01" })] } })); assert.equal(looksOf(dead, "Elin", DAY), null);
   assert.equal(looksOf(world, "Somebody Else", DAY), null);
 });
-test("his own Looks begins at what he picked, somebody's with a mark at the mark, and after that neither moves the other", () => {
-  const marked = game({ character: { born: "1997-03-19", looks: 8 }, household: { profiles: [{ name: "Mia Torres", attraction: 9 }], children: [] } }), world = kept(marked);
-  assert.equal(looksOf(world, "you", DAY).n, 8); assert.equal(looksOf(world, "p1", DAY).n, 9);
-  const later = { ...world, character: { ...world.character, looks: 2 }, household: { profiles: [{ name: "Mia Torres", attraction: 3 }] } }; assert.equal(looksOf(later, "you", DAY).n, 8); assert.equal(looksOf(later, "p1", DAY).n, 9);
-  const set = withNatureSet(world, "p1", { gene: "looks", n: 2 }, { date: DAY }); assert.equal(set.household, world.household); assert.equal(set.circle, world.circle);
+test("somebody's Looks begins at their mark out of ten, and after that neither moves the other", () => {
+  const world = kept(game({ household: { profiles: [{ name: "Mia Torres", attraction: 9 }], children: [] } })); assert.equal(looksOf(world, "p1", DAY).n, 9);
+  assert.equal(looksOf({ ...world, household: { profiles: [{ name: "Mia Torres", attraction: 3 }] } }, "p1", DAY).n, 9);
+  const set = withNatureSet(world, "p1", { gene: "looks", n: 2 }, { date: DAY }); assert.equal(set.household, world.household); assert.equal(set.circle, world.circle); assert.equal(set.character, world.character);
+});
+test("his own Looks and the one on his sheet are one number, wherever it is set", () => {
+  const he = (looks) => kept(game({ character: { born: "1997-03-19", ...(looks ? { looks } : {}) } })), set = (world, n) => withNatureSet(world, "you", { gene: "looks", n }, { date: DAY, player: ME }), shown = (world) => looksOf(world, "you", DAY);
+  const world = he(8); assert.equal(shown(world).n, 8); assert.equal(shown(world).byHand, undefined);
+  const up = set(world, 10); assert.equal(up.character.looks, 10); assert.equal(up.character.born, "1997-03-19"); assert.equal(shown(up).n, 10); assert.equal(shown(up).byHand, DAY); assert.equal(shown(up).own, 8);
+  assert.equal(shown(kept(JSON.parse(JSON.stringify(up)))).byHand, DAY, "through a save"); const back = set(up, 0); assert.equal(back.character.looks, 8); assert.equal(shown(back).n, 8); assert.equal(shown(back).byHand, undefined);
+  // Changed on the sheet: the same number here, and his next child takes it.
+  const sheet = kept({ ...world, character: { ...world.character, looks: 2 } }); assert.equal(shown(sheet).n, 2); assert.equal(set(sheet, 0).character.looks, 8);
+  // None on his sheet: nothing is put there until he sets one, and putting it back takes it off again.
+  const none = he(0), his = shown(none).n, n = his === 9 ? 3 : 9; assert.ok(!("looks" in none.character)); assert.ok(!("looks" in withNatureSet(none, "you", { gene: "mind", n: 9 }, { date: DAY, player: ME }).character));
+  const first = set(none, n); assert.equal(first.character.looks, n); const again = set(set(first, n - 1), 0); assert.ok(!("looks" in again.character)); assert.equal(shown(again).n, his);
 });
 test("what he set by hand is in the history of changes, and Undo takes it back", () => {
   const world = kept(game()), set = withNatureSet(world, "p2", { gene: "mind", n: 10 }, { date: DAY, player: ME }), filed = withRecordChange(world, set, { source: "You (People)", date: DAY, round: 1, player: ME }), [change] = filed.recordChanges.slice(-1);
