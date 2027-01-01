@@ -155,6 +155,7 @@ Newest on top: date, from whom, to whom, what you need, in at most three lines. 
 
 ## 6. What changed
 **1 January**
+- 00:20 · Escape in space opens a small menu instead of leading to the Earth map, and the place in space is kept over the Earth map and a restart: a fault the owner reported (421, waits for Alpha). Whoever joins the rover, calling the ship or the new cities changes `useSeat` as told in `docs/integration/worlds/escape-in-space.md`: there is no `onEsc` any more, and "Leave Esc" becomes "Pause Esc".
 - 00:10 · [SATURDAY.md](SATURDAY.md): everything still open in one list, 157 rows in six chapters, with a table of all 84 threads. Made from the chat, the notes, every thread, pull request, report and branch.
 
 **31 December**
