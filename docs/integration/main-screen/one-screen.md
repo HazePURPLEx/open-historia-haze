@@ -1,0 +1,51 @@
+# The main screen: one frame for Earth and space
+
+**1 January 2027 · the thread "Build the new main screen" · `claude/project-thread-u97pqj`.** Built on `try/editor` `8dfee8c20`. Nothing is joined or sent out.
+
+## For the owner
+- One screen from your home to the stars: the same frame, clock, money line, pages and writing box on Earth and in space.
+- The game keeps you where you are. Loading, launching, skipping time and reading news no longer bring you back to the map of the Earth.
+- A fault in one page closes that page and the game goes on. A game never shows the old map without saying why.
+- The old map isn't loaded any more until the Atlas, the war room or a unit needs it. None of its files are deleted.
+
+## What was done without being asked
+- The row of map colours stands behind a button; the line "For space" and the button "Whole world" are hidden in the clear view.
+- The old bars at the bottom are gone there; a new game opens at the home; a card points to the start form while it waits.
+- The monthly sum is hidden beside the money in windows under 1500 px wide while the Advisor is open.
+- Atlas, Net or Globe is kept for each game, and so is the ground picked and the name typed for a new base (until the page is closed).
+- "What this does elsewhere" stands at the end of a page, no longer near its top (Business).
+- The Advisor's "place unit", Forces and the project board fly the new map, not the old one under it.
+
+## What changed
+In `src/Game/GameUI/main/`, all new: the frame, the strip, today, what is yours, the writing box, the money, and the cards that say what is missing.
+
+Outside it:
+- `GameUI/main.jsx`: the frame, the guards, the cover that stays until space is up, the records of places beside the map.
+- `GameUI/time.jsx`: the one clock; a skip and "Start the Earth from here" leave space open; "Go there" on news read in space.
+- `GameUI/chat.jsx`, `menu/`, `actions.jsx`, `search.jsx`, `gameLoadingScreen.jsx`: the pages and their guards, one entry "Ships", the writing box's ways in, the words of the cover.
+- `GameUI/window/`: the place for "What this does elsewhere" (`Elsewhere.jsx`, table `PAGES`: a page is one line there, and its sum in `runtime/elsewhere.js`).
+- `runtime/PageGuard.jsx`, `ErrorBoundary.jsx`: one page's fault.
+- `App.jsx`, `Map/worldMapNeeded.js`, `Map/MapRecords.jsx`, `Map/MapScene.jsx`, `Map/StrikeLayers.jsx`: the old map sleeps; what it knew, and the strikes, stand beside it.
+- `PoliticalMap/store.js`: the map's file is asked for twice, and a save that has lost the name of its map is judged by its areas.
+- `Space/SpaceMap.jsx` (five small places, in `9d6ccce23`), `SpaceHost.jsx`, `useSpaceSaid.js`, `seat/kept.js`: space stays open and the place is kept. `Space/Fleets.jsx`, `send/ShipsPanel.jsx`, `Bases.jsx`.
+
+## Tried in the running game
+- Seen on the old version: a launch in space threw the player out to the Earth, and loading after it stayed there; a game left in space showed the Earth first. Flying to Mars alone never did it. "Read them" and "Go home" or "Start the Earth from here" did it by the code; that was not seen happening.
+- New version: loading at Mars, in orbit and at the near stars; a launch; a skip of a week on Mars; World pressed 50, 300 and 650 ms after Solar System; the second ground on Mars kept over a visit to Research; news over Mars, and its way to France; a launch drawn on the Earth's map with the old map asleep; the Atlas waking it.
+- A person's record missing, a map's name missing, a country played, the map's file blocked: each says so or mends itself.
+- Speed, old and new (1100x640, drawn without a graphics card, pictures a second): Earth 27.4 and 29.2, with time running 50.1 and 52.3; space 15.9 and 15.4, running 13.8 and 14.4. Measured before the old map slept.
+
+## Tests
+- `npm test` in parts (`server/`, `src/Game`, `src/runtime` and the rest); the tests of the 3D editor's people (`src/SceneMaker/`, untouched here) were begun and stopped for time. Run again in the whole before joining.
+- Failures: the 23 known ones, and three more that fail on `try/editor` `8dfee8c20` just the same: two of `runtime/rules/rules.test.js` ("run node scripts/rules/build.mjs") and one of `runtime/skipNights.test.js`. Not touched: they are about rules.
+- Outside `npm test`, old as well: `scripts/scenarios/roboticist67.test.js`, `server-mp/test/validateParity.test.js`. Eight files of `server-mp/test` fail as well and were not looked into.
+
+AI requests: nothing was added to what the AI is told. Not measured with a request capture.
+
+## Players see
+Update notice `2027-01-one-screen`, a major one with a theme of its own.
+
+## Open
+- After the base is ready: tilting the space map, right click sends, lanes, and the title "Fleets" on the page "Ships" (`SpaceMap.jsx`).
+- A person who switches to a country can't switch back in Cheats: its list holds countries only. Older than this work.
+- Not checked: the built Windows client, a game with a war (the war room waking the old map), and a shared game.
