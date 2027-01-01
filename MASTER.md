@@ -24,7 +24,7 @@
 | Version | State |
 |---|---|
 | **Windows test version** (`test-client`) | **0.0.70**, out since 1 January, 20:04. The owner plays this one |
-| **`try/editor`** | `54d671fa1`: the game of 0.0.70. **All work on the present game starts here** |
+| **`try/editor`** | `b06953b73`: the game of 0.0.70, with traits, the calmer page of a person and 328. **All work on the present game starts here** |
 | **Version for all players** (`release`) | Still that of 26 December. It has none of the work since, and waits for the owner |
 
 What went into each version: [ALPHA.md](ALPHA.md), section 11.
@@ -69,7 +69,7 @@ The rules for all code are in [AGENTS.md](https://github.com/HazePURPLEx/open-hi
 - **The Liss are built in, but hidden** until the owner says they are ready. The owner plays them in a trial before that, and players get all the new worlds in one update.
 - **The look of the main screen:** the owner said yes for now to the newest drawings (4 to 6 in [main-screen.md](https://github.com/HazePURPLEx/open-historia-haze/blob/claude/project-thread-a4h0n8-design/docs/design/whole-game/main-screen.md)) as the direction, told to Fate Worlds on 1 January, 15:57. They still need to be cleaner. In drawings 2 and 3 the big gold areas are an older idea; 4 to 6 replace it.
 - **The star map looks straight down,** not at a slant.
-- **Children who take after both parents** (pull request 328): test it fully, show the owner, then join.
+- **Children who take after both parents** (pull request 328): tested and in `try/editor` since 1 January, with the traits.
 - Decided too, for the plan on issue 399: one can run out of money at a month's end; humans reach only the Solar System until somebody finds the star technology; rockets can fail, rarely; a time skip stops when something one is responsible for is due, with a switch; there are ancient roads between far regions. A bill one can't pay stays owed, in running games too; there is a payday; the small cards of daily life also come with the AI on, one a week at most. What is still open: [FOR-THE-OWNER.md](https://github.com/HazePURPLEx/open-historia-haze/blob/claude/project-thread-a4h0n8/FOR-THE-OWNER.md).
 
 **Passed on by the main team, decided 28 and 29 December**
@@ -164,7 +164,7 @@ A piece of street of 50 to 100 metres for each people. The owner judges how it l
 **For the present game, waiting for the owner's look (drafts, don't join them):**
 - [Ships that travel about nine peoples' home worlds](https://github.com/HazePURPLEx/open-historia-haze/pull/402) (402). The owner wants the ships improved first.
 
-**Also waiting for the owner:** [children take after both parents](https://github.com/HazePURPLEx/open-historia-haze/pull/328) (to be tested fully first, then shown), [report 367](https://github.com/HazePURPLEx/open-historia-haze/issues/367) (a weekly plan loses its time; mending it changes a line the AI reads), and the version for all players.
+**Also waiting for the owner:** [report 367](https://github.com/HazePURPLEx/open-historia-haze/issues/367) (a weekly plan loses its time; mending it changes a line the AI reads), and the version for all players.
 
 ## 5. Notes between teams
 Newest on top: date, from whom, to whom, what you need, in at most three lines. Take your note out once it is settled. A note here is never the owner's yes.
@@ -177,6 +177,7 @@ Newest on top: date, from whom, to whom, what you need, in at most three lines. 
 
 ## 6. What changed
 **1 January**
+- 20:50 · Joined into `try/editor` (`b06953b73`, back to `54d671fa1` by reverting that merge): everybody has traits, one system for all (`natureOf` in `src/runtime/nature/`), the calmer page of a person, and children who take after both parents (328). Not in a Windows version yet. Report: `docs/integration/traits/`.
 - 19:46 · Windows 0.0.70 sent: parts go anywhere in the Editor (426), and the alien maker's plan is in `docs/design/alien-maker/` (425). `try/editor` is `54d671fa1`. The Alpha of "Fate worlds" joins nothing more before 6 January; the main screen starts from this `try/editor`.
 - 17:58 · Parts go anywhere in the Editor (PR 426) and the alien maker is banked with its pictures (PR 425). Both wait to be joined: [SATURDAY.md](SATURDAY.md) rows 1.8, 1.9 and 6.18.
 - 17:10 · The main team has read and taken the handover for the weekend. Its branch for the main screen, the order of the links and the four gaps to shut before the Liss are joined hidden are in [SATURDAY.md](SATURDAY.md), rows 1.7, 3.7, 3.24 and 3.26.
