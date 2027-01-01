@@ -6,7 +6,7 @@
 - Read [MASTER.md](MASTER.md) first: the owner's rules are there. This page says what to do, not how to behave.
 - **Take a row, do it, then change the row:** what is new, or "done" with version or pull request. Don't delete rows.
 - Work from the top: chapter 1, then 2, then 3. **Chapter 4 is for the owner.** Nobody begins anything from 5 or 6.
-- Version 0.0.69 was being put together while this was written. **[ALPHA.md](ALPHA.md), section 11, says what went into it.** Whatever of rows 1.1 to 1.5 isn't there is still to do.
+- **Version 0.0.69 was sent on 1 January at 01:27 with all of rows 1.1 to 1.5.** What went into it: [ALPHA.md](ALPHA.md), section 11.
 - Short branch names (`sd66se`) stand for `claude/project-thread-…`. Guides lie on the branch named, in `docs/integration/worlds/` unless a folder is given.
 - "Behind" counts the commits `try/editor` is ahead. A branch far behind is merged with `try/editor` before anything else.
 
@@ -23,11 +23,11 @@
 ## 1. Ready to join, or nearly
 | # | What | How far | Branch or PR | Guide | Next step | Owner still to decide? |
 |---|---|---|---|---|---|---|
-| 1.1 | The other of two worlds stays in the sky after landing (Alotis 337 IV); dark patches round the sun gone | Finished, waits for Alpha's tests | `worlds/twin-in-the-sky`, PR 418 | the pull request | Test, join. Meant for 0.0.69 | no |
-| 1.2 | The Maw only at WR 104 V, always there; jellyfish drift in from far off, once a visit | Built, not joined | `worlds/creatures-from-afar` | `docs/integration/space-age/next/wonders.md` | Test, join. Meant for 0.0.69 | two questions, row 4.2; joining doesn't wait for them |
-| 1.3 | The ship comes when it is called: C on foot, and a button | Finished for the game of today, without the rover; with the rover it is in `sd66se`. Not tried: inside an own colony, the sound | `worlds/call-your-ship`, PR 419; `3cnyvr` | `call-your-ship.md` | Test, join. Meant for 0.0.69 | no |
-| 1.4 | Escape opens a small menu in space, and one's place is kept over Escape and loading | Written and pushed on 31 December (`c9f33ea73`), being tested | `tl3258` | the commit's notes | Finish the tests, pull request, join. Meant for 0.0.69 | no |
-| 1.5 | A plain way into the seven older cities: a line on landing, and the button on foot too | Pushed just before midnight, not tested here | `worlds/way-into-their-cities` | the commit | Finish, pull request, test, join. Meant for 0.0.69. Without it the only way in is F, inside the landed ship | no |
+| 1.1 | The other of two worlds stays in the sky after landing (Alotis 337 IV); dark patches round the sun gone | **Done: in 0.0.69** (PR 418) | `worlds/twin-in-the-sky`, PR 418 | the pull request | Nothing | no |
+| 1.2 | The Maw only at WR 104 V, always there; jellyfish drift in from far off, once a visit | **Done: in 0.0.69** (PR 422) | `worlds/creatures-from-afar` | `docs/integration/space-age/next/wonders.md` | Nothing but the two questions, row 4.2 | two questions, row 4.2; joining doesn't wait for them |
+| 1.3 | The ship comes when it is called: C on foot, and a button | **Done: in 0.0.69** (PR 419) | `worlds/call-your-ship`, PR 419; `3cnyvr` | `call-your-ship.md` | With the rover it comes with row 1.6 | no |
+| 1.4 | Escape opens a small menu in space, and one's place is kept over Escape and loading | **Done: in 0.0.69** (PR 421) | `tl3258` | the commit's notes | Nothing | no |
+| 1.5 | A plain way into the seven older cities: a line on landing, and the button on foot too | **Done: in 0.0.69** (PR 420) | `worlds/way-into-their-cities` | the commit | Nothing | no |
 | 1.6 | **The Liss inside the real game: trial app 4.** City, eleven islands, homes, prison, clock, fast travel, boats, Ismere, ring, moving ships, shorter clouds, rover, Moon, three planets | Everything named is joined, nothing packed since app 3 | `sd66se` | `liss-into-the-game.md` ("START HERE") | Join the newest `try/editor`, then the portal (row 2.1), then what is ready of rows 2.3 and 2.4; tests, build, play once, pack for Windows. **First job of Saturday** | plays it, then says yes or no |
 | 1.7 | The Liss into `try/editor` after that yes | Update notice written. Missing: the build's switch set to `liss` or `1`, notice lines for Moon and rover, pictures of each changed screen, the pull request. The download grows by about 160 MB | `sd66se` | `liss-into-the-game.md` ("Missing before it can go") | Only after the owner's yes to app 4 | yes to app 4 |
 

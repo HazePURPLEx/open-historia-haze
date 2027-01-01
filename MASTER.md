@@ -4,7 +4,7 @@
 
 **From Saturday 2 January, work from [SATURDAY.md](SATURDAY.md):** everything still open in one list, with how far it is, its branch, its guide and the next step. Ready first, then begun, then approved. It also says what waits for the owner, and what nobody may begin.
 
-*Last checked against GitHub: 1 January 2027, 00:10. All times are London.*
+*Last checked against GitHub: 1 January 2027, 01:30. All times are London.*
 
 **Don't judge the state of the game by what is in `try/editor`.** The biggest new work, the new worlds with the Liss' city, is on branches of its own and has no pull request yet. See section 4.
 
@@ -23,8 +23,8 @@
 
 | Version | State |
 |---|---|
-| **Windows test version** (`test-client`) | **0.0.68**, out since 31 December, 23:24. The owner plays this one |
-| **`try/editor`** | `07161d6e9`: the game of 0.0.68 and 417 (vehicles from afar), for the next version. **All work on the present game starts here** |
+| **Windows test version** (`test-client`) | **0.0.69**, sent on 1 January, 01:27. The owner plays this one |
+| **`try/editor`** | `8dfee8c20`: the game of 0.0.69. **All work on the present game starts here** |
 | **Version for all players** (`release`) | Still that of 26 December. It has none of the work since, and waits for the owner |
 
 What went into each version: [ALPHA.md](ALPHA.md), section 11.
@@ -155,7 +155,8 @@ Newest on top: date, from whom, to whom, what you need, in at most three lines. 
 
 ## 6. What changed
 **1 January**
-- 00:20 · Escape in space opens a small menu instead of leading to the Earth map, and the place in space is kept over the Earth map and a restart: a fault the owner reported (421, waits for Alpha). Whoever joins the rover, calling the ship or the new cities changes `useSeat` as told in `docs/integration/worlds/escape-in-space.md`: there is no `onEsc` any more, and "Leave Esc" becomes "Pause Esc".
+- 01:27 · Windows 0.0.69 sent: vehicles from afar, the twin world in the sky, calling the ship, the way into the seven cities, Escape and the kept place, the Maw in one place (417 to 422). Whoever joins `try/editor` into a branch of the new worlds: in space Escape goes through `useSeat`, and the map of space calls `useEscape` with `under`, so it hears the key last.
+- 00:20 · Escape in space opens a small menu instead of leading to the Earth map, and the place in space is kept over the Earth map and a restart: a fault the owner reported (421, in 0.0.69). Whoever joins the rover, calling the ship or the new cities changes `useSeat` as told in `docs/integration/worlds/escape-in-space.md`: there is no `onEsc` any more, and "Leave Esc" becomes "Pause Esc".
 - 00:10 · [SATURDAY.md](SATURDAY.md): everything still open in one list, 157 rows in six chapters, with a table of all 84 threads. Made from the chat, the notes, every thread, pull request, report and branch.
 
 **31 December**
