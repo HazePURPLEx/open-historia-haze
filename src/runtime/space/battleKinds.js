@@ -22,6 +22,8 @@ const DRAWN = {
     ],
   },
   raider: { name: "Raider", many: "raiders", look: "raider", half: [1.35, 0.6, 1.6], speed: 88, turn: 1.4, hull: 30, shield: 0, worth: 1, guns: [{ kind: "bolt", at: [[0.62, -0.16, -1.5, 0], [-0.5, -0.2, -1.35, 0]], every: 0.2, harm: 0.95, quick: 520, reach: 220, wild: 0.016 }] },
+  // One good pilot in a ship of their own (battle/aces.js): a match for him alone, where a raider is only one of many. Each habit has its own gun.
+  ace: { name: "Ace", many: "aces", look: "raider", half: [1.35, 0.6, 1.6], speed: 94, turn: 2.1, hull: 95, shield: 95, worth: 6, ace: true, guns: [{ kind: "bolt", at: [[0.62, -0.16, -1.5, 0], [-0.5, -0.2, -1.35, 0]], every: 0.2, harm: 4.6, quick: 560, reach: 250, wild: 0.01 }] },
   gunboat: {
     name: "Gunboat", many: "gunboats", look: "gunboat", metres: 70, drawn: 10.92, half: [2.2, 1.7, 5.6], speed: 34, turn: 0.42, hull: 620, shield: 160, big: true, worth: 5,
     guns: [
@@ -88,8 +90,8 @@ export const YOURS = Object.freeze({
   bastion: { hull: 190, shield: 180, mends: 16, half: [0.8, 0.8, 2.6] },
 });
 // Every other number of the fight. (Of `power`: what he pushes it to does so much more, and the other two so much less. `his`: his own shots do so much more than anybody's; `lance`: what of a great beam's
-// harm reaches him; `aim`: how far beside a small ship he may aim, as a share of how far off it is.) Those a player would want to change are on the Rules & AI page: age/battles.js battleRules has them from there.
-export const FIGHT = Object.freeze({ apart: 900, behind: 74, waits: 3, mendsAfter: 4, mends: 0.035, power: 1.5, less: 0.85, near: 260, faster: 1.35, dies: 3.2, drops: 3, flees: 6.5, his: 2.2, lance: 0.25, aim: 0.015 });
+// harm reaches him; `line`: how much of a large ship's harm gets through the plates of another large one; `aim`: how far beside a small ship he may aim, as a share of how far off it is.) Those a player would want to change are on the Rules & AI page: age/battles.js battleRules has them from there.
+export const FIGHT = Object.freeze({ apart: 900, behind: 74, waits: 3, mendsAfter: 4, mends: 0.035, power: 1.5, less: 0.85, near: 260, faster: 1.35, dies: 3.2, drops: 3, flees: 6.5, his: 2.2, lance: 0.25, aim: 0.015, line: 0.3 });
 // Beside another people's fleet he begins further back, with their ships to his left and right, and the other side nearer, so that he sees both from the first moment.
 export const BESIDE = Object.freeze({ apart: 340, behind: 170 });
 // How the small ships fight, and how he slips away from them (Game/Space/fly/battle/wits.js), in seconds and lengths. `atOnce`: so many small ships at most go for him at the same time, and one more comes for his back every `coversEvery`
@@ -98,3 +100,23 @@ export const BESIDE = Object.freeze({ apart: 340, behind: 170 });
 // `onLead`: how near the one he has chosen, or the mark he must aim at, counts as on it, in radians. `still`: whoever stands still for so long has all of them at him. `hurries`: further off him than this they go faster, or he could fly straight on for ever and nobody would reach him.
 // `dodge`: how quickly a dodge throws him aside, `dodgeEvery`: how soon he can again, `rolls`: how long his ship rolls.
 export const WITS = Object.freeze({ atOnce: 4, coversEvery: 7, waits: 200, sees: 0.3, jink: 0.8, jinksEvery: 5, breaks: 0.4, away: 5, routs: 0.6, late: 0.5, helps: 3, onLead: 0.03, hurries: 170, still: 4, dodge: 125, dodgeEvery: 2.5, rolls: 0.6 });
+
+// --- Parts that can be shot out, when a side gives up, who of the small ships does what, and the pilots who are a match for him: battle/parts.js, will.js and aces.js. Shares and seconds.
+// Of a part: how much harm it holds, as a share of its ship's whole hull, and only once the shield there is down. `engines`: with those gone a ship goes and turns so much slower; `mends`: on his own
+// ship his crew has a part working again after so long.
+export const PARTS = Object.freeze({ engines: 0.16, shield: 0.14, slug: 0.05, missile: 0.05, lance: 0.12, his: 0.3, slows: 0.3, turns: 0.5, hisSlows: 0.55, hisGuns: 0.5, mends: 15 });
+// A side gives up once it has lost `gives` of its strength (the `worth` of its ships); the large ship that leads it counts `leads` more than its own worth, and without it the others' guns do `weaker` of
+// their harm. `atOnce`: so many small ships of a side fly at the same time, and the rest wait aboard for room.
+export const WILL = Object.freeze({ gives: 0.6, leads: 0.2, weaker: 0.8, atOnce: 24, launches: 1.2 });
+// What the small ships of a fleet are for, in turn, where there are large ships to fight or to guard. Who strikes carries a torpedo for the large ones: so much harm, one each so many seconds.
+export const ROLES = Object.freeze({ order: ["hunt", "strike", "hunt", "guard", "strike"], torpedo: { harm: 110, quick: 130, every: 14, from: 330, lives: 7 } });
+export const ACES = Object.freeze({
+  // (`holds`: how much of an ace's usual hull and shield it has.) Each: how soon it can throw itself aside again, how quickly, and how long he must have it in his sights first.
+  dodgeEvery: 4, dodge: 95, sees: 0.35,
+  // The one that hunts: stays so far behind him, and comes up at most so fast. After `stays` seconds on his tail it shoots past, and is before his guns for `past`.
+  hunter: { name: "Hunter", back: 75, most: 210, stays: 4.5, past: 4 },
+  // The one that keeps its distance: one heavy shell from far off, for which it must hold still.
+  marksman: { name: "Marksman", near: 230, far: 430, aims: 1.7, moves: 2, gun: { kind: "slug", at: [[0, -0.1, -1.6, 0]], every: 0.6, harm: 46, quick: 820, reach: 560, wild: 0.004 } },
+  // The one that comes out of nowhere: one pass, very fast, then away out of sight, and round him before it comes again.
+  ambusher: { name: "Ambusher", holds: 0.38, most: 205, away: 3.5, off: 480, round: 3, gun: { kind: "bolt", at: [[0.62, -0.16, -1.5, 0], [-0.5, -0.2, -1.35, 0]], every: 0.14, harm: 15, quick: 700, reach: 280, wild: 0.012 } },
+});

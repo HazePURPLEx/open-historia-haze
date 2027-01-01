@@ -9,7 +9,10 @@ import { sameDice } from "../../../../runtime/space/age/galaxyShape.js";
 import { createFlight, groundAt, step } from "../flight.js";
 import { armored, arsenalOf, isStalled, letsThrough, stepWeapons } from "../arsenal/inBattle.js";
 import { muzzleAt as muzzleOfHis } from "../shots.js";
-import { FIGHT, KINDS, kindOf, WITS, YOURS } from "../../../../runtime/space/battleKinds.js";
+import { FIGHT, KINDS, kindOf, PARTS, ROLES, WILL, WITS, YOURS } from "../../../../runtime/space/battleKinds.js";
+import { aceOf, aceWay, habitOf, slips } from "./aces.js";
+import { goes, gunWorks, partsOf, turns, wear, works } from "./parts.js";
+import { givesUp, launch, roleOf, wait } from "./will.js";
 import { chosenOf, rolled, seenWay, think, turnOver, wayOf } from "./wits.js";
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (v, low, high) => Math.max(low, Math.min(high, v)), ease = (rate, dt) => 1 - Math.exp(-rate * dt);
@@ -32,8 +35,8 @@ export const metShip = (from, way, one, grow = 0) => {
 const outOf = (one, at, room, into) => { const [w, h, l] = one.k.half, x = w + room, y = h + room, z = l + room; q.copy(one.turn).invert(); into.copy(at).sub(one.at).applyQuaternion(q); const far = Math.hypot(into.x / x, into.y / y, into.z / z); into.set(into.x / (x * x), into.y / (y * y), into.z / (z * z)).applyQuaternion(one.turn).normalize(); return far; };
 
 const newShip = (state, kind, side, slot) => {
-  const k = state.posts[kind] || kindOf(kind, state.sides[side].looks?.[kind]), { dice, frame } = state, { face, shield } = state.sides[side], one = { id: (state.last += 1), kind, k, side, at: slot.clone(), slot: slot.clone(), way: V(), turn: new THREE.Quaternion(), up: frame.up.clone(), front: face.clone(), speed: k.speed * 0.4, hull: k.hull, shield: k.shield * shield, full: k.shield * shield, hitAt: -99, goal: 0, near: [], next: dice() * 0.6, mode: "run", until: 0, spot: V(), sway: dice() * 50, turnTo: dice() < 0.5 ? 1 : -1, order: null, comes: 0.2 + (k.big ? 0.9 : 1.6) * dice(), leaves: 0, dying: 0, out: 0, gone: false, guns: k.guns.map((g) => ({ g, cool: g.at.map(() => g.every * (0.3 + dice())), warm: 0, on: 0, goal: 0 })) };
-  setTurn(one); return one;
+  const habit = KINDS[kind].ace ? habitOf(state.sides[side], (state.sides[side].flown = (state.sides[side].flown ?? -1) + 1)) : "", k = state.posts[kind] || (habit ? aceOf(habit) : kindOf(kind, state.sides[side].looks?.[kind])), { dice, frame } = state, { face, shield } = state.sides[side], one = { id: (state.last += 1), kind, k, side, at: slot.clone(), slot: slot.clone(), way: V(), turn: new THREE.Quaternion(), up: frame.up.clone(), front: face.clone(), speed: k.speed * 0.4, hull: k.hull, shield: k.shield * shield, full: k.shield * shield, hitAt: -99, goal: 0, near: [], next: dice() * 0.6, mode: "run", until: 0, spot: V(), sway: dice() * 50, turnTo: dice() < 0.5 ? 1 : -1, order: null, comes: 0.2 + (k.big ? 0.9 : 1.6) * dice(), leaves: 0, dying: 0, out: 0, gone: false, guns: k.guns.map((g) => ({ g, cool: g.at.map(() => g.every * (0.3 + dice())), warm: 0, on: 0, goal: 0 })) };
+  one.habit = habit; one.parts = partsOf(one); setTurn(one); return one;
 };
 const setTurn = (one) => { c.copy(one.front).negate(); d.copy(one.up).cross(c); if (d.lengthSq() < 1e-6) d.set(1, 0, 0); d.normalize(); one.up.copy(c).cross(d).normalize(); one.turn.setFromRotationMatrix(m.makeBasis(d, one.up, c)); };
 // What guards a place, as the rules of this battle have it.
@@ -57,13 +60,14 @@ const lineUp = (state, side) => {
 export const createBattle = ({ seed = 7, frame, balls, sides, you = null, rules = null }) => {
   const up = V(...frame.up).normalize(), ahead = V(...frame.ahead); ahead.addScaledVector(up, -ahead.dot(up)).normalize();
   const state = { seed, rules: { ...FIGHT, ...rules }, posts: postsBy(rules?.posts), dice: sameDice(seed), last: 0, seconds: 0, balls, frame: { at: V(...frame.at), up, ahead }, ships: [], byId: new Map(), shots: [], spare: [], beams: [], events: [], you: null, flight: null, power: "even", aimed: null, chosen: 0, behind: 0, order: { do: "free", on: 0 }, down: { ships: [{}, {}], his: 0 }, hit: { bridge: 0, guns: 0, engines: 0, middle: 0 }, over: null, ends: 0, sides: [] };
-  state.sides = sides.map((one, n) => ({ party: one.party, name: one.name || "", ships: { ...one.ships }, looks: one.looks || {}, lead: one.lead || "", posts: one.posts || [], mends: Boolean(one.mends), guns: one.guns || 1, shield: one.shield || 1, against: one.against || sides.map((_, k) => k).filter((k) => k !== n), face: ahead.clone().multiplyScalar(n % 2 ? -1 : 1), routed: 0 }));
+  state.sides = sides.map((one, n) => ({ party: one.party, name: one.name || "", ships: { ...one.ships }, looks: one.looks || {}, lead: one.lead || "", pilots: one.pilots || null, stands: Boolean(one.stands), posts: one.posts || [], mends: Boolean(one.mends), guns: one.guns || 1, shield: one.shield || 1, against: one.against || sides.map((_, k) => k).filter((k) => k !== n), face: ahead.clone().multiplyScalar(n % 2 ? -1 : 1), routed: 0 }));
   state.down.ships = state.sides.map(() => ({}));
-  state.sides.forEach((_, n) => state.ships.push(...lineUp(state, n), ...setPosts(state, n)));
+  state.sides.forEach((_, n) => state.ships.push(...lineUp(state, n), ...setPosts(state, n))); wait(state);
+  state.sides.forEach((_, n) => state.ships.filter((one) => one.side === n && !one.k.big && !one.k.post && !one.k.ace).forEach((one, at) => { one.role = roleOf(state, n, at); }));
   if (you) {
     const face = state.sides[you.side].face, across = V().copy(face).cross(up), at = state.frame.at.clone().addScaledVector(face, -state.rules.apart / 2 - state.rules.behind).addScaledVector(across, 30).addScaledVector(up, 17), { armor = null } = you.craft, has = armored(YOURS[you.craft.key] || YOURS[you.craft.hull] || YOURS.kestrel, armor);
     const flight = createFlight({ ship: you.craft.key, row: you.craft.row, seed, at: at.toArray(), ahead: face.toArray(), balls }); flight.targets = []; flight.waits = []; flight.turn.setFromRotationMatrix(m.lookAt(ZERO, face, up)); state.flight = flight;
-    state.you = { id: (state.last += 1), kind: "you", you: true, side: you.side, k: { half: has.half, hull: has.hull, shield: has.shield, worth: 3 }, has, mends: has.mends * (you.craft.mend || 1), at: flight.at, way: flight.way, turn: flight.turn, hull: has.hull, shield: has.shield * state.sides[you.side].shield, full: has.shield * state.sides[you.side].shield, hitAt: -99, comes: 0, dying: 0, out: 0, gone: false, down: 0, guns: [], armor }; state.row = armor && armor.turn !== 1 ? { ...you.craft.row, turn: you.craft.row.turn * armor.turn } : you.craft.row; state.arsenal = arsenalOf(you.craft); state.ships.push(state.you);
+    state.you = { id: (state.last += 1), kind: "you", you: true, side: you.side, k: { half: has.half, hull: has.hull, shield: has.shield, worth: 3 }, has, mends: has.mends * (you.craft.mend || 1), mendsBy: you.craft.mend || 1, at: flight.at, way: flight.way, turn: flight.turn, hull: has.hull, shield: has.shield * state.sides[you.side].shield, full: has.shield * state.sides[you.side].shield, hitAt: -99, comes: 0, dying: 0, out: 0, gone: false, down: 0, guns: [], armor }; state.row = armor && armor.turn !== 1 ? { ...you.craft.row, turn: you.craft.row.turn * armor.turn } : you.craft.row; state.arsenal = arsenalOf(you.craft); state.ships.push(state.you);
   }
   for (const one of state.ships) state.byId.set(one.id, one);
   return state;
@@ -81,20 +85,24 @@ export const powerOf = (state, of) => (state.power === "even" ? 1 : state.power 
 const orderOf = (state, one) => (state.you && one.side === state.you.side && !one.k.post ? one.order || state.order : { do: "free", on: 0 });
 
 // --- What a hit does
-// How many of the kind that leads them must be down before the rest run: the one large ship; or, where only small ones came, a good part of them.
-const loses = (side) => (KINDS[side.lead]?.big ? 1 : Math.max(1, Math.ceil((side.ships[side.lead] || 1) * WITS.routs)));
+// The whole of a side leaves. (Whoever has no engines left can't.)
+const rout = (state, n) => { state.sides[n].routed = state.seconds; tell(state, "routed", { side: n }); for (const it of state.ships) if (it.side === n && there(it) && !it.you && !it.k.post) { if (it.aboard) { it.gone = true; it.fled = true; } else if (works(it, "engines")) it.leaves = state.seconds + 1 + 5 * state.dice(); } };
 const downed = (state, one, by) => {
   const row = state.down.ships[one.side]; row[one.kind] = (row[one.kind] || 0) + 1; if (by === state.you?.id && by) state.down.his += 1; else if (state.you && one.goal === state.you.id && one.part === "run" && state.byId.get(by)?.side === state.you.side) tell(state, "saved", { ship: one });
   if (one.you) { one.down = state.seconds; one.out = state.seconds; tell(state, "burst", { ship: one, at: one.at.clone(), way: one.way.clone() }); return; }
   if (state.sides[one.side].mends && !one.k.post) { one.out = state.seconds; tell(state, "beaten", { ship: one }); } else if (one.k.big) { one.dying = state.seconds; tell(state, "dying", { ship: one }); } else { one.gone = true; tell(state, "burst", { ship: one, at: one.at.clone(), way: one.way.clone(), spun: true }); }
-  const side = state.sides[one.side]; if (one.kind === side.lead && !side.routed && row[one.kind] >= loses(side)) { side.routed = state.seconds; tell(state, "routed", { side: one.side }); for (const it of state.ships) if (it.side === one.side && there(it) && !it.you && !it.k.post) it.leaves = state.seconds + 1 + 5 * state.dice(); }
+  const side = state.sides[one.side]; if (one.k.big && one.kind === side.lead && row[one.kind] >= side.ships[one.kind] && !side.headless) { side.headless = true; side.guns *= WILL.weaker; tell(state, "leaderless", { side: one.side }); }
+  if (!side.routed && givesUp(state, one.side)) rout(state, one.side);
 };
+// His own ship: engines, guns and what makes his shield (in the middle) each hold so much of his hull, and his crew has them working again after a while.
+const hurtHis = (state, you, where, much, at) => { const key = where === "middle" ? "shield" : where === "bridge" ? "guns" : where, has = (you.worn ||= {}); if (has[key] === undefined) has[key] = 0; if (has[key] < 0) return; has[key] += much; if (has[key] < you.k.hull * PARTS.his) return; has[key] = -1; (you.mendsAt ||= {})[key] = state.seconds + PARTS.mends / (you.mendsBy || 1); tell(state, "part", { ship: you, part: key, at: at.clone(), his: false }); };
+const outOfHis = (you, key) => (you.worn?.[key] ?? 0) < 0;
 const harm = (state, one, much, at, by, what) => {
   // (Once the last of the others is gone it is won: what is still flying about, or stands there and shoots, takes nothing from him any more.)
-  if (!there(one) || one.leaves < 0 || (state.ends && state.you && !state.you.down && one.side === state.you.side)) return; if (one.you) much *= letsThrough(one.armor, what); let left = much; const shielded = one.shield > 0; one.hitAt = state.seconds;
+  if (!there(one) || one.leaves < 0 || (state.ends && state.you && !state.you.down && one.side === state.you.side)) return; if (one.you) much *= letsThrough(one.armor, what); if (one.k.big && (what === "slug" || what === "missile" || what === "lance" || what === "blast") && state.byId.get(by)?.k.big) much *= state.rules.line; let left = much; const shielded = one.shield > 0; one.hitAt = state.seconds;
   if (shielded) { const takes = one.you ? powerOf(state, "shield") : 1, holds = one.shield * takes; if (holds >= left) { one.shield -= left / takes; left = 0; } else { left -= holds; one.shield = 0; tell(state, "bare", { ship: one }); } }
-  if (left > 0) one.hull -= left;
-  if (one.you) { one.by = by; const from = state.byId.get(by); (one.hits ||= []).push({ at: state.seconds, from: (from?.at || at || one.at).clone(), hull: left > 0, much }); if (one.hits.length > 12) one.hits.shift(); if (left > 0 && at) { q.copy(one.turn).invert(); c.copy(at).sub(one.at).applyQuaternion(q); const z = c.z / one.k.half[2], x = Math.abs(c.x) / one.k.half[0]; state.hit[x > 0.6 ? "guns" : z < -0.35 ? "bridge" : z > 0.4 ? "engines" : "middle"] += left; } }
+  if (left > 0) { one.hull -= left; const part = one.you ? null : wear(one, at, left); if (part) { if (part.key === "shield") { one.shield = 0; one.full = 0; } tell(state, "part", { ship: one, part: part.key, at: at.clone(), his: by === state.you?.id }); } }
+  if (one.you) { one.by = by; const from = state.byId.get(by); (one.hits ||= []).push({ at: state.seconds, from: (from?.at || at || one.at).clone(), hull: left > 0, much }); if (one.hits.length > 12) one.hits.shift(); if (left > 0 && at) { q.copy(one.turn).invert(); c.copy(at).sub(one.at).applyQuaternion(q); const z = c.z / one.k.half[2], x = Math.abs(c.x) / one.k.half[0]; const where = x > 0.6 ? "guns" : z < -0.35 ? "bridge" : z > 0.4 ? "engines" : "middle"; state.hit[where] += left; hurtHis(state, one, where, left, at); } }
   tell(state, "hit", { ship: one, at: at ? at.clone() : one.at.clone(), what, much, shield: shielded && left <= 0, his: by === state.you?.id, from: state.byId.get(by)?.side }); if (one.hull <= 0) { one.hull = 0; downed(state, one, by); }
 };
 const blast = (state, at, much, wide, but, side, by) => { tell(state, "blast", { at: at.clone(), wide, from: by === state.you?.id ? null : side }); for (const one of state.ships) if (one !== but && there(one) && isFoe(state, side, one.side) && one.at.distanceTo(at) < Math.max(...one.k.half) * 0.6 + wide) harm(state, one, much, at, by, "blast"); };
@@ -103,7 +111,8 @@ const shoot = (state, kind, by, side, from, way, quick, harms, lives, { wide = 0
   const one = state.spare.pop() || { at: V(), way: V(), to: V() }; one.at.copy(from); one.way.copy(way).multiplyScalar(kind === "missile" ? Math.min(quick, 50) : quick); Object.assign(one, { kind, by, side, quick, harm: harms, left: lives, lives, wide, after, his, big }); state.shots.push(one); return one;
 };
 // Where to aim at something that moves, for a shot so quick.
-const leadOn = (from, goal, quick, into, spot = null) => { into.copy(goal.at); if (spot) into.add(b.copy(spot).applyQuaternion(goal.turn)); const t = into.distanceTo(from) / quick; return into.addScaledVector(seenWay(goal), t); };
+// (`sharp`: an ace sees how he goes just now, and how he is turning, and not how he went a moment ago.)
+const leadOn = (from, goal, quick, into, spot = null, sharp = false) => { into.copy(goal.at); if (spot) into.add(b.copy(spot).applyQuaternion(goal.turn)); const t = into.distanceTo(from) / quick; into.addScaledVector(sharp ? goal.way : seenWay(goal), t); if (sharp && goal.bends) into.addScaledVector(goal.bends, 0.5 * t * t); return into; };
 const wild = (state, way, much) => { const { dice } = state; way.x += (dice() + dice() - 1) * much * 1.6; way.y += (dice() + dice() - 1) * much * 1.6; way.z += (dice() + dice() - 1) * much * 1.6; return way.normalize(); };
 
 // --- Whom each goes for
@@ -116,6 +125,7 @@ const choose = (state, one) => {
     for (const it of state.ships) {
       if (!there(it) || !isFoe(state, one.side, it.side) || state.seconds < it.comes) continue; const far = it.at.distanceTo(one.at); if (one.k.post && !inReach(one, it)) continue; let good = 1 / (far + (one.k.big ? 200 : 90));
       if (one.k.big) good *= it.k.big ? 1 : it.k.still ? 0.4 : 0.12; else if (!one.k.still) good *= (it.k.big ? 0.55 : 1) / (1 + 0.45 * (state.after?.get(it.id) || 0));
+      if (one.role === "strike") good *= it.k.big ? 6 : 0.35; else if (one.role === "guard") { const home = state.large.find((its) => its.side === one.side && its.kind === (state.sides[one.side].lead || its.kind) && there(its)); if (home) good *= (it.k.big ? 0.1 : 1) * (it.goal === home.id ? 3 : 1) / (1 + it.at.distanceTo(home.at) / 150); }
       if (order.do === "guard" && you && !one.k.big) good *= it.goal === you.id ? 5 : 1 / (1 + it.at.distanceTo(you.at) / 120); if (it.id === one.goal) good *= 1.25;
       // (His own fighters go for whoever is after him first, and for the one he has chosen.)
       if (order.do === "free" && you && one.side === you.side && !one.k.big && !it.k.big && there(you)) { if (it.goal === you.id && it.part === "run") good *= WITS.helps * (1 + Math.max(0, 1 - it.at.distanceTo(you.at) / 300)); if (it.id === state.chosen) good *= 1.4; }
@@ -145,6 +155,7 @@ const flySmall = (state, one, dt) => {
   else if (order.do === "hold" && one.at.distanceTo(one.spot0 || one.slot) > 220) want.copy(one.spot0 || one.slot).sub(one.at).normalize();
   else if (order.do === "back" && one.at.distanceTo(one.slot) > 120) want.copy(one.slot).sub(one.at).normalize();
   else if (order.do === "guard" && you && there(you) && one.at.distanceTo(you.at) > 170) { want.copy(you.at).addScaledVector(you.way, 0.8).sub(one.at).normalize(); speed *= 1.6; }
+  else if (goal && one.habit) speed = aceWay(state, one, goal, leadOn(one.at, goal, k.guns[0].quick, V(), null, true), want);
   else if (goal) {
     const far = goal.at.distanceTo(one.at), room = goal.k.big ? goal.k.half[2] * 0.75 + 42 : 20;
     const quicker = wayOf(state, one, goal, want);
@@ -158,7 +169,7 @@ const flySmall = (state, one, dt) => {
   } else { a.copy(state.frame.at).sub(one.at); const t = state.seconds * 0.2 + one.sway; want.set(Math.sin(t), Math.sin(t * 1.7) * 0.2, Math.cos(t)).addScaledVector(a, 1 / 260).normalize(); speed *= 0.7; }
   // It keeps clear of the large ones.
   for (const it of state.large) { if (it === one || it.gone) continue; const near = it.k.half[2] + 55; if (it.at.distanceToSquared(one.at) > near * near) continue; const far = outOf(it, one.at, 5, b); if (far < 2.1) want.addScaledVector(b, (2.1 - far) * 1.5); }
-  keepOff(state, one, want); turnTowards(one, want.normalize(), k.turn, dt, up); one.speed += (speed - one.speed) * ease(1.6, dt); one.way.copy(one.front).multiplyScalar(one.speed);
+  keepOff(state, one, want); if (one.habit) { slips(state, one, dt); speed *= goes(one); } turnTowards(one, want.normalize(), k.turn * (one.habit ? turns(one) : 1), dt, up); one.speed += (speed - one.speed) * ease(1.6, dt); one.way.copy(one.front).multiplyScalar(one.speed);
 };
 const flyLarge = (state, one, dt) => {
   const { k } = one, order = orderOf(state, one), goal = got(state, one.goal), you = state.you, { up } = state.frame, side = state.sides[one.side]; let speed = 0, asked = null;
@@ -174,7 +185,7 @@ const flyLarge = (state, one, dt) => {
     for (const it of state.large) { if (it === one || it.gone) continue; const room = k.half[2] + it.k.half[2] + 24, far = it.at.distanceTo(one.at); if (far < room) want.addScaledVector(a.copy(one.at).sub(it.at).normalize(), ((room - far) / room) * Math.max(1, want.length()) * 2); }
   }
   want.addScaledVector(up, -want.dot(up) * 0.55); keepOff(state, one, want); if (want.lengthSq() < 1e-6) want.copy(one.front); want.normalize();
-  one.rate = (one.rate || 0) + ((one.front.angleTo(want) > 0.03 ? k.turn : 0) - (one.rate || 0)) * ease(0.9, dt); turnTowards(one, want, one.rate, dt, null); one.up.lerp(up, ease(0.6, dt)); one.speed += (speed - one.speed) * ease(0.35, dt); one.way.copy(one.front).multiplyScalar(one.speed);
+  speed *= goes(one); one.rate = (one.rate || 0) + ((one.front.angleTo(want) > 0.03 ? k.turn * turns(one) : 0) - (one.rate || 0)) * ease(0.9, dt); turnTowards(one, want, one.rate, dt, null); one.up.lerp(up, ease(0.6, dt)); one.speed += (speed - one.speed) * ease(0.35, dt); one.way.copy(one.front).multiplyScalar(one.speed);
 };
 
 // --- Its guns
@@ -183,14 +194,17 @@ const muzzleAt = (one, spot, into) => into.set(spot[0], spot[1], spot[2]).applyQ
 const fire = (state, one, dt) => {
   const { dice, you } = state, quicker = you && you.side === one.side && state.flight.ship === "bastion" && there(you) && one.at.distanceTo(you.at) < FIGHT.near ? state.rules.faster : 1, goal = got(state, one.goal);
   // (One that waits for its turn at him, or flies back to its own, doesn't shoot.)
-  if (goal?.you && !one.k.big && !one.k.post && (one.part !== "run" || one.mode === "away")) return;
-  for (const gun of one.guns) {
+  if (goal?.you && !one.k.big && !one.k.post && !one.habit && (one.part !== "run" || one.mode === "away")) return;
+  if (one.role === "strike" && goal?.k.big && state.seconds > (one.loads ||= state.seconds + ROLES.torpedo.every * dice() * 0.5)) {
+    const { harm: does, quick, every, from: reach, lives } = ROLES.torpedo, way = V().copy(goal.at).sub(one.at), far = way.length(); if (far < reach && one.front.dot(way.normalize()) > 0.9) { one.loads = state.seconds + every; const from = one.at.clone().addScaledVector(one.up, -one.k.half[1] - 0.6); shoot(state, "missile", one.id, one.side, from, way, quick, does * state.sides[one.side].guns, lives, { wide: 7, after: goal.id }); tell(state, "shot", { what: "missile", at: from, way, ship: one }); }
+  }
+  for (const [at_, gun] of one.guns.entries()) {
     const { g } = gun;
-    if (g.kind === "lance") { lance(state, one, gun, goal, dt * quicker); continue; }
+    if (g.kind === "lance") { if (!gunWorks(one, at_, 0)) { gun.on = 0; gun.warm = 0; continue; } lance(state, one, gun, goal, dt * quicker); continue; }
     for (let n = 0; n < gun.cool.length; n += 1) {
-      gun.cool[n] -= dt * quicker; if (gun.cool[n] > 0) continue; const at = g.small ? got(state, one.near[n % Math.max(1, one.near.length)]) : goal; if (!at || state.seconds < at.comes) { gun.cool[n] = 0.2 + 0.2 * dice(); continue; }
+      gun.cool[n] -= dt * quicker; if (gun.cool[n] > 0) continue; if (one.parts.length && !gunWorks(one, at_, n)) { gun.cool[n] = 99; continue; } const at = g.small ? got(state, one.near[n % Math.max(1, one.near.length)]) : goal; if (!at || state.seconds < at.comes) { gun.cool[n] = 0.2 + 0.2 * dice(); continue; }
       const from = muzzleAt(one, g.at[n], a).clone(), far = at.at.distanceTo(from) - (at.k.big ? at.k.half[0] : 0); if (far > g.reach) { gun.cool[n] = 0.15 + 0.2 * dice(); continue; }
-      const spot = at.k.big ? d.set((dice() - 0.5) * at.k.half[0], (dice() - 0.5) * at.k.half[1], (dice() - 0.5) * 1.5 * at.k.half[2]) : null, way = leadOn(from, at, g.quick, V(), spot).sub(from).normalize();
+      const spot = at.k.big ? d.set((dice() - 0.5) * at.k.half[0], (dice() - 0.5) * at.k.half[1], (dice() - 0.5) * 1.5 * at.k.half[2]) : null, way = leadOn(from, at, g.quick, V(), spot, Boolean(one.habit)).sub(from).normalize();
       if (!one.k.big && one.front.dot(way) < 0.985) { gun.cool[n] = 0.05; continue; } if (!faces(one, g.at[n], way)) { gun.cool[n] = 0.3; continue; }
       gun.cool[n] = g.every * (0.85 + 0.3 * dice()); wild(state, way, g.wild); if (g.kind === "missile") way.lerp(c.set(0, 1, 0).applyQuaternion(one.turn), 0.7).normalize();
       shoot(state, g.kind, one.id, one.side, from, way, g.quick, g.harm * state.sides[one.side].guns, g.kind === "missile" ? 6.5 : (g.reach * 1.35) / g.quick, { wide: g.kind === "missile" ? 7 : 0, after: g.kind === "missile" ? at.id : 0, big: Boolean(one.k.big) }); if (g.aim) g.aim = null; (gun.ways ||= [])[n] = way; tell(state, "shot", { what: g.kind, at: from, way, big: Boolean(one.k.big), ship: one });
@@ -229,7 +243,7 @@ const nearTo = (state, { from, way }) => { let best = null, most = 0.94; for (co
 /** Where one of his guns is just now, as his ship is drawn. `spot`: its place on the ship. */
 export const gunOfHis = (state, spot) => muzzleOfHis(spot, { turn: state.you.turn, at: state.you.at, bank: state.flight.bank + rolled(state) });
 const flyYou = (state, input, dt) => {
-  const { you, flight } = state, base = state.row, { shot } = base, quick = powerOf(state, "engine"), strong = powerOf(state, "guns") * state.rules.his * state.sides[you.side].guns;
+  const { you, flight } = state, base = state.row, { shot } = base, quick = powerOf(state, "engine") * (outOfHis(you, "engines") ? PARTS.hisSlows : 1), strong = powerOf(state, "guns") * (outOfHis(you, "guns") ? PARTS.hisGuns : 1) * state.rules.his * state.sides[you.side].guns;
   if (you.down) { you.at.addScaledVector(you.way, dt); return; }
   flight.row = quick === 1 ? base : { ...base, speed: base.speed * (0.5 + quick / 2), boost: base.boost * (0.5 + quick / 2), turn: base.turn * (0.6 + quick * 0.4) };
   const was = you.at.clone(); step(flight, { ...input, fire: input.fire && shot.kind === "beam" }, dt); flight.events.length = 0; flight.shots.length = 0;
@@ -247,7 +261,7 @@ const flyYou = (state, input, dt) => {
   }
   flight.charge = shot.kind === "slug" ? 1 - flight.cool / shot.every : 0; if (!input.fire || flight.cool > 0) return;
   const from = muzzle(flight.side); flight.side += 1; flight.cool = shot.every; let way;
-  if (shot.kind === "missile") way = V(0, 0.35, -1).applyQuaternion(you.turn).normalize(); else way = (on && !on.k.big ? leadOn(from, on, shot.quick, V()) : on ? spot.addScaledVector(on.way, spot.distanceTo(from) / shot.quick) : spot).sub(from).normalize();
+  if (shot.kind === "missile") way = V(0, 0.35, -1).applyQuaternion(you.turn).normalize(); else way = (on && !on.k.big ? leadOn(from, on, shot.quick, V()).addScaledVector(on.way, dt) : on ? spot.addScaledVector(on.way, spot.distanceTo(from) / shot.quick) : spot).sub(from).normalize();
   const one = shoot(state, shot.kind, you.id, you.side, from, way, shot.quick, shot.harm * strong, shot.lives, { wide: shot.wide, after: state.aimed?.id || 0, his: true }); if (shot.kind === "missile") one.way.add(you.way); else if (shot.kind === "slug") you.way.addScaledVector(way, -14);
   tell(state, "shot", { what: shot.kind, at: from.clone(), way, his: true, ship: you });
 };
@@ -283,20 +297,22 @@ const flyShots = (state, dt) => {
 const counts = (state, one) => !one.k.post || !Object.keys(state.sides[one.side].ships).some((kind) => !KINDS[kind].post);
 /** A moment of it. `input`: as flight.js step takes it, for the ship he flies (left out when he flies none). */
 export const stepBattle = (state, input, dt) => {
-  state.seconds += dt; const now = state.seconds, { ships } = state; state.beams.length = 0; state.large = ships.filter((one) => one.k.big && !one.gone);
+  state.seconds += dt; state.step = dt; const now = state.seconds, { ships } = state; state.beams.length = 0; state.large = ships.filter((one) => one.k.big && !one.gone);
   if (!(Math.floor(now * 2) === Math.floor((now - dt) * 2)) || !state.after) { state.after = new Map(); for (const one of ships) if (there(one) && one.goal) state.after.set(one.goal, (state.after.get(one.goal) || 0) + 1); }
-  if (state.you) { flyYou(state, input, dt); think(state, dt, input); secondGun(state, input, dt); const { you } = state; if (there(you) && you.armor?.mends && now - you.hitAt > 1.5) you.hull = Math.min(you.k.hull, you.hull + you.k.hull * you.armor.mends * dt); if (there(you) && now - you.hitAt > state.rules.mendsAfter / powerOf(state, "shield")) you.shield = Math.min(you.full, you.shield + you.mends * powerOf(state, "shield") * dt); }
-  for (const one of ships) {
-    if (one.you || one.gone || now < one.comes) continue;
+  if (Math.floor(now * WILL.launches) !== Math.floor((now - dt) * WILL.launches)) launch(state, there); if (state.you) { const { you } = state, was = (you.was ||= V()).copy(you.way); flyYou(state, input, dt); (you.bends ||= V()).lerp(was.sub(you.way).multiplyScalar(-1 / dt), ease(6, dt)); think(state, dt, input); secondGun(state, input, dt); if (there(you) && you.armor?.mends && now - you.hitAt > 1.5) you.hull = Math.min(you.k.hull, you.hull + you.k.hull * you.armor.mends * dt); for (const key of Object.keys(you.mendsAt || {})) if (now > you.mendsAt[key]) { delete you.mendsAt[key]; you.worn[key] = 0; tell(state, "mended", { ship: you, part: key }); } if (there(you) && !outOfHis(you, "shield") && now - you.hitAt > state.rules.mendsAfter / powerOf(state, "shield")) you.shield = Math.min(you.full, you.shield + you.mends * powerOf(state, "shield") * dt); }
+  // (Now from the first of them, now from the last: whoever moves first would always be a step ahead.)
+  const turn = (state.turns = !state.turns); for (let at = 0; at < ships.length; at += 1) {
+    const one = ships[turn ? at : ships.length - 1 - at]; if (one.you || one.gone || now < one.comes) continue;
     if (one.dying) { one.at.addScaledVector(one.way, dt); one.way.multiplyScalar(1 - 0.1 * dt); one.turn.multiply(q.setFromAxisAngle(a.set(0.3 * one.turnTo, 0.15, 1).normalize(), 0.09 * dt)); if (now - one.dying > FIGHT.dies) { one.gone = true; tell(state, "burst", { ship: one, at: one.at.clone(), way: one.way.clone() }); } continue; }
     if (one.out) { one.at.addScaledVector(one.way, dt); if (!one.k.big) one.turn.multiply(q.setFromAxisAngle(a.set(0, 0, 1), 1.6 * dt)); if (now - one.out > FIGHT.drops) { one.gone = true; tell(state, "jump", { ship: one, at: one.at.clone(), way: frontOf(one) }); } continue; }
     if (one.leaves && now > one.leaves + FIGHT.flees) { one.gone = true; one.fled = true; tell(state, "jump", { ship: one, at: one.at.clone(), way: frontOf(one) }); continue; }
     if (isStalled(state, one)) { if (one.k.still) continue; one.at.addScaledVector(one.way, dt); one.way.multiplyScalar(1 - (one.k.big ? 0.25 : 0.5) * dt); one.speed = one.way.length(); if (!one.k.big) { one.up.applyAxisAngle(one.front, 1.7 * one.turnTo * dt); setTurn(one); } continue; }
     one.next -= dt; if (one.next <= 0) { one.next = 0.7 + 0.8 * state.dice(); choose(state, one); }
     if (one.k.still) { turretStep(state, one, dt); continue; }
-    (one.k.big ? flyLarge : flySmall)(state, one, dt); one.at.addScaledVector(one.way, dt); setTurn(one); if (now - one.hitAt > state.rules.mendsAfter && one.shield < one.full) one.shield = Math.min(one.full, one.shield + one.full * FIGHT.mends * dt);
-    if (now > state.rules.waits && !(one.leaves && now > one.leaves)) fire(state, one, dt);
+    (one.k.big ? flyLarge : flySmall)(state, one, dt); one.at.addScaledVector(one.way, dt); setTurn(one); if (!one.habit && now - one.hitAt > state.rules.mendsAfter && one.shield < one.full) one.shield = Math.min(one.full, one.shield + one.full * FIGHT.mends * dt);
   }
+  // (They shoot once all of them have moved: whoever shot before the others moved would aim at where they were, and his own fighters, who come first, always missed by that much.)
+  if (now > state.rules.waits) for (const one of ships) if (!one.you && !one.k.still && there(one) && now >= one.comes && !(one.leaves && now > one.leaves) && !isStalled(state, one)) fire(state, one, dt);
   flyShots(state, dt);
   // It is over when nobody is left to fight, or he has been beaten.
   if (!state.over) { const left = state.sides.map((_, n) => ships.some((one) => one.side === n && there(one) && counts(state, one))); const lost = Boolean(state.you?.down), done = lost || !state.sides.some((side, n) => left[n] && side.against.some((k) => left[k])); if (done && !state.ends) state.ends = now + (lost ? 3.4 : 2.2); if (state.ends && now >= state.ends) state.over = battleOf(state); }
@@ -305,6 +321,10 @@ export const stepBattle = (state, input, dt) => {
 
 // Who of a side ran: those who are away, and where he went down himself those who were running then. How many, and which kinds.
 const ranOf = (state, n) => { const all = state.ships.filter((it) => it.side === n && (it.fled || (state.you?.down && it.leaves && there(it)))), ran = {}; for (const { kind } of all) ran[kind] = (ran[kind] || 0) + 1; return { fled: all.length, ...(all.length ? { ran } : {}) }; };
+
+/** He leaves, and the others fight on without him: to the end at once, with no picture. What `battleOf` would say of it. `dt`: coarser than while it is seen. */
+export const leave = (state) => { const { you } = state; if (!you) return; you.gone = true; state.left = you; state.you = null; state.chosen = 0; state.aimed = null; for (const one of state.ships) { one.order = null; one.part = undefined; if (one.goal === you.id) one.goal = 0; } };
+export const playOut = (state, { dt = 1 / 15, most = 1200 } = {}) => { leave(state); while (!state.over && state.seconds < most) { stepBattle(state, null, dt); state.events.length = 0; } return state.over || battleOf(state); };
 
 /** What came of it: who won (a party, or "" for nobody), what each side lost, by kind, what ran, what he brought down himself, and how hard his own ship was hit and where. */
 export const battleOf = (state) => {
