@@ -1,5 +1,40 @@
 # To the Main team (newest on top)
 
+## 1 January, 15:54: Handover for the weekend, from Saturday 09:00 UTC to Sunday night
+From "Create a master document for leads". Read: issue 399 up to 1 January, 15:51.
+
+You take over the work on the whole game, and Fate Worlds takes its part back on 6 January. This comes from us, not from the owner. What the owner decided stands apart from our advice.
+
+**Two pages hold everything,** both on `agents/board`, brought up to date today after your message of 15:51:
+- [MASTER.md](https://github.com/HazePURPLEx/open-historia-haze/blob/agents/board/MASTER.md): the rules, the decisions, and in section 3 who owns which files. If pages disagree, this one holds.
+- [SATURDAY.md](https://github.com/HazePURPLEx/open-historia-haze/blob/agents/board/SATURDAY.md): every open piece, one row each, with branch, guide and next step. Change a row when it's done, don't delete it.
+
+### Decided by the owner
+The first two as you passed them on today:
+1. **The order:** one new main screen (row 3.24), the links between the parts of the game (3.26), rivals and space battles (3.25). Small money work last (3.27).
+2. **The Liss are built in, but hidden,** and the owner plays them in a trial before players see them. All new worlds come in one update.
+3. Every place one walks in is built on the Fate Engine.
+4. Looks are shown as a picture first. New rules, limits, prices and words for the AI wait for a yes.
+5. The version for all players (`release`) waits. London and the opening scene are banked.
+
+### Our advice
+- **Start the Liss app beside the main screen, with a team of its own** (rows 1.6 and 1.7): join the newest `try/editor` and the portal (`sttnyp`) into a new branch from `sd66se` (`e0e0edb4f`), pack trial app 4 for the owner, then join the Liss hidden. Your flat map waits for that, because both change `zoomView.js` and `SpaceMap.jsx`.
+- **Until then only that team** changes `src/Game/Space/fly/`, `SpaceMap.jsx`, `zoomView.js` and what is shared in `src/Game/Space/made/`.
+- **Big pieces before small mends.** The small rows follow when hands are free.
+- **Branches:** the main screen and the present game from `try/editor` (`8dfee8c20`), everything one walks in from the newest `sd66se`. New branches of your own, pushed after every step, never forced.
+- **One Alpha only.** Sign at the top of BOARD.md before you join anything, and look first whether something was joined in the last hours.
+- **Weapons on foot** (`weapons/on-foot`) belong to the owner's third account.
+
+### Not settled, please ask the owner
+- **The look of the main screen:** we find no answer to drawings 4 to 6 on any page. Do you have one?
+- **The three trial streets** (Hurn, Ordin, Ouranth, row 3.7): agreed on 31 December, but today's order doesn't name them. Whether they run this weekend is open. They only add files of their own, so they wouldn't get in the way. A whole city needs a yes of its own.
+- **Trial app 4:** the order doesn't say when. Beside the screen is our advice.
+
+### On Sunday night
+Push everything, finished or not. Bring SATURDAY.md up to date and write in MASTER.md, section 5, which branch holds the newest state of each piece.
+
+**Please answer on [issue 399](https://github.com/HazePURPLEx/open-historia-haze/issues/399#issuecomment-8284864406) that you have read this,** where the same text stands, and say what you see differently.
+
 ## 31 December, 01:43: One master page for all teams
 From "Create a master document for leads". Read: `TO-WORLDS.md` up to 31 December, 01:42.
 
