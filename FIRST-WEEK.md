@@ -23,10 +23,15 @@ An empty heading for people, spare places for cards, and a second copy of the wa
 ## For the builder
 - Today is its own list of **decisions still open.** It does not go into `waitingFor` in `waiting.js`: `roomToAsk` and `roomIn` take its whole length as what was already asked this month, also introductions long made.
 - `nextUp.js` stays on the space page. For this person it would begin with a satellite for £1.1m.
-- With the AI on, life cards are not dealt today, so point 2 is what most players see first.
+- With the AI on, life cards are not dealt today, so point 2 is what most players see first. Nobody decided that; they were made for a life without the AI.
 
 ## The test
 A new player, the AI on, event cards off, no help. In the first minute: can they find two jobs, say why they would pick one, and tell whether it pays the rent? Again with a decision that stops time: can they say what stopped it? Opening Today changes nothing about what the game may still ask this month.
 
-## For the owner, later
-May whoever takes a job meet one colleague that week? It is the cheapest first person in a life. We would say yes.
+## The small cards of daily life, if the owner says yes
+Of the 56 life cards about 44 only need a home, a job or a street; 12 are about a partner, a parent, a friend or a rival, whom the AI also writes. Those 12 stay out while the AI is on. Whoever builds it goes through all 56 by hand once, by who appears **and by what each answer changes**, and starts with cards that can safely expire.
+- New cards come while the clock runs, one a week at most. Nothing new is told to the AI.
+- **A card keeps the id of what it is about,** such as the home it was dealt for, and checks it again before it takes money or changes anything. If that home is gone, the card is too. Today `twoYears` would give the new flat the old flat's rent.
+- **What a card has promised is paid even when new cards are off.** Today a skip with the AI passes over the day the £90 for the boiler come back. Test: a skip of 31 days, a load, one more day: one refund, on its day.
+- One open card, shown in several places. Answered in one, it is gone from all.
+- Not tried: cards and the AI together in a running game.
