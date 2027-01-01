@@ -47,7 +47,7 @@ The rules for all code are in [AGENTS.md](https://github.com/HazePURPLEx/open-hi
 - **The guide for a further city street:** [new-city.md](https://github.com/HazePURPLEx/open-historia-haze/blob/claude/project-thread-5zzemz/docs/integration/worlds/new-city.md) exists, but only on `claude/project-thread-5zzemz`, the banked street in London. Read it for the steps, the measures and the traps. Most makers it names (`scripts/space-age/london/`), and the engine's wet stone, rain and umbrellas, are only on that branch too and not in `sd66se`. Don't merge the whole branch: it changes shared files of the crowd and brings London with it.
 
 **The new worlds**
-- **All worlds change in one update.** Never half new and half old, and no pull request with new worlds before that.
+- **All worlds change in one update.** Never half new and half old, and no pull request with new worlds before that. The Liss may be joined before that as long as they are hidden (below).
 - **The Liss' city is finished first.** It sets the standard for all the others.
 - **Never under 90 pictures a second** at maximum on the owner's PC, with crowd and shops. The goal in a shoot-out is 110 to 120. **Speed comes before new effects.**
 - **WebGL stays.** WebGPU was measured and dropped.
@@ -65,11 +65,11 @@ The rules for all code are in [AGENTS.md](https://github.com/HazePURPLEx/open-hi
 - One lands by choosing a space port from a list. Nobody flies down over the ground, and big cities aren't drawn. **London and the opening scene are banked for the future and not being built** (31 December): story, words, pictures and what exists are in `docs/design/opening-scene/` (pull request 413). The game starts on 1 January 2016 as before. The old London (`worlds/london`, pull request 52) stays out.
 
 **Passed on by the main team, 1 January** ([its messages](https://github.com/HazePURPLEx/open-historia-haze/blob/claude/project-thread-a4h0n8/TO-WORLDS.md); the owner said it on the other account)
-- **The order from Saturday 2 January:** first the week already planned (section 3 and [SATURDAY.md](SATURDAY.md), trial app 4 first). Then the new interface, only after the owner's yes to its newest drawing. Then the systems; the main team reads that as space combat first, then owners in space. Beside all three, the other peoples' home worlds.
-- **The Liss go to players together with all the new worlds,** in one update, not before them.
+- **The order of work** ([newest, 15:51](https://github.com/HazePURPLEx/open-historia-haze/issues/399#issuecomment-8284813606); it replaces the one of 01:54): **1. one new main screen,** with Earth and space as one game, one map and one clock. **2. The links between the parts of the game. 3. Rivals and space battles. Last:** debts, the payday and other small money work. Not said in it: whether trial app 4 of the Liss and the three trial streets run beside the screen. Nothing withdraws them; the owner is asked.
+- **The Liss are built in, but hidden** until the owner says they are ready. The owner plays them in a trial before that, and players get all the new worlds in one update.
 - **The star map looks straight down,** not at a slant.
 - **Children who take after both parents** (pull request 328): test it fully, show the owner, then join.
-- Decided too, for the plan on issue 399: one can run out of money at a month's end; humans reach only the Solar System until somebody finds the star technology; rockets can fail, rarely; a time skip stops when something one is responsible for is due, with a switch; there are ancient roads between far regions. What is still open: [FOR-THE-OWNER.md](https://github.com/HazePURPLEx/open-historia-haze/blob/claude/project-thread-a4h0n8/FOR-THE-OWNER.md).
+- Decided too, for the plan on issue 399: one can run out of money at a month's end; humans reach only the Solar System until somebody finds the star technology; rockets can fail, rarely; a time skip stops when something one is responsible for is due, with a switch; there are ancient roads between far regions. A bill one can't pay stays owed, in running games too; there is a payday; the small cards of daily life also come with the AI on, one a week at most. What is still open: [FOR-THE-OWNER.md](https://github.com/HazePURPLEx/open-historia-haze/blob/claude/project-thread-a4h0n8/FOR-THE-OWNER.md).
 
 **Passed on by the main team, decided 28 and 29 December**
 - **New space features work by the game itself.** The AI is for talking to people and for big story moments.
@@ -91,21 +91,21 @@ The rules for all code are in [AGENTS.md](https://github.com/HazePURPLEx/open-hi
 ### For the team leads: taking over from Saturday to 6 January
 The owner's decision: the second account carries on while the Fate worlds project pauses, and the work comes back on 6 January. Everything is pushed, as far as GitHub shows. The few things that lie elsewhere stand at the end of [SATURDAY.md](SATURDAY.md).
 
-**The aim for 3 January:** the Liss' city finished and inside the real game as a trial app the owner can play, and the three trial streets beside it. It doesn't go into `try/editor` alone (section 2). The Liss' city goes first if there isn't time for all of it.
+**The aim:** the main screen first, in the owner's newest order (section 2). For the Liss: trial app 4, which the owner can play, then joined into `try/editor` hidden.
 
 **On the first day**
 1. Read this page and [WORLDS.md](WORLDS.md). Whoever joins and sends versions reads all of [ALPHA.md](ALPHA.md) too.
 2. **One Alpha only.** Write in the first lines of [BOARD.md](BOARD.md) who is Alpha now, with date and time, before anything is joined. If something was joined or pushed to these branches in the last hours, Fate worlds is still at work: ask the owner first.
 3. **Go on from the newest commit of a branch, on a new branch of your own.** The old ones stay as they are, so that both sides can be merged on 6 January.
 
-**What to carry on: the rows of [SATURDAY.md](SATURDAY.md), from the top.** The table below is the older, shorter plan; where the two differ, that list holds. The guides are in `docs/integration/worlds/` on the branch named; the part to read first is in brackets.
+**What to carry on: [SATURDAY.md](SATURDAY.md),** the big pieces at its top first. The table below is the older, shorter plan for the Liss; where the two differ, that list holds. The guides are in `docs/integration/worlds/` on the branch named; the part to read first is in brackets.
 
 | Order | Work | Branch | Guide |
 |---|---|---|---|
 | 1 | The Liss' city: its speed, once the owner has measured it on the real graphics card. That number decides what comes next | `claude/project-thread-sd66se` (from `7gh6fi`) | `made-worlds-next.md` ("Next, in this order") |
 | 2 | What the owner finds in the city, and a few spots where one gets stuck | `claude/project-thread-sd66se` (from `mfzfm4` and `qezx2r`) | `liss-insides.md` ("Next, in this order") and `city-life.md` ("NEXT") |
 | 3 | The rest of the Liss' world: islands, boats, ring, star system. What to do there waits for the owner | see section 4 | see section 4 |
-| 4, **now first** | All of it inside the real game. The newest city, islands, homes, prison, moving ships and the rover are joined. The owner has played trial app 3; **trial app 4 is the first job** | `claude/project-thread-sd66se` | `liss-into-the-game.md` ("START HERE") |
+| 4, **now first** | All of it inside the real game. The newest city, islands, homes, prison, moving ships and the rover are joined. The owner has played trial app 3; **trial app 4 is the next job for the Liss** | `claude/project-thread-sd66se` | `liss-into-the-game.md` ("START HERE") |
 | Beside 1 to 4 | The three trial streets | new, see below | below |
 | Resting | Crowds, ships, empty planets, the rover | `ih0guh`, `6gocqz` (both joined into the city), `g08fmv`, `3cnyvr` | `crowd-next.md`, `liss-ships.md`, `empty-planets.md`, `driving.md` ("Next" or "Open" in each) |
 | Always | Joining and sending versions of the present game | `try/editor` | [ALPHA.md](ALPHA.md), section 11 says which version is next |
@@ -117,11 +117,12 @@ The streets can be built at the same time, as they need only files of their own.
 | Team | Its files | Starts from |
 |---|---|---|
 | **The Liss app,** one person or one team for all of it: `sd66se`, then the portal `sttnyp`, later the ring defences `vqimf0` | `src/Game/Space/fly/`, `land/`, `walk/`, `zoom/`, `open/`, `ground/`, `src/runtime/space/age/`, `SpaceMap.jsx`, and everything shared in `src/Game/Space/made/` (`scene.js`, `crowd/`, `street/street.js`, `join/`, `law/`, `worlds/worlds.js`) | newest `sd66se` |
+| **The main screen** (row 3.24) | New files in `src/Game/GameUI/main/`, few changes in `src/Game/GameUI/time.jsx`. `SpaceMap.jsx` and `zoom/zoomView.js` only once the Liss are joined | `try/editor` |
 | **A street team,** one for each people | New files only, named after the people: `made/worlds/<people>-street.js`, `made/crowd/peoples/<people>*.js`, `made/street/<people>*.js`, `scripts/space-age/<people>/`, `public/space-age/made/street/<people>/` | newest `sd66se` |
 | **Mends of the present game** | What the mend needs, outside the folders above | `try/editor` |
 | **The owner's third account** | `weapons/on-foot`; it also changes `made/law/gun.js`, `arms/people.js` and `arms/sounds.js` | its own branch |
 
-`src/Game/GameUI/updates/notes.js` and `public/lang/catalog-en.json` clash nearly every time; whoever joins sorts that out. Trial streets leave both alone. The new interface (stage 2) will need `SpaceMap.jsx` and `WorldCard.jsx`, which the Liss app changes too: agree on them before it begins. All unfinished branches with the files they touch: [issue 399, list of 1 January](https://github.com/HazePURPLEx/open-historia-haze/issues/399#issuecomment-8270958500); a later comment there says what changed since.
+`src/Game/GameUI/updates/notes.js` and `public/lang/catalog-en.json` clash nearly every time; whoever joins sorts that out. Trial streets leave both alone. All unfinished branches with the files they touch: [issue 399, list of 1 January](https://github.com/HazePURPLEx/open-historia-haze/issues/399#issuecomment-8270958500); a later comment there says what changed since.
 
 **On the last day:** push everything, add your lines to section 6, and write in section 5 which branch holds the newest state of each piece.
 
@@ -175,6 +176,7 @@ Newest on top: date, from whom, to whom, what you need, in at most three lines. 
 
 ## 6. What changed
 **1 January**
+- 15:53 · The owner's newest order, as passed on by the main team: one new main screen first, then the links between the parts, then rivals and battles, small money work last. The Liss may be joined hidden. Sections 2 and 3 here; [SATURDAY.md](SATURDAY.md) top, rows 1.6, 1.7, 3.24 to 3.27, 4.41.
 - 12:35 · The owner's order from Saturday, as passed on by the main team, is in section 2 and in [SATURDAY.md](SATURDAY.md): new rows 3.24, 3.25, 4.41, 6.16 and 6.17; rows 1.7, 2.7, 2.13, 2.32, 2.35, 3.5 and 4.38 changed.
 - 11:05 · Where the Fate Engine and its guides lie, checked again: everything starts from `sd66se` now. Section 3 says which team owns which files from Saturday, and where the trial streets begin. `new-city.md` exists on `5zzemz`.
 - 01:27 · Windows 0.0.69 sent: vehicles from afar, the twin world in the sky, calling the ship, the way into the seven cities, Escape and the kept place, the Maw in one place (417 to 422). Whoever joins `try/editor` into a branch of the new worlds: in space Escape goes through `useSeat`, and the map of space calls `useEscape` with `under`, so it hears the key last.
