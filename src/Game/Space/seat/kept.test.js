@@ -24,6 +24,8 @@ test("he goes back only to what the save still has him at", () => {
   assert.equal(stillThere(world(), DAY, walk), true); assert.equal(stillThere(world(), DAY, ship), true); assert.equal(stillThere(world(), DAY, null), false); assert.equal(stillThere(null, DAY, ship), false);
   assert.equal(stillThere(world({ him: him("mars") }), DAY, walk), false); assert.equal(stillThere(world({ colonies: [] }), DAY, walk), false);
   for (const as of ["fleet", "weapon", "station", "city", "aboard"]) assert.equal(stillThere(world(), DAY, { as, id: "gone" }), false, as);
+  const fleet = (leg) => world({ fleets: [{ id: "fleet-1", name: "First", at: "mars", ships: { scout: 3 }, leg }] }), flies = { as: "fleet", id: "fleet-1" };
+  assert.equal(stillThere(fleet({ from: "mars", to: "moon", left: "2029-12-20", due: "2030-02-01", engine: "torch" }), DAY, flies), true); assert.equal(stillThere(fleet(null), DAY, flies), false);
 });
 test("a game opens in space where he is up there or was looking at it, and on the Earth's own maps otherwise", () => {
   const none = { open: false, at: null, plays: null }, home = world({ him: null, pilot: null });

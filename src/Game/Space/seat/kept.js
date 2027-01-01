@@ -10,8 +10,8 @@
 //
 // It is this device's and no part of the save: where his ship and he himself are is in there (runtime/space/age/pilot.js, him.js), and what is kept here counts only while the save agrees (stillThere).
 import { asColony } from "../../../runtime/space/age/colony.js";
-import { fleetNamed } from "../../../runtime/space/age/fleets.js";
 import { cityBy } from "../../../runtime/space/age/greatCities.js";
+import { fleetHelm } from "../../../runtime/space/age/helm.js";
 import { himOn } from "../../../runtime/space/age/him.js";
 import { flownShip, ownShips } from "../../../runtime/space/age/pilot.js";
 import { shipWithHim } from "../../../runtime/space/age/shipStays.js";
@@ -46,7 +46,7 @@ export const stillThere = (world, date, plays) => {
   if (as === "station") { const him = himOn(world, date); return Boolean(stationBy(world, id, date)) && him?.at === id && him.state === "there"; }
   if (as === "city") return Boolean(cityBy(world, id, date)) && heIsOn(world, date) === id;
   if (as === "walk") { const its = asColony(world, id, date), one = its.id ? colonyBy(its.world, its.id) : null; return Boolean(one) && heIsOn(world, date) === one.place; }
-  if (as === "fleet") return Boolean(fleetNamed(world, id));
+  if (as === "fleet") return Boolean(fleetHelm(id).road(world, date)); // (Only one on its way can be steered: near/TakeControl.jsx.)
   return weaponsIn(world).some((one) => one.id === id && one.on);
 };
 /** What openSpace is asked for as a game opens, or null where that is the Earth's own maps: once he is up there, or was looking at space, that is where he comes back to. */
