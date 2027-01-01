@@ -140,7 +140,7 @@ export function PeopleScreen({ onClose }) {
           : tab === "bedroom" ? <div>{!people.locked && keepsBedroom(household.bedroom) && <button type="button" className="oh-win-quiet" onClick={() => askForScene({})}>Start a scene</button>}<BedroomTab household={household} circle={world.circle ?? null} date={date} locked={people.locked} busy={people.busy} write={people.home} /></div>
           : tab === "scenes" ? <ScenesPage world={world} you={player} date={date} />
           : tab === "records" ? <article className="ohc-card"><small>How your records are kept</small><SettingsForm of="love" household={household} locked={people.locked} busy={people.busy} write={people.home} /></article>
-          : <><article className="ohc-card"><small>How your records are kept</small><SettingsForm of={apart ? "people" : ""} household={household} locked={people.locked} busy={people.busy} write={people.home} /></article><article className="ohc-card"><small>What changed</small><div className="oh-people-changes"><RecordChangesList sections={["household", "circle"]} /></div></article></>}
+          : <><article className="ohc-card"><small>How your records are kept</small><SettingsForm of={apart ? "people" : ""} household={household} locked={people.locked} busy={people.busy} write={people.home} /></article><article className="ohc-card"><small>What changed</small><div className="oh-people-changes"><RecordChangesList sections={["household", "circle", "nature"]} /></div></article></>}
       </div>}
   </OneWindow>;
 }

@@ -8,7 +8,7 @@ import React, { useMemo, useState } from "react";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { MANAGER_TITLE, OFTEN, TONES, isSocialManager } from "../../runtime/socialManager.js";
 import { runsSaid } from "../../runtime/nature/atWork.js";
-import { natureSaid } from "./people/Nature.jsx";
+import { natureSaid } from "../../runtime/nature/index.js";
 import { DIRECTOR_ROLES, HELPS_WITH, RATING_USUAL, boostOf, monthInAll, companyProven, companyVentures, directorEffect, directorRoleOf, ratingOf, venturesOwners } from "../../runtime/ventures.js";
 import { toYou } from "./household.jsx";
 import { dayOf, field as kitField, pill as kitPill, soft } from "./window/kit.js";

@@ -23,7 +23,7 @@ import { realPolitician } from "../inPower/index.js";
 import { ruleNumber } from "../rules/numbers.js";
 import { markOf } from "../sceneGate.js";
 import { GENES, fittedTo, geneWord, genesOfChild, halvesOf, rolledGenes, shownOf, stepOf } from "./genes.js";
-import { LIFE, lifeKeys, rolledLife } from "./life.js";
+import { LIFE, LIFE_LABEL, lifeKeys, rolledLife } from "./life.js";
 
 const marked = (value) => Number(value) >= 1 && Number(value) <= 10;
 const list = (value) => (Array.isArray(value) ? value : []);
@@ -148,3 +148,6 @@ export const withNatureSet = (world, who, { gene = "", n = 0, life }, { date = "
   const { hand: _was, ...rest } = row, next = Object.keys(hand).length ? { ...rest, hand } : rest;
   return { ...now, nature: { ...now.nature, people: { ...now.nature.people, [keptAs(found.one)]: { ...next, name: foldName(found.one.name), shown: found.one.name } } } };
 };
+
+/** Just the numbers and words that stand out, for a line in a list: "Genius, Greedy"; "" where there is nothing. */
+export const natureSaid = (world, who, date) => { const one = natureOf(world, who, date); return one ? [...GENES.map((gene) => one.genes[gene]?.word), ...one.life.map((key) => LIFE_LABEL[key])].filter(Boolean).join(", ") : ""; };

@@ -12,7 +12,7 @@ import { nameBy } from "../../runtime/space/age/named.js";
 import { lastLook, looked } from "./looks.js";
 import { PersonRow } from "./people/People.jsx";
 import { creditSaid, daySaid } from "./spaceView.js";
-import { natureSaid } from "../GameUI/people/Nature.jsx";
+import { natureSaid } from "../../runtime/nature/index.js";
 import "./colony.css";
 import "./governor.css";
 

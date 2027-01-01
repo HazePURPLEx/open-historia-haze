@@ -15,9 +15,6 @@ import "./nature.css";
 const TEN = Object.freeze([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
 const setBy = (on) => <p className="oh-nature-set">Set by you{typeof on === "string" && on ? <>, <span data-no-translate>{dayOf(on)}</span></> : null}</p>;
 
-/** Just the numbers and words that stand out, for a line in a list: "Genius, Greedy"; "" where there is nothing. */
-export const natureSaid = (world, who, date) => { const one = natureOf(world, who, date); return one ? [...GENES.map((gene) => one.genes[gene]?.word), ...one.life.map((key) => LIFE_LABEL[key])].filter(Boolean).join(", ") : ""; };
-
 /** `who`: "you", the id of a card, or { id, name }. `read`: only to be looked at. */
 export function Nature({ world, who, date = "", player = "", read = false }) {
   const game = useRuntimeState("game"), { write, busy, locked, error } = usePeople({ game, circle: null });
