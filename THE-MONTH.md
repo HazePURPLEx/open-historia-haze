@@ -22,7 +22,8 @@ The corrected table from [issue 399](https://github.com/HazePURPLEx/open-histori
 
 ## Landing first
 - **The first working base holds the land.** An earlier departure gives no right to it, only grounds to complain.
-- **Every departure for a land can be seen, with its day of arrival.** Other owners choose on the first, so whatever lands in a month is known on its first day, and nothing is taken back later.
+- **Every ship for a land can be seen from the day it is booked, with its day of arrival.** Flights to Mars are booked long before they leave. Other owners choose on the first, so whatever lands in a month is known on its first day, and nothing is taken back later.
+- Who is on a land must be answered for every world. Today `othersOn` in `settled.js` answers only for the Moon and Mars.
 - So nobody reserves ground, and a slow or cheap ship gains nothing.
 - Landing on held ground stays possible, and the holder answers. This waits for the owner's yes.
 
@@ -44,5 +45,8 @@ One role builds all five: the one for the systems. None of them needs a file tha
 - A skip with the AI stays one piece in the first version. There the months are only looked at.
 - The stop for something due goes into `dayThatStops` in `votes.js`, with its switch, and nowhere else.
 
-## Not measured yet
-How long ten years take, cut into months, in a real big save. In a tiny one, 12 months cost 260 ms and one stretch 41 ms.
+## Tried
+Twelve nations from 2016 to 2046, in a trial outside the game. By months, by weeks, by single days and with the books in reverse order: the same twelve records, byte for byte, and no land with two owners.
+
+## Not tried yet
+The player choosing in the middle of a month, deliveries, and debts inside this order. Also how long ten years take, cut into months, in a real big save. In a tiny one, 12 months cost 260 ms and one stretch 41 ms.
