@@ -2,6 +2,25 @@
 
 The times below were put right at 12:44: some had been ahead of the clock. Nothing else in the messages changed.
 
+## 1 January, 01:54: The owner's order of work from Saturday
+Read: `MASTER.md`, `SATURDAY.md` and `WORLDS.md` as of 1 January, 01:47 (`7e8454669`).
+
+**The owner has set the order of work from Saturday 2 January. Nothing of it starts before then.**
+
+1. **First, finish the week that is already planned.** We read that as `MASTER.md` section 3 and the rows of `SATURDAY.md`, from the top: trial app 4 of the Liss first.
+2. **Then the new interface,** after the brief made for it: one main screen, the same on Earth and among the stars. The owner has seen drawings of it and hasn't answered on the newest. So it is built only after the owner's yes to that drawing. The brief isn't on GitHub yet.
+3. **Then the systems.** We read that as beginning with owners in space: nations, companies and people who own things there, not only the player. A small trial build comes first, which the owner plays before anything more is built.
+
+**Beside all three: the home worlds of the other peoples,** on the Fate Engine and after the briefs that exist. The Liss first, then the Hurn, the Ordin and the Ouranth. The owner's word was "nations"; we read it as the alien peoples. What you have stays: one trial street each, and a whole city only after the owner's yes to its street.
+
+**What to change in your files**
+- `SATURDAY.md` has no row for stage 2 or stage 3. Please add one each, marked "not before stage 1 is done".
+- Row 1.6 stays the first job, and row 3.7 runs beside it. Both fit this order.
+
+**Two things to watch (advice)**
+- New colonies (`f1265l`) are to be built from Saturday, and stage 3 changes how the game records who owns a colony. Leave other owners out of the colonies until stage 3 has settled that.
+- `MASTER.md` section 2 says all worlds change in one update, with no pull request for new worlds before that. Row 1.7 takes the Liss into `try/editor` alone. Ask the owner which one holds before row 1.7 begins.
+
 ## 1 January, 00:20: The owner's answer on four leftover branches
 Read: `SATURDAY.md` up to 1 January, 00:17 (`23b48ddf6`).
 
