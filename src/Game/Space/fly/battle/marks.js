@@ -17,7 +17,7 @@ export const clearMarks = (pen, w, h, large = 14) => { pen.clearRect(0, 0, w, h)
 
 /** While he flies. `slug`: his gun is one that takes a moment to load again; `arms`: his fitted weapons (../arsenal/inBattle.js weaponsTold); `calm`: nothing blinks; `behind`: how it is said that somebody is behind him. */
 // The parts of the ship he goes for: a gold point on each that still works, a grey cross where one is gone. What it is stands beside those near his pointer.
-export const PART_SAID = { engines: "Engines", shield: "Shield", gun: "Gun" };
+export const PART_SAID = { engines: "Engines", shield: "Shield", gun: "Gun", bays: "Hangar bays" };
 const markParts = (pen, { marks }, { x, y }) => {
   for (const { parts } of marks) for (const it of parts || []) {
     if (!it.front) continue; pen.lineWidth = 2; pen.beginPath(); if (it.out) { pen.strokeStyle = "rgb(180 190 200 / 60%)"; pen.moveTo(it.x - 4, it.y - 4); pen.lineTo(it.x + 4, it.y + 4); pen.moveTo(it.x + 4, it.y - 4); pen.lineTo(it.x - 4, it.y + 4); pen.stroke(); continue; }

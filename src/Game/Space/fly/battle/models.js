@@ -29,6 +29,38 @@ const two = (the, make, plate) => { const made = make(), shape = made.index ? ma
 // An open frame of beams along the ship, between two places.
 const truss = (the, x, y, from, to, w, h, plate, thick = 0.09) => { const rows = [], steps = Math.max(1, Math.round((to - from) / (w * 1.5))), corner = [[-w, -h], [w, -h], [w, h], [-w, h]]; for (const [a, b] of corner) rows.push({ at: [x + a, y + b, from], to: [x + a, y + b, to], thick }); for (let n = 0; n <= steps; n += 1) { const z = from + ((to - from) * n) / steps, next = from + ((to - from) * (n + 1)) / steps; corner.forEach(([a, b], k) => { const [c, d] = corner[(k + 1) % 4]; rows.push({ at: [x + a, y + b, z], to: [x + c, y + d, z], thick: thick * 0.8 }); if (n < steps) rows.push({ at: [x + a, y + b, z], to: [x + c, y + d, next], thick: thick * 0.55 }); }); } the.beams(rows, plate); };
 
+const battleship = (the, { hull, deck, low, trim, lit }) => {
+  const body = the.add(hullOf([{ z: -20, w: 0.5, top: 0.7, low: -0.7, flat: 0.6, side: 0.3 }, { z: -15, w: 2, top: 1.5, low: -1.5, flat: 0.66, side: 0.5 }, { z: -5, w: 3.7, top: 2.1, low: -2.3, flat: 0.68, side: 0.6 }, { z: 6, w: 4.5, top: 2.5, low: -2.7, flat: 0.68, side: 0.7 }, { z: 15, w: 4.6, top: 2.4, low: -2.6, flat: 0.68, side: 0.7 }, { z: 17.6, w: 3.8, top: 1.9, low: -2, flat: 0.68, side: 0.6 }]), hull);
+  the.studs(body, 1100, 0.2, (p, n) => Math.abs(n.z) < 0.6, "ribs"); the.studs(body, 160, 0.7, (p, n) => Math.abs(n.y) > 0.6, deck); the.studs(body, 120, 0.5, (p, n) => n.y < -0.3, low);
+  const cheek = two(the, () => hullOf([{ z: -9, x: 3, w: 0.3, top: 0.6, low: -0.8, flat: 0.5, side: 0.3 }, { z: -5, x: 4.2, w: 0.9, top: 1.15, low: -1.3, flat: 0.5, side: 0.5 }, { z: 9, x: 5.2, w: 1, top: 1.25, low: -1.5, flat: 0.5, side: 0.6 }, { z: 15.6, x: 5, w: 0.9, top: 1, low: -1.2, flat: 0.5, side: 0.5 }]), deck);
+  for (const one of [cheek, mirrored(cheek)]) { the.studs(one, 300, 0.2, (p, n) => Math.abs(n.z) < 0.6, "ribs"); the.studs(one, 50, 0.55, (p, n) => Math.abs(n.x) > 0.6, hull); }
+  for (const y of [0.3, -0.05, -0.4]) two(the, () => hullOf([{ z: -2, x: 4.74, w: 0.63, top: 0.05, y, flat: 1, side: 0.05 }, { z: 9, x: 5.5, w: 0.73, top: 0.05, y, flat: 1, side: 0.05 }, { z: 14.6, x: 5.25, w: 0.75, top: 0.05, y, flat: 1, side: 0.05 }]), "windows"); two(the, () => box(3.5, 1.35, 3, 0.5, 0.3, 18), "gap"); two(the, () => hullOf([{ z: -4.6, x: 4.25, w: 0.93, top: 1.18, low: -1.33, flat: 0.5, side: 0.52 }, { z: -2.4, x: 4.43, w: 0.95, top: 1.2, low: -1.36, flat: 0.5, side: 0.54 }]), trim);
+  // (The steps up to its tower, each with its row of lights.)
+  const one = the.add(hullOf([{ z: -2, w: 1.5, top: 0.5, y: 2.3, low: 0, flat: 0.8 }, { z: 0, w: 2.2, top: 1.1, y: 2.3, low: 0, flat: 0.78 }, { z: 11, w: 2.3, top: 1.1, y: 2.3, low: 0, flat: 0.78 }, { z: 12, w: 1.7, top: 0.4, y: 2.3, low: 0, flat: 0.78 }]), deck); the.studs(one, 260, 0.18, (p, n) => n.y > -0.2, "ribs");
+  the.add(hullOf([{ z: 1.6, w: 1.2, top: 1, y: 3.3, low: 0, flat: 0.8 }, { z: 2.6, w: 1.5, top: 1.5, y: 3.3, low: 0, flat: 0.75 }, { z: 9, w: 1.4, top: 1.4, y: 3.3, low: 0, flat: 0.75 }]), hull); the.add(hullOf([{ z: 3.2, w: 0.8, top: 1.4, y: 4.7, low: 0, flat: 0.8 }, { z: 6.6, w: 0.9, top: 1.5, y: 4.7, low: 0, flat: 0.75 }]), deck); the.add(slab(0, 6.35, 4.3, 3, 0.5, 2.1, 0.85), hull);
+  for (const [y, z, w] of [[2.8, -1.02, 2.4], [3.9, 1.75, 1.7], [4.3, 1.95, 1.7], [5.1, 3.18, 1.2], [5.5, 3.2, 1.2], [6.38, 3.22, 2.5]]) the.add(box(0, y, z, w, 0.1, 0.1), "windows"); for (const s of [1, -1]) for (const y of [3.7, 4.15]) the.add(box(s * 1.38, y, 5.6, 0.1, 0.09, 5), "windows");
+  the.beams([{ at: [0.4, 6.6, 4.8], to: [0.4, 9.2, 5], thick: 0.06 }, { at: [-0.5, 6.6, 5], to: [-0.5, 8.3, 5.2], thick: 0.05 }, { at: [-0.5, 7.8, 5.1], to: [0.9, 7.8, 5.1], thick: 0.035 }], "ribs"); the.lamp(0.4, 9.25, 5, 0.45, RED);
+  const block = the.add(hullOf([{ z: 15, w: 5.2, top: 2.1, low: -2.2, flat: 0.75, side: 1 }, { z: 18.6, w: 5, top: 2, low: -2.1, flat: 0.75, side: 1 }]), low); the.studs(block, 260, 0.24, (p, n) => Math.abs(n.z) < 0.5, "ribs");
+  for (const s of [1, -1]) { the.engine(s * 3.5, 0, 18.7, 1.25, 1, lit); the.engine(s * 1.15, 0.75, 18.7, 0.95, 1, lit); the.engine(s * 1.15, -1, 18.7, 0.7, 0.9, lit); the.lamp(s * 6.1, 0, 9, 0.5, s > 0 ? GREEN : RED); the.lamp(s * 0.5, -2.8, 5, 0.35, WHITE); }
+};
+const carrier = (the, { hull, deck, low, trim, lit }) => {
+  const body = the.add(hullOf([{ z: -21, w: 0.9, top: 0.7, low: -0.8, flat: 0.7, side: 0.3 }, { z: -17, w: 2, top: 1.5, low: -1.6, flat: 0.7, side: 0.5 }, { z: -6, w: 2.6, top: 2.1, low: -2.2, flat: 0.68, side: 0.7 }, { z: 9, w: 2.9, top: 2.3, low: -2.5, flat: 0.68, side: 0.8 }, { z: 18, w: 2.8, top: 2, low: -2.2, flat: 0.68, side: 0.8 }]), hull);
+  the.studs(body, 900, 0.2, (p, n) => Math.abs(n.z) < 0.6, "ribs"); the.studs(body, 120, 0.65, (p, n) => Math.abs(n.y) > 0.6, deck); for (const y of [0.45, 0, -0.45]) two(the, () => box(2.72, y, 2, 0.3, 0.1, 22), "windows");
+  // The bays: a floor, a roof, an outer wall, and the dark between them, with its lamps.
+  for (const s of [1, -1]) {
+    for (const [y, plate] of [[1.02, deck], [-1.02, low]]) { const slab_ = the.add(slab(s * 6.9, y, 0, 4.6, 0.62, 33, 0.86), plate); the.studs(slab_, 420, 0.2, (p, n) => n.y * y > 0.3, "ribs"); the.studs(slab_, 34, 0.7, (p, n) => n.y * y > 0.6, hull); }
+    const wall = the.add(slab(s * 9.05, 0, 0.4, 0.5, 1.9, 32), hull); the.studs(wall, 260, 0.2, (p, n) => n.x * s > 0.5, "ribs"); for (const y of [0.3, -0.25]) the.add(box(s * 9.31, y, 1, 0.06, 0.1, 27), "windows"); the.add(slab(s * 4.85, 0, 0.4, 0.4, 1.9, 32), low);
+    the.add(box(s * 6.9, 0, 15.6, 4.1, 1.5, 0.3), low); the.add(box(s * 6.9, 0, -9.4, 3.8, 1.3, 0.1), "gap"); for (const y of [0.62, -0.66]) the.add(box(s * 6.9, y, -13, 3.9, 0.05, 6.8), "windows"); for (const y of [0.74, -0.74]) the.add(box(s * 6.9, y, -16.5, 4.3, 0.12, 0.18), "windows");
+    for (let n = 0; n < 5; n += 1) for (const x of [5.4, 8.4]) the.lamp(s * x, -0.56, -15.8 + n * 1.5, 0.26, lit); for (let n = 0; n < 9; n += 1) the.lamp(s * 6.9, 1.42, -14 + n * 3.4, 0.24, n % 2 ? WHITE : lit);
+    the.add(box(s * 6.9, 1.34, -11.4, 4, 0.06, 1.5), trim); the.add(box(s * 6.9, 1.34, -8.6, 4, 0.06, 0.5), trim); for (const z of [-8, 1, 10]) { the.add(slab(s * 3.8, 0.1, z, 3, 1.1, 2.2, 0.8), low); the.add(slab(s * 3.8, 0.75, z, 2.6, 0.3, 1.2, 0.8), "ribs"); }
+    the.engine(s * 6.9, 0, 16.2, 0.72, 0.9, lit); the.lamp(s * 9.4, 0, -14, 0.5, s > 0 ? GREEN : RED);
+  }
+  // Its bridge, well back, and the block of its engines.
+  const house = the.add(hullOf([{ z: 3.6, w: 1.2, top: 0.7, y: 2.1, low: 0, flat: 0.8 }, { z: 5, w: 1.6, top: 1.5, y: 2.1, low: 0, flat: 0.75 }, { z: 12.6, w: 1.6, top: 1.4, y: 2.1, low: 0, flat: 0.75 }]), deck); the.studs(house, 200, 0.18, (p, n) => n.y > -0.2, "ribs"); the.add(slab(0, 4.1, 7.2, 1.8, 1.2, 3), hull); the.add(slab(0, 4.95, 6.6, 3.2, 0.5, 2, 0.85), deck);
+  for (const [y, z, w] of [[3.1, 4.5, 1.9], [4.1, 5.66, 1.4], [4.97, 5.56, 2.7]]) the.add(box(0, y, z, w, 0.11, 0.1), "windows"); the.beams([{ at: [0.4, 5.2, 7], to: [0.4, 8, 7.2], thick: 0.06 }, { at: [-0.5, 5.2, 7.3], to: [-0.5, 6.9, 7.5], thick: 0.05 }], "ribs"); the.lamp(0.4, 8.05, 7.2, 0.45, RED);
+  const block = the.add(hullOf([{ z: 16.6, w: 3.5, top: 2.2, low: -2.3, flat: 0.75, side: 1 }, { z: 20.4, w: 3.3, top: 2, low: -2.1, flat: 0.75, side: 1 }]), low); the.studs(block, 200, 0.24, (p, n) => Math.abs(n.z) < 0.5, "ribs"); for (const s of [1, -1]) { the.engine(s * 1.9, 0, 20.5, 1.15, 1, lit); the.engine(0, s * 1.15, 20.5, 0.7, 0.9, lit); }
+};
+
 const LARGE = {
   // Theirs who keep order: long, pale and clean, a prow in two halves, armoured cheeks along the sides with lit decks between, the bridge well behind.
   cruiser: (the) => {
@@ -103,6 +135,12 @@ const LARGE = {
     the.engine(-1.9, 1.2, 22, 1.75, 1.05, WARM); the.engine(2, 1, 22, 1.6, 1.05, WARM); the.engine(0.1, -2.1, 22, 1.35, 1, WARM); the.add(tube(-5, -1.2, 15, 22, 1, 1.05, 16), "brick"); the.engine(-5, -1.2, 22, 0.85, 0.9, WARM); the.add(tube(5.2, 2.4, 14.5, 20, 0.75, 0.8, 16), "ribs"); the.engine(5.2, 2.4, 20, 0.62, 0.85, WARM); for (const x of [-1, 0, 1]) the.engine(x * 1.1 + 0.1, 3.05, 22, 0.36, 0.7, WARM);
     the.lamp(-5.9, 1, -14, 0.8, RED); the.lamp(6.6, 1, 12, 0.8, RED); the.lamp(-5.9, -3, 13, 0.8, RED);
   },
+  // A battleship, in two palettes: a broad wedge that steps up to its tower, its guns in the open along its back, and cheeks of armour over lit decks.
+  battleship: (the) => battleship(the, { hull: "hull", deck: "deck", low: "under", trim: "side", lit: BLUE }),
+  "battleship-worn": (the) => battleship(the, { hull: "old", deck: "slate", low: "burnt", trim: "brick", lit: WARM }),
+  // A fleet carrier, in the same two: a long armoured body between two bays as long as itself, open in front, with lamps along their floors.
+  carrier: (the) => carrier(the, { hull: "hull", deck: "deck", low: "under", trim: "side", lit: BLUE }),
+  "carrier-worn": (the) => carrier(the, { hull: "old", deck: "slate", low: "burnt", trim: "brick", lit: WARM }),
   // What shoots from them: two long barrels for a large one's guns, four short ones against fighters.
   slug: (the) => { the.add(tube(0, 0, -0.01, 0.01, 0.01), "ribs"); const base = the.add(hullOf([{ z: -0.75, w: 0.45, top: 0.3, low: -0.35, flat: 0.75 }, { z: -0.2, w: 0.72, top: 0.55, low: -0.35, flat: 0.72 }, { z: 0.7, w: 0.6, top: 0.5, low: -0.35, flat: 0.72 }]), "under"); the.studs(base, 26, 0.13, (p, n) => n.y > 0.3, "ribs"); for (const x of [-0.27, 0.27]) { the.add(tube(x, 0.12, -1.6, -0.5, 0.1, 0.13, 10), "ribs"); the.add(tube(x, 0.12, -2.9, -1.5, 0.07, 0.08, 10), "steel"); the.add(tube(x, 0.12, -3.05, -2.75, 0.1, 0.1, 10), "dark"); } },
   // The first of them on a ship that was built plate by plate: white armour like its own on a dark ring, its two barrels in jackets, and a mark of orange behind them.
@@ -124,12 +162,14 @@ const LARGE = {
   glint: (the) => { the.add(hullOf([{ z: -0.24, w: 0.12, top: 0.1, low: -0.2, flat: 0.6 }, { z: 0.05, w: 0.24, top: 0.19, low: -0.2, flat: 0.5 }, { z: 0.34, w: 0.12, top: 0.1, low: -0.2, flat: 0.6 }]), "pearl"); the.add(tube(0, 0.06, -0.5, -0.1, 0.05, 0.09, 10), "gilt"); the.add(tube(0, 0.06, -0.52, -0.46, 0.035, 0.035, 8), "glass"); },
 };
 const MADE = { ...MAKE, ...LARGE };
+/** Whether it is built here, plate by plate, by this name. */
+export const isMade = (look) => Boolean(LARGE[look]);
 
 // How much larger or smaller than it is written above a ship is drawn, so that it is as long as it really is (kinds.js).
 const sizeOf = (look) => Object.values(KINDS).find((k) => k.look === look)?.size || 1;
 // The same for a ship out of a file (ships/fleetShips.js), with the mouths of its engines put on (`bare`: it has its own, and only burns). `pictures`: it is painted by those.
-const bakeFound = (key, ship, fine) => {
-  const { long } = ship, plates = long < 4 || ship.glow ? 5 : 0.62 * Math.sqrt(49 / long), part = ship.parts[fine ? "near" : "far"], mouths = bake(key, { size: 1, make: (the) => { for (const { at, r, tint, long: far = 1 } of ship.engines) the.engine(at[0], at[1], at[2], r, far, tint, Boolean(ship.bare)); } }), { shape: extra } = mouths, more = extra.attributes.position.count, tints = ship.engines.length ? more / ship.engines.length : 1, all = part.points + more;
+const bakeFound = (key, ship, fine, wanted = 0) => {
+  const long = wanted || ship.long, grown = long / ship.long, plates = long < 4 || ship.glow ? 5 : 0.62 * Math.sqrt(49 / long), part = ship.parts[fine ? "near" : "far"], mouths = bake(key, { size: 1, make: (the) => { for (const { at, r, tint, long: far = 1 } of ship.engines) the.engine(at[0], at[1], at[2], r, far, tint, Boolean(ship.bare)); } }), { shape: extra } = mouths, more = extra.attributes.position.count, tints = ship.engines.length ? more / ship.engines.length : 1, all = part.points + more;
   const fill = (size, first, name) => { const list = new Float32Array(all * size); if (typeof first === "function") for (let n = 0; n < part.points; n += 1) list.set(first(n), n * size); else list.set(first); if (name) list.set(extra.attributes[name].array, part.points * size); else list.fill(ship.built ? 0 : 9, part.points * size); return new THREE.BufferAttribute(list, size); };
   // (Its mouths shine in the colour of its own engines, white in their middle and dark at their rim; one that is worn burns dull red there. Those of a scanned one, and of one that says `blades`, get their blades and their hot heart in the paint: `how` says where in the mouth each corner lies.)
   const bladed = !ship.built || ship.blades; if (ship.bare) for (let n = 0; n < more; n += 1) { const { at: [x, y], r, tint } = ship.engines[Math.floor(n / tints)], { position, paint } = extra.attributes, rim = Math.hypot(position.getX(n) - x, position.getY(n) - y) > r * 0.1; paint.setXYZ(n, ...tint.map((v) => (bladed ? v : rim ? (ship.worn ? 0.55 * v ** 2 : v * 0.75) : (ship.worn ? 0.6 : 0.12) + 2.2 * v))); if (bladed) extra.attributes.how.setXY(n, (position.getX(n) - x) / r, (position.getY(n) - y) / r); if (ship.built) extra.attributes.how.setW(n, bladed ? 1 : 0); }
@@ -137,13 +177,14 @@ const bakeFound = (key, ship, fine) => {
   for (const [name, one] of [["position", fill(3, part.places, "position")], ["normal", fill(3, part.normals, "normal")], ["own", fill(1, part.own, "own")], ["paint", fill(3, part.tone, "paint")], ["how", fill(4, (n) => [part.rough[n], 0.5, plates, ship.smooth ? 0 : ship.forged ? 0.3 : 0.62], "how")], [ship.built ? "stuff" : "uv", ship.built ? fill(4, part.stuff) : fill(2, part.uv)]]) shape.setAttribute(name, one);
   // (How it looks as a whole, for where it is small on the screen: calm.js. Its engines' mouths stay as they are.)
   if (ship.built) { const whole = new Uint16Array(all * 4); whole.set(calmOf(part)); shape.setAttribute("calm", new THREE.BufferAttribute(whole, 4)); }
-  shape.setIndex(new THREE.BufferAttribute(corners, 1)); extra.dispose(); return { shape, long, engines: mouths.engines, lamps: ship.lamps.map(({ at, tint }) => ({ at: V(...at), size: long < 4 ? 0.09 : 0.45, tint })), muzzles: [], pictures: ship };
+  shape.setIndex(new THREE.BufferAttribute(corners, 1)); extra.dispose(); if (grown !== 1) { shape.scale(grown, grown, grown); for (const it of mouths.engines) { it.at.multiplyScalar(grown); it.r *= grown; } }
+  return { shape, long, engines: mouths.engines, lamps: ship.lamps.map(({ at, tint }) => ({ at: V(...at).multiplyScalar(grown), size: long < 4 ? 0.09 : 0.45, tint })), muzzles: [], pictures: ship };
 };
 /** Works out how those of `keys` that come out of a file look as a whole (calm.js), one after the other with a breath between: they are quickly made then. */
 export const calmReady = async (keys) => { for (const key of keys) { const ship = fleetShip(key); if (ship?.built) for (const part of Object.values(ship.parts)) { await breathe(); calmOf(part); } } };
 // One ship as one shape. `fine`: with all its small things; `open`: how far its blades stand open; `long`: how long it is to be, whatever it is made in; `plates`: its plates so much larger than they are written. Gives { shape, engines, lamps, muzzles }: `engines` [{ at, r, long, tint }].
 export const bake = (key, { make = fleetShip(PIRATES[key]) ? null : MADE[key], fine = true, paints = {}, size = sizeOf(key), open = 0, long = 0, plates: larger = 1 } = {}) => {
-  if (!make) return bakeFound(key, fleetShip(PIRATES[key] || key), fine);
+  if (!make) return bakeFound(key, fleetShip(PIRATES[key] || key), fine, long);
   const dice = sameDice(key.length * 97 + key.charCodeAt(0)), solids = [], engines = [], lamps = [], muzzles = [], root = new THREE.Group(), kept = new Set(), spot = V(); let anew = false;
   const into = (group) => { const it = {
     group, dice, parts: [], add: (shape, plate) => { solids.push({ shape, plate, group }); return shape; },

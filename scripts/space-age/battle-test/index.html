@@ -41,6 +41,7 @@ p { margin: 0; }
 .keys b { color: var(--ink); font-weight: 600; }
 #flight { position: fixed; inset: 0; pointer-events: none; }
 #flight > * { position: absolute; }
+#flight > :first-child { max-width: calc(100% - 240px); }
 #names { top: 16px; left: 16px; display: grid; gap: 2px; }
 #names b { font-size: 17px; }
 #names span, #right span { color: var(--soft); font-size: 15px; font-variant-numeric: tabular-nums; }
@@ -75,7 +76,7 @@ p { margin: 0; }
 <canvas id="space" aria-label="The battle"></canvas>
 <canvas id="over" aria-hidden="true"></canvas>
 <div id="pick" hidden>
-  <div class="panel" style="align-self: flex-start"><h1>Space battle</h1><p class="said">Begin with a duel. Each pilot has a habit, and a moment when you can get them. Gold points on a ship are parts you can shoot out once its shield is down. This is a test page, not part of the game yet.</p></div>
+  <div class="panel" style="align-self: flex-start"><h1>Space battle</h1><p class="said">Begin with a duel. Each pilot has a habit, and a moment when you can get them. Gold points on a ship are parts you can shoot out once its shield is down. A fleet carrier launches fighters as others fall: shoot out its hangar bays, or bring it down with them still aboard. This is a test page, not part of the game yet.</p></div>
   <div class="low">
     <div class="row" id="ships" role="group" aria-label="Your ship"></div>
     <div class="row" id="sizes" role="group" aria-label="How large a battle"></div>
