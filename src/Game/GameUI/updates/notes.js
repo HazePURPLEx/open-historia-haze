@@ -77,6 +77,7 @@ const NEW_UPDATES = [
           "The box at the bottom is always there. Type what you want to do, or the name of a place, a person or a page to go there.",
           "Above it stands what waits for your decision today.",
           "Ships and fleets share one page.",
+          "Somebody's page shows less at once: who they are, what they want and how you two get on. Press a line to open the rest.",
         ] },
         { icon: "star", heading: "You stay where you are", items: [
           "Loading a game brings you back to the very place you left, in space too.",
