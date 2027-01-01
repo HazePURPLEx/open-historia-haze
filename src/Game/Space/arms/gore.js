@@ -18,6 +18,11 @@ const kept = new Map();
 /** The colour of somebody's blood: `kind` of races/looks.js, or "" for people. null: they have none (what is built). */
 export const bloodOf = (kind = "", built = false) => { if (built) return null; const hex = HUES[kind] || red; if (!kept.has(hex)) kept.set(hex, linear(hex)); return kept.get(hex); };
 
+// Of the found bodies (races/found.js) only the file says whose they are. All three peoples of the Liss are of the sea; and some are machines, which spark.
+const LISS = /^(sea|green|violet)-liss-/, NAMED = new Set(["thaleira", "nyvaren", "maelis", "ysrene", "sorvane", "talvenne"]), MACHINES = new Set(["aurora", "soldier", "orrukai-breaker"]);
+/** The same for one of arms/people.js's. */
+export const bloodFor = ({ row, view } = {}) => { const file = view?.found?.key || ""; return bloodOf(LISS.test(file) || NAMED.has(file) ? "liss" : row?.race || row?.kind || "", Boolean(row?.built) || MACHINES.has(file)); };
+
 /** What a blade of light leaves on somebody instead: no blood, only what is burnt. */
 export const BURNT = Object.freeze([0.016, 0.010, 0.008]);
 /** `sparks`, `marks`, `surface`: sparks.js, marks.js, surface.js; `ground(x, z)`; `level()`: goreNow. */
