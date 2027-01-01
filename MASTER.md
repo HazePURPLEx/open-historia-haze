@@ -177,7 +177,7 @@ Newest on top: date, from whom, to whom, what you need, in at most three lines. 
 
 ## 6. What changed
 **1 January**
-- 20:50 · Joined into `try/editor` (`b06953b73`, back to `54d671fa1` by reverting that merge): everybody has traits, one system for all (`natureOf` in `src/runtime/nature/`), the calmer page of a person, and children who take after both parents (328). Not in a Windows version yet. Report: `docs/integration/traits/`.
+- 20:45 · Joined into `try/editor` (`b06953b73`, back to `54d671fa1` by reverting that merge): everybody has traits, one system for all (`natureOf` in `src/runtime/nature/`), the calmer page of a person, and children who take after both parents (328). Not in a Windows version yet. Report: `docs/integration/traits/`.
 - 19:46 · Windows 0.0.70 sent: parts go anywhere in the Editor (426), and the alien maker's plan is in `docs/design/alien-maker/` (425). `try/editor` is `54d671fa1`. The Alpha of "Fate worlds" joins nothing more before 6 January; the main screen starts from this `try/editor`.
 - 17:58 · Parts go anywhere in the Editor (PR 426) and the alien maker is banked with its pictures (PR 425). Both wait to be joined: [SATURDAY.md](SATURDAY.md) rows 1.8, 1.9 and 6.18.
 - 17:10 · The main team has read and taken the handover for the weekend. Its branch for the main screen, the order of the links and the four gaps to shut before the Liss are joined hidden are in [SATURDAY.md](SATURDAY.md), rows 1.7, 3.7, 3.24 and 3.26.

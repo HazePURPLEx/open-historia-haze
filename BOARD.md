@@ -14,6 +14,8 @@
 
 **The new worlds (the Liss' city, crowds, empty planets): who has which branch, what is done and what comes next stands in [WORLDS.md](WORLDS.md). Read it before you take over any of it.**
 
+**1 Jan, 20:45: `try/editor` is `b06953b73`: the traits, the calmer page of a person and 328 are in, joined by the main team's Claude on the owner's word. Its two notices have not gone out yet. The join is over.**
+
 **1 Jan, 20:04: OUT is Windows 0.0.70. `try/editor` is `54d671fa1`, the same game (in AGENTS.md: use the Fate Engine for every design): fetch it before you go on. All its notices have gone out: write new ones. Only Alpha sends versions, by a pull request into `test-client` (the owner's decision). What is open: [ALPHA.md](ALPHA.md), section 11.**
 
 **29 Dec, 11:25, the owner's decision: `try/editor` can move by itself.** The Claude on the owner's separate account who brings humanoid heads into the Editor pushes finished heads, their files and lines in the lists, ready-made people and Editor assets straight into `try/editor`. Nobody takes those commits out or waits for Alpha to join them. Its changes to the game's own code still come as a pull request, and Alpha joins those. Everybody else: nothing changes, Alpha joins your work. So fetch `try/editor` before you branch, before each join and before a Windows version is built.
