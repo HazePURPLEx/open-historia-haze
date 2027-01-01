@@ -1,0 +1,10 @@
+const W=1440,Hh=900;await p.evaluate(([w,h])=>it.size(w,h,2),[W,Hh]);
+const snap=async(name,ca,fa,d,h,sx,ty,fov,mode)=>{const r=await p.evaluate(async([ca,fa,d,h,sx,ty,fov,mode])=>{const body=mode==="body";for(const o of C.children){if(o===NET)o.visible=mode==="parts";else if(o===window.HORN)o.visible=mode==="parts";else o.visible=!body;}
+ const s=it.all.toSun.value,a=Math.atan2(s.x,s.z)+ca*Math.PI/180;C.rotation.y=a+fa*Math.PI/180;C.updateMatrixWorld(true);const P=C.position,cx=Math.sin(a),cz=Math.cos(a),rx=cz,rz=-cx,X=P.x+cx*d,Z=P.z+cz*d;const at=[X+rx*sx,Math.max(it.land.height(X,Z)+.3,P.y+h),Z+rz*sx],to=[P.x+rx*sx,P.y+ty,P.z+rz*sx];
+ const u=await window.look(at,to,fov);const pr=(v)=>{const q=C.localToWorld(new T.Vector3(...v)).project(it.camera);return [(q.x+1)/2*1440,(1-q.y)/2*900];};
+ const L=(x0,y0,z,zk,zf)=>[1,-1].map(s=>[[x0*s,y0,z],[(x0+.27)*s,.82,zk],[(x0+.25)*s,.34,zf]].map(pr));
+ return {u,spine:[[0,1.00,-1.10],[0,1.16,-.72],[0,1.36,-.22],[0,1.70,.20],[0,1.98,.46],[0,2.22,.72],[0,2.33,.98]].map(pr),legs:[...L(.30,1.36,.16,.34,.20),...L(.24,1.08,-.74,-.92,-1.02)],arms:[1,-1].map(s=>[[.76,1.96,.46],[1.06,1.48,.56],[.98,1.06,.98],[.97,.80,1.20]].map(([x,y,z])=>pr([x*s,y,z]))),drop:window.DROP?pr(DROP.p.toArray()):null,horn:window.HORN?pr(HORN.position.toArray()):null};},[ca,fa,d,h,sx,ty,fov,mode]);
+ fs.writeFileSync(`/tmp/forge/f_${name}.jpg`,Buffer.from(r.u.split(",")[1],"base64"));delete r.u;fs.writeFileSync(`/tmp/forge/f_${name}.json`,JSON.stringify(r));};
+await snap("x",-50,28,5.0,1.7,.62,1.28,42,"parts");
+await p.evaluate(()=>{window.AIM=[-.40,.40];});await p.evaluate(new Function(fs.readFileSync("/tmp/forge/drag.js","utf8").replace(/^await p\.evaluate\(\(\)=>\{/,"").replace(/\}\);return "drag";\s*$/,"")));
+await snap("parts",-50,28,5.0,1.7,.62,1.28,42,"parts");await snap("body",-50,28,5.0,1.7,.62,1.28,42,"body");await snap("done",-48,24,3.3,1.95,.0,1.78,44,"done");return "ok";
