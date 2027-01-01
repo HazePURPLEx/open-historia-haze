@@ -2,8 +2,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { HeIsAway } from "../Space/HeIsAway.jsx";
 import { flyFlat } from "../PoliticalMap/store.js";
-import { findHim } from "../Space/findHim.js";
-import { openSpace, shutSpace } from "../Space/openSpace.js";
+import { himOn } from "../../runtime/space/age/him.js";
+import { shutSpace } from "../Space/openSpace.js";
 import { createEventFlagLookup, eventMatchesSearch, eventReaderMode } from "./eventsWorkspace.js";
 import { useDoing } from "../../runtime/useDoing.js";
 import { APP_HEIGHT, SAFE_BOTTOM, SAFE_LEFT, SAFE_RIGHT, useTouchPrimary } from "../../runtime/mobileUi.js";
@@ -3008,10 +3008,8 @@ const DateWidget = ({
         if (liveSpeed()) await pauseLive();
         if (what === "home" || what === "here") {
             if (isLoading || jumpAbortRef.current) return "A turn is being made. Wait for it to finish.";
-            shutSpace();
-            // (Who starts it from up there is brought back to where he is once the skip is watched.)
-            const caught = runJump(0, "home", { fly: what === "home" });
-            if (what === "here") void Promise.resolve(caught).then(() => { const place = findHim(getRuntimeValue("world"), String(getRuntimeValue("game")?.gameDate ?? "").slice(0, 10)); if (place) openSpace({ place }); }); else void caught;
+            // (The skip is watched from where he is. Home again, he is on the Earth's own map.)
+            void Promise.resolve(runJump(0, "home", { fly: what === "home" })).then(() => { if (what === "home" && !himOn(getRuntimeValue("world"), String(getRuntimeValue("game")?.gameDate ?? "").slice(0, 10))) shutSpace(); });
             return "";
         }
         if (!gameData || isLoading || jumpAbortRef.current) return "A turn is being made. Wait for it to finish.";

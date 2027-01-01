@@ -34,6 +34,7 @@ const PHASES = {
   world: "Reading the world…",
   polities: "Drawing borders and labels…",
   settling: "Settling the map…",
+  space: "Going back to where you were…",
   done: "",
 };
 export const LOADING_CEILING_MS = 60000;

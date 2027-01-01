@@ -107,6 +107,8 @@
   .oh-clear .oh-under-path { display: none; }
   /* (Settings hangs from its button, and the path waits behind it.) */
   .oh-clear .oh-menu-card.oh-menu-card { left: calc(var(--m) + env(safe-area-inset-left, 0px)) !important; max-height: calc(100vh - 4.5rem - 6.2rem) !important; top: 4.5rem !important; }
+  /* (The events, on the same side, under that button as well.) */
+  .oh-clear .oh-events-workspace.oh-events-workspace { height: min(54rem, calc(100vh - 10.7rem)) !important; top: calc(4.5rem + env(safe-area-inset-top, 0px)) !important; }
   /* (Under Settings and Exit game, over the list of what is his.) */
   .oh-clear .oh-flat.oh-flat .oh-flat-top.oh-flat-top.oh-flat-top, .oh-clear .oh-space.oh-space-map[data-clear] .oh-space-head.oh-space-head { top: calc(4.3rem + env(safe-area-inset-top, 0px)); }
   .oh-clear .oh-flat.oh-flat .oh-flat-card, .oh-clear .oh-space.oh-space-map[data-clear] > aside:not([data-moved], [data-dock=strip]) { border-radius: 10px; left: auto; translate: none !important; right: calc(var(--m) + var(--d)); top: 4.6rem; }
@@ -114,7 +116,7 @@
   .oh-clear .oh-space.oh-space-map.oh-space-map[data-clear] > aside[data-dock][data-dock]:not([data-moved], [data-dock=strip]) { max-height: calc(100vh - 4.6rem - 12rem); }
   .oh-clear .oh-space.oh-space-map[data-clear] > aside[data-dock=strip]:not([data-moved]) { top: 4.4rem; }
   .oh-clear .oh-near-line { display: none; }
-  .oh-clear .oh-flat.oh-flat .oh-flat-zoom { background: #0d1117f2 !important; border-radius: 10px !important; bottom: calc(var(--m) + 15.1rem); right: calc(var(--m) + var(--d)); }
+  .oh-clear .oh-flat.oh-flat.oh-flat .oh-flat-zoom { background: #0d1117f2 !important; border-radius: 10px !important; bottom: calc(var(--m) + 15.1rem); right: calc(var(--m) + var(--d)); }
   .oh-clear .oh-flat .oh-flat-zoom > button:nth-child(3) { display: none; }
   .oh-clear .oh-flat[data-events] .oh-flat-where { visibility: hidden; }
   /* (The colours under the top line, in its middle; what else the map says above goes beside the list.) */
@@ -139,3 +141,9 @@
 .oh-main-write { container: oh-write / inline-size; }
 @container oh-low (max-width: 68rem) { .oh-main-tiles button, .oh-menu .oh-menu-button { min-width: 2.75rem; } .oh-main-tiles button > span, .oh-menu-button > span { clip-path: inset(50%); height: 1px; overflow: hidden; position: absolute; width: 1px; } .oh-main-tiles i { left: auto; right: .2rem; } }
 @container oh-write (max-width: 27rem) { .oh-main-write .oh-main-advisor > span { display: none; } }
+
+/* What is missing, where a game would open as the old one (OldGame.jsx). */
+.oh-old-game { left: 50%; position: fixed; top: 5.2rem; transform: translateX(-50%); z-index: 10040; }
+
+/* A page of space's own is open (the Earth's, a world's): what waits today and what is yours step aside, as they do for every other page. */
+body:has(.ohc-screen.oh-win:not(.oh-space-map)) :is(.oh-main-today, .oh-main-yours) { display: none; }

@@ -34,12 +34,13 @@ import MapModeSelector from "./MapModeSelector.jsx";
 import "./window/fold.css";
 import { DevModeSign } from "./devMode.jsx";
 import { OVER_ALONG_REM, useClear, useClearPage } from "./menu/clear.js";
+import { MapFileMissing, OldGame } from "./main/OldGame.jsx";
 import { MainScreen } from "./main/MainScreen.jsx";
 import { MoneyLine } from "./main/MoneyLine.jsx";
 import { PageGuard } from "../../runtime/PageGuard.jsx";
 import { SpaceHost, SpaceSaid, useSpaceOver, useSpaceShown } from "../Space/SpaceHost.jsx";
 import { openSpace } from "../Space/openSpace.js";
-import { keptFor, whereHeWas } from "../Space/seat/kept.js";
+import { keepFor, keptFor, whereHeWas } from "../Space/seat/kept.js";
 import { onAskSettings } from "./askSettings.js";
 import { openOnFlat, useFlatMap } from "../PoliticalMap/store.js";
 import { loadDiplomaticMapStateForGame } from "../../runtime/diplomaticMapSettings.js";
@@ -78,7 +79,7 @@ import { AgentWaitingNotice } from "./agentWaitingNotice.jsx";
 import { BordersFallbackNotice } from "./bordersFallbackNotice.jsx";
 import { PromptLimitNotice } from "./promptLimitNotice.jsx";
 import { PLAYER_ACTIVITY_EVENTS, createPlayerActivity } from "../../runtime/playerActivity.js";
-import { MAP_SETTING_KEYS, useMapSettingDefaultOn } from "../../runtime/mapSettings.js";
+import { MAP_SETTING_KEYS, setMapSettingValue, useMapSettingDefaultOn } from "../../runtime/mapSettings.js";
 import { inSharedGame, sharedGameRole, sharedGameSeats, sharedGameSettings, subscribeSharedGameRole } from "../../multiplayer/client/sharedGameBridge.js";
 import GameMenuDropdown from "./GameMenuDropdown.jsx";
 import { gameMenuItems } from "./gameMenuItems.js";
@@ -159,6 +160,8 @@ const LazyPoliticalMap = lazy(() => import("../PoliticalMap/PoliticalMap.jsx"));
 // Its sea alone while its shapes are read, or the map he isn't looking at would be there first (BUGS.md B-61).
 // One page of the game: fetched when it is first opened, and a fault in it closes it alone (runtime/PageGuard.jsx).
 const Page = ({ name, onClose, again, children }) => <PageGuard {...{ name, onClose, again }}><Suspense fallback={null}>{children}</Suspense></PageGuard>;
+// How long space may take to come up under the cover of a game that is opened in it.
+const SPACE_COMES_MS = 20000;
 const FlatMapComing = () => <div aria-hidden="true" style={{ position: "fixed", inset: 0, background: "#10161b" }} />;
 const LazyCountryPanel = lazy(() =>
   import("./countryPanel.jsx").then((module) => ({ default: module.CountryPanel })),
@@ -509,7 +512,10 @@ const Main = ({
   // The screen a game opens under, until the map has drawn it (this UI is
   // remounted per game, so it starts over with every game opened).
   const gameLoading = useGameLoading();
-  const showGameLoading = awaitingGame || (gameLoading.active && Boolean(activeGame?.id));
+  // (`comingBack`: a game left in space opens there, and the cover stays till space has come up: the Earth's map never shows first.)
+  const [comingBack, setComingBack] = useState(false), spaceIsUp = useSpaceOver();
+  useEffect(() => { if (!comingBack) return undefined; if (spaceIsUp) { setComingBack(false); return undefined; } const enough = setTimeout(() => setComingBack(false), SPACE_COMES_MS); return () => clearTimeout(enough); }, [comingBack, spaceIsUp]);
+  const showGameLoading = awaitingGame || comingBack || (gameLoading.active && Boolean(activeGame?.id));
   // What a freeze is told by in the log (runtime/freezeLog.js): only these words and the panels' own keys.
   useDoing(mainMenuOpen ? "the main menu" : flat.shown ? `the ${flat.globe ? "Globe" : flat.net ? "Net" : flat.ground ? "Atlas" : "Political map"}` : "the map"); useDoing(showGameLoading ? "loading a game" : "");
   useDoing(activeBottomPanel ? `window ${activeBottomPanel}` : ""); useDoing(isSettingsOpen ? "Settings" : ""); useDoing(isAdvisorOpen ? "the Advisor" : "");
@@ -871,14 +877,18 @@ const Main = ({
   }, [gameEntered, activeGame?.id, showGameLoading]);
   // "A switch then says which map the game opens on: the Earth or the galaxy" (docs/integration/space-age/plan.md, 5): the galaxy is the map of space
   // from the furthest off, over the Earth's own. (Once the game is on show, and each time it is opened.)
-  const opensOut = gameEntered && !mainMenuOpen && !showGameLoading && flat.can ? String(activeGame?.id || "") : "";
+  const opensOut = gameEntered && !mainMenuOpen && gameLoading.phase !== "world" && flat.can ? String(activeGame?.id || "") : "";
   // (Where he was up there, or looked at space, that is where a game opens; once each time he goes into it.)
   const openedOut = useRef(""), entersAnew = !gameEntered || showGameLoading;
   useEffect(() => { if (entersAnew) openedOut.current = ""; }, [entersAnew]);
+  // (Which map of the Earth he had is kept as well, for each game.)
+  const view = flat.net ? "net" : flat.globe ? "globe" : flat.ground ? "world" : "";
+  useEffect(() => { if (opensOut && openedOut.current === opensOut) keepFor(opensOut, { view }); }, [opensOut, view]);
   useEffect(() => {
     if (!opensOut || openedOut.current === opensOut) return; openedOut.current = opensOut;
     const was = whereHeWas(getRuntimeValue("world"), String(getRuntimeValue("game")?.gameDate ?? "").slice(0, 10), keptFor(opensOut));
-    if (was) openSpace(was); else if (loadDiplomaticMapStateForGame(opensOut).opens === "galaxy") openSpace({ level: 4 });
+    const { view: had } = keptFor(opensOut); if (had) setMapSettingValue(MAP_SETTING_KEYS.mapMode, had);
+    if (was) { setComingBack(true); openSpace(was); } else if (loadDiplomaticMapStateForGame(opensOut).opens === "galaxy") openSpace({ level: 4 });
   }, [opensOut]);
   useEffect(() => onAskSettings(() => { setSettingsScope("app"); setSettingsInitialSection("general"); setIsSettingsOpen(true); }), []);
   // The war room is there for troops built up on a border in peace too: open
@@ -1041,7 +1051,7 @@ const Main = ({
       {showWebGLWarning && <WebGLWarningPopup />}
       {gameEntered && flat.shown && (
         <PageGuard name="The map" behind={<FlatMapComing />}><Suspense fallback={<FlatMapComing />}>
-          {!flat.shapes ? <FlatMapComing /> : <div style={spaceOver ? MAP_UNDER_SPACE : hudStyle}><LazyPoliticalMap key={activeGame?.id} game={String(activeGame?.id || "")} shapes={flat.shapes} net={flat.net} covered={isMobile && Boolean(activeBottomPanel || isAdvisorOpen || isCountryOpen)} drawer={rightDrawerOpen && !isMobile ? advisorWidth : 0} events={eventsOpen && !isMobile} /></div>}
+          {flat.failed ? <MapFileMissing /> : !flat.shapes ? <FlatMapComing /> : <div style={spaceOver ? MAP_UNDER_SPACE : hudStyle}><LazyPoliticalMap key={activeGame?.id} game={String(activeGame?.id || "")} shapes={flat.shapes} net={flat.net} covered={isMobile && Boolean(activeBottomPanel || isAdvisorOpen || isCountryOpen)} drawer={rightDrawerOpen && !isMobile ? advisorWidth : 0} events={eventsOpen && !isMobile} /></div>}
         </Suspense></PageGuard>
       )}
       {gameEntered && <div style={hudStyle}><SpaceHost drawer={rightDrawerOpen && !isMobile ? advisorWidth : 0} events={eventsOpen && !isMobile} page={activeBottomPanel} onPage={toggleBottomPanel} /></div>}
@@ -1055,6 +1065,7 @@ const Main = ({
         {/* The game's own controls, and with them everything they run (the
             date widget runs the game), are mounted when a game is opened and
             not before: at startup the menu above is all there is. */}
+        {gameEntered && !mainMenuOpen && !sharedRole && <OldGame flat={flat} />}
         {gameEntered && !flat.shown && !activeBottomPanel && <MapBack />}
         {gameEntered && (
           <>
@@ -1191,7 +1202,7 @@ const Main = ({
           countryName={activeCountryName || activeGame?.country || ""}
           // The game's own cover when it uploaded one, else its scenario's
           // (the server already folds the two into the game's coverImageUrl).
-          coverUrl={activeGame?.coverImageUrl || runtimeScenario?.coverImageUrl || ""}          phase={gameLoading.phase}
+          coverUrl={activeGame?.coverImageUrl || runtimeScenario?.coverImageUrl || ""}          phase={comingBack ? "space" : gameLoading.phase}
         />
       </Presence>
       <Presence open={showApiPrompt}>

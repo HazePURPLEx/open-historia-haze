@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { named } from "./find.js";
+import { oldGame, withPerson } from "./oldGame.js";
 import { decisionsOf, quietOf } from "./today.js";
 import { homeAndWork, yoursOf } from "./yours.js";
 
@@ -32,4 +33,11 @@ test("the writing box finds by how a name begins, never by words inside a senten
   assert.deepEqual(named(all, "eli").map(({ name }) => name), ["Élise Laurent"]);
   assert.deepEqual(named(all, "lou").map(({ name }) => name), ["Port Louis"]);
   assert.deepEqual(named(all, "start a business"), []); assert.deepEqual(named(all, "b"), []);
+});
+test("a game of one person never opens as the old one without saying why", () => {
+  const his = { person: { home: "France" }, groups: { Robin: { name: "Robin", kind: "person" } }, regionOwnershipOverrides: { a: "France" } }, lost = { ...his, groups: {} };
+  assert.equal(oldGame(his, "Robin", { can: true, person: true }), ""); assert.equal(oldGame(his, "Robin", { can: false, person: true }), "map");
+  assert.equal(oldGame(lost, "Robin", { can: false, person: false }), "person"); assert.equal(oldGame(his, "France", { can: false, person: false }), "country");
+  assert.equal(oldGame({ regionOwnershipOverrides: { a: "France" } }, "France", { can: false, person: false }), "");
+  assert.equal(withPerson(lost, "Robin").groups.Robin.kind, "person");
 });
