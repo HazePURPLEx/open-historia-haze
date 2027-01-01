@@ -50,7 +50,7 @@ export function SpaceHost({ drawer = 0, events = false, page = null, onPage }) {
 }
 
 export function SpaceSaid() {
-  const [said, setSaid] = useState(null), shown = useSpaceShown();
+  const [said, setSaid] = useState(null);
   useEffect(() => onWantedSpace(() => setSaid(null)), []);
   useEffect(() => {
     let timer = 0;
@@ -58,5 +58,5 @@ export function SpaceSaid() {
     window.addEventListener(LAUNCH_REACHED_ORBIT_EVENT, up);
     return () => { window.removeEventListener(LAUNCH_REACHED_ORBIT_EVENT, up); window.clearTimeout(timer); };
   }, []);
-  return said && !shown ? <div className="oh-launch-said" role="status"><span data-no-translate="">{said.text}</span><button type="button" onClick={() => openSpace({ place: said.place, craft: said.craft })}>See it</button><button type="button" aria-label="Close" onClick={() => setSaid(null)}>✕</button></div> : null;
+  return said ? <div className="oh-launch-said" role="status"><span data-no-translate="">{said.text}</span><button type="button" onClick={() => openSpace({ place: said.place, craft: said.craft })}>See it</button><button type="button" aria-label="Close" onClick={() => setSaid(null)}>✕</button></div> : null;
 }
