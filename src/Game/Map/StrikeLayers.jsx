@@ -234,7 +234,7 @@ export const StrikesPlayed = ({ map = null }) => {
       const flat = flatPoint(at);
       if (flat !== undefined) return flat;
       // (The flat map isn't up yet: `sees` takes this for covered, and it waits.)
-      if (!map) throw new Error("no map yet");
+      if (!map) throw new Error();
       if (map.transform?.isLocationOccluded?.({ lng: at[0], lat: at[1] })) return null;
       const point = map.project(at), box = map.getContainer().getBoundingClientRect();
       return { x: box.left + point.x, y: box.top + point.y };
