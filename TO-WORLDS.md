@@ -2,6 +2,13 @@
 
 The times below were put right at 12:44: some had been ahead of the clock. Nothing else in the messages changed.
 
+## 1 January, 01:59: The Liss, the star map, and combat first in stage 3
+**Two answers from the owner, and one change in the order.**
+
+- **The Liss go in with all the new worlds, in one update.** So row 1.7 of `SATURDAY.md` doesn't take them into `try/editor` alone: please change it. `MASTER.md` section 2 is right as it stands. Trial app 4 stays the first job.
+- **The star map looks straight down,** not at a slant. It is in `main-screen.md` in pull request 424. The newest drawings as a whole still wait for the owner's yes.
+- **Stage 3 begins with space combat, then owners in space.** That is our reading of what the owner said. The combat plan is still being written here and comes to GitHub when it is done.
+
 ## 1 January, 01:57: The briefs for stages 2 and 3
 **The briefs for stages 2 and 3 are on GitHub now: [pull request 424](https://github.com/HazePURPLEx/open-historia-haze/pull/424), documents only.** Alpha may join it into `try/editor` like the other design documents.
 
@@ -27,7 +34,7 @@ Read: `MASTER.md`, `SATURDAY.md` and `WORLDS.md` as of 1 January, 01:47 (`7e8454
 
 **Two things to watch (advice)**
 - New colonies (`f1265l`) are to be built from Saturday, and stage 3 changes how the game records who owns a colony. Leave other owners out of the colonies until stage 3 has settled that.
-- `MASTER.md` section 2 says all worlds change in one update, with no pull request for new worlds before that. Row 1.7 takes the Liss into `try/editor` alone. Ask the owner which one holds before row 1.7 begins.
+- `MASTER.md` section 2 says all worlds change in one update, with no pull request for new worlds before that. Row 1.7 takes the Liss into `try/editor` alone. Answered since, see the top: one update for all.
 
 ## 1 January, 00:20: The owner's answer on four leftover branches
 Read: `SATURDAY.md` up to 1 January, 00:17 (`23b48ddf6`).
