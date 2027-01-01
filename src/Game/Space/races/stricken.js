@@ -20,21 +20,26 @@ const CLOTH = /^(cape|coat|cloak|hair|sleeve)/;
 // ---- What a body is made of: worked out once for each file ----
 const DIRS = (() => { const all = []; for (let x = -1; x <= 1; x += 1) for (let y = -1; y <= 1; y += 1) for (let z = -1; z <= 1; z += 1) if (x || y || z) { const l = Math.hypot(x, y, z); all.push([x / l, y / l, z / l]); } return all; })();
 const known = new WeakMap(), v = new Vector3(), w = new Vector3();
-/** For each bone the outermost points of what hangs on it, in the bone's own measure, but not its thinnest spikes; and how thick it is there. `skeleton`: theirs; `meshes`: what is drawn with it. Kept by `key` (the shapes of the file, which all of one kind share). */
-export const madeOf = (key, skeleton, meshes) => {
-  if (known.has(key)) return known.get(key); const lists = skeleton.bones.map(() => []), total = meshes.reduce((sum, { geometry }) => sum + geometry.attributes.position.count, 0), every = Math.max(1, Math.round(total / 7000));
+/** For each bone the outermost points of what hangs on it, in the bone's own measure, but not its thinnest spikes; and how thick it is there. `skeleton`: theirs; `meshes`: what is drawn with it. */
+const making = function* (skeleton, meshes) {
+  const lists = skeleton.bones.map(() => []), total = meshes.reduce((sum, { geometry }) => sum + geometry.attributes.position.count, 0), every = Math.max(1, Math.round(total / 7000));
   for (const { geometry: { attributes: { position, skinIndex, skinWeight } } } of meshes) for (let n = 0; n < position.count; n += every) {
-    let most = 0, bone = -1; for (let k = 0; k < 4; k += 1) { const much = skinWeight.getComponent(n, k); if (much > most) { most = much; bone = skinIndex.getComponent(n, k); } } if (bone < 0 || most < 0.3) continue; v.fromBufferAttribute(position, n).applyMatrix4(skeleton.boneInverses[bone]); lists[bone].push(v.x, v.y, v.z);
+    let most = 0, bone = -1; for (let k = 0; k < 4; k += 1) { const much = skinWeight.getComponent(n, k); if (much > most) { most = much; bone = skinIndex.getComponent(n, k); } } if (bone < 0 || most < 0.3) continue; v.fromBufferAttribute(position, n).applyMatrix4(skeleton.boneInverses[bone]); lists[bone].push(v.x, v.y, v.z); if (n % 1000 < every) yield;
   }
-  const made = {}; skeleton.bones.forEach(({ name }, bone) => {
-    const list = lists[bone], many = list.length / 3; if (many < 4) { made[name] = { points: [], thick: 0.02 }; return; } const far = new Float32Array(many), points = [];
-    for (const [x, y, z] of DIRS) { for (let n = 0; n < many; n += 1) far[n] = list[n * 3] * x + list[n * 3 + 1] * y + list[n * 3 + 2] * z; const at = Float32Array.from(far).sort()[Math.floor((many - 1) * 0.965)]; let best = 0, off = Infinity; for (let n = 0; n < many; n += 1) { const d = Math.abs(far[n] - at); if (d < off) { off = d; best = n; } } if (!points.some((p) => Math.hypot(p[0] - list[best * 3], p[1] - list[best * 3 + 1], p[2] - list[best * 3 + 2]) < 0.004)) points.push([list[best * 3], list[best * 3 + 1], list[best * 3 + 2]]); }
+  const made = {}; for (let bone = 0; bone < skeleton.bones.length; bone += 1) {
+    const { name } = skeleton.bones[bone], list = lists[bone], many = list.length / 3; if (many < 4) { made[name] = { points: [], thick: 0.02 }; continue; } const far = new Float32Array(many), points = [];
+    for (const [x, y, z] of DIRS) { yield; for (let n = 0; n < many; n += 1) far[n] = list[n * 3] * x + list[n * 3 + 1] * y + list[n * 3 + 2] * z; const at = Float32Array.from(far).sort()[Math.floor((many - 1) * 0.965)]; let best = 0, off = Infinity; for (let n = 0; n < many; n += 1) { const d = Math.abs(far[n] - at); if (d < off) { off = d; best = n; } } if (!points.some((p) => Math.hypot(p[0] - list[best * 3], p[1] - list[best * 3 + 1], p[2] - list[best * 3 + 2]) < 0.004)) points.push([list[best * 3], list[best * 3 + 1], list[best * 3 + 2]]); }
     // (How thick: across the way the bone goes, which is its own y.)
     for (let n = 0; n < many; n += 1) far[n] = Math.hypot(list[n * 3], list[n * 3 + 2]); const across = Float32Array.from(far).sort(); // (`tip`: where what hangs on it ends, which needn't be the way the bone goes: a cape that lay on the floor behind them.)
     const most = Math.max(...points.map((p) => Math.hypot(...p))), ends = points.filter((p) => Math.hypot(...p) > most * 0.8); made[name] = { points, thick: across[Math.floor(many * 0.6)], long: Math.max(...points.map((p) => p[1])), tip: [0, 1, 2].map((k) => ends.reduce((sum, p) => sum + p[k], 0) / ends.length) };
-  });
-  const skins = skeleton.bones.map(() => []), gap = sprinkles(skeleton, meshes, skins); skeleton.bones.forEach(({ name }, bone) => { made[name].skin = new Float32Array(skins[bone]); made[name].gap = gap; });
-  known.set(key, made); return made;
+  }
+  const skins = skeleton.bones.map(() => []), gap = yield* sprinkles(skeleton, meshes, skins); skeleton.bones.forEach(({ name }, bone) => { made[name].skin = new Float32Array(skins[bone]); made[name].gap = gap; });
+  return made;
+};
+const pause = () => new Promise((done) => { setTimeout(done); });
+/** That, worked out once for each file (`key`: its shapes, which several may share) and a little at a time, so that no picture waits for it. */
+export const madeOf = (key, skeleton, meshes) => {
+  if (!known.has(key)) known.set(key, (async () => { const work = making(skeleton, meshes); for (;;) { const until = performance.now() + 3; do { const { done, value } = work.next(); if (done) return value; } while (performance.now() < until); await pause(); } })()); return known.get(key);
 };
 
 const q1 = new Quaternion(), q2 = new Quaternion(), q3 = new Quaternion(), a1 = new Vector3(), a2 = new Vector3(), a3 = new Vector3(), a4 = new Vector3(), X = new Vector3(1, 0, 0), Y = new Vector3(0, 1, 0), Z = new Vector3(0, 0, 1), DOWN = new Vector3(0, -1, 0);
@@ -42,10 +47,11 @@ const about = (o, x, y, z) => { o.setFromAxisAngle(Y, y); if (x) o.multiply(q3.s
 
 // Points all over their skin, as many on every bit of it: about SPRINKLED of them, in the measure of the bone they hang on. Gives how far apart they are, in the measure of the file.
 const SPRINKLED = 6000;
-const sprinkles = (skeleton, meshes, into) => {
+const sprinkles = function* (skeleton, meshes, into) {
   const a = new Vector3(), b = new Vector3(), c = new Vector3(), e1 = new Vector3(), e2 = new Vector3(); let all = 0, each = 0, owed = 0, luck = 1; const dice = () => (luck = (luck * 16807) % 2147483647) / 2147483647;
   // (First how large they are, then the points.)
   for (const puts of [false, true]) { if (puts) each = all / SPRINKLED; for (const { geometry: { index, attributes: { position, skinIndex, skinWeight } } } of meshes) for (let n = 0, many = index ? index.count : position.count; n < many; n += 3) {
+    if (n % 1500 === 0) yield;
     const i = index ? index.getX(n) : n; let most = 0, bone = -1; for (let k = 0; k < 4; k += 1) { const much = skinWeight.getComponent(i, k); if (much > most) { most = much; bone = skinIndex.getComponent(i, k); } } if (bone < 0 || !takesOf(skeleton.bones[bone].name)) continue;
     a.fromBufferAttribute(position, i); b.fromBufferAttribute(position, index ? index.getX(n + 1) : n + 1); c.fromBufferAttribute(position, index ? index.getX(n + 2) : n + 2); const area = e1.subVectors(b, a).cross(e2.subVectors(c, a)).length() / 2; if (!puts) { all += area; continue; }
     for (owed += area / each; owed >= 1; owed -= 1) { let s = dice(), t = dice(); if (s + t > 1) { s = 1 - s; t = 1 - t; } e1.copy(a).addScaledVector(e2.subVectors(b, a), s).addScaledVector(e2.subVectors(c, a), t).applyMatrix4(skeleton.boneInverses[bone]); into[bone].push(e1.x, e1.y, e1.z); }
