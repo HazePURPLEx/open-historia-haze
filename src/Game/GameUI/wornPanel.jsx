@@ -7,7 +7,8 @@ import React, { useMemo, useRef, useState } from "react";
 import { normalizeCharacter, onHimTold } from "../../runtime/character.js";
 import { SLOTS, canBeOnHim, dressedIn, isWearingOutfit, needsPlace, outfitNamed, seenOn, withOutfitOn, withOutfitSaved, withSlot, withoutOutfit } from "../../runtime/belongings.js";
 import { LEFT_SIDE, PLACE_LABEL, RIGHT_SIDE, bagKey, bagOf, bagsOnHim, howHeIs, inBox, isHeldPlace, leftText, listFor, putAt, takeOut, takeWord, whereText, withArm, withArmLook, withHidden, withLooks, withTakes } from "../../runtime/bodyScreen.js";
-import { ARMS, armLookOf, looksFor } from "../../runtime/carriedArms.js";
+import { ARMS, armLookOf, factsOf, looksFor } from "../../runtime/carriedArms.js";
+import { ruleNumber } from "../../runtime/rules/numbers.js";
 import { drugOfItem, takesOf } from "../../runtime/taking.js";
 import { hisHighText, takeOne } from "../../runtime/drugs.js";
 import { normalizeSchedule, whenInDay } from "../../runtime/schedule.js";
@@ -30,6 +31,11 @@ const selectTaken = (world) => JSON.stringify(world?.taken ?? world?.high ?? [])
 const things = (many) => `${many} thing${many === 1 ? "" : "s"}`;
 
 // What he can say of a thing himself: where it goes, whether anybody sees it, and what it is to him. Nothing of it is read from its name.
+// What a weapon of his does, in numbers: that kind, and that one of it.
+const Facts = ({ item }) => {
+  const blade = useRuntimeState("world", (world) => ruleNumber(world, "n-blade-harm"));
+  return <p>{factsOf(item.arm, armLookOf(item), { blade }).map(([word, value], n) => <React.Fragment key={word}>{n > 0 && " · "}<span>{word}</span> <span>{value}</span></React.Fragment>)}</p>;
+};
 const About = ({ item, busy, change }) => {
   const takes = takesOf(item), [per, setPer] = useState(String(item.per || 1));
   const say = (word, many) => change((c) => withTakes(c, item.id, word, Math.max(1, Math.trunc(Number(many)) || 1)));
@@ -67,11 +73,12 @@ const About = ({ item, busy, change }) => {
           {Object.values(ARMS).map((one) => <option key={one.id} value={one.id}>{one.name}</option>)}
         </select>
       </label>}
-      {looksFor(item).length > 1 && <label>How it looks in your hand
+      {looksFor(item).length > 1 && <label>Which one it is
         <select value={armLookOf(item)} disabled={busy} onChange={(event) => void change((c) => withArmLook(c, item.id, event.target.value))}>
           {looksFor(item).map((one) => <option key={one.id} value={one.id}>{one.name}</option>)}
         </select>
       </label>}
+      {item.arm && <Facts item={item} />}
       <label>Hidden: nobody you meet is told<input type="checkbox" checked={Boolean(item.secret)} disabled={busy} onChange={(event) => void change((c) => withHidden(c, item.id, event.target.checked))} /></label>
     </div>
   );

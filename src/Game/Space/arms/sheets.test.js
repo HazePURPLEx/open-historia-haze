@@ -1,12 +1,13 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import test from "node:test";
-import { ARM_LOOKS } from "../../../runtime/carriedArms.js";
+import { ARM_LOOKS, ARMS, armWith, bladeHarm, factsOf } from "../../../runtime/carriedArms.js";
 import { EDGE, FEEL } from "./feel.js";
 import { edgeOf, feelOf, SHEETS } from "./sheets.js";
+import { createShooter, swept } from "./shooter.js";
 import { COMMON, filesOf, OF_SOME } from "./sounds.js";
 
-// What a weapon does, by its kind alone (runtime/carriedArms.js ARMS).
+// What a weapon does: runtime/carriedArms.js armWith, and never here.
 const DOES = ["harm", "many", "every", "auto", "kick", "holds", "reload", "zoom", "reach", "through", "charge", "flies", "bursts", "swings"];
 const listed = (all) => Object.entries(all).flatMap(([name, many]) => (many ? Array.from({ length: many }, (_, n) => `${name}-${n + 1}`) : [name]));
 
@@ -29,4 +30,21 @@ test("every sound a weapon asks for is there, and none lies there for nothing", 
   const asked = new Set([...listed(COMMON), ...Object.values(OF_SOME).flatMap(listed)]);
   for (const [kind, looks] of Object.entries(ARM_LOOKS)) for (const { id } of looks) for (const name of filesOf(feelOf(kind, id), kind === "blade" ? edgeOf(id) : null)) asked.add(name);
   assert.deepEqual(fs.readdirSync(new URL("../../../../public/audio/arms/", import.meta.url)).sort(), ["CREDITS.txt", ...[...asked].map((name) => `${name}.mp3`)].sort());
+});
+test("weapons of one kind differ, and none does less in a second or reaches less far than its kind", () => {
+  const worth = (arm) => (arm.burns ? arm.harm : (arm.harm * arm.many) / arm.every);
+  for (const [kind, looks] of Object.entries(ARM_LOOKS)) {
+    const base = ARMS[kind], seen = new Set(); for (const { id } of looks) { const arm = armWith(kind, id); assert.ok(worth(arm) >= worth(base) - 1e-9, `${kind} ${id}: ${worth(arm)} of ${worth(base)}`); assert.ok(arm.reach >= base.reach, id); assert.equal(arm.id, kind); for (const word of Object.keys(arm)) assert.ok(word in base, `${id}: ${word}`); seen.add(`${arm.harm} ${arm.every} ${arm.reach}`); }
+    assert.equal(seen.size, looks.length, `${kind}: two are the same`);
+  }
+  assert.equal(armWith("rifle", "plain"), ARMS.rifle); assert.equal(armWith("rifle"), ARMS.rifle); assert.equal(armWith("rifle", "knife"), ARMS.rifle); assert.equal(armWith("spoon"), null); assert.equal(armWith("rifle", "reef"), armWith("rifle", "reef"));
+});
+test("a weapon in the hand fires as that one of its kind does", () => {
+  const shots = (look) => { const gun = createShooter({ kind: "rifle", look }); let many = 0; for (let t = 0; t < 2; t += 1 / 60) many += gun.step(1 / 60, t > 0.5 ? { fire: true } : {}).filter((one) => one.type === "shot").length; return many; };
+  assert.ok(shots("reef") > shots("plain") * 1.4, `${shots("reef")}, ${shots("plain")}`); assert.ok(shots("bellows") < shots("plain") * 0.7);
+  assert.equal(swept(armWith("blade", "plain"), [0, 0], [0, 0, -1], [0, -3.1]), -1); assert.ok(swept(armWith("blade", "rune"), [0, 0], [0, 0, -1], [0, -3.1]) > 0);
+});
+test("what a weapon does is said as it is, and his own number for a sword goes for every sword", () => {
+  assert.deepEqual(factsOf("rifle"), [["Harm", "32"], ["Reach", "500 m"], ["Shots", "12.5 a second"]]); assert.deepEqual(factsOf("shotgun", "forge")[0], ["Harm", "9 × 24"]); assert.deepEqual(factsOf("beam", "storm").slice(0, 1), [["Harm", "300 a second"]]); assert.deepEqual(factsOf("blade", "thorned", { blade: 50 })[0], ["Harm", "100"]); assert.deepEqual(factsOf(""), []);
+  assert.equal(bladeHarm(armWith("blade", "rune")), 160); assert.equal(bladeHarm(armWith("blade", "rune"), 0), 0); assert.equal(bladeHarm(ARMS.blade, 70), 70);
 });

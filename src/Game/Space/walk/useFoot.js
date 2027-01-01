@@ -22,7 +22,7 @@ export const useFoot = () => {
   const it = useRef(null), box = useRef(null), held = useRef({}), latest = useRef({}), over = useRef({}), tally = useRef(null), town = useRef(""), hush = useRef(0);
   const character = useRuntimeState("world", (world) => world?.character || null), arms = useMemo(() => armsWithHim(normalizeCharacter(character)), [character]);
   // (Nothing is in his hands that he hasn't with him any more.)
-  useEffect(() => { it.current?.fight.forget(arms.map((one) => one.id)); const one = arms.find(({ id }) => id === hand); if (!one) setHand(""); else it.current?.fight.hold.take(one.arm, armLookOf(one)); }, [arms, hand]);
+  useEffect(() => { it.current?.fight.forget(arms.map((one) => one.id)); const one = arms.find(({ id }) => id === hand); if (!one) setHand(""); else it.current?.fight.draw(one.id, one.arm, armLookOf(one)); }, [arms, hand]);
   // (How they look is fetched ahead, so that it is there when he draws one.)
   useEffect(() => { for (const look of new Set(arms.map(armLookOf))) if (isMade(look)) fetchMade(look).catch(() => {}); }, [arms]);
   const own = useMemo(() => {

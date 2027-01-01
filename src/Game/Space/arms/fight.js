@@ -1,5 +1,6 @@
 /*! Open Historia — a fight on foot: his weapons, what they hit, and what hunts him, in the land he walks in © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // It hangs on a walk (walk/scene.js, walk/walker.js) and changes nothing there. Whose weapons they are and what is in them comes from outside (`mine`), so that the game's own things stay the one record.
+import { bladeHarm } from "../../../runtime/carriedArms.js";
 import { reduceMotionEnabled } from "../../../runtime/mapSettings.js";
 import { EYE } from "../walk/walker.js";
 import { createPack } from "./beast.js";
@@ -84,7 +85,7 @@ export const createFight = ({ walk, walker, clear = (x, z) => ({ x, z }), solids
   };
   // A sweep of a blade: everybody in front of him that it reaches, unless a wall stands between, and the glass, the steel or the wall it runs into. It is quiet: only who is near somebody it struck runs.
   const cut = () => {
-    const { arm } = gun, harm = blade.harm ?? arm.harm, way = look(), from = eye(), breast = [from[0], from[1] - 0.35, from[2]], at = (one, high) => [one.x, ground(one.x, one.z) + high, one.z];
+    const { arm } = gun, harm = bladeHarm(arm, blade.harm), way = look(), from = eye(), breast = [from[0], from[1] - 0.35, from[2]], at = (one, high) => [one.x, ground(one.x, one.z) + high, one.z];
     const all = [...(people()?.all || []).filter((one) => !one.awaits).map((one) => ({ one, high: 1.15, folk: true })), ...hunters.map((one) => ({ one, high: 0.5 }))];
     for (const { one, high, folk } of all) {
       if (one.health <= 0 || swept(arm, [me.x, me.z], way, [one.x, one.z]) < 0) continue; const to = at(one, high), go = to.map((v, k) => v - breast[k]), l = Math.hypot(...go) || 1e-3; if (solids.length && walls(breast, go.map((v) => v / l), l - 0.2)) continue;
@@ -101,7 +102,7 @@ export const createFight = ({ walk, walker, clear = (x, z) => ({ x, z }), solids
   return {
     hold, sparks, impact, get pack() { return packs(); }, range, get gun() { return gun; }, get id() { return id; }, get health() { return health; }, get hunters() { return hunters; }, get marked() { return marked; },
     /** Takes one of his weapons in his hands. */
-    draw(next, kind, look = "") { if (next === id && gun) return; if (gun?.burning) sounds.beam(false); id = next; if (!guns.has(id)) guns.set(id, createShooter({ kind })); gun = guns.get(id); Object.assign(gun, { draw: 0, aim: 0, loading: false, load: 0, charge: 0, burning: false }); hold.take(kind, look); sounds.takes(hold.feel, hold.edge); },
+    draw(next, kind, look = "") { if (next === id && gun?.look === look) return; if (gun?.burning) sounds.beam(false); id = next; if (guns.get(id)?.look !== look || guns.get(id)?.kind !== kind) guns.set(id, createShooter({ kind, look })); gun = guns.get(id); Object.assign(gun, { draw: 0, aim: 0, loading: false, load: 0, charge: 0, burning: false }); hold.take(kind, look); sounds.takes(hold.feel, hold.edge); },
     /** Nothing is in his hands that he no longer has with him. */
     forget(ids) { for (const key of [...guns.keys()]) if (!ids.includes(key)) guns.delete(key); if (!ids.includes(id)) { gun = null; id = ""; hold.away(); } },
     /** The hive comes: `many` at once, from `turn` (radians, the way they come from), between near and far metres off. */

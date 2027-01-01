@@ -1,7 +1,7 @@
 /*! Open Historia — a sheet for each weapon: how it alone sounds, kicks, flashes, breaks walls and wounds © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // The owner, 31 December 2026, asked for dozens and dozens of weapons that each feel like themselves. Here every look of runtime/carriedArms.js has a row. What a row leaves out is as its kind has it (feel.js FEEL, and EDGE for blades), so a new
 // weapon can be a row with nothing in it, and is made its own one word at a time. What each word means stands in feel.js.
-// Only looks and sounds: a row changes no harm, speed or reach (those are ARMS in runtime/carriedArms.js, by kind). A test says so when a weapon has no row, a word is unknown or a sound is missing.
+// Only looks and sounds: a row changes no harm, speed or reach (those are runtime/carriedArms.js armWith). A test says so when a weapon has no row, a word is unknown or a sound is missing.
 //   `sound`: the shot in public/audio/arms it is heard by (scripts/space-age/sound/arms.py SHOTS, BEAMS); `pitch`: how much higher (over 1) or deeper it is played.
 import { EDGE, FEEL } from "./feel.js";
 
