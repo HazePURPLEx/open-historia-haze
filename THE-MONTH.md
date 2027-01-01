@@ -71,7 +71,7 @@ A faster ship that overtakes a booked one, the player choosing in the middle of 
 
 ## If Saturday is only half as long
 1. The Liss family comes together in one trial for the owner to play.
-2. The forgotten debts are mended, with their tests. The letter waits if it isn't exact.
+2. The forgotten debts are mended, in two steps that can each go out alone: first what is owed stays owed, then the exact pennies. The letter comes after both.
 3. The small test in the warehouse, if there is time. Everything else waits without harm.
 
 The fight's own rules are another role's work and run beside this, as the owner wants.
