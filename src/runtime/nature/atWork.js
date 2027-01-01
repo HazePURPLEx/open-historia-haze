@@ -19,6 +19,12 @@ export const runsCompany = (world, name) => {
   const one = natureOf(world, { name }); if (!one) return { growth: 1, sells: 1 };
   return { growth: 1 + most(world, sized(world, "c", one.genes.mind.step)) / 100, sells: (1 + earning(world, one) / 100) * leaves(world, one) };
 };
+/** The same in a few words: "grows 15% faster, makes 15% more money and keeps 5% of it", or "". */
+export const runsSaid = (world, name) => {
+  const one = natureOf(world, { name }); if (!one) return "";
+  const faster = most(world, sized(world, "c", one.genes.mind.step)), more = earning(world, one), keeps = one.life.includes("greedy") ? ruleNumber(world, "n-keeps") : 0;
+  return [faster ? `grows ${faster}% faster` : "", more ? `makes ${more}% more money${keeps ? ` and they keep ${keeps}% of it` : ""}` : ""].filter(Boolean).join(", ");
+};
 /** What whoever governs a place makes of one of its lines ("mind" is its research), or of its "money". */
 export const governs = (world, who, what) => {
   const one = what === "mind" || what === "money" ? natureOf(world, who) : null; if (!one) return 1;

@@ -45,7 +45,7 @@ const wasOf = (one) => (one.record ? `${one.adopted ? "adopted" : ""}|${foldName
 const clean = (raw) => {
   if (!isRecord(raw)) return null;
   const genes = Object.fromEntries(GENES.map((gene) => [gene, halvesOf(raw.genes?.[gene])])); if (GENES.some((gene) => !genes[gene])) return null;
-  return { dice: String(raw.dice || ""), name: String(raw.name || ""), genes, ...(raw.was ? { was: String(raw.was) } : {}), ...(Array.isArray(raw.life) ? { life: lifeKeys(raw.life) } : {}), ...(isRecord(raw.hand) ? { hand: raw.hand } : {}) };
+  return { dice: String(raw.dice || ""), name: String(raw.name || ""), ...(raw.shown ? { shown: String(raw.shown) } : {}), genes, ...(raw.was ? { was: String(raw.was) } : {}), ...(Array.isArray(raw.life) ? { life: lifeKeys(raw.life) } : {}), ...(isRecord(raw.hand) ? { hand: raw.hand } : {}) };
 };
 // What somebody passes on: what he set by hand counts for whoever is born on that day or later.
 const passesOn = (row, born) => Object.fromEntries(GENES.map((gene) => { const set = row.hand?.[gene]; return [gene, set && (!born || !set.on || set.on <= born) ? [set.n, set.n] : row.genes[gene]]; }));
@@ -146,5 +146,5 @@ export const withNatureSet = (world, who, { gene = "", n = 0, life }, { date = "
   } else if (grown === "child") return world;
   else if (Array.isArray(life)) hand.life = { keys: LIFE.filter((one) => life.includes(one)), on: date }; else delete hand.life;
   const { hand: _was, ...rest } = row, next = Object.keys(hand).length ? { ...rest, hand } : rest;
-  return { ...now, nature: { ...now.nature, people: { ...now.nature.people, [keptAs(found.one)]: { ...next, name: foldName(found.one.name) } } } };
+  return { ...now, nature: { ...now.nature, people: { ...now.nature.people, [keptAs(found.one)]: { ...next, name: foldName(found.one.name), shown: found.one.name } } } };
 };

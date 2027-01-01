@@ -1,0 +1,25 @@
+/* What somebody is like (Nature.jsx): the same strip on a person's page, his own, a politician's and the family tree. */
+.oh-nature { --nature-line: var(--line, rgb(255 255 255 / 14%)); min-width: 0; }
+.oh-person-hero > .oh-nature { border-top: 1px solid color-mix(in srgb, var(--party) 35%, transparent); flex: 1 0 100%; padding-top: .9rem; }
+.oh-nature button { background: none; border: 0; color: inherit; cursor: pointer; font: inherit; }
+.oh-nature button:disabled { cursor: default; opacity: .6; }
+.oh-nature-five { display: flex; flex-wrap: wrap; gap: .6rem 1.4rem; }
+.oh-nature-five button { border-bottom: 2px solid transparent; padding: .15rem 0 .35rem; text-align: left; }
+.oh-nature button:focus-visible { outline: 2px solid currentcolor; outline-offset: 3px; }
+.oh-nature-five button:hover > span, .oh-nature-five button[aria-expanded="true"] > span { text-decoration: underline; text-underline-offset: .2em; }
+.oh-nature-five span { color: var(--soft, rgb(255 255 255 / 70%)); display: block; font-size: .88rem; margin-bottom: .25rem; }
+.oh-nature-five b { display: inline-block; font-size: .95rem !important; font-weight: 800; letter-spacing: 0 !important; padding: .12rem .65rem !important; text-transform: none !important; }
+.oh-nature-five i, .oh-nature-five em { font-style: normal; }
+.oh-nature-life { align-items: baseline; display: flex; flex-wrap: wrap; gap: .3rem 1.1rem; margin-top: .7rem; }
+.oh-nature-life button { font-size: 1rem; font-weight: 700; padding: .2rem 0; }
+.oh-nature-life button:hover, .oh-nature-life button[aria-expanded="true"] { text-decoration: underline; text-underline-offset: .2em; }
+.oh-nature-life button[data-quiet] { color: var(--soft, rgb(255 255 255 / 70%)); font-size: .9rem; font-weight: 400; }
+.oh-nature-open { border-left: 2px solid var(--nature-line); margin: .7rem 0 .2rem; padding: .1rem 0 .1rem .9rem; }
+.oh-win .oh-nature-open p, .oh-nature-open p { color: inherit; display: block; font-size: .96rem; margin: .15rem 0; }
+.oh-nature .oh-nature-set { color: var(--soft, rgb(255 255 255 / 70%)); font-size: .88rem; }
+.oh-nature-pick { display: flex; flex-wrap: wrap; gap: .35rem; margin: .5rem 0 .2rem; }
+.oh-nature-pick button { border: 1px solid var(--nature-line); border-radius: 6px; font-size: .92rem; min-width: 2.2rem; padding: .3rem .6rem; }
+.oh-nature-pick button:hover:not(:disabled) { border-color: currentcolor; }
+.oh-nature-pick button[aria-checked="true"], .oh-nature-pick button[aria-pressed="true"] { background: #f4f1ea; border-color: #f4f1ea; color: #16130d; font-weight: 800; }
+.oh-nature-pick button[data-back] { border-color: transparent; color: var(--soft, rgb(255 255 255 / 70%)); }
+.oh-nature-no { color: #f28b82; }

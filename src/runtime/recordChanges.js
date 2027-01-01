@@ -60,7 +60,7 @@ import { normalizeWeb, webMoved } from "./theWeb.js";
 // A day as it is read on the record of changes.
 const dayOf = (date) => formatGameDateReadable(date, "D MMM YYYY") || date;
 
-export const RECORD_SECTIONS = Object.freeze(["household", "character", "science", "schedule", "circle", "government", "person", "ventures", "deals", "sceneNights", "sceneDrive", "sceneKeeps", "phone", "advisorOrders", "paths", "domesticPolitics", "domesticEligibility", "laws", "lifeThreads", "votes", "countrySums", "regions", "warOrders", "hisUnits", "hisFormations", "hisSpace", "net", "offices", "gangs", "taken", "web", "house", "religions", "plots", "ownMarkers", "lifeCards"]);
+export const RECORD_SECTIONS = Object.freeze(["household", "character", "science", "schedule", "circle", "government", "person", "ventures", "deals", "sceneNights", "sceneDrive", "sceneKeeps", "phone", "advisorOrders", "paths", "domesticPolitics", "domesticEligibility", "laws", "lifeThreads", "votes", "countrySums", "regions", "warOrders", "hisUnits", "hisFormations", "hisSpace", "net", "offices", "gangs", "taken", "web", "house", "religions", "plots", "ownMarkers", "lifeCards", "nature"]);
 export const RECORD_CHANGES_MOST = 200;
 export const RECORD_UNDO_MOST = 12;
 const NOTES_MOST = 40;
@@ -84,6 +84,8 @@ const NORMALIZE = {
   ownMarkers: markersKept,
   // The cards that come to him without the AI, and what he answered (lifeCards/).
   lifeCards: cardsRead,
+  // What people are like (nature/).
+  nature: value => (value && typeof value === "object" && !Array.isArray(value) ? value : {}),
   // The Architect's web (theWeb.js).
   web: normalizeWeb,
   // And who of it sits where, and what is voted on (theHouse.js).
@@ -698,6 +700,7 @@ const NOTES_OF = {
       ...was.filter((name) => !among(now, name)).map((name) => `Storyline taken up again: ${name}`),
     ];
   },
+  nature: (before, after) => Object.entries(after?.people || {}).filter(([key, row]) => JSON.stringify(row?.hand) !== JSON.stringify(before?.people?.[key]?.hand)).map(([key, row]) => (key === "you" ? "What you are like was set by you" : `What ${text(row?.shown || row?.name, 80)} is like was set by you`)),
   sceneDrive: () => ["Drive and meeting history updated"], sceneKeeps: () => ["What the last night left changed"], paths: () => ["Path orders changed"], advisorOrders: () => ["Advisor order recorded"], household: householdNotes, character: characterNotes, science: scienceNotes, schedule: scheduleNotes, circle: circleNotes, government: governmentNotes, person: personNotes, ventures: venturesNotes, deals: dealsNotes, sceneNights: () => ["Scene memories changed"], phone: (b, a) => [...(phoneContactSnapshot(b, a).length ? ["Contact state changed"] : []),
     ...phoneSentSnapshot(b, a).map(({ key, sent }) => `Sent to ${text(list(a?.threads).find((thread) => phoneContactKey(thread) === key)?.author, 60)}: ${text(sent.sent || sent.gift, 120)}`)] };
 

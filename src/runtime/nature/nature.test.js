@@ -4,6 +4,7 @@ import { GENES, WEIGHTS, fittedTo, geneWord, genesOfChild, halfAt, rolledGenes, 
 import { hasNatures, looksOf, natureOf, withNatureSet, withNatures } from "./index.js";
 import { rollOf } from "../expectingRecords.js";
 import { fileReply } from "../household.js";
+import { undoRecordChange, withRecordChange } from "../recordChanges.js";
 import { normalizeWorldState } from "../gameState.js";
 
 const DAY = "2040-06-01", ME = "Sam Reed";
@@ -83,4 +84,8 @@ test("his own Looks begins at what he picked, somebody's with a mark at the mark
   assert.equal(looksOf(world, "you", DAY).n, 8); assert.equal(looksOf(world, "p1", DAY).n, 9);
   const later = { ...world, character: { ...world.character, looks: 2 }, household: { profiles: [{ name: "Mia Torres", attraction: 3 }] } }; assert.equal(looksOf(later, "you", DAY).n, 8); assert.equal(looksOf(later, "p1", DAY).n, 9);
   const set = withNatureSet(world, "p1", { gene: "looks", n: 2 }, { date: DAY }); assert.equal(set.household, world.household); assert.equal(set.circle, world.circle);
+});
+test("what he set by hand is in the history of changes, and Undo takes it back", () => {
+  const world = kept(game()), set = withNatureSet(world, "p2", { gene: "mind", n: 10 }, { date: DAY, player: ME }), filed = withRecordChange(world, set, { source: "You (People)", date: DAY, round: 1, player: ME }), [change] = filed.recordChanges.slice(-1);
+  assert.deepEqual(change.notes, ["What Orlo Finch is like was set by you"]); const back = undoRecordChange(filed, change.id, { player: ME }); assert.equal(natureOf(back.world ?? back, "p2", DAY).genes.mind.byHand, undefined);
 });

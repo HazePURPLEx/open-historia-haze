@@ -52,11 +52,6 @@
 .oh-people-screen .oh-person-line > div > :is(.pol-line, .oh-said):first-child { border-top: none; }
 .oh-people-screen .oh-person-line .ohc-card { background: none; border: 0; border-top: 1px solid var(--line); border-radius: 0; margin-top: .6rem; padding: .8rem 0 0; }
 /* What they are like (Nature.jsx): under their name, the width of the card. */
-.oh-person-hero > .oh-nature { border-top: 1px solid color-mix(in srgb, var(--party) 35%, transparent); flex: 1 0 100%; padding-top: .9rem; }
-.oh-nature dl { display: flex; flex-wrap: wrap; gap: .7rem 2rem; margin: 0; }
-.oh-nature dt { color: var(--soft); font-size: .88rem; margin-bottom: .25rem; }
-.oh-nature dd { display: inline-block; margin: 0; }
-.oh-win .oh-nature p { color: var(--ink); display: flex; flex-wrap: wrap; font-size: 1rem; gap: .2rem 1.2rem; margin-top: .8rem; }
 .oh-said { border-top: 1px solid var(--line); padding: .5rem 0; }
 .oh-people-screen small + .oh-said { border-top: none; padding-top: 0; }
 .oh-said > span { color: var(--soft); font-size: .92rem; }

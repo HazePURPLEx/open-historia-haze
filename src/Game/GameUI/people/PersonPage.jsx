@@ -97,7 +97,7 @@ export function FollowButton({ world, name, country = "", busy, write }) {
   return <button type="button" aria-pressed={on} disabled={busy} onClick={() => write((read) => ({ ...read, rostra: withFollow(read?.rostra, { author: name, country }, !on) }))}>{on ? "Following" : "Follow them"}</button>;
 }
 
-export function PersonPage({ one, world, date, player, people, commands, texting, at, knows = [], meet = "", nature = null, onEdit, onGone }) {
+export function PersonPage({ one, world, date, player, people, commands, texting, at, knows = [], meet = "", onEdit, onGone }) {
   const [sure, setSure] = useState(false), [naming, setNaming] = useState(false), [more, setMore] = useState(false);
   const { card, name } = one, { busy, locked, home } = people, household = people.household;
   const kept = useMemo(() => personOf(household, name), [household, name]), profile = profileOf(household, name) || {}, record = recordOf(household, name) || one.record;
@@ -122,7 +122,7 @@ export function PersonPage({ one, world, date, player, people, commands, texting
   const expecting = household.pregnancies.some((each) => foldName(each.mother) === foldName(name)) || household.children.some((each) => foldName(each.mother) === foldName(name));
   const gistOf = (from) => from.map((row) => [row.text, row.rest].filter(Boolean).join(", "))[0] || "";
   return <div className="oh-person-page">
-    <Hero one={one} line={line} mark={mark} race={race} photo foot={<Nature genes={nature?.genes} life={nature?.life} looks={rating} />}>
+    <Hero one={one} line={line} mark={mark} race={race} photo foot={<Nature key={name} world={world} who={card ? card.id : name} date={date} player={player} />}>
       {alive && <><div className="oh-person-press">
         {unmet && !locked && <button type="button" data-strong="" onClick={() => askAdvisor(meetWords(name, one.job))}>Meet them</button>}
         {!locked && texting && <button type="button" data-strong={unmet ? undefined : ""} onClick={text}>Text</button>}

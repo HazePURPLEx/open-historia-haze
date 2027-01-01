@@ -13,6 +13,7 @@ import { saidSex } from "../../../runtime/expectingRecords.js";
 import { OneWindow } from "../window/OneWindow.jsx";
 import { useOwnRaces } from "../raceTag.jsx";
 import { OwnFaceOr, PhotoOr } from "./FacePhoto.jsx";
+import { Nature } from "./Nature.jsx";
 import { initials } from "./PersonPage.jsx";
 import { fold, officesOf } from "./model.js";
 import "./family.css";
@@ -97,7 +98,7 @@ export function FamilyTree({ world, date, player, who = "", pages, onWho, onOpen
           {generations === 1 && drawn?.cards.length === 1 && <p className="ft-none">{mine ? "Nobody of your family is on your records yet. They show up here as they come into your story." : "The game knows nobody else of this family."}</p>}
         </div>
       </div>
-      <Beside tree={tree} one={one} family={family} mine={mine} world={world} date={date} page={one.key !== YOU && pages.has(fold(one.name))} show={show} onOpen={onOpen} onWho={one.key !== focus && !one.coming && one.name ? () => onWho(one.key === YOU ? "" : nameOf(one.key)) : null} />
+      <Beside tree={tree} one={one} family={family} mine={mine} world={world} date={date} player={player} page={one.key !== YOU && pages.has(fold(one.name))} show={show} onOpen={onOpen} onWho={one.key !== focus && !one.coming && one.name ? () => onWho(one.key === YOU ? "" : nameOf(one.key)) : null} />
       <div className="ft-legend">{[["together", "Together"], ["apart", "Apart"], ["child", "Child"], ["adopted", "Adopted"], ...(drawn?.lines.some((line) => line.kind === "step") ? [["step", "Stepchild"]] : [])].map(([kind, label]) => <span key={kind}><svg width="34" height="8" aria-hidden="true"><path d="M0 4H34" data-kind={kind} /></svg>{label}</span>)}<span><i aria-hidden="true" />Passed away</span></div>
     </div>
   </OneWindow>;
@@ -106,7 +107,7 @@ export function FamilyTree({ world, date, player, who = "", pages, onWho, onOpen
 const Who = ({ tree, keys, show, most = 12 }) => <>{keys.slice(0, most).map((key) => <span className="ft-one" key={key}><button type="button" className="oh-link" onClick={() => show(key)}><Named one={tree.people.get(key)} /></button></span>)}{keys.length > most && <span className="ft-one"><span>and</span> <span data-no-translate>{keys.length - most}</span> <span>more</span></span>}</>;
 const Line = ({ label, children }) => <div className="pol-line"><span>{label}</span><b>{children}</b></div>;
 // Whoever is chosen: who they are to him, what is known of their family, and the way to their page.
-function Beside({ tree, one, family, mine, world, date, page, show, onOpen, onWho }) {
+function Beside({ tree, one, family, mine, world, date, player, page, show, onOpen, onWho }) {
   const parents = parentsIn(tree, one.key), kids = childrenIn(tree, one.key), two = partnersIn(tree, one.key), line = lineTo(tree, one.key), tie = isToYou(tree, one.key);
   const beside = [...new Set(parents.flatMap((parent) => childrenIn(tree, parent)))].filter((key) => key !== one.key), lately = [...(one.card?.deeds || [])].slice(-3).reverse(), record = one.record || {};
   const parentSaid = (key) => (one.step === key ? saidSex(tree.people.get(key).sex, "Stepmother", "Stepfather", "Stepparent") : ({ girl: "Mother", boy: "Father" })[tree.people.get(key).sex] || (tree.people.get(key).key === YOU ? "Father" : "Parent"));
@@ -115,6 +116,7 @@ function Beside({ tree, one, family, mine, world, date, page, show, onOpen, onWh
   return <aside className="ft-side" aria-label={one.name || "On the way"}>
     <article className="ohc-card ft-hero"><Rounds one={one} big /><h3><Named one={one} /></h3>{tie && <p className="ft-tie">{tie}</p>}{one.does && <p data-no-translate>{one.does}</p>}
       {(page || onWho || one.key === YOU) && <div className="oh-person-press">{page && <button type="button" data-strong onClick={() => onOpen(one.name)}>Open their page</button>}{onWho && <button type="button" onClick={onWho}>{one.key === YOU ? "See your family" : "See their family"}</button>}</div>}
+      {!one.coming && (one.name || one.key === YOU) && <Nature key={one.key} world={world} who={one.key} date={date} player={player} />}
     </article>
     {line?.length > 2 && <article className="ohc-card"><small>From you to them</small><p className="ft-line">{line.map((key, at) => <React.Fragment key={key}>{at ? " › " : ""}<button type="button" className="oh-link" onClick={() => show(key)}>{key === YOU ? "You" : <Named one={tree.people.get(key)} />}</button></React.Fragment>)}</p></article>}
     {facts && <article className="ohc-card"><small>Family</small>
