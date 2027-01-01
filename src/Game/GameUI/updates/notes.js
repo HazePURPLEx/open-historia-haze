@@ -53,6 +53,21 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Space/seat/SeatPause.jsx, SeatBack.jsx, kept.js
+  {
+    id: "2027-01-escape-in-space",
+    kind: "minor",
+    date: "2027-01-01",
+    banners: [{
+      title: "Escape and your place in space",
+      items: [
+        "In your ship, on foot, at a station and in a city, Escape now opens a small menu: Go on, Settings, Save, Leave to the map. It never throws you out, however often you press it.",
+        "On the map of space Escape closes what is open there and brings you back to what you were playing. The maps of the Earth come only by their own buttons.",
+        'Look at the maps of the Earth whenever you like: "Back to your ship" or "Back to your walk" brings you to the very spot you left.',
+        "A game you left in space opens in space again, with the same button to go on where you were.",
+      ],
+    }],
+  },
   // Space/fly/Flight.jsx intoCity, runtime/space/age/greatCities.js cityWord
   {
     id: "2027-01-way-into-their-cities",

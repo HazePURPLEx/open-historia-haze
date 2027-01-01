@@ -11,11 +11,11 @@ import { shipAt } from "../../../runtime/space/age/pilot.js";
 import { pullAt } from "../../../runtime/space/pull.js";
 import { MAKER_BASE } from "../../GameUI/makerReady.js";
 import { isTyping } from "../../GameUI/useEscape.js";
-import { goOn, holdTime, slowTime } from "../../Live/clock.js";
+import { goOn, holdTime } from "../../Live/clock.js";
 import { TimeHere } from "../../Live/LiveTime.jsx";
 import { lookOfRace } from "../races/looks.js";
-import { setMode } from "../seat/seat.js";
-import { useSeat } from "../seat/useSeat.js";
+import { freeMouse, setMode } from "../seat/seat.js";
+import { useSeat, useSlowTime } from "../seat/useSeat.js";
 import { createPace, inSteps } from "../fly/pace.js";
 import { createSharpness } from "../sharpness.js";
 import { TalkHint } from "../talk/TalkPanel.jsx";
@@ -28,19 +28,19 @@ import "../stations/station.css";
 const KEYS = { KeyW: "ahead", KeyS: "back", KeyA: "left", KeyD: "right", ShiftLeft: "fast", ShiftRight: "fast", Space: "jump" };
 const wait = (ms) => new Promise((go) => { window.setTimeout(go, ms); }), breath = () => new Promise((go) => { requestAnimationFrame(() => { setTimeout(go, 30); }); });
 
-/** `place`: the world it is on; `onShip()`: back into his ship, where it stands there; `onLeave()`: out of the city again, to where he came in from; `onEnd()`: back to the map, where he can't be here any more. */
-export default function CityWalk({ place, onShip, onLeave, onEnd }) {
+/** `place`: the world it is on; `from`: where in it he stood before (walk/walker.js), or null; `onShip()`: back to his ship, where it stands there: into it, or beside it on foot if he came in that way; `onEnd()`: back to the map. */
+export default function CityWalk({ place, from = null, onShip, onEnd }) {
   const [stage, setStage] = useState("wait"), [near, setNear] = useState(null), [talk, setTalk] = useState(null), [free, setFree] = useState(false);
-  const canvas = useRef(null), bubble = useRef(null), on = useRef(null), held = useRef({}), latest = useRef({}), asked = useRef(new Map());
+  const canvas = useRef(null), bubble = useRef(null), on = useRef(null), held = useRef({}), latest = useRef({}), begins = useRef(from), asked = useRef(new Map());
   const world = useRuntimeState("world", (value) => value), date = useRuntimeState("game", (game) => String(game?.gameDate ?? "").slice(0, 10)) || "", city = world && date ? cityBy(world, place, date) : null, name = city?.name || "", there = Boolean(city), stands = Boolean(world && date && shipAt(world, date)?.landed);
   useDoing(there ? `on foot in the city of ${city.people}` : ""); useDoing(stage === "wait" ? "opening it" : "");   // (`people`: their key in greatCities.js)
-  const mode = useSeat({ kind: "foot", can: stage !== "wait", onEsc: () => (talk ? hush() : latest.current.onLeave()) }), plays = stage === "walk" && mode === "in";
-  useEffect(() => { latest.current = { plays, near, talk, mode, onEnd, onLeave, onShip, stands }; });
-  useEffect(() => slowTime(), []);
+  const mode = useSeat({ kind: "foot", can: stage === "walk", closes: () => { if (!talk) return false; hush(); return true; }, spot: () => on.current?.walker.where() || null }), plays = stage === "walk" && mode === "in";
+  useEffect(() => { latest.current = { plays, near, talk, mode, onEnd, onShip, stands }; });
+  useSlowTime(mode);
   // (He has gone on from his menus, or the world is no more.)
   useEffect(() => { if (world && !there) latest.current.onEnd(); }, [world, there]);
   const rest = useCallback(() => { held.current = {}; }, []), lock = useCallback(() => { const box = canvas.current; if (!box?.requestPointerLock) { setFree(true); return; } Promise.resolve(box.requestPointerLock()).then(() => setFree(false)).catch(() => setFree(true)); }, []);
-  useEffect(() => { if (plays) { lock(); return; } rest(); if (document.pointerLockElement) document.exitPointerLock(); }, [plays, lock, rest]);
+  useEffect(() => { if (plays) { lock(); return; } rest(); freeMouse(); }, [plays, lock, rest]);
   // (Time stands still while he talks, as everywhere on foot; with the map or the menus open it does by seat/useSeat.js.)
   const busy = Boolean(talk); useEffect(() => { if (!busy) return undefined; holdTime(); return goOn; }, [busy]);
 
@@ -57,7 +57,7 @@ export default function CityWalk({ place, onShip, onLeave, onEnd }) {
     (async () => {
       const now = today(), its = cityBy(now.world, place, now.date); if (!its) { latest.current.onEnd(); return; } await breath(); if (gone) return;
       const it = await createInCity({ canvas: canvas.current, streets: STREETS[its.people], folk: folkInCity(its.people, now.date, now.world), looks: (one) => lookOfRace(one.race, one, import.meta.env?.BASE_URL || "/"), hour: hourNow, pull: pullAt(place), base: MAKER_BASE, calm }); if (gone) { it.dispose(); return; }
-      on.current = it; size(); it.step(0); await it.ready(); if (gone) return; it.draw(); await Promise.race([it.filled.catch((error) => console.warn("[city] the people could not be fetched", error)), wait(6000)]); if (gone) return;
+      on.current = it; it.walker.stands(begins.current); size(); it.step(0); await it.ready(); if (gone) return; it.draw(); await Promise.race([it.filled.catch((error) => console.warn("[city] the people could not be fetched", error)), wait(6000)]); if (gone) return;
       before = performance.now(); setStage("walk"); frame = requestAnimationFrame(turn);
     })().catch((error) => { console.warn("[city]", error); if (!gone) setStage("none"); });
     window.addEventListener("resize", size);
@@ -92,7 +92,7 @@ export default function CityWalk({ place, onShip, onLeave, onEnd }) {
       {free && plays && <p className="oh-walk-how">Hold the left mouse button and move to look round</p>}
     </div>
     {plays && <div className="oh-walk-time"><TimeHere /></div>}
-    <nav className="oh-walk-ways" hidden={mode !== "in"}>{stage === "walk" && <><button type="button" onClick={() => setMode("map")}>Map <kbd>M</kbd></button><button type="button" onClick={() => setMode("menus")}>Menus <kbd>Tab</kbd></button></>}{stage === "walk" && stands && <button type="button" onClick={onShip}>Back to your ship <kbd>F</kbd></button>}<button type="button" onClick={onLeave}>Leave <kbd>Esc</kbd></button></nav>
+    <nav className="oh-walk-ways" hidden={mode !== "in"}>{stage === "walk" && <><button type="button" onClick={() => setMode("map")}>Map <kbd>M</kbd></button><button type="button" onClick={() => setMode("menus")}>Menus <kbd>Tab</kbd></button></>}{stage === "walk" && stands && <button type="button" onClick={onShip}>Back to your ship <kbd>F</kbd></button>}{stage === "walk" ? <button type="button" onClick={() => setMode("pause")}>Pause <kbd>Esc</kbd></button> : <button type="button" onClick={onEnd}>Leave</button>}</nav>
     {plays && <p className="oh-walk-keys"><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> walk <kbd>Shift</kbd> run <kbd>Space</kbd> jump</p>}
   </section>, document.body);
 }
