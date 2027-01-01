@@ -27,6 +27,8 @@ Written on 1 January from the talk in [issue 399](https://github.com/HazePURPLEx
 | 2 | May the player fight one of the great peoples, and win or lose regions? | Yes, after the small war works |
 | 3 | May the Liss be joined switched off, so that players get all new worlds in one update? | Yes |
 | 4 | What happens when somebody lands on ground that another holds? Today your six people simply take it over, and nobody minds | It stays possible, but the holder answers: a protest, a price, or a quarrel |
+| 5 | Does a bill you can't pay stay owed, in running games too, counted from the day of the update? | Yes. Today it is simply forgotten |
+| 6 | Shall there be a payday? Wages and bills would be booked once, when the month closes, instead of a little every day | Yes. The page shows before that what comes in and what is due. A short skip then ends without wages, and says when they come |
 
 Until you say otherwise we plan with our suggestions.
 

@@ -1,0 +1,23 @@
+# The payday: a proposal, not decided
+
+Everything with a fixed rate is booked once, when the calendar month closes: wages, regular income, rent, regular costs, upkeep, then tax, then debts. It replaces the rules for exact pennies in [THE-MONTH.md](THE-MONTH.md) **only if the owner says yes**. The list of debts is the same either way, so its first step can be built before the answer.
+
+## What it needs
+- **A short list for the month:** `month: [{ of, kind, sum }]`. When something with a rate begins, changes or ends, its days so far this month are put there. Nobody is paid yet. The close adds the list, books it and empties it.
+- **Each row has its own start,** the day its present rate began. The day of a change is the first day of the new rate.
+- **One date for the person, `bookedTo`,** so that an old save isn't paid twice for the days before the update. It must never replace a row's own start.
+- **The payer or creditor is kept with the sum,** also when the job or the home is gone.
+- **Compared once per action that succeeded,** the person before and after. An action that fails leaves the list as it was.
+- Automatic spending, such as research, stops at what is already due this month. Only the player's own hand goes below it.
+- A skip with the AI counts its changes from the last day of the skip, as today.
+
+## What the player sees
+What will come in and what is due by the 1st; the first payday when a job is taken; what a purchase leaves for the bills. The words in the game that promise wages with every skip change too.
+
+## Tests
+| Case | Right |
+|---|---|
+| June: £100 a day, from the 11th £200, from the 21st £100 again, a second job at £10 throughout, saved and loaded after each switch | £4,300 |
+| The same with both switches on the 11th, or with a first switch that fails | £3,300 |
+| July with £600 and no income: a £20 home left on the 30th for one at £10, all spent on the 31st | £580 owed to the old landlord, £20 to the new one |
+| Left a job at £100 a day on 17 June | £1,600 on 1 July |
