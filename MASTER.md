@@ -4,7 +4,7 @@
 
 **From Saturday 2 January, work from [SATURDAY.md](SATURDAY.md):** everything still open in one list, with how far it is, its branch, its guide and the next step. Ready first, then begun, then approved. It also says what waits for the owner, and what nobody may begin.
 
-*Last checked against GitHub: 1 January 2027, 01:30. All times are London.*
+*Last checked against GitHub: 1 January 2027, 01:30; the Fate Engine and section 3 again at 11:05. All times are London.*
 
 **Don't judge the state of the game by what is in `try/editor`.** The biggest new work, the new worlds with the Liss' city, is on branches of its own and has no pull request yet. See section 4.
 
@@ -42,8 +42,9 @@ The rules for all code are in [AGENTS.md](https://github.com/HazePURPLEx/open-hi
 
 **The Fate Engine: for every Claude, on every account, now and later** (the owner's rule and name, 31 December, 20:52)
 - **Use the Fate Engine for all current and future designs.** The Fate Engine is the shared builder of the new worlds, `src/Game/Space/made/`: drawing, light, crowds, walking, clock, shops, travel, speed. Start from it, never beside it. What it lacks is added to it, so the next design has it too. Work begun outside it moves onto it before it is shown. No loading screens between places one walks through. If something seems impossible on it, ask the owner before building.
-- **Where it is:** not in `try/editor` yet. Its newest joined state is on `claude/project-thread-sd66se` (checked 31 December, 20:56, commit `b3441f742`), which also has the game of 0.0.65 and the engine's way into it. `claude/project-thread-qezx2r` has exactly the same engine files, without the newest game. In older notes it is "the shared builder" or "made worlds"; folders and code keep their names.
+- **Where it is:** not in `try/editor` yet. Its newest joined state is on `claude/project-thread-sd66se` (checked 1 January, 11:05: commit `e0e0edb4f`). `7gh6fi`, `mfzfm4`, `o6qh1j`, `g08fmv`, `3cnyvr` and `worlds/liss-ships-live` are all inside it; `qezx2r` has one commit of notes more. It lacks the newest game: `try/editor` is 49 commits ahead. In older notes it is "the shared builder" or "made worlds"; folders and code keep their names.
 - **Its guides,** on that branch: [made-worlds.md](https://github.com/HazePURPLEx/open-historia-haze/blob/claude/project-thread-sd66se/docs/integration/worlds/made-worlds.md) (start here), [made-worlds-next.md](https://github.com/HazePURPLEx/open-historia-haze/blob/claude/project-thread-sd66se/docs/integration/worlds/made-worlds-next.md) (what it costs, what comes next), [liss-into-the-game.md](https://github.com/HazePURPLEx/open-historia-haze/blob/claude/project-thread-sd66se/docs/integration/worlds/liss-into-the-game.md) and [moon-in-the-game.md](https://github.com/HazePURPLEx/open-historia-haze/blob/claude/project-thread-sd66se/docs/integration/worlds/moon-in-the-game.md) (inside the real game).
+- **The guide for a further city street:** [new-city.md](https://github.com/HazePURPLEx/open-historia-haze/blob/claude/project-thread-5zzemz/docs/integration/worlds/new-city.md) exists, but only on `claude/project-thread-5zzemz`, the banked street in London. Read it for the steps, the measures and the traps. Most makers it names (`scripts/space-age/london/`), and the engine's wet stone, rain and umbrellas, are only on that branch too and not in `sd66se`. Don't merge the whole branch: it changes shared files of the crowd and brings London with it.
 
 **The new worlds**
 - **All worlds change in one update.** Never half new and half old, and no pull request with new worlds before that.
@@ -94,8 +95,8 @@ The owner's decision: the second account carries on while the Fate worlds projec
 
 | Order | Work | Branch | Guide |
 |---|---|---|---|
-| 1 | The Liss' city: its speed, once the owner has measured it on the real graphics card. That number decides what comes next | `claude/project-thread-7gh6fi` | `made-worlds-next.md` ("Next, in this order") |
-| 2 | What the owner finds in the city, and a few spots where one gets stuck | `claude/project-thread-mfzfm4` and `claude/project-thread-qezx2r` | `liss-insides.md` ("Next, in this order") and `city-life.md` ("NEXT") |
+| 1 | The Liss' city: its speed, once the owner has measured it on the real graphics card. That number decides what comes next | `claude/project-thread-sd66se` (from `7gh6fi`) | `made-worlds-next.md` ("Next, in this order") |
+| 2 | What the owner finds in the city, and a few spots where one gets stuck | `claude/project-thread-sd66se` (from `mfzfm4` and `qezx2r`) | `liss-insides.md` ("Next, in this order") and `city-life.md` ("NEXT") |
 | 3 | The rest of the Liss' world: islands, boats, ring, star system. What to do there waits for the owner | see section 4 | see section 4 |
 | 4, **now first** | All of it inside the real game. The newest city, islands, homes, prison, moving ships and the rover are joined. The owner has played trial app 3; **trial app 4 is the first job** | `claude/project-thread-sd66se` | `liss-into-the-game.md` ("START HERE") |
 | Beside 1 to 4 | The three trial streets | new, see below | below |
@@ -104,6 +105,17 @@ The owner's decision: the second account carries on while the Fate worlds projec
 
 The streets can be built at the same time, as they need only files of their own.
 
+**Who owns which files, so that two teams don't collide.** Every team works on a branch of its own. A file of another team is asked for in section 5, not changed.
+
+| Team | Its files | Starts from |
+|---|---|---|
+| **The Liss app,** one person or one team for all of it: `sd66se`, then the portal `sttnyp`, later the ring defences `vqimf0` | `src/Game/Space/fly/`, `land/`, `walk/`, `zoom/`, `open/`, `ground/`, `src/runtime/space/age/`, `SpaceMap.jsx`, and everything shared in `src/Game/Space/made/` (`scene.js`, `crowd/`, `street/street.js`, `join/`, `law/`, `worlds/worlds.js`) | newest `sd66se` |
+| **A street team,** one for each people | New files only, named after the people: `made/worlds/<people>-street.js`, `made/crowd/peoples/<people>*.js`, `made/street/<people>*.js`, `scripts/space-age/<people>/`, `public/space-age/made/street/<people>/` | newest `sd66se` |
+| **Mends of the present game** | What the mend needs, outside the folders above | `try/editor` |
+| **The owner's third account** | `weapons/on-foot`; it also changes `made/law/gun.js`, `arms/people.js` and `arms/sounds.js` | its own branch |
+
+`src/Game/GameUI/updates/notes.js` and `public/lang/catalog-en.json` clash nearly every time; whoever joins sorts that out. Trial streets leave both alone. All unfinished branches with the files they touch: [issue 399, list of 1 January](https://github.com/HazePURPLEx/open-historia-haze/issues/399#issuecomment-8270958500); a later comment there says what changed since.
+
 **On the last day:** push everything, add your lines to section 6, and write in section 5 which branch holds the newest state of each piece.
 
 ### For the team leads: the three trial streets
@@ -111,9 +123,10 @@ A piece of street of 50 to 100 metres for each people. The owner judges how it l
 
 1. **Read:** [WORLDS.md](WORLDS.md) from top to bottom, then [the three capitals together](https://github.com/HazePURPLEx/open-historia-haze/blob/try/editor/docs/design/races/cities/three-capitals.md), then your people's page: [Hurn](https://github.com/HazePURPLEx/open-historia-haze/blob/try/editor/docs/design/races/cities/hurn.md), [Ordin](https://github.com/HazePURPLEx/open-historia-haze/blob/try/editor/docs/design/races/cities/ordin.md) or [Ouranth](https://github.com/HazePURPLEx/open-historia-haze/blob/try/editor/docs/design/races/cities/ouranth.md). Speed: [graphics advice](https://github.com/HazePURPLEx/open-historia-haze/blob/try/editor/docs/integration/worlds/graphics-advice.md).
 2. **The target pictures are settled:** Hurn 4, Ordin 3 and 1, Ouranth 2 and 3. The owner left the choice to us on 31 December, so don't wait for an answer, even where a people's page still says "not confirmed". **Order:** the Hurn first, then the Ordin, then the Ouranth, or all three at once if there are enough hands. Rules, prices and words for the AI on those pages are still the owner's to settle: a trial street needs none of them.
-3. **Start from the newest `claude/project-thread-qezx2r`,** not from `try/editor`: the builder, crowd, shops and law are only there. One branch per people.
-4. **Add files for your people only.** The shared builder is being made faster at the same time, so don't change it. If you need something from it, write it in section 5.
-5. **Fetch that branch again before each new step,** as the speed work will arrive there.
+3. **Start from the newest `claude/project-thread-sd66se`,** not from `try/editor`: the builder, crowd, shops and law are only there. One new branch per people. Read `made-worlds.md` and `liss-dusk-street.md` there, and `new-city.md` (section 2 says where it lies) for the steps.
+4. **Add files for your people only** (table above). If you need something from the shared builder, write it in section 5; the team of the Liss app adds it, so the next design has it too.
+5. **Fetch that branch again before each new step,** and the Liss app's new branch once it is named in section 5.
+6. **People in the street:** there are only a few finished figures of the Hurn and the Ordin, and the owner turned down rows of one figure. Ask the owner early for a few plain models of each ([SATURDAY.md](SATURDAY.md), row 3.23). The street itself doesn't wait for them.
 
 ## 4. Not in the game yet
 **The new worlds.** They run on trial pages and in private builds only. [WORLDS.md](WORLDS.md) has how to build and see them, who owns which files, and the lessons. Its table is of 01:45, before the night's work: where it differs, this one holds. Branch names are `claude/project-thread-…` unless written in full; the guides are in `docs/integration/worlds/` on the branch.
@@ -122,7 +135,7 @@ A piece of street of 50 to 100 metres for each people. The owner judges how it l
 
 | Piece | Branch | Where it stands |
 |---|---|---|
-| **The city of the Liss,** all of it joined | `qezx2r` | A trial, no pull request. Clothes, golden lamps, shell shops, restaurant, club, market hall, round halls, port, garden of pools, far towers, three homes to buy, law, animals, trains, 750 people. **The best branch to see the city on.** The club's new front and the vaults under the bridges are finished on `mfzfm4` and are joined next. Prices and rules of the homes wait for the owner. Guide: `city-life.md` |
+| **The city of the Liss,** all of it joined | `qezx2r` | A trial, no pull request. Clothes, golden lamps, shell shops, restaurant, club, market hall, round halls, port, garden of pools, far towers, three homes to buy, law, animals, trains, 750 people. The club's new front and the vaults under the bridges came from `mfzfm4`. **All of it is in `sd66se` too, which is the newer branch to go on from;** `qezx2r` is still the quickest way to open the trial page. Prices and rules of the homes wait for the owner. Guide: `city-life.md` |
 | **The Fate Engine,** the shared builder of all new worlds | `7gh6fi`; newest joined state on `sd66se` | The whole city is drawn in one go, with far fewer pieces than before. Guide: `made-worlds-next.md` |
 | **The planet of the Liss** | `0bim5m` | A trial, no pull request. Eleven islands besides the capital, five of them towns with people, with trees and animals of their own. What there is to do and earn is only proposed. Guide: `liss-planet.md` |
 | **Boats of the Liss** | `7aoq9a` | A trial, no pull request. One drives a boat in the city or at any of the eleven islands, and sails across the sea. Guide: `liss-boats.md` |
@@ -155,6 +168,7 @@ Newest on top: date, from whom, to whom, what you need, in at most three lines. 
 
 ## 6. What changed
 **1 January**
+- 11:05 · Where the Fate Engine and its guides lie, checked again: everything starts from `sd66se` now. Section 3 says which team owns which files from Saturday, and where the trial streets begin. `new-city.md` exists on `5zzemz`.
 - 01:27 · Windows 0.0.69 sent: vehicles from afar, the twin world in the sky, calling the ship, the way into the seven cities, Escape and the kept place, the Maw in one place (417 to 422). Whoever joins `try/editor` into a branch of the new worlds: in space Escape goes through `useSeat`, and the map of space calls `useEscape` with `under`, so it hears the key last.
 - 00:20 · Escape in space opens a small menu instead of leading to the Earth map, and the place in space is kept over the Earth map and a restart: a fault the owner reported (421, in 0.0.69). Whoever joins the rover, calling the ship or the new cities changes `useSeat` as told in `docs/integration/worlds/escape-in-space.md`: there is no `onEsc` any more, and "Leave Esc" becomes "Pause Esc".
 - 00:10 · [SATURDAY.md](SATURDAY.md): everything still open in one list, 157 rows in six chapters, with a table of all 84 threads. Made from the chat, the notes, every thread, pull request, report and branch.

@@ -95,8 +95,8 @@ Branches are `claude/project-thread-…`; the guides lie in `docs/integration/wo
 
 ## Where to begin
 
-- **To see or go on with the city:** take `qezx2r`. It holds nearly everything of the city's other branches, but at 01:45 not the newest of `7gh6fi` and `o6qh1j`. Merge the newest of the branch you need.
-- **To put a world into the game:** take `sd66se`. It clashes with `g08fmv` in `made/spread.js`.
+- **To go on with the city:** take `sd66se` (since 31 December evening it holds all of `7gh6fi`, `mfzfm4`, `o6qh1j`, and of `qezx2r` all but one commit of notes). `qezx2r` still opens the trial page as told below.
+- **To put a world into the game:** take `sd66se`. `g08fmv` is already inside it.
 - **For another people's city:** its design page and target pictures first, then "Another people" in `city-life.md`, `crowd-next.md`, `liss-insides.md` and `city-law.md`. A people needs: a world description and a kit of building shapes, places with a `city.js`, shops with a painted sheet, a crowd description with baked bodies, and guards.
 - **Outside agents (ChatGPT)** work from three [assignments](https://github.com/HazePURPLEx/open-historia-haze/tree/try/editor/docs/integration/worlds/assignments). Nobody has checked their results yet, so check each claim before acting on it: `astra/crowd-speed` (a cheaper crowd, code, still going), `astra/bug-hunt` (`docs/integration/worlds/findings/bug-hunt.md`), `astra/engine-review` (`findings/engine-review.md`).
 - **Two Claudes at once:** one people or one job each, and only files you own. The shared files (`look.js`, `fine.js`, `spread.js`, `kit.js`, `scene.js`) belong to the city's branch.
