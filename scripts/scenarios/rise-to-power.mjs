@@ -7,6 +7,7 @@ import JSZip from "jszip";
 import { yourStatRows } from "../../src/runtime/yourStats.js";
 import { BREXIT } from "./rise-to-power/brexit.mjs";
 import { withFamilies } from "./rise-to-power/families.mjs";
+import { ratingsOf } from "./rise-to-power/ratings.mjs";
 
 const HERE = new URL("./rise-to-power/", import.meta.url);
 const text = (name) => fs.readFileSync(new URL(name, HERE), "utf8").trim();
@@ -90,6 +91,8 @@ Object.assign(jax, { human: false, ageless: true, grown: "adult" });
 if (people.some((one) => one !== jax && !one.born)) throw new Error("Somebody has no date of birth.");
 // Their mothers and fathers, brothers and sisters, whom they are with and their children (HazePURPLEx, 2026-12-30), for the family tree.
 withFamilies(people);
+// What each of them is like, and everybody in power (HazePURPLEx, 2027-01-01), in place of the dice.
+world.nature = { start: ratingsOf(world) };
 // (Named here and listed by the game when its market opens, marketRegistry.js: the market's own record belongs to whatever name the player picks.)
 world.scenarioFirms = [{ name: "Haverstock Pryce", sector: "pharma", price: 6.4, shares: 60000000, float: 0.45, location: "London, United Kingdom" }];
 

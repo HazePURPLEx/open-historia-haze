@@ -99,3 +99,14 @@ test("what he set by hand is in the history of changes, and Undo takes it back",
   const world = kept(game()), set = withNatureSet(world, "p2", { gene: "mind", n: 10 }, { date: DAY, player: ME }), filed = withRecordChange(world, set, { source: "You (People)", date: DAY, round: 1, player: ME }), [change] = filed.recordChanges.slice(-1);
   assert.deepEqual(change.notes, ["What Orlo Finch is like was set by you"]); const back = undoRecordChange(filed, change.id, { player: ME }); assert.equal(natureOf(back.world ?? back, "p2", DAY).genes.mind.byHand, undefined);
 });
+test("what a scenario says somebody is like stands in place of the dice, and what it leaves out is rolled", () => {
+  const start = { "Mia Torres": { mind: 9, looks: 8, life: ["brave", "loyal"] }, "Dr Ivo Lund": { mind: 10, body: 2, life: ["greedy"] }, you: { mind: 1 }, "Sam Reed": { mind: 1 } }, world = game({ nature: { seed: "g1", start } });
+  const mia = natureOf(world, "p1", DAY), plain = natureOf(game(), "p1", DAY); assert.deepEqual([mia.genes.mind.n, mia.genes.looks.n, mia.life], [9, 8, ["loyal", "brave"]]);
+  for (const gene of ["body", "health", "reflexes"]) assert.equal(mia.genes[gene].n, plain.genes[gene].n, gene);
+  for (const name of ["Dr Ivo Lund", "Ivo Lund"]) { const one = natureOf(world, name, DAY); assert.deepEqual([one.genes.mind.n, one.genes.body.n, one.life], [10, 2, ["greedy"]], name); assert.equal(one.genes.looks, undefined, "no age known"); }
+  assert.deepEqual(numbers(natureOf(world, "you", DAY)), numbers(natureOf(game(), "you", DAY)), "not the player"); assert.deepEqual(natureOf(world, "p2", DAY), natureOf(game(), "p2", DAY));
+  const set = withNatureSet(world, "p1", { gene: "mind", n: 3 }, { date: DAY }); assert.equal(natureOf(set, "p1", DAY).genes.mind.n, 3); assert.equal(natureOf(withNatureSet(set, "p1", { gene: "mind", n: 0 }, { date: DAY }), "p1", DAY).genes.mind.n, 9);
+  const saved = normalizeWorldState(JSON.parse(JSON.stringify(kept(world)))); assert.deepEqual(saved.nature.start, start); assert.equal(natureOf(saved, "p1", DAY).genes.mind.n, 9);
+  const family = kept(game({ builtInRules: { "n-changes": "0" }, nature: { seed: "g1", start } })).nature.people; assert.ok(family["c:p1"].genes.mind.includes(family["r:child-Elin"].genes.mind[0]), "her children have half of it");
+});
+test("halves fitted to a number are the nearest to what the parents have", () => { for (let at = 0; at < 30; at += 1) { const [a, b] = fittedTo(`o${at}`, "mind", 8, [[9, 7], [4, 8]]); assert.ok([9, 7].includes(a) && b === 8, `${a} ${b}`); } });

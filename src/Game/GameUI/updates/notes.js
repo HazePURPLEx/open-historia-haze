@@ -53,6 +53,21 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // scripts/scenarios/rise-to-power/ratings.mjs
+  {
+    id: "2027-01-people-fit-their-story",
+    kind: "minor",
+    date: "2027-01-02",
+    banners: [{
+      title: "People are what their story says",
+      items: [
+        "In a new game of Fate: Rise to Power 1.2, the numbers and traits of the people you meet now fit who they are. Before, dice gave them, and nearly everybody came out average.",
+        "Sir Julian Marchbank is ruthless and greedy, Seraphina is as fit as anybody alive, and Harriet rows like it.",
+        "The same goes for their families, for the people in power and for the leaders of other countries.",
+        "Strangers still get theirs by chance, and you can still change anybody's by hand.",
+      ],
+    }],
+  },
   // runtime/nature/, GameUI/people/Nature.jsx
   {
     id: "2027-01-what-people-are-like",

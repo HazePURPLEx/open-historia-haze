@@ -22,9 +22,11 @@ export const halvesOf = (raw) => (Array.isArray(raw) && raw.length === 2 && raw.
 
 /** Somebody whose parents nobody knows. */
 export const rolledGenes = (dice) => Object.fromEntries(GENES.map((gene) => [gene, [halfAt(rollOf(dice, `${gene} a`)), halfAt(rollOf(dice, `${gene} b`))]]));
-/** Two halves that come to a number, as common among those that do as they are in everybody. */
-export const fittedTo = (dice, gene, n) => {
-  const pairs = []; for (const sum of [2 * n, 2 * n + 1]) for (let a = Math.max(1, sum - 10); a <= Math.min(10, sum - 1); a += 1) pairs.push([a, sum - a, WEIGHTS[a - 1] * WEIGHTS[sum - a - 1]]);
+/** Two halves that come to a number, as common among those that do as they are in everybody; `over`: [mother's halves, father's], where known, for the two nearest to what they have. */
+export const fittedTo = (dice, gene, n, over = []) => {
+  const far = (half, at) => (over[at] ? Math.min(...over[at].map((one) => Math.abs(one - half))) : 0);
+  const all = []; for (const sum of [2 * n, 2 * n + 1]) for (let a = Math.max(1, sum - 10); a <= Math.min(10, sum - 1); a += 1) all.push([a, sum - a, WEIGHTS[a - 1] * WEIGHTS[sum - a - 1], far(a, 0) + far(sum - a, 1)]);
+  const near = Math.min(...all.map((one) => one[3])), pairs = all.filter((one) => one[3] === near);
   let left = rollOf(dice, `${gene} fitted`) * pairs.reduce((sum, one) => sum + one[2], 0);
   return (pairs.find((one) => (left -= one[2]) < 0) || pairs.at(-1)).slice(0, 2);
 };
