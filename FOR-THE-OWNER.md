@@ -5,10 +5,10 @@ Written on 1 January from the talk in [issue 399](https://github.com/HazePURPLEx
 ## What we agree on
 1. **Somebody who owns nothing must have an interesting life first.** Space reaches them through work, people they know, then prices and votes.
 2. **Everybody plays by the same rules.** The same ship on the same way takes the same time, whoever flies it. Countries no longer wait for you.
-3. **The first star map has 266 stars round the Sun,** linked by lanes. Some stars are worth holding, and nobody can be shut in completely.
+3. **The first star map has 266 stars round the Sun,** linked by lanes, and it opens once somebody has the star technology. Some stars are worth holding, and nobody can be shut in completely.
 4. **Every ship, colony and delivery has an owner.** Losing a job or an office loses the command, never the other way round.
 5. **Other owners are worked out once a month,** so that many of them don't slow the game.
-6. **Fights come early, wars later.** First one good duel, then bigger battles. The first war is small, between two human owners over one star, and a treaty can end it before it begins.
+6. **Fights come early, wars later.** First one good duel, then bigger battles. The first war is small, between two human owners over one place, and a treaty can end it before it begins.
 7. **The order of building:** who owns what, lanes, deliveries, owners with their own money, then war. Work on the fight itself runs beside it from the start.
 
 ## What you have decided, 1 January
