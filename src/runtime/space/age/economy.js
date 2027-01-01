@@ -19,7 +19,7 @@ import { knows } from "./knows.js";
 import { goodAt, LINES, richOf } from "./lines.js";
 import { burnersOf } from "./fleets.js";
 import { raidOn, waitsOn, withTaken } from "./raids.js";
-import { aiAt, ledBy } from "./governed.js";
+import { aiAt, ledBy, likeSaid } from "./governed.js";
 import { ageOf, withAge } from "./record.js";
 import { roadOn } from "./roads.js";
 import { coloniesOf, doesOf, stageOf, STAGES, standing, wideOf } from "./standing.js";
@@ -64,7 +64,7 @@ const firstStar = (world) => { const { colonies } = ageOf(world); if (!starsSinc
 let lately = { world: null, date: "", of: [] };
 const goesBy = (world, date) => {
   if (lately.world === world && lately.date === date) return lately.of;
-  const { posts, factions, worlds, regions, tree, holes } = ageOf(world), on = month1(date), star = firstStar(world), now = [date, posts, factions, worlds, holes, on, regions, tree.found, tree.steps, world?.science, Boolean(star) && star <= on, worksSaid(world, on), exoticSaid(world, on), world?.builtInRules], { of: had } = lately;
+  const { posts, factions, worlds, regions, tree, holes } = ageOf(world), on = month1(date), star = firstStar(world), now = [date, posts, factions, worlds, holes, on, regions, tree.found, tree.steps, world?.science, Boolean(star) && star <= on, worksSaid(world, on), exoticSaid(world, on), world?.builtInRules, likeSaid(world)], { of: had } = lately;
   lately = { world, date, of: had.length && now.every((one, n) => one === had[n]) ? had : now }; return lately.of;
 };
 export const flowOf = (world, colony, date, lines = LINES) => {
