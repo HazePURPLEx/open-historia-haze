@@ -48,7 +48,11 @@ One role builds all five: the one for the systems. None of them needs a file tha
 - What keeps its own debt stays where it is: mortgages (kept as months, not as a sum), a company's tax, a person's unpaid tax. They are counted in the total and never copied.
 - The cost of an army one wrote oneself stays out, so that it never ruins anybody.
 - A debt under one pound brings no letter.
-- **The speed of play never decides about a letter.** For a fixed rate, what is charged now is the rounded sum from the start of the month to today, less the rounded sum to the step before. A rate that changes starts a new count. Test: £590.78 on 1 June and £7,200 upkeep a year give the same creditor, sum and day of the letter in one stretch, by the week, and when saved and loaded after the 28th.
+- **The speed of play never decides about a letter.** This holds for every amount with a fixed rate, on both sides: rent, upkeep and regular costs, wages and regular income.
+  - Within a month, what is charged or paid now is the rounded sum from the start of the month to today, less the rounded sum to the step before.
+  - A stretch over several months adds up the rounded sum of **each calendar month in it**, also when it is worked out in one go.
+  - A rate that changes in the middle of a month needs its day written down, and starts a new count.
+  - Tests, each in one stretch, by the week, by the day, and saved and loaded after the 28th, with the same creditor, sum and day of the letter: June with £590.78 in hand and £7,200 upkeep a year (£1.00 owed); June with £97.63 in hand and a job at £6,000 a year (£1.00 owed); all of 2017 at £7,200 (£7,200.02 charged), and all of 2016, a leap year (£7,219.74).
 - **Exact test:** £600 due, £400 in the bank, £50 in cash: £150 owed. End the tenancy, save, load, close a month without income: still £150. Pay it once: nothing owed.
 
 ## Everywhere
