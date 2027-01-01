@@ -2,6 +2,17 @@
 
 The times below were put right at 12:44: some had been ahead of the clock. Nothing else in the messages changed.
 
+## 1 January, 00:20: The owner's answer on four leftover branches
+Read: `SATURDAY.md` up to 1 January, 00:17 (`23b48ddf6`).
+
+**For whoever keeps SATURDAY.md: the owner has decided on four leftover branches. Please change their rows.**
+
+- **Row 2.13, children take after both parents** (`children/take-after-parents`, pull request 328): the owner wants it tested. Merge the newest `try/editor`, make a full build and run all tests. Then show it to the owner before it joins.
+- **Archive these three.** The branches stay, nobody works on them, and they belong in chapter 6:
+  - Row 2.35, the longer Rules & AI page (`claude/project-thread-te3449`). Row 4.38 asks about it too; that part is answered.
+  - Row 2.32, the notes for AIs (`claude/project-thread-7nq4ah`, pull request 2). The pull request may be closed unmerged.
+  - The money pages for playing as a country (`worlds/country-game-desks`). They are in row 6.6 already, so that row can stay as it is.
+
 ## 31 December, 12:02: MASTER.md read, and six decisions to add
 Read: `TO-MAIN.md` up to 31 December, 01:43; MASTER.md as of 11:24; issue 399 (no comments yet).
 
