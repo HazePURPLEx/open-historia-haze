@@ -14,21 +14,21 @@ export const MOST = 8; const COOLS = 1.5, MELTS = 1.2, G = 9.8, STEP = 1 / 120;
 // In the last dot of the texture: [how many bones (0: nobody has cut them), how hot the cut is, how far they have melted away, 0]; in the one before it the plane: what lies beyond it, along its way, is gone; and before that the colour of their blood, or [-1, 0, 0] where the cut is burnt.
 // After the bones as they are now come the bones as they were when it was cut; the last number of each says whether the plane decides (0), or whether what hangs on that bone stays (1) or is gone (-1).
 const PARS = `
-varying vec3 vCut;flat varying vec3 vDye;
+varying vec3 vCut;flat varying vec3 vCutDye;
 #ifdef USE_SKINNING
-vec3 cutAt_(vec3 at){int s=textureSize(boneTexture,0).x;vec4 say=texelFetch(boneTexture,ivec2(s-1),0);if(say.x<.5)return vec3(1.,0.,0.);vDye=texelFetch(boneTexture,ivec2(s-3,s-1),0).xyz;vec4 pl=texelFetch(boneTexture,ivec2(s-2,s-1),0),p=bindMatrix*vec4(at,1.);float k=0.;
+vec3 cutAt_(vec3 at){int s=textureSize(boneTexture,0).x;vec4 say=texelFetch(boneTexture,ivec2(s-1),0);if(say.x<.5)return vec3(1.,0.,0.);vCutDye=texelFetch(boneTexture,ivec2(s-3,s-1),0).xyz;vec4 pl=texelFetch(boneTexture,ivec2(s-2,s-1),0),p=bindMatrix*vec4(at,1.);float k=0.;
 for(int n=0;n<4;n++){float w=skinWeight[n];if(w<=0.)continue;int j=(int(skinIndex[n])+int(say.x+.5))*4;vec4 a=texelFetch(boneTexture,ivec2(j%s,j/s),0),b=texelFetch(boneTexture,ivec2((j+1)%s,(j+1)/s),0),c=texelFetch(boneTexture,ivec2((j+2)%s,(j+2)/s),0),d=texelFetch(boneTexture,ivec2((j+3)%s,(j+3)/s),0);k+=w*(abs(a.w)>.5?a.w*.5:clamp(pl.w-dot(pl.xyz,a.xyz*p.x+b.xyz*p.y+c.xyz*p.z+d.xyz),-.5,.5));}return vec3(k,say.yz);}
 #endif`;
 // (Only the first half of a shader is told whether what it draws has bones.)
-const SAYS = "vDye=vec3(-1.,0.,0.);\n#ifdef USE_SKINNING\nvCut=cutAt_(transformed);\n#else\nvCut=vec3(1.,0.,0.);\n#endif"; const LEAVES = "if(vCut.x<0.||(vCut.z>0.&&fract(sin(dot(floor(gl_FragCoord.xy),vec2(12.9898,78.233)))*43758.5453)<vCut.z))discard;";
+const SAYS = "vCutDye=vec3(-1.,0.,0.);\n#ifdef USE_SKINNING\nvCut=cutAt_(transformed);\n#else\nvCut=vec3(1.,0.,0.);\n#endif"; const LEAVES = "if(vCut.x<0.||(vCut.z>0.&&fract(sin(dot(floor(gl_FragCoord.xy),vec2(12.9898,78.233)))*43758.5453)<vCut.z))discard;";
 /** Gives a material of a person's (or that of their shadow) what it takes to leave a part out. To call before it is first drawn. */
 export const parts = (material) => {
   if (!material || material.userData.parts || !(material.isMeshStandardMaterial || material.isMeshLambertMaterial || material.isMeshDepthMaterial || material.isMeshDistanceMaterial)) return; material.userData.parts = true; const was = material.onBeforeCompile, key = material.customProgramCacheKey();
   material.onBeforeCompile = (s, r) => {
     was.call(material, s, r); s.vertexShader = s.vertexShader.replace("void main() {", `${PARS}\nvoid main() {`).replace("#include <skinning_vertex>", `${SAYS}\n#include <skinning_vertex>`); if (!s.vertexShader.includes("vCut=cutAt_")) s.vertexShader = s.vertexShader.replace("#include <begin_vertex>", `#include <begin_vertex>\n${SAYS}`);
     // (Beside the cut skin and cloth are charred, and the rim glows until it is cold; or they are soaked.)
-    s.fragmentShader = s.fragmentShader.replace("void main() {", `varying vec3 vCut;flat varying vec3 vDye;\nvoid main() {\n${LEAVES}`)
-      .replace("#include <color_fragment>", "#include <color_fragment>\n{float by_=smoothstep(.006,.040,vCut.x);diffuseColor.rgb=vDye.x<0.?diffuseColor.rgb*mix(.05,1.,by_):mix(vDye*(.35+.65*diffuseColor.rgb),diffuseColor.rgb,smoothstep(.004,.075,vCut.x));}")
+    s.fragmentShader = s.fragmentShader.replace("void main() {", `varying vec3 vCut;flat varying vec3 vCutDye;\nvoid main() {\n${LEAVES}`)
+      .replace("#include <color_fragment>", "#include <color_fragment>\n{float by_=smoothstep(.006,.040,vCut.x);diffuseColor.rgb=vCutDye.x<0.?diffuseColor.rgb*mix(.05,1.,by_):mix(vCutDye*(.35+.65*diffuseColor.rgb),diffuseColor.rgb,smoothstep(.004,.075,vCut.x));}")
       .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vCut.y*(vec3(7.,2.1,.35)*smoothstep(.011,.0,vCut.x)+vec3(1.1,.16,.02)*smoothstep(.045,.005,vCut.x));");
   };
   material.customProgramCacheKey = () => `${key}-parts`; material.needsUpdate = true;
