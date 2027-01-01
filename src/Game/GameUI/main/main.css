@@ -103,6 +103,8 @@
 /* The maps' own parts take their places in it: the path at the left under the top line, one card at the right under the top line, and the map's few buttons over the strip. */
 @media (min-width: 761px) {
   .oh-clear .oh-under-path { display: none; }
+  /* (Settings hangs from its button, and the path waits behind it.) */
+  .oh-clear .oh-menu-card.oh-menu-card { left: calc(var(--m) + env(safe-area-inset-left, 0px)) !important; max-height: calc(100vh - 4.5rem - 6.2rem) !important; top: 4.5rem !important; }
   /* (Under Settings and Exit game, over the list of what is his.) */
   .oh-clear .oh-flat.oh-flat .oh-flat-top.oh-flat-top.oh-flat-top, .oh-clear .oh-space.oh-space-map[data-clear] .oh-space-head.oh-space-head { top: calc(4.3rem + env(safe-area-inset-top, 0px)); }
   .oh-clear .oh-flat.oh-flat .oh-flat-card, .oh-clear .oh-space.oh-space-map[data-clear] > aside:not([data-moved], [data-dock=strip]) { border-radius: 10px; left: auto; translate: none !important; right: calc(var(--m) + var(--d)); top: 4.6rem; }
