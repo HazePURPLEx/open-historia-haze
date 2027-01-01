@@ -15,6 +15,7 @@ import { enterGame, useGameEntered } from "../../runtime/gameEntry.js";
 import { useStartFormWaiting } from "./startFormWaiting.js";
 import { holdSeatsLeftBehind } from "../../runtime/seatsLeftBehind.js";
 import { useActiveFeatures, activeWars } from "../../runtime/gameFeatures.js";
+import { getRuntimeValue } from "../../runtime/runtimeStore.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { useDoing } from "../../runtime/useDoing.js";
 import { brushedMetalUrl } from "./brushedMetal.js";
@@ -36,6 +37,8 @@ import { OVER_ALONG_REM, useClear, useClearPage } from "./menu/clear.js";
 import { Menu } from "./menu/Menu.jsx";
 import { SpaceHost, SpaceSaid, useSpaceOver, useSpaceShown } from "../Space/SpaceHost.jsx";
 import { openSpace } from "../Space/openSpace.js";
+import { keptFor, whereHeWas } from "../Space/seat/kept.js";
+import { onAskSettings } from "./askSettings.js";
 import { openOnFlat, useFlatMap } from "../PoliticalMap/store.js";
 import { loadDiplomaticMapStateForGame } from "../../runtime/diplomaticMapSettings.js";
 import { MapBack } from "./window/MapBack.jsx";
@@ -863,7 +866,15 @@ const Main = ({
   // "A switch then says which map the game opens on: the Earth or the galaxy" (docs/integration/space-age/plan.md, 5): the galaxy is the map of space
   // from the furthest off, over the Earth's own. (Once the game is on show, and each time it is opened.)
   const opensOut = gameEntered && !mainMenuOpen && !showGameLoading && flat.can ? String(activeGame?.id || "") : "";
-  useEffect(() => { if (opensOut && loadDiplomaticMapStateForGame(opensOut).opens === "galaxy") openSpace({ level: 4 }); }, [opensOut]);
+  // (Where he was up there, or looked at space, that is where a game opens; once each time he goes into it.)
+  const openedOut = useRef(""), entersAnew = !gameEntered || showGameLoading;
+  useEffect(() => { if (entersAnew) openedOut.current = ""; }, [entersAnew]);
+  useEffect(() => {
+    if (!opensOut || openedOut.current === opensOut) return; openedOut.current = opensOut;
+    const was = whereHeWas(getRuntimeValue("world"), String(getRuntimeValue("game")?.gameDate ?? "").slice(0, 10), keptFor(opensOut));
+    if (was) openSpace(was); else if (loadDiplomaticMapStateForGame(opensOut).opens === "galaxy") openSpace({ level: 4 });
+  }, [opensOut]);
+  useEffect(() => onAskSettings(() => { setSettingsScope("app"); setSettingsInitialSection("general"); setIsSettingsOpen(true); }), []);
   // The war room is there for troops built up on a border in peace too: open
   // then, it is no war, and its music is the game's ("if you have deployed
   // troops but no conflicts there should be no war music", the owner,

@@ -8,7 +8,7 @@ import { placeName } from "../places.js";
 import { isBare, isFlat } from "./gone.js";
 import { othersOf } from "./others.js";
 import { peopleNamed, peopleOn, peoples, youngId } from "./peoples.js";
-import { regionOfStar, starOf } from "./stars.js";
+import { regionOfStar, starOf, worldsRound } from "./stars.js";
 import { youngOnWorld } from "./young.js";
 
 const home = (people, look, says) => Object.freeze({ people, look, says });
@@ -60,5 +60,7 @@ export const livedOn = (world, place, date) => {
 };
 /** The great peoples whose home is in a region of the galaxy, as he knows it on a day: [{ place, star, world, name }]. */
 export const greatHomesIn = (world, n, date) => Object.keys(GREAT_HOMES).filter((place) => regionOfStar(starOf(place)) === Number(n)).flatMap((place) => { const lived = homeWorldOf(world, place, date); return lived ? [{ place, star: starOf(place), world: placeName(place), name: lived.name }] : []; });
+/** The worlds of one star that are somebody's home, as he knows it on a day: [{ world: its name, name: whose }]. */
+export const homesRound = (world, star, date) => worldsRound(star).flatMap((it) => { const lived = homeWorldOf(world, it.key, date); return lived ? [{ world: it.name, name: lived.name }] : []; });
 /** Those he knows of on a day, for the map: { world: its look }. */
 export const homesSeen = (world, date) => Object.fromEntries(homeWorlds().map((place) => [place, homeWorldOf(world, place, date)?.look]).filter(([, look]) => look));
