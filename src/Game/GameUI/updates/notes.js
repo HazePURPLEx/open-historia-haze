@@ -57,7 +57,7 @@ const NEW_UPDATES = [
   {
     id: "2027-01-what-people-are-like",
     kind: "major",
-    date: "2027-01-03",
+    date: "2027-01-01",
     banners: [{
       theme: "bornWith",
       title: "Everybody has traits",
@@ -75,7 +75,7 @@ const NEW_UPDATES = [
   {
     id: "2027-01-children-take-after",
     kind: "minor",
-    date: "2027-01-03",
+    date: "2027-01-01",
     banners: [{
       title: "Children take after their parents",
       items: [
@@ -84,6 +84,22 @@ const NEW_UPDATES = [
         "Hair and eyes can skip a generation, where the game knows the grandparents. A secret child takes after the real father.",
         "The family tree says how somebody looks and what they are, such as half Liss, and so does the tag after their name.",
         "Whoever you made a look for, and whoever you are or were with, keeps the face they have.",
+        ],
+    }],
+  },
+  // SceneMaker/js/page/carry.js, parts/on-part.js
+  {
+    id: "2027-01-parts-go-anywhere",
+    kind: "minor",
+    date: "2027-01-01",
+    banners: [{
+      title: "Parts go anywhere in the Editor",
+      items: [
+        "Drag any part onto the body, or press it in the list and drag it afterwards. It goes wherever you let it go: there is no list of places it has to keep to.",
+        "Parts stand on other parts too, such as horns on a wing, a gem on a horn or a hand on something you drew.",
+        "Any part can be one or one on each side, anywhere, also on the chin, down the back and on an arm you added.",
+        "Take off a head, an arm or a leg, and what stood there moves to what is left of it instead of hanging in the air.",
+        "Parts can be far smaller and far bigger than before, and somebody can wear up to 200 of each sort.",
       ],
     }],
   },

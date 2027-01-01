@@ -10,8 +10,8 @@ test("every kind, in every place, at both ends of every slider, is made of real 
   y.dispose(); for (const b of Object.values(p.bones)) assert.equal(b.children.length, 0);
 });
 test("a broken or silly record is made sound or left out, and never throws", () => {
-  assert.equal(mend(null), null); assert.equal(mend({ kind: "nothing" }), null); assert.equal(mendAll("x").length, 0); assert.equal(mendAll(Array.from({ length: 50 }, () => ({ kind: "horn" }))).length, usualOf("m-parts"));
-  const m = mend({ kind: "tail", place: "somewhere", both: true, size: 1e9, colour: "url(x)", shape: "x" }); assert.deepEqual([m.place, m.both, m.size, m.colour], ["lowerback", false, 3, "skin"]); assert.ok(mend({ kind: "drawn", shape: [[1, 2], ["a", 1], null, [1e9, 0]] }).shape.length === 2);
+  assert.equal(mend(null), null); assert.equal(mend({ kind: "nothing" }), null); assert.equal(mendAll("x").length, 0); assert.equal(mendAll(Array.from({ length: 300 }, () => ({ kind: "horn" }))).length, usualOf("m-parts"));
+  const m = mend({ kind: "tail", place: "somewhere", both: true, size: 1e9, colour: "url(x)", shape: "x" }); assert.deepEqual([m.place, m.both, m.size, m.colour], ["lowerback", false, 10, "skin"]); assert.ok(mend({ kind: "drawn", shape: [[1, 2], ["a", 1], null, [1e9, 0]] }).shape.length === 2);
 });
 test("where a part stands: on the skin, or on a limb that was put on", async () => {
   const { soundTo, mend } = await import("./parts.js");
