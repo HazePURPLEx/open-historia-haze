@@ -36,6 +36,7 @@ import { DevModeSign } from "./devMode.jsx";
 import { OVER_ALONG_REM, useClear, useClearPage } from "./menu/clear.js";
 import { MainScreen } from "./main/MainScreen.jsx";
 import { MoneyLine } from "./main/MoneyLine.jsx";
+import { PageGuard } from "../../runtime/PageGuard.jsx";
 import { SpaceHost, SpaceSaid, useSpaceOver, useSpaceShown } from "../Space/SpaceHost.jsx";
 import { openSpace } from "../Space/openSpace.js";
 import { keptFor, whereHeWas } from "../Space/seat/kept.js";
@@ -156,6 +157,8 @@ const LazyAdvisorPanel = lazy(() =>
 // The flat Political map (Game/PoliticalMap/): loaded with the first game that has one.
 const LazyPoliticalMap = lazy(() => import("../PoliticalMap/PoliticalMap.jsx"));
 // Its sea alone while its shapes are read, or the map he isn't looking at would be there first (BUGS.md B-61).
+// One page of the game: fetched when it is first opened, and a fault in it closes it alone (runtime/PageGuard.jsx).
+const Page = ({ name, onClose, again, children }) => <PageGuard {...{ name, onClose, again }}><Suspense fallback={null}>{children}</Suspense></PageGuard>;
 const FlatMapComing = () => <div aria-hidden="true" style={{ position: "fixed", inset: 0, background: "#10161b" }} />;
 const LazyCountryPanel = lazy(() =>
   import("./countryPanel.jsx").then((module) => ({ default: module.CountryPanel })),
@@ -1037,9 +1040,9 @@ const Main = ({
     <>
       {showWebGLWarning && <WebGLWarningPopup />}
       {gameEntered && flat.shown && (
-        <Suspense fallback={<FlatMapComing />}>
+        <PageGuard name="The map" behind={<FlatMapComing />}><Suspense fallback={<FlatMapComing />}>
           {!flat.shapes ? <FlatMapComing /> : <div style={spaceOver ? MAP_UNDER_SPACE : hudStyle}><LazyPoliticalMap key={activeGame?.id} game={String(activeGame?.id || "")} shapes={flat.shapes} net={flat.net} covered={isMobile && Boolean(activeBottomPanel || isAdvisorOpen || isCountryOpen)} drawer={rightDrawerOpen && !isMobile ? advisorWidth : 0} events={eventsOpen && !isMobile} /></div>}
-        </Suspense>
+        </Suspense></PageGuard>
       )}
       {gameEntered && <div style={hudStyle}><SpaceHost drawer={rightDrawerOpen && !isMobile ? advisorWidth : 0} events={eventsOpen && !isMobile} page={activeBottomPanel} onPage={toggleBottomPanel} /></div>}
       <div data-oh-hud="" style={hudStyle}>
@@ -1055,7 +1058,7 @@ const Main = ({
         {gameEntered && !flat.shown && !activeBottomPanel && <MapBack />}
         {gameEntered && (
           <>
-            <DateWidget
+            <PageGuard name="The clock"><DateWidget
               activePanel={activeBottomPanel}
               mapRef={mapRef}
               onSetPanel={setActiveBottomPanel}
@@ -1066,8 +1069,8 @@ const Main = ({
               countryOpen={isCountryOpen}
               clear={clear}
               lead={clear ? <MoneyLine begun={!begins} /> : null}
-            />
-            <Toolbar
+            /></PageGuard>
+            <PageGuard name="The pages" again={activeBottomPanel}><Toolbar
               clear={clear}
               onOpenAdvisor={openAdvisor}
               advisorOpen={isAdvisorOpen}
@@ -1078,17 +1081,17 @@ const Main = ({
               onSetPanel={setActiveBottomPanel}
               mapRef={mapRef}
               actionsTab={actionsTab}
-            />
+            /></PageGuard>
             <SpaceSaid />
             {clear && !mainMenuOpen && <MainScreen activePanel={activeBottomPanel} onTogglePanel={toggleBottomPanel} advisorOpen={isAdvisorOpen} onToggleAdvisor={toggleAdvisor} onAdvisor={openAdvisor} advisorWaits={startForm.waiting} onSettings={openMenu} settingsOpen={isSettingsOpen} sign={devSign} begins={begins} />}
             {joined && !isMobile && (isAdvisorOpen || (!clear && !rightDrawerOpen)) && <button type="button" className="oh-advisor-tab" style={advisorDockStyle} aria-expanded={isAdvisorOpen} aria-label={isAdvisorOpen ? "Fold the Advisor away" : "Open the Advisor"} title={isAdvisorOpen ? "Fold away" : "Open"} onClick={toggleAdvisor}><span aria-hidden="true">{isAdvisorOpen ? "›" : "‹"}</span>{!isAdvisorOpen && <b>Advisor</b>}</button>}
-            <MapModeSelector dockStyle={advisorDockStyle} drawerWidth={rightDrawerOpen ? advisorWidth : 0} besideWarRoom={hasFronts} clear={clear} />
+            <PageGuard name="Map views"><MapModeSelector dockStyle={advisorDockStyle} drawerWidth={rightDrawerOpen ? advisorWidth : 0} besideWarRoom={hasFronts} clear={clear} /></PageGuard>
             {!powered && <Other
               dockStyle={advisorDockStyle}
               active={isCountryOpen}
               onToggle={toggleCountry}
             />}
-            <Search mapRef={mapRef} besideWarRoom={hasFronts} panel={activeBottomPanel || (isAdvisorOpen ? "advisor" : "")} clear={clear} />
+            <PageGuard name="Search"><Search mapRef={mapRef} besideWarRoom={hasFronts} panel={activeBottomPanel || (isAdvisorOpen ? "advisor" : "")} clear={clear} /></PageGuard>
             <ForcesPanel
               key={activeGame?.id}
               mapRef={mapRef}
@@ -1109,10 +1112,10 @@ const Main = ({
       {(hasFronts || isWarRoomOpen) && (
         <WarRoomButton open={warRoomShown} isMobile={isMobile} onToggle={toggleWarRoom} />
       )}
-      <Suspense fallback={null}>
+      <Page name="After-action reports">
         <LazyAfterActionReports />
-      </Suspense>
-      <Suspense fallback={null}>
+      </Page>
+      <Page name="War room" again={warRoomShown} onClose={closeWarRoomPanel}>
         {shouldLoadWarRoom && (
           <LazyWarRoomPanel
             open={warRoomShown}
@@ -1122,9 +1125,9 @@ const Main = ({
             onResizeEnd={handleAdvisorResizeEnd}
           />
         )}
-      </Suspense>
-      <Suspense fallback={null}>{shouldLoadEvening && gameEntered && !mainMenuOpen && <LazyEveningHost key={playerActorEpoch} />}</Suspense>
-      <Suspense fallback={null}>
+      </Page>
+      <Page name="Your evening">{shouldLoadEvening && gameEntered && !mainMenuOpen && <LazyEveningHost key={playerActorEpoch} />}</Page>
+      <Page name="Advisor" again={isAdvisorOpen} onClose={() => setIsAdvisorOpen(false)}>
         {shouldLoadAdvisor && (
           <LazyAdvisorPanel
             key={playerActorEpoch}
@@ -1143,8 +1146,8 @@ const Main = ({
             onFormSent={startForm.sent}
           />
         )}
-      </Suspense>
-      <Suspense fallback={null}>
+      </Page>
+      <Page name="Country" again={isCountryOpen} onClose={closeCountry}>
         {shouldLoadCountry && (
           <LazyCountryPanel
             open={isCountryOpen}
@@ -1157,18 +1160,18 @@ const Main = ({
             mapRef={mapRef}
           />
         )}
-      </Suspense>
-      <Suspense fallback={null}>
+      </Page>
+      <Page name="Cheats" again={isCheatsOpen} onClose={() => setIsCheatsOpen(false)}>
         <Presence open={isCheatsOpen}>
           <LazyCheatsPanel key={activeGame?.id} open={isCheatsOpen && gameEntered && !sharedRole && !mainMenuOpen} onClose={() => setIsCheatsOpen(false)} onForceHost={setForceHost} startAt={cheatsAt} />
         </Presence>
-      </Suspense>
-      <Suspense fallback={null}>
+      </Page>
+      <Page name="AI debug console" again={isDebugConsoleOpen} onClose={closeDebugConsole}>
         <Presence open={isDebugConsoleOpen}>
           <LazyDebugConsole open={isDebugConsoleOpen} onClose={closeDebugConsole} allowWorldExport={gameEntered&&!mainMenuOpen&&!hasNoGames} />
         </Presence>
-      </Suspense>
-      <Suspense fallback={null}>
+      </Page>
+      <Page name="Interactive event" again={isInteractiveOpen} onClose={() => setIsInteractiveOpen(false)}>
         <Presence open={isInteractiveOpen}>
           <LazyInteractivePanel
             open={isInteractiveOpen}
@@ -1176,10 +1179,10 @@ const Main = ({
             onOpenTimeline={() => { setIsInteractiveOpen(false); setActiveBottomPanel("history"); }}
           />
         </Presence>
-      </Suspense>
-      <Suspense fallback={null}>
+      </Page>
+      <Page name="Campaign lore" again={loreCampaignId} onClose={() => setLoreCampaignId("")}>
         {loreCampaignId && loreCampaignId === activeGame?.id && !sharedRole && gameEntered && !mainMenuOpen && <LazyCampaignLorePanel key={loreCampaignId} campaignId={loreCampaignId} gameName={activeGame?.name || ""} scenarioName={runtimeScenario?.name || ""} countryName={activeCountryName || activeGame?.country || ""} currentDate={liveGameDate || activeGame?.currentDate || ""} startDate={liveGameStartDate} onClose={() => setLoreCampaignId("")} />}
-      </Suspense>
+      </Page>
       <GenerationRatingToast />
       <Presence open={showGameLoading} leaveMs={450}>
         <GameLoadingScreen
@@ -1226,7 +1229,7 @@ const Main = ({
         }}
       />
       <Presence open={isSettingsOpen} leaveMs={260}>
-        <SettingsMenu
+        <PageGuard name="Settings" onClose={() => setIsSettingsOpen(false)}><SettingsMenu
           discordUrl={DISCORD_URL}
           redditUrl={REDDIT_URL}
           githubUrl={GITHUB_URL}
@@ -1267,7 +1270,7 @@ const Main = ({
             setIsTerrainEnabled(!isTerrainEnabled);
             logSettingChange("3D Terrain", !isTerrainEnabled);
           }}
-        />
+        /></PageGuard>
       </Presence>
       {/* Same place on screen: the lasting borders note goes first so a
           passing fallback-switch notice draws over it, not under it. */}

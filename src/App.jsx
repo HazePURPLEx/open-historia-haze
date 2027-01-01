@@ -14,6 +14,8 @@ const UpdateNotice = lazy(() => import("./Game/GameUI/updates/UpdateNotice.jsx")
 const FirstSetup = lazy(() => import("./Game/GameUI/FirstSetup.jsx"));
 import StartupScreen from "./runtime/StartupScreen.jsx";
 import ErrorBoundary from "./runtime/ErrorBoundary.jsx";
+import { PageGuard } from "./runtime/PageGuard.jsx";
+import { markMapIdle, markPolitiesReady } from "./runtime/mapReadiness.js";
 import AppUpdateBanner from "./runtime/AppUpdateBanner.jsx";
 import {
   STARTUP_TIME_BUDGET_MS,
@@ -33,6 +35,9 @@ import { firstSetupDue } from "./runtime/firstSetupDue.js";
 import { appBuildId } from "./runtime/buildId.js";
 import { prefetchGameplay } from "./Game/AI/gameplayLazy.js";
 import { isConstrainedDevice } from "./runtime/deviceProfile.js";
+
+// A world map that failed says so itself (PageGuard): nothing waits for it to be drawn (runtime/mapReadiness.js).
+const worldMapFailed = () => { markPolitiesReady(); window.setTimeout(markMapIdle, 400); };
 
 const WorldShell = {
   backgroundColor: "#000",
@@ -233,6 +238,7 @@ function GameApp() {
     <>
     <div className="oh-world-shell" style={WorldShell}>
     {gameEntered && (
+      <PageGuard name="The world map" again={activeGameId} onFault={worldMapFailed}>
       <Suspense fallback={null}>
       <WorldMap
       key={`map-${activeGameId || "default"}`}
@@ -241,6 +247,7 @@ function GameApp() {
       onInitialIdle={handleFirstWorldIdle}
       />
       </Suspense>
+      </PageGuard>
     )}
     </div>
     {menuReady && (
