@@ -68,13 +68,13 @@ const About = ({ item, busy, change }) => {
         <input type="number" min="1" max="200" value={per} disabled={busy} onChange={(event) => setPer(event.target.value)} onBlur={() => { if (Number(per) !== (item.per || 1)) void say(takes, per); }} style={{ width: "5.5rem" }} />
       </label>}
       {!drugOfItem(item) && <label>As a weapon it is
-        <select value={item.arm || ""} disabled={busy} onChange={(event) => void change((c) => withArm(c, item.id, event.target.value))}>
+        <select value={item.arm || ""} disabled={busy} onChange={(event) => { const kind = event.target.value; void change((c) => withArm(c, item.id, kind)); }}>
           <option value="">Not a weapon</option>
           {Object.values(ARMS).map((one) => <option key={one.id} value={one.id}>{one.name}</option>)}
         </select>
       </label>}
       {looksFor(item).length > 1 && <label>Which one it is
-        <select value={armLookOf(item)} disabled={busy} onChange={(event) => void change((c) => withArmLook(c, item.id, event.target.value))}>
+        <select value={armLookOf(item)} disabled={busy} onChange={(event) => { const which = event.target.value; void change((c) => withArmLook(c, item.id, which)); }}>
           {looksFor(item).map((one) => <option key={one.id} value={one.id}>{one.name}</option>)}
         </select>
       </label>}

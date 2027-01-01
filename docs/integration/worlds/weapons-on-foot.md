@@ -2,7 +2,7 @@
 
 State, 1 January 2027: **every people reacts to weapons as humans do** (see "Other peoples"); **every weapon has its own feel, sound and damage**: pistol, shotgun, rifle, long rifle, coil rifle, beam rifle, rocket launcher, the steel swords, the laser sword, and a new one, the nuclear launcher. Branch `weapons/on-foot`, from `claude/project-thread-qezx2r` (`a67d6c008`). No pull request yet.
 
-There is still one system. The weapons that were there, their numbers, prices and saves are what they were (`runtime/carriedArms.js` has one more look, "Laser, an edge of light", and one more kind, `nuke`); new is what one feels, sees and hears. Both places a weapon is fired in use it: `arms/fight.js` (colonies, the land, everywhere he walks) and `made/law/gun.js` (the streets of a made city).
+There is still one system. The weapons that were there, their prices and saves are what they were (their numbers changed on 1 January, see "Each weapon its own") (`runtime/carriedArms.js` has one more look, "Laser, an edge of light", and one more kind, `nuke`); new is what one feels, sees and hears. Both places a weapon is fired in use it: `arms/fight.js` (colonies, the land, everywhere he walks) and `made/law/gun.js` (the streets of a made city).
 
 ## What the rifle does now
 
@@ -63,7 +63,7 @@ With Reduce motion the flash is a quarter as bright and nothing shakes.
 
 ## The laser sword
 
-**How he gets it:** any sword he owns can look like it: open the sword among his things, "How it looks in your hand", "Laser, an edge of light". It is a look like the others: harm, reach and speed are those of every sword, and no shop sells it (shops were not to be changed). The other swords are as they were.
+**How he gets it:** any sword he owns can look like it: open the sword among his things, "Which one it is", "Laser, an edge of light". It does 150 of harm, twice a second, as far as 2.8 metres, and no shop sells it (shops were not to be changed). The other swords are as they were.
 
 | | |
 | --- | --- |
@@ -99,6 +99,71 @@ The owner: "Yes do it" to flinching, wounds, falls and cutting for all the other
 **Where they can be shot in the game today:** wherever weapons work and they walk about. That is a colony on foot, and a city of the Fate Engine once its crowd has such bodies (now only the common Liss). On stations and in the older cities of other peoples he has no weapon in his hand, as before.
 
 **Also mended:** the flesh in the cut of whoever wears loose clothes was missing. A sword or a shot no longer stops the picture: see Speed. In the Liss' city the hair of some people could not be drawn after the cut was added.
+
+## Each weapon its own (1 January)
+
+The owner said yes to weapons of one kind differing in damage, speed and range. What each does stands in `OWN` in `runtime/carriedArms.js`, over the numbers of its kind (`ARMS`); ask `armWith(kind, look)`, never `ARMS`, for what is in his hand. "Plain" is the kind itself. **None does less in a second or reaches less far than its kind did** (a test), so nothing he owned got worse. Also different where it fits: how wide it spreads, how hard it kicks, how near the scope brings, how many go in. Prices are as they were.
+
+| Kind | Which | Harm | Reach | Shots or blows |
+| --- | --- | --- | --- | --- |
+| Pistol | White and orange, with a screen | 36 | 260 m | 7.7 a second |
+| Pistol | Rusty, patched with tape | 52 | 200 m | 5 a second |
+| Pistol | Plain | 34 | 200 m | 7.1 a second |
+| Pistol | Black iron thorns and an eye of fire | 100 | 240 m | 2.6 a second |
+| Shotgun | White and grey | 9 × 15 | 70 m | 1.6 a second |
+| Shotgun | Plain | 9 × 15 | 70 m | 1.2 a second |
+| Shotgun | Olive green | 9 × 17 | 110 m | 1.3 a second |
+| Shotgun | Black iron and fire | 9 × 24 | 70 m | 1 a second |
+| Rifle | Dark grey | 32 | 600 m | 13.3 a second |
+| Rifle | Light grey | 44 | 750 m | 10 a second |
+| Rifle | Plain | 32 | 500 m | 12.5 a second |
+| Rifle | Pearl | 25 | 500 m | 20 a second |
+| Rifle | Black iron and fire | 68 | 500 m | 6.7 a second |
+| Rifle | Bare metal | 52 | 650 m | 8.7 a second |
+| Rifle | Brass and blue enamel | 36 | 550 m | 11.8 a second |
+| Rifle | Rust, yellow paint and three barrels | 30 | 500 m | 18.2 a second |
+| Rifle | Black thorns and a violet moon | 38 | 900 m | 12.5 a second |
+| Long rifle | White and steel | 260 | 2500 m | 0.8 a second |
+| Long rifle | Plain | 260 | 1500 m | 0.7 a second |
+| Long rifle | Wood and leaves | 200 | 1500 m | 1.2 a second |
+| Long rifle | Silver vines and a violet rose | 340 | 2000 m | 0.7 a second |
+| Coil rifle | Steel plates and blue light | 200 | 2000 m | 1.2 a second |
+| Coil rifle | Plain | 170 | 1500 m | 1.2 a second |
+| Coil rifle | Dark steel and green tanks | 130 | 1500 m | 2 a second |
+| Coil rifle | Dark glass and violet light | 300 | 1500 m | 0.8 a second |
+| Coil rifle | Pearl | 110 | 1500 m | 2.5 a second |
+| Coil rifle | Bare metal | 380 | 1500 m | 0.7 a second |
+| Coil rifle | Brass and blue enamel | 150 | 1500 m | 1.7 a second |
+| Coil rifle | Black and red lacquer | 220 | 1800 m | 1.1 a second |
+| Beam rifle | Black, with an open tube of light | 260 a second | 900 m | held |
+| Beam rifle | Plain | 240 a second | 800 m | held |
+| Beam rifle | Violet crystal and silver edges | 300 a second | 800 m | held |
+| Beam rifle | Black iron and molten glass | 360 a second | 800 m | held |
+| Beam rifle | Lightning in glass | 280 a second | 1000 m | held |
+| Beam rifle | Pearl | 250 a second | 1400 m | held |
+| Beam rifle | Black iron and fire | 330 a second | 800 m | held |
+| Beam rifle | Dark glass | 250 a second | 1200 m | held |
+| Beam rifle | Cream and lavender | 265 a second | 1100 m | held |
+| Sword | Plain | 100 | 2.5 m | 1.8 a second |
+| Sword | Short, broad and grey | 100 | 2.5 m | 3.3 a second |
+| Sword | Laser, an edge of light | 150 | 2.8 m | 2 a second |
+| Sword | Violet crystal | 120 | 2.7 m | 2 a second |
+| Sword | Black steel with violet signs | 160 | 3 m | 1.4 a second |
+| Sword | Pearl and golden wings | 100 | 2.6 m | 2.6 a second |
+| Sword | Green stone and bronze | 140 | 2.6 m | 1.7 a second |
+| Sword | Blue, curved like a wave | 110 | 2.9 m | 2.2 a second |
+| Sword | Bronze thorns and fire | 200 | 2.9 m | 1.3 a second |
+| Sword | From dusk to pale light | 100 | 2.8 m | 2.4 a second |
+| Sword | Bronze with a white edge | 130 | 2.6 m | 1.8 a second |
+| Sword | Old steel and brass | 115 | 2.7 m | 2.1 a second |
+
+Somebody has 100 of health. The launcher and the nuclear launcher have one of each. The sword's number on the Rules & AI page is a plain sword's now, and the others are more in the same measure; the city never asked for that number and still doesn't.
+
+**Where he reads them:** on a weapon in his equipment ("Change", then "Which one it is"), and on the card of a weapon that lies in a shop of a city. Choosing another one there changes what it does at once, also in his hand.
+
+**Aiming in the city:** he can shoot while he aims. The page heard only the first of two mouse buttons (`CityWalk.jsx`).
+
+**Found on the way:** choosing a weapon's kind or look in the equipment did nothing in the save, because what was chosen was read too late. Both are mended. "Looks like", "Colour" and "Hidden" in the same box (`wornPanel.jsx`) have the same fault: for whoever works on the inventory.
 
 ## Files (all in `src/Game/Space/arms/`)
 
