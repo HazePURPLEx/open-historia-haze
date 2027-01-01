@@ -60,4 +60,4 @@ One role builds all five: the one for the systems. None of them needs a file tha
 Twelve nations from 2016 to 2046, in a trial outside the game. By months, by weeks, by single days and with the books in reverse order: the same twelve records, byte for byte, and no land with two owners.
 
 ## Not tried yet
-The player choosing in the middle of a month, deliveries, and debts inside this order. Also how long ten years take, cut into months, in a real big save. In a tiny one, 12 months cost 260 ms and one stretch 41 ms.
+A faster ship that overtakes a booked one, the player choosing in the middle of a month, deliveries, and debts inside this order. Also how long ten years take, cut into months, in a real big save. In a tiny one, 12 months cost 260 ms and one stretch 41 ms.
