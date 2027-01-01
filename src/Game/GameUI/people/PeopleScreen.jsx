@@ -121,7 +121,7 @@ export function PeopleScreen({ onClose }) {
     {people.locked && <p>In a shared game the host keeps your people.</p>}
     {editing ? <article className="ohc-card"><PersonForm key={editing.id || "new"} person={editing} busy={people.busy} gameDate={date} household={household} onSave={async (draft) => { const name = await people.save(draft); if (name) go({ name }); }} onCancel={() => setEditing(null)} /></article>
       : one ? <PersonPage key={one.name} one={one} world={world} date={date} player={player} people={people} commands={commands} texting={texting} at={places.get(fold(one.name))} knows={way?.knows} meet={way?.meet} onEdit={() => setEditing(one.card)} onGone={() => go({ tab: menu })} />
-      : stranger ? <StrangerPage key={stranger.key} one={stranger.where ? { ...stranger, at: getPlaceFinder()?.(stranger.where) } : stranger} world={world} people={people} onGone={() => go({ tab: "new" })} />
+      : stranger ? <StrangerPage key={stranger.key} one={stranger.where ? { ...stranger, at: getPlaceFinder()?.(stranger.where) } : stranger} world={world} date={date} player={player} people={people} onGone={() => go({ tab: "new" })} />
       : (at.name || at.who) && at !== first ? <p>Nobody by that name is kept any more.</p>
       : <div className="oh-people-page">
         {["circle", "know"].includes(tab) && (soon.length > 0 || waiting.length > 0) && tab === "circle" && !chosen && <article className="ohc-card" aria-label="Coming up"><small>Coming up</small>

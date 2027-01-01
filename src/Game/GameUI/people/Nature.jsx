@@ -8,7 +8,6 @@ import { LIFE, LIFE_LABEL } from "../../../runtime/nature/life.js";
 import { natureOf, withNatureSet } from "../../../runtime/nature/index.js";
 import { geneDoes, lifeDoes } from "../../../runtime/nature/atWork.js";
 import { useRuntimeState } from "../../../runtime/useRuntimeState.js";
-import { looksBadge } from "../circleKit.jsx";
 import { dayOf } from "../window/kit.js";
 import { usePeople } from "./usePeople.js";
 import "./nature.css";
@@ -29,7 +28,7 @@ export function Nature({ world, who, date = "", player = "", read = false }) {
   const turn = (key) => set({ life: life.includes(key) ? life.filter((each) => each !== key) : [...life, key] });
   return <div className="oh-nature">
     <div className="oh-nature-five" role="group" aria-label="Born with">{GENES.filter((key) => one.genes[key]).map((key) => <button type="button" key={key} aria-expanded={open === key} onClick={() => press(key)}>
-      <span>{GENE_LABEL[key]}</span><b style={looksBadge(one.genes[key].n)}><i data-no-translate>{one.genes[key].n}</i>{one.genes[key].word && <> <em>{one.genes[key].word}</em></>}</b>
+      <span>{GENE_LABEL[key]}</span><b data-step={one.genes[key].step || undefined}><i data-no-translate>{one.genes[key].n}</i>{one.genes[key].word && <> <span>{one.genes[key].word}</span></>}</b>
     </button>)}</div>
     {gene && <div className="oh-nature-open">
       {geneDoes(world, open, gene.step, him ? "you" : "").map((line) => <p key={line}>{line}</p>)}

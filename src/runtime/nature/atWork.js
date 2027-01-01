@@ -46,7 +46,7 @@ export const growsFaster = (world, bar) => (BY[bar] ? 1 + sized(world, "", geneS
 answerWith({ runsCompany, governs, losesLoyalty, wantsToRise, growsFaster, quickerAt });
 
 // What a trait does, in plain words with this scenario's own numbers, for whoever presses it. None that isn't so.
-const less = "Under 7 it costs nothing.";
+const less = "It begins to help at 7. Under that it costs nothing.";
 /** `as`: "you" for him. A list of sentences. */
 export const geneDoes = (world, gene, step, as = "") => {
   const by = sized(world, "", step), him = as === YOU;
