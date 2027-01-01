@@ -28,14 +28,14 @@ import "../stations/station.css";
 const KEYS = { KeyW: "ahead", KeyS: "back", KeyA: "left", KeyD: "right", ShiftLeft: "fast", ShiftRight: "fast", Space: "jump" };
 const wait = (ms) => new Promise((go) => { window.setTimeout(go, ms); }), breath = () => new Promise((go) => { requestAnimationFrame(() => { setTimeout(go, 30); }); });
 
-/** `place`: the world it is on; `onShip()`: back into his ship, where it stands there; `onEnd()`: back to the map. */
-export default function CityWalk({ place, onShip, onEnd }) {
+/** `place`: the world it is on; `onShip()`: back into his ship, where it stands there; `onLeave()`: out of the city again, to where he came in from; `onEnd()`: back to the map, where he can't be here any more. */
+export default function CityWalk({ place, onShip, onLeave, onEnd }) {
   const [stage, setStage] = useState("wait"), [near, setNear] = useState(null), [talk, setTalk] = useState(null), [free, setFree] = useState(false);
   const canvas = useRef(null), bubble = useRef(null), on = useRef(null), held = useRef({}), latest = useRef({}), asked = useRef(new Map());
   const world = useRuntimeState("world", (value) => value), date = useRuntimeState("game", (game) => String(game?.gameDate ?? "").slice(0, 10)) || "", city = world && date ? cityBy(world, place, date) : null, name = city?.name || "", there = Boolean(city), stands = Boolean(world && date && shipAt(world, date)?.landed);
   useDoing(there ? `on foot in the city of ${city.people}` : ""); useDoing(stage === "wait" ? "opening it" : "");   // (`people`: their key in greatCities.js)
-  const mode = useSeat({ kind: "foot", can: stage !== "wait", onEsc: () => (talk ? hush() : latest.current.onEnd()) }), plays = stage === "walk" && mode === "in";
-  useEffect(() => { latest.current = { plays, near, talk, mode, onEnd, onShip, stands }; });
+  const mode = useSeat({ kind: "foot", can: stage !== "wait", onEsc: () => (talk ? hush() : latest.current.onLeave()) }), plays = stage === "walk" && mode === "in";
+  useEffect(() => { latest.current = { plays, near, talk, mode, onEnd, onLeave, onShip, stands }; });
   useEffect(() => slowTime(), []);
   // (He has gone on from his menus, or the world is no more.)
   useEffect(() => { if (world && !there) latest.current.onEnd(); }, [world, there]);
@@ -92,7 +92,7 @@ export default function CityWalk({ place, onShip, onEnd }) {
       {free && plays && <p className="oh-walk-how">Hold the left mouse button and move to look round</p>}
     </div>
     {plays && <div className="oh-walk-time"><TimeHere /></div>}
-    <nav className="oh-walk-ways" hidden={mode !== "in"}>{stage === "walk" && <><button type="button" onClick={() => setMode("map")}>Map <kbd>M</kbd></button><button type="button" onClick={() => setMode("menus")}>Menus <kbd>Tab</kbd></button></>}{stage === "walk" && stands && <button type="button" onClick={onShip}>Back to your ship <kbd>F</kbd></button>}<button type="button" onClick={onEnd}>Leave <kbd>Esc</kbd></button></nav>
+    <nav className="oh-walk-ways" hidden={mode !== "in"}>{stage === "walk" && <><button type="button" onClick={() => setMode("map")}>Map <kbd>M</kbd></button><button type="button" onClick={() => setMode("menus")}>Menus <kbd>Tab</kbd></button></>}{stage === "walk" && stands && <button type="button" onClick={onShip}>Back to your ship <kbd>F</kbd></button>}<button type="button" onClick={onLeave}>Leave <kbd>Esc</kbd></button></nav>
     {plays && <p className="oh-walk-keys"><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> walk <kbd>Shift</kbd> run <kbd>Space</kbd> jump</p>}
   </section>, document.body);
 }
