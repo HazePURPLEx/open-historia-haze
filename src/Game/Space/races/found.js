@@ -7,7 +7,7 @@ import { AnimationMixer, Box3, Color, Group, Quaternion, Vector3 } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { clone } from "three/addons/utils/SkeletonUtils.js";
 import { N } from "../../../SceneMaker/js/move/rig.js";
-import { createStricken, madeOf, rodsOf } from "./stricken.js";
+import { createStricken, madeOf, meetsSkin, nearestSkin, skinOf } from "./stricken.js";
 
 const FAR = 16, RESTS = 7, HEAD = 2.5, held = new Map(), at = new Vector3(), up = new Vector3(), UP = new Vector3(0, 1, 0), q = new Quaternion(), turn = new Quaternion();
 const fetched = (url) => {
@@ -55,18 +55,19 @@ export const foundBody = async (key, base, { tall = 1, without = [], fire = 3, c
     // (Whoever is spoken to is looked at: the neck does a third of it.)
     looks += ((one.talks && one.speed < 0.3 ? 1 : 0) - looks) * (1 - Math.exp(-dt * 3)); if (faces && looks > 0.01) for (const [name, part] of [["neck", 0.35], ["head", 0.65]]) { const bone = bones[name]; if (!bone) continue; bone.parent.getWorldQuaternion(q); up.copy(UP).applyQuaternion(q.invert()); bone.quaternion.premultiply(turn.setFromAxisAngle(up, faces * part * looks)); }
   };
-  let top = 0, lying = null; const rods = rodsOf(views[0].bones, views[0].shape, HEAD).map((rod) => ({ ...rod, a: [0, 0, 0], b: [0, 0, 0] }));
+  let top = 0, lying = null; const skins = views.map(({ bones, shape, stricken }) => skinOf(bones, shape, HEAD, stricken.gowned));
   // Where everything of them is just now, from where they stand.
   const tells = (view) => {
     group.updateMatrixWorld(true); const put = (o, bone) => { at.setFromMatrixPosition(bone.matrixWorld); group.parent?.worldToLocal(at); o[0] = at.x; o[1] = at.y; o[2] = at.z; };
     for (const [k, name] of BONES) if (view.bones[name]) put(P[k], view.bones[name]); const middle = view.bones.hips || view.bones.body; if (middle) put(P[0], middle); put(P[N.spine02], view.bones.chest || middle); put(P[N.spine04], view.bones.spine || middle); if (!view.bones.hips && middle) { for (const k of [N.neck02, N.spine01]) put(P[k], middle); if (view.bones.head) put(P[N.head], view.bones.head); }
-    for (const rod of rods) { const bone = view.bones[rod.bone], { size } = view.stricken, to = view.bones[rod.to]; rod.wide = rod.r * size; put(rod.a, bone); if (to) put(rod.b, to); else { at.set(0, Math.max(0.02, (view.shape[rod.bone]?.long || 0.1) - rod.r * 0.8), 0).applyMatrix4(bone.matrixWorld); group.parent?.worldToLocal(at); rod.b[0] = at.x; rod.b[1] = at.y; rod.b[2] = at.z; } }
   };
   return {
     group, P, key, tall, views,
     /** How high they stand, to the crown of the head or near it. */ get height() { const { P: own, of } = views[0].stricken, n = of.head ?? of.body; return n === undefined ? 1.8 : Math.max(1, own[n].y + 0.16) / tall; },
-    /** Which bone is nearest to a place, as `P` has places. */
-    nearest(p) { let best = Infinity, name = ""; for (const { a, b, wide, bone } of rods) { const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = u[0] ** 2 + u[1] ** 2 + u[2] ** 2 || 1e-6, t = Math.max(0, Math.min(1, (u[0] * (p[0] - a[0]) + u[1] * (p[1] - a[1]) + u[2] * (p[2] - a[2])) / l)), off = Math.hypot(...p.map((v, k) => v - a[k] - u[k] * t)) - wide; if (off < best) { best = off; name = bone; } } return name; },
+    /** Where a shot first meets them, or null: { far, bone, part, times }. `from`, `way`: in the world. */
+    meets(from, way) { const n = views[0].root.visible ? 0 : 1; return meetsSkin(views[n].bones, skins[n], from, way, 1.35 * (skins[n][0] ? views[n].shape[skins[n][0].bone].gap : 0) * views[n].stricken.size); },
+    /** Which of their bones is nearest to a place in the world. */
+    nearest(at_) { const n = views[0].root.visible ? 0 : 1; return nearestSkin(views[n].bones, skins[n], at_); },
     /** How high the top of them is over the ground, as they stand. */
     get top() { if (!top) { const root = views[1].root, box = new Box3(); group.updateMatrixWorld(true); box.setFromObject(root); top = box.max.y - group.getWorldPosition(new Vector3()).y; } return top; },
     person: { root: group, setFace() {}, update() {}, dispose() { group.removeFromParent(); for (const { mixer, root } of views) { mixer.stopAllAction(); mixer.uncacheRoot(root); root.traverse((one) => { if (one.isSkinnedMesh) one.skeleton.dispose(); }); } for (const m of made.values()) m.dispose(); files.forEach((it, n) => givenUp(urls[n], it)); } },
@@ -74,7 +75,6 @@ export const foundBody = async (key, base, { tall = 1, without = [], fire = 3, c
     strike() { if (!(blow > 0) && views[0].acts.blow) blow = 1e-3; },
     /** The bones of whichever of the two is seen just now, for a cut (arms/cleave.js): { bones, skeleton, root, shape, stricken }. */
     get seen() { return views[views[0].root.visible ? 0 : 1]; },
-    /** What a shot can hit: [{ a, b, r, part, times }], where they stand, as `P`. */ rods,
     /** One moment. `far`: metres from whoever looks; `hit`: struck.js's, if they have been hit. Whoever dies is told so by `falls`. */
     show(one, dt, far = 0, hit = null) {
       const near = far < FAR, view = views[near ? 0 : 1]; if (blow > 0) { blow += dt; if (blow >= view.acts.blow.act.getClip().duration) blow = 0; }

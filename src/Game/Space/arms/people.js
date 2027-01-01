@@ -83,7 +83,7 @@ export const createPeople = ({ scene, base, city, air, solid, looks = () => null
         const { P } = one.view.body, t = Math.PI - one.turn, c = Math.cos(t), s = Math.sin(t), world = (p) => [one.x + p[0] * c + p[2] * s, base_ + p[1], one.z - p[0] * s + p[2] * c], base_ = ground + (one.view.up || 0), up = P[N.head].map((v, k) => v + (v - P[N.neck02][k]) * 1.1); let best = null;
         const try_ = (a, b, r, part, times) => { const far = rod(from_, way, world(a), world(b), r); if (far !== null && (!best || far < best.far)) best = { one, far, part, times }; };
         // (Whoever has a body of their own is as thick there as they are drawn.)
-        if (one.view.found) { for (const { a, b, wide, part, times } of one.view.found.rods) try_(a, b, wide, part, times); if (best) out.push(best); continue; }
+        if (one.view.found) { const hit = one.view.found.meets(from_, way); if (hit) out.push({ one, far: hit.far, part: hit.part, times: hit.times }); continue; }
         try_(P[N.head], up, 0.105, "head", HEAD); try_(P[0], P[N.spine01], 0.165, "body", 1); try_(P[N.spine01], P[N.neck02], 0.12, "body", 1.2); for (const q of ["L", "R"]) { try_(P[N[`upperleg01.${q}`]], P[N[`lowerleg01.${q}`]], 0.085, "leg", 0.6); try_(P[N[`lowerleg01.${q}`]], P[N[`foot.${q}`]], 0.06, "leg", 0.5); try_(P[N[`upperarm01.${q}`]], P[N[`lowerarm01.${q}`]], 0.055, "arm", 0.5); try_(P[N[`lowerarm01.${q}`]], P[N[`wrist.${q}`]], 0.045, "arm", 0.4); }
         if (best) out.push(best);
       }
@@ -112,7 +112,7 @@ const rod = (from, way, a, b, r) => {
 /** Only what is seen of a hit: `one` is one of `all`. */
 export const showsHit = (one, push, { at, part, hard = 0.5, wide = 0.07, tint = null }) => {
   const { view } = one; if (!view) return; const side = Math.sign((at[0] - one.x) * -Math.cos(one.turn) - (at[2] - one.z) * Math.sin(one.turn)) || 1; one.struck ||= createStruck(); takesHit(one.struck, { part, push, turn: one.turn, side, hard });
-  if (tint && view.found) { const { found } = view, t = Math.PI - one.turn, c = Math.cos(t), s = Math.sin(t), dx = at[0] - one.x, dz = at[2] - one.z, own = [dx * c - dz * s, at[1] - view.group.position.y, dx * s + dz * c]; woundsFound(view.wounded, { seen: found.seen, bone: found.nearest(own), at, wide, tint }); }
+  if (tint && view.found) { const { found } = view; woundsFound(view.wounded, { seen: found.seen, bone: found.nearest(at), at, wide, tint }); }
   else if (tint && view.wounds) wounds(view.wounds, { person: view.person, body: view.body, place: (p) => { const t = Math.PI - one.turn, c = Math.cos(t), s = Math.sin(t); return [one.x + p[0] * c + p[2] * s, view.group.position.y + p[1], one.z - p[0] * s + p[2] * c]; }, at, wide, tint });
   if (one.health > 0 && !view.found) { view.winces = 0.45; view.person.setFace({ smile: 0, browUp: 0.2, browIn: 1, stare: 0, open: 0.42, blinkL: 0.75, blinkR: 0.75 }); }
 };

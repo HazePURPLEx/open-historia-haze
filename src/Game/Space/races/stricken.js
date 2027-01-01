@@ -3,7 +3,7 @@
 // scene maker's rig. Here those are laid over bones of another shape: a hit turns their back, neck, arms and hips as it would turn ours, and a fall turns each of their bones as far as it turns ours, from the way they stood.
 // Then their own shape decides: they are set down on what they really have there, arms, legs and head are laid on the ground, and whatever hangs loose on them (capes, tails, hair, sleeves, wings) goes limp.
 // The Thrum's workers have six legs and nothing of ours: they have a fall of their own.
-import { Quaternion, Vector3 } from "three";
+import { Matrix4, Quaternion, Vector3 } from "three";
 import { HX, HY, HZ, N } from "../../../SceneMaker/js/move/rig.js";
 
 const G = 9.8, soft = (t) => { const k = Math.min(1, Math.max(0, t)); return k * k * (3 - 2 * k); }, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -33,11 +33,24 @@ export const madeOf = (key, skeleton, meshes) => {
     for (let n = 0; n < many; n += 1) far[n] = Math.hypot(list[n * 3], list[n * 3 + 2]); const across = Float32Array.from(far).sort(); // (`tip`: where what hangs on it ends, which needn't be the way the bone goes: a cape that lay on the floor behind them.)
     const most = Math.max(...points.map((p) => Math.hypot(...p))), ends = points.filter((p) => Math.hypot(...p) > most * 0.8); made[name] = { points, thick: across[Math.floor(many * 0.6)], long: Math.max(...points.map((p) => p[1])), tip: [0, 1, 2].map((k) => ends.reduce((sum, p) => sum + p[k], 0) / ends.length) };
   });
+  const skins = skeleton.bones.map(() => []), gap = sprinkles(skeleton, meshes, skins); skeleton.bones.forEach(({ name }, bone) => { made[name].skin = new Float32Array(skins[bone]); made[name].gap = gap; });
   known.set(key, made); return made;
 };
 
 const q1 = new Quaternion(), q2 = new Quaternion(), q3 = new Quaternion(), a1 = new Vector3(), a2 = new Vector3(), a3 = new Vector3(), a4 = new Vector3(), X = new Vector3(1, 0, 0), Y = new Vector3(0, 1, 0), Z = new Vector3(0, 0, 1), DOWN = new Vector3(0, -1, 0);
 const about = (o, x, y, z) => { o.setFromAxisAngle(Y, y); if (x) o.multiply(q3.setFromAxisAngle(X, x)); if (z) o.multiply(q3.setFromAxisAngle(Z, z)); return o; };
+
+// Points all over their skin, as many on every bit of it: about SPRINKLED of them, in the measure of the bone they hang on. Gives how far apart they are, in the measure of the file.
+const SPRINKLED = 6000;
+const sprinkles = (skeleton, meshes, into) => {
+  const a = new Vector3(), b = new Vector3(), c = new Vector3(), e1 = new Vector3(), e2 = new Vector3(); let all = 0, each = 0, owed = 0, luck = 1; const dice = () => (luck = (luck * 16807) % 2147483647) / 2147483647;
+  // (First how large they are, then the points.)
+  for (const puts of [false, true]) { if (puts) each = all / SPRINKLED; for (const { geometry: { index, attributes: { position, skinIndex, skinWeight } } } of meshes) for (let n = 0, many = index ? index.count : position.count; n < many; n += 3) {
+    const i = index ? index.getX(n) : n; let most = 0, bone = -1; for (let k = 0; k < 4; k += 1) { const much = skinWeight.getComponent(i, k); if (much > most) { most = much; bone = skinIndex.getComponent(i, k); } } if (bone < 0 || !takesOf(skeleton.bones[bone].name)) continue;
+    a.fromBufferAttribute(position, i); b.fromBufferAttribute(position, index ? index.getX(n + 1) : n + 1); c.fromBufferAttribute(position, index ? index.getX(n + 2) : n + 2); const area = e1.subVectors(b, a).cross(e2.subVectors(c, a)).length() / 2; if (!puts) { all += area; continue; }
+    for (owed += area / each; owed >= 1; owed -= 1) { let s = dice(), t = dice(); if (s + t > 1) { s = 1 - s; t = 1 - t; } e1.copy(a).addScaledVector(e2.subVectors(b, a), s).addScaledVector(e2.subVectors(c, a), t).applyMatrix4(skeleton.boneInverses[bone]); into[bone].push(e1.x, e1.y, e1.z); }
+  } } return Math.sqrt(all / SPRINKLED);
+};
 
 /** `bones`: theirs by name; `made`: madeOf's. All of it is worked out in the measure of the group they stand in: feet at 0, looking along z. */
 export const createStricken = (bones, made, { without = null, keeps = null } = {}) => {
@@ -151,7 +164,18 @@ export const createStricken = (bones, made, { without = null, keeps = null } = {
 };
 
 // ---- Where a shot meets them ----
-const ROD = [["head", "head", "head", 1], ["neck", "head", "body", 1.2], ["chest", "neck", "body", 1.2], ["spine", "chest", "body", 1], ["hips", "spine", "body", 1], ...["L", "R"].flatMap((s) => [["leg", "shin", "leg", 0.6], ["shin", "foot", "leg", 0.5], ["arm", "fore", "arm", 0.5], ["fore", "hand", "arm", 0.4]].map(([a, b, part, much]) => [a + s, b + s, part, much]))];
-/** What a shot can hit, for each body as thick as it is drawn: [{ bone, to: the next one or "", part, times, r }]. `head`: how much a hit there counts. */
-export const rodsOf = (bones, made, head) => (bones.hips ? ROD.filter(([a]) => bones[a]).map(([a, b, part, times]) => ({ bone: a, to: a === b ? "" : bones[b] ? b : "", part, times: part === "head" ? head : times, r: made[a]?.thick || 0.05 }))
-  : Object.keys(bones).filter((name) => made[name]?.points.length && !/^jaw/.test(name)).map((name) => ({ bone: name, to: "", part: name === "head" ? "head" : name === "body" ? "body" : "leg", times: name === "head" ? head : name === "body" ? 1 : 0.5, r: made[name].thick })));
+const TAKES = { head: ["head", 1], jaw: ["head", 1], neck: ["body", 1.2], chest: ["body", 1.2], clav: ["body", 1.2], spine: ["body", 1], hips: ["body", 1], body: ["body", 1], tail: ["body", 0.5], limb: ["body", 0.5], trunk: ["body", 0.5], petal: ["body", 0.5], leaf: ["body", 0.5], frond: ["body", 0.5], spike: ["body", 0.5], eye: ["head", 1], lid: ["head", 1], fing: ["arm", 0.4], thumb: ["arm", 0.4], skirt: ["leg", 0.5], leg: ["leg", 0.6], shin: ["leg", 0.5], hock: ["leg", 0.5], foot: ["leg", 0.5], arm: ["arm", 0.5], fore: ["arm", 0.4], hand: ["arm", 0.4] };
+const takesOf = (name) => TAKES[/^[LR][123]/.test(name) ? "shin" : name.replace(/\d+[ab]?$/, "").replace(/[LR]$/, "")];
+/** What a shot can hit of them: [{ bone, skin, part, times }], `skin` its points as [x, y, z, x, y, z, ...]. What only hangs on them, a cape or wings, it flies through, and a skirt too unless it is a whole gown (`gowned`), which has no legs in it. `head`: how much worse it is there. */
+export const skinOf = (bones, made, head, gowned) => Object.keys(bones).flatMap((name) => { const takes = takesOf(name); if (!gowned && /^skirt/.test(name)) return []; return takes && made[name]?.skin?.length ? [{ bone: name, skin: made[name].skin, part: takes[0], times: takes[0] === "head" ? head : takes[1] }] : []; });
+const inv = new Matrix4(), o1 = new Vector3(), d1 = new Vector3();
+/** Where a line first meets their skin: { far, bone, part, times } or null. `from`, `way`: in the world, `way` one metre long; `near`: how far off it a point of theirs may be, in metres. */
+export const meetsSkin = (bones, skins, from, way, near) => {
+  let far = Infinity, best = null; for (const one of skins) {
+    inv.copy(bones[one.bone].matrixWorld).invert(); o1.set(...from).applyMatrix4(inv); d1.set(...way).transformDirection(inv); const s = Math.cbrt(Math.abs(inv.determinant())), r2 = (near * s) ** 2, { skin } = one, { x, y, z } = o1, { x: u, y: v_, z: w_ } = d1;
+    for (let n = 0; n < skin.length; n += 3) { const a = skin[n] - x, b = skin[n + 1] - y, c = skin[n + 2] - z, t = a * u + b * v_ + c * w_; if (t <= 0 || t >= far * s || a * a + b * b + c * c - t * t > r2) continue; far = t / s; best = one; }
+  }
+  return best && { far, bone: best.bone, part: best.part, times: best.times };
+};
+/** Which bone has the point of their skin that is nearest to a place in the world. */
+export const nearestSkin = (bones, skins, at) => { let least = Infinity, name = ""; for (const { bone, skin } of skins) { inv.copy(bones[bone].matrixWorld).invert(); o1.set(...at).applyMatrix4(inv); const s2 = Math.cbrt(Math.abs(inv.determinant())) ** 2; for (let n = 0; n < skin.length; n += 3) { const d = ((skin[n] - o1.x) ** 2 + (skin[n + 1] - o1.y) ** 2 + (skin[n + 2] - o1.z) ** 2) / s2; if (d < least) { least = d; name = bone; } } } return name; };
