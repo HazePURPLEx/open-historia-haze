@@ -1,9 +1,11 @@
 /*! Open Historia — what people are like: one trait system for everybody © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // "make a trait system and give it to everyone, no extra rules" (HazePURPLEx, 2027-01-01). Him, whoever has a card, his family, leaders, governors: all the same.
 //
-// world.nature: { seed, you, people: { <key>: { dice, genes, was, life, hand } } }
+// world.nature: { seed, you, start, people: { <key>: { dice, genes, was, life, hand } } }
 //   seed    the game's own number, made with the game and never later. Without it nobody has any, and the game plays as it did
 //   you     his own name, as the family tree asks for it
+//   start   what a scenario says its people are like as it begins, by name: { "Sir Julian Marchbank": { mind: 8, looks: 6, …, life: ["greedy"] } }. Any of it may
+//           be left out, and the dice give that, as they give everything of whoever isn't there. Not for the player, nor for a child of the family's records
 //   people  only those of whom something has to be kept: whoever was born in the game and their parents, whoever he set something of, and whoever got
 //           another name. By the key of the family tree (family/tree.js: "you", "c:<card>", "r:<record>", "n:<name>"):
 //     name  what they go by, for when their card goes
@@ -15,7 +17,7 @@
 // LOOKS of somebody under 18, or whose age nobody knows, is kept and passed on but never leaves this file: natureOf is the one way out.
 // Nothing here is told to the AI, and nothing that decides about scenes, evenings or dates reads it. Pure.
 import { ageOn, childByCard } from "../ages.js";
-import { normalizeCircle } from "../circle.js";
+import { normalizeCircle, plainName } from "../circle.js";
 import { YOU, familyOf, parentsIn } from "../family/tree.js";
 import { foldName } from "../household.js";
 import { officeOf } from "../inPower/leaders.js";
@@ -51,6 +53,16 @@ const clean = (raw) => {
 const passesOn = (row, born) => Object.fromEntries(GENES.map((gene) => { const set = row.hand?.[gene]; return [gene, set && (!born || !set.on || set.on <= born) ? [set.n, set.n] : row.genes[gene]]; }));
 const livesBy = (row) => (row.hand?.life ? lifeKeys(row.hand.life.keys) : row.life || []);
 
+// What the scenario says of somebody, in place of the dice. Found with a title in front of the name or without it.
+const starts = new WeakMap();
+const startOf = (nature, name) => {
+  const { start } = nature; if (!isRecord(start)) return null;
+  if (!starts.has(start)) { const all = new Map(Object.entries(start).filter(([, row]) => isRecord(row)).map(([one, row]) => [foldName(one), row])); for (const [one, row] of Object.entries(start)) { const bare = foldName(plainName(one)); if (isRecord(row) && !all.has(bare)) all.set(bare, row); } starts.set(start, all); }
+  return starts.get(start).get(foldName(name)) || starts.get(start).get(foldName(plainName(name))) || null;
+};
+const genesWith = (start, dice, genes, over = []) => (start ? Object.fromEntries(GENES.map((gene) => [gene, marked(start[gene]) ? fittedTo(dice, gene, Math.trunc(Number(start[gene])), over.map((parent) => parent?.[gene])) : genes[gene]])) : genes);
+const lifeWith = (start) => (lifeKeys(start?.life).length ? lifeKeys(start.life) : null);
+
 // His own Looks is one number in one place, `character.looks`, which everything else that asks how he looks goes by. Where it isn't what he was born with, he set it.
 const sheetLooks = (row, character) => {
   const { looks: set, ...others } = row.hand || {}, { hand: _hand, ...rest } = row, n = Math.trunc(Number(character?.looks));
@@ -78,26 +90,26 @@ const bookOf = (world) => {
     const one = tree.people.get(key), stood = stands(key), fold = foldName(one.name), had = before.get(key);
     const dice = had?.dice || (key === YOU ? `${nature.seed}|you` : one.record ? `${nature.seed}|${one.record.life?.seed || one.record.id}|${one.born || ""}` : `${nature.seed}|${fold}${names.has(fold) ? `|${key}` : ""}`);
     if (!one.record) names.add(fold);
-    const blood = bloodOf(tree, key), parents = blood.map((parent) => parent && make(parent)); let row = stood;
+    const blood = bloodOf(tree, key), parents = blood.map((parent) => parent && make(parent)), start = key === YOU || one.record ? null : startOf(nature, one.name); let row = stood;
     if (!row) {
-      const genes = parents.some(Boolean) ? genesOfChild(dice, parents.map((parent) => parent && passesOn(parent, one.born)), changes) : rolledGenes(dice);
+      const over = parents.map((parent) => parent && passesOn(parent, one.born)), genes = genesWith(start, dice, parents.some(Boolean) ? genesOfChild(dice, over, changes) : rolledGenes(dice), over);
       // (Whoever has a mark out of ten as the game begins starts at that, and after that neither moves the other. His own Looks IS the one on his sheet: see below.)
       const mark = key === YOU ? Math.trunc(Number(character?.looks)) : marks.get(fold);
-      if (!had && marked(mark)) genes.looks = fittedTo(dice, "looks", mark);
+      if (!had && marked(mark) && !marked(start?.looks)) genes.looks = fittedTo(dice, "looks", mark);
       row = { dice, name: fold, genes, ...(wasOf(one) ? { was: wasOf(one) } : {}), ...(had?.hand ? { hand: had.hand } : {}) };
     }
-    if (!row.life) row = { ...row, life: had?.life || rolledLife(dice, parents.filter(Boolean).map(livesBy)) };
+    if (!row.life) row = { ...row, life: had?.life || lifeWith(start) || rolledLife(dice, parents.filter(Boolean).map(livesBy)) };
     if (key === YOU) row = sheetLooks(row, character);
     people.set(key, row); return row;
   };
   for (const one of tree.people.values()) if (!one.coming) make(one.key);
-  const book = { circle, household, character, tree, people, cards, alone, marks, kept, seed: nature.seed }; books.set(nature, book); return book;
+  const book = { circle, household, character, tree, people, cards, alone, marks, kept, seed: nature.seed, nature }; books.set(nature, book); return book;
 };
 // Somebody by the id of their card, YOU, or their name. Whoever has no card and is in no family (a leader, a governor) goes by their name alone.
 const findIn = (book, who) => {
   const { tree, cards, alone } = book, id = isRecord(who) ? who.id : who, name = isRecord(who) ? who.name : who;
   const key = who === YOU ? YOU : tree.people.has(id) ? id : cards.get(id) || tree.key(name || "") || alone.get(foldName(name)) || (foldName(name) ? `n:${foldName(name)}` : ""); if (!key) return null;
-  if (!book.people.has(key)) { const dice = `${book.seed}|${foldName(name)}`; book.people.set(key, clean(book.kept[key]) || { dice, name: foldName(name), genes: rolledGenes(dice) }); const row = book.people.get(key); if (!row.life) book.people.set(key, { ...row, life: rolledLife(dice) }); }
+  if (!book.people.has(key)) { const dice = `${book.seed}|${foldName(name)}`, start = startOf(book.nature, name); book.people.set(key, clean(book.kept[key]) || { dice, name: foldName(name), genes: genesWith(start, dice, rolledGenes(dice)) }); const row = book.people.get(key); if (!row.life) book.people.set(key, { ...row, life: lifeWith(start) || rolledLife(dice) }); }
   return { key, row: book.people.get(key), one: tree.people.get(key) || { key, name, sex: "", card: null, born: "" } };
 };
 
