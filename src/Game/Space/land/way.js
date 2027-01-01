@@ -55,16 +55,16 @@ export const createWay = ({ site, row, at, turn, way, stand = 2.6, air = 0 }) =>
 /** Everything is counted from another place now. */
 export const moveTo = (state, site) => {
   const to = between(state.site, site); site.shown = state.site.shown; state.site = site; state.at.copy(to.at(state.at)); state.turn.premultiply(to.turn); state.way.applyQuaternion(to.turn);
-  if (state.spot) { const { x, y, z } = to.at(state.spot); state.spot = { ...state.spot, x, y, z, up: to.way(state.spot.up) }; } return to;
+  for (const key of ["spot", "goal"]) if (state[key]) { const { x, y, z } = to.at(state[key]); state[key] = { ...state[key], x, y, z, up: to.way(state[key].up) }; } return to;
 };
 
-const mix = (a, b, t) => a + (b - a) * t, overOf = (site, lie, at) => (lie.over ? lie.over(at) : highOf(site, at) - lie.ground(at.x, at.z));
+const mix = (a, b, t) => a + (b - a) * t; export const overOf = (site, lie, at) => (lie.over ? lie.over(at) : highOf(site, at) - lie.ground(at.x, at.z));
 const flat = (turn) => { const f = V(0, 0, -1).applyQuaternion(turn); if (Math.hypot(f.x, f.z) < 0.05) f.copy(V(0, 1, 0).applyQuaternion(turn)); return turnBy(0, 1, 0, Math.atan2(-f.x, -f.z)); };
 const DOWN = V(0, 1, 0), STEEP = 0.25, ROUGH = 0.9, TRIES = [[0, 0], ...[24, 52].flatMap((far) => Array.from({ length: 8 }, (_, n) => [Math.cos(n * 0.785398) * far, Math.sin(n * 0.785398) * far]))];
 // Whether there is room at x, z: nothing built, no water, and the ground as flat as his three legs can do with. He stands along with the slope.
-const roomAt = (x, z, lie) => {
-  const rows = []; for (let i = -ROOM; i <= ROOM; i += ROOM / 3) for (let j = -ROOM; j <= ROOM; j += ROOM / 3) { if (Math.hypot(i, j) > ROOM) continue; if (lie.stands(x + i, z + j) > 0.6 || lie.wet(x + i, z + j)) return null; rows.push([i, j, lie.ground(x + i, z + j)]); }
-  let y = 0, a = 0, b = 0, w = 0; for (const [i, j, h] of rows) { y += h / rows.length; a += i * h; b += j * h; w += i * i; } a /= w; b /= w; if (Math.hypot(a, b) > STEEP) return null; let most = 0; for (const [i, j, h] of rows) { const by = h - y - a * i - b * j; if (Math.abs(by) > ROUGH) return null; if (Math.hypot(i, j) < ROOM * 0.7) most = Math.max(most, by); }
+export const roomAt = (x, z, lie, room = ROOM) => {
+  const rows = [], by = room / Math.round(room / (ROOM / 3)); for (let i = -room; i <= room + 1e-6; i += by) for (let j = -room; j <= room + 1e-6; j += by) { if (Math.hypot(i, j) > room) continue; if (lie.stands(x + i, z + j) > 0.6 || lie.wet(x + i, z + j)) return null; rows.push([i, j, lie.ground(x + i, z + j)]); }
+  let y = 0, a = 0, b = 0, w = 0; for (const [i, j, h] of rows) { y += h / rows.length; a += i * h; b += j * h; w += i * i; } a /= w; b /= w; if (Math.hypot(a, b) > STEEP) return null; let most = 0; for (const [i, j, h] of rows) { const by = h - y - a * i - b * j; if (Math.abs(by) > ROUGH) return null; if (Math.hypot(i, j) < room * 0.7) most = Math.max(most, by); }
   return { x, z, y: y + most * 0.6, up: V(-a, 1, -b).normalize() };
 };
 /** Where he would set down now: { x, z, y, up, pad }, right below him or a few steps off, or null where there is no room. `lie`: lie.js lieOn. */

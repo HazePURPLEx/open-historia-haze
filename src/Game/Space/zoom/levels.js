@@ -19,6 +19,8 @@ const PATHS = [0.387, 0.723, 1, 1.524, 2.77, 5.2, 9.54, 19.2, 30.1, 39.5];
 export const outOf = (au) => { const n = PATHS.findIndex((one) => au < one), rank = n < 0 ? 9 + Math.min(1, Math.log(au / 39.5)) : n === 0 ? au / 0.387 - 1 : n - 1 + Math.log(au / PATHS[n - 1]) / Math.log(PATHS[n] / PATHS[n - 1]); return REACH * (0.17 + 0.83 * (rank / 9)); };
 // How far off a world of size `r` is seen whole, where its ground takes over from its globe, and as near as he comes.
 export const wholeWorld = (r) => r * 7.4, landing = (r) => r * 1.22, lowest = (r) => r * 0.27;
+// As near as he comes to a world others live on, whose ground isn't shown from here: its globe is still sharp, and fills the picture.
+export const nearHome = (r) => r * 3;
 
 // The forty real ones: each as far from the Sun as it is, and in the direction it is, laid flat.
 export const THE_SUN = Object.freeze({ key: "sun", name: "The Sun", look: "yellow", kind: "our own star", bright: 1, heavy: 1, x: SUN.x, y: SUN.y, sun: true });

@@ -1,4 +1,6 @@
 /*! Open Historia — what is written over the picture on the way down, and on the ground © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+import { BESIDE } from "./call.js";
+
 const GOLD = "#dba94c", INK = "#f4f1ea", number = new Intl.NumberFormat("en-GB");
 export const farSaid = (metres) => (metres > 9950 ? `${number.format(Math.round(metres / 1000))} km` : metres > 950 ? `${(metres / 1000).toFixed(1)} km` : `${number.format(Math.round(metres / 10) * 10)} m`);
 export const quickSaid = (metres) => (metres > 950 ? `${(metres / 1000).toFixed(1)} km` : `${number.format(Math.round(metres))} m`);
@@ -17,6 +19,10 @@ export const drawDown = (pen, told, pointer, { name = "", homes = true } = {}) =
     const x = ((pointer.x + 1) / 2) * w, y = ((1 - pointer.y) / 2) * h; pen.shadowBlur = 0; const ring = () => { pen.beginPath(); pen.arc(x, y, 11, 0, Math.PI * 2); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { pen.moveTo(x + a * 11, y + b * 11); pen.lineTo(x + a * 17, y + b * 17); } pen.stroke(); }; pen.strokeStyle = "rgb(0 0 0 / 55%)"; pen.lineWidth = 4; ring(); pen.strokeStyle = INK; pen.lineWidth = 1.75; ring();
   } else if (told.mode === "foot" && told.ship.far > 40) mark(told.ship, "Your ship");
 };
+/** What is said to him as he calls his ship: `how` is what inGame.js call gave. */
+export const saidCalled = ({ far = 0, why = "" }) => ({
+  close: "Your ship stands close by.", lands: "Your ship is just coming down.", none: "Your ship can't come: there is no level, free ground anywhere near you.", earth: "Your ship can't come: on the Earth it stays at its space port.",
+}[why] || (far > BESIDE[1] + 5 ? `There is no room for your ship here. It comes down ${farSaid(far)} from you.` : `Your ship is coming. It comes down ${farSaid(far)} from you.`));
 /** What is said to him, and what E does now: { hint, does }. */
 export const saidDown = (told) => {
   if (told.mode === "foot") return { hint: "", does: told.near ? "Climb in" : "" }; if (told.mode !== "ship") return { hint: "", does: "" };

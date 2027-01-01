@@ -53,6 +53,140 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Space/fly/wonder/afar.js
+  {
+    id: "2027-01-creatures-from-afar",
+    kind: "minor",
+    date: "2027-01-01",
+    banners: [
+      {
+        title: "Great creatures come from afar",
+        items: [
+          "The Maw no longer turns up wherever you fly. It lives in one place in the whole galaxy, far from home, at a star wrapped in dust.",
+          "There it hangs in its own cloud and can be seen from afar. It is slow and heavy, it turns to whoever comes close, and nobody flies through it.",
+          "Swarms of jellyfish drift in from far away instead of appearing before you, once on a visit, and leave the same way.",
+          "The storm on Jupiter comes up from behind the horizon.",
+        ],
+      },
+    ],
+  },
+  // Space/seat/SeatPause.jsx, SeatBack.jsx, kept.js
+  {
+    id: "2027-01-escape-in-space",
+    kind: "minor",
+    date: "2027-01-01",
+    banners: [{
+      title: "Escape and your place in space",
+      items: [
+        "In your ship, on foot, at a station and in a city, Escape now opens a small menu: Go on, Settings, Save, Leave to the map. It never throws you out, however often you press it.",
+        "On the map of space Escape closes what is open there and brings you back to what you were playing. The maps of the Earth come only by their own buttons.",
+        'Look at the maps of the Earth whenever you like: "Back to your ship" or "Back to your walk" brings you to the very spot you left.',
+        "A game you left in space opens in space again, with the same button to go on where you were.",
+      ],
+    }],
+  },
+  // Space/fly/Flight.jsx intoCity, runtime/space/age/greatCities.js cityWord
+  {
+    id: "2027-01-way-into-their-cities",
+    kind: "minor",
+    date: "2027-01-01",
+    banners: [{
+      title: "The way into their cities",
+      items: [
+        "When you land on the home world of one of the older peoples, you are told that their city is there and how to walk in. If you haven't met them yet, you are told that too.",
+        "The button into their city is there on foot as well, beside your ship. When you leave the city, you stand where you stood before.",
+        "The card of a star says which of its worlds is somebody's home.",
+      ],
+    }],
+  },
+  // Space/land/call.js
+  {
+    id: "2027-01-call-your-ship",
+    kind: "minor",
+    date: "2027-01-01",
+    banners: [{
+      title: "Your ship comes when you call it",
+      items: [
+        "Walked too far on a moon, an empty planet or at a colony of yours? Press C, or the button at the top, and your ship flies over to you by itself.",
+        "It comes down on level, free ground 20 to 40 metres from you, or as near as it can, and tells you how far. It never comes down on you, on people or on buildings.",
+        "On the Earth it stays at its space port.",
+      ],
+    }],
+  },
+  // Space/fly/twins.js, Space/land/skies.js, Space/walk/heavensOn.js place, Space/zoom/zoomView.js
+  {
+    id: "2027-01-the-other-world-stays",
+    kind: "minor",
+    date: "2027-01-01",
+    banners: [{
+      title: "The other world stays in the sky",
+      items: [
+        "Where two worlds circle each other, the other one no longer disappears when you land. The whole of it hangs over the horizon just as you saw it from your ship, and the same when you walk into your city there.",
+        "By day you see it pale through the air, and by night with the light of its sun on it.",
+        "Where a star has a second one beside it, that one now sets with the first. It used to shine all night, with dark scraps of cloud in front of it.",
+        "On the map of space, the names of two such worlds no longer lie across each other.",
+      ],
+    }],
+  },
+  // public/space-age/vehicles, suits (scripts/space-age/suits/far.py), Space/directions.js
+  {
+    id: "2027-01-cars-from-afar",
+    kind: "minor",
+    date: "2027-01-01",
+    banners: [{
+      title: "The same from afar",
+      items: [
+        "Rovers, loaders, barriers and masts in your colonies no longer look black from far off and change as you come closer.",
+        "The black dots with a pale glow round them are gone from them.",
+        "People in space suits look as sharp from across the street as from beside them.",
+      ],
+    }],
+  },
+  // Space/zoom/zoomView.js lived, Space/zoom/levels.js nearHome
+  {
+    id: "2027-01-homes-from-above",
+    kind: "minor",
+    date: "2026-12-31",
+    banners: [{
+      title: "Their worlds from above",
+      items: [
+        "On the map of space you come as near to a people's home world as its globe looks good, and no nearer. The bare ground that showed no city is gone from there.",
+        "To see their cities, press Go there and land, as before.",
+      ],
+    }],
+  },
+  // Live/LiveTime.jsx useBoxes, Live/liveClock.js seeBoxes
+  {
+    id: "2027-01-news-boxes-go",
+    kind: "minor",
+    date: "2026-12-31",
+    banners: [{
+      title: "The news makes room",
+      items: [
+        "The boxes of news under the date go away by themselves, one after the other, once you have had about ten seconds to read them. Why time stopped stays for twenty.",
+        "Each has a ✕ to close it at once. Hold the pointer on them and they stay.",
+        "Nothing is lost: everything that happened is still in Events.",
+      ],
+    }],
+  },
+  // runtime/space/age/theirSpace.js; Game/Space/galaxy/RegionCard.jsx, stars/SendHere.jsx
+  {
+    id: "2026-12-their-space-stays-theirs",
+    kind: "minor",
+    date: "2026-12-31",
+    banners: [
+      {
+        title: "Another people's space is closed",
+        items: [
+          "No colony can be founded on any world in the space of another people, not only on their home worlds. On the galaxy map it is every region in their colour.",
+          "Your people don't fill such a region either, by a door, by spreading or by the Long Bridge. They go round it.",
+          "A people you haven't met has its space too. Where you can't settle, one line says why.",
+          "The Carina Nebula lies in Hurn space, and it can't be won from them yet.",
+          "The Sun's region and every star near the Earth stay free. The regions and colonies you have already stay yours.",
+        ],
+      },
+    ],
+  },
   // GameUI/choose/ChooseYou.jsx, runtime/chooseYou.js
   {
     id: "2026-12-who-are-you",

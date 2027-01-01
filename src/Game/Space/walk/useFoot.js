@@ -1,6 +1,6 @@
 /*! Open Historia — on foot: the keys, the mouse, what is in his hands and whom he talks to © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // For whatever has somebody on foot (Walk.jsx, and coming out of a landed ship). What is written over the picture is FootScreen.jsx; the walking itself afoot.js.
-//   const foot = useFoot(), mode = useSeat({ kind: "foot", can: !foot.busy, onEsc }), plays = mode === "in" && !foot.busy;  useFootKeys(foot, { plays, mode });
+//   const foot = useFoot(), mode = useSeat({ kind: "foot", can: !foot.busy, closes: foot.closes, spot: foot.where }), plays = mode === "in" && !foot.busy;  useFootKeys(foot, { plays, mode });
 //   foot.begin(createAfoot({ ..., tell: foot.tell }), { colony, box })  as he steps out;  foot.turn(dt, tall) for every picture, while foot.moves();  foot.end() as he goes.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { armLookOf, armsWithHim } from "../../../runtime/carriedArms.js";
@@ -11,6 +11,7 @@ import { isTyping } from "../../GameUI/useEscape.js";
 import { fetchMade, isMade } from "../arms/made.js";
 import { createTally } from "../arms/tally.js";
 import { inSteps } from "../fly/pace.js";
+import { freeMouse } from "../seat/seat.js";
 import { SEES } from "./afoot.js";
 import { writeFought } from "./fought.js";
 
@@ -27,11 +28,12 @@ export const useFoot = () => {
   useEffect(() => { for (const look of new Set(arms.map(armLookOf))) if (isMade(look)) fetchMade(look).catch(() => {}); }, [arms]);
   const own = useMemo(() => {
     const count = (leaves = false) => { const on = it.current; if (on && tally.current) void writeFought(town.current, tally.current.take(on.air, leaves), on.folk).catch((error) => setSaid(String(error?.message || error))); };
+    const say = (text) => { setSaid(text); window.clearTimeout(hush.current); hush.current = window.setTimeout(() => setSaid(""), 5000); };
     const rest = () => { held.current = {}; it.current?.sounds.beam(false); it.current?.sounds.wind(0); };
     return {
       begin: (afoot, { colony, box: canvas }) => { it.current = afoot; box.current = canvas; town.current = colony; setDigs(Boolean(afoot.dig)); },
       end: () => { window.clearTimeout(hush.current); count(true); const had = it.current; it.current = null; tally.current = null; setNear(null); setShut(false); setTalk(null); setThings(false); setHand(""); setSaid(""); setDigs(false); had?.dispose(); return had; },
-      tell: (what, more) => { tally.current ||= createTally({ lives: (one) => one.row?.lives !== false }); tally.current.told(what, more); if (what === "hurt" && over.current.red) over.current.red.style.opacity = "0.7"; if (what === "choked") it.current.wake(); if (SAID[what]) { setSaid(SAID[what]); window.clearTimeout(hush.current); hush.current = window.setTimeout(() => setSaid(""), 5000); } },
+      tell: (what, more) => { tally.current ||= createTally({ lives: (one) => one.row?.lives !== false }); tally.current.told(what, more); if (what === "hurt" && over.current.red) over.current.red.style.opacity = "0.7"; if (what === "choked") it.current.wake(); if (SAID[what]) say(SAID[what]); }, /** A line over the picture for a few seconds. */ say,
       // (Everything stands still with the menus, the map or his things before him; while he talks the others go on.)
       moves: () => Boolean(it.current) && latest.current.mode === "in" && (latest.current.plays || Boolean(it.current.talks)),
       turn: (dt, tall) => { const on = it.current; inSteps(dt, (by) => on.step(by, held.current, { tall })); on.draw(); tally.current ||= createTally({ lives: (one) => one.row?.lives !== false }); if (tally.current.due(dt)) count(); held.current.load = false; const { near: next, passes, shut: doors } = on.see(); setNear((had) => (had === next ? had : next)); setShut(doors); write(over.current, on, passes, dt); },
@@ -39,7 +41,8 @@ export const useFoot = () => {
       take: (n) => { const { arms: all, hand: has } = latest.current, one = all[n]; if (!one || !it.current) return; if (one.id === has) { it.current.fight.forget([]); setHand(""); return; } it.current.fight.draw(one.id, one.arm, armLookOf(one)); setHand(one.id); },
       // (The cutter he mines with, out and away again: walk/dig/.)
       cutter: () => { const { dig } = it.current || {}; if (!dig) return; if (dig.out) dig.away(); else { setHand(""); dig.take(); } },
-      now: (state) => { latest.current = state; }, count, rest, open: () => setThings(true), shut: () => setThings(false),
+      now: (state) => { latest.current = state; },
+      /** Where he is, and what Escape shuts: useSeat.js. */ where: () => it.current?.walker.where() || null, closes: () => { if (it.current?.talks) { it.current.talk(null); setTalk(null); return true; } if (!latest.current.things) return false; setThings(false); return true; }, count, rest, open: () => setThings(true), shut: () => setThings(false),
       // (Where the mouse can't be kept in the picture he looks round with a button held down.)
       lock: () => { const picture = box.current; if (!picture?.requestPointerLock) { setFree(true); return; } Promise.resolve(picture.requestPointerLock()).then(() => setFree(false)).catch(() => setFree(true)); },
     };
@@ -51,9 +54,9 @@ export const useFoot = () => {
 
 /** The keys and the mouse, while `plays`; with the menus, the map, a talk or his things before him the mouse is his again. */
 export const useFootKeys = (foot, { plays, mode }) => {
-  const { own, it, box: canvas, held, latest, near, arms, hand } = foot; useEffect(() => { own.now({ plays, near, arms, hand, mode }); });
+  const { own, it, box: canvas, held, latest, near, arms, hand } = foot; useEffect(() => { own.now({ plays, near, arms, hand, mode, things: foot.things }); });
   const { rest, take, speak, count, lock } = own;
-  useEffect(() => { if (plays) { lock(); return; } rest(); count(); if (document.pointerLockElement) document.exitPointerLock(); }, [plays, lock, rest, count]);
+  useEffect(() => { if (plays) { lock(); return; } rest(); count(); freeMouse(); }, [plays, lock, rest, count]);
   // (Before anything else of the game hears them: its maps have keys of their own.)
   useEffect(() => {
     const onKey = (event) => {

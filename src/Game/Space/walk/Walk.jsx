@@ -15,9 +15,10 @@ import { colonyBy } from "../../../runtime/space/age/standing.js";
 import { overgrown } from "../../../runtime/space/age/swampWorld.js";
 import { MAKER_BASE } from "../../GameUI/makerReady.js";
 import { LEAK } from "../arms/leak.js";
-import { slowTime } from "../../Live/clock.js";
+import { landingsOn } from "../fly/marks.js";
 import { createPace } from "../fly/pace.js";
-import { useSeat } from "../seat/useSeat.js";
+import { twinOver } from "../land/skies.js";
+import { useSeat, useSlowTime } from "../seat/useSeat.js";
 import { createSharpness } from "../sharpness.js";
 import { wildRound } from "../life/wild/scene.js";
 import { sunAt, sunWay } from "../talk/night.js";
@@ -40,11 +41,11 @@ import "./walk.css";
 
 const breath = () => new Promise((go) => { requestAnimationFrame(() => { setTimeout(go, 30); }); });
 
-/** `colony`: its id, or that of a base; `onEnd()`: back to its page. */
-export default function Walk({ colony: id, onEnd }) {
-  const [stage, setStage] = useState("wait"), canvas = useRef(null), left = useRef(onEnd), ready = stage === "walk", foot = useFoot(), { own } = foot; useEffect(() => { left.current = onEnd; });
+/** `colony`: its id, or that of a base; `from`: where in it he stood before (walker.js), or null; `onEnd()`: back to its page. */
+export default function Walk({ colony: id, from = null, onEnd }) {
+  const [stage, setStage] = useState("wait"), canvas = useRef(null), left = useRef(onEnd), begins = useRef(from), ready = stage === "walk", foot = useFoot(), { own } = foot; useEffect(() => { left.current = onEnd; });
   useDoing("on foot in a colony"); useDoing(stage === "wait" ? "opening it" : "");
-  const mode = useSeat({ kind: "foot", can: !foot.busy && stage !== "wait", onEsc: () => left.current() }), plays = ready && mode === "in" && !foot.busy; useFootKeys(foot, { plays, mode });
+  const mode = useSeat({ kind: "foot", can: !foot.busy && stage !== "wait", closes: own.closes, spot: own.where }), plays = ready && mode === "in" && !foot.busy; useFootKeys(foot, { plays, mode });
 
   // --- The city, as it is today
   useEffect(() => {
@@ -61,13 +62,13 @@ export default function Walk({ colony: id, onEnd }) {
     (async () => {
       const now = today(), its = asColony(now.world, id, now.date), colony = its.id ? colonyBy(its.world, its.id) : null; if (!colony) { left.current(); return; }
       const made = (await madeLists.load("people").catch(() => null)) || []; await breath(); if (gone) return;
-      const hour = hourNow(), stands = cityThere(its.world, colony, now.date), city = cityOf(stands), sky = heavensOf(stands.place, stands.bars), earth = sky.bodies.some((one) => (one.skin || one.key) === "earth") ? await earthNow().catch(() => null) : null, giant = sky.bodies[0]?.skin, clouds = giant ? await loadGiantSkin(giant).catch(() => null) : null; if (gone) return; painted = paintHeavens(sky, { pictures: { ...(earth ? { earth } : {}), ...(clouds ? { [giant]: clouds } : {}) } });
+      const hour = hourNow(), stands = cityThere(its.world, colony, now.date), city = cityOf(stands), beside = await twinOver(stands.place, landingsOn(its.world, stands.place, now.date), its.id).catch(() => ({})), sky = heavensOf(stands.place, stands.bars, beside), earth = sky.bodies.some((one) => (one.skin || one.key) === "earth") ? await earthNow().catch(() => null) : null, giant = beside.twin ? null : sky.bodies[0]?.skin, clouds = giant ? await loadGiantSkin(giant).catch(() => null) : null; if (gone) return; painted = paintHeavens(sky, { pictures: { ...beside.pictures, ...(earth ? { earth } : {}), ...(clouds ? { [giant]: clouds } : {}) } });
       // (A step at a time, so that the page goes on meanwhile. Whoever has left by then is not there to see it.)
       const built = await between(makeWalk({ canvas: box, city, painted, place: stands.place, seed: stands.seed, near: stands.near, sun: sunAt(hour) })), solid = await between(built.solidly()); await between(solid.work()); await between(readyHands()); if (gone) { built.dispose(); painted.dispose(); return; } walk = built;
       wild = wildRound(walk, { place: stands.place, bars: city.bars, seed: stands.seed }); await breath(); if (gone) return; turf = createTurf(walk, { bars: overgrown(stands.place, city.bars), seed: stands.seed }); if (walk.theme?.sky.mist) { mist = createMist(walk.all, walk.theme); mist.from({ height: (x, z) => walk.ground(x, z), sea: walk.sea, seed: stands.seed }); walk.scene.add(mist.group); } await breath(); if (gone) return;
       const afoot = await between(makeAfoot({ walk, solid, city, place: stands.place, people: peopleAt(id, hour), made, guards: colony.people > 0, looks: looksIn(made, now), base: MAKER_BASE, hour, rules: leakRules(its.world, LEAK), airless: airlessIn(colony, now.date), calm, tell: own.tell })); if (gone) { afoot.dispose(); return; } his = afoot.walker.me; own.begin(afoot, { colony: its.id, box }); pass = goesOn(afoot, id, hour);
       // (What draws it all, and its pictures, are in the graphics card before it is first drawn.)
-      size(); afoot.step(0, {}); await sceneReady(walk.renderer, walk.scene, walk.camera, { gone: () => gone }); if (gone) return;
+      afoot.walker.stands(begins.current); size(); afoot.step(0, {}); await sceneReady(walk.renderer, walk.scene, walk.camera, { gone: () => gone }); if (gone) return;
       afoot.draw(); await afoot.fill().catch((error) => console.warn("[walk] the people could not be fetched", error)); await wild.comes; if (gone) return; grows(0.001, true);
       // (He stands on that world from now on, and hasn't only flown there.)
       void mutateWorldState((world) => withStood(world, colony.place, now.date));
@@ -77,13 +78,13 @@ export default function Walk({ colony: id, onEnd }) {
     return () => { gone = true; cancelAnimationFrame(frame); window.removeEventListener("resize", size); own.end(); wild?.dispose(); turf?.dispose(); mist?.dispose(); walk?.dispose(); painted?.dispose(); };
   }, [id, own]);
 
-  useEffect(() => slowTime(), []);
+  useSlowTime(mode);
   const { its, name } = useMemo(() => { const { world, date } = today(), found = world ? asColony(world, id, date) : {}; return { its: found.id || id, name: found.id ? colonyBy(found.world, found.id)?.name || "" : "" }; }, [id]);
   return createPortal(<section className="oh-walk oh-seat" data-mode={mode} data-stage={stage} data-steers={plays ? "" : undefined} aria-label={`On foot in ${name}`}>
     <canvas ref={canvas} />
     {stage === "wait" && <p className="oh-walk-word" role="status">On your way into <span data-no-translate="">{name}</span></p>}
     {stage === "none" && <p className="oh-walk-word" role="alert">The city can&apos;t be drawn: this browser gives the game no 3D.</p>}
     {!ready && mode === "in" && <nav className="oh-walk-ways"><button type="button" onClick={() => left.current()}>Leave</button></nav>}
-    <FootScreen foot={foot} plays={plays} shown={ready && mode === "in"} colony={its} onLeave={() => left.current()} />
+    <FootScreen foot={foot} plays={plays} shown={ready && mode === "in"} colony={its} />
   </section>, document.body);
 }

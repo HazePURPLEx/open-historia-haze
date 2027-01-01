@@ -9,13 +9,14 @@ import { realOddIn, STARS_EACH, starsIn, starsOfSquare } from "./farStars.js";
 import { withOrder } from "./fleets.js";
 import { sectorPost } from "./governed.js";
 import { withGovernor } from "./governors.js";
-import { daysToFull, doorPrice, galaxyLearns, galaxySum, GREAT_PLACES, galaxyOpen, PRIZES, reached, regionBrings, regionName, regionOf, REGIONS, REGION_COUNT, regionsOf, shareAt, towardsSaid, withDoor, withRegionName, withTowards } from "./galaxy.js";
+import { daysToFull, doorPrice, freeRegions, galaxyLearns, galaxySum, GREAT_PLACES, galaxyOpen, PRIZES, reached, regionBrings, regionName, regionOf, REGIONS, REGION_COUNT, regionsOf, shareAt, towardsSaid, withDoor, withRegionName, withTowards } from "./galaxy.js";
 import { regionAt } from "./galaxyShape.js";
 import { GALAXY_DIALS } from "./dials.js";
 import { monthOfAge } from "./money.js";
 import { ageOf, withAge } from "./record.js";
 import { ODD_STARS } from "./oddStars.js";
 import { lightYears, regionOfStar, starNamed, worldsRound } from "./stars.js";
+import { closedTo } from "./theirSpace.js";
 import { TREE, withGoal } from "./tree.js";
 
 const DAY = "2030-01-01", HIM = "Rowan Marsh", when = { date: DAY, round: 3 }, json = (value) => JSON.parse(JSON.stringify(value));
@@ -55,7 +56,7 @@ test("it begins where his first colony round another star is once he has five, a
   const four = world(["Warp Two"], { colonies: FIVE.colonies.slice(0, 4) }); assert.equal(regionsOf(run(four, 400)).length, 0); assert.match(withDoor(four, HIM, regionOfStar("sun"), when).problem, /people at 5 other stars first. You have 4 so far/); assert.equal(regionsOf(run({ ...world(["Warp Two"], HOME), builtInRules: { "c-region": "" } }, 3)).length, 1);
   assert.equal(shareAt(0), 0); assert.equal(shareAt(12), 1); assert.ok(Math.abs(shareAt(9) - 0.525) < 0.01); assert.ok(Math.abs(shareAt(9 - Math.log(9)) - 0.105) < 0.002);
   // A second colony, in a region of its own, begins nothing by itself: he opens that region from there (below).
-  const two = run(world(["Warp Two"], { colonies: [...FIVE.colonies, { id: "colony-2", name: "Far Haven", place: worldsRound(starsIn(250)[4].key)[0].key, since: "2029-06-01", people: 1000 }] }), 400); assert.deepEqual(regionsOf(two).map(({ n }) => n), [250], "the first of them");
+  const two = run(world(["Warp Two"], { colonies: [...FIVE.colonies, { id: "colony-2", name: "Far Haven", place: worldsRound(starsIn(200)[4].key)[0].key, since: "2029-06-01", people: 1000 }] }), 400); assert.deepEqual(regionsOf(two).map(({ n }) => n), [200], "the first of them");
 });
 
 test("how long one takes to fill, and to send people on: once, and not before Seed Ships", () => {
@@ -70,9 +71,9 @@ test("a door costs more for each region he holds, and less by what he has found 
   const all = TREE.map((one) => one.name), perseus = GREAT_PLACES.find((one) => one.key === "perseus"), held = (many, extra = {}) => ({ regions: { ...Object.fromEntries(REGIONS.filter((one) => one.n !== regionAt(perseus.x, perseus.y).n).slice(0, many).map(({ n }) => [n, { begun: DAY, at: 0 }])), ...extra } }), price = (names, more) => doorPrice(world(names, more), 480, DAY);
   assert.deepEqual([0, 1, 2, 9].map((many) => price(without("A Thousand Doors"), held(many))), [5e10, 2e11, 4.5e11, 5e12]);
   assert.equal(price(all, held(9)), 2.5e12); assert.equal(price(without("A Thousand Doors"), held(8, { [regionAt(perseus.x, perseus.y).n]: { begun: DAY, at: 0 } })), 3.75e12);
-  const place = worldsRound(starsIn(250)[4].key)[0].key, his = (names, more = {}) => world(names, { ...held(1), colonies: [{ id: "colony-1", name: "Far Haven", place, since: "2029-12-01", people: 1000 }], ...more });
+  const place = worldsRound(starsIn(200)[4].key)[0].key, his = (names, more = {}) => world(names, { ...held(1), colonies: [{ id: "colony-1", name: "Far Haven", place, since: "2029-12-01", people: 1000 }], ...more });
   // From a colony of his there: half of it, and no Far Door needed; and it is that colony's people who fill it.
-  assert.equal(doorPrice(his(["Warp Two"]), 250, DAY), 1e11); assert.equal(doorPrice(his(["Warp Two"]), 249, DAY), 2e11); const open = withDoor(his(["Warp Two"]), HIM, 250, when).world; assert.equal(regionOf(open, 250).by, "ark"); assert.equal(Math.round(ageOf(open).credits * 1000), 9e12 - 1e11); assert.match(withDoor(his(["Warp Two"]), HIM, 249, when).problem, /The Far Door first, or a colony there/);
+  assert.equal(doorPrice(his(["Warp Two"]), 200, DAY), 1e11); assert.equal(doorPrice(his(["Warp Two"]), 249, DAY), 2e11); const open = withDoor(his(["Warp Two"]), HIM, 200, when).world; assert.equal(regionOf(open, 200).by, "ark"); assert.equal(Math.round(ageOf(open).credits * 1000), 9e12 - 1e11); assert.match(withDoor(his(["Warp Two"]), HIM, 249, when).problem, /The Far Door first, or a colony there/);
   // What each technology and great place says is what the numbers do.
   const says = (name) => TREE.find((one) => one.name === name).gives; assert.match(says("Seed Ships"), /fills twice as fast, and sends people on to one more/); assert.match(says("A Thousand Doors"), /costs you half/); assert.match(PRIZES.perseus, /a quarter less/); assert.match(PRIZES.eagle, /a quarter faster/); assert.match(PRIZES.carina, /a quarter faster/); assert.match(PRIZES.crab, /a quarter faster/); assert.match(PRIZES.centre, /doubled/);
   const { seedShips, sends, sendsWithSeeds, thousandDoors, perseus: third, eagle, carina, crab, centre } = GALAXY_DIALS; assert.deepEqual([seedShips, sends, sendsWithSeeds, thousandDoors, third, eagle, carina, crab, centre], [2, 0, 1, 0.5, 0.75, 1.25, 1.25, 1.25, 2], "turn one of these, and mend what it says of itself");
@@ -80,7 +81,7 @@ test("a door costs more for each region he holds, and less by what he has found 
 
 test("a galaxy begun by the old numbers stays as it is, and goes on by the new", () => {
   const all = TREE.map((one) => one.name), regions = Object.fromEntries(REGIONS.slice(0, 300).map(({ n }) => [n, { begun: "2028-01-01", at: 0, ...(n < 100 ? { sent: 7 } : {}) }])), was = world(all, { regions, galaxy: { grown: 8e6, pace: 16427, wait: 1.5e6, to: 7, brings: 5e10 } }), next = run(was, 1);
-  assert.equal(galaxySum(was).begun, 300); assert.ok(galaxySum(next).share >= galaxySum(was).share); assert.ok(ageOf(next).galaxy.pace < 700 && ageOf(next).galaxy.to === 1); assert.equal(galaxySum(run(was, 3)).begun, 480, "those that never sent on do so, once"); assert.equal(regionOf(run(was, 3), 50).sent, 7);
+  assert.equal(galaxySum(was).begun, 300); assert.ok(galaxySum(next).share >= galaxySum(was).share); assert.ok(ageOf(next).galaxy.pace < 700 && ageOf(next).galaxy.to === 1); const later = run(was, 3), theirs = closedTo(later, addGameDays(DAY, 3)); assert.equal(galaxySum(later).begun, 480 - Object.keys(theirs).length, "those that never sent on do so, once, into all that is free"); assert.ok(Object.keys(theirs).length > 5); assert.equal(freeRegions(later, addGameDays(DAY, 3)), 0); assert.ok(ageOf(later).told.some(({ says }) => says === "There are people of yours in every region of the galaxy that no other people holds")); assert.equal(regionOf(run(was, 3), 50).sent, 7);
   const full = world(all, { regions: Object.fromEntries(REGIONS.map(({ n }) => [n, { begun: "2028-01-01", at: 0, sent: 7 }])), galaxy: { grown: 13e6, pace: 16427, wait: 1.5e6, to: 7, brings: 2e11 } }); assert.equal(galaxySum(run(full, 400)).full, REGION_COUNT);
 });
 
@@ -110,8 +111,8 @@ test("a door, an Ark, a great place, somebody to run it, and what it brings", ()
   const base = world(TREE.map((one) => one.name)), open = withDoor(base, HIM, crab, when).world; assert.equal(regionOf(open, crab).by, "door"); assert.equal(Math.round(ageOf(open).credits * 1000), 9e12 - 2.5e10, "half, with A Thousand Doors");
   assert.match(withDoor(open, HIM, crab, when).problem, /there already/); assert.equal(reached(open, "crab", DAY), DAY); assert.equal(galaxyLearns(open, DAY), 1.25); assert.ok(ageOf(open).told.some((row) => row.what === "great" && row.says.includes("Crab"))); assert.equal(Object.keys(PRIZES).length, 5);
   // An Ark to a world in a region far away founds a colony, and the region begins that day.
-  const star = starsIn(250)[4], place = worldsRound(star.key)[0].key, sent = withOrder({ ...world(TREE.map((one) => one.name), { fleets: [{ id: "fleet-1", name: "New Hope", colour: "gold", ships: { ark: 1 }, at: "earth" }] }), builtInRules: { "c-region": "1" } }, HIM, "fleet-1", { do: "carry", from: "earth", to: place }, when);
-  assert.equal(sent.problem, undefined); const there = run(sent.world, 5); assert.equal(regionOf(there, 250).by, "ark"); assert.equal(regionOf(there, 250).begun, addGameDays(DAY, 1)); assert.equal(ageOf(there).colonies[0].place, place);
+  const star = starsIn(200)[4], place = worldsRound(star.key)[0].key, sent = withOrder({ ...world(TREE.map((one) => one.name), { fleets: [{ id: "fleet-1", name: "New Hope", colour: "gold", ships: { ark: 1 }, at: "earth" }] }), builtInRules: { "c-region": "1" } }, HIM, "fleet-1", { do: "carry", from: "earth", to: place }, when);
+  assert.equal(sent.problem, undefined); const there = run(sent.world, 5); assert.equal(regionOf(there, 200).by, "ark"); assert.equal(regionOf(there, 200).begun, addGameDays(DAY, 1)); assert.equal(ageOf(there).colonies[0].place, place);
   const ran = withGovernor(open, sectorPost(crab), "robots", when).world; assert.equal(regionOf(ran, crab).run, "robots"); assert.match(withGovernor(open, sectorPost(5), "robots", when).problem, /Nobody/); assert.match(withGovernor(open, sectorPost(crab), "nobody-i-know", when).problem, /can't/);
   const named = withRegionName(open, crab, "  New  Kent ", when).world; assert.equal(regionOf(named, crab).name, "New Kent"); assert.equal(regionName(named, crab), "New Kent"); assert.equal(regionName(withRegionName(named, crab, "", when).world, crab), REGIONS[crab - 1].name); assert.match(withRegionName(open, 5, "X", when).problem, /aren't there/);
   const later = run(open, 15000), brings = monthOfAge(later, addGameDays(DAY, 15000)).find((row) => row.key === "galaxy").amount, more = monthOfAge(run(ran, 15000), addGameDays(DAY, 15000)).find((row) => row.key === "galaxy").amount; assert.ok(brings > 1e9 && more > brings, `${brings}`);
