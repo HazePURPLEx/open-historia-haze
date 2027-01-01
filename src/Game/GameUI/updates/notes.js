@@ -53,6 +53,23 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Space/fly/wonder/afar.js
+  {
+    id: "2027-01-creatures-from-afar",
+    kind: "minor",
+    date: "2027-01-01",
+    banners: [
+      {
+        title: "Great creatures come from afar",
+        items: [
+          "The Maw no longer turns up wherever you fly. It lives in one place in the whole galaxy, far from home, at a star wrapped in dust.",
+          "There it hangs in its own cloud and can be seen from afar. It is slow and heavy, it turns to whoever comes close, and nobody flies through it.",
+          "Swarms of jellyfish drift in from far away instead of appearing before you, once on a visit, and leave the same way.",
+          "The storm on Jupiter comes up from behind the horizon.",
+        ],
+      },
+    ],
+  },
   // Space/seat/SeatPause.jsx, SeatBack.jsx, kept.js
   {
     id: "2027-01-escape-in-space",
