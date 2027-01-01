@@ -50,10 +50,8 @@ One role builds all five: the one for the systems. None of them needs a file tha
 - Tax that can't be paid is kept in pounds, as a company's `taxOwed` is. Today it goes back into `taxable`, so £20 owed at 20% becomes £30 when the rate rises to 30%. A company's tax stays as it is.
 - The cost of an army one wrote oneself stays out, so that it never ruins anybody.
 - A debt under one pound brings no letter.
-- **The speed of play never decides about a letter.** This holds for every amount with a fixed rate, on both sides: rent, upkeep and regular costs, wages and regular income.
-  - Within a month, what is charged or paid now is the rounded sum from the start of the month to today, less the rounded sum to the step before.
-  - A stretch over several months adds up the rounded sum of **each calendar month in it**, also when it is worked out in one go.
-  - A rate that changes in the middle of a month needs its day written down, and starts a new count.
+- **The speed of play never decides about a letter.** The owner has said yes to the payday, so every amount with a fixed rate is booked once, when its calendar month closes: [PAYDAY.md](PAYDAY.md). A stretch over several months closes each month by itself, also when it is worked out in one go.
+  - Only the close says who is owed, in today's order of payment.
   - Tests, each in one stretch, by the week, by the day, and saved and loaded after the 28th, with the same creditor, sum and day of the letter: June with £590.78 in hand and £7,200 upkeep a year (£1.00 owed); June with £97.63 in hand and a job at £6,000 a year (£1.00 owed); all of 2017 at £7,200 (£7,200.02 charged), and all of 2016, a leap year (£7,219.74).
 - **Exact test:** £600 due, £400 in the bank, £50 in cash: £150 owed. End the tenancy, save, load, close a month without income: still £150. Pay it once: nothing owed.
 
@@ -82,7 +80,7 @@ So months cost about twice as much. A long skip needs a bar that moves and a way
 
 ## If Saturday is only half as long
 1. The Liss family comes together in one trial for the owner to play.
-2. The forgotten debts are mended, in two steps that can each go out alone: first what is owed stays owed, then the exact pennies. The letter comes after both.
+2. The forgotten debts are mended, in two steps that can each go out alone: first what is owed stays owed, then the payday. The letter comes after both.
 3. The small test in the warehouse, if there is time. Everything else waits without harm.
 
 The fight's own rules are another role's work and run beside this, as the owner wants.
