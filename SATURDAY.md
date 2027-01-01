@@ -14,7 +14,7 @@
 | Chapter | Rows |
 |---|---|
 | [1. Ready to join, or nearly](#1-ready-to-join-or-nearly) | 7 |
-| [2. Begun](#2-begun) | 52 |
+| [2. Begun](#2-begun) | 53 |
 | [3. Approved, not begun](#3-approved-not-begun) | 25 |
 | [4. Waits for the owner's answer](#4-waits-for-the-owners-answer) | 41 |
 | [5. Ideas for later](#5-ideas-for-later) | 20 |
@@ -92,6 +92,7 @@
 | 2.50 | **368:** a route with nothing to send clears the warnings of a colony | Mended by PR 375 in 0.0.61, report still open | issue 368 | the issue | Check once, close | no |
 | 2.51 | **73, 219, 238, 248, 250, 257, 260, 287:** very slow without a graphics card | Most were made quicker; none was seen on a real card | the issues | the issues | Try again on the newest version, close what is good | row 4.12 |
 | 2.52 | **391, 392:** the testers' closing reports; **399:** messages of the main team | Read; every fault in them has an issue of its own | the issues | the issues | Close 391 and 392 when their issues are done. 399 stays | no |
+| 2.53 | **Money promised by a life card is never paid once the AI is on.** Pay £90 for the boiler, turn the AI on, and the £90 promised 30 days later doesn't come: only the game without the AI pays such promises | Not mended. Found in the planning talk and tried with the game's own functions on 1 January | `try/editor`: `src/runtime/lifeCards/deal.js` (`landLifeCards`), `src/Game/AI/gameplay.js` | [issue 399, 1 January, 13:19](https://github.com/HazePURPLEx/open-historia-haze/issues/399#issuecomment-8281890182) | Pay what was promised in every way of playing, also with event cards switched off; deal new cards only as today. Test: a skip of 31 days with the AI on, save, load, one more day: the £90 comes exactly once | no, a clear fault |
 
 ## 3. Approved, not begun
 | # | What | How far | Branch or PR | Guide | Next step | Owner still to decide? |
