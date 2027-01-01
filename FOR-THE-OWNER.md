@@ -26,6 +26,7 @@ Written on 1 January from the talk in [issue 399](https://github.com/HazePURPLEx
 | 1 | Is the Solar System seen straight down too, like the stars? | Yes |
 | 2 | May the player fight one of the great peoples, and win or lose regions? | Yes, after the small war works |
 | 3 | May the Liss be joined switched off, so that players get all new worlds in one update? | Yes |
+| 4 | What happens when somebody lands on ground that another holds? Today your six people simply take it over, and nobody minds | It stays possible, but the holder answers: a protest, a price, or a quarrel |
 
 Until you say otherwise we plan with our suggestions.
 
