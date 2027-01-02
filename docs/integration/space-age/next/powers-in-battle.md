@@ -45,3 +45,10 @@ Notice `2027-01-powers-in-battle`. Pictures: `/mnt/project-files/space-age/fate-
 
 ## Not checked
 A battle reached from a whole game in the Windows client, a real graphics card, the sound by ear.
+
+# Powers against a rival's demand
+Everything after commit `5c39430c3`. The owner said yes on 2 January, 18:19, having read these two rules word for word (`rules/numbers.js` `SPACE_POWERS`):
+- `h-bluff`: With a power that brings luck, whoever comes for your land or names a price always believes your bluff. Deleted, they believe it as often as anybody's.
+- `h-wins`: With a power that makes peoples like you, you can win over whoever comes for your land or names a price. They turn round, and whoever wanted land offers to buy it instead. Deleted, you can't.
+
+Built in `owners/quarrels.js` (answer `win`, `luckyBluff`, `winsOver`) and `rivals/RivalCard.jsx`. The luck holds also while he is late with the Kessari. Nothing is told to the AI. Notice `2027-01-powers-against-rivals`. Not played in the built game.
