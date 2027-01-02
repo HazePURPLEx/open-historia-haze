@@ -6,6 +6,7 @@ import { inSteps } from "../../../src/Game/Space/fly/pace.js";
 import { AIMS, DOES, MARKS, SAYS, TOLD } from "../../../src/Game/Space/made/finds/desert.js";
 import { bareFor, layOut } from "../../../src/Game/Space/made/finds/layOut.js";
 import { createFinds, withFinds } from "../../../src/Game/Space/made/finds/onMade.js";
+import { loadMatter } from "../../../src/Game/Space/made/finds/matter.js";
 import { SHAPES } from "../../../src/Game/Space/made/finds/shapes.js";
 import { createFindSounds } from "../../../src/Game/Space/made/finds/sound.js";
 import { createLand } from "../../../src/Game/Space/made/land.js";
@@ -13,7 +14,7 @@ import { createMade } from "../../../src/Game/Space/made/scene.js";
 import { createWalker, EYE } from "../../../src/Game/Space/walk/walker.js";
 
 const $ = (id) => document.getElementById(id), KEYS = { KeyW: "ahead", ArrowUp: "ahead", KeyS: "back", ArrowDown: "back", KeyA: "left", ArrowLeft: "left", KeyD: "right", ArrowRight: "right", ShiftLeft: "fast", ShiftRight: "fast", Space: "jump" }, held = {}, ratio = Math.min(window.devicePixelRatio || 1, 1.5);
-const worker = () => new Worker(URL.createObjectURL(new Blob([window.WORKER], { type: "text/javascript" }))), skins = new Blob([Uint8Array.from(atob(window.SKINS), (c) => c.charCodeAt(0))], { type: "image/webp" }), sounds = createFindSounds();
+const worker = () => new Worker(URL.createObjectURL(new Blob([window.WORKER], { type: "text/javascript" }))), blob = (one) => new Blob([Uint8Array.from(atob(one), (c) => c.charCodeAt(0))], { type: "image/webp" }), skins = blob(window.SKINS), sounds = createFindSounds();
 { const seen = {}, bytes = (one) => Uint8Array.from(atob(one), (c) => c.charCodeAt(0)); Cache.enabled = true; for (const [name, one] of Object.entries(window.MODELS)) if (name.endsWith(".glb")) Cache.add(`file:/${name}`, bytes(one).buffer); else seen[`/${name}`] = URL.createObjectURL(new Blob([bytes(one)], { type: "image/webp" })); DefaultLoadingManager.setURLModifier((url) => seen[url] || url); }
 const LEVELS = { maximum: "low", medium: "maximum", low: "medium" }, GUST = 0.05; let graphics = new URLSearchParams(window.location.search).get("graphics") || "maximum", it = null, walker = null, ride = null, finds = null, frame = 0, before = 0, playing = false, by_hand = false, clock = 0, cardTill = 0, toldTill = 0; const took = [];
 const size = () => it?.size(window.innerWidth, window.innerHeight, ratio);
@@ -38,8 +39,8 @@ const press = () => { if (!playing) return; const had = finds.offers(); if (had)
 const around = (solid) => Object.create(solid, { clear: { value: (x, z, r, y, free) => { const to = solid.clear(x, z, r, y, free); return ride ? ride.clear(to.x, to.z, r) : to; } } });
 const begin = async () => {
   sounds.wake(); playing = false; cancelAnimationFrame(frame); $("first").hidden = $("end").hidden = true; $("play").hidden = true; $("wait").hidden = false; await new Promise((ok) => { setTimeout(ok, 40); }); finds?.storm.dispose(); ride?.dispose(); ride = null; if (it) { it.dispose(); const old = $("c"); old.replaceWith(old.cloneNode()); } for (const [, e] of marks) e.remove(); marks.clear();
-  const say = window.SAY, places = layOut(createLand(say), say.start); it = createMade({ canvas: $("c"), say: withFinds(say, places, bareFor(places)), worker, skins, shapes: SHAPES }); it.graphics(graphics); size(); const { x, z, turn: way } = say.start; walker = createWalker({ x, z, turn: way, solid: around(it.solid()), ground: it.ground, sea: it.sea, boost: 4, gravity: say.pull }); it.camera.position.set(x, it.ground(x, z) + EYE, z); await it.ready();
-  walker.me.y = it.ground(x, z); ride = await rideOnMade({ made: it, walker, gravity: say.pull }); finds = createFinds({ made: it, places, walker, ride, hue: say.weather.colour, wind: say.weather.wind[0], sounds }); look(); ride.warm(() => finds.warm(() => it.render())); look(); it.render(); clock = cardTill = toldTill = 0; $("card").hidden = true; text("told", ""); hud(); $("wait").hidden = true; $("play").hidden = false; playing = true; before = performance.now(); frame = requestAnimationFrame(turn);
+  const say = window.SAY, places = layOut(createLand(say), say.start); it = createMade({ canvas: $("c"), say: withFinds(say, bareFor(places)), worker, skins, shapes: SHAPES }); it.graphics(graphics); size(); const { x, z, turn: way } = say.start; walker = createWalker({ x, z, turn: way, solid: around(it.solid()), ground: it.ground, sea: it.sea, boost: 4, gravity: say.pull }); it.camera.position.set(x, it.ground(x, z) + EYE, z); const matter = loadMatter("desert", window.MATTER.map(blob)); await it.ready();
+  walker.me.y = it.ground(x, z); ride = await rideOnMade({ made: it, walker, gravity: say.pull }); finds = createFinds({ made: it, matter: await matter, places, walker, ride, hue: say.weather.colour, wind: say.weather.wind[0], sounds }); look(); ride.warm(() => finds.warm(() => it.render())); look(); it.render(); clock = cardTill = toldTill = 0; $("card").hidden = true; text("told", ""); hud(); $("wait").hidden = true; $("play").hidden = false; playing = true; before = performance.now(); frame = requestAnimationFrame(turn);
 };
 const done = () => { playing = false; document.exitPointerLock?.(); $("found").replaceChildren(...finds.it.found.map((id) => { const li = document.createElement("li"); li.textContent = SAYS[id][0]; return li; })); $("end").hidden = false; };
 $("go").onclick = $("again").onclick = begin; $("stay").onclick = () => { $("end").hidden = true; playing = true; before = performance.now(); };
