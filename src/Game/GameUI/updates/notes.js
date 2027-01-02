@@ -64,6 +64,7 @@ const NEW_UPDATES = [
         "\"Create Scenario\" now begins on Fate's own map, and you play as one person. A country or a group is a switch on the scenario's Simulation page.",
         "\"Your last order\" in space says where you are going, not just that you are on your way.",
         "The crew page says \"an engineer\".",
+        "You can open the map while walking in a people's city and go to another planet; the game no longer stops.",
       ],
     }],
   },
