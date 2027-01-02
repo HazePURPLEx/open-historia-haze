@@ -1,20 +1,80 @@
 /*! Open Historia — an evening with somebody. AGPL-3.0-or-later. */
-/* The talking panel's colours (Space/talk/talk.css). Over a walk, and under the page "Go to my place" opens. */
-.oh-evening { background: #14110e; color: #f4f1ea; font-family: Figtree, system-ui, sans-serif; inset: 0; position: fixed; z-index: 10044; }
+/* The picture fills the screen, and what is said stands over its foot. Over a walk there is no picture. Under the page "Go to my place" opens. */
+.oh-evening { background: #232a31; color: #f4f1ea; font-family: Figtree, system-ui, sans-serif; inset: 0; position: fixed; z-index: 10044; }
 .oh-evening[data-walk] { background: transparent; }
-.oh-evening .oh-scene-stage { inset: 0 0 17rem; overflow: hidden; position: absolute; }
+.oh-evening .oh-scene-stage { inset: 0; overflow: hidden; position: absolute; }
 .oh-evening .oh-scene-stage > div { inset: 0; position: absolute; }
 .oh-evening .oh-scene-stage > span { background: #1c1814; color: #b9bdc2; display: grid; font-size: 1rem; inset: 0; place-content: center; position: absolute; }
-.oh-evening .oh-talk { width: 52rem; }
-.oh-evening .oh-talk ol { max-height: 4.6rem; min-height: 1.5rem; }
 .oh-evening-do { display: flex; flex-wrap: wrap; gap: .5rem; }
 .oh-evening-do button, .oh-evening-no button { background: rgba(244, 241, 234, .08); border: 1px solid rgba(244, 241, 234, .24); border-radius: 999px; color: #f4f1ea; cursor: pointer; font: inherit; font-weight: 600; min-height: 2.75rem; padding: 0 1.1rem; }
 .oh-evening-do button:hover, .oh-evening-no button:hover { border-color: #dba94c; }
-.oh-evening-do button[aria-pressed=true] { background: rgba(219, 169, 76, .2); border-color: #dba94c; }
-.oh-evening-do button[data-home] { background: #dba94c; border-color: #dba94c; color: #14100a; font-weight: 800; margin-left: auto; }
 .oh-evening button:focus-visible, .oh-evening input:focus-visible { outline: 2px solid #dba94c; outline-offset: 2px; }
 .oh-evening-no { background: rgba(15, 19, 24, .96); border: 1px solid rgba(244, 241, 234, .16); border-radius: 14px; display: grid; gap: .8rem; justify-items: start; left: 50%; max-width: calc(100% - 2rem); padding: 1.2rem 1.4rem; position: absolute; top: 50%; transform: translate(-50%, -50%); width: 30rem; }
 .oh-evening-no h2 { font-size: 1.3rem; margin: 0; }
 .oh-evening-no p { margin: 0; }
 .oh-evening-no input { background: rgba(0, 0, 0, .35); border: 1px solid rgba(244, 241, 234, .24); border-radius: 10px; color: inherit; font: inherit; margin: 0 .6rem; padding: .5rem .7rem; width: 5rem; }
-@media (max-width: 52rem) { .oh-evening .oh-scene-stage { bottom: 21rem; } .oh-evening-do button[data-home] { margin-left: 0; } }
+/* Their face till the picture is there, and instead of it where he wants none. */
+.oh-evening .oh-scene-stage { transition: opacity .5s; }
+.oh-evening .oh-scene-stage[data-loading] { opacity: 0; }
+.oh-evening-face { align-content: center; display: grid; gap: 1.25rem; inset: 0; justify-items: center; padding: 1rem; position: absolute; }
+.oh-evening-face > span { align-items: center; background: #2a323b; border-radius: 50%; display: flex; height: min(15rem, 34vh); justify-content: center; overflow: hidden; width: min(15rem, 34vh); }
+.oh-evening-face i { color: #b4bbc3; font-size: 4.5rem; font-style: normal; font-weight: 600; }
+.oh-evening-face p { color: #b4bbc3; font-size: .95rem; text-align: center; }
+/* Being with them (WithThem.jsx). */
+.oh-evening { --with-back: #0f1419; --with-line: #2b333c; --with-ink: #f4f1ea; --with-dim: #b4bbc3; --with-gold: #ffbe4d; }
+.oh-evening p, .oh-evening h2, .oh-evening h3, .oh-evening dl, .oh-evening dd { margin: 0; }
+.oh-with-where, .oh-with-who, .oh-with-top p { background: var(--with-back); border-radius: 10px; box-sizing: border-box; padding: .75rem 1rem; position: absolute; }
+.oh-with-where { left: 1rem; max-width: calc(100% - 16rem); top: 1rem; }
+.oh-with-where b { display: block; font-size: 1.06rem; line-height: 1.3; overflow-wrap: anywhere; }
+.oh-with-where > span, .oh-with-who > p { color: var(--with-dim); font-size: .9rem; }
+.oh-with-top { display: flex; gap: .5rem; position: absolute; right: 1rem; top: 1rem; }
+.oh-with-top p { font-variant-numeric: tabular-nums; font-weight: 700; position: static; }
+.oh-with-top button { background: var(--with-back); border: 0; border-radius: 10px; color: inherit; cursor: pointer; font: inherit; font-weight: 600; min-height: 3rem; padding: 0 1rem; }
+.oh-with-top button:hover { background: #1d252d; }
+.oh-with-who { right: 1rem; top: 5rem; width: 17rem; }
+.oh-with-who h2 { font-size: 1.25rem; line-height: 1.2; }
+.oh-with-who dl { display: grid; font-size: .9rem; gap: .5rem; line-height: 1.4; }
+.oh-with-who dl:not(:empty) { margin-top: .6rem; }
+.oh-with-who dt { color: var(--with-dim); }
+.oh-with-who dd { overflow-wrap: anywhere; }
+.oh-with-who dd[data-memory] { -webkit-box-orient: vertical; display: -webkit-box; -webkit-line-clamp: 5; overflow: hidden; }
+.oh-with-who dd[data-new] { color: var(--with-gold); }
+.oh-with { background: var(--with-back); border-radius: 14px; bottom: 1rem; box-sizing: border-box; left: 50%; max-width: 100%; padding: 1rem 1.25rem 1.1rem; position: absolute; transform: translateX(-50%); width: min(54rem, calc(100% - 2rem)); }
+.oh-with-all { background: none; border: 0; color: var(--with-dim); cursor: pointer; display: block; font: inherit; font-size: .9rem; margin-left: auto; min-height: 2rem; padding: 0; text-decoration: underline; text-underline-offset: 3px; }
+/* (Its place is kept, so that the picture doesn't move with the first answer.) */
+.oh-evening .oh-with-all:disabled { visibility: hidden; }
+.oh-with ol { display: grid; gap: .6rem; list-style: none; margin: 0; max-height: 11rem; min-height: 4.5rem; align-content: end; overflow-y: auto; padding: 0; }
+.oh-with ol[data-all] { align-content: start; max-height: 40vh; }
+.oh-with ol p { overflow-wrap: anywhere; padding: .1rem 0; }
+.oh-with [data-him], .oh-with [data-game] { color: var(--with-dim); font-size: .95rem; }
+.oh-with [data-does] { color: var(--with-dim); font-style: italic; }
+.oh-with [data-says] { font-size: 1.25rem; font-weight: 500; line-height: 1.35; }
+.oh-with [data-paid] { color: var(--with-gold); font-size: .9rem; }
+.oh-with li[data-waits] { display: flex; gap: .3rem; padding: .4rem 0; }
+.oh-with li i { animation: oh-with-waits 1.2s infinite; background: var(--with-dim); border-radius: 50%; height: .42rem; width: .42rem; }
+.oh-with li i:nth-child(2) { animation-delay: .2s; } .oh-with li i:nth-child(3) { animation-delay: .4s; }
+@keyframes oh-with-waits { 0%, 60%, 100% { opacity: .3; } 30% { opacity: 1; } }
+.oh-evening [role=alert] { color: #f6a49b; font-size: .95rem; font-weight: 600; }
+.oh-with form { display: flex; gap: .5rem; margin-top: .6rem; }
+.oh-with-mode { background: #1b222a; border-radius: 10px; display: flex; flex: none; padding: 3px; }
+.oh-with-mode button { background: none; border: 0; border-radius: 8px; color: var(--with-dim); cursor: pointer; font: inherit; font-weight: 600; min-height: 2.6rem; padding: 0 1rem; }
+.oh-with-mode button[aria-pressed=true] { background: #39434e; color: var(--with-ink); }
+.oh-with input { background: #070a0d; border: 1px solid var(--with-line); border-radius: 10px; color: inherit; flex: 1; font: inherit; min-height: 3rem; min-width: 0; padding: 0 .9rem; }
+.oh-with input::placeholder { color: #8d959d; }
+.oh-evening button[data-go] { background: #f4f1ea; border: 0; border-radius: 10px; color: #14110e; cursor: pointer; flex: none; font: inherit; font-weight: 700; min-height: 3rem; padding: 0 1.25rem; }
+.oh-evening button:disabled { cursor: default; opacity: .45; }
+.oh-with-do { align-items: center; display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .75rem; }
+.oh-with-do > span { color: var(--with-dim); flex: none; font-size: .9rem; width: 4.5rem; }
+.oh-with-do button, .oh-with-end button:not([data-go]) { background: #1b222a; border: 1px solid var(--with-line); border-radius: 10px; color: inherit; cursor: pointer; font: inherit; font-size: .95rem; font-weight: 600; min-height: 2.75rem; padding: 0 .9rem; }
+.oh-with-do button:hover:not(:disabled), .oh-with-do button[aria-pressed=true] { border-color: var(--with-gold); }
+.oh-with-do button i { color: var(--with-dim); font-style: normal; font-weight: 500; margin-left: .4rem; }
+.oh-with-do button[data-home] { margin-left: auto; }
+.oh-with-end { background: rgba(7, 10, 13, .6); display: grid; inset: 0; padding: 1rem; place-items: center; position: absolute; }
+.oh-with-end section { background: var(--with-back); border-radius: 14px; box-sizing: border-box; max-height: 100%; overflow-y: auto; padding: 1.5rem; width: min(29rem, 100%); }
+.oh-with-end h2 { font-size: 1.5rem; line-height: 1.25; overflow-wrap: anywhere; }
+.oh-with-end h3 { color: var(--with-dim); font-size: .95rem; font-weight: 600; margin-top: 1rem; }
+.oh-with-end ul { list-style: none; margin: .5rem 0 1.25rem; padding: 0; }
+.oh-with-end li { border-top: 1px solid var(--with-line); overflow-wrap: anywhere; padding: .6rem 0; }
+.oh-with-end section > div { display: flex; gap: .5rem; }
+@media (max-width: 52rem) { .oh-with-who { left: 1rem; right: auto; top: 5.6rem; width: min(13rem, 45%); } .oh-with-do button[data-home] { margin-left: 0; } .oh-with-do > span { width: 100%; } .oh-with form { flex-wrap: wrap; } .oh-with input { flex: 1 1 55%; order: 3; } .oh-with button[data-go] { order: 4; } .oh-with-mode { width: 100%; } .oh-with-mode button { flex: 1; } }
+@media (prefers-reduced-motion: reduce) { .oh-evening .oh-scene-stage { transition: none; } .oh-with li i { animation: none; opacity: .7; } }

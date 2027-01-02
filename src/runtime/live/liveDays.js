@@ -65,7 +65,7 @@ import { settleFights } from "../turf/ground.js";
 import { settleSuppliers } from "../turf/suppliers.js";
 import { settleTrade } from "../turf/trade.js";
 import { keepsVentures } from "../ventures.js";
-import { beatsAfterVotes, dayThatStops, numbersSaid, votesBegun } from "../votes.js";
+import { VOTES, beatsAfterVotes, dayThatStops, numbersSaid, votesBegun } from "../votes.js";
 import { turfPaymentsFor } from "../warlordsLedger.js";
 import { withSpaceChanged, withWhatChanged } from "../whatChanged.js";
 import { dueStop } from "../dueStops.js";
@@ -261,7 +261,9 @@ const daysOf = ({ world: before, game }, { to, beats = [], land = null, bounds =
     description: [breakthroughLead({ ...one, player }, { person: true }), one.description, one.unlocks?.length ? `It opens the way to ${one.unlocks.join(", ")}.` : "", one.effects?.length ? `In effect: ${effectWords(one.effects)}.` : ""].filter(Boolean).join(" "),
     importance: one.tier >= 4 ? "major" : "minor", kind: "world", tags: [breakthroughTag(one)], notable: one.tier >= 3, playerRelated: true, source: "science",
   }));
-  const events = [...real.events, ...first.events, ...breakthroughs, ...lifecycle.events].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)).map((event) => (event.id ? event : { ...event, id: `live-${event.date}-${named(event.title)}` }));
+  // (A vote of the calendar's is known by its id afterwards, as its other events are: the map shows where it was, PoliticalMap/alive/calendar.js.)
+  const ofCalendar = ({ vote }) => Boolean(vote) && (VOTES.some(({ id }) => id === vote) || beats.some((beat) => beat?.vote && beat.id === vote));
+  const events = [...real.events, ...first.events, ...breakthroughs, ...lifecycle.events].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)).map((event) => (event.id ? event : { ...event, id: ofCalendar(event) ? `live-vote-${event.vote}` : `live-${event.date}-${named(event.title)}` }));
   return { world: { ...world, simulationHistory: withRow(world.simulationHistory, { from, to, round, events }) }, game: { ...game, gameDate: to, round, ...(Object.keys(real.fired).length ? { scriptedEventState: allFired } : {}) }, events };
 };
 export const liveDays = (bundle, options) => withSameMap(() => { readIn(bundle.world, bundle.game); return stoppedOf(bundle.world) && options.to > bundle.game.gameDate ? spaceAlone(bundle, options) : daysOf(bundle, options); });

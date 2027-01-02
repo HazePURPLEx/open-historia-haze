@@ -5,6 +5,7 @@ import { fortuneOf } from "../../runtime/space/purse.js";
 import { withChanged } from "../../runtime/space/age/buying.js";
 import { creditsOf, creditsSaid, creditWorth, hasTwoPurses } from "../../runtime/space/age/credits.js";
 import { PER_CREDIT } from "../../runtime/space/coins.js";
+import { openCharacterTab } from "../GameUI/characterTabs.js";
 import { creditSaid, moneySaid } from "./spaceView.js";
 import "./stations/trade.css";
 
@@ -28,14 +29,20 @@ export function YourCredits({ world, player, when, said }) {
     <small>Your credits</small>
     <div className="oh-space-line"><span>For everything in space</span><b>{creditsSaid(creditsOf(world))}</b></div>
     <ChangeMoney {...{ world, player, when, said }} />
+    <button type="button" className="oh-win-quiet" onClick={() => openCharacterTab("wealth")}>All your money</button>
   </article>;
 }
 
-/** Under a price in credits he can't pay (`price` and `holds` as space reckons them, coins.js): what he has, and changing as much as is missing. */
-export function TooFew({ world, player, when, said, price, holds }) {
+/** Under a price: what he has in the purse that pays for it. `home`: that of home; else the one of space. Nothing where the game keeps no such sum. */
+export function YouHave({ holds, home = false }) {
+  return Number.isFinite(holds) && holds !== null ? <p className="oh-space-under">You have {(home ? moneySaid : creditSaid)(holds)}.</p> : null;
+}
+
+/** The same under a price in credits (`price` and `holds` as space reckons them, coins.js), with changing as much as is missing where he can't pay it. */
+export function YourPurse({ world, player, when, said, price, holds }) {
   const [open, setOpen] = useState(false), missing = Math.ceil((price - holds) / PER_CREDIT - 1e-6);
   return <>
-    <p className="oh-space-under">You have {creditSaid(holds)}.</p>
-    {hasTwoPurses(world, player) && (open ? <ChangeMoney key={missing} {...{ world, player, when, said }} start={missing} /> : <button type="button" className="oh-space-go" data-quiet="" onClick={() => setOpen(true)}>Change money</button>)}
+    <YouHave holds={holds} />
+    {missing > 0 && hasTwoPurses(world, player) && (open ? <ChangeMoney key={missing} {...{ world, player, when, said }} start={missing} /> : <button type="button" className="oh-space-go" data-quiet="" onClick={() => setOpen(true)}>Change money</button>)}
   </>;
 }

@@ -10,6 +10,7 @@ import { normalizeCircle } from "../../../runtime/circle.js";
 import { dueSoon, normalizeHousehold } from "../../../runtime/household.js";
 import { ORDERS } from "../../../runtime/lust.js";
 import { lifeOnMap } from "../../../runtime/lifeOnMap.js";
+import { hasUpThere } from "../../../runtime/space/age/upThere.js";
 import { canEditOwnLook } from "../../../runtime/lookAlone.js";
 import { invitationsOpen } from "../../../runtime/personalLife.js";
 import { ADVISOR_PROMPT_EVENT, normalizeQuickCommands } from "../../../runtime/quickCommands.js";
@@ -38,6 +39,7 @@ import { Face, LOOKS_BIG, PersonPage } from "./PersonPage.jsx";
 import { PlansPage } from "./PlansPage.jsx";
 import { ScenesPage } from "./ScenesPage.jsx";
 import { StrangerPage } from "./StrangerPage.jsx";
+import { UpThereTab } from "./UpThere.jsx";
 import { lookForSomebody, sayOfFinding, useFinding } from "./finding.js";
 import { GROUPS, TABS, everybody, fold, midLine, narrowings } from "./model.js";
 import { NEW_GROUPS, fits, strangersOf } from "./strangers.js";
@@ -101,7 +103,7 @@ export function PeopleScreen({ onClose }) {
 
   const one = at.name ? rows.find((each) => fold(each.name) === fold(at.name)) : null, stranger = !one && (at.who ? strangers.find((each) => each.key === at.who) : at.name ? strangers.find((each) => fold(each.name) === fold(at.name)) : null);
   const way = one?.place === "new" ? strangers.find((each) => each.card?.id === one.card.id) : null;
-  const shown = one || stranger, love = apart && !one && !stranger && !editing && ownPageOf("people", at.tab), tabs = (love ? LOVE_TABS : TABS.filter(([key]) => !apart || !ownPageOf("people", key))).filter(([key]) => (!people.locked || key !== "home") && (key !== "scenes" || canEditOwnLook(world.character?.born, date).shown)), tab = tabs.some(([key]) => key === at.tab) ? at.tab : tabs[0][0], windowName = love ? love.name : "People";
+  const shown = one || stranger, love = apart && !one && !stranger && !editing && ownPageOf("people", at.tab), tabs = (love ? LOVE_TABS : TABS.filter(([key]) => !apart || !ownPageOf("people", key))).filter(([key]) => (!people.locked || key !== "home") && (key !== "space" || hasUpThere(world)) && (key !== "scenes" || canEditOwnLook(world.character?.born, date).shown)), tab = tabs.some(([key]) => key === at.tab) ? at.tab : tabs[0][0], windowName = love ? love.name : "People";
   // (The list somebody is on is the page he is on, wherever he came from.)
   const menu = editing ? tab : one ? one.place : stranger ? "new" : tab;
   const open = (each) => go(each.card || !each.key ? { name: each.name } : { who: each.key });
@@ -136,6 +138,7 @@ export function PeopleScreen({ onClose }) {
           : tab === "circle" ? <CirclePage {...lists} />
           : tab === "know" ? <KnowPage {...lists} />
           : tab === "new" ? <NewPage strangers={strangers} rows={rows} typed={typed} find={find} onFind={setFind} open={open} locked={people.locked} onFound={(name) => { setFind(""); go({ tab: "new", name }); }} />
+          : tab === "space" ? <UpThereTab world={world} date={date} />
           : tab === "home" ? <HomeTab world={world} people={people} date={date} open={openName} onTree={() => go({ tab: "tree" })} />
           : tab === "plans" ? <PlansPage world={world} date={date} player={player} busy={people.busy} locked={people.locked} onOpen={openName} write={(change) => people.write((now) => { const done = change(now); if (done.problem) throw Error(done.problem); return done.world; }, "Plans")} cards={<LifeCardsHost only="schemes" />} />
           : tab === "followers" ? <div><CultsTab household={household} locked={people.locked} busy={people.busy} write={people.home} onOpen={openName} player={player} /></div>

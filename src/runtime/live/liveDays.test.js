@@ -64,6 +64,12 @@ test("a vote he swayed comes out his way, and what followed the real result does
   assert.doesNotMatch(stays, /Resign|Theresa May/);
 });
 
+test("the calendar's events are known by their ids afterwards, a vote of it by the vote's, and say nothing of a place", () => {
+  const { events } = days(world(), "2016-06-01", "2016-07-15"), ids = events.map(({ id }) => id);
+  for (const id of ["live-cal-2016-06-12-somewhere", "live-vote-eu-referendum-2016", "live-cal-2016-07-13-theresa-may-becomes-prime-minister"]) assert.ok(ids.includes(id), id);
+  assert.equal(events.some((event) => "places" in event), false);
+});
+
 test("a round is one entry in the history, however many stretches it took", () => {
   const first = days(world({ simulationHistory: [{ mode: "jump", round: 4, date: "2016-05-01" }] }), "2016-06-01", "2016-06-08", { at: 4 });
   assert.deepEqual([first.game.round, first.world.simulationHistory.length], [5, 2]);
