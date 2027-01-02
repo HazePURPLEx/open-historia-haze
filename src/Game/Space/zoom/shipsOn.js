@@ -155,7 +155,7 @@ export const createShipsOn = (canvas, { onPick = () => {}, onAloft = () => {} } 
         if (close < 0.98 && inside(it) && !drawn.some((p) => Math.hypot(p.x - it.x, p.y - it.y) < 12)) { drawn.push(it); circle(it.x, it.y, 14, `rgba(${GATE},${(1 - close) * rest})`, 1.6, dash); }
       }
       // (A gold ring round every star where people of his live.)
-      if (close < 0.98) for (const [key, one] of Object.entries(stars)) { if (key !== "sun" && !one.colonies.length) continue; const p = spotOf(key), it = p && seen(p); if (it && inside(it)) circle(it.x, it.y, 10.5, `rgba(${GOLD},${(1 - close) * rest})`, 1.8); }
+      if (close < 0.98) for (const [key, one] of Object.entries(stars)) { if (!one.colonies.length) continue; const p = spotOf(key), it = p && seen(p); if (it && inside(it)) circle(it.x, it.y, 10.5, `rgba(${GOLD},${(1 - close) * rest})`, 1.8); }
     }
 
     // --- The routes between his stars (a fleet that trades is on its own road), red where pirates can get at them; and the star those live at.

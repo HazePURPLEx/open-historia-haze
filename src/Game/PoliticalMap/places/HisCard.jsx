@@ -1,7 +1,7 @@
 /*! Open Historia — his home's and his work's card in a city: going there, and what there is to do © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // As a bar's or a shop's is (SpotCard.jsx), with the same going, the same evening and the same plans. His pages have the rest.
 import React, { useMemo, useState } from "react";
-import { normalizeCharacter } from "../../../runtime/character.js";
+import { normalizeCharacter, paydayAhead } from "../../../runtime/character.js";
 import { withHimBack } from "../../../runtime/goOnEarth.js";
 import { placeSaid, withHimAt } from "../../../runtime/townPlaces.js";
 import { askForEvening } from "../../GameUI/evening/eveningOpen.js";
@@ -38,7 +38,7 @@ export function HisCard({ row, town, him, world, date, player, round, onClose })
       <Line {...line} busy={said.busy} press={!can ? null : form ? () => turn(key) : press} open={can && form ? open === key : undefined} />
       {can && form && open === key && form}
     </React.Fragment>; })}</div>
-    {work && <p className="oh-spot-note">Your wages come with every time skip.</p>}
+    {work && <p className="oh-spot-note">{paydayAhead(world, player, date) ? "Your wages come on the 1st of each month." : "Your wages come with every time skip."}</p>}
     {!here && does.some((one) => one.needs) && <p className="oh-spot-note">Go there first. You can plan it from here.</p>}
   </>;
 }

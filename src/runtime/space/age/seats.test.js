@@ -11,7 +11,7 @@ const DAY = "2060-01-01", LISS = homeOf("liss"), colony = (id, place, more = {})
 const world = (age = {}) => ({ hisSpace: { on: DAY, bases: [], age: { on: DAY, ...age } } }), at = (rows, place) => rows.find((one) => one.place === place);
 
 test("from the first day the Earth is a capital, and no other world has a sign", () => {
-  assert.deepEqual(seatsSeen(world(), DAY), [{ place: "orbit", star: "sun", owner: "his", rank: "capital", name: "Earth" }]);
+  assert.deepEqual(seatsSeen(world(), DAY), [{ place: "orbit", star: "sun", owner: "earth", rank: "capital", name: "Earth" }]);
 });
 
 test("the home of a people is a capital from the day he has met it, and never before", () => {
