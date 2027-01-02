@@ -16,7 +16,7 @@ from street import fbm, noise
 spec = importlib.util.spec_from_file_location("engine_bake", os.path.join(ENGINE, "bake.py")); B = importlib.util.module_from_spec(spec); spec.loader.exec_module(B); HOUR = B.arg("hour", "night")
 # How much of their light the lamps give, the sun (colour, strength, [height, compass way it comes from]) and the sky (above, low down, where the sun is). The same colours stand in worlds/hurn-street.js.
 HOURS = {
-    "night": dict(lamps=.85, lit=1., sun=((.55, .68, 1.), .10, (48, 205)), top=(.004, .008, .030), rim=(.016, .026, .075), warm=(.03, .03, .07)),
+    "night": dict(lamps=1.05, lit=1., sun=((.55, .68, 1.), .26, (48, 205)), top=(.007, .014, .052), rim=(.030, .050, .135), warm=(.05, .055, .12)),
     "dusk": dict(lamps=.55, lit=.8, sun=((1., .36, .12), 3.2, (17, 62)), top=(.100, .045, .110), rim=(.95, .25, .10), warm=(2.4, .85, .22)),
     "day": dict(lamps=.5, lit=.02, sun=((1., .90, .74), 8.5, (54, 160)), top=(.20, .38, .74), rim=(1.25, .98, .70), warm=(1.7, 1.4, 1.)),
 }

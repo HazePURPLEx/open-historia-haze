@@ -1,0 +1,5 @@
+Plain Hurn for their street, put together by scripts/space-age/made-worlds/hurn/folk.py (horns, sashes, colours and the fire in their skin are our own).
+hurn-coat-man: the body of nyvaren.glb, made by the owner of this game with Meshy.
+hurn-armour-woman: maelis.glb, made by the owner of this game with Meshy.
+hurn-coat-woman: captain-rook.glb with the head of maelis.glb, both made by the owner of this game with Meshy.
+hurn-guard: iron-knight.glb, a hooded knight from the Meshy Community, CC0 (no credit owed).

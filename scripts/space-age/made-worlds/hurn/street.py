@@ -12,6 +12,7 @@ GAP = (.9, 3.4)                 # the floor is open here; the kerbs close it up 
 GROUNDS = [(-9.4, GAP[0], -9., 70., 250, 1970), (GAP[1], 9.4, -9., 70., 146, 1970), (-34., 34., 70., 214., 340, 720)]
 
 IRON, IRON2, COAL, BRONZE, GOLDEN = lin("#363230"), lin("#48423e"), lin("#201c1a"), lin("#705433"), lin("#b07c36")
+WORN = lin("#a39a90")
 LAVAROCK, LEATHER, ROCKS = lin("#5a4136"), lin("#671a14"), [lin(h) for h in ("#5c3026", "#7d4636", "#6b392d", "#8c5746", "#623429", "#7f4a3b")]
 FIRE, WARM, WHITEHOT = np.array([1., .40, .085]), np.array([1., .60, .23]), np.array([1., .74, .36])
 HOUSES = [lin("#7a1a14"), lin("#b8a988"), lin("#1c4466"), lin("#a87624"), lin("#285a3b")]   # the five houses: Dhorn, Ovrane, Keld, Varr, Durrow
@@ -24,7 +25,7 @@ class Net(Net):
     real = None
     def add(self, p, n, t, dye, mat=CLAY, rough=.45, *more, **other):
         super().add(p, n, t, dye, mat, rough, *more, **other); q = self.parts[-1]; d = q["dye"].mean(0); red, k = d[0] / max(d[2], 1e-4), _h(len(self.parts), 3., 77); name = self.real
-        if name is None and mat == STEEL: name = "bronze" if red > 2.6 and d[1] > .05 else "forged" if k < .62 else "worn" if k < .84 else "painted"
+        if name is None and mat == STEEL: name = "bronze" if red > 2.6 and d[1] > .05 or red > 4.5 and d[1] > .02 else "forged" if k < .62 else "worn" if k < .84 else "painted"
         if name is None and mat == CLAY: name = "leather" if red > 4 and d[0] > .05 else "forged" if d.max() < .03 else "concrete"
         if name is None and mat == ROCK: name = "cliff"
         q["real"] = np.full(len(q["p"]), 0 if name is None or mat in (GLOW, GLASS, PANES, STONE) else (64 if mat in (STEEL, GOLD) else 32) + REAL.index(name), "u1"); return self
@@ -49,6 +50,8 @@ def plate(n, a, b, c, d, t=.04, ch=.02, dye=IRON, mat=STEEL, rough=.38, glow=Non
         eu, ev = unit(b - a), unit(d - a)
         for U2, V2, U3, V3, way_ in ((U, 0 * U + cv, U, 0 * U, -ev), (0 * V + 1 - cu, V, 0 * V + 1, V, eu), (U[::-1], 0 * U + 1 - cv, U[::-1], 0 * U + 1, ev), (0 * V + cu, V[::-1], 0 * V, V[::-1], -eu)):
             k = len(U2); p += [P(U3[:, None], V3[:, None]), P(U2[:, None], V2[:, None]) + out * t]; m += [np.broadcast_to(unit(out + way_ * .9), (2 * k, 3))]; j = np.arange(k - 1) + at; tri += [np.stack([j, j + 1, j + k + 1], 1), np.stack([j, j + k + 1, j + k], 1)]; at += 2 * k
+    dye = lin(dye); many = sum(len(q) for q in p); dye = np.broadcast_to(dye, (many, 3)) * 1.
+    if mat == STEEL and at > u.size: q = np.concatenate(p)[u.size:]; k = np.repeat(np.array([0, 1.] * 4), [len(q_) for v_ in (U, V, U, V) for q_ in (v_, v_)])[:, None] * .75 * smooth(.25, .7, fbm(q.sum(1) * 2.3, q[:, 2] * 3.1 - q[:, 0], 91))[:, None]; dye[u.size:] = mix(dye[u.size:], WORN, k)   # (bare metal where hands and feet have rubbed an edge)
     return n.add(np.concatenate(p), np.concatenate(m), np.concatenate(tri), dye, mat, rough, glow)
 
 
@@ -324,41 +327,43 @@ def table(n, at, long, seed=0):
 
 def forge(n, x, y0, y1, deep=8., high=6.2):
     """The open forge: a vault on ribs like horns; a crucible on a crane pours into its mould, a furnace burns at the back, anvils and a counter of worn iron stand at the street."""
-    n.push((x, y1, 0), -np.pi / 2); w = y1 - y0; ribs = 5
-    n.sheet(lambda u, v: (u * w, v * deep, .03 + 0 * u), int(w / .45), 18, lin("#4d3f38"), CLAY, False, .4); n.sheet(lambda u, v: (u * w, deep + 0 * u, v * high * .8), int(w / .5), 10, lin("#7a5744"), CLAY, False, .8)
+    from works import helm, works
+    n.push((x, y1, 0), -np.pi / 2); w = y1 - y0; ribs = 5; n.real = "plates"
+    n.sheet(lambda u, v: (u * w, v * deep, .03 + 0 * u), int(w / .22), 36, lin("#4d3f38"), CLAY, False, .4); n.real = None; n.sheet(lambda u, v: (u * w, deep + 0 * u, v * high * .8), int(w / .5), 10, lin("#4e3a2f"), CLAY, False, .8)
     arc = lambda t, o=0.: (deep * (.46 - .54 * np.cos(t * np.pi)) - .3, (high + o) * np.sin(np.clip(t, 0, 1) * np.pi) ** .55)   # (from the street over the roof to the back wall)
     for i in range(ribs):
         X = i / (ribs - 1) * w; t = np.linspace(.0, .97, 44); yy, zz = arc(t); q = np.stack([0 * t + X, yy, zz], -1); m = .20 * (1.15 - .45 * t); n.tube(q, m, 14, mix(IRON, COAL, .35), STEEL, .62, flat=.7); stop(n, (X, arc(np.array(.02))[0] + .1, .42))
-        for k in range(3, 40, 4): c = q[k]; d = unit(q[k + 1] - q[k]); o = np.array([0, -d[2], d[1]]); c = c + o * m[k] * .98 if d[2] > -2 else c; plate(n, c - d * .16 + [-.05, 0, 0], c - d * .16 + [.05, 0, 0], c + d * .16 + [.05, 0, 0], c + d * .16 + [-.05, 0, 0], .02, .01, WHITEHOT, GLOW, glow=WHITEHOT * 3.5 * LIT)
+        for k in range(13, 40, 4): c = q[k]; d = unit(q[k + 1] - q[k]); o = np.array([0, -d[2], d[1]]); c = c + o * m[k] * .98 if d[2] > -2 else c; plate(n, c - d * .16 + [-.05, 0, 0], c - d * .16 + [.05, 0, 0], c + d * .16 + [.05, 0, 0], c + d * .16 + [-.05, 0, 0], .02, .01, WHITEHOT, GLOW, glow=WHITEHOT * 3.5 * LIT)
     for i in range(ribs - 1):
         X0, X1 = i / (ribs - 1) * w + .22, (i + 1) / (ribs - 1) * w - .22; ts = np.linspace(.27, .97, 10)
         for a, b in zip(ts, ts[1:]):
-            (p0, z0), (p1, z1) = arc(a + .006), arc(b - .006); plate(n, (X0, p0, z0), (X1, p0, z0), (X1, p1, z1), (X0, p1, z1), .06, .05, mix(IRON, LAVAROCK, n.r.uniform(0, .5)), rough=n.r.uniform(.3, .5), even=.6); plate(n, (X1, p0, z0 - .05), (X0, p0, z0 - .05), (X0, p1, z1 - .05), (X1, p1, z1 - .05), .0, .03, lin("#6d5040"), CLAY, .7, even=.5)
+            (p0, z0), (p1, z1) = arc(a + .006), arc(b - .006); plate(n, (X0, p0, z0), (X1, p0, z0), (X1, p1, z1), (X0, p1, z1), .06, .05, mix(IRON, LAVAROCK, n.r.uniform(0, .5)), rough=n.r.uniform(.3, .5), even=.6); plate(n, (X1, p0, z0 - .05), (X0, p0, z0 - .05), (X0, p1, z1 - .05), (X1, p1, z1 - .05), .0, .03, lin("#4a372d"), CLAY, .7, even=.5)
         p0, z0 = arc(.27); light(n, (X0, p0 - .05, z0 - .07), (X1, p0 - .05, z0 - .07), .022, 3.2)
-    for flip in (False, True): n.sheet(lambda u, v: (0 * u + (0. if flip else .03), arc(u * .97)[0], arc(u * .97)[1] * v), 24, 8, lin("#6d5040"), CLAY, flip, .6)   # (Shut at its far end only: whoever comes up the street looks in.)
-    for i in range(ribs): X = i / (ribs - 1) * w; t = np.linspace(.0, .97, 44); yy, zz = arc(t); q = np.stack([0 * t + X, yy, zz], -1); m = .20 * (1.15 - .45 * t); n.tube(q[9:13], m[9:13] * 1.12, 14, BRONZE, STEEL, .5, flat=.72); n.tube(q[0:3], m[0:3] * 1.25, 14, mix(IRON, COAL, .7), STEEL, .65, flat=.8)   # (each rib in a shoe, with a band of bronze)
+    for flip in (False, True): n.sheet(lambda u, v: (0 * u + (0. if flip else .03), arc(u * .97)[0], arc(u * .97)[1] * v), 40, 14, lin("#4f3b30"), CLAY, flip, .6)   # (Shut at its far end only: whoever comes up the street looks in.)
+    for i in range(ribs): X = i / (ribs - 1) * w; t = np.linspace(.0, .97, 44); yy, zz = arc(t); q = np.stack([0 * t + X, yy, zz], -1); m = .20 * (1.15 - .45 * t); n.tube(q[9:13], m[9:13] * 1.12, 14, BRONZE, STEEL, .5, flat=.72)
     # (Its far wall, which one sees from the start: posts, belts, and the smiths' sign, a horned head over an anvil.)
     for t in (.24, .36, .47, .58, .70, .82): Y, Z = arc(np.array(t)); bar(n, (.10, Y, 0), (.10, Y, Z - .1), .16, .14, IRON, rough=.5, up=(0, 1., 0), even=.5)
     for Z in (1.05, 2.55): bar(n, (.13, .5, Z), (.13, deep - .5, Z), .10, .13, mix(IRON, BRONZE, .4), rough=.45, even=.5)
     for e in (-1, 1): Y = deep * .5; o = lambda q: q if e < 0 else [q[1], q[0], q[3], q[2]]; plate(n, *o([(.22, Y + e * .95, 4.75), (.22, Y, 4.0), (.22, Y, 3.45), (.22, Y + e * 1.1, 4.35)]), .08, .05, BRONZE, rough=.45, even=.3); plate(n, *o([(.22, Y + e * .34, 2.9), (.22, Y, 2.9), (.22, Y, 3.45), (.22, Y + e * .16, 3.45)]), .08, .05, BRONZE, rough=.45, even=.3)
     # The furnace: a great mouth of fire in the back wall, with teeth.
-    F = w * .63; n.sheet(lambda u, v: (F + (u - .5) * 2.6, deep - .08 + 0 * u, .7 + v * 1.9 * np.sin(np.clip(u, .02, .98) * np.pi) ** .4), 24, 10, FIRE, GLOW, False, glow=lambda u, v: tuple(c * (2.2 + 7 * (1 - v) * fbm(u * 6, v * 5, 3)) for c in mix(FIRE, WHITEHOT, .3))); a = np.linspace(0, np.pi, 24); n.tube(np.stack([F - np.cos(a) * 1.45, 0 * a + deep - .15, .6 + 2.15 * np.sin(a) ** .6], -1), .22, 10, LAVAROCK, CLAY, .8); bar(n, (F - 1.6, deep - .3, .55), (F + 1.6, deep - .3, .55), .7, .35, IRON); [horn(n, [(F + e, deep - .2, 2.7), (F + e, deep - .32, 2.25), (F + e * .94, deep - .30, 1.95)], .12, LAVAROCK, 8, 5, 1., many=14) for e in np.linspace(-.85, .85, 6)]; lamp((F, deep - 1.3, 1.7), 520., .5, (1., .44, .13)); [lamp((X, 5.6, 3.1), 190., .4, (1., .66, .36)) for X in (w * .22, w * .80)]
+    F = w * .63; n.sheet(lambda u, v: (F + (u - .5) * 2.6, deep - .08 + 0 * u, .7 + v * 1.9 * np.sin(np.clip(u, .02, .98) * np.pi) ** .4), 24, 10, FIRE, GLOW, False, glow=lambda u, v: tuple(c * (.25 + 2.6 * (1 - v) ** 1.5 * fbm(u * 6, v * 5, 3)) for c in mix(FIRE, WHITEHOT, .3))); a = np.linspace(0, np.pi, 24); n.tube(np.stack([F - np.cos(a) * 1.45, 0 * a + deep - .15, .6 + 2.15 * np.sin(a) ** .6], -1), .22, 10, LAVAROCK, CLAY, .8); bar(n, (F - 1.6, deep - .3, .55), (F + 1.6, deep - .3, .55), .7, .35, IRON); [horn(n, [(F + e, deep - .2, 2.7), (F + e, deep - .32, 2.25), (F + e * .94, deep - .30, 1.95)], .12, LAVAROCK, 8, 5, 1., many=14) for e in np.linspace(-.85, .85, 6)]; lamp((F, deep - 1.3, 1.7), 520., .5, (1., .44, .13)); [lamp((X, 5.6, 3.1), 190., .4, (1., .66, .36)) for X in (w * .22, w * .80)]
     for e in (-1.9, 1.9): n.lathe([(0, .42), (.3, .42), (.34, .30), (4.4, .30), (4.5, .38), (4.7, .38)], 16, IRON2, STEEL, (F + e, deep - .4, 0), .4)
     # The crane, the crucible and the iron that runs from it.
     C, D = w * .13, 2.9; bar(n, (.2, D, 5.0), (w - .2, D, 5.0), .30, .42, IRON2, even=.6); n.box((C, D, 4.72), (.9, .6, .34), .05, mix(IRON, BRONZE, .25), STEEL, 2, .35, even=.4); [n.tube([(C + e, D, 4.6), (C + e, D, 3.75)], .035, 6, BRONZE, STEEL, .3) for e in (-.55, .55)]
-    n.push((C, D, 3.45), 0, 1., -.30); n.lathe([(-.72, 0), (-.72, .46), (-.60, .60), (.30, .74), (.34, .82), (.48, .82), (.48, .66), (.34, .62)], 24, mix(IRON, LAVAROCK, .5), STEEL, (0, 0, 0), .5); [n.lathe([(z, .66 + .11 * (z + .6)), (z + .02, .73 + .11 * (z + .6)), (z + .11, .73 + .11 * (z + .6)), (z + .13, .66 + .11 * (z + .6))], 24, BRONZE, STEEL, rough=.35) for z in (-.45, .05)]; n.sheet(lambda u, v: (np.cos(u * TAU) * .64 * v, np.sin(u * TAU) * .64 * v, .36 + 0 * u), 20, 4, FIRE, GLOW, False, glow=WHITEHOT * 9, shut=True); n.sheet(lambda u, v: (mix(.55, 1.05, u), (v - .5) * .34 * (1 - .4 * u), .46 - .06 * np.sin(v * np.pi) + .02 * u), 6, 6, IRON2, STEEL, False, .4); n.pop()
+    n.push((C, D, 3.45), 0, 1., -.30); n.lathe([(-.72, 0), (-.72, .46), (-.60, .60), (.30, .74), (.34, .82), (.48, .82), (.48, .66), (.34, .62)], 24, mix(IRON, COAL, .5), STEEL, (0, 0, 0), .5); [n.lathe([(z, .66 + .11 * (z + .6)), (z + .02, .73 + .11 * (z + .6)), (z + .11, .73 + .11 * (z + .6)), (z + .13, .66 + .11 * (z + .6))], 24, BRONZE, STEEL, rough=.35) for z in (-.45, .05)]; n.sheet(lambda u, v: (np.cos(u * TAU) * .64 * v, np.sin(u * TAU) * .64 * v, .36 + 0 * u), 20, 4, FIRE, GLOW, False, glow=WHITEHOT * 9, shut=True); n.sheet(lambda u, v: (mix(.55, 1.05, u), (v - .5) * .34 * (1 - .4 * u), .46 - .06 * np.sin(v * np.pi) + .02 * u), 6, 6, IRON2, STEEL, False, .4); n.pop()
     t = np.linspace(0, 1, 16); n.tube(np.stack([C + .92 + .10 * t, 0 * t + D, mix(3.55, .98, t ** 1.0)], -1), .060 + .028 * (1 - t) ** 2 + .006 * np.sin(t * 30), 9, WHITEHOT, GLOW, glow=WHITEHOT * 13, sway=.12 * t); lamp((C + 1.0, D - .5, 2.3), 260., .3, (1., .54, .19)); M = C + 1.05
     n.box((M, D, .48), (1.3, 1.0, .9), .06, LAVAROCK, CLAY, 2, .8, even=.3); n.sheet(lambda u, v: (M + (u - .5) * 1.0, D + (v - .5) * .7, .945 + 0 * u), 8, 6, FIRE, GLOW, False, glow=lambda u, v: tuple(c * (4 + 7 * np.exp(-((u - .5) ** 2 + (v - .5) ** 2) * 9)) for c in mix(FIRE, WHITEHOT, .4))); stop(n, (M, D, .72)); stop(n, (F - 1.4, deep - .5, F + 1.4, deep - .5, .5), (0, deep, w, deep, .3), (0, .2, 0, deep, .25), (w, 2.9, w, deep, .25))
     # Anvils, billets that still glow, a trough, a rack of tools, the counter.
-    for X, D_ in ((w * .50, 3.0), (w * .82, 4.2)): n.lathe([(0, .36), (.5, .30), (.55, .34)], 12, lin("#3a241a"), CLAY, (X, D_, 0), .7); n.box((X, D_, .66), (.34, .30, .22), .03, IRON, STEEL, 2, .35); n.box((X, D_, .86), (.74, .28, .18), .03, IRON2, STEEL, 2, .28); horn(n, [(X + .36, D_, .87), (X + .62, D_, .89), (X + .86, D_, .94)], .10, IRON2, 9, 2, 1., 0., 10); n.box((X - .05, D_, .972), (.42, .06, .045), .01, FIRE, GLOW, 1, glow=FIRE * 5); lamp((X, D_, 1.25), 7., .1, (1., .4, .1)); stop(n, (X, D_, .45))
-    bar(n, (w * .06, .95, .99), (w * .80, .95, .99), .74, .12, IRON2, rough=.27, even=.25); [plate(n, (X, .62, .04), (X + w * .74 / 7 - .03, .62, .04), (X + w * .74 / 7 - .03, .62, .92), (X, .62, .92), .05, .04, mix(IRON, LAVAROCK, n.r.uniform(.1, .6)), rough=.38, even=.25) for X in np.arange(7) * w * .74 / 7 + w * .06]; light(n, (w * .06, .55, .90), (w * .80, .55, .90), .013, 2.6); stop(n, (w * .06, .95, w * .80, .95, .42), high=1.05); plate(n, (w * .80, 1.3, .04), (w * .06, 1.3, .04), (w * .06, 1.3, .92), (w * .80, 1.3, .92), .02, .03, COAL, even=.6)
+    for X, D_ in ((w * .50, 3.0), (w * .82, 4.2)): n.real = "worn"; n.lathe([(0, .36), (.5, .30), (.55, .34)], 12, lin("#3a241a"), CLAY, (X, D_, 0), .7); n.box((X, D_, .66), (.34, .30, .22), .03, IRON, STEEL, 2, .35); n.box((X, D_, .86), (.74, .28, .18), .03, IRON2, STEEL, 2, .28); horn(n, [(X + .36, D_, .87), (X + .62, D_, .89), (X + .86, D_, .94)], .10, IRON2, 9, 2, 1., 0., 10); n.box((X - .05, D_, .972), (.42, .06, .045), .01, FIRE, GLOW, 1, glow=FIRE * 5); lamp((X, D_, 1.25), 7., .1, (1., .4, .1)); stop(n, (X, D_, .45)); n.real = None
+    n.real = "forged"; bar(n, (w * .06, .95, .99), (w * .80, .95, .99), .74, .12, mix(IRON, COAL, .4), rough=.34, even=.25); n.real = None; [plate(n, (X, .62, .04), (X + w * .74 / 7 - .03, .62, .04), (X + w * .74 / 7 - .03, .62, .92), (X, .62, .92), .05, .04, mix(IRON, LAVAROCK, n.r.uniform(.1, .6)), rough=.38, even=.25) for X in np.arange(7) * w * .74 / 7 + w * .06]; light(n, (w * .06, .55, .90), (w * .80, .55, .90), .013, 2.6); stop(n, (w * .06, .95, w * .80, .95, .42), high=1.05); plate(n, (w * .80, 1.3, .04), (w * .06, 1.3, .04), (w * .06, 1.3, .92), (w * .80, 1.3, .92), .02, .03, COAL, even=.6)
     for k, X in enumerate(np.linspace(w * .10, w * .74, 7)):   # (on it: blades, a helm with horns, bowls of glowing glass)
         if k % 3 == 0: [n.tube([(X + e - .05, .75, 1.07), (X + e, 1.0, 1.075), (X + e + .03, 1.22, 1.07)], [.022, .030, .004], 4, lin("#9a948e"), STEEL, .18, flat=.3) for e in (0, .12, .24)]
-        elif k % 3 == 1: n.ball((X, .95, 1.19), .135, IRON2, STEEL, 9, .3, k=(1, 1.1, 1.05)); [n.tube(bend((X + s * .10, .95, 1.26), (X + s * .24, .93, 1.33), (X + s * .25, .86, 1.47), many=9), np.linspace(.040, .006, 9), 7, BRONZE, STEEL, .3) for s in (-1, 1)]
+        elif k % 3 == 1: helm(n, (X, .95, 1.052))
         else: n.lathe([(0, .10), (.03, .11), (.05, .07), (.22, .09), (.26, .05)], 12, BRONZE, STEEL, (X, .95, 1.05), .3); n.ball((X, .95, 1.19), .075, FIRE, GLOW, 7, glow=FIRE * 4)
     for k, X in enumerate(np.linspace(w * .08, w * .38, 9)): n.tube([(X, deep - .12, 1.0), (X, deep - .14, 2.3 + .2 * (k % 3))], .022, 5, lin("#4a2f20"), CLAY, .6); n.box((X, deep - .16, 2.35 + .2 * (k % 3)), (.20, .10, .13), .02, IRON2, STEEL, 1, .35)
     bar(n, (w * .05, deep - .1, 1.9), (w * .41, deep - .1, 1.9), .1, .1, BRONZE)
     for s in (0, 1): horn(n, [(w * s, -.25, high * .62), (w * s, -.9, high * .86), (w * s, -1.2, high * 1.12), (w * s, -.5, high * 1.42)], .34, mix(IRON, COAL, .2), 14, 16, .7, many=50)
+    works(n, w, deep, high, arc, ribs)
     n.pop()
 
 
@@ -457,7 +462,7 @@ def street(seed=5):
     # The paving (for a look with Blender only: the game's own floor is laid by bake.py).
     for x0, x1, y0, y1, *_ in GROUNDS: n.sheet(lambda u, v: (mix(x0, x1, u), mix(y0, y1, v), 0 * u), 2, 2, lin("#3b3634"), STONE, False, .22)
     for x0, x1, y0, y1 in ((-60, -9.4, -40, 70), (9.4, 60, -40, 70), (-60, -34, 70, 340), (34, 60, 70, 340), (-34, 34, 214, 340), (-9.4, 9.4, -40, -9)): n.sheet(lambda u, v: (mix(x0, x1, u), mix(y0, y1, v), -.012 + 0 * u), max(3, int((x1 - x0) / 2)), max(3, int((y1 - y0) / 2)), lin("#2a2320"), CLAY, False, .5)
-    channel(n); n.zone = 2; n.sheet(lambda u, v: (float(middle(75)) + (u - .5) * .92, mix(70, 182, v), .02 + 0 * u), 2, 120, FIRE, GLOW, False, glow=lambda u, v: tuple(c * (1.2 + 3. * fbm(u * 2, v * 90, 5)) for c in mix(FIRE, WHITEHOT, .15))); [bar(n, (float(middle(75)) + s * .62, 70, .06), (float(middle(75)) + s * .62, 182, .06), .30, .14, IRON2, even=3) for s in (-1, 1)]; [lamp((float(middle(75)), y, .5), 60., .5, (1., .36, .07)) for y in range(74, 180, 9)]
+    n.real = "forged"; channel(n); n.real = None; n.zone = 2; n.sheet(lambda u, v: (float(middle(75)) + (u - .5) * .92, mix(70, 182, v), .02 + 0 * u), 2, 120, FIRE, GLOW, False, glow=lambda u, v: tuple(c * (1.2 + 3. * fbm(u * 2, v * 90, 5)) for c in mix(FIRE, WHITEHOT, .15))); [bar(n, (float(middle(75)) + s * .62, 70, .06), (float(middle(75)) + s * .62, 182, .06), .30, .14, IRON2, even=3) for s in (-1, 1)]; [lamp((float(middle(75)), y, .5), 60., .5, (1., .36, .07)) for y in range(74, 180, 9)]
     n.zone = 0; tram(n, -4.75, 7.2); stop(n, (-8.8, -8.4, -8.8, 2.4, .5), (-8.8, 3.2, -5.6, 4.4, .5), (-7.0, 4.4, -7.0, 43.6, .5), (-8.8, 43.6, -6.4, 43.6, .5), (-8.8, 43.6, -8.8, LONG, .5), high=6.)
     forge(n, 6.0, 5.2, 17.6); n.zone = 1; arcade(n, 6.1, 27.6, 47.6); arcade(n, 6.1, 56.4, 68.4); n.zone = 0
     gate(n, 25.2); n.zone = 1; gate(n, 52.); n.zone = 2; gate(n, 84., 10.5, 15., 1.2); gate(n, 122., 15., 20., 1.6); gate(n, 166, 20, 26, 2.)

@@ -1,12 +1,22 @@
 # The Hurn's trial street: the iron street to the Great Hold
 
-**2 January 2027 · branch `claude/project-thread-s7558d`.** Built on `claude/project-thread-sd66se` at `e0e0edb4f`. Only new files; nothing shared was changed.
+**2 January 2027 · branch `claude/project-thread-s7558d`.** Built on `claude/project-thread-sd66se` at `e0e0edb4f`. Shared files changed in the third round: `street/street.js` (surfaces of a world's own, `cubes`, one camera layer for the floor's mirror), `scene.js` (`seen`), `page.js` (the test page can show a street's people). Other streets are drawn by the same shaders as before (`surfaces.test.js`).
 
-## For the owner
+## For the owner: the new corner at the forge (third round, 2 January)
+
+One place of the street is finished to the level the rest should reach: the forge and what lies before it. Every surface there is photographed iron, rust, rock or cloth; the front has layers; real tools, racks, barrels and carts stand where people use them; thirteen Hurn work, talk and pass. You judge whether the whole street should become like this. Everything beyond the forge is still the old street, only with the new surfaces.
+
+**Not asked for, in this round:**
+
+- The people are put together from figures you already have, so that no new models were needed: the silver elf's body in black, with ram's horns and fire in the skin; the dark elf woman with black hair and wide horns; the pirate captain's coat with the dark elf's head; and the hooded knight with horns. Recoloured, but those who know the originals may know the faces of the two women.
+- A sash in the colour of a house (red, bone, blue, gold, green) on each of them, as in the picture.
+- They look at you when you come near, stop walking when you stand in their way, and can't be walked through. They say nothing.
+- The sign over the street (a horned head over an anvil), the cloth on the counter, the blades in their rack.
+
+## The first version
 
 You can walk seventy metres of the Hurn's main street on a trial page: the black tram with its horn, molten iron running in its channel, the open forge, the houses' banners, and the Great Hold between giant horns at the end. By night, at dusk and by day. Three places to stand, one line each on what to look at. It isn't in the game. You judge the look and the speed.
 
-The street is empty for now. Finished Hurn bodies are two leaders, one man and one woman; a crowd needs a few plain Hurn models from you first.
 
 ## Not asked for
 
@@ -18,8 +28,7 @@ The street is empty for now. Finished Hurn bodies are two leaders, one man and o
 ## Different from the picture
 
 - The red banner over the tram hangs above the first view; one sees it on looking up.
-- The floor shows fish scales under its slabs, because the engine draws that pattern on every street.
-- No people, and no ship in the sky (the ships' work makes those).
+- No tails on the people, and fewer of them than in the picture; no ship in the sky (the ships' work makes those).
 
 ## What changed
 
@@ -55,6 +64,14 @@ Counted at maximum, 1255 × 700, same machine, same program:
 | Liss' street, its start, without people | 329 | 6.49 million | 18 |
 
 No lamps are drawn (the light is in the file), and the materials are the Liss' street's own.
+
+## The third round, for whoever builds on it
+
+- `street/real.js`, `street/hurnSurfaces.js`: photographed surfaces from three sides, 16 of them in `public/space-age/made/real/` (12 MB, credits there), packed by `made-worlds/real.py`.
+- `street/walkers.js`: people with steps for any pre-lit street. Pure part `createWalks` (ways, rests, stopping, looking), tested in `walkers.test.js`; `createWalkers` draws them. Each figure's file holds a fine copy (about 50,000 triangles, within 4 m) and a plain one (14,000) on the same bones; the floor mirrors only the plain one. What they do: stand, talk, hammer, lean, walk. Who stands where: `street/hurnFolk.js`.
+- `hurn/folk.py` makes the figures, `hurn/things.py` thins out real things (Poly Haven, CC0, `things-credits.txt`) into `things.npz`, `hurn/works.py` sets the corner up. To carry it over the whole street: call the same parts (`scales`, `shoe`, `cage`, `sign`, `pipes`, `thing`, `chain`, `cloth`) from `arcade`, `front` and `tram`.
+- On a page under claude.ai, switch `createImageBitmap` off while the figures load (`try.js`): such a page may show a picture out of a file but not fetch it.
+- At Maximum from the start of the corner: 3.2 to 3.5 million triangles in about 450 to 490 pieces, a good half more than the empty street had. **Not measured on a real graphics card.**
 
 ## Players see
 
