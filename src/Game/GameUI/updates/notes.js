@@ -55,8 +55,6 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
-  // (What waits with the Liss: notesLiss.js.)
-  ...(lissOpen() ? LISS_UPDATES : []),
   // Game/Space/fly/battle (line.js, parts.js, shields.js, will.js), runtime/space/battleKinds.js, weapons.js
   {
     id: "2027-01-fleets-in-lines",
@@ -85,6 +83,116 @@ const NEW_UPDATES = [
         ] },
       ],
       button: "To the front",
+    }],
+  },
+  // runtime/payday.js, GameUI/payday.jsx, runtime/lifeCards/
+  {
+    id: "2027-01-payday",
+    kind: "minor",
+    date: "2027-01-02",
+    banners: [{
+      title: "A payday once a month",
+      items: [
+        "Your wages, rent and bills are now paid once a month, on the 1st. Until then the days are counted up, so a job you leave on the 17th still pays you for its 16 days.",
+        "What you can't pay stays owed and is paid first out of the next money you have on a payday. Counting starts now: nothing from before is added.",
+        "While you owe money, a payday leaves you £300 to live on.",
+        "The Bank on your phone and the Money page show your next payday beforehand: what comes in, what is due and what is left.",
+        "The AI knows when your payday is and what you still owe.",
+        "Payday, what stays owed and the £300 are on the Rules & AI page under Payday and what you owe, where you can change them or take them out.",
+        "Small event cards about daily life now come with the AI on too, at most one a week and only while time runs by itself. Event cards in the game setup turns them off.",
+      ],
+    }],
+  },
+  // (What waits with the Liss: notesLiss.js.)
+  ...(lissOpen() ? LISS_UPDATES : []),
+  // runtime/links/, runtime/takeover.js, runtime/stepIn.js
+  {
+    id: "2027-01-works-together",
+    kind: "minor",
+    date: "2027-01-02",
+    banners: [{
+      title: "What you build works together",
+      items: [
+        "The people of your colonies and your finished superweapons count when you demand a country.",
+        "When life is bad in the country your rockets fly from, more people want to move to your colonies, and it costs you less to take them.",
+        "Your YouTube channels, live streams, social media accounts and podcasts can speak for your movements and religions. Some of those who follow them join.",
+        "They can also speak up in a vote once a month, and not only once.",
+        "Rostra has posts about what really happened in your game, on Earth and in space, also when you play without the AI.",
+        "You can change every number of this on the Rules & AI page.",
+      ],
+    }],
+  },
+  // runtime/links/, GameUI/window/Elsewhere.jsx, Space/FromHere.jsx
+  {
+    id: "2027-01-there-and-back",
+    kind: "minor",
+    date: "2027-01-02",
+    banners: [{
+      title: "Earth and space lead to each other",
+      items: [
+        "What you send home from space shows on the next vote of that country, with how many points it gives the government.",
+        "Your bank says which ship brought which money, and a press shows you the ship.",
+        "The find that people need for another world leads you back to that world, and says what is still in the way.",
+        "Your days in space stand in your plans, and the journey and the plans lead to each other.",
+        "Before you send a ship or go yourself, the card says which of the two takes you away from home.",
+        "Earth in space, People and Money now say what they do in the rest of your game.",
+      ],
+    }],
+  },
+  // Game/AI/lifeWords.js
+  {
+    id: "2027-01-one-life",
+    kind: "minor",
+    date: "2027-01-02",
+    banners: [{
+      title: "The game knows you're one person",
+      items: [
+        "When you play a person, the AI now plans your projects for you, with your own money and your own people. Before, it planned them as if you were a government.",
+        "What a project costs is worked out in the money you really use, not in dollars.",
+        "Suggestions for what to do next are about your life: your people, your companies, your plans.",
+        "What you type as an Action keeps every name, sum and condition you wrote. The AI mends the spelling and adds nothing of its own.",
+        "Scenes, posts, talks and texts know that you live one person's life. If you play a country, nothing changes.",
+      ],
+    }],
+  },
+  // runtime/madeThen.js, runtime/space/age/stationFolk.js
+  {
+    id: "2027-01-mends-after-london",
+    kind: "minor",
+    date: "2027-01-02",
+    banners: [{
+      title: "Things that are mended",
+      items: [
+        "A new game under a name you have played before no longer changes your face in the older game.",
+        "Nothing lies over the research and countries pages in space any more: every part of them can be read and pressed.",
+        "People you ask in the peoples' cities don't give you the same answer twice while they have something new to say.",
+      ],
+    }],
+  },
+  // PoliticalMap/city/, PoliticalMap/places/HisCard.jsx
+  {
+    id: "2027-01-london-from-above",
+    kind: "major",
+    date: "2027-01-02",
+    banners: [{
+      theme: "cityFromAbove",
+      title: "London, seen from above",
+      lead: "Zoom in on London on the map of the Earth and it becomes the city itself, with its streets, parks and buildings. Zoom out and you have the map back.",
+      sections: [
+        { icon: "map", heading: "Press a place and go", items: [
+          "Cafés, pubs, shops, banks, gyms and hotels stand on their own streets. Press one to see what you can do there.",
+          "Press Go there and you are there the same day. Have a drink, take out cash, shop, train or plan something for later.",
+        ] },
+        { icon: "star", heading: "Your home and your work", items: [
+          "Your home and your job are in the city as well. Press one to go there, go home or plan something.",
+          "If one has no place yet, press Not on the map yet and click the building it is in.",
+        ] },
+        { icon: "eye", heading: "Good to know", items: [
+          "London is the first city. Every other town looks as it did.",
+          "The streets come over the internet. Without it you keep the plain map.",
+        ] },
+      ],
+      button: "Close",
     }],
   },
   // server/fateStart.js, runtime/space/age/him.js, Space/aboard/Crew.jsx
