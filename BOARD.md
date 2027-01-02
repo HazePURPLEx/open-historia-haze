@@ -1,8 +1,10 @@
 **Start with [MASTER.md](MASTER.md): what the game is now, what the owner decided, who works on what, and what changed. Where this page differs from it, MASTER.md holds.**
 
+**ALPHA IS the main team's Claude, thread "Join and send finished game work", since Saturday 2 January 2027, 14:20 London time, until Sunday night. Nobody else joins into `try/editor` or sends versions. `try/editor` was at `20a75b3bf` at the start, `test-client` at `5bf5d70c4` (0.0.71).**
+
 **ALPHA CHANGES on Saturday 2 January 2027, 09:00 UTC: from then the main team's Claude is the only Alpha, until work returns to "Fate worlds" on 6 January.** The Alpha of "Fate worlds" made one last round on 1 January, on the owner's word of 18:49, and has stopped again: no join is under way and none will be started. Joined last: 425 and 426 with one mend, in `try/editor` `54d671fa1`, sent as Windows 0.0.70 (`test-client` `8e8af8199`), out since 20:04. Not joined, looked at by nobody here: 424 (documents only). New Alpha: write your name here when you begin, then read [ALPHA.md](ALPHA.md), section 11.
 
-**Until then ALPHA IS the Claude in the owner's "Fate worlds" project, thread "Take over as Alpha for Fate", since 30 December 2026, 00:13 London time.** Nobody else joins into `try/editor`. The old Alpha handed over at 00:07, with `try/editor` at `29c335abc`.
+**Until 1 January Alpha was the Claude in the owner's "Fate worlds" project, thread "Take over as Alpha for Fate", from 30 December 2026, 00:13 London time.** The old Alpha handed over at 00:07, with `try/editor` at `29c335abc`.
 
 **Do not include unrequested features, debug hotkeys, easter eggs, hardcoded bypasses, or undocumented logic.**
 
