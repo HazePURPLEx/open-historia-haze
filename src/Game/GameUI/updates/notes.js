@@ -53,6 +53,38 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // GameUI/people/, runtime/people.js, phoneCalendar.jsx, AdvisorRecipients.jsx, Space/near/nearSaid.js, AI/gameplay.js
+  {
+    id: "2027-01-mends-2-january",
+    kind: "minor",
+    date: "2027-01-02",
+    banners: [{
+      title: "Things that are mended",
+      items: [
+        "Somebody who invites you can be answered: the yes and no stand open on their page when you press \"Has asked you something\".",
+        "When you rename somebody who is married, their partner's page has the new name too.",
+        "On your phone's calendar you can open, change or cancel a plan that is still to come, and a plan can't be put on a day gone by.",
+        "A group of advisors can still be changed after one of them has retired.",
+        "The Sun's card counts your people at bases and on stations, and the money on it is only what the solar system brings.",
+        "A war that the story settles no longer leaves an event behind asking how it goes.",
+      ],
+    }],
+  },
+  // scripts/scenarios/rise-to-power/ratings.mjs
+  {
+    id: "2027-01-people-fit-their-story",
+    kind: "minor",
+    date: "2027-01-02",
+    banners: [{
+      title: "People are what their story says",
+      items: [
+        "In a new game of Fate: Rise to Power 1.2, the numbers and traits of the people you meet now fit who they are. Before, dice gave them, and nearly everybody came out average.",
+        "Sir Julian Marchbank is ruthless and greedy, Seraphina is as fit as anybody alive, and Harriet rows like it.",
+        "The same goes for their families, for the people in power and for the leaders of other countries.",
+        "Strangers still get theirs by chance, and you can still change anybody's by hand.",
+      ],
+    }],
+  },
   // runtime/nature/, GameUI/people/Nature.jsx
   {
     id: "2027-01-what-people-are-like",
