@@ -41,6 +41,7 @@ import { settleUses } from "../net/works.js";
 import { giftRoyaltiesFor } from "../paragonsLedger.js";
 import { settleAges } from "../people.js";
 import { keepsPerson, settlePersonDrift } from "../person.js";
+import { owesInAll } from "../payday.js";
 import { isPersonOwner, personProjectSpending } from "../personFunds.js";
 import { normalizePhone } from "../phoneTexts.js";
 import { settleBuilding, settleRent } from "../plots.js";
@@ -169,8 +170,8 @@ const daysOf = ({ world: before, game }, { to, beats = [], land = null, bounds =
   world = paid.world;
   const billsUnpaid = fortuneOf(world, player) !== null ? unpaid : 0;
   bills = !(unpaid > 0) && owed > 0;
-  if (unpaid > 0) world = withUnpaid(world, to);
-  if (keepsPerson(world)) world = settlePersonDrift(world, { from, to, unpaid: unpaid > 0 ? unpaid / (unpaid + owed) : 0 }).world;
+  if (unpaid > 0) world = withUnpaid(world, paid.unpaidOn);
+  if (keepsPerson(world)) world = settlePersonDrift(world, { from, to, behind: paid.behind }).world;
   world = settleAges(world, to);
   if (keepsHousehold(world)) for (const one of allowancesFor(world.household, from, to)) world = money(world, player, { amount: one.amount, text: `From ${one.name}, ${daysSaid(one.days)}`, date: to, to: one.to });
   for (const one of giftRoyaltiesFor(world.character, from, to)) world = money(world, player, { amount: one.amount, text: `Royalties: ${one.name}, ${daysSaid(one.days)}`, date: to, to: one.to });
@@ -195,7 +196,8 @@ const daysOf = ({ world: before, game }, { to, beats = [], land = null, bounds =
     world = withDealsPaid(world, player, from, to, { leader: leaderOf(world, player) || player }).world;
     world = settlePress(world, to, { before, player }).world;
   }
-  world = settleTaxes(world, player, { date: to }).world;
+  // (His companies' tax. His own is taken once, when all of these days is in.)
+  world = settleTaxes(world, player, { date: to, own: false }).world;
   world = withCompanyWorths(world, { date: to, deals: (company) => dealsWorth(world, company, { date: to, leader: leaderOf(world, player) || player }) }).world;
   world = settleInvestors(world, from, to, { before, leader: leaderOf(before, player) || player }).world;
   // His research.
@@ -207,7 +209,7 @@ const daysOf = ({ world: before, game }, { to, beats = [], land = null, bounds =
   if (social) world = withSpacePosts(world, { from, to, round });
   const net = settleNet(world, player, from, to, { unseen: true });
   world = settleUses(net.world, player, from, to, { before: world }).world;
-  world = settleTaxes(world, player, { date: to }).world;
+  world = settleTaxes(world, player, { date: to, from }).world;
   world = settleBuilding(world, player, from, to).world;
   // His people.
   const nights = settleArrangements(world.household, from, to, { skip: away, apart: apartOn(world) });
@@ -220,7 +222,7 @@ const daysOf = ({ world: before, game }, { to, beats = [], land = null, bounds =
   world = grown(before, world, { ...growing, from, bills, wars: false, away: false }).world;
   const grownThrough = world;
   world = withRecordChange(before, world, { source: "Time", undoable: false, date: to, round: round - 1, player });
-  const recap = buildRecap({ before, after: world, ventureTotals: totals, unpaid: billsUnpaid, research, from, to });
+  const recap = buildRecap({ before, after: world, ventureTotals: totals, unpaid: Math.min(billsUnpaid, owesInAll(world.character)), research, from, to });
   if (recap) world = { ...world, schedule: withRecap(world.schedule, recap) };
   if (life) world = tidyLife(world, to);
   if (native) {

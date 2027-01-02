@@ -153,6 +153,12 @@ export const MOSTS = Object.freeze([
   { id: "m-maker", usual: 16000, text: "Your own rules for the scene maker have at most {n} letters." },
 ]);
 // Plots on the Atlas (runtime/plots.js). Deleted, a price or a time is nothing, and what makes something smaller or slower no longer does.
+// His payday and what he owes (payday.js).
+export const PAYDAY = Object.freeze([
+  { id: "pay-day", usual: 1, only: true, text: "Your wages, rent and bills are paid once a month, on the 1st. Without this, they are paid as the days pass." },
+  { id: "pay-owed", usual: 1, only: true, text: "What you can't pay on the 1st stays owed, and is paid first out of the next money you have on a payday. Without this, it is forgotten." },
+  { id: "pay-living", usual: 300, none: 0, high: 99999999, text: "While you owe money, a payday leaves you {n} to live on." },
+]);
 export const PLOT_NUMBERS = Object.freeze([
   { id: "n-plot-floor", usual: 10, none: 0, text: "A square metre of floor costs {n}% of what a person there makes in a year." },
   { id: "n-plot-middle", usual: 100, none: 0, text: "In the middle of a city of a million or more it costs {n}% more. That falls to nothing at the city's edge, and is less in a smaller city." },
@@ -755,7 +761,7 @@ export const NATURE = Object.freeze([
   part("n-loyal", 50, "A governor who is Loyal loses {n}% less loyalty to you."),
   part("n-most", 50, "All that somebody's traits add in one job is never more than {n}%.", never),
 ]);
-const MOST = 1000, by = new Map([...NUMBERS, ...NATURE, ...PLOT_NUMBERS, ...RELIGION, ...FAMILY, ...PEOPLE_ALOFT, ...LEGEND_NUMBERS, ...STAND_NUMBERS, ...SHIP_CREW, ...SPACE_GOODS, ...LINKS, ...STEP_IN, ...COLONY_PEOPLE, ...SPACE_CLIMB, ...SPACE_EXOTIC, ...SPACE_OTHERS, ...SPACE_JOBS, ...SPACE_POWERS, ...SPACE_WAY, ...SPACE_BATTLES, ...STATION_NUMBERS, ...MOSTS].map((one) => [one.id, one]));
+const MOST = 1000, by = new Map([...NUMBERS, ...PAYDAY, ...NATURE, ...PLOT_NUMBERS, ...RELIGION, ...FAMILY, ...PEOPLE_ALOFT, ...LEGEND_NUMBERS, ...STAND_NUMBERS, ...SHIP_CREW, ...SPACE_GOODS, ...LINKS, ...STEP_IN, ...COLONY_PEOPLE, ...SPACE_CLIMB, ...SPACE_EXOTIC, ...SPACE_OTHERS, ...SPACE_JOBS, ...SPACE_POWERS, ...SPACE_WAY, ...SPACE_BATTLES, ...STATION_NUMBERS, ...MOSTS].map((one) => [one.id, one]));
 export const usualOf = (id) => by.get(id).usual;
 // What it is in this scenario: his number, no limit where he deleted it, and the usual one where he said nothing.
 export const ruleNumber = (world, id) => {
