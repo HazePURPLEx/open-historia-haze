@@ -45,6 +45,7 @@ export const createSounds = ({ fetchBytes = fetched, volume = effectsVolume } = 
     /** He takes a weapon in his hands: what it needs is fetched. */ takes(feel, edge) { wants(Object.entries(COMMON).flatMap(([name, many]) => named(name, many))); wants(filesOf(feel, edge)); },
     /** One shot of the weapon that feels so (sheets.js). Shot after shot, the one before makes room, so that the street doesn't swim. */
     shot(feel) { if (!feel) return; if (last && ctx.currentTime - last.t < 0.22) last.g.gain.setTargetAtTime(last.g.gain.value * 0.32, ctx.currentTime + 0.01, 0.09); last = one(`shot-${feel.sound}`, { many: SHOTS[feel.kind], loud: LOUD[feel.kind], pitch: feel.pitch }); },
+    /** Somebody else shoots, `far` off and to that side (`pan`). */ others(feel, far, pan = 0) { if (feel && ctx) one(`shot-${feel.sound}`, { many: SHOTS[feel.kind], loud: LOUD[feel.kind] * 0.8, pitch: feel.pitch, far, pan }); },
     /** He has hit somebody: "hit", "head" or "died". Quiet and close, for him alone. */ hits(how) { play(`tick-${how}`, { loud: how === "hit" ? 0.30 : 0.42 }); },
     /** A shot goes into a wall, and pieces of it come down. */ stone(far) { one("stone", { loud: 0.62, far }); },
     /** A piece of a wall comes off and falls. */ crumbles(far) { one("crumble", { loud: 0.8, far, fades: 0.045 }); },
