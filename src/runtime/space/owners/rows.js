@@ -26,7 +26,7 @@ export const OWNER_ROWS = Object.freeze([
   country("Canada", "ca", "#b5544a", "2037-07-01", 0.0002, 0.45e9, ["moon", "mars"], 25, 1, "paradise", GREEN, "To make one place up there worth living in", "ice", "friendly", true),
   country("Italy", "it", "#5d8f5a", "2036-06-01", 0.0004, 1.1e9, ["moon", "mars"], 30, 1, "paradise", FIRST, "To build the finest town on the Moon", "view", "warm", true),
   country("Brazil", "br", "#3f8f6f", "2039-09-01", 0.0001, 0.27e9, ["moon"], 40, 2, "farm", GREEN, "To be on the Moon at all, whatever it takes", "flat", "stubborn"),
-  firm(1, "Orrery Works", "#e08a3c", "2029-06-01", 3e9, ["ceres", "moon", "mars"], 50, 3, "factory", METAL, "To own every rock with metal in it", "metal", "greedy", false, "United States", 40),
+  firm(1, "Orrery Works", "#8a5a34", "2029-06-01", 3e9, ["ceres", "moon", "mars"], 50, 3, "factory", METAL, "To own every rock with metal in it", "metal", "greedy", false, "United States", 40),
   firm(2, "Castellane Lines", "#8fb8a8", "2033-03-01", 1.5e9, ["moon", "ceres", "mars"], 45, 1, "trade", SHIPS, "To have a harbour on every world, so that everybody has to come through it", "sun", "smooth", true, "France", 60),
 ]);
 // The peoples of the stars, each with what it wants, its temper, and what it never does (docs/design/races/diplomacy.md, governments.md). What they think and do among themselves stays where it is (age/powers.js). None of them ever owns ground round the Sun.

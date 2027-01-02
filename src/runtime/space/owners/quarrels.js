@@ -46,8 +46,8 @@ import { ownerRow } from "./rows.js";
 
 /** What the Rules & AI page would say, and what each is worth there. */
 export const QUARREL_NUMBERS = Object.freeze([
-  { id: "q-friend", usual: 50, text: "A nation or company that thinks {n} or more of 100 of you asks for your land and offers money. One that thinks less sends its warships." },
-  { id: "q-months", usual: 6, text: "Whoever comes for your land says so {n} months before they are there." },
+  { id: "q-friend", usual: 50, text: "A nation or company that thinks {n} or more of 100 of you asks for your land and offers money. One that thinks less sends its warships. France, the United Kingdom, Canada, Italy and Castellane Lines only ever ask." },
+  { id: "q-months", usual: 6, text: "Whoever comes for your land says so {n} months before they are there. Win the battle and you keep it. Lose, or have no warship there, and it is theirs, with everybody who lives there safe and sound." },
   { id: "q-years", usual: 3, text: "To be left alone you pay what the land brings in {n} years, and at least twice what a base there costs. That is also what a friend offers you for it." },
   { id: "q-again", usual: 10, text: "Whoever wanted land of yours leaves you alone for {n} years." },
   { id: "q-between", usual: 3, text: "At least {n} years lie between two who want something of yours." },
