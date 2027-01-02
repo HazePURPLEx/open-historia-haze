@@ -2,7 +2,7 @@
 // The owner's design: docs/design/races/ships/hurn.md. Black iron, worn and a little brown; bronze on every edge; fire under a cracked crust; over each engine a guard like a horn; four pale strokes.
 import { HULL } from "../clay.js";
 
-export const IRON = "#4b4642", IRON_DARK = "#35312e", IRON_PALE = "#5c5650", BRONZE = "#a67b52", COPPER = "#8f5230", BONE = "#d8cdb8", FIRE = "#ff6a1c", WARM = "#ffa04a", TINT = [1, 0.42, 0.1];
+export const IRON = "#5d5a58", IRON_DARK = "#403d3b", IRON_PALE = "#6d6965", BRONZE = "#a98864", COPPER = "#8f5230", BONE = "#d8cdb8", FIRE = "#ff6a1c", WARM = "#ffa04a", TINT = [1, 0.42, 0.1];
 /** An engine: a barrel in iron hoops from `z0` to `z1` about [x, y], whose fire shows through its crust near the end. */
 export const barrel = (c, [x, y], r, z0, z1) => {
   const L = z1 - z0, z = (v) => z0 + L * v, hoop = (v, w, k = 1.06) => c.round([x, y], [[z(v), r * 0.9], [z(v) + 0.01, r * k], [z(v + w), r * k], [z(v + w) + 0.01, r * 0.9]], 22, IRON_DARK);
@@ -13,7 +13,7 @@ export const barrel = (c, [x, y], r, z0, z1) => {
 };
 /** The horn over it: two points low in front on both sides of the barrel, bent over it and back to a tip behind. `lean`: how far it turns outward. */
 export const horn = (c, [x, y], r, z0, z1, { lean = 0, thick = r * 0.10 } = {}) => {
-  const at = (u, v) => { const k = u * 2 - 1, open = 1.62 * (1 - v) ** 1.5 + 0.14, a = Math.PI / 2 - k * open - lean, R = r * (1.06 + 0.26 * Math.sin(Math.min(1, v * 1.7) * Math.PI / 2) + 0.10 * v * v), z = z0 + (z1 - z0) * (v + Math.abs(k) ** 2 * 0.16 * (1 - v)); return [x + Math.cos(a) * R, y + Math.sin(a) * R, z]; };
+  const at = (u, v) => { const k = u * 2 - 1, open = 1.62 * (1 - v) ** 1.5 + 0.14, a = Math.PI / 2 - k * open - lean, R = r * (1.06 + 0.52 * Math.sin(Math.min(1, v * 1.5) * Math.PI / 2) + 0.06 * v * v), z = z0 + (z1 - z0) * (v + Math.abs(k) ** 2 * 0.16 * (1 - v)); return [x + Math.cos(a) * R, y + Math.sin(a) * R, z]; };
   c.shell(at, 10, 12, thick, IRON, { r: r * 0.045, rim: BRONZE });
 };
 /** Their mark, its lower front corner at [z, y], `h` high. */
