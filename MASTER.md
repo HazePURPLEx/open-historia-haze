@@ -180,6 +180,9 @@ Newest on top: date, from whom, to whom, what you need, in at most three lines. 
 
 ## 6. What changed
 **2 January**
+- 16:55 · The new map of space (436) and the empty planets, moons and the Sun's planets (`claude/project-thread-w0timo`, switched off with the Liss) are merged by the joiner and being tested for Windows 0.0.76.
+- 16:50 · The monthly payday and the links between systems are in `try/editor` (`bd8bc06bf`, back to `1465208a8`). Wages, rent and bills move on the 1st, what one can't pay stays owed, and the AI is told both in the owner's approved words. Colonies, superweapons, channels and ships count on Earth: reports `docs/integration/links-2/`, `docs/integration/payday/`. Goes out as 0.0.76.
+- 16:40 · Towers, night lights and the buggy of the new colonies stand as a trial: `claude/project-thread-gttijh`, `3f07e8b1b`, `docs/integration/worlds/colony-towers-lights-buggy.md`. The game doesn't load them; they wait for the owner's look.
 - 16:15 · Windows 0.0.75 is out, from `try/editor` `1465208a8` (pull request 435): London, the life words, each game's own face under one name, and the research and countries pages in space without anything over them (434). 0.0.74 didn't come out: its build ran out of memory, and `desktop-test.yml` gives Node 6 GB now. The release's build has that already.
 - 15:55 · London from above is in `try/editor` (`e9b1ff2b9`, back to `629b77459`): zoom in on London on the Earth's map and it becomes the city, where one goes to places. Goes out as Windows 0.0.75. Other cities only after the owner has seen London. Report: `docs/integration/london-from-above/`.
 - 15:50 · The owner's yes: "constant 2026 USD" comes out of the AI's project plans for one person. With it the life words of `AI-WORDS.md` are in `try/editor` since 16:15 (`docs/integration/life-words/README.md`); a game with a country is sent what it was.
