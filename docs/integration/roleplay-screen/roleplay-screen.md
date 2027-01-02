@@ -21,6 +21,8 @@ The evening screen has become this screen, so there is no second one beside it.
 
 ## What changed
 
+- **On the owner's word of 2 January, 18:20 (3D optional, no long loading screen):** there is no loading screen. One can say and do everything at once, over their photo or initials, and the picture comes over it when it is ready. "Turn 3D off" at the top, and "3D picture when you are with somebody" in Settings, General, Display (on to begin with, `talk_picture_3d`): off, nothing in 3D is loaded. Whoever will be seen first is dressed once and not after two stand-ins (`openPlayer`, `first`): about a sixth sooner here, 27 seconds for 32, on a machine without a graphics card. How long it takes on a real one isn't measured.
+
 - `src/Game/GameUI/evening/Evening.jsx` is the picture, `WithThem.jsx` all that stands over it, `eveningMoves.js` `throughHisEyes` the view of one person from in front. A dance, a hug and a kiss show both of them.
 - `src/runtime/talk/told.js` has the words, `faces.js` the seven faces, `doHere.js` the buttons, `evening.js` the places.
 - The two new fields, `does` and `face`, are added to one request only (`faceToFaceTool`), when `here.does` is set. A text, a call and a talk in a street of a colony are asked as they were.
@@ -32,6 +34,8 @@ The evening screen has become this screen, so there is no second one beside it.
 - **Tests:** new ones in `src/runtime/talk/evening.test.js`. The full suite, run in parts. What fails was failing on `try/editor` already: the 22 language packs, two in `rules.test.js` (they come from the owner's own commits), one in `skipNights.test.js` and one in `scripts/scenarios/roboticist67.test.js` (each run without these changes too). The time limit in `doings.test.js` was missed once while the machine was full and holds when it is run alone.
 - **Changed test:** `phoneTexts.test.js` looked for the old name of the schema an answer is checked against.
 - **Not run to the end:** the four `head-shape` tests (240 heads, about 20 seconds each): 60 heads passed, then they were stopped. Nothing they read was changed here.
+
+- **After that change:** the 66 test files that touch what it changed. Played: an answer before the picture was there, 3D off and on in the middle, a hug with it off and then seen.
 
 ## Players see
 

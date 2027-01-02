@@ -24,8 +24,8 @@ import { reduceMotionEnabled } from "../../runtime/mapSettings.js";
 import { PAST_THE_ROOM, wearIn, wideView } from "../../runtime/smallScenes.js";
 
 const VEIL = 320;
-export const SceneStage = ({ move = null, shown = true, him = null, her = null, others = [], place = "living", dark = false, under = 0 }) => {
-  const box = React.useRef(null), player = React.useRef(null), last = React.useRef("");
+export const SceneStage = ({ move = null, shown = true, him = null, her = null, others = [], place = "living", dark = false, under = 0, onState = null }) => {
+  const box = React.useRef(null), player = React.useRef(null), last = React.useRef(""), begins = React.useRef(shown ? move?.shown?.people || null : null);
   const [state, setState] = React.useState("loading"), [there, setThere] = React.useState(false);
   useDoing("a scene of two"); useDoing(there ? "" : "opening it");
   React.useEffect(() => {
@@ -33,7 +33,7 @@ export const SceneStage = ({ move = null, shown = true, him = null, her = null, 
     (async () => {
       try {
         const [{ openPlayer }] = await Promise.all([import("../../SceneMaker/js/player.js"), roomsReady(null, { dark })]); if (gone) return;
-        const made = await openPlayer(box.current, { base: BASE, still: reduceMotionEnabled() }); if (gone) { made?.dispose(); return; }
+        const made = await openPlayer(box.current, { base: BASE, still: reduceMotionEnabled(), first: begins.current }); if (gone) { made?.dispose(); return; }
         player.current = made; setState("ready");
       } catch (error) { console.warn("The scene's picture can't be shown here.", error); if (!gone) setState("none"); }
     })();
@@ -45,6 +45,8 @@ export const SceneStage = ({ move = null, shown = true, him = null, her = null, 
     if (state !== "ready" || !under) return undefined;
     const draw = () => { const stage = player.current?.stage; if (stage) { stage.setInsets({ bottom: under }); stage.render(0); } }; draw(); window.addEventListener("resize", draw); return () => window.removeEventListener("resize", draw);
   }, [state, under]);
+  // (`onState`: "loading", "ready" or "none". Whoever asks for it shows something of their own till the picture is there, and it has no words over it.)
+  const now = state === "none" ? "none" : there ? "ready" : "loading"; React.useEffect(() => { onState?.(now); }, [onState, now]);
   const people = JSON.stringify([him, her, others]);
   React.useEffect(() => {
     const stage = player.current; if (state !== "ready" || !stage) return;
@@ -53,7 +55,7 @@ export const SceneStage = ({ move = null, shown = true, him = null, her = null, 
     void (move ? stage.play(move.shown) : stage.show({ place, people: { him, her }, others })).catch((error) => console.warn("That move can't be shown.", error)).finally(() => setThere(true));
   }, [state, move, shown, people, him, her, others, place]);
   if (state === "none") return null;
-  return <div className="oh-scene-stage" role="img" aria-label={!shown ? "The window" : move?.alone ? move.name : move ? `${others.length ? "All of them" : "The two of them"}: ${move.name}` : others.length ? "All of them" : "The two of them"} data-loading={!there || undefined}><div ref={box} />{!there ? <span>Getting the room ready…</span> : null}</div>;
+  return <div className="oh-scene-stage" role="img" aria-label={!shown ? "The window" : move?.alone ? move.name : move ? `${others.length ? "All of them" : "The two of them"}: ${move.name}` : others.length ? "All of them" : "The two of them"} data-loading={!there || undefined}><div ref={box} />{!there && !onState ? <span>Getting the room ready…</span> : null}</div>;
 };
 
 // The small moving picture (runtime/smallScenes.js says which), across the top of the scene screen: fetched once the screen is open, drawn thirty times a

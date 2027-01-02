@@ -6,6 +6,7 @@
 //   player.rest()                               they stay as they are, breathing
 //   player.away(true | false)                   nobody in the picture: only the room, and the rain at the window
 //   player.dispose()
+//   `first`: the people of what will be shown first, where that is known: they are made as they are at once, instead of two others before them
 // Nothing is drawn while the page is hidden, the element can't be seen, or nothing moves. `still`: for Reduce motion, the first picture of a move.
 import { createCrew, firstTwo } from "./crew.js";
 import { blankAnimation, mendAnimation } from "./move/move.js";
@@ -20,7 +21,7 @@ import { createStage } from "./stage/stage.js"; import { roomHere } from "./stag
 // How long the most that is waited for till a place, and those in it, can be drawn (ms).
 const READY = 20000, SETTLE = .3, SETTLED = 2.6, pause = () => new Promise((on) => setTimeout(on, 0));
 const weak = () => (globalThis.navigator?.deviceMemory || 8) < 4 || (globalThis.navigator?.hardwareConcurrency || 8) < 4;
-export const openPlayer = async (root, { base = "assets/", light = weak(), quality = "auto", still = false, onProgress = null } = {}) => {
+export const openPlayer = async (root, { base = "assets/", light = weak(), quality = "auto", still = false, onProgress = null, first: begins = null } = {}) => {
   const canvas = document.createElement("canvas"); Object.assign(canvas.style, { width: "100%", height: "100%", display: "block" }); root.append(canvas);
   let gone = false, stage = null, cast = null, crew = null, bedding = null, scene = null, raf = 0, last = 0, seen = true, gap = 0, away = false, doing = false, framed = "", asked = 0, newest = null, getting = 0, follow = null;
   const dispose = () => { gone = true; cancelAnimationFrame(raf); eye?.disconnect(); document.removeEventListener("visibilitychange", wake); bedding?.dispose(); crew?.dispose(); cast?.dispose(); stage?.dispose(); canvas.remove(); };
@@ -35,7 +36,7 @@ export const openPlayer = async (root, { base = "assets/", light = weak(), quali
   };
   try {
     [stage, cast] = await Promise.all([createStage(canvas, { base, quality }), loadPeople({ light, base, onProgress })]); if (gone) { stage.dispose(); cast.dispose(); return null; }
-    const first = await firstTwo(cast); if (gone) { for (const w of WHO) first[w].dispose(); stage.dispose(); cast.dispose(); return null; } crew = createCrew({ cast, stage, first }); bedding = createBedding({ stage, base, people: () => pairs().flatMap((c) => WHO.map((w) => c.people[w]).filter((p) => p.root.visible)) });
+    const as = Object.fromEntries(WHO.flatMap((w) => { const one = begins?.[w]; if (!one || one.away || !Object.keys(one.look || {}).length) return []; const { shape, look } = headed(w, one, one.npc || one.name); return [[w, { shape, look }]]; })), first = await firstTwo(cast, as); if (gone) { for (const w of WHO) first[w].dispose(); stage.dispose(); cast.dispose(); return null; } crew = createCrew({ cast, stage, first }); bedding = createBedding({ stage, base, people: () => pairs().flatMap((c) => WHO.map((w) => c.people[w]).filter((p) => p.root.visible)) });
   } catch (e) { dispose(); throw e; }
   // The first go at a move is the slow one: got over with now, a little at a time, before anything is asked for.
   await new Promise((yes) => { const on = () => { if (gone || crew.get("1").mover.warm?.(4) !== false) yes(); else setTimeout(on, 0); }; on(); }); if (gone) return null;

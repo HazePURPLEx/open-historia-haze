@@ -1,6 +1,6 @@
 /*! Open Historia — an evening with somebody. AGPL-3.0-or-later. */
 /* The picture fills the screen, and what is said stands over its foot. Over a walk there is no picture. Under the page "Go to my place" opens. */
-.oh-evening { background: #14110e; color: #f4f1ea; font-family: Figtree, system-ui, sans-serif; inset: 0; position: fixed; z-index: 10044; }
+.oh-evening { background: #232a31; color: #f4f1ea; font-family: Figtree, system-ui, sans-serif; inset: 0; position: fixed; z-index: 10044; }
 .oh-evening[data-walk] { background: transparent; }
 .oh-evening .oh-scene-stage { inset: 0; overflow: hidden; position: absolute; }
 .oh-evening .oh-scene-stage > div { inset: 0; position: absolute; }
@@ -13,6 +13,13 @@
 .oh-evening-no h2 { font-size: 1.3rem; margin: 0; }
 .oh-evening-no p { margin: 0; }
 .oh-evening-no input { background: rgba(0, 0, 0, .35); border: 1px solid rgba(244, 241, 234, .24); border-radius: 10px; color: inherit; font: inherit; margin: 0 .6rem; padding: .5rem .7rem; width: 5rem; }
+/* Their face till the picture is there, and instead of it where he wants none. */
+.oh-evening .oh-scene-stage { transition: opacity .5s; }
+.oh-evening .oh-scene-stage[data-loading] { opacity: 0; }
+.oh-evening-face { align-content: center; display: grid; gap: 1.25rem; inset: 0; justify-items: center; padding: 1rem; position: absolute; }
+.oh-evening-face > span { align-items: center; background: #2a323b; border-radius: 50%; display: flex; height: min(15rem, 34vh); justify-content: center; overflow: hidden; width: min(15rem, 34vh); }
+.oh-evening-face i { color: #b4bbc3; font-size: 4.5rem; font-style: normal; font-weight: 600; }
+.oh-evening-face p { color: #b4bbc3; font-size: .95rem; text-align: center; }
 /* Being with them (WithThem.jsx). */
 .oh-evening { --with-back: #0f1419; --with-line: #2b333c; --with-ink: #f4f1ea; --with-dim: #b4bbc3; --with-gold: #ffbe4d; }
 .oh-evening p, .oh-evening h2, .oh-evening h3, .oh-evening dl, .oh-evening dd { margin: 0; }
@@ -70,4 +77,4 @@
 .oh-with-end li { border-top: 1px solid var(--with-line); overflow-wrap: anywhere; padding: .6rem 0; }
 .oh-with-end section > div { display: flex; gap: .5rem; }
 @media (max-width: 52rem) { .oh-with-who { left: 1rem; right: auto; top: 5.6rem; width: min(13rem, 45%); } .oh-with-do button[data-home] { margin-left: 0; } .oh-with-do > span { width: 100%; } .oh-with form { flex-wrap: wrap; } .oh-with input { flex: 1 1 55%; order: 3; } .oh-with button[data-go] { order: 4; } .oh-with-mode { width: 100%; } .oh-with-mode button { flex: 1; } }
-@media (prefers-reduced-motion: reduce) { .oh-with li i { animation: none; opacity: .7; } }
+@media (prefers-reduced-motion: reduce) { .oh-evening .oh-scene-stage { transition: none; } .oh-with li i { animation: none; opacity: .7; } }

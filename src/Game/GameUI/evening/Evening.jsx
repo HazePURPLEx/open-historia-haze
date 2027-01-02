@@ -12,7 +12,7 @@ import { mutateWorldState } from "../../../runtime/gameState.js";
 import { trulyLives } from "../../../runtime/inPower/leaders.js";
 import { withDrawn } from "../../../runtime/lookAlone.js";
 import { useMade } from "../../../runtime/makerKeep.js";
-import { reduceMotionEnabled } from "../../../runtime/mapSettings.js";
+import { MAP_SETTING_KEYS, reduceMotionEnabled, setMapSetting, useMapSettingDefaultOn } from "../../../runtime/mapSettings.js";
 import { withRecordChange } from "../../../runtime/recordChanges.js";
 import { withSaidAge } from "../../../runtime/saidAge.js";
 import { withDrink } from "../../../runtime/townPlaces.js";
@@ -22,9 +22,11 @@ import { useRuntimeState } from "../../../runtime/useRuntimeState.js";
 import { newcomer } from "../../../SceneMaker/js/people/newcomer.js";
 import { goOn, holdTime, timeNow } from "../../Live/clock.js";
 import { HeIsAway } from "../../Space/HeIsAway.jsx";
+import { PhotoOr } from "../people/FacePhoto.jsx";
 import { meeting } from "../../Space/talk/inGame.js";
 import { SceneStage } from "../sceneStage.jsx";
 import { askForScene } from "../sceneOpen.js";
+import { initials } from "../rostraParts.jsx";
 import { useEscape } from "../useEscape.js";
 import { eveningMove, throughHisEyes } from "./eveningMoves.js";
 import { WithThem } from "./WithThem.jsx";
@@ -45,7 +47,7 @@ function Age({ name, date, round, player }) {
 
 export function Evening({ name, role = "", drawn: known = "her", at: from = "bar", place = "", label = "", along = NOBODY, plan = "", form = "", there = false, here = NOTHING, meets = same, onHome, onClose }) {
   const world = useRuntimeState("world", (value) => value), game = useRuntimeState("game", (value) => value), made = useMade("people"), date = String(game?.gameDate || "").slice(0, 10), player = game?.country || "", round = Number(game?.round) || 0;
-  const [at, setAt] = useState(from), [doing, setDoing] = useState(from === "pub" ? "sit" : "stand"), [face, setFace] = useState(""), [talks, setTalks] = useState(0), [under, setUnder] = useState(0), [begun, setBegun] = useState(false), [problem, setProblem] = useState(""), [said, setSaid] = useState(""), drawn = known || said;
+  const [at, setAt] = useState(from), [doing, setDoing] = useState(from === "pub" ? "sit" : "stand"), [face, setFace] = useState(""), [talks, setTalks] = useState(0), [under, setUnder] = useState(0), [begun, setBegun] = useState(false), [problem, setProblem] = useState(""), [said, setSaid] = useState(""), [picture, setPicture] = useState("loading"), in3d = useMapSettingDefaultOn(MAP_SETTING_KEYS.talkPicture), drawn = known || said;
   const town = place || (world && date ? townOf(world, date) : ""), spot = spotOf(at, doing), real = Boolean(world) && Boolean(trulyLives(world, name)), room = roomOf(at);
   const may = useMemo(() => (world && date ? mayMeet(world, name, date, { there }) : null), [world, name, date, there]);
   const now = useRef(null); useEffect(() => { now.current = { ...here, at, place: town, spot: { at: spot } }; });
@@ -72,12 +74,14 @@ export function Evening({ name, role = "", drawn: known = "her", at: from = "bar
   const asked = async (who) => { setSaid(who); try { await mutateWorldState((was) => { const next = withDrawn(was, name, who); return next === was ? null : withRecordChange(was, next, { source: `Evening with ${name}`, date, round, player }); }); } catch (error) { setProblem(String(error?.message || error)); } };
   const home = () => { (onHome || onClose)(); askForScene({ with: [name, ...along], place: "", plan, ...(form ? { form } : {}) }); };
   return createPortal(<section className="oh-evening" data-walk={room ? undefined : ""} role="dialog" aria-modal="true" aria-label={`With ${name}`}>
-    {room && may.ok && drawn && <SceneStage dark key={room.place} move={move} shown={!real} place={room.place} under={under} />}
+    {/* Their face, at once: he talks from the first moment. The picture comes over it when it is there, if he wants one (the button at the top, and Settings). */}
+    {room && may.ok && drawn && <div className="oh-evening-face" style={{ bottom: under }}><span aria-hidden="true"><PhotoOr name={name}><i data-no-translate="">{initials(name)}</i></PhotoOr></span>{in3d && picture === "loading" && <p>The 3D picture is on its way. You can talk already.</p>}{in3d && picture === "none" && <p>The 3D picture can't be shown here.</p>}</div>}
+    {room && may.ok && drawn && in3d && <SceneStage dark key={room.place} move={move} shown={!real} place={room.place} under={under} onState={setPicture} />}
     {!may.ok ? <div className="oh-evening-no"><h2 data-no-translate="">{name}</h2>
       {may.away ? <HeIsAway date={date} who={name} round={round} player={player} /> : may.needsAge.length ? <Age {...{ name, date, round, player }} /> : <p>{may.problem}</p>}
       <button type="button" onClick={onClose}>Close</button></div>
       : !drawn ? <div className="oh-evening-no"><h2 data-no-translate="">{name}</h2><p>{`Is ${name} a woman or a man?`}</p>
         <div className="oh-evening-do"><button type="button" onClick={() => void asked("her")}>A woman</button><button type="button" onClick={() => void asked("him")}>A man</button><button type="button" onClick={onClose}>Cancel</button></div></div>
-      : <WithThem {...{ name, role, drawn, world, date, player, doing }} town={town} place={label && at === from ? label : ""} at={PLACES[at]} spot={at} steps={stepsFor(world, name, { date, at, drawn }).map((key) => ({ key, text: LABEL[key] }))} step={step} speak={speak} round={buyRound} onUnder={setUnder} problem={problem} onLeave={() => void leave()} home={drawn === "her" && goesHome(world, name) ? home : null} />}
+      : <WithThem {...{ name, role, drawn, world, date, player, doing }} town={town} place={label && at === from ? label : ""} at={PLACES[at]} spot={at} steps={stepsFor(world, name, { date, at, drawn }).map((key) => ({ key, text: LABEL[key] }))} step={step} speak={speak} round={buyRound} picture={room ? { on: in3d, turn: () => setMapSetting(MAP_SETTING_KEYS.talkPicture, !in3d) } : null} onUnder={setUnder} problem={problem} onLeave={() => void leave()} home={drawn === "her" && goesHome(world, name) ? home : null} />}
   </section>, document.body);
 }

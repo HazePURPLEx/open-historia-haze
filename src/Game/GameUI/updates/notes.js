@@ -66,6 +66,7 @@ const NEW_UPDATES = [
         "You see whoever you are with through your own eyes, and say or do anything you can think of. They answer with words, with what they do and with their face.",
         "Press Be with them on somebody's page, or Be here with someone on the map: in a pub, a restaurant, a gym or a shop, at home or at work.",
         "Do here has things that fit the place: buy a round, make them a tea, shake their hand.",
+        "You can talk at once, and they appear in 3D as soon as the picture is ready. Turn 3D off on the screen or in Settings, and you see only their photo or initials, and the words.",
         "Rivals and people at work can be met too, not only friends.",
         "They remember it later, also when you text them.",
         "It takes the place of Spend the evening. Everything you say or do is one AI request, as a text is.",

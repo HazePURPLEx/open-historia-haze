@@ -3,6 +3,7 @@
 // Every one of them, typed or a button under "Do here", is one request to the AI. Leaving shows what stays of it. Nothing here is told to the AI that isn't in their conversation.
 //   step(key)         -> { yes, says }                    sitting down, a dance, a hug, a kiss: the game's own word on it
 //   speak(text, done) -> { reply, does, face, ended }     throws where no answer came
+//   picture           -> { on, turn() }                   the picture in 3D, null where there is none
 //   round()           -> a problem, or ""                 two drinks, paid by the game's own price
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { purseOf } from "../../../runtime/character.js";
@@ -20,7 +21,7 @@ const STAYS_MOST = 4, WORDS_MOST = 600;
 // Something of his, as it stands on the screen.
 const His = ({ text, done }) => (done ? <><span>You did:</span> <span data-no-translate="">{text}</span></> : <><span>You said:</span> <span data-no-translate="">“{text}”</span></>);
 
-export function WithThem({ name, role, world, date, player, doing, town, place, at, spot, steps, step, speak, round, home, problem: wrong, onUnder, onLeave }) {
+export function WithThem({ name, role, world, date, player, doing, town, place, at, spot, steps, step, speak, round, home, picture, problem: wrong, onUnder, onLeave }) {
   const [lines, setLines] = useState([]), [all, setAll] = useState(false), [mode, setMode] = useState("say"), [text, setText] = useState(""), [busy, setBusy] = useState(false), [problem, setProblem] = useState(""), [over, setOver] = useState(false), [ended, setEnded] = useState(false), [spent, setSpent] = useState(0);
   const here = useRef(true), going = useRef(false), box = useRef(null), list = useRef(null), panel = useRef(null), fmt = useMoney(world), money = (value) => fmt(value, { pence: value % 1 !== 0 });
   const card = findPerson(world.circle, name, { loose: false }), age = card?.born ? ageOn(card.born, date) : null, feels = card ? card.standing || "neutral" : "", first = useRef(feels);
@@ -49,7 +50,7 @@ export function WithThem({ name, role, world, date, player, doing, town, place, 
   const goodbye = lines.findLast((one) => one.says)?.says;
   return <>
     <div className="oh-with-where"><b data-no-translate={place || undefined ? "" : undefined}>{place || at}</b><span>{!place && town && town !== "town" && <><span data-no-translate="">{town}</span> · </>}{formatGameDateReadable(date, "D MMMM YYYY")}</span></div>
-    <div className="oh-with-top"><p data-no-translate="" aria-label="Your money">{money((Number(purse.bank) || 0) + (Number(purse.cash) || 0))}</p><button type="button" onClick={leave}>Leave</button></div>
+    <div className="oh-with-top"><p data-no-translate="" aria-label="Your money">{money((Number(purse.bank) || 0) + (Number(purse.cash) || 0))}</p>{picture && <button type="button" onClick={picture.turn}>{picture.on ? "Turn 3D off" : "Turn 3D on"}</button>}<button type="button" onClick={leave}>Leave</button></div>
     <aside className="oh-with-who"><h2 data-no-translate="">{name}</h2>{(role || age !== null) && <p data-no-translate="">{[role, age].filter((one) => one !== null && one !== "").join(", ")}</p>}
       <dl>{feels && <div><dt>How they are with you</dt><dd data-new={feels !== first.current ? "" : undefined}>{STANDING_LABEL[feels]}</dd></div>}
         {(newest || before.current.memory || before.current.last) && <div><dt>What they remember</dt><dd data-new={newest ? "" : undefined} data-memory="">{newest ? <His {...newest} /> : before.current.memory ? <span data-no-translate="">{before.current.memory}</span> : <His {...before.current.last} />}</dd></div>}</dl></aside>
