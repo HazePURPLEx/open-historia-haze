@@ -67,3 +67,10 @@ All nineteen stand on the Rules & AI page under "Rivals in space" (`SPACE_RIVALS
 
 ## To go back
 Revert the join. Games begun in the meantime keep their rivals in the record, and nothing reads them.
+
+## What the Liss want of you (built on the branch, waits for the owner's yes)
+Only where the Liss are open (`lissOpen()`), and only in a game with rivals. `owners/wants.js` (what they ask, his answer, the vote, a broken word), `owners/seat.js` (his seat, their shut door, their ships beside his), thirteen rules in `SPACE_LISS` (`rules/numbers.js`), cards in `Game/Space/rivals/LissWant.jsx`. It hangs at the end of a month in `owners/months.js`. Their state is `age.others.liss.wants`.
+
+- Nothing new is told to the AI: the chat with the Liss leaves out the three new reasons (`LISS_WISHES`), and still gives how much they like him, as before.
+- The trial page is `trial/liss/` (the build line is at the top of its `engine.js`).
+- Tests: `owners/wants.test.js`. They call `withLissMonth(…, true)`, for tests run with the Liss closed.

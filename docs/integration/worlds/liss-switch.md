@@ -20,6 +20,7 @@ Everything asks these two and nothing reads the word itself, but `vite.config.ts
 | `world/homesGl.js`: the home of the Liss from space | the old drawing (`homeLissGl.js`), with its ring of docks and its towns |
 | `world/worldTypes.js`, `world/globeGl.js`: worlds of fire from space | the old colours and lakes |
 | `GameUI/BuiltInRules.jsx` | no "Crimes in the cities of other peoples", no portal toll, neither sentence about prison |
+| `runtime/space/owners/wants.js`: what the Liss want of him, in a game with rivals (and its rules in `BuiltInRules.jsx`, "What the Liss want of you") | they ask nothing, so there is no seat and no shut door |
 | `GameUI/updates/notes.js` | neither notice (they wait in `notesLiss.js`) |
 | `made/join/which.js` (`madeOpen`): the empty planets, moons and the Sun's planets of `kindsIn.js` | every one of them as it was |
 | `GameUI/updates/notesLiss.js` (`madeOpen`): the page "Ground worth landing on" | not shown, with `liss` neither |

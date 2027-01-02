@@ -710,6 +710,22 @@ export const SPACE_RIVALS = Object.freeze([
   part("k-part", 5, "Ruzhan brings {n} of every 100 of their warships. Lose, and he takes what you owe out of your money. What isn't there stays owed for another year. He never takes land or harms anybody."),
   part("k-grudge", 20, "Beat him, and you owe nothing. The Kessari think {n} points of 100 worse of you for ten years, and lend you nothing in that time."),
 ]);
+// What the Liss want of him (runtime/space/owners/wants.js). Shown only where the Liss are open (GameUI/BuiltInRules.jsx).
+export const SPACE_LISS = Object.freeze([
+  part("w-first", 12, "The Liss begin to ask something of you {n} months after you first spoke. Deleted, they never do."),
+  part("w-between", 36, "They wait {n} months after one thing before they ask the next."),
+  part("w-answer", 3, "You have {n} months to answer. No answer counts as a no."),
+  part("w-alone", 10, "If you trade with a young people or help one, they ask you to leave it alone for {n} years. Your yes ends the trade or the help that day. You can begin it again whenever you like, but that breaks your word. Deleted, they never ask this."),
+  part("w-peace", 50, "If somebody comes for your land or your money, they ask you to pay and not to fight. Once you have paid, they give you back {n} of every 100 of it. If you fight, you break your word. A bluff that is believed keeps it too, but they give you nothing for that. Deleted, they never ask this.", { high: 100 }),
+  part("w-yes", 10, "Each time you do what they ask, they think {n} of 100 better of you."),
+  part("w-no", 8, "Each time you say no, they think {n} of 100 worse of you."),
+  part("w-broken", 25, "If you break your word, they think {n} of 100 worse of you, and you lose your seat."),
+  part("w-years", 10, "They remember each of these for {n} years."),
+  part("w-votes", 4, "Each time you do what they ask, their seven Tidemothers vote, each as she would on a treaty. With {n} votes you get a seat at their Long Table."),
+  part("w-stand", 40, "After a no or a broken word they vote too. A Tidemother stands by you while she thinks {n} or more of 100 of you. If fewer stand by you than a seat takes, they shut their door."),
+  part("w-shut", 3, "While their door is shut, they don't trade with you, sign no treaty, and you have no seat. It opens again after {n} years. Deleted, they never shut it."),
+  part("w-help", 10, "While you have a seat, {n} of every 100 of their warships stand beside yours when somebody comes for your land, or the Hurn for their price. Others see them when you bluff. What they lose is lost.", { high: 100 }),
+]);
 export const SPACE_JOBS = Object.freeze([
   part("j-hunt", 15, "Bringing down a ship somebody wants gone pays {n}% of what a ship to fly costs.", { high: 99999999 }),
   part("j-rescue", 6, "Reaching a ship without power pays {n}% of what a ship to fly costs.", { high: 99999999 }),
@@ -855,7 +871,7 @@ export const NATURE = Object.freeze([
   part("n-loyal", 50, "A governor who is Loyal loses {n}% less loyalty to you."),
   part("n-most", 50, "All that somebody's traits add in one job is never more than {n}%.", never),
 ]);
-const MOST = 1000, by = new Map([...NUMBERS, ...PAYDAY, ...NATURE, ...PLOT_NUMBERS, ...RELIGION, ...FAMILY, ...PEOPLE_ALOFT, ...LEGEND_NUMBERS, ...STAND_NUMBERS, ...SHIP_CREW, ...SPACE_GOODS, ...LINKS, ...STEP_IN, ...COLONY_PEOPLE, ...SPACE_CLIMB, ...SPACE_EXOTIC, ...SPACE_OTHERS, ...SPACE_RIVALS, ...SPACE_JOBS, ...CITY_LAW, ...SPACE_POWERS, ...SPACE_WAY, ...SPACE_BATTLES, ...STATION_NUMBERS, ...MOSTS].map((one) => [one.id, one]));
+const MOST = 1000, by = new Map([...NUMBERS, ...PAYDAY, ...NATURE, ...PLOT_NUMBERS, ...RELIGION, ...FAMILY, ...PEOPLE_ALOFT, ...LEGEND_NUMBERS, ...STAND_NUMBERS, ...SHIP_CREW, ...SPACE_GOODS, ...LINKS, ...STEP_IN, ...COLONY_PEOPLE, ...SPACE_CLIMB, ...SPACE_EXOTIC, ...SPACE_OTHERS, ...SPACE_RIVALS, ...SPACE_LISS, ...SPACE_JOBS, ...CITY_LAW, ...SPACE_POWERS, ...SPACE_WAY, ...SPACE_BATTLES, ...STATION_NUMBERS, ...MOSTS].map((one) => [one.id, one]));
 export const usualOf = (id) => by.get(id).usual;
 // What it is in this scenario: his number, no limit where he deleted it, and the usual one where he said nothing.
 export const ruleNumber = (world, id) => {

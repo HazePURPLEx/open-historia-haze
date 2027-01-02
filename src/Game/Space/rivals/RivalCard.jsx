@@ -11,7 +11,7 @@ import { useRuntimeState } from "../../../runtime/useRuntimeState.js";
 import { daySaid } from "../spaceView.js";
 import { useSpaceSaid } from "../useSpaceSaid.js";
 
-const Answer = ({ says, more, off, onClick }) => <button type="button" className="oh-win-row oh-space-find" disabled={off} onClick={onClick}><span>{says}</span><em>{more}</em></button>;
+export const Answer = ({ says, more, off, onClick }) => <button type="button" className="oh-win-row oh-space-find" disabled={off} onClick={onClick}><span>{says}</span><em>{more}</em></button>;
 const sizeOf = (side) => (Object.keys(side.ships).length ? forceSaid(side.ships) : "No warship");
 const against = ({ yours, theirs }) => `${sizeOf(yours)} of yours against ${sizeOf(theirs)}, as things stand`;
 

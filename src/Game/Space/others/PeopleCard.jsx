@@ -22,6 +22,7 @@ import { LissTalk } from "./LissTalk.jsx";
 import { FaceToFace } from "../races/FaceToFace.jsx";
 import { moodWord, pointsSaid, WHY } from "./peopleSaid.js";
 import { PowerLife } from "./PowerLife.jsx";
+import { LissTable } from "../rivals/LissWant.jsx";
 import "../factions.css";
 import "./others.css";
 
@@ -38,7 +39,7 @@ function Trade({ world, player, when, said, now }) {
     <label className="oh-space-line"><span>You give them</span><select value={give} disabled={said.busy} onChange={pick(setGive, want, setWant, give)}>{goods.map((one) => <option key={one.key} value={one.key}>{one.name}</option>)}</select></label>
     <p>{`${many(trade.gets)} loads of ${name(want)}, brought to ${starSaid(trade.to)}, ${trade.gives ? `for ${many(trade.gives)} loads of ${name(give)}` : "for nothing"}.`} {!trade.gives ? "" : trade.has >= trade.gives ? "Yours come out of what you have in store." : trade.has >= 1 ? `${many(trade.has)} of yours come out of what you have in store, and the rest from the Earth for ${creditSaid(trade.price)}.` : `Yours come from the Earth, for ${creditSaid(trade.price)}.`}</p>
     <button type="button" className="oh-space-go" disabled={said.busy || Boolean(now.tradeFrom)} onClick={() => void said.write((was) => withLissTrade(was, player, { want, give }, when))}>Trade</button>
-    <p className="oh-space-under">{now.tradeFrom ? `They come again from ${daySaid(now.tradeFrom)}.` : `They think better of you for ${rule("trade-years")} years: ${rule("trade-mood")} points. They come every ${rule(now.treaty ? "trade-treaty" : "trade")} months.`}</p>
+    <p className="oh-space-under">{now.shut ? `They have shut their door until ${daySaid(now.shut)}.` : now.tradeFrom ? `They come again from ${daySaid(now.tradeFrom)}.` : `They think better of you for ${rule("trade-years")} years: ${rule("trade-mood")} points. They come every ${rule(now.treaty ? "trade-treaty" : "trade")} months.`}</p>
   </article>;
 }
 
@@ -56,8 +57,8 @@ function Treaty({ world, when, said, now }) {
       <li data-no={takes.regions ? undefined : ""}>{`You hold ${regionsSaid(rule("treaty-regions"))}`}</li>
       <li data-no={takes.votes ? undefined : ""}>{`${council.yes} of the seven Tidemothers would vote for it today. It takes ${council.takes}`}</li>
     </ul>
-    <button type="button" className="oh-space-go" disabled={said.busy || !takes.regions || Boolean(takes.asked || takes.again)} onClick={() => void said.write((was) => withLissTreaty(was, when))}>Ask them for it</button>
-    <p className="oh-space-under">{takes.asked ? `You have asked. They answer on ${daySaid(takes.asked)}.` : takes.again ? `They said no. You can ask again from ${daySaid(takes.again)}.` : `They answer after ${rule("answer")} days, by how each of them stands then.`}</p>
+    <button type="button" className="oh-space-go" disabled={said.busy || !takes.regions || Boolean(now.shut || takes.asked || takes.again)} onClick={() => void said.write((was) => withLissTreaty(was, when))}>Ask them for it</button>
+    <p className="oh-space-under">{now.shut ? `They have shut their door until ${daySaid(now.shut)}.` : takes.asked ? `You have asked. They answer on ${daySaid(takes.asked)}.` : takes.again ? `They said no. You can ask again from ${daySaid(takes.again)}.` : `They answer after ${rule("answer")} days, by how each of them stands then.`}</p>
   </article>;
 }
 
@@ -85,6 +86,7 @@ function LissCard({ world, player, when, said, go, onLife }) {
       <small>What they think of you</small>
       {now.reasons.map((row) => <div className="oh-space-line" key={row.kind}><span>{WHY[row.kind]}{row.till && <em className="oh-people-till">{`until ${daySaid(row.till)}`}</em>}</span><b data-no-translate="">{pointsSaid(row)}</b></div>)}
     </article>
+    <LissTable {...{ world, player, when, said }} />
     {TOLD.liss && <LissTalk />}
     <Trade {...{ world, player, when, said, now }} />
     <article>
