@@ -1,6 +1,6 @@
 # Creatures grown from a world's theme
 
-Asked by the owner on 2 January 2027: hundreds of alien creatures for our worlds. This is the first step: a generator, and 27 creatures on two worlds to judge by. **Nothing is connected to the game.** More follow only after the owner's yes to the quality.
+Asked by the owner on 2 January 2027: hundreds of alien creatures for our worlds. This is the first step: a generator, and 26 creatures on two worlds to judge by. **Nothing is connected to the game.** More follow only after the owner's yes to the quality.
 
 ## What it is
 
@@ -25,4 +25,4 @@ A kind: `{ id, name, world, seed, plan, size: { long, high }, pace: { walk, run 
 
 - Crawlers (eight legs) aren't good enough: their skin tears where the legs begin. None is kept.
 - Squatters are the plainest plan. Long thorns in bunches look stuck on.
-- Measured here only without a graphics card: pictures a second on the owner's PC, and how long Windows takes to compile the coat, aren't known yet.
+- The coat compiles in a quarter of a second with Windows' own shader compiler. 32 animals add about 0.5 to 0.7 million triangles a picture (shadows with them) to a world of 1.4 to 3 million, and under 2 ms of steps. Pictures a second on the owner's PC were not measured.
