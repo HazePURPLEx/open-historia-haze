@@ -57,16 +57,16 @@ export function YourJobs({ world, when, said, map }) {
 }
 
 // Prices on his own head: who put it there and why, what it means, and paying it from wherever he is.
-const WHY = { found: "Their police found loads they were looking for in your ship.", caught: "Their patrol caught you smuggling.", raid: "You brought down a ship of theirs." };
+const WHY = { found: "Their police found loads they were looking for in your ship.", caught: "Their patrol caught you smuggling.", raid: "You brought down a ship of theirs.", crime: "It is for what you did in their city.", escaped: "You escaped from their prison." };
 export function PricesOnYou({ world, player, when, said }) {
   const { date } = when, all = pricesOn(world, date); if (!all.length) return null;
   return <article className="oh-jobs" data-form="prices">
     <small>A price on your head</small>
     <ul>{all.map((one) => <li key={one.id}>
       <b data-no-translate="">{partyOf(world, one.from)?.name}</b><strong>{creditSaid(one.pays.money)}</strong>
-      <p>{WHY[one.why.what]} Their stations won&apos;t let you in till it is paid.</p>
+      <p>{WHY[one.why.what]} {one.stays ? "It stays for good: they take no money for it, and nobody who keeps a law lets you into their stations." : one.wide ? "Nobody who keeps a law lets you into their stations till it is paid." : "Their stations won't let you in till it is paid."}</p>
       {one.until < "9999" && <p>They forget it on <span data-no-translate="">{daySaid(one.until)}</span>.</p>}
-      <button type="button" className="oh-space-go" disabled={said.busy} onClick={() => void said.write((was) => withPricePaid(was, player, one.from, when), undefined, { stay: true })}>Pay it, {creditSaid(one.pays.money)}</button>
+      {!one.stays && <button type="button" className="oh-space-go" disabled={said.busy} onClick={() => void said.write((was) => withPricePaid(was, player, one.from, when), undefined, { stay: true })}>Pay it, {creditSaid(one.pays.money)}</button>}
     </li>)}</ul>
     {said.error && <p role="alert" className="oh-space-no">{said.error}</p>}
   </article>;

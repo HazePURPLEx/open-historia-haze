@@ -4,6 +4,7 @@
 // Which way they vote is worked out by rule.js, and what is asked of them is liss.js's. Nothing is told to the AI. Pure.
 import { ruleNumber } from "../../rules/numbers.js";
 import { goneWorlds } from "./gone.js";
+import { highNow } from "./highOnes.js";
 import { barsOf, stageOfWorld } from "./green.js";
 import { moodOf, othersOf } from "./others.js";
 import { ageOf } from "./record.js";
@@ -30,5 +31,5 @@ const minds = (world, date) => {
 /** The council on a day, or null before they have met: rule.js votesOf, each voice with { id, name, cares, lean, reasons: [{ kind, worth, till }] }. */
 export const councilOn = (world, date) => {
   const now = moodOf(world, "liss", date); if (!now) return null; const done = minds(world, date);
-  return votesOf(TIDEMOTHERS.map((one) => ({ ...one, ...leanOf([{ kind: "all", worth: now.mood }, ...(done[one.cares] ? [{ kind: `${one.cares}${done[one.cares] < 0 ? "-no" : ""}`, worth: done[one.cares] * n(world, "care") }] : []), ...marksOf(world, "liss", one.id, date)]) })), { from: n(world, "treaty-from"), takes: Math.min(TIDEMOTHERS.length, n(world, "votes")) });
+  return votesOf(TIDEMOTHERS.map((one) => ({ ...one, name: highNow(world, "liss", one.id, date)?.name || one.name, ...leanOf([{ kind: "all", worth: now.mood }, ...(done[one.cares] ? [{ kind: `${one.cares}${done[one.cares] < 0 ? "-no" : ""}`, worth: done[one.cares] * n(world, "care") }] : []), ...marksOf(world, "liss", one.id, date)]) })), { from: n(world, "treaty-from"), takes: Math.min(TIDEMOTHERS.length, n(world, "votes")) });
 };

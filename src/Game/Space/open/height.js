@@ -111,6 +111,7 @@ export const createHeights = ({ maps, look, radius, airless = false, towns = [],
     let stairs_ = null; if (steps_) { stairs_ = stepped(ripple, X, Y, Z, map - sea, fine, look.steps, steps_.at(x, y, z)); ground = stairs_.s > 0 ? sea + stairs_.high : Math.min(sea + stairs_.high, sea - 0.2); water = ground < sea + 420 ? sea : -1e9; }
     let coil_ = null; if (whorls_) { coil_ = wound(ripple, x, y, z, radius, map, fine, look.whorls, whorls_.at(x, y, z)); ground = coil_.high; water = -1e9; }
     const form_ = look.forms ? formed(ripple, X, Y, Z, { ground, map, sea, fine, air: bars.air, radius }, look.forms) : null; if (form_) { ground = form_.high; if (form_.water > water) water = form_.water; }
+    if (look.low) { if (over > 0) ground = sea + look.low.high * smooth(0, 200, over) + over * look.low.rise; water = over > -400 ? sea : -1e9; }
     let cut = 0; if (look.canyons) { const its = canyoned(ripple, X, Y, Z, ground, map, fine, look.canyons); ground = mix(ground, its.high, open_); cut = its.floor * open_; }
     let shell_ = null, built = 0; if (look.shell) { built = builtAt(cloudy, x, y, z); shell_ = shelled(x, y, z, radius, built, fine, look.shell); ground = shell_.high; water = -1e9; }
     if (look.streets) { ground = 0; water = -1e9; } // (Paved all over, and level: streets.js.)

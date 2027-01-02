@@ -1,0 +1,64 @@
+/*! Open Historia — made worlds: the pools where the Liss lie at noon © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// A pool with a soft, lobed rim of white stone; the water glows from its floor. In it dishes like open shells stand in a spiral, each a little higher than the last, and the water runs down from one to the next; over the highest
+// a great shell stands with a pearl of light before it. Lilies float between. And `cabana`: a shell to sit under, at the edge of the garden. In metres, a pool for one 15 wide to each side. worlds/liss-city.js puts them up.
+import { shell } from "./kitSeven.js";
+import { leafy } from "./leaves.js";
+import { hash, mix } from "./noise.js";
+import { blend, createNet, OF } from "./net.js";
+
+const TURN = Math.PI * 2, less = (many, fine, least = 3) => Math.max(least, Math.round(many * fine)), UP = () => [0, 1, 0], WHITE = { white: true };
+const PEARL = "#eef1ee", GOLD = "#c79a4a", SOFT = "#ffe2b0", GLOW = "#19d6d0", DEEP = "#173f49", LEAF = blend([[0, "#0c2a2b", 0.8], [0.45, "#1c5350"], [0.8, "#4d837a"], [1, "#a3bfb2"]]), tone = (hex, k) => blend([[0, hex, k], [1, hex, k]])(0);
+/** The floor under the water, from the middle (0) to the rim (1). */
+const DEPTH = blend([[0, "#0a6f80", 0.34], [0.55, "#12a3a8", 0.30], [0.85, "#4fdcd2", 0.34], [1, "#b8fff2", 0.44]]);
+
+const lagoon = (seed) => (fine) => {
+  const n = createNet(), rich = fine > 0.3, near = fine > 0.6, N = less(120, fine, 24), edge = (a) => 14.0 + 0.55 * Math.cos(a * 3 + seed) + 0.42 * Math.cos(a * 2 + seed * 2.1) + 0.16 * Math.cos(a * 7 + seed), level = 0.36, on = (a, o, y) => { const r = edge(a) + o; return [Math.cos(a) * r, y, Math.sin(a) * r]; };
+  const rim = (rows, dye, kind, more = {}) => n.sheet((u, v) => { const [o, y] = rows[Math.round(v * (rows.length - 1))]; return on(-u * TURN, o, y); }, N, rows.length - 1, dye, kind, more);
+  rim([[0.85, 0], [0.98, 0.10], [0.98, 0.30], [0.78, 0.50], [0.40, 0.58], [0.05, 0.52], [-0.12, 0.38], [-0.30, 0.06]], PEARL, OF.shell); rim([[1.0, 0.06], [1.01, 0.12]], GLOW, OF.light); if (rich) rim([[0.62, 0.545], [0.52, 0.60], [0.40, 0.595]], GOLD, OF.metal);
+  n.sheet((u, v) => { const a = u * TURN, r = edge(a) * v; return [Math.cos(a) * r, 0.06, Math.sin(a) * r]; }, N, less(8, fine, 3), (u, v) => DEPTH(v).map((c) => c * (0.92 + 0.10 * Math.sin(u * 44 + v * 9))), OF.light, { ...WHITE, face: UP }); n.sheet((u, v) => { const a = u * TURN, r = edge(a) * v; return [Math.cos(a) * r, level, Math.sin(a) * r]; }, N, 2, "#9fe9e2", OF.glass, { face: UP, skin: () => [0, 9] });
+  // The dishes: lobed like shells, white below, water in them that glows, a lip of gold; where one hangs over the next the water falls.
+  const DISH = Array.from({ length: 6 }, (_, k) => { const a = seed * 1.3 + k * 1.02, r = 7.6 - k * 1.05; return { x: Math.cos(a) * r, z: Math.sin(a) * r, y: 1.05 + k * 0.56, r: 3.15 - k * 0.12, a }; });
+  for (const [k, { x, z, y, r, a }] of DISH.entries()) {
+    const F = 9, lobed = (c) => r * (1 - 0.08 * (1 - Math.sin(c * F * 0.5) ** 2)), S = less(F * 8, fine, 12), dish = (rows, dye, kind, more = {}) => n.sheet((u, v) => { const c = -u * TURN, [q, h] = rows[Math.round(v * (rows.length - 1))], w = lobed(c) * q; return [x + Math.cos(c) * w, y + h, z + Math.sin(c) * w]; }, S, rows.length - 1, dye, kind, more);
+    dish([[0.17, -y], [0.10, -y * 0.55 - 0.3], [0.13, -0.74], [0.30, -0.60]], PEARL, OF.shell); dish([[0.13, -0.74], [0.34, -0.58], [0.66, -0.34], [0.90, -0.08], [1.0, 0.10]], "#fffaf2", OF.litshell, { skin: (u, v) => [mix(1, 0.62, v), u * F * 3] }); dish([[1.0, 0.10], [0.985, 0.15], [0.92, 0.10], [0.80, 0.0]], PEARL, OF.shell); if (rich) dish([[1.005, 0.09], [1.025, 0.13], [1.0, 0.17], [0.975, 0.15]], GOLD, OF.metal); if (rich) dish([[0.90, -0.045], [0.93, -0.020]], GLOW, OF.light);
+    n.sheet((u, v) => { const c = u * TURN, w = lobed(c) * 0.93 * v; return [x + Math.cos(c) * w, y + 0.02, z + Math.sin(c) * w]; }, S, less(3, fine, 1), (_, v) => DEPTH(0.35 + v * 0.65), OF.light, { ...WHITE, face: UP }); n.sheet((u, v) => { const c = u * TURN, w = lobed(c) * 0.955 * v; return [x + Math.cos(c) * w, y + 0.09, z + Math.sin(c) * w]; }, S, 1, "#9fe9e2", OF.glass, { face: UP, skin: () => [0, 9] });
+    if (rich) { const to = k ? DISH[k - 1] : { x: Math.cos(a) * 12, z: Math.sin(a) * 12, y: level - 0.02 }, b = Math.atan2(to.z - z, to.x - x), foot = k ? to.y + 0.10 : level; for (const [w0, o, h] of [[0.42, 0, 1], [0.30, 0.9, 0.9], [0.26, -0.95, 0.9]]) n.sheet((u, v) => { const c = b + o + (u - 0.5) * w0 * h, w = r * (1.01 + 0.10 * Math.sqrt(v)), low = Math.abs(o) > 0.5 ? level : foot; return [x + Math.cos(c) * w, mix(y + 0.14, low, v), z + Math.sin(c) * w]; }, less(6, fine, 2), less(5, fine, 2), "#dff2f0", OF.glass, { skin: (u) => [u * 1.6 + k, 12] }); }
+  }
+  // Over the highest a great shell, a pearl in it.
+  { const { x, z, y, a } = DISH[5], c = Math.cos(a), s = Math.sin(a), at = (p, q, o) => [x - c * 1.5 + c * o - s * p, y + 0.05 + q, z - s * 1.5 + s * o + c * p]; shell(n, fine, at, 2.7, 5.4, 11, 0); const [px, , pz] = at(0, 0, 1.55), ball = (r, h) => Array.from({ length: 9 }, (_, j) => { const e = (j / 8) * Math.PI; return [h - Math.cos(e) * r, Math.max(0, Math.sin(e)) * r]; }); n.lathe(ball(0.62, y + 0.95), less(24, fine, 8), "#fff0d8", OF.light, { x: px, z: pz, flip: true }); if (rich) n.lathe([[y + 0.10, 0.60], [y + 0.24, 0.50], [y + 0.36, 0.58], [y + 0.42, 0.50]], less(20, fine, 8), GOLD, OF.metal, { x: px, z: pz, flip: true }); }
+  // Lilies: round leaves with a cut in them, and flowers with a small light within.
+  if (rich) for (let k = 0; k < less(26, fine, 10); k += 1) { const a = hash(k, seed, 1) * TURN, r = 9.9 + 3.0 * hash(k, seed, 2), x = Math.cos(a) * r, z = Math.sin(a) * r; if (DISH.some((d) => Math.hypot(d.x - x, d.z - z) < d.r + 0.7)) continue; const w = 0.34 + 0.34 * hash(k, seed, 3), t = hash(k, seed, 4) * TURN; n.sheet((u, v) => { const c = t + 0.25 + u * (TURN - 0.5); return [x + Math.cos(c) * w * v, level + 0.02 + 0.05 * v ** 4, z + Math.sin(c) * w * v]; }, less(14, fine, 7), 2, (u, v) => LEAF(0.42 + 0.34 * v).map((c) => c * (0.62 + 0.20 * Math.cos(u * 40))), OF.light, { ...WHITE, face: UP });
+    if (k % 3 === 0) { for (const [m, len, lean] of [[8, 0.36, 0.9], [6, 0.30, 0.45]]) for (let j = 0; j < m; j += 1) { const b = t + (j / m) * TURN, c = Math.cos(b), s = Math.sin(b); n.sheet((u, v) => { const q = (u - 0.5) * 0.22 * Math.sin(Math.PI * Math.min(1, 0.18 + v * 0.82)), g = len * v * Math.sin(lean), h = len * v * Math.cos(lean) + 0.06 * v * v; return [x + c * g - s * q, level + 0.06 + h, z + s * g + c * q]; }, 2, less(4, fine, 2), (_, v) => tone(["#ffe9d6", "#f4fffb"][k % 2], 0.30 + 0.30 * v), OF.light, WHITE); } n.lathe([[level + 0.06, 0.02], [level + 0.14, 0.09], [level + 0.24, 0.07], [level + 0.27, 0]], 8, SOFT, OF.light, { x, z, flip: true }); } }
+  void near; return n.done();
+};
+
+/** A shell to sit under: it stands at the back, the seat is put before it by the world. Its foot is at 0, 0, and it opens to -z. */
+const cabana = (fine) => {
+  const n = createNet(), rich = fine > 0.3; shell(n, fine, (x, y, o) => [x, y + 0.35, -o], 3.7, 5.9, 11, 0, 3.4);
+  n.lathe([[0, 1.15], [0.10, 1.15], [0.16, 1.02], [0.46, 0.80], [0.60, 0.52], [0.63, 0]], less(24, fine, 7), PEARL, OF.shell, { flip: true }); if (rich) { n.lathe([[0.10, 1.14], [0.13, 1.19], [0.19, 1.15], [0.20, 1.0]], less(24, fine, 7), GOLD, OF.metal, { flip: true }); n.lathe([[0.02, 1.165], [0.07, 1.168]], less(24, fine, 7), GLOW, OF.light); }
+  for (const s of [-1, 1]) { const x = s * 2.9, z = 0.1; n.lathe([[0, 0.52], [0.28, 0.72], [0.46, 0.78], [0.52, 0.72], [0.46, 0.66], [0.42, 0]], less(18, fine, 6), s > 0 ? DEEP : PEARL, OF.shell, { x, z, flip: true }); if (rich) n.lathe([[0.49, 0.77], [0.53, 0.81], [0.57, 0.75], [0.53, 0.71]], less(18, fine, 6), GOLD, OF.metal, { x, z, flip: true }); leafy(n, OF, [x, 0.95, z], 0.82, { many: less(22, fine, 6), size: 0.74 / Math.sqrt(Math.max(0.35, fine)), flat: 1.05, seed: 3 + s, hue: (v) => LEAF(0.2 + v * 0.8), low: -0.3, name: s > 0 ? "frond" : "fine" }); }
+  if (rich) for (const [x, y, z, r] of [[-0.55, 4.0, -2.9, 0.20], [0.35, 3.6, -3.1, 0.26]]) { const S = less(10, fine, 5), o = { x, z }; n.bar([x, y + r, z], [x, 5.6, z], 0.012, 0.012, 3, GOLD, OF.metal); n.lathe([[y + r * 1.5, r * 0.1], [y + r * 1.2, r * 0.5], [y + r, r * 0.6]], S, GOLD, OF.metal, o); n.lathe([[y + r, r * 0.56], [y + r * 0.45, r * 0.97], [y - r * 0.15, r], [y - r * 0.7, r * 0.62], [y - r * 0.95, 0]], S, SOFT, OF.light, { ...o, flip: true }); }
+  return n.done();
+};
+
+/** A lamp no higher than one's hip: a bud on a bent stem, three leaves at its foot. */
+const bud = (fine) => {
+  const n = createNet(), rich = fine > 0.3, stem = (t) => [0.22 * Math.sin(t * 2.6) * t, 1.02 * Math.sin(t * 1.75) / Math.sin(1.75), 0], [hx, hy] = stem(1), S = less(16, fine, 5); n.lathe([[0, 0.20], [0.05, 0.20], [0.08, 0.13], [0.10, 0]], S, GOLD, OF.metal, { flip: true });
+  n.sheet((u, v) => { const [x, y] = stem(v), c = u * TURN, w = mix(0.034, 0.018, v); return [x + Math.cos(c) * w, y, Math.sin(c) * w]; }, less(8, fine, 3), less(10, fine, 3), GOLD, OF.metal, { flip: true });
+  n.lathe([[hy - 0.01, 0.03], [hy - 0.06, 0.09], [hy - 0.15, 0.125], [hy - 0.24, 0.10], [hy - 0.31, 0.04], [hy - 0.33, 0]], S, SOFT, OF.light, { x: hx, flip: true }); const P = 5; for (let k = 0; k < P; k += 1) n.sheet((u, v) => { const c = (k / P) * TURN + (u - 0.5) * 1.35 * Math.sin(Math.PI * (0.12 + 0.86 * v)) ** 0.8, w = 0.045 + 0.13 * Math.sin(v * 1.75), y = hy + 0.02 - v * 0.34; return [hx + Math.cos(c) * w, y, Math.sin(c) * w]; }, less(5, fine, 2), less(7, fine, 3), "#fffaf2", OF.litshell, { skin: (u, v) => [mix(1, 0.7, v), u] });
+  if (rich) for (let k = 0; k < 3; k += 1) { const a = (k / 3) * TURN + 0.6; n.sheet((u, v) => { const q = (u - 0.5) * 2 * 0.075 * Math.sin(Math.PI * (0.1 + 0.9 * v)), w = 0.08 + 0.34 * v, y = 0.06 + 0.42 * v - 0.30 * v * v; return [Math.cos(a) * w - Math.sin(a) * q, y, Math.sin(a) * w + Math.cos(a) * q]; }, 2, less(8, fine, 3), (_, v) => LEAF(0.3 + 0.5 * v), OF.leaf, { skin: (u, v) => [u, v] }); }
+  return n.done();
+};
+
+/** A bed as low as one's ankle, bent like a leaf: moss, fine leaves, and flowers that open at night with a light in them. Some 9 metres long and 5 wide, along x. */
+const MOSS = blend([[0, "#2c5a44"], [0.5, "#4f8462"], [1, "#86ad7c"]]);
+const meadow = (seed) => (fine) => {
+  const n = createNet(), rich = fine > 0.3, L = 4.8, on = (t, w) => { const x = Math.cos(t) * L * w, k = 1 - 0.35 * Math.cos(t); return [x, Math.sin(t) * 2.5 * k * w + 0.055 * x * x]; }, N = less(64, fine, 14), rim = (rows, dye, kind) => n.sheet((u, v) => { const [w, y] = rows[Math.round(v * (rows.length - 1))], [x, z] = on(-u * TURN, w); return [x, y, z]; }, N, rows.length - 1, dye, kind);
+  rim([[1.05, 0], [1.055, 0.12], [1.03, 0.19], [0.99, 0.19], [0.97, 0.10]], PEARL, OF.shell); if (rich) rim([[1.035, 0.192], [1.02, 0.215], [1.0, 0.195]], GOLD, OF.metal);
+  n.sheet((u, v) => { const [x, z] = on(u * TURN, 0.99 * v); return [x, 0.10 + 0.22 * (1 - v * v) + 0.05 * Math.sin(x * 2.3 + z * 3.1 + seed) * (1 - v), z]; }, N, less(7, fine, 2), (u, v) => MOSS(hash(Math.round(u * 64), Math.round(v * 7), seed)), OF.plain, { face: UP });
+  for (let k = 0; k < 7; k += 1) { const [x, z] = on(hash(k, seed, 1) * TURN, 0.25 + 0.42 * hash(k, seed, 2)), big = 0.7 + 0.55 * hash(k, seed, 3); leafy(n, OF, [x, 0.30, z], big, { many: less(k % 2 ? 26 : 20, fine, 5), size: (k % 2 ? 0.52 : 0.72) / Math.sqrt(Math.max(0.35, fine)), flat: 0.5, seed: seed * 9 + k, hue: (v) => LEAF(0.5 + v * 0.5), low: 0.05, name: k % 2 ? "fine" : "frond" }); }
+  if (fine > 0.15) for (let k = 0; k < less(46, fine, 12); k += 1) { const [x, z] = on(hash(k, seed, 4) * TURN, 0.15 + 0.78 * Math.sqrt(hash(k, seed, 5))), h = 0.42 + 0.50 * hash(k, seed, 6), w = 0.055 + 0.045 * hash(k, seed, 7), lean = 0.12 * Math.sin(k * 5), dye = ["#fff0d4", "#ffcf8c", "#aef5ea"][k % 3], a0 = k; if (rich) n.bar([x, 0.15, z], [x + lean, h, z], 0.009, 0.006, 3, "#3f7a62", OF.leaf); for (let j = 0; j < 5; j += 1) { const a = a0 + (j / 5) * TURN, c = Math.cos(a), s = Math.sin(a); n.sheet((u, v) => { const q = (u - 0.5) * w * 1.3 * Math.sin(Math.PI * (0.15 + 0.85 * v)), g = v * w * 1.5; return [x + lean + c * g - s * q, h + 0.05 * v * v + 0.02, z + s * g + c * q]; }, 1, rich ? 2 : 1, (_, v) => tone(dye, 0.75 - 0.35 * v), OF.light, WHITE); } }
+  return n.done();
+};
+
+export const poolShapes = () => ({ meadow0: [meadow(1), [26, 80, 260, 1200], false, [[0, 0.1, 2.3], [-2.6, 0.5, 2.0], [2.6, 0.5, 1.5]]], meadow1: [meadow(5), [26, 80, 260, 1200], false, [[0, 0.1, 2.3], [-2.6, 0.5, 2.0], [2.6, 0.5, 1.5]]], lilylamp: [bud, [14, 45, 160, 900], false, 0.2],  lagoon0: [lagoon(0), [60, 170, 700, 4000], true, 15.6], lagoon1: [lagoon(2.4), [60, 170, 700, 4000], true, 15.6], cabana: [cabana, [40, 120, 500, 2500], true, [[0, 0, 1.3], [-2.9, 0.1, 0.9], [2.9, 0.1, 0.9]]] });

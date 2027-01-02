@@ -1,0 +1,131 @@
+diff --git a/scripts/space-age/made-worlds/inside/shops.py b/scripts/space-age/made-worlds/inside/shops.py
+index 24597f5cb..6810918db 100644
+--- a/scripts/space-age/made-worlds/inside/shops.py
++++ b/scripts/space-age/made-worlds/inside/shops.py
+@@ -1,6 +1,6 @@
+ # Open Historia — made worlds: the shops along the streets of the Liss one looks into and doesn't enter (c) 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE).
+ # Units as in liss.py: 10 wide, glass at z 1.8, 8.4 deep. Their doors are shut. Which stand where: worlds/liss-city.js. Lighter than those one walks into: what lies far back has few points.
+-# Four kinds of front (`facade`): "wide" one bow over all of it, "arches" three of one size, "round" a window like a full moon beside the door, "pair" a wide window and a door.
++# Four kinds of front (`facade`), all grown like shells: "wide" one bow over all of it, "arches" three of one size, "round" a window like a full moon beside the door, "pair" a wide window and a door.
+ import numpy as np
+ import arms as A
+ import parts as P
+@@ -22,57 +22,83 @@ def bow(t, w, h, r, y0):
+     a = np.clip((t - .3) / .4, 0, 1) * np.pi; up = h - r; return np.where(t < .3, -w, np.where(t > .7, w, -np.sign(np.cos(a)) * np.abs(np.cos(a)) ** .8 * w)), np.where(t < .3, y0 + (up - y0) * t / .3, np.where(t > .7, y0 + (up - y0) * (1 - t) / .3, up + r * np.sin(a) ** .8))
+ 
+ 
++def grew(v, many): f = (np.clip(v, 0, .9999) * many) % 1; return np.where(f < .78, np.minimum(f / .78, 1) ** 2.0, 1 - np.clip((f - .78) / .22, 0, 1) ** 2 * (3 - 2 * np.clip((f - .78) / .22, 0, 1)))   # how a shell has grown: band over band (as in street/grown.py)
++
++
++def fan(k, roots, inside, dye, seed=0, r=.017):
++    """What holds a pane: a sea fan, stems that fork and fork again until they reach the rim. `roots`: (x, y, angle from upright, how strong); `inside(x, y)`: where it may grow."""
++    zf = Z0 + .005; todo = [(x, y, a, s, 0, i) for i, (x, y, a, s) in enumerate(roots)]; many = 0
++    while todo and many < 90:
++        x, y, a, s, deep, i = todo.pop(0); many += 1; q = lambda n: luck(i, deep, many, n, seed) - .5; line = [(x, y, zf)]; long = int(round((5.5 - deep * .6) * (1 + .5 * q(1)))); bend = q(2) * .16
++        for _ in range(max(2, long)):
++            a += bend - a * .035; x += np.sin(a) * .115; y += np.cos(a) * .115; line.append((x, y, zf))
++            if not inside(x, y): break
++        k.tube(line, lambda v, s=s: r * s * (1 - .22 * v), "pearl", dye, 5, len(line) - 1, small=True)
++        if inside(x, y) and s > .30:
++            for e in (-1, 1): todo.append((x, y, a + e * (.34 + .22 * abs(q(3 + e))), s * .80, deep + 1, i))
++
++
+ def facade(k, form, dye=PEARL, mat="pearl", base=GREEN, glow="#fff0dc", sign=0, band="#0e2529"):
+-    """`form`: which holes there are: [x, half as wide, high, how high its bow, from y] and each hole's own field of wall, from x to x. A door goes down to the ground."""
+-    k.part = "front"; zf = Z0; moon = None
++    """A front that has grown: round each hole the rolled lip of a shell, its folds running out over the wall; a sea fan holds the pane, two stems that cross above are the door, a mantle with a waved hem bears their writing.
++    `form`: which holes there are: [x, half as wide, high, how high its bow, from y] and each hole's own field of wall, from x to x. A door goes down to the ground."""
++    k.part = "front"; zf = Z0; own = lin(dye) if isinstance(dye, str) else np.asarray(dye, float); dark = own.mean() < .35; pale = lin("#fbf4ec"); rose = lin("#e7b3a2"); lip_ = blend([[0, "#fffaf2"], [.10, "#f6ddd0"], [.30, "#eccdbd"], [1, "#f3e4d8"]]); reef = own if dark else rose; stem = blend([[0, "#f3cdb8"], [1, "#fffaf0"]])(np.array([.35]))[0]
+     holes = dict(wide=[(0, 4.45, 3.74, 1.25, .0, -5, 5)], arches=[(-3.32, 1.38, 3.62, 1.15, .52, -5, -1.66), (0, 1.38, 3.62, 1.15, .0, -1.66, 1.66), (3.32, 1.38, 3.62, 1.15, .52, 1.66, 5)], round=[(3.05, 1.0, 3.2, .85, .0, 1.35, 5)], pair=[(-2.95, 1.0, 3.2, .85, .0, -5, -1.72), (1.6, 2.95, 3.66, .8, .52, -1.72, 5)])[form]
+-    def frame(line, field, mid, n=60):
+-        """The wall round a hole out to its field, its side towards the room, the lip, two lines of gold, light in the lip."""
+-        k.sheet(lambda u, v: (lambda p, q, f, g, e, lip: (p + (f - p) * e, q + (g - q) * e, zf - .16 + .14 * lip ** 2 - .05 * np.sin(np.clip(v * 3, 0, 1) * np.pi)))(*line(u, 0), *field(u, TOP), np.clip(v * 1.25 - .25, 0, 1), np.clip(1 - v * 5, 0, 1)), n, 10, mat, dye, out=(0, 0, -1), small=False)
+-        k.sheet(lambda u, v: (lambda p, q, f, g: (p + (f - p) * v, q + (g - q) * v, zf + .16 + 0 * u))(*line(u, 0), *field(u, 4.42)), n, 2, "shell", PEARL, out=(0, 0, 1), small=False)
+-        k.sheet(lambda u, v: (*line(u, 0), zf - .03 + .22 * v), n, 2, mat, dye, small=False); A.turned(k, mid)
+-        for o, rr, zz in ((0, .018, -.085), (.13, .008, -.215)): k.tube([(*(float(q) for q in line(np.array(t), o)), zf + zz) for t in arc(n + 1)], rr, "gold", GOLD, 6, n)
++    def tone(e, f):
++        c = lip_(np.clip(e * 1.0, 0, 1)); c = c + (own * 1.15 - c) * (np.clip((e - .12) / .5, 0, 1)[:, None] * (.92 if dark else .35)); return c * ((.52 + .48 * f ** .7) * (.72 + .28 * grew(e, 5)))[:, None]
++    def frame(line, field, mid, n=60, shut=False):
++        """The wall round a hole out to its field with the folds of a shell, its side towards the room, the rolled lip with a thread of light in it."""
++        at = np.stack([np.asarray(c, float) for c in line(np.linspace(0, 1, 200), 0)], 1); long = np.linalg.norm(np.diff(at, axis=0), axis=1); run = np.concatenate([[0], np.cumsum(long)]); many = max(6, int(round(run[-1] / .40))); f = lambda u: np.abs(np.sin(np.pi * np.interp(u, np.linspace(0, 1, 200), run) / run[-1] * many)); fine = many * 7
++        def wall(u, v): e = v ** 1.7; p, q = line(u, 0); a, b = field(u, TOP); far = np.hypot(a - p, b - q); out = np.minimum(1, e * far / .30); roll = .02 + .20 * np.sin(np.pi * np.clip(out, 0, 1) * .62) ** .8 - .06 * np.clip(e * far / .9 - .3, 0, 1); return p + (a - p) * e, q + (b - q) * e, zf - roll - (.060 * f(u) ** .7 + .020 * grew(e, 5)) * np.sin(np.pi * np.clip(e * .86 + .07, 0, 1)) ** .6
++        k.sheet(wall, fine, 16, "pearl", lambda u, v: tone(v ** 1.7, f(u)), out=(0, 0, -1), small=False)
++        k.sheet(lambda u, v: (lambda p, q, a, b: (p + (a - p) * v, q + (b - q) * v, zf + .16 + 0 * u))(*line(u, 0), *field(u, 4.42)), n, 2, "shell", PEARL, out=(0, 0, 1), small=False)
++        k.sheet(lambda u, v: (*line(u, 0), zf - .03 + .22 * v), n, 2, "pearl", PEARL, small=False); A.turned(k, mid)
++        for o, rr, zz, c in ((.012, .030, -.045, pale), (.075, .016, -.150, reef)): k.tube([(*(float(q) for q in line(np.array(t), o)), zf + zz) for t in arc(n + 1)], rr, "pearl", c, 7, n)
+         k.sheet(lambda u, v: (*line(u, -.012), zf + .10 + .03 * v), n, 1, "glow", lin(glow, 3.4))
++    def door(x, w, up):
++        """Two stems that rise at both sides, lean together, cross and curl; a seam of light where its leaves meet."""
++        d = min(w - .04, 1.05); t = np.linspace(0, 1, 26)
++        for e in (-1, 1):
++            c = np.linspace(0, 1, 12); top = up - .12 if up < 2.9 else 2.74; line = [(x + e * d * (1 - s ** 3.4 * .97) * (1 + .05 * np.sin(s * 7)), s * top, zf - .035 + e * .012) for s in t] + [(x - e * (.03 + .15 * np.sin(q * 3.6) * (1 - .35 * q)), top + .13 * (1 - np.cos(q * 3.6)) * (1 - .3 * q), zf - .035 + e * .012) for q in c[1:]]
++            k.tube(line, lambda v: .034 - .020 * v, "pearl", stem, 8, len(line) - 1, small=False); k.tube([(a - e * .045, b, z - .010) for a, b, z in line[1:22]], .006, "glow", lin(glow, 2.6), 5, 20)
++            fan(k, [(x + e * d * .93, .55 + .62 * n, -e * (.55 + .1 * n), .62 - .06 * n) for n in range(3)], lambda a, b, e=e: (a - x) * e > .05 and abs(a - x) < d * (1 - (max(b, 0) / top) ** 3.4 * .97) and b < top, stem, sign + 7 + e, .013)
++            k.ball((x + e * .075, 1.06, zf - .035), .034, "pearl", pale, 10, 6, small=True)
++        k.tube([(x, .03, zf - .012), (x, top * .5, zf - .012), (x, top - .10, zf - .012)], .006, "glow", lin(glow, 2.6), 5, 2); k.sheet(lambda u, v: (x + np.cos(np.pi * u) * (d + .02) * v, .004 + .010 * np.sin(np.pi * v), zf - .02 - np.sin(np.pi * u) * .80 * v), 30, 8, "pearl", lambda u, v: tone(v, np.abs(np.sin(np.pi * u * 9))), out=(0, 1, 0), small=False); return d, top
+     for x, w, h, r, y0, a, b in holes:
+-        line = lambda t, o, x=x, w=w, h=h, r=r, y0=y0: (lambda p, q: (p + x, q))(*bow(np.asarray(t, float), w + o, h + o, r + o * .5, y0)); q = lambda t: np.clip((t - .3) / .4, 0, 1)
++        line = lambda t, o, x=x, w=w, h=h, r=r, y0=y0: (lambda p, q: (p + x, q))(*bow(np.asarray(t, float), w + o, h + o, r + o * .5, y0)); q = lambda t: np.clip((t - .3) / .4, 0, 1); up = h - r
+         frame(line, lambda t, top, a=a, b=b, y0=y0: (np.where(t < .3, a, np.where(t > .7, b, a + (b - a) * q(t))), np.where(t < .3, y0 + (top - y0) * t / .3, np.where(t > .7, y0 + (top - y0) * (1 - t) / .3, top))), (x, h * .5, zf))
+         k.sheet(lambda u, v: (line(u, 0)[0], y0 + (line(u, 0)[1] - y0) * v, zf + .015 + 0 * u), 40, 1, "glass", "#dff2f0", out=(0, 0, -1))
+-        door = x if y0 == 0 else None; up = h - r
+-        if door is not None:
+-            d = min(w, 1.05); k.box((x - w, -.004, zf - .20), (x + w, .012, zf + .20), "gold", BRONZE, r=.005, small=False)
+-            for e in (-1, 1): k.box((x + e * d - .03 * e, 0, zf - .03), (x + e * d + .02 * e, 2.62, zf + .06), "gold", BRONZE, r=.006, small=True); k.box((x + e * .012, .02, zf - .012), (x + e * .045, 2.60, zf + .02), "gold", BRONZE, r=.004, small=True); k.tube([(x + e * (.12 + .10 * np.sin(t)), 1.05 + .34 * np.cos(t), zf - .06) for t in arc(13, 0, np.pi)], .014, "gold", GOLD, 6, 12)
+-            k.box((x - d, 2.60, zf - .03), (x + d, 2.66, zf + .06), "gold", BRONZE, r=.006, small=True); k.box((x - d, .0, zf - .015), (x + d, .10, zf + .03), "gold", BRONZE, r=.006, small=True); k.box((x - .82, 0, zf - 1.37), (x + .82, .008, zf - .43), "matte", DARK, r=.003, small=False); k.flat((x - .80, .010, zf - 1.35), (x + .80, .010, zf - 1.35), (x - .80, .010, zf - .45), "print", "#ffffff", out=(0, 1, 0), uv=place("mat"), small=False)
+-        posts = [-3.0, -1.05, 1.05, 3.0] if form == "wide" else [-1.0, 1.0] if w > 2 else [] if door is not None else [0]
+-        for p in posts: k.box((x + p - .014, y0, zf - .02), (x + p + .014, up, zf + .03), "gold", BRONZE, r=.006, small=True)
+-        k.box((x - w, up - .018, zf - .025), (x + w, up + .018, zf + .035), "gold", BRONZE, r=.008, small=True)
+-        for t in arc(9 if w > 2 else 7, .33, .67): p, o = (float(c) for c in line(np.array(t), 0)); k.tube([(x + (p - x) * .30, up + (o - up) * .30, zf + .005), (p, o, zf + .005)], .009, "gold", BRONZE, 5, 1)
+-        k.tube([(x + (float(line(np.array(t), 0)[0]) - x) * .30, up + (float(line(np.array(t), 0)[1]) - up) * .30, zf + .005) for t in arc(17, .3, .7)], .012, "gold", BRONZE, 6, 16)
+-        if y0 > 0: skirt(k, a, b, base)
++        free = lambda p, y, x=x, w=w, h=h, r=r: abs(p - x) < w - .01 and (y < up or ((abs(p - x) / w) ** 2.5 + (max(0, y - up) / r) ** 2.5) < 1)
++        if y0 == 0:
++            d, top = door(x, w, up)
++            if w > 2: fan(k, [(x + e * (w - .10 - n * .95), .02, -e * (.10 + .10 * n), 1.0 - .12 * n) for e in (-1, 1) for n in range(3)], lambda p, y: free(p, y) and (abs(p - x) > d + .06 or y > top + .30), stem, sign)
++        else: fan(k, [(x + (n - (2 if w > 2 else .5)) * (1.25 if w > 2 else .9), y0, .22 * (n - (2 if w > 2 else .5)) * (.5 if w > 2 else 1), 1.0) for n in range(5 if w > 2 else 2)], free, stem, sign + 3); skirt(k, a, b, base)
+     if form == "round":
+         cx, cy, R = -1.75, 2.08, 1.76; a, b = -5, 1.35
+         for s in (1, -1):
+             line = lambda t, o, s=s: (cx - np.cos(np.asarray(t, float) * np.pi) * (R + o), cy + s * np.sin(np.asarray(t, float) * np.pi) * (R + o)); q = lambda t: np.clip((t - .3) / .4, 0, 1)
+             frame(line, lambda t, top, s=s: (np.where(t < .3, a, np.where(t > .7, b, a + (b - a) * q(t))), cy + ((top if s > 0 else 0) - cy) * np.where(t < .3, t / .3, np.where(t > .7, (1 - t) / .3, 1))), (cx, cy, zf), 48)
+-        k.sheet(lambda u, v: (cx + np.cos(u * TURN) * R * v, cy + np.sin(u * TURN) * R * v, zf + .015 + 0 * u), 48, 1, "glass", "#dff2f0", out=(0, 0, -1)); ring_ = lambda r, w_: k.tube([(cx + np.cos(t) * r, cy + np.sin(t) * r, zf + .005) for t in arc(48, 0, TURN * 47 / 48)], w_, "gold", BRONZE, 6, 48, shut=True); ring_(.52, .012)
+-        for t in range(12): c, s = np.cos(t * TURN / 12), np.sin(t * TURN / 12); k.tube([(cx + c * .52, cy + s * .52, zf + .005), (cx + c * R, cy + s * R, zf + .005)], .009, "gold", BRONZE, 5, 1)
+-        k.box((a, 0, zf - .30), (b, .16, zf - .05), "stone", base, r=.012, small=False)
+-        # (Three small round cases between window and door, like bubbles that rise: light behind a blossom of gold.)
+-        for q, (x, y, r) in enumerate(((1.02, 1.12, .27), (1.16, 1.92, .36), (1.00, 2.74, .24))):
+-            z = zf - .165; k.sheet(lambda u, v: (x + np.cos(u * TURN) * r * v, y + np.sin(u * TURN) * r * v, z - .004 + 0 * u), 32, 1, "line", lambda u, v: lin("#5fc8c8", .55) + (lin("#0f4a55", .5) - lin("#5fc8c8", .55)) * v[:, None], out=(0, 0, -1)); k.sheet(lambda u, v: (x + np.cos(u * TURN) * (r + .05 * np.cos(v * np.pi)), y + np.sin(u * TURN) * (r + .05 * np.cos(v * np.pi)), z - .07 * np.sin(v * np.pi) ** .8), 40, 8, "gold", GOLD, away=(x, y, z + .01), small=False); k.tube([(x + np.cos(t) * r * .30, y + np.sin(t) * r * .30, z - .03) for t in arc(24, 0, TURN * 23 / 24)], .008, "gold", GOLD, 6, 24, shut=True)
+-            for t in range(8): a_ = t * TURN / 8; k.tube([(x + np.cos(a_ + o) * r * f, y + np.sin(a_ + o) * r * f, z - .03) for o, f in ((0, .30), (.30, .62), (0, .98), )], .006, "gold", GOLD, 5, 6); k.tube([(x + np.cos(a_ - o) * r * f, y + np.sin(a_ - o) * r * f, z - .03) for o, f in ((0, .30), (.30, .62), (0, .98))], .006, "gold", GOLD, 5, 6)
+-    # The band with their writing, and a lamp on an arm at both ends.
+-    k.sheet(lambda u, v: (-5.0 + 10 * u, np.interp(v, [0, .06, .12, .88, .94, 1], [TOP - .02, TOP, TOP + .04, 4.80, 4.86, 4.92]), zf - np.interp(v, [0, .06, .12, .88, .94, 1], [.05, .24, .20, .20, .26, .26])), 4, 12, "lacquer", band, out=(0, 0, -1), small=False)
+-    for y in (TOP + .045, 4.815): k.tube([(-5.0, y, zf - .215), (5.0, y, zf - .215)], .012, "gold", GOLD, 6, 1)
+-    L().word(k, dict(round=-1.75, pair=1.6).get(form, 0), 4.42, zf - .245, .42, sign, 7, glow)
+-    # (Where two shops meet: a slim pillar of white with a shell of light on it.)
++        k.sheet(lambda u, v: (cx + np.cos(u * TURN) * R * v, cy + np.sin(u * TURN) * R * v, zf + .015 + 0 * u), 48, 1, "glass", "#dff2f0", out=(0, 0, -1)); fan(k, [(cx + (n - 1) * .55, cy - np.sqrt(R * R - ((n - 1) * .55) ** 2) + .02, .30 * (n - 1), 1.05) for n in range(3)], lambda x, y: np.hypot(x - cx, y - cy) < R - .01, stem, sign)
++        # (Three bubbles between window and door that rise, light in each.)
++        for x, y, r in ((1.02, 1.12, .24), (1.16, 1.92, .32), (1.00, 2.74, .21)):
++            z = zf - .20; k.sheet(lambda u, v: (x + np.cos(u * TURN) * r * v, y + np.sin(u * TURN) * r * v, z - .004 - .05 * (1 - v * v)), 32, 4, "glow", lambda u, v: lin(glow, .9) + (lin("#2f9a9c", .8) - lin(glow, .9)) * v[:, None], out=(0, 0, -1)); k.sheet(lambda u, v: (x + np.cos(u * TURN) * (r + .055 * np.cos(v * np.pi)) * (1 + .03 * np.cos(u * TURN * 9)), y + np.sin(u * TURN) * (r + .055 * np.cos(v * np.pi)) * (1 + .03 * np.cos(u * TURN * 9)), z - .09 * np.sin(v * np.pi) ** .8), 54, 8, "pearl", lambda u, v: tone(v * .3, np.abs(np.cos(u * TURN * 4.5))), away=(x, y, z + .01), small=False)
++    # The mantle over it all, its hem in waves, with their writing; light along the hem.
++    hem = lambda u: np.abs(np.sin(np.pi * u * 13)); low = lambda u: TOP + .05 - .11 * hem(u) ** .8; deep = lambda u, v: .165 + .045 * np.sin(np.pi * v) + .045 * hem(u) ** .8 * (1 - v) ** 1.5; mantle = blend([[0, "#fff4e4"], [.05, "#e9b9a6"], [.13, "#3f8f8c"], [.30, "#17525a"], [1, "#0f3640"]]); tint = lin(band)
++    k.sheet(lambda u, v: (-5.0 + 10 * u, low(u) + (4.92 - low(u)) * v, zf - deep(u, v)), 13 * 9, 14, "pearl", lambda u, v: (mantle(v) * .72 + (tint * 2.2) * np.clip(v * 3, 0, 1)[:, None] * .28) * (.70 + .30 * hem(u) ** .6)[:, None], out=(0, 0, -1), small=False)
++    t = np.linspace(0, 1, 13 * 8 + 1); k.tube([(-5.0 + 10 * u, float(low(u)), zf - float(deep(u, 0)) - .012) for u in t], .020, "pearl", pale, 6, len(t) - 1); k.tube([(-5.0 + 10 * u, float(low(u)) - .026, zf - float(deep(u, 0)) + .02) for u in t], .009, "glow", lin(glow, 2.4), 5, len(t) - 1)
++    L().word(k, dict(round=-1.75, pair=1.6).get(form, 0), 4.46, zf - .235, .40, sign, 7, glow)
++    # (Where two shops meet: a slim stem with a bell of light on it.)
+     for e in (-1, 1):
+-        with k.at((e * 4.86, 0, zf - .20)): k.lathe([[0, .13], [.05, .13], [.09, .10], [.14, .075], [3.60, .07], [3.72, .09], [3.84, .13], [3.97, .14]], "pearl", PEARL, 14, small=False); k.lathe([[3.50, .078], [3.52, .088], [3.54, .078]], "gold", GOLD, 14); k.lathe([[2.10, .078], [2.13, .115], [2.42, .115], [2.45, .078]], "glow", lin(glow, 3.0), 12); [k.lathe([[y, .118], [y + .02, .124], [y + .04, .08]], "gold", GOLD, 12) for y in (2.08, 2.42)]
++        with k.at((e * 4.86, 0, zf - .22)):
++            k.lathe([[0, .17], [.05, .135], [.16, .095], [.5, .072], [1.2, .062], [2.4, .060], [3.3, .075], [3.72, .12], [4.0, .22]], "pearl", lambda u, v: tone(.10 + .3 * v, np.abs(np.cos(u * TURN * 2.5 + v * 9))), 25, ruffle=lambda a, v: 1 + .16 * np.cos(a * 5 + v * 18), small=False)
++            k.sheet(lambda u, v: (np.cos(u * TURN) * (.045 + .115 * np.sin(v * 1.75) ** .8) * (1 + .06 * np.cos(u * TURN * 7) * v), 2.52 - .36 * v ** 1.6, np.sin(u * TURN) * (.045 + .115 * np.sin(v * 1.75) ** .8) * (1 + .06 * np.cos(u * TURN * 7) * v)), 28, 9, "glow", lambda u, v: lin(glow, 1.0) * (.5 + 1.9 * v ** 1.5)[:, None], away=(0, 2.3, 0))
++            for q in range(5): c, s = np.cos(q * TURN / 5 + .3) * .14, np.sin(q * TURN / 5 + .3) * .14; k.tube([(c, 2.17, s), (c * .9 + .01, 2.05 - .02 * q, s * .95), (c * .8, 1.94 - .05 * (q % 3), s * .8)], .005, "glow", lin(glow, 1.6), 4, 4)
+     k.part = "room"
+ 
+ 
+ def skirt(k, a, b, base):
+-    zf = Z0; ys = [0, .10, .12, .42, .50, .52]; at = [0, .1, .2, .75, .9, 1]
+-    k.sheet(lambda u, v: (a + (b - a) * u, np.interp(v, at, ys), zf - np.interp(v, at, [.30, .30, .26, .22, .26, .02])), k.less(8, 1), 10, "stone", base, out=(0, 0, -1), small=False); k.box((a, .505, zf - .28), (b, .54, zf + .30), "stone", PEARL, r=.012, small=False); k.tube([(a, .435, zf - .245), (b, .435, zf - .245)], .010, "gold", GOLD, 6, 1)
++    """What a window stands on: a belly of shell in folds, grown band over band."""
++    zf = Z0; many = max(4, int(round((b - a) / .30))); f = lambda u: np.abs(np.sin(np.pi * u * many)); own = lin(base); hue = lambda u, v: (own * 1.5 + (lin("#eccdbd") - own * 1.5) * (np.clip(v * 1.2 - .25, 0, 1) ** 1.5)[:, None]) * ((.55 + .45 * f(u) ** .7) * (.75 + .25 * grew(v, 5)))[:, None]
++    k.sheet(lambda u, v: (a + (b - a) * u, .52 * v, zf - .10 - (.14 + .05 * f(u) ** .7) * np.sin(np.pi * np.clip(v * .80 + .16, 0, 1)) ** .7 - .02 * grew(v, 5)), many * 7, 14, "pearl", hue, out=(0, 0, -1), small=False); k.tube([(a, .525, zf - .16), ((a + b) / 2, .525, zf - .16), (b, .525, zf - .16)], .034, "pearl", lin("#fbf4ec"), 8, 2, small=False); k.box((a, .50, zf - .16), (b, .54, zf + .30), "pearl", PEARL, r=.012, small=False)
+ 
+ 
+ # What several of them have. ------------------------------------------------------------------------------------------------------------------------------------
