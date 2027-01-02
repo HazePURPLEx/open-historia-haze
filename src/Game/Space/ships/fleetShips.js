@@ -4,13 +4,13 @@
 // it faces there, blue: how shut in it is). The map (pictures.js) and a battle (fly/battle/models.js) draw the same ones. Whoever can't have them draws the ship it drew before.
 import * as THREE from "three";
 import { allDirected } from "../directions.js";
+import { TRAVELLERS } from "./travellers.js";
 
 // Which ship of a navy is which.
 export const NAVY = Object.freeze({ flagship: "navy-flagship", cruiser: "navy-cruiser", scout: "navy-escort", fighter: "navy-fighter", freighter: "hauler-freighter", ark: "hauler-ark", builder: "hauler-builder" });
 // The pirates' ships by the names they have in a battle (battleKinds.js `look`): built over the same outline, so whoever has the file draws that and nothing else about them changes (scripts/space-age/ship-looks/pirates.py).
 export const PIRATES = Object.freeze({ raider: "pirate-raider", gunboat: "pirate-gunboat", warship: "pirate-warship", flagship: "pirate-flagship" });
-// Those that travel about the peoples' homes (fly/traffic/peoples.js), made by scripts/space-age/traffic/ships.
-export const TRAVELLERS = Object.freeze(["liss-ray", "liss-pearl", "liss-watch", "liss-ferry", "liss-carrier", "liss-great", "liss-quay", "hurn-great", "hurn-hauler", "hurn-hall", "hurn-spark", "hurn-warden", "hurn-quay", "kessari-great", "kessari-trader", "kessari-tug", "kessari-stall", "kessari-caravan", "kessari-watch", "kessari-quay", "ordin-great", "ordin-bar", "ordin-cell", "ordin-unit", "ordin-rule", "ordin-quay", "ouranth-thought", "ouranth-great", "ouranth-pilgrim", "ouranth-warder", "thrum-great", "thrum-drone", "thrum-mule", "thrum-hunter", "thrum-hive", "naiun-great", "naiun-lantern", "naiun-whale", "naiun-squid", "naiun-orca", "naiun-reef", "green-great", "green-samara", "green-gourd", "green-pod", "green-beetle", "green-tree", "velune-great", "velune-moth", "velune-barge", "velune-lamp", "velune-guard", "velune-candle"]);
+export { TRAVELLERS };
 // Those that were built plate by plate, and have no pictures.
 const BUILT = Object.freeze([...TRAVELLERS, ...Object.values(PIRATES), "navy-cruiser", "navy-flagship", "navy-fighter", "navy-escort", "sovereign", "shadow", "saucer", "drone", "hauler-freighter", "hauler-ark", "hauler-builder"]);
 const FOLDER = `${import.meta.env?.BASE_URL || "/"}space-age/fleet-ships/`, had = new Map(), going = new Map();

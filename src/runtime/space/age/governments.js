@@ -19,6 +19,7 @@ import { addGameDays } from "../../gameDates.js";
 import { TIDEMOTHERS } from "./councilLiss.js";
 import { payCredits } from "./credits.js";
 import { goneWorlds } from "./gone.js";
+import { highNow } from "./highOnes.js";
 import { hasMet, monthsOn, moodOf, otherBy, POWERS, withMark, withOther } from "./others.js";
 import { ageOf, told, withAge, withAgeOn } from "./record.js";
 import { relicsOf } from "./relics.js";
@@ -44,7 +45,7 @@ export const stateOf = (world, id, date, seed = seedOf(world, id)) => {
   return state;
 };
 export const rulerOf = (world, id, date) => {
-  if (id === "liss") return { id: "ilvane", name: "Ilvane" }; if (id === "hurn") { const now = throneOn(world, date); return now ? { id: now.who || "vharenne", name: now.name } : { id: "vharenne", name: "Vharenne" }; }
+  if (id === "liss") { const now = highNow(world, "liss", "ilvane", date); return { id: "ilvane", name: now.nth ? now.name : "Ilvane" }; } if (id === "hurn") { const now = throneOn(world, date); return now ? { id: now.who || "vharenne", name: now.name } : { id: "vharenne", name: "Vharenne" }; }
   return RULED[id] ? RULED[id].who(stateOf(world, id, date)) : null;
 };
 

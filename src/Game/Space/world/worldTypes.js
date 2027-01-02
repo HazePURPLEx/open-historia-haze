@@ -14,6 +14,7 @@ import { RED_SEA } from "../../../runtime/space/age/redSea.js";
 import { REEF } from "../../../runtime/space/age/reefWorld.js";
 import { ROSE } from "../../../runtime/space/age/roseWorld.js";
 import { BASALT } from "../../../runtime/space/age/basaltWorld.js";
+import { lissOpen } from "../../../runtime/space/madeSwitch.js";
 import { SPRINGS } from "../../../runtime/space/age/springsWorld.js";
 import { SWAMP } from "../../../runtime/space/age/swampWorld.js";
 import { themeOf } from "../../../runtime/space/age/worldThemes.js";
@@ -35,7 +36,8 @@ export const TYPES = Object.freeze({
     one("grey-blue slate", ["#28343c", "#566872", "#a4b2b6", "#3a2f2a"], "strata"),
   ],
   lava: [
-    one("rivers of fire", ["#0f0a09", "#241917", "#4a3a34", "#ff6a1a"], "fire"),
+    // (Until the Liss are open it keeps its darker ground: runtime/space/madeSwitch.js.)
+    one("rivers of fire", lissOpen() ? ["#1b1412", "#3a2c27", "#6a564b", "#ff6a1a"] : ["#0f0a09", "#241917", "#4a3a34", "#ff6a1a"], "fire"),
     one("a black crust", ["#0b0a0b", "#191618", "#37302f", "#ff4a12"], "crust"),
     one("sulphur", ["#5a3a12", "#c79a2c", "#f3e08a", "#ff7a22"], "sulphur"),
     one("half melted", ["#3a1009", "#4a1d12", "#5c4238", "#ff8a2a"], "melted"),

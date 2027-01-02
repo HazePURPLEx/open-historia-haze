@@ -11,14 +11,14 @@ const swapped = (text, pairs) => pairs.reduce((all, [from, to]) => { if (!all.in
 // From how far off the pools are drawn on the ground, because its points lie too far apart to hold them (open/springs.js evens), and from where a pool is too small to be seen by itself.
 const HEAD = `float side_(vec3 n,vec3 to){return abs(dot(n,to));}
 // Folds that hang down a wall: seen from both sides, drawn out along the way the water runs.
-vec4 hung(vec3 p,vec2 g,vec3 w,float k,float drawn){vec4 a=texture2D(grain,vec2(g.y*k,p.y*k*drawn+.3)),b=texture2D(grain,vec2(g.x*k+.37,p.y*k*drawn));return mix(b,a,w.x/(w.x+w.z+1e-4));}`;
+vec4 drapes_(vec3 p,vec2 g,vec3 w,float k,float drawn){vec4 a=texture2D(grain,vec2(g.y*k,p.y*k*drawn+.3)),b=texture2D(grain,vec2(g.x*k+.37,p.y*k*drawn));return mix(b,a,w.x/(w.x+w.z+1e-4));}`;
 /** `c`: its colour, `lean`: how it leans, as groundLook.js has them; `vDry`: how high it lies over the water beside it; `vRill`: how many springs there are and how much of their land it is. */
 const CHALK = `{vec3 grown=c;float px=length(fwidth(g)),aloft=smoothstep(90.,420.,off),wall=mix(smoothstep(.15,.40,steep),smoothstep(.07,.22,steep+.06*(mid.r-.5)),aloft),many_=vRill.x,theirs=vRill.y;vec3 side=pow(abs(vec3(dot(N,along),0.,dot(N,across))),vec3(3.));
   vec3 basin=vec3(99.,.5,.5);if(px<5.&&theirs>.02)basin=pool_(bent_());float rim=basin.x,painted=smoothstep(paint_.x,paint_.y,off)*theirs;
   float grainy=fine.r*.45+mid.r*.35+tiny.r*.2*some+.1*(1.-some),big=wide.r*.6+vast.r*.4;
   vec3 stone_=mix(vec3(.62,.545,.43),vec3(.82,.775,.69),smoothstep(.34,.66,grainy));stone_=mix(stone_,vec3(.50,.47,.41),.42*smoothstep(.52,.68,big));
   // Folds and threads of colour down the falls.
-  float high_=smoothstep(50.,320.,off);vec3 swayed=vAt+vec3(0.,14.*(wide.g-.5)+5.*(mid.r-.5),0.);vec4 folds=hung(swayed,g,side,.23,.10),threads=hung(swayed+5.,g+3.,side,.9,.07);if(high_>0.){folds=mix(folds,hung(swayed,g+11.*(mid.gb-.5),side,.027,.33),high_);threads=mix(threads,hung(swayed+9.,g+4.*(fine.rg-.5),side,.083,.21),high_);}stone_=mix(stone_,mix(vec3(.46,.40,.31),vec3(.88,.84,.76),smoothstep(.33,.62,folds.r*.6+threads.r*.4)),wall);
+  float high_=smoothstep(50.,320.,off);vec3 swayed=vAt+vec3(0.,14.*(wide.g-.5)+5.*(mid.r-.5),0.);vec4 folds=drapes_(swayed,g,side,.23,.10),threads=drapes_(swayed+5.,g+3.,side,.9,.07);if(high_>0.){folds=mix(folds,drapes_(swayed,g+11.*(mid.gb-.5),side,.027,.33),high_);threads=mix(threads,drapes_(swayed+9.,g+4.*(fine.rg-.5),side,.083,.21),high_);}stone_=mix(stone_,mix(vec3(.46,.40,.31),vec3(.88,.84,.76),smoothstep(.33,.62,folds.r*.6+threads.r*.4)),wall);
   // Films of living things: thick where water runs warm over the stone, along a rim and down a wall.
   float runs=smoothstep(.40,.60,wide.g*.55+mid.b*.45),lip=exp(-max(rim-.25,0.)/.8)*theirs*smoothstep(4.,.8,px)*max(step(-.02,vDry),painted)*(1.+.7*aloft),film=runs*(lip*(.45+.75*fine.g)+wall*smoothstep(.46,.62,folds.g*.5+threads.b*.5)*(1.1+.9*aloft)+aloft*theirs*(1.-wall)*smoothstep(.50,.66,fine.r*.35+mid.r*.35+wide.b*.3)*.55);
   vec3 alive=mix(mix(vec3(.60,.33,.085),vec3(.66,.43,.17),aloft),mix(vec3(.33,.115,.035),vec3(.46,.23,.09),aloft),smoothstep(.40,.62,fine.b*.5+mix(tiny.r,threads.r,wall)*.5));stone_=mix(stone_,alive,clamp(film,0.,.9));

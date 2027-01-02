@@ -7,6 +7,7 @@ import { reduceMotionEnabled } from "../../runtime/mapSettings.js";
 import { getRuntimeValue } from "../../runtime/runtimeStore.js";
 import { readIn } from "../../runtime/space/readIn.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
+import { PageGuard } from "../../runtime/PageGuard.jsx";
 import { LAUNCH_REACHED_ORBIT_EVENT } from "../Map/strikeScene.js";
 import { landOnFlat } from "../PoliticalMap/store.js";
 import { launchSaid } from "./launchSaid.js";
@@ -45,11 +46,11 @@ export function SpaceHost({ drawer = 0, events = false, page = null, onPage }) {
   useEffect(() => { if (!shown || !ready) { setSpaceOver(false); return undefined; } const wait = window.setTimeout(() => setSpaceOver(true), reduceMotionEnabled() ? 0 : FADE_MS); return () => window.clearTimeout(wait); }, [shown, ready]);
   useEffect(() => () => setSpaceOver(false), []);
   const onReady = useCallback(() => setReady(true), []);
-  return <>{here && <Suspense fallback={null}><SpaceMap key={`${game}:${money}`} {...{ game, drawer, events, going, ready, asleep, page, onPage }} onClose={close} onReady={onReady} /></Suspense>}{game && <SeatBack game={game} />}</>;
+  return <>{here && <PageGuard name="Space" onClose={() => close()}><Suspense fallback={null}><SpaceMap key={`${game}:${money}`} {...{ game, drawer, events, going, ready, asleep, page, onPage }} onClose={close} onReady={onReady} /></Suspense></PageGuard>}{game && <SeatBack game={game} />}</>;
 }
 
 export function SpaceSaid() {
-  const [said, setSaid] = useState(null), shown = useSpaceShown();
+  const [said, setSaid] = useState(null);
   useEffect(() => onWantedSpace(() => setSaid(null)), []);
   useEffect(() => {
     let timer = 0;
@@ -57,5 +58,5 @@ export function SpaceSaid() {
     window.addEventListener(LAUNCH_REACHED_ORBIT_EVENT, up);
     return () => { window.removeEventListener(LAUNCH_REACHED_ORBIT_EVENT, up); window.clearTimeout(timer); };
   }, []);
-  return said && !shown ? <div className="oh-launch-said" role="status"><span data-no-translate="">{said.text}</span><button type="button" onClick={() => openSpace({ place: said.place, craft: said.craft })}>See it</button><button type="button" aria-label="Close" onClick={() => setSaid(null)}>✕</button></div> : null;
+  return said ? <div className="oh-launch-said" role="status"><span data-no-translate="">{said.text}</span><button type="button" onClick={() => openSpace({ place: said.place, craft: said.craft })}>See it</button><button type="button" aria-label="Close" onClick={() => setSaid(null)}>✕</button></div> : null;
 }

@@ -150,6 +150,9 @@ const SHIPS = Object.freeze({ golden: "cruiser", shadow: "cruiser", demon: "esco
 
 const theirs = (id, rows) => Object.keys(rows).filter((key) => OWNERS[key] === id);
 /** Who speaks for a people, or null where nobody is made yet. */
+/** Whoever speaks for the Liss once Ilvane is dead (highOnes.js): one of the seven, by the name of her place. The same one each time, so that nobody is made twice. */
+const FIRSTS = new Map(), firstLight = (name) => { if (!FIRSTS.has(name)) FIRSTS.set(name, Object.freeze({ kind: "found", body: "sea-liss-tidemother", drawn: "her", name, home: "liss" })); return FIRSTS.get(name); };
+export const speakerAfter = (id, now) => (id === "liss" && now?.nth ? firstLight(now.name) : speakerOf(id));
 export const speakerOf = (id) => SPEAKERS[theirs(id, SPEAKERS)[0]] || null;
 /** The people of a party's streets (parties.js), or null where they look as people of the Earth do. */
 export const folkOf = (owner) => { const read = partyRead(owner); return read?.kind === "other" ? FOLK[theirs(read.id, FOLK)[0]] || null : null; };

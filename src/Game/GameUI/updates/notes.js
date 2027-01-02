@@ -48,11 +48,145 @@
 // `icon` is one of updateKit.jsx ICONS.
 
 import { PAST_UPDATES } from "./notesPast.js";
+import { lissOpen } from "../../../runtime/space/madeSwitch.js";
+import { LISS_UPDATES } from "./notesLiss.js";
 import { RELEASES } from "./notesReleases.js";
 
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // (What waits with the Liss: notesLiss.js.)
+  ...(lissOpen() ? LISS_UPDATES : []),
+  // server/fateStart.js, runtime/space/age/him.js, Space/aboard/Crew.jsx
+  {
+    id: "2027-01-new-worlds-begin-as-fate",
+    kind: "minor",
+    date: "2027-01-02",
+    banners: [{
+      title: "New worlds begin as Fate",
+      items: [
+        "\"Create Scenario\" now begins on Fate's own map, and you play as one person. A country or a group is a switch on the scenario's Simulation page.",
+        "\"Your last order\" in space says where you are going, not just that you are on your way.",
+        "The crew page says \"an engineer\".",
+        "You can open the map while walking in a people's city and go to another planet; the game no longer stops.",
+      ],
+    }],
+  },
+  // GameUI/main/, runtime/PageGuard.jsx, Space/seat/kept.js, Map/worldMapNeeded.js
+  {
+    id: "2027-01-one-screen",
+    kind: "major",
+    date: "2027-01-02",
+    banners: [{
+      theme: "oneScreen",
+      title: "One screen, from your home to the stars",
+      lead: "Earth and space were two games with two sets of buttons. Now there is one screen, and it stays the same wherever you are.",
+      sections: [
+        { icon: "map", heading: "One way up and down", items: [
+          "Home, World, Solar System and Stars stand at the bottom right, on Earth and in space.",
+          "What is yours is listed at the left. Press a home, a person, a world or a fleet to go to it.",
+          "A new game opens at your home, not on the whole world.",
+        ] },
+        { icon: "calendar", heading: "One clock, one money line", items: [
+          "Pause, play, faster and skip ahead are in one place at the top, and run Earth and space together.",
+          "Your money stands beside the date: pounds and credits, and what a full month brings or costs.",
+          "Settings and Exit game are at the top left.",
+        ] },
+        { icon: "eye", heading: "Type it, or pick it", items: [
+          "The box at the bottom is always there. Type what you want to do, or the name of a place, a person or a page to go there.",
+          "Above it stands what waits for your decision today.",
+          "Ships and fleets share one page.",
+        ] },
+        { icon: "star", heading: "You stay where you are", items: [
+          "Loading a game brings you back to the very place you left, in space too.",
+          "Launching something, skipping time and reading the news no longer throw you back to the map of the Earth. News has a button that takes you there.",
+          "If one page breaks, only that page closes, and the game goes on.",
+        ] },
+      ],
+    }],
+  },
+  // GameUI/people/, runtime/people.js, phoneCalendar.jsx, AdvisorRecipients.jsx, Space/near/nearSaid.js, AI/gameplay.js
+  {
+    id: "2027-01-mends-2-january",
+    kind: "minor",
+    date: "2027-01-02",
+    banners: [{
+      title: "Things that are mended",
+      items: [
+        "Somebody who invites you can be answered: the yes and no stand open on their page when you press \"Has asked you something\".",
+        "When you rename somebody who is married, their partner's page has the new name too.",
+        "On your phone's calendar you can open, change or cancel a plan that is still to come, and a plan can't be put on a day gone by.",
+        "A group of advisors can still be changed after one of them has retired.",
+        "The Sun's card counts your people at bases and on stations, and the money on it is only what the solar system brings.",
+        "A war that the story settles no longer leaves an event behind asking how it goes.",
+      ],
+    }],
+  },
+  // scripts/scenarios/rise-to-power/ratings.mjs
+  {
+    id: "2027-01-people-fit-their-story",
+    kind: "minor",
+    date: "2027-01-02",
+    banners: [{
+      title: "People are what their story says",
+      items: [
+        "In a new game of Fate: Rise to Power 1.2, the numbers and traits of the people you meet now fit who they are. Before, dice gave them, and nearly everybody came out average.",
+        "Sir Julian Marchbank is ruthless and greedy, Seraphina is as fit as anybody alive, and Harriet rows like it.",
+        "The same goes for their families, for the people in power and for the leaders of other countries.",
+        "Strangers still get theirs by chance, and you can still change anybody's by hand.",
+      ],
+    }],
+  },
+  // runtime/nature/, GameUI/people/Nature.jsx
+  {
+    id: "2027-01-what-people-are-like",
+    kind: "major",
+    date: "2027-01-01",
+    banners: [{
+      theme: "bornWith",
+      title: "Everybody has traits",
+      lead: "In a new game everybody has five numbers they were born with and a trait that life gave them: you, your family, whoever you know, leaders and governors.",
+      sections: [
+        { heading: "Born with", icon: "people", items: ["Mind, Looks, Body, Health and Reflexes, each from 1 to 10. From 7 up it has a name, such as Genius or Ironblood, and it helps. Nothing under 7 costs anything.", "A child gets half of each number from each parent. Press a number to see which half came from whom."] },
+        { heading: "Made by life", icon: "flame", items: ["Ambitious, Loyal, Brave, Ruthless, Greedy, Kind, Suspicious or Hot-headed.", "Press a trait to see what it does.", "Not doing anything yet: Brave, Kind, Suspicious, Hot-headed and the number for Reflexes. Body only helps your own Fitness so far."] },
+        { heading: "Who you give a job", icon: "coins", items: ["A company grows faster under a clever boss, and a colony's research goes quicker under a clever governor.", "Somebody Greedy makes you more money, and keeps a little of it."] },
+        { heading: "Change what you like", icon: "gear", items: ["Every number and trait can be changed by hand, on anybody's page and under Body and looks on your own. Undo takes it back.", "How good-looking you are is now your Looks: one number in one place.", "How much each one does is on the Rules & AI page, under What people are like."] },
+        { heading: "A calmer page", icon: "eye", items: ["Somebody's page shows less at once: who they are, what they are like, what they want and how you two get on. Press a line to open the rest."] },
+      ],
+    }],
+  },
+  // runtime/family/bornLook.js, SceneMaker/js/people/takesAfter.js.
+  {
+    id: "2027-01-children-take-after",
+    kind: "minor",
+    date: "2027-01-01",
+    banners: [{
+      title: "Children take after their parents",
+      items: [
+        "A child's face, skin, hair, eyes and height now come from both parents. Two white parents have a white child, and the child of a white and a black parent is in between. Brothers and sisters look related, but not the same.",
+        "It is the same with any other race: horns, ears, tails and wings are passed on whole, smaller or not at all, and so is the colour of the skin.",
+        "Hair and eyes can skip a generation, where the game knows the grandparents. A secret child takes after the real father.",
+        "The family tree says how somebody looks and what they are, such as half Liss, and so does the tag after their name.",
+        "Whoever you made a look for, and whoever you are or were with, keeps the face they have.",
+      ],
+    }],
+  },
+  // SceneMaker/js/page/carry.js, parts/on-part.js
+  {
+    id: "2027-01-parts-go-anywhere",
+    kind: "minor",
+    date: "2027-01-01",
+    banners: [{
+      title: "Parts go anywhere in the Editor",
+      items: [
+        "Drag any part onto the body, or press it in the list and drag it afterwards. It goes wherever you let it go: there is no list of places it has to keep to.",
+        "Parts stand on other parts too, such as horns on a wing, a gem on a horn or a hand on something you drew.",
+        "Any part can be one or one on each side, anywhere, also on the chin, down the back and on an arm you added.",
+        "Take off a head, an arm or a leg, and what stood there moves to what is left of it instead of hanging in the air.",
+        "Parts can be far smaller and far bigger than before, and somebody can wear up to 200 of each sort.",
+      ],
+    }],
+  },
   // Space/fly/wonder/afar.js
   {
     id: "2027-01-creatures-from-afar",
@@ -215,22 +349,6 @@ const NEW_UPDATES = [
         "What you choose counts: your bars, your money, a favour owed, somebody new among your people. The card tells you what it brought.",
         "Many come from what you did: your job, your firm, your robots, your dates. One comes a week at most, and none twice in a year.",
         "Leave a card alone and it goes by itself. It costs you nothing.",
-      ],
-    }],
-  },
-  // Game/Space/fly/traffic/
-  {
-    id: "2027-01-ships-at-their-homes",
-    kind: "minor",
-    date: "2026-12-31",
-    banners: [{
-      title: "Ships travel about the aliens' home worlds",
-      items: [
-        "Fly to the home world of one of the nine great peoples you have met, and its sky is busy. A great freighter crosses close before you as you arrive, others overtake you, and streams of lights run both ways over the world.",
-        "Freighters come in, tie up at a berth beside the station, unload and leave again. Ferries go down to the ground and come back up.",
-        "Police fly their rounds. Now and then a pair turns off, comes over to look at your ship and goes on its way.",
-        "Every people has ships of its own: iron keeps of the Hurn, copper market ships of the Kessari, great coiled shells of the Naiun, bells of the green Liss, winged ships of the Velune and many more.",
-        "For now they are there to be seen: you cannot trade with them, and your shots go through them.",
       ],
     }],
   },

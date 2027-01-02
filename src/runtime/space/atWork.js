@@ -16,6 +16,7 @@
 //
 // Where everything is on a day is worked out from those dates each time, and never kept: so it is the same however the time is cut.
 // Nothing of it is told to the AI. Pure.
+import { quickerAt } from "../nature/asked.js";
 import { isGameDate } from "../gameDates.js";
 import { isSpaceStation, spaceBodyOf } from "../markerFamily.js";
 import { JOBS, PARTS, PLACES } from "./places.js";
@@ -100,12 +101,12 @@ export const spaceAtWork = (world, date = "", { better = false } = {}) => {
   const space = normalizeSpace(world?.hisSpace);
   if (!space.craft.length && !space.bases.length && !Object.keys(space.jobs).length && !space.age?.colonies) return null;
   const now = date || space.on, sats = satellitesOn(world, now), each = better ? BETTER : 1;
-  const labs = space.bases.filter((base) => !handedOver(base, now) && baseOn(base, now)?.parts.lab).length + colonyLabs(space).filter(({ plot, from }) => by(now, from) && standsOn(plot, now) === "lab").length;
+  const labs = space.bases.filter((base) => !handedOver(base, now) && baseOn(base, now)?.parts.lab).length + colonyLabs(space).filter(({ plot, from }) => by(now, from) && standsOn(plot, now) === "lab").reduce((sum, { place }) => sum + quickerAt(world, place), 0);
   return { growth: upTo(MOST.growth, 20, sats.phones * each), costs: upTo(MOST.costs, 20, sats.weather * each), soldiers: upTo(MOST.soldiers, 20, sats.watch * each), learning: Math.min(MOST.learning, labs * 0.04) };
 };
 // The laboratories of his colonies, by the plots they stand on (age/colony.js), and the days within a period, its first and last apart, on which one opens.
 // (Those of a colony that has gone its own way work for it alone, age/theirs.js.)
 const gone = (space, id) => list(space.age?.factions).some((one) => one.left && list(one.of).includes(id));
 const labPlots = new WeakMap(), labsIn = (plots) => { if (!labPlots.has(plots)) labPlots.set(plots, plots.filter((plot) => day(plot?.on) && (plot.what === "lab" || plot.was === "lab"))); return labPlots.get(plots); };
-const colonyLabs = (space) => list(space.age?.colonies).filter((one) => !gone(space, one?.id)).flatMap((one) => { const from = space.bases.find((base) => base.colony === one?.id)?.handed || one?.since; return labsIn(list(one?.plots)).map((plot) => ({ plot, from })); });
+const colonyLabs = (space) => list(space.age?.colonies).filter((one) => !gone(space, one?.id)).flatMap((one) => { const from = space.bases.find((base) => base.colony === one?.id)?.handed || one?.since; return labsIn(list(one?.plots)).map((plot) => ({ plot, from, place: one?.place })); });
 export const labsOpening = (world, from, to) => { const space = normalizeSpace(world?.hisSpace), days = space.bases.flatMap((base) => base.adds.filter((one) => one.what === "lab").map((one) => (one.on > base.since ? one.on : base.since)).filter((date) => !handedOver(base, date))).concat(colonyLabs(space).filter(({ plot, from }) => plot.what === "lab" && plot.on > from).map(({ plot }) => plot.on)); return [...new Set(days)].filter((date) => date > from && date < to).sort(); };

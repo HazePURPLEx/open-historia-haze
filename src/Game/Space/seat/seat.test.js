@@ -28,7 +28,7 @@ test("the mouse the browser takes back on Escape is told of once, and never when
 });
 test("Escape never takes him out of what he plays: whoever takes the seat says only what it shuts first", () => {
   const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8"), seat = read("./useSeat.js"); assert.match(seat, /else if \(!shuts\?\.\(\) && may\) setMode\("pause"\)/);
-  for (const file of ["../fly/Flight.jsx", "../fly/FleetFlight.jsx", "../stations/StationWalk.jsx", "../cities/CityWalk.jsx", "../walk/Walk.jsx", "../aboard/Aboard.jsx"]) { const text = read(file); assert.doesNotMatch(text, /onEsc|exitPointerLock/, file); assert.match(text, /setMode\("pause"\)|FootScreen/, file); }
+  for (const file of ["../fly/Flight.jsx", "../fly/FleetFlight.jsx", "../stations/StationWalk.jsx", "../cities/CityWalk.jsx", "../walk/Walk.jsx", "../aboard/Aboard.jsx", "../made/join/InCity.jsx"]) { const text = read(file); assert.doesNotMatch(text, /onEsc|exitPointerLock/, file); assert.match(text, /setMode\("pause"\)|FootScreen/, file); }
 });
 test("a point round a world is where the maps have it", () => {
   const { lng, lat, high } = overWorld({ x: 0, y: 1100, z: 0 }, 1000); assert.equal(Math.round(lat), 90); assert.ok(Number.isFinite(lng)); assert.ok(Math.abs(high - 1.1) < 1e-9);

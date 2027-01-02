@@ -1,6 +1,6 @@
 /*! Open Historia — photographs the ships that travel about a people's home © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // node scripts/space-age/traffic/shoot.mjs <folder> <list.json> [names, as a pattern]    PLAYWRIGHT: where that is, if not among the modules.
-// The list: [{ name, place, none?, w?, h?, dots?, craft?, light?, does: [{ run: seconds, held?, pointer? } | { stand: { by, at, to, seconds } } | { snap: "name" } | { film: "name", seconds, fps?, held?, pointer? } | { ask: "a script" }] }]
+// The list: [{ name, place, none?, w?, h?, dots?, craft?, light?, does: [{ run: seconds, held?, pointer? } | { stand: { by, at, to, seconds } } | { snap: "name" } | { film: "name", seconds, fps?, held?, pointer? } | { ask: "a script" } | { pan: "name", by, at: [from, to], to: [from, to], seconds, fps? }] }]
 import fs from "node:fs";
 import http from "node:http";
 import { createRequire } from "node:module";
@@ -26,6 +26,7 @@ for (const one of JSON.parse(fs.readFileSync(list, "utf8")).filter((each) => new
     if (does.ask) console.log(JSON.stringify(await page.evaluate(does.ask)));
     if (does.snap) { /* (Twice: which shape a ship is drawn in goes by how large the picture before was.) */ put(does.snap, await page.evaluate(() => (window.snap(), window.snap()))); console.log(does.snap, JSON.stringify(await page.evaluate("window.cost")), `${((Date.now() - from) / 1000).toFixed(1)} s`); }
     if (does.film) { const fps = does.fps || 24, folder = path.join(out, does.film); fs.mkdirSync(folder, { recursive: true }); for (let n = 0; n < does.seconds * fps; n += 1) put(`${does.film}/${String(n).padStart(4, "0")}`, await page.evaluate(([dt, held, pointer]) => window.snap(dt, held, pointer), [1 / fps, does.held, does.pointer])); console.log(does.film, `${((Date.now() - from) / 1000).toFixed(1)} s`); }
+    if (does.pan) { const fps = does.fps || 24, many = Math.round(does.seconds * fps), folder = path.join(out, does.pan); fs.mkdirSync(folder, { recursive: true }); for (let n = 0; n < many; n += 1) put(`${does.pan}/${String(n).padStart(4, "0")}`, await page.evaluate((it) => window.pan(it), { by: does.by, at: does.at, to: does.to, k: n / Math.max(1, many - 1), dt: 1 / fps })); console.log(does.pan, `${((Date.now() - from) / 1000).toFixed(1)} s`); }
   }
   await page.close();
 }
