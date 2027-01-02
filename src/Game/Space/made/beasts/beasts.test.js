@@ -9,7 +9,7 @@ import { rod } from "./beasts.js";
 import { BODIES, grownOf } from "./bodies.js";
 import { createMinds } from "./minds.js";
 import { createSuit } from "./suit.js";
-import { createBonds, fresh } from "./bonds.js";
+import { createBonds, fresh, sightOf } from "./bonds.js";
 import { homesOn } from "../join/beastsIn.js";
 import { siteOn } from "../../land/way.js";
 import { createHomes } from "./homes.js";
@@ -31,6 +31,9 @@ for (const night of [false, true]) test(`all of them find their place ${night ? 
 test("reedwalkers run from whoever runs at them, all of a herd, and let whoever walks come nearer", () => {
   const herd = () => { const made = plain([["walker", 1, 6, [60, 60]]], { deep: 0.3 }), { x, z } = made.minds.groups[0], l = Math.hypot(x, z); return { ...made, comes: (v, from) => ({ x: x - (x / l) * from, z: z - (z / l) * from, speed: v, vx: (x / l) * v, vz: (z / l) * v }) }; }, near = (v) => { const { minds, comes } = herd(), him = comes(v, 70); let least = 1e9; for (let t = 0; t < 60; t += STEP) { runs(minds, STEP, him); if (minds.all.some((one) => one.scared > 0)) { least = Math.min(...minds.all.map((one) => off(one, him))); break; } } runs(minds, 1.5, him); assert.ok(minds.all.every((one) => one.scared > 0), "some stayed"); return least; };
   const walking = near(2), running = near(6); assert.ok(walking < running - 8, `${walking} ${running}`);
+});
+test("a herd rests for a good part of its time, and somebody walking gets near enough to study it", () => {
+  const { minds } = plain([["walker", 1, 6, [60, 60]]], { deep: 0.3 }); let rests = 0, all = 0; runs(minds, 240, null, () => { for (const one of minds.all) { all += 1; rests += sightOf(one) === "rests"; } }); assert.ok(rests / all > 0.3, `${rests / all}`); assert.ok(KINDS.walker.fears.walking < STUDY.near - 4);
 });
 test("a mirelurk by day goes for who is in the water, warns before it bites, and leaves who stands on dry land alone", () => {
   const { minds, heard } = plain([["lurker", 1, 1, [9, 9]]], { deep: 0.6 }); const harm = runs(minds, 30, still(0, 0)); assert.ok(harm > 0 && harm % KINDS.lurker.harm === 0); const names = heard.map(([what]) => what); assert.ok(names.indexOf("warns") >= 0 && names.indexOf("warns") < names.indexOf("bites"));
