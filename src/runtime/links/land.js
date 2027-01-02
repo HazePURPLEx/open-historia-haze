@@ -2,10 +2,10 @@
 // Finished offices of his (plots.js) hold the staff of his firms in that country that work for clients, who then cost no desks; and those who live in homes of his
 // make life in their country better and give him a grip on it. The numbers are on the Rules & AI page (rules/numbers.js, "l-desk" and "l-housed"). The plots bring
 // their rent as ever. Worked out of the plots as they stand. Pure; nothing of it is told to the AI.
-import { PEOPLE_A_HOME, plotsOf } from "../plots.js";
 import { tableProvince } from "../regions/provinces.js";
 import { ruleNumber } from "../rules/numbers.js";
 
+export const PEOPLE_A_HOME = 2.3;
 const fold = (value) => String(value ?? "").trim().toLowerCase(), list = (value) => (Array.isArray(value) ? value : []);
 // { "<country, folded>": { country, offices: square metres, people } }, kept by the plots, which are never changed in place.
 const kept = new WeakMap(), NONE = new Map();
@@ -13,10 +13,10 @@ const landIn = (world) => {
   const plots = world?.plots; if (!list(plots).length) return NONE;
   if (!kept.has(plots)) {
     const by = new Map();
-    for (const plot of plotsOf(world)) {
+    for (const plot of plots) {
       const country = tableProvince(plot.place)?.from; if (!country || plot.build || !plot.use) continue;
       const at = by.get(fold(country)) || { country, offices: 0, people: 0 };
-      by.set(fold(country), { ...at, ...(plot.use === "offices" ? { offices: at.offices + plot.floor } : { people: at.people + Math.round(plot.units * PEOPLE_A_HOME) }) });
+      by.set(fold(country), { ...at, ...(plot.use === "offices" ? { offices: at.offices + (Number(plot.floor) || 0) } : { people: at.people + Math.round((Number(plot.units) || 0) * PEOPLE_A_HOME) }) });
     }
     kept.set(plots, by);
   }

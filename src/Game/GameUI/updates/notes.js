@@ -55,6 +55,53 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // runtime/payday.js, GameUI/payday.jsx, runtime/lifeCards/
+  {
+    id: "2027-01-payday",
+    kind: "minor",
+    date: "2027-01-02",
+    banners: [{
+      title: "A payday once a month",
+      items: [
+        "Your wages, rent and bills are now paid once a month, on the 1st. Until then the days are counted up, so a job you leave on the 17th still pays you for its 16 days.",
+        "What you can't pay stays owed and is paid first out of the next money you have on a payday. Counting starts now: nothing from before is added.",
+        "While you owe money, a payday leaves you £300 to live on.",
+        "The Bank on your phone and the Money page show your next payday beforehand: what comes in, what is due and what is left.",
+        "The AI knows when your payday is and what you still owe.",
+        "Payday, what stays owed and the £300 are on the Rules & AI page under Payday and what you owe, where you can change them or take them out.",
+        "Small event cards about daily life now come with the AI on too, at most one a week and only while time runs by itself. Event cards in the game setup turns them off.",
+      ],
+    }],
+  },
+  // (What waits with the Liss: notesLiss.js.)
+  ...(lissOpen() ? LISS_UPDATES : []),
+  // runtime/space/owners, Space/rivals
+  {
+    id: "2027-01-rivals-in-space",
+    kind: "major",
+    date: "2027-01-02",
+    banners: [{
+      theme: "rivalFlags",
+      title: "You aren't alone up there",
+      lead: "In a new game, other countries and companies go to space as well. They save up, build, settle and choose for themselves. The Moon fills up, and some of them will want what is yours.",
+      sections: [
+        { heading: "They want your land", icon: "flag", items: [
+          "A friendly rival asks to buy your land, and takes no for an answer.",
+          "An unfriendly one sends warships. Pay them, bluff, or fight.",
+          "The Hurn may come for tribute once you have met them.",
+        ] },
+        { heading: "The Kessari lend", icon: "coins", items: [
+          "Borrow from them on their own page in space, once you have met them.",
+          "Pay back late, and Ruzhan comes to collect. Pay him, ask for more time, or fight him.",
+        ] },
+        { heading: "You set the numbers", icon: "gear", items: [
+          "All nineteen rules are on the Rules & AI page, under Rivals in space.",
+          "Change any number there, or take a rule out.",
+        ] },
+      ],
+      button: "To the Moon",
+    }],
+  },
   // Space/zoom/ (lanesOn.js, othersOn.js, lean.js, goodsShown.js), Space/send/, Space/galaxy/Dark.jsx, runtime/space/map/, runtime/dueStops.js
   {
     id: "2027-01-lanes-between-the-stars",
@@ -88,26 +135,6 @@ const NEW_UPDATES = [
       ],
     }],
   },
-  // runtime/payday.js, GameUI/payday.jsx, runtime/lifeCards/
-  {
-    id: "2027-01-payday",
-    kind: "minor",
-    date: "2027-01-02",
-    banners: [{
-      title: "A payday once a month",
-      items: [
-        "Your wages, rent and bills are now paid once a month, on the 1st. Until then the days are counted up, so a job you leave on the 17th still pays you for its 16 days.",
-        "What you can't pay stays owed and is paid first out of the next money you have on a payday. Counting starts now: nothing from before is added.",
-        "While you owe money, a payday leaves you £300 to live on.",
-        "The Bank on your phone and the Money page show your next payday beforehand: what comes in, what is due and what is left.",
-        "The AI knows when your payday is and what you still owe.",
-        "Payday, what stays owed and the £300 are on the Rules & AI page under Payday and what you owe, where you can change them or take them out.",
-        "Small event cards about daily life now come with the AI on too, at most one a week and only while time runs by itself. Event cards in the game setup turns them off.",
-      ],
-    }],
-  },
-  // (What waits with the Liss: notesLiss.js.)
-  ...(lissOpen() ? LISS_UPDATES : []),
   // runtime/links/, runtime/takeover.js, runtime/stepIn.js
   {
     id: "2027-01-works-together",
