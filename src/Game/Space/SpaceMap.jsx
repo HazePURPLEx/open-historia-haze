@@ -3,14 +3,21 @@
 // goes with where he is. It lies behind the date, the Advisor and the rest, as the maps of the Earth do, and comes up out of the Earth's own map and down
 // into it again. What it all hangs on is `at`: { level (0 the ground, 1 a world, 2 a star, 3 the near stars, 4 the galaxy), region, star, place, spot,
 // colony, page, pick }. Everything here is the game's own sums (runtime/space/): nothing is told to the AI, and each press has its Undo.
-import React, { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import React, { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useDoing } from "../../runtime/useDoing.js";
 import { inSharedGame } from "../../multiplayer/client/sharedGameBridge.js";
 import { playerIsPerson } from "../../runtime/groups.js";
 import { reduceMotionEnabled } from "../../runtime/mapSettings.js";
 import { isGone } from "../../runtime/space/age/gone.js";
-import { homesSeen } from "../../runtime/space/age/homes.js";
+import { homesSeen, livedOn } from "../../runtime/space/age/homes.js";
 import { seatsSeen } from "../../runtime/space/age/seats.js";
+import { colourOfOther, fleetsOfOthers, othersAt, othersRound, starsOfOthers } from "../../runtime/space/map/others.js";
+import { diffGameDays } from "../../runtime/gameDates.js";
+import { byLanes, whereSaid } from "../../runtime/space/age/roads.js";
+import { heIsOn, worldOf } from "../../runtime/space/age/whereHe.js";
+import { daySaid } from "./spaceView.js";
+import { goodsShown, onGoods } from "./zoom/goodsShown.js";
+import { allKnown, sightOf, sightOfRegion } from "../../runtime/space/map/sight.js";
 import { weaponsIn } from "../../runtime/space/age/weapons.js";
 import { fieldNamed } from "../../runtime/space/age/fields.js";
 import { greenOn, showsGreen, START } from "../../runtime/space/age/green.js";
@@ -45,7 +52,7 @@ import { useOwnerFlag } from "../Map/useOwnerFlag.js";
 import { showEventOnTimeline } from "../GameUI/turnReveal.js";
 import { FoldButton, FoldedStrip } from "../GameUI/window/Fold.jsx";
 import { setFolded, useFolded } from "../GameUI/window/folded.js";
-import { useEscape } from "../GameUI/useEscape.js";
+import { closeBeside, useEscape } from "../GameUI/useEscape.js";
 import { useUnseenEventIds } from "../GameUI/useUnseenEvents.js";
 import { CountriesCard, CountriesPage } from "./CountriesPage.jsx";
 import { FactionsCard } from "./Factions.jsx";
@@ -60,6 +67,7 @@ import { boardsOn, JobBoard, LoadsAboard, PricesOnYou, YourJobs } from "./JobBoa
 import { FleetsCard } from "./Fleets.jsx";
 import { PeopleCard } from "./people/People.jsx";
 import { hasCrew, peoplesMet, waitsInSpace } from "./waiting.js";
+import { DarkCard } from "./galaxy/Dark.jsx";
 import { GalaxyCard } from "./galaxy/GalaxyCard.jsx";
 import { galaxyMarks } from "./galaxy/galaxyMarks.js";
 import { RegionCard } from "./galaxy/RegionCard.jsx";
@@ -83,6 +91,7 @@ import { nearSaid } from "./near/nearSaid.js";
 import { Acts, Corners, More, Tools } from "./near/NearCard.jsx";
 import { useCardPlace } from "./near/cardPlace.js";
 import { FleetNear, FleetsNear } from "./near/FleetNear.jsx";
+import { RivalNear } from "./near/RivalNear.jsx";
 import { ShipNear } from "./near/ShipNear.jsx";
 import { useBeside } from "./near/useBeside.js";
 import { useStepsAside } from "./near/useStepsAside.js";
@@ -109,9 +118,13 @@ import { SightCard, sightAt } from "./Sights.jsx"; import { HoleWorks } from "./
 import { landingsOn } from "./fly/marks.js";
 import { GetInSpace } from "../Getting/GetInSpace.jsx";
 import { dockAt } from "./stations/door.js";
-import { SeatBack } from "./seat/SeatBack.jsx";
+import { keepFor, keptFor, stillThere } from "./seat/kept.js";
+import { SeatPause } from "./seat/SeatPause.jsx";
 import { seatNow, setMode } from "./seat/seat.js";
 import { useSeatNow } from "./seat/useSeat.js";
+import { findHim } from "./findHim.js";
+import { keepTime } from "../Live/clock.js";
+import { mutateWorldState } from "../../runtime/gameState.js";
 import { createZoom } from "./zoom/zoomView.js";
 import { holeNamed, nearHole } from "./zoom/holes.js";
 import { spaceSound } from "../../runtime/spaceSound.js";
@@ -131,12 +144,15 @@ const Aboard = lazy(() => import("./aboard/Aboard.jsx"));
 const dateOf = (game) => String(game?.gameDate ?? "").slice(0, 10), playerOf = (game) => String(game?.country ?? ""), roundOf = (game) => Number(game?.round) || 0;
 // (Its picture is made only for somebody who opens it.)
 const Designer = lazy(() => import("./Designer.jsx"));
-const LEVELS = ["Ground", "Planet", "Its star", "Near stars", "Galaxy"], PAGES = [["", "Here"], ["research", "Research"], ["fleets", "Fleets"], ["crew", "Crew"], ["countries", "Countries"], ["factions", "Factions"], ["people", "People"], ["life", "Life"], ["peoples", "Aliens"]], TO_LOOK = new Set(["", "countries"]);
+const LEVELS = ["Ground", "Planet", "Its star", "Near stars", "Galaxy"], PAGES = [["", "Here"], ["research", "Research"], ["fleets", "Ships"], ["crew", "Crew"], ["countries", "Countries"], ["factions", "Factions"], ["people", "People"], ["life", "Life"], ["peoples", "Aliens"]], TO_LOOK = new Set(["", "countries"]);
 // (Whoever is up there with him is for a game about one person; and in a shared game a country only looks.)
 const pageFor = (key, { person, runs }) => person || (runs && key !== "people") || TO_LOOK.has(key);
 const NOTHING = () => {};
 // The bars of the game that lie over the map too (GameUI/menu/Menu.jsx, time.jsx): no name is written under them.
-const BARS = ["oh-menu-button", "oh-along", "oh-clear-date", "oh-live-buttons"].map((one) => `.${one}`).join();
+const BARS = ["oh-menu-button", "oh-along", "oh-clear-date", "oh-live-buttons", "oh-main-quiet", "oh-seat-back"].map((one) => `.${one}`).join();
+// An open page lies over the map as well, and no name sticks out from behind it. (The middle of the map stays where it is for that.)
+// i18n-ignore: where it is found.
+const PAGE = ".oh-win:not(.oh-space-map)";
 // A way of his own of more days than this goes by a month a second, and a shorter one a day a second.
 const AT_ONCE = 30;
 const NOWHERE = Object.freeze({ level: 1, region: 0, star: "sun", place: "orbit", spot: "", colony: "", page: "", pick: "", form: "", stay: false, among: null });
@@ -171,25 +187,25 @@ const onCard = (to) => Boolean(to && (to.page || to.form || to.pick));
 /** The Earth's own pictures, fetched before he comes up over it. */
 export const warm = () => earthMaps(null);
 // `page`: whichever of the game's own pages is open over the map (People, You …), and `onPage` shuts it.
-export function SpaceMap({ game = "", onClose, onReady, drawer = 0, events = false, going = false, ready = true, page: over = null, onPage }) {
+export function SpaceMap({ game = "", onClose, onReady, drawer = 0, events = false, going = false, ready = true, asleep = false, page: over = null, onPage }) {
   const live = useRuntimeState("world", (value) => value), date = useRuntimeState("game", dateOf) || "", player = useRuntimeState("game", playerOf) || "", round = useRuntimeState("game", roundOf) || 0, unread = useUnseenEventIds().size > 0;
   // (What a turn has brought is on the map once he has read of it.)
   const [kept, setKept] = useState(live); useEffect(() => { if (!unread) setKept(live); }, [live, unread]);
-  const world = unread ? kept : live, said = useSpaceSaid({ player, date, round, onUp: () => { if (!reduceMotionEnabled()) onClose(); } }), when = useMemo(() => ({ date, round }), [date, round]);
+  const world = unread ? kept : live, said = useSpaceSaid({ player, date, round }), when = useMemo(() => ({ date, round }), [date, round]);
   const away = useFolded();
   const [at, setAt] = useState(() => { const wanted = wantedSpace(), to = wanted && askedFor(wanted); return { ...NOWHERE, ...(left.get(game) || {}), page: "", form: "", breaks: false, ...(to ? partOf(live, to) : {}) }; }), broken = useRef(at.breaks ? at.place : "");
   const [told, setTold] = useState({ waiting: false, over: 0, moon: "" }), [ground, setGround] = useState(null), [plan, setPlan] = useState(null), [none, setNone] = useState(false), [sends, setSends] = useState(null), [film, setFilm] = useState(""), noFilm = useCallback(() => setFilm(""), []), [aloft, setAloft] = useState({}), [free, setFree] = useState({ left: 0, width: "100%" }), [seen] = useState(createSeen);
   const box = useRef(null), card = useRef(null), head = useRef(null), rail = useRef(null), dot = useRef(null), zoom = useRef(null), latest = useRef(null), now = useRef(null), way = useRef(null);
   useDoing(`the map of space: ${LEVELS[at.level] || "another"}${placeAt(at.place) ? `, ${at.place}` : ""}`); useDoing(ready ? "" : "opening space");
-  useEffect(() => { left.set(game, at); });
+  useEffect(() => { left.set(game, at); keepFor(game, { at: { level: at.level, star: at.star, place: at.place, region: at.region, spot: at.spot, colony: at.colony } }); });
 
   // --- Clear view (near/): one small card beside what he pressed, and the pages behind the menu (GameUI/menu/).
-  const clear = useClear() && playerIsPerson(world, player), nearFleet = clear && at.page === "fleets" && at.pick && fleetNamed(world, at.pick) ? at.pick : "", onStation = !at.page && at.level < 2 && at.place && !at.spot && !at.colony && at.pick ? stationBy(world, at.pick) : null, nearShip = clear && at.page === "fleets" && at.pick === OWN_SHIP && Boolean(flownShip(world)), pressed = nearFleet || (nearShip ? OWN_SHIP : at.among?.[0] || ""), about = [at.page, pressed, at.level < 2 ? "" : at.level, at.star, at.place, at.spot, at.colony, at.region, onStation?.id || ""].join("|");
+  const clear = useClear(), nearFleet = clear && at.page === "fleets" && at.pick && fleetNamed(world, at.pick) ? at.pick : "", onStation = !at.page && at.level < 2 && at.place && !at.spot && !at.colony && at.pick ? stationBy(world, at.pick) : null, nearShip = clear && at.page === "fleets" && at.pick === OWN_SHIP && Boolean(flownShip(world)), rival = clear && at.page === "fleets" && at.pick && !nearFleet && !nearShip ? fleetsOfOthers(world, date).find(({ id }) => id === at.pick) || null : null, pressed = nearFleet || rival?.id || (nearShip ? OWN_SHIP : at.among?.[0] || ""), about = [at.page, pressed, at.level < 2 ? "" : at.level, at.star, at.place, at.spot, at.colony, at.region, onStation?.id || ""].join("|");
   const [wide, setWide] = useState(false), [shut, setShut] = useState(""), [opened, setOpened] = useState({ about: "", more: false }),
     // (All there is to do at the Earth has a large page of its own, whatever of it he pressed: earth/EarthPanel.jsx. While that is open the small card is away.)
     atEarth = clear && !unread && !at.page && !pressed && at.level < 2 && at.place === "orbit" && !at.spot && !at.colony, whole = atEarth ? "earth" : about, more = opened.about === whole && opened.more, large = atEarth && more, hidden = clear && !at.page && (shut === about || large), setMore = useCallback((on) => setOpened({ about: whole, more: on }), [whole]);
   useEffect(() => { if (at.place !== "orbit" || at.level > 1) setOpened((was) => (was.about === "earth" ? { about: "", more: false } : was)); }, [at.place, at.level]);
-  const parts = useRef(null), line = useRef(null), table = at.page === "countries" || (at.page === "research" && (playerIsPerson(world, player) || (Boolean(player) && !inSharedGame()))), dock = !clear ? "" : at.page && !pressed ? "right" : pressed ? ((nearFleet || nearShip) && !wide ? "strip" : "") : at.level > 1 ? "left" : at.level === 0 ? "right" : "", [, openRow] = useRows(parts, { on: clear && !table && !at.colony, about: `${about}|${at.page ? at.pick : ""}`, first: Boolean(at.page) });
+  const parts = useRef(null), line = useRef(null), table = at.page === "countries" || (at.page === "research" && (playerIsPerson(world, player) || (Boolean(player) && !inSharedGame()))), dock = !clear ? "" : (at.page && !pressed) || rival?.comes ? "right" : pressed ? ((nearFleet || nearShip || rival) && !wide ? "strip" : "") : at.level > 1 ? "left" : at.level === 0 ? "right" : "", [, openRow] = useRows(parts, { on: clear && !table && !at.colony, about: `${about}|${at.page ? at.pick : ""}`, first: Boolean(at.page) });
   const place = useCardPlace({ card, on: clear, right: drawer });
   useBeside({ card, line, zoom, box, head, on: clear && !dock && !hidden && !place.moved, what: pressed, right: drawer, looks: seen.now });
   useStepsAside(card, clear && Boolean(over));
@@ -212,13 +228,16 @@ export function SpaceMap({ game = "", onClose, onReady, drawer = 0, events = fal
   const onTree = useCallback((tech = "") => go({ page: "research", pick: tech }), [go]), onOthers = useCallback((land = "") => go({ page: "countries", pick: land }), [go]), onFactions = useCallback((who = "") => go({ page: "factions", pick: who }), [go]), onPeople = useCallback((who = "") => go({ page: "people", pick: who }), [go]), onLife = useCallback((what = "") => go({ page: "life", pick: what }), [go]);
   useEffect(() => { ensureScreenStyles(); }, []);
   // (Let go of once it stands, and not while it is drawn: that may begin twice.)
-  useEffect(() => { const first = takeWantedSpace(); if (first?.sends?.on) setSends(first.sends); if (first && onCard(askedFor(first))) setFolded(false); return onWantedSpace(() => { const wanted = takeWantedSpace() || {}, to = askedFor(wanted); setSends(wanted.sends?.on ? wanted.sends : null); if (onCard(to)) setFolded(false); if (wanted.rise) { const next = { ...NOWHERE, ...to }; zoom.current?.rise(wanted.rise); setAt(next); now.current = next; } else if (to) { go(to); if (to.breaks) zoom.current?.breakUp(to.place); } else setShut(""); }); }, [go]);
+  useEffect(() => { const first = takeWantedSpace(); if (first?.sends?.on) setSends(first.sends); if (first?.back) latest.current.goBack(); if (first && onCard(askedFor(first))) setFolded(false); return onWantedSpace(() => { const wanted = takeWantedSpace() || {}, asked = askedFor(wanted), /* (Farther out or nearer by the steps of the map: what he has picked to send stays picked.) */ keeps = asked && "level" in asked && !asked.page && !asked.place && !asked.form && latest.current.sending?.keep, to = keeps ? { ...asked, ...keeps, stay: true } : asked; setSends(wanted.sends?.on ? wanted.sends : null); if (wanted.back) latest.current.goBack(); if (onCard(to)) setFolded(false); if (wanted.rise) { const next = { ...NOWHERE, ...to }; zoom.current?.rise(wanted.rise); setAt(next); now.current = next; } else if (to) { go(to); if (to.breaks) zoom.current?.breakUp(to.place); } else setShut(""); }); }, [go]);
   const leave = useCallback((over) => latest.current.onClose(over), []);
-  useEscape(() => { if (acts) setActs(null); else if (mover?.kind === "weapon") setAt({ ...at, pick: "" }); else if (clear && !table && pressed) setAt({ ...at, page: "", pick: "", stay: false, among: null }); else if (clear && !at.page && more && !hidden) setMore(false); else if (at.page && at.pick) setAt({ ...at, pick: "" }); else if (at.page) setAt({ ...at, page: "" }); else if (at.level === 4 && at.region) setAt({ ...at, region: 0 }); else onClose(); });
+  // (The Earth's own maps are never where Escape goes: they have their button. The map lies under what he plays and every window, also as he comes back from the Earth's: they hear the key before it.)
+  const folded_ = away && !nearFleet && !nearShip && !rival;
+  useEscape(() => { if (acts) setActs(null); else if (mover?.kind === "weapon") setAt({ ...at, pick: "" }); else if (clear && !table && pressed) setAt({ ...at, page: "", pick: "", stay: false, among: null }); else if (clear && !at.page && more && !hidden) setMore(false); else if (at.page && at.pick) setAt({ ...at, pick: "" }); else if (at.page) setAt({ ...at, page: "" }); else if (at.level === 4 && at.region) setAt({ ...at, region: 0 }); else if (clear && !hidden && !folded_) setShut(about); else if (seatNow()?.mode === "map") setMode("in"); else closeBeside(); }, !asleep, true);
 
   // --- The map itself
   useEffect(() => {
     let own = null; const root = document.documentElement; root.classList.add("oh-space-on");
+    const pages = () => { const mine = box.current?.getBoundingClientRect(); return mine ? [...document.querySelectorAll(PAGE)].filter((one) => one.checkVisibility({ opacityProperty: true, visibilityProperty: true })).map((one) => one.getBoundingClientRect()).map((one) => [one.left - mine.left, one.top - mine.top, one.right - mine.left, one.bottom - mine.top]) : []; };
     const covered = () => { const mine = box.current?.getBoundingClientRect(); return mine ? [...[head, rail, card].map((one) => one.current), ...document.querySelectorAll(BARS)].map((one) => [one?.getBoundingClientRect(), one === card.current && latest.current.clear && !one?.dataset.dock]).filter(([one]) => one?.width).map(([one, goes]) => [one.left - mine.left - 6, one.top - mine.top - 6, one.right - mine.left + 6, one.bottom - mine.top + 6, goes]) : []; };
     const onTell = ({ l, level, star, world: on, spot, region, near, waiting, flying, scale }) => {
       spaceSound().hole(star.hole ? nearHole(Math.exp(l)) : 0);
@@ -230,15 +249,16 @@ export function SpaceMap({ game = "", onClose, onReady, drawer = 0, events = fal
       const { world: its, date: day } = latest.current, home = level === 0 ? homeAt(its, place, next.spot) : null, colony = home?.colony && home.since <= day ? home.id : ""; now.current = { ...was, ...next, colony, region: level === 4 ? was.region : among };
       setAt((had) => ({ ...had, ...next, form: "", stay: false, colony, region: level === 4 ? had.region : among }));
     };
-    try { own = createZoom(box.current, { still: reduceMotionEnabled, onTell, onPick: (one) => { if (one.own) { if (latest.current.clear) go({ page: "fleets", pick: OWN_SHIP, stay: true }); else latest.current.fly(); } else if (one.weapon) { const it = weaponsIn(latest.current.world).find(({ id }) => id === one.weapon); if (it) go({ page: "", pick: it.id }); } else if (one.fleet || one.fleets) go({ page: "fleets", pick: one.fleet || "", stay: Boolean(one.fleets), among: one.fleets || null }); else if (one.craft) go({ page: "", pick: one.craft, ...(latest.current.clear && normalizeSpace(latest.current.world?.hisSpace).craft.some(({ id, kind }) => id === one.craft && kind === "satellites") ? { form: "satellites" } : {}) }); else if (one.station) { setFolded(false); go({ place: one.place === "earth" ? "orbit" : one.place, pick: one.station }); } else if (one.base) { const base = basesOf(latest.current.world).find((it) => it.id === one.base); if (base) go({ place: base.place }); } else if (one.region && latest.current.sending) go({ ...one, ...latest.current.sending.keep }); else if (one.spot) go({ ...one, level: latest.current.at.spot === one.spot || latest.current.at.level === 0 ? 0 : 1 }); else go(one); }, onWorld: (place) => { const { at: was, clear: small } = latest.current; if (small && place === "orbit") go(was.place === place && was.level === 1 ? { page: "", pick: "", form: "earth" } : { place, form: "earth" }); else setShut(""); }, onAim: setAim, onSend: (to, where) => latest.current.send(to, where), onEarth: leave, earthMaps, covered, onReady, onAct: setFilm, onAloft: setAloft }); } catch (error) { console.warn("[space]", error); setNone(true); onReady(); return () => root.classList.remove("oh-space-on"); }
+    try { own = createZoom(box.current, { still: reduceMotionEnabled, onTell, onPick: (one) => { if (one.own) { if (latest.current.clear) go({ page: "fleets", pick: OWN_SHIP, stay: true }); else latest.current.fly(); } else if (one.rival) go({ page: "fleets", pick: one.rival, stay: true }); else if (one.weapon) { const it = weaponsIn(latest.current.world).find(({ id }) => id === one.weapon); if (it) go({ page: "", pick: it.id }); } else if (one.fleet || one.fleets) go({ page: "fleets", pick: one.fleet || "", stay: Boolean(one.fleets), among: one.fleets || null }); else if (one.craft) go({ page: "", pick: one.craft, ...(latest.current.clear && normalizeSpace(latest.current.world?.hisSpace).craft.some(({ id, kind }) => id === one.craft && kind === "satellites") ? { form: "satellites" } : {}) }); else if (one.station) { setFolded(false); go({ place: one.place === "earth" ? "orbit" : one.place, pick: one.station }); } else if (one.base) { const base = basesOf(latest.current.world).find((it) => it.id === one.base); if (base) go({ place: base.place }); } else if (one.region && latest.current.sending) go({ ...one, ...latest.current.sending.keep }); else if (one.spot) go({ ...one, level: latest.current.at.spot === one.spot || latest.current.at.level === 0 ? 0 : 1 }); else go(one); }, onWorld: (place) => { const { at: was, clear: small } = latest.current; if (small && place === "orbit") go(was.place === place && was.level === 1 ? { page: "", pick: "", form: "earth" } : { place, form: "earth" }); else if (latest.current.sending) go({ place }); else setShut(""); }, onAim: setAim, onSend: (to, where) => latest.current.send(to, where), onEarth: leave, earthMaps, covered, pages, onReady, onAct: setFilm, onAloft: setAloft }); } catch (error) { console.warn("[space]", error); setNone(true); onReady(); return () => root.classList.remove("oh-space-on"); }
     zoom.current = own; own.show(latest.current.shows); const { at: first } = latest.current, wanted = latest.current.rise;
     if (wanted) own.rise(wanted); else own.put({ level: first.level, star: first.place ? "" : first.star, place: first.place, region: first.level === 4 ? first.region : 0, spot: first.level < 2 ? first.spot : "" });
     if (broken.current) { own.breakUp(broken.current); broken.current = ""; }
     own.start();
     return () => { zoom.current = null; spaceSound().hole(0); own.destroy(); root.classList.remove("oh-space-on"); };
   }, [go, leave, onReady, see]);
+  useLayoutEffect(() => { document.documentElement.classList.toggle("oh-space-on", !asleep); }, [asleep]);
   // (What the map draws is where time has come to, a few days on from the save while it runs; the cards go by the save's day, and what he sends by the day he sees.)
-  // --- What he has picked, here or on its card, is sent by a press on the world or the star it is to go to (send/movers.js).
+  // --- What he has picked, here or on its card, is sent by a press of the right button on the world or the star it is to go to (send/movers.js).
   const [aim, setAim] = useState(null), [acts, setActs] = useState(null), [off, setOff] = useState(null), day = useDay(date), mover = useMemo(() => (!unread && playerIsPerson(world, player) ? moverOf(world, player, { page: at.page, pick: at.pick }, { date: day, round }) : null), [unread, world, player, at.page, at.pick, day, round]), sending = mover?.keep, sees = useMemo(() => (mover && aim ? mover.sees(aim) : null), [mover, aim]), would = off?.of === mover?.key && off ? off.its : sees, turns = useMemo(() => (mover?.back && mover.sees(mover.back)?.state === "goes" ? mover.back : null), [mover]);
   // (`off`: it was sent just now, and is being written down.)
   // (A fleet that isn't in the picture, as when he has gone to another region to find the star: the map goes out to where all of its road is seen.)
@@ -266,12 +286,12 @@ export function SpaceMap({ game = "", onClose, onReady, drawer = 0, events = fal
     }, 900); return () => window.clearTimeout(later);
   }, [aloft, off]); // eslint-disable-line react-hooks/exhaustive-deps
   const turnBack = () => { const mine = card.current?.getBoundingClientRect(), box = document.querySelector(".oh-space-box")?.getBoundingClientRect(); send(turns, [(mine?.left || 0) - free.left, (mine?.bottom || 0) - (box?.top || 0) + 70]); };
-  const send = (to, [x, y]) => { if (said.busy) return true; const its = mover?.sees(to); setActs(null); if (!its || its.state === "there") return false; if (its.state === "goes") { if (its.acts.length > 1 || its.asks) setActs({ of: mover.key, name: its.name, all: its.acts, to, its, x: x + free.left, y }); else void act(its.acts[0], to, its); } return true; };
+  const send = (to, [x, y]) => { if (said.busy) return true; const its = mover?.sees(to); setActs(null); if (!its) return false; /* (The Scythe and the Long Stone strike a region: a press on the world one stands by comes close to it, and it stays picked.) */ if (its.state === "there") { if (mover.kind === "weapon" && to.place && latest.current.at.level > 1) zoom.current?.to({ level: 1, place: to.place }); return false; } if (its.state === "goes") { if (its.acts.length > 1 || its.asks) setActs({ of: mover.key, name: its.name, all: its.acts, to, its, x: x + free.left, y }); else void act(its.acts[0], to, its); } return true; };
   useEffect(() => { setActs(null); }, [mover?.key, at.level, at.star, at.place]);
   // (One he sent from the list of his ships, send/ShipsPanel.jsx: it goes as soon as the map stands with it picked.)
   useEffect(() => { if (!sends || !ready || mover?.key !== sends.pick) return; setSends(null); const its = mover.sees(sends.on); if (its?.state === "goes") void latest.current.act(its.acts[0], sends.on, its, { wide: true }); }, [sends, ready, mover]);
   const shows = useShows(world, player, day, at, ground, would?.plan || plan, Boolean(mover));
-  useLayoutEffect(() => { latest.current = { ...latest.current, clear, said, act, send, leads, sending: mover, fly, world, date, at, ground, onClose, shows, rise: latest.current?.rise ?? wantedSpace()?.rise ?? null }; zoom.current?.show(shows); });
+  useLayoutEffect(() => { latest.current = { ...latest.current, clear, said, act, send, leads, sending: mover, fly, goBack, world, date, at, ground, onClose, shows, rise: latest.current?.rise ?? wantedSpace()?.rise ?? null }; zoom.current?.show(shows); });
   // (A small card lies over the map, which keeps all of the window.)
   const beside = clear && (dock !== "right" || place.moved);
   // The middle of the map is the middle of what is not covered: so it is wider than the window, by as much as the card covers.
@@ -283,11 +303,28 @@ export function SpaceMap({ game = "", onClose, onReady, drawer = 0, events = fal
   useEffect(() => { const box = card.current, part = box && at.form ? box.querySelector(`[data-form="${at.form}"]`) : box && at.page === "fleets" ? box.querySelector(".oh-fleet[data-open]") : null; if (box) box.scrollTop = part ? box.scrollTop + part.getBoundingClientRect().top - box.getBoundingClientRect().top - (box.querySelector(".oh-card-tools")?.offsetHeight || 12) : 0; }, [at.page, at.level, at.place, at.star, at.region, at.colony, at.pick, at.form]);
 
   // (The cards keep it from one drawing to the next. `again`: the world he is at goes through how it turned green, from the day it was found.)
-  const played = useRef(null), [, setPlaying] = useState(false), [flies, setFlies] = useState(null), [walks, setWalks] = useState(""), [boards, setBoards] = useState(""), [station, setStation] = useState(""), [city, setCity] = useState(""), [leads, setLeads] = useState(null), seat = useSeatNow(), fly = useCallback((to = null) => { const wish = (had) => ({ n: (had?.n || 0) + 1, to }); if (seatNow()?.kind === "fleet") { setMode("map"); window.setTimeout(() => { setLeads(null); setFlies(wish); }, 60); } else if (!to && seatNow()) setMode("in"); else setFlies(wish); }, []),
+  const played = useRef(null), [, setPlaying] = useState(false), [flies, setFlies] = useState(null), [walks, setWalks] = useState(""), [boards, setBoards] = useState(""), [station, setStation] = useState(""), [city, setCity] = useState(""), [leads, setLeads] = useState(null), seat = useSeatNow(), [from, setFrom] = useState(null),
+    // (One thing at a time: out of whatever he plays first, and it keeps where he was as he goes to the map. What he is in already he is only brought back to.)
+    // (`footed`: where beside his ship he stood as he walked into a city. Out of it he is there on foot again; whatever else he begins, it is forgotten.)
+    footed = useRef(null), playing = useRef(""), start = useCallback((key, set) => { if (seatNow() && playing.current === key) { setMode("in"); return; } if (seatNow()) setMode("map"); window.setTimeout(() => { setFlies(null); setLeads(null); setWalks(""); setStation(""); setCity(""); setBoards(""); footed.current = null; set(); }, 60); }, []),
+    fly = useCallback((to = null) => { const wish = (had) => ({ n: (had?.n || 0) + 1, to }), kind = seatNow()?.kind; if (kind === "ship" && !to) setMode("in"); else if (!kind || kind === "ship") setFlies(wish); else start("", () => setFlies(wish)); }, [start]),
     // (At the controls of a fleet, in a ship of the kind he picked. `seen`: a trip that takes no time is over in the save, and only the map still shows it.)
-    steer = useCallback((id, kind) => { if (seatNow()?.kind === "fleet" && latest.current.leads?.id === id) { setMode("in"); return; } const seen = zoom.current?.onWay?.(id) || null; if (seatNow()) setMode("map"); window.setTimeout(() => { setFlies(null); setWalks(""); setStation(""); setCity(""); setBoards(""); setLeads((had) => ({ n: (had?.n || 0) + 1, id, kind, seen })); }, 60); }, []), take = useCallback((id) => { if (seatNow()?.kind === "fleet" && latest.current.leads?.id === id) { setMode("in"); return; } if (seatNow()) setMode("map"); window.setTimeout(() => { setFlies(null); setWalks(""); setStation(""); setCity(""); setBoards(""); setLeads((had) => ({ n: (had?.n || 0) + 1, id, weapon: true })); }, 60); }, []), letGo = useCallback(() => setLeads(null), []), // (Out of whatever he plays first: it keeps where he was as he goes to the map.)
-    board = useCallback((ship) => { if (seatNow()) setMode("map"); window.setTimeout(() => { setFlies(null); setLeads(null); setWalks(""); setStation(""); setCity(""); setBoards(ship); }, 60); }, []), visit = useCallback((place) => { if (seatNow()) setMode("map"); window.setTimeout(() => { setFlies(null); setLeads(null); setCity(place); }, 60); }, []), enter = useCallback((id) => { if (seatNow()) setMode("map"); window.setTimeout(() => { setFlies(null); setLeads(null); setFalls(""); setStation(id); }, 60); }, []), stepOut = useCallback(() => { if (!seatNow()) return; setMode("map"); window.setTimeout(() => { setFlies(null); setLeads(null); setWalks(""); setStation(""); setCity(""); setBoards(""); }, 60); }, []), map = useMemo(() => ({ fly, steer, take, leave: stepOut, steers: leads?.id || "", board, walk: setWalks, aboard: enter, city: visit, inShip: seat?.kind === "ship", seat: seat?.kind || "", ground: setGround, open: () => { setShut(""); setMore(true); }, road: setPlan, again: () => played.current?.again(), get playing() { return Boolean(played.current?.playing); }, see, seen, breakUp: (place) => zoom.current?.breakUp(place), act: (what) => zoom.current?.play(what) }), [fly, steer, take, stepOut, leads?.id, board, enter, visit, see, seen, seat?.kind, setMore]);
-  const landed = useCallback(() => setFlies(null), []), flyOut = useCallback(() => { setStation(""); setCity(""); setFlies((had) => ({ n: (had?.n || 0) + 1, to: null })); }, []);
+    steer = useCallback((id, kind) => { const seen = zoom.current?.onWay?.(id) || null; start(`fleet:${id}`, () => setLeads((had) => ({ n: (had?.n || 0) + 1, id, kind, seen }))); }, [start]), take = useCallback((id) => start(`weapon:${id}`, () => setLeads((had) => ({ n: (had?.n || 0) + 1, id, weapon: true }))), [start]), letGo = useCallback(() => setLeads(null), []),
+    board = useCallback((ship) => start(`aboard:${ship}`, () => setBoards(ship)), [start]), visit = useCallback((place) => start(`city:${place}`, () => setCity(place)), [start]), walksIn = useCallback((place, foot) => { footed.current = foot || null; setCity(place); }, []), enter = useCallback((id) => start(`station:${id}`, () => { setFalls(""); setStation(id); }), [start]), walkIn = useCallback((id) => start(`walk:${id}`, () => setWalks(id)), [start]), stepOut = useCallback(() => { if (seatNow()) start("", NOTHING); }, [start]), map = useMemo(() => ({ fly, steer, take, leave: stepOut, steers: leads?.id || "", board, walk: walkIn, aboard: enter, city: visit, inShip: seat?.kind === "ship", seat: seat?.kind || "", ground: setGround, open: () => { setShut(""); setMore(true); }, road: setPlan, again: () => played.current?.again(), get playing() { return Boolean(played.current?.playing); }, see, seen, breakUp: (place) => zoom.current?.breakUp(place), act: (what) => zoom.current?.play(what) }), [fly, steer, take, stepOut, leads?.id, board, enter, visit, walkIn, see, seen, seat?.kind, setMore]);
+  const landed = useCallback(() => setFlies(null), []), flyOut = useCallback(() => { const foot = footed.current; footed.current = null; setStation(""); setCity(""); setFlies((had) => ({ n: (had?.n || 0) + 1, to: null, foot })); }, []);
+  // What he plays is kept with the spot he is at, for the button that brings him back once the game was left in it (seat/kept.js): as it begins, whenever he stops, and as the page goes.
+  const plays = flies ? { as: "ship", id: "" } : leads ? { as: leads.weapon ? "weapon" : "fleet", id: leads.id, kind: leads.kind || "" } : walks ? { as: "walk", id: walks } : boards ? { as: "aboard", id: boards } : station ? { as: "station", id: station } : city ? { as: "city", id: city } : null, key = plays ? `${plays.as}:${plays.id}` : "", spotIn = (as, id = "") => (from && from.as === as && from.id === id ? from.spot : null), keeps = useRef(null);
+  useEffect(() => { playing.current = key; });
+  useEffect(() => { keeps.current = () => { if (plays && seatNow()) keepFor(game, { plays: { ...plays, spot: seatNow().spot() || spotIn(plays.as, plays.id) } }); }; });
+  useEffect(() => { if (!key) return undefined; keepFor(game, { plays: { ...plays, spot: spotIn(plays.as, plays.id) } }); return () => { setFrom(null); if (!closing.current) keepFor(game, { plays: null }); }; }, [game, key]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (seat && seat.mode !== "in") keeps.current(); }, [seat]);
+  useEffect(() => { const gone = () => { closing.current = true; keeps.current(); }; window.addEventListener("pagehide", gone); return () => window.removeEventListener("pagehide", gone); }, []);
+  const closing = useRef(false); useLayoutEffect(() => { closing.current = false; return () => { closing.current = true; }; }, []);
+  const goBack = useCallback(() => {
+    const { plays: had } = keptFor(game), { world: its, date: day } = latest.current; if (!had || !stillThere(its, day, had)) return; const { as, id } = had; setFrom(had);
+    if (as === "ship") fly(); else if (as === "fleet") steer(id, had.kind); else if (as === "weapon") take(id); else ({ station: enter, city: visit, walk: walkIn, aboard: board })[as](id);
+  }, [game, fly, steer, take, enter, visit, walkIn, board]);
+  const onSave = useCallback(async () => { keeps.current(); await keepTime(); await mutateWorldState((was) => was); }, []);
   // (One without a street has its counters on the card of its world: StationsHere.jsx.)
   const [falls, setFalls] = useState(""), aboardOf = useCallback((id, { sky = false } = {}) => { const one = stationBy(latest.current.world, id); setFalls(sky ? id : ""); if (one && sizeOf(one).walk) setStation(id); else go({ pick: id }); }, [go]);
   // (One large page at a time: the Earth's own goes when one of the game's is opened, or when he plays something himself, and it shuts theirs when he opens it.)
@@ -298,14 +335,14 @@ export function SpaceMap({ game = "", onClose, onReady, drawer = 0, events = fal
   const covered = Boolean(seat ? seat.mode !== "map" : flies || leads || walks || boards || station || city), sent = useRef(false), mode = seat?.mode || "", aboard = seat?.kind === "ship";
   useEffect(() => { if (!covered) return undefined; const its = zoom.current; its?.rest(true); setOpened((was) => (was.about === "earth" ? { about: "", more: false } : was)); return () => its?.rest(false); }, [covered]);
   useEffect(() => {
-    if (!mode || mode === "in" || sent.current) { sent.current = false; return; } if (!aboard && !leads) return; const { world: its, date: day, at: was } = latest.current, ship = aboard ? shipOnMap(its, day) : leads.weapon ? weaponOnMap(its, leads.id, day) : fleetOnMap(its, leads.id, day); if (!ship || (mode === "menus" && was.place === ship.place && was.level === 1)) return;
+    if (!["map", "menus"].includes(mode) || sent.current) { sent.current = false; return; } if (!aboard && !leads) return; const { world: its, date: day, at: was } = latest.current, ship = aboard ? shipOnMap(its, day) : leads.weapon ? weaponOnMap(its, leads.id, day) : fleetOnMap(its, leads.id, day); if (!ship || (mode === "menus" && was.place === ship.place && was.level === 1)) return;
     const next = { ...was, level: ship.far ? 3 : ship.way ? 2 : 1, star: starOf(ship.place) || "sun", place: ship.place, region: 0, spot: "", colony: "", form: "" }; see(null, { stay: true }); zoom.current?.put({ ...viewOf(next), ...(ship.way || !aboard ? {} : { lng: ship.lng, lat: ship.lat }) }); setAt(next); now.current = next;
   }, [mode, aboard, leads, see]);
   // (Where his ship is is written down as he leaves its controls, so a moment later: the world he looks at turns to it then.)
   const { place: shipsPlace, lng, lat } = shipOnMap(world, date) || {}, lies = useRef(`${lng},${lat}`);
   useEffect(() => {
     if (lies.current === `${lng},${lat}`) return; lies.current = `${lng},${lat}`; const { at: was } = latest.current;
-    if (!["in", "menus"].includes(mode) && shipsPlace && was.place === shipsPlace && was.level === 1 && !was.spot) zoom.current?.put({ ...viewOf(was), lng, lat });
+    if (!["in", "pause", "menus"].includes(mode) && shipsPlace && was.place === shipsPlace && was.level === 1 && !was.spot) zoom.current?.put({ ...viewOf(was), lng, lat });
   }, [mode, shipsPlace, lng, lat]);
   const onPlayed = useCallback((place, its) => { played.current = its; zoom.current?.green(place, its?.playing ? its.shown : null); setPlaying(Boolean(its?.playing)); }, []);
   // (While he designs his ships the map lies under it, and rests.)
@@ -317,16 +354,16 @@ export function SpaceMap({ game = "", onClose, onReady, drawer = 0, events = fal
   // (One of the few things on the small card: its part of the full one, open.)
   const onNear = (key) => { if (key === "city") { map.city(at.place); return; } if (key === "station:aboard") { map.aboard(onStation.id); return; } if (key === "station:dock") { map.fly(dockAt(onStation)); return; } if (key.startsWith("down:")) { go({ colony: key.slice(5), pick: "build" }); return; } if (key.startsWith("colony:")) { go({ colony: at.colony, pick: key.slice(7) }); setMore(true); return; } setAt({ ...at, form: key }); setMore(true); openRow(key); };
   // (On a phone the card covers half of the tree or the countries: so there it can be folded away beside them too.)
-  const phone = window.innerWidth <= 760, foldable = clear ? !table && !nearFleet && !nearShip : !table || phone, folded = foldable && away, near = clear && !unread && !page ? nearSaid(world, player, at, date, { seat: map.seat }) : null;
+  const phone = window.innerWidth <= 760, foldable = clear ? !table && !nearFleet && !nearShip && !rival : !table || phone, folded = foldable && away, near = clear && !unread && !page ? nearSaid(world, player, at, date, { seat: map.seat }) : null;
   // (It has corners to take it by, and is as large as he made it, once there is more on it than its few lines.)
   const opens = clear && !folded && (Boolean(page && !pressed) || wide || (!pressed && (more || at.level === 0))), tools = (onClose, onFold = null) => <Tools moved={place.moved} onBack={place.back} onFold={onFold} onClose={onClose} />;
-  return <><section className="ohc-screen oh-win oh-space oh-space-map" aria-label="Space" data-going={going ? "" : undefined} data-coming={ready ? undefined : ""} data-events={events ? "" : undefined} data-seat={mode || undefined} data-clear={clear ? "" : undefined}>
+  return <><section className="ohc-screen oh-win oh-space oh-space-map" aria-label="Space" data-going={going ? "" : undefined} data-coming={ready ? undefined : ""} data-events={events ? "" : undefined} data-seat={mode || undefined} data-clear={clear ? "" : undefined} data-asleep={asleep ? "" : undefined}>
     <div className="oh-space-box" ref={box} style={free} role="application" aria-label="Space, from the ground to the galaxy. Scroll to come closer or go farther, drag to look round." />
     {at.place && at.place !== "orbit" && !fieldNamed(at.place) && !isGone(world, at.place) && showsGreen(world, at.place, date) && <Turning key={`${game}:${at.place}`} {...{ world, date, game, onPlayed }} place={at.place} ready={at.level < 2 && ready} />}
     <div className="oh-space-head" ref={head} hidden={table}>
       <nav aria-label="Where you are">{clear && at.place !== "orbit" && <button type="button" className="oh-home" onClick={() => go({ place: "orbit", ...sending })}><img src={`${import.meta.env.BASE_URL}space-age/earth/globe.webp`} alt="" draggable={false} />Earth</button>}{(!clear || at.level > 2) && <button type="button" onClick={() => go({ level: 4, ...sending })}>The galaxy</button>}{(clear ? [2, 3].includes(at.level) : at.level < 4) && <button type="button" onClick={() => go({ level: 3, star: at.star, ...sending })}>{at.level === 3 ? here : at.star === "sun" || !star?.region ? "The near stars" : regionName(world, star.region)}</button>}{at.level < 3 && <button type="button" onClick={() => go({ star: at.star, ...sending })}>{star?.name || "The Sun"}</button>}{at.level < 2 && at.place && <button type="button" onClick={() => go({ place: at.place, ...sending })}>{(!at.level && moonOf(at.place)) || placeSaid(at.place)}</button>}</nav>
       <UnderPath />
-      {clear ? told.waiting ? <p>Coming down</p> : at.level === 4 && told.over && told.over !== at.region ? <p>{regionName(world, told.over)}</p> : null : mover ? <SendLine mover={mover} its={would} error={said.error} /> : <p className="oh-space-hint">{told.waiting ? "Coming down" : at.level === 4 ? (told.over && told.over !== at.region ? regionName(world, told.over) : "Scroll in on any star, or press a region") : at.level === 3 ? "Scroll in on any star, or press it" : at.level === 2 ? (holeNamed(at.star) ? "Drag to fly round it" : "Scroll in on a planet, or press it") : fieldNamed(at.place) || isGone(world, at.place) ? "Scroll in to go in among them" : at.place === "orbit" ? "Scroll in to go down to your maps" : at.level === 1 ? (told.moon ? `All cloud, with nowhere to land. Ships go to ${told.moon} beside it` : "Scroll in to go down to it") : "Drag to look round"}</p>}
+      {clear ? told.waiting ? <p>Coming down</p> : at.level === 4 && told.over && told.over !== at.region ? <p>{overSaid(world, told.over, day)}</p> : null : mover ? <SendLine mover={mover} its={would} error={said.error} /> : <p className="oh-space-hint">{told.waiting ? "Coming down" : at.level === 4 ? (told.over && told.over !== at.region ? overSaid(world, told.over, day) : "Scroll in on any star, or press a region") : at.level === 3 ? "Scroll in on any star, or press it" : at.level === 2 ? (holeNamed(at.star) ? "Drag to fly round it" : "Scroll in on a planet, or press it") : fieldNamed(at.place) || isGone(world, at.place) ? "Scroll in to go in among them" : at.place === "orbit" ? "Scroll in to go down to your maps" : at.level === 1 ? (told.moon ? `All cloud, with nowhere to land. Ships go to ${told.moon} beside it` : shows.lived?.(at.place) ? "Drag to look round" : "Scroll in to go down to it") : "Drag to look round"}</p>}
       {none && <p role="alert">Space can&apos;t be drawn: this browser gives the game no 3D.</p>}
     </div>
     {!clear && <div className="oh-space-rail" ref={rail} hidden={table} role="group" aria-label="How far off">
@@ -336,19 +373,20 @@ export function SpaceMap({ game = "", onClose, onReady, drawer = 0, events = fal
     {film && <ActFilm key={film} kind={film} onDone={noFilm} />}
     {acts && <SendActs {...acts} busy={said.busy} onPick={(one) => void act(one, acts.to, acts.its)} onClose={() => setActs(null)} />}
     <YearsGoing />
-    <SeatBack />
-    {flies && <Suspense fallback={null}><Flight wish={flies} said={said} player={player} go={go} bars={(place) => shows.bars?.(place) || barsNow([])} onEnd={landed} aboard={aboardOf} city={setCity} /></Suspense>}
+    <SeatPause onSave={onSave} />
+    {flies && <Suspense fallback={null}><Flight wish={flies} said={said} player={player} go={go} bars={(place) => shows.bars?.(place) || barsNow([])} onEnd={landed} aboard={aboardOf} city={walksIn} from={spotIn("ship")} /></Suspense>}
     {leads && <Suspense fallback={null}><FleetFlight key={`${leads.n}`} {...(leads.weapon ? { weapon: leads.id } : { fleet: leads.id })} kind={leads.kind} seen={leads.seen} said={said} bars={(place) => shows.bars?.(place) || barsNow([])} onEnd={letGo} /></Suspense>}
-    {walks && <Suspense fallback={null}><Walk key={walks} colony={walks} onEnd={() => setWalks("")} /></Suspense>}
-    {station && <Suspense fallback={<div className="oh-space-aboard" />}><StationWalk key={station} station={station} falls={falls === station} {...{ said, go, map }} bars={(place) => shows.bars?.(place) || barsNow([])} onFly={flyOut} onEnd={() => setStation("")} /></Suspense>}
-    {city && <Suspense fallback={<div className="oh-space-aboard" />}><CityWalk key={city} place={city} said={said} onShip={flyOut} onEnd={() => setCity("")} /></Suspense>}
-    {boards && <Suspense fallback={null}><Aboard key={boards} ship={boards} bars={(place) => shows.bars?.(place) || barsNow([])} onEnd={() => setBoards("")} /></Suspense>}
+    {walks && <Suspense fallback={null}><Walk key={walks} colony={walks} from={spotIn("walk", walks)} onEnd={() => setWalks("")} /></Suspense>}
+    {station && <Suspense fallback={<div className="oh-space-aboard" />}><StationWalk key={station} station={station} falls={falls === station} from={spotIn("station", station)} {...{ said, go, map }} bars={(place) => shows.bars?.(place) || barsNow([])} onFly={flyOut} onEnd={() => setStation("")} /></Suspense>}
+    {city && <Suspense fallback={<div className="oh-space-aboard" />}><CityWalk key={city} place={city} said={said} from={spotIn("city", city)} onShip={flyOut} onEnd={() => setCity("")} /></Suspense>}
+    {boards && <Suspense fallback={null}><Aboard key={boards} ship={boards} from={spotIn("aboard", boards)} bars={(place) => shows.bars?.(place) || barsNow([])} onEnd={() => setBoards("")} /></Suspense>}
     {table && <div className="oh-space oh-space-over">{page === "research" ? <ResearchTree world={world} pick={picked} onPick={onTree} /> : <CountriesPage world={world} date={date} pick={picked} onPick={onOthers} looks={!runs} />}</div>}
     {clear && !dock && !hidden && !place.moved && <i className="oh-near-line" ref={line} aria-hidden="true" />}
-    <aside ref={card} aria-label={nearFleet ? fleetNamed(world, nearFleet).name : nearShip ? "Your ship" : here} hidden={hidden} data-folded={folded ? "" : undefined} data-dock={dock || undefined} data-page={clear && dock === "right" && page ? "" : undefined} data-more={more || at.level === 0 ? "" : undefined} data-opens={opens ? (table ? "table" : pressed ? "fleet" : "") : undefined} data-moved={place.moved ? "" : undefined} {...(clear ? place.grips : {})}>
+    <aside ref={card} aria-label={nearFleet ? fleetNamed(world, nearFleet).name : rival ? rival.name : nearShip ? "Your ship" : here} hidden={hidden} data-folded={folded ? "" : undefined} data-dock={dock || undefined} data-page={clear && dock === "right" && page ? "" : undefined} data-more={more || at.level === 0 ? "" : undefined} data-opens={opens ? (table ? "table" : pressed ? "fleet" : "") : undefined} data-moved={place.moved ? "" : undefined} {...(clear ? place.grips : {})}>
       {folded ? <FoldedStrip name={pressed ? `${at.among.length} fleets` : page ? PAGES.find(([key]) => key === page)[1] : here} translate={Boolean(page)} /> : clear && pressed && !unread ? <>
         {nearShip ? <ShipNear {...shared} tools={(onFold) => tools(letPick, onFold)} {...{ mover, would }} to={aloft[OWN_SHIP]} today={day} onBack={turns ? turnBack : null} onWide={setWide} />
           : nearFleet ? <FleetNear key={nearFleet} id={nearFleet} tools={(onFold) => tools(letPick, onFold)} {...{ world, player, when, said, map, mover, would, onPeople }} to={aloft[nearFleet]} onBack={turns ? turnBack : null} onGone={NOTHING} onWide={setWide} />
+          : rival ? <RivalNear one={rival} world={world} date={date} tools={tools(letPick)} />
           : <>{tools(letPick, () => setFolded(true))}<h2>{`${at.among.length} fleets`}</h2><FleetsNear ids={at.among} {...{ world, when }} onPick={(pick) => go({ page: "fleets", pick, stay: true })} /></>}
         {runs && <TakeBack world={world} when={when} said={said} />}
       </> : <>{clear ? tools(() => { if (page) setAt({ ...at, page: "", pick: "" }); else { setShut(about); setMore(false); if (mover?.kind === "weapon") setAt({ ...at, pick: "" }); } }, foldable ? () => setFolded(true) : null) : foldable && <FoldButton />}
@@ -369,7 +407,7 @@ export function SpaceMap({ game = "", onClose, onReady, drawer = 0, events = fal
       {person && !unread && !page && <LoadsAboard {...{ world, when, said }} />}
       {person && !unread && !page && <YourJobs {...{ world, when, said, map }} />}
       {person && !unread && !page && boardsOn(world, at, date).map((id) => <JobBoard key={id} at={id} {...{ world, player, when, said }} folded named={!at.colony} />)}
-      {unread ? <><p>Finish reading the latest events first. This page has what came of them.</p><button type="button" className="oh-space-go" onClick={() => { onClose(); showEventOnTimeline("", { open: true }); }}>Read them</button></>
+      {unread ? <><p>Finish reading the latest events first. This page has what came of them.</p><button type="button" className="oh-space-go" onClick={() => showEventOnTimeline("", { open: true })}>Read them</button></>
         : page === "research" ? <ResearchCard {...shared} pick={picked} onPick={onTree} />
         : page === "countries" ? <CountriesCard {...shared} pick={picked} onPick={onOthers} looks={!runs} />
         : page === "factions" ? <FactionsCard {...shared} pick={picked} onPick={onFactions} />
@@ -402,12 +440,12 @@ const fleetOnMap = (world, id, date) => { const place = fleetHelm(id).round(worl
 const farApart = (from, to) => (starOf(from) || "") !== (starOf(to) || "");
 const shipOnWay = (world, date) => { const road = OWN_HELM.road(world, date); return road && road.due > road.left ? { place: "", far: farApart(road.from, road.to), way: { from: road.from, to: road.to, part: road.share } } : null; };
 const placeSaid = (place) => (place === "orbit" ? "Earth" : fieldNamed(place)?.name || placeName(place));
-const nameOf = (world, { level, region, star, place, spot, colony }) => (colony ? colonyBy(world, colony)?.name || basesOf(world).find((one) => one.id === colony)?.name || "" : place && spot ? NOVA_PLACES.find(({ key }) => key === spot && place === NOVA)?.name || landAt(place, spot)?.name || placeSaid(place) : place ? placeSaid(place) : level === 4 ? (region ? regionName(world, region) : "The galaxy") : level === 3 ? (region ? regionName(world, region) : "The near stars") : star === "sun" ? "The solar system" : (starNamed(star) || holeNamed(star))?.name || "Space");
+const nameOf = (world, { level, region, star, place, spot, colony }) => (colony ? colonyBy(world, colony)?.name || basesOf(world).find((one) => one.id === colony)?.name || "" : place && spot ? NOVA_PLACES.find(({ key }) => key === spot && place === NOVA)?.name || landAt(place, spot)?.name || placeSaid(place) : place ? placeSaid(place) : level > 2 ? (region ? (sightOfRegion(world, region) === "dark" ? "The dark" : regionName(world, region)) : level === 4 ? "The galaxy" : "The near stars") : star === "sun" ? "The solar system" : (starNamed(star) || holeNamed(star))?.name || "Space");
 // What the card says of where he is.
 function Here(shared) {
   const { at } = shared;
   if (at.colony) return <ColonyCard {...shared} />;
-  if (at.level === 4 || (at.level === 3 && at.region)) return at.region ? <RegionCard {...shared} /> : <GalaxyCard {...shared} />;
+  if (at.level === 4 || (at.level === 3 && at.region)) return at.region ? sightOfRegion(shared.world, at.region, shared.when.date) === "dark" ? <DarkCard /> : <RegionCard {...shared} /> : <GalaxyCard {...shared} />;
   if (at.level < 3 && sightAt(at)) return <SightCard at={at} world={shared.world}>{at.place ? <><WorkIt busy place={at.place} {...shared} /><WorkIt place={at.place} {...shared} /></> : <HoleWorks hole={holeNamed(at.star)} {...shared} />}</SightCard>;
   if (at.place === "orbit") return <EarthCard {...shared} />;
   if (at.place) return <WorldCard {...shared} />;
@@ -424,17 +462,27 @@ function Turning({ world, place, date, game, ready, onPlayed }) {
 }
 
 // Everything the map is told of the game (zoomView.js, show). `ground`: what the card says stands there, or null for the colony as it is.
+// Where he is himself, for the map's "You are here": a star, or the way between two.
+const hereOf = (world, date) => { const on = heIsOn(world, date), now = on ? null : himOn(world, date), road = now && { going: [now.from || "earth", now.at, now.left, now.due], coming: [now.at, "earth", now.back?.left, now.back?.due] }[now.state]; if (!road) return { star: starOf(on || "") || "sun" }; const [from, to] = road.map((key) => worldOf(world, key, date) || key), [, , left, due] = road; return { way: { from, to, part: Math.min(1, Math.max(0, diffGameDays(left, date) / Math.max(1, diffGameDays(left, due)))) } }; };
+// The region in the middle of the picture, by its name once he knows of it.
+const overSaid = (world, n, date) => (sightOfRegion(world, n, date) === "dark" ? "Nobody of yours has seen what is here" : regionName(world, n));
 function useShows(world, player, date, at, ground, plan, sends) {
-  const colourOf = useOwnerColour(world?.polityOverrides, UNOWNED), flagOf = useOwnerFlag(world);
+  const goods = useSyncExternalStore(onGoods, goodsShown, goodsShown), colourOf = useOwnerColour(world?.polityOverrides, UNOWNED), flagOf = useOwnerFlag(world);
   const base = useMemo(() => {
     if (!world || !date) return {};
     const colonies = coloniesOf(world, date), stars = hisStars(world, date), green = ageOf(world).worlds, his = new Set([...colonies.map((one) => one.place), ...Object.keys(stars).filter((key) => stars[key].colonies.length)]);
     const bars = (place) => (green[place] ? barsNow(greenOn(world, place, date).bars) : START[place] ? barsNow(START[place]) : placeAt(place)?.bars ? barsNow(placeAt(place).bars) : null);
-    const lines = (key) => { const row = barsAt(world, key, date); return row ? row.map((one) => one.has) : null; };
+    const lines = (key) => { const row = goods ? barsAt(world, key, date) : null; return row ? row.map((one) => one.has) : null; };
     // (Asked for with every picture, so worked out once for a day. A land is called by who lives in it, once somebody does: his own before a country's base.)
     const seen = new Map(), spots = (place) => { if (!seen.has(place)) seen.set(place, spotsSeen(world, place, date, { colourOf }).map(({ his: mine, others, holder, ...land }) => { const own = holder.kind === "his" || holder.kind === "left" ? mine.find((one) => !one.due) : null, home = own || others[0]; return { ...land, his: Boolean(own), left: holder.kind === "left", others: others.length > 0, flags: others.map(({ owner }) => ({ colour: colourOf(owner), src: flagOf(owner) })), ...(home && !home.wide ? { name: own || others.length === 1 ? home.name : land.name, lng: home.lng, lat: home.lat } : {}) }; }).concat(place === NOVA ? NOVA_PLACES.map(({ key, name, spot }) => ({ id: key, name, his: false, others: false, people: 0, edge: null, ...spot })) : [])); return seen.get(place); };
-    return { date, bars, lines, his, spots, marks: galaxyMarks(world, date), regions: [...heldSeen(world, date).flatMap(({ id, regions }) => regions.map((n) => ({ n, share: 0.6, colour: POWERS[id].colour, edge: POWERS[id].edge }))), ...regionsOf(world).map((one) => (leftWith(world, `r${one.n}`) ? { ...one, left: true } : one))], nova: knowsNova(world, date), weapons: weaponsSeen(world, date), homes: homesSeen(world, date), seats: seatsSeen(world, date) };
-  }, [world, date, colourOf, flagOf]);
+    const known = new Map(), lived = (place) => { if (!known.has(place)) known.set(place, Boolean(livedOn(world, place, date))); return known.get(place); };
+    // (How much he knows of each star and region: what is dark to him is neither named nor coloured, and can't be pressed.)
+    const asked = new Map(), sight = { stars: allKnown(world, date), star: (key) => { if (!asked.has(key)) asked.set(key, sightOf(world, key, date)); return asked.get(key); }, region: (n) => sightOfRegion(world, n, date) }, lit = (n) => sight.region(n) !== "dark";
+    // (Everybody else: the colours of all who are on a world or round a star, their fleets with the day each is there, and the stars they live at.)
+    const inkOf = (one) => colourOfOther(world, one, colourOf), inks = new Map(), owners = (key) => { if (!inks.has(key)) inks.set(key, (placeAt(key) || key === "orbit" ? othersAt(world, key, date) : othersRound(world, key, date)).map(inkOf)); return inks.get(key); };
+    const others = { date, stars: starsOfOthers(world, date).filter((star) => star !== "sun" && !his.has(star)).map((star) => ({ star, colours: owners(star) })), fleets: fleetsOfOthers(world, date).map((one) => ({ ...one, lanes: byLanes(world), colour: inkOf({ party: one.party, name: one.owner }), title: one.name, far: (starOf(one.from) || "") !== (starOf(one.to) || ""), says: one.flying ? `To ${whereSaid(world, one.to)}, there on ${daySaid(one.due)}` : one.comes ? `Sets out for ${whereSaid(world, one.to)} on ${daySaid(one.left)}` : "" })) };
+    return { date, bars, lines, his, spots, lived, sight, owners, others, here: hereOf(world, date), marks: galaxyMarks(world, date).filter(({ region }) => !region || lit(region)), regions: [...heldSeen(world, date).flatMap(({ id, regions }) => regions.filter(lit).map((n) => ({ n, share: 0.6, colour: POWERS[id].colour, edge: POWERS[id].edge }))), ...regionsOf(world).map((one) => (leftWith(world, `r${one.n}`) ? { ...one, left: true } : one))], nova: knowsNova(world, date), weapons: weaponsSeen(world, date), homes: homesSeen(world, date), seats: seatsSeen(world, date).filter((one) => sight.star(one.star || "sun") !== "dark") };
+  }, [world, date, colourOf, flagOf, goods]);
   return useMemo(() => {
     const standsAt = (place, spot) => {
       const home = homeAt(world, place, spot), colony = home?.colony ? coloniesOf(world, date).find((one) => one.id === home.id) : null;

@@ -19,6 +19,7 @@ import { baseOn, clean, normalizeSpace } from "../atWork.js";
 import { placeAt, placeSaid, PLACES } from "../places.js";
 import { priceOf, siteOf, waysTo } from "../program.js";
 import { payCredits, spaceHolds } from "./credits.js";
+import { payBuilders } from "../../links/firmsBuild.js";
 import { isGone } from "./gone.js";
 import { knows } from "./knows.js";
 import { priceFor } from "./law.js";
@@ -97,7 +98,7 @@ export const withStation = (world, player, { size = "wheel", place = "earth", na
   if (!reachedWorld(world, place, date)) return { world, problem: `Nobody of yours has been to ${roundSaid(place)} yet.` };
   const plan = stationPlan(world, size, place, date); if (plan.lacks) return { world, problem: `You need ${plan.lacks} first.` }; if (plan.problem) return { world, problem: plan.problem };
   if (size === "outpost" && !devModeOn(world) && !siteOf(world)) return { world, problem: "Choose where your rockets leave from first." };
-  const called = clean(name, 40) || stationName(world, size, place), paid = payCredits(world, player, plan.price, `${called}, a station round ${roundSaid(place)}`, date); if (paid.problem) return { world, problem: paid.problem };
+  const called = clean(name, 40) || stationName(world, size, place), paid = payBuilders(world, player, plan.price, `${called}, a station round ${roundSaid(place)}`, date); if (paid.problem) return { world, problem: paid.problem };
   const id = newAgeId(world, "station"), row = { id, name: called, size, owner: YOU, place, begun: date, since: plan.opens, parts: it.does.map((kind) => ({ kind, since: plan.opens })), people: 0 };
   const next = withAgeOn(paid.world, date, ({ stations }) => ({ stations: [...stations, row] })); return { world: plan.opens <= date ? opened(next, date).world : next, id };
 };

@@ -1,0 +1,30 @@
+/*! Open Historia — the passenger ship of the Liss © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// "Passenger", a shuttle for envoys, after the owner's picture (docs/design/races/ships/liss.md): a rounded white hull with a large clear nose, a long curved band of windows with a warm cabin and armchairs behind it, a dark blue belly with a
+// gold line above it, a small side hull with a line of turquoise light, and half rings at the stern. Its length isn't written there: 36 metres is ours. Its back and its underside weren't drawn and are kept plain.
+import { HULL } from "../clay.js";
+import { BLUE, drive, GLASS, GOLD, hoop, PALE, PEARL, STEEL, TINT, WARP } from "./parts.js";
+
+const FRONT = -18, LONG = 29, DRIVE = { x: 3.1, y: 1.5, r: 1.15, from: 9, to: 18 }, soft = (t) => Math.sin((Math.min(1, Math.max(0, t)) * Math.PI) / 2), hump = (t) => { const k = Math.min(1, Math.max(0, t)); return k * k * (3 - 2 * k); };
+const size = (z) => { const t = (z - FRONT) / LONG, n = soft(t / 0.34) ** 0.62, e = 1 - 0.5 * hump((t - 0.72) / 0.28); return { w: 0.5 + 3.3 * n * (1 - 0.35 * hump((t - 0.75) / 0.25)), top: -0.9 + 3.0 * soft(t / 0.36) ** 0.7 + 1.25 * hump((t - 0.34) / 0.22) * (1 - hump((t - 0.68) / 0.3)), low: -1.5 - 1.5 * n * e }; };
+/** A point of its skin, `a` from 0 (its back) to 1 (its keel) down the side `s`. */
+const at = (s, a, z, out = 0) => { const { w, top, low } = size(z), t = a * Math.PI, mid = -0.4, up = Math.cos(t); return [s * (w * Math.sin(t) ** 0.8 + out * Math.sin(t)), (up > 0 ? mid + (top - mid) * up ** 0.9 : mid + (mid - low) * -((-up) ** 0.9)) + out * up, z]; };
+const clear = [-17.6, -8.2], belly = (z) => 0.66 - 0.06 * hump((z + 12) / 12), pane = (z) => { const t = (z - clear[0]) / (clear[1] - clear[0]); return [0.0, 0.5 - 0.30 * hump(t)]; };
+
+const shape = (c) => {
+  const many = c.less(46, 10), zOf = (v) => FRONT + LONG * v ** 1.3, END = FRONT + LONG, part = (s, from, to, nu, hue) => c.net.sheet((u, v) => { const z = zOf(v), a = from(z); return at(s, a + (to(z) - a) * u, z); }, c.less(nu, 4), many, hue, HULL.pearl, { flip: s > 0, skin: (u, v) => [zOf(v), (from(zOf(v)) + (to(zOf(v)) - from(zOf(v))) * u) * 9] });
+  const line = (s, a, z0, z1, r, hue = GOLD, out = 0.03, kind = HULL.edge) => { const n = c.less(28, 6); c.line(Array.from({ length: n + 1 }, (_, k) => { const z = z0 + ((z1 - z0) * k) / n; return at(s, a(z), z, out); }), r, hue, { over: 0, kind }); };
+  c.both((s) => {
+    part(s, () => 0, belly, 14, PEARL); part(s, belly, () => 1, 8, BLUE); line(s, belly, -17.5, END, 0.07); line(s, (z) => belly(z) + 0.05, -17.9, -14.5, 0.05, WARP, 0.03, HULL.light);
+    // The clear nose, in a gold border, with its ribs and two seats behind it.
+    c.net.sheet((u, v) => { const z = clear[0] + (clear[1] - clear[0]) * v, [a0, a1] = pane(z); return at(s, a0 + (a1 - a0) * u, z, 0.05); }, c.less(8, 3), c.less(18, 6), GLASS, HULL.glazed, { flip: s > 0, sway: () => 0.5, skin: (u, v) => [v * 9, u * 3] }); line(s, (z) => pane(z)[1], clear[0], clear[1], 0.06, GOLD, 0.07); c.line(Array.from({ length: 9 }, (_, k) => at(s, pane(clear[1])[1] * (k / 8), clear[1], 0.07)), 0.06, GOLD, { over: 0 }); c.line(Array.from({ length: 11 }, (_, k) => at(s, 0.16 - 0.02 * (k / 10), -16.6 + 8.2 * (k / 10), 0.07)), 0.035, PALE);
+    // The band of windows: higher in its middle than at its ends, each pane with a chair behind it.
+    const first = -5.6, wide = 1.36, step = 1.5, rows = 8, arch = (z) => { const t = (z - first) / (rows * step); return [0.455 + 0.02 * t, 0.455 - 0.17 * Math.sin(Math.PI * Math.min(1, Math.max(0, 0.12 + 0.80 * t))) ** 0.7]; }, quad = (z0, z1, k0, k1, out) => [[z0, k1], [z1, k1], [z1, k0], [z0, k0]].map(([z, k]) => { const [lo, hi] = arch(z); return at(s, lo + (hi - lo) * k, z, out); });
+    for (let k = 0; k < rows; k += 1) { const z = first + k * step; c.face(quad(z - 0.07, z + step - 0.07, -0.08, 1.06, 0.03), STEEL, HULL.plate, [0, 0, z]); const q = quad(z, z + wide, 0, 1, 0.07); c.face(q, "#cf9f74", HULL.bay, [0, 0, z], { sway: 0.34 }); if (c.fine > 0.6) { c.face(quad(z + 0.3, z + 0.95, 0.02, 0.4, 0.085), "#c9b79f", HULL.stone, [0, 0, z]); c.face(quad(z + 0.62, z + 1.05, 0.04, 0.62, 0.095), "#b5a189", HULL.stone, [0, 0, z]); } }
+    line(s, (z) => arch(z)[1] - 0.012, first - 0.1, first + rows * step, 0.05, GOLD, 0.08); line(s, (z) => arch(z)[0] + 0.014, first - 0.1, first + rows * step, 0.05, GOLD, 0.08); c.block([s * 3.55, -1.3, -11.2], [0.5, 0.34, 2.4], STEEL, { cut: 0.08, rims: true, r: 0.03, rim: GOLD });
+    // The small hull at its side.
+    const pod = (z, x0, x1, low, top) => ({ z, at: [[s * x1, (low + top) / 2 + 0.1], [s * (x1 - 0.45), top], [s * x0, top], [s * x0, low], [s * (x1 - 0.5), low]] }); c.body([pod(-1, 4.3, 4.9, -2, -1.5), pod(1.4, 3.6, 5.7, -2.5, -0.95), pod(9, 3.4, 5.9, -2.4, -0.5), pod(13.5, 3.4, 4.9, -1.5, -0.2)], PEARL, HULL.pearl, { rims: [0, 1], ends: [true, true], r: 0.04, rim: GOLD }); c.line([[s * 5.5, -1.95, 1.6], [s * 5.68, -1.75, 8.6]], 0.13, WARP, { kind: HULL.light, over: 0 }); c.block([s * 3, -1.5, 5], [2.4, 0.7, 5], STEEL, { cut: 0.15 });
+    drive(c, [s * DRIVE.x, DRIVE.y], DRIVE.r, DRIVE.from, DRIVE.to); c.block([s * 2.4, 1, 9.6], [2.6, 2, 4], PEARL, { kind: HULL.pearl, cut: 0.5, slim: 0.5, rims: true, r: 0.05, rim: GOLD }); hoop(c, [s * (DRIVE.x - 0.1), DRIVE.y + 0.4, 15.6], 2.7, s > 0 ? -1.2 : Math.PI - 1.6, s > 0 ? 1.6 : Math.PI + 1.2, { wide: 1.3, deep: 0.55, many: 28 }); c.bar([s * 4, 1.4, 15], [s * 5.7, 1.8, 15.5], 0.2, GOLD);
+  });
+  for (const z of [FRONT, END]) c.face(Array.from({ length: 16 }, (_, k) => at(k < 8 ? 1 : -1, k < 8 ? (k + 0.5) / 8 : (15.5 - k) / 8, z)), z < 0 ? PALE : BLUE, HULL.pearl, [0, 0, 0]); c.block([0, size(-6).top + 0.05, -5.4], [1.2, 0.3, 3], STEEL, { cut: 0.08, rims: true, r: 0.04, rim: GOLD }); return c;
+};
+export const PASSENGER = Object.freeze({ long: 36, name: "Passenger", grain: 4, shape, engines: [1, -1].map((s) => ({ at: [s * DRIVE.x, DRIVE.y, DRIVE.to], r: DRIVE.r * 0.66, long: 1.2, tint: TINT })), lamps: [{ at: [0, 3.7, 3], size: 0.13, tint: [0.3, 1, 0.95] }], half: [5.4, 3.4, 17.4], guns: {} });

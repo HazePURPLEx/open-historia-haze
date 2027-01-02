@@ -7,9 +7,11 @@ import COUNTRY_NAMES from "../../runtime/generated/countryNames.js";
 import { PLACE_KEYS, placeName } from "../../runtime/space/places.js";
 import { knows } from "../../runtime/space/program.js";
 import { PEOPLE_DIALS } from "../../runtime/space/age/dials.js";
+import { leaving } from "../../runtime/links/leaving.js";
 import { designOf } from "../../runtime/space/age/design.js";
 import { burnersOf, canBuild, fleetAt, FLEET_COLOURS, fleetsOf, fuelledOf, hasDock, howMany, keepOf, metalOfShips, ORDERS, priceOfShip, priceOfShips, settlersEach, SHIP_KEYS, SHIPS, shipsSaid, soldiersEach, tradePlaces, withFleet, withJoined, withOrder, withShips, yardDone, yardsOf } from "../../runtime/space/age/fleets.js";
 import { againstHim } from "../../runtime/space/age/aloft.js";
+import { spaceHolds } from "../../runtime/space/age/credits.js";
 import { monthOfAge } from "../../runtime/space/age/money.js";
 import { runnerSaid, whoCanRun } from "../../runtime/space/age/people.js";
 import { jobOf, nameBy } from "../../runtime/space/age/named.js";
@@ -32,8 +34,11 @@ import { LastBattles } from "./Battles.jsx";
 import { ORDER_PICTURES } from "./orderPictures.js";
 import { OnePerson } from "./OnePerson.jsx";
 import { YourShip } from "./YourShip.jsx";
+import { flownShip } from "../../runtime/space/age/pilot.js";
+import { SendIt } from "./send/ShipsPanel.jsx";
 import "./fleets.css";
 import { canSteer, seatsOf, WhichShip } from "./near/TakeControl.jsx";
+import { YouHave } from "./ChangeMoney.jsx";
 
 const number = (value) => Math.round(value).toLocaleString("en-GB");
 const capital = (text) => text.slice(0, 1).toUpperCase() + text.slice(1);
@@ -69,7 +74,7 @@ export function FleetsCard({ world, player, when, said, at, go, map, onTree, onP
       <FromResearch of={["trade", "shipKeep"]} />
     </article>}
     {said.error && <p role="alert" className="oh-space-no">{said.error}</p>}
-    <OnePerson {...{ world, player }}><YourShip {...{ world, player, when, said, go, map, onTree }} /></OnePerson>
+    <OnePerson {...{ world, player }}><YourShip {...{ world, player, when, said, go, map, onTree }} />{flownShip(world) && <SendIt {...{ world, player, when }} ship={flownShip(world).id} />}</OnePerson>
     <WhereYouAre world={world} when={when} said={said} only="flagship" />
     {fleets.some((one) => one.ships.flagship) && <OnePerson {...{ world, player }}><GoYourself to="flagship" world={world} when={when} said={said} /></OnePerson>}
     {wants === null && yard}
@@ -99,7 +104,7 @@ function Yard({ world, player, when, said, fleets, onTree, wants }) {
       {!devModeOn(world) && <div className="oh-space-line"><span>Metal</span><b>{metalSaid(metalOfShips(world, what, count, at, date))}</b></div>}
       {tried?.yard && !devModeOn(world) && <div className="oh-space-line"><span>{count > 1 ? "The last is finished on" : "Finished on"}</span><b data-no-translate="">{daySaid(yardDone(tried.world, tried.yard.id, date))}</b></div>}
       {tried?.problem && <p className="oh-space-under">{tried.problem}</p>}
-      <button type="button" className="oh-space-go" ref={foot} disabled={said.busy || Boolean(tried?.problem)} onClick={() => void said.write((was) => withShips(was, player, { what, many: count, at, fleet: into }, when), () => { setWhat(""); setMany("1"); })}>{`Build ${shipsSaid({ [what]: count })}${devModeOn(world) ? "" : `, ${creditSaid(priceOfShips(world, what, count, at, date))}`}`}</button>
+      <button type="button" className="oh-space-go" ref={foot} disabled={said.busy || Boolean(tried?.problem)} onClick={() => void said.write((was) => withShips(was, player, { what, many: count, at, fleet: into }, when), () => { setWhat(""); setMany("1"); })}>{`Build ${shipsSaid({ [what]: count })}${devModeOn(world) ? "" : `, ${creditSaid(priceOfShips(world, what, count, at, date))}`}`}</button>{!tried?.problem && !devModeOn(world) && <YouHave holds={spaceHolds(world, player)} />}
     </>}
     {being.map((row) => <p key={row.id} className="oh-space-under">Being built: {shipsSaid({ [row.what]: row.count })}{row.count > 1 ? ", the last on " : ", on "}<span data-no-translate="">{daySaid(yardDone(world, row.id, date))}</span></p>)}
   </article>;
@@ -146,6 +151,7 @@ export function Fleet({ fleet, world, player, when, said, fleets, map, onGone, o
     </div>
     {!near && !form && canSteer(world, fleet.id, date) && (picks ? <WhichShip fleet={fleet} onPick={(kind) => { setPicks(false); map.steer(fleet.id, kind); }} /> : <button type="button" className="oh-space-go" onClick={() => { const seats = seatsOf(fleet); if (map.steers === fleet.id || seats.length < 2) map.steer(fleet.id, seats[0]); else setPicks(true); }}>{map.steers === fleet.id ? "Back to your ship" : "Take control"}</button>)}
     <button type="button" className="oh-win-quiet" aria-expanded={more} onClick={() => { setForm(null); setMore(!more); }}>Its name, colour, leader and ships</button>
+    <SendIt {...{ world, player, when }} ship={fleet.id} />
   </div>;
 }
 function Order({ fleet, world, player, when, said, form, setForm, map }) {
@@ -165,7 +171,7 @@ function Order({ fleet, world, player, when, said, form, setForm, map }) {
     {next && kind.to === "country" && <OverCountry tried={tried.world} fleet={fleet} order={form} date={date} player={player} begins={begins} />}
     {trade && <div className="oh-space-line"><span>There and back takes</span><b>{spanSaid(fleetsOf(tried.world).find((one) => one.id === fleet.id).round)}</b></div>}
     {form.do === "carry" && next && <div className="oh-space-line"><span>Takes each time</span><b>up to {number(fleet.ships.ark * settlersEach(world, date))} people</b></div>}
-    {form.do === "carry" && next && <p className="oh-space-under">{form.from === "earth" ? `${number(PEOPLE_DIALS.earth)} people a month ask to go from the Earth.` : `They leave their homes there: no more than ${PEOPLE_DIALS.aboard} in a hundred go at a time.`}</p>}
+    {form.do === "carry" && next && <p className="oh-space-under">{form.from === "earth" ? `${number(PEOPLE_DIALS.earth * leaving(world).more)} people a month ask to go from the Earth.` : `They leave their homes there: no more than ${PEOPLE_DIALS.aboard} in a hundred go at a time.`}</p>}
     {trade && <div className="oh-space-line"><span>Brings</span><b>{creditSaid(trade.amount)} a month</b></div>}
     {tried?.problem && <p className="oh-space-under">{tried.problem}</p>}
     {begins && sure && next ? <BeginsWar country={form.to} due={next.due} date={date} busy={said.busy} onYes={() => void said.write((was) => withOrder(was, player, fleet.id, { ...form, war: true }, when), () => setForm(null))} onNo={() => setSure(false)} />

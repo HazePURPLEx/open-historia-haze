@@ -1,26 +1,7 @@
 /*! Open Historia — the one Menu button and its list (Menu.jsx), and the date beside the picture. AGPL-3.0-or-later. */
-.oh-menu { align-items: center; bottom: 1.15rem; display: flex; font-family: Figtree, "Inter", system-ui, sans-serif; gap: 1rem; left: calc(1.4rem + env(safe-area-inset-left, 0px)); position: fixed; z-index: 10000; }
+/* (Its button and the tiles beside it are the main screen's: ../main/main.css. `--oh-bars-up`: how much higher all that stands over the bars begins, than over one bar of one line.) */
 .oh-menu .oh-icon { height: 1.3rem; width: 1.3rem; }
-.oh-menu-button { align-items: center; background: none; border: 0; border-radius: 1.4rem; color: #f4f5f6; cursor: pointer; display: flex; font: 600 1rem/1 inherit; font-family: inherit; font-size: 1rem; font-weight: 600; gap: .65rem; padding: 0 .3rem 0 0; text-shadow: 0 1px 3px #000, 0 0 8px #000; }
-.oh-menu-button > i { background: #10141acc; border-radius: 50%; display: grid; height: 2.57rem; place-items: center; position: relative; width: 2.57rem; }
-.oh-menu-button:hover > i, .oh-menu-button[aria-expanded=true] > i { background: #2a323c; }
-.oh-menu-button u { background: #f0b63d; border-radius: 50%; height: .57rem; position: absolute; right: .1rem; text-decoration: none; top: .1rem; width: .57rem; }
-.oh-menu-button kbd { background: none; color: #c5cad0; font: inherit; font-weight: 400; }
-/* Along the bottom: his pages beside Menu, and the maps and the Advisor at the other corner, beside whatever drawer is open there. */
-.oh-along { background: #10141ad9; border-radius: 1.4rem; display: flex; gap: .1rem; padding: .2rem .3rem; }
-/* (`--oh-bars-up`: how much higher all that stands over the bars begins, where there is a second row of them. There is one.) */
-.oh-clear { --oh-bars-up: 0rem; }
-.oh-along[data-side=right] { bottom: 1.15rem; position: fixed; right: calc(1.4rem + var(--oh-right-drawer-safe-offset, 0px)); }
-.oh-along button { align-items: center; background: none; border: 0; border-radius: 1.2rem; color: #e3e6e9; cursor: pointer; display: flex; font: inherit; font-size: 1rem; gap: .45rem; min-height: 2.17rem; padding: 0 .75rem; white-space: nowrap; }
-.oh-along button:hover { background: #ffffff17; }
-.oh-along button[aria-current] { background: #ffffff26; color: #fff; font-weight: 600; }
-.oh-along button > i { color: #f0b63d; font-style: normal; font-variant-numeric: tabular-nums; font-weight: 700; }
-.oh-along[data-small] button { padding: 0 .55rem; }
-.oh-along[data-small] button > span { display: none; }
-.oh-menu[data-tight] { gap: .5rem; }
-.oh-menu[data-tight] .oh-menu-button.oh-menu-button { padding: 0; }
-.oh-menu[data-tight] .oh-menu-button > :is(span, kbd) { display: none; }
-.oh-menu[data-tight] .oh-along[data-small] button { padding: 0 .32rem; }
+.oh-clear { --oh-bars-up: 1.5rem; }
 /* Settings and the way out, on a plate of their own right under the path. */
 .oh-under-path { background: #10141ad9; border-radius: 1.4rem; display: flex; gap: .1rem; margin-top: .45rem; padding: .15rem .25rem; pointer-events: auto; text-shadow: none; width: fit-content; }
 .oh-clear .oh-under-path.oh-under-path.oh-under-path button { align-items: center; background: none; border: 0; border-radius: 1.2rem; color: #e3e6e9; cursor: pointer; display: flex; font: 500 .93rem Figtree, "Inter", system-ui, sans-serif; gap: .4rem; min-height: 1.85rem; padding: 0 .65rem; white-space: nowrap; }
@@ -28,7 +9,7 @@
 .oh-flat .oh-under-path, .oh-space-head .oh-under-path { align-self: flex-start; }
 .oh-under-path .oh-icon { height: 1.1rem; width: 1.1rem; }
 .oh-under-path button:focus-visible { outline: 2px solid #f0b63d; outline-offset: 1px; }
-.oh-menu-list { background: #0d1117; border-radius: 10px; bottom: calc(3.4rem + var(--oh-bars-up)); box-sizing: border-box; display: flex; gap: 1.4rem; left: 0; max-height: calc(100vh - 6rem - var(--oh-bars-up)); max-width: calc(100vw - 2.8rem); overflow: auto; padding: .9rem 1rem; position: absolute; }
+.oh-menu-list { background: #0d1117; border-radius: 10px; bottom: calc(100% + .6rem); box-sizing: border-box; display: flex; gap: 1.4rem; left: 0; max-height: calc(100vh - 11rem); max-width: calc(100vw - 2.8rem); overflow: auto; padding: .9rem 1rem; position: absolute; }
 .oh-menu-list > div { display: flex; flex-direction: column; gap: .1rem; width: 10.4rem; }
 .oh-menu-list b { color: #a9b0b7; font-size: .93rem; font-weight: 500; padding: 0 .5rem .3rem; }
 .oh-menu-list button { align-items: center; background: none; border: 0; border-radius: 7px; color: #f4f5f6; cursor: pointer; display: flex; font: inherit; font-size: 1rem; gap: .65rem; min-height: 2.15rem; padding: 0 .5rem; text-align: left; }
@@ -45,12 +26,11 @@
 [data-oh-clear] > .oh-tap { height: 32px !important; width: 32px !important; }
 [data-oh-clear] > .oh-tap > svg { fill: currentColor; height: 18px; width: 18px; }
 
-/* (The game's windows are as large as they are everywhere. Where the date would lie over their ✕, they begin under it.) */
-@media (min-width: 901px) and (max-width: 1720px) { .oh-clear .ohc-screen.oh-win:not(.oh-space) { --window-top: 3.6rem; } }
-/* (So they do under the way back to his ship or his walk, with the menus open over it: space/seat/.) */
+/* (The game's windows stand between the line on top and the row below.) */
 @media (min-width: 901px) {
-  .oh-clear:has(.oh-seat-back) .ohc-screen.oh-win:not(.oh-space) { --window-top: 4.2rem; }
-  .oh-clear .oh-seat-back.oh-seat-back { top: calc(.75rem + env(safe-area-inset-top, 0px)); }
+  .oh-clear .ohc-screen.oh-win:not(.oh-space) { --window-top: 4.5rem; }
+  .oh-clear .oh-seat-back.oh-seat-back { top: calc(4.5rem + env(safe-area-inset-top, 0px)); }
+  .oh-clear:has(.oh-seat-back) .ohc-screen.oh-win:not(.oh-space) { --window-top: 7.9rem; }
 }
 
 /* The Political map: where he is, as over the map of space, and its own few buttons at the other corner. */

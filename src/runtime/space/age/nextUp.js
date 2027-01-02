@@ -30,7 +30,7 @@ import { flownShip, ownShipNeeds, ownShipCosts } from "./pilot.js";
 import { portOf } from "./port.js";
 import { credits, creditsHeld, creditsMonthly, haveCredits, haveSaid, holdsOf, inCredits, money, monthly, price } from "./priced.js";
 import { techNamed } from "./techs.js";
-import { galaxySum, goneRegions, REGION_COUNT } from "./galaxy.js";
+import { freeRegions, galaxySum, goneRegions, REGION_COUNT } from "./galaxy.js";
 import { BAR_TECHS, barsOf, canGreen, stageOfWorld, takesOf, worldTech } from "./green.js";
 import { himOn } from "./him.js";
 import { LINES, richOf } from "./lines.js";
@@ -190,7 +190,7 @@ export const STEPS = Object.freeze([
   { key: "size", line: "building", place: "", done: ({ homes }) => !homes.length || stageOf(homes[0].people) === STAGES.at(-1), words: ({ world, homes: [one] }) => { const next = STAGES[STAGES.indexOf(stageOf(one.people)) + 1]; return `${one.name} has ${count(one.people)} people. At ${count(next.people)} it becomes ${next.key === "outpost" ? "an" : "a"} ${next.name.toLowerCase()}: ${ruleAt(world, one.place).mode === "auto" ? "whoever governs it builds for that" : "build homes, a farm and a park there, or send people up"}.`; }, go: ({ homes: [one] }) => ({ colony: one.id }) },
   { key: "promote", line: "people", place: "", done: ({ world, date, homes }) => !ripe(world, date, homes), words: () => "Promote a governor to all the Sun's worlds: one switch and one limit for all of them.", go: { star: "sun" } },
   { key: "venus", line: "people", place: "venus", takes: ({ world }) => [...BAR_TECHS, worldTech("venus")].filter((name) => name && !knows(world, name)), why: "Venus can turn green then, as Mars does.", done: ({ world }) => Boolean(ageOf(world).worlds.venus?.bars), words: () => "Make Venus green as well: send Builders there.", go: { place: "venus" } },
-  { key: "region", line: "energy", place: "", takes: ({ world }) => (firstWaits(world) ? [] : ["The Far Door"]), why: "You can open a door to any region of the galaxy then.", words: ({ world }) => { const { begun } = galaxySum(world); const waits = firstWaits(world); return waits ? `Your first region of the galaxy needs ${deedSaid(waits)} Send an Ark to another.` : begun ? `Open the next region of the galaxy: you have ${count(begun - goneRegions(world))} of ${REGION_COUNT}.` : "Open a region of the galaxy."; }, done: ({ world }) => galaxySum(world).begun >= REGION_COUNT, go: { level: 4 } },
+  { key: "region", line: "energy", place: "", takes: ({ world }) => (firstWaits(world) ? [] : ["The Far Door"]), why: "You can open a door to any free region of the galaxy then.", words: ({ world }) => { const { begun } = galaxySum(world); const waits = firstWaits(world); return waits ? `Your first region of the galaxy needs ${deedSaid(waits)} Send an Ark to another.` : begun ? `Open the next region of the galaxy: you have ${count(begun - goneRegions(world))} of ${REGION_COUNT}.` : "Open a region of the galaxy."; }, done: ({ world, date }) => !freeRegions(world, date), go: { level: 4 } },
 ].map(Object.freeze));
 
 // What he does about a find: research it, wait for it, or why it stands still. `goes`: whether something is under way for it.

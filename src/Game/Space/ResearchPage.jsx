@@ -14,6 +14,8 @@ import { GiveTech } from "./CountriesPage.jsx";
 import { creditSaid, daysSince, daySaid, moneySaid, spanSaid } from "./spaceView.js";
 import { Crystals } from "./Wares.jsx";
 import { WorthNow } from "./WorthNow.jsx";
+import { openScience } from "../GameUI/science/openScience.js";
+import { BackToWorld } from "./FromHere.jsx";
 import { LAYERS, leadsTo, PAGES, pageWith } from "./treeSpots.js";
 import "./research.css";
 import { OpensWeapon } from "./weapons/Weapons.jsx";
@@ -54,7 +56,7 @@ export function ResearchTree({ world, pick, onPick, of = "" }) {
   const way = useMemo(() => new Set(after ? wayTo(world, after).map((one) => one.name) : []), [world, after]), near = useMemo(() => new Set(pick ? [pick, ...leadsTo(pick)] : []), [pick]), has = useMemo(() => new Set(all.filter((one) => one.status === "found").map((one) => one.name)), [all]);
   const sideways = useSideways(pick);
   return <div className="oh-tree" {...sideways} data-page={page} data-picked={pick ? "" : undefined}>
-    {!of && <div className="oh-tree-pages" role="group" aria-label="Which part of the tree">{CALLED.map(([key, name]) => <button type="button" key={key} aria-pressed={page === key} onClick={() => { setSeen(key); if (pick) onPick(""); }}>{name}</button>)}</div>}
+    {!of && <div className="oh-tree-pages" role="group" aria-label="Which part of the tree">{CALLED.map(([key, name]) => <button type="button" key={key} aria-pressed={page === key} onClick={() => { setSeen(key); if (pick) onPick(""); }}>{name}</button>)}<button type="button" onClick={() => openScience()}>On Earth</button></div>}
     <div className="oh-tree-layers" aria-hidden="true">{of ? Array.from({ length: levels }, (_, at) => <div key={at}><b>{at + 1}</b></div>) : LAYERS.map(([name, says, from, to]) => <div key={name} style={{ gridColumn: `${from} / ${to + 1}` }}><b>{name}</b><span>{says}</span></div>)}</div>
     <div className="oh-tree-lines" aria-hidden="true">{LINES.map((line) => <b key={line}>{line}</b>)}</div>
     <div className="oh-tree-map">
@@ -72,10 +74,10 @@ export function ResearchTree({ world, pick, onPick, of = "" }) {
 
 const STEPS = [["paused", "Stopped"], ["low", "Little"], ["standard", "Normal"], ["crash", "Full"]];
 // `side`: whose lines the card is of, space's or Earth's. `countries`: whom something found on Earth may be given to.
-export function ResearchCard({ world, player, when, said, pick, onPick, onOthers, side = "space", countries = null }) {
+export function ResearchCard({ world, player, when, said, pick, onPick, onOthers, side = "space", countries = null, at = null, go = null }) {
   const tree = treeOf(world), LINES = side === "earth" ? EARTH_LINES : SPACE_LINES, everything = ageTechs(world), steps = LINES.map((line) => stepOf(world, line)).filter(Boolean), step = steps.find((row) => row.name === pick || (row.line === techNamed(pick)?.line && techNamed(pick)?.step)), one = step || (pick ? everything.find((row) => row.name === pick) : null), { date } = when, rows = everything.filter((row) => row.side === side);
   if (step) return <StepCard key={step.line} {...{ step, world, player, when, said, onPick }} />;
-  if (one) return <TechCard key={one.name} one={one} world={world} player={player} when={when} said={said} goal={tree.goal} onPick={onPick} onOthers={onOthers} countries={countries} />;
+  if (one) return <>{go && <BackToWorld key={`back:${one.name}`} world={world} find={one.name} at={at} date={date} go={go} />}<TechCard key={one.name} one={one} world={world} player={player} when={when} said={said} goal={tree.goal} onPick={onPick} onOthers={onOthers} countries={countries} /></>;
   const found = rows.filter((row) => row.status === "found").length, under = [...rows.filter((row) => row.status === "going"), ...steps.filter((row) => row.status === "going")], could = [...nextOf(rows, LINES), ...steps.filter((row) => row.status !== "going")], toCome = side === "earth" ? [] : goodsToCome((name) => knows(world, name, date)), less = { crash: "standard", standard: "low" }[tree.funding], full = less ? under.filter((row) => !row.science && soonest(world, player, row.name, date, less)).length : 0, atOnce = under.filter((row) => !row.science && soonest(world, player, row.name, date)).length, paying = tree.funding === "paused" ? [] : [...everything.filter((row) => row.status === "going" && !row.science), ...under.filter((row) => row.step), ...tree.going.filter((row) => !row.rests && techNamed(row.name).step && techNamed(row.name).side !== side)].map((row) => [techNamed(row.name).side === "earth", costOf(world, row.name) * 12]), costs = [[false, creditSaid, "in space"], [true, moneySaid, "on the Earth"]].map(([earth, say, where]) => ({ sum: paying.reduce((sum, [its, much]) => sum + (its === earth ? much : 0), 0), say, where })).filter(({ sum }) => sum > 0), say = side === "earth" ? moneySaid : creditSaid, fast = Math.max(...LINES.map((line) => paceOfLine(world, player, line, date))), still = standsStill(world, player, rows[0]?.name), { day, has } = purseOf(world, player, side === "earth" ? "home" : "space"), lasts = day && has !== null && !still ? Math.floor(has / day) : null, short = lasts !== null && under.some((row) => !row.science && lasts < daysLeft(world, player, row.name, date));
   return <>
     <article>

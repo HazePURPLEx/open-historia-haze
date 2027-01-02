@@ -46,6 +46,9 @@ const available = (r,date) => !r.busyUntil || after(date,r.busyUntil);
 const free = (world,date,part) => !protectedPart(world,date,part) && !dayPlan(world,date).away &&
   !normalizeSchedule(world.schedule).plans.some(p => p.date === date && (!p.part || p.part === part) && p.status !== "missed");
 const ready = (m,date) => m?.back && m.knows === "yes" && (!m.since || !after(m.since,date));
+// What somebody has asked that he can still answer: the People page's prompt and the two buttons both go by this, and so does the answer.
+const answerable = (p,date) => !p.answer && !p.result && !after(date,p.due);
+export const invitationsOpen = (household, c, date) => c?.status === "active" ? lifeOf(household,c).projects.filter(p => answerable(p,date)) : [];
 const close = c => c.standing === "close" || ["wife","girlfriend","family"].includes(c.stage);
 const initiative = (r,c,m,date) => {
   if (ready(m,date)) return [m.form, ambitions[m.form][0]];
@@ -128,7 +131,7 @@ export const personalAction = (world, id, action, date, player = "") => {
     }
   } else if (["join","pass"].includes(action.type)) {
     const p = r.projects.find(p => p.key === action.key);
-    if (!p || p.answer || p.result || after(date,p.due)) return world;
+    if (!p || !answerable(p,date)) return world;
     if (action.type === "join") {
       if (!available(r,p.due) || !free(world,p.due,"afternoon")) throw Error("That afternoon is occupied.");
       const check = partnerDecision(world,c,{date:p.due,phase:"invite"});

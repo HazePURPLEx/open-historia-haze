@@ -8,8 +8,12 @@ const OWED = [
   [["© OpenMapTiles", "https://www.openmaptiles.org/"], ["OpenFreeMap", "https://openfreemap.org"], ["Mapzen"], ["NOAA"]],
 ];
 
-export default function AtlasCredits() {
-  return OWED.map((row) => (
+// Those of the streets alone, on one line: a city from above has none of the rest in it (PoliticalMap/city/CityView.jsx).
+const STREETS = [[...OWED[0], ...OWED[1].slice(0, 2)]];
+export const StreetCredits = () => <AtlasCredits rows={STREETS} />;
+
+export default function AtlasCredits({ rows = OWED }) {
+  return rows.map((row) => (
     <div key={row[0][0]}>
       {row.map(([name, href], at) => (
         <React.Fragment key={name}>

@@ -231,6 +231,28 @@ test("a scenario created from scratch starts on the built-in map", () => {
   assert.ok(!existsSync(path.join(dir, "cover-image.bin")), "not the built-in's cover");
 });
 
+test("\"Create Scenario\" begins on Fate's map as one person, with none of Fate's story; a copy and an import begin as before", () => {
+  const root = freshRoot();
+  const result = runStore(root, `
+    store.ensureScenarioStore();
+    const made = store.createScenario({ name: "New Scenario", fate: true });
+    const copy = store.createScenario({ name: "Copy", seedScenarioId: "default", fate: true });
+    const plain = store.createScenario({ name: "Plain" });
+    const game = store.createGame({ name: "A life", scenarioId: made.scenario.id, gamePatch: { country: "Ada Byrne" } });
+    ${report("{ id: made.scenario.id, starts: [made, copy, plain].map((one) => one.scenario.features.startAs), game: game.game.id }")}
+  `);
+  const dir = path.join(root, "scenarios", result.id), seed = path.join(SEED_DIR, "..", "bundled", "rise-to-power"), world = readJson(path.join(dir, "world.json")), fate = readJson(path.join(seed, "scenario.json")).data.world;
+  for (const file of ["regions.geojson", "cities.geojson"]) assert.equal(statSync(path.join(dir, file)).size, statSync(path.join(seed, "assets", file)).size);
+  assert.equal(world.builtInMap, fate.builtInMap);
+  assert.equal(world.builtInRevision, fate.builtInRevision);
+  assert.deepEqual(world.regionOwnershipOverrides, fate.regionOwnershipOverrides);
+  const owners = new Set(Object.values(fate.regionOwnershipOverrides));
+  assert.deepEqual(Object.keys(world.polityOverrides).sort(), [...owners].sort(), "its countries, and nobody without land");
+  assert.deepEqual(Object.keys(world).filter((key) => ["person", "startForm", "household", "circle", "chatRules", "simulationRules", "wars", "politicalActors"].includes(key) && world[key]?.length !== 0), []);
+  assert.equal(readJson(path.join(dir, "game.json")).country, "");
+  assert.deepEqual(result.starts.map(({ country, group, person }) => [country, group, person]), [[false, false, true], [true, true, false], [true, true, false]]);
+});
+
 test("a scenario without a map of its own renders on the stock world, never on the built-in's map", () => {
   const root = freshRoot();
   writeStockSized(path.join(root, "stock", "regions.geojson"));

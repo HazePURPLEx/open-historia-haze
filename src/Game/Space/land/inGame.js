@@ -95,7 +95,7 @@ arrive(from, ship, dressed) {
       making = 0; passed += dt; if (far) { const told = fly.frame(dt, held, pointer); this.makes(); return { ...told, down: false }; } shines(); if ((onEarth() || byStation()) && !broken) return overEarth(dt, held, pointer, alone);
       if (stands) {
         const [x, y, z] = onBall(stands), at = new THREE.Vector3(x, y, z).multiplyScalar(made.balls[0].r); own ||= begun(nearest(at).mark); try { own.landing.prepare(SPENT * 5); } catch (error) { console.warn("[landing]", error); broken = true; }
-        if (broken) stands = null; else if (!own.landing.ready || !own.landing.near(at, 3)) { fly.renderer.setRenderTarget(null); fly.renderer.clear(); return { mode: "ship", stage: "waits", waits: true, speed: 0, high: 0, down: true }; } else { const other = own.landing.stand(stands, moved); moved = Boolean(other); stands = other; if (other) return { mode: "ship", stage: "waits", waits: true, speed: 0, high: 0, down: true }; on = true; }
+        if (broken) stands = null; else if (!own.landing.ready || !own.landing.near(at, 3)) { fly.renderer.setRenderTarget(null); fly.renderer.clear(); return { mode: "ship", stage: "waits", waits: true, speed: 0, high: 0, down: true }; } else { const { foot = null } = stands, other = own.landing.stand(stands, moved); moved = Boolean(other); stands = other; if (other) return { mode: "ship", stage: "waits", waits: true, speed: 0, high: 0, down: true }; on = true; /* (One picture with him in his ship first, which the next is drawn over: it sets the ship and its shadow on the ground.) */ if (foot) { own.landing.frame(0, {}, { x: 0, y: 0 }); own.landing.goOut(foot); } }
       }
       if (!on) {
         const told = fly.frame(dt, held, pointer); lost = Math.max(0, lost - dt); if (broken) return { ...told, down: false };
@@ -115,6 +115,8 @@ arrive(from, ship, dressed) {
     land(port) { if (onEarth() && !broken && !on) { goes = port; waited = 0; } }, get comes() { return Boolean(goes); },
     /** Where his ship is down there: { key: the place of his it stands at, or "" out on open ground or in the air, lng, lat, turn (its nose, by the compass), landed }; null in space. */
     where() { if (stands) return { key: "", ...stands, landed: true }; if (!on) return null; const landed = own.landing.state.stage === "landed" || Boolean(own.landing.state.goal); /* (Called, it is as good as where it goes.) */ const { site, state } = own.landing, { x, y, z } = site.there(state.goal || state.at).normalize(), deg = 180 / Math.PI, home = landed && own.homes && nearest(new THREE.Vector3(x, y, z)); return { key: home && home.mark === own.mark && home.off < AT_CITY ? own.mark.key : "", lng: Math.atan2(x, z) * deg, lat: Math.asin(y) * deg, landed, turn: headingOf(state), called: Boolean(state.called) }; },
+    /** Where he stands on foot down there: { lng, lat, turn }, or null. As `foot` of the place's `stands` he begins there again. */
+    get stood() { return (on && own?.landing.stood) || null; },
     /** He leaves it as he is, for another world or another part of this one. */
     up() {
       stands = goes = null; if (!on) return; if (onEarth()) { const up = new THREE.Vector3(...onBall(own.mark)), east = new THREE.Vector3(up.z, 0, -up.x).normalize(), turn = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(new THREE.Vector3(), east.addScaledVector(up, 0.5), up)); own.landing.leave(); fly.rise({ at: up.multiplyScalar(made.balls[0].r + ABOVE), turn, way: new THREE.Vector3(), eyes: turn, burn: 0.5 }); end(own); own = null; on = false; return; }

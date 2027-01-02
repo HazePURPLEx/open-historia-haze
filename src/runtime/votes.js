@@ -32,12 +32,14 @@ import { electorsOf } from "./regions/votesHere.js";
 import { keptOf } from "./leadersKept.js";
 import { countryNow, homeNow, withCountriesNow } from "./countryNow.js";
 import { oneSaid } from "./countrySaid.js";
+import { spaceInVote } from "./links/inTheVote.js";
 import { pushedBy } from "./politicsDoor.js";
 import { ruleNumber } from "./rules/numbers.js";
 import { areaNamed, CITIES } from "./turf/areas.js";
 import { cityGround } from "./turf/ground.js";
 import { houseLines, houseStops } from "./theHouse.js";
 import { netStop } from "./net/program.js";
+import { dueStop } from "./dueStops.js";
 import { heldText, nextStop, soonIfAhead, standoffText, wantedOn } from "./standoff.js";
 import { afterRace, governed, ledBy, normalizeRace, partyText, raceDay, racesOf, raceVote, seatsText, withLaterIn, withStand } from "./races.js";
 import { britishAhead, britishText } from "./laterBritain.js";
@@ -413,7 +415,8 @@ const soonestStop = (world, { from = "", to = "", beats = [] } = {}) => {
 };
 // What a skip ends on, where it would pass it: that vote, or the day a country catches him on the Net (net/program.js), whichever is first. (The skip's own
 // text goes by voteThatStops: nothing it is sent has the Net in it.)
-export const dayThatStops = (world, options) => withSameMap(() => dayOfStop(world, options));
+// Or a day on which something he has to answer for falls due (dueStops.js), where that is sooner still.
+export const dayThatStops = (world, options) => withSameMap(() => { const stop = dayOfStop(world, options), due = dueStop(world, options); return due && (!stop || compareGameDates(due.date, stop.date) < 0) ? due : stop; });
 const dayOfStop = (world, { from = "", to = "", beats = [], player = "" } = {}) => {
   const vote = voteThatStops(world, { from, to, beats }), net = netStop(world, { from, to: vote?.date || to, player });
   return net && (!vote || compareGameDates(net.date, vote.date) < 0) ? { id: "net", name: `${withThe(net.country).replace(/^./, (first) => first.toUpperCase())} catches you on the Net`, date: net.date, country: net.country, sides: [], pushes: [] } : vote;
@@ -422,8 +425,8 @@ const dayOfStop = (world, { from = "", to = "", beats = [], player = "" } = {}) 
 // shows where each length lands by this.
 export const daysBefore = (vote, { from = "", days = 0 } = {}) => (vote && days > 0 && compareGameDates(vote.date, jumpTargetDate(from, days)) <= 0 ? diffGameDays(from, vote.date) : days);
 // The same for a skip about to run: { vote, days }, `vote` the one it ends on, or null.
-export const daysToVote = (world, { from = "", days = 0, beats = [], player = "" } = {}) => {
-  const vote = days > 0 ? dayThatStops(world, { from, to: jumpTargetDate(from, days), beats, player }) : null;
+export const daysToVote = (world, { from = "", days = 0, beats = [], player = "", start = "" } = {}) => {
+  const vote = days > 0 ? dayThatStops(world, { from, to: jumpTargetDate(from, days), beats, player, start }) : null;
   return { vote, days: daysBefore(vote, { from, days }) };
 };
 
@@ -705,6 +708,8 @@ export const coloursOf = (vote, world) => {
 // [{ id, name, country, date, days, called, sides: [{ name, share, electors }], colours, moved: [{ side, points, what, secret }], won, numbers }].
 // (`at`: a country whose page is open, whose own votes to step in to are shown wherever he lives.)
 // (An election years off is not on it until it is near or he has had a hand in it; `far`: with it, where his own party stands in it.)
+// What he brings down from space in the votes to come of a country, a line each for its card: [{ name, say }] (links/inTheVote.js).
+export const spaceInVotes = (world, country, { date = "", beats = [] } = {}) => openVotes(world, { date, beats }).filter((vote) => vote.country === country && !yearsOff(vote, date)).flatMap((vote) => { const said = spaceInVote(world, vote, date, SUPPORT_A_POINT); return said ? [{ name: vote.name, say: `${sayOf(vote, said.side)} +${said.now} so far, +${said.then} by the vote` }] : []; });
 export const voteCards = (world, options = {}) => readingWorld(world, () => cardsOf(world, options));
 const cardsOf = (world, { date = "", beats = [], far = false, at = "" }) => {
   if (!isGameDate(date)) return [];
@@ -721,6 +726,8 @@ const cardsOf = (world, { date = "", beats = [], far = false, at = "" }) => {
       moved: vote.pushes.map(({ side, size, points, what, secret, mps }) => ({ side: sayOf(vote, side), points, ...(mps || vote.of ? { mps: mps || Math.round((points * vote.seats) / 100) } : {}), what, secret: secret === true, wins: size === "wins" })).reverse(),
       ...(vote.of ? { of: vote.of, ...(vote.result ? {} : { turn: mpsToTurn(vote, world) }) } : {}), ...(!vote.result && (vote.written || vote.stepIn) ? { stepIn: true } : {}), ...(Object.values(vote.told || {}).some((one) => one.means) ? { means: vote.sides.map(({ name }) => ({ side: name, text: vote.told[name].means || "" })).filter((one) => one.text) } : {}),
       numbers: feelingOf(world, vote.country),
+      // (What he brings down from space gives the government's side: links/inTheVote.js.)
+      ...(() => { const space = spaceInVote(world, vote, date, SUPPORT_A_POINT); return space ? { space: { ...space, side: sayOf(vote, space.side) } } : {}; })(),
     }));
 };
 

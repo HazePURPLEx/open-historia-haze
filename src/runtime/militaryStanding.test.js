@@ -75,7 +75,7 @@ test("with several people each player's figures are shown, then their enemies, o
 test("the time skip, the actions and the interactive prompts carry it, and the variable is built for them", () => {
   const gameplay = read("../Game/AI/gameplay.js");
   assert.match(gameplay, /if \(militaryStanding\) blocks\.push\(`\[Military Strength\]\\n\$\{militaryStanding\}\\n\$\{MILITARY_CHANGE_RULE\}`\);/);
-  assert.match(gameplay, /if \(\["actions", "interactiveCreation", "interactiveExecutor"\]\.includes\(taskKey\)\) \{\s+const militaryContext = normalizeString\(variables\.playerPolityMilitaryContext\);/);
+  assert.match(gameplay, /if \(\["actions", "interactiveCreation", "interactiveExecutor"\]\.includes\(taskKey\)\) \{\s+const militaryContext = life && taskKey === "actions" \? "" : normalizeString\(variables\.playerPolityMilitaryContext\);/);
   assert.match(gameplay, /variables\.playerPolityMilitaryContext = describeMilitaryStanding\(/);
   const diagnostics = read("../Game/AI/contextDiagnostics.js");
   assert.equal((diagnostics.match(/"playerPolityMilitaryContext"/g) || []).length, 5, "actions, both skips and both interactive tasks");

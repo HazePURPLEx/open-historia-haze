@@ -65,9 +65,8 @@ const isFlat = (map) => {
   }
 };
 
-const StrikeLayers = () => {
-  const { current: mapRef } = useMap();
-  const map = mapRef?.getMap?.() ?? mapRef ?? null;
+// `map`: MapLibre's, or null beside the flat map, which draws them itself (PoliticalMap/strikesOver.js) and needs no world map for it (MapRecords.jsx).
+export const StrikesPlayed = ({ map = null }) => {
   const raw = useRuntimeState("world", selectStrikes);
   const world = useRuntimeState("world");
   const strikes = useMemo(() => normalizeStrikes(raw), [raw]);
@@ -160,7 +159,7 @@ const StrikeLayers = () => {
   };
   // Plays strikes: each is laid out between its two places and set going.
   const play = (list, { always = false } = {}) => {
-    if (!map || list.length === 0) return [];
+    if (list.length === 0) return [];
     if (!always && reduceMotionEnabled()) return [];
     let entries = null;
     const known = () => (entries ??= knownPlaces());
@@ -175,6 +174,7 @@ const StrikeLayers = () => {
     };
     // (Over the flat Political map, where that is what he is looking at: PoliticalMap/strikesOver.js.)
     const overFlat = strikeFlat(list, endsOf);
+    if (!map && !overFlat) return [];
     for (const { plan, after } of overFlat ?? planTurnStrikes(list, endsOf, { flat, kmPerPixel, between: BETWEEN })) {
       // (One already being played starts afresh.)
       playingRef.current = playingRef.current.filter((entry) => entry.plan.id !== plan.id);
@@ -223,7 +223,6 @@ const StrikeLayers = () => {
     strikeQueue.has(raw && (shows.length > 0 ? [...strikes, ...shows] : strikes));
   }, [raw, strikes, shows, unseen]);
   useEffect(() => {
-    if (!map) return undefined;
     // Where it is on the window: the pad of a launch, the target of anything else.
     const placeOf = (strike) => {
       const placed = isLaunch(strike.weapon) ? strike.from : strike.to;
@@ -234,6 +233,8 @@ const StrikeLayers = () => {
     const pointOf = (at) => {
       const flat = flatPoint(at);
       if (flat !== undefined) return flat;
+      // (The flat map isn't up yet: `sees` takes this for covered, and it waits.)
+      if (!map) throw new Error();
       if (map.transform?.isLocationOccluded?.({ lng: at[0], lat: at[1] })) return null;
       const point = map.project(at), box = map.getContainer().getBoundingClientRect();
       return { x: box.left + point.x, y: box.top + point.y };
@@ -253,6 +254,7 @@ const StrikeLayers = () => {
       goTo: (strike) => {
         const at = placeOf(strike);
         if (!at || flyFlat({ bounds: [[at[0] - 9, Math.max(-80, at[1] - 4)], [at[0] + 9, Math.min(80, at[1] + 7)]] })) return;
+        if (!map) return;
         try { map.flyTo({ center: [at[0], Math.min(80, at[1] + 3)], zoom: Math.max(3.4, Math.min(5.5, Number(map.getZoom()) || 0)), duration: 900, essential: true }); } catch { /* the map is between styles */ }
       },
     });
@@ -269,6 +271,11 @@ const StrikeLayers = () => {
   }), []);
 
   return null;
+};
+
+const StrikeLayers = () => {
+  const { current: mapRef } = useMap();
+  return <StrikesPlayed map={mapRef?.getMap?.() ?? mapRef ?? null} />;
 };
 
 export default StrikeLayers;

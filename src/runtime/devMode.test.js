@@ -4,6 +4,7 @@ import test from "node:test";
 import { fortuneOf, normalizeCharacter, withFortune } from "./character.js";
 import { devModeAllowed, devModeOn, withDevMode } from "./devMode.js";
 import { COLONY_PEOPLE, dateBefore, leftToFind, MONEY_MOST, regionsLeft, withAllFound, withColonyOn, withDate, withEverythingBuilt, withMoney, withRegion, worldsFor } from "./devTools.js";
+import { closedTo } from "./space/age/theirSpace.js";
 import { buyPlot, buildOn, plotsOf } from "./plots.js";
 import { undoRecordChange, withRecordChange } from "./recordChanges.js";
 import { withRule } from "./rules/builtIn.js";
@@ -79,11 +80,11 @@ test("he goes anywhere himself the same day, with no ship, and home again", () =
   for (const place of ["mars", worldsFor(dev(), "sirius", DAY)[0]]) { const there = ok(withHim(dev(), { to: place, stay: "open" }, when)); assert.equal(himOn(there, DAY).state, "there"); assert.equal(himOn(ok(withHimHome(there, when)), DAY), null); }
 });
 
-test("a colony on any world, and any region of the galaxy or all of them; a month of it goes by", () => {
+test("a colony on any world, and any free region of the galaxy or all of them; a month of it goes by", () => {
   let world = dev(); for (const place of ["mars", "mars", "pluto", worldsFor(world, "sirius", DAY)[0]]) world = ok(withColonyOn(world, place, DAY));
   assert.deepEqual(ageOf(world).colonies.map(({ people }) => people), Array(4).fill(COLONY_PEOPLE)); assert.equal(new Set(ageOf(world).colonies.map(({ name }) => name)).size, 4);
-  const one = ok(withRegion(world, 7, DAY)); assert.equal(regionsLeft(one).length, REGION_COUNT - 1); assert.ok(withRegion(one, 7, DAY).problem);
-  const all = ok(withRegion(one, 0, DAY)); assert.equal(regionsLeft(all).length, 0);
+  const one = ok(withRegion(world, 7, DAY)); const theirs = Object.keys(closedTo(one, DAY)); assert.ok(theirs.length); assert.equal(regionsLeft(one, DAY).length, REGION_COUNT - 1 - theirs.length); assert.match(withRegion(one, Number(theirs[0]), DAY).problem, /holds this region/); assert.ok(withRegion(one, 7, DAY).problem);
+  const all = ok(withRegion(one, 0, DAY)); assert.equal(regionsLeft(all, DAY).length, 0);
   assert.ok(settleSpace(withMoney(all, HIM, MONEY_MOST), HIM, DAY, "2016-02-01").world);
 });
 

@@ -105,6 +105,13 @@ export const withReligionPush = (world, { key, country, id = "", way, size }, da
   return withFollowers(world, key, next);
 };
 
+// So many join one he founded, in a country, because a channel of his spoke for it that month (links/channels.js).
+export const withJoinedReligion = (world, key, { channel, month, n, country }, date) => {
+  const land = landOf(world, country), people = land.reduce((all, one) => all + peopleOf(world, one, date), 0), own = religionsOf(world).founded.find((one) => one.id === key); if (!people || !own) return world;
+  const by = { ...own.by }; for (const one of land) { const lives = peopleOf(world, one, date); by[one] = Math.min(lives, (by[one] || 0) + (n * lives) / people); }
+  return withKept(world, { founded: religionsOf(world).founded.map((one) => (one.id === key ? { ...one, by, spoke: { ...one.spoke, [channel]: month } } : one)) });
+};
+
 // --- What he does for one ----------------------------------------------------------------------------------------------------------
 export const comesAtFirst = (world) => ruleNumber(world, "r-start") + ruleNumber(world, "r-known") * famed(world);
 const idFor = (world, name) => { const plain = clean(name).normalize("NFD").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "").toLowerCase() || "one", had = new Set(religionsOf(world).founded.map((one) => one.id)); let id = `own-${plain}`; for (let at = 2; had.has(id); at += 1) id = `own-${plain}-${at}`; return id; };

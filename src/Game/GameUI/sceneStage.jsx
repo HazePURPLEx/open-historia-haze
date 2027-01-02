@@ -24,8 +24,8 @@ import { reduceMotionEnabled } from "../../runtime/mapSettings.js";
 import { PAST_THE_ROOM, wearIn, wideView } from "../../runtime/smallScenes.js";
 
 const VEIL = 320;
-export const SceneStage = ({ move = null, shown = true, him = null, her = null, others = [], place = "living", dark = false }) => {
-  const box = React.useRef(null), player = React.useRef(null), last = React.useRef("");
+export const SceneStage = ({ move = null, shown = true, him = null, her = null, others = [], place = "living", dark = false, under = 0, onState = null }) => {
+  const box = React.useRef(null), player = React.useRef(null), last = React.useRef(""), begins = React.useRef(shown ? move?.shown?.people || null : null);
   const [state, setState] = React.useState("loading"), [there, setThere] = React.useState(false);
   useDoing("a scene of two"); useDoing(there ? "" : "opening it");
   React.useEffect(() => {
@@ -33,13 +33,20 @@ export const SceneStage = ({ move = null, shown = true, him = null, her = null, 
     (async () => {
       try {
         const [{ openPlayer }] = await Promise.all([import("../../SceneMaker/js/player.js"), roomsReady(null, { dark })]); if (gone) return;
-        const made = await openPlayer(box.current, { base: BASE, still: reduceMotionEnabled() }); if (gone) { made?.dispose(); return; }
+        const made = await openPlayer(box.current, { base: BASE, still: reduceMotionEnabled(), first: begins.current }); if (gone) { made?.dispose(); return; }
         player.current = made; setState("ready");
       } catch (error) { console.warn("The scene's picture can't be shown here.", error); if (!gone) setState("none"); }
     })();
     return () => { gone = true; player.current?.dispose(); player.current = null; shut(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `dark` is as it was when the picture was opened
   }, []);
+  // (`under`: how much of its foot something else covers, in pixels. Whoever is in it is kept above that, and drawn once more, as nothing else may move.)
+  React.useEffect(() => {
+    if (state !== "ready" || !under) return undefined;
+    const draw = () => { const stage = player.current?.stage; if (stage) { stage.setInsets({ bottom: under }); stage.render(0); } }; draw(); window.addEventListener("resize", draw); return () => window.removeEventListener("resize", draw);
+  }, [state, under]);
+  // (`onState`: "loading", "ready" or "none". Whoever asks for it shows something of their own till the picture is there, and it has no words over it.)
+  const now = state === "none" ? "none" : there ? "ready" : "loading"; React.useEffect(() => { onState?.(now); }, [onState, now]);
   const people = JSON.stringify([him, her, others]);
   React.useEffect(() => {
     const stage = player.current; if (state !== "ready" || !stage) return;
@@ -48,7 +55,7 @@ export const SceneStage = ({ move = null, shown = true, him = null, her = null, 
     void (move ? stage.play(move.shown) : stage.show({ place, people: { him, her }, others })).catch((error) => console.warn("That move can't be shown.", error)).finally(() => setThere(true));
   }, [state, move, shown, people, him, her, others, place]);
   if (state === "none") return null;
-  return <div className="oh-scene-stage" role="img" aria-label={!shown ? "The window" : move ? `${others.length ? "All of them" : "The two of them"}: ${move.name}` : others.length ? "All of them" : "The two of them"} data-loading={!there || undefined}><div ref={box} />{!there ? <span>Getting the room ready…</span> : null}</div>;
+  return <div className="oh-scene-stage" role="img" aria-label={!shown ? "The window" : move?.alone ? move.name : move ? `${others.length ? "All of them" : "The two of them"}: ${move.name}` : others.length ? "All of them" : "The two of them"} data-loading={!there || undefined}><div ref={box} />{!there && !onState ? <span>Getting the room ready…</span> : null}</div>;
 };
 
 // The small moving picture (runtime/smallScenes.js says which), across the top of the scene screen: fetched once the screen is open, drawn thirty times a
@@ -86,14 +93,15 @@ const makerFiles = () => Promise.all([import("../../SceneMaker/js/main.js"), imp
 
 // The maker itself, over everything. `here`: who is in the scene (runtime/sceneMoves.js hereNow), whom it begins with; `only`: "people" to change how they
 // look and nothing else, before a scene; "portrait" for a real politician of Power, who is in no scene.
-export const SceneMakerWindow = ({ you = "", here = null, only = "", checked = [], scene = "", onClose }) => {
+// `life`: { world, date } of a game that hasn't begun (choose/ChooseYou.jsx): asked instead of the game that is open.
+export const SceneMakerWindow = ({ you = "", here = null, only = "", checked = [], scene = "", life = null, onClose }) => {
   // (Escape is the maker's own: it shuts what is open in there. The window he opened it from stays, or it would close with all he has changed in here.)
   useDoing(only ? "the Editor of people" : "Make a scene");
   useEscape(() => {});
-  const box = React.useRef(null), close = React.useRef(onClose), begins = React.useRef({ here, only }), first = React.useRef(scene), asked = React.useRef(checked), [failed, setFailed] = React.useState(false); close.current = onClose;
+  const box = React.useRef(null), close = React.useRef(onClose), begins = React.useRef({ here, only }), before = React.useRef(life), first = React.useRef(scene), asked = React.useRef(checked), [failed, setFailed] = React.useState(false); close.current = onClose;
   React.useEffect(() => {
     let made = null, gone = false; const root = box.current, closed = makerOpened();
-    (async () => { const [[{ openMaker }, { askFor, readPerson, soundRules }], world] = await Promise.all([makerFiles(), readWorldState().catch(() => null), roomsReady()]), date = String(getRuntimeValue("game")?.gameDate ?? ""), barred = (name) => notInScenes(world, name, date, { ageOnly: Boolean(only), checked: asked.current });
+    (async () => { const [[{ openMaker }, { askFor, readPerson, soundRules }], world] = await Promise.all([makerFiles(), before.current ? before.current.world : readWorldState().catch(() => null), roomsReady()]), date = String(before.current?.date ?? getRuntimeValue("game")?.gameDate ?? ""), barred = (name) => notInScenes(world, name, date, { ageOnly: Boolean(only), checked: asked.current });
       // Whoever truly lived, and his own family, are in ordinary scenes: dressed, and nothing intimate (SceneMaker/js/page/ordinary.js).
       const kin = (name) => (barred(name) && !notInScenes(world, name, date, { ageOnly: true }) ? { name, his: true } : null), ordinary = (name) => trulyLives(world, name) || kin(name);
       const portraits = only ? [] : await portraitsDrawn();

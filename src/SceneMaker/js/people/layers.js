@@ -285,6 +285,11 @@ export const slitShut = (rest, pos, mid, hip, { laps, slit }, kept = {}) => {
   for (let k = 0; k < 3; k++) { const was = fore.slice(); for (let r = 0; r < rows + 2; r++) for (let c = 0; c < cols; c++) if (was[r * cols + c] > 8) for (const q of [c - 1, c + 1]) if (q >= 0 && q < cols) fore[r * cols + c] = Math.min(fore[r * cols + c], was[r * cols + q]); }
   for (let i = 0; i < rest.length; i += 3) if (rest[i] < laps && rest[i + 1] < top && rest[i + 2] > mid) { const k = cell(i); if (k >= 0 && fore[k] < 8 && pos[i] > line - LEAN - MORE) pos[i + 2] -= Math.max(0, pos[i + 2] - fore[k] + .004) * (pos[i] > line + .002 ? 1 : soft((top - rest[i + 1]) / .03)); }
 };
+/** How far a thigh is lifted as in sitting (0 to 1): how level it lies, and for whoever lies down, whose thighs are level however straight they are, no further than it is bent from the hips. `hips`, `thigh`: where the two bones are (matrixWorld.elements). */
+export const sits = (hips, thigh) => {
+  const level = 1 - thigh[5], long = Math.hypot(hips[4], hips[5], hips[6]) * Math.hypot(thigh[4], thigh[5], thigh[6]) || 1, bent = 1 - (hips[4] * thigh[4] + hips[5] * thigh[5] + hips[6] * thigh[6]) / long;
+  return level + (Math.min(level, bent) - level) * (1 - soft((hips[5] - .3) / .4));
+};
 /** Which corners of a long coat (`V`: the point each is at) are drawn behind the rest of it (0 to 255, `inner` in materials.js): the edge that goes in under the other. */
 export const slitUnder = (rest, V, mid, { laps, slit }) => Uint8Array.from(V, (v) => rest[v * 3] >= laps || rest[v * 3 + 2] < mid ? 0 : 255 * soft((slit - rest[v * 3 + 1] - .04) / .05) * (1 - soft((laps - rest[v * 3] - (laps > 0 ? .12 : .05)) / .06)));
 /** And when they sit: a long coat lies on the lap as it is cut (`apart`: from where `slitShut` put it back to there), but for the side under the slit, which still goes a little way on in below the other, or the lap showed between the two. `to`: Tie.onLap's, four numbers a point. */

@@ -4,7 +4,9 @@
 
 // A ball laid out in squares: six faces, each cut into squares, and those into smaller ones, as often as chance has it. `its`: three numbers of the square's own; back come how high it stands, how far
 // to its nearest edge (in balls), how large it is, and how often it was cut.
+import { lissOpen } from "../../../runtime/space/madeSwitch.js";
 import { PLACES_HEAD } from "../made/planet/space.js";
+import { lissBefore } from "./homeLissGl.js";
 import { youngParts } from "./youngGl.js";
 
 // (`own` is the colour of its map where the ground is drawn: there the way from what he sees to the ball itself is called this.)
@@ -25,7 +27,8 @@ vec4 triangle(vec3 w,float edge){float many=edge*.7557684;vec3 q=w;mat3 m=folded
   mat2 to=mat2(1.,0.,-.57735027,1.15470054);vec2 a=to*g,b=floor(a),c=a-b;float up=c.x+c.y>1.?1.:0.;vec2 mid=b+mix(vec2(1./3.),vec2(2./3.),up);vec3 bar=up<.5?vec3(c,1.-c.x-c.y):vec3(1.-c,c.x+c.y-1.);
   vec2 back=mat2(1.,0.,.5,.8660254)*mid/many;vec3 c3=normalize(n_+ey_*back.x+ex_*back.y);return vec4(normalize(transpose(m)*c3),min(bar.x,min(bar.y,bar.z))*.8660254/many);}`;
 
-export const homeParts = (odd) => { const it = odd > 100 ? youngParts(odd - 100) : HOMES[odd]; return it && odd > 100 ? { ...it, head: UNTURNED + it.head } : it; };
+/** (`open`: whether the Liss can be visited. Until then their home is drawn as homeLissGl.js has it.) */
+export const homeParts = (odd, open = lissOpen()) => { const it = odd > 100 ? youngParts(odd - 100) : odd === 15 && !open ? lissBefore(UNTURNED) : HOMES[odd]; return it && odd > 100 ? { ...it, head: UNTURNED + it.head } : it; };
 
 export const HOMES = Object.freeze({
   // The city the machines keep. Its builders are gone; every street is swept, every light is on. Black from pole to pole, and no sea is left: districts of every size, avenues as thin as hairs of which only some are lit,

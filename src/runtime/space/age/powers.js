@@ -87,7 +87,7 @@ const bringOn = (state, to, world, numbers, his, tell = () => {}) => {
 // (What nobody has met yet is the same in every game with the same numbers, so it is worked out once and kept by the year.)
 const NOBODY = new Set(), before = new Map();
 const unmet = (world, date, dials) => {
-  const luck = ruleNumber(world, "b-luck"), key = `${dials.key}|${luck}`; if (!before.has(key)) { if (before.size > 6) before.clear(); before.set(key, [Object.freeze(begins(dials))]); }
+  const luck = ruleNumber(world, "b-luck"), seed = world?.spaceShared?.seed || "", key = `${seed}|${dials.key}|${luck}`; if (!before.has(key)) { if (before.size > 6) before.clear(); before.set(key, [Object.freeze(begins(dials, seed))]); }
   const had = before.get(key); if (date <= had[0].on) return had[0];
   while (Number(had.at(-1).on.slice(0, 4)) < Number(date.slice(0, 4))) had.push(bringOn(structuredClone(had.at(-1)), `${String(Number(had.at(-1).on.slice(0, 4)) + 1).padStart(4, "0")}-01-01`, world, dials, NOBODY));
   const from = had[Number(date.slice(0, 4)) - Number(had[0].on.slice(0, 4))]; return nextOf(from) > date ? from : bringOn(structuredClone(from), date, world, dials, NOBODY);
@@ -95,10 +95,13 @@ const unmet = (world, date, dials) => {
 /** How all of it stands on a day; only to be read. */
 export const powersOn = (world, date) => ageOf(world).powers || unmet(world, date, powerDials(world));
 const metAny = (world, date) => othersOf(world).filter(({ id, met }) => POWER_ROWS[id] && met && met <= date).map(({ met }) => met).sort()[0] || "";
+// The regions anybody of the Earth is in.
+const regionsHeld = (world) => [ageOf(world).regions, ...Object.values(world?.spaceOwners || {}).map(({ space }) => ageOf({ hisSpace: space }).regions)].flatMap((regions) => Object.keys(regions).map(Number));
 /** The world with them in the save, where he has met one of them. */
 export const withPowers = (world, date) => { if (ageOf(world).powers) return world; const met = metAny(world, date); if (!met) return world;
   // (A region his people were in already is his. The one with their home in it he shares with them.)
-  const state = { ...structuredClone(unmet(world, date, powerDials(world))), seed: met }, his = ageOf(world).regions; for (const now of Object.values(state.who)) for (const one of Object.values(now.parts)) one.regions = one.regions.filter((n) => !his[n] || closedRegions().has(n));
+  // (Where others have a book of their own there is one galaxy for all of them: it goes by the game's own dice from the first day to the last, whoever meets the first of them, and when.)
+  const state = { ...structuredClone(unmet(world, date, powerDials(world))), seed: world.spaceShared?.seed || met }, his = Object.fromEntries(regionsHeld(world).map((n) => [n, true])); for (const now of Object.values(state.who)) for (const one of Object.values(now.parts)) one.regions = one.regions.filter((n) => !his[n] || closedRegions().has(n));
   return withAge(world, () => ({ powers: state }));
 };
 
@@ -156,7 +159,7 @@ export const powersPart = Object.freeze({
   nextDay: ({ powers, others }, from) => (powers ? nextOf({ ...powers, on: powers.on > from ? powers.on : from }) : POWER_IDS.map((id) => others[id]?.met || "").filter(Boolean).map((met) => (met > from ? met : monthsOn(from, 1))).sort()[0] || ""),
   onDay: (world, date) => {
     const was = withPowers(world, date), { powers } = ageOf(was); if (!powers) return { world }; if (nextOf(powers) > date) return { world: was };
-    const rows = [], over = [], state = bringOn(structuredClone(powers), date, was, powerDials(was), new Set(Object.keys(ageOf(was).regions).map(Number)), (kind, what, on) => {
+    const rows = [], over = [], state = bringOn(structuredClone(powers), date, was, powerDials(was), new Set(regionsHeld(was)), (kind, what, on) => {
       if (kind === "peace") over.push([what, on]); if (tellsOf(what).some((id) => hasMet(was, id, on))) { const says = said(was, on, kind, what); if (says) rows.push({ on, what: ROW, id: what.id || `${what.by || what.a}-${kind}`, says }); }
     });
     let next = withAge(was, (age) => ({ powers: state, ...(rows.length ? told(age, ...rows) : {}) }));

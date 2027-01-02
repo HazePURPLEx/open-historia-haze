@@ -20,7 +20,7 @@ import "./crew.css";
 export const HIRE_PICK = "hire/";
 const monthSaid = (date) => daySaid(date).replace(/^\d+ /, ""), part = (times) => `${Math.round((times - 1) * 1000) / 10}%`;
 const ADDS = { turn: (much) => `Turns the ship ${much} quicker`, aim: (much) => `Its shots do ${much} more harm`, mend: (much) => `Mends the ship ${much} quicker`, heal: (much) => `The hurt get well ${much} quicker` };
-const WHY = { wins: "You won a fight", loses: "You lost a fight", hurt: "Was hurt in a fight", paid: "Paid on time", unpaid: "Wages not paid" }, GONE = { died: "Died", left: "Left you", robbed: "Robbed you and left", sold: "Told pirates of your ship", mutiny: "Took your ship", home: "Let go" };
+const WHY = { wins: "You won a fight", loses: "You lost a fight", hurt: "Was hurt in a fight", paid: "Paid on time", unpaid: "Wages not paid", talked: "You talked", bonus: "You paid them more", side: "You took their side", against: "You took the other side", quiet: "You left a quarrel alone" }, GONE = { died: "Died", left: "Left you", robbed: "Robbed you and left", sold: "Told pirates of your ship", mutiny: "Took your ship", home: "Let go" };
 const whySaid = ({ key, name }) => (key === "died" ? `${name} died` : WHY[key] || up(TASTES[key] || key)), feels = (loyal) => (loyal < 25 ? "low" : loyal < 45 ? "" : "high");
 const listed = (names) => (names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0]);
 const Named = ({ world, ship }) => <span data-no-translate={ship === OWN_DESIGN ? undefined : ""}>{shipCalled(world, ship)}</span>;
@@ -74,7 +74,7 @@ function Ship({ ship, world, when, said, onPick, map }) {
   return <article>
     <small><Named world={world} ship={ship.id} /></small>
     {crew.length ? <Rows all={crew} {...{ world, when, said, onPick }} /> : <p>Nobody works on it yet. You fly it alone.</p>}
-    {you.length > 0 && <p>{`By your powers you count as a ${listed(you.map(({ job }) => JOBS[job].name.toLowerCase()))} too, with a skill of ${you[0].skill}.`}</p>}
+    {you.length > 0 && <p>{((jobs, skill) => (you[0].job === "engineer" ? `By your powers you count as an ${jobs} too, with a skill of ${skill}.` : `By your powers you count as a ${jobs} too, with a skill of ${skill}.`))(listed(you.map(({ job }) => JOBS[job].name.toLowerCase())), you[0].skill)}</p>}
     {(crew.length > 1 || you.length > 0) && all.length > 0 && <><h4>Together</h4>{all.map((key) => <p key={key}>{ADDS[key](part(adds[key]))}</p>)}</>}
     {canWalkIn(world, ship.kind) && shipWithHim(world, when.date) && <button type="button" className="oh-space-go" onClick={() => map.board(ship.id)}>Walk aboard</button>}
     <button type="button" className="oh-space-go" data-quiet={canWalkIn(world, ship.kind) ? "" : undefined} onClick={() => onPick(`${HIRE_PICK}${ship.id}`)}>Hire somebody</button>
