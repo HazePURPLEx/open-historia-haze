@@ -5,6 +5,7 @@ import { jobBegun } from "../../../runtime/character.js";
 import { asksOf, askSaid } from "../../../runtime/space/age/programmes.js";
 import { himOn } from "../../../runtime/space/age/him.js";
 import { choicesOf, choiceSaid } from "../../../runtime/space/age/waits.js";
+import { rivalsWaiting } from "../../../runtime/space/owners/waits.js";
 import { dueToday } from "../../../runtime/dueStops.js";
 import { stillTrades } from "../business/model.js";
 
@@ -14,6 +15,7 @@ export const decisionsOf = (world, { cards = [], offered = null, date = "" } = {
   return [
     ...dueToday(world, date).map((one) => ({ key: one.id, icon: one.go.space ? "ship" : one.go.tab === "deals" ? "business" : "you", title: one.name, stops: true, go: one.go })),
     ...cards.filter((one) => one.status === "pending").map((one) => ({ key: `life:${one.occurrenceId}`, icon: "you", title: one.title, note: "", go: { events: true } })),
+    ...rivalsWaiting(world).map((one) => ({ key: `rival:${one.id}`, icon: "ship", title: one.says, stops: one.stops, go: { space: { place: "orbit", form: "choices" } } })),
     ...open.map((one) => ({ key: `space:${one.id}`, icon: one.kind === "ship" || one.kind === "raid" || one.kind === "leader" ? "ship" : one.kind === "faction" ? "flag" : "dome", title: choiceSaid(one), stops: Boolean(one.stops), go: one.kind === "faction" ? { space: { factions: true, craft: one.about } } : { space: {} } })),
     ...(world?.hisSpace?.age ? asksOf(world) : []).map((one) => ({ key: `ask:${one.id}`, icon: "flag", title: askSaid(one), go: { space: { others: true, craft: one.country } } })),
     ...(offered ? [{ key: "event", icon: "events", title: offered.title || offered.headline || "", go: { event: true } }] : []),
