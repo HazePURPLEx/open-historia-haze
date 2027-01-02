@@ -102,6 +102,7 @@ const NEW_UPDATES = [
         "\"Your last order\" in space says where you are going, not just that you are on your way.",
         "The crew page says \"an engineer\".",
         "You can open the map while walking in a people's city and go to another planet; the game no longer stops.",
+        "Nothing lies over the research and countries pages in space any more: every part of them can be read and pressed.",
       ],
     }],
   },
