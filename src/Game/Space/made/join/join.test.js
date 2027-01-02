@@ -22,7 +22,7 @@ const R = 1737000, cuts = cutsOf(R), way = (n) => { const y = 1 - (2 * (n + 0.5)
 // (A level ball in place of the world's own land.)
 const level = () => { const it = { high: 0, water: -1e9, hue: [0.1, 0.1, 0.1], patch: [1, 0], dent: 0 }; return { radius: R, sea: -1e9, at: () => { it.high = 100; return it; } }; };
 
-test("nothing of it is asked for unless the game was built for it", () => { const bare = { air: 0, life: 0 }; assert.equal(madeOn("moon", bare), null); assert.ok(madeOn("moon", bare, true)); assert.equal(madeOn("mars", bare, true), null); assert.equal(madeOn("moon", { air: 0.4, life: 0 }, true), null); });
+test("nothing of it is asked for unless the game was built for it", () => { const bare = { air: 0, life: 0 }; assert.equal(madeOn("moon", bare), null); assert.ok(madeOn("moon", bare, true)); assert.equal(madeOn("mars", bare), null); assert.ok(madeOn("moon", bare, true).name === "The Moon"); assert.equal(madeOn("moon", { air: 0.4, life: 0 }, true), null); });
 test("every place of a globe lies in a chart, the nearest one first, and comes back to where it was", () => {
   const charts = chartsOf(R), back = [0, 0, 0]; let two = 0;
   for (let n = 0; n < 4000; n += 1) { const p = way(n), at = charts.at(...p); assert.ok(at.many >= 1 && at.many <= 4); assert.ok(Math.abs(at.much.slice(0, at.many).reduce((a, b) => a + b) - 1) < 1e-9); if (at.many > 1) two += 1; for (let k = 0; k < at.many; k += 1) { assert.ok(at.much[k] <= at.much[0] + 1e-9); charts.back(at.id[k], at.x[k], at.z[k], back); assert.ok(Math.hypot(...back.map((v, m) => v - p[m])) * R < 1e-3); } }
@@ -64,7 +64,7 @@ test("its stones lie on the ground wherever on it he is, however far that chart 
 });
 test("a world with a sea has shores wherever its map has land, and open sea where it has none", () => {
   const radius = 4600000, sea = -1900, heights = groundOfWorld({ ...halves(radius, sea), made: madeOn(SEA, barsOf(SEA), true) }); let wet = 0, dry = 0, far = 0;
-  for (let n = 0; n < 600; n += 1) { const a = 0.3 + (n * 1500) / radius, h = heights.at(Math.sin(a), 0.1, Math.cos(a), 1.3); if (h.high < sea) wet += 1; else dry += 1; assert.ok(h.high < sea + 400); assert.equal(h.water, sea); if (heights.at(-Math.sin(a), 0.1, Math.cos(a), 1.3).high > sea) far += 1; }
+  for (let n = 0; n < 600; n += 1) { const a = 0.3 + (n * 1500) / radius, h = heights.at(Math.sin(a), 0.1, Math.cos(a), 1.3); if (h.high < sea) wet += 1; else dry += 1; assert.ok(h.high < sea + 400); assert.equal(h.water, sea); const out = heights.at(-Math.sin(a), 0.1, Math.cos(a), 1.3); if (out.high > sea) far += 1; assert.equal(out.water, sea, "there is water over the deepest floor too"); }
   assert.ok(wet > 40 && dry > 200, `${wet} wet, ${dry} dry`); assert.equal(far, 0);
 });
 test("a planet's air has its description's colours, haze and light, whether thin or thick, and the Moon keeps the game's", () => {
