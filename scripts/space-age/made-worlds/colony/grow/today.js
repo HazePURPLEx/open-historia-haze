@@ -40,8 +40,8 @@ export const wayShape = (long, half = 4, high = 6.4) => {
 };
 /** What all of it is drawn with. `lit`: how strongly the windows glow. */
 export const todayLook = (all, { lit = 0.5 } = {}) => {
-  const look = new MeshLambertMaterial({ vertexColors: true, side: DoubleSide }); look.onBeforeCompile = (s) => {
-    s.uniforms.td_lit = { value: lit }; s.uniforms.td_grain = all.grain; s.uniforms.td_sun = all.toSun;
+  const look = new MeshLambertMaterial({ vertexColors: true, side: DoubleSide }); look.userData.lit = { value: lit }; look.onBeforeCompile = (s) => {
+    s.uniforms.td_lit = look.userData.lit; s.uniforms.td_grain = all.grain; s.uniforms.td_sun = all.toSun;
     s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute vec4 stuff;varying vec4 vS;varying vec3 vP;varying vec3 vW;").replace("#include <project_vertex>", "#include <project_vertex>\nvS=stuff;vP=(modelMatrix*vec4(transformed,1.)).xyz;vW=normalize(mat3(modelMatrix)*objectNormal);\n#ifdef USE_INSTANCING\nvP=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;vW=normalize(mat3(modelMatrix)*mat3(instanceMatrix)*objectNormal);\n#endif");
     s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>
 varying vec4 vS;varying vec3 vP;varying vec3 vW;uniform float td_lit;uniform sampler2D td_grain;uniform vec3 td_sun;vec3 td_glow=vec3(0.);

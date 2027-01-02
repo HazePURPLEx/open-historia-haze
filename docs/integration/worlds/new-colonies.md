@@ -80,7 +80,7 @@ It comes together with the new worlds, because it needs their ground.
 - Without air: great domes over whole neighbourhoods. With air: open streets with trees.
 - A huge colony is more towns beside the first, not one giant city: 20 million are about forty towns.
 - From space at night it is a web of lights, drawn larger than life: 5,000 people are a clear point, 20 million a web seen from orbit. By day a soft trace of town from 500,000 up.
-- Later: the towers are too alike and need three or four shapes and a more human top; 20 million seen from 2 km up show little of their size.
+- The towers have had four shapes with gardens on top since 2 January 2027 ([towers, lights, buggy](colony-towers-lights-buggy.md)). Later: 20 million seen from 2 km up show little of their size.
 - **The buildings of today are reused and improved** (the owner's wish): the designs are there. They are brought onto the Fate Engine with its light, wear and people. Rooms painted into glass go: real rooms, or closed walls.
 - Code: `colony/grow/`. `node grow.mjs <folder> <air,near,open,open-near,ball,night,day> <people,…>` draws it; `today.js` turns today's shapes into the engine's.
 
@@ -109,7 +109,7 @@ For many colonies: one list of all of them with what each needs most, one button
 
 1. **Roads and pathways in the trial: done on 2 January 2027.** See [roads and buildings](colony-roads-and-buildings.md). Still to join: `ways` for each colony in the save.
 2. **The buildings: all eleven have a shape of their own since 2 January 2027,** made anew for this town (same page). Still to do: homes as they become in a city.
-3. **Every parked vehicle can be driven** (the owner's wish), with the rover's driving (`driving.md` and `vehicles.md` on `claude/project-thread-3cnyvr`): the open buggy first, six wheels later.
+3. **Every parked vehicle can be driven** (the owner's wish), with the rover's driving (`driving.md` and `vehicles.md` on `claude/project-thread-3cnyvr`): the open buggy first, six wheels later. **The open buggy can be driven in the trial since 2 January 2027** ([how](colony-towers-lights-buggy.md)); the others can't yet.
 4. **The planet's political map** (the owner's answer to the draft, 31 December 2026: roughly right, but it has to be based on the planet's own map; areas may be generated; it may begin with the home planets of the great civilisations).
    - One must recognise the planet one sees from space: the same coasts, seas, ice, canyons and ridges. On an ordinary world the draft's coasts and ridges already come from the heights its globe is painted from (`madeGround.js`). **A people's home has a look of its own from space, and the draft of the Hurn's doesn't follow it:** its areas have to be cut from what that look shows.
    - The planet's own ground shows faintly through the colours, above all on worlds without a sea, so that they are no flat sheet of colour.
@@ -117,7 +117,7 @@ For many colonies: one list of all of them with what each needs most, one button
 5. A camp of six with its own small beginnings, instead of the long street.
 6. Real shapes for the other eleven buildings in the trial: done, see 2.
 7. The town plan (`colony/plan/townPlan.js`) lays its roads to lots only; it has to lay them to a building that stands anywhere, and around it. Far shapes for 500,000 people and more (13 to 125 million triangles without them).
-8. More shapes of towers, other kinds of ground, real old saves; the rest of the page for each colony; the hard edge in the sand.
+8. Other kinds of ground, real old saves; the rest of the page for each colony; the hard edge in the sand.
 9. Joining the save's new shape (below) to the game: `spot` in a plot's row, and "beside" by distance.
 10. Closed worlds, decided on 31 December 2026: nobody founds a colony on a world where another people has its home or a colony. It goes through `noColony` (`homes.js`), so that every way of founding asks it. For the future: the zoomed-in view of the ground is off on their worlds. Whether the empty planets round a people's own star are closed too is still open.
 
