@@ -1,5 +1,5 @@
 /*! Open Historia — the page that photographs a battle in space © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// Not part of the game. shots.mjs opens it. A shot: { name, fight (fights.js), seconds (how long the battle has gone on, worked out without a picture), on: { side, kind, n } (whom he looks at), from: [right, up, back] in lengths of that ship, ship, w, h, seed }.
+// Not part of the game. shots.mjs opens it. A shot: { name, fight (fights.js), seconds (how long the battle has gone on, worked out without a picture), on: { side, kind, n } (whom he looks at), from: [right, up, back] in lengths of that ship, ship, w, h, seed, and whatever of the fight is another (theirs, them) }.
 import * as THREE from "three";
 import { stepBattle, there } from "../../../src/Game/Space/fly/battle/battle.js";
 import { createBattleScene } from "../../../src/Game/Space/fly/battle/scene.js";
@@ -14,10 +14,11 @@ import { FIGHTS, filesOf, madeOf, sidesOf } from "./fights.js";
 
 const canvas = document.getElementById("c"); let renderer = null, place = null, fly = null, had = "";
 const STEP = 1 / 30, V = (...a) => new THREE.Vector3(...a);
-window.shoot = async ({ fight = "mid", seconds = 20, on = null, from = [1.2, 0.5, 1.4], ship = "kestrel", w = 1280, h = 720, seed = 7, many = 1 }) => {
+window.shoot = async ({ fight = "mid", seconds = 20, on = null, from = [1.2, 0.5, 1.4], ship = "kestrel", w = 1280, h = 720, seed = 7, many = 1, ...more }) => {
+  const its = { ...FIGHTS[fight], ...more };
   if (!renderer) { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true, powerPreference: "high-performance" }); place = withBattle(await placeToFly({ place: "saturn", bars: barsNow(asFound("saturn")), towns: [] })); }
-  const key = JSON.stringify([fight, ship, seed]); let made = 0;
-  if (key !== had || fly.state.seconds > seconds) { fly?.dispose(); await fleetShipsReady(filesOf(FIGHTS[fight])); await shipsReady(madeOf(FIGHTS[fight])); const t = performance.now(); fly = createBattleScene(canvas, { place, sides: sidesOf(FIGHTS[fight]), craft: craftOf(ship), calm: true, seed, on: renderer }); had = key; made = Math.round(performance.now() - t); }
+  const key = JSON.stringify([fight, ship, seed, more]); let made = 0;
+  if (key !== had || fly.state.seconds > seconds) { fly?.dispose(); await fleetShipsReady(filesOf(its)); await shipsReady(madeOf(its)); const t = performance.now(); fly = createBattleScene(canvas, { place, sides: sidesOf(its), craft: craftOf(ship), calm: true, seed, on: renderer }); had = key; made = Math.round(performance.now() - t); }
   const { state } = fly, { you } = state; fly.size(32, 18, 1); const safe = () => { you.hull = you.k.hull; you.shield = you.full; };
   const t0 = performance.now(); let steps = 0; while (state.seconds < seconds - 1.6 && !state.over) { stepBattle(state, { aim: { from: you.at.clone(), way: V(0, 0, -1).applyQuaternion(you.turn) }, x: 0, y: 0, muzzles: fly.ship.muzzles }, STEP); state.events.length = 0; safe(); steps += 1; } const sums = (performance.now() - t0) / Math.max(1, steps);
   // He is put beside whom he looks at, and looks at it: the camera follows within a second and a half.

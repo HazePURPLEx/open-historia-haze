@@ -7,13 +7,14 @@ Branch `claude/project-thread-1slwja`. Built on the engine's branch (`claude/pro
 - Which of two sides begins its oval half a round behind the other is chance now. It was always the second, and of two equal fleets the first won 7 battles in 10.
 - The guns on the Hurn's great ship: the owner's picture shows none. Two-barrelled plasma guns and small dust guns, in the ship's own iron. They only look so: they do what a warship's usual guns do.
 - It fights as a warship does (weight 3). Its length, 420 metres, is the owner's.
-- One more fight on the trial page: three great ships against four Cruisers.
+- One more fight on the trial page: three great ships and twelve small ones of the Hurn against four Cruisers.
+- Three lengths the design doesn't give, our pick: the Hurn's small fighting ship 22 metres, their cargo ship 130, their passenger ship 60. In a battle the small one is as strong as a raider.
 
 ## What was made
 - `src/Game/Space/made/battle/hulls.js`: one drawer for every ship of a battle. `kinds.js`: a kind of ship as one of the engine's own looks.
-- `src/Game/Space/made/ships/`: a clay for ships (`clay.js`), one surface for all of them (`look.js`), the list (`index.js`), and the Hurn's great ship with its guns (`hurn/`).
+- `src/Game/Space/made/ships/`: a clay for ships (`clay.js`), one surface for all of them (`look.js`), the list (`index.js`), and the four ships of the Hurn with the great one's guns (`hurn/`). The cargo and the passenger ship have no guns and are in no battle yet: they are there for the traffic.
 - `src/Game/Space/fly/battle/settled.js`: a battle between any two parties that nobody flies, in the shape `bySum` gives.
-- `scripts/space-age/battle-test/shots.mjs`: photographs a battle.
+- `scripts/space-age/battle-test/shots.mjs`: photographs a battle; with `ships-page.js` as its fourth argument, one ship by itself.
 
 ## What is still the trial's own code
 Human and pirate ships go through the engine's drawer but keep their own paint. Explosions, shots, shields, sky and planet are drawn as before.
@@ -21,11 +22,12 @@ Human and pirate ships go through the engine's drawer but keep their own paint. 
 ## Measured
 - To draw, before and now: 35 calls and 1.208 million triangles in the Huge battle, both the same. In the Battle, 26 calls and 0.286 million, both the same.
 - The great ship: 23,900, 15,300 or 3,350 triangles by its size on screen.
+- The other three, near: 7,300 (small fighting ship), 16,200 (cargo), 11,800 (passenger).
 - Duels by script, 100 flights each, plain and good pilot: Hunter 80% and 81%, 99 and 98 s; Marksman 78% and 77%, 50 and 51 s; Ambusher 80% and 73%, 110 and 111 s.
 - Equal fleets without a player: the first side won 43 and 44 of 100 (it was 75 and 66).
 
 ## Tested
-The tests of `fly/battle`, `fly/arsenal`, `age/battles.test.js` (98) and `settled.test.js` (3) pass. The trial page ran in Chromium from a subfolder without an error.
+The tests of `fly/battle`, `fly/arsenal`, `age/battles.test.js` (98), `settled.test.js` (3) and `made/ships/ships.test.js` (2) pass. The trial page ran in Chromium from a subfolder without an error.
 
 ## Not tested
 A real graphics card (pictures a second), the page as it stands online, the full suite, and anything in the game itself.
