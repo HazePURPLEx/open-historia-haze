@@ -152,7 +152,7 @@ const NOTHING = () => {};
 const BARS = ["oh-menu-button", "oh-along", "oh-clear-date", "oh-live-buttons", "oh-main-quiet", "oh-seat-back"].map((one) => `.${one}`).join();
 // An open page lies over the map as well, and no name sticks out from behind it. (The middle of the map stays where it is for that.)
 // i18n-ignore: where it is found.
-const PAGE = "section.oh-win[role=dialog]:not(.oh-space-map)";
+const PAGE = ".oh-win:not(.oh-space-map)";
 // A way of his own of more days than this goes by a month a second, and a shorter one a day a second.
 const AT_ONCE = 30;
 const NOWHERE = Object.freeze({ level: 1, region: 0, star: "sun", place: "orbit", spot: "", colony: "", page: "", pick: "", form: "", stay: false, among: null });
@@ -237,7 +237,7 @@ export function SpaceMap({ game = "", onClose, onReady, drawer = 0, events = fal
   // --- The map itself
   useEffect(() => {
     let own = null; const root = document.documentElement; root.classList.add("oh-space-on");
-    const pages = () => { const mine = box.current?.getBoundingClientRect(); return mine ? [...document.querySelectorAll(PAGE)].filter((one) => one.checkVisibility({ visibilityProperty: true })).map((one) => one.getBoundingClientRect()).map((one) => [one.left - mine.left, one.top - mine.top, one.right - mine.left, one.bottom - mine.top]) : []; };
+    const pages = () => { const mine = box.current?.getBoundingClientRect(); return mine ? [...document.querySelectorAll(PAGE)].filter((one) => one.checkVisibility({ opacityProperty: true, visibilityProperty: true })).map((one) => one.getBoundingClientRect()).map((one) => [one.left - mine.left, one.top - mine.top, one.right - mine.left, one.bottom - mine.top]) : []; };
     const covered = () => { const mine = box.current?.getBoundingClientRect(); return mine ? [...[head, rail, card].map((one) => one.current), ...document.querySelectorAll(BARS)].map((one) => [one?.getBoundingClientRect(), one === card.current && latest.current.clear && !one?.dataset.dock]).filter(([one]) => one?.width).map(([one, goes]) => [one.left - mine.left - 6, one.top - mine.top - 6, one.right - mine.left + 6, one.bottom - mine.top + 6, goes]) : []; };
     const onTell = ({ l, level, star, world: on, spot, region, near, waiting, flying, scale }) => {
       spaceSound().hole(star.hole ? nearHole(Math.exp(l)) : 0);

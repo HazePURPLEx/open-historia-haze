@@ -55,7 +55,7 @@ What `runtime/space/owners/quarrels.js` and `loans.js` keep is now on the map of
 - `fleetsOfOthers` has them first, with `comes: true`. The same warships aren't drawn a second time where they came from. A great people's fleet has its people's light colour.
 - A press on such a fleet opens the usual card at the right, with `RivalCard` in it: pay, bluff or fight.
 - `dueStops.js` stops a skip and running time on those days, under the one rule `n-due`, whose words now say so. Running time and a skip in space also stop on the day somebody says that they come.
-- Not done: an ordinary skip of more than half a year can begin before a rival has said anything and end after it was there. The stop is worked out from what is known as the skip begins.
+- A skip also ends on the day somebody in space makes a demand, when the demand is made in the middle of the skip (`runtime/space/owners/demandAhead.js`: the days of space are gone through once before the skip, and nothing of that is kept). Under the same switch as the other stops. Looked at in the game: a year from 27 January 2041 ended on 1 February, the day House Keld of the Hurn named a price, and its card stood first under Today. Going through a year took a tenth of a second to half a second here. What is sent to the AI is the same (two skips recorded before and after).
 - The Hurn and Ruzhan set out on the day they speak and are there on the day the record has, whatever their engines would take.
 
 ## Fleets along the lanes (2 January 2027)
@@ -68,3 +68,7 @@ The owner chose it: the real way, and the real time.
 - Of the 40 near stars 8 take as long as before, the middle one 1.32 times, the worst 2.4 times. The great peoples' homes take 1.2 to 1.55 times.
 - A fleet already on its way keeps the day it had. The great peoples' war fleets are drawn along the lanes and keep their times.
 - `greatHomes.js` and `throws.js` were taken out of `homes.js` and `rule.js`, which still hand them on, to break an import cycle.
+
+## Two small faults of the map (2 January 2027)
+- A planet's name had no place when a button lay over it (Uranus under "Back to your ship"): it now goes under the button.
+- Names on the map no longer stick out from behind an open page or the timeline (the Moon's did, behind the Earth's page).

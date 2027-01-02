@@ -7,7 +7,7 @@ import { changesOf } from "./builtIn.js";
 
 export const NUMBERS = Object.freeze([
   { id: "n-asks", usual: 2, text: "At most {n} things a month wait for your answer: requests, offers, crises. The rest is told as news." },
-  { id: "n-due", usual: 1, only: true, text: "Time stops by itself on a day something of yours falls due: the last day of a job you took, what a deal asks of you, somebody you are to meet, the day you arrive, and the day before somebody comes for your land or your money." },
+  { id: "n-due", usual: 1, only: true, text: "Time stops by itself on a day something of yours falls due: the last day of a job you took, what a deal asks of you, somebody you are to meet, the day you arrive, the day somebody in space makes a demand on you, and the day before somebody comes for your land or your money." },
   { id: "n-lanes", usual: 1, only: true, text: "Everybody's fleets fly from star to star along the lanes, so most trips take longer than straight there. Your own ship still flies straight." },
   { id: "n-steps", usual: 3, text: "About {n} people in your life move a step towards what they want in a month." },
   { id: "n-left", usual: 35, text: "A bar on your You screen that nothing has built for {n} days loses a point a week, never under where it began." },
