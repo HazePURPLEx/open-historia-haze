@@ -114,7 +114,8 @@
   .oh-clear .oh-flat.oh-flat .oh-flat-card, .oh-clear .oh-space.oh-space-map[data-clear] > aside:not([data-moved], [data-dock=strip]) { border-radius: 10px; left: auto; translate: none !important; right: calc(var(--m) + var(--d)); top: 4.6rem; }
   .oh-clear .oh-flat.oh-flat.oh-flat .oh-flat-card, .oh-clear:has([data-atlas-credit]) .oh-flat.oh-flat .oh-flat-card { box-sizing: border-box; max-height: calc(100vh - 4.6rem - 19.7rem); }
   .oh-clear .oh-space.oh-space-map.oh-space-map[data-clear] > aside[data-dock][data-dock]:not([data-moved], [data-dock=strip]) { max-height: calc(100vh - 4.6rem - 12rem); }
-  .oh-clear .oh-space.oh-space-map[data-clear] > aside[data-dock=strip]:not([data-moved]) { top: 4.4rem; }
+  /* (In the middle of the window; where that leaves too little room beside the list of what is his, as with the Advisor open, as far to the right as it takes to stay clear of it.) */
+  .oh-clear .oh-space.oh-space-map[data-clear] > aside[data-dock=strip]:not([data-moved]) { box-sizing: border-box; left: calc((100vw - var(--d)) / 2 + clamp(0rem, (91.6rem - 100vw + var(--d)) / 2, 9.9rem)); max-width: min(100vw - var(--d) - 21.6rem, max(52rem, 100vw - var(--d) - 39.6rem)); top: 4.4rem; }
   .oh-clear .oh-near-line { display: none; }
   .oh-clear .oh-flat.oh-flat.oh-flat .oh-flat-zoom { background: #0d1117f2 !important; border-radius: 10px !important; bottom: calc(var(--m) + 15.1rem); right: calc(var(--m) + var(--d)); }
   .oh-clear .oh-flat .oh-flat-zoom > button:nth-child(3) { display: none; }

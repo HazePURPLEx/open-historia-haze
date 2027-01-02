@@ -1,4 +1,4 @@
-/*! Open Historia — sending his own ship by a press on the map: press it, press where it goes © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+/*! Open Historia — sending his own ship on the map: press it, press where it goes with the right button © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // The owner, 29 December 2026: "my ship should be easily clickable and fly where needed". The same as a fleet (send/fleet.js), and the same trip as "Fly there" on the card of a world: he goes along
 // in it, in as many days (runtime/space/age/pilot.js, withOwnTrip). Pure.
 //   On its way round the Sun it turns where it is, and goes straight there from that spot, as when he steers it himself (fly/system/inGame.js).
@@ -22,9 +22,10 @@ import { daySaid } from "../spaceView.js";
 import { worldMeant } from "./fleet.js";
 import { isLongWay } from "./longWay.js";
 
-const upper = (text) => text.replace(/^the /, "The "), planet = (key) => (key === "moon" ? "earth" : key);
+const upper = (text) => text.replace(/^the /, "The ");
+export const planet = (key) => (key === "moon" ? "earth" : key);
 // Where it is on its road, in AU from the Sun; and how many days it takes from there to a world, straight on.
-const spotOn = (road, date) => wayOf(road)?.(road.share) || planetAt(planet(road.from), date);
+export const spotOn = (road, date) => wayOf(road)?.(road.share) || planetAt(planet(road.from), date);
 const daysFrom = (world, at, to, date) => {
   if (takesNoTime(world, date)) return 1; const engine = engineByHand(world, date), dials = { rocket: ruleNumber(world, "w-rocket"), nuclear: ruleNumber(world, "w-nuclear") }; let days = 1;
   for (let turn = 0; turn < 6; turn += 1) { const goal = planetAt(planet(to), addGameDays(date, days)); if (!goal) return null; days = Math.max(1, Math.round(daysByHand(engine, Math.hypot(goal.x - at.x, goal.y - at.y) * AU_KM, dials))); }
