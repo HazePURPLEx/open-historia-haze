@@ -839,6 +839,8 @@ export const SPACE_POWERS = Object.freeze([
   part("h-liked-years", 5, "They think so for {n} years, and it counts once at a time. Deleted, it counts for good.", { high: 1000 }),
   part("h-skill", 100, "With a power that flies or mends your ship, you count as somebody aboard with a skill of {n} of 100.", { none: 0 }),
   part("h-lead", 15, "With a power that leads, fleets that fight beside you do {n}% more harm, unless an admiral of theirs does better."),
+  { id: "h-bluff", usual: 1, only: true, text: "With a power that brings luck, whoever comes for your land or names a price always believes your bluff. Deleted, they believe it as often as anybody's." },
+  { id: "h-wins", usual: 1, only: true, text: "With a power that makes peoples like you, you can win over whoever comes for your land or names a price. They turn round, and whoever wanted land offers to buy it instead. Deleted, you can't." },
   part("h-bubble", 10, "With a power that shields your ship, nothing can hurt the ship you fly for {n} seconds. Deleted, for the whole battle.", { none: 99999, high: 99999 }),
   part("h-bubble-rests", 60, "Then that power rests for {n} seconds.", { high: 9999 }),
   part("h-leaps", 5, "With a power that strikes ships in a row, it leaps through up to {n} enemy ships in front of you. Deleted, through all it reaches.", { none: 9999, high: 9999 }),

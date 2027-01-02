@@ -55,6 +55,21 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // runtime/space/owners/quarrels.js, runtime/powerSpace.js
+  {
+    id: "2027-01-powers-against-rivals",
+    kind: "minor",
+    date: "2027-01-02",
+    banners: [{
+      title: "Your powers against rivals",
+      items: [
+        "When a rival sends ships for your land, a power that makes peoples like you can win them over. In Rise to Power that is Magnetism.",
+        "They turn round, and offer to buy the land instead. You can still say no.",
+        "A house of the Hurn that names a price leaves you alone.",
+        "With a power that brings luck, such as Fortune Thread, a bluff is always believed.",
+      ],
+    }],
+  },
   // runtime/powerSpace.js, Game/Space/fly/battle/powers.js, Game/Space/made/powers
   {
     id: "2027-01-powers-in-battle",
