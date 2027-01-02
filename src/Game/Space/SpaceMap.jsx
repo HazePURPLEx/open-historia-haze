@@ -179,13 +179,13 @@ export function SpaceMap({ game = "", onClose, onReady, drawer = 0, events = fal
   const live = useRuntimeState("world", (value) => value), date = useRuntimeState("game", dateOf) || "", player = useRuntimeState("game", playerOf) || "", round = useRuntimeState("game", roundOf) || 0, unread = useUnseenEventIds().size > 0;
   // (What a turn has brought is on the map once he has read of it.)
   const [kept, setKept] = useState(live); useEffect(() => { if (!unread) setKept(live); }, [live, unread]);
-  const world = unread ? kept : live, said = useSpaceSaid({ player, date, round, onUp: () => { if (!reduceMotionEnabled() && !seatNow() && !findHim(world, date)) onClose(); } }), when = useMemo(() => ({ date, round }), [date, round]);
+  const world = unread ? kept : live, said = useSpaceSaid({ player, date, round }), when = useMemo(() => ({ date, round }), [date, round]);
   const away = useFolded();
   const [at, setAt] = useState(() => { const wanted = wantedSpace(), to = wanted && askedFor(wanted); return { ...NOWHERE, ...(left.get(game) || {}), page: "", form: "", breaks: false, ...(to ? partOf(live, to) : {}) }; }), broken = useRef(at.breaks ? at.place : "");
   const [told, setTold] = useState({ waiting: false, over: 0, moon: "" }), [ground, setGround] = useState(null), [plan, setPlan] = useState(null), [none, setNone] = useState(false), [sends, setSends] = useState(null), [film, setFilm] = useState(""), noFilm = useCallback(() => setFilm(""), []), [aloft, setAloft] = useState({}), [free, setFree] = useState({ left: 0, width: "100%" }), [seen] = useState(createSeen);
   const box = useRef(null), card = useRef(null), head = useRef(null), rail = useRef(null), dot = useRef(null), zoom = useRef(null), latest = useRef(null), now = useRef(null), way = useRef(null);
   useDoing(`the map of space: ${LEVELS[at.level] || "another"}${placeAt(at.place) ? `, ${at.place}` : ""}`); useDoing(ready ? "" : "opening space");
-  useEffect(() => { left.set(game, at); keepFor(game, { at: { level: at.level, star: at.star, place: at.place, region: at.region } }); });
+  useEffect(() => { left.set(game, at); keepFor(game, { at: { level: at.level, star: at.star, place: at.place, region: at.region, spot: at.spot, colony: at.colony } }); });
 
   // --- Clear view (near/): one small card beside what he pressed, and the pages behind the menu (GameUI/menu/).
   const clear = useClear() && playerIsPerson(world, player), nearFleet = clear && at.page === "fleets" && at.pick && fleetNamed(world, at.pick) ? at.pick : "", onStation = !at.page && at.level < 2 && at.place && !at.spot && !at.colony && at.pick ? stationBy(world, at.pick) : null, nearShip = clear && at.page === "fleets" && at.pick === OWN_SHIP && Boolean(flownShip(world)), pressed = nearFleet || (nearShip ? OWN_SHIP : at.among?.[0] || ""), about = [at.page, pressed, at.level < 2 ? "" : at.level, at.star, at.place, at.spot, at.colony, at.region, onStation?.id || ""].join("|");
@@ -393,7 +393,7 @@ export function SpaceMap({ game = "", onClose, onReady, drawer = 0, events = fal
       {person && !unread && !page && <LoadsAboard {...{ world, when, said }} />}
       {person && !unread && !page && <YourJobs {...{ world, when, said, map }} />}
       {person && !unread && !page && boardsOn(world, at, date).map((id) => <JobBoard key={id} at={id} {...{ world, player, when, said }} folded named={!at.colony} />)}
-      {unread ? <><p>Finish reading the latest events first. This page has what came of them.</p><button type="button" className="oh-space-go" onClick={() => { onClose(); showEventOnTimeline("", { open: true }); }}>Read them</button></>
+      {unread ? <><p>Finish reading the latest events first. This page has what came of them.</p><button type="button" className="oh-space-go" onClick={() => showEventOnTimeline("", { open: true })}>Read them</button></>
         : page === "research" ? <ResearchCard {...shared} pick={picked} onPick={onTree} />
         : page === "countries" ? <CountriesCard {...shared} pick={picked} onPick={onOthers} looks={!runs} />
         : page === "factions" ? <FactionsCard {...shared} pick={picked} onPick={onFactions} />

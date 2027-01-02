@@ -3184,13 +3184,13 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
   };
 
 
-  // Blank scenario from the menu's + tile: create (seeded server-side from the
-  // default scenario) and drop straight into its editor, above the menu.
+  // Blank scenario from the menu's + tile: create (on Fate's map and as one
+  // person, server/fateStart.js) and drop straight into its editor, above the menu.
   const handleCreateScenario = async () => {
     setEditorError(null);
     setIsBusy(true);
     try {
-      const details = await createScenario({ name: "New Scenario", setActive: true });
+      const details = await createScenario({ name: "New Scenario", fate: true, setActive: true });
       await openScenarioEditor(details.scenario.id);
     } catch (nextError) {
       setEditorError(nextError.message);

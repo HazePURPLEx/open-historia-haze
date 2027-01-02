@@ -7,7 +7,7 @@ import { useFailureReportButton } from "./saveDebugLog.js";
 // (runtime/saveDebugLog.js): Save the log with the crash attached, or, with
 // logging off, copy the crash on its own. A component of its own because the
 // boundary is a class and the button is a hook.
-const CrashReportButton = ({ error, componentStack }) => {
+export const CrashReportButton = ({ error, componentStack }) => {
   const report = useFailureReportButton({
     buildIncident: () => buildRenderCrashIncident(error, componentStack),
     copyIdleLabel: "📋 Copy crash details",
@@ -25,6 +25,29 @@ const CrashReportButton = ({ error, componentStack }) => {
       {report.label}
     </button>
   );
+};
+
+// Put in the log, once, with where it threw and in which part. What comes back is the whole component stack, for the report button. `page`: the page it was in, where only that one closes (PageGuard.jsx).
+export const noteCrash = (error, info, page = "") => {
+  // For a developer with DevTools open, and kept out of the diagnostics log:
+  // the crash entry below is the log's one record of it, so it is not read as
+  // two crashes.
+  withConsoleCaptureMuted(() => console.error("Render crash caught by ErrorBoundary:", error, info?.componentStack));
+  // A render crash is the one entry a reader should never have to hunt for,
+  // so it gets its own category — the first frames of the error's own stack,
+  // which say where it threw, and of the component stack, which name the
+  // panel that blew up. Both whole go in the report the Save button makes.
+  const componentStack = String(info?.componentStack || "");
+  logDebugEvent("crash", page ? `Render crash in one page (${page}): that page closed.` : "Render crash caught by the error boundary.", {
+    error: `${error?.name || "Error"}: ${error?.message || String(error)}`,
+    stack: String(error?.stack || "").trim().split("\n").slice(1, 4).map((line) => line.trim()).join(" <- "),
+    componentStack: componentStack.trim().split("\n").slice(0, 4).join(" <- "),
+  });
+  // Written out now rather than on the debounce: the player's next move may be
+  // a reload, and the whole point of persisting the log is that it survives
+  // that.
+  flushDebugLog();
+  return componentStack;
 };
 
 // Catches render/lifecycle/constructor throws in the map, game UI and panels so a
@@ -47,25 +70,7 @@ class ErrorBoundary extends React.Component {
   }
 
   componentDidCatch(error, info) {
-    // For a developer with DevTools open, and kept out of the diagnostics log:
-    // the crash entry below is the log's one record of it, so it is not read as
-    // two crashes.
-    withConsoleCaptureMuted(() => console.error("Render crash caught by ErrorBoundary:", error, info?.componentStack));
-    // A render crash is the one entry a reader should never have to hunt for,
-    // so it gets its own category — the first frames of the error's own stack,
-    // which say where it threw, and of the component stack, which name the
-    // panel that blew up. Both whole go in the report the Save button makes.
-    const componentStack = String(info?.componentStack || "");
-    logDebugEvent("crash", "Render crash caught by the error boundary.", {
-      error: `${error?.name || "Error"}: ${error?.message || String(error)}`,
-      stack: String(error?.stack || "").trim().split("\n").slice(1, 4).map((line) => line.trim()).join(" <- "),
-      componentStack: componentStack.trim().split("\n").slice(0, 4).join(" <- "),
-    });
-    this.setState({ componentStack });
-    // Written out now rather than on the debounce: the player's next move is the
-    // Reload button below, and the whole point of persisting the log is that it
-    // survives that.
-    flushDebugLog();
+    this.setState({ componentStack: noteCrash(error, info) });
   }
 
   handleReload = () => {

@@ -53,6 +53,7 @@ import {
   pickHubProvenance,
 } from "./hubProvenance.js";
 import { isAsShipped } from "./bundledScenarios.js";
+import { FATE_START_FEATURES, fateMap } from "./fateStart.js";
 import { movedCampaign } from "./campaignMove.js";
 import { planRestorePointSlots, publicRestorePointIndex } from "./restorePoints.js";
 import { scenarioMusicField } from "./scenarioMusic.js";
@@ -2405,6 +2406,8 @@ const createScenario = ({
   countryNameOverrides,
   description,
   eyebrow,
+  // Made from nothing with "Create Scenario": it begins on Fate's map, as one person (fateStart.js).
+  fate = false,
   features,
   heroSubtitle,
   heroTitle,
@@ -2468,13 +2471,21 @@ const createScenario = ({
         getScenarioUploadPath(scenarioId, assetKey),
       );
     }
+    const map = fate ? fateMap() : null;
+    if (map) {
+      const worldPath = getScenarioJsonPath(scenarioId, "world"), gamePath = getScenarioJsonPath(scenarioId, "game");
+      writeJsonFile(worldPath, { ...readJsonFile(worldPath, {}), ...map.world });
+      writeJsonFile(gamePath, { ...readJsonFile(gamePath, {}), country: "" });
+      writeJsonFile(getScenarioJsonPath(scenarioId, "colors"), map.colors);
+      for (const [assetKey, file] of Object.entries(map.files)) copyFileIfPresent(file, getScenarioUploadPath(scenarioId, assetKey));
+    }
   }
 
   const createdAt = new Date().toISOString();
   writeJsonFile(getScenarioMetaPath(scenarioId), {
     accentColor: accentOrDefault(accentColor, DEFAULT_SCENARIO_META.accentColor),
                 coverImageContentType: sourceScenario?.coverImageContentType ?? null,
-                features: normalizeFeatureSettings(features ?? sourceScenario?.features),
+                features: normalizeFeatureSettings(features ?? sourceScenario?.features ?? (fate ? FATE_START_FEATURES : undefined)),
                 countryNameOverrides:
                 countryNameOverrides && typeof countryNameOverrides === "object"
                 ? countryNameOverrides

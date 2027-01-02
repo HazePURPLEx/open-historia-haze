@@ -57,6 +57,54 @@ import { RELEASES } from "./notesReleases.js";
 const NEW_UPDATES = [
   // (What waits with the Liss: notesLiss.js.)
   ...(lissOpen() ? LISS_UPDATES : []),
+  // server/fateStart.js, runtime/space/age/him.js, Space/aboard/Crew.jsx
+  {
+    id: "2027-01-new-worlds-begin-as-fate",
+    kind: "minor",
+    date: "2027-01-02",
+    banners: [{
+      title: "New worlds begin as Fate",
+      items: [
+        "\"Create Scenario\" now begins on Fate's own map, and you play as one person. A country or a group is a switch on the scenario's Simulation page.",
+        "\"Your last order\" in space says where you are going, not just that you are on your way.",
+        "The crew page says \"an engineer\".",
+        "You can open the map while walking in a people's city and go to another planet; the game no longer stops.",
+      ],
+    }],
+  },
+  // GameUI/main/, runtime/PageGuard.jsx, Space/seat/kept.js, Map/worldMapNeeded.js
+  {
+    id: "2027-01-one-screen",
+    kind: "major",
+    date: "2027-01-02",
+    banners: [{
+      theme: "oneScreen",
+      title: "One screen, from your home to the stars",
+      lead: "Earth and space were two games with two sets of buttons. Now there is one screen, and it stays the same wherever you are.",
+      sections: [
+        { icon: "map", heading: "One way up and down", items: [
+          "Home, World, Solar System and Stars stand at the bottom right, on Earth and in space.",
+          "What is yours is listed at the left. Press a home, a person, a world or a fleet to go to it.",
+          "A new game opens at your home, not on the whole world.",
+        ] },
+        { icon: "calendar", heading: "One clock, one money line", items: [
+          "Pause, play, faster and skip ahead are in one place at the top, and run Earth and space together.",
+          "Your money stands beside the date: pounds and credits, and what a full month brings or costs.",
+          "Settings and Exit game are at the top left.",
+        ] },
+        { icon: "eye", heading: "Type it, or pick it", items: [
+          "The box at the bottom is always there. Type what you want to do, or the name of a place, a person or a page to go there.",
+          "Above it stands what waits for your decision today.",
+          "Ships and fleets share one page.",
+        ] },
+        { icon: "star", heading: "You stay where you are", items: [
+          "Loading a game brings you back to the very place you left, in space too.",
+          "Launching something, skipping time and reading the news no longer throw you back to the map of the Earth. News has a button that takes you there.",
+          "If one page breaks, only that page closes, and the game goes on.",
+        ] },
+      ],
+    }],
+  },
   // GameUI/people/, runtime/people.js, phoneCalendar.jsx, AdvisorRecipients.jsx, Space/near/nearSaid.js, AI/gameplay.js
   {
     id: "2027-01-mends-2-january",

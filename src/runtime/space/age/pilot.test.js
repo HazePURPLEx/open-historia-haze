@@ -5,7 +5,7 @@ import { spaceHolds } from "./credits.js";
 import { withDevMode } from "../../devMode.js";
 import { FIRST_DESIGN, withDesign } from "./design.js";
 import { daysByHand, straightDays } from "../orbits.js";
-import { himOn, wayFor } from "./him.js";
+import { himOn, himPart, wayFor } from "./him.js";
 import { fliesRound, flownShip, OWN_SHIPS, ownShipNeeds, ownShipPrice, ownShips, pilotPart, shipNamed, boundFor, wayToFly, shipAt, withShipAt, withLanding, withOwnArrival, withOwnCourse, withOwnTrip, withShipBought, withShipFlown } from "./pilot.js";
 import { ageOf, normalizeAge } from "./record.js";
 import { goingHome, settleSpaceOnly, stoppedOf } from "./stopped.js";
@@ -27,6 +27,10 @@ test("he buys each of them once, for what the Rules & AI page says, and flies th
 test("he needs Life Support and a launch site of his own, unless he takes that rule away", () => {
   assert.deepEqual(ownShipNeeds(world({ found: ["Rocketry"], site: null }), DAY), { tech: true, site: true }); assert.match(withShipBought(world({ found: ["Rocketry"] }), ME, "anvil", when).problem, /Life Support/); assert.match(withShipBought(world({ site: null }), ME, "anvil", when).problem, /launch site/);
   const free = world({ found: ["Rocketry"], site: null, builtInRules: { "n-own-ship-needs": "" } }); assert.equal(ownShipNeeds(free, DAY), null); assert.equal(withShipBought(free, ME, "anvil", when).problem, undefined);
+});
+test("what the history and \"Your last order\" say of a flight is where to", () => {
+  const his = owned({ found: NEAR }), dev = withDevMode(his, true, DAY), said = (had, place) => himPart.moved(ageOf(had), ageOf(withOwnTrip(had, place, when).world), had);
+  assert.deepEqual([said(his, "moon"), said(dev, "moon"), said(dev, "mars")], [["You are going to the Moon"], ["You went to the Moon"], ["You went to Mars"]]);
 });
 test("the record is as small as it can be, and nothing in it is lost", () => {
   const { pilot } = ageOf(owned()); assert.deepEqual(pilot, { ships: [{ id: "own-1", kind: "kestrel", on: DAY }], flies: "own-1" });

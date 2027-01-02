@@ -1,9 +1,9 @@
 /*! Open Historia — portions (defensive date rendering) © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { HeIsAway } from "../Space/HeIsAway.jsx";
 import { flyFlat } from "../PoliticalMap/store.js";
-import { findHim } from "../Space/findHim.js";
-import { openSpace, shutSpace } from "../Space/openSpace.js";
+import { himOn } from "../../runtime/space/age/him.js";
+import { isSpaceShown, onSpaceShown, shutSpace } from "../Space/openSpace.js";
 import { createEventFlagLookup, eventMatchesSearch, eventReaderMode } from "./eventsWorkspace.js";
 import { useDoing } from "../../runtime/useDoing.js";
 import { APP_HEIGHT, SAFE_BOTTOM, SAFE_LEFT, SAFE_RIGHT, useTouchPrimary } from "../../runtime/mobileUi.js";
@@ -733,6 +733,8 @@ const EventCard = ({ event, footer = null, lookups, openMapChanges = null, onTog
     const there = event.life === "life" && Array.isArray(event.knownBy) ? event.knownBy : [];
     // A name on it leads away: Back comes back to it (window/trail.js).
     const here = () => standAt({ screen: "events", event: event.id, said: "Events" });
+    // (Read in space, the map of the Earth doesn't go there by itself: nothing but his press takes him off the map he is on.)
+    const place = collapsed ? null : lookups?.eventPlace?.(event);
 
     return (
         <article className="oh-events-card" data-filed={Boolean(filed)} data-whose={event.life || undefined} onClickCapture={here}>
@@ -768,12 +770,13 @@ const EventCard = ({ event, footer = null, lookups, openMapChanges = null, onTog
         {event.kind === "interactive" && <React.Suspense fallback={null}><LazyInteractiveTranscript event={event} sourceEvent={lookups?.sourceEvent?.(event.interactiveTranscript?.sourceEventId)} onOpenSource={lookups?.openSourceEvent} /></React.Suspense>}
         {footer}
         </div>}
-        {!collapsed && (there.length > 0 || links?.length > 0 || struck || mapChangeCount > 0) && (
+        {!collapsed && (place || there.length > 0 || links?.length > 0 || struck || mapChangeCount > 0) && (
             <div className="oh-events-leads">
             {there.length > 0 && <div><span>Who was there</span><div><EventPeople names={there} /></div></div>}
             {links?.length > 0 && <div><span>Where</span><div>{links.map((link) => (
                 <LinkPill key={`${event.id}-link-${link.kind}-${link.label}`} link={link} onFocus={lookups?.focusLink} flagUrl={lookups?.eventFlag?.(link)} />
             ))}</div></div>}
+            {place && <div><span>On the Earth</span><div><button type="button" className="oh-events-press oh-tap-row" onClick={() => lookups.focusLink(place)}>Go there</button></div></div>}
             {(struck || mapChangeCount > 0) && <div><span>On the map</span><div>
                 {mapChangeCount > 0 && <button type="button" className="oh-events-press oh-tap-row" aria-expanded={showMapChanges} onClick={toggleMapChanges}>{mapChangeCount} map change{mapChangeCount === 1 ? "" : "s"}</button>}
                 {struck && <StrikePill onWatch={() => lookups?.watchStrikes?.(event)} />}
@@ -2436,6 +2439,8 @@ const DateWidget = ({
     activePanel = null,
     // The picture has the screen (menu/clear.js): the date alone and its buttons, no box.
     clear = false,
+    // What stands first on the clear bar: his money (main/MoneyLine.jsx).
+    lead = null,
     mapRef,
     onSetPanel = null,
     onTogglePanel = null,
@@ -3016,10 +3021,8 @@ const DateWidget = ({
         }
         if (what === "home" || what === "here") {
             if (isLoading || jumpAbortRef.current) return "A turn is being made. Wait for it to finish.";
-            shutSpace();
-            // (Who starts it from up there is brought back to where he is once the skip is watched.)
-            const caught = runJump(0, "home", { fly: what === "home" });
-            if (what === "here") void Promise.resolve(caught).then(() => { const place = findHim(getRuntimeValue("world"), String(getRuntimeValue("game")?.gameDate ?? "").slice(0, 10)); if (place) openSpace({ place }); }); else void caught;
+            // (The skip is watched from where he is. Home again, he is on the Earth's own map.)
+            void Promise.resolve(runJump(0, "home", { fly: what === "home" })).then(() => { if (what === "home" && !himOn(getRuntimeValue("world"), String(getRuntimeValue("game")?.gameDate ?? "").slice(0, 10))) shutSpace(); });
             return "";
         }
         if (!gameData || isLoading || jumpAbortRef.current) return "A turn is being made. Wait for it to finish.";
@@ -3812,7 +3815,7 @@ const DateWidget = ({
     // The missiles and bombing runs the world still holds (runtime/strikes.js):
     // a card whose event tells of one can have the map play it again.
     const worldStrikes = worldState?.strikes;
-    const worldStrikesRef = useRef(worldStrikes);
+    const spaceUp = useSyncExternalStore(onSpaceShown, isSpaceShown, isSpaceShown), worldStrikesRef = useRef(worldStrikes);
     useEffect(() => { worldStrikesRef.current = worldStrikes; });
     const cardLookups = useMemo(() => ({
         ...lookups,
@@ -3825,6 +3828,7 @@ const DateWidget = ({
         }),
         // (On a phone they lie over the whole map: they are put away first, and the map's Back brings them back.)
         focusLink: (bounds) => { if (isMobile && goTo({ screen: "map" })) putAwayRef.current?.(); focusMapOnBounds(mapRef, bounds, { asked: true }); },
+        eventPlace: spaceUp ? (event) => { try { return strikeBounds(strikesOfEvent(worldStrikes, event?.id)) ?? deriveEventFocusBounds(event, currentFocusContext()) ?? null; } catch { return null; } } : null,
         eventDocuments: (event) => documentsForEvent(documentReports, event?.id, documentPlayer),
         eventStrikes: (event) => strikesOfEvent(worldStrikes, event?.id),
         watchStrikes: (event) => {
@@ -3834,7 +3838,7 @@ const DateWidget = ({
             // (Once the camera is on its way there: a launch is over in a moment.)
             window.setTimeout(() => replayStrikes({ eventId: event?.id }), bounds ? 900 : 0);
         },
-    }), [lookups, currentFocusContext, mapRef, documentReports, documentPlayer, worldStrikes, events, unseenEventIds, eventFlag, isMobile]);
+    }), [lookups, currentFocusContext, mapRef, documentReports, documentPlayer, worldStrikes, events, unseenEventIds, eventFlag, isMobile, spaceUp]);
 
     // The camera follows a revealed event to where it happened: its impacts
     // pin the exact spot, then the places it names with their kind, then the
@@ -4188,6 +4192,7 @@ const DateWidget = ({
                 : null),
         }}
         >
+        {lead}
         {clear ? <button type="button" className="oh-clear-date" aria-label="Events" aria-pressed={openPanel === "history"} onClick={() => togglePanel("history")}><LiveDate still={hasValidGameDate ? formatGameDateReadable(rawGameDate, "D MMMM YYYY") : displayDate} pattern="D MMMM YYYY" /></button> : <><button
         type="button"
         className="oh-tap"
