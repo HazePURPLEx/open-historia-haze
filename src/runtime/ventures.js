@@ -1771,7 +1771,7 @@ const ventureLine = (saved, { plans = [], routines = null, owners = null, days =
   const capacity = capacityOf(venture);
   const boost = boostOf(venture, owners), month = monthlyIncome(venture, boost) - venture.costs * boost.costs;
   const grows = days ? growthOf(venture, days, { work: assignedWork(venture, days, plans, routines).work }).change : 0;
-  const typed = VENTURE_KINDS[venture.kind];
+  const typed = VENTURE_KINDS[venture.kind], here = { siteStaff: Math.ceil((typed.siteStaff || 0) * streetOf(venture)) };
   const place = isPlace(venture);
   // (One that is closed or sold is that and no more: with its clients, its staff and its momentum it read like one still running.)
   const over = venture.stage === "closed";
@@ -1783,7 +1783,7 @@ const ventureLine = (saved, { plans = [], routines = null, owners = null, days =
     beforeLaunch(venture) ? `${venture.stage}: NOT OUT YET, ${launchText(venture)}. Nobody but him and those he shows it to has it` : `${venture.stage}`,
     venture.cash && owner !== "identity" ? "paid in cash: its takings go into the owner's pocket and its costs come out of it, never through a bank" : "",
     `${venture.audience.toLocaleString("en-GB")} ${unitOf(venture)}${place ? ` of the ${reachOf(venture).toLocaleString("en-GB")} its locations hold` : isClientWork(venture) ? ` of the ${reachOf(venture).toLocaleString("en-GB")} its people can handle` : venture.market ? ` of about ${venture.market.toLocaleString("en-GB")} it can reach where it is` : ""}`,
-    place ? `${venture.sites} location${venture.sites === 1 ? "" : "s"}, each with room for about ${Math.round(roomIn(venture) / venture.sites).toLocaleString("en-GB")}, ${Math.ceil(typed.siteStaff * streetOf(venture))} staff and ${money(venture.siteRent)} a month in rent and bills; another costs ${money(typed.siteCost)} to open${venture.opening ? `; ${venture.opening} more open at the next time skip` : ""}` : "",
+    place ? `${venture.sites} location${venture.sites === 1 ? "" : "s"}, each with room for about ${Math.round(roomIn(venture) / venture.sites).toLocaleString("en-GB")}, ${here.siteStaff} staff and ${money(venture.siteRent)} a month in rent and bills; another costs ${money(typed.siteCost)} to open${venture.opening ? `; ${venture.opening} more open at the next time skip` : ""}` : "",
     isClientWork(venture) && venture.audience >= reachOf(venture) ? "its people are full: it takes on no more clients until it hires" : "",
     priceOver(venture) > 1.05 ? "charges more than people think it worth: it wins fewer and loses more" : "",
     `quality ${venture.quality}/100; momentum ${venture.momentum}`,

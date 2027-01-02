@@ -55,6 +55,36 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // PoliticalMap/places/SpotCard.jsx, OwnPlace.jsx, runtime/placeForSale.js
+  {
+    id: "2027-01-london-worth-visiting",
+    kind: "major",
+    date: "2027-01-02",
+    banners: [{
+      theme: "highStreet",
+      title: "Shop, train and go out in London",
+      lead: "The places in London now open the pages you already have. Buy your food, train, meet your friends, and buy the place itself if you like it.",
+      sections: [
+        { icon: "map", heading: "Shops and food", items: [
+          "Press a shop to see what that shop sells. The Shop on your phone has food and everyday things as well.",
+          "Food goes with your things. Eat it from Equipment, on the You page.",
+        ] },
+        { icon: "dumbbell", heading: "Gyms", items: [
+          "Train now raises your Fitness at once, once a day.",
+          "Train here every week puts it in your schedule.",
+        ] },
+        { icon: "people", heading: "Pubs and clubs", items: [
+          "Somebody you know who lives in London may be there that night. Press them to spend the evening together.",
+          "You can also go dancing with someone, or meet somebody new.",
+        ] },
+        { icon: "coins", heading: "Buy the place", items: [
+          "Buy a pub, café, shop, gym, club or hotel, all of it or a part. A busy street brings more customers.",
+          "It joins your companies on the Business page, and that page takes you back to it on the map.",
+        ] },
+      ],
+      button: "Close",
+    }],
+  },
   // runtime/space/owners, Space/rivals
   {
     id: "2027-01-rivals-in-space",
